@@ -1,7 +1,7 @@
-==============================================================================================================
-PC-002298 VERIFICATION SUITE: PAIR-LOADED MULTIPOLAR COLUMNS + DETERMINISTIC FREDHOLM FUNNELS + 12-ULXP AUDIT
-==============================================================================================================
-[Module 1] Opacity & pair tables built in 3.78s
+====================================================================================================================
+PC-002298 VERIFICATION SUITE (REVISED): PAIR-LOADED MULTIPOLAR COLUMNS + FREDHOLM FUNNELS + 12-ULXP AUDIT
+====================================================================================================================
+[Module 1] Opacity & pair tables built in 3.81s
 
 --- SECTION 1: MODULE 1 BENCHMARKS (OPACITIES, PAIR THERMO, QED PROPAGATOR VS #10106) ---
   Paczynski (1992) 1e14 G, 1 keV: k_perp/k_T = 7.4763e-06 (analytic 7.3639e-06), k_par/k_T = 1.4949e-05 (analytic 1.4728e-05)
@@ -12,35 +12,78 @@ PC-002298 VERIFICATION SUITE: PAIR-LOADED MULTIPOLAR COLUMNS + DETERMINISTIC FRE
   QED propagator vs #10106 rel_landau_BQ (5e+14 G, 20 keV): k_QED=4.068e-05, k_10106=2.930e-04 (ratio 7.20x)
   QED propagator vs #10106 rel_landau_BQ (1e+15 G, 50 keV): k_QED=6.363e-05, k_10106=7.997e-04 (ratio 12.57x)
 
---- SECTION 2: PAIR-LOADED MULTIPOLAR COLUMN BENCHMARKS, ANALYTIC CANCELLATIONS & CONVERGENCE ---
+--- SECTION 2A: COUPLED IMPLICIT ASYMPTOTIC SCALING (NO EXACT CANCELLATION ALONG L_max) ---
+  Solving Phi_P(t) = C1*(L/Phi_mag) coupled with L^2 = C2*(l/d)*Phi_mag*B_surf*g(t) for t = k_BT/(m_ec^2) in [0.20, 0.30]:
+  [Asymptotic Phi_P = t^(3/2) exp(-1/t), g = t^3]
+    t(z=0.2)=0.20 (102.2 keV): eta_P=6.500 | L(0.1)/L(0.2)=1.2509 (t-> 0.2322) | local dlnL/dlnB=0.6500, 2x-step=0.6555, 6.67x-step=0.6663 | dlnt/dlnB=0.1000, dlnL/dlnz=-0.3000
+    t(z=0.2)=0.25 (127.7 keV): eta_P=5.500 | L(0.1)/L(0.2)=1.3304 (t-> 0.3024) | local dlnL/dlnB=0.6875, 2x-step=0.6961, 6.67x-step=0.7140 | dlnt/dlnB=0.1250, dlnL/dlnz=-0.3750
+    t(z=0.2)=0.30 (153.3 keV): eta_P=4.833 | L(0.1)/L(0.2)=1.4186 (t-> 0.3788) | local dlnL/dlnB=0.7250, 2x-step=0.7376, 6.67x-step=0.7648 | dlnt/dlnB=0.1500, dlnL/dlnz=-0.4500
+  [Exact n=0 Landau FD Phi_P, g = t^2*(Phi_P/Phi_n)]
+    t(z=0.2)=0.20 (102.2 keV): eta_P=6.552 | L(0.1)/L(0.2)=1.2494 (t-> 0.2318) | local dlnL/dlnB=0.6492, 2x-step=0.6546, 6.67x-step=0.6655 | dlnt/dlnB=0.0991, dlnL/dlnz=-0.2984
+    t(z=0.2)=0.25 (127.7 keV): eta_P=5.551 | L(0.1)/L(0.2)=1.3303 (t-> 0.3018) | local dlnL/dlnB=0.6872, 2x-step=0.6959, 6.67x-step=0.7142 | dlnt/dlnB=0.1238, dlnL/dlnz=-0.3743
+    t(z=0.2)=0.30 (153.3 keV): eta_P=4.882 | L(0.1)/L(0.2)=1.4220 (t-> 0.3780) | local dlnL/dlnB=0.7258, 2x-step=0.7388, 6.67x-step=0.7670 | dlnt/dlnB=0.1487, dlnL/dlnz=-0.4516
+
+--- SECTION 2B: 2D PAIR-LOADED MULTIPOLAR COLUMN BENCHMARKS, NUMERICAL SCALING & VALIDITY RANGE ---
   Multipolar div(B)=0 check: l=2 -> 6.19e-10, l=3 -> 1.31e-09
   Pure-dipole L_max(B) [pair-free (Mushtukov+15) vs pair-loaded (Suleimanov+22)]:
-    1e12 G: pair-free=1.231e+39 (M15 Fig.4 ~1.3e39)
-    1e14 G: pair-free=2.747e+40 (M15 Fig.4 ~2.5e40) | pair-loaded=2.462e+40 (ratio 0.896)
-    3e14 G: pair-free=1.166e+41 | pair-loaded=8.291e+40 (ratio 0.711)
-    1e15 G: pair-free=5.437e+41 | pair-loaded=2.510e+41 (ratio 0.462, Suleimanov+22 pair suppression)
-  Multipolar scaling & self-consistency at B_dip=2e13 G (R_M=100 R_*, NGC 5907 ULX-1 regime):
-    B_surf=1e+14 G: pair-free L=1.084e+40 (T=109.1 keV) | pair-loaded L=9.652e+39 (T= 95.8 keV, Fp=2.07e+01, n+/n+max=0.037, P/PB=1.50e-05, Lnu/L=1.16e-11)
-    B_surf=3e+14 G: pair-free L=3.148e+40 (T=187.0 keV) | pair-loaded L=2.125e+40 (T=123.7 keV, Fp=7.22e+01, n+/n+max=0.143, P/PB=1.09e-05, Lnu/L=1.97e-11)
-    B_surf=1e+15 G: pair-free L=1.051e+41 (T=341.5 keV) | pair-loaded L=4.284e+40 (T=147.9 keV, Fp=1.23e+02, n+/n+max=0.277, P/PB=6.56e-06, Lnu/L=1.87e-11)
-    B_surf=2e+15 G: pair-free L=2.122e+41 (T=484.6 keV) | pair-loaded L=6.116e+40 (T=161.1 keV, Fp=1.39e+02, n+/n+max=0.341, P/PB=4.70e-06, Lnu/L=1.45e-11)
-  Empirical d(ln L_max)/d(ln B_surf) in [3e14, 2e15] G: pair-free = 1.006 (analytic ~1.0) vs pair-loaded = 0.557 (analytic ~0.5+)
-  6-variant sensitivity + zeta-cancellation check at B_dip=2e13 G, B_surf=1e15 & 2e15 G:
-    fiducial (z=0.2,fX=1,xi=1,l=3)  : L(1e15) = 4.284e+40, L(2e15) = 6.116e+40 erg/s
-    energy_cap (Mushtukov+19 Eq.9)  : L(1e15) = 4.284e+40, L(2e15) = 6.116e+40 erg/s
-    thin_wall (zeta=0.1)            : L(1e15) = 4.391e+40, L(2e15) = 6.219e+40 erg/s
-    mixed_pol (fX=0.7)              : L(1e15) = 3.539e+40, L(2e15) = 5.074e+40 erg/s
-    vel_prof (xi=0.5)               : L(1e15) = 5.239e+40, L(2e15) = 7.206e+40 erg/s
-    quadrupole (l=2)                : L(1e15) = 5.379e+40, L(2e15) = 7.626e+40 erg/s
-  Zeta-cancellation check L(zeta=0.1)/L(zeta=0.2) at 1e15 G: pair-free = 1.247x (analytic 2^(1/3)=1.260) vs pair-loaded = 1.025x (analytic 2^0=1.000)
-  Column resolution convergence at B_dip=2e13 G, B_surf=1e15 G, R_M=100 R_*:
-    (Nz= 32, Nx=12): L_max = 4.2368e+40 erg/s, T_max = 151.56 keV
-    (Nz= 64, Nx=18): L_max = 4.2840e+40 erg/s, T_max = 147.94 keV
-    (Nz=128, Nx=32): L_max = 4.3056e+40 erg/s, T_max = 146.78 keV
-[Module 2] Built 7 multipolar column tables in 30.07s
+    1e12 G: pair-free=1.243e+39 (M15 Fig.4 ~1.3e39)
+    1e14 G: pair-free=2.829e+40 (M15 Fig.4 ~2.5e40) | pair-loaded=2.503e+40 (ratio 0.885)
+    3e14 G: pair-free=1.193e+41 | pair-loaded=8.362e+40 (ratio 0.701)
+    1e15 G: pair-free=5.573e+41 | pair-loaded=2.643e+41 (ratio 0.474, Suleimanov+22 pair suppression)
+  Multipolar B_surf scaling & self-consistency at B_dip=2e13 G, R_M=100 R_* (octupole l=3, zeta=0.2):
+    Bs=5.0e+13 G: free L=6.043e+39 (T= 79.6) | pair L=5.832e+39 (T= 76.2 keV, t=0.149, Fp=  5.3, n+/n+max=0.008, P/PB=1.85e-05, Lnu/L=5.85e-12) | loc dlnL/dlnB=0.753, dlnT/dlnB=0.375
+    Bs=1.0e+14 G: free L=1.120e+40 (T=110.0) | pair L=9.878e+39 (T= 96.2 keV, t=0.188, Fp= 20.9, n+/n+max=0.037, P/PB=1.53e-05, Lnu/L=1.15e-11) | loc dlnL/dlnB=0.751, dlnT/dlnB=0.291
+    Bs=2.0e+14 G: free L=2.179e+40 (T=154.2) | pair L=1.642e+40 (T=114.7 keV, t=0.224, Fp= 51.7, n+/n+max=0.100, P/PB=1.26e-05, Lnu/L=1.66e-11) | loc dlnL/dlnB=0.709, dlnT/dlnB=0.211
+    Bs=3.0e+14 G: free L=3.249e+40 (T=188.5) | pair L=2.177e+40 (T=124.4 keV, t=0.243, Fp= 72.2, n+/n+max=0.144, P/PB=1.11e-05, Lnu/L=1.81e-11) | loc dlnL/dlnB=0.682, dlnT/dlnB=0.195
+    Bs=5.0e+14 G: free L=5.408e+40 (T=243.2) | pair L=3.056e+40 (T=136.0 keV, t=0.266, Fp= 97.0, n+/n+max=0.202, P/PB=9.36e-06, Lnu/L=1.82e-11) | loc dlnL/dlnB=0.648, dlnT/dlnB=0.160
+    Bs=1.0e+15 G: free L=1.084e+41 (T=344.2) | pair L=4.725e+40 (T=151.0 keV, t=0.295, Fp=122.5, n+/n+max=0.277, P/PB=7.24e-06, Lnu/L=1.58e-11) | loc dlnL/dlnB=0.608, dlnT/dlnB=0.150
+    Bs=2.0e+15 G: free L=2.194e+41 (T=488.7) | pair L=7.109e+40 (T=166.3 keV, t=0.326, Fp=137.0, n+/n+max=0.337, P/PB=5.46e-06, Lnu/L=1.18e-11) | loc dlnL/dlnB=0.573, dlnT/dlnB=0.131
+  Mean d(ln L_max)/d(ln B_surf) in [3e14, 2e15] G: pair-free = 1.007 vs pair-loaded = 0.624
+  Numerical zeta-sensitivity sweep across B_surf (B_dip=2e13 G, R_M=100 R_*, l=3):
+    Finite-zeta geometry ratio [(l/d)*S_D](z=0.1)/[(l/d)*S_D](z=0.2) = 0.9407 (not 1.000)
+    Bs=2.0e+13 G: L(0.1)/L(0.2) = 1.3240 (free 1.2504), L(0.05)/L(0.40) = 2.4943 | T(0.2->0.1) =  54.0-> 70.4 keV (1.304x)
+    Bs=5.0e+13 G: L(0.1)/L(0.2) = 1.1967 (free 1.2168), L(0.05)/L(0.40) = 1.7770 | T(0.2->0.1) =  76.2-> 95.0 keV (1.246x)
+    Bs=1.0e+14 G: L(0.1)/L(0.2) = 1.1380 (free 1.2188), L(0.05)/L(0.40) = 1.4984 | T(0.2->0.1) =  96.2->116.5 keV (1.211x)
+    Bs=3.0e+14 G: L(0.1)/L(0.2) = 1.0981 (free 1.2369), L(0.05)/L(0.40) = 1.3154 | T(0.2->0.1) = 124.4->148.8 keV (1.196x)
+    Bs=1.0e+15 G: L(0.1)/L(0.2) = 1.0851 (free 1.2525), L(0.05)/L(0.40) = 1.2610 | T(0.2->0.1) = 151.0->182.9 keV (1.212x)
+    Bs=2.0e+15 G: L(0.1)/L(0.2) = 1.0816 (free 1.2562), L(0.05)/L(0.40) = 1.2455 | T(0.2->0.1) = 166.3->203.4 keV (1.223x)
+  Lower-field zeta-sensitivity breakdown (Swift J0243 & NGC 7793 P13 regimes):
+    Swift J0243 (Bd=6.31e12, RM=70.5 R*) Bs=6.31e+12: L(0.1)/L(0.2)=2.507, T(0.2->0.1)=38.3->58.8 keV, Fp(0.2)=1.0
+    Swift J0243 (Bd=6.31e12, RM=70.5 R*) Bs=1.50e+13: L(0.1)/L(0.2)=1.809, T(0.2->0.1)=49.8->70.2 keV, Fp(0.2)=1.1
+    Swift J0243 (Bd=6.31e12, RM=70.5 R*) Bs=1.00e+14: L(0.1)/L(0.2)=1.144, T(0.2->0.1)=103.9->126.1 keV, Fp(0.2)=24.8
+    NGC 7793 P13 (Bd=1.41e13, RM=86.9 R*) Bs=1.41e+13: L(0.1)/L(0.2)=1.491, T(0.2->0.1)=47.0->63.3 keV, Fp(0.2)=1.0
+    NGC 7793 P13 (Bd=1.41e13, RM=86.9 R*) Bs=3.00e+13: L(0.1)/L(0.2)=1.295, T(0.2->0.1)=62.7->80.7 keV, Fp(0.2)=1.8
+    NGC 7793 P13 (Bd=1.41e13, RM=86.9 R*) Bs=1.00e+14: L(0.1)/L(0.2)=1.139, T(0.2->0.1)=97.8->118.4 keV, Fp(0.2)=21.5
+  Vertical stratification at Bd=2e13 G, Bs=1e15 G, RM=100 R* (why 2D solver has weaker zeta sensitivity than 1-zone asymptote):
+    h/R*=0.003 (B=9.86e+14, cumL=0.00): z=0.2 [Tc=151.0, Pe/Pr=10.01, Fp= 19.0] | z=0.1 [Tc=182.9, Pe/Pr=11.29, Fp= 37.8]
+    h/R*=0.247 (B=3.35e+14, cumL=0.25): z=0.2 [Tc= 94.0, Pe/Pr=1.38, Fp=112.3] | z=0.1 [Tc=110.2, Pe/Pr=2.07, Fp=111.3]
+    h/R*=0.373 (B=2.09e+14, cumL=0.42): z=0.2 [Tc= 82.9, Pe/Pr=0.57, Fp= 77.6] | z=0.1 [Tc= 97.8, Pe/Pr=0.97, Fp= 88.8]
+    h/R*=0.515 (B=1.29e+14, cumL=0.59): z=0.2 [Tc= 70.8, Pe/Pr=0.18, Fp= 33.9] | z=0.1 [Tc= 85.0, Pe/Pr=0.38, Fp= 51.6]
+    h/R*=0.671 (B=7.93e+13, cumL=0.75): z=0.2 [Tc= 57.4, Pe/Pr=0.04, Fp=  7.4] | z=0.1 [Tc= 70.5, Pe/Pr=0.11, Fp= 17.6]
+  6-variant sensitivity at B_dip=2e13 G, R_M=100 R_*, B_surf=1e15 & 2e15 G:
+    fiducial (z=0.2,fX=1,xi=1,l=3)  : L(1e15) = 4.725e+40, L(2e15) = 7.109e+40 erg/s
+    energy_cap (Mushtukov+19 Eq.9)  : L(1e15) = 4.725e+40, L(2e15) = 7.109e+40 erg/s
+    thin_wall (zeta=0.1)            : L(1e15) = 5.127e+40, L(2e15) = 7.689e+40 erg/s
+    mixed_pol (fX=0.7)              : L(1e15) = 3.876e+40, L(2e15) = 5.831e+40 erg/s
+    vel_prof (xi=0.5)               : L(1e15) = 6.061e+40, L(2e15) = 8.961e+40 erg/s
+    quadrupole (l=2)                : L(1e15) = 6.031e+40, L(2e15) = 9.012e+40 erg/s
+  Column convergence & exact separable ODE vs converged Picard (Bd=2e13 G, Bs=1e15 G, RM=100 R*):
+    (Nz= 32, Nint=24): L_max = 4.7460e+40 erg/s, T_max = 155.36 keV
+    (Nz= 64, Nint=40): L_max = 4.7249e+40 erg/s, T_max = 150.98 keV
+    (Nz= 96, Nint=64): L_max = 4.7175e+40 erg/s, T_max = 150.07 keV
+    (Nz=128, Nint=80): L_max = 4.7170e+40 erg/s, T_max = 149.76 keV
+    Exact ODE (64x80) L=4.71003e+40 vs converged Picard (64x64, it=235, err=9.74e-07) L_out=4.70275e+40 (ratio 0.99845)
+  Direct NGC 5907 ULX-1 comparison at Brice+21 Sec. 3.6.1 point (Bd=2.8e13 G, b=0.1475) & our FF optimum:
+    Brice+21 (Bd=2.8e13, b=0.1475, Lpk=2.2e41) [Chashkina , RM=128.7 R*]: pair-free Bs=2.84e+14 (R=10.16) | pair-loaded Bs=5.09e+14 (R=18.18, 1.79x)
+    Brice+21 (Bd=2.8e13, b=0.1475, Lpk=2.2e41) [Thin/0.5RA, RM= 67.8 R*]: pair-free Bs=2.28e+14 (R=8.13) | pair-loaded Bs=3.39e+14 (R=12.10, 1.49x)
+    Brice+21 (Bd=2.8e13, b=0.1475, Lpk=2.3e41) [Chashkina , RM=128.7 R*]: pair-free Bs=2.98e+14 (R=10.63) | pair-loaded Bs=5.45e+14 (R=19.47, 1.83x)
+    Brice+21 (Bd=2.8e13, b=0.1475, Lpk=2.3e41) [Thin/0.5RA, RM= 67.0 R*]: pair-free Bs=2.37e+14 (R=8.48) | pair-loaded Bs=3.59e+14 (R=12.82, 1.51x)
+    Opt FF   (Bd=3.76e13, a=10.0,  Lpk=2.2e41) [Chashkina , RM=165.2 R*]: pair-free Bs=1.78e+14 (R=4.74) | pair-loaded Bs=2.62e+14 (R=6.96, 1.47x)
+    Opt FF   (Bd=3.76e13, a=10.0,  Lpk=2.2e41) [Thin/0.5RA, RM= 89.7 R*]: pair-free Bs=1.42e+14 (R=3.76) | pair-loaded Bs=1.80e+14 (R=4.79, 1.27x)
+[Module 2] Built 7 multipolar column tables in 25.86s
 
 --- SECTION 3: DETERMINISTIC FREDHOLM FUNNEL BOUNDS, #10106 DIAGNOSIS, ALBEDO, CONE & LTT ---
-[Module 3] Deterministic Fredholm funnel suite finished in 19.47s
+[Module 3] Deterministic Fredholm funnel suite finished in 25.94s
   Analytic azimuthal kernel integrals int K_m(s) ds: m=0 -> 1.00001 (1.0), m=1 -> -0.33334 (-1/3=-0.33333), m=2 -> -0.06667 (-1/15=-0.06667)
   Beam fan_newt: I_max=1.500, I_max/2=0.750, sup(a_int*PF)=0.8248, a_max(H/R=80)=34.49
   Beam fan_gr  : I_max=2.109, I_max/2=1.055, sup(a_int*PF)=1.0240, a_max(H/R=80)=35.04
@@ -48,7 +91,7 @@ PC-002298 VERIFICATION SUITE: PAIR-LOADED MULTIPOLAR COLUMNS + DETERMINISTIC FRE
   Beam pencil4 : I_max=5.000, I_max/2=2.500, sup(a_int*PF)=2.4102, a_max(H/R=80)=34.85
   #10106 H/R=40 (pencil2, xi=20, al=60) N_scat=inf : f_esc=1.0094, a_int=13.00, PF=0.0597, a_int*PF=0.7755
   #10106 H/R=40 (pencil2, xi=20, al=60) K_max=250  : f_esc=0.2064 (79.4% killed!), a_int=5.00, a_esc=24.25, PF=0.1556, a_esc*PF=3.7728
-  Partial-albedo invariance at H/R=40 (pencil2, xi=20, al=60):
+  Partial-albedo monotonicity at H/R=40 (pencil2, xi=20, al=60):
     omega0=1.00: f_esc=1.0094, a_int=13.00, PF=0.0597, a_int*PF=0.7755 | a_esc= 12.87, a_esc*PF=0.7682
     omega0=0.98: f_esc=0.0147, a_int= 1.68, PF=0.4431, a_int*PF=0.7467 | a_esc=114.34, a_esc*PF=50.6667
     omega0=0.90: f_esc=0.0008, a_int= 0.97, PF=0.7313, a_int*PF=0.7109 | a_esc=1153.62, a_esc*PF=843.6390
@@ -72,51 +115,54 @@ PC-002298 VERIFICATION SUITE: PAIR-LOADED MULTIPOLAR COLUMNS + DETERMINISTIC FRE
   TABLE A: FIDUCIAL PAIR-LOADED (pencil2 C=1.50) ACROSS 12 ULXPs (13 ENTRIES)
   Source                     | a_abs | a_trq | a_PF | a_FULL  | Bd_FULL (1e13 G) | D_lo(F/FF/T)   | D_pk(F/FF) | Bs_lo/pk(e13)  | a_pk(1e15,F/FF)
   ------------------------------------------------------------------------------------------------------------------------------------------
-  NGC 5907 ULX-1             |  78.5 |  47.9 | 10.0 | 1.0-3.8 |  1.259-  5.62    | 3.16/0.88/0.17 | 11.58/3.50 | 21.42/219.29   |   INF/ 5.01
-  M82 X-2                    | 177.0 |  >100 | 15.0 | 1.0-2.9 |  1.059- 10.00    | 0.17/0.11/0.05 | 0.39/0.24  |  1.87/  3.82   |  1.00/ 1.00
-  NGC 7793 P13               |  13.7 |   8.3 |  8.3 | 1.0-2.9 |  0.010-  1.58    | 0.84/0.48/0.48 | 1.63/0.96  |  0.25/  0.78   |  1.00/ 1.00
-  M51 ULX-7                  | 155.6 |  91.2 | 30.0 | 1.0-2.9 |  1.995- 10.00    | 0.10/0.03/0.02 | 0.18/0.06  |  2.00/  2.24   |  1.00/ 1.00
-  NGC 300 ULX-1              |  19.1 |   8.7 |  3.0 | 1.0-2.9 |  0.010- 13.34    | 0.05/0.05/0.02 | 0.07/0.07  |  0.06/  0.82   |  1.00/ 1.00
-  NGC 1313 X-2               |   INF |  >100 | 37.5 | 1.0-3.6 |  0.010- 11.22    | 0.19/0.08/0.05 | 0.35/0.15  |  0.60/  3.82   |  1.00/ 1.00
-  Swift J0243.6+6124 (DR3)   |   6.1 |   1.7 |  6.0 | 1.0-1.7 |  0.063-  0.63    | 0.83/0.83/0.83 | 1.15/1.15  |  0.32/  1.37   |  1.00/ 1.00
-  Swift J0243.6+6124 (DR2)   |   5.4 |   1.7 |  6.0 | 1.0-1.7 |  0.112-  0.84    | 0.64/0.64/0.64 | 0.94/0.94  |  0.22/  0.75   |  1.00/ 1.00
-  SMC X-3                    |  12.8 |   4.8 |  3.0 | 1.0-2.9 |  0.067-  0.89    | 0.29/0.29/0.17 | 0.60/0.60  |  0.07/  0.07   |  1.00/ 1.00
-  RX J0209.6-7427            |   8.5 |   3.2 |  5.0 | 1.0-2.9 |  0.013-  1.00    | 0.23/0.21/0.21 | 0.47/0.42  |  0.01/  0.06   |  1.00/ 1.00
-  NGC 4631 X-8               |   INF |  >100 |  6.0 | 1.0-2.9 |  0.010- 31.62    | 0.02/0.01/0.00 | 0.03/0.02  |  0.01/  0.15   |  1.00/ 1.00
-  NGC 7456 ULX-1             |   INF |  >100 | 15.0 | 1.0-3.3 |  0.010- 31.62    | 0.06/0.03/0.02 | 0.09/0.05  |  0.67/  3.05   |  1.00/ 1.00
-  NGC 7793 ULX-4             |   INF |  >100 | 16.7 | 1.0-2.9 |  0.010-  1.58    | 0.57/0.10/0.02 | 0.92/0.15  |  0.01/  0.01   |  1.00/ 1.00
+  NGC 5907 ULX-1             |  78.5 |  47.9 | 10.0 | 1.0-3.8 |  1.259-  5.62    | 3.08/0.85/0.16 | 11.29/3.41 | 20.64/158.25   |   INF/ 4.57
+  M82 X-2                    | 177.0 |  >100 | 15.0 | 1.0-2.9 |  1.059- 10.00    | 0.17/0.10/0.05 | 0.38/0.24  |  1.80/  3.76   |  1.00/ 1.00
+  NGC 7793 P13               |  13.7 |   8.3 |  8.3 | 1.0-2.9 |  0.010-  1.58    | 0.83/0.49/0.49 | 1.60/0.99  |  0.22/  0.73   |  1.00/ 1.00
+  M51 ULX-7                  | 155.6 |  91.2 | 30.0 | 1.0-2.9 |  1.995- 10.00    | 0.09/0.03/0.02 | 0.17/0.06  |  2.00/  2.23   |  1.00/ 1.00
+  NGC 300 ULX-1              |  19.1 |   8.7 |  3.0 | 1.0-2.9 |  0.010- 13.34    | 0.04/0.04/0.02 | 0.07/0.07  |  0.05/  0.77   |  1.00/ 1.00
+  NGC 1313 X-2               |   INF |  >100 | 37.5 | 1.0-3.6 |  0.010- 11.22    | 0.19/0.08/0.05 | 0.34/0.15  |  0.57/  3.76   |  1.00/ 1.00
+  Swift J0243.6+6124 (DR3)   |   6.1 |   1.7 |  6.0 | 1.0-1.7 |  0.063-  0.63    | 0.86/0.86/0.86 | 1.19/1.19  |  0.32/  1.37   |  1.00/ 1.00
+  Swift J0243.6+6124 (DR2)   |   5.4 |   1.7 |  6.0 | 1.0-1.7 |  0.112-  0.84    | 0.65/0.65/0.65 | 0.95/0.95  |  0.18/  0.78   |  1.00/ 1.00
+  SMC X-3                    |  12.8 |   4.8 |  3.0 | 1.0-2.9 |  0.067-  0.89    | 0.28/0.28/0.18 | 0.60/0.60  |  0.07/  0.07   |  1.00/ 1.00
+  RX J0209.6-7427            |   8.5 |   3.2 |  5.0 | 1.0-2.9 |  0.013-  1.00    | 0.24/0.22/0.22 | 0.47/0.42  |  0.01/  0.04   |  1.00/ 1.00
+  NGC 4631 X-8               |   INF |  >100 |  6.0 | 1.0-2.9 |  0.010- 31.62    | 0.02/0.01/0.00 | 0.03/0.02  |  0.01/  0.12   |  1.00/ 1.00
+  NGC 7456 ULX-1             |   INF |  >100 | 15.0 | 1.0-3.3 |  0.010- 31.62    | 0.06/0.03/0.02 | 0.09/0.04  |  0.63/  2.99   |  1.00/ 1.00
+  NGC 7793 ULX-4             |   INF |  >100 | 16.7 | 1.0-2.9 |  0.010-  1.58    | 0.56/0.09/0.01 | 0.90/0.15  |  0.01/  0.01   |  1.00/ 1.00
 
   TABLE A2: FLAGSHIP PAIR-LOADED vs PAIR-FREE MULTIPOLARITY COMPARISON (R_min = B_surf/B_dip & B_surf,min)
-    NGC 5907 ULX-1            FULL        | PAIR: R_lo= 6.28, R_pk= 68.64, Bs_lo=2.14e+14, Bs_pk=2.19e+15 | FREE: R_lo= 4.36, R_pk=17.13, Bs_pk=5.82e+14
-    NGC 5907 ULX-1            FREE_FUNNEL | PAIR: R_lo= 1.00, R_pk=  7.45, Bs_lo=3.39e+13, Bs_pk=2.80e+14 | FREE: R_lo= 1.00, R_pk= 4.88, Bs_pk=1.84e+14
-    NGC 7793 P13              FULL        | PAIR: R_lo= 1.00, R_pk=  2.26, Bs_lo=2.54e+12, Bs_pk=7.80e+12 | FREE: R_lo= 1.00, R_pk= 2.27, Bs_pk=3.20e+13
-    NGC 7793 P13              FREE_FUNNEL | PAIR: R_lo= 1.00, R_pk=  1.00, Bs_lo=1.00e+11, Bs_pk=3.55e+12 | FREE: R_lo= 1.00, R_pk= 1.48, Bs_pk=7.40e+12
-    Swift J0243.6+6124 (DR3)  FULL        | PAIR: R_lo= 1.00, R_pk=  2.17, Bs_lo=3.16e+12, Bs_pk=1.37e+13 | FREE: R_lo= 1.16, R_pk= 2.57, Bs_pk=1.62e+13
-    Swift J0243.6+6124 (DR3)  FREE_FUNNEL | PAIR: R_lo= 1.00, R_pk=  2.17, Bs_lo=3.16e+12, Bs_pk=1.37e+13 | FREE: R_lo= 1.16, R_pk= 2.57, Bs_pk=1.62e+13
+    NGC 5907 ULX-1            FULL        | PAIR: R_lo= 6.01, R_pk= 48.93, Bs_lo=2.06e+14, Bs_pk=1.58e+15 | FREE: R_lo= 4.24, R_pk=16.74, Bs_pk=5.68e+14
+    NGC 5907 ULX-1            FREE_FUNNEL | PAIR: R_lo= 1.00, R_pk=  7.05, Bs_lo=3.35e+13, Bs_pk=2.65e+14 | FREE: R_lo= 1.00, R_pk= 4.76, Bs_pk=1.79e+14
+    NGC 7793 P13              FULL        | PAIR: R_lo= 1.00, R_pk=  2.18, Bs_lo=2.22e+12, Bs_pk=7.31e+12 | FREE: R_lo= 1.00, R_pk= 2.19, Bs_pk=3.09e+13
+    NGC 7793 P13              FREE_FUNNEL | PAIR: R_lo= 1.00, R_pk=  1.00, Bs_lo=1.00e+11, Bs_pk=4.84e+12 | FREE: R_lo= 1.00, R_pk= 1.42, Bs_pk=7.36e+12
+    Swift J0243.6+6124 (DR3)  FULL        | PAIR: R_lo= 1.00, R_pk=  2.16, Bs_lo=3.16e+12, Bs_pk=1.37e+13 | FREE: R_lo= 1.19, R_pk= 2.49, Bs_pk=1.57e+13
+    Swift J0243.6+6124 (DR3)  FREE_FUNNEL | PAIR: R_lo= 1.00, R_pk=  2.16, Bs_lo=3.16e+12, Bs_pk=1.37e+13 | FREE: R_lo= 1.19, R_pk= 2.49, Bs_pk=1.57e+13
 
   TABLE B: 11-SCENARIO SENSITIVITY MATRIX (NGC 5907 ULX-1, NGC 7793 P13, SWIFT J0243 DR3, SMC X-3)
-  fiducial_pair       | N5907 D_lo=3.16/0.88 D_pk=11.58/3.50 aF<= 3.8 a15pk= INF/5.01 a20pkFF=3.63 | P13 D_pk=1.63/0.96 | J0243_DR3 D_pk=1.15 Bs_pk=1.37e13 | SMCX3 D_pk=0.60 Bd<= 8.9e12
-  pair_free_baseline  | N5907 D_lo=3.09/0.86 D_pk=11.33/3.42 aF<= 3.8 a15pk=1.91/1.91 a20pkFF=1.00 | P13 D_pk=1.73/1.17 | J0243_DR3 D_pk=1.43 Bs_pk=1.62e13 | SMCX3 D_pk=0.71 Bd<= 8.9e12
-  pair_fan_gr         | N5907 D_lo=2.75/1.38 D_pk=10.09/5.06 aF<= 4.2 a15pk= INF/5.01 a20pkFF=3.63 | P13 D_pk=1.96/1.17 | J0243_DR3 D_pk=1.15 Bs_pk=1.37e13 | SMCX3 D_pk=0.81 Bd<= 8.9e12
-  pair_pencil4        | N5907 D_lo=1.99/0.56 D_pk= 7.31/2.11 aF<= 4.8 a15pk= INF/5.01 a20pkFF=3.63 | P13 D_pk=1.36/0.96 | J0243_DR3 D_pk=1.15 Bs_pk=1.37e13 | SMCX3 D_pk=0.36 Bd<= 8.9e12
-  pair_z01            | N5907 D_lo=2.59/0.72 D_pk= 9.51/2.87 aF<= 3.8 a15pk= INF/4.79 a20pkFF=3.47 | P13 D_pk=0.99/0.39 | J0243_DR3 D_pk=0.47 Bs_pk=0.06e13 | SMCX3 D_pk=0.26 Bd<= 8.9e12
-  pair_f07            | N5907 D_lo=3.58/1.00 D_pk=13.13/3.96 aF<= 3.8 a15pk= INF/6.03 a20pkFF=4.37 | P13 D_pk=1.56/0.78 | J0243_DR3 D_pk=0.93 Bs_pk=0.56e13 | SMCX3 D_pk=0.52 Bd<= 8.9e12
-  pair_l2             | N5907 D_lo=3.16/0.88 D_pk=11.58/3.50 aF<= 3.8 a15pk= INF/3.98 a20pkFF=2.88 | P13 D_pk=1.63/0.96 | J0243_DR3 D_pk=1.15 Bs_pk=1.05e13 | SMCX3 D_pk=0.60 Bd<= 8.9e12
-  pair_xi05           | N5907 D_lo=2.34/0.65 D_pk= 8.58/2.59 aF<= 3.8 a15pk= INF/4.17 a20pkFF=3.02 | P13 D_pk=1.22/0.77 | J0243_DR3 D_pk=0.93 Bs_pk=0.56e13 | SMCX3 D_pk=0.47 Bd<= 8.9e12
-  pair_thin_ss73      | N5907 D_lo=0.83/0.55 D_pk= 2.64/1.75 aF<= 9.5 a15pk=2.88/2.88 a20pkFF=2.00 | P13 D_pk=1.63/0.96 | J0243_DR3 D_pk=1.15 Bs_pk=1.37e13 | SMCX3 D_pk=0.60 Bd<= 8.9e12
-  pair_no_propeller   | N5907 D_lo=3.16/0.88 D_pk=11.58/3.50 aF<= 9.5 a15pk= INF/5.01 a20pkFF=3.63 | P13 D_pk=1.63/0.96 | J0243_DR3 D_pk=0.02 Bs_pk=0.79e13 | SMCX3 D_pk=0.02 Bd<=316.2e12
-  pair_2Msun          | N5907 D_lo=2.80/0.76 D_pk=10.26/2.96 aF<= 3.6 a15pk= INF/3.63 a20pkFF=2.63 | P13 D_pk=1.58/0.64 | J0243_DR3 D_pk=0.75 Bs_pk=0.11e13 | SMCX3 D_pk=0.41 Bd<= 6.3e12
+  fiducial_pair       | N5907 D_lo=3.08/0.85 D_pk=11.29/3.41 aF<= 3.8 a15pk= INF/4.57 a20pkFF=3.02 BsFF=2.65e14 | P13 D_pk=1.60/0.99 | J0243 D_pk=1.19 Bs_pk=1.37e13 | SMCX3 D_pk=0.60 Bd<= 8.9e12
+  pair_free_baseline  | N5907 D_lo=3.00/0.83 D_pk=11.01/3.33 aF<= 3.8 a15pk=1.91/1.91 a20pkFF=1.00 BsFF=1.79e14 | P13 D_pk=1.68/1.18 | J0243 D_pk=1.45 Bs_pk=1.57e13 | SMCX3 D_pk=0.70 Bd<= 8.9e12
+  pair_fan_gr         | N5907 D_lo=2.68/1.34 D_pk= 9.83/4.93 aF<= 4.2 a15pk= INF/4.57 a20pkFF=3.02 BsFF=4.72e14 | P13 D_pk=1.92/1.14 | J0243 D_pk=1.19 Bs_pk=1.37e13 | SMCX3 D_pk=0.79 Bd<= 8.9e12
+  pair_pencil4        | N5907 D_lo=1.94/0.54 D_pk= 7.12/2.05 aF<= 4.8 a15pk=4.57/4.57 a20pkFF=3.02 BsFF=1.22e14 | P13 D_pk=1.34/0.99 | J0243 D_pk=1.19 Bs_pk=1.37e13 | SMCX3 D_pk=0.37 Bd<= 8.9e12
+  pair_z01            | N5907 D_lo=2.52/0.70 D_pk= 9.23/2.79 aF<= 3.8 a15pk= INF/4.17 a20pkFF=2.75 BsFF=2.25e14 | P13 D_pk=0.96/0.39 | J0243 D_pk=0.49 Bs_pk=0.06e13 | SMCX3 D_pk=0.24 Bd<= 8.9e12
+  pair_f07            | N5907 D_lo=3.52/0.98 D_pk=12.91/3.90 aF<= 3.8 a15pk= INF/5.50 a20pkFF=3.63 BsFF=3.57e14 | P13 D_pk=1.56/0.81 | J0243 D_pk=0.97 Bs_pk=0.60e13 | SMCX3 D_pk=0.53 Bd<= 8.9e12
+  pair_l2             | N5907 D_lo=3.08/0.85 D_pk=11.29/3.41 aF<= 3.8 a15pk= INF/3.47 a20pkFF=2.40 BsFF=1.95e14 | P13 D_pk=1.60/0.99 | J0243 D_pk=1.19 Bs_pk=1.07e13 | SMCX3 D_pk=0.60 Bd<= 8.9e12
+  pair_xi05           | N5907 D_lo=2.28/0.63 D_pk= 8.37/2.53 aF<= 3.8 a15pk= INF/3.47 a20pkFF=2.40 BsFF=1.66e14 | P13 D_pk=1.20/0.78 | J0243 D_pk=0.96 Bs_pk=0.60e13 | SMCX3 D_pk=0.47 Bd<= 8.9e12
+  pair_thin_ss73      | N5907 D_lo=0.81/0.54 D_pk= 2.59/1.71 aF<= 9.5 a15pk=2.63/2.63 a20pkFF=1.74 BsFF=1.45e14 | P13 D_pk=1.60/0.99 | J0243 D_pk=1.19 Bs_pk=1.37e13 | SMCX3 D_pk=0.60 Bd<= 8.9e12
+  pair_no_propeller   | N5907 D_lo=3.08/0.85 D_pk=11.29/3.41 aF<= 9.5 a15pk= INF/4.57 a20pkFF=3.02 BsFF=2.65e14 | P13 D_pk=1.60/0.99 | J0243 D_pk=0.02 Bs_pk=0.79e13 | SMCX3 D_pk=0.02 Bd<=316.2e12
+  pair_2Msun          | N5907 D_lo=2.73/0.74 D_pk=10.00/2.88 aF<= 3.6 a15pk= INF/3.31 a20pkFF=2.19 BsFF=1.66e14 | P13 D_pk=1.57/0.64 | J0243 D_pk=0.77 Bs_pk=0.09e13 | SMCX3 D_pk=0.40 Bd<= 6.3e12
+
+  Swift J0243.6+6124 (DR3) lower-bound sensitivity range across all 11 scenarios (consistency check vs Kong+22 CRSF >= 1.60e13 G):
+    Full 11-scenario range: 6.31e+11 G (pair_z01) to 1.57e+13 G (pair_free_baseline) [all pair-loaded scenarios: 6.31e+11 to 1.37e+13 G]
 
   M82 X-2 orbital decay test (Mdot_0 >= 100 Mdot_Edd,acc = 1.11e+20 g/s):
     Chashkina+19 FULL/FREE/TORQUE feasible: [False, False, False]
     Thin/SS73    FULL/FREE/TORQUE feasible: [True, True, True]
 
-  DIRECT HIGH-RES (Nz=80, Nx=24) UN-INTERPOLATED BOUNDARY VERIFICATION:
-    NGC 5907 ULX-1             (FULL       ) at Bd=3.76e+13, a=3.02, RM=165.1 R*: D_pk(table)=11.581 vs D_pk(direct 80x24)=11.627 (rel diff 0.40%)
-    NGC 5907 ULX-1             (FREE_FUNNEL) at Bd=3.76e+13, a=10.00, RM=165.1 R*: D_pk(table)=3.497 vs D_pk(direct 80x24)=3.511 (rel diff 0.40%)
-    NGC 7793 P13               (FULL       ) at Bd=1.41e+13, a=2.88, RM=86.9 R*: D_pk(table)=1.632 vs D_pk(direct 80x24)=1.717 (rel diff 4.92%)
-    Swift J0243.6+6124 (DR3)   (FULL       ) at Bd=6.31e+12, a=1.74, RM=70.5 R*: D_pk(table)=1.151 vs D_pk(direct 80x24)=1.285 (rel diff 10.41%)
-    Swift J0243 (DR3) direct 80x24 blind B_surf,min = 1.56e+13 G (R_mult=2.47; held-out 146 keV CRSF >= 1.60e+13 G)
+  DIRECT HIGH-RES (Nz=80, Nint=48) UN-INTERPOLATED BOUNDARY VERIFICATION:
+    NGC 5907 ULX-1             (FULL       ) at Bd=3.76e+13, a=3.02, RM=165.1 R*: D_pk(table)=11.289 vs D_pk(direct 80x48)=11.283 (rel diff 0.06%)
+    NGC 5907 ULX-1             (FREE_FUNNEL) at Bd=3.76e+13, a=10.00, RM=165.1 R*: D_pk(table)=3.409 vs D_pk(direct 80x48)=3.407 (rel diff 0.06%)
+    NGC 7793 P13               (FULL       ) at Bd=1.41e+13, a=2.88, RM=86.9 R*: D_pk(table)=1.599 vs D_pk(direct 80x48)=1.664 (rel diff 3.87%)
+    Swift J0243.6+6124 (DR3)   (FULL       ) at Bd=6.31e+12, a=1.74, RM=70.5 R*: D_pk(table)=1.193 vs D_pk(direct 80x48)=1.281 (rel diff 6.84%)
+    Swift J0243 (DR3) direct 80x48 fiducial lower bound B_surf,min = 1.48e+13 G (R_mult=2.35; consistency check vs Kong+22 CRSF >= 1.60e+13 G)
 
 ALL BENCHMARKS, CONVERGENCE CHECKS, AND SCIENTIFIC ASSERTIONS PASSED (EXIT 0).
-Total runtime: 58.68s
+Total runtime: 64.01s

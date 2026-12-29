@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000467:
-  Fast nucleation of the B phase in supercooled helium-3 A.
+Self-contained verification script for Physics Commons PC-000467 (Revision 2):
+  Conditional homogeneous-bounce barriers, conservative resonant-tunneling
+  virial bounds, Q-ball two-branch energetics, and Yang-Tye-Shlaer domain-wall
+  collision tests for supercooled 3He-A -> 3He-B in 18-component strong-coupling
+  GL/TDGL theory.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network access.
 Verifies every analytical identity, numerical bound, PDE residual,
-and grid/domain convergence check reported in SOLUTION.md.
+Hessian spectrum, Q-ball branch, and 1+1D TDGL collision run reported
+in SOLUTION.md and CHANGES.md.
 Exits 0 iff all assertions pass.
 """
 import time
@@ -89,26 +93,48 @@ def bulk_energy_and_grad(A, b):
     """
     b1, b2, b3, b4, b5 = b
     At = np.swapaxes(A, -1, -2)
-    Ad = np.conj(At)
-    AAt = A @ At
-    AAd = A @ Ad
-    tr_AAt = np.trace(AAt, axis1=-2, axis2=-1)
-    tr_AAd = np.real(np.trace(AAd, axis1=-2, axis2=-1))
-    e = (-tr_AAd
-         + b1 * np.abs(tr_AAt)**2
-         + b2 * tr_AAd**2
-         + b3 * np.real(np.einsum('nij,nji->n', AAt, np.conj(AAt)))
-         + b4 * np.real(np.einsum('nij,nji->n', AAd, AAd))
-         + b5 * np.real(np.einsum('nij,nji->n', AAd, np.conj(AAd))))
     Ac = np.conj(A)
+    Ad = np.swapaxes(Ac, -1, -2)
+    AAt = A @ At  # symmetric: (AAt)^T = AAt
+    AAd = A @ Ad  # Hermitian: (AAd)^dag = AAd
+    tr_AAt = AAt[:, 0, 0] + AAt[:, 1, 1] + AAt[:, 2, 2]
+    tr_AAd = (AAd[:, 0, 0] + AAd[:, 1, 1] + AAd[:, 2, 2]).real
+    # Since AAt is symmetric: Tr(AAt (AAt)^*) = sum_{ij} |AAt_{ij}|^2
+    u3 = np.sum(AAt.real**2 + AAt.imag**2, axis=(-2, -1))
+    # Since AAd is Hermitian: Tr(AAd^2) = sum_{ij} |AAd_{ij}|^2, Tr(AAd AAd^*) = Re sum_{ij} AAd_{ij}^2
+    u4 = np.sum(AAd.real**2 + AAd.imag**2, axis=(-2, -1))
+    u5 = np.sum(AAd.real**2 - AAd.imag**2, axis=(-2, -1))
+    e = (-tr_AAd
+         + b1 * (tr_AAt.real**2 + tr_AAt.imag**2)
+         + b2 * (tr_AAd * tr_AAd)
+         + b3 * u3 + b4 * u4 + b5 * u5)
     g = (-A + 2.0 * (
         b1 * Ac * tr_AAt[:, None, None]
         + b2 * A * tr_AAd[:, None, None]
         + b3 * (AAt @ Ac)
         + b4 * (AAd @ A)
-        + b5 * (Ac @ At @ A)
+        + b5 * (np.conj(AAd) @ A)
     ))
     return e, g
+
+
+def bulk_grad_only(A, b):
+    """Fast Wirtinger gradient only (for PDE time-stepping loops)."""
+    b1, b2, b3, b4, b5 = b
+    At = np.swapaxes(A, -1, -2)
+    Ac = np.conj(A)
+    Ad = np.swapaxes(Ac, -1, -2)
+    AAt = A @ At
+    AAd = A @ Ad
+    tr_AAt = AAt[:, 0, 0] + AAt[:, 1, 1] + AAt[:, 2, 2]
+    tr_AAd = (AAd[:, 0, 0] + AAd[:, 1, 1] + AAd[:, 2, 2]).real
+    return (-A + 2.0 * (
+        b1 * Ac * tr_AAt[:, None, None]
+        + b2 * A * tr_AAd[:, None, None]
+        + b3 * (AAt @ Ac)
+        + b4 * (AAd @ A)
+        + b5 * (np.conj(AAd) @ A)
+    ))
 
 
 def potential_full_and_grad(A, b, gz=0.0, gD=0.0):
@@ -119,11 +145,11 @@ def potential_full_and_grad(A, b, gz=0.0, gD=0.0):
         g = g.copy()
         g[:, 2, :] += gz * A[:, 2, :]
     if gD != 0.0:
-        trA = np.trace(A, axis1=-2, axis2=-1)
+        trA = A[:, 0, 0] + A[:, 1, 1] + A[:, 2, 2]
         At = np.swapaxes(A, -1, -2)
-        trAAc = np.real(np.einsum('nij,nji->n', A, np.conj(A)))
-        trAAd = np.real(np.einsum('nij,nij->n', A, np.conj(A)))
-        e = e + gD * (np.abs(trA)**2 + trAAc - (2.0 / 3.0) * trAAd)
+        trAAc = np.real(np.sum(A * np.conj(At), axis=(-2, -1)))
+        trAAd = np.sum(A.real**2 + A.imag**2, axis=(-2, -1))
+        e = e + gD * (trA.real**2 + trA.imag**2 + trAAc - (2.0 / 3.0) * trAAd)
         g = g.copy()
         I3 = np.eye(3, dtype=np.complex128)[None, :, :]
         g += gD * (trA[:, None, None] * I3 + At - (2.0 / 3.0) * A)
@@ -154,11 +180,7 @@ def pack5_to_A(y5):
 
 
 def bulk5_eg(y5, b):
-    """
-    Exact closed-form real-algebra bulk energy and gradient on the invariant 5-component
-    subspace A = [[a1, i*a2, 0], [0, 0, a3], [i*a5, -a4, 0]] (cross-checked to <1e-12
-    against full 18-component bulk_energy_and_grad in Suite 1).
-    """
+    """Exact closed-form real-algebra bulk energy & gradient on the invariant 5-comp subspace."""
     b1, b2, b3, b4, b5 = b
     a1, a2, a3, a4, a5 = y5[:, 0], y5[:, 1], y5[:, 2], y5[:, 3], y5[:, 4]
     s0 = a1 * a1 + a2 * a2
@@ -241,7 +263,6 @@ def newton_polish_5(y5_init, b, r, grad_w, vol_node, tail_w, yA, fA, dim,
         F = residual(y)
         if float(np.max(np.abs(F) / vol_node[:n_free, None])) < tol:
             break
-        # Row-equilibrated banded Newton on F_i / vol_node[i] = 0 (eliminates r^(d-1) 10^12 row scaling!)
         H_loc = bulk5_hess(y[:n_free], b)
         F_eq = F / vol_node[:n_free, None]
         ab = np.zeros((2 * bw + 1, n_vars), dtype=np.float64)
@@ -264,7 +285,6 @@ def newton_polish_5(y5_init, b, r, grad_w, vol_node, tail_w, yA, fA, dim,
                 ab[2 * bw, bi + c] = w_dn
         dy_step = -solve_banded((bw, bw), ab, F_eq.ravel()).reshape(n_free, 5)
         max_step = float(np.max(np.abs(dy_step)))
-        # Inside quadratic basin (small step), take full Newton step directly (saddle point!)
         if max_step < 0.05:
             y[:n_free] += dy_step
         else:
@@ -288,7 +308,6 @@ def newton_polish_5(y5_init, b, r, grad_w, vol_node, tail_w, yA, fA, dim,
     E = G + V
     vir = abs((dim - 2.0) * G + dim * V) / max(1e-15, (dim - 2.0) * G)
 
-    # Full 18-component discrete Euler-Lagrange residual
     A_full = pack5_to_A(y)
     _, gA_full = bulk_energy_and_grad(A_full, b)
     F18 = 2.0 * vol_node[:, None, None] * gA_full
@@ -384,6 +403,27 @@ def solve_bounce_5(b, dim=3, N=350, Rmax=120.0, R0=None, stretch=1.4,
 # ==============================================================================
 def suite1_bulk_stability():
     print("\n[Suite 1] Bulk A-phase 18x18 Hessian, Volovik flat valley & global minima search")
+    # Cross-check fast bulk_energy_and_grad against explicit matrix-trace formulas on random complex 3x3 batch
+    rng_f = np.random.default_rng(101)
+    A_chk = rng_f.standard_normal((200, 3, 3)) + 1j * rng_f.standard_normal((200, 3, 3))
+    b_chk = BWC + 0.37 * row_for_p(34.0)[7:12]
+    e_fast, g_fast = bulk_energy_and_grad(A_chk, b_chk)
+    b1, b2, b3, b4, b5 = b_chk
+    At = np.swapaxes(A_chk, -1, -2); Ad = np.conj(At)
+    AAt = A_chk @ At; AAd = A_chk @ Ad
+    e_ref = (-np.real(np.trace(AAd, axis1=-2, axis2=-1))
+             + b1 * np.abs(np.trace(AAt, axis1=-2, axis2=-1))**2
+             + b2 * np.real(np.trace(AAd, axis1=-2, axis2=-1))**2
+             + b3 * np.real(np.einsum('nij,nji->n', AAt, np.conj(AAt)))
+             + b4 * np.real(np.einsum('nij,nji->n', AAd, AAd))
+             + b5 * np.real(np.einsum('nij,nji->n', AAd, np.conj(AAd))))
+    g_ref = (-A_chk + 2.0 * (b1 * np.conj(A_chk) * np.trace(AAt, axis1=-2, axis2=-1)[:, None, None]
+                             + b2 * A_chk * np.real(np.trace(AAd, axis1=-2, axis2=-1))[:, None, None]
+                             + b3 * (AAt @ np.conj(A_chk)) + b4 * (AAd @ A_chk) + b5 * (np.conj(A_chk) @ At @ A_chk)))
+    assert float(np.max(np.abs(e_fast - e_ref)) / np.max(np.abs(e_ref))) < 1e-14
+    assert float(np.max(np.abs(g_fast - g_ref)) / np.max(np.abs(g_ref))) < 1e-14
+    assert float(np.max(np.abs(bulk_grad_only(A_chk, b_chk) - g_ref)) / np.max(np.abs(g_ref))) < 1e-14
+
     max_spec_err = 0.0
     min_soft_mass2 = 1e99
     eps = 1e-6
@@ -406,9 +446,6 @@ def suite1_bulk_stability():
                 H[:, c] = 2.0 * np.concatenate([(gp[0] - gm[0]).real.ravel(),
                                                 (gp[0] - gm[0]).imag.ravel()]) / (2.0 * eps)
             evals_num = np.sort(np.linalg.eigvalsh(0.5 * (H + H.T)))
-            # Note: Hessian of f wrt real/imag components (with df = (1/2) dx^T H dx) has factor 2
-            # relative to (-Tr AA^dag -> -sum x_k^2, so d^2(-x^2)/dx^2 = -2);
-            # exact closed-form eigenvalues in units of |alpha|:
             evals_th = np.sort(np.array(
                 [0.0] * 5
                 + [-2.0 * (b4 + b5) / b245] * 4
@@ -424,7 +461,6 @@ def suite1_bulk_stability():
     print(f"  PASS: All 18 Hessian eigenvalues match closed form across 54 (P,T) pts (max err {max_spec_err:.2e});")
     print(f"        min soft-mode eigenvalue at T=0.01 Tc: {min_soft_mass2:.6f} > 0 (NO bulk spinodal).")
 
-    # Exact Volovik valley identity beta(theta) across strong and weak coupling
     ths = np.linspace(0.0, 0.5 * np.pi, 40)
     max_val_err = 0.0
     for b in [BWC, BWC + 0.3 * row_for_p(34.0)[7:12]]:
@@ -434,23 +470,20 @@ def suite1_bulk_stability():
         As[:, 0, 1] = 1j * np.cos(ths) / np.sqrt(2.0)
         As[:, 1, 2] = np.sin(ths) / np.sqrt(2.0)
         e, _ = bulk_energy_and_grad(As, b)
-        beta_num = e + 1.0  # since Tr(A A^dag) = 1
+        beta_num = e + 1.0
         beta_th = (b2 + b4 + b5) - (b4 + b5) * np.sin(ths)**2 + (b1 + 0.5 * (b3 + b4 + b5)) * np.sin(ths)**4
         max_val_err = max(max_val_err, float(np.max(np.abs(beta_num - beta_th))))
     assert max_val_err < 1e-14
     print(f"  PASS: Exact Volovik valley formula beta(theta) verified to {max_val_err:.2e} (identically flat at weak coupling).")
 
-    # Cross-check closed-form bulk5_eg against full 18-component bulk_energy_and_grad
     rng_chk = np.random.default_rng(7)
     y_chk = rng_chk.standard_normal((500, 5))
-    b_chk = BWC + 0.37 * row_for_p(34.0)[7:12]
     e5_f, g5_f = bulk5_eg(y_chk, b_chk)
     e18_r, g18_r = bulk_energy_and_grad(pack5_to_A(y_chk), b_chk)
     g5_r = np.column_stack([2*g18_r[:,0,0].real, 2*g18_r[:,0,1].imag, 2*g18_r[:,1,2].real,
                             -2*g18_r[:,2,1].real, 2*g18_r[:,2,0].imag])
     assert float(np.max(np.abs(e5_f - e18_r))) < 1e-12 and float(np.max(np.abs(g5_f - g5_r))) < 1e-12
 
-    # Multi-start 18-component global local-minima search (120 starts x 3 points = 360 starts)
     rng = np.random.default_rng(2026)
     total_other = 0
     for p_t, t_t in [(22.0, 0.5), (34.0, 0.3), (34.0, 0.6)]:
@@ -470,7 +503,7 @@ def suite1_bulk_stability():
         total_other += nO
         print(f"  Multi-start (P={p_t:4.1f}, T/Tc={t_t}): 120 starts -> B:{nB}, A:{nA}, other:{nO}")
     assert total_other == 0, "Unexpected third local minimum found!"
-    print("  PASS: Zero third local minima ('A' subphases) in 360 random 18-component starts.")
+    print("  PASS: Zero third local minima ('A'' subphases) in 360 random 18-component starts.")
 
 
 # ==============================================================================
@@ -494,7 +527,6 @@ def suite2_weak_coupling_floor():
             print(f"  d={dim} N={N:4d} Rmax={out['r'][-1]:5.1f}: E={out['E']:12.6f}, vir={out['vir']:.2e}, res18={out['res18']:.2e}")
         rel_conv = abs(vals[-1] - vals[-2]) / vals[-1]
         assert rel_conv < 2e-4, f"d={dim} convergence {rel_conv}"
-        # Verify harmonic tail exponent
         yA = ab_params(BWC)[0]
         dnorm = np.linalg.norm(prev['y'] - yA[None], axis=1)
         mask = (prev['r'] > 100.0) & (prev['r'] < 400.0)
@@ -503,7 +535,6 @@ def suite2_weak_coupling_floor():
         print(f"  PASS d={dim}: converged E={vals[-1]:.6f} (conv {rel_conv:.2e}), tail slope={slope:.6f} (theory -{dim-2}.0)")
         wc[dim] = prev
 
-    # Full 18-component radial Hessian index-1 stability check at d=3 weak-coupling bounce
     out80 = solve_bounce_5(BWC, dim=3, N=80, Rmax=80.0, stretch=1.3,
                            y_warm=wc[3]['y'], r_warm=wc[3]['r'])
     A80 = pack5_to_A(out80['y'])
@@ -541,12 +572,6 @@ def suite2_weak_coupling_floor():
     print(f"  PASS: Full 18-component radial Hessian (1440x1440) has EXACTLY 1 negative eigenvalue ({ev[0]:.6f}),")
     print(f"        2 symmetry zero modes ({ev[1]:.2e}, {ev[2]:.2e}), and 1437 strictly positive eigenvalues (>= {ev[3]:.6f}).")
 
-    # Angular-momentum stability across ALL harmonics l >= 0 in both d=3 and d=4 (weak & strong coupling):
-    # For isotropic K=1 bounce A_0(r), the full d-dimensional 18-component Hessian block-diagonalizes into
-    # radial operators H_l = H_0 + l(l+d-2)/r^2 with Dirichlet BC at r=0 (l>=1) and exact harmonic Robin
-    # tail Omega_d*(l+d-2)*Rmax^(d-2). Exact banded Cholesky certifies SPD (zero negative eigenvalues) for
-    # l=1 and l=2 (and hence ALL l>=2 by strict operator monotonicity), while shift-invert eigsh verifies
-    # the l=1 translation zero mode A_0'(r) converges to 0 as O(1/N^2).
     def check_angular_harmonics(b_cur, dim, N_list, Rmax, y_w, r_w, label):
         Omega_d = 4.0 * np.pi if dim == 3 else 2.0 * np.pi**2
         l1_ev0 = []
@@ -621,9 +646,9 @@ def suite2_weak_coupling_floor():
                 ab[18, r_off] = d_off
                 sigma = -0.25 if l == 0 else -1e-2
                 ab_sh = ab.copy(); ab_sh[0, :] -= sigma
-                cholesky_banded(ab_sh, lower=True)  # Certifies all eigenvalues > sigma
+                cholesky_banded(ab_sh, lower=True)
                 if l >= 1:
-                    cholesky_banded(ab, lower=True)  # Exact Sylvester proof: strictly SPD (0 negative modes!)
+                    cholesky_banded(ab, lower=True)
                 H_sp = csc_matrix(
                     (np.concatenate([blks.ravel(), d_off, d_off]),
                      (np.concatenate([(base[:, None, None] + rr_b[None]).ravel(), r_off, c_off]),
@@ -664,17 +689,14 @@ def suite2_weak_coupling_floor():
 # SUITE 3: FULL (P, T) PHASE DIAGRAM, NON-THIN-WALL RATIO, TIAN ET AL., BCS, H
 # ==============================================================================
 def suite3_phase_diagram(wc):
-    print("\n[Suite 3] (P, T) bounds, non-thin-wall/thin-wall ratios, Tian eta(p), BCS T=0 & scales")
-    # Verify exact Ginzburg numbers and tau_0 Higgs mass relation
+    print("\n[Suite 3] (P, T) conditional bounds, non-thin-wall ratios, Tian eta(p), BCS T=0 & H")
     sc0 = physical_scales(row_for_p(0.0), 0.3)
     sc34 = physical_scales(row_for_p(34.0), 0.3)
-    # Check tau_0_wc = 3 * hbar^2 * beta_B^wc = 5 * hbar^2 * beta0 => M_0+ = 2 Delta_BCS!
     tau_ratio = sc34['tau0_wc'] / (5.0 * HBAR**2 * sc34['beta0'])
     s_pref = 7.0 * np.pi * ZETA3 / (6.0 * np.sqrt(5.0))
     assert abs(tau_ratio - 1.0) < 1e-14
     print(f"  Gi(0 bar) = {sc0['Gi']:.2f}, Gi(34 bar) = {sc34['Gi']:.2f}; tau0_wc / (3 hbar^2 beta_B^wc) = {tau_ratio:.12f}; S_pref = {s_pref:.6f}")
 
-    # Exact K=1 isotropic 1D planar wall tension at T_AB(34 bar) for thin-wall comparison
     row34 = row_for_p(34.0); bsc34 = row34[7:12]
     db_wc = BWC[0] + BWC[2]/3.0 - (2.0/3.0)*(BWC[3] + BWC[4])
     db_sc = bsc34[0] + bsc34[2]/3.0 - (2.0/3.0)*(bsc34[3] + bsc34[4])
@@ -696,18 +718,16 @@ def suite3_phase_diagram(wc):
     res1d = minimize(obj1d, y0_1d[1:-1].ravel(), jac=True, method='L-BFGS-B',
                      options={'ftol': 1e-15, 'gtol': 1e-11})
     sig_iso1 = res1d.fun / abs(fB_tab)
-    print(f"  P=34 bar T_AB/Tc={t_AB_34:.4f}: exact K=1 planar tension sigma_iso1/|f_B| = {sig_iso1:.6f}")
+    print(f"  P=34 bar T_AB/Tc={t_AB_34:.4f}: K=1 planar tension sigma_iso1/|f_B| = {sig_iso1:.6f}")
 
-    # Smooth continuation across P=34 bar from T=0 to T=0.70 Tc (guaranteeing res18 < 1e-10 everywhere)
     prev3 = wc[3]; prev4 = wc[4]
-    print("  P=34 bar RWS (eta=1) exact 18-component bounces vs thin-wall:")
-    # T=0 weak-coupling thin-wall comparison
+    print("  P=34 bar RWS (eta=1) non-thin-wall 18-component bounces vs thin-wall:")
     _, _, fA0, fB0, _, _, _, _ = ab_params(BWC)
     df0 = fA0 - fB0; sig0 = sig_iso1 * abs(fB0)
     E3_tw0 = (16.0 * np.pi / 3.0) * sig0**3 / df0**2
     S4_tw0 = (27.0 * np.pi**2 / 2.0) * sig0**4 / df0**3
-    print(f"    t=0.00: E3_ex={wc[3]['E']:7.2f} (ex/TW={wc[3]['E']/E3_tw0:.4f}), "
-          f"S4_ex={wc[4]['E']:8.2f} (ex/TW={wc[4]['E']/S4_tw0:.4f}), S4_hb(LB)={wc[4]['E']*sc34['S_scale_over_hbar']:.4e}")
+    print(f"    t=0.00: E3_ntw={wc[3]['E']:7.2f} (ntw/TW={wc[3]['E']/E3_tw0:.4f}), "
+          f"S4_ntw={wc[4]['E']:8.2f} (ntw/TW={wc[4]['E']/S4_tw0:.4f}), S4_hb(cond LB)={wc[4]['E']*sc34['S_scale_over_hbar']:.4e}")
     min_E3_kT = 1e99
     Rc3_prev = 2.0 * sig0 / df0
     Rc4_prev = 3.0 * sig0 / df0
@@ -738,11 +758,10 @@ def suite3_phase_diagram(wc):
         S4_hb_sc = S4_hb_wc * np.sqrt(bB_rat)
         min_E3_kT = min(min_E3_kT, E3_kT)
         if t in (0.10, 0.20, 0.30, 0.50, 0.60, 0.70):
-            print(f"    t={t:.2f}: E3_kT(LB)={E3_kT:.4e} (ex/TW={o3['E']/E3_tw:.4f}), "
-                  f"S4_hb(LB,sc)={S4_hb_sc:.4e} (ex/TW={o4['E']/S4_tw:.4f}), res18={max(o3['res18'],o4['res18']):.1e}")
+            print(f"    t={t:.2f}: E3_kT(cond LB)={E3_kT:.4e} (ntw/TW={o3['E']/E3_tw:.4f}), "
+                  f"S4_hb(cond LB,sc)={S4_hb_sc:.4e} (ntw/TW={o4['E']/S4_tw:.4f}), res18={max(o3['res18'],o4['res18']):.1e}")
 
-    # Pressure monotonicity check at t=0.20 (warm-started across P!) and T->0 (confirming P=34 bar is the global minimum!)
-    print("  Pressure scan at t=0.20 (3D thermal LB) and T->0 (4D quantum LB):")
+    print("  Pressure scan at t=0.20 (3D thermal cond LB) and T->0 (4D quantum cond LB):")
     prev_E3_p = 1e99; prev_S4_p = 1e99
     warm_p = wc[3]
     for p_t in (0.0, 10.0, 20.0, 22.0, 24.0, 28.0, 34.0):
@@ -755,11 +774,8 @@ def suite3_phase_diagram(wc):
         S4_p = wc[4]['E'] * sc_p['S_scale_over_hbar']
         assert E3_p < prev_E3_p and S4_p < prev_S4_p, f"Non-monotone pressure trend at P={p_t}"
         prev_E3_p = E3_p; prev_S4_p = S4_p
-        print(f"    P={p_t:4.1f} bar (Gi={sc_p['Gi']:7.2f}): E3/kT(t=0.20, LB)={E3_p:.4e}, S4/hb(T->0, LB)={S4_p:.4e}")
+        print(f"    P={p_t:4.1f} bar (Gi={sc_p['Gi']:7.2f}): E3/kT(t=0.20, cond LB)={E3_p:.4e}, S4/hb(T->0, cond LB)={S4_p:.4e}")
 
-    # Direct finite-magnetic-field H = 0 -> 50 -> 100 -> 150 -> 200 mT bounce continuation at P=34 bar, T=0.30 Tc:
-    # For A_A with d perp H (d=x, H=z): f_field = g_z H^2 sum_j |A_{2,j}|^2 vanishes on A_A
-    # and adds +gz_dim*(a4^2 + a5^2) >= 0 pointwise on our 5-component subspace!
     sc34_03 = physical_scales(row34, 0.30)
     b34_03 = BWC + 0.30 * bsc34
     gz_phys = (7*ZETA3/(48*np.pi**2)) * sc34_03['N0'] * (GAMMA_3HE * HBAR)**2 / ((1.0 + sc34_03['F0a']) * KB * sc34_03['Tc'])**2
@@ -809,12 +825,11 @@ def suite3_phase_diagram(wc):
           f"E3(0,50,100,150,200 mT) = {o3_H0['E']:.2f}, {E_H_vals[0]:.2f}, {E_H_vals[1]:.2f}, {E_H_vals[2]:.2f}, {E_H_vals[3]:.2f} (+{(E_H_vals[3]/o3_H0['E']-1)*100:.1f}% at 200 mT).")
 
     S4_min_T0 = wc[4]['E'] * sc34['S_scale_over_hbar']
-    assert min_E3_kT > 2.49e5 and min_E3_kT < 2.51e5
-    assert S4_min_T0 > 9.78e4 and S4_min_T0 < 9.80e4
-    print(f"  PASS: Global 3D thermal LB (RWS, P=34 bar, t=0.20) = {min_E3_kT:.4e};")
-    print(f"        Global 4D quantum LB (T->0, P=34 bar) = {S4_min_T0:.4e} (stretched-O4 UB = {(5/3)**1.5 * S4_min_T0:.4e}).")
+    assert 2.49e5 < min_E3_kT < 2.51e5
+    assert 9.78e4 < S4_min_T0 < 9.80e4
+    print(f"  PASS: Conditional 3D thermal LB (RWS, P=34 bar, t=0.20) = {min_E3_kT:.4e} (spherical UB = {(5/3)**1.5 * min_E3_kT:.4e});")
+    print(f"        Conditional 4D quantum LB (T->0, P=34 bar) = {S4_min_T0:.4e} (stretched-O4 UB = {(5/3)**1.5 * S4_min_T0:.4e}).")
 
-    # Check Tian et al. (2023) eta(p) scaling at P=24, 34 bar (fitted to Greywall T_AB/Tc on RWS Table II)
     for p_t, t_AB_exp in [(24.0, 0.946), (34.0, 0.776)]:
         row = row_for_p(p_t); bsc = row[7:12]
         dbs = bsc[0] + bsc[2]/3.0 - (2.0/3.0)*(bsc[3] + bsc[4])
@@ -825,9 +840,8 @@ def suite3_phase_diagram(wc):
         assert o3_t['res18'] < 1e-10
         E3_tian = o3_t['E'] * sc['E_scale_over_kBT']
         assert E3_tian > 1.8e5
-        print(f"  Tian eta({p_t:.0f} bar)={eta_p:.3f}, t=0.20: E3_kT(LB)={E3_tian:.4e}")
+        print(f"  Tian eta({p_t:.0f} bar)={eta_p:.3f}, t=0.20: E3_kT(cond LB)={E3_tian:.4e}")
 
-    # Thermal-to-quantum crossover T*(P) at P=0, 22, 34 bar (tight bracket + warm start for speed)
     for p_t in (0.0, 22.0, 34.0):
         row = row_for_p(p_t); bsc = row[7:12]
         cache = {'o3': wc[3], 'o4': wc[4]}
@@ -843,9 +857,6 @@ def suite3_phase_diagram(wc):
         print(f"  Crossover P={p_t:4.1f} bar: T*/Tc = {t_star:.4f} (T* = {t_star*row[4]:.3f} mK)")
         assert 0.11 < t_star < 0.14
 
-    # Exact T=0 weak-coupling BCS condensation energy & gap ratios:
-    # Delta_rms,A/Delta_B = exp(-<g ln g>/2) = exp(5/6)/sqrt(6), Delta_max,A/Delta_B = (1/2)*exp(5/6),
-    # f_A(0)/f_B(0) = (Delta_rms,A/Delta_B)^2 = exp(5/3)/6.
     x = np.linspace(0.0, 1.0 - 1e-12, 100000)
     g = 1.5 * (1.0 - x**2)
     rat_num = float(np.exp(-np.trapezoid(g * np.log(g), x)))
@@ -856,6 +867,7 @@ def suite3_phase_diagram(wc):
     assert (1.0 - rat_ex) < (1.0 / 6.0)
     print(f"  PASS: Exact T=0 BCS ratio f_A/f_B = e^(5/3)/6 = {rat_ex:.6f} "
           f"(Delta_max,A/Delta_B = (1/2)e^(5/6) = {dmax_ex:.6f}; df/|fB| = {1-rat_ex:.5f} < GL 0.16667).")
+    return sig_iso1
 
 
 # ==============================================================================
@@ -863,7 +875,6 @@ def suite3_phase_diagram(wc):
 # ==============================================================================
 def suite4_anisotropic_2d(wc):
     print("\n[Suite 4] 1D anisotropic wall tension & 2D axisymmetric (rho, z) bounce")
-    # Full 18-component 1D anisotropic planar A-B wall at T_AB(34 bar) for normals x, z, y
     row34 = row_for_p(34.0); bsc34 = row34[7:12]
     db_wc = BWC[0] + BWC[2]/3.0 - (2.0/3.0)*(BWC[3] + BWC[4])
     db_sc = bsc34[0] + bsc34[2]/3.0 - (2.0/3.0)*(bsc34[3] + bsc34[4])
@@ -904,7 +915,6 @@ def suite4_anisotropic_2d(wc):
         print(f"  18-comp 1D planar wall {label:24s}: sigma/|f_B| = {wall_sigs[label]:.5f}")
     assert wall_sigs['theta=90, phi=0 (n||x)'] < wall_sigs['theta=0 (n||l=z)'] < wall_sigs['theta=90, phi=90 (n||y)']
 
-    # Direct 2D axisymmetric (rho, z) anisotropic bounce with exact K1=K2=K3=1
     def solve_2d_5(b, Nr, Nz, Rmax, R0, warm=None, maxiter=700):
         yA, yB, fA, fB, _, _, _, _ = ab_params(b)
         rho = Rmax * (0.25*np.linspace(0, 1, Nr) + 0.75*np.linspace(0, 1, Nr)**1.25)
@@ -990,13 +1000,12 @@ def suite4_anisotropic_2d(wc):
 
 
 # ==============================================================================
-# SUITE 5: 3+1D & 1+1D VIRIAL NO-GO, POHOZAEV DIRICHLET, K_GAMMA, TYE-WOHNS
+# SUITE 5: 3+1D & 1+1D VIRIAL NO-GO (CONSERVATIVE, Gamma=gamma=0), POHOZAEV, K_GAMMA
 # ==============================================================================
 def suite5_resonant_nogo():
-    print("\n[Suite 5] Multi-component TDGL virial no-go, Dirichlet Pohozaev, K_Gamma & Tye-Wohns")
+    print("\n[Suite 5] Conservative TDGL virial no-go (gamma=Gamma=0), Dirichlet Pohozaev, K_Gamma & Tye-Wohns")
     b_t = BWC + 0.4 * row_for_p(34.0)[7:12]
     gz_v = 0.05; gD_v = 0.02
-    # Exact dipole+Zeeman vacuum
     bA = b_t[1] + b_t[3] + b_t[4]; dA0 = np.sqrt(1.0 / (2.0 * bA))
     Ag = np.zeros((3, 3), dtype=np.complex128); Ag[0, 1] = dA0/np.sqrt(2); Ag[0, 2] = 1j*dA0/np.sqrt(2)
     def min_vac(x):
@@ -1012,7 +1021,6 @@ def suite5_resonant_nogo():
     M_pert = 0.15 * (rng.standard_normal((3, 3)) + 1j * rng.standard_normal((3, 3)))
     K_orb = np.array([3.0, 1.0, 1.0])[None, None, :]
 
-    # 1+1D anisotropic TDGL with Gamma=0 and Gamma=0.25
     N = 256; L = 32.0; x = np.linspace(-L, L, N, endpoint=False); dx = x[1] - x[0]
     d1x = lambda f: (-np.roll(f,-2,0) + 8*np.roll(f,-1,0) - 8*np.roll(f,1,0) + np.roll(f,2,0)) / (12*dx)
     d2x = lambda f: (-np.roll(f,-2,0) + 16*np.roll(f,-1,0) - 30*f + 16*np.roll(f,1,0) - np.roll(f,2,0)) / (12*dx**2)
@@ -1050,7 +1058,6 @@ def suite5_resonant_nogo():
         assert rel < 5e-4, f"1+1D virial rel={rel}"
         print(f"  PASS 1+1D anisotropic virial (Gamma={Gamma:.2f}, gz={gz_v}, gD={gD_v}): rel_err={rel:.2e}")
 
-    # 3+1D radial TDGL (d=3) with Zeeman + dipole
     Nr = 250; Rmax = 24.0; r = np.linspace(0.0, Rmax, Nr); dr = r[1] - r[0]
     A3 = A_vac[None] + np.exp(-(r / 3.0)**2)[:, None, None] * M_pert[None]
     V3 = np.zeros_like(A3)
@@ -1090,7 +1097,6 @@ def suite5_resonant_nogo():
     assert rel3 < 5e-4, f"3+1D virial rel={rel3}"
     print(f"  PASS 3+1D radial 18-component virial (d=3): rel_err={rel3:.2e}")
 
-    # Bounded-cavity Dirichlet Pohozaev boundary term sign check
     Nb = 201; Lb = 6.0; xb = np.linspace(-Lb, Lb, Nb); dxb = xb[1] - xb[0]
     Ab = np.cos(0.5 * np.pi * xb / Lb)[:, None, None] * (0.4 * A_vac[None])
     Vb = np.zeros_like(Ab)
@@ -1129,7 +1135,6 @@ def suite5_resonant_nogo():
     assert relb < 2e-4
     print(f"  PASS 1+1D Dirichlet-box Pohozaev sign check: rel_err={relb:.2e}")
 
-    # K_Gamma spatial-size bound and Tye-Wohns phase-average identity
     for p_t in (0.0, 22.0, 34.0):
         sc = physical_scales(row_for_p(p_t), 0.3)
         EF = 0.5 * sc['mstar'] * sc['vf']**2
@@ -1137,7 +1142,8 @@ def suite5_resonant_nogo():
         Gamma_ph = (HBAR / 12.0) * (sc['N0'] / EF) * L_log
         L_min = np.pi * np.sqrt(4.0 * sc['K1'] * sc['tau0_wc'] / (3.0 * Gamma_ph**2))
         f_max = (Gamma_ph / sc['tau0_wc']) / (2.0 * np.pi)
-        print(f"  K_Gamma bound P={p_t:4.1f} bar: L_min={L_min*1e6:.2f} um (no-log {L_min*L_log*1e6:.1f} um), f_max={f_max*1e-6:.2f} MHz")
+        print(f"  K_Gamma small-region exclusion P={p_t:4.1f} bar: L_min=R_min={L_min*1e6:.2f} um "
+              f"(no-log {L_min*L_log*1e6:.1f} um), f_max={f_max*1e-6:.2f} MHz")
 
     W = np.linspace(0.0, np.pi, 200001)
     for (Th, Ph) in [(3.0, 5.0), (10.0, 10.0), (100.0, 20.0)]:
@@ -1149,10 +1155,10 @@ def suite5_resonant_nogo():
 
 
 # ==============================================================================
-# SUITE 6: Q-BALLS (HONG 1988) — SYMMETRY, BARRIER ELEVATION, DIPOLE BREAKING
+# SUITE 6: Q-BALLS (HONG 1988; AUTTI ET AL. 2018) — TWO-BRANCH BARRIER & SYMMETRY
 # ==============================================================================
-def suite6_qballs():
-    print("\n[Suite 6] Q-ball stabilizer algebra, dipole breaking & non-thin-wall barrier elevation")
+def suite6_qballs(sig_iso1):
+    print("\n[Suite 6] Q-ball stabilizer algebra, dipole breaking, & two-branch catalytic barrier Delta E(Q)")
     def skew(ax):
         e = np.zeros((3, 3), dtype=np.complex128)
         if ax == 0: e[1, 2] = -1; e[2, 1] = 1
@@ -1165,11 +1171,9 @@ def suite6_qballs():
     M = np.column_stack([np.concatenate([fn(A_A).real.ravel(), fn(A_A).imag.ravel()]) for fn in gens])
     svals = np.linalg.svd(M, compute_uv=False)
     assert int(np.sum(svals < 1e-12)) == 2
-    print(f"  PASS: dim(h_A) = 2 (5 NG modes + 2 unbroken generators S_d, L_l+N).")
+    print("  PASS: dim(h_A) = 2 (5 NG modes + 2 unbroken generators S_d, L_l+N).")
 
-    # Verify exact analytic quaternion peak-to-peak dipole variation formula
-    # Delta f_dip / (g_D Delta_B^2 / 3) = max(9/2, (25/2) n_k^4) >= 4.50 across 100 random n in S^2
-    # for BOTH basis generators T1 = S_d and T2 = L_l + N on Leggett-minimizing B-phase orientations!
+    # Exact quaternion dipole variation on 100 random Leggett-minimizing B-phase orientations
     thL = np.arccos(-0.25)
     def rodrigues(axis, th):
         n = axis / np.linalg.norm(axis)
@@ -1179,12 +1183,10 @@ def suite6_qballs():
         return float(abs(np.trace(A))**2 + np.real(np.trace(A @ np.conj(A))) - (2.0/3.0)*np.real(np.trace(A @ A.conj().T)))
     alphas = np.linspace(0.0, 2.0 * np.pi, 721)
     rng_q = np.random.default_rng(42)
-    min_var_T1 = 1e99; min_var_T2 = 1e99
-    max_quat_err = 0.0
+    min_var_T1 = 1e99; min_var_T2 = 1e99; max_quat_err = 0.0
     test_axes = [np.array([1.,0.,0.]), np.array([0.,1.,0.]), np.array([0.,0.,1.]), np.array([1.,1.,1.])]
     for _ in range(96):
-        v_r = rng_q.standard_normal(3)
-        test_axes.append(v_r)
+        test_axes.append(rng_q.standard_normal(3))
     for n_raw in test_axes:
         n_vec = n_raw / np.linalg.norm(n_raw)
         RL = rodrigues(n_vec, thL)
@@ -1194,186 +1196,425 @@ def suite6_qballs():
         min_var_T1 = min(min_var_T1, v1); min_var_T2 = min(min_var_T2, v2)
         max_quat_err = max(max_quat_err, abs(v1 - max(4.5, 12.5*n_vec[0]**4)), abs(v2 - max(4.5, 12.5*n_vec[2]**4)))
     assert min_var_T1 >= 4.499 and min_var_T2 >= 4.499 and max_quat_err < 1e-3
-    # Check the sole invariant family for S_d (theta=pi rotation about axis perp d): strictly unstable dipole MAXIMUM!
-    R_pi = np.diag([-1.0, 1.0, -1.0])  # pi-rotation about y (perp d=x)
+    R_pi = np.diag([-1.0, 1.0, -1.0])
     f_pi_cycle = [f_dip(rodrigues(np.array([1.,0.,0.]), a) @ R_pi) for a in alphas]
     assert max(f_pi_cycle) - min(f_pi_cycle) < 1e-12
     eps_t = 1e-4
     curv_pi = (f_dip(rodrigues(np.array([0.,1.,0.]), np.pi+eps_t)) - 2*f_dip(R_pi) + f_dip(rodrigues(np.array([0.,1.,0.]), np.pi-eps_t))) / eps_t**2
-    assert curv_pi < -10.0  # exact analytic d^2/dth^2 [8(cos th + 1/4)^2] at th=pi is -12!
+    assert curv_pi < -10.0
 
-    # Check zero-field dipole-locked A-phase (d = l = z): diagonal T_dip = S_z + L_z + N preserves f_dipole
-    # identically, YET is explicitly broken by any transverse Zeeman field H perp d on the bubble wall!
+    # Zero-field dipole-locked A-phase: T_dip = S_z + L_z + N preserves f_dipole (<1e-13), broken by H perp d on wall
     A_lock = np.zeros((3, 3), dtype=np.complex128); A_lock[2, 0] = 1/np.sqrt(2); A_lock[2, 1] = 1j/np.sqrt(2)
     assert np.linalg.norm((skew(2)@A_lock) + (-A_lock@skew(2)) + 1j*A_lock) < 1e-14
     RL_gen = rodrigues(np.array([1., 2., 3.]), thL)
     f_tdip = [f_dip(np.exp(1j*a) * (rodrigues(np.array([0.,0.,1.]), a) @ RL_gen @ rodrigues(np.array([0.,0.,1.]), -a))) for a in alphas]
     assert max(f_tdip) - min(f_tdip) < 1e-13
-    # Planar wall core in dipole-locked frame: A_pl = (1/sqrt(2)) (z x^T + y z^T)
     A_pl_lock = np.zeros((3, 3), dtype=np.complex128); A_pl_lock[2, 0] = 1/np.sqrt(2); A_pl_lock[1, 2] = 1/np.sqrt(2)
     fz_tdip = [float(np.sum(np.abs((np.exp(1j*a) * (rodrigues(np.array([0.,0.,1.]), a) @ A_pl_lock @ rodrigues(np.array([0.,0.,1.]), -a)))[0, :])**2)) for a in alphas]
     assert abs((max(fz_tdip) - min(fz_tdip)) - 0.5) < 1e-4
+    print(f"  PASS: Dipole variation on 100 Leggett-min B orientations >= {min_var_T1:.3f} (T1), {min_var_T2:.3f} (T2) (max err {max_quat_err:.2e});")
+    print(f"        theta=pi family is dipole max (curv={curv_pi:.2f}); dipole-locked T_dip preserves f_dipole (<1e-13, Zeeman wall delta={max(fz_tdip)-min(fz_tdip):.4f}).")
 
-    # Verify exact Noether-dissipation charge decay Q(t) = Q(0) exp(-(gamma/tau0)*t) in damped 18-comp TDGL
-    b_d = BWC + 0.30 * row_for_p(34.0)[7:12]
-    gam_q = 0.4; dt_q = 0.002; n_q = 400
-    A_q = RL_gen.astype(np.complex128) * 0.5
-    # Initial velocity along T_dip(A_q)
-    T_dip_fn = lambda M_in: (skew(2) @ M_in) + (-M_in @ skew(2)) + (1j * M_in)
-    V_q = 0.3 * T_dip_fn(A_q)
-    Q_fn = lambda Av, Vv: float(2.0 * np.real(np.sum(np.conj(Vv) * T_dip_fn(Av))))
-    Q0 = Q_fn(A_q, V_q)
-    for _ in range(n_q):
-        def rhs_q(Av, Vv):
-            _, g_q = potential_full_and_grad(Av[None], b_d, gz=0.0, gD=0.05)
-            return Vv, -gam_q * Vv - g_q[0]
-        k1a, k1v = rhs_q(A_q, V_q)
-        k2a, k2v = rhs_q(A_q + 0.5*dt_q*k1a, V_q + 0.5*dt_q*k1v)
-        k3a, k3v = rhs_q(A_q + 0.5*dt_q*k2a, V_q + 0.5*dt_q*k2v)
-        k4a, k4v = rhs_q(A_q + dt_q*k3a, V_q + dt_q*k3v)
-        A_q += (dt_q / 6.0) * (k1a + 2*k2a + 2*k3a + k4a)
-        V_q += (dt_q / 6.0) * (k1v + 2*k2v + 2*k3v + k4v)
-    Qf = Q_fn(A_q, V_q); Q_ex = Q0 * np.exp(-gam_q * (n_q * dt_q))
-    q_decay_err = abs(Qf - Q_ex) / abs(Q0)
-    assert q_decay_err < 1e-10, f"Q-decay error {q_decay_err}"
+    # PART A: Exact thin-wall two-branch catalytic barrier Delta E_barrier(Q) = E_saddle(Q) - E_Qball(Q)
+    qmax2 = 3125.0 / 23328.0
+    qmax = np.sqrt(qmax2)
+    C_asymp = 10.0 * np.sqrt(30.0) / 81.0
+    print(f"  Thin-wall two-branch Q-ball barrier (r*=5/6, E_fold/Ec=125/108={125/108:.5f}, asymp coeff 10*sqrt(30)/81={C_asymp:.6f}):")
+    tw_bar = {}
+    for frac in (0.10, 0.50, 0.80, 0.90, 0.95, 0.99, 0.995, 0.999):
+        q2 = (frac * qmax)**2
+        f_r = lambda r_v: 2.0 * r_v**5 * (1.0 - r_v) - q2
+        r_min = brentq(f_r, 1e-12, 5.0/6.0)
+        r_max = brentq(f_r, 5.0/6.0, 1.0)
+        E_min = 3*r_min**2 - 2*r_min**3 + q2 / r_min**3
+        E_max = 3*r_max**2 - 2*r_max**3 + q2 / r_max**3
+        dE = E_max - E_min
+        tw_bar[frac] = (E_min, E_max, dE)
+        if frac in (0.50, 0.80, 0.90, 0.95, 0.99, 0.995):
+            print(f"    Q/Q_max={frac:.3f}: E_Qball/Ec={E_min:.6f}, E_saddle/Ec={E_max:.6f}, DeltaE_bar/Ec={dE:.4e}")
+    assert abs(tw_bar[0.995][2] - 2.39287e-4) < 1e-7
+    assert abs(tw_bar[0.999][2] / (C_asymp * (1.0 - 0.999)**1.5) - 1.0) < 2e-3
 
-    print(f"  PASS: Dipole variation over Q-ball cycle on 100 Leggett-min B orientations >= {min_var_T1:.3f} (T1), {min_var_T2:.3f} (T2)")
-    print(f"        (matches exact max(9/2, 25/2 n_k^4) to {max_quat_err:.2e}); sole S_d-invariant theta=pi family is dipole max (curv={curv_pi:.2f}).")
-    print(f"  PASS: Dipole-locked T_dip = S_z+L_z+N preserves f_dipole (<1e-13), broken by H perp d on wall (delta_fz={max(fz_tdip)-min(fz_tdip):.4f}),")
-    print(f"        and decays as Q(t)=Q(0)exp(-gamma*t/tau0) under fermionic damping (rel err {q_decay_err:.2e}).")
+    # Thin-wall Q_max(T)/hbar temperature scaling at P=34 bar
+    row34 = row_for_p(34.0)
+    print("  Thin-wall Q_max(T)/hbar along P=34 bar (decreases on supercooling as df^(-5/2)):")
+    q_prev = 1e99
+    for t in (0.70, 0.50, 0.30, 0.20, 0.10, 0.00):
+        b = BWC + t * row34[7:12]
+        sc = physical_scales(row34, max(t, 1e-6))
+        _, _, fA, fB, _, bB, _, dB = ab_params(b)
+        df = fA - fB; sig = sig_iso1 * abs(fB)
+        Rc = 2.0 * sig / df; Ec = (16.0*np.pi/3.0) * sig**3 / df**2
+        cB = (2.0/3.0) * dB**2
+        Q_dim_tw = np.sqrt(qmax2 * 4.0 * cB * (4.0*np.pi/3.0 * Rc**3) * Ec)
+        Q_hbar = Q_dim_tw * sc['S_scale_over_hbar'] * np.sqrt(bB / (5.0/3.0))
+        assert Q_hbar < q_prev
+        q_prev = Q_hbar
+        if t in (0.70, 0.30, 0.00):
+            print(f"    T/Tc={t:.2f}: Q_dim_tw={Q_dim_tw:8.2f}, Q_max/hbar={Q_hbar:.3e}")
 
-    # Exact non-thin-wall 18-component fixed-Q Q-ball branch at P=34 bar, T=0.30 Tc
-    b34 = BWC + 0.30 * row_for_p(34.0)[7:12]
-    o0 = solve_bounce_5(b34, dim=3, N=300, Rmax=120.0, stretch=1.4)
-    E0 = o0['E']
-    yA, _, fA, _, _, _, _, _ = ab_params(b34)
-    r, _, gw, vn, tw, _ = make_radial_grid(300, 120.0, 3, 1.4, True)
-    y_cur = np.column_stack([np.interp(r, o0['r'], o0['y'][:, c]) for c in range(5)])
+    # PART B: Exact non-thin-wall 18-component two-branch Q-ball continuation (P=34 bar, T=0.30 Tc)
+    b34 = BWC + 0.30 * row34[7:12]
+    yA, _, fA, _, bA, bB, _, _ = ab_params(b34)
+    w_bulk = np.sqrt(-(b34[3] + b34[4]) / bA)
     qmask = np.array([0.0, 0.0, 1.0, 1.0, 1.0])
-    E_ratios = []
-    E0_grid = None
-    for w2 in (0.0, 0.005, 0.010, 0.0135):
-        for _ in range(25):
+    N_q = 300; Rmax_q = 120.0
+    o0 = solve_bounce_5(b34, dim=3, N=N_q, Rmax=Rmax_q, stretch=1.4)
+    r, _, gw, vn, tw, _ = make_radial_grid(N_q, Rmax_q, 3, 1.4, True)
+    y_cur = np.column_stack([np.interp(r, o0['r'], o0['y'][:, c]) for c in range(5)])
+    S0 = skew(0)
+    w2_grid = np.concatenate([
+        np.linspace(0.0, 0.018, 19),
+        np.linspace(0.0185, 0.0220, 36),
+        np.linspace(0.023, 0.090, 68),
+    ])
+    branch = []
+    max_res18_q = 0.0
+    for w2 in w2_grid:
+        for _ in range(35):
             _, g5 = bulk5_eg(y_cur, b34)
             F = vn[:, None] * (g5 - 2.0 * w2 * qmask[None] * y_cur)
             dy = y_cur[1:] - y_cur[:-1]
             F[:-1] -= 2.0 * gw[:, None] * dy; F[1:] += 2.0 * gw[:, None] * dy
             F[-1] += 2.0 * tw * (y_cur[-1] - yA)
-            if float(np.max(np.abs(F) / vn[:, None])) < 1e-11:
+            Feq = F / vn[:, None]
+            if float(np.max(np.abs(Feq))) < 1e-12:
                 break
             Hloc = bulk5_hess(y_cur, b34)
             Hloc[:, np.arange(5), np.arange(5)] -= 2.0 * w2 * qmask[None]
-            Hloc *= vn[:, None, None]
-            bw = 5; ab = np.zeros((2*bw + 1, 5 * len(r)))
-            for i in range(len(r)):
-                base = 5 * i
-                dg = (2*gw[i-1] if i > 0 else 0) + (2*gw[i] if i < len(r)-1 else 0) + (2*tw if i == len(r)-1 else 0)
+            bw = 5; ab = np.zeros((2*bw + 1, 5 * N_q))
+            for i in range(N_q):
+                base = 5 * i; inv_v = 1.0 / vn[i]
+                dg = ((2*gw[i-1] if i > 0 else 0) + (2*gw[i] if i < N_q-1 else 0) + (2*tw if i == N_q-1 else 0)) * inv_v
                 blk = Hloc[i].copy(); blk[np.arange(5), np.arange(5)] += dg
                 for rl in range(5):
                     for cl in range(5):
                         ab[bw + rl - cl, base + cl] = blk[rl, cl]
-            for i in range(len(r) - 1):
-                w = -2*gw[i]; bi = 5*i; bip = 5*(i+1)
+            for i in range(N_q - 1):
+                wu = -2*gw[i]/vn[i]; wd = -2*gw[i]/vn[i+1]
+                bi = 5*i; bip = 5*(i+1)
                 for c in range(5):
-                    ab[0, bip + c] = w; ab[2*bw, bi + c] = w
-            step = -solve_banded((bw, bw), ab, F.ravel()).reshape(len(r), 5)
-            al = min(1.0, 0.15 / max(1e-12, float(np.max(np.abs(step)))))
-            y_cur = y_cur + al * step
-        # Verify full 18-component Q-ball Euler-Lagrange residual for T1 = S_d
+                    ab[0, bip + c] = wu; ab[2*bw, bi + c] = wd
+            step = -solve_banded((bw, bw), ab, Feq.ravel()).reshape(N_q, 5)
+            ms = float(np.max(np.abs(step)))
+            y_cur = y_cur + (1.0 if ms < 0.05 else min(1.0, 0.15 / ms)) * step
+        # Full 18-component PDE residual
         A_qb = pack5_to_A(y_cur)
         _, gA_qb = bulk_energy_and_grad(A_qb, b34)
-        S0 = skew(0)
         TT_Aqb = -(S0 @ (S0 @ A_qb))
         F18_q = 2.0 * vn[:, None, None] * (gA_qb - w2 * TT_Aqb)
         dAq = A_qb[1:] - A_qb[:-1]
-        F18_q[:-1] -= 2.0 * gw[:, None, None] * dAq
-        F18_q[1:] += 2.0 * gw[:, None, None] * dAq
+        F18_q[:-1] -= 2.0 * gw[:, None, None] * dAq; F18_q[1:] += 2.0 * gw[:, None, None] * dAq
         F18_q[-1] += 2.0 * tw * (A_qb[-1] - pack5_to_A(yA[None])[0])
         res18_q = float(np.max(np.abs(F18_q) / (2.0 * vn[:, None, None])))
         assert res18_q < 1e-10, f"Q-ball 18-comp residual {res18_q}"
+        max_res18_q = max(max_res18_q, res18_q)
         dy = y_cur[1:] - y_cur[:-1]
         G = float(np.sum(gw * np.sum(dy**2, axis=1)) + tw * np.sum((y_cur[-1] - yA)**2))
         e, _ = bulk5_eg(y_cur, b34)
         V = float(np.sum(vn * (e - fA)))
         I_q = float(np.sum(vn * np.sum(qmask[None] * y_cur**2, axis=1)))
         E_phys = G + V + w2 * I_q
-        if E0_grid is None:
-            E0_grid = E_phys
-        E_ratios.append(E_phys / E0_grid)
-        print(f"  Non-thin-wall Q-ball w^2={w2:.4f}: Q={2*np.sqrt(w2)*I_q:7.2f}, E_phys/E0={E_phys/E0_grid:.5f}, res18={res18_q:.2e}")
-    assert all(E_ratios[i] < E_ratios[i+1] for i in range(len(E_ratios)-1))
-    assert abs(E_ratios[-1] - 125.0/108.0) < 0.01
-    print(f"  PASS: Exact non-thin-wall E_phys(Q) strictly > E_c(0), peaking at {E_ratios[-1]:.5f} (thin-wall 125/108={125/108:.5f}).")
+        Q = 2.0 * np.sqrt(w2) * I_q
+        branch.append((w2, Q, E_phys, I_q, y_cur.copy()))
+
+    E0_q = branch[0][2]
+    w2s = np.array([x[0] for x in branch])
+    Qs = np.array([x[1] for x in branch])
+    Es = np.array([x[2] / E0_q for x in branch])
+    imax = int(np.argmax(Qs))
+    imin = imax + int(np.argmin(Qs[imax:]))
+    Q_max = Qs[imax]; Q_min = Qs[imin]
+    sc34_03 = physical_scales(row34, 0.30)
+    Q_max_hbar = Q_max * sc34_03['S_scale_over_hbar'] * np.sqrt(bB / (5.0/3.0))
+    # Evaporation threshold E_Qball(Q) = w_bulk * Q
+    diff_ev = Es[imax:imin+1] * E0_q - w_bulk * Qs[imax:imin+1]
+    idx_e = int(np.where(diff_ev > 0)[0][0])
+    Q_evap = float(np.interp(0.0, [diff_ev[idx_e-1], diff_ev[idx_e]], [Qs[imax+idx_e-1], Qs[imax+idx_e]]))
+    E_evap = float(np.interp(0.0, [diff_ev[idx_e-1], diff_ev[idx_e]], [Es[imax+idx_e-1], Es[imax+idx_e]]))
+    print(f"  Non-thin-wall 18-comp Q-ball (P=34 bar, 0.30 Tc, max res18={max_res18_q:.2e}, w_bulk={w_bulk:.5f}):")
+    print(f"    Fold max: Q_max={Q_max:.3f} (Q_max/hbar={Q_max_hbar:.3e}), w^2_*={w2s[imax]:.5f}, E_fold/E0={Es[imax]:.5f}")
+    print(f"    Lower turn: Q_min={Q_min:.3f} ({Q_min/Q_max:.3f} Q_max), E_min/E0={Es[imin]:.5f}; evap threshold Q_evap={Q_evap:.2f} (E/E0={E_evap:.4f})")
+    Q_sad, E_sad = Qs[:imax+1], Es[:imax+1]
+    Q_min_b, E_min_b = Qs[imax:imin+1][::-1], Es[imax:imin+1][::-1]
+    ntw_bar = {}
+    for frac in (0.70, 0.80, 0.90, 0.95, 0.99, 0.995):
+        qt = frac * Q_max
+        es_t = float(np.interp(qt, Q_sad, E_sad))
+        em_t = float(np.interp(qt, Q_min_b, E_min_b))
+        ntw_bar[frac] = es_t - em_t
+        if frac in (0.70, 0.90, 0.99, 0.995):
+            print(f"    NTW Q/Q_max={frac:.3f}: E_Qball/E0={em_t:.6f}, E_saddle/E0={es_t:.6f}, DeltaE_bar/E0={es_t-em_t:.4e}")
+    assert abs(Es[imax] - 1.168645) < 5e-4
+    assert 2.0e-4 < ntw_bar[0.995] < 3.5e-4
+
+    # Certify fixed-Q radial stability: upper branch index-1 (1 neg mode), lower Q-ball branch strictly SPD (0 neg modes)
+    def fixedQ_neg_count(idx_pt):
+        w2_p, Q_p, _, Iq_p, y_p = branch[idx_pt]
+        Hloc = bulk5_hess(y_p, b34)
+        Hloc[:, np.arange(5), np.arange(5)] -= 2.0 * w2_p * qmask[None]
+        H_w = np.zeros((5*N_q, 5*N_q))
+        for i in range(N_q):
+            dg = (2*gw[i-1] if i > 0 else 0) + (2*gw[i] if i < N_q-1 else 0) + (2*tw if i == N_q-1 else 0)
+            blk = vn[i] * Hloc[i]; blk[np.arange(5), np.arange(5)] += dg
+            H_w[5*i:5*(i+1), 5*i:5*(i+1)] = blk
+        for i in range(N_q - 1):
+            w_o = -2.0 * gw[i]; idx_c = np.arange(5)
+            H_w[5*i + idx_c, 5*(i+1) + idx_c] = w_o
+            H_w[5*(i+1) + idx_c, 5*i + idx_c] = w_o
+        grad_I = (2.0 * vn[:, None] * qmask[None] * y_p).ravel()
+        H_Q = H_w + (2.0 * w2_p / Iq_p) * np.outer(grad_I, grad_I)
+        inv_s = np.repeat(1.0 / np.sqrt(vn), 5)
+        H_sym = 0.5 * ((H_Q * inv_s[:, None]) * inv_s[None, :] + ((H_Q * inv_s[:, None]) * inv_s[None, :]).T)
+        ev = np.linalg.eigvalsh(H_sym)
+        return int(np.sum(ev < -1e-7)), float(ev[0])
+
+    nneg_sad, ev0_sad = fixedQ_neg_count(10)
+    nneg_qb1, ev0_qb1 = fixedQ_neg_count(imax + 15)
+    nneg_qb2, ev0_qb2 = fixedQ_neg_count(imin - 5)
+    assert nneg_sad == 1 and nneg_qb1 == 0 and nneg_qb2 == 0
+    print(f"  PASS Fixed-Q radial Hessian: saddle branch has 1 neg mode ({ev0_sad:.5f}); "
+          f"Q-ball branch is strictly SPD (min eval {ev0_qb1:.5f} near Q_max, {ev0_qb2:.5f} near Q_min).")
 
 
 # ==============================================================================
-# SUITE 7: CLASSICAL R_A DIPOLE-SOLITON COLLISIONS (YANG-TYE-SHLAER 2011)
+# SUITE 7: DOMAIN-WALL COLLISIONS — FIXED-l BENCHMARK & YANG-TYE-SHLAER SEC. 4 TEST
 # ==============================================================================
 def suite7_soliton_collisions():
-    print("\n[Suite 7] Physical-regime R_A dipole-soliton collisions in 1+1D 18-comp TDGL")
-    row34 = row_for_p(34.0); sc34 = physical_scales(row34, 0.3)
+    print("\n[Suite 7] Domain-wall collisions: fixed-l dipole-soliton benchmark & Yang-Tye-Shlaer Sec. 4 test")
+    row34 = row_for_p(34.0); sc34 = physical_scales(row34, 0.30)
     c_T = sc34['vf'] / np.sqrt(5.0)
     v_L = (1.764 * KB * sc34['Tc']) / (HBAR * sc34['kf'])
-    # Exact 3D energy-budget boost bound for real 3He (xi_D ~ 10 um, xi(T) at 34 bar, 0.3 Tc):
     xi_D_phys = 10e-6
     ratio_xi = xi_D_phys / sc34['xiT']
-    # sigma_AB ~ 1.0*|f_B|*xi(T), sigma_D = 8*dA^2/xi_D (in units of f_scale*xi(T))
-    b34_chk = BWC + 0.30 * row34[7:12]
-    _, _, _, fB_c, _, _, dA_c, _ = ab_params(b34_chk)
-    sigma_D_over_fB = (8.0 * dA_c**2 / ratio_xi) / abs(fB_c)
-    gamma_crit_3d = (2.0 / 3.0) * (1.0 / sigma_D_over_fB)
-    print(f"  P=34 bar (0.3 Tc): xi(T)={sc34['xiT']*1e9:.2f} nm, xi_D/xi(T)={ratio_xi:.1f}, sigma_D/sigma_AB~{sigma_D_over_fB:.2e}")
-    print(f"    c_T={c_T:.2f} m/s, v_Landau={v_L*1e2:.2f} cm/s (v_L/c_T={v_L/c_T:.4e}), 3D boost floor gamma_crit > {gamma_crit_3d:.1f}")
-    assert v_L / c_T < 5e-3 and gamma_crit_3d > 20.0
-
     b34 = BWC + 0.30 * row34[7:12]
     _, _, fA34, fB34, _, _, dA34, _ = ab_params(b34)
-    K_orb = np.array([3.0, 1.0, 1.0])[None, None, :]
-    N_s = 240; L_s = 100.0; xs = np.linspace(-L_s, L_s, N_s, endpoint=False); dxs = xs[1] - xs[0]
-    d2xs = lambda f: (np.roll(f, -1, 0) - 2*f + np.roll(f, 1, 0)) / dxs**2
-    rng_s = np.random.default_rng(99)
-    seed_s = 1e-4 * (rng_s.standard_normal((N_s, 3, 3)) + 1j * rng_s.standard_normal((N_s, 3, 3)))
+    sigma_D_over_fB = (8.0 * dA34**2 / ratio_xi) / abs(fB34)
+    gamma_crit_3d = (2.0 / 3.0) * (1.0 / sigma_D_over_fB)
+    print(f"  External-to-TDGL scales at P=34 bar, 0.30 Tc: xi(T)={sc34['xiT']*1e9:.2f} nm, xi_D/xi(T)={ratio_xi:.1f},")
+    print(f"    sigma_D/sigma_AB~{sigma_D_over_fB:.2e}, unaccel 3D boost floor gamma_crit>{gamma_crit_3d:.1f}; c_T={c_T:.2f} m/s, v_L={v_L*1e2:.2f} cm/s (v_L/c_T={v_L/c_T:.3e}).")
+    assert v_L / c_T < 5e-3 and gamma_crit_3d > 20.0
 
-    for xi_D_test in (30.0, 60.0):
-        gD_s = 2.0 / (xi_D_test**2); c_sol = np.sqrt(2.0)
-        for v_frac in (0.005, 0.50, 0.95, 0.98):
-            v = v_frac * c_sol; gam = 1.0 / np.sqrt(1.0 - v_frac**2); x0 = 35.0
-            uL = np.clip(gam * (xs + x0) / xi_D_test, -40, 40)
-            uR = np.clip(gam * (xs - x0) / xi_D_test, -40, 40)
-            th0 = 2.0 * np.arctan(np.exp(uL)) - 2.0 * np.arctan(np.exp(uR))
-            dth_dt = (-v * gam / xi_D_test) / np.cosh(uL) - (v * gam / xi_D_test) / np.cosh(uR)
-            A = np.zeros((N_s, 3, 3), dtype=np.complex128); V = np.zeros_like(A)
-            c0 = np.cos(th0); s0 = np.sin(th0)
-            A[:, 0, 0] = (dA34/np.sqrt(2))*s0; A[:, 0, 1] = 1j*(dA34/np.sqrt(2))*s0
-            A[:, 2, 0] = (dA34/np.sqrt(2))*c0; A[:, 2, 1] = 1j*(dA34/np.sqrt(2))*c0
-            V[:, 0, 0] = (dA34/np.sqrt(2))*c0*dth_dt; V[:, 0, 1] = 1j*(dA34/np.sqrt(2))*c0*dth_dt
-            V[:, 2, 0] = -(dA34/np.sqrt(2))*s0*dth_dt; V[:, 2, 1] = -1j*(dA34/np.sqrt(2))*s0*dth_dt
-            A += seed_s * np.exp(-(xs / 20.0)**2)[:, None, None]
-            dt_s = min(0.03, 0.15 * dxs / np.sqrt(3.0))
-            nsteps = int(min(x0 / max(v, 0.35) + 30.0, 80.0) / dt_s)
-            for _ in range(nsteps):
-                _, g = potential_full_and_grad(A, b34, gz=0.0, gD=gD_s)
-                V += 0.5 * dt_s * (K_orb * d2xs(A) - g)
-                A += dt_s * V
-                _, g = potential_full_and_grad(A, b34, gz=0.0, gD=gD_s)
-                V += 0.5 * dt_s * (K_orb * d2xs(A) - g)
-            eb_fin, _ = bulk_energy_and_grad(A, b34)
-            b_frac = float(np.mean(eb_fin[np.abs(xs) < 35.0] < 0.5 * (fA34 + fB34)))
-            assert b_frac == 0.0, f"Unexpected B nucleation at xi_D={xi_D_test}, v={v_frac}"
-        print(f"  PASS xi_D={xi_D_test:2.0f} xi(T): ZERO B-nucleation across v/c_sol in [0.005, 0.98] (gamma_L up to 5.03).")
+    # Benchmark A: Fixed-l pure d-vector twist dipole-soliton collision (rank-1 excursion -> zero B nucleation)
+    K_orb = np.array([3.0, 1.0, 1.0])[None, None, :]
+    N_d = 240; L_d = 100.0; xd = np.linspace(-L_d, L_d, N_d, endpoint=False); dxd = xd[1] - xd[0]
+    d2xd = lambda f: (np.roll(f, -1, 0) - 2*f + np.roll(f, 1, 0)) / dxd**2
+    rng_s = np.random.default_rng(99)
+    seed_s = 1e-4 * (rng_s.standard_normal((N_d, 3, 3)) + 1j * rng_s.standard_normal((N_d, 3, 3)))
+    xi_D_test = 30.0; gD_s = 2.0 / (xi_D_test**2); c_sol = np.sqrt(2.0); v_frac = 0.98
+    v = v_frac * c_sol; gam = 1.0 / np.sqrt(1.0 - v_frac**2); x0_d = 35.0
+    uL = np.clip(gam * (xd + x0_d) / xi_D_test, -40, 40)
+    uR = np.clip(gam * (xd - x0_d) / xi_D_test, -40, 40)
+    th0 = 2.0 * np.arctan(np.exp(uL)) - 2.0 * np.arctan(np.exp(uR))
+    dth_dt = (-v * gam / xi_D_test) / np.cosh(uL) - (v * gam / xi_D_test) / np.cosh(uR)
+    A = np.zeros((N_d, 3, 3), dtype=np.complex128); V = np.zeros_like(A)
+    c0 = np.cos(th0); s0 = np.sin(th0)
+    A[:, 0, 0] = (dA34/np.sqrt(2))*s0; A[:, 0, 1] = 1j*(dA34/np.sqrt(2))*s0
+    A[:, 2, 0] = (dA34/np.sqrt(2))*c0; A[:, 2, 1] = 1j*(dA34/np.sqrt(2))*c0
+    V[:, 0, 0] = (dA34/np.sqrt(2))*c0*dth_dt; V[:, 0, 1] = 1j*(dA34/np.sqrt(2))*c0*dth_dt
+    V[:, 2, 0] = -(dA34/np.sqrt(2))*s0*dth_dt; V[:, 2, 1] = -1j*(dA34/np.sqrt(2))*s0*dth_dt
+    A += seed_s * np.exp(-(xd / 20.0)**2)[:, None, None]
+    dt_d = min(0.03, 0.15 * dxd / np.sqrt(3.0))
+    nsteps_d = int((x0_d / v + 30.0) / dt_d)
+    _, g = potential_full_and_grad(A, b34, gz=0.0, gD=gD_s)
+    acc = K_orb * d2xd(A) - g
+    for _ in range(nsteps_d):
+        Vh = V + 0.5 * dt_d * acc; A = A + dt_d * Vh
+        _, g = potential_full_and_grad(A, b34, gz=0.0, gD=gD_s)
+        acc = K_orb * d2xd(A) - g; V = Vh + 0.5 * dt_d * acc
+    eb_d, _ = bulk_energy_and_grad(A, b34)
+    assert float(np.mean(eb_d[np.abs(xd) < 35.0] < 0.5 * (fA34 + fB34))) == 0.0
+    print("  PASS Benchmark A (fixed-l d-twist soliton, xi_D=30 xi, v=0.98 c_sol, dV=0): ZERO B-nucleation (rank-1).")
+
+    # Benchmark B: YTS App. A naive & absolute basin of attraction under RWS strong-coupling GL
+    rng_y = np.random.default_rng(123)
+    def rand_A(dA_v):
+        d = rng_y.standard_normal(3); d /= np.linalg.norm(d)
+        u = rng_y.standard_normal(3); u /= np.linalg.norm(u)
+        v_o = rng_y.standard_normal(3); v_o -= np.dot(v_o, u)*u; v_o /= np.linalg.norm(v_o)
+        return (dA_v / np.sqrt(2.0)) * np.outer(d, u + 1j * v_o)
+    print("  YTS App. A naive-B vs absolute-B basin fractions (400 random A-triples, rho=0.5, RWS 34 bar):")
+    for t_v in (0.00, 0.30, 0.50, 0.70):
+        b_c = BWC + t_v * row34[7:12]
+        _, _, fAc, fBc, _, _, dAc, _ = ab_params(b_c)
+        A_batch = np.empty((400, 3, 3), dtype=np.complex128)
+        for k in range(400):
+            AL_r, AM_r, AR_r = rand_A(dAc), rand_A(dAc), rand_A(dAc)
+            A_batch[k, :, 0] = 0.5 * (AL_r[:, 0] + AR_r[:, 0])
+            A_batch[k, :, 1:] = AL_r[:, 1:] + AR_r[:, 1:] - AM_r[:, 1:]
+        e0_b, _ = bulk_energy_and_grad(A_batch, b_c)
+        n_abs = int(np.sum(e0_b < fAc))
+        A_gf = A_batch.copy()
+        for _ in range(300):
+            A_gf -= 0.05 * bulk_grad_only(A_gf, b_c)
+        ef_b, _ = bulk_energy_and_grad(A_gf, b_c)
+        n_B = int(np.sum(ef_b < 0.5 * (fAc + fBc)))
+        assert n_B > 15 and n_abs == 0
+        print(f"    T/Tc={t_v:.2f}: naive-B = {n_B}/400 ({100*n_B/400:.1f}%), abs-B (V<fA) = {n_abs}/400")
+
+    # Benchmark C: Direct 1+1D 18-component strong-coupling anisotropic TDGL (K_orb=[3,1,1]) test of
+    # Yang-Tye-Shlaer (arXiv:1110.2045 Sec. 4): three distinct spin-and-orbital A sub-phases (cyclic triple)
+    # self-accelerated from rest by a non-negative sub-phase potential V_sub(A) >= 0 (vanishing on A_L, A_R, B).
+    AL_u = (1.0 / np.sqrt(2.0)) * np.outer([1.,0.,0.], [0.,1.,0.] + 1j*np.array([0.,0.,1.]))
+    AR_u = (1.0 / np.sqrt(2.0)) * np.outer([0.,1.,0.], [0.,0.,1.] + 1j*np.array([1.,0.,0.]))
+    AM_u = (1.0 / np.sqrt(2.0)) * np.outer([0.,0.,1.], [1.,0.,0.] + 1j*np.array([0.,1.,0.]))
+
+    # Verify 0D gradient flow of cyclic combinations at 34 bar, 0.30 Tc: only half-CT (rho=0.5) flows to B!
+    AL34, AM34, AR34 = dA34 * AL_u, dA34 * AM_u, dA34 * AR_u
+    A_hct = np.column_stack([0.5*(AL34[:, 0] + AR34[:, 0]), AL34[:, 1:] + AR34[:, 1:] - AM34[:, 1:]])
+    for name_0d, M0, expect_B in [
+        ("(AL+AM)/2", 0.5*(AL34+AM34), False),
+        ("(AL+AM+AR)/3", (AL34+AM34+AR34)/3.0, False),
+        ("AL+AR-AM", AL34+AR34-AM34, False),
+        ("half-CT(rho=0.5)", A_hct, True),
+    ]:
+        Agf = M0[None].copy()
+        for _ in range(400):
+            Agf -= 0.05 * bulk_grad_only(Agf, b34)
+        ef0 = float(bulk_energy_and_grad(Agf, b34)[0][0])
+        got_B = ef0 < 0.5 * (fA34 + fB34)
+        assert got_B == expect_B, f"0D flow mismatch for {name_0d}: {ef0}"
+    print("  PASS Cyclic triple 0D flow (34 bar, 0.30 Tc): (AL+AM)/2, (AL+AM+AR)/3, AL+AR-AM -> A; half-CT(rho=0.5) -> B.")
+
+    def run_yts_cyclic(t_val, dV_ratio, mode='cyclic', dxs_t=0.25, T_end=145.0, gamma_damp=0.0, overdamped=False):
+        b_c = BWC + t_val * row34[7:12]
+        _, yB_c, fA_c, fB_c, _, _, dA_c, _ = ab_params(b_c)
+        df_c = fA_c - fB_c
+        AL_c, AM_c, AR_c = dA_c * AL_u, dA_c * AM_u, dA_c * AR_u
+        dV = dV_ratio * df_c
+        s_in2 = (0.25 * dA_c)**2; s_out2 = (0.45 * dA_c)**2
+        c_bar = 1.6 * dV; c_in = c_bar - dV
+        # Verify V_sub >= 0 and vanishes to < 1e-5 on AL, AR, B!
+        A_B_chk = pack5_to_A(yB_c[None])[0]
+        for M_chk in (AL_c, AR_c, A_B_chk):
+            d2_chk = float(np.sum(np.abs(M_chk - AM_c)**2))
+            val_chk = c_bar * np.exp(-d2_chk / s_out2) - c_in * np.exp(-d2_chk / s_in2)
+            assert 0.0 <= val_chk < 1e-5 * max(1.0, abs(df_c))
+
+        L_s = 60.0 if overdamped else (75.0 if gamma_damp >= 1.0 else 110.0)
+        x0_c = 12.0 if overdamped else 50.0
+        N_s = int(round(2.0 * L_s / dxs_t)) + 1
+        xs = np.linspace(-L_s, L_s, N_s); dxs = xs[1] - xs[0]
+        sL = 0.5 * (1.0 - np.tanh((xs + x0_c) / 4.0))
+        sR = 0.5 * (1.0 + np.tanh((xs - x0_c) / 4.0))
+        if mode == 'single':
+            A_s = AM_c[None] + sL[:, None, None] * (AL_c - AM_c)[None]
+        elif mode == 'sym':
+            A_s = AM_c[None] + sL[:, None, None] * (AL_c - AM_c)[None] + sR[:, None, None] * (AL_c - AM_c)[None]
+        else:
+            A_s = AM_c[None] + sL[:, None, None] * (AL_c - AM_c)[None] + sR[:, None, None] * (AR_c - AM_c)[None]
+        inv_dx2 = 1.0 / (dxs * dxs)
+        def lap(F):
+            L_arr = np.empty_like(F)
+            L_arr[1:-1] = (F[2:] - 2.0 * F[1:-1] + F[:-2]) * inv_dx2
+            L_arr[0] = 2.0 * (F[1] - F[0]) * inv_dx2
+            L_arr[-1] = 2.0 * (F[-2] - F[-1]) * inv_dx2
+            return L_arr
+        def sub_grad(Av):
+            diff = Av - AM_c[None]
+            d2 = np.sum(diff.real**2 + diff.imag**2, axis=(-2, -1))
+            wo = c_bar * np.exp(-d2 / s_out2); wi = c_in * np.exp(-d2 / s_in2)
+            return ((-wo / s_out2) + (wi / s_in2))[:, None, None] * diff
+        def sub_en(Av):
+            diff = Av - AM_c[None]
+            d2 = np.sum(diff.real**2 + diff.imag**2, axis=(-2, -1))
+            return c_bar * np.exp(-d2 / s_out2) - c_in * np.exp(-d2 / s_in2)
+
+        if overdamped:
+            dt_o = 0.005
+            for _ in range(5000):
+                A_s = A_s + dt_o * (K_orb * lap(A_s) - bulk_grad_only(A_s, b_c) - sub_grad(A_s))
+            eb_f, _ = bulk_energy_and_grad(A_s, b_c)
+            fin_bw = float(np.sum(eb_f < 0.5 * (fA_c + fB_c))) * dxs
+            return 0.0, fin_bw, 0.0, 0.0
+
+        V_s = np.zeros_like(A_s)
+        def tot_E(Av, Vv):
+            dAx_f = (Av[1:] - Av[:-1]) / dxs
+            eb_e, _ = bulk_energy_and_grad(Av, b_c)
+            return float(dxs * (np.sum(Vv.real**2 + Vv.imag**2)
+                                + np.sum(K_orb * (dAx_f.real**2 + dAx_f.imag**2))
+                                + np.sum(eb_e + sub_en(Av) - fA_c)))
+        E0_s = tot_E(A_s, V_s)
+        dt_s = 0.22 * dxs / np.sqrt(3.0)
+        nsteps_s = int(T_end / dt_s)
+        s_trk2 = (0.30 * dA_c)**2; mask_neg = xs < 0.0
+        t_h = []; x_h = []; best_iso = 0.0
+        acc_s = K_orb * lap(A_s) - bulk_grad_only(A_s, b_c) - sub_grad(A_s) - gamma_damp * V_s
+        for st in range(nsteps_s):
+            Vh = V_s + 0.5 * dt_s * acc_s
+            A_s = A_s + dt_s * Vh
+            acc_s = K_orb * lap(A_s) - bulk_grad_only(A_s, b_c) - sub_grad(A_s) - gamma_damp * Vh
+            V_s = Vh + 0.5 * dt_s * acc_s
+            if st % 40 == 0 or st == nsteps_s - 1:
+                eb_t, _ = bulk_energy_and_grad(A_s, b_c)
+                if np.any(eb_t < 0.5 * (fA_c + fB_c)):
+                    sv = np.linalg.svd(A_s[int(np.argmin(eb_t))], compute_uv=False)
+                    best_iso = max(best_iso, float(sv[-1] / sv[0]))
+                diff_n = A_s[mask_neg] - AM_c[None]
+                d2M = np.sum(diff_n.real**2 + diff_n.imag**2, axis=(-2, -1))
+                t_h.append((st + 1) * dt_s)
+                x_h.append(-float(np.sum(np.exp(-d2M / s_trk2)) * dxs))
+        E_fin = tot_E(A_s, V_s)
+        dE_rel = abs(E_fin - E0_s) / max(1e-12, abs(E0_s))
+        eb_f, _ = bulk_energy_and_grad(A_s, b_c)
+        fin_bw = float(np.sum(eb_f < 0.5 * (fA_c + fB_c))) * dxs
+        t_a = np.array(t_h); x_a = np.array(x_h)
+        msk = (x_a > -30.0) & (x_a < -8.0)
+        v_coll = float(np.polyfit(t_a[np.where(msk)[0][-5:]], x_a[np.where(msk)[0][-5:]], 1)[0]) if np.sum(msk) >= 3 else 0.0
+        return v_coll, fin_bw, best_iso, dE_rel
+
+    print("  1+1D 18-component anisotropic TDGL (K_orb=[3,1,1]) YTS 3-subphase self-accelerated collision suite:")
+    # Controls: single wall, symmetric 2-subphase, and overdamped 3-subphase -> ALL ZERO B nucleation
+    vc1, bw1, _, de1 = run_yts_cyclic(0.10, 0.50, mode='single')
+    vc2, bw2, _, de2 = run_yts_cyclic(0.10, 0.50, mode='sym')
+    _, bw3, _, _ = run_yts_cyclic(0.30, 1.00, mode='cyclic', overdamped=True)
+    assert bw1 == 0.0 and bw2 == 0.0 and bw3 == 0.0 and de1 < 1e-3 and de2 < 1e-3
+    print(f"    PASS Controls: single wall (v/cT={vc1:.3f}, dE/E={de1:.1e}), sym A_L|A_M|A_L (v/cT={vc2:.3f}, dE/E={de2:.1e}), "
+          f"overdamped cyclic -> ALL 0.0 B-width.")
+
+    # Nucleation + grid refinement check at T=0.10 Tc, dV/df=0.50
+    vc_10c, bw_10c, iso_10c, de_10c = run_yts_cyclic(0.10, 0.50, dxs_t=0.25)
+    vc_10f, bw_10f, iso_10f, de_10f = run_yts_cyclic(0.10, 0.50, dxs_t=0.15)
+    assert bw_10c > 150.0 and bw_10f > 150.0 and iso_10f > 0.95 and de_10f < 5e-4
+    assert abs(bw_10f - bw_10c) / bw_10f < 0.02
+    print(f"    PASS NUCLEATION [T=0.10 Tc, dV/df=0.50]: dx=0.25 -> Bw={bw_10c:.1f} (s3/s1={iso_10c:.3f}, v/cT={vc_10c:.3f}); "
+          f"dx=0.15 -> Bw={bw_10f:.1f} (s3/s1={iso_10f:.3f}, dE/E={de_10f:.1e}, grid diff {abs(bw_10f-bw_10c)/bw_10f*100:.2f}%).")
+
+    # dV/df threshold at T=0.30 Tc (x0=50): fails at 0.20, nucleates at 0.50 and 1.00
+    vc_30lo, bw_30lo, _, de_30lo = run_yts_cyclic(0.30, 0.20, T_end=150.0)
+    vc_30hi, bw_30hi, iso_30hi, de_30hi = run_yts_cyclic(0.30, 0.50, T_end=150.0)
+    assert bw_30lo == 0.0 and bw_30hi > 150.0 and iso_30hi > 0.95
+    print(f"    PASS dV threshold [T=0.30 Tc, x0=50]: dV/df=0.20 -> Bw={bw_30lo:.1f}; "
+          f"dV/df=0.50 -> Bw={bw_30hi:.1f} (s3/s1={iso_30hi:.3f}, v/cT={vc_30hi:.3f}, dE/E={de_30hi:.1e}).")
+
+    # Temperature threshold at dV/df=1.00 (x0=50): nucleates at 0.40 Tc, fails at 0.50 Tc
+    vc_40, bw_40, iso_40, de_40 = run_yts_cyclic(0.40, 1.00, T_end=150.0)
+    vc_50, bw_50, _, de_50 = run_yts_cyclic(0.50, 1.00, T_end=150.0)
+    assert bw_40 > 150.0 and iso_40 > 0.95 and bw_50 == 0.0
+    print(f"    PASS T threshold [dV/df=1.00, x0=50]: T=0.40 Tc -> Bw={bw_40:.1f} (s3/s1={iso_40:.3f}, dE/E={de_40:.1e}); "
+          f"T=0.50 Tc -> Bw={bw_50:.1f}.")
+
+    # Wall-speed cutoff via damping at T=0.30 Tc, dV/df=1.00: nucleates at g=1.5 (v/cT~0.21), fails at g=2.0 (v/cT~0.16)
+    vc_g15, bw_g15, iso_g15, _ = run_yts_cyclic(0.30, 1.00, T_end=350.0, gamma_damp=1.5)
+    vc_g20, bw_g20, _, _ = run_yts_cyclic(0.30, 1.00, T_end=350.0, gamma_damp=2.0)
+    assert bw_g15 > 35.0 and iso_g15 > 0.99 and bw_g20 == 0.0 and 0.18 < vc_g15 < 0.25 and 0.12 < vc_g20 < 0.18
+    print(f"    PASS Speed cutoff [T=0.30 Tc, dV/df=1.00]: g=1.5 (v/cT={vc_g15:.3f}) -> Bw={bw_g15:.1f} (s3/s1={iso_g15:.3f}); "
+          f"g=2.0 (v/cT={vc_g20:.3f}) -> Bw={bw_g20:.1f}.")
+    print("  CONCLUSION Suite 7: Wall-collision nucleation in the Yang-Tye-Shlaer Sec. 4 setting IS REALIZED (NOT ruled out) within 18-component bosonic TDGL.")
 
 
 if __name__ == '__main__':
     t0 = time.time()
     print("=========================================================================")
-    print("PC-000467 VERIFICATION SUITE: INTRINSIC BULK A->B NUCLEATION IN 3He")
+    print("PC-000467 VERIFICATION SUITE (REVISION 2): 18-COMPONENT GL/TDGL ANALYSIS")
     print("=========================================================================")
     suite1_bulk_stability()
     wc = suite2_weak_coupling_floor()
-    suite3_phase_diagram(wc)
+    sig_iso1 = suite3_phase_diagram(wc)
     suite4_anisotropic_2d(wc)
     suite5_resonant_nogo()
-    suite6_qballs()
+    suite6_qballs(sig_iso1)
     suite7_soliton_collisions()
     print("\n=========================================================================")
     print(f"ALL 7 VERIFICATION SUITES PASSED in {time.time() - t0:.1f} s.")

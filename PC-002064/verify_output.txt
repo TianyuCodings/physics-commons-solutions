@@ -9,7 +9,7 @@ SUITE 1: P6_3/mmc (Wyckoff 2c) SYMMETRY, C_3v REDUCTION & BAND PROJECTION
   Partner-matrix alignment ||D(E2u_f) - D(E2u_ss)||_max = 1.35e-15
   Partner-matrix alignment ||D(E2u_f) - D(E2u_fd)||_max = 1.38e-15
   6_3 screw sublattice perm=[1, 0] (swaps 1<->2), Inversion I perm=[1, 0] (swaps 1<->2)
-  (0001) C_3v chars (E, 2C3, 3sig_d): E2u|C3v = [2, -1, 0], E1g|C3v = [2, -1, 0] (IDENTICAL irrep E!)
+  (0001) C_3v chars (E, 2C3, 3sig_d): E2u|C3v = [2, -1, 0], E1g|C3v = [2, -1, 0] (identical irrep E)
   Band projection E2u_f  : PURE pseudospin d_z (|d0,dx,dy|<1e-14), d_z(+)/d_z(-) = +1.0000
   Band projection E2u_ss : PURE pseudospin d_z (|d0,dx,dy|<1e-14), d_z(+)/d_z(-) = -1.0000
     Verified |intra|/sqrt(|intra|^2+|inter|^2) = 0.859428 == |cos(theta)| = 0.859428
@@ -17,97 +17,187 @@ SUITE 1: P6_3/mmc (Wyckoff 2c) SYMMETRY, C_3v REDUCTION & BAND PROJECTION
   Band projection E1g    : PURE pseudospin singlet d_0 (|dx,dy,dz|<1e-14), d_0(+)/d_0(-) = +1.0000
 
 ==============================================================================
-SUITE 2: THEOREM 1 — STAGGERED SPIN-SINGLET E2u PROTECTION & GOR'KOV MIXING
+SUITE 2: STAGGERED SINGLET E2u — IDEALIZED t'=0 LIMIT & REALISTIC BREAKDOWN
 ==============================================================================
-  H_xi                   | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=2.30e+00
-  H_KM (tau_0 sz sz)     | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=1.12e+01
-  H_Rashba (multilayer)  | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=5.33e+00
-  H_Delta_ss (rotated)   | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=1.28e+00
-  H_inter (tp a_k)       | ||{G+,M}||=0.00e+00 | ||{G-,M}||=5.11e+00 | ||[G-,M]||=0.00e+00
+  H_xi                     | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=2.30e+00
+  H_KM (tau_0 sz sz)       | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=1.12e+01
+  H_Rashba (multilayer)    | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=5.33e+00
+  H_Delta_ss (rotated)     | ||{G+,M}||=0.00e+00 | ||{G-,M}||=0.00e+00 | ||[G-,M]||=1.28e+00
+  H_inter (tp a_k)         | ||{G+,M}||=0.00e+00 | ||{G-,M}||=5.11e+00 | ||[G-,M]||=0.00e+00
+  H_Delta_f (in ss gauge)  | ||{G+,M}||=6.70e-01 | ||{G-,M}||=6.70e-01 | ||[G-,M]||=1.06e+00
   1D windings (tp=0, alpha=1.3, lam_R=0.9, Nkz=400): W_+ = +0.00000000, W_- = -4.00000000
   1D windings (tp=0, alpha=1.3, lam_R=0.9, Nkz=800): W_+ = +0.00000000, W_- = -4.00000000
-  Analytical perturbation formula vs Nz=100 slab (lam_R=0, k=(2.8,0.4)):
+  Small-t' perturbation theory vs Nz=100 slab (lam_R=0, k=(2.8,0.4)):
     alpha=0.5, tp=0.02 | E_analytic=0.005108, E_slab=0.005097, rel_err=2.1571e-03
     alpha=1.0, tp=0.02 | E_analytic=0.003065, E_slab=0.003056, rel_err=2.8974e-03
     alpha=1.5, tp=0.02 | E_analytic=0.001747, E_slab=0.001740, rel_err=3.6891e-03
-  Multi-layer Rashba (lam_R=1.0, ell_R=1.0c) at generic k=(2.8,0.4):
-    f-wave triplet E2u     (alpha=1.0, tp=0.0) | bg=0.2316 | E_ZBS/bg = [0.43815, 0.57723]
-    f-wave triplet E2u     (alpha=1.0, tp=0.1) | bg=0.2300 | E_ZBS/bg = [0.4401, 0.58567]
-    f-wave triplet E2u     (alpha=1.5, tp=0.4) | bg=0.1982 | E_ZBS/bg = [0.2723, 0.48267]
-    staggered singlet E2u  (alpha=1.0, tp=0.0) | bg=0.2353 | E_ZBS/bg = [5e-05, 7e-05]
-    staggered singlet E2u  (alpha=1.0, tp=0.1) | bg=0.2314 | E_ZBS/bg = [0.02794, 0.13041]
-    staggered singlet E2u  (alpha=1.5, tp=0.4) | bg=0.1859 | E_ZBS/bg = [0.07561, 0.37571]
-    uniform singlet E1g    (alpha=1.0, tp=0.0) | bg=0.2353 | E_ZBS/bg = [5e-05, 7e-05]
-    uniform singlet E1g    (alpha=1.0, tp=0.1) | bg=0.2338 | E_ZBS/bg = [6e-05, 0.00016]
-    uniform singlet E1g    (alpha=1.5, tp=0.4) | bg=0.2015 | E_ZBS/bg = [0.0, 3e-05]
-  Slab Nz convergence (ss, alpha=1.0, tp=0.1, lam_R=1.0): E(Nz=60)=0.006383, E(Nz=80)=0.006471, diff=8.73e-05
+  Single-k test at k=(2.8,0.4), lam_R=1.0, ell_R=1.0c (ALL positive surface levels!):
+    f-wave triplet E2u     (alpha=1.0, tp=0.0) | bg=0.2316 | ALL E/bg = [0.43815, 0.57723]
+    f-wave triplet E2u     (alpha=1.0, tp=0.1) | bg=0.2300 | ALL E/bg = [0.4401, 0.58567]
+    f-wave triplet E2u     (alpha=1.5, tp=0.4) | bg=0.1982 | ALL E/bg = [0.2723, 0.48267]
+    staggered singlet E2u  (alpha=1.0, tp=0.0) | bg=0.2353 | ALL E/bg = [5e-05, 7e-05]
+    staggered singlet E2u  (alpha=1.0, tp=0.1) | bg=0.2314 | ALL E/bg = [0.02794, 0.13041]
+    staggered singlet E2u  (alpha=1.5, tp=0.4) | bg=0.1859 | ALL E/bg = [0.07561, 0.37571]
+    hybrid E2u (ss + f0)   (alpha=1.0, tp=0.0) | bg=0.1307 | ALL E/bg = [0.53447, 0.69618]
+    hybrid E2u (ss + f0)   (alpha=1.0, tp=0.1) | bg=0.1315 | ALL E/bg = [0.49522, 0.75531]
+    hybrid E2u (ss + f0)   (alpha=1.5, tp=0.4) | bg=0.1126 | ALL E/bg = [0.2342]
+    hybrid E2u (ss - f0)   (alpha=1.0, tp=0.0) | bg=0.1321 | ALL E/bg = [0.52876, 0.67163]
+    hybrid E2u (ss - f0)   (alpha=1.0, tp=0.1) | bg=0.1288 | ALL E/bg = [0.53544, 0.72586]
+    hybrid E2u (ss - f0)   (alpha=1.5, tp=0.4) | bg=0.1087 | ALL E/bg = [0.39493, 0.68856]
+    uniform singlet E1g    (alpha=1.0, tp=0.0) | bg=0.2353 | ALL E/bg = [5e-05, 7e-05]
+    uniform singlet E1g    (alpha=1.0, tp=0.1) | bg=0.2338 | ALL E/bg = [6e-05, 0.00016]
+    uniform singlet E1g    (alpha=1.5, tp=0.4) | bg=0.2015 | ALL E/bg = [0.0, 3e-05]
+  Full 2D-BZ surface LDOS on heavy Gamma-FS (1,4,1,2,10) and A-FS (1,-4,1,2,12), D=0.06:
+    Gamma-FS ss  lr=0.0 Nk=24 | rho(0)/rho_N= 3.666 | max= 3.666 @ w=0.0000
+    Gamma-FS ss  lr=0.0 Nk=36 | rho(0)/rho_N= 3.663 | max= 3.663 @ w=0.0000
+    Gamma-FS ss  lr=0.5 Nk=24 | rho(0)/rho_N= 1.475 | max= 1.851 @ w=0.0075
+    Gamma-FS ss  lr=1.0 Nk=24 | rho(0)/rho_N= 0.889 | max= 1.509 @ w=0.0175 (coarse dw=0.005 peak @ 0.015)
+    Gamma-FS ss  lr=1.0 Nk=36 | rho(0)/rho_N= 0.889 | max= 1.511 @ w=0.0175
+    Gamma-FS e1g lr=0.0 Nk=24 | rho(0)/rho_N=16.145 | max=16.145 @ w=0.0000
+    Gamma-FS e1g lr=0.0 Nk=36 | rho(0)/rho_N=16.136 | max=16.136 @ w=0.0000
+    Gamma-FS e1g lr=0.5 Nk=24 | rho(0)/rho_N=16.113 | max=16.113 @ w=0.0000
+    Gamma-FS e1g lr=1.0 Nk=24 | rho(0)/rho_N=16.019 | max=16.019 @ w=0.0000
+    Gamma-FS e1g lr=1.0 Nk=36 | rho(0)/rho_N=16.010 | max=16.010 @ w=0.0000
+    Gamma-FS f0  lr=0.0 Nk=24 | rho(0)/rho_N= 8.249 | max= 8.249 @ w=0.0000
+    Gamma-FS f0  lr=0.5 Nk=24 | rho(0)/rho_N= 1.417 | max= 3.136 @ w=0.0150
+    Gamma-FS f0  lr=1.0 Nk=24 | rho(0)/rho_N= 0.682 | max= 2.357 @ w=0.0300
+    A-FS     ss  lr=0.0 Nk=24 | rho(0)/rho_N= 1.184 | max= 1.184 @ w=0.0000
+    A-FS     ss  lr=0.5 Nk=24 | rho(0)/rho_N= 1.164 | max= 1.164 @ w=0.0000
+    A-FS     ss  lr=1.0 Nk=24 | rho(0)/rho_N= 1.167 | max= 1.231 @ w=0.0025
+    A-FS     e1g lr=0.0 Nk=24 | rho(0)/rho_N= 6.129 | max= 6.129 @ w=0.0000
+    A-FS     e1g lr=0.5 Nk=24 | rho(0)/rho_N= 6.158 | max= 6.158 @ w=0.0000
+    A-FS     e1g lr=1.0 Nk=24 | rho(0)/rho_N= 6.229 | max= 6.229 @ w=0.0000
+    A-FS     f0  lr=0.0 Nk=24 | rho(0)/rho_N= 1.896 | max= 1.896 @ w=0.0000
+    A-FS     f0  lr=0.5 Nk=24 | rho(0)/rho_N= 1.465 | max= 1.588 @ w=0.0025
+    A-FS     f0  lr=1.0 Nk=24 | rho(0)/rho_N= 1.062 | max= 1.494 @ w=0.0050
   Bulk logarithmic Gor'kov susceptibility overlap chi_{f,ss}/sqrt(chi_ff chi_ss):
-    Gamma-FS (Yanase)  | DOS(+/-)=(1.000,0.000) | corr(f,ss) = +0.6640
-    A-FS (Yanase)      | DOS(+/-)=(0.760,0.240) | corr(f,ss) = +0.5752
-    K-FS (Yanase)      | DOS(+/-)=(0.000,1.000) | corr(f,ss) = -0.7544
+    Gamma-FS (mu=10, a=2)    | DOS(+/-)=(1.000,0.000) | corr(f,ss) = +0.6640
+    A-FS (Yanase pub a=2)    | DOS(+/-)=(0.760,0.240) | corr(f,ss) = +0.5752
+    K-FS (Yanase pub a=0.2)  | DOS(+/-)=(0.000,1.000) | corr(f,ss) = -0.8659
+    K-FS (strong SOC a=1.2)  | DOS(+/-)=(0.000,1.000) | corr(f,ss) = -0.7544
 
 ==============================================================================
-SUITE 3: THEOREM 2 — K-VALLEY PURE TRIPLET d||c E2u RASHBA-NULL PROTECTION
+SUITE 3: SURVIVING K-VALLEY RASHBA-NULL + ISING PROTECTION FOR E2u
 ==============================================================================
   Exact K-point values: |gz(K)|=2.598076 (3sqrt(3)/2=2.598076), |gR(K)|=3.33e-16, |S(K)|=4.44e-16
   Symmorphic control (Bisset model): f0(lr=0) rho(0)=12.505 -> f0(lr=0.5) rho(0)=0.123 (DESTROYED); E1g(lr=0.5) rho(0)=13.322
-  K-FS Pure Triplet f0 (alpha=1.2, lr=0.0, Nk=20)      | rho(0)/rho_N=11.089, peak_w=0.000
-  K-FS Pure Triplet f0 (alpha=1.2, lr=0.5, Nk=20)      | rho(0)/rho_N=4.788, peak_w=0.000
-  K-FS Pure Triplet f0 (alpha=1.2, lr=0.5, Nk=24)      | rho(0)/rho_N=4.808, peak_w=0.000
-  K-FS Pure Triplet f0 (alpha=1.2, lr=1.0, Nk=20)      | rho(0)/rho_N=2.775, peak_w=0.000
-  K-FS Pure Triplet f0 CONTROL (alpha=0.0, lr=0.5)     | rho(0)/rho_N=1.001, peak_w=0.100
-  K-FS Pure Triplet f0 C-phase (alpha=1.2, lr=0.5)     | rho(0)/rho_N=3.845, peak_w=0.000
-  Single-k K+(0.35,0.15) pure triplet f0 (alpha=1.2, lam_R=0.5): E_ZBS/Delta_bulk = 0.0158 (<< 0.10 Bisset HWHM)
+  Yanase & Shiozaki (2017) published K-FS (alpha=0.2, mu=-5.2) vs matched alpha=0 control (mu=-4.6804):
+    K-FS pub f0  (a=0.2, lr=0.0)     (norm=  5.96) | rho(0)/rho_N= 3.026 | max= 3.026 @ w=0.000
+    K-FS pub f0  (a=0.2, lr=0.5)     (norm=  6.48) | rho(0)/rho_N= 2.180 | max= 2.180 @ w=0.000
+    K-FS pub f0  (a=0.2, lr=1.0)     (norm=  8.44) | rho(0)/rho_N= 1.267 | max= 1.453 @ w=0.100
+    K-FS pub e1g (a=0.2, lr=0.5)     (norm=  6.48) | rho(0)/rho_N= 1.919 | max= 1.919 @ w=0.000
+    Matched a=0 f0  (lr=0.0)         (norm= 19.34) | rho(0)/rho_N= 5.990 | max= 5.990 @ w=0.000
+    Matched a=0 f0  (lr=0.5)         (norm= 21.91) | rho(0)/rho_N= 1.078 | max= 1.321 @ w=0.100
+    Matched a=0 f0  (lr=1.0)         (norm= 32.47) | rho(0)/rho_N= 0.497 | max= 2.802 @ w=0.025
+    Matched a=0 e1g (lr=0.5)         (norm= 21.91) | rho(0)/rho_N= 3.059 | max= 3.059 @ w=0.000
+  Stronger-SOC K-FS (alpha=0.6, 1.2, mu=-5.2) vs matched alpha=0 control (mu=-2.0823):
+    K-FS f0   (a=0.6, lr=0.5, Nk=24)   (norm= 26.37) | rho(0)/rho_N= 3.326 | max= 3.326 @ w=0.000
+    K-FS f0   (a=0.6, lr=1.0, Nk=24)   (norm= 29.68) | rho(0)/rho_N= 1.807 | max= 1.807 @ w=0.000
+    K-FS f0   (a=1.2, lr=0.0, Nk=24)   (norm= 48.18) | rho(0)/rho_N=11.081 | max=11.081 @ w=0.000
+    K-FS f0   (a=1.2, lr=0.5, Nk=20)   (norm= 34.48) | rho(0)/rho_N= 4.788 | max= 4.788 @ w=0.000
+    K-FS f0   (a=1.2, lr=0.5, Nk=24)   (norm= 49.59) | rho(0)/rho_N= 4.808 | max= 4.808 @ w=0.000
+    K-FS f0   (a=1.2, lr=1.0, Nk=24)   (norm= 55.07) | rho(0)/rho_N= 2.727 | max= 2.727 @ w=0.000
+    K-FS f0+ss(a=1.2, lr=0.5, Nk=24)   (norm= 49.59) | rho(0)/rho_N= 3.592 | max= 3.592 @ w=0.000
+    K-FS f0+ss(a=1.2, lr=1.0, Nk=24)   (norm= 55.07) | rho(0)/rho_N= 2.215 | max= 2.215 @ w=0.000
+    K-FS f0-ss(a=1.2, lr=0.5, Nk=24)   (norm= 49.59) | rho(0)/rho_N= 5.484 | max= 5.484 @ w=0.000
+    K-FS f0-ss(a=1.2, lr=1.0, Nk=24)   (norm= 55.07) | rho(0)/rho_N= 2.979 | max= 2.979 @ w=0.000
+    K-FS f0 C-phase (a=1.2, lr=0.5)    (norm= 49.59) | rho(0)/rho_N= 3.870 | max= 3.870 @ w=0.000
+    Matched a=0 f0  (lr=0.0, Nk=24)    (norm=189.93) | rho(0)/rho_N=14.613 | max=14.613 @ w=0.000
+    Matched a=0 f0  (lr=0.5, Nk=24)    (norm=190.85) | rho(0)/rho_N= 0.311 | max= 1.324 @ w=0.060
+    Matched a=0 f0  (lr=1.0, Nk=24)    (norm=177.27) | rho(0)/rho_N= 0.215 | max= 1.643 @ w=0.040
+    Matched a=0 e1g (lr=0.5, Nk=24)    (norm=190.85) | rho(0)/rho_N= 8.677 | max= 8.677 @ w=0.000
+  Single-k K-FS slab spectra (alpha=1.2, D=0.15, Nz=90, ALL positive surface levels):
+    K+(0.35, 0.15) lr=0.5 f0          | bg=0.0697 | ALL E_ZBS/bg = [0.0131]
+    K+(0.35, 0.15) lr=1.0 f0          | bg=0.0697 | ALL E_ZBS/bg = [0.0159]
+    K+(0.5, 0.25)  lr=0.5 f0          | bg=0.1044 | ALL E_ZBS/bg = [0.0177]
+    K+(0.5, 0.25)  lr=0.5 hybrid_plus | bg=0.0535 | ALL E_ZBS/bg = [0.0294]
+    K+(0.5, 0.25)  lr=1.0 f0          | bg=0.1044 | ALL E_ZBS/bg = [0.0349]
+    K+(0.5, 0.25)  lr=1.0 hybrid_plus | bg=0.0535 | ALL E_ZBS/bg = [0.0349]
+    K+(0.6, 0.0)   lr=0.5 f0          | bg=0.1203 | ALL E_ZBS/bg = [0.0144]
+    K+(0.6, 0.0)   lr=0.5 hybrid_plus | bg=0.0747 | ALL E_ZBS/bg = [0.0134]
+    K+(0.6, 0.0)   lr=1.0 f0          | bg=0.1203 | ALL E_ZBS/bg = [0.0285]
+    K+(0.6, 0.0)   lr=1.0 hybrid_plus | bg=0.0747 | ALL E_ZBS/bg = [0.027]
+  Vacuum tunneling K/Gamma (a=5.764 A, |K|=0.727 A^-1):
+    Phi=4.0 eV (dkap=0.232 A^-1) | T_K/T_G(z=4,5,6 A) = [0.157, 0.099, 0.062]
+    Phi=4.5 eV (dkap=0.221 A^-1) | T_K/T_G(z=4,5,6 A) = [0.171, 0.11, 0.071]
+    Phi=5.0 eV (dkap=0.211 A^-1) | T_K/T_G(z=4,5,6 A) = [0.185, 0.121, 0.079]
 
 ==============================================================================
-SUITE 4: MICROSCOPIC GL C1, NONLINEAR CHIRAL WALL BVP & TETRACRITICAL POINT
+SUITE 4: MICROSCOPIC GL C1, SELF-CONSISTENT CHIRAL WALL & TETRACRITICAL POINT
 ==============================================================================
   Band-projected C1 = (K2+K3)/(2K1) across UPt3 Fermi surfaces:
-    Gamma-FS    | E1g=+0.963 | E2u_f=-0.177 | E2u_ss=+0.836 | E2u_fd=-0.200 | E1u=+0.667
-    A-FS        | E1g=+0.992 | E2u_f=-0.058 | E2u_ss=+0.968 | E2u_fd=-0.116 | E1u=+0.950
-    K-FS        | E1g=+0.761 | E2u_f=+0.751 | E2u_ss=+0.768 | E2u_fd=+0.738 | E1u=+0.708
-    Cylindrical | E1g=+0.998 | E2u_f=-0.060 | E2u_ss=+0.998 | E2u_fd=-0.068 | E1u=+0.996
+    Gamma-FS (mu=10,a=2) | E1g=+0.963 | E2u_f=-0.177 | E2u_ss=+0.836 | E2u_fd=-0.200 | E1u=+0.667
+    Gamma-FS (mu=16,a=2) | E1g=+1.007 | E2u_f=-0.038 | E2u_ss=+0.997 | E2u_fd=-0.039 | E1u=+0.997
+    A-FS (Yanase pub)    | E1g=+0.992 | E2u_f=-0.058 | E2u_ss=+0.968 | E2u_fd=-0.116 | E1u=+0.950
+    K-FS (Yanase a=0.2)  | E1g=+0.988 | E2u_f=+0.619 | E2u_ss=+0.989 | E2u_fd=+0.657 | E1u=+0.988
+    K-FS (strong a=1.2)  | E1g=+0.761 | E2u_f=+0.751 | E2u_ss=+0.768 | E2u_fd=+0.738 | E1u=+0.708
+    Cylindrical          | E1g=+0.998 | E2u_f=-0.060 | E2u_ss=+0.998 | E2u_fd=-0.068 | E1u=+0.996
   C1 grid convergence (Gamma-FS E1g): (48,96)=+0.9560, (64,128)=+0.9477, diff=0.0083
   Multi-sheet E2u cancellation: C1_heavy=-0.130, C1_pos=+0.793 -> exact zero at w_pos=0.140; |Delta B_SQUID|<=1.5 uT window: w_pos in [0.040, 0.265]
   Full 4x4 Matsubara Gor'kov Gamma-FS check: E1g=+0.9173, E2u_f=-0.1960, E2u_ss=+0.6939
-  Exact nonlinear 6-ODE GL+Maxwell chiral domain wall (beta2/beta1=0.54, z=1.8 um, L=700 xi):
-    C1=+1.000 | NL_corr=14.6% | B_bulk(900)=219.5 uT | SQUID(900/750)=7.16/7.97 uT | gamma=3.91e-06 J/m^2
-    C1=+0.950 | NL_corr=14.6% | B_bulk(900)=214.1 uT | SQUID(900/750)=6.98/7.77 uT | gamma=3.96e-06 J/m^2
-    C1=+0.500 | NL_corr=14.0% | B_bulk(900)=147.4 uT | SQUID(900/750)=4.79/5.34 uT | gamma=4.52e-06 J/m^2
-    C1=+0.115 | NL_corr=13.4% | B_bulk(900)= 45.9 uT | SQUID(900/750)=1.49/1.66 uT | gamma=5.24e-06 J/m^2
-    C1=+0.100 | NL_corr=13.4% | B_bulk(900)= 40.5 uT | SQUID(900/750)=1.31/1.46 uT | gamma=5.28e-06 J/m^2
-    C1=-0.093 | NL_corr=13.0% | B_bulk(900)= 45.9 uT | SQUID(900/750)=1.48/1.65 uT | gamma=5.24e-06 J/m^2
-    C1=-0.150 | NL_corr=12.9% | B_bulk(900)= 79.1 uT | SQUID(900/750)=2.54/2.83 uT | gamma=5.02e-06 J/m^2
-    C1=+0.000 | NL_corr= 0.0% | B_bulk(900)=  0.0 uT | SQUID(900/750)=0.00/0.00 uT | gamma=5.53e-06 J/m^2
-  Domain-wall BVP convergence: SQUID(L=700)=7.1616 uT, SQUID(L=900)=7.1620 uT, diff=3.45e-04
-  Exact H||c bulk tetracritical-point avoided crossing (N_LL=30, Delta_Tc=50 mK):
-    C1=+0.00 | Delta_T_rep / Delta_Tc = 0.0001 ( 0.00 mK)
-    C1=+0.10 | Delta_T_rep / Delta_Tc = 0.0070 ( 0.35 mK)
-    C1=+0.20 | Delta_T_rep / Delta_Tc = 0.0234 ( 1.17 mK)
-    C1=+0.50 | Delta_T_rep / Delta_Tc = 0.0921 ( 4.60 mK)
-    C1=+0.95 | Delta_T_rep / Delta_Tc = 0.1907 ( 9.53 mK)
-    C1=+1.00 | Delta_T_rep / Delta_Tc = 0.2001 (10.01 mK)
-    C1=-0.15 | Delta_T_rep / Delta_Tc = 0.0262 ( 1.31 mK)
-  Sensitivity at C1=0.95 (E1g): Delta_T_rep(eps_g=0.25)=11.92 mK, (eps_g=1/3)=9.53 mK, (eps_g=0.40)=8.45 mK
+  Self-consistent nonlinear 6-ODE GL+Maxwell chiral wall (kappa=(lam_p/xi)(1+C1), beta2/beta1=0.54, z=1.8 um, L=1200 xi0):
+    C1=+1.000 | NL_corr=13.4% | B_bulk(900)=222.7 uT | SQUID(900/750)=7.13/7.95 uT | gamma(250mK)=3.92e-06 J/m^2
+    C1=+0.950 | NL_corr=13.4% | B_bulk(900)=217.0 uT | SQUID(900/750)=6.95/7.75 uT | gamma(250mK)=3.97e-06 J/m^2
+    C1=+0.500 | NL_corr=13.2% | B_bulk(900)=148.8 uT | SQUID(900/750)=4.78/5.34 uT | gamma(250mK)=4.52e-06 J/m^2
+    C1=+0.115 | NL_corr=13.2% | B_bulk(900)= 46.1 uT | SQUID(900/750)=1.49/1.66 uT | gamma(250mK)=5.24e-06 J/m^2
+    C1=+0.100 | NL_corr=13.2% | B_bulk(900)= 40.6 uT | SQUID(900/750)=1.31/1.46 uT | gamma(250mK)=5.28e-06 J/m^2
+    C1=-0.093 | NL_corr=13.2% | B_bulk(900)= 45.8 uT | SQUID(900/750)=1.48/1.65 uT | gamma(250mK)=5.24e-06 J/m^2
+    C1=-0.150 | NL_corr=13.2% | B_bulk(900)= 78.8 uT | SQUID(900/750)=2.54/2.84 uT | gamma(250mK)=5.02e-06 J/m^2
+    C1=+0.000 | NL_corr= 0.0% | B_bulk(900)=  0.0 uT | SQUID(900/750)=0.00/0.00 uT | gamma(250mK)=5.53e-06 J/m^2
+  Domain-wall BVP convergence: SQUID(L=1000)=7.1289 uT, SQUID(L=1400)=7.1292 uT, diff=3.14e-04
+  Exact H||c bulk tetracritical-point avoided crossing (N_LL=30, Delta_Tc=50 mK; cross-checked real vs chiral):
+    C1=+0.00 | Delta_T_rep / Delta_Tc = 0.0000 ( 0.00 mK) [|chiral-real|=2.2e-16]
+    C1=+0.10 | Delta_T_rep / Delta_Tc = 0.0278 ( 1.39 mK) [|chiral-real|=1.3e-15]
+    C1=-0.10 | Delta_T_rep / Delta_Tc = 0.0414 ( 2.07 mK) [|chiral-real|=3.1e-15]
+    C1=-0.15 | Delta_T_rep / Delta_Tc = 0.1029 ( 5.15 mK) [|chiral-real|=0.0e+00]
+    C1=+0.20 | Delta_T_rep / Delta_Tc = 0.0921 ( 4.60 mK) [|chiral-real|=3.6e-15]
+    C1=+0.50 | Delta_T_rep / Delta_Tc = 0.3326 (16.63 mK) [|chiral-real|=1.9e-15]
+    C1=+0.95 | Delta_T_rep / Delta_Tc = 0.5626 (28.13 mK) [|chiral-real|=4.4e-16]
+    C1=+1.00 | Delta_T_rep / Delta_Tc = 0.5778 (28.89 mK) [|chiral-real|=4.4e-16]
+  Sensitivity at C1=0.95 (E1g): Delta_T_rep(eps_g=0.15/0.25/0.33/0.40) = 39.65 / 32.45 / 28.13 / 25.72 mK (all >> 13 mK expt resolution)
 
 ==============================================================================
 SUITE 5: MULTI-SHEET PAULI-LIMITING FIELD-FITNESS AUDIT (NODE ANTI-CORRELATION)
 ==============================================================================
-  Gamma-FS (alpha=2)   | <sin^2 th>_FS = 0.4601 | <sin^2 th>_E1g = 0.8771 | E1g H_P^par/H_P^perp = 1.324
-  A-FS (alpha=2)       | <sin^2 th>_FS = 0.8060 | <sin^2 th>_E1g = 0.9512 | E1g H_P^par/H_P^perp = 1.379
-  K-FS (alpha=1.2)     | <sin^2 th>_FS = 0.1694 | <sin^2 th>_E1g = 0.1129 | E1g H_P^par/H_P^perp = 0.475
-  Multi-sheet E1g (w_G=0.55, w_A=0.35, w_K=0.10) -> H_P^par/H_P^perp = 1.286 (WRONG SIGN vs expt Hc2_par/Hc2_perp=0.75!)
-  Multi-sheet E1g (w_G=0.40, w_A=0.50, w_K=0.10) -> H_P^par/H_P^perp = 1.294 (WRONG SIGN vs expt Hc2_par/Hc2_perp=0.75!)
-  Multi-sheet E1g (w_G=0.00, w_A=1.00, w_K=0.00) -> H_P^par/H_P^perp = 1.379 (WRONG SIGN vs expt Hc2_par/Hc2_perp=0.75!)
+  Gamma-FS (mu=10, a=2)    | <sin^2 th>_FS = 0.4601 | <sin^2 th>_E1g = 0.8771 | E1g H_P^par/H_P^perp = 1.324
+  Gamma-FS (mu=16, a=2)    | <sin^2 th>_FS = 0.9946 | <sin^2 th>_E1g = 0.9971 | E1g H_P^par/H_P^perp = 1.412
+  A-FS (Yanase pub a=2)    | <sin^2 th>_FS = 0.8060 | <sin^2 th>_E1g = 0.9512 | E1g H_P^par/H_P^perp = 1.379
+  K-FS (Yanase pub a=0.2)  | <sin^2 th>_FS = 0.5072 | <sin^2 th>_E1g = 0.5166 | E1g H_P^par/H_P^perp = 1.016
+  K-FS (strong a=1.2)      | <sin^2 th>_FS = 0.1694 | <sin^2 th>_E1g = 0.1129 | E1g H_P^par/H_P^perp = 0.475
+  Multi-sheet E1g [strong-SOC K (a=1.2), G(mu=10)] (w=0.55,0.35,0.10) -> H_P^par/H_P^perp = 1.286 (wrong sign vs 0.75)
+  Multi-sheet E1g [strong-SOC K (a=1.2), G(mu=10)] (w=0.40,0.50,0.10) -> H_P^par/H_P^perp = 1.294 (wrong sign vs 0.75)
+  Multi-sheet E1g [strong-SOC K (a=1.2), G(mu=10)] (w=0.00,1.00,0.00) -> H_P^par/H_P^perp = 1.379 (wrong sign vs 0.75)
+  Multi-sheet E1g [Yanase pub K (a=0.2), G(mu=16)] (w=0.55,0.35,0.10) -> H_P^par/H_P^perp = 1.366 (wrong sign vs 0.75)
+  Multi-sheet E1g [Yanase pub K (a=0.2), G(mu=16)] (w=0.40,0.50,0.10) -> H_P^par/H_P^perp = 1.361 (wrong sign vs 0.75)
+  Multi-sheet E1g [Yanase pub K (a=0.2), G(mu=16)] (w=0.00,1.00,0.00) -> H_P^par/H_P^perp = 1.379 (wrong sign vs 0.75)
 
 ==============================================================================
-SUITE 6: FALSIFIABLE (0001) STM ZEEMAN-ANISOTROPY DISCRIMINANT & TUNNELING
+SUITE 6: APPLES-TO-APPLES SAME-SHEET (0001) STM ZEEMAN AUDIT
 ==============================================================================
-  Vacuum tunneling K/Gamma at z=5 A (a=5.764 A, Phi=4.5 eV): |K|=0.727 A^-1, dkap=0.221 A^-1, ratio=0.110
-  E2u Pure Triplet f0 (K-FS)       | B=0: rho(0)= 5.023 (w=0.000) | H||c: rho(0)=0.745 (w=0.015) | H_perp: rho(0)= 5.024 (w=0.000)
-  E2u Staggered Singlet (K-FS)     | B=0: rho(0)= 3.775 (w=0.000) | H||c: rho(0)=0.571 (w=0.015) | H_perp: rho(0)= 3.775 (w=0.000)
-  E1g Uniform Singlet (Gamma-FS)   | B=0: rho(0)=17.831 (w=0.000) | H||c: rho(0)=1.335 (w=0.015) | H_perp: rho(0)= 0.701 (w=0.020)
+  --- Same-sheet comparison on K-FS strong SOC (1,-1,0.4,1.2,-5.2) (D=0.06, lam_R=0.5, hz=0.015, hx=sqrt(2)*hz) ---
+    f0  Nk=16 | B=0: rho(0)= 5.023 (pk= 5.023@0.000) | H||c: rho(0)=0.745 (pk=5.096@0.015) | H_perp: rho(0)= 5.024 (pk= 5.024@0.000)
+    f0  Nk=24 | B=0: rho(0)= 5.092 (pk= 5.092@0.000) | H||c: rho(0)=0.751 (pk=5.096@0.015) | H_perp: rho(0)= 5.094 (pk= 5.094@0.000)
+    ss  Nk=16 | B=0: rho(0)= 3.775 (pk= 3.775@0.000) | H||c: rho(0)=0.571 (pk=3.285@0.015) | H_perp: rho(0)= 3.775 (pk= 3.775@0.000)
+    ss  Nk=24 | B=0: rho(0)= 3.803 (pk= 3.803@0.000) | H||c: rho(0)=0.576 (pk=3.321@0.015) | H_perp: rho(0)= 3.804 (pk= 3.804@0.000)
+    e1g Nk=16 | B=0: rho(0)= 7.676 (pk= 7.676@0.000) | H||c: rho(0)=0.678 (pk=3.988@0.015) | H_perp: rho(0)= 4.037 (pk= 4.109@0.003)
+    e1g Nk=24 | B=0: rho(0)= 7.650 (pk= 7.650@0.000) | H||c: rho(0)=0.678 (pk=3.989@0.015) | H_perp: rho(0)= 4.059 (pk= 4.125@0.003)
+  --- Same-sheet comparison on K-FS Yanase pub (1,-1,0.4,0.2,-5.2) (D=0.06, lam_R=0.5, hz=0.015, hx=sqrt(2)*hz) ---
+    f0  Nk=24 | B=0: rho(0)= 2.330 (pk= 2.330@0.000) | H||c: rho(0)=0.642 (pk=2.124@0.015) | H_perp: rho(0)= 2.353 (pk= 2.353@0.000)
+    ss  Nk=24 | B=0: rho(0)= 1.654 (pk= 1.654@0.000) | H||c: rho(0)=0.924 (pk=1.455@0.015) | H_perp: rho(0)= 1.665 (pk= 1.665@0.000)
+    e1g Nk=24 | B=0: rho(0)= 2.193 (pk= 2.193@0.000) | H||c: rho(0)=0.888 (pk=1.613@0.015) | H_perp: rho(0)= 0.870 (pk= 1.411@0.012)
+  --- Same-sheet comparison on Gamma-FS (1,4,1,2.0,10.0) (D=0.06, lam_R=0.5, hz=0.015, hx=sqrt(2)*hz) ---
+    f0  Nk=16 | B=0: rho(0)= 1.409 (pk= 3.140@0.015) | H||c: rho(0)=0.535 (pk=3.430@0.021) | H_perp: rho(0)= 1.411 (pk= 3.140@0.015)
+    ss  Nk=16 | B=0: rho(0)= 1.475 (pk= 1.818@0.009) | H||c: rho(0)=0.736 (pk=1.967@0.015) | H_perp: rho(0)= 1.476 (pk= 1.818@0.009)
+    e1g Nk=16 | B=0: rho(0)=16.182 (pk=16.182@0.000) | H||c: rho(0)=1.252 (pk=7.951@0.015) | H_perp: rho(0)= 0.763 (pk= 7.103@0.021)
+  --- Same-sheet comparison on Gamma-FS (1,4,1,1.0,10.0) (D=0.06, lam_R=0.5, hz=0.015, hx=sqrt(2)*hz) ---
+    f0  Nk=16 | B=0: rho(0)= 1.177 (pk= 3.368@0.015) | H||c: rho(0)=0.511 (pk=3.633@0.021) | H_perp: rho(0)= 1.177 (pk= 3.367@0.015)
+    ss  Nk=16 | B=0: rho(0)= 1.290 (pk= 1.417@0.003) | H||c: rho(0)=0.870 (pk=1.403@0.015) | H_perp: rho(0)= 1.290 (pk= 1.417@0.003)
+    e1g Nk=16 | B=0: rho(0)=17.831 (pk=17.831@0.000) | H||c: rho(0)=1.335 (pk=8.670@0.015) | H_perp: rho(0)= 0.701 (pk= 8.641@0.021)
+  --- Same-sheet comparison on A-FS Yanase pub (1,-4,1,2.0,12.0) (D=0.06, lam_R=0.5, hz=0.015, hx=sqrt(2)*hz) ---
+    f0  Nk=16 | B=0: rho(0)= 1.580 (pk= 1.580@0.000) | H||c: rho(0)=0.865 (pk=1.394@0.015) | H_perp: rho(0)= 1.577 (pk= 1.577@0.000)
+    ss  Nk=16 | B=0: rho(0)= 1.218 (pk= 1.218@0.000) | H||c: rho(0)=0.960 (pk=1.106@0.015) | H_perp: rho(0)= 1.214 (pk= 1.214@0.000)
+    e1g Nk=16 | B=0: rho(0)= 6.095 (pk= 6.095@0.000) | H||c: rho(0)=0.741 (pk=3.004@0.015) | H_perp: rho(0)= 1.479 (pk= 2.313@0.021)
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED CLEANLY in 37.54 s!
+ALL 6 VERIFICATION SUITES PASSED CLEANLY in 83.58 s!
 ==============================================================================

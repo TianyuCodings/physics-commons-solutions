@@ -1,65 +1,83 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000484:
-  Exact Spectral Sum Rules and Conservation-Law Constraints Separating
-  Independent/Diffusive Surface Spins from Ferromagnetic Clusters in
-  Superconducting Circuits (Field Evolution & Faraday-EMF Frontiers).
+Verification script for Physics Commons PC-000484 (Revision addressing Issue #11570):
+  Spectral Sum Rules, Conditional Ferromagnetic-Cluster Estimates, and Conserved 2D
+  Spin Diffusion in Superconducting Circuits (Field Evolution & Faraday-EMF Frontiers).
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 Exit status 0 iff all analytical identities, numerical convergence checks,
-and experimental bounds pass.
+counterexample verifications, and conditional experimental bounds pass.
 """
 
 import math
 import time
 import numpy as np
-from scipy import integrate, linalg, special
+from scipy import integrate, linalg, optimize, special
 
 t_start = time.perf_counter()
 
 # Fundamental SI constants (CODATA 2018 / exact SI)
-MU0 = 4.0e-7 * math.pi               # H/m
-MUB = 9.2740100783e-24               # J/T
-KB = 1.380649e-23                    # J/K
-H_PLANCK = 6.62607015e-34            # J*s
-PHI0 = 2.067833848e-15               # Wb (h / 2e)
-MUB_OVER_KB = MUB / KB               # 0.6717138156 K/T
+MU0 = 4.0e-7 * math.pi                   # H/m
+MUB = 9.2740100783e-24                   # J/T
+KB = 1.380649e-23                        # J/K
+H_PLANCK = 6.62607015e-34                # J*s
+PHI0 = 2.067833848e-15                   # Wb (h / 2e)
+MUB_OVER_KB = MUB / KB                   # 0.6717138156 K/T
 GAMMA_E_OVER_2PI = 2.0 * MUB / H_PLANCK  # 2.80249514e10 Hz/T = 2.8025 MHz/G
 
-print("=" * 76)
-print("PC-000484 VERIFICATION SUITE")
-print("=" * 76)
+print("=" * 78)
+print("PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)")
+print("=" * 78)
 
 # ============================================================================
-# PART I, THEOREM 1: EXACT CAUCHY-POISSON SEMIGROUP NO-GO FOR ADDITIVE RATES
+# PART I, THEOREM 1: CAUCHY-POISSON SEMIGROUP & UNCONDITIONAL vs. CONDITIONAL
+#                    CONSTRAINTS ON ADDITIVE & MONOTONE RATE-SHIFT MODELS
 # ============================================================================
-print("\n[1] THEOREM 1: Exact Cauchy-Poisson Semigroup Identity & Rower Table S2")
+print("\n[1] THEOREM 1: Unconditional Monotonicity & Conditional Rate-Shift Ceilings")
 
-# Rower et al. (arXiv:2301.07804, Table S2) single-shot Ramsey PSD fit parameters:
+# Rower et al. (arXiv:2301.07804, Table S2) Lorentzian fits to Fig. 3a PSDs
+# (white readout floor C attributed to readout infidelity in Sec. S3.B subtracted):
 #   B = 0 G:  S_Phi(f) = A0 / f^alpha + C
 #   B > 0 G:  S_Phi(f) = A / (1 + (2 f / Gamma_R)^2) + C
-# Note: Lorentzian HWHM in linear frequency is f_c = Gamma_R / 2,
-#       angular relaxation rate is Gamma_ang = 2 * pi * f_c = pi * Gamma_R.
-ROWER_A0 = 1.650        # uPhi0^2 (at f = 1 Hz, err 0.002)
+# Lorentzian HWHM corner frequency: f_c = Gamma_R / 2 (angular rate pi * Gamma_R).
+ROWER_A0 = 1.650        # uPhi0^2 at f = 1 Hz (err 0.002)
 ROWER_ALPHA = 0.987     # err 0.004
 ROWER_S2 = {
-    20:  (0.438,  97.1),   # (Gamma_R [1/s], A [uPhi0^2/Hz])
+    20:  (0.438,  97.1),   # (Gamma_R [1/s], A = S(0) [uPhi0^2/Hz])
     50:  (0.890, 239.0),
     80:  (1.301, 309.0),
     100: (0.631, 219.5),
 }
 
-# 1a. Verify exact Cauchy-Poisson convolution identity S^||(f; B) = r(B) (P_{fB} * S^||(., 0))(f)
-#     and Nava Aquino & de Sousa (2302.12316) partial-fraction formula (including factor-of-2 check)
+f_lo, f_hi = 0.05, 20.0
+f_c = {B: G / 2.0 for B, (G, _) in ROWER_S2.items()}
+M_rower = {B: (math.pi / 4.0) * A * G for B, (G, A) in ROWER_S2.items()}
+P_band_rower = {
+    B: A * f_c[B] * (math.atan(f_hi / f_c[B]) - math.atan(f_lo / f_c[B]))
+    for B, (G, A) in ROWER_S2.items()
+}
+
+print("  Rower et al. (arXiv:2301.07804) Table S2 Lorentzian-fit quantities (readout floor C subtracted):")
+for B in [20, 50, 80, 100]:
+    G, A = ROWER_S2[B]
+    S01 = A / (1.0 + (0.1 / f_c[B])**2)
+    print(f"    B={B:3d} G: Gamma_R={G:.3f} s^-1, f_c={f_c[B]:.4f} Hz, S(0)={A:5.1f}, "
+          f"S(0.1Hz)={S01:6.2f}, M={M_rower[B]:7.3f}, P_[0.05,20]={P_band_rower[B]:7.3f} uPhi0^2")
+
+# ----------------------------------------------------------------------------
+# 1a. UNCONDITIONAL RESULTS (ZERO identification of Gamma_B/(2*pi) with f_c!)
+# ----------------------------------------------------------------------------
+print("\n  --- 1A. UNCONDITIONAL RESULTS (NO corner-rate identification Gamma_B/(2pi) = f_c) ---")
+
 def verify_cauchy_poisson_identity():
-    # (i) Log-uniform distribution (Nava Aquino & de Sousa 2302.12316, Eq. 9 & corrected Eq. 11)
+    # (i) Log-uniform distribution (Nava Aquino & de Sousa arXiv:2302.12316v2, Eqs. 7a, 8, 9)
     V_tot = 1.0
     lam_max = 30.0
     G_uv = 1.0e9
     G_ir = G_uv * math.exp(-lam_max)
     GB_list = [math.pi * 0.438, math.pi * 1.301]
 
-    for c_norm, label in [(1.0, "2-sided (c=1)"), (2.0, "1-sided (c=2)"), (14.85, "arbitrary c=14.85")]:
+    for c_norm in [1.0, 2.0, 14.85]:
         A0_c = 0.5 * c_norm * (V_tot / lam_max)
 
         def S_exact_nava(f, GB):
@@ -70,7 +88,7 @@ def verify_cauchy_poisson_identity():
                   * (math.atan(Gmax / w) - math.atan(Gmin / w)) / w) if w > 0 else 0.0
             t2 = ((lam_max - 0.5 * math.log((Gmax**2 + w**2) / (Gmin**2 + w**2)))
                   * GB / (w**2 + GB**2))
-            # Exact factor 2 * V_tot / lam_max (Note: 2302.12316 Eq. 11 omits the factor 2 from Eq. 8a)
+            # Exact factor 2 * V_tot / lam_max (Eq. 9 of 2302.12316v2 omits the factor 2 from Eq. 7a)
             return c_norm * (2.0 * V_tot / lam_max) * (t1 + t2)
 
         def S_direct_quad(f, GB):
@@ -88,22 +106,18 @@ def verify_cauchy_poisson_identity():
             s_qd = S_direct_quad(f_test, GB_list[0])
             assert abs(s_ex - s_qd) / s_qd < 1e-11
 
-        # Exact zero-frequency identity: S_c(0; GB) = (4 A0_c / GB) * ln((1 + GB/G_ir)/(1 + GB/G_uv))
         for GB in GB_list:
             s0_ex = S_exact_nava(0.0, GB)
             s0_cl = (4.0 * A0_c / GB) * math.log((1.0 + GB / G_ir) / (1.0 + GB / G_uv))
             assert abs(s0_ex - s0_cl) / s0_ex < 1e-14
 
-        # Verify invariance of M(GB2) - M(GB1) / A0_c across ALL normalizations c_norm:
         M1 = 0.25 * GB_list[0] * S_exact_nava(0.0, GB_list[0])
         M2 = 0.25 * GB_list[1] * S_exact_nava(0.0, GB_list[1])
         assert (M2 - M1) <= A0_c * math.log(GB_list[1] / GB_list[0]) + 1e-15
 
-    # (ii) Arbitrary non-1/f measure: discrete modes (including ultra-slow 1e-8 rad/s) + broad power-law
-    #      Verify exact Cauchy-Poisson convolution S(f; GB) = (1/pi) \int df' (fB / ((f-f')^2 + fB^2)) S(f'; 0)
-    #      AND exact Stieltjes identity M(GB2) - M(GB1) = \int_0^\infty df K(f; fB1, fB2) S(f; 0)
-    disc_w = np.array([10.0, 0.7, 2.5, 0.4, 3.0])     # weights (including huge ultra-slow weight 10.0!)
-    disc_G = np.array([1e-8, 0.05, 1.2, 8.0, 150.0])  # rates in rad/s
+    # (ii) Arbitrary non-1/f measure with huge ultra-slow spike (1e-8 rad/s)
+    disc_w = np.array([10.0, 0.7, 2.5, 0.4, 3.0])
+    disc_G = np.array([1e-8, 0.05, 1.2, 8.0, 150.0])
 
     def S_arb(f, GB):
         w = 2.0 * math.pi * f
@@ -111,46 +125,159 @@ def verify_cauchy_poisson_identity():
 
     GB1, GB2 = math.pi * 0.438, math.pi * 1.301
     fB1, fB2 = GB1 / (2.0 * math.pi), GB2 / (2.0 * math.pi)
-
-    # Check Poisson convolution at finite f = 0.3 Hz (splitting near f'=0 for the 1e-8 pole)
     f_eval = 0.3
+
     def poisson_ig(fp):
-        # Even S_arb(fp, 0), so combine +fp and -fp
         ker = (fB1 / math.pi) * (1.0 / ((f_eval - fp)**2 + fB1**2) + 1.0 / ((f_eval + fp)**2 + fB1**2))
         return ker * S_arb(fp, 0.0)
-    # Integrate logarithmically over fp in (0, inf) via fp = exp(u) with breakpoints at each mode's corner freq
-    pts_u = sorted([math.log(g / (2.0 * math.pi)) for g in disc_G] + [math.log(f_eval), math.log(fB1), math.log(fB2)])
-    conv_val, _ = integrate.quad(lambda u: math.exp(u) * poisson_ig(math.exp(u)), -55.0, 30.0, points=pts_u, epsrel=1e-12, limit=400)
+
+    pts_u = sorted([math.log(g / (2.0 * math.pi)) for g in disc_G]
+                   + [math.log(f_eval), math.log(fB1), math.log(fB2)])
+    conv_val, _ = integrate.quad(lambda u: math.exp(u) * poisson_ig(math.exp(u)),
+                                 -55.0, 30.0, points=pts_u, epsrel=1e-12, limit=400)
     direct_val = S_arb(f_eval, GB1)
     rel_conv = abs(conv_val - direct_val) / direct_val
-    assert rel_conv < 1e-11, f"Poisson convolution error {rel_conv}"
+    assert rel_conv < 1e-11
 
-    # Check exact Stieltjes difference identity M(GB2) - M(GB1) = \int_0^\infty df K(f; fB1, fB2) S(f; 0)
     M1_arb = 0.25 * GB1 * S_arb(0.0, GB1)
     M2_arb = 0.25 * GB2 * S_arb(0.0, GB2)
+
     def stieltjes_ig(u):
         f = math.exp(u)
         K = (f**2 * (fB2**2 - fB1**2)) / ((f**2 + fB1**2) * (f**2 + fB2**2))
         return f * K * S_arb(f, 0.0)
-    stieltjes_val, _ = integrate.quad(stieltjes_ig, -55.0, 35.0, points=pts_u, epsabs=1e-15, epsrel=1e-13, limit=400)
+
+    stieltjes_val, _ = integrate.quad(stieltjes_ig, -55.0, 35.0, points=pts_u,
+                                      epsabs=1e-15, epsrel=1e-13, limit=400)
     rel_stieltjes = abs(stieltjes_val - (M2_arb - M1_arb)) / (M2_arb - M1_arb)
-    assert rel_stieltjes < 1e-11, f"Stieltjes diff error {rel_stieltjes}"
-    print(f"  Cauchy-Poisson convolution identity (arbitrary measure w/ ultra-slow spike): rel_err = {rel_conv:.2e}")
-    print(f"  Stieltjes difference identity M(GB2)-M(GB1) (ultra-slow cancels identically): rel_err = {rel_stieltjes:.2e}")
+    assert rel_stieltjes < 1e-11
+    print(f"  Cauchy-Poisson convolution identity (arbitrary measure): rel_err = {rel_conv:.2e}")
+    print(f"  Exact Stieltjes difference identity (any fB2 > fB1 > 0): rel_err = {rel_stieltjes:.2e}")
 
 verify_cauchy_poisson_identity()
 
-# 1b. Exact closed-form Stieltjes bound for S_Phi(f; 0) = A0 / f^alpha (0 < alpha < 2)
+# Unconditional zero-frequency monotonicity, cumulative low-pass monotonicity, AND
+# NEW unconditional S(0)-based band-power ceiling for arbitrary site-dependent non-decreasing rates:
+#   P_{[f_lo, f_hi]}(B2) / P_{[f_lo, f_hi]}(B1) <= 1 + f_lo * S(0; B1) / P_{[f_lo, f_hi]}(B1)
+rng_t1 = np.random.default_rng(484)
+for trial in range(20):
+    w_rand = rng_t1.uniform(0.1, 10.0, size=60)
+    y1_rand = 10.0**rng_t1.uniform(-5.0, 3.0, size=60)
+    y2_rand = y1_rand + 10.0**rng_t1.uniform(-5.0, 3.0, size=60)  # arbitrary non-decreasing y_j(B2) >= y_j(B1)
+    S0_1 = float(np.sum(w_rand * (2.0 / math.pi) / y1_rand))
+    S0_2 = float(np.sum(w_rand * (2.0 / math.pi) / y2_rand))
+    assert S0_2 < S0_1
+    for F_cut in [0.05, 0.2, 1.0, 20.0, 100.0]:
+        P1_cum = float(np.sum(w_rand * (2.0 / math.pi) * np.arctan(F_cut / y1_rand)))
+        P2_cum = float(np.sum(w_rand * (2.0 / math.pi) * np.arctan(F_cut / y2_rand)))
+        assert P2_cum < P1_cum
+    P1_b = float(np.sum(w_rand * (2.0 / math.pi) * (np.arctan(f_hi / y1_rand) - np.arctan(f_lo / y1_rand))))
+    P2_b = float(np.sum(w_rand * (2.0 / math.pi) * (np.arctan(f_hi / y2_rand) - np.arctan(f_lo / y2_rand))))
+    assert P2_b / P1_b <= 1.0 + f_lo * S0_1 / P1_b + 1e-12
+
+s0_ceil_20 = 1.0 + f_lo * ROWER_S2[20][1] / P_band_rower[20]
+s0_ceil_50 = 1.0 + f_lo * ROWER_S2[50][1] / P_band_rower[50]
+ratio_S0_20_80 = ROWER_S2[80][1] / ROWER_S2[20][1]
+ratio_S0_20_100 = ROWER_S2[100][1] / ROWER_S2[20][1]
+ratio_P_20_50 = P_band_rower[50] / P_band_rower[20]
+ratio_P_20_80 = P_band_rower[80] / P_band_rower[20]
+ratio_P_50_80 = P_band_rower[80] / P_band_rower[50]
+
+assert abs(s0_ceil_20 - 1.1710) < 5e-4
+assert abs(s0_ceil_50 - 1.0782) < 5e-4
+print(f"  Unconditional S(0) monotonicity (no Gamma_B assumption, arbitrary site-dep rates):")
+print(f"    Requires S(0; B2) <= S(0; B1) | Table S2 fits RISE {ratio_S0_20_80:.2f}x (20->80G), {ratio_S0_20_100:.2f}x (20->100G)")
+print(f"  Unconditional S(0)-based band ceiling 1 + f_min*S(0;B1)/P_[0.05,20](B1) (no Gamma_B=2pi*f_c needed):")
+print(f"    Matching 20G Table S2 (S(0), P_band): ceiling = {s0_ceil_20:.4f}x for ANY B2>20G "
+      f"| Table S2 fits: {ratio_P_20_50:.2f}x (50G), {ratio_P_20_80:.2f}x (80G)")
+print(f"    Matching 50G Table S2 (S(0), P_band): ceiling = {s0_ceil_50:.4f}x for ANY B2>50G "
+      f"| Table S2 fits: {ratio_P_50_80:.2f}x (80G)")
+
+# Arbitrary-dynamics (even non-monotone) band-fraction ceiling Eq. (7b)
+for f1_b, f2_b in [(0.05, 20.0), (0.05, 50.0), (0.2, 2.0)]:
+    x_opt = math.sqrt(f1_b * f2_b)
+    frac_asin = (2.0 / math.pi) * math.asin((f2_b - f1_b) / (f2_b + f1_b))
+    frac_opt = (2.0 / math.pi) * (math.atan(f2_b / x_opt) - math.atan(f1_b / x_opt))
+    assert abs(frac_asin - frac_opt) < 1e-14
+print(f"  Arbitrary-dynamics band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)):")
+print(f"    [0.05, 20] Hz: {(2/math.pi)*math.asin(19.95/20.05):.4f} | "
+      f"[0.05, 50] Hz: {(2/math.pi)*math.asin(49.95/50.05):.4f} | "
+      f"[0.2, 2.0] Hz: {(2/math.pi)*math.asin(1.8/2.2):.4f}")
+
+# Verify reviewer's counterexample explicitly (unconstrained fB1 = 0.001 Hz, fB2 = 0.6505 Hz, delta at Gamma=0)
+def g_band(y):
+    return math.atan(f_hi / y) - math.atan(f_lo / y)
+
+fB1_ce, fB2_ce = 0.001, f_c[80]
+ce_ratio_unif = g_band(fB2_ce) / g_band(fB1_ce)
+ce_S0_ratio = fB1_ce / fB2_ce
+ce_shape_20 = (f_c[20]**2 + fB1_ce**2) / (f_lo**2 + fB1_ce**2)
+s2_shape_20 = (f_c[20]**2 + f_c[20]**2) / (f_lo**2 + f_c[20]**2)
+ce_s0_ceil = 1.0 + f_lo * (1.0 / fB1_ce) / g_band(fB1_ce)
+assert abs(ce_ratio_unif - 73.27) < 0.05 and ce_ratio_unif > ratio_P_20_80
+assert ce_ratio_unif < ce_s0_ceil
+print(f"  Reviewer counterexample check (unconstrained mu=delta_0, fB1=0.001 Hz, fB2=0.6505 Hz):")
+print(f"    Band ratio [0.05,20] Hz = {ce_ratio_unif:.2f}x (> Table S2 {ratio_P_20_80:.2f}x), "
+      f"obeying S(0)-ceiling {ce_s0_ceil:.1f}x")
+print(f"    Trade-off: 20G line shape S(0.05)/S(0.219) = {ce_shape_20:.2f}x (steep 1/f^2 vs Table S2 {s2_shape_20:.2f}x) "
+      f"and S(0) DROPS {1.0/ce_S0_ratio:.1f}x (vs Table S2 {ratio_S0_20_80:.2f}x RISE)")
+
+# Unconditional global ceiling of Nava Aquino & de Sousa's (2302.12316) log-uniform model
+# over ALL 0 <= fB1 <= fB2 < inf (ZERO identification of fB1 with f_c(20G)!):
+x_uv_40mK = KB * 0.040 / H_PLANCK  # 8.335e8 Hz (hbar*Gamma_0 = k_B*T at 40 mK, 2302.12316 Fig. 2)
+
+def nava_global_sup(lam_max, x_uv):
+    x_ir = x_uv * math.exp(-lam_max)
+    def nava_P(fB):
+        val, _ = integrate.quad(lambda u: g_band(math.exp(u) + fB),
+                                math.log(x_ir), math.log(x_uv), epsrel=1e-10, limit=200)
+        return val
+    P0 = nava_P(0.0)
+    res = optimize.minimize_scalar(lambda lf: -nava_P(math.exp(lf)), bounds=(-8.0, 5.0), method="bounded")
+    return -res.fun / P0, math.exp(res.x), x_ir
+
+print("  Unconditional global [0.05,20] Hz band-ratio ceiling in Nava (2302.12316) log-uniform model (ALL 0<=fB1<=fB2):")
+for lbl_uv, x_uv in [("f_uv = 10 MHz (Rower Fig. 3b min)", 1.0e7),
+                     ("f_uv = k_B*40mK/h = 833.5 MHz (2302.12316 Fig. 2)", x_uv_40mK)]:
+    r30, fopt30, xir30 = nava_global_sup(30.0, x_uv)
+    r20, _, _ = nava_global_sup(20.0, x_uv)
+    lm_req = optimize.brentq(lambda lm: nava_global_sup(lm, x_uv)[0] - ratio_P_20_80, 30.0, 120.0)
+    xir_req = x_uv * math.exp(-lm_req)
+    print(f"    {lbl_uv}:")
+    print(f"      lam_max=20: SUP={r20:.4f}x | lam_max=30: SUP={r30:.4f}x (at fB1=0, fB2={fopt30:.3f} Hz, x_ir={xir30:.2e} Hz)")
+    print(f"      To reach Table S2 {ratio_P_20_80:.2f}x even at fB1=0 requires lam_max >= {lm_req:.2f} "
+          f"(x_ir <= {xir_req:.2e} Hz, 1/x_ir >= {1.0/(xir_req*3.1557e7):.2e} yr)")
+    assert r30 < 2.70 and lm_req > 79.0
+
+# ----------------------------------------------------------------------------
+# 1b. CONDITIONAL RESULTS UNDER PREMISE (P1) [20G LORENTZIAN LINE SHAPE] AND
+#     PREMISE (P2) [EXPLICIT CORNER-RATE IDENTIFICATION f_B = f_c = Gamma_R/2]
+# ----------------------------------------------------------------------------
+print("\n  --- 1B. CONDITIONAL RESULTS (Premise P1: 20G line shape; Premise P2: f_B = f_c) ---")
+
+# Premise (P1): If the model reproduces the Table S2 20 G single-Lorentzian line shape
+# A_20 / (1 + (f/0.2190)^2), uniqueness of the Stieltjes transform forces the effective 20 G
+# rate measure rho_20(dy) = w_20 * delta(y - 0.2190 Hz) WITHOUT assuming Gamma_B(20G)/2pi = 0.2190 Hz
+# or additivity. Then ANY non-decreasing rate evolution y_j(B2) >= 0.2190 Hz obeys:
+y_opt_band = math.sqrt(f_lo * f_hi)  # 1.000 Hz
+p1_sup_global = g_band(y_opt_band) / g_band(f_c[20])
+p1_at_80 = g_band(f_c[80]) / g_band(f_c[20])
+p1_at_50 = g_band(f_c[50]) / g_band(f_c[20])
+p1_50_80 = g_band(f_c[80]) / g_band(f_c[50])
+assert abs(p1_sup_global - 1.1015) < 5e-4
+assert abs(p1_at_80 - 1.0945) < 5e-4
+print(f"  Premise (P1) [20G Lorentzian line shape => rho_20 = delta(y - 0.2190 Hz), NO f_B=f_c needed]:")
+print(f"    Global [0.05,20] Hz ceiling over ALL non-decreasing y_j(B2)>=0.2190 Hz: {p1_sup_global:.4f}x (at y2={y_opt_band:.3f} Hz)")
+print(f"    At Table S2 corners: 20->50G={p1_at_50:.4f}x (S2: {ratio_P_20_50:.2f}x) | "
+      f"20->80G={p1_at_80:.4f}x (S2: {ratio_P_20_80:.2f}x) | 50->80G={p1_50_80:.4f}x (S2: {ratio_P_50_80:.2f}x)")
+
+# Premise (P2): Explicit corner-rate identification assumption f_B = Gamma_B/(2*pi) = f_c = Gamma_R/2
 def stieltjes_powerlaw_closed(A0, alpha, fB1, fB2):
     if abs(alpha - 1.0) < 1e-12:
         return A0 * math.log(fB2 / fB1)
     return A0 * (math.pi / (2.0 * math.sin(math.pi * (alpha - 1.0) / 2.0))) * (fB1**(1.0 - alpha) - fB2**(1.0 - alpha))
 
-fB_20 = ROWER_S2[20][0] / 2.0
-fB_50 = ROWER_S2[50][0] / 2.0
-fB_80 = ROWER_S2[80][0] / 2.0
-fB_100 = ROWER_S2[100][0] / 2.0
-
+fB_20, fB_50, fB_80, fB_100 = f_c[20], f_c[50], f_c[80], f_c[100]
 for alpha_chk in [0.88, ROWER_ALPHA, 1.0, 1.2]:
     num_val, _ = integrate.quad(
         lambda f: (f**2 * (fB_80**2 - fB_20**2)) / ((f**2 + fB_20**2) * (f**2 + fB_80**2)) * (ROWER_A0 / f**alpha_chk),
@@ -168,73 +295,23 @@ bound_alpha1_tot = stieltjes_powerlaw_closed(ROWER_A0, 1.0, fB_20, fB_80)
 frac_in_band = bound_alpha0987_band / bound_alpha0987_tot
 assert abs(frac_in_band - 0.9800) < 5e-4
 
-M_rower = {B: (math.pi / 4.0) * A * G for B, (G, A) in ROWER_S2.items()}
 dM_20_80 = M_rower[80] - M_rower[20]
-dM_20_50 = M_rower[50] - M_rower[20]
-dM_50_80 = M_rower[80] - M_rower[50]
+S01_ratio = (ROWER_S2[80][1] / (1.0 + (0.1 / fB_80)**2)) / (ROWER_S2[20][1] / (1.0 + (0.1 / fB_20)**2))
+print(f"  Premise (P2) [explicit identification f_B = f_c = Gamma_R/2]:")
+print(f"    Pointwise monotonicity on [0, 0.2190 Hz]: S(0.1 Hz) in Table S2 rises {S01_ratio:.2f}x (required: strict decrease)")
+print(f"    Stieltjes bound (20G->80G, eta=1, alpha=0.987): {bound_alpha0987_tot:.4f} uPhi0^2 "
+      f"({100*frac_in_band:.2f}% in [0.05,50] Hz) vs Table S2 dM={dM_20_80:.3f} => "
+      f"{dM_20_80/bound_alpha0987_tot:.1f}x (alpha=1: {dM_20_80/bound_alpha1_tot:.1f}x)")
 
-print(f"  Rower Table S2 Lorentzian weights M(B) = (pi/4)*A*Gamma_R [uPhi0^2]:")
-for B in [20, 50, 80, 100]:
-    G, A = ROWER_S2[B]
-    S01 = A / (1.0 + (0.1 / (G / 2.0))**2)
-    print(f"    B={B:3d} G: Gamma_R={G:.3f} s^-1, f_c={G/2:.4f} Hz, A=S(0)={A:5.1f}, S(0.1Hz)={S01:6.2f}, M(B)={M_rower[B]:7.3f}")
+# Sensitivity of Stieltjes ratio when relaxing fB1 (and fB2) away from f_c:
+for f1_s, f2_s in [(0.001, fB_80), (0.001, 0.005)]:
+    lhs_s = 0.5 * math.pi * (f2_s * ROWER_S2[80][1] - f1_s * ROWER_S2[20][1])
+    rhs_s = stieltjes_powerlaw_closed(ROWER_A0, ROWER_ALPHA, f1_s, f2_s)
+    print(f"    Stieltjes sensitivity (fB1={f1_s:.3f}, fB2={f2_s:.4f} Hz, eta=1): "
+          f"LHS={lhs_s:.3f}, RHS={rhs_s:.4f} => ratio={lhs_s/rhs_s:.2f}x")
 
-print(f"  Pointwise monotonicity violation (20G -> 80G): S(0) rises {ROWER_S2[80][1]/ROWER_S2[20][1]:.2f}x, "
-      f"S(0.1Hz) rises {(309/(1+(0.1/fB_80)**2))/(97.1/(1+(0.1/fB_20)**2)):.2f}x (additive-rate requires STRICT DECREASE)")
-print(f"  Stieltjes bound (20G -> 80G, eta=1): alpha=0.987 => {bound_alpha0987_tot:.4f} uPhi0^2 ({100*frac_in_band:.2f}% in [0.05,50] Hz); "
-      f"measured dM = {dM_20_80:.3f} => VIOLATION = {dM_20_80/bound_alpha0987_tot:.1f}x (alpha=1: {dM_20_80/bound_alpha1_tot:.1f}x)")
-
-# 1c. Exact fit-free band-power ratio ceiling over ALL Gamma >= 0 (including arbitrary ultra-slow delta reservoir!)
-f_lo, f_hi = 0.05, 20.0
-P_band_rower = {}
-for B, (G, A) in ROWER_S2.items():
-    fc = G / 2.0
-    P_band_rower[B] = A * fc * (math.atan(f_hi / fc) - math.atan(f_lo / fc))
-
-def sup_band_ratio(fB1, fB2, flo, fhi):
-    # For any x = Gamma/(2pi) >= 0, g(x + fB2) / g(x + fB1) is maximized at x = 0 (delta reservoir)
-    # Verify numerically over a dense log+zero grid!
-    xs = np.concatenate([[0.0], np.geomspace(1e-8, 1e6, 50000)])
-    g1 = np.arctan(fhi / (xs + fB1)) - np.arctan(flo / (xs + fB1))
-    g2 = np.arctan(fhi / (xs + fB2)) - np.arctan(flo / (xs + fB2))
-    ratios = g2 / g1
-    idx = int(np.argmax(ratios))
-    assert idx == 0, f"Expected max at x=0, got x={xs[idx]}"
-    return float(ratios[0])
-
-sup_20_50 = sup_band_ratio(fB_20, fB_50, f_lo, f_hi)
-sup_20_80 = sup_band_ratio(fB_20, fB_80, f_lo, f_hi)
-sup_50_80 = sup_band_ratio(fB_50, fB_80, f_lo, f_hi)
-print(f"  Fit-free band-power ratio [0.05, 20] Hz (SUP over ALL mu(dGamma) incl. unbounded ultra-slow reservoir):")
-print(f"    20G -> 50G: exact ceiling = {sup_20_50:.4f}x | Rower measured = {P_band_rower[50]/P_band_rower[20]:.2f}x")
-print(f"    20G -> 80G: exact ceiling = {sup_20_80:.4f}x | Rower measured = {P_band_rower[80]/P_band_rower[20]:.2f}x")
-print(f"    50G -> 80G: exact ceiling = {sup_50_80:.4f}x | Rower measured = {P_band_rower[80]/P_band_rower[50]:.2f}x")
-assert P_band_rower[80] / P_band_rower[20] > 9.0 * sup_20_80
-
-# 1d. Generalization to arbitrary site-dependent rates & isotropic orientation-dependent Gamma_{B,j} = Gamma_B * h(theta_j)
-# (i) Arbitrary dynamics band-power fraction ceiling: max_{x>0} (2/pi)[atan(f2/x) - atan(f1/x)] = (2/pi)*arcsin((f2-f1)/(f2+f1))
-for f1_b, f2_b in [(0.05, 20.0), (0.05, 50.0), (0.2, 2.0)]:
-    x_opt = math.sqrt(f1_b * f2_b)
-    frac_asin = (2.0 / math.pi) * math.asin((f2_b - f1_b) / (f2_b + f1_b))
-    frac_opt = (2.0 / math.pi) * (math.atan(f2_b / x_opt) - math.atan(f1_b / x_opt))
-    assert abs(frac_asin - frac_opt) < 1e-14
-print(f"  Arbitrary site-dependent dynamics band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)):")
-print(f"    [0.05, 20] Hz: {(2/math.pi)*math.asin(19.95/20.05):.4f} | [0.05, 50] Hz: {(2/math.pi)*math.asin(49.95/50.05):.4f} | [0.2, 2.0] Hz: {(2/math.pi)*math.asin(1.8/2.2):.4f}")
-
-# Verify cumulative low-pass monotonicity P_{[0, F]}(B2) <= P_{[0, F]}(B1) for random site-dependent non-decreasing Gamma_j(B2) >= Gamma_j(B1)
-rng_t1 = np.random.default_rng(484)
-w_rand = rng_t1.uniform(0.1, 10.0, size=50)
-G1_rand = 10.0**rng_t1.uniform(-6.0, 4.0, size=50)
-G2_rand = G1_rand + 10.0**rng_t1.uniform(-6.0, 4.0, size=50)  # arbitrary site-dependent increase!
-assert np.sum(w_rand / G2_rand) < np.sum(w_rand / G1_rand)
-for F_cut in [0.05, 0.2, 1.0, 20.0, 100.0]:
-    P1_cum = float(np.sum(w_rand * np.arctan(2.0 * math.pi * F_cut / G1_rand)))
-    P2_cum = float(np.sum(w_rand * np.arctan(2.0 * math.pi * F_cut / G2_rand)))
-    assert P2_cum < P1_cum
-
-# (ii) Isotropic orientation-dependent additive shifts Gamma_{B,j} = Gamma_B * sin^2(theta_j) (and cos^2(theta_j))
-# Vectorized 96-pt Gauss-Legendre on u = 1 - cos(theta) in [0, 1] (verified vs 192-pt to < 1e-12)
-def orientation_band_ceilings():
+# Measure-independent band ceilings over ALL positive mu(dGamma) under Premise (P2) (uniform & orientation-dependent)
+def orientation_band_ceilings_P2():
     def gl01(n):
         t, w = np.polynomial.legendre.leggauss(n)
         return 0.5 * (t + 1.0), 0.5 * w
@@ -247,13 +324,16 @@ def orientation_band_ceilings():
 
     def g_avg_vec(xs_arr, fB, h_pts, w_pts):
         y = xs_arr[:, None] + fB * h_pts[None, :]
-        # Handle y == 0 safely (arctan(f_hi/0) - arctan(f_lo/0) = 0)
-        return np.sum(np.where(y > 0.0, np.arctan(f_hi / np.where(y > 0.0, y, 1.0)) - np.arctan(f_lo / np.where(y > 0.0, y, 1.0)), 0.0) * w_pts[None, :], axis=1)
+        ys = np.where(y > 0.0, y, 1.0)
+        return np.sum(np.where(y > 0.0, np.arctan(f_hi / ys) - np.arctan(f_lo / ys), 0.0) * w_pts[None, :], axis=1)
 
-    # Check GL convergence at x=0 for sin^2(theta)
     r96 = g_avg_vec(np.array([0.0]), fB_80, h_sin2_96, w96)[0] / g_avg_vec(np.array([0.0]), fB_20, h_sin2_96, w96)[0]
     r192 = g_avg_vec(np.array([0.0]), fB_80, h_sin2_192, w192)[0] / g_avg_vec(np.array([0.0]), fB_20, h_sin2_192, w192)[0]
     assert abs(r96 - r192) < 1e-9
+
+    # Also verify reviewer counterexample under sin^2(theta) when fB1=0.001 Hz
+    ce_sin2 = g_avg_vec(np.array([0.0]), fB_80, h_sin2_96, w96)[0] / g_avg_vec(np.array([0.0]), 0.001, h_sin2_96, w96)[0]
+    assert ce_sin2 > 100.0
 
     xs_grid = np.concatenate([[0.0], np.geomspace(1e-6, 1e4, 600)])
     fB2_scan = np.geomspace(fB_20, 100.0, 400)
@@ -266,7 +346,6 @@ def orientation_band_ceilings():
         r_20_50 = float(np.max(g50 / g20))
         r_20_80 = float(np.max(g80 / g20))
         r_50_80 = float(np.max(g80 / g50))
-        # Global supremum over ALL fB2 >= fB_20 AND ALL x >= 0 (verified attained at x=0!)
         g20_0 = g20[0]
         g_scan_0 = np.array([g_avg_vec(np.array([0.0]), f2, h_pts, w96)[0] for f2 in fB2_scan])
         i_opt = int(np.argmax(g_scan_0))
@@ -275,7 +354,6 @@ def orientation_band_ceilings():
         assert abs(r_global - g_scan_0[i_opt] / g20_0) < 1e-12
         results_ori[mode] = (r_20_50, r_20_80, r_50_80, r_global, f2_opt)
 
-    # Check pointwise monotonicity S_avg^{sin^2}(f; 80G) <= S_avg^{sin^2}(f; 20G) for f in [0, fB_20]:
     for f_obs in [0.05, 0.10, fB_20]:
         y20 = xs_grid[:, None] + fB_20 * h_sin2_96[None, :]
         y80 = xs_grid[:, None] + fB_80 * h_sin2_96[None, :]
@@ -286,19 +364,19 @@ def orientation_band_ceilings():
         if abs(f_obs - 0.10) < 1e-9:
             s01_x0_ratio = float(rats[0])
 
-    # Check Stieltjes IR limit K_{sin^2}(f -> 0+) = 0.5 * ln(fB_80 / fB_20)
     f_tiny = 1e-4
     k_sin2_tiny = float(np.sum((fB_80**2 * h_sin2_192 / (f_tiny**2 + (fB_80 * h_sin2_192)**2)
                                 - fB_20**2 * h_sin2_192 / (f_tiny**2 + (fB_20 * h_sin2_192)**2)) * w192))
     k_sin2_exact_lim = 0.5 * math.log(fB_80 / fB_20)
     assert abs(k_sin2_tiny - k_sin2_exact_lim) < 2e-3
 
-    # Direct check on Nava Aquino & de Sousa log-uniform (lam_max=30) with Gamma_B * sin^2(theta):
+    # Direct check on Nava Aquino & de Sousa log-uniform (lam_max=30) with Gamma_B * sin^2(theta) under Premise (P2):
     lam_max_n = 30.0
     G_uv_n = 1.0e9
     G_ir_n = G_uv_n * math.exp(-lam_max_n)
     A0_n = 0.5 / lam_max_n
     GB20_n, GB80_n = math.pi * 0.438, math.pi * 1.301
+
     def S_nava_sin2(f, GB):
         w = 2.0 * math.pi * f
         gb = GB * h_sin2_96
@@ -307,8 +385,8 @@ def orientation_band_ceilings():
         t1 = (w**2 / (w**2 + gb**2)) * (np.arctan(Gmax / w) - np.arctan(Gmin / w)) / w if w > 0 else np.zeros_like(gb)
         t2 = (lam_max_n - 0.5 * np.log((Gmax**2 + w**2) / (Gmin**2 + w**2))) * gb / (w**2 + gb**2)
         return float(np.sum((2.0 / lam_max_n) * (t1 + t2) * w96)) / A0_n
+
     s01_nava_sin2_ratio = S_nava_sin2(0.1, GB80_n) / S_nava_sin2(0.1, GB20_n)
-    # Integrate over [0.05, 20] Hz via log-mapped 64-pt GL
     tf, wf = gl01(64)
     lf = math.log(f_lo) + tf * math.log(f_hi / f_lo)
     f_pts = np.exp(lf)
@@ -318,18 +396,21 @@ def orientation_band_ceilings():
     p_nava_sin2_ratio = P80_ns / P20_ns
     assert s01_nava_sin2_ratio < 0.65 and p_nava_sin2_ratio < 1.15
 
-    print("  Orientation-dependent Gamma_{B,j} = Gamma_B * h(theta_j) band ceilings [0.05, 20] Hz (SUP over ALL mu(dGamma)):")
+    print("    Measure-independent [0.05,20] Hz ceilings under Premise (P2) (fB1=0.2190 Hz, SUP over ALL mu(dGamma)):")
     for mode, (r2050, r2080, r5080, rglob, f2opt) in results_ori.items():
-        print(f"    {mode:13s}: 20->50G={r2050:.4f}x | 20->80G={r2080:.4f}x | 50->80G={r5080:.4f}x | SUP(all fB2>=fB_20)={rglob:.4f}x (at fB2={f2opt:.3f} Hz)")
-    print(f"    sin^2(theta) pointwise S(0.1Hz; 80G)/S(20G) <= 1.0000x (x=0: {s01_x0_ratio:.4f}x; Nava lam_max=30: {s01_nava_sin2_ratio:.4f}x vs Rower 3.76x)")
-    print(f"    sin^2(theta) Nava lam_max=30 band ratio [0.05,20]Hz = {p_nava_sin2_ratio:.4f}x (Rower: 10.35x); Stieltjes IR lim K_sin2(0+) = {k_sin2_exact_lim:.4f}")
+        print(f"      {mode:13s}: 20->50G={r2050:.4f}x | 20->80G={r2080:.4f}x | 50->80G={r5080:.4f}x | "
+              f"SUP(all fB2>=fB_20)={rglob:.4f}x (at fB2={f2opt:.3f} Hz)")
+    print(f"      sin^2(theta) pointwise S(0.1Hz; 80G)/S(20G) <= 1.0000x (x=0: {s01_x0_ratio:.4f}x; "
+          f"Nava lam_max=30: {s01_nava_sin2_ratio:.4f}x vs Table S2 {S01_ratio:.2f}x)")
+    print(f"      sin^2(theta) Nava lam_max=30 band ratio [0.05,20]Hz = {p_nava_sin2_ratio:.4f}x (Table S2: {ratio_P_20_80:.2f}x); "
+          f"unconstrained counterexample (fB1=0.001): {ce_sin2:.2f}x; Stieltjes IR lim K_sin2(0+) = {k_sin2_exact_lim:.4f}")
 
-orientation_band_ceilings()
+orientation_band_ceilings_P2()
 
 # ============================================================================
-# PART I, THEOREM 2: EXACT 2D LONDON SOLVER, S=1 ZFS, AND CLUSTER BOUNDS
+# PART I, THEOREM 2: EXACT 2D LONDON SOLVER, S=1 ZFS, & CONDITIONAL N_eff
 # ============================================================================
-print("\n[2] THEOREM 2: Exact 2D London/Biot-Savart Solver, S=1 ZFS, & Cluster Size N_eff")
+print("\n[2] THEOREM 2: Exact 2D London/Biot-Savart Solver, S=1 ZFS, & Conditional N_eff(B) Estimates")
 
 def patch_log_integral_self(dx, dy):
     a, b = 0.5 * dx, 0.5 * dy
@@ -375,21 +456,18 @@ def eval_strip_integrals(W, b, lam, nx, ny, eps=1e-4):
     rx, ry, J, dx, dy = solve_london_strip(W, b, lam, nx, ny)
     dA = dx * dy
 
-    # Top (and by symmetry bottom) surface: y = b + eps, x in [-W/2, W/2]
     n_top = 400
     x_top = -0.5 * W + (np.arange(n_top) + 0.5) * (W / n_top)
     Bx_t, By_t = biot_savart_2d(x_top, np.full(n_top, b + eps), rx, ry, J, dA)
     I_top = float(np.sum(Bx_t**2 + By_t**2) * (W / n_top))
     I_top_x = float(np.sum(Bx_t**2) * (W / n_top))
 
-    # Two sidewalls: x = +- (W/2 + eps), y in [0, b]
     n_side = 200
     y_side = (np.arange(n_side) + 0.5) * (b / n_side)
     Bx_s, By_s = biot_savart_2d(np.full(n_side, 0.5 * W + eps), y_side, rx, ry, J, dA)
     I_sides = float(2.0 * np.sum(Bx_s**2 + By_s**2) * (b / n_side))
     I_sides_x = float(2.0 * np.sum(Bx_s**2) * (b / n_side))
 
-    # Two Si-vac interfaces beside strip: y = 0, |x| in [W/2 + eps, W/2 + 20*W]
     u_pts = np.geomspace(max(eps, 1e-4), 20.0 * W, 600)
     du = np.diff(u_pts)
     u_mid = 0.5 * (u_pts[:-1] + u_pts[1:])
@@ -413,10 +491,10 @@ def eval_strip_integrals(W, b, lam, nx, ny, eps=1e-4):
         "eta_all": 0.5 * I_all_x / I_all,
     }
 
-# Exact Rower/Braumuller strip parameters (um): W = 1.0, b = 0.19, lam = 0.04
 W_um, b_um, lam_um = 1.0, 0.19, 0.04
 P_m = (2.0 * 18.32 + 2.0 * 90.51 + 4.0 * 1.0) * 1e-6  # 221.66 um
-I_braum_an = (1.0 / (math.pi * W_um)) * (math.log(2.0 * b_um * W_um / lam_um**2) / (2.0 * math.pi) + (math.e - 1.0) / (2.0 * math.pi))
+I_braum_an = (1.0 / (math.pi * W_um)) * (math.log(2.0 * b_um * W_um / lam_um**2) / (2.0 * math.pi)
+                                         + (math.e - 1.0) / (2.0 * math.pi))
 
 print("  2D London + Biot-Savart mesh convergence (W=1.0 um, b=190 nm, lam=40 nm, eps=0.1 nm):")
 mesh_results = []
@@ -427,13 +505,11 @@ for (nx, ny) in [(40, 12), (60, 16), (80, 20), (100, 24)]:
           f"I_sivac={res['I_sivac']:.5f}, I_all={res['I_all']:.5f} [1/um] | "
           f"eta_top={res['eta_top']:.4f}, eta_alvac={res['eta_alvac']:.4f}, eta_all={res['eta_all']:.4f}")
 
-# Check mesh convergence (< 0.02% between 80x20 and 100x24!)
 rel_mesh_all = abs(mesh_results[-1]["I_all"] - mesh_results[-2]["I_all"]) / mesh_results[-1]["I_all"]
 rel_mesh_top = abs(mesh_results[-1]["I_top"] - mesh_results[-2]["I_top"]) / mesh_results[-1]["I_top"]
 assert rel_mesh_all < 2e-4 and rel_mesh_top < 1.5e-3
 res_best = mesh_results[-1]
 
-# Cross-check against Braumuller et al. (2002.09372, Fig. S2b at 1/W = 1.0 um^-1: top ~ 0.165, all ~ 0.665, an ~ 0.364)
 assert abs(res_best["I_top"] - 0.165) / 0.165 < 0.005
 assert abs(res_best["I_all"] - 0.665) / 0.665 < 0.005
 assert abs(I_braum_an - 0.3642) / 0.3642 < 0.001
@@ -443,8 +519,7 @@ print(f"  Per-interface 45-deg longitudinal fractions: eta_top={res_best['eta_to
 assert res_best["eta_sides"] < 0.06 and res_best["eta_sivac"] < 0.06
 assert max(res_best["eta_top"], res_best["eta_sides"], res_best["eta_sivac"]) == res_best["eta_top"] < 0.5
 
-# Check finite dipole-to-metal offset sensitivity eps = 0.1, 0.5, 1.0, 2.0 nm (on 80x20 mesh):
-print("  Surface-offset sensitivity (proving eps=0.1 nm is strictly conservative upper bound):")
+print("  Surface-offset sensitivity (eps=0.1 nm is upper-bounding across [0.1, 2.0] nm):")
 prev_I = np.inf
 for eps_nm in [0.1, 0.5, 1.0, 2.0]:
     r_e = eval_strip_integrals(W_um, b_um, lam_um, 80, 20, eps=eps_nm * 1e-3)
@@ -452,12 +527,16 @@ for eps_nm in [0.1, 0.5, 1.0, 2.0]:
     assert r_e["I_all"] <= prev_I + 1e-9
     prev_I = r_e["I_all"]
 
-# Also verify Stieltjes violations including exact eta_top and eta_all:
-print(f"  Stieltjes bound (20G -> 80G, alpha=0.987) with exact geometric projection:")
-print(f"    Top-only (eta_top={res_best['eta_top']:.4f}): bound = {res_best['eta_top']*bound_alpha0987_tot:.4f} uPhi0^2 => VIOLATION = {dM_20_80/(res_best['eta_top']*bound_alpha0987_tot):.1f}x")
-print(f"    All-4    (eta_all={res_best['eta_all']:.4f}): bound = {res_best['eta_all']*bound_alpha0987_tot:.4f} uPhi0^2 => VIOLATION = {dM_20_80/(res_best['eta_all']*bound_alpha0987_tot):.1f}x")
+# Stieltjes violations under Premise (P2) including exact geometric projections eta_top and eta_all:
+print("  Stieltjes bound (Premise P2, 20G->80G, alpha=0.987) with geometric projection (isotropic B=0 moments):")
+print(f"    Top-only (eta_top={res_best['eta_top']:.4f}): bound = {res_best['eta_top']*bound_alpha0987_tot:.4f} uPhi0^2 => {dM_20_80/(res_best['eta_top']*bound_alpha0987_tot):.1f}x")
+print(f"    All-4    (eta_all={res_best['eta_all']:.4f}): bound = {res_best['eta_all']*bound_alpha0987_tot:.4f} uPhi0^2 => {dM_20_80/(res_best['eta_all']*bound_alpha0987_tot):.1f}x")
+lhs_ce = 0.5 * math.pi * (fB_80 * ROWER_S2[80][1] - 0.001 * ROWER_S2[20][1])
+rhs_ce = stieltjes_powerlaw_closed(ROWER_A0, ROWER_ALPHA, 0.001, fB_80)
+print(f"    Sensitivity at (fB1=0.001, fB2=0.6505 Hz): eta=1 => {lhs_ce/rhs_ce:.1f}x | "
+      f"eta_top => {lhs_ce/(res_best['eta_top']*rhs_ce):.1f}x | eta_all => {lhs_ce/(res_best['eta_all']*rhs_ce):.1f}x")
 
-# 2b. Exact S=1 single-ion ZFS diagonalization (orientational average with quadrature convergence)
+# 2b. Exact S=1 single-ion ZFS diagonalization (orientational average, 32 vs 64 pt GL)
 Sx = np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]], dtype=complex) / math.sqrt(2.0)
 Sz = np.array([[1, 0, 0], [0, 0, 0], [0, 0, -1]], dtype=complex)
 
@@ -488,12 +567,10 @@ for D_K in [-1.5, -0.43, 0.0, +0.43, +1.5]:
     vt32, vd32 = s1_zfs_orientation_avg(D_K, 80.0, 0.040, n_gl=32)
     vt64, vd64 = s1_zfs_orientation_avg(D_K, 80.0, 0.040, n_gl=64)
     assert abs(vt32 - vt64) < 1e-6 and abs(vd32 - vd64) < 1e-6
-    print(f"    D={D_K:+5.2f} K: Var_tot(Sz)={vt64:.5f}, Var_diag(Sz)={vd64:.5f} "
-          f"=> Var_diag(m_||)={4.0*vd64:.4f} mu_B^2")
-# Verify easy-plane O2 (D >= +0.43 K) has sub-Larmor Var_diag < 1e-4!
+    print(f"    D={D_K:+5.2f} K: Var_tot(Sz)={vt64:.5f}, Var_diag(Sz)={vd64:.5f} => v_m = Var_diag(m_||)/mu_B^2 = {4.0*vd64:.4f}")
 assert s1_zfs_orientation_avg(+0.43, 80.0, 0.040, 64)[1] < 1e-4
 
-# 2c. Exact vector-extracted Rower Fig. 2(b,c) data & model-independent N_eff(B) lower bounds!
+# 2c. Vector-extracted Rower Fig. 2(b,c) data & CONDITIONAL N_eff(B) estimates
 # Extracted directly from Matplotlib vector stream of arXiv:2301.07804 Fig2.pdf:
 #   (B_G, Gamma_phi^R [us^-1], Gamma_phi^E [us^-1], beating_flag)
 ROWER_FIG2 = [
@@ -503,7 +580,7 @@ ROWER_FIG2 = [
     ( 30, 4.0811, 0.6266, False),
     # B = 40 G excluded: outlier dominated by applied field noise (Rower Fig. S2)
     ( 50, 5.1584, 0.6321, True),
-    ( 60, 5.8321, 0.6162, True),
+    ( 60, 5.8320, 0.6162, True),
     ( 70, 7.6057, 0.6019, True),
     ( 80, 8.1485, 0.6047, True),
     ( 90, 5.0392, 0.5971, True),
@@ -511,44 +588,42 @@ ROWER_FIG2 = [
 ]
 DWDPHI = 2.0 * math.pi * 26.0e9  # rad/s/Phi0
 
-# Verify B = 0 G echo-to-Ramsey consistency
 sqrt_A_echo0 = (0.6990e6) / (math.sqrt(math.log(2.0)) * DWDPHI) * 1e6  # uPhi0
 ln_ratio_0 = (3.1352 / 0.6990)**2 * math.log(2.0)
 assert abs(sqrt_A_echo0 - 5.14) < 0.02
 print(f"  B=0 G self-consistency: Gamma_E=0.6990 us^-1 => sqrt(A_Phi)={sqrt_A_echo0:.2f} uPhi0 "
       f"(Rower text: 4.95 uPhi0); Gamma_R/Gamma_E => ln(1/(2pi f_ir t))={ln_ratio_0:.2f}")
 
-# Quantum S=1/2, g=2 geometric prefactors (for <m_a^2> = mu_B^2):
+# Unit-mu_B^2 geometric prefactors (for <m_a^2> = mu_B^2, i.e., T->inf S=1/2, g=2):
 pref_q = P_m * (MU0 * MUB / PHI0)**2 * 1e12  # (uPhi0)^2 * m^2 * um
 G_tot_all = pref_q * (res_best["I_all"] * 1e6)       # (uPhi0)^2 per m^-2
 G_par_all = pref_q * (0.5 * res_best["I_all_x"] * 1e6)
 G_par_alvac = pref_q * (0.5 * res_best["I_alvac_x"] * 1e6)
+C_ref_5e17 = G_par_all * 5.0e17  # 577.50 (uPhi0)^2 (unit v_m=1, sigma=5e17 m^-2, all 4 interfaces, W=1.00 um)
+assert abs(C_ref_5e17 - 577.50) < 0.05
 
-# Check Ramsey filter upper bound on transverse Larmor leakage at B >= 20 G:
-#   0.5 * <phi_perp^2> <= 2 * (dw/dPhi)^2 * <dPhi_perp^2> / wL^2  (time-independent bound!)
-#   Evaluated at characteristic Ramsey decay time t_R = 1 / Gamma_R (where (Gamma_R * t_R)^2 = 1),
-#   fractional leakage is literally leak_exp and eq_var = 4 * <dPhi_perp^2> / (wL * t_R)^2 = leak_exp * var_qs.
-var_trans_u = (G_tot_all - G_par_all) * 5.0e17  # (uPhi0)^2
-print("  Ramsey transverse Larmor leakage upper bound (S=1/2, sigma=5e17 m^-2, at t_R = 1/Gamma_R):")
+var_trans_u = (G_tot_all - G_par_all) * 5.0e17
+print("  Ramsey transverse Larmor leakage upper bound (S=1/2, g=2, sigma=5e17 m^-2, at t_R = 1/Gamma_R):")
 for B_chk, G_R_chk in [(20, 3.0765), (30, 4.0811), (80, 8.1485), (100, 6.0284)]:
     wL = 2.0 * math.pi * GAMMA_E_OVER_2PI * (B_chk * 1e-4)
     leak_exp = 2.0 * (DWDPHI**2) * (var_trans_u * 1e-12) / (wL**2)
     t_R = 1.0 / (G_R_chk * 1e6)
     eq_var_tR = 4.0 * var_trans_u / (wL * t_R)**2
     eq_var_02 = 4.0 * var_trans_u / (wL * 0.2e-6)**2
-    print(f"    B={B_chk:3d} G: 0.5*<phi_perp^2> <= {leak_exp:.2e} ({100*leak_exp:.4f}% of 1/e decay, eq_var={eq_var_tR:.2f} uPhi0^2 at t_R={t_R*1e6:.3f} us; {eq_var_02:.2f} uPhi0^2 at 0.2 us)")
+    print(f"    B={B_chk:3d} G: 0.5*<phi_perp^2> <= {leak_exp:.2e} ({100*leak_exp:.4f}% of 1/e decay, "
+          f"eq_var={eq_var_tR:.2f} uPhi0^2 at t_R={t_R*1e6:.3f} us; {eq_var_02:.2f} uPhi0^2 at 0.2 us)")
     if B_chk == 20:
         assert leak_exp < 8e-4 and eq_var_tR < 0.60
     if B_chk >= 80:
         assert leak_exp < 5e-5 and eq_var_tR < 0.25
 
-print("  Exact Rower Fig. 2(b) quasistatic variance & model-independent N_eff(B) lower bounds (T=40 mK, S=1/2, g=2):")
+print("  CONDITIONAL N_eff(B) estimates from Rower Fig. 2(b) assuming S=1/2, g=2, T_spin=40 mK, W=1.00 um, f_spin=1:")
+print("    (Exact parametric scaling: N_eff_est = (f_spin / v_m) * (5e17 / sigma) * (<dPhi^2>_qs / 577.50 uPhi0^2))")
 print("    B(G) | Beat? | Gamma_R(us^-1) | <dPhi^2>_qs | Ceil(5e17,all) | N_eff(5e17) | N_eff(2.2e17) | N_eff(5e17,AlVac)")
 neff_table = {}
 for B_G, G_R, G_E, beat in ROWER_FIG2:
     var_qs = 2.0 * ((G_R * 1e6) / DWDPHI)**2 * 1e12  # (uPhi0)^2
     sech2 = 1.0 / math.cosh(MUB_OVER_KB * (B_G * 1e-4) / 0.040)**2
-    # At B=0, all 3 spin components contribute (no Larmor expulsion); at B>=10 G, f_L >= 28 MHz expels transverse
     if B_G == 0:
         c_5e17 = G_tot_all * 5.0e17
         c_2p2e17 = G_tot_all * 2.2e17
@@ -564,39 +639,64 @@ for B_G, G_R, G_E, beat in ROWER_FIG2:
     bflag = "yes" if beat else "no "
     print(f"    {B_G:4d} |  {bflag}  |     {G_R:6.4f}     |   {var_qs:7.1f}   |     {c_5e17:6.1f}     |    {n5:5.2f}    |     {n22:5.2f}     |       {nal:5.2f}")
 
-# Assert key lower bounds (both peak 80 G and beating-free 30 G & 100 G!)
 assert neff_table[80][2] > 8.7 and neff_table[80][3] > 19.8
 assert neff_table[100][2] > 4.8 and neff_table[100][3] > 10.9
 assert neff_table[30][2] > 2.1 and neff_table[30][3] > 4.8
 
-# 2c-bis. CRITICAL RECONCILIATION: Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent N_eff(80 G) bounds!
+# Conditional sensitivity table across spin species (S=1/2 vs S=1 isotropic/easy-axis/easy-plane),
+# critical density sigma_crit (where N_eff=1 at f_spin=1), and minimum spin share f_spin_min (where N_eff=1 at sigma=5e17):
+print("  CONDITIONAL SENSITIVITY across spin quantum number S, ZFS D, critical density sigma_crit, and spin fraction f_spin (T=40 mK, all-4, W=1.00 um):")
+for B_s in [30, 80, 100]:
+    vq = neff_table[B_s][0]
+    vm_half = 1.0 / math.cosh(MUB_OVER_KB * (B_s * 1e-4) / 0.040)**2
+    vm_s1_iso = 4.0 * s1_zfs_orientation_avg(0.0, float(B_s), 0.040, 64)[1]
+    vm_s1_ea = 4.0 * s1_zfs_orientation_avg(-0.43, float(B_s), 0.040, 64)[1]
+    print(f"    B={B_s:3d} G (<dPhi^2>_qs = {vq:6.1f} uPhi0^2):")
+    for sp_lbl, vm in [("S=1/2, g=2       ", vm_half),
+                       ("S=1, g=2, D=0    ", vm_s1_iso),
+                       ("S=1, g=2, D=-0.43", vm_s1_ea)]:
+        n5_sp = vq / (C_ref_5e17 * vm)
+        n22_sp = n5_sp * (5.0 / 2.2)
+        sig_crit = n5_sp * 5.0e17
+        f_min_5 = 1.0 / n5_sp
+        print(f"      {sp_lbl} (v_m={vm:.4f}): N_eff(5e17)={n5_sp:5.2f} | (2.2e17)={n22_sp:5.2f} | "
+              f"sigma_crit(f=1)={sig_crit:.2e} m^-2 | f_spin_min(5e17)={f_min_5:.3f}")
+        if B_s == 80 and "D=0" in sp_lbl:
+            # Verify corrected exact isotropic S=1 values: 3.35 (5e17) and 7.61 (2.2e17)
+            assert abs(n5_sp - 3.35) < 0.01 and abs(n22_sp - 7.61) < 0.01
+        if B_s == 100 and "D=0" in sp_lbl:
+            assert abs(n5_sp - 1.87) < 0.01 and abs(n22_sp - 4.25) < 0.01
+        if B_s == 30 and "D=0" in sp_lbl:
+            assert abs(n5_sp - 0.81) < 0.01 and abs(n22_sp - 1.85) < 0.01
+
+# 2c-bis. Reconciliation of Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent conditional estimates
 A_echo_text = 4.95**2  # 24.5025 (uPhi0)^2 (Rower Sec. S1.A)
 A_echo_fig2c0 = sqrt_A_echo0**2  # 26.42 (uPhi0)^2 (Fig. 2c at B=0 G)
-kappa0_text = A_echo_text / ROWER_A0       # 14.850x (already at B=0 G!)
-kappa0_fig2c = A_echo_fig2c0 / ROWER_A0    # 16.008x (already at B=0 G!)
-M_80_1s = M_rower[80]                      # 315.737 (uPhi0)^2 (one-sided full Lor)
-M_80_2s = 2.0 * M_80_1s                    # 631.473 (uPhi0)^2 (two-sided full Lor)
-fc80 = ROWER_S2[80][0] / 2.0
-P_80_band_1s = ROWER_S2[80][1] * fc80 * (math.atan(50.0 / fc80) - math.atan(0.05 / fc80))  # 297.70 (uPhi0)^2
-P_80_band_2s = 2.0 * P_80_band_1s                                                          # 595.41 (uPhi0)^2
-# Disjoint high-frequency 1/f band [10 Hz, 1 MHz] from Fig. 2c spin-echo at B=80 G (Gamma_E=0.6047 us^-1):
-A_echo_80 = ((0.6047e6) / (math.sqrt(math.log(2.0)) * DWDPHI) * 1e6)**2  # 19.77 (uPhi0)^2
-var_echo_10Hz_1MHz = 2.0 * A_echo_80 * math.log(1.0e5)                   # 455.2 (uPhi0)^2
-c5_80 = neff_table[80][1]                   # 567.2 (uPhi0)^2 (sigma=5e17, all-4)
-c22_80 = c5_80 * (2.2 / 5.0)                # 249.6 (uPhi0)^2 (sigma=2.2e17, all-4)
-calv_80 = neff_table[80][0] / neff_table[80][4]  # 284.8 (uPhi0)^2 (sigma=5e17, Al-vac)
+kappa0_text = A_echo_text / ROWER_A0
+kappa0_fig2c = A_echo_fig2c0 / ROWER_A0
+M_80_1s = M_rower[80]
+M_80_2s = 2.0 * M_80_1s
+fc80 = f_c[80]
+P_80_band_1s = ROWER_S2[80][1] * fc80 * (math.atan(50.0 / fc80) - math.atan(0.05 / fc80))
+P_80_band_2s = 2.0 * P_80_band_1s
+A_echo_80 = ((0.6047e6) / (math.sqrt(math.log(2.0)) * DWDPHI) * 1e6)**2
+var_echo_10Hz_1MHz = 2.0 * A_echo_80 * math.log(1.0e5)
+c5_80 = neff_table[80][1]
+c22_80 = c5_80 * (2.2 / 5.0)
+calv_80 = neff_table[80][0] / neff_table[80][4]
+c5_80_s1iso = C_ref_5e17 * (4.0 * s1_zfs_orientation_avg(0.0, 80.0, 0.040, 64)[1])
 
-print("  Reconciliation of Rower Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent N_eff(80 G) bounds:")
+print("  Reconciliation of Rower Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent conditional estimates:")
 print(f"    B=0 G baseline scale offset: A_echo(Sec S1.A)/A0_S2 = {A_echo_text:.2f}/{ROWER_A0:.3f} = {kappa0_text:.2f}x "
       f"(Fig 2c: {A_echo_fig2c0:.2f}/{ROWER_A0:.3f} = {kappa0_fig2c:.2f}x; 2x larger if Table S2 is 1-sided)")
 print(f"    B=80 G ratio var_qs(Fig 2b) / M(80G) = {neff_table[80][0]:.1f}/{M_80_1s:.2f} = {neff_table[80][0]/M_80_1s:.2f}x "
-      f"(vs 2*M: {neff_table[80][0]/M_80_2s:.2f}x) — explained by the B=0 G calibration offset!")
+      f"(vs 2*M: {neff_table[80][0]/M_80_2s:.2f}x)")
 print("    Convention-invariant B=0-normalized ratio [2*M(B)/A0_S2] vs [var_qs(B)/A_echo(0G)]:")
 for B_r in [20, 50, 80, 100]:
     r_s2 = 2.0 * M_rower[B_r] / ROWER_A0
     r_f2 = neff_table[B_r][0] / A_echo_fig2c0
     print(f"      B={B_r:3d} G: Table S2 = {r_s2:6.1f} | Fig 2b/2c = {r_f2:5.1f} | S2/Fig2 = {r_s2/r_f2:.2f}x")
-print("    Ramsey-independent N_eff(80 G) lower bounds (ZERO Fig. 2b Ramsey input, T=40 mK, W=1.0 um):")
+print("    Ramsey-independent conditional N_eff(80 G) estimates (ZERO Fig. 2b Ramsey input, T=40 mK, W=1.0 um, f_spin=1):")
 for lbl_r, v_r in [
     ("Unrescaled S2 2-sided Lor only (631.5 uPhi0^2)", M_80_2s),
     ("Unrescaled S2 2-sided [0.05,50]Hz (595.4 uPhi0^2)", P_80_band_2s),
@@ -605,10 +705,11 @@ for lbl_r, v_r in [
     ("Unrescaled S2 2-sided Lor + echo 1/f[10Hz-1MHz] (1086.7)", M_80_2s + var_echo_10Hz_1MHz),
     ("B=0 echo-calibrated S2 Lor (kappa0*2M = 9377 uPhi0^2)", kappa0_text * M_80_2s),
 ]:
-    print(f"      {lbl_r:56s}: N_eff(5e17,all)={v_r/c5_80:5.2f} | (2.2e17,all)={v_r/c22_80:5.2f} | (5e17,AlVac)={v_r/calv_80:5.2f}")
+    print(f"      {lbl_r:56s}: S=1/2(5e17)={v_r/c5_80:5.2f} | (2.2e17)={v_r/c22_80:5.2f} | "
+          f"(AlVac)={v_r/calv_80:5.2f} | S=1,D=0(5e17)={v_r/c5_80_s1iso:5.2f}")
 assert M_80_2s / c5_80 > 1.10 and (M_80_1s + var_echo_10Hz_1MHz) / c5_80 > 1.35 and (M_80_2s + var_echo_10Hz_1MHz) / c5_80 > 1.90
 
-# 2c-ter. Spin-temperature T_spin sweep [20, 100] mK (+ T -> inf) & shadow-evaporation wire-width sweep W in [1.0, 1.35] um!
+# 2c-ter. Spin-temperature T_spin sweep [20, 100] mK (+ T -> inf) & shadow-evaporation wire-width sweep
 print("  Wire-width sensitivity W in [1.00, 1.35] um (80x20 mesh, exact centerline P(W) = 2X + 2Y + 4W):")
 w_sweep = {}
 for W_s in [1.00, 1.10, 1.25, 1.35]:
@@ -616,20 +717,21 @@ for W_s in [1.00, 1.10, 1.25, 1.35]:
     P_w = (2.0 * 18.32 + 2.0 * 90.51 + 4.0 * W_s) * 1e-6
     c5_inf = P_w * (MU0 * MUB / PHI0)**2 * 1e12 * (0.5 * r_w["I_all_x"] * 1e6) * 5.0e17
     w_sweep[W_s] = (r_w, P_w, c5_inf)
-    print(f"    W={W_s:.2f} um (P={P_w*1e6:.2f} um): I_all={r_w['I_all']:.5f}, I_all_x={r_w['I_all_x']:.5f}, eta_all={r_w['eta_all']:.4f} | Ceil(5e17,T->inf)={c5_inf:.1f} uPhi0^2")
+    print(f"    W={W_s:.2f} um (P={P_w*1e6:.2f} um): I_all={r_w['I_all']:.5f}, I_all_x={r_w['I_all_x']:.5f}, "
+          f"eta_all={r_w['eta_all']:.4f} | Ceil(5e17,T->inf)={c5_inf:.1f} uPhi0^2")
 assert w_sweep[1.25][2] < w_sweep[1.00][2] and w_sweep[1.35][2] < w_sweep[1.25][2]
 
-# Composite shadow-evaporation loop (Braumuller Sec. S5: horizontal W_h=1.00 um, vertical widened +350 nm to W_v=1.35 um):
-# Exact rectangular centerline lengths: L_horiz = 2*(X + W_v), L_vert = 2*(Y + W_h), total P = 222.36 um
 L_horiz = 2.0 * (18.32 + 1.35) * 1e-6
 L_vert = 2.0 * (90.51 + 1.00) * 1e-6
-c5_comp_inf = (MU0 * MUB / PHI0)**2 * 1e12 * 5.0e17 * 0.5 * (L_horiz * w_sweep[1.00][0]["I_all_x"] + L_vert * w_sweep[1.35][0]["I_all_x"]) * 1e6
-print(f"    Composite loop (horiz W=1.00 um, vert W=1.35 um, P={(L_horiz+L_vert)*1e6:.2f} um): Ceil(5e17,T->inf)={c5_comp_inf:.1f} uPhi0^2 ({c5_comp_inf/w_sweep[1.00][2]:.4f}x of nominal W=1.00 um)")
+c5_comp_inf = (MU0 * MUB / PHI0)**2 * 1e12 * 5.0e17 * 0.5 * (
+    L_horiz * w_sweep[1.00][0]["I_all_x"] + L_vert * w_sweep[1.35][0]["I_all_x"]
+) * 1e6
+print(f"    Composite loop (horiz W=1.00 um, vert W=1.35 um, P={(L_horiz+L_vert)*1e6:.2f} um): "
+      f"Ceil(5e17,T->inf)={c5_comp_inf:.1f} uPhi0^2 ({c5_comp_inf/w_sweep[1.00][2]:.4f}x of nominal W=1.00 um)")
 
-# T_spin sweep [20, 100] mK + T -> inf on conservative W=1.00 um (100x24 mesh) and shadow-evap W=1.25 um:
-c5_100_inf = G_par_all * 5.0e17  # 577.50 uPhi0^2 on 100x24 mesh
-c5_125_inf = w_sweep[1.25][2]    # 498.9 uPhi0^2 on 80x20 mesh with P(1.25)=222.66 um
-print(f"  Spin-temperature T_spin sweep [20, 100] mK (+ T->inf) for N_eff(5e17) [and (2.2e17)] (100x24 W=1.00 Ceil(T->inf)={c5_100_inf:.1f} uPhi0^2):")
+c5_100_inf = G_par_all * 5.0e17
+c5_125_inf = w_sweep[1.25][2]
+print(f"  Spin-temperature T_spin sweep [20, 100] mK (+ T->inf) for conditional N_eff (S=1/2, g=2, f_spin=1, 5e17 [2.2e17]):")
 for w_lbl, c_inf in [("W=1.00 um (nominal, conservative)", c5_100_inf), ("W=1.25 um (shadow-evap avg)", c5_125_inf)]:
     print(f"    [{w_lbl}]")
     for T_mK in [20, 40, 85, 100, 1e9]:
@@ -648,20 +750,16 @@ for w_lbl, c_inf in [("W=1.00 um (nominal, conservative)", c5_100_inf), ("W=1.25
                 assert n5_T > 2.15
         print(f"      T={T_str}: " + " | ".join(cols))
 
-# Also verify S=1 easy-plane D=+0.43 K remains suppressed at elevated T_spin = 85, 100 mK:
 _, vd_85 = s1_zfs_orientation_avg(+0.43, 80.0, 0.085, 64)
 _, vd_100 = s1_zfs_orientation_avg(+0.43, 80.0, 0.100, 64)
 assert 4.0 * vd_85 < 0.02 and 4.0 * vd_100 < 0.04
 print(f"  S=1 easy-plane D=+0.43 K at elevated T_spin (B=80 G): T=85 mK => Var_diag(m_||)={4*vd_85:.4f} mu_B^2; T=100 mK => {4*vd_100:.4f} mu_B^2")
 
-# 2d. Quantitative cluster freeze-out vs Gunzler et al. (2501.03661, T_S = 85 mK)
+# 2d. Cluster thermal freeze-out vs Gunzler et al. (2501.03661, T_S = 85 mK)
 def brillouin_var_ratio(N_spin, B_T, T_K):
-    # Quantum macrospin S = N_spin / 2, g = 2:
-    # Var(S_z) / (S(S+1)/3) via exact finite sum over m = -S..S
     S = 0.5 * N_spin
     ms = np.arange(-S, S + 0.5, 1.0)
     beta_h = 2.0 * MUB_OVER_KB * B_T / T_K
-    # Shift energies to avoid overflow
     e = -beta_h * ms
     e -= np.max(e)
     w = np.exp(e)
@@ -670,10 +768,9 @@ def brillouin_var_ratio(N_spin, B_T, T_K):
     var_0 = S * (S + 1.0) / 3.0
     return var_z / var_0
 
-# Half-variance field B_{1/2} for Gunzler (N=1, T_S=85 mK) vs Rower clusters (N=10..20, T=40 mK):
-B_half_gunzler_mT = math.acosh(math.sqrt(2.0)) * 0.085 / MUB_OVER_KB * 1e3  # sech^2 = 0.5
-B_quarter_gunzler_mT = math.acosh(2.0) * 0.085 / MUB_OVER_KB * 1e3         # sech = 0.5 (sqrt(A) halved!)
-print(f"  Reconciliation with Gunzler et al. (2501.03661, T_S=85 mK, N_eff=1):")
+B_half_gunzler_mT = math.acosh(math.sqrt(2.0)) * 0.085 / MUB_OVER_KB * 1e3
+B_quarter_gunzler_mT = math.acosh(2.0) * 0.085 / MUB_OVER_KB * 1e3
+print("  Reconciliation with Gunzler et al. (2501.03661, T_S=85 mK, N_eff=1):")
 print(f"    Single spin (N=1, 85 mK): variance halved at B={B_half_gunzler_mT:.1f} mT, amplitude sqrt(A) halved at B={B_quarter_gunzler_mT:.1f} mT")
 for N_cl in [10, 15, 20]:
     B_half_ising_G = math.acosh(math.sqrt(2.0)) * 0.040 / (N_cl * MUB_OVER_KB) * 1e4
@@ -687,18 +784,11 @@ for N_cl in [10, 15, 20]:
 # ============================================================================
 print("\n[3] THEOREM 3: Exact Q-Limit & Flux-Line Prefactors in Kruti & Riwar (2609.03059)")
 
-# Exact prefactor checks from Appendices A & B of arXiv:2609.03059:
-#   H = E_C N^2 - E_{J1} cos(phi + phi_1) - E_{J2} cos(phi + phi_2)  (with E_C = 4 E_{C,Koch})
-#   Gamma_1 = sqrt(E_{J,loop} / (2 E_C)) * omega_0^2 * S_{delta,delta}^{sym}(omega_0)
-#   Symmetric SQUID (E_{J1}=E_{J2}=E_J, sweet spot): E_{J,loop} = 2 E_J, delta = (phi_1+phi_2)/2
-#     => Gamma_1^{SQUID} = sqrt(E_J / E_C) * (omega_0^2 / 4) * (S_11 + 2 S_12 + S_22)
-#   Single junction (E_{J1}=E_J, E_{J2}=0): E_{J,loop} = E_J, delta = phi_1
-#     => Gamma_1^{single} = sqrt(E_J / (2 E_C)) * omega_0^2 * S_11
-ratio_single_vs_eq5 = math.sqrt(0.5) / 0.25  # 2 * sqrt(2)
-ratio_single_vs_eq9_2s = 4.0 * math.sqrt(2.0) * math.pi  # 2*sqrt(2) * (2*pi)
-ratio_single_vs_eq9_1s = 2.0 * math.sqrt(2.0) * math.pi  # 2*sqrt(2) * pi
-ratio_squid_vs_eq9_2s = 4.0 * math.pi                    # 2 (S11+S22) * (2*pi)
-safety_dist_boost = ratio_single_vs_eq5**0.25            # (2*sqrt(2))^(1/4)
+ratio_single_vs_eq5 = math.sqrt(0.5) / 0.25             # 2 * sqrt(2)
+ratio_single_vs_eq9_2s = 4.0 * math.sqrt(2.0) * math.pi # 2*sqrt(2) * (2*pi)
+ratio_single_vs_eq9_1s = 2.0 * math.sqrt(2.0) * math.pi # 2*sqrt(2) * pi
+ratio_squid_vs_eq9_2s = 4.0 * math.pi                   # 2 (S11+S22) * (2*pi)
+safety_dist_boost = ratio_single_vs_eq5**0.25           # (2*sqrt(2))^(1/4)
 
 assert abs(ratio_single_vs_eq5 - 2.0 * math.sqrt(2.0)) < 1e-14
 assert abs(ratio_single_vs_eq9_2s - 17.771531752633464) < 1e-12
@@ -723,7 +813,6 @@ for Ej_over_Ec_Koch in [50.0, 80.0]:
 # ============================================================================
 print("\n[4] THEOREM 4: Full Eq.(34) 2D Fourier Analysis & Conserved 2D Spin Diffusion")
 
-# 4a. Verify K&R Eq. (34) == direct Biot-Savart of K&R Eq. (44)
 def kr_eq34(x0, y0, D=1.0, dz=0.01):
     dx = -x0
     tot = 0.0
@@ -746,20 +835,16 @@ def bs_eq44(x0, y0, D=1.0, dz=0.01):
             th_a, th_b, epsrel=1e-12, limit=200
         )
         return val
-    t_low = wing_int(y0, -1.0, -math.pi, 0.0)
-    t_upp = wing_int(y0 - D, +1.0, 0.0, math.pi)
-    return t_br + t_low + t_upp
+    return t_br + wing_int(y0, -1.0, -math.pi, 0.0) + wing_int(y0 - D, +1.0, 0.0, math.pi)
 
 max_bs_err = 0.0
 for (x0, y0) in [(0.1, -0.1), (0.5, -0.5), (2.0, -2.0), (10.0, -10.0), (0.2, 0.5)]:
     v1 = kr_eq34(x0, y0)
     v2 = bs_eq44(x0, y0)
-    err = abs(v1 - v2) / abs(v1)
-    max_bs_err = max(max_bs_err, err)
+    max_bs_err = max(max_bs_err, abs(v1 - v2) / abs(v1))
 assert max_bs_err < 1e-11
 print(f"  K&R Eq.(34) vs direct Biot-Savart Eq.(44): max rel_err = {max_bs_err:.2e}")
 
-# 4b. Verify exact closed-form non-oscillatory Neumann 2D Fourier transform F_full(q, p; D)
 def F_full_closed(q, p, D):
     k = math.hypot(q, p)
     def ig(u):
@@ -774,22 +859,20 @@ max_ft_err = 0.0
 for (q, p, D) in [(0.5, 0.3, 1.0), (5.0, 2.0, 1.0), (0.01, 0.02, 1.0), (1.0, 0.0, 1.0)]:
     fc = F_full_closed(q, p, D)
     f2 = math.pi / math.hypot(q, p)
-    f3, _ = integrate.quad(lambda s: 2.0 * math.cos(p * s) * special.k0(q * (s + D)), 0.0, 50.0 / q, epsrel=1e-12, limit=300)
+    f3, _ = integrate.quad(lambda s: 2.0 * math.cos(p * s) * special.k0(q * (s + D)),
+                           0.0, 50.0 / q, epsrel=1e-12, limit=300)
     if p == 0.0:
-        f1, _ = integrate.quad(lambda s: 2.0 * integrate.quad(lambda t: special.k0(t), q * s, q * (s + D))[0], 0.0, 30.0 / q, epsrel=1e-12, limit=200)
+        f1, _ = integrate.quad(lambda s: 2.0 * integrate.quad(lambda t: special.k0(t), q * s, q * (s + D))[0],
+                               0.0, 30.0 / q, epsrel=1e-12, limit=200)
     else:
-        si, _ = integrate.quad(lambda s: math.sin(p * s) * special.k0(q * (s + D)), 0.0, 50.0 / q, epsrel=1e-12, limit=300)
+        si, _ = integrate.quad(lambda s: math.sin(p * s) * special.k0(q * (s + D)),
+                               0.0, 50.0 / q, epsrel=1e-12, limit=300)
         f1 = (2.0 * q / p) * (math.asinh(p / q) / math.hypot(q, p) - si)
-    err = abs(fc - (f1 + f2 + f3)) / fc
-    max_ft_err = max(max_ft_err, err)
+    max_ft_err = max(max_ft_err, abs(fc - (f1 + f2 + f3)) / fc)
 assert max_ft_err < 1e-12
 print(f"  Exact Neumann 2D FT F_full(q, p; D) vs direct transform: max rel_err = {max_ft_err:.2e}")
 
-# 4c. Verify exact near-field Parseval identity 2 \int_0^pi (a1 + a2)^2 dphi = 2*pi + 8 = 2*pi*(1 + 4/pi)
-#     Use u = cos(phi) substitution for machine precision in real space too!
 def near_real_ig(t):
-    # t = tan(phi/2) in (0, 1): sin(phi)=2t/(1+t^2), cos(phi)=(1-t^2)/(1+t^2), dphi=2dt/(1+t^2)
-    # Using symmetry around phi=pi/2: 2 * \int_0^pi = 4 * \int_0^{pi/2}
     s = 2.0 * t / (1.0 + t**2)
     c = (1.0 - t**2) / (1.0 + t**2)
     a1 = -c / (1.0 + s)
@@ -798,11 +881,10 @@ def near_real_ig(t):
 
 I_near_real, _ = integrate.quad(near_real_ig, 0.0, 1.0, epsrel=1e-13, limit=200)
 I_near_fourier, _ = integrate.quad(
-    lambda th: (4.0 / math.pi**2) * (math.pi + 2.0 * (math.cos(th) / math.sin(th)) * math.asinh(math.tan(th)))**2 if th > 1e-10 else (4.0 / math.pi**2) * (math.pi + 2.0)**2,
+    lambda th: (4.0 / math.pi**2) * (math.pi + 2.0 * (math.cos(th) / math.sin(th)) * math.asinh(math.tan(th)))**2
+    if th > 1e-10 else (4.0 / math.pi**2) * (math.pi + 2.0)**2,
     0.0, 0.5 * math.pi, epsrel=1e-13, limit=200
 )
-# Parseval check: real-space coeff of ln(r_max/r_min) is 2*pi + 8;
-# Fourier-space coeff of dk/k is (4/(2pi)^2) * 4 * \int_0^{pi/2} f^2 dth = (4/pi^2) * \int_0^{pi/2} f^2 dth = 2*pi + 8!
 I_near_exact = 2.0 * math.pi + 8.0
 assert abs(I_near_real - I_near_exact) / I_near_exact < 1e-12
 assert abs(I_near_fourier - I_near_exact) / I_near_exact < 1e-11
@@ -810,7 +892,6 @@ print(f"  Exact near-field Euler/Parseval identity (2*pi + 8 = {I_near_exact:.10
       f"real rel_err = {abs(I_near_real - I_near_exact)/I_near_exact:.2e}, "
       f"Fourier rel_err = {abs(I_near_fourier - I_near_exact)/I_near_exact:.2e}")
 
-# Verify real-space ring density c(r) = 2 r^2 \int_0^pi alpha_34^2 dphi transitions from 2(pi+4) -> 8*pi:
 def ring_density(r, D=1.0):
     def ig(phi):
         x, s = r * math.cos(phi), r * math.sin(phi)
@@ -829,12 +910,10 @@ assert abs(c_far_chk - 8.0 * math.pi) / (8.0 * math.pi) < 0.01
 print(f"  Full Eq.(34) real-space local ring density c(r): c(1e-3 D)={c_near_chk:.4f} -> 2(pi+4)={2*math.pi+8:.4f}; "
       f"c(1e3 D)={c_far_chk:.4f} -> 8*pi={8*math.pi:.4f} (vs K&R Eq.43: 2*pi={2*math.pi:.4f})")
 
-# 4d. Bridge exact Neumann eigenmode expansion + OZ verification (reproducing K&R Eqs. 40 & 41!)
 n_arr = np.arange(100000)
 k_arr = (2 * n_arr + 1) * math.pi
 Si_arr, _ = special.sici(k_arr)
 c_n = -2.0 * math.sqrt(2.0) * ((-1.0)**n_arr) * Si_arr / k_arr
-# Tail correction for Parseval sum: c_n^2 ~ 2*pi^2 / ((2n+1)^2 pi^2) = 2 / (2n+1)^2, tail ~ 1 / (2 N_max)
 parseval_raw = float(np.sum(c_n**2))
 parseval_corr = parseval_raw + 0.5 / len(n_arr)
 assert abs(parseval_corr - math.pi**2 / 3.0) < 1e-9
@@ -844,21 +923,18 @@ C_low_bridge = float(8.0 * np.sum(c_n**2 / k_arr**2))
 C_low_exact = (4.0 / 9.0) * (15.0 - math.pi**2)
 assert abs(C_low_bridge - C_low_exact) / C_low_exact < 1e-10
 
-# Verify K&R's OZ Eq. (40) & (41) directly via real-space integration by parts!
 oz_large_xi_num, _ = integrate.quad(lambda x: 4.0 * (x * math.log(x) + (1.0 - x) * math.log(1.0 - x))**2, 0.0, 1.0, epsrel=1e-13)
 assert abs(oz_large_xi_num - (2.0 / 9.0) * (15.0 - math.pi**2)) < 1e-11
 print(f"  Bridge Neumann expansion: Parseval rel_err = {abs(parseval_corr - math.pi**2/3)/(math.pi**2/3):.2e}, "
-      f"C_high = 2*sqrt(2)*pi^2 = {C_high_bridge:.6f}, C_low = 4(15-pi^2)/9 = {C_low_exact:.6f} (sum err = {abs(C_low_bridge-C_low_exact)/C_low_exact:.2e})")
+      f"C_high = 2*sqrt(2)*pi^2 = {C_high_bridge:.6f}, C_low = 4(15-pi^2)/9 = {C_low_exact:.6f} "
+      f"(sum err = {abs(C_low_bridge-C_low_exact)/C_low_exact:.2e})")
 
-# 4e. Exact cutoff-free full-Eq.(34) conserved 2D spin-diffusion wing integral W_full(r_b, r_D)
-#     with sub-panel quadrature resolving sinc^2 oscillations at all r_b!
 def compute_W_full(r_b, r_D, n_q=60, n_p=60, n_u=50):
     xu, wu = np.polynomial.legendre.leggauss(n_u)
     xu = 0.5 * (xu + 1.0); wu = 0.5 * wu
     cu = 0.5 * (xu**(-2) + xu**2)
     du_w = wu * (2.0 / xu)
 
-    # Split q into 3 panels: [0, 4*pi*r_b], [4*pi*r_b, 32*pi*r_b], [32*pi*r_b, inf) (clamped for large r_b)
     q1_end = min(6.0, 4.0 * math.pi * r_b)
     q2_end = min(30.0, 32.0 * math.pi * r_b)
     xq1, wq1 = np.polynomial.legendre.leggauss(n_q)
@@ -886,7 +962,6 @@ def compute_W_full(r_b, r_D, n_q=60, n_p=60, n_u=50):
     sinc2 = np.sinc(Q / (2.0 * math.pi * r_b))**2
     return float(np.sum((8.0 / math.pi**2) * sinc2 * (F_val**2) * (K2 / (1.0 + K2**2)) * q_wts[:, None] * p_wts[None, :]))
 
-# Verify quadrature convergence across 3 regimes (small r_b, intermediate r_b=1, large r_D=100):
 print("  Quadrature convergence check for cutoff-free W_full(r_b, r_D):")
 for label, rb, rD in [("high-freq (r_b=1e-3, D/b=100)", 1e-3, 1e-5),
                       ("crossover (r_b=1.0,  D/b=100)", 1.0,  1e-2),
@@ -897,11 +972,10 @@ for label, rb, rD in [("high-freq (r_b=1e-3, D/b=100)", 1e-3, 1e-5),
     print(f"    {label}: coarse={w_coarse:.7f}, fine={w_fine:.7f}, rel_diff={rel:.2e}")
     assert rel < 2e-3
 
-# Check all three asymptotic plateaus + exact crossover for D/b = 100 (e.g. D=20 um, b=200 nm):
 D_over_b = 100.0
-W_near_plateau = math.pi * (math.pi + 4.0)  # 22.435975
-W_far_plateau = 4.0 * math.pi**2            # 39.478418
-xi_cross_pref = math.sqrt(C_low_bridge / W_near_plateau)  # 0.318793 * sqrt(D*b)
+W_near_plateau = math.pi * (math.pi + 4.0)
+W_far_plateau = 4.0 * math.pi**2
+xi_cross_pref = math.sqrt(C_low_bridge / W_near_plateau)
 
 print(f"  Exact conserved 2D spin-diffusion Wing vs Bridge curve (D/b = {D_over_b:.0f}):")
 print(f"    Crossover scale xi_D* = sqrt(C_low/(pi(pi+4))) * sqrt(D*b) = {xi_cross_pref:.4f} * sqrt(D*b) = {xi_cross_pref*math.sqrt(D_over_b):.3f} * b")
@@ -914,17 +988,15 @@ for r_b in [1e-4, 1e-3, 1e-2, 0.1, 0.3, 1.0, 3.0, 10.0, 100.0, 1e4]:
     if r_b == 1e-4:
         assert abs((W_val / B_val) - 1.0 / D_over_b) / (1.0 / D_over_b) < 0.03
     if r_b == 1.0:
-        assert W_val / B_val < 0.10  # Bridge beats wing by > 11x at xi_D = b!
+        assert W_val / B_val < 0.10
     if r_b == 1e4:
         assert abs(W_val - W_far_plateau) / W_far_plateau < 0.04
 
-# Check preservation of Wing/Bridge -> b/D under microscopic elevation UV cutoff exp(-2 k dz) when xi_D << dz << b,
-# using the FULL Eq.(34) kernel F_full (plus alpha_2-only for comparison)!
 def gl_panel(a, b_hi, n):
     x, w = np.polynomial.legendre.leggauss(n)
     return 0.5 * (b_hi - a) * x + 0.5 * (b_hi + a), 0.5 * (b_hi - a) * w
 
-r_b_ghz = 1e-4     # xi_D = 0.02 nm << dz
+r_b_ghz = 1e-4
 kr2_ghz = (k_arr * r_b_ghz)**2
 xu_uv, wu_uv = np.polynomial.legendre.leggauss(40)
 xu_uv = 0.5 * (xu_uv + 1.0); wu_uv = 0.5 * wu_uv
@@ -954,13 +1026,13 @@ for dz_over_b in [0.005, 0.001]:
     if dz_over_b == 0.001:
         assert abs((W_full_uv / B_uv) - 1.0 / D_over_b) / (1.0 / D_over_b) < 0.12
 
-# Concrete transmon numbers (D=20 um, b=200 nm, f_0=5 GHz, sigma=5e17 m^-2):
 D_tr, b_tr, w0 = 20e-6, 0.2e-6, 2.0 * math.pi * 5e9
-A_wing_far = math.sqrt(5e17 / (8.0 * math.pi)) * MU0 * MUB / PHI0 * 1e6     # uPhi0 (2-sided)
-A_wing_near = A_wing_far * math.sqrt((1.0 + 4.0 / math.pi) / 4.0)           # uPhi0 (2-sided)
-print(f"  Universal 1/f wing flux-noise plateaus (sigma=5e17 m^-2, indep of D_s, b, A_wing):")
-print(f"    b << xi_D << D: W_near = pi(pi+4) = {W_near_plateau:.4f}, A_Phi = {A_wing_near:.4f} uPhi0 | D << xi_D << L_wing: W_far = 4*pi^2 = {W_far_plateau:.4f}, A_Phi = {A_wing_far:.4f} uPhi0")
-print(f"  Calibrated transmon crossover frequencies (D=20 um, b=200 nm, f_0=5 GHz):")
+A_wing_far = math.sqrt(5e17 / (8.0 * math.pi)) * MU0 * MUB / PHI0 * 1e6
+A_wing_near = A_wing_far * math.sqrt((1.0 + 4.0 / math.pi) / 4.0)
+print("  Universal 1/f wing flux-noise plateaus (sigma=5e17 m^-2, indep of D_s, b, A_wing):")
+print(f"    b << xi_D << D: W_near = pi(pi+4) = {W_near_plateau:.4f}, A_Phi = {A_wing_near:.4f} uPhi0 | "
+      f"D << xi_D << L_wing: W_far = 4*pi^2 = {W_far_plateau:.4f}, A_Phi = {A_wing_far:.4f} uPhi0")
+print("  Calibrated transmon crossover frequencies (D=20 um, b=200 nm, f_0=5 GHz):")
 for Ds_lab, Ds in [("D_s=1e-11 m^2/s (Lanting low)", 1e-11),
                    ("D_s=1e-10 m^2/s (Lanting mid)", 1e-10),
                    ("D_s=1e-8  m^2/s (Faoro-Ioffe high)", 1e-8)]:
@@ -970,6 +1042,6 @@ for Ds_lab, Ds in [("D_s=1e-11 m^2/s (Lanting low)", 1e-11),
     assert xi_5 < 1e-2 * b_tr and f_cross < 1e4
 
 elapsed = time.perf_counter() - t_start
-print("\n" + "=" * 76)
+print("\n" + "=" * 78)
 print(f"ALL CHECKS PASSED SUCCESSFULLY in {elapsed:.2f} s.")
-print("=" * 76)
+print("=" * 78)

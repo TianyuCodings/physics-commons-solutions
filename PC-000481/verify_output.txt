@@ -1,8 +1,8 @@
-====================================================================================
-VERIFICATION SUITE FOR PHYSICS COMMONS PC-000481 (CsV3Sb5 TRSB & CHARGE ORDER)
-====================================================================================
+==========================================================================================
+VERIFICATION SUITE FOR PHYSICS COMMONS PC-000481 (CsV3Sb5 TRSB & CHARGE ORDER — REVISED)
+==========================================================================================
 
-[SECTION A] Exact 384-element factor group G384, Xing 2024 Table 1, & Theorem 1
+[SECTION A] Exact 384-element factor group G384, Xing 2024 Table 1, & Theorem 1 (880 Phases)
   Verified |G384| = 384, all 32 3D irreps irreducible & exact homomorphisms on 384^2 pairs.
   Verified exact G384 invariants: L2-^2 M1+, mM2+^2 M1+, L2-^2 mM2+^2, and H_z Phi1 Phi2 Phi3.
   Exact reproduction of Xing et al. (Nature 631, 60, 2024) Extended Data Table 1:
@@ -12,60 +12,125 @@ VERIFICATION SUITE FOR PHYSICS COMMONS PC-000481 (CsV3Sb5 TRSB & CHARGE ORDER)
     Cm'm'm (#65.485) [L=(L0,L0',L0), Phi=(P,0,+P)]  : M_z=True  piezo_dim=5 piezo_z=['xx+yy', 'xx-yy', 'zz'] | B_mu(2e)=C-AXIS
     P2/m (#10.42)    [L=(L1,L2,L3), Phi=(P1,P2,P3)] : M_z=True  piezo_dim=8 piezo_z=['xx+yy', 'xx-yy', 'zz', 'xy'] | B_mu(2e)=C-AXIS
   [PASS] Theorem 1 verified across ALL 880 3D phases (0 exceptions).
-  [PASS] Exclusive intermediate-T (30-95 K) irreps matching all 5 constraints: ['mL3-', 'mL4-', 'mM3+', 'mM4+']
-  [PASS] Type-IV Two-Stage Fmmm family verified: tau*={1'|a2+c} gives M=0, Lambda=0, inv=True in Stage 1 & 2.
+  [PASS] ALL 8 Class II irreps satisfy the 4 exact symmetry constraints (conditional on 2e muon site & single-class 2x2x2 order):
+    - Quartet IIa (m'_001 => B_z(V)===0, B_par(V)!=0; 55/55 dirs across all 5 CDW bgs): ['mL3-', 'mL4-', 'mM3+', 'mM4+']
+    - Quartet IIb (m_001  => B_par(V)===0, B_z(V)!=0; None & Fmmm only, 0/11 P6mmm/Cmmm/Cccm): ['mL3+', 'mL4+', 'mM3-', 'mM4-']
+      Counts: mM3-, mM4- = 9/55 (6/11 None, 3/11 Fmmm); mL3+, mL4+ = 12/55 (11/11 None, 1/11 Fmmm).
+  [PASS] Type-IV Two-Stage Fmmm (tau*={1'|a2+c}) verified for BOTH Quartet IIa (+mM2+/mL1-)
+         and Quartet IIb (+mM1-/mM2-/mL1+/mL2+ to preserve inversion; +mM2+/mL1- breaks inv).
 
   Complete 9-Wyckoff-site magnetic field selection rules (all 2x2x2 copies):
   Phase                              | 1a(Cs)    1b(Sb1)   2e(mu)    2c(CsTri) 2d(VTri)  3f(CsV)   3g(V)     4h(Sb2)   6i(abV)  
   2D CFP P6/mm'm' (M1+3Q+mM2+3Q)     | C-AXIS    C-AXIS    C-AXIS    C-AXIS    C-AXIS    C-AXIS    C-AXIS    par+z     par+z    
-  AFM-c P_c6/mmm (M1+3Q+mL1-3Q)      | ZERO      C-AXIS    C-AXIS    IN-PLANE  C-AXIS    IN-PLANE  C-AXIS    par+z     par+z    
+  AFM-c P_c6/mmm (Yu BKC-A mL1-)     | ZERO      C-AXIS    C-AXIS    IN-PLANE  C-AXIS    IN-PLANE  C-AXIS    par+z     par+z    
   Xing Cmmm #65.481 (L2-+mM2+)       | C-AXIS    C-AXIS    C-AXIS    par+z     C-AXIS    par+z     C-AXIS    par+z     par+z    
-  Stage1 TypeIV Fmmm+mM3+(0,1,1)     | IN-PLANE  IN-PLANE  IN-PLANE  IN-PLANE  IN-PLANE  par+z     IN-PLANE  par+z     par+z    
-  Stage1 TypeIV Fmmm+mL3-(1,0,0)     | IN-PLANE  IN-PLANE  IN-PLANE  par+z     IN-PLANE  par+z     IN-PLANE  par+z     par+z    
-  Stage2 TypeIV Fmmm+mM3++mM2+       | par+z     par+z     par+z     par+z     par+z     par+z     par+z     par+z     par+z    
+  Stage1 IIa Fmmm+mM3+(0,1,1)        | IN-PLANE  IN-PLANE  IN-PLANE  IN-PLANE  IN-PLANE  par+z     IN-PLANE  par+z     par+z    
+  Stage1 IIa Fmmm+mL3-(1,0,0)        | IN-PLANE  IN-PLANE  IN-PLANE  par+z     IN-PLANE  par+z     IN-PLANE  par+z     par+z    
+  Stage1 IIb Fmmm+mM3-(0,1,1)        | IN-PLANE  ZERO      IN-PLANE  par+z     C-AXIS    par+z     C-AXIS    par+z     par+z    
+  Stage2 IIa Fmmm+mM3++mM2+          | par+z     par+z     par+z     par+z     par+z     par+z     par+z     par+z     par+z    
 
 
-[SECTION B] Exact 16-Digit 3D Ewald Biot-Savart & 2D Cramer Inequality (Suetsugu 2026)
-  Ewald eta=0.35 vs 0.25 relative precision: 3.461e-16 (< 1e-14 PASS)
-  EXACT 2D CRAMER INEQUALITY (dz_mu*c = 2.234 A):
-    h_loc^BS(Sb2) <= 0.670683 * std_z(mu_2e) + 1.294806 * |B_z(V_3g)|
-    @ (std_mu<0.1, |B_V|<0.5 Oe)  : h_loc^BS(Sb2) <= 0.7145 Oe  (>= 11.20x below Suetsugu 8 Oe)
-    @ (std_mu<0.1, 2|B_V|<0.5 Oe) : h_loc^BS(Sb2) <= 0.3908 Oe  (>= 20.47x below Suetsugu 8 Oe)
+[SECTION B] Documented Above-T_CDW muSR Limit, 16-Digit Ewald 2D Cramer Bound, & Yu Cs-Plane Audit
+  B1. Exact 3D Gauss-Hermite muSR time-domain simulation (gamma_mu = 0.085162 us^-1/Oe):
+      GKT quadrature check at std_z=0: max |P_exact - GKT| = 7.341e-15 (< 1e-13 PASS)
+      TF-muSR (8 T, sig_nuc=0.260 us^-1) 1:3 static B_z fits to exp(-sig^2 t^2/2) exp(-lam t):
+        std_z=0.10 Oe -> fit(sig=0.26014, lam=0.00000) [dsig=+0.00014] | analytic quad dsig=+0.00014 us^-1
+        std_z=0.35 Oe -> fit(sig=0.26171, lam=0.00000) [dsig=+0.00171] | analytic quad dsig=+0.00170 us^-1
+        std_z=0.50 Oe -> fit(sig=0.26347, lam=0.00000) [dsig=+0.00347] | analytic quad dsig=+0.00346 us^-1
+        std_z=0.70 Oe -> fit(sig=0.26679, lam=0.00000) [dsig=+0.00679] | analytic quad dsig=+0.00675 us^-1
+      ZF-muSR (H=0, sig_nuc=0.223 us^-1) 1:3 static B_z fits to GKT(sig) exp(-lam t):
+        std_z=0.10 Oe -> fit(sig=0.22310, lam=0.00000) [dsig=+0.00010] | analytic (1/2) quad dsig=+0.00008 us^-1
+        std_z=0.50 Oe -> fit(sig=0.22540, lam=0.00000) [dsig=+0.00240] | analytic (1/2) quad dsig=+0.00202 us^-1
+        std_z=0.65 Oe -> fit(sig=0.22704, lam=0.00000) [dsig=+0.00404] | analytic (1/2) quad dsig=+0.00341 us^-1
+        std_z=0.80 Oe -> fit(sig=0.22907, lam=0.00000) [dsig=+0.00607] | analytic (1/2) quad dsig=+0.00514 us^-1
+      Anisotropic nuclear check (sx=sy=0.13, sz=0.2873 -> eff sig=0.22419): @std_z=0.50 Oe -> dsig=+0.00187, lam=0.00000 (zero lam leakage PASS)
 
-  Canonical 1NN V-V 3Q mM2+ patterns calibrated to h_loc(Sb2) = +8.0 Oe:
-    Cramer minimax optimum                      : Sb1= +10.29 Oe, std(mu)= 1.12 Oe, |B_V|= 5.60 Oe, I_max= 2.17 uA, M1=0.00008, M2=0.00122 mbarn
-    Suetsugu ratio (Sb1/Sb2 = -2.5)             : Sb1= -20.00 Oe, std(mu)= 5.62 Oe, |B_V|= 9.09 Oe, I_max= 1.15 uA, M1=0.00202, M2=0.00009 mbarn
-    Zero-muon fine-tuned (B_mu = 0)             : Sb1=  +5.26 Oe, std(mu)= 0.00 Oe, |B_V|= 6.18 Oe, I_max= 2.00 uA, M1=0.00022, M2=0.00094 mbarn
-    Zero-V fine-tuned (B_V = 0)                 : Sb1= +58.85 Oe, std(mu)=11.93 Oe, |B_V|= 0.00 Oe, I_max= 3.79 uA, M1=0.00236, M2=0.00574 mbarn
-    Feng 2021 equal-bond CFP (12 active bonds)  : Sb1=+165.17 Oe, std(mu)=35.60 Oe, |B_V|=12.26 Oe, I_max= 7.35 uA, M1=0.03055, M2=0.02734 mbarn
-    Pure hexagon-loop (+1, -1/3, -1/3, -1/3)    : Sb1= -83.88 Oe, std(mu)=19.84 Oe, |B_V|=16.46 Oe, I_max= 2.96 uA, M1=0.01459, M2=0.00197 mbarn
-    Pure triangle-loop (Liege Fig. 11a)         : Sb1=  +3.19 Oe, std(mu)= 0.46 Oe, |B_V|= 6.42 Oe, I_max= 1.93 uA, M1=0.00030, M2=0.00084 mbarn
+      Documented Khasanov et al. (PRR 4, 023244, 2022) above-T_CDW 2-sigma upper bounds [95-115 K]:
+        ZF H=0  Fig.2(a) [95-115K] (n=2, T_bar=105.1 K, y_win=0.22304+/-0.00085):
+          Linear-detr (>=130K): y_base=0.22379(0.00142), diff=-0.00075(0.00165) -> 2sig dsig<=0.00331 -> std_z<=0.642 Oe
+          Nearest (130-165K) : y_base=0.22309(0.00120), diff=-0.00005(0.00147) -> 2sig dsig<=0.00294 -> std_z<=0.603 Oe
+          Flat (150-300K)    : y_base=0.22031(0.00060), diff=+0.00273(0.00104) -> 2sig dsig<=0.00481 -> std_z<=0.769 Oe
+        ZF H=0  Fig.2(a) [95-120K] (n=3, T_bar=110.1 K, y_win=0.22349+/-0.00069):
+          Linear-detr (>=130K): y_base=0.22365(0.00137), diff=-0.00016(0.00154) -> 2sig dsig<=0.00308 -> std_z<=0.618 Oe
+          Nearest (130-165K) : y_base=0.22309(0.00120), diff=+0.00040(0.00139) -> 2sig dsig<=0.00317 -> std_z<=0.627 Oe
+          Flat (150-300K)    : y_base=0.22031(0.00060), diff=+0.00318(0.00092) -> 2sig dsig<=0.00501 -> std_z<=0.785 Oe
+        8T TF   Fig.3(a) [95-115K] (n=4, T_bar=105.3 K, y_win=0.26070+/-0.00070):
+          Linear-detr (>=130K): y_base=0.26288(0.00076), diff=-0.00217(0.00103) -> 2sig dsig<=0.00206 -> std_z<=0.387 Oe
+          Nearest (130-165K) : y_base=0.26147(0.00062), diff=-0.00077(0.00093) -> 2sig dsig<=0.00187 -> std_z<=0.368 Oe
+          Flat (150-300K)    : y_base=0.25729(0.00052), diff=+0.00341(0.00087) -> 2sig dsig<=0.00515 -> std_z<=0.608 Oe
+        8T TF   Fig.3(a) [95-120K] (n=5, T_bar=110.2 K, y_win=0.26074+/-0.00057):
+          Linear-detr (>=130K): y_base=0.26265(0.00073), diff=-0.00191(0.00093) -> 2sig dsig<=0.00185 -> std_z<=0.367 Oe
+          Nearest (130-165K) : y_base=0.26147(0.00062), diff=-0.00073(0.00084) -> 2sig dsig<=0.00169 -> std_z<=0.349 Oe
+          Flat (150-300K)    : y_base=0.25729(0.00052), diff=+0.00345(0.00077) -> 2sig dsig<=0.00499 -> std_z<=0.598 Oe
 
-  Finite Wannier Current-Tube Width Sensitivity (Ewald subtraction verified vs direct Fourier to 1.13e-15):
-    sigma_w = 0.25 A: alpha_mu=0.670683, alpha_V=1.294806 -> h_loc^BS(Sb2) <= 0.7145 Oe (tension >= 11.20x)
-    sigma_w = 0.35 A: alpha_mu=0.670683, alpha_V=1.294806 -> h_loc^BS(Sb2) <= 0.7145 Oe (tension >= 11.20x)
-    sigma_w = 0.50 A: alpha_mu=0.670664, alpha_V=1.294804 -> h_loc^BS(Sb2) <= 0.7145 Oe (tension >= 11.20x)
-    sigma_w = 0.70 A: alpha_mu=0.665572, alpha_V=1.294021 -> h_loc^BS(Sb2) <= 0.7136 Oe (tension >= 11.21x)
+  B2. Exact 16-digit 3D Ewald Biot-Savart (eta=0.35 vs 0.25 precision: 3.461e-16 < 1e-14 PASS):
+      EXACT 2D CRAMER INEQUALITY (dz_mu*c = 2.234 A):
+        h_loc^BS(Sb2) <= 0.670683 * std_z(mu_2e) + 1.294806 * |B_z(V_3g)|
+      Evaluated with documented Khasanov (2022) muSR & Feng (PRL 2026, Fig.5, T>T_CDW) |B_z(V)|<0.5 Oe:
+        Primary  H=0 ZF linear-detr. (2sig) [std_z<=0.642 Oe]: |B_V|<0.5 -> h_BS<=1.0777 Oe (>=7.42x < 8 Oe) | 2|B_V|<0.5 -> h_BS<=0.7540 Oe (>=10.61x < 8 Oe)
+        Nearest  H=0 ZF 150 K        (2sig) [std_z<=0.603 Oe]: |B_V|<0.5 -> h_BS<=1.0521 Oe (>=7.60x < 8 Oe) | 2|B_V|<0.5 -> h_BS<=0.7284 Oe (>=10.98x < 8 Oe)
+        Conserv. H=0 ZF flat 150-300K(2sig) [std_z<=0.769 Oe]: |B_V|<0.5 -> h_BS<=1.1629 Oe (>=6.88x < 8 Oe) | 2|B_V|<0.5 -> h_BS<=0.8392 Oe (>=9.53x < 8 Oe)
+        High-fld 8T  TF linear-detr. (2sig) [std_z<=0.387 Oe]: |B_V|<0.5 -> h_BS<=0.9072 Oe (>=8.82x < 8 Oe) | 2|B_V|<0.5 -> h_BS<=0.5835 Oe (>=13.71x < 8 Oe) | vs 65 Oe@2.5T: 71.6x
+        Conserv. 8T  TF flat 150-300K(2sig) [std_z<=0.608 Oe]: |B_V|<0.5 -> h_BS<=1.0550 Oe (>=7.58x < 8 Oe) | 2|B_V|<0.5 -> h_BS<=0.7313 Oe (>=10.94x < 8 Oe)
 
-  Muon Stopping-Site Height Scan (16-digit Ewald, dz_mu*c in [1.70, 2.50] A):
-    dz_mu*c = 1.700 A (d_{mu-V}=3.23 A): alpha_mu=0.4619, alpha_V=1.2497 -> h_loc^BS <= 0.6711 Oe (tension >= 11.92x)
-    dz_mu*c = 1.900 A (d_{mu-V}=3.34 A): alpha_mu=0.5294, alpha_V=1.2657 -> h_loc^BS <= 0.6858 Oe (tension >= 11.67x)
-    dz_mu*c = 2.100 A (d_{mu-V}=3.46 A): alpha_mu=0.6094, alpha_V=1.2828 -> h_loc^BS <= 0.7023 Oe (tension >= 11.39x)
-    dz_mu*c = 2.234 A (d_{mu-V}=3.54 A): alpha_mu=0.6706, alpha_V=1.2948 -> h_loc^BS <= 0.7145 Oe (tension >= 11.20x)
-    dz_mu*c = 2.350 A (d_{mu-V}=3.62 A): alpha_mu=0.7289, alpha_V=1.3055 -> h_loc^BS <= 0.7257 Oe (tension >= 11.02x)
-    dz_mu*c = 2.500 A (d_{mu-V}=3.71 A): alpha_mu=0.8118, alpha_V=1.3198 -> h_loc^BS <= 0.7411 Oe (tension >= 10.79x)
+      Canonical 1NN V-V 3Q mM2+ patterns calibrated to h_loc(Sb2) = +8.0 Oe:
+        Cramer minimax (ZF H=0 bound)               : Sb1= +26.65 Oe, std(mu)= 4.76 Oe, |B_V|= 3.71 Oe, I_max= 2.71 uA, M1=0.00011, M2=0.00237 mbarn
+        Cramer minimax (8T TF bound)                : Sb1= +20.61 Oe, std(mu)= 3.42 Oe, |B_V|= 4.41 Oe, I_max= 2.51 uA, M1=0.00001, M2=0.00190 mbarn
+        Suetsugu ratio (Sb1/Sb2 = -2.5)             : Sb1= -20.00 Oe, std(mu)= 5.62 Oe, |B_V|= 9.09 Oe, I_max= 1.15 uA, M1=0.00202, M2=0.00009 mbarn
+        Zero-muon fine-tuned (B_mu = 0)             : Sb1=  +5.26 Oe, std(mu)= 0.00 Oe, |B_V|= 6.18 Oe, I_max= 2.00 uA, M1=0.00022, M2=0.00094 mbarn
+        Zero-V fine-tuned (B_V = 0)                 : Sb1= +58.85 Oe, std(mu)=11.93 Oe, |B_V|= 0.00 Oe, I_max= 3.79 uA, M1=0.00236, M2=0.00574 mbarn
+        Feng 2021 equal-bond CFP (12 active bonds)  : Sb1=+165.17 Oe, std(mu)=35.60 Oe, |B_V|=12.26 Oe, I_max= 7.35 uA, M1=0.03055, M2=0.02734 mbarn
+        Pure hexagon-loop (+1, -1/3, -1/3, -1/3)    : Sb1= -83.88 Oe, std(mu)=19.84 Oe, |B_V|=16.46 Oe, I_max= 2.96 uA, M1=0.01459, M2=0.00197 mbarn
+        Pure triangle-loop (Liege Fig. 11a)         : Sb1=  +3.19 Oe, std(mu)= 0.46 Oe, |B_V|= 6.42 Oe, I_max= 1.93 uA, M1=0.00030, M2=0.00084 mbarn
 
-  Extended-Bond 4D/5D Codimension-2 Loophole & Muon ZPM Fragility Audit (z0 +/- 0.20 A):
-    VV_1NN_Sb2_Sb2Sb2 (dim=4): codim-2 null point (B_mu(z0)=0, B_V=0, h_Sb2=8 Oe) -> h_loc(Sb1)=+36.75 Oe (Sb1/Sb2=+4.59), ZPM std(mu) @ z0-0.2/+0.2 A = 1.69 / 1.39 Oe
-    VV_1NN_2NN_Sb1 (dim=5): codim-2 null point (B_mu(z0)=0, B_V=0, h_Sb2=8 Oe) -> h_loc(Sb1)=-13.06 Oe (Sb1/Sb2=-1.63), ZPM std(mu) @ z0-0.2/+0.2 A = 0.05 / 0.00 Oe
+      Finite Wannier Current-Tube Width Sensitivity (Ewald subtraction err=1.13e-15 < 1e-13 PASS):
+        sigma_w=0.25 A: (a_mu,a_V)=(0.670683,1.294806) -> ZF h_BS<=1.0777 Oe (7.42x) | 8T TF h_BS<=0.9072 Oe (8.82x)
+        sigma_w=0.35 A: (a_mu,a_V)=(0.670683,1.294806) -> ZF h_BS<=1.0777 Oe (7.42x) | 8T TF h_BS<=0.9072 Oe (8.82x)
+        sigma_w=0.50 A: (a_mu,a_V)=(0.670664,1.294804) -> ZF h_BS<=1.0777 Oe (7.42x) | 8T TF h_BS<=0.9072 Oe (8.82x)
+        sigma_w=0.70 A: (a_mu,a_V)=(0.665572,1.294021) -> ZF h_BS<=1.0740 Oe (7.45x) | 8T TF h_BS<=0.9049 Oe (8.84x)
+
+      Muon Stopping-Site Height Scan (16-digit Ewald, dz_mu*c in [1.70, 2.50] A):
+        dz_mu*c=1.700 A (d_{mu-V}=3.23 A): (a_mu,a_V)=(0.4619,1.2497) -> ZF<=0.9212 Oe (8.68x) | 8T TF<=0.8038 Oe (9.95x)
+        dz_mu*c=1.900 A (d_{mu-V}=3.34 A): (a_mu,a_V)=(0.5294,1.2657) -> ZF<=0.9725 Oe (8.23x) | 8T TF<=0.8379 Oe (9.55x)
+        dz_mu*c=2.100 A (d_{mu-V}=3.46 A): (a_mu,a_V)=(0.6094,1.2828) -> ZF<=1.0323 Oe (7.75x) | 8T TF<=0.8775 Oe (9.12x)
+        dz_mu*c=2.234 A (d_{mu-V}=3.54 A): (a_mu,a_V)=(0.6706,1.2948) -> ZF<=1.0776 Oe (7.42x) | 8T TF<=0.9072 Oe (8.82x)
+        dz_mu*c=2.350 A (d_{mu-V}=3.62 A): (a_mu,a_V)=(0.7289,1.3055) -> ZF<=1.1204 Oe (7.14x) | 8T TF<=0.9351 Oe (8.55x)
+        dz_mu*c=2.500 A (d_{mu-V}=3.71 A): (a_mu,a_V)=(0.8118,1.3198) -> ZF<=1.1807 Oe (6.78x) | 8T TF<=0.9744 Oe (8.21x)
+
+      Extended-Bond 4D/5D Codimension-2 Loophole & Muon ZPM Fragility Audit (z0 +/- 0.20 A):
+        VV_1NN_Sb2_Sb2Sb2 (dim=4): codim-2 null point (B_mu(z0)=0, B_V=0, h_Sb2=8 Oe) -> h_loc(Sb1)=+36.75 Oe (Sb1/Sb2=+4.59), ZPM std(mu) @ z0-0.2/+0.2 A = 1.69 / 1.39 Oe
+        VV_1NN_2NN_Sb1 (dim=5): codim-2 null point (B_mu(z0)=0, B_V=0, h_Sb2=8 Oe) -> h_loc(Sb1)=-13.06 Oe (Sb1/Sb2=-1.63), ZPM std(mu) @ z0-0.2/+0.2 A = 0.05 / 0.00 Oe
+
+  B3. Quantitative Biot-Savart Audit of Yu et al. (2021) Cs-Plane BKC-A (3Q mL1-) Model:
+      Feng equal-bond CFP (mL1-, BKC-A)  : B_z(2c,3f)=0 | |B_z(V)|/RMS(B_par@2c)=1.36 (p2p=2.72) | @3f=1.43 (p2p=2.86)
+      Pure hexagon-loop (3Q mL1-)        : B_z(2c,3f)=0 | |B_z(V)|/RMS(B_par@2c)=2.71 (p2p=5.42) | @3f=2.87 (p2p=5.74)
+      Pure triangle-loop (3Q mL1-)       : B_z(2c,3f)=0 | |B_z(V)|/RMS(B_par@2c)=7.55 (p2p=15.10) | @3f=7.44 (p2p=14.89)
 
 
-[SECTION C] Class II (30-95 K) 3D V-Sb2 Loop-Current Fields (16-Digit Ewald)
-  mM3+ 2Q(0,1,1) (dim=2) @ B_par(mu)=0.50 Oe [I_max=0.035 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=0.78 Oe (2nd-ord @6T=5.0e-06 Oe) | B_par(Sb1)=0.89 Oe | Sb2(Bz=0.00,Bpar=0.26) Oe | PND<=1.63e-05 mbarn
-  mM3+ 3Q(1,1,1) (dim=2) @ B_par(mu)=0.50 Oe [I_max=0.029 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=0.78 Oe (2nd-ord @6T=5.0e-06 Oe) | B_par(Sb1)=0.89 Oe | Sb2(Bz=0.00,Bpar=0.26) Oe | PND<=1.09e-05 mbarn
-  mM4+ 2Q(0,1,1) (dim=1) @ B_par(mu)=0.50 Oe [I_max=0.193 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=1.06 Oe (2nd-ord @6T=9.3e-06 Oe) | B_par(Sb1)=0.89 Oe | Sb2(Bz=0.19,Bpar=0.65) Oe | PND<=6.73e-05 mbarn
-  mL3- 1Q(1,0,0) (dim=1) @ B_par(mu)=0.50 Oe [I_max=0.149 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=1.17 Oe (2nd-ord @6T=1.1e-05 Oe) | B_par(Sb1)=0.96 Oe | Sb2(Bz=0.25,Bpar=0.74) Oe | PND<=1.44e-04 mbarn
-  mL4- 1Q(1,0,0) (dim=2) @ B_par(mu)=0.50 Oe [I_max=0.050 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=0.79 Oe (2nd-ord @6T=5.2e-06 Oe) | B_par(Sb1)=0.90 Oe | Sb2(Bz=0.00,Bpar=0.27) Oe | PND<=2.75e-05 mbarn
+[SECTION C] Complete Class II Biot-Savart Audit (Quartet IIa & Quartet IIb, 16-Digit Ewald)
+  C1. Quartet IIa (mM3+, mM4+, mL3-, mL4-) on VV_1NN_Sb2_Sb2Sb2 @ B_par(mu_2e) = 0.50 Oe:
+    mM3+ 2Q(0,1,1) (dim=2) [I_max=0.035 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=0.78 Oe (2nd-ord@6T=5.0e-06 Oe) | B_par(Sb1)=0.89 Oe | Sb2(Bz=0.00,Bpar=0.26) Oe | PND<=1.63e-05 mbarn
+    mM3+ 3Q(1,1,1) (dim=2) [I_max=0.029 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=0.78 Oe (2nd-ord@6T=5.0e-06 Oe) | B_par(Sb1)=0.89 Oe | Sb2(Bz=0.00,Bpar=0.26) Oe | PND<=1.09e-05 mbarn
+    mM4+ 2Q(0,1,1) (dim=1) [I_max=0.193 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=1.06 Oe (2nd-ord@6T=9.3e-06 Oe) | B_par(Sb1)=0.89 Oe | Sb2(Bz=0.19,Bpar=0.65) Oe | PND<=6.73e-05 mbarn
+    mL3- 1Q(1,0,0) (dim=1) [I_max=0.149 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=1.17 Oe (2nd-ord@6T=1.1e-05 Oe) | B_par(Sb1)=0.96 Oe | Sb2(Bz=0.25,Bpar=0.74) Oe | PND<=1.44e-04 mbarn
+    mL4- 1Q(1,0,0) (dim=2) [I_max=0.050 uA]: B_z(mu,V,Sb1)=0 | B_par(V)=0.79 Oe (2nd-ord@6T=5.2e-06 Oe) | B_par(Sb1)=0.90 Oe | Sb2(Bz=0.00,Bpar=0.27) Oe | PND<=2.75e-05 mbarn
+
+  C2. Quartet IIb (mM3-, mM4-, mL3+, mL4+) Quantitative B_z(V)/B_par(mu_2e) Audit:
+    (a) Pure intra-layer VV_1NN: mM4-, mL3+ have dim=0; mM3-, mL4+ have exact dim=1 (parameter-free ratios):
+        mM3- 1Q(1,0,0) (VV_1NN, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=2.6180, max|Bz_V|/B_mu=3.2064, p2p/B_mu=6.4128
+        mM3- 2Q(0,1,1) (VV_1NN, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=2.6180, max|Bz_V|/B_mu=4.5345, p2p/B_mu=9.0691
+        mM3- 3Q(1,1,1) (VV_1NN, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=2.6180, max|Bz_V|/B_mu=3.7024, p2p/B_mu=7.4049
+        mL4+ 1Q(1,0,0) (VV_1NN, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=2.3332, max|Bz_V|/B_mu=2.8576, p2p/B_mu=5.7151
+        mL4+ 2Q(0,1,1) (VV_1NN, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=2.3332, max|Bz_V|/B_mu=4.0412, p2p/B_mu=8.0824
+        mL4+ 3Q(1,1,1) (VV_1NN, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=2.3332, max|Bz_V|/B_mu=3.2996, p2p/B_mu=6.5993
+    (b) Pure 3D V-Sb2+Sb2-Sb2 (no V-V bonds): mM3-, mL4+ have dim=0; mM4-, mL3+ have dim=1 (small ratios):
+        mM4- 2Q(0,1,1) (pure V-Sb2, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=0.4603, max|Bz_V|/B_mu=0.7973, p2p/B_mu=1.5946
+        mL3+ 1Q(1,0,0) (pure V-Sb2, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)=0.4549, max|Bz_V|/B_mu=0.5571, p2p/B_mu=1.1142
+    (c) Combined 3D VV_1NN_Sb2_Sb2Sb2 (dim=2): ALL 4 Quartet IIb irreps admit exact B_z^BS(V)=0 @ B_par(mu)=0.50 Oe:
+        mM3- 2Q(0,1,1) (dim=2, rk_mu=1, rk_vz=1): exact B_z^BS(V)=0 (max|Bz_V|=1.67e-15) @ B_par(mu)=0.50 Oe [I_max=0.331 uA]
+        mM4- 2Q(0,1,1) (dim=2, rk_mu=1, rk_vz=1): exact B_z^BS(V)=0 (max|Bz_V|=1.11e-15) @ B_par(mu)=0.50 Oe [I_max=0.176 uA]
+        mL3+ 1Q(1,0,0) (dim=2, rk_mu=1, rk_vz=1): exact B_z^BS(V)=0 (max|Bz_V|=1.01e-15) @ B_par(mu)=0.50 Oe [I_max=0.123 uA]
+        mL4+ 1Q(1,0,0) (dim=2, rk_mu=1, rk_vz=1): exact B_z^BS(V)=0 (max|Bz_V|=2.55e-15) @ B_par(mu)=0.50 Oe [I_max=0.295 uA]
 
 
 [SECTION D] Exact Liege 2024 PND Cross-Section Audit & All-Irrep 2D Cramer PND Theorem
@@ -82,15 +147,16 @@ VERIFICATION SUITE FOR PHYSICS COMMONS PC-000481 (CsV3Sb5 TRSB & CHARGE ORDER)
   ALL 16 TRSB irreps on 1NN V-V cycle space: ONLY {'mM2+': 2, 'mM3-': 1, 'mL1-': 2, 'mL4+': 1} are nonzero!
   [PASS] Inversion-odd 1NN V-V irreps (mM3-, mL4+) have I_M(M2) == I_M(L2) == 0 identically!
   [PASS] Liege Fig. 10 M2-dominant triangle model is 100.00% pure 1Q mM2+.
+  Documented low-T (5 K) Khasanov muSR c-axis bounds: ZF lam+2err=0.232 Oe, 8T TF lam+2err=0.517 Oe, 8T TF sig(5K vs 25K)=1.064 Oe, ZF sig(5K vs 30K)=1.468 Oe
 
   EXACT 2D CRAMER PND INEQUALITIES (1NN V-V, ALL mM2+ & mL1- 1Q/2Q/3Q phases):
-  (Evaluated at bulk low-T muSR std(mu)<=1.0 Oe AND Feng Dec 2026 51V NMR p2p(V)<=3.6 Oe)
-    1Q mM2+ (1,0,0) [Liege Fig2/10] | M1: beta=(0.00407,0.00070) -> I_M<=0.000044 mbarn (5746x < 0.25) | M2: beta=(0.00635,0.00143) -> I_M<=0.000132 mbarn (1888x < 0.25)
-    2Q mM2+ (0,1,1) [TypeIV/Cmmm]   | M1: beta=(0.00407,0.00099) -> I_M<=0.000058 mbarn (4283x < 0.25) | M2: beta=(0.00635,0.00202) -> I_M<=0.000186 mbarn (1343x < 0.25)
-    3Q mM2+ (1,1,1) [CFP/Fig3/11a]  | M1: beta=(0.00407,0.00121) -> I_M<=0.000071 mbarn (3508x < 0.25) | M2: beta=(0.00635,0.00248) -> I_M<=0.000233 mbarn (1071x < 0.25)
-    1Q mL1- (1,0,0) [AFM c-stack]   | L1: beta=(0.00384,0.00065) -> I_M<=0.000038 mbarn (6511x < 0.25) | L2: beta=(0.00634,0.00133) -> I_M<=0.000124 mbarn (2021x < 0.25)
-    2Q mL1- (0,1,1) [AFM c-stack]   | L1: beta=(0.00384,0.00092) -> I_M<=0.000051 mbarn (4861x < 0.25) | L2: beta=(0.00634,0.00188) -> I_M<=0.000172 mbarn (1456x < 0.25)
-    3Q mL1- (1,1,1) [AFM c-stack]   | L1: beta=(0.00384,0.00113) -> I_M<=0.000063 mbarn (3986x < 0.25) | L2: beta=(0.00634,0.00230) -> I_M<=0.000214 mbarn (1170x < 0.25)
+  (Evaluated at std_z(mu_2e)<=1.0 Oe [and conservative ZF 1.47 Oe] + Feng 2026 p2p(V)<=3.6 Oe)
+    1Q mM2+ (1,0,0) [Liege Fig2/10] | M1: beta=(0.00407,0.00070) -> @1.0Oe:0.000044 (5746x) | @1.47Oe:0.000072 (3459x) | M2: beta=(0.00635,0.00143) -> @1.0Oe:0.000132 (1888x) | @1.47Oe:0.000210 (1193x)
+    2Q mM2+ (0,1,1) [TypeIV/Cmmm]   | M1: beta=(0.00407,0.00099) -> @1.0Oe:0.000058 (4283x) | @1.47Oe:0.000091 (2743x) | M2: beta=(0.00635,0.00202) -> @1.0Oe:0.000186 (1343x) | @1.47Oe:0.000276 (906x)
+    3Q mM2+ (1,1,1) [CFP/Fig3/11a]  | M1: beta=(0.00407,0.00121) -> @1.0Oe:0.000071 (3508x) | @1.47Oe:0.000107 (2335x) | M2: beta=(0.00635,0.00248) -> @1.0Oe:0.000233 (1071x) | @1.47Oe:0.000333 (751x)
+    1Q mL1- (1,0,0) [AFM c-stack]   | L1: beta=(0.00384,0.00065) -> @1.0Oe:0.000038 (6511x) | @1.47Oe:0.000064 (3913x) | L2: beta=(0.00634,0.00133) -> @1.0Oe:0.000124 (2021x) | @1.47Oe:0.000198 (1260x)
+    2Q mL1- (0,1,1) [AFM c-stack]   | L1: beta=(0.00384,0.00092) -> @1.0Oe:0.000051 (4861x) | @1.47Oe:0.000080 (3108x) | L2: beta=(0.00634,0.00188) -> @1.0Oe:0.000172 (1456x) | @1.47Oe:0.000258 (968x)
+    3Q mL1- (1,1,1) [AFM c-stack]   | L1: beta=(0.00384,0.00113) -> @1.0Oe:0.000063 (3986x) | @1.47Oe:0.000094 (2648x) | L2: beta=(0.00634,0.00230) -> @1.0Oe:0.000214 (1170x) | @1.47Oe:0.000309 (808x)
 
 
 [SECTION E] Piezomagnetic Maxwell Reciprocity Bound & Layered Fresnel Surface Kerr
@@ -114,6 +180,6 @@ VERIFICATION SUITE FOR PHYSICS COMMONS PC-000481 (CsV3Sb5 TRSB & CHARGE ORDER)
     lambda_IMFP = 6.0 A: AFM-c tanh(c/2lam) = 0.650, Sb2-sublayer tanh(dz_Sb2/lam) = 0.359
     lambda_IMFP = 7.0 A: AFM-c tanh(c/2lam) = 0.582, Sb2-sublayer tanh(dz_Sb2/lam) = 0.311
 
-====================================================================================
-ALL ASSERTIONS PASSED IN 19.85 s.
-====================================================================================
+==========================================================================================
+ALL ASSERTIONS PASSED IN 30.98 s.
+==========================================================================================

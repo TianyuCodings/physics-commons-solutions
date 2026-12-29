@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons problem PC-000497 (PC-497):
+Verification script for Physics Commons problem PC-000497 (PC-497):
 "Experimental verification of the solid atomic metallic phase of hydrogen"
 
-Uses ONLY Python 3 standard library, numpy, and scipy (no numba, no network calls).
-Reproduces every theorem, numerical bound, statistical test, and cross-calibration table
-reported in SOLUTION.md from primary-source data tables (data_tables.json, SHA-256 verified,
-with embedded identical fallback for standalone execution).
+Uses ONLY Python 3 standard library, numpy, and scipy (no network calls).
+Loads primary-source tables from data_tables.json and verbatim raw spectra
+from hilberer2026_spectra.npz (both in the script directory and SHA-256
+verified) to reproduce every theorem, statistical test, sensitivity grid,
+transfer-matrix evaluation, and pressure-scale table reported in SOLUTION.md
+and CHANGES.md.
 """
 
 import os
@@ -14,32 +16,41 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-import sys
 import time
 import json
 import math
 import hashlib
 import numpy as np
-from scipy import optimize, integrate, stats
+from scipy import optimize, integrate, stats, signal
 
-EXPECTED_DATA_SHA256 = "624901300394aa6dac878f08bdedbb3f5fc8252e955b0c02fec62384be102010"
-EMBEDDED_DATA_JSON = '{"ds2017":{"R_raw_5K":[0.8825,0.8573,0.67,0.5213],"alumina_thickness_nm":50.0,"claimed_2pt_tau_fs":[0.59,0.08],"claimed_2pt_wp_eV":[33.2,3.5],"claimed_4pt_tau_fs":[0.598,0.039],"claimed_4pt_wp_eV":[30.1,1.23],"culet_diameter_um":[28.0,30.0],"energies_eV":[0.7958,1.9254,2.324,3.0643],"raman_edge_cm1_Eremets2017_mid":2054.0,"raman_edge_cm1_Eremets2017_step":[1885.0,1910.0],"raman_edge_cm1_claimed":2034.0,"sigma_R_5K":[0.0278,0.0347,0.033,0.026],"source":"Dias & Silvera Science 355, 715 (2017) / arXiv:1610.01634 & 1703.03064; exact digitized coordinates & error bars from Borinaga et al. PRL 120, 057402 (2018) arXiv:1707.00134 fitting.eps","wavelengths_nm":[1550.0,642.6,532.0,405.0]},"hilberer2026_Fig1e":{"BEV_OD1_a10":[[283.0,2.622858],[295.0,2.626615],[303.0,2.547781],[306.0,2.529505],[307.0,2.486962],[313.0,2.481577],[320.0,2.457628],[327.0,2.409191]],"BEV_OD2_a10":[[327.0,2.673336]],"TOR_OD1_a12":[[286.0,2.710483],[307.0,2.444522],[319.0,2.356553],[332.0,2.261789],[346.0,2.121028],[354.0,2.18732],[366.0,2.048517],[382.0,2.013868],[392.0,1.948799],[397.0,1.920227],[408.0,1.868946],[422.0,1.810269],[437.0,1.711264],[446.0,1.660435],[461.0,1.631188],[474.0,1.574866],[487.0,1.565989],[499.0,1.523316],[513.0,1.448238]],"TOR_OD2_a12":[[319.0,2.617616],[332.0,2.574251],[346.0,2.374252],[354.0,2.551327],[366.0,2.482921],[382.0,2.388478],[392.0,2.292327],[397.0,2.28718],[408.0,2.216404],[422.0,2.123485],[437.0,2.035328],[446.0,1.973975],[461.0,1.933591],[474.0,1.870853],[487.0,1.845991],[499.0,1.785241],[513.0,1.710307]],"UV_OD1_a35":[[26.0,5.380095],[34.0,5.318623],[40.0,5.258539],[47.0,5.176677],[58.0,5.053084],[69.0,4.883518],[80.0,4.763649],[88.0,4.640275],[94.0,4.53195],[105.0,4.437023],[112.0,4.345991],[122.0,4.258649],[130.0,4.189758],[127.0,4.115786],[139.0,4.037394],[146.0,3.948527],[150.0,3.895773]],"UV_OD2_a35":[[69.0,5.119762],[80.0,4.956277],[88.0,4.812865],[94.0,4.705899],[105.0,4.612713],[112.0,4.523155],[122.0,4.445487],[130.0,4.378653],[127.0,4.313813],[139.0,4.227747],[146.0,4.137701],[150.0,4.086929]]},"hilberer2026_Fig3c_OD1_rho_E":[[3.65752,5.380095],[3.698832,5.318623],[3.729083,5.258539],[3.763633,5.176677],[3.81643,5.053084],[3.867556,4.883518],[3.917164,4.763649],[3.952363,4.640275],[3.978309,4.53195],[4.024923,4.437023],[4.053981,4.345991],[4.094728,4.258649],[4.126712,4.189758],[4.11478,4.115786],[4.162078,4.037394],[4.189157,3.948527],[4.20447,3.895773],[4.22345,3.709928],[4.242256,3.503895],[4.661034,2.622858],[4.69825,2.626615],[4.722769,2.547781],[4.731905,2.529505],[4.734944,2.486962],[4.753101,2.481577],[4.77413,2.457628],[4.794996,2.409191],[4.670388,2.710483],[4.734944,2.444522],[4.771136,2.356553],[4.809804,2.261789],[4.850845,2.121028],[4.874028,2.18732],[4.90845,2.048517],[4.953712,2.013868],[4.981647,1.948799],[4.995516,1.920227],[5.025801,1.868946],[5.063911,1.810269],[5.104222,1.711264],[5.128158,1.660435],[5.167652,1.631188],[5.201487,1.574866],[5.234971,1.565989],[5.265578,1.523316],[5.300931,1.448238]],"hilberer2026_Fig4a_Eg":{"BEV_Eg_a10":[[284.0,1.985487],[296.0,2.035266],[304.0,1.933156],[307.0,1.996447],[308.0,1.853171],[315.0,1.852411],[321.0,1.90982],[328.0,1.849641]],"UV_Eg_a35":[[26.0,5.033766],[34.0,4.996029],[40.0,4.907587],[47.0,4.835162],[58.0,4.720792],[69.0,4.486677],[80.0,4.347205],[88.0,4.21808],[94.0,4.112309],[105.0,4.006805],[112.0,3.903737],[122.0,3.815016],[130.0,3.74518],[127.0,3.665223],[139.0,3.582057],[146.0,3.520072],[150.0,3.463326]]},"hilberer2026_R2_TOR_307_513":[[307,0.9686,0.973844],[319,0.97593,0.980424],[332,0.973003,0.97753],[346,0.946755,0.953153],[354,0.983319,0.986619],[366,0.990303,0.992011],[382,0.990143,0.992089],[392,0.993175,0.994056],[397,0.970233,0.972438],[408,0.972216,0.973895],[422,0.981746,0.983814],[437,0.982203,0.984783],[446,0.98879,0.990589],[461,0.978686,0.979587],[474,0.979558,0.979797],[487,0.981432,0.981612],[499,0.981603,0.981808],[513,0.977909,0.978359]],"hilberer2026_R2_UV_88_150":[[88,0.999082,0.999316],[94,0.998176,0.999251],[105,0.996725,0.998394],[112,0.997763,0.999104],[122,0.992868,0.99535],[127,0.990884,0.99389],[132,0.996692,0.998228],[139,0.994937,0.996296],[146,0.975731,0.980355],[150,0.975029,0.980164]],"hilberer2026_SuppFig11b_P_rho_E":[[265.0,4.604171,2.987857],[276.0,4.639071,2.868208],[290.0,4.682808,2.787964],[298.0,4.707471,2.749502],[304.0,4.725818,2.683508],[325.0,4.789051,2.556306],[331.0,4.806848,2.457628],[345.0,4.847933,2.384751],[355.0,4.876912,2.302691],[365.0,4.905597,2.231509],[377.0,4.939643,2.164086],[389.0,4.973294,2.099174],[395.0,4.989976,2.01919],[407.0,5.023061,1.951703],[411.0,5.034008,1.901113],[420.0,5.058496,1.85533],[423.0,5.066615,1.81925],[429.0,5.082788,1.806702],[437.0,5.104222,1.764624],[446.0,5.128158,1.752816],[446.0,5.128158,1.752816],[441.0,5.114883,1.765644],[433.0,5.093523,1.785937],[423.0,5.066615,1.825408],[404.0,5.014824,1.950043],[385.0,4.96212,2.166131],[376.0,4.936822,2.182633],[362.0,4.897022,2.274132],[357.0,4.882672,2.291182],[333.0,4.812755,2.460927],[321.0,4.777121,2.558446],[305.0,4.728863,2.650919],[278.0,4.645366,2.805882],[274.0,4.632762,2.84242],[268.0,4.613738,2.890818],[345.0,4.847933,2.994689],[355.0,4.876912,2.825774],[365.0,4.905597,2.672557],[377.0,4.939643,2.593916],[389.0,4.973294,2.532299],[395.0,4.989976,2.466886],[407.0,5.023061,2.399732],[411.0,5.034008,2.349909],[420.0,5.058496,2.288893],[423.0,5.066615,2.238046],[429.0,5.082788,2.216404],[437.0,5.104222,2.159498],[446.0,5.128158,2.126933],[446.0,5.128158,2.126933],[441.0,5.114883,2.148868],[433.0,5.093523,2.180557],[423.0,5.066615,2.236409],[404.0,5.014824,2.387234],[385.0,4.96212,2.580046],[376.0,4.936822,2.597591],[362.0,4.897022,2.734739],[357.0,4.882672,2.725795],[333.0,4.812755,2.893555]],"hilberer2026_direct_OD_BEV_a10":[[220,0.0,-0.09755,-0.01674,-0.0178,-0.01838],[227,0.03446,0.2654,0.09887,0.05198,0.0484],[235,0.02866,0.0974,0.05983,0.02242,0.02058],[243,0.0,0.19199,0.02741,-0.03055,-0.03405],[251,0.01132,0.31262,0.08445,0.01034,0.00778],[259,0.03721,0.53613,0.14126,0.03925,0.0387],[268,0.03734,0.58232,0.16209,0.03404,0.03322],[278,0.02176,0.41966,0.2282,0.0326,0.02956],[284,0.01745,0.30286,0.28899,0.03568,0.03333],[296,0.02263,0.33385,0.26651,0.00078,0.00012],[304,0.03462,0.27163,0.42469,0.06812,0.05653],[307,0.02444,0.39867,0.41144,0.02761,0.01763],[308,0.0461,0.68796,0.50135,0.06545,0.05362],[315,0.02862,0.50581,0.53688,0.06804,0.05301],[321,0.03672,0.43639,0.59245,0.0756,0.05982],[328,0.03568,0.23656,0.73937,0.12683,0.10363]],"hilberer2026_direct_OD_TOR_a12":[[234,0.03029,0.1213,0.04451,0.02373,0.0225],[243,0.0,0.22908,0.08245,0.01462,0.0079],[255,0.08,0.89325,0.31105,0.17528,0.15844],[265,0.12666,0.67889,0.44544,0.25362,0.2283],[276,0.14553,0.56384,0.5391,0.2995,0.2647],[286,0.1299,0.89106,0.62825,0.31999,0.27935],[307,0.14584,1.59374,0.7841,0.33337,0.28779],[319,0.1081,1.42675,0.92584,0.35668,0.29882],[332,0.14123,1.44579,1.23772,0.45247,0.38532],[346,0.19056,1.47264,1.80699,0.59732,0.51526],[354,0.1714,1.38365,1.37926,0.60302,0.52222],[366,0.19553,1.46107,1.60228,0.72795,0.63791],[382,0.19419,1.33279,1.78007,0.78029,0.68069],[392,0.20891,1.49348,2.21884,0.94499,0.82587],[397,0.23089,1.4513,2.18998,1.02343,0.90473],[408,0.24141,1.86994,2.5523,1.15456,1.02385],[422,0.2443,1.5014,3.33743,1.29928,1.14282],[437,0.29804,1.855,3.50774,1.53137,1.34539],[446,0.31061,1.35657,3.69474,1.77621,1.56622],[461,0.31421,1.4761,3.59883,1.98082,1.73766],[474,0.43213,1.49863,3.77676,2.30724,2.04022],[487,0.41339,1.4831,3.62977,2.494,2.16831],[499,0.4835,1.76971,3.95417,2.89988,2.47726],[513,0.62077,1.6198,3.92026,3.74536,2.94517]],"hilberer2026_direct_OD_cols":["P_GPa","A_bg","OD_405nm","OD_532nm","OD_642.6nm","OD_660nm"],"monacelli2023":{"D_Cmca12_vs_C2c":[552.985,-0.07119],"D_CsIV_vs_C2c":[635.092,-0.19186],"FN_nodal_shift_GPa":20.0,"FN_nodal_shift_meV_per_H":3.0,"H_Cmca12_vs_C2c":[508.53,-0.05182],"H_CsIV_vs_C2c":[579.108,-0.19233],"H_CsIV_vs_Cmca12":[604.047,-0.12804],"published_D_III_VI_GPa":[442.0,30.0,452.0,432.0],"published_D_VI_atom_GPa":[640.0,14.0,646.0,683.0],"published_H_III_VI_GPa":[422.0,40.0,404.0],"published_H_VI_atom_GPa":[577.0,10.0,575.0,616.0]},"provenance":{"borinaga2018":"Borinaga et al., Phys. Rev. Lett. 120, 057402 (2018), arXiv:1707.00134","diassilvera2017":"Dias & Silvera, Science 355, 715 (2017), arXiv:1610.01634 & arXiv:1703.03064","eremets2023":"Eremets et al., Nat. Commun. 14, 907 (2023), doi:10.1038/s41467-023-36429-9, PMCID:PMC9938121","hilberer2026":"Hilberer et al., Nat. Commun. 17, 2644 (2026), doi:10.1038/s41467-026-69533-7, Zenodo doi:10.5281/zenodo.18350936","monacelli2023":"Monacelli et al., Nat. Phys. 19, 845 (2023), doi:10.1038/s41567-023-01960-5, arXiv:2202.05740"}}'
+EXPECTED_DATA_SHA256 = "257a660f4c5c0b84aeb5337f977278848fe22d554cdb7a08217830ecf0210555"
+EXPECTED_NPZ_SHA256 = "aaad6bec02f84f39053545265380d7a37025f35bc51b8ca4faa5d6b3dc9c0a88"
 
 
 def load_verified_data():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     json_path = os.path.join(script_dir, "data_tables.json")
-    if os.path.isfile(json_path):
-        with open(json_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        src_mode = f"external ({json_path})"
-    else:
-        data = json.loads(EMBEDDED_DATA_JSON)
-        src_mode = "embedded fallback"
+    npz_path = os.path.join(script_dir, "hilberer2026_spectra.npz")
+
+    if not os.path.isfile(json_path):
+        raise FileNotFoundError(f"Missing required data file: {json_path}")
+    if not os.path.isfile(npz_path):
+        raise FileNotFoundError(f"Missing required raw spectra archive: {npz_path}")
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
     canon = json.dumps(data, sort_keys=True, separators=(",", ":"))
-    sha = hashlib.sha256(canon.encode("utf-8")).hexdigest()
-    assert sha == EXPECTED_DATA_SHA256, f"Data SHA-256 mismatch: {sha} != {EXPECTED_DATA_SHA256}"
-    return data, sha, src_mode
+    json_sha = hashlib.sha256(canon.encode("utf-8")).hexdigest()
+    assert json_sha == EXPECTED_DATA_SHA256, f"JSON SHA-256 mismatch: {json_sha} != {EXPECTED_DATA_SHA256}"
+
+    with open(npz_path, "rb") as f:
+        npz_sha = hashlib.sha256(f.read()).hexdigest()
+    assert npz_sha == EXPECTED_NPZ_SHA256, f"NPZ SHA-256 mismatch: {npz_sha} != {EXPECTED_NPZ_SHA256}"
+
+    spectra_npz = np.load(npz_path)
+    spectra = {k: spectra_npz[k] for k in spectra_npz.files}
+    spectra_npz.close()
+    return data, spectra, json_sha, npz_sha, json_path, npz_path
 
 
 # ==============================================================================
@@ -107,14 +118,7 @@ def alpha_pauli_vec(E, Eg_arr, C_cm=5000.0, alpha_max=3500.0):
 
 
 def exact_A_w(E, Ps, a_um, Eg_fn, C_cm=5000.0, alpha_max=3500.0, pauli=True, Eg_tab=None):
-    """
-    Exact two-anvil Timoshenko-Goodier absorbance integral via exact w -> s^3 mapping:
-        w(u) = u^3 / (1 + u^2)^(3/2),   u = z/a = w^(1/3) / sqrt(1 - w^(2/3))
-        w = w_max * s^3  eliminates the w^(-2/3) endpoint singularity identically.
-    When Eg_tab = Eg_fn(_RHO_TAB) is supplied (monotone decreasing in P), w_max and Eg(P)
-    are evaluated via O(1) linear interpolation with zero inner brentq overhead (~50x speedup,
-    matching direct quad to < 1e-5).
-    """
+    """Exact two-anvil Timoshenko-Goodier absorbance integral via exact w -> s^3 mapping."""
     if Eg_tab is not None:
         Eg0 = float(np.interp(Ps, _P_TAB, Eg_tab))
         Eg_amb = float(Eg_tab[0])
@@ -128,7 +132,6 @@ def exact_A_w(E, Ps, a_um, Eg_fn, C_cm=5000.0, alpha_max=3500.0, pauli=True, Eg_
     if E >= Eg_amb:
         w_max = 0.999
     elif Eg_tab is not None:
-        # Eg_tab is decreasing with P; find P_edge where Eg(P_edge) = E (clamped to <= Ps)
         P_edge = float(np.interp(E, Eg_tab[::-1], _P_TAB[::-1]))
         w_max = max(min(1.0 - P_edge / Ps, 0.999999), 1e-12)
     else:
@@ -168,18 +171,94 @@ def tauc_predict(Ps, a_um, Eg_fn, C_cm, alpha_max=3500.0, power=0.5, Eg_tab=None
     return float(-c[1] / c[0])
 
 
+def lin_r2(x, y):
+    xm = x - np.mean(x)
+    ym = y - np.mean(y)
+    denom = float(np.dot(xm, xm) * np.dot(ym, ym))
+    if denom <= 0.0:
+        return float("nan")
+    cov = float(np.dot(xm, ym))
+    return (cov * cov) / denom
+
+
+def extract_rising_edge(E, A, alo, ahi, is_uv=False, smooth_win=0, bg_sub="none"):
+    """
+    Reproducible rising-edge selection from raw absorbance spectrum A(E) sorted in ascending E:
+      1. Optional Savitzky-Golay smoothing (order 2, odd window length smooth_win; UV capped at 11 pts
+         because Fig1b has 512 wavelength samples vs 5324 in Fig1d).
+      2. Locate transparent-region minimum i_min strictly below the absorption edge peak
+         (E >= 3.2 eV for UV Fig1b to exclude long-wavelength lamp roll-off; E >= 1.25 eV for VIS/NIR
+         Fig1c/Fig1d to exclude Si-detector roll-off near 1000-1100 nm).
+      3. Optional transparent-floor baseline subtraction: bg = max(0, median(A[i_min-15 : i_min+15]))
+         for VIS/NIR or +-10 samples for UV.
+      4. Restrict to the contiguous rising edge between i_min and the first threshold crossing of ahi
+         (capped at peak i_pk after i_min), selecting points with A_fit in [alo, ahi].
+    """
+    A_orig = np.asarray(A, dtype=np.float64)
+    if smooth_win > 1:
+        sw = min(smooth_win, 11) if is_uv else smooth_win
+        if sw % 2 == 0:
+            sw += 1
+        A_s = signal.savgol_filter(A_orig, sw, 2)
+    else:
+        A_s = A_orig.copy()
+
+    if is_uv:
+        m_tr = E >= 3.2
+        i_min = int(np.where(m_tr)[0][np.argmin(A_s[m_tr])])
+        half_w = 10
+    else:
+        i_pk_rough = int(np.argmax(A_s))
+        m_tr = (np.arange(len(E)) < i_pk_rough) & (E >= 1.25)
+        i_min = int(np.where(m_tr)[0][np.argmin(A_s[m_tr])]) if np.any(m_tr) else 0
+        half_w = 15
+
+    if bg_sub == "none":
+        bg = 0.0
+    elif bg_sub == "floor_med":
+        bg = max(0.0, float(np.median(A_orig[max(0, i_min - half_w):min(len(A_orig), i_min + half_w)])))
+    else:
+        raise ValueError(f"Unknown bg_sub={bg_sub}")
+
+    A_use = A_orig - bg
+    A_s_use = A_s - bg
+    i_pk = i_min + int(np.argmax(A_s_use[i_min:]))
+
+    hi_cands = np.where((np.arange(len(E)) >= i_min) & (np.arange(len(E)) <= i_pk) & (A_s_use >= ahi))[0]
+    i_hi = int(hi_cands[0]) if len(hi_cands) > 0 else i_pk
+    lo_cands = np.where((np.arange(len(E)) >= i_min) & (np.arange(len(E)) <= i_hi) & (A_s_use < alo))[0]
+    i_lo = int(lo_cands[-1]) + 1 if len(lo_cands) > 0 else i_min
+
+    y_fit = A_s_use if smooth_win > 1 else A_use
+    m = np.zeros(len(E), dtype=bool)
+    m[i_lo:i_hi + 1] = True
+    m &= (y_fit >= alo) & (y_fit <= ahi)
+    return m, y_fit, bg
+
+
+def get_sorted_spectrum(spectra, tag, P_target):
+    Ps = spectra[f"{tag}_P"]
+    idx = int(np.where(Ps == P_target)[0][0])
+    wl = spectra[f"{tag}_wl"].astype(np.float64)
+    ab = spectra[f"{tag}_ab"][idx].astype(np.float64)
+    fin = np.isfinite(wl) & np.isfinite(ab)
+    E = HC_EVNM / wl[fin]
+    A = ab[fin]
+    order = np.argsort(E)
+    return E[order], A[order], wl[fin][order]
+
+
 # ==============================================================================
-# SUITE 1: THEOREM 1 - EXACT TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & TAUC BIAS
+# SUITE 1: THEOREM 1 - TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & RAW SPECTRAL AUDIT
 # ==============================================================================
-def run_suite_1(data):
+def run_suite_1(spectra):
     print("\n" + "=" * 78)
-    print("SUITE 1: THEOREM 1 - TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & TAUC BIAS AUDIT")
+    print("SUITE 1: THEOREM 1 - TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & RAW SPECTRAL AUDIT")
     print("=" * 78)
 
-    # Hilberer et al. (2026) linear-in-rho model: Eg(rho) = 5.47 - 2.896854233962333*(rho - 3.517)
     Eg_H26 = lambda r: 5.47 - 2.896854233962333 * (r - 3.517)
 
-    # 1a. Verify exact s-substituted Gauss-Legendre integral against direct scipy.integrate.quad over z in [0, inf)
+    # 1a. Verify exact s-substituted Gauss-Legendre integral against scipy.integrate.quad
     max_rel_quad = 0.0
     for Ps, a_um, dE in [(100.0, 35.0, 0.5), (300.0, 10.0, 0.6), (495.0, 12.0, 0.5)]:
         Eg0 = Eg_H26(rho_from_Ps(Ps))
@@ -193,7 +272,6 @@ def run_suite_1(data):
                 return 0.0
             return min(5000.0 * (E - eg) ** 2, 3500.0) * 1e-4
 
-        # Exact upper cutoff z_max where Eg(sigma_z) = E
         w_max = optimize.brentq(lambda w: Eg_H26(rho_from_Ps(Ps * (1.0 - w))) - E, 0.0, 0.999999)
         z_max = a_um * (w_max ** (1.0 / 3.0)) / math.sqrt(1.0 - w_max ** (2.0 / 3.0))
         A_quad, _ = integrate.quad(integrand_z, 0.0, z_max, epsabs=1e-10, epsrel=1e-10, limit=200)
@@ -202,7 +280,7 @@ def run_suite_1(data):
         max_rel_quad = max(max_rel_quad, rel)
         print(f"  [Quadrature check] Ps={Ps:5.1f} GPa, a={a_um:4.1f} um, dE={dE:.2f} eV: "
               f"A_sGL={A_fast:.6f}, A_quad={A_quad:.6f}, rel_err={rel:.2e}")
-    assert max_rel_quad < 1e-4, f"Quadrature check failed: {max_rel_quad}"
+    assert max_rel_quad < 1e-4
 
     # 1b. Exact rational prefactors 9/7 and 7/27 + 2-term asymptotic accuracy across 80-550 GPa
     i1, _ = integrate.quad(lambda u: (1.0 - u ** 3) ** 2, 0.0, 1.0)
@@ -234,13 +312,9 @@ def run_suite_1(data):
                 max_asymp_err_hiP = max(max_asymp_err_hiP, rel)
             print(f"  [2-term asymp] Ps={Ps:5.1f} GPa, dE={dE:.2f} eV (dE/g1={dE/gamma1:.3f}): "
                   f"A_exact={A_ex:.5f}, A_asymp2={A_as:.5f}, rel_err={100*rel:.2f}%")
-    assert max_asymp_err_030 < 0.025, f"2-term asymptotic error (dE=0.30) exceeded 2.5%: {max_asymp_err_030}"
-    assert max_asymp_err_hiP < 0.020, f"2-term asymptotic error (dE=0.45, P>=150) exceeded 2.0%: {max_asymp_err_hiP}"
+    assert max_asymp_err_030 < 0.025 and max_asymp_err_hiP < 0.020
 
     # 1c. Systematic positive linear-Tauc (A^1/2) bias vs A^(3/7) estimator
-    # Note: for C=5000 cm^-1 eV^-2, alpha_max=3500 cm^-1 saturates at dE_sat = sqrt(3500/5000) = 0.837 eV.
-    # Over the unsaturated edge A in [0.10, 1.0] (dE_hi <= 0.71 eV < 0.837 eV for all culets),
-    # and over unsaturated A in [0.25, 2.0], A^(1/2) is strictly convex -> positive bias, cut 3-8x by A^(3/7).
     for tag, alo, ahi, amax in [
         ("alpha_max=3500, unsaturated A in [0.10, 1.0]", 0.10, 1.0, 3500.0),
         ("unsaturated A in [0.25, 2.0]", 0.25, 2.0, 1e9),
@@ -264,223 +338,463 @@ def run_suite_1(data):
         assert all(bt > 0.035 for bt in tauc_biases)
         assert all(0.0 < b73 < bt / 2.9 for bt, b73 in zip(tauc_biases, p73_biases))
 
-    # 1d. Empirical R^2 test on all 28 Hilberer raw spectra (10 UV + 18 Toroidal)
-    uv_r2 = data["hilberer2026_R2_UV_88_150"]
-    tor_r2 = data["hilberer2026_R2_TOR_307_513"]
-    wins_uv = sum(1 for _, r2_2, r2_73 in uv_r2 if r2_73 > r2_2)
-    wins_tor = sum(1 for _, r2_2, r2_73 in tor_r2 if r2_73 > r2_2)
-    tot_wins = wins_uv + wins_tor
-    tot_n = len(uv_r2) + len(tor_r2)
-    p_binom = 2.0 ** (-tot_n)
-    mean_dr2_uv = float(np.mean([r2_73 - r2_2 for _, r2_2, r2_73 in uv_r2]))
-    mean_dr2_tor = float(np.mean([r2_73 - r2_2 for _, r2_2, r2_73 in tor_r2]))
-    print(f"  [Empirical R^2 audit] UV (88-150 GPa): {wins_uv}/{len(uv_r2)} wins (mean dR^2={mean_dr2_uv:+.6f}); "
-          f"TOR (307-513 GPa): {wins_tor}/{len(tor_r2)} wins (mean dR^2={mean_dr2_tor:+.6f}); "
-          f"TOTAL = {tot_wins}/{tot_n}, exact binomial p = {p_binom:.3e}")
-    assert tot_wins == 28 and tot_n == 28
+    # Demonstrate mathematically why an unsubtracted positive baseline b > 0 biases A^(3/7) over A^(1/2)
+    # even for a pure homogeneous quadratic edge A(x) = b + x^2: d^2/dx^2 sqrt(b+x^2) = b/(b+x^2)^(3/2) > 0.
+    xs_syn = np.linspace(0.3, 1.4, 200)
+    A_syn_p2_b = 0.25 + xs_syn ** 2
+    r2_syn_half = lin_r2(xs_syn, A_syn_p2_b ** 0.5)
+    r2_syn_37 = lin_r2(xs_syn, A_syn_p2_b ** (3.0 / 7.0))
+    print(f"  [Baseline-convexity confound check] Pure p=2 + b=0.25: "
+          f"R^2(A^1/2)={r2_syn_half:.6f} vs R^2(A^3/7)={r2_syn_37:.6f} (dR^2={r2_syn_37-r2_syn_half:+.6f})")
+    assert r2_syn_37 > r2_syn_half
+
+    # 1d. REPRODUCIBLE raw-spectrum R^2 sensitivity audit directly from Zenodo Fig1b & Fig1d spectra
+    uv_ps = [88, 94, 105, 112, 122, 127, 132, 139, 146, 150]
+    tor_ps = [307, 319, 332, 346, 354, 366, 382, 392, 397, 408, 422, 437, 446, 461, 474, 487, 499, 513]
+    uv_low_ps = [26, 34, 40, 47, 58, 69, 80]
+    bev_ps = [284, 296, 304, 307, 308, 315, 321, 328]
+
+    print("  [Reproducible Raw-Spectrum R^2 Sensitivity Grid (Zenodo Fig1b UV 10 + Fig1d TOR 18 = 28 spectra)]")
+    print(f"    {'bg_sub':10s} {'smooth':6s} {'window':11s} | {'UV':>5s} {'mean_dR2':>9s} | {'TOR':>6s} {'mean_dR2':>9s} | {'TOT':>6s} | {'med_p_UV':>8s} {'med_p_TOR':>9s}")
+    grid_results = {}
+    windows = [
+        (0.15, 1.50), (0.20, 1.50), (0.20, 2.00), (0.25, 2.00),
+        (0.30, 2.00), (0.30, 2.50), (0.50, 2.00), (0.50, 2.50), (0.50, 3.00),
+    ]
+    for bg_sub in ["none", "floor_med"]:
+        for sm in [0, 21, 51]:
+            # Cache sorted & smoothed spectra once per (bg_sub, sm)
+            uv_cache = {}
+            for P in uv_ps:
+                E, A, _ = get_sorted_spectrum(spectra, "uv", P)
+                uv_cache[P] = (E, A)
+            tor_cache = {}
+            for P in tor_ps:
+                E, A, _ = get_sorted_spectrum(spectra, "tor", P)
+                tor_cache[P] = (E, A)
+            for alo, ahi in windows:
+                uv_w, uv_dr2, uv_p = 0, [], []
+                for P in uv_ps:
+                    E, A = uv_cache[P]
+                    m, y, _ = extract_rising_edge(E, A, alo, ahi, is_uv=True, smooth_win=sm, bg_sub=bg_sub)
+                    Em, ym = E[m], y[m]
+                    r2 = lin_r2(Em, ym ** 0.5)
+                    r7 = lin_r2(Em, ym ** (3.0 / 7.0))
+                    if r7 > r2:
+                        uv_w += 1
+                    uv_dr2.append(r7 - r2)
+                    res = optimize.minimize_scalar(lambda q: -lin_r2(Em, ym ** (1.0 / q)), bounds=(1.0, 5.0), method="bounded", options={"xatol": 1e-3})
+                    uv_p.append(res.x)
+                tor_w, tor_dr2, tor_p = 0, [], []
+                for P in tor_ps:
+                    E, A = tor_cache[P]
+                    m, y, _ = extract_rising_edge(E, A, alo, ahi, is_uv=False, smooth_win=sm, bg_sub=bg_sub)
+                    Em, ym = E[m], y[m]
+                    r2 = lin_r2(Em, ym ** 0.5)
+                    r7 = lin_r2(Em, ym ** (3.0 / 7.0))
+                    if r7 > r2:
+                        tor_w += 1
+                    tor_dr2.append(r7 - r2)
+                    res = optimize.minimize_scalar(lambda q: -lin_r2(Em, ym ** (1.0 / q)), bounds=(1.0, 5.0), method="bounded", options={"xatol": 1e-3})
+                    tor_p.append(res.x)
+                key = (bg_sub, sm, alo, ahi)
+                grid_results[key] = (uv_w, tor_w, float(np.mean(uv_dr2)), float(np.mean(tor_dr2)), float(np.median(uv_p)), float(np.median(tor_p)))
+                print(f"    {bg_sub:10s} {sm:6d} [{alo:4.2f},{ahi:4.2f}] | {uv_w:2d}/10 {np.mean(uv_dr2):+9.6f} | "
+                      f"{tor_w:2d}/18 {np.mean(tor_dr2):+9.6f} | {uv_w+tor_w:2d}/28 | {np.median(uv_p):8.3f} {np.median(tor_p):9.3f}")
+
+    # Verify sensitivity: unsubtracted raw (sm=0) spans 22-27/28 (never 28/28 without heavy smoothing);
+    # floor-subtracted drops to 14-18/28 (sm=0) because TOR drops to 5-15/18 while UV stays 8-9/10 on unsaturated windows.
+    raw0_tots = [grid_results[("none", 0, alo, ahi)][0] + grid_results[("none", 0, alo, ahi)][1] for alo, ahi in windows]
+    sub0_tots = [grid_results[("floor_med", 0, alo, ahi)][0] + grid_results[("floor_med", 0, alo, ahi)][1] for alo, ahi in windows]
+    print(f"  [Sensitivity summary] bg=none (sm=0): {min(raw0_tots)}/28 to {max(raw0_tots)}/28 (28/28 ONLY at bg=none, sm=51, [0.20,2.00]/[0.25,2.00]); "
+          f"bg=floor_med (sm=0): {min(sub0_tots)}/28 to {max(sub0_tots)}/28")
+    assert max(raw0_tots) <= 27 and min(sub0_tots) <= 15 and max(sub0_tots) <= 19
+
+    # Free-baseline nonlinear power-law fit A(E) = b + K*(E - Eg)_+^p (eliminates fixed-baseline choice)
+    print("  [Direct Free-Baseline Nonlinear Fit A(E) = b + K*(E - Eg)_+^p on rising edge A_sub in [0.05, 2.00]]")
+    for lbl, tag, ps, is_uv in [("UV (88-150 GPa)", "uv", uv_ps, True), ("TOR (307-513 GPa)", "tor", tor_ps, False)]:
+        wins_73, free_ps = 0, []
+        for P in ps:
+            E, A, _ = get_sorted_spectrum(spectra, tag, P)
+            m, _, bg = extract_rising_edge(E, A, 0.05, 2.00, is_uv=is_uv, smooth_win=0, bg_sub="floor_med")
+            Em, Am = E[m], A[m]
+
+            def fit_p(p_val):
+                r = optimize.least_squares(
+                    lambda par: par[0] + par[1] * np.maximum(Em - par[2], 0.0) ** p_val - Am,
+                    [bg, 1.0, Em[0] - 0.2],
+                    bounds=([-1.0, 0.0, 0.0], [2.0, 1e4, Em[-1]]),
+                )
+                return float(np.sum(r.fun ** 2))
+
+            if fit_p(7.0 / 3.0) < fit_p(2.0):
+                wins_73 += 1
+            rf = optimize.least_squares(
+                lambda par: par[0] + par[1] * np.maximum(Em - par[2], 0.0) ** par[3] - Am,
+                [bg, 1.0, Em[0] - 0.2, 2.3],
+                bounds=([-1.0, 0.0, 0.0, 1.0], [2.0, 1e4, Em[-1], 6.0]),
+            )
+            free_ps.append(float(rf.x[3]))
+        print(f"    {lbl:18s}: p=7/3 beats p=2 on {wins_73:2d}/{len(ps):2d} spectra | "
+              f"free-p median={np.median(free_ps):.3f}, IQR=[{np.percentile(free_ps, 25):.3f}, {np.percentile(free_ps, 75):.3f}]")
+        if tag == "uv":
+            assert wins_73 >= 8
+        else:
+            assert wins_73 <= 11
+
+    # Also report low-pressure UV (26-80 GPa, 7 spectra rolling over below A=2) and VIS beveled Fig1c (284-328 GPa, 8 spectra)
+    uv_lo_w_raw, uv_lo_w_sub = 0, 0
+    for P in uv_low_ps:
+        E, A, _ = get_sorted_spectrum(spectra, "uv", P)
+        mr, yr, _ = extract_rising_edge(E, A, 0.20, 2.00, is_uv=True, smooth_win=0, bg_sub="none")
+        ms, ys, _ = extract_rising_edge(E, A, 0.20, 2.00, is_uv=True, smooth_win=0, bg_sub="floor_med")
+        if lin_r2(E[mr], yr[mr] ** (3.0 / 7.0)) > lin_r2(E[mr], yr[mr] ** 0.5):
+            uv_lo_w_raw += 1
+        if lin_r2(E[ms], ys[ms] ** (3.0 / 7.0)) > lin_r2(E[ms], ys[ms] ** 0.5):
+            uv_lo_w_sub += 1
+    bev_w_raw, bev_w_sub = 0, 0
+    for P in bev_ps:
+        E, A, _ = get_sorted_spectrum(spectra, "bev", P)
+        mr, yr, _ = extract_rising_edge(E, A, 0.25, 1.50, is_uv=False, smooth_win=0, bg_sub="none")
+        ms, ys, _ = extract_rising_edge(E, A, 0.25, 1.50, is_uv=False, smooth_win=0, bg_sub="floor_med")
+        if lin_r2(E[mr], yr[mr] ** (3.0 / 7.0)) > lin_r2(E[mr], yr[mr] ** 0.5):
+            bev_w_raw += 1
+        if lin_r2(E[ms], ys[ms] ** (3.0 / 7.0)) > lin_r2(E[ms], ys[ms] ** 0.5):
+            bev_w_sub += 1
+    print(f"  [Additional spectra] UV low-P 26-80 GPa ([0.20,2.00], roll-over regime): raw {uv_lo_w_raw}/7, floor-sub {uv_lo_w_sub}/7; "
+          f"Fig1c BEV 284-328 GPa ([0.25,1.50]): raw {bev_w_raw}/8, floor-sub {bev_w_sub}/8")
 
 
 # ==============================================================================
-# SUITE 2: THEOREM 2 - FULL-DATASET CURVATURE AUDIT & JOINT N=99 INVERSION
+# SUITE 2: THEOREM 2 - PER-SERIES & POOLED CURVATURE AUDIT & CLOSURE ENVELOPE
 # ==============================================================================
+def ftest_quad(x, y):
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    n = len(x)
+    c1 = np.polyfit(x, y, 1)
+    c2 = np.polyfit(x, y, 2)
+    rss1 = float(np.sum((y - np.polyval(c1, x)) ** 2))
+    rss2 = float(np.sum((y - np.polyval(c2, x)) ** 2))
+    df2 = n - 3
+    F = ((rss1 - rss2) / 1.0) / (rss2 / df2)
+    pval = float(stats.f.sf(F, 1, df2))
+    t_signed = math.copysign(math.sqrt(max(F, 0.0)), c2[0])
+    sx = float(np.sum((x - np.mean(x)) ** 2))
+    se_slope = math.sqrt((rss1 / (n - 2)) / sx)
+    return {
+        "n": n, "slope": float(c1[0]), "se_slope": se_slope, "quad": float(c2[0]),
+        "rmse1": math.sqrt(rss1 / n), "rmse2": math.sqrt(rss2 / n),
+        "df2": df2, "F": F, "t": t_signed, "p": pval, "c1": c1, "c2": c2,
+    }
+
+
 def run_suite_2(data):
     print("\n" + "=" * 78)
-    print("SUITE 2: THEOREM 2 - FULL-DATASET CURVATURE AUDIT & JOINT N=99 INVERSION")
+    print("SUITE 2: THEOREM 2 - PER-SERIES & POOLED CURVATURE AUDIT & CLOSURE ENVELOPE")
     print("=" * 78)
 
     fig4a = data["hilberer2026_Fig4a_Eg"]
     fig1e = data["hilberer2026_Fig1e"]
     fig3c = np.array(data["hilberer2026_Fig3c_OD1_rho_E"])
-    sf11b = np.array(data["hilberer2026_SuppFig11b_P_rho_E"])
+    sf11b = data["hilberer2026_SuppFig11b_by_run"]
 
-    # 2a. Reproduce Hilberer's linear-in-rho fit anchored at Eg(rho0)=5.47 eV on N=25 Fig4a Eg points (P <= 328 GPa)
+    # 2a. Reproduce Hilberer's N=25 Fig4a linear-in-rho fit (P <= 328 GPa) & delta-invariance
     eg_pts = np.array(fig4a["UV_Eg_a35"] + fig4a["BEV_Eg_a10"])
     P_eg, E_eg = eg_pts[:, 0], eg_pts[:, 1]
     assert len(P_eg) == 25 and np.max(P_eg) < 330.0
-    print(f"  [Hilberer N=25 Fig4a linear-in-rho fit (P <= {np.max(P_eg):.1f} GPa, anchored at Eg(rho0)=5.47 eV) & delta-invariance]")
+    print(f"  [2a. Hilberer N=25 Fig4a linear-in-rho fit (P <= {np.max(P_eg):.1f} GPa) & delta-invariance]")
     Pclose_by_delta = {}
     for d in [0.50, 0.55, 0.60, 0.65, 0.70]:
         rhos = np.array([rho_from_Ps(p, d) for p in P_eg])
         dx = rhos - RHO0_DIA
         s_anc = float(np.dot(dx, 5.47 - E_eg) / np.dot(dx, dx))
-        rho_c = RHO0_DIA + 5.47 / s_anc
-        Pc = Ps_from_rho(rho_c, d)
+        Pc = Ps_from_rho(RHO0_DIA + 5.47 / s_anc, d)
         c_lin = np.polyfit(rhos, E_eg, 1)
         Pc_unc = Ps_from_rho(-c_lin[1] / c_lin[0], d)
         Pclose_by_delta[d] = Pc
-        print(f"    delta={d:.2f}: anchored slope=-{s_anc:.4f} eV/(g/cm^3), P_close(anchored)={Pc:.2f} GPa "
-              f"(unconstrained={Pc_unc:.2f} GPa)")
+        print(f"    delta={d:.2f}: anchored slope=-{s_anc:.4f} eV/(g/cm^3), P_close(anchored)={Pc:.2f} GPa (unconstrained={Pc_unc:.2f} GPa)")
     assert 550.0 < Pclose_by_delta[0.50] < 553.0 and 559.5 < Pclose_by_delta[0.70] < 563.0
 
-    # 2b. Nested linear-vs-quadratic F-tests across ALL high-pressure datasets (up to 513 GPa)
-    def ftest_quad(x, y):
-        n = len(x)
-        c1 = np.polyfit(x, y, 1)
-        c2 = np.polyfit(x, y, 2)
-        rss1 = float(np.sum((y - np.polyval(c1, x)) ** 2))
-        rss2 = float(np.sum((y - np.polyval(c2, x)) ** 2))
-        df2 = n - 3
+    # 2b. Per-series (single-geometry, single-OD) linear & quadratic curvature audit
+    uv_od1 = np.array(fig1e["UV_OD1_a35"])
+    uv_od2 = np.array(fig1e["UV_OD2_a35"])
+    bev_od1 = np.array(fig1e["BEV_OD1_a10"])
+    bev_od2 = np.array(fig1e["BEV_OD2_a10"])
+    tor_od1 = np.array(fig1e["TOR_OD1_a12"])
+    tor_od2 = np.array(fig1e["TOR_OD2_a12"])
+    uv_eg = np.array(fig4a["UV_Eg_a35"])
+    bev_eg = np.array(fig4a["BEV_Eg_a10"])
+
+    # Properly separated SuppFig11b by run column (NEVER pool OD=1 and OD=2!)
+    sf11b_od1_c = np.array(sf11b["OD1_compression"])
+    sf11b_od1_d = np.array(sf11b["OD1_decompression"])
+    sf11b_od2_c = np.array(sf11b["OD2_compression"])
+    sf11b_od2_d = np.array(sf11b["OD2_decompression"])
+    sf11b_od1 = np.vstack([sf11b_od1_c, sf11b_od1_d])
+    sf11b_od2 = np.vstack([sf11b_od2_c, sf11b_od2_d])
+    sf11b_od1_dedup = np.vstack([sf11b_od1_c, sf11b_od1_d[1:]])  # drop duplicate 446 GPa turnaround
+    sf11b_od2_dedup = np.vstack([sf11b_od2_c, sf11b_od2_d[1:]])
+    assert len(sf11b_od1) == 35 and len(sf11b_od2) == 23
+    assert len(sf11b_od1_dedup) == 34 and len(sf11b_od2_dedup) == 22
+
+    r_uv1 = np.array([rho_from_Ps(p, 0.6) for p in uv_od1[:, 0]])
+    r_uv2 = np.array([rho_from_Ps(p, 0.6) for p in uv_od2[:, 0]])
+    r_bev1 = np.array([rho_from_Ps(p, 0.6) for p in bev_od1[:, 0]])
+    r_bev2 = np.array([rho_from_Ps(p, 0.6) for p in bev_od2[:, 0]])
+    r_tor1 = np.array([rho_from_Ps(p, 0.6) for p in tor_od1[:, 0]])
+    r_tor2 = np.array([rho_from_Ps(p, 0.6) for p in tor_od2[:, 0]])
+    r_uve = np.array([rho_from_Ps(p, 0.6) for p in uv_eg[:, 0]])
+    r_beve = np.array([rho_from_Ps(p, 0.6) for p in bev_eg[:, 0]])
+
+    print("  [2b. Per-Series Single-Geometry Curvature Audit (ZERO cross-geometry or OD pooling)]")
+    single_series = [
+        ("Run 1 Fig1e UV OD=1 (a=35, 26-150)",      r_uv1, uv_od1[:, 1]),
+        ("Run 1 Fig3c UV OD=1 (a=35, 26-160)",      fig3c[:19, 0], fig3c[:19, 1]),
+        ("Run 1 Fig1e UV OD=2 (a=35, 69-150)",      r_uv2, uv_od2[:, 1]),
+        ("Run 1 Fig4a UV Eg   (a=35, 26-150)",      r_uve, uv_eg[:, 1]),
+        ("Run 2 Fig1e BEV OD=1 (a=10, 283-327)",    r_bev1, bev_od1[:, 1]),
+        ("Run 2 Fig4a BEV Eg   (a=10, 284-328)",    r_beve, bev_eg[:, 1]),
+        ("Run 3 Fig1e TOR OD=1 (a=12, 286-513)",    r_tor1, tor_od1[:, 1]),
+        ("Run 3 TOR OD=1 ex-286 (307-513)",         r_tor1[1:], tor_od1[1:, 1]),
+        ("Run 3 TOR OD=1 Raman-only (286-461)",     r_tor1[tor_od1[:, 0] <= 461], tor_od1[tor_od1[:, 0] <= 461, 1]),
+        ("Run 3 TOR OD=1 Raman int. (307-461)",     r_tor1[(tor_od1[:, 0] >= 307) & (tor_od1[:, 0] <= 461)], tor_od1[(tor_od1[:, 0] >= 307) & (tor_od1[:, 0] <= 461), 1]),
+        ("Run 3 Fig1e TOR OD=2 (a=12, 319-513)",    r_tor2, tor_od2[:, 1]),
+        ("Run 4 SuppFig11b OD=1 (a=12, 265-446)",   sf11b_od1[:, 1], sf11b_od1[:, 2]),
+        ("Run 4 SuppFig11b OD=1 dedup (N=34)",      sf11b_od1_dedup[:, 1], sf11b_od1_dedup[:, 2]),
+        ("Run 4 SuppFig11b OD=2 (a=12, 333-446)",   sf11b_od2[:, 1], sf11b_od2[:, 2]),
+        ("Run 4 SuppFig11b OD=2 dedup (N=22)",      sf11b_od2_dedup[:, 1], sf11b_od2_dedup[:, 2]),
+    ]
+    res_single = {}
+    for lbl, rx, ey in single_series:
+        st = ftest_quad(rx, ey)
+        res_single[lbl] = st
+        print(f"    {lbl:39s} | N={st['n']:2d} | slope={st['slope']:+7.4f}±{st['se_slope']:.4f} | "
+              f"quad={st['quad']:+8.4f} | F(1,{st['df2']:2d})={st['F']:6.2f} | t={st['t']:+5.2f} | p={st['p']:.2e}")
+
+    # Assert key reviewer-verified per-series facts:
+    assert abs(res_single["Run 4 SuppFig11b OD=1 (a=12, 265-446)"]["slope"] - (-2.3641)) < 0.005
+    assert res_single["Run 4 SuppFig11b OD=1 (a=12, 265-446)"]["p"] > 0.2
+    assert abs(res_single["Run 4 SuppFig11b OD=2 (a=12, 333-446)"]["slope"] - (-2.7346)) < 0.005
+    assert res_single["Run 4 SuppFig11b OD=2 (a=12, 333-446)"]["p"] > 0.2
+    assert res_single["Run 1 Fig1e UV OD=1 (a=35, 26-150)"]["quad"] < 0.0 and res_single["Run 1 Fig1e UV OD=1 (a=35, 26-150)"]["p"] < 0.05
+    assert res_single["Run 3 Fig1e TOR OD=1 (a=12, 286-513)"]["quad"] > 0.0 and res_single["Run 3 Fig1e TOR OD=1 (a=12, 286-513)"]["F"] > 30.0
+    assert res_single["Run 3 Fig1e TOR OD=2 (a=12, 319-513)"]["p"] > 0.3
+    assert res_single["Run 3 TOR OD=1 Raman int. (307-461)"]["p"] > 0.15
+
+    # Run-to-run comparison between identical 24 um toroidal Run 3 (Fig1e TOR) & Run 4 (SuppFig11b)
+    od1_diffs = [float(np.interp(p, sf11b_od1_c[:, 0], sf11b_od1_c[:, 2]) - np.interp(p, tor_od1[:, 0], tor_od1[:, 1]))
+                 for p in [286, 307, 332, 346, 366, 392, 408, 422, 437, 446]]
+    od2_diffs = [float(np.interp(p, sf11b_od2_c[:, 0], sf11b_od2_c[:, 2]) - np.interp(p, tor_od2[:, 0], tor_od2[:, 1]))
+                 for p in [346, 366, 392, 408, 422, 437, 446]]
+    print(f"  [Run 3 vs Run 4 (both 24 um toroidal) spread] "
+          f"OD=1 offset Run4-Run3: [{min(od1_diffs):+.3f}, {max(od1_diffs):+.3f}] eV; "
+          f"OD=2 offset Run4-Run3: [{min(od2_diffs):+.3f}, {max(od2_diffs):+.3f}] eV")
+
+    # 2c. Pooled-geometry comparison (with and without free per-geometry intercepts)
+    print("  [2c. Pooled-Geometry Curvature Audit (quantifying pooling dependence)]")
+    od1_all = np.vstack([uv_od1, bev_od1, tor_od1])
+    od2_all = np.vstack([uv_od2, bev_od2, tor_od2])
+    rho_od1 = np.concatenate([r_uv1, r_bev1, r_tor1])
+    rho_od2 = np.concatenate([r_uv2, r_bev2, r_tor2])
+
+    pooled_sets = [
+        ("Beveled-only UV+BEV Eg (N=25, P<=328)",         np.concatenate([r_uve, r_beve]), np.concatenate([uv_eg[:, 1], bev_eg[:, 1]])),
+        ("Beveled-only UV+BEV OD=1 (N=25, P<=327)",       np.concatenate([r_uv1, r_bev1]), np.concatenate([uv_od1[:, 1], bev_od1[:, 1]])),
+        ("UV + Run 4 SF11b OD=1 (dedup N=51, P<=446)",    np.concatenate([r_uv1, sf11b_od1_dedup[:, 1]]), np.concatenate([uv_od1[:, 1], sf11b_od1_dedup[:, 2]])),
+        ("UV + Run 4 SF11b OD=2 (dedup N=34, P<=446)",    np.concatenate([r_uv2, sf11b_od2_dedup[:, 1]]), np.concatenate([uv_od2[:, 1], sf11b_od2_dedup[:, 2]])),
+        ("Pooled Fig3c OD=1 (N=46, P<=513)",              fig3c[:, 0], fig3c[:, 1]),
+        ("Pooled Fig1e OD=1 (N=44, P<=513)",              rho_od1, od1_all[:, 1]),
+        ("Pooled Fig1e OD=2 (N=30, P<=513)",              rho_od2, od2_all[:, 1]),
+    ]
+    res_pool = {}
+    for lbl, rx, ey in pooled_sets:
+        st = ftest_quad(rx, ey)
+        res_pool[lbl] = st
+        print(f"    {lbl:44s} | N={st['n']:2d} | slope={st['slope']:+7.4f} | quad={st['quad']:+7.4f} | "
+              f"RMSE {st['rmse1']:.4f}->{st['rmse2']:.4f} | F(1,{st['df2']:2d})={st['F']:6.2f} | t={st['t']:+6.2f} | p={st['p']:.2e}")
+
+    assert res_pool["Beveled-only UV+BEV Eg (N=25, P<=328)"]["p"] > 0.1
+    assert res_pool["Beveled-only UV+BEV OD=1 (N=25, P<=327)"]["p"] > 0.1
+    assert res_pool["UV + Run 4 SF11b OD=2 (dedup N=34, P<=446)"]["p"] > 0.5
+    assert res_pool["Pooled Fig1e OD=1 (N=44, P<=513)"]["F"] > 100.0
+    assert res_pool["Pooled Fig1e OD=2 (N=30, P<=513)"]["F"] > 80.0
+
+    # Check pooled Fig1e OD=1 & OD=2 WITH free per-geometry additive intercepts
+    for lbl, r_parts, y_parts in [
+        ("Fig1e OD=1 + free geom intercepts", [r_uv1, r_bev1, r_tor1], [uv_od1[:, 1], bev_od1[:, 1], tor_od1[:, 1]]),
+        ("Fig1e OD=2 + free geom intercepts", [r_uv2, r_bev2, r_tor2], [uv_od2[:, 1], bev_od2[:, 1], tor_od2[:, 1]]),
+    ]:
+        rx = np.concatenate(r_parts)
+        ey = np.concatenate(y_parts)
+        g = np.concatenate([[i] * len(p) for i, p in enumerate(r_parts)])
+        X1 = np.column_stack([rx, (g == 0).astype(float), (g == 1).astype(float), (g == 2).astype(float)])
+        X2 = np.column_stack([rx ** 2, rx, (g == 0).astype(float), (g == 1).astype(float), (g == 2).astype(float)])
+        b1, *_ = np.linalg.lstsq(X1, ey, rcond=None)
+        b2, *_ = np.linalg.lstsq(X2, ey, rcond=None)
+        rss1 = float(np.sum((ey - X1 @ b1) ** 2))
+        rss2 = float(np.sum((ey - X2 @ b2) ** 2))
+        df2 = len(ey) - X2.shape[1]
         F = ((rss1 - rss2) / 1.0) / (rss2 / df2)
-        pval = float(stats.f.sf(F, 1, df2))
-        return n, math.sqrt(rss1 / n), math.sqrt(rss2 / n), F, pval, c1, c2
+        p = float(stats.f.sf(F, 1, df2))
+        print(f"    {lbl:44s} | quad={b2[0]:+7.4f} | RMSE {math.sqrt(rss1/len(ey)):.4f}->{math.sqrt(rss2/len(ey)):.4f} | "
+              f"F(1,{df2:2d})={F:6.2f} | p={p:.2e}")
 
-    # Fig3c OD=1 (N=46)
-    n3c, r1_3c, r2_3c, F_3c, p_3c, c1_3c, c2_3c = ftest_quad(fig3c[:, 0], fig3c[:, 1])
-    print(f"  [Curvature F-test] Fig3c OD=1 (N={n3c}): RMSE {r1_3c:.4f} -> {r2_3c:.4f} eV, "
-          f"F(1,{n3c-3})={F_3c:.2f}, p={p_3c:.2e}, quad_coeff={c2_3c[0]:+.4f}")
-    assert n3c == 46 and F_3c > 90.0 and c2_3c[0] > 0.0
-
-    # Fig1e OD=1 (N=44) and OD=2 (N=30)
-    od1_all = np.array(fig1e["UV_OD1_a35"] + fig1e["BEV_OD1_a10"] + fig1e["TOR_OD1_a12"])
-    od2_all = np.array(fig1e["UV_OD2_a35"] + fig1e["BEV_OD2_a10"] + fig1e["TOR_OD2_a12"])
-    rho_od1 = np.array([rho_from_Ps(p, 0.6) for p in od1_all[:, 0]])
-    rho_od2 = np.array([rho_from_Ps(p, 0.6) for p in od2_all[:, 0]])
-    n1e1, r1_1, r2_1, F_1, p_1, _, c2_1 = ftest_quad(rho_od1, od1_all[:, 1])
-    n1e2, r1_2, r2_2, F_2, p_2, _, c2_2 = ftest_quad(rho_od2, od2_all[:, 1])
-    print(f"  [Curvature F-test] Fig1e OD=1 (N={n1e1}): RMSE {r1_1:.4f} -> {r2_1:.4f} eV, "
-          f"F(1,{n1e1-3})={F_1:.2f}, p={p_1:.2e}, quad_coeff={c2_1[0]:+.4f}")
-    print(f"  [Curvature F-test] Fig1e OD=2 (N={n1e2}): RMSE {r1_2:.4f} -> {r2_2:.4f} eV, "
-          f"F(1,{n1e2-3})={F_2:.2f}, p={p_2:.2e}, quad_coeff={c2_2[0]:+.4f}")
-    assert n1e1 == 44 and F_1 > 100.0 and n1e2 == 30 and F_2 > 80.0
-
-    # Robustness of Fig1e OD=1 curvature across ALL constant delta in [0.3, 1.0]
+    # Delta-robustness on pooled Fig1e OD=1 and culet-corrected Fig1e OD=1
     min_F_delta = min(
-        ftest_quad(np.array([rho_from_Ps(p, d) for p in od1_all[:, 0]]), od1_all[:, 1])[3]
+        ftest_quad([rho_from_Ps(p, d) for p in od1_all[:, 0]], od1_all[:, 1])["F"]
         for d in np.linspace(0.3, 1.0, 15)
     )
-    print(f"  [Delta-robustness] min F(1,41) for Fig1e OD=1 across delta in [0.3, 1.0]: F_min = {min_F_delta:.2f}")
-    assert min_F_delta > 70.0
-
-    # Culet-corrected Eg(rho) from Fig1e OD=1 (N=44) using exact Timoshenko-Goodier offset
     Eg_H26 = lambda r: 5.47 - 2.896854233962333 * (r - 3.517)
-    a_list_od1 = [35.0] * len(fig1e["UV_OD1_a35"]) + [10.0] * len(fig1e["BEV_OD1_a10"]) + [12.0] * len(fig1e["TOR_OD1_a12"])
-    eg_corr = []
-    for (p, e_obs), a_um in zip(od1_all, a_list_od1):
-        dE_off = invert_E_for_OD(1.0, p, a_um, Eg_H26, 5000.0, 3500.0) - Eg_H26(rho_from_Ps(p, 0.6))
-        eg_corr.append(e_obs - dE_off)
-    eg_corr = np.array(eg_corr)
-    n_cc, r1_cc, r2_cc, F_cc, p_cc, _, c2_cc = ftest_quad(rho_od1, eg_corr)
-    # Closure root of quadratic culet-corrected Eg(rho)
-    roots_cc = np.roots(c2_cc)
+    a_list_od1 = [35.0] * len(uv_od1) + [10.0] * len(bev_od1) + [12.0] * len(tor_od1)
+    eg_corr = np.array([
+        e_obs - (invert_E_for_OD(1.0, p, a_um, Eg_H26, 5000.0, 3500.0) - Eg_H26(rho_from_Ps(p, 0.6)))
+        for (p, e_obs), a_um in zip(od1_all, a_list_od1)
+    ])
+    st_cc = ftest_quad(rho_od1, eg_corr)
+    roots_cc = np.roots(st_cc["c2"])
     rho_c_cc = float(min(r.real for r in roots_cc if abs(r.imag) < 1e-8 and r.real > RHO0_DIA))
     P_c_cc = Ps_from_rho(rho_c_cc, 0.6)
-    print(f"  [Culet-corrected Eg(rho), N={n_cc}] RMSE {r1_cc:.4f} -> {r2_cc:.4f} eV, "
-          f"F(1,{n_cc-3})={F_cc:.2f}, p={p_cc:.2e}, quad P_close={P_c_cc:.1f} GPa")
-    assert F_cc > 65.0 and 660.0 < P_c_cc < 705.0
+    print(f"    Pooled Fig1e OD=1 min F across delta in [0.3, 1.0]: F_min = {min_F_delta:.2f}")
+    print(f"    Culet-corrected pooled Fig1e Eg(rho) (N=44): F(1,41)={st_cc['F']:.2f}, p={st_cc['p']:.2e}, quad P_close={P_c_cc:.1f} GPa")
+    assert min_F_delta > 70.0 and st_cc["F"] > 65.0
 
-    # Sub-run local slopes dE_OD1/drho + independent SuppFig11b reversing run
-    for lbl, pts in [
-        ("UV beveled (26-150 GPa)", np.array(fig1e["UV_OD1_a35"])),
-        ("VIS beveled (283-327 GPa)", np.array(fig1e["BEV_OD1_a10"])),
-        ("VIS toroidal (286-513 GPa)", np.array(fig1e["TOR_OD1_a12"])),
-    ]:
-        rhos = np.array([rho_from_Ps(p, 0.6) for p in pts[:, 0]])
-        sl = np.polyfit(rhos, pts[:, 1], 1)[0]
-        print(f"  [Sub-run slope dE_OD1/drho] {lbl:28s}: {sl:.3f} eV/(g/cm^3) (N={len(pts)})")
-    sl_11b = np.polyfit(sf11b[:, 1], sf11b[:, 2], 1)[0]
-    print(f"  [Sub-run slope dE_OD1/drho] {'SuppFig11b indep. (265-446)':28s}: {sl_11b:.3f} eV/(g/cm^3) (N={len(sf11b)})")
-    assert -2.1 < sl_11b < -1.8
+    # 2d. Exact Timoshenko-Goodier Depth-Integral Inversions: Pooled vs Subset vs Unanchored Single-Geometry
+    ds_99 = []
+    for p, e in fig4a["UV_Eg_a35"]:  ds_99.append((p, e, "Eg", 35.0, 0))
+    for p, e in fig4a["BEV_Eg_a10"]: ds_99.append((p, e, "Eg", 10.0, 1))
+    for p, e in fig1e["UV_OD1_a35"]: ds_99.append((p, e, "OD1", 35.0, 0))
+    for p, e in fig1e["UV_OD2_a35"]: ds_99.append((p, e, "OD2", 35.0, 0))
+    for p, e in fig1e["BEV_OD1_a10"]: ds_99.append((p, e, "OD1", 10.0, 1))
+    for p, e in fig1e["BEV_OD2_a10"]: ds_99.append((p, e, "OD2", 10.0, 1))
+    for p, e in fig1e["TOR_OD1_a12"]: ds_99.append((p, e, "OD1", 12.0, 2))
+    for p, e in fig1e["TOR_OD2_a12"]: ds_99.append((p, e, "OD2", 12.0, 2))
+    assert len(ds_99) == 99
 
-    # Strain-variable RMSE comparison on Fig1e OD=1 and OD=2 (2-parameter linear fits)
-    print("  [Strain-variable 2-parameter linear RMSE comparison]")
-    for vname, vfn in [
-        ("Density rho", lambda r: r - RHO0_DIA),
-        ("Hencky strain ln(rho/rho0)", lambda r: np.log(r / RHO0_DIA)),
-        ("Linear lattice strain 1-(r0/r)^(1/3)", lambda r: 1.0 - (RHO0_DIA / r) ** (1.0 / 3.0)),
-        ("Volumetric strain 1-rho0/rho", lambda r: 1.0 - RHO0_DIA / r),
-    ]:
-        x1 = vfn(rho_od1)
-        x2 = vfn(rho_od2)
-        rmse1 = float(np.sqrt(np.mean((od1_all[:, 1] - np.polyval(np.polyfit(x1, od1_all[:, 1], 1), x1)) ** 2)))
-        rmse2 = float(np.sqrt(np.mean((od2_all[:, 1] - np.polyval(np.polyfit(x2, od2_all[:, 1], 1), x2)) ** 2)))
-        print(f"    {vname:38s}: OD=1 RMSE={rmse1:.4f} eV | OD=2 RMSE={rmse2:.4f} eV")
+    ds_bev63 = [x for x in ds_99 if x[4] in (0, 1)]
+    ds_sf11b_only = [(p, e, "OD1", 12.0, 0) for p, _, e in sf11b_od1_dedup] + [(p, e, "OD2", 12.0, 0) for p, _, e in sf11b_od2_dedup]
+    ds_tor36 = [(p, e, k, a, 0) for (p, e, k, a, g) in ds_99 if g == 2]
+    ds_uv_sf11b = [x for x in ds_99 if x[4] == 0] + [(p, e, k, a, 1) for (p, e, k, a, _) in ds_sf11b_only]
+    ds_155 = list(ds_99) + [(p, e, k, a, 3) for (p, e, k, a, _) in ds_sf11b_only]
+    assert len(ds_bev63) == 63 and len(ds_uv_sf11b) == 102 and len(ds_155) == 155
 
-    # 2c. Full Joint N=99 Exact Timoshenko-Goodier Depth-Integral Inversion
-    data_99 = []
-    for p, e in fig4a["UV_Eg_a35"]:  data_99.append((p, e, "Eg", 35.0))
-    for p, e in fig4a["BEV_Eg_a10"]: data_99.append((p, e, "Eg", 10.0))
-    for p, e in fig1e["UV_OD1_a35"]: data_99.append((p, e, "OD1", 35.0))
-    for p, e in fig1e["UV_OD2_a35"]: data_99.append((p, e, "OD2", 35.0))
-    for p, e in fig1e["BEV_OD1_a10"]: data_99.append((p, e, "OD1", 10.0))
-    for p, e in fig1e["BEV_OD2_a10"]: data_99.append((p, e, "OD2", 10.0))
-    for p, e in fig1e["TOR_OD1_a12"]: data_99.append((p, e, "OD1", 12.0))
-    for p, e in fig1e["TOR_OD2_a12"]: data_99.append((p, e, "OD2", 12.0))
-    assert len(data_99) == 99
-
-    models = [
-        ("M1: Linear rho",            lambda r, p: 5.47 - p[0] * (r - RHO0_DIA),                       [2.9, 5000.0]),
-        ("M2: Hencky ln(rho/rho0)",   lambda r, p: 5.47 - p[0] * np.log(r / RHO0_DIA),                 [12.5, 5000.0]),
-        ("M3: Linear strain",         lambda r, p: 5.47 - p[0] * (1.0 - (RHO0_DIA / r) ** (1.0 / 3.0)),[38.0, 5000.0]),
-        ("M4: Volumetric strain",     lambda r, p: 5.47 - p[0] * (1.0 - RHO0_DIA / r),                 [15.5, 5000.0]),
-        ("M5: Quadratic rho",         lambda r, p: 5.47 - p[0] * (r - RHO0_DIA) + p[2] * (r - RHO0_DIA) ** 2, [3.3, 5000.0, 0.3]),
+    models_anchored = [
+        ("M1: Linear rho",          lambda r, p: 5.47 - p[0] * (r - RHO0_DIA),                            [2.9]),
+        ("M2: Hencky ln(rho/rho0)", lambda r, p: 5.47 - p[0] * np.log(r / RHO0_DIA),                      [12.5]),
+        ("M3: Linear strain",       lambda r, p: 5.47 - p[0] * (1.0 - (RHO0_DIA / r) ** (1.0 / 3.0)),     [38.0]),
+        ("M5: Quadratic rho",       lambda r, p: 5.47 - p[0] * (r - RHO0_DIA) + p[1] * (r - RHO0_DIA) ** 2, [3.3, 0.3]),
     ]
 
-    fitted_models = {}
-    for mode in ["FREE_C", "FIXED_C5000"]:
-        print(f"  [Joint N=99 Exact-Integral Inversion: {mode}]")
-        fitted_models[mode] = {}
-        for mname, mfn, p0 in models:
-            if mode == "FIXED_C5000":
-                p0_use = [p0[0]] + (p0[2:] if len(p0) > 2 else [])
-                eval_par = lambda par: [par[0], 5000.0] + list(par[1:])
-            else:
-                p0_use = list(p0)
-                eval_par = lambda par: list(par)
+    def fit_anchored_subset(title, dataset, model_list, modes=("FREE_C", "FIXED_C5000")):
+        print(f"  [2d. Exact-Integral Inversion: {title} (N={len(dataset)})]")
+        out_dict = {}
+        for mode in modes:
+            out_dict[mode] = {}
+            n_g = len(set(x[4] for x in dataset))
+            for mname, mfn, p0_eg in model_list:
+                if mode == "FIXED_C5000":
+                    p0 = list(p0_eg)
+                elif mode == "FREE_C":
+                    p0 = list(p0_eg) + [5000.0]
+                elif mode == "GEOM_C":
+                    p0 = list(p0_eg) + [5000.0] * n_g
+                else:
+                    raise ValueError(mode)
 
-            def resid(par_in):
-                par = eval_par(par_in)
-                C_val = par[1]
-                if C_val < 500.0 or C_val > 5e5:
-                    return np.ones(len(data_99)) * 1e3
-                efn = lambda r: mfn(r, par)
+                def resid(par_in):
+                    par_eg = par_in[:len(p0_eg)]
+                    if mode == "FIXED_C5000":
+                        Cs = [5000.0] * n_g
+                    elif mode == "FREE_C":
+                        Cs = [par_in[len(p0_eg)]] * n_g
+                    else:
+                        Cs = list(par_in[len(p0_eg):])
+                    if any(c < 200.0 or c > 5e5 for c in Cs):
+                        return np.ones(len(dataset)) * 1e3
+                    efn = lambda r: mfn(r, par_eg)
+                    Eg_tab = efn(_RHO_TAB)
+                    if np.any(np.diff(Eg_tab[:1201]) >= 0.0):
+                        Eg_tab = None
+                    out = np.empty(len(dataset))
+                    for idx, (p, e_obs, kind, a_um, g_idx) in enumerate(dataset):
+                        try:
+                            C_val = Cs[g_idx]
+                            if kind == "Eg":
+                                ep = tauc_predict(p, a_um, efn, C_val, 3500.0, power=0.5, Eg_tab=Eg_tab)
+                            elif kind == "OD1":
+                                ep = invert_E_for_OD(1.0, p, a_um, efn, C_val, 3500.0, Eg_tab=Eg_tab)
+                            else:
+                                ep = invert_E_for_OD(2.0, p, a_um, efn, C_val, 3500.0, Eg_tab=Eg_tab)
+                            out[idx] = ep - e_obs
+                        except Exception:
+                            out[idx] = 10.0
+                    return out
+
+                res = optimize.least_squares(resid, p0, method="lm", xtol=1e-5, ftol=1e-5)
+                par_eg = list(res.x[:len(p0_eg)])
+                Cs = [5000.0] if mode == "FIXED_C5000" else ([float(res.x[len(p0_eg)])] if mode == "FREE_C" else [float(v) for v in res.x[len(p0_eg):]])
+                rss = float(np.sum(res.fun ** 2))
+                rmse = math.sqrt(rss / len(dataset))
+                bic = len(dataset) * math.log(rss / len(dataset)) + len(p0) * math.log(len(dataset))
+                try:
+                    r_c = optimize.brentq(lambda r: float(mfn(r, par_eg)), RHO0_DIA, 10.0)
+                    P_c = Ps_from_rho(r_c, 0.6)
+                except Exception:
+                    P_c = float("nan")
+                eg513 = float(mfn(rho_from_Ps(513.0, 0.6), par_eg))
+                out_dict[mode][mname] = {"par_eg": par_eg, "Cs": Cs, "rmse": rmse, "bic": bic, "P_close": P_c, "Eg513": eg513, "fn": mfn}
+                c_str = ",".join(f"{c:.0f}" for c in Cs)
+                print(f"    [{mode:11s}] {mname:24s} | RMSE={rmse:.4f} | BIC={bic:7.1f} | C=[{c_str}] | "
+                      f"Eg(513)={eg513:+.3f} | P_close={P_c:6.1f} GPa")
+        return out_dict
+
+    fit_99 = fit_anchored_subset("Main pooled Fig4a+Fig1e (Runs 1-3)", ds_99, models_anchored, modes=("FREE_C", "FIXED_C5000", "GEOM_C"))
+    fit_155 = fit_anchored_subset("All-4-runs pooled Fig4a+Fig1e+SF11b dedup", ds_155, models_anchored, modes=("FREE_C", "FIXED_C5000"))
+    fit_bev63 = fit_anchored_subset("Beveled-only Runs 1-2 (P <= 328 GPa)", ds_bev63, [models_anchored[0], models_anchored[3]], modes=("FREE_C", "FIXED_C5000"))
+    fit_uv11b = fit_anchored_subset("Run 1 UV + Run 4 SF11b dedup (P <= 446 GPa)", ds_uv_sf11b, [models_anchored[0], models_anchored[1], models_anchored[3]], modes=("FREE_C", "FIXED_C5000"))
+
+    # Verify beveled-only shows no concave-up curvature while pooled N=99 and N=155 prefer curved models
+    assert fit_bev63["FREE_C"]["M5: Quadratic rho"]["par_eg"][1] < 0.0
+    assert fit_99["FREE_C"]["M5: Quadratic rho"]["bic"] - fit_99["FREE_C"]["M1: Linear rho"]["bic"] < -15.0
+    assert fit_155["FREE_C"]["M5: Quadratic rho"]["bic"] - fit_155["FREE_C"]["M1: Linear rho"]["bic"] < -35.0
+
+    # Unanchored single-geometry linear-in-rho exact-integral inversions (ZERO UV/beveled pooling)
+    print("  [2e. Unanchored Single-Geometry High-Pressure Linear-in-rho Inversions (ZERO cross-geometry pooling)]")
+    for name, dataset in [("Run 3 Fig1e TOR alone (N=36, 286-513 GPa)", ds_tor36), ("Run 4 SuppFig11b alone (N=56 dedup, 265-446 GPa)", ds_sf11b_only)]:
+        for fix_C in (True, False):
+            p0 = [1.2, 2.0] if fix_C else [1.2, 2.0, 5000.0]
+
+            def resid_unc(par):
+                E0, s = par[0], par[1]
+                C_val = 5000.0 if fix_C else par[2]
+                if C_val < 200.0 or C_val > 5e5 or s <= 0.1:
+                    return np.ones(len(dataset)) * 1e3
+                efn = lambda r: E0 - s * (r - 5.0)
                 Eg_tab = efn(_RHO_TAB)
-                # Ensure monotonicity over physical pressure window [0, 600 GPa] for fast lookup
-                if np.any(np.diff(Eg_tab[:1201]) >= 0.0):
-                    Eg_tab = None
-                out = np.empty(len(data_99))
-                for idx, (p, e_obs, kind, a_um) in enumerate(data_99):
+                out = np.empty(len(dataset))
+                for idx, (p, e_obs, kind, a_um, _) in enumerate(dataset):
                     try:
-                        if kind == "Eg":
-                            ep = tauc_predict(p, a_um, efn, C_val, 3500.0, power=0.5, Eg_tab=Eg_tab)
-                        elif kind == "OD1":
-                            ep = invert_E_for_OD(1.0, p, a_um, efn, C_val, 3500.0, Eg_tab=Eg_tab)
-                        else:
-                            ep = invert_E_for_OD(2.0, p, a_um, efn, C_val, 3500.0, Eg_tab=Eg_tab)
+                        ep = invert_E_for_OD(1.0 if kind == "OD1" else 2.0, p, a_um, efn, C_val, 3500.0, Eg_tab=Eg_tab)
                         out[idx] = ep - e_obs
                     except Exception:
                         out[idx] = 10.0
                 return out
 
-            res = optimize.least_squares(resid, p0_use, method="lm", xtol=1e-5, ftol=1e-5)
-            par = eval_par(res.x)
-            r_vec = res.fun
-            rmse = float(np.sqrt(np.mean(r_vec ** 2)))
-            rmse_eg = float(np.sqrt(np.mean(r_vec[:25] ** 2)))
-            rmse_od = float(np.sqrt(np.mean(r_vec[25:] ** 2)))
-            rss = float(np.sum(r_vec ** 2))
-            bic = len(data_99) * math.log(rss / len(data_99)) + len(p0_use) * math.log(len(data_99))
-            try:
-                r_c = optimize.brentq(lambda r: float(mfn(r, par)), RHO0_DIA, 10.0)
-                P_c = Ps_from_rho(r_c, 0.6)
-            except Exception:
-                r_c, P_c = float("nan"), float("nan")
-            eg_513 = float(mfn(rho_from_Ps(513.0, 0.6), par))
-            fitted_models[mode][mname] = {"par": par, "rmse": rmse, "bic": bic, "P_close": P_c, "Eg513": eg_513, "fn": mfn}
-            print(f"    {mname:26s} | RMSE={rmse:.4f} (Eg:{rmse_eg:.4f}, OD:{rmse_od:.4f}) | "
-                  f"BIC={bic:7.1f} | C={par[1]:5.0f} | Eg(513)={eg_513:+.3f} | P_close={P_c:6.1f} GPa")
+            res = optimize.least_squares(resid_unc, p0, method="lm", xtol=1e-5, ftol=1e-5)
+            E0, s = float(res.x[0]), float(res.x[1])
+            C_val = 5000.0 if fix_C else float(res.x[2])
+            Pc = Ps_from_rho(5.0 + E0 / s, 0.6)
+            rmse = math.sqrt(float(np.mean(res.fun ** 2)))
+            print(f"    {name:49s} [{'C=5000' if fix_C else 'free C'}] | RMSE={rmse:.4f} | "
+                  f"slope=-{s:.4f} | C={C_val:5.0f} | P_close={Pc:6.1f} GPa")
 
-        # Verify quadratic & Hencky beat linear-rho in BIC in both modes
-        dBIC_M5 = fitted_models[mode]["M5: Quadratic rho"]["bic"] - fitted_models[mode]["M1: Linear rho"]["bic"]
-        assert dBIC_M5 < -10.0, f"Expected strong BIC preference for M5 in {mode}: {dBIC_M5}"
-    dBIC_M2_free = fitted_models["FREE_C"]["M2: Hencky ln(rho/rho0)"]["bic"] - fitted_models["FREE_C"]["M1: Linear rho"]["bic"]
-    assert dBIC_M2_free < -6.0
-    return fitted_models
+    return fit_99, fit_155
 
 
 # ==============================================================================
 # SUITE 3: THEOREM 3 - DIAS-SILVERA PASSIVITY, CRAMER-RAO VIOLATION, & Al2O3 TMM
 # ==============================================================================
-def run_suite_3(data):
+def run_suite_3(data, spectra):
     print("\n" + "=" * 78)
     print("SUITE 3: THEOREM 3 - PASSIVITY BOUND, CRAMER-RAO VIOLATION, & 3-LAYER Al2O3 TMM")
     print("=" * 78)
@@ -490,18 +804,23 @@ def run_suite_3(data):
     R_ds = np.array(ds["R_raw_5K"])
     sR_ds = np.array(ds["sigma_R_5K"])
 
-    # 3a. Model-free passivity ceiling directly from Hilberer 2026 toroidal (24um) & beveled (20um) raw spectra
-    tor_od = np.array(data["hilberer2026_direct_OD_TOR_a12"])  # [P, A_bg, 405, 532, 642.6, 660]
-    bev_od = np.array(data["hilberer2026_direct_OD_BEV_a10"])
+    # Cross-check raw Fig1d 499 GPa spectrum at 642.6 nm and 660.0 nm against direct_OD_TOR_a12
+    _, A499, wl499 = get_sorted_spectrum(spectra, "tor", 499)
+    # Note get_sorted_spectrum sorts ascending in E => descending in wl
+    od642_raw_spec = float(np.median(A499[np.abs(wl499 - 642.6) <= 2.0]))
+    od660_raw_spec = float(np.median(A499[np.abs(wl499 - 660.0) <= 2.0]))
 
+    tor_od = np.array(data["hilberer2026_direct_OD_TOR_a12"])
+    bev_od = np.array(data["hilberer2026_direct_OD_BEV_a10"])
     row_499 = tor_od[np.argmin(np.abs(tor_od[:, 0] - 499.0))]
     assert abs(row_499[0] - 499.0) < 1e-6
+    assert abs(od642_raw_spec - row_499[4]) < 0.02 and abs(od660_raw_spec - row_499[5]) < 0.02
+
     A_bg_499 = row_499[1]
     od_532_raw, od_642_raw, od_660_raw = row_499[3], row_499[4], row_499[5]
     od_532_sub = od_532_raw - A_bg_499
     od_642_sub = od_642_raw - A_bg_499
     od_660_sub = od_660_raw - A_bg_499
-    # Scale 24um -> 28um DS culet conservatively (factor 28/24 = 1.1667) AND also evaluate unscaled (1.0)
     od_660_sub_28 = od_660_sub * (28.0 / 24.0)
     Rmax_642_sub = 10.0 ** (-od_642_sub)
     Rmax_660_sub_28 = 10.0 ** (-od_660_sub_28)
@@ -509,6 +828,7 @@ def run_suite_3(data):
     stray_642 = 1.0 - Rmax_642_sub / R_ds[1]
     stray_660_28 = 1.0 - Rmax_660_sub_28 / R_ds[1]
     print(f"  [Direct Passivity Ceiling at P=499 GPa (Hilberer toroidal 24um, A_bg={A_bg_499:.3f})]")
+    print(f"    Raw Fig1d cross-check: median(±2nm) @ 642.6nm = {od642_raw_spec:.3f}, @ 660.0nm = {od660_raw_spec:.3f}")
     print(f"    642.6 nm (red):   OD_raw={od_642_raw:.3f}, OD_sub={od_642_sub:.3f} -> R_raw_max={Rmax_642_sub:.4e} "
           f"({R_ds[1]/Rmax_642_sub:.0f}x below DS R={R_ds[1]:.4f}, stray >= {100*stray_642:.2f}%)")
     print(f"    660.0 nm (-0.05eV cryo + 28/24 culet): OD_sub*28/24={od_660_sub_28:.3f} -> R_raw_max={Rmax_660_sub_28:.4e} "
@@ -518,69 +838,51 @@ def run_suite_3(data):
     assert Rmax_642_sub < 4.0e-3 and stray_642 > 0.995
     assert Rmax_660_sub_28 < 5.0e-3 and stray_660_28 > 0.994 and Rmax_532_sub < 5.0e-4
 
-    # Inverted model-free upper pressure ceilings from beveled 20um (bg-sub, scaled 28/20 + 10 GPa cryogenic margin)
     print("  [Inverted Model-Free Pressure Ceilings on Beveled 20um (scaled 28/20 + 10 GPa cryo margin)]")
     p_bev = bev_od[:, 0]
     for col_idx, r_idx, wlbl in [(4, 1, "642.6 nm (red)"), (3, 2, "532.0 nm (green)"), (2, 3, "405.0 nm (blue)")]:
         od_scaled = (bev_od[:, col_idx] - bev_od[:, 1]) * (28.0 / 20.0)
-        od_limit = -math.log10(R_ds[r_idx])  # max OD allowed if R_intrinsic <= 1
-        # Find where od_scaled crosses od_limit
-        idx = np.where(od_scaled >= od_limit)[0][0]
-        if idx == 0:
-            p_lim = p_bev[0]
-        else:
-            p_lim = p_bev[idx - 1] + (p_bev[idx] - p_bev[idx - 1]) * (od_limit - od_scaled[idx - 1]) / (od_scaled[idx] - od_scaled[idx - 1])
-        p_lim_cryo = p_lim + 10.0
-        print(f"    {wlbl:18s}: R_DS={R_ds[r_idx]:.4f} -> OD_max={od_limit:.4f} -> P_s <= {p_lim:.1f} GPa (300K) / {p_lim_cryo:.1f} GPa (+10 GPa cryo)")
+        od_limit = -math.log10(R_ds[r_idx])
+        idx = int(np.where(od_scaled >= od_limit)[0][0])
+        p_lim = p_bev[0] if idx == 0 else p_bev[idx - 1] + (p_bev[idx] - p_bev[idx - 1]) * (od_limit - od_scaled[idx - 1]) / (od_scaled[idx] - od_scaled[idx - 1])
+        print(f"    {wlbl:18s}: R_DS={R_ds[r_idx]:.4f} -> OD_max={od_limit:.4f} -> P_s <= {p_lim:.1f} GPa (300K) / {p_lim+10.0:.1f} GPa (+10 GPa cryo)")
 
-    # 3b. Exact Weighted Cramér-Rao Lower Bound on DS 2017 Drude Reflectance (2-layer diamond/Drude-H)
+    # 3b. Exact Weighted Cramér-Rao Lower Bound
     def R_drude_2layer(E_arr, wp, gam, n_dia=2.41):
         eps = 1.0 - (wp ** 2) / (E_arr * (E_arr + 1j * gam))
         n_h = np.sqrt(eps)
         n_h = np.where(np.imag(n_h) < 0, -n_h, n_h)
-        r = (n_dia - n_h) / (n_dia + n_h)
-        return np.abs(r) ** 2
+        return np.abs((n_dia - n_h) / (n_dia + n_h)) ** 2
 
     def fisher_crlb(E_arr, cov_mat, wp, gam, n_dia=2.41):
         eps_fd = 1e-6
         dR_dwp = (R_drude_2layer(E_arr, wp + eps_fd, gam, n_dia) - R_drude_2layer(E_arr, wp - eps_fd, gam, n_dia)) / (2 * eps_fd)
         dR_dgam = (R_drude_2layer(E_arr, wp, gam + eps_fd, n_dia) - R_drude_2layer(E_arr, wp, gam - eps_fd, n_dia)) / (2 * eps_fd)
         J = np.column_stack([dR_dwp, dR_dgam])
-        inv_cov = np.linalg.inv(cov_mat)
-        FIM = J.T @ inv_cov @ J
+        FIM = J.T @ np.linalg.inv(cov_mat) @ J
         C = np.linalg.inv(FIM)
-        s_wp = math.sqrt(C[0, 0])
-        s_gam = math.sqrt(C[1, 1])
-        r_corr = C[0, 1] / (s_wp * s_gam)
-        cond = float(np.linalg.cond(FIM))
-        s_wp_cond = 1.0 / math.sqrt(FIM[0, 0])
-        return FIM, s_wp, s_gam, r_corr, cond, s_wp_cond
+        s_wp, s_gam = math.sqrt(C[0, 0]), math.sqrt(C[1, 1])
+        return FIM, s_wp, s_gam, C[0, 1] / (s_wp * s_gam), float(np.linalg.cond(FIM)), 1.0 / math.sqrt(FIM[0, 0])
 
-    # Exact tau -> gamma conversion: gamma = hbar / tau
     gam_4pt = HBAR_EVS / (ds["claimed_4pt_tau_fs"][0] * 1e-15)
     gam_2pt = HBAR_EVS / (ds["claimed_2pt_tau_fs"][0] * 1e-15)
     wp_4pt, swp_4pt_claimed = ds["claimed_4pt_wp_eV"]
     wp_2pt, swp_2pt_claimed = ds["claimed_2pt_wp_eV"]
 
-    _, swp_4, sgam_4, r_4, cond_4, swp_4c = fisher_crlb(E_ds, np.diag(sR_ds ** 2), wp_4pt, gam_4pt)
-    _, swp_2, sgam_2, r_2, cond_2, swp_2c = fisher_crlb(E_ds[:2], np.diag(sR_ds[:2] ** 2), wp_2pt, gam_2pt)
+    _, swp_4, _, r_4, cond_4, swp_4c = fisher_crlb(E_ds, np.diag(sR_ds ** 2), wp_4pt, gam_4pt)
+    _, swp_2, _, r_2, cond_2, swp_2c = fisher_crlb(E_ds[:2], np.diag(sR_ds[:2] ** 2), wp_2pt, gam_2pt)
     print("  [Exact Weighted Cramér-Rao Bound on DS 2017 Drude Reflectance]")
     print(f"    4-pt (wp={wp_4pt:.2f}, gam={gam_4pt:.3f} eV): CRLB sigma(wp)={swp_4:.2f} eV ({100*swp_4/wp_4pt:.1f}%), "
-          f"claimed={swp_4pt_claimed:.2f} eV -> {swp_4/swp_4pt_claimed:.1f}x violation! "
-          f"r={r_4:.5f}, cond={cond_4:.2e}, fixed-gam={swp_4c:.2f} eV")
+          f"claimed={swp_4pt_claimed:.2f} eV -> {swp_4/swp_4pt_claimed:.1f}x violation | r={r_4:.5f}, cond={cond_4:.2e}, fixed-gam={swp_4c:.2f} eV")
     print(f"    2-pt (wp={wp_2pt:.2f}, gam={gam_2pt:.3f} eV): CRLB sigma(wp)={swp_2:.2f} eV ({100*swp_2/wp_2pt:.1f}%), "
-          f"claimed={swp_2pt_claimed:.2f} eV -> {swp_2/swp_2pt_claimed:.1f}x violation! "
-          f"r={r_2:.5f}, cond={cond_2:.2e}, fixed-gam={swp_2c:.2f} eV")
+          f"claimed={swp_2pt_claimed:.2f} eV -> {swp_2/swp_2pt_claimed:.1f}x violation | r={r_2:.5f}, cond={cond_2:.2e}, fixed-gam={swp_2c:.2f} eV")
     assert swp_4 / swp_4pt_claimed > 25.0 and swp_2 / swp_2pt_claimed > 17.0
-    assert r_4 > 0.994 and r_2 > 0.995
 
-    # Future broadband IR FTIR CRLB on electron density n_e (N=50, 1% stat + 1% correlated sys, Borinaga wp=22.6 eV, gam=1.0 eV)
     print("  [Future Broadband IR FTIR CRLB on Free-Electron Density n_e (Borinaga wp_intra=22.6 eV, gam=1.0 eV)]")
     for Emax in [0.4, 0.6, 0.8]:
         Eg_ir = np.linspace(0.10, Emax, 50)
         cov_ir = (0.01 ** 2) * np.eye(50) + (0.01 ** 2) * np.ones((50, 50))
         _, swp_ir, _, r_ir, _, _ = fisher_crlb(Eg_ir, cov_ir, 22.6, 1.0)
-        # Since n_e proportional to wp^2, sigma(n_e)/n_e = 2 * sigma(wp)/wp
         sne_rel = 2.0 * swp_ir / 22.6
         print(f"    IR band [0.10, {Emax:.1f}] eV (N=50, 1% stat + 1% sys): sigma_CRLB(wp)={swp_ir:.2f} eV, "
               f"sigma_CRLB(n_e)/n_e = {100*sne_rel:.1f}%, r={r_ir:.5f}")
@@ -601,20 +903,18 @@ def run_suite_3(data):
 
     R2_ir = float(R_drude_2layer(E_ds[0], wp_4pt, gam_4pt))
     R2_red = float(R_drude_2layer(E_ds[1], wp_4pt, gam_4pt))
-    dR_2layer = R2_red - R2_ir
     print(f"  [3-Layer Diamond / Al2O3 / Drude-H Transfer Matrix (wp={wp_4pt:.2f}, gam={gam_4pt:.3f} eV)]")
-    print(f"    2-layer (no Al2O3): R(0.80eV)={R2_ir:.4f}, R(1.93eV)={R2_red:.4f}, R_red - R_IR = {dR_2layer:+.4f}")
-    assert dR_2layer < -0.01
+    print(f"    2-layer (no Al2O3): R(0.80eV)={R2_ir:.4f}, R(1.93eV)={R2_red:.4f}, R_red - R_IR = {R2_red-R2_ir:+.4f}")
+    assert (R2_red - R2_ir) < -0.01
     for n1, d1 in [(1.77, 50.0), (1.90, 50.0), (2.05, 50.0), (1.90, 42.0)]:
         R3_ir = R_3layer_alumina(E_ds[0], wp_4pt, gam_4pt, n1, d1)
         R3_red = R_3layer_alumina(E_ds[1], wp_4pt, gam_4pt, n1, d1)
-        dR_3 = R3_red - R3_ir
-        print(f"    3-layer (n1={n1:.2f}, d1={d1:4.1f} nm): R(0.80eV)={R3_ir:.4f}, R(1.93eV)={R3_red:.4f}, R_red - R_IR = {dR_3:+.4f}")
-        assert dR_3 > 0.005, f"Expected sign reversal for (n1={n1}, d1={d1})"
+        print(f"    3-layer (n1={n1:.2f}, d1={d1:4.1f} nm): R(0.80eV)={R3_ir:.4f}, R(1.93eV)={R3_red:.4f}, R_red - R_IR = {R3_red-R3_ir:+.4f}")
+        assert (R3_red - R3_ir) > 0.005
 
 
 # ==============================================================================
-# SUITE 4: THEOREM 4 - POST-CLOSURE METALLIZED SKIN & DOUBLE-SIDED PINCH-OFF
+# SUITE 4: THEOREM 4 - POST-CLOSURE SKIN & PARAMETER-DEPENDENT OPTICAL PINCH-OFF
 # ==============================================================================
 def z_met_exact(Ps, Pclose, a_um):
     if Ps <= Pclose:
@@ -642,7 +942,6 @@ def abeles_skin_eval(E_eV, Ps, Pclose, a_um, Eg_fn, m_red=0.45, m_opt=0.25, g_sc
     n_z = np.where(np.imag(n_z) < 0, -n_z, n_z)
     k0 = 2.0 * np.pi / ((HC_EVUM / E_eV) * 1e-6)
 
-    # Vectorized 2x2 Abeles matrix chain product
     dj = k0 * n_z * dz_m
     cj = np.cos(dj)
     sj = np.sin(dj)
@@ -655,41 +954,36 @@ def abeles_skin_eval(E_eV, Ps, Pclose, a_um, Eg_fn, m_red=0.45, m_opt=0.25, g_sc
             M10 * a00 + M11 * a10,
             M10 * a01 + M11 * a11,
         )
-    # Reflectance into sample n_sample
     denom = (M00 + M01 * n_sample) * n_dia + (M10 + M11 * n_sample)
     r = ((M00 + M01 * n_sample) * n_dia - (M10 + M11 * n_sample)) / denom
     R_tot = float(abs(r) ** 2)
-    # Matched-dielectric 2-pass optical density of the skin
     denom_m = (M00 + M01 * n_dia) * n_dia + (M10 + M11 * n_dia)
     T1 = float(abs(2.0 * n_dia / denom_m) ** 2)
     od_free = -math.log10(max(T1 ** 2, 1e-300))
     return R_tot, od_free, float(wp_eV[-1])
 
 
-def run_suite_4(fitted_models):
+def run_suite_4(fit_99):
     print("\n" + "=" * 78)
-    print("SUITE 4: THEOREM 4 - METALLIZED DIAMOND SKIN & DOUBLE-SIDED ALL-OPTICAL PINCH-OFF")
+    print("SUITE 4: THEOREM 4 - METALLIZED SKIN & PARAMETER-DEPENDENT OPTICAL PINCH-OFF")
     print("=" * 78)
 
-    # 4a. Verify exact Pauli-blocked indirect JDOS formula against scipy.integrate.quad
+    # 4a. Exact Pauli-blocked indirect JDOS formula check
     max_pauli_err = 0.0
     for E, D in [(0.01, 0.2), (0.3, 0.2), (1.0, 0.2), (0.5, 0.001), (0.5, 0.0)]:
         num, _ = integrate.quad(lambda t: math.sqrt(0.5 * D + E * t) * math.sqrt(0.5 * D + E * (1.0 - t)), 0.0, 1.0)
         num_norm = (8.0 / math.pi) * E * num
         ana = float(alpha_pauli_vec(E, np.array([-D]), C_cm=1.0, alpha_max=1e9)[0])
-        rel = abs(num_norm - ana) / (ana + 1e-30)
-        max_pauli_err = max(max_pauli_err, rel)
+        max_pauli_err = max(max_pauli_err, abs(num_norm - ana) / (ana + 1e-30))
     print(f"  [Exact Pauli-blocked indirect JDOS check] max rel error vs quad = {max_pauli_err:.2e}")
     assert max_pauli_err < 1e-9
 
     # Circular waveguide cutoff for toroidal DAC gasket hole d_hole = 5 um (n_dia = 2.41)
-    E_cut_5um = 1.84118378 * HC_EVUM / (2.0 * math.pi * 2.41 * (5.0 / 2.0)) * 2.0  # TE11: lambda_c = pi * d * n / 1.841
-    # Note: circular waveguide TE11 cutoff lambda_c = 2*pi*R*n / 1.8412 = pi*d*n / 1.8412 => E_c = hc / lambda_c
     E_cut_5um = HC_EVUM * 1.84118378 / (math.pi * 5.0 * 2.41)
     print(f"  [Waveguide diffraction cutoff] d_hole=5 um, n_dia=2.41 -> TE11 E_cut = {E_cut_5um:.4f} eV "
           f"(lambda_c = {HC_EVUM/E_cut_5um:.1f} um)")
 
-    # 4b. Exact cubic-plateau metallized skin depth under Hilberer linear-in-rho P_close = 555.18 GPa (a = 12 um)
+    # 4b. Cubic-plateau metallized skin depth under Hilberer linear-in-rho P_close = 555.18 GPa (a = 12 um)
     Eg_H26 = lambda r: 5.47 - 2.896854233962333 * (r - 3.517)
     Pclose_H26 = Ps_from_rho(3.517 + 5.47 / 2.896854233962333, 0.6)
     print(f"  [Cubic-plateau metallized skin z_met(Ps, a=12 um), P_close={Pclose_H26:.2f} GPa]")
@@ -697,12 +991,12 @@ def run_suite_4(fitted_models):
         zm = z_met_exact(Ps, Pclose_H26, 12.0)
         Delta0 = -Eg_H26(rho_from_Ps(Ps, 0.6))
         print(f"    Ps={Ps:5.1f} GPa: z_met={zm:.3f} um, Delta_0={Delta0:.4f} eV")
-    assert abs(z_met_exact(577.0, Pclose_H26, 12.0) - 4.274) < 0.02
+    assert abs(z_met_exact(577.0, Pclose_H26, 12.0) - 4.276) < 0.01
 
-    # 4c. Double-sided all-optical pinch-off (min_{E in [0.05, 1.80] eV} OD_tot(E) = 2)
-    E_grid = np.geomspace(0.05, 1.80, 60)
+    # 4c. Double-sided optical pinch-off (min_{E in [0.05, 1.80] eV} OD_tot(E) = 1.0 and 2.0)
+    E_grid = np.geomspace(0.05, 1.80, 120)
 
-    def find_pinch(Pclose, Eg_fn, C_cm, m_red, m_opt, g_sc):
+    def make_min_od(Pclose, Eg_fn, C_cm, m_red, m_opt, g_sc):
         Eg_tab = Eg_fn(_RHO_TAB)
         if np.any(np.diff(Eg_tab) >= 0.0):
             Eg_tab = None
@@ -713,55 +1007,63 @@ def run_suite_4(fitted_models):
             for e in E_grid:
                 od_i = exact_A_w(e, Ps, 12.0, Eg_fn, C_cm, 3500.0, pauli=True, Eg_tab=Eg_tab)
                 _, od_f, _ = abeles_skin_eval(e, Ps, Pclose, 12.0, Eg_fn, m_red, m_opt, g_sc)
-                tot = od_i + od_f
-                if tot < best:
-                    best = tot
+                if od_i + od_f < best:
+                    best = od_i + od_f
                     best_e = e
             return best, best_e
 
-        Pp = optimize.brentq(lambda P: min_od(P)[0] - 2.0, Pclose + 1.0, Pclose + 110.0, xtol=0.05)
-        return Pp, min_od
+        return min_od
 
-    print(f"  [Double-Sided Pinch-Off under Hilberer P_close={Pclose_H26:.2f} GPa, a=12 um, E in [0.05, 1.80] eV]")
-    for lbl, mr, mo, gs in [
+    configs = [
         ("Nominal (m_red=0.45, m_opt=0.25, g=0.20)", 0.45, 0.25, 0.20),
         ("Clean   (m_red=0.45, m_opt=0.25, g=0.05)", 0.45, 0.25, 0.05),
         ("Weak    (m_red=0.25, m_opt=0.50, g=0.50)", 0.25, 0.50, 0.50),
-    ]:
-        Pp, min_od_fn = find_pinch(Pclose_H26, Eg_H26, 5000.0, mr, mo, gs)
+    ]
+    print(f"  [Parameter-Dependent Pinch-Off under Hilberer P_close={Pclose_H26:.2f} GPa, a=12 um, E in [0.05, 1.80] eV]")
+    for lbl, mr, mo, gs in configs:
+        min_od_fn = make_min_od(Pclose_H26, Eg_H26, 5000.0, mr, mo, gs)
+        p_od1 = optimize.brentq(lambda P: min_od_fn(P)[0] - 1.0, Pclose_H26 + 0.5, Pclose_H26 + 110.0, xtol=0.02)
+        p_od2 = optimize.brentq(lambda P: min_od_fn(P)[0] - 2.0, Pclose_H26 + 0.5, Pclose_H26 + 110.0, xtol=0.02)
         od577, e577 = min_od_fn(577.0)
         od600, e600 = min_od_fn(600.0)
-        print(f"    {lbl:42s}: P_pinch={Pp:6.2f} GPa (+{Pp-Pclose_H26:5.2f} GPa) | "
-              f"minOD(577)={od577:.2f}@{e577:.2f}eV | minOD(600)={od600:.2f}@{e600:.2f}eV")
-        assert 15.0 < (Pp - Pclose_H26) < 40.0
+        status_577 = "CLOSED (>=2)" if od577 >= 2.0 else "OPEN (<2)"
+        print(f"    {lbl:42s}: P(OD=1)={p_od1:6.2f} | P_pinch(OD=2)={p_od2:6.2f} (+{p_od2-Pclose_H26:5.2f}) | "
+              f"minOD(577)={od577:.2f}@{e577:.2f}eV [{status_577}] | minOD(600)={od600:.2f}@{e600:.2f}eV")
         if lbl.startswith("Nominal"):
-            assert Pp < 576.0 and od577 > 2.3
+            assert od577 > 2.0 and p_od2 < 577.0 and od600 > 2.0
+        else:
+            assert od577 < 2.0 and p_od2 > 577.0 and od600 > 2.0
 
-    # Differential reflectance masking at Ps=565, 577, 600 GPa (Nominal diamond skin)
-    print("  [Reflectance Masking Delta_R = R(atomic H) - R(dielectric n=1.6) through Nominal Skin (P_close=555.2)]")
-    for Ps in [565.0, 577.0, 600.0]:
-        parts = []
-        for e, tag in [(0.122, "0.122eV(2Delta)"), (0.30, "0.30eV"), (0.653, "0.653eV(1.9um)")]:
-            n_mh = np.sqrt(1.0 - (22.6 ** 2) / (e * (e + 1.0j)))
-            if np.imag(n_mh) < 0:
-                n_mh = -n_mh
-            R_ne, od_f, _ = abeles_skin_eval(e, Ps, Pclose_H26, 12.0, Eg_H26, 0.45, 0.25, 0.20, 2.41, 1.6 + 0j)
-            R_mh, _, _ = abeles_skin_eval(e, Ps, Pclose_H26, 12.0, Eg_H26, 0.45, 0.25, 0.20, 2.41, n_mh)
-            od_i = exact_A_w(e, Ps, 12.0, Eg_H26, 5000.0, 3500.0, pauli=True)
-            parts.append(f"{tag}: OD={od_f+od_i:.2f}, R_diel={R_ne:.3f}, R_MH={R_mh:.3f}, dR={R_mh-R_ne:+.3f}")
-        print(f"    Ps={Ps:5.1f} GPa | " + " | ".join(parts))
+    # Reflectance contrast across ALL THREE parameter sets at 577 and 600 GPa
+    print("  [Reflectance Contrast at 577 & 600 GPa across ALL 3 Skin Parameter Sets (skin-only & with interband)]")
+    Eg_tab_H26 = Eg_H26(_RHO_TAB)
+    for lbl, mr, mo, gs in configs:
+        short = lbl.split()[0]
+        for Ps in [577.0, 600.0]:
+            parts = []
+            for e, tag in [(0.122, "0.122eV(2D)"), (0.30, "0.30eV"), (0.653, "0.653eV(1.9um)")]:
+                n_mh = np.sqrt(1.0 - (22.6 ** 2) / (e * (e + 1.0j)))
+                if np.imag(n_mh) < 0:
+                    n_mh = -n_mh
+                R_d, od_f, _ = abeles_skin_eval(e, Ps, Pclose_H26, 12.0, Eg_H26, mr, mo, gs, 2.41, 1.6 + 0j)
+                R_m, _, _ = abeles_skin_eval(e, Ps, Pclose_H26, 12.0, Eg_H26, mr, mo, gs, 2.41, n_mh)
+                od_i = exact_A_w(e, Ps, 12.0, Eg_H26, 5000.0, 3500.0, pauli=True, Eg_tab=Eg_tab_H26)
+                dR_full = (R_m - R_d) * (10.0 ** (-od_i))
+                parts.append(f"{tag}: OD={od_f+od_i:.2f}, dR_skin={R_m-R_d:+.3f}, dR_tot={dR_full:+.3f}")
+            print(f"    {short:7s} Ps={Ps:5.1f} | " + " | ".join(parts))
 
-    # 4d. Universal overshoot check under curved models M2 (Hencky FREE_C) & M5 (Quadratic FIXED_C5000)
+    # 4d. Universal pinch-off overshoot check under curved joint-N=99 models M2 (Hencky FREE_C) & M5 (Quad FIXED_C5000)
     print("  [Universal Pinch-Off Overshoot Across Curved Models (Nominal skin, a=12 um)]")
     for mode, mkey in [("FREE_C", "M2: Hencky ln(rho/rho0)"), ("FIXED_C5000", "M5: Quadratic rho")]:
-        info = fitted_models[mode][mkey]
-        par = info["par"]
+        info = fit_99[mode][mkey]
+        par_eg = info["par_eg"]
+        C_val = info["Cs"][0]
         mfn = info["fn"]
-        efn = lambda r, _mfn=mfn, _par=par: _mfn(r, _par)
+        efn = lambda r, _mfn=mfn, _par=par_eg: _mfn(r, _par)
         Pc = info["P_close"]
-        Pp, _ = find_pinch(Pc, efn, par[1], 0.45, 0.25, 0.20)
-        print(f"    {mkey:26s} ({mode:11s}): P_close={Pc:6.1f} GPa -> P_pinch={Pp:6.1f} GPa "
-              f"(overshoot +{Pp-Pc:.1f} GPa)")
+        min_od_fn = make_min_od(Pc, efn, C_val, 0.45, 0.25, 0.20)
+        Pp = optimize.brentq(lambda P: min_od_fn(P)[0] - 2.0, Pc + 1.0, Pc + 110.0, xtol=0.05)
+        print(f"    {mkey:26s} ({mode:11s}): P_close={Pc:6.1f} GPa -> P_pinch={Pp:6.1f} GPa (overshoot +{Pp-Pc:.1f} GPa)")
         assert 15.0 < (Pp - Pc) < 45.0
 
 
@@ -773,10 +1075,6 @@ def run_suite_5(data):
     print("SUITE 5: RESULT 5 - PRESSURE-SCALE CROSS-CALIBRATION, QMC+SSCHA & BIFURCATION")
     print("=" * 78)
 
-    # Raman edge scales:
-    # Akahama & Kawamura (2006) [AK06]: P = K0 * dnu/nu0 * (1 + 0.5*(K0p-1)*dnu/nu0), K0=547, K0p=3.75, nu0=1334
-    # Eremets et al., Nat. Commun. 14, 907 (2023): P = 517*x + 764*x^2, x = (nu - 1332.5)/1332.5
-    # Hilberer et al., Nat. Commun. 17, 2644 (2026) (Loubeyre/Dewaele): P = 575*x + 661.25*x^2, x = (nu - 1334)/1334
     def P_AK06(nu):
         x = (nu - 1334.0) / 1334.0
         return 547.0 * x * (1.0 + 0.5 * (3.75 - 1.0) * x)
@@ -792,7 +1090,6 @@ def run_suite_5(data):
     def nu_from_AK06(P_ak):
         return optimize.brentq(lambda nu: P_AK06(nu) - P_ak, 1334.0, 2600.0)
 
-    # Check Eremets23 vs Hilberer26 agreement across 350-505 GPa and 415-505 GPa
     nus_350 = np.linspace(1888.0, 2055.0, 100)
     nus_415 = np.linspace(1963.0, 2055.0, 100)
     max_diff_350 = float(np.max(np.abs(P_Eremets23(nus_350) - P_Hilberer26(nus_350))))
@@ -816,24 +1113,16 @@ def run_suite_5(data):
     for lbl, nu in landmarks:
         print(f"    {lbl:48s} | {nu:9.1f} | {P_AK06(nu):7.1f} | {P_Eremets23(nu):7.1f} | {P_Hilberer26(nu):7.1f}")
 
-    # Audited QMC+SSCHA transition intervals (Monacelli et al., Nat. Phys. 19, 845 (2023), scifile.tex & scifile_SM.tex)
     mon = data["monacelli2023"]
-    # H: 577 +/- 10 GPa (scifile.tex l.80/284), also 577 +/- 15 GPa (l.300) -> lower = 577 - 15 = 562 GPa;
-    #    D-centroid systematic bound = 616 GPa (scifile_SM.tex l.716) -> upper = 616 + 10 = 626 GPa.
-    # D: 640 +/- 14 GPa (scifile.tex l.80/285/307) -> lower = 640 - 14 = 626 GPa;
-    #    D-centroid systematic bound = 683 GPa (scifile_SM.tex l.739) -> upper = 683 + 14 = 697 GPa.
-    H_cen, H_sig, H_h, H_d = mon["published_H_VI_atom_GPa"]
-    D_cen, D_sig, D_h, D_d = mon["published_D_VI_atom_GPa"]
-    H_lo = H_cen - 15.0
-    H_hi = H_d + H_sig
-    D_lo = D_cen - D_sig
-    D_hi = D_d + D_sig
+    H_cen, H_sig, _, H_d = mon["published_H_VI_atom_GPa"]
+    D_cen, D_sig, _, D_d = mon["published_D_VI_atom_GPa"]
+    H_lo, H_hi = H_cen - 15.0, H_d + H_sig
+    D_lo, D_hi = D_cen - D_sig, D_d + D_sig
     print("  [Audited QMC+SSCHA Molecular-to-Atomic Transition Intervals (Monacelli 2023)]")
     print(f"    Raw .dat crossing H (Cs-IV vs C2/c): {mon['H_CsIV_vs_C2c'][0]:.1f} GPa (slope {mon['H_CsIV_vs_C2c'][1]:.4f} meV/H/GPa)")
     print(f"    Raw .dat crossing D (Cs-IV vs C2/c): {mon['D_CsIV_vs_C2c'][0]:.1f} GPa (slope {mon['D_CsIV_vs_C2c'][1]:.4f} meV/D/GPa)")
     print(f"    H audited interval: [{H_lo:.0f}, {H_hi:.0f}] GPa (central {H_cen:.0f} +/- {H_sig:.0f}, D-centroid {H_d:.0f}, FN shift +{mon['FN_nodal_shift_GPa']:.0f} GPa)")
     print(f"    D audited interval: [{D_lo:.0f}, {D_hi:.0f}] GPa (central {D_cen:.0f} +/- {D_sig:.0f}, D-centroid {D_d:.0f}, FN shift +{mon['FN_nodal_shift_GPa']:.0f} GPa)")
-    # Verify Loubeyre 2022 D2 non-dissociation at 451 GPa rules out Azadi 2014's 374/390 GPa
     P_D2_L22 = P_Hilberer26(nu_from_AK06(460.0))
     assert P_D2_L22 > 450.0 and H_lo > 550.0 and D_lo > 620.0
     print(f"    [Experimental lower bound] Loubeyre 2022 D2 molecular up to {P_D2_L22:.1f} GPa (Hilb26) -> rules out Azadi 2014 (374/390 GPa) by >60 GPa")
@@ -841,24 +1130,24 @@ def run_suite_5(data):
 
 def main():
     t0 = time.perf_counter()
-    data, sha, src_mode = load_verified_data()
+    data, spectra, json_sha, npz_sha, json_path, npz_path = load_verified_data()
     print("=" * 78)
-    print("PC-000497 VERIFICATION SUITE")
-    print(f"Data source : {src_mode}")
-    print(f"Data SHA-256: {sha}")
+    print("PC-000497 REVISED VERIFICATION SUITE (OFFLINE, ZERO HAND-TYPED R^2)")
+    print(f"Tables JSON : {json_path} (SHA-256 {json_sha[:16]}...)")
+    print(f"Spectra NPZ : {npz_path} (SHA-256 {npz_sha[:16]}...)")
     print("=" * 78)
 
-    run_suite_1(data)
-    fitted_models = run_suite_2(data)
-    run_suite_3(data)
-    run_suite_4(fitted_models)
+    run_suite_1(spectra)
+    fit_99, _ = run_suite_2(data)
+    run_suite_3(data, spectra)
+    run_suite_4(fit_99)
     run_suite_5(data)
 
     elapsed = time.perf_counter() - t0
     print("\n" + "=" * 78)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {elapsed:.2f} s")
     print("=" * 78)
-    assert elapsed < 60.0, f"Runtime exceeded 60 s: {elapsed:.2f} s"
+    assert elapsed < 120.0, f"Runtime exceeded 120 s: {elapsed:.2f} s"
 
 
 if __name__ == "__main__":

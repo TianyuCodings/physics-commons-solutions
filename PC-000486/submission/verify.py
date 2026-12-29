@@ -3,9 +3,11 @@
 Verification script for Physics Commons Problem PC-000486 (PC-486):
   "Sources of residual nonequilibrium quasiparticles in superconducting qubits"
 
+Revision addressing Reviewers' Requests 1 and 2 on Issue #11571.
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
 Reproduces every theorem check, bound, numerical convergence test, dataset re-analysis,
-and regime-map number reported in SOLUTION.md, exiting 0 iff all assertions pass.
+consistent Vepsalainen parameter audit, Chang-Lin conditional feasibility map,
+and regime-map number reported in SOLUTION.md and CHANGES.md, exiting 0 iff all assertions pass.
 """
 import time
 import numpy as np
@@ -21,13 +23,14 @@ HBAR_EVS = H_EVS / (2.0 * np.pi) # Reduced Planck constant [eV s]
 KB_EVK = 8.617333262e-5          # Boltzmann constant [eV / K]
 E_CHARGE = 1.602176634e-19       # Elementary charge [J / eV]
 
-R_AL_20NS = 1.0 / 20e-9          # 5.0e7 s^-1 (Martinis 2021 / Anthony-Petersen 2024)
-R_AL_88NS = 1.0 / 88e-9          # 1.136e7 s^-1 (Kurilovich et al. 2025, Willow)
+R_AL_20NS = 1.0 / 20e-9          # 5.0e7 s^-1 (Martinis 2021 / Anthony-Petersen 2024 / Chang 2025)
+R_AL_88NS = 1.0 / 88e-9          # 1.136e7 s^-1 (Kurilovich et al. 2025, Willow Al/Si)
+R_AL_170NS = 1.0 / 170e-9        # 5.882e6 s^-1 (Wang et al. 2014 Device B1, Al/sapphire)
 R0_AL_BARE = 43.6 / 400e-9       # 1.09e8 s^-1 (Lenander 2011 App. D, tau_0 = 400 ns)
 TAU_PB_AL = 0.26e-9              # Al 2*Delta phonon pair-breaking time [s] (Kaplan 1976)
 DELTA_AL_STD = 180e-6            # Standard thin-film Al gap [eV]
 DELTA_AL_LIN = 186.5e-6          # Measured Al gap in Lin et al. 2026 (Tc = 1.23 K) [eV]
-NCP_AL = 4.0e6                   # Cooper-pair density in Al [um^-3] (Wang 2014 / Martinis 2021)
+NCP_AL = 4.0e6                   # Cooper-pair density in Al [um^-3] (Wang 2014 / Vepsalainen 2020)
 
 
 # ==============================================================================
@@ -50,14 +53,10 @@ def _eval_Ik_quad(alpha, z, k, epsrel=1e-12):
     Machine-precision evaluation of
       I_k(alpha, z) = int_0^inf u^(alpha - 1 + k) (1 + u)^(-alpha - 1) exp(-z u) du
                     = z^(-(alpha + k)) * int_0^inf w^(p - 1) (1 + w/z)^(-alpha - 1) exp(-w) dw,
-    where p = alpha + k and w = z*u. Scaling out z puts the exponential cutoff at w ~ 1
-    regardless of z in (1e-12, 1e12)! Splitting at w = w_peak (and using v = p*ln(w) on
-    (0, w_split] where w^(p-1) dw = (1/p) e^v dv) guarantees 14-digit accuracy for all (alpha, z).
+    where p = alpha + k and w = z*u.
     Returns (log_shift, scaled_integral) such that I_k = scaled_integral * exp(log_shift).
     """
     p = alpha + k
-    # Exact peak of log(w^p (1 + w/z)^(-alpha-1) exp(-w)) over t = ln w:
-    # p - (alpha + 1)*(w/z)/(1 + w/z) - w = 0 => w^2 + (z + 1 - k)*w - p*z = 0
     b = z + 1.0 - k
     w_peak = (-b + np.sqrt(b * b + 4.0 * p * z)) / 2.0
     t_peak = np.log(max(w_peak, 1e-300))
@@ -69,10 +68,6 @@ def _eval_Ik_quad(alpha, z, k, epsrel=1e-12):
         return p * t - (alpha + 1.0) * lp - w
 
     shift = log_f_t(t_peak)
-    # Split at w_split = max(w_peak, 1.0) if t_peak > 0 else w_split = 1.0 (in t: t_split = max(0.0, t_peak))
-    # Actually splitting right at t_split = t_peak is optimal:
-    #   Part 1: t in (-inf, t_peak] via v = p*(t - t_peak) in (-inf, 0] -> w^(p-1) dw = (w_peak^p / p) e^v dv
-    #   Part 2: t in [t_peak, t_hi] directly in t (super-exponential decay exp(-e^t)!)
     v_lo = -45.0
 
     def f1(v):
@@ -83,7 +78,6 @@ def _eval_Ik_quad(alpha, z, k, epsrel=1e-12):
         arg = p * t - (alpha + 1.0) * lp - w - shift
         return (1.0 / p) * np.exp(arg) if arg > -700.0 else 0.0
 
-    # Breakpoints in v: boundary layer width O(p) near v=0 and w~z if below w_peak
     v_z = p * (np.log(z) - t_peak)
     pts1 = sorted(set(v for v in (v_z, -20.0 * p, -5.0 * p, -1.0 * p) if v_lo < v < 0.0)) or None
     val1, _ = integrate.quad(f1, v_lo, 0.0, points=pts1, epsabs=1e-15, epsrel=epsrel, limit=250)
@@ -343,7 +337,6 @@ def run_suite_1():
             R_AL_20NS, s_val, 0.0, [{"lam": 5.0, "qbar": qbar_pl, "E_ln": E_ln_powerlaw(qmin, qmax, eta)}]
         )
         z_ub = (xmc - xub) / semc
-        z_lb = (xlb - xmc) / semc
         assert xlb <= xmc + 4.0 * semc and xmc - 4.0 * semc <= xub
         print(
             f"  Power-law(eta=2.5) s={s_val:5.0f} | MC={xmc:.5e}+/-{semc:.1e} "
@@ -367,7 +360,6 @@ def run_suite_1():
         )
         mc_ses.append(se_c)
         print(f"    MC N={nj:7d}: rel_err={abs(xm_c-x_ex_mc)/x_ex_mc:.2e}, rel_SE={se_c/x_ex_mc:.2e}")
-    # Verify SE drops ~ sqrt(40) ~ 6.3x from N=1e4 to N=4e5
     assert mc_ses[0] / mc_ses[2] > 4.0, "MC SE did not scale as N^-1/2"
     print("  SUITE 1 PASSED.\n")
 
@@ -407,14 +399,12 @@ def run_suite_2():
         assert abs(rel) < 5e-5, f"2D RT reduction diff too large: {rel}"
         print(f"  2D RT tau_es={tau_es_ns:5.1f} ns (r_eff=1/{1e9/r_eff:6.1f} ns): fl_2D={fl_2d:.6e} fl_1D={fl_1d:.6e} rel={rel:+.2e}")
 
-    # ODE rtol & grid convergence on tau_es = 10 ns
     f_c1 = solve_2d_rt(10e-9, rtol=1e-7, n_pts=1000)
     f_c2 = solve_2d_rt(10e-9, rtol=1e-10, n_pts=4000)
     f_c3 = solve_2d_rt(10e-9, rtol=1e-12, n_pts=8000)
     assert abs(f_c2 - f_c3) / f_c3 < 1e-5
     print(f"  2D RT convergence: |1k-8k|/8k = {abs(f_c1-f_c3)/f_c3:.2e}, |4k-8k|/8k = {abs(f_c2-f_c3)/f_c3:.2e}")
 
-    # Finite substrate phonon delivery duration tau_sub
     print("\n  [Finite substrate phonon delivery duration tau_sub (q=1e-5, r=(20ns)^-1, s=1kHz)]")
     fl_inst = (1.0 / R_AL_20NS) * np.log1p(R_AL_20NS * q_init / s_test)
     for tau_us in [1.0, 10.0, 50.0, 200.0, 1000.0]:
@@ -434,14 +424,10 @@ def run_suite_2():
 
 
 # ==============================================================================
-# SUITE 3: EXACT Z2 PARITY SATURATION, PSD vs TM SPLITTING, 4-OBSERVABLE TABLE
+# SUITE 3: EXACT Z2 PARITY SATURATION, PSD vs TM SPLITTING, s-LOCALIZATION CROSSOVER
 # ==============================================================================
 def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace=400.0, n_traces=160, seed=77):
-    """
-    Fast, 100% exact continuous-time Cox process driven by Riccati PDMP (g_st=0, s>0).
-    Uses exact event-to-event evolution while accumulating bin fluences in NumPy (zero bin-loop overhead
-    when no burst is active, exact handling of any overlapping bursts!).
-    """
+    """Exact continuous-time Cox process driven by Riccati PDMP (g_st=0, s>0)."""
     rng = np.random.default_rng(seed)
     n_steps = int(round(T_trace / dt_samp))
     freqs = np.fft.rfftfreq(n_steps, d=dt_samp)
@@ -449,7 +435,6 @@ def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace
     n_flips = 0
     n_total = 0
 
-    # Active burst tail cutoff: where gamma_p * x(t) * dt_samp < 1e-11
     t_cut = max(25.0 / s, (1.0 / s) * np.log(max(gamma_p * q0 * dt_samp / 1e-11, 10.0)))
     n_cut_bins = int(np.ceil(t_cut / dt_samp)) + 2
 
@@ -457,18 +442,13 @@ def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace
         t_burn = min(t_cut, 20.0)
         n_b = rng.poisson(lam * (T_trace + t_burn))
         t_bursts = np.sort(rng.uniform(-t_burn, T_trace, size=n_b))
-
-        # Exact bin-integrated fluence phi_bins[k] = gamma_st * dt_samp + gamma_p * int_{k*dt}^{(k+1)*dt} x(t) dt
         phi_bins = np.full(n_steps, gamma_st * dt_samp, dtype=float)
 
-        # Walk through bursts; whenever a burst starts, evolve exact Riccati x(t) bin-by-bin until x decays < 1e-18
-        # or until the next burst arrives! Because bursts are sparse, we only touch ~n_b * n_cut_bins bins total!
         x = 0.0
         t_cur = -t_burn
         b_idx = 0
         while b_idx < n_b:
             tb = float(t_bursts[b_idx])
-            # Advance from t_cur to tb across affected bins if x > 0
             if x > 0.0:
                 k_start = max(0, int(np.floor(t_cur / dt_samp)))
                 k_end = min(n_steps, int(np.floor(tb / dt_samp)) + 1)
@@ -487,7 +467,6 @@ def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace
                     if x * gamma_p * dt_samp < 1e-12:
                         x = 0.0
                         break
-                # If burst tb is after T_trace or x still > 0 before t=0
                 if x > 0.0 and tb > t_cur:
                     dt = tb - t_cur
                     arg = s * dt
@@ -498,7 +477,6 @@ def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace
             t_cur = tb
             b_idx += 1
 
-        # Decay tail after the last burst up to T_trace
         if x > 0.0 and t_cur < T_trace:
             k_start = max(0, int(np.floor(t_cur / dt_samp)))
             k_end = min(n_steps, k_start + n_cut_bins)
@@ -517,13 +495,11 @@ def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace
                 if x * gamma_p * dt_samp < 1e-12:
                     break
 
-        # Sample exact parity sequence in vectorized NumPy
         p_flips = 0.5 * (-np.expm1(-2.0 * phi_bins))
         flips = rng.random(n_steps) < p_flips
         n_flips += int(flips.sum())
         n_total += n_steps
         init_sign = 1.0 if rng.random() < 0.5 else -1.0
-        # P[k] is parity at start of bin k; flip k occurs during bin k -> changes P[k+1]
         cum_flips = np.empty(n_steps, dtype=np.int64)
         cum_flips[0] = 0
         cum_flips[1:] = np.cumsum(flips[:-1])
@@ -548,7 +524,6 @@ def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace
     p_emp = n_flips / n_total
     G_tm = float(-0.5 * np.log(1.0 - 2.0 * p_emp) / dt_samp)
 
-    # Exact analytical low-frequency PSD rate and finite-duration TM rate
     G_psd_an = float(gamma_st + 0.5 * lam * (1.0 - (1.0 + r * q0 / s) ** (-2.0 * gamma_p / r)))
     us = np.linspace(1e-6, dt_samp - 1e-6, 500)
     sum_p = 0.0
@@ -569,7 +544,7 @@ def fast_cox_psd_and_tm(r, s, lam, q0, gamma_p, gamma_st, dt_samp=10e-3, T_trace
 
 def run_suite_3():
     print("=" * 78)
-    print("SUITE 3: Z2 PARITY SATURATION, PSD vs TM SPLITTING, & 4-OBSERVABLE TABLE")
+    print("SUITE 3: Z2 PARITY SATURATION, PSD vs TM SPLITTING, & s-LOCALIZATION BOUNDARY")
     print("=" * 78)
     gp1 = 2.28e10  # Lin 2026 Q2 |1> tunneling coeff [s^-1]
     gp0 = 1.66e9   # Lin 2026 Q2 |0> tunneling coeff [s^-1]
@@ -595,13 +570,32 @@ def run_suite_3():
             f"PSD_an={gpa:.4f} low={glo:.4f} wide={gwi:.4f} | TM_an={gta:.4f} sim={gtm:.4f} (fl/b={mfpb:.2f})"
         )
 
-    # 4-Observable Separation Table for a standard 1 cm^2 x 0.5 mm Si chip, 100 nm Al (V_Al=1e7 um^3),
-    # Q2-like transmon (gp1=2.28e10, gp0=1.66e9, r=(20ns)^-1), f_sc=0.25, eta_pb=0.57
+    # Exact s-localization boundary for Campbell Z2 saturation (Reviewer Point 1B):
+    # Remaining parity fluence after time t is Phi_rem(t) = (gp/r)*ln(1/(1-exp(-s*t))) for r*q>>s,
+    # dropping below 1/2 at t_tail = (1/s) * ln(1 / (1 - exp(-r/(2*gp)))) ~ (1/s) * ln(2*gp/r).
+    print("\n  [Z2 Burst-Localization Threshold vs Trapping Rate s: lam*t_tail << 1 criterion]")
+    V_Al = 1e7
+    q_per_eV = 0.57 * 0.25 / (DELTA_AL_LIN * V_Al * NCP_AL)
+    q_100keV = 1e5 * q_per_eV
+    ln_factor = float(np.log(1.0 / (-np.expm1(-R_AL_20NS / (2.0 * gp1)))))  # ~ ln(2*gp1/r) = 6.817
+    print(f"    Parity-active tail factor ln(2*gp1/r) = {ln_factor:.3f} (r=(20ns)^-1, gp1=2.28e10 s^-1)")
+    for lam_ion in [5e-3, 20e-3]:
+        s_crit = lam_ion * ln_factor  # where lam * t_tail = 1
+        print(f"    lam_ion = {lam_ion*1e3:4.1f} mHz -> overlap boundary s_ov = lam*ln(2*gp1/r) = {s_crit:.3f} s^-1")
+        for sv in [0.1, 0.5, 1.0, 5.0, 33.0, 100.0, 1000.0]:
+            t_tail = ln_factor / sv
+            duty = lam_ion * t_tail
+            phi1 = (gp1 / R_AL_20NS) * np.log1p(R_AL_20NS * q_100keV / sv)
+            regime = "OVERLAPPING TAIL" if duty >= 0.2 else ("MARGINAL" if duty >= 0.05 else "LOCALIZED Z2-SAT")
+            print(f"      s={sv:6.1f} s^-1: t_tail={t_tail:7.3f} s, lam*t_tail={duty:6.4f}, Phi1={phi1:6.1f} -> {regime}")
+    # Note: Wang 2014 Type B1 (vortex-free, s=33 s^-1) already gives lam*t_tail <= 0.0041 << 1!
+    assert (20e-3 * ln_factor / 33.0) < 0.01
+
     print("\n  [4-Observable Separation Table: x_MF vs <x> vs x_med vs x_PSD = dGamma_p^(1)/gamma_p^(1)]")
-    V_Al = 1e7  # um^3 (1 cm^2 x 100 nm)
-    q_per_eV = 0.57 * 0.25 / (DELTA_AL_LIN * V_Al * NCP_AL)  # jump in x_qp per eV deposited in substrate
     scenarios = [
         ("Cosmic/gamma (100keV, 20mHz, s=0*)",     0.020, 1e5,     0.0),
+        ("Cosmic/gamma (100keV, 20mHz, s=10Hz)",   0.020, 1e5,    10.0),
+        ("Cosmic/gamma (100keV, 20mHz, s=33Hz)",   0.020, 1e5,    33.0),
         ("Cosmic/gamma (100keV, 20mHz, s=100Hz)",  0.020, 1e5,   100.0),
         ("Cosmic/gamma (100keV, 20mHz, s=1kHz)",   0.020, 1e5,    1e3),
         ("Cosmic/gamma (100keV, 20mHz, s=10kHz)",  0.020, 1e5,    1e4),
@@ -621,9 +615,6 @@ def run_suite_3():
             phi1 = (gp1 / R_AL_20NS) * np.log1p(R_AL_20NS * q / lam)
             phi0 = (gp0 / R_AL_20NS) * np.log1p(R_AL_20NS * q / lam)
             if kappa < 0.05:
-                # For s=0 literally, the 1/(rt) tail persists between bursts (non-Lorentzian C_P(tau)=2*sqrt(u)*K1(2*sqrt(u))),
-                # with characteristic 1/e decay rate ~ gamma_p * x_med (NOT Z2-saturated at lam/2!).
-                # Exact 1/e point of 2*sqrt(u)*K1(2*sqrt(u)) = 1/e is u_e = 0.8927 -> Gamma_eff = (gamma_p * lam) / (r * u_e)
                 u_e = float(optimize.brentq(lambda u: 2.0 * np.sqrt(u) * special.k1(2.0 * np.sqrt(u)) - np.exp(-1.0), 0.1, 5.0))
                 Gp1_psd = (gp1 * lam) / (R_AL_20NS * u_e)
                 Gp0_psd = (gp0 * lam) / (R_AL_20NS * u_e)
@@ -649,7 +640,14 @@ def run_suite_3():
             f"  {name:39s} | x_MF={x_mf:.2e} <x>={x_mean:.2e} med={x_med:.2e} "
             f"x_PSD={x_psd:.2e} | G1/G0={ratio_10:5.2f} (Phi1={phi1:.1e})"
         )
-    print("  (*s=0 sparse row: 1/(rt) tail yields non-Lorentzian C_P(tau)=2*sqrt(u)K1(2*sqrt(u)); any s>>lam enforces exact Z2 saturation.)")
+    print("  (*s=0 sparse row: 1/(rt) tail yields non-Lorentzian C_P(tau)=2*sqrt(u)K1(2*sqrt(u)); s >> lam*ln(2*gp/r) enforces Z2 saturation.)")
+    u_e_val = float(optimize.brentq(lambda u: 2.0 * np.sqrt(u) * special.k1(2.0 * np.sqrt(u)) - np.exp(-1.0), 0.1, 5.0))
+    ratio_ue = float(np.log(2.0) / u_e_val)
+    gtail_5mHz = (gp1 * 5e-3) / (R_AL_20NS * u_e_val)
+    gtail_20mHz = (gp1 * 20e-3) / (R_AL_20NS * u_e_val)
+    lin_q2_d36_gp1 = gp1 * 4.11e-11
+    print(f"  [s=0 non-Lorentzian tail] u_e={u_e_val:.4f}, ln(2)/u_e={ratio_ue:.4f} | "
+          f"Gamma_p^tail(5mHz,r20)={gtail_5mHz:.2f} Hz, (20mHz,r20)={gtail_20mHz:.2f} Hz vs Lin Q2 Day-36 gp1*4.11e-11={lin_q2_d36_gp1:.2f} Hz")
     print("  SUITE 3 PASSED.\n")
 
 
@@ -658,58 +656,80 @@ def run_suite_3():
 # ==============================================================================
 def run_suite_4():
     print("=" * 78)
-    print("SUITE 4: CALIBRATED RE-ANALYSIS OF 2020-2026 LANDMARK EXPERIMENTS")
+    print("SUITE 4: CONSISTENT VEPSALAINEN AUDIT (POINT 2), s-RECONCILIATION & CHANG-LIN MAP (POINT 1)")
     print("=" * 78)
 
-    # --- 4A. Vepsalainen et al. (Nature 2020) ---
-    print("  [4A. Vepsalainen et al. (Nature 2020) — Burstiness & Pb-shield Dicke audit]")
+    # --- 4A. Vepsalainen et al. (Nature 2020): Consistent Parameter Sets & s-Constraint ---
+    print("  [4A. Vepsalainen et al. (Nature 2020) — Consistent (r, s, fc, Pint/Pext, lam_ext) Audit]")
     w_Q1 = 2.0 * np.pi * 3.48e9
     gamma_1_Q1 = float(np.sqrt(2.0 * w_Q1 * DELTA_AL_STD / (np.pi**2 * HBAR_EVS)))
     a_V = 5.4e-3
     P_ext = 0.10
     G1_MF_ext = float(a_V * np.sqrt(w_Q1 * P_ext))
     x_MF_ext = G1_MF_ext / gamma_1_Q1
-    V_Si = 5.0 * 2.5 * 0.38  # 4.75 mm^3
-    lam_mu0 = 9.7e-3 * (0.5 * 0.25)  # 1.2125 mHz from NaI flux
+    V_Si = 5.0 * 2.5 * 0.38             # 4.75 mm^3
+    lam_mu0 = 9.7e-3 * (0.5 * 0.25)     # 1.2125 mHz from NaI flux
     E_mu_mean = (0.042 * 1.13 * V_Si) / lam_mu0  # 185.9 keV
-    lam_g0 = 3.80e-3  # total ~ 5.0 mHz (matching P_gam_Si = 0.228 keV/s at <E_gam> = 60 keV)
+    lam_g0 = 3.80e-3                    # total 5.0125 mHz (P_gam_Si = 0.228 keV/s at <E_gam> = 60 keV)
+    lam_ext0 = lam_mu0 + lam_g0
     assert abs(1e3 / G1_MF_ext - 3.96) < 0.05
     assert abs(E_mu_mean - 185.9) < 1.0
-    print(f"    Q1 gamma_1={gamma_1_Q1:.4e} s^-1, MF Gamma_1^ext={G1_MF_ext:.2f} s^-1 (T1={1e3/G1_MF_ext:.2f} ms), x_MF={x_MF_ext:.3e}")
-    print(f"    NaI-calibrated muons: lam_mu={lam_mu0*1e3:.3f} mHz, <E_mu>={E_mu_mean:.1f} keV")
+    print(f"    Q1 gamma_1={gamma_1_Q1:.4e} s^-1, Al-MF Gamma_1^ext={G1_MF_ext:.2f} s^-1 (T1={1e3/G1_MF_ext:.2f} ms), x_MF={x_MF_ext:.3e}")
+    print(f"    NaI-calibrated muons: lam_mu={lam_mu0*1e3:.3f} mHz, <E_mu>={E_mu_mean:.1f} keV; default lam_ext={lam_ext0*1e3:.3f} mHz")
+    print(f"    Measured Pb-shield shift (median): dG1 = 44.1 s^-1 (1/22.7 ms), 95% CI [13.2, 80.6] s^-1")
 
-    for r_lbl, rv in [("r=(20ns)^-1", R_AL_20NS), ("r=(88ns)^-1", R_AL_88NS)]:
-        for lam_mHz in [2.5, 5.0, 10.0]:
-            lam = lam_mHz * 1e-3
-            kappa = (lam / (rv * x_MF_ext)) ** 2
-            arg = 2.0 * np.sqrt(kappa)
-            S_k = float(special.k0e(arg) / special.k1e(arg))
-            x_mean = x_MF_ext * S_k
-            x_med = lam / (rv * np.log(2.0))
-            print(
-                f"    {r_lbl} lam={lam_mHz:4.1f}mHz (fc=1.0): kappa={kappa:.2e} S(k)={S_k:.4f} | "
-                f"<x>={x_mean:.2e} (T1={1e3/(gamma_1_Q1*x_mean):5.1f}ms) | x_med={x_med:.2e} (T1_med={1e3/(gamma_1_Q1*x_med):5.1f}ms)"
-            )
-
-    # Exact 450-s half-cycle Dicke Pb-shield simulation
-    def sim_dicke_450s(r_val, fc=1.0, P_int_ratio=0.0, n_cycles=2500, seed=99):
-        rng = np.random.default_rng(seed)
-        T_half = 450.0
+    def veps_consistent_eval(r_val, s_val=0.0, fc=1.0, P_int_ratio=0.0, lam_g=lam_g0,
+                             dist="det2", cal_corr=False, n_jumps=120000, n_cycles=3500, seed=99):
+        """
+        Evaluate BOTH the external-only revision factor AND the Pb-shield Dicke shift
+        (exact stationary mean via event-driven PDMP + 450-s half-cycle median) for
+        ONE consistent parameter set (r_val, s_val, fc, P_int_ratio, lam_g, dist).
+        """
         xmf = x_MF_ext * fc
-        g_ext = r_val * xmf * xmf
-        q_g = (0.60 * g_ext) / lam_g0
+        x_cal = 4.2e-6  # peak 64Cu calibration density (Gamma_1 ~ 1/5.7 us - 1/35 us)
+        corr = (1.0 + s_val / (r_val * x_cal)) if cal_corr else 1.0
+        g_ext = r_val * xmf * xmf * corr
+        q_g = (0.60 * g_ext) / lam_g
         q_m = (0.40 * g_ext) / lam_mu0
         g_st = P_int_ratio * g_ext
-        x0 = np.sqrt(g_st / r_val) if g_st > 0 else 0.0
-        geff = 2.0 * r_val * x0
 
-        def run_arm(lg, lm):
+        # 1. High-precision stationary means via exact_pdmp_mc (block SE < 0.2 s^-1)
+        def mk_species(lg, lm):
+            if dist == "det2":
+                return [(lg, lambda rng, n, q=q_g: np.full(n, q)),
+                        (lm, lambda rng, n, q=q_m: np.full(n, q))]
+            return [(lg, lambda rng, n, q=q_g: rng.exponential(q, n)),
+                    (lm, lambda rng, n, q=q_m: rng.exponential(q, n))]
+
+        x_ext_mean, se_ext, _, x_ext_med = exact_pdmp_mc(
+            r_val, s_val, 0.0, mk_species(lam_g, lam_mu0), n_jumps=n_jumps, n_burn=8000, seed=seed
+        )
+        xd_mean, se_d, _, _ = exact_pdmp_mc(
+            r_val, s_val, g_st, mk_species(lam_g * (1.0 - 0.038), lam_mu0),
+            n_jumps=n_jumps, n_burn=8000, seed=seed + 1
+        )
+        xu_mean, se_u, _, _ = exact_pdmp_mc(
+            r_val, s_val, g_st, mk_species(lam_g * (1.0 - 0.781), lam_mu0 * (1.0 - 0.02)),
+            n_jumps=n_jumps, n_burn=8000, seed=seed + 2
+        )
+        mean_dG = gamma_1_Q1 * (xd_mean - xu_mean)
+        se_dG = gamma_1_Q1 * float(np.hypot(se_d, se_u))
+
+        # 2. Exact 450-s half-cycle Dicke A/B median
+        rng = np.random.default_rng(seed + 10)
+        T_half = 450.0
+        ge = np.sqrt(s_val * s_val + 4.0 * r_val * g_st)
+        x0 = (ge - s_val) / (2.0 * r_val)
+
+        def run_dicke_arm(lg, lm):
             lt = lg + lm
             pg = lg / lt
             T_tot = (n_cycles + 20) * T_half
             nb = rng.poisson(lt * T_tot)
             tb = np.sort(rng.uniform(0.0, T_tot, size=nb))
-            qb = np.where(rng.random(nb) < pg, q_g, q_m)
+            is_g = rng.random(nb) < pg
+            qb = (np.where(is_g, q_g, q_m) if dist == "det2"
+                  else np.where(is_g, rng.exponential(q_g, size=nb), rng.exponential(q_m, size=nb)))
             x = x0 + q_g
             tc = 0.0
             bi = 0
@@ -719,13 +739,13 @@ def run_suite_4():
                 ix = 0.0
                 while bi < nb and tb[bi] < tn:
                     dt = float(tb[bi] - tc)
-                    if geff > 0.0:
+                    if ge > 0.0:
                         y = x - x0
-                        arg = geff * dt
+                        arg = ge * dt
                         ef = np.exp(-arg) if arg < 700.0 else 0.0
                         ome = -np.expm1(-arg) if arg < 700.0 else 1.0
-                        ix += x0 * dt + np.log1p((r_val * y / geff) * ome) / r_val
-                        x = x0 + y * geff * ef / (geff + r_val * y * ome)
+                        ix += x0 * dt + np.log1p((r_val * y / ge) * ome) / r_val
+                        x = x0 + y * ge * ef / (ge + r_val * y * ome)
                     else:
                         ix += np.log1p(r_val * x * dt) / r_val
                         x = x / (1.0 + r_val * x * dt)
@@ -734,13 +754,13 @@ def run_suite_4():
                     bi += 1
                 dt = tn - tc
                 if dt > 0.0:
-                    if geff > 0.0:
+                    if ge > 0.0:
                         y = x - x0
-                        arg = geff * dt
+                        arg = ge * dt
                         ef = np.exp(-arg) if arg < 700.0 else 0.0
                         ome = -np.expm1(-arg) if arg < 700.0 else 1.0
-                        ix += x0 * dt + np.log1p((r_val * y / geff) * ome) / r_val
-                        x = x0 + y * geff * ef / (geff + r_val * y * ome)
+                        ix += x0 * dt + np.log1p((r_val * y / ge) * ome) / r_val
+                        x = x0 + y * ge * ef / (ge + r_val * y * ome)
                     else:
                         ix += np.log1p(r_val * x * dt) / r_val
                         x = x / (1.0 + r_val * x * dt)
@@ -749,24 +769,123 @@ def run_suite_4():
                     means[c - 20] = ix / T_half
             return means
 
-        xd = run_arm(lam_g0 * (1.0 - 0.038), lam_mu0)
-        xu = run_arm(lam_g0 * (1.0 - 0.781), lam_mu0 * (1.0 - 0.02))
-        dG = gamma_1_Q1 * (xd - xu)
-        return float(np.mean(dG)), float(np.median(dG)), float(np.mean(gamma_1_Q1 * xd)), float(np.mean(gamma_1_Q1 * xu))
+        xd_c = run_dicke_arm(lam_g * (1.0 - 0.038), lam_mu0)
+        xu_c = run_dicke_arm(lam_g * (1.0 - 0.781), lam_mu0 * (1.0 - 0.02))
+        dG_c = gamma_1_Q1 * (xd_c - xu_c)
+        med_dG = float(np.median(dG_c))
+        n_bmed = 10
+        blk_meds = [float(np.median(b)) for b in np.array_split(dG_c, n_bmed)]
+        se_med = float(np.std(blk_meds, ddof=1) / np.sqrt(n_bmed))
 
-    print("    [Pb-shield 450-s Dicke A/B cycles vs measured median 1/22.7ms = 44.1 s^-1 (95% CI 13.2..80.6)]")
-    for r_lbl, rv, fc, pint in [
-        ("r=(20ns)^-1", R_AL_20NS, 1.0, 0.0),
-        ("r=(20ns)^-1", R_AL_20NS, 1.0, 0.81),
-        ("r=(88ns)^-1", R_AL_88NS, 1.0, 0.0),
-        ("r=(88ns)^-1", R_AL_88NS, 1.6, 0.0),
-        ("r=(88ns)^-1", R_AL_88NS, 1.6, 0.81),
-    ]:
-        md, medd, gd, gu = sim_dicke_450s(rv, fc=fc, P_int_ratio=pint)
+        # Single-species exponential Theorem 1C benchmark at same (r_val, fc, lam_tot) when s=0
+        lam_tot = lam_g + lam_mu0
+        kappa = (lam_tot / (r_val * xmf)) ** 2
+        S_exp1 = float(special.k0e(2.0 * np.sqrt(kappa)) / special.k1e(2.0 * np.sqrt(kappa)))
+        return {
+            "x_ext": x_ext_mean, "x_med": x_ext_med,
+            "T1_ms": 1e3 / (gamma_1_Q1 * x_ext_mean),
+            "rev_self": xmf / x_ext_mean,
+            "rev_Al": x_MF_ext / x_ext_mean,
+            "rev_exp1": 1.0 / S_exp1,
+            "mean_dG": mean_dG, "se_dG": se_dG, "med_dG": med_dG, "se_med": se_med,
+        }
+
+    print("\n    --- Consistent Parameter-Set Benchmark Table (s=0, lam_ext=5.01 mHz) ---")
+    consistent_sets = [
+        ("r=(20ns)^-1  fc=1.0 Pint=0.00 det2", R_AL_20NS,  0.0, 1.0, 0.00, "det2", False),
+        ("r=(20ns)^-1  fc=1.0 Pint=0.00 exp2", R_AL_20NS,  0.0, 1.0, 0.00, "exp2", False),
+        ("r=(20ns)^-1  fc=1.0 Pint=0.81 det2", R_AL_20NS,  0.0, 1.0, 0.81, "det2", False),
+        ("r=(20ns)^-1  fc=1.6 Pint=0.00 det2", R_AL_20NS,  0.0, 1.6, 0.00, "det2", False),
+        ("r=(40ns)^-1  fc=1.0 Pint=0.00 det2", 1.0/40e-9,  0.0, 1.0, 0.00, "det2", False),
+        ("r=(88ns)^-1  fc=1.0 Pint=0.00 det2", R_AL_88NS,  0.0, 1.0, 0.00, "det2", False),
+        ("r=(88ns)^-1  fc=1.0 Pint=0.00 exp2", R_AL_88NS,  0.0, 1.0, 0.00, "exp2", False),
+        ("r=(88ns)^-1  fc=1.0 Pint=0.81 det2", R_AL_88NS,  0.0, 1.0, 0.81, "det2", False),
+        ("r=(88ns)^-1  fc=1.6 Pint=0.00 det2", R_AL_88NS,  0.0, 1.6, 0.00, "det2", False),
+        ("r=(88ns)^-1  fc=1.6 Pint=0.00 exp2", R_AL_88NS,  0.0, 1.6, 0.00, "exp2", False),
+        ("r=(88ns)^-1  fc=1.6 Pint=0.81 det2", R_AL_88NS,  0.0, 1.6, 0.81, "det2", False),
+        ("r=(170ns)^-1 fc=1.0 Pint=0.00 det2", R_AL_170NS, 0.0, 1.0, 0.00, "det2", False),
+        ("r=(170ns)^-1 fc=1.0 Pint=0.00 exp2", R_AL_170NS, 0.0, 1.0, 0.00, "exp2", False),
+        ("r=(170ns)^-1 fc=1.0 Pint=0.81 det2", R_AL_170NS, 0.0, 1.0, 0.81, "det2", False),
+        ("r=(170ns)^-1 fc=1.6 Pint=0.00 det2", R_AL_170NS, 0.0, 1.6, 0.00, "det2", False),
+    ]
+    res_map = {}
+    for lbl, rv, sv, fc, pint, dist, cc in consistent_sets:
+        res = veps_consistent_eval(rv, s_val=sv, fc=fc, P_int_ratio=pint, dist=dist, cal_corr=cc,
+                                   n_jumps=120000, n_cycles=4000, seed=99)
+        res_map[lbl] = res
+        ci_m = "IN_CI" if 13.2 <= res["mean_dG"] <= 80.6 else "OUT_CI"
+        ci_d = "IN_CI" if 13.2 <= res["med_dG"] <= 80.6 else "OUT_CI"
         print(
-            f"    {r_lbl} fc={fc:.1f} Pint/Pext={pint:.2f}: <Gd>={gd:5.1f} <Gu>={gu:5.1f} | "
-            f"mean_dG={md:5.1f} (1/{1e3/md:5.1f}ms) med_450s={medd:5.1f} (1/{1e3/medd:5.1f}ms)"
+            f"    {lbl} | <x>={res['x_ext']:.2e} (T1={res['T1_ms']:4.1f}ms) "
+            f"rev={res['rev_self']:4.2f}x (Al:{res['rev_Al']:4.2f}x, Th1C:{res['rev_exp1']:4.2f}x) | "
+            f"mean_dG={res['mean_dG']:5.1f}+/-{res['se_dG']:.1f}({ci_m}) med450={res['med_dG']:5.1f}+/-{res['se_med']:.1f}({ci_d})"
         )
+
+    # Assert key consistency benchmarks cited in SOLUTION.md and CHANGES.md
+    xmed_r20 = res_map["r=(20ns)^-1  fc=1.0 Pint=0.00 det2"]["x_med"]
+    xmed_r88 = res_map["r=(88ns)^-1  fc=1.0 Pint=0.00 det2"]["x_med"]
+    print(f"    Single-shot medians (s=0, fc=1.0, det2): x_med(r20)={xmed_r20:.2e}, x_med(r88)={xmed_r88:.2e} (sparse an: {lam_ext0/(R_AL_88NS*np.log(2.0)):.2e})")
+    assert res_map["r=(20ns)^-1  fc=1.0 Pint=0.81 det2"]["med_dG"] < 7.0
+    assert 12.0 < res_map["r=(20ns)^-1  fc=1.0 Pint=0.00 det2"]["med_dG"] < 15.0
+    assert 34.0 < res_map["r=(88ns)^-1  fc=1.0 Pint=0.00 det2"]["mean_dG"] < 40.0
+    assert 42.0 < res_map["r=(88ns)^-1  fc=1.6 Pint=0.00 det2"]["mean_dG"] < 48.0
+    assert 3.1 < res_map["r=(88ns)^-1  fc=1.0 Pint=0.00 det2"]["rev_self"] < 3.5
+    assert 3.5 < res_map["r=(88ns)^-1  fc=1.0 Pint=0.00 exp2"]["rev_self"] < 3.8
+
+    # Scan across lam_ext in [2.5, 5.01, 10.0] mHz and 1/r in [20, 88, 170] ns to pin CI-compatible revision range
+    print("\n    --- Revision-Factor Range Over CI-Consistent Domain (1/r in [20,170]ns, fc in [1,1.6], lam in [2.5,10]mHz, s=0, Pint=0) ---")
+    ci_revs_self, ci_revs_al = [], []
+    cent_revs_self, cent_revs_al = [], []
+    for r_ns in [20, 88, 170]:
+        rv = 1.0 / (r_ns * 1e-9)
+        for lam_mHz in [2.5, 5.0125, 10.0]:
+            lg = lam_mHz * 1e-3 - lam_mu0
+            for fc in [1.0, 1.6]:
+                key_match = f"r=({r_ns}ns)^-1"
+                if abs(lam_mHz - 5.0125) < 1e-3:
+                    # Reuse exact benchmark row for 100% consistency!
+                    lbl_key = [k for k in res_map if key_match in k and f"fc={fc:.1f}" in k and "Pint=0.00 det2" in k][0]
+                    res = res_map[lbl_key]
+                else:
+                    res = veps_consistent_eval(rv, s_val=0.0, fc=fc, P_int_ratio=0.0, lam_g=lg,
+                                               dist="det2", n_jumps=120000, n_cycles=4000, seed=99)
+                # Classify by stationary mean_dG (well-resolved to +/-0.1..0.4 s^-1) AND note med450
+                in_ci = (13.2 <= res["mean_dG"] <= 80.6)
+                in_cent = (30.0 <= res["mean_dG"] <= 60.0)
+                if in_ci:
+                    ci_revs_self.append(res["rev_self"])
+                    ci_revs_al.append(res["rev_Al"])
+                if in_cent:
+                    cent_revs_self.append(res["rev_self"])
+                    cent_revs_al.append(res["rev_Al"])
+                tag = "CENTRAL" if in_cent else ("IN_CI  " if in_ci else "OUT_CI ")
+                print(
+                    f"      1/r={r_ns:3d}ns lam={lam_mHz:5.2f}mHz fc={fc:.1f} | "
+                    f"rev_self={res['rev_self']:5.2f}x rev_Al={res['rev_Al']:5.2f}x | "
+                    f"mean_dG={res['mean_dG']:5.1f} med450={res['med_dG']:5.1f} [{tag}]"
+                )
+    print(f"    CI-consistent [13.2,80.6]s^-1 revision range (det2, mean_dG): self=[{min(ci_revs_self):.2f}x, {max(ci_revs_self):.2f}x], vs Al-MF=[{min(ci_revs_al):.2f}x, {max(ci_revs_al):.2f}x]")
+    print(f"    Central-match [30,60]s^-1 revision range (det2, mean_dG):     self=[{min(cent_revs_self):.2f}x, {max(cent_revs_self):.2f}x], vs Al-MF=[{min(cent_revs_al):.2f}x, {max(cent_revs_al):.2f}x]")
+
+    # Trapping-rate s sweep on Vepsalainen Pb-shield shift (Reviewer Point 1B)
+    print("\n    --- Trapping Rate s Constraint from Vepsalainen Pb-Shield Shift (Pint=0, fc=1.0, lam_ext=5.01 mHz) ---")
+    for r_lbl, rv, k0 in [("r=(20ns)^-1", R_AL_20NS, "r=(20ns)^-1  fc=1.0 Pint=0.00 det2"),
+                          ("r=(88ns)^-1", R_AL_88NS, "r=(88ns)^-1  fc=1.0 Pint=0.00 det2")]:
+        for sv, cc in [(0.0, False), (0.1, False), (0.2, False), (0.5, False), (1.0, False),
+                       (10.0, False), (100.0, False), (100.0, True)]:
+            if sv == 0.0 and not cc:
+                res = res_map[k0]
+            else:
+                res = veps_consistent_eval(rv, s_val=sv, fc=1.0, P_int_ratio=0.0, dist="det2",
+                                           cal_corr=cc, n_jumps=120000, n_cycles=4000, seed=99)
+            ctag = "+cal" if cc else "    "
+            status = "IN_CI" if res["mean_dG"] >= 13.2 else "BELOW_CI"
+            if sv == 100.0:
+                assert res["mean_dG"] < 1.0, f"s=100 must shrink shift << 13.2 s^-1, got {res['mean_dG']}"
+            print(
+                f"      {r_lbl} s={sv:5.1f}s^-1{ctag} | <x>_ext={res['x_ext']:.2e} | "
+                f"mean_dG={res['mean_dG']:5.2f} s^-1 med450={res['med_dG']:5.2f} s^-1 [{status}]"
+            )
 
     # --- 4B. Anthony-Petersen et al. (Nature Comm 2024) ---
     print("\n  [4B. Anthony-Petersen et al. (Nature Comm 2024) — Mutual screening & factor-of-2 audit]")
@@ -783,11 +902,9 @@ def run_suite_4():
         n_jumps=200000, seed=507
     )
     scr_mc = (x_bo_mc - x_st_mc) / x_he_mc
-    # Analytical Theorem 1B screening ratio using x_st_mc as steady floor
     scr_an = np.log1p(q_HE_r / (2.0 * x_st_mc)) / (np.log(R_AL_20NS * q_HE_r / lam_HE) - np.euler_gamma)
     assert abs(scr_mc - 0.60) < 0.03
     print(f"    AP Eq.(3) recomb (A=1.0 cm^2):   x_HE={x_he_mc:.3e}, x_st={x_st_mc:.3e}, x_both={x_bo_mc:.3e}, scr={scr_mc:.3f}")
-    # Also check Vepsalainen chip area A=0.125 cm^2 (5x2.5 mm^2, modeled in AP Table S2)
     q_HE_v, q_st_v = 8.0 * q_HE_r, 8.0 * q_st_r
     x_he_v, _, _, _ = exact_pdmp_mc(R_AL_20NS, 0.0, 0.0, [(lam_HE, lambda rng, n: np.full(n, q_HE_v))], n_jumps=150000, seed=508)
     x_st_v, _, _, _ = exact_pdmp_mc(R_AL_20NS, 0.0, 0.0, [(lam_st, lambda rng, n: rng.exponential(q_st_v, n))], n_jumps=150000, seed=509)
@@ -800,7 +917,6 @@ def run_suite_4():
     assert abs(x_st_v - 4.1e-8) / 4.1e-8 < 0.05
     print(f"    AP Eq.(3) recomb (A=0.125 cm^2): x_HE={x_he_v:.3e}, x_st={x_st_v:.3e}, x_both={x_bo_v:.3e}, scr={scr_v:.3f} [Table S2: 1.5e-8, 4.1e-8, 5.0e-8]")
     print(f"    Sub-additive screening ratio (x_both-x_st)/x_HE: MC={scr_mc:.3f} (1cm^2) / {scr_v:.3f} (0.125cm^2), Analyt={scr_an:.3f} [AP observed: 0.600]")
-    # Factor-of-2 pair-vs-QP audit: pure 2x (0.5/Delta vs 0.5/(2*Delta)) and Martinis (0.57/Delta at f_sc=1 -> 2.28x)
     q_HE_2x = q_HE_r * 2.0
     q_HE_228 = q_HE_r * (0.57 / 0.25)
     x_he_1x_an = (lam_HE / R_AL_20NS) * (np.log(R_AL_20NS * q_HE_r / lam_HE) - np.euler_gamma)
@@ -810,7 +926,6 @@ def run_suite_4():
         f"    Factor-of-2 QP-vs-pair audit: +100% (2x) shifts sparse recomb <x_HE> by +{(x_he_2x_an/x_he_1x_an - 1)*100:.1f}%; "
         f"+128% (0.57/Delta, f_sc=1) by +{(x_he_228_an/x_he_1x_an - 1)*100:.1f}% (vs +100%/+128% in trapping)"
     )
-    # Trapping coverage check (20% main text vs 40% Table S3)
     for cov in [0.20, 0.40]:
         den_t = 2.0 * DELTA_AL_STD * (cov * 1e8) * 0.035 * NCP_AL
         q_ht = 1e5 * 0.5 / den_t
@@ -819,19 +934,43 @@ def run_suite_4():
         x_st_t = (672.0 * 0.5 / den_t) / 8e3
         print(f"    AP trapping (s=8kHz, cov={int(cov*100)}%): x_HE_lin={x_ht_lin:.2e}, x_HE_NL={x_ht_nl:.2e}, x_st={x_st_t:.2e} [Table S2: 3.3e-10, 2.7e-11]")
 
-    # --- 4C. Chang et al. (May 2025) bulk-Si reconciliation ---
-    print("\n  [4C. Chang et al. (May 2025) bulk-Si shot noise reconciled with Lin 2026 & Connolly 2024]")
+    # --- 4C. Chang et al. (May 2025) vs Lin et al. (June 2026) Conditional Scenario Map (Point 1A) ---
+    print("\n  [4C. Chang et al. (2025) vs Lin et al. (2026) — Untrapped Baseline & Conditional (s, f_sc) Feasibility]")
     rho_W_cm3 = 1e-14  # 1 fW / (1 cm^2 x 1 mm) = 10 fW/cm^3 on Day 12
     rho_eV_um3_s = (rho_W_cm3 / E_CHARGE) * 1e-12
-    ratio_V = 500.0 / 0.1  # 0.5 mm Si / 100 nm Al
+    ratio_V = 500.0 / 0.1  # 0.5 mm Si / 100 nm Al (assumed Si substrate!)
     g_chang_d12 = (rho_eV_um3_s / (2.0 * DELTA_AL_LIN * NCP_AL)) * ratio_V
-    x_mf_d12 = np.sqrt(g_chang_d12 / R_AL_20NS)
     decay_36 = (36.0 / 12.0) ** (-0.635)
-    print(f"    Day 12 mean-field (s=0, f_sc=1): <g>={g_chang_d12:.3e} s^-1, x_MF={x_mf_d12:.2e} (Chang estimate: 1e-8..1e-7)")
-    for f_sc, sv in [(1.0, 0.0), (1.0, 5e3), (0.25, 1e3), (0.25, 5e3), (0.10, 1e3)]:
-        g_eff = g_chang_d12 * (2.0 * 0.57) * f_sc * decay_36
+    g_d36_eta = g_chang_d12 * (2.0 * 0.57) * decay_36
+    g_d36_2D = g_chang_d12 * decay_36
+    x_lin_bound = 4.11e-11
+
+    x_mf_d12_20 = float(np.sqrt(g_chang_d12 / R_AL_20NS))
+    x_mf_d36_20_eta = float(np.sqrt(g_d36_eta / R_AL_20NS))
+    x_mf_d36_20_2D = float(np.sqrt(g_d36_2D / R_AL_20NS))
+    x_mf_d36_88_eta = float(np.sqrt(g_d36_eta / R_AL_88NS))
+    assert abs(x_mf_d36_20_eta - 4.87e-8) / 4.87e-8 < 0.01
+    print(f"    Day 12 baseline (s=0, f_sc=1, 2*Delta): <g>={g_chang_d12:.3e} s^-1, x_MF={x_mf_d12_20:.2e} (r=(20ns)^-1)")
+    print(
+        f"    Day 36 untrapped baseline (s=0, f_sc=1, decay x{decay_36:.3f}): "
+        f"x_qp = {x_mf_d36_20_eta:.2e} (eta_pb/Delta, r20; {x_mf_d36_20_eta/x_lin_bound:.0f}x > Lin bound), "
+        f"{x_mf_d36_20_2D:.2e} (1/(2Delta), r20), {x_mf_d36_88_eta:.2e} (eta_pb/Delta, r88)"
+    )
+    # Exact conditional ratio s / f_sc required for x_qp <= 4.11e-11 (assuming 0.5 mm Si chip with Chang-level LEE)
+    s_over_f_req_eta = g_d36_eta / x_lin_bound - R_AL_20NS * x_lin_bound
+    s_over_f_req_2D = g_d36_2D / x_lin_bound - R_AL_20NS * x_lin_bound
+    assert abs(s_over_f_req_eta - 2888.0) < 5.0
+    print(
+        f"    Conditional compatibility constraint (if Lin chip is 0.5mm Si with Chang-level LEE): "
+        f"s / f_sc >= {s_over_f_req_eta:.1f} s^-1 (eta_pb/Delta) or >= {s_over_f_req_2D:.1f} s^-1 (2*Delta)"
+    )
+    for f_sc, sv in [(1.0, 0.0), (1.0, 1e3), (1.0, 3e3), (1.0, 5e3), (0.50, 1.5e3),
+                     (0.25, 1e3), (0.25, 5e3), (0.10, 300.0), (0.10, 1e3), (0.01, 30.0)]:
+        g_eff = g_d36_eta * f_sc
         xv = mean_field_x(R_AL_20NS, sv, g_eff)
-        print(f"    Day 36 (x{decay_36:.2f}), f_sc={f_sc:4.2f}, s={sv:5.0f} s^-1 -> x_qp = {xv:.2e}")
+        s_min = f_sc * g_d36_eta / x_lin_bound - R_AL_20NS * x_lin_bound
+        ok = "COMPATIBLE" if xv <= x_lin_bound else "EXCEEDS_LIN"
+        print(f"      Day 36, f_sc={f_sc:4.2f}, s={sv:6.0f} s^-1 (s_min={s_min:6.1f} s^-1) -> x_qp = {xv:.2e} [{ok}]")
     print("  SUITE 4 PASSED.\n")
 
 
@@ -1028,7 +1167,6 @@ def run_suite_5():
             f"R_obs={G1e/G0e:4.1f} vs R_PAPS(230mK)={r_paps_230:.2f}/{r_paps_dip:.2f}/{r_paps_w2:.2f} -> PAPS<= {max_share_G1*100:.1f}% of G1"
         )
 
-    # Basis & Gauss-Legendre convergence + dDelta-independence check on Q2
     r_ref = paps_state_ratio(6.91, 0.178, D_lin, 0.71, 230.0, n_levels=12, n_max=50, n_gl=48)
     r_c1  = paps_state_ratio(6.91, 0.178, D_lin, 0.71, 230.0, n_levels=6,  n_max=15, n_gl=16)
     r_c2  = paps_state_ratio(6.91, 0.178, D_lin, 0.71, 230.0, n_levels=8,  n_max=30, n_gl=32)
@@ -1038,7 +1176,6 @@ def run_suite_5():
     assert abs(r_d35 - r_d0) / r_d0 < 0.02
     print(f"    CPB+GL convergence: |c1-ref|={abs(r_c1-r_ref)/r_ref:.2e}, |c2-ref|={abs(r_c2-r_ref)/r_ref:.2e}; dDelta in [0,3.5]GHz -> R_PAPS in [{r_d0:.4f}, {r_d35:.4f}]")
 
-    # --- 5B. Exact Cooling-ODE Curvature Bounds ---
     print("\n  [5B. Exact Thermal-Cooling ODE Curvature Bounds vs Lin 2026 / Mannila 2022 / Yelton 2025 / Kerschbaum 2026]")
     T_th_Al = (2.0 * DELTA_AL_LIN + 0.71 * H_EVS * 1e9) / KB_EVK  # 4.363 K
     T_th_Ta = (340e9 * H_EVS) / KB_EVK                             # 16.317 K
@@ -1063,13 +1200,11 @@ def run_suite_5():
             assert rms < 0.05
         print(f"    {lbl:40s} | RMS={rms:.3f} (max {mfac:.2f}x) alpha:{se:.2f}->{sl:.2f} | T:{T1*1e3:.0f}->{T2*1e3:.0f}mK Teq={Teq*1e3:.1f}mK")
 
-    # Exact stress-burst exponent mapping beta -> alpha_eff(kappa) = beta * [1 - sqrt(kappa)*(1/S(kappa) - S(kappa))]
     print("\n  [5C. Exact Stress/Defect Burst Exponent Map: alpha_eff(kappa)/beta in (1/2, 1) for pure recomb]")
     for k_val in [1e-4, 1e-2, 1e-1, 1.0, 10.0, 100.0]:
         u = 2.0 * np.sqrt(k_val)
         Sk = float(special.k0e(u) / special.k1e(u))
         ratio_exact = 1.0 - np.sqrt(k_val) * (1.0 / Sk - Sk)
-        # Verify against centered finite difference of ln(<x>) wrt ln(lam)
         eps = 1e-5
         def ln_x(k):
             uu = 2.0 * np.sqrt(k)
@@ -1087,18 +1222,11 @@ def run_suite_6():
     print("=" * 78)
     print("SUITE 6: QUANTITATIVE SOURCE-ATTRIBUTION REGIME MAP (8 OPERATING CORNERS)")
     print("=" * 78)
-    # Unified model with all 4 input channels on a 1 cm^2 x 0.5 mm Si (or sapphire) chip, 100 nm Al,
-    # Lin-Q2-like transmon (gp1=2.28e10, gp0=1.66e9):
-    #   1. Stray IR (PAPS + pad absorption -> steady g_IR)
-    #   2. Ionizing radiation (gamma + muons: lam_ion, E_ion=100 keV)
-    #   3. Adhesive/film/bulk-Si stress bursts (lam_st, E_st)
-    #   4. Pulse-tube vibrations (wirebond-suspended only: lam_pt=1.4 Hz)
     V_Al = 1e7
     gp1 = 2.28e10
     q_per_eV_base = 0.57 / (DELTA_AL_LIN * V_Al * NCP_AL)
 
     corners = [
-        # (name, s, f_sc, g_IR, lam_ion, lam_st, E_st, lam_pt, E_pt)
         ("1. Unshielded surface (no MXC sh.)",      1e3, 0.25, 1e-6,  0.030, 11.0,  60.0,    0.0, 0.0),
         ("2. IR-filtered, glued, s=0 (Day 1)",      0.0, 0.25, 0.0,   0.030, 11.0,  60.0,    0.0, 0.0),
         ("3. IR-filtered, glued, s=1kHz (Day 1)",   1e3, 0.25, 0.0,   0.030, 11.0,  60.0,    0.0, 0.0),
@@ -1118,16 +1246,12 @@ def run_suite_6():
         if l_st > 0:  sp_list.append({"lam": l_st,  "qbar": q_st,  "E_ln": E_ln_exp(q_st)})
         if l_pt > 0:  sp_list.append({"lam": l_pt,  "qbar": q_pt,  "E_ln": E_ln_det(q_pt)})
         xlb, xub, xmf = universal_bounds(R_AL_20NS, sv, g_ir, sp_list)
-        # Approximate total <x> midpoint of [xlb, xub] (exact within <1% whenever s>0 or g_ir>0)
         x_est = 0.5 * (xlb + xub) if (sv > 0 or g_ir > 0) else xlb
-        # Per-channel mean-<x> contribution (self-consistent log identity at x_est)
         geff = sv + 2.0 * R_AL_20NS * max(x_est, 1e-15)
         x_ir  = steady_params(R_AL_20NS, sv, g_ir)[0]
         x_ion = (l_ion / R_AL_20NS) * np.log1p(R_AL_20NS * q_ion / geff)
         x_st  = (l_st  / R_AL_20NS) * np.log1p(R_AL_20NS * q_st  / geff)
         x_pt  = (l_pt  / R_AL_20NS) * np.log1p(R_AL_20NS * q_pt  / geff) if l_pt > 0 else 0.0
-        # Per-channel Z2-censored PSD contribution: sparse (lam < 0.2*geff) -> Campbell Z2 law;
-        # overlapping/quasi-continuous (lam >= 0.2*geff) -> linear resident-QP rate gp1 * x_chan!
         def chan_psd(lam_c, q_c, x_c):
             if lam_c <= 0.0:
                 return 0.0
@@ -1157,7 +1281,6 @@ def run_suite_6():
 # SUITE 7: 1D/2D REACTION-DIFFUSION PDE, SPATIAL-JENSEN BOUND & JUNCTION FLUENCE
 # ==============================================================================
 def _riccati_step(x, r, s, dt):
-    """Exact analytical solution of dx/dt = -r x^2 - s x over step dt (scalar or array)."""
     if s > 0.0:
         arg = np.minimum(s * dt, 700.0)
         ef = np.exp(-arg)
@@ -1167,7 +1290,6 @@ def _riccati_step(x, r, s, dt):
 
 
 def _rd_time_grid(tau_d, s, n_early=200, n_late=200):
-    """Graded time grid resolving early diffusion/recombination and late trapping tail."""
     t_end = 18.0 / s
     t_split = min(10.0 * tau_d, 0.2 / s)
     t1 = np.geomspace(min(1e-10, 1e-5 * tau_d), t_split, n_early)
@@ -1177,10 +1299,6 @@ def _rd_time_grid(tau_d, s, n_early=200, n_late=200):
 
 
 def solve_rd_1d_trbdf2(L, D, r, s, q0, sig, y0, yj, N=256, n_scale=1):
-    """
-    1D Reaction-Diffusion PDE on [0, L] with Neumann BCs via Strang splitting:
-      exact analytical Riccati reaction + L-stable 2nd-order implicit TR-BDF2 diffusion.
-    """
     dx = L / N
     y = (np.arange(N) + 0.5) * dx
     x = np.exp(-0.5 * ((y - y0) / sig) ** 2)
@@ -1240,7 +1358,6 @@ def solve_rd_1d_trbdf2(L, D, r, s, q0, sig, y0, yj, N=256, n_scale=1):
 
 
 def solve_rd_1d_dct(L, D, r, s, q0, sig, y0, yj, N=256, n_scale=1):
-    """Independent 1D spectral DCT-II Neumann diffusion + exact Riccati Strang splitting."""
     dx = L / N
     y = (np.arange(N) + 0.5) * dx
     x = np.exp(-0.5 * ((y - y0) / sig) ** 2)
@@ -1276,7 +1393,6 @@ def solve_rd_1d_dct(L, D, r, s, q0, sig, y0, yj, N=256, n_scale=1):
 
 
 def solve_rd_2d_dct(L, D, r, s, q0, sig, r0, rj, N=64, n_scale=1):
-    """2D Reaction-Diffusion PDE on [0, L]^2 with Neumann BCs via DCT-II + exact Riccati Strang splitting."""
     dx = L / N
     coords = (np.arange(N) + 0.5) * dx
     X, Y = np.meshgrid(coords, coords, indexing="ij")
@@ -1318,9 +1434,8 @@ def run_suite_7():
     print("=" * 78)
     print("SUITE 7: 1D/2D REACTION-DIFFUSION PDE, SPATIAL-JENSEN BOUND & JUNCTION FLUENCE")
     print("=" * 78)
-    gp1 = 2.28e10  # Lin 2026 Q2 |1> parity tunneling coefficient [s^-1]
+    gp1 = 2.28e10
 
-    # --- 7A. Independent 1D solver cross-validation (TR-BDF2 vs DCT-II) & exact Green's function ---
     print("  [7A. Independent solver cross-check (TR-BDF2 vs DCT-II) & exact 1D Neumann Green's function]")
     fb_tr, fj_tr, _, _, jv_tr = solve_rd_1d_trbdf2(0.05, 20.0, R_AL_20NS, 1e3, 1e-4, 0.0025, 0.0, 0.0, N=256)
     fb_dc, fj_dc, _, _, jv_dc = solve_rd_1d_dct(0.05, 20.0, R_AL_20NS, 1e3, 1e-4, 0.0025, 0.0, 0.0, N=256)
@@ -1337,7 +1452,6 @@ def run_suite_7():
         assert err_g < 1.5e-3
         print(f"    1D linear Green ({tag:10s}): PDE={fj_l/f0_lg:.6f} vs Exact={g_ex:.6f} (abs diff={err_g:.2e})")
 
-    # --- 7B. Realistic Al transmon pad (L=500 um) & 3 mm strip: 1D TR-BDF2 & 2D DCT-II ---
     print("\n  [7B. 1D TR-BDF2 localized bursts (L=500um Al pad & 3mm strip; D=20-60 cm^2/s)]")
     cases_1d = [
         ("Pad ctr  (D=20,r20,s=100,q=1e-5)", 0.05, 20.0, R_AL_20NS, 100.0, 1e-5, 0.0025, 0.025, 0.025),
@@ -1389,7 +1503,6 @@ def run_suite_7():
             f"| P_Z2={p_j:.5f} vs {p_0:.5f} | Jv={jv:.1e}"
         )
 
-    # 2D spatial & temporal convergence proof (q=1e-4, s=1kHz, ctr hit)
     ref_2d = solve_rd_2d_dct(0.05, 20.0, R_AL_20NS, 1e3, 1e-4, 0.0025, (0.025, 0.025), (0.025, 0.025), N=128, n_scale=2)
     c32 = solve_rd_2d_dct(0.05, 20.0, R_AL_20NS, 1e3, 1e-4, 0.0025, (0.025, 0.025), (0.025, 0.025), N=32, n_scale=1)
     c64 = solve_rd_2d_dct(0.05, 20.0, R_AL_20NS, 1e3, 1e-4, 0.0025, (0.025, 0.025), (0.025, 0.025), N=64, n_scale=1)
@@ -1399,7 +1512,6 @@ def run_suite_7():
         f"N=64=({abs(c64[0]-ref_2d[0])/ref_2d[0]:.2e}, {abs(c64[1]-ref_2d[1])/ref_2d[1]:.2e})"
     )
 
-    # --- 7D. Random impact-site average & coupled stochastic multi-burst 1D PDE vs 0D PDMP ---
     print("\n  [7D. Random impact-site average & coupled multi-burst stochastic 1D PDE vs 0D PDMP]")
     for L_v, q_v, yj_v, tag in [
         (0.05, 1e-4, 0.0,   "500um pad yJ=0"),
@@ -1417,7 +1529,6 @@ def run_suite_7():
         assert avg_fb < 1.0 and avg_fj < 1.0
         print(f"    Random-site avg ({tag:16s}, q={q_v:.0e}): E[FJ]/F0={avg_fj:.5f}, E[Fbar]/F0={avg_fb:.5f} (range FJ/F0: [{min(fjs):.3f}, {max(fjs):.3f}])")
 
-    # Coupled stochastic 1D reaction-diffusion PDMP vs 0D PDMP (identical burst arrival times & sizes)
     rng = np.random.default_rng(777)
     L_s, D_s, r_s, s_s, lam_s, q_s, sig_s = 0.30, 20.0, R_AL_20NS, 1e3, 200.0, 5e-5, 0.005
     N_s = 64

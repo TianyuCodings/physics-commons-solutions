@@ -1,6 +1,6 @@
-====================================================================================
-PC-002072 VERIFICATION SUITE
-====================================================================================
+========================================================================================
+PC-002072 VERIFICATION SUITE (REVISED)
+========================================================================================
 
 [SECTION 1] Theorem 1: Unconvolved (sig_R = 0) Criteria & Momentum-Resolution Identity
   1a. NF exact A''(0), Delta_c^NF, closed-form w_peak: PASS (max rel err = 1.76e-05)
@@ -46,7 +46,7 @@ PC-002072 VERIFICATION SUITE
       sig/G=1.0, Gs/G=2.0: Dc=0.805, D_vis(5%)=1.121, D_vis(10%)=1.278, D_vis(5%,b=0.3)=1.192
       sig/G=1.0, Gs/G=5.0: Dc=0.479, D_vis(5%)=0.829, D_vis(10%)=1.004, D_vis(5%,b=0.3)=0.909
 
-[SECTION 3] Theorem 3: Exact Non-Perturbative FD-Division Shift-Symmetry & Slope
+[SECTION 3] Theorem 3: Exact Non-Perturbative FD-Division Shift-Symmetry, Slope & Corollary (ii)
   3a. Exact shift-symmetry g_conv(w_s + d) == g_conv(w_s - d): PASS (max rel err = 1.09e-15)
   3b. Exact zero-energy slope identities g_conv'(0) & g_bare'(0): PASS (max rel err = 9.38e-09)
   3c. Quantitative FD-division shift w_s = sig_R^2/(2 k_B T) & bare-FD tail factor exp(sig_R^2/(2 k_B^2 T^2)):
@@ -60,6 +60,13 @@ PC-002072 VERIFICATION SUITE
       Kanigel07 Bi-2212 (dE=20.0 meV, T=80K)  : w_s= 5.232 meV, 2*w_s=10.464 meV, chi_bare(+inf)=2.1359
       Kanigel07 Bi-2212 (dE=20.0 meV, T=115K) : w_s= 3.640 meV, 2*w_s= 7.279 meV, chi_bare(+inf)=1.4438
   3d. Kanigel07 (G=5, dE=20, 80K): sig_eff=7.434 < sig_R=8.493, Dc_FD=9.105 < Dc_sym=10.087 meV
+  3e. Theorem 3 Cor.(ii) counterexample (D=5, G=5, dE=20, 80K): bare A_1L bimodal (Dc0=2.887, w_p=+-4.551 meV, L_bare=17.16%),
+      yet g_conv is STRICTLY UNIMODAL (D < Dc_FD=9.105, g_conv''(w_s)=-1.273e-04 < 0, single max at w_s=5.232 meV): PASS
+  3f. Restricted Corollary (ii) when g_conv is two-peaked (G=5, dE=20, 80K, w_s=5.232 meV):
+      D= 9.3 meV: g''(w_s)=+5.19e-06>0, Omega_p= 3.720, w+= 8.952, w-=  1.511, h+==h-=0.021476, (w++w-)/2=5.232, w+-|w-|= 7.441
+      D=10.0 meV: g''(w_s)=+2.26e-05>0, Omega_p= 7.742, w+=12.973, w-= -2.510, h+==h-=0.020390, (w++w-)/2=5.232, w+-|w-|=10.464
+      D=15.0 meV: g''(w_s)=+8.35e-05>0, Omega_p=17.881, w+=23.113, w-=-12.649, h+==h-=0.017389, (w++w-)/2=5.232, w+-|w-|=10.464
+  3g. Ideta25 Bi-2223 200K (dE=6.0, Omega_p=24.7 meV): g_bare h+/h- = 1.00674 (+0.67% unoccupied amplification, never suppression)
 
 [SECTION 4] Theorem 4: TDoS / D_MDC Thermal Invariance & Global Dip Immunity
   4a. Exact thermal invariance of D_MDC(E_F, T) across 10-300 K: PASS (max err = 1.11e-16)
@@ -80,11 +87,18 @@ PC-002072 VERIFICATION SUITE
       Ideta25 UD75 150K phi=1.7 (D=4.45, G=8, dE=6)  : eta_fix= 5.40% (Geff=10.04, SNR= 12.7) | eta_free= 1.635% (SNR=  42.0) | dD=10.66%
       Kondo15 OP92 92K th=4.4 (D=1.6, G=3.6, dE=1.4) : eta_fix= 4.27% (Geff= 4.25, SNR= 25.6) | eta_free= 1.141% (SNR=  96.0) | dD= 8.14%
 
-[SECTION 6] Unified Quantitative Re-Analysis of Published Bi-2212 / Bi-2201 / Bi-2223 Data
-  6a. Bi-2212 OP92 (Kondo 2015, dE=1.4 meV; MRDP params from Herman et al. PRB 2026 Figs. 13-14):
-      theta=4.4 deg, T=92K (Tc)   : D=1.6, G=3.6, Gs=8.0 | Dc_1L(G)=2.24, Dc_1L(Gtot)=6.75, Dc_MRDP=0.91 | L_1L=0.00%, L_MRDP=3.41% (wp=2.68 meV)
-      theta=6.6 deg, T=92K (Tc)   : D=2.9, G=4.2, Gs=9.5 | Dc_1L(G)=2.56, Dc_1L(Gtot)=7.95, Dc_MRDP=1.02 | L_1L=0.98%, L_MRDP=14.24% (wp=4.59 meV)
-      theta=10.0 deg, T=94K (>Tc) : D=3.1, G=6.0, Gs=10.5 | Dc_1L(G)=3.56, Dc_1L(Gtot)=9.56, Dc_MRDP=1.62 | L_1L=0.00%, L_MRDP=5.47% (wp=4.67 meV)
+[SECTION 6] Model-Dependent Illustrations & Quantitative Bounds on Bi-2212 / Bi-2201 / Bi-2223
+  6a. Bi-2212 OP92 (Kondo 2015, dE=1.4 meV) — Model-dependent cross-consistency illustration (MRDP inputs from Herman et al. 2026 Figs. 13-14):
+      theta=4.4 deg, T=92K (Tc)   : D=1.6, G=3.6, Gs=8.0 | Dc_1L(G)=2.24, Dc_1L(Gtot)=6.75, Dc_MRDP=0.91 | L_1L(G)=0.00%, L_MRDP=3.41% (wp=2.68 meV)
+      theta=6.6 deg, T=92K (Tc)   : D=2.9, G=4.2, Gs=9.5 | Dc_1L(G)=2.56, Dc_1L(Gtot)=7.95, Dc_MRDP=1.02 | L_1L(G)=0.98%, L_MRDP=14.24% (wp=4.59 meV)
+      theta=10.0 deg, T=94K (>Tc) : D=3.1, G=6.0, Gs=10.5 | Dc_1L(G)=3.56, Dc_1L(Gtot)=9.56, Dc_MRDP=1.62 | L_1L(G)=0.00%, L_MRDP=5.47% (wp=4.67 meV)
+  6a-ii. Synthetic free-parameter 1L fit (with resolution sig_R & optional background B>=0) to MRDP target curves:
+      Bi-2212 OP92 th=4.4d 92K (|w|<=35)       [B=0      ]: D_1L= 3.95 (MRDP 1.60), G_1L=10.66 (G=3.60, Gtot=11.60), b= 0.0% | rel L2=2.41% | dip= 0.0% vs  3.4%
+      Bi-2212 OP92 th=4.4d 92K (|w|<=35)       [free B>=0]: D_1L= 4.43 (MRDP 1.60), G_1L= 9.36 (G=3.60, Gtot=11.60), b= 3.4% | rel L2=1.94% | dip= 0.0% vs  3.4%
+      Bi-2212 OP92 th=10.0d 94K (|w|<=35)      [B=0      ]: D_1L= 7.01 (MRDP 3.10), G_1L=14.14 (G=6.00, Gtot=16.50), b= 0.0% | rel L2=2.80% | dip= 0.0% vs  5.5%
+      Bi-2212 OP92 th=10.0d 94K (|w|<=35)      [free B>=0]: D_1L= 7.17 (MRDP 3.10), G_1L=11.31 (G=6.00, Gtot=16.50), b= 9.2% | rel L2=1.82% | dip= 0.4% vs  5.5%
+      Bi-2223 UD75 IP phi=3.3d 150K (|w|<=80)  [B=0      ]: D_1L=16.86 (MRDP 8.62), G_1L=19.09 (G=7.76, Gtot=27.15), b= 0.0% | rel L2=8.57% | dip= 8.9% vs 31.1%
+      Bi-2223 UD75 IP phi=3.3d 150K (|w|<=80)  [free B>=0]: D_1L=15.93 (MRDP 8.62), G_1L=14.30 (G=7.76, Gtot=27.15), b=10.7% | rel L2=5.88% | dip=18.6% vs 31.1%
   6b. Bi-2212 Regime I Reconciliation (Reber 2012/2013 dE=4 meV & Kanigel 2007 dE=20 meV):
       Reber13 UD85 80K th=12d (Fig.2d-e)       : Dc= 2.04, L=45.85% (b=0.3: 32.10%), TDoS dD=41.25%
       Reber13 UD85 90K th=12d (Fig.2d-e)       : Dc= 4.09, L=10.54% (b=0.3:  7.38%), TDoS dD=17.44%
@@ -95,37 +109,48 @@ PC-002072 VERIFICATION SUITE
       Kanigel07 UD80 90K th=15d (G=12,Gs=20)   : Dc= 7.56, L=28.44% (b=0.3: 19.91%), TDoS dD=34.38%
       Kanigel07 UD80 90K th=15d (1L,G=12,Gs=0) : Dc=12.68, L=12.58% (b=0.3:  8.81%), TDoS dD=34.38%
       Kanigel07 UD80 115K th=15d (G=18,Gs=25)  : Dc= 8.99, L=14.73% (b=0.3: 10.31%), TDoS dD=23.13%
-  6c. Ideta 2025 Bi-2223 UD75 IP (150K & 200K) & UD80 IP (96K) Sensitivity (dE=5-7 meV, D0=70-80 meV):
-      dE=5.0 (sig=2.12): 150K Gtot=27.25, 1L Dc=16.02 (phi_c=6.2d) | MRDP phi=3.3d bounds: G<=18.69(L>0), <=14.19(L>=5%), <=12.40(L>=10%)
+  6c. Ideta 2025 Bi-2223 UD75 IP (150K & 200K) & UD80 IP (96K) — Model-dependent illustration (nodal FWHM + assumed d-wave D0=70-80 meV):
+      dE=5.0 (sig=2.12): 150K Gtot=27.25, 1L(Gtot) Dc=16.02 (phi_c=6.2d) | MRDP phi=3.3d: G<=18.69(L>0), <=14.19(L>=5%), <=12.40(L>=10%)
         Planckian G=0.6kBT=7.76 meV -> L(3.3d)=32.8%, L(1.7d)=7.2% | 200K Gtot=39.83, merge phi=5.0d needs G>=21.64(L<5%), >=28.23(L=0)
-      dE=6.0 (sig=2.55): 150K Gtot=27.15, 1L Dc=16.08 (phi_c=6.2d) | MRDP phi=3.3d bounds: G<=18.45(L>0), <=13.95(L>=5%), <=12.16(L>=10%)
+      dE=6.0 (sig=2.55): 150K Gtot=27.15, 1L(Gtot) Dc=16.08 (phi_c=6.2d) | MRDP phi=3.3d: G<=18.45(L>0), <=13.95(L>=5%), <=12.16(L>=10%)
         Planckian G=0.6kBT=7.76 meV -> L(3.3d)=31.2%, L(1.7d)=6.0% | 200K Gtot=39.76, merge phi=5.0d needs G>=21.48(L<5%), >=28.07(L=0)
-      dE=7.0 (sig=2.97): 150K Gtot=27.02, 1L Dc=16.15 (phi_c=6.2d) | MRDP phi=3.3d bounds: G<=18.16(L>0), <=13.66(L>=5%), <=11.87(L>=10%)
+      dE=7.0 (sig=2.97): 150K Gtot=27.02, 1L(Gtot) Dc=16.15 (phi_c=6.2d) | MRDP phi=3.3d: G<=18.16(L>0), <=13.66(L>=5%), <=11.87(L>=10%)
         Planckian G=0.6kBT=7.76 meV -> L(3.3d)=29.4%, L(1.7d)=4.9% | 200K Gtot=39.67, merge phi=5.0d needs G>=21.28(L<5%), >=27.87(L=0)
       Sensitivity D0=70 meV (dE=6.0, phi=3.3d, D=8.05): G<=13.23(L>=5%), G<=11.48(L>=10%)
       Sensitivity D0=80 meV (dE=6.0, phi=3.3d, D=9.19): G<=14.65(L>=5%), G<=12.82(L>=10%)
-      UD80 IP 96K (FWHM~26 -> Gtot=12.26): 1L Dc=7.91 (> D(2.7d)=7.06 -> fails!), MRDP(G=0.6kBT=4.96) Dc=2.56 (< D(1.5d)=3.93 -> point node!)
-  6d. Regime II Quantitative Refutation (Kondo 2013 D_MDC, Figs. 2 & 3, dE=10 meV):
+      UD80 IP 96K (nodal FWHM~26 -> Gtot=12.26): 1L(Gtot) Dc=7.91 (> D(2.7d)=7.06), MRDP(G=0.6kBT=4.96) Dc=2.56 (< D(1.5d)=3.93)
+  6d. Regime II Quantitative Upper Bounds & Full Threshold Sensitivity (Kondo 2013 D_MDC, dE=10 meV):
       Bi-2212 OP93 165K (raw dD_AN=0.22, FWHM sig=4.25):
-        G_AN=47.02 meV, D_dwave(20d)=24.43 meV -> pred dD(iso)=11.08% (3.69x obs<=3%), dD(0.5*G_AN)=29.82%
-        Strict upper bound D(20d) <= 11.92 meV (48.8% d-wave at eps=3%; 15.62 meV at eps=5%) | req G_arc/G_AN >= 2.07
+        G_AN=47.02 meV, D_dwave(20d)=24.43 meV -> pred dD(iso)=11.08%, dD(0.5*G_AN)=29.82%
+        eps=2%: D<=9.66 (39.5% D_d, G_arc/G_AN>=2.55) | eps=3%: D<=11.92 (48.8% D_d, G_arc/G_AN>=2.07)
+        eps=5%: D<=15.62 (64.0% D_d, G_arc/G_AN>=1.57) | eps=8%: D<=20.23 (82.8% D_d, G_arc/G_AN>=1.21)
       Bi-2212 OP93 165K (12K-corr dD_AN=0.20, 10-90% sig=3.90):
-        G_AN=50.38 meV, D_dwave(20d)=24.43 meV -> pred dD(iso)=9.90% (3.30x obs<=3%), dD(0.5*G_AN)=27.57%
-        Strict upper bound D(20d) <= 12.73 meV (52.1% d-wave at eps=3%; 16.69 meV at eps=5%) | req G_arc/G_AN >= 1.93
+        G_AN=50.38 meV, D_dwave(20d)=24.43 meV -> pred dD(iso)=9.90%, dD(0.5*G_AN)=27.57%
+        eps=2%: D<=10.32 (42.2% D_d, G_arc/G_AN>=2.38) | eps=3%: D<=12.73 (52.1% D_d, G_arc/G_AN>=1.93)
+        eps=5%: D<=16.69 (68.3% D_d, G_arc/G_AN>=1.47) | eps=8%: D<=21.62 (88.5% D_d, G_arc/G_AN>=1.13)
       Bi-2212 OP93 180K (12K-corr dD_AN=0.143, FWHM sig=4.25):
-        G_AN=62.88 meV, D_dwave(20d)=24.43 meV -> pred dD(iso)=6.71% (2.24x obs<=3%), dD(0.5*G_AN)=20.53%
-        Strict upper bound D(20d) <= 15.86 meV (64.9% d-wave at eps=3%; 20.79 meV at eps=5%) | req G_arc/G_AN >= 1.55
+        G_AN=62.88 meV, D_dwave(20d)=24.43 meV -> pred dD(iso)=6.71%, dD(0.5*G_AN)=20.53%
+        eps=2%: D<=12.85 (52.6% D_d, G_arc/G_AN>=1.91) | eps=3%: D<=15.86 (64.9% D_d, G_arc/G_AN>=1.55)
+        eps=5%: D<=20.79 (85.1% D_d, G_arc/G_AN>=1.18) | eps=8%: D<=26.94 (110.3% D_d, G_arc/G_AN>=0.91)
       Bi-2201 OP32 140K (raw dD_AN=0.16, FWHM sig=4.25):
-        G_AN=52.27 meV, D_dwave(24d)=25.27 meV -> pred dD(iso)=9.83% (3.28x obs<=3%), dD(0.5*G_AN)=27.40%
-        Strict upper bound D(24d) <= 13.22 meV (52.3% d-wave at eps=3%; 17.33 meV at eps=5%) | req G_arc/G_AN >= 1.92
+        G_AN=52.27 meV, D_dwave(24d)=25.27 meV -> pred dD(iso)=9.83%, dD(0.5*G_AN)=27.40%
+        eps=2%: D<=10.71 (42.4% D_d, G_arc/G_AN>=2.38) | eps=3%: D<=13.22 (52.3% D_d, G_arc/G_AN>=1.92)
+        eps=5%: D<=17.33 (68.6% D_d, G_arc/G_AN>=1.46) | eps=8%: D<=22.45 (88.9% D_d, G_arc/G_AN>=1.13)
       Bi-2201 OP32 140K (12K-corr dD_AN=0.144, 10-90% sig=3.90):
-        G_AN=56.00 meV, D_dwave(24d)=25.27 meV -> pred dD(iso)=8.76% (2.92x obs<=3%), dD(0.5*G_AN)=25.23%
-        Strict upper bound D(24d) <= 14.13 meV (55.9% d-wave at eps=3%; 18.53 meV at eps=5%) | req G_arc/G_AN >= 1.80
+        G_AN=56.00 meV, D_dwave(24d)=25.27 meV -> pred dD(iso)=8.76%, dD(0.5*G_AN)=25.23%
+        eps=2%: D<=11.45 (45.3% D_d, G_arc/G_AN>=2.22) | eps=3%: D<=14.13 (55.9% D_d, G_arc/G_AN>=1.80)
+        eps=5%: D<=18.53 (73.3% D_d, G_arc/G_AN>=1.37) | eps=8%: D<=24.00 (95.0% D_d, G_arc/G_AN>=1.05)
+      Full-range summary across ALL 5 Kondo (2013) cases:
+        eps=2%: dD_iso/eps = 3.36x--5.54x | D_max/D_d = 39.5%--52.6% | req G_arc/G_AN >= 1.91--2.55
+        eps=3%: dD_iso/eps = 2.24x--3.69x | D_max/D_d = 48.8%--64.9% | req G_arc/G_AN >= 1.55--2.07
+        eps=5%: dD_iso/eps = 1.34x--2.22x | D_max/D_d = 64.0%--85.1% | req G_arc/G_AN >= 1.18--1.57
+        eps=8%: dD_iso/eps = 0.84x--1.39x | D_max/D_d = 82.8%--110.3% | req G_arc/G_AN >= 0.91--1.21
+      Delta_0 sensitivity check (Bi-2212 OP93 165K, D0=34/38/42 meV): D_max(3%)/D_d = 48.83%, 48.79%, 48.75% (spread < 0.1 pp)
 
 [SECTION 7] Numerical Convergence Checks
   7a. Integration window (8/12/16 sig_R) for Dc_MRDP: 2.3663147210, 2.3663147210, 2.3663147210 (diff 12-16 = 8.88e-15)
   7b. Parseval grid (N=5001/20001/40001) for eta_fix: 0.0243480958, 0.0243474352, 0.0243474022 (diff 20k-40k = 3.30e-08)
 
-====================================================================================
-ALL CHECKS PASSED CLEANLY in 23.51 s.
-====================================================================================
+========================================================================================
+ALL CHECKS PASSED CLEANLY in 24.58 s.
+========================================================================================

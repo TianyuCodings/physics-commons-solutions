@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-000483:
-  Exact Two-Parity-Channel Local Fermi-Liquid Theory and Quantitative
-  Low-Energy Discrimination between Localized-Spin Kondo and Van Hove Ridge
-  Mechanisms for the 0.7 Conductance Anomaly in Quantum Point Contacts.
+Verification suite for Physics Commons PC-000483 (Revision of Issue #11569):
+  Two-Parity-Channel Local Fermi-Liquid Framework for Quantum Point Contacts
+  with Two Scattering Eigenphases: Exact 2-Body Transport & Noise Theorems,
+  Parameter-Counting Obstruction to Static-Observable Closure, Perturbative
+  O(U^2) Three-Body Shifts, Model-Specific QPC vs. KQD Benchmarks, and
+  Quantitative Experimental Consistency Checks.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network).
-Expected runtime: ~25-45 seconds.
-Exits with code 0 iff ALL 7 analytic, microscopic, causal, convergence,
-3-body SOPT, non-perturbative fRG, and experimental benchmark checks pass.
+Expected runtime: ~65-80 seconds.
+Exits with code 0 iff ALL 7 analytic, microscopic, causal, parameter-counting,
+convergence, 3-body SOPT, static fRG2, and experimental benchmark checks pass.
 """
 
 import time
 from itertools import permutations
-from fractions import Fraction
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
 from scipy.special import gamma as cgamma, jv
 
 t_global_start = time.time()
@@ -148,13 +150,9 @@ def run_suite1():
     print("SUITE 1: EXACT THEOREM 1 — 2-CHANNEL CURRENT, DIPOLE & MICROSCOPIC SOPT")
     print("=" * 80)
 
-    # 1A. Direct Keldysh evaluation of sunset (0-tadpole) + 1-tadpole + 2-tadpole in chiral basis
-    # For sunset: exact time-domain contour integral (zero UV ambiguity!):
-    #   I_sunset / (G_0 V) = -(1/(32*pi^4)) * [sum_{e1,e2} eta1*eta2 * Tr_sunset] integrated over
-    #   (dw1 dw2 dw3 dw4 delta(w1+w2-w3-w4)) using exact thermal/bias Keldysh propagators!
     def eval_chiral_sunset_TV(phi_ee, phi_oo, phi_p, phi_s, phi_t, Delta):
         """Exact chiral-basis 2nd-order sunset current via exact analytic z=0 residue of
-           F(z) = sum_{k=0}^4 c_k g_d^{4-k} g_m^k (16-digit exact!)."""
+           F(z) = sum_{k=0}^4 c_k g_d^{4-k} g_m^k."""
         V_mat = build_V_b(phi_ee, phi_oo, phi_p, phi_s, phi_t, Delta)
         J = -make_J(Delta)[+1]
         JX = J @ X4 + X4 @ J
@@ -172,8 +170,6 @@ def run_suite1():
         A3 = (-c3 / 16.0).real
         return (2.0 / 3.0) * A1, (5.0 / 12.0) * A1 + A3
 
-    # Check sunset + 1-tadpole + 2-tadpole against Theorem 1 across ALL 15 monomials & 8 angles!
-    # Also compute exact 1-tadpole + 2-tadpole dipole shift directly via chiral Wick contractions!
     C_pos_I = [0, 2, 4, 5]; v_C_I = [0, 1, 2, 2]
     A_pos_I = [1, 3, 6, 7]; v_A_I = [0, 1, 2, 2]
     valid_1tad_I = []
@@ -258,7 +254,6 @@ def run_suite1():
         max_err_T = max(max_err_T, eT); max_err_V = max(max_err_V, eV)
         print(f"  {label:25s} | I_T={IT_sun:+.8f} (err={eT:.1e}) | I_V={IV_sun+IV_1tad+IV_2tad:+.8f} (err={eV:.1e})")
     assert max_err_T < 1e-10 and max_err_V < 1e-10
-    # Verify exact Triplet Decoupling and Charge-Flavor invariance explicitly:
     D_t = 0.63
     base_T, base_V, _, _ = theorem1_I2b(1.3, 0.7, 0.5, 1.1, 0.0, D_t)
     t_T, t_V, _, _ = theorem1_I2b(1.3, 0.7, 0.5, 1.1, 4.7, D_t)
@@ -267,7 +262,6 @@ def run_suite1():
     assert abs(base_T - g_T) < 1e-15 and abs(base_V - g_V) < 1e-15
     print(f"  [PASS] Theorem 1 chiral Keldysh verified: max |err_T|={max_err_T:.2e}, max |err_V|={max_err_V:.2e}")
 
-    # 1B. Direct microscopic real-space SOPT (sunset) + self-consistent Hartree (1-tad + 2-tad) on QPC chains!
     def verify_micro_chain(V_pot, U_arr, mu=0.0):
         N = len(V_pot)
         H = np.diag(V_pot.astype(float))
@@ -285,7 +279,6 @@ def run_suite1():
         A = (AL + AR).real
         T0 = float(np.real(np.trace(GamL @ GR @ GamR @ GA)))
         R0 = 1.0 - T0
-        # Parity eigenstates:
         P_op = np.eye(N)[::-1]
         Pe = 0.5 * (np.eye(N) + P_op); Po = 0.5 * (np.eye(N) - P_op)
         eve, vce = np.linalg.eigh(Pe @ A @ Pe); evo, vco = np.linalg.eigh(Po @ A @ Po)
@@ -297,7 +290,6 @@ def run_suite1():
         phi_s = 2.0 * phi_p
         L1 = phi_ee - phi_oo; L2p = phi_ee + phi_oo - 2.0 * phi_p; L2m = phi_ee + phi_oo - 6.0 * phi_p
 
-        # Microscopic real-space sunset via exact Cauchy residue at z = 0 (exact Meir-Wingreen SOPT):
         ML = GA @ GamL @ GR
         M2 = (GR @ GamR @ GA @ GamL @ GR) - (GA @ GamL @ GR @ GamR @ GA)
         U_out = np.outer(U_arr, U_arr)
@@ -323,7 +315,6 @@ def run_suite1():
         I_T_fl = (1.0 / 3.0) * ((R0 - T0) * L1**2 + R0 * L2p**2 - T0 * L2m**2)
         I_V_fl = (1.0 / 12.0) * (R0 - T0) * L1**2 + R0 * (1.0 / 3.0 - 0.25 * T0) * L2p**2 - T0 * (1.0 / 3.0 - 0.25 * R0) * L2m**2
 
-        # Exact microscopic real-space 1-tadpole + 2-tadpole Landauer dipole (on-shell):
         W1 = np.diag(0.5 * U_arr * (np.diag(AL).real - np.diag(AR).real))
         dGR_on = (-1j * np.pi * A) @ W1 @ GR
         dAL_on = (1.0 / (2.0 * np.pi)) * (dGR_on @ GamL @ GA + GR @ GamL @ dGR_on.conj().T)
@@ -368,7 +359,6 @@ def run_suite2():
     print("SUITE 2: EXACT THEOREM 2 — CAUSAL FINITE-BANDWIDTH 2-CHANNEL SHOT NOISE")
     print("=" * 80)
 
-    # Precompute valid 1-tadpole connected contractions for shot noise (24 of 120 permutations)
     C_pos = [0, 2, 4, 6, 7]; v_C = [0, 1, 2, 3, 3]
     A_pos = [1, 3, 5, 8, 9]; v_A = [0, 1, 2, 3, 3]
     valid_1tad = []
@@ -399,7 +389,6 @@ def run_suite2():
         valid_1tad.append((p, perm_sign(seq), edges, cycles))
     assert len(valid_1tad) == 24
 
-    # Check exact causality int (dw/2pi) [gR(0, w)]^2 = 0 for gR(0, w) = pi*D / (w + i*D):
     u_gl, wt_gl = leggauss(160)
     w_inf = np.tan(0.5 * np.pi * u_gl)
     dw_inf = (0.5 * np.pi / np.cos(0.5 * np.pi * u_gl)**2) * wt_gl
@@ -527,11 +516,10 @@ def run_suite2():
         f1 = 0.0; f2 = 0.0
         if np.max(np.abs(h_dip)) > 1e-15:
             Nw = len(w)
-            # Vectorize over all 4 (e1, e2) Keldysh combinations simultaneously (bit-identical, ~4x faster):
             e1_arr = np.array([0, 0, 1, 1])
             e2_arr = np.array([0, 1, 0, 1])
             ksgn4 = np.array([ETAS[0]*ETAS[0], ETAS[0]*ETAS[1], ETAS[1]*ETAS[0], ETAS[1]*ETAS[1]])
-            kv_tbl = np.array([[0, 0, 0, 0], [1, 1, 1, 1], e1_arr, e2_arr])  # shape (4_verts, 4_e)
+            kv_tbl = np.array([[0, 0, 0, 0], [1, 1, 1, 1], e1_arr, e2_arr])
             tot_1 = 0j
             for p, sgn, edges, cycles in valid_1tad:
                 for y1 in (-1, +1):
@@ -593,7 +581,6 @@ def run_suite2():
         assert diff < 1e-4, f"Theorem 2 mismatch on {lbl}: {a3} vs {th2}"
         print(f"  {lbl:25s} | a1={a1:+.1e} a2={a2:+.1e} | a3={a3:+.8f} | Thm2={th2:+.8f} | diff={diff:.1e}")
 
-    # Exact U(1) current-conservation Ward identity S_LL = S_RR = S_LR = S_sym at V = 0.02:
     D_w = 0.62; p_w = (1.3, 0.7, 0.5, 1.1, 0.9)
     Js_w = make_J(D_w)
     JL = {-1: I4 + X4, +1: -I4 + Js_w[+1]}
@@ -610,12 +597,14 @@ def run_suite2():
 
 
 # =============================================================================
-# SUITE 3: EXACT THEOREM 3 — 2-CHANNEL SUSCEPTIBILITIES & MAGNETOCONDUCTANCE c_B
+# SUITE 3: EXACT THEOREM 3 — SUSCEPTIBILITIES, c_B & PARAMETER-COUNTING PROOF
 # =============================================================================
 def run_suite3():
     print("=" * 80)
-    print("SUITE 3: EXACT THEOREM 3 — 2-CHANNEL SUSCEPTIBILITIES & c_B (MICROSCOPIC)")
+    print("SUITE 3: THEOREM 3 — SUSCEPTIBILITIES, c_B & STATIC-OBSERVABLE RANK OBSTRUCTION")
     print("=" * 80)
+
+    # [3A] Microscopic 5-site chain susceptibility & nonlinear HF c_B verification
     N = 5
     H0 = np.diag([0.1, 0.4, 0.7, 0.4, 0.1])
     for i in range(N - 1): H0[i, i + 1] = -1.0; H0[i + 1, i] = -1.0
@@ -643,7 +632,6 @@ def run_suite3():
     W_ex = np.pi * ((pe * po) @ V_int @ (pe * po))
     phi_s = W_dir + W_ex; phi_t = W_dir - W_ex
 
-    # Verify exact O(U, W_nn) parity-resolved spin and charge susceptibilities!
     dB = 1e-5
     dH_B = -0.5 * dB * (V_int * A0)
     dep, dop, _, _ = phases_wb(H0 + dH_B, +0.5 * dB); dem, dom, _, _ = phases_wb(H0 - dH_B, -0.5 * dB)
@@ -662,11 +650,10 @@ def run_suite3():
     fl_xce = -2.0 * (phi_ee + 0.5 * (phi_s + 3.0 * phi_t)) / np.pi
     fl_xco = -2.0 * (phi_oo + 0.5 * (phi_s + 3.0 * phi_t)) / np.pi
     assert max(abs(d_xse - fl_xse), abs(d_xso - fl_xso), abs(d_xce - fl_xce), abs(d_xco - fl_xco)) < 1e-10
-    print(f"  5-site chain (U={U_val}, W_nn={W_val}, phi_t={phi_t:.5f}):")
-    print(f"    d(chi_s,e) err={abs(d_xse-fl_xse):.2e} | d(chi_s,o) err={abs(d_xso-fl_xso):.2e}")
-    print(f"    d(chi_c,e) err={abs(d_xce-fl_xce):.2e} | d(chi_c,o) err={abs(d_xco-fl_xco):.2e}")
+    print(f"  [3A] 5-site chain (U={U_val}, W_nn={W_val}, phi_t={phi_t:.5f}):")
+    print(f"       d(chi_s,e) err={abs(d_xse-fl_xse):.2e} | d(chi_s,o) err={abs(d_xso-fl_xso):.2e}")
+    print(f"       d(chi_c,e) err={abs(d_xce-fl_xce):.2e} | d(chi_c,o) err={abs(d_xco-fl_xco):.2e}")
 
-    # Verify exact nonlinear self-consistent Hartree-Fock c_B identity (Theorem 3)!
     xs, ws = leggauss(48)
     u = 0.25 * np.pi * (xs + 1.0); du = 0.25 * np.pi * ws
     s_g = 2.0 * np.tan(u); ds_g = 2.0 / (np.cos(u)**2) * du
@@ -700,7 +687,90 @@ def run_suite3():
     cB_num = -(gp - 2.0 * g0 + gm) / (2.0 * hB**2)
     cB_th3 = -np.cos(2.0 * D0) * D1**2 - 0.5 * np.sin(2.0 * D0) * D2
     assert abs(cB_num - cB_th3) < 1e-6
-    print(f"    Self-consistent HF c_B={cB_num:+.8f} vs Theorem 3={cB_th3:+.8f} (diff={abs(cB_num-cB_th3):.2e})")
+    print(f"       Self-consistent HF c_B={cB_num:+.8f} vs Theorem 3={cB_th3:+.8f} (diff={abs(cB_num-cB_th3):.2e})")
+
+    # [3B] Exact Linear-Algebra Rank & Nullity Proof for the 7 First-Order FL Parameters
+    # Parameter ordering: [alpha_{1,e}, alpha_{1,o}, phi_ee, phi_oo, phi_p, phi_s, phi_t]
+    M4 = np.array([
+        [1, 0,  1,  0, 0,  0.5, -0.5],  # 2*pi*chi_{s,e}
+        [0, 1,  0,  1, 0,  0.5, -0.5],  # 2*pi*chi_{s,o}
+        [1, 0, -1,  0, 0, -0.5, -1.5],  # (pi/2)*chi_{c,e}
+        [0, 1,  0, -1, 0, -0.5, -1.5],  # (pi/2)*chi_{c,o}
+    ], dtype=float)
+    M5 = np.vstack([M4, [1, 1, 0, 0, 0, 0, 0]])  # + linear specific heat gamma_imp ~ a1_e + a1_o
+    M7_diag = np.vstack([
+        M5,
+        [1, 1,  1,  1, 0, -1.0,  1.0],  # nonlocal parity-staggered spin chi_{s,P} (m_e - m_o)
+        [1, 1, -1, -1, 0,  1.0,  3.0],  # nonlocal parity-staggered charge chi_{c,P} (n_e - n_o)
+    ])
+    r4 = int(np.linalg.matrix_rank(M4))
+    r5 = int(np.linalg.matrix_rank(M5))
+    r7 = int(np.linalg.matrix_rank(M7_diag))
+    assert (r4, r5, r7) == (4, 5, 6), f"Unexpected ranks {(r4, r5, r7)}"
+
+    targets = {
+        "alpha_{1-}": np.array([1, -1, 0, 0, 0, 0, 0], float),
+        "alpha_{1+}": np.array([1,  1, 0, 0, 0, 0, 0], float),
+        "Lambda_1":   np.array([0, 0,  1, -1, 0,  0, 0], float),
+        "Lambda_2,0": np.array([0, 0,  1,  1, 0, -2, 0], float),
+        "Lambda_2+":  np.array([0, 0,  1,  1, 2, -2, 0], float),
+        "Lambda_2-":  np.array([0, 0,  1,  1, -2, -2, 0], float),
+        "phi_p":      np.array([0, 0,  0,  0, 1,  0, 0], float),
+        "phi_t":      np.array([0, 0,  0,  0, 0,  0, 1], float),
+    }
+
+    def is_fixed(M, vec):
+        x, _, _, _ = np.linalg.lstsq(M.T, vec, rcond=None)
+        return float(np.linalg.norm(M.T @ x - vec))
+
+    print("\n  [3B] Exact rank/nullity obstruction (7 first-order FL parameters vs static observables):")
+    print(f"       4 uniform susceptibilities (M4)   : rank={r4}, nullity={7-r4}")
+    print(f"       + linear specific heat (M5)       : rank={r5}, nullity={7-r5}")
+    print(f"       + nonlocal staggered chi_P (M7)   : rank={r7}, nullity={7-r7}")
+    for nm, vec in targets.items():
+        e4, e5, e7 = is_fixed(M4, vec), is_fixed(M5, vec), is_fixed(M7_diag, vec)
+        s4 = "FIXED" if e4 < 1e-12 else f"FREE(r={e4:.2f})"
+        s5 = "FIXED" if e5 < 1e-12 else f"FREE(r={e5:.2f})"
+        s7 = "FIXED" if e7 < 1e-12 else f"FREE(r={e7:.2f})"
+        print(f"         {nm:11s} | M4: {s4:13s} | M5: {s5:13s} | M7_diag: {s7:13s}")
+    assert is_fixed(M4, targets["alpha_{1-}"]) < 1e-14 and is_fixed(M4, targets["Lambda_1"]) < 1e-14
+    assert is_fixed(M5, targets["Lambda_2+"]) > 1.0 and is_fixed(M5, targets["Lambda_2-"]) > 1.0
+    assert is_fixed(M7_diag, targets["Lambda_2,0"]) < 1e-14 and is_fixed(M7_diag, targets["phi_p"]) > 0.99
+
+    # Explicit 2-parameter kernel shift (eta, zeta) for M5 leaving all 4 susceptibilities & gamma_imp invariant:
+    eta, zeta = 0.37, -0.53
+    dp_null = np.array([0.0, 0.0, eta, eta, zeta, -2.0 * eta, 0.0])
+    assert np.max(np.abs(M5 @ dp_null)) < 1e-15
+    dL2p = float(targets["Lambda_2+"] @ dp_null)
+    dL2m = float(targets["Lambda_2-"] @ dp_null)
+    assert abs(dL2p - (6.0 * eta + 2.0 * zeta)) < 1e-14 and abs(dL2m - (6.0 * eta - 2.0 * zeta)) < 1e-14
+    print(f"       Explicit M5 kernel shift (eta,zeta): max|M5*dp|={np.max(np.abs(M5@dp_null)):.1e}, d(L2+,L2-)=(6*eta+2*zeta, 6*eta-2*zeta) exact (det J = -24)")
+
+    # [3C] Exact Standing-Wave Hartree-Fock Response Matrix (showing where phi_p couples)
+    pe_t, po_t, pp_t, ps_t, pt_t = 1.3, 0.7, 0.5, 1.1, 0.9
+    V0 = build_V_b(pe_t, po_t, pp_t, ps_t, pt_t, 0.0)
+    V0_dp = build_V_b(pe_t, po_t, pp_t + 1.0, ps_t, pt_t, 0.0) - V0
+    t0 = np.eye(2); tx = np.array([[0, 1], [1, 0]]); ty = np.array([[0, -1j], [1j, 0]]); tz = np.array([[1, 0], [0, -1]])
+    s0 = np.eye(2); sz = np.array([[1, 0], [0, -1]])
+    max_diag_dpp = max(np.max(np.abs(np.einsum('abcd,db->ac', V0_dp, M)))
+                       for M in (np.kron(t0, s0), np.kron(t0, sz), np.kron(tz, s0), np.kron(tz, sz)))
+    assert max_diag_dpp < 1e-15
+    offdiag_checks = [
+        ("taux*s0", np.kron(tx, s0), +pp_t + 0.5 * ps_t - 1.5 * pt_t),
+        ("tauy*s0", np.kron(ty, s0), -pp_t + 0.5 * ps_t - 1.5 * pt_t),
+        ("taux*sz", np.kron(tx, sz), -pp_t - 0.5 * ps_t - 0.5 * pt_t),
+        ("tauy*sz", np.kron(ty, sz), +pp_t - 0.5 * ps_t - 0.5 * pt_t),
+    ]
+    max_off_err = 0.0
+    for _, M, exp_c in offdiag_checks:
+        h = np.einsum('abcd,db->ac', V0, M)
+        max_off_err = max(max_off_err, float(np.max(np.abs(h - exp_c * M))))
+    assert max_off_err < 1e-15
+    D_chk = 0.62
+    U_st = np.diag([np.exp(1j * D_chk), np.exp(1j * D_chk), 1.0, 1.0])
+    err_dip_basis = float(np.max(np.abs(U_st @ X4 @ U_st.conj().T - (np.cos(D_chk) * np.kron(tx, s0) - np.sin(D_chk) * np.kron(ty, s0)))))
+    assert err_dip_basis < 1e-15
+    print(f"  [3C] Standing-wave HF response: max|dh_diag/dphi_p|={max_diag_dpp:.1e}; off-diagonal (taux,tauy)*(s0,sz) err={max_off_err:.1e}; bias-dipole basis err={err_dip_basis:.1e}")
     print("  [PASS] SUITE 3 COMPLETE\n")
 
 
@@ -730,10 +800,9 @@ def solve_weber_wf(eps, xi_grid):
 
 def run_suite4():
     print("=" * 80)
-    print("SUITE 4: CONTINUUM PARABOLIC-BARRIER (WEBER) & FINITE-RANGE SCREENING")
+    print("SUITE 4: CONTINUUM PARABOLIC-BARRIER (WEBER) — 1ST-ORDER SCREENED BENCHMARK")
     print("=" * 80)
 
-    # 4A. Exact Weber T_0(eps) and Bessel identity at eps = 0!
     for eps in (-1.0, 0.0, 0.3, 1.5):
         _, _, de, do = exact_weber_amp_phase(eps)
         err_T = abs(np.sin(de - do)**2 - 1.0 / (1.0 + np.exp(-2.0 * np.pi * eps)))
@@ -744,7 +813,6 @@ def run_suite4():
     assert np.max(np.abs(po0 - 0.5 * np.sqrt(xi_c) * jv(+0.25, 0.5 * xi_c**2))) < 1e-12
     print("  Weber T0(eps) = 1/(1+e^{-2pi eps}) verified to < 1e-14; Bessel eps=0 verified to < 1e-12")
 
-    # 4B. Exact eps=0 identity phi_ee(0) = 3*phi_oo(0) = 3*phi_p(0) with tail convergence T_max = 200 -> 400 -> 800!
     xs64, ws64 = leggauss(64)
 
     def bessel_int(p1, p2, T_max):
@@ -771,7 +839,6 @@ def run_suite4():
     print(f"  eps=0 Richardson T_max^-3/2 extrap: ee={vee_ext:.8f}, 3*oo={v3oo_ext:.8f}, 3*p={v3p_ext:.8f}")
     assert abs(vee - 3.0 * voo) < 5e-6 and abs(voo - vp) < 1e-6 and abs(vee_ext - 0.9260211) < 5e-7
 
-    # 4C. Even-in-eps symmetry c_T^{2b}(-eps) == c_T^{2b}(+eps) >= 0 for uniform contact interaction!
     xs40, ws40 = leggauss(40)
 
     def eval_uniform_contact(eps, xi_max=24.0):
@@ -791,7 +858,6 @@ def run_suite4():
         assert abs(cTp - cTm) < 1e-5 and cTp > 0
         print(f"  Uniform contact symmetry eps=+-{eps:.2f}: cT(+eps)={cTp:+.7f}, cT(-eps)={cTm:+.7f} (diff={abs(cTp-cTm):.1e}) | cV(+eps)={cVp:+.7f}")
 
-    # 4D. Finite-range screened Coulomb interaction W_sig(x-x') with L_env = 6 l_x (plus convergence xi_max=14 vs 18)!
     xs28, ws28 = leggauss(28)
 
     def eval_fr(eps, sig, L_env=6.0, xi_max=14.0):
@@ -822,7 +888,6 @@ def run_suite4():
         dS = theorem2_S2b(ee, oo, p, s, t, D)
         return T0, ee, oo, p, s, t, L1, L2p, L2m, cT, cV, dS
 
-    # Check xi_max = 14 vs 18 convergence at eps=0.25, sig=0.7:
     r14 = eval_fr(0.25, 0.7, L_env=6.0, xi_max=14.0)
     r18 = eval_fr(0.25, 0.7, L_env=6.0, xi_max=18.0)
     conv_fr = max(abs(r14[9] - r18[9]), abs(r14[10] - r18[10]), abs(r14[11] - r18[11]))
@@ -830,26 +895,28 @@ def run_suite4():
     print(f"  Finite-range xi_max=14->18 convergence (eps=0.25, sig=0.7): max diff = {conv_fr:.2e}")
 
     print(f"\n  {'sig/lx':>6s} {'eps':>5s} {'T0':>6s} | {'L1':>6s} {'L2+':>6s} {'L2-':>6s} | {'cT_2b':>8s} {'cV_2b':>8s} {'cV/cT':>7s} {'dS_2b':>8s} {'e*2/e':>7s}")
+    weber_dS_sig15_eps0 = None
     for sig in (0.0, 0.3, 0.7, 1.5):
         for eps in (0.0, 0.15, 0.25, 0.70, 1.10):
             T0, ee, oo, p, s, t, L1, L2p, L2m, cT, cV, dS = eval_fr(eps, sig, L_env=6.0, xi_max=14.0)
             rVT = cV / cT if abs(cT) > 1e-9 else np.nan
             es = dS / (cV / 3.0) if abs(cV) > 1e-9 else np.nan
             print(f"  {sig:6.2f} {eps:+5.2f} {T0:6.4f} | {L1:+6.3f} {L2p:+6.3f} {L2m:+6.3f} | {cT:+8.4f} {cV:+8.4f} {rVT:+7.3f} {dS:+8.4f} {es:+7.3f}")
-            # Verify key universal discriminator bounds on the open plateau (eps=1.10, T0=0.9990):
+            # Model-specific 1st-order continuum Weber open-plateau checks (eps=1.10, T0=0.9990):
             if abs(eps - 1.10) < 1e-6:
-                assert abs(es - 1.0) < 0.02, f"Expected e*_2b/e ~ 1.00 on open plateau, got {es}"
-                assert rVT <= 0.76, f"Expected cV_2b/cT_2b <= 0.76 on open plateau, got {rVT}"
-            # Verify T0=0.5 shot-noise sign flip between short-range (sig<=0.7 -> dS>0) and long-range (sig=1.5 -> dS<0)!
+                assert abs(es - 1.0) < 0.02, f"Expected e*_2b/e ~ 1.00 on Weber open plateau, got {es}"
+                assert rVT <= 0.76, f"Expected cV_2b/cT_2b <= 0.76 on Weber open plateau, got {rVT}"
             if abs(eps) < 1e-6 and sig <= 0.7:
                 assert dS > 0.0
             if abs(eps) < 1e-6 and sig >= 1.5:
                 assert dS < 0.0
+                weber_dS_sig15_eps0 = float(dS)
     print("  [PASS] SUITE 4 COMPLETE\n")
+    return weber_dS_sig15_eps0
 
 
 # =============================================================================
-# SUITE 5: CALIBRATED NON-PERTURBATIVE STATIC fRG2 — QPC vs KQD CROSSOVER
+# SUITE 5: MODEL-SPECIFIC STATIC fRG2 (Z=1) BENCHMARK — QPC vs KQD
 # =============================================================================
 def lead_sig_mats(Lam, mu=0.0, tau=1.0):
     z = mu + 1j * Lam
@@ -860,7 +927,7 @@ def lead_sig_mats(Lam, mu=0.0, tau=1.0):
 
 
 def solve_sfrg2(V_pot, U_arr, B=0.0, mu=0.0, tau=1.0, B_in_leads=True, rtol=1e-7, atol=1e-9):
-    """Exact Bauer-Heyder-von Delft (PRB 89, 045128, 2014) T=0 static fRG2 (sfRG2)."""
+    """Static Matsubara coupled-ladder fRG2 (Z=1, Bauer-Heyder-von Delft PRB 89, 045128, 2014)."""
     N = len(V_pot)
     H_base = np.diag(V_pot.astype(float))
     for i in range(N - 1): H_base[i, i + 1] = -tau; H_base[i + 1, i] = -tau
@@ -929,15 +996,34 @@ def solve_sfrg2(V_pot, U_arr, B=0.0, mu=0.0, tau=1.0, B_in_leads=True, rtol=1e-7
     return (res[0], res[0].copy(), res[1], res[2], res[3], res[3].copy()) if spin_sym else tuple(res)
 
 
+def make_qpc_tb(N, Vc, Omega_x=0.35, w_U=12.0, U0=0.7):
+    j = np.arange(N) - (N - 1) / 2.0
+    V_top = 2.0 + Vc
+    a_c = (Omega_x**2) / (4.0 * max(0.5, V_top))
+    Vj = V_top * np.exp(-a_c * j**2) * np.exp(-(j / (w_U + 3.0))**6)
+    Uj = U0 * np.exp(-(j / w_U)**6)
+    return Vj, Uj
+
+
+def make_kqd_tb(N, Vc, Vs=0.05, j_s=6.0, w_s=2.5, U0=0.35):
+    Np = (N - 1) / 2.0; j = np.arange(N) - Np
+    l_j = j / (Np + 0.5); env = np.exp(-l_j**6 / (1.0 - l_j**2))
+    b_side = (2.0 + Vs) * (np.exp(-((j - j_s) / w_s)**2) + np.exp(-((j + j_s) / w_s)**2))
+    well = np.exp(-(j / (0.85 * j_s))**4)
+    b_c = 2.0 * (2.0 + Vs) * np.exp(-(j_s / w_s)**2)
+    Vj = (b_side + (2.0 + Vc - b_c) * well) * env
+    return Vj, U0 * env
+
+
 def run_suite5():
     print("=" * 80)
-    print("SUITE 5: CALIBRATED NON-PERTURBATIVE sfRG2 — QPC vs KQD CROSSOVER")
+    print("SUITE 5: MODEL-SPECIFIC STATIC fRG2 (Z=1) BENCHMARK — QPC vs KQD")
     print("=" * 80)
 
     def wrap_pi(x):
         return (x + 0.5 * np.pi) % np.pi - 0.5 * np.pi
 
-    def analyze_sfrg2(Vj, Uj, hB=1e-3, hmu=1e-3, B_in_leads=True):
+    def analyze_sfrg2(Vj, Uj, hB=1e-3, hmu=1e-3, B_in_leads=True, need_B=True):
         N = len(Vj)
         H_base = np.diag(Vj.astype(float))
         for i in range(N - 1): H_base[i, i + 1] = -1.0; H_base[i + 1, i] = -1.0
@@ -953,35 +1039,33 @@ def run_suite5():
             return 0.5 * np.angle(se), 0.5 * np.angle(so), abs(0.5 * (se - so))**2, (-1.0 / np.pi) * GR.imag
 
         Su0, _, P0, X0, Du0, _ = solve_sfrg2(Vj, Uj, B=0.0, B_in_leads=B_in_leads)
-        Sup, Sdp, _, _, _, _ = solve_sfrg2(Vj, Uj, B=hB, B_in_leads=B_in_leads)
         de0, do0, T0, A0 = phases_H(H_base + Su0, 0.0)
-        mu_p = 0.5 * hB if B_in_leads else 0.0
-        mu_m = -0.5 * hB if B_in_leads else 0.0
-        # Remember: with B in leads, shift H_up -> H_up0 + Sup evaluated at mu = 0 with lead mu_p!
-        # Equivalently shift BOTH H and mu by +0.5*hB -> H_base + Sup evaluated at mu = +0.5*hB!
-        if B_in_leads:
-            dep, dop, Tp, _ = phases_H(H_base + Sup, +0.5 * hB)
-            dem, dom, Tm, _ = phases_H(H_base + Sdp, -0.5 * hB)
-        else:
-            dep, dop, Tp, _ = phases_H(H_base - 0.5 * hB * np.eye(N) + Sup, 0.0)
-            dem, dom, Tm, _ = phases_H(H_base + 0.5 * hB * np.eye(N) + Sdp, 0.0)
-        ddep, ddop = wrap_pi(dep - de0), wrap_pi(dop - do0)
-        ddem, ddom = wrap_pi(dem - de0), wrap_pi(dom - do0)
-        chi_se = (ddep - ddem) / (2.0 * hB * np.pi)
-        chi_so = (ddop - ddom) / (2.0 * hB * np.pi)
         D0 = (de0 - do0) % np.pi
-        D1 = np.pi * (chi_se - chi_so)
-        D2 = ((ddep - ddop) + (ddem - ddom)) / (hB**2)
-        cB_num = -(0.5 * (Tp + Tm) - T0) / (hB**2)
-        cB_th3 = -np.cos(2.0 * D0) * D1**2 - 0.5 * np.sin(2.0 * D0) * D2
 
-        # Elastic alpha_{1-}, alpha_{2-} of renormalized H_eff = H_base + Su0:
+        if need_B:
+            Sup, Sdp, _, _, _, _ = solve_sfrg2(Vj, Uj, B=hB, B_in_leads=B_in_leads)
+            if B_in_leads:
+                dep, dop, Tp, _ = phases_H(H_base + Sup, +0.5 * hB)
+                dem, dom, Tm, _ = phases_H(H_base + Sdp, -0.5 * hB)
+            else:
+                dep, dop, Tp, _ = phases_H(H_base - 0.5 * hB * np.eye(N) + Sup, 0.0)
+                dem, dom, Tm, _ = phases_H(H_base + 0.5 * hB * np.eye(N) + Sdp, 0.0)
+            ddep, ddop = wrap_pi(dep - de0), wrap_pi(dop - do0)
+            ddem, ddom = wrap_pi(dem - de0), wrap_pi(dom - do0)
+            chi_se = (ddep - ddem) / (2.0 * hB * np.pi)
+            chi_so = (ddop - ddom) / (2.0 * hB * np.pi)
+            D1 = np.pi * (chi_se - chi_so)
+            D2 = ((ddep - ddop) + (ddem - ddom)) / (hB**2)
+            cB_num = -(0.5 * (Tp + Tm) - T0) / (hB**2)
+            cB_th3 = -np.cos(2.0 * D0) * D1**2 - 0.5 * np.sin(2.0 * D0) * D2
+        else:
+            chi_se = chi_so = D1 = D2 = cB_num = cB_th3 = 0.0
+
         de_ep, do_ep, _, _ = phases_H(H_base + Su0, +hmu)
         de_em, do_em, _, _ = phases_H(H_base + Su0, -hmu)
         a1m = (wrap_pi(de_ep - de0) - wrap_pi(do_ep - do0) - (wrap_pi(de_em - de0) - wrap_pi(do_em - do0))) / (2.0 * hmu)
         a2m = 0.5 * (wrap_pi(de_ep - de0) - wrap_pi(do_ep - do0) + (wrap_pi(de_em - de0) - wrap_pi(do_em - do0))) / (hmu**2)
 
-        # Project full non-perturbative sfRG2 vertex (U + P + X) onto renormalized (pe, po):
         P_op = np.eye(N)[::-1]; Pe = 0.5 * (np.eye(N) + P_op); Po = 0.5 * (np.eye(N) - P_op)
         eve, vce = np.linalg.eigh(Pe @ A0 @ Pe); evo, vco = np.linalg.eigh(Po @ A0 @ Po)
         pe = np.sqrt(max(0.0, eve[-1])) * vce[:, -1]; po = np.sqrt(max(0.0, evo[-1])) * vco[:, -1]
@@ -1007,42 +1091,20 @@ def run_suite5():
                     L1=L1, L2p=L2p, L2m=L2m, p=p, cT_2b=cT_2b, cV_2b=cV_2b, dS_2b=dS_2b,
                     cT_tot=cT_2b + cT_el, cV_tot=cV_2b + cV_el, dS_tot=dS_2b + dS_el)
 
-    def make_qpc(N, Vc, Omega_x=0.35, w_U=12.0, U0=0.7):
-        j = np.arange(N) - (N - 1) / 2.0
-        V_top = 2.0 + Vc
-        a_c = (Omega_x**2) / (4.0 * max(0.5, V_top))
-        Vj = V_top * np.exp(-a_c * j**2) * np.exp(-(j / (w_U + 3.0))**6)
-        Uj = U0 * np.exp(-(j / w_U)**6)
-        return Vj, Uj
-
-    def make_kqd(N, Vc, Vs=0.05, j_s=6.0, w_s=2.5, U0=0.35):
-        Np = (N - 1) / 2.0; j = np.arange(N) - Np
-        l_j = j / (Np + 0.5); env = np.exp(-l_j**6 / (1.0 - l_j**2))
-        b_side = (2.0 + Vs) * (np.exp(-((j - j_s) / w_s)**2) + np.exp(-((j + j_s) / w_s)**2))
-        well = np.exp(-(j / (0.85 * j_s))**4)
-        b_c = 2.0 * (2.0 + Vs) * np.exp(-(j_s / w_s)**2)
-        Vj = (b_side + (2.0 + Vc - b_c) * well) * env
-        return Vj, U0 * env
-
-    # 5.0 Single-site Anderson benchmark for sfRG2 (exact PH symmetry & SU(2) D + X = 0):
     Su1, Sd1, P1, X1, Du1, Dd1 = solve_sfrg2(np.array([-0.25]), np.array([0.5]), B=0.0, B_in_leads=False)
     assert abs(Su1[0, 0] - 0.25) < 1e-8 and abs(Du1[0, 0] + X1[0, 0]) < 1e-8 and abs(P1[0, 0] + X1[0, 0]) < 1e-8
     print(f"  [5.0] 1-site PH-symmetric Anderson sfRG2 check (U=0.5): Sig0={Su1[0,0]:.6f}, |D+X|={abs(Du1[0,0]+X1[0,0]):.1e}, |P+X|={abs(P1[0,0]+X1[0,0]):.1e}")
 
-    # 5A. Calibrated Smooth Parabolic QPC scan (uniform physical Zeeman B):
-    # Note: for noninteracting parabolic barrier T(eps)=1/(1+exp(-2pi eps)), elastic curvature
-    #       accounts for EXACTLY 50.0% of c_B identically for all T_0 in (0, 1)!
     for eps_f in (-0.3, 0.15, 0.5):
         T_f = 1.0 / (1.0 + np.exp(-2.0 * np.pi * eps_f)); R_f = 1.0 - T_f
         D1_f = 0.5 * np.pi * np.sqrt(T_f * R_f)
         D2_f = 0.25 * np.pi**2 * (1.0 - 2.0 * T_f) * np.sqrt(T_f * R_f)
-        cB_chi_f = (2.0 * T_f - 1.0) * D1_f**2
-        cB_curv_f = -np.sqrt(T_f * R_f) * D2_f
-        assert abs(cB_chi_f - cB_curv_f) < 1e-15
+        assert abs((2.0 * T_f - 1.0) * D1_f**2 - (-np.sqrt(T_f * R_f) * D2_f)) < 1e-15
     print("  [5A] Smooth Parabolic QPC (N=41, Omega_x=0.35, w_U=12, U0=0.7, uniform B; U=0 curv=50.0% exact):")
     print(f"  {'Vc':>5s} {'T0':>6s} | {'chi_e':>6s} {'chi_o':>6s} {'diff':>6s} | {'cB_num':>8s} {'cB_th3':>8s} {'el%':>5s} {'3b%':>5s} {'tot%':>5s} | {'L1':>6s} {'L2+':>6s} {'L2-':>6s} | {'cV2/cT2':>7s} {'cVt/cTt':>7s} {'e*t/e':>7s}")
+    sfrg_qpc_info = {}
     for Vc in (-0.45, -0.30, -0.15, -0.05, +0.05, +0.15):
-        Vj, Uj = make_qpc(41, Vc)
+        Vj, Uj = make_qpc_tb(41, Vc)
         r = analyze_sfrg2(Vj, Uj, hB=1e-3, B_in_leads=True)
         rel_cB = abs(r['cB_num'] - r['cB_th3']) / max(1e-6, abs(r['cB_num']))
         assert rel_cB < 1e-4, f"Thm3 QPC fail at Vc={Vc}: {r['cB_num']} vs {r['cB_th3']}"
@@ -1052,12 +1114,15 @@ def run_suite5():
         frac_3b = 100.0 * r['cB_curv_3b'] / r['cB_th3'] if abs(r['cB_th3']) > 1e-4 else 0.0
         frac_tot = 100.0 * r['cB_curv'] / r['cB_th3'] if abs(r['cB_th3']) > 1e-4 else 0.0
         print(f"  {Vc:+5.2f} {r['T0']:6.4f} | {r['chi_se']:+6.3f} {r['chi_so']:+6.3f} {r['chi_diff']:+6.3f} | {r['cB_num']:+8.4f} {r['cB_th3']:+8.4f} {frac_el:+5.1f} {frac_3b:+5.1f} {frac_tot:+5.1f} | {r['L1']:+6.3f} {r['L2p']:+6.3f} {r['L2m']:+6.3f} | {rVT2:+7.3f} {rVTt:+7.3f} {est:+7.3f}")
+        sfrg_qpc_info[Vc] = r
+    # Also evaluate exact T0=0.500 point (B=0 only) for Suite 7 DiCarlo comparison:
+    Vc_05 = brentq(lambda v: analyze_sfrg2(*make_qpc_tb(41, v), need_B=False)['T0'] - 0.5, -0.05, +0.05, xtol=1e-4)
+    sfrg_qpc_info['T0=0.5'] = (Vc_05, analyze_sfrg2(*make_qpc_tb(41, Vc_05), need_B=False))
 
-    # 5B. Finite-size convergence check N = 41 -> 51 -> 61 at fixed QPC geometry (Vc = -0.15, T0 = 0.880):
     print("\n  [5B] Finite-size convergence (N = 41 -> 51 -> 61, Vc = -0.15, uniform B vs CCR-only sum):")
     conv_rows = []
     for N in (41, 51, 61):
-        Vj, Uj = make_qpc(N, -0.15)
+        Vj, Uj = make_qpc_tb(N, -0.15)
         r_unif = analyze_sfrg2(Vj, Uj, hB=1e-3, B_in_leads=True)
         r_ccr = analyze_sfrg2(Vj, Uj, hB=1e-3, B_in_leads=False)
         conv_rows.append(r_unif)
@@ -1066,11 +1131,10 @@ def run_suite5():
     assert abs(conv_rows[0]['chi_diff'] - conv_rows[2]['chi_diff']) < 1e-3
     assert abs(conv_rows[0]['cB_num'] - conv_rows[2]['cB_num']) < 1e-2
 
-    # 5C. Calibrated Kondo Quantum Dot (KQD) across Kondo resonance peak (N=41, Vs=0.05, U0=0.35):
     print("\n  [5C] Calibrated Kondo Quantum Dot (KQD, N=41, Vs=0.05, U0=0.35, hB=1e-4):")
     print(f"  {'Vc':>5s} {'T0':>6s} | {'chi_e':>6s} {'chi_o':>6s} {'diff':>6s} | {'cB_num':>9s} {'cB_th3':>9s} {'curv%':>6s} {'rel':>7s} | {'L1':>7s} {'L2+':>7s} {'L2-':>7s} | {'cV2/cT2':>7s} {'cVt/cTt':>7s} {'e*t/e':>7s}")
     for Vc in (-1.14, -1.11, -1.10, -1.08):
-        Vj, Uj = make_kqd(41, Vc)
+        Vj, Uj = make_kqd_tb(41, Vc)
         r = analyze_sfrg2(Vj, Uj, hB=1e-4, hmu=1e-4, B_in_leads=True)
         rel_cB = abs(r['cB_num'] - r['cB_th3']) / abs(r['cB_num'])
         assert rel_cB < 1e-4
@@ -1079,22 +1143,21 @@ def run_suite5():
         fcurv = 100.0 * r['cB_curv'] / r['cB_th3']
         print(f"  {Vc:+5.2f} {r['T0']:6.4f} | {r['chi_se']:+6.2f} {r['chi_so']:+6.2f} {r['chi_diff']:+6.2f} | {r['cB_num']:+9.2f} {r['cB_th3']:+9.2f} {fcurv:+6.1f} {rel_cB:7.1e} | {r['L1']:+7.2f} {r['L2p']:+7.2f} {r['L2m']:+7.2f} | {rVT2:+7.4f} {rVTt:+7.4f} {est:+7.4f}")
         if abs(Vc + 1.08) < 1e-6:
-            # Verify KQD spontaneous collapse to 1-channel Kondo manifold!
             assert abs(r['L2m'] / r['L1'] - 1.0) < 0.02
             assert abs(rVT2 - 1.875) < 0.02
             assert est > 1.50
-            # Verify Heyder et al. (2015) Eq. (11) KQD slope 1/(pi * chi_- * B_*) ~ 1:
             inv_pi_chi_Bstar = np.sqrt(r['cB_num'] / r['T0']) / (np.pi * r['chi_diff'])
             assert abs(inv_pi_chi_Bstar - 1.0) < 0.02
     print("  [PASS] SUITE 5 COMPLETE\n")
+    return sfrg_qpc_info
 
 
 # =============================================================================
-# SUITE 6: EXACT MICROSCOPIC O(U^2) 3-BODY (gamma_T, gamma_V) ON QPC vs KQD
+# SUITE 6: PERTURBATIVE O(U)+O(U^2) 3-BODY (gamma_T, gamma_V) + SENSITIVITY
 # =============================================================================
 def run_suite6():
     print("=" * 80)
-    print("SUITE 6: EXACT O(U) + O(U^2) 3-BODY (gamma_T, gamma_V) — QPC vs KQD")
+    print("SUITE 6: PERTURBATIVE O(U)+O(U^2) 3-BODY (gamma_T, gamma_V) & SENSITIVITY")
     print("=" * 80)
 
     def lead_sig_ret(w, tau=1.0):
@@ -1184,7 +1247,6 @@ def run_suite6():
         gV_2tad_off = dDelta(W1 @ ReGR0 @ W1)
         H_quad_full = -0.25 * U_out * ((Am0 * Am0) + 2.0 * (Am0 * Am0.conj()).real) * ReGR0
         gV_sun_quad = dDelta(H_quad_full.real)
-        # Verify exact trace identity (proving imaginary antisymmetric part of H_quad_full decouples identically):
         dT_tr = float(2.0 * np.real(np.trace(GamL @ GR0 @ H_quad_full @ GR0 @ GamR @ GA0)))
         assert abs(dT_tr - sin2D * gV_sun_quad) < 1e-12
 
@@ -1195,7 +1257,7 @@ def run_suite6():
                     gT_tot=gT_H1 + gT_H2 + gT_sun_lin,
                     gV_tot=gV_H1 + gV_H2 + gV_sun_lin + gV_1tad_off + gV_2tad_off + gV_sun_quad)
 
-    # [6A] 1-site asymmetric Anderson dot vs exact Oguri & Hewson (2018) 3-body Ward identity:
+    # [6A] 1-site asymmetric Anderson dot vs Oguri & Hewson (2018) O(U+U^2) Ward identity:
     Delta_a = 1.0; U_a = 0.2
     xs_m, ws_m = leggauss(64)
     u_m = 0.25 * np.pi * (xs_m + 1.0); du_m = 0.25 * np.pi * ws_m
@@ -1227,7 +1289,7 @@ def run_suite6():
     assert max_oh_err < 1e-7
     print(f"  [6A] 1-site Anderson vs Oguri-Hewson (2018) O(U+U^2) Ward identity: max err={max_oh_err:.2e}, gV/gT=0.75000000 exact")
 
-    # [6B] Multi-site (N=2, large A_- != 0) brute-force self-consistent Hartree + FFT sunset cross-check:
+    # [6B] Multi-site (N=2, A_- != 0) brute-force FFT sunset cross-check:
     V2 = np.array([0.4, 0.4]); U2 = np.array([1.0, 1.0]); H2 = build_chain(V2); wb2 = 2.0
     g2 = analytic_gamma_TV(H2, U2, wb_gamma=wb2, n_gl=96)
     M_fft = 1 << 15; W_max = 40.0; dw = 2.0 * W_max / M_fft
@@ -1264,7 +1326,9 @@ def run_suite6():
     assert eT_fft < 3e-5 and eV_fft < 2e-5
     print(f"  [6B] Multi-site N=2 (A_- != 0) brute-force FFT sunset check: err(gT_sun)={eT_fft:.2e}, err(gV_sun)={eV_fft:.2e} (gV_sQ={g2['gV_sun_quad']:+.5f})")
 
-    # [6C] Full T_0 in [0.12, 0.995] conserving Hartree-redefined SOPT scan on Smooth QPC vs Double-Barrier KQD!
+    # [6C] Conserving Hartree-redefined O(U)+O(U^2) SOPT scan on Smooth QPC vs KQD
+    #      NOTE (Point 2 fix): fractional 3-body shifts are computed relative to the
+    #      without-3-body baseline: relT% = 100 * cT_3b / cT_no3, relV% = 100 * cV_3b / cV_no3.
     xs_h, ws_h = leggauss(56)
     u_h = 0.25 * np.pi * (xs_h + 1.0); du_h = 0.25 * np.pi * ws_h
     Lam_h = np.tan(u_h); dLam_h = du_h / (np.cos(u_h)**2)
@@ -1307,64 +1371,83 @@ def run_suite6():
         cT_all = cT_no3 + cT_3b; cV_all = cV_no3 + cV_3b; dS_all = dS_no3 + dS_3b
         return dict(T0=T0, gT=g['gT_tot'], gV=g['gV_tot'], gV_sQ=g['gV_sun_quad'],
                     gV_gT=g['gV_tot'] / g['gT_tot'],
-                    fT=100.0 * cT_3b / cT_all, fV=100.0 * cV_3b / cV_all,
+                    cT_no3=cT_no3, cT_3b=cT_3b, cT_all=cT_all,
+                    cV_no3=cV_no3, cV_3b=cV_3b, cV_all=cV_all,
+                    dS_2b=dS_2b, dS_3b=dS_3b, dS_all=dS_all,
+                    relT_pct=100.0 * cT_3b / cT_no3, relV_pct=100.0 * cV_3b / cV_no3,
+                    oldT_pct=100.0 * cT_3b / cT_all, oldV_pct=100.0 * cV_3b / cV_all,
                     rVT_no3=cV_no3 / cT_no3, rVT_all=cV_all / cT_all,
                     es_no3=dS_no3 / (cV_no3 / 3.0), es_all=dS_all / (cV_all / 3.0))
 
-    def make_qpc_s6(N, Vc, Omega_x=0.35, w_U=12.0, U0=0.7):
-        j = np.arange(N) - (N - 1) / 2.0; V_top = 2.0 + Vc
-        a_c = (Omega_x**2) / (4.0 * max(0.5, V_top))
-        return V_top * np.exp(-a_c * j**2) * np.exp(-(j / (w_U + 3.0))**6), U0 * np.exp(-(j / w_U)**6)
-
-    def make_kqd_s6(N, Vc, Vs=0.05, j_s=6.0, w_s=2.5, U0=0.35):
-        Np = (N - 1) / 2.0; j = np.arange(N) - Np; l_j = j / (Np + 0.5)
-        env = np.exp(-l_j**6 / (1.0 - l_j**2))
-        b_side = (2.0 + Vs) * (np.exp(-((j - j_s) / w_s)**2) + np.exp(-((j + j_s) / w_s)**2))
-        well = np.exp(-(j / (0.85 * j_s))**4); b_c = 2.0 * (2.0 + Vs) * np.exp(-(j_s / w_s)**2)
-        return (b_side + (2.0 + Vc - b_c) * well) * env, U0 * env
-
-    print("\n  [6C-1] Smooth Parabolic QPC (N=41, Omega_x=0.35, w_U=12, U0=0.70; exact O(U+U^2) 3-body):")
-    print(f"  {'Vc':>6s} {'T0':>6s} | {'gT':>8s} {'gV':>8s} {'gV_sQ':>7s} {'gV/gT':>8s} | {'3bT%':>6s} {'3bV%':>7s} | {'rVT_no3':>7s} {'rVT_all':>7s} | {'e*_no3':>7s} {'e*_all':>7s}")
+    print("\n  [6C-1] Smooth Parabolic QPC (N=41, Omega_x=0.35, w_U=12, U0=0.70; dT/no3% = 100*cT_3b/cT_no3, dV/no3% = 100*cV_3b/cV_no3):")
+    print(f"  {'Vc':>6s} {'T0':>6s} | {'gT':>7s} {'gV':>7s} {'gV/gT':>7s} | {'cT_no3':>7s} {'cT_all':>7s} {'dT/no3%':>7s} | {'cV_no3':>7s} {'cV_all':>7s} {'dV/no3%':>7s} | {'rVT_no3':>7s} {'rVT_all':>7s} {'e*_all':>7s}")
     qpc_rVT_all_riser = []
+    sopt_qpc_info = {}
     for Vc in (-0.38, -0.30, -0.22, -0.15, -0.10, -0.05, +0.02, +0.10):
-        r = full_sopt(*make_qpc_s6(41, Vc, U0=0.70))
-        print(f"  {Vc:+6.2f} {r['T0']:6.4f} | {r['gT']:+8.4f} {r['gV']:+8.4f} {r['gV_sQ']:+7.4f} {r['gV_gT']:+8.3f} | {r['fT']:+6.1f} {r['fV']:+7.1f} | {r['rVT_no3']:+7.3f} {r['rVT_all']:+7.3f} | {r['es_no3']:+7.3f} {r['es_all']:+7.3f}")
+        r = full_sopt(*make_qpc_tb(41, Vc, U0=0.70))
+        sopt_qpc_info[Vc] = r
+        print(f"  {Vc:+6.2f} {r['T0']:6.4f} | {r['gT']:+7.4f} {r['gV']:+7.4f} {r['gV_gT']:+7.2f} | {r['cT_no3']:+7.3f} {r['cT_all']:+7.3f} {r['relT_pct']:+6.1f}% | {r['cV_no3']:+7.3f} {r['cV_all']:+7.3f} {r['relV_pct']:+6.1f}% | {r['rVT_no3']:+7.3f} {r['rVT_all']:+7.3f} {r['es_all']:+7.3f}")
         if 0.60 <= r['T0'] <= 0.99:
             qpc_rVT_all_riser.append(r['rVT_all'])
-            assert r['rVT_all'] < r['rVT_no3'], "Expected 3-body to suppress QPC c_V/c_T along 0.7 riser!"
+            assert r['rVT_all'] < r['rVT_no3']
+    # Verify exact Point-2 corrected suppression values (and reconciliation with old c_3b/c_all):
+    assert abs(sopt_qpc_info[-0.05]['relV_pct'] - (-54.22)) < 0.1 and abs(sopt_qpc_info[-0.05]['oldV_pct'] - (-118.46)) < 0.1
+    assert abs(sopt_qpc_info[-0.10]['relV_pct'] - (-32.48)) < 0.1 and abs(sopt_qpc_info[-0.10]['oldV_pct'] - (-48.10)) < 0.1
     assert max(qpc_rVT_all_riser) < 0.70
 
-    print("\n  [6C-2] Double-Barrier KQD (N=41, Vs=0.05, U0=0.35; exact O(U+U^2) 3-body):")
-    print(f"  {'Vc':>7s} {'T0':>6s} | {'gT':>8s} {'gV':>8s} {'gV_sQ':>7s} {'gV/gT':>8s} | {'3bT%':>6s} {'3bV%':>7s} | {'rVT_no3':>7s} {'rVT_all':>7s} | {'e*_no3':>7s} {'e*_all':>7s}")
+    print("\n  [6C-2] Double-Barrier KQD (N=41, Vs=0.05, U0=0.35; dT/no3% = 100*cT_3b/cT_no3, dV/no3% = 100*cV_3b/cV_no3):")
+    print(f"  {'Vc':>7s} {'T0':>6s} | {'gT':>8s} {'gV':>8s} {'gV/gT':>7s} | {'cT_no3':>8s} {'cT_all':>8s} {'dT/no3%':>7s} | {'cV_no3':>8s} {'cV_all':>8s} {'dV/no3%':>7s} | {'rVT_no3':>7s} {'rVT_all':>7s} {'e*_all':>7s}")
     kqd_rVT_all_riser = []
     for Vc in (-1.150, -1.105, -1.095, -1.085, -1.075, -1.050):
-        r = full_sopt(*make_kqd_s6(41, Vc, U0=0.35))
-        print(f"  {Vc:+7.3f} {r['T0']:6.4f} | {r['gT']:+8.3f} {r['gV']:+8.3f} {r['gV_sQ']:+7.3f} {r['gV_gT']:+8.4f} | {r['fT']:+6.1f} {r['fV']:+7.1f} | {r['rVT_no3']:+7.3f} {r['rVT_all']:+7.3f} | {r['es_no3']:+7.3f} {r['es_all']:+7.3f}")
+        r = full_sopt(*make_kqd_tb(41, Vc, U0=0.35))
+        print(f"  {Vc:+7.3f} {r['T0']:6.4f} | {r['gT']:+8.3f} {r['gV']:+8.3f} {r['gV_gT']:+7.4f} | {r['cT_no3']:+8.2f} {r['cT_all']:+8.2f} {r['relT_pct']:+6.1f}% | {r['cV_no3']:+8.2f} {r['cV_all']:+8.2f} {r['relV_pct']:+6.1f}% | {r['rVT_no3']:+7.3f} {r['rVT_all']:+7.3f} {r['es_all']:+7.3f}")
         assert abs(r['gV_gT'] - 0.75) < 0.08, f"Expected KQD gV/gT ~ 0.75, got {r['gV_gT']}"
         if r['T0'] >= 0.80:
             kqd_rVT_all_riser.append(r['rVT_all'])
-            assert r['rVT_all'] >= r['rVT_no3'] - 1e-6, "Expected 3-body to raise KQD c_V/c_T!"
+            assert r['rVT_all'] >= r['rVT_no3'] - 1e-6
     assert min(kqd_rVT_all_riser) > 1.35 and max(qpc_rVT_all_riser) < 0.70
 
-    # [6D] Finite-size convergence of 3-body shifts N = 41 -> 51 -> 61 on QPC (Vc = -0.15, U0 = 0.70):
+    # [6D] Finite-size convergence N = 41 -> 51 -> 61 on QPC (Vc = -0.15, U0 = 0.70):
     print("\n  [6D] Finite-size convergence of 3-body (gamma_T, gamma_V) on QPC (Vc=-0.15, U0=0.70):")
     conv6 = []
     for N in (41, 51, 61):
-        r = full_sopt(*make_qpc_s6(N, -0.15, U0=0.70))
+        r = full_sopt(*make_qpc_tb(N, -0.15, U0=0.70))
         conv6.append(r)
-        print(f"    N={N:2d} | T0={r['T0']:.6f} | gT={r['gT']:+.6f} | gV={r['gV']:+.6f} | gV/gT={r['gV_gT']:+.5f} | rVT_all={r['rVT_all']:.5f}")
+        print(f"    N={N:2d} | T0={r['T0']:.6f} | gT={r['gT']:+.6f} | gV={r['gV']:+.6f} | gV/gT={r['gV_gT']:+.5f} | dV/no3={r['relV_pct']:+.2f}% | rVT_all={r['rVT_all']:.5f}")
     assert abs(conv6[0]['gT'] - conv6[2]['gT']) < 1e-4 and abs(conv6[0]['gV'] - conv6[2]['gV']) < 1e-4
-    print("  [PASS] SUITE 6 COMPLETE (QPC vs KQD c_V/c_T gap WIDENS with exact O(U^2) 3-body terms!)\n")
+
+    # [6E] Model/Parameter Sensitivity Scan (Point 3): vary (U0, Omega_x) at fixed T0 = 0.8750!
+    print("\n  [6E] Parameter-sensitivity scan of QPC O(U^2) SOPT at fixed T0 = 0.8750 (N=41, w_U=12):")
+    print(f"  {'U0':>4s} {'Ox':>4s} {'Vc':>8s} {'T0':>6s} | {'gV/gT':>7s} {'dT/no3%':>7s} {'dV/no3%':>7s} | {'rVT_no3':>7s} {'rVT_all':>7s} {'eV*/kT*':>7s}")
+    def T0_sc_only(Vc, Ox, U0):
+        H = solve_sc_hartree(*make_qpc_tb(41, Vc, Omega_x=Ox, U0=U0))
+        G, gm = get_GR(H, 0.0)
+        se = 1.0 - 1j*gm*(G[0,0] + G[0,-1]); so = 1.0 - 1j*gm*(G[0,0] - G[0,-1])
+        return float(abs(0.5*(se - so))**2)
+    rVT_sens = []
+    for U0 in (0.35, 0.50, 0.70, 0.90):
+        for Ox in (0.25, 0.35, 0.50):
+            vc_star = brentq(lambda v: T0_sc_only(v, Ox, U0) - 0.875, -0.50, +0.10, xtol=1e-4)
+            r = full_sopt(*make_qpc_tb(41, vc_star, Omega_x=Ox, U0=U0))
+            assert abs(r['T0'] - 0.875) < 5e-4
+            rVT_sens.append((U0, Ox, r['rVT_all'], r['relV_pct']))
+            print(f"  {U0:4.2f} {Ox:4.2f} {vc_star:+8.5f} {r['T0']:6.4f} | {r['gV_gT']:+7.2f} {r['relT_pct']:+6.1f}% {r['relV_pct']:+6.1f}% | {r['rVT_no3']:+7.3f} {r['rVT_all']:+7.3f} {np.pi/np.sqrt(r['rVT_all']):7.2f}")
+    # Also compute SOPT QPC at T0 = 0.500 (U0=0.70, Ox=0.35) for Suite 7 DiCarlo audit:
+    vc_sopt_05 = brentq(lambda v: T0_sc_only(v, 0.35, 0.70) - 0.500, -0.06, +0.06, xtol=1e-4)
+    sopt_qpc_info['T0=0.5'] = (vc_sopt_05, full_sopt(*make_qpc_tb(41, vc_sopt_05, Omega_x=0.35, U0=0.70)))
+    print("  [PASS] SUITE 6 COMPLETE (corrected c_3b/c_no3% + (U0, Omega_x) parameter sensitivity verified)\n")
+    return sopt_qpc_info
 
 
 # =============================================================================
-# SUITE 7: SINGLE-CHANNEL KONDO BOUNDS & EXPERIMENTAL BENCHMARK CHECKS
+# SUITE 7: SINGLE-CHANNEL KONDO BOUNDS & QUANTITATIVE EXPERIMENTAL BENCHMARKS
 # =============================================================================
-def run_suite7():
+def run_suite7(weber_dS_sig15_eps0, sfrg_qpc_info, sopt_qpc_info):
     print("=" * 80)
-    print("SUITE 7: SINGLE-CHANNEL KONDO BOUNDS & QUANTITATIVE EXPERIMENTAL BENCHMARKS")
+    print("SUITE 7: SINGLE-CHANNEL BOUNDS & QUANTITATIVE EXPERIMENTAL AUDITS (DICARLO, MA)")
     print("=" * 80)
-    # 7A. Single-channel unitary limit (T0=1, sin(2*Delta)=0, Wilson ratio R = 1 + phi_1/alpha_1 in [1, 2]):
+
+    # [7A] Single-channel unitary limit (T0=1, sin(2*Delta)=0, Wilson ratio R = 1 + phi_1/alpha_1 in [1, 2]):
     for R, name in [(1.0, "Noninteracting (R=1)"), (1.5, "Intermediate (R=1.5)"), (2.0, "Kondo SU(2) (R=2)")]:
         a1 = 1.0; p1 = R - 1.0
         _, _, cT_2b, cV_2b = theorem1_I2b(p1, 0.0, 0.0, 0.0, 0.0, 0.5 * np.pi)
@@ -1376,36 +1459,113 @@ def run_suite7():
         es = dS_tot / (cV_tot / 3.0)
         assert abs(rVT - 0.75 * (1.0 + 5.0 * (R - 1.0)**2) / (1.0 + 2.0 * (R - 1.0)**2)) < 1e-14
         assert abs(es - (1.0 + 9.0 * (R - 1.0)**2) / (1.0 + 5.0 * (R - 1.0)**2)) < 1e-14
-        print(f"  {name:24s} | c_V/c_T = {rVT:.6f} | e*/e = {es:.6f} | eV_*/(kB T_*) = {np.pi/np.sqrt(rVT):.3f}")
+        print(f"  [7A] {name:22s} | c_V/c_T = {rVT:.6f} | e*/e = {es:.6f} | eV_*/(kB T_*) = {np.pi/np.sqrt(rVT):.3f}")
 
-    # 7B. DiCarlo et al. (2006) exact noninteracting saddle-point noise factor N_0 at g = 0.5 G_0
-    #     (hbar*omega_x = 500 ueV, T_e = 290 mK, |V_sd| <= 150 ueV):
-    hwx = 500.0; kBT = 86.17333262 * 0.290
+    # [7B] Quantitative DiCarlo et al. (2006) audit (Point 3):
+    #      Energy-dependent saddle-point transmission + phenomenological spin splitting
+    #      vs. actual size of Theorem 2's O(V^3) FL interaction term in DiCarlo's bias window!
+    hwx = 500.0                      # ueV (1st mode saddle-point curvature)
+    kBT = 86.17333262 * 0.290        # 24.9903 ueV (T_e = 290 mK)
     xs_d, ws_d = leggauss(96)
     Vs_d = np.linspace(5.0, 150.0, 25)
-    S_ex = []
-    for V in Vs_d:
-        Emax = 0.5 * V + 18.0 * kBT
-        E = Emax * xs_d; dE = Emax * ws_d
-        tau_E = 1.0 / (1.0 + np.exp(np.clip(-2.0 * np.pi * E / hwx, -100, 100)))
-        fL = 1.0 / (1.0 + np.exp(np.clip((E - 0.5 * V) / kBT, -100, 100)))
-        fR = 1.0 / (1.0 + np.exp(np.clip((E + 0.5 * V) / kBT, -100, 100)))
-        S_ex.append(np.sum(dE * tau_E * (1.0 - tau_E) * (fL - fR)**2))
-    S_ex = np.array(S_ex)
     basis = Vs_d / np.tanh(Vs_d / (2.0 * kBT)) - 2.0 * kBT
-    N0_dicarlo = float(np.dot(S_ex, basis) / np.dot(basis, basis))
-    assert abs(N0_dicarlo - 0.2353) < 2e-4
-    print(f"  DiCarlo (2006) nonint saddle-point N_0(g=0.5, hwx=500ueV, Te=290mK) = {N0_dicarlo:.4f} (meas N=0.20, extra -15.0% int. suppression)")
+    bb = float(np.dot(basis, basis))
 
-    # 7C. Ma et al. (2024) 1D Coulomb projection scaling identity:
-    #     Short-range (lambda_sc <= l_y): U_0 = g_2D / (sqrt(2pi) l_y) ~ sqrt(E_y) => u_tilde = U_0/(l_x Omega_x) ~ sqrt(E_y/E_x).
-    #     Long-range gate-image (d >> l_y): int dx [1/sqrt(x^2+y^2) - 1/sqrt(x^2+y^2+4d^2)] = ln(1 + 4d^2/y^2) (logarithmic in E_y).
+    def dicarlo_N_and_g(Delta_s, mu=0.0):
+        e_dn, e_up = -0.5 * Delta_s, +0.5 * Delta_s
+        S_V, g_V = [], []
+        for V in Vs_d:
+            Emax = 0.5 * V + 18.0 * kBT
+            E = mu + Emax * xs_d; dE = Emax * ws_d
+            fL = 1.0 / (1.0 + np.exp(np.clip((E - mu - 0.5 * V) / kBT, -100, 100)))
+            fR = 1.0 / (1.0 + np.exp(np.clip((E - mu + 0.5 * V) / kBT, -100, 100)))
+            td = 1.0 / (1.0 + np.exp(np.clip(2.0 * np.pi * (e_dn - E) / hwx, -100, 100)))
+            tu = 1.0 / (1.0 + np.exp(np.clip(2.0 * np.pi * (e_up - E) / hwx, -100, 100)))
+            S_V.append(0.5 * np.sum(dE * (td * (1.0 - td) + tu * (1.0 - tu)) * (fL - fR)**2))
+            dfL = 1.0 / (4.0 * kBT * np.cosh(0.5 * (E - mu - 0.5 * V) / kBT)**2)
+            dfR = 1.0 / (4.0 * kBT * np.cosh(0.5 * (E - mu + 0.5 * V) / kBT)**2)
+            g_V.append(0.25 * np.sum(dE * (dfL + dfR) * (td + tu)))
+        return float(np.dot(S_V, basis) / bb), float(np.mean(g_V))
+
+    N0_05, _ = dicarlo_N_and_g(0.0, 0.0)
+    assert abs(N0_05 - 0.235243) < 1e-4
+    Ds_for_020 = brentq(lambda d: dicarlo_N_and_g(d, 0.0)[0] - 0.20, 0.0, 400.0)
+    muB = 57.883818  # ueV / T
+    EZ_044 = 0.44 * muB * 7.5
+    EZ_060 = 0.60 * muB * 7.5
+    N_Z044_only, _ = dicarlo_N_and_g(EZ_044, 0.0)
+    N_Z060_only, _ = dicarlo_N_and_g(EZ_060, 0.0)
+    N_Ds_Z044, _ = dicarlo_N_and_g(Ds_for_020 + EZ_044, 0.0)
+    N_Ds_Z060, _ = dicarlo_N_and_g(Ds_for_020 + EZ_060, 0.0)
+
+    # Thermally broadened self-consistent density-dependent spin splitting Delta_s = gamma_1 * rho_1:
+    hbar_c = 197.3269804; m_star_c2 = 0.067 * 510998.95
+    pref_rho = (np.sqrt(2.0 * m_star_c2) / hbar_c) * 1e-3 / np.pi
+    gamma1_lit = 0.012 * 1.439964548e6  # 17279.6 ueV*nm (DiCarlo text: 0.012 e^2/(4*pi*eps_0))
+    u_t = np.tan(0.25 * np.pi * (xs_d + 1.0))
+    du_t = (0.25 * np.pi / np.cos(0.25 * np.pi * (xs_d + 1.0))**2) * ws_d
+
+    def rho_1d_th(mu_minus_eps):
+        return pref_rho * np.sum(du_t / (1.0 + np.exp(np.clip((u_t**2 - mu_minus_eps) / kBT, -100, 100))))
+
+    def eval_dicarlo_sc(g_target, gamma1_val):
+        def get_g_N(mu):
+            D = 400.0
+            for _ in range(200):
+                Dn = gamma1_val * (rho_1d_th(mu + 0.5 * D) + rho_1d_th(mu - 0.5 * D))
+                if abs(Dn - D) < 1e-10: D = Dn; break
+                D = 0.5 * D + 0.5 * Dn
+            Nf, gavg = dicarlo_N_and_g(D, mu)
+            return gavg, Nf, D
+        mu_sol = brentq(lambda m: get_g_N(m)[0] - g_target, -300.0, 500.0)
+        gavg, Nf, D = get_g_N(mu_sol)
+        return D, Nf
+
+    sc_zero = {gt: eval_dicarlo_sc(gt, 0.0) for gt in (0.3, 0.5, 0.7)}
+    sc_1x = {gt: eval_dicarlo_sc(gt, gamma1_lit) for gt in (0.3, 0.5, 0.7)}
+    sc_2x = {gt: eval_dicarlo_sc(gt, 2.0 * gamma1_lit) for gt in (0.3, 0.5, 0.7)}
+
+    # Actual size of Theorem 2's O(V^3) cubic FL interaction noise projected onto DiCarlo Eq. (2):
+    w_V2 = float(np.dot((Vs_d**3) / (hwx**2), basis) / bb)
+    w_V2_T0 = float(np.dot((Vs_d**3) / (hwx**2), Vs_d) / np.dot(Vs_d, Vs_d))
+    dN_weber_u1 = w_V2 * weber_dS_sig15_eps0           # tilde_u = 1
+    dN_weber_u2 = 4.0 * dN_weber_u1                    # tilde_u = 2
+    Ox = 0.35
+    _, r_sfrg_05 = sfrg_qpc_info['T0=0.5']
+    r_sfrg_061 = sfrg_qpc_info[-0.05]
+    r_sfrg_088 = sfrg_qpc_info[-0.15]
+    dN_sfrg_05 = w_V2 * r_sfrg_05['dS_2b'] * (Ox**2)
+    dN_sfrg_061 = w_V2 * r_sfrg_061['dS_2b'] * (Ox**2)
+    _, r_sopt_05 = sopt_qpc_info['T0=0.5']
+    dN_sopt_05 = w_V2 * (r_sopt_05['dS_2b'] + r_sopt_05['dS_3b']) * (Ox**2)
+    dN_sopt_077 = w_V2 * (sopt_qpc_info[-0.10]['dS_2b'] + sopt_qpc_info[-0.10]['dS_3b']) * (Ox**2)
+    Tstar_riser_lo = (np.sqrt(r_sfrg_061['T0'] / r_sfrg_061['cT_tot']) / np.pi) / Ox
+    Tstar_riser_hi = (np.sqrt(r_sfrg_088['T0'] / r_sfrg_088['cT_tot']) / np.pi) / Ox
+
+    # Assert quantitative rejection of assigning DiCarlo's -0.0352 residual to Theorem 2's O(V^3) term:
+    assert abs(dN_weber_u1) < 0.05 * abs(N0_05 - 0.20)
+    assert dN_sfrg_05 > 0.0 and dN_sopt_05 > 0.0
+    assert sc_1x[0.3][1] > sc_1x[0.7][1] and sc_2x[0.3][1] > sc_2x[0.7][1]
+
+    print("\n  [7B] Quantitative DiCarlo et al. (2006) shot-noise audit (hwx=500 ueV, Te=290 mK, |Vsd|<=150 ueV):")
+    print(f"       Noninteracting saddle-point (Ds=0)  : N_0(0.3)={sc_zero[0.3][1]:.4f}, N_0(0.5)={N0_05:.4f}, N_0(0.7)={sc_zero[0.7][1]:.4f} (symmetric)")
+    print(f"       Const spin splitting for N(0.5)=0.20: Ds={Ds_for_020:.2f} ueV ({Ds_for_020/hwx:.3f}*hwx) reproduces full -0.0352 (-15.0%) drop")
+    print(f"       B=7.5 T Zeeman at g=0.5             : pure EZ -> N={N_Z044_only:.4f} (g*=0.44), {N_Z060_only:.4f} (g*=0.60); Ds+EZ -> {N_Ds_Z044:.4f}, {N_Ds_Z060:.4f}")
+    print(f"       Self-consistent Ds=gamma1*rho1 (1x) : N(0.3)={sc_1x[0.3][1]:.4f}, N(0.5)={sc_1x[0.5][1]:.4f}, N(0.7)={sc_1x[0.7][1]:.4f} (asym={sc_1x[0.3][1]-sc_1x[0.7][1]:+.4f})")
+    print(f"       Self-consistent Ds=2*gamma1*rho1    : N(0.3)={sc_2x[0.3][1]:.4f}, N(0.5)={sc_2x[0.5][1]:.4f}, N(0.7)={sc_2x[0.7][1]:.4f} (asym={sc_2x[0.3][1]-sc_2x[0.7][1]:+.4f})")
+    print(f"       Theorem 2 O(V^3) weight in Eq. (2)  : w_V2(290mK)={w_V2:.5f} (w_V2(T=0)={w_V2_T0:.5f})")
+    print(f"         Weber finite-range (sig=1.5*lx)   : dN_2b(0.5) = {dN_weber_u1:+.5f}*u^2 ({100*dN_weber_u1/N0_05:+.2f}% at u=1, {100*dN_weber_u2/N0_05:+.2f}% at u=2)")
+    print(f"         Onsite sfRG2 QPC (U0=0.70,Ox=0.35): dN_2b(0.50)={dN_sfrg_05:+.5f} ({100*dN_sfrg_05/N0_05:+.2f}%), dN_2b(0.615)={dN_sfrg_061:+.5f} ({100*dN_sfrg_061/N0_05:+.2f}%) [OPPOSITE SIGN]")
+    print(f"         Onsite SOPT  QPC (2b+3b)          : dN_int(0.50)={dN_sopt_05:+.5f} ({100*dN_sopt_05/N0_05:+.2f}%), dN_int(0.767)={dN_sopt_077:+.5f} ({100*dN_sopt_077/N0_05:+.2f}%)")
+    print(f"         FL scale check (sfRG2 riser)      : kB*T*/hwx = {Tstar_riser_lo:.3f}-{Tstar_riser_hi:.3f} => kB*T* = {Tstar_riser_lo*hwx:.0f}-{Tstar_riser_hi*hwx:.0f} ueV (eV_max/kB*T* ~ {150/(Tstar_riser_hi*hwx):.2f}-{150/(Tstar_riser_lo*hwx):.2f})")
+
+    # [7C] Ma et al. (2024) 1D Coulomb projection scaling identity:
     y0, d0 = 1.0, 10.0
     u_c, w_c = leggauss(200); t_c = 0.5 * np.pi * u_c
     x_c = 10.0 * np.tan(t_c); dx_c = 10.0 / (np.cos(t_c)**2) * 0.5 * np.pi * w_c
     I_coul = np.sum(dx_c * (1.0 / np.sqrt(x_c**2 + y0**2) - 1.0 / np.sqrt(x_c**2 + y0**2 + 4.0 * d0**2)))
     assert abs(I_coul - np.log(1.0 + 4.0 * d0**2 / y0**2)) < 1e-10
-    print(f"  Ma (2024) 1D Coulomb projection verified: short-range ~ sqrt(E_y/E_x); image-screened d>>l_y = ln(1+4d^2/y^2) (err={abs(I_coul-np.log(1+4*d0**2/y0**2)):.1e})")
+    print(f"\n  [7C] Ma (2024) 1D Coulomb projection: short-range ~ sqrt(E_y/E_x); image-screened d>>l_y = ln(1+4d^2/y^2) (err={abs(I_coul-np.log(1+4*d0**2/y0**2)):.1e})")
     print("  [PASS] SUITE 7 COMPLETE\n")
 
 
@@ -1413,10 +1573,10 @@ if __name__ == "__main__":
     run_suite1()
     run_suite2()
     run_suite3()
-    run_suite4()
-    run_suite5()
-    run_suite6()
-    run_suite7()
+    weber_dS = run_suite4()
+    sfrg_info = run_suite5()
+    sopt_info = run_suite6()
+    run_suite7(weber_dS, sfrg_info, sopt_info)
     print("=" * 80)
     print(f"ALL 7 VERIFICATION SUITES PASSED! Total runtime: {time.time() - t_global_start:.2f} s")
     print("=" * 80)

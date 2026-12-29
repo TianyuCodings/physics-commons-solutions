@@ -3,8 +3,19 @@
 Verification script for Physics Commons Problem PC-000475 (PC-475):
 Origin of quantum oscillations in insulating SmB6 and YbB12.
 
-Reproduces EVERY numerical value, exact analytical identity, integral check,
-inequality bound, and published-paper audit reported in SOLUTION.md.
+Revision addressing all three reviewer requests on Issue #11567:
+  1. Fixes the Theorem 2 Landau-level sum lower limit (l_min -> l = 0), verifies
+     convergence in E_cut, l_max, and B-grid, and cross-checks against an exact
+     closed-form analytical gapped Lifshitz-Kosevich (LK) formula.
+  2. Maps the full gap dependence, critical gap thresholds, band-mass asymmetry
+     (r = m_c/m_f), Dingle broadening, pocket multiplicity, and quasi-2D
+     sensitivity in YbB12 across justified high-field gap benchmarks from Mizzi
+     et al. (2024) and Xiang et al. (2018-2022), plus explicit SmB6 heat-capacity
+     and torque calculations (LaBarre 2022, Tan 2015).
+  3. Performs a like-for-like comparison across all 9 temperatures of Chen et al.
+     (PRL 2025, arXiv:2501.07471, Fig. 3a) against both gapless 3D LK (including
+     its non-monotonic R_T''(z) sign change) and gapped two-band models (including
+     the rising gapped pi-phase-shift node T_pi(Delta_I)).
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
 Exits 0 if all mathematical assertions pass.
@@ -14,7 +25,7 @@ import math
 import sys
 import time
 import numpy as np
-from scipy import constants, integrate, optimize
+from scipy import constants, integrate, optimize, special
 
 # Fundamental CODATA constants (SI)
 E_CHG = constants.e
@@ -24,6 +35,7 @@ ME = constants.m_e
 NA = constants.N_A
 MUB = constants.value("Bohr magneton")
 PI = math.pi
+KB_MEV = KB / E_CHG * 1e3  # meV / K
 
 # Lifshitz-Kosevich constant lambda = 2 * pi^2 * kB * m_e / (e * hbar) [T/K]
 LAM = 2.0 * PI**2 * KB * ME / (E_CHG * HBAR)
@@ -61,7 +73,6 @@ def rt_pp(z):
     z = np.asarray(z, dtype=float)
     small = np.abs(z) < 1e-3
     z_safe = np.where(small, 1.0, z)
-    # Guard against overflow for large z (for z > 50, R_T''(z) < 1e-18)
     huge = z_safe > 100.0
     z_clip = np.where(huge, 100.0, z_safe)
     sh = np.sinh(z_clip)
@@ -69,6 +80,67 @@ def rt_pp(z):
     val = (z_clip * (ch**2 + 1.0) - 2.0 * sh * ch) / sh**3
     val = np.where(huge, 0.0, val)
     return np.where(small, -1.0 / 3.0 + 7.0 * z**2 / 30.0, val)
+
+
+def rt_gap_matsubara(z, d):
+    """Exact gapped LK thermal factor R_T^gap(z, d) = 2z sum_{n=0}^inf exp(-sqrt(((2n+1)z)^2 + d^2))."""
+    w_max = max(65.0, d + 65.0)
+    N = max(250, int(math.ceil(w_max / (2.0 * z))) + 50)
+    ns = np.arange(0, N)
+    return float(2.0 * z * np.sum(np.exp(-np.sqrt(((2.0 * ns + 1.0) * z) ** 2 + d**2))))
+
+
+def rt_gap_poisson(z, d, M=50):
+    """Exact Bessel-function Poisson representation of R_T^gap(z, d)."""
+    if d == 0.0:
+        return float(rt_func(z))
+    ms = np.arange(1, M + 1, dtype=float)
+    r = np.sqrt(1.0 + (PI * ms / z) ** 2)
+    return float(d * special.kn(1, d) + 2.0 * d * np.sum(((-1.0) ** ms) * special.kn(1, d * r) / r))
+
+
+def rt_gap_pp(z, d):
+    """Exact second derivative d^2/dz^2 R_T^gap(z, d) to full machine precision across all (z, d).
+    Uses exact Bessel-Poisson analytic differentiation when pi*d/z > 3 (zero catastrophic
+    cancellation even at 1e-27), and exact Matsubara differentiation otherwise."""
+    if d > 0.0 and (PI * d / z) > 3.0:
+        ms = np.arange(1, 41, dtype=float)
+        c = PI * ms * d
+        u = np.sqrt(d**2 + (c / z) ** 2)
+        mask = u < 680.0
+        if not np.any(mask):
+            return 0.0
+        u = u[mask]
+        ms = ms[mask]
+        c = c[mask]
+        up = -(c**2) / (u * z**3)
+        upp = 3.0 * (c**2) / (u * z**4) - (c**4) / ((u**3) * (z**6))
+        k1 = special.kn(1, u)
+        k2 = special.kn(2, u)
+        gp = -k2 / u
+        gpp = k1 / u + 3.0 * k2 / (u**2)
+        return float(2.0 * (d**2) * np.sum(((-1.0) ** ms) * (gpp * up**2 + gp * upp)))
+    w_max = max(65.0, d + 65.0)
+    N = max(250, int(math.ceil(w_max / (2.0 * z))) + 50)
+    ns = np.arange(0, N)
+    a = 2.0 * ns + 1.0
+    r = np.sqrt((a * z) ** 2 + d**2)
+    rp = (a**2) * z / r
+    rpp = (a**2) * (d**2) / (r**3)
+    return float(2.0 * np.sum(np.exp(-r) * (-2.0 * rp + z * rp**2 - z * rpp)))
+
+
+def rt_gap_asym(z_c, d_c, r_mass):
+    """Exact Matsubara magnetization factor for asymmetric inverted 2-band model (m_f = m_c / r_mass)."""
+    fac = (1.0 + r_mass) / (2.0 * r_mass)
+    tr = (1.0 - r_mass) / (1.0 + r_mass)
+    w_s = d_c * (1.0 - r_mass) / (2.0 * math.sqrt(r_mass))
+    w_max = max(65.0, w_s + 65.0 + 5.0 * d_c)
+    N = max(250, int(math.ceil(w_max / (2.0 * z_c))) + 50)
+    ns = np.arange(0, N)
+    wn = (2.0 * ns + 1.0) * z_c
+    rad = np.sqrt(wn**2 + d_c**2)
+    return float(z_c * np.sum(np.exp(-fac * (rad - tr * wn)) + np.exp(-fac * (rad + tr * wn))))
 
 
 def section_1_theorem_1():
@@ -91,7 +163,7 @@ def section_1_theorem_1():
     h_min_exact = (8.0 / 9.0) * (1.5 ** 0.25)
     assert abs(np.min(g_eta) - g_min_exact) < 1e-7
     assert abs(np.min(h_eta) - h_min_exact) < 1e-7
-    print(f"Cubic spheroid exact lower bounds (all eta > 0):")
+    print("Cubic spheroid exact lower bounds (all eta > 0):")
     print(f"  g_min (from F_min) = 2*sqrt(2)/3      = {g_min_exact:.6f}")
     print(f"  h_min (from F_max) = (8/9)*(3/2)^(1/4)= {h_min_exact:.6f}")
 
@@ -132,7 +204,6 @@ def section_1_theorem_1():
 
     # Key ratios vs experiments
     k_fz_half, k_fz_2b, k_fz_2i = results_k["SmB6 FZ alpha (Hartstein 11kT, B0=200T, Np=3)"]
-    # Compare vs Boulanger 2018 Z2 (<= 0.02 mW K^-2 cm^-1 at 70 mK, 15 T) & Z1 (<= 0.04) & Xu 2016 (<= 0.005)
     print("\nSmB6 FZ alpha (Hartstein B0=200T, Np=3) excess ratios:")
     print(f"  vs Boulanger Z2 (0.02 at 70mK,15T): {k_fz_half/0.02:.1f}x (g=1/2,back) to {k_fz_2i/0.02:.1f}x (g=2,iso)")
     print(f"  vs Boulanger Z1 (0.04 at 70mK,15T): {k_fz_half/0.04:.1f}x (g=1/2,back) to {k_fz_2i/0.04:.1f}x (g=2,iso)")
@@ -141,7 +212,6 @@ def section_1_theorem_1():
     assert k_fz_half / 0.02 > 75.0
     assert k_fz_half / 0.005 > 300.0
 
-    # Check LaBarre flux SmB6 vs Xu 2016
     k_lb_half, k_lb_2b, k_lb_2i = results_k["SmB6 Flux LaBarre (1399T, TD*=1K=>B0=14.69T, Np=1)"]
     print(f"SmB6 Flux LaBarre (1399T, TD*=1K, Np=1) vs Xu 2016 (0.005): {k_lb_half/0.005:.1f}x to {k_lb_2i/0.005:.1f}x")
     assert k_lb_half / 0.005 > 60.0
@@ -156,7 +226,6 @@ def section_1_theorem_1():
     print(f"    => M_osc and gamma suppression alpha^(3/2) <= {alpha_max_boul_half**1.5:.2e} to {alpha_max_boul_2i**1.5:.2e}")
     print(f"  To evade Xu 2016 (0.005):     alpha <= {alpha_max_xu_half:.2e} (g=1/2,back) or {alpha_max_xu_2i:.2e} (g=2,iso)")
     print(f"    => M_osc and gamma suppression alpha^(3/2) <= {alpha_max_xu_half**1.5:.2e} to {alpha_max_xu_2i**1.5:.2e}")
-    # Check 3D Anderson localization parameter kF * l_q = 2*pi*(F/B0)
     kFlq_smb6_alpha = 2.0 * PI * (11000.0 / 200.0)
     kFlq_ybb12 = 2.0 * PI * (670.0 / (LAM * 6.6 * 0.3))
     print(f"  Ioffe-Regel parameter kF*l_q = 2*pi*F/B0: SmB6 alpha = {kFlq_smb6_alpha:.1f}, YbB12 (TD=0.3K) = {kFlq_ybb12:.1f} >> 1")
@@ -174,13 +243,11 @@ def section_1_theorem_1():
             for Np in [1, 3]:
                 tan_th = (18.0 * E_CHG * B_val / (gs * Np * KB**2 * kF_obs_yb**3)) * kap_SI
                 ratio_to_bound = tan_th / 0.005
-                # For nonlinear alpha(B): alpha(10T)/alpha(40T)^(3/2) < 0.005 / tan_th
                 nl_bound = 0.005 / tan_th
                 print(
                     f"  {label:43s} g_s={gs} N_p={Np}: tan(th_H)[alpha=1]={tan_th:.4f} "
                     f"({ratio_to_bound:5.1f}x bound; nl alpha(B)/alpha(40)^1.5 < {nl_bound:.4f})"
                 )
-    # Also (m*, alpha)-independent bound: |tan(theta_H)| >= (pi/2) * (B / B_0)
     for td_yb in [0.3, 1.0]:
         B0_yb = LAM * 6.6 * td_yb
         tan_indep = 0.5 * PI * 10.0 / B0_yb
@@ -190,32 +257,47 @@ def section_1_theorem_1():
 
 def section_2_theorem_2():
     print("\n" + "=" * 78)
-    print("THEOREM 2: MANY-BODY SPECTRAL GAP NO-GO & SAMANTA ET AL. (OCT 2026) AUDIT")
+    print("THEOREM 2: SPECTRAL-GAP HEAT-CAPACITY BOUNDS, LIKE-FOR-LIKE CHEN 2025")
+    print("           COMPARISON, SmB6 CHECKS & SAMANTA ET AL. (OCT 2026) AUDIT")
     print("=" * 78)
 
-    # 2a. Exact 2-band hybridization-gap model for YbB12 (3D Landau bands)
-    # H(k) = [[eps_c(k), V], [V, eps_f(k)]], with indirect gap Delta_I = 2 * Delta_half.
-    # Take symmetric parabolic crossing (equivalent to Knolle-Cooper 2015 / Panda 2022 / Pushkar-Kumar 2025):
-    # E_+(l, kz) = +sqrt( ( (l+1/2) hwc + hbar^2 kz^2/(2m) - EF )^2 + Delta_half^2 )
-    # E_-(l, kz) = -E_+(l, kz), chemical potential at midgap E = 0.
-    # Exact heat capacity per unit volume at fixed mu=0 (spinful g_s=2):
-    # C/T = 2 * g_s * (eB / (2*pi*hbar)) * sum_l int_{-inf}^{inf} (dkz / (2*pi)) * kB^2 * (E_+(l,kz)/(kB T))^2 / (4 cosh^2(E_+(l,kz)/(2 kB T)))
-    # Factor of 2 in front accounts for both + and - bands (identical contribution by p-h symmetry).
-    # Note: for each l, let xi_l = (l+1/2) hwc - EF, u = hbar^2 kz^2 / (2 m) >= 0, dkz = sqrt(m / (2 hbar^2 u)) du.
-    # Let us compute the exact oscillatory amplitude Delta C_osc / T per mole of YbB12 at B = 40 T, F = 670 T, m* = 6.6 me!
+    # 2a. Verify exact analytical gapped LK identities:
+    #   R_T^gap(z, d) = 2z sum_{n>=0} exp(-sqrt(((2n+1)z)^2 + d^2))
+    #                 = d K_1(d) + 2d sum_{m>=1} (-1)^m K_1(d sqrt(1+(pi m/z)^2)) / sqrt(1+(pi m/z)^2)
+    #   -d^2 R_T^gap / dz^2 = (1/pi^2) int_{-inf}^{inf} K(sqrt(x^2 + (pi d/z)^2)) cos((z/pi) x) dx
+    print("2a. Exact gapped LK Matsubara / Bessel-Poisson / Fourier identities:")
+    max_pois_err = 0.0
+    max_ft_err = 0.0
+    for z_chk in [0.8, 1.94, 3.63]:
+        for d_chk in [0.0, 0.5, 2.0, 6.0]:
+            m_val = rt_gap_matsubara(z_chk, d_chk)
+            p_val = rt_gap_poisson(z_chk, d_chk)
+            rel_p = abs(m_val - p_val) / max(abs(m_val), 1e-30)
+            max_pois_err = max(max_pois_err, rel_p)
+            pp_val = -rt_gap_pp(z_chk, d_chk)
+            dh_t = PI * d_chk / z_chk
+            ft_val, _ = integrate.quad(
+                lambda x: 0.0 if math.hypot(x, dh_t) > 700.0 else (math.hypot(x, dh_t) ** 2 / (4.0 * math.cosh(0.5 * math.hypot(x, dh_t)) ** 2)) * math.cos((z_chk / PI) * x),
+                0.0, 120.0, epsabs=1e-14, epsrel=1e-12, limit=400,
+            )
+            ft_val *= 2.0 / PI**2
+            rel_f = abs(pp_val - ft_val) / max(abs(pp_val), 1e-30)
+            max_ft_err = max(max_ft_err, rel_f)
+    print(f"  Max rel err: Matsubara vs Bessel-Poisson = {max_pois_err:.2e}, -R_T^gap'' vs Fourier = {max_ft_err:.2e}")
+    assert max_pois_err < 1e-9 and max_ft_err < 1e-9
+
+    # 2b. Fixed direct 3D 2-band hybridization-gap Landau-level sum starting at l = 0!
     F_yb = 670.0
     ms_r = 6.6
     ms = ms_r * ME
-    EF_J = HBAR * E_CHG * F_yb / ms  # ~ 11.75 meV
-    kB_meV = KB / E_CHG * 1e3
+    EF_J = HBAR * E_CHG * F_yb / ms
 
-    def c_over_t_2band_3d(B_val, T_val, Delta_half_meV):
-        """Exact C/T [mJ mol^-1 K^-2] for spinful (g_s=2) 3D 2-band hybridization-gap insulator."""
+    def c_over_t_2band_3d_direct(B_val, T_val, Delta_half_meV, E_cut_mult=40.0, l_pad=5):
+        """Exact C/T [mJ mol^-1 K^-2] for spinful (g_s=2) 3D 2-band hybridization-gap insulator,
+        summing ALL Landau levels starting at l = 0 (fixing the previous l_min bug)."""
         hwc = HBAR * E_CHG * B_val / ms
         kT = KB * T_val
         dh = Delta_half_meV * 1e-3 * E_CHG
-        # C/T = (kB / T) * 2 (bands) * 2 (spin) * (eB/(2*pi*hbar)) * (1/pi) * int_0^inf dkz K(E/(kBT))
-        # Substitute u = hbar^2 kz^2 / (2*ms) = kT * s^2 => kz = sqrt(2*ms*kT)/hbar * s, dkz = sqrt(2*ms*kT)/hbar * ds!
         pref = (
             (KB / T_val)
             * 4.0
@@ -225,69 +307,321 @@ def section_2_theorem_2():
             * V_MOL_YBB12
             * 1e3
         )
-        E_cut = max(40.0 * kT, dh + 25.0 * kT)
+        E_cut = max(E_cut_mult * kT, dh + 30.0 * kT)
         u_span = math.sqrt(max(E_cut**2 - dh**2, 0.0))
-        l_min = max(0, int(math.floor((EF_J - u_span) / hwc - 0.5)) - 2)
-        l_max = int(math.ceil((EF_J + u_span) / hwc - 0.5)) + 2
+        l_max = int(math.ceil((EF_J + u_span) / hwc - 0.5)) + l_pad
+        dh_tilde = dh / kT
+        u_span_tilde = u_span / kT
         total = 0.0
-        for l in range(l_min, l_max + 1):
+        for l in range(0, l_max + 1):
             xi_tilde = ((l + 0.5) * hwc - EF_J) / kT
-            dh_tilde = dh / kT
-            u_span_tilde = u_span / kT
             if xi_tilde > u_span_tilde:
                 continue
-            s_max = math.sqrt(max(u_span_tilde - xi_tilde, 0.0) + 1e-30)
+            s_lo = math.sqrt(max(-u_span_tilde - xi_tilde, 0.0))
+            s_hi = math.sqrt(max(u_span_tilde - xi_tilde, 0.0) + 1e-30)
 
             def integrand(s):
-                eps = xi_tilde + s * s
-                x = math.hypot(eps, dh_tilde)
-                if x > 700.0:
-                    return 0.0
-                return (x * x) / (4.0 * math.cosh(0.5 * x) ** 2)
+                x = math.hypot(xi_tilde + s * s, dh_tilde)
+                return 0.0 if x > 700.0 else (x * x) / (4.0 * math.cosh(0.5 * x) ** 2)
 
-            pts = [math.sqrt(-xi_tilde)] if xi_tilde < 0.0 else []
-            val, _ = integrate.quad(integrand, 0.0, s_max, points=pts, epsabs=1e-13, epsrel=1e-10, limit=150)
+            pts = []
+            if xi_tilde < 0.0:
+                s0 = math.sqrt(-xi_tilde)
+                if s_lo < s0 < s_hi:
+                    pts.append(s0)
+            val, _ = integrate.quad(integrand, s_lo, s_hi, points=pts, epsabs=1e-14, epsrel=1e-12, limit=250)
             total += val
         return pref * total
 
-    # Evaluate over 1 period around B = 40 T (n = 16.5 => B_cross = 670/16.5 = 40.606 T, half-period to 39.41 T)
-    B_period = np.linspace(38.9, 41.4, 26)
-    for Delta_I_meV in [2.0, 1.0]:
-        dh_meV = 0.5 * Delta_I_meV
-        print(f"\nExact 3D 2-band hybridization-gap model (Delta_I = {Delta_I_meV:.1f} meV, half-gap = {dh_meV:.1f} meV = {dh_meV/kB_meV:.2f} K):")
-        amps = {}
-        for T_val in [0.8, 1.2, 1.5, 2.0, 3.0]:
-            vals = np.array([c_over_t_2band_3d(bv, T_val, dh_meV) for bv in B_period])
-            # Subtract linear smooth background in B
-            p1 = np.polyfit(B_period, vals, 1)
-            osc = vals - np.polyval(p1, B_period)
-            p2p = float(np.max(osc) - np.min(osc))
-            mean_c = float(np.mean(vals))
-            amps[T_val] = p2p
-            print(f"  T = {T_val:3.1f} K: total C_el/T = {mean_c:.4e}, osc p2p Delta C/T = {p2p:.4e} mJ mol^-1 K^-2")
-        growth_15 = amps[1.5] / max(amps[0.8], 1e-30)
-        print(f"  Ratio osc(1.5 K) / osc(0.8 K) = {growth_15:.1f}x (GROWS sharply with T; Chen 2025 decays monotonically from 0.8 K!)")
-        if Delta_I_meV == 2.0:
-            ratio_to_chen = 0.5 / amps[0.8]
-            print(f"  Shortfall vs Chen 2025 (0.5 mJ mol^-1 K^-2 at 0.8 K): {ratio_to_chen:.0f}x too small!")
-            assert ratio_to_chen > 10000.0
-            assert growth_15 > 300.0
+    def c_osc_gapped_lk_3d(B_val, T_val, Delta_I_meV, TD=0.0, Np=1.0, n_bands=2.0, ms_v=6.6, F_v=670.0, V_mol=V_MOL_YBB12):
+        """Exact analytical 3D gapped LK oscillatory C/T [mJ mol^-1 K^-2]."""
+        hwc = HBAR * E_CHG * B_val / (ms_v * ME)
+        z1 = LAM * ms_v * T_val / B_val
+        d1 = PI * (Delta_I_meV * 1e-3 * E_CHG) / hwc
+        xD = LAM * ms_v * TD / B_val
+        pref_Om = Np * n_bands * (E_CHG / (2.0 * PI * HBAR)) ** 1.5 * (E_CHG * HBAR / (ms_v * ME)) * (B_val**2.5) / (PI**2 * math.sqrt(2.0 * PI))
+        pref_CT = pref_Om * ((LAM * ms_v / B_val) ** 2) * V_mol * 1e3
+        s = 0.0
+        for p in range(1, 22):
+            s += ((-1.0) ** p / math.sqrt(p)) * (-rt_gap_pp(p * z1, p * d1)) * math.exp(-p * xD) * math.cos(2.0 * PI * p * F_v / B_val - PI / 4.0)
+        return pref_CT * s
 
-    # 2b. Exact audit of Samanta, Randeria & Banerjee (Oct 2026, arXiv:2610.20734, Appendix E Eqs. E5 & E9)
-    print("\nAudit of Samanta, Randeria & Banerjee (arXiv:2610.20734, Appendix E Eqs. E5 & E9):")
+    # Convergence check in E_cut and l_max
+    print("\n2b. Direct l = 0 Landau-sum convergence check (B = 40.0 T, E_cut=40 vs 80 kT, l_pad=5 vs 30):")
+    for DI in [0.0, 0.4, 1.0, 2.0]:
+        for Tv in [0.8, 1.5]:
+            v1 = c_over_t_2band_3d_direct(40.0, Tv, 0.5 * DI, E_cut_mult=40.0, l_pad=5)
+            v2 = c_over_t_2band_3d_direct(40.0, Tv, 0.5 * DI, E_cut_mult=80.0, l_pad=30)
+            rd = abs(v1 - v2) / max(abs(v2), 1e-30)
+            print(f"  Delta_I={DI:.1f} meV, T={Tv:.1f} K: C_el/T = {v1:.6e} mJ/(mol K^2), rel_diff = {rd:.2e}")
+            assert rd < 1e-12
+
+    # Direct l=0 quadrature vs exact analytical gapped LK on BOTH 26-pt (reviewer check) and 101-pt grids
+    B_26 = np.linspace(38.9, 41.4, 26)
+    B_101 = np.linspace(38.9, 41.4, 101)
+    print("\n2c. Fixed l = 0 3D 2-band hybridization-gap results over B in [38.9, 41.4] T:")
+    print("    (Comparing 26-pt grid, converged 101-pt grid, and exact analytical gapped LK)")
+    for DI in [0.0, 0.4, 1.0, 2.0]:
+        dh = 0.5 * DI
+        print(f"\n  Delta_I = {DI:.1f} meV (half-gap = {dh:.2f} meV = {dh/KB_MEV:.2f} K):")
+        p2p_26_map = {}
+        p2p_101_map = {}
+        for Tv in [0.8, 1.2, 1.5, 2.0, 3.0]:
+            # Direct l=0 on 26 pts
+            v26 = np.array([c_over_t_2band_3d_direct(bv, Tv, dh) for bv in B_26])
+            osc26 = v26 - np.polyval(np.polyfit(B_26, v26, 1), B_26)
+            p2p26 = float(np.ptp(osc26))
+            mean_c = float(np.mean(v26))
+            p2p_26_map[Tv] = p2p26
+            # Analytical gapped LK on 26 pts (verify exact match with direct l=0!)
+            a26 = np.array([c_osc_gapped_lk_3d(bv, Tv, DI) for bv in B_26])
+            a26_osc = a26 - np.polyval(np.polyfit(B_26, a26, 1), B_26)
+            ratio_dir_ana = p2p26 / float(np.ptp(a26_osc))
+            assert abs(ratio_dir_ana - 1.0) < 1e-3, f"Direct vs gapped LK mismatch at DI={DI}, T={Tv}: {ratio_dir_ana}"
+            # Converged 101-pt grid (using exact gapped LK, also cross-checked directly at 0.8 & 1.5 K below)
+            a101 = np.array([c_osc_gapped_lk_3d(bv, Tv, DI) for bv in B_101])
+            a101_osc = a101 - np.polyval(np.polyfit(B_101, a101, 1), B_101)
+            p2p101 = float(np.ptp(a101_osc))
+            p2p_101_map[Tv] = p2p101
+            print(
+                f"    T = {Tv:3.1f} K: mean C_el/T = {mean_c:.4e} | "
+                f"p2p(26pt) = {p2p26:.4e} | p2p(101pt) = {p2p101:.4e} mJ/(mol K^2) [dir/LK={ratio_dir_ana:.6f}]"
+            )
+        r15_26 = p2p_26_map[1.5] / p2p_26_map[0.8]
+        r15_101 = p2p_101_map[1.5] / p2p_101_map[0.8]
+        print(f"    Ratio p2p(1.5 K) / p2p(0.8 K) = {r15_26:.2f}x (26pt) / {r15_101:.2f}x (101pt)")
+        if DI == 2.0:
+            assert 11.0 < r15_26 < 12.0 and 11.0 < r15_101 < 12.0
+            assert 3.4e-5 < p2p_26_map[0.8] < 3.6e-5 and 3.9e-4 < p2p_26_map[1.5] < 4.1e-4
+            print(f"    Shortfall vs Chen 2025 (0.5 at 0.8 K): {0.5/p2p_101_map[0.8]:.0f}x (101pt) / {0.5/p2p_26_map[0.8]:.0f}x (26pt)")
+        elif DI == 1.0:
+            assert 0.23 < r15_26 < 0.25 and 0.23 < r15_101 < 0.25
+            assert 3.0e-2 < p2p_26_map[0.8] < 3.2e-2 and 7.3e-3 < p2p_26_map[1.5] < 7.6e-3
+            print(
+                f"    Shortfall vs Chen 2025 (0.5 at 0.8 K): {0.5/p2p_101_map[0.8]:.1f}x (101pt) / {0.5/p2p_26_map[0.8]:.1f}x (26pt); "
+                f"FALLS {1.0/r15_101:.2f}x (101pt) / {1.0/r15_26:.2f}x (26pt) from 0.8 K to 1.5 K"
+            )
+        elif DI == 0.4:
+            assert 0.43 < p2p_26_map[0.8] < 0.45 and 0.44 < p2p_101_map[0.8] < 0.45
+        elif DI == 0.0:
+            assert p2p_101_map[1.2] > p2p_101_map[0.8] and p2p_101_map[1.2] > p2p_101_map[1.5]
+
+    # 2d. Justified YbB12 high-field gap benchmarks (Mizzi 2024 + optical/transport) & full gap map
+    print("\n2d. Justified YbB12 gap benchmarks at B = 40 T (Mizzi 2024, Xiang 2018-2022):")
+    H_IM_yb = 46.5
+    Ea_40_K, Ea_445_K = 6.1, 8.3  # Mizzi 2024 Fig. 1c at 40 T and 44.5 T
+    Ea_40_meV, Ea_445_meV = Ea_40_K * KB_MEV, Ea_445_K * KB_MEV
+    D_tr_40, D_tr_445 = 2.0 * Ea_40_meV, 2.0 * Ea_445_meV  # Mizzi SI Eq. (198): 2 E_a = full charge gap
+    D_rql_40 = 16.0 * (1.0 - 40.0 / H_IM_yb)  # Mizzi main text Delta_0 ~ 8 meV (half-gap) => 2 Delta_0 ~ 16 meV
+    D_opt_40 = 15.0 * (1.0 - 40.0 / H_IM_yb)  # Zero-field optical gap E_g ~ 15 meV (Okawa 2015 / Xiang 2021)
+    print(f"  Mizzi Fig. 1c high-field transport E_a(40-44.5 T) = {Ea_40_K:.1f}-{Ea_445_K:.1f} K = {Ea_40_meV:.2f}-{Ea_445_meV:.2f} meV")
+    print(f"    => Full transport gap 2*E_a (Mizzi SI Eq. 198)  = {D_tr_40:.2f}-{D_tr_445:.2f} meV")
+    print(f"  Linear Zeeman closure (H_IM=46.5 T) of Mizzi main-text 2*Delta_0=16 meV: {D_rql_40:.2f} meV at 40 T")
+    print(f"  Linear Zeeman closure (H_IM=46.5 T) of optical gap E_g=15 meV:           {D_opt_40:.2f} meV at 40 T")
+    assert 1.0 < D_tr_40 < 1.1 and 2.0 < D_opt_40 < 2.3 and 2.1 < D_rql_40 < 2.3
+
+    def p2p_3d_win(DI, Tv=0.8, TD=0.0, Np=1.0):
+        arr = np.array([c_osc_gapped_lk_3d(bv, Tv, DI, TD=TD, Np=Np) for bv in B_101])
+        return float(np.ptp(arr - np.polyval(np.polyfit(B_101, arr, 1), B_101)))
+
+    def p2p_2d_win(DI, Tv=0.8, gamma_mol=3.8, TD=0.0):
+        arr = []
+        for bv in B_101:
+            hwc = HBAR * E_CHG * bv / ms
+            z1 = LAM * ms_r * Tv / bv
+            d1 = PI * (DI * 1e-3 * E_CHG) / hwc
+            xD = LAM * ms_r * TD / bv
+            s = sum(((-1.0) ** p) * (-rt_gap_pp(p * z1, p * d1)) * math.exp(-p * xD) * math.cos(2.0 * PI * p * F_yb / bv) for p in range(1, 22))
+            arr.append(6.0 * gamma_mol * s)
+        arr = np.array(arr)
+        return float(np.ptp(arr - np.polyval(np.polyfit(B_101, arr, 1), B_101)))
+
+    # Critical gap thresholds (for Delta_I > 0.35 meV, where p2p(0.8 K) decreases monotonically with Delta_I)
+    DI_50 = optimize.brentq(lambda d: p2p_3d_win(d, 0.8, 0.0, 1.0) - 0.25, 0.4, 2.0)
+    DI_10 = optimize.brentq(lambda d: p2p_3d_win(d, 0.8, 0.0, 1.0) - 0.05, 0.4, 2.0)
+    DI_10_td03 = optimize.brentq(lambda d: p2p_3d_win(d, 0.8, 0.3, 1.0) - 0.05, 0.4, 2.0)
+    DI_50_2d = optimize.brentq(lambda d: p2p_2d_win(d, 0.8, 3.8, 0.0) - 0.25, 0.4, 2.0)
+    DI_10_2d = optimize.brentq(lambda d: p2p_2d_win(d, 0.8, 3.8, 0.0) - 0.05, 0.4, 2.0)
+    print("\n  Critical gap thresholds at T = 0.8 K (vs Chen 2025 0.5 mJ mol^-1 K^-2):")
+    print(f"    3D Np=1 (TD=0.0 K): <50% (<0.25) for Delta_I > {DI_50:.2f} meV; <10% (<0.05) for Delta_I > {DI_10:.2f} meV")
+    print(f"    3D Np=1 (TD=0.3 K): <10% (<0.05) for Delta_I > {DI_10_td03:.2f} meV")
+    print(f"    2D (gamma=3.8, TD=0): <50% (<0.25) for Delta_I > {DI_50_2d:.2f} meV; <10% (<0.05) for Delta_I > {DI_10_2d:.2f} meV")
+
+    print("\n  Full gap dependence at T = 0.8 K across geometries & Dingle broadening [mJ mol^-1 K^-2]:")
+    print(f"  {'DI(meV)':>7s} | {'3D Np=1,TD=0':>12s} | {'3D Np=1,TD=0.3':>14s} | {'3D Np=6,TD=0':>12s} | {'2D(g=3.8,TD=0)':>14s} | {'T_pi(40T) K':>11s}")
+    hwc_40 = (HBAR * E_CHG * 40.0 / ms) / E_CHG * 1e3
+    for DI in [0.0, 0.2, 0.35, 0.4, 0.53, 0.6, 0.72, 0.8, 1.0, 1.05, 1.2, 1.5, 2.0, 2.24, 4.0, 8.0]:
+        d1_40 = PI * DI / hwc_40
+        t_lo = 0.3 if DI < 3.0 else 1.5
+        T_pi_40 = optimize.brentq(lambda t: -rt_gap_pp(LAM * ms_r * t / 40.0, d1_40), t_lo, 10.0)
+        assert T_pi_40 > 0.60
+        print(
+            f"  {DI:7.2f} | {p2p_3d_win(DI,0.8,0.0,1.0):12.3e} | {p2p_3d_win(DI,0.8,0.3,1.0):14.3e} | "
+            f"{p2p_3d_win(DI,0.8,0.0,6.0):12.3e} | {p2p_2d_win(DI,0.8,3.8,0.0):14.3e} | {T_pi_40:11.3f}"
+        )
+    print("  Shortfall vs Chen 2025 (0.5 mJ mol^-1 K^-2 at 0.8 K) across justified gap range:")
+    for DI in [1.00, 1.05, 1.50, 2.00, 2.24, 8.00]:
+        s3 = 0.5 / p2p_3d_win(DI, 0.8, 0.0, 1.0)
+        s2 = 0.5 / p2p_2d_win(DI, 0.8, 3.8, 0.0)
+        print(f"    DI = {DI:4.2f} meV: 3D Np=1 shortfall = {s3:.3e}x | 2D (gamma=3.8) shortfall = {s2:.3e}x")
+
+    # 2e. Asymmetric heavy-f band sensitivity (r = m_c/m_f < 1, fixed m_c = 6.6 m_e, direct l = 0 3D quadrature)
+    def c_over_t_asym_3d_direct(B_val, T_val, Delta_I_meV, r_mass):
+        hwc = HBAR * E_CHG * B_val / ms
+        kT = KB * T_val
+        dh = 0.5 * Delta_I_meV * 1e-3 * E_CHG
+        V = dh * (1.0 + r_mass) / (2.0 * math.sqrt(r_mass))
+        pref = (KB / T_val) * 2.0 * (E_CHG * B_val / (2.0 * PI * HBAR)) * (1.0 / PI) * (math.sqrt(2.0 * ms * kT) / HBAR) * V_MOL_YBB12 * 1e3
+        E_cut = max(40.0 * kT, dh + 30.0 * kT)
+        u_span = (E_cut + 2.0 * V) / r_mass
+        l_max = int(math.ceil((EF_J + u_span) / hwc - 0.5)) + 5
+        V_t = V / kT
+        u_span_t = u_span / kT
+        a_m = 0.5 * (1.0 - r_mass)
+        a_p = 0.5 * (1.0 + r_mass)
+        eps_pk = abs((1.0 - r_mass) / (2.0 * math.sqrt(r_mass) * a_p) * V_t)
+        total = 0.0
+        for l in range(0, l_max + 1):
+            xi_t = ((l + 0.5) * hwc - EF_J) / kT
+            if xi_t > u_span_t:
+                continue
+            s_lo = math.sqrt(max(-u_span_t - xi_t, 0.0))
+            s_hi = math.sqrt(max(u_span_t - xi_t, 0.0) + 1e-30)
+
+            def integrand(s):
+                eps = xi_t + s * s
+                rad = math.hypot(a_p * eps, V_t)
+                ep = abs(a_m * eps + rad)
+                em = abs(a_m * eps - rad)
+                val = 0.0
+                if ep < 700.0:
+                    val += (ep * ep) / (4.0 * math.cosh(0.5 * ep) ** 2)
+                if em < 700.0:
+                    val += (em * em) / (4.0 * math.cosh(0.5 * em) ** 2)
+                return val
+
+            pts = []
+            for eps0 in (-eps_pk, 0.0, eps_pk):
+                if eps0 > xi_t:
+                    s0 = math.sqrt(eps0 - xi_t)
+                    if s_lo < s0 < s_hi:
+                        pts.append(s0)
+            val, _ = integrate.quad(integrand, s_lo, s_hi, points=pts, epsabs=1e-13, epsrel=1e-10, limit=250)
+            total += val
+        return pref * total
+
+    print("\n2e. Heavy-f band mass asymmetry r = m_c/m_f < 1 (fixed m_c = 6.6 m_e, T = 0.8 K, B in [38.9, 41.4] T):")
+    B_asym = np.linspace(38.9, 41.4, 26)
+    for r_mass in [1.0, 0.5, 0.2, 0.1]:
+        res_r = []
+        for DI in [0.4, 1.0, 2.0]:
+            vals = np.array([c_over_t_asym_3d_direct(bv, 0.8, DI, r_mass) for bv in B_asym])
+            osc = vals - np.polyval(np.polyfit(B_asym, vals, 1), B_asym)
+            res_r.append((DI, float(np.mean(vals)), float(np.ptp(osc))))
+        print(
+            f"  r = {r_mass:3.1f} (m_f={6.6/r_mass:4.1f} m_e): "
+            + " | ".join(f"DI={d:.1f}: p2p={p:.2e} (mean={m:.2e})" for d, m, p in res_r)
+        )
+        if r_mass == 0.2:
+            assert res_r[0][2] < 0.10  # Even DI=0.4 drops below 0.10 at r=0.2!
+            assert res_r[1][2] < 3e-4  # DI=1.0 drops >2500x below 0.5!
+
+    # 2f. Like-for-like temperature comparison with Chen et al. (PRL 2025, arXiv:2501.07471) Fig. 3(a)
+    # Experimental values extracted directly from the OriginLab vector curves in Figure3.eps
+    # (cross-checked at 0.8 K against Extended Data Fig. 2 SFigure2.eps to 0.001 mJ mol^-1 K^-2):
+    # Fundamental F = 670 T peak-to-peak 2*A_1(670 T) over B in [37.0, 41.4] T with linear 1/B background.
+    chen_data = [
+        # (T_K, 2*A1_670T, n17_p2v, n16_p2v)
+        (0.80, 0.5504, 0.6510, 0.4868),
+        (0.93, 0.5461, 0.6680, 0.4500),
+        (1.30, 0.3548, 0.3099, 0.4769),
+        (1.45, 0.3154, 0.2576, 0.4458),
+        (1.80, 0.3091, 0.1755, 0.4161),
+        (2.20, 0.2109, 0.1344, 0.2731),
+        (2.40, 0.1164, 0.0722, 0.1727),
+        (2.67, 0.0640, 0.0977, 0.1613),
+        (3.00, 0.0503, 0.0665, 0.1160),
+    ]
+    B_chen = np.linspace(37.0, 41.4, 201)
+    invB_c = 1.0 / B_chen
+    X_fit = np.column_stack([np.ones_like(invB_c), invB_c, np.cos(2.0 * PI * F_yb * invB_c), np.sin(2.0 * PI * F_yb * invB_c)])
+
+    def model_2A1(Tv, DI, TD=0.0):
+        vals = np.array([c_osc_gapped_lk_3d(bv, Tv, DI, TD=TD) for bv in B_chen])
+        coef, *_ = np.linalg.lstsq(X_fit, vals, rcond=None)
+        return float(2.0 * math.hypot(coef[2], coef[3]))
+
+    print("\n2f. Like-for-like comparison across ALL 9 temperatures of Chen et al. (2025) Fig. 3(a):")
+    print("    (Fundamental 2*A_1(670 T) over [37.0, 41.4] T [mJ mol^-1 K^-2] and normalized A(T)/A(0.8 K))")
+    print("  T(K) | Chen_2A1(norm)  | Gapless,TD=0(norm) | Gapless,TD=0.3(norm) | DI=0.4(norm)    | DI=1.0(norm)     | DI=2.0(norm)")
+    base_m = {k: model_2A1(0.80, *k) for k in [(0.0, 0.0), (0.0, 0.3), (0.4, 0.0), (1.0, 0.0), (2.0, 0.0)]}
+    for Tv, c2a1, n17, n16 in chen_data:
+        g0 = model_2A1(Tv, 0.0, 0.0)
+        g3 = model_2A1(Tv, 0.0, 0.3)
+        d04 = model_2A1(Tv, 0.4, 0.0)
+        d10 = model_2A1(Tv, 1.0, 0.0)
+        d20 = model_2A1(Tv, 2.0, 0.0)
+        print(
+            f"  {Tv:4.2f} | {c2a1:.3f} ({c2a1/chen_data[0][1]:5.2f}x) | "
+            f"{g0:.3f} ({g0/base_m[(0.0,0.0)]:5.2f}x)     | "
+            f"{g3:.3f} ({g3/base_m[(0.0,0.3)]:5.2f}x)       | "
+            f"{d04:.3f} ({d04/base_m[(0.4,0.0)]:5.2f}x) | "
+            f"{d10:.2e} ({d10/base_m[(1.0,0.0)]:4.2f}x) | "
+            f"{d20:.2e} ({d20/base_m[(2.0,0.0)]:5.2f}x)"
+        )
+    # Assert key like-for-like features:
+    assert model_2A1(1.30, 0.0, 0.0) > model_2A1(0.80, 0.0, 0.0)  # Gapless LK rises from 0.8 to 1.3 K!
+    assert model_2A1(3.00, 2.0, 0.0) / model_2A1(0.80, 2.0, 0.0) > 4.0  # DI=2.0 grows ~5x by 3.0 K vs Chen's 0.09x!
+    assert model_2A1(0.93, 0.4, 0.0) / model_2A1(0.80, 0.4, 0.0) < 0.55  # DI=0.4 plunges >45% by 0.93 K approaching T_pi=1.08 K!
+
+    # 2g. Explicit SmB6 Theorem 2 calculations (LaBarre 2022 heat capacity + Tan 2015 torque < 1 K)
+    print("\n2g. Explicit SmB6 gapped two-band calculations (addressing LaBarre 2022 C_V and Tan 2015 torque):")
+    phi_sm = np.linspace(0, 2.0 * PI, 4000, endpoint=False)
+    for lbl, Bv, Tv, msv, obs_C_semi in [
+        ("LaBarre Fig. 5b (16 T, 0.58 K, m*=4.7 m_e)", 16.0, 0.58, 4.7, 0.20),
+        ("LaBarre Fig. 4  (11.9 T, 0.518 K, m*=6.6 m_e)", 11.9, 0.518, 6.6, 0.015),
+    ]:
+        hwc_s = (HBAR * E_CHG * Bv / (msv * ME)) / E_CHG * 1e3
+        z1_s = LAM * msv * Tv / Bv
+        pref_Om_s = 2.0 * (E_CHG / (2.0 * PI * HBAR)) ** 1.5 * (E_CHG * HBAR / (msv * ME)) * (Bv**2.5) / (PI**2 * math.sqrt(2.0 * PI))
+        pref_C_s = Tv * pref_Om_s * ((LAM * msv / Bv) ** 2) * V_MOL_SMB6 * 1e3
+        print(f"  {lbl} (hwc={hwc_s:.3f} meV, obs C_semi={obs_C_semi} mJ/(mol K)):")
+        for DI in [0.0, 0.5, 1.0, 3.5]:
+            d1_s = PI * DI / hwc_s
+            sig = np.zeros_like(phi_sm)
+            for p in range(1, 22):
+                sig += ((-1.0) ** p / math.sqrt(p)) * (-rt_gap_pp(p * z1_s, p * d1_s)) * np.cos(p * phi_sm - PI / 4.0)
+            C_semi = 0.5 * pref_C_s * float(np.ptp(sig))
+            print(f"    Delta_I = {DI:3.1f} meV: C_semi = {C_semi:.3e} mJ/(mol K) (shortfall: {obs_C_semi/max(C_semi,1e-300):.2e}x)")
+            if "Fig. 5b" in lbl and DI == 3.5:
+                assert obs_C_semi / C_semi > 1e15
+
+    print("  Tan et al. (2015) FZ SmB6 torque dHvA R(0.03 K) / R(1.0 K) (bulk gap 3.5-15 meV, unchanged to 45 T):")
+    for lbl, Bv, msv in [("rho 330 T (30 T, m*=0.18 m_e)", 30.0, 0.18), ("alpha 11 kT (35 T, m*=0.60 m_e)", 35.0, 0.60)]:
+        hwc_s = (HBAR * E_CHG * Bv / (msv * ME)) / E_CHG * 1e3
+        for r_m in [1.0, 0.2]:
+            for DI in [3.5, 7.0]:
+                d_c = PI * DI / hwc_s
+                r003 = rt_gap_asym(LAM * msv * 0.03 / Bv, d_c, r_m)
+                r100 = rt_gap_asym(LAM * msv * 1.00 / Bv, d_c, r_m)
+                r10 = rt_gap_asym(LAM * msv * 10.0 / Bv, d_c, r_m)
+                ratio = r003 / r100
+                print(f"    {lbl:31s} r={r_m:.1f}, DI={DI:3.1f} meV: R(0.03)/R(1K) = {ratio:.8f} (R(0.03)={r003:.4e}, R(10K)={r10:.4e})")
+                assert abs(ratio - 1.0) < 1e-7
+
+    # 2h. Exact audit of Samanta, Randeria & Banerjee (Oct 2026, arXiv:2610.20734, Appendix E Eqs. E5 & E9)
+    print("\n2h. Audit of Samanta, Randeria & Banerjee (arXiv:2610.20734, Appendix E Eqs. E5 & E9):")
     Delta = 1.0
     tr = 0.5
-    alpha_s = 4.0  # 2*pi*k / (Z * hbar * wc_tilde)
+    alpha_s = 4.0
 
     def g_tot(w):
         return np.exp(-alpha_s * (np.sqrt((Delta / 2.0) ** 2 + w**2) - tr * w)) + np.exp(
             -alpha_s * (np.sqrt((Delta / 2.0) ** 2 + w**2) + tr * w)
         )
 
-    # Verify g_tot(w) is strictly even => all odd derivatives at w=0 vanish identically
     for w_test in [0.05, 0.2, 0.7]:
         assert abs(g_tot(w_test) - g_tot(-w_test)) < 1e-15
-    # Verify numerical 1st and 3rd derivatives at w=0 vanish
     dw = 1e-4
     g1_0 = (g_tot(dw) - g_tot(-dw)) / (2.0 * dw)
     g3_0 = (g_tot(2 * dw) - 2 * g_tot(dw) + 2 * g_tot(-dw) - g_tot(-2 * dw)) / (2.0 * dw**3)
@@ -315,8 +649,6 @@ def section_3_theorem_3():
     print("THEOREM 3: PERIODIC LANDAU-COMB THERMAL-SHIFT BOUND (CHEN ET AL. PRL 2025)")
     print("=" * 78)
 
-    # 3a. Verify exact constants x*, z_pi, and Fourier transform identity of Chen Eq. (1) kernel
-    # Max of K(x) = x^2 / (4 cosh^2(x/2)) solves x * tanh(x/2) = 2
     x_star = optimize.brentq(lambda x: x * math.tanh(0.5 * x) - 2.0, 1.0, 4.0)
     z_pi = optimize.brentq(rt_pp, 1.0, 2.5)
     print(f"Kernel maximum x* = {x_star:.8f} (2*x* = {2*x_star:.6f} => 4.80 kB T)")
@@ -324,7 +656,6 @@ def section_3_theorem_3():
     assert abs(x_star - 2.39935728) < 1e-7
     assert abs(z_pi - 1.60611530) < 1e-7
 
-    # Verify exact identity: int_{-inf}^{inf} K(x) cos(a*x) dx = -pi^2 * R_T''(pi*a)
     for a_val in [0.2, 0.5, 1.0, 1.8]:
         num_int, _ = integrate.quad(
             lambda x: (x**2 / (4.0 * math.cosh(0.5 * x) ** 2)) * math.cos(a_val * x),
@@ -334,21 +665,15 @@ def section_3_theorem_3():
         assert abs(num_int - ana_val) < 1e-11, f"Fourier mismatch at a={a_val}"
     print("Exact kernel Fourier identity int K(x) cos(a x) dx = -pi^2 R_T''(pi a) verified to < 1e-11.")
 
-    # 3b. Verify exact Poisson Fourier series against direct smooth quadrature of Chen Eq. (1)
-    # Using integration by parts on D_3D(E) = sum_n (E-E_n)^(-1/2) Theta(E-E_n):
-    # int D_osc(E) K(x) dx = int [-N_osc(E)] K'(x) (dx / kT) -> Wait:
-    # Let G(E) = sum_{n: E_n < E} 2*sqrt(E - E_n) - (4/(3*hwc))*E^(3/2) so dG/dE = D_osc(E)!
-    # Then int D_osc(E) K((E-EF)/kT) dE = -(1/kT) int G(E) K'((E-EF)/kT) dE  (completely continuous integrand!)
     F_yb = 670.0
     ms_r = 6.6
     ms = ms_r * ME
     EF_meV = (HBAR * E_CHG * F_yb / ms) / E_CHG * 1e3
-    kB_meV = KB / E_CHG * 1e3
     hwc_per_T = (HBAR * E_CHG / ms) / E_CHG * 1e3
 
     def c_osc_direct_ibp(B_val, T_val):
         hwc = hwc_per_T * B_val
-        kT = kB_meV * T_val
+        kT = KB_MEV * T_val
         ns = np.arange(0, 60)
         En = (ns + 0.5) * hwc
 
@@ -366,7 +691,6 @@ def section_3_theorem_3():
             G = 2.0 * np.sum(np.sqrt(diff[mask])) - (4.0 / (3.0 * hwc)) * (E ** 1.5) + hwc / (24.0 * math.sqrt(E))
             return -hwc * (G / kT) * Kp(x)
 
-        # Breakpoints at LL positions inside integration window for machine precision
         pts = [float((en - EF_meV) / kT) for en in En if abs(en - EF_meV) < 25.0 * kT]
         val, _ = integrate.quad(integrand, -25.0, 25.0, points=pts, epsabs=1e-11, epsrel=1e-10, limit=250)
         return val
@@ -389,20 +713,18 @@ def section_3_theorem_3():
     print(f"Direct IBP quadrature of Chen Eq.(1) vs exact Poisson sum max rel err = {max_rel_err:.2e}")
     assert max_rel_err < 1e-5
 
-    # 3c. Internal self-contradiction in Chen et al. PRL 2025 Fig. 3b
     hwc_414 = (HBAR * E_CHG * 41.4 / (6.6 * ME)) / E_CHG * 1e3
     hwc_390 = (HBAR * E_CHG * 39.0 / (5.6 * ME)) / E_CHG * 1e3
-    kern_width_24 = 2.0 * x_star * kB_meV * 2.4
+    kern_width_24 = 2.0 * x_star * KB_MEV * 2.4
     T_pi_16 = z_pi * 41.4 / (LAM * 6.6)
     T_pi_17 = z_pi * 39.0 / (LAM * 5.6)
-    print(f"\nInternal energy-scale audit of Chen et al. (PRL 2025):")
+    print("\nInternal energy-scale audit of Chen et al. (PRL 2025):")
     print(f"  n=16 (41.4 T, 6.6 m_e): hbar*wc = {hwc_414:.3f} meV, T_pi = {T_pi_16:.3f} K")
     print(f"  n=17 (39.0 T, 5.6 m_e): hbar*wc = {hwc_390:.3f} meV, T_pi = {T_pi_17:.3f} K")
     print(f"  At T = 2.4 K: kernel double-peak separation 4.80*kB*T = {kern_width_24:.3f} meV > hbar*wc (BOTH levels!)")
     assert kern_width_24 > hwc_414 and kern_width_24 > hwc_390
     assert T_pi_16 < 0.8 and T_pi_17 < 0.8
 
-    # 3d. Exact double-peak merging threshold z_merge
     phi = np.linspace(-PI, PI, 20001, endpoint=False)
     print("\nDouble-peak merging threshold z_merge (clean limit T_D = 0):")
     for dim, nu, ph in [("3D (electron or hole)", 0.5, -PI / 4.0), ("2D (delta comb)", 0.0, 0.0)]:
@@ -419,7 +741,6 @@ def section_3_theorem_3():
         print(f"  {dim:22s}: z_merge = {z_last_two:.2f} => T_merge = {Tm16:.3f} K (n=16), {Tm17:.3f} K (n=17)")
         assert Tm16 < 1.25 and Tm17 < 1.25
 
-    # 3e. Exact closed-form analytic bound on |Delta B_peak(1.3 -> 2.4 K)| for ALL periodic combs
     print("\nClosed-form analytic upper bound on |Delta B_peak(1.3 -> 2.4 K)| (arbitrary phase, R_S, T_D >= 0):")
     for ms_v, B0_v in [(6.6, 41.4), (5.6, 39.0)]:
         dB_per = B0_v**2 / F_yb
@@ -430,9 +751,8 @@ def section_3_theorem_3():
             eps24 = sum(p ** (1.0 - nu) * abs(float(rt_pp(p * z24))) / abs(float(rt_pp(z24))) for p in range(2, 40))
             dB_max = (dB_per / (2.0 * PI)) * (math.asin(min(1.0, eps13)) + math.asin(min(1.0, eps24)))
             print(f"  m*={ms_v:.1f} m_e, B={B0_v:.1f} T ({dlab}): z(1.3K)={z13:.3f}, eps={eps13:.4f} => |dB(1.3->2.4K)| <= {dB_max:.4f} T")
-            assert dB_max < 0.28  # Chen et al. Fig. 3b reports -0.60 to -0.81 T over 1.3->2.4 K!
+            assert dB_max < 0.28
 
-    # 3f. Exact peak trajectories under BOTH fixed-mu and fixed-n ensembles (2D & 3D, e & h)
     print("\nExact periodic-comb peak trajectories under BOTH fixed-mu and fixed-n (T_D = 0):")
     ps = np.arange(1, 35)
     for dim, ph_sign in [("3D electron", -1), ("3D hole", +1), ("2D delta", 0)]:
@@ -497,8 +817,6 @@ def section_3_theorem_3():
             if dim == "3D electron":
                 assert (m24 - m08) > 0.40 and (n24 - n08) > 0.35
 
-    # Maxwell phase drift implied by Chen et al. Fig. 3b:
-    # dB/dT = -0.74 T/K (n=16, 41.4 T) and -0.59 T/K (n=17, 39.0 T) over 0.8-2.4 K (Delta T = 1.6 K)
     dcyc_16 = F_yb * (1.15 / 40.2**2)
     dcyc_17 = F_yb * (0.95 / 38.2**2)
     dFdT_16 = -F_yb * (0.74 / 40.2)
@@ -512,7 +830,6 @@ def section_4_theorem_4():
     print("THEOREM 4: MAXWELL RELATION, 3D ELLIPSOID CEILING, LABARRE & KURIHARA AUDITS")
     print("=" * 78)
 
-    # 4a. Exact verification of 3D LK Omega_osc prefactor against direct 3D Landau summation
     B_t = 10.0
     m_t = ME
     wc_t = E_CHG * B_t / m_t
@@ -539,33 +856,13 @@ def section_4_theorem_4():
     print(f"Direct 3D Landau-sum verification of LK Omega_osc prefactor: num/ana = {ratio_lk:.6f}")
     assert abs(ratio_lk - 1.0) < 1e-3
 
-    # 4b. Universal 3D Ellipsoid Ratio Bound: (Delta C/T)_semi / gamma <= sqrt(B/F) * U_3D(z_1)
-    # Proof: For ANY 3D ellipsoid (semi-axes k_a, k_b, k_c; arbitrary orientation, aspect ratio eta, N_p, g_s, alpha):
-    #   gamma_ell = (g_s * N_p * kB^2 / 6) * (m_c / hbar^2) * k_a * k_b * k_c / (sqrt(k_a*k_b) * ...)
-    #   Actually exact invariant: for ellipsoid E = hbar^2/2 * (k_x^2/m_x + k_y^2/m_y + k_z^2/m_z) with B || z:
-    #     m_c = sqrt(m_x m_y), A_F = pi * (2 EF / hbar^2) * sqrt(m_x m_y), F_true = (EF / (e hbar)) * m_c
-    #     |A''| = 2*pi * sqrt(m_x m_y) / m_z = 2*pi * m_c / m_z
-    #     N_1(EF) = (g_s / (2*pi^2)) * (sqrt(2 EF) / hbar^3) * sqrt(m_x m_y m_z) = (g_s / (2*pi^2)) * (sqrt(2 EF) / hbar^3) * m_c * sqrt(m_z)
-    #     gamma_1 = (pi^2 / 3) * kB^2 * N_1(EF) = (g_s * kB^2 / 6) * (sqrt(2 EF) / hbar^3) * m_c * sqrt(m_z)
-    #   Meanwhile, 3D LK oscillatory C/T = -d^2 Omega_osc / dT^2:
-    #     (C_osc / T) = (g_s / 2) * 2 * kB * (e b / (2*pi*hbar))^(3/2) * (1 / sqrt(|A''|)) * (2*pi^2*kB*m_c/(e*hbar*b)) * sum_p p^(-1/2) (-RT''(p*z)) RD^p cos(...)
-    #   Compute the exact ratio of prefactor to gamma_1:
-    #     pref_C_over_T = g_s * kB^2 * (e b / (2*pi*hbar))^(1/2) * (pi * m_c / hbar^2) * sqrt(m_z / (2*pi*m_c))
-    #                   = g_s * kB^2 * (1 / (2*hbar^3)) * sqrt(e * hbar * b * m_c * m_z)
-    #     Divide by gamma_1 = (g_s * kB^2 / 6) * (sqrt(2 EF) / hbar^3) * m_c * sqrt(m_z):
-    #     Ratio = 3 * sqrt(e * hbar * b / (2 * EF * m_c)) = (3 / sqrt(2)) * sqrt(b / F_true) = (3 / sqrt(2)) * sqrt(B / F_obs) !!
-    #   WAIT: CHECK THAT FACTOR 3/sqrt(2) NUMERICALLY RIGHT NOW!
-    #   In C_osc / T = sum_p [ prefactor * p^(-1/2) * (-RT''(p*z)) * cos(...) ]:
-    #   Let us verify numerically for an arbitrary triaxial ellipsoid (m_x, m_y, m_z) and arbitrary alpha!
     phi = np.linspace(0, 2 * PI, 10000)
 
     def U_3D_semi(z1):
-        """Universal 3D ellipsoid semi-amplitude factor U_3D(z1) so (Delta C/T)_semi / gamma = sqrt(B/F) * U_3D(z1)."""
         ps = np.arange(1, 50)
         sig = np.sum(((-1.0) ** ps[:, None] / np.sqrt(ps[:, None])) * (-rt_pp(ps[:, None] * z1)) * np.cos(ps[:, None] * phi[None, :] - PI / 4.0), axis=0)
         return (3.0 / math.sqrt(2.0)) * 0.5 * (float(np.max(sig)) - float(np.min(sig)))
 
-    # Direct numerical check of ellipsoid invariance across arbitrary (m_x, m_y, m_z, alpha, g_s, N_p)
     B_yb = 40.0
     T_yb = 0.8
     F_yb = 670.0
@@ -578,14 +875,12 @@ def section_4_theorem_4():
     ]:
         mc_obs = math.sqrt(mx_r * my_r) * ME
         mc_true = alpha_v * mc_obs
-        mz_true = alpha_v * mz_r * ME  # any mz_true works; test scaling
+        mz_true = alpha_v * mz_r * ME
         F_true = alpha_v * F_yb
         b_v = alpha_v * B_yb
         EF_v = HBAR * E_CHG * F_true / mc_true
         App_v = 2.0 * PI * mc_true / mz_true
         gamma_tot = Np_v * (gs_v * KB**2 / 6.0) * (math.sqrt(2.0 * EF_v) / HBAR**3) * mc_true * math.sqrt(mz_true)
-        # C_osc/T = -d^2 Omega_osc / dT^2 where Omega_osc uses b_v, mc_true, App_v
-        # Note: d(p*z)/dT = p * (2*pi^2*kB*mc_true/(e*hbar*b_v)) = p * (z1_yb / T_yb) (independent of alpha!)
         pref_Om = Np_v * (gs_v / 2.0) * (E_CHG / (2.0 * PI * HBAR)) ** 1.5 * (E_CHG * HBAR / mc_true) * (b_v**2.5) / (PI**2 * math.sqrt(App_v))
         ps = np.arange(1, 50)
         sig_C_T = pref_Om * ((z1_yb / T_yb) ** 2) * np.sum(((-1.0) ** ps[:, None] / np.sqrt(ps[:, None])) * (-rt_pp(ps[:, None] * z1_yb)) * np.cos(ps[:, None] * phi[None, :] - PI / 4.0), axis=0)
@@ -596,15 +891,11 @@ def section_4_theorem_4():
     u3d_yb = U_3D_semi(z1_yb)
     ceil_semi_yb = math.sqrt(B_yb / F_yb) * u3d_yb
     ceil_p2p_yb = 2.0 * ceil_semi_yb
-    print(f"Universal 3D ellipsoid bound verified invariant to <1e-12 across (mx, my, mz, alpha, g_s, N_p)!")
+    print("Universal 3D ellipsoid bound verified invariant to <1e-12 across (mx, my, mz, alpha, g_s, N_p)!")
     print(f"  At YbB12 (40 T, 0.8 K, m*=6.6 m_e, z1={z1_yb:.4f}): U_3D = {u3d_yb:.4f}")
     print(f"  Max (Delta C/T)_semi / gamma = {100*ceil_semi_yb:.2f}%, max p2p / gamma = {100*ceil_p2p_yb:.2f}%")
     print(f"  With gamma = 3.8 mJ/(mol K^2): max 3D ellipsoid p2p = {3.8*ceil_p2p_yb:.3f} mJ/(mol K^2) (semi {3.8*ceil_semi_yb:.3f})")
 
-    # 4c. Matched-(B,T) Maxwell propagation: Xiang 2018 torque (45 T, 0.35 K, phi=11.3 deg) -> Chen 2025 heat capacity (40 T, 0.8 K)
-    # Xiang 2018 Fig. 1D: M_perp = 1.4e-9 A m^2 at B1=45 T, T1=0.35 K, phi=11.3 deg (sample N2).
-    # Sample N2 dimensions (Xiang 2022 PRX Sec. II): 2.3 x 1.0 x 0.2 mm^3 => V_N2 = 0.46 mm^3 = 4.6e-10 m^3.
-    # Also test sensitivity down to V = 0.20 mm^3 (sample N1 = 1.0 x 1.0 x 0.2 mm^3, Sato 2019 Methods).
     M_perp_Am2 = 1.4e-9
     phi_deg = 11.3
     M_par_Am2 = M_perp_Am2 / math.tan(math.radians(phi_deg))
@@ -617,22 +908,11 @@ def section_4_theorem_4():
     for V_mm3, v_lab in [(0.46, "Sample N2 (2.3x1.0x0.2 mm^3, Xiang 2022)"), (0.20, "Sample N1 ref (1.0x1.0x0.2 mm^3)")]:
         V_m3 = V_mm3 * 1e-9
         n_mol = V_m3 / V_MOL_YBB12
-        M_par_mol_1 = M_par_Am2 / n_mol  # J / (T mol)
-        for dim_lab, p_exp_M, p_exp_C, b_pow_M, b_pow_C, ph0 in [
-            ("3D", 1.5, 0.5, 0.5, 1.5, -PI / 4.0),
-            ("2D", 1.0, 0.0, 0.0, 1.0, 0.0),
+        M_par_mol_1 = M_par_Am2 / n_mol
+        for dim_lab, p_exp_M, p_exp_C, ph0 in [
+            ("3D", 1.5, 0.5, -PI / 4.0),
+            ("2D", 1.0, 0.0, 0.0),
         ]:
-            # Wait: check B-scaling of M_osc and C_osc/T at fixed T_D!
-            # In 3D: Omega_osc ~ B^(5/2) => M_osc = -dOmega/dB ~ B^(1/2) * F * sum p^(-3/2) RT(p*z) RD^p sin(...)
-            #        C_osc/T = -d^2 Omega / dT^2 ~ B^(1/2) * sum p^(-1/2) (-RT''(p*z)) RD^p cos(...) [since B^(5/2) * (1/B)^2 = B^(1/2)!]
-            # Wait: CHECK EXACT RATIO OF C_osc/T(B2, T2) TO M_osc(B1, T1)!!
-            # Omega_osc(B,T) = A_0 * B^beta_Om * sum_p ((-1)^p / p^alpha_Om) * RT(p*z) * RD(B)^p * cos(2*pi*p*F/B + ph0)
-            #   where 3D: beta_Om = 5/2, alpha_Om = 5/2; 2D: beta_Om = 2, alpha_Om = 2.
-            # Then:
-            #   M_osc(B,T) = -dOmega/dB = A_0 * B^(beta_Om - 2) * (2*pi*F) * sum_p ((-1)^p / p^(alpha_Om - 1)) * RT(p*z) * RD(B)^p * sin(...)
-            #   C_osc/T(B,T) = -d^2Omega/dT^2 = A_0 * B^(beta_Om - 2) * (LAM*ms_r)^2 * sum_p ((-1)^p / p^(alpha_Om - 2)) * (-RT''(p*z)) * RD(B)^p * cos(...)
-            # Notice B^(beta_Om - 2) = B^(1/2) in 3D and B^0 in 2D FOR BOTH M_osc AND C_osc/T!!
-            # Let us verify ratio: (C_osc/T)(B2,T2) / M_osc(B1,T1) = ((B2/B1)^(beta_Om-2)) * ((LAM*ms_r)^2 / (2*pi*F)) * [S_C(B2,T2) / S_M(B1,T1)] !
             beta_Om = 2.5 if dim_lab == "3D" else 2.0
             for TD_v in [0.0, 0.3]:
                 ps = np.arange(1, 50)
@@ -640,7 +920,6 @@ def section_4_theorem_4():
                 RD2 = np.exp(-ps * LAM * ms_r * TD_v / B2)
                 sM = np.sum(((-1.0) ** ps[:, None] / (ps[:, None] ** p_exp_M)) * rt_func(ps[:, None] * z1_1) * RD1[:, None] * np.sin(ps[:, None] * phi[None, :] + ph0), axis=0)
                 sC = np.sum(((-1.0) ** ps[:, None] / (ps[:, None] ** p_exp_C)) * (-rt_pp(ps[:, None] * z1_2)) * RD2[:, None] * np.cos(ps[:, None] * phi[None, :] + ph0), axis=0)
-                # Note: Xiang's 1.4e-9 A m^2 is amplitude (semi-amp; check both semi-amp -> p2p = 2*semi)
                 amp_M_dimless = 0.5 * (float(np.max(sM)) - float(np.min(sM)))
                 p2p_C_dimless = float(np.max(sC)) - float(np.min(sC))
                 pref_ratio = ((B2 / B1) ** (beta_Om - 2.0)) * ((LAM * ms_r) ** 2 / (2.0 * PI * F_yb))
@@ -650,21 +929,16 @@ def section_4_theorem_4():
                 if V_mm3 == 0.46 and dim_lab == "3D" and TD_v == 0.0:
                     assert 0.35 < dC_T_p2p_mJ < 0.50
 
-    # Also compute absolute 3D LK prediction for 1 spherical pocket in YbB12 at (40 T, 0.8 K, T_D=0)
     ps = np.arange(1, 50)
     sig_sph = np.sum(((-1.0) ** ps[:, None] / np.sqrt(ps[:, None])) * (-rt_pp(ps[:, None] * z1_2)) * np.cos(ps[:, None] * phi[None, :] - PI / 4.0), axis=0)
     p2p_sph_dimless = float(np.max(sig_sph)) - float(np.min(sig_sph))
     for gs_v in [2, 1]:
-        # Prefactor of C_osc/T per mole for 1 spherical pocket (|A''| = 2*pi):
-        # Omega_osc pref = (gs/2) * (e/(2*pi*hbar))^(3/2) * (e*hbar/m*) * B^(5/2) / (pi^2 * sqrt(2*pi))
-        # C_osc/T pref = Omega_osc pref * (LAM * ms_r / B)^2 * V_mol
         pref_Om_1 = (gs_v / 2.0) * (E_CHG / (2.0 * PI * HBAR)) ** 1.5 * (E_CHG * HBAR / (ms_r * ME)) * (B2**2.5) / (PI**2 * math.sqrt(2.0 * PI))
         dCT_1sph_p2p = pref_Om_1 * ((LAM * ms_r / B2) ** 2) * p2p_sph_dimless * V_MOL_YBB12 * 1e3
         gamma_1sph = (gs_v * KB**2 / 6.0) * (math.sqrt(2.0 * (HBAR * E_CHG * F_yb / (ms_r * ME))) / HBAR**3) * ((ms_r * ME) ** 1.5) * V_MOL_YBB12 * 1e3
         print(f"  YbB12 single 3D sphere (g_s={gs_v}, TD=0, 40T, 0.8K): gamma_1 = {gamma_1sph:.2f}, max p2p Delta C/T = {dCT_1sph_p2p:.3f} mJ mol^-1 K^-2")
 
-    # 4d. 2D surface-state upper bound on YbB12 heat-capacity QOs & puddle diameters 2 R_c
-    t_yb = 0.2e-3  # 0.2 mm crystal thickness (Xiang 2022 N2)
+    t_yb = 0.2e-3
     A_per_mol = (2.0 / t_yb) * V_MOL_YBB12
     s2d = np.sum(((-1.0) ** ps[:, None]) * (-rt_pp(ps[:, None] * z1_2)) * np.cos(ps[:, None] * phi[None, :]), axis=0)
     p2p_2d_fac = float(np.max(s2d)) - float(np.min(s2d))
@@ -686,18 +960,16 @@ def section_4_theorem_4():
         Rc_nm = math.sqrt(2.0 * HBAR * Fv / E_CHG) / Bv * 1e9
         print(f"  {lbl:28s}: R_c = {Rc_nm:6.1f} nm, 2*R_c = {2*Rc_nm:6.1f} nm")
 
-    # 4e. Hartstein 2018 FZ SmB6 Maxwell-implied Delta C/T
-    dMdT_h = 7.3e-10 * MUB * NA  # Fig 2d: F=14.7 kT, B~30 T
+    dMdT_h = 7.3e-10 * MUB * NA
     d2MdT2_h = (7.3e-10 / 2.0) * MUB * NA
     dCT_h_alpha = (30.0**2 / (2.0 * PI * 14700.0)) * d2MdT2_h * 1e3
-    M_rho_h = 2.2e-5 * MUB * NA  # Fig 1e: F=31 T, B=18 T, sin(theta_M)=0.5
+    M_rho_h = 2.2e-5 * MUB * NA
     c_rho_h = LAM * 0.12 / 18.0
     dCT_h_rho = (18.0**2 / (2.0 * PI * 31.0)) * M_rho_h * (c_rho_h**2 / 3.0) * 1e3
-    print(f"\nHartstein 2018 FZ SmB6 Maxwell-implied Delta C/T:")
+    print("\nHartstein 2018 FZ SmB6 Maxwell-implied Delta C/T:")
     print(f"  alpha (Fig. 2d, 14.7 kT, 30 T): ~ {dCT_h_alpha:.2e} mJ mol^-1 K^-2")
     print(f"  rho'  (Fig. 1e, 31 T, 18 T):    ~ {dCT_h_rho:.2e} mJ mol^-1 K^-2")
 
-    # 4f. LaBarre et al. (2022, arXiv:2204.05392) Flux SmB6 Specific Heat QO Audit
     print("\nLaBarre et al. (2022, arXiv:2204.05392) Flux SmB6 Audit:")
     for lbl, B_v, T_v, ms_v, TD_star in [
         ("Fig. 4 (11.9T, 0.518K, m*=6.6, TD*=2K)", 11.9, 0.518, 6.6, 2.0),
@@ -707,7 +979,6 @@ def section_4_theorem_4():
     ]:
         z = LAM * ms_v * T_v / B_v
         fD = math.exp(-LAM * TD_star / B_v)
-        C_p1 = 2.0 * KB * (E_CHG * B_v / (2.0 * PI * HBAR)) ** 1.5 / math.sqrt(2.0 * PI) * abs(z * float(rt_pp(z))) * fD * V_MOL_SMB6 * 1e3
         sig_lb = np.sum(
             2.0 * KB * (E_CHG * B_v / (2.0 * PI * HBAR)) ** 1.5 / math.sqrt(2.0 * PI)
             * (ps[:, None] ** (-0.5)) * (-z * rt_pp(ps[:, None] * z)) * (fD ** ps[:, None]) * np.cos(ps[:, None] * phi[None, :]),
@@ -717,7 +988,7 @@ def section_4_theorem_4():
         print(f"  {lbl:55s}: z={z:.3f}, C_semi={C_semi:.4e} mJ/(mol K)")
         if "TD*=1K" in lbl:
             assert 0.20 / C_semi > 15.0
-    # Maxwell-required magnetization for LaBarre Fig. 5b (C_semi = 0.20 mJ/(mol K) at 16 T, 0.58 K, m*=4.7)
+
     z_lb = LAM * 4.7 * 0.58 / 16.0
     for F_lb in [341.0, 1399.0]:
         M0_mol = (2.0 * PI * F_lb / 16.0**2) * (0.58 / z_lb**2) * (0.20e-3 / abs(float(rt_pp(z_lb))))
@@ -725,12 +996,10 @@ def section_4_theorem_4():
         MT_muB = M0_muB * float(rt_func(z_lb))
         print(f"  Maxwell M_osc for C_semi=0.20 mJ/molK (F={F_lb:.0f}T): M0(T->0)={M0_muB:.2e} muB/Sm (at 0.58K: {MT_muB:.2e} muB/Sm)")
 
-    # 4g. Kurihara et al. (May 2026, arXiv:2605.04350) Ultrasound MAQO Audit (Eq. A2 vs Eq. A7)
     print("\nKurihara et al. (May 2026, arXiv:2605.04350) Appendix A Audit:")
     C11 = 36.0e10
     B_k, T_k = 39.0, 0.5
-    C_semi_k = 2.5e-5 * C11  # Fig. 4 inset shaded resolution band is +-2.5e-5 (p2p = 5e-5)
-    # Reproduce Kurihara's exact Eq. (A2) with their parameters m*=15 me, TD=0.01 K, g=2
+    C_semi_k = 2.5e-5 * C11
     xT_k = LAM * 15.0 * T_k / B_k
     xD_k = LAM * 15.0 * 0.01 / B_k
     pref_k_A2 = 4.0 * (E_CHG / (2.0 * PI * HBAR)) ** 1.5 * (E_CHG * HBAR / (15.0 * ME)) * math.sqrt(B_k) * float(rt_func(xT_k)) * math.exp(-xD_k)
@@ -756,13 +1025,10 @@ def section_5_theorem_5():
     print("\n" + "=" * 78)
     print("THEOREM 5: SODEMANN-CHOWDHURY-SENTHIL U(1) GAUGE-FIELD PINNING BOUND")
     print("=" * 78)
-    # Exact 3D ratio from SCS (arXiv:1708.06354, Eqs. 37-39, 53, Table I):
-    # chi_osc / chi_psi = 3*sqrt(2) => 2*pi^2 * chi_osc / chi_psi = 6*pi^2*sqrt(2)
     scs_const = 6.0 * PI**2 * math.sqrt(2.0)
     print(f"Exact 3D SCS constant 2*pi^2*(chi_osc/chi_psi) = 6*pi^2*sqrt(2) = {scs_const:.6f}")
     assert abs(scs_const - 83.746370) < 1e-4
 
-    # No pinning at (B, T) requires: 1 - alpha < [6*pi^2*sqrt(2) * (F_obs/B)^(3/2) * R_T(z1) * R_D]^(-1)
     for lbl, Fv, Bv, Tv, ms_v, RD_v in [
         ("YbB12 (40 T, 0.30 K, m*=6.6, RD=1.00)", 670.0, 40.0, 0.30, 6.6, 1.0),
         ("YbB12 (40 T, 0.30 K, m*=6.6, RD=0.30)", 670.0, 40.0, 0.30, 6.6, 0.30),
@@ -778,7 +1044,6 @@ def section_5_theorem_5():
         print(f"  {lbl:42s}: z1={z1:.3f}, RT={RT:.4f}, RD={RD_v:.4f} => 1-alpha < {oma_max:.2e} (chi_phi/chi_psi > {chi_ratio_min:.0f})")
         assert oma_max < 5e-3
 
-    # Also compute exact pinning temperature T_1 solving Eq. (53) with Dingle factor for SmB6 alpha at alpha=0.5, 0.9
     print("\nSCS pinning temperature T_1 solving Eq. (53) with Dingle factor R_D:")
     for lbl, Fv, Bv, ms_v, RD_v in [
         ("SmB6 alpha (35 T, m*=0.6, B0=200T)", 11000.0, 35.0, 0.6, math.exp(-200.0 / 35.0)),
@@ -786,7 +1051,6 @@ def section_5_theorem_5():
     ]:
         for alpha_v in [0.5, 0.9]:
             rhs_const = scs_const * (1.0 - alpha_v) * (Fv / Bv) ** 1.5 * RD_v
-            # Solve R_T(z1) = 1 / rhs_const
             if rhs_const > 1.0:
                 z_pin = optimize.brentq(lambda z: float(rt_func(z)) - 1.0 / rhs_const, 1e-6, 50.0)
                 T_pin = z_pin * Bv / (LAM * ms_v)

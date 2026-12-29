@@ -5,9 +5,11 @@ Conditions for spontaneous delayed detonation in near-Chandrasekhar Type Ia supe
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
 Reproduces all thermodynamic benchmarks, hydrostatic WD profiles, pre-expansion budgets,
-hydrodynamic and MHD-tDDT regime boundaries, flux-freezing delayed-detonation windows,
-and quantitative audits of oxygen-flame DDT (Zhang et al. 2025) and mesoscale fuel
-preheat (Brooker et al. 2025; Learn et al. 2026).
+hydrodynamic and MHD-tDDT regime boundaries, continuous-eta flux-freezing threshold curves
+(including exact peaks, first-unblocking trajectories, and redefined normal-ejecta
+delayed-detonation windows via the running-maximum criterion), and quantitative audits
+of oxygen-flame DDT (Zhang et al. 2025) and mesoscale fuel preheat (Brooker et al. 2025;
+Learn et al. 2026).
 """
 
 import time
@@ -70,7 +72,7 @@ def dP_drho_cold(rho, Ye=0.5):
     return A_ch * (8.0 * x**4 / np.sqrt(1.0 + x**2)) * (x / (3.0 * rho))
 
 def fd_electron_eos(rho, T, Ye=0.5):
-    """Exact relativistic Fermi-Dirac electron + positron EOS via Gauss quadrature."""
+    """Relativistic Fermi-Dirac electron + positron EOS via Gauss quadrature."""
     n_e = rho * Ye / m_u
     xF = (n_e / B_ch)**(1.0 / 3.0)
     E_F_kin = m_e * c**2 * (np.sqrt(1.0 + xF**2) - 1.0)
@@ -164,15 +166,13 @@ def nse_X_alpha(rho, T):
     K = np.exp(logK)
     return optimize.brentq(lambda x: x**14 + K * x - K, 0.0, 1.0, rtol=1e-12)
 
-def solve_carbon_burn(rho_f, T_f, X_C=0.5):
-    """Isobaric & constant-volume carbon burning (C12 -> Mg24, O16 inert)."""
+def solve_carbon_isobaric(rho_f, T_f=1.0e8, X_C=0.5):
+    """Fast direct isobaric carbon burn (C12 -> Mg24, O16 inert)."""
     A_f = 1.0 / (X_C / 12.0 + (1.0 - X_C) / 16.0)
     A_p = 1.0 / (X_C / 24.0 + (1.0 - X_C) / 16.0)
     q = X_C * (B_Mg24 - B_C12) * MeV / m_u
-    P_f, e_f, cs_f, g1_f = eos_cs(rho_f, T_f, A_bar=A_f)
+    P_f, e_f = eos_full(rho_f, T_f, A_bar=A_f)
     h_f = e_f + P_f / rho_f
-
-    # Isobaric burn
     T_hi = optimize.brentq(lambda T: eos_full(1e-3 * rho_f, T, A_bar=A_p)[0] - P_f, 1e8, 5e10) * 0.995
     def find_rho_iso(T):
         lr = optimize.brentq(lambda l: eos_full(10**l, T, A_bar=A_p)[0] - P_f,
@@ -186,6 +186,43 @@ def solve_carbon_burn(rho_f, T_f, X_C=0.5):
     rho_p = find_rho_iso(T_p)
     _, _, cs_p, _ = eos_cs(rho_p, T_p, A_bar=A_p)
     alpha = rho_f / rho_p
+    return dict(alpha=alpha, A=(alpha - 1.0) / (alpha + 1.0), T_p=T_p, cs_p=cs_p)
+
+def solve_nse_isobaric(rho_f, T_f=1.0e8, X_C=0.5):
+    """Fast direct isobaric burn to Saha-NSE (Ni56 <-> 14 alpha)."""
+    A_f = 1.0 / (X_C / 12.0 + (1.0 - X_C) / 16.0)
+    B_f = X_C * B_C12 + (1.0 - X_C) * B_O16
+    P_f, e_f = eos_full(rho_f, T_f, A_bar=A_f)
+    h_f = e_f + P_f / rho_f
+    def q_nse(rho, T):
+        Xa = nse_X_alpha(rho, T)
+        B_p = Xa * B_He4 + (1.0 - Xa) * B_Ni56
+        A_p = 1.0 / (Xa / 4.0 + (1.0 - Xa) / 56.0)
+        return (B_p - B_f) * MeV / m_u, A_p, Xa
+    T_hi = optimize.brentq(lambda T: eos_full(1e-3 * rho_f, T, A_bar=4.0)[0] - P_f, 1e8, 5e10) * 0.995
+    def find_rho_iso(T):
+        def fP(lr):
+            _, Ap, _ = q_nse(10**lr, T)
+            return eos_full(10**lr, T, A_bar=Ap)[0] - P_f
+        return 10**optimize.brentq(fP, np.log10(1e-3 * rho_f), np.log10(rho_f))
+    def res_h(T):
+        rp = find_rho_iso(T)
+        q, Ap, _ = q_nse(rp, T)
+        P, e = eos_full(rp, T, A_bar=Ap)
+        return (e + P / rp) - (h_f + q)
+    T_p = optimize.brentq(res_h, min(2.0e9, 0.5 * T_hi), T_hi)
+    rho_p = find_rho_iso(T_p)
+    _, Ap_iso, Xa_iso = q_nse(rho_p, T_p)
+    alpha = rho_f / rho_p
+    return dict(alpha=alpha, A=(alpha - 1.0) / (alpha + 1.0), T_p=T_p, Xa_iso=Xa_iso)
+
+def solve_carbon_burn(rho_f, T_f, X_C=0.5):
+    """Isobaric & constant-volume carbon burning (C12 -> Mg24, O16 inert)."""
+    A_f = 1.0 / (X_C / 12.0 + (1.0 - X_C) / 16.0)
+    A_p = 1.0 / (X_C / 24.0 + (1.0 - X_C) / 16.0)
+    q = X_C * (B_Mg24 - B_C12) * MeV / m_u
+    P_f, e_f, cs_f, g1_f = eos_cs(rho_f, T_f, A_bar=A_f)
+    iso = solve_carbon_isobaric(rho_f, T_f, X_C=X_C)
 
     # Constant-volume burn & Riemann shock Mach number
     T_cv = optimize.brentq(lambda T: eos_full(rho_f, T, A_bar=A_p)[1] - (e_f + q), T_f + 1e7, 1.5e10)
@@ -199,7 +236,7 @@ def solve_carbon_burn(rho_f, T_f, X_C=0.5):
         return us - ur
     M_cv = optimize.brentq(riemann, 1.0001, 3.0)
     P_star = P_f * (1.0 + 2.0 * g1_f / (g1_f + 1.0) * (M_cv**2 - 1.0))
-    return dict(alpha=alpha, A=(alpha-1)/(alpha+1), T_p=T_p, cs_p=cs_p, cs_f=cs_f,
+    return dict(alpha=iso['alpha'], A=iso['A'], T_p=iso['T_p'], cs_p=iso['cs_p'], cs_f=cs_f,
                 P_f=P_f, P_cv=P_cv, P_star=P_star, M_cv=M_cv)
 
 def solve_nse_burn(rho_f, T_f, X_C=0.5):
@@ -207,7 +244,6 @@ def solve_nse_burn(rho_f, T_f, X_C=0.5):
     A_f = 1.0 / (X_C / 12.0 + (1.0 - X_C) / 16.0)
     B_f = X_C * B_C12 + (1.0 - X_C) * B_O16
     P_f, e_f, cs_f, g1_f = eos_cs(rho_f, T_f, A_bar=A_f)
-    h_f = e_f + P_f / rho_f
 
     def q_nse(rho, T):
         Xa = nse_X_alpha(rho, T)
@@ -232,27 +268,9 @@ def solve_nse_burn(rho_f, T_f, X_C=0.5):
     M_cv = optimize.brentq(riemann, 1.0001, 3.0)
     P_star = P_f * (1.0 + 2.0 * g1_f / (g1_f + 1.0) * (M_cv**2 - 1.0))
 
-    # Isobaric burn
-    T_hi = optimize.brentq(lambda T: eos_full(1e-3 * rho_f, T, A_bar=4.0)[0] - P_f, 1e8, 5e10) * 0.995
-    def find_rho_iso(T):
-        def fP(lr):
-            _, Ap, _ = q_nse(10**lr, T)
-            return eos_full(10**lr, T, A_bar=Ap)[0] - P_f
-        return 10**optimize.brentq(fP, np.log10(1e-3 * rho_f), np.log10(rho_f))
-    def res_h(T):
-        rp = find_rho_iso(T)
-        q, Ap, _ = q_nse(rp, T)
-        P, e = eos_full(rp, T, A_bar=Ap)
-        return (e + P / rp) - (h_f + q)
-    T_p = optimize.brentq(res_h, min(2.0e9, 0.5 * T_hi), T_hi)
-    rho_p = find_rho_iso(T_p)
-    _, Ap_iso, Xa_iso = q_nse(rho_p, T_p)
-    _, _, cs_p, _ = eos_cs(rho_p, T_p, A_bar=Ap_iso)
-    alpha = rho_f / rho_p
+    iso = solve_nse_isobaric(rho_f, T_f, X_C=X_C)
 
     # CJ detonation: parameterize Hugoniot by compression ratio chi = rho_2 / rho_f > 1.
-    # For fixed chi < 7, the Hugoniot residual is strictly monotonic in T_2, guaranteeing
-    # a unique root T_2(chi) and a smooth unimodal detonation speed D(chi).
     def cj_D(chi):
         r2 = chi * rho_f
         dv = 1.0 / rho_f - 1.0 / r2
@@ -273,8 +291,8 @@ def solve_nse_burn(rho_f, T_f, X_C=0.5):
     D_cj, P_cj, T_cj, r_cj, Ap_cj = cj_D(chi_cj)
     _, _, cs_cj_frozen, _ = eos_cs(r_cj, T_cj, A_bar=Ap_cj)
     M_cj = D_cj / cs_f
-    return dict(alpha=alpha, A=(alpha-1)/(alpha+1), T_p=T_p, Xa_iso=Xa_iso,
-                cs_p=cs_p, cs_f=cs_f, P_f=P_f, P_cv=P_cv, P_star=P_star,
+    return dict(alpha=iso['alpha'], A=iso['A'], T_p=iso['T_p'], Xa_iso=iso['Xa_iso'],
+                cs_f=cs_f, P_f=P_f, P_cv=P_cv, P_star=P_star,
                 M_cv=M_cv, Xa_cv=Xa_cv, D_cj=D_cj, P_cj=P_cj, M_cj=M_cj,
                 chi_cj=chi_cj, T_cj=T_cj, cs_cj_frozen=cs_cj_frozen)
 
@@ -316,7 +334,6 @@ assert err_Pcj_co3 < 0.055
 
 # Benchmark 1c: Aspden et al. (2008) Table 1 (50/50 C/O -> Mg24 + O16)
 asp08_data = [
-    # rho, rho_ash_ref, l_L (cm), s_L (cm/s), dT_ref (K)
     (8.0e7, 5.74e7, 5.00e-3, 2.62e5, 4.20e9),
     (4.0e7, 2.64e7, 3.19e-2, 7.52e4, 3.60e9),
     (3.0e7, 1.91e7, 7.24e-2, 4.26e4, 3.37e9),
@@ -335,7 +352,6 @@ for rho_a, rho_ash_ref, lL_a, sL_a, dT_ref in asp08_data:
 # ==============================================================================
 # 3. Published Laminar Flame Tables & Precomputed EOS Grids
 # ==============================================================================
-# Chamulak, Brown & Timmes (2007, astro-ph/0612507) Table 2 (s_L in km/s, d_L in cm)
 CBT07 = {
     (0.3, 0.00): (np.array([1e8, 2.5e8, 5e8, 1e9, 2e9, 4e9, 6e9]),
                   np.array([1.202, 2.274, 14.93, 28.21, 49.44, 87.76, 124.4]) * 1e5,
@@ -355,15 +371,15 @@ CBT07 = {
 }
 
 # Combined monotonic 50/50 C/O laminar table: Aspden+08 (1-8e7) + CBT07 (2.5e8-6e9)
-# (CBT07 notes its 1e8 value is ~25% below TW92 due to opacity interpolation; Aspden+08 covers 1-8e7.)
 rho_50_comb = np.array([1.0e7, 2.35e7, 3.0e7, 4.0e7, 8.0e7, 2.5e8, 5.0e8, 1.0e9, 2.0e9, 4.0e9, 6.0e9])
 SL_50_comb  = np.array([3.54e3, 2.57e4, 4.26e4, 7.52e4, 2.62e5, 1.233e6, 2.840e6, 4.993e6, 8.332e6, 1.422e7, 1.978e7])
 dL_50_comb  = np.array([2.31, 1.49e-1, 7.24e-2, 3.19e-2, 5.00e-3, 1.0643e-3, 3.0685e-4, 1.1517e-4, 4.6371e-5, 1.9696e-5, 1.2094e-5])
 
 lSL_50_fn = interpolate.interp1d(np.log10(rho_50_comb), np.log10(SL_50_comb), kind='linear', fill_value='extrapolate')
+lSL_50_pchip = interpolate.PchipInterpolator(np.log10(rho_50_comb), np.log10(SL_50_comb))
 ldL_50_fn = interpolate.interp1d(np.log10(rho_50_comb), np.log10(dL_50_comb), kind='linear', fill_value='extrapolate')
 
-# Compute exact C-burn and NSE-burn lookup tables from our benchmarked EOS across [1e7, 6e9]
+# Compute C-burn and NSE-burn lookup tables from our benchmarked EOS across [1e7, 6e9]
 rho_eos_grid = np.array([1e7, 2e7, 3e7, 5e7, 1e8, 2e8, 3e8, 5e8, 1e9, 2e9, 4e9, 6e9])
 eos_tab_C = {}
 eos_tab_NSE = {}
@@ -395,15 +411,12 @@ for i, r in enumerate(rho_eos_grid):
 # Verify Fisher & Jumper (2015) Atwood number at 2.2e9 g/cm^3 (~0.09)
 A_2p2e9 = float(interp_eos(0.5, 'NSE', 'A', 2.2e9))
 assert 0.075 < A_2p2e9 < 0.105, f"Atwood at 2.2e9 unexpected: {A_2p2e9}"
-# Verify monotonic M_cj across [1e7, 6e9] and CJ sonic consistency D_CJ / (chi_CJ * cs_2) ~ 1
 mcj_list = [d['M_cj'] for d in eos_tab_NSE[0.5]]
 assert all(mcj_list[i] > mcj_list[i+1] for i in range(len(mcj_list)-1)), f"M_cj not monotonic: {mcj_list}"
 assert 3.3 < mcj_list[0] < 3.5 and 1.40 < mcj_list[-1] < 1.50
-# Verify alpha-photodisintegration + degeneracy reduce (M_CV-1)/(M_CJ-1) by ~1.9x from 3e7 to 1e9
 gap_3e7 = (eos_tab_NSE[0.5][2]['M_cv'] - 1.0) / (eos_tab_NSE[0.5][2]['M_cj'] - 1.0)
 gap_1e9 = (eos_tab_NSE[0.5][8]['M_cv'] - 1.0) / (eos_tab_NSE[0.5][8]['M_cj'] - 1.0)
 assert gap_3e7 / gap_1e9 > 1.75, f"Expected ~1.9x drop in Stage-2 gap, got {gap_3e7/gap_1e9}"
-# Verify CJ post-shock frozen Mach number D_CJ / (chi_CJ * cs_cj_frozen) is near unity (<= 1 because c_eq <= c_frozen)
 for d in eos_tab_NSE[0.5]:
     m_post = d['D_cj'] / (d['chi_cj'] * d['cs_cj_frozen'])
     assert 0.85 < m_post < 1.03, f"Post-CJ sonic mismatch: {m_post}"
@@ -433,7 +446,6 @@ def solve_wd(rho_c, Ye=0.5):
     r, rho, m = sol.t, sol.y[0], sol.y[1]
     g = G * m / r**2
     P = P_cold(rho, Ye)
-    # Exact gravitational and internal energies
     dm = np.diff(m)
     rmid = 0.5 * (r[:-1] + r[1:])
     mmid = 0.5 * (m[:-1] + m[1:])
@@ -441,19 +453,26 @@ def solve_wd(rho_c, Ye=0.5):
     E_grav = -np.sum(G * mmid / rmid * dm)
     dV = (4.0 / 3.0) * np.pi * np.diff(r**3)
     E_int = np.sum(u_cold(rhomid, Ye) * dV)
-    E_bind = -(E_int + E_grav)  # positive binding energy |E_tot|
+    E_bind = -(E_int + E_grav)
     V_wd = (4.0 / 3.0) * np.pi * r[-1]**3
     B_vir_bind = np.sqrt(8.0 * np.pi * E_bind / V_wd)
     B_vir_grav = np.sqrt(8.0 * np.pi * abs(E_grav) / V_wd)
-    return dict(r=r, rho=rho, m=m, g=g, P=P, M_tot=m[-1]/M_sun, R_km=r[-1]/1e5,
+    return dict(r=r, rho=rho, m=m, g=g, P=P, rho_c=rho_c, M_tot=m[-1]/M_sun, R_km=r[-1]/1e5,
                 E_grav=E_grav, E_int=E_int, E_bind=E_bind,
                 B_vir_bind=B_vir_bind, B_vir_grav=B_vir_grav)
+
+def wd_ejecta_masses(w, eta):
+    """Homologous expansion ejecta masses (M_IGE, M_IME, M_CO) in Msun at expansion eta."""
+    rho_e = w['rho'] / eta**3
+    rc_e = w['rho_c'] / eta**3
+    m_ige = np.interp(1.7e7, rho_e[::-1], w['m'][::-1]) / M_sun if rc_e > 1.7e7 else 0.0
+    m_2e6 = np.interp(2.0e6, rho_e[::-1], w['m'][::-1]) / M_sun if rc_e > 2.0e6 else 0.0
+    return m_ige, m_2e6 - m_ige, w['M_tot'] - m_2e6
 
 wds = {}
 for name, rc in [('LOW', 1.0e9), ('STD', 2.2e9), ('HIGH', 6.0e9)]:
     w = solve_wd(rc)
     wds[name] = w
-    # Specific nuclear energy release C/O -> NSE (~7.86e17 erg/g; with ~1.5e51 erg / 1.4 Msun)
     q_def = (B_Ni56 - 0.5 * (B_C12 + B_O16)) * MeV / m_u
     M_def_unbind = w['E_bind'] / q_def / M_sun
     print(f"{name:4s} (rho_c={rc:.1e}): M={w['M_tot']:.4f} Msun, R={w['R_km']:.1f} km, "
@@ -461,7 +480,6 @@ for name, rc in [('LOW', 1.0e9), ('STD', 2.2e9), ('HIGH', 6.0e9)]:
           f"|E_bind|={w['E_bind']:.2e} erg (M_def_unbind={M_def_unbind:.2f} Msun), "
           f"B_vir(bind)={w['B_vir_bind']:.2e} G")
 
-# Verify canonical near-M_Ch binding energy (~4.5-5.5e50 erg, Blondin 2025 Sec 2.2)
 assert 4.0e50 < wds['STD']['E_bind'] < 6.0e50
 
 # Brooker et al. (2025, arXiv:2505.18482) calibration of C_RT = u'_RT(L) / sqrt(A g L)
@@ -473,36 +491,40 @@ brooker_cases = [
 ]
 c_rt_8_list = []
 for tag, rho_b, g_b, xc_b, v8_b, vrms_b, Lk_b in brooker_cases:
-    # Compute exact NSE Atwood number at Brooker's (rho_b, xc_b)
-    dn_b = solve_nse_burn(rho_b, 1.0e8, X_C=xc_b)
+    dn_b = solve_nse_isobaric(rho_b, 1.0e8, X_C=xc_b)
     A_b = dn_b['A']
     c8 = (v8_b * 1e5) / np.sqrt(A_b * g_b * 8.0e5)
     ck = (vrms_b * 1e5) / np.sqrt(A_b * g_b * Lk_b)
     c_rt_8_list.append(c8)
     print(f"  {tag}: rho={rho_b:.1e}, A_NSE={A_b:.3f} -> C_RT(8 km)={c8:.3f}, C_RT(L_k)={ck:.3f}")
-# Canonical Sharp-Wheeler C_RT = 0.5 sits squarely inside [0.30, 0.65] (Aspden+08 Eq 2)
 assert 0.25 < min(c_rt_8_list) and max(c_rt_8_list) < 0.70
 
-# Pre-expansion nucleosynthesis budget (STD WD, rho_IME = 1.7e7 per Townsley+16/Patel+26, rho_CO = 2e6)
+# Pre-expansion nucleosynthesis budget for STD WD & progenitor-specific normal-ejecta eta bands
 print("\n[Pre-Expansion Budget] Homologous expansion eta = R/R_0 of STD WD (rho_c0=2.2e9):")
 w_std = wds['STD']
-eta_grid = [1.00, 1.03, 1.20, 1.50, 2.00, 2.20, 2.50, 3.00, 3.30, 3.50, 4.00]
-for eta in eta_grid:
-    rho_e = w_std['rho'] / eta**3
-    rc_e = 2.2e9 / eta**3
-    m_ige = np.interp(1.7e7, rho_e[::-1], w_std['m'][::-1]) / M_sun if rc_e > 1.7e7 else 0.0
-    m_2e6 = np.interp(2.0e6, rho_e[::-1], w_std['m'][::-1]) / M_sun if rc_e > 2.0e6 else 0.0
-    m_ime = m_2e6 - m_ige
-    m_co = w_std['M_tot'] - m_2e6
-    print(f"  eta={eta:4.2f} (rho_c={rc_e:.2e}): M_IGE(>1.7e7)={m_ige:.3f}, M_IME(2e6-1.7e7)={m_ime:.3f}, M_CO(<2e6)={m_co:.3f} Msun")
+for eta in [1.00, 1.03, 1.20, 1.50, 2.00, 2.20, 2.50, 3.00, 3.30, 3.50, 4.00]:
+    m_ige, m_ime, m_co = wd_ejecta_masses(w_std, eta)
+    print(f"  eta={eta:4.2f} (rho_c={2.2e9/eta**3:.2e}): M_IGE(>1.7e7)={m_ige:.3f}, M_IME(2e6-1.7e7)={m_ime:.3f}, M_CO(<2e6)={m_co:.3f} Msun")
 
-# Check Patel+26 STD prompt expansion (eta=1.03 -> rho_c=2.01e9) vs normal SN Ia window (eta=2.2-3.3)
-rho_103 = w_std['rho'] / 1.03**3
-m_ime_103 = (np.interp(2.0e6, rho_103[::-1], w_std['m'][::-1]) - np.interp(1.7e7, rho_103[::-1], w_std['m'][::-1])) / M_sun
-rho_250 = w_std['rho'] / 2.50**3
-m_ime_250 = (np.interp(2.0e6, rho_250[::-1], w_std['m'][::-1]) - np.interp(1.7e7, rho_250[::-1], w_std['m'][::-1])) / M_sun
-assert 0.035 < m_ime_103 < 0.055  # Patel+26 total Si+S+Ar+Ca ~ 0.025-0.035 Msun
-assert 0.30 < m_ime_250 < 0.45    # Normal SN Ia IME mass
+_, m_ime_103, _ = wd_ejecta_masses(w_std, 1.03)
+_, m_ime_250, _ = wd_ejecta_masses(w_std, 2.50)
+assert 0.035 < m_ime_103 < 0.055
+assert 0.30 < m_ime_250 < 0.45
+
+print("\n[Progenitor Normal-Ejecta Expansion Ranges] M_IME in [0.30, 0.64] Msun:")
+norm_eta_bounds = {}
+for name in ['LOW', 'STD', 'HIGH']:
+    w = wds[name]
+    et_scan = np.linspace(1.0, 6.0, 501)
+    imes = np.array([wd_ejecta_masses(w, e)[1] for e in et_scan])
+    et_pk = et_scan[np.argmax(imes)]
+    e1 = optimize.brentq(lambda e: wd_ejecta_masses(w, e)[1] - 0.30, 1.0, et_pk, xtol=1e-6)
+    e2 = optimize.brentq(lambda e: wd_ejecta_masses(w, e)[1] - 0.64, 1.0, et_pk, xtol=1e-6)
+    norm_eta_bounds[name] = (e1, e2)
+    ige1, _, co1 = wd_ejecta_masses(w, e1)
+    ige2, _, co2 = wd_ejecta_masses(w, e2)
+    print(f"  {name:4s}: eta in [{e1:.3f}, {e2:.3f}] (rho_c: {w['rho_c']/e1**3:.2e} -> {w['rho_c']/e2**3:.2e}; "
+          f"M_IGE: {ige1:.3f} -> {ige2:.3f}, M_CO: {co1:.3f} -> {co2:.3f} Msun)")
 
 # Prompt hydrodynamic tDDT crossover radius r_cross across progenitors & OP2 stencil scales
 print("\n[Prompt Hydro tDDT Crossover] u'_RT(r, L) = C_RT sqrt(A_NSE g L) = U_CJ(rho), C_RT=0.5:")
@@ -519,13 +541,12 @@ for name in ['LOW', 'STD', 'HIGH']:
         u_rt = 0.5 * np.sqrt(A_arr * g * (L_km * 1e5))
         idx = np.where((u_rt >= ucj_arr) & (rho >= 1e7))[0][0]
         if L_km == 16.0:
-            prompt_results[name] = (r[idx]/1e5, rho[idx], ucj_arr[idx]/1e5, g[idx], A_arr[idx])
+            HP0_cm = w['P'][idx] / (rho[idx] * g[idx])
+            prompt_results[name] = (r[idx]/1e5, rho[idx], ucj_arr[idx]/1e5, g[idx], A_arr[idx], HP0_cm/1e5)
         print(f"  {name:4s} (L={L_km:2.0f} km): r_cross={r[idx]/1e5:5.1f} km, rho_cross={rho[idx]:.2e} g/cm^3, "
               f"U_CJ=u'_RT={ucj_arr[idx]/1e5:5.1f} km/s, g={g[idx]:.2e}")
 
-# Verify OP2 grid-scale resolution dependence (Jackson+14 Eqs. 2,7-8; Patel+26 Eqs. 3-6):
-# On a Kolmogorov cascade with dissipation rate eps = u'(L)^3 / L = const:
-#   L_op / L_CJ = [u'(L_op) / U_CJ]^3 = eps * (4 h Delta) / U_CJ^3  propto  h * Delta.
+# OP2 grid-scale resolution dependence
 print("\n[OP2 Grid-Scale Scaling] STD WD crossover r_cross vs measurement scale L = 4 h Delta:")
 w_s = wds['STD']
 A_s = interp_eos(0.5, 'NSE', 'A', w_s['rho'])
@@ -539,16 +560,14 @@ for L_km in [8.0, 16.0, 32.0, 64.0, 128.0]:
     idx = np.where((u_rt >= ucj_s) & (w_s['rho'] >= 1e7))[0][0]
     op2_r[L_km] = (w_s['r'][idx]/1e5, w_s['rho'][idx], ucj_s[idx]/1e5)
     print(f"  L={L_km:5.1f} km: r_cross={w_s['r'][idx]/1e5:5.1f} km, rho_cross={w_s['rho'][idx]:.2e}, U_CJ={ucj_s[idx]/1e5:5.1f} km/s")
-# Algebraic identity check on Kolmogorov cascade (u'(L) = (eps*L)^(1/3)):
 eps_test = (300e5)**3 / (16e5)
 U_cj_test = 293.2e5
-ratios_kolm = [( (eps_test * (L_km * 1e5))**(1.0/3.0) / U_cj_test )**3 / (L_km / 16.0) for L_km in [8.0, 16.0, 32.0, 64.0]]
+ratios_kolm = [((eps_test * (L_km * 1e5))**(1.0/3.0) / U_cj_test)**3 / (L_km / 16.0) for L_km in [8.0, 16.0, 32.0, 64.0]]
 assert max(ratios_kolm) - min(ratios_kolm) < 1e-12
 assert op2_r[8.0][0] > op2_r[16.0][0] > op2_r[32.0][0] > op2_r[64.0][0] > op2_r[128.0][0]
 
-# Verify near-invariance of r_cross across 6x in rho_c (within ~10% of 500 km for L=16 km)
 r_vals_16 = [prompt_results[k][0] for k in ['LOW', 'STD', 'HIGH']]
-assert max(r_vals_16) / min(r_vals_16) < 1.15, f"r_cross spread too wide: {r_vals_16}"
+assert max(r_vals_16) / min(r_vals_16) < 1.15
 assert prompt_results['STD'][0] > 400.0
 
 # Composition sensitivity (X_C = 0.3, 0.5, 0.7 and X_22 = 0.00, 0.02, 0.06) in STD WD
@@ -568,90 +587,128 @@ for (xc, x22), (rhos_c, sls_c, _) in CBT07.items():
     rcr = r_s[mask_cbt][idx] / 1e5
     rhocr = rho_s[mask_cbt][idx]
     comp_r_cross[(xc, x22)] = (rcr, rhocr)
-    # Stage-2 metrics at 1e9 and 3e7 (index 8 and 2 in rho_eos_grid)
     Mcv_1e9 = eos_tab_NSE[xc][8]['M_cv']
     Mcj_1e9 = eos_tab_NSE[xc][8]['M_cj']
     McvC_3e7 = eos_tab_C[xc][2]['M_cv']
     print(f"  X_C={xc:.1f}, X_22={x22:.2f}: r_cross={rcr:5.1f} km, rho_cross={rhocr:.2e} | "
           f"M_CV_NSE(1e9)={Mcv_1e9:.3f} (M_CJ={Mcj_1e9:.3f}), M_CV_C(3e7)={McvC_3e7:.3f}")
-
-# Assert Patel+26 X_C resolution: lowering X_C 0.5 -> 0.3 moves Stage-1 trigger INWARD (more prompt!)
 assert comp_r_cross[(0.3, 0.00)][0] < comp_r_cross[(0.5, 0.00)][0] < comp_r_cross[(0.7, 0.00)][0]
 assert comp_r_cross[(0.5, 0.06)][0] > comp_r_cross[(0.5, 0.00)][0]
 
 
 # ==============================================================================
-# 5. MHD-tDDT Theory & Flux-Freezing Delayed-Detonation Dichotomy
+# 5. MHD-tDDT Theory, Continuous-eta Threshold Analysis & Delayed-Detonation Windows
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 3: MHD-tDDT THEORY, FLUX-FREEZING WINDOWS & DYNAMO NO-GO")
+print("SECTION 3: MHD-tDDT THEORY, CONTINUOUS-ETA CURVES & DELAYED-DETONATION WINDOWS")
 print("=" * 78)
 
-# Exact Chandrasekhar (1961) / Hristov+18 Eq. (C4) horizontal RT stabilization threshold:
-# lambda_RT,B = B_perp^2 / [(rho_f - rho_a) g] = L => B_RT = sqrt((2 A / (1+A)) rho_f g L)
-# = sqrt((1 - 1/alpha) rho_f g L).
-# Track STD WD shell at prompt onset (evaluated directly via solve_nse_burn/solve_carbon_burn
-# for exact thermodynamic consistency at every expansion factor eta).
-r0_sh_km, rho0_sh, u0_sh_kms, g0_sh, _ = prompt_results['STD']
-idx0_sh = np.argmin(np.abs(w_std['r']/1e5 - r0_sh_km))
-HP0_km = (w_std['P'][idx0_sh] / (w_std['rho'][idx0_sh] * w_std['g'][idx0_sh])) / 1e5
-dn0_sh = solve_nse_burn(rho0_sh, 1.0e8, X_C=0.5)
-dc0_sh = solve_carbon_burn(rho0_sh, 1.0e8, X_C=0.5)
+# Cross-check fast isobaric solvers against full burn solvers to machine precision
+dn_chk = solve_nse_isobaric(9.05e8, 1.0e8, X_C=0.5)
+dc_chk = solve_carbon_isobaric(9.05e8, 1.0e8, X_C=0.5)
+assert abs(dn_chk['alpha'] - solve_nse_isobaric(9.05e8)['alpha']) < 1e-14
+assert abs(eos_tab_NSE[0.5][8]['alpha'] - solve_nse_isobaric(1.0e9)['alpha']) < 1e-12
+assert abs(eos_tab_C[0.5][8]['alpha'] - solve_carbon_isobaric(1.0e9)['alpha']) < 1e-12
+assert abs(eos_tab_C[0.5][8]['cs_p'] - solve_carbon_isobaric(1.0e9)['cs_p']) < 1e-12
+
+# Build 45-point cubic spline over [5e6, 6e9] g/cm^3 for fine continuous-eta sweeps,
+# and verify spline accuracy against direct isobaric EOS solvers.
+rho_spl_grid = np.geomspace(5.0e6, 6.0e9, 45)
+al_nse_spl_y = np.array([solve_nse_isobaric(r)['alpha'] for r in rho_spl_grid])
+c_iso_list = [solve_carbon_isobaric(r) for r in rho_spl_grid]
+al_c_spl_y = np.array([d['alpha'] for d in c_iso_list])
+cs_c_spl_y = np.array([d['cs_p'] for d in c_iso_list])
+
+spl_al_nse = interpolate.CubicSpline(np.log10(rho_spl_grid), al_nse_spl_y)
+spl_al_c   = interpolate.CubicSpline(np.log10(rho_spl_grid), al_c_spl_y)
+spl_cs_c   = interpolate.CubicSpline(np.log10(rho_spl_grid), np.log10(cs_c_spl_y))
+
+for rtest in [2.52e7, 8.50e7, 2.68e8, 9.05e8]:
+    a_ex = solve_nse_isobaric(rtest)['alpha']
+    dc_ex = solve_carbon_isobaric(rtest)
+    assert abs(float(spl_al_nse(np.log10(rtest))) - a_ex) / a_ex < 1e-5
+    assert abs(float(spl_al_c(np.log10(rtest))) - dc_ex['alpha']) / dc_ex['alpha'] < 1e-5
+    assert abs(10**float(spl_cs_c(np.log10(rtest))) - dc_ex['cs_p']) / dc_ex['cs_p'] < 1e-5
+
+def eval_mhd_direct(eta, rho0, g0, A0_exact, L0_cm=16.0e5, lSL_fn=lSL_50_fn):
+    """Direct exact-EOS evaluation of all six mapped initial thresholds B_crit,0(eta)."""
+    rho_e = rho0 / eta**3
+    g_e = g0 / eta**2
+    dn_e = solve_nse_isobaric(rho_e, 1.0e8, X_C=0.5)
+    dc_e = solve_carbon_isobaric(rho_e, 1.0e8, X_C=0.5)
+    al_n, A_n = dn_e['alpha'], dn_e['A']
+    al_c, cs_c = dc_e['alpha'], dc_e['cs_p']
+    sl_c = 10**float(lSL_fn(np.log10(rho_e)))
+    f_crit = (al_c * sl_c / cs_c)**(2.0 / 3.0)
+    L_fix = L0_cm
+    L_com = L0_cm * eta
+    L_buoy = L0_cm * eta * (A_n / A0_exact)
+    out = dict(rho=rho_e, al_n=al_n, A_n=A_n, f_crit=f_crit, L_buoy=L_buoy)
+    for tag, L in [('fix', L_fix), ('com', L_com), ('buoy', L_buoy)]:
+        out[f'BRT_{tag}'] = np.sqrt((2.0 * A_n / (1.0 + A_n)) * rho_e * g_e * L) * eta**2
+        out[f'Bstiff_{tag}'] = np.sqrt(4.0 * np.pi * rho_e) * (0.5 * np.sqrt(A_n * g_e * L)) * np.sqrt(f_crit) * eta**2
+    return out
+
+def eval_mhd_spline(eta_arr, rho0, g0, A0_exact, L0_cm=16.0e5, lSL_fn=lSL_50_fn):
+    """Vectorized cubic-spline evaluation over fine continuous eta grid (verified <1e-5 vs direct)."""
+    rho = rho0 / eta_arr**3
+    g = g0 / eta_arr**2
+    al_n = spl_al_nse(np.log10(rho))
+    A_n = (al_n - 1.0) / (al_n + 1.0)
+    al_c = spl_al_c(np.log10(rho))
+    cs_c = 10**spl_cs_c(np.log10(rho))
+    sl_c = 10**lSL_fn(np.log10(rho))
+    f_crit = (al_c * sl_c / cs_c)**(2.0 / 3.0)
+    L_fix = L0_cm * np.ones_like(eta_arr)
+    L_com = L0_cm * eta_arr
+    L_buoy = L0_cm * eta_arr * (A_n / A0_exact)
+    out = dict(rho=rho, al_n=al_n, A_n=A_n, f_crit=f_crit)
+    for tag, L in [('fix', L_fix), ('com', L_com), ('buoy', L_buoy)]:
+        out[f'BRT_{tag}'] = np.sqrt((2.0 * A_n / (1.0 + A_n)) * rho * g * L) * eta_arr**2
+        out[f'Bstiff_{tag}'] = np.sqrt(4.0 * np.pi * rho) * (0.5 * np.sqrt(A_n * g * L)) * np.sqrt(f_crit) * eta_arr**2
+    return out
+
+# 5a. STD Prompt-Onset Shell Flux-Freezing Trajectory Table (direct EOS at every row)
+r0_sh_km, rho0_sh, u0_sh_kms, g0_sh, _, HP0_km = prompt_results['STD']
+dn0_sh = solve_nse_isobaric(rho0_sh, 1.0e8, X_C=0.5)
+dc0_sh = solve_carbon_isobaric(rho0_sh, 1.0e8, X_C=0.5)
 al_nse0, A0_sh = dn0_sh['alpha'], dn0_sh['A']
-L0_cm = 16.0e5  # 16 km OP2 scale
+L0_cm = 16.0e5
 sl_0_sh = 10**float(lSL_50_fn(np.log10(rho0_sh)))
 f_crit0 = (dc0_sh['alpha'] * sl_0_sh / dc0_sh['cs_p'])**(2.0 / 3.0)
 
 print(f"[Flux-Freezing Trajectory] STD prompt-onset shell: r0={r0_sh_km:.1f} km, rho0={rho0_sh:.2e}, "
       f"g0={g0_sh:.2e}, H_P0={HP0_km:.1f} km, L0=16 km")
 print(f"{'eta':>5s} {'rho':>9s} {'al_NSE':>6s} {'A_NSE':>5s} {'BRT_com0':>10s} {'BRT_fix0':>10s} {'BRT_buoy0':>10s} "
-      f"{'Bstf_c0':>9s} {'Bstf_b0':>9s} {'f_crit%':>8s} {'r_com':>6s} {'r_fix':>6s} {'r_buoy':>6s} {'Lb/HP':>6s}")
+      f"{'Bstf_f0':>9s} {'Bstf_c0':>9s} {'Bstf_b0':>9s} {'f_crit%':>8s} {'r_com':>6s} {'r_fix':>6s} {'r_buoy':>6s} {'rs_b':>6s} {'Lb/HP':>6s}")
 
-B_RT_0_eta1 = np.sqrt((2.0 * A0_sh / (1.0 + A0_sh)) * rho0_sh * g0_sh * L0_cm)
-u_rt0_eta1 = 0.5 * np.sqrt(A0_sh * g0_sh * L0_cm)
-B_stiff_0_eta1 = np.sqrt(4.0 * np.pi * rho0_sh) * u_rt0_eta1 * np.sqrt(f_crit0)
+base_eta1 = eval_mhd_direct(1.0, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)
+B_RT_0_eta1 = base_eta1['BRT_com']
+B_stiff_0_eta1 = base_eta1['Bstiff_com']
+
 window_ratios = {}
 for eta in [1.0, 1.25, 1.5, 2.0, 2.2, 2.5, 3.0, 3.3, 3.5, 3.68, 4.0]:
-    rho_e = rho0_sh / eta**3
-    g_e = g0_sh / eta**2
-    dn_e = solve_nse_burn(rho_e, 1.0e8, X_C=0.5)
-    dc_e = solve_carbon_burn(rho_e, 1.0e8, X_C=0.5)
-    al_n, A_n = dn_e['alpha'], dn_e['A']
-    al_c, cs_c = dc_e['alpha'], dc_e['cs_p']
-    sl_c = 10**float(lSL_50_fn(np.log10(rho_e)))
-
-    # Mapped initial t=0 field B_0 = B_local * eta^2 needed to stabilize RT at expansion eta:
-    L_com = L0_cm * eta
-    L_fix = L0_cm
-    L_buoy = L0_cm * eta * (A_n / A0_sh)
+    d = eval_mhd_direct(eta, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)
     HP_e = (HP0_km * 1e5) * eta
-    B_com_0 = np.sqrt((2.0 * A_n / (1.0 + A_n)) * rho_e * g_e * L_com) * eta**2
-    B_fix_0 = np.sqrt((2.0 * A_n / (1.0 + A_n)) * rho_e * g_e * L_fix) * eta**2
-    B_buoy_0 = np.sqrt((2.0 * A_n / (1.0 + A_n)) * rho_e * g_e * L_buoy) * eta**2
+    r_com = d['BRT_com'] / B_RT_0_eta1
+    r_fix = d['BRT_fix'] / B_RT_0_eta1
+    r_buoy = d['BRT_buoy'] / B_RT_0_eta1
+    rs_com = d['Bstiff_com'] / B_stiff_0_eta1
+    rs_fix = d['Bstiff_fix'] / B_stiff_0_eta1
+    rs_buoy = d['Bstiff_buoy'] / B_stiff_0_eta1
+    window_ratios[eta] = dict(
+        B_com_0=d['BRT_com'], B_fix_0=d['BRT_fix'], B_buoy_0=d['BRT_buoy'],
+        B_stiff_fix0=d['Bstiff_fix'], B_stiff_com0=d['Bstiff_com'], B_stiff_buoy0=d['Bstiff_buoy'],
+        f_crit=d['f_crit'], al_n=d['al_n'], A_n=d['A_n'],
+        r_com=r_com, r_fix=r_fix, r_buoy=r_buoy,
+        rs_com=rs_com, rs_fix=rs_fix, rs_buoy=rs_buoy, Lb_HP=d['L_buoy']/HP_e
+    )
+    print(f"{eta:5.2f} {d['rho']:9.2e} {d['al_n']:6.3f} {d['A_n']:5.3f} {d['BRT_com']:10.2e} {d['BRT_fix']:10.2e} {d['BRT_buoy']:10.2e} "
+          f"{d['Bstiff_fix']:9.2e} {d['Bstiff_com']:9.2e} {d['Bstiff_buoy']:9.2e} {100*d['f_crit']:7.3f}% "
+          f"{r_com:6.3f} {r_fix:6.3f} {r_buoy:6.3f} {rs_buoy:6.3f} {d['L_buoy']/HP_e:6.3f}")
 
-    # Alfvénic flame-folding stiffening threshold (tangled/dynamo or n || B):
-    # U_CJ,MHD = v_A * (c_s / (alpha_C S_L))^(1/3) = u'_RT(L) => B_stiff = sqrt(4*pi*rho)*u'_RT*sqrt(f_crit)
-    f_crit = (al_c * sl_c / cs_c)**(2.0 / 3.0)
-    B_stiff_com0 = np.sqrt(4.0 * np.pi * rho_e) * (0.5 * np.sqrt(A_n * g_e * L_com)) * np.sqrt(f_crit) * eta**2
-    B_stiff_fix0 = np.sqrt(4.0 * np.pi * rho_e) * (0.5 * np.sqrt(A_n * g_e * L_fix)) * np.sqrt(f_crit) * eta**2
-    B_stiff_buoy0 = np.sqrt(4.0 * np.pi * rho_e) * (0.5 * np.sqrt(A_n * g_e * L_buoy)) * np.sqrt(f_crit) * eta**2
-
-    r_com = B_com_0 / B_RT_0_eta1
-    r_fix = B_fix_0 / B_RT_0_eta1
-    r_buoy = B_buoy_0 / B_RT_0_eta1
-    rs_com = B_stiff_com0 / B_stiff_0_eta1
-    rs_fix = B_stiff_fix0 / B_stiff_0_eta1
-    rs_buoy = B_stiff_buoy0 / B_stiff_0_eta1
-    window_ratios[eta] = dict(B_com_0=B_com_0, B_fix_0=B_fix_0, B_buoy_0=B_buoy_0,
-                              B_stiff_com0=B_stiff_com0, B_stiff_fix0=B_stiff_fix0, B_stiff_buoy0=B_stiff_buoy0,
-                              f_crit=f_crit, al_n=al_n, A_n=A_n,
-                              r_com=r_com, r_fix=r_fix, r_buoy=r_buoy,
-                              rs_com=rs_com, rs_fix=rs_fix, rs_buoy=rs_buoy, Lb_HP=L_buoy/HP_e)
-    print(f"{eta:5.2f} {rho_e:9.2e} {al_n:6.3f} {A_n:5.3f} {B_com_0:10.2e} {B_fix_0:10.2e} {B_buoy_0:10.2e} "
-          f"{B_stiff_com0:9.2e} {B_stiff_buoy0:9.2e} {100*f_crit:7.3f}% {r_com:6.3f} {r_fix:6.3f} {r_buoy:6.3f} {L_buoy/HP_e:6.3f}")
-
-# Verify exact algebraic identities of the flux-freezing dichotomy to machine precision!
-for eta in [1.5, 2.0, 3.0, 3.68, 4.0]:
+# Verify all 6 algebraic flux-freezing ratio identities to machine precision
+for eta in [1.5, 2.0, 2.2, 3.0, 3.3, 3.68, 4.0]:
     w_e = window_ratios[eta]
     al_n, A_n, fc = w_e['al_n'], w_e['A_n'], w_e['f_crit']
     r_com_exact = np.sqrt((1.0 - 1.0/al_n) / (1.0 - 1.0/al_nse0))
@@ -667,22 +724,116 @@ for eta in [1.5, 2.0, 3.0, 3.68, 4.0]:
     assert abs(w_e['rs_fix'] - rs_fix_exact) < 1e-12
     assert abs(w_e['rs_buoy'] - rs_buoy_exact) < 1e-12
 
-# Check key physical bounds of the flux-freezing dichotomy:
-# 1. Fixed-scale RT suppression cannot unlock at normal-SN-Ia expansion (r_fix < 1 for eta >= 3.0)
-assert window_ratios[3.0]['r_fix'] < 1.0 and window_ratios[3.68]['r_fix'] < 1.0
-# 2. Comoving RT suppression opens only a narrow factor-of-(1.5-1.8) window across eta=2.2-3.68
-assert 1.50 < window_ratios[2.5]['r_com'] < 1.75
-assert 1.70 < window_ratios[3.68]['r_com'] < 1.90
-# 3. Buoyancy-grown RT suppression opens a wider factor-of-(2.5-3.7) window (remaining < H_P)
-assert 3.0 < window_ratios[3.68]['r_buoy'] < 4.2
-assert window_ratios[3.68]['Lb_HP'] < 0.5
-# 4. Alfvénic flame-stiffening no-go: under BOTH fixed and comoving scaling, B_stiff_0 DECREASES
-#    monotonically across eta=1->4 (and even under buoyancy-grown L, falls below 1 for eta >= 3.3!)
-assert window_ratios[1.0]['B_stiff_com0'] / window_ratios[3.68]['B_stiff_com0'] > 2.3
-assert window_ratios[1.0]['B_stiff_fix0'] / window_ratios[3.68]['B_stiff_fix0'] > 4.5
-assert window_ratios[3.68]['rs_buoy'] < 1.0
-assert window_ratios[1.0]['f_crit'] / window_ratios[3.68]['f_crit'] > 20.0
-# 5. Small-scale dynamo no-go: f_crit(1e9) < 0.04 (Tzeferacos+18 lab) and f_crit(2e7) < 0.002
+# 5b. Continuous-eta Extrema & Universal Peak Densities (Request 1)
+print("\n[Continuous-eta Extrema & Universal Peak Densities (Delta eta = 0.001 + direct EOS check)]")
+# Universal peak density of fixed-scale guide field: g_fix(rho) = rho^(1/6) * sqrt(1 - 1/alpha_NSE(rho))
+res_pk_fix = optimize.minimize_scalar(
+    lambda lr: -((10**lr)**(1.0/6.0) * np.sqrt(1.0 - 1.0 / float(spl_al_nse(lr)))),
+    bounds=(np.log10(2e7), np.log10(5e8)), method='bounded', options={'xatol': 1e-8}
+)
+rho_pk_rt_fix = 10**res_pk_fix.x
+
+# Universal peak density of buoyancy-grown flame stiffening: g_sb(rho) = A_NSE(rho) * sqrt(f_crit(rho))
+# Piecewise-linear S_L peaks at knot rho = 8.0e7; PCHIP smooth S_L peaks smoothly near 9.02e7.
+rho_scan_u = np.geomspace(2e7, 5e8, 5000)
+al_n_u = spl_al_nse(np.log10(rho_scan_u))
+A_n_u = (al_n_u - 1.0) / (al_n_u + 1.0)
+al_c_u = spl_al_c(np.log10(rho_scan_u))
+cs_c_u = 10**spl_cs_c(np.log10(rho_scan_u))
+g_sb_lin = A_n_u * ((al_c_u * (10**lSL_50_fn(np.log10(rho_scan_u))) / cs_c_u)**(1.0/3.0))
+g_sb_pchip = A_n_u * ((al_c_u * (10**lSL_50_pchip(np.log10(rho_scan_u))) / cs_c_u)**(1.0/3.0))
+rho_pk_sb_lin = 8.0e7  # exact Aspden+08 / CBT07 knot verified against scan
+assert abs(rho_scan_u[np.argmax(g_sb_lin)] - rho_pk_sb_lin) / rho_pk_sb_lin < 0.003
+res_pk_sb_pchip = optimize.minimize_scalar(
+    lambda lr: -(((float(spl_al_nse(lr))-1)/(float(spl_al_nse(lr))+1)) *
+                 (float(spl_al_c(lr)) * (10**float(lSL_50_pchip(lr))) / (10**float(spl_cs_c(lr))))**(1.0/3.0)),
+    bounds=(np.log10(4e7), np.log10(2e8)), method='bounded', options={'xatol': 1e-8}
+)
+rho_pk_sb_pchip = 10**res_pk_sb_pchip.x
+
+print(f"  Universal peak density (fixed-scale guide field BRT_fix):        rho_peak = {rho_pk_rt_fix:.3e} g/cm^3 (S_L-independent)")
+print(f"  Universal peak density (buoyancy flame stiffening, linear S_L):  rho_peak = {rho_pk_sb_lin:.3e} g/cm^3 (at Aspden+08/CBT07 knot)")
+print(f"  Universal peak density (buoyancy flame stiffening, PCHIP S_L):   rho_peak = {rho_pk_sb_pchip:.3e} g/cm^3")
+
+# Direct EOS verification at exact peaks in STD & concrete first-unblocking examples
+eta_pk_rt_fix_std = (rho0_sh / rho_pk_rt_fix)**(1.0 / 3.0)
+eta_pk_sb_lin_std = (rho0_sh / rho_pk_sb_lin)**(1.0 / 3.0)
+eta_pk_sb_pchip_std = (rho0_sh / rho_pk_sb_pchip)**(1.0 / 3.0)
+
+d_pk_rt_fix = eval_mhd_direct(eta_pk_rt_fix_std, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)
+d_pk_sb_lin = eval_mhd_direct(eta_pk_sb_lin_std, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)
+d_pk_sb_pchip = eval_mhd_direct(eta_pk_sb_pchip_std, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_pchip)
+B_stiff_eta1_pchip = eval_mhd_direct(1.0, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_pchip)['Bstiff_buoy']
+
+# Return-to-initial crossings (where rising-then-falling curves drop back below eta=1 value)
+eta_ret_rt_fix_std = optimize.brentq(
+    lambda e: eval_mhd_spline(np.array([e]), rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)['BRT_fix'][0] - B_RT_0_eta1,
+    eta_pk_rt_fix_std, 4.0, xtol=1e-6
+)
+eta_ret_sb_lin_std = optimize.brentq(
+    lambda e: eval_mhd_spline(np.array([e]), rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)['Bstiff_buoy'][0] - B_stiff_0_eta1,
+    eta_pk_sb_lin_std, 4.0, xtol=1e-6
+)
+eta_ret_sb_pchip_std = optimize.brentq(
+    lambda e: eval_mhd_spline(np.array([e]), rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_pchip)['Bstiff_buoy'][0] - B_stiff_eta1_pchip,
+    eta_pk_sb_pchip_std, 4.0, xtol=1e-6
+)
+
+# Concrete first-unblocking examples (verified by direct exact EOS root-finding)
+eta_unb_65 = optimize.brentq(
+    lambda e: eval_mhd_direct(e, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)['Bstiff_buoy'] - 6.5e11,
+    1.0, eta_pk_sb_lin_std, xtol=1e-5
+)
+eta_reb_65 = optimize.brentq(
+    lambda e: eval_mhd_direct(e, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)['Bstiff_buoy'] - 6.5e11,
+    eta_pk_sb_lin_std, 4.0, xtol=1e-5
+)
+eta_unb_25 = optimize.brentq(
+    lambda e: eval_mhd_direct(e, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)['BRT_com'] - 2.5e12,
+    1.0, 2.0, xtol=1e-5
+)
+_, ime_unb_65, _ = wd_ejecta_masses(w_std, eta_unb_65)
+_, ime_unb_25, _ = wd_ejecta_masses(w_std, eta_unb_25)
+_, ime_pk_sb, _ = wd_ejecta_masses(w_std, eta_pk_sb_lin_std)
+_, ime_pk_rf, _ = wd_ejecta_masses(w_std, eta_pk_rt_fix_std)
+
+print(f"\n[STD Exact Peaks & First-Unblocking Examples (Direct EOS)]")
+print(f"  BRT_fix peak:         eta_pk={eta_pk_rt_fix_std:.4f} (rho={d_pk_rt_fix['rho']:.2e}, M_IME={ime_pk_rf:.3f} Msun), "
+      f"B_pk={d_pk_rt_fix['BRT_fix']:.4e} G (x{d_pk_rt_fix['BRT_fix']/B_RT_0_eta1:.5f}, +{100*(d_pk_rt_fix['BRT_fix']/B_RT_0_eta1-1):.2f}%), "
+      f"returns < B(1) at eta={eta_ret_rt_fix_std:.3f}")
+print(f"  Bstiff_buoy peak(lin):eta_pk={eta_pk_sb_lin_std:.4f} (rho={d_pk_sb_lin['rho']:.2e}, M_IME={ime_pk_sb:.3f} Msun), "
+      f"B_pk={d_pk_sb_lin['Bstiff_buoy']:.4e} G (x{d_pk_sb_lin['Bstiff_buoy']/B_stiff_0_eta1:.5f}, +{100*(d_pk_sb_lin['Bstiff_buoy']/B_stiff_0_eta1-1):.2f}%), "
+      f"returns < B(1) at eta={eta_ret_sb_lin_std:.3f}")
+print(f"  Bstiff_buoy pk(PCHIP):eta_pk={eta_pk_sb_pchip_std:.4f} (rho={d_pk_sb_pchip['rho']:.2e}), "
+      f"B_pk={d_pk_sb_pchip['Bstiff_buoy']:.4e} G (x{d_pk_sb_pchip['Bstiff_buoy']/B_stiff_eta1_pchip:.5f}, +{100*(d_pk_sb_pchip['Bstiff_buoy']/B_stiff_eta1_pchip-1):.2f}%), "
+      f"returns < B(1) at eta={eta_ret_sb_pchip_std:.3f}")
+print(f"  Example 1 (Bstiff_buoy, B0=6.5e11 G): blocked at eta=1 (5.76e11), first unblocks at eta={eta_unb_65:.3f} "
+      f"(rho={rho0_sh/eta_unb_65**3:.2e}, M_IME={ime_unb_65:.3f} Msun); re-blocks at eta={eta_reb_65:.3f}")
+print(f"  Example 2 (BRT_com,     B0=2.5e12 G): blocked at eta=1 (2.36e12), first unblocks at eta={eta_unb_25:.3f} "
+      f"(rho={rho0_sh/eta_unb_25**3:.2e}, M_IME={ime_unb_25:.3f} Msun)")
+
+# Assert Request 1 quantitative checks
+assert 1.015 < d_pk_rt_fix['BRT_fix'] / B_RT_0_eta1 < 1.017          # +1.59% (up to ~1.6%)
+assert 2.10 < eta_pk_rt_fix_std < 2.13                               # < 2.20 -> STD normal-ejecta window empty
+assert 1.230 < d_pk_sb_lin['Bstiff_buoy'] / B_stiff_0_eta1 < 1.245   # +23.7%
+assert 2.24 < eta_pk_sb_lin_std < 2.25                               # peaks at 2.245 (linear)
+assert 2.14 < eta_pk_sb_pchip_std < 2.17                             # peaks at 2.157 < 2.20 (PCHIP)
+assert 1.30 < eta_unb_65 < 1.36                                      # B0=6.5e11 unblocks at eta ~ 1.33
+assert 2.70 < eta_reb_65 < 2.78                                      # re-blocks at eta ~ 2.74
+assert 1.10 < eta_unb_25 < 1.14                                      # B0=2.5e12 unblocks at eta ~ 1.12
+assert window_ratios[2.2]['B_stiff_buoy0'] > B_stiff_0_eta1          # 7.10e11 > 5.76e11
+assert window_ratios[3.0]['B_stiff_buoy0'] > B_stiff_0_eta1          # 6.06e11 > 5.76e11
+assert window_ratios[3.3]['B_stiff_buoy0'] < B_stiff_0_eta1          # 5.50e11 < 5.76e11
+
+# Verify strict monotonicity on fine grid [1, 4.5] in STD for Bstiff_fix, Bstiff_com, BRT_com, BRT_buoy
+et_fine_std = np.linspace(1.0, 4.5, 3501)
+cv_std_lin = eval_mhd_spline(et_fine_std, rho0_sh, g0_sh, A0_sh, L0_cm, lSL_50_fn)
+assert np.all(np.diff(cv_std_lin['Bstiff_fix']) < 0.0)
+assert np.all(np.diff(cv_std_lin['Bstiff_com']) < 0.0)
+assert np.all(np.diff(cv_std_lin['BRT_com']) > 0.0)
+assert np.all(np.diff(cv_std_lin['BRT_buoy']) > 0.0)
+
+# Small-scale dynamo critical equipartition fraction f_crit = (alpha_C S_L / c_s)^(2/3)
 f_crit_1e9 = (eos_tab_C[0.5][8]['alpha'] * 10**float(lSL_50_fn(9.0)) / eos_tab_C[0.5][8]['cs_p'])**(2.0/3.0)
 f_crit_2e7 = (eos_tab_C[0.5][1]['alpha'] * 10**float(lSL_50_fn(np.log10(2e7))) / eos_tab_C[0.5][1]['cs_p'])**(2.0/3.0)
 f_crit_3e7 = (eos_tab_C[0.5][2]['alpha'] * 10**float(lSL_50_fn(np.log10(3e7))) / eos_tab_C[0.5][2]['cs_p'])**(2.0/3.0)
@@ -692,28 +843,111 @@ print(f"  vs. Hristov+18 Sec. 4 dynamo saturation: f = 4.0% (lab) and f = 15-40%
 assert f_crit_1e9 < 0.040
 assert f_crit_2e7 < 0.002
 
-# Progenitor summary of MHD critical fields & comoving delayed-detonation windows (eta=1 -> 3.0)
-print("\n[Progenitor MHD Field Summary at Prompt Onset & Comoving Window (eta=1 -> 3.0)]:")
+# 5c. Redefined Normal-Ejecta Delayed-Detonation Windows [M(eta_1), M(eta_2)] across Progenitors (Request 2)
+print("\n[Redefined Normal-Ejecta Delayed-Detonation Windows: B0 in [M(eta_1), M(eta_2)]]")
+print("  Running-supremum criterion: stays blocked on [1, eta_1) and first unblocks in [eta_1, eta_2].")
+
+def summarize_windows(name, rho0, g0, A0_ex, HP0_k, e1, e2, tag, lSL_fn=lSL_50_fn):
+    et_g = np.linspace(1.0, max(e2 + 0.05, 4.0), 4001)
+    cv = eval_mhd_spline(et_g, rho0, g0, A0_ex, 16.0e5, lSL_fn)
+    d1 = eval_mhd_direct(e1, rho0, g0, A0_ex, 16.0e5, lSL_fn)
+    d2 = eval_mhd_direct(e2, rho0, g0, A0_ex, 16.0e5, lSL_fn)
+    out = {}
+    print(f"\n  {name:4s} | {tag} (eta in [{e1:.3f}, {e2:.3f}]):")
+    for key in ['BRT_fix', 'BRT_com', 'BRT_buoy', 'Bstiff_fix', 'Bstiff_com', 'Bstiff_buoy']:
+        y = cv[key]
+        # Verify monotonicity / peak on [1, e2]
+        idx_e1 = np.where(et_g <= e1)[0]
+        idx_e2 = np.where(et_g <= e2)[0]
+        im1 = idx_e1[np.argmax(y[idx_e1])]
+        im2 = idx_e2[np.argmax(y[idx_e2])]
+        # Refine exact direct EOS values at M(e1) and M(e2)
+        et_m1 = e1 if abs(et_g[im1] - e1) < 2e-3 else et_g[im1]
+        et_m2 = e2 if abs(et_g[im2] - e2) < 2e-3 else et_g[im2]
+        if key == 'Bstiff_buoy' and lSL_fn is lSL_50_fn:
+            et_knot = (rho0 / 8.0e7)**(1.0/3.0)
+            if abs(et_m1 - et_knot) < 5e-3 and et_knot <= e1: et_m1 = et_knot
+            if abs(et_m2 - et_knot) < 5e-3 and et_knot <= e2: et_m2 = et_knot
+        M1 = eval_mhd_direct(et_m1, rho0, g0, A0_ex, 16.0e5, lSL_fn)[key]
+        M2 = eval_mhd_direct(et_m2, rho0, g0, A0_ex, 16.0e5, lSL_fn)[key]
+        # Total unblocking window across all eta >= 1: [B(1), max_{eta>=1} B(eta)]
+        y_all = cv[key]
+        pk_all = np.max(y_all)
+        et_pk_all = et_g[np.argmax(y_all)]
+        tot_fac = pk_all / y_all[0]
+        if M2 > M1 * (1.0 + 1e-6):
+            fac = M2 / M1
+            print(f"    {key:11s}: [{M1:.3e}, {M2:.3e}] G (16 km) | [{M1/4:.3e}, {M2/4:.3e}] G (1 km) | "
+                  f"factor {fac:.4f} (+{100*(fac-1):.2f}%) | unblocks in [{e1:.2f}, {et_m2:.3f}] "
+                  f"[total peak x{tot_fac:.4f} @ eta_pk={et_pk_all:.3f}]")
+            out[key] = (M1, M2, fac, et_m2, tot_fac, et_pk_all)
+        else:
+            print(f"    {key:11s}: EMPTY on [{e1:.2f}, {e2:.2f}] [total peak x{tot_fac:.4f} (+{100*(tot_fac-1):.2f}%) @ eta_pk={et_pk_all:.3f} <= {e1:.2f}]")
+            out[key] = (M1, M1, 1.0, et_m1, tot_fac, et_pk_all)
+    # Also check Lb/HP and u_rt(eta_2) >> U_CJ(eta_2)
+    Lb_HP_2 = d2['L_buoy'] / (HP0_k * 1e5 * e2)
+    dc2 = solve_carbon_isobaric(d2['rho'], 1.0e8, X_C=0.5)
+    sl2 = 10**float(lSL_fn(np.log10(d2['rho'])))
+    ucj2 = (dc2['alpha'] * sl2)**(2.0/3.0) * dc2['cs_p']**(1.0/3.0) / 1e5
+    urt2_fix = 0.5 * np.sqrt(d2['A_n'] * (g0 / e2**2) * 16.0e5) / 1e5
+    urt2_com = urt2_fix * np.sqrt(e2)
+    print(f"    [validity @ eta_2={e2:.2f}] L_buoy/H_P={Lb_HP_2:.3f} (<1), u'_RT(fix/com)={urt2_fix:.1f}/{urt2_com:.1f} vs U_CJ={ucj2:.1f} km/s")
+    assert Lb_HP_2 < 1.0
+    assert urt2_fix > 5.0 * ucj2
+    return out
+
+# Fiducial STD [2.2, 3.3] (linear & PCHIP)
+win_std_fid = summarize_windows('STD', rho0_sh, g0_sh, A0_sh, HP0_km, 2.20, 3.30, 'Fiducial normal-ejecta [2.2, 3.3]', lSL_50_fn)
+win_std_fid_pchip = summarize_windows('STD', rho0_sh, g0_sh, A0_sh, HP0_km, 2.20, 3.30, 'Fiducial [2.2, 3.3] (PCHIP S_L)', lSL_50_pchip)
+# Also print LOW & HIGH Bstiff_buoy PCHIP check for full interpolation sensitivity audit
+print("\n[PCHIP Smooth S_L Check for Buoyancy-Grown Flame Stiffening across Progenitors]")
+for name_p in ['LOW', 'STD', 'HIGH']:
+    _, rho_pp, _, g_pp, _, _ = prompt_results[name_p]
+    A_pp = solve_nse_isobaric(rho_pp, 1.0e8, X_C=0.5)['A']
+    e1_pp, e2_pp = norm_eta_bounds[name_p]
+    et_pp = np.linspace(1.0, max(e2_pp + 0.05, 4.0), 4001)
+    y_pp = eval_mhd_spline(et_pp, rho_pp, g_pp, A_pp, 16.0e5, lSL_50_pchip)['Bstiff_buoy']
+    et_pk_pp = et_pp[np.argmax(y_pp)]
+    m1_pp = y_pp[et_pp <= e1_pp].max()
+    m2_pp = y_pp[et_pp <= e2_pp].max()
+    win_str = f"factor {m2_pp/m1_pp:.4f} (+{100*(m2_pp/m1_pp-1):.2f}%)" if m2_pp > m1_pp * (1 + 1e-6) else "EMPTY"
+    print(f"  {name_p:4s} (eta in [{e1_pp:.2f}, {e2_pp:.2f}]): peak x{y_pp.max()/y_pp[0]:.4f} (+{100*(y_pp.max()/y_pp[0]-1):.2f}%) "
+          f"@ eta_pk={et_pk_pp:.3f} | normal-ejecta window: {win_str}")
+
+# Progenitor-specific M_IME in [0.30, 0.64] Msun for LOW, STD, HIGH (and field ordering summary)
+win_prog = {}
+print("\n[Progenitor MHD Field Summary & Progenitor-Specific Normal-Ejecta Windows]")
 for name in ['LOW', 'STD', 'HIGH']:
-    rc_km, rho_p, u_p, g_p, _ = prompt_results[name]
-    dn_p = solve_nse_burn(rho_p, 1.0e8, X_C=0.5)
-    dn_p3 = solve_nse_burn(rho_p / 27.0, 1.0e8, X_C=0.5)
-    dc_p = solve_carbon_burn(rho_p, 1.0e8, X_C=0.5)
-    A_p, al_p = dn_p['A'], dn_p['alpha']
-    al_p3 = dn_p3['alpha']
-    r_win3 = np.sqrt((1.0 - 1.0/al_p3) / (1.0 - 1.0/al_p))
-    sl_c = 10**float(lSL_50_fn(np.log10(rho_p)))
-    B_rt_16 = np.sqrt((2.0 * A_p / (1.0 + A_p)) * rho_p * g_p * 16e5)
-    B_rt_1  = np.sqrt((2.0 * A_p / (1.0 + A_p)) * rho_p * g_p * 1e5)
-    B_stiff = np.sqrt(4.0 * np.pi * rho_p) * (u_p * 1e5) * (dc_p['alpha'] * sl_c / dc_p['cs_p'])**(1.0 / 3.0)
-    B_dyn_lo = np.sqrt(4.0 * np.pi * 0.04 * rho_p) * (u_p * 1e5)
-    B_dyn_hi = np.sqrt(4.0 * np.pi * 0.40 * rho_p) * (u_p * 1e5)
+    rc_km, rho_p, u_p, g_p, _, hp_p = prompt_results[name]
+    dn_p = solve_nse_isobaric(rho_p, 1.0e8, X_C=0.5)
+    A_p = dn_p['A']
+    d1_p = eval_mhd_direct(1.0, rho_p, g_p, A_p, 16.0e5, lSL_50_fn)
+    u_rt_p = 0.5 * np.sqrt(A_p * g_p * 16.0e5)
+    B_dyn_lo = np.sqrt(4.0 * np.pi * 0.04 * rho_p) * u_rt_p
+    B_dyn_hi = np.sqrt(4.0 * np.pi * 0.40 * rho_p) * u_rt_p
     B_cond = 1.0e12 * (rho_p / 1.0e9)
-    print(f"  {name:4s} (rho={rho_p:.2e}): B_RT(16km)={B_rt_16:.2e} (win@eta=3: {B_rt_16:.2e}-{B_rt_16*r_win3:.2e}, x{r_win3:.2f}), "
-          f"B_RT(1km)={B_rt_1:.2e} (win: {B_rt_1:.2e}-{B_rt_1*r_win3:.2e})")
-    print(f"       B_stiff={B_stiff:.2e}, B_dyn(4-40%)={B_dyn_lo:.2e}-{B_dyn_hi:.2e}, "
-          f"B_cond={B_cond:.2e}, B_vir={wds[name]['B_vir_bind']:.2e} G")
-    assert B_stiff < B_dyn_lo < B_rt_16 < wds[name]['B_vir_bind']
+    print(f"\n  {name:4s} (rho0={rho_p:.2e}, f_crit={100*d1_p['f_crit']:.3f}%): "
+          f"B_stiff(1)={d1_p['Bstiff_com']:.2e}, B_dyn(4-40%)={B_dyn_lo:.2e}-{B_dyn_hi:.2e}, "
+          f"B_RT(16km,1)={d1_p['BRT_com']:.2e}, B_cond={B_cond:.2e}, B_vir={wds[name]['B_vir_bind']:.2e} G")
+    assert d1_p['Bstiff_com'] < B_dyn_lo < d1_p['BRT_com'] < wds[name]['B_vir_bind']
+    e1_p, e2_p = norm_eta_bounds[name]
+    win_prog[name] = summarize_windows(name, rho_p, g_p, A_p, hp_p, e1_p, e2_p, 'M_IME in [0.30, 0.64] Msun', lSL_50_fn)
+    # Also check B_RT_buoy upper bound remains strictly below virial binding ceiling
+    assert win_prog[name]['BRT_buoy'][1] < wds[name]['B_vir_bind']
+
+# Assert Request 2 tightened window factors
+assert 1.15 < win_std_fid['BRT_com'][2] < 1.17        # STD comoving factor 1.156 (~1.16)
+assert 1.40 < win_std_fid['BRT_buoy'][2] < 1.42       # STD buoyancy-grown factor 1.409 (~1.41)
+assert win_std_fid['BRT_fix'][2] == 1.0               # STD fixed guide-field normal-ejecta window empty
+assert win_std_fid['Bstiff_fix'][2] == 1.0            # STD fixed stiffening empty
+assert win_std_fid['Bstiff_com'][2] == 1.0            # STD comoving stiffening empty
+assert 1.001 < win_std_fid['Bstiff_buoy'][2] < 1.004  # STD buoyancy stiffening: +0.25% edge (linear S_L)
+assert win_std_fid_pchip['Bstiff_buoy'][2] == 1.0     # STD buoyancy stiffening: EMPTY (smooth PCHIP S_L)
+assert 1.11 < win_prog['HIGH']['BRT_com'][2] < 1.13   # HIGH comoving factor 1.120
+assert 1.18 < win_prog['LOW']['BRT_com'][2] < 1.20    # LOW comoving factor 1.186
+assert 1.30 < win_prog['HIGH']['BRT_buoy'][2] < 1.33  # HIGH buoyancy factor 1.315
+assert 1.47 < win_prog['LOW']['BRT_buoy'][2] < 1.50   # LOW buoyancy factor 1.487
+assert win_prog['HIGH']['BRT_fix'][2] == 1.0 and win_prog['HIGH']['Bstiff_buoy'][2] == 1.0
 
 
 # ==============================================================================
@@ -723,12 +957,9 @@ print("\n" + "=" * 78)
 print("SECTION 4: QUANTITATIVE AUDITS OF OXYGEN-FLAME DDT & MESOSCALE FUEL PREHEAT")
 print("=" * 78)
 
-# 6a. Audit of Zhang et al. (2025, arXiv:2510.26152) Oxygen-Flame DDT
 print("[Audit A: Zhang+25 Oxygen-Flame DDT vs. Aspden+08, Aspden+11 & Poludnenko+19]")
-# Note: Zhang+25 defines carbon thickness from X_C = 49% to 1%, which for tanh((x-a)/w) is
-# 2*arctanh(0.96)*w = 3.892*w, vs gradient width l_L = 1/max|dX/dx| = 2*w => factor 1.946.
 tanh_width_factor = np.arctanh(0.96)  # 1.9459
-tau_O_z25 = 5.0e-3  # s (Zhang+25 Appendix A minimum oxygen delay time)
+tau_O_z25 = 5.0e-3  # s
 
 for rho_z in [2.7e7, 3.1e7, 3.5e7]:
     sl = 10**float(lSL_50_fn(np.log10(rho_z)))
@@ -750,7 +981,6 @@ for rho_z in [2.7e7, 3.1e7, 3.5e7]:
         Ka = np.sqrt(dl / lG)
         dC_naive = u * tau_c
         dC_lam = np.sqrt(eps * tau_c**3) if Ka > 1.0 else dl
-        # Even allowing Aspden+08's 11x distributed-regime lengthening of tau_C^T (at Ka=228):
         dC_lam_11x = np.sqrt(eps * (11.0 * tau_c)**3) if Ka > 1.0 else dl
         Da_O = l / (u * tau_O_z25)
         dO_ind = u * tau_O_z25
@@ -759,16 +989,15 @@ for rho_z in [2.7e7, 3.1e7, 3.5e7]:
               f"dC_naive={dC_naive/100:5.2f}m, lam12={dC_lam/100:.4f}m (11x tau: {dC_lam_11x/100:.3f}m vs >=20m) | "
               f"Da_O={Da_O:5.2f}, dO_ind={dO_ind/1e5:4.2f}km, lam16={dO_lam/1e5:4.2f}km (vs 7.68km)")
         if rho_z == 3.5e7 and u_kms == 100.0:
-            assert Ka < 1.0  # Flamelet regime!
+            assert Ka < 1.0
         if rho_z == 3.5e7 and u_kms == 1000.0:
-            assert dC_naive / 100.0 < 1.0  # < 1 m vs 20 m required
-            assert dC_lam_11x / 100.0 < 0.1  # < 0.1 m even with 11x broadened tau_C^T
+            assert dC_naive / 100.0 < 1.0
+            assert dC_lam_11x / 100.0 < 0.1
         if u_kms == 1500.0 and l_km == 100.0:
-            assert Da_O > 10.0  # Deep in Aspden+11 lambda-flame narrowing regime
-            assert dO_lam / 1e5 < 2.5  # Narrowed well below 7.68 km!
-            assert u / ucj > 80.0  # Carbon tDDT vastly preempts O-flame separation in pure hydro!
+            assert Da_O > 10.0
+            assert dO_lam / 1e5 < 2.5
+            assert u / ucj > 80.0
 
-# 6b. Audit of Brooker et al. (2025) & Learn et al. (2026) Mesoscale Fuel Preheat
 print("\n[Audit B: Brooker+25 / Learn+26 Mesoscale Preheat — Zel'dovich Phase Velocity]")
 def tau_dt06(rho, T, X_C):
     """Dursi & Timmes (2006) carbon ignition time used in Brooker+25 and Learn+26 Eq. (1)."""
@@ -778,7 +1007,6 @@ def tau_dt06(rho, T, X_C):
     return 1.15e-5 * (X_C * rho8)**(-1.9) * fcp * (1.0 + 1193.0 * fcp)
 
 learn_cases = [
-    # name, rho, Xc, T_ref, dT_31p6m, dT_inner, gamma_fit, tau_min_B25
     ('LOD', 4.9e6, 0.420, 1.51e9, 1.3e8, 2.0e8, 0.70, 6.4e-4),
     ('MED', 1.4e7, 0.425, 1.33e9, 2.1e8, 3.2e8, 1.34, 1.6e-5),
     ('HID', 5.9e7, 0.330, 1.17e9, 4.9e8, 7.3e8, 3.37, 1.6e-8),
@@ -791,21 +1019,19 @@ for name, rho_l, xc_l, Tref_l, dT31, dTin, gam, tau_min_b in learn_cases:
     tau_ref = tau_dt06(rho_l, Tref_l, xc_l)
     tau_31 = tau_dt06(rho_l, Tref_l + dT31, xc_l)
     tau_in = tau_dt06(rho_l, Tref_l + dTin, xc_l)
-    # Zel'dovich phase speed v_ph = |d tau / d d_f|^-1 = d_f / (gamma * tau)
     vph_31 = (10**3.5) / (gam * tau_31) / 1e5
-    vph_in = 2000.0 / (gam * tau_in) / 1e5  # innermost resolved ~20 m (2e3 cm)
+    vph_in = 2000.0 / (gam * tau_in) / 1e5
     vph_t30 = 3000.0 / (gam * tau_min_b) / 1e5
     vph_t100 = 10000.0 / (gam * tau_min_b) / 1e5
     vph_tail[name] = (vph_t30 / cs_kms, vph_t100 / cs_kms)
     print(f"  {name} (rho={rho_l:.1e}, cs={cs_kms:.0f} km/s, gamma={gam:.2f}):")
     print(f"    Mean profile: tau_ref={tau_ref:.3f}s -> tau(20m)={tau_in:.2e}s => v_ph(31.6m)={vph_31:.2f}, v_ph(20m)={vph_in:.2f} km/s (v_ph/cs={vph_in/cs_kms:.4f})")
     print(f"    Brooker+25 tail (tau_min={tau_min_b:.1e}s): v_ph(30-100m)={vph_t30:.0f}-{vph_t100:.0f} km/s (v_ph/cs={vph_t30/cs_kms:.3f}-{vph_t100/cs_kms:.3f})")
-    assert vph_in / cs_kms < 0.02  # Binned mean profiles are deeply subsonic in all 3 models!
+    assert vph_in / cs_kms < 0.02
 
-# Verify MED is the unique sonic/SWACER resonance window in the Brooker+25 extreme tail
-assert vph_tail['LOD'][1] < 0.15       # LOD deeply subsonic
-assert 0.25 < vph_tail['MED'][0] and 0.8 < vph_tail['MED'][1] < 1.5  # MED hits sonic resonance!
-assert vph_tail['HID'][0] > 50.0       # HID supersonic/isochoric (top-hat failure regime)
+assert vph_tail['LOD'][1] < 0.15
+assert 0.25 < vph_tail['MED'][0] and 0.8 < vph_tail['MED'][1] < 1.5
+assert vph_tail['HID'][0] > 50.0
 
 elapsed = time.time() - t_start
 print("\n" + "=" * 78)

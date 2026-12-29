@@ -1,31 +1,52 @@
-============================================================================
-PC-000484 VERIFICATION SUITE
-============================================================================
+==============================================================================
+PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)
+==============================================================================
 
-[1] THEOREM 1: Exact Cauchy-Poisson Semigroup Identity & Rower Table S2
-  Cauchy-Poisson convolution identity (arbitrary measure w/ ultra-slow spike): rel_err = 0.00e+00
-  Stieltjes difference identity M(GB2)-M(GB1) (ultra-slow cancels identically): rel_err = 2.39e-15
-  Rower Table S2 Lorentzian weights M(B) = (pi/4)*A*Gamma_R [uPhi0^2]:
-    B= 20 G: Gamma_R=0.438 s^-1, f_c=0.2190 Hz, A=S(0)= 97.1, S(0.1Hz)= 80.35, M(B)= 33.403
-    B= 50 G: Gamma_R=0.890 s^-1, f_c=0.4450 Hz, A=S(0)=239.0, S(0.1Hz)=227.51, M(B)=167.062
-    B= 80 G: Gamma_R=1.301 s^-1, f_c=0.6505 Hz, A=S(0)=309.0, S(0.1Hz)=301.87, M(B)=315.737
-    B=100 G: Gamma_R=0.631 s^-1, f_c=0.3155 Hz, A=S(0)=219.5, S(0.1Hz)=199.46, M(B)=108.781
-  Pointwise monotonicity violation (20G -> 80G): S(0) rises 3.18x, S(0.1Hz) rises 3.76x (additive-rate requires STRICT DECREASE)
-  Stieltjes bound (20G -> 80G, eta=1): alpha=0.987 => 1.7738 uPhi0^2 (98.00% in [0.05,50] Hz); measured dM = 282.334 => VIOLATION = 159.2x (alpha=1: 157.2x)
-  Fit-free band-power ratio [0.05, 20] Hz (SUP over ALL mu(dGamma) incl. unbounded ultra-slow reservoir):
-    20G -> 50G: exact ceiling = 1.0758x | Rower measured = 5.38x
-    20G -> 80G: exact ceiling = 1.0945x | Rower measured = 10.35x
-    50G -> 80G: exact ceiling = 1.0173x | Rower measured = 1.92x
-  Arbitrary site-dependent dynamics band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)):
+[1] THEOREM 1: Unconditional Monotonicity & Conditional Rate-Shift Ceilings
+  Rower et al. (arXiv:2301.07804) Table S2 Lorentzian-fit quantities (readout floor C subtracted):
+    B= 20 G: Gamma_R=0.438 s^-1, f_c=0.2190 Hz, S(0)= 97.1, S(0.1Hz)= 80.35, M= 33.403, P_[0.05,20]= 28.397 uPhi0^2
+    B= 50 G: Gamma_R=0.890 s^-1, f_c=0.4450 Hz, S(0)=239.0, S(0.1Hz)=227.51, M=167.062, P_[0.05,20]=152.796 uPhi0^2
+    B= 80 G: Gamma_R=1.301 s^-1, f_c=0.6505 Hz, S(0)=309.0, S(0.1Hz)=301.87, M=315.737, P_[0.05,20]=293.782 uPhi0^2
+    B=100 G: Gamma_R=0.631 s^-1, f_c=0.3155 Hz, S(0)=219.5, S(0.1Hz)=199.46, M=108.781, P_[0.05,20]= 96.804 uPhi0^2
+
+  --- 1A. UNCONDITIONAL RESULTS (NO corner-rate identification Gamma_B/(2pi) = f_c) ---
+  Cauchy-Poisson convolution identity (arbitrary measure): rel_err = 0.00e+00
+  Exact Stieltjes difference identity (any fB2 > fB1 > 0): rel_err = 2.39e-15
+  Unconditional S(0) monotonicity (no Gamma_B assumption, arbitrary site-dep rates):
+    Requires S(0; B2) <= S(0; B1) | Table S2 fits RISE 3.18x (20->80G), 2.26x (20->100G)
+  Unconditional S(0)-based band ceiling 1 + f_min*S(0;B1)/P_[0.05,20](B1) (no Gamma_B=2pi*f_c needed):
+    Matching 20G Table S2 (S(0), P_band): ceiling = 1.1710x for ANY B2>20G | Table S2 fits: 5.38x (50G), 10.35x (80G)
+    Matching 50G Table S2 (S(0), P_band): ceiling = 1.0782x for ANY B2>50G | Table S2 fits: 1.92x (80G)
+  Arbitrary-dynamics band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)):
     [0.05, 20] Hz: 0.9364 | [0.05, 50] Hz: 0.9598 | [0.2, 2.0] Hz: 0.6100
-  Orientation-dependent Gamma_{B,j} = Gamma_B * h(theta_j) band ceilings [0.05, 20] Hz (SUP over ALL mu(dGamma)):
-    uniform      : 20->50G=1.0758x | 20->80G=1.0945x | 50->80G=1.0173x | SUP(all fB2>=fB_20)=1.1015x (at fB2=1.001 Hz)
-    sin^2(theta) : 20->50G=1.1479x | 20->80G=1.1993x | 50->80G=1.0447x | SUP(all fB2>=fB_20)=1.2597x (at fB2=1.936 Hz)
-    cos^2(theta) : 20->50G=1.2697x | 20->80G=1.3923x | 50->80G=1.0966x | SUP(all fB2>=fB_20)=1.7425x (at fB2=5.846 Hz)
-    sin^2(theta) pointwise S(0.1Hz; 80G)/S(20G) <= 1.0000x (x=0: 0.5896x; Nava lam_max=30: 0.6016x vs Rower 3.76x)
-    sin^2(theta) Nava lam_max=30 band ratio [0.05,20]Hz = 1.1001x (Rower: 10.35x); Stieltjes IR lim K_sin2(0+) = 0.5443
+  Reviewer counterexample check (unconstrained mu=delta_0, fB1=0.001 Hz, fB2=0.6505 Hz):
+    Band ratio [0.05,20] Hz = 73.27x (> Table S2 10.35x), obeying S(0)-ceiling 2507.6x
+    Trade-off: 20G line shape S(0.05)/S(0.219) = 19.18x (steep 1/f^2 vs Table S2 1.90x) and S(0) DROPS 650.5x (vs Table S2 3.18x RISE)
+  Unconditional global [0.05,20] Hz band-ratio ceiling in Nava (2302.12316) log-uniform model (ALL 0<=fB1<=fB2):
+    f_uv = 10 MHz (Rower Fig. 3b min):
+      lam_max=20: SUP=1.1452x | lam_max=30: SUP=2.6553x (at fB1=0, fB2=0.870 Hz, x_ir=9.36e-07 Hz)
+      To reach Table S2 10.35x even at fB1=0 requires lam_max >= 79.21 (x_ir <= 3.96e-28 Hz, 1/x_ir >= 7.99e+19 yr)
+    f_uv = k_B*40mK/h = 833.5 MHz (2302.12316 Fig. 2):
+      lam_max=20: SUP=1.0000x | lam_max=30: SUP=1.9650x (at fB1=0, fB2=0.815 Hz, x_ir=7.80e-05 Hz)
+      To reach Table S2 10.35x even at fB1=0 requires lam_max >= 83.64 (x_ir <= 3.96e-28 Hz, 1/x_ir >= 7.99e+19 yr)
 
-[2] THEOREM 2: Exact 2D London/Biot-Savart Solver, S=1 ZFS, & Cluster Size N_eff
+  --- 1B. CONDITIONAL RESULTS (Premise P1: 20G line shape; Premise P2: f_B = f_c) ---
+  Premise (P1) [20G Lorentzian line shape => rho_20 = delta(y - 0.2190 Hz), NO f_B=f_c needed]:
+    Global [0.05,20] Hz ceiling over ALL non-decreasing y_j(B2)>=0.2190 Hz: 1.1015x (at y2=1.000 Hz)
+    At Table S2 corners: 20->50G=1.0758x (S2: 5.38x) | 20->80G=1.0945x (S2: 10.35x) | 50->80G=1.0173x (S2: 1.92x)
+  Premise (P2) [explicit identification f_B = f_c = Gamma_R/2]:
+    Pointwise monotonicity on [0, 0.2190 Hz]: S(0.1 Hz) in Table S2 rises 3.76x (required: strict decrease)
+    Stieltjes bound (20G->80G, eta=1, alpha=0.987): 1.7738 uPhi0^2 (98.00% in [0.05,50] Hz) vs Table S2 dM=282.334 => 159.2x (alpha=1: 157.2x)
+    Stieltjes sensitivity (fB1=0.001, fB2=0.6505 Hz, eta=1): LHS=315.585, RHS=10.1942 => ratio=30.96x
+    Stieltjes sensitivity (fB1=0.001, fB2=0.0050 Hz, eta=1): LHS=2.274, RHS=2.4532 => ratio=0.93x
+    Measure-independent [0.05,20] Hz ceilings under Premise (P2) (fB1=0.2190 Hz, SUP over ALL mu(dGamma)):
+      uniform      : 20->50G=1.0758x | 20->80G=1.0945x | 50->80G=1.0173x | SUP(all fB2>=fB_20)=1.1015x (at fB2=1.001 Hz)
+      sin^2(theta) : 20->50G=1.1479x | 20->80G=1.1993x | 50->80G=1.0447x | SUP(all fB2>=fB_20)=1.2597x (at fB2=1.936 Hz)
+      cos^2(theta) : 20->50G=1.2697x | 20->80G=1.3923x | 50->80G=1.0966x | SUP(all fB2>=fB_20)=1.7425x (at fB2=5.846 Hz)
+      sin^2(theta) pointwise S(0.1Hz; 80G)/S(20G) <= 1.0000x (x=0: 0.5896x; Nava lam_max=30: 0.6016x vs Table S2 3.76x)
+      sin^2(theta) Nava lam_max=30 band ratio [0.05,20]Hz = 1.1001x (Table S2: 10.35x); unconstrained counterexample (fB1=0.001): 102.27x; Stieltjes IR lim K_sin2(0+) = 0.5443
+
+[2] THEOREM 2: Exact 2D London/Biot-Savart Solver, S=1 ZFS, & Conditional N_eff(B) Estimates
   2D London + Biot-Savart mesh convergence (W=1.0 um, b=190 nm, lam=40 nm, eps=0.1 nm):
     mesh  40x12: I_top=0.16645, I_sides=0.17332, I_sivac=0.15884, I_all=0.66505 [1/um] | eta_top=0.4494, eta_alvac=0.2433, eta_all=0.2475
     mesh  60x16: I_top=0.16531, I_sides=0.17473, I_sivac=0.15927, I_all=0.66463 [1/um] | eta_top=0.4507, eta_alvac=0.2425, eta_all=0.2471
@@ -33,60 +54,75 @@ PC-000484 VERIFICATION SUITE
     mesh 100x24: I_top=0.16480, I_sides=0.17539, I_sivac=0.15950, I_all=0.66449 [1/um] | eta_top=0.4513, eta_alvac=0.2421, eta_all=0.2469
   Mesh convergence (80x20 -> 100x24): dI_all/I_all = 6.51e-05, dI_top/I_top = 9.49e-04
   Per-interface 45-deg longitudinal fractions: eta_top=0.4513, eta_sides=0.0456, eta_sivac=0.0458, eta_all=0.2469
-  Surface-offset sensitivity (proving eps=0.1 nm is strictly conservative upper bound):
+  Surface-offset sensitivity (eps=0.1 nm is upper-bounding across [0.1, 2.0] nm):
     eps=0.1 nm: I_all=0.66453, I_all_x=0.32820, eta_all=0.2469
     eps=0.5 nm: I_all=0.66213, I_all_x=0.32704, eta_all=0.2470
     eps=1.0 nm: I_all=0.65920, I_all_x=0.32562, eta_all=0.2470
     eps=2.0 nm: I_all=0.65356, I_all_x=0.32290, eta_all=0.2470
-  Stieltjes bound (20G -> 80G, alpha=0.987) with exact geometric projection:
-    Top-only (eta_top=0.4513): bound = 0.8006 uPhi0^2 => VIOLATION = 352.7x
-    All-4    (eta_all=0.2469): bound = 0.4379 uPhi0^2 => VIOLATION = 644.7x
+  Stieltjes bound (Premise P2, 20G->80G, alpha=0.987) with geometric projection (isotropic B=0 moments):
+    Top-only (eta_top=0.4513): bound = 0.8006 uPhi0^2 => 352.7x
+    All-4    (eta_all=0.2469): bound = 0.4379 uPhi0^2 => 644.7x
+    Sensitivity at (fB1=0.001, fB2=0.6505 Hz): eta=1 => 31.0x | eta_top => 68.6x | eta_all => 125.4x
   Exact S=1 (g=2) ZFS longitudinal variance at B=80 G, T=40 mK (32 vs 64 pt Gauss-Legendre):
-    D=-1.50 K: Var_tot(Sz)=0.65267, Var_diag(Sz)=0.31938 => Var_diag(m_||)=1.2775 mu_B^2
-    D=-0.43 K: Var_tot(Sz)=0.65226, Var_diag(Sz)=0.31938 => Var_diag(m_||)=1.2775 mu_B^2
-    D=+0.00 K: Var_tot(Sz)=0.64322, Var_diag(Sz)=0.64322 => Var_diag(m_||)=2.5729 mu_B^2
-    D=+0.43 K: Var_tot(Sz)=0.66559, Var_diag(Sz)=0.00001 => Var_diag(m_||)=0.0001 mu_B^2
-    D=+1.50 K: Var_tot(Sz)=0.66658, Var_diag(Sz)=0.00000 => Var_diag(m_||)=0.0000 mu_B^2
+    D=-1.50 K: Var_tot(Sz)=0.65267, Var_diag(Sz)=0.31938 => v_m = Var_diag(m_||)/mu_B^2 = 1.2775
+    D=-0.43 K: Var_tot(Sz)=0.65226, Var_diag(Sz)=0.31938 => v_m = Var_diag(m_||)/mu_B^2 = 1.2775
+    D=+0.00 K: Var_tot(Sz)=0.64322, Var_diag(Sz)=0.64322 => v_m = Var_diag(m_||)/mu_B^2 = 2.5729
+    D=+0.43 K: Var_tot(Sz)=0.66559, Var_diag(Sz)=0.00001 => v_m = Var_diag(m_||)/mu_B^2 = 0.0001
+    D=+1.50 K: Var_tot(Sz)=0.66658, Var_diag(Sz)=0.00000 => v_m = Var_diag(m_||)/mu_B^2 = 0.0000
   B=0 G self-consistency: Gamma_E=0.6990 us^-1 => sqrt(A_Phi)=5.14 uPhi0 (Rower text: 4.95 uPhi0); Gamma_R/Gamma_E => ln(1/(2pi f_ir t))=13.94
-  Ramsey transverse Larmor leakage upper bound (S=1/2, sigma=5e17 m^-2, at t_R = 1/Gamma_R):
+  Ramsey transverse Larmor leakage upper bound (S=1/2, g=2, sigma=5e17 m^-2, at t_R = 1/Gamma_R):
     B= 20 G: 0.5*<phi_perp^2> <= 7.60e-04 (0.0760% of 1/e decay, eq_var=0.54 uPhi0^2 at t_R=0.325 us; 1.42 uPhi0^2 at 0.2 us)
     B= 30 G: 0.5*<phi_perp^2> <= 3.38e-04 (0.0338% of 1/e decay, eq_var=0.42 uPhi0^2 at t_R=0.245 us; 0.63 uPhi0^2 at 0.2 us)
     B= 80 G: 0.5*<phi_perp^2> <= 4.75e-05 (0.0047% of 1/e decay, eq_var=0.24 uPhi0^2 at t_R=0.123 us; 0.09 uPhi0^2 at 0.2 us)
     B=100 G: 0.5*<phi_perp^2> <= 3.04e-05 (0.0030% of 1/e decay, eq_var=0.08 uPhi0^2 at t_R=0.166 us; 0.06 uPhi0^2 at 0.2 us)
-  Exact Rower Fig. 2(b) quasistatic variance & model-independent N_eff(B) lower bounds (T=40 mK, S=1/2, g=2):
+  CONDITIONAL N_eff(B) estimates from Rower Fig. 2(b) assuming S=1/2, g=2, T_spin=40 mK, W=1.00 um, f_spin=1:
+    (Exact parametric scaling: N_eff_est = (f_spin / v_m) * (5e17 / sigma) * (<dPhi^2>_qs / 577.50 uPhi0^2))
     B(G) | Beat? | Gamma_R(us^-1) | <dPhi^2>_qs | Ceil(5e17,all) | N_eff(5e17) | N_eff(2.2e17) | N_eff(5e17,AlVac)
        0 |  no   |     3.1352     |     736.6   |     2339.2     |     0.31    |      0.72     |        0.62
       10 |  no   |     2.6615     |     530.9   |      577.3     |     0.92    |      2.09     |        1.83
       20 |  no   |     3.0765     |     709.3   |      576.8     |     1.23    |      2.79     |        2.45
       30 |  no   |     4.0811     |    1248.2   |      576.0     |     2.17    |      4.92     |        4.32
       50 |  yes  |     5.1584     |    1994.1   |      573.4     |     3.48    |      7.90     |        6.93
-      60 |  yes  |     5.8321     |    2549.0   |      571.7     |     4.46    |     10.13     |        8.88
+      60 |  yes  |     5.8320     |    2548.9   |      571.7     |     4.46    |     10.13     |        8.88
       70 |  yes  |     7.6057     |    4335.1   |      569.6     |     7.61    |     17.30     |       15.16
       80 |  yes  |     8.1485     |    4976.0   |      567.2     |     8.77    |     19.94     |       17.47
       90 |  yes  |     5.0392     |    1903.0   |      564.5     |     3.37    |      7.66     |        6.71
      100 |  no   |     6.0284     |    2723.5   |      561.5     |     4.85    |     11.02     |        9.66
-  Reconciliation of Rower Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent N_eff(80 G) bounds:
+  CONDITIONAL SENSITIVITY across spin quantum number S, ZFS D, critical density sigma_crit, and spin fraction f_spin (T=40 mK, all-4, W=1.00 um):
+    B= 30 G (<dPhi^2>_qs = 1248.2 uPhi0^2):
+      S=1/2, g=2        (v_m=0.9975): N_eff(5e17)= 2.17 | (2.2e17)= 4.92 | sigma_crit(f=1)=1.08e+18 m^-2 | f_spin_min(5e17)=0.461
+      S=1, g=2, D=0     (v_m=2.6532): N_eff(5e17)= 0.81 | (2.2e17)= 1.85 | sigma_crit(f=1)=4.07e+17 m^-2 | f_spin_min(5e17)=1.228
+      S=1, g=2, D=-0.43 (v_m=1.3252): N_eff(5e17)= 1.63 | (2.2e17)= 3.71 | sigma_crit(f=1)=8.15e+17 m^-2 | f_spin_min(5e17)=0.613
+    B= 80 G (<dPhi^2>_qs = 4976.0 uPhi0^2):
+      S=1/2, g=2        (v_m=0.9822): N_eff(5e17)= 8.77 | (2.2e17)=19.94 | sigma_crit(f=1)=4.39e+18 m^-2 | f_spin_min(5e17)=0.114
+      S=1, g=2, D=0     (v_m=2.5729): N_eff(5e17)= 3.35 | (2.2e17)= 7.61 | sigma_crit(f=1)=1.67e+18 m^-2 | f_spin_min(5e17)=0.299
+      S=1, g=2, D=-0.43 (v_m=1.2775): N_eff(5e17)= 6.74 | (2.2e17)=15.33 | sigma_crit(f=1)=3.37e+18 m^-2 | f_spin_min(5e17)=0.148
+    B=100 G (<dPhi^2>_qs = 2723.5 uPhi0^2):
+      S=1/2, g=2        (v_m=0.9723): N_eff(5e17)= 4.85 | (2.2e17)=11.02 | sigma_crit(f=1)=2.43e+18 m^-2 | f_spin_min(5e17)=0.206
+      S=1, g=2, D=0     (v_m=2.5222): N_eff(5e17)= 1.87 | (2.2e17)= 4.25 | sigma_crit(f=1)=9.35e+17 m^-2 | f_spin_min(5e17)=0.535
+      S=1, g=2, D=-0.43 (v_m=1.2478): N_eff(5e17)= 3.78 | (2.2e17)= 8.59 | sigma_crit(f=1)=1.89e+18 m^-2 | f_spin_min(5e17)=0.265
+  Reconciliation of Rower Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent conditional estimates:
     B=0 G baseline scale offset: A_echo(Sec S1.A)/A0_S2 = 24.50/1.650 = 14.85x (Fig 2c: 26.41/1.650 = 16.01x; 2x larger if Table S2 is 1-sided)
-    B=80 G ratio var_qs(Fig 2b) / M(80G) = 4976.0/315.74 = 15.76x (vs 2*M: 7.88x) — explained by the B=0 G calibration offset!
+    B=80 G ratio var_qs(Fig 2b) / M(80G) = 4976.0/315.74 = 15.76x (vs 2*M: 7.88x)
     Convention-invariant B=0-normalized ratio [2*M(B)/A0_S2] vs [var_qs(B)/A_echo(0G)]:
       B= 20 G: Table S2 =   40.5 | Fig 2b/2c =  26.9 | S2/Fig2 = 1.51x
       B= 50 G: Table S2 =  202.5 | Fig 2b/2c =  75.5 | S2/Fig2 = 2.68x
       B= 80 G: Table S2 =  382.7 | Fig 2b/2c = 188.4 | S2/Fig2 = 2.03x
       B=100 G: Table S2 =  131.9 | Fig 2b/2c = 103.1 | S2/Fig2 = 1.28x
-    Ramsey-independent N_eff(80 G) lower bounds (ZERO Fig. 2b Ramsey input, T=40 mK, W=1.0 um):
-      Unrescaled S2 2-sided Lor only (631.5 uPhi0^2)          : N_eff(5e17,all)= 1.11 | (2.2e17,all)= 2.53 | (5e17,AlVac)= 2.22
-      Unrescaled S2 2-sided [0.05,50]Hz (595.4 uPhi0^2)       : N_eff(5e17,all)= 1.05 | (2.2e17,all)= 2.39 | (5e17,AlVac)= 2.09
-      Unrescaled S2 1-sided Lor only (315.7 uPhi0^2)          : N_eff(5e17,all)= 0.56 | (2.2e17,all)= 1.27 | (5e17,AlVac)= 1.11
-      Unrescaled S2 1-sided Lor + echo 1/f[10Hz-1MHz] (771.0) : N_eff(5e17,all)= 1.36 | (2.2e17,all)= 3.09 | (5e17,AlVac)= 2.71
-      Unrescaled S2 2-sided Lor + echo 1/f[10Hz-1MHz] (1086.7): N_eff(5e17,all)= 1.92 | (2.2e17,all)= 4.35 | (5e17,AlVac)= 3.82
-      B=0 echo-calibrated S2 Lor (kappa0*2M = 9377 uPhi0^2)   : N_eff(5e17,all)=16.53 | (2.2e17,all)=37.57 | (5e17,AlVac)=32.93
+    Ramsey-independent conditional N_eff(80 G) estimates (ZERO Fig. 2b Ramsey input, T=40 mK, W=1.0 um, f_spin=1):
+      Unrescaled S2 2-sided Lor only (631.5 uPhi0^2)          : S=1/2(5e17)= 1.11 | (2.2e17)= 2.53 | (AlVac)= 2.22 | S=1,D=0(5e17)= 0.43
+      Unrescaled S2 2-sided [0.05,50]Hz (595.4 uPhi0^2)       : S=1/2(5e17)= 1.05 | (2.2e17)= 2.39 | (AlVac)= 2.09 | S=1,D=0(5e17)= 0.40
+      Unrescaled S2 1-sided Lor only (315.7 uPhi0^2)          : S=1/2(5e17)= 0.56 | (2.2e17)= 1.27 | (AlVac)= 1.11 | S=1,D=0(5e17)= 0.21
+      Unrescaled S2 1-sided Lor + echo 1/f[10Hz-1MHz] (771.0) : S=1/2(5e17)= 1.36 | (2.2e17)= 3.09 | (AlVac)= 2.71 | S=1,D=0(5e17)= 0.52
+      Unrescaled S2 2-sided Lor + echo 1/f[10Hz-1MHz] (1086.7): S=1/2(5e17)= 1.92 | (2.2e17)= 4.35 | (AlVac)= 3.82 | S=1,D=0(5e17)= 0.73
+      B=0 echo-calibrated S2 Lor (kappa0*2M = 9377 uPhi0^2)   : S=1/2(5e17)=16.53 | (2.2e17)=37.57 | (AlVac)=32.93 | S=1,D=0(5e17)= 6.31
   Wire-width sensitivity W in [1.00, 1.35] um (80x20 mesh, exact centerline P(W) = 2X + 2Y + 4W):
     W=1.00 um (P=221.66 um): I_all=0.66453, I_all_x=0.32820, eta_all=0.2469 | Ceil(5e17,T->inf)=577.7 uPhi0^2
     W=1.10 um (P=222.06 um): I_all=0.61958, I_all_x=0.30784, eta_all=0.2484 | Ceil(5e17,T->inf)=542.8 uPhi0^2
     W=1.25 um (P=222.66 um): I_all=0.56348, I_all_x=0.28216, eta_all=0.2504 | Ceil(5e17,T->inf)=498.9 uPhi0^2
     W=1.35 um (P=223.06 um): I_all=0.53192, I_all_x=0.26758, eta_all=0.2515 | Ceil(5e17,T->inf)=474.0 uPhi0^2
     Composite loop (horiz W=1.00 um, vert W=1.35 um, P=222.36 um): Ceil(5e17,T->inf)=491.4 uPhi0^2 (0.8507x of nominal W=1.00 um)
-  Spin-temperature T_spin sweep [20, 100] mK (+ T->inf) for N_eff(5e17) [and (2.2e17)] (100x24 W=1.00 Ceil(T->inf)=577.5 uPhi0^2):
+  Spin-temperature T_spin sweep [20, 100] mK (+ T->inf) for conditional N_eff (S=1/2, g=2, f_spin=1, 5e17 [2.2e17]):
     [W=1.00 um (nominal, conservative)]
       T= 20 mK: B= 30G:  2.18 ( 4.96) | B= 80G:  9.25 (21.03) | B=100G:  5.27 (11.97)
       T= 40 mK: B= 30G:  2.17 ( 4.92) | B= 80G:  8.77 (19.94) | B=100G:  4.85 (11.02)
@@ -145,6 +181,6 @@ PC-000484 VERIFICATION SUITE
     D_s=1e-10 m^2/s (Lanting mid)      : xi_D(5GHz)=0.056 nm << b=200 nm; wing-dominance only below f* = 3.92e+01 Hz
     D_s=1e-8  m^2/s (Faoro-Ioffe high) : xi_D(5GHz)=0.564 nm << b=200 nm; wing-dominance only below f* = 3.92e+03 Hz
 
-============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 15.86 s.
-============================================================================
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 34.85 s.
+==============================================================================

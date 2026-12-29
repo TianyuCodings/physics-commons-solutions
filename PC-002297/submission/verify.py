@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-002297 (PC-2297):
-Companion-fed intermediate-mass black holes formed outside galactic nuclei.
+Verification script for PC-002297 (revision of issue #11701):
+Quantitative test of the repeating partial-TDE model for ESO 243-49 HLX-1
+(Yu, Mummery & Guolo 2026, arXiv:2609.38694) and non-nuclear IMBH assembly bounds.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network calls.
-Reproduces all numerical values, posterior propagations, relativistic thin-disk
-evolutions, NR GW-recoil Monte Carlo survival chains, VMS wind bounds, candidate
-audit checks, and discovery-window consistency tests reported in SOLUTION.md.
+Reproduces all numerical values, posterior propagations, orbital-timing and
+escape-hatch tests, vertical thin-disk balance, stacked relativistic FitTeD
+multi-epoch comparisons (including 2022 Chandra CI verification and inner-disk
+truncation tests), NR GW-recoil survival chains, VMS wind ceilings, host-cluster
+mass-ratio comparisons, and discovery-window consistency tests reported in
+SOLUTION.md and CHANGES.md.
 """
 
 import math
@@ -39,7 +43,7 @@ kappa_es = 0.34  # Solar-composition (X=0.7) electron-scattering opacity [cm^2/g
 mu_mol = 0.61    # Mean molecular weight for fully ionized solar gas
 
 print("=" * 78)
-print("PC-002297 VERIFICATION SUITE")
+print("PC-002297 VERIFICATION SUITE (REVISED)")
 print("=" * 78)
 
 # ===========================================================================
@@ -93,7 +97,7 @@ for label, arot in roche_cases:
     roche_res[arot] = (xl1, fL)
     print(f"  {label:48s}: x_L1={xl1:.4f}, beta_RLOF={fL:.4f} (rp/Rt<={1.0/fL:.3f})")
 
-# Verify Eggleton (1983) limit (0.49) and Ryu+20 (2001.03502 Eq. 17: R_hat_t = 2.1 Rt -> beta_min = 0.4762)
+# Verify Eggleton (1983) limit (0.49) and Ryu+20 (2001.03502 Eq. 17: R_hat_t = 2.1 r_t -> beta_min = 0.4762)
 assert abs(roche_res[1.0][1] - 0.4933) < 0.002
 assert 0.455 < roche_res[1.97][1] < 0.462
 assert 0.542 < roche_res[0.0][1] < 0.550
@@ -106,7 +110,7 @@ omega_f_n15 = 1.455
 Q_f_n15 = 0.491
 
 
-def pt77_log10_dE_over_Ebind(eta_val, omega_f=omega_f_n15, Q_f=Q_f_n15):
+def pt77_log10_dE_over_Ebind(eta_val, omega_f=omega_f_n15, Q_f=Q_f_n15, eps_scale=1.0):
     """Evaluate exact parabolic m=-2 quadrupole orbital integral K_{2,-2}(y) via
     analytic continuation along u = s + i*(1 - eps) below the order-4 pole u = +i,
     factoring out exp(-2*sqrt(2)*y/3) to avoid floating-point underflow.
@@ -114,7 +118,7 @@ def pt77_log10_dE_over_Ebind(eta_val, omega_f=omega_f_n15, Q_f=Q_f_n15):
     """
     y = omega_f * eta_val
     z = math.sqrt(2.0) * y
-    eps = min(0.5, 1.0 / math.sqrt(z))
+    eps = eps_scale * min(0.5, 1.0 / math.sqrt(z))
     s_max = 10.0 / math.sqrt(z)
     s = np.linspace(-s_max, s_max, 20001)
     u = s + 1j * (1.0 - eps)
@@ -129,12 +133,14 @@ def pt77_log10_dE_over_Ebind(eta_val, omega_f=omega_f_n15, Q_f=Q_f_n15):
     return log10_T2, log10_dE
 
 
-# Check contour independence at eta = 3.0 (eps vs 0.7*eps)
-_, chk1 = pt77_log10_dE_over_Ebind(3.0)
+# Verify contour independence at eta = 3.0
+_, chk1 = pt77_log10_dE_over_Ebind(3.0, eps_scale=1.0)
+_, chk2 = pt77_log10_dE_over_Ebind(3.0, eps_scale=0.7)
+assert abs(chk1 - chk2) < 1e-6
+
 M_bh_med = 10**4.5 * M_sun
 r_g_med = G * M_bh_med / c**2
-r_0_quoted = 2.8e13  # Yu, Mummery & Guolo (2026, 2609.38694) median r_0
-r_0_from_log = 10**3.8 * r_g_med
+r_0_quoted = 2.8e13  # Yu, Mummery & Guolo (2026, 2609.38694) quoted median r_0
 
 Rt_05 = 0.53 * R_sun * (M_bh_med / (0.5 * M_sun)) ** (1.0 / 3.0)
 Rt_10 = 1.00 * R_sun * (M_bh_med / (1.0 * M_sun)) ** (1.0 / 3.0)
@@ -146,9 +152,15 @@ eta_10_med = (rp_med / Rt_10) ** 1.5
 
 logT2_05, logdE_05 = pt77_log10_dE_over_Ebind(eta_05_med)
 logT2_10, logdE_10 = pt77_log10_dE_over_Ebind(eta_10_med)
-print(f"  HLX-1 median (r_0=2.8e13 cm, r_p=1.4e13 cm):")
-print(f"    0.5 Msun MS: Rt={Rt_05:.3e} cm, rp/Rt={rp_med/Rt_05:.2f}, beta={beta_05_med:.4f}, 2*beta^3={2*beta_05_med**3:.3e}, eta={eta_05_med:.2f}, log10(dE/Ebind)={logdE_05:.2f}")
-print(f"    1.0 Msun MS: Rt={Rt_10:.3e} cm, rp/Rt={rp_med/Rt_10:.2f}, beta={beta_10_med:.4f}, 2*beta^3={2*beta_10_med**3:.3e}, eta={eta_10_med:.2f}, log10(dE/Ebind)={logdE_10:.2f}")
+print("  HLX-1 median (r_0=2.8e13 cm, r_p=1.4e13 cm):")
+print(
+    f"    0.5 Msun MS: Rt={Rt_05:.3e} cm, rp/Rt={rp_med/Rt_05:.2f}, beta={beta_05_med:.4f}, "
+    f"2*beta^3={2*beta_05_med**3:.3e}, eta={eta_05_med:.2f}, log10(dE/Ebind)={logdE_05:.2f}"
+)
+print(
+    f"    1.0 Msun MS: Rt={Rt_10:.3e} cm, rp/Rt={rp_med/Rt_10:.2f}, beta={beta_10_med:.4f}, "
+    f"2*beta^3={2*beta_10_med**3:.3e}, eta={eta_10_med:.2f}, log10(dE/Ebind)={logdE_10:.2f}"
+)
 
 assert abs(beta_05_med - 0.1049) < 0.001
 assert abs(beta_10_med - 0.1571) < 0.001
@@ -156,15 +168,21 @@ assert 2 * beta_05_med**3 < 2.5e-3
 assert logdE_05 < -35.0
 assert logdE_10 < -19.0
 
-# Exact donor mean-density ceiling at r_0 = 2.8e13 cm, e = 0.971
+# Exact donor mean-density ceiling at r_0 = 2.8e13 cm, e = 0.9715
 e_hlx = 0.9715
 rp_hlx = r_0_quoted / (1.0 + e_hlx)
 rho_max_ryu = 3.0 * M_bh_med / (4.0 * np.pi * (beta_min_ryu * rp_hlx) ** 3)
 R_min_ryu = (rho_sun / rho_max_ryu) ** (1.0 / 3.0)
 rho_05_ms = 3.0 * (0.5 * M_sun) / (4.0 * np.pi * (0.53 * R_sun) ** 3)
-print(f"  Donor density ceiling (Ryu+20 beta_min=0.476, e=0.9715): rho_star <= {rho_max_ryu:.4f} g/cm^3 = {rho_max_ryu/rho_sun:.4f} rho_sun")
+print(
+    f"  Donor density ceiling (Ryu+20 beta_min=0.476, e=0.9715): "
+    f"rho_star <= {rho_max_ryu:.4f} g/cm^3 = {rho_max_ryu/rho_sun:.4f} rho_sun"
+)
 print(f"  Minimum donor radius: R_star >= {R_min_ryu:.2f} Rsun (M*/Msun)^(1/3)")
-print(f"  Density excess factor: 0.5 Msun MS = {rho_05_ms/rho_max_ryu:.1f}x; 1.0 Msun MS = {rho_sun/rho_max_ryu:.1f}x")
+print(
+    f"  Density excess factor: 0.5 Msun MS = {rho_05_ms/rho_max_ryu:.1f}x; "
+    f"1.0 Msun MS = {rho_sun/rho_max_ryu:.1f}x"
+)
 assert 0.047 < rho_max_ryu < 0.050
 assert 3.05 < R_min_ryu < 3.12
 assert rho_05_ms / rho_max_ryu > 95.0
@@ -180,11 +198,14 @@ sig_r = 0.30
 # Infer exact correlation rho from 2609.38694's published r_0 / R_t(1Msun) = 12 +8/-5
 sig_ratio_pub = 0.5 * (math.log10(20.0 / 12.0) + math.log10(12.0 / 7.0))
 rho_pub = (sig_ratio_pub**2 - sig_r**2 - (4.0 / 9.0) * sig_M**2) / ((4.0 / 3.0) * sig_M * sig_r)
-print(f"  Published 68% CI sigma[log10(r0/Rt)] = {sig_ratio_pub:.4f} -> inferred rho(logM, log r0/rg) = {rho_pub:.3f}")
+print(
+    f"  Published 68% CI sigma[log10(r0/Rt)] = {sig_ratio_pub:.4f} -> "
+    f"inferred rho(logM, log r0/rg) = {rho_pub:.3f}"
+)
 assert -0.75 < rho_pub < -0.65
 
 # Direct check from 2609.38694's published marginal posterior r_0 / R_t(1Msun) = 12 +8/-5
-mu_log_rat_pub = math.log10(12.0)  # 1.0792
+mu_log_rat_pub = math.log10(12.0)
 shift_05 = -math.log10(0.53 / (0.5 ** (1.0 / 3.0)))  # +0.1754 dex for 0.5 Msun (0.53 Rsun)
 print("  Direct from 2609.38694 published marginal r_0/R_t(1Msun) = 12 +8/-5 (no rho assumption):")
 direct_pub_z = {}
@@ -196,10 +217,12 @@ for e_val in [0.99, 0.97, 0.90, 0.70, 0.50]:
     p10_dir = float(stats.norm.sf(z10_dir))
     direct_pub_z[e_val] = (p05_dir, z05_dir, p10_dir, z10_dir)
     if e_val in (0.99, 0.97, 0.50):
-        print(f"    e={e_val:.2f}: 0.5 Msun P={p05_dir:.4f} ({z05_dir:.2f}sig) | 1.0 Msun P={p10_dir:.4f} ({z10_dir:.2f}sig)")
+        print(
+            f"    e={e_val:.2f}: 0.5 Msun P={p05_dir:.4f} ({z05_dir:.2f}sig) | "
+            f"1.0 Msun P={p10_dir:.4f} ({z10_dir:.2f}sig)"
+        )
 
-# 2D correlated Gaussian posterior from (log M = 4.5+-0.2, log(r0/rg) = 3.8+-0.3):
-# Exact analytical linear-Gaussian z-score cross-checked against 100,000 MC draws
+# 2D correlated Gaussian posterior from (log M = 4.5+-0.2, log(r0/rg) = 3.8+-0.3)
 rng = np.random.default_rng(20261227)
 N_mc = 100000
 post_table = {}
@@ -228,9 +251,11 @@ for rho_val in [-0.70, -0.50, 0.00]:
         assert abs(p10_mc - p10_ex) < 4.0 * math.sqrt(max(p10_ex * (1.0 - p10_ex), 1e-6) / N_mc) + 1e-4
         post_table[(rho_val, e_val)] = (p05_ex, z05_ex, p10_ex, z10_ex)
         if e_val in (0.99, 0.97, 0.50):
-            print(f"    e={e_val:.2f}: 0.5 Msun P={p05_ex:.4f} (MC {p05_mc:.4f}, {z05_ex:.2f}sig) | 1.0 Msun P={p10_ex:.4f} (MC {p10_mc:.4f}, {z10_ex:.2f}sig)")
+            print(
+                f"    e={e_val:.2f}: 0.5 Msun P={p05_ex:.4f} (MC {p05_mc:.4f}, {z05_ex:.2f}sig) | "
+                f"1.0 Msun P={p10_ex:.4f} (MC {p10_mc:.4f}, {z10_ex:.2f}sig)"
+            )
 
-# Assert strong exclusion of 0.5 Msun MS donor under both direct marginal and 2D correlated posterior
 assert direct_pub_z[0.97][1] > 2.75 and direct_pub_z[0.50][1] > 3.30
 assert post_table[(-0.70, 0.99)][1] > 2.95
 assert post_table[(-0.70, 0.97)][1] > 2.98
@@ -239,9 +264,10 @@ assert post_table[(-0.70, 0.97)][3] > 2.20
 assert post_table[(0.00, 0.99)][1] > 2.05
 
 # ===========================================================================
-# SECTION 3: Orbital Energy Jumps, GR Precession & Peters (1964) GW Drift
+# SECTION 3: Evolved-Donor Orbital-Energy Normalization, Timing Escape-Hatch
+#            Tests (arXiv:2609.38694 Sec. 4.3), GR Precession & GW Drift
 # ===========================================================================
-print("\n[3] HLX-1 Orbital Energy Jumps, GR Apsidal Precession & GW Drift")
+print("\n[3] Orbital-Energy Normalization, Sec. 4.3 Escape-Hatch Tests, GR Precession & GW Drift")
 
 # Peak MJDs: E2-E7 from Yan+15 Table 3 (1508.03155); E8 from Soria+26 Table 1 (2607.26137:
 # 2018-10-30 MJD 58422.0 is +553 d and 2022-05-22 MJD 59721.7 is +1853 d -> peak MJD 57869)
@@ -255,18 +281,53 @@ deps = np.diff(eps_orb)
 ebind_05ms = G * (0.5 * M_sun) / (0.53 * R_sun)
 ebind_sg35 = G * (1.0 * M_sun) / (3.5 * R_sun)
 ebind_rg10 = G * (1.0 * M_sun) / (10.0 * R_sun)
+scale_sg_vs_ms = ebind_05ms / ebind_sg35
+scale_rg_vs_ms = ebind_05ms / ebind_rg10
 
 print(f"  Intervals (E2->E8, d): {[float(x) for x in P_days]}")
 print(f"  Semi-major axes (AU):  {[round(float(x), 2) for x in (a_orb/AU)]}")
 print(f"  Eccentricities:        {[round(float(x), 4) for x in e_seq]}")
 print(f"  Delta eps_orb (1e14 erg/g): {[round(float(x), 3) for x in (deps/1e14)]}")
-print(f"  Delta eps / (GM*/R*) [0.5Msun MS]:       {[round(float(x), 3) for x in (deps/ebind_05ms)]}")
-print(f"  Delta eps / (GM*/R*) [1Msun 3.5Rsun SG]: {[round(float(x), 3) for x in (deps/ebind_sg35)]}")
-print(f"  Delta eps / (GM*/R*) [1Msun 10Rsun RGB]: {[round(float(x), 3) for x in (deps/ebind_rg10)]}")
+print(f"  Binding-energy reduction vs 0.5Msun MS: 3.5Rsun SG = {scale_sg_vs_ms:.2f}x, 10Rsun RGB = {scale_rg_vs_ms:.2f}x")
+print(f"  Delta eps / (GM*/R*) [0.5Msun MS (cf. Yu+26 Fig. 9)]: {[round(float(x), 3) for x in (deps/ebind_05ms)]}")
+print(f"  Delta eps / (GM*/R*) [1Msun 3.5Rsun SG]:              {[round(float(x), 3) for x in (deps/ebind_sg35)]}")
+print(f"  Delta eps / (GM*/R*) [1Msun 10Rsun RGB]:              {[round(float(x), 3) for x in (deps/ebind_rg10)]}")
 
 assert abs(deps[-1] / ebind_sg35 - 2.051) < 0.01
 assert abs(deps[-2] / ebind_sg35 - 0.719) < 0.01
 assert abs(deps[-1] / ebind_rg10 - 5.859) < 0.02
+
+# Quantitative tests of Yu+26 Sec. 4.3 escape hatches:
+# (a) Missed / failed-disk pericenter return between E7 and E8
+P_missed_eq = np.array([386.0, 346.0, 386.0, 408.0, 474.0, 404.5, 404.5])
+a_missed = (G * M_bh_med * (P_missed_eq * day) ** 2 / (4.0 * np.pi**2)) ** (1.0 / 3.0)
+eps_missed = -G * M_bh_med / (2.0 * a_missed)
+deps_missed_step = float(eps_missed[5] - eps_missed[4])  # 474 d -> 404.5 d contraction
+mono_deficit_d = 2.0 * P_days[-2] - P_days[-1]  # 2*474 - 809 = 139 d
+print(
+    f"  Sec. 4.3 Escape Hatch A (missed return in E7->E8): 2*P(E6->E7) = {2*P_days[-2]:.0f} d > 809 d "
+    f"(deficit = {mono_deficit_d:.0f} d)"
+)
+print(
+    f"    Equal split (404.5 d): Delta eps(474->404.5 d) = {deps_missed_step/1e14:+.3f}e14 erg/g -> "
+    f"{deps_missed_step/ebind_05ms:+.3f} (0.5Msun MS), {deps_missed_step/ebind_sg35:+.3f} (3.5Rsun SG), "
+    f"{deps_missed_step/ebind_rg10:+.3f} (10Rsun RGB)"
+)
+assert mono_deficit_d == 139.0
+assert deps_missed_step < -4.0e14
+assert abs(deps_missed_step / ebind_sg35 - (-0.763)) < 0.01
+
+# (b) Varying disk-formation delay tau_form (Eq. 24 of 2609.38694) at constant P_orb
+for P_const in [380.0, 386.0]:
+    dtau = P_days - P_const
+    cum_tau = np.cumsum(dtau)
+    drift_E4_E8 = float(cum_tau[-1] - cum_tau[1])
+    print(
+        f"  Sec. 4.3 Escape Hatch B (constant P_orb={P_const:.0f} d): "
+        f"step dtau={[int(x) for x in dtau]} d, E4->E8 cumulative drift = {drift_E4_E8:+.0f} d ({drift_E4_E8/P_const:.2f} P_orb)"
+    )
+    if P_const == 380.0:
+        assert abs(drift_E4_E8 - 557.0) < 1e-6
 
 # GR apsidal precession per orbit & stream self-intersection radius R_SI
 dphi_gr = 6.0 * np.pi * G * M_bh_med / (c**2 * rp_med * (1.0 + e_seq[0]))
@@ -278,7 +339,7 @@ print(f"  (1/8)*dphi^2 = {0.125*dphi_gr**2:.3e} << 1-e = {one_minus_e:.4f} -> R_
 assert 0.125 * dphi_gr**2 < 1e-4 * one_minus_e
 assert R_SI / r_ap > 0.9999
 
-# Peters (1964) GW period drift (negative, opposite sign to observed lengthening)
+# Peters (1964) GW period drift
 P_ref = 380.0 * day
 a_ref = (G * M_bh_med * P_ref**2 / (4.0 * np.pi**2)) ** (1.0 / 3.0)
 e_ref = 1.0 - rp_med / a_ref
@@ -290,9 +351,9 @@ print(f"  Peters (1964) GW drift (1Msun, P=380d, e={e_ref:.4f}): dP/dt={dP_dt_gw
 assert dP_dt_gw < 0.0 and abs(dP_orb_gw_d) < 1e-7
 
 # ===========================================================================
-# SECTION 4: Exact FitTeD Thin-Disk Viscous-Timescale Inconsistency
+# SECTION 4: Exact FitTeD Thin-Disk Viscous-Timescale Inconsistency (Soft State)
 # ===========================================================================
-print("\n[4] Exact FitTeD Viscous-Timescale Inconsistency & Vertical Structure at r_0")
+print("\n[4] Exact FitTeD Soft-State Viscous-Timescale Inconsistency & Vertical Structure")
 
 
 def solve_ss_vertical(M_bh_g, r_cm, Sigma, Teff):
@@ -340,13 +401,15 @@ for alpha_ss in [0.1, 0.3]:
     Tc, HR, Pr, kap = solve_ss_vertical(M_bh_med, r_0_quoted, Sig_ss, Teff_edd_r0)
     tv_ss_d = (4.0 / 27.0) / (alpha_ss * HR**2 * Omega_r0) / day
     ss_steady[alpha_ss] = (Sig_ss, Tc, HR, Pr, kap, tv_ss_d)
-    print(f"  Steady SS (alpha={alpha_ss:.1f}, Mdot_Edd) at r0=6000 rg: Sigma={Sig_ss:.0f} g/cm^2, Tc={Tc:.0f} K, H/R={HR:.4f}, Pgas/Prad={Pr:.2f}, t_visc={tv_ss_d:.0f} d ({tv_ss_d/365.25:.1f} yr)")
+    print(
+        f"  Steady SS (alpha={alpha_ss:.1f}, Mdot_Edd) at r0=6000 rg: "
+        f"Sigma={Sig_ss:.0f} g/cm^2, Tc={Tc:.0f} K, H/R={HR:.4f}, Pgas/Prad={Pr:.2f}, "
+        f"t_visc={tv_ss_d:.0f} d ({tv_ss_d/365.25:.1f} yr)"
+    )
 
-assert ss_steady[0.1][3] > 1.2 and ss_steady[0.3][3] > 1.2  # P_gas > P_rad at 6000 r_g
+assert ss_steady[0.1][3] > 1.2 and ss_steady[0.3][3] > 1.2
 assert ss_steady[0.1][5] > 7000.0 and ss_steady[0.3][5] > 2800.0
 
-# Check actual FitTeD epochs E2, E3, E4, E8 at r_0 = 2.8e13 cm
-# Using both Eddington T_eff(r_0)=12013 K and actual FitTeD T_eff(r_0)=10501 K (from Section 5 below)
 ep_visc_checks = [
     ("E2", 26.54, -3.24, 10800.0),
     ("E3", 32.83, -3.35, 10501.0),
@@ -359,18 +422,23 @@ for name, tv, logMd, Teff_loc in ep_visc_checks:
     aHR2 = (4.0 / 27.0) / (Omega_r0 * tv * day)
     alpha_req = aHR2 / HR**2
     HR_req_03 = math.sqrt(aHR2 / 0.3)
-    print(f"  {name} (t_visc={tv:5.2f}d, Teff={Teff_loc:5.0f}K): Sigma={Sig:5.1f}, Tc={Tc:5.0f}K, H/R={HR:.4f}, Pgas/Prad={Pr:.2f}, alpha_req={alpha_req:6.1f}, H/R_req(a=0.3)={HR_req_03:.3f}")
+    print(
+        f"  {name} (t_visc={tv:5.2f}d, Teff={Teff_loc:5.0f}K): Sigma={Sig:5.1f}, Tc={Tc:5.0f}K, "
+        f"H/R={HR:.4f}, Pgas/Prad={Pr:.2f}, alpha_req={alpha_req:6.1f}, H/R_req(a=0.3)={HR_req_03:.3f}"
+    )
     assert alpha_req > 65.0
     assert HR_req_03 > 0.11
 
-# Stress-index mu sensitivity for E3 (t_visc=32.83 d, H/R=0.0073)
 print("  FitTeD stress-index mu sensitivity (E3, H/R=0.0073):")
 for mu_s in [-0.5, 0.0, 0.1, 0.25, 0.5]:
     fac = 4.0 / (3.0 * (3.0 - 2.0 * mu_s) ** 2)
     aHR2 = fac / (Omega_r0 * 32.83 * day)
     alpha_mu = aHR2 / 0.0073**2
     HR_mu = math.sqrt(aHR2 / 0.3)
-    print(f"    mu={mu_s:+.2f}: fac={fac:.4f}, alpha(H/R)^2={aHR2:.4e}, alpha_req={alpha_mu:6.1f}, H/R_req(a=0.3)={HR_mu:.3f}")
+    print(
+        f"    mu={mu_s:+.2f}: fac={fac:.4f}, alpha(H/R)^2={aHR2:.4e}, "
+        f"alpha_req={alpha_mu:6.1f}, H/R_req(a=0.3)={HR_mu:.3f}"
+    )
     assert alpha_mu > 35.0
 
 # Full 2D posterior propagation of alpha_req (rho=-0.70, conservative isothermal T_c=1e5 K + rad pressure)
@@ -382,7 +450,6 @@ tv_sv = np.maximum(rng.normal(27.0, 6.0, size=50000), 5.0) * day
 Om_sv = np.sqrt(G * M_sv / r0_sv**3)
 vK_sv = np.sqrt(G * M_sv / r0_sv)
 aHR2_sv = (4.0 / 27.0) / (Om_sv * tv_sv)
-# Conservative upper limit on thin-disk H/R: T_c = 1e5 K (3.4x hotter than actual 29,000 K!) + Eddington rad pressure
 cs_1e5 = math.sqrt(k_B * 1e5 / (mu_mol * m_p))
 HR_rad_sv = 15.0 * (G * M_sv / c**2) / r0_sv
 HR_cons_sv = np.hypot(cs_1e5 / vK_sv, HR_rad_sv)
@@ -392,20 +459,27 @@ p_alpha_gt1 = float(np.mean(alpha_post > 1.0))
 p_alpha_gt03 = float(np.mean(alpha_post > 0.3))
 a16, a50, a84 = np.percentile(alpha_post, [16, 50, 84])
 h16, h50, h84 = np.percentile(HR_req_post, [16, 50, 84])
-print(f"  2D Posterior propagation (N=50k, rho=-0.70, conservative Tc=1e5 K):")
-print(f"    alpha_req = {a50:.1f} (+{a84-a50:.1f}/-{a50-a16:.1f}), P(alpha>1)={p_alpha_gt1:.4f}, P(alpha>0.3)={p_alpha_gt03:.4f}")
-print(f"    H/R_req(a=0.3) = {h50:.3f} (+{h84-h50:.3f}/-{h50-h16:.3f}), P(H/R_req>0.1)={float(np.mean(HR_req_post>0.1)):.4f}")
+print("  2D Posterior propagation (N=50k, rho=-0.70, conservative Tc=1e5 K):")
+print(
+    f"    alpha_req = {a50:.1f} (+{a84-a50:.1f}/-{a50-a16:.1f}), "
+    f"P(alpha>1)={p_alpha_gt1:.4f}, P(alpha>0.3)={p_alpha_gt03:.4f}"
+)
+print(
+    f"    H/R_req(a=0.3) = {h50:.3f} (+{h84-h50:.3f}/-{h50-h16:.3f}), "
+    f"P(H/R_req>0.1)={float(np.mean(HR_req_post>0.1)):.4f}"
+)
 assert p_alpha_gt1 > 0.998
 assert p_alpha_gt03 > 0.999
 
 # ===========================================================================
-# SECTION 5: Exact Stacked FitTeD Model vs Soria+26 (2607.26137) 2010-2022 HST+Chandra
+# SECTION 5: Stacked FitTeD Disk vs Soria+26 (2607.26137) 2010-2022 HST+Chandra
+#            (2022 Chandra CI Check + Conditional Low-State UV & Truncation Test)
 # ===========================================================================
-print("\n[5] Stacked FitTeD Relativistic Disk vs Soria+26 5-Epoch HST + 2022 Chandra")
+print("\n[5] Stacked FitTeD Disk vs Soria+26 5-Epoch HST + 2022 Chandra (Conditional Low-State Test)")
 
 
 def ccm89_k(lam_A, R_V=3.1):
-    """Exact Cardelli, Clayton & Mathis (1989) extinction law k(lambda) = A(lambda)/E(B-V)."""
+    """Cardelli, Clayton & Mathis (1989) extinction law k(lambda) = A(lambda)/E(B-V)."""
     x = 1e4 / np.asarray(lam_A, dtype=float)
     a = np.zeros_like(x)
     b = np.zeros_like(x)
@@ -432,7 +506,7 @@ def ccm89_k(lam_A, R_V=3.1):
 
 
 def calzetti00_k(lam_A, R_V=4.05):
-    """Exact Calzetti et al. (2000) attenuation law k(lambda)."""
+    """Calzetti et al. (2000) attenuation law k(lambda)."""
     lam_um = np.asarray(lam_A, dtype=float) * 1e-4
     k = np.zeros_like(lam_um)
     m1 = lam_um < 0.63
@@ -496,7 +570,6 @@ def fitted_sigma_and_T4(dt_days, M_d_Msun, t_visc_days):
     return Sig, np.maximum(T4, 0.0)
 
 
-# Verify exact Green's function mass conservation at t = 1 day
 Sig_chk, _ = fitted_sigma_and_T4(1.0, 10 ** (-3.35), 32.83)
 mass_ratio_chk = float(np.trapezoid(2.0 * np.pi * r_grid * Sig_chk, r_grid) / (10 ** (-3.35) * M_sun))
 print(f"  FitTeD Green's function mass conservation check (t=1 d): ratio = {mass_ratio_chk:.6f}")
@@ -529,12 +602,13 @@ epochs_E2_E8 = [
 ]
 epochs_E0_E8 = [(53315.0, -3.24, 26.54), (54760.0, -3.24, 26.54)] + epochs_E2_E8
 
+# Soria+26 Table 1 HST photometry (exact MJDs; 2010 F140LP at 55452.28, F300X at 55462.60)
 hst_obs = [
-    ("2010", 55462.6, 24.34, 0.08, 24.01, 0.02),
-    ("2012", 56250.8, 24.75, 0.08, 24.63, 0.02),
-    ("2013", 56478.9, 25.79, 0.08, 25.52, 0.02),
-    ("2018", 58422.0, 25.93, 0.08, 25.79, 0.02),
-    ("2022", 59721.7, 26.00, 0.08, 26.00, 0.02),
+    ("2010", 55462.60, 55452.28, 24.34, 0.08, 24.01, 0.02),
+    ("2012", 56250.76, 56250.66, 24.75, 0.08, 24.63, 0.02),
+    ("2013", 56478.80, 56478.14, 25.79, 0.08, 25.52, 0.02),
+    ("2018", 58422.00, 58421.92, 25.93, 0.08, 25.79, 0.02),
+    ("2022", 59721.64, 59721.58, 26.00, 0.08, 26.00, 0.02),
 ]
 
 d_L_98 = 98.0 * Mpc
@@ -546,72 +620,150 @@ def ab_to_nuLnu(m_ab, lam_A, A_lam):
     return 4.0 * np.pi * d_L_98**2 * nu_obs * f_nu
 
 
+def stacked_T(mjd, ep_list=epochs_E2_E8):
+    T4 = np.zeros_like(r_grid)
+    for t0_e, lMd, tv in ep_list:
+        if mjd > t0_e:
+            _, t4_e = fitted_sigma_and_T4(mjd - t0_e, 10.0**lMd, tv)
+            T4 += t4_e
+    return T4**0.25
+
+
 nu140 = c / (lams_rest[0] * 1e-8)
 nu300 = c / (lams_rest[1] * 1e-8)
 E_X_grid = np.geomspace(0.3, 10.0, 60)
 nu_X_grid = E_X_grid * keV_erg / h_P
+E_hard_grid = np.geomspace(1.0, 10.0, 40)
+nu_hard_grid = E_hard_grid * keV_erg / h_P
 
 mod_results = {}
-for epname, mjd, m140, e140, m300, e300 in hst_obs:
-    T4 = np.zeros_like(r_grid)
-    for t0_e, lMd, tv in epochs_E2_E8:
-        if mjd > t0_e:
-            _, t4_e = fitted_sigma_and_T4(mjd - t0_e, 10.0**lMd, tv)
-            T4 += t4_e
-    T = T4**0.25
+for epname, mjd_ref, mjd_140, m140, e140, m300, e300 in hst_obs:
+    T = stacked_T(mjd_ref)
     fc = f_col_done(T)
+    L_bol = float(2.0 * np.trapezoid(sigma_SB * T**4 * 2.0 * np.pi * r_grid, r_grid))
+    kT_peak = float(np.max(fc * T) * k_B / keV_erg)
     mod140 = float(nu140 * 4 * np.pi * cos_i * np.trapezoid(B_nu(nu140, fc * T) * fc ** (-4) * 2 * np.pi * r_grid, r_grid))
     mod300 = float(nu300 * 4 * np.pi * cos_i * np.trapezoid(B_nu(nu300, fc * T) * fc ** (-4) * 2 * np.pi * r_grid, r_grid))
+    # Exact-MJD F140LP (relevant for 2010: MJD 55452.28 vs 55462.60)
+    T_140 = stacked_T(mjd_140)
+    fc_140 = f_col_done(T_140)
+    mod140_ex = float(nu140 * 4 * np.pi * cos_i * np.trapezoid(B_nu(nu140, fc_140 * T_140) * fc_140 ** (-4) * 2 * np.pi * r_grid, r_grid))
     Lnu_X = np.array([4 * np.pi * cos_i * np.trapezoid(B_nu(nu, fc * T) * fc ** (-4) * 2 * np.pi * r_grid, r_grid) for nu in nu_X_grid])
     Lx_mod = float(np.trapezoid(Lnu_X, nu_X_grid))
+    Lnu_hard = np.array([4 * np.pi * cos_i * np.trapezoid(B_nu(nu, fc * T) * fc ** (-4) * 2 * np.pi * r_grid, r_grid) for nu in nu_hard_grid])
+    Lhard_mod = float(np.trapezoid(Lnu_hard, nu_hard_grid))
     T_at_r0 = float(np.interp(r_0_ft, r_grid, T))
     r_10k = float(r_grid[T > 1e4][-1]) if np.any(T > 1e4) else 0.0
     obs140_yu = ab_to_nuLnu(m140, lams_hst[0], A_yu26[0])
     obs300_yu = ab_to_nuLnu(m300, lams_hst[1], A_yu26[1])
     obs140_so = ab_to_nuLnu(m140, lams_hst[0], A_soria26[0])
-    mod_results[epname] = (Lx_mod, mod140, obs140_yu, mod300, obs300_yu, obs140_so, T_at_r0, r_10k)
+    mod_results[epname] = {
+        "Lx": Lx_mod,
+        "Lhard": Lhard_mod,
+        "Lbol_Edd": L_bol / L_Edd_med,
+        "kT_peak": kT_peak,
+        "mod140": mod140,
+        "mod140_ex": mod140_ex,
+        "obs140_yu": obs140_yu,
+        "mod300": mod300,
+        "obs300_yu": obs300_yu,
+        "obs140_so": obs140_so,
+        "T_r0": T_at_r0,
+        "r_10k": r_10k,
+    }
     print(
-        f"  {epname}: Lx_mod={Lx_mod:.2e} | F140 mod={mod140:.2e}, obs(Yu)={obs140_yu:.2e} (obs/mod={obs140_yu/mod140:.2f}, Soria={obs140_so/mod140:.2f}) | "
+        f"  {epname}: Lbol/LEdd={L_bol/L_Edd_med:.4f}, kTmax={kT_peak:.3f} keV, Lx={Lx_mod:.2e} | "
+        f"F140 mod={mod140:.2e}, obs(Yu)={obs140_yu:.2e} (obs/mod={obs140_yu/mod140:.2f}, Soria={obs140_so/mod140:.2f}) | "
         f"F140/F300 mod={mod140/mod300:.2f}, obs={obs140_yu/obs300_yu:.2f} | T(r0)={T_at_r0:.0f}K | R(T>1e4)={r_10k:.2e}"
     )
 
+# Exact 2010 split-MJD check (F140LP on MJD 55452.28 vs F300X on MJD 55462.60)
+r2010 = mod_results["2010"]
+print(
+    f"  2010 exact Table 1 MJD split (55452.28 / 55462.60): "
+    f"F140 mod={r2010['mod140_ex']:.2e} (obs/mod={r2010['obs140_yu']/r2010['mod140_ex']:.2f}), "
+    f"F140/F300 mod={r2010['mod140_ex']/r2010['mod300']:.2f} vs obs={r2010['obs140_yu']/r2010['obs300_yu']:.2f}"
+)
+
+# 2022 Chandra X-ray comparison against ALL THREE published Soria+26 low-N_H 90% CIs
+Lx_22 = mod_results["2022"]["Lx"]
+Lhard_22 = mod_results["2022"]["Lhard"]
+hard_frac_22 = Lhard_22 / Lx_22
+print("  2022 Chandra X-ray comparison (Soria+26 Sec. 3.2, 90% CI):")
+print(f"    Stacked FitTeD L_X(0.3-10 keV) = {Lx_22:.2e} erg/s (kT_col,max={mod_results['2022']['kT_peak']:.3f} keV, 1-10 keV frac={hard_frac_22:.4f})")
+print(f"    vs diskbb:    6.9 (+6.1/-3.5) e39 -> [3.40e39, 1.30e40] erg/s -> INSIDE 90% CI")
+print(f"    vs power-law: 8.6 (+8.4/-3.9) e39 -> [4.70e39, 1.70e40] erg/s -> INSIDE 90% CI")
+print(f"    vs blackbody: 4.9 (+5.1/-2.3) e39 -> [2.60e39, 1.00e40] erg/s -> {Lx_22/1.00e40:.2f}x upper bound (no demonstrated X-ray over-prediction)")
+assert 3.4e39 <= Lx_22 <= 1.30e40
+assert 4.7e39 <= Lx_22 <= 1.70e40
+assert 1.00 < Lx_22 / 1.00e40 < 1.10
+assert hard_frac_22 < 1e-3  # Ultrasoft thermal disk vs hard 2022 Chandra spectrum
+
 # Also check including 2004+2008 pre-E2 disks for 2022
-T4_22_ext = np.zeros_like(r_grid)
-for t0_e, lMd, tv in epochs_E0_E8:
-    _, t4_e = fitted_sigma_and_T4(59721.7 - t0_e, 10.0**lMd, tv)
-    T4_22_ext += t4_e
-T_22e = T4_22_ext**0.25
+T_22e = stacked_T(59721.64, epochs_E0_E8)
 fc_22e = f_col_done(T_22e)
 mod140_22_ext = float(nu140 * 4 * np.pi * cos_i * np.trapezoid(B_nu(nu140, fc_22e * T_22e) * fc_22e ** (-4) * 2 * np.pi * r_grid, r_grid))
-print(f"  2022 F140LP including 2004+2008 disks: mod={mod140_22_ext:.2e}, obs(Yu)/mod={mod_results['2022'][2]/mod140_22_ext:.2f}")
+print(f"  2022 F140LP including 2004+2008 disks: mod={mod140_22_ext:.2e}, obs(Yu)/mod={mod_results['2022']['obs140_yu']/mod140_22_ext:.2f}")
 
 # Extinction- & distance-independent color evolution Delta(m_F140LP - m_F300X) from 2010 -> 2022
-dcol_obs = (26.00 - 26.00) - (24.34 - 24.01)  # -0.33 mag (bluing)
+r2022 = mod_results["2022"]
+dcol_obs = (26.00 - 26.00) - (24.34 - 24.01)  # -0.330 mag (bluing)
 sig_dcol_obs = math.sqrt(0.08**2 + 0.02**2 + 0.08**2 + 0.02**2)  # 0.1166 mag
-dcol_mod = -2.5 * math.log10((mod_results["2022"][1] / mod_results["2022"][3]) / (mod_results["2010"][1] / mod_results["2010"][3]))
-z_dcol = abs(dcol_obs - dcol_mod) / sig_dcol_obs
-print(f"  Color evolution 2010->2022 Delta(m_F140-m_F300): obs={dcol_obs:+.3f}+/-{sig_dcol_obs:.3f} mag (bluing) vs FitTeD={dcol_mod:+.3f} mag (reddening) -> {z_dcol:.2f} sigma discrepancy")
+dcol_mod_same = -2.5 * math.log10((r2022["mod140"] / r2022["mod300"]) / (r2010["mod140"] / r2010["mod300"]))
+dcol_mod_split = -2.5 * math.log10((r2022["mod140_ex"] / r2022["mod300"]) / (r2010["mod140_ex"] / r2010["mod300"]))
+z_dcol_same = abs(dcol_obs - dcol_mod_same) / sig_dcol_obs
+z_dcol_split = abs(dcol_obs - dcol_mod_split) / sig_dcol_obs
+print(
+    f"  Color evolution 2010->2022 Delta(m_F140-m_F300) [conditional on low-state outer-disk extrapolation]:\n"
+    f"    obs = {dcol_obs:+.3f}+/-{sig_dcol_obs:.3f} mag (bluing)\n"
+    f"    FitTeD (simultaneous 2010 MJD 55462.6) = {dcol_mod_same:+.3f} mag (reddening, {z_dcol_same:.2f} sigma)\n"
+    f"    FitTeD (exact Table 1 split 2010 MJDs) = {dcol_mod_split:+.3f} mag (reddening, {z_dcol_split:.2f} sigma)"
+)
 
-# Check constant old-cluster blackbody from Soria+26 Table 3 (T_bb,c=4720 K, R_bb,c=8.49e13 cm, L_bb,c=2.55e39 erg/s)
+# Constant old-cluster blackbody from Soria+26 Table 3 (T_bb,c=4720 K, R_bb,c=8.49e13 cm)
 T_cl_old = 4720.0
 R_cl_old = 8.49e13
 cl140 = float(nu140 * 4.0 * np.pi**2 * R_cl_old**2 * B_nu(nu140, np.array([T_cl_old]))[0])
 cl300 = float(nu300 * 4.0 * np.pi**2 * R_cl_old**2 * B_nu(nu300, np.array([T_cl_old]))[0])
-frac_cl_140 = cl140 / mod_results["2022"][2]
-frac_cl_300 = cl300 / mod_results["2022"][4]
-dcol_mod_with_cl = -2.5 * math.log10(((mod_results["2022"][1] + cl140) / (mod_results["2022"][3] + cl300)) / ((mod_results["2010"][1] + cl140) / (mod_results["2010"][3] + cl300)))
-z_dcol_with_cl = abs(dcol_obs - dcol_mod_with_cl) / sig_dcol_obs
-print(f"  Old 4720 K cluster contribution in 2022: F140LP={frac_cl_140:.2e}, F300X={100*frac_cl_300:.2f}% -> disk+cluster color shift={dcol_mod_with_cl:+.3f} mag ({z_dcol_with_cl:.2f} sigma)")
+frac_cl_140 = cl140 / r2022["obs140_yu"]
+frac_cl_300 = cl300 / r2022["obs300_yu"]
+dcol_cl_same = -2.5 * math.log10(((r2022["mod140"] + cl140) / (r2022["mod300"] + cl300)) / ((r2010["mod140"] + cl140) / (r2010["mod300"] + cl300)))
+dcol_cl_split = -2.5 * math.log10(((r2022["mod140_ex"] + cl140) / (r2022["mod300"] + cl300)) / ((r2010["mod140_ex"] + cl140) / (r2010["mod300"] + cl300)))
+z_cl_same = abs(dcol_obs - dcol_cl_same) / sig_dcol_obs
+z_cl_split = abs(dcol_obs - dcol_cl_split) / sig_dcol_obs
+print(
+    f"  Old 4720 K cluster contribution in 2022: F140LP={frac_cl_140:.2e}, F300X={100*frac_cl_300:.2f}%\n"
+    f"    disk+cluster shift: {dcol_cl_same:+.3f} mag ({z_cl_same:.2f} sig, same MJD) | {dcol_cl_split:+.3f} mag ({z_cl_split:.2f} sig, split MJD)"
+)
 
-assert abs(mod_results["2010"][2] / mod_results["2010"][1] - 1.04) < 0.05
-assert abs(mod_results["2010"][4] / mod_results["2010"][3] - 0.98) < 0.05
-assert mod_results["2022"][2] / mod_results["2022"][1] > 2.45
-assert mod_results["2022"][5] / mod_results["2022"][1] > 2.75
-assert mod_results["2022"][2] / mod140_22_ext > 2.10
-assert dcol_obs < -0.30 and dcol_mod > +0.09 and z_dcol > 3.5
-assert frac_cl_140 < 1e-5 and frac_cl_300 < 0.05 and z_dcol_with_cl > 3.7
-assert mod_results["2022"][6] < 5000.0  # T(r0) drops below H-ionization (~6500 K)
-assert mod_results["2022"][0] > 8.6e39  # Exceeds 2022 Chandra upper bound
+# Canonical low/hard-state inner-disk truncation test in 2022 (r_in = r_trunc)
+T22_prof = stacked_T(59721.64)
+fc22_prof = f_col_done(T22_prof)
+print("  2022 Low/Hard-State Inner-Disk Truncation Sensitivity (ADAF inside r_trunc):")
+prev_ratio = 0.0
+for rt_rg in [r_I / r_g_med, 50.0, 200.0, 500.0, 1000.0, 2000.0]:
+    mask = r_grid >= rt_rg * r_g_med
+    rg_m = r_grid[mask]
+    Tm = T22_prof[mask]
+    fcm = fc22_prof[mask]
+    m140_t = float(nu140 * 4 * np.pi * cos_i * np.trapezoid(B_nu(nu140, fcm * Tm) * fcm ** (-4) * 2 * np.pi * rg_m, rg_m))
+    m300_t = float(nu300 * 4 * np.pi * cos_i * np.trapezoid(B_nu(nu300, fcm * Tm) * fcm ** (-4) * 2 * np.pi * rg_m, rg_m))
+    ratio_t = r2022["obs140_yu"] / m140_t
+    dcol_t = -2.5 * math.log10((m140_t / m300_t) / (r2010["mod140"] / r2010["mod300"]))
+    z_t = abs(dcol_obs - dcol_t) / sig_dcol_obs
+    print(f"    r_trunc={rt_rg:6.1f} rg: F140={m140_t:.2e} (obs/mod={ratio_t:6.2f}x), dcol={dcol_t:+.3f} mag ({z_t:5.2f} sig)")
+    assert ratio_t >= prev_ratio  # Truncating the inner disk monotonically worsens the F140LP deficit
+    prev_ratio = ratio_t
+
+assert abs(r2010["obs140_yu"] / r2010["mod140"] - 1.04) < 0.05
+assert abs(r2010["obs300_yu"] / r2010["mod300"] - 0.98) < 0.05
+assert r2022["obs140_yu"] / r2022["mod140"] > 2.45
+assert r2022["obs140_so"] / r2022["mod140"] > 2.75
+assert r2022["obs140_yu"] / mod140_22_ext > 2.10
+assert dcol_obs < -0.30 and dcol_mod_same > +0.09 and z_dcol_same > 3.5
+assert dcol_mod_split > +0.17 and z_dcol_split > 4.3
+assert frac_cl_140 < 1e-5 and frac_cl_300 < 0.05 and z_cl_same > 3.9
+assert r2022["T_r0"] < 5000.0  # T(r0) drops below H-ionization (~6500 K)
 
 # ===========================================================================
 # SECTION 6: NR GW-Recoil Benchmarks & Hierarchical Merger Survival Chains
@@ -674,7 +826,6 @@ def nr_merger_step(m1, m2, s1_vec, s2_vec, Theta):
     return M_f, chi_f, vk
 
 
-# Standard NR benchmarks
 mf_b1, cf_b1, vk_b1 = nr_merger_step(1.0, 1.0, np.zeros(3), np.zeros(3), 0.0)
 mf_b2, cf_b2, vk_b2 = nr_merger_step(1.0, 0.36, np.zeros(3), np.zeros(3), 0.0)
 mf_b3, cf_b3, vk_b3 = nr_merger_step(1.0, 1.0, np.array([1.0, 0.0, 0.0]), np.array([-1.0, 0.0, 0.0]), 0.0)
@@ -736,7 +887,6 @@ assert chain_results["1G BH (30->1000 Msun)"][0][150] < 1e-3
 assert chain_results["Small seed (150->1000 Msun)"][0][100] < 1e-3
 assert chain_results["Runaway seed (500->3000 Msun)"][0][50] > 0.98
 
-# Cluster escape-speed mass requirement for unseeded NSC-level v_esc = 300 km/s
 for rh_pc in [1.0, 3.0]:
     M_cl_nsc = (300e5) ** 2 * (rh_pc * pc) / (2.0 * G) / M_sun
     print(f"  Cluster mass for v_esc=300 km/s at r_h={rh_pc:.1f} pc: M_cl = {M_cl_nsc:.2e} Msun")
@@ -750,7 +900,6 @@ m_bh_lowZ = np.where((m_imf >= 20) & (m_imf < 40), 0.5 * m_imf, np.where((m_imf 
 m_bh_sol = np.where((m_imf >= 20) & (m_imf <= 150), 10.0, 0.0)
 f_bh_lowZ = float(np.trapezoid(m_bh_lowZ * xi_imf, m_imf) / M_imf_tot)
 f_bh_sol = float(np.trapezoid(m_bh_sol * xi_imf, m_imf) / M_imf_tot)
-# Martinez+26 Eq. (20): <Delta_a> = -0.14*(1 - exp(-5*q)) -> for q<<1, |Delta_a| = 0.70*q -> N_enc/efold = 1/(0.70 q) = 1.43 M_bh/m2
 scour_per_efold = 1.0 / (0.14 * 5.0)
 print(f"  Kroupa IMF BH mass fraction: low-Z={100*f_bh_lowZ:.2f}%, solar-Z={100*f_bh_sol:.2f}%")
 print(f"  Martinez+26 Eq.(20) BH scouring rate per e-folding: dM_ej / d(ln 1/a) = {scour_per_efold:.2f} M_bh")
@@ -760,7 +909,7 @@ assert abs(scour_per_efold - 1.4286) < 0.001
 # ===========================================================================
 # SECTION 7: VMS Wind Ceiling (Vink 2018 / Rantala+26 Eq. 5) & MGG-11
 # ===========================================================================
-print("\n[7] VMS Wind Ceiling (Rantala+26 Eq. 5) Applied to MGG-11 & Class A HLXs")
+print("\n[7] VMS Wind Ceiling (Rantala+26 Eq. 5) Applied to MGG-11 & >=1e4 Msun Off-Nuclear Systems")
 
 
 def vink18_mdot(m_msun, Z_Zsun):
@@ -780,44 +929,35 @@ for Z_val in [0.01, 0.10, 0.25, 0.50, 1.00]:
     wind_caps[Z_val] = m_3myr
     print(f"  Z={Z_val:4.2f} Zsun: Vink (2018) t_wind=3 Myr evaporation mass = {m_3myr:6.0f} Msun")
 
-assert 5500 < wind_caps[0.01] < 6000  # Matches Rantala+26 ~6000 Msun ceiling at Z=0.01 Zsun
-assert 240 < wind_caps[1.00] < 275    # Solar Z (MGG-11): VMS evaporates before exceeding ~260 Msun (BH < 140 Msun)
+assert 5500 < wind_caps[0.01] < 6000
+assert 240 < wind_caps[1.00] < 275
 
-# ===========================================================================
-# SECTION 8: 12-Candidate C1-C4 Audit Matrix & PC-002297 Discovery Window
-# ===========================================================================
-print("\n[8] 12-Candidate C1-C4 Audit Matrix & PC-002297 Discovery Window")
-
-# Tuple: (Name, M_bh_Msun, M_cl_Msun, C1_offnuc_Xray, C2_IMBH_mass, C3_bound_companion, C4_nonnuclear_origin)
-candidates = [
-    ("ESO 243-49 HLX-1", 3.16e4, 3.5e6,  True,  True,  False, False),  # C3 refuted for MS rpTDE & unconfirmed; C4 stripped NSC (old cluster ~3-5e6 Msun)
-    ("3XMM J2150-05",    5.0e4,  2.0e7,  True,  True,  False, False),  # Single TDE; stripped NSC (10^(7.3+-0.3) Msun, Guolo 2026)
-    ("EP240222a",        7.7e4,  8.1e6,  True,  True,  False, False),  # Single TDE; dwarf satellite / stripped NSC (10^6.91 Msun, Jin+25)
-    ("NGC 6099 HLX-1",   1.0e4,  None,   False, False, False, False),  # No spec-z yet; blue counterpart disk-vs-cluster degenerate; TDE vs pTDE
-    ("AT2024tvd",        1.0e6,  None,   True,  False, False, False),  # Wandering SMBH (10^(6+-1) Msun); single TDE; stellar counterpart <10^7.6 Msun
-    ("NGC 5252 ULX-1",   3.0e5,  None,   True,  False, False, False),  # Stripped dwarf low-mass AGN (ISM-fed, 10^3.5 < M <= 2e6 Msun)
-    ("M82 X-1",          1.0e2,  3.5e5,  True,  False, False, False),  # L~T^-3/2 outflow; 60d=X-2; MGG-11 (3.5e5 Msun, Z=Zsun) wind-capped
-    ("NGC 2276-3c",      5.0e1,  None,   True,  False, False, False),  # VLBI jet unconfirmed; super-Edd ULX; no optical counterpart
-    ("4XMM J1605/J1616", 3.0e4,  None,   False, False, False, False),  # Soft/variable XMM HLXs lacking counterpart spec-z/mass/companion
-    ("Omega Centauri",   1.66e4, 3.5e6,  False, True,  False, False),  # X-ray/radio silent; stripped NSC (M_cl ~3.5e6 Msun, Goold+26)
-    ("M31 B023-G078",    9.1e4,  6.22e6, False, True,  False, False),  # Quiescent; stripped NSC (6.22e6 Msun, Pechetti+22)
-    ("GW190521/231123",  1.42e2, None,   False, True,  False, False),  # GW transients (142 Msun / 190-265 Msun); no X-ray/companion/host
+# Quantitative mass-ratio and runaway-ceiling comparison for >=1e4 Msun off-nuclear IMBH systems
+# with published host-cluster masses (separating X-ray transients from non-X-ray dynamical clusters)
+massive_offnuc_systems = [
+    ("X-ray",     "ESO 243-49 HLX-1", 3.162e4, 3.5e6),   # Yu+26 M_bh, Soria+26 5-10 Gyr cluster (~2-5e6 Msun, mid 3.5e6)
+    ("X-ray",     "3XMM J2150-05",    5.0e4,   2.0e7),   # Lin+18 M_bh (~5e4-1e5), Guolo 2026 M_cl=10^(7.3+-0.3)
+    ("X-ray",     "EP240222a",        7.7e4,   8.1e6),   # Jin+25 slimdisk M_bh=7.7+-4.0e4, host log M*=6.91
+    ("Dynamical", "Omega Centauri",   1.66e4,  3.5e6),   # Goold+26 M_bh,min=1.66e4, M_cl~3.5e6 (non-X-ray)
+    ("Dynamical", "M31 B023-G078",    9.1e4,   6.22e6),  # Pechetti+22 M_bh=9.1e4, M_cl=6.22e6 (non-X-ray)
 ]
+print("  Mass ratios M_bh/M_cl & excess over Rantala+26 6000 Msun low-Z runaway ceiling:")
+for kind, name, mbh, mcl in massive_offnuc_systems:
+    frac = mbh / mcl
+    exc_6k = mbh / 6000.0
+    exc_vink = mbh / wind_caps[0.01]
+    print(
+        f"    [{kind:9s}] {name:17s}: M_bh={mbh:.2e}, M_cl={mcl:.2e}, M_bh/M_cl={100*frac:.2f}%, "
+        f"M_bh/6000={exc_6k:4.1f}x (M_bh/5717={exc_vink:4.1f}x)"
+    )
+    assert mbh > 6000.0
 
-n_pass_all = sum(1 for row in candidates if all(row[3:]))
-print(f"  Candidates audited: {len(candidates)} | Simultaneously satisfying C1-C4: {n_pass_all}")
-assert len(candidates) == 12 and n_pass_all == 0
+# ===========================================================================
+# SECTION 8: Quantitative PC-002297 Discovery Window (Self-Consistent Feeding)
+# ===========================================================================
+print("\n[8] Quantitative PC-002297 Discovery Window (M_bh in [500, 6000] Msun)")
 
-# Verify mass fractions M_bh / M_cl for Class A + dynamical stripped nuclei vs runaway limit (~0.1%)
-for name, mbh, mcl, c1, c2, c3, c4 in candidates:
-    if mcl is not None and mbh >= 1e4:
-        frac = mbh / mcl
-        print(f"    {name:18s}: M_bh={mbh:.2e}, M_cl={mcl:.2e}, M_bh/M_cl={100*frac:.2f}% (runaway ceiling <= 6e3 Msun exceeded by {mbh/6000:.1f}x)")
-        assert mbh > 6000.0  # All confirmed >=1e4 Msun off-nuclear IMBHs exceed Rantala+26 6000 Msun runaway ceiling
-
-# Verify PC-002297 Discovery Window: M_bh in [500, 6000] Msun, radiative MS donor (M*=1.0 Msun >= 0.7 Msun, Bandopadhyay+25 stable!)
-# at physical Ryu+20 stripping depth beta=0.60 (r_p = 1.67 Rt < 2.1 Rt)
-print("  PC-002297 Discovery Window (M_bh in [500, 6000] Msun, radiative donor M*=1.0 Msun, beta=0.60):")
+print("  Channel 3b (radiative MS donor M*=1.0 Msun >= 0.7 Msun [Bandopadhyay+25 stable], beta=0.60):")
 for M_w in [500.0, 1500.0, 3000.0, 6000.0]:
     Mb = M_w * M_sun
     rg = G * Mb / c**2
@@ -826,35 +966,38 @@ for M_w in [500.0, 1500.0, 3000.0, 6000.0]:
     Rt_1 = R_sun * (Mb / M_sun) ** (1.0 / 3.0)
     rp_w = Rt_1 / 0.60
     r0_w = 2.0 * rp_w
-    # Peak inner disk color temperature at r_peak = (49/36)*6*rg, f_col = 1.7
     T_in_eff = (3.0 * G * Mb * Mdot_Edd / (8.0 * np.pi * sigma_SB * (6.0 * rg) ** 3) * 0.0566) ** 0.25
     kT_col = 1.7 * k_B * T_in_eff / keV_erg
-    # Self-consistent vertical thin-disk balance at r0_w with M_d = 1e-3 Msun
     Sig_w = 1e-3 * M_sun / (2.0 * np.pi * r0_w**2)
     Teff_w = (3.0 * G * Mb * Mdot_Edd / (8.0 * np.pi * sigma_SB * r0_w**3)) ** 0.25
     Tc_w, HR_w, Pr_w, kap_w = solve_ss_vertical(Mb, r0_w, Sig_w, Teff_w)
     Om_w = math.sqrt(G * Mb / r0_w**3)
     tv_01 = (4.0 / 27.0) / (0.1 * HR_w**2 * Om_w) / day
     tv_03 = (4.0 / 27.0) / (0.3 * HR_w**2 * Om_w) / day
-    print(f"    M={M_w:5.0f} Msun: L_Edd={L_Edd:.2e} erg/s, kT_in={kT_col:.2f} keV, r0={r0_w:.2e} cm, H/R={HR_w:.4f}, t_visc(a=0.1)={tv_01:5.1f} d, t_visc(a=0.3)={tv_03:5.1f} d")
+    print(
+        f"    M={M_w:5.0f} Msun: L_Edd={L_Edd:.2e} erg/s, kT_in={kT_col:.2f} keV, r0={r0_w:.2e} cm, "
+        f"H/R={HR_w:.4f}, t_visc(a=0.1)={tv_01:5.1f} d, t_visc(a=0.3)={tv_03:5.1f} d"
+    )
     assert L_Edd > 6e40
-    assert HR_w < 0.05  # Genuinely thin disk!
-    assert 50.0 < tv_03 < 300.0  # Physical sub-year viscous decay with alpha=0.3!
+    assert HR_w < 0.05
+    assert 50.0 < tv_03 < 300.0
 
-# Also check radiative 0.75 Msun MS donor (R* = 0.75^0.9 = 0.772 Rsun) at beta=0.80 -> lower end of r_0
 Rt_075_500 = 0.772 * R_sun * (500.0 / 0.75) ** (1.0 / 3.0)
 r0_min_win = 2.0 * Rt_075_500 / 0.80
 print(f"  Lower r_0 bound (M_bh=500 Msun, 0.75 Msun radiative MS, beta=0.80): r_0 = {r0_min_win:.2e} cm")
 assert 1.0e12 < r0_min_win < 1.3e12
 
-# Thermal-timescale RLOF check (Channel 3a: 10 Msun evolved star in <20 Myr metal-poor SSC)
+# Channel 3a: Thermal-timescale RLOF from 10 Msun Hertzsprung-gap donor in <20 Myr metal-poor SSC
 M_don_10 = 10.0 * M_sun
 R_don_10 = 5.0 * R_sun
-L_don_10 = 6000.0 * 3.828e33  # ~6000 Lsun for 10 Msun star crossing Hertzsprung gap
+L_don_10 = 6000.0 * 3.828e33
 t_KH_10 = G * M_don_10**2 / (R_don_10 * L_don_10) / yr
-Mdot_KH_10 = 10.0 / t_KH_10  # Msun/yr
+Mdot_KH_10 = 10.0 / t_KH_10
 Mdot_Edd_3000 = (4.0 * np.pi * G * (3000.0 * M_sun) * c / kappa_es) / (0.1 * c**2) * yr / M_sun
-print(f"  Channel 3a (10 Msun HG donor): t_KH={t_KH_10:.1e} yr, Mdot_th={Mdot_KH_10:.2e} Msun/yr vs Mdot_Edd(3000 Msun)={Mdot_Edd_3000:.2e} Msun/yr")
+print(
+    f"  Channel 3a (10 Msun HG donor): t_KH={t_KH_10:.1e} yr, "
+    f"Mdot_th={Mdot_KH_10:.2e} Msun/yr vs Mdot_Edd(3000 Msun)={Mdot_Edd_3000:.2e} Msun/yr"
+)
 assert Mdot_KH_10 > Mdot_Edd_3000
 
 print("\n" + "=" * 78)

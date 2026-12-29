@@ -4,9 +4,12 @@ Standalone, self-contained verification script for Physics Commons PC-000481 (PC
 "Time-reversal symmetry and charge order in kagome CsV3Sb5"
 
 Uses ONLY Python standard library, numpy, and scipy (no network, no external modules).
-Verifies EVERY theorem, group-theoretic classification, 16-digit 3D Ewald Biot-Savart
-Cramer bound, finite-loop polarized neutron diffraction audit, piezomagnetic Maxwell
-reciprocity bound, and layered Fresnel optical/photoemission calculation in SOLUTION.md.
+Verifies EVERY theorem, group-theoretic classification (all 8 Class II irreps:
+Quartet IIa & Quartet IIb), documented above-T_CDW and low-T muSR internal-field
+bounds via exact 3D Gauss-Hermite ZF/TF time-domain simulation, 16-digit 3D Ewald
+Biot-Savart Cramer inequalities, Cs-plane Yu et al. (2021) BKC-A audit, finite-loop
+polarized neutron diffraction audit, piezomagnetic Maxwell reciprocity bound, and
+layered Fresnel optical/photoemission calculation reported in SOLUTION.md and CHANGES.md.
 Exits 0 iff every mathematical assertion passes.
 """
 
@@ -14,22 +17,25 @@ import time
 from itertools import product
 import numpy as np
 from scipy.linalg import null_space
+from scipy.optimize import curve_fit
 from scipy.special import erfc
 
 # =============================================================================
 # EXACT PHYSICAL CONSTANTS (CODATA 2018) & EXPERIMENTAL CsV3Sb5 GEOMETRY
 # =============================================================================
-MU0 = 4.0e-7 * np.pi            # T m / A
-MU_B = 9.2740100783e-24         # J / T = A m^2
-E_CHARGE = 1.602176634e-19      # C
-HBAR = 1.054571817e-34          # J s
-M_P = 1.67262192369e-27         # kg
-M_N = 1.67492749804e-27         # kg
-GAMMA_N = 1.91304273            # |mu_n| / mu_N
+MU0 = 4.0e-7 * np.pi                 # T m / A
+MU_B = 9.2740100783e-24              # J / T = A m^2
+E_CHARGE = 1.602176634e-19           # C
+HBAR = 1.054571817e-34               # J s
+M_P = 1.67262192369e-27              # kg
+M_N = 1.67492749804e-27              # kg
+GAMMA_N = 1.91304273                 # |mu_n| / mu_N
 MU_N = E_CHARGE * HBAR / (2.0 * M_P)
 P_NEUTRON = (M_N / (2.0 * np.pi * HBAR**2)) * (GAMMA_N * MU_N * MU0 * MU_B)  # m / mu_B
 P2_MBARN = (P_NEUTRON**2) / 1.0e-31  # 72.8533 mbarn / mu_B^2
 N_AVOGADRO = 6.02214076e23
+# CODATA 2018 muon gyromagnetic ratio: gamma_mu / (2*pi) = 135.538817 MHz/T
+GAMMA_MU_OE = 2.0 * np.pi * 135.538817e6 * 1e-4 * 1e-6  # 0.08516155 us^-1 / Oe
 
 # Experimental P6/mmm (#191) CsV3Sb5 lattice constants (Liege et al., PRB 110, 195109, 2024;
 # Ortiz et al., PRL 125, 247002, 2020; Graham et al., Nat. Commun. 15, 8978, 2024 Table II)
@@ -143,7 +149,9 @@ def build_all_irreps(elems, idx_map, mult, inv_idx):
             for lbl, (c2z, c2y, cinv) in cdml.items():
                 D2h_chars = {}
                 for a, b, c in product((0, 1), repeat=3):
-                    R = np.linalg.matrix_power(R_2z, a) @ np.linalg.matrix_power(R_2y, b) @ np.linalg.matrix_power(R_inv, c)
+                    R = (np.linalg.matrix_power(R_2z, a)
+                         @ np.linalg.matrix_power(R_2y, b)
+                         @ np.linalg.matrix_power(R_inv, c))
                     D2h_chars[tuple(R.flatten())] = (c2z**a) * (c2y**b) * (cinv**c)
                 H_chars = {}
                 for i, (R, tau, t) in enumerate(elems):
@@ -277,6 +285,7 @@ def analyze_subgroup(elems, stab, extra_sites=None):
 # PART B: EXACT 16-DIGIT 3D EWALD BIOT-SAVART & SUPERCELL CYCLE GRAPH
 # =============================================================================
 def build_supercell_graph(network="VV_1NN"):
+    """Supported networks: VV_1NN, VSb2_Sb2Sb2, VV_1NN_Sb2_Sb2Sb2, VV_1NN_2NN_Sb1."""
     nodes = []
     for m in (0, 1):
         for n in (0, 1):
@@ -297,6 +306,7 @@ def build_supercell_graph(network="VV_1NN"):
                 for l in (0, 1):
                     nodes.append((f"Sb1_{m}{n}{l}", np.array([m, n, l + 0.5])))
 
+    include_vv_1nn = ("VV_1NN" in network)
     edges = []
     seen = set()
     N = len(nodes)
@@ -312,7 +322,7 @@ def build_supercell_graph(network="VV_1NN"):
                 d = np.linalg.norm(rj - ri)
                 keep = False
                 if ti == "V" and tj == "V":
-                    if abs(d - A_LAT / 2.0) < 0.05:
+                    if include_vv_1nn and abs(d - A_LAT / 2.0) < 0.05:
                         keep = True
                     elif "2NN" in network and abs(d - A_LAT * SQRT3 / 2.0) < 0.05:
                         keep = True
@@ -495,21 +505,178 @@ def signed_rank1_g(T, modes, ref_idx=0):
     return sgn * (s[0] / np.sqrt(M.shape[0])) * Vt[0], M
 
 
+# =============================================================================
+# PART B1: EXACT 3D GAUSS-HERMITE ZF/TF-muSR SIMULATION & KHASANOV 2022 DATA
+# =============================================================================
+# Vector-extracted directly from Khasanov et al., PRR 4, 023244 (2022) (arXiv:2203.12317)
+# figure_2.pdf (ZF sigma_GKT^{||ab}) and figure_3.pdf (8 T TF sigma^{||ab}), T >= 95 K:
+KHASANOV_ZF_SIGMA_AB = [
+    (100.1, 0.22280, 0.00120),
+    (110.2, 0.22329, 0.00120),
+    (120.0, 0.22439, 0.00120),
+    (150.1, 0.22309, 0.00120),
+    (200.1, 0.22089, 0.00120),
+    (250.0, 0.21809, 0.00120),
+    (300.0, 0.21919, 0.00120),
+]
+
+KHASANOV_TF8T_SIGMA_AB = [
+    (95.1,  0.26159, 0.00151),
+    (100.0, 0.25981, 0.00240),
+    (105.1, 0.25890, 0.00180),
+    (110.2, 0.26099, 0.00094),
+    (120.2, 0.26081, 0.00100),
+    (130.1, 0.26250, 0.00100),
+    (140.0, 0.26149, 0.00100),
+    (150.2, 0.25770, 0.00220),
+    (160.3, 0.26079, 0.00160),
+    (180.0, 0.25939, 0.00100),
+    (200.1, 0.25681, 0.00260),
+    (220.4, 0.25640, 0.00109),
+    (239.9, 0.25360, 0.00211),
+    (260.2, 0.25620, 0.00209),
+    (279.9, 0.25160, 0.00239),
+    (299.7, 0.25600, 0.00140),
+]
+
+
+def simulate_musr_quadrature():
+    """Exact 3D Gauss-Hermite ZF-GKT & TF-muSR verification for 1:3 static B_z (3Q mM2+)."""
+    t = np.linspace(0.0, 8.0, 200)
+    gx, gw = np.polynomial.hermite.hermgauss(16)
+    z_pts = np.sqrt(2.0) * gx
+    w_pts = gw / np.sqrt(np.pi)
+    ZX, ZY, ZZ = np.meshgrid(z_pts, z_pts, z_pts, indexing='ij')
+    W3 = (w_pts[:, None, None] * w_pts[None, :, None] * w_pts[None, None, :]).ravel()
+    zx, zy, zz = ZX.ravel(), ZY.ravel(), ZZ.ravel()
+
+    def gkt_model(tt, sig, lam):
+        return ((1.0 / 3.0) + (2.0 / 3.0) * (1.0 - (sig * tt)**2) * np.exp(-0.5 * (sig * tt)**2)) * np.exp(-lam * tt)
+
+    def tf_model(tt, sig, lam):
+        return np.exp(-0.5 * (sig * tt)**2) * np.exp(-lam * tt)
+
+    def exact_zf_px(tt, sig_xy, sig_z, std_z_oe):
+        # 3Q mM2+ at 2e gives discrete 1:3 c-axis shifts: +sqrt(3)*std_z (weight 1/4), -std_z/sqrt(3) (weight 3/4)
+        shifts = [(0.25, +SQRT3 * std_z_oe * GAMMA_MU_OE), (0.75, -(std_z_oe / SQRT3) * GAMMA_MU_OE)]
+        P = np.zeros_like(tt)
+        for prob, w_int in shifts:
+            wx = sig_xy * zx
+            wy = sig_xy * zy
+            wz = sig_z * zz + w_int
+            w2 = wx**2 + wy**2 + wz**2
+            w_norm = np.sqrt(w2)
+            nx2 = wx**2 / np.maximum(w2, 1e-30)
+            P += prob * (W3 @ (nx2[:, None] + (1.0 - nx2[:, None]) * np.cos(w_norm[:, None] * tt[None, :])))
+        return P
+
+    # Verify 3D Gauss-Hermite reproduces analytic GKT to < 1e-13 at std_z = 0
+    sig_zf = 0.223
+    err_gkt = np.max(np.abs(exact_zf_px(t, sig_zf, sig_zf, 0.0) - gkt_model(t, sig_zf, 0.0)))
+    assert err_gkt < 1e-13, f"Gauss-Hermite GKT mismatch: {err_gkt}"
+
+    # Verify 8 T TF-muSR (sig_nuc = 0.260 us^-1): exact quadrature & zero lambda leakage
+    sig_tf = 0.260
+    tf_rows = []
+    for sz in (0.10, 0.35, 0.50, 0.70):
+        w_int = sz * GAMMA_MU_OE
+        P_tf = np.exp(-0.5 * (sig_tf * t)**2) * (0.25 * np.cos(SQRT3 * w_int * t) + 0.75 * np.cos((w_int / SQRT3) * t))
+        popt, _ = curve_fit(tf_model, t, P_tf, p0=[sig_tf, 0.0], bounds=([0.0, 0.0], [2.0, 1.0]))
+        dsig_fit = popt[0] - sig_tf
+        dsig_ana = np.sqrt(sig_tf**2 + w_int**2) - sig_tf
+        assert popt[1] < 1e-5, f"Unexpected TF lambda leakage: {popt[1]}"
+        assert abs(dsig_fit - dsig_ana) / max(dsig_ana, 1e-6) < 0.02
+        tf_rows.append((sz, popt[0], popt[1], dsig_fit, dsig_ana))
+
+    # Verify ZF-muSR (isotropic sig_nuc = 0.223 us^-1): short-time quadrature Delta(sig^2) = (gamma*std_z)^2 / 2
+    # is conservative relative to full-curve GKT fit, and lambda = 0!
+    zf_rows = []
+    for sz in (0.10, 0.50, 0.65, 0.80):
+        P_zf = exact_zf_px(t, sig_zf, sig_zf, sz)
+        popt, _ = curve_fit(gkt_model, t, P_zf, p0=[sig_zf, 0.0], bounds=([0.0, 0.0], [2.0, 1.0]))
+        dsig_fit = popt[0] - sig_zf
+        dsig_ana = np.sqrt(sig_zf**2 + 0.5 * (sz * GAMMA_MU_OE)**2) - sig_zf
+        assert popt[1] < 1e-5, f"Unexpected ZF lambda leakage: {popt[1]}"
+        assert dsig_fit >= dsig_ana * 0.99  # analytic formula is strictly conservative for inverting dsig -> std_z
+        zf_rows.append((sz, popt[0], popt[1], dsig_fit, dsig_ana))
+
+    # Verify anisotropic nuclear baseline (sx=sy=0.13, sz=0.2873 matching effective sig_ab=0.223):
+    P_an0 = exact_zf_px(t, 0.13, 0.2873, 0.0)
+    p0_an, _ = curve_fit(gkt_model, t, P_an0, p0=[0.223, 0.0], bounds=([0.0, 0.0], [2.0, 1.0]))
+    P_an5 = exact_zf_px(t, 0.13, 0.2873, 0.50)
+    p5_an, _ = curve_fit(gkt_model, t, P_an5, p0=[0.223, 0.0], bounds=([0.0, 0.0], [2.0, 1.0]))
+    assert p5_an[1] < 1e-4
+
+    return err_gkt, tf_rows, zf_rows, (p0_an[0], p5_an[0] - p0_an[0], p5_an[1])
+
+
+def compute_khasanov_stdz_bounds(data, factor_zf, tmax_win=115.0):
+    """Compute documented 2-sigma upper bounds on std_z(mu_2e) in T in [95, tmax_win] K."""
+    win = [(T, y, e) for T, y, e in data if 94.5 <= T <= tmax_win]
+    base_all = [(T, y, e) for T, y, e in data if T >= 129.0]
+    base_near = [(T, y, e) for T, y, e in data if 129.0 <= T <= 165.0]
+    base_flat = [(T, y, e) for T, y, e in data if T >= 149.0]
+
+    tw = np.array([x[0] for x in win])
+    yw = np.array([x[1] for x in win])
+    ew = np.array([x[2] for x in win])
+    ww = 1.0 / ew**2
+    y_win = float(np.sum(ww * yw) / np.sum(ww))
+    e_win = float(np.sqrt(1.0 / np.sum(ww)))
+    t_win = float(np.sum(ww * tw) / np.sum(ww))
+
+    def to_stdz(y_base, dsig_ub):
+        return float(factor_zf * np.sqrt(max(0.0, (y_base + dsig_ub)**2 - y_base**2)) / GAMMA_MU_OE)
+
+    out = {'t_win': t_win, 'y_win': y_win, 'e_win': e_win, 'n_win': len(win)}
+
+    # 1. Weighted linear-detrended baseline over T >= 130 K (accounts for thermal expansion)
+    tb = np.array([x[0] for x in base_all])
+    yb = np.array([x[1] for x in base_all])
+    eb = np.array([x[2] for x in base_all])
+    wb = 1.0 / eb**2
+    X = np.column_stack([np.ones_like(tb), tb - t_win])
+    cov = np.linalg.inv(X.T @ (wb[:, None] * X))
+    beta = cov @ (X.T @ (wb * yb))
+    y_lin = float(beta[0]); e_lin = float(np.sqrt(cov[0, 0]))
+    diff_lin = y_win - y_lin; ediff_lin = float(np.hypot(e_win, e_lin))
+    ub_lin = max(0.0, diff_lin) + 2.0 * ediff_lin
+    out['linear'] = (y_lin, e_lin, diff_lin, ediff_lin, ub_lin, to_stdz(y_lin, ub_lin))
+
+    # 2. Nearest-above-T* baseline (130-165 K)
+    yn = np.array([x[1] for x in base_near]); en = np.array([x[2] for x in base_near])
+    wn = 1.0 / en**2
+    y_nr = float(np.sum(wn * yn) / np.sum(wn)); e_nr = float(np.sqrt(1.0 / np.sum(wn)))
+    diff_nr = y_win - y_nr; ediff_nr = float(np.hypot(e_win, e_nr))
+    ub_nr = max(0.0, diff_nr) + 2.0 * ediff_nr
+    out['nearest'] = (y_nr, e_nr, diff_nr, ediff_nr, ub_nr, to_stdz(y_nr, ub_nr))
+
+    # 3. Flat 150-300 K baseline (no thermal detrending; strictly conservative)
+    yf = np.array([x[1] for x in base_flat]); ef = np.array([x[2] for x in base_flat])
+    wf = 1.0 / ef**2
+    y_fl = float(np.sum(wf * yf) / np.sum(wf)); e_fl = float(np.sqrt(1.0 / np.sum(wf)))
+    diff_fl = y_win - y_fl; ediff_fl = float(np.hypot(e_win, e_fl))
+    ub_fl = max(0.0, diff_fl) + 2.0 * ediff_fl
+    out['flat'] = (y_fl, e_fl, diff_fl, ediff_fl, ub_fl, to_stdz(y_fl, ub_fl))
+
+    return out
+
+
 def main():
     t0 = time.time()
-    print("=" * 84)
-    print("VERIFICATION SUITE FOR PHYSICS COMMONS PC-000481 (CsV3Sb5 TRSB & CHARGE ORDER)")
-    print("=" * 84)
+    print("=" * 90)
+    print("VERIFICATION SUITE FOR PHYSICS COMMONS PC-000481 (CsV3Sb5 TRSB & CHARGE ORDER — REVISED)")
+    print("=" * 90)
 
     # =========================================================================
     # SECTION A: EXACT 3D 2x2x2 MAGNETIC SPACE GROUPS & THEOREM 1 (880 PHASES)
     # =========================================================================
-    print("\n[SECTION A] Exact 384-element factor group G384, Xing 2024 Table 1, & Theorem 1")
+    print("\n[SECTION A] Exact 384-element factor group G384, Xing 2024 Table 1, & Theorem 1 (880 Phases)")
     elems, idx_map, mult, inv_idx, id_i = build_G384()
     irreps = build_all_irreps(elems, idx_map, mult, inv_idx)
     print("  Verified |G384| = 384, all 32 3D irreps irreducible & exact homomorphisms on 384^2 pairs.")
 
-    # A1. Verify Landau trilinear and quartic invariants (Christensen 2021/2022, Xing 2024)
+    # A1. Verify Landau trilinear and quartic invariants
     for lbl, irA, irB, mode in [
         ("L2- x L2- x M1+", "L2-", "M1+", "tri"),
         ("mM2+ x mM2+ x M1+", "mM2+", "M1+", "tri"),
@@ -553,10 +720,12 @@ def main():
     for lbl, ops, exp_Mz, exp_pdim, exp_pz in xing_cases:
         r = analyze_subgroup(elems, get_stabilizer(irreps, ops))
         assert r['M_z'] == exp_Mz and r['piezo_dim'] == exp_pdim and r['piezo_z'] == exp_pz
-        assert r['2e_mu']['all_Bpar_zero'] and r['2e_mu']['any_Bz']  # Class I locking!
+        assert r['2e_mu']['all_Bpar_zero'] and r['2e_mu']['any_Bz']
         print(f"    {lbl:<48}: M_z={str(r['M_z']):<5} piezo_dim={r['piezo_dim']} piezo_z={r['piezo_z']} | B_mu(2e)=C-AXIS")
 
     # A3. Exhaustive proof of Theorem 1 across ALL 880 3D magnetic phases (16 irreps x 5 rCDW x 11 dirs)
+    # Explicitly track BOTH all 8 symmetry-allowed Class II irreps (4 exact constraints without B_z(V)==0)
+    # AND their partition into Quartet IIa (m'_001 => B_z(V)===0) vs Quartet IIb (m_001 => B_par(V)===0, B_z(V) allowed).
     trsb_irreps = [f"m{pt}{n}{p}" for pt in ('M', 'L') for n in ('1', '2', '3', '4') for p in ('+', '-')]
     rcdw_bgs = [
         ("None", {}),
@@ -574,7 +743,10 @@ def main():
         ("3Q(a,b,c)", np.array([0.4, 1.1, -1.7])),
     ]
     n_checked = 0
-    int_irreps = set()
+    sym4_irreps = set()
+    qIIa_irreps = set()
+    qIIb_irreps = set()
+    pass_counts = {ir: {bg: 0 for bg, _ in rcdw_bgs} for ir in trsb_irreps}
     for bg_name, bg_ops in rcdw_bgs:
         for ir in trsb_irreps:
             chi2z = +1 if ir[2] in ('1', '2') else -1
@@ -588,33 +760,86 @@ def main():
                 else:
                     assert r['2e_mu']['all_Bz_zero'] and (not r['2e_mu']['any_disp_par'])
                     assert (not r['M_z']) and (not r['piezo_z_inplane']) and r['1b_Sb1']['all_Bz_zero']
+                # Four exact symmetry constraints (no B_z(V)==0 requirement):
                 if ((not r['M_z']) and r['inv'] and (not r['piezo_z_inplane'])
-                        and r['2e_mu']['any_Bpar'] and r['2e_mu']['all_Bz_zero'] and r['3g_V']['all_Bz_zero']):
-                    int_irreps.add(ir)
+                        and r['2e_mu']['any_Bpar'] and r['2e_mu']['all_Bz_zero']):
+                    sym4_irreps.add(ir)
+                    pass_counts[ir][bg_name] += 1
+                    if r['3g_V']['all_Bz_zero']:
+                        qIIa_irreps.add(ir)
+                        assert r['3g_V']['any_Bpar']
+                    else:
+                        qIIb_irreps.add(ir)
+                        assert r['3g_V']['all_Bpar_zero'] and r['3g_V']['any_Bz']
     assert n_checked == 880
-    assert int_irreps == {'mM3+', 'mM4+', 'mL3-', 'mL4-'}
+    assert sym4_irreps == {'mM3+', 'mM4+', 'mL3-', 'mL4-', 'mM3-', 'mM4-', 'mL3+', 'mL4+'}
+    assert qIIa_irreps == {'mM3+', 'mM4+', 'mL3-', 'mL4-'}
+    assert qIIb_irreps == {'mM3-', 'mM4-', 'mL3+', 'mL4+'}
+    for ir in qIIa_irreps:
+        assert sum(pass_counts[ir].values()) == 55
+    for ir in ('mM3-', 'mM4-'):
+        assert pass_counts[ir]['None'] == 6 and pass_counts[ir]['Fmmm_M00+0LL'] == 3
+        assert sum(pass_counts[ir].values()) == 9
+    for ir in ('mL3+', 'mL4+'):
+        assert pass_counts[ir]['None'] == 11 and pass_counts[ir]['Fmmm_M00+0LL'] == 1
+        assert sum(pass_counts[ir].values()) == 12
     print(f"  [PASS] Theorem 1 verified across ALL {n_checked} 3D phases (0 exceptions).")
-    print(f"  [PASS] Exclusive intermediate-T (30-95 K) irreps matching all 5 constraints: {sorted(int_irreps)}")
+    print(f"  [PASS] ALL 8 Class II irreps satisfy the 4 exact symmetry constraints (conditional on 2e muon site & single-class 2x2x2 order):")
+    print(f"    - Quartet IIa (m'_001 => B_z(V)===0, B_par(V)!=0; 55/55 dirs across all 5 CDW bgs): {sorted(qIIa_irreps)}")
+    print(f"    - Quartet IIb (m_001  => B_par(V)===0, B_z(V)!=0; None & Fmmm only, 0/11 P6mmm/Cmmm/Cccm): {sorted(qIIb_irreps)}")
+    print(f"      Counts: mM3-, mM4- = 9/55 (6/11 None, 3/11 Fmmm); mL3+, mL4+ = 12/55 (11/11 None, 1/11 Fmmm).")
 
-    # A4. Verify Type-IV Two-Stage Fmmm Reconciliation Family & Graham 2024 Fmmm 8i/16j sites + 9 Wyckoff sites
-    # Graham 2024 Table II Fmmm sites (Sb1 origin): A(0,0,0.121), B(0,0,0.380), C(0.25,0.25,0.119) ->
-    # in Cs-origin hexagonal 2x2x2 coords, (0.25,0.25) in C-centered Fmmm = (1,1) -> ALL lie on (m,n,z) 2e axes!
+    # A4. Type-IV Two-Stage Fmmm Reconciliation for BOTH Quartet IIa AND Quartet IIb
     tau_star_idx = idx_map[(tuple(np.eye(3, dtype=int).flatten()), -1, (0, 1, 1))]
-    stage1_ops = {'M1+': np.array([1., 0., 0.]), 'L2-': np.array([0., 1., 1.]), 'mM3+': np.array([0., 1., 1.])}
-    stage2_ops = {'M1+': np.array([1., 0., 0.]), 'L2-': np.array([0., 1., 1.]),
-                  'mM3+': np.array([0., 1., 1.]), 'mM2+': np.array([0., 1., 1.])}
-    st1 = get_stabilizer(irreps, stage1_ops)
-    st2 = get_stabilizer(irreps, stage2_ops)
-    assert tau_star_idx in st1 and tau_star_idx in st2
-    r1 = analyze_subgroup(elems, st1)
-    r2 = analyze_subgroup(elems, st2)
-    assert r1['is_typeIV'] and (not r1['M_z']) and (not r1['M_xy']) and r1['piezo_dim'] == 0 and r1['inv']
-    assert r1['2e_mu']['any_Bpar'] and r1['2e_mu']['all_Bz_zero'] and r1['3g_V']['all_Bz_zero']
-    assert r2['is_typeIV'] and (not r2['M_z']) and (not r2['M_xy']) and r2['piezo_dim'] == 0 and r2['inv']
-    assert r2['2e_mu']['any_Bpar'] and r2['2e_mu']['any_Bz'] and r2['3g_V']['any_Bz']
-    print("  [PASS] Type-IV Two-Stage Fmmm family verified: tau*={1'|a2+c} gives M=0, Lambda=0, inv=True in Stage 1 & 2.")
+    fmmm_bg = {'M1+': np.array([1., 0., 0.]), 'L2-': np.array([0., 1., 1.])}
+    # Quartet IIa: Stage 1 + Stage 2 (mM2+ or mL1-) preserves BOTH tau* and inversion
+    for s1_ir, s1_v in [('mM3+', np.array([0., 1., 1.])), ('mM4+', np.array([0., 1., 1.])),
+                        ('mL3-', np.array([1., 0., 0.])), ('mL4-', np.array([1., 0., 0.]))]:
+        ops1 = dict(fmmm_bg); ops1[s1_ir] = s1_v
+        st1 = get_stabilizer(irreps, ops1)
+        assert tau_star_idx in st1
+        r1 = analyze_subgroup(elems, st1)
+        assert r1['is_typeIV'] and (not r1['M_z']) and (not r1['M_xy']) and r1['piezo_dim'] == 0 and r1['inv']
+        assert r1['2e_mu']['any_Bpar'] and r1['2e_mu']['all_Bz_zero'] and r1['3g_V']['all_Bz_zero']
+        for s2_ir, s2_v in [('mM2+', np.array([0., 1., 1.])), ('mL1-', np.array([1., 0., 0.]))]:
+            ops2 = dict(ops1); ops2[s2_ir] = s2_v
+            st2 = get_stabilizer(irreps, ops2)
+            assert tau_star_idx in st2
+            r2 = analyze_subgroup(elems, st2)
+            assert r2['is_typeIV'] and (not r2['M_z']) and (not r2['M_xy']) and r2['piezo_dim'] == 0 and r2['inv']
+            assert r2['2e_mu']['any_Bpar'] and r2['2e_mu']['any_Bz'] and r2['3g_V']['any_Bz']
+    # Quartet IIb: Stage 1 preserves tau* & inv; pairing with mM2+/mL1- BREAKS inv, while matching-inversion
+    # Class I partners (mM1-, mM2- 1Q(0,1,0)/2Q(0,1,+/-1), or mL1+, mL2+ 1Q(1,0,0)) preserve BOTH tau* & inv!
+    for s1_ir, s1_v in [('mM3-', np.array([0., 1., 1.])), ('mM4-', np.array([0., 1., 1.])),
+                        ('mL3+', np.array([1., 0., 0.])), ('mL4+', np.array([1., 0., 0.]))]:
+        ops1 = dict(fmmm_bg); ops1[s1_ir] = s1_v
+        st1 = get_stabilizer(irreps, ops1)
+        assert tau_star_idx in st1
+        r1 = analyze_subgroup(elems, st1)
+        assert r1['is_typeIV'] and (not r1['M_z']) and r1['piezo_dim'] == 0 and r1['inv']
+        assert r1['2e_mu']['any_Bpar'] and r1['2e_mu']['all_Bz_zero'] and r1['3g_V']['any_Bz'] and r1['3g_V']['all_Bpar_zero']
+        # Verify mM2+ / mL1- breaks inversion with Quartet IIb
+        for bad_ir, bad_v in [('mM2+', np.array([0., 1., 1.])), ('mL1-', np.array([1., 0., 0.]))]:
+            ops_b = dict(ops1); ops_b[bad_ir] = bad_v
+            rb = analyze_subgroup(elems, get_stabilizer(irreps, ops_b))
+            assert rb['is_typeIV'] and (not rb['inv'])
+        # Verify matching-inversion Class I partners preserve tau* AND inversion
+        for good_ir, good_v in [('mM1-', np.array([0., 1., 1.])), ('mM2-', np.array([0., 1., 1.])),
+                                ('mL1+', np.array([1., 0., 0.])), ('mL2+', np.array([1., 0., 0.]))]:
+            ops_g = dict(ops1); ops_g[good_ir] = good_v
+            stg = get_stabilizer(irreps, ops_g)
+            assert tau_star_idx in stg
+            rg = analyze_subgroup(elems, stg)
+            assert rg['is_typeIV'] and (not rg['M_z']) and rg['piezo_dim'] == 0 and rg['inv']
+            assert rg['2e_mu']['any_Bpar'] and rg['2e_mu']['any_Bz'] and rg['3g_V']['any_Bz']
+    print("  [PASS] Type-IV Two-Stage Fmmm (tau*={1'|a2+c}) verified for BOTH Quartet IIa (+mM2+/mL1-)")
+    print("         and Quartet IIb (+mM1-/mM2-/mL1+/mL2+ to preserve inversion; +mM2+/mL1- breaks inv).")
 
-    # Complete 9-Wyckoff-site audit table
+    # A5. Complete 9-Wyckoff-site audit table (explicitly showing Cs-plane 2c/3f for Yu et al. mL1- AND Quartet IIb)
+    stage1_IIa = dict(fmmm_bg, **{'mM3+': np.array([0., 1., 1.])})
+    stage1_IIa_L = dict(fmmm_bg, **{'mL3-': np.array([1., 0., 0.])})
+    stage1_IIb = dict(fmmm_bg, **{'mM3-': np.array([0., 1., 1.])})
+    stage2_IIa = dict(fmmm_bg, **{'mM3+': np.array([0., 1., 1.]), 'mM2+': np.array([0., 1., 1.])})
     wyckoff_9 = {
         '1a(Cs)':    [(m, n, l) for m in (0, 1) for n in (0, 1) for l in (0, 1)],
         '1b(Sb1)':   [(m, n, l + 0.5) for m in (0, 1) for n in (0, 1) for l in (0, 1)],
@@ -630,13 +855,19 @@ def main():
     print("  " + f"{'Phase':<34} | " + " ".join(f"{k:<9}" for k in wyckoff_9))
     for plbl, pops in [
         ("2D CFP P6/mm'm' (M1+3Q+mM2+3Q)",  {'M1+': np.ones(3), 'mM2+': np.ones(3)}),
-        ("AFM-c P_c6/mmm (M1+3Q+mL1-3Q)",   {'M1+': np.ones(3), 'mL1-': np.ones(3)}),
+        ("AFM-c P_c6/mmm (Yu BKC-A mL1-)",  {'M1+': np.ones(3), 'mL1-': np.ones(3)}),
         ("Xing Cmmm #65.481 (L2-+mM2+)",    {'L2-': np.array([1., 1.7, 1.]), 'mM2+': np.array([1., 0., -1.])}),
-        ("Stage1 TypeIV Fmmm+mM3+(0,1,1)",  stage1_ops),
-        ("Stage1 TypeIV Fmmm+mL3-(1,0,0)",  {'M1+': np.array([1., 0., 0.]), 'L2-': np.array([0., 1., 1.]), 'mL3-': np.array([1., 0., 0.])}),
-        ("Stage2 TypeIV Fmmm+mM3++mM2+",    stage2_ops),
+        ("Stage1 IIa Fmmm+mM3+(0,1,1)",     stage1_IIa),
+        ("Stage1 IIa Fmmm+mL3-(1,0,0)",     stage1_IIa_L),
+        ("Stage1 IIb Fmmm+mM3-(0,1,1)",     stage1_IIb),
+        ("Stage2 IIa Fmmm+mM3++mM2+",       stage2_IIa),
     ]:
         rw = analyze_subgroup(elems, get_stabilizer(irreps, pops), extra_sites=wyckoff_9)
+        if "BKC-A" in plbl:
+            assert rw['1a(Cs)']['all_Bpar_zero'] and rw['1a(Cs)']['all_Bz_zero']
+            assert rw['2e(mu)']['all_Bpar_zero'] and rw['2e(mu)']['any_Bz']
+            assert rw['2c(CsTri)']['any_Bpar'] and rw['2c(CsTri)']['all_Bz_zero']
+            assert rw['3f(CsV)']['any_Bpar'] and rw['3f(CsV)']['all_Bz_zero']
         row = []
         for wk in wyckoff_9:
             d = rw[wk]
@@ -645,9 +876,45 @@ def main():
         print(f"  {plbl:<34} | " + " ".join(row))
 
     # =========================================================================
-    # SECTION B: 16-DIGIT 3D EWALD BIOT-SAVART & 2D CRAMER NO-GO (SUETSUGU 2026)
+    # SECTION B: DOCUMENTED ABOVE-T_CDW muSR LIMIT, 16-DIGIT EWALD CRAMER BOUND,
+    #            & YU ET AL. (2021) CS-PLANE BKC-A AUDIT
     # =========================================================================
-    print("\n\n[SECTION B] Exact 16-Digit 3D Ewald Biot-Savart & 2D Cramer Inequality (Suetsugu 2026)")
+    print("\n\n[SECTION B] Documented Above-T_CDW muSR Limit, 16-Digit Ewald 2D Cramer Bound, & Yu Cs-Plane Audit")
+
+    # B1. Exact 3D Gauss-Hermite ZF/TF-muSR simulation & Khasanov 2022 documented bounds
+    err_gkt, tf_rows, zf_rows, aniso_info = simulate_musr_quadrature()
+    print(f"  B1. Exact 3D Gauss-Hermite muSR time-domain simulation (gamma_mu = {GAMMA_MU_OE:.6f} us^-1/Oe):")
+    print(f"      GKT quadrature check at std_z=0: max |P_exact - GKT| = {err_gkt:.3e} (< 1e-13 PASS)")
+    print("      TF-muSR (8 T, sig_nuc=0.260 us^-1) 1:3 static B_z fits to exp(-sig^2 t^2/2) exp(-lam t):")
+    for sz, sf, lf, dsf, dsa in tf_rows:
+        print(f"        std_z={sz:.2f} Oe -> fit(sig={sf:.5f}, lam={lf:.5f}) [dsig={dsf:+.5f}] | analytic quad dsig={dsa:+.5f} us^-1")
+    print("      ZF-muSR (H=0, sig_nuc=0.223 us^-1) 1:3 static B_z fits to GKT(sig) exp(-lam t):")
+    for sz, sf, lf, dsf, dsa in zf_rows:
+        print(f"        std_z={sz:.2f} Oe -> fit(sig={sf:.5f}, lam={lf:.5f}) [dsig={dsf:+.5f}] | analytic (1/2) quad dsig={dsa:+.5f} us^-1")
+    print(f"      Anisotropic nuclear check (sx=sy=0.13, sz=0.2873 -> eff sig={aniso_info[0]:.5f}): "
+          f"@std_z=0.50 Oe -> dsig={aniso_info[1]:+.5f}, lam={aniso_info[2]:.5f} (zero lam leakage PASS)")
+
+    zf_b115 = compute_khasanov_stdz_bounds(KHASANOV_ZF_SIGMA_AB, np.sqrt(2.0), tmax_win=115.0)
+    zf_b120 = compute_khasanov_stdz_bounds(KHASANOV_ZF_SIGMA_AB, np.sqrt(2.0), tmax_win=121.0)
+    tf_b115 = compute_khasanov_stdz_bounds(KHASANOV_TF8T_SIGMA_AB, 1.0, tmax_win=115.0)
+    tf_b120 = compute_khasanov_stdz_bounds(KHASANOV_TF8T_SIGMA_AB, 1.0, tmax_win=121.0)
+
+    std_zf_lin  = zf_b115['linear'][5]    # Primary strictly H=0 ZF linear-detrended 2-sigma UB
+    std_zf_nr   = zf_b115['nearest'][5]   # H=0 ZF nearest-150 K baseline
+    std_zf_flat = zf_b115['flat'][5]      # H=0 ZF flat 150-300 K (no detrending)
+    std_tf_lin  = tf_b115['linear'][5]    # 8 T TF linear-detrended 2-sigma UB
+    std_tf_nr   = tf_b115['nearest'][5]   # 8 T TF nearest 130-160 K
+    std_tf_flat = tf_b115['flat'][5]      # 8 T TF flat 150-300 K (no detrending)
+
+    print("\n      Documented Khasanov et al. (PRR 4, 023244, 2022) above-T_CDW 2-sigma upper bounds [95-115 K]:")
+    for lbl, b in [("ZF H=0  Fig.2(a) [95-115K]", zf_b115), ("ZF H=0  Fig.2(a) [95-120K]", zf_b120),
+                   ("8T TF   Fig.3(a) [95-115K]", tf_b115), ("8T TF   Fig.3(a) [95-120K]", tf_b120)]:
+        print(f"        {lbl} (n={b['n_win']}, T_bar={b['t_win']:.1f} K, y_win={b['y_win']:.5f}+/-{b['e_win']:.5f}):")
+        for tag, key in [("Linear-detr (>=130K)", "linear"), ("Nearest (130-165K) ", "nearest"), ("Flat (150-300K)    ", "flat")]:
+            yb, eb, df, edf, ub, sz = b[key]
+            print(f"          {tag}: y_base={yb:.5f}({eb:.5f}), diff={df:+.5f}({edf:.5f}) -> 2sig dsig<={ub:.5f} -> std_z<={sz:.3f} Oe")
+
+    # B2. Exact 16-Digit 3D Ewald Biot-Savart 2D Cramer Inequality (Suetsugu 2026 Test)
     probes_2e  = [frac_to_cart([m, n, l + 0.5 + s * DZ_MU]) for m in (0, 1) for n in (0, 1) for l in (0, 1) for s in (1, -1)]
     probes_Sb2 = [frac_to_cart([m + u, n + v, l + 0.5 + s * DZ_SB2]) for m in (0, 1) for n in (0, 1) for l in (0, 1)
                   for (u, v) in [(1/3, 2/3), (2/3, 1/3)] for s in (1, -1)]
@@ -666,18 +933,16 @@ def main():
     Ts1 = ewald_biot_savart(edges1, probes_Sb1, S_MAT, eta=0.35)
     Tv  = ewald_biot_savart(edges1, probes_V,   S_MAT, eta=0.35)
 
-    # Verify Ewald eta-independence to < 1e-14!
     Tm_chk = ewald_biot_savart(edges1, probes_2e, S_MAT, eta=0.25)
     rel_eta = np.max(np.abs(np.einsum('pce,ed->pcd', Tm - Tm_chk, modes_3Q))) / np.max(np.abs(np.einsum('pce,ed->pcd', Tm, modes_3Q)))
     assert rel_eta < 1e-14
-    print(f"  Ewald eta=0.35 vs 0.25 relative precision: {rel_eta:.3e} (< 1e-14 PASS)")
+    print(f"\n  B2. Exact 16-digit 3D Ewald Biot-Savart (eta=0.35 vs 0.25 precision: {rel_eta:.3e} < 1e-14 PASS):")
 
     g_s2, M_s2 = signed_rank1_g(Ts2, modes_3Q, 0)
     g_s1, M_s1 = signed_rank1_g(Ts1, modes_3Q, 0)
     g_mu, M_mu = signed_rank1_g(Tm,  modes_3Q, 0)
     g_v,  M_v  = signed_rank1_g(Tv,  modes_3Q, 0)
 
-    # Verify exact splitting ratios: Sb2/Sb1/mu = 1:3 (h_loc = sqrt(3)*std), V = 1:1 (p2p = 2*std)!
     w_t = np.array([1.0, 0.3])
     v_t = M_v @ w_t
     assert abs((np.max(v_t) - np.min(v_t)) / np.std(v_t) - 2.0) < 1e-10
@@ -686,13 +951,23 @@ def main():
 
     c_cramer = np.linalg.solve(np.column_stack([g_mu, g_v]), SQRT3 * g_s2)
     alpha_mu, alpha_v = abs(c_cramer[0]), abs(c_cramer[1])
-    h_cons = alpha_mu * 0.1 + alpha_v * 0.5
-    h_p2p  = alpha_mu * 0.1 + alpha_v * 0.25
     assert abs(alpha_mu - 0.670683) < 1e-5 and abs(alpha_v - 1.294806) < 1e-5
-    print(f"  EXACT 2D CRAMER INEQUALITY (dz_mu*c = {DZ_MU*C_LAT:.3f} A):")
-    print(f"    h_loc^BS(Sb2) <= {alpha_mu:.6f} * std_z(mu_2e) + {alpha_v:.6f} * |B_z(V_3g)|")
-    print(f"    @ (std_mu<0.1, |B_V|<0.5 Oe)  : h_loc^BS(Sb2) <= {h_cons:.4f} Oe  (>= {8.0/h_cons:.2f}x below Suetsugu 8 Oe)")
-    print(f"    @ (std_mu<0.1, 2|B_V|<0.5 Oe) : h_loc^BS(Sb2) <= {h_p2p:.4f} Oe  (>= {8.0/h_p2p:.2f}x below Suetsugu 8 Oe)")
+    print(f"      EXACT 2D CRAMER INEQUALITY (dz_mu*c = {DZ_MU*C_LAT:.3f} A):")
+    print(f"        h_loc^BS(Sb2) <= {alpha_mu:.6f} * std_z(mu_2e) + {alpha_v:.6f} * |B_z(V_3g)|")
+    print("      Evaluated with documented Khasanov (2022) muSR & Feng (PRL 2026, Fig.5, T>T_CDW) |B_z(V)|<0.5 Oe:")
+    for tag, smu_ub in [
+        ("Primary  H=0 ZF linear-detr. (2sig)", std_zf_lin),
+        ("Nearest  H=0 ZF 150 K        (2sig)", std_zf_nr),
+        ("Conserv. H=0 ZF flat 150-300K(2sig)", std_zf_flat),
+        ("High-fld 8T  TF linear-detr. (2sig)", std_tf_lin),
+        ("Conserv. 8T  TF flat 150-300K(2sig)", std_tf_flat),
+    ]:
+        h_half = alpha_mu * smu_ub + alpha_v * 0.50
+        h_p2p  = alpha_mu * smu_ub + alpha_v * 0.25
+        extra = f" | vs 65 Oe@2.5T: {65.0/h_half:.1f}x" if "8T  TF linear" in tag else ""
+        print(f"        {tag} [std_z<={smu_ub:.3f} Oe]: "
+              f"|B_V|<0.5 -> h_BS<={h_half:.4f} Oe (>={8.0/h_half:.2f}x < 8 Oe) | "
+              f"2|B_V|<0.5 -> h_BS<={h_p2p:.4f} Oe (>={8.0/h_p2p:.2f}x < 8 Oe){extra}")
 
     # Construct exact canonical 1NN V-V 3Q mM2+ patterns
     idx_s2_1 = int(np.argmax(np.abs(s2_t)))
@@ -742,21 +1017,23 @@ def main():
                         fcen = np.linalg.solve(A_MAT, frac_to_cart(nodes1[a][1]) + (seg1(a, b) + seg1(a, c)) / 3.0)
                         tris.append((fcen, Iv))
     I_tri = modes_3Q @ (modes_3Q.T @ tris[0][1])
-    # Exact Feng 2021 equal-bond CFP: normalize hexagon/triangle weights so 24/48 edges = 0, 24/48 edges = +/-1
     I_feng = I_hex / np.max(np.abs(I_hex)) + I_tri / np.max(np.abs(I_tri))
     if np.sum(np.abs(I_feng) < 1e-6) != 24:
         I_feng = I_hex / np.max(np.abs(I_hex)) - I_tri / np.max(np.abs(I_tri))
     assert np.sum(np.abs(I_feng) < 1e-6) == 24
-    # Exact Cramer minimax, Suetsugu -2.5, zero-mu, zero-V vectors in 2D space:
-    # Saturates Cramer bound when sign(c0 * g_mu.w) == sign(c1 * g_v.w) AND |g_mu.w|/0.1 == |g_v.w|/0.5!
-    w_minimax = np.linalg.solve(np.vstack([g_mu, g_v]), np.array([np.sign(c_cramer[0]) * 0.1, np.sign(c_cramer[1]) * 0.5]))
+
+    w_minimax_zf = np.linalg.solve(np.vstack([g_mu, g_v]),
+                                   np.array([np.sign(c_cramer[0]) * std_zf_lin, np.sign(c_cramer[1]) * 0.50]))
+    w_minimax_tf = np.linalg.solve(np.vstack([g_mu, g_v]),
+                                   np.array([np.sign(c_cramer[0]) * std_tf_lin, np.sign(c_cramer[1]) * 0.50]))
     w_suetsugu = np.linalg.solve(np.vstack([M_s2[idx_s2_1], M_s1[idx_s1_1]]), np.array([8.0, -20.0]))
     w_zmu = np.linalg.solve(np.vstack([M_s2[idx_s2_1], g_mu]), np.array([8.0, 0.0]))
     w_zv  = np.linalg.solve(np.vstack([M_s2[idx_s2_1], g_v]),  np.array([8.0, 0.0]))
 
-    print("\n  Canonical 1NN V-V 3Q mM2+ patterns calibrated to h_loc(Sb2) = +8.0 Oe:")
+    print("\n      Canonical 1NN V-V 3Q mM2+ patterns calibrated to h_loc(Sb2) = +8.0 Oe:")
     for nm, Iv_raw in [
-        ("Cramer minimax optimum",                    modes_3Q @ w_minimax),
+        ("Cramer minimax (ZF H=0 bound)",             modes_3Q @ w_minimax_zf),
+        ("Cramer minimax (8T TF bound)",              modes_3Q @ w_minimax_tf),
         ("Suetsugu ratio (Sb1/Sb2 = -2.5)",           modes_3Q @ w_suetsugu),
         ("Zero-muon fine-tuned (B_mu = 0)",           modes_3Q @ w_zmu),
         ("Zero-V fine-tuned (B_V = 0)",               modes_3Q @ w_zv),
@@ -772,39 +1049,42 @@ def main():
         bv   = np.std(np.einsum('pce,e->pc', Tv, Iv)[:, 2])
         im1  = P2_MBARN * 0.95 * (np.linalg.norm(exact_pnd_vector(edges1, Iv, [0.5, 0, 0]))**2) / 64.0
         im2  = P2_MBARN * 0.85 * (np.linalg.norm(exact_pnd_vector(edges1, Iv, [0.5, 0.5, 0]))**2) / 64.0
-        print(f"    {nm:<44}: Sb1={h_s1:+7.2f} Oe, std(mu)={smu:5.2f} Oe, |B_V|={bv:5.2f} Oe, I_max={np.max(np.abs(Iv))*1e6:5.2f} uA, M1={im1:.5f}, M2={im2:.5f} mbarn")
+        print(f"        {nm:<44}: Sb1={h_s1:+7.2f} Oe, std(mu)={smu:5.2f} Oe, |B_V|={bv:5.2f} Oe, "
+              f"I_max={np.max(np.abs(Iv))*1e6:5.2f} uA, M1={im1:.5f}, M2={im2:.5f} mbarn")
 
-    # Finite Wannier tube width sensitivity via EXACT Ewald subtraction:
-    # B_smeared(r; sigma_w) == B_rec(r; eta = 1/(sqrt(2)*sigma_w)) == B_exact(r) - B_real(r; eta = 1/(sqrt(2)*sigma_w))!
-    # Cross-check exact identity directly against reciprocal sum at sigma_w = 0.50 A!
+    # Finite Wannier tube width sensitivity via EXACT Ewald subtraction
     p2e_arr, ps2_arr, pv_arr = np.asarray(probes_2e), np.asarray(probes_Sb2), np.asarray(probes_V)
     eta_chk = 1.0 / (np.sqrt(2.0) * 0.50)
     T_rec_direct = _ewald_rec_part(edges1, p2e_arr, S_MAT, eta_chk)
     T_sub_check  = Tm - _ewald_real_part(edges1, p2e_arr, S_MAT, eta_chk)
     err_sub = np.max(np.abs(np.einsum('pce,ed->pcd', T_rec_direct - T_sub_check, modes_3Q))) / np.max(np.abs(np.einsum('pce,ed->pcd', Tm, modes_3Q)))
     assert err_sub < 1e-13
-    print(f"\n  Finite Wannier Current-Tube Width Sensitivity (Ewald subtraction verified vs direct Fourier to {err_sub:.2e}):")
+    print(f"\n      Finite Wannier Current-Tube Width Sensitivity (Ewald subtraction err={err_sub:.2e} < 1e-13 PASS):")
     for sw in (0.25, 0.35, 0.50, 0.70):
         eta_sw = 1.0 / (np.sqrt(2.0) * sw)
         gm_sw, _ = signed_rank1_g(Tm  - _ewald_real_part(edges1, p2e_arr, S_MAT, eta_sw), modes_3Q, 0)
         gs_sw, _ = signed_rank1_g(Ts2 - _ewald_real_part(edges1, ps2_arr, S_MAT, eta_sw), modes_3Q, 0)
         gv_sw, _ = signed_rank1_g(Tv  - _ewald_real_part(edges1, pv_arr,  S_MAT, eta_sw), modes_3Q, 0)
         c_sw = np.linalg.solve(np.column_stack([gm_sw, gv_sw]), SQRT3 * gs_sw)
-        hb_sw = abs(c_sw[0]) * 0.1 + abs(c_sw[1]) * 0.5
-        print(f"    sigma_w = {sw:.2f} A: alpha_mu={abs(c_sw[0]):.6f}, alpha_V={abs(c_sw[1]):.6f} -> h_loc^BS(Sb2) <= {hb_sw:.4f} Oe (tension >= {8.0/hb_sw:.2f}x)")
+        hb_zf = abs(c_sw[0]) * std_zf_lin + abs(c_sw[1]) * 0.50
+        hb_tf = abs(c_sw[0]) * std_tf_lin + abs(c_sw[1]) * 0.50
+        print(f"        sigma_w={sw:.2f} A: (a_mu,a_V)=({abs(c_sw[0]):.6f},{abs(c_sw[1]):.6f}) -> "
+              f"ZF h_BS<={hb_zf:.4f} Oe ({8.0/hb_zf:.2f}x) | 8T TF h_BS<={hb_tf:.4f} Oe ({8.0/hb_tf:.2f}x)")
 
     # Muon stopping-site height scan dz_mu * c in [1.70, 2.50] A
-    print("\n  Muon Stopping-Site Height Scan (16-digit Ewald, dz_mu*c in [1.70, 2.50] A):")
+    print("\n      Muon Stopping-Site Height Scan (16-digit Ewald, dz_mu*c in [1.70, 2.50] A):")
     for dz_A in (1.70, 1.90, 2.10, 2.234, 2.35, 2.50):
         p_s = [frac_to_cart([m, n, l + 0.5 + s * (dz_A / C_LAT)]) for m in (0, 1) for n in (0, 1) for l in (0, 1) for s in (1, -1)]
         gm_s, _ = signed_rank1_g(ewald_biot_savart(edges1, p_s, S_MAT, eta=0.35), modes_3Q, 0)
         c_s = np.linalg.solve(np.column_stack([gm_s, g_v]), SQRT3 * g_s2)
-        hb_s = abs(c_s[0]) * 0.1 + abs(c_s[1]) * 0.5
-        print(f"    dz_mu*c = {dz_A:5.3f} A (d_{{mu-V}}={np.sqrt((A_LAT/2)**2 + dz_A**2):.2f} A): "
-              f"alpha_mu={abs(c_s[0]):.4f}, alpha_V={abs(c_s[1]):.4f} -> h_loc^BS <= {hb_s:.4f} Oe (tension >= {8.0/hb_s:.2f}x)")
+        hb_zf = abs(c_s[0]) * std_zf_lin + abs(c_s[1]) * 0.50
+        hb_tf = abs(c_s[0]) * std_tf_lin + abs(c_s[1]) * 0.50
+        print(f"        dz_mu*c={dz_A:5.3f} A (d_{{mu-V}}={np.sqrt((A_LAT/2)**2 + dz_A**2):.2f} A): "
+              f"(a_mu,a_V)=({abs(c_s[0]):.4f},{abs(c_s[1]):.4f}) -> "
+              f"ZF<={hb_zf:.4f} Oe ({8.0/hb_zf:.2f}x) | 8T TF<={hb_tf:.4f} Oe ({8.0/hb_tf:.2f}x)")
 
     # Extended-bond 4D/5D codimension-2 loophole & muon ZPM fragility audit
-    print("\n  Extended-Bond 4D/5D Codimension-2 Loophole & Muon ZPM Fragility Audit (z0 +/- 0.20 A):")
+    print("\n      Extended-Bond 4D/5D Codimension-2 Loophole & Muon ZPM Fragility Audit (z0 +/- 0.20 A):")
     for net_key in ("VV_1NN_Sb2_Sb2Sb2", "VV_1NN_2NN_Sb1"):
         nx, ex = build_supercell_graph(net_key)
         cbx = compute_cycle_basis(nx, ex)
@@ -824,17 +1104,46 @@ def main():
         is1 = int(np.argmax(np.abs(Ms1_x @ np.ones(m3x.shape[1]))))
         w_null, _, _, _ = np.linalg.lstsq(np.vstack([Ms2_x[is2], gmu_z[1], gv_x]), np.array([8.0, 0.0, 0.0]), rcond=1e-12)
         hs1 = Ms1_x[is1] @ w_null
-        print(f"    {net_key} (dim={m3x.shape[1]}): codim-2 null point (B_mu(z0)=0, B_V=0, h_Sb2=8 Oe) -> "
+        print(f"        {net_key} (dim={m3x.shape[1]}): codim-2 null point (B_mu(z0)=0, B_V=0, h_Sb2=8 Oe) -> "
               f"h_loc(Sb1)={hs1:+.2f} Oe (Sb1/Sb2={hs1/8.0:+.2f}), ZPM std(mu) @ z0-0.2/+0.2 A = {abs(gmu_z[0]@w_null):.2f} / {abs(gmu_z[2]@w_null):.2f} Oe")
         if net_key == "VV_1NN_Sb2_Sb2Sb2":
-            # Reuse edges/cycle space for Section C!
             nodes3, edges3, cb3, Mc3 = nx, ex, cbx, Mcx
             T3_Sb2, T3_Sb1, T3_V = Ts2_x, Ts1_x, Tv_x
 
+    # B3. Quantitative Biot-Savart check of Yu et al. (arXiv:2107.10714) Cs-plane BKC-A (3Q mL1-) model
+    print("\n  B3. Quantitative Biot-Savart Audit of Yu et al. (2021) Cs-Plane BKC-A (3Q mL1-) Model:")
+    probes_2c = [frac_to_cart([m + u, n + v, l]) for m in (0, 1) for n in (0, 1) for l in (0, 1)
+                 for (u, v) in [(1/3, 2/3), (2/3, 1/3)]]
+    probes_3f = [frac_to_cart([m + u, n + v, l]) for m in (0, 1) for n in (0, 1) for l in (0, 1)
+                 for (u, v) in [(0.5, 0.0), (0.0, 0.5), (0.5, 0.5)]]
+    T1_2c = ewald_biot_savart(edges1, probes_2c, S_MAT, eta=0.35)
+    T1_3f = ewald_biot_savart(edges1, probes_3f, S_MAT, eta=0.35)
+    _, modes_mL1m = project_cycle_to_irrep(Mc1, cb1, irreps['mL1-'], np.ones(3))
+    assert modes_mL1m.shape == (48, 2)
+    I_hex_L = sum(((-1)**l) * (1.0 if (m == 0 and n == 0) else -1.0 / 3.0) * v for (m, n, l), v in hex_vecs)
+    I_tri_L = modes_mL1m @ (modes_mL1m.T @ tris[0][1])
+    I_feng_L = I_hex_L / np.max(np.abs(I_hex_L)) + I_tri_L / np.max(np.abs(I_tri_L))
+    if np.sum(np.abs(I_feng_L) < 1e-6) != 24:
+        I_feng_L = I_hex_L / np.max(np.abs(I_hex_L)) - I_tri_L / np.max(np.abs(I_tri_L))
+    assert np.sum(np.abs(I_feng_L) < 1e-6) == 24
+    for nm_L, Iv_L in [("Feng equal-bond CFP (mL1-, BKC-A)", I_feng_L),
+                       ("Pure hexagon-loop (3Q mL1-)",      I_hex_L),
+                       ("Pure triangle-loop (3Q mL1-)",     I_tri_L)]:
+        B2c = np.einsum('pce,e->pc', T1_2c, Iv_L)
+        B3f = np.einsum('pce,e->pc', T1_3f, Iv_L)
+        BvL = np.einsum('pce,e->pc', Tv,    Iv_L)
+        assert np.max(np.abs(B2c[:, 2])) < 1e-8 and np.max(np.abs(B3f[:, 2])) < 1e-8
+        r2c = np.sqrt(np.mean(np.sum(B2c[:, :2]**2, axis=1)))
+        r3f = np.sqrt(np.mean(np.sum(B3f[:, :2]**2, axis=1)))
+        bv_abs = np.std(BvL[:, 2])
+        p2p_v = np.max(BvL[:, 2]) - np.min(BvL[:, 2])
+        print(f"      {nm_L:<35}: B_z(2c,3f)=0 | |B_z(V)|/RMS(B_par@2c)={bv_abs/r2c:.2f} (p2p={p2p_v/r2c:.2f}) "
+              f"| @3f={bv_abs/r3f:.2f} (p2p={p2p_v/r3f:.2f})")
+
     # =========================================================================
-    # SECTION C: CLASS II (30-95 K) 3D V-Sb2 LOOP CURRENTS (16-DIGIT EWALD)
+    # SECTION C: COMPLETE CLASS II BIOT-SAVART AUDIT (QUARTET IIa & QUARTET IIb)
     # =========================================================================
-    print("\n\n[SECTION C] Class II (30-95 K) 3D V-Sb2 Loop-Current Fields (16-Digit Ewald)")
+    print("\n\n[SECTION C] Complete Class II Biot-Savart Audit (Quartet IIa & Quartet IIb, 16-Digit Ewald)")
     T3_mu = ewald_biot_savart(edges3, probes_2e, S_MAT, eta=0.35)
     q_all = [
         ([0.5, 0, 0], 0.95), ([0, 0.5, 0], 0.95), ([0.5, -0.5, 0], 0.95),
@@ -842,6 +1151,8 @@ def main():
         ([0.5, 0, 0.5], 0.94), ([0, 0.5, 0.5], 0.94), ([0.5, -0.5, 0.5], 0.94),
         ([0.5, 0.5, 0.5], 0.84), ([1, -0.5, 0.5], 0.84), ([0.5, -1, 0.5], 0.84),
     ]
+
+    print("  C1. Quartet IIa (mM3+, mM4+, mL3-, mL4-) on VV_1NN_Sb2_Sb2Sb2 @ B_par(mu_2e) = 0.50 Oe:")
     for ir, dlbl, dvec in [
         ("mM3+", "2Q(0,1,1)", np.array([0., 1., 1.])),
         ("mM3+", "3Q(1,1,1)", np.array([1., 1., 1.])),
@@ -871,9 +1182,87 @@ def main():
         rms_s2p = np.sqrt(np.mean(np.sum(Bs2[:, :2]**2, axis=1)))
         dB_6T = rms_vp**2 / (2.0 * 60000.0)
         max_IM = max(P2_MBARN * f2 * (np.linalg.norm(exact_pnd_vector(edges3, I_sc, q))**2) / 64.0 for q, f2 in q_all)
-        print(f"  {ir} {dlbl} (dim={modes.shape[1]}) @ B_par(mu)=0.50 Oe [I_max={np.max(np.abs(I_sc))*1e6:.3f} uA]: "
-              f"B_z(mu,V,Sb1)=0 | B_par(V)={rms_vp:.2f} Oe (2nd-ord @6T={dB_6T:.1e} Oe) | B_par(Sb1)={rms_s1p:.2f} Oe | "
-              f"Sb2(Bz={rms_s2z:.2f},Bpar={rms_s2p:.2f}) Oe | PND<={max_IM:.2e} mbarn")
+        print(f"    {ir} {dlbl} (dim={modes.shape[1]}) [I_max={np.max(np.abs(I_sc))*1e6:.3f} uA]: "
+              f"B_z(mu,V,Sb1)=0 | B_par(V)={rms_vp:.2f} Oe (2nd-ord@6T={dB_6T:.1e} Oe) | "
+              f"B_par(Sb1)={rms_s1p:.2f} Oe | Sb2(Bz={rms_s2z:.2f},Bpar={rms_s2p:.2f}) Oe | PND<={max_IM:.2e} mbarn")
+
+    print("\n  C2. Quartet IIb (mM3-, mM4-, mL3+, mL4+) Quantitative B_z(V)/B_par(mu_2e) Audit:")
+    # (a) Pure intra-layer 1NN V-V network (VV_1NN): mM4-, mL3+ have dim=0; mM3-, mL4+ have exact dim=1!
+    for ir in ("mM4-", "mL3+"):
+        mk, _ = project_cycle_to_irrep(Mc1, cb1, irreps[ir], np.ones(3))
+        assert mk == 0
+    print("    (a) Pure intra-layer VV_1NN: mM4-, mL3+ have dim=0; mM3-, mL4+ have exact dim=1 (parameter-free ratios):")
+    for ir, dlbl, dvec in [
+        ("mM3-", "1Q(1,0,0)", np.array([1., 0., 0.])),
+        ("mM3-", "2Q(0,1,1)", np.array([0., 1., 1.])),
+        ("mM3-", "3Q(1,1,1)", np.array([1., 1., 1.])),
+        ("mL4+", "1Q(1,0,0)", np.array([1., 0., 0.])),
+        ("mL4+", "2Q(0,1,1)", np.array([0., 1., 1.])),
+        ("mL4+", "3Q(1,1,1)", np.array([1., 1., 1.])),
+    ]:
+        mk, modes = project_cycle_to_irrep(Mc1, cb1, irreps[ir], dvec)
+        assert mk == 1 and modes.shape[1] == 1
+        Bm = np.einsum('pce,e->pc', Tm, modes[:, 0])
+        Bv = np.einsum('pce,e->pc', Tv, modes[:, 0])
+        assert np.max(np.abs(Bm[:, 2])) < 1e-7 and np.max(np.abs(Bv[:, :2])) < 1e-7
+        rms_m = np.sqrt(np.mean(np.sum(Bm[:, :2]**2, axis=1)))
+        rms_v = np.sqrt(np.mean(Bv[:, 2]**2))
+        max_v = np.max(np.abs(Bv[:, 2]))
+        p2p_v = np.max(Bv[:, 2]) - np.min(Bv[:, 2])
+        print(f"        {ir} {dlbl} (VV_1NN, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)={rms_v/rms_m:.4f}, "
+              f"max|Bz_V|/B_mu={max_v/rms_m:.4f}, p2p/B_mu={p2p_v/rms_m:.4f}")
+
+    # (b) Pure 3D V-Sb2 + Sb2-Sb2 network (no V-V bonds): mM3-, mL4+ have dim=0; mM4-, mL3+ have dim=1 with small ratio!
+    nodes_vsb, edges_vsb = build_supercell_graph("VSb2_Sb2Sb2")
+    cb_vsb = compute_cycle_basis(nodes_vsb, edges_vsb)
+    Mc_vsb = precompute_cycle_actions(elems, nodes_vsb, edges_vsb, cb_vsb)
+    Tvsb_mu = ewald_biot_savart(edges_vsb, probes_2e, S_MAT, eta=0.35)
+    Tvsb_V  = ewald_biot_savart(edges_vsb, probes_V,  S_MAT, eta=0.35)
+    for ir in ("mM3-", "mL4+"):
+        mk, _ = project_cycle_to_irrep(Mc_vsb, cb_vsb, irreps[ir], np.ones(3))
+        assert mk == 0
+    print("    (b) Pure 3D V-Sb2+Sb2-Sb2 (no V-V bonds): mM3-, mL4+ have dim=0; mM4-, mL3+ have dim=1 (small ratios):")
+    for ir, dlbl, dvec in [("mM4-", "2Q(0,1,1)", np.array([0., 1., 1.])),
+                           ("mL3+", "1Q(1,0,0)", np.array([1., 0., 0.]))]:
+        mk, modes = project_cycle_to_irrep(Mc_vsb, cb_vsb, irreps[ir], dvec)
+        assert mk == 1 and modes.shape[1] == 1
+        Bm = np.einsum('pce,e->pc', Tvsb_mu, modes[:, 0])
+        Bv = np.einsum('pce,e->pc', Tvsb_V,  modes[:, 0])
+        assert np.max(np.abs(Bm[:, 2])) < 1e-7 and np.max(np.abs(Bv[:, :2])) < 1e-7
+        rms_m = np.sqrt(np.mean(np.sum(Bm[:, :2]**2, axis=1)))
+        rms_v = np.sqrt(np.mean(Bv[:, 2]**2))
+        max_v = np.max(np.abs(Bv[:, 2]))
+        p2p_v = np.max(Bv[:, 2]) - np.min(Bv[:, 2])
+        print(f"        {ir} {dlbl} (pure V-Sb2, dim=1): B_par(V)=0 | RMS(Bz_V)/RMS(Bpar_mu)={rms_v/rms_m:.4f}, "
+              f"max|Bz_V|/B_mu={max_v/rms_m:.4f}, p2p/B_mu={p2p_v/rms_m:.4f}")
+
+    # (c) Combined 3D VV_1NN_Sb2_Sb2Sb2 (dim=2): ALL 4 Quartet IIb irreps admit exact B_z^BS(V)=0 at finite B_par(mu)!
+    print("    (c) Combined 3D VV_1NN_Sb2_Sb2Sb2 (dim=2): ALL 4 Quartet IIb irreps admit exact B_z^BS(V)=0 @ B_par(mu)=0.50 Oe:")
+    for ir, dlbl, dvec in [
+        ("mM3-", "2Q(0,1,1)", np.array([0., 1., 1.])),
+        ("mM4-", "2Q(0,1,1)", np.array([0., 1., 1.])),
+        ("mL3+", "1Q(1,0,0)", np.array([1., 0., 0.])),
+        ("mL4+", "1Q(1,0,0)", np.array([1., 0., 0.])),
+    ]:
+        mk, modes = project_cycle_to_irrep(Mc3, cb3, irreps[ir], dvec)
+        assert mk == 2 and modes.shape[1] == 2
+        Tm_s = np.einsum('pce,ed->pcd', T3_mu, modes)
+        Tv_s = np.einsum('pce,ed->pcd', T3_V,  modes)
+        assert np.max(np.abs(Tm_s[:, 2, :])) < 1e-7 and np.max(np.abs(Tv_s[:, :2, :])) < 1e-7
+        Gmp = np.einsum('pcd,pce->de', Tm_s[:, :2, :], Tm_s[:, :2, :]) / len(probes_2e)
+        Gvz = np.einsum('pd,pe->de',   Tv_s[:, 2, :],  Tv_s[:, 2, :])  / len(probes_V)
+        evals_v, evecs_v = np.linalg.eigh(Gvz)
+        assert evals_v[0] < 1e-12 * evals_v[1]  # exact rank-1 Gvz on dim-2 space!
+        w_zero = evecs_v[:, 0]
+        rms_m0 = float(np.sqrt(w_zero @ Gmp @ w_zero))
+        assert rms_m0 > 1e-3  # strictly nonzero B_par(mu_2e)!
+        I_sc = (modes @ w_zero) * (0.50 / rms_m0)
+        Bv0 = np.einsum('pce,e->pc', T3_V, I_sc)
+        Bm0 = np.einsum('pce,e->pc', T3_mu, I_sc)
+        assert np.max(np.abs(Bv0[:, 2])) < 1e-12
+        assert abs(np.sqrt(np.mean(np.sum(Bm0[:, :2]**2, axis=1))) - 0.50) < 1e-12
+        print(f"        {ir} {dlbl} (dim=2, rk_mu=1, rk_vz=1): exact B_z^BS(V)=0 (max|Bz_V|={np.max(np.abs(Bv0[:,2])):.2e}) "
+              f"@ B_par(mu)=0.50 Oe [I_max={np.max(np.abs(I_sc))*1e6:.3f} uA]")
 
     # =========================================================================
     # SECTION D: EXACT LIEGE 2024 PND AUDIT & ALL-IRREP 2D CRAMER PND NO-GO
@@ -923,7 +1312,7 @@ def main():
         m_exact_fl = m_exact_pt / fl_ff
         print(f"    {nm}: Liege Eq.12={m_liege:.4f} (text {l_quote}) -> Exact pt-dip={m_exact_pt:.4f}, finite-loop={m_exact_fl:.4f} mu_B")
 
-    # D4. Classify ALL 16 TRSB irreps on 1NN V-V and prove exact 2D Cramer PND No-Go Theorem!
+    # D4. Classify ALL 16 TRSB irreps on 1NN V-V & document low-T muon bounds from Khasanov 2022
     active_1nn = {}
     for ir in trsb_irreps:
         _, m3_i = project_cycle_to_irrep(Mc1, cb1, irreps[ir], np.ones(3))
@@ -937,7 +1326,6 @@ def main():
     L1_qs = [[0.5, 0, 0.5], [0, 0.5, 0.5], [0.5, -0.5, 0.5]]
     L2_qs = [[0.5, 0.5, 0.5], [1, -0.5, 0.5], [0.5, -1, 0.5]]
 
-    # Verify inversion-odd 1D irreps mM3- & mL4+ have IDENTICALLY ZERO scattering at M2 / L2!
     for ir, qs2 in [('mM3-', M2_qs), ('mL4+', L2_qs)]:
         for dvec in ([1., 0., 0.], [0., 1., 1.], [1., 1., 1.]):
             _, ms = project_cycle_to_irrep(Mc1, cb1, irreps[ir], np.array(dvec))
@@ -945,7 +1333,6 @@ def main():
             assert im2_odd < 1e-20
     print("  [PASS] Inversion-odd 1NN V-V irreps (mM3-, mL4+) have I_M(M2) == I_M(L2) == 0 identically!")
 
-    # Verify Liege Fig. 10 (same up/down triangle moments, M2/M1 > 1) is 100% pure 1Q mM2+!
     Iv_tri_10 = np.zeros(len(edges1))
     for fcen, tvec in tris:
         m = int(np.floor(fcen[0] + 1e-6)) % 2
@@ -956,8 +1343,16 @@ def main():
     assert np.isclose(np.linalg.norm(P_mM2p @ c10) / np.linalg.norm(c10), 1.0, atol=1e-10)
     print("  [PASS] Liege Fig. 10 M2-dominant triangle model is 100.00% pure 1Q mM2+.")
 
+    # Documented low-T (5 K) muon std_z bounds from Khasanov 2022 Table I & Figs. 2/3:
+    lowT_zf_lam = (0.0118 + 2.0 * 0.0040) / GAMMA_MU_OE               # 0.233 Oe (Table I ZF lambda^{||ab}(5K))
+    lowT_tf_lam = (0.036 + 2.0 * 0.004) / GAMMA_MU_OE                 # 0.517 Oe (Fig 3b 8T TF lambda(5K))
+    lowT_tf_sig = np.sqrt(0.250**2 - 0.233**2) / GAMMA_MU_OE          # 1.064 Oe (Fig 3a 8T TF 5K vs 25K dip)
+    lowT_zf_sig = np.sqrt(2.0) * np.sqrt(0.2307**2 - 0.2131**2) / GAMMA_MU_OE  # 1.468 Oe (Fig 2a ZF 5K vs 30K dip)
+    print(f"  Documented low-T (5 K) Khasanov muSR c-axis bounds: ZF lam+2err={lowT_zf_lam:.3f} Oe, "
+          f"8T TF lam+2err={lowT_tf_lam:.3f} Oe, 8T TF sig(5K vs 25K)={lowT_tf_sig:.3f} Oe, ZF sig(5K vs 30K)={lowT_zf_sig:.3f} Oe")
+
     print("\n  EXACT 2D CRAMER PND INEQUALITIES (1NN V-V, ALL mM2+ & mL1- 1Q/2Q/3Q phases):")
-    print("  (Evaluated at bulk low-T muSR std(mu)<=1.0 Oe AND Feng Dec 2026 51V NMR p2p(V)<=3.6 Oe)")
+    print(f"  (Evaluated at std_z(mu_2e)<=1.0 Oe [and conservative ZF {lowT_zf_sig:.2f} Oe] + Feng 2026 p2p(V)<=3.6 Oe)")
     for lbl, ir, dvec, q_list in [
         ("1Q mM2+ (1,0,0) [Liege Fig2/10]", "mM2+", np.array([1., 0., 0.]), [("M1", M1_qs, 0.95), ("M2", M2_qs, 0.85)]),
         ("2Q mM2+ (0,1,1) [TypeIV/Cmmm]  ", "mM2+", np.array([0., 1., 1.]), [("M1", M1_qs, 0.95), ("M2", M2_qs, 0.85)]),
@@ -983,22 +1378,16 @@ def main():
             gq = np.sqrt(ev[1]) * evec[:, 1]
             cq = np.linalg.solve(np.column_stack([gm, g_vp2p]), gq)
             bm, bv = abs(cq[0]), abs(cq[1])
-            im_max = (bm * 1.0 + bv * 3.6)**2
-            parts.append(f"{qnm}: beta=({bm:.5f},{bv:.5f}) -> I_M<={im_max:.6f} mbarn ({0.25/im_max:.0f}x < 0.25)")
-            assert im_max < 2.5e-4
+            im_10 = (bm * 1.0 + bv * 3.6)**2
+            im_zf = (bm * lowT_zf_sig + bv * 3.6)**2
+            parts.append(f"{qnm}: beta=({bm:.5f},{bv:.5f}) -> @1.0Oe:{im_10:.6f} ({0.25/im_10:.0f}x) | @{lowT_zf_sig:.2f}Oe:{im_zf:.6f} ({0.25/im_zf:.0f}x)")
+            assert im_10 < 2.5e-4 and im_zf < 3.5e-4
         print(f"    {lbl} | " + " | ".join(parts))
 
     # =========================================================================
     # SECTION E: PIEZOMAGNETIC MAXWELL BOUND & LAYERED FRESNEL SURFACE KERR
     # =========================================================================
     print("\n\n[SECTION E] Piezomagnetic Maxwell Reciprocity Bound & Layered Fresnel Surface Kerr")
-    # Opened experimental/DFT constants:
-    # - V0 from A_LAT=5.495 A, C_LAT=9.309 A
-    # - chi_mol = 3.0e-4 emu/mol below T_CDW (Ortiz et al., PRL 125, 247002, 2020, arXiv:2011.06745 Fig. 2a;
-    #   normal state ~3.7e-4, DFT Pauli ~2.0e-4 emu/mol)
-    # - C_66 = 37.445 GPa (Naher et al., arXiv:2304.07669 Table 2, P=0 GPa; sensitivity at 28 GPa also checked)
-    # - Saykin 2023/2025 (2209.10570 Fig. S3, 2510.26010 Fig. 5): |d theta_K/dB| = 24 urad/T, |theta_K|<50 nrad,
-    #   applied uniaxial a-axis strains +0.14% and -0.10% (guaranteed min |eps| = 0.10% in Domains 2 & 3!)
     V0 = abs(np.linalg.det(A_MAT)) * 1e-30
     V_mol_cm3 = N_AVOGADRO * V0 * 1e6
     chi_mol_emu = 3.0e-4
@@ -1009,7 +1398,6 @@ def main():
     print(f"  Calibrated magnetization bound (Saykin 50 nrad / 24 urad/T, Ortiz chi={chi_mol_emu:.1e} emu/mol):")
     print(f"    B_eff_max = {B_eff_max*1e3:.3f} mT, M_max = {M_max:.4e} A/m ({muB_fu_max:.3e} mu_B/f.u. at eta_orb=1)")
 
-    # Verify exact 3-domain uniaxial-to-shear projection: R(phi) diag(eps, -nu*eps) R(phi)^T
     for phi_deg, exp_fac in [(0.0, 0.0), (120.0, -SQRT3 / 2.0), (240.0, +SQRT3 / 2.0)]:
         ph = np.deg2rad(phi_deg)
         R2 = np.array([[np.cos(ph), -np.sin(ph)], [np.sin(ph), np.cos(ph)]])
@@ -1018,17 +1406,16 @@ def main():
         assert np.isclose(gamma6_loc, exp_fac * (1.0 + 0.33), atol=1e-12)
     print("  Verified 3-domain engineering shear projection: Domain 1 -> 0, Domains 2&3 -> +/- (sqrt(3)/2)(1+nu)*eps.")
 
-    eps_min = 0.0010  # 0.10% compressive strain in Saykin 2025 Fig. 5 (tensile is 0.14%)
+    eps_min = 0.0010
     for C66_GPa, C66_lbl in [(37.445, "Naher 2023 DFT (37.445 GPa)"), (28.0, "Sensitivity (28.0 GPa)     ")]:
         C66 = C66_GPa * 1e9
-        for nu in (0.209, 0.330, 0.432):  # Naher 2023 Table 3 (VRH 0.33) & Table 7 (nu_min=0.209, nu_max=0.432)
+        for nu in (0.209, 0.330, 0.432):
             gamma6 = (SQRT3 / 2.0) * (1.0 + nu) * eps_min
             Lam_z6 = M_max / gamma6
             chi_63 = Lam_z6 / C66
-            dQr_2T = (SQRT3 / 2.0) * (2.0 * chi_63 * 2.0)  # Delta Q_r between +2 T and -2 T
+            dQr_2T = (SQRT3 / 2.0) * (2.0 * chi_63 * 2.0)
             print(f"    {C66_lbl} nu={nu:.3f}: |Lambda_z6|<{Lam_z6:5.2f} A/m, |chi_63|<{chi_63:.2e} T^-1 -> |Delta Q_r(+/-2T)|<{dQr_2T:.2e} (eta_orb=1; x100 if 0.01)")
 
-    # Exact 400-layer Fresnel transfer matrix for semi-infinite AFM c-stack vs FM
     def fresnel_stack(n_list, d_nm, lam_nm):
         k0 = 2.0 * np.pi / lam_nm
         r_b = 0.0j
@@ -1064,9 +1451,9 @@ def main():
         print(f"    lambda_IMFP = {lam_A:.1f} A: AFM-c tanh(c/2lam) = {np.tanh(C_LAT / (2.0 * lam_A)):.3f}, "
               f"Sb2-sublayer tanh(dz_Sb2/lam) = {np.tanh(DZ_SB2 * C_LAT / lam_A):.3f}")
 
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 90)
     print(f"ALL ASSERTIONS PASSED IN {time.time() - t0:.2f} s.")
-    print("=" * 84)
+    print("=" * 90)
 
 
 if __name__ == "__main__":

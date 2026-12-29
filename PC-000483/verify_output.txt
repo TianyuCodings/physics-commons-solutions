@@ -35,16 +35,31 @@ SUITE 2: EXACT THEOREM 2 — CAUSAL FINITE-BANDWIDTH 2-CHANNEL SHOT NOISE
   [PASS] SUITE 2 COMPLETE (max |a3 - Thm2| = 6.23e-05)
 
 ================================================================================
-SUITE 3: EXACT THEOREM 3 — 2-CHANNEL SUSCEPTIBILITIES & c_B (MICROSCOPIC)
+SUITE 3: THEOREM 3 — SUSCEPTIBILITIES, c_B & STATIC-OBSERVABLE RANK OBSTRUCTION
 ================================================================================
-  5-site chain (U=0.3, W_nn=0.15, phi_t=0.04748):
-    d(chi_s,e) err=3.11e-12 | d(chi_s,o) err=1.10e-13
-    d(chi_c,e) err=9.28e-13 | d(chi_c,o) err=1.63e-11
-    Self-consistent HF c_B=+0.00465453 vs Theorem 3=+0.00465425 (diff=2.72e-07)
+  [3A] 5-site chain (U=0.3, W_nn=0.15, phi_t=0.04748):
+       d(chi_s,e) err=3.11e-12 | d(chi_s,o) err=1.10e-13
+       d(chi_c,e) err=9.28e-13 | d(chi_c,o) err=1.63e-11
+       Self-consistent HF c_B=+0.00465453 vs Theorem 3=+0.00465425 (diff=2.72e-07)
+
+  [3B] Exact rank/nullity obstruction (7 first-order FL parameters vs static observables):
+       4 uniform susceptibilities (M4)   : rank=4, nullity=3
+       + linear specific heat (M5)       : rank=5, nullity=2
+       + nonlocal staggered chi_P (M7)   : rank=6, nullity=1
+         alpha_{1-}  | M4: FIXED         | M5: FIXED         | M7_diag: FIXED        
+         alpha_{1+}  | M4: FREE(r=1.10)  | M5: FIXED         | M7_diag: FIXED        
+         Lambda_1    | M4: FIXED         | M5: FIXED         | M7_diag: FIXED        
+         Lambda_2,0  | M4: FREE(r=2.45)  | M5: FREE(r=2.45)  | M7_diag: FIXED        
+         Lambda_2+   | M4: FREE(r=3.16)  | M5: FREE(r=3.16)  | M7_diag: FREE(r=2.00) 
+         Lambda_2-   | M4: FREE(r=3.16)  | M5: FREE(r=3.16)  | M7_diag: FREE(r=2.00) 
+         phi_p       | M4: FREE(r=1.00)  | M5: FREE(r=1.00)  | M7_diag: FREE(r=1.00) 
+         phi_t       | M4: FREE(r=0.55)  | M5: FIXED         | M7_diag: FIXED        
+       Explicit M5 kernel shift (eta,zeta): max|M5*dp|=0.0e+00, d(L2+,L2-)=(6*eta+2*zeta, 6*eta-2*zeta) exact (det J = -24)
+  [3C] Standing-wave HF response: max|dh_diag/dphi_p|=0.0e+00; off-diagonal (taux,tauy)*(s0,sz) err=2.2e-16; bias-dipole basis err=0.0e+00
   [PASS] SUITE 3 COMPLETE
 
 ================================================================================
-SUITE 4: CONTINUUM PARABOLIC-BARRIER (WEBER) & FINITE-RANGE SCREENING
+SUITE 4: CONTINUUM PARABOLIC-BARRIER (WEBER) — 1ST-ORDER SCREENED BENCHMARK
 ================================================================================
   Weber T0(eps) = 1/(1+e^{-2pi eps}) verified to < 1e-14; Bessel eps=0 verified to < 1e-12
   eps=0 tail conv (T_max=200.0): ee=0.92600425, 3*oo=0.92598607, 3*p=0.92597831 (|ee-3oo|=1.82e-05)
@@ -80,7 +95,7 @@ SUITE 4: CONTINUUM PARABOLIC-BARRIER (WEBER) & FINITE-RANGE SCREENING
   [PASS] SUITE 4 COMPLETE
 
 ================================================================================
-SUITE 5: CALIBRATED NON-PERTURBATIVE sfRG2 — QPC vs KQD CROSSOVER
+SUITE 5: MODEL-SPECIFIC STATIC fRG2 (Z=1) BENCHMARK — QPC vs KQD
 ================================================================================
   [5.0] 1-site PH-symmetric Anderson sfRG2 check (U=0.5): Sig0=0.250000, |D+X|=0.0e+00, |P+X|=0.0e+00
   [5A] Smooth Parabolic QPC (N=41, Omega_x=0.35, w_U=12, U0=0.7, uniform B; U=0 curv=50.0% exact):
@@ -106,47 +121,74 @@ SUITE 5: CALIBRATED NON-PERTURBATIVE sfRG2 — QPC vs KQD CROSSOVER
   [PASS] SUITE 5 COMPLETE
 
 ================================================================================
-SUITE 6: EXACT O(U) + O(U^2) 3-BODY (gamma_T, gamma_V) — QPC vs KQD
+SUITE 6: PERTURBATIVE O(U)+O(U^2) 3-BODY (gamma_T, gamma_V) & SENSITIVITY
 ================================================================================
   [6A] 1-site Anderson vs Oguri-Hewson (2018) O(U+U^2) Ward identity: max err=1.67e-08, gV/gT=0.75000000 exact
   [6B] Multi-site N=2 (A_- != 0) brute-force FFT sunset check: err(gT_sun)=1.55e-05, err(gV_sun)=8.24e-06 (gV_sQ=+0.00307)
 
-  [6C-1] Smooth Parabolic QPC (N=41, Omega_x=0.35, w_U=12, U0=0.70; exact O(U+U^2) 3-body):
-      Vc     T0 |       gT       gV   gV_sQ    gV/gT |   3bT%    3bV% | rVT_no3 rVT_all |  e*_no3  e*_all
-   -0.38 0.9954 |  -0.0178  +0.0550 +0.0683   -3.079 |   +0.8   -10.6 |  +0.734  +0.658 |  +0.981  +0.980
-   -0.30 0.9849 |  +0.0073  +0.1551 +0.1494  +21.142 |   -0.2   -17.0 |  +0.741  +0.635 |  +0.965  +0.965
-   -0.22 0.9521 |  -0.0286  +0.3072 +0.3258  -10.730 |   +0.4   -21.0 |  +0.716  +0.589 |  +0.802  +0.781
-   -0.15 0.8747 |  -0.1671  +0.5104 +0.6162   -3.054 |   +1.7   -28.8 |  +0.696  +0.531 |  +0.477  +0.399
-   -0.10 0.7672 |  -0.2794  +0.6869 +0.8109   -2.458 |   +3.0   -48.1 |  +0.693  +0.454 |  +0.032  -0.210
-   -0.05 0.6081 |  -0.5292  +0.6403 +0.7269   -1.210 |   +9.9  -118.5 |  +0.734  +0.303 |  -0.885  -2.189
-   +0.02 0.3436 |  -0.8857  +0.1957 +0.0247   -0.221 |  -27.4   +26.4 |  +0.398  +0.689 |  +1.131  +0.750
-   +0.10 0.1219 |  -0.4711  +0.0997 -0.3711   -0.212 |   -6.7    +7.9 |  +0.463  +0.537 |  -0.579  -0.593
+  [6C-1] Smooth Parabolic QPC (N=41, Omega_x=0.35, w_U=12, U0=0.70; dT/no3% = 100*cT_3b/cT_no3, dV/no3% = 100*cV_3b/cV_no3):
+      Vc     T0 |      gT      gV   gV/gT |  cT_no3  cT_all dT/no3% |  cV_no3  cV_all dV/no3% | rVT_no3 rVT_all  e*_all
+   -0.38 0.9954 | -0.0178 +0.0550   -3.08 |  +0.317  +0.319   +0.8% |  +0.233  +0.210   -9.6% |  +0.734  +0.658  +0.980
+   -0.30 0.9849 | +0.0073 +0.1551  +21.14 |  +1.054  +1.053   -0.2% |  +0.781  +0.668  -14.5% |  +0.741  +0.635  +0.965
+   -0.22 0.9521 | -0.0286 +0.3072  -10.73 |  +3.174  +3.186   +0.4% |  +2.271  +1.878  -17.3% |  +0.716  +0.589  +0.781
+   -0.15 0.8747 | -0.1671 +0.5104   -3.05 |  +6.518  +6.628   +1.7% |  +4.534  +3.520  -22.4% |  +0.696  +0.531  +0.399
+   -0.10 0.7672 | -0.2794 +0.6869   -2.46 |  +7.741  +7.978   +3.1% |  +5.363  +3.621  -32.5% |  +0.693  +0.454  -0.210
+   -0.05 0.6081 | -0.5292 +0.6403   -1.21 |  +4.714  +5.231  +11.0% |  +3.458  +1.583  -54.2% |  +0.734  +0.303  -2.189
+   +0.02 0.3436 | -0.8857 +0.1957   -0.22 |  -3.912  -3.070  -21.5% |  -1.557  -2.115  +35.8% |  +0.398  +0.689  +0.750
+   +0.10 0.1219 | -0.4711 +0.0997   -0.21 |  -4.918  -4.610   -6.3% |  -2.278  -2.474   +8.6% |  +0.463  +0.537  -0.593
 
-  [6C-2] Double-Barrier KQD (N=41, Vs=0.05, U0=0.35; exact O(U+U^2) 3-body):
-       Vc     T0 |       gT       gV   gV_sQ    gV/gT |   3bT%    3bV% | rVT_no3 rVT_all |  e*_no3  e*_all
-   -1.150 0.2189 |   +6.326   +4.718  -0.013  +0.7458 |   -6.0   -19.8 |  +0.770  +0.682 |  -0.339  -0.295
-   -1.105 0.8550 | +103.154  +78.546  +1.486  +0.7614 |   +7.6   +11.2 |  +1.483  +1.543 |  +0.811  +0.800
-   -1.095 0.9829 |  +73.846  +57.110  +1.777  +0.7734 |   +0.7    +1.2 |  +1.389  +1.396 |  +1.530  +1.524
-   -1.085 0.9796 |  -23.842  -16.444  +1.483  +0.6897 |   +0.2    +0.3 |  +1.375  +1.377 |  +1.508  +1.506
-   -1.075 0.8413 |  -84.522  -62.791  +0.693  +0.7429 |   +5.2    +8.0 |  +1.395  +1.438 |  +0.709  +0.707
-   -1.050 0.3660 |  -30.868  -23.226  -0.369  +0.7524 |   -9.9   -33.8 |  +0.808  +0.664 |  +0.375  +0.593
+  [6C-2] Double-Barrier KQD (N=41, Vs=0.05, U0=0.35; dT/no3% = 100*cT_3b/cT_no3, dV/no3% = 100*cV_3b/cV_no3):
+       Vc     T0 |       gT       gV   gV/gT |   cT_no3   cT_all dT/no3% |   cV_no3   cV_all dV/no3% | rVT_no3 rVT_all  e*_all
+   -1.150 0.2189 |   +6.326   +4.718 +0.7458 |   -91.80   -86.57   -5.7% |   -70.72   -59.02  -16.6% |  +0.770  +0.682  -0.295
+   -1.105 0.8550 | +103.154  +78.546 +0.7614 |  +888.17  +960.81   +8.2% | +1316.97 +1482.89  +12.6% |  +1.483  +1.543  +0.800
+   -1.095 0.9829 |  +73.846  +57.110 +0.7734 | +2679.62 +2698.78   +0.7% | +3723.03 +3767.49   +1.2% |  +1.389  +1.396  +1.524
+   -1.085 0.9796 |  -23.842  -16.444 +0.6897 | +2891.58 +2898.31   +0.2% | +3975.69 +3989.62   +0.4% |  +1.375  +1.377  +1.506
+   -1.075 0.8413 |  -84.522  -62.791 +0.7429 | +1132.70 +1194.46   +5.5% | +1579.71 +1717.36   +8.7% |  +1.395  +1.438  +0.707
+   -1.050 0.3660 |  -30.868  -23.226 +0.7524 |  -328.69  -298.95   -9.0% |  -265.56  -198.43  -25.3% |  +0.808  +0.664  +0.593
 
   [6D] Finite-size convergence of 3-body (gamma_T, gamma_V) on QPC (Vc=-0.15, U0=0.70):
-    N=41 | T0=0.874723 | gT=-0.167091 | gV=+0.510353 | gV/gT=-3.05434 | rVT_all=0.53108
-    N=51 | T0=0.874723 | gT=-0.167092 | gV=+0.510353 | gV/gT=-3.05433 | rVT_all=0.53108
-    N=61 | T0=0.874723 | gT=-0.167092 | gV=+0.510353 | gV/gT=-3.05433 | rVT_all=0.53108
-  [PASS] SUITE 6 COMPLETE (QPC vs KQD c_V/c_T gap WIDENS with exact O(U^2) 3-body terms!)
+    N=41 | T0=0.874723 | gT=-0.167091 | gV=+0.510353 | gV/gT=-3.05434 | dV/no3=-22.36% | rVT_all=0.53108
+    N=51 | T0=0.874723 | gT=-0.167092 | gV=+0.510353 | gV/gT=-3.05433 | dV/no3=-22.36% | rVT_all=0.53108
+    N=61 | T0=0.874723 | gT=-0.167092 | gV=+0.510353 | gV/gT=-3.05433 | dV/no3=-22.36% | rVT_all=0.53108
+
+  [6E] Parameter-sensitivity scan of QPC O(U^2) SOPT at fixed T0 = 0.8750 (N=41, w_U=12):
+    U0   Ox       Vc     T0 |   gV/gT dT/no3% dV/no3% | rVT_no3 rVT_all eV*/kT*
+  0.35 0.25 -0.09580 0.8750 |   -5.09   +0.3%   -6.8% |  +0.734  +0.682    3.80
+  0.35 0.35 -0.12896 0.8750 |   -0.86   +1.0%   -3.5% |  +0.736  +0.703    3.75
+  0.35 0.50 -0.17795 0.8750 |   -1.28   +0.8%   -4.1% |  +0.755  +0.719    3.71
+  0.50 0.25 -0.10370 0.8750 |   -8.12   +0.4%  -14.9% |  +0.718  +0.609    4.03
+  0.50 0.35 -0.13805 0.8750 |   -1.47   +1.5%   -9.0% |  +0.720  +0.645    3.91
+  0.50 0.50 -0.18825 0.8750 |   -5.68   +0.5%  -11.0% |  +0.750  +0.664    3.86
+  0.70 0.25 -0.11397 0.8750 |   -8.25   +0.8%  -29.8% |  +0.689  +0.480    4.54
+  0.70 0.35 -0.15016 0.8750 |   -3.06   +1.7%  -22.3% |  +0.696  +0.531    4.31
+  0.70 0.50 -0.20115 0.8750 |   -2.42   +1.8%  -18.7% |  +0.707  +0.564    4.18
+  0.90 0.25 -0.12397 0.8750 |   -6.43   +1.7%  -49.3% |  +0.651  +0.325    5.51
+  0.90 0.35 -0.16217 0.8750 |   -7.16   +1.3%  -42.3% |  +0.674  +0.384    5.07
+  0.90 0.50 -0.21432 0.8750 |   -2.14   +3.3%  -32.0% |  +0.660  +0.435    4.77
+  [PASS] SUITE 6 COMPLETE (corrected c_3b/c_no3% + (U0, Omega_x) parameter sensitivity verified)
 
 ================================================================================
-SUITE 7: SINGLE-CHANNEL KONDO BOUNDS & QUANTITATIVE EXPERIMENTAL BENCHMARKS
+SUITE 7: SINGLE-CHANNEL BOUNDS & QUANTITATIVE EXPERIMENTAL AUDITS (DICARLO, MA)
 ================================================================================
-  Noninteracting (R=1)     | c_V/c_T = 0.750000 | e*/e = 1.000000 | eV_*/(kB T_*) = 3.628
-  Intermediate (R=1.5)     | c_V/c_T = 1.125000 | e*/e = 1.444444 | eV_*/(kB T_*) = 2.962
-  Kondo SU(2) (R=2)        | c_V/c_T = 1.500000 | e*/e = 1.666667 | eV_*/(kB T_*) = 2.565
-  DiCarlo (2006) nonint saddle-point N_0(g=0.5, hwx=500ueV, Te=290mK) = 0.2352 (meas N=0.20, extra -15.0% int. suppression)
-  Ma (2024) 1D Coulomb projection verified: short-range ~ sqrt(E_y/E_x); image-screened d>>l_y = ln(1+4d^2/y^2) (err=7.5e-12)
+  [7A] Noninteracting (R=1)   | c_V/c_T = 0.750000 | e*/e = 1.000000 | eV_*/(kB T_*) = 3.628
+  [7A] Intermediate (R=1.5)   | c_V/c_T = 1.125000 | e*/e = 1.444444 | eV_*/(kB T_*) = 2.962
+  [7A] Kondo SU(2) (R=2)      | c_V/c_T = 1.500000 | e*/e = 1.666667 | eV_*/(kB T_*) = 2.565
+
+  [7B] Quantitative DiCarlo et al. (2006) shot-noise audit (hwx=500 ueV, Te=290 mK, |Vsd|<=150 ueV):
+       Noninteracting saddle-point (Ds=0)  : N_0(0.3)=0.1945, N_0(0.5)=0.2352, N_0(0.7)=0.1945 (symmetric)
+       Const spin splitting for N(0.5)=0.20: Ds=141.26 ueV (0.283*hwx) reproduces full -0.0352 (-15.0%) drop
+       B=7.5 T Zeeman at g=0.5             : pure EZ -> N=0.1756 (g*=0.44), 0.1388 (g*=0.60); Ds+EZ -> 0.1028, 0.0737
+       Self-consistent Ds=gamma1*rho1 (1x) : N(0.3)=0.1945, N(0.5)=0.2319, N(0.7)=0.1778 (asym=+0.0167)
+       Self-consistent Ds=2*gamma1*rho1    : N(0.3)=0.1945, N(0.5)=0.2151, N(0.7)=0.1421 (asym=+0.0524)
+       Theorem 2 O(V^3) weight in Eq. (2)  : w_V2(290mK)=0.10250 (w_V2(T=0)=0.05615)
+         Weber finite-range (sig=1.5*lx)   : dN_2b(0.5) = -0.00098*u^2 (-0.42% at u=1, -1.67% at u=2)
+         Onsite sfRG2 QPC (U0=0.70,Ox=0.35): dN_2b(0.50)=+0.00801 (+3.40%), dN_2b(0.615)=+0.00679 (+2.89%) [OPPOSITE SIGN]
+         Onsite SOPT  QPC (2b+3b)          : dN_int(0.50)=+0.01344 (+5.71%), dN_int(0.767)=-0.00099 (-0.42%)
+         FL scale check (sfRG2 riser)      : kB*T*/hwx = 0.335-0.351 => kB*T* = 167-176 ueV (eV_max/kB*T* ~ 0.85-0.90)
+
+  [7C] Ma (2024) 1D Coulomb projection: short-range ~ sqrt(E_y/E_x); image-screened d>>l_y = ln(1+4d^2/y^2) (err=7.5e-12)
   [PASS] SUITE 7 COMPLETE
 
 ================================================================================
-ALL 7 VERIFICATION SUITES PASSED! Total runtime: 55.91 s
+ALL 7 VERIFICATION SUITES PASSED! Total runtime: 88.41 s
 ================================================================================

@@ -6,12 +6,12 @@ PART 0: EXACT FORCE-FREE SPIN-DOWN + ALIGNMENT ODE & EOS VERIFICATION
   Exact closed-form solver vs solve_ivp: max rel err P = 7.49e-11, chi = 2.55e-10
 
   Model-independent P -> 12 s and P -> 20 s crossing times at current P*Pdot:
-    1E 1841-045     : P*Pdot=4.82e-10 s -> t(12s)= 0.16 kyr, t(20s)= 8.57 kyr
-    SGR 1900+14     : P*Pdot=4.78e-10 s -> t(12s)= 3.87 kyr, t(20s)=12.35 kyr
-    SGR 1806-20(lo) : P*Pdot=5.66e-10 s -> t(12s)= 2.44 kyr, t(20s)= 9.60 kyr
-    SGR 1806-20(hi) : P*Pdot=3.74e-09 s -> t(12s)= 0.37 kyr, t(20s)= 1.45 kyr
-    1RXS J1708-4009 : P*Pdot=2.14e-10 s -> t(12s)= 1.69 kyr, t(20s)=20.63 kyr
-    CXOU J1714-3810 : P*Pdot=2.45e-10 s -> t(12s)= 8.37 kyr, t(20s)=24.94 kyr
+    1E 1841-045      [pers-X    ]: P*Pdot=4.82e-10 s -> t(12s)= 0.16 kyr, t(20s)= 8.57 kyr
+    SGR 1900+14      [burst-trig]: P*Pdot=4.78e-10 s -> t(12s)= 3.87 kyr, t(20s)=12.35 kyr
+    SGR 1806-20(lo)  [burst-trig]: P*Pdot=5.66e-10 s -> t(12s)= 2.44 kyr, t(20s)= 9.60 kyr
+    SGR 1806-20(hi)  [burst-trig]: P*Pdot=3.74e-09 s -> t(12s)= 0.37 kyr, t(20s)= 1.45 kyr
+    1RXS J1708-4009  [pers-X    ]: P*Pdot=2.14e-10 s -> t(12s)= 1.69 kyr, t(20s)=20.63 kyr
+    CXOU J1714-3810  [pers-X    ]: P*Pdot=2.45e-10 s -> t(12s)= 8.37 kyr, t(20s)=24.94 kyr
 
 ========================================================================
 PART 1: EMPIRICAL 17-YR FERMI-GBM FLUENCE FLOOR, DISTANCE-B & TOBIT MLE
@@ -32,75 +32,128 @@ PART 1: EMPIRICAL 17-YR FERMI-GBM FLUENCE FLOOR, DISTANCE-B & TOBIT MLE
     Horizon d_hor(B_p=1e+15 G) = 22.05 kpc (med E_max = 3.10e+39 erg)
 
 ========================================================================
-PART 2: 2609.00962 BENCHMARK & OUTBURST-FREE PERSISTENT+XDINS NULL TEST
+PART 2: STANDARD 2D DIPOLAR PASTA TESTS (REFITTED BRAKING LAW vs FIXED)
 ========================================================================
-  M1_pub (2609.00962 Tab 2 fixed, naive bursts): ll_joint=-61.71 (ll_OF=-12.01, ll_T=-49.70)
-    Young(<2kyr)=6.13 [2609: 8+-5] | XDINS=3.95 (>13s: 1.95, 49.3%) [2609: 4+-3]
-    Pers bright (Sx>=1e-12): N=12.70 (>12s: 7.71, 60.7%) [obs: 9, 0]
-    Transient-only: M1_pub N_T=58.83 (>12s: 43.92) -> M2_pub N_T=42.41 (>12s: 31.52)
-    Total magnetars: M1_pub=75.50 (>12s:53.84, >20s:41.07) | M2_pub=59.08 (>12s:41.45, >20s:31.29)
-    Implied X-ray BR (29 src): M1_pub=1.17/cent [2609: 1.3+-0.9] | M2_pub=1.47/cent
-  OUTBURST-FREE BINOMIAL NULL TEST (0/9 pers >12s & 0/8 XDINS >13s):
-    p_pers = 2.242e-04, p_XDINS = 4.360e-03, p_joint = 9.777e-07 (4.90 sigma)
+  M1 refit: birth=(14.086, 0.296, 0.702) | inside Ronchi+26 col.2 95% CIs [13.60,14.64], [0.17,0.84], [0.49,0.95]: True
+  M2 refit: birth=(14.141, 0.285, 0.687) | inside Ronchi+26 col.2 95% CIs [13.60,14.64], [0.17,0.84], [0.49,0.95]: True
+
+  Persistent bright (Sx>=1e-12) discovery audit:
+    All 9 flux-selected:        ['CXOU J1714-3810', 'SGR 1900+14', 'SGR 0501+4516', '1E 1048.1-5937', '1E 2259+586', 'SGR 1806-20', '4U 0142+61', '1RXS J1708-4009', '1E 1841-045']
+    3 burst-triggered SGRs:     ['SGR 1900+14', 'SGR 0501+4516', 'SGR 1806-20']
+    6 persistent-X-discovered:  ['CXOU J1714-3810', '1E 1048.1-5937', '1E 2259+586', '4U 0142+61', '1RXS J1708-4009', '1E 1841-045']
+    4 ultra-bright (>=1e-11):   ['1E 2259+586', '4U 0142+61', '1RXS J1708-4009', '1E 1841-045'] (all 4 persistent-X-discovered)
+
+  [PRIMARY BRAKING TEST — M1 refit (Std pasta + naive 100% bursts)]
+    N_mag=26.56 (>12s: 6.97, >20s: 2.49) | Young(<2kyr)=5.61
+    Sharp Sx>=1e-12: N=6.77 (>12s: 1.56, f=23.1%) | Sx>=1e-11: N=1.18 (f=18.4%) | XDINS: N=4.40 (>13s: 1.21, f=27.5%)
+    Burst-free binomial (0/6 pers-X >12s & 0/8 XDINS >13s): p_pers6=2.074e-01, p_XD8=7.632e-02, p_joint=1.583e-02 (2.41 sigma)
+    Flux-selected binom (0/9 pers   >12s & 0/8 XDINS >13s): p_pers9=9.442e-02, p_XD8=7.632e-02, p_joint=7.206e-03 (2.69 sigma)
+    Ultra-bright binom  (0/4 >=1e-11>12s & 0/8 XDINS >13s): p_pers4=4.429e-01, p_XD8=7.632e-02, p_joint=3.380e-02 (2.12 sigma)
+
+  [PRIMARY BRAKING TEST — M2 refit (Std pasta + calibrated GBM/BAT)]
+    N_mag=25.56 (>12s: 6.81, >20s: 2.29) | Young(<2kyr)=5.15
+    Sharp Sx>=1e-12: N=8.22 (>12s: 2.09, f=25.4%) | Sx>=1e-11: N=1.41 (f=20.7%) | XDINS: N=5.02 (>13s: 1.58, f=31.4%)
+    Burst-free binomial (0/6 pers-X >12s & 0/8 XDINS >13s): p_pers6=1.730e-01, p_XD8=4.923e-02, p_joint=8.514e-03 (2.63 sigma)
+    Flux-selected binom (0/9 pers   >12s & 0/8 XDINS >13s): p_pers9=7.193e-02, p_XD8=4.923e-02, p_joint=3.541e-03 (2.92 sigma)
+    Ultra-bright binom  (0/4 >=1e-11>12s & 0/8 XDINS >13s): p_pers4=3.957e-01, p_XD8=4.923e-02, p_joint=1.948e-02 (2.34 sigma)
+
+  [FIXED BENCHMARK ONLY — M1_pub (Ronchi+26 col.2 median 14.11/0.49/0.74)]
+    N_mag=75.50 (>12s: 53.84, >20s: 41.07) | Young(<2kyr)=6.13
+    Sharp Sx>=1e-12: N=12.70 (>12s: 7.71, f=60.7%) | Sx>=1e-11: N=2.28 (f=58.7%) | XDINS: N=3.95 (>13s: 1.95, f=49.3%)
+    Burst-free binomial (0/6 pers-X >12s & 0/8 XDINS >13s): p_pers6=3.691e-03, p_XD8=4.360e-03, p_joint=1.609e-05 (4.31 sigma)
+    Flux-selected binom (0/9 pers   >12s & 0/8 XDINS >13s): p_pers9=2.242e-04, p_XD8=4.360e-03, p_joint=9.777e-07 (4.90 sigma)
+    Ultra-bright binom  (0/4 >=1e-11>12s & 0/8 XDINS >13s): p_pers4=2.898e-02, p_XD8=4.360e-03, p_joint=1.264e-04 (3.83 sigma)
+
+  [FIXED BENCHMARK ONLY — M2_pub (Ronchi+26 col.2 median + GBM/BAT)]
+    N_mag=59.08 (>12s: 41.45, >20s: 31.29) | Young(<2kyr)=5.11
+    Sharp Sx>=1e-12: N=12.70 (>12s: 7.71, f=60.7%) | Sx>=1e-11: N=2.28 (f=58.7%) | XDINS: N=3.95 (>13s: 1.95, f=49.3%)
+    Burst-free binomial (0/6 pers-X >12s & 0/8 XDINS >13s): p_pers6=3.691e-03, p_XD8=4.360e-03, p_joint=1.609e-05 (4.31 sigma)
+    Flux-selected binom (0/9 pers   >12s & 0/8 XDINS >13s): p_pers9=2.242e-04, p_XD8=4.360e-03, p_joint=9.777e-07 (4.90 sigma)
+    Ultra-bright binom  (0/4 >=1e-11>12s & 0/8 XDINS >13s): p_pers4=2.898e-02, p_XD8=4.360e-03, p_joint=1.264e-04 (3.83 sigma)
+
+  [FIXED BENCHMARK ONLY — M1_allpop (Ronchi+26 col.1 median 13.85/0.35/0.83)]
+    N_mag=7.56 (>12s: 1.65, >20s: 0.62) | Young(<2kyr)=1.74
+    Sharp Sx>=1e-12: N=2.13 (>12s: 0.36, f=16.9%) | Sx>=1e-11: N=0.39 (f=12.8%) | XDINS: N=1.72 (>13s: 0.29, f=16.8%)
+    Burst-free binomial (0/6 pers-X >12s & 0/8 XDINS >13s): p_pers6=3.294e-01, p_XD8=2.299e-01, p_joint=7.573e-02 (1.78 sigma)
+    Flux-selected binom (0/9 pers   >12s & 0/8 XDINS >13s): p_pers9=1.891e-01, p_XD8=2.299e-01, p_joint=4.347e-02 (2.02 sigma)
+    Ultra-bright binom  (0/4 >=1e-11>12s & 0/8 XDINS >13s): p_pers4=5.791e-01, p_XD8=2.299e-01, p_joint=1.331e-01 (1.50 sigma)
+
+  Ronchi+26 col.2 fixed benchmark diagnostics: Young=6.13 [2609: 8+-5], XDINS=3.95 [2609: 4+-3], Implied X-ray BR: M1_pub=1.17/cent [2609: 1.3+-0.9], M2_pub=1.47/cent
 
 ========================================================================
-PART 3: NESTED MODEL COMPARISON (M0..M4, RADIO PRIOR) & OPTIMALITY CHECK
+PART 3: NESTED MODEL COMPARISON (M0..M4 + DALL'OSSO+12) & OPTIMALITY
 ========================================================================
-  M0: Constant-B (Selection-Only)          | ll= -86.40 (lpost= -87.63, OF=-42.59 [P1=-14.84, P2=-27.74], T=-43.82) | AIC=178.81 BIC=183.20 | ll_unconstr=-85.69
+  M0: Constant-B (Selection-Only)            | ll= -86.40 (lpost= -87.63, P1+P2=-42.59 [P1=-14.84, P2=-27.74], T=-43.82) | AIC=178.81 BIC=183.20 | ll_unconstr=-85.69
     birth=[13.754  0.387  0.567] decay=[] | N_P1=10.6(>12:6.30) N_P2= 3.0(>13:1.79) N_T= 8.0(>12:4.13) | Mag=18.5(>12:10.43, >20:6.8724) Yng=2.63
-    P_mag(50/90)=15.26/56.62s P_XD(90)=28.07s | d_T(lo/hi)=5.97/7.34kpc | XMM_f(>20s)=38.6%
-  M1: Std Pasta + Naive 100% Bursts        | ll= -20.46 (lpost= -21.16, OF=-12.28 [P1=-14.42, P2= 2.14], T= -8.18) | AIC= 46.92 BIC= 51.32 | ll_unconstr=-20.42
+    BF14_shape=-46.71 (6-pers=-13.12, 8-XD=-33.59) | f_P1s=56.9% f_XD=58.8% binom p(6+8/9+8/4+8)=5.303e-06/4.256e-07/4.566e-05 | P_mag(50/90)=15.26/56.62s | d_T(lo/hi)=5.97/7.34kpc | XMM(>20s)=38.6%
+  M1: Std Pasta + Naive 100% Bursts          | ll= -20.46 (lpost= -21.16, P1+P2=-12.28 [P1=-14.42, P2= 2.14], T= -8.18) | AIC= 46.92 BIC= 51.32 | ll_unconstr=-20.42
     birth=[14.086  0.296  0.702] decay=[] | N_P1= 9.8(>12:2.06) N_P2= 4.4(>13:1.21) N_T=16.8(>12:4.91) | Mag=26.6(>12:6.97, >20:2.4850) Yng=5.61
-    P_mag(50/90)=6.90/19.53s P_XD(90)=18.51s | d_T(lo/hi)=4.37/7.87kpc | XMM_f(>20s)=7.7%
-  M2: Std Pasta + Calibrated GBM/BAT       | ll= -20.25 (lpost= -21.07, OF=-11.86 [P1=-13.98, P2= 2.12], T= -8.39) | AIC= 46.50 BIC= 50.89 | ll_unconstr=-20.19
+    BF14_shape=-17.66 (6-pers=-12.34, 8-XD= -5.31) | f_P1s=23.1% f_XD=27.5% binom p(6+8/9+8/4+8)=1.583e-02/7.206e-03/3.380e-02 | P_mag(50/90)=6.90/19.53s | d_T(lo/hi)=4.37/7.87kpc | XMM(>20s)=7.7%
+  M2: Std Pasta + Calibrated GBM/BAT         | ll= -20.25 (lpost= -21.07, P1+P2=-11.86 [P1=-13.98, P2= 2.12], T= -8.39) | AIC= 46.50 BIC= 50.89 | ll_unconstr=-20.19
     birth=[14.141  0.285  0.687] decay=[] | N_P1=11.7(>12:2.74) N_P2= 5.0(>13:1.58) N_T=13.8(>12:4.07) | Mag=25.6(>12:6.81, >20:2.2925) Yng=5.15
-    P_mag(50/90)=7.26/19.00s P_XD(90)=19.43s | d_T(lo/hi)=3.95/7.90kpc | XMM_f(>20s)=8.5%
-  M4: Std Pasta + Temp Wind + GBM/BAT      | ll= -14.34 (lpost= -16.06, OF= -8.44 [P1=-11.20, P2= 2.76], T= -5.90) | AIC= 38.68 BIC= 46.01 | ll_unconstr=-14.21
+    BF14_shape=-17.64 (6-pers=-11.87, 8-XD= -5.77) | f_P1s=25.4% f_XD=31.4% binom p(6+8/9+8/4+8)=8.514e-03/3.541e-03/1.948e-02 | P_mag(50/90)=7.26/19.00s | d_T(lo/hi)=3.95/7.90kpc | XMM(>20s)=8.5%
+  M4: Std Pasta + Temp Wind + GBM/BAT        | ll= -14.34 (lpost= -16.06, P1+P2= -8.44 [P1=-11.20, P2= 2.76], T= -5.90) | AIC= 38.68 BIC= 46.01 | ll_unconstr=-14.21
     birth=[14.196  0.194  0.662] decay=[0.782, 3.114] | N_P1=12.7(>12:2.36) N_P2= 5.9(>13:1.63) N_T=11.1(>12:1.84) | Mag=23.8(>12:4.20, >20:0.4309) Yng=6.15
-    P_mag(50/90)=7.06/14.23s P_XD(90)=17.20s | d_T(lo/hi)=3.18/8.05kpc | XMM_f(>20s)=1.5%
-  M3b: B0-Dep Power-Law + GBM/BAT          | ll=  -8.20 (lpost=  -8.54, OF= -2.84 [P1= -2.07, P2=-0.77], T= -5.36) | AIC= 28.40 BIC= 37.20 | ll_unconstr= -7.28
-    birth=[14.267  0.585  0.668] decay=[5.313, 2.091, 0.713] | N_P1=10.0(>12:0.21) N_P2= 2.4(>13:0.04) N_T=16.5(>12:0.53) | Mag=26.4(>12:0.73, >20:0.0000) Yng=8.05
-    P_mag(50/90)=6.31/9.76s P_XD(90)=11.00s | d_T(lo/hi)=3.24/8.63kpc | XMM_f(>20s)=0.0%
-  M3a: B0-Dep Multipolar Pasta + GBM/BAT   | ll=  -5.56 (lpost=  -5.99, OF= -2.03 [P1= -2.41, P2= 0.38], T= -3.53) | AIC= 21.13 BIC= 28.46 | ll_unconstr= -4.76
+    BF14_shape=-16.75 (6-pers=-11.20, 8-XD= -5.54) | f_P1s=27.4% f_XD=27.6% binom p(6+8/9+8/4+8)=1.105e-02/4.226e-03/4.539e-02 | P_mag(50/90)=7.06/14.23s | d_T(lo/hi)=3.18/8.05kpc | XMM(>20s)=1.5%
+  M3b_DGP: Dall'Osso+12 (delta=alpha) + GBM  | ll=  -8.04 (lpost=  -8.30, P1+P2= -0.44 [P1= -3.65, P2= 3.21], T= -7.60) | AIC= 26.08 BIC= 33.41 | ll_unconstr= -7.85
+    birth=[14.24   0.436  0.662] decay=[4.83, 1.745] | N_P1= 8.8(>12:0.22) N_P2= 3.4(>13:0.18) N_T=17.2(>12:0.81) | Mag=26.0(>12:1.03, >20:0.0028) Yng=8.19
+    BF14_shape=-11.06 (6-pers= -7.89, 8-XD= -3.18) | f_P1s=1.9% f_XD=5.4% binom p(6+8/9+8/4+8)=5.695e-01/5.373e-01/5.895e-01 | P_mag(50/90)=5.80/10.38s | d_T(lo/hi)=3.39/8.31kpc | XMM(>20s)=0.0%
+  M3b: Decoupled B0-Power-Law + GBM/BAT      | ll=  -7.98 (lpost=  -8.28, P1+P2= -0.25 [P1= -3.69, P2= 3.44], T= -7.73) | AIC= 27.96 BIC= 36.76 | ll_unconstr= -7.78
+    birth=[14.241  0.426  0.659] decay=[4.775, 1.684, 1.798] | N_P1= 8.7(>12:0.23) N_P2= 3.4(>13:0.21) N_T=17.3(>12:0.88) | Mag=26.0(>12:1.12, >20:0.0070) Yng=8.27
+    BF14_shape=-10.85 (6-pers= -7.87, 8-XD= -2.98) | f_P1s=2.1% f_XD=6.3% binom p(6+8/9+8/4+8)=5.258e-01/4.941e-01/5.387e-01 | P_mag(50/90)=5.76/10.45s | d_T(lo/hi)=3.38/8.30kpc | XMM(>20s)=0.0%
+  M3a: B0-Dep Multipolar Pasta + GBM/BAT     | ll=  -5.56 (lpost=  -5.99, P1+P2= -2.03 [P1= -2.41, P2= 0.38], T= -3.53) | AIC= 21.13 BIC= 28.46 | ll_unconstr= -4.76
     birth=[14.349  0.556  0.64 ] decay=[0.352, 2.264] | N_P1= 8.7(>12:0.12) N_P2= 2.7(>13:0.09) N_T=17.0(>12:0.39) | Mag=25.6(>12:0.51, >20:0.0000) Yng=10.05
-    P_mag(50/90)=5.84/9.26s P_XD(90)=10.75s | d_T(lo/hi)=3.84/8.60kpc | XMM_f(>20s)=0.0%
-  [OK] Local interior optimality stencil verified around M3a MLE.
+    BF14_shape=-12.70 (6-pers= -7.90, 8-XD= -4.80) | f_P1s=0.4% f_XD=3.3% binom p(6+8/9+8/4+8)=7.462e-01/7.375e-01/7.403e-01 | P_mag(50/90)=5.84/9.26s | d_T(lo/hi)=3.84/8.60kpc | XMM(>20s)=0.0%
+  [OK] Local interior optimality stencils verified around M3a and M3b_DGP MLEs (and M3b >= M3b_DGP).
 
-  Key likelihood gains vs M2 (std pasta + GBM/BAT):
-    M3a vs M0:  dlnL = +80.84 (dBIC = -154.75)
-    M3a vs M2:  dlnL = +14.68 (2*dlnL=29.37, p=4.197e-07; of which outburst-free dlnL_OF=+9.83 [66.9%])
-    M3b vs M2:  dlnL = +12.05 (2*dlnL=24.09, p=2.388e-05)
-    M3a vs M4:  dlnL = +8.78 (same k=5 -> dAIC=dBIC=-17.56)
+  Key likelihood gains vs M2 (refitted std pasta + GBM/BAT):
+    M3a     vs M0:      dlnL = +80.84 (dBIC = -154.75)
+    M3a     vs M2:      dlnL = +14.68 (2*dlnL=29.37, p=4.197e-07; P1+P2 dlnL_P=+9.83 [66.9%]; BF14 shape dlnL=+4.94)
+    M3b_DGP vs M2:      dlnL = +12.21 (2*dlnL=24.41, p=4.997e-06, dBIC=-17.48; BF14 shape dlnL=+6.58)
+    M3b     vs M2:      dlnL = +12.27 (2*dlnL=24.53, p=1.934e-05)
+    M3a     vs M4:      dlnL = +8.78 (same k=5 -> dAIC=dBIC=-17.56)
+    M3a     vs M3b_DGP: dlnL = +2.48 (same k=5 -> dAIC=dBIC=-4.95)
+    M3b     vs M3b_DGP: dlnL = +0.06 (extra k=+1 -> dBIC=+3.35; decoupling alpha!=delta unnecessary inside power law)
 
   Exact 1D profile likelihood over delta in M3a (unclipped log_kap in [-2.0, 0.8]):
-    delta=0.20: log_kap=-0.137, tau2(1e15)=437.7 kyr | ll=-16.12, lpost=-17.18, OF= -9.42 | N(>12)=5.39
-    delta=0.60: log_kap=+0.005, tau2(1e15)=241.6 kyr | ll=-14.44, lpost=-15.22, OF= -7.32 | N(>12)=4.96
-    delta=1.00: log_kap=+0.136, tau2(1e15)=130.1 kyr | ll=-13.57, lpost=-14.09, OF= -5.96 | N(>12)=4.44
-    delta=1.30: log_kap=+0.103, tau2(1e15)= 60.4 kyr | ll=-11.88, lpost=-12.41, OF= -3.93 | N(>12)=2.74
-    delta=1.60: log_kap=+0.223, tau2(1e15)= 39.9 kyr | ll=-10.61, lpost=-10.86, OF= -2.48 | N(>12)=2.38
-    delta=1.80: log_kap=+0.205, tau2(1e15)= 24.2 kyr | ll= -8.79, lpost= -9.14, OF= -1.54 | N(>12)=1.57
-    delta=1.95: log_kap=+0.203, tau2(1e15)= 17.0 kyr | ll= -7.86, lpost= -8.31, OF= -1.81 | N(>12)=0.83
-    delta=2.10: log_kap=+0.257, tau2(1e15)= 13.7 kyr | ll= -6.69, lpost= -7.15, OF= -1.89 | N(>12)=0.60
-    delta=2.26: log_kap=+0.355, tau2(1e15)= 11.8 kyr | ll= -5.57, lpost= -5.98, OF= -1.99 | N(>12)=0.53
-    delta=2.40: log_kap=+0.504, tau2(1e15)= 12.1 kyr | ll= -6.09, lpost= -6.38, OF= -2.43 | N(>12)=0.56
-    delta=2.55: log_kap=+0.656, tau2(1e15)= 12.1 kyr | ll= -7.13, lpost= -7.33, OF= -3.20 | N(>12)=0.61
+    delta=0.20: log_kap=-0.137, tau2(1e15)=437.7 kyr | ll=-16.12, lpost=-17.18, P1+P2= -9.42 | N(>12)=5.39
+    delta=0.60: log_kap=+0.005, tau2(1e15)=241.6 kyr | ll=-14.44, lpost=-15.22, P1+P2= -7.32 | N(>12)=4.96
+    delta=1.00: log_kap=+0.136, tau2(1e15)=130.1 kyr | ll=-13.57, lpost=-14.09, P1+P2= -5.96 | N(>12)=4.44
+    delta=1.30: log_kap=+0.103, tau2(1e15)= 60.4 kyr | ll=-11.88, lpost=-12.41, P1+P2= -3.93 | N(>12)=2.74
+    delta=1.60: log_kap=+0.223, tau2(1e15)= 39.9 kyr | ll=-10.61, lpost=-10.86, P1+P2= -2.48 | N(>12)=2.38
+    delta=1.80: log_kap=+0.205, tau2(1e15)= 24.2 kyr | ll= -8.79, lpost= -9.14, P1+P2= -1.54 | N(>12)=1.57
+    delta=1.95: log_kap=+0.203, tau2(1e15)= 17.0 kyr | ll= -7.86, lpost= -8.31, P1+P2= -1.81 | N(>12)=0.83
+    delta=2.10: log_kap=+0.257, tau2(1e15)= 13.7 kyr | ll= -6.69, lpost= -7.15, P1+P2= -1.89 | N(>12)=0.60
+    delta=2.26: log_kap=+0.355, tau2(1e15)= 11.8 kyr | ll= -5.57, lpost= -5.98, P1+P2= -1.99 | N(>12)=0.53
+    delta=2.40: log_kap=+0.504, tau2(1e15)= 12.1 kyr | ll= -6.09, lpost= -6.38, P1+P2= -2.43 | N(>12)=0.56
+    delta=2.55: log_kap=+0.656, tau2(1e15)= 12.1 kyr | ll= -7.13, lpost= -7.33, P1+P2= -3.20 | N(>12)=0.61
   ==> M3a profile delta: peak=2.26, 68% CI=[2.19, 2.41], 95% CI=[2.00, 2.55]
   ==> Reject unclipped delta=0.2 (pure pasta speedup): 2*dlpost=22.40 (p=2.219e-06)
   ==> Reject delta=1.0 (linear Hall scaling):          2*dlpost=16.22 (p=5.647e-05)
 
-  M3b alpha & delta=0 comparison (Beniamini+19, Sautron+25, exponential, M3b opt):
-    Beniamini+19 (delta=0, tau=10kyr, alpha=-0.9) : ll=-294.46, lpost=-295.26, OF=-281.30, N(>12)= 2.17, XMM(>20)= 1.4%
-    Sautron+25   (delta=0, tau=18kyr, alpha=+1.9) : ll=-14.12, lpost=-15.66, OF= -6.03, N(>12)= 4.13, XMM(>20)= 3.2%
-    M3b (delta=2.08, alpha=-0.90)                 : ll=-14.31, lpost=-14.45, OF= -8.88, N(>12)= 1.12, XMM(>20)= 0.0%
-    M3b (delta=2.00, alpha= 0.00)                 : ll=-10.09, lpost=-10.56, OF= -6.09, N(>12)= 0.71, XMM(>20)= 0.0%
-    M3b (delta=2.09, alpha=+0.71, opt)            : ll= -8.20, lpost= -8.54, OF= -2.84, N(>12)= 0.73, XMM(>20)= 0.0%
-    M3b (delta=1.58, alpha=+1.90)                 : ll= -7.98, lpost= -8.37, OF=  0.05, N(>12)= 1.26, XMM(>20)= 0.0%
+  Colpi+00 / Dall'Osso+12 single-exponent (delta=alpha) profile & delta=0 published benchmarks:
+    Colpi+00 Avenue C (delta=alpha=1.00)      : tau(1e15)=7.06 kyr | ll=-11.92, lpost=-12.92, P1+P2= -3.85 | N(>12)=2.95, N(>20)=0.1574
+    Dall'Osso+12 law  (delta=alpha=1.25)      : tau(1e15)=4.54 kyr | ll=-10.24, lpost=-10.89, P1+P2= -2.09 | N(>12)=2.61, N(>20)=0.1017
+    Dall'Osso+12 low  (delta=alpha=1.50)      : tau(1e15)=2.34 kyr | ll= -8.54, lpost= -8.96, P1+P2= -0.84 | N(>12)=1.76, N(>20)=0.0255
+    Dall'Osso+12 mid  (delta=alpha=1.65)      : tau(1e15)=1.55 kyr | ll= -8.09, lpost= -8.40, P1+P2= -0.46 | N(>12)=1.23, N(>20)=0.0065
+    Dall'Osso+12 MLE  (delta=alpha=1.745)     : tau(1e15)=1.22 kyr | ll= -8.04, lpost= -8.30, P1+P2= -0.44 | N(>12)=1.03, N(>20)=0.0028
+    Dall'Osso+12 high (delta=alpha=1.80)      : tau(1e15)=1.05 kyr | ll= -8.10, lpost= -8.33, P1+P2= -0.49 | N(>12)=0.91, N(>20)=0.0003
+    Dall'Osso+12 edge (delta=alpha=1.90)      : tau(1e15)=0.82 kyr | ll= -8.35, lpost= -8.55, P1+P2= -0.72 | N(>12)=0.69, N(>20)=0.0000
+  ==> Dall'Osso+12 MLE (alpha=1.745) vs Colpi+00 Avenue C (alpha=1.00): 2*dlpost=9.24 (p=2.363e-03)
+
+  Decoupled M3b & published B0-independent (delta=0) benchmarks (Beniamini+19, Sautron+25):
+    Beniamini+19 (delta=0, tau=10kyr, alpha=-0.9) : ll=-294.46, lpost=-295.26, P1+P2=-281.30, N(>12)= 2.17, XMM(>20)= 1.4%
+    Sautron+25   (delta=0, tau=18kyr, alpha=+1.9) : ll=-14.12, lpost=-15.66, P1+P2= -6.03, N(>12)= 4.13, XMM(>20)= 3.2%
+    M3b (delta=2.08, alpha=-0.90)                 : ll=-14.31, lpost=-14.45, P1+P2= -8.88, N(>12)= 1.12, XMM(>20)= 0.0%
+    M3b (delta=2.00, alpha= 0.00)                 : ll=-10.09, lpost=-10.56, P1+P2= -6.09, N(>12)= 0.71, XMM(>20)= 0.0%
+    M3b (delta=2.09, alpha=+0.71 ridge)           : ll= -8.20, lpost= -8.54, P1+P2= -2.84, N(>12)= 0.73, XMM(>20)= 0.0%
+    M3b (delta=1.68, alpha=+1.80 global opt)      : ll= -7.98, lpost= -8.28, P1+P2= -0.25, N(>12)= 1.12, XMM(>20)= 0.0%
 
 ========================================================================
-PART 4: EXACT 4-FACTOR COUNTERFACTUAL SHAPLEY DECOMPOSITION (M3a & M3b)
+PART 4: EXACT 4-FACTOR COUNTERFACTUAL SHAPLEY DECOMPOSITION
 ========================================================================
 
-  [M3a Best-Fit] Kinematic P_inf(B0) [60 deg / 90 deg]:
+  [M3a Best-Fit (B0-Dep Pasta, delta=2.264)] Kinematic P(2.5 Myr, B0) [60 deg / 90 deg]:
     1e+14:11.41/15.61s | 3e+14:8.27/11.07s | 5e+14:8.25/11.03s | 1e+15:8.37/11.25s | 2e+15:8.47/11.39s | 5e+15:8.40/11.27s | 1e+16:8.16/10.91s
     Corner (0, 0, 0, 0): N_tot=5799.25, N(>12s)=5708.903 (f=98.44%), N(>15s)=5655.1529, N(>20s)=5541.0279
     Corner (1, 0, 0, 0): N_tot=5799.25, N(>12s)=396.310 (f= 6.83%), N(>15s)= 11.0371, N(>20s)= 0.0000
@@ -114,41 +167,59 @@ PART 4: EXACT 4-FACTOR COUNTERFACTUAL SHAPLEY DECOMPOSITION (M3a & M3b)
     GBM/BAT transient suppression: low-B (<1e14 G) 1.77x vs hi-B (>=3e14 G) 1.20x
     Perera+26 sub-threshold (F=1e-8 vs 5.33e-8): N_T = 16.78 -> 18.12 (+1.34 new transients; P>12s: 0.39 -> 0.40)
 
-  [M3b Best-Fit] Kinematic P_inf(B0) [60 deg / 90 deg]:
-    1e+14:9.43/12.74s | 3e+14:9.06/12.25s | 5e+14:8.87/11.99s | 1e+15:8.61/11.58s | 2e+15:8.36/11.20s | 5e+15:8.04/10.73s | 1e+16:7.80/10.43s
-    Corner (0, 0, 0, 0): N_tot=4781.55, N(>12s)=4700.397 (f=98.30%), N(>15s)=4652.2774, N(>20s)=4550.4440
-    Corner (1, 0, 0, 0): N_tot=4781.55, N(>12s)=519.187 (f=10.86%), N(>15s)= 69.4196, N(>20s)= 0.0000
-    Corner (0, 1, 1, 1): N_tot=  26.26, N(>12s)=  7.354 (f=28.01%), N(>15s)=  4.0100, N(>20s)= 1.4792
-    Corner (1, 1, 0, 1): N_tot=  31.46, N(>12s)=  0.853 (f= 2.71%), N(>15s)=  0.0105, N(>20s)= 0.0000
-    Corner (1, 1, 1, 1): N_tot=  26.26, N(>12s)=  0.728 (f= 2.77%), N(>15s)=  0.0080, N(>20s)= 0.0000
-    Shapley SHAPE f(P>12s) [tot= 35.4x, dln=3.57]: Braking= 63.8% ( 9.75x) | BurstFade= 5.8% (1.23x) | GBM/BAT= -0.4% (0.99x) | ThermCool=30.8% (3.00x)
-    Shapley COUNT N(P>12s) [tot= 6455.3x, dln=8.77]: Braking= 26.0% ( 9.75x) | BurstFade=10.8% (2.58x) | GBM/BAT= +1.6% (1.15x) | ThermCool=61.7% (223.7x)
-    Shapley COUNT N(P>15s) [tot= 581254.9x, dln=13.27]: Braking= 40.2% ( 207.5x) | BurstFade= 8.1% (2.92x) | GBM/BAT= +1.1% (1.16x) | ThermCool=50.6% (826.4x)
-    Alignment-only share at (1,1,1,1): N(>12s) no-align=0.752 -> with-align=0.728 (1.03x)
-    GBM/BAT transient suppression: low-B (<1e14 G) 1.76x vs hi-B (>=3e14 G) 1.27x
-    Perera+26 sub-threshold (F=1e-8 vs 5.33e-8): N_T = 16.28 -> 17.80 (+1.52 new transients; P>12s: 0.52 -> 0.55)
+  [M3b_DGP Best-Fit (Dall'Osso+12, delta=alpha=1.745)] Kinematic P(2.5 Myr, B0) [60 deg / 90 deg]:
+    1e+14:8.35/11.20s | 3e+14:10.73/14.63s | 5e+14:11.88/16.25s | 1e+15:13.48/18.55s | 2e+15:15.17/20.97s | 5e+15:17.56/24.39s | 1e+16:19.52/27.18s
+    Corner (0, 0, 0, 0): N_tot=4461.47, N(>12s)=4361.099 (f=97.75%), N(>15s)=4301.4540, N(>20s)=4174.7638
+    Corner (1, 0, 0, 0): N_tot=4461.47, N(>12s)=1633.020 (f=36.60%), N(>15s)=486.4638, N(>20s)=19.4303
+    Corner (0, 1, 1, 1): N_tot=  25.84, N(>12s)=  8.298 (f=32.11%), N(>15s)=  5.8600, N(>20s)= 3.5343
+    Corner (1, 1, 0, 1): N_tot=  31.40, N(>12s)=  1.170 (f= 3.72%), N(>15s)=  0.1397, N(>20s)= 0.0033
+    Corner (1, 1, 1, 1): N_tot=  25.84, N(>12s)=  1.025 (f= 3.97%), N(>15s)=  0.1268, N(>20s)= 0.0028
+    Shapley SHAPE f(P>12s) [tot= 24.6x, dln=3.20]: Braking= 47.0% ( 4.51x) | BurstFade= 6.3% (1.23x) | GBM/BAT= -1.6% (0.95x) | ThermCool=48.2% (4.69x)
+    Shapley COUNT N(P>12s) [tot= 4254.6x, dln=8.36]: Braking= 18.0% ( 4.51x) | BurstFade=13.5% (3.10x) | GBM/BAT= +1.5% (1.13x) | ThermCool=67.0% (269.0x)
+    Shapley COUNT N(P>15s) [tot=  33933.5x, dln=10.43]: Braking= 29.0% (  20.6x) | BurstFade=10.1% (2.85x) | GBM/BAT= +1.0% (1.11x) | ThermCool=60.0% (521.0x)
+    Alignment-only share at (1,1,1,1): N(>12s) no-align=1.774 -> with-align=1.025 (1.73x)
+    GBM/BAT transient suppression: low-B (<1e14 G) 1.74x vs hi-B (>=3e14 G) 1.27x
+    Perera+26 sub-threshold (F=1e-8 vs 5.33e-8): N_T = 17.00 -> 18.65 (+1.65 new transients; P>12s: 0.81 -> 0.83)
+
+  [M3b Best-Fit (Decoupled PL, delta=1.684, alpha=1.798)] Kinematic P(2.5 Myr, B0) [60 deg / 90 deg]:
+    1e+14:8.10/10.82s | 3e+14:10.79/14.71s | 5e+14:12.15/16.67s | 1e+15:14.14/19.47s | 2e+15:16.33/22.64s | 5e+15:19.56/27.24s | 1e+16:22.31/31.14s
+    Corner (0, 0, 0, 0): N_tot=4485.12, N(>12s)=4382.229 (f=97.71%), N(>15s)=4321.0650, N(>20s)=4191.0766
+    Corner (1, 0, 0, 0): N_tot=4485.12, N(>12s)=1698.437 (f=37.87%), N(>15s)=548.4793, N(>20s)=34.4821
+    Corner (0, 1, 1, 1): N_tot=  25.81, N(>12s)=  8.305 (f=32.18%), N(>15s)=  5.9207, N(>20s)= 3.6302
+    Corner (1, 1, 0, 1): N_tot=  31.42, N(>12s)=  1.268 (f= 4.03%), N(>15s)=  0.1888, N(>20s)= 0.0084
+    Corner (1, 1, 1, 1): N_tot=  25.81, N(>12s)=  1.110 (f= 4.30%), N(>15s)=  0.1706, N(>20s)= 0.0069
+    Shapley SHAPE f(P>12s) [tot= 22.7x, dln=3.12]: Braking= 46.3% ( 4.24x) | BurstFade= 7.1% (1.25x) | GBM/BAT= -1.7% (0.95x) | ThermCool=48.3% (4.52x)
+    Shapley COUNT N(P>12s) [tot= 3946.2x, dln=8.28]: Braking= 17.4% ( 4.24x) | BurstFade=14.1% (3.21x) | GBM/BAT= +1.5% (1.13x) | ThermCool=67.0% (256.3x)
+    Shapley COUNT N(P>15s) [tot=  25330.6x, dln=10.14]: Braking= 27.3% (  15.9x) | BurstFade=11.5% (3.22x) | GBM/BAT= +1.0% (1.11x) | ThermCool=60.1% (445.0x)
+    Alignment-only share at (1,1,1,1): N(>12s) no-align=1.923 -> with-align=1.110 (1.73x)
+    GBM/BAT transient suppression: low-B (<1e14 G) 1.74x vs hi-B (>=3e14 G) 1.27x
+    Perera+26 sub-threshold (F=1e-8 vs 5.33e-8): N_T = 17.11 -> 18.78 (+1.67 new transients; P>12s: 0.88 -> 0.91)
 
 ========================================================================
 PART 5: POSTERIOR PREDICTIVE GOODNESS-OF-FIT (KS & 10,000-TRIAL P_max)
 ========================================================================
-  M2 : KS_mag D=0.289 (p=0.029), KS_XDINS D=0.323 (p=0.304) | P_max(24 mag)=30.62s [5-95%: 17.5- 55.3s], P(<=12s)= 0.0% | P_max(8 XD)=20.27s, P(<=13s)= 5.1%
-  M4 : KS_mag D=0.183 (p=0.351), KS_XDINS D=0.288 (p=0.438) | P_max(24 mag)=17.94s [5-95%: 13.6- 28.3s], P(<=12s)= 1.1% | P_max(8 XD)=17.89s, P(<=13s)= 7.1%
-  M3b: KS_mag D=0.144 (p=0.653), KS_XDINS D=0.263 (p=0.551) | P_max(24 mag)=11.99s [5-95%:  9.4- 14.1s], P(<=12s)=50.4% | P_max(8 XD)=11.17s, P(<=13s)=85.6%
-  M3a: KS_mag D=0.192 (p=0.301), KS_XDINS D=0.276 (p=0.492) | P_max(24 mag)=11.46s [5-95%:  8.9- 13.8s], P(<=12s)=61.8% | P_max(8 XD)=11.09s, P(<=13s)=76.0%
+  M1     : KS_mag D=0.280 (p=0.037), KS_XDINS D=0.284 (p=0.457) | P_max(24 mag)=31.56s [5-95%: 18.1- 57.5s], P(<=12s)= 0.1% | P_max(8 XD)=19.46s, P(<=13s)= 7.2%
+  M2     : KS_mag D=0.289 (p=0.029), KS_XDINS D=0.323 (p=0.304) | P_max(24 mag)=30.63s [5-95%: 17.4- 55.6s], P(<=12s)= 0.0% | P_max(8 XD)=20.39s, P(<=13s)= 5.1%
+  M4     : KS_mag D=0.183 (p=0.351), KS_XDINS D=0.288 (p=0.438) | P_max(24 mag)=17.83s [5-95%: 13.6- 28.2s], P(<=12s)= 0.8% | P_max(8 XD)=17.90s, P(<=13s)= 7.7%
+  M3b_DGP: KS_mag D=0.126 (p=0.792), KS_XDINS D=0.194 (p=0.872) | P_max(24 mag)=12.46s [5-95%: 10.0- 16.3s], P(<=12s)=37.6% | P_max(8 XD)=12.23s, P(<=13s)=64.9%
+  M3b    : KS_mag D=0.126 (p=0.793), KS_XDINS D=0.197 (p=0.861) | P_max(24 mag)=12.51s [5-95%: 10.1- 17.1s], P(<=12s)=35.4% | P_max(8 XD)=12.43s, P(<=13s)=60.1%
+  M3a    : KS_mag D=0.192 (p=0.301), KS_XDINS D=0.276 (p=0.492) | P_max(24 mag)=11.46s [5-95%:  8.9- 14.0s], P(<=12s)=61.7% | P_max(8 XD)=11.03s, P(<=13s)=76.2%
 
 ========================================================================
-PART 6: SYSTEMATICS & ROBUSTNESS MATRIX (M2 vs M3a ACROSS 9 VARIANTS)
+PART 6: SYSTEMATICS & ROBUSTNESS MATRIX (M2 vs M3a ACROSS 10 VARIANTS)
 ========================================================================
-  Alternate Pdot epochs (OBS_ALT)     : M2 ll=-20.61 (N>12=6.08) | M3a ll= -8.59 (dlnL=+12.03, OF=+8.40, delta=2.22, tau2_15=11.7kyr, N>12=0.48)
-  Sub-threshold GBM+BAT (F=1e-8)      : M2 ll=-20.22 (N>12=6.78) | M3a ll= -5.35 (dlnL=+14.87, OF=+9.72, delta=2.28, tau2_15=11.4kyr, N>12=0.51)
-  Lower GBM floor (F=4e-8)            : M2 ll=-20.22 (N>12=6.80) | M3a ll= -5.50 (dlnL=+14.72, OF=+9.83, delta=2.26, tau2_15=11.7kyr, N>12=0.51)
-  Higher GBM floor (F=7e-8)           : M2 ll=-20.29 (N>12=6.82) | M3a ll= -5.68 (dlnL=+14.61, OF=+9.79, delta=2.28, tau2_15=11.4kyr, N>12=0.51)
-  Low coverage (f_cov=0.45)           : M2 ll=-20.98 (N>12=6.78) | M3a ll= -6.52 (dlnL=+14.46, OF=+9.97, delta=2.25, tau2_15=11.7kyr, N>12=0.49)
-  High coverage (f_cov=0.80)          : M2 ll=-20.06 (N>12=6.86) | M3a ll= -5.14 (dlnL=+14.92, OF=+9.75, delta=2.28, tau2_15=11.4kyr, N>12=0.51)
-  Steeper burst law (eta_B=1.40)      : M2 ll=-20.32 (N>12=6.78) | M3a ll= -5.77 (dlnL=+14.54, OF=+9.80, delta=2.28, tau2_15=11.7kyr, N>12=0.52)
-  Canonical EOS (R=10km, I=1e45)      : M2 ll=-18.46 (N>12=6.96) | M3a ll= -3.81 (dlnL=+14.65, OF=+10.92, delta=2.14, tau2_15=44.5kyr, N>12=0.90)
-  Extended catalog (+LMC/SMC +2 RPPs) : M2 ll=-26.42 (N>12=7.80) | M3a ll=-10.58 (dlnL=+15.84, OF=+10.64, delta=2.29, tau2_15=11.7kyr, N>12=0.57)
+  Alternate Pdot epochs (OBS_ALT)       : M2 ll=-20.61 (N>12=6.08) | M3a ll= -8.59 (dlnL=+12.03, P1+P2=+8.40, delta=2.22, tau2_15=11.7kyr, N>12=0.48)
+  Sub-threshold GBM+BAT (F=1e-8)        : M2 ll=-20.22 (N>12=6.78) | M3a ll= -5.35 (dlnL=+14.87, P1+P2=+9.72, delta=2.28, tau2_15=11.4kyr, N>12=0.51)
+  Lower GBM floor (F=4e-8)              : M2 ll=-20.22 (N>12=6.80) | M3a ll= -5.50 (dlnL=+14.72, P1+P2=+9.83, delta=2.26, tau2_15=11.7kyr, N>12=0.51)
+  Higher GBM floor (F=7e-8)             : M2 ll=-20.29 (N>12=6.82) | M3a ll= -5.68 (dlnL=+14.61, P1+P2=+9.79, delta=2.28, tau2_15=11.4kyr, N>12=0.51)
+  Low coverage (f_cov=0.45)             : M2 ll=-20.98 (N>12=6.78) | M3a ll= -6.52 (dlnL=+14.46, P1+P2=+9.97, delta=2.25, tau2_15=11.7kyr, N>12=0.49)
+  High coverage (f_cov=0.80)            : M2 ll=-20.06 (N>12=6.86) | M3a ll= -5.14 (dlnL=+14.92, P1+P2=+9.75, delta=2.28, tau2_15=11.4kyr, N>12=0.51)
+  Steeper burst law (eta_B=1.40)        : M2 ll=-20.32 (N>12=6.78) | M3a ll= -5.77 (dlnL=+14.54, P1+P2=+9.80, delta=2.28, tau2_15=11.7kyr, N>12=0.52)
+  Canonical EOS (R=10km, I=1e45)        : M2 ll=-18.46 (N>12=6.96) | M3a ll= -3.81 (dlnL=+14.65, P1+P2=+10.92, delta=2.14, tau2_15=44.5kyr, N>12=0.90)
+  Extended catalog (+LMC/SMC +2 RPPs)   : M2 ll=-26.42 (N>12=7.80) | M3a ll=-10.58 (dlnL=+15.84, P1+P2=+10.64, delta=2.29, tau2_15=11.7kyr, N>12=0.57)
+  3 burst-SGRs excluded from P1 (6+8+18): M2 ll=-19.28 (N>12=6.62) | M3a ll= -4.46 (dlnL=+14.82, P1+P2=+3.67, delta=2.26, tau2_15=11.6kyr, N>12=0.51)
+  3 burst-SGRs excluded (M3b_DGP vs M2) : M2 ll=-19.28 | M3b_DGP ll= -7.01 (dlnL=+12.27, P1+P2=+6.45, N>12=1.01)
 
 ========================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 127.36 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 154.11 s
 ========================================================================

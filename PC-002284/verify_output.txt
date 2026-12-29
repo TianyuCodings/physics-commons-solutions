@@ -57,6 +57,11 @@ HIGH (rho_c=6.0e+09): M=1.4242 Msun, R=1517.6 km, g_max=3.75e+10 at r=401 km, |E
   eta=3.50 (rho_c=5.13e+07): M_IGE(>1.7e7)=0.509, M_IME(2e6-1.7e7)=0.694, M_CO(<2e6)=0.196 Msun
   eta=4.00 (rho_c=3.44e+07): M_IGE(>1.7e7)=0.302, M_IME(2e6-1.7e7)=0.825, M_CO(<2e6)=0.272 Msun
 
+[Progenitor Normal-Ejecta Expansion Ranges] M_IME in [0.30, 0.64] Msun:
+  LOW : eta in [1.722, 2.583] (rho_c: 1.96e+08 -> 5.80e+07; M_IGE: 1.019 -> 0.566, M_CO: 0.049 -> 0.162 Msun)
+  STD : eta in [2.195, 3.316] (rho_c: 2.08e+08 -> 6.03e+07; M_IGE: 1.046 -> 0.588, M_CO: 0.053 -> 0.171 Msun)
+  HIGH: eta in [3.017, 4.588] (rho_c: 2.18e+08 -> 6.21e+07; M_IGE: 1.067 -> 0.605, M_CO: 0.057 -> 0.179 Msun)
+
 [Prompt Hydro tDDT Crossover] u'_RT(r, L) = C_RT sqrt(A_NSE g L) = U_CJ(rho), C_RT=0.5:
   LOW  (L=16 km): r_cross=504.6 km, rho_cross=6.00e+08 g/cm^3, U_CJ=u'_RT=233.4 km/s, g=1.04e+10
   LOW  (L=32 km): r_cross=324.6 km, rho_cross=8.03e+08 g/cm^3, U_CJ=u'_RT=274.4 km/s, g=7.96e+09
@@ -80,33 +85,98 @@ HIGH (rho_c=6.0e+09): M=1.4242 Msun, R=1517.6 km, g_max=3.75e+10 at r=401 km, |E
   X_C=0.7, X_22=0.00: r_cross=695.5 km, rho_cross=5.16e+08 | M_CV_NSE(1e9)=1.068 (M_CJ=1.643), M_CV_C(3e7)=1.207
 
 ==============================================================================
-SECTION 3: MHD-tDDT THEORY, FLUX-FREEZING WINDOWS & DYNAMO NO-GO
+SECTION 3: MHD-tDDT THEORY, CONTINUOUS-ETA CURVES & DELAYED-DETONATION WINDOWS
 ==============================================================================
 [Flux-Freezing Trajectory] STD prompt-onset shell: r0=525.5 km, rho0=9.05e+08, g0=1.92e+10, H_P0=245.1 km, L0=16 km
-  eta       rho al_NSE A_NSE   BRT_com0   BRT_fix0  BRT_buoy0   Bstf_c0   Bstf_b0  f_crit%  r_com  r_fix r_buoy  Lb/HP
- 1.00  9.05e+08  1.252 0.112   2.36e+12   2.36e+12   2.36e+12  5.76e+11  5.76e+11   3.394%  1.000  1.000  1.000  0.065
- 1.25  4.63e+08  1.339 0.145   2.65e+12   2.37e+12   3.01e+12  5.65e+11  6.42e+11   2.526%  1.121  1.002  1.275  0.084
- 1.50  2.68e+08  1.441 0.181   2.92e+12   2.38e+12   3.70e+12  5.26e+11  6.68e+11   1.755%  1.233  1.007  1.567  0.105
- 2.00  1.13e+08  1.710 0.262   3.39e+12   2.40e+12   5.19e+12  4.57e+11  7.00e+11   0.916%  1.436  1.015  2.197  0.153
- 2.20  8.50e+07  1.841 0.296   3.56e+12   2.40e+12   5.79e+12  4.37e+11  7.10e+11   0.738%  1.506  1.016  2.450  0.173
- 2.50  5.79e+07  2.051 0.344   3.77e+12   2.39e+12   6.62e+12  3.89e+11  6.83e+11   0.504%  1.595  1.009  2.799  0.201
- 3.00  3.35e+07  2.385 0.409   4.01e+12   2.32e+12   7.67e+12  3.17e+11  6.06e+11   0.281%  1.698  0.980  3.247  0.239
- 3.30  2.52e+07  2.570 0.440   4.12e+12   2.27e+12   8.16e+12  2.78e+11  5.50e+11   0.201%  1.742  0.959  3.452  0.256
- 3.50  2.11e+07  2.691 0.458   4.18e+12   2.23e+12   8.45e+12  2.53e+11  5.12e+11   0.160%  1.767  0.944  3.574  0.267
- 3.68  1.82e+07  2.801 0.474   4.22e+12   2.20e+12   8.69e+12  2.32e+11  4.78e+11   0.131%  1.787  0.932  3.676  0.276
- 4.00  1.41e+07  3.001 0.500   4.30e+12   2.15e+12   9.09e+12  2.02e+11  4.26e+11   0.093%  1.820  0.910  3.846  0.292
+  eta       rho al_NSE A_NSE   BRT_com0   BRT_fix0  BRT_buoy0   Bstf_f0   Bstf_c0   Bstf_b0  f_crit%  r_com  r_fix r_buoy   rs_b  Lb/HP
+ 1.00  9.05e+08  1.252 0.112   2.36e+12   2.36e+12   2.36e+12  5.76e+11  5.76e+11  5.76e+11   3.394%  1.000  1.000  1.000  1.000  0.065
+ 1.25  4.63e+08  1.339 0.145   2.65e+12   2.37e+12   3.01e+12  5.05e+11  5.65e+11  6.42e+11   2.526%  1.121  1.002  1.275  1.116  0.084
+ 1.50  2.68e+08  1.441 0.181   2.92e+12   2.38e+12   3.70e+12  4.29e+11  5.26e+11  6.68e+11   1.755%  1.233  1.007  1.567  1.161  0.105
+ 2.00  1.13e+08  1.710 0.262   3.39e+12   2.40e+12   5.19e+12  3.23e+11  4.57e+11  7.00e+11   0.916%  1.436  1.015  2.197  1.216  0.153
+ 2.20  8.50e+07  1.841 0.296   3.56e+12   2.40e+12   5.79e+12  2.94e+11  4.37e+11  7.10e+11   0.738%  1.506  1.016  2.450  1.234  0.173
+ 2.50  5.79e+07  2.051 0.344   3.77e+12   2.39e+12   6.62e+12  2.46e+11  3.89e+11  6.83e+11   0.504%  1.595  1.009  2.799  1.186  0.201
+ 3.00  3.35e+07  2.385 0.409   4.01e+12   2.32e+12   7.67e+12  1.83e+11  3.17e+11  6.06e+11   0.281%  1.698  0.980  3.247  1.052  0.239
+ 3.30  2.52e+07  2.570 0.440   4.12e+12   2.27e+12   8.16e+12  1.53e+11  2.78e+11  5.50e+11   0.201%  1.742  0.959  3.452  0.956  0.256
+ 3.50  2.11e+07  2.691 0.458   4.18e+12   2.23e+12   8.45e+12  1.35e+11  2.53e+11  5.12e+11   0.160%  1.767  0.944  3.574  0.889  0.267
+ 3.68  1.82e+07  2.801 0.474   4.22e+12   2.20e+12   8.69e+12  1.21e+11  2.32e+11  4.78e+11   0.131%  1.787  0.932  3.676  0.830  0.276
+ 4.00  1.41e+07  3.001 0.500   4.30e+12   2.15e+12   9.09e+12  1.01e+11  2.02e+11  4.26e+11   0.093%  1.820  0.910  3.846  0.741  0.292
+
+[Continuous-eta Extrema & Universal Peak Densities (Delta eta = 0.001 + direct EOS check)]
+  Universal peak density (fixed-scale guide field BRT_fix):        rho_peak = 9.567e+07 g/cm^3 (S_L-independent)
+  Universal peak density (buoyancy flame stiffening, linear S_L):  rho_peak = 8.000e+07 g/cm^3 (at Aspden+08/CBT07 knot)
+  Universal peak density (buoyancy flame stiffening, PCHIP S_L):   rho_peak = 9.018e+07 g/cm^3
+
+[STD Exact Peaks & First-Unblocking Examples (Direct EOS)]
+  BRT_fix peak:         eta_pk=2.1149 (rho=9.57e+07, M_IME=0.277 Msun), B_pk=2.4013e+12 G (x1.01585, +1.59%), returns < B(1) at eta=2.693
+  Bstiff_buoy peak(lin):eta_pk=2.2449 (rho=8.00e+07, M_IME=0.315 Msun), B_pk=7.1176e+11 G (x1.23675, +23.68%), returns < B(1) at eta=3.164
+  Bstiff_buoy pk(PCHIP):eta_pk=2.1570 (rho=9.02e+07), B_pk=7.1304e+11 G (x1.23699, +23.70%), returns < B(1) at eta=3.161
+  Example 1 (Bstiff_buoy, B0=6.5e11 G): blocked at eta=1 (5.76e11), first unblocks at eta=1.330 (rho=3.84e+08, M_IME=0.090 Msun); re-blocks at eta=2.742
+  Example 2 (BRT_com,     B0=2.5e12 G): blocked at eta=1 (2.36e12), first unblocks at eta=1.117 (rho=6.50e+08, M_IME=0.055 Msun)
 
 [Small-Scale Dynamo Critical Equipartition] f_crit = (alpha_C S_L / c_s)^(2/3):
   rho=1e9: f_crit = 3.54% | rho=3e7: 0.248% | rho=2e7: 0.149%
   vs. Hristov+18 Sec. 4 dynamo saturation: f = 4.0% (lab) and f = 15-40% (numerical)
 
-[Progenitor MHD Field Summary at Prompt Onset & Comoving Window (eta=1 -> 3.0)]:
-  LOW  (rho=6.00e+08): B_RT(16km)=1.52e+12 (win@eta=3: 1.52e+12-2.50e+12, x1.64), B_RT(1km)=3.80e+11 (win: 3.80e+11-6.24e+11)
-       B_stiff=3.43e+11, B_dyn(4-40%)=4.05e+11-1.28e+12, B_cond=6.00e+11, B_vir=1.36e+13 G
-  STD  (rho=9.05e+08): B_RT(16km)=2.36e+12 (win@eta=3: 2.36e+12-4.01e+12, x1.70), B_RT(1km)=5.91e+11 (win: 5.91e+11-1.00e+12)
-       B_stiff=5.76e+11, B_dyn(4-40%)=6.25e+11-1.98e+12, B_cond=9.05e+11, B_vir=1.95e+13 G
-  HIGH (rho=1.40e+09): B_RT(16km)=3.75e+12 (win@eta=3: 3.75e+12-6.52e+12, x1.74), B_RT(1km)=9.36e+11 (win: 9.36e+11-1.63e+12)
-       B_stiff=9.74e+11, B_dyn(4-40%)=9.75e+11-3.08e+12, B_cond=1.40e+12, B_vir=3.10e+13 G
+[Redefined Normal-Ejecta Delayed-Detonation Windows: B0 in [M(eta_1), M(eta_2)]]
+  Running-supremum criterion: stays blocked on [1, eta_1) and first unblocks in [eta_1, eta_2].
+
+  STD  | Fiducial normal-ejecta [2.2, 3.3] (eta in [2.200, 3.300]):
+    BRT_fix    : EMPTY on [2.20, 3.30] [total peak x1.0159 (+1.59%) @ eta_pk=2.115 <= 2.20]
+    BRT_com    : [3.561e+12, 4.117e+12] G (16 km) | [8.902e+11, 1.029e+12] G (1 km) | factor 1.1563 (+15.63%) | unblocks in [2.20, 3.300] [total peak x1.8197 @ eta_pk=4.000]
+    BRT_buoy   : [5.791e+12, 8.160e+12] G (16 km) | [1.448e+12, 2.040e+12] G (1 km) | factor 1.4092 (+40.92%) | unblocks in [2.20, 3.300] [total peak x3.8460 @ eta_pk=4.000]
+    Bstiff_fix : EMPTY on [2.20, 3.30] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 2.20]
+    Bstiff_com : EMPTY on [2.20, 3.30] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 2.20]
+    Bstiff_buoy: [7.100e+11, 7.118e+11] G (16 km) | [1.775e+11, 1.779e+11] G (1 km) | factor 1.0025 (+0.25%) | unblocks in [2.20, 2.245] [total peak x1.2367 @ eta_pk=2.245]
+    [validity @ eta_2=3.30] L_buoy/H_P=0.256 (<1), u'_RT(fix/com)=175.9/319.6 vs U_CJ=10.7 km/s
+
+  STD  | Fiducial [2.2, 3.3] (PCHIP S_L) (eta in [2.200, 3.300]):
+    BRT_fix    : EMPTY on [2.20, 3.30] [total peak x1.0159 (+1.59%) @ eta_pk=2.115 <= 2.20]
+    BRT_com    : [3.561e+12, 4.117e+12] G (16 km) | [8.902e+11, 1.029e+12] G (1 km) | factor 1.1563 (+15.63%) | unblocks in [2.20, 3.300] [total peak x1.8197 @ eta_pk=4.000]
+    BRT_buoy   : [5.791e+12, 8.160e+12] G (16 km) | [1.448e+12, 2.040e+12] G (1 km) | factor 1.4092 (+40.92%) | unblocks in [2.20, 3.300] [total peak x3.8460 @ eta_pk=4.000]
+    Bstiff_fix : EMPTY on [2.20, 3.30] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 2.20]
+    Bstiff_com : EMPTY on [2.20, 3.30] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 2.20]
+    Bstiff_buoy: EMPTY on [2.20, 3.30] [total peak x1.2370 (+23.70%) @ eta_pk=2.157 <= 2.20]
+    [validity @ eta_2=3.30] L_buoy/H_P=0.256 (<1), u'_RT(fix/com)=175.9/319.6 vs U_CJ=10.7 km/s
+
+[PCHIP Smooth S_L Check for Buoyancy-Grown Flame Stiffening across Progenitors]
+  LOW  (eta in [1.72, 2.58]): peak x1.1474 (+14.74%) @ eta_pk=1.881 | normal-ejecta window: factor 1.0070 (+0.70%)
+  STD  (eta in [2.19, 3.32]): peak x1.2370 (+23.70%) @ eta_pk=2.157 | normal-ejecta window: EMPTY
+  HIGH (eta in [3.02, 4.59]): peak x1.3375 (+33.75%) @ eta_pk=2.492 | normal-ejecta window: EMPTY
+
+[Progenitor MHD Field Summary & Progenitor-Specific Normal-Ejecta Windows]
+
+  LOW  (rho0=6.00e+08, f_crit=2.865%): B_stiff(1)=3.43e+11, B_dyn(4-40%)=4.06e+11-1.28e+12, B_RT(16km,1)=1.52e+12, B_cond=6.00e+11, B_vir=1.36e+13 G
+
+  LOW  | M_IME in [0.30, 0.64] Msun (eta in [1.722, 2.583]):
+    BRT_fix    : [1.543e+12, 1.544e+12] G (16 km) | [3.858e+11, 3.861e+11] G (1 km) | factor 1.0007 (+0.07%) | unblocks in [1.72, 1.845] [total peak x1.0148 @ eta_pk=1.845]
+    BRT_com    : [2.025e+12, 2.402e+12] G (16 km) | [5.063e+11, 6.005e+11] G (1 km) | factor 1.1861 (+18.61%) | unblocks in [1.72, 2.583] [total peak x1.7453 @ eta_pk=4.000]
+    BRT_buoy   : [2.842e+12, 4.226e+12] G (16 km) | [7.105e+11, 1.056e+12] G (1 km) | factor 1.4869 (+48.69%) | unblocks in [1.72, 2.583] [total peak x3.5594 @ eta_pk=4.000]
+    Bstiff_fix : EMPTY on [1.72, 2.58] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 1.72]
+    Bstiff_com : EMPTY on [1.72, 2.58] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 1.72]
+    Bstiff_buoy: [3.879e+11, 3.954e+11] G (16 km) | [9.697e+10, 9.886e+10] G (1 km) | factor 1.0195 (+1.95%) | unblocks in [1.72, 1.958] [total peak x1.1518 @ eta_pk=1.958]
+    [validity @ eta_2=2.58] L_buoy/H_P=0.127 (<1), u'_RT(fix/com)=159.1/255.6 vs U_CJ=16.3 km/s
+
+  STD  (rho0=9.05e+08, f_crit=3.394%): B_stiff(1)=5.76e+11, B_dyn(4-40%)=6.25e+11-1.98e+12, B_RT(16km,1)=2.36e+12, B_cond=9.05e+11, B_vir=1.95e+13 G
+
+  STD  | M_IME in [0.30, 0.64] Msun (eta in [2.195, 3.316]):
+    BRT_fix    : EMPTY on [2.19, 3.32] [total peak x1.0159 (+1.59%) @ eta_pk=2.115 <= 2.19]
+    BRT_com    : [3.557e+12, 4.122e+12] G (16 km) | [8.891e+11, 1.031e+12] G (1 km) | factor 1.1591 (+15.91%) | unblocks in [2.19, 3.316] [total peak x1.8197 @ eta_pk=4.000]
+    BRT_buoy   : [5.775e+12, 8.184e+12] G (16 km) | [1.444e+12, 2.046e+12] G (1 km) | factor 1.4171 (+41.71%) | unblocks in [2.19, 3.316] [total peak x3.8460 @ eta_pk=4.000]
+    Bstiff_fix : EMPTY on [2.19, 3.32] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 2.19]
+    Bstiff_com : EMPTY on [2.19, 3.32] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 2.19]
+    Bstiff_buoy: [7.098e+11, 7.118e+11] G (16 km) | [1.774e+11, 1.779e+11] G (1 km) | factor 1.0028 (+0.28%) | unblocks in [2.19, 2.245] [total peak x1.2367 @ eta_pk=2.245]
+    [validity @ eta_2=3.32] L_buoy/H_P=0.257 (<1), u'_RT(fix/com)=175.4/319.4 vs U_CJ=10.5 km/s
+
+  HIGH (rho0=1.40e+09, f_crit=3.995%): B_stiff(1)=9.82e+11, B_dyn(4-40%)=9.83e+11-3.11e+12, B_RT(16km,1)=3.75e+12, B_cond=1.40e+12, B_vir=3.10e+13 G
+
+  HIGH | M_IME in [0.30, 0.64] Msun (eta in [3.017, 4.588]):
+    BRT_fix    : EMPTY on [3.02, 4.59] [total peak x1.0156 (+1.56%) @ eta_pk=2.443 <= 3.02]
+    BRT_com    : [6.532e+12, 7.313e+12] G (16 km) | [1.633e+12, 1.828e+12] G (1 km) | factor 1.1196 (+11.96%) | unblocks in [3.02, 4.588] [total peak x1.9569 @ eta_pk=4.638]
+    BRT_buoy   : [1.270e+13, 1.669e+13] G (16 km) | [3.174e+12, 4.174e+12] G (1 km) | factor 1.3150 (+31.50%) | unblocks in [3.02, 4.588] [total peak x4.4827 @ eta_pk=4.638]
+    Bstiff_fix : EMPTY on [3.02, 4.59] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 3.02]
+    Bstiff_com : EMPTY on [3.02, 4.59] [total peak x1.0000 (+0.00%) @ eta_pk=1.000 <= 3.02]
+    Bstiff_buoy: EMPTY on [3.02, 4.59] [total peak x1.3359 (+33.59%) @ eta_pk=2.594 <= 3.02]
+    [validity @ eta_2=4.59] L_buoy/H_P=0.551 (<1), u'_RT(fix/com)=184.6/395.4 vs U_CJ=4.8 km/s
 
 ==============================================================================
 SECTION 4: QUANTITATIVE AUDITS OF OXYGEN-FLAME DDT & MESOSCALE FUEL PREHEAT
@@ -137,5 +207,5 @@ SECTION 4: QUANTITATIVE AUDITS OF OXYGEN-FLAME DDT & MESOSCALE FUEL PREHEAT
     Brooker+25 tail (tau_min=1.6e-08s): v_ph(30-100m)=556380-1854599 km/s (v_ph/cs=108.679-362.265)
 
 ==============================================================================
-ALL BENCHMARKS AND ASSERTIONS PASSED SUCCESSFULLY in 35.59 s.
+ALL BENCHMARKS AND ASSERTIONS PASSED SUCCESSFULLY in 87.55 s.
 ==============================================================================

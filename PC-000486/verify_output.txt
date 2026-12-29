@@ -45,7 +45,7 @@ SUITE 2: 2D ROTHWARF-TAYLOR REDUCTION & FINITE SUBSTRATE DELIVERY DURATION
   SUITE 2 PASSED.
 
 ==============================================================================
-SUITE 3: Z2 PARITY SATURATION, PSD vs TM SPLITTING, & 4-OBSERVABLE TABLE
+SUITE 3: Z2 PARITY SATURATION, PSD vs TM SPLITTING, & s-LOCALIZATION BOUNDARY
 ==============================================================================
   Unsaturated (Phi=0.05)         | Phi=  0.05 Naive=  0.06 | PSD_an=0.0595 low=0.0586 wide=0.0614 | TM_an=0.0596 sim=0.0577 (fl/b=0.05)
   Crossover   (Phi=0.52)         | Phi=  0.52 Naive=  0.15 | PSD_an=0.1149 low=0.1121 wide=0.1182 | TM_an=0.1183 sim=0.1150 (fl/b=0.34)
@@ -54,8 +54,29 @@ SUITE 3: Z2 PARITY SATURATION, PSD vs TM SPLITTING, & 4-OBSERVABLE TABLE
   Slow decay  (s=200Hz,dt=10ms)  | Phi=177.23 Naive= 35.50 | PSD_an=0.1500 low=0.1481 wide=0.2260 | TM_an=0.4555 sim=0.4502 (fl/b=2.03)
   Saturated |0> (s=1kHz,dt=10ms) | Phi=  3.01 Naive=  0.65 | PSD_an=0.1498 low=0.1480 wide=0.1599 | TM_an=0.1711 sim=0.1686 (fl/b=0.61)
 
+  [Z2 Burst-Localization Threshold vs Trapping Rate s: lam*t_tail << 1 criterion]
+    Parity-active tail factor ln(2*gp1/r) = 6.816 (r=(20ns)^-1, gp1=2.28e10 s^-1)
+    lam_ion =  5.0 mHz -> overlap boundary s_ov = lam*ln(2*gp1/r) = 0.034 s^-1
+      s=   0.1 s^-1: t_tail= 68.162 s, lam*t_tail=0.3408, Phi1=3129.5 -> OVERLAPPING TAIL
+      s=   0.5 s^-1: t_tail= 13.632 s, lam*t_tail=0.0682, Phi1=2397.5 -> MARGINAL
+      s=   1.0 s^-1: t_tail=  6.816 s, lam*t_tail=0.0341, Phi1=2083.8 -> LOCALIZED Z2-SAT
+      s=   5.0 s^-1: t_tail=  1.363 s, lam*t_tail=0.0068, Phi1=1368.4 -> LOCALIZED Z2-SAT
+      s=  33.0 s^-1: t_tail=  0.207 s, lam*t_tail=0.0010, Phi1= 619.9 -> LOCALIZED Z2-SAT
+      s= 100.0 s^-1: t_tail=  0.068 s, lam*t_tail=0.0003, Phi1= 305.7 -> LOCALIZED Z2-SAT
+      s=1000.0 s^-1: t_tail=  0.007 s, lam*t_tail=0.0000, Phi1=  41.6 -> LOCALIZED Z2-SAT
+    lam_ion = 20.0 mHz -> overlap boundary s_ov = lam*ln(2*gp1/r) = 0.136 s^-1
+      s=   0.1 s^-1: t_tail= 68.162 s, lam*t_tail=1.3632, Phi1=3129.5 -> OVERLAPPING TAIL
+      s=   0.5 s^-1: t_tail= 13.632 s, lam*t_tail=0.2726, Phi1=2397.5 -> OVERLAPPING TAIL
+      s=   1.0 s^-1: t_tail=  6.816 s, lam*t_tail=0.1363, Phi1=2083.8 -> MARGINAL
+      s=   5.0 s^-1: t_tail=  1.363 s, lam*t_tail=0.0273, Phi1=1368.4 -> LOCALIZED Z2-SAT
+      s=  33.0 s^-1: t_tail=  0.207 s, lam*t_tail=0.0041, Phi1= 619.9 -> LOCALIZED Z2-SAT
+      s= 100.0 s^-1: t_tail=  0.068 s, lam*t_tail=0.0014, Phi1= 305.7 -> LOCALIZED Z2-SAT
+      s=1000.0 s^-1: t_tail=  0.007 s, lam*t_tail=0.0001, Phi1=  41.6 -> LOCALIZED Z2-SAT
+
   [4-Observable Separation Table: x_MF vs <x> vs x_med vs x_PSD = dGamma_p^(1)/gamma_p^(1)]
   Cosmic/gamma (100keV, 20mHz, s=0*)      | x_MF=2.76e-08 <x>=2.93e-09 med=5.77e-10 x_PSD=5.82e-10 | G1/G0=13.73 (Phi1=3.9e+03)
+  Cosmic/gamma (100keV, 20mHz, s=10Hz)    | x_MF=3.75e-09 <x>=7.91e-10 med=5.84e-157 x_PSD=4.39e-13 | G1/G0= 1.00 (Phi1=1.1e+03)
+  Cosmic/gamma (100keV, 20mHz, s=33Hz)    | x_MF=1.16e-09 <x>=4.54e-10 med=0.00e+00 x_PSD=4.39e-13 | G1/G0= 1.00 (Phi1=6.2e+02)
   Cosmic/gamma (100keV, 20mHz, s=100Hz)   | x_MF=3.82e-10 <x>=2.31e-10 med=0.00e+00 x_PSD=4.39e-13 | G1/G0= 1.00 (Phi1=3.1e+02)
   Cosmic/gamma (100keV, 20mHz, s=1kHz)    | x_MF=3.82e-11 <x>=3.51e-11 med=0.00e+00 x_PSD=4.39e-13 | G1/G0= 1.00 (Phi1=4.2e+01)
   Cosmic/gamma (100keV, 20mHz, s=10kHz)   | x_MF=3.82e-12 <x>=3.78e-12 med=0.00e+00 x_PSD=4.39e-13 | G1/G0= 2.14 (Phi1=4.3e+00)
@@ -63,27 +84,75 @@ SUITE 3: Z2 PARITY SATURATION, PSD vs TM SPLITTING, & 4-OBSERVABLE TABLE
   Glue stress  (60eV, 11Hz, s=1kHz)       | x_MF=1.26e-11 <x>=1.26e-11 med=4.93e-37 x_PSD=1.23e-11 | G1/G0=13.41 (Phi1=2.6e-02)
   Bulk-Si shot (0.68meV, 5e6Hz, s=0)      | x_MF=3.60e-08 <x>=3.60e-08 med=3.60e-08 x_PSD=3.60e-08 | G1/G0=13.73 (Phi1=5.9e-11)
   Bulk-Si shot (0.68meV, 5e6Hz, s=1kHz)   | x_MF=6.49e-11 <x>=6.49e-11 med=6.49e-11 x_PSD=6.49e-11 | G1/G0=13.73 (Phi1=3.0e-07)
-  (*s=0 sparse row: 1/(rt) tail yields non-Lorentzian C_P(tau)=2*sqrt(u)K1(2*sqrt(u)); any s>>lam enforces exact Z2 saturation.)
+  (*s=0 sparse row: 1/(rt) tail yields non-Lorentzian C_P(tau)=2*sqrt(u)K1(2*sqrt(u)); s >> lam*ln(2*gp/r) enforces Z2 saturation.)
+  [s=0 non-Lorentzian tail] u_e=0.6873, ln(2)/u_e=1.0085 | Gamma_p^tail(5mHz,r20)=3.32 Hz, (20mHz,r20)=13.27 Hz vs Lin Q2 Day-36 gp1*4.11e-11=0.94 Hz
   SUITE 3 PASSED.
 
 ==============================================================================
-SUITE 4: CALIBRATED RE-ANALYSIS OF 2020-2026 LANDMARK EXPERIMENTS
+SUITE 4: CONSISTENT VEPSALAINEN AUDIT (POINT 2), s-RECONCILIATION & CHANG-LIN MAP (POINT 1)
 ==============================================================================
-  [4A. Vepsalainen et al. (Nature 2020) — Burstiness & Pb-shield Dicke audit]
-    Q1 gamma_1=3.4810e+10 s^-1, MF Gamma_1^ext=252.51 s^-1 (T1=3.96 ms), x_MF=7.254e-09
-    NaI-calibrated muons: lam_mu=1.213 mHz, <E_mu>=185.9 keV
-    r=(20ns)^-1 lam= 2.5mHz (fc=1.0): kappa=4.75e-05 S(k)=0.0607 | <x>=4.40e-10 (T1= 65.3ms) | x_med=7.21e-11 (T1_med=398.3ms)
-    r=(20ns)^-1 lam= 5.0mHz (fc=1.0): kappa=1.90e-04 S(k)=0.1024 | <x>=7.43e-10 (T1= 38.7ms) | x_med=1.44e-10 (T1_med=199.1ms)
-    r=(20ns)^-1 lam=10.0mHz (fc=1.0): kappa=7.60e-04 S(k)=0.1672 | <x>=1.21e-09 (T1= 23.7ms) | x_med=2.89e-10 (T1_med= 99.6ms)
-    r=(88ns)^-1 lam= 2.5mHz (fc=1.0): kappa=9.20e-04 S(k)=0.1784 | <x>=1.29e-09 (T1= 22.2ms) | x_med=3.17e-10 (T1_med= 90.5ms)
-    r=(88ns)^-1 lam= 5.0mHz (fc=1.0): kappa=3.68e-03 S(k)=0.2770 | <x>=2.01e-09 (T1= 14.3ms) | x_med=6.35e-10 (T1_med= 45.3ms)
-    r=(88ns)^-1 lam=10.0mHz (fc=1.0): kappa=1.47e-02 S(k)=0.4053 | <x>=2.94e-09 (T1=  9.8ms) | x_med=1.27e-09 (T1_med= 22.6ms)
-    [Pb-shield 450-s Dicke A/B cycles vs measured median 1/22.7ms = 44.1 s^-1 (95% CI 13.2..80.6)]
-    r=(20ns)^-1 fc=1.0 Pint/Pext=0.00: <Gd>= 27.2 <Gu>= 12.5 | mean_dG= 14.6 (1/ 68.4ms) med_450s= 13.5 (1/ 73.9ms)
-    r=(20ns)^-1 fc=1.0 Pint/Pext=0.81: <Gd>=239.7 <Gu>=232.7 | mean_dG=  7.1 (1/141.8ms) med_450s=  5.4 (1/185.1ms)
-    r=(88ns)^-1 fc=1.0 Pint/Pext=0.00: <Gd>= 75.7 <Gu>= 37.3 | mean_dG= 38.4 (1/ 26.1ms) med_450s= 37.9 (1/ 26.4ms)
-    r=(88ns)^-1 fc=1.6 Pint/Pext=0.00: <Gd>= 89.4 <Gu>= 42.9 | mean_dG= 46.5 (1/ 21.5ms) med_450s= 45.2 (1/ 22.1ms)
-    r=(88ns)^-1 fc=1.6 Pint/Pext=0.81: <Gd>=403.7 <Gu>=381.4 | mean_dG= 22.3 (1/ 44.8ms) med_450s= 17.8 (1/ 56.3ms)
+  [4A. Vepsalainen et al. (Nature 2020) — Consistent (r, s, fc, Pint/Pext, lam_ext) Audit]
+    Q1 gamma_1=3.4810e+10 s^-1, Al-MF Gamma_1^ext=252.51 s^-1 (T1=3.96 ms), x_MF=7.254e-09
+    NaI-calibrated muons: lam_mu=1.213 mHz, <E_mu>=185.9 keV; default lam_ext=5.012 mHz
+    Measured Pb-shield shift (median): dG1 = 44.1 s^-1 (1/22.7 ms), 95% CI [13.2, 80.6] s^-1
+
+    --- Consistent Parameter-Set Benchmark Table (s=0, lam_ext=5.01 mHz) ---
+    r=(20ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=7.97e-10 (T1=36.1ms) rev=9.11x (Al:9.11x, Th1C:9.75x) | mean_dG= 14.2+/-0.1(IN_CI) med450= 13.1+/-0.2(OUT_CI)
+    r=(20ns)^-1  fc=1.0 Pint=0.00 exp2 | <x>=7.40e-10 (T1=38.8ms) rev=9.80x (Al:9.80x, Th1C:9.75x) | mean_dG= 13.1+/-0.1(OUT_CI) med450= 13.1+/-0.2(OUT_CI)
+    r=(20ns)^-1  fc=1.0 Pint=0.81 det2 | <x>=7.97e-10 (T1=36.1ms) rev=9.11x (Al:9.11x, Th1C:9.75x) | mean_dG=  6.9+/-0.0(OUT_CI) med450=  5.4+/-0.1(OUT_CI)
+    r=(20ns)^-1  fc=1.6 Pint=0.00 det2 | <x>=8.91e-10 (T1=32.2ms) rev=13.03x (Al:8.14x, Th1C:13.86x) | mean_dG= 16.0+/-0.1(IN_CI) med450= 14.6+/-0.3(IN_CI)
+    r=(40ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=1.32e-09 (T1=21.8ms) rev=5.51x (Al:5.51x, Th1C:5.97x) | mean_dG= 22.9+/-0.1(IN_CI) med450= 21.8+/-0.4(IN_CI)
+    r=(88ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=2.21e-09 (T1=13.0ms) rev=3.28x (Al:3.28x, Th1C:3.61x) | mean_dG= 37.1+/-0.2(IN_CI) med450= 36.5+/-0.6(IN_CI)
+    r=(88ns)^-1  fc=1.0 Pint=0.00 exp2 | <x>=2.00e-09 (T1=14.4ms) rev=3.63x (Al:3.63x, Th1C:3.61x) | mean_dG= 33.0+/-0.2(IN_CI) med450= 34.5+/-0.9(IN_CI)
+    r=(88ns)^-1  fc=1.0 Pint=0.81 det2 | <x>=2.21e-09 (T1=13.0ms) rev=3.28x (Al:3.28x, Th1C:3.61x) | mean_dG= 18.0+/-0.1(IN_CI) med450= 14.4+/-0.5(IN_CI)
+    r=(88ns)^-1  fc=1.6 Pint=0.00 det2 | <x>=2.62e-09 (T1=11.0ms) rev=4.43x (Al:2.77x, Th1C:4.83x) | mean_dG= 45.0+/-0.3(IN_CI) med450= 43.3+/-0.8(IN_CI)
+    r=(88ns)^-1  fc=1.6 Pint=0.00 exp2 | <x>=2.39e-09 (T1=12.0ms) rev=4.87x (Al:3.04x, Th1C:4.83x) | mean_dG= 40.6+/-0.3(IN_CI) med450= 41.8+/-1.0(IN_CI)
+    r=(88ns)^-1  fc=1.6 Pint=0.81 det2 | <x>=2.62e-09 (T1=11.0ms) rev=4.43x (Al:2.77x, Th1C:4.83x) | mean_dG= 21.8+/-0.2(IN_CI) med450= 17.2+/-0.5(IN_CI)
+    r=(170ns)^-1 fc=1.0 Pint=0.00 det2 | <x>=3.22e-09 (T1= 8.9ms) rev=2.25x (Al:2.25x, Th1C:2.51x) | mean_dG= 51.2+/-0.3(IN_CI) med450= 52.0+/-0.9(IN_CI)
+    r=(170ns)^-1 fc=1.0 Pint=0.00 exp2 | <x>=2.86e-09 (T1=10.0ms) rev=2.53x (Al:2.53x, Th1C:2.51x) | mean_dG= 45.1+/-0.3(IN_CI) med450= 47.0+/-1.6(IN_CI)
+    r=(170ns)^-1 fc=1.0 Pint=0.81 det2 | <x>=3.22e-09 (T1= 8.9ms) rev=2.25x (Al:2.25x, Th1C:2.51x) | mean_dG= 25.1+/-0.2(IN_CI) med450= 20.8+/-0.8(IN_CI)
+    r=(170ns)^-1 fc=1.6 Pint=0.00 det2 | <x>=3.97e-09 (T1= 7.2ms) rev=2.93x (Al:1.83x, Th1C:3.23x) | mean_dG= 65.7+/-0.4(IN_CI) med450= 65.4+/-1.2(IN_CI)
+    Single-shot medians (s=0, fc=1.0, det2): x_med(r20)=1.44e-10, x_med(r88)=6.30e-10 (sparse an: 6.36e-10)
+
+    --- Revision-Factor Range Over CI-Consistent Domain (1/r in [20,170]ns, fc in [1,1.6], lam in [2.5,10]mHz, s=0, Pint=0) ---
+      1/r= 20ns lam= 2.50mHz fc=1.0 | rev_self=15.47x rev_Al=15.47x | mean_dG=  6.0 med450=  2.6 [OUT_CI ]
+      1/r= 20ns lam= 2.50mHz fc=1.6 | rev_self=22.50x rev_Al=14.06x | mean_dG=  6.6 med450=  2.6 [OUT_CI ]
+      1/r= 20ns lam= 5.01mHz fc=1.0 | rev_self= 9.11x rev_Al= 9.11x | mean_dG= 14.2 med450= 13.1 [IN_CI  ]
+      1/r= 20ns lam= 5.01mHz fc=1.6 | rev_self=13.03x rev_Al= 8.14x | mean_dG= 16.0 med450= 14.6 [IN_CI  ]
+      1/r= 20ns lam=10.00mHz fc=1.0 | rev_self= 5.63x rev_Al= 5.63x | mean_dG= 26.2 med450= 26.5 [IN_CI  ]
+      1/r= 20ns lam=10.00mHz fc=1.6 | rev_self= 7.87x rev_Al= 4.92x | mean_dG= 30.4 med450= 30.8 [CENTRAL]
+      1/r= 88ns lam= 2.50mHz fc=1.0 | rev_self= 5.14x rev_Al= 5.14x | mean_dG= 17.5 med450= 10.8 [IN_CI  ]
+      1/r= 88ns lam= 2.50mHz fc=1.6 | rev_self= 7.17x rev_Al= 4.48x | mean_dG= 20.3 med450= 11.2 [IN_CI  ]
+      1/r= 88ns lam= 5.01mHz fc=1.0 | rev_self= 3.28x rev_Al= 3.28x | mean_dG= 37.1 med450= 36.5 [CENTRAL]
+      1/r= 88ns lam= 5.01mHz fc=1.6 | rev_self= 4.43x rev_Al= 2.77x | mean_dG= 45.0 med450= 43.3 [CENTRAL]
+      1/r= 88ns lam=10.00mHz fc=1.0 | rev_self= 2.29x rev_Al= 2.29x | mean_dG= 58.9 med450= 60.1 [CENTRAL]
+      1/r= 88ns lam=10.00mHz fc=1.6 | rev_self= 2.95x rev_Al= 1.84x | mean_dG= 75.9 med450= 77.2 [IN_CI  ]
+      1/r=170ns lam= 2.50mHz fc=1.0 | rev_self= 3.33x rev_Al= 3.33x | mean_dG= 26.3 med450= 19.0 [IN_CI  ]
+      1/r=170ns lam= 2.50mHz fc=1.6 | rev_self= 4.52x rev_Al= 2.82x | mean_dG= 31.6 med450= 20.7 [CENTRAL]
+      1/r=170ns lam= 5.01mHz fc=1.0 | rev_self= 2.25x rev_Al= 2.25x | mean_dG= 51.2 med450= 52.0 [CENTRAL]
+      1/r=170ns lam= 5.01mHz fc=1.6 | rev_self= 2.93x rev_Al= 1.83x | mean_dG= 65.7 med450= 65.4 [IN_CI  ]
+      1/r=170ns lam=10.00mHz fc=1.0 | rev_self= 1.71x rev_Al= 1.71x | mean_dG= 73.1 med450= 74.6 [IN_CI  ]
+      1/r=170ns lam=10.00mHz fc=1.6 | rev_self= 2.09x rev_Al= 1.31x | mean_dG=101.4 med450=103.6 [OUT_CI ]
+    CI-consistent [13.2,80.6]s^-1 revision range (det2, mean_dG): self=[1.71x, 13.03x], vs Al-MF=[1.71x, 9.11x]
+    Central-match [30,60]s^-1 revision range (det2, mean_dG):     self=[2.25x, 7.87x], vs Al-MF=[2.25x, 4.92x]
+
+    --- Trapping Rate s Constraint from Vepsalainen Pb-Shield Shift (Pint=0, fc=1.0, lam_ext=5.01 mHz) ---
+      r=(20ns)^-1 s=  0.0s^-1     | <x>_ext=7.97e-10 | mean_dG=14.19 s^-1 med450=13.09 s^-1 [IN_CI]
+      r=(20ns)^-1 s=  0.1s^-1     | <x>_ext=5.46e-10 | mean_dG=10.38 s^-1 med450= 8.30 s^-1 [BELOW_CI]
+      r=(20ns)^-1 s=  0.2s^-1     | <x>_ext=4.81e-10 | mean_dG= 9.12 s^-1 med450= 7.20 s^-1 [BELOW_CI]
+      r=(20ns)^-1 s=  0.5s^-1     | <x>_ext=3.93e-10 | mean_dG= 7.40 s^-1 med450= 5.80 s^-1 [BELOW_CI]
+      r=(20ns)^-1 s=  1.0s^-1     | <x>_ext=3.26e-10 | mean_dG= 6.09 s^-1 med450= 4.77 s^-1 [BELOW_CI]
+      r=(20ns)^-1 s= 10.0s^-1     | <x>_ext=1.26e-10 | mean_dG= 2.23 s^-1 med450= 1.74 s^-1 [BELOW_CI]
+      r=(20ns)^-1 s=100.0s^-1     | <x>_ext=2.31e-11 | mean_dG= 0.38 s^-1 med450= 0.29 s^-1 [BELOW_CI]
+      r=(20ns)^-1 s=100.0s^-1+cal | <x>_ext=3.24e-11 | mean_dG= 0.53 s^-1 med450= 0.41 s^-1 [BELOW_CI]
+      r=(88ns)^-1 s=  0.0s^-1     | <x>_ext=2.21e-09 | mean_dG=37.09 s^-1 med450=36.54 s^-1 [IN_CI]
+      r=(88ns)^-1 s=  0.1s^-1     | <x>_ext=1.14e-09 | mean_dG=20.83 s^-1 med450=16.88 s^-1 [IN_CI]
+      r=(88ns)^-1 s=  0.2s^-1     | <x>_ext=8.77e-10 | mean_dG=15.90 s^-1 med450=12.60 s^-1 [IN_CI]
+      r=(88ns)^-1 s=  0.5s^-1     | <x>_ext=5.63e-10 | mean_dG= 9.96 s^-1 med450= 7.80 s^-1 [BELOW_CI]
+      r=(88ns)^-1 s=  1.0s^-1     | <x>_ext=3.69e-10 | mean_dG= 6.36 s^-1 med450= 4.96 s^-1 [BELOW_CI]
+      r=(88ns)^-1 s= 10.0s^-1     | <x>_ext=5.58e-11 | mean_dG= 0.89 s^-1 med450= 0.69 s^-1 [BELOW_CI]
+      r=(88ns)^-1 s=100.0s^-1     | <x>_ext=5.95e-12 | mean_dG= 0.09 s^-1 med450= 0.07 s^-1 [BELOW_CI]
+      r=(88ns)^-1 s=100.0s^-1+cal | <x>_ext=1.81e-11 | mean_dG= 0.29 s^-1 med450= 0.22 s^-1 [BELOW_CI]
 
   [4B. Anthony-Petersen et al. (Nature Comm 2024) — Mutual screening & factor-of-2 audit]
     AP Eq.(3) recomb (A=1.0 cm^2):   x_HE=7.841e-09, x_st=1.499e-08, x_both=1.963e-08, scr=0.591
@@ -93,13 +162,20 @@ SUITE 4: CALIBRATED RE-ANALYSIS OF 2020-2026 LANDMARK EXPERIMENTS
     AP trapping (s=8kHz, cov=20%): x_HE_lin=3.60e-10, x_HE_NL=3.13e-10, x_st=4.17e-11 [Table S2: 3.3e-10, 2.7e-11]
     AP trapping (s=8kHz, cov=40%): x_HE_lin=1.80e-10, x_HE_NL=1.67e-10, x_st=2.08e-11 [Table S2: 3.3e-10, 2.7e-11]
 
-  [4C. Chang et al. (May 2025) bulk-Si shot noise reconciled with Lin 2026 & Connolly 2024]
-    Day 12 mean-field (s=0, f_sc=1): <g>=2.092e-07 s^-1, x_MF=6.47e-08 (Chang estimate: 1e-8..1e-7)
-    Day 36 (x0.50), f_sc=1.00, s=    0 s^-1 -> x_qp = 4.87e-08
-    Day 36 (x0.50), f_sc=1.00, s= 5000 s^-1 -> x_qp = 2.37e-11
-    Day 36 (x0.50), f_sc=0.25, s= 1000 s^-1 -> x_qp = 2.97e-11
-    Day 36 (x0.50), f_sc=0.25, s= 5000 s^-1 -> x_qp = 5.93e-12
-    Day 36 (x0.50), f_sc=0.10, s= 1000 s^-1 -> x_qp = 1.19e-11
+  [4C. Chang et al. (2025) vs Lin et al. (2026) — Untrapped Baseline & Conditional (s, f_sc) Feasibility]
+    Day 12 baseline (s=0, f_sc=1, 2*Delta): <g>=2.092e-07 s^-1, x_MF=6.47e-08 (r=(20ns)^-1)
+    Day 36 untrapped baseline (s=0, f_sc=1, decay x0.498): x_qp = 4.87e-08 (eta_pb/Delta, r20; 1185x > Lin bound), 4.56e-08 (1/(2Delta), r20), 1.02e-07 (eta_pb/Delta, r88)
+    Conditional compatibility constraint (if Lin chip is 0.5mm Si with Chang-level LEE): s / f_sc >= 2887.9 s^-1 (eta_pb/Delta) or >= 2533.2 s^-1 (2*Delta)
+      Day 36, f_sc=1.00, s=     0 s^-1 (s_min=2887.9 s^-1) -> x_qp = 4.87e-08 [EXCEEDS_LIN]
+      Day 36, f_sc=1.00, s=  1000 s^-1 (s_min=2887.9 s^-1) -> x_qp = 1.19e-10 [EXCEEDS_LIN]
+      Day 36, f_sc=1.00, s=  3000 s^-1 (s_min=2887.9 s^-1) -> x_qp = 3.96e-11 [COMPATIBLE]
+      Day 36, f_sc=1.00, s=  5000 s^-1 (s_min=2887.9 s^-1) -> x_qp = 2.37e-11 [COMPATIBLE]
+      Day 36, f_sc=0.50, s=  1500 s^-1 (s_min=1443.9 s^-1) -> x_qp = 3.96e-11 [COMPATIBLE]
+      Day 36, f_sc=0.25, s=  1000 s^-1 (s_min= 722.0 s^-1) -> x_qp = 2.97e-11 [COMPATIBLE]
+      Day 36, f_sc=0.25, s=  5000 s^-1 (s_min= 722.0 s^-1) -> x_qp = 5.93e-12 [COMPATIBLE]
+      Day 36, f_sc=0.10, s=   300 s^-1 (s_min= 288.8 s^-1) -> x_qp = 3.96e-11 [COMPATIBLE]
+      Day 36, f_sc=0.10, s=  1000 s^-1 (s_min= 288.8 s^-1) -> x_qp = 1.19e-11 [COMPATIBLE]
+      Day 36, f_sc=0.01, s=    30 s^-1 (s_min=  28.9 s^-1) -> x_qp = 3.96e-11 [COMPATIBLE]
   SUITE 4 PASSED.
 
 ==============================================================================
@@ -184,4 +260,4 @@ SUITE 7: 1D/2D REACTION-DIFFUSION PDE, SPATIAL-JENSEN BOUND & JUNCTION FLUENCE
     Coupled stochastic 1D PDE (406 bursts, L=3mm): <x_bar>=2.4654e-06 < <x_0D>=4.3807e-06 (ratio=0.5628, <x(0)>=2.1327e-06, <x(L/2)>=2.5035e-06, max_viol=0.0e+00)
   SUITE 7 PASSED.
 
-ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 39.77 s.
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 79.24 s.

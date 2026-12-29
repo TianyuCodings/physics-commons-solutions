@@ -1,11 +1,11 @@
 ==============================================================================
-PC-000497 VERIFICATION SUITE
-Data source : external (/tmp/pc-verify-rmyvzzm8/PC-000497/data_tables.json)
-Data SHA-256: 624901300394aa6dac878f08bdedbb3f5fc8252e955b0c02fec62384be102010
+PC-000497 REVISED VERIFICATION SUITE (OFFLINE, ZERO HAND-TYPED R^2)
+Tables JSON : /tmp/pc-verify-4ao9wcia/PC-000497/data_tables.json (SHA-256 257a660f4c5c0b84...)
+Spectra NPZ : /tmp/pc-verify-4ao9wcia/PC-000497/hilberer2026_spectra.npz (SHA-256 aaad6bec02f84f39...)
 ==============================================================================
 
 ==============================================================================
-SUITE 1: THEOREM 1 - TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & TAUC BIAS AUDIT
+SUITE 1: THEOREM 1 - TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & RAW SPECTRAL AUDIT
 ==============================================================================
   [Quadrature check] Ps=100.0 GPa, a=35.0 um, dE=0.50 eV: A_sGL=2.143727, A_quad=2.143733, rel_err=2.84e-06
   [Quadrature check] Ps=300.0 GPa, a=10.0 um, dE=0.60 eV: A_sGL=0.678373, A_quad=0.678373, rel_err=9.38e-07
@@ -33,48 +33,152 @@ SUITE 1: THEOREM 1 - TIMOSHENKO-GOODIER (E - Eg)^(7/3) LAW & TAUC BIAS AUDIT
     Ps=283.0 GPa (a=10.0 um, dE_hi=0.930 eV): A^(1/2) bias=+0.1077 eV | A^(3/7) bias=+0.0220 eV | ratio=4.9x
     Ps=327.0 GPa (a=10.0 um, dE_hi=0.946 eV): A^(1/2) bias=+0.1082 eV | A^(3/7) bias=+0.0209 eV | ratio=5.2x
     Ps=495.0 GPa (a=12.0 um, dE_hi=0.920 eV): A^(1/2) bias=+0.1011 eV | A^(3/7) bias=+0.0159 eV | ratio=6.4x
-  [Empirical R^2 audit] UV (88-150 GPa): 10/10 wins (mean dR^2=+0.002246); TOR (307-513 GPa): 18/18 wins (mean dR^2=+0.002267); TOTAL = 28/28, exact binomial p = 3.725e-09
+  [Baseline-convexity confound check] Pure p=2 + b=0.25: R^2(A^1/2)=0.996993 vs R^2(A^3/7)=0.998485 (dR^2=+0.001492)
+  [Reproducible Raw-Spectrum R^2 Sensitivity Grid (Zenodo Fig1b UV 10 + Fig1d TOR 18 = 28 spectra)]
+    bg_sub     smooth window      |    UV  mean_dR2 |    TOR  mean_dR2 |    TOT | med_p_UV med_p_TOR
+    none            0 [0.15,1.50] | 10/10 +0.004970 | 13/18 +0.001809 | 23/28 |    4.999     3.446
+    none            0 [0.20,1.50] | 10/10 +0.003217 | 12/18 +0.001465 | 22/28 |    4.605     3.445
+    none            0 [0.20,2.00] | 10/10 +0.003653 | 17/18 +0.002205 | 27/28 |    4.591     3.509
+    none            0 [0.25,2.00] | 10/10 +0.002688 | 15/18 +0.001736 | 25/28 |    4.383     3.065
+    none            0 [0.30,2.00] | 10/10 +0.002216 | 15/18 +0.001560 | 25/28 |    3.704     3.267
+    none            0 [0.30,2.50] |  9/10 +0.001969 | 17/18 +0.001872 | 26/28 |    3.415     3.380
+    none            0 [0.50,2.00] |  9/10 +0.000910 | 14/18 +0.000725 | 23/28 |    3.462     3.921
+    none            0 [0.50,2.50] |  8/10 +0.000619 | 16/18 +0.000957 | 24/28 |    2.951     3.374
+    none            0 [0.50,3.00] |  5/10 +0.000004 | 17/18 +0.001232 | 22/28 |    2.276     3.477
+    none           21 [0.15,1.50] | 10/10 +0.004997 | 13/18 +0.001911 | 23/28 |    4.999     3.450
+    none           21 [0.20,1.50] | 10/10 +0.003232 | 12/18 +0.001569 | 22/28 |    4.662     3.412
+    none           21 [0.20,2.00] | 10/10 +0.003656 | 16/18 +0.002348 | 26/28 |    4.644     3.667
+    none           21 [0.25,2.00] | 10/10 +0.002706 | 16/18 +0.001889 | 26/28 |    4.385     3.194
+    none           21 [0.30,2.00] | 10/10 +0.002211 | 15/18 +0.001621 | 25/28 |    3.565     3.269
+    none           21 [0.30,2.50] |  9/10 +0.001970 | 17/18 +0.001841 | 26/28 |    3.291     3.143
+    none           21 [0.50,2.00] |  9/10 +0.000905 | 15/18 +0.000753 | 24/28 |    3.407     3.574
+    none           21 [0.50,2.50] |  8/10 +0.000617 | 17/18 +0.000871 | 25/28 |    2.939     3.084
+    none           21 [0.50,3.00] |  5/10 +0.000040 | 18/18 +0.001227 | 23/28 |    2.275     3.497
+    none           51 [0.15,1.50] | 10/10 +0.004997 | 16/18 +0.002428 | 26/28 |    4.999     4.210
+    none           51 [0.20,1.50] | 10/10 +0.003232 | 15/18 +0.001914 | 25/28 |    4.662     3.727
+    none           51 [0.20,2.00] | 10/10 +0.003656 | 18/18 +0.002615 | 28/28 |    4.644     3.883
+    none           51 [0.25,2.00] | 10/10 +0.002706 | 18/18 +0.002237 | 28/28 |    4.385     3.472
+    none           51 [0.30,2.00] | 10/10 +0.002211 | 16/18 +0.001779 | 26/28 |    3.565     3.560
+    none           51 [0.30,2.50] |  9/10 +0.001970 | 17/18 +0.001983 | 26/28 |    3.291     3.200
+    none           51 [0.50,2.00] |  9/10 +0.000905 | 16/18 +0.000851 | 25/28 |    3.407     3.906
+    none           51 [0.50,2.50] |  8/10 +0.000617 | 17/18 +0.000958 | 25/28 |    2.939     3.267
+    none           51 [0.50,3.00] |  5/10 +0.000040 | 17/18 +0.001174 | 22/28 |    2.275     3.714
+    floor_med       0 [0.15,1.50] | 10/10 +0.002148 |  5/18 +0.000328 | 15/28 |    3.128     1.853
+    floor_med       0 [0.20,1.50] | 10/10 +0.001609 |  8/18 +0.000354 | 18/28 |    3.029     2.011
+    floor_med       0 [0.20,2.00] | 10/10 +0.001741 |  8/18 +0.000615 | 18/28 |    2.848     1.821
+    floor_med       0 [0.25,2.00] | 10/10 +0.001441 |  8/18 +0.000555 | 18/28 |    2.862     1.976
+    floor_med       0 [0.30,2.00] |  8/10 +0.001080 | 10/18 +0.000434 | 18/28 |    2.848     2.181
+    floor_med       0 [0.30,2.50] |  7/10 +0.000545 | 10/18 +0.000728 | 17/28 |    2.440     2.319
+    floor_med       0 [0.50,2.00] |  8/10 +0.000363 |  9/18 +0.000113 | 17/28 |    2.554     2.254
+    floor_med       0 [0.50,2.50] |  5/10 -0.000146 | 12/18 +0.000425 | 17/28 |    2.182     3.020
+    floor_med       0 [0.50,3.00] |  3/10 -0.000929 | 15/18 +0.000797 | 18/28 |    1.760     3.130
+    floor_med      21 [0.15,1.50] | 10/10 +0.002154 |  5/18 +0.000389 | 15/28 |    3.103     1.841
+    floor_med      21 [0.20,1.50] | 10/10 +0.001630 |  8/18 +0.000383 | 18/28 |    3.039     2.014
+    floor_med      21 [0.20,2.00] | 10/10 +0.001767 |  8/18 +0.000647 | 18/28 |    2.854     1.865
+    floor_med      21 [0.25,2.00] | 10/10 +0.001452 |  8/18 +0.000568 | 18/28 |    2.865     1.976
+    floor_med      21 [0.30,2.00] |  8/10 +0.001092 | 10/18 +0.000477 | 18/28 |    2.840     2.182
+    floor_med      21 [0.30,2.50] |  7/10 +0.000573 | 11/18 +0.000713 | 18/28 |    2.433     2.405
+    floor_med      21 [0.50,2.00] |  8/10 +0.000373 | 10/18 +0.000089 | 18/28 |    2.558     2.246
+    floor_med      21 [0.50,2.50] |  5/10 -0.000127 | 11/18 +0.000347 | 16/28 |    2.187     2.610
+    floor_med      21 [0.50,3.00] |  3/10 -0.000864 | 12/18 +0.000713 | 15/28 |    1.761     2.706
+    floor_med      51 [0.15,1.50] | 10/10 +0.002154 |  5/18 +0.000753 | 15/28 |    3.103     1.971
+    floor_med      51 [0.20,1.50] | 10/10 +0.001630 | 10/18 +0.000575 | 20/28 |    3.039     2.306
+    floor_med      51 [0.20,2.00] | 10/10 +0.001767 |  8/18 +0.000797 | 18/28 |    2.854     1.928
+    floor_med      51 [0.25,2.00] | 10/10 +0.001452 |  8/18 +0.000737 | 18/28 |    2.865     1.946
+    floor_med      51 [0.30,2.00] |  8/10 +0.001092 | 10/18 +0.000628 | 18/28 |    2.840     2.208
+    floor_med      51 [0.30,2.50] |  7/10 +0.000573 | 11/18 +0.000835 | 18/28 |    2.433     2.456
+    floor_med      51 [0.50,2.00] |  8/10 +0.000373 | 10/18 +0.000113 | 18/28 |    2.558     2.294
+    floor_med      51 [0.50,2.50] |  5/10 -0.000127 | 10/18 +0.000349 | 15/28 |    2.187     2.343
+    floor_med      51 [0.50,3.00] |  3/10 -0.000864 | 13/18 +0.000687 | 16/28 |    1.761     2.692
+  [Sensitivity summary] bg=none (sm=0): 22/28 to 27/28 (28/28 ONLY at bg=none, sm=51, [0.20,2.00]/[0.25,2.00]); bg=floor_med (sm=0): 15/28 to 18/28
+  [Direct Free-Baseline Nonlinear Fit A(E) = b + K*(E - Eg)_+^p on rising edge A_sub in [0.05, 2.00]]
+    UV (88-150 GPa)   : p=7/3 beats p=2 on  9/10 spectra | free-p median=2.531, IQR=[2.363, 3.156]
+    TOR (307-513 GPa) : p=7/3 beats p=2 on  8/18 spectra | free-p median=1.911, IQR=[1.547, 4.384]
+  [Additional spectra] UV low-P 26-80 GPa ([0.20,2.00], roll-over regime): raw 2/7, floor-sub 1/7; Fig1c BEV 284-328 GPa ([0.25,1.50]): raw 6/8, floor-sub 6/8
 
 ==============================================================================
-SUITE 2: THEOREM 2 - FULL-DATASET CURVATURE AUDIT & JOINT N=99 INVERSION
+SUITE 2: THEOREM 2 - PER-SERIES & POOLED CURVATURE AUDIT & CLOSURE ENVELOPE
 ==============================================================================
-  [Hilberer N=25 Fig4a linear-in-rho fit (P <= 328.0 GPa, anchored at Eg(rho0)=5.47 eV) & delta-invariance]
+  [2a. Hilberer N=25 Fig4a linear-in-rho fit (P <= 328.0 GPa) & delta-invariance]
     delta=0.50: anchored slope=-3.1138 eV/(g/cm^3), P_close(anchored)=551.22 GPa (unconstrained=547.34 GPa)
     delta=0.55: anchored slope=-2.9959 eV/(g/cm^3), P_close(anchored)=553.86 GPa (unconstrained=548.65 GPa)
     delta=0.60: anchored slope=-2.8881 eV/(g/cm^3), P_close(anchored)=556.40 GPa (unconstrained=549.89 GPa)
     delta=0.65: anchored slope=-2.7892 eV/(g/cm^3), P_close(anchored)=558.85 GPa (unconstrained=551.07 GPa)
     delta=0.70: anchored slope=-2.6981 eV/(g/cm^3), P_close(anchored)=561.21 GPa (unconstrained=552.18 GPa)
-  [Curvature F-test] Fig3c OD=1 (N=46): RMSE 0.1217 -> 0.0686 eV, F(1,43)=92.35, p=2.85e-12, quad_coeff=+0.5137
-  [Curvature F-test] Fig1e OD=1 (N=44): RMSE 0.1092 -> 0.0577 eV, F(1,41)=105.89, p=6.29e-13, quad_coeff=+0.4742
-  [Curvature F-test] Fig1e OD=2 (N=30): RMSE 0.0933 -> 0.0453 eV, F(1,27)=87.46, p=5.86e-10, quad_coeff=+0.5842
-  [Delta-robustness] min F(1,41) for Fig1e OD=1 across delta in [0.3, 1.0]: F_min = 70.64
-  [Culet-corrected Eg(rho), N=44] RMSE 0.1511 -> 0.0880 eV, F(1,41)=79.79, p=3.62e-11, quad P_close=693.0 GPa
-  [Sub-run slope dE_OD1/drho] UV beveled (26-150 GPa)     : -2.790 eV/(g/cm^3) (N=17)
-  [Sub-run slope dE_OD1/drho] VIS beveled (283-327 GPa)   : -1.744 eV/(g/cm^3) (N=8)
-  [Sub-run slope dE_OD1/drho] VIS toroidal (286-513 GPa)  : -1.827 eV/(g/cm^3) (N=19)
-  [Sub-run slope dE_OD1/drho] SuppFig11b indep. (265-446) : -1.953 eV/(g/cm^3) (N=58)
-  [Strain-variable 2-parameter linear RMSE comparison]
-    Density rho                           : OD=1 RMSE=0.1092 eV | OD=2 RMSE=0.0933 eV
-    Hencky strain ln(rho/rho0)            : OD=1 RMSE=0.0716 eV | OD=2 RMSE=0.0646 eV
-    Linear lattice strain 1-(r0/r)^(1/3)  : OD=1 RMSE=0.0658 eV | OD=2 RMSE=0.0569 eV
-    Volumetric strain 1-rho0/rho          : OD=1 RMSE=0.0700 eV | OD=2 RMSE=0.0471 eV
-  [Joint N=99 Exact-Integral Inversion: FREE_C]
-    M1: Linear rho             | RMSE=0.1404 (Eg:0.0866, OD:0.1545) | BIC= -379.5 | C= 3632 | Eg(513)=+0.291 | P_close= 553.5 GPa
-    M2: Hencky ln(rho/rho0)    | RMSE=0.1355 (Eg:0.1054, OD:0.1443) | BIC= -386.5 | C= 2723 | Eg(513)=+0.429 | P_close= 590.3 GPa
-    M3: Linear strain          | RMSE=0.1531 (Eg:0.1385, OD:0.1577) | BIC= -362.4 | C= 2660 | Eg(513)=+0.502 | P_close= 613.3 GPa
-    M4: Volumetric strain      | RMSE=0.2039 (Eg:0.2034, OD:0.2041) | BIC= -305.6 | C= 2691 | Eg(513)=+0.668 | P_close= 683.0 GPa
-    M5: Quadratic rho          | RMSE=0.1233 (Eg:0.0717, OD:0.1364) | BIC= -400.6 | C= 2908 | Eg(513)=+0.376 | P_close= 576.0 GPa
-  [Joint N=99 Exact-Integral Inversion: FIXED_C5000]
-    M1: Linear rho             | RMSE=0.1424 (Eg:0.1126, OD:0.1512) | BIC= -381.3 | C= 5000 | Eg(513)=+0.411 | P_close= 572.0 GPa
-    M2: Hencky ln(rho/rho0)    | RMSE=0.1451 (Eg:0.1017, OD:0.1571) | BIC= -377.6 | C= 5000 | Eg(513)=+0.662 | P_close= 641.6 GPa
-    M3: Linear strain          | RMSE=0.1630 (Eg:0.1209, OD:0.1749) | BIC= -354.6 | C= 5000 | Eg(513)=+0.742 | P_close= 674.5 GPa
-    M4: Volumetric strain      | RMSE=0.2116 (Eg:0.1734, OD:0.2230) | BIC= -302.9 | C= 5000 | Eg(513)=+0.894 | P_close= 765.6 GPa
-    M5: Quadratic rho          | RMSE=0.1306 (Eg:0.0906, OD:0.1416) | BIC= -393.8 | C= 5000 | Eg(513)=+0.556 | P_close= 608.4 GPa
+  [2b. Per-Series Single-Geometry Curvature Audit (ZERO cross-geometry or OD pooling)]
+    Run 1 Fig1e UV OD=1 (a=35, 26-150)      | N=17 | slope=-2.7897±0.0485 | quad= -0.7377 | F(1,14)=  6.56 | t=-2.56 | p=2.27e-02
+    Run 1 Fig3c UV OD=1 (a=35, 26-160)      | N=19 | slope=-2.9702±0.1003 | quad= -1.8239 | F(1,16)= 13.47 | t=-3.67 | p=2.07e-03
+    Run 1 Fig1e UV OD=2 (a=35, 69-150)      | N=12 | slope=-2.9407±0.0914 | quad= +0.9885 | F(1, 9)=  1.02 | t=+1.01 | p=3.39e-01
+    Run 1 Fig4a UV Eg   (a=35, 26-150)      | N=17 | slope=-3.0234±0.0566 | quad= -0.3765 | F(1,14)=  0.91 | t=-0.95 | p=3.56e-01
+    Run 2 Fig1e BEV OD=1 (a=10, 283-327)    | N= 8 | slope=-1.7439±0.2241 | quad= -3.0763 | F(1, 5)=  0.35 | t=-0.59 | p=5.81e-01
+    Run 2 Fig4a BEV Eg   (a=10, 284-328)    | N= 8 | slope=-1.2346±0.4922 | quad= -2.6997 | F(1, 5)=  0.05 | t=-0.23 | p=8.30e-01
+    Run 3 Fig1e TOR OD=1 (a=12, 286-513)    | N=19 | slope=-1.8272±0.0736 | quad= +1.4087 | F(1,16)= 31.49 | t=+5.61 | p=3.90e-05
+    Run 3 TOR OD=1 ex-286 (307-513)         | N=18 | slope=-1.7142±0.0520 | quad= +0.9322 | F(1,15)= 14.63 | t=+3.83 | p=1.65e-03
+    Run 3 TOR OD=1 Raman-only (286-461)     | N=15 | slope=-2.0157±0.0916 | quad= +1.6174 | F(1,12)= 11.02 | t=+3.32 | p=6.12e-03
+    Run 3 TOR OD=1 Raman int. (307-461)     | N=14 | slope=-1.8628±0.0620 | quad= +0.6226 | F(1,11)=  1.59 | t=+1.26 | p=2.34e-01
+    Run 3 Fig1e TOR OD=2 (a=12, 319-513)    | N=17 | slope=-1.7725±0.0796 | quad= -0.4548 | F(1,14)=  0.68 | t=-0.83 | p=4.22e-01
+    Run 4 SuppFig11b OD=1 (a=12, 265-446)   | N=35 | slope=-2.3641±0.0286 | quad= -0.1375 | F(1,32)=  0.44 | t=-0.67 | p=5.10e-01
+    Run 4 SuppFig11b OD=1 dedup (N=34)      | N=34 | slope=-2.3743±0.0289 | quad= -0.2400 | F(1,31)=  1.32 | t=-1.15 | p=2.59e-01
+    Run 4 SuppFig11b OD=2 (a=12, 333-446)   | N=23 | slope=-2.7346±0.0874 | quad= +0.7189 | F(1,20)=  0.46 | t=+0.68 | p=5.06e-01
+    Run 4 SuppFig11b OD=2 dedup (N=22)      | N=22 | slope=-2.7560±0.0924 | quad= +0.4994 | F(1,19)=  0.19 | t=+0.44 | p=6.67e-01
+  [Run 3 vs Run 4 (both 24 um toroidal) spread] OD=1 offset Run4-Run3: [+0.021, +0.256] eV; OD=2 offset Run4-Run3: [+0.124, +0.604] eV
+  [2c. Pooled-Geometry Curvature Audit (quantifying pooling dependence)]
+    Beveled-only UV+BEV Eg (N=25, P<=328)        | N=25 | slope=-2.9356 | quad=+0.1636 | RMSE 0.0578->0.0550 | F(1,22)=  2.33 | t= +1.52 | p=1.42e-01
+    Beveled-only UV+BEV OD=1 (N=25, P<=327)      | N=25 | slope=-2.7062 | quad=+0.1201 | RMSE 0.0387->0.0364 | F(1,22)=  2.82 | t= +1.68 | p=1.07e-01
+    UV + Run 4 SF11b OD=1 (dedup N=51, P<=446)   | N=51 | slope=-2.5093 | quad=+0.1938 | RMSE 0.0444->0.0325 | F(1,48)= 41.20 | t= +6.42 | p=5.72e-08
+    UV + Run 4 SF11b OD=2 (dedup N=34, P<=446)   | N=34 | slope=-2.2294 | quad=+0.0141 | RMSE 0.0701->0.0701 | F(1,31)=  0.01 | t= +0.10 | p=9.20e-01
+    Pooled Fig3c OD=1 (N=46, P<=513)             | N=46 | slope=-2.5285 | quad=+0.5137 | RMSE 0.1217->0.0686 | F(1,43)= 92.35 | t= +9.61 | p=2.85e-12
+    Pooled Fig1e OD=1 (N=44, P<=513)             | N=44 | slope=-2.5431 | quad=+0.4742 | RMSE 0.1092->0.0577 | F(1,41)=105.89 | t=+10.29 | p=6.29e-13
+    Pooled Fig1e OD=2 (N=30, P<=513)             | N=30 | slope=-2.3690 | quad=+0.5842 | RMSE 0.0933->0.0453 | F(1,27)= 87.46 | t= +9.35 | p=5.86e-10
+    Fig1e OD=1 + free geom intercepts            | quad=+0.4604 | RMSE 0.0889->0.0400 | F(1,39)=154.22 | p=3.96e-15
+    Fig1e OD=2 + free geom intercepts            | quad=+0.5642 | RMSE 0.0798->0.0444 | F(1,25)= 55.93 | p=7.85e-08
+    Pooled Fig1e OD=1 min F across delta in [0.3, 1.0]: F_min = 70.64
+    Culet-corrected pooled Fig1e Eg(rho) (N=44): F(1,41)=79.79, p=3.62e-11, quad P_close=693.0 GPa
+  [2d. Exact-Integral Inversion: Main pooled Fig4a+Fig1e (Runs 1-3) (N=99)]
+    [FREE_C     ] M1: Linear rho           | RMSE=0.1404 | BIC= -379.5 | C=[3632] | Eg(513)=+0.291 | P_close= 553.5 GPa
+    [FREE_C     ] M2: Hencky ln(rho/rho0)  | RMSE=0.1355 | BIC= -386.5 | C=[2723] | Eg(513)=+0.429 | P_close= 590.3 GPa
+    [FREE_C     ] M3: Linear strain        | RMSE=0.1531 | BIC= -362.4 | C=[2660] | Eg(513)=+0.502 | P_close= 613.3 GPa
+    [FREE_C     ] M5: Quadratic rho        | RMSE=0.1233 | BIC= -400.6 | C=[2908] | Eg(513)=+0.376 | P_close= 576.0 GPa
+    [FIXED_C5000] M1: Linear rho           | RMSE=0.1424 | BIC= -381.3 | C=[5000] | Eg(513)=+0.411 | P_close= 572.0 GPa
+    [FIXED_C5000] M2: Hencky ln(rho/rho0)  | RMSE=0.1451 | BIC= -377.6 | C=[5000] | Eg(513)=+0.662 | P_close= 641.6 GPa
+    [FIXED_C5000] M3: Linear strain        | RMSE=0.1630 | BIC= -354.6 | C=[5000] | Eg(513)=+0.742 | P_close= 674.5 GPa
+    [FIXED_C5000] M5: Quadratic rho        | RMSE=0.1306 | BIC= -393.8 | C=[5000] | Eg(513)=+0.556 | P_close= 608.4 GPa
+    [GEOM_C     ] M1: Linear rho           | RMSE=0.1148 | BIC= -410.2 | C=[3566,12392,4372] | Eg(513)=+0.420 | P_close= 573.5 GPa
+    [GEOM_C     ] M2: Hencky ln(rho/rho0)  | RMSE=0.0750 | BIC= -494.4 | C=[1938,11031,5592] | Eg(513)=+0.683 | P_close= 646.4 GPa
+    [GEOM_C     ] M3: Linear strain        | RMSE=0.0710 | BIC= -505.4 | C=[1666,11596,6479] | Eg(513)=+0.781 | P_close= 685.6 GPa
+    [GEOM_C     ] M5: Quadratic rho        | RMSE=0.0664 | BIC= -513.9 | C=[1605,9545,6130] | Eg(513)=+0.820 | P_close=   nan GPa
+  [2d. Exact-Integral Inversion: All-4-runs pooled Fig4a+Fig1e+SF11b dedup (N=155)]
+    [FREE_C     ] M1: Linear rho           | RMSE=0.1405 | BIC= -598.2 | C=[2930] | Eg(513)=+0.272 | P_close= 550.7 GPa
+    [FREE_C     ] M2: Hencky ln(rho/rho0)  | RMSE=0.1240 | BIC= -637.0 | C=[2166] | Eg(513)=+0.366 | P_close= 577.6 GPa
+    [FREE_C     ] M3: Linear strain        | RMSE=0.1347 | BIC= -611.3 | C=[2139] | Eg(513)=+0.437 | P_close= 598.3 GPa
+    [FREE_C     ] M5: Quadratic rho        | RMSE=0.1187 | BIC= -645.5 | C=[2198] | Eg(513)=+0.345 | P_close= 573.3 GPa
+    [FIXED_C5000] M1: Linear rho           | RMSE=0.1441 | BIC= -595.5 | C=[5000] | Eg(513)=+0.491 | P_close= 585.0 GPa
+    [FIXED_C5000] M2: Hencky ln(rho/rho0)  | RMSE=0.1400 | BIC= -604.5 | C=[5000] | Eg(513)=+0.721 | P_close= 655.8 GPa
+    [FIXED_C5000] M3: Linear strain        | RMSE=0.1514 | BIC= -580.3 | C=[5000] | Eg(513)=+0.793 | P_close= 688.9 GPa
+    [FIXED_C5000] M5: Quadratic rho        | RMSE=0.1328 | BIC= -615.8 | C=[5000] | Eg(513)=+0.648 | P_close= 630.8 GPa
+  [2d. Exact-Integral Inversion: Beveled-only Runs 1-2 (P <= 328 GPa) (N=63)]
+    [FREE_C     ] M1: Linear rho           | RMSE=0.0861 | BIC= -300.7 | C=[2983] | Eg(513)=+0.060 | P_close= 521.0 GPa
+    [FREE_C     ] M5: Quadratic rho        | RMSE=0.0777 | BIC= -309.4 | C=[3472] | Eg(513)=-0.106 | P_close= 500.7 GPa
+    [FIXED_C5000] M1: Linear rho           | RMSE=0.0995 | BIC= -286.6 | C=[5000] | Eg(513)=+0.254 | P_close= 548.1 GPa
+    [FIXED_C5000] M5: Quadratic rho        | RMSE=0.0842 | BIC= -303.6 | C=[5000] | Eg(513)=-0.035 | P_close= 508.9 GPa
+  [2d. Exact-Integral Inversion: Run 1 UV + Run 4 SF11b dedup (P <= 446 GPa) (N=102)]
+    [FREE_C     ] M1: Linear rho           | RMSE=0.0871 | BIC= -488.6 | C=[1887] | Eg(513)=+0.095 | P_close= 525.7 GPa
+    [FREE_C     ] M2: Hencky ln(rho/rho0)  | RMSE=0.0893 | BIC= -483.5 | C=[1634] | Eg(513)=+0.289 | P_close= 562.8 GPa
+    [FREE_C     ] M5: Quadratic rho        | RMSE=0.0704 | BIC= -527.5 | C=[1702] | Eg(513)=+0.188 | P_close= 541.8 GPa
+    [FIXED_C5000] M1: Linear rho           | RMSE=0.1040 | BIC= -457.2 | C=[5000] | Eg(513)=+0.566 | P_close= 597.7 GPa
+    [FIXED_C5000] M2: Hencky ln(rho/rho0)  | RMSE=0.1205 | BIC= -427.1 | C=[5000] | Eg(513)=+0.823 | P_close= 681.8 GPa
+    [FIXED_C5000] M5: Quadratic rho        | RMSE=0.1002 | BIC= -460.1 | C=[5000] | Eg(513)=+0.651 | P_close= 620.8 GPa
+  [2e. Unanchored Single-Geometry High-Pressure Linear-in-rho Inversions (ZERO cross-geometry pooling)]
+    Run 3 Fig1e TOR alone (N=36, 286-513 GPa)         [C=5000] | RMSE=0.0726 | slope=-1.8836 | C= 5000 | P_close= 691.9 GPa
+    Run 3 Fig1e TOR alone (N=36, 286-513 GPa)         [free C] | RMSE=0.0530 | slope=-1.9297 | C= 1795 | P_close= 599.7 GPa
+    Run 4 SuppFig11b alone (N=56 dedup, 265-446 GPa)  [C=5000] | RMSE=0.1073 | slope=-2.4202 | C= 5000 | P_close= 635.7 GPa
+    Run 4 SuppFig11b alone (N=56 dedup, 265-446 GPa)  [free C] | RMSE=0.0390 | slope=-2.6234 | C=  814 | P_close= 486.5 GPa
 
 ==============================================================================
 SUITE 3: THEOREM 3 - PASSIVITY BOUND, CRAMER-RAO VIOLATION, & 3-LAYER Al2O3 TMM
 ==============================================================================
   [Direct Passivity Ceiling at P=499 GPa (Hilberer toroidal 24um, A_bg=0.483)]
+    Raw Fig1d cross-check: median(±2nm) @ 642.6nm = 2.896, @ 660.0nm = 2.464
     642.6 nm (red):   OD_raw=2.900, OD_sub=2.416 -> R_raw_max=3.8337e-03 (224x below DS R=0.8573, stray >= 99.55%)
     660.0 nm (-0.05eV cryo + 28/24 culet): OD_sub*28/24=2.326 -> R_raw_max=4.7201e-03 (182x below DS R=0.8573, stray >= 99.45%)
     532.0 nm (green): OD_raw=3.954, OD_sub=3.471 -> R_raw_max=3.3832e-04 (1980x below DS R=0.6700)
@@ -83,8 +187,8 @@ SUITE 3: THEOREM 3 - PASSIVITY BOUND, CRAMER-RAO VIOLATION, & 3-LAYER Al2O3 TMM
     532.0 nm (green)  : R_DS=0.6700 -> OD_max=0.1739 -> P_s <= 267.8 GPa (300K) / 277.8 GPa (+10 GPa cryo)
     405.0 nm (blue)   : R_DS=0.5213 -> OD_max=0.2829 -> P_s <= 226.4 GPa (300K) / 236.4 GPa (+10 GPa cryo)
   [Exact Weighted Cramér-Rao Bound on DS 2017 Drude Reflectance]
-    4-pt (wp=30.10, gam=1.101 eV): CRLB sigma(wp)=31.61 eV (105.0%), claimed=1.23 eV -> 25.7x violation! r=0.99416, cond=5.96e+04, fixed-gam=3.41 eV
-    2-pt (wp=33.20, gam=1.116 eV): CRLB sigma(wp)=62.12 eV (187.1%), claimed=3.50 eV -> 17.7x violation! r=0.99555, cond=7.53e+04, fixed-gam=5.86 eV
+    4-pt (wp=30.10, gam=1.101 eV): CRLB sigma(wp)=31.61 eV (105.0%), claimed=1.23 eV -> 25.7x violation | r=0.99416, cond=5.96e+04, fixed-gam=3.41 eV
+    2-pt (wp=33.20, gam=1.116 eV): CRLB sigma(wp)=62.12 eV (187.1%), claimed=3.50 eV -> 17.7x violation | r=0.99555, cond=7.53e+04, fixed-gam=5.86 eV
   [Future Broadband IR FTIR CRLB on Free-Electron Density n_e (Borinaga wp_intra=22.6 eV, gam=1.0 eV)]
     IR band [0.10, 0.4] eV (N=50, 1% stat + 1% sys): sigma_CRLB(wp)=7.30 eV, sigma_CRLB(n_e)/n_e = 64.6%, r=0.97904
     IR band [0.10, 0.6] eV (N=50, 1% stat + 1% sys): sigma_CRLB(wp)=5.24 eV, sigma_CRLB(n_e)/n_e = 46.3%, r=0.96912
@@ -97,7 +201,7 @@ SUITE 3: THEOREM 3 - PASSIVITY BOUND, CRAMER-RAO VIOLATION, & 3-LAYER Al2O3 TMM
     3-layer (n1=1.90, d1=42.0 nm): R(0.80eV)=0.8698, R(1.93eV)=0.8848, R_red - R_IR = +0.0151
 
 ==============================================================================
-SUITE 4: THEOREM 4 - METALLIZED DIAMOND SKIN & DOUBLE-SIDED ALL-OPTICAL PINCH-OFF
+SUITE 4: THEOREM 4 - METALLIZED SKIN & PARAMETER-DEPENDENT OPTICAL PINCH-OFF
 ==============================================================================
   [Exact Pauli-blocked indirect JDOS check] max rel error vs quad = 2.57e-14
   [Waveguide diffraction cutoff] d_hole=5 um, n_dia=2.41 -> TE11 E_cut = 0.0603 eV (lambda_c = 20.6 um)
@@ -108,14 +212,17 @@ SUITE 4: THEOREM 4 - METALLIZED DIAMOND SKIN & DOUBLE-SIDED ALL-OPTICAL PINCH-OF
     Ps=577.0 GPa: z_met=4.276 um, Delta_0=0.1529 eV
     Ps=600.0 GPa: z_met=5.572 um, Delta_0=0.3116 eV
     Ps=640.0 GPa: z_met=7.112 um, Delta_0=0.5820 eV
-  [Double-Sided Pinch-Off under Hilberer P_close=555.18 GPa, a=12 um, E in [0.05, 1.80] eV]
-    Nominal (m_red=0.45, m_opt=0.25, g=0.20)  : P_pinch=573.81 GPa (+18.63 GPa) | minOD(577)=2.41@0.60eV | minOD(600)=3.99@1.41eV
-    Clean   (m_red=0.45, m_opt=0.25, g=0.05)  : P_pinch=585.75 GPa (+30.57 GPa) | minOD(577)=1.33@0.47eV | minOD(600)=2.93@0.92eV
-    Weak    (m_red=0.25, m_opt=0.50, g=0.50)  : P_pinch=589.04 GPa (+33.87 GPa) | minOD(577)=0.95@0.05eV | minOD(600)=3.04@0.50eV
-  [Reflectance Masking Delta_R = R(atomic H) - R(dielectric n=1.6) through Nominal Skin (P_close=555.2)]
-    Ps=565.0 GPa | 0.122eV(2Delta): OD=2.28, R_diel=0.005, R_MH=0.012, dR=+0.006 | 0.30eV: OD=1.12, R_diel=0.003, R_MH=0.106, dR=+0.103 | 0.653eV(1.9um): OD=1.30, R_diel=0.021, R_MH=0.482, dR=+0.461
-    Ps=577.0 GPa | 0.122eV(2Delta): OD=9.04, R_diel=0.057, R_MH=0.057, dR=-0.000 | 0.30eV: OD=5.22, R_diel=0.000, R_MH=0.000, dR=+0.000 | 0.653eV(1.9um): OD=2.42, R_diel=0.002, R_MH=0.067, dR=+0.065
-    Ps=600.0 GPa | 0.122eV(2Delta): OD=24.35, R_diel=0.133, R_MH=0.133, dR=+0.000 | 0.30eV: OD=23.95, R_diel=0.000, R_MH=0.000, dR=-0.000 | 0.653eV(1.9um): OD=6.74, R_diel=0.000, R_MH=0.000, dR=+0.000
+  [Parameter-Dependent Pinch-Off under Hilberer P_close=555.18 GPa, a=12 um, E in [0.05, 1.80] eV]
+    Nominal (m_red=0.45, m_opt=0.25, g=0.20)  : P(OD=1)=565.49 | P_pinch(OD=2)=573.82 (+18.64) | minOD(577)=2.41@0.63eV [CLOSED (>=2)] | minOD(600)=3.99@1.37eV
+    Clean   (m_red=0.45, m_opt=0.25, g=0.05)  : P(OD=1)=572.38 | P_pinch(OD=2)=585.73 (+30.56) | minOD(577)=1.33@0.48eV [OPEN (<2)] | minOD(600)=2.93@0.90eV
+    Weak    (m_red=0.25, m_opt=0.50, g=0.50)  : P(OD=1)=577.71 | P_pinch(OD=2)=589.03 (+33.86) | minOD(577)=0.95@0.05eV [OPEN (<2)] | minOD(600)=3.04@0.49eV
+  [Reflectance Contrast at 577 & 600 GPa across ALL 3 Skin Parameter Sets (skin-only & with interband)]
+    Nominal Ps=577.0 | 0.122eV(2D): OD=9.04, dR_skin=-0.000, dR_tot=-0.000 | 0.30eV: OD=5.22, dR_skin=+0.000, dR_tot=+0.000 | 0.653eV(1.9um): OD=2.42, dR_skin=+0.065, dR_tot=+0.003
+    Nominal Ps=600.0 | 0.122eV(2D): OD=24.35, dR_skin=+0.000, dR_tot=+0.000 | 0.30eV: OD=23.95, dR_skin=-0.000, dR_tot=-0.000 | 0.653eV(1.9um): OD=6.74, dR_skin=+0.000, dR_tot=+0.000
+    Clean   Ps=577.0 | 0.122eV(2D): OD=14.76, dR_skin=-0.000, dR_tot=-0.000 | 0.30eV: OD=2.89, dR_skin=+0.002, dR_tot=+0.001 | 0.653eV(1.9um): OD=1.63, dR_skin=+0.413, dR_tot=+0.020
+    Clean   Ps=600.0 | 0.122eV(2D): OD=37.93, dR_skin=-0.000, dR_tot=-0.000 | 0.30eV: OD=26.93, dR_skin=-0.000, dR_tot=-0.000 | 0.653eV(1.9um): OD=3.22, dR_skin=+0.035, dR_tot=+0.001
+    Weak    Ps=577.0 | 0.122eV(2D): OD=1.01, dR_skin=+0.091, dR_tot=+0.078 | 0.30eV: OD=1.03, dR_skin=+0.152, dR_tot=+0.077 | 0.653eV(1.9um): OD=1.69, dR_skin=+0.343, dR_tot=+0.016
+    Weak    Ps=600.0 | 0.122eV(2D): OD=3.64, dR_skin=+0.001, dR_tot=+0.001 | 0.30eV: OD=3.33, dR_skin=+0.001, dR_tot=+0.000 | 0.653eV(1.9um): OD=3.20, dR_skin=+0.032, dR_tot=+0.001
   [Universal Pinch-Off Overshoot Across Curved Models (Nominal skin, a=12 um)]
     M2: Hencky ln(rho/rho0)    (FREE_C     ): P_close= 590.3 GPa -> P_pinch= 620.3 GPa (overshoot +30.0 GPa)
     M5: Quadratic rho          (FIXED_C5000): P_close= 608.4 GPa -> P_pinch= 631.2 GPa (overshoot +22.7 GPa)
@@ -142,5 +249,5 @@ SUITE 5: RESULT 5 - PRESSURE-SCALE CROSS-CALIBRATION, QMC+SSCHA & BIFURCATION
     [Experimental lower bound] Loubeyre 2022 D2 molecular up to 451.4 GPa (Hilb26) -> rules out Azadi 2014 (374/390 GPa) by >60 GPa
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 9.77 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 44.72 s
 ==============================================================================

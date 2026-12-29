@@ -810,6 +810,48 @@ HIGH_RHOC_CAPS = [
     ("Bravo+22 (54Cr/50Ti, normal SNe Ia)",      0.26),
 ]
 
+
+# 12. Kushnir et al. (2013, arXiv:1303.1180), Table 1: Total ejecta kinetic energy E_tot [1e51 erg]
+#     for the 23 head-on CO-WD collision models included in Sharon, Kushnir & Wygoda (2024, Table 2).
+KUSHNIR13_COLL_EK = {
+    'M05-M05': 0.99, 'M055-M055': 1.16, 'M06-M05': 1.17, 'M06-M06': 1.32,
+    'M064-M064': 1.45, 'M07-M05': 1.18, 'M07-M06': 1.42, 'M07-M07': 1.64,
+    'M08-M05': 1.23, 'M08-M06': 1.45, 'M08-M07': 1.65, 'M08-M08': 1.91,
+    'M09-M05': 1.54, 'M09-M06': 1.58, 'M09-M07': 1.69, 'M09-M08': 1.89,
+    'M09-M09': 2.11, 'M10-M05': 1.67, 'M10-M06': 1.84, 'M10-M07': 1.92,
+    'M10-M08': 2.05, 'M10-M09': 2.27, 'M10-M10': 2.45,
+}
+
+# 13. Published high-mass (>=1.5 Msun) two-WD quadruple-detonation gamma-ray escape times t_0:
+#     - Boos, Townsley & Shen (2024, arXiv:2401.08011), Fig. 20 (1D-averaged Wygoda+19 single-scattering t_0,
+#       extracted verbatim from vector PDF new_gamma_escape.pdf):
+#       Columns: (name, category, M_tot, M_Ni56, t0_day)
+BOOS24_FIG20_T0 = [
+    ("0.85+0.80", "quad",      1.65, 0.3376, 42.72),
+    ("1.00+0.70", "quad",      1.70, 0.5743, 41.64),
+    ("1.00+0.90", "quad",      1.90, 0.9323, 40.75),
+    ("1.10+1.00", "quad_int",  2.10, 1.3995, 40.78),
+    ("1.10+1.00", "trip_dir",  2.10, 1.3371, 45.77),
+    ("1.00+0.40", "trip_He",   1.40, 0.6531, 33.59),
+    ("0.85",      "single",    0.85, 0.1092, 34.37),
+    ("0.90",      "single",    0.90, 0.2365, 33.75),
+    ("1.00",      "single",    1.00, 0.4960, 32.22),
+    ("1.10",      "single",    1.10, 0.7473, 31.66),
+]
+#     - Pakmor et al. (2022, arXiv:2203.14990), Sec. 4.4 & Fig. 6 (3D AREPO 1.05+0.70 Msun):
+PAKMOR22_T0 = [
+    ("OneExpl (1.05+0.70, surviving)", "single", 1.09, 0.456, 33.50),
+    ("TwoExpl (1.05+0.70, quad)",      "quad",   1.75, 0.463, 38.70),
+]
+
+
+def parse_collision_mtot(name):
+    """Parse total WD mass M1 + M2 [Msun] from Sharon+24 collision model name (e.g. 'M064-M064')."""
+    parts = name.split("-")
+    ms = [1.0 if p[1:] == "10" else float("0." + p[2:]) for p in parts]
+    return sum(ms), ms[0], ms[1]
+
+
 # =============================================================================
 # MODULE 1: EXACT HOMOLOGOUS GAMMA-RAY ESCAPE & NUCLEAR-ENERGETICS BOUNDS
 # =============================================================================
@@ -920,7 +962,6 @@ def run_module1():
     print(f"Analytic benchmarks: C_geom(unif, f=1)={c_unif:.5f} (exact 0.675), "
           f"C_geom(exp, f=1)={c_exp_unif:.5f} (exact 1.000), C_geom(exp, f->0)={c_exp_pt:.4f} (exact 3.000)")
 
-    # Centrally concentrated 56Ni in exponential ejecta C_geom(f_Ni)
     cum_e = np.cumsum(dm_e) / np.sum(dm_e)
     c_exp_f = {}
     for f in [0.10, 0.25, 0.40, 0.55, 0.70, 0.85, 1.00]:
@@ -955,7 +996,6 @@ def run_module1():
         print(f"  {key:7s} {res['Mej']:6.3f} {res['Mni']:6.3f} {res['Ek']:6.3f} {res['q_nuc']:6.3f} "
               f"{res['v_rms']:7.0f} {res['v_ni']:7.0f} {res['C_geom']:7.3f} {res['t0']:7.2f}")
 
-    # Verify exact logarithmic-derivative identity across WD0.8->WD1.1 and DDC25->DDC0
     dln_M_wd = math.log(wd_res["WD1.1"]["Mej"] / wd_res["WD0.8"]["Mej"])
     dln_q_wd = math.log(wd_res["WD1.1"]["q_nuc"] / wd_res["WD0.8"]["q_nuc"])
     dln_C_wd = math.log(wd_res["WD1.1"]["C_geom"] / wd_res["WD0.8"]["C_geom"])
@@ -975,7 +1015,37 @@ def run_module1():
     print(f"Log-decomposition DDC25->DDC0: dln(M)={dln_M_ddc:+.4f}, dln(q_nuc)={dln_q_ddc:+.4f}, "
           f"dln(C_geom)={dln_C_ddc:+.4f} -> dln(t0)={dln_t_ddc:+.4f}")
 
-    # 1c. Newtonian Chandrasekhar EOS binding energies & nuclear-energetics t0 ceiling
+    # 1c. Physical decomposition of all 23 Kushnir+13 / Sharon+24 head-on collisions (<1.5 vs >=1.5 Msun)
+    kappa = 0.025
+    coll_lo_stats, coll_hi_stats = [], []
+    for m in SHARON24_MODS:
+        if m[0] != "Collision":
+            continue
+        mtot, _, _ = parse_collision_mtot(m[1])
+        ek = KUSHNIR13_COLL_EK[m[1]]
+        q = ek / mtot
+        vrms = math.sqrt(2.0 * ek * FOE_ERG / (mtot * MSUN_G)) / 1e5
+        t0 = m[6]
+        cg = 4.0 * math.pi * (ek * FOE_ERG) * (t0 * DAY_S)**2 / (kappa * (mtot * MSUN_G)**2)
+        rec = (mtot, m[1], m[5], ek, q, vrms, t0, cg, m[2], m[3])
+        (coll_lo_stats if mtot < 1.5 - 1e-9 else coll_hi_stats).append(rec)
+    assert len(coll_lo_stats) == 11 and len(coll_hi_stats) == 12
+    print("\nHead-on collision C_geom / q_nuc decomposition (Kushnir+13 Table 1 + Sharon+24 Table 2):")
+    for tag, grp in [("M_tot < 1.5 Msun (N=11)", coll_lo_stats), ("M_tot >= 1.5 Msun (N=12)", coll_hi_stats)]:
+        mm = np.mean([r[0] for r in grp]); mq = np.mean([r[4] for r in grp])
+        mv = np.mean([r[5] for r in grp]); mt = np.mean([r[6] for r in grp])
+        mc = np.mean([r[7] for r in grp]); cmin = min(r[7] for r in grp); cmax = max(r[7] for r in grp)
+        print(f"  {tag:24s}: <M_tot>={mm:.2f} Msun, <q_nuc>={mq:.3f} foe/Msun, <v_rms>={mv:.0f} km/s, "
+              f"<C_geom>={mc:.3f} [{cmin:.2f},{cmax:.2f}], <t0>={mt:.2f} d")
+    # Verify near-exact cancellation of M_tot, q_nuc, and C_geom between <1.5 and >=1.5 subsets
+    m_lo = np.mean([r[0] for r in coll_lo_stats]); m_hi = np.mean([r[0] for r in coll_hi_stats])
+    q_lo = np.mean([r[4] for r in coll_lo_stats]); q_hi = np.mean([r[4] for r in coll_hi_stats])
+    c_lo = np.mean([r[7] for r in coll_lo_stats]); c_hi = np.mean([r[7] for r in coll_hi_stats])
+    ratio_t02 = (m_lo / m_hi) * (q_hi / q_lo) * (c_lo / c_hi)
+    print(f"  Ratio (<1.5 / >=1.5): M_tot={m_lo/m_hi:.3f} x (q_hi/q_lo)={q_hi/q_lo:.3f} x (C_lo/C_hi)={c_lo/c_hi:.3f} = {ratio_t02:.3f} (t0^2 cancels to {100*(ratio_t02-1):+.1f}%)")
+    assert c_lo > 1.25 and c_hi < 1.12 and abs(ratio_t02 - 1.0) < 0.03
+
+    # 1d. Newtonian Chandrasekhar EOS binding energies & nuclear-energetics t0 ceiling
     ebind = {}
     print("\nNewtonian Chandrasekhar EOS (mu_e=2) WD structure & binding energies:")
     for m in [0.70, 0.80, 0.85, 0.90, 1.00, 1.05, 1.10, 1.15, 1.38, 1.40]:
@@ -986,11 +1056,9 @@ def run_module1():
 
     q50_ni, q50_si = q_burn_foe_per_msun(BA_NI56, 0.5), q_burn_foe_per_msun(BA_SI28, 0.5)
     q30_ni, q30_si = q_burn_foe_per_msun(BA_NI56, 0.3), q_burn_foe_per_msun(BA_SI28, 0.3)
-    print(f"\nExact nuclear Q-values: 50/50 C/O -> Ni56={q50_ni:.3f}, Si28={q50_si:.3f} foe/Msun; "
+    print(f"\nNuclear Q-values (AME2020): 50/50 C/O -> Ni56={q50_ni:.3f}, Si28={q50_si:.3f} foe/Msun; "
           f"30/70 C/O -> Ni56={q30_ni:.3f}, Si28={q30_si:.3f} foe/Msun")
 
-    # Predict E_K and t_0 directly from Shen+18 Z=0.01 burning yields + exact |E_bind|
-    kappa = 0.025
     cg_interp = {0.80: wd_res["WD0.8"]["C_geom"], 0.85: 0.5*(wd_res["WD0.8"]["C_geom"]+wd_res["WD0.9"]["C_geom"]),
                  0.90: wd_res["WD0.9"]["C_geom"], 1.00: wd_res["WD1.0"]["C_geom"], 1.10: wd_res["WD1.1"]["C_geom"]}
     print("\nNuclear-energetics prediction vs Kushnir+20 / Shen+21a (Z=0.01 Shen+18 burning yields):")
@@ -1000,51 +1068,54 @@ def run_module1():
                 _, _, mwd, mni, mige, mime, mco, _, _ = row
                 ek_pred = qn * mige + qs * mime - ebind[mwd]
                 t0_pred = math.sqrt(kappa * cg_interp[mwd] * (mwd*MSUN_G)**2 / (4.0*math.pi*ek_pred*FOE_ERG)) / DAY_S
-                # Unphysical zero-IME lower bound on E_K (only 56Ni burns, zero IME!)
                 ek_zero_ime = qn * mni - ebind[mwd]
                 t0_zero_ime = math.sqrt(kappa * cg_interp[mwd] * (mwd*MSUN_G)**2 / (4.0*math.pi*ek_zero_ime*FOE_ERG)) / DAY_S if ek_zero_ime > 0 else float("nan")
                 print(f"  C/O={co} M={mwd:.2f}: M_IGE={mige:.3f}, M_IME={mime:.3f}, E_K={ek_pred:.3f} foe -> t0={t0_pred:.2f} d (zero-IME ceiling: {t0_zero_ime:.2f} d)")
                 if co == "50/50" and abs(mwd - 1.00) < 1e-4:
-                    assert abs(t0_pred - 31.28) < 0.7, f"M=1.00 t0_pred={t0_pred}"
+                    assert abs(t0_pred - 31.28) < 0.7
                 if co == "50/50" and abs(mwd - 1.10) < 1e-4:
-                    assert abs(t0_pred - 30.46) < 0.7, f"M=1.10 t0_pred={t0_pred}"
+                    assert abs(t0_pred - 30.46) < 0.7
 
-    # Velocity-mass identity & Boos+24 two-star quadruple-detonation energetics check
+    # Velocity-mass identity: explicitly show C_geom degeneracy (C_geom=1.05 vs collision-like C_geom=1.32)
     print("\nExact velocity-mass identity M_ej = (2*pi / (kappa * C_geom)) * v_rms^2 * t_0^2:")
     for lbl, t0d, vk, cg in [
-        ("Faint obs mean (t0=32.31d, v=10000, Cg=1.18)", 32.31, 10000.0, 1.18),
+        ("Faint obs mean  (t0=32.31d, v=10000, Cg=1.18)", 32.31, 10000.0, 1.18),
         ("Bright obs mean (t0=40.07d, v=10500, Cg=1.05)", 40.07, 10500.0, 1.05),
         ("Bright obs mean (t0=40.07d, v=11000, Cg=1.05)", 40.07, 11000.0, 1.05),
-        ("Upper bright (t0=43.25d, v=10500, Cg=1.05)",    43.25, 10500.0, 1.05),
+        ("Upper bright    (t0=43.25d, v=10500, Cg=1.05)", 43.25, 10500.0, 1.05),
+        ("Bright high-Cg  (t0=40.07d, v=10500, Cg=1.32)", 40.07, 10500.0, 1.32),
+        ("Bright high-Cg  (t0=40.07d, v=11000, Cg=1.32)", 40.07, 11000.0, 1.32),
     ]:
         mej = (2.0*math.pi / (kappa * cg)) * (vk*1e5)**2 * (t0d*DAY_S)**2 / MSUN_G
         print(f"  {lbl:49s} -> M_ej = {mej:.3f} Msun")
-    # Required v_rms for M_ej = 1.05 or 1.10 Msun to reach t0 = 40.07 d
     for m_test in [1.05, 1.10, 1.41, 1.75]:
         v_req = math.sqrt(m_test * MSUN_G * kappa * 1.05 / (2.0*math.pi)) / (40.07 * DAY_S) / 1e5
         ek_req = 0.5 * m_test * MSUN_G * (v_req*1e5)**2 / FOE_ERG
         print(f"  t0=40.07 d at C_geom=1.05, M_ej={m_test:.2f} Msun requires v_rms={v_req:.0f} km/s (E_K={ek_req:.2f} foe)")
         if m_test == 1.10:
-            assert v_req < 8800.0, "1.10 Msun must require unphysically low v_rms < 8800 km/s"
+            assert v_req < 8800.0
 
-    # Boos+24 two-star quadruple detonation check (1.00 + 0.70 and 1.00 + 0.90)
-    print("\nTwo-star quadruple-detonation energetics check (Boos+24 Table 3, C_geom=1.00-1.15):")
+    # Boos+24 energetics check vs actual published Fig. 20 t_0 & Pakmor+22 TwoExpl
+    print("\nPublished quadruple-detonation t_0 (Boos+24 Fig. 20 & Pakmor+22 Sec. 4.4) vs energetics estimate:")
+    b24_pub = {r[0]: (r[3], r[4]) for r in BOOS24_FIG20_T0 if r[1] == "quad"}
     for mp, mc, mode, mco, msi, nip, nic in BOOS24_TWOSTAR[:3]:
-        mtot = mp + mc
-        mni = nip + nic
-        # Approximate IGE ~ 1.08*M_Ni, IME = mtot - IGE - mco
+        mtot = mp + mc; mni = nip + nic
         mige = min(mtot - mco, 1.08 * mni)
         mime = max(0.0, mtot - mige - mco)
-        eb_tot = ebind[mp] + ebind[mc]
-        ek_2 = q50_ni * mige + q50_si * mime - eb_tot
+        ek_2 = q50_ni * mige + q50_si * mime - (ebind[mp] + ebind[mc])
         t0_c100 = math.sqrt(kappa * 1.00 * (mtot*MSUN_G)**2 / (4.0*math.pi*ek_2*FOE_ERG)) / DAY_S
         t0_c115 = math.sqrt(kappa * 1.15 * (mtot*MSUN_G)**2 / (4.0*math.pi*ek_2*FOE_ERG)) / DAY_S
-        print(f"  {mp:.2f}+{mc:.2f} Msun (M_ej={mtot:.2f}, M_Ni={mni:.3f}): E_K~{ek_2:.2f} foe -> t0={t0_c100:.1f}-{t0_c115:.1f} d")
+        key = f"{mp:.2f}+{mc:.2f}"
+        pmni, pt0 = b24_pub[key]
+        print(f"  Boos+24 {key} (M_tot={mtot:.2f}): energetics t0={t0_c100:.1f}-{t0_c115:.1f} d | published Fig. 20: M_Ni={pmni:.3f}, t0={pt0:.2f} d")
+    print(f"  Boos+24 1.10+1.00 (quad_int, M_tot=2.10): published Fig. 20: M_Ni=1.400, t0=40.78 d (trip_dir: M_Ni=1.337, t0=45.77 d)")
+    print(f"  Boos+24 1.00+0.40 (trip_He,  M_tot=1.40): published Fig. 20: M_Ni=0.653, t0=33.59 d")
+    print(f"  Pakmor+22 1.05+0.70 (TwoExpl, M_tot=1.75): published Sec. 4.4: M_Ni=0.463, t0=38.70 d (vs OneExpl M_ej=1.09, t0=33.50 d)")
     return wd_res, ddc_res, ebind
 
 
 # =============================================================================
-# MODULE 2: SHARON+24 BOLOMETRIC SLOPES, REGIME TESTS & MIXTURE LIKELIHOOD
+# MODULE 2: SHARON+24 BOLOMETRIC SLOPES, REGIME TESTS & THIRD-TRACK BIC AUDIT
 # =============================================================================
 def wls_slope(x, y, sy=None):
     if sy is None:
@@ -1063,16 +1134,76 @@ def wls_slope(x, y, sy=None):
     return sl, se, se_sc, ic, rchi2, rv, pv
 
 
+def eval_mix_bic(x, y, sy, track_fns, k_extra_params, sig_model):
+    """Multi-start Gaussian-mixture log-likelihood, AIC, and BIC on fixed model tracks."""
+    n = len(x)
+    v = sy**2 + sig_model**2
+    if len(track_fns) == 1:
+        mu = track_fns[0](x)
+        ll = float(np.sum(-0.5*np.log(2*np.pi*v) - 0.5*(y - mu)**2 / v))
+        k = k_extra_params
+        return ll, -2*ll + 2*k, -2*ll + k*math.log(n), None
+    elif len(track_fns) == 2:
+        l1 = np.exp(-0.5*(y - track_fns[0](x))**2 / v) / np.sqrt(2*np.pi*v)
+        l2 = np.exp(-0.5*(y - track_fns[1](x))**2 / v) / np.sqrt(2*np.pi*v)
+        def nll(th):
+            a, b = th
+            w2 = 1.0 / (1.0 + np.exp(-np.clip(a + b*x, -30, 30)))
+            return -float(np.sum(np.log(np.maximum((1.0 - w2)*l1 + w2*l2, 1e-300))))
+        best = None
+        for init in [[-5.0, 10.0], [-10.0, 20.0], [0.0, 5.0]]:
+            res = optimize.minimize(nll, init, method="Nelder-Mead", options=dict(maxiter=5000))
+            if best is None or res.fun < best.fun:
+                best = res
+        ll = -best.fun; k = 2 + k_extra_params
+        return ll, -2*ll + 2*k, -2*ll + k*math.log(n), best.x
+    else:
+        ls = [np.exp(-0.5*(y - fn(x))**2 / v) / np.sqrt(2*np.pi*v) for fn in track_fns]
+        def nll(th):
+            a, b, logit_phi = th
+            whi = 1.0 / (1.0 + np.exp(-np.clip(a + b*x, -30, 30)))
+            phi = 1.0 / (1.0 + np.exp(-np.clip(logit_phi, -20, 20)))
+            w1, w2, w3 = 1.0 - whi, whi*(1.0 - phi), whi*phi
+            return -float(np.sum(np.log(np.maximum(w1*ls[0] + w2*ls[1] + w3*ls[2], 1e-300))))
+        best = None
+        for init in [[-5.0, 10.0, 0.5], [-5.0, 10.0, 3.0], [-10.0, 20.0, 5.0], [0.0, 5.0, 0.0]]:
+            res = optimize.minimize(nll, init, method="Nelder-Mead", options=dict(maxiter=5000))
+            if best is None or res.fun < best.fun:
+                best = res
+        ll = -best.fun; k = 3 + k_extra_params
+        return ll, -2*ll + 2*k, -2*ll + k*math.log(n), best.x
+
+
+def eval_free_const_m4(x, y, sy, f1, f2, sig_model, init_c):
+    """M4 with a model-agnostic empirical constant third track c0 (k=4 free parameters)."""
+    n = len(x)
+    v = sy**2 + sig_model**2
+    l1 = np.exp(-0.5*(y - f1(x))**2 / v) / np.sqrt(2*np.pi*v)
+    l2 = np.exp(-0.5*(y - f2(x))**2 / v) / np.sqrt(2*np.pi*v)
+    def nll(th):
+        a, b, lphi, c0 = th
+        whi = 1.0 / (1.0 + np.exp(-np.clip(a + b*x, -30, 30)))
+        phi = 1.0 / (1.0 + np.exp(-np.clip(lphi, -20, 20)))
+        l3 = np.exp(-0.5*(y - c0)**2 / v) / np.sqrt(2*np.pi*v)
+        return -float(np.sum(np.log(np.maximum((1.0 - whi)*l1 + whi*(1.0 - phi)*l2 + whi*phi*l3, 1e-300))))
+    best = None
+    for init in [[-5.0, 10.0, 2.0, init_c], [-10.0, 20.0, 5.0, init_c]]:
+        res = optimize.minimize(nll, init, method="Nelder-Mead", options=dict(maxiter=8000))
+        if best is None or res.fun < best.fun:
+            best = res
+    ll = -best.fun; k = 4
+    return ll, -2*ll + 2*k, -2*ll + k*math.log(n), best.x
+
+
 def run_module2():
     print("\n" + "=" * 78)
-    print("MODULE 2: SHARON+24 BOLOMETRIC SLOPES, REGIME EXCLUSIONS & MIXTURE MODELS")
+    print("MODULE 2: SHARON+24 SLOPES, REGIME EXCLUSIONS & THIRD-TRACK BIC AUDIT (REQ. 1)")
     print("=" * 78)
 
     obs_all = SHARON24_OBS
     obs_t0 = [o for o in obs_all if o[9] is not None]
     assert len(obs_all) == 47 and len(obs_t0) == 27
 
-    # 2a. Slopes t0 vs M_Ni and L30/Lp vs Lp
     mni_o = np.array([o[7] for o in obs_t0]); t0_o = np.array([o[9] for o in obs_t0]); et0_o = np.array([o[10] for o in obs_t0])
     lp_o  = np.array([o[1] for o in obs_all]); r30_o = np.array([o[3] for o in obs_all]); er30_o = np.array([o[4] for o in obs_all])
 
@@ -1089,7 +1220,7 @@ def run_module2():
         print(f"  Model {grp:9s} (N={len(sub):2d}): d(t0)/dM_Ni = {st:+6.2f} +/- {set_:4.2f} (r={rt:+.3f}) | "
               f"d(L30/Lp)/dLp = {sr:+.3f} +/- {ser_:.3f} (r={rr:+.3f})")
         if grp in ("Chandra", "subCh_1D", "subCh_2D"):
-            assert st < -4.0, f"{grp} must have negative t0-Mni slope"
+            assert st < -4.0
 
     # 2b. Exact 1D+2D sub-Ch upper envelopes (all 29 models)
     sub29 = [m for m in SHARON24_MODS if m[0] in ("subCh_1D", "subCh_2D")]
@@ -1101,24 +1232,20 @@ def run_module2():
     env_lp_x  = np.array([np.mean([m[2] for m in sub29 if lo <= m[2] < hi]) for lo, hi in bins_lp])
     env_r30_y = np.array([max(m[3] for m in sub29 if lo <= m[2] < hi) for lo, hi in bins_lp])
 
-    # DDC curves
     ddc = sorted([m for m in SHARON24_MODS if m[0] == "Chandra"], key=lambda x: x[5])
     ddc_mni = np.array([m[5] for m in ddc]); ddc_t0 = np.array([m[6] for m in ddc])
     ddc_lp  = np.array([m[2] for m in ddc]); ddc_r30 = np.array([m[3] for m in ddc])
 
-    # Conditional regime checks
     print("\nConditional regime exclusions (Sharon+24 Table 1 vs Table 2):")
     for lo, hi in [(0.0, 0.35), (0.35, 0.52), (0.52, 1.00)]:
         idx = (mni_o >= lo) & (mni_o < hi)
         n = int(np.sum(idx))
-        # vs 1D+2D sub-Ch upper envelope
         env = np.interp(mni_o[idx], env_mni_x, env_t0_y)
         res_s = t0_o[idx] - env
         wm_s = np.sum(res_s/et0_o[idx]**2)/np.sum(1/et0_o[idx]**2)
         we_s = math.sqrt(1/np.sum(1/et0_o[idx]**2))
         n2_s = int(np.sum(res_s / et0_o[idx] > 2.0))
         n3_s = int(np.sum(res_s / et0_o[idx] > 3.0))
-        # vs DDC
         pred_d = np.interp(mni_o[idx], ddc_mni, ddc_t0)
         res_d = t0_o[idx] - pred_d
         wm_d = np.sum(res_d/et0_o[idx]**2)/np.sum(1/et0_o[idx]**2)
@@ -1134,7 +1261,6 @@ def run_module2():
         if lo == 0.52:
             assert wm_s / we_s > 15.0 and n2_s == 12 and n3_s == 10 and wm_d / we_d > 4.0
 
-    # L30/Lp bright-branch check (Lp >= 1.25e43, N=28)
     b_idx = lp_o >= 1.25
     nb = int(np.sum(b_idx))
     res_bs = r30_o[b_idx] - np.interp(lp_o[b_idx], env_lp_x, env_r30_y)
@@ -1147,90 +1273,131 @@ def run_module2():
           f"obs-DDC={wmd:+.3f}+/-{wed:.3f} ({wmd/wed:+.1f}sig, >2sig:{n2_bd}/{nb})")
     assert wms/wes > 20.0 and wmd/wed > 6.5 and n2_bs == 21 and n2_bd == 13
 
-    # 2c. Direct 4-model Gaussian-mixture likelihood comparison on Sharon+24 (t0 and L30/Lp)
-    # Build smooth model mean tracks + intrinsic scatter (1D subCh, DDC, Collision/Two-WD)
+    # 2c. Direct mixture-model comparison & Request 1 third-track ablation!
     sub1d = sorted([m for m in SHARON24_MODS if m[0] == "subCh_1D"], key=lambda x: x[5])
     s1_mni = np.array([m[5] for m in sub1d]); s1_t0 = np.array([m[6] for m in sub1d])
     s1_lp  = np.array([m[2] for m in sub1d]); s1_r30 = np.array([m[3] for m in sub1d])
-    coll = sorted([m for m in SHARON24_MODS if m[0] == "Collision"], key=lambda x: x[5])
-    c_mni = np.array([m[5] for m in coll]); c_t0 = np.array([m[6] for m in coll])
-    # Fit linear track to Collision models in (Mni->t0) and (Lp->R30)
-    c_sl_t, _, _, c_ic_t, _, _, _ = wls_slope(c_mni, c_t0)
-    c_sl_r, _, _, c_ic_r, _, _, _ = wls_slope(np.array([m[2] for m in coll]), np.array([m[3] for m in coll]))
+    coll_all = sorted([m for m in SHARON24_MODS if m[0] == "Collision"], key=lambda x: x[5])
+    coll_lo  = [m for m in coll_all if parse_collision_mtot(m[1])[0] < 1.5 - 1e-9]
+    coll_hi  = [m for m in coll_all if parse_collision_mtot(m[1])[0] >= 1.5 - 1e-9]
+    assert len(coll_all) == 23 and len(coll_lo) == 11 and len(coll_hi) == 12
 
-    def eval_mix_bic(x, y, sy, track_fns, k_extra_params, sig_model):
-        # Single track (len=1) or 2/3-component mixture with logistic transition in x
-        n = len(x)
-        if len(track_fns) == 1:
-            mu = track_fns[0](x)
-            var = sy**2 + sig_model**2
-            ll = float(np.sum(-0.5*np.log(2*np.pi*var) - 0.5*(y - mu)**2 / var))
-            k = k_extra_params
-            return ll, -2*ll + 2*k, -2*ll + k*math.log(n)
-        elif len(track_fns) == 2:
-            # P(comp2 | x) = sigmoid(a + b*x)
-            def nll(th):
-                a, b = th
-                w2 = 1.0 / (1.0 + np.exp(-np.clip(a + b*x, -30, 30)))
-                w1 = 1.0 - w2
-                v = sy**2 + sig_model**2
-                l1 = np.exp(-0.5*(y - track_fns[0](x))**2 / v) / np.sqrt(2*np.pi*v)
-                l2 = np.exp(-0.5*(y - track_fns[1](x))**2 / v) / np.sqrt(2*np.pi*v)
-                return -float(np.sum(np.log(np.maximum(w1*l1 + w2*l2, 1e-300))))
-            res = optimize.minimize(nll, [-5.0, 10.0], method="Nelder-Mead")
-            ll = -res.fun; k = 2 + k_extra_params
-            return ll, -2*ll + 2*k, -2*ll + k*math.log(n)
-        else:
-            # 3-component: w1 = 1-w_hi, w2 = w_hi*(1-phi), w3 = w_hi*phi
-            def nll(th):
-                a, b, logit_phi = th
-                whi = 1.0 / (1.0 + np.exp(-np.clip(a + b*x, -30, 30)))
-                phi = 1.0 / (1.0 + np.exp(-np.clip(logit_phi, -20, 20)))
-                w1, w2, w3 = 1.0 - whi, whi*(1.0 - phi), whi*phi
-                v = sy**2 + sig_model**2
-                ls = [np.exp(-0.5*(y - fn(x))**2 / v) / np.sqrt(2*np.pi*v) for fn in track_fns]
-                return -float(np.sum(np.log(np.maximum(w1*ls[0] + w2*ls[1] + w3*ls[2], 1e-300))))
-            res = optimize.minimize(nll, [-5.0, 10.0, 0.5], method="Nelder-Mead")
-            ll = -res.fun; k = 3 + k_extra_params
-            return ll, -2*ll + 2*k, -2*ll + k*math.log(n)
+    # Domain-coverage audit of the 11 M_tot < 1.5 Msun collisions
+    lo_max_mni = max(m[5] for m in coll_lo)
+    lo_max_lp  = max(m[2] for m in coll_lo)
+    lo_max_r30 = max(m[3] for m in coll_lo)
+    lo_n_ge052 = sum(1 for m in coll_lo if m[5] >= 0.52)
+    obs_n_lp14 = int(np.sum(lp_o >= 1.40))
+    obs_n_r60  = int(np.sum(r30_o >= 0.60))
+    print(f"\nDomain-coverage audit of M_tot < 1.5 Msun collisions (N=11):")
+    print(f"  Only {lo_n_ge052}/11 reach M_Ni>=0.52 (max M_Ni={lo_max_mni:.2f} Msun); "
+          f"max Lp={lo_max_lp:.2f}e43, max L30/Lp={lo_max_r30:.2f} (0/11 reach Lp>=1.40 or L30/Lp>=0.60, "
+          f"vs {obs_n_lp14}/47 and {obs_n_r60}/47 observed SNe).")
+    assert lo_n_ge052 == 2 and abs(lo_max_lp - 1.35) < 1e-6 and abs(lo_max_r30 - 0.58) < 1e-6
+
+    def make_lin(grp, ix, iy, clamp=False):
+        xs = np.array([m[ix] for m in grp]); ys = np.array([m[iy] for m in grp])
+        lr = stats.linregress(xs, ys)
+        if clamp:
+            xlo, xhi = xs.min(), xs.max()
+            return (lambda x, ic=lr.intercept, sl=lr.slope, a=xlo, b=xhi: ic + sl * np.clip(x, a, b)), lr.intercept, lr.slope
+        return (lambda x, ic=lr.intercept, sl=lr.slope: ic + sl * x), lr.intercept, lr.slope
 
     f_sub_t = lambda x: np.interp(x, s1_mni, s1_t0)
     f_ddc_t = lambda x: np.interp(x, ddc_mni, ddc_t0)
-    f_col_t = lambda x: c_ic_t + c_sl_t * x
     f_sub_r = lambda x: np.interp(x, s1_lp, s1_r30)
     f_ddc_r = lambda x: np.interp(x, ddc_lp, ddc_r30)
-    f_col_r = lambda x: c_ic_r + c_sl_r * x
 
-    print("\nDirect mixture-model comparison (log-likelihood, AIC, BIC; fixed published tracks, sig_mod=1.5d / 0.03):")
-    m_t = {}
-    for name, fns in [("M1: Pure near-MCh DDC", [f_ddc_t]),
-                      ("M2: Pure single-WD sub-MCh", [f_sub_t]),
-                      ("M3: 2-ch (sub-MCh + DDC)", [f_sub_t, f_ddc_t]),
-                      ("M4: 3-ch (sub-MCh + DDC + Two-WD)", [f_sub_t, f_ddc_t, f_col_t])]:
-        ll, aic, bic = eval_mix_bic(mni_o, t0_o, et0_o, fns, 0, 1.5)
-        m_t[name] = (ll, aic, bic)
-        print(f"  [t0, N=27]     {name:35s}: lnL={ll:8.2f}, AIC={aic:8.2f}, BIC={bic:8.2f}")
-    assert m_t["M4: 3-ch (sub-MCh + DDC + Two-WD)"][2] < m_t["M3: 2-ch (sub-MCh + DDC)"][2]
-    assert m_t["M3: 2-ch (sub-MCh + DDC)"][2] < m_t["M2: Pure single-WD sub-MCh"][2] - 40.0
+    f_col23_t, c_ic_t, c_sl_t = make_lin(coll_all, 5, 6)
+    f_col11_t, _, _           = make_lin(coll_lo,  5, 6)
+    f_col11_tc, _, _          = make_lin(coll_lo,  5, 6, clamp=True)
+    f_col12_t, _, _           = make_lin(coll_hi,  5, 6)
 
-    m_r = {}
-    for name, fns in [("M1: Pure near-MCh DDC", [f_ddc_r]),
-                      ("M2: Pure single-WD sub-MCh", [f_sub_r]),
-                      ("M3: 2-ch (sub-MCh + DDC)", [f_sub_r, f_ddc_r]),
-                      ("M4: 3-ch (sub-MCh + DDC + Two-WD)", [f_sub_r, f_ddc_r, f_col_r])]:
-        ll, aic, bic = eval_mix_bic(lp_o, r30_o, er30_o, fns, 0, 0.03)
-        m_r[name] = (ll, aic, bic)
-        print(f"  [L30/Lp, N=47] {name:35s}: lnL={ll:8.2f}, AIC={aic:8.2f}, BIC={bic:8.2f}")
-    assert m_r["M4: 3-ch (sub-MCh + DDC + Two-WD)"][2] < m_r["M3: 2-ch (sub-MCh + DDC)"][2] - 10.0
+    f_col23_r, c_ic_r, c_sl_r = make_lin(coll_all, 2, 3)
+    f_col11_r, _, _           = make_lin(coll_lo,  2, 3)
+    f_col11_rc, _, _          = make_lin(coll_lo,  2, 3, clamp=True)
+    f_col12_r, _, _           = make_lin(coll_hi,  2, 3)
 
-    return env_mni_x, env_t0_y, env_lp_x, env_r30_y, (c_ic_t, c_sl_t, c_ic_r, c_sl_r)
+    # Published high-mass (>=1.5 Msun) quadruple-detonation t0 tracks: Boos+24 Fig. 20 (N=4) & +Pakmor+22 TwoExpl (N=5)
+    b24_q = [(r[3], r[4]) for r in BOOS24_FIG20_T0 if r[1] in ("quad", "quad_int")]
+    b24_qx = np.array([p[0] for p in b24_q]); b24_qy = np.array([p[1] for p in b24_q])
+    f_b24_t = lambda x: np.interp(x, b24_qx, b24_qy)
+    bp_q = sorted(b24_q + [(PAKMOR22_T0[1][3], PAKMOR22_T0[1][4])])
+    lr_bp = stats.linregress([p[0] for p in bp_q], [p[1] for p in bp_q])
+    f_bp_t = lambda x: lr_bp.intercept + lr_bp.slope * x
+
+    print("\nDirect mixture-model comparison & Request 1 third-track ablation (sig_mod=1.5 d / 0.03):")
+    ll1_t, aic1_t, bic1_t, _ = eval_mix_bic(mni_o, t0_o, et0_o, [f_ddc_t], 0, 1.5)
+    ll2_t, aic2_t, bic2_t, _ = eval_mix_bic(mni_o, t0_o, et0_o, [f_sub_t], 0, 1.5)
+    ll3_t, aic3_t, bic3_t, _ = eval_mix_bic(mni_o, t0_o, et0_o, [f_sub_t, f_ddc_t], 0, 1.5)
+    print(f"  [t0, N=27] M1 (Pure DDC)                            : lnL={ll1_t:8.2f}, BIC={bic1_t:8.2f}")
+    print(f"  [t0, N=27] M2 (Pure single-WD sub-MCh)              : lnL={ll2_t:8.2f}, BIC={bic2_t:8.2f}")
+    print(f"  [t0, N=27] M3 (2-ch: sub-MCh + DDC)                 : lnL={ll3_t:8.2f}, BIC={bic3_t:8.2f}")
+
+    m4_t_variants = [
+        ("M4a: + all 23 collisions (linear)",             f_col23_t),
+        ("M4b: + 11 low-mass (<1.5 Msun) coll (linear)",  f_col11_t),
+        ("M4b':+ 11 low-mass (<1.5 Msun) coll (clamped)", f_col11_tc),
+        ("M4c: + 12 high-mass (>=1.5 Msun) coll (linear)",f_col12_t),
+        ("M4d: + Boos+24 quad (>=1.65 Msun, N=4, interp)",f_b24_t),
+        ("M4e: + Boos+24+Pakmor+22 quad (N=5, linear)",   f_bp_t),
+    ]
+    d_t = {}
+    for lbl, fn in m4_t_variants:
+        ll, aic, bic, _ = eval_mix_bic(mni_o, t0_o, et0_o, [f_sub_t, f_ddc_t, fn], 0, 1.5)
+        d_t[lbl] = bic - bic3_t
+        print(f"  [t0, N=27] {lbl:49s}: lnL={ll:8.2f}, BIC={bic:8.2f} (dBIC vs M3 = {bic-bic3_t:+6.2f})")
+    ll_fc_t, _, bic_fc_t, th_fc_t = eval_free_const_m4(mni_o, t0_o, et0_o, f_sub_t, f_ddc_t, 1.5, 40.5)
+    print(f"  [t0, N=27] M4f: + empirical const (c0={th_fc_t[3]:.2f} d, k=4) : lnL={ll_fc_t:8.2f}, BIC={bic_fc_t:8.2f} (dBIC vs M3 = {bic_fc_t-bic3_t:+6.2f})")
+
+    ll1_r, aic1_r, bic1_r, _ = eval_mix_bic(lp_o, r30_o, er30_o, [f_ddc_r], 0, 0.03)
+    ll2_r, aic2_r, bic2_r, _ = eval_mix_bic(lp_o, r30_o, er30_o, [f_sub_r], 0, 0.03)
+    ll3_r, aic3_r, bic3_r, _ = eval_mix_bic(lp_o, r30_o, er30_o, [f_sub_r, f_ddc_r], 0, 0.03)
+    print(f"  [R30,N=47] M1 (Pure DDC)                            : lnL={ll1_r:8.2f}, BIC={bic1_r:8.2f}")
+    print(f"  [R30,N=47] M2 (Pure single-WD sub-MCh)              : lnL={ll2_r:8.2f}, BIC={bic2_r:8.2f}")
+    print(f"  [R30,N=47] M3 (2-ch: sub-MCh + DDC)                 : lnL={ll3_r:8.2f}, BIC={bic3_r:8.2f}")
+
+    m4_r_variants = [
+        ("M4a: + all 23 collisions (linear)",             f_col23_r),
+        ("M4b: + 11 low-mass (<1.5 Msun) coll (linear)",  f_col11_r),
+        ("M4b':+ 11 low-mass (<1.5 Msun) coll (clamped)", f_col11_rc),
+        ("M4c: + 12 high-mass (>=1.5 Msun) coll (linear)",f_col12_r),
+    ]
+    d_r = {}
+    for lbl, fn in m4_r_variants:
+        ll, aic, bic, _ = eval_mix_bic(lp_o, r30_o, er30_o, [f_sub_r, f_ddc_r, fn], 0, 0.03)
+        d_r[lbl] = bic - bic3_r
+        print(f"  [R30,N=47] {lbl:49s}: lnL={ll:8.2f}, BIC={bic:8.2f} (dBIC vs M3 = {bic-bic3_r:+6.2f})")
+    ll_fc_r, _, bic_fc_r, th_fc_r = eval_free_const_m4(lp_o, r30_o, er30_o, f_sub_r, f_ddc_r, 0.03, 0.60)
+    print(f"  [R30,N=47] M4f: + empirical const (c0={th_fc_r[3]:.3f}, k=4)   : lnL={ll_fc_r:8.2f}, BIC={bic_fc_r:8.2f} (dBIC vs M3 = {bic_fc_r-bic3_r:+6.2f})")
+
+    # Key assertions verifying Request 1 transparently:
+    # All 3rd-track variants strongly beat M3, AND low-mass (<1.5 Msun) collisions give nearly identical dBIC to all-23!
+    assert d_t["M4a: + all 23 collisions (linear)"] < -9.0
+    assert abs(d_t["M4b: + 11 low-mass (<1.5 Msun) coll (linear)"] - (-9.34)) < 0.15
+    assert d_t["M4d: + Boos+24 quad (>=1.65 Msun, N=4, interp)"] < -7.5
+    assert d_t["M4e: + Boos+24+Pakmor+22 quad (N=5, linear)"] < -8.5
+    assert bic_fc_t - bic3_t < -6.0
+    assert d_r["M4a: + all 23 collisions (linear)"] < -60.0
+    assert abs(d_r["M4b: + 11 low-mass (<1.5 Msun) coll (linear)"] - (-61.06)) < 0.20
+    assert bic_fc_r - bic3_r < -55.0
+
+    upper_tracks = dict(
+        coll_all23_t=f_col23_t, coll_lo11_t=f_col11_t, coll_hi12_t=f_col12_t,
+        quad_bp_t=f_bp_t, const_t=(lambda x, c=th_fc_t[3]: np.full_like(x, c, dtype=float)),
+        ddc_t=f_ddc_t,
+        coll_all23_r=f_col23_r, coll_lo11_r=f_col11_r, coll_hi12_r=f_col12_r,
+        const_r=(lambda x, c=th_fc_r[3]: np.full_like(x, c, dtype=float)),
+        ddc_r=f_ddc_r,
+    )
+    return env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks
 
 
 # =============================================================================
 # MODULE 3: RT WLR CEILINGS, BROKEN-ALPHA & FIXED-M_Ch HOST-BUDGET AUDIT
 # =============================================================================
 def x1_to_dm15(x1):
-    # Guy et al. (2007) SALT2 relation
+    # Guy et al. (2007, arXiv:astro-ph/0701828) SALT2 relation
     return 1.09 - 0.161*x1 + 0.013*x1**2 - 0.00130*x1**3
 
 
@@ -1245,17 +1412,14 @@ def run_module3():
     print("MODULE 3: RT WLR CEILINGS, BROKEN-ALPHA & FIXED-M_Ch SECONDARY-PARAMETER BUDGET")
     print("=" * 78)
 
-    # 3a. Blondin+17 fixed-M_Ch ceilings & Goldstein-Kasen (2018) bound
     ddc_dm15_max = max(r[8] for r in BLONDIN17_TAB1 if r[0] == "DDC")
     pdd_dm15_max = max(r[8] for r in BLONDIN17_TAB1 if r[0] == "PDDEL")
     sch_dm15_max = max(r[8] for r in BLONDIN17_TAB1 if r[0] == "SCH")
-    # Goldstein & Kasen (2018): M_ej,max = -1.47 * dm15(B) + 3.57 -> dm15(M_Ch=1.40) = (3.57-1.40)/1.47
     gk18_dm15_mch = (3.57 - 1.40) / 1.47
     print(f"RT ceilings: Blondin+17 PDDEL<={pdd_dm15_max:.2f}, DDC<={ddc_dm15_max:.2f}, SCH<={sch_dm15_max:.2f}; "
           f"GK18 M_ej=1.40 -> dm15(B)<={gk18_dm15_mch:.2f} (1.55 with profile leeway)")
     assert ddc_dm15_max == 1.38 and pdd_dm15_max == 1.28 and sch_dm15_max == 1.64
 
-    # Volume-limited ZTF DR2 fractions exceeding fixed-M_Ch dm15(B) ceilings
     rng = np.random.default_rng(202601)
     Nmc = 400000
     print("\nVolume-limited ZTF DR2 fractions exceeding fixed-M_Ch dm15(B) ceilings:")
@@ -1272,7 +1436,6 @@ def run_module3():
         if "red/old" in lbl:
             assert f138 > 0.27 and f155 > 0.045
 
-    # 3b. ZTF DR2 broken-alpha (13.4 sigma) vs Scalzo+14a/b transition & 1D NLTE RT grids
     x1_14 = np.array([r[2] for r in SCALZO14A_PAIRED])
     mb_14 = np.array([r[1] for r in SCALZO14A_PAIRED])
     mw_14 = np.array([r[5] for r in SCALZO14A_PAIRED])
@@ -1294,7 +1457,6 @@ def run_module3():
     print(f"  At x1^0=-0.48 -> M_Ni = {mni_at_x0:.3f} Msun, M_ej(14a) = {mwd_at_x0_14a:.3f} Msun, M_ej(14b) = {mwd_at_x0_14b:.3f} Msun")
     assert 0.42 < mni_at_x0 < 0.50 and 1.15 < mwd_at_x0_14b < 1.28
 
-    # Raw vs beta-corrected (beta=3.05) slopes in Blondin+17 & Shen+21a
     print("  1D NLTE RT WLR slopes vs ZTF DR2 (alpha_lo=0.271, alpha_hi=0.083, beta=3.05):")
     for grp in ["DDC", "SCH"]:
         sub = [r for r in BLONDIN17_TAB1 if r[0] == grp]
@@ -1306,7 +1468,6 @@ def run_module3():
             a_raw = -stats.linregress(xs, mb).slope
             a_cor = -stats.linregress(xs, mb - 3.05*bv).slope
             print(f"    Blondin+17 {grp:3s} {tag:7s} (N={len(s)}): alpha_raw={a_raw:+.3f}, alpha(beta=3.05)={a_cor:+.3f}, (B-V)_0=[{bv.min():.2f},{bv.max():.2f}]")
-    # Shen+21a CMFGEN 50/50
     s21_c = [r for r in SHEN21A_TAB1 if r[0] == "50/50" and r[7] is not None]
     for r1, r2 in zip(s21_c[:-1], s21_c[1:]):
         x_1, x_2 = dm15_to_x1(r1[8] - r1[7]), dm15_to_x1(r2[8] - r2[7])
@@ -1315,12 +1476,10 @@ def run_module3():
         a_cor = -((r2[7] - 3.05*bv2) - (r1[7] - 3.05*bv1)) / (x_2 - x_1)
         print(f"    Shen+21a CMFGEN [{r1[1]:.2f}->{r2[1]:.2f} Msun]: alpha_raw={a_raw:+.3f}, alpha(beta=3.05)={a_cor:+.3f}")
 
-    # 3c. Secondary-parameter host-variation budget vs ZTF DR2 K_M and Delta_x1_bimodal
     print("\nSecondary-parameter host-variation budget vs ZTF DR2:")
     print("  Target 1 (Global mass drift): K_M = -0.30 +/- 0.03 dex^-1 -> Delta x1 = -0.60 +/- 0.06 over Delta log M* = 2.0 dex")
     print("  Target 2 (Local age bimodality): Delta(x1_high - x1_low) = 1.57 +/- 0.08 (r: 0.98 -> 0.19)")
-    dlogNi_dx1 = r_ln.slope # 0.126 dex per unit x1
-    # Collect exact published relative shifts in M(56Ni)
+    dlogNi_dx1 = r_ln.slope
     s18_map = {(r[0], r[1], r[2]): r[3] for r in SHEN18_TAB}
     budget = [
         ("Timmes+03 fixed-MCh (0.35->1.41 Zsun, MZR 2 dex)", -0.057 * (1.41 - 0.35)),
@@ -1341,61 +1500,68 @@ def run_module3():
         dmb = -2.5 * dlog
         dx1 = dlog / dlogNi_dx1
         print(f"  {lbl:52s}: dNi/Ni={drel:+6.1%}, dMB={dmb:+.3f} mag, dx1={dx1:+.2f}")
-    # Verify realistic MZR fixed-M_Ch metallicity is well below 1.57 bimodal jump
     dx1_bravo_ext = math.log10(BRAVO22_TAB1[4][5] / BRAVO22_TAB1[0][5]) / dlogNi_dx1
     assert abs(dx1_bravo_ext) < 0.70 and abs(dx1_bravo_ext) < 0.45 * 1.57
     return r_ln, r_mb, sig_ln
 
 
 # =============================================================================
-# MODULE 4: BIAS-CORRECTED CONDITIONAL FOLDING & 3-CHANNEL POLYTOPE (f1, f2, f3)
+# MODULE 4: BIAS-CORRECTED FOLDING & JOINT POLYTOPE ACROSS t0 & L30/Lp (REQ. 2)
 # =============================================================================
 def fit_logistic_reg(x, y):
-    def nll(th):
+    """L2-regularized logistic regression with exact analytic gradient."""
+    def nll_and_grad(th):
         a, b = th
         z = np.clip(a + b * x, -30.0, 30.0)
         p = 1.0 / (1.0 + np.exp(-z))
-        return -float(np.sum(y * np.log(p + 1e-12) + (1.0 - y) * np.log(1.0 - p + 1e-12))) + 1e-3 * (a*a + b*b)
-    res = optimize.minimize(nll, [-5.0, 10.0], method="BFGS")
+        val = -float(np.sum(y * np.log(p + 1e-12) + (1.0 - y) * np.log(1.0 - p + 1e-12))) + 1e-3 * (a*a + b*b)
+        diff = p - y
+        ga = float(np.sum(diff)) + 2e-3 * a
+        gb = float(np.sum(diff * x)) + 2e-3 * b
+        return val, np.array([ga, gb])
+    res = optimize.minimize(nll_and_grad, [-5.0, 10.0], jac=True, method="BFGS")
     return res.x
 
 
 def fit_mix_logistic_mle(x, y, sy, mu_lo, mu_hi, sig_mod):
-    """Exact 2-component conditional Gaussian-mixture MLE for w_hi(x) = sigmoid(a + b*x)."""
+    """Two-component conditional Gaussian-mixture MLE for w_hi(x) = sigmoid(a + b*x) with exact analytic gradient."""
     v = sy**2 + sig_mod**2
     l_lo = np.exp(-0.5 * (y - mu_lo)**2 / v) / np.sqrt(2.0 * np.pi * v)
     l_hi = np.exp(-0.5 * (y - mu_hi)**2 / v) / np.sqrt(2.0 * np.pi * v)
-    def nll(th):
+    def nll_and_grad(th):
         a, b = th
-        w = 1.0 / (1.0 + np.exp(-np.clip(a + b * x, -30.0, 30.0)))
-        return -float(np.sum(np.log(np.maximum((1.0 - w)*l_lo + w*l_hi, 1e-300)))) + 1e-3 * (a*a + b*b)
-    res = optimize.minimize(nll, [-5.0, 10.0], method="BFGS")
+        z = np.clip(a + b * x, -30.0, 30.0)
+        w = 1.0 / (1.0 + np.exp(-z))
+        mix = np.maximum((1.0 - w)*l_lo + w*l_hi, 1e-300)
+        val = -float(np.sum(np.log(mix))) + 1e-3 * (a*a + b*b)
+        dlog_dz = (l_hi - l_lo) * w * (1.0 - w) / mix
+        ga = -float(np.sum(dlog_dz)) + 2e-3 * a
+        gb = -float(np.sum(dlog_dz * x)) + 2e-3 * b
+        return val, np.array([ga, gb])
+    res = optimize.minimize(nll_and_grad, [-5.0, 10.0], jac=True, method="BFGS")
     return res.x
 
 
-def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, hi_tracks, r_ln, r_mb, sig_ln):
+def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_mb, sig_ln):
     print("\n" + "=" * 78)
-    print("MODULE 4: BIAS-CORRECTED CONDITIONAL FOLDING & 3-CHANNEL POLYTOPE (f1, f2, f3)")
+    print("MODULE 4: BIAS-CORRECTED FOLDING & JOINT POLYTOPE ACROSS t0 & L30/Lp (REQ. 2)")
     print("=" * 78)
 
-    c_ic_t, c_sl_t, c_ic_r, c_sl_r = hi_tracks
     obs_all = SHARON24_OBS
     obs_t0 = [o for o in obs_all if o[9] is not None]
     mni_o = np.array([o[7] for o in obs_t0]); t0_o = np.array([o[9] for o in obs_t0]); et0_o = np.array([o[10] for o in obs_t0])
-    lp_t0 = np.array([o[1] for o in obs_t0])
+    lp_t0 = np.array([o[1] for o in obs_t0]); r30_t0 = np.array([o[3] for o in obs_t0]); er30_t0 = np.array([o[4] for o in obs_t0])
     lp_a  = np.array([o[1] for o in obs_all]); r30_a = np.array([o[3] for o in obs_all]); er30_a = np.array([o[4] for o in obs_all])
 
-    # Empirical log10(Lp_43) vs log10(M_Ni) from Sharon+24 (N=27)
     r_llp = stats.linregress(np.log10(mni_o), np.log10(lp_t0))
     sig_llp = float(np.std(np.log10(lp_t0) - (r_llp.intercept + r_llp.slope * np.log10(mni_o)), ddof=2))
     print(f"Sharon+24 Lp-M_Ni calibration (N=27): log10(Lp_43) = {r_llp.intercept:.3f} + {r_llp.slope:.3f}*log10(M_Ni) "
           f"(r={r_llp.rvalue:.3f}, rms={sig_llp:.3f} dex)")
     assert r_llp.rvalue > 0.99
 
-    env_t0_at_o  = np.interp(mni_o, env_mni_x, env_t0_y)
-    env_r30_at_a = np.interp(lp_a,  env_lp_x,  env_r30_y)
-    mu_hi_t0 = c_ic_t + c_sl_t * mni_o
-    mu_hi_r30 = c_ic_r + c_sl_r * lp_a
+    env_t0_at_o   = np.interp(mni_o, env_mni_x, env_t0_y)
+    env_r30_at_a  = np.interp(lp_a,  env_lp_x,  env_r30_y)
+    env_r30_at_27 = np.interp(lp_t0, env_lp_x,  env_r30_y)
 
     pops = {
         "all":  (0.59, 0.07,  0.42, 0.08, 0.54, 0.05, -1.24, 0.18, 0.73, 0.09),
@@ -1403,156 +1569,244 @@ def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, hi_tracks, r_ln, r_mb,
         "red":  (0.19, 0.07,  0.23, 0.04, 0.54, 0.03, -1.34, 0.07, 0.64, 0.05),
     }
 
-    def fold_t0_channel(sys_dt=0.0, kappa_scale=1.0, mode="hard2sig", mapping="A", pop="all", n_boot=400, seed=42):
+    def fold_t0_channel(sys_dt=0.0, kappa_scale=1.0, mode="hard2sig", mapping="A", pop="all",
+                        mu_hi_fn=None, n_boot=600, seed=101):
+        if mu_hi_fn is None:
+            mu_hi_fn = upper_tracks["coll_all23_t"]
         env_eff = env_t0_at_o * kappa_scale + sys_dt
         sig_tot = np.sqrt(et0_o**2 + (0.03 * env_eff)**2)
         y_hard = ((t0_o - env_eff) / sig_tot > 2.0).astype(float)
+        mu_hi = mu_hi_fn(mni_o)
         r_m, r_s, mh_m, mh_s, sh_m, sh_s, ml_m, ml_s, sl_m, sl_s = pops[pop]
         rng = np.random.default_rng(seed)
 
-        def eval_once(idx, rv, mhv, shv, mlv, slv, am, bm, sm):
+        def eval_once(idx, rv, mhv, shv, mlv, slv, am, bm, sm, r_mc=None, M=20000):
+            if r_mc is None:
+                r_mc = rng
             if mode == "hard2sig":
                 al, bl = fit_logistic_reg(mni_o[idx], y_hard[idx])
             else:
-                al, bl = fit_mix_logistic_mle(mni_o[idx], t0_o[idx], et0_o[idx], env_eff[idx], mu_hi_t0[idx], 1.5)
-            M = 20000
-            u = rng.random(M)
-            x1 = np.where(u < np.clip(rv, 0.0, 1.0), rng.normal(mhv, max(shv, 0.1), M), rng.normal(mlv, max(slv, 0.1), M))
+                al, bl = fit_mix_logistic_mle(mni_o[idx], t0_o[idx], et0_o[idx], env_eff[idx], mu_hi[idx], 1.5)
+            u = r_mc.random(M)
+            x1 = np.where(u < np.clip(rv, 0.0, 1.0), r_mc.normal(mhv, max(shv, 0.1), M), r_mc.normal(mlv, max(slv, 0.1), M))
             if mapping == "A":
-                mni = np.clip(10**(am + bm*x1 + rng.normal(0.0, sm, M)), 0.02, 1.3)
+                mni = np.clip(10**(am + bm*x1 + r_mc.normal(0.0, sm, M)), 0.02, 1.3)
             else:
                 x0, alo, ahi = -0.48, 0.271, 0.083
                 mb0 = am - ahi * x0
                 mb = np.where(x1 >= x0, am - ahi * x1, mb0 - alo * (x1 - x0))
-                mni = np.clip(10**(-0.4*(mb + 19.841) + rng.normal(0.0, sm, M)), 0.02, 1.3)
-            return float(np.mean(1.0 / (1.0 + np.exp(-np.clip(al + bl*mni, -30.0, 30.0)))))
+                mni = np.clip(10**(-0.4*(mb + 19.841) + r_mc.normal(0.0, sm, M)), 0.02, 1.3)
+            return float(np.mean(1.0 / (1.0 + np.exp(-np.clip(al + bl*mni, -30.0, 30.0))))), (-al/bl if abs(bl)>1e-6 else float("nan"))
 
         a0, b0, s0 = (r_ln.intercept, r_ln.slope, sig_ln) if mapping == "A" else (r_mb.intercept, 0.0, 0.08)
         all_idx = np.arange(len(mni_o))
-        pt = eval_once(all_idx, r_m, mh_m, sh_m, ml_m, sl_m, a0, b0, s0)
+        pt, x50 = eval_once(all_idx, r_m, mh_m, sh_m, ml_m, sl_m, a0, b0, s0, np.random.default_rng(0), 200000)
         boots = np.empty(n_boot)
         for i in range(n_boot):
             idx = rng.integers(0, len(mni_o), len(mni_o))
             am = rng.normal(r_ln.intercept, r_ln.intercept_stderr) if mapping == "A" else rng.normal(r_mb.intercept, r_mb.intercept_stderr)
             bm = rng.normal(r_ln.slope, r_ln.stderr) if mapping == "A" else 0.0
-            boots[i] = eval_once(idx, rng.normal(r_m, r_s), rng.normal(mh_m, mh_s),
-                                 rng.normal(sh_m, sh_s), rng.normal(ml_m, ml_s), rng.normal(sl_m, sl_s), am, bm, s0)
-        return pt, float(np.std(boots)), float(np.percentile(boots, 5)), boots
+            boots[i], _ = eval_once(idx, rng.normal(r_m, r_s), rng.normal(mh_m, mh_s),
+                                    rng.normal(sh_m, sh_s), rng.normal(ml_m, ml_s), rng.normal(sl_m, sl_s), am, bm, s0)
+        return pt, float(np.std(boots)), float(np.percentile(boots, 5)), boots, x50
 
-    def fold_r30_channel(va_mode="avg", mode="hard2sig", pop="all", n_boot=300, seed=99):
+    def fold_r30_channel(va_mode="avg", mode="hard2sig", mapping="A", pop="all",
+                         subset_27=False, mu_hi_fn=None, n_boot=600, seed=202):
+        if mu_hi_fn is None:
+            mu_hi_fn = upper_tracks["coll_all23_r"]
+        lp_v  = lp_t0  if subset_27 else lp_a
+        r30_v = r30_t0 if subset_27 else r30_a
+        er_v  = er30_t0 if subset_27 else er30_a
+        env_v = env_r30_at_27 if subset_27 else env_r30_at_a
         if va_mode == "avg":
-            env_eff = env_r30_at_a
-            sig_tot = er30_a
-            sig_m = 0.03
+            env_eff = env_v; sig_tot = er_v; sig_m = 0.03
         elif va_mode == "iso20":
-            env_eff = env_r30_at_a
-            sig_tot = np.sqrt(er30_a**2 + (0.20 / math.sqrt(3.0) * env_r30_at_a)**2)
+            env_eff = env_v
+            sig_tot = np.sqrt(er_v**2 + (0.20 / math.sqrt(3.0) * env_v)**2)
             sig_m = math.sqrt(0.03**2 + (0.20 / math.sqrt(3.0) * 0.43)**2)
         elif va_mode == "adv10":
-            env_eff = env_r30_at_a * 1.10
-            sig_tot = er30_a
-            sig_m = 0.03
+            env_eff = env_v * 1.10; sig_tot = er_v; sig_m = 0.03
         elif va_mode == "adv20":
-            env_eff = env_r30_at_a * 1.20
-            sig_tot = er30_a
-            sig_m = 0.03
-        y_hard = ((r30_a - env_eff) / sig_tot > 2.0).astype(float)
+            env_eff = env_v * 1.20; sig_tot = er_v; sig_m = 0.03
+        y_hard = ((r30_v - env_eff) / sig_tot > 2.0).astype(float)
+        mu_hi = mu_hi_fn(lp_v)
         r_m, r_s, mh_m, mh_s, sh_m, sh_s, ml_m, ml_s, sl_m, sl_s = pops[pop]
         rng = np.random.default_rng(seed)
 
-        def eval_once(idx, rv, mhv, shv, mlv, slv, am, bm):
+        def eval_once(idx, rv, mhv, shv, mlv, slv, am, bm, r_mc=None, M=20000):
+            if r_mc is None:
+                r_mc = rng
             if mode == "hard2sig":
-                al, bl = fit_logistic_reg(lp_a[idx], y_hard[idx])
+                al, bl = fit_logistic_reg(lp_v[idx], y_hard[idx])
             else:
-                al, bl = fit_mix_logistic_mle(lp_a[idx], r30_a[idx], er30_a[idx], env_eff[idx], mu_hi_r30[idx], sig_m)
-            M = 20000
-            u = rng.random(M)
-            x1 = np.where(u < np.clip(rv, 0.0, 1.0), rng.normal(mhv, max(shv, 0.1), M), rng.normal(mlv, max(slv, 0.1), M))
-            logni = am + bm * x1 + rng.normal(0.0, sig_ln, M)
-            loglp = r_llp.intercept + r_llp.slope * logni + rng.normal(0.0, max(sig_llp, 0.05), M)
+                al, bl = fit_mix_logistic_mle(lp_v[idx], r30_v[idx], er_v[idx], env_eff[idx], mu_hi[idx], sig_m)
+            u = r_mc.random(M)
+            x1 = np.where(u < np.clip(rv, 0.0, 1.0), r_mc.normal(mhv, max(shv, 0.1), M), r_mc.normal(mlv, max(slv, 0.1), M))
+            if mapping == "A":
+                logni = am + bm * x1 + r_mc.normal(0.0, sig_ln, M)
+            else:
+                x0, alo, ahi = -0.48, 0.271, 0.083
+                mb0 = am - ahi * x0
+                mb = np.where(x1 >= x0, am - ahi * x1, mb0 - alo * (x1 - x0))
+                logni = -0.4*(mb + 19.841) + r_mc.normal(0.0, 0.08, M)
+            loglp = r_llp.intercept + r_llp.slope * logni + r_mc.normal(0.0, max(sig_llp, 0.05), M)
             lp = np.clip(10**loglp, 0.08, 2.5)
-            return float(np.mean(1.0 / (1.0 + np.exp(-np.clip(al + bl*lp, -30.0, 30.0)))))
+            return float(np.mean(1.0 / (1.0 + np.exp(-np.clip(al + bl*lp, -30.0, 30.0))))), (-al/bl if abs(bl)>1e-6 else float("nan"))
 
-        all_idx = np.arange(len(lp_a))
-        pt = eval_once(all_idx, r_m, mh_m, sh_m, ml_m, sl_m, r_ln.intercept, r_ln.slope)
+        a0, b0 = (r_ln.intercept, r_ln.slope) if mapping == "A" else (r_mb.intercept, 0.0)
+        all_idx = np.arange(len(lp_v))
+        pt, x50 = eval_once(all_idx, r_m, mh_m, sh_m, ml_m, sl_m, a0, b0, np.random.default_rng(0), 200000)
         boots = np.empty(n_boot)
         for i in range(n_boot):
-            idx = rng.integers(0, len(lp_a), len(lp_a))
-            boots[i] = eval_once(idx, rng.normal(r_m, r_s), rng.normal(mh_m, mh_s),
-                                 rng.normal(sh_m, sh_s), rng.normal(ml_m, ml_s), rng.normal(sl_m, sl_s),
-                                 rng.normal(r_ln.intercept, r_ln.intercept_stderr), rng.normal(r_ln.slope, r_ln.stderr))
-        return pt, float(np.std(boots)), float(np.percentile(boots, 5)), boots
+            idx = rng.integers(0, len(lp_v), len(lp_v))
+            am = rng.normal(r_ln.intercept, r_ln.intercept_stderr) if mapping == "A" else rng.normal(r_mb.intercept, r_mb.intercept_stderr)
+            bm = rng.normal(r_ln.slope, r_ln.stderr) if mapping == "A" else 0.0
+            boots[i], _ = eval_once(idx, rng.normal(r_m, r_s), rng.normal(mh_m, mh_s),
+                                    rng.normal(sh_m, sh_s), rng.normal(ml_m, ml_s), rng.normal(sl_m, sl_s), am, bm)
+        return pt, float(np.std(boots)), float(np.percentile(boots, 5)), boots, x50
 
-    # 4a. Core volume-limited f_high_Mej = f2 + f3 across mappings & estimators
-    print("\nBias-corrected volume-limited f_high_Mej = f2 + f3:")
-    res_core = {}
+    # 4a. Request 1 audit: MLE-mix sensitivity to upper track mu_hi
+    print("\nMLE-mix sensitivity to choice of upper track mu_hi (volume-limited ALL hosts, Map-A):")
+    mle_t0_pts = []
+    for k in ["coll_all23_t", "coll_lo11_t", "coll_hi12_t", "quad_bp_t", "const_t", "ddc_t"]:
+        pt, sd, p5, _, x50 = fold_t0_channel(0.0, 1.0, "mle_mix", "A", "all", upper_tracks[k], n_boot=400, seed=101)
+        mle_t0_pts.append(pt)
+        print(f"  t0  MLE-mix [{k:13s}]: f2+f3 = {pt:.3f} +/- {sd:.3f} (95% lo = {p5:.3f}, Mni_50 = {x50:.3f} Msun)")
+    mle_r30_pts = []
+    for k in ["coll_all23_r", "coll_lo11_r", "coll_hi12_r", "const_r", "ddc_r"]:
+        pt, sd, p5, _, x50 = fold_r30_channel("avg", "mle_mix", "A", "all", False, upper_tracks[k], n_boot=400, seed=202)
+        mle_r30_pts.append(pt)
+        print(f"  R30 MLE-mix [{k:13s}]: f2+f3 = {pt:.3f} +/- {sd:.3f} (95% lo = {p5:.3f}, Lp_50  = {x50:.3f}e43)")
+    assert max(mle_t0_pts) - min(mle_t0_pts) < 0.020
+    assert max(mle_r30_pts) - min(mle_r30_pts) < 0.045
+
+    # 4b. Core volume-limited f2+f3 across ALL populations (all, blue, red) for both t0 (N=27) and L30/Lp (N=47)
+    print("\nVolume-limited non-sub-MCh fraction f2 + f3 across host populations (n_boot=600):")
+    res_t0 = {}
     for mode in ["hard2sig", "mle_mix"]:
         for mp in ["A", "B"]:
             for pop in ["all", "blue", "red"]:
                 if mode == "mle_mix" and mp == "B" and pop != "all":
                     continue
-                pt, sd, p5, bts = fold_t0_channel(0.0, 1.0, mode, mp, pop, n_boot=400, seed=101)
-                res_core[(mode, mp, pop)] = (pt, sd, p5, bts)
-                print(f"  t0 [{mode:8s}] Map-{mp} {pop:4s}: f2+f3 = {pt:.3f} +/- {sd:.3f} (95% lo = {p5:.3f})")
+                res = fold_t0_channel(0.0, 1.0, mode, mp, pop, None, n_boot=600, seed=101)
+                res_t0[(mode, mp, pop)] = res
+                print(f"  t0  (N=27) [{mode:8s}] Map-{mp} {pop:4s}: f2+f3 = {res[0]:.3f} +/- {res[1]:.3f} (95% lo = {res[2]:.3f})")
 
-    print("\nDirect L30/Lp (N=47) folding with 2D viewing-angle tests:")
     res_r30 = {}
     for va in ["avg", "iso20", "adv10", "adv20"]:
         for mode in ["hard2sig", "mle_mix"]:
             if va in ("adv10", "adv20") and mode == "mle_mix":
                 continue
-            for pop in (["all", "blue", "red"] if (va == "avg") else ["all"]):
-                pt, sd, p5, bts = fold_r30_channel(va, mode, pop, n_boot=300, seed=202)
-                res_r30[(va, mode, pop)] = (pt, sd, p5, bts)
-                print(f"  L30/Lp [{va:5s}, {mode:8s}] {pop:4s}: f2+f3 = {pt:.3f} +/- {sd:.3f} (95% lo = {p5:.3f})")
+            for pop in (["all", "blue", "red"] if va == "avg" else ["all"]):
+                res = fold_r30_channel(va, mode, "A", pop, False, None, n_boot=600, seed=202)
+                res_r30[(va, mode, "A", pop)] = res
+                print(f"  R30 (N=47) [{va:5s}, {mode:8s}] Map-A {pop:4s}: f2+f3 = {res[0]:.3f} +/- {res[1]:.3f} (95% lo = {res[2]:.3f})")
+    for mode in ["hard2sig", "mle_mix"]:
+        res = fold_r30_channel("avg", mode, "B", "all", False, None, n_boot=600, seed=202)
+        res_r30[("avg", mode, "B", "all")] = res
+        print(f"  R30 (N=47) [avg  , {mode:8s}] Map-B all : f2+f3 = {res[0]:.3f} +/- {res[1]:.3f} (95% lo = {res[2]:.3f})")
 
-    # Assertions on core volume-limited high-M_ej bounds
-    pt_h_all, sd_h_all, p5_h_all, bts_h_all = res_core[("hard2sig", "A", "all")]
-    pt_m_all, sd_m_all, p5_m_all, bts_m_all = res_core[("mle_mix", "A", "all")]
-    pt_h_blu, _, _, _ = res_core[("hard2sig", "A", "blue")]
-    pt_h_red, _, _, _ = res_core[("hard2sig", "A", "red")]
-    pt_m_red, _, _, _ = res_core[("mle_mix", "A", "red")]
-    assert pt_h_all > 0.45 and p5_h_all > 0.30
-    assert pt_m_all > 0.45 and p5_m_all > 0.34
-    assert pt_h_blu > 0.58 and pt_h_red < 0.35 and pt_m_red < 0.30
+    # 4c. Diagnostic decomposition of the t0 (N=27) vs L30/Lp (N=47) difference!
+    r30_same27_h = fold_r30_channel("avg", "hard2sig", "A", "all", True, None, n_boot=600, seed=202)
+    r30_same27_m = fold_r30_channel("avg", "mle_mix",  "A", "all", True, None, n_boot=600, seed=202)
+    t0_h_all = res_t0[("hard2sig", "A", "all")]; t0_m_all = res_t0[("mle_mix", "A", "all")]
+    r30_h_all = res_r30[("avg", "hard2sig", "A", "all")]; r30_m_all = res_r30[("avg", "mle_mix", "A", "all")]
+    # Count discordant objects on N=27 and transition-zone objects on N=20
+    zt_27 = (t0_o - env_t0_at_o) / np.sqrt(et0_o**2 + (0.03 * env_t0_at_o)**2)
+    zr_27 = (r30_t0 - env_r30_at_27) / er30_t0
+    n27_t_only = [obs_t0[i][0] for i in range(27) if zt_27[i] > 2.0 and zr_27[i] <= 2.0]
+    n27_r_only = [obs_t0[i][0] for i in range(27) if zr_27[i] > 2.0 and zt_27[i] <= 2.0]
+    obs_no_t0 = [o for o in obs_all if o[9] is None]
+    lp_20 = np.array([o[1] for o in obs_no_t0]); r30_20 = np.array([o[3] for o in obs_no_t0]); er30_20 = np.array([o[4] for o in obs_no_t0])
+    zr_20 = (r30_20 - np.interp(lp_20, env_lp_x, env_r30_y)) / er30_20
+    n20_mid = int(np.sum((lp_20 >= 1.10) & (lp_20 <= 1.37)))
+    n20_mid_le2 = int(np.sum((lp_20 >= 1.10) & (lp_20 <= 1.37) & (zr_20 <= 2.0)))
+    n20_hi = int(np.sum(lp_20 >= 1.44))
+    n20_hi_gt2 = int(np.sum((lp_20 >= 1.44) & (zr_20 > 2.0)))
+    print("\nDiagnostic decomposition of t0 (N=27) vs L30/Lp (N=47) gap (Map-A, ALL hosts):")
+    print(f"  t0  (N=27)     : hard>2sig={t0_h_all[0]:.3f} (Mni_50={t0_h_all[4]:.3f} Msun -> Lp~{10**(r_llp.intercept+r_llp.slope*math.log10(t0_h_all[4])):.2f}e43), MLE-mix={t0_m_all[0]:.3f} (Mni_50={t0_m_all[4]:.3f})")
+    print(f"  R30 (same N=27): hard>2sig={r30_same27_h[0]:.3f}+/-{r30_same27_h[1]:.3f} (95% lo={r30_same27_h[2]:.3f}, Lp_50={r30_same27_h[4]:.2f}e43), "
+          f"MLE-mix={r30_same27_m[0]:.3f}+/-{r30_same27_m[1]:.3f} (95% lo={r30_same27_m[2]:.3f}, Lp_50={r30_same27_m[4]:.2f}e43)")
+    print(f"  R30 (full N=47): hard>2sig={r30_h_all[0]:.3f}+/-{r30_h_all[1]:.3f} (95% lo={r30_h_all[2]:.3f}, Lp_50={r30_h_all[4]:.2f}e43), "
+          f"MLE-mix={r30_m_all[0]:.3f}+/-{r30_m_all[1]:.3f} (95% lo={r30_m_all[2]:.3f}, Lp_50={r30_m_all[4]:.2f}e43)")
+    d_obs_h = t0_h_all[0] - r30_same27_h[0]; d_sam_h = r30_same27_h[0] - r30_h_all[0]
+    d_obs_m = t0_m_all[0] - r30_same27_m[0]; d_sam_m = r30_same27_m[0] - r30_m_all[0]
+    print(f"  Split (hard>2sig): observable shift={-d_obs_h:+.3f} ({100*d_obs_h/(d_obs_h+d_sam_h):.0f}%), sample shift={-d_sam_h:+.3f} ({100*d_sam_h/(d_obs_h+d_sam_h):.0f}%)")
+    print(f"  Split (MLE-mix)  : observable shift={-d_obs_m:+.3f} ({100*d_obs_m/(d_obs_m+d_sam_m):.0f}%), sample shift={-d_sam_m:+.3f} ({100*d_sam_m/(d_obs_m+d_sam_m):.0f}%)")
+    print(f"  On N=27: t0-only >2sig = {n27_t_only} ({len(n27_t_only)}), R30-only >2sig = {n27_r_only} ({len(n27_r_only)})")
+    for i in range(27):
+        if (zt_27[i] > 2.0) != (zr_27[i] > 2.0):
+            print(f"    Discordant {obs_t0[i][0]:6s}: M_Ni={mni_o[i]:.2f} Msun, z_t0={zt_27[i]:+.2f}sig, z_R30={zr_27[i]:+.2f}sig")
+    print(f"  On extra N=20: Lp in [1.10,1.37] has {n20_mid_le2}/{n20_mid} at <=2sig; Lp >= 1.44 has {n20_hi_gt2}/{n20_hi} at >2sig")
+    assert len(n27_t_only) == 3 and len(n27_r_only) == 1 and n20_mid == 9 and n20_mid_le2 == 8 and n20_hi == 9 and n20_hi_gt2 == 9
 
-    # 4b. Three-Channel Feasibility Polytope & 2-Channel (f3=0) Exclusion Probability
-    print("\nThree-channel feasibility polytope (Map-A volume-limited ALL hosts):")
-    for cap_lbl, f2max in HIGH_RHOC_CAPS:
-        p_excl_hard = float(np.mean(bts_h_all > f2max))
-        p_excl_mle  = float(np.mean(bts_m_all > f2max))
-        f3_min_h = max(0.0, pt_h_all - f2max)
-        f3_min_m = max(0.0, pt_m_all - f2max)
-        print(f"  vs {cap_lbl:42s} (f2<={f2max:.2f}): "
-              f"hard>2sig f3>={f3_min_h:.3f} (P[f3>0]={100*p_excl_hard:5.1f}%) | "
-              f"MLE-mix f3>={f3_min_m:.3f} (P[f3>0]={100*p_excl_mle:5.1f}%)")
-        assert p_excl_hard > 0.95 and p_excl_mle > 0.98
+    # 4d. Complete Joint Feasibility Polytope across ALL estimators (t0 N=27 AND L30/Lp N=47) vs all 4 caps
+    print("\nJoint three-channel feasibility polytope (ALL hosts) — f3_min / P(f3 > 0) across BOTH t0 & L30/Lp:")
+    table_entries = [
+        ("t0  (N=27) Map-A hard>2sig", res_t0[("hard2sig", "A", "all")]),
+        ("t0  (N=27) Map-A MLE-mix",   res_t0[("mle_mix",  "A", "all")]),
+        ("t0  (N=27) Map-B hard>2sig", res_t0[("hard2sig", "B", "all")]),
+        ("t0  (N=27) Map-B MLE-mix",   res_t0[("mle_mix",  "B", "all")]),
+        ("R30 (N=27) avg Map-A hard",  r30_same27_h),
+        ("R30 (N=27) avg Map-A MLE",   r30_same27_m),
+        ("R30 (N=47) avg Map-A hard",  res_r30[("avg", "hard2sig", "A", "all")]),
+        ("R30 (N=47) avg Map-A MLE",   res_r30[("avg", "mle_mix",  "A", "all")]),
+        ("R30 (N=47) avg Map-B hard",  res_r30[("avg", "hard2sig", "B", "all")]),
+        ("R30 (N=47) avg Map-B MLE",   res_r30[("avg", "mle_mix",  "B", "all")]),
+        ("R30 (N=47) iso20 Map-A hard",res_r30[("iso20", "hard2sig", "A", "all")]),
+        ("R30 (N=47) iso20 Map-A MLE", res_r30[("iso20", "mle_mix",  "A", "all")]),
+        ("R30 (N=47) adv10 Map-A hard",res_r30[("adv10", "hard2sig", "A", "all")]),
+        ("R30 (N=47) adv20 Map-A hard",res_r30[("adv20", "hard2sig", "A", "all")]),
+    ]
+    print(f"  {'Estimator':27s} | {'f2+f3':>13s} | {'95%lo':>5s} | " +
+          " | ".join(f"f2<={c:.2f} (f3/P)" for _, c in HIGH_RHOC_CAPS))
+    p_excl_map = {}
+    for lbl, (pt, sd, p5, bts, _) in table_entries:
+        cols = []
+        for _, f2max in HIGH_RHOC_CAPS:
+            f3min = max(0.0, pt - f2max)
+            pe = 100.0 * float(np.mean(bts > f2max))
+            p_excl_map[(lbl, f2max)] = pe
+            cols.append(f"{f3min:.3f}/{pe:5.1f}%")
+        print(f"  {lbl:27s} | {pt:.3f}+/-{sd:.3f} | {p5:.3f} | " + " | ".join(cols))
 
-    # 4c. Exact systematic thresholds Delta t0_sys^* and kappa_eff^* (two-sided pinch!)
-    print("\nSystematic-offset sweep Delta t0_sys (Map-A, volume-limited ALL hosts):")
+    # Assertions verifying BOTH where f3=0 IS excluded AND where f3=0 is NOT excluded (Request 2)!
+    assert t0_h_all[0] > 0.48 and t0_h_all[2] > 0.32 and p_excl_map[("t0  (N=27) Map-A hard>2sig", 0.26)] > 98.0
+    assert t0_m_all[0] > 0.47 and t0_m_all[2] > 0.32 and p_excl_map[("t0  (N=27) Map-A MLE-mix", 0.26)] > 99.0
+    # Crucial Request 2 checks on 47-object L30/Lp:
+    assert 0.33 < r30_h_all[0] < 0.36 and r30_h_all[2] < 0.25  # 95% lo below 0.25 and 0.26 caps!
+    assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.11)] > 99.0
+    assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.20)] > 97.0
+    assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.25)] < 95.0  # f3=0 NOT excluded at 95% CL!
+    assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.26)] < 95.0  # f3=0 NOT excluded at 95% CL!
+    assert p_excl_map[("R30 (N=47) avg Map-A MLE",  0.26)] < 95.0  # f3=0 NOT excluded at 95% CL!
+    assert p_excl_map[("R30 (N=47) iso20 Map-A hard", 0.20)] < 95.0  # f3=0 NOT excluded at 95% CL!
+    assert p_excl_map[("t0  (N=27) Map-B hard>2sig", 0.25)] < 95.0  # Map-B 95% lo below 0.25!
+
+    # 4e. Systematic-offset sweep Delta t0_sys^* and kappa_eff^* (conditional on t0 Map-A baseline)
+    print("\nSystematic-offset sweep Delta t0_sys (conditional on t0 Map-A baseline, ALL hosts):")
     dt_grid = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
     pt_hard_dt, pt_mle_dt = [], []
     for dt in dt_grid:
-        ph, sh, p5h, _ = fold_t0_channel(dt, 1.0, "hard2sig", "A", "all", n_boot=250, seed=303)
-        pm, sm, p5m, _ = fold_t0_channel(dt, 1.0, "mle_mix",  "A", "all", n_boot=250, seed=303)
+        ph, sh, p5h, _, _ = fold_t0_channel(dt, 1.0, "hard2sig", "A", "all", None, n_boot=300, seed=303)
+        pm, sm, p5m, _, _ = fold_t0_channel(dt, 1.0, "mle_mix",  "A", "all", None, n_boot=300, seed=303)
         pt_hard_dt.append(ph); pt_mle_dt.append(pm)
         print(f"  dt0_sys=+{dt:.1f} d: hard>2sig={ph:.3f}+/-{sh:.3f} (95% lo={p5h:.3f}) | MLE-mix={pm:.3f}+/-{sm:.3f} (95% lo={p5m:.3f})")
 
-    print("  Exact threshold Delta t0_sys^* where 2-channel (f3=0) point-estimate simplex opens:")
+    print("  Threshold Delta t0_sys^* where 2-channel (f3=0) point-estimate simplex opens (t0 Map-A):")
     for cap_lbl, f2max in HIGH_RHOC_CAPS:
         dt_h = float(np.interp(f2max, pt_hard_dt[::-1], dt_grid[::-1])) if min(pt_hard_dt) <= f2max else float("inf")
         dt_m = float(np.interp(f2max, pt_mle_dt[::-1],  dt_grid[::-1])) if min(pt_mle_dt)  <= f2max else float("inf")
         print(f"    f2_max={f2max:.2f} ({cap_lbl[:20]:20s}): dt0_sys^*(hard>2sig) = {dt_h:.2f} d, dt0_sys^*(MLE-mix) = {dt_m:.2f} d")
 
-    # kappa_eff sweep [0.025, 0.030] with simultaneous faint-end (M_Ni < 0.35, N=6) tension!
-    print("\nTwo-sided kappa_eff pinch (0.025 -> 0.030 cm^2/g):")
+    print("\nTwo-sided kappa_eff pinch (0.025 -> 0.030 cm^2/g, t0 Map-A):")
     faint = mni_o < 0.35
     sub1d = sorted([m for m in SHARON24_MODS if m[0] == "subCh_1D"], key=lambda x: x[5])
     s1_m = np.array([m[5] for m in sub1d]); s1_t = np.array([m[6] for m in sub1d])
     for kap in [0.025, 0.027, 0.029, 0.030]:
         ks = math.sqrt(kap / 0.025)
-        ph, sh, _, _ = fold_t0_channel(0.0, ks, "hard2sig", "A", "all", n_boot=200, seed=404)
-        pm, sm, _, _ = fold_t0_channel(0.0, ks, "mle_mix",  "A", "all", n_boot=200, seed=404)
+        ph, _, _, _, _ = fold_t0_channel(0.0, ks, "hard2sig", "A", "all", None, n_boot=250, seed=404)
+        pm, _, _, _, _ = fold_t0_channel(0.0, ks, "mle_mix",  "A", "all", None, n_boot=250, seed=404)
         pred_f = np.interp(mni_o[faint], s1_m, s1_t * ks)
         res_f = t0_o[faint] - pred_f
         wm_f = float(np.sum(res_f/et0_o[faint]**2) / np.sum(1/et0_o[faint]**2))
@@ -1571,7 +1825,6 @@ def run_module5():
     print("MODULE 5: CROSS-CATALOG EJECTA-MASS CONSISTENCY (SCALZO+14b/19, ZTF, SARIN+26)")
     print("=" * 78)
 
-    # Fold Scalzo+14b (M_ej = 1.322 + 0.185*x1, 6% RMS) over volume-limited ZTF DR2 x1
     rng = np.random.default_rng(202605)
     Nmc = 400000
     for lbl, r, mh, sh, ml, sl in [
@@ -1585,7 +1838,6 @@ def run_module5():
         print(f"  Scalzo+14b x {lbl:24s}: <1.2={np.mean(mej<1.2):.3f}, [1.2,1.5]={np.mean((mej>=1.2)&(mej<=1.5)):.3f}, "
               f">1.5={np.mean(mej>1.5):.3f}, >=1.2={np.mean(mej>=1.2):.3f}")
 
-    # Scalzo+19 CSP+CfA (30 unique SNe across runF, B17, HK96)
     for rn, tbl in [("runF", SCALZO19_RUNF), ("B17 ", SCALZO19_B17), ("HK96", SCALZO19_HK96)]:
         mejs = np.array([x[1] for x in tbl]); mnis = np.array([x[2] for x in tbl])
         lr = stats.linregress(mnis, mejs)
@@ -1593,7 +1845,6 @@ def run_module5():
               f">1.5={np.mean(mejs>1.5):.3f}, >=1.2={np.mean(mejs>=1.2):.3f} | dMej/dMNi={lr.slope:.3f} (r={lr.rvalue:.3f})")
         assert np.mean(mejs >= 1.2) > 0.40 and lr.slope > 0.70
 
-    # Published Sarin+26 (N=902 hierarchical ZTF DR2) & ZTF DR2 stretch modes
     print("  Sarin+26 (2602.02677, ZTF DR2 N=902):  <1.2=0.43+/-0.02, [1.2,1.5]=0.34+/-0.01, >1.5=0.24+/-0.02, >=1.2=0.58+/-0.02")
     print("  Ginolin+25 (2405.20965, ZTF DR2 N=945): low-x1 mode=0.41+/-0.07, high-x1 mode=0.59+/-0.07")
 
@@ -1601,9 +1852,9 @@ def run_module5():
 def main():
     t0_wall = time.time()
     run_module1()
-    env_mni_x, env_t0_y, env_lp_x, env_r30_y, hi_tracks = run_module2()
+    env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks = run_module2()
     r_ln, r_mb, sig_ln = run_module3()
-    run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, hi_tracks, r_ln, r_mb, sig_ln)
+    run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_mb, sig_ln)
     run_module5()
     dt_wall = time.time() - t0_wall
     print("\n" + "=" * 78)

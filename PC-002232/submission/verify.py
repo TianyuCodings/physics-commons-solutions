@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-002232 (PC-2232):
+Verification script for PC-002232 (PC-2232, issue #11694 revision):
   Microscopic origin of quadratic normal-state resistivity in dilute SrTiO3.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no numba, no network).
 Recomputes from scratch every quantitative bound, closed-form identity,
-convergence test, and parameter-sensitivity table reported in SOLUTION.md:
-  - Pillar 1: Non-perturbative Kohler variational no-go bound R_max(n,T) and
+convergence test, and parameter-sensitivity table reported in SOLUTION.md
+and CHANGES.md:
+  - Pillar 1: Conditional Kohler variational upper bound R_max(n,T) and
               R_0(n,T) on both published DFT 3-band t2g tight-binding models
               (1912.01509 Table 1; 2210.05753 Eqs. 1-8) across all 35 samples
-              of Lin-Fauque-Behnia (1508.07812 Table S1).
+              of Lin-Fauque-Behnia (1508.07812 Table S1), including full
+              inter-band impurity lifetime ratio 1:x:x sensitivity sweep
+              (x = 0.03..100 on N=36 and N=48 meshes), exact x_crit, and
+              thermal band populations (assuming T-independent tau_i).
   - Pillar 2: Full-quantum 2TO solution across all 5 observables:
               (a) Exact closed-form equipartition Wiedemann-Franz theorem and
-                  energy-relaxation rate (plus prefactor audit of 2604.19037);
+                  energy-relaxation rate, plus first-principles audit of
+                  Covey & Maslov (arXiv:2604.19037 MT Eqs. 5-14; SM Eqs. 3-151),
+                  Allen (1987) DA cross-check, and BG-limit alpha=79.1 check;
               (b) Exact finite-(T/E_F) (arbitrary degeneracy) quantum 2TO DC
                   resistivity with physical w0(n,T);
               (c) Exact closed-form damped-TO1 (gamma_TO > 0) low-T T^4 rate
@@ -21,12 +27,13 @@ convergence test, and parameter-sensitivity table reported in SOLUTION.md:
               (e) Convention-independent canonical coupling gamma_n^{2TO}
                   transport-SC-hardening triangle & exact 3D BZ pairing integral.
   - Pillar 3: Parameter-free transport audit of ab initio generalized Rashba
-              1-TO coupling (2210.05753) and measured LO1/LO2/LO3 Frohlich
-              scattering (1903.08394; audit of 2110.03710).
+              1-TO coupling (2210.05753) and Toyozawa-Frohlich LO1/LO2/LO3
+              scattering (1903.08394 Appendix; audit of 2110.03710).
   - Pillar 4: Exact algebraic lattice-reactance & multiband-Drude extended-Drude
               inversion theorems (Theorems A, B, C) and full 5-sample audit of
               the p=0.39-0.72 optical Gurzhi anomaly in 2402.18767 (using
-              strained STO/LSAT soft-mode data from 1511.04521).
+              strained STO/LSAT soft-mode data from 1511.04521), explicitly
+              reporting overshoots (60.7%-197.9%) and all p_el < 1 cases.
 """
 
 import time
@@ -59,7 +66,7 @@ def safe_x_over_sinh(z):
 
 
 # =============================================================================
-# PILLAR 1: NON-PERTURBATIVE KOHLER VARIATIONAL NO-GO BOUND
+# PILLAR 1: CONDITIONAL KOHLER VARIATIONAL UPPER BOUND
 # =============================================================================
 LFB_SAMPLES = [
     ("STO-d", 2.40e17, 0.85, 19.3,   5.87,    2.74e-3, 2142),
@@ -215,6 +222,22 @@ def build_bz_mesh(model_fn, N=48, mass_renorm=2.0):
     return KX, KY, KZ, W * vol_fac, evals, vx, vz
 
 
+def solve_mu_and_band_moments(KX, KZ, W, evals, vx, vz, n_target, T_K):
+    """Solve mu(n, T) once and return per-band moments for rapid exact 1:x:x sweeps."""
+    T_meV = T_K / MEV_TO_K
+    def n_of_mu(mu):
+        f = 1.0 / (np.exp(np.clip((evals - mu) / T_meV, -80.0, 80.0)) + 1.0)
+        return np.sum(W[..., None] * f) - n_target
+    mu = optimize.brentq(n_of_mu, -80.0, 200.0, xtol=1e-9)
+    f = 1.0 / (np.exp(np.clip((evals - mu) / T_meV, -80.0, 80.0)) + 1.0)
+    df = W[..., None] * f * (1.0 - f) / T_meV
+    v2_b = np.sum(df * vx**2, axis=(0, 1, 2))
+    k2_b = np.sum(df * (KX[..., None] ** 2), axis=(0, 1, 2))
+    kv_b = np.sum(df * KX[..., None] * vx, axis=(0, 1, 2))
+    n_b = np.sum(W[..., None] * f, axis=(0, 1, 2))
+    return mu, v2_b, k2_b, kv_b, n_b
+
+
 def eval_kohler(KX, KZ, W, evals, vx, vz, n_target, T_K, tau_mode="const", band_tau=(1.0, 1.0, 1.0)):
     T_meV = T_K / MEV_TO_K
     def n_of_mu(mu):
@@ -244,14 +267,16 @@ def eval_kohler(KX, KZ, W, evals, vx, vz, n_target, T_K, tau_mode="const", band_
 
 def run_pillar1():
     print("=" * 78)
-    print("PILLAR 1: NON-PERTURBATIVE KOHLER VARIATIONAL NO-GO BOUND (35 STO SAMPLES)")
+    print("PILLAR 1: CONDITIONAL KOHLER VARIATIONAL BOUND (35 STO SAMPLES)")
     print("=" * 78)
     # 1a. Verify Gamma splittings of Model A (1912.01509) and Model B (2210.05753)
     eA0 = bands_vel_GRF(np.array(0.0), np.array(0.0), np.array(0.0), 2.0)[0]
     eB0_raw = bands_vel_GTBL(np.array(0.0), np.array(0.0), np.array(0.0), 1.0)[0]
+    eB0_ren = bands_vel_GTBL(np.array(0.0), np.array(0.0), np.array(0.0), 2.0)[0]
     assert np.allclose(eB0_raw - eB0_raw[0], [0.0, 9.00361, 36.69639], atol=1e-3)
-    print(f"Model A (1912.01509, m*/m_th=2) Gamma edges [meV]: {(eA0 - eA0[0]).round(3)}")
+    print(f"Model A (1912.01509, m*/m_th=2) Gamma edges [meV]: {(eA0 - eA0[0]).round(3)} (23.5 K, 182.8 K)")
     print(f"Model B (2210.05753, bare DFT)  Gamma edges [meV]: {(eB0_raw - eB0_raw[0]).round(3)} (exact Eqs. 16-18)")
+    print(f"Model B (2210.05753, m*/m_th=2) Gamma edges [meV]: {(eB0_ren - eB0_ren[0]).round(3)} (52.2 K, 212.9 K)")
 
     # 1b. Grid convergence check (N = 28, 40, 52) on Model A
     conv_vals = []
@@ -268,39 +293,54 @@ def run_pillar1():
     assert abs(conv_vals[1][3] - conv_vals[2][3]) / conv_vals[2][3] < 1e-3
     assert abs(conv_vals[1][4] - conv_vals[2][4]) / conv_vals[2][4] < 1e-2
 
-    # Production N=48 meshes for Models A and B
+    # Production N=48 meshes for Models A and B, plus N=36 on Model A to match reviewer mesh check
+    KX_A36, _, KZ_A36, W_A36, ev_A36, vx_A36, vz_A36 = build_bz_mesh(bands_vel_GRF, N=36)
     KX_A, KY_A, KZ_A, W_A, ev_A, vx_A, vz_A = build_bz_mesh(bands_vel_GRF, N=48)
     KX_B, KY_B, KZ_B, W_B, ev_B, vx_B, vz_B = build_bz_mesh(bands_vel_GTBL, N=48)
 
     # Umklapp energy thresholds
     eU_cub_A = bands_vel_GRF(np.array(np.pi / 2), np.array(0.0), np.array(0.0), 2.0)[0][0] - eA0[0]
     eU_afd_A = bands_vel_GRF(np.array(np.pi / 4), np.array(np.pi / 4), np.array(np.pi / 4), 2.0)[0][0] - eA0[0]
-    eB0_2 = bands_vel_GTBL(np.array(0.0), np.array(0.0), np.array(0.0), 2.0)[0][0]
+    eB0_2 = eB0_ren[0]
     eU_cub_B = bands_vel_GTBL(np.array(np.pi / 2), np.array(0.0), np.array(0.0), 2.0)[0][0] - eB0_2
-    eU_afd_B = bands_vel_GTBL(np.array(np.pi / 4), np.array(np.pi / 4), np.array(np.pi / 4), 2.0)[0][0] - eB0_2
     print(f"Umklapp thresholds (m*/m_th=2): Model A E(G_cub/4)={eU_cub_A:.2f} meV ({eU_cub_A*MEV_TO_K:.0f} K), "
           f"E(G_AFD/4)={eU_afd_A:.1f} meV; Model B E(G_cub/4)={eU_cub_B:.2f} meV ({eU_cub_B*MEV_TO_K:.0f} K)")
 
-    # Evaluate all 35 samples at T=40 K (using T_ref = max(4 K, 0.05*T_F) for smooth FS-resolved rho_0)
+    # 1c. Baseline constant-tau_i and Brooks-Herring evaluation (assuming T-independent tau_i)
     n_viol_const_A, n_viol_const_B, n_viol_BH, n_viol_1b = 0, 0, 0, 0
     max_viol = 0.0
     key_rows = []
+    # Precompute band moments for fast exact 1:x:x sweeps across all 35 samples
+    moments_A36, moments_A48, moments_B48 = [], [], []
     for ser, n_cm3, EF_exp, A_exp, r300, r2K, rrr in LFB_SAMPLES:
         TF_K = EF_exp * MEV_TO_K
         T_ref = max(4.0, 0.05 * TF_K)
         ratio_exp = 1.0 + A_exp * (40.0**2 - 4.0) / (r2K * 1e6)
 
-        muA_ref, _, _, r0A_c, _ = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, T_ref, "const")
-        _, RxA40, RzA40, _, rhA40_c = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, 40.0, "const")
-        R0_A_c = rhA40_c / r0A_c
+        mA36_ref = solve_mu_and_band_moments(KX_A36, KZ_A36, W_A36, ev_A36, vx_A36, vz_A36, n_cm3, T_ref)
+        mA36_40  = solve_mu_and_band_moments(KX_A36, KZ_A36, W_A36, ev_A36, vx_A36, vz_A36, n_cm3, 40.0)
+        moments_A36.append((n_cm3, ratio_exp, mA36_ref, mA36_40))
+
+        mA_ref = solve_mu_and_band_moments(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, T_ref)
+        mA_40  = solve_mu_and_band_moments(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, 40.0)
+        moments_A48.append((n_cm3, ratio_exp, mA_ref, mA_40))
+
+        mB_ref = solve_mu_and_band_moments(KX_B, KZ_B, W_B, ev_B, vx_B, vz_B, n_cm3, T_ref)
+        mB_40  = solve_mu_and_band_moments(KX_B, KZ_B, W_B, ev_B, vx_B, vz_B, n_cm3, 40.0)
+        moments_B48.append((n_cm3, ratio_exp, mB_ref, mB_40))
+
+        muA_ref = mA_ref[0]
+        r0A_c = 1.0 / np.sum(mA_ref[1])
+        RxA40 = np.sum(mA_40[1]) * np.sum(mA_40[2]) / (np.sum(mA_40[3]) ** 2)
+        R0_A_c = (np.sum(mA_40[2]) / (np.sum(mA_40[3]) ** 2)) / r0A_c
 
         _, _, _, r0A_bh, _ = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, T_ref, "BH")
         _, RxA40_bh, _, _, rhA40_bh = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, 40.0, "BH")
         R0_A_bh = rhA40_bh / r0A_bh
 
-        _, _, _, r0B_c, _ = eval_kohler(KX_B, KZ_B, W_B, ev_B, vx_B, vz_B, n_cm3, T_ref, "const")
-        _, RxB40, _, _, rhB40_c = eval_kohler(KX_B, KZ_B, W_B, ev_B, vx_B, vz_B, n_cm3, 40.0, "const")
-        R0_B_c = rhB40_c / r0B_c
+        r0B_c = 1.0 / np.sum(mB_ref[1])
+        RxB40 = np.sum(mB_40[1]) * np.sum(mB_40[2]) / (np.sum(mB_40[3]) ** 2)
+        R0_B_c = (np.sum(mB_40[2]) / (np.sum(mB_40[3]) ** 2)) / r0B_c
 
         mask_fs = ev_A[..., 0] <= muA_ref
         kmax_fs = np.max(np.sqrt(KX_A[mask_fs]**2 + KY_A[mask_fs]**2 + KZ_A[mask_fs]**2)) if np.any(mask_fs) else 0.0
@@ -319,18 +359,81 @@ def run_pillar1():
         if n_cm3 in (2.40e17, 4.10e17, 8.30e17, 1.17e18, 1.60e18, 6.20e18, 3.98e19, 1.88e20):
             key_rows.append((ser, n_cm3, TF_K, k_ratio_afd, ratio_exp, RxA40, R0_A_c, R0_A_bh, RxA40_bh, RxB40, viol_A))
 
-    print("\nRepresentative samples at T = 40 K (within observed T^2 window for all 35 crystals):")
+    print("\nRepresentative samples at T = 40 K (T-independent tau_i; constant & Brooks-Herring):")
     print(f"{'Ser':5s} {'n(cm^-3)':>9s} {'TF(K)':>6s} {'kF/U_AFD':>8s} | {'exp':>6s} | {'A:Rm':>6s} {'A:R0':>6s} {'A:R0BH':>6s} {'A:RmBH':>6s} | {'B:Rm':>6s} | {'Viol':>6s}")
     for row in key_rows:
         print(f"{row[0]:5s} {row[1]:9.2e} {row[2]:6.1f} {row[3]:8.3f} | {row[4]:6.2f} | {row[5]:6.3f} {row[6]:6.3f} {row[7]:6.3f} {row[8]:6.3f} | {row[9]:6.3f} | {row[10]:5.2f}x")
-    print(f"Violations at T=40K: {n_viol_1b}/8 single-band samples; {n_viol_const_A}/35 (Model A const tau_i), "
-          f"{n_viol_const_B}/35 (Model B const tau_i), {n_viol_BH}/35 (even unscreened BH R_max); peak={max_viol:.2f}x.")
-    assert n_viol_1b == 8
-    assert n_viol_const_A >= 21 and n_viol_const_B >= 21 and n_viol_BH >= 20
-    assert max_viol > 10.0
+    print(f"Constant-tau_i violations at T=40K: {n_viol_1b}/8 (T=0 single-band); {n_viol_const_A}/35 (Model A), "
+          f"{n_viol_const_B}/35 (Model B), {n_viol_BH}/35 (unscreened BH R_max); peak={max_viol:.2f}x.")
+    assert n_viol_1b == 8 and n_viol_const_A == 21 and n_viol_const_B == 21 and n_viol_BH == 20
 
-    # Strictly degenerate regime (T <= T_F) & Baber tau_2/tau_1 = 3 sensitivity
-    print("\nStrictly degenerate regime (T <= T_F) & Baber (tau_2/tau_1 = 3) sensitivity:")
+    # 1d. Inter-band impurity lifetime ratio 1:x:x sensitivity sweep (Request 1!)
+    def eval_ratio_bound(m_ref, m_40, x):
+        tau = np.array([1.0, x, x])
+        sig0_ref = np.sum(m_ref[1] * tau)
+        sig0_40 = np.sum(m_40[1] * tau)
+        num_40 = np.sum(m_40[2] / tau)
+        den_40 = np.sum(m_40[3])
+        Rm = sig0_40 * num_40 / (den_40 ** 2)
+        R0 = sig0_ref * num_40 / (den_40 ** 2)
+        return Rm, R0
+
+    # Cross-check cached moment formula against direct eval_kohler at x=10
+    _, Rx_dir, _, _, rh_dir = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, 1.60e18, 40.0, "band", (1.0, 10.0, 10.0))
+    _, _, _, r0_dir, _ = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, 1.60e18, 4.0, "band", (1.0, 10.0, 10.0))
+    Rm_c, R0_c = eval_ratio_bound(moments_A48[23][2], moments_A48[23][3], 10.0)
+    assert abs(Rm_c - Rx_dir) < 1e-12 and abs(R0_c - rh_dir / r0_dir) < 1e-12
+
+    print("\nInter-band impurity lifetime ratio 1:x:x sweep at T = 40 K (max(R_max, R_0), T-independent tau_i):")
+    x_grid = (0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0)
+    print(f"{'x=tau2,3/tau1':>13s} | {'A(N=36) all/1b':>15s} | {'A(N=48) all/1b (peak)':>22s} | {'B(N=48) all/1b (peak)':>22s}")
+    counts_A36, counts_A48, counts_B48 = {}, {}, {}
+    for x in x_grid:
+        cA36 = [0, 0]
+        cA48 = [0, 0, 0.0]
+        cB48 = [0, 0, 0.0]
+        for (n_c, rexp, mr, m40) in moments_A36:
+            if rexp > max(eval_ratio_bound(mr, m40, x)):
+                cA36[0] += 1
+                if n_c <= 1.2e18: cA36[1] += 1
+        for (n_c, rexp, mr, m40) in moments_A48:
+            v = rexp / max(eval_ratio_bound(mr, m40, x))
+            if v > 1.0:
+                cA48[0] += 1
+                if n_c <= 1.2e18: cA48[1] += 1
+            cA48[2] = max(cA48[2], v)
+        for (n_c, rexp, mr, m40) in moments_B48:
+            v = rexp / max(eval_ratio_bound(mr, m40, x))
+            if v > 1.0:
+                cB48[0] += 1
+                if n_c <= 1.2e18: cB48[1] += 1
+            cB48[2] = max(cB48[2], v)
+        counts_A36[x] = tuple(cA36)
+        counts_A48[x] = (cA48[0], cA48[1])
+        counts_B48[x] = (cB48[0], cB48[1])
+        print(f"{x:13.2f} | {cA36[0]:2d}/35 ({cA36[1]}/8 1b) | {cA48[0]:2d}/35 ({cA48[1]}/8, {cA48[2]:5.2f}x) | {cB48[0]:2d}/35 ({cB48[1]}/8, {cB48[2]:5.2f}x)")
+
+    # Assert exact reproduction of reviewer's sensitivity check on both N=36 and N=48
+    assert [counts_A36[x][0] for x in (1.0, 3.0, 10.0, 30.0, 100.0)] == [21, 18, 11, 1, 0]
+    assert [counts_A36[x][1] for x in (1.0, 3.0, 10.0, 30.0, 100.0)] == [8, 8, 7, 0, 0]
+    assert [counts_A48[x][0] for x in (1.0, 3.0, 10.0, 30.0, 100.0)] == [21, 18, 11, 1, 0]
+    assert [counts_A48[x][1] for x in (1.0, 3.0, 10.0, 30.0, 100.0)] == [8, 8, 7, 0, 0]
+
+    # Exact critical lifetime contrast x_crit where violations vanish at T = 40 K
+    for label, moms in [("Model A (N=48)", moments_A48), ("Model B (N=48)", moments_B48)]:
+        xc_all = max(
+            optimize.brentq(lambda x: rexp - max(eval_ratio_bound(mr, m40, x)), 1.0, 100.0)
+            for (_, rexp, mr, m40) in moms if rexp > max(eval_ratio_bound(mr, m40, 1.0))
+        )
+        xc_1b = max(
+            optimize.brentq(lambda x: rexp - max(eval_ratio_bound(mr, m40, x)), 1.0, 100.0)
+            for (nc, rexp, mr, m40) in moms if nc <= 1.2e18 and rexp > max(eval_ratio_bound(mr, m40, 1.0))
+        )
+        print(f"  {label}: violations vanish above x_crit = {xc_all:.2f} (all 35; NbSTO 1.60e18), "
+              f"x_crit = {xc_1b:.2f} (8 T=0 single-band samples).")
+
+    # Thermal band populations at T=40 K and T=T_F explaining why x>1 relaxes T=0 single-band bounds
+    print("\nThermal band-2/3 occupation & strictly degenerate (T <= T_F) sensitivity:")
     for ser, n_cm3, EF_exp, A_exp, r2K in [
         ("STO-d", 4.10e17, 1.14, 10.0,  1.21e-3),
         ("STO-d", 8.30e17, 1.77, 4.45,  5.68e-4),
@@ -342,11 +445,23 @@ def run_pillar1():
         TF_K = EF_exp * MEV_TO_K
         T_deg = min(TF_K, 50.0)
         ratio_deg = 1.0 + A_exp * (T_deg**2 - 4.0) / (r2K * 1e6)
-        _, RxA, _, _, _ = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, T_deg, "const")
-        _, RxB, _, _, _ = eval_kohler(KX_B, KZ_B, W_B, ev_B, vx_B, vz_B, n_cm3, T_deg, "const")
-        _, RxBaber, _, _, _ = eval_kohler(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, T_deg, "band", (1.0, 3.0, 3.0))
-        print(f"  {ser:5s} n={n_cm3:.2e} T={T_deg:4.1f}K: exp={ratio_deg:5.2f} | A:Rm={RxA:.3f}, B:Rm={RxB:.3f}, Baber(3x)={RxBaber:.3f}")
+        mA_d = solve_mu_and_band_moments(KX_A, KZ_A, W_A, ev_A, vx_A, vz_A, n_cm3, T_deg)
+        mB_d = solve_mu_and_band_moments(KX_B, KZ_B, W_B, ev_B, vx_B, vz_B, n_cm3, T_deg)
+        RxA = eval_ratio_bound(mA_d, mA_d, 1.0)[0]
+        RxB = eval_ratio_bound(mB_d, mB_d, 1.0)[0]
+        RxA3 = eval_ratio_bound(mA_d, mA_d, 3.0)[0]
+        RxB10 = eval_ratio_bound(mB_d, mB_d, 10.0)[0]
+        f2A = mA_d[4][1] / np.sum(mA_d[4])
+        f2B = mB_d[4][1] / np.sum(mB_d[4])
+        print(f"  {ser:5s} n={n_cm3:.2e} T={T_deg:4.1f}K: exp={ratio_deg:5.2f} | "
+              f"A:Rm(1x)={RxA:.3f}, Rm(3x)={RxA3:.3f} (n2/n={100*f2A:4.1f}%) | "
+              f"B:Rm(1x)={RxB:.3f}, Rm(10x)={RxB10:.3f} (n2/n={100*f2B:4.1f}%)")
         assert ratio_deg > RxA and ratio_deg > RxB
+    # Report 40 K band-2 thermal population for T=0 single-band sample n=4.10e17
+    f2_41_A40 = moments_A48[2][3][4][1] / np.sum(moments_A48[2][3][4])
+    f2_41_B40 = moments_B48[2][3][4][1] / np.sum(moments_B48[2][3][4])
+    print(f"  At T=40K, n=4.10e17 cm^-3 (T=0 single-band): thermal band-2 fraction n2/n = "
+          f"{100*f2_41_A40:.1f}% (Model A) and {100*f2_41_B40:.1f}% (Model B).")
 
 
 # =============================================================================
@@ -396,6 +511,47 @@ def exact_2to_rates_deg(z_BG, eta, Nx=36, Nm=20, Np=70):
         I_vert += wx_arr[ix] * x * (3.0 * z_BG**2 / (4.0 * np.pi**2)) * val_v
     pref = 1.0 / (np.pi**2 * z_BG**3)
     return pref * I_el, pref * I_th, pref * I_vert
+
+
+def eval_cm_eq142_spheroidal(z_BG, pol_mode="true", Nx=40, Nm=26, Np=70):
+    """Evaluate Covey & Maslov SM Eq. (142) integral J_+, J_- directly in prolate spheroidal coords."""
+    gx, wx = np.polynomial.legendre.leggauss(Nx)
+    x_arr, wx_arr = 0.5 * z_BG * (gx + 1.0), 0.5 * z_BG * wx
+    gm, wm = np.polynomial.legendre.leggauss(Nm)
+    gp, wp = np.polynomial.legendre.leggauss(Np)
+    Jp, Jm = 0.0, 0.0
+    for ix, x in enumerate(x_arr):
+        m = 0.5 * x * gm[:, None]
+        wm_s = 0.5 * x * wm[:, None]
+        vmin, vmax = np.log(1e-9 * max(x, 1e-6)), np.log(45.0 + x)
+        v = 0.5 * (vmax - vmin) * gp[None, :] + 0.5 * (vmax + vmin)
+        wv = 0.5 * (vmax - vmin) * wp[None, :]
+        dp = np.exp(v)
+        p = 0.5 * x + dp
+        y, r = p + m, p - m
+        if pol_mode == "true":
+            c12 = (x**2 - 2.0 * (p**2 + m**2)) / (2.0 * y * r)
+            pol = 1.0 + c12**2
+        else:
+            txy = (x**2 + 4.0 * p * m) / (2.0 * x * y)
+            pol = 1.0 + txy**2
+
+        def bfac(a, b, w):
+            aw = np.maximum(w, 1e-30)
+            a_s = np.where(a > 1e-6, a, 1.0)
+            b_s = np.where(b > 1e-6, b, 1.0)
+            w_s = np.where(aw > 1e-6, aw, 1.0)
+            fa = np.where(a > 1e-6, 1.0 / (-np.expm1(-a_s)), 1.0 / np.maximum(a, 1e-30))
+            fb = np.where(b > 1e-6, 1.0 / (-np.expm1(-b_s)), 1.0 / np.maximum(b, 1e-30))
+            fw = np.where(aw > 1e-6, aw / (-np.expm1(-w_s)), 1.0 + 0.5 * aw)
+            return np.exp(-0.5 * (a + b + aw)) * fa * fb * fw * aw**2
+
+        tp = bfac(y, r, 2.0 * p)
+        tm = bfac(y, r, 2.0 * np.abs(m))
+        w2 = wm_s * wv * 2.0 * dp
+        Jp += wx_arr[ix] * np.sum(w2 * pol * tp)
+        Jm += wx_arr[ix] * np.sum(w2 * pol * tm)
+    return Jp, Jm
 
 
 def exact_2to_nondeg_R_el(n_cm3, mr, T_K, w0_K, Nx=24, Nm=14, Np=44):
@@ -563,7 +719,7 @@ def run_pillar2():
     print("PILLAR 2: EXACT FULL-QUANTUM 2TO SOLUTION & TRANSPORT-SC-HARDENING TRIANGLE")
     print("=" * 78)
 
-    # 2a. Exact equipartition Wiedemann-Franz & energy-relaxation theorems
+    # 2a. Exact equipartition Wiedemann-Franz & energy-relaxation theorems + 2604.19037 audit
     J_eq_num, _ = integrate.quad(lambda p: p**3 / (np.sinh(0.5 * p) ** 2 * np.sinh(p)), 0.0, 60.0, epsabs=1e-13, epsrel=1e-13)
     J_eq_exact = 2.0 * np.pi**2 - np.pi**4 / 8.0
     c_vert = 6.0 / np.pi**2 - 3.0 / 8.0
@@ -576,13 +732,38 @@ def run_pillar2():
     alpha_KMY = r_el_bg * np.pi**2 * 40.0**3
     c_E_BG = r_v_bg * 40.0
     c_WF_BG = (r_th_bg / r_el_bg) / 40.0**2
-    beta_CM = J_eq_exact / 8.0
+
+    # Direct check of Covey & Maslov (arXiv:2604.19037) actual equations:
+    # MT Eq. (13) / SM Eq. (151): 4*beta/pi^4, where beta = int_0^inf y^3 e^{2y}/((e^y-1)^2(e^{2y}-1)) dy = J_eq/8
+    beta_CM, _ = integrate.quad(lambda y: y**3 * np.exp(2.0 * y) / ((np.exp(y) - 1.0) ** 2 * (np.exp(2.0 * y) - 1.0)), 0.0, 50.0, epsabs=1e-13, epsrel=1e-13)
+    assert abs(beta_CM - J_eq_exact / 8.0) < 1e-13
     cm_coeff = 4.0 * beta_CM / np.pi**4
     assert abs(c_vert / cm_coeff - 6.0) < 1e-12
+
+    # Verify exact step-by-step error chain in 2604.19037 + BG-limit alpha = 79.1 reproduction
+    Jp_tr, Jm_tr = eval_cm_eq142_spheroidal(45.0, "true")
+    Jp_cm, Jm_cm = eval_cm_eq142_spheroidal(45.0, "cm_txy")
+    c_BG_exact = (3.0 / (2.0 * np.pi**4)) * (Jp_tr + Jm_tr)
+    alpha_CM_repro = Jp_cm - Jm_cm  # SM Eq. (142) as written (1+t_{x,y}^2 and negative Omega_- term)
+    assert abs(alpha_CM_repro - 79.06) < 0.1
+    assert abs(c_BG_exact - c_E_BG) / c_E_BG < 1e-3
+    # Verify single-phonon DA Allen (1987) benchmark showing same n = E_F m k_F/(3 pi^2) factor-of-2 error in SM Eq. (17)->(19),(24)
+    m_t, kF_t, D_t, rho_t, s_t = 1.3, 0.7, 2.1, 3.4, 0.5
+    EF_t, n_t, TBG_t, EDA_t = kF_t**2 / (2.0 * m_t), kF_t**3 / (3.0 * np.pi**2), 2.0 * s_t * kF_t, rho_t * s_t**3 / (m_t * D_t**2)
+    da_from_SM16 = (D_t**2 * s_t**2 * m_t**2 * EF_t / (2.0 * np.pi**5 * rho_t * n_t)) * ((2.0 * kF_t) ** 4 / (4.0 * s_t**2))
+    da_exact_Allen = (3.0 / (8.0 * np.pi**3)) * TBG_t**3 / EDA_t
+    da_CM_SM24 = (3.0 / (4.0 * np.pi**3)) * TBG_t**3 / EDA_t
+    assert abs(da_from_SM16 - da_exact_Allen) < 1e-12
+    assert abs(da_CM_SM24 / da_exact_Allen - 2.0) < 1e-12
+
     print(f"Exact J_eq = 2*pi^2 - pi^4/8 = {J_eq_exact:.12f} (quad diff {abs(J_eq_num - J_eq_exact):.1e})")
     print(f"Exact equipartition WF coeff:    c_WF   = 4/pi^2 - 1/4 = {c_WF:.8f} (num z=1e-3: {(r_th_sm/r_el_sm-1)/1e-3:.6f})")
     print(f"Exact equipartition ERR coeff:   c_vert = 6/pi^2 - 3/8 = {c_vert:.8f} (num z=1e-3: {r_v_sm/1e-3:.6f})")
-    print(f"Covey-Maslov (2604.19037) audit: 4*beta/pi^4 = {cm_coeff:.8f} == c_vert / {c_vert/cm_coeff:.6f} (exact factor of 6!)")
+    print(f"Covey-Maslov (2604.19037 MT Eq. 13 / SM Eq. 151): beta = J_eq/8 = {beta_CM:.8f}, 4*beta/pi^4 = {cm_coeff:.8f} == c_vert / {c_vert/cm_coeff:.6f}")
+    print(f"  Error chain: SM(130)->(131)[x2] * SM(139)->(140)[x1/2] * SM(140)->(142)[x2, n=EF*m*kF/(3pi^2)] * SM(142)[x2/3, 1+t^2] * SM(142)->(150)[x1/8, (2y)^3] = 1/6")
+    print(f"  DA Allen (1987) cross-check: SM(16) = Allen = 3/(8pi^3)={da_exact_Allen:.6f}, while SM(24) = 3/(4pi^3)={da_CM_SM24:.6f} (2.000x via same n error)")
+    print(f"  BG limit (MT Eq. 12 / SM Eq. 147): CM SM(142) as written gives J_+-J_- = {Jp_cm:.2f}-{Jm_cm:.2f} = {alpha_CM_repro:.2f} (CM quotes 79.1; 3*alpha/pi^4={3*alpha_CM_repro/np.pi**4:.4f})")
+    print(f"  Exact BG limit: (3/2pi^4)*(J_++J_-) = (3/2pi^4)*({Jp_tr:.2f}+{Jm_tr:.2f}) = {c_BG_exact:.4f} (Zyuzin 2611.11225: 19.5/(2pi^2/3) = {19.5/(2*np.pi**2/3):.4f})")
     print(f"Exact BG limits (z=40): alpha_KMY = {alpha_KMY:.2f}, c_E_BG = {c_E_BG:.4f}, (L0/L)/z^2 = {c_WF_BG:.5f}")
 
     # 2b. Exact finite-(T/E_F) nondegenerate quantum 2TO DC resistivity across STO
@@ -619,7 +800,6 @@ def run_pillar2():
     W1, W2 = np.meshgrid(ws, ws, indexing="ij")
     I_freq_num = np.sum(W1 * W2 * 0.5 * safe_x_over_sinh(V1) * safe_x_over_sinh(V2) * safe_x_over_sinh(V1 + V2))
     assert abs(I_freq_num - np.pi**4 / 15.0) < 1e-12
-    # Independent direct spectral integration at w0 = 100 T, gam = 0.05 T
     w0_d, gam_d = 100.0, 0.05
     A1v = (1.0 / np.pi) * gam_d / ((V1**2 - w0_d**2) ** 2 + (V1 * gam_d) ** 2)
     A2v = (1.0 / np.pi) * gam_d / ((V2**2 - w0_d**2) ** 2 + (V2 * gam_d) ** 2)
@@ -638,7 +818,6 @@ def run_pillar2():
     g_w2000 = gamma_opt_2to_T0(2000.0, 0.0, Nx=36, Nm=24)
     assert abs(g_w05 / 0.5**5 - C_opt_exact) / C_opt_exact < 1e-4
     assert abs(g_w2000 / 2000.0 - 1.0 / (4.0 * np.pi**2)) / (1.0 / (4.0 * np.pi**2)) < 2e-3
-    # DC consistency of finite-T HA formula
     r_dc_chk, _, _ = exact_2to_rates_deg(1.0, 0.5, Nx=24, Nm=14, Np=44)
     g_ha_0 = gamma_opt_2to_finiteT(0.0, 1.0, 0.5)
     assert abs(g_ha_0 - r_dc_chk) / r_dc_chk < 1e-5
@@ -704,7 +883,6 @@ def run_pillar2():
         l_18_f = (TBG_18 / (2.0 * np.pi**3 * E0_18)) * L_flat20_1
         l_4e19_f = (TBG_4e19 / (2.0 * np.pi**3 * E0_4e19)) * L_flat20_2
         print(f"{name:28s} | {gn:20.2e} | {E0_18:11.1f} | {l_18_s:13.4f} | {l_18_f:14.4f} | {l_4e19_f:14.4f}")
-    # Verify exact KMY formula: g2 = 0.60 a0^3 gives 191.9 K (KMY's E0 = 209 K corresponds to g2 = 0.575 a0^3, rounded to 0.6)
     assert abs(E0_from_gamma(entries[2][1], 1.8) - 191.9) < 0.5
     assert abs(E0_from_gamma(0.575 * a0_cm**3 * OMEGA0_MEV**2 / (2.0 * np.pi), 1.8) - 209.0) < 0.5
 
@@ -801,9 +979,19 @@ def run_pillar3():
             print(f"{label:13s} {T:4.0f} | {r_ex/rho_exp:12.5f} {alpha:9.2f} | {r_ub/rho_exp:12.5f} | {r_sl/rho_exp:10.5f}")
             assert r_ex / rho_exp < 0.07
 
-    # 3d. Measured LO1/LO2/LO3 Frohlich upper bound (1903.08394 Table I)
+    # 3d. Toyozawa-Frohlich LO1/LO2/LO3 benchmark (1903.08394 Appendix & 1912.01509 Table 1)
+    wT_lo = np.array([1.0, 21.7, 67.4])
+    wL_lo = np.array([21.3, 58.7, 98.1])
+    toyozawa_1 = []
+    for j in range(3):
+        deps_wL = EPS_INF * (2.0 * wL_lo[j]**2 / (wL_lo[j]**2 - wT_lo[j]**2)) * np.prod(
+            [(wL_lo[j]**2 - wL_lo[k]**2) / (wL_lo[j]**2 - wT_lo[k]**2) for k in range(3) if k != j]
+        )
+        w_SI = wL_lo[j] * 1e-3 * E_CHG / HBAR
+        toyozawa_1.append((E_CHG**2 / (4.0 * np.pi * EPS0 * HBAR)) * np.sqrt(1.0 * M0 / (2.0 * HBAR * w_SI)) * (2.0 / deps_wL))
+    print(f"\nToyozawa-Frohlich couplings (1903.08394 App., m_b=1.0 m0): {[round(float(a), 3) for a in toyozawa_1]} (conservative upper bound: [0.02, 0.48, 1.83])")
     LO_modes = ((21.3, 0.02), (58.7, 0.48), (98.1, 1.83))
-    print("\nMeasured LO1+LO2+LO3 Frohlich upper bound (1903.08394: alpha_LO1=0.02, LO2=0.48, LO3=1.83):")
+    print("Measured LO1+LO2+LO3 Frohlich upper bound (alpha_LO1=0.02, LO2=0.48, LO3=1.83):")
     for label, n_cm3, mr, EF_meV, A_exp in [
         ("STO-d  4.1e17", 4.10e17, 1.5, 1.14, 10.0),
         ("NbSTO 3.98e19", 3.98e19, 3.5, 10.28, 0.132),
@@ -891,15 +1079,15 @@ def run_pillar4():
     print(f"Theorem C (Combined): anal={bC_anal:.10f}, num={bC_num:.10f}, rel_err={abs(bC_anal-bC_num)/bC_anal:.2e}")
 
     # 4b. Full 5-sample sensitivity audit using Marsik 2016 (1511.04521) strained STO/LSAT soft mode
-    # (as-grown 82 nm & annealed 8.5 nm: w_0(10K) = 90-96 cm^-1 = 11.2-11.9 meV, gam = 20-35 cm^-1 = 2.5-4.3 meV;
-    #  partially relaxed: down to 9-10.5 meV)
+    lo_fracs, hi_fracs = [], []
+    n_overshoot, n_pel_lt1, n_pel_ge1 = 0, 0, 0
     for label, w_buf, K1, gam1 in [
         ("Marsik strained (w_buf=11.2meV=90cm^-1, K1=5.3e-20, gam=2.5meV)", 11.2, 5.3e-20, 2.5),
         ("Marsik strained + strong hardening (w_buf=11.2meV, K1=1.8e-19)", 11.2, 1.8e-19, 2.5),
         ("Mild strain relaxation (w_buf=10.5meV, K1=5.3e-20, gam=2.5meV)", 10.5, 5.3e-20, 2.5),
     ]:
         print(f"\n--- {label} ---")
-        print(f"{'Sample':9s} {'wTO1':>5s} {'eps_eff':>7s} | {'b_exp':>5s} {'b_lat0':>6s} {'b_fit':>6s} {'frac':>6s} | {'p_exp':>5s} {'p_el':>6s}")
+        print(f"{'Sample':9s} {'wTO1':>5s} {'eps_eff':>7s} | {'b_exp':>5s} {'b_lat0':>6s} {'b_fit':>6s} {'frac':>6s} | {'p_exp':>5s} {'p_el':>7s}")
         bf = {}
         for name, n_cm3, d_f, d_b, sig0, G0, wmax, b_exp, p_exp in SAMPLES_24:
             hwp = HBAR * np.sqrt(sig0 * (G0 * 1e-3 * E_CHG / HBAR) / EPS0) / (1e-3 * E_CHG)
@@ -919,11 +1107,31 @@ def run_pillar4():
             b_fit = np.sum((G_eff - G0) * ws**2) / np.sum(ws**4)
             bf[name] = b_fit
             frac = b_fit / b_exp
-            p_str = f"{p_exp / np.sqrt(1.0 - frac):6.3f}" if frac < 0.99 else " >=2.0"
+            if name in ("bLaSTO18", "NdSTO25", "LaSTO27"):
+                lo_fracs.append(100.0 * frac)
+            else:
+                hi_fracs.append(100.0 * frac)
+            if frac >= 1.0:
+                p_str = " oversh"
+                n_overshoot += 1
+            else:
+                p_el = p_exp / np.sqrt(1.0 - frac)
+                p_str = f"{p_el:7.3f}"
+                if p_el < 1.0:
+                    n_pel_lt1 += 1
+                else:
+                    n_pel_ge1 += 1
             print(f"{name:9s} {w1:5.2f} {eps0_eff:7.1f} | {b_exp:5.3f} {b0:6.4f} {b_fit:6.4f} {100*frac:5.1f}% | {p_exp:5.2f} {p_str}")
         jump = bf["LaSTO72"] - bf["bLaSTO73"]
         print(f"  Disorder jump Delta b (LaSTO72 - bLaSTO73) = {jump:+.4f} meV^-1 (exp = +0.0100 meV^-1)")
         assert jump > 0.0
+
+    print(f"\nOptics summary across all 15 sample-parameter cases:")
+    print(f"  bLaSTO18/NdSTO25/LaSTO27 fitted fraction of b_exp: {min(lo_fracs):.1f}% to {max(lo_fracs):.1f}% (4/9 cases overshoot b_exp)")
+    print(f"  LaSTO72/bLaSTO73 fitted fraction of b_exp:         {min(hi_fracs):.1f}% to {max(hi_fracs):.1f}%")
+    print(f"  Breakdown of 15 cases: {n_pel_lt1} stay at p_el < 1, {n_pel_ge1} yield finite p_el >= 1, {n_overshoot} overshoot b_exp (b_fit > b_exp).")
+    assert abs(min(lo_fracs) - 60.7) < 0.2 and abs(max(lo_fracs) - 197.9) < 0.2
+    assert n_pel_lt1 == 8 and n_pel_ge1 == 3 and n_overshoot == 4
 
     # 4c. Reproduce 120K turnover peak in bLaSTO18 near f ~ 1.95 THz (Fig. 3a of 2402.18767)
     fs = np.linspace(0.0, 2.2, 45)

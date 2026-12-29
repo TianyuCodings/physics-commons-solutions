@@ -49,27 +49,137 @@ Theorem 1b: YbB12 Thermal Hall Angle (Sato 2019 Fig. 4: |tan theta_H| < 0.005 up
   (m*, alpha, g_s, N_p)-independent bound at 10 T (TD=1.0K, B0=97.0T): |tan th_H| >= 0.162
 
 ==============================================================================
-THEOREM 2: MANY-BODY SPECTRAL GAP NO-GO & SAMANTA ET AL. (OCT 2026) AUDIT
+THEOREM 2: SPECTRAL-GAP HEAT-CAPACITY BOUNDS, LIKE-FOR-LIKE CHEN 2025
+           COMPARISON, SmB6 CHECKS & SAMANTA ET AL. (OCT 2026) AUDIT
 ==============================================================================
+2a. Exact gapped LK Matsubara / Bessel-Poisson / Fourier identities:
+  Max rel err: Matsubara vs Bessel-Poisson = 5.24e-12, -R_T^gap'' vs Fourier = 1.12e-14
 
-Exact 3D 2-band hybridization-gap model (Delta_I = 2.0 meV, half-gap = 1.0 meV = 11.60 K):
-  T = 0.8 K: total C_el/T = 1.3142e-03, osc p2p Delta C/T = 3.5408e-05 mJ mol^-1 K^-2
-  T = 1.2 K: total C_el/T = 7.2064e-02, osc p2p Delta C/T = 3.3576e-04 mJ mol^-1 K^-2
-  T = 1.5 K: total C_el/T = 3.2207e-01, osc p2p Delta C/T = 1.4872e-02 mJ mol^-1 K^-2
-  T = 2.0 K: total C_el/T = 1.2891e+00, osc p2p Delta C/T = 1.4241e-04 mJ mol^-1 K^-2
-  T = 3.0 K: total C_el/T = 4.1823e+00, osc p2p Delta C/T = 1.9395e-04 mJ mol^-1 K^-2
-  Ratio osc(1.5 K) / osc(0.8 K) = 420.0x (GROWS sharply with T; Chen 2025 decays monotonically from 0.8 K!)
-  Shortfall vs Chen 2025 (0.5 mJ mol^-1 K^-2 at 0.8 K): 14121x too small!
+2b. Direct l = 0 Landau-sum convergence check (B = 40.0 T, E_cut=40 vs 80 kT, l_pad=5 vs 30):
+  Delta_I=0.0 meV, T=0.8 K: C_el/T = 6.171287e+00 mJ/(mol K^2), rel_diff = 4.03e-15
+  Delta_I=0.0 meV, T=1.5 K: C_el/T = 5.963480e+00 mJ/(mol K^2), rel_diff = 3.87e-15
+  Delta_I=0.4 meV, T=0.8 K: C_el/T = 6.124643e+00 mJ/(mol K^2), rel_diff = 4.79e-15
+  Delta_I=0.4 meV, T=1.5 K: C_el/T = 7.099246e+00 mJ/(mol K^2), rel_diff = 3.25e-15
+  Delta_I=1.0 meV, T=0.8 K: C_el/T = 5.846413e-01 mJ/(mol K^2), rel_diff = 4.90e-14
+  Delta_I=1.0 meV, T=1.5 K: C_el/T = 4.186188e+00 mJ/(mol K^2), rel_diff = 5.52e-15
+  Delta_I=2.0 meV, T=0.8 K: C_el/T = 2.088025e-03 mJ/(mol K^2), rel_diff = 1.96e-13
+  Delta_I=2.0 meV, T=1.5 K: C_el/T = 4.115626e-01 mJ/(mol K^2), rel_diff = 6.27e-14
 
-Exact 3D 2-band hybridization-gap model (Delta_I = 1.0 meV, half-gap = 0.5 meV = 5.80 K):
-  T = 0.8 K: total C_el/T = 3.6571e-01, osc p2p Delta C/T = 2.9956e-02 mJ mol^-1 K^-2
-  T = 1.2 K: total C_el/T = 1.8686e+00, osc p2p Delta C/T = 3.2024e-02 mJ mol^-1 K^-2
-  T = 1.5 K: total C_el/T = 3.2999e+00, osc p2p Delta C/T = 1.5076e-01 mJ mol^-1 K^-2
-  T = 2.0 K: total C_el/T = 5.2168e+00, osc p2p Delta C/T = 1.6255e-02 mJ mol^-1 K^-2
-  T = 3.0 K: total C_el/T = 7.1277e+00, osc p2p Delta C/T = 1.0036e-02 mJ mol^-1 K^-2
-  Ratio osc(1.5 K) / osc(0.8 K) = 5.0x (GROWS sharply with T; Chen 2025 decays monotonically from 0.8 K!)
+2c. Fixed l = 0 3D 2-band hybridization-gap results over B in [38.9, 41.4] T:
+    (Comparing 26-pt grid, converged 101-pt grid, and exact analytical gapped LK)
 
-Audit of Samanta, Randeria & Banerjee (arXiv:2610.20734, Appendix E Eqs. E5 & E9):
+  Delta_I = 0.0 meV (half-gap = 0.00 meV = 0.00 K):
+    T = 0.8 K: mean C_el/T = 6.1643e+00 | p2p(26pt) = 6.3660e-01 | p2p(101pt) = 6.4450e-01 mJ/(mol K^2) [dir/LK=1.000000]
+    T = 1.2 K: mean C_el/T = 6.1689e+00 | p2p(26pt) = 7.6364e-01 | p2p(101pt) = 7.7555e-01 mJ/(mol K^2) [dir/LK=1.000000]
+    T = 1.5 K: mean C_el/T = 6.1629e+00 | p2p(26pt) = 6.3251e-01 | p2p(101pt) = 6.4083e-01 mJ/(mol K^2) [dir/LK=1.000000]
+    T = 2.0 K: mean C_el/T = 6.1537e+00 | p2p(26pt) = 3.2859e-01 | p2p(101pt) = 3.3339e-01 mJ/(mol K^2) [dir/LK=1.000001]
+    T = 3.0 K: mean C_el/T = 6.1450e+00 | p2p(26pt) = 5.5575e-02 | p2p(101pt) = 5.6432e-02 mJ/(mol K^2) [dir/LK=1.000004]
+    Ratio p2p(1.5 K) / p2p(0.8 K) = 0.99x (26pt) / 0.99x (101pt)
+
+  Delta_I = 0.4 meV (half-gap = 0.20 meV = 2.32 K):
+    T = 0.8 K: mean C_el/T = 5.9762e+00 | p2p(26pt) = 4.3511e-01 | p2p(101pt) = 4.4391e-01 mJ/(mol K^2) [dir/LK=1.000000]
+    T = 1.2 K: mean C_el/T = 7.1351e+00 | p2p(26pt) = 1.1534e-01 | p2p(101pt) = 1.1715e-01 mJ/(mol K^2) [dir/LK=1.000002]
+    T = 1.5 K: mean C_el/T = 7.1781e+00 | p2p(26pt) = 2.4567e-01 | p2p(101pt) = 2.4896e-01 mJ/(mol K^2) [dir/LK=1.000001]
+    T = 2.0 K: mean C_el/T = 6.9673e+00 | p2p(26pt) = 1.9106e-01 | p2p(101pt) = 1.9387e-01 mJ/(mol K^2) [dir/LK=1.000001]
+    T = 3.0 K: mean C_el/T = 6.6067e+00 | p2p(26pt) = 4.1313e-02 | p2p(101pt) = 4.1951e-02 mJ/(mol K^2) [dir/LK=1.000006]
+    Ratio p2p(1.5 K) / p2p(0.8 K) = 0.56x (26pt) / 0.56x (101pt)
+
+  Delta_I = 1.0 meV (half-gap = 0.50 meV = 5.80 K):
+    T = 0.8 K: mean C_el/T = 5.7478e-01 | p2p(26pt) = 3.0592e-02 | p2p(101pt) = 3.1047e-02 mJ/(mol K^2) [dir/LK=0.999999]
+    T = 1.2 K: mean C_el/T = 2.5906e+00 | p2p(26pt) = 3.1833e-02 | p2p(101pt) = 3.2327e-02 mJ/(mol K^2) [dir/LK=0.999997]
+    T = 1.5 K: mean C_el/T = 4.1841e+00 | p2p(26pt) = 7.4192e-03 | p2p(101pt) = 7.5559e-03 mJ/(mol K^2) [dir/LK=0.999980]
+    T = 2.0 K: mean C_el/T = 5.9839e+00 | p2p(26pt) = 1.6317e-02 | p2p(101pt) = 1.6563e-02 mJ/(mol K^2) [dir/LK=1.000013]
+    T = 3.0 K: mean C_el/T = 7.1277e+00 | p2p(26pt) = 1.0036e-02 | p2p(101pt) = 1.0192e-02 mJ/(mol K^2) [dir/LK=1.000026]
+    Ratio p2p(1.5 K) / p2p(0.8 K) = 0.24x (26pt) / 0.24x (101pt)
+    Shortfall vs Chen 2025 (0.5 at 0.8 K): 16.1x (101pt) / 16.3x (26pt); FALLS 4.11x (101pt) / 4.12x (26pt) from 0.8 K to 1.5 K
+
+  Delta_I = 2.0 meV (half-gap = 1.00 meV = 11.60 K):
+    T = 0.8 K: mean C_el/T = 2.0770e-03 | p2p(26pt) = 3.5053e-05 | p2p(101pt) = 3.5594e-05 mJ/(mol K^2) [dir/LK=0.999998]
+    T = 1.2 K: mean C_el/T = 9.9909e-02 | p2p(26pt) = 3.2840e-04 | p2p(101pt) = 3.3360e-04 mJ/(mol K^2) [dir/LK=0.999989]
+    T = 1.5 K: mean C_el/T = 4.1144e-01 | p2p(26pt) = 4.0114e-04 | p2p(101pt) = 4.0776e-04 mJ/(mol K^2) [dir/LK=0.999963]
+    T = 2.0 K: mean C_el/T = 1.4787e+00 | p2p(26pt) = 1.2719e-04 | p2p(101pt) = 1.2968e-04 mJ/(mol K^2) [dir/LK=0.999595]
+    T = 3.0 K: mean C_el/T = 4.1823e+00 | p2p(26pt) = 1.9395e-04 | p2p(101pt) = 1.9694e-04 mJ/(mol K^2) [dir/LK=1.000777]
+    Ratio p2p(1.5 K) / p2p(0.8 K) = 11.44x (26pt) / 11.46x (101pt)
+    Shortfall vs Chen 2025 (0.5 at 0.8 K): 14047x (101pt) / 14264x (26pt)
+
+2d. Justified YbB12 gap benchmarks at B = 40 T (Mizzi 2024, Xiang 2018-2022):
+  Mizzi Fig. 1c high-field transport E_a(40-44.5 T) = 6.1-8.3 K = 0.53-0.72 meV
+    => Full transport gap 2*E_a (Mizzi SI Eq. 198)  = 1.05-1.43 meV
+  Linear Zeeman closure (H_IM=46.5 T) of Mizzi main-text 2*Delta_0=16 meV: 2.24 meV at 40 T
+  Linear Zeeman closure (H_IM=46.5 T) of optical gap E_g=15 meV:           2.10 meV at 40 T
+
+  Critical gap thresholds at T = 0.8 K (vs Chen 2025 0.5 mJ mol^-1 K^-2):
+    3D Np=1 (TD=0.0 K): <50% (<0.25) for Delta_I > 0.60 meV; <10% (<0.05) for Delta_I > 0.92 meV
+    3D Np=1 (TD=0.3 K): <10% (<0.05) for Delta_I > 0.79 meV
+    2D (gamma=3.8, TD=0): <50% (<0.25) for Delta_I > 0.96 meV; <10% (<0.05) for Delta_I > 1.22 meV
+
+  Full gap dependence at T = 0.8 K across geometries & Dingle broadening [mJ mol^-1 K^-2]:
+  DI(meV) | 3D Np=1,TD=0 | 3D Np=1,TD=0.3 | 3D Np=6,TD=0 | 2D(g=3.8,TD=0) | T_pi(40T) K
+     0.00 |    6.445e-01 |      2.198e-01 |    3.867e+00 |      5.738e+00 |       0.662
+     0.20 |    2.801e-01 |      1.039e-01 |    1.681e+00 |      1.853e+00 |       0.856
+     0.35 |    4.537e-01 |      2.190e-01 |    2.722e+00 |      2.709e+00 |       1.029
+     0.40 |    4.439e-01 |      2.157e-01 |    2.663e+00 |      2.645e+00 |       1.082
+     0.53 |    3.273e-01 |      1.594e-01 |    1.964e+00 |      2.031e+00 |       1.210
+     0.60 |    2.520e-01 |      1.227e-01 |    1.512e+00 |      1.574e+00 |       1.273
+     0.72 |    1.462e-01 |      7.122e-02 |    8.773e-01 |      9.150e-01 |       1.376
+     0.80 |    9.693e-02 |      4.722e-02 |    5.816e-01 |      6.062e-01 |       1.441
+     1.00 |    3.105e-02 |      1.513e-02 |    1.863e-01 |      1.935e-01 |       1.591
+     1.05 |    2.293e-02 |      1.118e-02 |    1.376e-01 |      1.428e-01 |       1.627
+     1.20 |    8.939e-03 |      4.358e-03 |    5.363e-02 |      5.555e-02 |       1.729
+     1.50 |    1.217e-03 |      5.935e-04 |    7.302e-03 |      7.545e-03 |       1.916
+     2.00 |    3.559e-05 |      1.736e-05 |    2.136e-04 |      2.205e-04 |       2.194
+     2.24 |    6.146e-06 |      2.999e-06 |    3.687e-05 |      3.808e-05 |       2.316
+     4.00 |    8.430e-12 |      4.119e-12 |    5.058e-11 |      5.235e-11 |       3.063
+     8.00 |    8.684e-26 |      4.255e-26 |    5.210e-25 |      5.379e-25 |       4.303
+  Shortfall vs Chen 2025 (0.5 mJ mol^-1 K^-2 at 0.8 K) across justified gap range:
+    DI = 1.00 meV: 3D Np=1 shortfall = 1.610e+01x | 2D (gamma=3.8) shortfall = 2.584e+00x
+    DI = 1.05 meV: 3D Np=1 shortfall = 2.181e+01x | 2D (gamma=3.8) shortfall = 3.502e+00x
+    DI = 1.50 meV: 3D Np=1 shortfall = 4.109e+02x | 2D (gamma=3.8) shortfall = 6.627e+01x
+    DI = 2.00 meV: 3D Np=1 shortfall = 1.405e+04x | 2D (gamma=3.8) shortfall = 2.268e+03x
+    DI = 2.24 meV: 3D Np=1 shortfall = 8.136e+04x | 2D (gamma=3.8) shortfall = 1.313e+04x
+    DI = 8.00 meV: 3D Np=1 shortfall = 5.758e+24x | 2D (gamma=3.8) shortfall = 9.295e+23x
+
+2e. Heavy-f band mass asymmetry r = m_c/m_f < 1 (fixed m_c = 6.6 m_e, T = 0.8 K, B in [38.9, 41.4] T):
+  r = 1.0 (m_f= 6.6 m_e): DI=0.4: p2p=4.35e-01 (mean=5.98e+00) | DI=1.0: p2p=3.06e-02 (mean=5.75e-01) | DI=2.0: p2p=3.51e-05 (mean=2.08e-03)
+  r = 0.5 (m_f=13.2 m_e): DI=0.4: p2p=1.56e-01 (mean=8.97e+00) | DI=1.0: p2p=8.60e-05 (mean=8.63e-01) | DI=2.0: p2p=2.79e-06 (mean=3.12e-03)
+  r = 0.2 (m_f=33.0 m_e): DI=0.4: p2p=9.21e-02 (mean=1.79e+01) | DI=1.0: p2p=1.95e-04 (mean=1.72e+00) | DI=2.0: p2p=3.81e-09 (mean=6.20e-03)
+  r = 0.1 (m_f=66.0 m_e): DI=0.4: p2p=1.46e-02 (mean=3.28e+01) | DI=1.0: p2p=5.48e-06 (mean=3.13e+00) | DI=2.0: p2p=6.96e-10 (mean=1.11e-02)
+
+2f. Like-for-like comparison across ALL 9 temperatures of Chen et al. (2025) Fig. 3(a):
+    (Fundamental 2*A_1(670 T) over [37.0, 41.4] T [mJ mol^-1 K^-2] and normalized A(T)/A(0.8 K))
+  T(K) | Chen_2A1(norm)  | Gapless,TD=0(norm) | Gapless,TD=0.3(norm) | DI=0.4(norm)    | DI=1.0(norm)     | DI=2.0(norm)
+  0.80 | 0.550 ( 1.00x) | 0.412 ( 1.00x)     | 0.190 ( 1.00x)       | 0.348 ( 1.00x) | 2.42e-02 (1.00x) | 2.60e-05 ( 1.00x)
+  0.93 | 0.546 ( 0.99x) | 0.594 ( 1.44x)     | 0.277 ( 1.46x)       | 0.165 ( 0.47x) | 3.02e-02 (1.25x) | 7.89e-05 ( 3.03x)
+  1.30 | 0.355 ( 0.64x) | 0.639 ( 1.55x)     | 0.303 ( 1.60x)       | 0.166 ( 0.48x) | 1.72e-02 (0.71x) | 2.63e-04 (10.09x)
+  1.45 | 0.315 ( 0.57x) | 0.564 ( 1.37x)     | 0.267 ( 1.41x)       | 0.205 ( 0.59x) | 7.35e-03 (0.30x) | 2.74e-04 (10.53x)
+  1.80 | 0.309 ( 0.56x) | 0.361 ( 0.88x)     | 0.172 ( 0.91x)       | 0.188 ( 0.54x) | 9.05e-03 (0.37x) | 1.65e-04 ( 6.33x)
+  2.20 | 0.211 ( 0.38x) | 0.188 ( 0.46x)     | 0.090 ( 0.47x)       | 0.118 ( 0.34x) | 1.39e-02 (0.57x) | 7.01e-06 ( 0.27x)
+  2.40 | 0.116 ( 0.21x) | 0.131 ( 0.32x)     | 0.063 ( 0.33x)       | 0.087 ( 0.25x) | 1.31e-02 (0.54x) | 6.76e-05 ( 2.60x)
+  2.67 | 0.064 ( 0.12x) | 0.079 ( 0.19x)     | 0.038 ( 0.20x)       | 0.055 ( 0.16x) | 1.06e-02 (0.44x) | 1.15e-04 ( 4.44x)
+  3.00 | 0.050 ( 0.09x) | 0.041 ( 0.10x)     | 0.020 ( 0.10x)       | 0.030 ( 0.09x) | 7.22e-03 (0.30x) | 1.31e-04 ( 5.03x)
+
+2g. Explicit SmB6 gapped two-band calculations (addressing LaBarre 2022 C_V and Tan 2015 torque):
+  LaBarre Fig. 5b (16 T, 0.58 K, m*=4.7 m_e) (hwc=0.394 meV, obs C_semi=0.2 mJ/(mol K)):
+    Delta_I = 0.0 meV: C_semi = 6.162e-02 mJ/(mol K) (shortfall: 3.25e+00x)
+    Delta_I = 0.5 meV: C_semi = 4.718e-03 mJ/(mol K) (shortfall: 4.24e+01x)
+    Delta_I = 1.0 meV: C_semi = 5.047e-05 mJ/(mol K) (shortfall: 3.96e+03x)
+    Delta_I = 3.5 meV: C_semi = 1.560e-17 mJ/(mol K) (shortfall: 1.28e+16x)
+  LaBarre Fig. 4  (11.9 T, 0.518 K, m*=6.6 m_e) (hwc=0.209 meV, obs C_semi=0.015 mJ/(mol K)):
+    Delta_I = 0.0 meV: C_semi = 3.987e-02 mJ/(mol K) (shortfall: 3.76e-01x)
+    Delta_I = 0.5 meV: C_semi = 6.329e-05 mJ/(mol K) (shortfall: 2.37e+02x)
+    Delta_I = 1.0 meV: C_semi = 5.765e-08 mJ/(mol K) (shortfall: 2.60e+05x)
+    Delta_I = 3.5 meV: C_semi = 6.952e-27 mJ/(mol K) (shortfall: 2.16e+24x)
+  Tan et al. (2015) FZ SmB6 torque dHvA R(0.03 K) / R(1.0 K) (bulk gap 3.5-15 meV, unchanged to 45 T):
+    rho 330 T (30 T, m*=0.18 m_e)   r=1.0, DI=3.5 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=7.9575e-01, R(10K)=7.6005e-01)
+    rho 330 T (30 T, m*=0.18 m_e)   r=1.0, DI=7.0 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=5.4490e-01, R(10K)=5.3895e-01)
+    rho 330 T (30 T, m*=0.18 m_e)   r=0.2, DI=3.5 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=2.9621e-01, R(10K)=2.9080e-01)
+    rho 330 T (30 T, m*=0.18 m_e)   r=0.2, DI=7.0 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=1.0638e-01, R(10K)=1.0971e-01)
+    alpha 11 kT (35 T, m*=0.60 m_e) r=1.0, DI=3.5 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=3.7660e-01, R(10K)=2.5322e-01)
+    alpha 11 kT (35 T, m*=0.60 m_e) r=1.0, DI=7.0 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=9.6388e-02, R(10K)=8.3444e-02)
+    alpha 11 kT (35 T, m*=0.60 m_e) r=0.2, DI=3.5 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=4.1241e-02, R(10K)=4.8800e-02)
+    alpha 11 kT (35 T, m*=0.60 m_e) r=0.2, DI=7.0 meV: R(0.03)/R(1K) = 1.00000000 (R(0.03)=1.4653e-03, R(10K)=1.8575e-03)
+
+2h. Audit of Samanta, Randeria & Banerjee (arXiv:2610.20734, Appendix E Eqs. E5 & E9):
   Exact T=0 integral I_0 = 3.681745532132e-02
    T/Delta | |S(T)-I_0| (exact) | exp(-Delta/2T) | Samanta Eq.(E9) O(T) | Error factor
       0.02 |         4.0586e-14 |      1.389e-11 |           2.6855e-03 |     6.62e+10
@@ -183,5 +293,5 @@ SCS pinning temperature T_1 solving Eq. (53) with Dingle factor R_D:
   YbB12 (40 T, m*=6.6, RD=0.30)       , alpha=0.9: z_pin=7.91 => T_1 = 3.26 K
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 15.30 s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 35.84 s.
 ==============================================================================

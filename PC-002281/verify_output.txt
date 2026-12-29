@@ -19,9 +19,9 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.416+-0.112, b=4.103+-0.467, eps=0.581+-0.074)
                       lnL=-94.36, dlnL(vs Pooled)=+17.83, BIC=218.37 (dBIC=-20.83)
-    sig= 50: M2 Het r=1.77+-0.58 (dlnL=+1.58, p=0.076) | M3 Shift db=-0.46+-1.90 (bE_lo=3.84, bS_lo=3.77, dlnL=+0.03) | Pacucci(b_lo=7): dlnL_M1=-1.69, vs_M3=-1.72 (1.9sig)
-    sig= 65: M2 Het r=1.65+-0.53 (dlnL=+1.21, p=0.119) | M3 Shift db=-1.04+-1.13 (bE_lo=3.38, bS_lo=3.48, dlnL=+0.41) | Pacucci(b_lo=7): dlnL_M1=-6.43, vs_M3=-6.84 (3.7sig)
-    sig=100: M2 Het r=1.86+-0.55 (dlnL=+2.32, p=0.031) | M3 Shift db=-1.31+-0.73 (bE_lo=3.38, bS_lo=3.62, dlnL=+1.54) | Pacucci(b_lo=7): dlnL_M1=-19.52, vs_M3=-21.05 (6.5sig)
+    sig= 50: M2 Het r=1.77+-0.58 (dlnL=+1.58, p=0.076) | M3 Shift db=-0.46+-1.90 (bE_lo=3.84, bS_lo=3.77, dlnL=+0.03) | Steep(b_lo=7): dlnL_M1=-1.69, vs_M3=-1.72 (1.9sig)
+    sig= 65: M2 Het r=1.65+-0.53 (dlnL=+1.21, p=0.119) | M3 Shift db=-1.04+-1.13 (bE_lo=3.38, bS_lo=3.48, dlnL=+0.41) | Steep(b_lo=7): dlnL_M1=-6.43, vs_M3=-6.84 (3.7sig)
+    sig=100: M2 Het r=1.86+-0.55 (dlnL=+2.32, p=0.031) | M3 Shift db=-1.31+-0.73 (bE_lo=3.38, bS_lo=3.62, dlnL=+1.54) | Steep(b_lo=7): dlnL_M1=-19.52, vs_M3=-21.05 (6.5sig)
 
   --- NWmax_zou25 ---
     Pooled M0 (k=3):  a=7.845+-0.051, b=4.669+-0.223, eps=0.525 | lnL=-116.77, BIC=248.37
@@ -31,9 +31,9 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.374+-0.106, b=3.461+-0.489, eps=0.547+-0.068)
                       lnL=-98.06, dlnL(vs Pooled)=+18.71, BIC=225.76 (dBIC=-22.60)
-    sig= 50: M2 Het r=1.43+-0.79 (dlnL=+0.12, p=0.631) | M3 Shift db=-2.28+-1.62 (bE_lo=2.15, bS_lo=1.78, dlnL=+0.84) | Pacucci(b_lo=7): dlnL_M1=-3.47, vs_M3=-4.30 (2.9sig)
-    sig= 65: M2 Het r=0.74+-0.86 (dlnL=+0.04, p=0.791) | M3 Shift db=-1.89+-1.08 (bE_lo=2.66, bS_lo=2.29, dlnL=+1.42) | Pacucci(b_lo=7): dlnL_M1=-8.47, vs_M3=-9.89 (4.4sig)
-    sig=100: M2 Het r=1.65+-0.61 (dlnL=+0.63, p=0.260) | M3 Shift db=-1.76+-0.72 (bE_lo=3.08, bS_lo=2.76, dlnL=+2.80) | Pacucci(b_lo=7): dlnL_M1=-21.75, vs_M3=-24.55 (7.0sig)
+    sig= 50: M2 Het r=1.43+-0.79 (dlnL=+0.12, p=0.631) | M3 Shift db=-2.28+-1.62 (bE_lo=2.15, bS_lo=1.78, dlnL=+0.84) | Steep(b_lo=7): dlnL_M1=-3.47, vs_M3=-4.30 (2.9sig)
+    sig= 65: M2 Het r=0.74+-0.86 (dlnL=+0.04, p=0.791) | M3 Shift db=-1.89+-1.08 (bE_lo=2.66, bS_lo=2.29, dlnL=+1.42) | Steep(b_lo=7): dlnL_M1=-8.47, vs_M3=-9.89 (4.4sig)
+    sig=100: M2 Het r=1.65+-0.61 (dlnL=+0.63, p=0.260) | M3 Shift db=-1.76+-0.72 (bE_lo=3.08, bS_lo=2.76, dlnL=+2.80) | Steep(b_lo=7): dlnL_M1=-21.75, vs_M3=-24.55 (7.0sig)
 
   --- NWbest_unity ---
     Pooled M0 (k=3):  a=7.814+-0.050, b=4.998+-0.190, eps=0.532 | lnL=-115.69, BIC=246.20
@@ -43,9 +43,9 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.467+-0.113, b=4.818+-0.390, eps=0.591+-0.079)
                       lnL=-97.64, dlnL(vs Pooled)=+18.05, BIC=224.93 (dBIC=-21.27)
-    sig= 50: M2 Het r=1.96+-0.61 (dlnL=+2.41, p=0.028) | M3 Shift db=+1.38+-1.64 (bE_lo=5.53, bS_lo=5.72, dlnL=+0.36) | Pacucci(b_lo=7): dlnL_M1=-0.05, vs_M3=-0.41 (0.9sig)
-    sig= 65: M2 Het r=1.84+-0.56 (dlnL=+1.98, p=0.047) | M3 Shift db=-0.10+-1.11 (bE_lo=4.17, bS_lo=4.76, dlnL=+0.00) | Pacucci(b_lo=7): dlnL_M1=-4.19, vs_M3=-4.19 (2.9sig)
-    sig=100: M2 Het r=2.08+-0.57 (dlnL=+3.68, p=0.007) | M3 Shift db=-0.90+-0.74 (bE_lo=3.65, bS_lo=4.55, dlnL=+0.72) | Pacucci(b_lo=7): dlnL_M1=-16.54, vs_M3=-17.26 (5.9sig)
+    sig= 50: M2 Het r=1.96+-0.61 (dlnL=+2.41, p=0.028) | M3 Shift db=+1.38+-1.64 (bE_lo=5.53, bS_lo=5.72, dlnL=+0.36) | Steep(b_lo=7): dlnL_M1=-0.05, vs_M3=-0.41 (0.9sig)
+    sig= 65: M2 Het r=1.84+-0.56 (dlnL=+1.98, p=0.047) | M3 Shift db=-0.10+-1.11 (bE_lo=4.17, bS_lo=4.76, dlnL=+0.00) | Steep(b_lo=7): dlnL_M1=-4.19, vs_M3=-4.19 (2.9sig)
+    sig=100: M2 Het r=2.08+-0.57 (dlnL=+3.68, p=0.007) | M3 Shift db=-0.90+-0.74 (bE_lo=3.65, bS_lo=4.55, dlnL=+0.72) | Steep(b_lo=7): dlnL_M1=-16.54, vs_M3=-17.26 (5.9sig)
 
   --- NWbest_zou25 ---
     Pooled M0 (k=3):  a=7.832+-0.051, b=4.806+-0.219, eps=0.526 | lnL=-119.31, BIC=253.45
@@ -55,9 +55,9 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.416+-0.112, b=4.129+-0.578, eps=0.563+-0.075)
                       lnL=-101.61, dlnL(vs Pooled)=+17.70, BIC=232.88 (dBIC=-20.58)
-    sig= 50: M2 Het r=1.86+-0.64 (dlnL=+1.47, p=0.086) | M3 Shift db=-1.44+-2.17 (bE_lo=2.93, bS_lo=2.91, dlnL=+0.17) | Pacucci(b_lo=7): dlnL_M1=-1.35, vs_M3=-1.52 (1.7sig)
-    sig= 65: M2 Het r=1.72+-0.59 (dlnL=+1.08, p=0.142) | M3 Shift db=-1.38+-1.19 (bE_lo=3.09, bS_lo=3.12, dlnL=+0.61) | Pacucci(b_lo=7): dlnL_M1=-5.77, vs_M3=-6.39 (3.6sig)
-    sig=100: M2 Het r=1.97+-0.58 (dlnL=+2.45, p=0.027) | M3 Shift db=-1.45+-0.74 (bE_lo=3.28, bS_lo=3.40, dlnL=+1.77) | Pacucci(b_lo=7): dlnL_M1=-18.42, vs_M3=-20.19 (6.4sig)
+    sig= 50: M2 Het r=1.86+-0.64 (dlnL=+1.47, p=0.086) | M3 Shift db=-1.44+-2.17 (bE_lo=2.93, bS_lo=2.91, dlnL=+0.17) | Steep(b_lo=7): dlnL_M1=-1.35, vs_M3=-1.52 (1.7sig)
+    sig= 65: M2 Het r=1.72+-0.59 (dlnL=+1.08, p=0.142) | M3 Shift db=-1.38+-1.19 (bE_lo=3.09, bS_lo=3.12, dlnL=+0.61) | Steep(b_lo=7): dlnL_M1=-5.77, vs_M3=-6.39 (3.6sig)
+    sig=100: M2 Het r=1.97+-0.58 (dlnL=+2.45, p=0.027) | M3 Shift db=-1.45+-0.74 (bE_lo=3.28, bS_lo=3.40, dlnL=+1.77) | Steep(b_lo=7): dlnL_M1=-18.42, vs_M3=-20.19 (6.4sig)
 
   Asymmetric split-normal vs symmetric log(M_BH) error propagation (NWmax, Morph M1 & Plume 1e5):
     unity SYMM: bE=4.257+-0.213, bS=4.103+-0.467 | dlnL(1e5 brd)=-4.76, (nrw)=-17.47
@@ -192,12 +192,40 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     True=Plume1e5, N_new=30: median dlnL=+21.39, P(>2sig)= 99.0%, P(>3sig)= 97.2%
     True=Plume1e5, N_new=50: median dlnL=+38.51, P(>2sig)=100.0%, P(>3sig)= 99.6%
 
-[SECTION 8A] VOLUME-COMPLETE LOCAL VOLUME TEST (D <= 4.5 Mpc, sigma < 50 km/s) vs PACUCCI+2018 (3%)
-  5/10 observed nucleated (D<=4.5 Mpc, M*>8e8, sig<50)        : f=0.500 (95% CI [0.187,0.813]), p=5.40e-06 (4.4sig)
-  4/10 observed nucleated (excl. NGC 4395 if RM mass)         : f=0.400 (95% CI [0.122,0.738]), p=1.47e-04 (3.6sig)
-  5/12 all D<=4.5 Mpc sig<50 (incl. Fornax & Leo I)           : f=0.417 (95% CI [0.152,0.723]), p=1.61e-05 (4.2sig)
-  4/13 Karachentsev+13 known nucleated (1.5<D<5, 1e9<M*<1e10) : f=0.308 (95% CI [0.091,0.614]), p=4.66e-04 (3.3sig)
-  4/21 full Karachentsev+13 census (1.5<D<5, 1e9<M*<1e10)     : f=0.190 (95% CI [0.054,0.419]), p=3.22e-03 (2.7sig)
+[SECTION 8A] PACUCCI ET AL. (2018) SEC. IV.1 (M_BH <= 10^5 M_sun) REGIME & SENSITIVITY AUDIT
+  Per-galaxy dlnL_i for parametric Steep(b_lo=7 at sig_b=65 km/s) vs Morph M1:
+    5 detections > 10^5 M_sun (sig<50): sum dlnL_i = -7.71 (zou25), -6.30 (unity)
+      NGC4395 : dlnL_i = -2.63 (zou25), -1.69 (unity)
+      NGC5206 : dlnL_i = -2.09 (zou25), -2.09 (unity)
+      IC342   : dlnL_i = -1.31 (zou25), -0.85 (unity)
+      NGC5102 : dlnL_i = -0.88 (zou25), -0.88 (unity)
+      NGC404  : dlnL_i = -0.79 (zou25), -0.79 (unity)
+    Intact sub-10^5 M_sun anchors (both low-sigma anchors NGC205 & M33 FAVOR Steep b_lo=7):
+      NGC205  : dlnL_i = +1.28 (zou25), +1.28 (unity)
+      M33     : dlnL_i = +0.88 (zou25), +1.93 (unity)
+      IC750   : dlnL_i = +0.56 (zou25), -0.38 (unity)
+
+  Local Volume (D<=4.5 Mpc, sig<50) census (N=12 intact galaxies, NW12 max):
+    Detections > 10^5 M_sun (Pacucci high-eff regime)   : 5 ['NGC5102', 'NGC5206', 'NGC404', 'IC342', 'NGC4395']
+    Upper limits > 10^5 M_sun (above regime threshold)  : 3 ['NGC7793', 'NGC4244', 'LeoI']
+    Upper limits = 10^5 M_sun still > M-sigma (+1.4-3.6): 2 ['NGC300', 'Fornax']
+    Probing <= 10^5 M_sun down to M-sigma               : 2 ['NGC205', 'M33']
+  All catalog-wide N=140 objects with M_BH (or UL) <= 10^5 M_sun (NW12 max):
+    M33      (D= 0.84 Mpc, sig= 24.0, LIM): logM=3.18 | vs vdB16=-0.22 dex | vs MorphM1(zou25)=-1.35 dex
+    NGC205   (D= 0.82 Mpc, sig= 33.1, DET): logM=3.83 | vs vdB16=-0.31 dex | vs MorphM1(zou25)=-1.31 dex
+    NGC428   (D=16.10 Mpc, sig= 24.4, LIM): logM=4.85 | vs vdB16=+1.41 dex | vs MorphM1(zou25)=+0.30 dex
+    IC750    (D=14.10 Mpc, sig=110.7, DET): logM=4.86 | vs vdB16=-2.09 dex | vs MorphM1(zou25)=-1.96 dex
+    NGC300   (D= 2.20 Mpc, sig= 13.0, LIM): logM=5.00 | vs vdB16=+3.03 dex | vs MorphM1(zou25)=+1.40 dex
+    Fornax   (D= 0.14 Mpc, sig= 10.0, LIM): logM=5.00 | vs vdB16=+3.64 dex | vs MorphM1(zou25)=+2.07 dex
+  Apples-to-apples binomial tests on the actual M_BH <= 10^5 M_sun population vs Pacucci+18 p0=0.03:
+    0/2 LV M-sigma-sensitive <=1e5 (M33, NGC205) vs Morph M1      : p=1.0000 (n/a)
+    1/2 LV M-sigma-sensitive <=1e5 (NGC205 within 1sig of vdB16)  : p=0.0591 (1.56sig)
+    1/4 LV all <=1e5 (M33, NGC205, NGC300, Fornax; vs vdB16)      : p=0.1147 (1.20sig)
+    1/6 full N=140 <=1e5 (incl. NGC428, IC750; vs vdB16)          : p=0.1670 (0.97sig)
+    0/6 full N=140 <=1e5 vs Morph M1                              : p=1.0000 (n/a)
+  Power forecast for testing p0=0.03 at 3sig (f_true=0.50): need N_sens >=  8 (k_crit=3, power=85.5%)
+  Power forecast for testing p0=0.03 at 3sig (f_true=0.30): need N_sens >= 21 (k_crit=5, power=80.2%)
+  Power forecast for testing p0=0.03 at 3sig (f_true=0.20): need N_sens >= 39 (k_crit=6, power=82.0%)
 
 [SECTION 8B] BROAD-LINE AGN DOUBLE-TRUNCATION AUDIT (2011-2025, N=85) & MATCHED-ESTIMATOR FORWARD MC
   Homogenization offset (Reines+13 - Xiao+11): median=+0.149 dex, std=0.014 dex
@@ -212,4 +240,4 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Early-type PL      (b=4.26, e=0.40) -> MLE(w/dx): b=1.68+-0.21, e=0.09+-0.07 | OLS: b=1.85+-0.23, e=0.11+-0.07 (fb=0)
 
 [SECTION 9] AUTOMATED ASSERTIONS
-  ALL ASSERTIONS PASSED in 46.8 s.
+  ALL ASSERTIONS PASSED in 46.3 s.

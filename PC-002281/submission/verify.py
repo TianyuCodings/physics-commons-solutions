@@ -10,8 +10,9 @@ Walcher 2012; Gebhardt et al. 2001; Nguyen et al. 2018, 2019, 2020, 2022, 2025;
 Davis et al. 2020; Zaw et al. 2020; Pascale et al. 2024; Waters et al. 2026;
 Le et al. 2026; Ho et al. 2026; Pechetti et al. 2022; Haberle et al. 2024 /
 Limberg 2024 / Goold et al. 2026; Xiao et al. 2011; Baldassare et al. 2020;
-Sturm et al. 2025; Zou et al. 2025; Cho & Woo 2024; Burke et al. 2025) are
-embedded verbatim from the primary opened sources.
+Sturm et al. 2025; Zou et al. 2025; Cho & Woo 2024; Burke et al. 2025;
+van den Bosch 2016; Pacucci et al. 2018) are embedded verbatim from the primary
+opened sources.
 """
 import math
 import time
@@ -758,7 +759,7 @@ def fit_morph_suite(sample, occ_mode="zou25"):
         m2_res[sig_s] = (np.exp(rm2.x[6]), np.exp(rm2.x[6])*se2[6], dln, stats.chi2.sf(max(2.0*dln, 0.0), 1))
 
     # Strictly-nested Morph M3 (k=7): common low-sigma slope shift d_beta below sig_b
-    # PLUS Pacucci+2018 test (fixing bE_lo = bS_lo = 7.0 below sig_b)
+    # PLUS fixed steep low-sigma branch test (bE_lo = bS_lo = 7.0 below sig_b)
     m3_res = {}
     for sig_b in [50.0, 65.0, 100.0]:
         mE_hi = pk_E["sig"] >= sig_b; mS_hi = pk_S["sig"] >= sig_b
@@ -779,22 +780,32 @@ def fit_morph_suite(sample, occ_mode="zou25"):
         se3, _, _ = num_hess_se(nll_m3_shift, rm3.x)
         dln3 = (-rm3.fun) - ll_m1
 
-        def nll_pac_sub(pk, m_hi, xb, xinit):
+        def fit_steep_sub(pk, m_hi, xb, xinit):
             def f(th):
                 ab, bh, le = th; e = np.exp(le)
                 mu = np.where(m_hi, ab + bh*xb, ab + 7.0*xb)
                 return -float(np.sum(eval_ll_packed(pk, mu, np.where(m_hi, bh, 7.0), e)))
             r = optimize.minimize(f, xinit, method="Nelder-Mead", options={"maxiter": 5000})
             r = optimize.minimize(f, r.x, method="BFGS")
-            return -r.fun
-        ll_pac = (nll_pac_sub(pk_E, mE_hi, xbE, [xE[0]+xE[1]*np.log10(sig_b/160.0), xE[1], xE[2]])
-                  + nll_pac_sub(pk_S, mS_hi, xbS, [xS[0]+xS[1]*np.log10(sig_b/160.0), xS[1], xS[2]]))
+            ab, bh, le = r.x; e = np.exp(le)
+            mu = np.where(m_hi, ab + bh*xb, ab + 7.0*xb)
+            ll_vec = eval_ll_packed(pk, mu, np.where(m_hi, bh, 7.0), e)
+            return -r.fun, r.x, ll_vec
+        ll_stE, th_stE, llv_stE = fit_steep_sub(pk_E, mE_hi, xbE, [xE[0]+xE[1]*np.log10(sig_b/160.0), xE[1], xE[2]])
+        ll_stS, th_stS, llv_stS = fit_steep_sub(pk_S, mS_hi, xbS, [xS[0]+xS[1]*np.log10(sig_b/160.0), xS[1], xS[2]])
+        ll_steep = ll_stE + ll_stS
+        llv_m1E = eval_ll_packed(pk_E, xE[0] + xE[1]*pk_E["x"], xE[1], np.exp(xE[2]))
+        llv_m1S = eval_ll_packed(pk_S, xS[0] + xS[1]*pk_S["x"], xS[1], np.exp(xS[2]))
+        dln_i = {early[i]["name"]: float(llv_stE[i] - llv_m1E[i]) for i in range(len(early))}
+        dln_i.update({late[i]["name"]: float(llv_stS[i] - llv_m1S[i]) for i in range(len(late))})
         m3_res[sig_b] = {
             "bE_hi": rm3.x[1], "bS_hi": rm3.x[4], "db": rm3.x[6], "se_db": se3[6],
             "bE_lo": rm3.x[1] + rm3.x[6], "bS_lo": rm3.x[4] + rm3.x[6],
-            "dlnL_vs_M1": dln3, "dlnL_pac_vs_M1": ll_pac - ll_m1,
-            "dlnL_pac_vs_M3": ll_pac - (-rm3.fun),
-            "sig_pac_vs_M3": np.sqrt(max(2.0*((-rm3.fun) - ll_pac), 0.0)),
+            "dlnL_vs_M1": dln3, "dlnL_steep_vs_M1": ll_steep - ll_m1,
+            "dlnL_steep_vs_M3": ll_steep - (-rm3.fun),
+            "sig_steep_vs_M3": np.sqrt(max(2.0*((-rm3.fun) - ll_steep), 0.0)),
+            "steep_dlnL_per_gal": dln_i,
+            "steep_abE": float(th_stE[0]), "steep_abS": float(th_stS[0]),
         }
 
     return {
@@ -903,7 +914,7 @@ def main():
             m3 = res["m3"][ss]
             print(f"    sig={ss:3.0f}: M2 Het r={rm:.2f}+-{srm:.2f} (dlnL={d2:+.2f}, p={p2:.3f}) | "
                   f"M3 Shift db={m3['db']:+.2f}+-{m3['se_db']:.2f} (bE_lo={m3['bE_lo']:.2f}, bS_lo={m3['bS_lo']:.2f}, dlnL={m3['dlnL_vs_M1']:+.2f}) | "
-                  f"Pacucci(b_lo=7): dlnL_M1={m3['dlnL_pac_vs_M1']:+.2f}, vs_M3={m3['dlnL_pac_vs_M3']:+.2f} ({m3['sig_pac_vs_M3']:.1f}sig)")
+                  f"Steep(b_lo=7): dlnL_M1={m3['dlnL_steep_vs_M1']:+.2f}, vs_M3={m3['dlnL_steep_vs_M3']:+.2f} ({m3['sig_steep_vs_M3']:.1f}sig)")
 
     # Asymmetric split-normal error check
     print("\n  Asymmetric split-normal vs symmetric log(M_BH) error propagation (NWmax, Morph M1 & Plume 1e5):")
@@ -1279,27 +1290,84 @@ def main():
             print(f"    True={tm:8s}, N_new={N_new:2d}: median dlnL={np.median(dls):+6.2f}, P(>2sig)={100*p2:5.1f}%, P(>3sig)={100*p3:5.1f}%")
 
     # --------------------------------------------------------------------------
-    # SECTION 8: Local Volume Binomial Test & Broad-Line AGN Forward MC
+    # SECTION 8: Pacucci+2018 Regime Audit (M_BH <= 10^5 M_sun) & AGN Forward MC
     # --------------------------------------------------------------------------
-    print("\n[SECTION 8A] VOLUME-COMPLETE LOCAL VOLUME TEST (D <= 4.5 Mpc, sigma < 50 km/s) vs PACUCCI+2018 (3%)")
+    print("\n[SECTION 8A] PACUCCI ET AL. (2018) SEC. IV.1 (M_BH <= 10^5 M_sun) REGIME & SENSITIVITY AUDIT")
+    # Pacucci et al. (2018, arXiv:1808.09452) Sec. IV.1:
+    #   - M_BH >= 10^5 M_sun: high-efficiency regime, likely to reach M_BH-sigma.
+    #   - M_BH <= 10^5 M_sun: low-efficiency regime, only ~3% reach the M_BH-sigma cap
+    #     (van den Bosch 2016, Eq. 1: log M = 8.32 + 5.35 log(sigma/200)).
+    # (1) Per-galaxy log-likelihood decomposition of parametric Steep(b_lo=7) at sig_b=65 km/s
+    dln_i_z = suites["NWmax_zou25"]["m3"][65.0]["steep_dlnL_per_gal"]
+    dln_i_u = suites["NWmax_unity"]["m3"][65.0]["steep_dlnL_per_gal"]
+    gt1e5_names = ["NGC4395", "NGC5206", "IC342", "NGC5102", "NGC404"]
+    le1e5_anchors = ["NGC205", "M33", "IC750"]
+    sum_gt1e5_z = sum(dln_i_z[n] for n in gt1e5_names)
+    sum_gt1e5_u = sum(dln_i_u[n] for n in gt1e5_names)
+    print("  Per-galaxy dlnL_i for parametric Steep(b_lo=7 at sig_b=65 km/s) vs Morph M1:")
+    print(f"    5 detections > 10^5 M_sun (sig<50): sum dlnL_i = {sum_gt1e5_z:+.2f} (zou25), {sum_gt1e5_u:+.2f} (unity)")
+    for n in gt1e5_names:
+        print(f"      {n:8s}: dlnL_i = {dln_i_z[n]:+.2f} (zou25), {dln_i_u[n]:+.2f} (unity)")
+    print("    Intact sub-10^5 M_sun anchors (both low-sigma anchors NGC205 & M33 FAVOR Steep b_lo=7):")
+    for n in le1e5_anchors:
+        print(f"      {n:8s}: dlnL_i = {dln_i_z[n]:+.2f} (zou25), {dln_i_u[n]:+.2f} (unity)")
+
+    # (2) Local Volume (D <= 4.5 Mpc, sigma < 50 km/s) & catalog-wide M_BH <= 10^5 M_sun sensitivity census
     lv_all = [r for r in s26_max if r["dist"] <= 4.5 and r["sigma"] < 50.0]
-    lv_nuc = [r for r in lv_all if r["logMstar"] > math.log10(8e8)]
-    n_det_hi = sum((not r["is_lim"]) and (r["logMbh"] >= math.log10(1.5e5)) for r in lv_nuc)
-    assert len(lv_all) == 12 and len(lv_nuc) == 10 and n_det_hi == 5
-    lv_pvals = {}
+    lv_det_gt1e5 = [r for r in lv_all if (not r["is_lim"]) and r["logMbh"] > 5.0]
+    lv_lim_gt1e5 = [r for r in lv_all if r["is_lim"] and r["logMbh"] > 5.0 + 1e-9]
+    lv_le1e5     = [r for r in lv_all if r["logMbh"] <= 5.0 + 1e-9]
+    cat_le1e5    = [r for r in s26_max if r["logMbh"] <= 5.0 + 1e-9]
+    xE_z, _, xS_z, _, _, _, _, _ = suites["NWmax_zou25"]["morph_m1"]
+    def pred_vdb16(sig):
+        return 8.32 + 5.35 * math.log10(sig / 200.0)
+    def pred_m1_zou(r):
+        x = math.log10(r["sigma"] / 160.0)
+        return (xE_z[0] + xE_z[1]*x) if r["ht"] in ("E", "S0") else (xS_z[0] + xS_z[1]*x)
+
+    lv_sens_msig = [r for r in lv_le1e5 if (not r["is_lim"]) or (r["logMbh"] <= pred_m1_zou(r))]
+    lv_lim_above_msig = [r for r in lv_le1e5 if r["is_lim"] and (r["logMbh"] > pred_m1_zou(r))]
+    assert len(lv_all) == 12 and len(lv_det_gt1e5) == 5 and len(lv_lim_gt1e5) == 3
+    assert len(lv_lim_above_msig) == 2 and len(lv_sens_msig) == 2 and len(cat_le1e5) == 6
+    print(f"\n  Local Volume (D<=4.5 Mpc, sig<50) census (N={len(lv_all)} intact galaxies, NW12 max):")
+    print(f"    Detections > 10^5 M_sun (Pacucci high-eff regime)   : {len(lv_det_gt1e5)} {[r['name'] for r in lv_det_gt1e5]}")
+    print(f"    Upper limits > 10^5 M_sun (above regime threshold)  : {len(lv_lim_gt1e5)} {[r['name'] for r in lv_lim_gt1e5]}")
+    print(f"    Upper limits = 10^5 M_sun still > M-sigma (+1.4-3.6): {len(lv_lim_above_msig)} {[r['name'] for r in lv_lim_above_msig]}")
+    print(f"    Probing <= 10^5 M_sun down to M-sigma               : {len(lv_sens_msig)} {[r['name'] for r in lv_sens_msig]}")
+    print("  All catalog-wide N=140 objects with M_BH (or UL) <= 10^5 M_sun (NW12 max):")
+    for r in sorted(cat_le1e5, key=lambda z: z["logMbh"]):
+        mv = pred_vdb16(r["sigma"]); mm = pred_m1_zou(r)
+        tp = "LIM" if r["is_lim"] else "DET"
+        print(f"    {r['name']:8s} (D={r['dist']:5.2f} Mpc, sig={r['sigma']:5.1f}, {tp}): logM={r['logMbh']:.2f} | "
+              f"vs vdB16={r['logMbh']-mv:+.2f} dex | vs MorphM1(zou25)={r['logMbh']-mm:+.2f} dex")
+
+    print("  Apples-to-apples binomial tests on the actual M_BH <= 10^5 M_sun population vs Pacucci+18 p0=0.03:")
+    sub1e5_pvals = {}
     for k, n, desc in [
-        (5, 10, "5/10 observed nucleated (D<=4.5 Mpc, M*>8e8, sig<50)"),
-        (4, 10, "4/10 observed nucleated (excl. NGC 4395 if RM mass)"),
-        (5, 12, "5/12 all D<=4.5 Mpc sig<50 (incl. Fornax & Leo I)"),
-        (4, 13, "4/13 Karachentsev+13 known nucleated (1.5<D<5, 1e9<M*<1e10)"),
-        (4, 21, "4/21 full Karachentsev+13 census (1.5<D<5, 1e9<M*<1e10)"),
+        (0, 2, "0/2 LV M-sigma-sensitive <=1e5 (M33, NGC205) vs Morph M1"),
+        (1, 2, "1/2 LV M-sigma-sensitive <=1e5 (NGC205 within 1sig of vdB16)"),
+        (1, 4, "1/4 LV all <=1e5 (M33, NGC205, NGC300, Fornax; vs vdB16)"),
+        (1, 6, "1/6 full N=140 <=1e5 (incl. NGC428, IC750; vs vdB16)"),
+        (0, 6, "0/6 full N=140 <=1e5 vs Morph M1"),
     ]:
         p = stats.binomtest(k, n, 0.03, alternative="greater").pvalue
-        z = stats.norm.isf(p)
-        ci_lo = stats.beta.ppf(0.025, k, n - k + 1)
-        ci_hi = stats.beta.ppf(0.975, k + 1, n - k)
-        lv_pvals[(k, n)] = (p, z)
-        print(f"  {desc:60s}: f={k/n:.3f} (95% CI [{ci_lo:.3f},{ci_hi:.3f}]), p={p:.2e} ({z:.1f}sig)")
+        z = stats.norm.isf(p) if p < 1.0 else -np.inf
+        sub1e5_pvals[(k, n)] = (p, z)
+        z_str = f"{z:.2f}sig" if np.isfinite(z) else "n/a"
+        print(f"    {desc:62s}: p={p:.4f} ({z_str})")
+
+    # Minimum M-sigma-sensitive sub-10^5 sample size to reject p0=0.03 at 3sigma (p<0.00135) with >=80% power
+    alpha_3sig = stats.norm.sf(3.0)
+    req_n_sub1e5 = {}
+    for f_tr in [0.50, 0.30, 0.20]:
+        for n_try in range(2, 120):
+            # smallest k with P(X >= k | p0=0.03) < alpha_3sig
+            k_crit = next(k for k in range(1, n_try + 1) if stats.binomtest(k, n_try, 0.03, alternative="greater").pvalue < alpha_3sig)
+            pwr = float(stats.binom.sf(k_crit - 1, n_try, f_tr))
+            if pwr >= 0.80:
+                req_n_sub1e5[f_tr] = (n_try, k_crit, pwr)
+                print(f"  Power forecast for testing p0=0.03 at 3sig (f_true={f_tr:.2f}): need N_sens >= {n_try:2d} (k_crit={k_crit}, power={100*pwr:.1f}%)")
+                break
 
     print("\n[SECTION 8B] BROAD-LINE AGN DOUBLE-TRUNCATION AUDIT (2011-2025, N=85) & MATCHED-ESTIMATOR FORWARD MC")
     xiao_recs, diffs, gh07_masses, Fha_list = [], [], [], []
@@ -1452,10 +1520,13 @@ def main():
     assert abs(eiv_real["Late  (N=52, zou25)"][3] - eiv_real["Late  (N=52, zou25)"][2]) < 0.10
     assert abs(eiv_mc[2.0][2]) < 0.5 * abs(eiv_mc[2.0][0])
 
-    # 7. Pacucci et al. (2018) steep downturn rejected parametrically AND via Local Volume census
-    assert st_z["m3"][65.0]["sig_pac_vs_M3"] > 4.0 and st_u["m3"][65.0]["sig_pac_vs_M3"] > 3.5
-    assert lv_pvals[(5, 10)][0] < 1e-5 and lv_pvals[(4, 10)][0] < 2e-4
-    assert lv_pvals[(4, 13)][0] < 1e-3 and lv_pvals[(4, 21)][0] < 5e-3
+    # 7. Steep b_lo=7 parametric break & Pacucci+2018 M_BH<=10^5 M_sun regime non-exclusion audit
+    assert st_z["m3"][65.0]["sig_steep_vs_M3"] > 4.0 and st_u["m3"][65.0]["sig_steep_vs_M3"] > 3.5
+    assert sum_gt1e5_z < -7.0 and sum_gt1e5_u < -6.0
+    assert dln_i_z["NGC205"] > 0.0 and dln_i_u["NGC205"] > 0.0
+    assert dln_i_z["M33"] > 0.0 and dln_i_u["M33"] > 0.0
+    assert all(p > 0.05 for p, _ in sub1e5_pvals.values())
+    assert sub1e5_pvals[(0, 2)][0] == 1.0 and abs(sub1e5_pvals[(1, 2)][0] - 0.0591) < 1e-4
 
     # 8. ELT/HARMONI MC forecast reaches >=94% / >=95% power at 3sigma by N_new=30
     assert mc_res[("PL", 30)][2] >= 0.94 and mc_res[("Plume1e5", 30)][2] >= 0.95

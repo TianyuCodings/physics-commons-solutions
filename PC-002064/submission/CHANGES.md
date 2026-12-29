@@ -1,0 +1,57 @@
+# Revision Summary for PC-002064 (Issue #11692)
+
+This document summarizes all changes made in `SOLUTION.md` and `verify.py` in direct response to the reviewers' requests on issue `#11692`, together with additional self-audit corrections identified during verification.
+
+---
+
+## Response to Reviewer Request 1: Withdraw Mechanism 1 (Staggered Spin-Singlet $E_{2u}$) as a Refutation of the $(0001)$ STM Argument
+
+**Reviewer critique:**
+1. Suite 2 lists *two* positive surface levels for pure staggered singlet $\hat{\Delta}_{ss}$ at $\lambda_R = 1.0$ ($E/\Delta = 0.028, 0.130$ for $\alpha = 1.0, t' = 0.1$; $0.076, 0.376$ for $\alpha = 1.5, t' = 0.4$), whereas the write-up quoted only the lower level and omitted the upper level exceeding the $0.10\Delta$ HWHM resolution criterion.
+2. In `bz_surface_ldos` on the $\Gamma$-FS ($t=1, t_z=4, t'=1, \alpha=2, \mu=10$, gap $0.06$, $N_k = 24, 36$), pure $\hat{\Delta}_{ss}$ falls from $\rho(0)/\rho_N \approx 3.7$ ($\lambda_R = 0$) to $0.89$ ($\lambda_R = 1.0$, peak moved to $\approx 0.015$) while $E_{1g}$ stays near $16$; on the $A$-FS, $\hat{\Delta}_{ss}$ shows almost no peak.
+3. Adding an equal-code-amplitude $f$-wave triplet component ($\hat{\Delta}_{ss} \pm \hat{\Delta}_f$, the generic hybrid argued to follow from Gor'kov mixing) shifts the test-momentum levels to $E/\Delta = 0.23\text{–}0.76$.
+
+**How addressed:**
+- **Complete withdrawal:** Mechanism 1 has been **withdrawn** as a refutation of the $(0001)$ STM exclusion of $E_{2u}$ throughout `SOLUTION.md` (`## Result` item 1, `## Which open part`, `## Derivation` Sec. 2, and `## Comparison with known results`). Only the $K$-valley protection mechanism (Suite 3) is retained as a valid counterexample to the symmorphic single-band STM exclusion.
+- **Full reproduction and honest negative/limiting reporting in `verify.py` (Suite 2) and `SOLUTION.md` (Sec. 2):**
+  - **Old claim:** Quoted only the lower level ($0.0279$ and $0.0756 < 0.10$) and claimed $\hat{\Delta}_{ss}$ protects a Rashba-robust $(0001)$ ZBCP across generic momenta and hybrids.
+  - **New verified result (`verify.py` Suite 2, lines 34–77 of output):**
+    - Reports **all** positive surface levels at $(2.8, 0.4), \lambda_R = 1.0$: pure `ss` gives $[0.02794, 0.13041]$ ($\alpha=1.0, t'=0.1$) and $[0.07561, 0.37571]$ ($\alpha=1.5, t'=0.4$), explicitly asserting that the upper level exceeds $0.10\Delta$.
+    - Proves algebraically and numerically that $\hat{\Delta}_f$ explicitly breaks $\Gamma_- = \tau_x\sigma_z s_y$ ($\|\{\Gamma_-, \tilde{H}_{\Delta_f}\}\| = 0.670$ in the $\hat{\Delta}_{ss}$ gauge), and verifies that equal-code-amplitude hybrids ($D_{ss} = D_f = 0.20$, both signs `+` and `-`) push all surface levels at $(2.8, 0.4), \lambda_R = 1.0$ to **$E/\Delta_{\mathrm{bulk}} = 0.2342\text{–}0.7553$** (`hybrid_plus`: $[0.5345, 0.6962]$ at $t'=0$, $[0.4952, 0.7553]$ at $\alpha=1.0, t'=0.1$, $[0.2342]$ at $\alpha=1.5, t'=0.4$; `hybrid_minus`: $[0.5288, 0.6716]$, $[0.5354, 0.7259]$, $[0.3949, 0.6886]$).
+    - Adds full 2D-BZ-integrated `bz_surface_ldos` on the $\Gamma$-FS ($1, 4, 1, 2, 10$, gap $0.06$, $N_k = 24$ and $36$) and $A$-FS ($1, -4, 1, 2, 12$, $N_k = 24$): verifies `ss` on $\Gamma$-FS drops from $\rho(0)/\rho_N = 3.666/3.663$ ($\lambda_R=0$) to $1.475$ ($\lambda_R=0.5$, peak at $0.0075$) and **$0.889$ ($N_k=24, 36$)** at $\lambda_R=1.0$ (peak at $0.0175$ on $\Delta\omega = 0.0025$ grid; $0.015$ on $\Delta\omega = 0.005$ grid), while `e1g` remains at **$16.145/16.136 \to 16.019/16.010$** at $\omega=0.000$; verifies `ss` on $A$-FS has almost no peak (**$1.184 \to 1.164 \to 1.167$**, vs. `e1g` **$6.129 \to 6.229$**).
+    - Retains only the mathematically exact statements about $\hat{\Delta}_{ss}$: its bulk $E_{2u}$ symmetry ($B_{2u}\otimes E_{1g} = E_{2u}$, pure pseudospin $\tilde{\mathbf{d}}\parallel\hat{c}$), its idealized $t'=0$ chiral winding $W_- = -4$ ($W_+ = 0$), and its positive bulk $C_1 = +0.836\text{–}0.997$ (which independently excludes a bulk $\hat{\Delta}_{ss}$-dominated state).
+
+---
+
+## Response to Reviewer Request 2: Remove the Single-Sheet Zeeman-Anisotropy Parity Discriminant
+
+**Reviewer critique:**
+Suite 6 compared $E_{2u}$ on the $K$ pocket against $E_{1g}$ on the $\Gamma$ sheet. Rerunning $E_{1g}$ on the same $K$-pocket parameters ($\lambda_R = 0.5, h_z = 0.015, h_x = \sqrt{2}\,h_z, N_k = 16, 24$) shows $E_{1g}$ also splits to $0.015$ for $\mathbf{H}\parallel c$ and stays at or within $0.003$ of zero for $\mathbf{H}\perp c$, so the claimed opposite splitting behavior depends on Fermi-sheet choice rather than pairing symmetry on the same sheet (although peak heights still differ).
+
+**How addressed:**
+- **Removal of the invalid claim:** Removed all claims of a sheet-independent opposite Zeeman-splitting anisotropy parity discriminant between $E_{2u}$ and $E_{1g}$ throughout `SOLUTION.md` (`## Result` item 5, `## Which open part`, `## Derivation` Sec. 6, and `## Comparison with known results`).
+- **Full apples-to-apples same-sheet audit in `verify.py` (Suite 6) and `SOLUTION.md` (Sec. 6):**
+  - **Old table (apples-to-oranges):** Compared `f0` and `ss` on $K$-FS $(1,-1,0.4,1.2,-5.2)$ against `e1g` on $\Gamma$-FS $(1,4,1,1.0,10.0)$.
+  - **New table (all 3 channels on identical parameters across 5 Fermi sheets, $\Delta\omega = 0.003$):**
+    - **Same strong-SOC $K$-FS $(1,-1,0.4,1.2,-5.2)$ ($N_k = 16$ and $24$):** Reproduces the reviewer's exact finding—$E_{1g}$ splits to **$\omega = 0.015$** under $\mathbf{H}\parallel c$ ($\rho(0): 7.676/7.650 \to 0.678$, peak $3.988/3.989$) and stays within **$\omega = 0.003$** of zero under $\mathbf{H}\perp c$ ($\rho(0) = 4.037/4.059$, peak $4.109/4.125$), matching the qualitative splitting anisotropy of $E_{2u}$ (`f0`: $5.023/5.092 \to 0.745/0.751$ at $0.015$ for $\mathbf{H}\parallel c$, $5.024/5.094$ at $0.000$ for $\mathbf{H}\perp c$), while differing in $\mathbf{H}\perp c$ peak-height suppression ($\sim 47\%$ drop for $E_{1g}$ vs. $<0.1\%$ for $E_{2u}$).
+    - **Same Yanase published $K$-FS $(1,-1,0.4,0.2,-5.2)$ ($N_k = 24$):** At weaker Ising locking ($\langle\sin^2\theta\rangle_{E_{1g}} = 0.5166$), `f0` stays at $\omega = 0.000$ ($2.330 \to 2.353$) under $\mathbf{H}\perp c$, while `e1g` splits to $\omega = 0.012$ ($2.193 \to 0.870$, peak $1.411$).
+    - **Same heavy $\Gamma$-FS ($\alpha = 2.0$ and $1.0$) and $A$-FS ($\alpha = 2.0$):** `e1g` splits strongly under both $\mathbf{H}\parallel c$ ($\omega = 0.015$) and $\mathbf{H}\perp c$ ($\omega = 0.021$), while $E_{2u}$ (`f0`, `ss`) is already suppressed/split at $B = 0$.
+  - **Revised physical interpretation:** Correctly identifies $(0001)$ Zeeman-splitting anisotropy as a probe of **Fermi-sheet Ising spin-orbit locking / sheet origin** ($\tilde{g}_\perp/\mu_\perp = |\sin\theta|$) rather than bulk pairing parity alone on a fixed sheet, while pointing to $(0001)$ $\mathbf{K}-\mathbf{K}'$ QPI (sheet origin) and $(100)/(010)$ Möbius-cone / Weyl-arc spectroscopy (`1706.09614`) as genuine experimental discriminants.
+
+---
+
+## Additional Self-Audit Corrections Made During Full Verification
+
+1. **Suite 3 — Fixed bogus $\alpha = 0$ $K$-FS control and verified Yanase & Shiozaki's exact published $\alpha = 0.2$ parameter + $K$-FS hybrids:**
+   - **Bug caught:** Setting $\alpha = 0$ at fixed $\mu = -5.2$ in the previous `verify.py` emptied the $K$-FS completely ($E_{\min}(\mathbf{K}) = -3 - 2 + 5.2 = +0.2 > 0$, making even $\lambda_R = 0$ and $E_{1g}$ give $\rho(0)/\rho_N = 1.000$).
+   - **Fix:** Replaced with pocket-depth-matched $\alpha = 0$ controls ($\mu_{\mathrm{ctrl}} = -5.2 + \alpha|g_z(\mathbf{K})|$: $\mu = -4.6804$ for $\alpha=0.2$, $\mu = -2.0823$ for $\alpha=1.2$), where `f0` at $\lambda_R = 0$ has a strong ZBCP ($5.990$ and $14.613$) and `e1g` stays robust at $\lambda_R = 0.5$ ($3.059$ and $8.677$), yet `f0` collapses at $\lambda_R = 0.5\text{–}1.0$ ($5.990 \to 1.078 \to 0.497$; $14.613 \to 0.311 \to 0.215$).
+   - **Parameter accuracy:** Explicitly distinguished Yanase & Shiozaki's (`1706.09614`) exact published $K$-FS parameter $\alpha = 0.2$ (where `f0` keeps $\rho(0)/\rho_N = 2.180$ at $\lambda_R = 0.5t$, weakened to $1.267$ at $\lambda_R = 1.0t$) from stronger Ising SOC $\alpha = 0.6\text{–}1.2$ ($\rho(0)/\rho_N = 3.33\text{–}4.81$ at $\lambda_R = 0.5t$, $1.81\text{–}2.73$ at $\lambda_R = 1.0t$), verified that equal-amplitude hybrids $\hat{\Delta}_f \pm \hat{\Delta}_{ss}$ *do* stay unsplit on the $K$-FS ($\rho(0)/\rho_N = 3.59\text{–}5.48$ at $\lambda_R=0.5$, $2.22\text{–}2.98$ at $\lambda_R=1.0$, single-$k$ $E_{\mathrm{ZBS}}/\Delta_{\mathrm{bulk}} = 0.013\text{–}0.035 \ll 0.10$), and added vacuum-tunneling sensitivity across $z = 4\text{–}6\,\text{\AA}, \Phi = 4.0\text{–}5.0\,\text{eV}$.
+
+2. **Suite 4 — Fixed $\kappa$ consistency in chiral domain-wall BVP and factor-of-2 bug in $\mathbf{H}\parallel c$ tetracritical-point Landau-level coupling:**
+   - **Domain-wall BVP:** Corrected $\kappa = \lambda/\xi_0 = (\lambda_p/\xi_{\mathrm{expt}})(1 + C_1)$ (previously missing one factor of $\sqrt{1+C_1}$ in `verify.py` line 825), solved separately for $\lambda_p = 900\,\text{nm}$ and $750\,\text{nm}$, and expanded domain size to $L = 1200\,\xi_0$ (converged $L = 1000$ vs. $1400$ to $3.14\times 10^{-4}\,\mu\text{T}$). Numbers updated cleanly: nonlinear core reduction is now a uniform $13.2\%\text{–}13.4\%$ (was $12.9\%\text{–}14.6\%$); at $C_1 = 0.95\text{–}1.00$, $\Delta B_{\mathrm{bulk}}(900\,\text{nm}) = 217.0\text{–}222.7\,\mu\text{T}$ (was $214.1\text{–}219.5\,\mu\text{T}$) and $\Delta B_{\mathrm{SQUID}} = 6.95\text{–}7.13\,\mu\text{T}$ [900 nm] / $7.75\text{–}7.95\,\mu\text{T}$ [750 nm] (was $6.98\text{–}7.16$ / $7.77\text{–}7.97\,\mu\text{T}$).
+   - **Bulk tetracritical-point Landau-level coupling:** Fixed missing factor of $2$ in the off-diagonal $C_1$ Landau-level mixing element ($-C_1 D_+^2 = -2 C_1 h (a^\dagger)^2 \implies -2 C_1 h \sqrt{(n+1)(n+2)}$, cross-checked directly against the real-basis $(\eta_1, \eta_2)$ GL operator built from $K_1, K_2, K_3$ to $\le 3.6\times 10^{-15}$). Updated numbers: at $C_1 = 0.95\text{–}1.00$ ($E_{1g}$), $\Delta T_{\mathrm{rep}}/\Delta T_c = 0.5626\text{–}0.5778$, i.e., **$28.13\text{–}28.89\,\text{mK}$** (was $9.53\text{–}10.01\,\text{mK}$; $25.72\text{–}39.65\,\text{mK}$ across $\epsilon_g \in [0.15, 0.40]$), versus **$\le 1.39\text{–}2.07\,\text{mK}$** (was $\le 0.35\,\text{mK}$) for $|C_1^{\mathrm{tot}}| \le 0.10$.
+   - **Published Fermi-surface coverage (Suites 4 & 5):** Added Yanase's published $\Gamma$-FS ($\mu=16$) and $K$-FS ($\alpha=0.2$) to Suites 4 and 5 alongside the baseline sheets, confirming the $C_1$ sign dichotomy and multi-sheet $E_{1g}$ Pauli-limit inversion ($H_P^\parallel/H_P^\perp = 1.286\text{–}1.379 > 1$) across both parameter sets.
+
+3. **Bibliographic verification (`## Sources`):**
+   - Added G. R. Stewart, *Unconventional Superconductivity*, Adv. Phys. **66**, 75–196 (2017) (`arXiv:1705.05593`, Sec. 4.2.3/4.2.4).
+   - Corrected four citation errors from the previous submission verified against primary arXiv metadata: Gannon et al. (`1705.08098`) coauthors (`U. B. Hansen, K. Lefmann`); Triola & Black-Schaffer (`1712.03021`, previously misattributed to Balatsky and PRB 97, 184505; actual `Phys. Rev. B 97, 064505 (2018)`); Avers et al. (`2202.08878`, previously listed as PRB 106, 024505; actual `Front. Electron. Mater. 2, 878308 (2022)`); and Bernat, Meyer & Houzet (`2407.12698`, previously listed as PRL 133, 086001; actual `Phys. Rev. B 110, 214518 (2024)`).

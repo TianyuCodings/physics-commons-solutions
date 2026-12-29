@@ -1,5 +1,5 @@
 ==============================================================================
-PC-002297 VERIFICATION SUITE
+PC-002297 VERIFICATION SUITE (REVISED)
 ==============================================================================
 
 [1] 3D Hill-Limit Roche-Lobe Cutoff & Press-Teukolsky Tidal Energy
@@ -33,19 +33,24 @@ PC-002297 VERIFICATION SUITE
     e=0.97: 0.5 Msun P=0.0184 (MC 0.0182, 2.09sig) | 1.0 Msun P=0.0601 (MC 0.0597, 1.55sig)
     e=0.50: 0.5 Msun P=0.0072 (MC 0.0070, 2.45sig) | 1.0 Msun P=0.0278 (MC 0.0276, 1.91sig)
 
-[3] HLX-1 Orbital Energy Jumps, GR Apsidal Precession & GW Drift
+[3] Orbital-Energy Normalization, Sec. 4.3 Escape-Hatch Tests, GR Precession & GW Drift
   Intervals (E2->E8, d): [386.0, 346.0, 386.0, 408.0, 474.0, 809.0]
   Semi-major axes (AU):  [32.81, 30.5, 32.81, 34.04, 37.62, 53.73]
   Eccentricities:        [0.9715, 0.9693, 0.9715, 0.9725, 0.9751, 0.9826]
   Delta eps_orb (1e14 erg/g): [-3.235, 3.235, 1.551, 3.919, 11.178]
-  Delta eps / (GM*/R*) [0.5Msun MS]:       [-0.18, 0.18, 0.086, 0.218, 0.621]
-  Delta eps / (GM*/R*) [1Msun 3.5Rsun SG]: [-0.593, 0.593, 0.285, 0.719, 2.051]
-  Delta eps / (GM*/R*) [1Msun 10Rsun RGB]: [-1.696, 1.696, 0.813, 2.055, 5.859]
+  Binding-energy reduction vs 0.5Msun MS: 3.5Rsun SG = 3.30x, 10Rsun RGB = 9.43x
+  Delta eps / (GM*/R*) [0.5Msun MS (cf. Yu+26 Fig. 9)]: [-0.18, 0.18, 0.086, 0.218, 0.621]
+  Delta eps / (GM*/R*) [1Msun 3.5Rsun SG]:              [-0.593, 0.593, 0.285, 0.719, 2.051]
+  Delta eps / (GM*/R*) [1Msun 10Rsun RGB]:              [-1.696, 1.696, 0.813, 2.055, 5.859]
+  Sec. 4.3 Escape Hatch A (missed return in E7->E8): 2*P(E6->E7) = 948 d > 809 d (deficit = 139 d)
+    Equal split (404.5 d): Delta eps(474->404.5 d) = -4.157e14 erg/g -> -0.231 (0.5Msun MS), -0.763 (3.5Rsun SG), -2.179 (10Rsun RGB)
+  Sec. 4.3 Escape Hatch B (constant P_orb=380 d): step dtau=[6, -34, 6, 28, 94, 429] d, E4->E8 cumulative drift = +557 d (1.47 P_orb)
+  Sec. 4.3 Escape Hatch B (constant P_orb=386 d): step dtau=[0, -40, 0, 22, 88, 423] d, E4->E8 cumulative drift = +533 d (1.38 P_orb)
   GR apsidal precession at rp=1.4e13 cm (2998 rg): dphi=3.1891e-03 rad (0.183 deg)
   (1/8)*dphi^2 = 1.271e-06 << 1-e = 0.0285 -> R_SI = 64.68 AU (R_SI/r_ap = 0.99996)
   Peters (1964) GW drift (1Msun, P=380d, e=0.9712): dP/dt=-1.053e-10, Delta P/orbit=-4.003e-08 d/orbit
 
-[4] Exact FitTeD Viscous-Timescale Inconsistency & Vertical Structure at r_0
+[4] Exact FitTeD Soft-State Viscous-Timescale Inconsistency & Vertical Structure
   Steady SS (alpha=0.1, Mdot_Edd) at r0=6000 rg: Sigma=29073 g/cm^2, Tc=113718 K, H/R=0.0132, Pgas/Prad=1.44, t_visc=7119 d (19.5 yr)
   Steady SS (alpha=0.3, Mdot_Edd) at r0=6000 rg: Sigma=11549 g/cm^2, Tc=90053 K, H/R=0.0121, Pgas/Prad=1.25, t_visc=2828 d (7.7 yr)
   E2 (t_visc=26.54d, Teff=10800K): Sigma=232.3, Tc=31475K, H/R=0.0077, Pgas/Prad=0.93, alpha_req=  79.2, H/R_req(a=0.3)=0.125
@@ -62,16 +67,33 @@ PC-002297 VERIFICATION SUITE
     alpha_req = 45.8 (+26.6/-18.6), P(alpha>1)=0.9992, P(alpha>0.3)=0.9999
     H/R_req(a=0.3) = 0.130 (+0.066/-0.043), P(H/R_req>0.1)=0.7384
 
-[5] Stacked FitTeD Relativistic Disk vs Soria+26 5-Epoch HST + 2022 Chandra
+[5] Stacked FitTeD Disk vs Soria+26 5-Epoch HST + 2022 Chandra (Conditional Low-State Test)
   FitTeD Green's function mass conservation check (t=1 d): ratio = 1.000025
-  2010: Lx_mod=1.69e+42 | F140 mod=3.99e+40, obs(Yu)=4.16e+40 (obs/mod=1.04, Soria=1.17) | F140/F300 mod=1.73, obs=1.84 | T(r0)=10501K | R(T>1e4)=3.09e+13
-  2012: Lx_mod=5.12e+41 | F140 mod=2.16e+40, obs(Yu)=2.85e+40 (obs/mod=1.32, Soria=1.48) | F140/F300 mod=1.64, obs=2.23 | T(r0)=8526K | R(T>1e4)=2.41e+13
-  2013: Lx_mod=1.18e+41 | F140 mod=1.06e+40, obs(Yu)=1.09e+40 (obs/mod=1.04, Soria=1.16) | F140/F300 mod=1.59, obs=1.94 | T(r0)=6708K | R(T>1e4)=1.74e+13
-  2018: Lx_mod=4.09e+40 | F140 mod=6.44e+39, obs(Yu)=9.62e+39 (obs/mod=1.49, Soria=1.67) | F140/F300 mod=1.58, obs=2.19 | T(r0)=5627K | R(T>1e4)=1.37e+13
-  2022: Lx_mod=1.06e+40 | F140 mod=3.60e+39, obs(Yu)=9.02e+39 (obs/mod=2.51, Soria=2.81) | F140/F300 mod=1.57, obs=2.49 | T(r0)=4550K | R(T>1e4)=1.03e+13
+  2010: Lbol/LEdd=0.6145, kTmax=0.152 keV, Lx=1.69e+42 | F140 mod=3.99e+40, obs(Yu)=4.16e+40 (obs/mod=1.04, Soria=1.17) | F140/F300 mod=1.73, obs=1.84 | T(r0)=10501K | R(T>1e4)=3.09e+13
+  2012: Lbol/LEdd=0.2358, kTmax=0.123 keV, Lx=5.12e+41 | F140 mod=2.16e+40, obs(Yu)=2.85e+40 (obs/mod=1.32, Soria=1.48) | F140/F300 mod=1.64, obs=2.23 | T(r0)=8527K | R(T>1e4)=2.41e+13
+  2013: Lbol/LEdd=0.0792, kTmax=0.096 keV, Lx=1.19e+41 | F140 mod=1.06e+40, obs(Yu)=1.09e+40 (obs/mod=1.04, Soria=1.16) | F140/F300 mod=1.59, obs=1.94 | T(r0)=6709K | R(T>1e4)=1.74e+13
+  2018: Lbol/LEdd=0.0379, kTmax=0.082 keV, Lx=4.09e+40 | F140 mod=6.44e+39, obs(Yu)=9.62e+39 (obs/mod=1.49, Soria=1.67) | F140/F300 mod=1.58, obs=2.19 | T(r0)=5627K | R(T>1e4)=1.37e+13
+  2022: Lbol/LEdd=0.0160, kTmax=0.068 keV, Lx=1.06e+40 | F140 mod=3.60e+39, obs(Yu)=9.02e+39 (obs/mod=2.51, Soria=2.81) | F140/F300 mod=1.57, obs=2.49 | T(r0)=4550K | R(T>1e4)=1.03e+13
+  2010 exact Table 1 MJD split (55452.28 / 55462.60): F140 mod=4.29e+40 (obs/mod=0.97), F140/F300 mod=1.86 vs obs=1.84
+  2022 Chandra X-ray comparison (Soria+26 Sec. 3.2, 90% CI):
+    Stacked FitTeD L_X(0.3-10 keV) = 1.06e+40 erg/s (kT_col,max=0.068 keV, 1-10 keV frac=0.0003)
+    vs diskbb:    6.9 (+6.1/-3.5) e39 -> [3.40e39, 1.30e40] erg/s -> INSIDE 90% CI
+    vs power-law: 8.6 (+8.4/-3.9) e39 -> [4.70e39, 1.70e40] erg/s -> INSIDE 90% CI
+    vs blackbody: 4.9 (+5.1/-2.3) e39 -> [2.60e39, 1.00e40] erg/s -> 1.06x upper bound (no demonstrated X-ray over-prediction)
   2022 F140LP including 2004+2008 disks: mod=4.14e+39, obs(Yu)/mod=2.18
-  Color evolution 2010->2022 Delta(m_F140-m_F300): obs=-0.330+/-0.117 mag (bluing) vs FitTeD=+0.106 mag (reddening) -> 3.74 sigma discrepancy
-  Old 4720 K cluster contribution in 2022: F140LP=9.51e-06, F300X=2.57% -> disk+cluster color shift=+0.145 mag (4.08 sigma)
+  Color evolution 2010->2022 Delta(m_F140-m_F300) [conditional on low-state outer-disk extrapolation]:
+    obs = -0.330+/-0.117 mag (bluing)
+    FitTeD (simultaneous 2010 MJD 55462.6) = +0.106 mag (reddening, 3.74 sigma)
+    FitTeD (exact Table 1 split 2010 MJDs) = +0.185 mag (reddening, 4.42 sigma)
+  Old 4720 K cluster contribution in 2022: F140LP=9.51e-06, F300X=2.57%
+    disk+cluster shift: +0.145 mag (4.08 sig, same MJD) | +0.224 mag (4.75 sig, split MJD)
+  2022 Low/Hard-State Inner-Disk Truncation Sensitivity (ADAF inside r_trunc):
+    r_trunc=   6.6 rg: F140=3.60e+39 (obs/mod=  2.51x), dcol=+0.106 mag ( 3.74 sig)
+    r_trunc=  50.0 rg: F140=3.56e+39 (obs/mod=  2.53x), dcol=+0.115 mag ( 3.82 sig)
+    r_trunc= 200.0 rg: F140=3.28e+39 (obs/mod=  2.75x), dcol=+0.179 mag ( 4.36 sig)
+    r_trunc= 500.0 rg: F140=1.71e+39 (obs/mod=  5.27x), dcol=+0.633 mag ( 8.26 sig)
+    r_trunc=1000.0 rg: F140=3.79e+38 (obs/mod= 23.76x), dcol=+1.562 mag (16.22 sig)
+    r_trunc=2000.0 rg: F140=2.14e+37 (obs/mod=421.90x), dcol=+3.264 mag (30.82 sig)
 
 [6] NR GW-Recoil Benchmarks & Multi-Generation Cluster Survival (Gerosa & Kesden 2016)
   Benchmark 1 (q=1.00, non-spin):      vk=0.00 km/s, chi_f=0.6865, Mf/M=0.9517
@@ -89,22 +111,22 @@ PC-002297 VERIFICATION SUITE
   Kroupa IMF BH mass fraction: low-Z=6.57%, solar-Z=3.13%
   Martinez+26 Eq.(20) BH scouring rate per e-folding: dM_ej / d(ln 1/a) = 1.43 M_bh
 
-[7] VMS Wind Ceiling (Rantala+26 Eq. 5) Applied to MGG-11 & Class A HLXs
+[7] VMS Wind Ceiling (Rantala+26 Eq. 5) Applied to MGG-11 & >=1e4 Msun Off-Nuclear Systems
   MGG-11: M_cl=3.5e+05 Msun, r_h=1.2 pc -> Sigma_h=3.87e+04 Msun/pc^2, v_esc=50.1 km/s
   Z=0.01 Zsun: Vink (2018) t_wind=3 Myr evaporation mass =   5717 Msun
   Z=0.10 Zsun: Vink (2018) t_wind=3 Myr evaporation mass =   1215 Msun
   Z=0.25 Zsun: Vink (2018) t_wind=3 Myr evaporation mass =    656 Msun
   Z=0.50 Zsun: Vink (2018) t_wind=3 Myr evaporation mass =    411 Msun
   Z=1.00 Zsun: Vink (2018) t_wind=3 Myr evaporation mass =    258 Msun
+  Mass ratios M_bh/M_cl & excess over Rantala+26 6000 Msun low-Z runaway ceiling:
+    [X-ray    ] ESO 243-49 HLX-1 : M_bh=3.16e+04, M_cl=3.50e+06, M_bh/M_cl=0.90%, M_bh/6000= 5.3x (M_bh/5717= 5.5x)
+    [X-ray    ] 3XMM J2150-05    : M_bh=5.00e+04, M_cl=2.00e+07, M_bh/M_cl=0.25%, M_bh/6000= 8.3x (M_bh/5717= 8.7x)
+    [X-ray    ] EP240222a        : M_bh=7.70e+04, M_cl=8.10e+06, M_bh/M_cl=0.95%, M_bh/6000=12.8x (M_bh/5717=13.5x)
+    [Dynamical] Omega Centauri   : M_bh=1.66e+04, M_cl=3.50e+06, M_bh/M_cl=0.47%, M_bh/6000= 2.8x (M_bh/5717= 2.9x)
+    [Dynamical] M31 B023-G078    : M_bh=9.10e+04, M_cl=6.22e+06, M_bh/M_cl=1.46%, M_bh/6000=15.2x (M_bh/5717=15.9x)
 
-[8] 12-Candidate C1-C4 Audit Matrix & PC-002297 Discovery Window
-  Candidates audited: 12 | Simultaneously satisfying C1-C4: 0
-    ESO 243-49 HLX-1  : M_bh=3.16e+04, M_cl=3.50e+06, M_bh/M_cl=0.90% (runaway ceiling <= 6e3 Msun exceeded by 5.3x)
-    3XMM J2150-05     : M_bh=5.00e+04, M_cl=2.00e+07, M_bh/M_cl=0.25% (runaway ceiling <= 6e3 Msun exceeded by 8.3x)
-    EP240222a         : M_bh=7.70e+04, M_cl=8.10e+06, M_bh/M_cl=0.95% (runaway ceiling <= 6e3 Msun exceeded by 12.8x)
-    Omega Centauri    : M_bh=1.66e+04, M_cl=3.50e+06, M_bh/M_cl=0.47% (runaway ceiling <= 6e3 Msun exceeded by 2.8x)
-    M31 B023-G078     : M_bh=9.10e+04, M_cl=6.22e+06, M_bh/M_cl=1.46% (runaway ceiling <= 6e3 Msun exceeded by 15.2x)
-  PC-002297 Discovery Window (M_bh in [500, 6000] Msun, radiative donor M*=1.0 Msun, beta=0.60):
+[8] Quantitative PC-002297 Discovery Window (M_bh in [500, 6000] Msun)
+  Channel 3b (radiative MS donor M*=1.0 Msun >= 0.7 Msun [Bandopadhyay+25 stable], beta=0.60):
     M=  500 Msun: L_Edd=7.35e+40 erg/s, kT_in=0.43 keV, r0=1.84e+12 cm, H/R=0.0283, t_visc(a=0.1)=208.0 d, t_visc(a=0.3)= 69.3 d
     M= 1500 Msun: L_Edd=2.21e+41 erg/s, kT_in=0.33 keV, r0=2.65e+12 cm, H/R=0.0203, t_visc(a=0.1)=401.6 d, t_visc(a=0.3)=133.9 d
     M= 3000 Msun: L_Edd=4.41e+41 erg/s, kT_in=0.27 keV, r0=3.34e+12 cm, H/R=0.0170, t_visc(a=0.1)=577.1 d, t_visc(a=0.3)=192.4 d
@@ -113,5 +135,5 @@ PC-002297 VERIFICATION SUITE
   Channel 3a (10 Msun HG donor): t_KH=1.0e+05 yr, Mdot_th=9.55e-05 Msun/yr vs Mdot_Edd(3000 Msun)=7.79e-05 Msun/yr
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 2.84 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 2.86 s
 ==============================================================================

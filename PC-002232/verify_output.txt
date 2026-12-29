@@ -1,14 +1,15 @@
 ==============================================================================
-PILLAR 1: NON-PERTURBATIVE KOHLER VARIATIONAL NO-GO BOUND (35 STO SAMPLES)
+PILLAR 1: CONDITIONAL KOHLER VARIATIONAL BOUND (35 STO SAMPLES)
 ==============================================================================
-Model A (1912.01509, m*/m_th=2) Gamma edges [meV]: [ 0.     2.021 15.754]
+Model A (1912.01509, m*/m_th=2) Gamma edges [meV]: [ 0.     2.021 15.754] (23.5 K, 182.8 K)
 Model B (2210.05753, bare DFT)  Gamma edges [meV]: [ 0.     9.004 36.696] (exact Eqs. 16-18)
+Model B (2210.05753, m*/m_th=2) Gamma edges [meV]: [ 0.     4.502 18.348] (52.2 K, 212.9 K)
   Grid N=28: n=1.60e18 Rm=3.14030 R0=2.75785 | n=1.88e20 Rm=5.00231 R0=5.07029
   Grid N=40: n=1.60e18 Rm=3.14246 R0=2.67765 | n=1.88e20 Rm=5.01021 R0=5.07019
   Grid N=52: n=1.60e18 Rm=3.14269 R0=2.68879 | n=1.88e20 Rm=5.01112 R0=5.04098
 Umklapp thresholds (m*/m_th=2): Model A E(G_cub/4)=39.75 meV (461 K), E(G_AFD/4)=370.5 meV; Model B E(G_cub/4)=44.60 meV (518 K)
 
-Representative samples at T = 40 K (within observed T^2 window for all 35 crystals):
+Representative samples at T = 40 K (T-independent tau_i; constant & Brooks-Herring):
 Ser    n(cm^-3)  TF(K) kF/U_AFD |    exp |   A:Rm   A:R0 A:R0BH A:RmBH |   B:Rm |   Viol
 STO-d  2.40e+17    9.9    0.057 |  12.24 |  3.062  2.581  0.230  5.930 |  2.908 |  4.00x
 STO-d  4.10e+17   13.2    0.075 |  14.19 |  3.073  2.533  0.301  5.899 |  2.922 |  4.62x
@@ -18,15 +19,29 @@ NbSTO  1.60e+18   26.0    0.124 |  33.24 |  3.142  2.694  0.700  5.722 |  3.010 
 NbSTO  6.20e+18   44.2    0.239 |  16.24 |  3.369  3.023  1.492  5.406 |  3.280 |  4.82x
 NbSTO  3.98e+19  119.3    0.552 |   5.30 |  4.146  4.235  3.694  5.254 |  4.055 |  1.25x
 NbSTO  1.88e+20  293.0    0.926 |   2.32 |  5.011  4.974  4.911  5.370 |  4.764 |  0.46x
-Violations at T=40K: 8/8 single-band samples; 21/35 (Model A const tau_i), 21/35 (Model B const tau_i), 20/35 (even unscreened BH R_max); peak=10.58x.
+Constant-tau_i violations at T=40K: 8/8 (T=0 single-band); 21/35 (Model A), 21/35 (Model B), 20/35 (unscreened BH R_max); peak=10.58x.
 
-Strictly degenerate regime (T <= T_F) & Baber (tau_2/tau_1 = 3) sensitivity:
-  STO-d n=4.10e+17 T=13.2K: exp= 2.41 | A:Rm=1.619, B:Rm=1.543, Baber(3x)=2.300
-  STO-d n=8.30e+17 T=20.5K: exp= 4.27 | A:Rm=2.160, B:Rm=2.075, Baber(3x)=3.342
-  STO-d n=1.17e+18 T=22.4K: exp= 4.18 | A:Rm=2.315, B:Rm=2.234, Baber(3x)=3.622
-  NbSTO n=1.60e+18 T=26.0K: exp=14.57 | A:Rm=2.554, B:Rm=2.471, Baber(3x)=4.024
-  NbSTO n=6.20e+18 T=44.2K: exp=19.62 | A:Rm=3.477, B:Rm=3.370, Baber(3x)=5.378
-  NbSTO n=3.98e+19 T=50.0K: exp= 7.72 | A:Rm=4.225, B:Rm=4.108, Baber(3x)=6.329
+Inter-band impurity lifetime ratio 1:x:x sweep at T = 40 K (max(R_max, R_0), T-independent tau_i):
+x=tau2,3/tau1 |  A(N=36) all/1b |  A(N=48) all/1b (peak) |  B(N=48) all/1b (peak)
+         0.03 | 19/35 (8/8 1b) | 19/35 (8/8,  6.90x) | 21/35 (8/8,  7.65x)
+         0.10 | 21/35 (8/8 1b) | 21/35 (8/8, 10.94x) | 22/35 (8/8, 10.85x)
+         0.30 | 23/35 (8/8 1b) | 23/35 (8/8, 12.34x) | 24/35 (8/8, 12.31x)
+         1.00 | 21/35 (8/8 1b) | 21/35 (8/8, 10.58x) | 21/35 (8/8, 11.04x)
+         3.00 | 18/35 (8/8 1b) | 18/35 (8/8,  6.79x) | 19/35 (8/8,  7.77x)
+        10.00 | 11/35 (7/8 1b) | 11/35 (7/8,  2.97x) | 13/35 (8/8,  3.77x)
+        30.00 |  1/35 (0/8 1b) |  1/35 (0/8,  1.14x) |  1/35 (0/8,  1.52x)
+       100.00 |  0/35 (0/8 1b) |  0/35 (0/8,  0.36x) |  0/35 (0/8,  0.49x)
+  Model A (N=48): violations vanish above x_crit = 34.43 (all 35; NbSTO 1.60e18), x_crit = 16.03 (8 T=0 single-band samples).
+  Model B (N=48): violations vanish above x_crit = 47.52 (all 35; NbSTO 1.60e18), x_crit = 23.10 (8 T=0 single-band samples).
+
+Thermal band-2/3 occupation & strictly degenerate (T <= T_F) sensitivity:
+  STO-d n=4.10e+17 T=13.2K: exp= 2.41 | A:Rm(1x)=1.619, Rm(3x)=2.300 (n2/n=12.3%) | B:Rm(1x)=1.543, Rm(10x)=2.032 (n2/n= 1.9%)
+  STO-d n=8.30e+17 T=20.5K: exp= 4.27 | A:Rm(1x)=2.160, Rm(3x)=3.342 (n2/n=16.5%) | B:Rm(1x)=2.075, Rm(10x)=4.146 (n2/n= 5.8%)
+  STO-d n=1.17e+18 T=22.4K: exp= 4.18 | A:Rm(1x)=2.315, Rm(3x)=3.622 (n2/n=17.2%) | B:Rm(1x)=2.234, Rm(10x)=4.913 (n2/n= 6.9%)
+  NbSTO n=1.60e+18 T=26.0K: exp=14.57 | A:Rm(1x)=2.554, Rm(3x)=4.024 (n2/n=17.7%) | B:Rm(1x)=2.471, Rm(10x)=6.109 (n2/n= 8.6%)
+  NbSTO n=6.20e+18 T=44.2K: exp=19.62 | A:Rm(1x)=3.477, Rm(3x)=5.378 (n2/n=17.3%) | B:Rm(1x)=3.370, Rm(10x)=10.696 (n2/n=13.1%)
+  NbSTO n=3.98e+19 T=50.0K: exp= 7.72 | A:Rm(1x)=4.225, Rm(3x)=6.329 (n2/n=15.5%) | B:Rm(1x)=4.108, Rm(10x)=13.955 (n2/n=14.4%)
+  At T=40K, n=4.10e17 cm^-3 (T=0 single-band): thermal band-2 fraction n2/n = 17.4% (Model A) and 10.9% (Model B).
 
 ==============================================================================
 PILLAR 2: EXACT FULL-QUANTUM 2TO SOLUTION & TRANSPORT-SC-HARDENING TRIANGLE
@@ -34,7 +49,11 @@ PILLAR 2: EXACT FULL-QUANTUM 2TO SOLUTION & TRANSPORT-SC-HARDENING TRIANGLE
 Exact J_eq = 2*pi^2 - pi^4/8 = 7.563072422928 (quad diff 8.9e-16)
 Exact equipartition WF coeff:    c_WF   = 4/pi^2 - 1/4 = 0.15528473 (num z=1e-3: 0.155423)
 Exact equipartition ERR coeff:   c_vert = 6/pi^2 - 3/8 = 0.23292710 (num z=1e-3: 0.232876)
-Covey-Maslov (2604.19037) audit: 4*beta/pi^4 = 0.03882118 == c_vert / 6.000000 (exact factor of 6!)
+Covey-Maslov (2604.19037 MT Eq. 13 / SM Eq. 151): beta = J_eq/8 = 0.94538405, 4*beta/pi^4 = 0.03882118 == c_vert / 6.000000
+  Error chain: SM(130)->(131)[x2] * SM(139)->(140)[x1/2] * SM(140)->(142)[x2, n=EF*m*kF/(3pi^2)] * SM(142)[x2/3, 1+t^2] * SM(142)->(150)[x1/8, (2y)^3] = 1/6
+  DA Allen (1987) cross-check: SM(16) = Allen = 3/(8pi^3)=0.055959, while SM(24) = 3/(4pi^3)=0.111918 (2.000x via same n error)
+  BG limit (MT Eq. 12 / SM Eq. 147): CM SM(142) as written gives J_+-J_- = 151.04-71.99 = 79.06 (CM quotes 79.1; 3*alpha/pi^4=2.4348)
+  Exact BG limit: (3/2pi^4)*(J_++J_-) = (3/2pi^4)*(132.52+59.51) = 2.9571 (Zyuzin 2611.11225: 19.5/(2pi^2/3) = 2.9636)
 Exact BG limits (z=40): alpha_KMY = 541.35, c_E_BG = 2.9588, (L0/L)/z^2 = 0.05406
 
 Non-degenerate quantum 2TO benchmark (T=5e5 K, w0=0): R_nd = 0.99473 (classical limit 1.0)
@@ -106,7 +125,8 @@ NbSTO 1.80e20   10 |      0.00207      5.48 |      0.00383 |    0.00044
 NbSTO 1.80e20   20 |      0.01247      3.80 |      0.02123 |    0.00267
 NbSTO 1.80e20   40 |      0.02434      2.17 |      0.04065 |    0.00521
 
-Measured LO1+LO2+LO3 Frohlich upper bound (1903.08394: alpha_LO1=0.02, LO2=0.48, LO3=1.83):
+Toyozawa-Frohlich couplings (1903.08394 App., m_b=1.0 m0): [0.012, 0.489, 1.758] (conservative upper bound: [0.02, 0.48, 1.83])
+Measured LO1+LO2+LO3 Frohlich upper bound (alpha_LO1=0.02, LO2=0.48, LO3=1.83):
   STO-d  4.1e17: rho_LO/rho_exp = 9.63e-04 (20K), 5.87e-02 (40K), 1.69e-01 (60K)
   NbSTO 3.98e19: rho_LO/rho_exp = 5.84e-04 (20K), 3.56e-02 (40K), 1.03e-01 (60K)
   NbSTO 1.80e20: rho_LO/rho_exp = 3.12e-04 (20K), 1.90e-02 (40K), 5.49e-02 (60K)
@@ -119,34 +139,39 @@ Theorem B (3-Band):   anal=0.0356483598, num=0.0356483731, rel_err=3.73e-07
 Theorem C (Combined): anal=0.0683099628, num=0.0683099799, rel_err=2.50e-07
 
 --- Marsik strained (w_buf=11.2meV=90cm^-1, K1=5.3e-20, gam=2.5meV) ---
-Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp   p_el
-bLaSTO18  11.62   348.2 | 0.049 0.0227 0.0353  72.1% |  0.46  0.870
-NdSTO25   11.78   278.9 | 0.035 0.0188 0.0317  90.5% |  0.53  1.724
-LaSTO27   11.82   276.7 | 0.025 0.0162 0.0404 161.6% |  0.70  >=2.0
-LaSTO72   12.78   236.7 | 0.030 0.0083 0.0136  45.4% |  0.39  0.528
-bLaSTO73  12.81   297.2 | 0.020 0.0048 0.0096  47.8% |  0.72  0.997
+Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp    p_el
+bLaSTO18  11.62   348.2 | 0.049 0.0227 0.0353  72.1% |  0.46   0.870
+NdSTO25   11.78   278.9 | 0.035 0.0188 0.0317  90.5% |  0.53   1.724
+LaSTO27   11.82   276.7 | 0.025 0.0162 0.0404 161.6% |  0.70  oversh
+LaSTO72   12.78   236.7 | 0.030 0.0083 0.0136  45.4% |  0.39   0.528
+bLaSTO73  12.81   297.2 | 0.020 0.0048 0.0096  47.8% |  0.72   0.997
   Disorder jump Delta b (LaSTO72 - bLaSTO73) = +0.0041 meV^-1 (exp = +0.0100 meV^-1)
 
 --- Marsik strained + strong hardening (w_buf=11.2meV, K1=1.8e-19) ---
-Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp   p_el
-bLaSTO18  12.56   306.8 | 0.049 0.0202 0.0297  60.7% |  0.46  0.734
-NdSTO25   13.06   226.9 | 0.035 0.0155 0.0234  66.8% |  0.53  0.920
-LaSTO27   13.20   222.0 | 0.025 0.0132 0.0266 106.5% |  0.70  >=2.0
-LaSTO72   15.95   152.0 | 0.030 0.0055 0.0075  24.9% |  0.39  0.450
-bLaSTO73  16.02   212.2 | 0.020 0.0035 0.0059  29.5% |  0.72  0.857
+Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp    p_el
+bLaSTO18  12.56   306.8 | 0.049 0.0202 0.0297  60.7% |  0.46   0.734
+NdSTO25   13.06   226.9 | 0.035 0.0155 0.0234  66.8% |  0.53   0.920
+LaSTO27   13.20   222.0 | 0.025 0.0132 0.0266 106.5% |  0.70  oversh
+LaSTO72   15.95   152.0 | 0.030 0.0055 0.0075  24.9% |  0.39   0.450
+bLaSTO73  16.02   212.2 | 0.020 0.0035 0.0059  29.5% |  0.72   0.857
   Disorder jump Delta b (LaSTO72 - bLaSTO73) = +0.0016 meV^-1 (exp = +0.0100 meV^-1)
 
 --- Mild strain relaxation (w_buf=10.5meV, K1=5.3e-20, gam=2.5meV) ---
-Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp   p_el
-bLaSTO18  10.94   393.0 | 0.049 0.0255 0.0419  85.6% |  0.46  1.212
-NdSTO25   11.11   313.2 | 0.035 0.0210 0.0379 108.4% |  0.53  >=2.0
-LaSTO27   11.16   310.4 | 0.025 0.0181 0.0495 197.9% |  0.70  >=2.0
-LaSTO72   12.18   260.9 | 0.030 0.0091 0.0156  52.1% |  0.39  0.563
-bLaSTO73  12.20   329.8 | 0.020 0.0053 0.0117  58.4% |  0.72  1.116
+Sample     wTO1 eps_eff | b_exp b_lat0  b_fit   frac | p_exp    p_el
+bLaSTO18  10.94   393.0 | 0.049 0.0255 0.0419  85.6% |  0.46   1.212
+NdSTO25   11.11   313.2 | 0.035 0.0210 0.0379 108.4% |  0.53  oversh
+LaSTO27   11.16   310.4 | 0.025 0.0181 0.0495 197.9% |  0.70  oversh
+LaSTO72   12.18   260.9 | 0.030 0.0091 0.0156  52.1% |  0.39   0.563
+bLaSTO73  12.20   329.8 | 0.020 0.0053 0.0117  58.4% |  0.72   1.116
   Disorder jump Delta b (LaSTO72 - bLaSTO73) = +0.0039 meV^-1 (exp = +0.0100 meV^-1)
+
+Optics summary across all 15 sample-parameter cases:
+  bLaSTO18/NdSTO25/LaSTO27 fitted fraction of b_exp: 60.7% to 197.9% (4/9 cases overshoot b_exp)
+  LaSTO72/bLaSTO73 fitted fraction of b_exp:         24.9% to 58.4%
+  Breakdown of 15 cases: 8 stay at p_el < 1, 3 yield finite p_el >= 1, 4 overshoot b_exp (b_fit > b_exp).
 
 bLaSTO18 120 K turnover check (Fig. 3a): predicted peak at f = 1.95 THz (exp ~ 1.95 THz)
 
 ==============================================================================
-ALL CHECKS PASSED CLEANLY in 8.77 s.
+ALL CHECKS PASSED CLEANLY in 12.05 s.
 ==============================================================================

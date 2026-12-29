@@ -23,6 +23,11 @@ Exact integration of 12 published Wygoda+19a radial profiles (kappa_eff=0.025 cm
 Log-decomposition WD0.8->1.1:  dln(M)=+0.3185, dln(q_nuc)=+0.3213 (M/q ratio cancels to -0.28%), dln(C_geom)=-0.1976 -> dln(t0)=-0.1002
 Log-decomposition DDC25->DDC0: dln(M)=+0.0137, dln(q_nuc)=+0.2708, dln(C_geom)=-0.5250 -> dln(t0)=-0.3910
 
+Head-on collision C_geom / q_nuc decomposition (Kushnir+13 Table 1 + Sharon+24 Table 2):
+  M_tot < 1.5 Msun (N=11) : <M_tot>=1.24 Msun, <q_nuc>=1.061 foe/Msun, <v_rms>=10325 km/s, <C_geom>=1.320 [1.18,1.39], <t0>=40.32 d
+  M_tot >= 1.5 Msun (N=12): <M_tot>=1.68 Msun, <q_nuc>=1.137 foe/Msun, <v_rms>=10689 km/s, <C_geom>=1.055 [0.89,1.19], <t0>=40.46 d
+  Ratio (<1.5 / >=1.5): M_tot=0.739 x (q_hi/q_lo)=1.071 x (C_lo/C_hi)=1.251 = 0.990 (t0^2 cancels to -1.0%)
+
 Newtonian Chandrasekhar EOS (mu_e=2) WD structure & binding energies:
   M=0.700 Msun: R=  7987 km, rho_c=5.45e+06 g/cm3, |E_bind|=0.063 foe
   M=0.800 Msun: R=  7201 km, rho_c=9.22e+06 g/cm3, |E_bind|=0.090 foe
@@ -35,7 +40,7 @@ Newtonian Chandrasekhar EOS (mu_e=2) WD structure & binding energies:
   M=1.380 Msun: R=  2296 km, rho_c=1.32e+09 g/cm3, |E_bind|=0.474 foe
   M=1.400 Msun: R=  1987 km, rho_c=2.28e+09 g/cm3, |E_bind|=0.508 foe
 
-Exact nuclear Q-values: 50/50 C/O -> Ni56=1.563, Si28=1.189 foe/Msun; 30/70 C/O -> Ni56=1.449, Si28=1.075 foe/Msun
+Nuclear Q-values (AME2020): 50/50 C/O -> Ni56=1.563, Si28=1.189 foe/Msun; 30/70 C/O -> Ni56=1.449, Si28=1.075 foe/Msun
 
 Nuclear-energetics prediction vs Kushnir+20 / Shen+21a (Z=0.01 Shen+18 burning yields):
   C/O=50/50 M=0.80: M_IGE=0.040, M_IME=0.567, E_K=0.647 foe -> t0=35.12 d (zero-IME ceiling: nan d)
@@ -50,22 +55,27 @@ Nuclear-energetics prediction vs Kushnir+20 / Shen+21a (Z=0.01 Shen+18 burning y
   C/O=30/70 M=1.10: M_IGE=0.844, M_IME=0.227, E_K=1.251 foe -> t0=31.47 d (zero-IME ceiling: 36.84 d)
 
 Exact velocity-mass identity M_ej = (2*pi / (kappa * C_geom)) * v_rms^2 * t_0^2:
-  Faint obs mean (t0=32.31d, v=10000, Cg=1.18)      -> M_ej = 0.835 Msun
+  Faint obs mean  (t0=32.31d, v=10000, Cg=1.18)     -> M_ej = 0.835 Msun
   Bright obs mean (t0=40.07d, v=10500, Cg=1.05)     -> M_ej = 1.591 Msun
   Bright obs mean (t0=40.07d, v=11000, Cg=1.05)     -> M_ej = 1.746 Msun
-  Upper bright (t0=43.25d, v=10500, Cg=1.05)        -> M_ej = 1.853 Msun
+  Upper bright    (t0=43.25d, v=10500, Cg=1.05)     -> M_ej = 1.853 Msun
+  Bright high-Cg  (t0=40.07d, v=10500, Cg=1.32)     -> M_ej = 1.265 Msun
+  Bright high-Cg  (t0=40.07d, v=11000, Cg=1.32)     -> M_ej = 1.389 Msun
   t0=40.07 d at C_geom=1.05, M_ej=1.05 Msun requires v_rms=8531 km/s (E_K=0.76 foe)
   t0=40.07 d at C_geom=1.05, M_ej=1.10 Msun requires v_rms=8732 km/s (E_K=0.83 foe)
   t0=40.07 d at C_geom=1.05, M_ej=1.41 Msun requires v_rms=9886 km/s (E_K=1.37 foe)
   t0=40.07 d at C_geom=1.05, M_ej=1.75 Msun requires v_rms=11013 km/s (E_K=2.11 foe)
 
-Two-star quadruple-detonation energetics check (Boos+24 Table 3, C_geom=1.00-1.15):
-  0.85+0.80 Msun (M_ej=1.65, M_Ni=0.340): E_K~1.88 foe -> t0=39.1-41.9 d
-  1.00+0.70 Msun (M_ej=1.70, M_Ni=0.571): E_K~1.98 foe -> t0=39.2-42.0 d
-  1.00+0.90 Msun (M_ej=1.90, M_Ni=0.940): E_K~2.35 foe -> t0=40.3-43.2 d
+Published quadruple-detonation t_0 (Boos+24 Fig. 20 & Pakmor+22 Sec. 4.4) vs energetics estimate:
+  Boos+24 0.85+0.80 (M_tot=1.65): energetics t0=39.1-41.9 d | published Fig. 20: M_Ni=0.338, t0=42.72 d
+  Boos+24 1.00+0.70 (M_tot=1.70): energetics t0=39.2-42.0 d | published Fig. 20: M_Ni=0.574, t0=41.64 d
+  Boos+24 1.00+0.90 (M_tot=1.90): energetics t0=40.3-43.2 d | published Fig. 20: M_Ni=0.932, t0=40.75 d
+  Boos+24 1.10+1.00 (quad_int, M_tot=2.10): published Fig. 20: M_Ni=1.400, t0=40.78 d (trip_dir: M_Ni=1.337, t0=45.77 d)
+  Boos+24 1.00+0.40 (trip_He,  M_tot=1.40): published Fig. 20: M_Ni=0.653, t0=33.59 d
+  Pakmor+22 1.05+0.70 (TwoExpl, M_tot=1.75): published Sec. 4.4: M_Ni=0.463, t0=38.70 d (vs OneExpl M_ej=1.09, t0=33.50 d)
 
 ==============================================================================
-MODULE 2: SHARON+24 BOLOMETRIC SLOPES, REGIME EXCLUSIONS & MIXTURE MODELS
+MODULE 2: SHARON+24 SLOPES, REGIME EXCLUSIONS & THIRD-TRACK BIC AUDIT (REQ. 1)
 ==============================================================================
 Observed t0 vs M_Ni (N=27):   slope = +16.54 +/- 1.38 (scaled 2.07) d/Msun, r=+0.828, p=9.84e-08
 Observed L30/Lp vs Lp (N=47): slope = +0.170 +/- 0.007 (scaled 0.014) /1e43, r=+0.808, p=6.46e-12
@@ -80,15 +90,28 @@ Conditional regime exclusions (Sharon+24 Table 1 vs Table 2):
   t0, M_Ni in [0.52,1.00) (N=13, mean=40.07 d): obs-subCh_max=+9.56+/-0.50 d (+19.1sig, >2sig:12/13, >3sig:10/13) | obs-DDC=+2.20+/-0.50 d (+4.4sig, <-2sig:0/13)
   L30/Lp, Lp>=1.25 (N=28): obs-subCh_max=+0.130+/-0.006 (+21.9sig, >2sig:21/28) | obs-DDC=+0.044+/-0.006 (+7.3sig, >2sig:13/28)
 
-Direct mixture-model comparison (log-likelihood, AIC, BIC; fixed published tracks, sig_mod=1.5d / 0.03):
-  [t0, N=27]     M1: Pure near-MCh DDC              : lnL= -349.59, AIC=  699.17, BIC=  699.17
-  [t0, N=27]     M2: Pure single-WD sub-MCh         : lnL= -164.58, AIC=  329.16, BIC=  329.16
-  [t0, N=27]     M3: 2-ch (sub-MCh + DDC)           : lnL=  -72.56, AIC=  149.11, BIC=  151.70
-  [t0, N=27]     M4: 3-ch (sub-MCh + DDC + Two-WD)  : lnL=  -66.02, AIC=  138.05, BIC=  141.94
-  [L30/Lp, N=47] M1: Pure near-MCh DDC              : lnL= -200.92, AIC=  401.84, BIC=  401.84
-  [L30/Lp, N=47] M2: Pure single-WD sub-MCh         : lnL= -114.42, AIC=  228.85, BIC=  228.85
-  [L30/Lp, N=47] M3: 2-ch (sub-MCh + DDC)           : lnL=   39.87, AIC=  -75.75, BIC=  -72.05
-  [L30/Lp, N=47] M4: 3-ch (sub-MCh + DDC + Two-WD)  : lnL=   73.10, AIC= -140.20, BIC= -134.65
+Domain-coverage audit of M_tot < 1.5 Msun collisions (N=11):
+  Only 2/11 reach M_Ni>=0.52 (max M_Ni=0.69 Msun); max Lp=1.35e43, max L30/Lp=0.58 (0/11 reach Lp>=1.40 or L30/Lp>=0.60, vs 19/47 and 13/47 observed SNe).
+
+Direct mixture-model comparison & Request 1 third-track ablation (sig_mod=1.5 d / 0.03):
+  [t0, N=27] M1 (Pure DDC)                            : lnL= -349.59, BIC=  699.17
+  [t0, N=27] M2 (Pure single-WD sub-MCh)              : lnL= -164.58, BIC=  329.16
+  [t0, N=27] M3 (2-ch: sub-MCh + DDC)                 : lnL=  -72.56, BIC=  151.70
+  [t0, N=27] M4a: + all 23 collisions (linear)                : lnL=  -66.02, BIC=  141.94 (dBIC vs M3 =  -9.77)
+  [t0, N=27] M4b: + 11 low-mass (<1.5 Msun) coll (linear)     : lnL=  -66.24, BIC=  142.37 (dBIC vs M3 =  -9.34)
+  [t0, N=27] M4b':+ 11 low-mass (<1.5 Msun) coll (clamped)    : lnL=  -66.29, BIC=  142.47 (dBIC vs M3 =  -9.24)
+  [t0, N=27] M4c: + 12 high-mass (>=1.5 Msun) coll (linear)   : lnL=  -66.63, BIC=  143.16 (dBIC vs M3 =  -8.55)
+  [t0, N=27] M4d: + Boos+24 quad (>=1.65 Msun, N=4, interp)   : lnL=  -66.98, BIC=  143.86 (dBIC vs M3 =  -7.85)
+  [t0, N=27] M4e: + Boos+24+Pakmor+22 quad (N=5, linear)      : lnL=  -66.48, BIC=  142.84 (dBIC vs M3 =  -8.86)
+  [t0, N=27] M4f: + empirical const (c0=40.19 d, k=4) : lnL=  -65.97, BIC=  145.13 (dBIC vs M3 =  -6.57)
+  [R30,N=47] M1 (Pure DDC)                            : lnL= -200.92, BIC=  401.84
+  [R30,N=47] M2 (Pure single-WD sub-MCh)              : lnL= -114.42, BIC=  228.85
+  [R30,N=47] M3 (2-ch: sub-MCh + DDC)                 : lnL=   39.87, BIC=  -72.05
+  [R30,N=47] M4a: + all 23 collisions (linear)                : lnL=   73.10, BIC= -134.65 (dBIC vs M3 = -62.60)
+  [R30,N=47] M4b: + 11 low-mass (<1.5 Msun) coll (linear)     : lnL=   72.33, BIC= -133.11 (dBIC vs M3 = -61.06)
+  [R30,N=47] M4b':+ 11 low-mass (<1.5 Msun) coll (clamped)    : lnL=   71.86, BIC= -132.18 (dBIC vs M3 = -60.13)
+  [R30,N=47] M4c: + 12 high-mass (>=1.5 Msun) coll (linear)   : lnL=   72.00, BIC= -132.45 (dBIC vs M3 = -60.40)
+  [R30,N=47] M4f: + empirical const (c0=0.594, k=4)   : lnL=   72.21, BIC= -129.02 (dBIC vs M3 = -56.97)
 
 ==============================================================================
 MODULE 3: RT WLR CEILINGS, BROKEN-ALPHA & FIXED-M_Ch SECONDARY-PARAMETER BUDGET
@@ -129,59 +152,96 @@ Secondary-parameter host-variation budget vs ZTF DR2:
   Shen+18 sub-MCh 1.00 Msun (Z:0->.02 + C/O 50->30)   : dNi/Ni=-13.8%, dMB=+0.161 mag, dx1=-0.51
 
 ==============================================================================
-MODULE 4: BIAS-CORRECTED CONDITIONAL FOLDING & 3-CHANNEL POLYTOPE (f1, f2, f3)
+MODULE 4: BIAS-CORRECTED FOLDING & JOINT POLYTOPE ACROSS t0 & L30/Lp (REQ. 2)
 ==============================================================================
 Sharon+24 Lp-M_Ni calibration (N=27): log10(Lp_43) = 0.335 + 0.882*log10(M_Ni) (r=0.994, rms=0.032 dex)
 
-Bias-corrected volume-limited f_high_Mej = f2 + f3:
-  t0 [hard2sig] Map-A all : f2+f3 = 0.503 +/- 0.099 (95% lo = 0.352)
-  t0 [hard2sig] Map-A blue: f2+f3 = 0.635 +/- 0.105 (95% lo = 0.446)
-  t0 [hard2sig] Map-A red : f2+f3 = 0.275 +/- 0.104 (95% lo = 0.144)
-  t0 [hard2sig] Map-B all : f2+f3 = 0.463 +/- 0.134 (95% lo = 0.241)
-  t0 [hard2sig] Map-B blue: f2+f3 = 0.563 +/- 0.147 (95% lo = 0.318)
-  t0 [hard2sig] Map-B red : f2+f3 = 0.313 +/- 0.120 (95% lo = 0.125)
-  t0 [mle_mix ] Map-A all : f2+f3 = 0.492 +/- 0.089 (95% lo = 0.352)
-  t0 [mle_mix ] Map-A blue: f2+f3 = 0.636 +/- 0.093 (95% lo = 0.482)
-  t0 [mle_mix ] Map-A red : f2+f3 = 0.241 +/- 0.091 (95% lo = 0.138)
-  t0 [mle_mix ] Map-B all : f2+f3 = 0.445 +/- 0.130 (95% lo = 0.244)
+MLE-mix sensitivity to choice of upper track mu_hi (volume-limited ALL hosts, Map-A):
+  t0  MLE-mix [coll_all23_t ]: f2+f3 = 0.490 +/- 0.094 (95% lo = 0.351, Mni_50 = 0.505 Msun)
+  t0  MLE-mix [coll_lo11_t  ]: f2+f3 = 0.484 +/- 0.094 (95% lo = 0.347, Mni_50 = 0.508 Msun)
+  t0  MLE-mix [coll_hi12_t  ]: f2+f3 = 0.478 +/- 0.092 (95% lo = 0.339, Mni_50 = 0.511 Msun)
+  t0  MLE-mix [quad_bp_t    ]: f2+f3 = 0.479 +/- 0.092 (95% lo = 0.341, Mni_50 = 0.511 Msun)
+  t0  MLE-mix [const_t      ]: f2+f3 = 0.494 +/- 0.095 (95% lo = 0.354, Mni_50 = 0.503 Msun)
+  t0  MLE-mix [ddc_t        ]: f2+f3 = 0.491 +/- 0.093 (95% lo = 0.353, Mni_50 = 0.505 Msun)
+  R30 MLE-mix [coll_all23_r ]: f2+f3 = 0.362 +/- 0.073 (95% lo = 0.249, Lp_50  = 1.326e43)
+  R30 MLE-mix [coll_lo11_r  ]: f2+f3 = 0.354 +/- 0.073 (95% lo = 0.242, Lp_50  = 1.336e43)
+  R30 MLE-mix [coll_hi12_r  ]: f2+f3 = 0.350 +/- 0.072 (95% lo = 0.240, Lp_50  = 1.340e43)
+  R30 MLE-mix [const_r      ]: f2+f3 = 0.354 +/- 0.073 (95% lo = 0.244, Lp_50  = 1.335e43)
+  R30 MLE-mix [ddc_r        ]: f2+f3 = 0.390 +/- 0.075 (95% lo = 0.269, Lp_50  = 1.291e43)
 
-Direct L30/Lp (N=47) folding with 2D viewing-angle tests:
-  L30/Lp [avg  , hard2sig] all : f2+f3 = 0.346 +/- 0.068 (95% lo = 0.240)
-  L30/Lp [avg  , hard2sig] blue: f2+f3 = 0.450 +/- 0.078 (95% lo = 0.322)
-  L30/Lp [avg  , hard2sig] red : f2+f3 = 0.140 +/- 0.051 (95% lo = 0.077)
-  L30/Lp [avg  , mle_mix ] all : f2+f3 = 0.358 +/- 0.070 (95% lo = 0.251)
-  L30/Lp [avg  , mle_mix ] blue: f2+f3 = 0.465 +/- 0.080 (95% lo = 0.332)
-  L30/Lp [avg  , mle_mix ] red : f2+f3 = 0.147 +/- 0.053 (95% lo = 0.081)
-  L30/Lp [iso20, hard2sig] all : f2+f3 = 0.300 +/- 0.064 (95% lo = 0.202)
-  L30/Lp [iso20, mle_mix ] all : f2+f3 = 0.369 +/- 0.073 (95% lo = 0.256)
-  L30/Lp [adv10, hard2sig] all : f2+f3 = 0.300 +/- 0.064 (95% lo = 0.202)
-  L30/Lp [adv20, hard2sig] all : f2+f3 = 0.264 +/- 0.061 (95% lo = 0.172)
+Volume-limited non-sub-MCh fraction f2 + f3 across host populations (n_boot=600):
+  t0  (N=27) [hard2sig] Map-A all : f2+f3 = 0.502 +/- 0.098 (95% lo = 0.349)
+  t0  (N=27) [hard2sig] Map-A blue: f2+f3 = 0.632 +/- 0.104 (95% lo = 0.455)
+  t0  (N=27) [hard2sig] Map-A red : f2+f3 = 0.271 +/- 0.099 (95% lo = 0.138)
+  t0  (N=27) [hard2sig] Map-B all : f2+f3 = 0.461 +/- 0.134 (95% lo = 0.244)
+  t0  (N=27) [hard2sig] Map-B blue: f2+f3 = 0.560 +/- 0.146 (95% lo = 0.308)
+  t0  (N=27) [hard2sig] Map-B red : f2+f3 = 0.309 +/- 0.120 (95% lo = 0.129)
+  t0  (N=27) [mle_mix ] Map-A all : f2+f3 = 0.490 +/- 0.093 (95% lo = 0.352)
+  t0  (N=27) [mle_mix ] Map-A blue: f2+f3 = 0.633 +/- 0.098 (95% lo = 0.468)
+  t0  (N=27) [mle_mix ] Map-A red : f2+f3 = 0.236 +/- 0.092 (95% lo = 0.133)
+  t0  (N=27) [mle_mix ] Map-B all : f2+f3 = 0.443 +/- 0.126 (95% lo = 0.249)
+  R30 (N=47) [avg  , hard2sig] Map-A all : f2+f3 = 0.350 +/- 0.071 (95% lo = 0.236)
+  R30 (N=47) [avg  , hard2sig] Map-A blue: f2+f3 = 0.451 +/- 0.084 (95% lo = 0.310)
+  R30 (N=47) [avg  , hard2sig] Map-A red : f2+f3 = 0.144 +/- 0.051 (95% lo = 0.080)
+  R30 (N=47) [avg  , mle_mix ] Map-A all : f2+f3 = 0.362 +/- 0.073 (95% lo = 0.245)
+  R30 (N=47) [avg  , mle_mix ] Map-A blue: f2+f3 = 0.466 +/- 0.086 (95% lo = 0.328)
+  R30 (N=47) [avg  , mle_mix ] Map-A red : f2+f3 = 0.151 +/- 0.053 (95% lo = 0.085)
+  R30 (N=47) [iso20, hard2sig] Map-A all : f2+f3 = 0.302 +/- 0.068 (95% lo = 0.196)
+  R30 (N=47) [iso20, mle_mix ] Map-A all : f2+f3 = 0.373 +/- 0.075 (95% lo = 0.253)
+  R30 (N=47) [adv10, hard2sig] Map-A all : f2+f3 = 0.302 +/- 0.068 (95% lo = 0.196)
+  R30 (N=47) [adv20, hard2sig] Map-A all : f2+f3 = 0.266 +/- 0.065 (95% lo = 0.168)
+  R30 (N=47) [avg  , hard2sig] Map-B all : f2+f3 = 0.258 +/- 0.091 (95% lo = 0.127)
+  R30 (N=47) [avg  , mle_mix ] Map-B all : f2+f3 = 0.273 +/- 0.095 (95% lo = 0.134)
 
-Three-channel feasibility polytope (Map-A volume-limited ALL hosts):
-  vs Flors+20 (nebular [Ni II]/[Fe II], N=58)   (f2<=0.11): hard>2sig f3>=0.393 (P[f3>0]=100.0%) | MLE-mix f3>=0.382 (P[f3>0]=100.0%)
-  vs Bravo+22 (54Cr/50Ti, all SNe Ia)           (f2<=0.20): hard>2sig f3>=0.303 (P[f3>0]=100.0%) | MLE-mix f3>=0.292 (P[f3>0]=100.0%)
-  vs Eitner+20 (NLTE Galactic [Mn/Fe])          (f2<=0.25): hard>2sig f3>=0.253 (P[f3>0]= 99.8%) | MLE-mix f3>=0.242 (P[f3>0]=100.0%)
-  vs Bravo+22 (54Cr/50Ti, normal SNe Ia)        (f2<=0.26): hard>2sig f3>=0.243 (P[f3>0]= 99.8%) | MLE-mix f3>=0.232 (P[f3>0]=100.0%)
+Diagnostic decomposition of t0 (N=27) vs L30/Lp (N=47) gap (Map-A, ALL hosts):
+  t0  (N=27)     : hard>2sig=0.502 (Mni_50=0.502 Msun -> Lp~1.18e43), MLE-mix=0.490 (Mni_50=0.505)
+  R30 (same N=27): hard>2sig=0.394+/-0.082 (95% lo=0.256, Lp_50=1.29e43), MLE-mix=0.412+/-0.082 (95% lo=0.268, Lp_50=1.27e43)
+  R30 (full N=47): hard>2sig=0.350+/-0.071 (95% lo=0.236, Lp_50=1.34e43), MLE-mix=0.362+/-0.073 (95% lo=0.245, Lp_50=1.33e43)
+  Split (hard>2sig): observable shift=-0.108 (71%), sample shift=-0.044 (29%)
+  Split (MLE-mix)  : observable shift=-0.079 (61%), sample shift=-0.050 (39%)
+  On N=27: t0-only >2sig = ['2004eo', '2007af', '2015F'] (3), R30-only >2sig = ['2003du'] (1)
+    Discordant 2003du: M_Ni=0.61 Msun, z_t0=+1.81sig, z_R30=+5.50sig
+    Discordant 2004eo: M_Ni=0.49 Msun, z_t0=+2.54sig, z_R30=+1.02sig
+    Discordant 2007af: M_Ni=0.42 Msun, z_t0=+2.73sig, z_R30=+0.72sig
+    Discordant 2015F : M_Ni=0.54 Msun, z_t0=+2.99sig, z_R30=+0.67sig
+  On extra N=20: Lp in [1.10,1.37] has 8/9 at <=2sig; Lp >= 1.44 has 9/9 at >2sig
 
-Systematic-offset sweep Delta t0_sys (Map-A, volume-limited ALL hosts):
-  dt0_sys=+0.0 d: hard>2sig=0.503+/-0.096 (95% lo=0.341) | MLE-mix=0.493+/-0.090 (95% lo=0.350)
-  dt0_sys=+1.0 d: hard>2sig=0.503+/-0.096 (95% lo=0.341) | MLE-mix=0.470+/-0.085 (95% lo=0.340)
-  dt0_sys=+2.0 d: hard>2sig=0.371+/-0.084 (95% lo=0.237) | MLE-mix=0.448+/-0.082 (95% lo=0.318)
-  dt0_sys=+3.0 d: hard>2sig=0.289+/-0.076 (95% lo=0.171) | MLE-mix=0.426+/-0.081 (95% lo=0.290)
-  dt0_sys=+4.0 d: hard>2sig=0.233+/-0.073 (95% lo=0.124) | MLE-mix=0.400+/-0.081 (95% lo=0.259)
-  dt0_sys=+5.0 d: hard>2sig=0.199+/-0.070 (95% lo=0.080) | MLE-mix=0.371+/-0.082 (95% lo=0.223)
-  dt0_sys=+6.0 d: hard>2sig=0.169+/-0.067 (95% lo=0.053) | MLE-mix=0.442+/-0.163 (95% lo=0.026)
-  Exact threshold Delta t0_sys^* where 2-channel (f3=0) point-estimate simplex opens:
+Joint three-channel feasibility polytope (ALL hosts) — f3_min / P(f3 > 0) across BOTH t0 & L30/Lp:
+  Estimator                   |         f2+f3 | 95%lo | f2<=0.11 (f3/P) | f2<=0.20 (f3/P) | f2<=0.25 (f3/P) | f2<=0.26 (f3/P)
+  t0  (N=27) Map-A hard>2sig  | 0.502+/-0.098 | 0.349 | 0.392/100.0% | 0.302/ 99.5% | 0.252/ 99.2% | 0.242/ 99.2%
+  t0  (N=27) Map-A MLE-mix    | 0.490+/-0.093 | 0.352 | 0.380/100.0% | 0.290/100.0% | 0.240/ 99.3% | 0.230/ 99.3%
+  t0  (N=27) Map-B hard>2sig  | 0.461+/-0.134 | 0.244 | 0.351/ 99.5% | 0.261/ 97.3% | 0.211/ 94.0% | 0.201/ 92.3%
+  t0  (N=27) Map-B MLE-mix    | 0.443+/-0.126 | 0.249 | 0.333/ 99.8% | 0.243/ 98.0% | 0.193/ 94.5% | 0.183/ 93.3%
+  R30 (N=27) avg Map-A hard   | 0.394+/-0.082 | 0.256 | 0.284/100.0% | 0.194/ 99.3% | 0.144/ 95.7% | 0.134/ 94.3%
+  R30 (N=27) avg Map-A MLE    | 0.412+/-0.082 | 0.268 | 0.302/100.0% | 0.212/ 99.8% | 0.162/ 97.0% | 0.152/ 96.0%
+  R30 (N=47) avg Map-A hard   | 0.350+/-0.071 | 0.236 | 0.240/100.0% | 0.150/ 98.8% | 0.100/ 92.8% | 0.090/ 91.0%
+  R30 (N=47) avg Map-A MLE    | 0.362+/-0.073 | 0.245 | 0.252/100.0% | 0.162/ 99.2% | 0.112/ 94.5% | 0.102/ 93.0%
+  R30 (N=47) avg Map-B hard   | 0.258+/-0.091 | 0.127 | 0.148/ 97.0% | 0.058/ 73.8% | 0.008/ 52.2% | 0.000/ 47.2%
+  R30 (N=47) avg Map-B MLE    | 0.273+/-0.095 | 0.134 | 0.163/ 97.7% | 0.073/ 78.5% | 0.023/ 58.7% | 0.013/ 54.0%
+  R30 (N=47) iso20 Map-A hard | 0.302+/-0.068 | 0.196 | 0.192/100.0% | 0.102/ 94.7% | 0.052/ 78.8% | 0.042/ 73.7%
+  R30 (N=47) iso20 Map-A MLE  | 0.373+/-0.075 | 0.253 | 0.263/100.0% | 0.173/ 99.3% | 0.123/ 95.2% | 0.113/ 94.0%
+  R30 (N=47) adv10 Map-A hard | 0.302+/-0.068 | 0.196 | 0.192/100.0% | 0.102/ 94.7% | 0.052/ 78.8% | 0.042/ 73.7%
+  R30 (N=47) adv20 Map-A hard | 0.266+/-0.065 | 0.168 | 0.156/ 99.8% | 0.066/ 86.0% | 0.016/ 59.7% | 0.006/ 52.5%
+
+Systematic-offset sweep Delta t0_sys (conditional on t0 Map-A baseline, ALL hosts):
+  dt0_sys=+0.0 d: hard>2sig=0.502+/-0.103 (95% lo=0.339) | MLE-mix=0.490+/-0.092 (95% lo=0.349)
+  dt0_sys=+1.0 d: hard>2sig=0.502+/-0.103 (95% lo=0.339) | MLE-mix=0.468+/-0.089 (95% lo=0.331)
+  dt0_sys=+2.0 d: hard>2sig=0.371+/-0.090 (95% lo=0.226) | MLE-mix=0.447+/-0.088 (95% lo=0.303)
+  dt0_sys=+3.0 d: hard>2sig=0.290+/-0.075 (95% lo=0.168) | MLE-mix=0.425+/-0.087 (95% lo=0.278)
+  dt0_sys=+4.0 d: hard>2sig=0.233+/-0.072 (95% lo=0.117) | MLE-mix=0.399+/-0.087 (95% lo=0.252)
+  dt0_sys=+5.0 d: hard>2sig=0.200+/-0.067 (95% lo=0.093) | MLE-mix=0.370+/-0.087 (95% lo=0.222)
+  dt0_sys=+6.0 d: hard>2sig=0.170+/-0.070 (95% lo=0.070) | MLE-mix=0.442+/-0.149 (95% lo=0.123)
+  Threshold Delta t0_sys^* where 2-channel (f3=0) point-estimate simplex opens (t0 Map-A):
     f2_max=0.11 (Flors+20 (nebular [N): dt0_sys^*(hard>2sig) = inf d, dt0_sys^*(MLE-mix) = inf d
-    f2_max=0.20 (Bravo+22 (54Cr/50Ti,): dt0_sys^*(hard>2sig) = 4.98 d, dt0_sys^*(MLE-mix) = inf d
+    f2_max=0.20 (Bravo+22 (54Cr/50Ti,): dt0_sys^*(hard>2sig) = 5.00 d, dt0_sys^*(MLE-mix) = inf d
     f2_max=0.25 (Eitner+20 (NLTE Gala): dt0_sys^*(hard>2sig) = 3.70 d, dt0_sys^*(MLE-mix) = inf d
     f2_max=0.26 (Bravo+22 (54Cr/50Ti,): dt0_sys^*(hard>2sig) = 3.52 d, dt0_sys^*(MLE-mix) = inf d
 
-Two-sided kappa_eff pinch (0.025 -> 0.030 cm^2/g):
-  kappa=0.025 (x1.000): bright f2+f3=0.499 (MLE-mix 0.487) | faint obs-subCh1D = -2.61+/-0.55 d (-4.7sig)
-  kappa=0.027 (x1.039): bright f2+f3=0.400 (MLE-mix 0.459) | faint obs-subCh1D = -3.95+/-0.55 d (-7.1sig)
-  kappa=0.029 (x1.077): bright f2+f3=0.305 (MLE-mix 0.434) | faint obs-subCh1D = -5.24+/-0.55 d (-9.5sig)
-  kappa=0.030 (x1.095): bright f2+f3=0.288 (MLE-mix 0.421) | faint obs-subCh1D = -5.87+/-0.55 d (-10.6sig)
+Two-sided kappa_eff pinch (0.025 -> 0.030 cm^2/g, t0 Map-A):
+  kappa=0.025 (x1.000): bright f2+f3=0.502 (MLE-mix 0.490) | faint obs-subCh1D = -2.61+/-0.55 d (-4.7sig)
+  kappa=0.027 (x1.039): bright f2+f3=0.403 (MLE-mix 0.463) | faint obs-subCh1D = -3.95+/-0.55 d (-7.1sig)
+  kappa=0.029 (x1.077): bright f2+f3=0.307 (MLE-mix 0.438) | faint obs-subCh1D = -5.24+/-0.55 d (-9.5sig)
+  kappa=0.030 (x1.095): bright f2+f3=0.290 (MLE-mix 0.425) | faint obs-subCh1D = -5.87+/-0.55 d (-10.6sig)
 
 ==============================================================================
 MODULE 5: CROSS-CATALOG EJECTA-MASS CONSISTENCY (SCALZO+14b/19, ZTF, SARIN+26)
@@ -196,5 +256,5 @@ MODULE 5: CROSS-CATALOG EJECTA-MASS CONSISTENCY (SCALZO+14b/19, ZTF, SARIN+26)
   Ginolin+25 (2405.20965, ZTF DR2 N=945): low-x1 mode=0.41+/-0.07, high-x1 mode=0.59+/-0.07
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 42.42 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 63.14 s.
 ==============================================================================
