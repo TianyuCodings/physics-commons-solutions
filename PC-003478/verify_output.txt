@@ -1,0 +1,7 @@
+[PASS] Check 1: E_6 and D_5 root systems, coset counts [27,72,216,720,216,27], and zero-eigenvalue points.
+[PASS] Check 2: All 6 zero-eigenvalue E_{6(6)} series classified across P_1/P_2/P_6; locking identity verified; E_{6 Lambda_6} unique.
+[PASS] Check 3: All 14 Omega eigenfunctions Phi^(s)_(3,0), Phi^(s)_(0,2), sum rules, and exact J_3 boundary fluxes verified.
+[PASS] Check 4: Spectral/resonance exclusion, D=5 opposite-charge sums (-229/3024000, -521/2268000; ratio 2084/687), and 2-loop ExFT genus-6 exclusion verified.
+[PASS] Check 5: Independent calibration against 1506.00657 (P_1) and 1510.07859 (P_6, nabla^6/8/10 R^4) verified.
+
+ALL VERIFICATION CHECKS PASSED EXACTLY in 0.22s.

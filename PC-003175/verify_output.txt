@@ -1,0 +1,162 @@
+==============================================================================
+PART 1: EXACT VELOCITY-SPACE MEASURE & INTEGRATION-BY-PARTS NORMALIZATION
+==============================================================================
+  Super-Gaussian p=2: norm=1.000000000000, q_perp(D=1)=2.000000000000 (exact 2), x_peak(D=const)=1.2247
+  Super-Gaussian p=3: norm=1.000000000000, q_perp(D=1)=2.000000000000 (exact 2), x_peak(D=const)=1.1006
+  Super-Gaussian p=4: norm=1.000000000000, q_perp(D=1)=2.000000000000 (exact 2), x_peak(D=const)=1.0574
+  Super-Gaussian p=6: norm=1.000000000000, q_perp(D=1)=2.000000000000 (exact 2), x_peak(D=const)=1.0260
+
+==============================================================================
+PART 2: THEOREMS 1, 2, AND 3 (BESSEL NO-GO, SPECTRAL DICHOTOMY, CROSSOVER)
+==============================================================================
+  Thm 1(a) J25-E26 Maxwellian peak at gamma=1.78: analytical=0.6495, numerical=0.6495
+  Thm 1(a) J25-E26 Maxwellian peak at gamma=3.00: analytical=0.5000, numerical=0.5000
+  Thm 1(a) J25-E26 Maxwellian peak at gamma=6.00: analytical=0.3028, numerical=0.3028
+  Thm 1(b) Bessel kernel check: max_{z>0} [2 J_1(z)/z]^2 = 0.9999999975 < 1.0 (strict no-go for rising D)
+  Thm 1(b) Single-mode Bessel k_h*rho=0.562: x_peak(dQ,p=2)=1.1783, x_peak(dQ,p=4)=1.0479, x_peak(D_E)=3.2761
+  Thm 1(b) Single-mode Bessel k_h*rho=1.000: x_peak(dQ,p=2)=1.0896, x_peak(dQ,p=4)=1.0269, x_peak(D_E)=1.8412
+  Thm 1(b) Single-mode Bessel k_h*rho=2.000: x_peak(dQ,p=2)=0.8369, x_peak(dQ,p=4)=0.9277, x_peak(D_E)=0.9206
+  Thm 1(b) Single-mode Bessel k_h*rho=4.000: x_peak(dQ,p=2)=0.5037, x_peak(dQ,p=4)=0.6212, x_peak(D_E)=0.4603
+  Thm 2 KAW critical indices: rising D_perp requires alpha_B > 11/3 = 3.6667; low-x exp-suppression requires alpha_B > 5.0
+  Thm 2 PSP E8 slope v_perp^1.02 matches KAW transition slope alpha_B = 4.347
+  Thm 3 Generalized algebraic crossover (h < 1) verified at gamma = 40:
+    GS95 AW (p=2, h=1/3, Cerri App A)     : Q ~ eps_th^ 9.00 (exact 6/(1-h)), rel_err(gam=40)=0.5238%
+    Boldyrev AW (p=2, h=1/4, KC16)        : Q ~ eps_th^ 8.00 (exact 6/(1-h)), rel_err(gam=40)=0.5763%
+    Balanced KAW a=2 (p=2, h=-1/6)        : Q ~ eps_th^ 5.14 (exact 6/(1-h)), rel_err(gam=40)=0.8418%
+    Balanced KAW a=1 (p=2, h=-1/3)        : Q ~ eps_th^ 4.50 (exact 6/(1-h)), rel_err(gam=40)=0.8898%
+    Flat-top p=4 GS95 AW (p=4, h=1/3)     : Q ~ eps_th^12.00 (exact 8/(1-h)), rel_err(gam=40)=0.1973%
+    Flat-top p=4 KAW a=2 (p=4, h=-1/6)    : Q ~ eps_th^ 6.86 (exact 8/(1-h)), rel_err(gam=40)=0.0790%
+  Thm 3 Exponential restoration (alpha_B=5.5, h=1.25, p=2): ln Q ~ -1.4174 * gamma^(0.8889), full Laplace rel_err(gam=200)=0.204%
+
+==============================================================================
+PART 3: HEAD-TO-HEAD VELOCITY-RESOLVED SCOREBOARD (IMBALANCED & BALANCED)
+==============================================================================
+  PSP E8 digitized checks: slope(v<v_th)=1.013 (paper 1.02), peak D=39.51 km^2/s^3 at x=1.10
+  PSP E8 D(1.10)/D(0.30) = 3.101 (+-0.025 dig), peak dQ at x=1.048, high-x tail D ~ exp(-0.35 x^1.70)
+
+  Imbalanced PSP E8 Scoreboard (18 active bins x in [0.25, 1.95]):
+  Prescription                   | slope(<1) | D(1.1)/D(.3) | xpk(D) | RMSE(D) | xpk(dQ) | chi2_r(dQ)
+  ------------------------------------------------------------------------------------------------
+  C10 (const D_perp)             |    +0.000 |        1.000 |   0.25 |  0.3374 |    1.05 |     0.5007
+  J25-E26 (2607.11880 Eq. 52)    |    -2.269 |        0.041 |   0.25 |  0.7313 |    0.35 |    22.2618
+  J25-QL (true Bessel, kh=.56)   |    -0.048 |        0.915 |   0.25 |  0.2831 |    1.05 |     0.6149
+  M26 (KREHM Bessel + HB int)    |    -0.120 |        0.832 |   0.25 |  0.2702 |    1.05 |     0.7709
+  KC16/B25 (scale-dep HB RMS)    |    +0.923 |        5.258 |   1.25 |  0.4183 |    1.15 |     0.5946
+  KC16/B25 (scale-dep HB int)    |    +1.530 |       11.114 |   1.35 |  0.3479 |    1.25 |     0.4644
+  CAK21/KREHM (scale-dep int)    |    +2.643 |       65.044 |   1.67 |  0.4958 |    1.35 |     0.8488
+  EMPIRICAL PSP E8 (2607.11880)  |    +1.013 |        3.101 |   1.10 |  0.0000 |    1.05 |     0.0000
+  High-v_perp tail overprediction (KC16_int / D_emp): x=3.0 -> 1.29x, x=4.0 -> 3.43x, x=4.9 -> 6.81x
+
+  Balanced Low-Beta KAW Analysis (Cerri et al. 2021, exact published numbers):
+    beta_i0=1/9: xi_rms/eps_flow=2.03x (Hall+thermo boost), eps_BC13=0.1499,
+      xi_eff/xi_rms=1.1849 vs Gauss=1.1686 (92%+ Gaussian; pure NG=+1.40%, Castaing lam_1D=0.2069, pred=1.1938)
+      CAK21 D_v(1.0)/D_v(0.3)=0.127 (DECREASING), dQ_Maxw peak=0.774
+    beta_i0=0.3: xi_rms/eps_flow=2.22x (Hall+thermo boost), eps_BC13=0.0934,
+      xi_eff/xi_rms=1.1765 vs Gauss=1.1686 (92%+ Gaussian; pure NG=+0.68%, Castaing lam_1D=0.1494, pred=1.1817)
+      CAK21 D_v(1.0)/D_v(0.3)=0.074 (DECREASING), dQ_Maxw peak=0.626
+
+==============================================================================
+PART 4: EXACT AMPLITUDE TRANSFER LAWS & JOHNSTON (2025) TABLE 1 INVARIANT
+==============================================================================
+  alpha  | Band1D  | Band2D  | 5pt_rms | 5pt/B1D | 5pt/B2D | kap_tot | c1_shft
+  ------------------------------------------------------------------------
+   1.500 |  1.0052 |  1.1510 |  2.6785 |  2.6646 |  2.3271 |   2.766 |  0.0473
+   1.667 |  1.0093 |  1.1951 |  2.5145 |  2.4914 |  2.1040 |   2.500 |  0.0640
+   2.000 |  1.0209 |  1.2795 |  2.3748 |  2.3263 |  1.8561 |   2.206 |  0.0932
+   2.333 |  1.0372 |  1.3621 |  2.3432 |  2.2593 |  1.7203 |   2.044 |  0.1170
+   2.667 |  1.0582 |  1.4460 |  2.3636 |  2.2336 |  1.6346 |   1.943 |  0.1364
+   3.000 |  1.0841 |  1.5331 |  2.4168 |  2.2294 |  1.5764 |   1.873 |  0.1521
+   4.000 |  1.1914 |  1.8288 |  2.7243 |  2.2865 |  1.4896 |   1.770 |  0.1802
+   4.500 |  1.2627 |  2.0030 |  2.9653 |  2.3483 |  1.4804 |   1.759 |  0.1836
+   5.000 |  1.3466 |  2.1990 |  3.2833 |  2.4381 |  1.4930 |   1.774 |  0.1790
+  Direct FFT Monte Carlo check (alpha=4.0, N=2^18): sim 5pt/Band1D=2.2864 vs exact=2.2865 (rel diff=0.01%)
+  KAW conversion at k_perp*rho_p=1: Hollweg(B25)=1.4142, C10/BC13=1.1900, M26-KREHM(Ti=Te)=1.0196, M26-KREHM(Te=0.5Ti)=1.0937
+
+  Johnston et al. (2025) Table 1 (all 11 runs) exact transfer invariant I = c1^(1/3)*c2:
+    Median |I_hat - I_std|/I_std = 2.57%, Max = 7.33% (consistent with 2-digit rounding in c2=0.06+-0.005)
+    Spread reduction (max/min): c1 42.11x -> 2.50x; c2 5.00x -> 2.42x
+    Log-std reduction: std(ln c1) 1.286 -> 0.276; std(ln c2) 0.541 -> 0.238
+    Mean +- sd across all 11 runs: c1_hat = 3.20 +- 0.86, c2_hat = 0.168 +- 0.045
+
+==============================================================================
+PART 5: EXACT INTERMITTENCY CONVOLUTION, DOUBLE-COUNTING & RENORMALIZATION
+==============================================================================
+  Exact Bessel-K4 identity for delta=1 exponential verified over gamma in [1, 20]: max rel err < 1e-13
+  Lambert-W saddle point for Lognormal (s=0.35, gam=11.33): I_num=1.67927e-03, I_Lap=1.68151e-03 (rel err=0.13%)
+  Lambert-W saddle point for Lognormal (s=0.50, gam=11.33): I_num=1.37838e-02, I_Lap=1.38115e-02 (rel err=0.20%)
+
+  Enhancement R(gamma=11.33) = I(gamma)/exp(-gamma) vs cubic-moment proxy R_c3 = <X^3> exp(-gamma(1/X_c3 - 1)):
+    2D Rayleigh (Gaussian, lam=0)   : R_exact=     197.7, R_c3=  3.71 (underest=  53.3x), X_eff=2.14
+    Castaing-2D (lam=0.50)          : R_exact=    5664.1, R_c3= 18.12 (underest= 312.6x), X_eff=4.85
+    Stretched-1D (delta=1.0, Exp)   : R_exact=    5590.9, R_c3= 26.18 (underest= 213.6x), X_eff=4.24
+    Lognormal S (s=0.45)            : R_exact=     602.7, R_c3=  4.04 (underest= 149.4x), X_eff=3.02
+    Log-Poisson C25 (L/rho=10^4)    : R_exact=   16377.1, R_c3= 61.46 (underest= 266.5x), X_eff=5.72
+
+  Pointwise Gaussian double-counting check: pure 2D Rayleigh (lam=0, zero intermittency) maps (0.75, 0.34) -> (0.806, 0.198)
+  Non-double-counted scale-mixture renormalization of C10 (0.75, 0.34) over eps in [0.05, 0.22]:
+    Lognormal S (s=0.35, K_1D=4.90)    -> c1_rms=0.675, c2_rms=0.210 (max|d ln Q|=0.1018)
+    Lognormal S (s=0.45, K_1D=6.74)    -> c1_rms=0.745, c2_rms=0.168 (max|d ln Q|=0.1003)
+    Lognormal S (s=0.50, K_1D=8.15)    -> c1_rms=0.802, c2_rms=0.150 (max|d ln Q|=0.0956)
+    Log-Poisson MS17 (L/rho=80)        -> c1_rms=0.962, c2_rms=0.156 (max|d ln Q|=0.0575)
+    Log-Poisson MS17 (L/rho=160)       -> c1_rms=1.036, c2_rms=0.141 (max|d ln Q|=0.0571)
+    Log-Poisson C25  (L/rho=10^4)      -> c1_rms=1.705, c2_rms=0.082 (max|d ln Q|=0.0431)
+  Xia 2013 Table 1 beta_i scan (B1-B4, beta 0.006->1.0): c2 CV=1.05%, c1 rises 3.60x
+  Xia 2013 Table 1 scale-separation match: D4=(0.74, 0.21) vs S-LN(0.35)=(0.68, 0.21); D5=(0.94, 0.15) vs S-LN(0.50)=(0.81, 0.15) & MS17(160)=(1.03, 0.14)
+  Bourouaine & Chandran (2013) Table 1 (Helios 2) reproduction & inversion:
+    DOY 105 (0.29 AU): eps=0.0471, c2_rms=0.211 (pub 0.210) -> c2_mic[S-LN 0.35]=0.344, [S-LN 0.45]=0.470
+    DOY 95 (0.40 AU): eps=0.0486, c2_rms=0.216 (pub 0.215) -> c2_mic[S-LN 0.35]=0.352, [S-LN 0.45]=0.481
+    DOY 76 (0.64 AU): eps=0.0480, c2_rms=0.202 (pub 0.202) -> c2_mic[S-LN 0.35]=0.327, [S-LN 0.45]=0.445
+
+==============================================================================
+PART 6: EXACT CRAMER-RAO LOWER BOUNDS & DIRECT PROFILE-CHI^2 BOUNDS
+==============================================================================
+  Single-interval unidentifiability check (C10 / J25-QL / M26): sd(s)=0 -> sig(c2)=inf (strictly unidentifiable)
+
+  A. Imbalanced HB Single-Interval CRB (faithful Bowen Fig 3b spectrum, 18 bins, eps in [0.0276, 0.0413]):
+  Intermittency Treatment        | <Xeff> | s_bar  | sd(s)  | sig(c2)@65% | sig(lnc1)@65% | sig(c2)@10% | sig(lnc1)@10% | rho    
+  --------------------------------------------------------------------------------------------------------------------------
+  RMS (no intermittency)         |  1.000 |  31.23 |  2.935 |      0.0522 |         1.638 |      0.0080 |         0.252 |  0.9956
+  2D Rayleigh (Gaussian)         |  2.107 |  14.80 |  1.087 |      0.1409 |         2.091 |      0.0217 |         0.322 |  0.9973
+  Castaing-2D (lam=0.30)         |  3.047 |  10.23 |  0.622 |      0.2462 |         2.524 |      0.0379 |         0.388 |  0.9982
+  Castaing-2D (lam=0.47, E8)     |  4.399 |   7.08 |  0.385 |      0.3980 |         2.824 |      0.0612 |         0.434 |  0.9985
+  Castaing-2D (lam=0.70)         |  7.533 |   4.14 |  0.209 |      0.7319 |         3.032 |      0.1126 |         0.466 |  0.9987
+  Stretched-1D (delta=1.0)       |  4.148 |   7.51 |  0.491 |      0.3121 |         2.350 |      0.0480 |         0.362 |  0.9979
+  Lognormal S (s=0.45)           |  2.938 |  10.61 |  0.578 |      0.2652 |         2.817 |      0.0408 |         0.433 |  0.9985
+  Log-Poisson C25 (L/rho=10^4)   |  5.605 |   5.56 |  0.363 |      0.4221 |         2.353 |      0.0649 |         0.362 |  0.9979
+
+  B. Sensitivity check on Piecewise HB spectrum (19 bins, eps in [0.0225, 0.0482]):
+    RMS (no intermittency)  : <Xeff>= 1.00, sig(c2)@65%=0.0245, sig(lnc1)@65%=0.803, sig(c2)@10%=0.0038, sig(lnc1)@10%=0.124, rho=0.9826
+    Castaing-2D (lam=0.50)  : <Xeff>= 4.76, sig(c2)@65%=0.2132, sig(lnc1)@65%=1.434, sig(c2)@10%=0.0328, sig(lnc1)@10%=0.221, rho=0.9946
+    Log-Poisson C25 (10^4)  : <Xeff>= 5.64, sig(c2)@65%=0.2038, sig(lnc1)@65%=1.162, sig(c2)@10%=0.0313, sig(lnc1)@10%=0.179, rho=0.9917
+
+  C. Balanced KAW Single-Interval CRB (Cerri 2021 spectrum, 19 bins, eps in [0.0655, 0.4391]):
+  Model / Intermittency          | c2_0  | s_bar  | sd(s)  | sig(c2)@20% | sig(lnc1)@20% | sig(c2)@10% | sig(lnc1)@10% | rho    
+  --------------------------------------------------------------------------------------------------------------------------
+  CAK21 RMS (beta=1/9)           |  0.05 |   8.72 |  3.958 |      0.0116 |         0.111 |      0.0058 |         0.056 |  0.9106
+  CAK21 RMS (beta=0.3)           |  0.09 |  14.98 |  6.799 |      0.0067 |         0.111 |      0.0034 |         0.056 |  0.9106
+  KC16 RMS (c2=0.20)             |  0.20 |   8.72 |  3.958 |      0.0116 |         0.111 |      0.0058 |         0.056 |  0.9106
+  KC16 Castaing-2D (lam=0.3)     |  0.34 |   4.02 |  1.496 |      0.0307 |         0.131 |      0.0153 |         0.066 |  0.9371
+  KC16 Castaing-2D (lam=0.5)     |  0.34 |   2.83 |  0.988 |      0.0465 |         0.139 |      0.0232 |         0.070 |  0.9441
+
+  D. Direct Profile-chi^2 Bounds on c_2 from PSP E8 Fig. 3 (18 bins, empirical + digitization error):
+    RMS (no intermittency)  : best c2=0.110 (chi2_min=7.73/16 dof), 68% CI=[0.010, 0.270], 95% CI=[0.010, 0.480]
+    2D Rayleigh (lam=0)     : best c2=0.200 (chi2_min=7.73/16 dof), 68% CI=[0.010, 0.670], 95% CI=[0.010, 1.410]
+    Castaing-2D (lam=0.47)  : best c2=0.640 (chi2_min=7.72/16 dof), 68% CI=[0.010, >2.00], 95% CI=[0.010, >2.00]
+
+  E. Multi-Amplitude & Multi-Radius Published Dataset CRB:
+    Helios 2 (3 radii, RMS, 15%)          : sig(c2)=0.3213, sig(lnc1)=6.708, rho=0.999917
+    Helios 2 (3 radii, S-LN 0.35, 15%)    : sig(c2)=0.9066, sig(lnc1)=9.834, rho=0.999961
+    Xia 2013 (6 cohorts, RMS, 5%)         : sig(c2)=0.0039, sig(lnc1)=0.042, rho=0.873700
+    Xia 2013 (6 cohorts, S-LN 0.45, 5%)   : sig(c2)=0.0111, sig(lnc1)=0.056, rho=0.930221
+    Johnston 2025 (10 coh, RMS, 5%)       : sig(c2)=0.0011, sig(lnc1)=0.025, rho=0.778916
+    Johnston 2025 (10 coh, S-LN 0.5, 5%)  : sig(c2)=0.0049, sig(lnc1)=0.034, rho=0.882375
+
+  F. Ervin et al. (2026b) Radial LET Fit Uncertainty (sig_lnA = 0.554 = 55.4%) & R(r) Intermittency Jump:
+    r > 30 R_sun (R ~ 2, eps=0.06)      : R_Ray=  11.6 (>= target -> near-Gaussian), X_eff=1.85, LET dc2_ridge=0.062
+    r = 15 R_sun (R ~ 10^3, eps=0.035)  : R_Ray=  84.5, lam_C2D=0.439 (K_1D= 6.49), X_eff=3.96, LET dc2_ridge=0.077
+    r = 15 R_sun (R ~ 10^3, eps=0.045)  : R_Ray=  28.5, lam_C2D=0.695 (K_1D=20.73), X_eff=6.39, LET dc2_ridge=0.159
+    Extreme near-Sun (R ~ 10^5, .025)   : R_Ray= 676.1, lam_C2D=0.619 (K_1D=13.88), X_eff=6.99, LET dc2_ridge=0.097
+
+==============================================================================
+ALL CHECKS AND ASSERTIONS PASSED CLEANLY IN 0.35 SECONDS.
+==============================================================================

@@ -1,0 +1,80 @@
+==============================================================================
+TEST 1: Theorem 1 — Counterexample to Montanari-Semerjian (2006) Sec. 5
+        and Exact Dirichlet-Form Variational Repair
+==============================================================================
+  2-spin beta=0.5, t=2.0: LHS=0.26376139, MS_RHS=0.21497342, LHS-RHS=+0.04878798 (err=7.8e-16), Thm1_UB=0.709735
+  2-spin beta=1.0, t=2.0: LHS=0.55028019, MS_RHS=0.47057030, LHS-RHS=+0.07970988 (err=7.6e-16), Thm1_UB=1.080629
+  2-spin beta=1.5, t=2.0: LHS=0.78902357, MS_RHS=0.73673832, LHS-RHS=+0.05228524 (err=3.7e-16), Thm1_UB=1.182579
+  2-spin beta=2.0, t=2.0: LHS=0.91419858, MS_RHS=0.89019166, LHS-RHS=+0.02400692 (err=1.9e-16), Thm1_UB=1.162139
+  Asymptotic ratio at beta=0.5, t=25: LHS/RHS=2.163905 vs coth(0.5)=2.163953
+  N=6 ring r=0 (|U|=1), t= 5.0: C(t)=0.846784 <= UB(M)=1.071948 <= UB(gap)=1.501722 (G3=0.910495, gap_min=1.0000)
+  N=6 ring r=0 (|U|=1), t=20.0: C(t)=0.659235 <= UB(M)=0.989575 <= UB(gap)=1.187715 (G3=0.910495, gap_min=1.0000)
+  N=6 ring r=1 (|U|=3), t= 5.0: C(t)=0.846784 <= UB(M)=1.211493 <= UB(gap)=1.962204 (G3=0.826606, gap_min=0.3044)
+  N=6 ring r=1 (|U|=3), t=20.0: C(t)=0.659235 <= UB(M)=1.009882 <= UB(gap)=1.333986 (G3=0.826606, gap_min=0.3044)
+  N=6 ring r=2 (|U|=5), t= 5.0: C(t)=0.846784 <= UB(M)=1.412094 <= UB(gap)=2.472275 (G3=0.752621, gap_min=0.1481)
+  N=6 ring r=2 (|U|=5), t=20.0: C(t)=0.659235 <= UB(M)=1.056633 <= UB(gap)=1.488259 (G3=0.752621, gap_min=0.1481)
+  [PASS] Theorem 1 verified (max analytical error = 7.77e-16).
+
+==============================================================================
+TEST 2: Theorem 2 — Continuum Neumann Ball Eigenvalues & Harmonic Soft-Sphere
+        Cavity Holley-Stroock Spectral Gap Verification
+==============================================================================
+  Unit 1-ball first Neumann root: mu_{1,1} = 1.5707963268, mu^2 = 2.4674011003
+  Unit 2-ball first Neumann root: mu_{1,2} = 1.8411837813, mu^2 = 3.3899577167
+  Unit 3-ball first Neumann root: mu_{1,3} = 2.0815759778, mu^2 = 4.3329585514
+  1D harmonic cavity (M=50x50, beta=1.5):
+    Free Neumann gap = 2.368913 (continuum exact = 2.467401)
+    Interacting gap  = 1.722827
+    Holley-Stroock LB (exact osc=1.8889)  = 0.139331 <= 1.722827
+    Holley-Stroock LB (global 3*v_max=3.0)   = 0.026316 <= 1.722827
+  [PASS] Theorem 2 verified.
+
+==============================================================================
+TEST 3: Theorem 3 — Thermodynamic-Limit Initial-State chi_4^{iso} Bound,
+        Bathtub Rearrangement Bound & Static-Dynamic Exponent Decoupling
+==============================================================================
+  Asymmetric 2-level Arrhenius: chi4_iso=0.0372143201 == Thm3_LB=0.0372143201 (err=6.9e-18)
+  1D Ising N=8 beta=0.4: tau_a= 1.594, chi4_iso=0.020973 >= Thm3_LB=0.019885 (ratio=1.055), xi4^(2)=1.1088
+  1D Ising N=8 beta=0.7: tau_a= 4.175, chi4_iso=0.075213 >= Thm3_LB=0.062900 (ratio=1.196), xi4^(2)=1.9899
+  1D Ising N=8 beta=1.0: tau_a=19.298, chi4_iso=0.072529 >= Thm3_LB=0.062412 (ratio=1.162), xi4^(2)=2.2506
+  Bathtub bound d=2: top-hat exact err=0.0e+00; exp(r/xi) xi4^(2)/xi=2.4495 > LB/xi=1.0000
+  Bathtub bound d=3: top-hat exact err=4.4e-16; exp(r/xi) xi4^(2)/xi=3.4641 > LB/xi=1.4075
+
+  Static-vs-Dynamic Critical-Exponent Audit (nu_dyn >= 2(alpha+1)/d at gamma_beta=alpha_sh=0):
+    SSV2D (1905.08179, alpha=1.89)  : d=2, alpha=1.89, nu_PTS_max=1.136, nu_dyn_LB=2.8900 -> forced_decoupling=True
+    SSV2D (parabolic alpha=1.00)    : d=2, alpha=1.00, nu_PTS_max=1.000, nu_dyn_LB=2.0000 -> forced_decoupling=True
+    HS3D  (1905.08179, GFL theta)   : d=3, alpha=0.24, nu_PTS_max=0.606, nu_dyn_LB=0.8267 -> forced_decoupling=True
+    HS3D  (1905.08179, FP theta)    : d=3, alpha=0.24, nu_PTS_max=0.862, nu_dyn_LB=0.8267 -> forced_decoupling=False
+    SSV3D (1905.08179, alpha=0.72)  : d=3, alpha=0.72, nu_PTS_max=1.000, nu_dyn_LB=1.1467 -> forced_decoupling=True
+    SSP3D (1905.08179, alpha=0.49)  : d=3, alpha=0.49, nu_PTS_max=1.000, nu_dyn_LB=0.9933 -> forced_decoupling=False
+    3D VFT/KTW (alpha=1.00)         : d=3, alpha=1.00, nu_PTS_max=1.000, nu_dyn_LB=1.3333 -> forced_decoupling=True
+    3D IPL-12 (2609.05159, alpha_sh=0.42, alpha=1): nu_dyn_LB=1.1933 > 1.0 (forced)
+  [PASS] Theorem 3 verified.
+
+==============================================================================
+TEST 4: Quantitative Vector-Exact 3D & 2D Published Dataset Audit
+==============================================================================
+  3D HS3D (1704.08257, n=7, Z in [18.8, 33.2]):
+    M1 (TK=0, nu=1, k=2):         RMSE=0.1396, AICc=-13.56, BIC=-21.72
+    M3 (RFOT theta=3/2, k=3):     RMSE=0.0348, AICc=-19.00, BIC=-39.22, TK=0.02575 (ZK=38.8)
+    M4 (RFOT theta=2,   k=3):     RMSE=0.0378, AICc=-17.84, BIC=-38.06, TK=0.02385 (ZK=41.9)
+    M5 (Finite sat Hill, k=3):    RMSE=0.1377, AICc=  0.24, BIC=-19.98, xi_inf=500.0
+    Profile F-test (theta=3/2): 95% CI=[0.02285, 0.02740] (contains 0.0251!), F(TK=0)=71.76, p=0.0011
+    Profile F-test (theta=2): 95% CI=[0.01970, 0.02615] (contains 0.0251!), F(TK=0)=50.47, p=0.0021
+
+  2D SSV2D xi_th (1805.09035, n=11, T in [0.028, 0.400]):
+    M1 (TK=0, nu=1, k=2):         RMSE=0.0636, AICc=-51.19, BIC=-53.42 (a=0.1526, b=1.1415)
+    M5 (Finite sat Hill, k=3):    RMSE=0.1776, AICc=-23.35, BIC=-28.43
+    Profile F-test (theta=1):     TK_hat=-0.00075, 95% CI=[-0.00485, 0.00280] (includes TK=0!)
+
+  2D Static vs Dynamic Length Decoupling (2207.00491 Fig. 21):
+    Ratio <l>/xi_PTS: 1.006 (T=0.20) -> 2.058 (T=0.09), strictly increasing
+    Linear (nu=1):      RMSE=0.5100 (unphysical intercept b=-2.832)
+    Quadratic (nu=2):   RMSE=0.2783 (b=1.711)
+    Free power-law:     RMSE=0.1652, nu_dyn=2.930 >= Thm3 LB 2.890 (b=3.166)
+    Relative scaling:   <l> ~ xi_PTS^2.898 (vs Thm3 ratio LB 2.890)
+  [PASS] Quantitative 3D & 2D audit verified.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED in 0.79 s.
+==============================================================================

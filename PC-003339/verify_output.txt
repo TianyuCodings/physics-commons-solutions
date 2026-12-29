@@ -1,0 +1,54 @@
+=============================================================================
+PC-003339 VERIFICATION SUITE: UGe2 & UCoGe ELECTRONIC-STRUCTURE BENCHMARKS
+=============================================================================
+[PASS] Exact j=5/2 (+) j=7/2 operator identities verified to < 1e-14.
+[PASS] Exact Racah E^3 = 0.040122 eV (diff = 6.94e-17); AMF uniform residual = 1.78e-15
+[PASS] Exact LS-limit R_LS: 5f^2 (^3H_4) = 3.0000 (exact 3.0000), 5f^3 (^4I_9/2) = 2.3333 (exact 2.3333)
+
+--- BENCHMARK 2A: Exact Atomic ED vs Single-Determinant RHF (J_H=0.51, xi=0.23 eV) ---
+  5f^2 | ED: muL=+4.693, muS=-1.386, R_LS=3.386, tau=+1.178, B=0.687 | RHF: muL=+4.729, muS=-1.458, R_LS=3.244 | dR_LS=+0.142
+  5f^3 | ED: muL=+5.571, muS=-2.142, R_LS=2.601, tau=+0.614, B=0.729 | RHF: muL=+5.713, muS=-2.425, R_LS=2.356 | dR_LS=+0.246
+  5f^4 | ED: muL=+5.431, muS=-2.861, R_LS=1.898, tau=+0.159, B=0.763 | RHF: muL=+5.767, muS=-3.534, R_LS=1.632 | dR_LS=+0.266
+  Alex-Shick 2026 valence mix (0.27/0.49/0.17): ED R_LS = 2.576 vs RHF R_LS = 2.317 (deficit = -0.259)
+
+--- BENCHMARK 2B: Opposite Pressure Sign — Static Mean-Field Bands vs Multiconfig ED ---
+  LSDA+SOC       (W=1.5->2.1->2.7 eV): mu_tot = +0.10->-0.62->-1.05 | R_LS = 1.040 -> 0.743 -> 0.565  [DECREASES!]
+  LSDA+OP (E^3)  (W=1.5->2.1->2.7 eV): mu_tot = +2.38->+1.38->+0.23 | R_LS = 1.919 -> 1.544 -> 1.093  [DECREASES!]
+  LSDA+U (AMF)   (W=1.5->2.1->2.7 eV): mu_tot = +2.70->+1.77->+0.65 | R_LS = 2.208 -> 1.859 -> 1.447  [DECREASES!]
+  GGA+U  (FLL)   (W=1.5->2.1->2.7 eV): mu_tot = +3.23->+3.21->+3.10 | R_LS = 2.474 -> 2.470 -> 2.408  [DECREASES!]
+  Exact ED 5f^2+C2v (h_ex=0.50->0.30->0.15->0.08 eV): R_LS = 2.767 -> 2.881 -> 3.022 -> 3.118 [INCREASES! x/a: 0.099->0.057]
+  Exact ED 5f^3+C2v (h_ex=0.50->0.30->0.15->0.08 eV): R_LS = 2.183 -> 2.262 -> 2.365 -> 2.438 [INCREASES! x/a: 0.201->0.149]
+  Exp PND FM2->FM1 two-sector bound: FM2(1.48, R=2.449) -> FM1(0.90, R=2.695) => Delta(muL=+1.070, muS=-0.490), R_Delta=2.183 (err-bar range [2.064, 2.253] < 2.695)
+
+--- BENCHMARK 3A: Exact 1/(R_LS^U - 1) Singular Ratio Theorem & <Tz>/<Sz> Bound ---
+  de la Mora 2008 GGA+SOC         : R_U=1.090, alpha=0.436, R_Co=0.133 => Co/U=5.459 (Co%=84.5%)
+  de la Mora 2008 GGA+U(0.36eV)   : R_U=1.141, alpha=0.446, R_Co=0.145 => Co/U=3.614 (Co%=78.3%)
+  Butchers 2015 SPR-KKR LSDA      : R_U=1.344, alpha=0.211, R_Co=0.000 => Co/U=0.613 (Co%=38.0%)
+  Taupin 2015 XMCD (17T, 2.1K)    : R_U=2.340, alpha=0.253, R_Co=0.200 => Co/U=0.226 (Co%=18.4%)
+  Valiska 2015 Ru-12% (9T, PND)   : R_U=2.285, alpha=0.295, R_Co=0.169 => Co/U=0.268 (Co%=21.2%)
+  Counterfactual R_U: 1.091->2.340 suppresses Co/U by 14.81x (84.5% -> 26.9% Co).
+  Taupin 17T exact lower bound (mu_Co+mu_cond<=0.10): tau >= 0.464, R_LS^U >= 1.958
+    (Compare tau: LSDA band=-0.003, LSDA+OP=+0.118 << 0.464 < ED 5f^3=+0.614)
+
+--- BENCHMARK 3B: UCoGe Uniaxial-Ising Spin-Fluctuation Quenching & Zero-Field Breakdown ---
+  Rhodes-Wohlfarth ratio: q_c=1.059, q_s=0.060 => q_c/q_s = 17.7 (deep weak-itinerant FM)
+  FPLO LSDA (0.470)   : sqrt(<dM^2>_ZP) = 0.269 mu_B | E_FM(DFT)/E_FM(obs) =    3765x
+  GGA+SOC (0.633)     : sqrt(<dM^2>_ZP) = 0.364 mu_B | E_FM(DFT)/E_FM(obs) =   12388x
+  GGA+U (0.767)       : sqrt(<dM^2>_ZP) = 0.441 mu_B | E_FM(DFT)/E_FM(obs) =   26704x
+  Zero-field H=0 breakdown (M0=0.060): U=+0.0491 (81.9%, L=+0.0858, S=-0.0367), Co=+0.0109 (18.1%)
+
+--- BENCHMARK 3C: Exact Co 3d Pnma 4c (C_s Mirror perp b) Orbital Unquenching (Takeda 2023) ---
+  C_s dCF=0.80 eV | UCoGe noOP R_Co=0.124 -> +OP R_Co=0.457 (3.69x) | YCoGe(10T) L/S: noOP=5.48, +OP=8.05 (paramagnetic!)
+  C_s dCF=0.50 eV | UCoGe noOP R_Co=0.159 -> +OP R_Co=0.724 (4.55x) | YCoGe(10T) L/S: noOP=4.20, +OP=5.83 (paramagnetic!)
+
+--- BENCHMARK 1: UGe2 Cmmm BZ, Onsager Sensitivity, Luttinger & Somesh >50 T ---
+  Cmmm BZ areas: H||b mean=25192 T (k_y=0: 26971 T), H||a (k_x=0)=13386 T
+  Onsager dF/dE = 8.6380 (m*/m_0) T/meV => Yamagami band-40 (6610 T, 3.28 m0) offset:
+    to 7760 T: 40.6 meV | to 9060 T: 86.5 meV | PM 64 m0: 552.8 T/meV (1.81 meV/kT!)
+  FM2 a-axis 10 pockets: E_F in [6.37, 35.80] meV (median 11.35 meV); FM1 sole pocket E_F = 4.00 meV
+  Luttinger FM2->FM1 transfer: |d_muS|=0.490 mu_B/U, Z_prim=2 => 49.0% of 1 spin-polarized BZ volume.
+  Somesh 2026 (54.25 T || b, Sakon chi_b=0.0085 mu_B/T => H_A=169 T): canting theta=18.7 deg, dM_a/M_a=-5.29% (vs FM2->FM1 -39.2%; obs dF/F = -2.06%)
+
+=============================================================================
+ALL CHECKS PASSED IN 6.07 s. EXIT CODE 0.
+=============================================================================

@@ -1,0 +1,97 @@
+
+==============================================================================
+[CHECK 1] Plasma-Driven Uptake, Fugacity Amplification, Doyle-Brice W & Bi_b
+==============================================================================
+EUROFER97 (300 K, 2411.16474): K_S=1.324e+19 m^-3 Pa^-1/2, Phi=1.907e-11, K_r=1.165e-26 m^4/s
+ISIJINT-2024-294 jet: A_jet=0.547 mm^2, P_loc=611.7 Pa (vs <1 Pa chamber), j_avg=7.32 A/m^2, phi_e=4.567e+19 m^-2 s^-1
+  Schmid EUROFER (5eV, 9e19, oxid)           | C0=3.85e+22 | f_eq=8.44e+00 MPa | W=1.96e-04 | Bi_b=3.90e+01 | eta_b=0.148
+  ISIJ2024 CW-avg (1.3kV, oxid/oxid)         | C0=3.68e+22 | f_eq=7.74e+00 MPa | W=1.88e-03 | Bi_b=3.73e+01 | eta_b=0.151
+  ISIJ2024 CW-avg (mod-clean 1e-7 / oxid)    | C0=5.83e+20 | f_eq=1.94e-03 MPa | W=1.36e-01 | Bi_b=5.91e-01 | eta_b=0.706
+  ISIJ2024 CW-avg (clean 1e-4 / oxid)        | C0=9.05e+19 | f_eq=4.67e-05 MPa | W=4.30e+00 | Bi_b=9.17e-02 | eta_b=0.922
+  ISIJ2024 CW-avg (clean 1e-4 / clean)       | C0=9.05e+19 | f_eq=4.67e-05 MPa | W=4.30e+00 | Bi_b=4.81e+05 | eta_b=0.001
+  ESEM remote RF ion (1e18, 10eV, oxid)      | C0=4.34e+21 | f_eq=1.07e-01 MPa | W=2.35e-05 | Bi_b=4.40e+00 | eta_b=0.377
+  316L FCC (ISIJ jet, clean 1e-4, Rp=10nm)   | C0=1.88e+27 | f_eq=3.52e+06 MPa | W=1.54e+06 | Bi_b=4.72e+16 | eta_b=0.000
+  One-sided oxidized slab h=     5 um -> Bi_b=   0.79, eta_b=C_L(h)/C0=0.659, f_eq(0)=5.50 MPa, f_eq(h)=2.391 MPa
+  One-sided oxidized slab h=    50 um -> Bi_b=   9.08, eta_b=C_L(h)/C0=0.282, f_eq(0)=7.33 MPa, f_eq(h)=0.581 MPa
+  One-sided oxidized slab h=   200 um -> Bi_b=  37.34, eta_b=C_L(h)/C0=0.151, f_eq(0)=7.74 MPa, f_eq(h)=0.176 MPa
+  One-sided oxidized slab h=  1000 um -> Bi_b= 188.38, eta_b=C_L(h)/C0=0.070, f_eq(0)=7.88 MPa, f_eq(h)=0.039 MPa
+  Radical (1 Pa, alpha_d=1e-3): oxid f_eq=7.07 MPa vs clean Fe f_eq=2.20 Pa (ER ceiling 3.06 Pa; ratio 3.21e+06x)
+
+==============================================================================
+[CHECK 2] Pulsed-Plasma Nonlinear Recombination PDE & Jensen Bounds (1.5 Hz, 2% duty)
+==============================================================================
+  Slow-recomb (0.01*Kr_ox)            | Da_p=   0.15 | <C0>/C_CW=0.992 (bounds [0.141, 1.000]) | fugacity factor=0.983 | u0 in [0.888, 2.03]
+  Oxidized steel (Kr_ox, 2411.16474)  | Da_p=   1.53 | <C0>/C_CW=0.723 (bounds [0.141, 1.000]) | fugacity factor=0.523 | u0 in [0.441, 5.77]
+  Moderate clean (Kr=1e-24)           | Da_p=  14.20 | <C0>/C_CW=0.345 (bounds [0.141, 1.000]) | fugacity factor=0.119 | u0 in [0.129, 6.93]
+  Clean surface (Kr=1e-22)            | Da_p= 141.96 | <C0>/C_CW=0.204 (bounds [0.141, 1.000]) | fugacity factor=0.041 | u0 in [0.037, 7.06]
+
+==============================================================================
+[CHECK 3] Kinetic McNabb-Foster vs Oriani PDE & 5-Steel Penetration Bounds
+==============================================================================
+  Kinetic MF vs Oriani (E_b=26.0 kJ/mol): max |u_MF - u_Or| = 1.052e-08
+  Kinetic MF vs Oriani (E_b=48.0 kJ/mol): max |u_MF - u_Or| = 1.645e-06
+  Kinetic MF vs Oriani (E_b=65.0 kJ/mol): max |u_MF - u_Or| = 3.298e-04
+  Exact linear zero-flux slab constant: tau_50=0.3787, 6*tau_50=2.272
+  Nonlinear multi-trap PDE vs analytical bounds (h = 200 um, one-sided zero-flux):
+    Pure_Fe         C0=1e+21 | t_Fick=     4.1s | t_Stefan=    n/a   | t_MF=     4.0s | PDE t50=     9.2s | t50/tMF=2.27
+    Pure_Fe         C0=5e+22 | t_Fick=     4.1s | t_Stefan=    n/a   | t_MF=     3.6s | PDE t50=     7.9s | t50/tMF=2.19
+    DPSW_ISIJ2024   C0=1e+21 | t_Fick=  5059.7s | t_Stefan=    n/a   | t_MF=  4164.9s | PDE t50=  8834.4s | t50/tMF=2.12
+    DPSW_ISIJ2024   C0=5e+22 | t_Fick=  5059.7s | t_Stefan=   679.4s | t_MF=   543.7s | PDE t50=   664.1s | t50/tMF=1.22
+    Martensite_TM   C0=1e+21 | t_Fick=   869.5s | t_Stefan=    n/a   | t_MF=   759.3s | PDE t50=  1645.5s | t50/tMF=2.17
+    Martensite_TM   C0=5e+22 | t_Fick=   869.5s | t_Stefan=   174.0s | t_MF=   130.9s | PDE t50=   170.0s | t50/tMF=1.30
+    DP1500          C0=1e+21 | t_Fick=  1304.2s | t_Stefan=    n/a   | t_MF=  1138.9s | PDE t50=  2468.2s | t50/tMF=2.17
+    DP1500          C0=5e+22 | t_Fick=  1304.2s | t_Stefan=   261.0s | t_MF=   196.3s | PDE t50=   254.9s | t50/tMF=1.30
+    Austenitic_316L C0=1e+21 | t_MF=3.92e+07 s | x_50(1 h)=0.746 um (surface-locked)
+    Austenitic_316L C0=5e+22 | t_MF=3.92e+07 s | x_50(1 h)=0.746 um (surface-locked)
+
+==============================================================================
+[CHECK 4] Notch-Tip Hydrostatic Stress Drift PDE & HEDE Thresholds
+==============================================================================
+  Langmuir-McLean HEDE half-coverage thresholds (T = 300 K, K_S = 1.324e19 m^-3 Pa^-1/2):
+    General GB (2503.01765)          (dg_b=30.0 kJ/mol): C_L^crit=5.08e+23 H/m^3 (1.08e-01 wppm), f_eq^crit=1.473e+03 MPa
+    Incoherent theta/alpha (DPSW)    (dg_b=38.0 kJ/mol): C_L^crit=2.06e+22 H/m^3 (4.37e-03 wppm), f_eq^crit=2.413e+00 MPa
+    PAGB (2404.07736 Table 1)        (dg_b=47.0 kJ/mol): C_L^crit=5.57e+20 H/m^3 (1.19e-04 wppm), f_eq^crit=1.772e-03 MPa
+  Notch drift PDE (sigma_h^max=1484 MPa at y=20 um): enrichment at 10s=3.07x, 60s=3.25x, 300s=3.29x (exact eq=3.29x, fugacity x10.8)
+
+==============================================================================
+[CHECK 5] Fracture-Mechanics Discriminator, ISIJINT-2024-294 Audit & Regime Map
+==============================================================================
+  ISIJINT-2024-294 audit (h=200 um, sigma_nom=796 MPa, sigma_air=1638 MPa):
+    Crack initiation in theta/alpha (K_c=1.7 MPa m^1/2): a_init = 0.103 um (notch) / 1.16 um (nom)
+    Net-section overload skin depth: 36.9 um (18.4% h, free bending) to 102.8 um (51.4% h, pure tension)
+    LEFM/HIFF bulk runout (K_bulk=10 MPa m^1/2): a_c =  30.9 um (unconstrained) to  39.8 um (clamped)
+    LEFM/HIFF bulk runout (K_bulk=15 MPa m^1/2): a_c =  50.0 um (unconstrained) to  84.7 um (clamped)
+    LEFM/HIFF bulk runout (K_bulk=20 MPa m^1/2): a_c =  65.1 um (unconstrained) to 124.9 um (clamped)
+    LEFM/HIFF bulk runout (K_bulk=25 MPa m^1/2): a_c =  76.9 um (unconstrained) to 149.9 um (clamped)
+    Full nonlinear PDE with pulsed C0_eff=2.67e+22 H/m^3 (f_eq=4.08 MPa) & vacuum back-face K_rb=1.16e-26 m^4/s (Bi_b=27.1):
+      t=   300s: C_L(h)/C0=0.000, x(0.5 C0)= 51.6 um, x(theta_T2>=0.5)=101.6 um, x_HEDE(far/notch)=23.9/ 81.4 um, avg H=0.75 wppm
+      t=  1000s: C_L(h)/C0=0.103, x(0.5 C0)= 96.0 um, x(theta_T2>=0.5)=200.0 um, x_HEDE(far/notch)=44.1/154.6 um, avg H=1.36 wppm
+      t=  2200s: C_L(h)/C0=0.175, x(0.5 C0)=121.1 um, x(theta_T2>=0.5)=200.0 um, x_HEDE(far/notch)=54.7/183.7 um, avg H=1.43 wppm
+      t= 10000s: C_L(h)/C0=0.175, x(0.5 C0)=121.1 um, x(theta_T2>=0.5)=200.0 um, x_HEDE(far/notch)=54.7/183.7 um, avg H=1.43 wppm
+
+  4-Regime Map (benchmark oxidized-surface plasma C0=3.5e22 H/m^3, two-sided charging, t=300 s vs 3600 s):
+  Regimes: I=Sub-threshold/No crack | II=Surface-skin unstable runout | III=Arrested skin | IV=Bulk embrittled
+    Pure_Fe         (a_init=7048.7u, a_skin= 36826u) | 300s:       I(2u),     I(25u),    I(100u),    I(500u),    I(670u)
+                                                      | 3600s:      I(2u),     I(25u),    I(100u),    I(500u),   I(1000u)
+    DPSW_ISIJ2024   (a_init=  0.5u, a_skin=   110u) | 300s:      IV(2u),    IV(25u),   IV(100u),   II(111u),   II(111u)
+                                                      | 3600s:     IV(2u),    IV(25u),   IV(100u),   II(385u),   II(385u)
+    Martensite_TM   (a_init=118.4u, a_skin=  4179u) | 300s:      IV(2u),    IV(25u),   IV(100u),   II(220u),  III(220u)
+                                                      | 3600s:     IV(2u),    IV(25u),   IV(100u),   IV(500u),   II(761u)
+    DP1500          (a_init= 69.6u, a_skin=  1113u) | 300s:      IV(2u),    IV(25u),   IV(100u),  III(179u),  III(179u)
+                                                      | 3600s:     IV(2u),    IV(25u),   IV(100u),   IV(500u),   II(621u)
+    Austenitic_316L (a_init=14913.0u, a_skin= 52429u) | 300s:    I(0.22u),   I(0.22u),   I(0.22u),   I(0.22u),   I(0.22u)
+                                                      | 3600s:   I(0.75u),   I(0.75u),   I(0.75u),   I(0.75u),   I(0.75u)
+
+==============================================================================
+[CHECK 6] Dual-Thickness TDS Diagnostic Ratio R_TDS = C_bar(h2)/C_bar(h1)
+==============================================================================
+  t=   100s | x_f=  66.0 um | Cbar(0.1mm)=1.04, Cbar(0.4mm)=0.26 wppm | R_TDS PDE=0.250 vs Stefan=0.250 (err=0.01%) -> Regime II (skin)
+  t=   300s | x_f= 114.3 um | Cbar(0.1mm)=1.59, Cbar(0.4mm)=0.45 wppm | R_TDS PDE=0.285 vs Stefan=0.286 (err=0.43%) -> Regime II (skin)
+  t=   600s | x_f= 161.7 um | Cbar(0.1mm)=1.59, Cbar(0.4mm)=0.64 wppm | R_TDS PDE=0.402 vs Stefan=0.404 (err=0.44%) -> Transition (straddling)
+  t=  2200s | x_f= 309.6 um | Cbar(0.1mm)=1.59, Cbar(0.4mm)=1.22 wppm | R_TDS PDE=0.771 vs Stefan=0.774 (err=0.44%) -> Transition (straddling)
+  t= 10000s | x_f= 660.0 um | Cbar(0.1mm)=1.59, Cbar(0.4mm)=1.59 wppm | R_TDS PDE=1.000 vs Stefan=1.000 (err=0.00%) -> Regime IV (bulk)
+  Fickian check (Pure Fe, t=0.2s, shallow skin): R_TDS=0.250 vs exact h1/h2=0.250
+
+==============================================================================
+ALL 6 VERIFICATION CHECKS PASSED (exit 0) in 36.82 s.
+==============================================================================

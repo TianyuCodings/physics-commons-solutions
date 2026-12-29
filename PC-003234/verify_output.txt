@@ -1,0 +1,30 @@
+=== PART 1: EXACT VERIFICATION OF THEOREMS 1-4 ===
+[Theorem 1a] c_GG(2, 0.5) = sqrt(2)*pi/Gamma(1/4) = 1.2254167025 (num at w=1e6: 1.224916)
+[Theorem 1b] Exact CC(0.5) limit: W=2.87159, sL(-0.8)=0.24441, b15=0.37736, b20=0.42990
+[Theorem 1c] GG(2,0.5) inversion: R=1 -> rGG=0.0282, rCC=0.0182; R=10 -> W=2.8206, sL=0.2556, rCC=0.0007; R=100 -> W=2.8709 (CD R=100: W=2.8698)
+[Theorem 2] Double-bind min RMSE(M'', GG(2,0.5)) for dMc/dMs<=0.20, r<=0.25: gK=1.5:0.0283, gK=2.0:0.0396, gK=2.5:0.0415, gK=3.0:0.0415, gK=4.0:0.0411, gK=5.0:0.0354 (all > 0.025)
+[Theorem 3] Shear G'' at R_J=100: HOD W=2.8717 (rCC=0.00000), GG-ret W=2.8709 (rCC=0.00001)
+[Theorem 4a] GG(2,0.5)+Debye non-monotonic dip min b20 = 0.2848 (< 0.4678)
+[Theorem 4b] Universal beta=1/2 + Debye FWHM ceiling (b20>=0.574 / >=0.603): CD(0.5): 1.4454 / 1.3819, GG(2,0.5): 1.4227 / 1.3810, KWW(0.5): 1.4306 / 1.3898
+
+=== PART 2: EMPIRICAL VERIFICATION ON RAW COMPLEX ROSKILDE SPECTRA ===
+[Pillar 1: Dielectric M'' vs eps'', n=23 unique calibrated] rho(R,dL)=+0.9674 (p=5.30e-14), rho(R,dW)=+0.8887, rho(R,dsL)=-0.8300, rho(R,db15)=-0.9783
+  High-R (R>=2, n=8): CC(0.5) pass=7/8 (med RMSE=0.0148) vs GG(2,0.5) pass=1/8 (med RMSE=0.0456)
+  Monoalcohol 2E1H: primary M'' peak remains upshifted Debye (W=1.22, sL=0.94, rGG=0.1134)
+  Monoalcohol 2-butanol: primary M'' peak remains upshifted Debye (W=1.24, sL=0.94, rGG=0.0911)
+  2E1H at 161.5K bimodal M'': Debye at logf=-0.31 (M''=0.1491), alpha at logf=1.87 (M''=0.0196, ratio=7.61x)
+[Pillar 3A: Bulk DC704_bulk   ] N= 7, R_kap=0.297, dL=+0.174 (Th1=+0.173), bGG: 0.427->0.495, rGG05: 0.0223->0.0247
+[Pillar 3A: Bulk PPE_bulk     ] N= 5, R_kap=0.333, dL=+0.223 (Th1=+0.192), bGG: 0.458->0.550, rGG05: 0.0312->0.0267
+[Pillar 3A: Bulk 126HT_bulk   ] N=12, R_kap=0.572, dL=+0.417 (Th1=+0.311), bGG: 0.309->0.385, rGG05: 0.0383->0.0247
+[Pillar 3A: Bulk Squalane_bulk] N= 6, R_kap=0.264, dL=+0.025 (Th1=+0.156), bGG: 0.183->0.202, rGG05: 0.0756->0.0648
+[Pillar 3B: Complex Shear, n=16 unique pure] med HOD complex RMSE=0.0051; rho(R_J,G_W)=+0.6647 (p=0.00497), rho(R_J,G_sL)=-0.7088 (p=0.00211)
+  H-bonded/monoalcohol (n=6): med R_J=5.54, CC(0.5) pass=6/6 (med 0.0152) vs GG(2,0.5) pass=0/6 (med 0.0411)
+  Apolar/weakly-polar vdW (n=5 incl. Cumene): med R_J=2.59, GG(2,0.5) pass=5/5 (med 0.0090)
+[Pillar 4A: Ambient Glycerol (N=9, fixed ei=3.55)] rho(K_F, bGG)=-0.950 (p=8.76e-05), W=[1.527,1.666], b15=[0.571,0.608]
+  Glycerol violates universal CD/GG/KWW(0.5)+Debye width ceiling (<1.45) at all 8 b20-resolved temperatures (W=1.542..1.666)!
+[Pillar 4A: Ambient TPG (N=11, fixed ei=3.15)] rho(K_F, bGG)=+0.964 (p=1.85e-06), W=[1.755,1.779], b15=[0.449,0.493]
+[Pillar 4B: High-P DC704 253K (PhilMag88, <=100kHz full-cov)] N=8, P=841-1547 bar, L=-0.37..+3.45, bGG=0.5464+/-0.0060, med rGG05=0.0080 (no-shift=0.0134)
+[Pillar 4B: High-P DC704 263K (PhilMag88, <=100kHz full-cov)] N=5, P=1333-2062 bar, L=-0.46..+2.71, bGG=0.5529+/-0.0108, med rGG05=0.0083 (no-shift=0.0136)
+[Pillar 4B: High-P DC704 283K (PhilMag88, <=100kHz full-cov)] N=4, P=2559-2841 bar, L=+0.76..+1.81, bGG=0.5584+/-0.0028, med rGG05=0.0103 (no-shift=0.0181)
+
+ALL ASSERTIONS PASSED in 15.9s.

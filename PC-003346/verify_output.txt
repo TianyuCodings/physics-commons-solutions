@@ -1,0 +1,154 @@
+==============================================================================
+PC-3346 VERIFICATION: ITO SHIELDS OVER ION-TRAP OPTICAL APERTURES
+==============================================================================
+
+[1] BROADBAND OPTICAL CALIBRATION & UNIVERSAL LOSSLESS-AR UPPER BOUND
+  [PASS] T_AR_max = Y0 / Re(alpha * beta*) verified against 2D optimization (<1e-10) and lossless limit (1.00000000000000).
+  [PASS] Annealed ITO vs Minenkov 2024 (313-1689 nm): max|dn|=0.0039, max|dk|=0.0056, R_sq(110nm)=15.07 Ohm/sq (spec ~15).
+  Low-T IBS ITO calibration (rho=6.00e-06 Ohm*m vs Jansson ~6.0e-6 Ohm*m, BK7 n=1.5356 @ 370nm):
+    d= 30.0nm: R_sq=200.1 (exp 210), T_bare=0.667 (exp 0.635), A=0.064 (Fig.2b 0.070), T_ARmax=0.884
+    d= 51.0nm: R_sq=117.7 (exp 115), T_bare=0.653 (exp 0.661), A=0.093 (Fig.2b 0.097), T_ARmax=0.857
+    d=111.0nm: R_sq= 54.1 (exp  57), T_bare=0.549 (exp 0.615), A=0.203 (Fig.2b 0.223), T_ARmax=0.682
+
+  Broadband T_bare / T_ARmax on SiO2 (0 deg) for d=20nm, 50nm, 110nm:
+    lam(nm) | Ann20(83O)  Ann50(33O)  Ann110(15O) | IBS20(300O) IBS51(118O) IBS111(54O)
+      313.0 | 0.732/0.929 0.720/0.889 0.584/0.755 | 0.520/0.609 0.360/0.403 0.126/0.137
+      355.0 | 0.825/0.971 0.731/0.954 0.724/0.886 | 0.696/0.865 0.615/0.795 0.453/0.578
+      370.0 | 0.844/0.976 0.738/0.961 0.783/0.905 | 0.743/0.906 0.642/0.857 0.540/0.682
+      397.0 | 0.870/0.981 0.753/0.969 0.868/0.928 | 0.798/0.943 0.668/0.911 0.679/0.792
+      422.0 | 0.888/0.984 0.769/0.973 0.909/0.941 | 0.830/0.960 0.686/0.934 0.785/0.850
+      493.0 | 0.919/0.988 0.816/0.977 0.898/0.960 | 0.881/0.978 0.732/0.961 0.894/0.926
+      674.0 | 0.947/0.988 0.903/0.972 0.856/0.956 | 0.929/0.989 0.823/0.976 0.796/0.964
+      729.0 | 0.950/0.986 0.917/0.969 0.869/0.949 | 0.935/0.989 0.843/0.976 0.786/0.965
+      935.0 | 0.951/0.980 0.932/0.953 0.901/0.911 | 0.947/0.988 0.894/0.973 0.806/0.956
+     1092.0 | 0.946/0.974 0.916/0.938 0.855/0.872 | 0.951/0.986 0.913/0.967 0.838/0.942
+     1762.0 | 0.897/0.938 0.745/0.852 0.428/0.683 | 0.943/0.970 0.908/0.926 0.847/0.854
+  Oblique 45 deg T_ARmax (TE s / TM p) for 50nm Annealed vs 51nm IBS:
+     370.0nm: Ann50(s/p)=0.949/0.963 | IBS51(s/p)=0.822/0.862
+     422.0nm: Ann50(s/p)=0.963/0.974 | IBS51(s/p)=0.913/0.938
+     729.0nm: Ann50(s/p)=0.957/0.973 | IBS51(s/p)=0.967/0.980
+    1092.0nm: Ann50(s/p)=0.915/0.912 | IBS51(s/p)=0.954/0.973
+    1762.0nm: Ann50(s/p)=0.803/0.880 | IBS51(s/p)=0.899/0.922
+
+[2] MULTILAYER FLUCTUATIONAL ELECTRODYNAMICS (4-LAYER RETARDED vs THIN-SHEET)
+  Reference stack: h=50um, t_ox=10um, d_ITO=50nm, f=1MHz, T=300K (eps_r=3.9, tand=1.3e-3)
+    R_sq= 1.00e+01: S_par(full)=1.3184e-12 | ITO=1.318e-12, SiO2=2.212e-20 | ratio/bare=3.507e-04 | err=8.69e-06
+    R_sq= 1.15e+02: S_par(full)=1.5162e-11 | ITO=1.516e-11, SiO2=2.326e-18 | ratio/bare=4.033e-03 | err=1.06e-06
+    R_sq= 1.00e+03: S_par(full)=1.3182e-10 | ITO=1.318e-10, SiO2=1.361e-16 | ratio/bare=3.506e-02 | err=5.64e-07
+    R_sq= 2.85e+04: S_par(full)=3.7409e-09 | ITO=3.741e-09, SiO2=6.198e-14 | ratio/bare=9.950e-01 | err=4.97e-07
+    R_sq= 1.00e+06: S_par(full)=1.1823e-07 | ITO=1.182e-07, SiO2=2.349e-11 | ratio/bare=3.145e+01 | err=2.02e-06
+    R_sq= 1.00e+07: S_par(full)=7.0781e-07 | ITO=7.074e-07, SiO2=4.964e-10 | ratio/bare=1.883e+02 | err=6.62e-05
+    R_sq= 6.20e+07: S_par(full)=1.1844e-06 | ITO=1.183e-06, SiO2=2.214e-09 | ratio/bare=3.150e+02 | err=5.52e-04
+    R_sq= 1.00e+08: S_par(full)=1.0842e-06 | ITO=1.082e-06, SiO2=2.743e-09 | ratio/bare=2.884e+02 | err=8.58e-04
+    R_sq= 1.00e+10: S_par(full)=2.6504e-08 | ITO=2.117e-08, SiO2=3.759e-09 | ratio/bare=7.050e+00 | err=5.96e-02
+    R_sq=   bare  : S_par(full)=3.7597e-09 | ITO=0.000e+00, SiO2=3.760e-09 | ratio/bare=1.000e+00 | err=1.70e-08
+  [PASS] Retarded 4-layer Maxwell agrees with thin-sheet theorem to <1e-5 for R_sq <= 1e6 Ohm/sq.
+  Infinite-sheet break-even R_sq_break = 2.85e+04 Ohm/sq; resonant peak at R_sq_peak = 5.08e+07 Ohm/sq (S_peak/S_bare = 317.1x!).
+  Screening crossover frequency at R_sq=115 Ohm/sq (h=50um, t_ox=10um): f_scr = 38.95 GHz (92 dB screening at 1 MHz).
+
+[3] FINITE GROUNDED-RIM CIRCULAR ITO DISK JOHNSON-NYQUIST THEOREM
+    a/h=0.10: F_perp=9.80296e-05 (1/F=10201.0x), F_par=3.65784e-07 (1/F=2733856.7x)
+    a/h=0.20: F_perp=1.47929e-03 (1/F=  676.0x), F_par=2.17557e-05 (1/F=  45965.1x)
+    a/h=0.30: F_perp=6.81761e-03 (1/F=  146.7x), F_par=2.20254e-04 (1/F=   4540.2x)
+    a/h=0.50: F_perp=4.00000e-02 (1/F=   25.0x), F_par=3.34022e-03 (1/F=    299.4x)
+    a/h=1.00: F_perp=2.50000e-01 (1/F=    4.0x), F_par=6.37085e-02 (1/F=     15.7x)
+    a/h=2.00: F_perp=6.40000e-01 (1/F=    1.6x), F_par=3.48854e-01 (1/F=      2.9x)
+    a/h=5.00: F_perp=9.24556e-01 (1/F=    1.1x), F_par=7.91727e-01 (1/F=      1.3x)
+  [PASS] Closed-form F_perp(u) and F_par(u) match quadrature to max rel err = 2.57e-12.
+  Contact-resistance amplification at a=15um, h=50um: S_perp^contact / S_perp^sheet = 23.06 * (R_c / R_sq).
+
+[4] AXISYMMETRIC TFSF FEM: VALIDATION, FINITE APERTURES & ANNULAR RIM GAPS
+  [PASS] Infinite-plane FEM vs retarded Sommerfeld: par err=0.023%, perp err=0.030%.
+  Bare unshielded circular aperture in metal plane (h=50um, t_ox=10um, f=1MHz, 300K):
+    a= 5.0um (a/h=0.10): S_par=1.862e-13 (    27.2 q/s Ca+), S_perp=6.326e-11 (   9223.5 q/s Ca+) | Sz/Sp=339.7x
+    a=10.0um (a/h=0.20): S_par=5.623e-12 (   819.9 q/s Ca+), S_perp=4.623e-10 (  67409.8 q/s Ca+) | Sz/Sp= 82.2x
+    a=15.0um (a/h=0.30): S_par=3.709e-11 (  5408.4 q/s Ca+), S_perp=1.310e-09 ( 191028.0 q/s Ca+) | Sz/Sp= 35.3x
+    a=25.0um (a/h=0.50): S_par=3.036e-10 ( 44266.6 q/s Ca+), S_perp=3.714e-09 ( 541582.5 q/s Ca+) | Sz/Sp= 12.2x
+    a=50.0um (a/h=1.00): S_par=2.006e-09 (292440.2 q/s Ca+), S_perp=7.121e-09 (1038386.7 q/s Ca+) | Sz/Sp=  3.6x
+  Annular rim-gap dielectric leakage around ITO disk in a=15um aperture (h=50um, t_ox=10um, 300K, 1MHz):
+    gap=0.5um: S_par=1.501e-13 ( 0.40% bare), S_perp=1.403e-12 ( 0.11% bare;   4.4 q/s Ca+ @ 6.5K)
+    gap=1.0um: S_par=7.236e-13 ( 1.95% bare), S_perp=7.025e-12 ( 0.54% bare;  22.2 q/s Ca+ @ 6.5K)
+    gap=2.0um: S_par=2.988e-12 ( 8.06% bare), S_perp=3.138e-11 ( 2.40% bare;  99.2 q/s Ca+ @ 6.5K)
+    gap=5.0um: S_par=1.494e-11 (40.27% bare), S_perp=2.025e-10 (15.46% bare; 639.8 q/s Ca+ @ 6.5K)
+
+[5] 3D SLIT FEM: KNOLLMANN (2505.01412) SPLIT-ITO GAP & NIFFENEGGER (2001.05052) AUDIT
+  Knollmann split-ITO central gap (h=50um, t_ox=10um, 88Sr+, 1MHz):
+    g= 1.0um | 6.5K ndot_Sr+(x,y,z)=( 0.00,   2.11,   5.78) q/s | 300K ndot_Sr+(y,z)=(  97.5,   266.7) q/s
+    g= 2.0um | 6.5K ndot_Sr+(x,y,z)=( 0.00,   9.75,  26.66) q/s | 300K ndot_Sr+(y,z)=( 449.8,  1230.5) q/s
+    g= 5.0um | 6.5K ndot_Sr+(x,y,z)=( 0.14,  67.22, 184.07) q/s | 300K ndot_Sr+(y,z)=(3102.5,  8495.7) q/s
+    g=10.0um | 6.5K ndot_Sr+(x,y,z)=( 2.33, 267.78, 734.02) q/s | 300K ndot_Sr+(y,z)=(12359.2, 33877.9) q/s
+    -> Max split-ITO gap for ndot_z <= 4 q/s (88Sr+, 1MHz): g_max(6.5K)=0.83 um, g_max(300K)=0.12 um.
+
+  Niffenegger (2001.05052) Audit (88Sr+, h=55um, 1.4MHz, 6.5K, meas=640+/-200 q/s, S_E=1.35e-11):
+    20nm ITO JN (R_sq=300): single disk par=0.00085 q/s, perp=0.1095 q/s; infinite sheet par=33.57 q/s
+    4 electrode gaps (g= 5um, tand=1.3e-3): axial y=20.4 q/s, normal z=32.8 q/s
+    4 electrode gaps (g=10um, tand=1.3e-3): axial y=71.4 q/s, normal z=105.2 q/s
+    (For PECVD SiO2 with tand=5e-3..1e-2, 5-10um gaps yield ~80-545 q/s axial!)
+
+[6] PHOTOCHARGING SCREENING, RC/RF PHASE LAG & CHARGED-GAP FRINGING
+  [PASS] Closed-form photocharging Ez verified vs quadrature (rel err=2.15e-15).
+    a=15.0um, h= 50.0um, R_sq=1.2e+02: Vmax(100nA)=9.15e-07V, Ez=7.55e-04V/m | tau_RC=1.54e-14s, dphi(16/50MHz)=1.55e-06/4.85e-06 rad
+    a=15.0um, h= 50.0um, R_sq=1.0e+03: Vmax(100nA)=7.96e-06V, Ez=6.57e-03V/m | tau_RC=1.34e-13s, dphi(16/50MHz)=1.35e-05/4.22e-05 rad
+    a=15.0um, h= 50.0um, R_sq=1.0e+04: Vmax(100nA)=7.96e-05V, Ez=6.57e-02V/m | tau_RC=1.34e-12s, dphi(16/50MHz)=1.35e-04/4.22e-04 rad
+    a=45.1um, h=100.0um, R_sq=2.0e+06: Vmax(100nA)=1.59e-02V, Ez=1.34e+01V/m | tau_RC=2.43e-09s, dphi(16/50MHz)=2.44e-01/7.63e-01 rad
+  Charged aperture (sigma=10 e/um^2, Bruff 2025; h=50um, a=15um, t_ox=10um):
+    Bare aperture : V_max=0.295 V, Ez=321.26 V/m
+    Annular gap=0.5um: V_max=0.0059 V, Ez=0.370 V/m (58.8 dB suppression)
+    Annular gap=1.0um: V_max=0.0149 V, Ez=1.921 V/m (44.5 dB suppression)
+    Annular gap=2.0um: V_max=0.0335 V, Ez=8.756 V/m (31.3 dB suppression)
+    Annular gap=5.0um: V_max=0.0878 V, Ez=55.200 V/m (15.3 dB suppression)
+
+[7] MATCHED-APERTURE DIFFERENTIAL (ITO vs BARE SiO2, a=15um, R_sq=115 Ohm/sq, t_ox=10um, 1MHz)
+  Species: 40Ca+ (and 171Yb+ = 0.234x, 88Sr+ = 0.455x, 137Ba+ = 0.292x)
+    h= 30um, T=300.0K | Bare(p,z)=(219953.4, 2988729.6) | ITO-JN(p,z)=(20.513, 491.29) | R_brk(p,z)=(1.2e+06, 7.0e+05) Ohm/sq
+    h= 30um, T=  6.5K | Bare(p,z)=(  4765.7,   64755.8) | ITO-JN(p,z)=(0.444,  10.64) | R_brk(p,z)=(1.2e+06, 7.0e+05) Ohm/sq
+    h= 50um, T=300.0K | Bare(p,z)=(  5408.4,  191028.0) | ITO-JN(p,z)=(0.487,  30.14) | R_brk(p,z)=(1.3e+06, 7.3e+05) Ohm/sq
+    h= 50um, T=  6.5K | Bare(p,z)=(   117.2,    4138.9) | ITO-JN(p,z)=(0.011,   0.65) | R_brk(p,z)=(1.3e+06, 7.3e+05) Ohm/sq
+    h=100um, T=300.0K | Bare(p,z)=(    24.9,    3433.6) | ITO-JN(p,z)=(0.002,   0.54) | R_brk(p,z)=(1.3e+06, 7.4e+05) Ohm/sq
+    h=100um, T=  6.5K | Bare(p,z)=(     0.5,      74.4) | ITO-JN(p,z)=(0.000,   0.01) | R_brk(p,z)=(1.3e+06, 7.4e+05) Ohm/sq
+  Secular-frequency spectrum (h=50um, a=15um, T=6.5K, 40Ca+, R_sq=115 Ohm/sq):
+    f=0.5MHz | Bare S_z=5.68e-11 (16555.8 q/s) | ITO-JN S_z=4.48e-15 ( 1.31 q/s) | Net Delta_ndot_z=-16554.5 q/s | R_brk_z=1.5e+06 Ohm/sq
+    f=1.0MHz | Bare S_z=2.84e-11 ( 4138.9 q/s) | ITO-JN S_z=4.48e-15 ( 0.65 q/s) | Net Delta_ndot_z= -4138.3 q/s | R_brk_z=7.3e+05 Ohm/sq
+    f=2.0MHz | Bare S_z=1.42e-11 ( 1034.7 q/s) | ITO-JN S_z=4.48e-15 ( 0.33 q/s) | Net Delta_ndot_z= -1034.4 q/s | R_brk_z=3.6e+05 Ohm/sq
+    f=5.0MHz | Bare S_z=5.68e-12 (  165.6 q/s) | ITO-JN S_z=4.48e-15 ( 0.13 q/s) | Net Delta_ndot_z=  -165.4 q/s | R_brk_z=1.5e+05 Ohm/sq
+
+[8] COUPLED PARETO FEASIBILITY WINDOWS (ALL 4 BUDGETS SIMULTANEOUSLY)
+  Budgets: T >= 80% at ALL species wavelengths; ndot_perp <= 4 q/s (eps_h<=1e-4, tau_g=50us, 1MHz);
+           dphi_RF(16MHz) <= 1e-3 rad; Ez_photo(100nA) <= 1 V/m. Aperture a=15um, t_ox=10um.
+  Max allowed R_sq (Ohm/sq) from ITO Johnson-Nyquist budget (ndot_perp <= 4 q/s [<= 40 q/s]):
+    h= 30um, T=300.0K | Ca40:disk<=    0.9 (inf<=  0.0) | Sr88:disk<=    2.1 (inf<=  0.1) | Ba137:disk<=    3.2 (inf<=  0.1) | Yb171:disk<=    4.0 (inf<=  0.2)
+    h= 30um, T=  6.5K | Ca40:disk<=   43.2 (inf<=  1.7) | Sr88:disk<=   95.0 (inf<=  3.8) | Ba137:disk<=  147.9 (inf<=  5.9) | Yb171:disk<=  184.7 (inf<=  7.4)
+    h= 50um, T=300.0K | Ca40:disk<=   15.2 (inf<=  0.1) | Sr88:disk<=   33.5 (inf<=  0.2) | Ba137:disk<=   52.2 (inf<=  0.4) | Yb171:disk<=   65.2 (inf<=  0.4)
+    h= 50um, T=  6.5K | Ca40:disk<=  703.6 (inf<=  4.8) | Sr88:disk<= 1547.8 (inf<= 10.6) | Ba137:disk<= 2410.6 (inf<= 16.4) | Yb171:disk<= 3009.7 (inf<= 20.5)
+    h=100um, T=300.0K | Ca40:disk<=  858.6 (inf<=  0.4) | Sr88:disk<= 1888.7 (inf<=  0.9) | Ba137:disk<= 2941.5 (inf<=  1.4) | Yb171:disk<= 3672.6 (inf<=  1.8)
+    h=100um, T=  6.5K | Ca40:disk<=39628.1 (inf<= 19.2) | Sr88:disk<=87169.7 (inf<= 42.2) | Ba137:disk<=135759.7 (inf<= 65.7) | Yb171:disk<=169505.4 (inf<= 82.1)
+
+  Optical + Electrical Joint Feasibility Summary (h=50um, a=15um, 1MHz, T_min>=80%):
+  -- Film class: annealed (mu=38.9 cm^2/Vs) --
+    Yb171 [300K-disk, R<=  65.2]: PASS (max T_AR= 97.6%, max T_bare= 88.8%; viable d=[19,120]nm, R=[10,65] Ohm/sq)
+    Yb171 [6.5K-disk, R<=3009.7]: PASS (max T_AR= 98.1%, max T_bare= 89.1%; viable d=[15,120]nm, R=[10,1070] Ohm/sq)
+    Yb171 [300K-full, R<=   0.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
+    Ca40  [300K-disk, R<=  15.2]: PASS (max T_AR= 92.4%, max T_bare= 90.3%; viable d=[82,120]nm, R=[10,15] Ohm/sq)
+    Ca40  [6.5K-disk, R<= 703.6]: PASS (max T_AR= 98.5%, max T_bare= 90.8%; viable d=[15,120]nm, R=[10,699] Ohm/sq)
+    Ca40  [300K-full, R<=   0.1]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
+    Sr88  [300K-disk, R<=  33.5]: PASS (max T_AR= 94.3%, max T_bare= 86.4%; viable d=[37,120]nm, R=[10,34] Ohm/sq)
+    Sr88  [6.5K-disk, R<=1547.8]: PASS (max T_AR= 98.8%, max T_bare= 92.0%; viable d=[15,120]nm, R=[10,1070] Ohm/sq)
+    Ba137 [300K-disk, R<=  52.2]: PASS (max T_AR= 90.8%, max T_bare= 84.6%; viable d=[24,120]nm, R=[24,52] Ohm/sq)
+    Ba137 [6.5K-disk, R<=2410.6]: PASS (max T_AR= 99.3%, max T_bare= 93.3%; viable d=[15,120]nm, R=[24,1070] Ohm/sq)
+    Be9   [300K-disk, R<=   3.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
+    Be9   [6.5K-disk, R<= 158.7]: PASS (max T_AR= 95.3%, max T_bare= 84.5%; viable d=[15,104]nm, R=[12,158] Ohm/sq)
+  -- Film class: ibs_lowT (mu=29.7 cm^2/Vs) --
+    Yb171 [300K-disk, R<=  65.2]: PASS (max T_AR= 93.7%, max T_bare= 82.7%; viable d=[25,104]nm, R=[16,65] Ohm/sq)
+    Yb171 [6.5K-disk, R<=3009.7]: PASS (max T_AR= 95.6%, max T_bare= 85.0%; viable d=[15,104]nm, R=[16,1401] Ohm/sq)
+    Yb171 [300K-full, R<=   0.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
+    Ca40  [300K-disk, R<=  15.2]: PASS (max T_AR= 85.1%, max T_bare= 78.4%; viable d=[109,120]nm, R=[13,15] Ohm/sq)
+    Ca40  [6.5K-disk, R<= 703.6]: PASS (max T_AR= 96.8%, max T_bare= 87.9%; viable d=[15,120]nm, R=[13,701] Ohm/sq)
+    Ca40  [300K-full, R<=   0.1]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
+    Sr88  [300K-disk, R<=  33.5]: PASS (max T_AR= 90.2%, max T_bare= 83.1%; viable d=[49,120]nm, R=[16,34] Ohm/sq)
+    Sr88  [6.5K-disk, R<=1547.8]: PASS (max T_AR= 97.4%, max T_bare= 89.7%; viable d=[15,120]nm, R=[16,1401] Ohm/sq)
+    Ba137 [300K-disk, R<=  52.2]: PASS (max T_AR= 84.8%, max T_bare= 83.0%; viable d=[32,120]nm, R=[39,52] Ohm/sq)
+    Ba137 [6.5K-disk, R<=2410.6]: PASS (max T_AR= 98.3%, max T_bare= 91.9%; viable d=[15,120]nm, R=[39,1401] Ohm/sq)
+    Be9   [300K-disk, R<=   3.4]: FAIL (no viable point in d=[15,120]nm, ne=[1e20,1.3e21])
+    Be9   [6.5K-disk, R<= 158.7]: PASS (max T_AR= 84.1%, max T_bare= 69.0%; viable d=[15,23]nm, R=[70,133] Ohm/sq)
+
+ALL ASSERTIONS PASSED. Total runtime: 4.61 s

@@ -1,0 +1,141 @@
+
+==============================================================================
+BLOCK 1: Lattice Green's Function, Single-Site Stats & Universal Constants
+==============================================================================
+L=   8 N=     64 | G0=1.374810 c_GFF=0.043856 G0-G1=0.244630 G_anti=0.944387 | bar_w=0.195939 h_L=0.574371
+L=  16 N=    256 | G0=1.485905 c_GFF=0.044633 G0-G1=0.248549 G_anti=0.946132 | bar_w=0.193112 h_L=0.567609
+L=  32 N=   1024 | G0=1.596463 c_GFF=0.044874 G0-G1=0.249610 G_anti=0.946572 | bar_w=0.190428 h_L=0.561144
+L=  64 N=   4096 | G0=1.706851 c_GFF=0.044945 G0-G1=0.249896 G_anti=0.946683 | bar_w=0.187868 h_L=0.554932
+L= 128 N=  16384 | G0=1.817189 c_GFF=0.044965 G0-G1=0.249972 G_anti=0.946710 | bar_w=0.185419 h_L=0.548950
+L= 256 N=  65536 | G0=1.927513 c_GFF=0.044971 G0-G1=0.249993 G_anti=0.946717 | bar_w=0.183071 h_L=0.543181
+L= 512 N= 262144 | G0=2.037832 c_GFF=0.044972 G0-G1=0.249998 G_anti=0.946719 | bar_w=0.180819 h_L=0.537612
+L=1024 N=1048576 | G0=2.148151 c_GFF=0.044973 G0-G1=0.249999 G_anti=0.946719 | bar_w=0.178654 h_L=0.532228
+
+Half-plane conditional variance v_hp = 0.311631 (> 1/4 exact)
+Lower-bound integrals: C(1/4) = 0.122517, C(v_hp) = 0.152000, pi^2/3 = 3.289868
+
+Universal constant I_Phi: entropy=1.8063945711, Fisher=1.8063945711
+  alpha=0.00: f_uni(alpha)=0.693147 nats (1.000000 bits) | kappa(alpha)=0.636620
+  alpha=0.25: f_uni(alpha)=0.606368 nats (0.874805 bits) | kappa(alpha)=0.570084
+  alpha=0.50: f_uni(alpha)=0.500000 nats (0.721348 bits) | kappa(alpha)=0.480538
+  alpha=0.75: f_uni(alpha)=0.356966 nats (0.514994 bits) | kappa(alpha)=0.350196
+  alpha=0.90: f_uni(alpha)=0.227044 nats (0.327555 bits) | kappa(alpha)=0.225348
+  alpha=0.99: f_uni(alpha)=0.072038 nats (0.103929 bits) | kappa(alpha)=0.071985
+
+==============================================================================
+BLOCK 2: Part (a) -- Learned Information I(phi; sigma_S): Contiguous vs Uniform
+==============================================================================
+L= 32 ell= 4 (K= 16) | blk: I= 1.311+/-0.073 (VTg= 1.279) | uni: I= 1.500+/-0.078 (VTg= 1.514) | I_uni/I_blk=1.144
+L= 32 ell= 8 (K= 64) | blk: I= 3.991+/-0.128 (VTg= 3.841) | uni: I= 4.313+/-0.142 (VTg= 4.596) | I_uni/I_blk=1.081
+L= 64 ell= 4 (K= 16) | blk: I= 1.211+/-0.074 (VTg= 1.303) | uni: I= 1.679+/-0.085 (VTg= 1.639) | I_uni/I_blk=1.387
+L= 64 ell= 8 (K= 64) | blk: I= 3.850+/-0.133 (VTg= 3.862) | uni: I= 5.064+/-0.164 (VTg= 5.140) | I_uni/I_blk=1.315
+L= 64 ell=12 (K=144) | blk: I= 7.514+/-0.275 (VTg= 7.772) | uni: I= 9.972+/-0.278 (VTg=10.194) | I_uni/I_blk=1.327
+L=256 ell= 4 (K= 16) | blk: I= 1.320+/-0.065 (VTg= 1.341) | uni: I= 1.905+/-0.085 (VTg= 1.866) | I_uni/I_blk=1.443
+L=256 ell= 8 (K= 64) | blk: I= 3.886+/-0.128 (VTg= 3.874) | uni: I= 6.078+/-0.163 (VTg= 6.141) | I_uni/I_blk=1.564
+L=256 ell=12 (K=144) | blk: I= 7.853+/-0.260 (VTg= 7.724) | uni: I=11.952+/-0.352 (VTg=12.503) | I_uni/I_blk=1.522
+
+Contiguous-block bulk integral C(K) = (1/K) * int I_K(u) du (L -> inf kernel):
+  ell= 2 (K= 4): I_K(0)/K=0.02872 | C(K)=0.08911 +/- 0.01626
+  ell= 4 (K=16): I_K(0)/K=0.03631 | C(K)=0.17165 +/- 0.01020
+  ell= 6 (K=36): I_K(0)/K=0.04039 | C(K)=0.19676 +/- 0.00733
+  ell= 8 (K=64): I_K(0)/K=0.04561 | C(K)=0.20944 +/- 0.00675
+
+==============================================================================
+BLOCK 3: Part (b) -- Fourier Mode Sandwich, Sublinear Scaling & Capacity
+==============================================================================
+Sandwich L=16 K=16 blk: red0(LM/IS/VT/NL)=0.6702/0.6734/0.6785/0.8787 | M(LM/IS/VT/NL)=1/1/1/1
+Sandwich L=16 K=16 uni: red0(LM/IS/VT/NL)=0.7337/0.7379/0.7408/0.9764 | M(LM/IS/VT/NL)=1/1/1/2
+Sandwich L=32 K=64 blk: red0(LM/IS/VT/NL)=0.8072/0.8136/0.8181/0.8920 | M(LM/IS/VT/NL)=1/1/1/1
+Sandwich L=32 K=64 uni: red0(LM/IS/VT/NL)=0.9074/0.9126/0.9168/0.9933 | M(LM/IS/VT/NL)=1/1/1/11
+
+Sublinear M_1/2 comparison (L = 64, 128, 256; K = 256, 576, 1024; 5 random draws for uni):
+  L= 64 K= 256 (f=0.0625) | blk: M_vt= 1 | uni: M_vt= 4.4+/-0.5 M_lm= 3.2+/-0.4 (homog pred=3.67)
+  L= 64 K= 576 (f=0.1406) | blk: M_vt= 1 | uni: M_vt= 9.0+/-0.0 M_lm= 9.0+/-0.0 (homog pred=8.37)
+  L= 64 K=1024 (f=0.2500) | blk: M_vt= 3 | uni: M_vt=13.0+/-0.0 M_lm=13.0+/-0.0 (homog pred=15.00)
+  L=128 K= 256 (f=0.0156) | blk: M_vt= 1 | uni: M_vt= 3.8+/-0.4 M_lm= 2.6+/-0.5 (homog pred=3.56)
+  L=128 K= 576 (f=0.0352) | blk: M_vt= 1 | uni: M_vt= 9.0+/-0.0 M_lm= 9.0+/-0.0 (homog pred=8.10)
+  L=128 K=1024 (f=0.0625) | blk: M_vt= 1 | uni: M_vt=13.0+/-0.0 M_lm=12.8+/-0.4 (homog pred=14.52)
+  L=256 K= 256 (f=0.0039) | blk: M_vt= 1 | uni: M_vt= 2.8+/-0.4 M_lm= 2.4+/-0.5 (homog pred=3.45)
+  L=256 K= 576 (f=0.0088) | blk: M_vt= 1 | uni: M_vt= 9.0+/-0.0 M_lm= 9.0+/-0.0 (homog pred=7.85)
+  L=256 K=1024 (f=0.0156) | blk: M_vt= 1 | uni: M_vt=12.6+/-0.5 M_lm=10.8+/-0.4 (homog pred=14.07)
+
+Contiguous zero-mode capacity Cap_L(S_blk) = 1 - R_0^nl:
+  L= 32 ell= 4 (L/ell= 8.0): Cap=0.80486 | c_cap=-0.08849
+  L= 64 ell= 8 (L/ell= 8.0): Cap=0.81704 | c_cap=-0.10702
+  L=128 ell= 8 (L/ell=16.0): Cap=0.75066 | c_cap=-0.10910
+  L=128 ell=16 (L/ell= 8.0): Cap=0.82305 | c_cap=-0.11596
+
+==============================================================================
+BLOCK 4: Part (b) -- f_c = 1/2 Transition, Boundary Layer & Nodal Freezing
+==============================================================================
+Contiguous block M_1/2^VT across f_c = 1/2 (L = 16, 32, 64, 128):
+  f=1/4 (<1/2)    | L= 16:   1(inv   1, pred   0.0) | L= 32:   1(inv   1, pred   0.0) | L= 64:   3(inv   3, pred   0.0) | L=128:   3(inv   3, pred   0.0)
+  f=25/64 (<1/2)  | L= 16:   1(inv   1, pred   0.0) | L= 32:   3(inv   3, pred   0.0) | L= 64:   4(inv   5, pred   0.0) | L=128:   9(inv   9, pred   0.0)
+  f=9/16 (>1/2)   | L= 16:   1(inv   1, pred   0.5) | L= 32:   5(inv   5, pred   1.9) | L= 64:  11(inv  15, pred   7.7) | L=128:  45(inv  45, pred  30.2)
+  f=49/64 (>1/2)  | L= 16:   1(inv   3, pred   2.1) | L= 32:   9(inv   9, pred   8.2) | L= 64:  37(inv  37, pred  32.5) | L=128: 137(inv 137, pred 128.4)
+  f=1 (full)      | L= 16:   5(inv   5, pred   3.9) | L= 32:  13(inv  13, pred  15.5) | L= 64:  61(inv  61, pred  61.2) | L=128: 241(inv 241, pred 241.7)
+
+Dirichlet boundary-layer verification 1 - R_n^nl = f + (sqrt(f)/pi)(|n1|+|n2|)/|n|^2:
+  n=(4,0): L=64:0.02724 L=128:0.03428 Rich:0.04132 vs exact pred:0.03979 (ratio=1.0384)
+  n=(6,0): L=64:0.01362 L=128:0.02022 Rich:0.02682 vs exact pred:0.02653 (ratio=1.0112)
+  n=(8,0): L=64:0.00709 L=128:0.01332 Rich:0.01954 vs exact pred:0.01989 (ratio=0.9822)
+  n=(4,4): L=64:0.02432 L=128:0.03158 Rich:0.03883 vs exact pred:0.03979 (ratio=0.9760)
+  n=(6,6): L=64:0.01197 L=128:0.01875 Rich:0.02554 vs exact pred:0.02653 (ratio=0.9627)
+
+Full lattice K=N exact VT vs LMMSE:
+  L= 32 N=  1024: M_vt=  13 M_lm=  13 (M_lm/M_vt=1.0000, M_vt/(N*bar_w/4pi)=0.838)
+  L= 64 N=  4096: M_vt=  61 M_lm=  61 (M_lm/M_vt=1.0000, M_vt/(N*bar_w/4pi)=0.996)
+  L=128 N= 16384: M_vt= 241 M_lm= 233 (M_lm/M_vt=0.9668, M_vt/(N*bar_w/4pi)=0.997)
+  L=256 N= 65536: M_vt= 973 M_lm= 885 (M_lm/M_vt=0.9096, M_vt/(N*bar_w/4pi)=1.019)
+  L=512 N=262144: M_vt=3801 M_lm=3537 (M_lm/M_vt=0.9305, M_vt/(N*bar_w/4pi)=1.008)
+
+Sign-field LMMSE arcsin law check (L=256):
+  n=(1,0): red_sign_LMMSE=0.8364 vs sqrt(t(2-t))=0.8258
+  n=(2,0): red_sign_LMMSE=0.7928 vs sqrt(t(2-t))=0.7844
+  n=(4,0): red_sign_LMMSE=0.7425 vs sqrt(t(2-t))=0.7362
+  n=(8,0): red_sign_LMMSE=0.6802 vs sqrt(t(2-t))=0.6792
+
+Nodal-freezing suppression: quenched E[(Q + W(phi))^-1] vs annealed VT at L=32, mode n=(1,0):
+  G0=  1.60 (bar_w=0.19043): red_VT=0.8285, red_quenched=0.8173, ratio=0.9864
+  G0=  5.60 (bar_w=0.13610): red_VT=0.7755, red_quenched=0.6924, ratio=0.8928
+  G0= 17.60 (bar_w=0.08758): red_VT=0.6897, red_quenched=0.5104, ratio=0.7401
+  G0= 65.60 (bar_w=0.04773): red_VT=0.5477, red_quenched=0.2984, ratio=0.5448
+  G0=257.60 (bar_w=0.01898): red_VT=0.3251, red_quenched=0.1439, ratio=0.4425
+
+==============================================================================
+BLOCK 5: Part (c) -- Exact Enumeration & Zipf / Energy-Entropy Scaling
+==============================================================================
+Exact enumeration of all 2^9 = 512 patterns (K = 9):
+  L= 16 blk: sumP=1.00016 H=5.9032 VarE=1.0072 P(1)=0.03672 slope[5..250]=-0.541
+  L= 16 uni: sumP=1.00113 H=5.9735 VarE=0.7761 P(1)=0.02993 slope[5..250]=-0.506
+  L= 64 blk: sumP=0.99897 H=5.8338 VarE=1.2405 P(1)=0.04370 slope[5..250]=-0.574
+  L= 64 uni: sumP=1.00063 H=6.0107 VarE=0.6582 P(1)=0.02640 slope[5..250]=-0.467
+  L=256 blk: sumP=0.99977 H=5.7608 VarE=1.4878 P(1)=0.05089 slope[5..250]=-0.602
+  L=256 uni: sumP=1.00057 H=6.0263 VarE=0.6075 P(1)=0.02482 slope[5..250]=-0.461
+
+Exact D4 x Z2 enumeration of all 2^16 = 65,536 patterns (4x4 blk, 4,324 orbits):
+  L= 16 blk(K=16): sumP=0.99898 H=10.3277 VarE=2.9800 (VarE/K^2=0.01164) P(1)=0.01038 slope[1e2..1e4]=-0.694
+  L= 64 blk(K=16): sumP=1.00333 H=10.1549 VarE=3.8248 (VarE/K^2=0.01494) P(1)=0.01535 slope[1e2..1e4]=-0.727
+  L=256 blk(K=16): sumP=1.00174 H=10.0080 VarE=4.5198 (VarE/K^2=0.01766) P(1)=0.01910 slope[1e2..1e4]=-0.752
+
+Large-K Zipf convergence (E_min, Var(E)/K^2, log-rank span, slope dE/dlogr):
+  L= 32 K= 16 blk | E_all1= 4.37 (0.2733K) | VarE/K^2=0.01393 (VarE/K=0.223) | span_logr= 4.89 (0.306K) | dE/dlogr=0.7296
+  L= 32 K= 16 uni | E_all1= 4.93 (0.3082K) | VarE/K^2=0.00879 (VarE/K=0.141) | span_logr= 4.37 (0.273K) | dE/dlogr=0.5806
+  L= 32 K= 64 blk | E_all1= 8.29 (0.1295K) | VarE/K^2=0.01221 (VarE/K=0.781) | span_logr=13.88 (0.217K) | dE/dlogr=0.8608
+  L= 32 K= 64 uni | E_all1= 9.08 (0.1419K) | VarE/K^2=0.00988 (VarE/K=0.632) | span_logr=12.27 (0.192K) | dE/dlogr=0.8215
+  L= 32 K=256 blk | E_all1=14.06 (0.0549K) | VarE/K^2=0.01113 (VarE/K=2.849) | span_logr=47.88 (0.187K) | dE/dlogr=0.9513
+  L= 32 K=256 uni | E_all1=14.61 (0.0571K) | VarE/K^2=0.00732 (VarE/K=1.874) | span_logr=35.35 (0.138K) | dE/dlogr=0.9426
+  L= 64 K= 64 blk | E_all1= 7.92 (0.1237K) | VarE/K^2=0.01198 (VarE/K=0.767) | span_logr=14.25 (0.223K) | dE/dlogr=0.8607 [Lap=0.8607]
+  L= 64 K= 64 uni | E_all1= 9.24 (0.1444K) | VarE/K^2=0.00824 (VarE/K=0.528) | span_logr=10.99 (0.172K) | dE/dlogr=0.8045 [Lap=0.8048]
+  L=256 K= 64 blk | E_all1= 7.22 (0.1128K) | VarE/K^2=0.01690 (VarE/K=1.082) | span_logr=16.21 (0.253K) | dE/dlogr=0.8711
+  L=256 K= 64 uni | E_all1= 9.53 (0.1488K) | VarE/K^2=0.00786 (VarE/K=0.503) | span_logr=10.85 (0.170K) | dE/dlogr=0.8173
+  L=256 K=256 blk | E_all1=11.99 (0.0469K) | VarE/K^2=0.01230 (VarE/K=3.149) | span_logr=48.69 (0.190K) | dE/dlogr=0.9504
+  L=256 K=256 uni | E_all1=15.29 (0.0597K) | VarE/K^2=0.00652 (VarE/K=1.669) | span_logr=35.39 (0.138K) | dE/dlogr=0.9365
+
+Ultra-sparse regime contrast (G0 = 20, simulating ln N ~ 250 >> K = 64):
+  G0=20 K=64 uni (EXACT): H=43.9860 (K*ln2=44.3614, D_KL_unif=0.3755) | VarE=1.4950 (VarE/K=0.02336) | E[10,50,90]=[42.4  44.37 44.86]
+  G0=20 K=64 blk (Lap):   frac_frozen=0.270 | meanE=22.43 | VarE=284.39 (VarE/K=4.444) | E[10,50,90]=[ 2.03 22.55 45.72]
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 52.0s.
+==============================================================================

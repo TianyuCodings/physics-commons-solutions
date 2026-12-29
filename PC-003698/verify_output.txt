@@ -1,0 +1,41 @@
+=========================================================================
+VERIFYING SOLUTION FOR PHYSICS COMMONS PC-003698 (PC-3698)
+=========================================================================
+[1/7] Standalone 10D nonlinear Type IIB Einstein + self-dual 5-form check...
+    Tachyon m^2=-1.6627 (xi=1.5): bg_err=1.76e-11, lin_10D_Einstein=5.05e-09, lin_Bianchi=8.89e-11
+    Positive m^2=+2.5   (xi=1.5): bg_err=1.76e-11, lin_10D_Einstein=1.11e-08, lin_Bianchi=3.53e-11
+    High-xi tachyon     (xi=12) : bg_err=1.76e-11, lin_10D_Einstein=6.14e-09, lin_Bianchi=1.24e-09
+    Negative control (m^2 sign flip): lin_10D_Einstein=3.75e-01 (O(1) mismatch!)
+[2/7] Physical inner-product positivity, exact Green's identity, & non-symmetrizability...
+    Eigenvalues of physical kinetic metric K_5: [0.5      0.5      0.5      1.171573 6.828427]
+    Integral Green's identity (complex m1^2, m2^2): rel_err = 7.67e-15
+    Pointwise m^2-indep symplectic form obstruction (5-pt exact flow): s_min/s_max = 6.766e-06 (>> 1e-15!)
+[3/7] Exact endpoint Frobenius analysis, closed-form W_4 (Pf=+16*xi), & W_R...
+    Left-endpoint B_0 eigenvalues: [-4. -4. -0.  0.  0.  1.] (exact: [-4, -4, 0, 0, 0, +1])
+    Exact W_4 and Pf(W_4) = +16*xi verified across xi in {0, 1.5, 4.0}, m^2 in {-2..5} (err < 2e-4).
+    Right-endpoint W_R == ((sqrt(10)-2)/20)*(C13^* C14 - C14^* C13): rel_err = 3.73e-04, rank(W_R) = 2
+[4/7] Rank-6 obstruction on D(A_max), inward deficiency dim=2, & codim-1 trace c_bdy...
+    Cutoff pairing <Y_m2, A Y_m0> - <A Y_m2, Y_m0> = +5.999997 vs +4*xi = +6.000000 (rel_err=4.90e-07)
+    Boundedness of c_bdy: min||Y||^2(c_bdy=1) = 0.10998 (> 0!), vs min||Y||^2(psi(0)=1) = 2.69e-13 (-> 0)
+[5/7] xi=0 benchmark vs 2309.04026 & complex conjugate modes from non-SA W_L != 0...
+    xi=0 lowest 6 (max|Im|=0.0e+00): [0.      1.00398 1.20719 5.58157 6.8833  8.88221]
+    gr(0)=0, xi=1.5 complex pair: m^2 = +5.206260 +- 0.686615i
+    Green's balance (W_R - W_L) == 2i Im(m^2) ||Y||^2: rel_err = 7.02e-06 (|W_R|=5.3e-15)
+[6/7] Universal pure 6D Einstein-dilaton Kasner tachyon (3 independent methods)...
+    Method A (Chebyshev, theta_R=0): m_hat_0^2 = -2.26501079, m_hat_1^2 = +2.07110573, max|Im|=0.0e+00
+    Pure Kasner mutual orthogonality max|<Y_i,Y_j> - delta_ij| (5 modes) = 3.59e-09
+    Scan ALL theta_R in [0, pi) (36 BCs): max|Im|=0.0e+00, min #tachyons=1, sup m_hat_0^2=-2.05071 (< 0!)
+    Method B (DOP853 shooting, theta_R=0): m_hat_0^2 = -2.2650107913, m_hat_1^2 = +2.0711057205
+    Method C (Rayleigh-Ritz, sym_err=1.7e-13): free c_bdy -> lambda_min=-0.724516 (< 0!); c_bdy=0 -> lambda_min=+2.743141 (> 0!)
+[7/7] Full 10D IIB stability scan across xi in [0.01, 20.0] & asymptotic law...
+    z_m/z_0 = 2.24106396, c_K = 0.49667000, alpha_K = 0.91886117, m_hat_0^2*c_K^alpha = -1.190691
+    xi= 0.02: m_0^2 = -0.0010944, m_0^2/xi^2 = -2.73594
+    xi= 0.10: m_0^2 = -0.0266093, m_0^2/xi^2 = -2.66093
+    xi= 0.50: m_0^2 = -0.44355, m_0^2/xi^alpha = -0.838585 (Kasner limit: -1.190691)
+    xi= 1.50: m_0^2 = -1.66272, m_0^2/xi^alpha = -1.145557 (Kasner limit: -1.190691)
+    xi= 6.00: m_0^2 = -6.17344, m_0^2/xi^alpha = -1.189910 (Kasner limit: -1.190691)
+    xi=12.00: m_0^2 = -11.67916, m_0^2/xi^alpha = -1.190677 (Kasner limit: -1.190691)
+    xi=20.00: m_0^2 = -18.67663, m_0^2/xi^alpha = -1.190783 (Kasner limit: -1.190691)
+=========================================================================
+ALL 7 VERIFICATION SUITES PASSED! Total runtime: 10.90s
+=========================================================================

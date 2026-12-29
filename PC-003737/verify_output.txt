@@ -1,0 +1,132 @@
+==============================================================================
+SECTION 1: DIRECT WETTERICH TRACE CROSS-CHECK (2404.00554 EQ. 17 & Nf_3)
+==============================================================================
+  Nf=2: max|DirectTrace - Eq.(17)| = 8.604e-16
+  Nf=3: max|DirectTrace - Eq.(17)| = 3.997e-15
+  Nf=4: max|DirectTrace - Eq.(17)| = 1.465e-14
+  Nf=5: max|DirectTrace - Eq.(17)| = 1.954e-14
+  Nf=6: max|DirectTrace - Eq.(17)| = 1.110e-14
+  Nf=3 full 9D anomalous (18x18 Wetterich vs Nf_3.nb): max diff = 2.469e-07
+
+==============================================================================
+SECTION 2: SCHUR-COMPLEMENT vs FULL STABILITY-MATRIX AUDIT & HOPF BIFURCATION
+==============================================================================
+  B^inf_2 : RD_red=2 -> RD_full=3 | det(D)=-5.525 | eigs_full=[-1.6697+1.3934j -1.6697-1.3934j -1.5779+0.j      0.8017+0.j
+  2.8018+0.j      6.4233+0.j    ]
+  C^inf_1 : RD_red=1 -> RD_full=4 | det(D)=-15.256 | eigs_full=[-2.0495+0.j     -1.1699+0.j     -0.3288-1.6421j -0.3288+1.6421j
+  2.1911+0.j     10.1507+0.j    ]
+  Nf= 2 ~C^2  : RD_red=1 -> RD_full=1 | yt_red=-1.5684, yt_full=-1.5108 | cx=(1.1882+2.1481j)
+  Nf= 2 ^C^2  : RD_red=1 -> RD_full=1 | yt_red=-1.4470, yt_full=-1.3743 | cx=(0.6245+3.5342j)
+  Nf= 3 ~C^3  : RD_red=1 -> RD_full=1 | yt_red=-1.2064, yt_full=-1.1181 | cx=(0.3546+4.288j)
+  Nf= 4 ~C^4  : RD_red=1 -> RD_full=3 | yt_red=-1.2089, yt_full=-1.1399 | cx=(-0.1501+2.849j)
+  Nf= 5 ~C^5  : RD_red=1 -> RD_full=3 | yt_red=-1.2487, yt_full=-1.1854 | cx=(-0.2035+1.9061j)
+  Nf= 6 ~C^6  : RD_red=1 -> RD_full=3 | yt_red=-1.2726, yt_full=-1.2072 | cx=(-0.1764+1.423j)
+  Nf= 6 C^6_1 : RD_red=1 -> RD_full=4 | yt_red=-3.3707, yt_full=-10.8166 | cx=(-3.224+0.4096j)
+  Nf=10 ~C^10 : RD_red=1 -> RD_full=3 | yt_red=-1.2966, yt_full=-1.2259 | cx=(-0.0919+0.7621j)
+  Nf=20 ~C^20 : RD_red=1 -> RD_full=3 | yt_red=-1.3016, yt_full=-1.2306 | cx=(-0.0312+0.3806j)
+  Nf=50 ~C^50 : RD_red=1 -> RD_full=3 | yt_red=-1.3026, yt_full=-1.2319 | cx=(-0.0058+0.1543j)
+  Exact Hopf bifurcation for ~C^{Nf}: N_f,Hopf = 3.51446951
+  C^6_1(7D)  : RD_red=1 -> RD_full=5 | eigs_full[:3]=[-10.8166+0.j      -5.7687+0.j      -3.224 +0.4096j]
+  ~C^6(7D)   : RD_red=1 -> RD_full=3 | eigs_full[:3]=[-1.2072+0.j    -0.1764+1.423j -0.1764-1.423j]
+  ~C^5(7D)   : RD_red=1 -> RD_full=3 | eigs_full[:3]=[-1.1854+0.j     -0.2035+1.9061j -0.2035-1.9061j]
+  A^5_3(7D)  : RD_red=3 -> RD_full=3 | eigs_full[:3]=[-2.7947 -1.7517 -0.5694]
+  ~C^4(8D)   : RD_red=2 -> RD_full=4 | eigs_full[:3]=[-1.1399+0.j    -0.5278+0.j    -0.1501-2.849j]
+  A^4_2(8D)  : RD_red=2 -> RD_full=3 | eigs_full[:3]=[-15.4987+2.1957j -15.4987-2.1957j  -1.0182+0.j    ]
+  ~A^4_2(8D) : RD_red=2 -> RD_full=2 | eigs_full[:3]=[-1.0968+0.j     -0.3134+0.j      0.0526-3.3954j]
+  ~C^3(9D)   : RD_red=2 -> RD_full=2 | eigs_full[:3]=[-1.1181+0.j    -0.7301+0.j     0.3546+4.288j]
+  A^3_4(9D)  : RD_red=4 -> RD_full=5 | eigs_full[:3]=[-2.0171+0.j -1.5654+0.j -1.1197+0.j]
+  A^3_1*(9D) : RD_red=1 -> RD_full=3 | eigs_full[:3]=[-0.9535+0.j     -0.3675+4.8902j -0.3675-4.8902j]
+
+==============================================================================
+SECTION 3: EXACT ANALYTICAL LARGE-Nf THEOREM FOR ~C^{Nf}
+==============================================================================
+  N=  10: G1/pi^2=0.452596 (4/9), G2/pi^2=-1.283407 (-10/9), L1/pi^4=0.270550 (64/243), G3/pi^4=0.043943 (8/243), Delta/pi^4=2.62750 (184/81)
+          N^2*Re(lam_+-)=-9.186553 (-15), (N*Im)^2=58.083890 (60)
+  N=  50: G1/pi^2=0.444714 (4/9), G2/pi^2=-1.118216 (-10/9), L1/pi^4=0.263709 (64/243), G3/pi^4=0.033361 (8/243), Delta/pi^4=2.28639 (184/81)
+          N^2*Re(lam_+-)=-14.481909 (-15), (N*Im)^2=59.518966 (60)
+  N= 200: G1/pi^2=0.444461 (4/9), G2/pi^2=-1.111556 (-10/9), L1/pi^4=0.263396 (64/243), G3/pi^4=0.032949 (8/243), Delta/pi^4=2.27253 (184/81)
+          N^2*Re(lam_+-)=-14.965750 (-15), (N*Im)^2=59.967542 (60)
+  N=1000: G1/pi^2=0.444445 (4/9), G2/pi^2=-1.111129 (-10/9), L1/pi^4=0.263375 (64/243), G3/pi^4=0.032923 (8/243), Delta/pi^4=2.27164 (184/81)
+          N^2*Re(lam_+-)=-14.998744 (-15), (N*Im)^2=59.999054 (60)
+
+==============================================================================
+SECTION 4: TACHYONIC QCD VACUA (m_adj^2 < 0) & IR RG-FLOW SPIRAL RUNAWAY
+==============================================================================
+  ~C^2 : m_adj^2(QCD) = -0.27070 < 0 | V_qcd=-0.00708, V_rank1=-0.01871
+  ~C^3 : m_adj^2(QCD) = -0.24657 < 0 | V_qcd=-0.04978, V_rank1=-0.08542
+  ~C^4 : m_adj^2(QCD) = -0.15767 < 0 | V_qcd=-0.09688, V_rank1=-0.13176
+  ~C^5 : m_adj^2(QCD) = -0.10995 < 0 | V_qcd=-0.14302, V_rank1=-0.16558
+  ~C^6 : m_adj^2(QCD) = -0.08499 < 0 | V_qcd=-0.19852, V_rank1=-0.19992
+  ~C^50: m_adj^2(QCD) = -0.03543 < 0 | V_qcd=-13.39728, V_rank1=-2.03053
+  ~C^inf exact analytic limit: m_adj^2(QCD) -> -(5-sqrt(21))/12 = -0.034785 < 0
+  A^3_1* : m_adj^2(QCD) = -0.08411 < 0 | V_qcd=-0.07885, V_rank1=-0.10284
+  IR ODE ~C^5(7D)  : real-rel overlap=5.48e-16, escaped ||dz||=1e-4 -> 1.0000 at t=-17.573 (7 half-turns)
+  IR ODE A^3_1*(9D): real-rel overlap=8.24e-17, escaped ||dz||=1e-4 -> 1.0000 at t=-25.338 (40 half-turns)
+
+==============================================================================
+SECTION 5: O(phi^8) FEEDBACK HOMOTOPY ANNIHILATION (FULL RING INCL. I4)
+==============================================================================
+  Control O( 8): survives smoothly alpha=0 -> 1 (m2=-0.34412, g4=+1.60964)
+  Control O(18): survives smoothly alpha=0 -> 1 (m2=-0.37220, g4=+0.12305)
+  Control O(32): survives smoothly alpha=0 -> 1 (m2=-0.37165, g4=+0.01668)
+  Control O(50): survives smoothly alpha=0 -> 1 (m2=-0.37123, g4=+0.00392)
+  Control O(72): survives smoothly alpha=0 -> 1 (m2=-0.37232, g4=+0.00131)
+  Nf=2 ~C^2  ( 8c): saddle-node annihilation at alpha_c = 0.18455 (min|eig|=0.0030)
+  Nf=2 ^C^2  ( 8c): saddle-node annihilation at alpha_c = 0.08426 (min|eig|=0.0097)
+  Nf=3 ~C^3  (10c): saddle-node annihilation at alpha_c = 0.04915 (min|eig|=0.0061)
+  Nf=4 ~C^4  (11c): saddle-node annihilation at alpha_c = 0.03240 (min|eig|=0.0058)
+  Nf=5 ~C^5  (11c): saddle-node annihilation at alpha_c = 0.04880 (min|eig|=0.0050)
+  Nf=6 ~C^6  (11c): saddle-node annihilation at alpha_c = 0.07819 (min|eig|=0.0022)
+
+==============================================================================
+SECTION 6: RUNNING-MINIMUM NONPERTURBATIVE 3D FRG (LPA & LPA') FOR U(m)xU(n)
+==============================================================================
+  Benchmark O(1) Litim LPA': eta = 0.044260 (Goldstone formula check)
+  Benchmark O(18) K=2 ( 3c): kap=0.300023, nu=0.95716, w1=0.9071
+  Benchmark O(18) K=3 ( 6c): kap=0.305046, nu=0.95612, w1=0.6114
+  Benchmark O(18) K=4 (10c): kap=0.304927, nu=0.95611, w1=0.5579
+  Benchmark O(18) K=5 (15c): kap=0.304922, nu=0.95610, w1=0.5595
+  U(m) x U(n) critical curve n^+(m, d=3) [LPA (eta=0) & canonical LPA' (eta_pi0=eta_W)]:
+    m=2: LPA(K=3,4,5)=(3.6677, 3.5501, 3.5607) | LPA'(K=3,4,5)=(4.1164, 4.1023, 4.1179) | eta*(K=5)=0.0559 | 6-loop eps=4.373 (ratio=0.942)
+    m=3: LPA(K=3,4,5)=(6.0144, 5.8187, 5.8490) | LPA'(K=3,4,5)=(6.7965, 6.7576, 6.7848) | eta*(K=5)=0.0560 | 6-loop eps=7.230 (ratio=0.938)
+    m=4: LPA(K=3,4)=(8.2207, 7.9479) | LPA'(K=3,4)=(9.3201, 9.2617) | eta*(K=4)=0.0563 | 6-loop eps=10.012 (ratio=0.925)
+    m=5: LPA(K=3,4)=(10.3860, 10.0367) | LPA'(K=3,4)=(11.7937, 11.7169) | eta*(K=4)=0.0563 | 6-loop eps=12.740 (ratio=0.920)
+    m=6: LPA(K=3,4)=(12.5332, 12.1080) | LPA'(K=3,4)=(14.2443, 14.1497) | eta*(K=4)=0.0563 | 6-loop eps=15.440 (ratio=0.916)
+    Sensitivity check m=3 K=4 (eta_adj=0.0298): n^+(3) = 6.2934
+
+==============================================================================
+SECTION 7: EXACT CONVEX-TANGENT / ELASTICITY THEOREM & COUNTEREXAMPLE
+==============================================================================
+  CPS Wilson proxy (a m_PS)^(4/5), O(a)  : u_infl=0.1455, u_tan=0.3333, max(a_app/a)=+0.3750
+  CPS Wilson proxy (a m_PS)^(4/5), O(a^2): u_infl=0.0402, u_tan=0.1429, max(a_app/a)=+0.5833
+  Bare quark mass  (a m_q)^(2/5),  O(a)  : u_infl=   inf, u_tan=   inf, max(a_app/a)=-inf
+  Bare quark mass  (a m_q)^(2/5),  O(a^2): u_infl=0.2361, u_tan=3.0000, max(a_app/a)=+0.1667
+  Bare quark mass  (a m_q)^(2/5),  O(a^4): u_infl=0.0422, u_tan=0.6000, max(a_app/a)=+0.5000
+
+==============================================================================
+SECTION 8: WILSON-CLOVER Nf=3 RECONSTRUCTION & STAGGERED ELASTICITIES
+==============================================================================
+  Reconstructed Wilson-clover Nf=3 quark masses (PCHIP central +/- total stat+sys):
+    Nt= 4: am_q=0.082749 +/- 0.001586 | sqrt(t0)*m_q=0.054313 +/- 0.001042
+    Nt= 6: am_q=0.017926 +/- 0.001035 | sqrt(t0)*m_q=0.014335 +/- 0.000828
+    Nt= 8: am_q=0.008775 +/- 0.000228 | sqrt(t0)*m_q=0.008316 +/- 0.000217
+    Nt=10: am_q=0.004418 +/- 0.000134 | sqrt(t0)*m_q=0.004927 +/- 0.000150
+    Nt=12: am_q=0.003123 +/- 0.000579 | sqrt(t0)*m_q=0.004084 +/- 0.000758
+  CPS proxy (a m_PS)^(4/5) Nt=[8,10,12] LO: aT_tric = +0.04071 +/- 0.00113 (Nt_tric=24.6, chi2=0.719)
+  Subtracted bare (a m_q)^(2/5) Nt=[8,10,12] LO : aT_tric = +0.01888 +/- 0.00521 (chi2=1.410)
+  Physical (sqrt(t0)*m_q)^(2/5) Nt=[8,10,12] LO : aT_tric = -0.01047 +/- 0.00916 (chi2=1.316)
+  Physical (sqrt(t0)*m_q)^(2/5) Nt=[6..12]   NLO: aT_tric = +0.01222 +/- 0.01682 (chi2=1.913)
+  Physical (sqrt(t0)*m_PS)^(4/5) vs (a/sqrt(t0))^2 Nt=[8..12] LO : x_tric=-0.4348 +/- 0.0327
+  Physical (sqrt(t0)*m_PS)^(4/5) vs (a/sqrt(t0))^2 Nt=[6..12] NLO: x_tric=-0.2236 +/- 0.0577, sqrt(t0)*m0=0.0509 (~68 MeV, chi2=0.427)
+  Synthetic 1st-order counterexample (m0=0.050 ~ 67 MeV, chi2/dof=1.94/2):
+    -> CPS proxy on Nt=[8,10,12] gives SPURIOUS aT_tric = +0.03966 +/- 0.00116 (Nt_tric=25.2, chi2=0.064)
+  Staggered local elasticities E = d ln(a m_c)^(2/5) / d ln(aT) [O(a^2) ceiling = 1.200]:
+    Staggered Nf=3 (Nt=4->6): E = 2.323 +/- 0.129 (> 1.200 ceiling)
+    Staggered Nf=4 (Nt=4->6): E = 1.357 +/- 0.016 (> 1.200 ceiling)
+    Staggered Nf=5 (Nt=6->8): E = 2.027 +/- 0.032 (> 1.200 ceiling)
+    Staggered Nf=6 (Nt=6->8): E = 1.622 +/- 0.278 (> 1.200 ceiling)
+    Staggered Nf=7 (Nt=6->8): E = 1.559 +/- 0.199 (> 1.200 ceiling)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 7.0s!
+==============================================================================

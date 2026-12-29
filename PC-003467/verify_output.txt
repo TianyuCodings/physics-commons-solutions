@@ -1,0 +1,37 @@
+[Check 1 & 2a] Exact nonlinear 4D vacuum NP system & master Teukolsky identities on Lorentz-rotated extremal Kerr (M=1.0, M=2.3)
+  M=1.0: max_comm=1.31e-10, max_ricci=9.64e-11, max_bianchi=4.86e-12, rel(T_-2-N4)=1.82e-10, rel(T_+2-N0)=1.55e-10
+  M=2.3: max_comm=1.12e-10, max_ricci=6.17e-10, max_bianchi=1.05e-11, rel(T_-2-N4)=2.90e-10, rel(T_+2-N0)=3.06e-09
+[Check 2b & 3] Exact nonlinear Teukolsky identities & Psi_3===0 reduction on STRICTLY PETROV TYPE I vacuum Kasner (-2/7, 3/7, 6/7)
+  Kasner Petrov Type I: |Ric|=5.55e-17, |I^3-27J^2|=5.786e-07, rel(T_-2-N4)=4.42e-09
+  Psi_3===0 homogeneous reduction on Petrov Type I: |Psi_3|=8.02e-19, |Psi_4|=7.7413e-02, rel_hom_res=1.94e-09
+[Check 4] Exact nonlinear horizon-geodesic Kerr gauge identities on large (eps=0.15) non-axisymmetric perturbation
+  |E(eps=0) - E_HH|(off)  = 8.88e-16  (exact off-horizon HH reduction!)
+  |ell(H+) - ell_HH(H+)|  = 3.68e-16
+  |m^r(H+)|               = 1.08e-16
+  |nu(off-horizon)|       = 1.06e-17
+  |kappa(H+)|             = 3.57e-16
+  |Re(epsilon)(H+)|       = 1.13e-15
+  |Im(epsilon)(d_v h=0)|  = 6.79e-15
+  |d_r(ell^r)(H+)|        = 2.33e-12  (EXACTLY ZERO!)
+  d_r^2(ell^r)(H+)        = +2.2923099717, predicted = +2.2923099717 (diff=8.09e-11)
+[Check 5] Exact M-scaling (M=2.3) of -2*Sigma*(r-iM cos th)^4 T_{-2}^{EK} === L_{LR} and S^2 identities for I_0^{NL}, J_0^{NL}
+  M=2.3, r=2.30: (-2*Sigma*(r-iM cos th)^4 T_-2) / L_LR = 1.0000000090+2.55e-08j
+  M=2.3, r=2.65: (-2*Sigma*(r-iM cos th)^4 T_-2) / L_LR = 0.9999999976-2.25e-08j
+  Exact S^2 identity 1 (I_0): |res| = 1.78e-15
+  Exact S^2 identity 2 (J_0): |res| = 4.02e-14
+[Check 6] Exact covariant Weyl derivative identities (nu === 0) on Petrov Type I Kasner & sharp lower-bound constants
+  |nu|=7.22e-13, rel(nabla_n C)=1.00e-12, rel(nabla_n^2 C)=2.59e-10
+  ||_-2 Y_20||_L2 = 1.000000000000, ||_-2 Y_20||_L1 = 3.236043187593 (exact sqrt(10pi/3)=3.236043187593)
+  max ||(1-i cos th)^4/(1+cos^2 th)^2| - 1| = 2.22e-16, L^inf factor (3/2)*sqrt(3/(10pi)) = 0.4635290424
+[Check 7] Exact Level 1->2 KLS/Czimek identity B(chi_H)=0 & full nonlinear horizon ODE evolution
+  Max |beta(chi_H)_+ + 3/(z-i)^3| = 2.00e-11, Max |B(chi_H)_+| = 2.99e-10  (exact KLS/Czimek kernel!)
+  ODE p=0.60, eps=0.01: |I_inf-I_0|/eps^2=6.5785, (J(V)/V)/(-6 I_inf)=0.952347-0.016968j
+  ODE p=0.60, eps=0.05: |I_inf-I_0|/eps^2=6.5759, (J(V)/V)/(-6 I_inf)=0.955752-0.015432j
+  ODE p=0.75, eps=0.01: |I_inf-I_0|/eps^2=3.0308, (J(V)/V)/(-6 I_inf)=0.983796-0.005926j
+  ODE p=0.75, eps=0.05: |I_inf-I_0|/eps^2=3.0290, (J(V)/V)/(-6 I_inf)=0.984874-0.006208j
+  ODE p=1.20, eps=0.01: |I_inf-I_0|/eps^2=1.0901, (J(V)/V)/(-6 I_inf)=0.998382-0.000582j
+  ODE p=1.20, eps=0.05: |I_inf-I_0|/eps^2=1.0893, (J(V)/V)/(-6 I_inf)=0.998435-0.000613j
+  ODE p=2.00, eps=0.01: |I_inf-I_0|/eps^2=0.5087, (J(V)/V)/(-6 I_inf)=0.999622-0.000132j
+  ODE p=2.00, eps=0.05: |I_inf-I_0|/eps^2=0.5084, (J(V)/V)/(-6 I_inf)=0.999628-0.000136j
+
+ALL 7 VERIFICATION SUITES PASSED CLEANLY in 16.80s.

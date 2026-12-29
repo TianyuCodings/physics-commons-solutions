@@ -1,0 +1,54 @@
+
+=== SUITE 1: LOCAL U(N) COVARIANCE OF (N,1,1) HARMONIC SUPERSPACE (2312.06794 AUDIT) ===
+  N=4: f_+ before=5.42e-16, after full local U(4)=1.35e-15 | R_cov=1.13e-15 | B_cov=8.63e-16 | conn_cov=5.90e-16
+  N=5: f_+ before=6.07e-16, after full local U(5)=1.19e-15 | R_cov=2.22e-15 | B_cov=1.64e-15 | conn_cov=6.04e-16
+  N=6: f_+ before=2.25e-15, after full local U(6)=2.08e-15 | R_cov=1.64e-15 | B_cov=3.45e-15 | conn_cov=8.21e-16
+  N=8: f_+ before=3.21e-15, after full local U(8)=8.30e-15 | R_cov=2.50e-15 | B_cov=7.49e-15 | conn_cov=1.00e-15
+  [PASS] Suite 1: All N^2 local U(N) gauge symmetries are strictly unbroken.
+
+=== SUITE 2: 1105.6087 NORMAL-ORDERING BEREZINIAN & WEINGARTEN HARMONIC INTEGRALS ===
+  BCH normal ordering: ||[(D^1)^2,(Dbar_N)^2]Phi||=0.00e+00, k1=-0.166666666667 (-1/6=-0.166666666667), k2=-5.52e-18 (vol=0), res=9.58e-17
+  1105.6087 Eq. (4.10) Weingarten U(N) check (N=4,5,6,8): exact match (max rel err < 1e-12)
+  1105.6087 Eq. (4.17) 945*I^6_1 = [23.000000, 12.000000] (exact [23, 12], err=1.04e-11)
+  1105.6087 Eq. (4.19) 30240*I^6_2 = [23.000000, -58.000000] (exact [23, -58], err=1.08e-11, det=-1610)
+  [PASS] Suite 2: 1105.6087 Berezinian and harmonic integrals verified.
+
+=== SUITE 3: ALL-ORDERS-IN-SCALARS O(lambda) SUSY & COVARIANCE AUDIT (2304.10514) ===
+  Exact 2-spinor identity ||dF^+_{ab} + (i d.sig chib)_{(a} eps_{b)}|| = 2.48e-16
+  N=5 (n_v=10): alg_id=1.51e-14 | O(lam)_cancel=3.39e-15 | G_cov(F^def)=1.80e-15 vs G_break(F^cl)=1.45e-04
+  N=6 (n_v=16): alg_id=4.40e-14 | O(lam)_cancel=1.83e-15 | G_cov(F^def)=2.43e-15 vs G_break(F^cl)=1.01e-04
+  N=8 (n_v=28): alg_id=1.81e-13 | O(lam)_cancel=6.49e-15 | G_cov(F^def)=9.45e-15 vs G_break(F^cl)=1.33e-04
+  [PASS] Suite 3: Exact O(lambda) cancellation and unitary-gauge G-covariance proved.
+
+=== SUITE 4: EXACT LITTLEWOOD-PIERI PLETHYSM & SU(2,2|6) UNITARITY BOUNDS ===
+  q  | n=2q | dim Sym^q(15)  | N=6 n_C(2q) | N=6 n_S(2q-1) | N=5 n_C,n_S | SU(2,2|6) multiplet status
+   1 |    2 |             15 |           1 |             1 |    1, 1     | C:D=2=2(thresh), S:D=1(free)
+   2 |    4 |            120 |           2 |             2 |    1, 1     | C:D=4>2(long), S:D=3=3(thresh)
+   3 |    6 |            680 |           3 |             4 |    1, 1     | C:D=6>2(long), S:D=5>3(long)
+   4 |    8 |           3060 |           4 |             6 |    1, 1     | C:D=8>2(long), S:D=7>3(long)
+   5 |   10 |          11628 |           5 |             9 |    1, 1     | C:D=10>2(long), S:D=9>3(long)
+   6 |   12 |          38760 |           7 |            12 |    1, 1     | C:D=12>2(long), S:D=11>3(long)
+   7 |   14 |         116280 |           8 |            16 |    1, 1     | C:D=14>2(long), S:D=13>3(long)
+   8 |   16 |         319770 |          10 |            20 |    1, 1     | C:D=16>2(long), S:D=15>3(long)
+  [PASS] Suite 4: Plethysm verified through q=10; N=6 overdetermination begins at n=6 (3 < 4).
+
+=== SUITE 5: EXACT 4-POINT N=6, L=5 DICTIONARY & N=8 TRUNCATION IDENTITY ===
+  J1=(Tr M)^2 -> (-1920.00) s^2 + (1440.00) tu; J2=Tr(M^2) -> (-600.00) s^2 + (-1440.00) tu (err=4.38e-12)
+  I_1   -> [-276480.0, 207360.0] . [s^2, tu];  I_3   -> [-34560.0, -34560.0] . [s^2, tu]
+  I^6_1 -> [-7168.0, 4608.0] . [s^2, tu];  I^6_2 -> [-144.0, 224.0] . [s^2, tu]
+  I^6_1 + 32 I^6_2 -> [-11776.0, 11776.0] . [s^2, tu] = -5888 (s^2 + t^2 + u^2) (N=8 truncation!)
+  [PASS] Suite 5: Exact 4-point N=6 L=5 dictionary and I^6_1 + 32 I^6_2 identity verified.
+
+=== SUITE 6: 5-PT SSL (S_1..S_4), 6-PT NMHV (O_1..O_3), SOFT LIMIT & OBSTRUCTION ===
+  5-pt SSL rank=4 check: sv ratios=[1.0, 0.48532, 0.1394, 0.01856], det(M_KS)=114709561344
+  Exact integer expansion S_1..S_4 in [K_++, K_--, K_+-, K_nf]: rel_err = 4.85e-16
+  Obstruction functional (2 a_++ - 2 a_+- - a_nf) on [S1,S2,S3,S4] = [0, -2016, 1008, 0] (== 1008*(c3-2c2))
+  N=8 D^4R^4 SSL in [S1..S4]: exact=[-19/9408, -1/28224, -1/14112, 3/1568], c3/c2=1.999999999999, err=1.19e-14
+  6-pt NMHV 6-graviton <+++---> coeffs = [25920.0, -25920.0, 25920.0] (err=2.00e-11)
+  6-pt NMHV rank=3 check (row-normalized): <++phi--phibar> sv ratios=[1.0, 0.252163, 0.027832], <phi^3 phibar^3> sv ratios=[1.0, 0.4293, 0.13135]
+  Soft limit p_6=eps*q (eps=1e-05): max rel err vs -2*(3S1, S2+2S3, 3S4) = 8.29e-05 (<++phi--phibar>), 2.09e-04 (<phi^3 phibar^3>)
+  Soft limit p_6=eps*q (eps=1e-07): max rel err vs -2*(3S1, S2+2S3, 3S4) = 4.93e-07 (<++phi--phibar>), 6.43e-07 (<phi^3 phibar^3>)
+  Unique cancelling 6-pt CT (-19 O_1 - O_2 + 18 O_3)/56448: SSL cancellation err=5.38e-16, 6-graviton R^6 coeff=-7.32e-16 (EXACT ZERO!)
+  [PASS] Suite 6: Full 5-pt SSL & 6-pt NMHV classification and obstruction theorem verified.
+
+ALL 6 VERIFICATION SUITES PASSED IN 2.52s (EXIT 0).

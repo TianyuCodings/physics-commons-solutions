@@ -1,0 +1,113 @@
+==========================================================================
+SECTION 1: THEOREM 1 — FIXED-Nt CURVATURE-DRIFT IDENTITY & VERIFICATION
+==========================================================================
+Verified exact implicit-function identities over 10 random surfaces: max error = 7.44e-10
+
+[1A] Matched (Nt, Nf) comparison of 2512.15418 (mu_i=0.27*pi*T) vs mu_i=0:
+ Nt   Nf |      am_c(0)    am_c(mui) |       ratio  z(r-1) |      c1_log
+  4  2.1 | 0.00343( 14) 0.00793( 59) | 2.3109(1981)    +6.6 | -1.164(119)
+  4  2.2 | 0.00579( 15) 0.00983( 59) | 1.6984(1104)    +6.3 | -0.736( 90)
+  4  4.0 | 0.05505( 65) 0.05964( 96) | 1.0834( 216)    +3.9 | -0.111( 28)
+  4  5.0 | 0.08200( 75) 0.08717(106) | 1.0630( 162)    +3.9 | -0.085( 21)
+  4  6.0 | 0.10777( 61) 0.11186(118) | 1.0379( 124)    +3.1 | -0.052( 17)
+  6  3.0 | 0.00250( 32) 0.00210( 33) | 0.8391(1701)    -0.9 | +0.244(282)
+  6  3.6 | 0.00910( 20) 0.00687( 32) | 0.7550( 392)    -6.2 | +0.391( 72)
+  6  4.0 | 0.01392( 16) 0.01066( 34) | 0.7662( 260)    -9.0 | +0.370( 47)
+  6  5.0 | 0.02614( 28) 0.02082( 25) | 0.7967( 128)   -15.8 | +0.316( 22)
+  6  6.0 | 0.04012( 26) 0.03201( 37) | 0.7978( 105)   -19.3 | +0.314( 18)
+  8  4.0 | 0.00180( 30) 0.00164( 26) | 0.9099(2082)    -0.4 | +0.131(318)
+  8  5.0 | 0.00608( 13) 0.00499( 17) | 0.8204( 323)    -5.6 | +0.275( 55)
+  8  6.0 | 0.01200(150) 0.00879( 19) | 0.7321( 928)    -2.9 | +0.433(176)
+
+[1B] Decomposition of Delta(beta_c) into mass-shift and fixed-am thermal shift:
+  Nt=4, Nf=4.0: dbeta/dam= 1.900, dbeta_crit=+0.04644, mass_shift=+0.00872 => dbeta_fixed_am=+0.03772
+  Nt=4, Nf=5.0: dbeta/dam= 1.883, dbeta_crit=+0.04963, mass_shift=+0.00973 => dbeta_fixed_am=+0.03990
+  Nt=4, Nf=6.0: dbeta/dam= 1.933, dbeta_crit=+0.04984, mass_shift=+0.00791 => dbeta_fixed_am=+0.04194
+  Nt=6, Nf=3.0: dbeta/dam= 3.875, dbeta_crit=+0.01659, mass_shift=-0.00156 => dbeta_fixed_am=+0.01815
+  Nt=6, Nf=3.6: dbeta/dam= 4.160, dbeta_crit=+0.00934, mass_shift=-0.00928 => dbeta_fixed_am=+0.01861
+  Nt=6, Nf=4.0: dbeta/dam= 4.060, dbeta_crit=+0.00573, mass_shift=-0.01321 => dbeta_fixed_am=+0.01894
+  Nt=6, Nf=5.0: dbeta/dam= 3.832, dbeta_crit=-0.00181, mass_shift=-0.02036 => dbeta_fixed_am=+0.01855
+  Nt=6, Nf=6.0: dbeta/dam= 3.782, dbeta_crit=-0.01212, mass_shift=-0.03068 => dbeta_fixed_am=+0.01856
+  Nt=8, Nf=4.0: dbeta/dam= 7.128, dbeta_crit=+0.01416, mass_shift=-0.00116 => dbeta_fixed_am=+0.01532
+  Nt=8, Nf=5.0: dbeta/dam= 7.285, dbeta_crit=+0.00595, mass_shift=-0.00796 => dbeta_fixed_am=+0.01391
+  Nt=8, Nf=6.0: dbeta/dam= 6.970, dbeta_crit=-0.00807, mass_shift=-0.02241 => dbeta_fixed_am=+0.01433
+  Nt=4 mean dbeta_fixed_am = +0.03985 +/- 0.00211 (across 3 flavors)
+  Nt=6 mean dbeta_fixed_am = +0.01856 +/- 0.00028 (across 5 flavors)
+  Nt=8 mean dbeta_fixed_am = +0.01452 +/- 0.00072 (across 3 flavors)
+
+[1C] Non-linear matched-a test (kappa_2 = 0.015 => Nt_eff/Nt = 1.0971) & linearized drift subtraction:
+  Nf=4, Nt=4: raw=1.083 | matched-a=1.348(tric)/1.270(log) | E_Nt=1.22, c1_log=-0.111, drift=+0.164 => c1_res=-0.276
+  Nf=4, Nt=6: raw=0.766 | matched-a=1.271(tric)/1.344(log) | E_Nt=5.57, c1_log=+0.370, drift=+0.751 => c1_res=-0.381
+  Nf=4, Nt=8: raw=0.910 | matched-a=3.068(tric)/2.125(log) | E_Nt=8.65, c1_log=+0.131, drift=+1.168 => c1_res=-1.037
+  Nf=5, Nt=4: raw=1.063 | matched-a=1.283(tric)/1.257(log) | E_Nt=1.51, c1_log=-0.085, drift=+0.203 => c1_res=-0.288
+  Nf=5, Nt=6: raw=0.797 | matched-a=1.178(tric)/1.202(log) | E_Nt=4.13, c1_log=+0.316, drift=+0.558 => c1_res=-0.242
+  Nf=5, Nt=8: raw=0.820 | matched-a=1.633(tric)/1.471(log) | E_Nt=6.00, c1_log=+0.275, drift=+0.810 => c1_res=-0.535
+  Nf=6, Nt=4: raw=1.038 | matched-a=1.218(tric)/1.209(log) | E_Nt=1.41, c1_log=-0.052, drift=+0.190 => c1_res=-0.242
+  Nf=6, Nt=6: raw=0.798 | matched-a=1.114(tric)/1.124(log) | E_Nt=3.47, c1_log=+0.314, drift=+0.468 => c1_res=-0.154
+  Nf=6, Nt=8: raw=0.732 | matched-a=1.241(tric)/1.181(log) | E_Nt=4.93, c1_log=+0.433, drift=+0.665 => c1_res=-0.232
+
+[1D] O(a)-improved Wilson Nf=3 Nt=6 curvature-drift audit (Jin 2015 + Kuramashi 2020):
+  Wilson secants d ln(t0 m_PS^2)/d ln(a): Nt=4->6: 2.171, Nt=6->8: 3.344, Nt=8->10: 3.365, Nt=10->12: 3.503
+  Wilson Nt=6 eta_a = d ln(t0 m_PS^2)/d ln(a): 2.803(43) [3-pt Lag], 2.673(27) [global quad]
+  LCP y=0.55 (raw-lin[1.70,1.73] ): d ln a/d(mu/piT)^2=0.397 | drift=+1.062..+1.114 (55.2%..57.9% of +1.924) => residual alpha_1^(a)=+0.810..+0.862
+  LCP y=0.55 (raw-quad[1.70,1.75]): d ln a/d(mu/piT)^2=0.435 | drift=+1.163..+1.220 (60.4%..63.4% of +1.924) => residual alpha_1^(a)=+0.704..+0.761
+  LCP y=0.65 (raw-lin[1.70,1.73] ): d ln a/d(mu/piT)^2=0.309 | drift=+0.825..+0.866 (38.4%..40.3% of +2.148) => residual alpha_1^(a)=+1.282..+1.323
+  LCP y=0.65 (raw-quad[1.70,1.75]): d ln a/d(mu/piT)^2=0.339 | drift=+0.905..+0.949 (42.1%..44.2% of +2.148) => residual alpha_1^(a)=+1.199..+1.243
+
+==========================================================================
+SECTION 2: SYMANZIK & SELF-CONSISTENCY AUDIT OF 2512.15418
+==========================================================================
+[2A] 3-point (Nt=4,6,8) tricritical interpolation contradiction vs monotone (Nt=6,8):
+  Nf=4 | E-3pt(4,6,8): aT_tric(0)=0.1053( 42), aT_tric(mui)=0.0889( 61), diff=-0.0164( 74) [-2.21 sigma]
+  Nf=4 | LO-2pt(6,8) : aT_tric(0)=0.0921( 39), aT_tric(mui)=0.0876( 46), diff=-0.0045( 61) [-0.75 sigma]
+  Nf=5 | E-3pt(4,6,8): aT_tric(0)=0.0994( 23), aT_tric(mui)=0.0765( 28), diff=-0.0229( 36) [-6.37 sigma]
+  Nf=5 | LO-2pt(6,8) : aT_tric(0)=0.0723( 11), aT_tric(mui)=0.0709( 18), diff=-0.0014( 21) [-0.67 sigma]
+  Nf=6 | E-3pt(4,6,8): aT_tric(0)=0.1014(118), aT_tric(mui)=0.0777( 28), diff=-0.0236(122) [-1.94 sigma]
+  Nf=6 | LO-2pt(6,8) : aT_tric(0)=0.0576( 89), aT_tric(mui)=0.0635( 15), diff=+0.0059( 90) [+0.65 sigma]
+
+[2B] Symanzik-corrected staggered continuum fits vs 2512.15418 Table 3:
+  Nf=4 (mui): Table3 LO+NLO chi2= 76.43, NLO+NNLO chi2=  0.06 | Symanzik aT+aT^3: F1=-0.0650(0.0028), chi2= 7.66 | (6,8) O(a^2) c0=-0.0523(0.0054), O(a^4) c0=-0.0104(0.0032) | Zm8/Zm6=1.0010
+  Nf=5 (mui): Table3 LO+NLO chi2= 63.13, NLO+NNLO chi2= 31.25 | Symanzik aT+aT^3: F1=-0.0628(0.0023), chi2= 5.52 | (6,8) O(a^2) c0=-0.0694(0.0036), O(a^4) c0=+0.0006(0.0021) | Zm8/Zm6=0.9975
+  Nf=6 (mui): Table3 LO+NLO chi2=  1.87, NLO+NNLO chi2=118.54 | Symanzik aT+aT^3: F1=-0.0546(0.0025), chi2=76.40 | (6,8) O(a^2) c0=-0.0863(0.0044), O(a^4) c0=+0.0139(0.0024) | Zm8/Zm6=0.9930
+
+==========================================================================
+SECTION 3: COUPLED CHIRAL + ROBERGE-WEISS (Z2) MULTICRITICAL RG & SCALING
+==========================================================================
+[3A] Theorem 2 — Exact 1-loop RG beta functions for U(Nf)xU(Nf) (+) Z2:
+  Nf=2: exact tensor closure (<1e-10) & general-Nf 1-loop beta formulas VERIFIED.
+  Nf=3: exact tensor closure (<1e-10) & general-Nf 1-loop beta formulas VERIFIED.
+  Exact algebraic discriminant Delta(Nf, w) = (2/9)[(3 - Nf^2)eps^2 - ((Nf^2-4)^2 + 11)w^2] VERIFIED to <1e-13.
+  Nf=2 (u2=0): omega_u2(decoupled) = -0.2500 < 0, omega_u2(isotropic) = -0.2941 < 0
+  Nf=3 (u2=0): omega_u2(decoupled) = -0.5385 < 0, omega_u2(isotropic) = -0.5556 < 0
+
+[3B] Theorem 3 — Exact Non-Perturbative 3D Decoupled-FP Stability y_w^dec = 1/nu_ch + 1/nu_Z2 - 3:
+  Exact 3D stability threshold: nu_crit = 1/Delta_eps(Z2) = 0.707902 +/- 0.000005
+  3D O(3) quartic anisotropy bound (arXiv:2011.14647): Delta_t4 < 2.99056 => y_4 > +0.00944 > 0 (O(3) UNSTABLE)
+  3D Ising (Z2)                 : nu=0.62997, y_w^dec=+0.17475(0.00001) [+12259.7s] => IR-UNSTABLE | 1/(bd)=0.6396, (1-a)/(bd)=0.5692
+  3D O(2) [finite-a staggered]  : nu=0.67169, y_w^dec=+0.07616(0.00016) [+489.8s] => IR-UNSTABLE | 1/(bd)=0.6001, (1-a)/(bd)=0.6091
+  3D O(3)                       : nu=0.71169, y_w^dec=-0.00752(0.00059) [-12.7s] => IR-STABLE   | 1/(bd)=0.5663, (1-a)/(bd)=0.6428
+  3D O(4) [continuum Nf=2+1]    : nu=0.74817, y_w^dec=-0.07603(0.00036) [-212.7s] => IR-STABLE   | 1/(bd)=0.5385, (1-a)/(bd)=0.6702
+
+[3C] Theorem 4 — Chiral-Parity Scaling Test of T_RW(H) on HISQ Data (2205.12707):
+  Broken-phase 3D O(4) Ward cancellation: slope(Delta phi^2)=0.50001, slope(<pi^2>_ren)=0.50000 => slope(sum)=1.00004 (|H|/(u*phi0) rel err=1.65e-04)
+  T_RW > T_chi analytic (p=2, even in H)       (p=2.0000): T0=196.74(0.07) MeV, chi2= 30.36, p-val=3.60e-08
+  T_RW < T_chi broken chiral (p=1, |H| cusp)   (p=1.0000): T0=196.03(0.08) MeV, chi2=  6.57, p-val=1.03e-02
+  Tricritical mean-field (p=4/5)               (p=0.8000): T0=195.54(0.09) MeV, chi2=  1.93, p-val=1.64e-01
+  Decoupled O(4)xZ2 (1-alpha)/(beta*delta)     (p=0.6702): T0=195.02(0.10) MeV, chi2=  0.23, p-val=6.29e-01
+  3D Ising 1/(beta*delta)                      (p=0.6396): T0=194.87(0.10) MeV, chi2=  0.06, p-val=8.02e-01
+  Decoupled O(2)xZ2 (1-alpha)/(beta*delta)     (p=0.6091): T0=194.69(0.10) MeV, chi2=  0.00, p-val=9.90e-01
+  3D O(2) 1/(beta*delta)                       (p=0.6001): T0=194.64(0.11) MeV, chi2=  0.00, p-val=9.53e-01
+  3D O(4) 1/(beta*delta)                       (p=0.5385): T0=194.20(0.11) MeV, chi2=  0.32, p-val=5.72e-01
+  Free-exponent fit to 2205.12707: p = 0.606 +0.131 -0.118, T_RW(0) = 194.67 +0.65 -0.92 MeV
+
+==========================================================================
+SECTION 4: REAL-mu TRICRITICAL SCALING AUDIT OF 2507.21680 (DSE CEP)
+==========================================================================
+  Linear in m_pi (2507.21680)           : mu_B^tri =  465.5 MeV, RMS = 4.08 MeV
+  LO tricritical m_pi^(4/5)             : mu_B^tri =  439.8 MeV, RMS = 4.87 MeV
+  NLO tricritical m_pi^(4/5)+m_pi^(8/5) : mu_B^tri =  506.0 MeV, RMS = 2.81 MeV
+  Analytic in m_l ~ m_pi^2              : mu_B^tri =  516.7 MeV, RMS = 3.41 MeV
+
+==========================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 3.61 s.
+==========================================================================

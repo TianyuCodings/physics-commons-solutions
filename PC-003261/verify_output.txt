@@ -1,0 +1,93 @@
+================================================================================
+PC-003261 VERIFICATION SUITE (Bonnet Gibet & Tosi 2026 arXiv:2603.25232v3 Base)
+================================================================================
+
+[1] BASELINE REPRODUCTION OF arXiv:2603.25232v3 (Fig. 2 & Table 3)
+  Fig. 2 (G21 benchmark): Tcmb(0)=6269.3K (pub 6270), Qa(0)=12.72TW (12.7), Ek=254.8 (255), Es(0)=1013.1 (1032), EJ(0)=758.3 MW/K (778)
+                          t_ICN=3.93Gyr (3.58), t_sl=4.02Gyr (4.04), r_sl(4.5)=2915km (2940)
+  Table 3 coupled examples (literal eps_m=0.7362 vs published [BG26 Table 3]):
+    Stagnant-lid | inv eps=0.736: Tp=2350.8(2363) Tpmax=2692 CR2=-63.7(-63) ric=   0.0(   0) Qs=13.5(15.3) Qm=20.6(17.8) Qc= 9.2( 8.1) EJmin=-36.7
+                 | cor eps=1.358: Tp=2372.9       Tpmax=2581 CR2=-57.4       ric=   0.0       Qs=15.3       Qm=22.1       Qc= 8.7       EJmin=-53.4
+    Mobile-lid   | inv eps=0.736: Tp=1599.9(1612) Tpmax=2129 CR2=-36.5(-38) ric=1395.4(1237) Qs=24.7(24.4) Qm= 0.0( 0.2) Qc= 9.2( 9.1) EJmin= +6.9
+                 | cor eps=1.358: Tp=1613.5       Tpmax=2118 CR2=-41.3       ric=1359.3       Qs=27.6       Qm= 0.0       Qc= 9.2       EJmin= +1.5
+    Transition   | inv eps=0.736: Tp=1613.3(1621) Tpmax=2691 CR2=-72.1(-94) ric=1300.4(1226) Qs=27.6(26.6) Qm= 0.0( 0.2) Qc=11.3(10.4) EJmin=+49.2
+                 | cor eps=1.358: Tp=1634.5       Tpmax=2564 CR2=-92.7       ric=1167.9       Qs=32.2       Qm= 0.1       Qc=11.2       EJmin=+38.8
+
+[2] PILLAR 1: EXACT MODEL-INDEPENDENT CORE THERMODYNAMIC THEOREMS (N_r=4000)
+  Core constants: M_c=1.934933e+24 kg, I_1=1.672767e+24 kg, C_c=1.338214e+27 J/K (42.406 TW*Gyr/1000K)
+                  phi_a(R_c)=0.780197, eta_s(R_c)=0.097526, Tm(0)=5580.77 K (present-PREM P: 5625.30 K)
+                  E_k(f_k) = 179.0731 + 106.1171 * f_k MW/K (k_cmb: 52.11 -> 132.08 W/m/K)
+  Theorem 1A IBP identity rel error = 1.766e-07 (< 1e-6)
+  Theorem 1A Chebyshev factorization: R_geom=1.030308 > 1; R_cond in [1.0593, 1.6858]; R_k in [1.0914, 1.7369] (err=1.77e-07)
+    Strict exclusion (const k=80  ): sup_{r_sl in (0,R_c]} E_J|_{Q=Qa} = -7.308e-13 MW/K < 0 (at R_c: -4.79 MW/K)
+    Strict exclusion (f_k=0 (low) ): sup_{r_sl in (0,R_c]} E_J|_{Q=Qa} = -1.462e-12 MW/K < 0 (at R_c: -75.84 MW/K)
+    Strict exclusion (f_k=1 (high)): sup_{r_sl in (0,R_c]} E_J|_{Q=Qa} = -1.516e-12 MW/K < 0 (at R_c: -23.85 MW/K)
+  f_k=0.0 (k= 52.1): Qa@ICN= 4.60TW, Q_crit(EJ=0)= 7.99TW, Q_crit(EJ=1)= 8.04TW, lam=0.03397/Gyr -> Tcmb(3.4Ga)>=4724-4805K, Tcmb(4.2Ga)>=4937K
+  f_k=0.5 (k= 92.1): Qa@ICN= 8.13TW, Q_crit(EJ=0)=10.36TW, Q_crit(EJ=1)=10.41TW, lam=0.04398/Gyr -> Tcmb(3.4Ga)>=4839-4946K, Tcmb(4.2Ga)>=5124K
+  f_k=1.0 (k=132.1): Qa@ICN=11.67TW, Q_crit(EJ=0)=12.73TW, Q_crit(EJ=1)=12.78TW, lam=0.05399/Gyr -> Tcmb(3.4Ga)>=4956-5092K, Tcmb(4.2Ga)>=5317K
+  Theorem 1C: Delta U_ICN = 3.2958e29 J = 10.444 TW*Gyr (spread=9.67e-04 across 10-20 TW; sec=56.9%, lat=24.9%, grav=18.1%, Tct_pd=5440.8K)
+              At k_cmb=132.1 W/m/K (Q_crit=12.78TW): tau_ICN <= 817 Myr (rho_Q=1) / 962 Myr (rho_Q=0.85)
+
+[3] PILLAR 2: ANALYTICAL THERMAL-CATASTROPHE SINGULARITY & EXACT epsilon_m AUDIT
+  eps_m_exact = 1.3583 vs eps_m_inv = 0.7362 -> inertia ratio = 1.8450x
+  Mantle heat capacity: C_m^exact = 20.875, C_m^PREM = 19.364, C_m^inv = 11.314 TW*Gyr/(100 K)
+  Radiogenic heating (ML, Lambda=0.66): Q_rad^pd = 13.07 TW, int_0^4.5 Q_rad dt = 123.5 TW*Gyr
+    Analytical singularity (Inv eps=0.736, Ea=150, b=1/3   ): sigma_T=3.27e-3/K -> tau_cat = 1.69 Gyr
+    Analytical singularity (Exact eps=1.358, Ea=150, b=1/3 ): sigma_T=3.27e-3/K -> tau_cat = 3.12 Gyr
+    Analytical singularity (Exact eps=1.358, Ea=300, b=1/3 ): sigma_T=5.55e-3/K -> tau_cat = 1.84 Gyr
+    Analytical singularity (Exact eps=1.358, Ea=300, b=0.15): sigma_T=3.05e-3/K -> tau_cat = 3.35 Gyr
+
+  Global Pareto Frontier at Qs = 39.0 TW (Tp=1625 K, r_ic=1221 km exact via 2D Newton):
+    BG26 inv eps=0.736 (ML_du)       [ALL    ] | slow CR2=-128.5 (Tp25=1882 Ea= 50 V=1.64 tmid=4.50 Qc=15.6 icn=0.66 k34=132.1) | 1sig: n= 0 maxEa=  0 k<= -1.0
+    BG26 inv eps=0.736 (ML_du)       [Ea>=250] | slow CR2=-365.9 (Tp25=2357 Ea=270 V=3.71 tmid=1.50 Qc=18.1 icn=0.53 k34=104.1) | 1sig: n= 0 maxEa=  0 k<= -1.0
+    Corrected eps=1.358 (ML_du)      [ALL    ] | slow CR2= -91.0 (Tp25=1807 Ea=110 V=2.46 tmid=4.50 Qc=12.3 icn=0.81 k34=132.1) | 1sig: n=42 maxEa=170 k<=132.1
+    Corrected eps=1.358 (ML_du)      [Ea>=250] | slow CR2=-157.7 (Tp25=1940 Ea=250 V=3.73 tmid=2.50 Qc=14.3 icn=0.68 k34=132.1) | 1sig: n= 0 maxEa=  0 k<= -1.0
+    Corrected eps=1.358 (actual_du)  [ALL    ] | slow CR2= -91.0 (Tp25=1807 Ea=110 V=2.46 tmid=4.50 Qc=12.3 icn=0.81 k34=132.1) | 1sig: n=44 maxEa=190 k<=132.1
+    Corrected eps=1.358 (actual_du)  [Ea>=250] | slow CR2=-194.3 (Tp25=2014 Ea=290 V=4.10 tmid=2.25 Qc=14.7 icn=0.65 k34= 83.5) | 1sig: n= 0 maxEa=  0 k<= -1.0
+    PREM eps=1.260 (actual_du)       [ALL    ] | slow CR2= -95.2 (Tp25=1815 Ea= 90 V=2.25 tmid=4.50 Qc=12.4 icn=0.82 k34=132.1) | 1sig: n=40 maxEa=170 k<=132.1
+    PREM eps=1.260 (actual_du)       [Ea>=250] | slow CR2=-164.3 (Tp25=1953 Ea=250 V=3.68 tmid=2.50 Qc=15.0 icn=0.65 k34= 74.4) | 1sig: n= 0 maxEa=  0 k<= -1.0
+    Corrected eps=1.358 Qs=35 TW     [Ea>=250] | slow CR2= -86.9 (Ea=250 tmid=3.25Ga Qc=12.6 k34=132.1) -> 1-sigma FEASIBLE!
+
+[4] PILLAR 3: PRE-PT TECTONIC REGIME & ONSET-AGE PHASE DIAGRAM (Qs=39 TW, eps_m=1.3583, dto=0.25 Gyr)
+  True conductive SL (g=0.00)       | 1sig t_mid(ALL)=[3.5, 4.0, 4.5] | 1sig(Ea>=250): t_mid=[] k34<= -1.0 | best late(<=2.5Ga) CR2=-999.0
+  BG26 heat-pipe SL (ML_du)         | 1sig t_mid(ALL)=[3.25, 3.5, 4.0, 4.5] | 1sig(Ea>=250): t_mid=[] k34<= -1.0 | best late(<=2.5Ga) CR2=-311.5
+  Sluggish lid (g=0.30)             | 1sig t_mid(ALL)=[3.25, 3.5, 4.0, 4.5] | 1sig(Ea>=250): t_mid=[] k34<= -1.0 | best late(<=2.5Ga) CR2=-133.3
+  Sluggish lid (g=0.50)             | 1sig t_mid(ALL)=[1.0, 3.0, 3.25, 3.5, 4.0, 4.5] | 1sig(Ea>=250): t_mid=[1.0] k34<= 87.5 | best late(<=2.5Ga) CR2=-105.4
+  Plutonic-squishy (g=0.15,e=.25)   | 1sig t_mid(ALL)=[3.25, 3.5, 4.0, 4.5] | 1sig(Ea>=250): t_mid=[] k34<= -1.0 | best late(<=2.5Ga) CR2=-143.5
+
+[5] PILLAR 4: EPISODIC PROTEROZOIC SINGLE-LID HIATUS & STERN (2023) TEST (Qs=39 TW, Ea>=250)
+  Stern23 full SL [1.6, 1.0]Ga (0.6Gyr)   | STRICTLY EXCLUDED (max k34=  49.4 < 52.1 W/m/K)
+  Stern23 full SL [1.6, 0.8]Ga (0.8Gyr)   | STRICTLY EXCLUDED (max k34=-999.0 < 52.1 W/m/K)
+  Stern23 sluggish g=0.3 [1.6, 1.0]Ga     | STRICTLY EXCLUDED (max k34=  -0.8 < 52.1 W/m/K)
+  Archean-PT + full SL [1.8, 1.0]Ga       | STRICTLY EXCLUDED (max k34=-999.0 < 52.1 W/m/K)
+  Archean-PT + full SL [1.5, 1.2]Ga       | dyn-ok: CR2=-102.6 CR14= -95.1 Qc=11.6 icn=0.86 k34<= 56.3 | no-strat-all k<= 56.3 (SURVIVES)
+  Archean-PT + sluggish g=0.3 [2.0,1.0]   | dyn-ok: CR2= -43.7 CR14=-111.6 Qc=11.0 icn=0.91 k34<=105.5 | no-strat-all k<=105.5 (SURVIVES)
+  Archean-PT + sluggish g=0.3 [2.4,1.2]   | dyn-ok: CR2= -80.3 CR14=-144.5 Qc=10.0 icn=1.03 k34<= 73.9 | no-strat-all k<= 73.9 (SURVIVES)
+
+[6] PILLAR 5: TWO-SIDED KORENAGA CORRIDOR (beta_eff) & KORENAGA (2010) DEHYDRATION STIFFENING (Ea>=250)
+  beta_eff = 0.00 | 1sig CONT k34 <=  -1.0 W/m/K || 1sig DEL(4.0Ga) k34 <=  -1.0 W/m/K
+  beta_eff = 0.06 | 1sig CONT k34 <=  -1.0 W/m/K || 1sig DEL(4.0Ga) k34 <=  -1.0 W/m/K
+  beta_eff = 0.08 | 1sig CONT k34 <=  74.1 W/m/K || 1sig DEL(4.0Ga) k34 <=  -1.0 W/m/K
+  beta_eff = 0.10 | 1sig CONT k34 <=  86.9 W/m/K || 1sig DEL(4.0Ga) k34 <=  -1.0 W/m/K
+  beta_eff = 0.15 | 1sig CONT k34 <= 112.4 W/m/K || 1sig DEL(4.0Ga) k34 <= 102.2 W/m/K
+  beta_eff = 0.18 | 1sig CONT k34 <= 127.0 W/m/K || 1sig DEL(4.0Ga) k34 <= 124.9 W/m/K
+  beta_eff = 0.20 | 1sig CONT k34 <=  -1.0 W/m/K || 1sig DEL(4.0Ga) k34 <= 132.1 W/m/K
+  beta_eff = 0.22 | 1sig CONT k34 <=  -1.0 W/m/K || 1sig DEL(4.0Ga) k34 <=  -1.0 W/m/K
+  beta_eff = 0.33 | 1sig CONT k34 <=  -1.0 W/m/K || 1sig DEL(4.0Ga) k34 <=  -1.0 W/m/K
+  Korenaga (2010) Delta_eta_dehyd =  10.0 | 1sig viable k34 <=  -1.0 W/m/K
+  Korenaga (2010) Delta_eta_dehyd =  30.0 | 1sig viable k34 <=  -1.0 W/m/K
+  Korenaga (2010) Delta_eta_dehyd = 100.0 | 1sig viable k34 <=  77.2 W/m/K
+  Korenaga (2010) Delta_eta_dehyd = 300.0 | 1sig viable k34 <=  -1.0 W/m/K
+
+[7] FULL FVM CoreModel (N_r=400, dt=5 Myr) CROSS-VERIFICATION OF BENCHMARK SOLUTIONS
+  B1: BG26 inv eps=0.736 (Ea=50, cont)   | Tp=1625.9 Qs=39.1 CR2=-128.3 Tp25=1883 CR14=-118.2 | ric=1225.2 Qc=15.6 icn=0.66 sl=   0km | k=132.1 EJ34=+74.3
+  B2: Corr low-Ea (Ea=110, cont, k=132)  | Tp=1625.6 Qs=39.1 CR2= -90.9 Tp25=1807 CR14= -82.9 | ric=1213.0 Qc=12.4 icn=0.80 sl=   0km | k=132.1 EJ34=+11.0
+  B3: Corr low-Ea (Ea=180, 3.5Ga, k=132) | Tp=1625.8 Qs=39.1 CR2=-104.1 Tp25=1834 CR14= -86.3 | ric=1207.7 Qc=13.7 icn=0.70 sl=   0km | k=132.1 EJ34=+56.3
+  B4: Corr Ea=250 ML_du (2.5Ga, k=132)   | Tp=1625.7 Qs=39.2 CR2=-158.0 Tp25=1942 CR14=-103.3 | ric=1215.1 Qc=14.3 icn=0.67 sl=   0km | k=132.1 EJ34=+14.7
+  B5: Sluggish g=0.50 Ea=250 (1.0Ga,k=68) | Tp=1625.7 Qs=39.2 CR2=-105.7 Tp25=1837 CR14=-124.0 | ric=1199.8 Qc= 9.2 icn=1.08 sl=   0km | k= 68.1 EJ34= +3.1
+  B6: Epi sluggish g=0.30 [2.4,1.2]Ga    | Tp=1625.8 Qs=39.2 CR2= -81.6 Tp25=1789 CR14=-145.2 | ric=1211.0 Qc=10.0 icn=1.00 sl=   0km | k= 68.1 EJ34=+11.3
+  B7: Korenaga b=0.15 Ea=270 (cont,k=108) | Tp=1628.4 Qs=39.4 CR2=-109.8 Tp25=1848 CR14= -98.0 | ric=1190.1 Qc=10.5 icn=0.88 sl=   0km | k=108.1 EJ34= +6.8
+  B8: Korenaga2010 dEta=100 Ea=350 (cont) | Tp=1628.1 Qs=39.7 CR2=-106.7 Tp25=1841 CR14=-122.4 | ric=1198.6 Qc= 8.6 icn=1.12 sl=   0km | k= 68.1 EJ34= +4.4
+  B9: Korenaga2010 dEta=100 Ea=370 (3.5G) | Tp=1627.5 Qs=39.6 CR2=-105.6 Tp25=1839 CR14=-122.0 | ric=1193.1 Qc= 8.9 icn=1.06 sl=   0km | k= 72.1 EJ34= +8.0
+
+ALL ASSERTIONS PASSED IN 97.91 SECONDS!

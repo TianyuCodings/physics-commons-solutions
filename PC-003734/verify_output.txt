@@ -1,0 +1,178 @@
+================================================================================
+PC-003734 VERIFICATION SUITE — DILUTE-INSTANTON-GAS ONSET IN 2+1+1 THERMAL QCD
+================================================================================
+
+--------------------------------------------------------------------------------
+SECTION 1: EXACT LOW-TEMPERATURE (T <= T_chi) SU(2) ChPT ANALYSIS (z=1, alpha_em=0)
+--------------------------------------------------------------------------------
+Benchmark [1812.01008] z=0.472: chi_NLO^(1/4) = 75.45 MeV (pub: 75.46(29)), d1 = -0.0416 (pub: -0.042(13)), b2 = -0.0294 (pub: -0.029(2))
+
+T=0 Isospin-Symmetric (z=1, alpha_em=0):
+  LO:   chi^(1/4) = 78.925 MeV, b2 = -0.020833, b4 = +1.736111e-04, dV(pi)/(2chi) = 2.000
+  NLO:  chi^(1/4) = 77.94 +/- 0.35 MeV (d1 = -0.0488 +/- 0.0170), b2 = -0.0221 +/- 0.0012 (+52.6sigma from -1/12)
+  NNLO: chi^(1/4) = 77.80 +/- 0.36 MeV (vs WB16 T=0: 78.07 +/- 2.15 MeV)
+  Exact bare NLO C_top(T=0, z=1) = 1.021 +/- 0.019 (vs DIGA = 2.000)
+
+Finite-T NLO SU(2) ChPT (z=1):
+T[MeV] T/Tchi  chi(T)/chi0 chi14[MeV] b2_full   b2_lin    b4_full     dV(pi)/2chi C_top   WB16(z=1)[MeV]    
+     0   0.000      1.0000      77.94   -0.0222   -0.0221   +1.75e-04       1.997   1.021                   
+    80   0.508      0.9770      77.49   -0.0233   -0.0232   +1.66e-04       1.963   1.037                   
+   100   0.635      0.9520      76.99   -0.0241   -0.0239   +1.70e-04       1.944   1.048 78.35 +/- 2.26    
+   120   0.762      0.9163      76.26   -0.0251   -0.0247   +1.78e-04       1.921   1.062 78.81 +/- 3.18    
+   140   0.889      0.8694      75.26   -0.0263   -0.0255   +1.89e-04       1.893   1.079 74.40 +/- 3.85    
+ChPT vs WB16(z=1) across T = 100, 120, 140 MeV: chi2 = 1.06 / 3 dof (p = 0.787)
+
+--------------------------------------------------------------------------------
+SECTION 2: FINITE-VOLUME RESOLUTION OF KOTOV ET AL. (2502.15407) T ~ 300 MeV THRESHOLD
+--------------------------------------------------------------------------------
+Zero-free-parameter collapse Z(pi)/Z(0) = exp(-2 * V4 * chi_lat(a, T)):
+  All 27 points (B48,B64,C80,D96):     chi2 = 26.78 / 27 dof (chi2/dof = 0.992, p = 0.476)
+  Active transition (e^-2lam > 0.01, n=9): chi2 = 5.77 / 9 dof (chi2/dof = 0.641, p = 0.763)
+
+Direct fixed-a volume scaling B48 (Ls=3.82 fm) -> B64 (Ls=5.09 fm, V64/V48 = 2.3704):
+  T=309.8 MeV (Nt=8): B48 Z_obs=+0.0876(245) vs exp(-2*1.200)=0.0907 | B64 Z_obs=+0.0040(314) vs exp(-2*2.313)=0.0098
+  T=413.1 MeV (Nt=6): B48 Z_obs=0.7589(268) vs exp(-2*0.129)=0.7725 | B64 Z_obs=0.6544(157) vs DIGA=0.6004, harmonic-b2=0.6482
+
+WTMF D96 (a = 0.0569 fm) gluonic cutoff enhancement chi_D96(a, T) / chi_WB_cont(T):
+  T=288.88 MeV: chi_D96 / chi_WB =  192.2x  (chi^(1/4) ratio: 3.72x)
+  T=346.66 MeV: chi_D96 / chi_WB =  405.9x  (chi^(1/4) ratio: 4.49x)
+  T=433.33 MeV: chi_D96 / chi_WB = 1144.8x  (chi^(1/4) ratio: 5.82x)
+  T=577.77 MeV: chi_D96 / chi_WB =  928.8x  (chi^(1/4) ratio: 5.52x)
+
+Apparent finite-volume threshold T_*(Ls) where Z_DIGA(pi)/Z(0) crosses 0.05 and 0.50:
+  D96 finite-a (Ls=5.46 fm)   : T(Z=0.05) = 305.9 MeV,  T(Z=0.50) = 433.9 MeV
+  Continuum WB (Ls=5.46 fm)   : T(Z=0.05) = 168.6 MeV,  T(Z=0.50) = 200.1 MeV
+  Continuum WB (Ls=10.0 fm)   : T(Z=0.05) = 207.6 MeV,  T(Z=0.50) = 242.3 MeV
+  Continuum WB (Ls=20.0 fm)   : T(Z=0.05) = 258.1 MeV,  T(Z=0.50) = 301.1 MeV
+  Continuum WB (Ls=50.0 fm)   : T(Z=0.05) = 348.9 MeV,  T(Z=0.50) = 413.8 MeV
+
+Sign/overlap breakdown angle theta_noise = arccos(1 - ln(1/sigma_MC)/lam) on D96:
+  T=577.77 MeV (lam=  0.03, sig_MC=0.0091): theta_noise = 3.14 rad  (Z_true(pi) = 0.9508)
+  T=433.33 MeV (lam=  0.35, sig_MC=0.0404): theta_noise = 3.14 rad  (Z_true(pi) = 0.4959)
+  T=346.66 MeV (lam=  0.84, sig_MC=0.0323): theta_noise = 3.14 rad  (Z_true(pi) = 0.1866)
+  T=288.88 MeV (lam=  1.95, sig_MC=0.0308): theta_noise = 2.47 rad  (Z_true(pi) = 0.0200)
+  T=247.62 MeV (lam=  3.41, sig_MC=0.0220): theta_noise = 1.69 rad  (Z_true(pi) = 0.0011)
+  T=216.66 MeV (lam=  5.00, sig_MC=0.0272): theta_noise = 1.29 rad  (Z_true(pi) = 0.0000)
+  T=192.59 MeV (lam=  8.69, sig_MC=0.0453): theta_noise = 0.87 rad  (Z_true(pi) = 0.0000)
+  T=173.33 MeV (lam= 12.54, sig_MC=0.0584): theta_noise = 0.69 rad  (Z_true(pi) = 0.0000)
+
+--------------------------------------------------------------------------------
+SECTION 3: EXACT INTEGER-Q CEILING, SKELLAM SAMPLING THEOREMS & b2(T) AUDIT
+--------------------------------------------------------------------------------
+3A) Exact Leutwyler-Smilga SU(2) ChPT (z=1, infinite-V b2 = -1/48 = -0.020833):
+  u= 0.05: lam= 0.0006, b2=-0.083281 (ceiling=-0.0832), R2=0.66674, small-lam=-0.083281
+  u= 0.20: lam= 0.0099, b2=-0.082511 (ceiling=-0.0808), R2=0.66778, small-lam=-0.082508
+  u= 0.50: lam= 0.0600, b2=-0.078528 (ceiling=-0.0683), R2=0.67369, small-lam=-0.078435
+  u= 1.00: lam= 0.2166, b2=-0.067791 (ceiling=-0.0292), R2=0.69563, small-lam=-0.066854
+  u= 2.00: lam= 0.6580, b2=-0.048733 (ceiling=+0.0812), R2=0.78909, small-lam=-0.048636
+  u= 5.00: lam= 2.1355, b2=-0.031159 (ceiling=+0.4505), R2=1.23854, small-lam=-0.210679
+  u=15.00: lam= 7.1282, b2=-0.024064 (ceiling=+1.6987), R2=1.73393, small-lam=-1.391238
+
+3B) Exact Skellam plug-in estimator Var(b2_hat) and O(1/N) bias verification:
+  lam=0.5: sd_MC=0.01177 vs sd_th=0.01164; bias_MC=+0.00029 vs bias_th=+0.00025
+  lam=1.0: sd_MC=0.01497 vs sd_th=0.01514; bias_MC=+0.00037 vs bias_th=+0.00031
+  lam=2.0: sd_MC=0.02193 vs sd_th=0.02189; bias_MC=+0.00029 vs bias_th=+0.00044
+
+3C) Bonati 2016 Table 2 Row 18 (a=0.0572 fm, Nt=6, T/Tc=3.703):
+  lam = 0.0167, N_eff = 754, E[N_|Q|>=2] = 0.05, P(N_|Q|>=2 = 0) = 95.0%
+  Exact zero-|Q|>=2 ceiling: b2_max = -0.07917 +/- 0.00119  (Published: -0.0792 +/- 0.0012)
+  Ideal-Skellam leave-one-out jackknife check (M=2000, N=754): 2-sigma coverage = 4.5% (nominal 95.4%), false >+2sigma rate = 95.5%
+
+3D) Exact Skellam null test on Bonati 2016 a = 0.0572 fm (T/Tc = 1.389..3.703):
+  1x N_eff, all 6 (T>=1.39 Tc)  : p_indiv=[0.289, 0.318, 0.227, 0.419, 0.716, 0.446] -> Fisher p = 0.465
+  1x N_eff, last 5 (T>=1.59 Tc) : p_indiv=[0.318, 0.227, 0.419, 0.716, 0.446] -> Fisher p = 0.506
+  2x N_eff, all 6 (T>=1.39 Tc)  : p_indiv=[0.154, 0.199, 0.121, 0.225, 0.806, 0.459] -> Fisher p = 0.183
+  2x N_eff, last 5 (T>=1.59 Tc) : p_indiv=[0.199, 0.121, 0.225, 0.806, 0.459] -> Fisher p = 0.257
+
+3E) Binned weighted averages of well-sampled Bonati 2016 points (lam >= 0.25, E[N_|Q|>=2] >= 5):
+  1.25 <= T/Tc <= 1.40 (200-217 MeV)   (n=3): b2 = -0.0317 +/- 0.0127 (chi2=2.53/2), pull vs -1/12 = +4.06sigma
+  1.45 <= T/Tc <= 1.65 (225-256 MeV)   (n=2): b2 = -0.0948 +/- 0.0170 (chi2=0.25/1), pull vs -1/12 = -0.67sigma
+  1.75 <= T/Tc <= 2.30 (270-355 MeV)   (n=3): b2 = -0.0784 +/- 0.0127 (chi2=0.75/2), pull vs -1/12 = +0.38sigma
+
+Virial re-analysis on 8 well-sampled points (T/Tc >= 1.25):
+  (Tc/T)^2.7 ansatz:  d2 = 0.62 +/- 0.19, chi2 = 9.66 / 7 dof
+  WB continuum chi:   d2 = 5.67 +/- 1.41, chi2 = 4.37 / 7 dof (Delta chi2 = -5.29)
+  Continuum virial prediction: <10% dev above 253.3 MeV (1.61 T_chi), <3% above 290.8 MeV (1.85 T_chi)
+  Predicted -12*b2(430 MeV) = 0.9985 +/- 0.0004 (vs Bonati 2018 [1807.07954] continuum: 0.9997(3) / 1.0006(10))
+  Kotov 2025 D96 b2 at 347 & 433 MeV combined: -0.0586 +/- 0.0082 (+3.01sigma above -1/12; finite-a artifact)
+  Kotov 2025 D96 at 577.8 MeV: lam = 0.0252 -> integer-Q ceiling b2_max = -0.0770
+
+--------------------------------------------------------------------------------
+SECTION 4: EXACT 2-LOOP RGI 2+1+1 DIGA VS CONTINUUM LATTICE QCD (T_slope & T_norm)
+--------------------------------------------------------------------------------
+4A) Perturbative Benchmarks:
+  4-loop matching: Lambda^(4)=292(16) MeV -> Lambda^(3)=332.0 MeV, Lambda^(5)=211.2 MeV -> alpha_s(M_Z)=0.1182 (PDG 2024: 0.1180(9))
+  Running charm mass: mc(mc)=1273 MeV -> mc(2 GeV)=1093.0 MeV
+  BN20 [2001.03383] Nf=0  (T/Tc=4.1):  ln(chi/Tc^4)  = -13.83 (pub: -13.80(10)(40))
+  BN20 [2001.03383] Nf=3+1 (T=2 GeV):  ln(chi/MeV^4) = 1.09 (pub: +1.15(03)(46))
+
+4B) Low-T Overshoot [WB Table 3] and Continuum Slope b_cont(T) [WB baT.eps] vs Exact 2-Loop 2+1+1 DIGA:
+  Local interval slopes b_eff = -d ln chi / d ln T from WB Table 3 (140..350 MeV, chiral-restoration overshoot):
+    [140, 170] MeV (Tm=154.3 MeV): b_WB = 5.10
+    [170, 200] MeV (Tm=184.4 MeV): b_WB = 7.65
+    [200, 240] MeV (Tm=219.1 MeV): b_WB = 8.46
+    [240, 290] MeV (Tm=263.8 MeV): b_WB = 8.76
+    [290, 350] MeV (Tm=318.6 MeV): b_WB = 7.71
+
+  Direct continuum slope b_cont(T) [WB baT.eps] vs Exact 2-Loop 2+1+1 DIGA (asymmetric downward scale error):
+T[MeV] T/Tchi  b_cont(WB)     b_DIGA(sm)     b_DIGA(Nf4)    pull_sm  pull_4  
+   300    1.90 7.815+/-0.371  8.231(-0.301) 8.445(-0.411)   -0.87s   -1.14s
+   350    2.22 7.605+/-0.322  8.206(-0.186) 8.323(-0.279)   -1.62s   -1.69s
+   400    2.54 7.500+/-0.304  8.208(-0.140) 8.261(-0.208)   -2.12s   -2.07s
+   500    3.17 7.450+/-0.291  8.206(-0.108) 8.203(-0.135)   -2.44s   -2.35s
+   600    3.81 7.484+/-0.294  8.191(-0.092) 8.179(-0.100)   -2.29s   -2.24s
+   700    4.44 7.546+/-0.301  8.174(-0.078) 8.167(-0.079)   -2.02s   -1.99s
+   800    5.08 7.612+/-0.310  8.161(-0.067) 8.160(-0.065)   -1.73s   -1.73s
+  1000    6.35 7.740+/-0.329  8.148(-0.051) 8.155(-0.049)   -1.23s   -1.25s
+  1200    7.62 7.845+/-0.347  8.146(-0.041) 8.155(-0.039)   -0.86s   -0.89s
+  1600   10.16 8.003+/-0.377  8.150(-0.031) 8.157(-0.029)   -0.39s   -0.41s
+  2000   12.70 8.112+/-0.401  8.156(-0.026) 8.160(-0.023)   -0.11s   -0.12s
+  2500   15.87 8.208+/-0.423  8.163(-0.022) 8.164(-0.019)   +0.11s   +0.10s
+  3000   19.05 8.275+/-0.438  8.168(-0.019) 8.167(-0.016)   +0.24s   +0.25s
+Slope onset (smooth 2+1+1 DIGA): 2sigma at 706 MeV (4.5 T_chi), 1sigma at 1124 MeV (7.1 T_chi), central at 2252 MeV (14.3 T_chi)
+Slope onset (fixed Nf=4 DIGA):   2sigma at 698 MeV (4.4 T_chi), 1sigma at 1137 MeV (7.2 T_chi), central at 2267 MeV (14.4 T_chi)
+
+4C) Continuum Normalization Ratio K(T) = chi_WB(z=1, 2+1+1) / chi_DIGA(2-loop):
+T[MeV] WB^1/4[MeV]   DIGAs^1/4  DIGA4^1/4  K_sm    K_Nf4   elnK(lat/Lam/mu/tot)     sig(K>1) 
+   290 19.12+/-0.66       12.55      12.86     5.4     4.9 0.14/0.39/0.23/0.48        +3.55s
+   350 13.31+/-0.46        8.53       8.67     5.9     5.6 0.14/0.38/0.18/0.45        +3.97s
+   500  6.82+/-0.31        4.10       4.15     7.7     7.3 0.18/0.38/0.40/0.58        +3.52s
+   720  3.46+/-0.22        1.94       1.97    10.0     9.5 0.25/0.38/0.23/0.51        +4.54s
+  1000  1.85+/-0.16        0.99       1.01    11.9    11.3 0.35/0.38/0.16/0.54        +4.61s
+  1500  0.83+/-0.10        0.44       0.44    13.2    12.5 0.46/0.38/0.12/0.61        +4.24s
+  2100  0.43+/-0.06        0.22       0.22    14.8    14.1 0.60/0.38/0.09/0.71        +3.77s
+  3000  0.21+/-0.04        0.11       0.11    15.3    14.6 0.76/0.38/0.08/0.85        +3.20s
+
+Charm threshold interpolation sensitivity (x0 in [0.5, 2.0]) on chi_DIGA_smooth:
+  T= 500 MeV: max |Delta ln chi| across x0 in [0.5, 2.0] = 0.008 (vs total elnK = 0.58)
+  T=1000 MeV: max |Delta ln chi| across x0 in [0.5, 2.0] = 0.009 (vs total elnK = 0.54)
+  T=3000 MeV: max |Delta ln chi| across x0 in [0.5, 2.0] = 0.002 (vs total elnK = 0.85)
+
+4D) Cross-Collaboration Continuum Comparison (T = 300..570 MeV):
+  Slopes: Pisa SP (300-570) b = 11.85+/-1.68, Pisa gluo b = 9.15+/-1.94, HotQCD cont_all (290-500) b = 8.70
+T[MeV] WB16(2+1+1)   HotQCD(phys*)  Pisa-SP(2+1)  Kotov25(ferm)  DIGA3^1/4  DIGA4^1/4  K_WB(4)  K_Pisa(3)
+   300 17.91+/-0.62   21.88+/-2.34    40.0+/- 8.0  16.30+/-2.49        12.02      11.97      5.0     122.5
+   365 12.29+/-0.44   14.16+/-2.11    26.0+/- 5.0   4.58+/-1.25         8.18       7.94      5.7     102.1
+   430  9.02+/-0.37    9.93+/-1.86    15.0+/- 5.0   5.06+/-0.87         5.95       5.66      6.4      40.5
+   500  6.82+/-0.31    7.22+/-1.59        ---       3.63+/-1.04         4.44       4.15      7.3       nan
+   570  5.35+/-0.27        ---         6.2+/- 1.2   2.42+/-0.21         3.44       3.18      8.0      10.5
+  Agreement checks: WB16 vs PTBC24 at 570 MeV = 0.69sigma; WB16 vs HotQCD(phys*) at 500 MeV = 0.24sigma
+  Kotov25 outlier check at 570 MeV: 2.42(0.21) vs DIGA4 3.18 MeV (-3.6sigma, K=0.34)
+
+4E) RG-Scaling Convergence Bracket for T_norm (K <= 2) in 2+1+1 (Nf=4) QCD:
+  Anchor at T0 = 3.0 GeV: alpha_s^(4)(pi*T0) = 0.1773, K_Nf4 = 14.6 (K_sm = 15.3), ln K = 2.68 +/- 0.85
+  O(alpha_s^2)     [optimistic]       : alpha_targ = 0.0901 -> T_norm ~ 1.42e+02 GeV  (1sigma lower: 3.56e+01 GeV)
+  O(alpha_s)       [generic 2-loop]   : alpha_targ = 0.0458 -> T_norm ~ 3.64e+05 GeV  (1sigma lower: 2.24e+03 GeV)
+  O(sqrt(alpha_s)) [Debye/plasmon]    : alpha_targ = 0.0118 -> T_norm ~ 7.65e+25 GeV  (1sigma lower: 1.59e+11 GeV)
+
+================================================================================
+SECTION 5: VERIFIED SCALE HIERARCHY (STRICT SEPARATION OF ONSETS)
+================================================================================
+  T_chi   = 157.5 +/- 1.5 MeV  (1.00 T_chi)  [chiral susceptibility peak]
+  T_mass  = 210 - 300 MeV      (1.3 - 1.9 T_chi)  [C_top = d ln chi / d ln m_l -> 2]
+  T_b2    = 240 - 350 MeV      (1.5 - 2.2 T_chi)  [b2 -> -1/12; ruled out >4sigma for T<=215 MeV; multicanonical confirmed at 430 MeV]
+  T_slope = 700 - 1500 MeV     (4.4 - 9.5 T_chi)  [b_cont(T) enters 2sigma at 706 MeV, 1sigma at 1124 MeV, central at 2252 MeV]
+  T_norm  > 3000 MeV           (> 19 T_chi)       [K(3 GeV) = 14.6-15.3 (+3.2sigma); RG bracket ~ 10^2 - 10^5 GeV]
+  Below T_chi: NEITHER ideal-gas theta-shape (b2 = -0.0221(0.0012) at T=0; -0.0263 at 140 MeV) NOR semiclassical DIGA holds.
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 8.45 s.

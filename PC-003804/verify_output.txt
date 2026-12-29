@@ -1,0 +1,161 @@
+================================================================================================
+SECTION 1: EXACT MARKOV-KREIN 3-MOMENT BOUNDS & AUDIT OF PIERRE AUGER arXiv:2607.22323
+================================================================================================
+ECT system {1, t, exp((1-beta)*t), exp(t)} Wronskian check PASSED: W4(0; beta=0.927) = 4.939983e-03 > 0
+Inter-model <alpha_had> vs <zeta_had>: slope = -0.06333, Pearson r = -0.9685
+Calibration lines: <Xmax> = +777.90*<alpha_had> + 169.52 (std=4.60 g/cm2)
+                   <Xmax> = -51.42*<zeta_had>  + 894.34 (std=4.39 g/cm2)
+Null-manifold slope ratio [d<alpha>/dX]/[-d<zeta>/dX] = 0.06610 (compare 1-beta = 0.072-0.075)
+Suppression factor C_Mellin^(1)(beta=0.927) along universal Xmax curve = -0.1043
+
+Exact Markov-Krein sandwich [Z_LB, Z_UB] for all 6 models & 3 Data+Model shifts:
+Model/Data         |   alpha |  zeta |   m_g |   Z_LB | Z_UB(m) | Z_UB(2m) |    t*
+EPOS-LHC-R         | 0.81085 |  1.86 | 192.5 | 0.9587 |  0.9847 |   0.9903 |  6.51
+EPOS-LHC           | 0.79275 |  2.01 | 244.7 | 0.9539 |  0.9820 |   0.9882 |  6.70
+QGSJet-III.01      | 0.79001 |  2.15 | 257.2 | 0.9689 |  0.9994 |   1.0064 |  6.68
+QGSJet-II.04       | 0.78657 |  2.25 | 275.9 | 0.9748 |  1.0059 |   1.0133 |  6.71
+Sibyll 2.3e        | 0.81440 |  1.78 | 252.1 | 0.9532 |  0.9803 |   0.9856 |  6.88
+Sibyll 2.3d        | 0.81463 |  1.77 | 265.1 | 0.9526 |  0.9800 |   0.9853 |  6.94
+Data+EPOS-LHC      | 0.82080 |  1.67 | 212.7 | 0.9522 |  0.9784 |   0.9835 |  6.75
+Data+QGSJet-II.04  | 0.83177 |  1.50 | 196.4 | 0.9522 |  0.9784 |   0.9834 |  6.79
+Data+Sibyll 2.3d   | 0.83811 |  1.41 | 186.8 | 0.9460 |  0.9691 |   0.9733 |  6.80
+
+Shifts Nominal -> Data+Model (with correlated FD/Xmax systematic band):
+  EPOS-LHC    : da=+0.02805 (+3.54%), dz=-0.34, R_mu_req=1.1488, g_2607=3.99
+    dZ_lin=+0.00323 (C_1=+0.115), dZ_LB=-0.00171 (-0.18%), dZ_UB(2m)=-0.00467 (-0.47%)
+    Correlated syst dZ_LB in [-0.00615, +0.00313], dZ_UB(2m) in [-0.01148, +0.00254], fit-scatter=+/-0.0086
+    Z_UB(Data,5m)=0.9905 (vs Z_LB(Nom)=0.9539, Z_UB(Nom,2m)=0.9882)
+  QGSJet-II.04: da=+0.04520 (+5.75%), dz=-0.75, R_mu_req=1.1674, g_2607=2.77
+    dZ_lin=-0.01105 (C_1=-0.244), dZ_LB=-0.02256 (-2.31%), dZ_UB(2m)=-0.02990 (-2.95%)
+    Correlated syst dZ_LB in [-0.02698, -0.01933], dZ_UB(2m) in [-0.03706, -0.02446], fit-scatter=+/-0.0087
+    Z_UB(Data,5m)=0.9901 (vs Z_LB(Nom)=0.9748, Z_UB(Nom,2m)=1.0133)
+  Sibyll 2.3d : da=+0.02348 (+2.88%), dz=-0.36, R_mu_req=1.1395, g_2607=4.60
+    dZ_lin=-0.00244 (C_1=-0.104), dZ_LB=-0.00654 (-0.69%), dZ_UB(2m)=-0.01198 (-1.22%)
+    Correlated syst dZ_LB in [-0.01074, -0.00409], dZ_UB(2m) in [-0.01949, -0.00717], fit-scatter=+/-0.0085
+    Z_UB(Data,5m)=0.9790 (vs Z_LB(Nom)=0.9526, Z_UB(Nom,2m)=0.9853)
+
+Empirical inter-model amplification g_emp = d(ln Nmu)/d(ln alpha_had) inside 2607.22323 Fig. 2:
+  EPOS-LHC      -> Sibyll 2.3d  : dln(alpha)=+0.0272, dzeta=-0.24, dln(Nmu)=-0.0055, g_emp=-0.20
+  EPOS-LHC      -> Sibyll 2.3e  : dln(alpha)=+0.0269, dzeta=-0.23, dln(Nmu)=-0.0257, g_emp=-0.95
+  QGSJet-II.04  -> Sibyll 2.3d  : dln(alpha)=+0.0351, dzeta=-0.48, dln(Nmu)=+0.0694, g_emp=+1.98
+  QGSJet-II.04  -> Sibyll 2.3e  : dln(alpha)=+0.0348, dzeta=-0.47, dln(Nmu)=+0.0493, g_emp=+1.42
+  QGSJet-II.04  -> QGSJet-III.01: dln(alpha)=+0.0044, dzeta=-0.10, dln(Nmu)=+0.0026, g_emp=+0.59
+  EPOS-LHC      -> EPOS-LHC-R   : dln(alpha)=+0.0226, dzeta=-0.15, dln(Nmu)=+0.1480, g_emp=+6.55
+
+================================================================================================
+SECTION 2: EXACT PION-CASCADE ELASTICITY SIGN-REVERSAL THEOREM
+================================================================================================
+  kappa_pi=0.15: p_cx^crit=0.1293 | dZ_pi/dkap: p_cx=0 -> +0.1620, p_cx=0.14 -> -0.0134, p_cx=0.25 -> -0.1512
+  kappa_pi=0.20: p_cx^crit=0.1108 | dZ_pi/dkap: p_cx=0 -> +0.1445, p_cx=0.14 -> -0.0380, p_cx=0.25 -> -0.1813
+  kappa_pi=0.25: p_cx^crit=0.0962 | dZ_pi/dkap: p_cx=0 -> +0.1316, p_cx=0.14 -> -0.0598, p_cx=0.25 -> -0.2103
+  kappa_pi=0.30: p_cx^crit=0.0841 | dZ_pi/dkap: p_cx=0 -> +0.1217, p_cx=0.14 -> -0.0808, p_cx=0.25 -> -0.2398
+  kappa_pi=0.35: p_cx^crit=0.0738 | dZ_pi/dkap: p_cx=0 -> +0.1136, p_cx=0.14 -> -0.1020, p_cx=0.25 -> -0.2713
+
+================================================================================================
+SECTION 3: ENERGY-SCALE / COMPOSITION JACOBIAN & WHISP SLOPE REVISION
+================================================================================================
+  EPOS-LHC    : dXmax=+22 g/cm2 -> d<lnA>=+0.86 -> R_comp=1.065, R_comp*R_had(55)=1.235 (2021 inclined=1.35, 2016=1.33)
+    d(dXmax)/dlogE=+0 g/cm2/dec: db_comp=0.000 -> b_res=[0.230, 0.290], dbeta_res=[0.0294, 0.0370]
+    d(dXmax)/dlogE=+4 g/cm2/dec: db_comp=0.039 -> b_res=[0.191, 0.251], dbeta_res=[0.0244, 0.0320]
+    d(dXmax)/dlogE=+8 g/cm2/dec: db_comp=0.078 -> b_res=[0.152, 0.212], dbeta_res=[0.0194, 0.0271]
+  QGSJet-II.04: dXmax=+47 g/cm2 -> d<lnA>=+1.84 -> R_comp=1.148, R_comp*R_had(55)=1.355 (2021 inclined=1.43, 2016=1.61)
+    d(dXmax)/dlogE=+0 g/cm2/dec: db_comp=0.000 -> b_res=[0.220, 0.250], dbeta_res=[0.0288, 0.0328]
+    d(dXmax)/dlogE=+4 g/cm2/dec: db_comp=0.039 -> b_res=[0.181, 0.211], dbeta_res=[0.0237, 0.0277]
+    d(dXmax)/dlogE=+8 g/cm2/dec: db_comp=0.078 -> b_res=[0.142, 0.172], dbeta_res=[0.0186, 0.0226]
+  Sibyll 2.3d : dXmax=+29 g/cm2 -> d<lnA>=+1.14 -> R_comp=1.085, R_comp*R_had(55)=1.248 (2021 inclined=1.26, 2016=None)
+  Pure energy-scale drift for WHISP b=0.22: dln(R_E)/dlog10E = +7.08%/dec (+23.7% over 3 dec)
+  Pure energy-scale drift for WHISP b=0.25: dln(R_E)/dlog10E = +8.04%/dec (+27.3% over 3 dec)
+  Pure energy-scale drift for WHISP b=0.29: dln(R_E)/dlog10E = +9.33%/dec (+32.3% over 3 dec)
+
+================================================================================================
+SECTION 4: FULL MULTI-SPECIES BOLTZMANN CASCADE SOLVER & SENSITIVITY MATRIX
+================================================================================================
+Energy conservation max rel error: 5.73e-16 (< 1e-12 PASSED)
+Constant-density Mellin unit test: beta_prod=0.9077 vs beta_Mellin=0.9081 (diff=-0.0004 PASSED)
+Baseline (EPOS-LHC-calibrated @ 10^18.7 eV, 55 deg): alpha_had=0.7952, zeta_had=2.034, zeta_EM=0.677
+  Xmax(p)=791.9, Xmax(Fe)=674.5 (p-Fe=117.4), D10=65.9 g/cm2/dec, Xmu_max(p)=489.7 g/cm2
+  ln Nmu(>1GeV)=16.8903, Fe/p Nmu=1.294, beta_gr=0.9324, EM_frac=0.8363
+
+Scenario                                      |      da |     dz |  dXmax |   dXmu |   R55 |   R28 | 28/55 |   dbeta |    b_W
+----------------------------------------------------------------------------------------------------------------------------
+Diff +0.14 (1st-int only)                     | +0.0300 | -0.280 |   +6.7 |   +8.4 | 1.014 | 1.014 | 0.997 | +0.0000 | +0.025
+Diff +0.14 (all-gen, >1PeV step)              | +0.0300 | -0.280 |  +19.3 |  +35.3 | 1.063 | 1.049 | 0.968 | +0.0016 | +0.044
+Diff +0.14 (all-gen, all-E)                   | +0.0300 | -0.280 |  +24.5 |  +74.4 | 1.131 | 1.044 | 0.880 | +0.0016 | +0.031
+Elast +0.11 (1st-int only)                    | +0.0277 | -0.141 |   +1.3 |   +4.0 | 1.021 | 1.021 | 0.999 | +0.0000 |    ---
+Elast +0.11 (all-gen, p_cx=0.14)              | +0.0277 | -0.141 |  +12.9 |  +38.7 | 1.052 | 1.016 | 0.941 | -0.0009 | +0.003
+Elast +0.11 (all-gen, p_cx=0.25)              | +0.0277 | -0.141 |  +13.7 |  +29.4 | 0.976 | 0.951 | 0.955 | -0.0050 |    ---
+Elast +0.11 (all-gen, p_cx=0.00)              | +0.0277 | -0.141 |  +10.6 |  +52.3 | 1.169 | 1.112 | 0.920 | +0.0049 |    ---
+Elast +0.11 (log-ramp >1PeV, p=0.14)          | +0.0275 | -0.140 |   +4.5 |  +10.3 | 1.034 | 1.033 | 0.994 | -0.0000 |    ---
+Harder spec dDelta=-0.06 (all-gen)            | -0.0000 | -0.090 |  +10.1 |  +32.1 | 0.961 | 0.941 | 0.972 | -0.0044 |    ---
+sigma_p-air -8% (ATLAS pO)                    | +0.0000 | +0.000 |   +5.7 |  +10.9 | 1.013 | 1.012 | 0.994 | +0.0000 | -0.003
+sigma_pi-air -12% (EPOS-LHC-R)                | +0.0000 | +0.000 |  +12.7 |  +45.8 | 1.066 | 1.003 | 0.913 | +0.0000 | +0.021
+c_EM -0.036 (1st-int only)                    | +0.0265 | +0.088 |   -1.9 |   -0.2 | 1.039 | 1.039 | 1.000 | +0.0000 |    ---
+c_EM -0.036 rho0-like (all-gen)               | +0.0265 | +0.088 |   -0.9 |   +6.6 | 1.296 | 1.316 | 1.010 | +0.0124 | +0.117
+c_EM -0.036 pi-air ONLY (all-E)               | +0.0000 | +0.000 |   +1.0 |   +6.3 | 1.204 | 1.217 | 1.006 | +0.0110 |    ---
+c_EM -0.055 (>1PeV step)                      | +0.0405 | +0.134 |   -4.2 |   +2.5 | 1.220 | 1.220 | 0.999 | +0.0188 | +0.170
+c_EM -0.036 + Baryon +0.12 (all-E)            | +0.0265 | +0.088 |   -6.3 |   -4.0 | 1.161 | 1.285 | 1.083 | +0.0136 |    ---
+c_EM -0.036 + Kaon +0.12 (all-E)              | +0.0265 | +0.088 |   +0.9 |   +7.4 | 1.141 | 1.145 | 1.000 | +0.0132 |    ---
+Two-Sector A: sig_p-8%+cEM-0.055(>1PeV)+B     | +0.0405 | +0.134 |   -2.1 |   +8.6 | 1.134 | 1.217 | 1.047 | +0.0198 | +0.169
+Two-Sector B: p-air+cEM-0.055(>1PeV)+B        | +0.0751 | -0.214 |  +10.6 |  +30.6 | 1.192 | 1.275 | 1.032 | +0.0207 | +0.177
+Two-Sector C: sig_p-8%+cEM-0.075(log>40P)+B   | +0.0548 | +0.181 |   -3.2 |   +6.5 | 1.044 | 1.120 | 1.048 | +0.0010 | +0.243
+EPOS-LHC-R-like (sig_pi-12%,df,dk,cEM,fB-)    | +0.0413 | -0.169 |  +37.1 | +126.8 | 1.387 | 1.158 | 0.781 | +0.0069 | +0.087
+
+Sensitivity checks (grid resolution, depth step, and QGSJet-II.04 / Sibyll 2.3d baselines):
+  Grid N_E=160, dX=5.0: beta0=0.9082 | Elast(+0.11) R55=1.0543 db=-0.0009 | cEM(-0.036) R55=1.2967 db=+0.0124
+  Grid N_E=200, dX=5.0: beta0=0.9081 | Elast(+0.11) R55=1.0518 db=-0.0009 | cEM(-0.036) R55=1.2963 db=+0.0124
+  Grid N_E=260, dX=2.5: beta0=0.9080 | Elast(+0.11) R55=1.0524 db=-0.0009 | cEM(-0.036) R55=1.2967 db=+0.0124
+  QGSJet-II.04-like : a=0.7817, z=2.19, Xmax=780.3, beta0=0.9015 | Elast db=-0.0028, R55=1.011 | cEM db=+0.0126, R55=1.301
+  Sibyll-2.3d-like  : a=0.8155, z=1.84, Xmax=804.8, beta0=0.9146 | Elast db=-0.0002, R55=1.070 | cEM db=+0.0121, R55=1.287
+
+================================================================================================
+SECTION 5: FLUCTUATION BOUNDS & SUPERPOSITION E/A THRESHOLD EXCLUSION OF NEW PHYSICS
+================================================================================================
+Baseline mixed sigma(R_mu)/<R_mu>: EPOS=0.1240, QGS=0.1218, Sib=0.1132 (Pure Fe=0.0300)
+Auger 2102.07797: 0.102 +/- 0.029(stat) +/- 0.007(syst) at 10^19 eV; linear fit 0.12 +/- 0.01 (3-sigma upper = 0.150)
+
+Probabilistic 1st-interaction BSM (best-case Var_NP=0, acts on all nucleons):
+  Target R_mu = 1.18:
+    p_NP=0.05: sigma_p >= 0.677, sigma_mix(EPOS mix) >= 0.340
+    p_NP=0.10: sigma_p >= 0.474, sigma_mix(EPOS mix) >= 0.248
+    p_NP=0.20: sigma_p >= 0.327, sigma_mix(EPOS mix) >= 0.185
+    p_NP=0.25: sigma_p >= 0.288, sigma_mix(EPOS mix) >= 0.169
+    p_NP=0.35: sigma_p >= 0.233, sigma_mix(EPOS mix) >= 0.149
+    p_NP=0.50: sigma_p >= 0.179, sigma_mix(EPOS mix) >= 0.130
+  Target R_mu = 1.35:
+    p_NP=0.05: sigma_p >= 1.136, sigma_mix(EPOS mix) >= 0.555
+    p_NP=0.10: sigma_p >= 0.785, sigma_mix(EPOS mix) >= 0.390
+    p_NP=0.20: sigma_p >= 0.529, sigma_mix(EPOS mix) >= 0.272
+    p_NP=0.25: sigma_p >= 0.460, sigma_mix(EPOS mix) >= 0.242
+    p_NP=0.35: sigma_p >= 0.365, sigma_mix(EPOS mix) >= 0.201
+    p_NP=0.50: sigma_p >= 0.272, sigma_mix(EPOS mix) >= 0.163
+
+Deterministic 1st-int-only flavor cap (alpha_had -> 1, fixed spectrum shape, delta0=0.16): R_mu <= 1.219
+
+Superposition nucleon-nucleon energy sqrt(s_NN) [TeV] for (p, He, O, Fe):
+  log10(E/eV)=16.6 (40 PeV WHISP onset    ): p=  8.6, He=  4.3, O= 2.2, Fe= 1.2 TeV
+  log10(E/eV)=17.3 (0.2 EeV Auger UMD     ): p= 19.3, He=  9.7, O= 4.8, Fe= 2.6 TeV
+  log10(E/eV)=18.4 (2.5 EeV Auger 2025 min): p= 68.7, He= 34.3, O=17.2, Fe= 9.2 TeV
+  log10(E/eV)=18.7 (5.0 EeV Auger 2024    ): p= 97.0, He= 48.5, O=24.2, Fe=13.0 TeV
+  log10(E/eV)=19.0 (10.0 EeV Auger 2021   ): p=137.0, He= 68.5, O=34.2, Fe=18.3 TeV
+  Threshold sqrt(s_thr)=14.0 TeV at 5.0 EeV: active=[1, 1, 1, 0], req R(active)=1.217, R(p)/R(Fe)=1.217
+  Threshold sqrt(s_thr)=25.0 TeV at 5.0 EeV: active=[1, 1, 0, 0], req R(active)=1.489, R(p)/R(Fe)=1.489
+
+Auger 2025 (2507.09802 Fig. 2) & 2024 (2401.10740 Table 3) zenith ratios R_had(28 deg)/R_had(55 deg):
+  EPOS-LHC (2024)      : R_had(28)=1.150, R_had(55)=1.160, ratio 28/55=0.991
+  QGSJet-II.04 (2024)  : R_had(28)=1.240, R_had(55)=1.180, ratio 28/55=1.051
+  Sibyll 2.3d (2024)   : R_had(28)=1.180, R_had(55)=1.150, ratio 28/55=1.026
+  EPOS-LHC-R (2025)    : R_had(28)=1.244, R_had(55)=1.066, ratio 28/55=1.167
+  QGSJet-III.01 (2025) : R_had(28)=1.402, R_had(55)=1.296, ratio 28/55=1.082
+  Sibyll 2.3e (2025)   : R_had(28)=1.295, R_had(55)=1.222, ratio 28/55=1.060
+
+ATLAS April 2026 p+O (arXiv:2604.05512, sqrt(s_NN)=9.62 TeV, E_lab=49 PeV) cross-section shifts:
+  Data sigma_inel(pO) = 438 +/- 32.2 mb (quad); sigma_inel(p-air) = 406 +/- 30.0 mb
+  EPOS-LHC-R   : MC=465 mb -> shift needed =  -5.8% (0.84 sigma above data)
+  Sibyll 2.3e  : MC=478 mb -> shift needed =  -8.4% (1.24 sigma above data)
+  QGSJet-III   : MC=487 mb -> shift needed = -10.1% (1.52 sigma above data)
+  QGSJet-II.04 : MC=489 mb -> shift needed = -10.4% (1.58 sigma above data)
+  DPMJET-III   : MC=497 mb -> shift needed = -11.9% (1.83 sigma above data)
+
+================================================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 13.90 s.
+================================================================================================

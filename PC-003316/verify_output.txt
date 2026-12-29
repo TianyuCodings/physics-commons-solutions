@@ -1,0 +1,99 @@
+================================================================================
+CHECK 1: SINGLE-PARTICLE j=5/2, j=7/2 IDENTITIES, RPA VERTEX ISOTROPY & VV BOUND
+================================================================================
+Lande g-factors: g_5/2 = 0.857142857143 (6/7), g_7/2 = 1.142857142857 (8/7) [OK]
+5/2<->7/2 VV weights |jz|=5/2: (11/49, 6/49), 3/2: (9/49, 10/49), 1/2: (8/49, 12/49)
+Strict Pauli upper bound max(chi_perp^VV - chi_par^VV) = (20/49)/Delta_SO = 0.4802 mu_B^2/eV = 0.0155 m-emu/mol (245x below exp 3.8 m-emu/mol) [OK]
+36x36 j=5/2 RPA vertex [Slater-Condon (U=1, J/U=0.15)]: I_x=1.253035, I_y=1.253035, I_z=1.253035 (SO3 diff=4.44e-16) [OK]
+36x36 j=5/2 RPA vertex [Kanamori (U=1, U'=0.7, J=J'=0.15)]: I_x=0.834694, I_y=0.834694, I_z=0.834694 (SO3 diff=1.11e-16) [OK]
+
+================================================================================
+CHECK 2: 91-STATE 5f^2 ATOMIC BENCHMARKS, UPt3 Pt-CAGE SIGN & D_3h THEOREM
+================================================================================
+Zwicknagl (0107378) U_J=(21.00,18.28,17.21) eV -> exact F^0=18.3494, F^2=9.1571, F^4=5.8538 eV (F^4/F^2=0.6393)
+  With Cowan screening R_ff=0.65: F^2=5.952, F^4=3.805 eV (vs Shick 2103.11410: F^2=6.024, F^4=4.025 -> diff 1.19%) [OK]
+UPt3 12-NN Pt cage: 6 in-plane at 2.8820 A, 6 out-of-plane at 2.9612 A -> S_20 = -0.00369 A^-3 < 0 (favors B_20^W < 0) [OK]
+91-state 5f^2 (Shick, zeta=0.24): J=4 g_J = 0.827723, (5/2)^2 weight = 97.35%, 3F2 = 531.9 meV, 3H5 = 760.3 meV
+Sum rules: 91-state Tr(Mx^2)=Tr(Mz^2)=840.0000 (diff=0.00e+00), J=4 Curie constant T*chi=1.7135 emu K/mol [OK]
+91-state D_3h symmetry check (C_3z, C_2x commutator): max err = 1.88e-16 [OK]
+Zwicknagl {G3,G4} (delta=20 meV): |<G3|Mz|G4>|=2.4832 mu_B -> chi_c=19.93 m-emu/mol, |<G3|Mx,y|G4>|=2.32e-15 (PURE ISING) [OK]
+Exact D_3h G4->G5^(1) identity: sum|<G4|Jx|G5>|^2 = 5.5000 (11/2 vs pure |+-2| 7/2 = +57.1%), |<Jz>_G5| = 0.1818 (2/11 -> 121x Curie Jz^2 suppression) [OK]
+
+================================================================================
+CHECK 3: SCALE-INVARIANT SINGLE-ION Pi BOUND & HCP FRUSTRATION THEOREM
+================================================================================
+25,000-pt S^3 D_3h scan: singlet GS=53.58% (G3/4:24.84%, G1:28.74%), ep>=1.85=4.04%, ep+mono_c=0.44%, CEF-peak=0.17% (G1 count=0)
+Scale-invariant Pi bound (strictly feasible, chi_c(T*/2)/chi_c(0)>=0.85): min Pi = 1.9438 (r0=3.06, enh=2.02, c_flat=0.851) vs Pi_exp = 0.6062 (3.21x > 3.0x!) [OK]
+HCP frustration theorem (0 <= r2 <= 1/3): Q_AF1=(0,0,1) exact 3D BZ global max, |J(0)|/max_q lam_+ = (1+r2)/(1-r2) <= 2.000 [OK]
+
+================================================================================
+CHECK 4: SYMMETRY-EXACT 12-BAND P6_3/mmc j=5/2 TB + 72x72 MULTI-ORBITAL RPA
+================================================================================
+12-band P6_3/mmc TB symmetry: max SG err=4.96e-16, TR err=3.93e-17, kz=pi 4-fold sticking=4.30e-16 [OK]
+12-band DOS: BW=[-1.01,1.49] eV, N_5/2(E_F)=13.32 /eV/cell [NI: 13-14], |5/2|=40.8%, |1/2|=35.1%, |3/2|=24.1%
+72x72 RPA (U_eff=0.171 eV, J/U=0.15, alpha_S=0.50) [10^-3 emu/(mol U)]:
+  Q=(0,0,0) [unif] : bare par=0.503, perp=0.446 (r=1.128) | RPA par=0.690, perp=0.580 (r=1.188)
+  Q=(0,0,1) [AF1 ] : bare par=0.850, perp=0.622 (r=1.367) | RPA par=1.693, perp=0.935 (r=1.811)
+  Q=(1,0,0) [AF1p] : bare par=0.764, perp=0.578 (r=1.321) | RPA par=1.442, perp=0.846 (r=1.704)
+  Q=(1/2,0,1)[AF2] : bare par=0.651, perp=0.540 (r=1.206) | RPA par=1.020, perp=0.756 (r=1.348)
+  Q=(0,0,1/2)[A  ] : bare par=0.607, perp=0.458 (r=1.326) | RPA par=0.914, perp=0.601 (r=1.520)
+  Q=(1/3,1/3,0)[K] : bare par=0.619, perp=0.489 (r=1.265) | RPA par=0.952, perp=0.660 (r=1.441)
+
+================================================================================
+CHECK 5: 4x4 COUPLED DUAL MODEL (SCENARIO II ROBUST & SCENARIO I CEF PEAK)
+================================================================================
+
+--- SCENARIO II (Robust G4->G5^(1) singlet-doublet, NO low-lying G1) ---
+  B_Wybourne (meV)=[-52.0, -2.0, 40.0, 310.0], w_loc=0.55, J1=-7.2, J2=-2.40 (r2=1/3), lam_cf=60.0
+  [Shick] 91-st levels (meV): [0.0, 9.12, 9.12, 15.38, 16.7, 16.7, 38.95, 42.09, 42.09]
+  [Shick] |<Jz>| (invariant): [0.0, 0.178, 0.178, 0.0, 0.982, 0.982, 0.0, 2.163, 2.163]
+  [Shick] q=0 ab(1,10,19,60,100,200,300K): [8.9, 8.9, 8.88, 7.9, 6.65, 4.58, 3.51]  [exp: 8.2, 9.8, 10.7, 7.8, 6.5, 4.2, 2.8]
+  [Shick] q=0 c (1,10,19,60,100,200,300K): [5.18, 5.18, 5.18, 4.98, 4.52, 3.61, 3.0]  [exp: 4.4, 4.4,  4.3, 3.5, 3.1, 2.4, 1.9]
+  [Shick] Itinerant RPA share (1K, q=0): ab=6.5%, c=13.3%
+    Q=(0,0,0)     : 1K (ab= 8.90, c=5.18, ab/c=1.72) | 19K (ab= 8.88, c=5.18, ab/c=1.71) | min_eig=0.512
+    Q=(0,0,1)     : 1K (ab=28.16, c=9.71, ab/c=2.90) | 19K (ab=27.90, c=9.71, ab/c=2.87) | min_eig=0.512
+    Q=(1,0,0)     : 1K (ab=23.35, c=8.58, ab/c=2.72) | 19K (ab=23.14, c=8.58, ab/c=2.70) | min_eig=0.512
+    Q=(1/2,0,1)   : 1K (ab=20.25, c=7.66, ab/c=2.64) | 19K (ab=20.11, c=7.66, ab/c=2.62) | min_eig=0.630
+    Q=(0,0,1/2)   : 1K (ab=13.18, c=6.55, ab/c=2.01) | 19K (ab=13.12, c=6.55, ab/c=2.00) | min_eig=0.900
+    Q=(1/3,1/3,0) : 1K (ab=17.67, c=7.31, ab/c=2.42) | 19K (ab=17.56, c=7.32, ab/c=2.40) | min_eig=0.764
+  [Exact identity] |chi(1,0,0) - (3/4 chi(0,0,1) + 1/4 chi(0,0,0))| = 0.00e+00 [OK]
+  [Robust] Shick (2103.11410), zeta=0.24       : gap= 9.12 meV | ab(1K)=8.90, ab(19K)=8.88, c(1K)=5.18 (ab/c=1.72, max_c/c0=1.000) | AF1 ab/c=2.90 | 3D margin=0.560
+  [Robust] Zwicknagl (0107378)*0.65, zeta=0.24 : gap= 8.82 meV | ab(1K)=9.06, ab(19K)=9.04, c(1K)=5.33 (ab/c=1.70, max_c/c0=1.000) | AF1 ab/c=2.95 | 3D margin=0.545
+  [Robust] Sundermann (1807.01609), zeta=0.24  : gap= 9.44 meV | ab(1K)=8.73, ab(19K)=8.71, c(1K)=5.02 (ab/c=1.74, max_c/c0=1.000) | AF1 ab/c=2.86 | 3D margin=0.576
+  [Robust] Shick Slater, zeta=0.22             : gap= 9.68 meV | ab(1K)=8.59, ab(19K)=8.57, c(1K)=4.96 (ab/c=1.73, max_c/c0=1.000) | AF1 ab/c=2.77 | 3D margin=0.589
+  [Robust] Shick Slater, zeta=0.26             : gap= 8.59 meV | ab(1K)=9.22, ab(19K)=9.19, c(1K)=5.40 (ab/c=1.71, max_c/c0=1.000) | AF1 ab/c=3.06 | 3D margin=0.530
+
+--- SCENARIO I  (Static CEF-driven T* peak: G4->G1->G6->G5^(1)->G3) ---
+  B_Wybourne (meV)=[-195.0, -58.0, 75.0, 430.0], w_loc=0.52, J1=-9.0, J2=-3.00 (r2=1/3), lam_cf=60.0
+  [Shick] 91-st levels (meV): [0.0, 2.87, 7.67, 7.67, 9.3, 9.3, 53.34, 86.12, 86.12]
+  [Shick] |<Jz>| (invariant): [0.0, 0.0, 0.976, 0.976, 1.463, 1.463, 0.0, 3.421, 3.421]
+  [Shick] q=0 ab(1,10,19,60,100,200,300K): [7.15, 7.57, 8.65, 8.1, 6.63, 4.55, 3.51]  [exp: 8.2, 9.8, 10.7, 7.8, 6.5, 4.2, 2.8]
+  [Shick] q=0 c (1,10,19,60,100,200,300K): [3.81, 3.73, 3.53, 3.19, 2.79, 2.27, 2.01]  [exp: 4.4, 4.4,  4.3, 3.5, 3.1, 2.4, 1.9]
+  [Shick] Itinerant RPA share (1K, q=0): ab=8.1%, c=18.1%
+    Q=(0,0,0)     : 1K (ab= 7.15, c=3.81, ab/c=1.88) | 19K (ab= 8.65, c=3.53, ab/c=2.45) | min_eig=0.345
+    Q=(0,0,1)     : 1K (ab=21.74, c=6.83, ab/c=3.18) | 19K (ab=48.43, c=6.18, ab/c=7.83) | min_eig=0.345
+    Q=(1,0,0)     : 1K (ab=18.10, c=6.08, ab/c=2.98) | 19K (ab=38.49, c=5.52, ab/c=6.97) | min_eig=0.345
+    Q=(1/2,0,1)   : 1K (ab=15.85, c=5.38, ab/c=2.95) | 19K (ab=27.40, c=4.87, ab/c=5.63) | min_eig=0.521
+    Q=(0,0,1/2)   : 1K (ab=10.47, c=4.71, ab/c=2.22) | 19K (ab=14.24, c=4.32, ab/c=3.30) | min_eig=0.909
+    Q=(1/3,1/3,0) : 1K (ab=13.91, c=5.16, ab/c=2.70) | 19K (ab=21.66, c=4.68, ab/c=4.63) | min_eig=0.721
+  [Exact identity] |chi(1,0,0) - (3/4 chi(0,0,1) + 1/4 chi(0,0,0))| = 3.55e-15 [OK]
+  [Robust] Shick (2103.11410), zeta=0.24       : gap= 2.87 meV | ab(1K)=7.15, ab(19K)=8.65, c(1K)=3.81 (ab/c=1.88, max_c/c0=1.000) | AF1 ab/c=3.18 | 3D margin=0.374
+  [Robust] Zwicknagl (0107378)*0.65, zeta=0.24 : gap= 2.16 meV | ab(1K)=7.42, ab(19K)=9.30, c(1K)=3.91 (ab/c=1.90, max_c/c0=1.000) | AF1 ab/c=3.46 | 3D margin=0.256
+  [Robust] Sundermann (1807.01609), zeta=0.24  : gap= 3.85 meV | ab(1K)=6.90, ab(19K)=7.92, c(1K)=3.69 (ab/c=1.87, max_c/c0=1.000) | AF1 ab/c=2.97 | 3D margin=0.482
+  [Robust] Shick Slater, zeta=0.22             : gap= 4.98 meV | ab(1K)=6.67, ab(19K)=7.27, c(1K)=3.64 (ab/c=1.83, max_c/c0=1.000) | AF1 ab/c=2.74 | 3D margin=0.512
+  [Robust] Shick Slater, zeta=0.26             : gap= 0.97 meV | ab(1K)=7.69, ab(19K)=10.18, c(1K)=3.97 (ab/c=1.94, max_c/c0=1.000) | AF1 ab/c=3.86 | 3D margin=0.055
+
+================================================================================
+CHECK 6: EXACT 364-STATE 5f^3 (J=9/2) D_3h KRAMERS DOUBLETS
+================================================================================
+364-state 5f^3 (Shick, zeta=0.24): J=9/2 g_J=0.764253, first excited multiplet=626.3 meV
+  Doublet 0 (  0.00 meV) Gamma_8 (|+-5/2>:0.65,|-+7/2>:0.34) : g_ab=2.7473, g_c=0.5984, (g_ab/g_c)^2= 21.075
+  Doublet 1 (  7.82 meV) Gamma_9 (|+-3/2>,|-+9/2>)           : g_ab=0.0000, g_c=0.2844, (g_ab/g_c)^2=  0.000
+  Doublet 2 ( 26.96 meV) Gamma_7 (|+-1/2>)                   : g_ab=3.8179, g_c=0.6951, (g_ab/g_c)^2= 30.164
+  Doublet 3 ( 52.51 meV) Gamma_9 (|+-3/2>,|-+9/2>)           : g_ab=0.0000, g_c=4.3740, (g_ab/g_c)^2=  0.000
+  Doublet 4 ( 68.45 meV) Gamma_8 (|+-5/2>:0.34,|-+7/2>:0.65) : g_ab=2.9319, g_c=2.2119, (g_ab/g_c)^2=  1.757
+Gamma_8 analytic window: easy-plane for 37.4% of phi, (g_ab/g_c)^2 in [1.85,2.00] for 0.97% [OK]
+
+================================================================================
+ALL ASSERTIONS AND VERIFICATION CHECKS PASSED (runtime: 5.82 s)
+================================================================================

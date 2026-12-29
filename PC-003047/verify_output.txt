@@ -1,0 +1,82 @@
+
+==============================================================================
+MODULE 1: Causal vs. Symmetrized 1-Loop Theorem in Microscopic F12 Model
+==============================================================================
+  [Check 1a] Real independent (a,b) decomposition implies symmetric [[u+ u-]] (asymmetry of Theta(t-t') matrix = 9.487 > 0). PASS.
+  [lam=0.500, eps=0.25] eq_res=6.9e-16
+    Analytical: Quenched=-0.247214 (<0), Causal=-0.000000
+    Numerical:  Quenched=-0.246210 [A1=+0.24696, A2=(-0.49336,-0.49336), A3=(+0.24678,+0.24678)]
+    Numerical:  Causal  =+0.000347 [A1=+0.24693, A2=(-0.49336,+0.00000), A3=(+0.24678,+0.00000)]
+  [lam=0.735, eps=0.25] eq_res=9.3e-16
+    Analytical: Quenched=-0.298164 (<0), Causal=+0.118020
+    Numerical:  Quenched=-0.251017 [A1=+0.51005, A2=(-1.07880,-1.07880), A3=(+0.69827,+0.69827)]
+    Numerical:  Causal  =+0.126966 [A1=+0.50750, A2=(-1.07880,+0.00000), A3=(+0.69827,+0.00000)]
+  -> Module 1 PASSED: Causal Theta(t-t') yields (2*lam - 1) vs Quenched/SBR 2*(lam - 1).
+
+==============================================================================
+MODULE 2: Exact Covariance-Variation Identity, Factorial Divergence & Fig. 12 IR Suppression
+==============================================================================
+  [Check 2a] Exact identity d/dC [[F_u]]_C = [[d^2 F_u/(du+du-)]]_C verified to <1e-14 (n=1..8).
+             Successive term ratios |t_n/t_{n-1}|: [0.06, 0.168, 0.286, 0.408, 0.532, 0.657, 0.783] (strictly growing -> (2n-1)!!).
+  [Check 2b] 2-loop Fig. 12 dressed-noise diagram vs 2-loop SBR (0D F2 model):
+    eps=1e-01: F_Fig12(num/th)=1.003237, F_Fig12/F_SBR^(4)=-3.08940e-02 (theory=-3.08883e-02, ratio/sqrt(eps)=-0.09770)
+    eps=1e-02: F_Fig12(num/th)=1.004904, F_Fig12/F_SBR^(4)=-1.20702e-02 (theory=-1.20665e-02, ratio/sqrt(eps)=-0.12070)
+    eps=1e-03: F_Fig12(num/th)=1.008245, F_Fig12/F_SBR^(4)=-4.08730e-03 (theory=-4.08514e-03, ratio/sqrt(eps)=-0.12925)
+    eps=1e-04: F_Fig12(num/th)=1.014498, F_Fig12/F_SBR^(4)=-1.32128e-03 (theory=-1.32007e-03, ratio/sqrt(eps)=-0.13213)
+  -> Module 2 PASSED: Exact covariance-variation identity, factorial growth & O(eps^{1/2}) IR suppression confirmed.
+
+==============================================================================
+MODULE 3: Pure-SBR 1-Loop Dynamical Ward Identity & Fisher (1978) / Parisi-Sourlas Check
+==============================================================================
+  [Check 3a] Pure-SBR 1-loop Ward identity max|B^(2)[g] - 12(1-lam)^2(C[g,g]-lam g^2)| = 5.103e-07. PASS.
+  [Check 3b] Feynman integral = -0.50000000 (-1/2); Z_raw=1+12(1-l)^2 I4, Gamma_eff/G=1-10(1-l)^2 I4, Ds2_eff/Ds2=1-22(1-l)^2 I4.
+             RG-invariant Ginzburg shift = +18(1-l)^2 I4 = (9/2) g_3^2 I4; Yang-Lee Fisher eta/eps = -0.11111111 (-1/9 exact). PASS.
+
+==============================================================================
+MODULE 4: Microscopic 2-Site Self-Consistent F12 Model & Pure Cubic O(I_3) Formulas
+==============================================================================
+  [Check 4a] Non-perturbative 2-site (lam=0.735, gamma=0.02, alpha=1e-5):
+             v_c_ren=1.000244, Z=1.291006, lam_eff=0.757513 (naive static lam=0.686948 FAILS!), kappa_SC=+2.1551e-04.
+             Exact static identity |(1/2)d^2E0/dFp^2 - (C_conv-C_loc)| = 1.49e-07. PASS.
+  [Check 4b] Exact 1-loop 2-site F12 asymptotics: dC_conv/I3=-12(2-l), dC_loc/I3=-12l, dlam/I3=+12l(1-l):
+    lam=0.500: dCc/I3=-18.0132 (pred -18.00), dCl/I3=-6.0064 (pred -6.00), dlam/I3=+3.0002 (pred +3.0000), kappa/pred=0.99960
+    lam=0.600: dCc/I3=-16.7430 (pred -16.80), dCl/I3=-7.1658 (pred -7.20), dlam/I3=+2.8800 (pred +2.8800), kappa/pred=0.99938
+    lam=0.735: dCc/I3=-15.1806 (pred -15.18), dCl/I3=-8.8209 (pred -8.82), dlam/I3=+2.3368 (pred +2.3373), kappa/pred=0.99833
+    lam=0.850: dCc/I3=-13.7789 (pred -13.80), dCl/I3=-10.1832 (pred -10.20), dlam/I3=+1.5288 (pred +1.5300), kappa/pred=0.99346
+  [Check 4c] Pure cubic MCT vertex +zeta_3 C[g,g^2] exact formulas:
+    lam=0.500: dCc/I3=-2.0020 (pred -2.0000), dCl/I3=+0.9998 (pred +1.0000), dlam/I3=+2.0008 (pred +2.0000)
+    lam=0.735: dCc/I3=-1.5614 (pred -1.5582), dCl/I3=+0.7806 (pred +0.7791), dlam/I3=+1.9282 (pred +1.9244)
+    lam=0.850: dCc/I3=-1.0273 (pred -1.0200), dCl/I3=+0.5136 (pred +0.5100), dlam/I3=+1.3868 (pred +1.3770)
+  -> Module 4 PASSED.
+
+==============================================================================
+MODULE 5: Dimensional Crossover d = 6 of the McKean-Vlasov Operator kappa_SC * [[g_s]]
+==============================================================================
+  d=3: kappa_UV/g_* at Ds2=(1e-2, 1e-4, 1e-6) = (2.46e-02, 1.56e-03, 9.81e-05) | slope=+0.6000 (pred +0.6000) -> SBR retained (subleading)
+  d=4: kappa_UV/g_* at Ds2=(1e-2, 1e-4, 1e-6) = (5.94e-03, 5.94e-04, 5.94e-05) | slope=+0.5000 (pred +0.5000) -> SBR retained (subleading)
+  d=5: kappa_UV/g_* at Ds2=(1e-2, 1e-4, 1e-6) = (9.27e-04, 2.00e-04, 4.30e-05) | slope=+0.3333 (pred +0.3333) -> SBR retained (subleading)
+  d=6: kappa_UV/g_* at Ds2=(1e-2, 1e-4, 1e-6) = (5.32e-05, 5.32e-05, 5.32e-05) | slope=-0.0000 (pred +0.0000) -> MARGINAL
+  d=7: kappa_UV/g_* at Ds2=(1e-2, 1e-4, 1e-6) = (5.63e-08, 5.63e-06, 5.63e-04) | slope=-1.0000 (pred -1.0000) -> SBR DESTROYED (divergent!)
+  -> Module 5 PASSED: Exact breakdown dimension d = 6 verified.
+
+==============================================================================
+MODULE 6: 3D Percus-Yevick Hard Spheres — Baseline Audit & 1-Loop Self-Consistent Couplings
+==============================================================================
+  PY Hard Spheres (phi_c=0.515866763, N=300, dk=0.2, eq_err=9.97e-10):
+    E_0 = 0.99992878, lambda = 0.735987 (pub: 0.735), sigma_0 = 1.544396, g = 2.41861 (Szamel 2013: 2.41)
+    Gamma_raw = 0.096560, xi_0^2 = Gamma_raw/(2g(1-lam)) = 0.075609 (Biroli 2006: 0.072, Szamel 2013: 0.0708)
+    zeta_3 = 0.711200, f_c(0) = 0.432652, S(0) = 0.013308, F_c(0) = 0.005758, H(0)/F_c(0) = 1.090576
+    Eq.(50) audit: mu = -0.011011, Delta_sigma^2(Eq.50) = 6.8781e-07 (Szamel 2013 a^2 F(0) = 4.280e-07 vs 1.02e-6; pub 2512.13092 quotes 4.5e-3)
+
+  Explicit 1-Loop Self-Consistent Wilsonian Renormalizations (d=3, Gamma=0.0708, Lam_UV=7.0):
+    [Published Ds2=4.5e-3] g_*=0.56398, q_*=2.8224:
+      Lam=2.0: dZ=+4.734e-02, dlam_cub=+4.853e-02, dGamma/G=-3.945e-02, dDs2/Ds2=-8.679e-02, kappa_SC=4.677e-03 (kappa/g_*=8.292e-03), dphi_c/phi_c=+2.777e-03
+      Lam=3.0: dZ=+6.156e-03, dlam_cub=+1.356e-02, dGamma/G=-5.130e-03, dDs2/Ds2=-1.129e-02, kappa_SC=2.494e-03 (kappa/g_*=4.423e-03), dphi_c/phi_c=+1.481e-03
+    [Exact Eq.(50) Ds2=6.88e-7] g_*=0.01679, q_*=0.4869:
+      Lam=2.0: dZ=+7.236e-06, dlam_cub=+7.418e-06, dGamma/G=-6.030e-06, dDs2/Ds2=-1.327e-05, kappa_SC=7.148e-07 (kappa/g_*=4.258e-05), dphi_c/phi_c=+4.244e-07
+      Lam=3.0: dZ=+9.409e-07, dlam_cub=+2.073e-06, dGamma/G=-7.841e-07, dDs2/Ds2=-1.725e-06, kappa_SC=3.812e-07 (kappa/g_*=2.271e-05), dphi_c/phi_c=+2.263e-07
+  -> Module 6 PASSED.
+
+==============================================================================
+ALL 6 VERIFICATION MODULES PASSED SUCCESSFULLY in 13.32 s.
+==============================================================================
