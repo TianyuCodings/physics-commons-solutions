@@ -9,8 +9,8 @@ Requirements satisfied:
   - 100% offline (zero network calls, zero external workspace file dependencies)
   - Runtime < 30 seconds
   - Embeds compact verified primary datasets with exact source provenance
-  - Reproduces every numerical claim, benchmark, audit, and statistical metric
-    in SOLUTION.md and verifies all claims via explicit assertions.
+  - Reproduces every numerical claim, benchmark, audit, Stokes RT calculation,
+    and statistical metric in SOLUTION.md and CHANGES.md via explicit assertions.
 """
 
 import math
@@ -49,7 +49,7 @@ CHANYSHEV_2022_MA = [
 ]
 
 # 2. Global 56-segment subduction catalog (Syracuse et al. 2010 PEPI Table 2 /
-#    van Keken et al. 2011 JGR / van Keken & Wilson 2023 Zenodo doi:10.5281/zenodo.14854311).
+#    van Keken & Wilson 2023 Zenodo doi:10.5281/zenodo.14854311, Table2_Syracuse2010_updated.pdf).
 #    Columns: (id, name, goes_zone, dip_deg, Vc_mm_yr, Age_Ma, vz_km_Myr, Phi_km, upper_plate)
 SLABS_56 = [
     (9,  "Colombia/Ecuador",   "COL", 35.5,  60.0,  15.0,  34.9,   520, "C"),
@@ -155,19 +155,19 @@ DP_DZ = RHO_660 * G_660 * 1.0e-6  # 0.040 GPa/km
 ALPHA_MTZ = 2.7e-5           # K^-1 (Ballmer 2015: 3.0e-5 UM -> 2.5e-5 at 660 km)
 
 # Published phase & compositional density jumps:
-DRHO_PS_OL = 350.0           # kg/m^3 (100% ol; Agrusta 2017/2018 Table 1)
-DRHO_PS_PYR = 220.0          # kg/m^3 (pyrolite ~60% ol; SLB2011 / Goes 2017)
+DRHO_PS_OL = 350.0           # kg/m^3 (100% ol; Goes 2017; Agrusta 2017/2018)
+DRHO_PS_PYR = 220.0          # kg/m^3 (pyrolite ~60% ol; Goes 2017)
 DRHO_PS_HZ = 275.0           # kg/m^3 (harzburgite ~78.5% ol: 0.785 * 350 = 275)
 DRHO_AB_OL_FRAC = 0.60       # Chanyshev 2022: 40% RAP, 60% AB
 DRHO_AB_OPX_HZ = 57.0        # kg/m^3 (~22 vol% MgSiO3 opx->ak->brg in hz)
-# Ballmer 2015 (after Xu et al. 2008): pyrolite = 0.20 basalt + 0.80 harzburgite
+# Ballmer 2015 Methods (after Xu et al. 2008): pyrolite = 0.20 basalt + 0.80 harzburgite
 DRHO_BAS_MTZ, DRHO_HZ_MTZ = +88.0, -22.0
 DRHO_BAS_660_720, DRHO_HZ_660_720 = -281.6, +70.4
 DRHO_BAS_LM, DRHO_HZ_LM = +101.2, -25.3
 L_PGT_EQ = 60.0              # km (660-720 km equilibrium garnetite buoyancy window)
 
 # ==============================================================================
-# SECTION 1: PHASE BOUNDARIES & BENCHMARKS
+# SECTION 1: SHI ET AL. (2026) BENCHMARK & MASS-CONSERVATION IDENTITY
 # ==============================================================================
 print("=" * 78)
 print("SECTION 1: SHI ET AL. (2026) BENCHMARK & MASS-CONSERVATION IDENTITY")
@@ -188,13 +188,9 @@ print(f"  Dry R0=27.5% equivalent phase depression: dz_dry = {dz_dry_equiv_shi:.
 assert abs(dR_10km_shi - 0.700) < 0.02, "Failed Shi et al. (2026) 10-km benchmark!"
 
 # 1B. Algebraic mass-conservation cancellation in 660-720 km window
-# For any f_pyr = 0.20 mechanical mixture (pyrolite = 0.20 bas + 0.80 hz):
-# 0.20 * drho_bas + 0.80 * drho_hz == 0 identically at every depth!
 assert abs(0.20 * DRHO_BAS_MTZ + 0.80 * DRHO_HZ_MTZ) < 1e-12
 assert abs(0.20 * DRHO_BAS_660_720 + 0.80 * DRHO_HZ_660_720) < 1e-12
 assert abs(0.20 * DRHO_BAS_LM + 0.80 * DRHO_HZ_LM) < 1e-12
-# Therefore I_comp,660-720 = 60 km * 281.6 kg/m^3 * (h_bas - 0.25 * h_hz)
-#                          = 60 km * 352.0 kg/m^3 * (h_bas + h_hz) * (f_slab - 0.20):
 for lbl, hb, hhz in [
     ("Exact 20/80 oceanic lithosphere (7 km bas + 28 km hz)", 7.0, 28.0),
     ("Zhu 2026 layering (7 km bas + 30 km hz)",               7.0, 30.0),
@@ -209,12 +205,13 @@ for lbl, hb, hhz in [
     assert abs(I_dir - I_alg) < 1e-9 and abs(I_dir - I_f) < 1e-9
     print(f"  {lbl:55s}: f={f_slab:.2f}, h_b-0.25*h_hz={hb-0.25*hhz:+6.2f} km -> I_comp={I_alg:+9.0f} kg/m^3*km^2")
 
-# 1C. Phase boundary models (Chanyshev 2022 MA data verification + Dong 2025 + Ishii 2026)
+# ==============================================================================
+# SECTION 2: DRY POST-SPINEL BOUNDARY AUDIT (CHANYSHEV 2022, DONG 2025, ISHII 2026)
+# ==============================================================================
 print("\n" + "=" * 78)
 print("SECTION 2: DRY POST-SPINEL BOUNDARY AUDIT (CHANYSHEV 2022, DONG 2025, ISHII 2026)")
 print("=" * 78)
 
-# Fit linear vs quadratic boundary directly to embedded n=46 Chanyshev (2022) MA brackets:
 T_ch = np.array([p[0] for p in CHANYSHEV_2022_MA])
 P_ch = np.array([p[1] for p in CHANYSHEV_2022_MA])
 y_ch = np.array([1 if p[2] == 2 else 0 for p in CHANYSHEV_2022_MA])
@@ -247,10 +244,6 @@ assert mis_lin == 4 and mis_quad == 0
 # gamma(1600 K) = 0.0, gamma(1900 K) = -1.7, gamma(2150 K) = -4.1 MPa/K
 a1_d, a2_d = np.linalg.solve(np.array([[300.0, 300.0**2], [550.0, 550.0**2]]), np.array([-1.7, -4.1]))
 
-def gamma_RBP_dong(T_K):
-    dT = np.maximum(0.0, np.asarray(T_K, float) - 1600.0)
-    return a1_d * dT + a2_d * dT**2
-
 def dP_RBP_dong(T_K, T_ref=T_AMB_660):
     def antideriv(T):
         dT = np.maximum(0.0, np.asarray(T, float) - 1600.0)
@@ -258,7 +251,6 @@ def dP_RBP_dong(T_K, T_ref=T_AMB_660):
     return np.maximum(0.0, antideriv(T_K) - antideriv(T_ref))
 
 def dP_RBP_chanyshev(T_K, T_ref=T_AMB_660):
-    # Piecewise linear gamma: -0.1 MPa/K for T<=1700 K, linear to -0.9 MPa/K at 2000 K
     def antideriv(T):
         Ta = np.asarray(T, float)
         dT_lo = Ta - 1700.0
@@ -278,10 +270,10 @@ assert abs(dP_max_dong - 0.131) < 0.002
 assert abs(dP_max_ch - 0.109) < 0.002
 
 # ==============================================================================
-# SECTION 3: 56-SLAB GLOBAL PHASE-BUOYANCY AUDIT & DHMS-NAM THERMAL RELAY
+# SECTION 3: 56-SLAB GLOBAL PHASE-BUOYANCY AUDIT & HORIZONTAL-SLAB SUPPORT BUDGET
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 3: PILLAR 1 - 56-SLAB CONDUCTIVE AUDIT & DHMS-NAM THERMAL RELAY")
+print("SECTION 3A: 56-SLAB GLOBAL PHASE-BUOYANCY AUDIT (CONSISTENT COMP_660_720)")
 print("=" * 78)
 
 Y_GRID = np.arange(-120.0, 260.0, 1.0)
@@ -289,7 +281,6 @@ YP_GRID = np.arange(-250.0, 450.0, 0.5)
 DY_P = 0.5
 ADIAB_660 = 1.0 + G_ADIAB * 660.0 / T_POT_MANTLE  # 1.16783
 
-# Cache thermal profiles so all 56-slab evaluations run in < 2 seconds
 _PROF_CACHE = {}
 
 def slab_profile(A_Myr, vz_km_Myr, t_stag_Myr=0.0, L_plate_km=125.0):
@@ -323,7 +314,7 @@ def slab_profile(A_Myr, vz_km_Myr, t_stag_Myr=0.0, L_plate_km=125.0):
 def f_dhms_hz(T_K):
     # Zhu et al. (July 3, 2026, Nat. Commun. 17:8291):
     # sPhB sequesters H2O below 900 C (1173 K), progressively hydrates Rw across 1173-1473 K
-    # (peak ~1.6-2.0 wt% at 1473-1573 K near sPhB disappearance), dropping to ~40% in fluid/melt above 1573 K.
+    # (peak at 1473-1573 K near sPhB disappearance), dropping to ~40% in fluid/melt above 1573 K.
     Ta = np.asarray(T_K, float)
     return np.where(Ta <= 1173.0, 0.0,
            np.where(Ta <= 1473.0, (Ta - 1173.0) / 300.0,
@@ -366,8 +357,6 @@ def eval_slab(A_Myr, vz_km_Myr, t_stag_Myr=0.0, rbp_model="dong",
         dz_ab_raw = np.zeros_like(T_real)
         drho_ab = np.zeros_like(T_real)
 
-    # Shi et al. (2026) / Litasov et al. (2006) hydrous RBP depression:
-    # 2.0 wt% H2O -> 30 km at 1000 K, 15 km at 1473 K (linear in w and T)
     dz_2wt_T = np.clip(30.0 - 15.0 * (T_real - 1000.0) / 473.0, 5.0, 35.0)
     if w_H2O_wt > 0.0:
         if dhms_partition:
@@ -391,34 +380,63 @@ def eval_slab(A_Myr, vz_km_Myr, t_stag_Myr=0.0, rbp_model="dong",
     return {"T_core": float(T_real.min()), "g_rbp": g_rbp, "g_ab": g_ab,
             "g_h2o": g_h2o, "g_comp": g_comp, "g_tot": g_tot}
 
-# 3A. 56-slab audit table
-configs = [
+# 3A. 56-slab audit table (rows (4)-(10) ALL computed consistently with include_comp_660_720=True!)
+configs_primary = [
     ("(1) Dry RBP only (Dong 2025)",                    dict(rbp_model="dong",      include_AB=False, include_comp_660_720=False, w_H2O_wt=0.0)),
     ("(2) Dry RBP only (Chanyshev 2022 MA)",            dict(rbp_model="chanyshev", include_AB=False, include_comp_660_720=False, w_H2O_wt=0.0)),
     ("(3) Dry RBP only (Ishii 2026 pyr)",               dict(rbp_model="ishii",     include_AB=False, include_comp_660_720=False, w_H2O_wt=0.0)),
-    ("(4) Dry Dong RBP + ol-AB (unseg 7+30 km)",        dict(rbp_model="dong",      include_AB=True,  include_opx_AB=False, w_H2O_wt=0.0)),
-    ("(5) Dry Dong RBP + ol+opx AB (unseg 7+30 km)",    dict(rbp_model="dong",      include_AB=True,  include_opx_AB=True,  w_H2O_wt=0.0)),
-    ("(6) Dry + Plateau crust (20 km bas + 30 km hz)",  dict(rbp_model="dong",      include_AB=True,  h_bas_km=20.0, h_hz_km=30.0, w_H2O_wt=0.0)),
-    ("(7) + DHMS-part 1.0 wt% H2O (t=0, 7+30 km)",      dict(rbp_model="dong",      include_AB=True,  w_H2O_wt=1.0, dhms_partition=True)),
-    ("(8) + DHMS-part 2.0 wt% H2O (t=0, 7+30 km)",      dict(rbp_model="dong",      include_AB=True,  w_H2O_wt=2.0, dhms_partition=True)),
-    ("(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)",   dict(rbp_model="dong",      include_AB=True,  h_hz_km=53.0, include_comp_660_720=False, w_H2O_wt=2.0, dhms_partition=True)),
-    ("(10) + Uniform  2.0 wt% H2O (Shi, 7+30 km)",      dict(rbp_model="dong",      include_AB=True,  w_H2O_wt=2.0, dhms_partition=False)),
+    ("(4) Dry Dong RBP + ol-AB (unseg 7+30 km)",        dict(rbp_model="dong",      include_AB=True,  include_opx_AB=False, include_comp_660_720=True, w_H2O_wt=0.0)),
+    ("(5) Dry Dong RBP + ol+opx AB (unseg 7+30 km)",    dict(rbp_model="dong",      include_AB=True,  include_opx_AB=True,  include_comp_660_720=True, w_H2O_wt=0.0)),
+    ("(6) Dry + Plateau crust (20 km bas + 30 km hz)",  dict(rbp_model="dong",      include_AB=True,  h_bas_km=20.0, h_hz_km=30.0, include_comp_660_720=True, w_H2O_wt=0.0)),
+    ("(7) + DHMS-part 1.0 wt% H2O (t=0, 7+30 km)",      dict(rbp_model="dong",      include_AB=True,  include_comp_660_720=True, w_H2O_wt=1.0, dhms_partition=True)),
+    ("(8) + DHMS-part 2.0 wt% H2O (t=0, 7+30 km)",      dict(rbp_model="dong",      include_AB=True,  include_comp_660_720=True, w_H2O_wt=2.0, dhms_partition=True)),
+    ("(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)",   dict(rbp_model="dong",      include_AB=True,  h_hz_km=53.0, include_comp_660_720=True, w_H2O_wt=2.0, dhms_partition=True)),
+    ("(10) + Uniform  2.0 wt% H2O (Shi, 7+30 km)",      dict(rbp_model="dong",      include_AB=True,  include_comp_660_720=True, w_H2O_wt=2.0, dhms_partition=False)),
 ]
 audit_counts = {}
-for lbl, kw in configs:
+print("Primary Table 1 (rows 4-10 all include_comp_660_720=True consistently):")
+for lbl, kw in configs_primary:
     arr = [eval_slab(s[5], s[6], **kw) for s in SLABS_56]
     g = np.array([x["g_tot"] for x in arr])
     n11, n13 = int(np.sum(g <= -1.1)), int(np.sum(g <= -1.3))
     audit_counts[lbl] = (float(g.min()), float(g.max()), float(np.median(g)), n11, n13)
     print(f"  {lbl:48s} | g: [{g.min():+.2f}, {g.max():+.2f}] (med {np.median(g):+.2f}) | <=-1.1: {n11:2d}/56 | <=-1.3: {n13:2d}/56")
 
-# Assert Dry RBP insufficiency across all 3 models & all 3 thermal plate models:
+# Transparent companion sensitivity: phase-buoyancy only (include_comp_660_720=False) across ALL layered rows (4)-(10)
+print("\nCompositional 660-720 km sensitivity (phase-buoyancy only, include_comp_660_720=False, rows 4-10):")
+audit_nocomp = {}
+for lbl, kw in configs_primary[3:]:
+    kw_off = dict(kw, include_comp_660_720=False)
+    arr_on = [eval_slab(s[5], s[6], **kw) for s in SLABS_56]
+    arr_off = [eval_slab(s[5], s[6], **kw_off) for s in SLABS_56]
+    g_off = np.array([x["g_tot"] for x in arr_off])
+    gc_med = float(np.median([x["g_comp"] for x in arr_on]))
+    n11, n13 = int(np.sum(g_off <= -1.1)), int(np.sum(g_off <= -1.3))
+    audit_nocomp[lbl] = (float(g_off.min()), float(g_off.max()), float(np.median(g_off)), n11, n13, gc_med)
+    print(f"  {lbl:48s} | comp=OFF: [{g_off.min():+.2f}, {g_off.max():+.2f}] (med {np.median(g_off):+.2f}, med_gc={gc_med:+.2f}) | <=-1.1: {n11:2d}/56 | <=-1.3: {n13:2d}/56")
+
+# Also check Shen 2026 exact 7+53+40 km layering (h_lh_km=40.0):
+arr_9_shen = [eval_slab(s[5], s[6], rbp_model="dong", include_AB=True, h_hz_km=53.0, h_lh_km=40.0,
+                        include_comp_660_720=True, w_H2O_wt=2.0, dhms_partition=True) for s in SLABS_56]
+g9s = np.array([x["g_tot"] for x in arr_9_shen])
+print(f"  Check (9) with Shen 2026 h_lh=40 km (7+53+40):   | g: [{g9s.min():+.2f}, {g9s.max():+.2f}] (med {np.median(g9s):+.2f}) | <=-1.1: {int(np.sum(g9s<=-1.1)):2d}/56 | <=-1.3: {int(np.sum(g9s<=-1.3)):2d}/56")
+
+# Assert Request 1 corrected values & consistency:
 assert audit_counts["(1) Dry RBP only (Dong 2025)"][3] == 0
 assert audit_counts["(2) Dry RBP only (Chanyshev 2022 MA)"][3] == 0
 assert audit_counts["(3) Dry RBP only (Ishii 2026 pyr)"][3] == 0
 assert audit_counts["(4) Dry Dong RBP + ol-AB (unseg 7+30 km)"][3] == 2
 assert audit_counts["(4) Dry Dong RBP + ol-AB (unseg 7+30 km)"][4] == 1
 assert audit_counts["(5) Dry Dong RBP + ol+opx AB (unseg 7+30 km)"][3] == 13
+assert audit_counts["(6) Dry + Plateau crust (20 km bas + 30 km hz)"][3] == 38
+assert audit_counts["(8) + DHMS-part 2.0 wt% H2O (t=0, 7+30 km)"][3] == 17
+assert audit_counts["(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)"][3] == 2
+assert audit_counts["(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)"][4] == 1
+assert abs(audit_counts["(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)"][2] - (-0.76)) < 0.01
+assert audit_nocomp["(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)"][3] == 25
+assert audit_nocomp["(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)"][4] == 10
+assert abs(audit_nocomp["(9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)"][2] - (-1.05)) < 0.01
+assert int(np.sum(g9s <= -1.1)) == 2 and int(np.sum(g9s <= -1.3)) == 1
 
 print("\nPlate-model sensitivity (56 slabs):")
 for L_lbl, L_val, expected_cold in [("Plate L=95 km", 95.0, 36), ("Plate L=125 km", 125.0, 38), ("Half-space cooling", None, 39)]:
@@ -431,53 +449,273 @@ for L_lbl, L_val, expected_cold in [("Plate L=95 km", 95.0, 36), ("Plate L=125 k
     assert np.sum(g_r <= -1.1) == 0
     assert n_cold == expected_cold
 
-# 3B. Pillar 1B: Horizontal-slab DHMS-NAM Thermal-Evolution Relay (Honshu A=130 Ma, vz=48.3 km/Myr)
-print("\nHorizontal Stagnant Slab Thermal-Evolution Relay (C Honshu: A=130 Ma, vz=48.3 km/Myr):")
-print(f"  {'t_stag':>6s} {'T_hz(K)':>7s} {'W_100':>7s} | {'dz_RBP':>6s} {'dz_AB_ph':>8s} {'dz_AB_eq':>8s} {'dz_H2O(1%)':>10s} {'dz_H2O(2%)':>10s} | {'R_dry%':>7s} {'R_w1%':>7s} {'R_w2%':>7s}")
-relay_table = {}
+# ==============================================================================
+# SECTION 3B & 3C: HORIZONTAL-SLAB BUOYANCY DEFICIT AUDIT & DYNAMIC SUPPORT
+# ==============================================================================
+print("\n" + "=" * 78)
+print("SECTION 3B: HORIZONTAL-SLAB DHMS-NAM BUOYANCY BUDGET & DEFICIT VS SHI (2026)")
+print("=" * 78)
+
 in_100 = (Y_GRID >= 0.0) & (Y_GRID <= 100.0)
 is_bas7 = (Y_GRID >= 0.0) & (Y_GRID < 7.0)
 is_hz30 = (Y_GRID >= 7.0) & (Y_GRID < 37.0)
+is_lh50 = (Y_GRID >= 37.0) & (Y_GRID < 87.0)
 comp_mtz = np.where(is_bas7, DRHO_BAS_MTZ, np.where(is_hz30, DRHO_HZ_MTZ, 0.0))
+comp_mtz_purehz = np.where(in_100, DRHO_HZ_MTZ, 0.0)
 
-for ts in [0, 10, 20, 30, 40, 60, 80, 100]:
-    _, T_real, dT = slab_profile(130.0, 48.3, t_stag_Myr=ts, L_plate_km=125.0)
-    W_100 = float(np.trapezoid((RHO_660 * ALPHA_MTZ * dT + comp_mtz)[in_100], Y_GRID[in_100]))
+def honshu_horiz_state(ts_Myr, A_Myr=130.0, vz_km_Myr=48.3):
+    _, T_real, dT = slab_profile(A_Myr, vz_km_Myr, t_stag_Myr=float(ts_Myr), L_plate_km=125.0)
+    W_th = float(np.trapezoid((RHO_660 * ALPHA_MTZ * dT)[in_100], Y_GRID[in_100]))
+    W_comp_3l = float(np.trapezoid(comp_mtz[in_100], Y_GRID[in_100]))
+    W_100 = W_th + W_comp_3l
+    W_phz = W_th + float(np.trapezoid(comp_mtz_purehz[in_100], Y_GRID[in_100]))
     T_hz = float(np.mean(T_real[is_hz30]))
+    T_lh = float(np.mean(T_real[is_lh50]))
+    dT_hz = T_AMB_660 - T_hz
     dz_rbp = float(dP_RBP_dong(T_hz) / DP_DZ)
     dz_ab_ph = float(dP_AB_chanyshev(T_hz) / DP_DZ)
     dz_ab_eq = DRHO_AB_OL_FRAC * dz_ab_ph
     dz_2wt_T = float(np.clip(30.0 - 15.0 * (T_hz - 1000.0) / 473.0, 5.0, 35.0))
     fh = float(f_dhms_hz(T_hz))
-    dz_w1 = (1.0 * fh / 2.0) * dz_2wt_T
-    dz_w2 = (2.0 * fh / 2.0) * dz_2wt_T
-    R_dry  = DRHO_PS_HZ * (dz_rbp + dz_ab_eq) / W_100
-    R_w1   = DRHO_PS_HZ * (dz_rbp + dz_ab_eq + dz_w1) / W_100
-    R_w2   = DRHO_PS_HZ * (dz_rbp + dz_ab_eq + dz_w2) / W_100
-    relay_table[ts] = (T_hz, W_100, dz_rbp, dz_ab_ph, dz_ab_eq, dz_w1, dz_w2, R_dry, R_w1, R_w2)
-    print(f"  {ts:6d} {T_hz:7.1f} {W_100:7.1f} | {dz_rbp:6.2f} {dz_ab_ph:8.2f} {dz_ab_eq:8.2f} {dz_w1:10.2f} {dz_w2:10.2f} | {R_dry*100:6.1f}% {R_w1*100:6.1f}% {R_w2*100:6.1f}%")
+    dz_w1 = 0.5 * fh * dz_2wt_T
+    dz_w2 = 1.0 * fh * dz_2wt_T
+    B_dry = DRHO_PS_HZ * (dz_rbp + dz_ab_eq)
+    B_w1  = DRHO_PS_HZ * (dz_rbp + dz_ab_eq + dz_w1)
+    B_w2  = DRHO_PS_HZ * (dz_rbp + dz_ab_eq + dz_w2)
+    B_noDHMS2 = DRHO_PS_HZ * (dz_rbp + dz_ab_eq + dz_2wt_T)
+    B_w2_opx  = B_w2 + DRHO_AB_OPX_HZ * dz_ab_ph
+    # Agrusta et al. (2017) critical mobile-trench Clapeyron slope gamma_pyr = -1.1, -1.2, -1.3 MPa/K:
+    B_agr11 = DRHO_PS_PYR * (1.1e-3 * dT_hz / DP_DZ)
+    B_agr12 = DRHO_PS_PYR * (1.2e-3 * dT_hz / DP_DZ)
+    B_agr13 = DRHO_PS_PYR * (1.3e-3 * dT_hz / DP_DZ)
+    # Lherzolite base cut (660 cuts lower lherzolite layer, 2 wt%):
+    dz_rbp_lh = float(dP_RBP_dong(T_lh) / DP_DZ)
+    dz_ab_lh  = DRHO_AB_OL_FRAC * float(dP_AB_chanyshev(T_lh) / DP_DZ)
+    dz_2wt_lh = float(np.clip(30.0 - 15.0 * (T_lh - 1000.0) / 473.0, 5.0, 35.0))
+    B_lh2 = DRHO_PS_PYR * (dz_rbp_lh + dz_ab_lh + float(f_dhms_lh(T_lh)) * dz_2wt_lh)
+    # Faster (lherzolite-temperature) sPhB dehydration inside harzburgite:
+    B_fast2 = DRHO_PS_HZ * (dz_rbp + dz_ab_eq + float(f_dhms_lh(T_hz)) * dz_2wt_T)
+    return {
+        "T_hz": T_hz, "T_lh": T_lh, "W_th": W_th, "W_comp": W_comp_3l, "W_100": W_100, "W_phz": W_phz,
+        "dz_rbp": dz_rbp, "dz_ab_ph": dz_ab_ph, "dz_ab_eq": dz_ab_eq, "dz_w1": dz_w1, "dz_w2": dz_w2,
+        "B_dry": B_dry, "B_w1": B_w1, "B_w2": B_w2, "B_agr12": B_agr12,
+        "R_dry": B_dry / W_100, "R_w1": B_w1 / W_100, "R_w2": B_w2 / W_100,
+        "R_noDHMS2": B_noDHMS2 / W_100, "R_phz_w1": B_w1 / W_phz, "R_phz_w2": B_w2 / W_phz,
+        "R_agr11": B_agr11 / W_100, "R_agr12": B_agr12 / W_100, "R_agr13": B_agr13 / W_100,
+        "R_w2_opx": B_w2_opx / W_100, "R_lh2": B_lh2 / W_100, "R_fast2": B_fast2 / W_100,
+        "def_dry_MPa": 0.01 * max(0.0, W_100 - B_dry),
+        "def_w1_MPa":  0.01 * max(0.0, W_100 - B_w1),
+        "def_w2_MPa":  0.01 * max(0.0, W_100 - B_w2),
+        "def_agr12_MPa": 0.01 * max(0.0, W_100 - B_agr12),
+    }
 
-# Assert key relay landmarks:
-assert relay_table[0][7] > 1.15 and relay_table[0][6] == 0.0   # At t=0: dry AB supports >115%, DHMS locks H2O (dz_H2O=0)
-assert relay_table[30][4] == 0.0 and relay_table[30][7] < 0.17 # By 30 Myr: AB extinct, R_dry collapses to 16.1%
-assert 0.49 < relay_table[30][9] < 0.52                        # Wet 2% relay trough = 50.5% at 30 Myr
-assert 0.89 < relay_table[60][9] < 0.91                        # Rebound to 89.8% at 60 Myr
-assert relay_table[80][9] > 1.05                               # >100% neutral buoyancy by 80 Myr (108.0%)
+print("Table 2: Horizontal Stagnant Slab Buoyancy Evolution & Deficit (C Honshu: A=130 Ma, vz=48.3 km/Myr):")
+print(f"  {'t':>3s} {'Thz':>6s} {'W100':>6s} | {'dzRBP':>5s} {'dzAB(eq)':>11s} {'dzH2O(1/2%)':>12s} | "
+      f"{'R_dry':>6s} {'R_w1':>6s} {'R_w2':>6s} {'R_Agr12':>7s} | {'Def1/2(MPa)':>11s}")
+relay_table = {}
+for ts in [0, 10, 20, 30, 40, 60, 80, 100]:
+    st = honshu_horiz_state(ts)
+    relay_table[ts] = st
+    print(f"  {ts:3d} {st['T_hz']:6.1f} {st['W_100']:6.1f} | {st['dz_rbp']:5.2f} "
+          f"{st['dz_ab_ph']:5.2f}({st['dz_ab_eq']:5.2f}) {st['dz_w1']:5.2f}/{st['dz_w2']:5.2f} | "
+          f"{st['R_dry']*100:5.1f}% {st['R_w1']*100:5.1f}% {st['R_w2']*100:5.1f}% {st['R_agr12']*100:6.1f}% | "
+          f"{st['def_w1_MPa']:5.1f}/{st['def_w2_MPa']:5.1f}")
 
-# Also check vertical-entry effective Clapeyron slope relay (Honshu):
+# Exact static-balance crossover times for Honshu at 2 wt% H2O:
+t_cross_975 = optimize.brentq(lambda t: honshu_horiz_state(t)["R_w2"] - 0.975, 40.0, 90.0)
+t_cross_100 = optimize.brentq(lambda t: honshu_horiz_state(t)["R_w2"] - 1.000, 40.0, 90.0)
+print(f"\nHonshu R_w2 static-balance crossover: reaches 97.5% at t = {t_cross_975:.1f} Myr, 100.0% at t = {t_cross_100:.1f} Myr (both > 60 Myr observed limit!)")
+assert 67.0 < t_cross_975 < 69.0 and 70.0 < t_cross_100 < 71.5
+
+# Assert Table 2 numbers & deficit facts:
+assert relay_table[0]["R_dry"] > 1.15 and relay_table[0]["dz_w2"] == 0.0
+assert relay_table[10]["R_w2"] < 0.74
+assert 0.50 < relay_table[30]["R_w2"] < 0.51 and relay_table[30]["R_dry"] < 0.17
+assert 0.89 < relay_table[60]["R_w2"] < 0.91  # Strictly below 97.5% / 100% at 60 Myr!
+assert all(relay_table[ts]["R_w1"] < 0.74 for ts in [10, 20, 30, 40, 60, 80, 100])  # <74% across 10-100 Myr at 1 wt%!
+
+# Decomposition of gap vs Shi et al. (2026) 97.5%:
+print("\nTwo-term decomposition of Honshu gap vs Shi et al. (2026) 97.5%:")
+print(f"  MTZ compositional offset: 3-layer (7 bas + 30 hz + 63 lh) = {relay_table[0]['W_comp']:+.1f} kg/m^3*km vs pure 100-km hz = -2200.0 kg/m^3*km (diff = {relay_table[0]['W_100']-relay_table[0]['W_phz']:+.1f})")
+for ts in [10, 20, 30, 40, 60]:
+    st = relay_table[ts]
+    print(f"  t={ts:2d} Myr: R_w2(3-layer)={st['R_w2']*100:5.1f}% | R_noDHMS(2%)={st['R_noDHMS2']*100:5.1f}% | "
+          f"R_pureHz(w1/w2)={st['R_phz_w1']*100:5.1f}%/{st['R_phz_w2']*100:5.1f}% | R_Agr[-1.1,-1.3]=[{st['R_agr11']*100:4.1f}%,{st['R_agr13']*100:4.1f}%]")
+assert relay_table[30]["R_noDHMS2"] > 1.20
+assert relay_table[30]["R_phz_w2"] < 0.85 and relay_table[30]["R_phz_w1"] < 0.55
+
+# Multi-slab cold-core trough check:
+print("\nMulti-slab cold stagnant slab check (R_w2 at 2 wt% H2O, 3-layer slab):")
+for nm, A_s, vz_s in [("Tonga", 110.0, 136.1), ("C Honshu", 130.0, 48.3), ("S Kurile", 110.0, 56.7),
+                      ("Izu", 135.0, 33.5), ("Calabria", 190.0, 27.8)]:
+    sts = {ts: honshu_horiz_state(ts, A_s, vz_s) for ts in [0, 20, 30, 60]}
+    print(f"  {nm:10s}: t=0 {sts[0]['R_w2']*100:5.1f}% | t=20 {sts[20]['R_w2']*100:5.1f}% | "
+          f"t=30 {sts[30]['R_w2']*100:5.1f}% | t=60 {sts[60]['R_w2']*100:5.1f}%")
+    assert min(sts[20]["R_w2"], sts[30]["R_w2"]) < 0.65 and sts[60]["R_w2"] < 0.96
+
+# Secondary mineralogical/compositional candidates at t = 30 Myr trough:
+st30 = relay_table[30]
+B_seg_10 = 352.0 * (0.75 - 0.20) * 10.0  # 1936 kg/m^3*km
+B_seg_20 = 352.0 * (0.75 - 0.20) * 20.0  # 3872 kg/m^3*km
+dR_seg_10 = B_seg_10 / st30["W_100"]
+dR_seg_20 = B_seg_20 / st30["W_100"]
+print("\nAudit of secondary mineralogical candidates at Honshu 30 Myr trough (W_100=5564.9, R_w2=50.5%):")
+print(f"  (i)  Localized segregated basalt in 660-720 km (f=0.75, h=10-20 km): B={B_seg_10:.0f}-{B_seg_20:.0f} -> dR=+{dR_seg_10*100:.1f}% to +{dR_seg_20*100:.1f}% (local only, f<0.4 elsewhere)")
+print(f"  (ii) Lower-Mg/Si lherzolite sPhB dehydration (1173-1373 K): lh-cut R(0,20,30,60)={relay_table[0]['R_lh2']*100:.1f}%,{relay_table[20]['R_lh2']*100:.1f}%,{st30['R_lh2']*100:.1f}%,{relay_table[60]['R_lh2']*100:.1f}%; fast-hz R(30,60)={st30['R_fast2']*100:.1f}%,{relay_table[60]['R_fast2']*100:.1f}%")
+print(f"  (iii) Opx-AB (+57 kg/m^3): R(0,10,20,30)={relay_table[0]['R_w2_opx']*100:.1f}%,{relay_table[10]['R_w2_opx']*100:.1f}%,{relay_table[20]['R_w2_opx']*100:.1f}%,{st30['R_w2_opx']*100:.1f}% (vanishes by 30 Myr!)")
+print(f"  (iv) Dry MOW (blocking T~998 K, Zhu 2026): extinct before 10 Myr (T_hz={relay_table[10]['T_hz']:.1f} K > 998 K)")
+assert abs(st30["R_w2_opx"] - st30["R_w2"]) < 1e-12
+assert 0.34 < dR_seg_10 < 0.36 and 0.69 < dR_seg_20 < 0.71
+
+# Vertical-entry effective Clapeyron slope relay (Honshu):
 xd0 = eval_slab(130.0, 48.3, t_stag_Myr=0.0, w_H2O_wt=0.0)
 xw0 = eval_slab(130.0, 48.3, t_stag_Myr=0.0, w_H2O_wt=2.0, dhms_partition=True)
 xd60 = eval_slab(130.0, 48.3, t_stag_Myr=60.0, w_H2O_wt=0.0)
 xw60 = eval_slab(130.0, 48.3, t_stag_Myr=60.0, w_H2O_wt=2.0, dhms_partition=True)
 print(f"  Vertical-entry g_eff (Honshu): t=0 dry={xd0['g_tot']:+.2f}, wet2%={xw0['g_tot']:+.2f} (g_H2O={xw0['g_h2o']:+.2f}); "
       f"t=60 Myr dry={xd60['g_tot']:+.2f}, wet2%={xw60['g_tot']:+.2f} (g_H2O={xw60['g_h2o']:+.2f}) MPa/K")
-assert abs(xw0["g_h2o"]) < 0.08 and abs(xw60["g_h2o"]) > 0.38  # >6x ramp-up of hydrous buoyancy
+assert abs(xw0["g_h2o"]) < 0.08 and abs(xw60["g_h2o"]) > 0.38
+
+# 3C. Exact 3-layer finite-mantle 2D incompressible Stokes Rayleigh-Taylor analysis
+print("\n" + "=" * 78)
+print("SECTION 3C: DYNAMIC VISCOUS SUPPORT - EXACT 3-LAYER FINITE-MANTLE 2D STOKES RT")
+print("=" * 78)
+
+def _biharm_derivs(xi, a, b):
+    ep = np.exp(xi - b); em = np.exp(-(xi - a))
+    db = xi - b; da = xi - a
+    w0 = np.array([ep, db*ep, em, da*em])
+    w1 = np.array([ep, (1.0 + db)*ep, -em, (1.0 - da)*em])
+    w2 = np.array([ep, (2.0 + db)*ep, em, (-2.0 + da)*em])
+    w3 = np.array([ep, (3.0 + db)*ep, -em, (3.0 - da)*em])
+    return w0, w1, w2, w3
+
+def rt_finite_mantle_Q(K, r_um, r_s, H_um_over_h=5.6, H_lm_over_h=22.3):
+    """
+    Dimensionless Rayleigh-Taylor growth rate Q(K) = q(K) * 2 * eta_LM / (drho_net * g * h)
+    for a dense horizontal slab (thickness h, viscosity r_s*eta_LM) sandwiched between
+    upper mantle (H_UM, viscosity r_um*eta_LM, free-slip surface) and lower mantle
+    (H_LM, viscosity eta_LM, free-slip CMB), with dimensionless wavenumber K = k*h.
+    """
+    M = np.zeros((12, 12)); B = np.zeros((12, 12))
+    r1, rs, r2 = r_um, r_s, 1.0
+    a_lm, b_lm = -K * H_lm_over_h, 0.0
+    a_s,  b_s  = 0.0, K
+    a_um, b_um = K, K * (1.0 + H_um_over_h)
+    w0, _, w2, _ = _biharm_derivs(a_lm, a_lm, b_lm)
+    M[0, 8:12] = w0; M[1, 8:12] = w2 + w0
+    w0, _, w2, _ = _biharm_derivs(b_um, a_um, b_um)
+    M[2, 0:4] = w0; M[3, 0:4] = w2 + w0
+    s0, s1, s2, s3 = _biharm_derivs(0.0, a_s, b_s)
+    l0, l1, l2, l3 = _biharm_derivs(0.0, a_lm, b_lm)
+    M[4, 4:8] = s0; M[4, 8:12] = -l0
+    M[5, 4:8] = s1; M[5, 8:12] = -l1
+    M[6, 4:8] = rs*(s2 + s0); M[6, 8:12] = -r2*(l2 + l0)
+    M[7, 4:8] = rs*(s3 - 3.0*s1); M[7, 8:12] = -r2*(l3 - 3.0*l1)
+    B[7, 8:12] = l0
+    u0, u1, u2, u3 = _biharm_derivs(K, a_um, b_um)
+    s0, s1, s2, s3 = _biharm_derivs(K, a_s, b_s)
+    M[8, 0:4] = u0; M[8, 4:8] = -s0
+    M[9, 0:4] = u1; M[9, 4:8] = -s1
+    M[10, 0:4] = r1*(u2 + u0); M[10, 4:8] = -rs*(s2 + s0)
+    M[11, 0:4] = -r1*(u3 - 3.0*u1); M[11, 4:8] = rs*(s3 - 3.0*s1)
+    B[11, 0:4] = u0
+    vals = np.linalg.eigvals(np.linalg.solve(M, B))
+    reals = np.real(vals[np.abs(np.imag(vals)) < 1e-8])
+    pos = reals[reals > 0.0]
+    return float(2.0 * np.max(pos) / K) if len(pos) > 0 else 0.0
+
+def rt_Qmax(r_um, r_s):
+    Ks = np.logspace(-2, 0.8, 120)
+    Qs = np.array([rt_finite_mantle_Q(K, r_um, r_s) for K in Ks])
+    idx = int(np.argmax(Qs))
+    res = optimize.minimize_scalar(lambda K: -rt_finite_mantle_Q(K, r_um, r_s),
+                                   bounds=(Ks[max(0, idx - 2)], Ks[min(len(Ks) - 1, idx + 2)]), method="bounded")
+    return float(-res.fun), float(res.x)
+
+# Analytical limit checks for the 3-layer Stokes RT solver:
+q_iso_lim = rt_finite_mantle_Q(0.02, 1.0, 1.0, 500.0, 500.0)
+q_hiK_chk = rt_finite_mantle_Q(10.0, 1.0 / 30.0, 100.0 / 30.0)
+q_hiK_ex  = 1.0 / ((1.0 + 100.0 / 30.0) * 10.0)
+q_lub_ratio = rt_finite_mantle_Q(0.01, 1.0 / 30.0, 100.0 / 30.0) / rt_finite_mantle_Q(0.005, 1.0 / 30.0, 100.0 / 30.0)
+print(f"Stokes RT analytical limit checks:")
+print(f"  Isoviscous infinite medium (K->0): Q={q_iso_lim:.5f} (exact 0.50000)")
+print(f"  Single-interface large-K (K=10):   Q={q_hiK_chk:.6f} (exact {q_hiK_ex:.6f})")
+print(f"  Finite-mantle O(K^2) cutoff ratio: Q(0.01)/Q(0.005)={q_lub_ratio:.3f} (exact 4.000)")
+assert abs(q_iso_lim - 0.5) < 0.005
+assert abs(q_hiK_chk - q_hiK_ex) < 1e-6
+assert abs(q_lub_ratio - 4.0) < 0.05
+
+# Instantaneous e-folding timescales at Honshu 30 Myr trough (def_w2 = 27.56 MPa, R=0 load = 55.65 MPa):
+sig_trough_w2 = st30["def_w2_MPa"] * 1.0e6
+sig_trough_w1 = st30["def_w1_MPa"] * 1.0e6
+sig_trough_R0 = 0.01 * st30["W_100"] * 1.0e6
+print("\nInstantaneous RT e-folding times tau_e at Honshu 30 Myr trough (eta_UM=1e21 Pa s):")
+rt_cases = [
+    ("Nominal (Delta=30, eta_s=100x UM)", 1/30, 100/30, 3.0e22),
+    ("Stiff   (Delta=30, eta_s=300x UM)", 1/30, 300/30, 3.0e22),
+    ("Weak    (Delta=30, eta_s=30x UM)",  1/30,  30/30, 3.0e22),
+    ("Jump 50 (Delta=50, eta_s=100x UM)", 1/50, 100/50, 5.0e22),
+    ("Jump 20 (Delta=20, eta_s=100x UM)", 1/20, 100/20, 2.0e22),
+    ("No jump (Delta=1,  eta_s=100x UM)",  1.0,  100.0, 1.0e21),
+]
+rt_info = {}
+for lbl, r_um, r_s, eta_lm in rt_cases:
+    Qm, Km = rt_Qmax(r_um, r_s)
+    Q1600 = rt_finite_mantle_Q(2.0 * math.pi * 100.0 / 1600.0, r_um, r_s)
+    tau_R0 = (2.0 * eta_lm / (Qm * sig_trough_R0)) / SEC_MYR
+    tau_w1 = (2.0 * eta_lm / (Qm * sig_trough_w1)) / SEC_MYR
+    tau_w2 = (2.0 * eta_lm / (Qm * sig_trough_w2)) / SEC_MYR
+    tau_w2_1600 = (2.0 * eta_lm / (Q1600 * sig_trough_w2)) / SEC_MYR
+    rt_info[lbl] = (Qm, Km, Q1600, tau_R0, tau_w1, tau_w2, tau_w2_1600)
+    print(f"  {lbl:34s} | Qmax={Qm:.4f} (lam={200*math.pi/Km:4.0f} km) | tau_e(R=0,w1,w2)={tau_R0:5.1f},{tau_w1:5.1f},{tau_w2:5.1f} Myr (1600km w2:{tau_w2_1600:5.1f} Myr)")
+
+# Integrated 0-60 Myr cumulative RT growth exponent N_60 = int_0^60 q(t) dt:
+ts_60 = np.linspace(0.0, 60.0, 61)
+Qmax_30, _, Q1600_30, _, _, tau_w2_nom, tau_w2_1600_nom = rt_info["Nominal (Delta=30, eta_s=100x UM)"]
+Qmax_1 = rt_info["No jump (Delta=1,  eta_s=100x UM)"][0]
+assert abs(tau_w2_nom - 102.9) < 1.0 and abs(tau_w2_1600_nom - 138.9) < 1.5
+
+sc_names = ["R=0 (no phase)", "Dry RBP+AB", "DHMS 1 wt% H2O", "DHMS 2 wt% H2O", "Agrusta -1.2 MPa/K"]
+sc_R = {k: [] for k in sc_names}
+sc_sig = {k: [] for k in sc_names}
+for t in ts_60:
+    st = honshu_horiz_state(t)
+    sc_R["R=0 (no phase)"].append(0.0)
+    sc_sig["R=0 (no phase)"].append(0.01 * st["W_100"] * 1.0e6)
+    sc_R["Dry RBP+AB"].append(st["R_dry"])
+    sc_sig["Dry RBP+AB"].append(st["def_dry_MPa"] * 1.0e6)
+    sc_R["DHMS 1 wt% H2O"].append(st["R_w1"])
+    sc_sig["DHMS 1 wt% H2O"].append(st["def_w1_MPa"] * 1.0e6)
+    sc_R["DHMS 2 wt% H2O"].append(st["R_w2"])
+    sc_sig["DHMS 2 wt% H2O"].append(st["def_w2_MPa"] * 1.0e6)
+    sc_R["Agrusta -1.2 MPa/K"].append(st["R_agr12"])
+    sc_sig["Agrusta -1.2 MPa/K"].append(st["def_agr12_MPa"] * 1.0e6)
+
+print("\nTable 2B: Integrated 0-60 Myr Buoyancy Deficit & Linear Stokes RT Growth Exponent N_60:")
+print(f"  {'Scenario':20s} | {'Mean R(10-60)':>13s} | {'Mean Def(MPa)':>13s} | {'N_60(DE=30,Qmax)':>16s} | {'N_60(DE=30,1600km)':>18s} | {'N_60(DE=1,Qmax)':>15s}")
+N60_res = {}
+for k in sc_names:
+    sig_arr = np.array(sc_sig[k])
+    R_arr = np.array(sc_R[k])
+    mR = float(np.mean(R_arr[10:]))
+    mSig = float(np.mean(sig_arr[10:])) / 1.0e6
+    int_sig_dt = float(np.trapezoid(sig_arr, ts_60 * SEC_MYR))
+    n30m = Qmax_30  * int_sig_dt / (2.0 * 3.0e22)
+    n30l = Q1600_30 * int_sig_dt / (2.0 * 3.0e22)
+    n1m  = Qmax_1   * int_sig_dt / (2.0 * 1.0e21)
+    N60_res[k] = (mR, mSig, n30m, n30l, n1m)
+    print(f"  {k:20s} | {mR*100:12.1f}% | {mSig:13.1f} | {n30m:16.2f} | {n30l:18.2f} | {n1m:15.2f}")
+
+assert N60_res["R=0 (no phase)"][2] > 1.15 and N60_res["R=0 (no phase)"][4] > 4.9
+assert abs(N60_res["DHMS 2 wt% H2O"][2] - 0.36) < 0.02 and abs(N60_res["Agrusta -1.2 MPa/K"][2] - 0.38) < 0.02
+assert N60_res["DHMS 1 wt% H2O"][2] > 0.52 and N60_res["DHMS 2 wt% H2O"][4] > 1.45
 
 # ==============================================================================
-# SECTION 4: PILLAR 2 - EXACT COMPOSITE LOWER-MANTLE RHEOLOGY & STRESS CEILINGS
+# SECTION 4: COMPOSITE LOWER-MANTLE RHEOLOGY & STRESS CEILINGS
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 4: PILLAR 2 - DIFFUSIVITY-INDEPENDENT RHEOLOGY & COBLE/PURE-CLIMB BOUNDS")
+print("SECTION 4: DIFFUSIVITY-INDEPENDENT RHEOLOGY & COBLE/PURE-CLIMB BOUNDS")
 print("=" * 78)
 
 NA = 6.02214076e23
@@ -491,7 +729,6 @@ def dc_sq(sigma_Pa, A_NH):
     return (math.pi * A_NH * OMEGA_BRG * MU_BRG**2 / (B_BRG * sigma_Pa**2)) * math.log(4.0 * MU_BRG / (math.pi * sigma_Pa))
 
 def d_eq_coble(T_K, P_GPa):
-    # Si lattice & grain-boundary diffusivities (Yamazaki et al. 2000; Fei 2023; Shen 2026 Eqs. 10-11)
     D_lat = 5.10e-11 * math.exp(-(3.60e5 + (P_GPa - 25.0) * 1.0e9 * 2.1e-6) / (R_GAS * T_K))
     dD_gb = 7.12e-17 * math.exp(-(3.11e5 + (P_GPa - 25.0) * 1.0e9 * 4.0e-6) / (R_GAS * T_K))
     return dD_gb / D_lat
@@ -508,12 +745,10 @@ def sigma_max_MPa(d_lvz_m, d_amb_m, alpha_req, A_NH, deq_m=0.0):
     if a0 >= alpha_req:
         return 0.0
     if deq_m == 0.0:
-        # Exact closed-form algebraic inversion: dc(sigma_max)^2 = d_lvz^2 * (1 - alpha_req) / (alpha_req - (d_lvz/d_amb)^2)
         dc_req_sq = (d_lvz_m**2) * (1.0 - alpha_req) / (alpha_req - (d_lvz_m / d_amb_m)**2)
         return optimize.brentq(lambda s: dc_sq(s, A_NH) - dc_req_sq, 1.0e2, 1.0e10) / 1.0e6
     return optimize.brentq(lambda s: alpha_composite(d_lvz_m, d_amb_m, s, A_NH, deq_m) - alpha_req, 1.0e2, 1.0e10) / 1.0e6
 
-# Verify exact algebraic inversion matches root-finding on alpha_composite to machine precision:
 for d_um in [50, 200, 300, 350]:
     s_alg = sigma_max_MPa(d_um * 1e-6, 600e-6, 0.5, 16.0 / 3.0, 0.0)
     a_chk = alpha_composite(d_um * 1e-6, 600e-6, s_alg * 1e6, 16.0 / 3.0, 0.0)
@@ -527,7 +762,6 @@ for d_um in [50, 200, 300, 350, 600, 1000, 3000, 10000]:
     s3 = sigma_cross_MPa(d_um * 1e-6, 3.0 / 16.0)
     print(f"  {d_um:7d} | {s1:19.3f} | {s2:20.3f} | {s3:18.3f}")
 
-# Assert Shen et al. (2026) Eq. 8 audit (A=3/16 vs A=16/3):
 assert abs((16.0 / 3.0) / (3.0 / 16.0) - 256.0 / 9.0) < 1e-12
 s_1mm_16 = sigma_cross_MPa(1000e-6, 16.0 / 3.0)
 s_1mm_shen = sigma_cross_MPa(1000e-6, 3.0 / 16.0)
@@ -555,14 +789,22 @@ for lbl, d_um, P_GPa, T_K in lvz_cases:
     lvz_res[d_um if T_K >= 1900 else 51] = (deq * 1e6, s_nh16, s_ex16, s_nh40, s_ex40, a5, a10)
     print(f"  {lbl:46s} | d_eq={deq*1e6:5.1f} um | smax(16/3)={s_nh16:5.2f}({s_ex16:5.2f}) | smax(40/3)={s_nh40:5.2f}({s_ex40:5.2f}) MPa | a(5,10)={a5:.3f},{a10:.3f}")
 
-# Assert core Pillar 2 theorems:
 assert abs(lvz_res[50][1] - 15.52) < 0.05 and abs(lvz_res[50][2] - 20.02) < 0.05
 assert abs(lvz_res[300][1] - 2.02) < 0.05 and abs(lvz_res[300][2] - 2.05) < 0.05
 assert abs(lvz_res[350][1] - 1.41) < 0.05 and abs(lvz_res[350][2] - 1.43) < 0.05
-assert lvz_res[430][1] == 0.0 and lvz_res[430][2] == 0.0  # > 600/sqrt(2) = 424.26 um (+1.1 um Coble): impossible at any stress!
-assert sigma_max_MPa(425e-6, 600e-6, 0.5, 16.0 / 3.0, 0.0) == 0.0  # Pure NH cutoff 424.26 um
-assert lvz_res[300][5] > 0.82 and lvz_res[350][5] > 0.87  # At 5 MPa, 1000-km LVZ is erased (alpha > 0.82)
-assert lvz_res[50][2] / lvz_res[300][2] > 9.5             # ~10x Depth-Selective Stress Filter separation!
+assert lvz_res[430][1] == 0.0 and lvz_res[430][2] == 0.0
+assert sigma_max_MPa(425e-6, 600e-6, 0.5, 16.0 / 3.0, 0.0) == 0.0
+deq_1000 = d_eq_coble(2000.0, 38.0)
+d_cut_coble = optimize.brentq(
+    lambda d: (d / 600e-6) ** 2 * ((1.0 + deq_1000 / 600e-6) / (1.0 + deq_1000 / d)) - 0.5,
+    400e-6, 450e-6,
+)
+print(f"  Exact no-LVZ cutoff at 1000 km (alpha_req=0.5, d_amb=600 um): {math.sqrt(0.5)*600:.2f} um (pure NH), {d_cut_coble*1e6:.2f} um (with Coble d_eq={deq_1000*1e6:.2f} um)")
+assert abs(d_cut_coble * 1e6 - 425.13) < 0.05
+assert sigma_max_MPa(425.1e-6, 600e-6, 0.5, 16.0 / 3.0, deq_1000) > 0.0
+assert sigma_max_MPa(425.2e-6, 600e-6, 0.5, 16.0 / 3.0, deq_1000) == 0.0
+assert lvz_res[300][5] > 0.82 and lvz_res[350][5] > 0.87
+assert lvz_res[50][2] / lvz_res[300][2] > 9.5
 
 print("\nFei et al. (2023) mid-mantle viscosity jump (d_brg=10 mm vs d_pyr) stress ceiling for >=10x (alpha<=0.1):")
 for d_pyr_um, exp16, exp40 in [(300, 0.979, 1.520), (600, 0.496, 0.771), (1000, 0.293, 0.456)]:
@@ -572,10 +814,10 @@ for d_pyr_um, exp16, exp40 in [(300, 0.979, 1.520), (600, 0.496, 0.771), (1000, 
     assert abs(s16 - exp16) < 0.005 and abs(s40 - exp40) < 0.005
 
 # ==============================================================================
-# SECTION 5: PILLAR 3 & 4 - ZERO-FIT GLOBAL 19-ZONE REGIME DISCRIMINATION
+# SECTION 5: GLOBAL 19-ZONE GOES ET AL. (2017) FIG. 4 EVALUATION
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 5: PILLAR 3 & 4 - GLOBAL 19-ZONE GOES ET AL. (2017) FIG. 4 EVALUATION")
+print("SECTION 5: GLOBAL 19-ZONE GOES ET AL. (2017) FIG. 4 EVALUATION")
 print("=" * 78)
 
 def build_19_dataset(w_wt=1.5, exclude_gaps=True):
@@ -583,7 +825,6 @@ def build_19_dataset(w_wt=1.5, exclude_gaps=True):
     for z, cls3, D_ret, flat_len in GOES_2017_FIG4:
         segs = [s for s in SLABS_56 if s[2] == z and (not exclude_gaps or "gap" not in s[1])]
         A_m   = float(np.mean([s[5] for s in segs]))
-        Vc_m  = float(np.mean([s[4] for s in segs]))
         dip_m = float(np.mean([s[3] for s in segs]))
         vz_m  = float(np.mean([s[6] for s in segs]))
         Phi_m = float(np.mean([s[7] for s in segs]))
@@ -613,7 +854,6 @@ def auc_exact(scores, labels):
     pos = s[y == 1]; neg = s[y == 0]
     u, p_ex = stats.mannwhitneyu(pos, neg, alternative="two-sided", method="exact")
     auc = float(u / (len(pos) * len(neg)))
-    # Leave-one-out single-threshold accuracy:
     corr = 0
     for i in range(len(s)):
         str_ = np.delete(s, i); ytr = np.delete(y, i)
@@ -661,12 +901,11 @@ for r in rows_arc:
     print(f"  {r['zone']:4s} {r['cls3']:13s} {r['D_ret']:6.1f} {r['dip']:5.1f} {r['Phi']:6.0f} {r['T_core']:5.0f} "
           f"{r['Pi_K']:5.2f} {r['Pi_B_wet']:6.2f} {r['Pi_S_dry']:6.2f} {r['Pi_S_wet']:6.2f}")
 
-# Check key individual physical pairs:
 rmap = {r["zone"]: r for r in rows_arc}
-assert abs(rmap["CAL"]["D_ret"] - rmap["MAR"]["D_ret"]) < 1e-6  # Exact D_ret tie at 649.7 km
-assert rmap["CAL"]["Pi_K"] > 1.55 and rmap["MAR"]["Pi_K"] < 1.15 # Dip breaks CAL vs MAR tie cleanly
-assert rmap["CAS"]["T_core"] > 1550.0 and rmap["KAM"]["T_core"] < 1000.0 # Warm stag vs cold pen!
-assert rmap["ANT"]["Pi_S_wet"] < rmap["ALE"]["Pi_S_wet"]         # Narrow margin: 1.084 vs 1.095!
+assert abs(rmap["CAL"]["D_ret"] - rmap["MAR"]["D_ret"]) < 1e-6
+assert rmap["CAL"]["Pi_K"] > 1.55 and rmap["MAR"]["Pi_K"] < 1.15
+assert rmap["CAS"]["T_core"] > 1550.0 and rmap["KAM"]["T_core"] < 1000.0
+assert rmap["ANT"]["Pi_S_wet"] < rmap["ALE"]["Pi_S_wet"]
 print(f"\nBorderline margin audit: ANT (pen) Pi_S_wet={rmap['ANT']['Pi_S_wet']:.3f} vs ALE (660-stag) Pi_S_wet={rmap['ALE']['Pi_S_wet']:.3f} (margin={rmap['ALE']['Pi_S_wet']-rmap['ANT']['Pi_S_wet']:.3f}; narrow!)")
 
 for v_lbl, rset in [("Primary arc segments (excl. 3 volcanic gaps)", rows_arc),
@@ -685,12 +924,12 @@ for v_lbl, rset in [("Primary arc segments (excl. 3 volcanic gaps)", rows_arc),
         metrics[feat] = (a1, p1, l1, a2, p2, l2)
         print(f"  {feat:11s} | {a1:.3f} [{lo1:.3f},{hi1:.3f}] (p={p1:.5f}, {l1*100:5.1f}%) | {a2:.3f} [{lo2:.3f},{hi2:.3f}] (p={p2:.5f}, {l2*100:5.1f}%)")
     if rset is rows_arc:
-        # Paired bootstrap comparisons vs Age, Phi, and D_ret:
         print("\n  Paired bootstrap Delta-AUC tests (Any-Stag, n_boot=10000):")
-        for new_f, base_f in [("Pi_K", "A"), ("Pi_K", "Phi"), ("Pi_S_wet", "Phi"), ("Pi_K", "D_ret"), ("Pi_S_wet", "D_ret")]:
+        for new_f, base_f in [("Pi_K", "A"), ("Pi_K", "Phi"), ("Pi_S_wet", "A"), ("Pi_S_wet", "Phi"), ("Pi_K", "D_ret"), ("Pi_S_wet", "D_ret")]:
             dm, dlo, dhi, frac_pos = paired_boot_delta([r[new_f] for r in rset], [r[base_f] for r in rset], yany)
             print(f"    {new_f:8s} - {base_f:5s}: mean dAUC={dm:+.3f}, 95% CI=[{dlo:+.3f}, {dhi:+.3f}], P(dAUC>0)={frac_pos*100:.1f}%")
-        # Assertions on primary dataset:
+            if (new_f, base_f) == ("Pi_S_wet", "A"):
+                assert abs(dm - 0.430) < 0.005 and dlo > 0.14
         assert abs(metrics["A"][0] - 0.511) < 0.002 and metrics["A"][1] > 0.90
         assert abs(metrics["Phi"][0] - 0.600) < 0.002 and metrics["Phi"][1] > 0.40
         assert abs(metrics["D_ret"][0] - 0.906) < 0.002 and abs(metrics["D_ret"][3] - 0.949) < 0.002
@@ -700,7 +939,6 @@ for v_lbl, rset in [("Primary arc segments (excl. 3 volcanic gaps)", rows_arc),
     else:
         assert metrics["Pi_K"][0] > 0.95 and metrics["Pi_S_dry"][3] > 0.98 and metrics["Pi_S_wet"][3] > 0.97
 
-# Hydration sensitivity sweep for Pi_S (0.0 to 2.0 wt% H2O):
 print("\nHydration sensitivity of Pi_S (primary arc segments):")
 y660 = [r["y660"] for r in rows_arc]; yany = [r["yany"] for r in rows_arc]
 for w in [0.0, 0.5, 1.0, 1.5, 2.0]:

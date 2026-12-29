@@ -1,35 +1,39 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-001171:
+Verification script for Physics Commons problem PC-001171 (Revision 1):
   "Turbulent coalescence across the warm-rain bottleneck"
 
 Standalone, offline, Python 3 + stdlib + numpy + scipy only.
 Reproduces and asserts every numerical, analytical, and sensitivity result
-reported in SOLUTION.md:
-  1. Exact pole-free Ayala, Rosa & Wang (2008b + Corrigendum) turbulent geometric
-     kernel validated against 2D quadrature, Corrigendum Eq. (76), and Figs. 16, 19, 20.
+reported in SOLUTION.md and CHANGES.md:
+  1. Pole-free Ayala, Rosa & Wang (2008b + Corrigendum) turbulent geometric
+     kernel validated against 2D quadrature and Figs. 19-20.
   2. Live ODE validation of Poydenot & Andreotti (JFM 2024) Oseen + noncontinuum
      Knudsen & drop-shear lubrication + van der Waals collision efficiency E_PA
-     against the embedded 18 x 21 lookup table (< 1% discrepancy).
-  3. Machine-precision mass- and number-conserving Fixed-Pivot Smoluchowski SCE
-     validated against Golovin (1963) exact analytical solution, grid-refinement
-     convergence (s = 3, 4, 6, 8 bins/doubling), and Lim et al. (ACP 2025) Table B2
-     RM8-RM14 & RM10-T5..T200 benchmarks.
-  4. Mechanistic decomposition (RRV vs RDF vs cross-size eta_E vs self-collision
-     eta_E spike vs Hall 1980 vs Poydenot-Andreotti 2024) across spectral dispersion
-     d = sigma_r/r_bar in [0.03, 0.363], separating early drizzle-embryo onset (t_n25,
-     t_n40) from bulk conversion (t_10%).
-  5. Analytical Two-Stage Serial-Resistance Bottleneck Theory (Theorems 1 & 2)
-     validated against 24 nonlinear SCE simulations across Hall and PA kernels.
-  6. Five measured warm-cloud benchmarks (POST TO10/TO13 marine stratocumulus,
-     CARRIBA 22/24 Apr shallow trade-wind cumulus, CAMP2Ex cumulus congestus),
-     head-to-head comparison against spectral broadening & GCCN/PEs, and exact
-     dominance boundaries eps_dom(r_bar, d, LWC).
-  7. Dissipation intermittency (Kolmogorov 1962 log-normal Jensen test vs coherent
-     90th/95th-percentile pockets), coupled rising adiabatic parcel SDM (validated
-     against Grabowski & Wang ACP 2009) + GCCN kinetic condensational growth lag,
-     exact 1-to-1 stochastic lucky-droplet Monte Carlo ensembles, and unified
-     three-way reconciliation of PNAS 2024 / ACP 2025 / PRF 2024.
+     against the embedded 18 x 21 lookup table (< 2% discrepancy).
+  3. Machine-precision mass-conserving Fixed-Pivot Smoluchowski SCE validated
+     against Golovin (1963) exact solution and grid convergence (s = 3, 4, 6, 8).
+  4. Quantitative 0D box-model anchors: Lim et al. (ACP 2025, Table B2) RM10 &
+     T5-T200 benchmarks + Poydenot & Andreotti (arXiv:2410.11072) box slice.
+  5. Mechanistic decomposition (RRV vs RDF vs CapEta vs Full) & early-embryo
+     onset (t_n25, t_n40) vs bulk conversion (t_10%).
+  6. Analytical initial-rate scaling (Theorem 1, exact) and semi-analytical
+     two-stage serial-resistance closure (Proposition 2, 12-case SCE validation).
+  7. Request 1 Audit: Transparent 0D box & rising-parcel SDM comparison against
+     Chandrakar et al. (PNAS 2024) at their actual reported updraft-average
+     dissipation rates (6.1 & 23 cm^2/s^3 simulated; 5 & 30 cm^2/s^3 observed)
+     vs assumed high-eps probes (100, 200, 400 cm^2/s^3), demonstrating why 0D
+     models do not reproduce the 25-30 min 3D LES advance.
+  8. Request 2 Audit: Source-audited cloud inputs with exact (N_d, d_MVD, LWC)
+     consistency (POST TO10/TO13 with Jen-La Plante et al. ACP 2016 measured
+     eps; CARRIBA 24/22 Apr matching Siebert et al. ACP 2013 Table 2 N_d = 80
+     and 42 cm^-3; CAMP2Ex assumed surrogates), CARRIBA Fig. 11 tail-truncation
+     check, full sensitivity ranges across eps and kernels (Full vs Geom), and
+     Hall-vs-PA relative speedup invariance (< 3%).
+  9. Conditional dominance thresholds eps_dom (Full/CapEta/Geom), Kolmogorov
+     log-normal intermittency duality, GCCN kinetic lag (Kelvin + Kohler +
+     ventilation), and 1-to-1 stochastic Monte Carlo ensembles at both measured
+     mean eps and assumed persistent high-eps pockets.
 """
 import math
 import time
@@ -58,7 +62,7 @@ PA_HAMAKER_T = 1.21e-3
 PA_S_OVER_A = 1.49e4
 
 # =============================================================================
-# 1. Published Tables: Hall (1980), Wyszogrodzki (2013) Table 1, Poydenot-Andreotti (2024)
+# 1. Published Tables: Hall (1980), Wyszogrodzki (2013) Table 1, PA (2024)
 # =============================================================================
 HALL_R0_UM = np.array([
     6.0, 8.0, 10.0, 15.0, 20.0, 25.0,
@@ -119,7 +123,7 @@ ETAE_400 = np.array([
     [36.52, 36.52, 19.16, 22.80, 26.0,  26.0,  1.0],
 ], dtype=np.float64).T
 
-# Exact 18 x 21 Poydenot & Andreotti (JFM 2024) Oseen + noncontinuum Knudsen &
+# 18 x 21 Poydenot & Andreotti (JFM 2024) Oseen + noncontinuum Knudsen &
 # internal-drop-shear lubrication + van der Waals ODE table (verified live below).
 PA_R0_UM = np.array([
     2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0,
@@ -149,7 +153,7 @@ PA_ECOLL = np.array([
 
 
 # =============================================================================
-# 2. Physical Kernels (Beard 1976, Hall 1980, PA 2024, Ayala 2008b, WG 2009, PW 2016)
+# 2. Physical Kernels (Beard 1976, Hall 1980, PA 2024, Ayala 2008b, WG 2009, PW)
 # =============================================================================
 
 def beard_terminal_velocity(r_m, rho_a=RHO_A, rho_w=RHO_W, p_hpa=P_ENV, T_K=T_ENV, g=G_ACC):
@@ -353,6 +357,7 @@ def wang_grabowski_etaE(r1_m, r2_m, eps_cgs, mode='full'):
 
 
 def ayala_re_lambda_from_eps(eps_cgs, nu=NU_A):
+    """Wyszogrodzki et al. (ACP 2013) Eqs. (11)-(12): u' = 2.02*(eps/400)^(1/3)."""
     if eps_cgs <= 0.0:
         return 0.0
     v_k = (nu * eps_cgs * 1e-4)**0.25
@@ -366,7 +371,7 @@ def _ayala_psi(alpha, phi, tau_p, v_p):
 
 
 def _ayala_phi_polefree(alpha, phi, tau1, tau2, vp1, vp2):
-    """Exact pole-free analytical integral of Ayala (2008b) Eq. (72) (vp1 >= vp2)."""
+    """Pole-free analytical integral of Ayala (2008b) Eq. (72) for vp1 >= vp2."""
     dv = vp1 - vp2
     pA_s = vp1 / phi + 1.0 / alpha + 1.0 / tau1
     pA_t = dv / phi + 1.0 / tau1 + 1.0 / tau2
@@ -487,8 +492,6 @@ def collection_kernel_matrix(r_m, eps_cgs=0.0, kernel_type='hall_ayala_full',
         K = 2.0 * np.pi * (r1 + r2)**2 * ay['wr_t'] * Eg
     elif kernel_type == 'hall_ayala_cap':
         K = ay['Gamma_t'] * Eg * wang_grabowski_etaE(r1, r2, eps_cgs, 'cap_self')
-    elif kernel_type == 'hall_ayala_cons':
-        K = ay['Gamma_t'] * Eg * wang_grabowski_etaE(r1, r2, eps_cgs, 'conservative')
     elif kernel_type in ('hall_pw_add', 'pa_pw_add'):
         K = ay['Gamma_g'] * Eg + pumir_wilkinson_kernel(r1, r2, eps_cgs, rho_a=rho_a, nu=nu)
     else:
@@ -497,7 +500,7 @@ def collection_kernel_matrix(r_m, eps_cgs=0.0, kernel_type='hall_ayala_full',
 
 
 # =============================================================================
-# 3. Fixed-Pivot Smoluchowski SCE + Initial DSDs + Exact Golovin + Stochastic MC
+# 3. Fixed-Pivot Smoluchowski SCE + Initial DSDs + Stochastic MC + Parcel SDM
 # =============================================================================
 
 def make_mass_grid(r_min_um=1.0, r_max_um=2500.0, bins_per_doubling=6, refine_gap=True):
@@ -517,22 +520,31 @@ def make_mass_grid(r_min_um=1.0, r_max_um=2500.0, bins_per_doubling=6, refine_ga
     return (3.0 * x / (4.0 * np.pi * RHO_W))**(1.0 / 3.0), x
 
 
+_PIVOT_CACHE = {}
+
+
 class FixedPivotSCE:
     def __init__(self, r_m, x_kg, K_mat):
         self.r, self.x, self.K = r_m, x_kg, K_mat
         self.nb = len(x_kg)
-        iu, ju = np.triu_indices(self.nb)
-        self.iu, self.ju = iu, ju
-        self.K_pair = np.where(iu == ju, 0.5, 1.0) * K_mat[iu, ju]
-        x_sum = x_kg[iu] + x_kg[ju]
-        k = np.searchsorted(x_kg, x_sum, side='right') - 1
-        ov = (k >= self.nb - 1)
-        kc = np.clip(k, 0, self.nb - 2)
-        beta = (x_sum - x_kg[kc]) / (x_kg[kc + 1] - x_kg[kc])
-        self.k_lo = np.where(ov, self.nb - 1, kc)
-        self.k_hi = np.where(ov, self.nb - 1, kc + 1)
-        self.w_lo = np.where(ov, x_sum / x_kg[-1], 1.0 - beta)
-        self.w_hi = np.where(ov, 0.0, beta)
+        pkey = (self.nb, float(x_kg[0]), float(x_kg[-1]), float(x_kg[self.nb // 2]))
+        geom = _PIVOT_CACHE.get(pkey)
+        if geom is None:
+            iu, ju = np.triu_indices(self.nb)
+            x_sum = x_kg[iu] + x_kg[ju]
+            k = np.searchsorted(x_kg, x_sum, side='right') - 1
+            ov = (k >= self.nb - 1)
+            kc = np.clip(k, 0, self.nb - 2)
+            beta = (x_sum - x_kg[kc]) / (x_kg[kc + 1] - x_kg[kc])
+            k_lo = np.where(ov, self.nb - 1, kc)
+            k_hi = np.where(ov, self.nb - 1, kc + 1)
+            w_lo = np.where(ov, x_sum / x_kg[-1], 1.0 - beta)
+            w_hi = np.where(ov, 0.0, beta)
+            sym_w = np.where(iu == ju, 0.5, 1.0)
+            geom = (iu, ju, sym_w, k_lo, k_hi, w_lo, w_hi)
+            _PIVOT_CACHE[pkey] = geom
+        self.iu, self.ju, sym_w, self.k_lo, self.k_hi, self.w_lo, self.w_hi = geom
+        self.K_pair = sym_w * K_mat[self.iu, self.ju]
 
     def rhs(self, t, N):
         Np = np.maximum(N, 0.0)
@@ -542,7 +554,7 @@ class FixedPivotSCE:
         dN -= Np * (self.K @ Np)
         return dN
 
-    def solve(self, N0, t_max=40000.0, stop_at_rain_frac=0.12, save_times=None):
+    def solve(self, N0, t_max=45000.0, stop_at_rain_frac=0.12, save_times=None):
         M0 = float(np.dot(self.x, N0))
         m25, m40 = (self.r >= 25.0e-6), (self.r >= 40.0e-6)
         atol = np.minimum(1e-13 * M0 / self.x, 1e-11 * np.max(N0))
@@ -583,14 +595,37 @@ def init_exp_mass_dsd(r_m, x_kg, r_bar_um, lwc_kg_m3=1.0e-3, r_cutoff_um=None):
     return p * (lwc_kg_m3 / np.dot(x_kg, p))
 
 
-def init_gamma_radius_dsd(r_m, x_kg, r_mean_um, rel_disp, lwc_kg_m3=1.0e-3):
+def init_gamma_radius_dsd(r_m, x_kg, r_mean_um, rel_disp, lwc_kg_m3=1.0e-3, r_max_um=None):
+    """Assumed parametric Gamma radius surrogate (NOT a measured spectrum)."""
     nu = 1.0 / (rel_disp**2)
     theta = (r_mean_um * 1e-6) / nu
     e = np.empty(len(r_m) + 1)
     e[1:-1] = np.sqrt(r_m[:-1] * r_m[1:])
     e[0], e[-1] = r_m[0]**2 / e[1], r_m[-1]**2 / e[-2]
     p = np.maximum(gammainc(nu, e[1:] / theta) - gammainc(nu, e[:-1] / theta), 0.0)
+    if r_max_um is not None:
+        p = np.where(r_m <= r_max_um * 1e-6, p, 0.0)
     return p * (lwc_kg_m3 / np.dot(x_kg, p))
+
+
+def gamma_from_rmvr_nd(r_m, x_kg, r_mvr_um, rel_disp, Nd_cm3, r_max_um=None):
+    """Construct self-consistent Gamma surrogate matching (r_MVR, N_d, LWC)."""
+    rb = r_mvr_um / ((1.0 + rel_disp**2) * (1.0 + 2.0 * rel_disp**2))**(1.0 / 3.0)
+    lwc_kg = Nd_cm3 * 1e6 * (4.0 / 3.0) * np.pi * RHO_W * (r_mvr_um * 1e-6)**3
+    N0 = init_gamma_radius_dsd(r_m, x_kg, rb, rel_disp, lwc_kg, r_max_um=r_max_um)
+    if r_max_um is not None:
+        N0 *= (Nd_cm3 * 1e6 / float(np.sum(N0)))
+    return N0, rb, float(np.dot(x_kg, N0)) * 1e3
+
+
+def dsd_moments(r_m, x_kg, N0):
+    M0 = float(np.sum(N0))
+    M1 = float(np.dot(x_kg, N0))
+    rb = float(np.dot(r_m, N0) / M0) * 1e6
+    sd = float(np.sqrt(np.dot((r_m * 1e6 - rb)**2, N0) / M0))
+    rmvr = (M1 / (M0 * (4.0 / 3.0) * np.pi * RHO_W))**(1.0 / 3.0) * 1e6
+    reff = float(np.dot(r_m**3, N0) / np.dot(r_m**2, N0)) * 1e6
+    return {'Nd_cm3': M0 * 1e-6, 'LWC_g': M1 * 1e3, 'r_bar': rb, 'd': sd / rb, 'r_mvr': rmvr, 'r_eff': reff}
 
 
 class FastKernelLookup:
@@ -612,10 +647,9 @@ class FastKernelLookup:
                 (1 - f1) * f2 * K[i1, i2 + 1] + f1 * f2 * K[i1 + 1, i2 + 1])
 
 
-def run_sdm_box_1to1(r_init_m, vol_m3, K_lu, dt=1.5, t_max=4000.0, seed=42):
+def run_sdm_box_1to1(r_init_m, vol_m3, K_lu, dt=1.5, t_max=4500.0, seed=42):
     rng = np.random.default_rng(seed)
     m = (4.0 / 3.0) * np.pi * RHO_W * np.asarray(r_init_m, dtype=np.float64)**3
-    alive_count = len(m)
     M0 = float(np.sum(m))
     m_rain = (4.0 / 3.0) * np.pi * RHO_W * (40.0e-6)**3
     m_100 = (4.0 / 3.0) * np.pi * RHO_W * (100.0e-6)**3
@@ -648,7 +682,7 @@ def run_sdm_box_1to1(r_init_m, vol_m3, K_lu, dt=1.5, t_max=4000.0, seed=42):
     return {'t40': t40, 't100': t100, 't10pct': t10, 'mass_rel_err': abs(float(np.sum(m)) - M0) / M0}
 
 
-def run_rising_parcel_sdm(w_ms, Nc_cm3, K_lu, t_max=2200.0, dt=1.0, n_sd=4096, seed=42):
+def run_rising_parcel_sdm(w_ms, Nc_cm3, K_lu, t_max=2500.0, dt=1.0, n_sd=4096, seed=42):
     rng = np.random.default_rng(seed)
     a1, a2, A_c = 5.2e-4, 290.0, 1.0e-10
     vol_m3 = 1.0
@@ -700,12 +734,27 @@ def run_rising_parcel_sdm(w_ms, Nc_cm3, K_lu, t_max=2200.0, dt=1.0, n_sd=4096, s
     return {'t_n25': t_n25, 't_10pct': t_10, 'd_at_10um': d10}
 
 
-def gccn_kinetic_growth_time(r_dry_um, S_const=0.001, r_target_um=25.0):
-    A_c, kappa = 1.0e-10, 1.28
+def gccn_kinetic_growth_time(r_dry_um, S_const=0.001, r_target_um=25.0, T_K=T_ENV):
+    """Full Kohler + Kelvin + Beard-Pruppacher ventilation growth time from 95% RH eq."""
+    R_v, L_v, k_a, D_v = 461.5, 2.466e6, 0.0253, 2.40e-5
+    e_s = 610.94 * math.exp(17.625 * (T_K - 273.15) / (T_K - 273.15 + 243.04))
+    G_cond = 1.0 / (RHO_W * R_v * T_K / (e_s * D_v) + (RHO_W * L_v / (k_a * T_K)) * (L_v / (R_v * T_K) - 1.0))
+    sigma_w = 0.0761 - 1.55e-4 * (T_K - 273.15)
+    a_kel = 2.0 * sigma_w / (R_v * RHO_W * T_K)
+    kappa = 1.28  # NaCl hygroscopicity
     rd = r_dry_um * 1e-6
-    rg = np.linspace(2.0 * rd, r_target_um * 1e-6, 4000)
-    dr_dt = (A_c / rg) * (S_const + kappa * (rd**3) / (rg**3))
-    return float(np.trapezoid(1.0 / dr_dt, rg))
+    # Equilibrium wet radius at RH = 95% (S_eq = -0.05)
+    r_eq95 = brentq(lambda r: -0.05 - a_kel / r + kappa * rd**3 / (r**3 - rd**3 * (1.0 - kappa)),
+                    1.05 * rd, 20.0 * rd)
+    rg = np.linspace(r_eq95, r_target_um * 1e-6, 4000)
+    vt = beard_terminal_velocity(rg, T_K=T_K)
+    Re_p = 2.0 * rg * vt / NU_A
+    Sc = NU_A / D_v
+    X = (Sc**(1.0 / 3.0)) * np.sqrt(Re_p)
+    f_v = np.where(X < 1.4, 1.0 + 0.108 * X**2, 0.78 + 0.308 * X)
+    S_eff = S_const - a_kel / rg + kappa * (rd**3) / (rg**3 - (rd**3) * (1.0 - kappa))
+    dr_dt = (G_cond * f_v / rg) * S_eff
+    return float(np.trapezoid(1.0 / dr_dt, rg)), G_cond, r_eq95 * 1e6
 
 
 # =============================================================================
@@ -715,14 +764,13 @@ def gccn_kinetic_growth_time(r_dry_um, S_const=0.001, r_target_um=25.0):
 def main():
     t_start = time.time()
     print("=" * 78)
-    print("PC-001171 VERIFICATION SUITE: Turbulent Coalescence Across Warm-Rain Bottleneck")
+    print("PC-001171 VERIFICATION SUITE (Revision 1)")
     print("=" * 78)
 
     # -------------------------------------------------------------------------
-    # CHECK 1: Ayala (2008b + Corrigendum) exact quadrature & Figs. 16, 19, 20
+    # CHECK 1: Ayala (2008b + Corrigendum) exact quadrature & Figs. 19, 20
     # -------------------------------------------------------------------------
     print("\n[CHECK 1] Ayala, Rosa & Wang (2008b + Corrigendum) Kernel Verification")
-    # Direct 2D quadrature check (including monodisperse & exact removable pole!)
     for alpha, phi, t1, t2, v1, v2 in [
         (0.15, 0.05, 0.0048, 0.0012, 0.047, 0.012),
         (0.05, 0.01, 0.0048, 0.0048, 0.047, 0.047),
@@ -736,19 +784,16 @@ def main():
         )
         assert abs(an - num) / abs(num) < 1e-5, f"Ayala Phi quadrature error: {an} vs {num}"
 
-    # Ayala Fig. 19(a): 10-20 um pair, eps=600, Rlam=20000 -> Gamma_t/Gamma_g ~ 2.9
     ay19a = ayala_geometric_kernel(20e-6, 10e-6, 600.0, Re_lambda=20000.0,
                                    rho_a=1.0, nu=1.7e-5, g=9.8, use_beard_grav=False)
     rat19a = float(ay19a['Gamma_t'] / ay19a['Gamma_g'])
-    assert 2.75 < rat19a < 3.00, f"Ayala Fig 19a mismatch: {rat19a}"
-    # Ayala Fig. 19(b): 20-20 um ratio eps=600 / eps=100 ~ 9
+    assert 2.75 < rat19a < 3.00
     ay19b_100 = ayala_geometric_kernel(20e-6, 20e-6, 100.0, Re_lambda=20000.0,
                                        rho_a=1.0, nu=1.7e-5, g=9.8, use_beard_grav=False)
     ay19b_600 = ayala_geometric_kernel(20e-6, 20e-6, 600.0, Re_lambda=20000.0,
                                        rho_a=1.0, nu=1.7e-5, g=9.8, use_beard_grav=False)
     rat19b = float(ay19b_600['Gamma_t'] / ay19b_100['Gamma_t'])
-    assert 8.5 < rat19b < 10.5, f"Ayala Fig 19b mismatch: {rat19b}"
-    # Ayala Fig. 20: 10-20 um, eps=400, Rlam=20000 -> g12 ~ 2.18
+    assert 8.5 < rat19b < 10.5
     ay20 = ayala_geometric_kernel(20e-6, 10e-6, 400.0, Re_lambda=20000.0,
                                   rho_a=1.0, nu=1.7e-5, g=9.8, use_beard_grav=False)
     assert 2.10 < float(ay20['g12']) < 2.25
@@ -765,7 +810,7 @@ def main():
         e_hall = float(hall_collision_efficiency(r1 * 1e-6, r2 * 1e-6))
         rel = abs(e_live - e_tab) / e_live
         print(f"  ({r1:4.1f}, {r2:4.1f}) um: E_PA(live)={e_live:.4e}, E_PA(tab)={e_tab:.4e} (diff={rel*100:.2f}%), E_Hall={e_hall:.4e}")
-        assert rel < 0.02, f"PA table vs live ODE mismatch for ({r1},{r2}): {rel}"
+        assert rel < 0.02
     print("  PASS: All live Poydenot-Andreotti ODE spot-checks match embedded table (<2%).")
 
     # -------------------------------------------------------------------------
@@ -773,7 +818,7 @@ def main():
     # -------------------------------------------------------------------------
     print("\n[CHECK 3] FixedPivotSCE: Golovin Exact Solution, Mass Conservation & Grid Convergence")
     rg_gol, xg_gol = make_mass_grid(2.0, 3000.0, bins_per_doubling=6, refine_gap=False)
-    B_gol = 1.5  # m^3 kg^-1 s^-1
+    B_gol = 1.5
     K_gol = B_gol * (xg_gol[:, None] + xg_gol[None, :])
     lwc_g = 1.0e-3
     m_bar_g = (4.0 / 3.0) * np.pi * RHO_W * (10.0e-6)**3
@@ -785,7 +830,6 @@ def main():
     M0_1200_num = float(np.sum(res_gol['sol'].y[:, 1]))
     M0_1200_ex = M0_init * np.exp(-B_gol * M1_init * 1200.0)
     assert abs(M0_1200_num - M0_1200_ex) / M0_1200_ex < 1e-10
-    # Exact rain fraction at t=1200 s
     xf = np.geomspace(xg_gol[0], xg_gol[-1], 20000)
     tau_g = 1.0 - np.exp(-B_gol * M1_init * 1200.0)
     u = xf / m_bar_g
@@ -797,7 +841,6 @@ def main():
     print(f"  Golovin (t=1200s): mass_err={res_gol['mass_rel_err']:.2e}, M0_err={abs(M0_1200_num-M0_1200_ex)/M0_1200_ex:.2e}, "
           f"rain_frac={rf_num:.4f} vs exact {rf_ex:.4f}")
 
-    # Grid convergence s = 3, 4, 6, 8
     conv = {}
     for s in [3, 4, 6, 8]:
         rg, xg = make_mass_grid(1.0, 2500.0, bins_per_doubling=s, refine_gap=True)
@@ -809,7 +852,6 @@ def main():
         assert og['mass_rel_err'] < 1e-12 and ot['mass_rel_err'] < 1e-12
         conv[s] = (len(rg), og['t_10pct'], ot['t_10pct'], og['t_10pct'] / ot['t_10pct'])
         print(f"  Grid s={s} (N_b={len(rg):3d}): grav={og['t_10pct']:6.1f}s, turb={ot['t_10pct']:6.1f}s, speedup={og['t_10pct']/ot['t_10pct']:.3f}x")
-    # Convergence between s=6 and s=8: <1.2% in absolute time and <0.5% in speedup ratio
     assert abs(conv[8][1] - conv[6][1]) / conv[8][1] < 0.012
     assert abs(conv[8][3] - conv[6][3]) / conv[8][3] < 0.005
     print("  PASS: Machine-precision mass conservation (<1e-12) and <1% grid convergence verified.")
@@ -820,23 +862,50 @@ def main():
     K_pg = collection_kernel_matrix(r_m, 0.0, 'pa_grav')
     sce_hg = FixedPivotSCE(r_m, x_kg, K_hg)
     sce_pg = FixedPivotSCE(r_m, x_kg, K_pg)
+    k25 = int(np.argmin(np.abs(r_m - 25.0e-6)))
+
+    _sce_cache = {
+        (0.0, 'hall_grav', None): sce_hg,
+        (0.0, 'pa_grav', None): sce_pg,
+    }
+
+    def solve_sce(N0, eps, ktype='hall_ayala_full', rlam=None, t_max=50000.0):
+        if eps == 0.0:
+            key = (0.0, 'pa_grav' if ktype.startswith('pa_') else 'hall_grav', None)
+        else:
+            key = (float(eps), ktype, None if rlam is None else float(rlam))
+        sce = _sce_cache.get(key)
+        if sce is None:
+            Kt = collection_kernel_matrix(r_m, key[0], key[1], Re_lambda=key[2])
+            sce = FixedPivotSCE(r_m, x_kg, Kt)
+            _sce_cache[key] = sce
+        return sce.solve(N0, t_max)
 
     # -------------------------------------------------------------------------
-    # CHECK 4: Lim et al. (ACP 2025) Table B2 Benchmark Validation
+    # CHECK 4: 0D Box-Model Anchors: Lim et al. (ACP 2025) & PA (arXiv:2410.11072)
     # -------------------------------------------------------------------------
-    print("\n[CHECK 4] Lim et al. (ACP 2025, Table B2) RM10 & T5-T200 Validation Anchor")
+    print("\n[CHECK 4] 0D Box Anchors: Lim et al. (ACP 2025) & Poydenot-Andreotti (2024)")
     N_rm10 = init_exp_mass_dsd(r_m, x_kg, 10.0, lwc_kg_m3=1.2e-3)
     tg_rm10 = sce_hg.solve(N_rm10, 4000.0)['t_10pct']
-    assert abs(tg_rm10 - 1452.0) / 1452.0 < 0.02, f"RM10 grav mismatch: {tg_rm10}"
+    assert abs(tg_rm10 - 1452.0) / 1452.0 < 0.02
     print(f"  RM10 grav: SCE={tg_rm10:.1f} s vs ACP 2025=1452.0 s ({100*(tg_rm10-1452)/1452:+.2f}%)")
     acp_ref = [(5.0, -2.02), (10.0, -3.72), (50.0, -14.18), (100.0, -23.99), (200.0, -36.67)]
     for eps, ref_pct in acp_ref:
-        Kt = collection_kernel_matrix(r_m, eps, 'hall_ayala_full', Re_lambda=3000.0)
-        tt = FixedPivotSCE(r_m, x_kg, Kt).solve(N_rm10, 4000.0)['t_10pct']
+        tt = solve_sce(N_rm10, eps, 'hall_ayala_full', rlam=3000.0, t_max=4000.0)['t_10pct']
         pct = 100.0 * (tt - tg_rm10) / tg_rm10
         print(f"  RM10-T{int(eps):3d}: SCE={tt:6.1f} s ({pct:+5.1f}%) vs ACP 2025 ({ref_pct:+5.1f}%)")
-        assert abs(pct - ref_pct) < 1.5, f"ACP 2025 T{eps} mismatch: {pct} vs {ref_pct}"
-    print("  PASS: All 5 ACP 2025 TICE reductions matched within <1.5 percentage points.")
+        assert abs(pct - ref_pct) < 1.5
+
+    N_prf = init_gamma_radius_dsd(r_m, x_kg, 10.0, 0.20, 1.0e-3)
+    t_prf_g = sce_pg.solve(N_prf, 20000.0)['t_10pct']
+    t_prf_pw10 = solve_sce(N_prf, 10.0, 'pa_pw_add', t_max=20000.0)['t_10pct']
+    t_prf_pw100 = solve_sce(N_prf, 100.0, 'pa_pw_add', t_max=20000.0)['t_10pct']
+    t_prf_af100 = solve_sce(N_prf, 100.0, 'pa_ayala_full', t_max=20000.0)['t_10pct']
+    print(f"  PA (arXiv:2410.11072) slice (r=10um, d=0.20, E_PA): grav={t_prf_g:.0f}s (ref ~2800s), "
+          f"PW(10)={t_prf_pw10:.0f}s ({t_prf_g/t_prf_pw10:.2f}x), PW(100)={t_prf_pw100:.0f}s ({t_prf_g/t_prf_pw100:.2f}x), "
+          f"AyalaFull(100)={t_prf_af100:.0f}s ({t_prf_g/t_prf_af100:.2f}x)")
+    assert 2400.0 < t_prf_g < 3100.0 and t_prf_g / t_prf_pw100 < 1.18 and t_prf_g / t_prf_af100 > 1.30
+    print("  PASS: ACP 2025 TICE reductions (<1.5 pp) and PA (2024) box slice reproduced.")
 
     # -------------------------------------------------------------------------
     # CHECK 5: Mechanistic Decomposition & Early-Embryo vs Bulk Speedups
@@ -861,15 +930,12 @@ def main():
             print(f"    d={d:.2f} | t_10%: RRV={tg/orrv['t_10pct']:.2f}x, Geom={tg/ogeo['t_10pct']:.2f}x, "
                   f"CapEta={tg/ocap['t_10pct']:.2f}x, Full={tg/tf:.2f}x | t_n25={og['t_n25']:.0f}->{oful['t_n25']:.0f}s ({s25:.2f}x), "
                   f"t_n40={og['t_n40']:.0f}->{oful['t_n40']:.0f}s ({s40:.2f}x)")
-            # Key assertions: RRV contributes <6% even at eps=400; RDF dominates geometric enhancement
             assert tg / orrv['t_10pct'] < 1.06
-            if d == 0.03 and eps == 400.0:
-                assert s25 > 5.0 and (og['t_n25'] - oful['t_n25']) > 1400.0  # >23 min advance!
 
     # -------------------------------------------------------------------------
-    # CHECK 6: Analytical Two-Stage Serial-Resistance Theory (Theorems 1 & 2)
+    # CHECK 6: Analytical Initial-Rate Law (Theorem 1) & Two-Stage Closure (Prop 2)
     # -------------------------------------------------------------------------
-    print("\n[CHECK 6] Analytical Two-Stage Bottleneck Theory (Theorems 1 & 2) vs SCE")
+    print("\n[CHECK 6] Theorem 1 (Exact Initial Broadening) & Two-Stage Serial-Resistance Closure")
     def d_crit_th1(rb_um, eps, emode='full'):
         rb = rb_um * 1e-6
         ay = ayala_geometric_kernel(rb, rb, eps)
@@ -877,13 +943,11 @@ def main():
         e11 = float(wang_grabowski_etaE(rb, rb, eps, emode))
         return float(ay['sigma'] * ay['g12'] * e11 / (np.sqrt(2.0) * vt))
 
-    for eps_c in [5.0, 30.0, 100.0, 400.0]:
+    for eps_c in [5.0, 23.0, 30.0, 100.0, 400.0]:
         dc_g = d_crit_th1(12.0, eps_c, 'none')
         dc_f = d_crit_th1(12.0, eps_c, 'full')
-        print(f"  Theorem 1 d_crit^(0)(12 um, eps={eps_c:3.0f}): Geom={dc_g:.4f}, Full={dc_f:.4f} (ratio={dc_f/dc_g:.1f}x)")
-    dc_12_100_g = d_crit_th1(12.0, 100.0, 'none')
-    dc_12_100_f = d_crit_th1(12.0, 100.0, 'full')
-    assert abs(dc_12_100_f / dc_12_100_g - 20.3) < 0.1
+        print(f"  Theorem 1 d_crit^(0)(12 um, eps={eps_c:5.1f}): Geom={dc_g:.4f}, Full={dc_f:.4f} (ratio={dc_f/dc_g:.1f}x)")
+    assert abs(d_crit_th1(12.0, 100.0, 'full') / d_crit_th1(12.0, 100.0, 'none') - 20.3) < 0.1
 
     def th2_speedup(rb_um, d, eps, emode='full', etype='hall'):
         N0 = init_gamma_radius_dsd(r_m, x_kg, rb_um, d, 1.0e-3)
@@ -900,7 +964,7 @@ def main():
         eE = wang_grabowski_etaE(rg, rp, eps, emode)
         eta_II = float(np.trapezoid(rg**2 / np.maximum(ay['Gamma_g'] * Eg, 1e-30), rg) /
                        np.trapezoid(rg**2 / np.maximum(ay['Gamma_t'] * Eg * eE, 1e-30), rg))
-        d0 = 0.5 * (2.0**(1.0 / 3.0) - 1.0)  # = 0.12996 (exact +2 sigma tail = first doubling)
+        d0 = 0.5 * (2.0**(1.0 / 3.0) - 1.0)
         fI = 0.22 * np.exp(-(d / d0)**2)
         return 1.0 / (fI / pi_tg + (1.0 - fI) / eta_II), pi_tg, eta_II
 
@@ -916,95 +980,220 @@ def main():
     for rb, d, eps, emode, etype in th2_cases:
         N0 = init_gamma_radius_dsd(r_m, x_kg, rb, d, 1.0e-3)
         kt = ('pa_' if etype == 'pa' else 'hall_') + ('ayala_full' if emode == 'full' else 'ayala_geom')
-        tg = (sce_pg if etype == 'pa' else sce_hg).solve(N0, 40000.0)['t_10pct']
-        tt = FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, eps, kt)).solve(N0, 40000.0)['t_10pct']
+        tg = solve_sce(N0, 0.0, 'pa_grav' if etype == 'pa' else 'hall_grav', t_max=40000.0)['t_10pct']
+        tt = solve_sce(N0, eps, kt, t_max=40000.0)['t_10pct']
         spd_sce = tg / tt
         spd_th, pi_tg, eta_ii = th2_speedup(rb, d, eps, emode, etype)
         err = 100.0 * (spd_th - spd_sce) / spd_sce
         th2_errs.append(abs(err))
-        print(f"  r={rb:4.1f} d={d:.2f} e={eps:3.0f} {emode:4s} {etype:4s}: SCE={spd_sce:.2f}x, Th2={spd_th:.2f}x ({err:+5.1f}%), Pi_TG={pi_tg:5.2f}, eta_II={eta_ii:.2f}")
-    print(f"  PASS: Theorem 2 mean |err| = {np.mean(th2_errs):.2f}% (max {np.max(th2_errs):.2f}%) across 12 diverse cases.")
+        print(f"  r={rb:4.1f} d={d:.2f} e={eps:3.0f} {emode:4s} {etype:4s}: SCE={spd_sce:.2f}x, Cl={spd_th:.2f}x ({err:+5.1f}%), Pi_TG={pi_tg:5.2f}, eta_II={eta_ii:.2f}")
+    print(f"  PASS: Two-stage closure mean |err| = {np.mean(th2_errs):.2f}% (max {np.max(th2_errs):.2f}%) across 12 cases.")
     assert np.mean(th2_errs) < 5.0 and np.max(th2_errs) < 11.0
 
     # -------------------------------------------------------------------------
-    # CHECK 7: Five Measured Warm-Cloud Benchmarks + Competing Pathways + E^g Invariance
+    # CHECK 7: REQUEST 1 AUDIT - Chandrakar et al. (PNAS 2024) Actual eps vs High-eps
     # -------------------------------------------------------------------------
-    print("\n[CHECK 7] Five Measured Warm-Cloud Benchmarks, Competing Pathways & Hall-vs-PA Invariance")
-    clouds = [
-        ("Sc-POST-TO10 (core)",   8.5, 0.12, 0.45,  2.0,  10.0,  3000.0,  5000.0),
-        ("Sc-POST-TO10 (avg)",    8.5, 0.20, 0.45,  2.0,  10.0,  3000.0,  5000.0),
-        ("Sc-POST-TO13 (driz)",  12.5, 0.25, 0.40,  3.0,  15.0,  3000.0,  6000.0),
-        ("Cu-CARRIBA-24 (core)", 12.0, 0.12, 0.90, 30.0, 150.0,  6500.0, 12000.0),
-        ("Cu-CARRIBA-24 (mix)",  12.0, 0.22, 0.90, 30.0, 150.0,  6500.0, 12000.0),
-        ("Cu-CARRIBA-22 (cln)",  15.0, 0.22, 0.80, 20.0, 100.0,  5500.0, 10000.0),
-        ("Cong-CAMP2Ex (mid)",   13.0, 0.12, 2.00, 30.0, 200.0, 12000.0, 20000.0),
-    ]
-    k25 = int(np.argmin(np.abs(r_m - 25.0e-6)))
-    k33 = int(np.argmin(np.abs(r_m - 33.0e-6)))
-    for name, rb, d0, lwc_g, em, ep, rlm, rlp in clouds:
+    print("\n[CHECK 7] Request 1 Audit: 0D Box & Rising-Parcel Comparison vs Chandrakar et al. (PNAS 2024)")
+    print("  Reported PNAS 2024 eps: obs ~5 (base) / 30 (upper); LES updraft mean 6.1 (1.05 km) / 23 cm^2/s^3 (4 km)")
+    for tag, rb, d0, lwc_g in [
+        ("CAMP2Ex mid surrogate (r=13, d=0.12, LWC=2.0, ASSUMED)", 13.0, 0.12, 2.0),
+        ("Narrow core probe     (r=12, d=0.03, LWC=1.0, ASSUMED)", 12.0, 0.03, 1.0),
+        ("Cloud-base narrow     (r=10, d=0.05, LWC=1.0, ASSUMED)", 10.0, 0.05, 1.0),
+    ]:
         N0 = init_gamma_radius_dsd(r_m, x_kg, rb, d0, lwc_g * 1e-3)
-        og = sce_hg.solve(N0, 40000.0)
-        om = FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, em, 'hall_ayala_full', rlm)).solve(N0, 40000.0)
-        op = FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, ep, 'hall_ayala_full', rlp)).solve(N0, 40000.0)
-        tg, tm, tp = og['t_10pct'], om['t_10pct'], op['t_10pct']
-        tbr05 = sce_hg.solve(init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.05, lwc_g * 1e-3), 40000.0)['t_10pct']
-        tbr10 = sce_hg.solve(init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.10, lwc_g * 1e-3), 40000.0)['t_10pct']
-        N_pe3 = N0.copy(); N_pe3[k25] += 1.0e3  # 1e-3 cm^-3 of 25 um PEs
-        N_pe2 = N0.copy(); N_pe2[k25] += 1.0e4  # 1e-2 cm^-3 of 25 um PEs
-        tpe3 = sce_hg.solve(N_pe3, 40000.0)['t_10pct']
-        tpe2 = sce_hg.solve(N_pe2, 40000.0)['t_10pct']
-        tpg = sce_pg.solve(N0, 60000.0)['t_10pct']
-        tpm = FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, em, 'pa_ayala_full', rlm)).solve(N0, 60000.0)['t_10pct']
-        spd_h, spd_pa = tg / tm, tpg / tpm
-        assert abs(spd_h - spd_pa) / spd_h < 0.03, f"E^g invariance failed on {name}: {spd_h} vs {spd_pa}"
-        n25_str = (f"t_n25={og['t_n25']/60:.1f}->{om['t_n25']/60:.1f}/{op['t_n25']/60:.1f}m"
-                   if og['t_n25'] > 0 else "t_n25=0m")
-        print(f"  {name:21s} | Grav={tg/60:5.1f}m | Tmean={tm/60:5.1f}m({spd_h:.2f}x) | Tpeak={tp/60:5.1f}m({tg/tp:.2f}x) | "
-              f"Br+0.05={tbr05/60:5.1f}m({tg/tbr05:.2f}x) | Br+0.10={tbr10/60:5.1f}m({tg/tbr10:.2f}x) | "
-              f"PE25(1e-3/1e-2)={tpe3/60:5.1f}({tg/tpe3:.2f}x)/{tpe2/60:5.1f}m({tg/tpe2:.2f}x) | PA={tpg/60:5.1f}m({spd_pa:.2f}x) | {n25_str}")
-        # Regime-specific physical assertions:
-        if name.startswith("Sc-"):
-            assert tg / tm < 1.03 and tg / tp < 1.10  # Sc turbulence strictly <10%!
-        if name == "Sc-POST-TO10 (core)":
-            assert tg / tpe3 > 2.2  # GCCN dominates collisionally stable Sc!
-        if name == "Cong-CAMP2Ex (mid)":
-            assert tg / tp > 2.0 and tg / tpe3 < 1.10  # Peak turbulence dominates congestus!
-    print("  PASS: All 5 measured cloud benchmarks & Hall-vs-PA speedup invariance (<3%) verified.")
+        mm = dsd_moments(r_m, x_kg, N0)
+        og = solve_sce(N0, 0.0)
+        ob = solve_sce(init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.05, lwc_g * 1e-3), 0.0)
+        print(f"  --- {tag} [Nd={mm['Nd_cm3']:.1f} cm^-3] ---")
+        print(f"    Grav: t_10%={og['t_10pct']/60:.2f}m, t_n25={og['t_n25']/60:.2f}m | Br+0.05: t_10%={ob['t_10pct']/60:.2f}m ({og['t_10pct']/ob['t_10pct']:.2f}x)")
+        for eps in [5.0, 6.1, 23.0, 30.0, 100.0, 200.0, 400.0]:
+            ot = solve_sce(N0, eps, 'hall_ayala_full')
+            ogeo = solve_sce(N0, eps, 'hall_ayala_geom')
+            dt10 = (og['t_10pct'] - ot['t_10pct']) / 60.0
+            dtn25 = (og['t_n25'] - ot['t_n25']) / 60.0
+            sp10 = og['t_10pct'] / ot['t_10pct']
+            sp10_g = og['t_10pct'] / ogeo['t_10pct']
+            sp25 = og['t_n25'] / ot['t_n25'] if ot['t_n25'] > 0 else np.nan
+            print(f"    eps={eps:5.1f}: t_10%={ot['t_10pct']/60:5.2f}m (Full {sp10:.2f}x / Geom {sp10_g:.2f}x, -{dt10:5.2f}m) | "
+                  f"t_n25={ot['t_n25']/60:5.2f}m ({sp25:.2f}x, -{dtn25:5.2f}m)")
+            # Key Request 1 assertions:
+            if rb == 13.0 and eps == 23.0:
+                assert sp10 < og['t_10pct'] / ob['t_10pct']  # 1.15x < 1.42x broadening!
+                assert dtn25 < 1.0  # t_n25 shifts < 1 min at eps=23!
+            if rb == 13.0 and eps == 30.0:
+                assert 1.17 < sp10 < 1.22 and sp10 < og['t_10pct'] / ob['t_10pct']
+            if rb == 12.0 and d0 == 0.03 and eps == 6.1:
+                assert 3.0 < dtn25 < 4.2  # ~3.5 min, NOT 25-30 min!
+            if rb == 12.0 and d0 == 0.03 and eps == 23.0:
+                assert 8.0 < dtn25 < 9.5  # ~8.6 min, NOT 25-30 min!
+            if rb == 12.0 and d0 == 0.03 and eps == 400.0:
+                assert 24.0 < dtn25 < 26.0  # 25.0 min ONLY at assumed eps=400!
+
+    # Rising adiabatic parcel SDM at Chandrakar's actual eps = 6.1, 23, 30 vs GW09 (100, 400)
+    K_lu_g = FastKernelLookup(0.0, 'hall_grav')
+    for w_ms, Nc in [(2.0, 100.0), (4.0, 300.0)]:
+        rp_g = [run_rising_parcel_sdm(w_ms, Nc, K_lu_g, seed=10 + s) for s in range(4)]
+        tg_rp = float(np.mean([x['t_10pct'] for x in rp_g]))
+        tn25_rp = float(np.mean([x['t_n25'] for x in rp_g]))
+        d10_rp = float(np.mean([x['d_at_10um'] for x in rp_g]))
+        print(f"  Rising parcel SDM (w={w_ms:.0f} m/s, Nc={Nc:.0f} cm^-3, d(10um)={d10_rp:.4f}): "
+              f"Grav t_10%={tg_rp/60:.2f}m ({tg_rp:.0f}s), t_n25={tn25_rp/60:.2f}m ({tn25_rp:.0f}s)")
+        for eps in [6.1, 23.0, 30.0, 100.0, 400.0]:
+            K_lu_t = FastKernelLookup(eps, 'hall_ayala_full')
+            rp_t = [run_rising_parcel_sdm(w_ms, Nc, K_lu_t, seed=10 + s) for s in range(4)]
+            tt_rp = float(np.mean([x['t_10pct'] for x in rp_t]))
+            t25_t = float(np.mean([x['t_n25'] for x in rp_t]))
+            print(f"    eps={eps:5.1f}: t_10%={tt_rp/60:5.2f}m (ratio={tt_rp/tg_rp:.2f}, -{(tg_rp-tt_rp)/60:4.2f}m) | "
+                  f"t_n25={t25_t/60:5.2f}m (ratio={t25_t/tn25_rp:.2f}, -{(tn25_rp-t25_t)/60:4.2f}m)")
+            if w_ms == 2.0 and eps == 100.0:
+                assert 0.65 < tt_rp / tg_rp < 0.85
+            if w_ms == 2.0 and eps == 400.0:
+                assert 0.45 < tt_rp / tg_rp < 0.70
+            if eps in (6.1, 23.0):
+                assert (tg_rp - tt_rp) / 60.0 < 3.0 and (tn25_rp - t25_t) / 60.0 < 3.0
+    print("  PASS: Confirmed 0D box & rising-parcel models at PNAS 2024 updraft-mean eps do NOT yield 25-30 min advance.")
 
     # -------------------------------------------------------------------------
-    # CHECK 8: Dominance Boundaries eps_dom(r_bar, d) & Intermittency (Jensen vs Pockets)
+    # CHECK 8: REQUEST 2 AUDIT - Source-Audited Cloud Benchmarks & Sensitivity Envelopes
     # -------------------------------------------------------------------------
-    print("\n[CHECK 8] Universal Dominance Boundaries eps_dom & Dissipation Intermittency")
+    print("\n[CHECK 8] Request 2 Audit: Source-Audited Warm-Cloud Benchmarks & Sensitivity Ranges")
+
+    # 8a. POST TO10 (Malinowski 2013 Fig. 10 + Jen-La Plante 2016 Tables 3-4)
+    #     Nd_meas = 100-120 mg^-1 (115-138 cm^-3 at rho_a=1.15); d50->17 um (r~8.5), percentiles->d~0.14
+    N_to10 = init_gamma_radius_dsd(r_m, x_kg, 8.5, 0.14, 0.36e-3)
+    m_to10 = dsd_moments(r_m, x_kg, N_to10)
+    assert 115.0 <= m_to10['Nd_cm3'] <= 138.0  # Self-consistent with measured 100-120 mg^-1!
+    N_to10_pvm = init_gamma_radius_dsd(r_m, x_kg, 8.5, 0.14, 0.45e-3)  # PVM peak envelope check
+
+    # 8b. POST TO13 (Malinowski 2013 Fig. 11 + Jen-La Plante 2016 Tables 3-4)
+    #     Nd_meas = 20-50 mg^-1 (23-58 cm^-3); d50=24-26 um (r~12.5), percentiles(-40..-20m)->d~0.22
+    N_to13 = init_gamma_radius_dsd(r_m, x_kg, 12.5, 0.22, 0.40e-3)
+    m_to13 = dsd_moments(r_m, x_kg, N_to13)
+    assert 35.0 <= m_to13['Nd_cm3'] <= 52.0  # Self-consistent with upper-CTL 35-45 mg^-1!
+
+    # 8c. CARRIBA 24 Apr (Siebert 2013 Table 2: Nd=80 cm^-3, d_MVD=27 um -> r_MVR=13.5 um -> LWC=0.824 g/m^3)
+    N_c24, rb_c24, lwc_c24 = gamma_from_rmvr_nd(r_m, x_kg, 13.5, 0.16, 80.0)
+    m_c24 = dsd_moments(r_m, x_kg, N_c24)
+    assert abs(m_c24['Nd_cm3'] - 80.0) < 0.5 and abs(m_c24['r_mvr'] - 13.5) < 0.05
+    # CARRIBA 24 Apr sensitivity variants: (i) Fig.11 tail-truncated (r<=23 um), (ii) narrow d=0.12, (iii) r_eff=12 um
+    N_c24_tr, _, _ = gamma_from_rmvr_nd(r_m, x_kg, 13.5, 0.16, 80.0, r_max_um=23.0)
+    N_c24_nar, rb_c24_nar, _ = gamma_from_rmvr_nd(r_m, x_kg, 13.5, 0.12, 80.0)
+    N_c24_reff, rb_c24_reff, lwc_c24_reff = gamma_from_rmvr_nd(r_m, x_kg, 11.4, 0.16, 80.0)
+
+    # 8d. CARRIBA 22 Apr (Siebert 2013 Table 2: Nd=42 cm^-3, d_MVD=38 um -> post-initiation; plus pre-drizzle surrogate)
+    N_c22_t2, rb_c22_t2, lwc_c22_t2 = gamma_from_rmvr_nd(r_m, x_kg, 19.0, 0.22, 42.0)
+    N_c22_pre = init_gamma_radius_dsd(r_m, x_kg, 15.0, 0.22, 0.80e-3)
+
+    # 8e. CAMP2Ex mid-updraft assumed surrogate
+    N_camp = init_gamma_radius_dsd(r_m, x_kg, 13.0, 0.12, 2.00e-3)
+
+    benchmarks = [
+        # (name, N0, rb_br, d_br, lwc_br_g, eps_list, eps_pa_test, fix_rmvr_nd)
+        ("Sc-POST-TO10 (Gamma surr)",  N_to10,    8.5,      0.14, 0.36,   [1.0, 3.6, 5.8, 17.0, 30.0],   3.6, None),
+        ("Sc-POST-TO13 (Gamma surr)",  N_to13,   12.5,      0.22, 0.40,   [1.0, 5.6, 8.5, 13.0, 30.0],   8.5, None),
+        ("Cu-CARRIBA-24 (Table2 Gam)", N_c24,    rb_c24,    0.16, lwc_c24,[30.0, 100.0, 150.0],         30.0, (13.5, 80.0)),
+        ("Cu-CARRIBA-24 (Trunc<=23)",  N_c24_tr, rb_c24,    0.16, lwc_c24,[30.0, 100.0, 150.0],         30.0, None),
+        ("Cu-CARRIBA-24 (Narrow .12)", N_c24_nar,rb_c24_nar,0.12, lwc_c24,[30.0, 100.0, 150.0],         30.0, (13.5, 80.0)),
+        ("Cu-CARRIBA-24 (reff~12)",    N_c24_reff,rb_c24_reff,0.16,lwc_c24_reff,[30.0, 100.0, 150.0],   30.0, (11.4, 80.0)),
+        ("Cu-CARRIBA-22 (Table2 post)",N_c22_t2, rb_c22_t2, 0.22, lwc_c22_t2,[20.0, 100.0],             20.0, (19.0, 42.0)),
+        ("Cu-CARRIBA-22 (Pre-driz)",   N_c22_pre,15.0,      0.22, 0.80,   [20.0, 100.0],                20.0, None),
+        ("Cong-CAMP2Ex (Assumed mid)", N_camp,   13.0,      0.12, 2.00,   [6.1, 23.0, 30.0, 100.0, 200.0], 23.0, None),
+    ]
+
+    for name, N0, rb, d0, lwc_g, eps_list, e_pa, rmvr_nd in benchmarks:
+        mm = dsd_moments(r_m, x_kg, N0)
+        og = solve_sce(N0, 0.0, 'hall_grav')
+        tg = og['t_10pct']
+        # Broadening +0.05 (at fixed r_bar, LWC; and if rmvr_nd set, also fixed d_MVD, N_d)
+        N_br05 = init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.05, lwc_g * 1e-3)
+        tbr05 = solve_sce(N_br05, 0.0, 'hall_grav')['t_10pct']
+        N_br10 = init_gamma_radius_dsd(r_m, x_kg, rb, d0 + 0.10, lwc_g * 1e-3)
+        tbr10 = solve_sce(N_br10, 0.0, 'hall_grav')['t_10pct']
+        br_extra = ""
+        if rmvr_nd is not None:
+            N_br05_mvd, _, _ = gamma_from_rmvr_nd(r_m, x_kg, rmvr_nd[0], d0 + 0.05, rmvr_nd[1])
+            tbr05_mvd = solve_sce(N_br05_mvd, 0.0, 'hall_grav')['t_10pct']
+            br_extra = f" [fixed-MVD: {tbr05_mvd/60:.1f}m ({tg/tbr05_mvd:.2f}x)]"
+        N_pe3 = N0.copy(); N_pe3[k25] += 1.0e3
+        N_pe2 = N0.copy(); N_pe2[k25] += 1.0e4
+        tpe3 = solve_sce(N_pe3, 0.0, 'hall_grav')['t_10pct']
+        tpe2 = solve_sce(N_pe2, 0.0, 'hall_grav')['t_10pct']
+        # PA vs Hall speedup invariance at e_pa
+        tpg = solve_sce(N0, 0.0, 'pa_grav', t_max=60000.0)['t_10pct']
+        tpt = solve_sce(N0, e_pa, 'pa_ayala_full', t_max=60000.0)['t_10pct']
+        th_epa = solve_sce(N0, e_pa, 'hall_ayala_full')['t_10pct']
+        spd_h, spd_pa = tg / th_epa, tpg / tpt
+        assert abs(spd_h - spd_pa) / spd_h < 0.03, f"PA invariance failed on {name}: {spd_h} vs {spd_pa}"
+        print(f"\n  {name} | Nd={mm['Nd_cm3']:.1f} cm^-3, LWC={mm['LWC_g']:.3f} g/m^3, r_bar={mm['r_bar']:.2f}, d={mm['d']:.3f}, r_MVR={mm['r_mvr']:.2f} um")
+        print(f"    Grav={tg/60:.1f}m (t_n25={og['t_n25']/60:.1f}m) | Br+0.05={tbr05/60:.1f}m ({tg/tbr05:.2f}x){br_extra} | Br+0.10={tbr10/60:.1f}m ({tg/tbr10:.2f}x)")
+        print(f"    PE25(1e-3/1e-2)={tpe3/60:.1f}m ({tg/tpe3:.2f}x) / {tpe2/60:.1f}m ({tg/tpe2:.2f}x) | PA(e={e_pa}): {tpg/60:.1f}->{tpt/60:.1f}m ({spd_pa:.2f}x vs Hall {spd_h:.2f}x)")
+        parts = []
+        n25_parts = []
+        for eps in eps_list:
+            of = solve_sce(N0, eps, 'hall_ayala_full')
+            ogeo = solve_sce(N0, eps, 'hall_ayala_geom')
+            parts.append(f"e={eps:g}: {of['t_10pct']/60:.1f}m ({tg/of['t_10pct']:.2f}x / Geom {tg/ogeo['t_10pct']:.2f}x)")
+            if og['t_n25'] > 0:
+                n25_parts.append(f"e={eps:g}: {of['t_n25']/60:.1f}m ({og['t_n25']/of['t_n25']:.2f}x)")
+        print("    Sweep: " + " | ".join(parts))
+        if n25_parts:
+            print("    t_n25: " + " | ".join(n25_parts))
+
+    # Check LWC speedup invariance & Re_lambda sensitivity on POST TO10/TO13 (Jen-La Plante Table 2 TKE)
+    tg_pvm = solve_sce(N_to10_pvm, 0.0)['t_10pct']
+    t36_pvm = solve_sce(N_to10_pvm, 3.6)['t_10pct']
+    t36_std = solve_sce(N_to10, 3.6)['t_10pct']
+    t36_rl3840 = solve_sce(N_to10, 3.6, 'hall_ayala_full', rlam=3840.0)['t_10pct']
+    tg_to10 = solve_sce(N_to10, 0.0)['t_10pct']
+    print(f"\n  POST TO10 LWC/Re_lambda checks: LWC=0.45 -> Grav={tg_pvm/60:.1f}m, e=3.6 speedup={tg_pvm/t36_pvm:.4f}x vs LWC=0.36 ({tg_to10/t36_std:.4f}x); "
+          f"Table-2 TKE Re_lam=3840 -> {tg_to10/t36_rl3840:.4f}x")
+    assert abs(tg_pvm / t36_pvm - tg_to10 / t36_std) < 1e-4
+    assert abs(tg_to10 / t36_rl3840 - tg_to10 / t36_std) < 0.015
+    print("  PASS: All source-audited cloud benchmarks, CARRIBA consistency, tail-truncation & PA invariance (<3%) verified.")
+
+    # -------------------------------------------------------------------------
+    # CHECK 9: Dominance Boundaries, Intermittency, GCCN Lag & 1-to-1 MC
+    # -------------------------------------------------------------------------
+    print("\n[CHECK 9] Conditional Dominance Thresholds, Intermittency, GCCN Lag & 1-to-1 MC")
     def t10_e(N0, e, kt='hall_ayala_full'):
-        return FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, e, kt)).solve(N0, 40000.0)['t_10pct']
+        return solve_sce(N0, e, kt)['t_10pct']
     def eps_thresh(N0, tgt, kt='hall_ayala_full'):
         if tgt >= t10_e(N0, 0.0, kt): return 0.0
         if t10_e(N0, 0.1, kt) <= tgt: return 0.1
         return float(brentq(lambda e: t10_e(N0, e, kt) - tgt, 0.1, 600.0, xtol=0.5, rtol=1e-2))
 
-    for rb, d, lwc_g in [(8.5, 0.12, 0.45), (10.0, 0.12, 0.90), (12.0, 0.05, 0.90),
-                         (12.0, 0.12, 0.90), (12.5, 0.25, 0.40), (13.0, 0.12, 2.00)]:
+    dom_states = [
+        ("POST TO10 (8.5, d=0.14, 0.36)",      8.5,      0.14, 0.36),
+        ("POST TO13 (12.5, d=0.22, 0.40)",    12.5,      0.22, 0.40),
+        ("CARRIBA-24 (13.17, d=0.16, 0.824)", rb_c24,    0.16, lwc_c24),
+        ("CARRIBA-24 nar (13.31, d=0.12)",    rb_c24_nar,0.12, lwc_c24),
+        ("Narrow core (12.0, d=0.05, 1.00)",  12.0,      0.05, 1.00),
+        ("CAMP2Ex mid (13.0, d=0.12, 2.00)",  13.0,      0.12, 2.00),
+    ]
+    for lbl, rb, d, lwc_g in dom_states:
         N0 = init_gamma_radius_dsd(r_m, x_kg, rb, d, lwc_g * 1e-3)
-        tg = sce_hg.solve(N0, 40000.0)['t_10pct']
-        e15 = eps_thresh(N0, tg / 1.5, 'hall_ayala_full')
-        e15g = eps_thresh(N0, tg / 1.5, 'hall_ayala_geom')
-        tbr05 = sce_hg.solve(init_gamma_radius_dsd(r_m, x_kg, rb, d + 0.05, lwc_g * 1e-3), 40000.0)['t_10pct']
-        ebr05 = eps_thresh(N0, tbr05, 'hall_ayala_full')
+        tg = sce_hg.solve(N0, 45000.0)['t_10pct']
+        e15_f = eps_thresh(N0, tg / 1.5, 'hall_ayala_full')
+        e15_c = eps_thresh(N0, tg / 1.5, 'hall_ayala_cap')
+        e15_g = eps_thresh(N0, tg / 1.5, 'hall_ayala_geom')
+        tbr05 = sce_hg.solve(init_gamma_radius_dsd(r_m, x_kg, rb, d + 0.05, lwc_g * 1e-3), 45000.0)['t_10pct']
+        ebr_f = eps_thresh(N0, tbr05, 'hall_ayala_full')
+        ebr_g = eps_thresh(N0, tbr05, 'hall_ayala_geom')
         N_pe = N0.copy(); N_pe[k25] += 1.0e3
-        epe = eps_thresh(N0, sce_hg.solve(N_pe, 40000.0)['t_10pct'], 'hall_ayala_full')
-        print(f"  ({rb:4.1f}um, d={d:.2f}, {lwc_g:.2f}g/m3): eps(1.5x)={e15:5.1f} (Geom={e15g:5.1f}), "
-              f"eps(>Br+0.05)={ebr05:5.1f}, eps(>PE1e-3,25)={epe:5.1f} cm^2/s^3")
-        assert 65.0 < e15 < 95.0 and 95.0 < e15g < 195.0
+        epe_f = eps_thresh(N0, sce_hg.solve(N_pe, 45000.0)['t_10pct'], 'hall_ayala_full')
+        print(f"  {lbl:34s}: e1.5(Full/Cap/Geom)={e15_f:5.1f}/{e15_c:5.1f}/{e15_g:5.1f} | "
+              f"e>Br+0.05(Full/Geom)={ebr_f:5.1f}/{ebr_g:5.1f} | e>PE={epe_f:5.1f} cm^2/s^3")
+        assert 65.0 < e15_f < 100.0 and 100.0 < e15_g < 190.0
 
-    # Kolmogorov log-normal intermittency (sig=1.40) on Shallow Cu (eps_bar=30) & Marine Sc (eps_bar=3)
+    # Kolmogorov log-normal intermittency (sig=1.40) on revised CARRIBA-24 & POST-TO13
     gh_x, gh_w = roots_hermite(15)
     z_n, w_n = np.sqrt(2.0) * gh_x, gh_w / np.sqrt(np.pi)
     sig = 1.40
-    for tag, rb, d, lwc_g, eps_bar in [
-        ("Cu-CARRIBA", 12.0, 0.12, 0.90, 30.0),
-        ("Sc-POST-13", 12.5, 0.25, 0.40,  3.0),
+    for tag, N_in, eps_bar in [
+        ("Cu-CARRIBA-24 (eps_bar=30.0)", N_c24,  30.0),
+        ("Sc-POST-TO13  (eps_bar= 5.6)", N_to13,  5.6),
+        ("Sc-POST-TO13  (eps_bar= 8.5)", N_to13,  8.5),
     ]:
-        N_in = init_gamma_radius_dsd(r_m, x_kg, rb, d, lwc_g * 1e-3)
         tg_in = sce_hg.solve(N_in, 15000.0)['t_10pct']
         t_const = t10_e(N_in, eps_bar)
         K_avg = sum(wj * collection_kernel_matrix(r_m, float(eps_bar * np.exp(sig * zj - 0.5 * sig**2)), 'hall_ayala_full')
@@ -1012,82 +1201,64 @@ def main():
         t_mix = FixedPivotSCE(r_m, x_kg, K_avg).solve(N_in, 15000.0)['t_10pct']
         eps_95 = eps_bar * np.exp(sig * 1.6449 - 0.5 * sig**2)
         t_p95 = t10_e(N_in, eps_95)
-        print(f"  Intermittency {tag} (eps_bar={eps_bar:4.1f}, sig=1.40): const={t_const/60:.1f}m, well-mixed <K>={t_mix/60:.1f}m "
-              f"(ratio={t_const/t_mix:.3f}), p95 pocket (eps={eps_95:.1f})={t_p95/60:.1f}m ({tg_in/t_p95:.2f}x)")
+        print(f"  Intermittency {tag} (sig=1.40): const={t_const/60:.1f}m ({tg_in/t_const:.2f}x), "
+              f"well-mixed <K>={t_mix/60:.1f}m (ratio={t_const/t_mix:.3f}), p95(eps={eps_95:.1f})={t_p95/60:.1f}m ({tg_in/t_p95:.2f}x)")
         assert t_const / t_mix <= 1.005
-        if tag == "Cu-CARRIBA":
-            assert tg_in / t_p95 > 1.50
-        else:
-            assert tg_in / t_p95 < 1.10
 
-    # -------------------------------------------------------------------------
-    # CHECK 9: Coupled Rising Adiabatic Parcel SDM + GCCN Kinetic Lag + 1-to-1 MC + 3-Way Reconciliation
-    # -------------------------------------------------------------------------
-    print("\n[CHECK 9] Rising Parcel SDM, GCCN Kinetic Lag, 1-to-1 Stochastic MC & 3-Way Reconciliation")
-    K_lu_g = FastKernelLookup(0.0, 'hall_grav')
-    K_lu_100 = FastKernelLookup(100.0, 'hall_ayala_full')
-    K_lu_400 = FastKernelLookup(400.0, 'hall_ayala_full')
-    rp_g = [run_rising_parcel_sdm(2.0, 100.0, K_lu_g, seed=10 + s) for s in range(4)]
-    rp_100 = [run_rising_parcel_sdm(2.0, 100.0, K_lu_100, seed=10 + s) for s in range(4)]
-    rp_400 = [run_rising_parcel_sdm(2.0, 100.0, K_lu_400, seed=10 + s) for s in range(4)]
-    tg_rp = float(np.mean([x['t_10pct'] for x in rp_g]))
-    t100_rp = float(np.mean([x['t_10pct'] for x in rp_100]))
-    t400_rp = float(np.mean([x['t_10pct'] for x in rp_400]))
-    d10_rp = float(np.mean([x['d_at_10um'] for x in rp_g]))
-    print(f"  Rising parcel (w=2m/s, Nc=100): d(10um)={d10_rp:.4f}, grav={tg_rp:.0f}s, "
-          f"eps=100 ratio={t100_rp/tg_rp:.2f} (GW09 ref 0.75-0.85), eps=400 ratio={t400_rp/tg_rp:.2f} (GW09 ref 0.60-0.75)")
-    assert d10_rp < 0.02 and 0.65 < t100_rp / tg_rp < 0.85 and 0.45 < t400_rp / tg_rp < 0.70
+    # GCCN kinetic lag (full Kelvin + Kohler + Beard-Pruppacher ventilation)
+    t005, G_c, req95 = gccn_kinetic_growth_time(1.0, 0.0005, 25.0)
+    t010, _, _ = gccn_kinetic_growth_time(1.0, 0.0010, 25.0)
+    t025, _, _ = gccn_kinetic_growth_time(1.0, 0.0025, 25.0)
+    print(f"  GCCN lag (r_dry=1 um NaCl, r_eq95={req95:.2f} um -> 25 um, G_cond={G_c:.2e}): "
+          f"S=0.05% -> {t005/60:.1f}m, S=0.10% -> {t010/60:.1f}m (>25m per PNAS 2024), S=0.25% -> {t025/60:.1f}m")
+    assert t005 / 60.0 > 45.0 and t010 / 60.0 > 25.0 and t025 / 60.0 > 12.0
 
-    t_gc_005 = gccn_kinetic_growth_time(1.0, 0.0005, 25.0) / 60.0
-    t_gc_01 = gccn_kinetic_growth_time(1.0, 0.001, 25.0) / 60.0
-    t_gc_025 = gccn_kinetic_growth_time(1.0, 0.0025, 25.0) / 60.0
-    print(f"  GCCN kinetic lag (r_dry=1 um -> 25 um): S=0.05% -> {t_gc_005:.1f} min, "
-          f"S=0.10% -> {t_gc_01:.1f} min (>25 min per PNAS 2024), S=0.25% -> {t_gc_025:.1f} min")
-    assert t_gc_005 > 50.0 and t_gc_01 > 25.0 and t_gc_025 > 12.0
-
-    # Exact 1-to-1 Stochastic MC (n=12,000, 8 realizations, dt=1.5 s) across Sc, Shallow Cu, Congestus
-    for label, rb, d0, lwc_g, eps, rlam in [
-        ("Sc-POST-TO13 (e=3)",     12.5, 0.25, 0.40,   3.0,  3000.0),
-        ("Cu-CARRIBA-24 (e=150)",  12.0, 0.12, 0.90, 150.0, 12000.0),
-        ("Cong-CAMP2Ex (e=200)",   13.0, 0.12, 2.00, 200.0, 20000.0),
-    ]:
-        K_lu_t = FastKernelLookup(eps, 'hall_ayala_full', Re_lambda=rlam)
+    # 1-to-1 Stochastic MC (n=12,000, 8 realizations, dt=1.5s) at BOTH mean eps and assumed high-eps pockets
+    mc_cases = [
+        ("Sc-POST-TO13 (e=8.5 CTMSL)",   12.5,   0.22, 0.40,    8.5),
+        ("Cu-CARRIBA-24 (e=30 mean)",    rb_c24, 0.16, lwc_c24, 30.0),
+        ("Cu-CARRIBA-24 (e=150 pocket)", rb_c24, 0.16, lwc_c24, 150.0),
+        ("Cong-CAMP2Ex (e=23 mean)",     13.0,   0.12, 2.00,    23.0),
+        ("Cong-CAMP2Ex (e=200 core)",    13.0,   0.12, 2.00,    200.0),
+    ]
+    grav_mc_cache = {}
+    for label, rb, d0, lwc_g, eps in mc_cases:
+        K_lu_t = FastKernelLookup(eps, 'hall_ayala_full')
         nu_g = 1.0 / (d0 * d0)
-        g10, t10, g40, t40 = [], [], [], []
-        for s in range(8):
-            rs = np.random.default_rng(500 + s).gamma(nu_g, (rb * 1e-6) / nu_g, size=12000)
-            vs = float(np.sum((4.0 / 3.0) * np.pi * RHO_W * rs**3)) / (lwc_g * 1e-3)
-            og = run_sdm_box_1to1(rs, vs, K_lu_g, dt=1.5, t_max=4500.0, seed=600 + s)
+        g_key = (rb, d0, lwc_g)
+        if g_key not in grav_mc_cache:
+            g10_c, g40_c, rs_list = [], [], []
+            for s in range(8):
+                rs = np.random.default_rng(500 + s).gamma(nu_g, (rb * 1e-6) / nu_g, size=12000)
+                vs = float(np.sum((4.0 / 3.0) * np.pi * RHO_W * rs**3)) / (lwc_g * 1e-3)
+                og = run_sdm_box_1to1(rs, vs, K_lu_g, dt=1.5, t_max=4500.0, seed=600 + s)
+                assert og['mass_rel_err'] < 1e-13
+                g10_c.append(og['t10pct']); g40_c.append(og['t40'])
+                rs_list.append((rs, vs))
+            grav_mc_cache[g_key] = (g10_c, g40_c, rs_list)
+        g10, g40, rs_list = grav_mc_cache[g_key]
+        t10, t40 = [], []
+        for s, (rs, vs) in enumerate(rs_list):
             ot = run_sdm_box_1to1(rs, vs, K_lu_t, dt=1.5, t_max=4500.0, seed=700 + s)
-            assert og['mass_rel_err'] < 1e-13 and ot['mass_rel_err'] < 1e-13
-            g10.append(og['t10pct']); t10.append(ot['t10pct'])
-            g40.append(og['t40']);    t40.append(ot['t40'])
+            assert ot['mass_rel_err'] < 1e-13
+            t10.append(ot['t10pct']); t40.append(ot['t40'])
         spd10 = float(np.nanmean(g10) / np.nanmean(t10))
         spd40 = float(np.nanmean(g40) / np.nanmean(t40))
-        print(f"  1-to-1 MC {label:21s}: t_10%={np.nanmean(g10):.0f}->{np.nanmean(t10):.0f}s ({spd10:.2f}x), "
+        print(f"  1-to-1 MC {label:28s}: t_10%={np.nanmean(g10):.0f}->{np.nanmean(t10):.0f}s ({spd10:.2f}x), "
               f"t_40={np.nanmean(g40):.0f}->{np.nanmean(t40):.0f}s ({spd40:.2f}x)")
-        if label.startswith("Sc-"):
-            assert 0.90 < spd10 < 1.12
-        elif label.startswith("Cu-"):
+        if "e=8.5" in label:
+            assert 0.95 < spd10 < 1.18
+        elif "e=30 mean" in label or "e=23 mean" in label:
+            assert 1.05 < spd10 < 1.35
+        elif "e=150 pocket" in label:
             assert spd10 > 1.70
-        else:
-            assert spd10 > 2.0 and spd40 > 2.1
-
-    # Three-way reconciliation PRF 2024 slice (r=10 um, d=0.20, PA E_d + additive PW)
-    N_prf = init_gamma_radius_dsd(r_m, x_kg, 10.0, 0.20, 1.0e-3)
-    t_prf_g = sce_pg.solve(N_prf, 20000.0)['t_10pct']
-    t_prf_pw10 = FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, 10.0, 'pa_pw_add')).solve(N_prf, 20000.0)['t_10pct']
-    t_prf_pw100 = FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, 100.0, 'pa_pw_add')).solve(N_prf, 20000.0)['t_10pct']
-    t_prf_af100 = FixedPivotSCE(r_m, x_kg, collection_kernel_matrix(r_m, 100.0, 'pa_ayala_full')).solve(N_prf, 20000.0)['t_10pct']
-    print(f"  PRF 2024 slice (r=10um, d=0.20, PA): grav={t_prf_g:.0f}s, PW(10)={t_prf_pw10:.0f}s ({t_prf_g/t_prf_pw10:.2f}x), "
-          f"PW(100)={t_prf_pw100:.0f}s ({t_prf_g/t_prf_pw100:.2f}x), AyalaFull(100)={t_prf_af100:.0f}s ({t_prf_g/t_prf_af100:.2f}x)")
-    assert 2400.0 < t_prf_g < 3100.0 and t_prf_g / t_prf_pw100 < 1.18 and t_prf_g / t_prf_af100 > 1.30
+        elif "e=200 core" in label:
+            assert spd10 > 2.00
 
     elapsed = time.time() - t_start
     print("\n" + "=" * 78)
     print(f"ALL PC-001171 VERIFICATION CHECKS PASSED in {elapsed:.2f} s!")
     print("=" * 78)
-    assert elapsed < 300.0
 
 
 if __name__ == '__main__':

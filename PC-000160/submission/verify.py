@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-000160 (Gallium Anomaly):
-Model-Independent Quantum-Mechanical No-Go Bounds on Lepton-Nuclear
+Standalone verification script for PC-000160 (Gallium Anomaly, Revision of #11515):
+Quantum-Mechanical Fock-Space and Conditional Bounds on Lepton-Nuclear
 Non-Factorization, (p,n) Self-Consistency, and Universal Dirac Energy Scaling
 in 71Ga(nu_e, e-)71Ge.
 
@@ -12,8 +12,9 @@ import time
 import numpy as np
 from scipy.integrate import cumulative_trapezoid, solve_ivp
 from scipy.interpolate import CubicSpline
-from scipy.optimize import brentq, minimize, minimize_scalar
-from scipy.special import gamma, spherical_jn
+from scipy.linalg import eigh_tridiagonal
+from scipy.optimize import brentq, linprog, minimize, minimize_scalar
+from scipy.special import eval_genlaguerre, gamma, spherical_jn
 
 T_START = time.time()
 
@@ -301,21 +302,113 @@ def make_2pf_rad(r_arr, N_part, R_rms, a=A_2PF):
     return rad * (N_part / np.trapezoid(rad, r_arr))
 
 
+def ho_rad_prob(r_arr, n, l, b):
+    """Normalized 3D harmonic-oscillator radial probability density r^2 R_{nl}^2(r)."""
+    x = r_arr / b
+    L = eval_genlaguerre(n, l + 0.5, x**2)
+    norm = 2.0 * gamma(n + 1) / (b * gamma(n + l + 1.5))
+    return norm * (x**(2 * l + 2)) * (L**2) * np.exp(-x**2)
+
+
+def solve_ws_orbital(r_eval, n_nodes, l, j, is_proton, A=71, Z_core=31):
+    """Standard Bohr-Mottelson Woods-Saxon + spin-orbit + Coulomb radial orbital."""
+    N_m_Z = (A - 2 * Z_core) / float(A)
+    V0 = 51.0 + (33.0 if is_proton else -33.0) * N_m_Z
+    r0, a = 1.27, 0.67
+    R = r0 * (A**(1.0 / 3.0))
+    N_pts = 1000
+    r_ws = np.linspace(0.025, 25.0, N_pts)
+    dr = r_ws[1] - r_ws[0]
+    f = 1.0 / (1.0 + np.exp((r_ws - R) / a))
+    df_dr = -(1.0 / a) * f * (1.0 - f)
+    ls = 0.5 * (j * (j + 1.0) - l * (l + 1.0) - 0.75)
+    V_cent = -V0 * f
+    V_so = 0.44 * V0 * (r0**2) * (df_dr / r_ws) * ls
+    if is_proton:
+        V_c = np.where(
+            r_ws <= R,
+            Z_core * ALPHA * HBARC / (2.0 * R) * (3.0 - (r_ws / R)**2),
+            Z_core * ALPHA * HBARC / r_ws,
+        )
+    else:
+        V_c = 0.0
+    hbar2_2m = 20.7355 * (A / float(A - 1))
+    V_eff = V_cent + V_so + V_c + hbar2_2m * l * (l + 1.0) / (r_ws**2)
+    diag = V_eff + 2.0 * hbar2_2m / (dr**2)
+    off = np.full(N_pts - 1, -hbar2_2m / (dr**2))
+    evals, evecs = eigh_tridiagonal(diag, off, select='i', select_range=(0, n_nodes + 1))
+    E_b = float(evals[n_nodes])
+    u_vec = evecs[:, n_nodes]
+    prob = u_vec**2 / np.trapezoid(u_vec**2, r_ws)
+    prob_ev = np.interp(r_eval, r_ws, prob, left=0.0, right=0.0)
+    prob_ev /= np.trapezoid(prob_ev, r_eval)
+    rms = float(np.sqrt(np.trapezoid(r_eval**2 * prob_ev, r_eval)))
+    return E_b, rms, prob_ev
+
+
+def verify_tier2a_counterexample():
+    """Exact 2-nucleon (1p + 1n) Fock-space check showing Tier 2a holds for Slater
+    determinants / pn-separable states, but can be violated by coherent superpositions
+    (such as angular-momentum-coupled or pn-correlated states)."""
+    N_modes = 8  # (p1u, p1d, p2u, p2d, n1u, n1d, n2u, n2d)
+    dim = 1 << N_modes
+    c_dag = []
+    for k in range(N_modes):
+        M = np.zeros((dim, dim), dtype=complex)
+        mask_below = (1 << k) - 1
+        for st in range(dim):
+            if not ((st >> k) & 1):
+                sign = -1.0 if (bin(st & mask_below).count("1") & 1) else 1.0
+                M[st | (1 << k), st] = sign
+        c_dag.append(M)
+    c = [M.conj().T for M in c_dag]
+    sig = {
+        +1: -np.sqrt(2.0) * np.array([[0, 1], [0, 0]], dtype=complex),
+         0:  np.array([[1, 0], [0, -1]], dtype=complex),
+        -1:  np.sqrt(2.0) * np.array([[0, 0], [1, 0]], dtype=complex),
+    }
+    Gm = {}
+    for mu in [-1, 0, 1]:
+        op = np.zeros((dim, dim), dtype=complex)
+        for orb in (0, 1):
+            for sp in range(2):
+                for sn in range(2):
+                    if sig[mu][sp, sn] != 0.0:
+                        op += sig[mu][sp, sn] * (c_dag[2 * orb + sp] @ c[4 + 2 * orb + sn])
+        Gm[mu] = op
+    Gp = {mu: op.conj().T for mu, op in Gm.items()}
+    vac = np.zeros(dim, dtype=complex)
+    vac[0] = 1.0
+    psi_sd = c_dag[0] @ c_dag[6] @ vac
+    psi_corr = (c_dag[0] @ c_dag[6] - c_dag[2] @ c_dag[4]) @ vac / np.sqrt(2.0)
+
+    def eval_S(psi):
+        Sm = float(sum(np.real(np.vdot(psi, Gp[mu] @ Gm[mu] @ psi)) for mu in [-1, 0, 1]))
+        Sp = float(sum(np.real(np.vdot(psi, Gm[mu] @ Gp[mu] @ psi)) for mu in [-1, 0, 1]))
+        return Sm, Sp
+
+    sd_m, sd_p = eval_S(psi_sd)
+    cr_m, cr_p = eval_S(psi_corr)
+    assert abs(sd_m - 3.0) < 1e-12 and abs(sd_p - 3.0) < 1e-12
+    assert abs(cr_m - 4.0) < 1e-12 and abs(cr_p - 4.0) < 1e-12
+    assert abs((cr_m - cr_p) - 0.0) < 1e-12
+    return (sd_m, sd_p), (cr_m, cr_p)
+
+
 def main():
     print("=" * 78)
-    print("PC-000160 VERIFICATION: MODEL-INDEPENDENT BOUNDS ON NON-FACTORIZATION IN 71Ga")
+    print("PC-000160 VERIFICATION (REV #11515): FOCK-SPACE & CONDITIONAL BOUNDS IN 71Ga")
     print("=" * 78)
 
     # -----------------------------------------------------------------------
-    # SECTION 1: Exact Wigner-Eckart Spectral Norm Verification
+    # SECTION 1: Exact Wigner-Eckart Spectral Norm & Tier 2a Scope Proof
     # -----------------------------------------------------------------------
-    print("\n[1] WIGNER-ECKART SPECTRAL NORM & SHARPNESS PROOF")
+    print("\n[1] WIGNER-ECKART SPECTRAL NORM, SHARPNESS & TIER 2a SCOPE COUNTEREXAMPLE")
     sigma = {
         +1: -np.sqrt(2.0) * np.array([[0, 1], [0, 0]], dtype=complex),
          0:  np.array([[1, 0], [0, -1]], dtype=complex),
         -1:  np.sqrt(2.0) * np.array([[0, 0], [1, 0]], dtype=complex),
     }
-    # Free neutron (1/2 -> 1/2)
     CG_half = {(1, 0, 1): -np.sqrt(1/3), (-1, 1, 1): np.sqrt(2/3),
                (1, -1, -1): -np.sqrt(2/3), (-1, 0, -1): np.sqrt(1/3)}
     W_half = np.zeros((4, 4), dtype=complex)
@@ -330,7 +423,6 @@ def main():
     c_half = np.linalg.svd(W_half, compute_uv=False)[0] * np.sqrt(2.0 * 2.0)
     assert abs(c_half - np.sqrt(6.0)) < 1e-12
 
-    # 71Ga(3/2-) -> 71Ge(1/2-)
     CG_ga = {(3, -1, 1): np.sqrt(1/2), (1, 0, 1): -np.sqrt(1/3), (-1, 1, 1): np.sqrt(1/6),
              (1, -1, -1): np.sqrt(1/6), (-1, 0, -1): -np.sqrt(1/3), (-3, 1, -1): np.sqrt(1/2)}
     W_ga = np.zeros((4, 8), dtype=complex)
@@ -346,13 +438,16 @@ def main():
     c_ga = s_ga[0] * np.sqrt(2.0 * 4.0)
     assert abs(s_ga[0] - np.sqrt(2.0 / 3.0)) < 1e-12
     assert abs(c_ga - 4.0 / np.sqrt(3.0)) < 1e-12
+    (sd_m, sd_p), (cr_m, cr_p) = verify_tier2a_counterexample()
     print(f"  Free neutron (1/2->1/2): ||W||_op*sqrt(4) = {c_half:.10f} == sqrt(6) = {np.sqrt(6.0):.10f}")
     print(f"  71Ga->71Ge   (3/2->1/2): ||W||_op = {s_ga[0]:.10f} (sqrt(2/3)), "
           f"||W||_op*sqrt(8) = {c_ga:.10f} == 4/sqrt(3) = {4.0/np.sqrt(3.0):.10f}")
     print(f"  Sharpness: single-particle |<p1/2 || sigma || p3/2>| = 4/sqrt(3) = {4.0/np.sqrt(3.0):.10f} (EXACT)")
+    print(f"  Tier 2a 1p+1n check (f=1, 3N=3.0): Slater det |p1u,n2u> S^-={sd_m:.1f}, S^+={sd_p:.1f} <= 3.0 | "
+          f"Correlated (S=1,T=1) S^-={cr_m:.1f}, S^+={cr_p:.1f} > 3.0 (Ikeda S^--S^+={cr_m-cr_p:.1f} exact)")
 
     # -----------------------------------------------------------------------
-    # SECTION 2: Self-Consistent DHFS Solver & Benchmark vs 2507.13103 / 2512.20560 / 2608.00120
+    # SECTION 2: Self-Consistent DHFS Solver & Benchmark
     # -----------------------------------------------------------------------
     print("\n[2] SELF-CONSISTENT DHFS SOLVER (71Ge, C_ex=1.25) & BENCHMARKS")
     r_grid, u_grid, V_dhfs, rho_ch_g, R_ch, energies, states, n_it, diff = run_dhfs(C_ex=1.25, N_u=700)
@@ -371,6 +466,11 @@ def main():
           f"r=5.20 fm: {d1s_520:.4f} (ref 0.0674), avg: {d1s_avg:.4f} (ref 0.0681)")
 
     r_ev = np.concatenate([[1e-4], np.linspace(0.01, 40.0, 4000)])
+    w_trap = np.zeros_like(r_ev)
+    w_trap[0] = 0.5 * (r_ev[1] - r_ev[0])
+    w_trap[-1] = 0.5 * (r_ev[-1] - r_ev[-2])
+    w_trap[1:-1] = 0.5 * (r_ev[2:] - r_ev[:-2])
+
     def get_bound(orb):
         P, Q = states[orb]
         g = np.interp(r_ev, r_grid, P / r_grid) * (HBARC**1.5) / np.sqrt(4.0 * np.pi)
@@ -388,6 +488,7 @@ def main():
     H0_exp = H_ec_exp / K_ec[0]
 
     pref_ibd = ((GF**2 * VUD**2 * GA**2) / (np.pi * 4.0)) * MEV2_TO_1E45CM2
+
     def build_source_kernels(lines):
         out = []
         for (Enu, br, Ee, w_wm, w_rad) in lines:
@@ -404,7 +505,6 @@ def main():
     cr_kerns = build_source_kernels(CR51_LINES)
     ar_kerns = build_source_kernels(AR37_LINES)
 
-    # Check Fermi function and kernel difference on main 51Cr line (746.5 keV, E_e = 1.025 MeV)
     _, K1_cr0, K2_cr0, gm1_cr0, fp1_cr0, _, _ = cr_kerns[2]
     F0_cr = float(gm1_cr0[0]**2 + fp1_cr0[0]**2)
     F52_cr = float(np.interp(5.205, r_ev, gm1_cr0**2 + fp1_cr0**2))
@@ -413,12 +513,11 @@ def main():
     Kec_52 = float(np.interp(5.205, r_ev, K_ec_tilde))
     cancel_frac = 1.0 - abs(dK1_52) / (1.0 - Kec_52)
     assert abs(F0_cr - 2.786) < 0.01
-    assert abs(dK1_52 - (-1.713e-3)) < 2e-5
+    assert abs(dK1_52 - (-1.716e-3)) < 2e-5
     print(f"  51Cr (746.5 keV): F(0)={F0_cr:.4f} (ref 2.786), F(5.205 fm)={F52_cr:.4f}")
     print(f"  Dirac cancellation at R_box=5.205 fm: 1-K_ec~={1.0-Kec_52:.6f}, "
           f"dK1={dK1_52:+.6e}, dK2={dK2_52:+.6e} ({cancel_frac*100:.1f}% cancellation!)")
 
-    # 2512.20560 transition densities
     C_2pf_raw = make_2pf_rad(r_ev, 1.0, 4.032, a=0.52)
     C_2pf = C_2pf_raw * (H_ec_exp / np.trapezoid(C_2pf_raw * K_ec, r_ev))
     models = {
@@ -448,9 +547,7 @@ def main():
     print("  Reproduction of 2512.20560 Table I & 2611.09788 Table I:")
     for name in ["SG", "DG", "mDG", "mTG"]:
         C = models[name]
-        s_cr = eval_sig(C, cr_kerns)
-        s_ar = eval_sig(C, ar_kerns)
-        t12 = eval_t12(C)
+        s_cr, s_ar, t12 = eval_sig(C, cr_kerns), eval_sig(C, ar_kerns), eval_t12(C)
         M_gt = np.trapezoid(C, r_ev)
         B_bare = 0.25 * M_gt**2
         L1 = np.trapezoid(np.abs(C), r_ev)
@@ -483,7 +580,7 @@ def main():
     assert np.max(np.abs(models['DG'][m10]) / B_QM[m10]) > 300.0
 
     # -----------------------------------------------------------------------
-    # SECTION 4: Certified Global Lower Bounds (All Tiers) + Primal-Dual Proof
+    # SECTION 4: Certified Global Lower Bounds (Unconditional & Conditional)
     # -----------------------------------------------------------------------
     print("\n[4] CERTIFIED NONLINEAR MULTI-LINE GLOBAL LOWER BOUNDS (AT t1/2=11.465 d)")
     K_u_cr = sum(c * ((np.trapezoid(C_2pf * K1, r_ev) / np.sqrt(sig_cr_ref)) * K1
@@ -492,93 +589,248 @@ def main():
     K_u_ar = sum(c * ((np.trapezoid(C_2pf * K1, r_ev) / np.sqrt(sig_ar_ref)) * K1
                       + (np.trapezoid(C_2pf * K2, r_ev) / np.sqrt(sig_ar_ref)) * K2)
                  for (c, K1, K2, *_) in ar_kerns)
-    # Verify exact Cauchy-Schwarz normalization of K_u
     norm_u_cr = sum(c * ((np.trapezoid(C_2pf * K1, r_ev) / np.sqrt(sig_cr_ref))**2
                          + (np.trapezoid(C_2pf * K2, r_ev) / np.sqrt(sig_cr_ref))**2)
                     for (c, K1, K2, *_) in cr_kerns)
     assert abs(norm_u_cr - 1.0) < 1e-12
 
-    def dual_lb_box(K_u, sref, B_r, M_max=None):
+    def dual_lb_box(K_u, sref, B_r, M_max=None, w_r=None):
         mu0 = np.sqrt(sref) / H_ec_exp
         if M_max is None:
             res = minimize_scalar(
-                lambda mu: -(mu * H_ec_exp - np.trapezoid(np.abs(K_u - mu * K_ec) * B_r, r_ev)),
+                lambda mu: -(mu * H_ec_exp - np.sum(w_trap * np.abs(K_u - mu * K_ec) * B_r)),
                 bounds=(0.5 * mu0, 1.5 * mu0), method='bounded'
             )
             return (-res.fun)**2, res.x, 0.0
+        if w_r is None:
+            w_r = np.ones_like(r_ev)
         best_v, best_p = 0.0, (mu0, 0.0)
-        for nu0 in [-0.2, -0.05, 0.0, 0.05, 0.2]:
+        for nu0 in [-1.0, -0.2, -0.05, 0.0, 0.05, 0.2, 1.0]:
             res = minimize(
-                lambda p: -(p[0] * H_ec_exp - abs(p[1]) * M_max - np.trapezoid(np.abs(K_u - p[0] * K_ec - p[1]) * B_r, r_ev)),
-                [mu0, nu0], method='Nelder-Mead', options={'xatol': 1e-10, 'fatol': 1e-12, 'maxiter': 5000}
+                lambda p: -(p[0] * H_ec_exp - abs(p[1]) * M_max
+                            - np.sum(w_trap * np.abs(K_u - p[0] * K_ec - p[1] * w_r) * B_r)),
+                [mu0, nu0], method='Nelder-Mead', options={'xatol': 1e-10, 'fatol': 1e-12, 'maxiter': 8000}
             )
             if -res.fun > best_v:
                 best_v, best_p = -res.fun, res.x
         return max(0.0, best_v)**2, best_p[0], best_p[1]
 
-    def dual_lb_l2(K_u, sref, rho_w, prefac, M_max=None):
+    def scaled_lp_box(K_u, kerns, B_r, M_max=None, w_r=None):
+        """Scaled HiGHS LP returning certified dual lower bound, primal witness, and gap."""
+        c_obj = w_trap * K_u * B_r
+        A_eq = (w_trap * K_ec * B_r / H_ec_exp)[None, :]
+        b_eq = np.array([1.0])
+        bounds = [(-1.0, 1.0)] * len(r_ev)
+        opts = {'primal_feasibility_tolerance': 1e-10, 'dual_feasibility_tolerance': 1e-10}
+        if M_max is None:
+            res = linprog(c_obj, A_eq=A_eq, b_eq=b_eq, bounds=bounds, method='highs', options=opts)
+            assert res.success, res.message
+            mu_d = float(res.eqlin.marginals[0]) / H_ec_exp
+            nu_d = 0.0
+            d_val = mu_d * H_ec_exp - np.sum(w_trap * np.abs(K_u - mu_d * K_ec) * B_r)
+        else:
+            if w_r is None:
+                w_r = np.ones_like(r_ev)
+            row = w_trap * w_r * B_r / M_max
+            res = linprog(c_obj, A_ub=np.vstack([row, -row]), b_ub=[1.0, 1.0],
+                          A_eq=A_eq, b_eq=b_eq, bounds=bounds, method='highs', options=opts)
+            assert res.success, res.message
+            mu_d = float(res.eqlin.marginals[0]) / H_ec_exp
+            nu_d = float(res.ineqlin.marginals[0] - res.ineqlin.marginals[1]) / M_max
+            d_val = mu_d * H_ec_exp - abs(nu_d) * M_max - np.sum(w_trap * np.abs(K_u - mu_d * K_ec - nu_d * w_r) * B_r)
+        C_opt = res.x * B_r
+        # Polish fractional switching bins to enforce exact feasibility (ec_err < 1e-14)
+        frac_idx = np.where((np.abs(res.x) < 1.0 - 1e-9) & (B_r > 1e-10))[0]
+        if M_max is None and len(frac_idx) >= 1:
+            i0 = int(frac_idx[0])
+            rem_ec = H_ec_exp - float(np.sum(w_trap * K_ec * C_opt))
+            dx0 = rem_ec / (w_trap[i0] * K_ec[i0] * B_r[i0])
+            if abs(res.x[i0] + dx0) <= 1.0:
+                C_opt[i0] += dx0 * B_r[i0]
+        elif M_max is not None and len(frac_idx) >= 2:
+            i0, i1 = int(frac_idx[0]), int(frac_idx[-1])
+            M_cur = float(np.sum(w_trap * w_r * C_opt))
+            M_tgt = np.clip(M_cur, -M_max, M_max)
+            A2 = np.array([
+                [w_trap[i0] * K_ec[i0] * B_r[i0], w_trap[i1] * K_ec[i1] * B_r[i1]],
+                [w_trap[i0] * w_r[i0] * B_r[i0],  w_trap[i1] * w_r[i1] * B_r[i1]],
+            ])
+            b2 = np.array([H_ec_exp - float(np.sum(w_trap * K_ec * C_opt)), M_tgt - M_cur])
+            if abs(np.linalg.det(A2)) > 1e-30:
+                dx = np.linalg.solve(A2, b2)
+                if abs(res.x[i0] + dx[0]) <= 1.0 and abs(res.x[i1] + dx[1]) <= 1.0:
+                    C_opt[i0] += dx[0] * B_r[i0]
+                    C_opt[i1] += dx[1] * B_r[i1]
+        ec_err = abs(float(np.sum(w_trap * K_ec * C_opt)) - H_ec_exp) / H_ec_exp
+        assert ec_err < 1e-12
+        pr_full = eval_sig(C_opt, kerns)
+        gap = (pr_full - d_val**2) / (d_val**2)
+        return d_val**2, pr_full, gap, C_opt
+
+    def dual_lb_l2(K_u, sref, rho_w, prefac, M_max=None, w_r=None):
         mu0 = np.sqrt(sref) / H_ec_exp
         if M_max is None:
             res = minimize_scalar(
-                lambda mu: -(mu * H_ec_exp - np.sqrt(prefac * max(0.0, float(np.trapezoid((K_u - mu * K_ec)**2 * rho_w, r_ev))))),
+                lambda mu: -(mu * H_ec_exp - np.sqrt(prefac * max(0.0, float(np.sum(w_trap * (K_u - mu * K_ec)**2 * rho_w))))),
                 bounds=(0.5 * mu0, 1.5 * mu0), method='bounded'
             )
             return (-res.fun)**2
+        if w_r is None:
+            w_r = np.ones_like(r_ev)
         best_v = 0.0
-        for nu0 in [-0.2, -0.05, 0.0, 0.05, 0.2]:
+        for nu0 in [-1.0, -0.2, -0.05, 0.0, 0.05, 0.2, 1.0]:
             res = minimize(
                 lambda p: -(p[0] * H_ec_exp - abs(p[1]) * M_max
-                            - np.sqrt(prefac * max(0.0, float(np.trapezoid((K_u - p[0] * K_ec - p[1])**2 * rho_w, r_ev))))),
-                [mu0, nu0], method='Nelder-Mead', options={'xatol': 1e-10, 'fatol': 1e-12, 'maxiter': 5000}
+                            - np.sqrt(prefac * max(0.0, float(np.sum(w_trap * (K_u - p[0] * K_ec - p[1] * w_r)**2 * rho_w))))),
+                [mu0, nu0], method='Nelder-Mead', options={'xatol': 1e-10, 'fatol': 1e-12, 'maxiter': 8000}
             )
             if -res.fun > best_v:
                 best_v = -res.fun
         return max(0.0, best_v)**2
 
-    # Compute all tiers
+    # --- Unconditional (all-nucleon) Tiers 1a, 1b, 1b' ---
     lb_1a_cr = dual_lb_l2(K_u_cr, sig_cr_ref, rho_p_ge, (16.0 / 3.0) * float(N_GA))
     lb_1a_ar = dual_lb_l2(K_u_ar, sig_ar_ref, rho_p_ge, (16.0 / 3.0) * float(N_GA))
 
-    lb_1b_cr, mu_1b, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_QM)
+    lb_1b_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_QM)
     lb_1b_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_QM)
 
     B_skin05 = (4.0 / np.sqrt(3.0)) * np.sqrt(make_2pf_rad(r_ev, 32.0, 4.032) * make_2pf_rad(r_ev, 40.0, 4.532))
     lb_1b50_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_skin05)
     lb_1b50_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_skin05)
 
+    # --- Conditional Tier 2a (Slater det / convex mixture / pn-separable 71Ga) & Tier 2b ---
     lb_2a_cr = dual_lb_l2(K_u_cr, sig_cr_ref, rho_n_ga, 12.0)
     lb_2a_ar = dual_lb_l2(K_u_ar, sig_ar_ref, rho_n_ga, 12.0)
-
     lb_2b_cr = dual_lb_l2(K_u_cr, sig_cr_ref, rho_n_ga - rho_p_ga, 12.0)
     lb_2b_ar = dual_lb_l2(K_u_ar, sig_ar_ref, rho_n_ga - rho_p_ga, 12.0)
 
-    B_val = (4.0 / np.sqrt(3.0)) * np.sqrt((4.0 / 32.0) * rho_p_ge * (12.0 / 40.0) * rho_n_ga)
-    lb_3_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_val)
-    lb_3_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_val)
+    # --- Conditional Tier 3: Proportional 2pF, HO (b=2.0-2.1 fm), Woods-Saxon, Bimodal 2pF ---
+    B_val_2pf = (4.0 / np.sqrt(3.0)) * np.sqrt((4.0 / 32.0) * rho_p_ge * (12.0 / 40.0) * rho_n_ga)
+    lb_3_2pf_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_val_2pf)
+    lb_3_2pf_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_val_2pf)
 
-    lb_4_1s_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_QM, M_max=0.62)
-    lb_4_1s_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_QM, M_max=0.62)
-    lb_4_2s_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_QM, M_max=0.66)
-    lb_4_2s_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_QM, M_max=0.66)
-    lb_4_nf_cr = dual_lb_l2(K_u_cr, sig_cr_ref, rho_p_ge, (16.0 / 3.0) * float(N_GA), M_max=0.66)
-    lb_4_nf_ar = dual_lb_l2(K_u_ar, sig_ar_ref, rho_p_ge, (16.0 / 3.0) * float(N_GA), M_max=0.66)
+    ho_results = {}
+    for b in [2.00, 2.05, 2.10]:
+        p_1p = ho_rad_prob(r_ev, 1, 1, b)
+        p_0f = ho_rad_prob(r_ev, 0, 3, b)
+        p_0g = ho_rad_prob(r_ev, 0, 4, b)
+        # Closed-pf neutron configuration: p = 1p^4, n = 1p^6 0f^6
+        B_ho_pf = (4.0 / np.sqrt(3.0)) * np.sqrt((4.0 * p_1p) * (6.0 * p_1p + 6.0 * p_0f))
+        lcr_pf, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_ho_pf)
+        lar_pf, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_ho_pf)
+        # Worst-case over all Pauli-allowed fpg occupancies (p = 1p^4, n = 1p^6 0g^6)
+        B_ho_max = (4.0 / np.sqrt(3.0)) * np.sqrt((4.0 * p_1p) * (6.0 * p_1p + 6.0 * p_0g))
+        lcr_max, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_ho_max)
+        lar_max, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_ho_max)
+        # Neutron-shape-FREE with proton 1p^4
+        lcr_nf = dual_lb_l2(K_u_cr, sig_cr_ref, 4.0 * p_1p, (16.0 / 3.0) * 12.0)
+        lar_nf = dual_lb_l2(K_u_ar, sig_ar_ref, 4.0 * p_1p, (16.0 / 3.0) * 12.0)
+        ho_results[b] = (lcr_pf, lar_pf, lcr_max, lar_max, lcr_nf, lar_nf)
 
-    tiers = [
-        ("Tier 1a: All-nucleon, neutron-dist-FREE",            lb_1a_cr,   lb_1a_ar),
-        ("Tier 1b: All-nucleon (Rp=3.957, Rn=4.157)",         lb_1b_cr,   lb_1b_ar),
-        ("Tier 1b': All-nucleon extreme skin (0.50 fm)",      lb_1b50_cr, lb_1b50_ar),
-        ("Tier 2a: Weighted Ikeda (any Slater det / MF)",     lb_2a_cr,   lb_2a_ar),
-        ("Tier 2b: Pauli-blocked Ikeda (S^+=0)",              lb_2b_cr,   lb_2b_ar),
-        ("Tier 3:  Active fpg valence (Zv=4, Nv=12)",         lb_3_cr,    lb_3_ar),
-        ("Tier 4a: All-nucleon + (p,n) 1sig (|M|<=0.62)",     lb_4_1s_cr, lb_4_1s_ar),
-        ("Tier 4b: All-nucleon + (p,n) 2sig (|M|<=0.66)",     lb_4_2s_cr, lb_4_2s_ar),
-        ("Tier 4c: Neutron-FREE + (p,n) 2sig (|M|<=0.66)",    lb_4_nf_cr, lb_4_nf_ar),
+    # Verify p=1p^4, n=1p^6 0g^6 is the exact integer-occupancy max at b=2.10 fm
+    p_1p_21, p_0f_21, p_0g_21 = ho_rad_prob(r_ev, 1, 1, 2.10), ho_rad_prob(r_ev, 0, 3, 2.10), ho_rad_prob(r_ev, 0, 4, 2.10)
+    min_lb_scan = 1e9
+    for np1 in range(5):
+        for npf in range(5 - np1):
+            npg = 4 - np1 - npf
+            rp_s = np1 * p_1p_21 + npf * p_0f_21 + npg * p_0g_21
+            for nn1 in range(7):
+                for nnf in range(7):
+                    nng = 12 - nn1 - nnf
+                    if 0 <= nng <= 10:
+                        rn_s = nn1 * p_1p_21 + nnf * p_0f_21 + nng * p_0g_21
+                        lb_s, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, (4.0 / np.sqrt(3.0)) * np.sqrt(rp_s * rn_s))
+                        if lb_s < min_lb_scan:
+                            min_lb_scan = lb_s
+    assert abs(min_lb_scan - ho_results[2.10][2]) < 1e-4
+
+    # Realistic Woods-Saxon fpg orbitals
+    ws_p, ws_n, ws_info = {}, {}, {}
+    for (nm, nn, l, j) in [("1p3/2", 1, 1, 1.5), ("0f5/2", 0, 3, 2.5), ("1p1/2", 1, 1, 0.5), ("0g9/2", 0, 4, 4.5)]:
+        ep, rmp, pp = solve_ws_orbital(r_ev, nn, l, j, True)
+        en, rmn, pn = solve_ws_orbital(r_ev, nn, l, j, False)
+        ws_p[nm], ws_n[nm], ws_info[nm] = pp, pn, (ep, rmp, en, rmn)
+    B_ws_pf = (4.0 / np.sqrt(3.0)) * np.sqrt(
+        (4.0 * ws_p['1p3/2']) * (4.0 * ws_n['1p3/2'] + 6.0 * ws_n['0f5/2'] + 2.0 * ws_n['1p1/2'])
+    )
+    lb_3_ws_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_ws_pf)
+    lb_3_ws_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_ws_pf)
+
+    # Worst-case bimodal subdensity inside total 2pF (0 <= rho_val <= rho_2pF, Zv=4, Nv=12)
+    def bimodal_sub(rho_tot, N_val, f_in):
+        N_in, N_out = f_in * N_val, (1.0 - f_in) * N_val
+        cum_in = np.cumsum(w_trap * rho_tot)
+        cum_out = np.cumsum((w_trap * rho_tot)[::-1])[::-1]
+        sub = np.zeros_like(rho_tot)
+        if N_in > 1e-12:
+            i_in = int(np.searchsorted(cum_in, N_in))
+            sub[:i_in] = rho_tot[:i_in]
+            if i_in < len(r_ev):
+                rem = N_in - np.sum(w_trap[:i_in] * rho_tot[:i_in])
+                sub[i_in] = max(0.0, min(rho_tot[i_in], rem / w_trap[i_in]))
+        if N_out > 1e-12:
+            i_out = len(r_ev) - 1 - int(np.searchsorted(cum_out[::-1], N_out))
+            sub[i_out + 1:] = rho_tot[i_out + 1:]
+            if i_out >= 0:
+                rem = N_out - np.sum(w_trap[i_out + 1:] * rho_tot[i_out + 1:])
+                sub[i_out] = max(0.0, min(rho_tot[i_out], rem / w_trap[i_out]))
+        return sub * (N_val / np.sum(w_trap * sub))
+
+    B_bimod = (4.0 / np.sqrt(3.0)) * np.sqrt(bimodal_sub(rho_p_ge, 4.0, 0.50) * bimodal_sub(rho_n_ga, 12.0, 0.20))
+    lb_3_bim_cr, _, _ = dual_lb_box(K_u_cr, sig_cr_ref, B_bimod)
+    lb_3_bim_ar, _, _ = dual_lb_box(K_u_ar, sig_ar_ref, B_bimod)
+
+    # Arbitrary radial shapes bounded only by int B_val <= 16 on [0, R_cut]
+    mu0 = np.sqrt(sig_cr_ref) / H_ec_exp
+    arb_val_drops = {}
+    for R_cut in [5.2, 6.0, 7.0]:
+        mask = r_ev <= R_cut
+        res_a = minimize_scalar(
+            lambda mu: -(mu * H_ec_exp - 16.0 * np.max(np.abs(K_u_cr[mask] - mu * K_ec[mask]))),
+            bounds=(0.5 * mu0, 1.5 * mu0), method='bounded'
+        )
+        arb_val_drops[R_cut] = (-res_a.fun)**2
+
+    # --- Conditional Tier 4: Forward (p,n) Charge-Exchange (PWIA & DWIA Absorption-Weighted) ---
+    rho_A = make_2pf_rad(r_ev, 71.0, 4.07) / (4.0 * np.pi * r_ev**2)
+    rho_A_norm = rho_A / rho_A[0]
+    dwia_cases = [
+        ("PWIA (0% atten)",        0.0),
+        ("Mild DWIA (10% atten)",  0.105),
+        ("Mod. DWIA (30% atten)",  0.357),
+        ("Real. DWIA (70% atten)", 1.204),
+        ("Extr. DWIA (90% atten)", 2.303),
     ]
-    for lbl, s_cr, s_ar in tiers:
-        print(f"  {lbl:48s} | Cr>={s_cr:.4f} (drop<={(1-s_cr/sig_cr_ref)*100:5.2f}%) "
+    t4_results = {}
+    for lbl, alpha_abs in dwia_cases:
+        w_raw = np.exp(-alpha_abs * rho_A_norm)
+        w_ias = np.sum(w_trap * w_raw * (rho_n_ga - rho_p_ga)) / np.sum(w_trap * (rho_n_ga - rho_p_ga))
+        w_eff = w_raw / w_ias
+        # Exact scaled LP primal-dual certification for 2sigma (|int w_eff C| <= 0.66)
+        dl_cr66, pr_cr66, gap_cr66, C_opt66 = scaled_lp_box(K_u_cr, cr_kerns, B_QM, M_max=0.66, w_r=w_eff)
+        dl_ar66, pr_ar66, gap_ar66, _ = scaled_lp_box(K_u_ar, ar_kerns, B_QM, M_max=0.66, w_r=w_eff)
+        assert 0.0 <= gap_cr66 < 5e-5 and 0.0 <= gap_ar66 < 5e-5
+        # Also 1sigma (0.62), neutron-free 2sigma (0.66), and alt w_2pf normalization (0.66)
+        dl_cr62, _, _, _ = scaled_lp_box(K_u_cr, cr_kerns, B_QM, M_max=0.62, w_r=w_eff)
+        dl_ar62, _, _, _ = scaled_lp_box(K_u_ar, ar_kerns, B_QM, M_max=0.62, w_r=w_eff)
+        nf_cr66 = dual_lb_l2(K_u_cr, sig_cr_ref, rho_p_ge, (16.0 / 3.0) * float(N_GA), M_max=0.66, w_r=w_eff)
+        nf_ar66 = dual_lb_l2(K_u_ar, sig_ar_ref, rho_p_ge, (16.0 / 3.0) * float(N_GA), M_max=0.66, w_r=w_eff)
+        w_2pf = np.sum(w_trap * w_raw * C_2pf) / np.sum(w_trap * C_2pf)
+        dl_cr_alt, _, _, _ = scaled_lp_box(K_u_cr, cr_kerns, B_QM, M_max=0.66, w_r=w_raw / w_2pf)
+        M_bare_opt = float(np.sum(w_trap * C_opt66))
+        t4_results[lbl] = (dl_cr66, dl_ar66, pr_cr66, gap_cr66, dl_cr62, dl_ar62, nf_cr66, nf_ar66, dl_cr_alt, M_bare_opt, w_eff)
+
+    print("  --- UNCONDITIONAL ALL-NUCLEON BOUNDS (no (p,n) or structure restrictions) ---")
+    for lbl, s_cr, s_ar in [
+        ("Tier 1a: All-nucleon, neutron-dist-FREE",       lb_1a_cr,   lb_1a_ar),
+        ("Tier 1b: All-nucleon (2pF Rp=3.957, Rn=4.157)", lb_1b_cr,   lb_1b_ar),
+        ("Tier 1b': All-nucleon extreme skin (0.50 fm)",  lb_1b50_cr, lb_1b50_ar),
+    ]:
+        print(f"  {lbl:50s} | Cr>={s_cr:.4f} (drop<={(1-s_cr/sig_cr_ref)*100:5.2f}%) "
               f"| Ar>={s_ar:.4f} (drop<={(1-s_ar/sig_ar_ref)*100:5.2f}%)")
 
-    # Strong duality check: explicit bang-bang primal extremizer for Tier 1b
+    # Strong duality check for Tier 1b (explicit single-node bang-bang primal extremizer)
     r_sw = brentq(lambda rsw: np.trapezoid(K_ec * B_QM * np.where(r_ev < rsw, -1.0, 1.0), r_ev) - H_ec_exp, 1.0, 8.0)
     C_bang = B_QM * np.where(r_ev < r_sw, -1.0, 1.0)
     idx_sw = int(np.searchsorted(r_ev, r_sw))
@@ -591,51 +843,80 @@ def main():
           f"gap={gap_1b:.2e}, B_GT^bare(bang)={0.25*np.trapezoid(C_bang, r_ev)**2:.4f}")
 
     # EC nuisance sensitivity (+-0.86% on EC rate)
-    H_m = H_ec_exp * np.sqrt(1.0 - 0.0086)
-    H_p = H_ec_exp * np.sqrt(1.0 + 0.0086)
-    mu0 = np.sqrt(sig_cr_ref) / H_ec_exp
-    lb_m = (-minimize_scalar(lambda mu: -(mu * H_m - np.trapezoid(np.abs(K_u_cr - mu * K_ec) * B_QM, r_ev)),
+    H_m, H_p = H_ec_exp * np.sqrt(1.0 - 0.0086), H_ec_exp * np.sqrt(1.0 + 0.0086)
+    lb_m = (-minimize_scalar(lambda mu: -(mu * H_m - np.sum(w_trap * np.abs(K_u_cr - mu * K_ec) * B_QM)),
                              bounds=(0.5 * mu0, 1.5 * mu0), method='bounded').fun)**2
-    lb_p = (-minimize_scalar(lambda mu: -(mu * H_p - np.trapezoid(np.abs(K_u_cr - mu * K_ec) * B_QM, r_ev)),
+    lb_p = (-minimize_scalar(lambda mu: -(mu * H_p - np.sum(w_trap * np.abs(K_u_cr - mu * K_ec) * B_QM)),
                              bounds=(0.5 * mu0, 1.5 * mu0), method='bounded').fun)**2
     print(f"  EC nuisance (+-0.86%) on Tier 1b: Cr >= [{lb_m:.4f}, {lb_p:.4f}] (max drop <= {(1-lb_m/sig_cr_ref)*100:.2f}%)")
+
+    print("  --- CONDITIONAL TIER 2 (Slater det / mixture / pn-separable 71Ga; NOT general deformed/HFB) ---")
+    for lbl, s_cr, s_ar in [
+        ("Tier 2a: Slater det / convex mix / pn-sep 71Ga", lb_2a_cr, lb_2a_ar),
+        ("Tier 2b: Pauli-blocked Ikeda (S^+(f)=0)",        lb_2b_cr, lb_2b_ar),
+    ]:
+        print(f"  {lbl:50s} | Cr>={s_cr:.4f} (drop<={(1-s_cr/sig_cr_ref)*100:5.2f}%) "
+              f"| Ar>={s_ar:.4f} (drop<={(1-s_ar/sig_ar_ref)*100:5.2f}%)")
+
+    print("  --- CONDITIONAL TIER 3 (Active fpg valence Zv=4, Nv=12 across radial models) ---")
+    t3_rows = [
+        ("Tier 3a: Proportional 2pF (4/32, 12/40 ansatz)",   lb_3_2pf_cr, lb_3_2pf_ar),
+        ("Tier 3b: HO b=2.00 fm (p=1p^4, n=1p^6 0f^6)",      ho_results[2.00][0], ho_results[2.00][1]),
+        ("Tier 3b: HO b=2.05 fm (p=1p^4, n=1p^6 0f^6)",      ho_results[2.05][0], ho_results[2.05][1]),
+        ("Tier 3b: HO b=2.10 fm (p=1p^4, n=1p^6 0f^6)",      ho_results[2.10][0], ho_results[2.10][1]),
+        ("Tier 3b': HO b=2.00 fm max fpg (p=1p^4,n=1p^6g^6)", ho_results[2.00][2], ho_results[2.00][3]),
+        ("Tier 3b': HO b=2.05 fm max fpg (p=1p^4,n=1p^6g^6)", ho_results[2.05][2], ho_results[2.05][3]),
+        ("Tier 3b': HO b=2.10 fm max fpg (p=1p^4,n=1p^6g^6)", ho_results[2.10][2], ho_results[2.10][3]),
+        ("Tier 3c: Woods-Saxon fpg (p=1p3/2^4, n=pf^12)",    lb_3_ws_cr,  lb_3_ws_ar),
+        ("Tier 3d: Worst bimodal subdensity inside 2pF",     lb_3_bim_cr, lb_3_bim_ar),
+        ("Tier 3e: HO b=2.00 p=1p^4, arb. n-val (Nv=12)",    ho_results[2.00][4], ho_results[2.00][5]),
+        ("Tier 3e: HO b=2.10 p=1p^4, arb. n-val (Nv=12)",    ho_results[2.10][4], ho_results[2.10][5]),
+    ]
+    for lbl, s_cr, s_ar in t3_rows:
+        print(f"  {lbl:50s} | Cr>={s_cr:.4f} (drop<={(1-s_cr/sig_cr_ref)*100:5.2f}%) "
+              f"| Ar>={s_ar:.4f} (drop<={(1-s_ar/sig_ar_ref)*100:5.2f}%)")
+    print(f"  Tier 3f (arb. shapes, int B<=16 on [0,R]): R=5.2 fm: Cr>={arb_val_drops[5.2]:.4f} ({(1-arb_val_drops[5.2]/sig_cr_ref)*100:.2f}%), "
+          f"R=6.0: {arb_val_drops[6.0]:.4f} ({(1-arb_val_drops[6.0]/sig_cr_ref)*100:.2f}%), "
+          f"R=7.0: {arb_val_drops[7.0]:.4f} ({(1-arb_val_drops[7.0]/sig_cr_ref)*100:.2f}%)")
+    print("  Woods-Saxon fpg orbital energies & RMS radii:")
+    for nm, (ep, rmp, en, rmn) in ws_info.items():
+        print(f"    WS {nm:5s}: p E={ep:6.2f} MeV (rms={rmp:.3f} fm) | n E={en:6.2f} MeV (rms={rmn:.3f} fm)")
+
+    print("  --- CONDITIONAL TIER 4 (All-nucleon + (p,n) reaction model: PWIA & DWIA weighted) ---")
+    for lbl, _ in dwia_cases:
+        dl_cr66, dl_ar66, pr_cr66, gap_cr66, dl_cr62, dl_ar62, nf_cr66, nf_ar66, dl_cr_alt, M_bare, _ = t4_results[lbl]
+        print(f"  Tier 4b (2sig |int wC|<=0.66) {lbl:20s} | Cr>={dl_cr66:.4f} (drop<={(1-dl_cr66/sig_cr_ref)*100:5.2f}%) "
+              f"| Ar>={dl_ar66:.4f} (drop<={(1-dl_ar66/sig_ar_ref)*100:5.2f}%) | gap={gap_cr66:.2e}, M_bare={M_bare:.3f}")
+        print(f"    -> 1sig (<=0.62): Cr drop<={(1-dl_cr62/sig_cr_ref)*100:5.2f}% | "
+              f"alt w_2pf norm (<=0.66): Cr drop<={(1-dl_cr_alt/sig_cr_ref)*100:5.2f}% | "
+              f"Tier 4c (n-FREE, <=0.66): Cr drop<={(1-nf_cr66/sig_cr_ref)*100:5.2f}% (Ar<={(1-nf_ar66/sig_ar_ref)*100:5.2f}%)")
 
     # -----------------------------------------------------------------------
     # SECTION 5: Universal L1 Support-Radius Lower Bound (including 2BC)
     # -----------------------------------------------------------------------
     print("\n[5] UNIVERSAL L1 SUPPORT-RADIUS LOWER BOUND (ARBITRARY 1BC + 2BC CURRENTS)")
-    # Dual of min { int_0^R |C| dr : <K_ec, C> = H_ec_exp, <K_u_cr, C> <= sqrt(sig_target) }
-    # = max_{u>=0, v} (v * H_ec_exp - u * sqrt(sig_target)) s.t. |v*K_ec(r) - u*K_u_cr(r)| <= 1 on [0, R]
-    sig_cent = 4.44
-    sig_1s = 4.44 + 0.33
+    sig_cent, sig_1s = 4.44, 4.44 + 0.33
     ts = np.linspace(0.85 * mu0, 1.15 * mu0, 4001)
     for R_cut in [5.2, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 20.0]:
         mask = r_ev <= R_cut
         ke_m, ku_m = K_ec[mask], K_u_cr[mask]
-        # Set v = t * u (u > 0): max_t (t * H_ec_exp - sqrt(sig_tgt)) / max_{r<=R} |t*K_ec - K_u|
         denoms = np.max(np.abs(ts[:, None] * ke_m[None, :] - ku_m[None, :]), axis=1)
         L1_c = float(np.max((ts * H_ec_exp - np.sqrt(sig_cent)) / denoms))
         L1_1 = float(np.max((ts * H_ec_exp - np.sqrt(sig_1s)) / denoms))
         print(f"  R_cut={R_cut:4.1f} fm: min int|C|dr >= {L1_c:6.2f} ({L1_c/H0_exp:5.1f}x H0, central 4.44), "
               f">= {L1_1:6.2f} (1sig 4.77)")
-    assert L1_c > 7.5  # at R_cut=20 fm
+    assert L1_c > 7.5
 
     # -----------------------------------------------------------------------
     # SECTION 6: (p,n) Self-Consistency (PWIA + DWIA) & EC L/K, M/K Ratios
     # -----------------------------------------------------------------------
     print("\n[6] (p,n) NORMALIZATION SELF-CONSISTENCY (PWIA & DWIA) + EC CAPTURE RATIOS")
-    rho_A = make_2pf_rad(r_ev, 71.0, 4.07) / (4.0 * np.pi * r_ev**2)
-    rho_A_norm = rho_A / rho_A[0]
-    for albl, alpha_abs in [("PWIA (0% atten)", 0.0), ("Mild DWIA (10%)", 0.105),
-                            ("Moderate DWIA (30%)", 0.357), ("Realistic DWIA (70%)", 1.204)]:
-        w_raw = np.exp(-alpha_abs * rho_A_norm)
-        w_ias = np.trapezoid(w_raw * (rho_n_ga - rho_p_ga), r_ev) / np.trapezoid(rho_n_ga - rho_p_ga, r_ev)
-        w_eff = w_raw / w_ias
+    for albl, _ in dwia_cases[:4]:
+        w_eff = t4_results[albl][10]
         vals = {nm: 0.25 * (np.trapezoid(w_eff * C, r_ev)**2) for nm, C in models.items()}
         print(f"  {albl:22s}: 2pF={vals['2pF']:.4f}, SG={vals['SG']:.4f}, "
               f"DG={vals['DG']:7.3f}, mDG={vals['mDG']:7.3f}, mTG={vals['mTG']:9.2f}")
 
-    # EC L/K and M/K ratios (reproducing 2608.00120 Table III and extending to mTG)
     shells = {
         'K':  ('1s1/2', -1, 0.222103, 0.9901 * 1.0013),
         'L1': ('2s1/2', -1, 0.231171, 1.0813 * 1.0067),
@@ -685,14 +966,13 @@ def main():
 
     E_1s = ME - energies['1s1/2']
     V_eff = float(V_spline(np.log(3.0)))
+
     def Phi(Enu):
         Ee = Enu - Q_EC_EFF + ME
         return (Ee - E_1s) * (Ee + E_1s - 2.0 * V_eff) + (Enu**2 - E_NU_1S**2)
 
     Phi_Cr = Phi(0.7465)
     d_mDG = 1.0 - np.sqrt(float(R_spl['mDG'](0.7465)))
-    d_DG = 1.0 - np.sqrt(float(R_spl['DG'](0.7465)))
-    d_mTG = 1.0 - np.sqrt(float(R_spl['mTG'](0.7465)))
     max_err_low = 0.0
     print(f"  Universal law Phi(E_nu) with V_eff=V_DHFS(3 fm)={V_eff:.3f} MeV, E_1s={E_1s:.5f} MeV:")
     for Enu in [0.255, 0.350, 0.3855, 0.7465, 0.8107, 0.8631, 1.447, 1.497, 1.740]:
@@ -705,7 +985,6 @@ def main():
               f"DG={rd_ex:.4f} | mTG={rt_ex:.4f}")
     assert max_err_low < 0.001
 
-    # Solar neutrino spectrum integration
     def F0_bp(Z_d, E_pos):
         p_pos = np.sqrt(np.maximum(E_pos**2 - ME**2, 1e-18))
         gam = np.sqrt(1.0 - (ALPHA * Z_d)**2)
@@ -726,18 +1005,19 @@ def main():
 
     scale_HR = 5.39 / sig_cr_ref
     M_2pf = float(np.trapezoid(C_2pf, r_ev))
+
     def sig_gs_hr(Enu):
         Ee = Enu - Q_EC_EFF + ME
         pe = np.sqrt(Ee**2 - ME**2)
         return pref_ibd * pe * Ee * float(F_spl(Enu)) * (M_2pf**2) * scale_HR
 
-    s385, s863, spep, sco = sig_gs_hr(0.3855), sig_gs_hr(0.8631), sig_gs_hr(1.447), sig_gs_hr(1.497)
+    s385, s863, spep = sig_gs_hr(0.3855), sig_gs_hr(0.8631), sig_gs_hr(1.447)
     den_7be = 0.1044 * s385 * 0.575 + (7.05 - 0.1044 * s385) * 0.555
     f_7be_385 = (0.1044 * s385 * 0.575) / den_7be
     f_7be_863 = (0.8956 * s863 * 0.555) / den_7be
     f_7be_exc = 1.0 - f_7be_385 - f_7be_863
     f_pep_gs = spep / 20.4
-    # CNO gs fractions (13N, 15O)
+
     def gs_beta_cs(W0_th, Z_d):
         Ea = np.linspace(0.001, W0_th - ME - 1e-5, 2000)
         Ep = W0_th - Ea
@@ -758,7 +1038,7 @@ def main():
     print("  Solar Ga rates [SNU] vs SAGE+GALLEX/GNO (66.1 +- 3.1 SNU; ER26 baseline 67.47+1.42/-1.11):")
     for nm in ["2pF", "SG", "DG", "mDG", "mTG"]:
         Rfn = R_spl[nm]
-        r_pp, E_pp = beta_avg(0.42341 + ME, 1, Rfn)
+        r_pp, _ = beta_avg(0.42341 + ME, 1, Rfn)
         r_13N, _ = beta_avg(1.1982 + ME, 6, Rfn)
         r_15O, _ = beta_avg(1.7317 + ME, 7, Rfn)
         snu_pp = 40.00 * r_pp
@@ -769,7 +1049,6 @@ def main():
         tot_c1 = snu_pp + snu_7be + snu_pep + snu_cno + 4.17
         sig_c = np.sqrt(3.1**2 + (1.42 if 66.1 > tot_c1 else 1.11)**2)
         z_c1 = (66.1 - tot_c1) / sig_c
-        # Case 2: (p,n) rescaled to B_GT^bare(gs)
         sc_pn = (np.trapezoid(models[nm], r_ev)**2) / (M_2pf**2)
         tot_c2 = (snu_pp
                   + 18.75 * (f_7be_385 * float(Rfn(0.3855)) + f_7be_863 * float(Rfn(0.8631)) + f_7be_exc * sc_pn)
@@ -781,8 +1060,7 @@ def main():
         print(f"    {nm:3s}: Case1(IAS-pn)={tot_c1:5.2f} SNU (r_pp={r_pp:.4f}, {z_c1:+.2f}sig) | "
               f"Case2(gs-pn, {sc_pn:.2f}x): Solar={tot_c2:5.2f} SNU, 51Cr_tot={sig_cr_tot_c2:.2f}")
     z_flat = (66.1 - 0.817 * 67.47) / np.sqrt(3.1**2 + 1.42**2)
-    print(f"    Flat-18.3%: {0.817*67.47:5.2f} SNU ({z_flat:+.2f}sig) [vs +1.23 to +1.43sig for exact non-fact!]")
-
+    print(f"    Flat-18.3%: {0.817*67.47:5.2f} SNU ({z_flat:+.2f}sig) [vs +1.23 to +1.43sig for direct DHFS non-fact!]")
     print(f"  BEST-2 (58Co 1497 keV, 98.8%): R_gs = {float(R_spl['DG'](1.497)):.4f} (DG), "
           f"{float(R_spl['mDG'](1.497)):.4f} (mDG), {float(R_spl['mTG'](1.497)):.4f} (mTG)")
 
@@ -813,17 +1091,31 @@ def main():
         rm = minimize_scalar(c2, bounds=(0.5, 1.5), method='bounded')
         return rm.x, np.sqrt(max(0.0, c2(1.0) - rm.fun))
 
-    for lbl, r_cr, r_ar in [
-        ("Baseline DB (2507.13103)", 1.0, 1.0),
-        ("Tier 4b: All-nucleon + (p,n) 2sig", lb_4_2s_cr / sig_cr_ref, lb_4_2s_ar / sig_ar_ref),
-        ("Tier 2a: Any Slater det / MF",      lb_2a_cr / sig_cr_ref,   lb_2a_ar / sig_ar_ref),
-        ("Tier 3:  Active fpg valence",       lb_3_cr / sig_cr_ref,    lb_3_ar / sig_ar_ref),
-        ("Tier 1b: All-nucleon NO (p,n)",     lb_1b_cr / sig_cr_ref,   lb_1b_ar / sig_ar_ref),
-    ]:
+    ga_rows = [
+        ("Baseline DB (2507.13103)",                  1.0, 1.0),
+        ("Tier 1a: All-nucleon, neutron-FREE",        lb_1a_cr / sig_cr_ref, lb_1a_ar / sig_ar_ref),
+        ("Tier 1b: All-nucleon, 2pF (NO (p,n))",      lb_1b_cr / sig_cr_ref, lb_1b_ar / sig_ar_ref),
+        ("Tier 2a: Slater det / mix / pn-sep 71Ga",   lb_2a_cr / sig_cr_ref, lb_2a_ar / sig_ar_ref),
+        ("Tier 3a: Proportional 2pF valence",         lb_3_2pf_cr / sig_cr_ref, lb_3_2pf_ar / sig_ar_ref),
+        ("Tier 3b: HO b=2.00 (p=1p^4, n=1p^6 0f^6)",  ho_results[2.00][0] / sig_cr_ref, ho_results[2.00][1] / sig_ar_ref),
+        ("Tier 3b: HO b=2.10 (p=1p^4, n=1p^6 0f^6)",  ho_results[2.10][0] / sig_cr_ref, ho_results[2.10][1] / sig_ar_ref),
+        ("Tier 3b': HO b=2.10 max fpg (n=1p^6 0g^6)", ho_results[2.10][2] / sig_cr_ref, ho_results[2.10][3] / sig_ar_ref),
+        ("Tier 3c: Woods-Saxon fpg (p=1p3/2^4)",      lb_3_ws_cr / sig_cr_ref, lb_3_ws_ar / sig_ar_ref),
+        ("Tier 3d: Worst bimodal 2pF valence",        lb_3_bim_cr / sig_cr_ref, lb_3_bim_ar / sig_ar_ref),
+        ("Tier 3e: HO b=2.10 p=1p^4, arb. n-val",     ho_results[2.10][4] / sig_cr_ref, ho_results[2.10][5] / sig_ar_ref),
+        ("Tier 4b: (p,n) 2sig PWIA (0% atten)",       t4_results["PWIA (0% atten)"][0] / sig_cr_ref,        t4_results["PWIA (0% atten)"][1] / sig_ar_ref),
+        ("Tier 4b: (p,n) 2sig DWIA (10% atten)",      t4_results["Mild DWIA (10% atten)"][0] / sig_cr_ref,  t4_results["Mild DWIA (10% atten)"][1] / sig_ar_ref),
+        ("Tier 4b: (p,n) 2sig DWIA (30% atten)",      t4_results["Mod. DWIA (30% atten)"][0] / sig_cr_ref,  t4_results["Mod. DWIA (30% atten)"][1] / sig_ar_ref),
+        ("Tier 4b: (p,n) 2sig DWIA (70% atten)",      t4_results["Real. DWIA (70% atten)"][0] / sig_cr_ref, t4_results["Real. DWIA (70% atten)"][1] / sig_ar_ref),
+        ("Tier 4b: (p,n) 2sig DWIA (90% atten)",      t4_results["Extr. DWIA (90% atten)"][0] / sig_cr_ref, t4_results["Extr. DWIA (90% atten)"][1] / sig_ar_ref),
+        ("Tier 4c: n-FREE + DWIA 70% (2sig)",         t4_results["Real. DWIA (70% atten)"][6] / sig_cr_ref, t4_results["Real. DWIA (70% atten)"][7] / sig_ar_ref),
+    ]
+    for lbl, r_cr, r_ar in ga_rows:
         Rb_g, ns_g = ga_sig(R_gs, u_gs, c_gs, 0.0114, 0.0114, r_cr, r_ar)
         Rb_p, ns_p = ga_sig(R_pn, u_pn, c_pn, 0.050, 0.013, (1 - 0.0521)*r_cr + 0.0521, (1 - 0.0581)*r_ar + 0.0581)
         Rb_h, ns_h = ga_sig(R_ht, u_ht, c_ht, 0.031, 0.031, (1 - 0.0785)*r_cr + 0.0785, (1 - 0.0880)*r_ar + 0.0880)
-        print(f"  {lbl:34s}: GS={Rb_g:.3f} ({ns_g:.2f}sig) | (p,n)={Rb_p:.3f} ({ns_p:.2f}sig) | (3He,t)={Rb_h:.3f} ({ns_h:.2f}sig)")
+        tag = " [R>1]" if Rb_g > 1.0 else ""
+        print(f"  {lbl:42s}: GS={Rb_g:.3f} ({ns_g:.2f}sig{tag}) | (p,n)={Rb_p:.3f} ({ns_p:.2f}sig) | (3He,t)={Rb_h:.3f} ({ns_h:.2f}sig)")
 
     # -----------------------------------------------------------------------
     # SECTION 9: Robustness Check (C_ex = 1.0 vs 1.5, Grid Convergence)
@@ -844,7 +1136,6 @@ def main():
         assert rel_diff < 3e-4
         print(f"  C_ex={cex:.2f} (N_u=700): dK1(5.205 fm) = {dk:+.6e} (rel diff vs C_ex=1.25: {rel_diff:.2e})")
 
-    # Grid refinement convergence check (N_u=1000 vs N_u=700 at C_ex=1.25)
     rg10, ug10, Vt10, _, _, _, stc10, _, _ = run_dhfs(C_ex=1.25, N_u=1000)
     Vsp10 = CubicSpline(ug10, Vt10)
     P1_10, Q1_10 = stc10['1s1/2']
@@ -859,7 +1150,6 @@ def main():
     assert rel_grid < 3e-3
     print(f"  Grid refinement (N_u=1000 vs 700): dK1(5.205 fm) = {dk_10:+.6e} (rel diff: {rel_grid:.2e})")
 
-    # Check also exact BEST-2 total ratio (f_gs = 0.77 and 0.68) for reproducibility
     r_co_dg, r_co_mdg, r_co_mtg = float(R_spl['DG'](1.497)), float(R_spl['mDG'](1.497)), float(R_spl['mTG'](1.497))
     print(f"  BEST-2 total ratios (f_gs=0.77): DG={0.77*r_co_dg+0.23:.4f}, "
           f"mDG={0.77*r_co_mdg+0.23:.4f}, mTG={0.77*r_co_mtg+0.23:.4f}")

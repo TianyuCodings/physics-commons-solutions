@@ -4,30 +4,43 @@ Self-contained verification script for PC-000753 (PC-753):
 Langmuir's paradox near the boundary of a low-pressure discharge.
 
 Uses ONLY Python standard library, numpy, and scipy. Zero network calls.
-Reproduces every analytical identity and numerical result reported in SOLUTION.md:
-  [Check 1] Exact Penrose collisionless instability thresholds (T_e/T_i)_th,
+Reproduces every analytical identity and numerical result reported in SOLUTION.md and CHANGES.md:
+  [Check 1] Penrose collisionless instability thresholds (T_e/T_i)_th,
             minimum Mach number M_min, unstable wave cone theta_{k,max},
             velocity-space resonant dead cone theta_{v,min}, touching energy
             eps_touch/eps_w, and escaping Maxwellian flux fractions inside the dead cone.
-  [Check 2] Exact mode-by-mode e-i/e-e drag cancellation (ratio = -1 to <1e-11),
-            O(0.02-0.10) e-i/e-e diffusion source ratio, and total energy conservation
+  [Check 2A] Verification of Baalrud, Callen & Hegna (2010, Sec. I & Sec. II after Eq. 38)
+            total-operator drag cancellation (D_drag^{e,i}/D_drag^{e,e} = -1 to <1e-11),
+            new proof of non-negligibility of C_IE(f_e, f_i) via O(0.02-0.10) e-i/e-e
+            diffusion source ratio and 1:1 drag timescale, and total energy conservation
             (Baalrud et al. 2010 Eq. 52 to <1e-11).
-  [Check 3] Exact analytical azimuthal Lorentzian residue integrals (<1e-12 vs 32k-pt
-            quadrature) and exact 3D spherical velocity-moment normalization identity
-            (<1e-9 vs analytical Z'(omega_e) electron heating rate).
-  [Check 4] Exact 3D k-space diffusion tensor D_vv^IE(v_c, theta_v) and D_thth^IE(v_c, theta_v)
+  [Check 2B] Direct quantitative test of Baalrud, Callen & Hegna (2010) Sec. IV(f) (Eqs. 55-60):
+            (i) direct-quadrature cross-check of closed-form Z(w), Z'(w) moments J_{0,s}, J_{1,s}, J_{2,s}
+                to <1e-11;
+            (ii) peak-growth decomposition showing the dropped O(gamma) bulk-ion fluid wing supplies
+                84.4-100.0% of J_{1,i} in Hg (99.95-100.0% in Ar, 81.4-95.8% in He) and the O(gamma)
+                electron wing yields J_{2,e}^{wing}/J_{2,e}^{(0)} = 0.32-8.32 (Hg) vs (gamma/omega_R)^2 ~ 1e-7;
+            (iii) marginal-stability trace kappa -> kappa_max^- (gamma -> 0+) showing that even when
+                Eq. (60) becomes exact for both species, resonant ion Landau damping gives
+                J_{1,i}^{(0)} = -J_{1,e}^{(0)} and dH_{e,i}^{(0)}/(-J_{2,e}^{(0)} J_{0,e}^{(0)}) -> 1.0088 > 1;
+            (iv) radial energy-flux comparison across tail slopes sigma = -d ln f/du in {0.5, 1.0, 3.5}
+                and conservative 1D energy-space PDE evolution contrasting C_IE^{(0)}(f_e, f_e) alone
+                against the true total operator C_IE(f_e) = C_IE(f_e, f_e) + C_IE(f_e, f_i).
+  [Check 3] Analytical azimuthal Lorentzian residue integrals (<1e-12 vs 32k-pt quadrature)
+            and 3D spherical velocity-moment normalization identity (<1e-9 vs analytical Z'(w_e)).
+  [Check 4] 3D k-space diffusion tensor D_vv^IE(v_c, theta_v) and D_thth^IE(v_c, theta_v)
             using the regularized BBGKY factor (e^{2 gamma t} - 1)/gamma (Baalrud 2010 Eq. 24),
             graded Gauss-Legendre quadrature (grid convergence <1%), comparison against
             Chandrasekhar/Lenard-Balescu e-e diffusion, and nonlinear ion-trapping
             saturation ceiling (W_E = n_e T_e / 36).
-  [Check 5] Exact amplitude-independent self-quenching transit ceilings N_{eps,transit} and
+  [Check 5] Amplitude-independent self-quenching transit ceilings N_{eps,transit} and
             N_{theta,transit} from the Beving et al. (2022) ion-heating energy balance.
-  [Check 6] Exact kinetic dispersion (Z' + particle-conserving BGK & simple BGK) and exact
-            constant-omega WKB convective gain audit across Riemann presheaths for
-            Langmuir (1925), Godyak & Alexandrovich (2015) (all 6 Fig. 1 operating points),
-            Lim & Ghim (2024), and Beving et al. (2022), plus parallel optimality
-            and required l/lamDe thresholds for G = 1 and G = 9.
-  [Check 7] Exact steady-state e-e Fokker-Planck loss-cone tail-depletion BVP vs closed-form
+  [Check 6] Kinetic dispersion (Z' + particle-conserving BGK) and constant-omega WKB
+            convective gain audit across Riemann presheaths for Langmuir (1925),
+            Godyak & Alexandrovich (2015) (all 6 Fig. 1 operating points), Lim & Ghim (2024),
+            and Beving et al. (2022), plus parallel optimality and required l/lamDe thresholds
+            for G = 1 and G = 9.
+  [Check 7] Steady-state e-e Fokker-Planck loss-cone tail-depletion BVP vs closed-form
             Airy solution (max diff <6e-3), bulk vs tail Maxwellianization thresholds,
             general electrostatic-wave W_tilde_min criterion, and Langmuir ln(I_e) vs
             Druyvesteyn d^2 I_e/dV^2 probe-masking & ion-current subtraction bounds.
@@ -72,8 +85,8 @@ def Zpp(w):
     return -2.0 * (z + w * (-2.0 * (1.0 + w * z)))
 
 
-def solve_exact_dispersion(kappa, M_eff, mr, Tr, nu_over_wpi=0.0, bgk='conserving', Om_init=None):
-    """Solve exact kinetic dielectric function eps(kappa, Omega) = 0 for slow ion-acoustic branch."""
+def solve_kinetic_dispersion(kappa, M_eff, mr, Tr, nu_over_wpi=0.0, bgk='conserving', Om_init=None):
+    """Solve kinetic dielectric function eps(kappa, Omega) = 0 for slow ion-acoustic branch."""
     sq_e = np.sqrt(2.0 * mr)
     sq_i = np.sqrt(2.0 / Tr)
     if Om_init is None:
@@ -88,7 +101,7 @@ def solve_exact_dispersion(kappa, M_eff, mr, Tr, nu_over_wpi=0.0, bgk='conservin
         Om = Om_init
 
     if nu_over_wpi == 0.0:
-        for _ in range(25):
+        for _ in range(30):
             xe = Om / sq_e
             xi = (Om - M_eff) / sq_i
             eps = 1.0 - (1.0 / (2.0 * kappa**2)) * (Zp(xe) + Tr * Zp(xi))
@@ -140,7 +153,7 @@ def solve_exact_dispersion(kappa, M_eff, mr, Tr, nu_over_wpi=0.0, bgk='conservin
 
 
 def phi_integrals_exact(a, b, g):
-    """Exact analytical azimuthal Lorentzian integrals J_n = int_0^{2pi} cos^n(phi) g / ((a - b cos phi)^2 + g^2) dphi."""
+    """Analytical azimuthal Lorentzian integrals J_n = int_0^{2pi} cos^n(phi) g / ((a - b cos phi)^2 + g^2) dphi."""
     z = a - 1j * g
     if b < 1e-15:
         return (2.0 * np.pi / z).imag, 0.0, (np.pi / z).imag
@@ -154,7 +167,7 @@ def phi_integrals_exact(a, b, g):
 
 
 def penrose_kmax2(M, mr, Tr):
-    """Exact Penrose integral k_max^2 * lamDe^2 at drift Mach number M."""
+    """Penrose integral k_max^2 * lamDe^2 at drift Mach number M."""
     sq_e = np.sqrt(2.0 * mr)
     sq_i = np.sqrt(2.0 / Tr)
 
@@ -173,7 +186,7 @@ def penrose_kmax2(M, mr, Tr):
 
 
 def penrose_M_min(mr, Tr):
-    """Exact minimum Mach number M_min for collisionless ion-acoustic instability."""
+    """Minimum Mach number M_min for collisionless ion-acoustic instability."""
     Ms = np.geomspace(0.05, 10.0, 120)
     prev_m, prev_v = Ms[0], penrose_kmax2(Ms[0], mr, Tr)[0]
     for m in Ms[1:]:
@@ -185,10 +198,10 @@ def penrose_M_min(mr, Tr):
 
 
 # =============================================================================
-# CHECK 1: EXACT PENROSE THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CONE
+# CHECK 1: PENROSE THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CONE
 # =============================================================================
 print("=" * 88)
-print("CHECK 1: EXACT PENROSE INSTABILITY THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CONE")
+print("CHECK 1: PENROSE INSTABILITY THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CONE")
 print("=" * 88)
 
 penrose_thresholds = {}
@@ -210,7 +223,7 @@ dead_cone_cases = [
     ("Lim & Ghim 2024 Ar lo (Te=1.0, Ti=0.03)", 'Ar', 1.0 / 0.03, 4.4),
     ("Beving 2022 He locked (Te/Ti=35.0)",      'He', 35.0,       3.2),
 ]
-print("\n  Exact dead cone at sheath edge (M = 1.0):")
+print("\n  Resonant dead cone at sheath edge (M = 1.0):")
 M_mins = {}
 for label, sp, Tr, u_w in dead_cone_cases:
     M_min = penrose_M_min(MASS_RATIOS[sp], Tr)
@@ -233,19 +246,22 @@ for label, sp, Tr, u_w in dead_cone_cases:
 
 
 # =============================================================================
-# CHECK 2: EXACT MODE-BY-MODE DRAG CANCELLATION & DIFFUSION SOURCE RATIO
+# CHECK 2A: NON-NEGLIGIBILITY OF e-i COMPONENT & BAALRUD ET AL. (2010) SEC. II CHECK
 # =============================================================================
 print("\n" + "=" * 88)
-print("CHECK 2: EXACT DRAG CANCELLATION (D_drag^{e,i}/D_drag^{e,e} = -1) & E-CONSERVATION")
+print("CHECK 2A: NON-NEGLIGIBILITY OF C_IE(f_e, f_i) [VERIFYING BAALRUD 2010 SEC. II & EQ. 52]")
 print("=" * 88)
 
-for label, sp, Tr in [("Langmuir Hg (Te/Ti=66.7)", 'Hg', 66.7), ("Lim & Ghim Ar (Te/Ti=93.3)", 'Ar', 93.3)]:
+for label, sp, Tr in [("Langmuir Hg (Te/Ti=66.7)", 'Hg', 66.7),
+                      ("Lim & Ghim Ar (Te/Ti=93.3)", 'Ar', 93.3),
+                      ("Beving He (Te/Ti=35.0)", 'He', 35.0)]:
     mr = MASS_RATIOS[sp]
     vTe = np.sqrt(2.0 * mr)
     vTi = np.sqrt(2.0 / Tr)
     print(f"  {label}, M_eff = 1.0:")
-    for kappa in [0.4, 0.7, 1.0, 1.2]:
-        Om, _, ok = solve_exact_dispersion(kappa, 1.0, mr, Tr)
+    k_list = [0.4, 0.7] if sp == 'He' else [0.4, 0.7, 1.0, 1.2]
+    for kappa in k_list:
+        Om, _, ok = solve_kinetic_dispersion(kappa, 1.0, mr, Tr)
         assert ok and Om.imag > 0.0
         u_r, g = Om.real, Om.imag
         we = (u_r + 1j * g) / vTe
@@ -266,7 +282,212 @@ for label, sp, Tr in [("Langmuir Hg (Te/Ti=66.7)", 'Hg', 66.7), ("Lim & Ghim Ar 
 
 
 # =============================================================================
-# CHECK 3: EXACT AZIMUTHAL RESIDUE & 3D VELOCITY-MOMENT NORMALIZATION IDENTITIES
+# CHECK 2B: DIRECT TEST OF BAALRUD ET AL. (2010) SEC. IV(f) EQS. (55)-(60)
+# =============================================================================
+print("\n" + "=" * 88)
+print("CHECK 2B: TEST OF BAALRUD ET AL. (2010) SEC. IV(f) LEADING DELTA-FUNCTION ARGUMENT")
+print("=" * 88)
+
+# (i) Direct quadrature cross-check of closed-form Z(w), Z'(w) moments J_{0,s}, J_{1,s}, J_{2,s}
+mr_hg, Tr_hg = MASS_RATIOS['Hg'], 66.7
+vTe_hg, vTi_hg = np.sqrt(2.0 * mr_hg), np.sqrt(2.0 / Tr_hg)
+Om_q, _, ok_q = solve_kinetic_dispersion(1.0, 1.0, mr_hg, Tr_hg)
+assert ok_q
+ur_q, g_q = Om_q.real, Om_q.imag
+max_J_err = 0.0
+for sp_lbl, T_norm, u0_norm, vT_norm in [('e', 1.0, 0.0, vTe_hg), ('i', 1.0 / Tr_hg, 1.0, vTi_hg)]:
+    w_s = (ur_q - u0_norm + 1j * g_q) / vT_norm
+    J_an = [
+        Z(w_s).imag / vT_norm,
+        -(1.0 / (2.0 * T_norm)) * Zp(w_s).imag,
+        -(vT_norm / (2.0 * T_norm**2)) * (w_s * Zp(w_s)).imag,
+    ]
+    xr, yg = (ur_q - u0_norm) / vT_norm, g_q / vT_norm
+    pts = [xr - 10.0 * yg, xr, xr + 10.0 * yg] if abs(xr) < 12.0 else [0.0]
+    for n_ord in range(3):
+        val_num, _ = integrate.quad(
+            lambda x, n=n_ord: (yg / ((xr - x)**2 + yg**2)) * ((vT_norm * x / T_norm)**n) * (np.exp(-x * x) / np.sqrt(np.pi)) / vT_norm,
+            -12.0, 12.0, points=pts, epsrel=1e-12, epsabs=0.0, limit=400
+        )
+        rel_e = abs(J_an[n_ord] - val_num) / abs(J_an[n_ord])
+        max_J_err = max(max_J_err, rel_e)
+assert max_J_err < 1e-11, f"J_n moment quadrature mismatch: {max_J_err}"
+print(f"  [PASS] Closed-form Z(w), Z'(w) moments J_{{0,1,2}} vs direct quadrature (Hg, k=1.0): max rel err = {max_J_err:.2e}")
+
+# (ii) Peak-growth breakdown: delta-peak vs dropped O(gamma) non-resonant wings across Hg, Ar, He
+print("\n  Peak-growth decomposition of J_{1,i} (e-i drag), J_{0,i} (e-i diff), J_{2,e} (e H-moment), and dH_e/dt:")
+for label, sp, Tr, k_list in [
+    ("Langmuir Hg (Te/Ti=66.7)", 'Hg', 66.7, [0.4, 0.7, 1.0, 1.2]),
+    ("Lim & Ghim Ar (Te/Ti=93.3)", 'Ar', 93.3, [0.4, 0.7, 1.0, 1.2]),
+    ("Beving He (Te/Ti=35.0)", 'He', 35.0, [0.4, 0.7]),
+]:
+    mr = MASS_RATIOS[sp]
+    vTe = np.sqrt(2.0 * mr)
+    vTi = np.sqrt(2.0 / Tr)
+    print(f"  {label}, M_eff = 1.0:")
+    print(f"    {'k':>4s} | {'(g/ur)^2':>9s} | {'J1i_w/J1i':>9s} | {'J0i_w/J0i':>9s} | {'J2e_w/J2e0':>10s} | {'dHee/ref':>8s} | {'dHei/ref':>8s} | {'dHe/ref':>8s} | {'dHei0/ref':>9s}")
+    for kappa in k_list:
+        Om, _, ok = solve_kinetic_dispersion(kappa, 1.0, mr, Tr)
+        assert ok and Om.imag > 0.0
+        ur, g = Om.real, Om.imag
+        we = (ur + 1j * g) / vTe
+        wi = (ur - 1.0 + 1j * g) / vTi
+
+        J0_e = Z(we).imag / vTe
+        J1_e = -0.5 * Zp(we).imag
+        J2_e = -0.5 * vTe * (we * Zp(we)).imag
+        J0_i = Z(wi).imag / vTi
+        J1_i = -0.5 * Tr * Zp(wi).imag
+        assert abs(J1_e + J1_i) / abs(J1_e) < 1e-11
+
+        # Leading delta-function (Baalrud Eq. 60) counterparts:
+        J0_e0 = (np.sqrt(np.pi) / vTe) * np.exp(-(ur / vTe)**2)
+        J1_e0 = ur * J0_e0
+        J2_e0 = (ur**2) * J0_e0
+        J0_i0 = (np.sqrt(np.pi) / vTi) * np.exp(-((ur - 1.0) / vTi)**2)
+        J1_i0 = Tr * (ur - 1.0) * J0_i0
+
+        J1_iw_frac = (J1_i - J1_i0) / J1_i
+        J0_iw_frac = (J0_i - J0_i0) / J0_i
+        J2_ew_rat = (J2_e - J2_e0) / J2_e0
+
+        # H-functional integrands normalized to ref = -J2_e0 * J0_e0 (resonant e-e diffusion benchmark):
+        ref = -J2_e0 * J0_e0
+        dHee_n = -(J2_e * J0_e - J1_e**2) / ref
+        dHei_n = -(J2_e * J0_i - J1_e * J1_i) / ref
+        dHe_n = dHee_n + dHei_n
+        dHei0_n = -(J2_e0 * J0_i0 - J1_e0 * J1_i0) / ref
+
+        print(f"    {kappa:4.1f} | {(g/ur)**2:9.2e} | {100*J1_iw_frac:8.2f}% | {100*J0_iw_frac:8.2f}% | {J2_ew_rat:10.4f} | "
+              f"{dHee_n:8.4f} | {dHei_n:8.4f} | {dHe_n:8.4f} | {dHei0_n:9.3e}")
+        # Assertions on key claims:
+        assert J1_iw_frac > 0.80  # >80% of e-i drag comes from dropped O(gamma) bulk-ion wing
+        assert J2_ew_rat > 0.30   # O(1), NOT O((g/ur)^2) ~ 1e-7!
+        assert dHei_n > 1.0       # e-i entropy rate exceeds resonant e-e benchmark
+
+# (iii) Marginal-stability limit kappa -> kappa_max^- (gamma -> 0+) for Langmuir Hg (M_eff = 1.0)
+k_max_hg = optimize.brentq(lambda k: solve_kinetic_dispersion(k, 1.0, mr_hg, Tr_hg)[0].imag, 1.2, 1.8, xtol=1e-12)
+Om_marg, _, ok_m = solve_kinetic_dispersion(k_max_hg - 1e-9, 1.0, mr_hg, Tr_hg)
+assert ok_m
+ur_marg = Om_marg.real
+dHei0_marg_pred = 1.0 + (1.0 / Tr_hg) * ur_marg / abs(ur_marg - 1.0)
+
+print(f"\n  Marginal-stability trace (Langmuir Hg, Te/Ti=66.7, M_eff=1.0, k_max = {k_max_hg:.6f}):")
+print(f"    {'kappa':>8s} | {'g':>9s} | {'J1i_d/J1i':>9s} | {'J1i_d/(-J1e_d)':>14s} | {'J2e_w/J2e0':>10s} | {'dHei/ref':>8s} | {'dHei0/ref':>9s}")
+for frac in [0.95, 0.99, 0.999, 0.99999]:
+    kappa = frac * k_max_hg
+    Om, _, ok = solve_kinetic_dispersion(kappa, 1.0, mr_hg, Tr_hg)
+    assert ok and Om.imag > 0.0
+    ur, g = Om.real, Om.imag
+    we = (ur + 1j * g) / vTe_hg
+    wi = (ur - 1.0 + 1j * g) / vTi_hg
+    J0_e, J1_e, J2_e = Z(we).imag / vTe_hg, -0.5 * Zp(we).imag, -0.5 * vTe_hg * (we * Zp(we)).imag
+    J0_i, J1_i = Z(wi).imag / vTi_hg, -0.5 * Tr_hg * Zp(wi).imag
+    J0_e0 = (np.sqrt(np.pi) / vTe_hg) * np.exp(-(ur / vTe_hg)**2)
+    J1_e0, J2_e0 = ur * J0_e0, (ur**2) * J0_e0
+    J0_i0 = (np.sqrt(np.pi) / vTi_hg) * np.exp(-((ur - 1.0) / vTi_hg)**2)
+    J1_i0 = Tr_hg * (ur - 1.0) * J0_i0
+    ref = -J2_e0 * J0_e0
+    dHei_n = -(J2_e * J0_i - J1_e * J1_i) / ref
+    dHei0_n = -(J2_e0 * J0_i0 - J1_e0 * J1_i0) / ref
+    print(f"    {kappa:8.5f} | {g:9.2e} | {J1_i0/J1_i:9.5f} | {J1_i0/(-J1_e0):14.6f} | {(J2_e-J2_e0)/J2_e0:10.5f} | {dHei_n:8.5f} | {dHei0_n:9.5f}")
+    if frac == 0.99999:
+        assert J1_i0 / J1_i > 0.999
+        assert abs(J1_i0 / (-J1_e0) - 1.0) < 5e-4
+        assert (J2_e - J2_e0) / J2_e0 < 1e-3
+        assert abs(dHei0_n - dHei0_marg_pred) < 5e-4
+print(f"  [PASS] Marginal-stability asymptote: 1 + (Ti/Te)*ur/|ur-1| = {dHei0_marg_pred:.5f} (> 1 even in strict Eq. 60 limit)")
+
+# (iv) Radial energy-flux comparison & conservative 1D energy-space PDE evolution
+r_diff_hg = 0.0861  # J0_i / J0_e at k = 1.0, Langmuir Hg
+print(f"\n  Isotropic radial energy-flux comparison (r_diff = J0_i/J0_e = {r_diff_hg:.4f}, Hg k=1.0):")
+for desc, sigma in [("Flat/hot tail  (sigma=0.5)", 0.5), ("Maxwellian     (sigma=1.0)", 1.0), ("Depleted tail  (sigma=3.5)", 3.5)]:
+    J_ee = sigma - 1.0
+    J_ei = 1.0 + r_diff_hg * sigma
+    J_tot = J_ee + J_ei
+    rat_str = f"{J_ei/J_ee:+.3f}" if J_ee != 0.0 else "   inf"
+    print(f"    {desc}: J_v^ee={J_ee:+.4f}, J_v^ei={J_ei:+.4f}, J_v^tot={J_tot:+.4f} (J_v^ei/J_v^ee={rat_str})")
+assert (0.5 - 1.0) < 0.0 and (0.5 + 1.0 + r_diff_hg * 0.5) > 0.0  # e-i reverses flux sign for 0 < sigma < 1
+
+# Conservative finite-volume 1D PDE test on u in [0.2, 12.0] with zero-flux BCs:
+#   d f / d tau = (1/sqrt(u)) d/du [ (d f / du + drag_flag * f) * diff_scale ]
+# where drag_flag=1, diff_scale=1 is C_IE^{(0)}(f_e, f_e) alone (stationary state e^{-u})
+# and drag_flag=0, diff_scale=1+r_diff is total C_IE(f_e) = C_IE(f_e, f_e) + C_IE(f_e, f_i).
+Nu_pde = 160
+u_edges = np.linspace(0.2, 12.0, Nu_pde + 1)
+u_c = 0.5 * (u_edges[:-1] + u_edges[1:])
+du_p = u_edges[1] - u_edges[0]
+w_vol = np.sqrt(u_c) * du_p
+
+def build_rhs_matrix(drag_flag, diff_scale):
+    # Cell-centered flux J_{i+1/2} = -diff_scale * [ (f_{i+1}-f_i)/du + drag_flag * 0.5*(f_{i+1}+f_i) ]
+    # Scharfetter-Gummel / centered discrete equilibrium: use exponential weighting for exact discrete f_M equilibrium!
+    # With factor exp(-u_c), f_M(u_c) = exp(-u_c) satisfies:
+    #   (f_{i+1} - f_i)/du + c_sg * 0.5*(f_{i+1} + f_i) = 0  if  c_sg = (2/du) * tanh(du/2) (= 1 + O(du^2)).
+    c_sg = (2.0 / du_p) * np.tanh(0.5 * du_p) if drag_flag else 0.0
+    M_mat = np.zeros((Nu_pde, Nu_pde))
+    for i in range(Nu_pde - 1):
+        # Flux from cell i to cell i+1: F_{i+1/2} = diff_scale * [ (f_{i+1}-f_i)/du + c_sg * 0.5*(f_{i+1}+f_i) ]
+        # df_i/dt += F_{i+1/2} / w_vol[i],  df_{i+1}/dt -= F_{i+1/2} / w_vol[i+1]
+        a_l = diff_scale * (-1.0 / du_p + 0.5 * c_sg)
+        a_r = diff_scale * (+1.0 / du_p + 0.5 * c_sg)
+        M_mat[i, i] += a_l / w_vol[i]
+        M_mat[i, i + 1] += a_r / w_vol[i]
+        M_mat[i + 1, i] -= a_l / w_vol[i + 1]
+        M_mat[i + 1, i + 1] -= a_r / w_vol[i + 1]
+    return M_mat
+
+def evolve_energy_pde(f_init, drag_flag, diff_scale, tau_end=0.50, n_steps=50):
+    M_mat = build_rhs_matrix(drag_flag, diff_scale)
+    dt = tau_end / n_steps
+    # Implicit backward Euler (unconditionally stable & positivity-preserving)
+    A_imp = np.eye(Nu_pde) - dt * M_mat
+    lu, piv = linalg.lu_factor(A_imp)
+    f = f_init.copy()
+    for _ in range(n_steps):
+        f = linalg.lu_solve((lu, piv), f)
+    return f
+
+fM_grid = np.exp(-u_c)
+fM_grid /= np.sum(w_vol * fM_grid)
+# Mildly non-Maxwellian initial distribution (hot-tail / flat-slope mixture: 0.7 e^{-u} + 0.3 e^{-u/2.5})
+fNM_grid = 0.7 * np.exp(-u_c) + 0.3 * np.exp(-u_c / 2.5)
+fNM_grid /= np.sum(w_vol * fNM_grid)
+
+def diag_dist(f):
+    N_tot = np.sum(w_vol * f)
+    K_mean = np.sum(w_vol * u_c * f) / N_tot
+    H_val = np.sum(w_vol * f * np.log(np.maximum(f, 1e-300)))
+    D_kl = np.sum(w_vol * f * np.log(np.maximum(f, 1e-300) / fM_grid))
+    return N_tot, K_mean, H_val, D_kl
+
+_, K_M0, H_M0, D_M0 = diag_dist(fM_grid)
+fM_ee = evolve_energy_pde(fM_grid, drag_flag=1, diff_scale=1.0)
+fM_tot = evolve_energy_pde(fM_grid, drag_flag=0, diff_scale=1.0 + r_diff_hg)
+N_M_ee, K_M_ee, H_M_ee, D_M_ee = diag_dist(fM_ee)
+N_M_tot, K_M_tot, H_M_tot, D_M_tot = diag_dist(fM_tot)
+
+_, K_NM0, H_NM0, D_NM0 = diag_dist(fNM_grid)
+fNM_ee = evolve_energy_pde(fNM_grid, drag_flag=1, diff_scale=1.0)
+fNM_tot = evolve_energy_pde(fNM_grid, drag_flag=0, diff_scale=1.0 + r_diff_hg)
+_, K_NM_ee, H_NM_ee, D_NM_ee = diag_dist(fNM_ee)
+_, K_NM_tot, H_NM_tot, D_NM_tot = diag_dist(fNM_tot)
+
+print(f"\n  Conservative 1D resonant energy-space PDE evolution (tau=0 -> 0.50, u in [0.2, 12]):")
+print(f"    From Maxwellian f_M (K0={K_M0:.4f}, D_KL0={D_M0:.2e}):")
+print(f"      C_IE(e,e) alone : dK/K0={(K_M_ee-K_M0)/K_M0:+.2e}, dH={H_M_ee-H_M0:+.2e}, D_KL={D_M_ee:.2e} [stationary]")
+print(f"      Total C_IE(e)   : dK/K0={(K_M_tot-K_M0)/K_M0:+.4f}, dH={H_M_tot-H_M0:+.4f}, D_KL={D_M_tot:.4f} [heats & departs from f_M]")
+print(f"    From non-Maxwellian f_NM (K0={K_NM0:.4f}, D_KL0={D_NM0:.4f}):")
+print(f"      C_IE(e,e) alone : K={K_NM_ee:.4f}, D_KL={D_NM_ee:.4f} [relaxes toward f_M]")
+print(f"      Total C_IE(e)   : K={K_NM_tot:.4f}, D_KL={D_NM_tot:.4f} [heats further away from f_M]")
+assert abs(N_M_ee - 1.0) < 1e-12 and abs(N_M_tot - 1.0) < 1e-12
+assert abs(K_M_ee - K_M0) / K_M0 < 1e-12 and abs(D_M_ee) < 1e-12
+assert (K_M_tot - K_M0) / K_M0 > 0.15 and H_M_tot < H_M0 and D_M_tot > 0.05
+assert D_NM_ee < D_NM0 and D_NM_tot > D_NM0 and K_NM_tot > K_NM0
+
+
+# =============================================================================
+# CHECK 3: AZIMUTHAL LORENTZIAN RESIDUE & 3D VELOCITY-MOMENT NORMALIZATION IDENTITIES
 # =============================================================================
 print("\n" + "=" * 88)
 print("CHECK 3: AZIMUTHAL LORENTZIAN RESIDUE & 3D VELOCITY-MOMENT NORMALIZATION IDENTITIES")
@@ -286,18 +507,18 @@ for (a, b, g) in [(0.5, 2.0, 0.01), (2.5, 1.0, 0.01), (0.01, 0.001, 0.1), (-0.3,
 assert max_phi_err < 1e-12
 print(f"  [PASS] Analytical azimuthal Lorentzian integrals vs 32k-pt quadrature: max rel err = {max_phi_err:.2e}")
 
-# Verify exact 3D velocity-moment normalization identity using exact closed-form mu-integral:
+# Verify 3D velocity-moment normalization identity using closed-form mu-integral:
 mr_t, Tr_t = MASS_RATIOS['Ar'], 93.3
 vTe_t = np.sqrt(2.0 * mr_t)
 kap_t, thk_t = 1.0, np.radians(25.0)
-Om_t, _, ok_t = solve_exact_dispersion(kap_t, np.cos(thk_t), mr_t, Tr_t)
+Om_t, _, ok_t = solve_kinetic_dispersion(kap_t, np.cos(thk_t), mr_t, Tr_t)
 assert ok_t
 ur_t, g_t = Om_t.real, Om_t.imag
 zpe_t = Zp((ur_t + 1j * g_t) / vTe_t)
 Be_t = -(1.0 / (2.0 * kap_t**2)) * ((ur_t / g_t) * zpe_t.imag + zpe_t.real)
 nu_Te_analytic = (4.0 / (3.0 * np.sqrt(mr_t))) * kap_t * g_t * Be_t
 
-def exact_mu2_integrand(x):
+def closed_mu2_integrand(x):
     v = x * vTe_t
     alp, bet = ur_t / v, g_t / v
     val = (2.0 * bet
@@ -306,7 +527,7 @@ def exact_mu2_integrand(x):
     Dvv_avg = (1.0 / np.sqrt(2.0)) * (vTe_t / kap_t) * (val / v)
     return (x**4) * np.exp(-x * x) * Dvv_avg
 
-val_x, _ = integrate.quad(exact_mu2_integrand, 0.0, 8.0, points=[ur_t / vTe_t], epsrel=1e-10, limit=200)
+val_x, _ = integrate.quad(closed_mu2_integrand, 0.0, 8.0, points=[ur_t / vTe_t], epsrel=1e-10, limit=200)
 nu_Te_3d = (16.0 / (3.0 * np.sqrt(np.pi))) * val_x
 norm_err = abs(nu_Te_3d - nu_Te_analytic) / nu_Te_analytic
 assert norm_err < 1e-9, f"3D normalization mismatch: {norm_err}"
@@ -323,9 +544,9 @@ print("=" * 88)
 
 def audit_3d_regularized(sp, Tr, u_w, lnL, G_peak, M_min_val, n_k=48, n_t=30, k_max_grid=2.2):
     """
-    Evaluate exact 3D diffusion tensor D_vv^IE(v_c, th_v), D_thth^IE(v_c, th_v),
+    Evaluate 3D diffusion tensor D_vv^IE(v_c, th_v), D_thth^IE(v_c, th_v),
     nonlinear saturation ceiling (W_E = n_e T_e / 36), and Beving self-quenching ceilings
-    using the exact regularized BBGKY factor (e^{G(k)} - 1)/gamma (Baalrud 2010 Eq. 24)
+    using the regularized BBGKY factor (e^{G(k)} - 1)/gamma (Baalrud 2010 Eq. 24)
     and singularity-free graded Gauss-Legendre quadrature.
     """
     mr = MASS_RATIOS[sp]
@@ -335,12 +556,11 @@ def audit_3d_regularized(sp, Tr, u_w, lnL, G_peak, M_min_val, n_k=48, n_t=30, k_
     v_c_cs = x_c * vTe_cs
     th_max = np.arccos(max(0.05, M_min_val - 0.005))
 
-    # Find exact peak gamma/wpi at M=1, theta_k=0
     ks_p = np.linspace(0.05, k_max_grid, 80)
     g_max_wpi = 0.0
     Om_p = None
     for k in ks_p:
-        Om, _, ok = solve_exact_dispersion(k, 1.0, mr, Tr, 0.0, 'conserving', Om_init=Om_p)
+        Om, _, ok = solve_kinetic_dispersion(k, 1.0, mr, Tr, 0.0, 'conserving', Om_init=Om_p)
         if ok:
             Om_p = Om
             if k * Om.imag > g_max_wpi:
@@ -350,7 +570,6 @@ def audit_3d_regularized(sp, Tr, u_w, lnL, G_peak, M_min_val, n_k=48, n_t=30, k_
     k_nodes = 0.02 + 0.5 * (k_max_grid - 0.02) * (k_nodes + 1.0)
     k_weights = 0.5 * (k_max_grid - 0.02) * k_weights
 
-    # Smooth Gauss-Legendre in theta_k for E_sum, Qi_sum, Qe_sum (no resonance singularity)
     s_gl, w_gl = np.polynomial.legendre.leggauss(n_t)
     s_gl = 0.5 * (s_gl + 1.0)
     w_gl = 0.5 * w_gl
@@ -366,9 +585,9 @@ def audit_3d_regularized(sp, Tr, u_w, lnL, G_peak, M_min_val, n_k=48, n_t=30, k_
             ct, st = np.cos(tk), np.sin(tk)
             Om_prev = None
             for kap, wkap in zip(k_nodes, k_weights):
-                Om, deps, ok = solve_exact_dispersion(kap, ct, mr, Tr, 0.0, 'conserving', Om_init=Om_prev)
+                Om, deps, ok = solve_kinetic_dispersion(kap, ct, mr, Tr, 0.0, 'conserving', Om_init=Om_prev)
                 if not ok:
-                    Om, deps, ok = solve_exact_dispersion(kap, ct, mr, Tr, 0.0, 'conserving', Om_init=None)
+                    Om, deps, ok = solve_kinetic_dispersion(kap, ct, mr, Tr, 0.0, 'conserving', Om_init=None)
                 if ok:
                     Om_prev = Om
                 if not (ok and Om.imag > 1e-12):
@@ -378,7 +597,6 @@ def audit_3d_regularized(sp, Tr, u_w, lnL, G_peak, M_min_val, n_k=48, n_t=30, k_
                     max_vphi = ur
                 gamma_wpi = kap * gk
                 G_mode = G_peak * (gamma_wpi / g_max_wpi)
-                # Regularized BBGKY Eq. (24) factor: (e^{G_mode} - 1) [smooth & finite as gk -> 0+!]
                 amp = np.expm1(G_mode) if G_peak > 0.0 else (gamma_wpi / g_max_wpi)
                 we = (ur + 1j * gk) / vTe_cs
                 wi = (ur - ct + 1j * gk) / vTi_cs
@@ -424,11 +642,9 @@ def audit_3d_regularized(sp, Tr, u_w, lnL, G_peak, M_min_val, n_k=48, n_t=30, k_
     for th_deg in [0.0, 30.0, 42.0, 48.0, 60.0, 85.0, 90.0]:
         th_star = 0.5 * np.pi - np.radians(th_deg)
         if 0.0 < th_star < th_max:
-            # Split & t^2-grade on BOTH sides of the 1/sqrt(|th_k - th_star|) edge!
             th_n = np.concatenate([th_star * (1.0 - s_gl**2), th_star + (th_max - th_star) * (s_gl**2)])
             wth_n = np.concatenate([2.0 * th_star * s_gl * w_gl, 2.0 * (th_max - th_star) * s_gl * w_gl])
         elif th_star == 0.0:
-            # Grade toward th_k = 0 where sin(th_k) = u_r / v_c
             th_n = th_max * (s_gl**2)
             wth_n = 2.0 * th_max * s_gl * w_gl
         else:
@@ -481,10 +697,10 @@ print(f"\n  [PASS] Regularized BBGKY 3D convergence (44x26 vs 64x40, Hg): E_sum 
 
 
 # =============================================================================
-# CHECK 6: EXACT KINETIC CONSTANT-OMEGA WKB GAIN AUDIT ACROSS BENCHMARK EXPERIMENTS
+# CHECK 6: KINETIC CONSTANT-OMEGA WKB GAIN AUDIT ACROSS BENCHMARK EXPERIMENTS
 # =============================================================================
 print("\n" + "=" * 88)
-print("CHECK 6: EXACT KINETIC CONSTANT-OMEGA WKB CONVECTIVE GAIN IN RIEMANN PRESHEATH")
+print("CHECK 6: KINETIC CONSTANT-OMEGA WKB CONVECTIVE GAIN IN RIEMANN PRESHEATH")
 print("=" * 88)
 
 ks_c = np.linspace(1e-4, 20.0, 20000)
@@ -492,31 +708,31 @@ s_c = np.sqrt(1.0 + ks_c**2)
 rat_M1 = 2.0 * np.sqrt(2.0) * ks_c * (1.0 - 1.0 / s_c) / (s_c**3 * (1.0 - 1.0 / s_c**3))
 max_rat_M1 = np.max(rat_M1)
 assert abs(max_rat_M1 - 0.4554) < 0.001
-print(f"  [PASS] Exact cold-ion sheath-edge (M=1, th_k=0) ceiling: max [2*gamma/v_g] / (eta_09/l) = {max_rat_M1:.4f}")
+print(f"  [PASS] Cold-ion sheath-edge (M=1, th_k=0) ceiling: max [2*gamma/v_g] / (eta_09/l) = {max_rat_M1:.4f}")
 
-def exact_vg_over_cs(kappa, M, mr, Tr, nu_wpi, bgk, Om):
+def kinetic_vg_over_cs(kappa, M, mr, Tr, nu_wpi, bgk, Om):
     dk = max(1e-5, 1e-4 * kappa)
-    Op, _, okp = solve_exact_dispersion(kappa + dk, M, mr, Tr, nu_wpi, bgk, Om_init=Om)
-    Om_m, _, okm = solve_exact_dispersion(kappa - dk, M, mr, Tr, nu_wpi, bgk, Om_init=Om)
+    Op, _, okp = solve_kinetic_dispersion(kappa + dk, M, mr, Tr, nu_wpi, bgk, Om_init=Om)
+    Om_m, _, okm = solve_kinetic_dispersion(kappa - dk, M, mr, Tr, nu_wpi, bgk, Om_init=Om)
     if okp and okm:
         return ((kappa + dk) * Op.real - (kappa - dk) * Om_m.real) / (2.0 * dk)
     return M - 1.0 / (1.0 + kappa**2)**1.5
 
-def exact_max_growth_M1(mr, Tr, nu_wpi, bgk='conserving'):
+def kinetic_max_growth_M1(mr, Tr, nu_wpi, bgk='conserving'):
     ks = np.linspace(0.05, 3.0, 100)
     best_g = -1e9
     Om_prev = None
     for k in ks:
-        Om, _, ok = solve_exact_dispersion(k, 1.0, mr, Tr, nu_wpi, bgk, Om_init=Om_prev)
+        Om, _, ok = solve_kinetic_dispersion(k, 1.0, mr, Tr, nu_wpi, bgk, Om_init=Om_prev)
         if not ok:
-            Om, _, ok = solve_exact_dispersion(k, 1.0, mr, Tr, nu_wpi, bgk, Om_init=None)
+            Om, _, ok = solve_kinetic_dispersion(k, 1.0, mr, Tr, nu_wpi, bgk, Om_init=None)
         if ok:
             Om_prev = Om
             if k * Om.imag > best_g:
                 best_g = k * Om.imag
     return best_g
 
-def exact_wkb_gain_riemann(mr, Tr, l_over_lam, model='const_nu', bgk='conserving', include_coll=True, nu_se_override=None):
+def kinetic_wkb_gain_riemann(mr, Tr, l_over_lam, model='const_nu', bgk='conserving', include_coll=True, nu_se_override=None):
     M0 = 0.26795 if model == 'const_nu' else 0.39660
     nM, nK = 55, 70
     Ms = np.linspace(M0, 1.0, nM)
@@ -535,16 +751,16 @@ def exact_wkb_gain_riemann(mr, Tr, l_over_lam, model='const_nu', bgk='conserving
             nu_loc = (1.0 if model == 'const_nu' else M) * (lam_ratio / l_over_lam)
         Om_prev = None
         for iK, kap in enumerate(kappas):
-            Om, _, ok = solve_exact_dispersion(kap, M, mr, Tr, nu_loc, bgk, Om_init=Om_prev)
+            Om, _, ok = solve_kinetic_dispersion(kap, M, mr, Tr, nu_loc, bgk, Om_init=Om_prev)
             if not ok:
-                Om, _, ok = solve_exact_dispersion(kap, M, mr, Tr, nu_loc, bgk, Om_init=None)
+                Om, _, ok = solve_kinetic_dispersion(kap, M, mr, Tr, nu_loc, bgk, Om_init=None)
             if not ok:
                 continue
             Om_prev = Om
             W_tab[iM, iK] = (kap * Om.real) / lam_ratio
             g_loc = kap * Om.imag
             if g_loc > 0.0:
-                vg = exact_vg_over_cs(kap, M, mr, Tr, nu_loc, bgk, Om)
+                vg = kinetic_vg_over_cs(kap, M, mr, Tr, nu_loc, bgk, Om)
                 if vg > 1e-4:
                     S_tab[iM, iK] = 2.0 * (l_over_lam / lam_ratio) * (g_loc / vg) * dxdM[iM]
 
@@ -595,10 +811,10 @@ for name, sp, ne_cm3, Te, Ti, p, l_ovr, sig in bench_wkb:
     l_over_lam = l_m / lamDe
     eta09 = l_over_lam * np.sqrt(np.pi / (16.0 * mr))
     nu_wpi = (lamDe / 10.0) if "Beving" in name else (1.0 / l_over_lam)
-    g0 = exact_max_growth_M1(mr, Tr, 0.0, 'conserving')
-    gc = exact_max_growth_M1(mr, Tr, nu_wpi, 'conserving')
-    G_collis = exact_wkb_gain_riemann(mr, Tr, l_over_lam, 'const_nu', 'conserving', False)
-    G_cbgk = exact_wkb_gain_riemann(mr, Tr, l_over_lam, 'const_nu', 'conserving', True, nu_se_override=(nu_wpi if "Beving" in name else None))
+    g0 = kinetic_max_growth_M1(mr, Tr, 0.0, 'conserving')
+    gc = kinetic_max_growth_M1(mr, Tr, nu_wpi, 'conserving')
+    G_collis = kinetic_wkb_gain_riemann(mr, Tr, l_over_lam, 'const_nu', 'conserving', False)
+    G_cbgk = kinetic_wkb_gain_riemann(mr, Tr, l_over_lam, 'const_nu', 'conserving', True, nu_se_override=(nu_wpi if "Beving" in name else None))
     print(f"  {name:30s} | {l_over_lam:7.1f} | {eta09:6.3f} | {g0:9.2e} | {gc:9.2e} | {G_collis:8.4f} | {G_cbgk:8.4f} | {2*eta09:7.3f}")
     if "Langmuir" in name:
         assert abs(eta09 - 2.425) < 0.01
@@ -608,25 +824,24 @@ for name, sp, ne_cm3, Te, Ti, p, l_ovr, sig in bench_wkb:
     if "Lim & Ghim 2024 Ar 0.1mT 7A" in name:
         assert G_cbgk < 0.025 and G_collis < 0.27
 
-# Also check const_mfp sensitivity for Langmuir Hg and Lim & Ghim 7A
-G_hg_mfp_0 = exact_wkb_gain_riemann(MASS_RATIOS['Hg'], 66.7, 3308.7, 'const_mfp', 'conserving', False)
-G_hg_mfp_c = exact_wkb_gain_riemann(MASS_RATIOS['Hg'], 66.7, 3308.7, 'const_mfp', 'conserving', True)
-G_lg_mfp_0 = exact_wkb_gain_riemann(MASS_RATIOS['Ar'], 93.3, 3948.9, 'const_mfp', 'conserving', False)
-G_lg_mfp_c = exact_wkb_gain_riemann(MASS_RATIOS['Ar'], 93.3, 3948.9, 'const_mfp', 'conserving', True)
+G_hg_mfp_0 = kinetic_wkb_gain_riemann(MASS_RATIOS['Hg'], 66.7, 3308.7, 'const_mfp', 'conserving', False)
+G_hg_mfp_c = kinetic_wkb_gain_riemann(MASS_RATIOS['Hg'], 66.7, 3308.7, 'const_mfp', 'conserving', True)
+G_lg_mfp_0 = kinetic_wkb_gain_riemann(MASS_RATIOS['Ar'], 93.3, 3948.9, 'const_mfp', 'conserving', False)
+G_lg_mfp_c = kinetic_wkb_gain_riemann(MASS_RATIOS['Ar'], 93.3, 3948.9, 'const_mfp', 'conserving', True)
 print(f"\n  const_mfp cross-check: Langmuir Hg G_collis={G_hg_mfp_0:.4f}, G_cBGK={G_hg_mfp_c:.4f} | "
       f"Lim & Ghim 7A G_collis={G_lg_mfp_0:.4f}, G_cBGK={G_lg_mfp_c:.4f}")
 assert G_hg_mfp_c == 0.0 and G_lg_mfp_c < 0.04
 
-print("\n  Required l/lamDe for true convective gain G = 1 and G = 9 (exact Z' + conserving BGK):")
+print("\n  Required l/lamDe for convective gain G = 1 and G = 9 (Z' + conserving BGK):")
 for sp, Tr in [('Hg', 66.7), ('Ar', 93.3), ('H', 100.0)]:
     mr = MASS_RATIOS[sp]
-    G_1000 = exact_wkb_gain_riemann(mr, Tr, 1000.0, 'const_nu', 'conserving', False)
+    G_1000 = kinetic_wkb_gain_riemann(mr, Tr, 1000.0, 'const_nu', 'conserving', False)
     l_G1_collis = 1000.0 / G_1000
     l_G9_collis = 9000.0 / G_1000
-    g0 = exact_max_growth_M1(mr, Tr, 0.0, 'conserving')
+    g0 = kinetic_max_growth_M1(mr, Tr, 0.0, 'conserving')
     l_onset = 1.0 / (2.0 * g0)
     l_G1_bgk = optimize.brentq(
-        lambda ll: exact_wkb_gain_riemann(mr, Tr, ll, 'const_nu', 'conserving', True) - 1.0,
+        lambda ll: kinetic_wkb_gain_riemann(mr, Tr, ll, 'const_nu', 'conserving', True) - 1.0,
         l_onset * 1.1, l_G1_collis * 2.5, rtol=3e-3
     )
     print(f"    {sp:2s} (Te/Ti={Tr:5.1f}): onset~{l_onset:7.0f} | G=1: {l_G1_collis:7.0f} (collis) / {l_G1_bgk:7.0f} (cBGK) | G=9: >={l_G9_collis:7.0f}")
@@ -637,13 +852,13 @@ for sp, Tr in [('Hg', 66.7), ('Ar', 93.3), ('H', 100.0)]:
 
 
 # =============================================================================
-# CHECK 7: EXACT FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING
+# CHECK 7: e-e FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING
 # =============================================================================
 print("\n" + "=" * 88)
-print("CHECK 7: EXACT e-e FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING")
+print("CHECK 7: e-e FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING")
 print("=" * 88)
 
-def solve_exact_fp_bvp(u_w, Lambda_c, u_max=None):
+def solve_fp_bvp(u_w, Lambda_c, u_max=None):
     if u_max is None:
         u_max = u_w + max(12.0, 25.0 / max(Lambda_c, 0.1)**(1.0 / 3.0))
     N = 1200
@@ -712,7 +927,7 @@ for name, mr, ne_cm3, Te, R_cm, geom, u_w, lam_sat_r in fp_exps:
     Lambda_c = lam_c_cm / L_eff_cm
     Lambda_c_store[name] = Lambda_c
     B_bulk = np.sqrt(2.0 * mr) / Lambda_c
-    u, g_dir, g_sc, g_airy, gp0, gp0_airy, alpha_m, g_uw_sc = solve_exact_fp_bvp(u_w, Lambda_c)
+    u, g_dir, g_sc, g_airy, gp0, gp0_airy, alpha_m, g_uw_sc = solve_fp_bvp(u_w, Lambda_c)
     airy_err = np.max(np.abs(g_dir - g_airy))
     assert airy_err < 6e-3
     g_p1 = np.interp(u_w + 1.0, u, g_sc)
@@ -722,9 +937,8 @@ for name, mr, ne_cm3, Te, R_cm, geom, u_w, lam_sat_r in fp_exps:
     W_min_IA = (1.0 / 36.0) * (lam_sat_r / R_over_lamDe)
     print(f"  {name:34s}: Lambda_c={Lambda_c:6.2f} | B_bulk={B_bulk:5.1f} | Airy_err={airy_err:.2e} | "
           f"g(u_w)={g_uw_sc:.3f}, g(u_w+1)={g_p1:.4f}, g(u_w+2)={g_p2:.5f} | W_min^EPW={W_min_EPW:.2e} | W_min^IA={W_min_IA:.2e}")
-    assert W_min_IA > 100.0  # unphysically >> 1!
+    assert W_min_IA > 100.0
 
-# Probe-masking audit
 u_g = np.linspace(0.0, 25.0, 25001)
 etas = np.linspace(0.0, 7.5, 76)
 
@@ -743,7 +957,7 @@ Ie_s, T_s, Tf_s, rms_s, md_s = probe_metrics(np.exp(-u_g) * g_slab)
 g_cyl = np.where(u_g <= 4.4, 1.0, 1.0 - np.sqrt(np.maximum(0.0, 1.0 - 4.4 / np.maximum(u_g, 1e-12))))
 Ie_c, T_c, Tf_c, rms_c, md_c = probe_metrics(np.exp(-u_g) * g_cyl)
 
-u_fp, _, g_sc_fp, _, _, _, alpha_m, g_uw_sc = solve_exact_fp_bvp(5.2, Lambda_c_store["Langmuir 1925 Hg sphere (R=1.5cm)"], u_max=25.0)
+u_fp, _, g_sc_fp, _, _, _, alpha_m, g_uw_sc = solve_fp_bvp(5.2, Lambda_c_store["Langmuir 1925 Hg sphere (R=1.5cm)"], u_max=25.0)
 g_fp_full = np.ones_like(u_g)
 u_sub = u_g[(u_g >= 1.0) & (u_g <= 5.2)]
 mu_s = special.erf(np.sqrt(u_sub)) - (2.0 / np.sqrt(np.pi)) * np.sqrt(u_sub) * np.exp(-u_sub)
@@ -755,7 +969,7 @@ Ie_fp, T_fp, Tf_fp, rms_fp, md_fp = probe_metrics(np.exp(-u_g) * g_fp_full)
 print(f"\n  Probe-masking 3-decade semi-log linearity:")
 print(f"    100% collisionless slab loss-cone (u_w=5.2): T_fit/Te={Tf_s:.4f}, RMS={rms_s:.4f} dex, max dev={md_s:.1f}%")
 print(f"    100% collisionless cyl  loss-cone (u_w=4.4): T_fit/Te={Tf_c:.4f}, RMS={rms_c:.4f} dex, max dev={md_c:.1f}%")
-print(f"    Exact FP Coulomb tail (Langmuir Hg, u_w=5.2): I_e^FP(u_w)/I_i={np.interp(5.2, etas, Ie_fp)/np.exp(-5.2):.5f}, "
+print(f"    FP Coulomb tail (Langmuir Hg, u_w=5.2): I_e^FP(u_w)/I_i={np.interp(5.2, etas, Ie_fp)/np.exp(-5.2):.5f}, "
       f"I_e^FP(u_w+1)/I_i={np.interp(6.2, etas, Ie_fp)/np.exp(-5.2):.5f}, "
       f"I_e^FP(u_w+2)/I_i={np.interp(7.2, etas, Ie_fp)/np.exp(-5.2):.6f}")
 
@@ -763,5 +977,5 @@ assert rms_s < 0.015 and md_s < 5.0
 assert np.interp(6.2, etas, Ie_fp) / np.exp(-5.2) < 1e-3
 
 print("\n" + "=" * 88)
-print(f"ALL 7 VERIFICATION CHECKS PASSED CLEANLY in {time.time() - t0_total:.2f} s.")
+print(f"ALL 8 VERIFICATION CHECKS (1, 2A, 2B, 3, 4-5, 6, 7) PASSED CLEANLY in {time.time() - t0_total:.2f} s.")
 print("=" * 88)

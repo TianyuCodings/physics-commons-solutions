@@ -1,40 +1,85 @@
 ==============================================================================
-PART 1: THEOREM 1 — EXACT 7-ORIENTATION ALGEBRAIC NULL-STEINHARDT POLYCRYSTAL
+PART 1: THEOREM 1 — 7-ORIENTATION NULL-Q1..Q6 FCC POLYCRYSTAL & HIGHER ORDER
 ==============================================================================
 Single FCC crystal: phi_fcc = 0.74048049, Q4 = 0.19094065, Q6 = 0.57452426
-Exact 45-deg z-rotation pair overlap <q6(0), q6(Rz(pi/4))>/||q6||^2 = -0.7500000000 (exact -3/4)
+45-deg z-rotation pair overlap <q6(0), q6(Rz(pi/4))>/||q6||^2 = -0.7500000000 (exact -3/4)
 5-cube icosahedral compound: Q4 = 1.949e-16, Q6 = 0.33684471
-Exact cubic roots (t1, t2, t3) = (0.75038355, 0.17852201, 0.07109444)
+Cubic roots (t1, t2, t3) = (0.75038355, 0.17852201, 0.07109444)
 Unit axis u = (0.86624682, 0.42251865, 0.26663540)
 Vieta checks: sum(u_i^2)=1.000000000000, sum(u_i^4)=0.600000000000 (3/5), prod(u_i^2)=0.009523809524 (1/105)
-Exact 7-orientation FCC polycrystal global Steinhardt invariants:
-  Q_1 = 3.381e-17
-  Q_2 = 2.424e-16
-  Q_3 = 4.414e-17
-  Q_4 = 2.148e-16
-  Q_5 = 9.822e-17
-  Q_6 = 2.336e-16
-  Interior local invariants: q6_loc = q6_bar = 0.57452426, f_cryst = 1.0, phi -> 0.74048049
+7-orientation FCC polycrystal global Steinhardt invariants Q_1 .. Q_12:
+  l= 1: Q_l(7-grain) =   0.00000000  (single FCC: 0.00000000)
+  l= 2: Q_l(7-grain) =   0.00000000  (single FCC: 0.00000000)
+  l= 3: Q_l(7-grain) =   0.00000000  (single FCC: 0.00000000)
+  l= 4: Q_l(7-grain) =   0.00000000  (single FCC: 0.19094065)
+  l= 5: Q_l(7-grain) =   0.00000000  (single FCC: 0.00000000)
+  l= 6: Q_l(7-grain) =   0.00000000  (single FCC: 0.57452426)
+  l= 7: Q_l(7-grain) =   0.00000000  (single FCC: 0.00000000)
+  l= 8: Q_l(7-grain) =   0.23482691  (single FCC: 0.40391456)
+  l= 9: Q_l(7-grain) =   0.00000000  (single FCC: 0.00000000)
+  l=10: Q_l(7-grain) =   0.00450044  (single FCC: 0.01285704)
+  l=11: Q_l(7-grain) =   0.00000000  (single FCC: 0.00000000)
+  l=12: Q_l(7-grain) =   0.19645177  (single FCC: 0.60008302)
+Torquato et al. (2000) radial order T on 7-grain FCC (N_C=7, delta=0.196):
+  Shell denominator sum(n_FCC - n_ideal) = 36.3918; interior T = 1.0000 (T = 1 - O(sigma/L_g) -> 1)
+  Conclusion: Q_1..Q_6 vanish while global Q_8=0.2348, Q_12=0.1965, T -> 1 remain > 0.
 
 ==============================================================================
-PART 2: THEOREM 2 — EXACT 4-TERM CONTACT-SINGULARITY ASYMPTOTICS OF TAU(K)
+PART 2: THEOREM 2 — CORRECTED ASYMPTOTICS OF TAU(K) WITH NONZERO CONTACT PART b
 ==============================================================================
-Canonical jammed g2(r) (z=6, alpha=0.41269 < 0.5, A=0.35, beta=4.0):
-  Exact contact-subtracted tau_nc = 10.12802388
 
-Four-term asymptotic verification at phi = 0.64, z = 6.0:
-  K= 100.0: total=   79.2259 vs 4-term=   79.8841 (err=-0.6581) | cc_err=-0.0000, core_err=+0.0236, cn_err=-0.2553, rest_err=-0.4263
-  K= 400.0: total=  275.3334 vs 4-term=  275.6262 (err=-0.2928) | cc_err=+0.0000, core_err=+0.0096, cn_err=-0.1222, rest_err=-0.1802
-  K=1600.0: total= 1030.6295 vs 4-term= 1030.7614 (err=-0.1319) | cc_err=+0.0000, core_err=+0.0022, cn_err=-0.0560, rest_err=-0.0782
+Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+0.00)*exp(-4.0*(x-1)) at z=6.0, phi=0.64:
+  tau_nc = 10.12802388 | +pi*z*b/(6*phi) = +0.00000000 | combined pi*z*(b-1)/(6*phi) = -4.90873852
+  K= 100.0: total=   79.2259 vs corr=   79.8841 (err=-0.6581, uncorr_err=-0.6581) | cn_const_est=-0.2553 (exact +0.0000)
+  K= 400.0: total=  275.3334 vs corr=  275.6262 (err=-0.2928, uncorr_err=-0.2928) | cn_const_est=-0.1222 (exact +0.0000)
+  K=1600.0: total= 1030.6296 vs corr= 1030.7614 (err=-0.1319, uncorr_err=-0.1319) | cn_const_est=-0.0560 (exact +0.0000)
+  K=6400.0: total= 4000.2022 vs corr= 4000.2633 (err=-0.0611, uncorr_err=-0.0611) | cn_const_est=-0.0273 (exact +0.0000)
+  Decay ratio |err(1600)/err(6400)| = 2.159 (asymptotic 4^(1-alpha) = 2.257)
 
-Isostatic J-line inversion check (fixed z=6, phi=0.64 vs phi=0.66):
-  K= 10.0: tau(0.64)=  10.3708 > tau(0.66)=  10.0086 (ratio=1.0362, lim=1.0635)
-  K= 20.0: tau(0.64)=  20.1595 > tau(0.66)=  19.3534 (ratio=1.0417, lim=1.0635)
-  K= 50.0: tau(0.64)=  43.7885 > tau(0.66)=  41.7481 (ratio=1.0489, lim=1.0635)
-  K=100.0: tau(0.64)=  79.2260 > tau(0.66)=  75.2300 (ratio=1.0531, lim=1.0635)
+Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+1.00)*exp(-4.0*(x-1)) at z=6.0, phi=0.64:
+  tau_nc = 16.71637153 | +pi*z*b/(6*phi) = +4.90873852 | combined pi*z*(b-1)/(6*phi) = +0.00000000
+  K= 100.0: total=   90.1128 vs corr=   91.3811 (err=-1.2683, uncorr_err=+3.6404) | cn_const_est=+4.5525 (exact +4.9087)
+  K= 400.0: total=  286.6078 vs corr=  287.1233 (err=-0.5155, uncorr_err=+4.3932) | cn_const_est=+4.7648 (exact +4.9087)
+  K=1600.0: total= 1042.0378 vs corr= 1042.2585 (err=-0.2208, uncorr_err=+4.6880) | cn_const_est=+4.8472 (exact +4.9087)
+  K=6400.0: total= 4011.6623 vs corr= 4011.7604 (err=-0.0981, uncorr_err=+4.8106) | cn_const_est=+4.8798 (exact +4.9087)
+  Decay ratio |err(1600)/err(6400)| = 2.250 (asymptotic 4^(1-alpha) = 2.257)
+
+Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (-0.50)*exp(-3.0*(x-1)) at z=6.0, phi=0.64:
+  tau_nc = 8.32652107 | +pi*z*b/(6*phi) = -2.45436926 | combined pi*z*(b-1)/(6*phi) = -7.36310778
+  K= 100.0: total=   75.2289 vs corr=   75.6282 (err=-0.3992, uncorr_err=-2.8536) | cn_const_est=-2.6748 (exact -2.4544)
+  K= 400.0: total=  271.1775 vs corr=  271.3704 (err=-0.1929, uncorr_err=-2.6473) | cn_const_est=-2.5696 (exact -2.4544)
+  K=1600.0: total= 1026.4153 vs corr= 1026.5056 (err=-0.0903, uncorr_err=-2.5447) | cn_const_est=-2.5086 (exact -2.4544)
+  K=6400.0: total= 3995.9641 vs corr= 3996.0074 (err=-0.0433, uncorr_err=-2.4977) | cn_const_est=-2.4812 (exact -2.4544)
+  Decay ratio |err(1600)/err(6400)| = 2.086 (asymptotic 4^(1-alpha) = 2.257)
+
+Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+2.00)*exp(-5.0*(x-1)) at z=6.0, phi=0.64:
+  tau_nc = 24.65784418 | +pi*z*b/(6*phi) = +9.81747704 | combined pi*z*(b-1)/(6*phi) = +4.90873852
+  K= 100.0: total=  102.2083 vs corr=  104.2314 (err=-2.0230, uncorr_err=+7.7945) | cn_const_est=+9.2983 (exact +9.8175)
+  K= 400.0: total=  299.1994 vs corr=  299.9735 (err=-0.7741, uncorr_err=+9.0433) | cn_const_est=+9.6362 (exact +9.8175)
+  K=1600.0: total= 1054.7902 vs corr= 1055.1087 (err=-0.3186, uncorr_err=+9.4989) | cn_const_est=+9.7464 (exact +9.8175)
+  K=6400.0: total= 4024.4733 vs corr= 4024.6106 (err=-0.1373, uncorr_err=+9.6801) | cn_const_est=+9.7860 (exact +9.8175)
+  Decay ratio |err(1600)/err(6400)| = 2.319 (asymptotic 4^(1-alpha) = 2.257)
+
+Gaussian real-space cross-term verification (singular coeff C_G = 2.227871):
+  b=+0.0, eps=0.0100: num=  +9.7040, pred=  +9.9941 (err=-0.2901)
+  b=+0.0, eps=0.0020: num= +23.9032, pred= +24.0466 (err=-0.1434)
+  b=+0.0, eps=0.0005: num= +46.3048, pred= +46.4001 (err=-0.0953)
+  b=+1.0, eps=0.0100: num= +14.4509, pred= +14.9029 (err=-0.4520)
+  b=+1.0, eps=0.0020: num= +28.7788, pred= +28.9553 (err=-0.1765)
+  b=+1.0, eps=0.0005: num= +51.2052, pred= +51.3088 (err=-0.1036)
+
+Analytic fixed-z isostatic J-line inversion check (z=6, phi=0.64 vs phi=0.66, both b=0 and b=1):
+  [b=0] K= 10.0: tau(0.64)=  10.3708 > tau(0.66)=  10.0086 (ratio=1.0362, lim=1.0635)
+  [b=0] K= 20.0: tau(0.64)=  20.1595 > tau(0.66)=  19.3534 (ratio=1.0417, lim=1.0635)
+  [b=0] K= 50.0: tau(0.64)=  43.7885 > tau(0.66)=  41.7481 (ratio=1.0489, lim=1.0635)
+  [b=0] K=100.0: tau(0.64)=  79.2260 > tau(0.66)=  75.2300 (ratio=1.0531, lim=1.0635)
+  [b=1] K= 10.0: tau(0.64)=  18.1978 > tau(0.66)=  17.7178 (ratio=1.0271, lim=1.0635)
+  [b=1] K= 20.0: tau(0.64)=  29.6586 > tau(0.66)=  28.7166 (ratio=1.0328, lim=1.0635)
+  [b=1] K= 50.0: tau(0.64)=  54.2435 > tau(0.66)=  52.0608 (ratio=1.0419, lim=1.0635)
+  [b=1] K=100.0: tau(0.64)=  90.1129 > tau(0.66)=  85.9712 (ratio=1.0482, lim=1.0635)
 
 ==============================================================================
-PART 3A: THEOREM 3A — EXACT d-DIMENSIONAL BERNOULLI-MARKOV VORONOI LUNE BOUNDS
+PART 3A: THEOREM 3A — d-DIMENSIONAL BERNOULLI-MARKOV VORONOI LUNE BOUNDS
 ==============================================================================
 Exact d=3 contacts-only rational bound phi <= (z-2)^2 / (z*(z-1)):
   z= 4: u*=2.0000, phi <=    1/3 = 0.333333
@@ -44,13 +89,13 @@ Exact d=3 contacts-only rational bound phi <= (z-2)^2 / (z*(z-1)):
   z=10: u*=1.2500, phi <=  32/45 = 0.711111
   z=12: u*=1.2000, phi <=  25/33 = 0.757576
 
-Exact contacts-only bound on optimal close-packed lattices (2nd shell at sqrt(2) > u*):
+Contacts-only bound on optimal close-packed lattices (2nd shell at sqrt(2) > u*):
   d= 2 A2 (hex)  (z=  6): u*=1.154701 < sqrt(2) | phi_exact=0.906900 <= Phi_0=0.906900 (ratio=1.0000)
   d= 3 FCC/HCP   (z= 12): u*=1.200000 < sqrt(2) | phi_exact=0.740480 <= Phi_0=0.757576 (ratio=1.0231)
   d= 4 D4        (z= 24): u*=1.207622 < sqrt(2) | phi_exact=0.616850 <= Phi_0=0.632749 (ratio=1.0258)
   d= 8 E8        (z=240): u*=1.236745 < sqrt(2) | phi_exact=0.253670 <= Phi_0=0.265002 (ratio=1.0447)
 
-Exact isostatic (z=2d) uncorrelated-bulk (g2_nc <= 1 on (1, u*]) upper bound Phi_BM(d):
+Conditional isostatic (z=2d) uncorrelated-bulk threshold Phi_BM(d) [holds ONLY if g2_nc <= 1 on (1, u*]]:
     d  z=2d      Phi_BM(d)   2^d*Phi_BM        u_*
     2     4     0.84758064      3.39032   1.225039
     3     6     0.63946286      5.11570   1.296118
@@ -62,9 +107,13 @@ Exact isostatic (z=2d) uncorrelated-bulk (g2_nc <= 1 on (1, u*]) upper bound Phi
    12    24     0.01569869     64.30182   1.477400
    16    32     0.00315754    206.93230   1.482933
    20    40     0.00071520    749.94530   1.477036
+  NOTE: Because Theorem 2's quasi-contact singularity gives g2_nc(x) -> +inf as x -> 1+,
+  real jammed packings violate g2_nc <= 1 near contact; 0.63946286 is NOT a bound on RCP.
+  SWM (2008, arXiv:0808.2186 Eq. 41) contact slope at u->1+: (sqrt(3)/2)*z = 5.1962
+  vs exact Bernoulli Lune Lemma slope (1/2)*z = 3.0000 (SWM is sqrt(3)=1.7321x steeper).
 
 ==============================================================================
-PART 3B: AUDIT OF ZACCONE (PRL 2022) & SONG-WANG-MAKSE (NATURE 2008)
+PART 3B: SUPPLEMENTARY QUANTITATIVE AUDIT OF ZACCONE (2022) & CRYSTAL RIGIDITY
 ==============================================================================
 Zaccone (2022) eq. phi*g(phi)/(phi_fcc*g(phi_fcc)) = 6/12 across 3D fluid EOS hierarchy:
   PY virial (Zaccone 2022)  : g(0.494)=4.8704 | phi_RCP = 0.658963
@@ -74,70 +123,77 @@ Zaccone (2022) eq. phi*g(phi)/(phi_fcc*g(phi_fcc)) = 6/12 across 3D fluid EOS hi
   Pade [5/3] (B2..B10)      : g(0.494)=5.8285 | phi_RCP = 0.687440
   Pade [3/5] (B2..B10)      : g(0.494)=5.8296 | phi_RCP = 0.693446
 
-Exact slope d(phi)/dz at z=12: isolated-vacancy FCC = 0.061707 vs Zaccone-PY = 0.008845 (ratio 6.98x), Zaccone-CS = 0.006878 (ratio 8.97x)
-Song-Wang-Makse (2008): phi(z=6) = 0.633975, phi(z=12) = 0.775991 > phi_fcc = 0.740480 (Kepler violation!)
+Slope d(phi)/dz at Zaccone's FCC anchor z=12: isolated-vacancy FCC = 0.061707 vs Zaccone-PY = 0.008845 (ratio 6.98x), Zaccone-CS = 0.006878 (ratio 8.97x)
+Note: Chen & Ni (arXiv:2201.06129) already noted EOS dependence & SC z=6 crystal (phi_SC=0.523599);
+diluted crystals are NOT random packings, and Song-Wang-Makse (2008, arXiv:0808.2196 Sec. 4.1)
+explicitly restrict their geometrical coordination number to z <= 6 (excluding z > 6 crystals).
 
-Exact Farkas-Lemma LP + SVD rigidity certificates:
-  FCC (N=32)         : phi=0.740480, z=12.0000, coll=True, strict=True
-  FCC(32)-1 vac      : phi=0.717340, z=11.6129, strict=True (Zaccone-PY=0.7370, err=+0.0196)
-  FCC(32)-3 vac      : phi=0.671060, z=10.7586, strict=True (Zaccone-PY=0.7287, err=+0.0576)
-  FCC(32)-5 vac      : phi=0.624780, z=9.7778, strict=True (Zaccone-PY=0.7180, err=+0.0933)
-  FCC(32)-7 vac      : phi=0.578500, z=8.6400, strict=True (Zaccone-PY=0.7038, err=+0.1253)
-  Tunneled FCC (N=18): phi=0.493654, z=7.0000 [7,7], coll=True, strict=False (Zaccone err=+0.1848, SWM err=+0.1753)
-  Simple Cubic (N=8) : phi=0.523599, z=6.0000, coll=False (rank 12/21)
-  L1_2 3/4-FCC (N=24): phi=0.555360, z=8.0000, coll=False (rank 63/69)
+Farkas-Lemma LP + SVD first-order rigidity checks on crystal subpackings (cf. Torquato & Stillinger 2007):
+  FCC (N=32)                 : phi=0.740480, z=12.0000, strict_1st=True
+  FCC(32)-1 isolated vac     : phi=0.717340, z=11.6129, strict_1st=True (Zaccone-PY=0.7370, diff=+0.0196)
+  FCC(32)-3 isolated vac     : phi=0.671060, z=10.7586, strict_1st=True (Zaccone-PY=0.7287, diff=+0.0576)
+  FCC(32)-5 isolated vac     : phi=0.624780, z=9.7778, strict_1st=True (Zaccone-PY=0.7180, diff=+0.0933)
+  FCC(32)-7 isolated vac     : phi=0.578500, z=8.6400, strict_1st=True (Zaccone-PY=0.7038, diff=+0.1253)
+  Unreinf tunneled 6x6x3 (N=72): phi=0.493654, z=7.0000, coll_1st=False (211/213), strict_1st=False
+  Reinf tunneled 3x3x6   (N=39): phi=0.534791, z=8.0000, coll_1st=True (114/114), strict_1st=True
+  Reinf tunneled 3x3x9   (N=57): phi=0.521079, z=7.6842, coll_1st=True (168/168), strict_1st=True
+  Simple Cubic (N=8)         : phi=0.523599, z=6.0000, coll_1st=False (rank 12/21)
+  L1_2 3/4-FCC (N=24)        : phi=0.555360, z=8.0000, rank_coll=63/69, strict_stress=True (2nd-order/prestress-stable per T&S 2007)
 
 ==============================================================================
-PART 4: REAL 3D MONODISPERSE FRICTIONLESS HARD-SPHERE MULTI-PROTOCOL VERIFICATION
+PART 4: DETERMINISTIC 3D HARD-SPHERE MULTI-PROTOCOL ENSEMBLE (SINGLE-CORE)
 ==============================================================================
-Generating & certifying 31 3D monodisperse hard-sphere packings (8 workers)...
-Finished 31 packings in 28.9s!
+Generating & certifying 45 3D monodisperse hard-sphere packings (1 process, deterministic)...
+Finished 45 packings in 189.1s!
 
-Tag             N  nJam    phi_J     sem    z_b    f_r     Q6  q6_bar  q6_Vor   f_cr7 f<=1%
--------------------------------------------------------------------------------------------
-bro005_256    256  3/3   0.63437 0.00135  5.997 0.0182 0.0527  0.1697  0.4098  0.0013  3/3 
-bro015_256    256  4/4   0.63260 0.00169  6.098 0.0186 0.0691  0.1791  0.4068  0.0010  4/4 
-ohern_128     128  4/5   0.62752 0.00163  5.976 0.0273 0.0892  0.1702  0.4009  0.0000  4/4 
-ohern_256     256  5/6   0.63421 0.00151  5.995 0.0180 0.0801  0.1889  0.4131  0.0086  4/5 
-pcryst_256    256  3/3   0.67969 0.03163  7.992 0.0208 0.4121  0.4395  0.5077  0.7214  0/3 
-veto0_128     128  5/5   0.64105 0.00091  5.978 0.0109 0.1482  0.2169  0.4228  0.0531  3/5 
-veto0_256     256  5/5   0.64003 0.00043  5.997 0.0156 0.0749  0.1882  0.4163  0.0078  4/5 
+Tag            N   nJam    phi_J      sd     sem    z_b    f_r     Q6  q6_bar  q6_Vor   f_cr7  f<=1%
+----------------------------------------------------------------------------------------------------
+ohern_128    128  9/10   0.63108 0.00253 0.00084  5.977 0.0200 0.0891  0.1750  0.4098  0.0000  9/9  
+bro015_128   128  6/6    0.62901 0.00328 0.00134  5.984 0.0104 0.0908  0.1730  0.4080  0.0000  6/6  
+veto0_128    128 10/10   0.63704 0.00267 0.00085  5.975 0.0172 0.1108  0.1857  0.4119  0.0063  9/10 
+ohern_256    256  8/8    0.63292 0.00477 0.00169  5.996 0.0166 0.0721  0.1799  0.4045  0.0083  7/8  
+veto0_256    256  8/8    0.63948 0.00094 0.00033  6.008 0.0142 0.0758  0.1890  0.4131  0.0044  6/8  
+pcryst_256   256  3/3    0.66527 0.00783 0.00452  6.008 0.0352 0.4422  0.4537  0.5024  0.8529  0/3  
 
-Total certified collectively jammed: 29/31 (93.5%)
+Total certified collectively jammed: 44/45 (97.8%)
 
-Intensive amorphous criterion (jammed=True AND f_cryst_7 <= 0.01) protocol separation:
-  N=128: ohern=0.62752+-0.00163 (n=4) vs veto0=0.63988+-0.00082 (n=3) | dphi=+0.01237+-0.00182 (6.8 sigma)
-  N=256: ohern=0.63333+-0.00158 (n=4) vs veto0=0.63979+-0.00046 (n=4) | dphi=+0.00646+-0.00165 (3.9 sigma)
+Intensive amorphous criterion (jammed=True AND f_cryst_7 <= 0.01) protocol separation (mean +- SEM, [sd]):
+  N=128: ohern=0.63108+-0.00084 [sd=0.00253, n=9] vs veto0=0.63646+-0.00069 [sd=0.00207, n=9] | dphi=+0.00538+-0.00109 (4.9 sigma)
+  N=256: ohern=0.63184+-0.00150 [sd=0.00397, n=7] vs veto0=0.63921+-0.00037 [sd=0.00090, n=6] | dphi=+0.00737+-0.00154 (4.8 sigma)
 
-N=256 certified collectively jammed density envelope vs local crystallinity (n=20):
-  f_cr7 <= 0.00 (n= 8): phi_J in [0.62885 (ohern_256), 0.63996 (veto0_256, f_cr7=0.0000, q6_bar=0.1908, q6_Vor=0.4096)]
-  f_cr7 <= 0.01 (n=15): phi_J in [0.62885 (ohern_256), 0.64092 (veto0_256, f_cr7=0.0039, q6_bar=0.1857, q6_Vor=0.4165)]
-  f_cr7 <= 0.05 (n=17): phi_J in [0.62885 (ohern_256), 0.64099 (veto0_256, f_cr7=0.0273, q6_bar=0.1932, q6_Vor=0.4178)]
-  f_cr7 <= 0.30 (n=18): phi_J in [0.62885 (ohern_256), 0.64099 (veto0_256, f_cr7=0.0273, q6_bar=0.1932, q6_Vor=0.4178)]
-  f_cr7 <= 0.95 (n=19): phi_J in [0.62885 (ohern_256), 0.66445 (pcryst_256, f_cr7=0.9141, q6_bar=0.4734, q6_Vor=0.5107)]
-  f_cr7 <= 1.00 (n=20): phi_J in [0.62885 (ohern_256), 0.74048 (pcryst_256, f_cr7=1.0000, q6_bar=0.5745, q6_Vor=0.5745)]
+N=256 certified collectively jammed density envelope vs local crystallinity (n=19):
+  f_cr7 <= 0.00 (n=11): phi_J in [0.62926 (ohern_256), 0.64026 (veto0_256, f_cr7=0.0000, q6_bar=0.1848, q6_Vor=0.4158)]
+  f_cr7 <= 0.01 (n=13): phi_J in [0.62710 (ohern_256), 0.64026 (veto0_256, f_cr7=0.0000, q6_bar=0.1848, q6_Vor=0.4158)]
+  f_cr7 <= 0.05 (n=15): phi_J in [0.62710 (ohern_256), 0.64071 (veto0_256, f_cr7=0.0117, q6_bar=0.1923, q6_Vor=0.4122)]
+  f_cr7 <= 0.30 (n=16): phi_J in [0.62710 (ohern_256), 0.64071 (veto0_256, f_cr7=0.0117, q6_bar=0.1923, q6_Vor=0.4122)]
+  f_cr7 <= 0.95 (n=19): phi_J in [0.62710 (ohern_256), 0.67349 (pcryst_256, f_cr7=0.9453, q6_bar=0.4929, q6_Vor=0.5197)]
+  f_cr7 <= 1.00 (n=19): phi_J in [0.62710 (ohern_256), 0.67349 (pcryst_256, f_cr7=0.9453, q6_bar=0.4929, q6_Vor=0.5197)]
 
-Seeded partially crystalline N=256 packings vs two-phase mixing bound (phi_am=0.63979, phi_fcc=0.74048):
-  seed=61003: phi_J=0.63413 <= phi_mix=0.66230 | z_b=5.984 f_r=0.0195 | Q6=0.1989 q6_bar=0.2705 q6_Vor=0.4380 f_cr7=0.2500
-  seed=56004: phi_J=0.66445 <= phi_mix=0.73060 | z_b=5.992 f_r=0.0430 | Q6=0.4628 q6_bar=0.4734 q6_Vor=0.5107 f_cr7=0.9141
-  seed=56003: phi_J=0.74048 <= phi_mix=0.74048 | z_b=12.000 f_r=0.0000 | Q6=0.5745 q6_bar=0.5745 q6_Vor=0.5745 f_cr7=1.0000
+Seeded partially crystalline N=256 packings vs two-phase mixing bound (phi_am=0.63921, phi_fcc=0.74048):
+  seed=56003: phi_J=0.65789 <= phi_mix=0.71100 | z_b=6.008 f_r=0.0273 | Q6=0.4012 q6_bar=0.4167 q6_Vor=0.4884 f_cr7=0.7383
+  seed=56004: phi_J=0.66442 <= phi_mix=0.72610 | z_b=6.008 f_r=0.0469 | Q6=0.4389 q6_bar=0.4514 q6_Vor=0.4990 f_cr7=0.8750
+  seed=61003: phi_J=0.67349 <= phi_mix=0.73412 | z_b=6.008 f_r=0.0312 | Q6=0.4865 q6_bar=0.4929 q6_Vor=0.5197 f_cr7=0.9453
 
-Real-packing Theorem 2 check: Gaussian tau_Gauss(eps) J-line inversion (N=256, M=4 each, f_cr7 <= 0.01):
-  O'Hern mean phi=0.63333, z_eff=5.8887 | Veto0 mean phi=0.63979, z_eff=5.9102
-  eps=0.0500: tau_oh=   17.594, tau_vt=   18.443 (diff=  -0.849) | asymp diff=  +0.138
-  eps=0.0100: tau_oh=   72.557, tau_vt=   73.266 (diff=  -0.709) | asymp diff=  +0.688
-  eps=0.0020: tau_oh=  305.580, tau_vt=  301.017 (diff=  +4.563) | asymp diff=  +3.440
-  eps=0.0005: tau_oh= 1140.062, tau_vt= 1113.218 (diff= +26.844) | asymp diff= +13.761
+Real-packing Theorem 2 check (N=256, amorphous f_cr7 <= 0.01: ohern n=7, veto0 n=6):
+  Single-packing contact-peak scaling at eps=0.0005 across all n=13 amorphous packings:
+    Pearson corr(tau_Gauss, sqrt(pi)/(288*eps)*(z_eff/phi)^2) = 0.7652
+    Mean ratio tau_Gauss / tau_asym = 1.0643 +- 0.0044 [sd=0.0160]
+    Mean subleading excess (tau_Gauss - tau_asym) = +68.20 +- 4.35 [sd=15.70]
+  Ensemble-averaged per-packing tau_Gauss(eps) comparison (ohern vs veto0, mean +- SEM [sd]):
+    eps=0.0500: oh=   17.47+- 0.13 [sd= 0.35] | vt=   18.09+- 0.13 [sd= 0.32] | diff=  -0.62+- 0.18 (-3.36 sigma)
+    eps=0.0100: oh=   72.05+- 0.26 [sd= 0.68] | vt=   71.70+- 0.25 [sd= 0.61] | diff=  +0.35+- 0.36 (+0.98 sigma)
+    eps=0.0020: oh=  307.01+- 0.91 [sd= 2.40] | vt=  299.53+- 1.29 [sd= 3.15] | diff=  +7.47+- 1.57 (+4.75 sigma)
+    eps=0.0005: oh= 1145.05+- 5.26 [sd=13.92] | vt= 1119.69+- 4.47 [sd=10.95] | diff= +25.36+- 6.91 (+3.67 sigma)
 
 Real-packing Theorem 3A check: Bernoulli-Markov Voronoi lune bound on N=256 packings:
-  bro015_256 : phi_J=0.62945 <= Phi_BM=0.66191 (slack=+0.03246) | bernErr=0.0023, rayErr=0.0013, f_cr7=0.0000, tau_nc=11.568
-  pcryst_256 : phi_J=0.63413 <= Phi_BM=0.67075 (slack=+0.03662) | bernErr=0.0025, rayErr=0.0013, f_cr7=0.2500, tau_nc=16.268
-  bro005_256 : phi_J=0.63685 <= Phi_BM=0.66838 (slack=+0.03153) | bernErr=0.0016, rayErr=0.0011, f_cr7=0.0000, tau_nc=13.191
-  ohern_256  : phi_J=0.63773 <= Phi_BM=0.66784 (slack=+0.03011) | bernErr=0.0013, rayErr=0.0009, f_cr7=0.0352, tau_nc=12.218
-  veto0_256  : phi_J=0.64099 <= Phi_BM=0.66944 (slack=+0.02845) | bernErr=0.0022, rayErr=0.0004, f_cr7=0.0273, tau_nc=13.414
-  pcryst_256 : phi_J=0.66445 <= Phi_BM=0.69173 (slack=+0.02728) | bernErr=0.0037, rayErr=0.0006, f_cr7=0.9141, tau_nc=42.342
-  pcryst_256 : phi_J=0.74048 <= Phi_BM=0.75758 (slack=+0.01709) | bernErr=0.0029, rayErr=0.0010, f_cr7=1.0000, tau_nc=1684.917
+  ohern_256   (seed=72100): phi_J=0.62710 <= Phi_BM=0.66265 (slack=+0.03555) | bernErr=0.0018, rayErr=0.0007, f_cr7=0.0078, tau_nc=11.534
+  ohern_256   (seed=72101): phi_J=0.62932 <= Phi_BM=0.66445 (slack=+0.03513) | bernErr=0.0024, rayErr=0.0004, f_cr7=0.0000, tau_nc=12.250
+  veto0_256   (seed=72200): phi_J=0.63994 <= Phi_BM=0.66929 (slack=+0.02935) | bernErr=0.0018, rayErr=0.0006, f_cr7=0.0039, tau_nc=12.655
+  veto0_256   (seed=72201): phi_J=0.64071 <= Phi_BM=0.66965 (slack=+0.02893) | bernErr=0.0010, rayErr=0.0006, f_cr7=0.0117, tau_nc=13.120
+  pcryst_256  (seed=56003): phi_J=0.65789 <= Phi_BM=0.68808 (slack=+0.03019) | bernErr=0.0016, rayErr=0.0001, f_cr7=0.7383, tau_nc=38.967
+  pcryst_256  (seed=56004): phi_J=0.66442 <= Phi_BM=0.69118 (slack=+0.02676) | bernErr=0.0014, rayErr=0.0000, f_cr7=0.8750, tau_nc=42.886
+  pcryst_256  (seed=61003): phi_J=0.67349 <= Phi_BM=0.69714 (slack=+0.02365) | bernErr=0.0016, rayErr=0.0003, f_cr7=0.9453, tau_nc=56.128
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 29.7s!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 191.2s!
 ==============================================================================

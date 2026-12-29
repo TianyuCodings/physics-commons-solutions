@@ -1,111 +1,134 @@
 ==============================================================================
-PART 1: EXACT O-2p/t2g INVERSION & 6-SPIN-ORBITAL KANAMORI+SOC MULTIPLET ED
+PART 1: O-2p/t2g LEVEL INVERSION & 6-SPIN-ORBITAL KANAMORI+SOC MULTIPLET ED
 ==============================================================================
   Ir: 2R=5.40 eV, r=0.63 -> Delta_dp=1.2258 eV, t_pd=2.6295 eV, E_ab-eps_p=3.3129 eV, W_d(AB)=0.6135
   Rh: 2R=4.70 eV, r=0.80 -> Delta_dp=0.5222 eV, t_pd=2.3354 eV, E_ab-eps_p=2.6111 eV, W_d(AB)=0.5556
   Ru: 2R=5.40 eV, r=0.50 -> Delta_dp=1.8000 eV, t_pd=2.5456 eV, E_ab-eps_p=3.6000 eV, W_d(AB)=0.6667
   Bare O-2p-aligned offsets: Delta_Rh^bare = -0.7018 eV, Delta_Ru^bare = +0.2871 eV
-  Exact Kanamori N=2 multiplet benchmark (9x1.1, 5x1.7, 1x2.6): PASS (err < 1e-13)
-  Ir (5d5): mu- = -0.7241, mu+ = +1.3580, U_eff = 2.0821 eV, midgap = +0.3169 eV
-  Rh (4d5): mu- = -1.2430, mu+ = +0.1464, U_eff = 1.3894 eV, midgap = -0.5483 eV
+  Kanamori N=2 multiplet benchmark (9x1.1, 5x1.7, 1x2.6): PASS (err < 1e-13)
+  Ir (5d5, Martins cRPA):   mu- = -0.7241, mu+ = +1.3580, U_eff = 2.0821 eV, midgap = +0.3169 eV
+  Rh (4d5, lam=0.161):      mu- = -1.2430, mu+ = +0.1464, U_eff = 1.3894 eV, midgap = -0.5483 eV
+  Rh (4d5, lam=0.191 T1):   mu- = -1.2365, mu+ = +0.1708, U_eff = 1.4072 eV
   Additive decomposition of mu+_Rh - mu+_Ir = -1.2116 eV:
     (1) O-2p antibonding alignment: -0.7018 eV (57.9%)
     (2) cRPA screening (Delta U):   -0.3000 eV (24.8%)
     (3) SOC multiplet reduction:    -0.2098 eV (17.3%)
-  Ru (4d4, eps_xy=-0.36): mu- = -0.0705, mu+ = +1.3913, U_eff = 1.4617 eV
-  Ru (4d4, eps_xy= 0.00): mu- = +0.1666, mu+ = +1.4606, U_eff = 1.2940 eV
-  Ru Coulomb-locking verified: mu+_Ru - mu+_Rh = +1.2449 eV, mu+_Ru > mu+_Ir, mu-_Ru inside Ir Mott gap.
+  Ru (4d4, Vaugier cRPA U=2.56,J=0.26, exy=-0.36): mu- = -0.6213, mu+ = +1.5320, U_eff = 2.1534 eV, mid = +0.4554 eV
+  Ru (4d4, Vaugier cRPA U=2.56,J=0.26, exy= 0.00): mu- = -0.3883, mu+ = +1.6018, U_eff = 1.9901 eV
+  Ru (4d4, Mravlje cRPA U=2.30,J=0.25, exy=-0.36): mu- = -0.5211, mu+ = +1.4032, U_eff = 1.9243 eV
+  Ru (4d4, prev Mravlje DMFT J=0.40,   exy=-0.36): mu- = -0.0711, mu+ = +1.3913, U_eff = 1.4623 eV [+3J shift: +0.5503 eV!]
+  Consistent-cRPA Ru Coulomb-locking: mu+_Ru - mu+_Rh = +1.3856 eV, mu+_Ru > mu+_Ir, mu-_Ru = -0.6213 eV (0.94 eV below Ir midgap).
 
 ==============================================================================
-PART 2: EXACT 12-SPIN-ORBITAL ED-DMFT BENCHMARK ON Sr2IrO4, Sr2RhO4, Sr2RuO4
+PART 2: 12-SPIN-ORBITAL ED-DMFT BENCHMARKS ON Sr2IrO4, Sr2RhO4, Sr2RuO4
 ==============================================================================
-  Sr2IrO4 ( 3.1s): n_J=(2.000,1.999,1.022), Z_J=(0.827,0.748,0.109), lam_eff=0.541 eV
-  Sr2RhO4 ( 3.7s): n_J=(1.998,1.858,1.241), Z_J=(0.742,0.583,0.399), lam_eff=0.277 eV
-  Sr2RuO4 (13.6s): n_J=(1.911,1.341,0.824), Z_J=(0.342,0.086,0.116), lam_eff=0.313 eV
-
-==============================================================================
-PART 3: 2D EWALD POSITIVE-DEFINITENESS PROOF & 2D PERCOLATION THRESHOLDS
-==============================================================================
-  2D square-lattice Madelung constant alpha_2D = 1.61554 (exact 1.61554)
-  Truncated nn-only stability: U_eff^Rh - 4*V_nn = -1.4506 eV (< 0 -> checkerboard CDW instability!)
-  Exact 2D Ewald stability:    U_eff^Rh + V_Ew(pi,pi) = +0.2424 eV (> 0 -> strictly positive-definite!)
-                               U_eff^Ir + V_Ew(pi,pi) = +0.9351 eV (> 0 -> strictly positive-definite!)
-  2D Ru percolation (L=80): nn+nnn(t1+t2) P_span(0.35/0.40/0.45) = 0.00/0.48/1.00; nn-only P_span(0.45/0.60) = 0.00/0.70
+  Sr2IrO4 (eps_xy=-0.36,  2.9s): n_J=(2.000,1.999,1.022), Z_J=(0.827,0.748,0.109), lam_stat=0.594, lam_iw0=0.541 eV
+  Sr2RhO4 (eps_xy=-0.36,  3.5s): n_J=(1.998,1.858,1.241), Z_J=(0.742,0.583,0.399), lam_stat=0.300, lam_iw0=0.277 eV
+  Sr2RuO4 (eps_xy=+0.00, 10.1s): n_J=(1.653,1.777,0.587), Z_J=(0.144,0.257,0.154), lam_stat=0.468, lam_iw0=0.788 eV
 
 ==============================================================================
-PART 4: UNIFIED 12-MODE ED-DMFT + CPA + EXACT 2D EWALD (Rh & Ru ALLOYS)
+PART 3: 2D EWALD STABILITY PROOF & CLASSICAL 2D SITE PERCOLATION REFERENCE
 ==============================================================================
---- 4A. Sr2Ir_{1-x}Rh_xO4 (Exact 2D Ewald V_nn = 0.71 eV, Delta_Rh = -0.702 eV, ZERO FIT) ---
-  Rh x=0.00 (Vnn=0.71,  3.0s, err=2.7e-15): nu=4.000, p_fu=+0.000, dIr=+0.000 | G12=0.233, l= 6.3A, d=99.9A, l/d=0.06 | leff=0.740, fM=0.00, stdV=0.000, PR(1/Z)=0.438/0.493 | zM=[ -- , -- , -- , -- , -- ] zIr=[4.00, -- , -- ]
-  Rh x=0.05 (Vnn=0.71,  4.1s, err=2.5e-03): nu=3.167, p_fu=+0.042, dIr=+0.044 | G12=0.194, l= 7.5A, d=10.8A, l/d=0.70 | leff=0.665, fM=0.09, stdV=0.095, PR(1/Z)=0.334/0.045 | zM=[3.12,3.48,3.93, -- , -- ] zIr=[4.02,4.12,4.47]
-  Rh x=0.11 (Vnn=0.71,  4.2s, err=1.9e-03): nu=3.339, p_fu=+0.073, dIr=+0.082 | G12=0.167, l= 8.6A, d= 8.1A, l/d=1.05 | leff=0.637, fM=0.21, stdV=0.126, PR(1/Z)=0.335/0.132 | zM=[3.14,3.53,3.83, -- , -- ] zIr=[4.03,4.12,4.38]
-  Rh x=0.15 (Vnn=0.71,  4.8s, err=9.9e-04): nu=3.366, p_fu=+0.095, dIr=+0.112 | G12=0.159, l= 9.0A, d= 7.1A, l/d=1.27 | leff=0.619, fM=0.30, stdV=0.152, PR(1/Z)=0.322/0.148 | zM=[3.15,3.52,3.81,3.90,3.96] zIr=[4.04,4.13,4.36]
-  Rh x=0.25 (Vnn=0.71,  4.8s, err=3.9e-04): nu=3.497, p_fu=+0.126, dIr=+0.168 | G12=0.138, l=10.2A, d= 6.2A, l/d=1.66 | leff=0.575, fM=0.46, stdV=0.179, PR(1/Z)=0.309/0.145 | zM=[3.16,3.52,3.77,3.89,3.97] zIr=[4.06,4.14,4.32]
-  Rh x=0.35 (Vnn=0.71,  5.4s, err=3.9e-04): nu=3.594, p_fu=+0.142, dIr=+0.219 | G12=0.120, l=11.6A, d= 5.8A, l/d=1.99 | leff=0.539, fM=0.59, stdV=0.194, PR(1/Z)=0.289/0.123 | zM=[3.17,3.51,3.76,3.88,3.98] zIr=[4.07,4.14,4.29]
-  Rh x=0.45 (Vnn=0.71,  5.4s, err=2.0e-04): nu=3.672, p_fu=+0.148, dIr=+0.268 | G12=0.106, l=12.9A, d= 5.7A, l/d=2.26 | leff=0.508, fM=0.69, stdV=0.198, PR(1/Z)=0.289/0.087 | zM=[3.18,3.51,3.76,3.88,3.96] zIr=[4.07,4.15,4.28]
-  Rh x=0.70 (Vnn=0.71,  5.5s, err=5.3e-04): nu=3.837, p_fu=+0.114, dIr=+0.381 | G12=0.082, l=16.2A, d= 6.5A, l/d=2.50 | leff=0.447, fM=0.86, stdV=0.172, PR(1/Z)=0.285/0.087 | zM=[3.21,3.51,3.75,3.88,3.97] zIr=[4.08,4.15,4.26]
-  Rh x=0.90 (Vnn=0.71,  5.9s, err=3.5e-06): nu=3.946, p_fu=+0.048, dIr=+0.485 | G12=0.069, l=18.7A, d=10.0A, l/d=1.87 | leff=0.403, fM=0.96, stdV=0.107, PR(1/Z)=0.330/0.271 | zM=[ -- ,3.53,3.76,3.89,3.99] zIr=[ -- , -- ,4.25]
-  Rh x=1.00 (Vnn=0.71,  4.0s, err=1.4e-12): nu=4.000, p_fu=+0.000, dIr=+0.000 | G12=0.065, l=19.6A, d=99.9A, l/d=0.20 | leff=0.378, fM=1.00, stdV=0.000, PR(1/Z)=0.430/0.425 | zM=[ -- , -- , -- , -- ,4.00] zIr=[ -- , -- , -- ]
-
---- 4B. Ablation: Pure Local V_nn = 0.00 eV (Suppresses Charge Transfer >2x & Erases Local Coordination) ---
-  Rh x=0.05 (Vnn=0.00,  4.4s, err=6.8e-08): nu=3.632, p_fu=+0.018, dIr=+0.019 | G12=0.174, l= 8.3A, d=16.2A, l/d=0.51 | leff=0.696, fM=0.09, stdV=0.029, PR(1/Z)=nan/nan | zM=[3.63,3.63, -- , -- , -- ] zIr=[4.02,4.02,4.02]
-  Rh x=0.25 (Vnn=0.00,  3.7s, err=6.6e-08): nu=3.767, p_fu=+0.058, dIr=+0.078 | G12=0.110, l=12.9A, d= 9.1A, l/d=1.41 | leff=0.589, fM=0.43, stdV=0.081, PR(1/Z)=nan/nan | zM=[3.77,3.77,3.77,3.77, -- ] zIr=[4.08,4.08,4.08]
-  Rh x=0.45 (Vnn=0.00,  4.7s, err=7.1e-08): nu=3.838, p_fu=+0.073, dIr=+0.133 | G12=0.083, l=16.6A, d= 8.1A, l/d=2.04 | leff=0.520, fM=0.67, stdV=0.103, PR(1/Z)=nan/nan | zM=[3.84,3.84,3.84,3.84,3.84] zIr=[4.13,4.13,4.13]
-  Rh x=0.70 (Vnn=0.00,  4.7s, err=9.0e-08): nu=3.911, p_fu=+0.062, dIr=+0.207 | G12=0.071, l=18.6A, d= 8.8A, l/d=2.11 | leff=0.449, fM=0.85, stdV=0.095, PR(1/Z)=nan/nan | zM=[3.91,3.91,3.91,3.91,3.91] zIr=[4.21,4.21,4.21]
-
---- 4C. Sensitivity Check: Delta_Rh^bare = -0.60 eV & -0.80 eV (M-O bond +-0.10 eV) ---
-  Rh x=0.05 (Vnn=0.71,  5.0s, err=6.9e-04): nu=3.434, p_fu=+0.028, dIr=+0.030 | G12=0.175, l= 8.3A, d=13.0A, l/d=0.64 | leff=0.686, fM=0.10, stdV=0.058, PR(1/Z)=nan/nan | zM=[3.39,3.67,3.83, -- , -- ] zIr=[4.02,4.07,4.19]
-  Rh x=0.25 (Vnn=0.71,  4.1s, err=8.7e-03): nu=3.662, p_fu=+0.085, dIr=+0.113 | G12=0.114, l=12.4A, d= 7.5A, l/d=1.64 | leff=0.581, fM=0.44, stdV=0.116, PR(1/Z)=nan/nan | zM=[3.45,3.70,3.81,3.89, -- ] zIr=[4.05,4.10,4.18]
-  Rh x=0.45 (Vnn=0.71,  5.2s, err=1.6e-03): nu=3.769, p_fu=+0.104, dIr=+0.189 | G12=0.091, l=15.1A, d= 6.8A, l/d=2.22 | leff=0.514, fM=0.68, stdV=0.142, PR(1/Z)=nan/nan | zM=[3.40,3.69,3.81,3.89,3.96] zIr=[4.07,4.12,4.19]
-  Rh x=0.05 (Vnn=0.71,  4.7s, err=5.7e-03): nu=3.112, p_fu=+0.044, dIr=+0.047 | G12=0.196, l= 7.4A, d=10.4A, l/d=0.71 | leff=0.689, fM=0.08, stdV=0.119, PR(1/Z)=nan/nan | zM=[3.07,3.32,3.90, -- , -- ] zIr=[4.02,4.13,4.48]
-  Rh x=0.25 (Vnn=0.71,  4.1s, err=4.0e-04): nu=3.386, p_fu=+0.153, dIr=+0.205 | G12=0.187, l= 7.5A, d= 5.6A, l/d=1.34 | leff=0.580, fM=0.46, stdV=0.232, PR(1/Z)=nan/nan | zM=[3.09,3.33,3.74,3.90, -- ] zIr=[4.06,4.17,4.43]
-  Rh x=0.45 (Vnn=0.71,  5.1s, err=6.2e-05): nu=3.605, p_fu=+0.178, dIr=+0.323 | G12=0.132, l=10.4A, d= 5.2A, l/d=1.99 | leff=0.503, fM=0.69, stdV=0.240, PR(1/Z)=nan/nan | zM=[3.13,3.37,3.70,3.87,3.98] zIr=[4.08,4.18,4.37]
-
---- 4D. Sr2Ir_{1-x}Ru_xO4 (Exact 2D Ewald V_nn = 0.71 eV, Delta_Ru = +0.287 eV, ZERO FIT) ---
-  Ru x=0.05 (Vnn=0.71, 10.7s, err=2.4e-05): nu=4.419, p_fu=-0.021, dIr=-0.022 | G12=0.401, l= 3.6A, d=99.9A, l/d=0.04 | leff=0.968, fM=0.11, stdV=0.290, PR(1/Z)=0.352/0.405 | zM=[4.44,4.27,3.90, -- , -- ] zIr=[3.98,3.96,3.96]
-  Ru x=0.15 (Vnn=0.71,  6.7s, err=8.4e-03): nu=4.137, p_fu=-0.020, dIr=-0.024 | G12=0.652, l= 2.2A, d=99.9A, l/d=0.02 | leff=0.946, fM=0.28, stdV=0.709, PR(1/Z)=0.299/0.211 | zM=[4.14,4.18,3.96,3.90,3.91] zIr=[3.98,3.97,3.97]
-  Ru x=0.30 (Vnn=0.71,  6.0s, err=1.2e-02): nu=4.035, p_fu=-0.011, dIr=-0.015 | G12=1.148, l= 1.2A, d=99.9A, l/d=0.01 | leff=0.989, fM=0.52, stdV=0.892, PR(1/Z)=0.216/0.053 | zM=[4.00,4.05,4.07,3.94,3.93] zIr=[3.99,3.98,3.98]
-  Ru x=0.45 (Vnn=0.71,  7.5s, err=2.5e-02): nu=4.013, p_fu=-0.006, dIr=-0.011 | G12=1.427, l= 1.0A, d=99.9A, l/d=0.01 | leff=1.464, fM=0.71, stdV=0.851, PR(1/Z)=0.138/0.083 | zM=[3.98,3.99,4.03,4.04,3.94] zIr=[3.99,3.99,3.99]
+  2D square-lattice Madelung constant alpha_2D = 1.61554 (known: 1.61554)
+  Truncated nn-only stability: U_eff^Rh - 4*V_nn = -1.4506 eV (< 0 -> checkerboard instability)
+  Periodic 2D Ewald stability: U_eff^Rh + V_Ew(pi,pi) = +0.2424 eV (> 0)
+                               U_eff^Ir + V_Ew(pi,pi) = +0.9351 eV (> 0)
+                               U_eff^Ru + V_Ew(pi,pi) = +1.0064 eV (> 0)
+  Classical 2D site percolation check (L=80, known x_p^nn+nnn = 0.40725, x_p^nn = 0.59275):
+    nn+nnn P_span(0.35/0.40/0.45) = 0.00/0.48/1.00; nn-only P_span(0.45/0.60) = 0.00/0.70
 
 ==============================================================================
-PART 5: EXACT MULTI-BAND MOYAL-KUBO HALL (I + II) & FINITE-T SEEBECK
+PART 4: UNIFIED 12-MODE ED-DMFT + CPA + 2D EWALD (Rh & Ru ALLOYS)
 ==============================================================================
-  2-band AFM Moyal-Kubo vs analytical Boltzmann (Delta=0.25, G=0.02): RH_Boltz=+6.7579, RH_Kubo=+6.5160 (rel=3.58%, Im=2.0e-16)
+--- 4A. Sr2Ir_{1-x}Rh_xO4 (2D Ewald V_nn=0.71 eV, Delta_Rh=-0.702 eV, ZERO FIT) ---
+  Rh x=0.00 (Vnn=0.71,  2.7s, err=5.3e-15): nu_M=4.000, nu_Ir=4.000, p_fu=+0.000, dIr=+0.000 | G12=0.232, Z12=0.164, G_QP=0.038, G_dis=0.000 | l= 6.3A, d=  N/A, l/d= N/A | lstat=1.042, fM=0.00, stdV(0/inf)=0.000/0.000, PR16=nan | zM=[ -- , -- , -- , -- , -- ] zIr=[4.00, -- , -- ]
+  Rh x=0.05 (Vnn=0.71,  8.5s, err=8.3e-06): nu_M=3.168, nu_Ir=4.045, p_fu=+0.042, dIr=+0.044 | G12=0.193, Z12=0.178, G_QP=0.034, G_dis=0.017 | l= 7.5A, d=10.8A, l/d=0.70 | lstat=1.009, fM=0.09, stdV(0/inf)=0.096/0.166, PR16=0.351 PR(12/16/24)=0.340/0.351/0.340 | zM=[3.11,3.51,3.93, -- , -- ] zIr=[4.02,4.12,4.47]
+  Rh x=0.11 (Vnn=0.71,  7.0s, err=8.2e-05): nu_M=3.332, nu_Ir=4.082, p_fu=+0.073, dIr=+0.083 | G12=0.165, Z12=0.217, G_QP=0.036, G_dis=0.031 | l= 8.7A, d= 8.1A, l/d=1.07 | lstat=0.971, fM=0.22, stdV(0/inf)=0.128/0.232, PR16=0.346 | zM=[3.13,3.53,3.82, -- , -- ] zIr=[4.03,4.12,4.39]
+  Rh x=0.15 (Vnn=0.71,  9.9s, err=3.3e-05): nu_M=3.361, nu_Ir=4.111, p_fu=+0.096, dIr=+0.113 | G12=0.156, Z12=0.253, G_QP=0.040, G_dis=0.045 | l= 9.2A, d= 7.1A, l/d=1.29 | lstat=0.946, fM=0.30, stdV(0/inf)=0.153/0.265, PR16=0.331 PR(12/16/24)=0.339/0.331/0.319 | zM=[3.13,3.52,3.81,3.90,3.96] zIr=[4.04,4.13,4.37]
+  Rh x=0.25 (Vnn=0.71,  7.3s, err=6.1e-07): nu_M=3.494, nu_Ir=4.169, p_fu=+0.126, dIr=+0.169 | G12=0.135, Z12=0.301, G_QP=0.041, G_dis=0.065 | l=10.4A, d= 6.2A, l/d=1.69 | lstat=0.885, fM=0.46, stdV(0/inf)=0.181/0.320, PR16=0.314 | zM=[3.15,3.52,3.77,3.89,3.97] zIr=[4.06,4.14,4.32]
+  Rh x=0.35 (Vnn=0.71,  7.8s, err=6.0e-07): nu_M=3.595, nu_Ir=4.219, p_fu=+0.142, dIr=+0.218 | G12=0.118, Z12=0.342, G_QP=0.040, G_dis=0.077 | l=11.8A, d= 5.8A, l/d=2.02 | lstat=0.826, fM=0.59, stdV(0/inf)=0.195/0.349, PR16=0.301 | zM=[3.16,3.52,3.76,3.88,3.98] zIr=[4.07,4.14,4.29]
+  Rh x=0.45 (Vnn=0.71,  9.8s, err=9.9e-08): nu_M=3.683, nu_Ir=4.259, p_fu=+0.143, dIr=+0.260 | G12=0.104, Z12=0.372, G_QP=0.039, G_dis=0.074 | l=13.2A, d= 5.8A, l/d=2.27 | lstat=0.770, fM=0.69, stdV(0/inf)=0.196/0.358, PR16=0.299 PR(12/16/24)=0.296/0.299/0.250 | zM=[3.27,3.53,3.75,3.88,3.97] zIr=[4.07,4.14,4.26]
+  Rh x=0.70 (Vnn=0.71,  9.0s, err=1.0e-07): nu_M=3.838, nu_Ir=4.376, p_fu=+0.113, dIr=+0.378 | G12=0.081, Z12=0.413, G_QP=0.033, G_dis=0.041 | l=16.4A, d= 6.5A, l/d=2.51 | lstat=0.635, fM=0.86, stdV(0/inf)=0.171/0.301, PR16=0.311 PR(12/16/24)=0.329/0.311/0.286 | zM=[3.29,3.53,3.75,3.88,3.97] zIr=[4.08,4.15,4.25]
+  Rh x=0.90 (Vnn=0.71,  8.3s, err=9.9e-08): nu_M=3.946, nu_Ir=4.476, p_fu=+0.048, dIr=+0.485 | G12=0.069, Z12=0.430, G_QP=0.030, G_dis=0.014 | l=18.7A, d=10.0A, l/d=1.88 | lstat=0.540, fM=0.96, stdV(0/inf)=0.107/0.172, PR16=0.336 PR(12/16/24)=0.347/0.336/0.330 | zM=[ -- ,3.55,3.76,3.89,3.99] zIr=[ -- , -- ,4.25]
+  Rh x=1.00 (Vnn=0.71,  2.8s, err=8.9e-16): nu_M=4.000, nu_Ir=4.000, p_fu=+0.000, dIr=+0.000 | G12=0.065, Z12=0.429, G_QP=0.028, G_dis=0.000 | l=19.6A, d=  N/A, l/d= N/A | lstat=0.500, fM=1.00, stdV(0/inf)=0.000/0.000, PR16=nan | zM=[ -- , -- , -- , -- ,4.00] zIr=[ -- , -- , -- ]
 
-  --- 5B. Doping scan at T = 100 K (Watanabe 6-band + Slater-AFM Delta_AF + Gamma) ---
-  x=0.07 (p=0.06, dAF=0.24, G=0.04): RH(I+II)= +4.70 [RH(I)= +6.39] x10^-9 m^3/C | S(100K)= +43.3 uV/K
-  x=0.09 (p=0.08, dAF=0.20, G=0.06): RH(I+II)= +1.31 [RH(I)= +2.24] x10^-9 m^3/C | S(100K)= +23.9 uV/K
-  x=0.10 (p=0.09, dAF=0.16, G=0.08): RH(I+II)= -0.22 [RH(I)= +0.39] x10^-9 m^3/C | S(100K)= +15.3 uV/K
-  x=0.12 (p=0.11, dAF=0.13, G=0.10): RH(I+II)= -0.68 [RH(I)= -0.40] x10^-9 m^3/C | S(100K)=  +8.6 uV/K
-  x=0.14 (p=0.12, dAF=0.09, G=0.13): RH(I+II)= -0.68 [RH(I)= -0.62] x10^-9 m^3/C | S(100K)=  +3.2 uV/K
-  x=0.16 (p=0.13, dAF=0.06, G=0.15): RH(I+II)= -0.62 [RH(I)= -0.59] x10^-9 m^3/C | S(100K)=  +2.5 uV/K
-  x=0.18 (p=0.14, dAF=0.00, G=0.18): RH(I+II)= -0.55 [RH(I)= -0.55] x10^-9 m^3/C | S(100K)=  +2.3 uV/K
+--- 4B. Ablation: Pure Local V_nn = 0.00 eV ---
+  Rh x=0.05 (Vnn=0.00,  5.0s, err=8.8e-08): nu_M=3.633, nu_Ir=4.020, p_fu=+0.018, dIr=+0.019 | G12=0.175, Z12=0.195, G_QP=0.034, G_dis=0.004 | l= 8.3A, d=16.2A, l/d=0.51 | lstat=1.009, fM=0.09, stdV(0/inf)=0.029/0.128, PR16=nan | zM=[3.63,3.63, -- , -- , -- ] zIr=[4.02,4.02,4.02]
+  Rh x=0.25 (Vnn=0.00,  4.2s, err=9.9e-08): nu_M=3.766, nu_Ir=4.078, p_fu=+0.058, dIr=+0.078 | G12=0.107, Z12=0.278, G_QP=0.030, G_dis=0.016 | l=13.1A, d= 9.1A, l/d=1.45 | lstat=0.883, fM=0.42, stdV(0/inf)=0.081/0.275, PR16=nan | zM=[3.77,3.77,3.77,3.77, -- ] zIr=[4.08,4.08,4.08]
+  Rh x=0.45 (Vnn=0.00,  5.3s, err=9.2e-08): nu_M=3.837, nu_Ir=4.133, p_fu=+0.073, dIr=+0.133 | G12=0.082, Z12=0.360, G_QP=0.029, G_dis=0.022 | l=16.8A, d= 8.1A, l/d=2.07 | lstat=0.763, fM=0.67, stdV(0/inf)=0.103/0.311, PR16=nan | zM=[3.84,3.84,3.84,3.84,3.84] zIr=[4.13,4.13,4.13]
+  Rh x=0.70 (Vnn=0.00,  5.3s, err=8.7e-08): nu_M=3.912, nu_Ir=4.205, p_fu=+0.062, dIr=+0.206 | G12=0.071, Z12=0.416, G_QP=0.029, G_dis=0.017 | l=18.8A, d= 8.8A, l/d=2.12 | lstat=0.631, fM=0.85, stdV(0/inf)=0.096/0.268, PR16=nan | zM=[3.91,3.91,3.91,3.91,3.91] zIr=[4.20,4.20,4.20]
 
-  --- 5C. Temperature reversal across T_N(x) (Fruchter & Brouet 2021 Fig. 1 & 2) ---
-  x=0.07 (T_N=175 K):
-    T=  50K (dAF=0.237, G=0.041): RH= +5.29 x10^-9 m^3/C, S= +13.8 uV/K
-    T= 100K (dAF=0.183, G=0.048): RH= +2.69 x10^-9 m^3/C, S= +27.9 uV/K
-    T= 150K (dAF=0.106, G=0.054): RH= -0.62 x10^-9 m^3/C, S=  -6.0 uV/K
-    T= 200K (dAF=0.000, G=0.061): RH= -0.61 x10^-9 m^3/C, S=  +3.0 uV/K
-    T= 300K (dAF=0.000, G=0.074): RH= -0.61 x10^-9 m^3/C, S=  +7.2 uV/K
-    T= 400K (dAF=0.000, G=0.087): RH= -0.60 x10^-9 m^3/C, S= +10.7 uV/K
-  x=0.09 (T_N=130 K):
-    T=  50K (dAF=0.188, G=0.061): RH= +1.23 x10^-9 m^3/C, S= +12.2 uV/K
-    T= 100K (dAF=0.115, G=0.068): RH= -0.57 x10^-9 m^3/C, S=  +4.7 uV/K
-    T= 150K (dAF=0.000, G=0.074): RH= -0.62 x10^-9 m^3/C, S=  +2.3 uV/K
-    T= 200K (dAF=0.000, G=0.081): RH= -0.62 x10^-9 m^3/C, S=  +4.0 uV/K
-    T= 300K (dAF=0.000, G=0.094): RH= -0.61 x10^-9 m^3/C, S=  +7.0 uV/K
-    T= 400K (dAF=0.000, G=0.107): RH= -0.60 x10^-9 m^3/C, S= +10.2 uV/K
-  x=0.18 (T_N=0 K):
-    T=  50K (dAF=0.000, G=0.176): RH= -0.56 x10^-9 m^3/C, S=  +1.1 uV/K
-    T= 100K (dAF=0.000, G=0.183): RH= -0.55 x10^-9 m^3/C, S=  +2.3 uV/K
-    T= 150K (dAF=0.000, G=0.189): RH= -0.54 x10^-9 m^3/C, S=  +3.6 uV/K
-    T= 200K (dAF=0.000, G=0.196): RH= -0.52 x10^-9 m^3/C, S=  +4.9 uV/K
-    T= 300K (dAF=0.000, G=0.209): RH= -0.50 x10^-9 m^3/C, S=  +7.6 uV/K
-    T= 400K (dAF=0.000, G=0.222): RH= -0.48 x10^-9 m^3/C, S= +10.5 uV/K
+--- 4C. Sensitivity: Delta_Rh^bare = -0.60, -0.80 eV and lambda_Rh = 0.191 eV (Martins 2017 T1) ---
+  Rh x=0.05 (Vnn=0.71,  6.1s, err=6.9e-04): nu_M=3.419, nu_Ir=4.031, p_fu=+0.029, dIr=+0.031 | G12=0.174, Z12=0.191, G_QP=0.033, G_dis=0.009 | l= 8.3A, d=12.9A, l/d=0.65 | lstat=1.011, fM=0.10, stdV(0/inf)=0.060/0.149, PR16=nan | zM=[3.40,3.67, -- , -- , -- ] zIr=[4.02,4.07,4.19]
+  Rh x=0.25 (Vnn=0.71,  5.6s, err=5.3e-07): nu_M=3.677, nu_Ir=4.108, p_fu=+0.081, dIr=+0.108 | G12=0.113, Z12=0.261, G_QP=0.029, G_dis=0.027 | l=12.5A, d= 7.7A, l/d=1.62 | lstat=0.890, fM=0.44, stdV(0/inf)=0.112/0.297, PR16=nan | zM=[3.50,3.70,3.81,3.89, -- ] zIr=[4.05,4.10,4.17]
+  Rh x=0.45 (Vnn=0.71,  6.3s, err=1.0e-07): nu_M=3.779, nu_Ir=4.181, p_fu=+0.100, dIr=+0.181 | G12=0.089, Z12=0.338, G_QP=0.030, G_dis=0.036 | l=15.3A, d= 7.0A, l/d=2.20 | lstat=0.771, fM=0.68, stdV(0/inf)=0.138/0.333, PR16=nan | zM=[3.49,3.69,3.81,3.89,3.96] zIr=[4.07,4.12,4.18]
+  Rh x=0.05 (Vnn=0.71,  5.8s, err=1.4e-04): nu_M=3.093, nu_Ir=4.049, p_fu=+0.045, dIr=+0.048 | G12=0.198, Z12=0.198, G_QP=0.039, G_dis=0.025 | l= 7.3A, d=10.3A, l/d=0.71 | lstat=1.006, fM=0.08, stdV(0/inf)=0.122/0.187, PR16=nan | zM=[3.07,3.38, -- , -- , -- ] zIr=[4.02,4.13,4.47]
+  Rh x=0.25 (Vnn=0.71,  5.6s, err=2.9e-07): nu_M=3.393, nu_Ir=4.202, p_fu=+0.152, dIr=+0.202 | G12=0.181, Z12=0.293, G_QP=0.053, G_dis=0.097 | l= 7.8A, d= 5.6A, l/d=1.38 | lstat=0.876, fM=0.46, stdV(0/inf)=0.228/0.344, PR16=nan | zM=[3.08,3.35,3.74,3.90, -- ] zIr=[4.06,4.17,4.43]
+  Rh x=0.45 (Vnn=0.71,  6.2s, err=9.9e-08): nu_M=3.609, nu_Ir=4.319, p_fu=+0.176, dIr=+0.320 | G12=0.130, Z12=0.379, G_QP=0.049, G_dis=0.115 | l=10.5A, d= 5.2A, l/d=2.02 | lstat=0.756, fM=0.69, stdV(0/inf)=0.240/0.373, PR16=nan | zM=[3.12,3.38,3.70,3.87,3.98] zIr=[4.08,4.18,4.37]
+  Rh x=0.05 (Vnn=0.71,  5.7s, err=9.9e-08): nu_M=3.188, nu_Ir=4.043, p_fu=+0.041, dIr=+0.043 | G12=0.182, Z12=0.194, G_QP=0.035, G_dis=0.016 | l= 8.0A, d=10.9A, l/d=0.73 | lstat=1.011, fM=0.10, stdV(0/inf)=0.091/0.163, PR16=nan | zM=[3.15,3.58, -- , -- , -- ] zIr=[4.02,4.11,4.42]
+  Rh x=0.15 (Vnn=0.71,  5.6s, err=3.0e-05): nu_M=3.386, nu_Ir=4.107, p_fu=+0.092, dIr=+0.108 | G12=0.150, Z12=0.238, G_QP=0.036, G_dis=0.038 | l= 9.5A, d= 7.2A, l/d=1.31 | lstat=0.953, fM=0.29, stdV(0/inf)=0.141/0.258, PR16=nan | zM=[3.16,3.57,3.82,3.90, -- ] zIr=[4.04,4.12,4.36]
+  Rh x=0.45 (Vnn=0.71,  5.9s, err=9.8e-08): nu_M=3.703, nu_Ir=4.242, p_fu=+0.134, dIr=+0.243 | G12=0.099, Z12=0.348, G_QP=0.034, G_dis=0.059 | l=13.9A, d= 6.0A, l/d=2.32 | lstat=0.789, fM=0.65, stdV(0/inf)=0.177/0.343, PR16=nan | zM=[3.28,3.56,3.77,3.88,3.96] zIr=[4.07,4.14,4.25]
 
-  Re-entrant Seebeck check (100 K): residual Slater (p=0.12, dAF=0.06, G=0.05) -> RH=-0.66, S=-3.1 uV/K; PM metal (p=0.14, dAF=0, G=0.18) -> RH=-0.55, S=+2.3 uV/K
+--- 4D. Sr2Ir_{1-x}Ru_xO4 (Consistent t2g-t2g cRPA: Vaugier 2012 U=2.56, J=0.26, lam=0.161) ---
+  Ru x=0.05 (Vnn=0.71,  6.9s, err=1.0e-07): nu_M=3.973, nu_Ir=4.001, p_fu=+0.001, dIr=+0.001 | G12=0.318, Z12=0.121, G_QP=0.039, G_dis=nan | l= 4.6A, d=  N/A, l/d= N/A | lstat=1.035, fM=0.04, stdV(0/inf)=0.138/0.071, PR16=nan | zM=[3.97,3.97,3.98, -- , -- ] zIr=[4.00,4.00,4.00]
+  Ru x=0.15 (Vnn=0.71,  5.1s, err=9.9e-08): nu_M=3.980, nu_Ir=4.003, p_fu=+0.003, dIr=+0.003 | G12=0.426, Z12=0.080, G_QP=0.034, G_dis=nan | l= 3.4A, d=  N/A, l/d= N/A | lstat=1.010, fM=0.12, stdV(0/inf)=0.581/0.117, PR16=nan | zM=[3.98,3.98,3.98,3.98,3.98] zIr=[4.00,4.00,4.00]
+  Ru x=0.30 (Vnn=0.71,  7.7s, err=2.3e-06): nu_M=4.014, nu_Ir=3.994, p_fu=-0.004, dIr=-0.006 | G12=0.553, Z12=0.047, G_QP=0.026, G_dis=nan | l= 2.6A, d=  N/A, l/d= N/A | lstat=0.970, fM=0.55, stdV(0/inf)=1.380/0.125, PR16=nan | zM=[4.02,4.02,4.01,3.99,3.99] zIr=[3.99,3.99,3.99]
+  Ru x=0.45 (Vnn=0.71,  6.2s, err=3.0e-02): nu_M=4.020, nu_Ir=3.984, p_fu=-0.009, dIr=-0.016 | G12=0.944, Z12=0.026, G_QP=0.025, G_dis=nan | l= 1.5A, d=  N/A, l/d= N/A | lstat=0.939, fM=0.86, stdV(0/inf)=2.312/0.214, PR16=nan | zM=[4.08,4.05,4.01,3.98,3.98] zIr=[3.98,3.98,3.98]
+
+--- 4E. Ru Parameter Sensitivity: Mravlje cRPA (U=2.30, J=0.25) vs Previous Mixed DMFT (U=2.30, J=0.40) ---
+  Ru x=0.05 (Vnn=0.71,  7.2s, err=1.0e-07): nu_M=3.979, nu_Ir=4.001, p_fu=+0.001, dIr=+0.001 | G12=0.312, Z12=0.123, G_QP=0.038, G_dis=nan | l= 4.7A, d=  N/A, l/d= N/A | lstat=1.031, fM=0.07, stdV(0/inf)=0.047/0.055, PR16=nan | zM=[3.98,3.98, -- , -- , -- ] zIr=[4.00,4.00,4.00]
+  Ru x=0.15 (Vnn=0.71,  5.4s, err=1.0e-07): nu_M=3.995, nu_Ir=4.001, p_fu=+0.001, dIr=+0.001 | G12=0.422, Z12=0.084, G_QP=0.036, G_dis=nan | l= 3.4A, d=  N/A, l/d= N/A | lstat=0.997, fM=0.22, stdV(0/inf)=0.157/0.087, PR16=nan | zM=[3.99,4.00,4.00,4.00, -- ] zIr=[4.00,4.00,4.00]
+  Ru x=0.05 (Vnn=0.71, 12.6s, err=1.8e-02): nu_M=4.364, nu_Ir=3.981, p_fu=-0.018, dIr=-0.019 | G12=0.408, Z12=0.103, G_QP=0.042, G_dis=nan | l= 3.6A, d=  N/A, l/d= N/A | lstat=1.042, fM=0.14, stdV(0/inf)=0.282/0.057, PR16=nan | zM=[4.37,4.28, -- , -- , -- ] zIr=[3.98,3.97,3.97]
+  Ru x=0.15 (Vnn=0.71,  7.5s, err=9.9e-08): nu_M=4.098, nu_Ir=3.983, p_fu=-0.015, dIr=-0.017 | G12=0.664, Z12=0.065, G_QP=0.043, G_dis=nan | l= 2.2A, d=  N/A, l/d= N/A | lstat=1.007, fM=0.45, stdV(0/inf)=0.587/0.053, PR16=nan | zM=[4.13,4.07,4.02,3.98, -- ] zIr=[3.98,3.98,3.98]
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED! Total runtime: 149.2 s
+PART 5: SEMI-EMPIRICAL MULTI-BAND MOYAL-KUBO HALL (I + II) & SEEBECK
+        (Phenomenological Slater gap Delta_AF(x,T), T_N(x) — NOT zero-parameter)
+==============================================================================
+  5A. 2-band AFM Moyal-Kubo vs Boltzmann (Delta=0.25, G=0.02): RH_Boltz=+6.7579, RH_Kubo=+6.5160 (rel=3.58%, Im=2.0e-16)
+
+  --- 5B. Direct Coupling Test at T = 100 K (Alloy p_fu(x) & Broadenings + Chosen Delta_AF(x)) ---
+  x=0.07 (p=0.052, lam0=0.654, dAF=0.24): raw G12=0.184 -> RH=-0.43, S= +9.0 | G_dis=0.021 -> RH=+7.39, S=+52.4 | G_dis+QP=0.056 -> RH=+3.01 [I:+5.20], S=+35.7
+  x=0.09 (p=0.063, lam0=0.645, dAF=0.20): raw G12=0.174 -> RH=-0.57, S= +7.4 | G_dis=0.026 -> RH=+4.95, S=+41.1 | G_dis+QP=0.061 -> RH=+1.29 [I:+2.83], S=+28.7
+  x=0.10 (p=0.068, lam0=0.640, dAF=0.16): raw G12=0.170 -> RH=-0.63, S= +4.9 | G_dis=0.028 -> RH=+3.30, S=+36.1 | G_dis+QP=0.064 -> RH=+0.14 [I:+1.23], S=+21.9
+  x=0.12 (p=0.079, lam0=0.631, dAF=0.13): raw G12=0.163 -> RH=-0.64, S= +3.5 | G_dis=0.034 -> RH=+1.29, S=+27.4 | G_dis+QP=0.071 -> RH=-0.54 [I:-0.04], S=+12.0
+  x=0.14 (p=0.090, lam0=0.623, dAF=0.09): raw G12=0.158 -> RH=-0.60, S= +2.4 | G_dis=0.041 -> RH=-0.38, S= +3.0 | G_dis+QP=0.080 -> RH=-0.74 [I:-0.68], S= +1.4
+  x=0.16 (p=0.099, lam0=0.614, dAF=0.06): raw G12=0.154 -> RH=-0.59, S= +2.3 | G_dis=0.047 -> RH=-0.75, S= -3.5 | G_dis+QP=0.086 -> RH=-0.70 [I:-0.69], S= +0.5
+  x=0.18 (p=0.105, lam0=0.605, dAF=0.00): raw G12=0.150 -> RH=-0.57, S= +2.4 | G_dis=0.051 -> RH=-0.68, S= +1.2 | G_dis+QP=0.091 -> RH=-0.64 [I:-0.64], S= +1.9
+
+  --- 5C. (Delta_AF, Gamma) Phase-Space Map at x=0.07 Alloy p_fu (100 K, Including Xu 2020 Scale dAF=0.08) ---
+    dAF=0.08 eV (2*dAF=0.16): G=0.03:RH=-1.17,S=-10.9 | G=0.06:RH=-0.83,S= -4.1 | G=0.10:RH=-0.68,S= -0.2 | G=0.18:RH=-0.55,S= +2.0
+    dAF=0.12 eV (2*dAF=0.24): G=0.03:RH=+1.19,S=+21.8 | G=0.06:RH=-0.63,S= +5.0 | G=0.10:RH=-0.79,S= +1.7 | G=0.18:RH=-0.61,S= +2.1
+    dAF=0.16 eV (2*dAF=0.32): G=0.03:RH=+3.77,S=+45.0 | G=0.06:RH=+0.25,S=+24.5 | G=0.10:RH=-0.82,S=+10.5 | G=0.18:RH=-0.71,S= +4.0
+    dAF=0.24 eV (2*dAF=0.48): G=0.03:RH=+6.52,S=+48.2 | G=0.06:RH=+2.58,S=+34.0 | G=0.10:RH=+0.05,S=+20.4 | G=0.18:RH=-0.63,S= +9.1
+
+  --- 5D. Phenomenological Temperature Trajectories Across T_N(x) (Alloy p, lam0, G_dis+QP + 1.5 k_B T; Chosen d0, T_N) ---
+  x=0.07 (alloy p=0.052, lam0=0.654, G0=G_dis+QP=0.056 eV; chosen d0=0.28, T_N=175 K):
+    T=  50K (dAF=0.237, G=0.063): RH= +2.30 x10^-9 m^3/C, S= +16.7 uV/K
+    T= 100K (dAF=0.183, G=0.069): RH= +0.28 x10^-9 m^3/C, S= +24.8 uV/K
+    T= 150K (dAF=0.106, G=0.076): RH= -0.80 x10^-9 m^3/C, S=  -1.2 uV/K
+    T= 200K (dAF=0.000, G=0.082): RH= -0.59 x10^-9 m^3/C, S=  +5.0 uV/K
+    T= 300K (dAF=0.000, G=0.095): RH= -0.59 x10^-9 m^3/C, S=  +7.7 uV/K
+    T= 400K (dAF=0.000, G=0.108): RH= -0.59 x10^-9 m^3/C, S= +10.4 uV/K
+  x=0.09 (alloy p=0.063, lam0=0.645, G0=G_dis+QP=0.061 eV; chosen d0=0.24, T_N=130 K):
+    T=  50K (dAF=0.188, G=0.068): RH= +0.60 x10^-9 m^3/C, S= +12.7 uV/K
+    T= 100K (dAF=0.115, G=0.074): RH= -0.74 x10^-9 m^3/C, S=  +3.6 uV/K
+    T= 150K (dAF=0.000, G=0.081): RH= -0.61 x10^-9 m^3/C, S=  +3.5 uV/K
+    T= 200K (dAF=0.000, G=0.087): RH= -0.60 x10^-9 m^3/C, S=  +4.8 uV/K
+    T= 300K (dAF=0.000, G=0.100): RH= -0.60 x10^-9 m^3/C, S=  +7.4 uV/K
+    T= 400K (dAF=0.000, G=0.113): RH= -0.59 x10^-9 m^3/C, S= +10.1 uV/K
+  x=0.18 (alloy p=0.105, lam0=0.605, G0=G_dis+QP=0.091 eV; chosen d0=0.00, T_N=0 K):
+    T=  50K (dAF=0.000, G=0.097): RH= -0.64 x10^-9 m^3/C, S=  +1.0 uV/K
+    T= 100K (dAF=0.000, G=0.104): RH= -0.63 x10^-9 m^3/C, S=  +2.0 uV/K
+    T= 150K (dAF=0.000, G=0.110): RH= -0.63 x10^-9 m^3/C, S=  +3.2 uV/K
+    T= 200K (dAF=0.000, G=0.117): RH= -0.62 x10^-9 m^3/C, S=  +4.4 uV/K
+    T= 300K (dAF=0.000, G=0.129): RH= -0.60 x10^-9 m^3/C, S=  +7.0 uV/K
+    T= 400K (dAF=0.000, G=0.142): RH= -0.58 x10^-9 m^3/C, S=  +9.9 uV/K
+
+  Re-entrant Seebeck mechanism check (100 K, k-converged Nk=48):
+    x=0.16 residual Slater (alloy p=0.099, lam0=0.614, G_dis=0.047, chosen dAF=0.06) -> RH=-0.75, S=-3.5 uV/K
+    x=0.18 PM metal        (alloy p=0.105, lam0=0.605, G_dis+QP=0.091, dAF=0.00)     -> RH=-0.64, S=+1.9 uV/K
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED! Total runtime: 243.1 s
 ==============================================================================

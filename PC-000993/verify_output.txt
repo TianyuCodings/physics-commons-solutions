@@ -1,17 +1,17 @@
-====================================================================================
-SUITE 1: EXACT 3-SPECIES GYROTROPIC-CGL, WAVE, ELECTRON & SIR THEOREMS
-====================================================================================
+========================================================================================
+SUITE 1: EXACT 3-SPECIES GYROTROPIC-CGL, WAVE, ELECTRON & MULTI-STREAM THEOREMS
+========================================================================================
 [PASS] Theorem 1 (3-sp kinetic drift & ambipolar cancellation): max err = 5.68e-14 eV, ambip sum = 0.00e+00
 [PASS] Theorem 2 (3-sp gyrotropic CGL first law & spiral-angle enthalpy): max err = 1.14e-13 eV
 [PASS] Theorem 2 Corollary (f_exp invariance of H_par & 100% perp channeling): par err = 2.22e-15, perp err = 1.42e-14 eV
 [PASS] Theorem 3 (MHD 2x wave ratio, 3-sp Walen switchback & zero 3rd-order residual): rel err = 6.91e-16
 [PASS] Theorem 4 (Electron Double-Counting & Bracket Inequality): err = 2.84e-14 eV, Sec. 4.3 ratio = 1.829x (Halekas+23 gamma_e=1.25..1.33: 1.61..2.00x)
-[PASS] Theorem 5 (SIR Jensen +101.43 eV [+14.2%] & Gauss-shell cov +135.0 eV [+12.7%]): err = 1.56e-13 eV
+[PASS] Theorem 5 (exact identities on illustrative toy 2-stream examples: Jensen +101.43 eV [+14.2%], Gauss-shell cov +135.0 eV [+12.7%]): err = 1.56e-13 eV
 [PASS] Proton core-beam q_p identity (f_b=0.08, v_bp=0.7 V_A): E_qp=18.59 eV (isothermal=14.31 eV), GH err=7.11e-15 eV
 
-====================================================================================
+========================================================================================
 SUITE 2: PUBLISHED TRACKED STREAMS (R24, R25 SLOW/SASW, R26 CH, BADMAN+26) + SALEM+21
-====================================================================================
+========================================================================================
 Salem+2021 (1 au Wind Table 1, 11 speed bins 275-775 km/s):
   Eqe(1 au) = 3.79 to 10.23 eV/e (375 km/s: 6.16 eV/e, Wqe = 0.156 W/m^2)
   425-475 km/s mean: Eqe(1 au) = 8.65 eV/e, Wqe = 0.199 W/m^2
@@ -74,73 +74,139 @@ Critique #1 Quantitative Audit (Rivera+2025 Slow & SASW measured q_e vs. Q_e^ext
     Non-ideal kinetic-only sensitivity (r_A=0.80..1.00, sc=0.90..1.00 at M_A=0.6): mult=1.89..2.29x (mid 2.07x) -> F_w/F_k=0.85..1.03, dv=+169.0..+198.8 km/s
     10->63 Rs closure with 2x wave + enthalpy (1632 eV vs 1960 eV): 83.3%
 
-====================================================================================
-SUITE 3: DAKEYO+2022 FAMILIES A-E, BOUROUAINE+2024, BANDYOPADHYAY+2020, BERRIOT+2026
-====================================================================================
-Family         | Tp14->1au  Te14->1au  | dEmech WP_p  WP_e  Ww_req | Hp    Ha   He    f_cnd | f_Hp  f_3sp f_ext
-A (Very Slow)  |   56-> 2.3   68->12.8 |  395.6 138.4 238.0   +5.7 |  12.8  0.2 104.3  100% |  3.1% 22.9%  3.2%
-B (Slow)       |   95-> 3.5   57->13.8 |  515.5 225.2 214.2  +46.8 |  16.3  0.0 110.6   78% |  3.1% 19.7%  7.4%
-C (Intermed.)  |  136-> 6.3   52->13.4 |  613.7 338.8 195.1  +27.1 |  49.0  1.7 103.9   48% |  7.4% 20.1% 14.6%
-D (Mod. Fast)  |  140->10.8   48->12.5 |  740.5 364.5 175.4 +122.1 |  86.1  8.8  93.4   21% | 10.4% 20.3% 18.6%
-E (Fast)       |  132->17.5   36->10.7 | 1050.2 367.3 133.5 +449.3 | 129.2 21.5  75.6    4% | 11.0% 17.7% 17.5%
+========================================================================================
+SUITE 3: DAKEYO+2022 FAMILIES A-E, WKB RECONCILIATION & UNCERTAINTY PROPAGATION
+========================================================================================
+Suite 3a: Nominal Polytropic-Model Partition (W_w,req = Momentum-Budget Closure Residual):
+Family         | Tp14->1au  Te14->1au  | dEmech WP_p  WP_e  WP_a  W_w,req | Hp    Ha   He    f_cnd | f_Hp  f_3sp f_ext
+A (Very Slow)  |   56-> 2.3   68->12.8 |  395.6 138.4 238.0  13.4    +5.7 |  12.8  0.2 104.3  100% |  3.1% 22.9%  3.2%
+B (Slow)       |   95-> 3.5   57->13.8 |  515.5 225.2 214.2  29.3   +46.8 |  16.3  0.0 110.6   78% |  3.1% 19.7%  7.4%
+C (Intermed.)  |  136-> 6.3   52->13.4 |  613.7 338.8 195.1  52.7   +27.1 |  49.0  1.7 103.9   48% |  7.4% 20.1% 14.6%
+D (Mod. Fast)  |  140->10.8   48->12.5 |  740.5 364.5 175.4  78.4  +122.1 |  86.1  8.8  93.4   21% | 10.4% 20.3% 18.6%
+E (Fast)       |  132->17.5   36->10.7 | 1050.2 367.3 133.5 100.1  +449.3 | 129.2 21.5  75.6    4% | 11.0% 17.7% 17.5%
 
 Bourouaine+2024 ASW integrated (14 -> 203 R_sun):
   H_p = 31.1 eV | H_e(alpha_H=0.90..0.50) = 24.6..45.0 eV (midpoint 0.75: 32.7 eV)
   Electron share of turbulent heating = 44.1% to 59.1% | Q_CH09 integral = 72.3 eV vs H_p+H_e = 55.6..76.1 eV
 Bandyopadhyay+2020 Yaglom cascade [36 -> 54 R_sun] (eps ~ r^-3.42):
-  H_cascade = 35.4 eV vs Bourouaine+24 H_p+H_e = 7.7..10.7 eV (ample cascade power for p+alpha+e)
-Berriot+2026 (Tables 1-2, PSP+SolO CGL invariants): s(B) flattens -1.9->-1.6/-1.7; T_perp/T_par < 1 rises 10%->70% (fast) & 64%->87% (slow); Q_p_par ~ 0, Q_p_perp > 0
+  H_cascade = 35.4 eV vs Bourouaine+24 H_p+H_e = 7.7..10.7 eV
+Berriot+2026 (Tables 1-2, PSP+SolO CGL): s(B) flattens -1.9->-1.6/-1.7; T_perp/T_par < 1 rises 10%->70% (fast) & 64%->87% (slow); Q_p_par ~ 0, Q_p_perp > 0
 
-Suite 3b: Non-Radial Expansion f_exp(r) & Parker-Spiral B(r) Sensitivity (CGL Heating & WKB Wave Work):
+Suite 3b: Non-Radial Expansion f_exp(r), Parker Spiral B(r), & W_w,req vs WKB Reconciliation:
   [Fast Wind: Family E, 14->215 Rs, T_perp/T_par: 2.2->0.8 (Berriot+26)]
-  Radial B~r^-2, f=1.00, isotropic         | Hpar= -32.5 Hperp=+161.8 Hp=129.2 He= 75.6 | fHp=11.0% f3sp=17.7% fext=17.5% | WPw=324.6 eV
-  Radial B~r^-2, f=1.00, aniso (2.2->0.8)  | Hpar= -11.0 Hperp=+169.8 Hp=158.8 He= 75.6 | fHp=13.1% f3sp=19.6% fext=19.4% | WPw=324.6 eV
-  Parker spiral B(r), f=1.00, aniso        | Hpar=  -6.6 Hperp=+165.1 Hp=158.4 He= 75.6 | fHp=13.1% f3sp=19.6% fext=19.4% | WPw=326.6 eV
-  Compression f=0.72 (R25), Parker, aniso  | Hpar=  -6.6 Hperp=+147.6 Hp=141.0 He= 69.3 | fHp=11.8% f3sp=17.8% fext=17.6% | WPw=318.9 eV
-  Super-radial f=1.50, Parker, aniso       | Hpar=  -6.6 Hperp=+186.6 Hp=180.0 He= 83.3 | fHp=14.6% f3sp=21.6% fext=21.5% | WPw=334.6 eV
-  [Intermediate Wind: Family C, 14->215 Rs (polytropic r_iso<14), T_perp/T_par: 1.2->0.7]
-  Radial B~r^-2, f=1.00, isotropic         | Hpar= -41.8 Hperp= +90.8 Hp= 49.0 He=103.9 | fHp= 7.4% f3sp=20.1% fext=14.6% | WPw=124.4 eV
-  Parker spiral B(r), f=1.00, aniso        | Hpar= -28.0 Hperp= +79.5 Hp= 51.5 He=103.9 | fHp= 7.7% f3sp=20.4% fext=14.9% | WPw=126.4 eV
-  Compression f=0.72 (R25), Parker, aniso  | Hpar= -28.0 Hperp= +67.0 Hp= 39.0 He= 95.0 | fHp= 6.0% f3sp=17.9% fext=12.0% | WPw=122.9 eV
-  Super-radial f=1.50, Parker, aniso       | Hpar= -28.0 Hperp= +95.0 Hp= 67.0 He=114.8 | fHp= 9.8% f3sp=23.2% fext=18.1% | WPw=130.0 eV
-  [Coronal/Near-Sun Super-Radial Expansion: 1.05->11.60 Rs (Rivera+2026 Table 2, zeta_perp=24.1 km/s)]
-  Spherical  f_exp= 1.0                    | Hpar=+195.0 Hperp=+334.9 Hp=529.9 He=541.7 | fHp=19.8% f3sp=35.5% fext=35.5% | WPw=132.1 eV
-  Super-rad  f_exp=10.0 (f_MAS=0.10)       | Hpar=+195.0 Hperp=+508.4 Hp=703.5 He=710.5 | fHp=24.6% f3sp=41.9% fext=41.9% | WPw=217.7 eV
-  Super-rad  f_exp=14.3 (f_Sun=0.07)       | Hpar=+195.0 Hperp=+535.4 Hp=730.4 He=736.7 | fHp=25.3% f3sp=42.8% fext=42.8% | WPw=228.2 eV
+  Radial B~r^-2, f=1.00, isotropic         | Hpar= -32.5 Hperp=+161.8 Hp=129.2 He= 75.6 | fHp=11.0% f3sp=17.7% fext=17.5% | WPw_WKB=324.6 eV
+  Radial B~r^-2, f=1.00, aniso (2.2->0.8)  | Hpar= -11.0 Hperp=+169.8 Hp=158.8 He= 75.6 | fHp=13.1% f3sp=19.6% fext=19.4% | WPw_WKB=324.6 eV
+  Parker spiral B(r), f=1.00, aniso        | Hpar=  -6.6 Hperp=+165.1 Hp=158.4 He= 75.6 | fHp=13.1% f3sp=19.6% fext=19.4% | WPw_WKB=326.6 eV
+  Compression f=0.72 (R25), Parker, aniso  | Hpar=  -6.6 Hperp=+147.6 Hp=141.0 He= 69.3 | fHp=11.8% f3sp=17.8% fext=17.6% | WPw_WKB=318.9 eV
+  Super-radial f=1.50, Parker, aniso       | Hpar=  -6.6 Hperp=+186.6 Hp=180.0 He= 83.3 | fHp=14.6% f3sp=21.6% fext=21.5% | WPw_WKB=334.6 eV
+  [Intermediate Wind: Family C, 14->215 Rs, T_perp/T_par: 1.2->0.7]
+  Radial B~r^-2, f=1.00, isotropic         | Hpar= -41.8 Hperp= +90.8 Hp= 49.0 He=103.9 | fHp= 7.4% f3sp=20.1% fext=14.6% | WPw_WKB=124.4 eV
+  Parker spiral B(r), f=1.00, aniso        | Hpar= -28.0 Hperp= +79.5 Hp= 51.5 He=103.9 | fHp= 7.7% f3sp=20.4% fext=14.9% | WPw_WKB=126.4 eV
+  Compression f=0.72 (R25), Parker, aniso  | Hpar= -28.0 Hperp= +67.0 Hp= 39.0 He= 95.0 | fHp= 6.0% f3sp=17.9% fext=12.0% | WPw_WKB=122.9 eV
+  Super-radial f=1.50, Parker, aniso       | Hpar= -28.0 Hperp= +95.0 Hp= 67.0 He=114.8 | fHp= 9.8% f3sp=23.2% fext=18.1% | WPw_WKB=130.0 eV
+  [Coronal/Near-Sun Super-Radial Expansion: 1.05->11.60 Rs (Rivera+2026 Table 2)]
+  Spherical  f_exp= 1.0                    | Hpar=+195.0 Hperp=+334.9 Hp=529.9 He=541.7 | fHp=19.8% f3sp=35.5% fext=35.5% | WPw_WKB=132.1 eV
+  Super-rad  f_exp=10.0 (f_MAS=0.10)       | Hpar=+195.0 Hperp=+508.4 Hp=703.5 He=710.5 | fHp=24.6% f3sp=41.9% fext=41.9% | WPw_WKB=217.7 eV
+  Super-rad  f_exp=14.3 (f_Sun=0.07)       | Hpar=+195.0 Hperp=+535.4 Hp=730.4 He=736.7 | fHp=25.3% f3sp=42.8% fext=42.8% | WPw_WKB=228.2 eV
 
-====================================================================================
-SUITE 4: DAKEYO+2026b (ApJ 1012, 195) +56% +/- 9% REPRODUCTION & CAUSAL DECOMPOSITION
-====================================================================================
-Parametric curve reconstruction of Dakeyo+2026b published diagnostics (Figs. 1-4, App. A.3):
+  [ALL-FAMILY Reconciliation: Momentum Residual W_w,req vs WKB & Empirically Damped Wave Work]
+  Family         | W_w,req | WKB(f=1) WKB(0.72-1.50) | Non-closure (eV) NC/W_req   NC/dEmech | Damp(0.53..0.65) | db_req
+  A (Very Slow)  |    +5.7 |     44.1   42.8..  45.6 |   +37.1..  +39.9      +672%     +9.7% |   21.6..  24.0 eV |  14.4
+  B (Slow)       |   +46.8 |     69.1   67.0..  71.4 |   +20.2..  +24.5       +48%     +4.3% |   33.8..  37.5 eV |  41.1
+  C (Intermed.)  |   +27.1 |    126.4  122.9.. 130.0 |   +95.8.. +102.9      +366%    +16.2% |   66.0..  73.3 eV |  32.4
+  D (Mod. Fast)  |  +122.1 |    224.8  218.8.. 231.2 |   +96.6.. +109.0       +84%    +13.9% |  120.8.. 134.0 eV |  70.0
+  E (Fast)       |  +449.3 |    326.6  318.9.. 334.6 |  -130.4.. -114.7       -27%    -11.7% |  191.9.. 212.9 eV | 140.8
+  CGL anisotropy pressure+mirror shift (W_P,p^CGL - W_P,p^iso): Family E (2.2->0.8) = -21.8 eV; Family C (1.2->0.7) = -13.2 eV
+  Family E u_14 sensitivity (Dakeyo+2022 had 0.1% PSP coverage; thermal iso-poly Fig. 4a gives u_14 ~ 560 km/s):
+    u_14=420.0 km/s -> dE_mech=1254.0 eV, W_w,req=+649.8 eV, f_3sp=15.4%
+    u_14=460.0 km/s -> dE_mech=1050.2 eV, W_w,req=+449.3 eV, f_3sp=17.7%
+    u_14=500.0 km/s -> dE_mech= 839.1 eV, W_w,req=+241.2 eV, f_3sp=21.1%
+    u_14=540.0 km/s -> dE_mech= 612.7 eV, W_w,req= +17.6 eV, f_3sp=26.8%
+    u_14=560.0 km/s -> dE_mech= 493.2 eV, W_w,req=-100.6 eV, f_3sp=31.2%
+
+Suite 3c: Uncertainty Propagation into Heating Share f_H,tot (and W_w,req):
+  [Mode A (vary gamma in iso-poly formula, holding T0 & r_iso fixed)]
+  Family         | nom   | gp-0.04 gp+0.04 | ge-0.04 ge+0.04 | both-   both+  
+  A (Very Slow)  | 22.9% |   23.9%   21.9% |   26.0%   20.0% |   26.9%   19.0%
+  B (Slow)       | 19.7% |   21.1%   18.5% |   23.0%   16.9% |   24.2%   15.6%
+  C (Intermed.)  | 20.1% |   22.2%   18.2% |   22.6%   18.0% |   24.5%   16.0%
+  D (Mod. Fast)  | 20.3% |   22.9%   18.0% |   22.3%   18.5% |   24.8%   16.1%
+  E (Fast)       | 17.7% |   21.7%   14.6% |   19.5%   16.4% |   23.3%   13.1%
+    -> Single-index +-0.04 range: 14.6% to 26.0% | Simultaneous +-0.04: 13.1% to 26.9%
+  [Mode B (vary gamma holding T(14 Rs) fixed)]
+  Family         | nom   | gp-0.04 gp+0.04 | ge-0.04 ge+0.04 | both-   both+  
+  A (Very Slow)  | 22.9% |   24.0%   22.0% |   26.1%   20.0% |   27.1%   19.0%
+  B (Slow)       | 19.7% |   21.0%   18.4% |   22.3%   17.2% |   23.6%   15.9%
+  C (Intermed.)  | 20.1% |   22.1%   18.3% |   22.2%   18.2% |   24.1%   16.3%
+  D (Mod. Fast)  | 20.3% |   22.5%   18.2% |   21.8%   18.9% |   24.0%   16.8%
+  E (Fast)       | 17.7% |   19.9%   15.7% |   18.7%   16.9% |   20.8%   14.9%
+    -> Single-index +-0.04 range: 15.7% to 26.1% | Simultaneous +-0.04: 14.9% to 27.1%
+
+  [One-at-a-Time (OAT) Sensitivity Table: delta f_H,tot (pp) for realistic published uncertainties]
+  Family         | nom   | gp-+0.04    ge-+0.04    Tp0+-15%    Te0+-15%    u14+-8%     u1au+-4%    AHe+-40%    Ta/Tp       dv+-35%     ga=gp  no-He 
+  A (Very Slow)  | 22.9% | +1.0/-0.9   +3.1/-2.9   -0.3/+0.3   -2.4/+2.3   -1.1/+1.4   +1.6/-1.5   +0.2/-0.2   -0.0/+0.0   -0.1/+0.1   +0.17 +0.45
+  B (Slow)       | 19.7% | +1.4/-1.3   +3.2/-2.8   -0.3/+0.3   -2.1/+2.0   -1.1/+1.4   +1.7/-1.5   +0.2/-0.2   -0.0/+0.0   -0.1/+0.1   +0.28 +0.56
+  C (Intermed.)  | 20.1% | +2.0/-1.9   +2.5/-2.1   -0.8/+0.8   -1.7/+1.6   -1.4/+1.8   +1.9/-1.7   +0.2/-0.2   -0.1/+0.1   -0.1/+0.1   +0.69 +0.63
+  D (Mod. Fast)  | 20.3% | +2.6/-2.3   +2.1/-1.7   -1.2/+1.2   -1.2/+1.2   -1.9/+2.6   +2.4/-2.0   +0.1/-0.1   -0.2/+0.2   -0.2/+0.3   +1.00 +0.31
+  E (Fast)       | 17.7% | +4.0/-3.1   +1.8/-1.4   -1.5/+1.4   -0.7/+0.7   -2.2/+3.1   +2.6/-2.1   -0.1/+0.1   -0.4/+0.4   -0.4/+0.4   +1.16 -0.25
+
+  [Full Seeded Monte Carlo Uncertainty Propagation (N=5000 draws/family, realistic 1-sigma errors)]
+  Family         | nom   | f_H,tot mean+-1s [16-84%] (5-95%)   | f_H,p mean+-1s | f_H,ext mean+-1s | W_w,req mean+-1s (eV) 
+  A (Very Slow)  | 22.9% | 23.0 +- 4.2% [18.9, 27.2] (16.3, 30.3) |  3.2 +- 1.5%  |  5.3 +- 4.6%    |   +4.6 +-  53.7 eV
+  B (Slow)       | 19.7% | 20.1 +- 4.2% [15.9, 24.3] (13.5, 27.4) |  3.2 +- 1.8%  |  8.7 +- 5.7%    |  +44.4 +-  71.4 eV
+  C (Intermed.)  | 20.1% | 20.5 +- 4.0% [16.6, 24.5] (14.3, 27.5) |  7.5 +- 2.6%  | 14.9 +- 4.8%    |  +26.1 +-  92.3 eV
+  D (Mod. Fast)  | 20.3% | 20.8 +- 4.4% [16.5, 25.1] (14.3, 28.6) | 10.8 +- 3.4%  | 19.1 +- 4.5%    | +118.0 +- 131.1 eV
+  E (Fast)       | 17.7% | 19.3 +- 6.5% [13.4, 25.2] (10.9, 31.0) | 12.1 +- 5.3%  | 19.0 +- 6.5%    | +435.6 +- 293.3 eV
+    -> Combined cross-family envelope: 16-84% (1-sigma) = 13.4% to 27.2% | 5-95% = 10.9% to 31.0%
+  [Cross-dataset systematic check: Dakeyo+2026b unstratified PSP+SolO gamma_p=gamma_e=1.28 (fixed T(14 Rs))]
+    A (Very Slow) : f_H,tot shifts 22.9% -> 34.0% (H_p= 87.8, H_a= 5.3, H_e=110.5 eV)
+    B (Slow)      : f_H,tot shifts 19.7% -> 32.6% (H_p=145.5, H_a=11.8, H_e= 91.7 eV)
+    C (Intermed.) : f_H,tot shifts 20.1% -> 33.3% (H_p=203.5, H_a=20.6, H_e= 82.3 eV)
+    D (Mod. Fast) : f_H,tot shifts 20.3% -> 29.1% (H_p=201.1, H_a=28.3, H_e= 74.0 eV)
+    E (Fast)      : f_H,tot shifts 17.7% -> 20.4% (H_p=182.3, H_a=32.9, H_e= 54.7 eV)
+    -> Cross-dataset gamma=1.28 range across A-E: 20.4% to 34.0%
+
+========================================================================================
+SUITE 4: WHAT-IF SENSITIVITY STUDY ON PARAMETRIC RECONSTRUCTION OF DAKEYO+2026b (+56%)
+========================================================================================
+NOTE: Dakeyo+2026b does not tabulate its 20 radial bin averages; this suite evaluates
+      assumed what-if sensitivity profiles on a parametric reconstruction of published fits.
+      Dakeyo+2026b's SPAN-I calibration (App. A.1: T_zz/2) is RESPECTED by default.
+
+Parametric curve reconstruction benchmark against Dakeyo+2026b published diagnostics:
   Baseline (14->203 Rs): r^0.168 (+56.5%, fit 658->1029 eV, 14->140: +47.1%) [Published: r^0.16+-0.02, +56%+-9%, ~650->1000 eV, +48%]
   Sec. 4.3 (+20% Eth_e): r^0.155 (+51.4%) [Published: r^0.15+-0.02, +52-53%]
   App. B (literal 1.09): r^0.172 (+58.2%) | exact F_m zero-drift: r^0.181 (+62.1%) [Published: r^0.17+-0.02, +60%+-9%]
   Sec. 4.2 PSP (16-46):  g_e=5/3 -> r^0.091 (+10.1%) | g_e=1.28 -> r^0.024 (+2.6%) [Published: r^0.12 vs r^0.05 (+5%+-10%)]
 
-Step-by-step causal decomposition (cumulative log-log fit & endpoints):
-  0. Dakeyo+2026b baseline (2-sp, g=5/3, q_e=0)          |  718.8->1070.4 eV | r^0.168 (+56.5%,  +0.0 pp) | end +48.9%
-  1. + Measured electron heat flux (52 -> 7.5 eV)        |  770.8->1077.9 eV | r^0.144 (+47.1%,  -9.4 pp) | end +39.8%
-     [Ref: Poly g_e=1.28 (Q_e^ext=0, double-counts!)]    |  834.0->1092.3 eV | r^0.119 (+37.3%, -19.2 pp) | end +31.0%
-  2. + 3-sp drifting/super-heated alphas (exact F_m)     |  789.0->1085.2 eV | r^0.137 (+44.1%,  -3.0 pp) | end +37.5%
-  3. + Undo SPAN-I T_zz/2 halving on PSP (App. A.1)      |  809.8->1085.2 eV | r^0.125 (+39.8%,  -4.3 pp) | end +34.0%
-  4. + Proton core-beam heat flux bound (15->0.5 eV)     |  822.8->1085.6 eV | r^0.120 (+37.9%,  -1.9 pp) | end +31.9%
-  5a. + Plug-in wave variance (<db^2> > <db>^2)          |  871.8->1086.7 eV | r^0.103 (+31.6%,  -6.3 pp) | end +24.6%
-  5b. + Jensen <v^2> vs <v>^2 (sigma_v: 95->85 km/s)     |  918.9->1124.4 eV | r^0.094 (+28.7%,  -2.9 pp) | end +22.4%
-  6. + 1/f low-freq waves outside T_inj (18->1.2 eV)     |  934.5->1125.5 eV | r^0.089 (+26.8%,  -2.0 pp) | end +20.4%
+Primary What-If Sensitivity Chain (SPAN-I App. A.1 calibration RESPECTED):
+  0. Dakeyo+2026b baseline (App. A.1 respected, q_e=0)     |  718.8->1070.4 eV | r^0.168 (+56.5%,  +0.0 pp) | end +48.9%
+  1. + Assumed meas. q_e profile (52 -> 7.5 eV)            |  770.8->1077.9 eV | r^0.144 (+47.1%,  -9.4 pp) | end +39.8%
+     [Ref: Poly g_e=1.28 (Q_e^ext=0, double-counts!)]      |  834.0->1092.3 eV | r^0.119 (+37.3%, -19.2 pp) | end +31.0%
+  2. + Assumed 3-sp drifting/super-heated alphas (exact F_m) |  789.0->1085.2 eV | r^0.137 (+44.1%,  -3.0 pp) | end +37.5%
+  3. + Assumed proton core-beam q_p bound (15 -> 0.5 eV)   |  802.0->1085.6 eV | r^0.131 (+42.1%,  -2.0 pp) | end +35.4%
+  4a. + Assumed plug-in wave variance (<db^2> > <db>^2)    |  851.0->1086.7 eV | r^0.113 (+35.4%,  -6.7 pp) | end +27.7%
+  4b. + Assumed Jensen <v^2> bias (sigma_v: 95 -> 85 km/s) |  898.1->1124.4 eV | r^0.105 (+32.3%,  -3.1 pp) | end +25.2%
+  5. + Assumed 1/f waves outside T_inj (18 -> 1.2 eV)      |  913.7->1125.5 eV | r^0.099 (+30.2%,  -2.1 pp) | end +23.2%
 
-Honest Summary of Dakeyo+2026b Decomposition (Standalone 3-sp alpha on E0: -4.1 pp vs App. B +4 pp):
-  Baseline:                              +56.5%
-  After 1D plasma corrections (1-4):     +37.9% (delta = -18.6 pp)
-  After + stat/windowing bias (5a-6):    +26.8% (delta = -29.8 pp)
-  Remaining non-1D/SIR-cov residual:     +26.8% (fit) / +20.4% (endpoints)
-  Note: Theorem 5b shows solid-angle SIR compression alone adds +12.7% (+10..15 pp) with zero energy violation.
+Off-chain sensitivity toggle ONLY (reversing App. A.1 SPAN-I T_zz/2 on PSP; excluded from primary):
+     [Toggle] + Reverse App. A.1 T_zz/2 (aniso +14.3%)     |  928.6->1125.5 eV | r^0.092 (+27.7%,  -2.5 pp) | end +21.2%
+     [Toggle] + Reverse App. A.1 T_zz/2 (iso +20.0%)       |  934.5->1125.5 eV | r^0.089 (+26.8%,  -3.5 pp) | end +20.4%
 
-Suite 4B: Parameter-Uncertainty Propagation Envelope (N=2000 draws across published empirical bounds):
+Summary of What-If Sensitivity Study (App. A.1 respected; standalone 3-sp alpha on E0: -4.1 pp vs App. B +4 pp):
+  Reconstructed baseline:                    +56.5%
+  After assumed 1D plasma steps (1-3):       +42.1% (delta = -14.5 pp)
+  After + assumed stat/window steps (4a-5):  +30.2% (delta = -26.3 pp)
+  Remaining unresolved what-if residual:     +30.2% (fit) / +23.2% (endpoints)
+  NOTE: This residual is UNRESOLVED without direct analysis of unbinned PSP+SolO data;
+        we do NOT claim it proves SIR covariance is required.
+
+Suite 4B: What-If Parameter-Sensitivity Envelope (N=2000 draws, App. A.1 respected):
   Standalone 3-sp alpha shift:  -4.1 +/- 1.4 pp (5-95%: [-6.4, -2.0] pp; 100% negative vs App. B +4 pp)
-  Post-1D-plasma residual fit:  +37.9 +/- 1.7% (5-95%: [+35.1%, +40.7%])
-  Final 1D+stat residual (fit): +26.8 +/- 2.0% (5-95%: [+23.5%, +30.3%]; min +20.6%)
-  Final 1D+stat residual (end): +20.5 +/- 2.0% (5-95%: [+17.2%, +23.9%]; min +14.4%)
+  Post-1D-plasma residual fit:  +42.4 +/- 1.8% (5-95%: [+39.5%, +45.4%])
+  Final 1D+stat residual (fit): +30.6 +/- 2.1% (5-95%: [+27.0%, +34.2%]; min +23.9%)
+  Final 1D+stat residual (end): +23.5 +/- 2.1% (5-95%: [+20.0%, +27.1%]; min +16.9%)
 
-====================================================================================
+========================================================================================
 ALL VERIFICATION SUITES PASSED (EXIT 0).
-====================================================================================
+========================================================================================

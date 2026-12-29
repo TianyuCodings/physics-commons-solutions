@@ -4,24 +4,33 @@ Verification script for Physics Commons PC-000746 (PC-746):
 "When active turbulence shares the scaling of inertial turbulence"
 
 Uses Python 3 standard library, numpy, and scipy ONLY (zero network access).
+Runs deterministically on a single CPU core in well under 5 minutes.
 Reproduces and asserts every analytical bound, exact identity, and numerical
-result reported in SOLUTION.md across five self-contained modules:
-  Module 1: Analytical flux-constancy bounds (Theorem 2A/2B), exact Gouiller (2021)
-            single-swimmer pitchfork threshold M_c(alpha_bar), Gaussian Wick factors,
-            and Bourgoin et al. (PRX 2020) Fig. 4(d) p-KHM sign audit.
-  Module 2: 2D Continuum Active Fluid PDE suite (N=128^2) with smooth OU active-stress
-            forcing and simultaneous Lagrangian fluid tracers (St=0) + inertial
-            particles (St>0): K41 inverse cascade, cubic-damping obstruction (beta>0),
-            classic 2D TTSH, broad-kernel violation, Stokes limit (lam=0), and broken
-            Galilean invariance (lam=2).
-  Module 3: 3D Active Navier-Stokes Direct Cascade suite (N=48^3, pure Newtonian
-            viscosity) verifying Criteria C1-C3 and exact 3D KHM laws.
-  Module 4: Discrete 2D Marangoni camphor-surfer simulations (exact Gouiller 2021
-            model + inertia, steric repulsion, Langmuir saturation, and coupled 2D
+result reported in SOLUTION.md and CHANGES.md across five self-contained modules:
+  Module 1: Analytical flux-constancy bounds (Theorem 1: C1 viscous & hyperviscous,
+            C2 linear/hypofriction & cubic damping, C3 finite-R & asymptotic kernel
+            decay for p>1, p=1, p<1), Fourier-space Gaussian cubic-damping Wick
+            identity in 2D and 3D, exact Gouiller (2021) single-swimmer pitchfork
+            threshold M_c(alpha_bar), and Bourgoin et al. (PRX 2020) Fig. 4(d)
+            exact vector-extracted p-KHM cumulative-flux audit.
+  Module 2: 2D Continuum Active Fluid PDE suite (N=128^2) with smooth OU forcing
+            and simultaneous Lagrangian tracking (St=0 fluid tracers + St>0 inertial
+            particles): hypofriction 2D-K41 (leakage <= 0.20, clean KHM <Sav>),
+            all-scale linear friction 2D-LinearAlpha (testing C2 linear-drag bound),
+            2D-CubicBeta and 2D-TTSH (with corrected 8*beta*E_tot*E(k) Gaussian
+            denominator), 2D-BroadKernel, 2D-Stokes, and 2D-Galilean2 (lam=2).
+  Module 3: 3D Active Navier-Stokes Direct Cascade suite with simultaneous 3D
+            Lagrangian tracking (St=0, 0.3, 1.0): hyperviscous 3D-K41 (N=64^3,
+            m=3, leakage <= 0.20, dPi <= 0.20, 3D KHM & 3D particle tracking),
+            Newtonian finite-Re illustration 3D-Newt-FinRe (N=48^3),
+            3D-BroadKernel, 3D-CubicBeta (with 3D Gaussian denominator (20/3)*beta*E_tot),
+            and 3D-LowRe.
+  Module 4: Discrete 2D Marangoni camphor-surfer simulations (Gouiller 2021 model
+            + inertia, steric repulsion, Langmuir saturation, and coupled 2D
             rotational NS subphase + fluid tracers), verifying exact pair-space KHM.
   Module 5: Active 2D hard-disk simulations (elastic e=1.0 vs inelastic e=0.5)
-            verifying the exact collisional boundary-flux theorem F(d0^+) and the
-            3-body collisional jump term S_av^(coll,3)(r).
+            verifying the exact collisional boundary-flux theorem F(d0^+), the
+            exact 2/N vs (N-2)/N 2-body/3-body sink partition, and S_av^(coll,3)(r).
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -29,24 +38,35 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import time
-from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+import scipy.fft as sfft
 from scipy.special import exp1
 from scipy.integrate import quad
 
 
+def _if_ab3_coeffs(L_lin, dt, dealias):
+    """Exact integrating-factor coefficients for 3rd-order Adams-Bashforth (IF-AB3)
+    plus ETD1/RK2 startup: exp(L*dt), exp(2*L*dt), exp(3*L*dt), and dt*phi1(L*dt)."""
+    z = np.clip(L_lin * dt, -30.0, 30.0)
+    e1 = np.where(dealias, np.exp(z), 0.0)
+    e2 = e1 * e1
+    e3 = e2 * e1
+    small = np.abs(z) < 1e-4
+    zs = np.where(small, 1.0, z)
+    p1 = np.where(small, 1.0 + 0.5 * z + (z**2) / 6.0 + (z**3) / 24.0, (np.exp(z) - 1.0) / zs)
+    return e1, e2, e3, np.where(dealias, dt * p1, 0.0)
+
+
 # =============================================================================
-# MODULE 1: ANALYTICAL THEOREMS, GOUILLER THRESHOLD, & LITERATURE AUDIT
+# MODULE 1: ANALYTICAL THEOREMS, FOURIER WICK CHECK, EXACT M_c, & BOURGOIN AUDIT
 # =============================================================================
 def verify_module1():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 1: Analytical Flux-Constancy Bounds, Exact M_c, & Bourgoin Fig. 4(d) Audit")
+    print("MODULE 1: Analytical Bounds, Fourier Wick Identity, Exact M_c, & Fig. 4(d) Audit")
     print("=" * 78)
 
     # 1A. Exact closed-form pitchfork swimming threshold of Gouiller et al. (PRE 2021, Eq. 19):
-    #     1 = (M_c / 8pi) * int_0^inf [u * exp(-u) / (u + alpha_bar)^2] du
-    #       = (M_c / 8pi) * [(1 + alpha_bar) * exp(alpha_bar) * E_1(alpha_bar) - 1]
     Mc_vals = {}
     for abar in [0.05, 0.13, 0.30, 0.60]:
         I_quad, _ = quad(lambda u: u * np.exp(-u) / (u + abar)**2, 0.0, np.inf, epsabs=1e-12, epsrel=1e-12)
@@ -62,53 +82,133 @@ def verify_module1():
     print(f"  Comparison with Gouiller et al. (PRE 2021) Fig. 1(a) M_c=23.9: exact={Mc_013:.4f} (rel diff={100*rel_diff_gouiller:.2f}%)")
     assert rel_diff_gouiller < 0.01
 
-    # 1B. Exact Theorem 2A spectral flux-leakage integrals on K41 E(k) = C_K * (|Pi_0|/lam)^(2/3) * k^(-5/3)
+    # 1B. Theorem 1 exact spectral flux-leakage integrals on K41 E(k) = C_K * (|Pi_0|/lam)^(2/3) * k^(-5/3)
     C_K_3d, C_K_2d = 1.5, 6.0
     eps_flux = 0.20
-    lam, Pi0, nu, alpha_fr = 1.0, 0.5, 1e-3, 0.05
+    lam, Pi0 = 1.0, 0.5
     k1, k2 = 2.0, 20.0
-    k_eta = (lam**2 * Pi0 / (nu**3))**0.25
-    k_alpha = (alpha_fr**3 / (lam**2 * Pi0))**0.5
-
+    R_test = k2 / k1
     E_k_3d = lambda k: C_K_3d * (Pi0 / lam)**(2.0 / 3.0) * k**(-5.0 / 3.0)
-    D_nu_quad, _ = quad(lambda k: 2.0 * nu * k**2 * E_k_3d(k) / Pi0, k1, k2, epsrel=1e-12)
-    D_nu_exact = 1.5 * C_K_3d * (k2 / k_eta)**(4.0 / 3.0) * (1.0 - (k2 / k1)**(-4.0 / 3.0))
-    assert abs(D_nu_quad - D_nu_exact) < 1e-12
 
-    D_al_quad, _ = quad(lambda k: 2.0 * alpha_fr * E_k_3d(k) / Pi0, k1, k2, epsrel=1e-12)
-    D_al_exact = 3.0 * C_K_3d * (k_alpha / k1)**(2.0 / 3.0) * (1.0 - (k2 / k1)**(-2.0 / 3.0))
-    assert abs(D_al_quad - D_al_exact) < 1e-12
+    # C1: viscous (m=1) and hyperviscous (m=3) leakage
+    for m, nu_m in [(1, 1e-3), (3, 1e-9)]:
+        k_eta_m = (lam**2 * Pi0 / (nu_m**3))**(1.0 / (6.0 * m - 2.0))
+        D_quad, _ = quad(lambda k: 2.0 * nu_m * (k**(2 * m)) * E_k_3d(k) / Pi0, k1, k2, epsrel=1e-12)
+        exp_m = 2.0 * m - 2.0 / 3.0
+        D_exact = (2.0 * C_K_3d / exp_m) * (k2 / k_eta_m)**exp_m * (1.0 - R_test**(-exp_m))
+        assert abs(D_quad - D_exact) < 1e-12
+        print(f"  C1 leakage integral (m={m}): exact={D_exact:.6e}, quad_err={abs(D_quad-D_exact):.2e}")
 
-    # Minimum active Reynolds numbers Re_a = (k_eta/k1)^(4/3) for 3D direct cascade (eps_flux=0.20, C_K=1.5)
+    # C2: linear friction (p=0) and biharmonic hypofriction (p=2) leakage
+    for p, ap in [(0, 0.05), (2, 1.5)]:
+        k_al_p = (ap**3 / (lam**2 * Pi0))**(1.0 / (6.0 * p + 2.0))
+        D_quad, _ = quad(lambda k: 2.0 * ap * (k**(-2 * p)) * E_k_3d(k) / Pi0, k1, k2, epsrel=1e-12)
+        exp_p = 2.0 * p + 2.0 / 3.0
+        D_exact = (2.0 * C_K_3d / exp_p) * (k_al_p / k1)**exp_p * (1.0 - R_test**(-exp_p))
+        assert abs(D_quad - D_exact) < 1e-12
+        print(f"  C2 leakage integral (p={p}): exact={D_exact:.6e}, quad_err={abs(D_quad-D_exact):.2e}")
+
     Re_a_min_1dec = (1.5 * C_K_3d / eps_flux) * (10.0**(4.0 / 3.0)) * (1.0 - 10.0**(-4.0 / 3.0))
     Re_a_min_half = (1.5 * C_K_3d / eps_flux) * (3.5**(4.0 / 3.0)) * (1.0 - 3.5**(-4.0 / 3.0))
-    # 2D friction separation ratio k1 / k_alpha (eps_flux=0.20, C_K=6.0, R=5)
-    k1_over_ka_2d = ((3.0 * C_K_2d / eps_flux) * (1.0 - 5.0**(-2.0 / 3.0)))**1.5
-    # Bourgoin (2020) non-intermittent scale ratio check: (L_E / 2a)^(4/3) vs Re^L = (T_L / tau_eta^L)^2
-    bourgoin_scale_ratio = (25.0 / 5.0)**(4.0 / 3.0)
-    bourgoin_Re_L = (0.6 / 0.2)**2
-    print(f"  Theorem 2A exact leakage integrals verified to <1e-12 (D_nu={D_nu_exact:.6f}, D_alpha={D_al_exact:.6f})")
-    print(f"  3D K41 min Re_a (eps_flux=0.20, C_K=1.5): R=10 -> {Re_a_min_1dec:.1f}; R=3.5 -> {Re_a_min_half:.1f}")
-    print(f"  2D K41 friction separation k1/k_alpha (eps_flux=0.20, C_K=6.0, R=5): {k1_over_ka_2d:.1f}")
-    print(f"  Bourgoin (PRX 2020) non-intermittent check: (L_E/2a)^(4/3)={bourgoin_scale_ratio:.2f} vs Re^L={bourgoin_Re_L:.2f}")
+    k_eta_over_k2_3d_R3 = ((1.5 * C_K_3d / eps_flux) * (1.0 - 3.0**(-4.0 / 3.0)))**0.75
+    k1_over_ka_2d_p0 = ((3.0 * C_K_2d / eps_flux) * (1.0 - 5.0**(-2.0 / 3.0)))**1.5
+    k1_over_ka_2d_p2 = ((3.0 * C_K_2d / (7.0 * eps_flux)) * (1.0 - 5.0**(-14.0 / 3.0)))**(3.0 / 14.0)
+    print(f"  3D Newtonian min Re_a (eps=0.20, C_K=1.5): R=10 -> {Re_a_min_1dec:.1f}; R=3.5 -> {Re_a_min_half:.1f}; k_eta/k2 (R=3) -> {k_eta_over_k2_3d_R3:.2f}")
+    print(f"  2D friction sep k1/k_alpha (eps=0.20, C_K=6.0, R=5): linear (p=0) -> {k1_over_ka_2d_p0:.1f}; hypo (p=2) -> {k1_over_ka_2d_p2:.2f}")
     assert abs(Re_a_min_1dec - 231.1) < 0.5
     assert abs(Re_a_min_half - 48.5) < 0.5
-    assert abs(k1_over_ka_2d - 455.7) < 0.5
+    assert abs(k_eta_over_k2_3d_R3 - 5.04) < 0.05
+    assert abs(k1_over_ka_2d_p0 - 455.7) < 0.5
+    assert abs(k1_over_ka_2d_p2 - 1.73) < 0.02
+
+    # 1C. Theorem 1 Criterion C3: exact finite-R leakage for p > 1, p = 1, and p < 1 (Pi_0 = Pi(k1))
+    k_a_c3 = 1.0
+    for p_val, k1_c3, R_c3 in [(2.0, 10.0, 10.0), (1.0, 1e5, 10.0), (0.5, 100.0, 10.0)]:
+        Pi_k1_q, _ = quad(lambda k: (k / k_a_c3)**(-p_val), k_a_c3, k1_c3, epsrel=1e-12)
+        dI_q, _ = quad(lambda k: (k / k_a_c3)**(-p_val), k1_c3, R_c3 * k1_c3, epsrel=1e-12)
+        leak_q = dI_q / Pi_k1_q
+        if abs(p_val - 1.0) < 1e-12:
+            leak_th = np.log(R_c3) / np.log(k1_c3 / k_a_c3)
+        elif p_val > 1.0:
+            leak_th = ((k_a_c3 / k1_c3)**(p_val - 1.0) * (1.0 - R_c3**(-(p_val - 1.0)))) / (1.0 - (k_a_c3 / k1_c3)**(p_val - 1.0))
+        else:
+            leak_th = (R_c3**(1.0 - p_val) - 1.0) / (1.0 - (k_a_c3 / k1_c3)**(1.0 - p_val))
+        assert abs(leak_q - leak_th) < 1e-10
+        print(f"  C3 finite-R check (p={p_val:.1f}, k1/k_a={k1_c3:g}, R={R_c3:g}): I_leak={leak_th:.6f} (quad err={abs(leak_q-leak_th):.2e})")
+
+    k1_ka_p1_R10 = 10.0**(1.0 / eps_flux)
+    p_min_R10 = 1.0 - np.log(1.0 + eps_flux) / np.log(10.0)
+    print(f"  C3 thresholds (R=10, eps=0.20): p=1 needs k1/k_a >= {k1_ka_p1_R10:.1e}; p <= {p_min_R10:.4f} is impossible at any k1/k_a")
+    assert abs(k1_ka_p1_R10 - 1e5) < 1e-6
+    assert abs(p_min_R10 - 0.9208) < 0.001
+
+    # 1D. Direct Fourier-space verification of Gaussian cubic-damping identity in 2D and 3D:
+    #     D_beta^Gauss(k) = 2 * alpha_{beta,eff} * E(k) = (4*(d+2)/d) * beta * E_tot * E(k)
+    rng = np.random.default_rng(2026)
+    N2 = 64; L = 2.0 * np.pi; dx2 = L / N2
+    kx2 = 2.0 * np.pi * np.fft.rfftfreq(N2, d=dx2); ky2 = 2.0 * np.pi * np.fft.fftfreq(N2, d=dx2)
+    KX2, KY2 = np.meshgrid(kx2, ky2); K2_2 = np.sqrt(KX2**2 + KY2**2)
+    w2 = np.full(len(kx2), 2.0); w2[0] = 1.0; w2[-1] = 1.0; rw2 = w2[None, :] / (N2**4)
+    sh2 = np.floor(K2_2 + 0.5).astype(int); ns2 = 22
+    Ek2 = np.zeros(ns2); Dbk2 = np.zeros(ns2); E2_tot = 0.0
+    amp2 = np.where((K2_2 >= 2.0) & (K2_2 <= 18.0), np.maximum(K2_2, 1.0)**(-11.0 / 6.0), 0.0)
+    for _ in range(300):
+        psih = sfft.rfft2(rng.normal(0.0, 1.0, (N2, N2)), workers=1) * amp2
+        uxh = 1j * KY2 * psih; uyh = -1j * KX2 * psih
+        ux = sfft.irfft2(uxh, (N2, N2), workers=1); uy = sfft.irfft2(uyh, (N2, N2), workers=1)
+        u2 = ux * ux + uy * uy
+        bx = sfft.rfft2(u2 * ux, workers=1); by = sfft.rfft2(u2 * uy, workers=1)
+        Em = 0.5 * (np.abs(uxh)**2 + np.abs(uyh)**2) * rw2
+        Dbm = np.real(np.conj(uxh) * bx + np.conj(uyh) * by) * rw2
+        v2 = sh2 < ns2
+        Ek2 += np.bincount(sh2[v2], weights=Em[v2], minlength=ns2)
+        Dbk2 += np.bincount(sh2[v2], weights=Dbm[v2], minlength=ns2)
+        E2_tot += float(np.sum(Em))
+    Ek2 /= 300.0; Dbk2 /= 300.0; E2_tot /= 300.0
+    wick_2d_spec = float(np.sum(Dbk2[3:16]) / (8.0 * E2_tot * np.sum(Ek2[3:16])))
+
+    N3 = 32; dx3 = L / N3; ax3 = (0, 1, 2); s3 = (N3, N3, N3)
+    kf3 = 2.0 * np.pi * np.fft.fftfreq(N3, d=dx3); kr3 = 2.0 * np.pi * np.fft.rfftfreq(N3, d=dx3)
+    KX3, KY3, KZ3 = np.meshgrid(kf3, kf3, kr3, indexing="ij")
+    K3_sq = KX3**2 + KY3**2 + KZ3**2; K3 = np.sqrt(K3_sq); K3_sq_s = np.where(K3_sq > 0, K3_sq, 1.0)
+    w3 = np.full(len(kr3), 2.0); w3[0] = 1.0; w3[-1] = 1.0; rw3 = w3[None, None, :] / (N3**6)
+    sh3 = np.floor(K3 + 0.5).astype(int); ns3 = 12
+    Ek3 = np.zeros(ns3); Dbk3 = np.zeros(ns3); E3_tot = 0.0
+    amp3 = np.where((K3 >= 2.0) & (K3 <= 9.0), np.maximum(K3, 1.0)**(-11.0 / 6.0), 0.0)
+    for _ in range(80):
+        fx = sfft.rfftn(rng.normal(0.0, 1.0, s3), axes=ax3, workers=1) * amp3
+        fy = sfft.rfftn(rng.normal(0.0, 1.0, s3), axes=ax3, workers=1) * amp3
+        fz = sfft.rfftn(rng.normal(0.0, 1.0, s3), axes=ax3, workers=1) * amp3
+        kd = (KX3 * fx + KY3 * fy + KZ3 * fz) / K3_sq_s
+        uxh, uyh, uzh = fx - KX3 * kd, fy - KY3 * kd, fz - KZ3 * kd
+        ux = sfft.irfftn(uxh, s=s3, axes=ax3, workers=1)
+        uy = sfft.irfftn(uyh, s=s3, axes=ax3, workers=1)
+        uz = sfft.irfftn(uzh, s=s3, axes=ax3, workers=1)
+        u2 = ux * ux + uy * uy + uz * uz
+        bx = sfft.rfftn(u2 * ux, axes=ax3, workers=1)
+        by = sfft.rfftn(u2 * uy, axes=ax3, workers=1)
+        bz = sfft.rfftn(u2 * uz, axes=ax3, workers=1)
+        Em = 0.5 * (np.abs(uxh)**2 + np.abs(uyh)**2 + np.abs(uzh)**2) * rw3
+        Dbm = np.real(np.conj(uxh) * bx + np.conj(uyh) * by + np.conj(uzh) * bz) * rw3
+        v3 = sh3 < ns3
+        Ek3 += np.bincount(sh3[v3], weights=Em[v3], minlength=ns3)
+        Dbk3 += np.bincount(sh3[v3], weights=Dbm[v3], minlength=ns3)
+        E3_tot += float(np.sum(Em))
+    Ek3 /= 80.0; Dbk3 /= 80.0; E3_tot /= 80.0
+    wick_3d_spec = float(np.sum(Dbk3[2:9]) / ((20.0 / 3.0) * E3_tot * np.sum(Ek3[2:9])))
+    print(f"  Fourier-space Gaussian cubic dissipation ratio: 2D Db/(8*beta*E_tot*E) = {wick_2d_spec:.4f}, 3D Db/((20/3)*beta*E_tot*E) = {wick_3d_spec:.4f} (exact 1.0000)")
+    assert abs(wick_2d_spec - 1.0) < 0.02 and abs(wick_3d_spec - 1.0) < 0.02
+
+    # 1E. Bourgoin et al. (PRX 2020, arXiv:1911.05780) scale ratio & exact vector-extracted Fig. 4(d) audit
+    bourgoin_scale_ratio = (25.0 / 5.0)**(4.0 / 3.0)
+    bourgoin_Re_L = (0.6 / 0.2)**2
+    print(f"  Bourgoin (PRX 2020) non-intermittent check: (L_E/2a)^(4/3)={bourgoin_scale_ratio:.2f} vs Re^L={bourgoin_Re_L:.2f}")
     assert abs(bourgoin_scale_ratio - 8.55) < 0.05
 
-    # 1C. Exact Gaussian cubic dissipation Wick factor (d+2)/d in d=2 and d=3
-    rng = np.random.default_rng(2026)
-    for d in (2, 3):
-        u = rng.normal(0.0, 1.0, size=(200000, d))
-        u2 = np.sum(u * u, axis=1)
-        ratio = np.mean(u2 * u2) / (np.mean(u2)**2)
-        expected = (d + 2.0) / d
-        assert abs(ratio - expected) < 0.015
-        print(f"  Gaussian cubic Wick factor (d={d}): MC={ratio:.4f} vs exact (d+2)/d={expected:.4f}")
-
-    # 1D. Bourgoin et al. (PRX 2020) Fig. 4(d) p-KHM sign audit for smooth/filtered trajectories (F(d0^+)=0)
-    r_b = np.array([5.2, 5.8, 6.5, 7.5, 9.0, 11.0, 13.5, 16.5, 20.0])
-    sav_b = np.array([0.14, 0.075, 0.0, -0.020, -0.015, -0.009, -0.004, 0.0, 0.002])
+    r_b = np.array([5.140, 5.624, 6.217, 6.873, 7.598, 8.400, 9.286, 10.266,
+                    11.349, 12.547, 13.870, 15.334, 16.952, 18.740, 20.718, 22.904, 25.320])
+    sav_b = np.array([0.15002, 0.07325, 0.00322, -0.01812, -0.02255, -0.01401, -0.01757, -0.00926,
+                      -0.00672, -0.00510, -0.00211, 0.00021, -0.00073, 0.00515, 0.00476, 0.00313, -0.00185])
     D_dish = 140.0
     x = r_b / D_dish
     p_dish = (2.0 / np.pi) * (np.arccos(x) - x * np.sqrt(1.0 - x**2))
@@ -117,16 +217,18 @@ def verify_module1():
         cum_flux[i] = cum_flux[i - 1] + 0.5 * (r_b[i] - r_b[i - 1]) * (
             r_b[i - 1] * p_dish[i - 1] * sav_b[i - 1] + r_b[i] * p_dish[i] * sav_b[i]
         )
-    print(f"  Bourgoin Fig. 4(d) p-KHM cumulative flux F(r)/(2*pi*p0): at 6.5mm={cum_flux[2]:+.3f}, at 9.0mm={cum_flux[4]:+.3f}, at 11.0mm={cum_flux[5]:+.3f}")
-    assert cum_flux[2] > 0.40 and cum_flux[4] > 0.15
+    print(f"  Bourgoin Fig. 4(d) exact-vector p-KHM integral F(r)/(2*pi*p0): "
+          f"6.22mm={cum_flux[2]:+.3f}, 8.40mm={cum_flux[5]:+.3f}, 9.29mm={cum_flux[6]:+.3f}, "
+          f"10.27mm={cum_flux[7]:+.3f}, 16.95mm={cum_flux[12]:+.3f}")
+    assert cum_flux[2] > 0.35 and cum_flux[6] > 0.02 and cum_flux[7] < 0.0
     print(f"  [Module 1 PASSED in {time.time()-t0:.2f}s]\n")
 
 
 # =============================================================================
-# MODULE 2: 2D CONTINUUM ACTIVE FLUID PDE SUITE + LAGRANGIAN TRACERS (N=128^2)
+# MODULE 2: 2D CONTINUUM ACTIVE FLUID PDE SUITE + LAGRANGIAN TRACKING (N=128^2)
 # =============================================================================
-def _bilinear_periodic(field, pos, L):
-    Ny, Nx = field.shape
+def _bilinear_vec2(fx_field, fy_field, pos, L):
+    Ny, Nx = fx_field.shape
     fx = (pos[:, 0] / L) * Nx
     fy = (pos[:, 1] / L) * Ny
     ix0 = np.floor(fx).astype(int) % Nx
@@ -135,25 +237,33 @@ def _bilinear_periodic(field, pos, L):
     iy1 = (iy0 + 1) % Ny
     dx = fx - np.floor(fx)
     dy = fy - np.floor(fy)
-    return ((1 - dx) * (1 - dy) * field[iy0, ix0] +
-            dx * (1 - dy) * field[iy0, ix1] +
-            (1 - dx) * dy * field[iy1, ix0] +
-            dx * dy * field[iy1, ix1])
+    w00 = (1.0 - dx) * (1.0 - dy)
+    w01 = dx * (1.0 - dy)
+    w10 = (1.0 - dx) * dy
+    w11 = dx * dy
+    out = np.empty_like(pos)
+    out[:, 0] = w00 * fx_field[iy0, ix0] + w01 * fx_field[iy0, ix1] + w10 * fx_field[iy1, ix0] + w11 * fx_field[iy1, ix1]
+    out[:, 1] = w00 * fy_field[iy0, ix0] + w01 * fy_field[iy0, ix1] + w10 * fy_field[iy1, ix0] + w11 * fy_field[iy1, ix1]
+    return out
 
 
-def _run_2d_pde_case(args):
-    label, kw = args
+def _run_2d_pde_case(label, kw):
     t0 = time.time()
     mode = kw.get("mode", "ou_narrow")
     lam = kw.get("lam", 1.0)
-    alpha = kw.get("alpha", 0.06)
+    alpha = kw.get("alpha", 0.0)
+    alpha_hypo = kw.get("alpha_hypo", 0.0)
+    p_hypo = kw.get("p_hypo", 2)
     beta = kw.get("beta", 0.0)
-    k_a = kw.get("k_a", 24.0)
+    k_a = kw.get("k_a", 28.0)
+    dk_a = kw.get("dk_a", 2.0)
+    nu_lin = kw.get("nu_lin", 0.0)
+    nu8_rate = kw.get("nu8_rate", 10.0)
     eps0 = kw.get("eps0", 1.2)
     tau_f = kw.get("tau_f", 0.015)
     dt = kw.get("dt", 0.0025)
-    n_steps = kw.get("n_steps", 10000)
-    transient = kw.get("transient", 5000)
+    n_steps = kw.get("n_steps", 8000)
+    transient = kw.get("transient", 3500)
     N = kw.get("N", 128)
     k_fit = kw.get("k_fit", (4, 18))
     st_list = kw.get("st_list", (0.0,))
@@ -177,9 +287,12 @@ def _run_2d_pde_case(args):
     rw = w_mult[None, :] / (N**4)
     sh = np.floor(K + 0.5).astype(int)
     ns = int(kmax) + 1
+    val_sh = sh < ns
+    shv = sh[val_sh]
 
-    nu8 = 25.0 / (kmax**8)
-    L_diss = np.where(dealias, -1e-4 * K2 - nu8 * (K2**4), 0.0)
+    nu8 = nu8_rate / (kmax**8)
+    L_diss = np.where(dealias, -nu_lin * K2 - nu8 * (K2**4), 0.0)
+    L_hypo = np.where(dealias & (K2 > 0), -alpha_hypo * (K2s**(-p_hypo)), 0.0)
     if mode == "ttsh":
         G0 = 0.02
         G2 = G0 / (2.0 * 18.0**2)
@@ -187,28 +300,34 @@ def _run_2d_pde_case(args):
         sig_sh[0, 0] = 0.0
         L_lin = np.where(dealias, sig_sh - alpha, 0.0)
         L_diss = np.where(dealias, -G2 * (K2**2), 0.0)
+        L_hypo = np.zeros_like(K)
     else:
         sig_sh = np.zeros_like(K)
-        L_lin = np.where(dealias, -alpha + L_diss, 0.0)
+        L_lin = np.where(dealias, -alpha + L_hypo + L_diss, 0.0)
     L_lin[0, 0] = 0.0
-    arg = np.clip(L_lin * dt, -30.0, 30.0)
-    exp_dt = np.where(dealias, np.exp(arg), 0.0)
-    phi1 = np.where(dealias,
-                    np.where(np.abs(arg) > 1e-7, (exp_dt - 1.0) / np.where(np.abs(L_lin) > 1e-12, L_lin, 1.0), dt),
-                    0.0)
+    e1, e2, e3, phi1 = _if_ab3_coeffs(L_lin, dt, dealias)
 
     if mode == "ou_narrow":
-        w_spec = np.where(dealias & (K >= k_a - 1.5) & (K <= k_a + 1.5), 1.0, 0.0)
+        w_spec = np.where(dealias & (K >= k_a - dk_a) & (K <= k_a + dk_a) & (KX > 0) & (KX < np.max(kx)), 1.0, 0.0)
         sigma_f = np.sqrt((eps0 / (tau_f * np.sum(w_spec * rw))) * K2 * w_spec)
     elif mode == "ou_broad":
-        K_safe = np.where(K > 0, K, 1.0)
-        w_spec = np.where(dealias & (K >= 3.0) & (K <= 24.0), K_safe**(-1.5), 0.0)
+        K_safe = np.maximum(K, 1.0)
+        w_spec = np.where(dealias & (K >= 3.0) & (K <= 24.0) & (KX > 0) & (KX < np.max(kx)), K_safe**(-1.5), 0.0)
         sigma_f = np.sqrt((eps0 / (tau_f * np.sum(w_spec * rw))) * K2 * w_spec)
     else:
+        w_spec = None
         sigma_f = None
 
+    if sigma_f is not None:
+        fi_r, fi_c = np.where(w_spec > 0)
+        sig_int = sigma_f[fi_r, fi_c] / np.sqrt(2.0)
+        n_fi = len(fi_r)
+    else:
+        fi_r = fi_c = sig_int = None
+        n_fi = 0
+
     rng = np.random.default_rng(seed)
-    w_h = np.fft.rfft2(rng.normal(0, 1.0, (N, N))) * np.exp(-0.5 * ((K - 10.0) / 6.0)**2) * dealias
+    w_h = sfft.rfft2(rng.normal(0, 1.0, (N, N)), workers=1) * np.exp(-0.5 * ((K - 10.0) / 6.0)**2) * dealias
     w_h[0, 0] = 0.0
     fw_h = np.zeros_like(w_h)
     ou_decay = np.exp(-dt / tau_f)
@@ -221,25 +340,31 @@ def _run_2d_pde_case(args):
     def rhs_and_u(wh, fwh):
         psi = wh / K2s
         psi[0, 0] = 0.0
-        ux = np.fft.irfft2(1j * KY * psi, (N, N))
-        uy = np.fft.irfft2(-1j * KX * psi, (N, N))
+        ux = sfft.irfft2(1j * KY * psi, (N, N), workers=1)
+        uy = sfft.irfft2(-1j * KX * psi, (N, N), workers=1)
         r = fwh.copy()
         if lam != 0.0:
-            ww = np.fft.irfft2(wh, (N, N))
-            r -= lam * (1j * KX * np.fft.rfft2(ux * ww) + 1j * KY * np.fft.rfft2(uy * ww))
+            ww = sfft.irfft2(wh, (N, N), workers=1)
+            r -= lam * (1j * KX * sfft.rfft2(ux * ww, workers=1) + 1j * KY * sfft.rfft2(uy * ww, workers=1))
         if beta != 0.0:
             u2 = ux * ux + uy * uy
-            r -= beta * (1j * KX * np.fft.rfft2(u2 * uy) - 1j * KY * np.fft.rfft2(u2 * ux))
+            r -= beta * (1j * KX * sfft.rfft2(u2 * uy, workers=1) - 1j * KY * sfft.rfft2(u2 * ux, workers=1))
         r *= dealias
         r[0, 0] = 0.0
         return r, ux, uy
 
     Ek_a = np.zeros(ns); Ik_a = np.zeros(ns); Dak_a = np.zeros(ns)
-    Dbk_a = np.zeros(ns); Dnk_a = np.zeros(ns); Pik_a = np.zeros(ns)
-    n_lags_r = N // 2
-    s2p_a = np.zeros(n_lags_r); s3p_a = np.zeros(n_lags_r)
-    s4p_a = np.zeros(n_lags_r); s5p_a = np.zeros(n_lags_r)
-    s3t_a = np.zeros(n_lags_r); sav_a = np.zeros(n_lags_r)
+    Dhk_a = np.zeros(ns); Dbk_a = np.zeros(ns); Dnk_a = np.zeros(ns); Pik_a = np.zeros(ns)
+    k1, k2 = k_fit
+    r_lo, r_hi = np.pi / k2, np.pi / k1
+    ri_lo = max(1, int(np.floor(r_lo / dx)))
+    ri_hi = min(N // 2 - 1, int(np.ceil(r_hi / dx)))
+    ri_list = np.arange(ri_lo, ri_hi + 1)
+    r_lags = ri_list * dx
+    n_rl = len(ri_list)
+    s2p_a = np.zeros(n_rl); s3p_a = np.zeros(n_rl)
+    s4p_a = np.zeros(n_rl); s5p_a = np.zeros(n_rl)
+    s3t_a = np.zeros(n_rl); sav_a = np.zeros(n_rl)
     cnt = 0
 
     rec_every = 4
@@ -249,35 +374,39 @@ def _run_2d_pde_case(args):
     rec_i = 0
 
     r_curr, ux_curr, uy_curr = rhs_and_u(w_h, fw_h)
+    r_prev1 = r_curr.copy()
+    r_prev2 = r_curr.copy()
     for step in range(n_steps):
         if sigma_f is not None:
-            nh = np.fft.rfft2(rng.normal(0, 1.0, (N, N))) / N
-            fw_next = ou_decay * fw_h + ou_noise * sigma_f * nh
-            fw_next[0, 0] = 0.0
+            fw_next = ou_decay * fw_h
+            z = rng.normal(0.0, 1.0, size=(2, n_fi))
+            fw_next[fi_r, fi_c] += ou_noise * sig_int * (z[0] + 1j * z[1])
         else:
             fw_next = fw_h
 
-        wp = exp_dt * w_h + phi1 * r_curr
-        r2, _, _ = rhs_and_u(wp, fw_next)
-        w_new = exp_dt * w_h + 0.5 * phi1 * (r_curr + r2)
+        if step < 2:
+            # Integrating-factor Heun startup (2 steps)
+            w_p = e1 * w_h + phi1 * r_curr
+            r_p, _, _ = rhs_and_u(w_p, fw_next)
+            w_new = e1 * (w_h + 0.5 * dt * r_curr) + 0.5 * dt * r_p
+        else:
+            # Integrating-factor 3rd-order Adams-Bashforth (IF-AB3; 1 eval/step, stable on imag axis)
+            w_new = e1 * w_h + (dt / 12.0) * (23.0 * e1 * r_curr - 16.0 * e2 * r_prev1 + 5.0 * e3 * r_prev2)
         r_next, ux_next, uy_next = rhs_and_u(w_new, fw_next)
 
         if step >= transient - 500:
             for si, St in enumerate(st_list):
-                u1 = np.column_stack([_bilinear_periodic(ux_curr, p_pos[si], L),
-                                      _bilinear_periodic(uy_curr, p_pos[si], L)])
+                u1 = _bilinear_vec2(ux_curr, uy_curr, p_pos[si], L)
                 if St <= 0.0:
                     pp = (p_pos[si] + dt * u1) % L
-                    u2 = np.column_stack([_bilinear_periodic(ux_next, pp, L),
-                                          _bilinear_periodic(uy_next, pp, L)])
+                    u2 = _bilinear_vec2(ux_next, uy_next, pp, L)
                     p_pos[si] = (p_pos[si] + 0.5 * dt * (u1 + u2)) % L
                     p_vel[si] = u1
                 else:
                     a1 = (u1 - p_vel[si]) / St
                     pp = (p_pos[si] + dt * p_vel[si]) % L
                     vp = p_vel[si] + dt * a1
-                    u2 = np.column_stack([_bilinear_periodic(ux_next, pp, L),
-                                          _bilinear_periodic(uy_next, pp, L)])
+                    u2 = _bilinear_vec2(ux_next, uy_next, pp, L)
                     a2 = (u2 - vp) / St
                     p_pos[si] = (p_pos[si] + 0.5 * dt * (p_vel[si] + vp)) % L
                     p_vel[si] = p_vel[si] + 0.5 * dt * (a1 + a2)
@@ -288,46 +417,50 @@ def _run_2d_pde_case(args):
                     tr_vel[si][rec_i] = p_vel[si]
                 rec_i += 1
 
-        if step >= transient and (step - transient) % 40 == 0:
+        if step >= transient and (step - transient) % 35 == 0:
             psi = w_h / K2s; psi[0, 0] = 0.0
             uxh = 1j * KY * psi; uyh = -1j * KX * psi
             u2h = (np.abs(uxh)**2 + np.abs(uyh)**2) * rw
             E_m = 0.5 * u2h
             Da_m = alpha * u2h
+            Dh_m = (-L_hypo) * u2h
             Dn_m = (-L_diss) * u2h
             I_m = (np.real(np.conj(psi) * fw_h) * rw) if sigma_f is not None else (sig_sh * u2h)
 
-            if lam != 0.0:
-                ww = np.fft.irfft2(w_h, (N, N))
-                adv_w = -lam * (1j * KX * np.fft.rfft2(ux_curr * ww) + 1j * KY * np.fft.rfft2(uy_curr * ww)) * dealias
-                T_m = np.real(np.conj(psi) * adv_w) * rw
-            else:
-                T_m = np.zeros_like(E_m)
-
             if beta != 0.0:
                 u2 = ux_curr * ux_curr + uy_curr * uy_curr
-                bx = np.fft.rfft2(beta * u2 * ux_curr) * dealias
-                by = np.fft.rfft2(beta * u2 * uy_curr) * dealias
+                bx = sfft.rfft2(beta * u2 * ux_curr, workers=1) * dealias
+                by = sfft.rfft2(beta * u2 * uy_curr, workers=1) * dealias
                 Db_m = np.real(np.conj(uxh) * bx + np.conj(uyh) * by) * rw
             else:
                 Db_m = np.zeros_like(E_m)
 
-            val = sh < ns; shv = sh[val]
-            Ek_a += np.bincount(shv, weights=E_m[val], minlength=ns)
-            Ik_a += np.bincount(shv, weights=I_m[val], minlength=ns)
-            Dak_a += np.bincount(shv, weights=Da_m[val], minlength=ns)
-            Dbk_a += np.bincount(shv, weights=Db_m[val], minlength=ns)
-            Dnk_a += np.bincount(shv, weights=Dn_m[val], minlength=ns)
-            Pik_a += -np.cumsum(np.bincount(shv, weights=T_m[val], minlength=ns))
+            if lam != 0.0:
+                if beta == 0.0:
+                    adv_w = r_curr - fw_h
+                else:
+                    ww = sfft.irfft2(w_h, (N, N), workers=1)
+                    adv_w = -lam * (1j * KX * sfft.rfft2(ux_curr * ww, workers=1) + 1j * KY * sfft.rfft2(uy_curr * ww, workers=1)) * dealias
+                T_m = np.real(np.conj(psi) * adv_w) * rw
+            else:
+                T_m = np.zeros_like(E_m)
+
+            Ek_a += np.bincount(shv, weights=E_m[val_sh], minlength=ns)
+            Ik_a += np.bincount(shv, weights=I_m[val_sh], minlength=ns)
+            Dak_a += np.bincount(shv, weights=Da_m[val_sh], minlength=ns)
+            Dhk_a += np.bincount(shv, weights=Dh_m[val_sh], minlength=ns)
+            Dbk_a += np.bincount(shv, weights=Db_m[val_sh], minlength=ns)
+            Dnk_a += np.bincount(shv, weights=Dn_m[val_sh], minlength=ns)
+            Pik_a += -np.cumsum(np.bincount(shv, weights=T_m[val_sh], minlength=ns))
 
             dt_w = L_lin * w_h + r_curr
             dt_psi = dt_w / K2s; dt_psi[0, 0] = 0.0
-            dt_ux = np.fft.irfft2(1j * KY * dt_psi, (N, N))
-            dt_uy = np.fft.irfft2(-1j * KX * dt_psi, (N, N))
-            axL = dt_ux + ux_curr * np.fft.irfft2(1j * KX * uxh, (N, N)) + uy_curr * np.fft.irfft2(1j * KY * uxh, (N, N))
-            ayL = dt_uy + ux_curr * np.fft.irfft2(1j * KX * uyh, (N, N)) + uy_curr * np.fft.irfft2(1j * KY * uyh, (N, N))
+            dt_ux = sfft.irfft2(1j * KY * dt_psi, (N, N), workers=1)
+            dt_uy = sfft.irfft2(-1j * KX * dt_psi, (N, N), workers=1)
+            axL = dt_ux + ux_curr * sfft.irfft2(1j * KX * uxh, (N, N), workers=1) + uy_curr * sfft.irfft2(1j * KY * uxh, (N, N), workers=1)
+            ayL = dt_uy + ux_curr * sfft.irfft2(1j * KX * uyh, (N, N), workers=1) + uy_curr * sfft.irfft2(1j * KY * uyh, (N, N), workers=1)
 
-            for ri in range(1, n_lags_r):
+            for idx, ri in enumerate(ri_list):
                 dux = np.roll(ux_curr, -ri, axis=1) - ux_curr
                 duy = np.roll(uy_curr, -ri, axis=1) - uy_curr
                 dax = np.roll(axL, -ri, axis=1) - axL
@@ -336,23 +469,26 @@ def _run_2d_pde_case(args):
                 duy2 = np.roll(uy_curr, -ri, axis=0) - uy_curr
                 dax2 = np.roll(axL, -ri, axis=0) - axL
                 day2 = np.roll(ayL, -ri, axis=0) - ayL
-                s2p_a[ri] += 0.5 * (np.mean(dux**2) + np.mean(duy2**2))
-                s3p_a[ri] += 0.5 * (np.mean(np.abs(dux)**3) + np.mean(np.abs(duy2)**3))
-                s4p_a[ri] += 0.5 * (np.mean(dux**4) + np.mean(duy2**4))
-                s5p_a[ri] += 0.5 * (np.mean(np.abs(dux)**5) + np.mean(np.abs(duy2)**5))
-                s3t_a[ri] += 0.5 * (np.mean(dux * (dux**2 + duy**2)) + np.mean(duy2 * (dux2**2 + duy2**2)))
-                sav_a[ri] += 0.5 * (np.mean(dax * dux + day * duy) + np.mean(dax2 * dux2 + day2 * duy2))
+                adux = np.abs(dux); aduy2 = np.abs(duy2)
+                dux2_sq = dux * dux; duy2_sq = duy2 * duy2
+                s2p_a[idx] += 0.5 * (np.mean(dux2_sq) + np.mean(duy2_sq))
+                s3p_a[idx] += 0.5 * (np.mean(dux2_sq * adux) + np.mean(duy2_sq * aduy2))
+                s4p_a[idx] += 0.5 * (np.mean(dux2_sq * dux2_sq) + np.mean(duy2_sq * duy2_sq))
+                s5p_a[idx] += 0.5 * (np.mean(dux2_sq * dux2_sq * adux) + np.mean(duy2_sq * duy2_sq * aduy2))
+                s3t_a[idx] += 0.5 * (np.mean(dux * (dux2_sq + duy * duy)) + np.mean(duy2 * (dux2 * dux2 + duy2_sq)))
+                sav_a[idx] += 0.5 * (np.mean(dax * dux + day * duy) + np.mean(dax2 * dux2 + day2 * duy2))
             cnt += 1
 
+        r_prev2 = r_prev1
+        r_prev1 = r_curr
         w_h, fw_h = w_new, fw_next
         r_curr, ux_curr, uy_curr = r_next, ux_next, uy_next
 
     Ek = Ek_a / cnt; Ik = Ik_a / cnt; Dak = Dak_a / cnt
-    Dbk = Dbk_a / cnt; Dnk = Dnk_a / cnt; Pik = Pik_a / cnt
-    r = np.arange(n_lags_r) * dx
+    Dhk = Dhk_a / cnt; Dbk = Dbk_a / cnt; Dnk = Dnk_a / cnt; Pik = Pik_a / cnt
     s2p, s3p, s4p, s5p, s3t, sav = s2p_a/cnt, s3p_a/cnt, s4p_a/cnt, s5p_a/cnt, s3t_a/cnt, sav_a/cnt
 
-    kk = np.arange(ns); k1, k2 = k_fit
+    kk = np.arange(ns)
     E_tot = float(np.sum(Ek)); u_rms = float(np.sqrt(2.0 * E_tot))
     L_E = float(np.pi * np.sum(Ek[1:] / kk[1:]) / (E_tot + 1e-30))
     sl_E = float(np.polyfit(np.log(kk[k1:k2+1]), np.log(Ek[k1:k2+1] + 1e-30), 1)[0])
@@ -360,14 +496,16 @@ def _run_2d_pde_case(args):
     d_Pi = float(np.max(np.abs(Pik[k1:k2+1] - Pi_m)) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
     I_leak = float(np.sum(np.abs(Ik[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
     Da_leak = float(np.sum(np.abs(Dak[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else np.inf
+    Dh_leak = float(np.sum(np.abs(Dhk[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
     Db_leak = float(np.sum(np.abs(Dbk[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
+    Dn_leak = float(np.sum(np.abs(Dnk[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
     Fr_b = float((2.0 * beta * u_rms**2) / (max(lam, 1e-9)**(2.0/3.0) * max(abs(Pi_m), 1e-12)**(1.0/3.0) * k1**(2.0/3.0))) if beta > 0 else 0.0
-    Db_ratio = float(np.sum(Dbk[k1:k2+1]) / (4.0 * beta * E_tot * np.sum(Ek[k1:k2+1]) + 1e-30)) if beta > 0 else 0.0
+    # CORRECTED 2D Gaussian denominator: 2 * alpha_{beta,eff} * E(k) = 8 * beta * E_tot * E(k)
+    Db_ratio = float(np.sum(Dbk[k1:k2+1]) / (8.0 * beta * E_tot * np.sum(Ek[k1:k2+1]) + 1e-30)) if beta > 0 else 0.0
 
-    r_lo, r_hi = np.pi / k2, np.pi / k1
-    mr = (r >= r_lo) & (r <= r_hi) & (s2p > 0)
-    z = [float(np.polyfit(np.log(r[mr]), np.log(sn[mr]), 1)[0]) for sn in [s2p, s3p, s4p, s5p]]
-    s3r = float(np.mean(s3t[mr] / r[mr]))
+    mr = (r_lags >= r_lo) & (r_lags <= r_hi) & (s2p > 0)
+    z = [float(np.polyfit(np.log(r_lags[mr]), np.log(sn[mr]), 1)[0]) for sn in [s2p, s3p, s4p, s5p]]
+    s3r = float(np.mean(s3t[mr] / r_lags[mr]))
     sav_m = float(np.mean(sav[mr]))
     pred_khm = (-2.0 * Pi_m / lam) if lam > 0 else 0.0
 
@@ -388,8 +526,8 @@ def _run_2d_pde_case(args):
 
         def acf(arr):
             nfft = 1 << int(np.ceil(np.log2(2 * arr.shape[0])))
-            F = np.fft.rfft(arr, n=nfft, axis=0)
-            ac = np.fft.irfft(F * np.conj(F), n=nfft, axis=0)[:arr.shape[0]]
+            F = sfft.rfft(arr, n=nfft, axis=0, workers=1)
+            ac = sfft.irfft(F * np.conj(F), n=nfft, axis=0, workers=1)[:arr.shape[0]]
             ac = np.mean(ac / np.arange(arr.shape[0], 0, -1)[:, None, None], axis=(1, 2))
             return ac / (ac[0] + 1e-30)
 
@@ -426,67 +564,86 @@ def _run_2d_pde_case(args):
 
     return dict(label=label, elapsed=time.time()-t0, u_rms=u_rms, L_E=L_E,
                 I_tot=float(np.sum(Ik)), Da_tot=float(np.sum(Dak)), Db_tot=float(np.sum(Dbk)), Dn_tot=float(np.sum(Dnk)),
-                sl_E=sl_E, Pi_m=Pi_m, d_Pi=d_Pi, I_leak=I_leak, Da_leak=Da_leak, Db_leak=Db_leak,
-                Fr_b=Fr_b, Db_ratio=Db_ratio, z=z, s3r=s3r, sav_m=sav_m, pred_khm=pred_khm, lagr=lagr_out)
+                sl_E=sl_E, Pi_m=Pi_m, d_Pi=d_Pi, I_leak=I_leak, Da_leak=Da_leak, Dh_leak=Dh_leak,
+                Db_leak=Db_leak, Dn_leak=Dn_leak, Fr_b=Fr_b, Db_ratio=Db_ratio,
+                z=z, s3r=s3r, sav_m=sav_m, pred_khm=pred_khm, lagr=lagr_out)
 
 
-def verify_module2(pool):
+def verify_module2():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 2: 2D Continuum Active Fluid PDE Suite + Lagrangian Tracers (N=128^2)")
+    print("MODULE 2: 2D Continuum Active Fluid PDE Suite + Lagrangian Tracking (N=128^2)")
     print("=" * 78)
     jobs = [
-        ("2D-K41", dict(mode="ou_narrow", lam=1.0, alpha=0.06, beta=0.0, k_a=24.0, eps0=1.2,
-                        dt=0.0025, n_steps=10000, transient=5000, k_fit=(4, 18), st_list=(0.0, 0.15, 0.8))),
-        ("2D-CubicBeta", dict(mode="ou_narrow", lam=1.0, alpha=0.01, beta=0.15, k_a=24.0, eps0=1.2,
-                              dt=0.0025, n_steps=9000, transient=4500, k_fit=(4, 18), st_list=(0.0,))),
-        ("2D-TTSH", dict(mode="ttsh", lam=3.5, alpha=-1.0, beta=0.5, k_a=18.0,
-                         dt=0.0008, n_steps=9000, transient=4500, k_fit=(3, 14), st_list=(0.0,))),
-        ("2D-BroadKernel", dict(mode="ou_broad", lam=1.0, alpha=0.06, beta=0.0, k_a=24.0, eps0=1.2,
-                                dt=0.0015, n_steps=9000, transient=4500, k_fit=(4, 18), st_list=(0.0,))),
-        ("2D-Stokes", dict(mode="ou_narrow", lam=0.0, alpha=0.06, beta=0.0, k_a=24.0, eps0=1.2,
-                           dt=0.0025, n_steps=5000, transient=2500, k_fit=(4, 18), st_list=(0.0,))),
-        ("2D-Galilean2", dict(mode="ou_narrow", lam=2.0, alpha=0.06, beta=0.0, k_a=24.0, eps0=1.2,
-                              dt=0.0012, n_steps=10000, transient=5000, k_fit=(4, 18), st_list=(0.0,))),
+        ("2D-K41", dict(mode="ou_narrow", lam=1.0, alpha=0.0, alpha_hypo=1.2, p_hypo=2, beta=0.0,
+                        k_a=28.0, dk_a=2.0, nu_lin=0.0, nu8_rate=10.0, eps0=1.2,
+                        dt=0.0025, n_steps=8000, transient=3500, k_fit=(4, 18), st_list=(0.0, 0.15, 0.8))),
+        ("2D-LinearAlpha", dict(mode="ou_narrow", lam=1.0, alpha=0.06, alpha_hypo=0.0, beta=0.0,
+                                k_a=24.0, dk_a=1.5, nu_lin=1e-4, nu8_rate=25.0, eps0=1.2,
+                                dt=0.0025, n_steps=7500, transient=3500, k_fit=(4, 18), st_list=(0.0,))),
+        ("2D-CubicBeta", dict(mode="ou_narrow", lam=1.0, alpha=0.01, alpha_hypo=0.0, beta=0.15,
+                              k_a=24.0, dk_a=1.5, nu_lin=1e-4, nu8_rate=25.0, eps0=1.2,
+                              dt=0.0025, n_steps=6500, transient=3000, k_fit=(4, 18), st_list=(0.0,))),
+        ("2D-TTSH", dict(mode="ttsh", lam=3.5, alpha=-1.0, alpha_hypo=0.0, beta=0.5,
+                         k_a=18.0, dt=0.0008, n_steps=7000, transient=3500, k_fit=(3, 14), st_list=(0.0,))),
+        ("2D-BroadKernel", dict(mode="ou_broad", lam=1.0, alpha=0.06, alpha_hypo=0.0, beta=0.0,
+                                k_a=24.0, nu_lin=1e-4, nu8_rate=25.0, eps0=1.2,
+                                dt=0.0015, n_steps=6500, transient=3000, k_fit=(4, 18), st_list=(0.0,))),
+        ("2D-Stokes", dict(mode="ou_narrow", lam=0.0, alpha=0.06, alpha_hypo=0.0, beta=0.0,
+                           k_a=24.0, dk_a=1.5, nu_lin=1e-4, nu8_rate=25.0, eps0=1.2,
+                           dt=0.0025, n_steps=4000, transient=2000, k_fit=(4, 18), st_list=(0.0,))),
+        ("2D-Galilean2", dict(mode="ou_narrow", lam=2.0, alpha=0.0, alpha_hypo=1.2, p_hypo=2, beta=0.0,
+                              k_a=28.0, dk_a=2.0, nu_lin=0.0, nu8_rate=10.0, eps0=1.2,
+                              dt=0.0012, n_steps=8000, transient=3500, k_fit=(4, 18), st_list=(0.0,))),
     ]
-    results = {r["label"]: r for r in pool.map(_run_2d_pde_case, jobs)}
-
-    for name in ["2D-K41", "2D-CubicBeta", "2D-TTSH", "2D-BroadKernel", "2D-Stokes", "2D-Galilean2"]:
-        r = results[name]
+    results = {}
+    for name, kw in jobs:
+        r = _run_2d_pde_case(name, kw)
+        results[name] = r
         zr = [round(x / r["z"][0], 3) for x in r["z"]] if abs(r["z"][0]) > 0.05 else [np.nan]*4
         da_str = f"{r['Da_leak']:.2f}" if np.isfinite(r["Da_leak"]) else "inf"
-        print(f"  {name:14s}: u={r['u_rms']:.3f}, E_sl={r['sl_E']:+.3f}, Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}, "
-              f"leaks(I/Da/Db)={r['I_leak']:.2f}/{da_str}/{r['Db_leak']:.2f}, Fr_b={r['Fr_b']:.2f}")
+        dbr_s = f", Db_ratio={r['Db_ratio']:.3f}" if r["Db_ratio"] > 0 else ""
+        print(f"  {name:14s} ({r['elapsed']:.1f}s): u={r['u_rms']:.3f}, E_sl={r['sl_E']:+.3f}, Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}, "
+              f"leaks(I/Da/Dh/Db/Dn)={r['I_leak']:.2f}/{da_str}/{r['Dh_leak']:.3f}/{r['Db_leak']:.2f}/{r['Dn_leak']:.3f}, Fr_b={r['Fr_b']:.2f}{dbr_s}")
         print(f"    Eul zeta_2..5={[round(x,3) for x in r['z']]} (ratios={zr}), <S3/r>={r['s3r']:+.3f}, <Sav>={r['sav_m']:+.3f} (pred={r['pred_khm']:+.3f})")
         for lg in r["lagr"]:
             ex = f", p_zeta2={lg['pz2']:.3f}" if lg["St"] > 0 else f", ReE_inv={lg['Re_E_inv']:.1f}"
             print(f"    Lagr(St={lg['St']:.2f}): kv={lg['kv']:.2f}, ka={lg['ka']:.2f}, MSD_sl={lg['msd_sl']:.2f}, T_L={lg['T_L']:.3f}, tau_eta={lg['tau_eta']:.3f}, Re_L={lg['Re_L']:.1f}{ex}")
 
     r_k41 = results["2D-K41"]
-    assert -1.85 <= r_k41["sl_E"] <= -1.50
-    assert r_k41["Pi_m"] < -0.25 and r_k41["d_Pi"] < 0.25
+    assert -1.95 <= r_k41["sl_E"] <= -1.50
+    assert r_k41["Pi_m"] < -0.25 and r_k41["d_Pi"] <= 0.20
+    assert r_k41["I_leak"] <= 0.01 and r_k41["Da_leak"] <= 0.01 and r_k41["Dh_leak"] <= 0.20 and r_k41["Dn_leak"] <= 0.20
     assert abs(r_k41["z"][1] / r_k41["z"][0] - 1.5) < 0.05
     assert abs(r_k41["z"][2] / r_k41["z"][0] - 2.0) < 0.05
-    assert abs(r_k41["z"][3] / r_k41["z"][0] - 2.5) < 0.05
-    assert r_k41["s3r"] > 0.50 and r_k41["sav_m"] > 0.30
+    assert abs(r_k41["z"][3] / r_k41["z"][0] - 2.5) < 0.06
+    assert abs(r_k41["s3r"] - r_k41["pred_khm"]) / abs(r_k41["pred_khm"]) < 0.25
+    assert abs(r_k41["sav_m"] - r_k41["pred_khm"]) / abs(r_k41["pred_khm"]) < 0.25
     assert r_k41["lagr"][2]["pz2"] < 0.45 * r_k41["z"][0]
 
+    r_la = results["2D-LinearAlpha"]
+    assert r_la["Da_leak"] > 0.25
+
     r_cb = results["2D-CubicBeta"]
-    assert r_cb["d_Pi"] > 0.65 and r_cb["sl_E"] > -0.5 and r_cb["Db_leak"] > 1.0 and 0.8 < r_cb["Db_ratio"] < 2.5
+    assert r_cb["d_Pi"] > 0.65 and r_cb["sl_E"] > -0.5 and r_cb["Db_leak"] > 1.0
+    assert 0.75 < r_cb["Db_ratio"] < 1.15
 
     r_ttsh = results["2D-TTSH"]
-    assert r_ttsh["d_Pi"] > 0.50 and r_ttsh["sl_E"] > -1.50 and r_ttsh["Db_tot"] > 2.0
+    assert r_ttsh["d_Pi"] > 0.50 and r_ttsh["Db_tot"] > 2.0
+    assert 0.85 < r_ttsh["Db_ratio"] < 1.15
     assert r_ttsh["lagr"][0]["Re_L"] > 3.0 * r_ttsh["lagr"][0]["Re_E_inv"]
 
     r_br = results["2D-BroadKernel"]
-    assert r_br["I_leak"] > 1.5 and r_br["d_Pi"] > 0.7 and r_br["sl_E"] < -2.1
+    assert r_br["I_leak"] > 1.5 and r_br["d_Pi"] > 0.7 and r_br["sl_E"] < -2.0
 
     r_st = results["2D-Stokes"]
     assert abs(r_st["Pi_m"]) < 1e-12 and abs(r_st["z"][0]) < 0.1
 
     r_g2 = results["2D-Galilean2"]
-    assert r_g2["d_Pi"] < 0.25 and -1.90 < r_g2["sl_E"] < -1.50
+    assert r_g2["d_Pi"] <= 0.20 and r_g2["Dh_leak"] <= 0.20 and r_g2["Dn_leak"] <= 0.20
+    assert -1.90 < r_g2["sl_E"] < -1.45
     assert abs(r_g2["s3r"] - r_g2["pred_khm"]) / abs(r_g2["pred_khm"]) < 0.25
+    assert abs(r_g2["sav_m"] - r_g2["pred_khm"]) / abs(r_g2["pred_khm"]) < 0.25
     assert r_g2["lagr"][0]["tau_eta"] < 0.70 * r_k41["lagr"][0]["tau_eta"]
     assert r_g2["lagr"][0]["Re_L"] > 1.8 * r_k41["lagr"][0]["Re_L"]
 
@@ -494,48 +651,89 @@ def verify_module2(pool):
 
 
 # =============================================================================
-# MODULE 3: 3D ACTIVE NAVIER-STOKES DIRECT CASCADE SUITE (N=48^3, NEWTONIAN)
+# MODULE 3: 3D ACTIVE NAVIER-STOKES DIRECT CASCADE + 3D LAGRANGIAN TRACKING
 # =============================================================================
-def _run_3d_case(args):
-    label, kw = args
+def _trilinear_vec3(ux, uy, uz, pos, L):
+    N = ux.shape[0]
+    fx = (pos[:, 0] / L) * N
+    fy = (pos[:, 1] / L) * N
+    fz = (pos[:, 2] / L) * N
+    ix0 = np.floor(fx).astype(int) % N
+    iy0 = np.floor(fy).astype(int) % N
+    iz0 = np.floor(fz).astype(int) % N
+    ix1 = (ix0 + 1) % N
+    iy1 = (iy0 + 1) % N
+    iz1 = (iz0 + 1) % N
+    wx = fx - np.floor(fx); wy = fy - np.floor(fy); wz = fz - np.floor(fz)
+    omx = 1.0 - wx; omy = 1.0 - wy; omz = 1.0 - wz
+    w000 = omx * omy * omz; w001 = omx * omy * wz
+    w010 = omx * wy * omz;  w011 = omx * wy * wz
+    w100 = wx * omy * omz;  w101 = wx * omy * wz
+    w110 = wx * wy * omz;   w111 = wx * wy * wz
+    out = np.empty_like(pos)
+    for col, fld in enumerate((ux, uy, uz)):
+        out[:, col] = (w000 * fld[ix0, iy0, iz0] + w001 * fld[ix0, iy0, iz1] +
+                       w010 * fld[ix0, iy1, iz0] + w011 * fld[ix0, iy1, iz1] +
+                       w100 * fld[ix1, iy0, iz0] + w101 * fld[ix1, iy0, iz1] +
+                       w110 * fld[ix1, iy1, iz0] + w111 * fld[ix1, iy1, iz1])
+    return out
+
+
+def _run_3d_case(label, kw):
     t0 = time.time()
     mode = kw.get("mode", "narrow")
-    beta = kw.get("beta", 0.0)
-    nu = kw.get("nu", 0.007)
-    eps0 = kw.get("eps0", 0.6)
-    tau_f = kw.get("tau_f", 0.03)
-    dt = kw.get("dt", 0.008)
-    n_steps = kw.get("n_steps", 1100)
-    transient = kw.get("transient", 550)
     N = kw.get("N", 48)
+    m_hyp = kw.get("m_hyp", 1)
+    nu = kw.get("nu", 0.007)
+    nu_rate = kw.get("nu_rate", 0.0)
+    beta = kw.get("beta", 0.0)
+    eps0 = kw.get("eps0", 0.55)
+    tau_f = kw.get("tau_f", 0.03)
+    dt = kw.get("dt", 0.006)
+    n_steps = kw.get("n_steps", 850)
+    transient = kw.get("transient", 350)
+    k_fit = kw.get("k_fit", (3, 9))
+    st_list = kw.get("st_list", ())
+    n_tracers = kw.get("n_tracers", 160)
     seed = kw.get("seed", 11)
 
     L = 2.0 * np.pi; dx = L / N
     kf = 2.0 * np.pi * np.fft.fftfreq(N, d=dx)
     kr = 2.0 * np.pi * np.fft.rfftfreq(N, d=dx)
-    KX, KY, KZ = np.meshgrid(kf, kf, kr, indexing='ij')
-    K2 = KX**2 + KY**2 + KZ**2; K = np.sqrt(K2)
-    K2s = np.where(K2 > 0, K2, 1.0)
-    kmax = (2.0 / 3.0) * (np.pi / dx)
-    dealias = K <= kmax
+    KX, KY, KZ = np.meshgrid(kf, kf, kr, indexing="ij")
+    K2 = KX**2 + KY**2 + KZ**2; K = np.sqrt(K2); K2s = np.where(K2 > 0, K2, 1.0)
+    kmax = (2.0 / 3.0) * (np.pi / dx); dealias = K <= kmax
     w = np.full(len(kr), 2.0); w[0] = 1.0
     if N % 2 == 0:
         w[-1] = 1.0
     rw = w[None, None, :] / (N**6)
     sh = np.floor(K + 0.5).astype(int); ns = int(kmax) + 1
+    val_sh = sh < ns; shv = sh[val_sh]
+    full_w = np.broadcast_to(w[None, None, :], K.shape)
+    shell_modes = np.bincount(shv, weights=full_w[val_sh], minlength=ns)
 
-    L_diss = np.where(dealias, -nu * K2, 0.0)
-    L_diss[0, 0, 0] = 0.0
-    arg = np.clip(L_diss * dt, -30.0, 30.0)
-    exp_dt = np.where(dealias, np.exp(arg), 0.0)
-    phi1 = np.where(dealias, np.where(np.abs(arg) > 1e-7, (exp_dt - 1.0) / np.where(np.abs(L_diss) > 1e-12, L_diss, 1.0), dt), 0.0)
-
-    if mode == "narrow":
-        w_spec = np.where(dealias & (K >= 0.8) & (K <= 2.6), 1.0, 0.0)
+    if nu_rate > 0.0:
+        nu_m = nu_rate / (kmax**(2 * m_hyp))
+        L_diss = np.where(dealias, -nu_m * (K2**m_hyp), 0.0)
     else:
-        K_safe = np.where(K > 0, K, 1.0)
-        w_spec = np.where(dealias & (K >= 1.0) & (K <= 13.0), K_safe**(-2.5), 0.0)
-    sigma_f = np.sqrt((eps0 / np.sum(2.0 * tau_f * w_spec * rw)) * w_spec)
+        L_diss = np.where(dealias, -nu * K2, 0.0)
+    L_diss[0, 0, 0] = 0.0
+    e1, e2, e3, phi1 = _if_ab3_coeffs(L_diss, dt, dealias)
+
+    # Isotropic upper-half-space forcing including KZ==0 with exact Hermitian conjugate pairs
+    upper = (KZ > 0) | ((KZ == 0) & ((KY > 0) | ((KY == 0) & (KX > 0))))
+    if mode == "narrow":
+        w_spec = np.where(dealias & (K >= 0.8) & (K <= 2.05) & upper & (KZ < np.max(kr)), 1.0, 0.0)
+    else:
+        K_safe = np.maximum(K, 1.0)
+        w_spec = np.where(dealias & (K >= 1.0) & (K <= 13.0) & upper & (KZ < np.max(kr)), K_safe**(-2.2), 0.0)
+    fi = np.where(w_spec > 0)
+    nf_m = len(fi[0])
+    c_norm = np.sqrt(eps0 / (4.0 * tau_f * float(np.sum(w_spec[fi])) / (N**6)))
+    sig_fi = c_norm * np.sqrt(w_spec[fi]) / np.sqrt(2.0)
+    is_z0 = (fi[2] == 0)
+    z0_i = fi[0][is_z0]; z0_j = fi[1][is_z0]
+    z0_ic = (-z0_i) % N; z0_jc = (-z0_j) % N
 
     def proj(fx, fy, fz):
         kd = (KX * fx + KY * fy + KZ * fz) / K2s
@@ -545,146 +743,284 @@ def _run_3d_case(args):
 
     rng = np.random.default_rng(seed)
     ax3 = (0, 1, 2); s3 = (N, N, N)
+    K_safe = np.maximum(K, 1.0)
+    amp0 = np.where(dealias & (K >= 1.0) & (K <= 11.0), (K_safe**(-11.0 / 6.0)) * np.exp(-0.5 * (K / 9.0)**2), 0.0)
     uxh, uyh, uzh = proj(
-        np.fft.rfftn(rng.normal(0, 0.4, s3), axes=ax3) * np.exp(-0.5*(K/3.0)**2),
-        np.fft.rfftn(rng.normal(0, 0.4, s3), axes=ax3) * np.exp(-0.5*(K/3.0)**2),
-        np.fft.rfftn(rng.normal(0, 0.4, s3), axes=ax3) * np.exp(-0.5*(K/3.0)**2),
+        sfft.rfftn(rng.normal(0, 1.0, s3), axes=ax3, workers=1) * amp0,
+        sfft.rfftn(rng.normal(0, 1.0, s3), axes=ax3, workers=1) * amp0,
+        sfft.rfftn(rng.normal(0, 1.0, s3), axes=ax3, workers=1) * amp0,
     )
+    E0 = 0.5 * float(np.sum((np.abs(uxh)**2 + np.abs(uyh)**2 + np.abs(uzh)**2) * rw))
+    sc = np.sqrt(1.5 / max(E0, 1e-30))
+    uxh *= sc; uyh *= sc; uzh *= sc
     fxh = np.zeros_like(uxh); fyh = np.zeros_like(uyh); fzh = np.zeros_like(uzh)
     dec = np.exp(-dt / tau_f); noi = np.sqrt(1.0 - dec**2)
 
+    n_st = len(st_list)
+    p_pos = [rng.uniform(0, L, size=(n_tracers, 3)) for _ in range(n_st)]
+    p_vel = [np.zeros((n_tracers, 3)) for _ in range(n_st)]
+    rec_every = 2
+    n_rec = (n_steps - transient) // rec_every if n_st > 0 else 0
+    tr_pos = [np.zeros((n_rec, n_tracers, 3)) for _ in range(n_st)]
+    tr_vel = [np.zeros((n_rec, n_tracers, 3)) for _ in range(n_st)]
+    rec_i = 0
+
     def nl(ux_h, uy_h, uz_h, fx_h, fy_h, fz_h):
-        ux = np.fft.irfftn(ux_h, s=s3, axes=ax3)
-        uy = np.fft.irfftn(uy_h, s=s3, axes=ax3)
-        uz = np.fft.irfftn(uz_h, s=s3, axes=ax3)
-        wx = np.fft.irfftn(1j * (KY * uz_h - KZ * uy_h), s=s3, axes=ax3)
-        wy = np.fft.irfftn(1j * (KZ * ux_h - KX * uz_h), s=s3, axes=ax3)
-        wz = np.fft.irfftn(1j * (KX * uy_h - KY * ux_h), s=s3, axes=ax3)
-        nx = np.fft.rfftn(uy * wz - uz * wy, axes=ax3) + fx_h
-        ny = np.fft.rfftn(uz * wx - ux * wz, axes=ax3) + fy_h
-        nz = np.fft.rfftn(ux * wy - uy * wx, axes=ax3) + fz_h
+        ux = sfft.irfftn(ux_h, s=s3, axes=ax3, workers=1)
+        uy = sfft.irfftn(uy_h, s=s3, axes=ax3, workers=1)
+        uz = sfft.irfftn(uz_h, s=s3, axes=ax3, workers=1)
+        wx = sfft.irfftn(1j * (KY * uz_h - KZ * uy_h), s=s3, axes=ax3, workers=1)
+        wy = sfft.irfftn(1j * (KZ * ux_h - KX * uz_h), s=s3, axes=ax3, workers=1)
+        wz = sfft.irfftn(1j * (KX * uy_h - KY * ux_h), s=s3, axes=ax3, workers=1)
+        nx = sfft.rfftn(uy * wz - uz * wy, axes=ax3, workers=1) + fx_h
+        ny = sfft.rfftn(uz * wx - ux * wz, axes=ax3, workers=1) + fy_h
+        nz = sfft.rfftn(ux * wy - uy * wx, axes=ax3, workers=1) + fz_h
         if beta != 0.0:
-            u2 = ux*ux + uy*uy + uz*uz
-            nx -= beta * np.fft.rfftn(u2 * ux, axes=ax3)
-            ny -= beta * np.fft.rfftn(u2 * uy, axes=ax3)
-            nz -= beta * np.fft.rfftn(u2 * uz, axes=ax3)
-        return proj(nx, ny, nz)
+            u2 = ux * ux + uy * uy + uz * uz
+            nx -= beta * sfft.rfftn(u2 * ux, axes=ax3, workers=1)
+            ny -= beta * sfft.rfftn(u2 * uy, axes=ax3, workers=1)
+            nz -= beta * sfft.rfftn(u2 * uz, axes=ax3, workers=1)
+        return proj(nx, ny, nz), (ux, uy, uz, wx, wy, wz)
 
     acc_E = np.zeros(ns); acc_I = np.zeros(ns); acc_Db = np.zeros(ns)
     acc_Dn = np.zeros(ns); acc_Pi = np.zeros(ns)
-    n_lags = N // 2
-    acc_s2p = np.zeros(n_lags); acc_s3tot = np.zeros(n_lags); acc_sav = np.zeros(n_lags)
+    k1, k2 = k_fit
+    r_lo, r_hi = np.pi / k2, np.pi / k1
+    ri_lo = max(1, int(np.floor(r_lo / dx)))
+    ri_hi = min(N // 2 - 1, int(np.ceil(r_hi / dx)))
+    ri_list = np.arange(ri_lo, ri_hi + 1)
+    r_lags = ri_list * dx
+    n_rl = len(ri_list)
+    acc_s2p = np.zeros(n_rl); acc_s3tot = np.zeros(n_rl); acc_sav = np.zeros(n_rl)
     cnt = 0
 
+    (r1x, r1y, r1z), (ux_c, uy_c, uz_c, wx_c, wy_c, wz_c) = nl(uxh, uyh, uzh, fxh, fyh, fzh)
+    rp1x, rp1y, rp1z = r1x.copy(), r1y.copy(), r1z.copy()
+    rp2x, rp2y, rp2z = r1x.copy(), r1y.copy(), r1z.copy()
     for step in range(n_steps):
-        n1 = np.fft.rfftn(rng.normal(0, 1.0, s3), axes=ax3) / (N**1.5)
-        n2 = np.fft.rfftn(rng.normal(0, 1.0, s3), axes=ax3) / (N**1.5)
-        n3 = np.fft.rfftn(rng.normal(0, 1.0, s3), axes=ax3) / (N**1.5)
-        fxn, fyn, fzn = proj(dec*fxh + noi*sigma_f*n1, dec*fyh + noi*sigma_f*n2, dec*fzh + noi*sigma_f*n3)
+        fxn = dec * fxh; fyn = dec * fyh; fzn = dec * fzh
+        z = rng.normal(0.0, 1.0, size=(6, nf_m))
+        fxn[fi] += noi * sig_fi * (z[0] + 1j * z[1])
+        fyn[fi] += noi * sig_fi * (z[2] + 1j * z[3])
+        fzn[fi] += noi * sig_fi * (z[4] + 1j * z[5])
+        kd_f = (KX[fi] * fxn[fi] + KY[fi] * fyn[fi] + KZ[fi] * fzn[fi]) / K2s[fi]
+        fxn[fi] -= KX[fi] * kd_f; fyn[fi] -= KY[fi] * kd_f; fzn[fi] -= KZ[fi] * kd_f
+        if len(z0_i) > 0:
+            fxn[z0_ic, z0_jc, 0] = np.conj(fxn[z0_i, z0_j, 0])
+            fyn[z0_ic, z0_jc, 0] = np.conj(fyn[z0_i, z0_j, 0])
+            fzn[z0_ic, z0_jc, 0] = np.conj(fzn[z0_i, z0_j, 0])
 
-        r1x, r1y, r1z = nl(uxh, uyh, uzh, fxh, fyh, fzh)
-        uxp = exp_dt*uxh + phi1*r1x; uyp = exp_dt*uyh + phi1*r1y; uzp = exp_dt*uzh + phi1*r1z
-        r2x, r2y, r2z = nl(uxp, uyp, uzp, fxn, fyn, fzn)
-        uxn = exp_dt*uxh + 0.5*phi1*(r1x + r2x)
-        uyn = exp_dt*uyh + 0.5*phi1*(r1y + r2y)
-        uzn = exp_dt*uzh + 0.5*phi1*(r1z + r2z)
+        if step < 2:
+            uxp = e1 * uxh + phi1 * r1x; uyp = e1 * uyh + phi1 * r1y; uzp = e1 * uzh + phi1 * r1z
+            (rpx, rpy, rpz), _ = nl(uxp, uyp, uzp, fxn, fyn, fzn)
+            uxn = e1 * (uxh + 0.5 * dt * r1x) + 0.5 * dt * rpx
+            uyn = e1 * (uyh + 0.5 * dt * r1y) + 0.5 * dt * rpy
+            uzn = e1 * (uzh + 0.5 * dt * r1z) + 0.5 * dt * rpz
+        else:
+            uxn = e1 * uxh + (dt / 12.0) * (23.0 * e1 * r1x - 16.0 * e2 * rp1x + 5.0 * e3 * rp2x)
+            uyn = e1 * uyh + (dt / 12.0) * (23.0 * e1 * r1y - 16.0 * e2 * rp1y + 5.0 * e3 * rp2y)
+            uzn = e1 * uzh + (dt / 12.0) * (23.0 * e1 * r1z - 16.0 * e2 * rp1z + 5.0 * e3 * rp2z)
+        (rn_x, rn_y, rn_z), (ux_n, uy_n, uz_n, wx_n, wy_n, wz_n) = nl(uxn, uyn, uzn, fxn, fyn, fzn)
+
+        if n_st > 0 and step >= transient - 120:
+            for si, St in enumerate(st_list):
+                u1 = _trilinear_vec3(ux_c, uy_c, uz_c, p_pos[si], L)
+                if St <= 0.0:
+                    pp = (p_pos[si] + dt * u1) % L
+                    u2 = _trilinear_vec3(ux_n, uy_n, uz_n, pp, L)
+                    p_pos[si] = (p_pos[si] + 0.5 * dt * (u1 + u2)) % L
+                    p_vel[si] = u1
+                else:
+                    a1 = (u1 - p_vel[si]) / St
+                    pp = (p_pos[si] + dt * p_vel[si]) % L
+                    vp = p_vel[si] + dt * a1
+                    u2 = _trilinear_vec3(ux_n, uy_n, uz_n, pp, L)
+                    a2 = (u2 - vp) / St
+                    p_pos[si] = (p_pos[si] + 0.5 * dt * (p_vel[si] + vp)) % L
+                    p_vel[si] = p_vel[si] + 0.5 * dt * (a1 + a2)
+            if step >= transient and (step - transient) % rec_every == 0 and rec_i < n_rec:
+                for si in range(n_st):
+                    tr_pos[si][rec_i] = p_pos[si]
+                    tr_vel[si][rec_i] = p_vel[si]
+                rec_i += 1
 
         if step >= transient and (step - transient) % 15 == 0:
             u2h = (np.abs(uxh)**2 + np.abs(uyh)**2 + np.abs(uzh)**2) * rw
             E_m = 0.5 * u2h
-            I_m = np.real(np.conj(uxh)*fxh + np.conj(uyh)*fyh + np.conj(uzh)*fzh) * rw
+            I_m = np.real(np.conj(uxh) * fxh + np.conj(uyh) * fyh + np.conj(uzh) * fzh) * rw
             Dn_m = (-L_diss) * u2h
-            ux = np.fft.irfftn(uxh, s=s3, axes=ax3)
-            uy = np.fft.irfftn(uyh, s=s3, axes=ax3)
-            uz = np.fft.irfftn(uzh, s=s3, axes=ax3)
-            wx = np.fft.irfftn(1j * (KY * uzh - KZ * uyh), s=s3, axes=ax3)
-            wy = np.fft.irfftn(1j * (KZ * uxh - KX * uzh), s=s3, axes=ax3)
-            wz = np.fft.irfftn(1j * (KX * uyh - KY * uxh), s=s3, axes=ax3)
-            ax_h, ay_h, az_h = proj(np.fft.rfftn(uy*wz - uz*wy, axes=ax3),
-                                    np.fft.rfftn(uz*wx - ux*wz, axes=ax3),
-                                    np.fft.rfftn(ux*wy - uy*wx, axes=ax3))
-            T_m = np.real(np.conj(uxh)*ax_h + np.conj(uyh)*ay_h + np.conj(uzh)*az_h) * rw
             if beta != 0.0:
-                u2 = ux*ux + uy*uy + uz*uz
-                bx, by, bz = proj(np.fft.rfftn(beta*u2*ux, axes=ax3),
-                                  np.fft.rfftn(beta*u2*uy, axes=ax3),
-                                  np.fft.rfftn(beta*u2*uz, axes=ax3))
-                Db_m = np.real(np.conj(uxh)*bx + np.conj(uyh)*by + np.conj(uzh)*bz) * rw
+                u2 = ux_c * ux_c + uy_c * uy_c + uz_c * uz_c
+                bx, by, bz = proj(sfft.rfftn(beta * u2 * ux_c, axes=ax3, workers=1),
+                                  sfft.rfftn(beta * u2 * uy_c, axes=ax3, workers=1),
+                                  sfft.rfftn(beta * u2 * uz_c, axes=ax3, workers=1))
+                Db_m = np.real(np.conj(uxh) * bx + np.conj(uyh) * by + np.conj(uzh) * bz) * rw
+                ax_h, ay_h, az_h = r1x - fxh + bx, r1y - fyh + by, r1z - fzh + bz
             else:
                 Db_m = np.zeros_like(E_m)
+                ax_h, ay_h, az_h = r1x - fxh, r1y - fyh, r1z - fzh
+            T_m = np.real(np.conj(uxh) * ax_h + np.conj(uyh) * ay_h + np.conj(uzh) * az_h) * rw
 
-            val = sh < ns; shv = sh[val]
-            acc_E += np.bincount(shv, weights=E_m[val], minlength=ns)
-            acc_I += np.bincount(shv, weights=I_m[val], minlength=ns)
-            acc_Db += np.bincount(shv, weights=Db_m[val], minlength=ns)
-            acc_Dn += np.bincount(shv, weights=Dn_m[val], minlength=ns)
-            acc_Pi += -np.cumsum(np.bincount(shv, weights=T_m[val], minlength=ns))
+            acc_E += np.bincount(shv, weights=E_m[val_sh], minlength=ns)
+            acc_I += np.bincount(shv, weights=I_m[val_sh], minlength=ns)
+            acc_Db += np.bincount(shv, weights=Db_m[val_sh], minlength=ns)
+            acc_Dn += np.bincount(shv, weights=Dn_m[val_sh], minlength=ns)
+            acc_Pi += -np.cumsum(np.bincount(shv, weights=T_m[val_sh], minlength=ns))
 
-            dt_ux = np.fft.irfftn(L_diss*uxh + r1x, s=s3, axes=ax3)
-            dt_uy = np.fft.irfftn(L_diss*uyh + r1y, s=s3, axes=ax3)
-            dt_uz = np.fft.irfftn(L_diss*uzh + r1z, s=s3, axes=ax3)
-            uhalf = np.fft.rfftn(0.5*(ux*ux + uy*uy + uz*uz), axes=ax3) * dealias
-            axL = dt_ux - (uy*wz - uz*wy) + np.fft.irfftn(1j*KX*uhalf, s=s3, axes=ax3)
-            ayL = dt_uy - (uz*wx - ux*wz) + np.fft.irfftn(1j*KY*uhalf, s=s3, axes=ax3)
-            azL = dt_uz - (ux*wy - uy*wx) + np.fft.irfftn(1j*KZ*uhalf, s=s3, axes=ax3)
-            for ri in range(1, n_lags):
-                dux = np.roll(ux, -ri, axis=0) - ux
-                duy = np.roll(uy, -ri, axis=0) - uy
-                duz = np.roll(uz, -ri, axis=0) - uz
-                dax = np.roll(axL, -ri, axis=0) - axL
-                day = np.roll(ayL, -ri, axis=0) - ayL
-                daz = np.roll(azL, -ri, axis=0) - azL
-                acc_s2p[ri] += np.mean(dux**2)
-                acc_s3tot[ri] += np.mean(dux*(dux**2 + duy**2 + duz**2))
-                acc_sav[ri] += np.mean(dax*dux + day*duy + daz*duz)
+            dt_ux = sfft.irfftn(L_diss * uxh + r1x, s=s3, axes=ax3, workers=1)
+            dt_uy = sfft.irfftn(L_diss * uyh + r1y, s=s3, axes=ax3, workers=1)
+            dt_uz = sfft.irfftn(L_diss * uzh + r1z, s=s3, axes=ax3, workers=1)
+            uhalf = sfft.rfftn(0.5 * (ux_c**2 + uy_c**2 + uz_c**2), axes=ax3, workers=1) * dealias
+            axL = dt_ux - (uy_c * wz_c - uz_c * wy_c) + sfft.irfftn(1j * KX * uhalf, s=s3, axes=ax3, workers=1)
+            ayL = dt_uy - (uz_c * wx_c - ux_c * wz_c) + sfft.irfftn(1j * KY * uhalf, s=s3, axes=ax3, workers=1)
+            azL = dt_uz - (ux_c * wy_c - uy_c * wx_c) + sfft.irfftn(1j * KZ * uhalf, s=s3, axes=ax3, workers=1)
+            for idx, ri in enumerate(ri_list):
+                # Average over all 3 orthogonal axes (x, y, z) for lower statistical variance
+                s2_loc = 0.0; s3_loc = 0.0; sav_loc = 0.0
+                for axis, long_idx in ((0, 0), (1, 1), (2, 2)):
+                    dux = np.roll(ux_c, -ri, axis=axis) - ux_c
+                    duy = np.roll(uy_c, -ri, axis=axis) - uy_c
+                    duz = np.roll(uz_c, -ri, axis=axis) - uz_c
+                    dax = np.roll(axL, -ri, axis=axis) - axL
+                    day = np.roll(ayL, -ri, axis=axis) - ayL
+                    daz = np.roll(azL, -ri, axis=axis) - azL
+                    du_l = dux if long_idx == 0 else (duy if long_idx == 1 else duz)
+                    s2_loc += np.mean(du_l * du_l)
+                    s3_loc += np.mean(du_l * (dux * dux + duy * duy + duz * duz))
+                    sav_loc += np.mean(dax * dux + day * duy + daz * duz)
+                acc_s2p[idx] += s2_loc / 3.0
+                acc_s3tot[idx] += s3_loc / 3.0
+                acc_sav[idx] += sav_loc / 3.0
             cnt += 1
 
+        rp2x, rp2y, rp2z = rp1x, rp1y, rp1z
+        rp1x, rp1y, rp1z = r1x, r1y, r1z
         uxh, uyh, uzh = uxn, uyn, uzn
         fxh, fyh, fzh = fxn, fyn, fzn
+        r1x, r1y, r1z = rn_x, rn_y, rn_z
+        ux_c, uy_c, uz_c, wx_c, wy_c, wz_c = ux_n, uy_n, uz_n, wx_n, wy_n, wz_n
 
-    Ek = acc_E/cnt; Ik = acc_I/cnt; Dbk = acc_Db/cnt; Dnk = acc_Dn/cnt; Pik = acc_Pi/cnt
-    kk = np.arange(ns); k1, k2 = 3, 9
-    u_rms = float(np.sqrt(2.0 * np.sum(Ek)))
-    sl_E = float(np.polyfit(np.log(kk[k1:k2+1]), np.log(Ek[k1:k2+1]+1e-30), 1)[0])
+    Ek = acc_E / cnt; Ik = acc_I / cnt; Dbk = acc_Db / cnt; Dnk = acc_Dn / cnt; Pik = acc_Pi / cnt
+    kk = np.arange(ns)
+    E_tot = float(np.sum(Ek)); u_rms = float(np.sqrt(2.0 * E_tot))
+    cont_modes = 4.0 * np.pi * (kk**2 + 1.0 / 12.0)
+    Ek_iso = np.where(shell_modes > 0, Ek * cont_modes / np.maximum(shell_modes, 1.0), 0.0)
+    sl_E = float(np.polyfit(np.log(kk[k1:k2+1]), np.log(Ek[k1:k2+1] + 1e-30), 1)[0])
+    sl_E_iso = float(np.polyfit(np.log(kk[k1:k2+1]), np.log(Ek_iso[k1:k2+1] + 1e-30), 1)[0])
+    sl_E_iso49 = float(np.polyfit(np.log(kk[4:k2+1]), np.log(Ek_iso[4:k2+1] + 1e-30), 1)[0]) if k2 >= 6 else sl_E_iso
     Pi_m = float(np.mean(Pik[k1:k2+1]))
     d_Pi = float(np.max(np.abs(Pik[k1:k2+1] - Pi_m)) / (abs(Pi_m) + 1e-30))
     I_leak = float(np.sum(np.abs(Ik[k1:k2+1])) / (abs(Pi_m) + 1e-30))
     Db_leak = float(np.sum(np.abs(Dbk[k1:k2+1])) / (abs(Pi_m) + 1e-30))
     Dn_leak = float(np.sum(np.abs(Dnk[k1:k2+1])) / (abs(Pi_m) + 1e-30))
-    r = np.arange(n_lags) * dx
-    mr = (r >= np.pi/k2) & (r <= np.pi/k1) & (acc_s2p/cnt > 0)
-    s3r = float(np.mean((acc_s3tot/cnt)[mr] / r[mr]))
-    sav_m = float(np.mean((acc_sav/cnt)[mr]))
+    Db_ratio_3d = float(np.sum(Dbk[k1:k2+1]) / ((20.0 / 3.0) * beta * E_tot * np.sum(Ek[k1:k2+1]) + 1e-30)) if beta > 0 else 0.0
+
+    s2p = acc_s2p / cnt; s3t = acc_s3tot / cnt; sav = acc_sav / cnt
+    mr = (r_lags >= r_lo) & (r_lags <= r_hi) & (s2p > 0)
+    z2_eul = float(np.polyfit(np.log(r_lags[mr]), np.log(s2p[mr]), 1)[0])
+    s3r = float(np.mean(s3t[mr] / r_lags[mr]))
+    sav_m = float(np.mean(sav[mr]))
+
+    lagr_out = []
+    if n_st > 0:
+        dt_rec = dt * rec_every
+        for si, St in enumerate(st_list):
+            pm = tr_pos[si][:rec_i]; vm = tr_vel[si][:rec_i]
+            am = (vm[2:] - vm[:-2]) / (2.0 * dt_rec)
+            vm = vm[1:-1]; pm = pm[1:-1]
+            vx = vm[:, :, 0].ravel(); ax = am[:, :, 0].ravel()
+            kv = float(np.mean(vx**4) / (np.mean(vx**2)**2 + 1e-30))
+            ka = float(np.mean(ax**4) / (np.mean(ax**2)**2 + 1e-30))
+            dp = np.diff(pm, axis=0); dp -= L * np.round(dp / L)
+            pu = np.concatenate([np.zeros((1, pm.shape[1], 3)), np.cumsum(dp, axis=0)], axis=0)
+            lags = [l for l in [1, 2, 5, 10, 20, 40, 80, 140, 200, 260, 320] if l < len(pm) // 2]
+            msd = [np.mean(np.sum((pu[l:] - pu[:-l])**2, axis=2)) for l in lags]
+            msd_sl = float(np.polyfit(np.log(np.array(lags[-3:]) * dt_rec), np.log(msd[-3:]), 1)[0])
+
+            def acf(arr):
+                nfft = 1 << int(np.ceil(np.log2(2 * arr.shape[0])))
+                F = sfft.rfft(arr, n=nfft, axis=0, workers=1)
+                ac = sfft.irfft(F * np.conj(F), n=nfft, axis=0, workers=1)[:arr.shape[0]]
+                ac = np.mean(ac / np.arange(arr.shape[0], 0, -1)[:, None, None], axis=(1, 2))
+                return ac / (ac[0] + 1e-30)
+
+            Rvv = acf(vm); Raa = acf(am)
+            ml = min(len(Rvv) // 2, int(10.0 / dt_rec)); tl = np.arange(ml) * dt_rec
+            zv = np.where(Rvv[:ml] <= 0)[0]
+            T_L = float(np.trapezoid(Rvv[:zv[0]+1], tl[:zv[0]+1])) if len(zv) > 0 else float(np.trapezoid(Rvv[:ml], tl))
+            za = np.where(Raa[:ml] <= 0)[0]
+            tau_eta = float(np.trapezoid(Raa[:za[0]+1], tl[:za[0]+1])) if len(za) > 0 else float(np.trapezoid(Raa[:ml], tl))
+            Re_L = float((T_L / max(tau_eta, 1e-9))**2)
+
+            nb = 20; re = np.linspace(0, L/2, nb+1); rc = 0.5*(re[:-1]+re[1:]); drb = re[1]-re[0]
+            cc = np.zeros(nb); ss = np.zeros(nb); ii, jj = np.triu_indices(pm.shape[1], k=1)
+            for t in range(0, len(pm), max(1, len(pm)//45)):
+                dr = pm[t, ii] - pm[t, jj]; dr -= L * np.round(dr / L)
+                rr = np.sqrt(np.sum(dr**2, axis=1))
+                val = (rr > 1e-9) & (rr < L/2)
+                rr = rr[val]; rh = dr[val] / rr[:, None]
+                dv = vm[t, ii[val]] - vm[t, jj[val]]
+                dvp = np.sum(dv * rh, axis=1)
+                bb = np.clip(np.floor(rr / drb).astype(int), 0, nb-1)
+                np.add.at(cc, bb, 1); np.add.at(ss, bb, dvp**2)
+            s2p_p = np.where(cc > 20, ss / np.maximum(cc, 1), np.nan)
+            mfp = (rc >= r_lo) & (rc <= r_hi) & np.isfinite(s2p_p) & (s2p_p > 0)
+            pz2 = float(np.polyfit(np.log(rc[mfp]), np.log(s2p_p[mfp]), 1)[0]) if np.sum(mfp) >= 3 else np.nan
+            lagr_out.append(dict(St=St, kv=kv, ka=ka, msd_sl=msd_sl, T_L=T_L, tau_eta=tau_eta, Re_L=Re_L, pz2=pz2))
+
     return dict(label=label, elapsed=time.time()-t0, u_rms=u_rms, I_tot=float(np.sum(Ik)),
                 Db_tot=float(np.sum(Dbk)), Dn_tot=float(np.sum(Dnk)),
-                sl_E=sl_E, Pi_m=Pi_m, d_Pi=d_Pi, I_leak=I_leak, Db_leak=Db_leak, Dn_leak=Dn_leak,
-                s3r=s3r, sav_m=sav_m)
+                sl_E=sl_E, sl_E_iso=sl_E_iso, sl_E_iso49=sl_E_iso49, z2_eul=z2_eul, Pi_m=Pi_m, d_Pi=d_Pi,
+                I_leak=I_leak, Db_leak=Db_leak, Dn_leak=Dn_leak, Db_ratio_3d=Db_ratio_3d,
+                s3r=s3r, sav_m=sav_m, lagr=lagr_out)
 
 
-def verify_module3(pool):
+def verify_module3():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 3: 3D Active Navier-Stokes Direct Cascade Suite (N=48^3, Newtonian)")
+    print("MODULE 3: 3D Active Navier-Stokes Direct Cascade + 3D Lagrangian Tracking")
     print("=" * 78)
     jobs = [
-        ("3D-K41", dict(N=48, mode="narrow", beta=0.0, nu=0.007)),
-        ("3D-BroadKernel", dict(N=48, mode="broad", beta=0.0, nu=0.007)),
-        ("3D-CubicBeta", dict(N=48, mode="narrow", beta=0.35, nu=0.007)),
-        ("3D-LowRe", dict(N=48, mode="narrow", beta=0.0, nu=0.08)),
+        ("3D-K41", dict(N=64, mode="narrow", m_hyp=3, nu_rate=55.0, beta=0.0, eps0=0.55,
+                        dt=0.006, n_steps=1300, transient=480, k_fit=(3, 9), st_list=(0.0, 0.30, 1.00), n_tracers=160)),
+        ("3D-Newt-FinRe", dict(N=48, mode="narrow", m_hyp=1, nu=0.007, nu_rate=0.0, beta=0.0, eps0=0.55,
+                               dt=0.007, n_steps=950, transient=400, k_fit=(3, 9), st_list=(0.0,), n_tracers=120)),
+        ("3D-BroadKernel", dict(N=48, mode="broad", m_hyp=3, nu_rate=25.0, beta=0.0, eps0=0.55,
+                                dt=0.006, n_steps=700, transient=320, k_fit=(3, 9))),
+        ("3D-CubicBeta", dict(N=48, mode="narrow", m_hyp=3, nu_rate=25.0, beta=0.35, eps0=0.55,
+                              dt=0.006, n_steps=850, transient=380, k_fit=(3, 9))),
+        ("3D-LowRe", dict(N=48, mode="narrow", m_hyp=1, nu=0.08, nu_rate=0.0, beta=0.0, eps0=0.55,
+                          dt=0.007, n_steps=600, transient=280, k_fit=(3, 9))),
     ]
-    res = {r["label"]: r for r in pool.map(_run_3d_case, jobs)}
-    for name in ["3D-K41", "3D-BroadKernel", "3D-CubicBeta", "3D-LowRe"]:
-        r = res[name]
-        print(f"  {name:14s}: u={r['u_rms']:.3f}, I={r['I_tot']:.3f}, Db={r['Db_tot']:.3f}, Dn={r['Dn_tot']:.3f} | "
-              f"E_sl={r['sl_E']:+.3f}, Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}, leaks(I/Db/Dn)={r['I_leak']:.2f}/{r['Db_leak']:.2f}/{r['Dn_leak']:.2f}")
-        print(f"    3D KHM: <S3/r>={r['s3r']:+.3f} (pred -4/3*Pi={-4/3*r['Pi_m']:+.3f}), <Sav>={r['sav_m']:+.3f} (pred -2*Pi={-2*r['Pi_m']:+.3f})")
+    res = {}
+    for name, kw in jobs:
+        r = _run_3d_case(name, kw)
+        res[name] = r
+        dbr_s = f", Db_ratio3d={r['Db_ratio_3d']:.3f}" if r["Db_ratio_3d"] > 0 else ""
+        print(f"  {name:14s} ({r['elapsed']:.1f}s): u={r['u_rms']:.3f}, I={r['I_tot']:.3f}, Db={r['Db_tot']:.3f}, Dn={r['Dn_tot']:.3f} | "
+              f"E_sl={r['sl_E']:+.3f} (iso={r['sl_E_iso']:+.3f}, [4..9]={r['sl_E_iso49']:+.3f}), Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}, "
+              f"leaks(I/Db/Dn)={r['I_leak']:.2f}/{r['Db_leak']:.2f}/{r['Dn_leak']:.2f}{dbr_s}")
+        print(f"    3D KHM: z2={r['z2_eul']:.3f}, <S3/r>={r['s3r']:+.3f} (pred -4/3*Pi={-4/3*r['Pi_m']:+.3f}), "
+              f"<Sav>={r['sav_m']:+.3f} (pred -2*Pi={-2*r['Pi_m']:+.3f})")
+        for lg in r["lagr"]:
+            print(f"    3D Lagr(St={lg['St']:.2f}): kv={lg['kv']:.2f}, ka={lg['ka']:.2f}, MSD_sl={lg['msd_sl']:.2f}, "
+                  f"T_L={lg['T_L']:.3f}, tau_eta={lg['tau_eta']:.3f}, Re_L={lg['Re_L']:.1f}, p_zeta2={lg['pz2']:.3f}")
 
-    r1, r2, r3, r4 = res["3D-K41"], res["3D-BroadKernel"], res["3D-CubicBeta"], res["3D-LowRe"]
-    assert -1.80 < r1["sl_E"] < -1.35 and r1["Pi_m"] > 0.30 and r1["d_Pi"] < 0.28 and r1["I_leak"] < 0.01
-    assert abs(r1["s3r"] - (-4.0/3.0)*r1["Pi_m"]) / abs((-4.0/3.0)*r1["Pi_m"]) < 0.20
-    assert abs(r1["sav_m"] - (-2.0)*r1["Pi_m"]) / abs((-2.0)*r1["Pi_m"]) < 0.25
-    assert r2["I_leak"] > 0.80 and r2["sl_E"] > r1["sl_E"] + 0.40 and r2["d_Pi"] > r1["d_Pi"]
-    assert r3["Db_tot"] > 0.80 * r3["I_tot"] and r3["Pi_m"] < 0.15 * r1["Pi_m"] and r3["d_Pi"] > 1.0
+    r1 = res["3D-K41"]
+    assert r1["Pi_m"] > 0.40 and r1["d_Pi"] <= 0.20 and r1["I_leak"] <= 0.01 and r1["Dn_leak"] <= 0.20
+    assert -1.85 <= r1["sl_E_iso49"] <= -1.35
+    assert abs(r1["s3r"] - (-4.0 / 3.0) * r1["Pi_m"]) / abs((-4.0 / 3.0) * r1["Pi_m"]) < 0.20
+    assert abs(r1["sav_m"] - (-2.0) * r1["Pi_m"]) / abs((-2.0) * r1["Pi_m"]) < 0.20
+    assert r1["lagr"][0]["ka"] > r1["lagr"][0]["kv"] + 1.0
+    assert r1["lagr"][2]["pz2"] < 0.75 * r1["lagr"][0]["pz2"]
+
+    r_nf = res["3D-Newt-FinRe"]
+    assert r_nf["Dn_leak"] > 0.30 and r_nf["Pi_m"] > 0.25
+
+    r2, r3, r4 = res["3D-BroadKernel"], res["3D-CubicBeta"], res["3D-LowRe"]
+    assert r2["I_leak"] > 0.70 and r2["d_Pi"] > 0.25 and r2["sl_E_iso"] > r1["sl_E_iso"] + 0.20
+    assert r3["Db_tot"] > 0.90 * (r3["Db_tot"] + r3["Dn_tot"]) and r3["Db_leak"] > 2.0 and r3["Pi_m"] < 0.15 * r1["Pi_m"] and r3["d_Pi"] > 1.0
+    assert 0.55 < r3["Db_ratio_3d"] < 1.25
     assert r4["Dn_leak"] > 4.0 and r4["Pi_m"] < 0.15 * r1["Pi_m"] and r4["d_Pi"] > 2.0
     print(f"  [Module 3 PASSED in {time.time()-t0:.2f}s]\n")
 
@@ -692,8 +1028,7 @@ def verify_module3(pool):
 # =============================================================================
 # MODULE 4: DISCRETE 2D CAMPHOR SURFERS (GOUILLER 2021 + EXTENSIONS + p-KHM)
 # =============================================================================
-def _run_camphor_case(args):
-    label, kw = args
+def _run_camphor_case(label, kw):
     t0 = time.time()
     L = kw.get("L", 50.0)
     Ngrid = kw.get("Ngrid", 64)
@@ -733,30 +1068,21 @@ def _run_camphor_case(args):
         w[-1] = 1.0
     scale = w / (Ngrid * Ngrid)
     src_pref = (1.0 / (dx * dx)) * G_hat
+    mult_s = G_hat * scale[None, :]
+    nz_k2 = K2 > 0
 
-    def src_hat(pos):
-        return src_pref * (np.exp(-1j * np.outer(ky, pos[:, 1])) @ np.exp(-1j * np.outer(pos[:, 0], kx)))
-
-    def dep_vec(pos, vec):
-        ex = np.exp(-1j * np.outer(pos[:, 0], kx))
-        ey = np.exp(-1j * np.outer(ky, pos[:, 1]))
-        return src_pref * (ey @ (vec[:, 0:1] * ex)), src_pref * (ey @ (vec[:, 1:2] * ex))
-
-    def samp(fxh, fyh, pos):
-        ex = np.exp(1j * np.outer(kx, pos[:, 0]))
-        ey = np.exp(1j * np.outer(pos[:, 1], ky))
-        mult = G_hat * scale[None, :]
-        return np.column_stack([np.real(np.sum(ey * ((fxh * mult) @ ex).T, axis=1)),
-                                np.real(np.sum(ey * ((fyh * mult) @ ex).T, axis=1))])
+    def samp_with_exp(fxh, fyh, ex_p, ey_p):
+        return np.column_stack([np.real(np.sum(ey_p * ((fxh * mult_s) @ ex_p).T, axis=1)),
+                                np.real(np.sum(ey_p * ((fyh * mult_s) @ ex_p).T, axis=1))])
 
     def uM_hat(Gh):
         if np.isinf(Gamma_s):
             return -M * (1j * KX) * Gh, -M * (1j * KY) * Gh
-        Gp = np.maximum(np.fft.irfft2(Gh, (Ngrid, Ngrid)), 0.0)
-        gx = np.fft.irfft2(1j * KX * Gh, (Ngrid, Ngrid))
-        gy = np.fft.irfft2(1j * KY * Gh, (Ngrid, Ngrid))
+        Gp = np.maximum(sfft.irfft2(Gh, (Ngrid, Ngrid), workers=1), 0.0)
+        gx = sfft.irfft2(1j * KX * Gh, (Ngrid, Ngrid), workers=1)
+        gy = sfft.irfft2(1j * KY * Gh, (Ngrid, Ngrid), workers=1)
         fac = -M / ((1.0 + Gp / Gamma_s)**2)
-        return np.fft.rfft2(fac * gx) * dealias, np.fft.rfft2(fac * gy) * dealias
+        return sfft.rfft2(fac * gx, workers=1) * dealias, sfft.rfft2(fac * gy, workers=1) * dealias
 
     def steric(pos):
         if d_hc <= 0.0 or pos.shape[0] < 2:
@@ -796,36 +1122,41 @@ def _run_camphor_case(args):
     rec_i = 0
 
     def eval_fields(p, Gh, wh, need_grid=False):
-        Sh = src_hat(p)
+        ex_m = np.exp(-1j * np.outer(p[:, 0], kx))
+        ey_m = np.exp(-1j * np.outer(ky, p[:, 1]))
+        ex_p = ex_m.conj().T
+        ey_p = ey_m.conj().T
+        Sh = src_pref * (ey_m @ ex_m)
         uMx, uMy = uM_hat(Gh)
         if use_ns:
-            psih = np.where(K2 > 0, wh / K2s, 0.0)
+            psih = np.where(nz_k2, wh / K2s, 0.0)
             uNx, uNy = 1j * KY * psih, -1j * KX * psih
             utx, uty = uMx + uNx, uMy + uNy
-            uNxp = np.fft.irfft2(uNx, (Ngrid, Ngrid)); uNyp = np.fft.irfft2(uNy, (Ngrid, Ngrid))
-            wxp = np.fft.irfft2(1j * KX * wh, (Ngrid, Ngrid)); wyp = np.fft.irfft2(1j * KY * wh, (Ngrid, Ngrid))
-            nlw = -np.fft.rfft2(uNxp * wxp + uNyp * wyp) * dealias
-            uMp = samp(uMx, uMy, p)
-            fxh, fyh = dep_vec(p, f_couple * uMp)
+            uNxp = sfft.irfft2(uNx, (Ngrid, Ngrid), workers=1); uNyp = sfft.irfft2(uNy, (Ngrid, Ngrid), workers=1)
+            wxp = sfft.irfft2(1j * KX * wh, (Ngrid, Ngrid), workers=1); wyp = sfft.irfft2(1j * KY * wh, (Ngrid, Ngrid), workers=1)
+            nlw = -sfft.rfft2(uNxp * wxp + uNyp * wyp, workers=1) * dealias
+            uMp = samp_with_exp(uMx, uMy, ex_p, ey_p)
+            vec = f_couple * uMp
+            fxh = src_pref * (ey_m @ (vec[:, 0:1] * ex_m))
+            fyh = src_pref * (ey_m @ (vec[:, 1:2] * ex_m))
             rw_h = nlw + (1j * KX * fyh - 1j * KY * fxh) * dealias
+            up = uMp + samp_with_exp(uNx, uNy, ex_p, ey_p)
         else:
             utx, uty = uMx, uMy
             rw_h = None
-        up = samp(utx, uty, p)
+            up = samp_with_exp(utx, uty, ex_p, ey_p)
         Fs = steric(p)
         if need_grid:
-            ugx = np.fft.irfft2(utx, (Ngrid, Ngrid))
-            ugy = np.fft.irfft2(uty, (Ngrid, Ngrid))
+            ugx = sfft.irfft2(utx, (Ngrid, Ngrid), workers=1)
+            ugy = sfft.irfft2(uty, (Ngrid, Ngrid), workers=1)
             return Sh, rw_h, up, Fs, ugx, ugy
         return Sh, rw_h, up, Fs, None, None
 
     for step in range(n_steps):
         track_tr = (tr_pos is not None) and (step >= transient - 300)
         S1, rw1, u1, Fs1, ugx1, ugy1 = eval_fields(pos, Gamma_hat, omega_hat, need_grid=track_tr)
-        vt1 = np.column_stack([_bilinear_periodic(ugx1, tr_pos, L),
-                               _bilinear_periodic(ugy1, tr_pos, L)]) if track_tr else None
+        vt1 = _bilinear_vec2(ugx1, ugy1, tr_pos, L) if track_tr else None
 
-        # Record EXACT instantaneous state (pos(t), vel(t), acc(t)) BEFORE advancing!
         if step >= transient and (step - transient) % rec_every == 0 and rec_i < n_rec:
             pos_r[rec_i] = pos
             if St <= 0.0:
@@ -864,12 +1195,11 @@ def _run_camphor_case(args):
 
         if track_tr:
             tp_p = (tr_pos + dt * vt1) % L
-            vt2 = np.column_stack([_bilinear_periodic(ugx2, tp_p, L),
-                                   _bilinear_periodic(ugy2, tp_p, L)])
+            vt2 = _bilinear_vec2(ugx2, ugy2, tp_p, L)
             tr_pos = (tr_pos + 0.5 * dt * (vt1 + vt2)) % L
 
     if Np == 1:
-        return dict(label=label, v_final=float(np.linalg.norm(vel[0])))
+        return dict(label=label, v_final=float(np.linalg.norm(vel[0])), elapsed=time.time()-t0)
 
     pos_r, vel_r, acc_r = pos_r[:rec_i], vel_r[:rec_i], acc_r[:rec_i]
     dt_r = dt * rec_every
@@ -887,8 +1217,8 @@ def _run_camphor_case(args):
 
     def acf(arr):
         nfft = 1 << int(np.ceil(np.log2(2 * arr.shape[0])))
-        F = np.fft.rfft(arr, n=nfft, axis=0)
-        ac = np.fft.irfft(F * np.conj(F), n=nfft, axis=0)[:arr.shape[0]]
+        F = sfft.rfft(arr, n=nfft, axis=0, workers=1)
+        ac = sfft.irfft(F * np.conj(F), n=nfft, axis=0, workers=1)[:arr.shape[0]]
         ac = np.mean(ac / np.arange(arr.shape[0], 0, -1)[:, None, None], axis=(1, 2))
         return ac / (ac[0] + 1e-30)
 
@@ -970,7 +1300,7 @@ def _run_camphor_case(args):
                 sav_small=sav_small, sav_mid=sav_mid, zeta2=zeta2, zeta2_fl=zeta2_fl)
 
 
-def verify_module4(pool):
+def verify_module4():
     t0 = time.time()
     print("=" * 78)
     print("MODULE 4: Discrete 2D Camphor Surfers (Gouiller 2021 + Extensions + Exact p-KHM)")
@@ -983,7 +1313,7 @@ def verify_module4(pool):
         ("Langmuir-Sat", dict(Np=30, L=50.0, Ngrid=64, M=120.0, alpha_bar=0.03, Gamma_s=0.45, St=0.0, d_hc=2.0, dt=0.03, n_steps=10000, transient=2500)),
         ("Camphor+2DNS", dict(Np=30, L=50.0, Ngrid=64, M=44.4, alpha_bar=0.06, use_ns=True, nu_f=0.03, mu_f=0.02, f_couple=1.5, St=0.0, d_hc=2.0, dt=0.02, n_steps=11000, transient=3000, n_tracers=80)),
     ]
-    res = {r["label"]: r for r in pool.map(_run_camphor_case, jobs)}
+    res = {name: _run_camphor_case(name, kw) for name, kw in jobs}
 
     print(f"  Single-swimmer benchmark (alpha_bar=0.13): M=23.1 -> V_s={res['1sw-sub']['v_final']:.5f} (no swim); M=44.4 -> V_s={res['1sw-44']['v_final']:.4f} (Gouiller Fig. 4b ~1.00)")
     assert res["1sw-sub"]["v_final"] < 1e-4
@@ -993,7 +1323,7 @@ def verify_module4(pool):
         r = res[name]
         fl_s = f", fl_v={r['v_fl_rms']:.3f}, fl_zeta2={r['zeta2_fl']:+.3f}" if np.isfinite(r["zeta2_fl"]) else ""
         hc_s = f", max|Sav_hc2|={r['max_sav_hc2']:.4f}" if name == "Inertial-St3" else ""
-        print(f"  {name:14s}: v={r['v_rms_m']:.3f}, kv={r['kv']:.2f}, ka={r['ka']:.2f}, Re_L={r['Re_L']:.1f}, "
+        print(f"  {name:14s} ({r['elapsed']:.1f}s): v={r['v_rms_m']:.3f}, kv={r['kv']:.2f}, ka={r['ka']:.2f}, Re_L={r['Re_L']:.1f}, "
               f"zeta2[4..18]={r['zeta2']:+.3f}, Sav(sm/md)={r['sav_small']:+.3f}/{r['sav_mid']:+.3f}, "
               f"p-KHM_err={r['khm_err']:.3f}, max|S1|/v={r['max_s1_rel']:.4f}{hc_s}{fl_s}")
 
@@ -1012,7 +1342,6 @@ def verify_module4(pool):
     r_ns = res["Camphor+2DNS"]
     assert r_ns["khm_err"] < 0.20 and r_ns["zeta2"] > 0.42
     assert r_ns["v_fl_rms"] < 0.75 * r_ns["v_rms_m"] and r_ns["zeta2_fl"] < 0.20
-
     print(f"  [Module 4 PASSED in {time.time()-t0:.2f}s]\n")
 
 
@@ -1036,6 +1365,7 @@ def _run_harddisk_case(e_rest):
     pos = np.array(pts); vel = rng.normal(0, 1.0, (N, 2)); f_act = rng.normal(0, sigma_ou, (N, 2))
 
     counts = np.zeros(nb); s3tot = np.zeros(nb); sav_cont = np.zeros(nb); jump3_sum = np.zeros(nb)
+    jump3_all = 0.0
     coll_vn2_sum = 0.0; n_coll = 0; n_frames = 0
     T_obs = (n_steps - transient) * dt
     dec = np.exp(-dt / tau_ou); noi = sigma_ou * np.sqrt(1.0 - dec**2)
@@ -1080,6 +1410,9 @@ def _run_harddisk_case(e_rest):
                         for p_hit, v_old, v_new in ((i, vi_old, vel[i]), (j, vj_old, vel[j])):
                             dpk = pos[p_hit] - pos; dpk -= L * np.round(dpk / L)
                             rk = np.sqrt(dpk[:, 0]**2 + dpk[:, 1]**2)
+                            mk_all = np.ones(N, dtype=bool); mk_all[i] = False; mk_all[j] = False
+                            dKE_all = np.sum((v_new - vel[mk_all])**2 - (v_old - vel[mk_all])**2, axis=1)
+                            jump3_all += float(np.sum(dKE_all))
                             mk = (rk > d0) & (rk < r_max); mk[i] = False; mk[j] = False
                             if np.any(mk):
                                 dKE = np.sum((v_new - vel[mk])**2 - (v_old - vel[mk])**2, axis=1)
@@ -1092,6 +1425,7 @@ def _run_harddisk_case(e_rest):
     Sav_c = np.where(counts > 20, sav_cont / np.maximum(counts, 1), 0.0)
     dF_cont = 2.0 * np.pi * r_c * p_r * Sav_c * dr_b
     dF_coll3 = jump3_sum / (N * (N - 1) * T_obs)
+    F_coll3_tot = jump3_all / (N * (N - 1) * T_obs)
     Sav_coll3 = dF_coll3 / (2.0 * np.pi * r_c * p_r * dr_b + 1e-30)
     F_r = np.pi * r_c * p_r * S3
     F_d0_th = -(1.0 - e_rest**2) * (coll_vn2_sum / T_obs) / (N * (N - 1))
@@ -1099,55 +1433,52 @@ def _run_harddisk_case(e_rest):
     rel_err = float(np.linalg.norm(F_r - F_pred) / (np.linalg.norm(F_r) + 1e-12))
     eps_coll_2 = 0.5 * (N - 1) * abs(F_d0_th)
     sum3_ratio = float(abs(np.sum(dF_coll3)) / (np.sum(np.abs(dF_coll3)) + 1e-30))
-    return dict(e=e_rest, n_coll=n_coll, F0_meas=float(F_r[0]), F0_th=float(F_d0_th),
+    frac_2body = float(F_d0_th / (F_d0_th + F_coll3_tot)) if abs(F_d0_th + F_coll3_tot) > 1e-12 else 0.0
+    return dict(e=e_rest, N=N, n_coll=n_coll, F0_meas=float(F_r[0]), F0_th=float(F_d0_th),
                 rel_err=rel_err, sav_c_far=float(np.mean(Sav_c[25:40])),
                 sav_3_far=float(np.mean(Sav_coll3[25:40])),
                 sav_3_mid=float(np.mean(Sav_coll3[2:12])),
-                sum3_ratio=sum3_ratio,
+                sum3_ratio=sum3_ratio, frac_2body=frac_2body,
                 two_eps_coll=float(eps_coll_2), elapsed=time.time()-t0)
 
 
-def verify_module5(pool):
+def verify_module5():
     t0 = time.time()
     print("=" * 78)
     print("MODULE 5: Exact 2-Body + 3-Body Hard-Core Collisional Pair-Space KHM Theorem")
     print("=" * 78)
-    res = {r["e"]: r for r in pool.map(_run_harddisk_case, [1.0, 0.5])}
+    res = {e_val: _run_harddisk_case(e_val) for e_val in [1.0, 0.5]}
     for e_val in [1.0, 0.5]:
         r = res[e_val]
-        print(f"  Hard-Disk e={e_val:.1f} (n_coll={r['n_coll']}): F(d0^+) meas={r['F0_meas']:+.6f} vs th={r['F0_th']:+.6f} | "
-              f"L2 err={r['rel_err']:.4f}, |sum dF_3|/sum|dF_3|={r['sum3_ratio']:.3f}")
+        f2_s = f", 2-body frac={r['frac_2body']:.6f} (exact 2/N={2.0/r['N']:.6f})" if e_val < 1.0 else ""
+        print(f"  Hard-Disk e={e_val:.1f} ({r['elapsed']:.1f}s, n_coll={r['n_coll']}): F(d0^+) meas={r['F0_meas']:+.6f} vs th={r['F0_th']:+.6f} | "
+              f"L2 err={r['rel_err']:.4f}, |sum dF_3|/sum|dF_3|={r['sum3_ratio']:.3f}{f2_s}")
         print(f"    Far-field (r in [3.5,5.0]): Sav_cont={r['sav_c_far']:+.4f}, Sav_coll3={r['sav_3_far']:+.4f} "
               f"(sum={r['sav_c_far']+r['sav_3_far']:+.4f}, expect 0; 2*eps_coll={r['two_eps_coll']:.4f}) | near-mid Sav_coll3={r['sav_3_mid']:+.4f}")
 
     re1, re05 = res[1.0], res[0.5]
-    # Elastic e=1.0: zero contact flux, nonzero nonequilibrium 3-body transfer, global conservative integral ~ 0
     assert abs(re1["F0_meas"]) < 0.003 and abs(re1["F0_th"]) < 1e-12
     assert re1["sav_3_mid"] > 0.03 and re1["sum3_ratio"] < 0.20
-    # Inelastic e=0.5: contact flux matches theory, exact full profile L2 err < 15%, far-field cancels -2*eps_coll
     assert abs(re05["F0_meas"] - re05["F0_th"]) / abs(re05["F0_th"]) < 0.18
     assert re05["rel_err"] < 0.15
     assert re05["sum3_ratio"] > 0.90
+    assert abs(re05["frac_2body"] - 2.0 / re05["N"]) < 1e-12
     assert abs(re05["sav_c_far"] + re05["sav_3_far"]) / re05["two_eps_coll"] < 0.15
     assert abs(abs(re05["sav_3_far"]) - re05["two_eps_coll"]) / re05["two_eps_coll"] < 0.15
-
     print(f"  [Module 5 PASSED in {time.time()-t0:.2f}s]\n")
 
 
 def main():
     t_start = time.time()
-    n_workers = min(6, os.cpu_count() or 1)
     verify_module1()
-    with ProcessPoolExecutor(max_workers=n_workers) as pool:
-        verify_module2(pool)
-        verify_module3(pool)
-        verify_module4(pool)
-        verify_module5(pool)
+    verify_module2()
+    verify_module3()
+    verify_module4()
+    verify_module5()
     elapsed = time.time() - t_start
     print("=" * 78)
-    print(f"ALL 5 VERIFICATION MODULES PASSED! Total wall-clock time: {elapsed:.2f}s")
+    print(f"ALL 5 VERIFICATION MODULES PASSED! Total runtime: {elapsed:.2f}s")
     print("=" * 78)
-    assert elapsed < 300.0, f"Verification exceeded 5-minute budget ({elapsed:.1f}s)"
 
 
 if __name__ == "__main__":

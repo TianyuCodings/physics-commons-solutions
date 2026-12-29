@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-000156:
+Standalone verification script for PC-000156 (Revision of issue #11514):
 CP-violating phase in three-flavor neutrino oscillations (December 2026 post-JUNO-207.2d analysis).
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. Zero network calls.
 All published Dec 2026 NuFIT 7.0 (arXiv:2612.27390; nu-fit.org v7.0) and Bari 2026
-(arXiv:2612.34662; global-nu.org release 2026.a) 1D/2D likelihood grids (and exact
-2D/1D projections of Bari's 6D ALL-JUNO grid) are embedded losslessly (0.001 chi^2
-quantization, exact up to 65.535) in DATA_B85 below.
+(arXiv:2612.34662; global-nu.org release 2026.a) 1D/2D likelihood grids (including
+Bari SolRea+JUNO+AC, SolRea+JUNO+ACdis, ALL, and exact 2D/1D projections of the 6D
+ALL-JUNO grid) are embedded losslessly (0.001 chi^2 quantization, exact up to 65.535)
+in DATA_B85 below.
 """
 
 import base64
@@ -1052,8 +1053,8 @@ def fast_app_probs(E_arr, L, rho, s12_2, s13_2, s23_2, delta, dm21, dm31, Ye=0.5
 
 
 # =============================================================================
-# PILLAR 1: Dec 2026 Cross-Fit Reconciliation, Octant-Locked CP Conservation,
-# Pre/Post-JUNO Jarlskog & cos(delta) Pull, and Bayesian Prior Sensitivity
+# PILLAR 1: Dec 2026 Upper-Octant Delta-chi^2(pi) Decomposition,
+# Post-JUNO Jarlskog & cos(delta) Pull, and Bayesian Prior Sensitivity
 # =============================================================================
 def compute_jmax_jcp(s12_x, c12, s13_x, c13, s23_u, d_deg_p, Z2):
     """Continuous-spline profile of J_CP^max and J_CP from 1D (s12, s13) + 2D (s23, delta) grids."""
@@ -1062,7 +1063,6 @@ def compute_jmax_jcp(s12_x, c12, s13_x, c13, s23_u, d_deg_p, Z2):
     c23_raw = Z2.min(axis=1)
     c23_raw = c23_raw - np.min(c23_raw)
 
-    # Fine cubic-spline grids to eliminate coarse-node quantization (crucial for 19-node 6D marginals)
     f12 = np.linspace(s12_x[0], s12_x[-1], 241)
     f13 = np.linspace(s13_x[0], s13_x[-1], 241)
     f23 = np.linspace(s23_u[0], s23_u[-1], 161)
@@ -1077,7 +1077,6 @@ def compute_jmax_jcp(s12_x, c12, s13_x, c13, s23_u, d_deg_p, Z2):
     s13_v, c13_v = f13[m13], y13[m13]
     s23_v, c23_v = f23[m23], y23[m23]
 
-    # Exact continuous-profile J_CP^max over (s12, s13, s23)
     S12, S13, S23 = np.meshgrid(s12_v, s13_v, s23_v, indexing="ij")
     C3 = c12_v[:, None, None] + c13_v[None, :, None] + c23_v[None, None, :]
     C3 -= np.min(C3)
@@ -1086,7 +1085,6 @@ def compute_jmax_jcp(s12_x, c12, s13_x, c13, s23_u, d_deg_p, Z2):
     s1m = JM[C3 <= 1.0]
     s3m = JM[C3 <= 9.0]
 
-    # Profile of F1213 = sqrt(s12(1-s12) s13)*(1-s13) then combine with 2D (s23, delta)
     A12, A13 = np.meshgrid(s12_v, s13_v, indexing="ij")
     F1213 = np.sqrt(A12 * (1.0 - A12) * A13) * (1.0 - A13)
     C1213 = c12_v[:, None] + c13_v[None, :]
@@ -1106,7 +1104,6 @@ def compute_jmax_jcp(s12_x, c12, s13_x, c13, s23_u, d_deg_p, Z2):
     Z2_ext = np.hstack([Z2_m, Z2_m, Z2_m])
     d_dense = np.linspace(0.0, 360.0, 721)[:-1]
     Z2_dense = np.maximum(0.0, interp1d(d_ext, Z2_ext, axis=1, kind="cubic")(d_dense))
-    # Also spline along s23 for smooth J_CP profiling
     s23_f = np.linspace(s23_m[0], s23_m[-1], 81)
     Z2_ff = np.maximum(0.0, CubicSpline(s23_m, Z2_dense, axis=0)(s23_f))
     G23_d = np.sqrt(s23_f * (1.0 - s23_f))[:, None] * np.sin(np.deg2rad(d_dense))[None, :]
@@ -1132,13 +1129,56 @@ def compute_jmax_jcp(s12_x, c12, s13_x, c13, s23_u, d_deg_p, Z2):
     )
 
 
+def decompose_upper_octant_pi(name, s23, ddeg, Z):
+    """Exact additive decomposition Delta chi^2(s23, pi) = Delta chi^2_1D(s23) + Delta chi^2_CP(pi | s23)."""
+    Z = Z - Z.min()
+    ang = ddeg % 360.0
+    ord_a = np.argsort(ang)
+    ang = ang[ord_a]
+    Z = Z[:, ord_a]
+    a_ext = np.concatenate([ang - 360.0, ang, ang + 360.0])
+    Z_ext = np.hstack([Z, Z, Z])
+    f_d = interp1d(a_ext, Z_ext, axis=1, kind="cubic")
+    dfine = np.linspace(0.0, 360.0, 721)[:-1]
+    Zf = np.maximum(0.0, f_d(dfine))
+    z180 = np.maximum(0.0, f_d(180.0))
+    zmin = Zf.min(axis=1)
+    bf_d = dfine[np.argmin(Zf, axis=1)]
+
+    i_pi = int(np.argmin(z180))
+    s_pi = float(s23[i_pi])
+    tot_pi = float(z180[i_pi])
+    p1d_pi = float(zmin[i_pi])
+    pcp_pi = tot_pi - p1d_pi
+    bfd_pi = float(bf_d[i_pi])
+
+    def at_s23(sv):
+        m = float(np.interp(sv, s23, zmin))
+        c18 = float(np.interp(sv, s23, z180))
+        bd = float(np.interp(sv, s23, bf_d))
+        return m, c18 - m, c18, bd
+
+    at_515 = at_s23(0.515)
+    at_5265 = at_s23(0.5265)
+    at_545 = at_s23(0.545)
+    print(
+        f"  {name:24s} | min@pi: s23={s_pi:.4f}, tot={tot_pi:.3f} "
+        f"(1D={p1d_pi:.3f} + CP={pcp_pi:.3f}, bf_d={bfd_pi:.1f} deg) | "
+        f"@0.515: 1D={at_515[0]:.3f} | "
+        f"@0.545: tot={at_545[2]:.3f} (1D={at_545[0]:.3f} + CP={at_545[1]:.3f}, bf_d={at_545[3]:.1f} deg)"
+    )
+    return dict(
+        s_pi=s_pi, tot_pi=tot_pi, p1d_pi=p1d_pi, pcp_pi=pcp_pi, bfd_pi=bfd_pi,
+        at_515=at_515, at_5265=at_5265, at_545=at_545,
+    )
+
+
 def run_pillar1(D):
     print("=" * 78)
-    print("PILLAR 1: DEC 2026 CROSS-FIT RECONCILIATION, OCTANT-LOCKED CPC,")
-    print("          POST-JUNO JARLSKOG & COS(DELTA) PULL, AND BAYESIAN PRIOR AUDIT")
+    print("PILLAR 1: DEC 2026 UPPER-OCTANT SPLIT DECOMPOSITION, POST-JUNO JARLSKOG")
+    print("          & COS(DELTA) PULL, AND BAYESIAN PRIOR-SENSITIVITY AUDIT")
     print("=" * 78)
 
-    # 1A: Octant-locked CP conservation across NuFIT 7.0 & Bari 2026
     datasets = []
     for tag in ["TBoff", "TByes"]:
         off_io = float(D[f"nf_{tag}_IO_off"][0])
@@ -1177,12 +1217,10 @@ def run_pillar1(D):
             ("IO", s_io, d_io, z_io, x12i, c12i, x13i, c13i),
         ]:
             Z = Z - Z.min()
-            # Ensure angles in [0, 360) sorted
             ang = ddeg % 360.0
             ord_a = np.argsort(ang)
             ang = ang[ord_a]
             Z = Z[:, ord_a]
-            # Periodic cubic spline on delta
             a_ext = np.concatenate([ang - 360.0, ang, ang + 360.0])
             Z_ext = np.hstack([Z, Z, Z])
             f_d = interp1d(a_ext, Z_ext, axis=1, kind="cubic")
@@ -1204,18 +1242,15 @@ def run_pillar1(D):
 
             jm, jcp = compute_jmax_jcp(x12, c12, x13, c13, s23, ang, Z)
 
-            # 2D (s23, d) x 1D (s12, s13) Bayesian marginalization under flat-d, flat-sin(d), U(3)-Haar
             ds23 = np.gradient(s23)
             dd = np.full(len(dfine), np.deg2rad(0.5))
             L2 = np.exp(-0.5 * np.maximum(Zf, 0.0))
             w_vol2 = ds23[:, None] * dd[None, :]
             w_sin = (np.pi / 2.0) * np.abs(np.cos(np.deg2rad(dfine)))
-            # s13 Haar factor (1 - s13) vs flat s13
             ds13 = np.gradient(x13)
             L13 = np.exp(-0.5 * c13)
             z13_flat = float(np.sum(L13 * ds13))
             z13_haar = float(np.sum(L13 * ds13 * (1.0 - x13)))
-            # s12 factor
             ds12 = np.gradient(x12)
             z12_flat = float(np.sum(np.exp(-0.5 * c12) * ds12))
 
@@ -1237,7 +1272,7 @@ def run_pillar1(D):
             store[(name, mo)] = dict(
                 c0=c0, c90=c90, c180=c180, c270=c270, c180_lo=c180_lo, c180_uo=c180_uo,
                 s23_180=s23_180, bf_all=bf_all, bf_lo=bf_lo, bf_uo=bf_uo, slope=float(slope_r),
-                jm=jm, jcp=jcp, p_neg_lo=p_neg_lo, p_neg_uo=p_neg_uo, p_neg_flat=p_neg_flat
+                jm=jm, jcp=jcp, p_neg_lo=p_neg_lo, p_neg_uo=p_neg_uo, p_neg_flat=p_neg_flat,
             )
             print(
                 f"  {mo}: bf={bf_all:5.1f} deg | dchi2(0,90,180,270)=[{c0:.3f},{c90:.3f},{c180:.3f},{c270:.3f}] "
@@ -1263,17 +1298,41 @@ def run_pillar1(D):
         )
         store[(name, "BF")] = (bf_f, bf_s, bf_h)
 
-    # Verify key Pillar 1 quantitative claims!
-    # 1. Lower-octant reconciliation: NuFIT 7.0 TByes NO and Bari 2026 ALL NO agree within 0.05 chi^2!
-    d_lo_nf = store[("NuFIT 7.0 TByes", "NO")]["c180_lo"]
-    d_lo_ba = store[("Bari 2026 ALL", "NO")]["c180_lo"]
-    assert abs(d_lo_nf - d_lo_ba) < 0.05, f"LO reconciliation mismatch: {d_lo_nf} vs {d_lo_ba}"
-    assert store[("NuFIT 7.0 TByes", "NO")]["s23_180"] > 0.52 and store[("Bari 2026 ALL", "NO")]["s23_180"] > 0.52
+    # 1B: Exact additive upper-octant decomposition (Point 3)
+    print("\n--- Exact Upper-Octant Delta-chi^2(pi) Decomposition: Delta chi^2_1D(s23) + Delta chi^2_CP(pi|s23) ---")
+    dec_nf_off = decompose_upper_octant_pi("NuFIT 7.0 TBoff NO", D["nf_TBoff_NO_s23"], D["nf_TBoff_NO_dcp"], D["nf_TBoff_NO_Z2"])
+    dec_nf_yes = decompose_upper_octant_pi("NuFIT 7.0 TByes NO", D["nf_TByes_NO_s23"], D["nf_TByes_NO_dcp"], D["nf_TByes_NO_Z2"])
+    dec_ba_ac  = decompose_upper_octant_pi("Bari SolRea+JUNO+AC NO", D["bari_ac_s23"], D["bari_ac_dpi"] * 180.0, D["bari_ac_Zno"])
+    dec_ba_all = decompose_upper_octant_pi("Bari 2026 ALL NO", D["bari_all_s23"], D["bari_all_dpi"] * 180.0, D["bari_all_Zno"])
+
+    # Verify both fits have their delta=pi minimum in the upper octant, LO agrees within 0.05,
+    # and quantify the two mechanisms producing the 1.474-unit split (0.416 vs 1.890):
+    assert dec_nf_yes["s_pi"] > 0.52 and dec_ba_all["s_pi"] > 0.52
+    assert abs(store[("NuFIT 7.0 TByes", "NO")]["c180_lo"] - store[("Bari 2026 ALL", "NO")]["c180_lo"]) < 0.05
     assert abs(store[("NuFIT 7.0 TByes", "NO")]["p_neg_lo"] - store[("Bari 2026 ALL", "NO")]["p_neg_lo"]) < 0.005
-    # 2. NuFIT 7.0 Jmax matches published Eq. (2.6): 0.0336 +0.0004/-0.0005
+    # NuFIT 7.0 double-well barrier at 0.515 vs deep UO well at 0.545; Bari monotonic rise at 0.545
+    assert dec_nf_yes["at_515"][0] > 1.0 and dec_nf_yes["at_545"][0] < 0.25
+    assert dec_nf_off["at_515"][0] > 0.9 and dec_nf_off["at_545"][0] < 0.35
+    assert dec_ba_all["at_545"][0] > dec_ba_all["at_5265"][0] > dec_ba_all["at_515"][0]
+    assert (dec_ba_all["at_545"][0] - dec_nf_yes["at_545"][0]) > 1.30
+    assert (dec_ba_all["at_545"][1] - dec_nf_yes["at_545"][1]) > 0.70
+    assert (dec_ba_ac["at_545"][1] - dec_nf_off["at_545"][1]) > 0.45
+    print(
+        f"  At s23^2=0.545 (Bari ALL - NuFIT TByes): "
+        f"Delta(1D s23)={dec_ba_all['at_545'][0]-dec_nf_yes['at_545'][0]:+.3f}, "
+        f"Delta(fixed-s23 CP)={dec_ba_all['at_545'][1]-dec_nf_yes['at_545'][1]:+.3f}, "
+        f"Total={dec_ba_all['at_545'][2]-dec_nf_yes['at_545'][2]:+.3f}"
+    )
+    print(
+        f"  Atmos shift at s23^2=0.545: NuFIT (TByes-TBoff) 1D={dec_nf_yes['at_545'][0]-dec_nf_off['at_545'][0]:+.3f}, "
+        f"CP={dec_nf_yes['at_545'][1]-dec_nf_off['at_545'][1]:+.3f} | "
+        f"Bari (ALL-AC) 1D={dec_ba_all['at_545'][0]-dec_ba_ac['at_545'][0]:+.3f}, "
+        f"CP={dec_ba_all['at_545'][1]-dec_ba_ac['at_545'][1]:+.3f}"
+    )
+
+    # 1C: NuFIT 7.0 Jmax matches Eq. (2.6) and post-JUNO width shrinkage / theta13 bottleneck
     jm_nf = store[("NuFIT 7.0 TByes", "NO")]["jm"]
     assert abs(jm_nf[0] - 0.0336) < 0.0001
-    # 3. Post-JUNO continuous-profile shrinkage of Jmax width in Bari ALL vs ALL-JUNO + theta13 bottleneck check
     w_post_no = store[("Bari 2026 ALL", "NO")]["jm"][2] - store[("Bari 2026 ALL", "NO")]["jm"][1]
     w_pre_no = store[("Bari 2026 ALL-JUNO", "NO")]["jm"][2] - store[("Bari 2026 ALL-JUNO", "NO")]["jm"][1]
     w3_post_no = store[("Bari 2026 ALL", "NO")]["jm"][4] - store[("Bari 2026 ALL", "NO")]["jm"][3]
@@ -1286,12 +1345,13 @@ def run_pillar1(D):
     sh3_no = (1.0 - w3_post_no / w3_pre_no) * 100.0
     sh1_io = (1.0 - w_post_io / w_pre_io) * 100.0
     sh3_io = (1.0 - w3_post_io / w3_pre_io) * 100.0
-    # Analytic theta_12 vs theta_13 fractional error budget for J_CP^max (NO)
+
     def frac_err_jmax(s12, sig12, s13, sig13):
         e12 = abs((1.0 - 2.0 * s12) / (2.0 * s12 * (1.0 - s12))) * sig12
         e13 = abs((1.0 - 3.0 * s13) / (2.0 * s13 * (1.0 - s13))) * sig13
         etot = np.hypot(e12, e13)
         return e12, e13, etot, (e13 / etot) ** 2
+
     e12_pre, e13_pre, et_pre, f13_pre = frac_err_jmax(0.3119, 0.01064, 0.02217, 0.000535)
     e12_post, e13_post, et_post, f13_post = frac_err_jmax(0.3044, 0.00554, 0.02220, 0.000554)
     print(f"\n  Bari post-JUNO Jmax width shrinkage (NO): 1s {w_pre_no:.5f} -> {w_post_no:.5f} (-{sh1_no:.1f}%), 3s {w3_pre_no:.5f} -> {w3_post_no:.5f} (-{sh3_no:.1f}%)")
@@ -1301,7 +1361,8 @@ def run_pillar1(D):
     assert 10.0 < sh1_no < 18.0 and 12.0 < sh3_no < 18.0
     assert 12.0 < sh1_io < 19.0 and 13.0 < sh3_io < 19.0
     assert f13_post > 0.80
-    # 4. JUNO indirect cos(delta) pull: SolRea+JUNO+ACdis & ALL vs ALL-JUNO
+
+    # 1D: JUNO indirect cos(delta) pull
     ax = D["bari_acdis_x"]
     ano, aio = D["bari_acdis_no"], D["bari_acdis_io"]
     diff_acdis_no = float(np.interp(0.0, ax, ano) - np.interp(1.0, ax, ano))
@@ -1314,7 +1375,8 @@ def run_pillar1(D):
     print(f"  Bari ALL vs ALL-JUNO shift in [dchi2(0)-dchi2(pi)]: NO={d_all_no-d_pre_no:+.3f}, IO={d_all_io-d_pre_io:+.3f}")
     assert diff_acdis_no > 0.3 and diff_acdis_io < -1.8
     assert (d_all_no - d_pre_no) > 0.2 and (d_all_io - d_pre_io) < -2.5
-    # 5. Exact 3-flavor ridge slope + FHC degeneracy at T2K & NOvA
+
+    # 1E: Exact 3-flavor ridge slope + FHC degeneracy at T2K & NOvA
     print("\n  Exact 3-flavor appearance ridge slope & FHC (LO 0.480, 211 deg) vs (UO 0.545, 180 deg) check:")
     for ename, L, E, rho in [("T2K", 295.0, 0.60, 2.60), ("NOvA", 810.0, 1.90, 2.84)]:
         d211 = np.deg2rad(211.0)
@@ -1336,14 +1398,17 @@ def run_pillar1(D):
 
 
 # =============================================================================
-# PILLAR 2: Non-Wilks Cyclic-S^1 / Composite-Null Analytical Theorem & FC MC
+# PILLAR 2: Non-Wilks Cyclic-S^1 / Composite-Null Theorem (with t0/(4*kappa^2))
+#           and Illustrative Two-Branch Toy Feldman-Cousins Sensitivity Study
 # =============================================================================
 def pval_isotropic_exact(t, kappa):
     if t <= 0:
         return 1.0
+
     def integrand(x):
         y_th = np.sqrt((t / (2.0 * kappa)) ** 2 + (t / kappa) * abs(x))
         return 2.0 * norm.sf(y_th) * norm.pdf(x, loc=-kappa, scale=1.0)
+
     p1, _ = quad(integrand, -kappa - 10.0, -kappa, epsabs=1e-13, epsrel=1e-12)
     p2, _ = quad(integrand, -kappa, 0.0, epsabs=1e-13, epsrel=1e-12)
     p3, _ = quad(integrand, 0.0, max(10.0, 10.0 - kappa), epsabs=1e-13, epsrel=1e-12)
@@ -1399,7 +1464,8 @@ def fc_anisotropic_with_octant(kappa_c, kappa_s, dc=0.0, ds=0.0, pen=0.0, n_mc=1
 
 def run_pillar2():
     print("\n" + "=" * 78)
-    print("PILLAR 2: NON-WILKS CYCLIC-S^1 COMPOSITE-NULL THEOREM & FELDMAN-COUSINS MC")
+    print("PILLAR 2: NON-WILKS CYCLIC-S^1 THEOREM (t0 + t0/(4 kappa^2)) &")
+    print("          ILLUSTRATIVE TOY-MODEL FELDMAN-COUSINS SENSITIVITY STUDY")
     print("=" * 78)
     rng = np.random.default_rng(20261227)
     n_mc = 250000
@@ -1417,28 +1483,51 @@ def run_pillar2():
             assert abs(pm - pe) < 4.5 * max(se, 2e-5)
         p9 = pval_isotropic_exact(9.0, kap)
         print(f"  kappa={kap:4.1f}: crits(1/2/3s)=[{c1:.3f}, {c2:.3f}, {c3:.3f}] | P(T>=9)={p9:.4e} (Z={norm.isf(0.5*p9):.3f}s)")
-    # Verify exact O(kappa^-2) super-Wilks asymptotic theorem: P(T>=t) - P(chi2_1>=t) = sqrt(t) exp(-t/2) / (4 sqrt(2 pi) kappa^2)
+
+    # Verify BOTH the O(kappa^-2) probability excess AND the critical threshold shift t0/(4*kappa^2)
     t_test, k_asym = 9.0, 20.0
     diff_exact = pval_isotropic_exact(t_test, k_asym) - float(chi2.sf(t_test, df=1))
     diff_asym = np.sqrt(t_test) * np.exp(-0.5 * t_test) / (4.0 * np.sqrt(2.0 * np.pi) * k_asym**2)
     rel_err = abs(diff_exact - diff_asym) / diff_asym
-    print(f"  Asymptotic O(kappa^-2) check (t=9, kappa=20): exact={diff_exact:.4e}, formula={diff_asym:.4e} (rel diff={rel_err*100:.2f}%)")
+    print(f"  Asymptotic tail check (t=9, kappa=20): exact={diff_exact:.4e}, formula={diff_asym:.4e} (rel diff={rel_err*100:.2f}%)")
     assert rel_err < 0.02 and diff_exact > 0.0
 
-    # Realistic anisotropic + octant-switching Feldman-Cousins calibration
+    print("  Critical-threshold asymptotic check Delta chi^2_crit - t0 = t0 / (4 kappa^2):")
+    for t0, lbl_s in [(1.0, "1s"), (4.0, "2s"), (9.0, "3s")]:
+        alpha = float(chi2.sf(t0, df=1))
+        for kap in [10.0, 20.0, 40.0]:
+            dt_ex = crit_isotropic_exact(alpha, kap) - t0
+            dt_4 = t0 / (4.0 * kap**2)
+            rerr = abs(dt_ex - dt_4) / dt_4
+            print(f"    {lbl_s} (t0={t0:.0f}), kappa={kap:4.1f}: exact_shift={dt_ex:.6f}, t0/(4k^2)={dt_4:.6f} (rel diff={rerr*100:.2f}%)")
+            if kap >= 20.0:
+                assert rerr < 0.01
+            if kap >= 40.0:
+                assert rerr < 0.002
+
+    # Illustrative toy Feldman-Cousins sensitivity study (NOT a full global-fit recalibration)
+    print("\n  Illustrative two-branch Gaussian toy Feldman-Cousins sensitivity scan (T_NF=0.416, T_Bari=1.890):")
     for lbl, kc, ks, dc, ds, pen in [
         ("Fixed-octant NO (kc=1.4, ks=2.6)", 1.4, 2.6, 0.0, 0.0, 0.0),
         ("Fixed-octant IO (kc=1.4, ks=3.3)", 1.4, 3.3, 0.0, 0.0, 0.0),
-        ("Octant-switch NO (ds=1.0, pen=0.2)", 1.4, 2.6, 0.2, 1.0, 0.2),
+        ("Toy 2-branch (ds=1.0, pen=0.0)", 1.4, 2.6, 0.2, 1.0, 0.0),
+        ("Toy 2-branch (ds=1.0, pen=0.2)", 1.4, 2.6, 0.2, 1.0, 0.2),
+        ("Toy 2-branch (ds=1.0, pen=0.5)", 1.4, 2.6, 0.2, 1.0, 0.5),
+        ("Toy 2-branch (ds=1.0, pen=1.0)", 1.4, 2.6, 0.2, 1.0, 1.0),
+        ("Toy 2-branch (ds=1.0, pen=2.0)", 1.4, 2.6, 0.2, 1.0, 2.0),
+        ("Toy 2-branch (ds=0.5, pen=0.2)", 1.4, 2.6, 0.2, 0.5, 0.2),
+        ("Toy 2-branch (ds=1.5, pen=0.2)", 1.4, 2.6, 0.2, 1.5, 0.2),
         ("Future HK+DUNE (kc=4.0, ks=12.0)", 4.0, 12.0, 0.0, 0.0, 0.0),
     ]:
         T = fc_anisotropic_with_octant(kc, ks, dc, ds, pen, n_mc=150000, seed=2026)
         qs = np.quantile(T, [0.682689, 0.90, 0.954500, 0.997300])
-        z042 = norm.isf(0.5 * max(float(np.mean(T >= 0.4165)), 1e-6))
-        z190 = norm.isf(0.5 * max(float(np.mean(T >= 1.9024)), 1e-6))
-        print(f"  FC {lbl:34s}: crits=[{qs[0]:.3f},{qs[1]:.3f},{qs[2]:.3f},{qs[3]:.3f}] | T=0.42->{z042:.2f}s, T=1.90->{z190:.2f}s")
-        if "Octant-switch" in lbl:
-            assert qs[3] < 7.8 and 1.50 < z190 < 1.80
+        z042 = norm.isf(0.5 * max(float(np.mean(T >= 0.416)), 1e-6))
+        z189 = norm.isf(0.5 * max(float(np.mean(T >= 1.890)), 1e-6))
+        print(f"    {lbl:34s}: crits=[{qs[0]:.3f},{qs[1]:.3f},{qs[2]:.3f},{qs[3]:.3f}] | Z(0.416)={z042:.2f}s, Z(1.890)={z189:.2f}s")
+        if lbl == "Toy 2-branch (ds=1.0, pen=0.2)":
+            assert abs(z042 - 0.80) < 0.03 and abs(z189 - 1.63) < 0.03
+        if lbl == "Toy 2-branch (ds=1.0, pen=2.0)":
+            assert abs(z042 - 0.65) < 0.03 and abs(z189 - 1.38) < 0.03
     print("PASS: All Pillar 2 assertions verified.")
 
 
@@ -1463,7 +1552,6 @@ def run_pillar3():
     print("PILLAR 3: EXACT (u,lambda) PARITY, 3-BASE CUBIC ELIMINATOR, PREM/CRUST1.0,")
     print("          AFFINE-ELLIPSE CLONES, AND MATTER-DENSITY CEILING (drho/rho)_crit")
     print("=" * 78)
-    # 3A: Verify exact 1st-harmonic identity against full 3x3 expm(-iHL)
     u_t, lam_t = 520.0, 3705.0
     for anti in [False, True]:
         A0, Ac, As = exact_harmonics_sym(u_t, lam_t, PARS_NO, anti=anti)
@@ -1475,7 +1563,6 @@ def run_pillar3():
             assert abs(p_ex - (A0 + Ac * np.cos(d) + As * np.sin(d))) < 1e-14
     print("  Exact 1st-harmonic identity verified vs full 3x3 expm(-iHL) to < 1e-14.")
 
-    # 3B: 2-baseline linear (2610.37744) vs 3-baseline odd-cubic Vandermonde eliminator
     lam_H, lam_N, lam_D = 2.60 * 295.0, 2.84 * 810.0, 2.85 * 1300.0
     w2 = np.array([lam_D / (lam_D - lam_H), -lam_H / (lam_D - lam_H)])
     w3 = weights_3base_cubic(lam_H, lam_N, lam_D)
@@ -1493,6 +1580,7 @@ def run_pillar3():
             a0, ac, as_ = exact_harmonics_sym(u, lam, PARS_NO, False)
             b0, bc, bs_ = exact_harmonics_sym(u, lam, PARS_NO, True)
             return 0.5 * (a0 - b0), 0.5 * (ac - bc), 0.5 * (as_ - bs_)
+
         e0v, ecv, d0 = cp_c(0.0)
         assert abs(e0v) < 1e-14 and abs(ecv) < 1e-14
         e0H, ecH, dsH = cp_c(lam_H)
@@ -1508,7 +1596,6 @@ def run_pillar3():
         print(f"    u={u:4d}: 2b(0)={err2_0:+.3e}, 3b(0)={err3_0:+.3e} ({supp:5.1f}x) | 2b(pi)={err2_pi:+.3e}, 3b(pi)={err3_pi:+.3e} | amp_err 2b={amp2:+.2f}%, 3bq={amp3q:+.3f}%")
         assert supp > 60.0
 
-    # 3C: Piecewise PREM vs CRUST1.0 vs Constant & 5% Asymmetric Crust at DUNE
     R_E, L_D = 6371.0, 1300.0
     xs = np.linspace(0, L_D, 129)
     xm = 0.5 * (xs[:-1] + xs[1:])
@@ -1540,7 +1627,6 @@ def run_pillar3():
         else:
             assert -2.5 < bias_pc < -1.0
 
-    # 3D: Matter-density ceiling (drho/rho)_crit & affine-ellipse clones
     print("  Exact matter-density ceilings (drho/rho)_crit at |sin d|=1 and at Dec 2026 NO BF 211 deg:")
     for nm, L, E, rho in [
         ("T2K/HK (1st)", 295.0, 0.60, 2.60),
@@ -1555,10 +1641,12 @@ def run_pillar3():
         B0, Bc, Bs = exact_harmonics_sym(u, lam, PARS_NO, True)
         Cp = abs(As - Bs)
         eps = 1e-4
+
         def ext_pi(lv):
             a0, ac, _ = exact_harmonics_sym(u, lv, PARS_NO, False)
             b0, bc, _ = exact_harmonics_sym(u, lv, PARS_NO, True)
             return (a0 - b0) - (ac - bc)
+
         sens = abs((ext_pi(lam * (1 + eps)) - ext_pi(lam * (1 - eps))) / (2 * eps))
         c100 = Cp / sens * 100.0
         c211 = Cp * abs(np.sin(d211)) / sens * 100.0
@@ -1569,7 +1657,6 @@ def run_pillar3():
         if nm == "DUNE (2nd max)":
             assert 250.0 < c211 < 280.0
 
-    # Verify NOvA matter-CP cancellation & minimum NO-IO clone separation at T2K, NOvA, DUNE
     p_n90, pb_n90 = fast_app_probs(np.array([1.90]), 810.0, 2.84, PARS_NO["s12_2"], PARS_NO["s13_2"], 0.545, np.pi / 2, PARS_NO["dm21"], PARS_NO["dm31"])
     p_i270, pb_i270 = fast_app_probs(np.array([1.90]), 810.0, 2.84, PARS_IO["s12_2"], PARS_IO["s13_2"], 0.548, 1.5 * np.pi, PARS_IO["dm21"], PARS_IO["dm31"])
     a_n90 = (p_n90[0] - pb_n90[0]) / (p_n90[0] + pb_n90[0])
@@ -1608,10 +1695,59 @@ def run_pillar3():
 
 
 # =============================================================================
-# PILLAR 4: Post-JUNO-207d Multi-Baseline Unconditional CPV Discovery Map
+# PILLAR 4: Primary-Table-Calibrated Multi-Baseline CPV Discovery Map
 # =============================================================================
-def make_experiment(name, L, rho, E_edges, peak_E, width_E, N_fhc_sig, N_rhc_sig,
+# Primary collaboration reference parameter sets for event-rate calibration:
+T2K_REF  = dict(s12_2=0.307, s13_2=0.0220, s23_2=0.561, dm21=7.53e-5, dm31=2.494e-3 + 7.53e-5)
+NOVA_REF = dict(s12_2=0.307, s13_2=0.0218, s23_2=0.547, dm21=7.53e-5, dm31=2.441e-3 + 7.53e-5)
+HK_REF   = dict(s12_2=0.307, s13_2=0.0218, s23_2=0.528, dm21=7.53e-5, dm31=2.509e-3 + 7.53e-5)
+DUNE_REF_NO = dict(s12_2=float(np.sin(0.5903) ** 2), s13_2=float(np.sin(0.150) ** 2), s23_2=float(np.sin(0.866) ** 2),
+                   dm21=7.39e-5, dm31=2.451e-3 + 7.39e-5)
+DUNE_REF_IO = dict(s12_2=float(np.sin(0.5903) ** 2), s13_2=float(np.sin(0.151) ** 2), s23_2=float(np.sin(0.869) ** 2),
+                   dm21=7.39e-5, dm31=-2.512e-3 + 7.39e-5)
+ESS_REF  = dict(s12_2=0.304, s13_2=0.02246, s23_2=0.5505, dm21=7.42e-5, dm31=2.510e-3)
+
+
+def make_exp_calibrated(name, L, rho, E_edges, peak_E, width_E,
+                        ref_pars, ref_delta,
+                        N_fhc_rs, N_fhc_ws, bg_fhc,
+                        N_rhc_rs, N_rhc_ws, bg_rhc,
+                        res_frac, sig_norm, sig_ratio, sig_s22t23, shape="gauss", gamma_a=1.6):
+    """Calibrate all 4 oscillated components (FHC/RHC right-sign & wrong-sign) + backgrounds
+    exactly to a collaboration's published event-rate table at its reference oscillation point."""
+    E_rec = 0.5 * (E_edges[:-1] + E_edges[1:])
+    E_true = np.linspace(E_edges[0], E_edges[-1], 2 * len(E_rec) + 1)
+    dEt = E_true[1] - E_true[0]
+    if shape == "gauss":
+        w = np.exp(-0.5 * ((E_true - peak_E) / width_E) ** 2) * dEt
+    else:
+        w = (E_true / peak_E) ** gamma_a * np.exp(-gamma_a * (E_true / peak_E)) * dEt
+    R = np.exp(-0.5 * ((E_rec[:, None] - E_true[None, :]) / (res_frac * E_true[None, :])) ** 2)
+    R /= np.maximum(np.sum(R, axis=0, keepdims=True), 1e-12)
+    p_ref, pb_ref = fast_app_probs(
+        E_true, L, rho, ref_pars["s12_2"], ref_pars["s13_2"], ref_pars["s23_2"],
+        ref_delta, ref_pars["dm21"], ref_pars["dm31"]
+    )
+    sf_nu = N_fhc_rs / np.sum(w * p_ref)
+    sf_bar = N_fhc_ws / np.sum(w * pb_ref)
+    sr_bar = N_rhc_rs / np.sum(w * pb_ref)
+    sr_nu = N_rhc_ws / np.sum(w * p_ref)
+    w_rec = R @ w
+    w_rec /= np.sum(w_rec)
+    return dict(
+        name=name, L=L, rho=rho, E_true=E_true,
+        M_fhc_nu=R * (w * sf_nu)[None, :],
+        M_fhc_bar=R * (w * sf_bar)[None, :],
+        M_rhc_bar=R * (w * sr_bar)[None, :],
+        M_rhc_nu=R * (w * sr_nu)[None, :],
+        B_fhc=bg_fhc * w_rec, B_rhc=bg_rhc * w_rec,
+        sig_norm=sig_norm, sig_ratio=sig_ratio, sig_s22t23=sig_s22t23,
+    )
+
+
+def make_exp_legacy(name, L, rho, E_edges, peak_E, width_E, N_fhc_sig, N_rhc_sig,
                     ws_fhc, ws_rhc, bg_fhc, bg_rhc, res_frac, sig_norm, sig_ratio, sig_s22t23, shape="gauss"):
+    """Legacy builder retained solely to reproduce the reviewer's isolated DUNE 2620/480 diagnostic."""
     E_rec = 0.5 * (E_edges[:-1] + E_edges[1:])
     E_true = np.linspace(E_edges[0], E_edges[-1], 2 * len(E_rec) + 1)
     dEt = E_true[1] - E_true[0]
@@ -1637,13 +1773,52 @@ def make_experiment(name, L, rho, E_edges, peak_E, width_E, N_fhc_sig, N_rhc_sig
     )
 
 
-def build_exps():
+def build_dune_exposure(kt_mw_yr):
+    sc = kt_mw_yr / 336.0
+    return make_exp_calibrated(
+        f"DUNE({kt_mw_yr:.0f})", 1285.0, 2.848, np.linspace(0.50, 6.00, 16), 2.50, 1.0,
+        DUNE_REF_NO, -np.pi / 2,
+        1395.0 * sc, 14.0 * sc, 362.0 * sc,
+        164.0 * sc, 95.0 * sc, 216.0 * sc,
+        0.12, 0.025, 0.020, 0.005, shape="gamma", gamma_a=2.5,
+    )
+
+
+def build_primary_exps():
+    # T2K (arXiv:2611.32106 Table 3: 123.2 FHC 1Re+1Re1de, 17.6 RHC at A22 -pi/2; HK MC RS/WS/bkg split)
+    f_rs_t2k = 123.2 * (2262.8 / 2785.3)
+    f_ws_t2k = 123.2 * (11.9 / 2785.3)
+    f_bg_t2k = 123.2 * (510.6 / 2785.3)
+    r_rs_t2k = 17.6 * (793.2 / 1542.7)
+    r_ws_t2k = 17.6 * (229.2 / 1542.7)
+    r_bg_t2k = 17.6 * (520.3 / 1542.7)
     return {
-        "T2K": make_experiment("T2K", 295.0, 2.60, np.linspace(0.30, 1.25, 9), 0.60, 0.16, 95.0, 14.0, 0.04, 0.22, 22.0, 7.0, 0.15, 0.050, 0.035, 0.015, "gauss"),
-        "NOvA": make_experiment("NOvA", 810.0, 2.84, np.linspace(1.00, 3.00, 9), 1.90, 0.42, 130.0, 40.0, 0.05, 0.22, 45.0, 22.0, 0.12, 0.050, 0.035, 0.012, "gauss"),
-        "HK": make_experiment("HK", 295.0, 2.60, np.linspace(0.30, 1.25, 10), 0.60, 0.16, 2100.0, 1200.0, 0.04, 0.18, 500.0, 500.0, 0.15, 0.032, 0.025, 0.005, "gauss"),
-        "DUNE": make_experiment("DUNE", 1300.0, 2.85, np.linspace(0.55, 5.05, 14), 2.40, 1.00, 2200.0, 1100.0, 0.04, 0.18, 450.0, 350.0, 0.12, 0.025, 0.020, 0.005, "dune"),
-        "ESSnuSB": make_experiment("ESSnuSB", 360.0, 2.80, np.linspace(0.15, 0.55, 9), 0.26, 0.08, 550.0, 350.0, 0.03, 0.12, 160.0, 140.0, 0.15, 0.050, 0.050, 0.010, "gauss"),
+        "T2K": make_exp_calibrated(
+            "T2K", 295.0, 2.60, np.linspace(0.30, 1.25, 9), 0.60, 0.16,
+            T2K_REF, -np.pi / 2, f_rs_t2k, f_ws_t2k, f_bg_t2k, r_rs_t2k, r_ws_t2k, r_bg_t2k,
+            0.15, 0.050, 0.045, 0.015, "gauss",
+        ),
+        # NOvA (arXiv:2509.04361 Table 2: FHC nu_e+LowE 128.7 RS + 1.9 WS + 60.6 bkg; RHC 18.9 RS + 2.1 WS + 10.1 bkg)
+        "NOvA": make_exp_calibrated(
+            "NOvA", 810.0, 2.84, np.linspace(1.00, 3.00, 9), 1.90, 0.42,
+            NOVA_REF, 0.87 * np.pi, 128.7, 1.9, 60.6, 18.9, 2.1, 10.1,
+            0.12, 0.045, 0.035, 0.012, "gauss",
+        ),
+        # Hyper-K 10 yr (arXiv:2505.15019 Table 2 & 3: FHC 2262.8 RS + 11.9 WS + 510.6 bkg; RHC 793.2 RS + 229.2 WS + 520.3 bkg)
+        "HK": make_exp_calibrated(
+            "HK", 295.0, 2.60, np.linspace(0.30, 1.25, 10), 0.60, 0.16,
+            HK_REF, -1.601, 2262.8, 11.9, 510.6, 793.2, 229.2, 520.3,
+            0.15, 0.022, 0.027, 0.005, "gauss",
+        ),
+        # DUNE 10 yr (624 kt-MW-yr) & 15 yr (1104 kt-MW-yr) from arXiv:2006.16043 Tables 5, 6 & 8
+        "DUNE": build_dune_exposure(624.0),
+        "DUNE15": build_dune_exposure(1104.0),
+        # ESSnuSB-360 10 yr = 5+5 yr (arXiv:2206.01208 CDR Table 7.1 at delta=0, 5% uncorr norm syst)
+        "ESSnuSB": make_exp_calibrated(
+            "ESSnuSB", 360.0, 2.80, np.linspace(0.15, 1.10, 12), 0.40, 0.18,
+            ESS_REF, 0.0, 2893.1, 9.7, 1300.65, 505.9, 32.35, 164.5,
+            0.15, 0.05 / np.sqrt(2.0), 0.05 * np.sqrt(2.0), 0.010, "gauss",
+        ),
     }
 
 
@@ -1679,83 +1854,182 @@ def profiled_poisson_exp(exp, obs_fhc, obs_rhc, p, pb):
     )
 
 
-def compute_cpv_asimov(exps_dict, exp_names, delta_deg, known_mo=False, sig_rho_rel=0.03):
-    exps = [exps_dict[nm] for nm in exp_names]
+def compute_cpv_asimov(exps_list, delta_deg, true_pars=None, sig_pars=None, known_mo=False, sig_rho_rel=0.03, io_dm31=None):
+    if true_pars is None:
+        true_pars = PARS_NO
+    if sig_pars is None:
+        sig_pars = SIG_POST_JUNO
+    if io_dm31 is None:
+        io_dm31 = PARS_IO["dm31"] if true_pars["dm31"] == PARS_NO["dm31"] else (-abs(true_pars["dm31"]) + true_pars["dm21"])
     d_true = np.deg2rad(delta_deg)
     obs = []
-    for exp in exps:
-        p, pb = fast_app_probs(exp["E_true"], exp["L"], exp["rho"], PARS_NO["s12_2"], PARS_NO["s13_2"],
-                               PARS_NO["s23_2"], d_true, PARS_NO["dm21"], PARS_NO["dm31"])
+    for exp in exps_list:
+        p, pb = fast_app_probs(exp["E_true"], exp["L"], exp["rho"], true_pars["s12_2"], true_pars["s13_2"],
+                               true_pars["s23_2"], d_true, true_pars["dm21"], true_pars["dm31"])
         obs.append(predict_counts(exp, p, pb))
-    s22_true = 4.0 * PARS_NO["s23_2"] * (1.0 - PARS_NO["s23_2"])
-    sig_s22 = 1.0 / np.sqrt(sum(1.0 / (e["sig_s22t23"] ** 2) for e in exps))
+    s22_true = 4.0 * true_pars["s23_2"] * (1.0 - true_pars["s23_2"])
+    sig_s22 = 1.0 / np.sqrt(sum(1.0 / (e["sig_s22t23"] ** 2) for e in exps_list))
     mo_list = ["NO"] if known_mo else ["NO", "IO"]
     best = np.inf
-    K = len(exps)
+    K = len(exps_list)
     for mo in mo_list:
-        dm31_0 = PARS_NO["dm31"] if mo == "NO" else PARS_IO["dm31"]
+        dm31_0 = true_pars["dm31"] if mo == "NO" else io_dm31
         for d_test in (0.0, np.pi):
-            for s23_init in (PARS_NO["s23_2"], 1.0 - PARS_NO["s23_2"]):
+            for s23_init in (true_pars["s23_2"], 1.0 - true_pars["s23_2"]):
                 n_par = 4 + (K if sig_rho_rel > 1e-6 else 0)
                 x0 = np.zeros(n_par)
                 x0[0] = (s23_init - 0.50) / 0.05
                 bnds = [(-3.0, 3.0), (-5.0, 5.0), (-5.0, 5.0), (-5.0, 5.0)] + [(-5.0, 5.0)] * (n_par - 4)
+
                 def obj(x):
                     s23 = 0.50 + 0.05 * x[0]
-                    s13 = PARS_NO["s13_2"] + SIG_POST_JUNO["s13_2"] * x[1]
-                    s12 = PARS_NO["s12_2"] + SIG_POST_JUNO["s12_2"] * x[2]
-                    dm31 = dm31_0 + SIG_POST_JUNO["dm31"] * x[3]
+                    s13 = true_pars["s13_2"] + sig_pars["s13_2"] * x[1]
+                    s12 = true_pars["s12_2"] + sig_pars["s12_2"] * x[2]
+                    dm31 = dm31_0 + sig_pars["dm31"] * x[3]
                     c2 = ((4.0 * s23 * (1.0 - s23) - s22_true) / sig_s22) ** 2 + x[1] ** 2 + x[2] ** 2 + x[3] ** 2
-                    for k, exp in enumerate(exps):
+                    for k, exp in enumerate(exps_list):
                         if sig_rho_rel > 1e-6:
                             rs = 1.0 + sig_rho_rel * x[4 + k]
                             c2 += x[4 + k] ** 2
                         else:
                             rs = 1.0
-                        p, pb = fast_app_probs(exp["E_true"], exp["L"], exp["rho"] * rs, s12, s13, s23, d_test, PARS_NO["dm21"], dm31)
+                        p, pb = fast_app_probs(exp["E_true"], exp["L"], exp["rho"] * rs, s12, s13, s23, d_test, true_pars["dm21"], dm31)
                         c2 += profiled_poisson_exp(exp, obs[k][0], obs[k][1], p, pb)
                     return c2
+
                 res = minimize(obj, x0, method="L-BFGS-B", bounds=bnds, options={"ftol": 1e-8, "maxiter": 55})
                 if res.fun < best:
                     best = float(res.fun)
     return best
 
 
+def scan_coverage(exps_list, true_pars=None, sig_pars=None, known_mo=False, sig_rho_rel=0.03, io_dm31=None):
+    scan_degs = np.linspace(0, 337.5, 16)
+    vals = np.array([compute_cpv_asimov(exps_list, d, true_pars, sig_pars, known_mo, sig_rho_rel, io_dm31=io_dm31) for d in scan_degs])
+    d_ext = np.concatenate([scan_degs - 360.0, scan_degs, scan_degs + 360.0])
+    vf = interp1d(d_ext, np.tile(vals, 3), kind="cubic")(np.linspace(0, 360, 720, endpoint=False))
+    return float(np.mean(vf >= 9.0)) * 100.0, float(np.mean(vf >= 25.0)) * 100.0
+
+
 def run_pillar4():
     print("\n" + "=" * 78)
-    print("PILLAR 4: POST-JUNO-207d MULTI-BASELINE UNCONDITIONAL CPV DISCOVERY MAP")
+    print("PILLAR 4: PRIMARY-TABLE CALIBRATION, TDR/CDR VALIDATION, AND")
+    print("          POST-JUNO-207.2d MULTI-BASELINE CPV DISCOVERY MAP")
     print("=" * 78)
-    exps_dict = build_exps()
-    scan_degs = np.linspace(0, 337.5, 16)
+    exps_dict = build_primary_exps()
+
+    # 4A: Primary-source table & TDR/CDR milestone validation
+    print("\n--- 4A: Primary-Table & Collaboration Milestone Validation ---")
+    dune336 = build_dune_exposure(336.0)
+    errs_d = []
+    for tag, pars, dval, pub in [
+        ("NO d=0", DUNE_REF_NO, 0.0, (1155, 19, 236, 81)),
+        ("IO d=0", DUNE_REF_IO, 0.0, (526, 33, 492, 39)),
+        ("IO d=-pi/2", DUNE_REF_IO, -np.pi / 2, (707, 28, 396, 53)),
+    ]:
+        p, pb = fast_app_probs(dune336["E_true"], dune336["L"], dune336["rho"],
+                               pars["s12_2"], pars["s13_2"], pars["s23_2"], dval, pars["dm21"], pars["dm31"])
+        f_rs = float(np.sum(dune336["M_fhc_nu"] @ p))
+        f_ws = float(np.sum(dune336["M_fhc_bar"] @ pb))
+        r_rs = float(np.sum(dune336["M_rhc_bar"] @ pb))
+        r_ws = float(np.sum(dune336["M_rhc_nu"] @ p))
+        errs_d.extend([(f_rs - pub[0]) / pub[0], (r_rs - pub[2]) / pub[2],
+                       ((f_rs + f_ws) - (pub[0] + pub[1])) / (pub[0] + pub[1]),
+                       ((r_rs + r_ws) - (pub[2] + pub[3])) / (pub[2] + pub[3])])
+        print(f"  DUNE 336 {tag:10s}: FHC={f_rs:.0f}+{f_ws:.0f} (pub {pub[0]}+{pub[1]}), RHC={r_rs:.0f}+{r_ws:.0f} (pub {pub[2]}+{pub[3]})")
+    rms_d = float(np.sqrt(np.mean(np.array(errs_d) ** 2))) * 100.0
+    print(f"  DUNE Table 6 cross-check RMS across NO/IO x {{0,-pi/2}}: {rms_d:.2f}%")
+    assert rms_d < 2.5
+
+    DUNE_SIG = dict(s12_2=0.013, s13_2=0.00066, dm21=0.21e-5, dm31=0.032e-3)
+    for exp_kt, desc, tgt in [
+        (100.0, "DUNE 100 kt-MW-yr (pub 3.0s @ -pi/2)", ("z270", 3.0, 0.25)),
+        (197.0, "DUNE 197 kt-MW-yr (pub 50% @ 3s)", ("f3", 50.0, 4.0)),
+        (334.0, "DUNE 334 kt-MW-yr (pub 5.0s @ -pi/2)", ("z270", 5.0, 0.25)),
+        (646.0, "DUNE 646 kt-MW-yr (pub 50% @ 5s)", ("f5", 50.0, 3.0)),
+        (936.0, "DUNE 936 kt-MW-yr (pub 75% @ 3s)", ("f3", 75.0, 3.0)),
+    ]:
+        de = build_dune_exposure(exp_kt)
+        z270 = float(np.sqrt(compute_cpv_asimov([de], 270.0, DUNE_REF_NO, DUNE_SIG, False, 0.02, io_dm31=DUNE_REF_IO["dm31"])))
+        f3, f5 = scan_coverage([de], DUNE_REF_NO, DUNE_SIG, False, 0.02, io_dm31=DUNE_REF_IO["dm31"])
+        print(f"  {desc:40s}: Z(-pi/2)={z270:.2f}s | f3={f3:.1f}%, f5={f5:.1f}%")
+        val = {"z270": z270, "f3": f3, "f5": f5}[tgt[0]]
+        assert abs(val - tgt[1]) < tgt[2]
+
+    HK_SIG = dict(s12_2=0.012, s13_2=0.00070, dm21=0.18e-5, dm31=0.030e-3)
+    z270_hk = float(np.sqrt(compute_cpv_asimov([exps_dict["HK"]], 270.0, HK_REF, HK_SIG, True, 0.02)))
+    f3_hk, f5_hk = scan_coverage([exps_dict["HK"]], HK_REF, HK_SIG, True, 0.02)
+    print(f"  HK 10yr AsimovA2020 (pub ~80%/60% @3s/5s): Z(-pi/2)={z270_hk:.2f}s | f3={f3_hk:.1f}%, f5={f5_hk:.1f}%")
+    assert 74.0 < f3_hk < 82.0 and 57.0 < f5_hk < 63.0
+
+    ESS_SIG = dict(s12_2=0.012, s13_2=0.00062, dm21=0.21e-5, dm31=0.027e-3)
+    z270_ess = float(np.sqrt(compute_cpv_asimov([exps_dict["ESSnuSB"]], 270.0, ESS_REF, ESS_SIG, True, 0.02)))
+    f3_ess, f5_ess = scan_coverage([exps_dict["ESSnuSB"]], ESS_REF, ESS_SIG, True, 0.02)
+    print(f"  ESSnuSB-360 10yr CDR (pub 71% @ 5s)     : Z(-pi/2)={z270_ess:.2f}s | f3={f3_ess:.1f}%, f5={f5_ess:.1f}%")
+    assert abs(f5_ess - 71.0) < 2.0
+
+    # T2K Table 3 check across 4 delta values
+    t2k = exps_dict["T2K"]
+    for lbl, dv, pf, pr in [("-pi/2", -np.pi / 2, 123.2, 17.6), ("0", 0.0, 104.3, 20.0), ("+pi/2", np.pi / 2, 85.5, 22.2), ("pi", np.pi, 104.4, 19.7)]:
+        p, pb = fast_app_probs(t2k["E_true"], 295.0, 2.60, T2K_REF["s12_2"], T2K_REF["s13_2"], T2K_REF["s23_2"], dv, T2K_REF["dm21"], T2K_REF["dm31"])
+        cf, cr = predict_counts(t2k, p, pb)
+        assert abs(np.sum(cf) - pf) / pf < 0.03 and abs(np.sum(cr) - pr) / pr < 0.05
+
+    # 4B: Reviewer's isolated DUNE 2620/480 diagnostic on the legacy builder (for CHANGES.md traceability)
+    print("\n--- 4B: Isolated Reviewer Diagnostic (legacy builder, DUNE 2200/1100 -> 2620/480 only) ---")
+    leg_hk = make_exp_legacy("HK", 295.0, 2.60, np.linspace(0.30, 1.25, 10), 0.60, 0.16, 2100.0, 1200.0, 0.04, 0.18, 500.0, 500.0, 0.15, 0.032, 0.025, 0.005, "gauss")
+    leg_dune = make_exp_legacy("DUNE", 1300.0, 2.85, np.linspace(0.55, 5.05, 14), 2.40, 1.00, 2620.0, 480.0, 0.04, 0.18, 450.0, 350.0, 0.12, 0.025, 0.020, 0.005, "dune")
+    f3_ld, f5_ld = scan_coverage([leg_dune], PARS_NO, SIG_POST_JUNO, False, 0.03)
+    z213_ld = float(np.sqrt(compute_cpv_asimov([leg_dune], 213.5, PARS_NO, SIG_POST_JUNO, False, 0.03)))
+    z194_lhd = float(np.sqrt(compute_cpv_asimov([leg_hk, leg_dune], 194.0, PARS_NO, SIG_POST_JUNO, False, 0.03)))
+    print(f"  Legacy+DUNE(2620/480): DUNE f3={f3_ld:.1f}%, f5={f5_ld:.1f}%, Z(213.5)={z213_ld:.2f}s | HK+DUNE Z(194)={z194_lhd:.2f}s")
+    assert abs(z213_ld - 4.20) < 0.02 and abs(f5_ld - 60.0) < 0.5 and abs(z194_lhd - 2.77) < 0.02
+
+    # 4C: Primary-calibrated post-JUNO-207.2d multi-baseline discovery map at Dec 2026 NO benchmark
+    print("\n--- 4C: Primary-Calibrated Post-JUNO-207.2d Discovery Map (Dec 2026 NO, s23^2=0.480) ---")
     key_degs = [90.0, 194.0, 207.0, 211.0, 213.5, 270.0]
     out = {}
     for lbl, elist, kmo, srho in [
-        ("T2K+NOvA (unk MO)", ["T2K", "NOvA"], False, 0.03),
-        ("HK alone (unk MO)", ["HK"], False, 0.03),
-        ("HK+JUNO (known MO)", ["HK"], True, 0.03),
-        ("DUNE alone (unk MO, 3%)", ["DUNE"], False, 0.03),
-        ("DUNE alone (unk MO, 0%)", ["DUNE"], False, 0.00),
-        ("DUNE alone (unk MO, 10%)", ["DUNE"], False, 0.10),
-        ("ESSnuSB-360 (known MO)", ["ESSnuSB"], True, 0.03),
-        ("HK+DUNE (unk MO, 3%)", ["HK", "DUNE"], False, 0.03),
+        ("T2K+NOvA (unk MO, 3%)", ["T2K", "NOvA"], False, 0.03),
+        ("HK alone (unk MO, 3%)", ["HK"], False, 0.03),
+        ("HK+JUNO (known MO, 3%)", ["HK"], True, 0.03),
+        ("DUNE 10yr (unk MO, 3%)", ["DUNE"], False, 0.03),
+        ("DUNE 10yr (unk MO, 0%)", ["DUNE"], False, 0.00),
+        ("DUNE 10yr (unk MO, 10%)", ["DUNE"], False, 0.10),
+        ("DUNE 15yr (unk MO, 3%)", ["DUNE15"], False, 0.03),
+        ("ESSnuSB-360 (known MO, 3%)", ["ESSnuSB"], True, 0.03),
+        ("HK+DUNE 10yr (unk MO, 3%)", ["HK", "DUNE"], False, 0.03),
         ("HK+DUNE+ESSnuSB (known)", ["HK", "DUNE", "ESSnuSB"], True, 0.03),
     ]:
-        vals = np.array([compute_cpv_asimov(exps_dict, elist, d, kmo, srho) for d in scan_degs])
-        d_ext = np.concatenate([scan_degs - 360.0, scan_degs, scan_degs + 360.0])
-        vf = interp1d(d_ext, np.tile(vals, 3), kind="cubic")(np.linspace(0, 360, 720, endpoint=False))
-        f3, f5 = float(np.mean(vf >= 9.0)) * 100.0, float(np.mean(vf >= 25.0)) * 100.0
-        sp = {kd: float(np.sqrt(compute_cpv_asimov(exps_dict, elist, kd, kmo, srho))) for kd in key_degs}
+        exps_l = [exps_dict[nm] for nm in elist]
+        f3, f5 = scan_coverage(exps_l, PARS_NO, SIG_POST_JUNO, kmo, srho)
+        sp = {kd: float(np.sqrt(compute_cpv_asimov(exps_l, kd, PARS_NO, SIG_POST_JUNO, kmo, srho))) for kd in key_degs}
         out[lbl] = (f3, f5, sp)
         s_str = " ".join(f"{kd:5.1f}:{sp[kd]:.2f}s" for kd in key_degs)
-        print(f"  {lbl:26s} | f3={f3:5.1f}%, f5={f5:5.1f}% | {s_str}")
+        print(f"  {lbl:28s} | f3={f3:5.1f}%, f5={f5:5.1f}% | {s_str}")
 
-    # Verify core Pillar 4 quantitative discoveries:
-    assert out["HK+JUNO (known MO)"][1] - out["HK alone (unk MO)"][1] > 20.0
-    assert out["HK alone (unk MO)"][2][211.0] < 5.0 and out["DUNE alone (unk MO, 3%)"][2][211.0] < 5.0
-    assert out["HK+DUNE (unk MO, 3%)"][2][211.0] > 6.0 and out["HK+DUNE (unk MO, 3%)"][2][207.0] > 5.0
-    assert out["HK alone (unk MO)"][2][194.0] < 3.0 and out["DUNE alone (unk MO, 3%)"][2][194.0] < 3.0
-    assert out["HK+DUNE (unk MO, 3%)"][2][194.0] > 3.0
-    assert out["DUNE alone (unk MO, 0%)"][2][213.5] > 5.0 and out["DUNE alone (unk MO, 10%)"][2][213.5] < 4.6
+    # Also evaluate Valencia 2026's actual upper-octant NO best fit (s23^2=0.546, delta=194 deg)
+    PARS_VAL = dict(PARS_NO, s23_2=0.546)
+    print("\n  Valencia 2026 upper-octant benchmark (s23^2=0.546, delta=194 deg):")
+    for lbl, elist, kmo in [
+        ("HK alone (unk MO)", ["HK"], False),
+        ("DUNE 10yr (unk MO)", ["DUNE"], False),
+        ("HK+DUNE 10yr (unk MO)", ["HK", "DUNE"], False),
+        ("HK+DUNE+ESSnuSB (known)", ["HK", "DUNE", "ESSnuSB"], True),
+    ]:
+        z = float(np.sqrt(compute_cpv_asimov([exps_dict[nm] for nm in elist], 194.0, PARS_VAL, SIG_POST_JUNO, kmo, 0.03)))
+        print(f"    {lbl:28s}: Z(194 deg, s23^2=0.546) = {z:.2f}s")
+        if lbl == "HK+DUNE 10yr (unk MO)":
+            assert z < 3.0
+
+    # Verify revised Pillar 4 physical conclusions
+    assert out["HK+JUNO (known MO, 3%)"][1] - out["HK alone (unk MO, 3%)"][1] > 20.0
+    assert out["DUNE 10yr (unk MO, 3%)"][2][213.5] < 4.0 and out["DUNE 15yr (unk MO, 3%)"][2][213.5] < 4.5
+    assert out["HK alone (unk MO, 3%)"][2][211.0] < 5.0 and out["HK alone (unk MO, 3%)"][2][213.5] < 5.0
+    assert out["HK+DUNE 10yr (unk MO, 3%)"][2][211.0] > 5.0 and out["HK+DUNE 10yr (unk MO, 3%)"][2][213.5] > 5.0
+    assert out["HK+DUNE 10yr (unk MO, 3%)"][2][207.0] < 5.0
+    assert out["HK+DUNE 10yr (unk MO, 3%)"][2][194.0] < 3.0
+    assert out["ESSnuSB-360 (known MO, 3%)"][2][194.0] > 3.0 and out["HK+DUNE+ESSnuSB (known)"][2][194.0] > 4.0
     print("PASS: All Pillar 4 assertions verified.")
 
 

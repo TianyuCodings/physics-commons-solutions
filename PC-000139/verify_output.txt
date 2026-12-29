@@ -1,33 +1,77 @@
 ==============================================================================
-BLOCK 1: Analytic Variational Theorems 1 & 2 (Proof & 2,000-History Test)
+BLOCK 1: Analytic Variational Theorems 1 & 2 for Local I_C[w] and WKB I[w]
 ==============================================================================
 C(0)=0.562500 (9/16), C(1/3)=1.000000 (1), C(1)=g(1)=1.273240 (4/pi)
+C(-0.30)=9.303e-06, C(-0.33)=9.887e-54 (overflow-safe gammaln)
 min_[0.5,1) d/dp ln g(p) = 1.618157 (exact 4 ln 2 - 2 gamma_E; d^2/dp^2 ln g >= pi^2/3 = 3.2899 > 0) > 2(ln 2 - gamma_E) = 0.231863 > 0
 Corollary 1.1 (red tensor tilt n_t in [-0.01, 0]) verified: d/dp ln g_{n_t}(p) >= 1.618 > 0.
-2,000 random causal histories (w_bar=0.60, N_re=10, X0=8.0): ALL 2,000 PASS Theorems 1 & 2!
+2,000 random causal histories on [0, 1] (w_bar=0.60, N_re=10, X0=8.0): ALL 2,000 PASS!
   WKB I[w]:  Floor=2979.96 < Min(stiff->m)=2981.43 < Const=5214.93 < Max(m->stiff)=242640.71
-  Exact I_C: Floor=3794.20 < Stiff->m=3795.73 < Const=6043.18 < M->stiff=252160.95
-  Ratio I_C[stiff->m]/I_C[const] = 0.6281 (const is 1.5921x larger!); 929/2000 random histories beat const-w.
+  Local I_C: Floor=3794.20 < Stiff->m=3795.73 < Const=6043.18 < M->stiff=252160.95
+  Ratio I_C[stiff->m]/I_C[const] = 0.6281 (const is 1.5921x larger); 929/2000 beat const-w.
+2,000 random causal histories on [-0.30, 1] (w_bar=0.60, N_re=10, X0=8.0): ALL 2,000 PASS!
+  Local I_C: Floor=3794.20 < Stiff->(-0.3)=3795.47 < Const=6043.18 < (-0.3)->stiff=1312858.72; 914/2000 beat const-w.
+I_C[w] convexity nuance at switching corner (N_re=2.0, w_min=-0.30, X0=1.075): stiff->soft=3.424358 vs corner-smoothed=3.419485 (diff=-0.004873, still > Floor=2.457343).
 
 ==============================================================================
-BLOCK 2: Direct Tensor Perturbation ODE & Full Bunch-Davies QFT Verification
+BLOCK 2: Exact Tensor Mode Equation (Reviewer Cases, Asymptotics, KKT & BD QFT)
 ==============================================================================
-History                   | ODE (k<=0.5)  | Ana C(w)(<=0.5) | ODE/Ana 
---------------------------------------------------------------------
-pure_stiff (w=1)          |       2024.89 |         1896.11 |   1.0679
-stiff->matter (MIN)       |       2031.98 |         1895.74 |   1.0719
-smooth_stiff->matter      |       2033.90 |         1897.65 |   1.0718
-oscillatory (w_bar=0.6)   |       2828.55 |         2698.26 |   1.0483
-constant (w=0.6)          |       4324.75 |         4065.35 |   1.0638
-rad->stiff (Dorsch)       |      19862.81 |        19625.24 |   1.0121
-matter->stiff (MAX)       |     214691.55 |       249809.87 |   0.8594
-Tensor ODE strict hierarchy verified: stiff->matter is 2.13x BELOW constant-w and 106x BELOW matter->stiff!
+2A. Exact radiation conservation dE_k/dN = 0 (w=1/3, <1e-9) & DOP853 vs 2x2 Bessel transfer matrix (<1e-7) verified!
 
-Full Bunch-Davies QFT on Exact Starobinsky Background (dN_t=0.15, X0=8.0):
-  pure_stiff     : X0=7.999 | BD_all=   15256.3 | BD(k<=k_end)=    9184.1 | Floor= 3791.0 | BD_all/Floor=  4.02
-  stiff->matter  : X0=7.999 | BD_all=   15180.4 | BD(k<=k_end)=    9211.8 | Floor= 3791.7 | BD_all/Floor=  4.00
-  constant       : X0=8.000 | BD_all=   21895.7 | BD(k<=k_end)=   17086.2 | Floor= 3795.6 | BD_all/Floor=  5.77
-  matter->stiff  : X0=8.001 | BD_all=  683606.5 | BD(k<=k_end)=  680864.7 | Floor= 3796.6 | BD_all/Floor=180.06
+2B. Reviewer Alternating Histories w in {1, -0.3} (Bulk Period 2, w=1 Onset):
+  (3.0, 3.0) sharp  (delta=0.00): Exact/I_C = 0.51663 | Exact/[g1*Delta(e^X)] = 1.98838 | I_C/[g1*Delta(e^X)] = 3.84873
+  (3.0, 3.0) smooth (delta=0.15): ODE/I_C   = 0.56515 | ODE/[g1*Delta(e^X)]   = 2.41679 | I_C/[g1*Delta(e^X)] = 4.27635
+  (3.0, 0.7) sharp  (delta=0.00): Exact/I_C = 0.80308 | Exact/[g1*Delta(e^X)] = 0.80867 | I_C/[g1*Delta(e^X)] = 1.00696
+  (3.0, 0.7) smooth (delta=0.15): ODE/I_C   = 0.85267 | ODE/[g1*Delta(e^X)]   = 0.92231 | I_C/[g1*Delta(e^X)] = 1.08167
+  (3.0, 0.7) smooth (delta=0.22): ODE/I_C   = 0.87542 | ODE/[g1*Delta(e^X)]   = 0.97461 | I_C/[g1*Delta(e^X)] = 1.11330
+
+2C. Unbounded Bulk Breakdown Proof: Periodic w1=1, w2=-1/3^+ (fixed Delta X = 3.0):
+  N2= 0.7, N1= 2.20: Exact/[g1*Delta(e^X)] = 0.82288 | Analytic integral = 0.81372 | 0.5*sqrt(pi/N2)/(1-e^-3) = 1.11474
+  N2= 2.0, N1= 3.50: Exact/[g1*Delta(e^X)] = 0.59803 | Analytic integral = 0.59239 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.65949
+  N2= 5.0, N1= 6.50: Exact/[g1*Delta(e^X)] = 0.39688 | Analytic integral = 0.40092 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.41710
+  N2=10.0, N1=11.50: Exact/[g1*Delta(e^X)] = 0.28633 | Analytic integral = 0.28931 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.29493
+  N2=20.0, N1=21.50: Exact/[g1*Delta(e^X)] = 0.20535 | Analytic integral = 0.20658 | 0.5*sqrt(pi/N2)/(1-e^-3) = 0.20855
+
+2D. Full Integral [k_re, k_end] Exact Mode-Equation Tests (X0 = 8.0, N_re = 10, w_bar = 0.60):
+  History                                | Cl/g1_fl  | dS-BD/g1_fl | I_C/g1_fl | Cl/I_C  
+  -------------------------------------------------------------------------------------
+  Pure kination w=1 (N=4)                |   1.14775 |     0.88007 |   1.00000 |  1.14775
+  Stiff->matter (6.0, 4.0) [MIN]         |   1.14819 |     0.88052 |   1.00040 |  1.14773
+  Stiff->(-0.3) (6.923, 3.077)           |   1.14812 |     0.88044 |   1.00033 |  1.14773
+  Alternating (1,1.0),(-0.3,0.7)->rem    |   1.44128 |     1.16922 |   1.37683 |  1.04681
+  Alternating (1,0.5),(-0.3,0.5)->rem    |   1.61777 |     1.25954 |   1.58388 |  1.02139
+  Constant w=0.60 (Dorsch 2606.28502)    |   1.83498 |     1.51067 |   1.59274 |  1.15209
+  Rad->stiff (6.0, 4.0)                  |   6.05395 |     5.66097 |   5.71397 |  1.05950
+  Matter->stiff (4.0, 6.0) [MAX]         |  57.17727 |    56.40812 |  66.45958 |  0.86033
+  Full-integral ratio Constant / Stiff->matter: 1.598x (classical), 1.716x (sharp dS BD).
+  KKT functional-derivative check (40 bins): stiff-first locally optimal at X0=8.0 across classical & dS-BD (w_min in {0, -0.3}); small-X0 (N=2, X0=1.08, w_min=-0.3) exhibits corner-smoothing violation (max_stiff_g=1.033 > min_soft_g=1.030).
+  2D dip search (1, N1)->(-1/3, N2)->(1, 7-N1)->(-1/3, 3-N2): 0/30 dips beat stiff-first (both classical & dS-BD).
+
+2E. 7-History Tensor Mode Equation Table (k <= 0.5 k_end, X0 = 8.0):
+  History                   | Exact (k<=0.5) | Local I_C (<=0.5) | Exact/I_C
+  -------------------------------------------------------------------------
+  pure_stiff (w=1)          |        1991.64 |           1896.46 |    1.0502
+  stiff->matter (MIN)       |        1995.14 |           1897.99 |    1.0512
+  smooth_stiff->matter      |        2001.69 |           1897.65 |    1.0548
+  oscillatory (w_bar=0.6)   |        2803.93 |           2698.26 |    1.0392
+  constant (w=0.6)          |        4249.03 |           4066.10 |    1.0450
+  rad->stiff (Dorsch)       |       19786.77 |          19613.71 |    1.0088
+  matter->stiff (MAX)       |      211756.70 |         249645.77 |    0.8482
+  7-history hierarchy verified: constant-w is 2.13x ABOVE stiff->matter; matter->stiff is 106x ABOVE.
+
+2F. Smooth de Sitter -> Pure Kination BD QFT (all k vs k <= k_end):
+  Smooth dS -> w=1 (dN_t=0.05): X0=9.844 | BD_all/Floor=3.271 | BD(k<=k_end)/Floor=0.939
+  Smooth dS -> w=1 (dN_t=0.15): X0=9.532 | BD_all/Floor=3.340 | BD(k<=k_end)/Floor=1.095
+  Smooth dS -> w=1 (dN_t=0.30): X0=9.061 | BD_all/Floor=3.282 | BD(k<=k_end)/Floor=1.351
+  Smooth dS -> w=1 (dN_t=0.60): X0=8.125 | BD_all/Floor=3.451 | BD(k<=k_end)/Floor=1.952
+
+Full Bunch-Davies QFT on Numerical Starobinsky Background (dN_t=0.15, including Reviewer Alternating Cases):
+  pure_stiff                : X0=7.999 | BD_all=   15256.3 | BD(k<=k_end)=    9184.1 | Floor= 3791.0 | BD_all/Floor=  4.02 | BD_le1/Floor= 2.42
+  stiff->matter             : X0=7.999 | BD_all=   15180.4 | BD(k<=k_end)=    9211.8 | Floor= 3791.7 | BD_all/Floor=  4.00 | BD_le1/Floor= 2.43
+  constant                  : X0=8.000 | BD_all=   21895.7 | BD(k<=k_end)=   17086.2 | Floor= 3795.6 | BD_all/Floor=  5.77 | BD_le1/Floor= 4.50
+  matter->stiff             : X0=8.001 | BD_all=  683606.5 | BD(k<=k_end)=  680864.7 | Floor= 3796.6 | BD_all/Floor=180.06 | BD_le1/Floor=179.33
+  alt_(1,3.0)/(-0.3,0.7)x2  : X0=8.926 | BD_all=   38266.0 | BD(k<=k_end)=   23522.3 | Floor= 9580.9 | BD_all/Floor=  3.99 | BD_le1/Floor= 2.46
+  alt_(1,0.5)/(-0.3,0.2)x10 : X0=5.779 | BD_all=    2267.7 | BD(k<=k_end)=    1570.6 | Floor=  410.7 | BD_all/Floor=  5.52 | BD_le1/Floor= 3.82
   smooth dN_t=0.30: X0=8.169 | BD_all/Floor=4.24 | BD(k<=k_end)/Floor=2.89
   smooth dN_t=0.60: X0=7.337 | BD_all/Floor=5.04 | BD(k<=k_end)/Floor=3.94
 
@@ -42,7 +86,7 @@ Multi-Family Bunch-Davies QFT Verification (smooth dN_t=0.25 -> pure kination, N
   Range across all 4 families: BD_all/Floor = 3.72--6.28x (k<=k_end: 2.26--4.99x; tightens N_*^max by 0.33--0.46 e-folds).
 
 ==============================================================================
-BLOCK 3: 2025-2026 Delta N_eff Bounds & Exact Theorem 3 Universal Ceiling
+BLOCK 3: 2025-2026 Delta N_eff Bounds & Exact Theorem 3 Universal Ceiling (I_C[w])
 ==============================================================================
   SO goal (sigma=0.05, fid SM)    : dNeff < 0.0980 (95%) | K = 61.6639 | f_end^max = 4.662e+10 Hz
   CMB-SPA (2506.20707)            : dNeff < 0.1309 (95%) | K = 61.7364 | f_end^max = 5.012e+10 Hz
@@ -58,8 +102,9 @@ BLOCK 4: Exact Cancellation Check & Starobinsky (w_bar, T_re) Exclusion Plane
 ==============================================================================
 Theorem 3 exact cancellation verified to <1e-8 across g_* in {10.75, 106.75, 228.75} and A_s in {2.10, 2.138}e-9:
   Starobinsky N_*^max = 62.463992, K + ln(H*/H_end) = 62.463992, ns^max = 0.96898, r_min = 2.7839e-3
+  SM thermodynamics boost C_g(T_BBN=5.96 MeV) / C_g(T>=10 TeV) = 2.1496x
 
-Starobinsky (alpha=1) T_re^min(w_bar) [GeV] for P-ACT-LB-DHe (dNeff < 0.1374), T_BBN = 5.96 MeV:
+Starobinsky (alpha=1) T_re^min(w_bar) [GeV] under I_C[w] for P-ACT-LB-DHe (dNeff < 0.1374), T_BBN = 5.96 MeV:
 w_bar  | Const (g=106.75)   | Const (SM g*)      | MIN stiff->m (SM)  | Const/MIN | MAX m->stiff (SM) 
 ----------------------------------------------------------------------------------------------------
   0.55 |    5.960e-03 (BBN) |    5.960e-03 (BBN) |    5.960e-03 (BBN) |      1.00 |    9.838e+02      
@@ -76,7 +121,7 @@ w_bar  | Const (g=106.75)   | Const (SM g*)      | MIN stiff->m (SM)  | Const/MI
   w_crit (T_GW = 5.96 MeV) [MIN stiff->m, SM g*, dNeff=0.40   ]: w_crit = 0.6020
 
 ==============================================================================
-BLOCK 5: Multi-Model History-Independent Ceilings & Global alpha-Maxima
+BLOCK 5: Multi-Model Ceilings (I_C[w]) & Global alpha-Maxima
 ==============================================================================
 Validation vs Carrion et al. (2611.31285) CLASS exact mode-by-mode spectra: agrees to <1e-4 in n_s!
 
@@ -101,21 +146,21 @@ RGI(1)        |  55.63 0.9722    3.58 | N<62.26 lnR<6.68 ns<0.97523 r= 3.01    |
 RGI(4)        |  55.95 0.9717    7.36 | N<62.55 lnR<6.64 ns<0.97472 r= 6.20    | N<62.82 ns<0.97483   
 RGI(10)       |  56.20 0.9710   12.01 | N<62.81 lnR<6.65 ns<0.97413 r=10.12    | N<63.08 ns<0.97425   
 
-Global max n_s across ALL alpha with r <= 0.038 (and r <= 0.036):
-  alpha-E  r<=0.036 [ACT+BBN]: a= 32.74, N<63.45, ns<0.97177 (BD<0.97162), r=36.00e-3
-  alpha-E  r<=0.036 [BBN0.40]: a= 33.15, N<63.72, ns<0.97189 (BD<0.97174), r=36.00e-3
-  alpha-E  r<=0.038 [ACT+BBN]: a= 36.56, N<63.48, ns<0.97179 (BD<0.97164), r=38.00e-3
-  alpha-E  r<=0.038 [BBN0.40]: a= 37.03, N<63.75, ns<0.97191 (BD<0.97176), r=38.00e-3
-  alpha-T  r<=0.036 [ACT+BBN]: a= 17.26, N<63.70, ns<0.96867 (BD<0.96850), r=36.00e-3
-  alpha-T  r<=0.036 [BBN0.40]: a= 17.44, N<63.97, ns<0.96881 (BD<0.96864), r=36.00e-3
-  alpha-T  r<=0.038 [ACT+BBN]: a= 18.67, N<63.73, ns<0.96868 (BD<0.96851), r=38.00e-3
-  alpha-T  r<=0.038 [BBN0.40]: a= 18.86, N<64.00, ns<0.96881 (BD<0.96864), r=38.00e-3
-  MHI      r<=0.036 [ACT+BBN]: a=  4.09, N<63.27, ns<0.97082 (BD<0.97066), r=18.24e-3
-  MHI      r<=0.036 [BBN0.40]: a=  4.10, N<63.53, ns<0.97095 (BD<0.97079), r=18.16e-3
-  MHI      r<=0.038 [ACT+BBN]: a=  4.09, N<63.27, ns<0.97082 (BD<0.97066), r=18.24e-3
-  MHI      r<=0.038 [BBN0.40]: a=  4.10, N<63.53, ns<0.97095 (BD<0.97079), r=18.16e-3
+Global max n_s across ALL alpha with r <= 0.038 (and r <= 0.036) under I_C[w]:
+  alpha-E  r<=0.036 [ACT+BBN]: a= 32.74, N<63.45, ns<0.97177 (BD4x<0.97162, eta=0.5<0.97185), r=36.00e-3
+  alpha-E  r<=0.036 [BBN0.40]: a= 33.15, N<63.72, ns<0.97189 (BD4x<0.97174, eta=0.5<0.97197), r=36.00e-3
+  alpha-E  r<=0.038 [ACT+BBN]: a= 36.56, N<63.48, ns<0.97179 (BD4x<0.97164, eta=0.5<0.97187), r=38.00e-3
+  alpha-E  r<=0.038 [BBN0.40]: a= 37.03, N<63.75, ns<0.97191 (BD4x<0.97176, eta=0.5<0.97199), r=38.00e-3
+  alpha-T  r<=0.036 [ACT+BBN]: a= 17.26, N<63.70, ns<0.96867 (BD4x<0.96850, eta=0.5<0.96876), r=36.00e-3
+  alpha-T  r<=0.036 [BBN0.40]: a= 17.44, N<63.97, ns<0.96881 (BD4x<0.96864, eta=0.5<0.96889), r=36.00e-3
+  alpha-T  r<=0.038 [ACT+BBN]: a= 18.67, N<63.73, ns<0.96868 (BD4x<0.96851, eta=0.5<0.96876), r=38.00e-3
+  alpha-T  r<=0.038 [BBN0.40]: a= 18.86, N<64.00, ns<0.96881 (BD4x<0.96864, eta=0.5<0.96890), r=38.00e-3
+  MHI      r<=0.036 [ACT+BBN]: a=  4.09, N<63.27, ns<0.97082 (BD4x<0.97066, eta=0.5<0.97090), r=18.24e-3
+  MHI      r<=0.036 [BBN0.40]: a=  4.10, N<63.53, ns<0.97095 (BD4x<0.97079, eta=0.5<0.97102), r=18.16e-3
+  MHI      r<=0.038 [ACT+BBN]: a=  4.09, N<63.27, ns<0.97082 (BD4x<0.97066, eta=0.5<0.97090), r=18.24e-3
+  MHI      r<=0.038 [BBN0.40]: a=  4.10, N<63.53, ns<0.97095 (BD4x<0.97079, eta=0.5<0.97102), r=18.16e-3
 
-Starobinsky (alpha=1) History-Independent Ceiling vs Causality/Potential Cap w_max (dNeff < 0.1374):
+Starobinsky (alpha=1) Ceiling vs w_max under I_C[w] (dNeff < 0.1374):
   k=4 (w=1/3)     : N_max=55.72 | lnR=0.00 | ns_max=0.96533 | T_opt=instantaneous
   k=6 (w=0.50)    : g=2.777 | N_max=60.43 | lnR=4.56 | ns_max=0.96796 | T_opt=5.96e-03 GeV (BBN)
   k=8 (w=0.60)    : g=2.028 | N_max=62.35 | lnR=6.49 | ns_max=0.96892 | T_opt=4.50e-02 GeV (GW)
@@ -125,57 +170,63 @@ Starobinsky (alpha=1) History-Independent Ceiling vs Causality/Potential Cap w_m
   k->inf (w=1.00) : g=1.273 | N_max=62.46 | lnR=6.80 | ns_max=0.96898 | T_opt=2.98e+06 GeV (GW)
 
 ==============================================================================
-BLOCK 6: Minimum Gaussian Tensions vs 2025-2026 CMB+BAO & Expanded SO (2606.12519)
+BLOCK 6: Minimum Gaussian Tensions (I_C[w], BD 4x, & Prefactor Sensitivity eta)
 ==============================================================================
 
 --- P-ACT-LB2-BK18 (2503.14454) ---
-  Starobinsky (a=1)  | w<=1/3:  3.29sig (ns=0.9653) | ANY w(N)<=1 [Floor]:  2.07sig (ns=0.9690, r= 2.78e-3, a= 1.00) | [BD 4x]:  2.13sig
-  alpha-E (free a)   | w<=1/3:  2.25sig (ns=0.9685) | ANY w(N)<=1 [Floor]:  1.14sig (ns=0.9718, r=38.00e-3, a=36.55) | [BD 4x]:  1.19sig
-  alpha-T (free a)   | w<=1/3:  3.41sig (ns=0.9650) | ANY w(N)<=1 [Floor]:  2.17sig (ns=0.9687, r=37.99e-3, a=18.66) | [BD 4x]:  2.23sig
-  MHI (free a)       | w<=1/3:  2.61sig (ns=0.9674) | ANY w(N)<=1 [Floor]:  1.46sig (ns=0.9708, r=18.25e-3, a= 4.10) | [BD 4x]:  1.51sig
-  RGI (free a)       | w<=1/3:  0.88sig (ns=0.9726) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9752, r= 0.96e-3, a= 0.10) | [BD 4x]:  0.00sig
+  Starobinsky (a=1)  | w<=1/3:  3.29sig (ns=0.9653) | I_C[w] Floor:  2.07sig (ns=0.9690, r= 2.78e-3, a= 1.00) | BD 4x:  2.13sig
+  alpha-E (free a)   | w<=1/3:  2.25sig (ns=0.9685) | I_C[w] Floor:  1.14sig (ns=0.9718, r=38.00e-3, a=36.55) | BD 4x:  1.19sig
+  alpha-T (free a)   | w<=1/3:  3.41sig (ns=0.9650) | I_C[w] Floor:  2.17sig (ns=0.9687, r=37.99e-3, a=18.66) | BD 4x:  2.23sig
+  MHI (free a)       | w<=1/3:  2.61sig (ns=0.9674) | I_C[w] Floor:  1.46sig (ns=0.9708, r=18.25e-3, a= 4.10) | BD 4x:  1.51sig
+  RGI (free a)       | w<=1/3:  0.88sig (ns=0.9726) | I_C[w] Floor:  0.00sig (ns=0.9752, r= 0.96e-3, a= 0.10) | BD 4x:  0.00sig
 
 --- CMB-SPA+DESI (2512.05108) ---
-  Starobinsky (a=1)  | w<=1/3:  3.35sig (ns=0.9653) | ANY w(N)<=1 [Floor]:  1.89sig (ns=0.9690, r= 2.78e-3, a= 1.00) | [BD 4x]:  1.96sig
-  alpha-E (free a)   | w<=1/3:  2.10sig (ns=0.9685) | ANY w(N)<=1 [Floor]:  0.77sig (ns=0.9718, r=37.99e-3, a=36.52) | [BD 4x]:  0.83sig
-  alpha-T (free a)   | w<=1/3:  3.50sig (ns=0.9650) | ANY w(N)<=1 [Floor]:  2.01sig (ns=0.9687, r=37.98e-3, a=18.64) | [BD 4x]:  2.08sig
-  MHI (free a)       | w<=1/3:  2.53sig (ns=0.9674) | ANY w(N)<=1 [Floor]:  1.15sig (ns=0.9708, r=18.25e-3, a= 4.10) | [BD 4x]:  1.22sig
-  RGI (free a)       | w<=1/3:  0.46sig (ns=0.9726) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9737, r= 3.04e-3, a= 0.85) | [BD 4x]:  0.00sig
+  Starobinsky (a=1)  | w<=1/3:  3.35sig (ns=0.9653) | I_C[w] Floor:  1.89sig (ns=0.9690, r= 2.78e-3, a= 1.00) | BD 4x:  1.96sig
+  alpha-E (free a)   | w<=1/3:  2.10sig (ns=0.9685) | I_C[w] Floor:  0.77sig (ns=0.9718, r=37.99e-3, a=36.52) | BD 4x:  0.83sig
+  alpha-T (free a)   | w<=1/3:  3.50sig (ns=0.9650) | I_C[w] Floor:  2.01sig (ns=0.9687, r=37.98e-3, a=18.64) | BD 4x:  2.08sig
+  MHI (free a)       | w<=1/3:  2.53sig (ns=0.9674) | I_C[w] Floor:  1.15sig (ns=0.9708, r=18.25e-3, a= 4.10) | BD 4x:  1.22sig
+  RGI (free a)       | w<=1/3:  0.46sig (ns=0.9726) | I_C[w] Floor:  0.00sig (ns=0.9737, r= 3.04e-3, a= 0.85) | BD 4x:  0.00sig
 
 --- CMB-SPA v2 (2506.20707) ---
-  Starobinsky (a=1)  | w<=1/3:  0.78sig (ns=0.9653) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9679, r= 2.98e-3, a= 1.00) | [BD 4x]:  0.00sig
-  alpha-E (free a)   | w<=1/3:  0.00sig (ns=0.9679) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9679, r=12.63e-3, a= 5.00) | [BD 4x]:  0.00sig
-  alpha-T (free a)   | w<=1/3:  0.89sig (ns=0.9649) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9679, r=24.90e-3, a=10.00) | [BD 4x]:  0.00sig
-  MHI (free a)       | w<=1/3:  0.16sig (ns=0.9674) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9679, r= 1.29e-3, a= 0.80) | [BD 4x]:  0.00sig
-  RGI (free a)       | w<=1/3:  0.00sig (ns=0.9679) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9679, r= 3.73e-3, a= 0.70) | [BD 4x]:  0.00sig
+  Starobinsky (a=1)  | w<=1/3:  0.78sig (ns=0.9653) | I_C[w] Floor:  0.00sig (ns=0.9679, r= 2.98e-3, a= 1.00) | BD 4x:  0.00sig
+  alpha-E (free a)   | w<=1/3:  0.00sig (ns=0.9679) | I_C[w] Floor:  0.00sig (ns=0.9679, r=12.63e-3, a= 5.00) | BD 4x:  0.00sig
+  alpha-T (free a)   | w<=1/3:  0.89sig (ns=0.9649) | I_C[w] Floor:  0.00sig (ns=0.9679, r=24.90e-3, a=10.00) | BD 4x:  0.00sig
+  MHI (free a)       | w<=1/3:  0.16sig (ns=0.9674) | I_C[w] Floor:  0.00sig (ns=0.9679, r= 1.29e-3, a= 0.80) | BD 4x:  0.00sig
+  RGI (free a)       | w<=1/3:  0.00sig (ns=0.9679) | I_C[w] Floor:  0.00sig (ns=0.9679, r= 3.73e-3, a= 0.70) | BD 4x:  0.00sig
 
 --- SO(opt.)C (2606.12519) ---
-  Starobinsky (a=1)  | w<=1/3:  2.84sig (ns=0.9653) | ANY w(N)<=1 [Floor]:  1.55sig (ns=0.9689, r= 2.79e-3, a= 1.00) | [BD 4x]:  1.58sig
-  alpha-E (free a)   | w<=1/3:  2.80sig (ns=0.9654) | ANY w(N)<=1 [Floor]:  0.92sig (ns=0.9692, r= 3.66e-3, a= 1.35) | [BD 4x]:  1.00sig
-  alpha-T (free a)   | w<=1/3:  3.35sig (ns=0.9643) | ANY w(N)<=1 [Floor]:  1.42sig (ns=0.9682, r= 3.62e-3, a= 1.22) | [BD 4x]:  1.51sig
-  MHI (free a)       | w<=1/3:  2.57sig (ns=0.9659) | ANY w(N)<=1 [Floor]:  0.71sig (ns=0.9696, r= 3.65e-3, a= 1.46) | [BD 4x]:  0.80sig
-  RGI (free a)       | w<=1/3:  0.00sig (ns=0.9710) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9710, r= 3.60e-3, a= 0.89) | [BD 4x]:  0.00sig
+  Starobinsky (a=1)  | w<=1/3:  2.84sig (ns=0.9653) | I_C[w] Floor:  1.55sig (ns=0.9689, r= 2.79e-3, a= 1.00) | BD 4x:  1.58sig
+  alpha-E (free a)   | w<=1/3:  2.80sig (ns=0.9654) | I_C[w] Floor:  0.92sig (ns=0.9692, r= 3.66e-3, a= 1.35) | BD 4x:  1.00sig
+  alpha-T (free a)   | w<=1/3:  3.35sig (ns=0.9643) | I_C[w] Floor:  1.42sig (ns=0.9682, r= 3.62e-3, a= 1.22) | BD 4x:  1.51sig
+  MHI (free a)       | w<=1/3:  2.57sig (ns=0.9659) | I_C[w] Floor:  0.71sig (ns=0.9696, r= 3.65e-3, a= 1.46) | BD 4x:  0.80sig
+  RGI (free a)       | w<=1/3:  0.00sig (ns=0.9710) | I_C[w] Floor:  0.00sig (ns=0.9710, r= 3.60e-3, a= 0.89) | BD 4x:  0.00sig
 
 --- SO(opt.)D (2606.12519) ---
-  Starobinsky (a=1)  | w<=1/3:  4.34sig (ns=0.9653) | ANY w(N)<=1 [Floor]:  2.78sig (ns=0.9689, r= 2.79e-3, a= 1.00) | [BD 4x]:  2.84sig
-  alpha-E (free a)   | w<=1/3:  4.29sig (ns=0.9655) | ANY w(N)<=1 [Floor]:  2.41sig (ns=0.9692, r= 3.75e-3, a= 1.39) | [BD 4x]:  2.50sig
-  alpha-T (free a)   | w<=1/3:  4.85sig (ns=0.9643) | ANY w(N)<=1 [Floor]:  2.92sig (ns=0.9682, r= 3.65e-3, a= 1.22) | [BD 4x]:  3.01sig
-  MHI (free a)       | w<=1/3:  4.07sig (ns=0.9659) | ANY w(N)<=1 [Floor]:  2.20sig (ns=0.9696, r= 3.74e-3, a= 1.48) | [BD 4x]:  2.29sig
-  RGI (free a)       | w<=1/3:  0.88sig (ns=0.9722) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9740, r= 3.60e-3, a= 1.23) | [BD 4x]:  0.00sig
+  Starobinsky (a=1)  | w<=1/3:  4.34sig (ns=0.9653) | I_C[w] Floor:  2.78sig (ns=0.9689, r= 2.79e-3, a= 1.00) | BD 4x:  2.84sig
+  alpha-E (free a)   | w<=1/3:  4.29sig (ns=0.9655) | I_C[w] Floor:  2.41sig (ns=0.9692, r= 3.75e-3, a= 1.39) | BD 4x:  2.50sig
+  alpha-T (free a)   | w<=1/3:  4.85sig (ns=0.9643) | I_C[w] Floor:  2.92sig (ns=0.9682, r= 3.65e-3, a= 1.22) | BD 4x:  3.01sig
+  MHI (free a)       | w<=1/3:  4.07sig (ns=0.9659) | I_C[w] Floor:  2.20sig (ns=0.9696, r= 3.74e-3, a= 1.48) | BD 4x:  2.29sig
+  RGI (free a)       | w<=1/3:  0.88sig (ns=0.9722) | I_C[w] Floor:  0.00sig (ns=0.9740, r= 3.60e-3, a= 1.23) | BD 4x:  0.00sig
 
 --- SO(pess.)D (2606.12519) ---
-  Starobinsky (a=1)  | w<=1/3:  4.34sig (ns=0.9653) | ANY w(N)<=1 [Floor]:  2.60sig (ns=0.9690, r= 2.78e-3, a= 1.00) | [BD 4x]:  2.68sig
-  alpha-E (free a)   | w<=1/3:  4.26sig (ns=0.9656) | ANY w(N)<=1 [Floor]:  2.37sig (ns=0.9693, r= 4.01e-3, a= 1.50) | [BD 4x]:  2.46sig
-  alpha-T (free a)   | w<=1/3:  4.85sig (ns=0.9643) | ANY w(N)<=1 [Floor]:  2.90sig (ns=0.9682, r= 3.74e-3, a= 1.26) | [BD 4x]:  2.99sig
-  MHI (free a)       | w<=1/3:  4.03sig (ns=0.9661) | ANY w(N)<=1 [Floor]:  2.16sig (ns=0.9697, r= 3.98e-3, a= 1.54) | [BD 4x]:  2.25sig
-  RGI (free a)       | w<=1/3:  0.87sig (ns=0.9723) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9740, r= 3.60e-3, a= 1.23) | [BD 4x]:  0.00sig
+  Starobinsky (a=1)  | w<=1/3:  4.34sig (ns=0.9653) | I_C[w] Floor:  2.60sig (ns=0.9690, r= 2.78e-3, a= 1.00) | BD 4x:  2.68sig
+  alpha-E (free a)   | w<=1/3:  4.26sig (ns=0.9656) | I_C[w] Floor:  2.37sig (ns=0.9693, r= 4.01e-3, a= 1.50) | BD 4x:  2.46sig
+  alpha-T (free a)   | w<=1/3:  4.85sig (ns=0.9643) | I_C[w] Floor:  2.90sig (ns=0.9682, r= 3.74e-3, a= 1.26) | BD 4x:  2.99sig
+  MHI (free a)       | w<=1/3:  4.03sig (ns=0.9661) | I_C[w] Floor:  2.16sig (ns=0.9697, r= 3.98e-3, a= 1.54) | BD 4x:  2.25sig
+  RGI (free a)       | w<=1/3:  0.87sig (ns=0.9723) | I_C[w] Floor:  0.00sig (ns=0.9740, r= 3.60e-3, a= 1.23) | BD 4x:  0.00sig
 
 --- SO+Euclid D (sig_ns=0.00085) ---
-  Starobinsky (a=1)  | w<=1/3: 10.21sig (ns=0.9653) | ANY w(N)<=1 [Floor]:  6.07sig (ns=0.9689, r= 2.79e-3, a= 1.00) | [BD 4x]:  6.26sig
-  alpha-E (free a)   | w<=1/3:  9.91sig (ns=0.9657) | ANY w(N)<=1 [Floor]:  5.58sig (ns=0.9693, r= 4.33e-3, a= 1.64) | [BD 4x]:  5.79sig
-  alpha-T (free a)   | w<=1/3: 11.39sig (ns=0.9643) | ANY w(N)<=1 [Floor]:  6.86sig (ns=0.9682, r= 3.85e-3, a= 1.29) | [BD 4x]:  7.07sig
-  MHI (free a)       | w<=1/3:  9.38sig (ns=0.9662) | ANY w(N)<=1 [Floor]:  5.09sig (ns=0.9697, r= 4.28e-3, a= 1.60) | [BD 4x]:  5.30sig
-  RGI (free a)       | w<=1/3:  2.05sig (ns=0.9723) | ANY w(N)<=1 [Floor]:  0.00sig (ns=0.9740, r= 3.60e-3, a= 1.23) | [BD 4x]:  0.00sig
+  Starobinsky (a=1)  | w<=1/3: 10.21sig (ns=0.9653) | I_C[w] Floor:  6.07sig (ns=0.9689, r= 2.79e-3, a= 1.00) | BD 4x:  6.26sig
+  alpha-E (free a)   | w<=1/3:  9.91sig (ns=0.9657) | I_C[w] Floor:  5.58sig (ns=0.9693, r= 4.33e-3, a= 1.64) | BD 4x:  5.79sig
+  alpha-T (free a)   | w<=1/3: 11.39sig (ns=0.9643) | I_C[w] Floor:  6.86sig (ns=0.9682, r= 3.85e-3, a= 1.29) | BD 4x:  7.07sig
+  MHI (free a)       | w<=1/3:  9.38sig (ns=0.9662) | I_C[w] Floor:  5.09sig (ns=0.9697, r= 4.28e-3, a= 1.60) | BD 4x:  5.30sig
+  RGI (free a)       | w<=1/3:  2.05sig (ns=0.9723) | I_C[w] Floor:  0.00sig (ns=0.9740, r= 3.60e-3, a= 1.23) | BD 4x:  0.00sig
+
+Prefactor Sensitivity Check: Effect of Rescaling Floor by eta = I_exact / I_C (dN_* = -0.25 ln eta):
+  eta=0.50 (hypothetical 2x drop)    | dN*=+0.1733 | Staro ns<=0.96906 (ACT 2.05sig, SO-D 2.75sig) | alpha-T (ACT 2.15sig, SO-D 2.88sig)
+  eta=0.880 (sharp dS BD k<=k_end)   | dN*=+0.0319 | Staro ns<=0.96899 (ACT 2.07sig, SO-D 2.78sig) | alpha-T (ACT 2.17sig, SO-D 2.91sig)
+  eta=1.000 (Theorem 1 I_C floor)    | dN*=-0.0000 | Staro ns<=0.96898 (ACT 2.07sig, SO-D 2.78sig) | alpha-T (ACT 2.17sig, SO-D 2.92sig)
+  eta=4.000 (plateau BD QFT cal.)    | dN*=-0.3466 | Staro ns<=0.96881 (ACT 2.13sig, SO-D 2.84sig) | alpha-T (ACT 2.23sig, SO-D 3.01sig)
 
 ==============================================================================
 BLOCK 7: Microphysical Reheating Benchmarks & Two-Stage Kination -> N_1 Decay
@@ -196,5 +247,5 @@ Scalar-field kination at k_KD=k_end (2501.17226 + Tensor): dNeff_tot = 2.5 * dNe
   Starobinsky (alpha=1, P-ACT-LB-DHe): N_*^max = 62.23, ns^max = 0.96887 (tension vs P-ACT-LB2: 2.11sig)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 61.6 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 84.0 s.
 ==============================================================================

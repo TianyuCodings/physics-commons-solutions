@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons PC-000058 (PC-58):
+Standalone verification script for Physics Commons PC-000058 (PC-58) [Revised]:
 Physical origin of the black-hole mass - stellar velocity dispersion relation.
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network access,
 no external files required. Runtime: ~25-40 seconds.
 
-Independently verifies every analytical theorem, exact Bayesian causal-discovery
-decomposition, selection-bias and errors-in-variables bound, coupled King-Pounds
-hydrodynamic ODE solution, and multi-catalog empirical test reported in SOLUTION.md.
+Independently verifies every analytical proposition, catalog deduplication count,
+bimodal non-log-concave counterexample, latent common-cause covariance construction,
+exact Bayesian causal-discovery decomposition (including matched-sample tests and
+N=28 vs N=500 latent-hub simulations), conditional prior-dependent Bayes-vs-MLE
+analysis, coupled King-Pounds hydrodynamic ODE clearing-law scaling, and
+multi-catalog empirical tests reported in SOLUTION.md.
 """
 
 import math
@@ -20,7 +23,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 from scipy.special import gammaln, logsumexp
-from scipy.stats import pearsonr
+from scipy.stats import norm, pearsonr
 
 # ==============================================================================
 # VERBATIM PUBLISHED EMPIRICAL CATALOGS (from opened primary arXiv LaTeX tables)
@@ -352,16 +355,55 @@ DAVIS26_TABLE2_HIGHZ = [
     ('954', 6.8, 10.66, 1.91, 5.31),
 ]
 
+
 def norm_name(s):
     return re.sub(r'^(NGC|IC|UGC)0*(\d+)$', r'\1\2', s.replace(" ", "").upper())
 
 
 # ==============================================================================
-# PART 1: THEOREM 1 — DISTRIBUTION-FREE SHERMAN-MORRISON SELECTION PRECISION
+# PART 0: CATALOG ROW COUNTS AND EXACT NAME DEDUPLICATION
+# ==============================================================================
+def verify_catalog_deduplication():
+    print("=" * 78)
+    print("PART 0: CATALOG ROW COUNTS AND EXACT NAME DEDUPLICATION")
+    print("=" * 78)
+    cats = {
+        "Jin25": [r[0] for r in JIN25_TABLE1],
+        "Shankar25": [r[0] for r in SHANKAR25_TABLES12],
+        "Winkel24": [r[0] for r in WINKEL24_ACTIVE],
+        "DeNicola25": [r[0] for r in DENICOLA25_TABLE1],
+        "Dullo26": [r[0] for r in DULLO26_TABLE1],
+    }
+    sets = {k: set(norm_name(x) for x in v) for k, v in cats.items()}
+    total_rows = sum(len(v) for v in cats.values())
+    distinct_local = set().union(*sets.values())
+    for k, v in cats.items():
+        assert len(v) == len(sets[k]), f"Internal duplicate in {k}"
+        print(f"  {k:12s}: {len(v):3d} rows")
+    ov_js = len(sets["Jin25"] & sets["Shankar25"])
+    ov_jw = len(sets["Jin25"] & sets["Winkel24"])
+    ov_sw = len(sets["Shankar25"] & sets["Winkel24"])
+    ov_jd = len(sets["Jin25"] & sets["Dullo26"])
+    ov_sd = len(sets["Shankar25"] & sets["Dullo26"])
+    ov_dn = len(sets["DeNicola25"] & (sets["Jin25"] | sets["Shankar25"] | sets["Winkel24"] | sets["Dullo26"]))
+    print(f"  Pairwise overlaps: Jin25&Shankar25={ov_js}, Jin25&Winkel24={ov_jw} (NGC3227), "
+          f"Shankar25&Winkel24={ov_sw}, Jin25&Dullo26={ov_jd}, Shankar25&Dullo26={ov_sd}, DeNicola25&others={ov_dn}")
+    print(f"  Total local catalog rows = {total_rows} -> EXACT distinct local galaxies = {len(distinct_local)}")
+    print(f"  High-z JWST catalog (Davis26 Table 2 / Maiolino+24 with sigma0) = {len(DAVIS26_TABLE2_HIGHZ)} hosts")
+    assert total_rows == 285
+    assert len(distinct_local) == 169
+    assert ov_js == 94 and ov_jw == 1 and ov_sw == 1 and ov_jd == 21 and ov_sd == 21 and ov_dn == 0
+    assert len(DAVIS26_TABLE2_HIGHZ) == 12
+    print("  [PASS] Catalog deduplication verified: 285 local rows = 169 distinct local galaxies (+ 12 high-z).\n")
+
+
+# ==============================================================================
+# PART 1: PROPOSITION 1 (PEARSON-AITKEN + SHERMAN-MORRISON SELECTION PRECISION)
 # ==============================================================================
 def verify_theorem1_selection():
     print("=" * 78)
-    print("PART 1: THEOREM 1 — DISTRIBUTION-FREE SELECTION PRECISION MATRIX SHIFT")
+    print("PART 1: PROPOSITION 1 — PEARSON-AITKEN + SHERMAN-MORRISON SELECTION UPDATE")
+    print("        (Assumes joint normality; kappa > 0 requires variance reduction / log-concavity)")
     print("=" * 78)
     rng = np.random.default_rng(999)
     N_mc = 500_000
@@ -373,8 +415,6 @@ def verify_theorem1_selection():
     D_gauss = 10.0**logD_gauss
 
     a = np.array([1.0, -2.0, 0.0])
-    # Exact angular sphere-of-influence constant:
-    # r_infl / pc = (G M_sun / (km/s)^2) / pc * (M/M_sun) / (sig/km/s)^2
     G_cgs = 6.67430e-8
     M_sun_cgs = 1.98841e33
     pc_cm = 3.0856775814913673e18
@@ -400,7 +440,7 @@ def verify_theorem1_selection():
         O_tr = np.linalg.inv(S_tr)
         u = Y @ a
 
-        # (A) Exact 3D Euclidean volume p(D) propto D^2 with theta_infl >= 0.1"
+        # (A) Log-concave 3D Euclidean volume p(D) propto D^2 with theta_infl >= 0.1"
         theta_v = theta_const_arcsec_Mpc * (10.0**u) / D_vol
         sel_v = theta_v >= 0.10
         O_v = np.linalg.inv(np.cov(Y[sel_v], rowvar=False))
@@ -409,7 +449,7 @@ def verify_theorem1_selection():
         O_v_pred = O_tr + kappa_v * np.outer(a, a)
         rel_err_v = np.linalg.norm(O_v_pred - O_v) / np.linalg.norm(O_v)
 
-        # (B) Gaussian log D with theta_infl >= 0.1"
+        # (B) Log-concave Gaussian log D with theta_infl >= 0.1"
         theta_g = theta_const_arcsec_Mpc * (10.0**u) / D_gauss
         sel_g = theta_g >= 0.10
         O_g = np.linalg.inv(np.cov(Y[sel_g], rowvar=False))
@@ -426,22 +466,18 @@ def verify_theorem1_selection():
         sel_j = sel_v & ((Msph - 2.0 * np.log10(D_vol)) >= 7.2)
         O_j = np.linalg.inv(np.cov(Y[sel_j], rowvar=False))
 
-        # Verify exact Theorem 1 identities
         bs_tr, bm_tr, eps_tr = betas(O_tr)
         bs_v, bm_v, eps_v = betas(O_v)
         bs_p, bm_p, eps_p = betas(O_v_pred)
         bs_j, bm_j, eps_j = betas(O_j)
 
-        # Exact linear-fractional formulas
         assert abs(bs_p - (bs_tr + 2.0 * tau_v) / (1.0 + tau_v)) < 1e-12
         assert abs(bm_p - bm_tr / (1.0 + tau_v)) < 1e-12
         assert abs(eps_p - eps_tr / math.sqrt(1.0 + tau_v)) < 1e-12
-        # Verify MC match to exact Theorem 1 (< 0.6% relative Frobenius error)
         assert rel_err_v < 0.006, f"3D-Vol rel_err too high: {rel_err_v}"
         assert rel_err_g < 0.006, f"Gauss-D rel_err too high: {rel_err_g}"
         assert kappa_v > 0 and kappa_g > 0
 
-        # Check key corollaries
         if true_bs == 0.0:
             assert bs_v < 2.0 and bs_p < 2.0
         if true_bs == 2.0:
@@ -452,17 +488,62 @@ def verify_theorem1_selection():
         print(f"  {mname}")
         print(f"    TRUE        : b_sig={bs_tr:+.3f}, b_Msph={bm_tr:+.3f}, eps={eps_tr:.3f}")
         print(f"    3D-Vol MC   : b_sig={bs_v:+.3f}, b_Msph={bm_v:+.3f}, eps={eps_v:.3f} (f_sel={100*sel_v.mean():.1f}%, tau={tau_v:.3f})")
-        print(f"    Thm1 Exact  : b_sig={bs_p:+.3f}, b_Msph={bm_p:+.3f}, eps={eps_p:.3f} | rel||dO||={rel_err_v:.5f} (GaussD={rel_err_g:.5f})")
+        print(f"    Prop1 Exact : b_sig={bs_p:+.3f}, b_Msph={bm_p:+.3f}, eps={eps_p:.3f} | rel||dO||={rel_err_v:.5f} (GaussD={rel_err_g:.5f})")
         print(f"    JointFlux+r : b_sig={bs_j:+.3f}, b_Msph={bm_j:+.3f}, eps={eps_j:.3f} (f_sel={100*sel_j.mean():.1f}%)")
-    print("  [PASS] Theorem 1 exact rank-1 precision shift, fixed point beta*=2, and zero-preservation verified.\n")
+
+    # (E) Necessity of log-concavity: explicit bimodal non-log-concave counterexample
+    #     For u ~ N(0,1), w(u) = 0.03 + 0.97 * 1[u > 2] raises Var(u) from 1 to ~2 (kappa < 0)!
+    p_gt2 = float(1.0 - norm.cdf(2.0))
+    phi2 = float(norm.pdf(2.0))
+    Z_bi = 0.03 + 0.97 * p_gt2
+    Eu_bi = (0.97 * phi2) / Z_bi
+    Eu2_bi = (0.03 + 0.97 * (2.0 * phi2 + p_gt2)) / Z_bi
+    Var_bi = Eu2_bi - Eu_bi**2
+    kap_bi_1d = 1.0 / Var_bi - 1.0
+    print(f"\n  Bimodal non-log-concave counterexample [u~N(0,1), w(u)=0.03+0.97*1(u>2)]:")
+    print(f"    Exact 1D: P(S=1)={Z_bi:.6f}, E[u|S=1]={Eu_bi:.6f}, Var(u|S=1)={Var_bi:.6f} > 1, kappa={kap_bi_1d:+.6f} < 0")
+    assert abs(Var_bi - 2.000) < 0.001 and kap_bi_1d < -0.49
+
+    # Realize w(z) = 0.03 + 0.97*1[z > 2] physically in 3D Gaussian MC via two-shell bimodal p(D)
+    rng_bi = np.random.default_rng(123)
+    Msph_b = rng_bi.normal(10.8, 0.60, N_mc)
+    Re_b = 0.5 + 0.60 * (Msph_b - 10.8) + rng_bi.normal(0.0, 0.15, N_mc)
+    sig_b = 2.25 + 0.30 * (Msph_b - 10.8) - 0.35 * (Re_b - 0.5) + rng_bi.normal(0.0, 0.06, N_mc)
+    for lbl_b, Mbh_b in [
+        ("Pure sig^4 (b_sig=4.0, b_Msph=0.0, eps=0.35)", 8.3 + 4.0 * (sig_b - 2.25) + rng_bi.normal(0.0, 0.35, N_mc)),
+        ("Pure M_sph (b_sig=0.0, b_Msph=1.2, eps=0.45)", 8.2 + 1.2 * (Msph_b - 10.8) + rng_bi.normal(0.0, 0.45, N_mc)),
+    ]:
+        Yb = np.column_stack([Mbh_b, sig_b, Msph_b])
+        O0 = np.linalg.inv(np.cov(Yb, rowvar=False))
+        ub = Yb @ a
+        u_thr = ub.mean() + 2.0 * ub.std(ddof=1)
+        D1, D2 = 1e-3, theta_const_arcsec_Mpc * (10.0**u_thr) / 0.10
+        D_bim = np.where(rng_bi.random(N_mc) < 0.97, D2, D1)
+        sel_b = (theta_const_arcsec_Mpc * (10.0**ub) / D_bim) >= 0.10
+        O1 = np.linalg.inv(np.cov(Yb[sel_b], rowvar=False))
+        kap_b = 1.0 / np.var(ub[sel_b], ddof=1) - 1.0 / np.var(ub, ddof=1)
+        tau_b = kap_b / O0[0, 0]
+        O1_p = O0 + kap_b * np.outer(a, a)
+        rel_b = np.linalg.norm(O1_p - O1) / np.linalg.norm(O1)
+        bs0, bm0, e0 = betas(O0)
+        bs1, bm1, e1 = betas(O1)
+        bsp, bmp, ep = betas(O1_p)
+        print(f"    3D Bimodal MC [{lbl_b}]: Var_u ratio={np.var(ub[sel_b])/np.var(ub):.3f}, tau={tau_b:+.3f} (<0) | "
+              f"b_sig {bs0:+.3f}->{bs1:+.3f} (Pred {bsp:+.3f}), b_Msph {bm0:+.3f}->{bm1:+.3f} (Pred {bmp:+.3f}), "
+              f"eps {e0:.3f}->{e1:.3f} (Pred {ep:.3f}) | rel||dO||={rel_b:.5f}")
+        assert kap_b < 0.0 and tau_b < 0.0 and rel_b < 0.02
+        assert e1 > e0  # variance inflation when kappa < 0!
+        if "Pure sig^4" in lbl_b:
+            assert bs1 > bs0  # pushed AWAY from 2, violating lower bound!
+    print("  [PASS] Proposition 1 verified under log-concave selection (kappa>0) and bimodal counterexample (kappa<0).\n")
 
 
 # ==============================================================================
-# PART 2: SHANKAR (2025) EIV + SELECTION-DEBIASED DECOMPOSITION & CLT TEST
+# PART 2: SHANKAR (2025) EIV REGRESSION DECOMPOSITION, LATENT-FACTOR PROOF & CLT
 # ==============================================================================
 def verify_empirical_decomposition_and_clt():
     print("=" * 78)
-    print("PART 2: EMPIRICAL EIV + SELECTION-DEBIASED PATH & SCATTER BUDGET (SHANKAR 2025)")
+    print("PART 2: EIV PARTIAL-REGRESSION & VARIANCE BUDGET (SHANKAR 2025) + LATENT-FACTOR PROOF + CLT")
     print("=" * 78)
     jin_morph = {norm_name(r[0]): r[1] for r in JIN25_TABLE1}
     sh = []
@@ -513,12 +594,11 @@ def verify_empirical_decomposition_and_clt():
         var_proj_m = (b_m**2) * var_m_given_s
         assert abs(var_int_msig - (var_proj_m + eps_c**2)) < 1e-12
 
-        # Exact PSD selection ceiling tau_max
+        # Exact PSD ceiling tau_max (under log-concave / kappa >= 0 selection)
         Vu = float(a @ S_int @ a)
         tau_max = (eps_c**2) / (Vu - eps_c**2)
         assert tau_max > 0.0
 
-        # Exact Sherman-Morrison debiasing at 25% and 50% variance shrinkage of log(r_infl)
         deb = {}
         for fV in [0.0, 0.25, 0.50]:
             kap = fV / Vu
@@ -552,17 +632,17 @@ def verify_empirical_decomposition_and_clt():
             p_bm0 = float(np.mean(bs_arr[:, 1] > 0.0))
             se_str = f" (±{se_bs:.2f} P>2={100*p_gt2:.1f}%, ±{se_bm:.2f} P>0={100*p_bm0:.1f}%, b_tot±{se_bt:.2f})"
 
-        print(f"  {label:18s} [dM={dM_err:.2f}, ds_fl={ds_floor:.4f}] N={N}: b_tot={b_tot:.2f}, b_sig={b_sig:.2f} ({100*b_sig/b_tot:.1f}%), "
-              f"b_Msph={b_m:.2f} (gam={gamma:.2f}, {100*b_m*gamma/b_tot:.1f}%) | tau_max={tau_max:.3f}{se_str}")
+        print(f"  {label:18s} [dM={dM_err:.2f}, ds_fl={ds_floor:.4f}] N={N}: b_tot={b_tot:.2f}, "
+              f"b_sig|M={b_sig:.2f} (reg share {100*b_sig/b_tot:.1f}%), "
+              f"b_M|sig={b_m:.2f} (gam={gamma:.2f}, M-proj share {100*b_m*gamma/b_tot:.1f}%) | tau_max={tau_max:.3f}{se_str}")
         print(f"    Scatter^2: obs={var_obs_msig:.4f} (rms={math.sqrt(var_obs_msig):.3f}) = meas({var_meas_msig:.4f}, {100*var_meas_msig/var_obs_msig:.1f}%) "
               f"+ proj_Msph({var_proj_m:.4f}, {100*var_proj_m/var_obs_msig:.1f}% obs / {100*var_proj_m/var_int_msig:.1f}% int) "
               f"+ cond({eps_c**2:.4f}, {100*eps_c**2/var_obs_msig:.1f}% obs, eps={eps_c:.3f})")
         t50, bt50, bs50, bm50, gm50, ec50 = deb[0.50]
-        print(f"    Debiased (50% Vu shrink, tau={t50:.3f}): b_tot={bt50:.2f}, b_sig={bs50:.2f} ({100*bs50/bt50:.1f}%), "
-              f"b_Msph={bm50:.2f} ({100*bm50*gm50/bt50:.1f}%), eps_cond={ec50:.3f}")
-        return dict(b_tot=b_tot, b_sig=b_sig, b_m=b_m, tau_max=tau_max, p_gt2=p_gt2, p_bm0=p_bm0, deb=deb)
+        print(f"    Debiased (50% Vu shrink, tau={t50:.3f}): b_tot={bt50:.2f}, b_sig|M={bs50:.2f} ({100*bs50/bt50:.1f}%), "
+              f"b_M|sig={bm50:.2f} ({100*bm50*gm50/bt50:.1f}%), eps_cond={ec50:.3f}")
+        return dict(b_tot=b_tot, b_sig=b_sig, b_m=b_m, tau_max=tau_max, p_gt2=p_gt2, p_bm0=p_bm0, deb=deb, S_int=S_int)
 
-    # Primary baseline (dMsph=0.12, HyperLeda dSig) & 10% sigma floor (0.0434)
     r_etg_0  = run_eiv(etgs, "ETGs (E+S0)", 0.12, 0.0, True)
     r_etg_10 = run_eiv(etgs, "ETGs (E+S0)", 0.12, 0.0434, True)
     run_eiv(es,   "Ellipticals (E)", 0.12, 0.0, True)
@@ -570,21 +650,38 @@ def verify_empirical_decomposition_and_clt():
     r_ltg_0  = run_eiv(ltgs, "LTGs (Spirals)", 0.12, 0.0, True)
     r_ltg_10 = run_eiv(ltgs, "LTGs (Spirals)", 0.12, 0.0434, True)
 
-    # Sensitivity grid across dMsph in {0.08, 0.18}
     print("  Sensitivity across dlogMsph in {0.08, 0.18} dex:")
     for dM_err in [0.08, 0.18]:
         for ds_fl in [0.0, 0.0434]:
             re_ = run_eiv(etgs, "ETGs_sens", dM_err, ds_fl, False)
             rl_ = run_eiv(ltgs, "LTGs_sens", dM_err, ds_fl, False)
-            # Assert universal qualitative invariants across entire error & selection grid:
-            assert re_["b_sig"] > 2.0 and re_["deb"][0.50][2] > re_["b_sig"]  # ETGs strictly above beta*=2!
-            assert re_["b_m"] > 0.20                                           # ETGs strictly positive Msph channel!
-            assert rl_["b_sig"] < 2.0 and rl_["deb"][0.50][2] < rl_["b_sig"]  # Spirals strictly below beta*=2!
-            assert rl_["b_m"] > 1.0                                            # Spirals strongly Msph-dominated!
+            assert re_["b_sig"] > 2.0 and re_["deb"][0.50][2] > re_["b_sig"]
+            assert re_["b_m"] > 0.20
+            assert rl_["b_sig"] < 2.0 and rl_["deb"][0.50][2] < rl_["b_sig"]
+            assert rl_["b_m"] > 1.0
 
     assert r_etg_0["p_gt2"] > 0.99 and r_etg_0["p_bm0"] > 0.999
     assert r_etg_10["p_gt2"] > 0.995 and r_etg_10["p_bm0"] > 0.95
     assert r_ltg_0["p_gt2"] < 0.40 and r_ltg_0["p_bm0"] > 0.99
+
+    # Non-causal latent common-cause constructive proof (addressing Reviewer Request 1):
+    # (a) Exact 1-factor latent common cause H (ZERO direct causal edges!) matching Shankar ETG and LTG S_int
+    print("\n  Constructive non-causal latent common-cause covariance test (ZERO direct edges among M_BH, sig, M_sph):")
+    for lbl_lf, S_target in [("Shankar ETG (N=69)", r_etg_0["S_int"]), ("Shankar LTG (N=26)", r_ltg_0["S_int"])]:
+        s01, s02, s12 = S_target[0, 1], S_target[0, 2], S_target[1, 2]
+        lam = np.array([math.sqrt(s01 * s02 / s12), math.sqrt(s01 * s12 / s02), math.sqrt(s02 * s12 / s01)])
+        d_diag = np.diag(S_target) - lam**2
+        S_1f = np.outer(lam, lam) + np.diag(d_diag)
+        err_1f = float(np.max(np.abs(S_1f - S_target)))
+        assert np.all(d_diag > 0.0) and err_1f < 1e-14
+        print(f"    {lbl_lf}: 1-factor lambda=({lam[0]:.4f}, {lam[1]:.4f}, {lam[2]:.4f}), "
+              f"SD(eps)=({math.sqrt(d_diag[0]):.3f}, {math.sqrt(d_diag[1]):.3f}, {math.sqrt(d_diag[2]):.3f}) dex, "
+              f"max|S_1f - S_int|={err_1f:.2e}")
+        # General q=(p-1) construction valid for ANY Sigma > 0: D = lambda_min(Sigma) * I
+        lmin = float(np.linalg.eigvalsh(S_target).min())
+        ev, ec = np.linalg.eigh(S_target - lmin * np.eye(3))
+        L2 = ec[:, 1:] @ np.diag(np.sqrt(np.maximum(ev[1:], 0.0)))
+        assert np.max(np.abs(L2 @ L2.T + lmin * np.eye(3) - S_target)) < 1e-14
 
     # Dry-merger CLT tercile test across Shankar 2025 ETGs (N=69 -> 3 x 23)
     print("\n  Dry-merger CLT scatter-vs-mass test (Shankar 2025 ETGs, 3 terciles of N=23):")
@@ -616,11 +713,11 @@ def verify_empirical_decomposition_and_clt():
     print(f"    d(log eps_Msph)/d(log Msph) = {slope_clt_m:+.2f} (pure CLT = -0.50); High-mass eps / CLT = {ratio_hi:.2f}x")
     print(f"    d(log eps_sig )/d(log Msph) = {slope_clt_s:+.2f}")
     assert abs(slope_clt_m - (-0.05)) < 0.02 and ratio_hi > 6.0
-    print("  [PASS] EIV channel decomposition, exact PSD selection ceiling, and CLT refutation verified.\n")
+    print("  [PASS] EIV regression decomposition, PSD ceiling, latent-factor equivalence, and CLT test verified.\n")
 
 
 # ==============================================================================
-# PART 3: THEOREM 2 (EXACT BGe NON-IDENTIFIABILITY) & THEOREM 3 (BAYES INVERSION)
+# PART 3: THEOREM 2 (EXACT BGe AUDIT) & THEOREM 3 (PRIOR-DEPENDENT INVERSION)
 # ==============================================================================
 def log_mgamma(p, a):
     return 0.25 * p * (p - 1) * math.log(math.pi) + float(np.sum(gammaln(a - 0.5 * np.arange(p))))
@@ -914,16 +1011,14 @@ class ExactRankLayerDAGPosterior:
 
 def verify_causal_discovery_and_inversion():
     print("=" * 78)
-    print("PART 3: THEOREM 2 (EXACT BGe NON-IDENTIFIABILITY) & THEOREM 3 (INVERSION BIAS)")
+    print("PART 3: PROPOSITION 2 (EXACT BGe AUDIT) & PROPOSITION 3 (PRIOR-DEPENDENT INVERSION)")
     print("=" * 78)
-    # 3A. Exact combinatorial Robinson counts check
     for n_t, exact_cnt in [(5, 29281), (7, 1138779265)]:
         post0 = ExactRankLayerDAGPosterior(np.zeros((n_t, 1 << n_t)))
         rel = abs(math.exp(post0.log_Z) - exact_cnt) / exact_cnt
         assert rel < 1e-12
     print("  Combinatorial rank-layer DP exact check: N_DAG(5)=29,281; N_DAG(7)=1,138,779,265 (rel err < 1e-12).")
 
-    # 3B. Full 7-node Jin et al. (2025) Exact DP + Exact i.i.d. compelled/reversible split
     jin_E  = np.array([r[2] for r in JIN25_TABLE1 if r[1] == "E"])
     jin_S0 = np.array([r[2] for r in JIN25_TABLE1 if r[1] == "S0"])
     jin_S  = np.array([r[2] for r in JIN25_TABLE1 if r[1] == "S"])
@@ -931,12 +1026,10 @@ def verify_causal_discovery_and_inversion():
     jin_Edet = jin_E[jin_E[:, 6] > -14.0]
     assert len(jin_E) == 35 and len(jin_S0) == 38 and len(jin_S) == 28 and len(jin_Edet) == 20
 
-    # CheckWISE sSFR upper-limit floor & multicollinearity in Jin+25
     E_cens = jin_E[jin_E[:, 6] <= -14.0]
     assert len(E_cens) == 15
     print(f"  Elliptical WISE sSFR censoring: {len(E_cens)}/35 (42.9%) at log sSFR={E_cens[:,6].mean():.2f}±{E_cens[:,6].std(ddof=1):.2f}, "
           f"<logM>={E_cens[:,0].mean():.2f} vs detected {jin_Edet[:,0].mean():.2f} at identical <logSig>={E_cens[:,1].mean():.2f} vs {jin_Edet[:,1].mean():.2f}")
-    # Multicollinearity R^2(Sigma_e | Re, M*) in E and r(W2-W3, sSFR) in S
     Ae = np.column_stack([np.ones(len(jin_E)), jin_E[:, 2], jin_E[:, 5]])
     re_res = jin_E[:, 3] - Ae @ np.linalg.lstsq(Ae, jin_E[:, 3], rcond=None)[0]
     r2_sigE = 1.0 - np.var(re_res) / np.var(jin_E[:, 3])
@@ -958,14 +1051,17 @@ def verify_causal_discovery_and_inversion():
               f"M->sig={P_ex[0,1]:.4f} (comp={P_c[0,1]:.4f}, rev={P_r[0,1]:.4f}) | unoriented={100*unor_frac:.1f}% | sSFR->M={P_ex[6,0]:.4f}")
         if lbl == "E (N=35)":
             assert abs(P_ex[1, 0] - 0.7847) < 0.001 and abs(P_ex[6, 0] - 0.7749) < 0.001
+            assert abs(P_c[1, 0] - 0.7285) < 0.005 and abs(P_c[0, 1] - 0.1247) < 0.005
         if lbl == "E_det (N=20)":
             assert P_ex[6, 0] < 0.10
+            assert abs(P_c[1, 0] - 0.4085) < 0.005 and abs(P_c[0, 1] - 0.1657) < 0.005
         if lbl == "S0 (N=38)":
             assert abs(P_ex[1, 0] - 0.7203) < 0.001
         if lbl == "S (N=28)":
             assert abs(P_ex[0, 1] - 0.6205) < 0.001 and unor_frac > 0.65
+            assert abs(P_c[0, 1] - 0.2054) < 0.005 and abs(P_c[1, 0] - 0.0567) < 0.005
 
-    # 3C. Exact 5-node enumeration over all 29,281 DAGs (8,782 unique MECs)
+    # Exact 5-node enumeration over all 29,281 DAGs (8,782 unique MECs)
     pairs = [(u, v) for u in range(5) for v in range(u + 1, 5)]
     grid = np.indices((3,) * 10).reshape(10, -1).T
     adj = np.zeros((len(grid), 5, 5), dtype=np.int8)
@@ -990,15 +1086,14 @@ def verify_causal_discovery_and_inversion():
     for u in range(5):
         pa5 += dags5[:, u, :] * (1 << u)
 
-    # Exact combinatorial verification of Theorem 2 on undirected star K_{1,4} centered at node 0:
     k14_skel = np.zeros((5, 5), dtype=np.int8)
     for j in range(1, 5):
         k14_skel[0, j] = k14_skel[j, 0] = 1
     k14_mask = (np.all(comp5 == 0, axis=(1, 2)) &
                 np.all(((rev5 + np.transpose(rev5, (0, 2, 1))) > 0) == (k14_skel > 0), axis=(1, 2)))
-    assert k14_mask.sum() == 5  # k + 1 = 5 DAGs in K_{1,4} MEC!
+    assert k14_mask.sum() == 5
     assert dags5[k14_mask, 0, 1].mean() == 0.8 and dags5[k14_mask, 1, 0].mean() == 0.2
-    print("\n  Theorem 2 exact K_{1,4} star-hub check: |MEC(K_{1,4})|=5, P(M->sig|K_{1,4})=4/5=0.800 vs P(sig->M)=1/5=0.200.")
+    print("\n  Proposition 2 exact K_{1,4} star-hub check: |MEC(K_{1,4})|=5, P(M->sig|K_{1,4})=4/5=0.800 vs P(sig->M)=1/5=0.200.")
 
     def eval_5node(X):
         loc = bge_local_scores(X, alpha_mu=1.0, alpha_w=7.0, ddof=0, standardize=True)
@@ -1017,36 +1112,43 @@ def verify_causal_discovery_and_inversion():
             k14_w=float(w[k14_mask].sum()),
         )
 
-    print("\n  Exact 5-node enumeration (29,281 DAGs, 8,782 MECs):")
-    jin_morph = {norm_name(r[0]): r[1] for r in JIN25_TABLE1}
+    print("\n  Exact 5-node enumeration (29,281 DAGs, 8,782 MECs) — full & matched-sample sensitivity:")
+    jin_map = {norm_name(r[0]): (r[1], r[2]) for r in JIN25_TABLE1}
+    sh_map = {}
     sh_X5 = []
     for row in SHANKAR25_TABLES12:
         nm, typ, lM, dlM, lMsph, sig, dsig, re_as, ns, D, M36 = row
-        sh_X5.append((typ, jin_morph.get(norm_name(nm), typ),
-                      [lM, math.log10(sig), lMsph, math.log10(re_as * D * 1000.0 / 206264.806), math.log10(ns)]))
+        vec = [lM, math.log10(sig), lMsph, math.log10(re_as * D * 1000.0 / 206264.806), math.log10(ns)]
+        sh_map[norm_name(nm)] = (typ, vec)
+        sh_X5.append((typ, jin_map[norm_name(nm)][0] if norm_name(nm) in jin_map else typ, vec))
+    overlap = sorted(set(jin_map.keys()) & set(sh_map.keys()))
+    assert len(overlap) == 94
 
     datasets_5 = [
-        ("Davis5 E (35)",     jin_E[:, [0, 1, 2, 5, 6]]),
-        ("Davis5 E_det(20)",  jin_Edet[:, [0, 1, 2, 5, 6]]),
-        ("Struct5 E (35)",    jin_E[:, [0, 1, 2, 5, 4]]),
-        ("Davis5 S0 (38)",    jin_S0[:, [0, 1, 2, 5, 6]]),
-        ("Davis5 S (28)",     jin_S[:, [0, 1, 2, 5, 6]]),
-        ("Struct5 S (28)",    jin_S[:, [0, 1, 2, 5, 4]]),
-        ("Davis5 ALL (101)",  jin_ALL[:, [0, 1, 2, 5, 6]]),
-        ("Shankar5 ALL (95)", np.array([x[2] for x in sh_X5])),
-        ("Shankar5 ETG(69)",  np.array([x[2] for x in sh_X5 if x[0] == "ETG"])),
-        ("Shankar5 E (35)",   np.array([x[2] for x in sh_X5 if x[1] == "E"])),
-        ("Shankar5 S0 (34)",  np.array([x[2] for x in sh_X5 if x[1] == "S0"])),
-        ("Shankar5 LTG(26)",  np.array([x[2] for x in sh_X5 if x[0] == "LTG"])),
+        ("Davis5 E (35)",          jin_E[:, [0, 1, 2, 5, 6]]),
+        ("Davis5 E_det(20)",       jin_Edet[:, [0, 1, 2, 5, 6]]),
+        ("Struct5 E (35)",         jin_E[:, [0, 1, 2, 5, 4]]),
+        ("Jin5_NoSF E (35)",       jin_E[:, [0, 1, 2, 3, 5]]),
+        ("Shankar5 E (35,match)",  np.array([sh_map[k][1] for k in overlap if jin_map[k][0] == "E"])),
+        ("Davis5 S0 (38)",         jin_S0[:, [0, 1, 2, 5, 6]]),
+        ("Davis5 S (28)",          jin_S[:, [0, 1, 2, 5, 6]]),
+        ("Struct5 S (28)",         jin_S[:, [0, 1, 2, 5, 4]]),
+        ("Jin5_NoSF S (28)",       jin_S[:, [0, 1, 2, 3, 5]]),
+        ("Match Jin5_Dav S(25)",   np.array([jin_map[k][1] for k in overlap if jin_map[k][0] == "S"])[:, [0, 1, 2, 5, 6]]),
+        ("Match Shankar5 S(25)",   np.array([sh_map[k][1] for k in overlap if jin_map[k][0] == "S"])),
+        ("Shankar5 LTG (26)",      np.array([x[2] for x in sh_X5 if x[0] == "LTG"])),
+        ("Match Jin5_Dav ETG(69)", np.array([jin_map[k][1] for k in overlap if jin_map[k][0] in ("E", "S0")])[:, [0, 1, 2, 5, 6]]),
+        ("Shankar5 ETG (69)",      np.array([x[2] for x in sh_X5 if x[0] == "ETG"])),
+        ("Davis5 ALL (101)",       jin_ALL[:, [0, 1, 2, 5, 6]]),
+        ("Shankar5 ALL (95)",      np.array([x[2] for x in sh_X5])),
     ]
     for lbl, X in datasets_5:
         r = eval_5node(X)
         conn = r["sM"] + r["Ms"]
-        print(f"    {lbl:17s} [DAG]: sig->M={r['sM']:.3f}(c={r['c_sM']:.3f}) M->sig={r['Ms']:.3f}(c={r['c_Ms']:.3f}) "
+        print(f"    {lbl:22s} [DAG]: sig->M={r['sM']:.3f}(c={r['c_sM']:.3f}) M->sig={r['Ms']:.3f}(c={r['c_Ms']:.3f}) "
               f"UNDIR={r['unor']:.3f} ({100*r['unor']/conn:.1f}% conn) | [MEC]: sig->M={r['sM_mec']:.3f} M->sig={r['Ms_mec']:.3f}")
         if lbl == "Davis5 S (28)":
             assert r["c_Ms"] < 0.06 and (r["unor"] / conn) > 0.90
-            # Verify top MECs of Davis5 S (28) are purely undirected, with K_{1,4} as top MEC
             loc_s = bge_local_scores(X, alpha_mu=1.0, alpha_w=7.0, ddof=0, standardize=True)
             ls_s = sum(loc_s[v, pa5[:, v]] for v in range(5)); ls_s -= ls_s.max()
             w_s = np.exp(ls_s); w_s /= w_s.sum()
@@ -1056,15 +1158,15 @@ def verify_causal_discovery_and_inversion():
             top3 = sorted(mec_mass.items(), key=lambda kv: -kv[1])[:3]
             for rank_i, (km, mass) in enumerate(top3, 1):
                 c_mat = np.frombuffer(km[0], dtype=np.int8).reshape(5, 5)
-                assert c_mat.sum() == 0, f"Top {rank_i} MEC unexpectedly has compelled edges!"
+                assert c_mat.sum() == 0
             print(f"      -> Top 3 MECs of Davis5 S (28) ALL have 0 compelled edges; #1 MEC is undirected K_{{1,4}} (mass={r['k14_w']:.4f}, top-3 masses={[round(m,4) for _,m in top3]}).")
-        if lbl == "Shankar5 ETG(69)":
+        if lbl == "Shankar5 ETG (69)":
             assert r["c_sM"] < 0.10 and r["c_Ms"] < 0.10 and (r["unor"] / conn) > 0.80
-        if lbl == "Shankar5 LTG(26)":
+        if lbl == "Shankar5 LTG (26)":
             assert abs(r["c_Ms"] - r["c_sM"]) < 0.01
 
-    # 3D. Exact 5-node Counterexample Simulations (Latent Hub, Chain Flip, Selection Spurious Edge)
-    print("\n  Exact 5-node Counterexample Simulations:")
+    # Exact 5-node Counterexample Simulations (reporting BOTH N=28 and N=500 explicitly!)
+    print("\n  Exact 5-node Counterexample Simulations (reporting BOTH N=28 and N=500):")
     rng = np.random.default_rng(2026)
     rhos = np.array([0.88, 0.72, 0.63, 0.84, -0.73])
     for N_sim in [28, 500]:
@@ -1073,14 +1175,17 @@ def verify_causal_discovery_and_inversion():
             H = rng.normal(0.0, 1.0, N_sim)
             X = np.column_stack([rhos[j] * H + math.sqrt(1.0 - rhos[j]**2) * rng.normal(0.0, 1.0, N_sim) for j in range(5)])
             r = eval_5node(X)
-            vals.append([r["sM"], r["Ms"], r["c_Ms"], r["unor"]])
+            vals.append([r["sM"], r["Ms"], r["c_Ms"], r["unor"], r["c_sM"]])
         vals = np.array(vals)
         print(f"    Latent Common-Cause Hub (ZERO feedback, N={N_sim:3d}, 50 trials): "
-              f"P(M->sig)={vals[:,1].mean():.3f}±{vals[:,1].std():.3f} (comp={vals[:,2].mean():.3f}, UNDIR={vals[:,3].mean():.3f}, frac>0.5={100*np.mean(vals[:,1]>0.5):.0f}%)")
+              f"P(M->sig)={vals[:,1].mean():.3f}±{vals[:,1].std():.3f} (comp={vals[:,2].mean():.3f}) vs "
+              f"P(sig->M)={vals[:,0].mean():.3f}±{vals[:,0].std():.3f} (comp={vals[:,4].mean():.3f}) | "
+              f"UNDIR={vals[:,3].mean():.3f}, frac(P(M->sig)>0.5)={100*np.mean(vals[:,1]>0.5):.0f}%")
+        if N_sim == 28:
+            assert abs(vals[:, 1].mean() - 0.383) < 0.005 and abs(np.mean(vals[:, 1] > 0.5) - 0.32) < 0.01
         if N_sim == 500:
             assert vals[:, 1].mean() > 0.60 and np.mean(vals[:, 1] > 0.5) > 0.90
 
-    # Selection-fabricated compelled edge + chain-flip test
     def sim_pop(mode, N):
         Mstar = rng.normal(10.6, 0.55, N)
         Re = 0.2 + 0.55 * (Mstar - 10.6) + rng.normal(0.0, 0.18, N)
@@ -1088,7 +1193,7 @@ def verify_causal_discovery_and_inversion():
         if mode == "pure_Mstar":
             sSFR = -11.0 - 0.8 * (Mstar - 10.6) + rng.normal(0.0, 0.6, N)
             Mbh = 8.0 + 1.2 * (Mstar - 10.6) + rng.normal(0.0, 0.45, N)
-        else:  # chain sig -> M_BH -> sSFR (ZERO M_BH -> sig!)
+        else:
             Mbh = 8.2 + 4.0 * (sig - 2.20) + rng.normal(0.0, 0.35, N)
             sSFR = -11.0 - 1.2 * (Mbh - 8.2) + rng.normal(0.0, 0.45, N)
         D = (3.0**3 + rng.random(N) * (150.0**3 - 3.0**3))**(1.0 / 3.0)
@@ -1115,42 +1220,68 @@ def verify_causal_discovery_and_inversion():
     assert s_pm[:, 1].mean() > 4.0 * u_pm[:, 1].mean()
     assert u_ch[:, 1].mean() > u_ch[:, 0].mean()
 
-    # 3E. Theorem 3: Bayes MMSE vs Algebraic Inversion (Davis et al. 2026)
+    # Proposition 3: Conditional Prior-Dependent Bayes MMSE vs Fixed-M-Unbiased Algebraic Inversion
     M_S, s_S = jin_S[:, 0], jin_S[:, 1]
     r_S = float(pearsonr(M_S, s_S)[0])
     mu_M, sd_M = float(M_S.mean()), float(M_S.std(ddof=1))
     mu_s, sd_s = float(s_S.mean()), float(s_S.std(ddof=1))
+    beta_sM = r_S * sd_s / sd_M
+    sig_sM = sd_s * math.sqrt(1.0 - r_S**2)
+    sd_inv_ols = sig_sM / beta_sM
+    sd_inv_dav = 0.08 / 0.12  # Davis et al. (2026) Eq. (3) Hyper-Fit eps=0.08, B=0.12
     b_bayes = r_S * sd_M / sd_s
-    b_inv_ols = (sd_M / sd_s) / r_S
-    # Exact MSE check on population covariance (and sample):
+    b_inv_ols = 1.0 / beta_sM
     mse_bayes = float(np.mean((M_S - (mu_M + b_bayes * (s_S - mu_s)))**2))
     mse_inv = float(np.mean((M_S - (mu_M + b_inv_ols * (s_S - mu_s)))**2))
     assert abs((mse_inv / mse_bayes) - (1.0 / r_S**2)) < 1e-12
 
+    # Check fixed-M unbiasedness of inverted estimator under M->s: E[M_inv(s) | M] = M
+    M_test = np.array([5.0, 6.0, 7.0, 8.0])
+    E_s_given_M = 2.12 + 0.12 * (M_test - 7.07)
+    E_Minv_given_M = 7.07 + (E_s_given_M - 2.12) / 0.12
+    assert np.max(np.abs(E_Minv_given_M - M_test)) < 1e-14
+
     s0_hz = np.array([row[3] for row in DAVIS26_TABLE2_HIGHZ])
-    Mstar_hz = np.array([row[2] for row in DAVIS26_TABLE2_HIGHZ])
     M_dav_tab2 = np.array([row[4] for row in DAVIS26_TABLE2_HIGHZ])
-    M_dav_eq5 = 7.07 + (s0_hz - 2.12) / 0.12
-    M_bayes_hz = mu_M + b_bayes * (s0_hz - mu_s)
-    diff_eq5 = M_dav_eq5 - M_bayes_hz
-    diff_tab2 = M_dav_tab2 - M_bayes_hz
-    print(f"\n  Theorem 3 (Davis et al. 2026 Inversion Bias on 28 Spirals & 12 Maiolino+24 High-z Galaxies):")
-    print(f"    Jin25 Spirals: r={r_S:.4f}, r^2={r_S**2:.4f}, EXACT MSE_inv/MSE_Bayes = 1/r^2 = {1/r_S**2:.3f}x")
-    print(f"    Slopes: Bayes E[M|s] = {b_bayes:.3f} vs Inverted OLS = {b_inv_ols:.3f} vs Davis26 Eq.(3) 1/0.12 = {1/0.12:.3f}")
-    print(f"    12 High-z Galaxies (median logSig0={np.median(s0_hz):.2f}): Bayes median logM={np.median(M_bayes_hz):.2f} vs "
-          f"Davis Eq.(3)={np.median(M_dav_eq5):.2f} (Tab2={np.median(M_dav_tab2):.2f})")
-    print(f"    Spurious inversion shift: median {np.median(diff_eq5):+.2f} dex (range {diff_eq5.min():+.2f} to {diff_eq5.max():+.2f}) [Tab2 Col8: {np.median(diff_tab2):+.2f} dex]")
+    M_dav_eq3 = 7.07 + (s0_hz - 2.12) / 0.12
+    M_inv_ols_hz = mu_M + (s0_hz - mu_s) / beta_sM
+    M_bayes_loc_hz = mu_M + b_bayes * (s0_hz - mu_s)
+    diff_loc = M_dav_eq3 - M_bayes_loc_hz
+    diff_tab2 = M_dav_tab2 - M_bayes_loc_hz
+
+    print(f"\n  Proposition 3 (Conditional Prior-Dependent Bayes vs Fixed-M-Unbiased Inversion on Davis et al. 2026):")
+    print(f"    Jin25 Spirals (N=28): mu_M={mu_M:.3f}, sd_M={sd_M:.3f}, r={r_S:.4f}, r^2={r_S**2:.4f}, MSE_inv/MSE_Bayes(local prior) = 1/r^2 = {1/r_S**2:.3f}x")
+    print(f"    Under M->sigma, inverted estimator is strictly unbiased at fixed true M (max|E[M_inv|M]-M|<1e-14),")
+    print(f"    with fixed-M conditional SD = {sd_inv_dav:.3f} dex (Davis Eq.3) / {sd_inv_ols:.3f} dex (OLS).")
+    print(f"    Slopes: Bayes E_loc[M|s] = {b_bayes:.3f} vs Inverted OLS = {b_inv_ols:.3f} vs Davis26 Eq.(3) 1/0.12 = {1/0.12:.3f}")
+    print(f"    12 High-z Galaxies (median logSig0={np.median(s0_hz):.2f}): local-prior Bayes median={np.median(M_bayes_loc_hz):.2f} vs "
+          f"Davis Eq.(3)={np.median(M_dav_eq3):.2f} (Tab2={np.median(M_dav_tab2):.2f})")
+    print(f"    Conditional shift under local spiral prior: median {np.median(diff_loc):+.2f} dex (range {diff_loc.min():+.2f} to {diff_loc.max():+.2f}) [Tab2 Col8: {np.median(diff_tab2):+.2f} dex]")
+    print("    Sensitivity of (M_Davis_Eq3 - M_Bayes_target) to assumed high-z mass prior N(mu_tgt, sd_tgt^2):")
+    for plbl, mu_t, sd_t in [
+        ("Local spiral prior (mu=7.26, sd=0.73)", mu_M, sd_M),
+        ("Low-mass high-z prior (mu=6.00, sd=0.73)", 6.0, sd_M),
+        ("Very low-mass prior (mu=5.50, sd=0.73)", 5.5, sd_M),
+        ("Broad prior (mu=7.26, sd=2.00)", mu_M, 2.0),
+        ("Flat/uninformative prior (sd->inf)", 0.0, 1e9),
+    ]:
+        w_ols = 1.0 / (1.0 + (sd_inv_ols / sd_t)**2)
+        w_dav = 1.0 / (1.0 + (sd_inv_dav / sd_t)**2)
+        M_p_ols = w_ols * M_inv_ols_hz + (1.0 - w_ols) * mu_t
+        M_p_dav = w_dav * M_dav_eq3 + (1.0 - w_dav) * mu_t
+        print(f"      {plbl:42s}: w_dav={w_dav:.3f}, med shift (Davis - Bayes_dav)={np.median(M_dav_eq3 - M_p_dav):+.2f} dex "
+              f"[OLS fwd: w={w_ols:.3f}, shift={np.median(M_dav_eq3 - M_p_ols):+.2f} dex]")
     assert abs(1.0 / r_S**2 - 2.495) < 0.005
-    assert abs(np.median(diff_eq5) - (-1.05)) < 0.02
-    print("  [PASS] Theorems 2 & 3 exact non-identifiability and inversion bias verified.\n")
+    assert abs(np.median(diff_loc) - (-1.05)) < 0.02
+    print("  [PASS] Propositions 2 & 3 verified.\n")
 
 
 # ==============================================================================
-# PART 4: COUPLED KING-POUNDS ENERGY-DRIVEN SHELL ODE & CROSS-CATALOG TESTS
+# PART 4: COUPLED KING-POUNDS SHELL ODE (CLEARING-LAW CONSEQUENCES) & CATALOGS
 # ==============================================================================
 def verify_hydro_ode_and_catalogs():
     print("=" * 78)
-    print("PART 4: EXACT COUPLED KING-POUNDS ODE & MULTI-CATALOG PHYSICAL TESTS")
+    print("PART 4: COUPLED KING-POUNDS ODE (CONSEQUENCES OF CLEARING-RADIUS LAWS) & CATALOGS")
     print("=" * 78)
     G_cgs = 6.67430e-8
     M_sun_cgs = 1.98841e33
@@ -1168,14 +1299,8 @@ def verify_hydro_ode_and_catalogs():
     t_S_yr = t_S / yr_s
     B_coeff = (81.0 / 10.0)**(1.0 / 3.0)
 
-    print(f"  Exact King constants: M_sigma(200) = {M_sig200:.3e} M_sun (log={logM_sig200:.3f}), t_S = {t_S_yr/1e7:.3f} x 10^7 yr")
+    print(f"  Exact King & Pounds (2015) constants: M_sigma(200) = {M_sig200:.3e} M_sun (log={logM_sig200:.3f}), t_S = {t_S_yr/1e7:.3f} x 10^7 yr")
     print(f"  Exact self-similar attractor coefficient: B = (81/10)^(1/3) = {B_coeff:.6f}")
-
-    # Direct algebraic verification of the exact hypersonic self-similar solution:
-    # R(t) = B * v_e0 * t_S * exp(t / (3 t_S)) satisfies:
-    #   (1/2) R^2 (d^3R/dt^3) + 3 R (dR/dt)(d^2R/dt^2) + (3/2) (dR/dt)^3 = (10/54)*(B v_e0)^3 e^(t/t_S) = (3/2) v_e0^3 e^(t/t_S) = eta c sig^2 e^(t/t_S)
-    # Wait: (1/2)(1/27) + 3(1/3)(1/9) + (3/2)(1/27) = (1 + 6 + 3)/54 = 10/54 = 5/27;
-    # and (5/27) * (81/10) = 3/2, while (3/2) * v_e0^3 = eta c sig^2 EXACTLY!
     assert abs((0.5 / 27.0 + 3.0 / 27.0 + 1.5 / 27.0) * (B_coeff**3) - 1.5) < 1e-15
 
     def solve_tau(sigma_kms, R_clear_kpc, coupled_M=True, R0_kpc=0.1, rtol=1e-10):
@@ -1201,14 +1326,12 @@ def verify_hydro_ode_and_catalogs():
                         events=ev, rtol=rtol, atol=1e-12)
         return float(sol.t_events[0][0])
 
-    # Numerical convergence & initial-radius sensitivity check
     t_hi = solve_tau(300.0, 300.0, True, R0_kpc=0.1, rtol=1e-10)
     t_lo = solve_tau(300.0, 300.0, True, R0_kpc=0.1, rtol=1e-8)
     t_r0 = solve_tau(300.0, 300.0, True, R0_kpc=0.05, rtol=1e-10)
     assert abs(t_hi - t_lo) < 1e-6 and abs(t_hi - t_r0) < 5e-4
     print(f"  ODE convergence check (sig=300, R=300 kpc): tau={t_hi:.6f}, |dtau(rtol)|={abs(t_hi-t_lo):.2e}, |dtau(R0)|={abs(t_hi-t_r0):.2e}")
 
-    # Clearing radius required for King (2026)'s tau = 2.0 (M = e^2 M_sigma)
     for sig in [200.0, 300.0, 350.0]:
         R2_c = brentq(lambda R: solve_tau(sig, R, True) - 2.0, 10.0, 1000.0)
         R2_u = brentq(lambda R: solve_tau(sig, R, False) - 2.0, 10.0, 1000.0)
@@ -1216,8 +1339,6 @@ def verify_hydro_ode_and_catalogs():
         L0 = (4.0 / 3.0) * v_e0 * t_S / kpc_cm
         print(f"  sig={sig:.0f} km/s: L0=(4/3)v_e0*t_S={L0:.1f} kpc | R_clear(tau=2): coupled={R2_c:.1f} kpc vs uncoupled={R2_u:.1f} kpc")
 
-    # Asymptotic & exact self-similar manifold checks:
-    # (a) Hypersonic ODE (gravity term -> 0) starting on self-similar manifold matches R(tau) = B v_e0 t_S e^(tau/3) to < 1e-9!
     sig_h = 200e5
     v_e0_h = (2.0 * eta * sig_h**2 * c_cgs / 3.0)**(1.0 / 3.0)
     R_ss0 = B_coeff * v_e0_h * t_S / kpc_cm
@@ -1228,8 +1349,7 @@ def verify_hydro_ode_and_catalogs():
     sol_ss = solve_ivp(rhs_hyper, [0.0, 6.0], [R_ss0, R_ss0 / 3.0, R_ss0 / 9.0], rtol=1e-11, atol=1e-13)
     rel_ss = abs(sol_ss.y[0, -1] - R_ss0 * math.exp(2.0)) / (R_ss0 * math.exp(2.0))
     assert rel_ss < 1e-9
-    # (b) Full coupled ODE (with 5 sig^2 v gravity & R0=0.1 kpc) converges to attractor slope d(tau)/d(ln R) -> 3.0!
-    t_1e3 = solve_tau(200.0, 1e3, True)
+
     t_1e4 = solve_tau(200.0, 1e4, True)
     t_1e5 = solve_tau(200.0, 1e5, True)
     dtau_dlnR_hi = (t_1e5 - t_1e4) / math.log(10.0)
@@ -1239,29 +1359,30 @@ def verify_hydro_ode_and_catalogs():
     print(f"  Self-similar attractor check: hypersonic manifold rel_err={rel_ss:.2e}; full-ODE dtau/dlnR(10^4->10^5 kpc)={dtau_dlnR_hi:.5f} (exact 3.0), R_out/(B*L0*e^(tau/3))={ratio_1e5:.5f}")
     assert abs(dtau_dlnR_hi - 3.0) < 0.005 and abs(ratio_1e5 - 1.0) < 0.02
 
-    # Effective M-sigma slope across clearing geometries
     sigs = np.array([150.0, 200.0, 250.0, 300.0, 350.0, 400.0])
-    print("\n  Effective M_BH - sigma slope from exact coupled ODE:")
+    print("\n  Effective M_BH - sigma slope from coupled ODE under assumed clearing-radius laws R_clear(sigma):")
     for lbl, R_fn in [
-        ("Spiral bulge (R=2 kpc)",          lambda s: 2.0),
-        ("Field E (R=10 kpc)",              lambda s: 10.0),
-        ("Halo R_vir = 150*(s/200) kpc",    lambda s: 150.0 * (s / 200.0)),
-        ("Halo R_vir = 300*(s/200) kpc",    lambda s: 300.0 * (s / 200.0)),
-        ("Large Halo R_vir = 1000*(s/200)", lambda s: 1000.0 * (s / 200.0)),
-        ("Fixed cluster R=150 kpc",         lambda s: 150.0),
-        ("Fixed cluster R=300 kpc",         lambda s: 300.0),
-        ("Fixed cluster R=1000 kpc",        lambda s: 1000.0),
+        ("Spiral bulge (R=2 kpc)",             lambda s: 2.0),
+        ("Field E (R=10 kpc)",                 lambda s: 10.0),
+        ("Parallel law R=118.8*(s/200)^(2/3)", lambda s: 118.8 * (s / 200.0)**(2.0 / 3.0)),
+        ("Halo R_vir = 150*(s/200) kpc",       lambda s: 150.0 * (s / 200.0)),
+        ("Halo R_vir = 300*(s/200) kpc",       lambda s: 300.0 * (s / 200.0)),
+        ("Large Halo R_vir = 1000*(s/200)",    lambda s: 1000.0 * (s / 200.0)),
+        ("Fixed cluster R=150 kpc",            lambda s: 150.0),
+        ("Fixed cluster R=300 kpc",            lambda s: 300.0),
+        ("Fixed cluster R=1000 kpc",           lambda s: 1000.0),
     ]:
         taus = np.array([solve_tau(s, R_fn(s), True) for s in sigs])
         logM = 4.0 * np.log10(sigs / 200.0) + taus / math.log(10.0)
         sl = float(np.polyfit(np.log10(sigs), logM, 1)[0])
-        print(f"    {lbl:32s}: tau(200)={taus[1]:.2f}, tau(300)={taus[3]:.2f}, tau(400)={taus[5]:.2f} | slope = {sl:.3f}")
+        print(f"    {lbl:35s}: tau(200)={taus[1]:.2f}, tau(300)={taus[3]:.2f}, tau(400)={taus[5]:.2f} | slope = {sl:.3f}")
+        if "Parallel law" in lbl:
+            assert 3.90 < sl < 4.10
         if "Large Halo" in lbl:
-            assert 4.90 < sl < 5.02  # exact Silk-Rees sigma^5 asymptote!
+            assert 4.90 < sl < 5.02
         if "Fixed cluster R=1000" in lbl:
-            assert 2.05 < sl < 2.20  # exact fixed-R sigma^2 asymptote!
+            assert 2.05 < sl < 2.20
 
-    # Cross-catalog Delta4 = log(M_BH / M_sigma) tests
     print("\n  Multi-catalog Delta4 = log10(M_BH / M_sigma) tests:")
     def test_delta4(logM, logSig, extra, ex_name, label):
         d4 = logM - (logM_sig200 + 4.0 * (logSig - math.log10(200.0)))
@@ -1280,7 +1401,7 @@ def verify_hydro_ode_and_catalogs():
         res = test_delta4(np.array([x[0] for x in sub]), np.array([x[1] for x in sub]),
                           np.array([x[5] for x in sub]), "M*", nm)
         if m == "S":
-            assert res[2] > 0.85 and res[0] < -0.55  # 85.7% below M_sigma!
+            assert res[2] > 0.85 and res[0] < -0.55
 
     res_w = test_delta4(
         np.array([r[1] for r in WINKEL24_ACTIVE]),
@@ -1322,11 +1443,12 @@ def verify_hydro_ode_and_catalogs():
             assert res_du[6] > 0.83 and res_du[7] < 1e-8
         if "Normal Core" in nm:
             assert res_du[6] > 0.70 and res_du[3] > 6.0
-    print("  [PASS] Exact coupled King-Pounds ODE attractor, slopes, and multi-catalog physical tests verified.\n")
+    print("  [PASS] Coupled King-Pounds ODE clearing-law slopes and multi-catalog physical tests verified.\n")
 
 
 def main():
     t0 = time.time()
+    verify_catalog_deduplication()
     verify_theorem1_selection()
     verify_empirical_decomposition_and_clt()
     verify_causal_discovery_and_inversion()

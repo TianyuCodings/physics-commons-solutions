@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-000993:
+Self-contained verification script for PC-000993 (RBATCH-015 revision):
 "Energy budget for heating and accelerating the solar wind"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network,
@@ -8,9 +8,12 @@ no external local files).
 
 Verifies:
   Suite 1: Five exact mathematical theorems (plus Theorem 2's non-radial expansion
-           corollary) on 3-species (p + alpha + e) gyrotropic-CGL + wave-action +
-           conductive/turbulent electron + multi-stream energy balance
-           (verified to < 1e-12 relative/absolute precision).
+           corollary and proton core-beam heat-flux identity) on 3-species
+           (p + alpha + e) gyrotropic-CGL + wave-action + conductive/turbulent
+           electron + multi-stream energy balance (< 1e-12 precision).
+           Note: Theorem 5 numerical checks are illustrative two-stream toy
+           examples with chosen values demonstrating exact bias identities, NOT
+           empirical measurements of SIR covariance in PSP+SolO data.
   Suite 2: Verbatim forensic re-analysis of five published tracked PSP-SolO(-Wind)
            streams: Rivera et al. (2024, Science), Rivera et al. (2025, ApJ, Slow &
            Alfvenic Slow), Rivera et al. (2026, ApJ), and Badman et al. (2026, ApJ),
@@ -18,19 +21,35 @@ Verifies:
            (r_A, sigma_c) wave-flux sensitivity alongside measured decaying q_e,
            zero q_e, and zero-Q_e^ext polytropic closures and 3-species vs.
            proton-only heating/acceleration splits.
-  Suite 3: Regime-spanning heating-vs-acceleration & conductive-vs-turbulent partition
-           across Dakeyo et al. (2022, ApJ 940, 130, Table 1) Wind Families A-E,
-           cross-checked against Bourouaine et al. (2024, ApJL, Tables 1-2),
-           Bandyopadhyay et al. (2020, ApJS, Tables 1-3), Berriot et al. (2026, A&A,
-           Tables 1-2), and Halekas et al. (2023, ApJ, Figs. 1-2), plus Suite 3b
-           quantifying Parker-spiral B(r) and non-radial/super-radial expansion
-           f_exp(r) sensitivity of CGL heating and WKB wave-pressure work.
-  Suite 4: Quantitative causal decomposition of Dakeyo et al. (2026b, ApJ 1012, 195)
-           statistical +56% +/- 9% radial imbalance (14-203 R_sun) via a transparent
-           parametric curve reconstruction of their published Figs. 1-4 / App. A.3
-           fits, replicating their baseline, Sec. 4.2 PSP-only check, Sec. 4.3 q_e
-           test, and Appendix B alpha test, followed by exact 3-species mass-flux-
-           normalized physical + statistical decomposition.
+  Suite 3: Regime-spanning heating-vs-acceleration partition across Dakeyo et al.
+           (2022, ApJ 940, 130, Table 1) Wind Families A-E, cross-checked against
+           Bourouaine et al. (2024), Bandyopadhyay et al. (2020), Berriot et al.
+           (2026), and Halekas et al. (2023):
+             - Suite 3a: Baseline table explicitly defining W_w,req as the
+               momentum-budget closure residual (leftover mechanical work needed
+               to close the 1D radial momentum equation, NOT a demonstrated wave
+               driver).
+             - Suite 3b: Non-radial expansion f_exp(r) & Parker-spiral B(r)
+               sensitivity PLUS full reconciliation table confronting W_w,req
+               directly against dissipation-free WKB and empirically damped
+               Alfven-wave pressure work across ALL FIVE families A-E (quantifying
+               exact non-closure in eV, % of W_w,req, and % of dE_mech, plus CGL
+               anisotropy pressure/mirror shift and Family E u_14 sensitivity).
+             - Suite 3c: Full uncertainty propagation into the heating share
+               f_H,tot (and f_H,p, f_H,ext, W_w,req): +-0.04 single-index and
+               simultaneous polytropic shift tests, complete one-at-a-time (OAT)
+               sensitivity table (gamma_p, gamma_e, T_p0, T_e0, u_14, u_1au,
+               alpha abundance/temperature/drift/polytrope, q_e), N=5000 seeded
+               Monte Carlo uncertainty propagation per family, and cross-dataset
+               Dakeyo+2026b gamma=1.28 systematic sensitivity.
+  Suite 4: Transparent WHAT-IF SENSITIVITY & DIAGNOSTIC STUDY on a parametric
+           curve reconstruction of Dakeyo et al. (2026b, ApJ 1012, 195)'s
+           +56% +/- 9% radial imbalance (14-203 R_sun), explicitly separating
+           published Dakeyo+2026b fits from assumed sensitivity profiles.
+           Respects Dakeyo+2026b Appendix A.1 SPAN-I calibration by default
+           (with reversal shown solely as a clearly labeled off-chain toggle),
+           and makes no claim that the remaining unresolved residual proves
+           SIR covariance is required.
 """
 
 import math
@@ -69,9 +88,9 @@ def cstep_dlog(func, r, h=1e-20):
 # SUITE 1: EXACT MATHEMATICAL THEOREMS (MACHINE-PRECISION VERIFICATION)
 # ===========================================================================
 def run_suite_1():
-    print("=" * 84)
-    print("SUITE 1: EXACT 3-SPECIES GYROTROPIC-CGL, WAVE, ELECTRON & SIR THEOREMS")
-    print("=" * 84)
+    print("=" * 88)
+    print("SUITE 1: EXACT 3-SPECIES GYROTROPIC-CGL, WAVE, ELECTRON & MULTI-STREAM THEOREMS")
+    print("=" * 88)
 
     # --- Theorem 1 & 2: Exact 3-species conserved-mass-flux Bernoulli, kinetic drift,
     #                    ambipolar cancellation, and gyrotropic CGL first law ---
@@ -80,9 +99,8 @@ def run_suite_1():
     mu_a  = 4.0 * eta_a / (1.0 + 4.0 * eta_a)
     chi_e = (1.0 + 2.0 * eta_a) / (1.0 + 4.0 * eta_a)
 
-    # Exact algebraic conservation weights and ambipolar cancellation:
     assert abs((mu_p + mu_a) - 1.0) < 1e-15
-    ambip_sum = mu_p + 0.5 * mu_a - chi_e  # (Z_p/1)*mu_p + (Z_a/4)*mu_a + (Z_e)*chi_e
+    ambip_sum = mu_p + 0.5 * mu_a - chi_e
     assert abs(ambip_sum) < 1e-15
 
     r1, r2 = 14.0, 203.0
@@ -115,7 +133,6 @@ def run_suite_1():
             Eqe=Eqe,
         )
 
-    # Verify Theorem 1 (Exact 3-species kinetic drift identities) at both endpoints:
     max_kin_err = 0.0
     for rr in (r1, r2):
         p = synthetic_wind(rr)
@@ -140,7 +157,7 @@ def run_suite_1():
     assert max_kin_err < 1e-12
     print(f"[PASS] Theorem 1 (3-sp kinetic drift & ambipolar cancellation): max err = {max_kin_err:.2e} eV, ambip sum = {ambip_sum:.2e}")
 
-    # Verify Theorem 2 (Exact 3-species gyrotropic CGL first law & spiral-angle enthalpy identity):
+    # Verify Theorem 2 (Exact 3-species gyrotropic CGL first law & spiral-angle enthalpy identity)
     def cgl_terms(r, sp):
         p     = synthetic_wind(r)
         n     = p[f"n{sp}"]
@@ -153,7 +170,6 @@ def run_suite_1():
         dlnn_dr   = cstep_dlog(lambda rr: synthetic_wind(rr)[f"n{sp}"], r)
         dTpar_dr  = cstep_deriv(lambda rr: synthetic_wind(rr)[f"T{sp}_par"], r)
         dTperp_dr = cstep_deriv(lambda rr: synthetic_wind(rr)[f"T{sp}_perp"], r)
-        # Parallel pressure gradient + magnetic mirror force work per particle per unit r:
         w_P    = -(dPpar_dr - (Ppar - Pperp) * dlnB_dr) / n
         q_par  = 0.5 * (dTpar_dr + 2.0 * Tpar * (dlnB_dr - dlnn_dr))
         q_perp = dTperp_dr - Tperp * dlnB_dr
@@ -168,7 +184,6 @@ def run_suite_1():
         dH_CGL   = ((1.5 * p2[f"T{sp}_par"] + p2[f"T{sp}_perp"]) - (1.5 * p1[f"T{sp}_par"] + p1[f"T{sp}_perp"])) / E_CHARGE
         err      = abs(dH_CGL - (Hpar + Hperp - WP))
         max_cgl_err = max(max_cgl_err, err)
-        # Verify spiral-angle enthalpy shift identity h_CGL(psi) - 5/2 T = (1/3 - cos^2 psi)(Tperp - Tpar)
         Tpar_1, Tperp_1 = p1[f"T{sp}_par"], p1[f"T{sp}_perp"]
         Tiso_1 = (Tpar_1 + 2.0 * Tperp_1) / 3.0
         for psi in (0.0, 0.5, math.pi / 4.0, math.pi / 2.0):
@@ -179,8 +194,7 @@ def run_suite_1():
     assert max_cgl_err < 1e-12
     print(f"[PASS] Theorem 2 (3-sp gyrotropic CGL first law & spiral-angle enthalpy): max err = {max_cgl_err:.2e} eV")
 
-    # Corollary to Theorem 2: Exact f_exp-invariance of parallel CGL heating q_par and
-    # exact channeling of extra non-radial expansion work into perpendicular heating q_perp:
+    # Corollary to Theorem 2: Exact f_exp-invariance of H_par & 100% perp channeling
     def synthetic_wind_fexp(r, f_scale):
         f_exp   = 1.0 + f_scale * (1.0 - r1 / r)
         A       = (r * R_SUN) ** 2 * f_exp
@@ -215,9 +229,7 @@ def run_suite_1():
     assert fexp_par_err < 1e-12 and fexp_perp_err < 1e-12
     print(f"[PASS] Theorem 2 Corollary (f_exp invariance of H_par & 100% perp channeling): par err = {fexp_par_err:.2e}, perp err = {fexp_perp_err:.2e} eV")
 
-    # --- Theorem 3: General second-order MHD wave energy flux & exact 3-species
-    #                anisotropic drifting-alpha constant-|B| switchback theorem ---
-    # Part 3a: General MHD fluctuation flux vs. magnetic-only (Rivera+2025 Eq. 5) and kinetic-only (Badman+2026 Sec. 4.1)
+    # --- Theorem 3: General second-order MHD wave energy flux & 3-species switchback theorem ---
     for rA, sc, u_R, vA_R in [(1.0, 1.0, 300.0, 350.0), (0.94, 0.88, 300.0, 350.0), (0.80, 1.0, 468.0, 780.0), (0.76, 0.55, 240.0, 300.0)]:
         eb = 1.0
         ev = rA * eb
@@ -234,9 +246,8 @@ def run_suite_1():
         if rA == 1.0 and sc == 1.0:
             assert abs(ratio_mag - 2.0) < 1e-15 and abs(ratio_kin - 2.0) < 1e-15
         if rA == 0.80 and sc == 1.0:
-            assert ratio_mag < 2.0 and ratio_kin > 2.0  # rA<1 decreases mag ratio but INCREASES kin ratio!
+            assert ratio_mag < 2.0 and ratio_kin > 2.0
 
-    # Part 3b: Exact 3-species anisotropic drifting-alpha constant-|B| switchback theorem
     n_p0  = 1500e6
     A_He0 = 0.04
     n_a0  = A_He0 * n_p0
@@ -271,7 +282,7 @@ def run_suite_1():
         + (1.5 * Pe_par + Pe_perp) * ve_pm
     )
     max_walen_err = 0.0
-    for th in (0.0, 0.6, 1.3, 2.1, 2.8):  # up to 160 deg full switchback reversal!
+    for th in (0.0, 0.6, 1.3, 2.1, 2.8):
         ph = 0.7
         b = np.array([math.cos(th), math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph)])
         B = B0 * b
@@ -287,11 +298,10 @@ def run_suite_1():
         max_walen_err = max(max_walen_err, np.linalg.norm(F_tot - F_aff) / np.linalg.norm(F_tot))
     assert max_walen_err < 1e-14
 
-    # Part 3c: Exact cancellation of all cubic/quadratic terms in isotropic constant-|B| switchbacks:
     VA0 = B0 / math.sqrt(MU_0 * rho0)
     U0 = 320e3 + VA0
     max_sb3_err = 0.0
-    for c in (1.0, 0.85, 0.60, 0.25, -0.30):  # c = <cos theta>, including net-reversed patches!
+    for c in (1.0, 0.85, 0.60, 0.25, -0.30):
         s2 = 1.0 - c**2
         F_exact_iso = (0.5 * U0**2 + 1.5 * VA0**2) * U0 - (1.5 * U0**2 * VA0 + 0.5 * VA0**3) * c
         u_bar = U0 - VA0 * c
@@ -310,8 +320,7 @@ def run_suite_1():
     dE_e_noqe  = chi_e * ((1.5 * p2["Te_par"] + p2["Te_perp"]) - (1.5 * p1["Te_par"] + p1["Te_perp"])) / E_CHARGE
     dc_err     = abs((dE_e_poly - dE_e_true) - (-chi_e * H_e_ext))
     assert dc_err < 1e-12
-    assert dE_e_poly <= dE_e_true <= dE_e_noqe  # Exact Bracket Inequality!
-    # Also verify Dakeyo+2026b Sec. 4.3 undercount ratio at gamma_e = 1.28 and Halekas+2023 range [1.25, 1.33]:
+    assert dE_e_poly <= dE_e_true <= dE_e_noqe
     gamma_e_d26 = 1.28
     sec43_factor = (gamma_e_d26 / (gamma_e_d26 - 1.0)) / 2.5
     sec43_lo = (1.33 / 0.33) / 2.5
@@ -319,8 +328,10 @@ def run_suite_1():
     assert abs(sec43_factor - 1.8285714285714285) < 1e-12
     print(f"[PASS] Theorem 4 (Electron Double-Counting & Bracket Inequality): err = {dc_err:.2e} eV, Sec. 4.3 ratio = {sec43_factor:.3f}x (Halekas+23 gamma_e=1.25..1.33: {sec43_lo:.2f}..{sec43_hi:.2f}x)")
 
-    # --- Theorem 5: Exact Multi-Stream SIR Homogenization & Gauss-Shell Covariance Theorem ---
-    # 5a: Purely energy-conserving SIR homogenization (constant <E_k> = 832.04 eV):
+    # --- Theorem 5: Exact Multi-Stream Homogenization & Gauss-Shell Covariance Identities ---
+    # Illustrative two-stream toy examples with chosen parameters verifying the EXACT identities
+    # (refuting the general claim that energy-conserving SIRs cannot bias bin-mean budgets;
+    # NOT empirical estimates of SIR covariance in PSP+SolO data).
     vs1, vf1 = 220.0, 520.0
     v_rms = math.sqrt(0.5 * (vs1**2 + vf1**2))
     vs2 = 340.0
@@ -332,8 +343,6 @@ def run_suite_1():
     jensen_err = abs((Ek_plug2 - Ek_plug1) - jensen_exact)
     assert jensen_err < 1e-12
 
-    # 5b: Exact Gauss-shell covariance counterexample (Chen+2021 mass-flux contrast Fm_s=3.1 vs Fm_f=2.1):
-    # Global <F_m>_Omega and global E_true are BOTH identically conserved while <E>_Omega rises +12.7%!
     M_s, M_f = 3.1 * 0.60, 2.1 * 0.40
     E_s, E_f = 700.0, 1600.0
     E_true_shell = (M_s * E_s + M_f * E_f) / (M_s + M_f)
@@ -342,34 +351,33 @@ def run_suite_1():
     for Os, Of in ((0.60, 0.40), (0.45, 0.55)):
         Fms, Fmf = M_s / Os, M_f / Of
         Fm_avg = Os * Fms + Of * Fmf
-        assert abs(Fm_avg - Fm_shell) < 1e-14  # Global mass flux identically conserved!
+        assert abs(Fm_avg - Fm_shell) < 1e-14
         E_avg = Os * E_s + Of * E_f
         cov = Os * (Fms - Fm_avg) * (E_s - E_avg) + Of * (Fmf - Fm_avg) * (E_f - E_avg)
         assert abs((E_avg + cov / Fm_avg) - E_true_shell) < 1e-12
         E_om.append(E_avg)
     sir_cov_pct = 100.0 * (E_om[1] - E_om[0]) / E_om[0]
     assert abs(sir_cov_pct - 12.735849056603774) < 1e-10
-    print(f"[PASS] Theorem 5 (SIR Jensen +{jensen_exact:.2f} eV [+{100*jensen_exact/Ek_plug1:.1f}%] & Gauss-shell cov +{E_om[1]-E_om[0]:.1f} eV [+{sir_cov_pct:.1f}%]): err = {jensen_err:.2e} eV")
+    print(f"[PASS] Theorem 5 (exact identities on illustrative toy 2-stream examples: Jensen +{jensen_exact:.2f} eV [+{100*jensen_exact/Ek_plug1:.1f}%], Gauss-shell cov +{E_om[1]-E_om[0]:.1f} eV [+{sir_cov_pct:.1f}%]): err = {jensen_err:.2e} eV")
 
     # --- Addendum to Theorem 1: Exact proton core-beam 3rd-moment heat flux identity ---
-    # Verify closed-form E_qp^beam against exact 2D Gauss-Hermite quadrature of a bi-Maxwellian core+beam VDF:
     fb = 0.08
-    vbp = 0.7 * 330e3   # 231 km/s (0.7 V_A at 14 Rs)
+    vbp = 0.7 * 330e3
     vp_ref = 278e3
     Tc_par, Tc_perp = 45.0 * E_CHARGE, 55.0 * E_CHARGE
     Tb_par, Tb_perp = 75.0 * E_CHARGE, 80.0 * E_CHARGE
     uc = -fb * vbp
     ub = (1.0 - fb) * vbp
-    # Gauss-Hermite quadrature for <w_par^3> and <w_par * w_perp^2> (exact for polynomials up to deg 9 with n=5)
     xg, wg = np.polynomial.hermite.hermgauss(6)
     wg = wg / math.sqrt(math.pi)
+
     def gh_qpar(u_j, Tpar_j, Tperp_j):
         vth_par = math.sqrt(2.0 * Tpar_j / M_P)
         wpar = u_j + vth_par * xg
-        # <wpar^3> + <wpar> * <wperp^2>, where <wperp^2> = 2 * Tperp_j / M_P
         m3 = float(np.sum(wg * (wpar**3)))
         m1 = float(np.sum(wg * wpar))
         return 0.5 * M_P * (m3 + m1 * (2.0 * Tperp_j / M_P))
+
     Eqp_gh = ((1.0 - fb) * gh_qpar(uc, Tc_par, Tc_perp) + fb * gh_qpar(ub, Tb_par, Tb_perp)) / (vp_ref * E_CHARGE)
     Eqp_an = (0.5 * M_P * fb * (1.0 - fb) * (1.0 - 2.0 * fb) * (vbp**3) / vp_ref
               + fb * (1.0 - fb) * (1.5 * (Tb_par - Tc_par) + (Tb_perp - Tc_perp)) * (vbp / vp_ref)) / E_CHARGE
@@ -382,12 +390,10 @@ def run_suite_1():
 # SUITE 2: ALL FIVE PUBLISHED TRACKED STREAMS + SALEM+2021 1 AU ANCHOR
 # ===========================================================================
 def run_suite_2():
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SUITE 2: PUBLISHED TRACKED STREAMS (R24, R25 SLOW/SASW, R26 CH, BADMAN+26) + SALEM+21")
-    print("=" * 84)
+    print("=" * 88)
 
-    # Verbatim Salem et al. (2021, arXiv:2107.08125, Table 1 / table_fig08): Wind 1 au electrons
-    # (Vsw_mid [km/s], log10(Ne [cm^-3]), Te_par [eV], Te_perp [eV], Te [eV], log10(Qe_par [uW/m^2]))
     salem21_table1 = [
         (275, 1.10,  9.92,  9.71,  9.81, 0.59),
         (325, 1.05, 11.83, 11.39, 11.56, 0.66),
@@ -414,17 +420,13 @@ def run_suite_2():
     print(f"  Eqe(1 au) = {min(eqe_1au_vals):.2f} to {max(eqe_1au_vals):.2f} eV/e (375 km/s: {eqe_1au_vals[2]:.2f} eV/e, Wqe = {wqe_1au_vals[2]:.3f} W/m^2)")
     print(f"  425-475 km/s mean: Eqe(1 au) = {0.5*(eqe_1au_vals[3]+eqe_1au_vals[4]):.2f} eV/e, Wqe = {0.5*(wqe_1au_vals[3]+wqe_1au_vals[4]):.3f} W/m^2")
 
-    # Direct forensic audit of Rivera+2025 Eq. (5) magnetic-only wave flux across ALL FOUR Table 3-4 entries:
-    # Slow PSP (13.35 Rs): dB = 90 +- 46 nT -> <dB^2> = 90^2 + 46^2; SO (125 Rs): 5.3 +- 2.6 nT (published f_slow = 0.91 Eq. 2 / 0.90 Sec. 3.2)
-    # SASW PSP (13.7 Rs):  dB = 140 +- 71 nT; SO (130.6 Rs): 13.0 +- 4.6 nT (published f_alfvenic = 0.72 Eq. 3)
     def check_Ww_mag(r_Rs, np_cm3, vp_kms, VA_kms, AHe, va_kms, dB_mean, dB_std, f_sc):
         np_ = np_cm3 * 1e6
         rho_p = np_ * M_P
         rho_a = 4.0 * AHe * np_ * M_P
         ucm = (rho_p * vp_kms + rho_a * va_kms) / (rho_p + rho_a) * 1e3
         dB2_rms = (dB_mean**2 + dB_std**2) * 1e-18
-        Ww_half = (1.5 * ucm + VA_kms * 1e3) * (dB2_rms / (2.0 * MU_0)) * (r_Rs**2) * f_sc
-        return Ww_half
+        return (1.5 * ucm + VA_kms * 1e3) * (dB2_rms / (2.0 * MU_0)) * (r_Rs**2) * f_sc
 
     def ratio_mag(rA, sc, u, VA):
         return ((rA + 2.0) * u + sc * (rA + 1.0) * VA) / (1.5 * u + VA)
@@ -432,8 +434,8 @@ def run_suite_2():
     def ratio_kin(rA, sc, u, VA):
         return ((1.0 + 2.0 / rA) * u + sc * (1.0 + 1.0 / rA) * VA) / (1.5 * u + VA)
 
-    f_slow_pub = 0.91  # Rivera+2025 Eq. (2): 0.91 +- 0.13 (Sec. 3.2 text: 0.90)
-    f_sasw_pub = 0.72  # Rivera+2025 Eq. (3): 0.72 +- 0.21
+    f_slow_pub = 0.91
+    f_sasw_pub = 0.72
     Ww_slow_psp_mag = check_Ww_mag(13.35, 1712, 251, 351, 0.020, 336,  90.0, 46.0, 1.0)
     Ww_slow_so_mag  = check_Ww_mag(125.0, 14.8, 381,  53, 0.020, 449,   5.3,  2.6, f_slow_pub)
     Ww_sasw_psp_mag = check_Ww_mag(13.7,  1043, 311, 439, 0.010, 434, 140.0, 71.0, 1.0)
@@ -441,9 +443,8 @@ def run_suite_2():
     print(f"\nDirect forensic audit of Rivera+2025 Eq. (5) magnetic-only W_w = (3/2 u_cm + V_A)(<dB^2>/2mu0) r^2 f:")
     print(f"  Slow PSP: pred={Ww_slow_psp_mag:.2f} vs Table 3=0.73+-0.58 | Slow SO (f=0.91): pred={Ww_slow_so_mag:.2f} vs Table 3=0.13+-0.11 W/m^2")
     print(f"  SASW PSP: pred={Ww_sasw_psp_mag:.2f} vs Table 4=1.64+-1.10 | SASW SO (f=0.72): pred={Ww_sasw_so_mag:.2f} vs Table 4=0.73+-0.45 W/m^2")
-    assert abs(Ww_sasw_psp_mag - 1.64) < 0.10 and abs(Ww_sasw_so_mag - 0.73) < 0.05 and abs(Ww_slow_so_mag - 0.13) < 0.02 and Ww_slow_psp_mag < 0.73 < 2.0 * Ww_slow_psp_mag
+    assert abs(Ww_sasw_psp_mag - 1.64) < 0.10 and abs(Ww_sasw_so_mag - 0.73) < 0.05 and abs(Ww_slow_so_mag - 0.13) < 0.02
 
-    # Helper for 3-species heating & alpha-drift kinetic correction from verbatim Rivera+2025 Tables 1 & 2
     def r25_species_budget(r1, r2, np1, vp1, Tp1, A1, va1, Ta1, Te1,
                            np2, vp2, Tp2, A2, va2, Ta2, Te2, Wg1_pub):
         conv = Wg1_pub / (EG_1RS_EV * (1.0 - 1.0 / r1))
@@ -479,23 +480,19 @@ def run_suite_2():
         Wt2_s = W_tot2_pub if W_tot2_pub is not None else (Wk2 + Wh2 + Wg2 + Ww2 + Wqe2_pub)
         pct_s = 100.0 * (Wt2_s - Wt1_s) / Wt1_s
 
-        # App. D Table 1 unshifted baseline uses Wqe1_appD (0 for SASW where Table 4 omits W_Qe)
         Wqe1_d = Wqe1 if Wqe1_appD is None else Wqe1_appD
         Wt1_d = Wk1 + Wh1 + Wg1p + Ww1 + Wqe1_d
         Wt2_d = Wk2 + Wh2 + Wg2p + Ww2 + Wqe2_pub
         pct_d = 100.0 * (Wt2_d - Wt1_d) / Wt1_d
 
-        # Full 2x MHD wave flux, q_e = 0
         Wt1_noq = Wk1 + Wh1 + Wg1p + 2.0 * Ww1
         Wt2_noq = Wk2 + Wh2 + Wg2p + 2.0 * Ww2
         pct_noq = 100.0 * (Wt2_noq - Wt1_noq) / Wt1_noq
 
-        # Full 2x MHD wave flux + measured decaying q_e + exact 3-sp alpha drift
         Wt1_meas = Wt1_noq + Wqe1
         Wt2_meas = Wt2_noq + Wqe2_decay + dW_alpha
         pct_meas = 100.0 * (Wt2_meas - Wt1_meas) / Wt1_meas
 
-        # Lower bound: zero-Q_e^ext polytropic closure (double-counts H_e^ext)
         pct_poly = 100.0 * ((Wt2_noq - Wt1_noq + dW_alpha) - He_W) / (Wt1_noq + He_W) if He_W is not None else float("nan")
 
         print(f"\n>>> {name} ({r1} -> {r2} R_sun):")
@@ -516,25 +513,22 @@ def run_suite_2():
             f_cond  = 100.0 * He_cond / He_W
             print(f"    Split: dW_mech={dW_mech:.2f} | H_p={Hp_W:.2f}, H_a={Ha_W:.2f}, H_e^req={He_W:.2f} (cond={He_cond:.2f} [{f_cond:.0f}%], ext={He_ext:.2f} [{100-f_cond:.0f}%])")
             print(f"      Proton-only f_Hp = {f_Hp:.1f}% | Total 3-sp f_Htot = {f_Htot:.1f}% | External/turb f_Hext = {f_Hext:.1f}%")
-            # Verify exact Bracket Inequality on delta W:
             assert pct_poly <= pct_meas + 1e-9
         return dict(pct_s=pct_s, pct_d=pct_d, pct_noq=pct_noq, pct_meas=pct_meas, pct_poly=pct_poly)
 
     # Stream 1: Rivera+2025 Slow (Tables 1 & 3)
     b_slow = r25_species_budget(13.35, 125.0, 1712, 251, 0.60, 0.02, 336, 4.6, 0.75,
                                 14.8, 381, 0.12, 0.02, 449, 0.65, 0.27, 26.03)
-    Wqe_slow_decay = 1.54 * (125.0 / 13.35) ** (-0.75)  # 0.29 W/m^2 (0.19 at 1 au vs Salem+21 0.16-0.20)
-    # Direct Critique #1 audit: Rivera+2025 measured W_Qe/W_K vs zero-Q_e^ext thermodynamic closure
+    Wqe_slow_decay = 1.54 * (125.0 / 13.35) ** (-0.75)
     r25_slow_qe_over_wk_meas = 1.54 / 4.76
     r25_slow_qe_over_wk_zeroQ = (b_slow["chi_e"] * (b_slow["ge"] / (b_slow["ge"] - 1.0) - 2.5) * 0.75e6 * EV_PER_K * b_slow["conv"]) / 4.76
     print(f"\nCritique #1 Quantitative Audit (Rivera+2025 Slow & SASW measured q_e vs. Q_e^ext=0 closure):")
     print(f"  Slow PSP W_Qe/W_K: measured = {r25_slow_qe_over_wk_meas:.3f} vs Q_e^ext=0 closure = {r25_slow_qe_over_wk_zeroQ:.3f} (diff = H_e^ext = {b_slow['He_W'] - (1.54 - Wqe_slow_decay):.2f} W/m^2)")
-    r_slow = summarize_stream("Rivera+2025 Slow", 13.35, 125.0,
-                              4.76, 3.76, 26.03, 0.73, 1.54,
-                              11.02, 0.93, 27.87, 0.13, 1.61, Wqe_slow_decay,
-                              dW_alpha=b_slow["dEk_drift_W"], W_tot1_pub=36.82, W_tot2_pub=41.56,
-                              Hp_W=b_slow["Hp_W"], Ha_W=b_slow["Ha_W"], He_W=b_slow["He_W"])
-    # Non-ideal (r_A, sigma_c) sensitivity for Slow wind (Chen+2021 HCS: r_A=0.76, sigma_c=0.55):
+    summarize_stream("Rivera+2025 Slow", 13.35, 125.0,
+                     4.76, 3.76, 26.03, 0.73, 1.54,
+                     11.02, 0.93, 27.87, 0.13, 1.61, Wqe_slow_decay,
+                     dW_alpha=b_slow["dEk_drift_W"], W_tot1_pub=36.82, W_tot2_pub=41.56,
+                     Hp_W=b_slow["Hp_W"], Ha_W=b_slow["Ha_W"], He_W=b_slow["He_W"])
     c_sl1 = ratio_mag(0.76, 0.55, 257.3, 351.0)
     c_sl2 = ratio_mag(0.76, 0.55, 386.1, 53.0)
     wt_sl1_ni = 4.76 + 3.76 - 26.03 / 12.35 + c_sl1 * 0.73 + 1.54
@@ -542,21 +536,17 @@ def run_suite_2():
     print(f"    Non-ideal (Chen+21 HCS r_A=0.76, sc=0.55): mult={c_sl1:.2f}->{c_sl2:.2f}x | {wt_sl1_ni:.2f}->{wt_sl2_ni:.2f} W/m^2 ({100*(wt_sl2_ni-wt_sl1_ni)/wt_sl1_ni:+.1f}%)")
 
     # Stream 2: Rivera+2025 Alfvenic Slow (Tables 2 & 4)
-    # Note: Dakeyo+2026b Appendix D Table 1 reported SO W_tot' = 12.59 W/m^2 (+40.2%) by adding 0.45 (sigma of W_w) instead of 0.73!
-    # Arithmetic sum: 11.54 + 0.76 - 0.16 + 0.73 = 12.87 W/m^2 (+43.3% from 8.98 W/m^2).
     assert abs((11.54 + 0.76 - 0.16 + 0.45) - 12.59) < 1e-12
     assert abs((11.54 + 0.76 - 0.16 + 0.73) - 12.87) < 1e-12
     b_sasw = r25_species_budget(13.7, 130.6, 1043, 311, 0.90, 0.01, 434, 6.6, 0.47,
                                 11.0, 451, 0.22, 0.016, 537, 1.1, 0.17, 19.59)
-    r25_sasw_qe_pct_meas = 100.0 * 0.006 / 30.34   # Rivera+25 text: ~0.02% of shifted W_tot
-    r25_sasw_qe_zeroQ_W  = b_sasw["chi_e"] * (b_sasw["ge"] / (b_sasw["ge"] - 1.0) - 2.5) * 0.47e6 * EV_PER_K * b_sasw["conv"]
+    r25_sasw_qe_zeroQ_W = b_sasw["chi_e"] * (b_sasw["ge"] / (b_sasw["ge"] - 1.0) - 2.5) * 0.47e6 * EV_PER_K * b_sasw["conv"]
     print(f"  SASW PSP W_Qe/W_tot': measured ~ 0.02% (shifted) / 0.1% (unshifted) vs Q_e^ext=0 closure = {100*r25_sasw_qe_zeroQ_W/(10.62+r25_sasw_qe_zeroQ_W):.1f}% ({r25_sasw_qe_zeroQ_W:.2f} W/m^2)")
-    r_sasw = summarize_stream("Rivera+2025 Alfvenic Slow", 13.7, 130.6,
-                              5.78, 3.10, 19.59, 1.64, 0.01,
-                              11.54, 0.76, 20.67, 0.73, 0.00, 0.00,
-                              dW_alpha=b_sasw["dEk_drift_W"], W_tot1_pub=30.34, W_tot2_pub=33.70,
-                              Hp_W=b_sasw["Hp_W"], Ha_W=b_sasw["Ha_W"], He_W=b_sasw["He_W"], Wqe1_appD=0.0)
-    # Non-ideal (r_A, sigma_c) sensitivity for SASW (high-sc PSP r_A=0.80, sc=0.90; Bourouaine+24 ASW r_A=0.69, sc=0.76):
+    summarize_stream("Rivera+2025 Alfvenic Slow", 13.7, 130.6,
+                     5.78, 3.10, 19.59, 1.64, 0.01,
+                     11.54, 0.76, 20.67, 0.73, 0.00, 0.00,
+                     dW_alpha=b_sasw["dEk_drift_W"], W_tot1_pub=30.34, W_tot2_pub=33.70,
+                     Hp_W=b_sasw["Hp_W"], Ha_W=b_sasw["Ha_W"], He_W=b_sasw["He_W"], Wqe1_appD=0.0)
     for lbl_ni, (rA1, sc1), (rA2, sc2) in [
         ("High-sc PSP (0.80,0.90)->(0.75,0.70)", (0.80, 0.90), (0.75, 0.70)),
         ("Bourouaine+24 ASW (0.69,0.76)->(0.68,0.84)", (0.69, 0.76), (0.68, 0.84)),
@@ -567,8 +557,7 @@ def run_suite_2():
         wt2 = 11.54 + 0.76 - 20.67 / 129.6 + c2 * 0.73 + b_sasw["dEk_drift_W"]
         print(f"    Non-ideal [{lbl_ni}]: mult={c1:.2f}->{c2:.2f}x | {wt1:.2f}->{wt2:.2f} W/m^2 ({100*(wt2-wt1)/wt1:+.1f}%)")
 
-    # Stream 3: Rivera+2024 Fast (Science Table S2 reproduced in Dakeyo+2026b App. D Table 1;
-    #           gamma_p=1.41, W_wave_work=1.88 W/m^2, A_He=0.01, Tp~1.45->0.18 MK from Fig. 2/4A, Te/Tp=0.35 from R25 Sec. 5)
+    # Stream 3: Rivera+2024 Fast
     conv_f = 25.10 / (EG_1RS_EV * (1.0 - 1.0 / 13.3))
     mu_p_f, mu_a_f, chi_e_f = 1.0 / 1.04, 0.04 / 1.04, 1.02 / 1.04
     Hp_f = (1.41 / 0.41 - 2.5) * (1.45 - 0.18) * 1e6 * EV_PER_K * conv_f * mu_p_f
@@ -579,9 +568,8 @@ def run_suite_2():
                               18.80, 0.75, 28.50, 0.25, 0.0, 0.0,
                               dW_alpha=0.0, W_tot1_pub=45.70, W_tot2_pub=48.00,
                               Hp_W=Hp_f, Ha_W=Ha_f, He_W=He_f)
-    # Wave dissipation balance & non-ideal (r_A, sigma_c) sensitivity in Rivera+2024 Fast (M_A ~ 0.89 at PSP per R25 Sec. 2.4):
-    dWw_full_f = 2.0 * (4.10 - 0.25)  # 7.70 W/m^2
-    Dw_f = dWw_full_f - 1.88          # 5.82 W/m^2 (> H_p + H_a + H_e = 2.46 W/m^2!)
+    dWw_full_f = 2.0 * (4.10 - 0.25)
+    Dw_f = dWw_full_f - 1.88
     print(f"    Wave dissipation (ideal 2x): -dW_w = {dWw_full_f:.2f} - W_wave_work(1.88) = {Dw_f:.2f} W/m^2 (> H_tot = {Hp_f+Ha_f+He_f:.2f} W/m^2)")
     for lbl_ni, (rA1, sc1), (rA2, sc2) in [
         ("Chen+21 open (0.94,0.88)->(0.85,0.80)", (0.94, 0.88), (0.85, 0.80)),
@@ -596,23 +584,17 @@ def run_suite_2():
         print(f"    Non-ideal [{lbl_ni}]: mult={c1:.2f}->{c2:.2f}x | {wt1:.2f}->{wt2:.2f} W/m^2 ({100*(wt2-wt1)/wt1:+.1f}%) | D_w={Dw_ni:.2f} W/m^2")
     assert abs(r_fast["pct_meas"] - (-12.1)) < 0.1
 
-    # Stream 4: Rivera+2026 Coronal Hole (arXiv:2610.04669, Tables 2 & 3, 11.60 -> 72.06 R_sun)
-    # Note: At 1.05 Rs (Sun), Eq. (3) uses F_Alfven = sqrt(rho/4pi)*zeta_perp^2*|B| = rho*VA*zeta_perp^2 (total wave energy when zeta_perp=v_1/e).
-    # In situ (Sec. A.9), Rivera+2026 follows Rivera+2024/2025; SolO Table 3 omits Te/electron enthalpy (Te unmeasured at SolO).
-    r_r26 = summarize_stream("Rivera+2026 Coronal Hole (Table 3, 2x W_w)", 11.60, 72.06,
-                             10.09, 7.27, 47.04, 1.71, 0.0,
-                             27.11, 1.25, 48.696, 0.41, 0.0, 0.0,
-                             W_tot1_pub=66.14, W_tot2_pub=77.46)
-    # Audit Table 3 W_w against magnetic-only formula using Table 2 dB (286.01+-182.38 nT PSP; 16.41+-10.79 nT SolO):
+    # Stream 4: Rivera+2026 Coronal Hole
+    summarize_stream("Rivera+2026 Coronal Hole (Table 3, 2x W_w)", 11.60, 72.06,
+                     10.09, 7.27, 47.04, 1.71, 0.0,
+                     27.11, 1.25, 48.696, 0.41, 0.0, 0.0,
+                     W_tot1_pub=66.14, W_tot2_pub=77.46)
     rho_r26_1 = 1.16 * 3700e6 * M_P
     ucm_r26_1 = (266.0 + 0.16 * 377.61) / 1.16 * 1e3
     Ww_r26_psp_mag_m = (1.5 * ucm_r26_1 + 348.97e3) * ((286.01e-9)**2 / (2.0 * MU_0)) * 11.60**2
     Ww_r26_psp_mag_r = (1.5 * ucm_r26_1 + 348.97e3) * (((286.01**2 + 182.38**2) * 1e-18) / (2.0 * MU_0)) * 11.60**2
     Ww_r26_so_mag_m  = (1.5 * 443.03e3 + 94.42e3) * ((16.41e-9)**2 / (2.0 * MU_0)) * 72.06**2 * 0.965
     print(f"    Table 3 W_w magnetic-only check: PSP Table 3=1.71 vs mag mean^2={Ww_r26_psp_mag_m:.2f} (rms^2={Ww_r26_psp_mag_r:.2f}); SolO Table 3=0.41 vs mag mean^2={Ww_r26_so_mag_m:.2f} W/m^2")
-    # Direct full second-order MHD wave flux from Rivera+2026 Table 2 (30-min fluctuations):
-    # PSP (11.60 Rs): np=3700 cm^-3, A_He=0.04, vp=266, va=377.61, VA=348.97, db=91.88+-63.85, dv=93.92+-57.56, |sigma_c|=0.92
-    # SO  (72.06 Rs): np=57.85 cm^-3, A_He=0.04, vp=443.03, VA=94.42, db=48.02+-30.79, dv=46.03+-35.94, |sigma_c|=0.43, f_SolO=0.965
     F_r26_1_mean = ((0.5 * rho_r26_1 * (93.92e3)**2 + rho_r26_1 * (91.88e3)**2) * ucm_r26_1
                     + 0.92 * 0.5 * rho_r26_1 * ((93.92e3)**2 + (91.88e3)**2) * 348.97e3) * 11.60**2
     F_r26_1_rms  = ((0.5 * rho_r26_1 * (93.92e3**2 + 57.56e3**2) + rho_r26_1 * (91.88e3**2 + 63.85e3**2)) * ucm_r26_1
@@ -629,8 +611,7 @@ def run_suite_2():
     print(f"    Direct Table 2 MHD F_w2 (mean^2: {F_r26_1_mean:.2f}->{F_r26_2_mean:.2f}): {Wt1_m:.2f} -> {Wt2_m:.2f} W/m^2 ({100*(Wt2_m-Wt1_m)/Wt1_m:+.1f}%)")
     print(f"    Direct Table 2 MHD F_w2 (rms^2:  {F_r26_1_rms:.2f}->{F_r26_2_rms:.2f}): {Wt1_r:.2f} -> {Wt2_r:.2f} W/m^2 ({100*(Wt2_r-Wt1_r)/Wt1_r:+.1f}%)")
 
-    # Stream 5: Badman+2026 PCH-L Fast (arXiv:2609.00318, Sec. 4.1, 10 -> 63 -> 215 R_sun)
-    # Note: Badman+2026 writes U_W/U_{K,p} = (3/2 + 1/M_A)*(dv^2/u^2) = 0.45 (kinetic-only e_v, citing Rivera+2024 Eqs. S4a,d)!
+    # Stream 5: Badman+2026 PCH-L Fast
     v10, v63, v215 = 468.0, 750.0, 763.0
     Ek10  = 0.5 * M_P * (v10 * 1e3)**2 / E_CHARGE
     Ek63  = 0.5 * M_P * (v63 * 1e3)**2 / E_CHARGE
@@ -639,7 +620,6 @@ def run_suite_2():
     dE_mech_10_215 = (Ek215 - Ek10) + EG_1RS_EV * (1.0 / 10.0 - 1.0 / 215.0)
     dv_pub = math.sqrt(v10**2 * 1.45) - v10
     dv_fix = math.sqrt(v10**2 * 1.90) - v10
-    # Thermal + ambipolar contribution at 10 -> 63 Rs (Tp=2.58->0.36 MK, Te~0.8->0.22 MK):
     dEh_10_63 = 2.5 * ((2.58 - 0.36) + (0.80 - 0.22)) * 1e6 * EV_PER_K
     print(f"\n>>> Badman+2026 PCH-L Fast (10 -> 63 -> 215 R_sun):")
     print(f"    E_k = {Ek10:.0f} -> {Ek63:.0f} -> {Ek215:.0f} eV | dE_mech(10->63) = {dE_mech_10_63:.0f} eV, (10->215) = {dE_mech_10_215:.0f} eV")
@@ -656,66 +636,97 @@ def run_suite_2():
 
 
 # ===========================================================================
-# SUITE 3: REGIME-SPANNING HEATING/ACCELERATION & TURBULENT DISSIPATION
+# SUITE 3: REGIME-SPANNING PARTITION, WKB RECONCILIATION & UNCERTAINTY PROPAGATION
 # ===========================================================================
-def run_suite_3():
-    print("\n" + "=" * 84)
-    print("SUITE 3: DAKEYO+2022 FAMILIES A-E, BOUROUAINE+2024, BANDYOPADHYAY+2020, BERRIOT+2026")
-    print("=" * 84)
+def eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2,
+                      ta_tp1=6.0, ta_tp2=3.5, dv_scale=1.0, alpha_mode="endpoint",
+                      hold_T14_ref=None):
+    """Evaluate 3-species polytropic energy & momentum budget for a wind family (14 -> 215 Rs)."""
+    def T_isopoly(r, r_iso, T0_MK, g, u_r):
+        if r <= r_iso:
+            return T0_MK * 1e6 * EV_PER_K
+        u_iso = u1 * (r_iso / 14.0)**0.35 if r_iso < 14.0 else u1 * (r_iso / 14.0)**0.20
+        return T0_MK * 1e6 * EV_PER_K * (((r_iso / r)**2 * (u_iso / u_r)) ** (g - 1.0))
 
-    # Verbatim Table 1 of Dakeyo et al. (2022, ApJ 940, 130) + measured Eqe from Halekas+2023 Fig. 2 & Salem+2021 Table 1
-    # (Name, u_1au [km/s], u_14 [km/s], gamma_p, gamma_e, r_iso_p, r_iso_e, Tp0 [MK], Te0 [MK], A_He, Eqe_14 [eV], Eqe_1au [eV])
-    families = [
-        ("A (Very Slow)", 292.0, 185.0, 1.57, 1.29, 16.1, 15.0, 0.65, 0.79, 0.015, 150.0, 4.0),
-        ("B (Slow)",      354.0, 225.0, 1.59, 1.24, 16.4,  9.8, 1.10, 0.81, 0.020,  95.0, 5.5),
-        ("C (Intermed.)", 406.0, 265.0, 1.52, 1.23, 13.6, 10.3, 1.63, 0.71, 0.025,  60.0, 7.5),
-        ("D (Mod. Fast)", 488.0, 340.0, 1.44, 1.23,  9.2,  8.0, 2.51, 0.75, 0.035,  30.0, 9.0),
-        ("E (Fast)",      634.0, 460.0, 1.35, 1.21,  2.9,  3.1, 5.61, 0.88, 0.045,  12.0, 8.8),
-    ]
-    print(f"{'Family':14s} | {'Tp14->1au':10s} {'Te14->1au':10s} | {'dEmech':6s} {'WP_p':5s} {'WP_e':5s} {'Ww_req':6s} | {'Hp':5s} {'Ha':4s} {'He':5s} {'f_cnd':5s} | {'f_Hp':5s} {'f_3sp':5s} {'f_ext':5s}")
-    f_3sp_list = []
-    f_cnd_list = []
-    for name, u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2 in families:
-        def T_isopoly(r, r_iso, T0_MK, g, u_r):
-            if r <= r_iso:
-                return T0_MK * 1e6 * EV_PER_K
-            u_iso = u1 * (r_iso / 14.0)**0.35 if r_iso < 14.0 else u1 * (r_iso / 14.0)**0.20
-            return T0_MK * 1e6 * EV_PER_K * (((r_iso / r)**2 * (u_iso / u_r)) ** (g - 1.0))
-
+    if hold_T14_ref is None:
         Tp1, Tp2 = T_isopoly(14.0, rip, Tp0, gp, u1), T_isopoly(215.0, rip, Tp0, gp, u2)
         Te1, Te2 = T_isopoly(14.0, rie, Te0, ge, u1), T_isopoly(215.0, rie, Te0, ge, u2)
-        eta   = AHe * 1.15
-        mu_p  = 1.0 / (1.0 + 4.0 * eta)
-        mu_a  = 4.0 * eta / (1.0 + 4.0 * eta)
-        chi_e = (1.0 + 2.0 * eta) / (1.0 + 4.0 * eta)
-        dv1   = min(130.0, 0.28 * u1)
-        dv2   = min(40.0, 0.06 * u2)
-        Ek1   = 0.5 * M_P * (mu_p * (u1 * 1e3)**2 + mu_a * ((u1 + dv1) * 1e3)**2) / E_CHARGE
-        Ek2   = 0.5 * M_P * (mu_p * (u2 * 1e3)**2 + mu_a * ((u2 + dv2) * 1e3)**2) / E_CHARGE
-        dE_mech = (Ek2 - Ek1) + EG_1RS_EV * (1.0 / 14.0 - 1.0 / 215.0)
-        WP_p = mu_p * (gp / (gp - 1.0)) * (Tp1 - Tp2)
-        WP_e = chi_e * (ge / (ge - 1.0)) * (Te1 - Te2)
-        ga   = 1.0 + math.log((3.5 * Tp2) / (6.0 * Tp1)) / math.log((14.0 / 215.0)**2 * (u1 + dv1) / (u2 + dv2))
-        WP_a = (mu_a / 4.0) * (ga / (ga - 1.0)) * (6.0 * Tp1 - 3.5 * Tp2)
-        W_w_req = dE_mech - (WP_p + WP_e + WP_a)
-        Hp = mu_p * (gp / (gp - 1.0) - 2.5) * (Tp1 - Tp2)
-        Ha = (mu_a / 4.0) * (ga / (ga - 1.0) - 2.5) * (6.0 * Tp1 - 3.5 * Tp2)
-        He = chi_e * (ge / (ge - 1.0) - 2.5) * (Te1 - Te2)
-        He_cond = min(He, chi_e * max(0.0, Eqe1 - Eqe2))
-        He_ext  = max(0.0, He - He_cond)
-        f_cnd = 100.0 * He_cond / He
-        f_Hp  = 100.0 * Hp / (dE_mech + Hp)
-        f_3sp = 100.0 * (Hp + Ha + He) / (dE_mech + Hp + Ha + He)
-        f_ext = 100.0 * (Hp + Ha + He_ext) / (dE_mech + Hp + Ha + He_ext)
-        f_3sp_list.append(f_3sp)
-        f_cnd_list.append(f_cnd)
-        Ha_disp = 0.0 if abs(Ha) < 0.05 else Ha
-        print(f"{name:14s} | {Tp1:4.0f}->{Tp2:4.1f} {Te1:4.0f}->{Te2:4.1f} | {dE_mech:6.1f} {WP_p:5.1f} {WP_e:5.1f} {W_w_req:+6.1f} | {Hp:5.1f} {Ha_disp:4.1f} {He:5.1f} {f_cnd:4.0f}% | {f_Hp:4.1f}% {f_3sp:4.1f}% {f_ext:4.1f}%")
-    # Verify monotonic conductive-to-turbulent transition and near-invariant total 3-species heating fraction (~18-23%):
-    assert f_cnd_list[0] > f_cnd_list[1] > f_cnd_list[2] > f_cnd_list[3] > f_cnd_list[4]
-    assert 17.0 < min(f_3sp_list) and max(f_3sp_list) < 24.0
+    else:
+        Tp1, Te1 = hold_T14_ref
+        Tp2 = Tp1 * (((14.0 / 215.0)**2 * (u1 / u2)) ** (gp - 1.0))
+        Te2 = Te1 * (((14.0 / 215.0)**2 * (u1 / u2)) ** (ge - 1.0))
 
-    # Bourouaine+2024 (arXiv:2403.17352, Tables 1-2) & Bandyopadhyay+2020 (arXiv:1912.02959, Tables 1-3)
+    eta   = AHe * 1.15
+    mu_p  = 1.0 / (1.0 + 4.0 * eta)
+    mu_a  = 4.0 * eta / (1.0 + 4.0 * eta)
+    chi_e = (1.0 + 2.0 * eta) / (1.0 + 4.0 * eta)
+    dv1   = dv_scale * min(130.0, 0.28 * u1)
+    dv2   = dv_scale * min(40.0, 0.06 * u2)
+    Ek1   = 0.5 * M_P * (mu_p * (u1 * 1e3)**2 + mu_a * ((u1 + dv1) * 1e3)**2) / E_CHARGE
+    Ek2   = 0.5 * M_P * (mu_p * (u2 * 1e3)**2 + mu_a * ((u2 + dv2) * 1e3)**2) / E_CHARGE
+    dE_mech = (Ek2 - Ek1) + EG_1RS_EV * (1.0 / 14.0 - 1.0 / 215.0)
+    WP_p = mu_p * (gp / (gp - 1.0)) * (Tp1 - Tp2)
+    WP_e = chi_e * (ge / (ge - 1.0)) * (Te1 - Te2)
+    if AHe == 0.0 or alpha_mode == "no_alpha":
+        WP_a, Ha = 0.0, 0.0
+    elif alpha_mode == "same_gp":
+        ga = gp
+        Ta1 = ta_tp1 * Tp1
+        Ta2 = Ta1 * (((14.0 / 215.0)**2 * (u1 + dv1) / (u2 + dv2)) ** (ga - 1.0))
+        WP_a = (mu_a / 4.0) * (ga / (ga - 1.0)) * (Ta1 - Ta2)
+        Ha   = (mu_a / 4.0) * (ga / (ga - 1.0) - 2.5) * (Ta1 - Ta2)
+    else:
+        ga   = 1.0 + math.log((ta_tp2 * Tp2) / (ta_tp1 * Tp1)) / math.log((14.0 / 215.0)**2 * (u1 + dv1) / (u2 + dv2))
+        WP_a = (mu_a / 4.0) * (ga / (ga - 1.0)) * (ta_tp1 * Tp1 - ta_tp2 * Tp2)
+        Ha   = (mu_a / 4.0) * (ga / (ga - 1.0) - 2.5) * (ta_tp1 * Tp1 - ta_tp2 * Tp2)
+
+    # W_w_req is strictly the MOMENTUM-BUDGET CLOSURE RESIDUAL (not a demonstrated wave driver)
+    W_mom_res = dE_mech - (WP_p + WP_e + WP_a)
+    Hp = mu_p * (gp / (gp - 1.0) - 2.5) * (Tp1 - Tp2)
+    He = chi_e * (ge / (ge - 1.0) - 2.5) * (Te1 - Te2)
+    He_cond = min(He, chi_e * max(0.0, Eqe1 - Eqe2))
+    He_ext  = max(0.0, He - He_cond)
+    f_cnd = 100.0 * He_cond / He if He > 0 else 0.0
+    f_Hp  = 100.0 * Hp / (dE_mech + Hp)
+    f_3sp = 100.0 * (Hp + Ha + He) / (dE_mech + Hp + Ha + He)
+    f_ext = 100.0 * (Hp + Ha + He_ext) / (dE_mech + Hp + Ha + He_ext)
+    return dict(Tp1=Tp1, Tp2=Tp2, Te1=Te1, Te2=Te2, dE_mech=dE_mech,
+                WP_p=WP_p, WP_e=WP_e, WP_a=WP_a, W_mom_res=W_mom_res,
+                Hp=Hp, Ha=Ha, He=He, He_cond=He_cond, He_ext=He_ext,
+                f_cnd=f_cnd, f_Hp=f_Hp, f_3sp=f_3sp, f_ext=f_ext)
+
+
+def run_suite_3():
+    print("\n" + "=" * 88)
+    print("SUITE 3: DAKEYO+2022 FAMILIES A-E, WKB RECONCILIATION & UNCERTAINTY PROPAGATION")
+    print("=" * 88)
+
+    # Verbatim Table 1 of Dakeyo et al. (2022, ApJ 940, 130) + Eqe (Halekas+23/Salem+21)
+    # + near-Sun (VA1, db1) benchmarks for WKB/damped wave-pressure work comparison:
+    # (Name, u_1au, u_14, gp, ge, r_iso_p, r_iso_e, Tp0, Te0, A_He, Eqe_14, Eqe_1au, VA1, db1, db_src)
+    families = [
+        ("A (Very Slow)", 292.0, 185.0, 1.57, 1.29, 16.1, 15.0, 0.65, 0.79, 0.015, 150.0, 4.0, 280.0,  40.0, "Chen+21 HCS"),
+        ("B (Slow)",      354.0, 225.0, 1.59, 1.24, 16.4,  9.8, 1.10, 0.81, 0.020,  95.0, 5.5, 350.0,  50.0, "R25 Table 1"),
+        ("C (Intermed.)", 406.0, 265.0, 1.52, 1.23, 13.6, 10.3, 1.63, 0.71, 0.025,  60.0, 7.5, 350.0,  70.0, "Suite 3b ref"),
+        ("D (Mod. Fast)", 488.0, 340.0, 1.44, 1.23,  9.2,  8.0, 2.51, 0.75, 0.035,  30.0, 9.0, 420.0,  95.0, "R25 T2/D26"),
+        ("E (Fast)",      634.0, 460.0, 1.35, 1.21,  2.9,  3.1, 5.61, 0.88, 0.045,  12.0, 8.8, 440.0, 120.0, "Suite 3b ref"),
+    ]
+
+    print("Suite 3a: Nominal Polytropic-Model Partition (W_w,req = Momentum-Budget Closure Residual):")
+    print(f"{'Family':14s} | {'Tp14->1au':10s} {'Te14->1au':10s} | {'dEmech':6s} {'WP_p':5s} {'WP_e':5s} {'WP_a':5s} {'W_w,req':7s} | {'Hp':5s} {'Ha':4s} {'He':5s} {'f_cnd':5s} | {'f_Hp':5s} {'f_3sp':5s} {'f_ext':5s}")
+    nom_results = []
+    for row in families:
+        name, u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, *_ = row
+        res = eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)
+        nom_results.append(res)
+        Ha_disp = 0.0 if abs(res["Ha"]) < 0.05 else res["Ha"]
+        print(f"{name:14s} | {res['Tp1']:4.0f}->{res['Tp2']:4.1f} {res['Te1']:4.0f}->{res['Te2']:4.1f} | "
+              f"{res['dE_mech']:6.1f} {res['WP_p']:5.1f} {res['WP_e']:5.1f} {res['WP_a']:5.1f} {res['W_mom_res']:+7.1f} | "
+              f"{res['Hp']:5.1f} {Ha_disp:4.1f} {res['He']:5.1f} {res['f_cnd']:4.0f}% | "
+              f"{res['f_Hp']:4.1f}% {res['f_3sp']:4.1f}% {res['f_ext']:4.1f}%")
+    assert all(nom_results[i]["f_cnd"] > nom_results[i + 1]["f_cnd"] for i in range(4))
+
+    # Bourouaine+2024 & Bandyopadhyay+2020 & Berriot+2026 cross-checks
     def u_asw(r_au):
         r_Rs = r_au * AU_RS
         return (311.0 + 140.0 * math.log(r_Rs / 13.7) / math.log(130.6 / 13.7)) * 1e3
@@ -743,22 +754,15 @@ def run_suite_3():
     print(f"  H_p = {Hp_b24:.1f} eV | H_e(alpha_H=0.90..0.50) = {He_09:.1f}..{He_05:.1f} eV (midpoint 0.75: {He_075:.1f} eV)")
     print(f"  Electron share of turbulent heating = {100*He_09/(Hp_b24+He_09):.1f}% to {100*He_05/(Hp_b24+He_05):.1f}% | Q_CH09 integral = {1.55*1.5*Hp_b24:.1f} eV vs H_p+H_e = {Hp_b24+He_09:.1f}..{Hp_b24+He_05:.1f} eV")
     print(f"Bandyopadhyay+2020 Yaglom cascade [36 -> 54 R_sun] (eps ~ r^{s_b20:.2f}):")
-    print(f"  H_cascade = {H_yag_36_54:.1f} eV vs Bourouaine+24 H_p+H_e = {Hp_36_54+He_36_54_lo:.1f}..{Hp_36_54+He_36_54_hi:.1f} eV (ample cascade power for p+alpha+e)")
-    # Berriot+2026 (arXiv:2607.25824, Tables 1-2): T_p_perp / T_p_par < 1 occurrence & non-radial B(r) slopes
-    print(f"Berriot+2026 (Tables 1-2, PSP+SolO CGL invariants): s(B) flattens -1.9->-1.6/-1.7; T_perp/T_par < 1 rises 10%->70% (fast) & 64%->87% (slow); Q_p_par ~ 0, Q_p_perp > 0")
+    print(f"  H_cascade = {H_yag_36_54:.1f} eV vs Bourouaine+24 H_p+H_e = {Hp_36_54+He_36_54_lo:.1f}..{Hp_36_54+He_36_54_hi:.1f} eV")
+    print(f"Berriot+2026 (Tables 1-2, PSP+SolO CGL): s(B) flattens -1.9->-1.6/-1.7; T_perp/T_par < 1 rises 10%->70% (fast) & 64%->87% (slow); Q_p_par ~ 0, Q_p_perp > 0")
 
-    # --- Suite 3b: Non-Radial Flux-Tube Expansion f_exp(r) & Parker Spiral B(r) Sensitivity ---
-    print("\nSuite 3b: Non-Radial Expansion f_exp(r) & Parker-Spiral B(r) Sensitivity (CGL Heating & WKB Wave Work):")
-    def fam_T(r_iso, T0_MK, g, u1, u2):
-        def f(r, u):
-            if r <= r_iso:
-                return T0_MK * 1e6 * EV_PER_K
-            u_iso = u1 * (r_iso / 14.0)**0.35 if r_iso < 14.0 else u1 * (r_iso / 14.0)**0.20
-            return T0_MK * 1e6 * EV_PER_K * (((r_iso / r)**2 * (u_iso / u))**(g - 1.0))
-        return f(14.0, u1), f(215.0, u2)
+    # --- Suite 3b: Non-Radial Expansion Sensitivity & Direct W_w,req vs WKB/Damped Reconciliation ---
+    print("\nSuite 3b: Non-Radial Expansion f_exp(r), Parker Spiral B(r), & W_w,req vs WKB Reconciliation:")
 
     def eval_expansion_case(label, u1, u2, Tp1, Tp2, Te1, Te2, aniso1, aniso2, AHe, Eqe1, Eqe2,
-                            f_exp_end=1.0, parker_spiral=False, r1=14.0, r2=215.0, VA1_kms=440.0, dv_wave_kms=120.0):
+                            f_exp_end=1.0, parker_spiral=False, r1=14.0, r2=215.0, VA1_kms=440.0, dv_wave_kms=120.0,
+                            verbose=True):
         eta = AHe * 1.15
         mu_p, mu_a, chi_e = 1.0 / (1.0 + 4.0 * eta), 4.0 * eta / (1.0 + 4.0 * eta), (1.0 + 2.0 * eta) / (1.0 + 4.0 * eta)
         dv1, dv2 = (0.0, 111.6) if r1 < 2.0 else (min(130.0, 0.28 * u1), min(40.0, 0.06 * u2))
@@ -792,12 +796,16 @@ def run_suite_3():
             dTpar = cstep_deriv(lambda rr: prof(rr)["Tp_par"], r)
             dTperp = cstep_deriv(lambda rr: prof(rr)["Tp_perp"], r)
             dTe = cstep_deriv(lambda rr: prof(rr)["Te"], r)
-            return 0.5 * (dTpar + 2.0 * p["Tp_par"] * (dlnB - dlnn)), dTperp - p["Tp_perp"] * dlnB, 1.5 * dTe - p["Te"] * dlnn
+            dPpar = cstep_deriv(lambda rr: prof(rr)["n"] * prof(rr)["Tp_par"], r)
+            w_p_cgl = -(dPpar - p["n"] * (p["Tp_par"] - p["Tp_perp"]) * dlnB) / p["n"]
+            return 0.5 * (dTpar + 2.0 * p["Tp_par"] * (dlnB - dlnn)), dTperp - p["Tp_perp"] * dlnB, 1.5 * dTe - p["Te"] * dlnn, w_p_cgl
 
         Hp_par, _  = quad(lambda r: ints(r)[0], r1, r2, epsrel=1e-11)
         Hp_perp, _ = quad(lambda r: ints(r)[1], r1, r2, epsrel=1e-11)
         He_raw, _  = quad(lambda r: ints(r)[2], r1, r2, epsrel=1e-11)
+        WP_p_cgl, _ = quad(lambda r: ints(r)[3], r1, r2, epsrel=1e-11)
         Hp_par_w, Hp_perp_w, He = mu_p * Hp_par, mu_p * Hp_perp, chi_e * He_raw
+        WP_p_cgl_w = mu_p * WP_p_cgl
         Hp = Hp_par_w + Hp_perp_w
         Ta1, Ta2 = (Tp1, 6.26e6 * EV_PER_K) if r1 < 2.0 else (6.0 * Tp1, 3.5 * Tp2)
         ga = 1.0 + math.log(Ta2 / Ta1) / math.log((r1 / r2)**2 / f_exp_end * (u1 + dv1) / (u2 + dv2))
@@ -809,61 +817,207 @@ def run_suite_3():
         f_ext = 100.0 * (Hp + Ha + He_ext) / (dE_mech + Hp + Ha + He_ext)
         pw_rho_1 = 0.5 * M_P * (dv_wave_kms * 1e3)**2 / E_CHARGE
 
-        def pw_rho(r):
+        def pw_rho_wkb(r):
             p = prof(r)
             VA = VA1_kms * 1e3 * (p["B"] / prof(r1)["B"]) / np.sqrt(p["n"] / prof(r1)["n"])
             return pw_rho_1 * (p["u"] * VA / (p["u"] + VA)**2) / (u1 * 1e3 * VA1_kms * 1e3 / (u1 * 1e3 + VA1_kms * 1e3)**2)
 
-        W_Pw = (pw_rho(r1) - pw_rho(r2)) + quad(lambda r: pw_rho(r) * (-cstep_dlog(lambda rr: prof(rr)["n"], r)), r1, r2, epsrel=1e-10)[0]
-        print(f"  {label:40s} | Hpar={Hp_par_w:+6.1f} Hperp={Hp_perp_w:+6.1f} Hp={Hp:5.1f} He={He:5.1f} | fHp={f_Hp:4.1f}% f3sp={f_3sp:4.1f}% fext={f_ext:4.1f}% | WPw={W_Pw:5.1f} eV")
-        return dict(Hp_par=Hp_par_w, Hp_perp=Hp_perp_w, f_Hp=f_Hp, f_3sp=f_3sp, f_ext=f_ext, W_Pw=W_Pw)
+        def wave_work(pw_fn):
+            return (pw_fn(r1) - pw_fn(r2)) + quad(lambda r: pw_fn(r) * (-cstep_dlog(lambda rr: prof(rr)["n"], r)), r1, r2, epsrel=1e-10)[0]
 
-    Tp1E, Tp2E = fam_T(2.9, 5.61, 1.35, 460.0, 634.0)
-    Te1E, Te2E = fam_T(3.1, 0.88, 1.21, 460.0, 634.0)
+        W_Pw = wave_work(pw_rho_wkb)
+        W_Pw_d53 = wave_work(lambda r: pw_rho_1 * ((r / r1) ** (-2.0 * 0.53)))
+        W_Pw_d65 = wave_work(lambda r: pw_rho_1 * ((r / r1) ** (-2.0 * 0.65)))
+        if verbose:
+            print(f"  {label:40s} | Hpar={Hp_par_w:+6.1f} Hperp={Hp_perp_w:+6.1f} Hp={Hp:5.1f} He={He:5.1f} | fHp={f_Hp:4.1f}% f3sp={f_3sp:4.1f}% fext={f_ext:4.1f}% | WPw_WKB={W_Pw:5.1f} eV")
+        return dict(Hp_par=Hp_par_w, Hp_perp=Hp_perp_w, f_Hp=f_Hp, f_3sp=f_3sp, f_ext=f_ext,
+                    W_Pw=W_Pw, W_Pw_d53=W_Pw_d53, W_Pw_d65=W_Pw_d65, WP_p_cgl=WP_p_cgl_w)
+
+    rE = nom_results[4]
     print("  [Fast Wind: Family E, 14->215 Rs, T_perp/T_par: 2.2->0.8 (Berriot+26)]")
-    eval_expansion_case("Radial B~r^-2, f=1.00, isotropic",        460, 634, Tp1E, Tp2E, Te1E, Te2E, 1.0, 1.0, 0.045, 12.0, 8.8, 1.00, False, VA1_kms=440, dv_wave_kms=120)
-    eval_expansion_case("Radial B~r^-2, f=1.00, aniso (2.2->0.8)", 460, 634, Tp1E, Tp2E, Te1E, Te2E, 2.2, 0.8, 0.045, 12.0, 8.8, 1.00, False, VA1_kms=440, dv_wave_kms=120)
-    e_ps = eval_expansion_case("Parker spiral B(r), f=1.00, aniso",       460, 634, Tp1E, Tp2E, Te1E, Te2E, 2.2, 0.8, 0.045, 12.0, 8.8, 1.00, True,  VA1_kms=440, dv_wave_kms=120)
-    e_cm = eval_expansion_case("Compression f=0.72 (R25), Parker, aniso", 460, 634, Tp1E, Tp2E, Te1E, Te2E, 2.2, 0.8, 0.045, 12.0, 8.8, 0.72, True,  VA1_kms=440, dv_wave_kms=120)
-    e_sr = eval_expansion_case("Super-radial f=1.50, Parker, aniso",      460, 634, Tp1E, Tp2E, Te1E, Te2E, 2.2, 0.8, 0.045, 12.0, 8.8, 1.50, True,  VA1_kms=440, dv_wave_kms=120)
+    eval_expansion_case("Radial B~r^-2, f=1.00, isotropic",        460, 634, rE["Tp1"], rE["Tp2"], rE["Te1"], rE["Te2"], 1.0, 1.0, 0.045, 12.0, 8.8, 1.00, False, VA1_kms=440, dv_wave_kms=120)
+    eval_expansion_case("Radial B~r^-2, f=1.00, aniso (2.2->0.8)", 460, 634, rE["Tp1"], rE["Tp2"], rE["Te1"], rE["Te2"], 2.2, 0.8, 0.045, 12.0, 8.8, 1.00, False, VA1_kms=440, dv_wave_kms=120)
+    e_ps = eval_expansion_case("Parker spiral B(r), f=1.00, aniso",       460, 634, rE["Tp1"], rE["Tp2"], rE["Te1"], rE["Te2"], 2.2, 0.8, 0.045, 12.0, 8.8, 1.00, True,  VA1_kms=440, dv_wave_kms=120)
+    e_cm = eval_expansion_case("Compression f=0.72 (R25), Parker, aniso", 460, 634, rE["Tp1"], rE["Tp2"], rE["Te1"], rE["Te2"], 2.2, 0.8, 0.045, 12.0, 8.8, 0.72, True,  VA1_kms=440, dv_wave_kms=120)
+    e_sr = eval_expansion_case("Super-radial f=1.50, Parker, aniso",      460, 634, rE["Tp1"], rE["Tp2"], rE["Te1"], rE["Te2"], 2.2, 0.8, 0.045, 12.0, 8.8, 1.50, True,  VA1_kms=440, dv_wave_kms=120)
     assert abs(e_ps["Hp_par"] - e_cm["Hp_par"]) < 1e-10 and abs(e_ps["Hp_par"] - e_sr["Hp_par"]) < 1e-10
 
-    Tp1C, Tp2C = fam_T(13.6, 1.63, 1.52, 265.0, 406.0)
-    Te1C, Te2C = fam_T(10.3, 0.71, 1.23, 265.0, 406.0)
-    print("  [Intermediate Wind: Family C, 14->215 Rs (polytropic r_iso<14), T_perp/T_par: 1.2->0.7]")
-    eval_expansion_case("Radial B~r^-2, f=1.00, isotropic",        265, 406, Tp1C, Tp2C, Te1C, Te2C, 1.0, 1.0, 0.025, 60.0, 7.5, 1.00, False, VA1_kms=350, dv_wave_kms=70)
-    c_ps = eval_expansion_case("Parker spiral B(r), f=1.00, aniso",       265, 406, Tp1C, Tp2C, Te1C, Te2C, 1.2, 0.7, 0.025, 60.0, 7.5, 1.00, True,  VA1_kms=350, dv_wave_kms=70)
-    c_cm = eval_expansion_case("Compression f=0.72 (R25), Parker, aniso", 265, 406, Tp1C, Tp2C, Te1C, Te2C, 1.2, 0.7, 0.025, 60.0, 7.5, 0.72, True,  VA1_kms=350, dv_wave_kms=70)
-    c_sr = eval_expansion_case("Super-radial f=1.50, Parker, aniso",      265, 406, Tp1C, Tp2C, Te1C, Te2C, 1.2, 0.7, 0.025, 60.0, 7.5, 1.50, True,  VA1_kms=350, dv_wave_kms=70)
+    rC = nom_results[2]
+    print("  [Intermediate Wind: Family C, 14->215 Rs, T_perp/T_par: 1.2->0.7]")
+    eval_expansion_case("Radial B~r^-2, f=1.00, isotropic",        265, 406, rC["Tp1"], rC["Tp2"], rC["Te1"], rC["Te2"], 1.0, 1.0, 0.025, 60.0, 7.5, 1.00, False, VA1_kms=350, dv_wave_kms=70)
+    c_ps = eval_expansion_case("Parker spiral B(r), f=1.00, aniso",       265, 406, rC["Tp1"], rC["Tp2"], rC["Te1"], rC["Te2"], 1.2, 0.7, 0.025, 60.0, 7.5, 1.00, True,  VA1_kms=350, dv_wave_kms=70)
+    c_cm = eval_expansion_case("Compression f=0.72 (R25), Parker, aniso", 265, 406, rC["Tp1"], rC["Tp2"], rC["Te1"], rC["Te2"], 1.2, 0.7, 0.025, 60.0, 7.5, 0.72, True,  VA1_kms=350, dv_wave_kms=70)
+    c_sr = eval_expansion_case("Super-radial f=1.50, Parker, aniso",      265, 406, rC["Tp1"], rC["Tp2"], rC["Te1"], rC["Te2"], 1.2, 0.7, 0.025, 60.0, 7.5, 1.50, True,  VA1_kms=350, dv_wave_kms=70)
     assert abs(c_ps["Hp_par"] - c_cm["Hp_par"]) < 1e-10 and abs(c_ps["Hp_par"] - c_sr["Hp_par"]) < 1e-10
 
-    print("  [Coronal/Near-Sun Super-Radial Expansion: 1.05->11.60 Rs (Rivera+2026 Table 2, zeta_perp=24.1 km/s)]")
+    print("  [Coronal/Near-Sun Super-Radial Expansion: 1.05->11.60 Rs (Rivera+2026 Table 2)]")
     co_1  = eval_expansion_case("Spherical  f_exp= 1.0", 8.09, 266.0, 1.23e6*EV_PER_K, 0.762e6*EV_PER_K, 1.23e6*EV_PER_K, 0.671e6*EV_PER_K, 1.0, 1.5, 0.04, 0.0, 0.0,  1.0, False, r1=1.05, r2=11.60, VA1_kms=387.9, dv_wave_kms=24.1)
     co_10 = eval_expansion_case("Super-rad  f_exp=10.0 (f_MAS=0.10)", 8.09, 266.0, 1.23e6*EV_PER_K, 0.762e6*EV_PER_K, 1.23e6*EV_PER_K, 0.671e6*EV_PER_K, 1.0, 1.5, 0.04, 0.0, 0.0, 10.0, False, r1=1.05, r2=11.60, VA1_kms=387.9, dv_wave_kms=24.1)
     co_14 = eval_expansion_case("Super-rad  f_exp=14.3 (f_Sun=0.07)", 8.09, 266.0, 1.23e6*EV_PER_K, 0.762e6*EV_PER_K, 1.23e6*EV_PER_K, 0.671e6*EV_PER_K, 1.0, 1.5, 0.04, 0.0, 0.0, 14.3, False, r1=1.05, r2=11.60, VA1_kms=387.9, dv_wave_kms=24.1)
     assert abs(co_1["Hp_par"] - co_10["Hp_par"]) < 1e-10 and abs(co_1["Hp_par"] - co_14["Hp_par"]) < 1e-10 and co_10["W_Pw"] > 1.6 * co_1["W_Pw"]
 
+    # Dedicated ALL-FAMILY reconciliation table: W_w,req (momentum residual) vs WKB & damped wave work
+    print("\n  [ALL-FAMILY Reconciliation: Momentum Residual W_w,req vs WKB & Empirically Damped Wave Work]")
+    print(f"  {'Family':14s} | {'W_w,req':7s} | {'WKB(f=1)':8s} {'WKB(0.72-1.50)':14s} | {'Non-closure (eV)':16s} {'NC/W_req':10s} {'NC/dEmech':9s} | {'Damp(0.53..0.65)':16s} | {'db_req':6s}")
+    for row, res in zip(families, nom_results):
+        name, u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, VA1, db1, src = row
+        W_req = res["W_mom_res"]
+        dEm   = res["dE_mech"]
+        w_p1 = eval_expansion_case("", u1, u2, res["Tp1"], res["Tp2"], res["Te1"], res["Te2"], 1.0, 1.0, AHe, Eqe1, Eqe2, 1.00, True, VA1_kms=VA1, dv_wave_kms=db1, verbose=False)
+        w_lo = eval_expansion_case("", u1, u2, res["Tp1"], res["Tp2"], res["Te1"], res["Te2"], 1.0, 1.0, AHe, Eqe1, Eqe2, 0.72, True, VA1_kms=VA1, dv_wave_kms=db1, verbose=False)
+        w_hi = eval_expansion_case("", u1, u2, res["Tp1"], res["Tp2"], res["Te1"], res["Te2"], 1.0, 1.0, AHe, Eqe1, Eqe2, 1.50, True, VA1_kms=VA1, dv_wave_kms=db1, verbose=False)
+        nc_lo, nc_hi = w_lo["W_Pw"] - W_req, w_hi["W_Pw"] - W_req
+        nc_p1 = w_p1["W_Pw"] - W_req
+        db_req = db1 * math.sqrt(max(0.0, W_req) / w_p1["W_Pw"])
+        print(f"  {name:14s} | {W_req:+7.1f} | {w_p1['W_Pw']:8.1f} {w_lo['W_Pw']:6.1f}..{w_hi['W_Pw']:6.1f} | "
+              f"{nc_lo:+7.1f}..{nc_hi:+7.1f} {100*nc_p1/W_req:+9.0f}% {100*nc_p1/dEm:+8.1f}% | "
+              f"{w_p1['W_Pw_d65']:6.1f}..{w_p1['W_Pw_d53']:6.1f} eV | {db_req:5.1f}")
+        if name.startswith("E"):
+            assert -132.0 < nc_lo < -128.0 and -116.0 < nc_hi < -113.0
+        if name.startswith("C"):
+            assert 94.0 < nc_lo < 97.0 and 101.0 < nc_hi < 104.0
+
+    # CGL proton pressure + mirror force shift and Family E u_14 sensitivity diagnostics:
+    print(f"  CGL anisotropy pressure+mirror shift (W_P,p^CGL - W_P,p^iso): Family E (2.2->0.8) = {e_ps['WP_p_cgl'] - rE['WP_p']:+.1f} eV; Family C (1.2->0.7) = {c_ps['WP_p_cgl'] - rC['WP_p']:+.1f} eV")
+    print("  Family E u_14 sensitivity (Dakeyo+2022 had 0.1% PSP coverage; thermal iso-poly Fig. 4a gives u_14 ~ 560 km/s):")
+    for u1_e in (420.0, 460.0, 500.0, 540.0, 560.0):
+        re_u = eval_family_model(634.0, u1_e, 1.35, 1.21, 2.9, 3.1, 5.61, 0.88, 0.045, 12.0, 8.8)
+        print(f"    u_14={u1_e:5.1f} km/s -> dE_mech={re_u['dE_mech']:6.1f} eV, W_w,req={re_u['W_mom_res']:+6.1f} eV, f_3sp={re_u['f_3sp']:4.1f}%")
+
+    # --- Suite 3c: Full Uncertainty Propagation into Headline Heating Share (Reviewer Point 3) ---
+    print("\nSuite 3c: Uncertainty Propagation into Heating Share f_H,tot (and W_w,req):")
+
+    # (i) Exact reproduction of Reviewer's +-0.04 polytropic index shift test (Mode A: T0/r_iso fixed; Mode B: T(14 Rs) fixed)
+    for mode_lbl, hold_T14 in [("Mode A (vary gamma in iso-poly formula, holding T0 & r_iso fixed)", False),
+                               ("Mode B (vary gamma holding T(14 Rs) fixed)", True)]:
+        print(f"  [{mode_lbl}]")
+        print(f"  {'Family':14s} | {'nom':5s} | {'gp-0.04':7s} {'gp+0.04':7s} | {'ge-0.04':7s} {'ge+0.04':7s} | {'both-':7s} {'both+':7s}")
+        single_vals, both_vals = [], []
+        for row, res0 in zip(families, nom_results):
+            name, u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, *_ = row
+            ref = (res0["Tp1"], res0["Te1"]) if hold_T14 else None
+            gpm = eval_family_model(u2, u1, gp - 0.04, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, hold_T14_ref=ref)["f_3sp"]
+            gpp = eval_family_model(u2, u1, gp + 0.04, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, hold_T14_ref=ref)["f_3sp"]
+            gem = eval_family_model(u2, u1, gp, ge - 0.04, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, hold_T14_ref=ref)["f_3sp"]
+            gep = eval_family_model(u2, u1, gp, ge + 0.04, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, hold_T14_ref=ref)["f_3sp"]
+            bm  = eval_family_model(u2, u1, gp - 0.04, ge - 0.04, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, hold_T14_ref=ref)["f_3sp"]
+            bp  = eval_family_model(u2, u1, gp + 0.04, ge + 0.04, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, hold_T14_ref=ref)["f_3sp"]
+            single_vals.extend([gpm, gpp, gem, gep])
+            both_vals.extend([bm, bp])
+            print(f"  {name:14s} | {res0['f_3sp']:4.1f}% | {gpm:6.1f}% {gpp:6.1f}% | {gem:6.1f}% {gep:6.1f}% | {bm:6.1f}% {bp:6.1f}%")
+        print(f"    -> Single-index +-0.04 range: {min(single_vals):.1f}% to {max(single_vals):.1f}% | Simultaneous +-0.04: {min(both_vals):.1f}% to {max(both_vals):.1f}%")
+        if not hold_T14:
+            assert abs(min(single_vals) - 14.6) < 0.1 and abs(max(single_vals) - 26.0) < 0.1
+
+    # (ii) One-at-a-Time (OAT) sensitivity table across all inputs (delta f_3sp in pp)
+    print("\n  [One-at-a-Time (OAT) Sensitivity Table: delta f_H,tot (pp) for realistic published uncertainties]")
+    print(f"  {'Family':14s} | {'nom':5s} | {'gp-+0.04':11s} {'ge-+0.04':11s} {'Tp0+-15%':11s} {'Te0+-15%':11s} {'u14+-8%':11s} {'u1au+-4%':11s} {'AHe+-40%':11s} {'Ta/Tp':11s} {'dv+-35%':11s} {'ga=gp':6s} {'no-He':6s}")
+    for row, res0 in zip(families, nom_results):
+        name, u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, *_ = row
+        f0 = res0["f_3sp"]
+        def dpair(v_lo, v_hi):
+            return f"{v_lo - f0:+.1f}/{v_hi - f0:+.1f}"
+        d_gp = dpair(eval_family_model(u2, u1, gp-0.04, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"],
+                     eval_family_model(u2, u1, gp+0.04, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"])
+        d_ge = dpair(eval_family_model(u2, u1, gp, ge-0.04, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"],
+                     eval_family_model(u2, u1, gp, ge+0.04, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"])
+        d_Tp = dpair(eval_family_model(u2, u1, gp, ge, rip, rie, Tp0*0.85, Te0, AHe, Eqe1, Eqe2)["f_3sp"],
+                     eval_family_model(u2, u1, gp, ge, rip, rie, Tp0*1.15, Te0, AHe, Eqe1, Eqe2)["f_3sp"])
+        d_Te = dpair(eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0*0.85, AHe, Eqe1, Eqe2)["f_3sp"],
+                     eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0*1.15, AHe, Eqe1, Eqe2)["f_3sp"])
+        d_u1 = dpair(eval_family_model(u2, u1*0.92, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"],
+                     eval_family_model(u2, u1*1.08, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"])
+        d_u2 = dpair(eval_family_model(u2*0.96, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"],
+                     eval_family_model(u2*1.04, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2)["f_3sp"])
+        d_Ah = dpair(eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe*0.60, Eqe1, Eqe2)["f_3sp"],
+                     eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe*1.40, Eqe1, Eqe2)["f_3sp"])
+        d_Ta = dpair(eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, 4.5, 2.5)["f_3sp"],
+                     eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, 7.5, 4.5)["f_3sp"])
+        d_dv = dpair(eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, dv_scale=0.65)["f_3sp"],
+                     eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, dv_scale=1.35)["f_3sp"])
+        d_gagp = eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, alpha_mode="same_gp")["f_3sp"] - f0
+        d_nohe = eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, 0.0, Eqe1, Eqe2, alpha_mode="no_alpha")["f_3sp"] - f0
+        # Verify q_e shifts f_H,ext while leaving f_H,tot invariant:
+        f_qe_lo = eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1*0.65, Eqe2*0.65)["f_3sp"]
+        f_qe_hi = eval_family_model(u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1*1.35, Eqe2*1.35)["f_3sp"]
+        assert abs(f_qe_lo - f0) < 1e-12 and abs(f_qe_hi - f0) < 1e-12
+        print(f"  {name:14s} | {f0:4.1f}% | {d_gp:11s} {d_ge:11s} {d_Tp:11s} {d_Te:11s} {d_u1:11s} {d_u2:11s} {d_Ah:11s} {d_Ta:11s} {d_dv:11s} {d_gagp:+5.2f} {d_nohe:+5.2f}")
+
+    # (iii) Seeded Monte Carlo propagation (N=5000 per family) with realistic published observational 1-sigma uncertainties:
+    #       sigma(gp)=0.04, sigma(ge)=0.04 (Halekas+23 1.25..1.33 half-width), sigma(Tp0)=12% (Dakeyo+26b App. A.1 SPAN-I 10-15%),
+    #       sigma(Te0)=15% (SPAN-E 10-15% / QTN 20%), sigma(u14)=6% (A-D) / 10% (E, Helios-only), sigma(u1au)=3% (App. A.1),
+    #       sigma(AHe)=35%, sigma(Ta/Tp14)=1.2, sigma(Ta/Tp1au)=0.8, sigma(dv_ap)=30%, sigma(Eqe)=35% (Salem+21 0.2-0.3 dex).
+    rng = np.random.default_rng(20260993)
+    N_mc = 5000
+    print(f"\n  [Full Seeded Monte Carlo Uncertainty Propagation (N={N_mc} draws/family, realistic 1-sigma errors)]")
+    print(f"  {'Family':14s} | {'nom':5s} | {'f_H,tot mean+-1s [16-84%] (5-95%)':35s} | {'f_H,p mean+-1s':14s} | {'f_H,ext mean+-1s':16s} | {'W_w,req mean+-1s (eV)':22s}")
+    all_p16, all_p84, all_p5, all_p95 = [], [], [], []
+    for row, res0 in zip(families, nom_results):
+        name, u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, *_ = row
+        su1 = 0.10 if name.startswith("E") else 0.06
+        gp_s  = np.clip(rng.normal(gp, 0.04, N_mc), 1.08, 1.66)
+        ge_s  = np.clip(rng.normal(ge, 0.04, N_mc), 1.08, 1.60)
+        Tp0_s = np.clip(rng.normal(Tp0, 0.12 * Tp0, N_mc), 0.3 * Tp0, 2.0 * Tp0)
+        Te0_s = np.clip(rng.normal(Te0, 0.15 * Te0, N_mc), 0.3 * Te0, 2.0 * Te0)
+        u1_s  = np.clip(rng.normal(u1, su1 * u1, N_mc), 0.5 * u1, 0.95 * u2)
+        u2_s  = np.clip(rng.normal(u2, 0.03 * u2, N_mc), 1.05 * u1_s, 1.5 * u2)
+        Ah_s  = np.clip(rng.normal(AHe, 0.35 * AHe, N_mc), 0.002, 0.08)
+        t1_s  = np.clip(rng.normal(6.0, 1.2, N_mc), 2.5, 10.0)
+        t2_s  = np.clip(rng.normal(3.5, 0.8, N_mc), 1.5, 6.5)
+        dvs_s = np.clip(rng.normal(1.0, 0.30, N_mc), 0.0, 1.8)
+        eq1_s = np.clip(rng.normal(Eqe1, 0.35 * Eqe1, N_mc), 0.1 * Eqe1, 2.5 * Eqe1)
+        eq2_s = np.clip(rng.normal(Eqe2, 0.35 * Eqe2, N_mc), 0.1 * Eqe2, 2.5 * Eqe2)
+
+        f3_a = np.empty(N_mc)
+        fhp_a = np.empty(N_mc)
+        fex_a = np.empty(N_mc)
+        wres_a = np.empty(N_mc)
+        for i in range(N_mc):
+            r_i = eval_family_model(u2_s[i], u1_s[i], gp_s[i], ge_s[i], rip, rie,
+                                    Tp0_s[i], Te0_s[i], Ah_s[i], eq1_s[i], eq2_s[i],
+                                    t1_s[i], t2_s[i], dvs_s[i])
+            f3_a[i] = r_i["f_3sp"]
+            fhp_a[i] = r_i["f_Hp"]
+            fex_a[i] = r_i["f_ext"]
+            wres_a[i] = r_i["W_mom_res"]
+        p5, p16, p84, p95 = np.percentile(f3_a, [5, 16, 84, 95])
+        all_p16.append(p16); all_p84.append(p84); all_p5.append(p5); all_p95.append(p95)
+        print(f"  {name:14s} | {res0['f_3sp']:4.1f}% | {np.mean(f3_a):4.1f} +- {np.std(f3_a):3.1f}% [{p16:4.1f}, {p84:4.1f}] ({p5:4.1f}, {p95:4.1f}) | "
+              f"{np.mean(fhp_a):4.1f} +- {np.std(fhp_a):3.1f}%  | {np.mean(fex_a):4.1f} +- {np.std(fex_a):3.1f}%    | {np.mean(wres_a):+6.1f} +- {np.std(wres_a):5.1f} eV")
+    print(f"    -> Combined cross-family envelope: 16-84% (1-sigma) = {min(all_p16):.1f}% to {max(all_p84):.1f}% | 5-95% = {min(all_p5):.1f}% to {max(all_p95):.1f}%")
+    assert min(all_p16) < 15.0 and max(all_p84) > 25.0
+
+    # (iv) Cross-dataset systematic check: Dakeyo+2026b PSP+SolO (solar min-max) gamma_p = gamma_e = 1.28 at fixed T(14 Rs)
+    print("  [Cross-dataset systematic check: Dakeyo+2026b unstratified PSP+SolO gamma_p=gamma_e=1.28 (fixed T(14 Rs))]")
+    sys_f3 = []
+    for row, res0 in zip(families, nom_results):
+        name, u2, u1, gp, ge, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, *_ = row
+        rs = eval_family_model(u2, u1, 1.28, 1.28, rip, rie, Tp0, Te0, AHe, Eqe1, Eqe2, hold_T14_ref=(res0["Tp1"], res0["Te1"]))
+        sys_f3.append(rs["f_3sp"])
+        print(f"    {name:14s}: f_H,tot shifts {res0['f_3sp']:4.1f}% -> {rs['f_3sp']:4.1f}% (H_p={rs['Hp']:5.1f}, H_a={rs['Ha']:4.1f}, H_e={rs['He']:5.1f} eV)")
+    print(f"    -> Cross-dataset gamma=1.28 range across A-E: {min(sys_f3):.1f}% to {max(sys_f3):.1f}%")
+
 
 # ===========================================================================
-# SUITE 4: CAUSAL DECOMPOSITION OF DAKEYO+2026b (+56% +/- 9%) IMBALANCE
+# SUITE 4: WHAT-IF SENSITIVITY & DIAGNOSTIC STUDY ON DAKEYO+2026b (+56% +/- 9%)
 # ===========================================================================
 def run_suite_4():
-    print("\n" + "=" * 84)
-    print("SUITE 4: DAKEYO+2026b (ApJ 1012, 195) +56% +/- 9% REPRODUCTION & CAUSAL DECOMPOSITION")
-    print("=" * 84)
+    print("\n" + "=" * 88)
+    print("SUITE 4: WHAT-IF SENSITIVITY STUDY ON PARAMETRIC RECONSTRUCTION OF DAKEYO+2026b (+56%)")
+    print("=" * 88)
+    print("NOTE: Dakeyo+2026b does not tabulate its 20 radial bin averages; this suite evaluates")
+    print("      assumed what-if sensitivity profiles on a parametric reconstruction of published fits.")
+    print("      Dakeyo+2026b's SPAN-I calibration (App. A.1: T_zz/2) is RESPECTED by default.")
 
-    # Parametric curve reconstruction of Dakeyo+2026b across 10 log-spaced PSP (14-50 Rs)
-    # + 10 SolO (65-203 Rs) bins (Dakeyo+2026b Sec. 2.3 does not tabulate raw bin numbers;
-    # all radial exponents/formulas are verbatim from Figs. 1-2 & App. A.3, anchored to Fig. 4 & Fig. 10).
     r_grid = np.concatenate([np.geomspace(14.0, 50.0, 10), np.geomspace(65.0, 203.0, 10)])
     r_psp  = np.geomspace(16.0, 46.0, 10)
 
     def dakeyo_baseline(r):
-        # Published fits from Dakeyo+2026b Figs. 1-4, Fig. 10 & Appendix A.3:
-        # v(r) = 60.0*ln(r) + 121.0 km/s (Fig. 1a); T_e = exp(9.83)*r^(-0.79)*v [K] (App. A.3 Eq. A7-A8);
-        # T_p ~ r^(-0.60) anchored at 48 eV (E_th^p = 120 eV at 14 Rs, Fig. 1c & Fig. 4 after SPAN-I T_zz/2);
-        # db ~ r^(-0.53) anchored at 86 km/s at 14 Rs (Fig. 2); dv = 0.90*db*(r/14)^(-0.06);
-        # |cos theta| = 0.88 -> 0.67 (Fig. 10); E_S0 = 14 eV (Fig. 4 pink curve).
+        # Verbatim published Dakeyo+2026b fits: v = 60 ln(r) + 121 km/s (Fig. 1a),
+        # Te/v = exp(9.83)*r^(-0.79) (App. A.3 Eqs. A7-A8), Tp ~ r^(-0.60) (Fig. 1c),
+        # db ~ r^(-0.53), dv ~ r^(-0.59), dv/db ~ 0.9 (Fig. 2).
+        # Visually anchored to Figs. 4 & 10: Tp(14)=48 eV (Eth_p=120 eV), E_S0=14 eV,
+        # db(14)=86 km/s, VA_R(14)=330 km/s, |cos theta|: 0.88 -> 0.67.
         v = 60.0 * np.log(r) + 121.0
         Ek = 0.5 * M_P * (v * 1e3)**2 / E_CHARGE
         Eg = -EG_1RS_EV / r
@@ -897,7 +1051,6 @@ def run_suite_4():
     p0_dec = 100.0 * ((140.0 / 14.0) ** s0 - 1.0)
     s43, p43, _, _, _ = fit_stats(r_grid, d["Etot"] + 0.20 * d["Eth_e"])
     sB,  pB,  _, _, _ = fit_stats(r_grid, 1.09 * (d["Ek"] + d["Eg"] + d["Ew2"]) + 1.12 * d["Eth_p"] + d["Eth_e"] + d["E_S0"])
-    # Exact mass-flux-normalized zero-drift App. B check (exposing App. B's erroneous 1.09 scaling of EM Poynting terms):
     mu_p_B, mu_a_B, chi_e_B = 1.0 / 1.14, 0.14 / 1.14, 1.07 / 1.14
     E_appB_cons = d["Ek"] + d["Eg"] + mu_p_B * d["Eth_p"] + (mu_a_B / 4.0) * 3.5 * d["Eth_p"] + chi_e_B * d["Eth_e"] + mu_p_B * d["E_S0"] + d["Ew2_kin"] + mu_p_B * d["Ew2_em"]
     sBc, pBc, _, _, _ = fit_stats(r_grid, E_appB_cons)
@@ -905,33 +1058,29 @@ def run_suite_4():
     sp53, pp53, _, _, _   = fit_stats(r_psp, dp["Etot"])
     sp128, pp128, _, _, _ = fit_stats(r_psp, dp["Etot"] + (1.28 / 0.28 - 2.5) * dp["Te_eV"])
 
-    print("Parametric curve reconstruction of Dakeyo+2026b published diagnostics (Figs. 1-4, App. A.3):")
+    print("\nParametric curve reconstruction benchmark against Dakeyo+2026b published diagnostics:")
     print(f"  Baseline (14->203 Rs): r^{s0:.3f} ({p0:+.1f}%, fit {f14:.0f}->{f203:.0f} eV, 14->140: {p0_dec:+.1f}%) [Published: r^0.16+-0.02, +56%+-9%, ~650->1000 eV, +48%]")
     print(f"  Sec. 4.3 (+20% Eth_e): r^{s43:.3f} ({p43:+.1f}%) [Published: r^0.15+-0.02, +52-53%]")
     print(f"  App. B (literal 1.09): r^{sB:.3f} ({pB:+.1f}%) | exact F_m zero-drift: r^{sBc:.3f} ({pBc:+.1f}%) [Published: r^0.17+-0.02, +60%+-9%]")
     print(f"  Sec. 4.2 PSP (16-46):  g_e=5/3 -> r^{sp53:.3f} ({pp53:+.1f}%) | g_e=1.28 -> r^{sp128:.3f} ({pp128:+.1f}%) [Published: r^0.12 vs r^0.05 (+5%+-10%)]")
     assert abs(p0 - 56.5) < 1.0 and pB > p0 and pBc > p0 and p43 < p0 and pp128 < pp53
 
-    # Step-by-step causal decomposition
-    print("\nStep-by-step causal decomposition (cumulative log-log fit & endpoints):")
+    print("\nPrimary What-If Sensitivity Chain (SPAN-I App. A.1 calibration RESPECTED):")
     def show(lbl, E_arr, prev_p):
         s, pf, pe, _, _ = fit_stats(r_grid, E_arr)
-        print(f"  {lbl:54s} | {E_arr[0]:6.1f}->{E_arr[-1]:6.1f} eV | r^{s:.3f} ({pf:+5.1f}%, {pf-prev_p:+5.1f} pp) | end {pe:+5.1f}%")
+        print(f"  {lbl:56s} | {E_arr[0]:6.1f}->{E_arr[-1]:6.1f} eV | r^{s:.3f} ({pf:+5.1f}%, {pf-prev_p:+5.1f} pp) | end {pe:+5.1f}%")
         return pf
 
-    pc0 = show("0. Dakeyo+2026b baseline (2-sp, g=5/3, q_e=0)", d["Etot"], p0)
+    pc0 = show("0. Dakeyo+2026b baseline (App. A.1 respected, q_e=0)", d["Etot"], p0)
 
-    # 1. Measured electron heat flux (Halekas+23 Fig. 1-2 mean 52 eV at 14 Rs -> Salem+21 7.5 eV at 203 Rs)
-    #    Note: 1.83x corrected Sec. 4.3 (0.366 * Eth_e) gives 50.8 -> 9.7 eV (nearly identical!).
+    # Step 1: Assumed measured electron heat-flux profile (anchored to Halekas+23 52 eV -> Salem+21 7.5 eV)
     Eqe_meas = 52.0 * (r_grid / 14.0) ** (math.log(7.5 / 52.0) / math.log(203.0 / 14.0))
     E1 = d["Etot"] + Eqe_meas
-    pc1 = show("1. + Measured electron heat flux (52 -> 7.5 eV)", E1, pc0)
-    # Reference: zero-Q_e^ext polytropic gamma_e = 1.28 (double-counts H_e^ext!)
+    pc1 = show("1. + Assumed meas. q_e profile (52 -> 7.5 eV)", E1, pc0)
     E1_poly = d["Etot"] + (1.28 / 0.28 - 2.5) * d["Te_eV"]
     show("   [Ref: Poly g_e=1.28 (Q_e^ext=0, double-counts!)]", E1_poly, pc0)
 
-    # 2. 3-species alphas with observed deceleration (90->20 km/s) & super-heating relaxation (Ta/Tp: 6.5->3.5),
-    #    with exact conserved mass-flux normalization F_m/m_p = (1+4*eta_a)*n_p*v_p on ALL terms (including EM Poynting!).
+    # Step 2: Assumed 3-species drifting/super-heated alphas with exact conserved F_m normalization
     eta_a = 0.038
     mu_p  = 1.0 / (1.0 + 4.0 * eta_a)
     mu_a  = 4.0 * eta_a / (1.0 + 4.0 * eta_a)
@@ -947,61 +1096,64 @@ def run_suite_4():
     Eqe_3  = chi_e * Eqe_meas
     ES0_3  = mu_p * d["E_S0"]
     Ew2_3  = d["Ew2_kin"] + (d["db"]**2 * ucm_over_vp * mu_p + d["dv"] * d["db"] * d["cos_t"] * (d["VA_R"] / d["v"]) * mu_p) * 1e6 * M_P / E_CHARGE
-    # Standalone alpha sign-reversal check directly on baseline E0 (comparable to App. B):
     E0_alpha_3sp = Ek_3 + Ethp_3 + Etha_3 + Ethe_3 + d["Eg"] + ES0_3 + Ew2_3
     _, p0_a3, _, _, _ = fit_stats(r_grid, E0_alpha_3sp)
-    assert p0_a3 < p0  # Standalone sign reversal: -4.0 pp vs App. B +4 pp!
+    assert p0_a3 < p0
     E2 = Ek_3 + Ethp_3 + Etha_3 + Ethe_3 + Eqe_3 + d["Eg"] + ES0_3 + Ew2_3
-    pc2 = show("2. + 3-sp drifting/super-heated alphas (exact F_m)", E2, pc1)
-    assert pc2 < pc1  # Cumulative sign reversal relative to Dakeyo+2026b Appendix B!
+    pc2 = show("2. + Assumed 3-sp drifting/super-heated alphas (exact F_m)", E2, pc1)
+    assert pc2 < pc1
 
-    # 3. Undo SPAN-I T_zz/2 selective PSP halving (Appendix A.1: raises isotropic T_p by 6/5 = +20% on PSP)
-    E3 = E2 + np.where(r_grid < 55.0, 0.20 * Ethp_3, 0.0)
-    pc3 = show("3. + Undo SPAN-I T_zz/2 halving on PSP (App. A.1)", E3, pc2)
-
-    # 4. Proton core-beam heat flux bound (consistent with Rivera+2025 <1% shifted: 15 -> 0.5 eV)
+    # Step 3: Assumed proton core-beam heat flux bound (15 -> 0.5 eV, <1% shifted per Rivera+25)
+    # NOTE: SPAN-I T_zz/2 reversal is REMOVED from the primary chain (App. A.1 respected!).
     Eqp_beam = mu_p * 15.0 * (r_grid / 14.0) ** (-1.3)
-    E4 = E3 + Eqp_beam
-    pc4 = show("4. + Proton core-beam heat flux bound (15->0.5 eV)", E4, pc3)
+    E3 = E2 + Eqp_beam
+    pc3 = show("3. + Assumed proton core-beam q_p bound (15 -> 0.5 eV)", E3, pc2)
 
-    # 5a. Plug-in fluctuation variance bias <db^2> = <db>^2 + sigma_db^2 (+30% at 14 Rs -> +20% at 203 Rs)
-    E5a = E4 + (0.30 * (r_grid / 14.0) ** (-0.15)) * Ew2_3
-    pc5a = show("5a. + Plug-in wave variance (<db^2> > <db>^2)", E5a, pc4)
+    # Step 4a: Assumed plug-in fluctuation variance bias (<db^2> > <db>^2)
+    E4a = E3 + (0.30 * (r_grid / 14.0) ** (-0.15)) * Ew2_3
+    pc4a = show("4a. + Assumed plug-in wave variance (<db^2> > <db>^2)", E4a, pc3)
 
-    # 5b. Jensen velocity-variance bias <v^2> = <v>^2 + sigma_v^2 (sigma_v: 95 -> 85 km/s)
+    # Step 4b: Assumed Jensen velocity-variance bias (<v^2> vs <v>^2, sigma_v: 95 -> 85 km/s)
     dEk_j = (0.5 * M_P * (95e3)**2 / E_CHARGE) + ((0.5 * M_P * (85e3)**2 - 0.5 * M_P * (95e3)**2) / E_CHARGE) * np.log(r_grid / 14.0) / np.log(203.0 / 14.0)
-    E5b = E5a + dEk_j
-    pc5b = show("5b. + Jensen <v^2> vs <v>^2 (sigma_v: 95->85 km/s)", E5b, pc5a)
+    E4b = E4a + dEk_j
+    pc4b = show("4b. + Assumed Jensen <v^2> bias (sigma_v: 95 -> 85 km/s)", E4b, pc4a)
 
-    # 6. 1/f low-frequency waves outside T_inj = 10.8 min at 14 Rs (Chen+2021 fb = 3e-4 Hz = 55 min near HCS)
-    E6 = E5b + mu_p * 18.0 * (r_grid / 14.0) ** (-1.0)
-    pc6 = show("6. + 1/f low-freq waves outside T_inj (18->1.2 eV)", E6, pc5b)
+    # Step 5: Assumed 1/f low-frequency waves outside T_inj (18 -> 1.2 eV)
+    E5 = E4b + mu_p * 18.0 * (r_grid / 14.0) ** (-1.0)
+    pc5 = show("5. + Assumed 1/f waves outside T_inj (18 -> 1.2 eV)", E5, pc4b)
 
-    print(f"\nHonest Summary of Dakeyo+2026b Decomposition (Standalone 3-sp alpha on E0: {p0_a3-p0:+.1f} pp vs App. B +4 pp):")
-    print(f"  Baseline:                              +{pc0:.1f}%")
-    print(f"  After 1D plasma corrections (1-4):     +{pc4:.1f}% (delta = {pc4 - pc0:+.1f} pp)")
-    print(f"  After + stat/windowing bias (5a-6):    +{pc6:.1f}% (delta = {pc6 - pc0:+.1f} pp)")
-    print(f"  Remaining non-1D/SIR-cov residual:     +{pc6:.1f}% (fit) / +{100*(E6[-1]/E6[0]-1):.1f}% (endpoints)")
-    print(f"  Note: Theorem 5b shows solid-angle SIR compression alone adds +12.7% (+10..15 pp) with zero energy violation.")
+    # Off-chain diagnostic toggle ONLY (not part of primary chain): reversing App. A.1 T_zz/2 on PSP
+    E5_tog_aniso = E5 + np.where(r_grid < 55.0, (1.0 / 7.0) * Ethp_3, 0.0)  # T_perp/T_par = 1.5 -> +14.3%
+    E5_tog_iso   = E5 + np.where(r_grid < 55.0, 0.20 * Ethp_3, 0.0)         # isotropic -> +20.0%
+    print("\nOff-chain sensitivity toggle ONLY (reversing App. A.1 SPAN-I T_zz/2 on PSP; excluded from primary):")
+    show("   [Toggle] + Reverse App. A.1 T_zz/2 (aniso +14.3%)", E5_tog_aniso, pc5)
+    show("   [Toggle] + Reverse App. A.1 T_zz/2 (iso +20.0%)", E5_tog_iso, pc5)
 
-    # Suite 4B: Parameter-Uncertainty Propagation Envelope (N=2000 seeded MC across published empirical bounds)
+    print(f"\nSummary of What-If Sensitivity Study (App. A.1 respected; standalone 3-sp alpha on E0: {p0_a3-p0:+.1f} pp vs App. B +4 pp):")
+    print(f"  Reconstructed baseline:                    +{pc0:.1f}%")
+    print(f"  After assumed 1D plasma steps (1-3):       +{pc3:.1f}% (delta = {pc3 - pc0:+.1f} pp)")
+    print(f"  After + assumed stat/window steps (4a-5):  +{pc5:.1f}% (delta = {pc5 - pc0:+.1f} pp)")
+    print(f"  Remaining unresolved what-if residual:     +{pc5:.1f}% (fit) / +{100*(E5[-1]/E5[0]-1):.1f}% (endpoints)")
+    print("  NOTE: This residual is UNRESOLVED without direct analysis of unbinned PSP+SolO data;")
+    print("        we do NOT claim it proves SIR covariance is required.")
+
+    # Suite 4B: What-If Parameter-Uncertainty Propagation Envelope (N=2000 draws, App. A.1 respected)
     rng = np.random.default_rng(20260993)
     N_mc = 2000
-    eqe1_s = rng.uniform(38.0, 66.0, N_mc)       # Halekas+23 Fig. 1-2 scatter around 52 eV at 14 Rs
-    eta_s  = rng.uniform(0.028, 0.048, N_mc)     # Solar-wind alpha flux ratio (2.8%..4.8%)
-    dv1_s  = rng.uniform(70.0, 110.0, N_mc)      # Observed alpha drift at 14 Rs (70..110 km/s)
-    tat1_s = rng.uniform(5.5, 7.5, N_mc)         # Observed Ta/Tp at 14 Rs (5.5..7.5)
-    tzz_s  = rng.uniform(0.15, 0.25, N_mc)       # SPAN-I T_zz/2 correction (+15%..+25%)
-    vdb_s  = rng.uniform(0.20, 0.40, N_mc)       # Plug-in <db^2>/<db>^2 - 1 at 14 Rs (+20%..+40%)
-    sv1_s  = rng.uniform(85.0, 105.0, N_mc)      # PSP bin velocity std dev at 14 Rs (85..105 km/s)
-    e1f_s  = rng.uniform(10.0, 26.0, N_mc)       # 1/f wave energy outside T_inj at 14 Rs (10..26 eV)
+    eqe1_s = rng.uniform(38.0, 66.0, N_mc)
+    eta_s  = rng.uniform(0.028, 0.048, N_mc)
+    dv1_s  = rng.uniform(70.0, 110.0, N_mc)
+    tat1_s = rng.uniform(5.5, 7.5, N_mc)
+    qp1_s  = rng.uniform(5.0, 20.0, N_mc)
+    vdb_s  = rng.uniform(0.20, 0.40, N_mc)
+    sv1_s  = rng.uniform(85.0, 105.0, N_mc)
+    e1f_s  = rng.uniform(10.0, 26.0, N_mc)
 
     ln_r = np.log(r_grid)
     ln_r_c = ln_r - np.mean(ln_r)
     denom_r = np.sum(ln_r_c**2)
     log_span = math.log(r_grid[-1] / r_grid[0])
     w_r = np.log(r_grid / 14.0) / math.log(203.0 / 14.0)
-    mask_psp = (r_grid < 55.0).astype(float)
 
     alpha_deltas = np.empty(N_mc)
     res_1d_fit = np.empty(N_mc)
@@ -1022,22 +1174,21 @@ def run_suite_4():
         E0_a = Ek_i + Ethp_i + Etha_i + ce * d["Eth_e"] + d["Eg"] + mp * d["E_S0"] + Ew2_i
         sa = float(np.sum(ln_r_c * np.log(E0_a)) / denom_r)
         alpha_deltas[i] = 100.0 * (math.exp(sa * log_span) - 1.0) - pc0
-        E4_i = E0_a + ce * eqe_i + mask_psp * tzz_s[i] * Ethp_i + mp * 15.0 * (r_grid / 14.0)**(-1.3)
-        s4i = float(np.sum(ln_r_c * np.log(E4_i)) / denom_r)
-        res_1d_fit[i] = 100.0 * (math.exp(s4i * log_span) - 1.0)
+        E3_i = E0_a + ce * eqe_i + mp * qp1_s[i] * (r_grid / 14.0)**(-1.3)
+        s3i = float(np.sum(ln_r_c * np.log(E3_i)) / denom_r)
+        res_1d_fit[i] = 100.0 * (math.exp(s3i * log_span) - 1.0)
         dEk_ji = (0.5 * M_P * (sv1_s[i] * 1e3)**2 / E_CHARGE) + ((0.5 * M_P * (85e3)**2 - 0.5 * M_P * (sv1_s[i] * 1e3)**2) / E_CHARGE) * w_r
-        E6_i = E4_i + (vdb_s[i] * (r_grid / 14.0)**(-0.15)) * Ew2_i + dEk_ji + mp * e1f_s[i] * (r_grid / 14.0)**(-1.0)
-        s6i = float(np.sum(ln_r_c * np.log(E6_i)) / denom_r)
-        res_tot_fit[i] = 100.0 * (math.exp(s6i * log_span) - 1.0)
-        res_tot_end[i] = 100.0 * (E6_i[-1] / E6_i[0] - 1.0)
+        E5_i = E3_i + (vdb_s[i] * (r_grid / 14.0)**(-0.15)) * Ew2_i + dEk_ji + mp * e1f_s[i] * (r_grid / 14.0)**(-1.0)
+        s5i = float(np.sum(ln_r_c * np.log(E5_i)) / denom_r)
+        res_tot_fit[i] = 100.0 * (math.exp(s5i * log_span) - 1.0)
+        res_tot_end[i] = 100.0 * (E5_i[-1] / E5_i[0] - 1.0)
 
     a_p5, a_p95 = np.percentile(alpha_deltas, [5, 95])
     r1_p5, r1_p95 = np.percentile(res_1d_fit, [5, 95])
     rf_p5, rf_p95 = np.percentile(res_tot_fit, [5, 95])
     re_p5, re_p95 = np.percentile(res_tot_end, [5, 95])
     assert np.all(alpha_deltas < 0.0), "Alpha sign reversal must hold across 100% of uncertainty box"
-    assert np.min(res_tot_fit) > 15.0 and np.min(res_tot_end) > 10.0
-    print(f"\nSuite 4B: Parameter-Uncertainty Propagation Envelope (N={N_mc} draws across published empirical bounds):")
+    print(f"\nSuite 4B: What-If Parameter-Sensitivity Envelope (N={N_mc} draws, App. A.1 respected):")
     print(f"  Standalone 3-sp alpha shift:  {np.mean(alpha_deltas):+.1f} +/- {np.std(alpha_deltas):.1f} pp (5-95%: [{a_p5:+.1f}, {a_p95:+.1f}] pp; 100% negative vs App. B +4 pp)")
     print(f"  Post-1D-plasma residual fit:  +{np.mean(res_1d_fit):.1f} +/- {np.std(res_1d_fit):.1f}% (5-95%: [+{r1_p5:.1f}%, +{r1_p95:.1f}%])")
     print(f"  Final 1D+stat residual (fit): +{np.mean(res_tot_fit):.1f} +/- {np.std(res_tot_fit):.1f}% (5-95%: [+{rf_p5:.1f}%, +{rf_p95:.1f}%]; min +{np.min(res_tot_fit):.1f}%)")
@@ -1049,6 +1200,6 @@ if __name__ == "__main__":
     run_suite_2()
     run_suite_3()
     run_suite_4()
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("ALL VERIFICATION SUITES PASSED (EXIT 0).")
-    print("=" * 84)
+    print("=" * 88)

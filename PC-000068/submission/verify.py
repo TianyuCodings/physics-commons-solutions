@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000068 (PC-68):
+Verification script for Physics Commons PC-000068 (PC-68), Revision 1:
 "Sources and composition of the highest-energy cosmic rays"
 
 Uses only Python stdlib, numpy, and scipy (no network access).
-Reproduces every numerical table, bound, and theorem in SOLUTION.md and
-asserts all key physical benchmarks and quantitative conclusions.
+Reproduces every numerical table, bound, likelihood fit, and theorem in
+SOLUTION.md and CHANGES.md, and asserts all physical benchmarks and results.
 """
 
 import time
 import numpy as np
-from scipy import integrate, interpolate
+from scipy import integrate, interpolate, optimize
+from scipy.special import i0e
 
 T_START = time.time()
 
@@ -106,10 +107,6 @@ def make_EBL_0(I_COB_nW=24.0, I_CIB_nW=30.0):
 # 3. NUCLEAR INTERACTION CROSS-SECTIONS & ANALYTICAL-SCALING LOSS ENGINE
 # ==============================================================================
 # Tuple: (A, Z, eps_th_MeV, eps_GDR_MeV, Gamma_GDR_MeV, kappa_ex, dA_GDR, zeta_QD, dA_QD)
-# GDR peaks follow Berman & Fultz (1975) Rev. Mod. Phys. 47, 713
-# (E_m = 31.2 A^-1/3 + 20.6 A^-1/6 MeV) and experimental nuclear data;
-# TRK sum rule & QD plateau follow Puget, Stecker & Bredekamp (1976) and
-# Stecker & Salamon (1999) ApJ 512, 521; Khan et al. (2005) Astropart. Phys. 23, 191.
 NUCLEI = {
     "p":     (1,   1,  None, None, None, None, None, None, None),
     "He4":   (4,   2,  19.8, 27.0, 10.0, 0.20, 1.00, 0.50, 2.0),
@@ -246,8 +243,6 @@ class LossEngine:
     1D z=0 spline engine with analytical redshift scaling:
       inv_lam_CMB(E, z) = (1+z)^3 * inv_lam_CMB((1+z)E, 0)
       inv_lam_EBL(E, z) = (1+z)^(ebl_q+1) * inv_lam_EBL((1+z)E, 0)
-    (ebl_q = 1 gives proper density ~ (1+z)^2 matching Gilmore+2012 for z<=1;
-     ebl_q = 2 gives comoving-conserved (1+z)^3 as systematic check).
     """
     def __init__(self, I_COB=24.0, I_CIB=30.0, ebl_q=1.0, species=None):
         self.ebl_q = ebl_q
@@ -272,7 +267,7 @@ class LossEngine:
 
 
 # ==============================================================================
-# 4. COSMOLOGICAL BACKTRACKING & AUGER SPECTRUM (arXiv:2008.06486)
+# 4. AUGER 2020 SPECTRUM, HEAVY-METAL COMPOSITIONS & COSMOLOGICAL SOLVER
 # ==============================================================================
 J0_AUGER = 1.315e-18              # km^-2 sr^-1 yr^-1 eV^-1 at E0 = 10^18.5 eV
 E0_AUGER = (10.0 ** 18.5) / 1e18  # 3.162278 EeV
@@ -289,6 +284,72 @@ def J_auger_km2(E_EeV):
         * (1.0 + (x / 13.0) ** (1.0 / W_AUGER)) ** ((2.51 - 3.05) * W_AUGER)
         * (1.0 + (x / 46.0) ** (1.0 / W_AUGER)) ** ((3.05 - 5.10) * W_AUGER)
     )
+
+
+# Published Heavy-Metal composition parameterizations (Vicha et al. 2025, arXiv:2504.11985 App. B)
+HM_GAUSS_EXP = {
+    "QGSJetII04": {
+        "p":    (1.248,   18.237,   0.405, 19.659),
+        "He4":  (1.077,   18.486,   0.624, 19.659),
+        "N14":  (1.128,   18.805,   0.288, 19.659),
+        "Fe56": (2.739,   20.089,  11.368, None),
+    },
+    "Sibyll23d": {
+        "p":    (0.001,   18.454,   0.372, 19.509),
+        "He4":  (0.004, 1254.368, 640.098, 19.509),
+        "N14":  (0.003,   18.874,   0.405, 19.509),
+        "Fe56": (25.661,  35.606,   3.95,  None),
+    },
+}
+
+HM_PL = {
+    "QGSJetII04": {
+        "p":    (0.104,  -2.87, None, 18.87),
+        "He4":  (0.402,  -8.41, None, 19.03),
+        "N14":  (3.479, -65.30, None, 18.37),
+        "Fe56": (-0.214, None, 0.325, 18.55),
+    },
+    "Sibyll23d": {
+        "p":    (0.644, -12.60, None, 18.48),
+        "He4":  (0.144,  -3.58, None, 18.75),
+        "N14":  (1.022, -19.67, None, 18.91),
+        "Fe56": (-0.270, None, 0.467, 18.54),
+    },
+}
+
+
+def hm_fractions_gaussexp(E_EeV, him="Sibyll23d"):
+    """Appendix B.1 Table 1 Gauss x exponential primary fractions (arXiv:2504.11985)."""
+    lgE = np.log10(np.asarray(E_EeV, dtype=float) * 1e18)
+    raw = {}
+    for sp, (A, mu, sig, W) in HM_GAUSS_EXP[him].items():
+        val = A * np.exp(-((lgE - mu) ** 2) / (2.0 * sig ** 2))
+        if W is not None:
+            val = val / (1.0 + np.exp(np.clip(10.0 * (lgE - W), -500.0, 500.0)))
+        raw[sp] = val
+    tot = sum(raw.values())
+    return {sp: v / tot for sp, v in raw.items()}
+
+
+def hm_fractions_pl(E_EeV, him="Sibyll23d"):
+    """Appendix B.2 Table 2 power-law + exponential cutoff fractions (normalized, arXiv:2504.11985)."""
+    lgE = np.log10(np.asarray(E_EeV, dtype=float) * 1e18)
+    lge = np.log10(np.e)
+    raw = {}
+    for sp, (a, b, c, Y) in HM_PL[him].items():
+        if sp != "Fe56":
+            lgf = a * lgE + b + lge * (1.0 - 10.0 ** (lgE - Y))
+            raw[sp] = 10.0 ** np.clip(lgf, -50.0, 2.0)
+        else:
+            # Piecewise continuous broken power law fixed to f_Fe = 1 above 10^19.6 eV
+            lgf = np.where(
+                lgE < Y,
+                a * (lgE - Y) + c * (Y - 19.6),
+                np.where(lgE <= 19.6, c * (lgE - 19.6), 0.0),
+            )
+            raw[sp] = 10.0 ** lgf
+    tot = sum(raw.values())
+    return {sp: v / tot for sp, v in raw.items()}
 
 
 def propagate_E(E0_EeV, sp, gamma_inj, R_cut_EV, m_evol=0.0, p_cut=1.0, eng=None, z_max=2.0, nz=250):
@@ -359,20 +420,18 @@ def propagate_E(E0_EeV, sp, gamma_inj, R_cut_EV, m_evol=0.0, p_cut=1.0, eng=None
 # ==============================================================================
 # 5. RUN BENCHMARKS & ALL THREE VERIFICATION PILLARS
 # ==============================================================================
-print("=" * 90)
-print("PC-000068 VERIFICATION SUITE: MULTI-OBSERVABLE UHECR SOURCE & COMPOSITION BOUNDS")
-print("=" * 90)
+print("=" * 94)
+print("PC-000068 VERIFICATION SUITE (REV. 1): MULTI-OBSERVABLE UHECR SOURCE & COMPOSITION BOUNDS")
+print("=" * 94)
 
-# --- Benchmark checks ---
+# --- [0] Physical & Observational Benchmarks ---
 eps_cmb = np.geomspace(1e-8, 0.1, 4000)
 n_cmb_tot = np.trapezoid(n_CMB_0(eps_cmb), eps_cmb)
 u_cmb_tot = np.trapezoid(eps_cmb * n_CMB_0(eps_cmb), eps_cmb)
 phi_l = float(phi_CZS92(24.9999))
 phi_r = float(phi_CZS92(25.0001))
-bh_p25_inv = inv_lam_channels_z0(25.0, "p", n_CMB_0, 0.05)[0]
-bh_p25_Mpc = 1.0 / bh_p25_inv
+bh_p25_Mpc = 1.0 / inv_lam_channels_z0(25.0, "p", n_CMB_0, 0.05)[0]
 
-# Auger spectrum benchmark against published event counts
 E_25 = np.geomspace(2.5, 1000.0, 4000)
 N_auger_2020 = np.trapezoid(J_auger_km2(E_25) * 1e18, E_25) * 60400.0
 E_32 = np.geomspace(32.0, 1000.0, 4000)
@@ -398,7 +457,7 @@ assert 1100.0 < bh_p25_Mpc < 1300.0
 assert 0.90 < N_auger_2020 / 215030.0 < 1.05
 assert 0.90 < N_auger_32 / 2635.0 < 1.05
 
-# Build loss engines (fiducial q=1, comoving-constant EBL q=2, low EBL, high EBL)
+# Build loss engines
 ENG_FID = LossEngine(24.0, 30.0, ebl_q=1.0)
 ENG_FID_Q2 = LossEngine(24.0, 30.0, ebl_q=2.0, species=["N14", "Si28", "Fe56", "Te130"])
 ENG_LOW = LossEngine(20.0, 20.0, ebl_q=1.0, species=["N14", "Si28", "Fe56", "Te130"])
@@ -411,45 +470,163 @@ for E in [10.0, 12.0, 32.0, 40.0, 50.0, 100.0, 244.0, 320.0]:
     row = [ENG_FID.lam_tot_z0(E, s) for s in sp_tab]
     print(f"  {E:6.1f} | " + " | ".join(f"{v:6.1f}" for v in row))
 
-# Verify key propagation benchmarks
 assert ENG_FID.lam_tot_z0(40.0, "Fe56") > 650.0
 assert ENG_FID.lam_tot_z0(244.0, "Te130") > 5.0 * ENG_FID.lam_tot_z0(244.0, "Fe56")
 assert ENG_FID.lam_tot_z0(32.0, "Fe56") > ENG_FID.lam_tot_z0(12.0, "N14")
 
 # ==============================================================================
-# PILLAR 1: HEAVY-METAL RIGIDITY-LORENTZ INVERSION & DIPOLE-LEVERAGE THEOREM
+# PILLAR 1: MATCHED-BIN DIPOLE ANALYSIS, HEAVY-METAL CONSISTENCY & AUGERPRIME TEST
 # ==============================================================================
-print("\n" + "=" * 90)
-print("[2] PILLAR 1: RIGIDITY-LORENTZ INVERSION & AUGER 19-YR DIPOLE SCALING (arXiv:2408.05292)")
-print("=" * 90)
-# Flux-weighted mean energies of Auger's 4 dipole bins (4-8, 8-16, 16-32, >=32 EeV)
-bins_auger = [(4.0, 8.0), (8.0, 16.0), (16.0, 32.0), (32.0, 300.0)]
-E_means = []
-for lo, hi in bins_auger:
-    eg = np.geomspace(lo, hi, 1000)
-    E_means.append(np.trapezoid(eg * J_auger_km2(eg), eg) / np.trapezoid(J_auger_km2(eg), eg))
-E1_bin, E2_bin = E_means[1], E_means[3]  # 10.82 EeV (8-16), 44.87 EeV (>=32)
-print(f"  Auger dipole bin flux-weighted means: 4-8 -> {E_means[0]:.2f}, 8-16 -> {E_means[1]:.2f}, "
-      f"16-32 -> {E_means[2]:.2f}, >=32 -> {E_means[3]:.2f} EeV")
+print("\n" + "=" * 94)
+print("[2] PILLAR 1: MATCHED-BIN DIPOLE GROWTH (arXiv:2408.05292) & HEAVY-METAL (arXiv:2504.11985)")
+print("=" * 94)
 
-# Kinematic inversion ratios: N14 (Z=7, A=14) at 12 EeV vs Fe56 (Z=26, A=56) at 32 & 40 EeV
-R_N12 = 12.0 / 7.0
-R_Fe32 = 32.0 / 26.0
-R_Fe40 = 40.0 / 26.0
-Gam_N12 = 12.0e18 / (14 * M_U_EV)
-Gam_Fe32 = 32.0e18 / (56 * M_U_EV)
-Gam_Fe40 = 40.0e18 / (56 * M_U_EV)
-print(f"  Kinematic inversion N14(12) -> Fe56(32): R = {R_N12:.3f} -> {R_Fe32:.3f} EV ({(R_Fe32/R_N12-1)*100:+.1f}%), "
-      f"Gamma = {Gam_N12:.2e} -> {Gam_Fe32:.2e} ({(Gam_Fe32/Gam_N12-1)*100:+.1f}%)")
-print(f"  Kinematic inversion N14(12) -> Fe56(40): R = {R_N12:.3f} -> {R_Fe40:.3f} EV ({(R_Fe40/R_N12-1)*100:+.1f}%), "
-      f"Gamma = {Gam_N12:.2e} -> {Gam_Fe40:.2e} ({(Gam_Fe40/Gam_N12-1)*100:+.1f}%)")
-assert R_Fe32 < R_N12 and R_Fe40 < R_N12
-assert Gam_Fe32 < Gam_N12 and Gam_Fe40 < Gam_N12
+# Table 1 of Pierre Auger Collaboration 2024 (arXiv:2408.05292):
+# (label, E_lo, E_hi, N, d_perp_pct, d_z_pct, d_pct, d_err_hi, d_err_lo)
+AUGER_TAB1 = [
+    ("4-8",    4.0,   8.0, 118722,  1.0,  -1.3,  1.7, 0.8, 0.5),
+    ("8-16",   8.0,  16.0,  36658,  5.7,  -3.1,  6.5, 1.2, 0.9),
+    ("16-32", 16.0,  32.0,  10282,  5.9,  -7.0,  9.4, 2.6, 1.9),
+    (">=32",  32.0, 300.0,   2738, 11.0, -13.0, 17.0, 5.0, 4.0),
+]
 
-# Systematic 14-model sweep for Heavy-Metal R_cut = 10^18.2 V = 1.5849 EV
+E_means, E_meds = [], []
+for lbl, lo, hi, *_ in AUGER_TAB1:
+    eg = np.geomspace(lo, hi, 4000)
+    jg = J_auger_km2(eg)
+    E_means.append(np.trapezoid(eg * jg, eg) / np.trapezoid(jg, eg))
+    cdf = np.concatenate([[0.0], np.cumsum(0.5 * (jg[:-1] + jg[1:]) * np.diff(eg))])
+    E_meds.append(np.interp(0.5, cdf / cdf[-1], eg))
+
+E0_m, E1_m, E2_m, E3_m = E_means
+E0_d, E1_d, E2_d, E3_d = E_meds
+print(f"  [2A] Auger Table 1 bin energies:")
+print(f"    Flux-weighted means  : 4-8 -> {E0_m:.2f}, 8-16 -> {E1_m:.2f}, 16-32 -> {E2_m:.2f}, >=32 -> {E3_m:.2f} EeV")
+print(f"    Flux-weighted medians: 4-8 -> {E0_d:.2f}, 8-16 -> {E1_d:.2f}, 16-32 -> {E2_d:.2f}, >=32 -> {E3_d:.2f} EeV")
+
+# Direct two-bin matched slope (8-16 EeV: 6.5 +1.2/-0.9 % -> >=32 EeV: 17 +5/-4 %)
+d1_obs, e1p, e1m = 6.5, 1.2, 0.9
+d3_obs, e3p, e3m = 17.0, 5.0, 4.0
+s1_sym, s3_sym = 0.5 * (e1p + e1m), 0.5 * (e3p + e3m)
+
+BETA_2BIN = np.log(d3_obs / d1_obs) / np.log(E3_m / E1_m)
+ERR_2BIN = np.sqrt((s3_sym / d3_obs) ** 2 + (s1_sym / d1_obs) ** 2) / np.log(E3_m / E1_m)
+ERR_2BIN_HI = np.sqrt((e3p / d3_obs) ** 2 + (e1m / d1_obs) ** 2) / np.log(E3_m / E1_m)
+ERR_2BIN_LO = np.sqrt((e3m / d3_obs) ** 2 + (e1p / d1_obs) ** 2) / np.log(E3_m / E1_m)
+
+BETA_2BIN_MED = np.log(d3_obs / d1_obs) / np.log(E3_d / E1_d)
+ERR_2BIN_MED = np.sqrt((s3_sym / d3_obs) ** 2 + (s1_sym / d1_obs) ** 2) / np.log(E3_d / E1_d)
+
+# Three-bin WLS (>=8 EeV: 8-16, 16-32, >=32)
+def wls_3bin(Es):
+    es = np.array([Es[1], Es[2], Es[3]])
+    ds = np.array([6.5, 9.4, 17.0])
+    sigs = np.array([1.05, 2.25, 4.5])
+    chi2 = lambda p: np.sum(((p[0] * (es / 10.0) ** p[1] - ds) / sigs) ** 2)
+    r = optimize.minimize(chi2, [6.0, 0.65], method="Nelder-Mead", options={"xatol": 1e-8, "fatol": 1e-10})
+    eps = 1e-4
+    H = np.zeros((2, 2))
+    for i in range(2):
+        for j in range(2):
+            ei = np.zeros(2); ei[i] = eps; ej = np.zeros(2); ej[j] = eps
+            H[i, j] = (chi2(r.x + ei + ej) - chi2(r.x + ei - ej) - chi2(r.x - ei + ej) + chi2(r.x - ei - ej)) / (4 * eps ** 2)
+    cov = np.linalg.inv(0.5 * H)
+    return r.x[0], r.x[1], np.sqrt(cov[1, 1]), r.fun
+
+d10_3wls, BETA_3WLS, ERR_3WLS, chi2_3wls = wls_3bin(E_means)
+d10_3wls_med, BETA_3WLS_MED, ERR_3WLS_MED, _ = wls_3bin(E_meds)
+
+# Exact 3D-Gaussian marginalized ML fit (Auger 2018/2024 method, arXiv:1808.03579 Sec. 4.1)
+COS_DEL, SIN_TH, COS_LOBS = 0.7814, 0.6525, np.cos(np.radians(-35.2))
+MU_G, W_MU = np.polynomial.legendre.leggauss(80)
+COS_DEL_G = np.sqrt(1.0 - MU_G ** 2)
+
+def fit_3d_ml(bins_idx, Es):
+    def nll(params):
+        d10, beta = params
+        if d10 <= 1e-5:
+            return 1e12
+        val = 0.0
+        for idx in bins_idx:
+            _, _, _, N, d_perp_pct, d_z_pct, *_ = AUGER_TAB1[idx]
+            d_p, d_z = d_perp_pct / 100.0, d_z_pct / 100.0
+            s_xy = np.sqrt(2.0 / N) / COS_DEL
+            s_z = np.sqrt(2.0 / N) / (SIN_TH * COS_LOBS)
+            dm = d10 * (Es[idx] / 10.0) ** beta
+            x = dm * COS_DEL_G
+            li = -0.5 * ((x - d_p) / s_xy) ** 2 - 0.5 * ((dm * MU_G - d_z) / s_z) ** 2 + np.log(i0e(x * d_p / (s_xy ** 2)))
+            mm = np.max(li)
+            val -= mm + np.log(0.5 * np.sum(W_MU * np.exp(li - mm)))
+        return val
+    res = optimize.minimize(nll, [0.05, 0.75], method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-9})
+    eps = 1e-4
+    H = np.zeros((2, 2))
+    for i in range(2):
+        for j in range(2):
+            ei = np.zeros(2); ei[i] = eps; ej = np.zeros(2); ej[j] = eps
+            H[i, j] = (nll(res.x + ei + ej) - nll(res.x + ei - ej) - nll(res.x - ei + ej) + nll(res.x - ei - ej)) / (4 * eps ** 2)
+    cov = np.linalg.inv(H)
+    return res.x[0], res.x[1], np.sqrt(cov[1, 1])
+
+d10_4ml, BETA_4ML, ERR_4ML = fit_3d_ml([0, 1, 2, 3], E_means)
+d10_4ml_med, BETA_4ML_MED, ERR_4ML_MED = fit_3d_ml([0, 1, 2, 3], E_meds)
+d10_3ml, BETA_3ML, ERR_3ML = fit_3d_ml([1, 2, 3], E_means)
+d10_3ml_med, BETA_3ML_MED, ERR_3ML_MED = fit_3d_ml([1, 2, 3], E_meds)
+
+print(f"    Matched 2-bin (8-16 -> >=32, means)  : beta = {BETA_2BIN:.3f} +/- {ERR_2BIN:.3f} (+{ERR_2BIN_HI:.3f}/-{ERR_2BIN_LO:.3f})")
+print(f"    Matched 2-bin (8-16 -> >=32, medians): beta = {BETA_2BIN_MED:.3f} +/- {ERR_2BIN_MED:.3f}")
+print(f"    Matched 3-bin WLS (>=8 EeV, means)   : beta = {BETA_3WLS:.3f} +/- {ERR_3WLS:.3f} (chi2={chi2_3wls:.2f}) | medians: {BETA_3WLS_MED:.3f} +/- {ERR_3WLS_MED:.3f}")
+print(f"    Matched 3-bin 3D-ML (>=8 EeV, means) : beta = {BETA_3ML:.3f} +/- {ERR_3ML:.3f} | medians: {BETA_3ML_MED:.3f} +/- {ERR_3ML_MED:.3f}")
+print(f"    All 4 bins 3D-ML (4-8..>=32, cross-check vs Auger 0.97+/-0.21): {BETA_4ML:.3f} (means) / {BETA_4ML_MED:.3f} (medians)")
+
+assert abs(BETA_2BIN - 0.676) < 0.005 and abs(ERR_2BIN - 0.218) < 0.005
+assert 0.94 < BETA_4ML < 1.02 and 0.95 < BETA_4ML_MED < 1.03
+assert 0.55 < BETA_3ML < 0.65
+
+# --- [2B] Heavy-Metal Model with Published Composition (arXiv:2504.11985) ---
 R_HM = 10.0 ** 0.2  # 1.584893 EV
-BETA_OBS, BETA_ERR = 0.97, 0.21
+print(f"\n  [2B] Heavy-Metal Published Compositions (arXiv:2504.11985 App. B) & Propagated Dipole Slopes:")
+for him in ["Sibyll23d", "QGSJetII04"]:
+    for flbl, fn in [("Tab.1 Gauss*exp", hm_fractions_gaussexp), ("Tab.2 Power-law", hm_fractions_pl)]:
+        fr1 = {}
+        eg1 = np.geomspace(8.0, 16.0, 400); jg1 = J_auger_km2(eg1); f1_raw = fn(eg1, him)
+        for sp in ["p", "He4", "N14", "Fe56"]:
+            fr1[sp] = np.trapezoid(jg1 * f1_raw[sp], eg1) / np.trapezoid(jg1, eg1)
+        print(f"    {him:10s} {flbl} (8-16 EeV flux-avg): p={fr1['p']*100:4.1f}%, He={fr1['He4']*100:4.1f}%, "
+              f"N={fr1['N14']*100:4.1f}%, Fe={fr1['Fe56']*100:4.1f}%")
 
+# Fiducial horizons (gamma=-1, R_cut=1.585 EV, p=1, m=0)
+_, dN_11_hm, _, _ = propagate_E(E1_m, "N14", -1.0, R_HM, 0.0, 1.0, ENG_FID)
+_, dFe_11_hm, _, _ = propagate_E(E1_m, "Fe56", -1.0, R_HM, 0.0, 1.0, ENG_FID)
+_, dN_21_hm, _, _ = propagate_E(E2_m, "N14", -1.0, R_HM, 0.0, 1.0, ENG_FID)
+_, dFe_21_hm, _, _ = propagate_E(E2_m, "Fe56", -1.0, R_HM, 0.0, 1.0, ENG_FID)
+_, dN_45_hm, _, _ = propagate_E(E3_m, "N14", -1.0, R_HM, 0.0, 1.0, ENG_FID)
+_, dFe_45_hm, _, _ = propagate_E(E3_m, "Fe56", -1.0, R_HM, 0.0, 1.0, ENG_FID)
+print(f"\n    Fiducial HM horizons (g=-1, R_cut=1.585 EV, p=1, m=0):")
+print(f"      8-16  (10.82 EeV): D_N = {dN_11_hm:5.1f} Mpc, D_Fe = {dFe_11_hm:6.1f} Mpc (D_Fe/D_N = {dFe_11_hm/dN_11_hm:.2f}x)")
+print(f"      16-32 (21.29 EeV): D_N = {dN_21_hm:5.1f} Mpc, D_Fe = {dFe_21_hm:6.1f} Mpc (D_Fe/D_N = {dFe_21_hm/dN_21_hm:.2f}x)")
+print(f"      >=32  (44.87 EeV): D_N = {dN_45_hm:5.1f} Mpc, D_Fe = {dFe_45_hm:6.1f} Mpc (D_Fe/D_N = {dFe_45_hm/dN_45_hm:.2f}x)")
+
+# Two-component HM benchmark: 30-50% N + 50-70% Fe near 10 EeV -> pure Fe >=32 EeV, g_GMF=0, alpha in [0.8, 1.0]
+print("\n    Two-component HM mixture (f_N in 30-50% at 10.82 EeV -> 100% Fe at 44.87 EeV, g_GMF=0):")
+hm_2c_betas = []
+for fN in [0.30, 0.40, 0.50]:
+    vals = []
+    for alpha in [0.8, 1.0]:
+        d1 = fN * (dN_11_hm ** (-alpha)) + (1.0 - fN) * (dFe_11_hm ** (-alpha))
+        d3 = dFe_45_hm ** (-alpha)
+        b = np.log(d3 / d1) / np.log(E3_m / E1_m)
+        vals.append(b)
+        hm_2c_betas.append(b)
+    z08 = (vals[0] - BETA_2BIN) / ERR_2BIN
+    z10 = (vals[1] - BETA_2BIN) / ERR_2BIN
+    print(f"      f_N={fN*100:4.0f}%, f_Fe={(1-fN)*100:4.0f}% -> beta(a=0.8)={vals[0]:.3f} ({z08:+.2f}s), "
+          f"beta(a=1.0)={vals[1]:.3f} ({z10:+.2f}s)")
+
+assert 0.55 < min(hm_2c_betas) < 0.58 and 0.85 < max(hm_2c_betas) < 0.88
+assert all(abs(b - BETA_2BIN) / ERR_2BIN < 1.0 for b in hm_2c_betas)  # Fully consistent within 1 sigma!
+
+# Full 14-model systematic sweep for BOTH published HM (40% N + 60% Fe -> 100% Fe) and idealized sharp N -> Fe
 sweep_configs = [
     ("g=-2, p=1, m= 0, EBL=fid(q=1)", -2.0, 1.0,  0.0, ENG_FID),
     ("g=-1, p=1, m=-3, EBL=fid(q=1)", -1.0, 1.0, -3.0, ENG_FID),
@@ -467,108 +644,136 @@ sweep_configs = [
     ("g=+2, p=1, m= 0, EBL=fid(q=1)",  2.0, 1.0,  0.0, ENG_FID),
 ]
 
-print("\n  Systematic Heavy-Metal Sweep (R_cut = 10^18.2 V = 1.585 EV):")
-print(f"  {'Model':30s} | {'DN(12)':>6s} {'DFe(32)':>7s} {'DFe(40)':>7s} {'DFe(45)':>7s} | "
-      f"{'b_max(12->40)':>13s} {'sig':>5s} | {'b_max(11->45)':>13s} {'sig':>5s} | {'f10(40)':>7s}")
-max_beta_12_40 = -10.0
-max_beta_11_45 = -10.0
-min_sig_12_40 = 1e9
-min_sig_11_45 = 1e9
+print("\n    14-Model Systematic Sweep (R_cut = 1.585 EV, 10.82 -> 44.87 EeV, g_GMF = 0):")
+print(f"    {'Model':30s} | {'D_N(11)':>7s} {'D_Fe(11)':>8s} {'D_Fe(45)':>8s} | "
+      f"{'HM(40N,a=.8)':>12s} {'HM(40N,a=1)':>11s} | {'Sharp N->Fe(a=1)':>16s} {'sig(2bin)':>9s}")
+b_hm08_list, b_hm10_list, b_sharp_list = [], [], []
 for lbl, gam, p_cut, m_ev, eng in sweep_configs:
-    _, dN11, _, _ = propagate_E(E1_bin, "N14", gam, R_HM, m_ev, p_cut, eng)
-    _, dN12, _, _ = propagate_E(12.0, "N14", gam, R_HM, m_ev, p_cut, eng)
-    _, dFe32, _, _ = propagate_E(32.0, "Fe56", gam, R_HM, m_ev, p_cut, eng)
-    _, dFe40, _, f10_40 = propagate_E(40.0, "Fe56", gam, R_HM, m_ev, p_cut, eng)
-    _, dFe45, _, _ = propagate_E(E2_bin, "Fe56", gam, R_HM, m_ev, p_cut, eng)
-    assert dFe32 > dN12, f"Expected horizon expansion at 32 EeV for {lbl}"
-    b_12_40 = np.log(dN12 / dFe40) / np.log(40.0 / 12.0)
-    b_11_45 = np.log(dN11 / dFe45) / np.log(E2_bin / E1_bin)
-    sig_40 = (BETA_OBS - b_12_40) / BETA_ERR
-    sig_45 = (BETA_OBS - b_11_45) / BETA_ERR
-    max_beta_12_40 = max(max_beta_12_40, b_12_40)
-    max_beta_11_45 = max(max_beta_11_45, b_11_45)
-    min_sig_12_40 = min(min_sig_12_40, sig_40)
-    min_sig_11_45 = min(min_sig_11_45, sig_45)
-    print(f"  {lbl:30s} | {dN12:6.1f} {dFe32:7.1f} {dFe40:7.1f} {dFe45:7.1f} | "
-          f"{b_12_40:13.3f} {sig_40:4.2f}s | {b_11_45:13.3f} {sig_45:4.2f}s | {f10_40*100:6.2f}%")
+    _, dN11, _, _ = propagate_E(E1_m, "N14", gam, R_HM, m_ev, p_cut, eng)
+    _, dFe11, _, _ = propagate_E(E1_m, "Fe56", gam, R_HM, m_ev, p_cut, eng)
+    _, dFe45, _, _ = propagate_E(E3_m, "Fe56", gam, R_HM, m_ev, p_cut, eng)
+    b_hm08 = np.log((dFe45 ** -0.8) / (0.4 * dN11 ** -0.8 + 0.6 * dFe11 ** -0.8)) / np.log(E3_m / E1_m)
+    b_hm10 = np.log((dFe45 ** -1.0) / (0.4 * dN11 ** -1.0 + 0.6 * dFe11 ** -1.0)) / np.log(E3_m / E1_m)
+    b_sh10 = np.log(dN11 / dFe45) / np.log(E3_m / E1_m)
+    sig_sh = (BETA_2BIN - b_sh10) / ERR_2BIN
+    b_hm08_list.append(b_hm08); b_hm10_list.append(b_hm10); b_sharp_list.append(b_sh10)
+    print(f"    {lbl:30s} | {dN11:7.1f} {dFe11:8.1f} {dFe45:8.1f} | "
+          f"{b_hm08:12.3f} {b_hm10:11.3f} | {b_sh10:16.3f} {sig_sh:8.2f}s")
 
-print(f"\n  SUMMARY (Pure Fe, alpha <= 1.0, all 14 models):")
-print(f"    12 -> 40 EeV: beta_max <= {max_beta_12_40:.3f} (tension >= {min_sig_12_40:.2f} sigma)")
-print(f"    10.8 -> 44.9 EeV (Auger bin means): beta_max <= {max_beta_11_45:.3f} (tension >= {min_sig_11_45:.2f} sigma)")
-assert max_beta_12_40 < 0.25 and min_sig_12_40 > 3.4
-assert max_beta_11_45 < 0.40 and min_sig_11_45 > 2.7
+print(f"    SUMMARY (14 models):")
+print(f"      Published HM (40% N + 60% Fe -> 100% Fe): beta in [{min(b_hm08_list):.3f}, {max(b_hm08_list):.3f}] (a=0.8) | "
+      f"[{min(b_hm10_list):.3f}, {max(b_hm10_list):.3f}] (a=1.0) -> CONSISTENT WITH DATA (all <= 1.0 sigma!)")
+print(f"      Idealized sharp pure-N -> pure-Fe (a=1.0): beta_max in [{min(b_sharp_list):.3f}, {max(b_sharp_list):.3f}] -> "
+      f"only {(BETA_2BIN-max(b_sharp_list))/ERR_2BIN:.2f}-{(BETA_2BIN-min(b_sharp_list))/ERR_2BIN:.2f} sigma low (vs 2-bin 0.68+/-0.22)")
 
-# --- Pillar 1B: Sub-dominant CNO / Si Dipole-Leverage Effect & AugerPrime Prediction ---
-print("\n  Pillar 1B: Minimum Non-Fe Residual Fraction at <E>=44.87 EeV to Reach 2-sigma (beta>=0.55) / 1-sigma (beta>=0.76)")
-_, dN_11, _, _ = propagate_E(E1_bin, "N14", -1.0, 4.0, 0.0, 1.0, ENG_FID)
-_, dN_45, _, _ = propagate_E(E2_bin, "N14", -1.0, 4.0, 0.0, 1.0, ENG_FID)
-_, dSi_45, _, _ = propagate_E(E2_bin, "Si28", -1.0, 4.0, 0.0, 1.0, ENG_FID)
-_, dFe_45, _, _ = propagate_E(E2_bin, "Fe56", -1.0, 4.0, 0.0, 1.0, ENG_FID)
-_, dN_11_hm, _, _ = propagate_E(E1_bin, "N14", -1.0, R_HM, 0.0, 1.0, ENG_FID)
-_, dN_45_hm, _, _ = propagate_E(E2_bin, "N14", -1.0, R_HM, 0.0, 1.0, ENG_FID)
-_, dFe_45_hm, _, _ = propagate_E(E2_bin, "Fe56", -1.0, R_HM, 0.0, 1.0, ENG_FID)
+assert 0.55 < min(b_hm08_list) and max(b_hm10_list) < 0.92
+assert 1.25 < (BETA_2BIN - max(b_sharp_list)) / ERR_2BIN < 1.40
+assert 1.65 < (BETA_2BIN - min(b_sharp_list)) / ERR_2BIN < 1.80
 
-R_N11_b = E1_bin / 7.0
-R_N45_b = E2_bin / 7.0
-R_Si45_b = E2_bin / 14.0
-R_Fe45_b = E2_bin / 26.0
-print(f"    Flux-weighted horizons at <E>=44.87 EeV: HM(1.585 EV) D_N={dN_45_hm:.1f}, D_Fe={dFe_45_hm:.1f} Mpc | "
-      f"Std(4.0 EV) D_N={dN_45:.1f}, D_Si={dSi_45:.1f}, D_Fe={dFe_45:.1f} Mpc")
+# Full 4-species bin-integrated check of arXiv:2504.11985 Table 1 & Table 2 (pure Fe enforced >=32 EeV; R_p,He = 5 EV)
+E_sp_grid = np.geomspace(4.0, 250.0, 45)
+D_spl = {}
+for key, (sp, Rc) in [("p_hi", ("p", 5.0)), ("He_hi", ("He4", 5.0)), ("N_hm", ("N14", R_HM)), ("Fe_hm", ("Fe56", R_HM))]:
+    vals = [propagate_E(e, sp, -1.0, Rc, 0.0, 1.0, ENG_FID)[1] for e in E_sp_grid]
+    vals = [v if np.isfinite(v) and v > 0 else 0.1 for v in vals]
+    D_spl[key] = lambda e, g=np.log10(E_sp_grid), v=np.log10(vals): 10.0 ** np.interp(np.log10(e), g, v)
 
+print("\n    Full 4-species bin-integrated arXiv:2504.11985 (pure Fe above 32 EeV, R_p,He=5 EV):")
+b_4sp_all = []
+for him in ["Sibyll23d", "QGSJetII04"]:
+    for flbl, fn in [("Gauss*exp", hm_fractions_gaussexp), ("Power-law", hm_fractions_pl)]:
+        for alpha, g_gmf in [(0.8, 0.0), (1.0, 0.0), (1.0, 0.3)]:
+            db = []
+            for _, lo, hi, *_ in AUGER_TAB1:
+                eg = np.geomspace(lo, hi, 200)
+                jg = J_auger_km2(eg)
+                fr = fn(eg, him)
+                mfe = eg >= 32.0
+                dE = (
+                    np.where(mfe, 0.0, fr["p"]) * (D_spl["p_hi"](eg) ** -alpha) * ((eg / 1.0) ** g_gmf)
+                    + np.where(mfe, 0.0, fr["He4"]) * (D_spl["He_hi"](eg) ** -alpha) * ((eg / 2.0) ** g_gmf)
+                    + np.where(mfe, 0.0, fr["N14"]) * (D_spl["N_hm"](eg) ** -alpha) * ((eg / 7.0) ** g_gmf)
+                    + np.where(mfe, 1.0, fr["Fe56"]) * (D_spl["Fe_hm"](eg) ** -alpha) * ((eg / 26.0) ** g_gmf)
+                )
+                db.append(np.trapezoid(jg * dE, eg) / np.trapezoid(jg, eg))
+            b832 = np.log(db[3] / db[1]) / np.log(E3_m / E1_m)
+            b_4sp_all.append(b832)
+            print(f"      {him:10s} | {flbl:9s} | a={alpha:.1f}, g={g_gmf:.1f} -> d(16-32)/d(8-16)={db[2]/db[1]:.2f}, "
+                  f"d(>=32)/d(8-16)={db[3]/db[1]:.2f}, beta(8->32+)={b832:.3f}")
+assert 0.50 < min(b_4sp_all) and max(b_4sp_all) < 0.85
+
+# --- [2C] Recomputed Minimum CNO/Si Fractions (Sharp Pure-N -> Fe+X Limit) & AugerPrime Test ---
+print("\n  [2C] Recomputed Minimum Non-Fe Fractions (Sharp Pure-N at 10.82 -> Fe+X at 44.87 EeV)")
+print(f"       Matched-bin targets: 2-sigma = {BETA_2BIN - 2*ERR_2BIN:.3f}, 1-sigma = {BETA_2BIN - ERR_2BIN:.3f}, central = {BETA_2BIN:.3f}")
+_, dN_11_st, _, _ = propagate_E(E1_m, "N14", -1.0, 4.0, 0.0, 1.0, ENG_FID)
+_, dN_45_st, _, _ = propagate_E(E3_m, "N14", -1.0, 4.0, 0.0, 1.0, ENG_FID)
+_, dSi_45_st, _, _ = propagate_E(E3_m, "Si28", -1.0, 4.0, 0.0, 1.0, ENG_FID)
+_, dFe_45_st, _, _ = propagate_E(E3_m, "Fe56", -1.0, 4.0, 0.0, 1.0, ENG_FID)
+
+b_tgt_2s = BETA_2BIN - 2.0 * ERR_2BIN
+b_tgt_1s = BETA_2BIN - 1.0 * ERR_2BIN
 for lbl_r, dN1, dN2, dSi2, dFe2 in [
     ("R_cut=1.585 EV (HM)", dN_11_hm, dN_45_hm, None, dFe_45_hm),
-    ("R_cut=4.000 EV (Std)", dN_11, dN_45, dSi_45, dFe_45),
+    ("R_cut=4.000 EV (Std)", dN_11_st, dN_45_st, dSi_45_st, dFe_45_st),
 ]:
     for alpha_lss, gmf_p in [(1.0, 0.0), (0.8, 0.0), (0.8, 0.4)]:
-        d1 = (dN1 ** (-alpha_lss)) * (R_N11_b ** gmf_p)
-        c_N = (dN2 ** (-alpha_lss)) * (R_N45_b ** gmf_p)
-        c_Fe = (dFe2 ** (-alpha_lss)) * (R_Fe45_b ** gmf_p)
-        # Solve (1 - f) c_Fe + f c_N = d1 * (E2/E1)^beta_target
-        f_N_2s = (d1 * (E2_bin / E1_bin) ** 0.55 - c_Fe) / (c_N - c_Fe)
-        f_N_1s = (d1 * (E2_bin / E1_bin) ** 0.76 - c_Fe) / (c_N - c_Fe)
-        ratio_d_N_Fe = c_N / c_Fe
-        line = (f"    {lbl_r:20s} (a={alpha_lss:.1f}, g_GMF={gmf_p:.1f}): "
-                f"f_CNO(2s)>={f_N_2s*100:4.1f}%, f_CNO(1s)>={f_N_1s*100:4.1f}%, "
-                f"AugerPrime d_CNO/d_Fe = {ratio_d_N_Fe:5.1f}x")
+        d1 = (dN1 ** (-alpha_lss)) * ((E1_m / 7.0) ** gmf_p)
+        cN = (dN2 ** (-alpha_lss)) * ((E3_m / 7.0) ** gmf_p)
+        cFe = (dFe2 ** (-alpha_lss)) * ((E3_m / 26.0) ** gmf_p)
+        fN_2s = max(0.0, (d1 * (E3_m / E1_m) ** b_tgt_2s - cFe) / (cN - cFe))
+        fN_1s = max(0.0, (d1 * (E3_m / E1_m) ** b_tgt_1s - cFe) / (cN - cFe))
+        fN_cn = max(0.0, (d1 * (E3_m / E1_m) ** BETA_2BIN - cFe) / (cN - cFe))
+        assert fN_2s == 0.0  # Zero CNO is consistent at 2 sigma!
+        line = (f"    {lbl_r:20s} (a={alpha_lss:.1f}, g={gmf_p:.1f}): "
+                f"f_CNO(2s)>={fN_2s*100:4.1f}%, (1s)>={fN_1s*100:4.1f}%, (cen)={fN_cn*100:4.1f}%, d_N/d_Fe={cN/cFe:5.1f}x")
         if dSi2 is not None:
-            c_Si = (dSi2 ** (-alpha_lss)) * (R_Si45_b ** gmf_p)
-            f_Si_2s = (d1 * (E2_bin / E1_bin) ** 0.55 - c_Fe) / (c_Si - c_Fe)
-            line += f" | (if no CNO: f_Si(2s)>={f_Si_2s*100:4.1f}%)"
+            cSi = (dSi2 ** (-alpha_lss)) * ((E3_m / 14.0) ** gmf_p)
+            fSi_2s = max(0.0, (d1 * (E3_m / E1_m) ** b_tgt_2s - cFe) / (cSi - cFe))
+            fSi_1s = max(0.0, (d1 * (E3_m / E1_m) ** b_tgt_1s - cFe) / (cSi - cFe))
+            assert fSi_2s == 0.0
+            line += f" | f_Si(2s)>={fSi_2s*100:4.1f}%, (1s)>={fSi_1s*100:4.1f}%, d_Si/d_Fe={cSi/cFe:.2f}x"
         print(line)
 
-# Xmax fluctuation check for 10% N14 + 90% Fe56 (Matthews-Heitler superposition, D10 = 58 g/cm^2)
+# AugerPrime mass-stratified dipole contrast in 8-16 EeV vs >=32 EeV + Xmax variance check
+print("\n  [2D] Falsifiable AugerPrime Mass-Stratified Dipole Discriminant & Super-100 EeV Cutoff:")
+for alpha, g_gmf in [(0.8, 0.0), (1.0, 0.0), (0.8, 0.4), (1.0, 0.4)]:
+    c_8_16 = ((dFe_11_hm / dN_11_hm) ** alpha) * ((26.0 / 7.0) ** g_gmf)
+    c_16_32 = ((dFe_21_hm / dN_21_hm) ** alpha) * ((26.0 / 7.0) ** g_gmf)
+    c_32_N = ((dFe_45_st / dN_45_st) ** alpha) * ((26.0 / 7.0) ** g_gmf)
+    c_32_Si = ((dFe_45_st / dSi_45_st) ** alpha) * ((26.0 / 14.0) ** g_gmf)
+    print(f"    (a={alpha:.1f}, g={g_gmf:.1f}): Heavy-Metal d_N/d_Fe = {c_8_16:.2f}x (8-16), {c_16_32:.2f}x (16-32), "
+          f"1.00x (>=32 pure Fe) | Mixed >=32: d_N/d_Fe={c_32_N:.1f}x, d_Si/d_Fe={c_32_Si:.2f}x")
+
 D10_const = 58.0
-dX_N_Fe = D10_const * np.log10(56.0 / 14.0)
 sig_Fe, sig_N, sig_Si = 22.0, 30.0, 26.0
-sig_mix_10N = np.sqrt(0.90 * sig_Fe ** 2 + 0.10 * sig_N ** 2 + 0.10 * 0.90 * dX_N_Fe ** 2)
-dX_Si_Fe = D10_const * np.log10(56.0 / 28.0)
-sig_mix_50Si = np.sqrt(0.50 * sig_Fe ** 2 + 0.50 * sig_Si ** 2 + 0.25 * dX_Si_Fe ** 2)
-print(f"  sigma(X_max) broadening check: pure Fe = {sig_Fe:.1f} g/cm^2 -> "
-      f"10% N + 90% Fe = {sig_mix_10N:.1f} g/cm^2 | 50% Si + 50% Fe = {sig_mix_50Si:.1f} g/cm^2")
-assert 24.0 < sig_mix_10N < 27.0
+sig_mix_10N = np.sqrt(0.90 * sig_Fe ** 2 + 0.10 * sig_N ** 2 + 0.10 * 0.90 * (D10_const * np.log10(56.0 / 14.0)) ** 2)
+sig_mix_50Si = np.sqrt(0.50 * sig_Fe ** 2 + 0.50 * sig_Si ** 2 + 0.25 * (D10_const * np.log10(56.0 / 28.0)) ** 2)
+print(f"    sigma(X_max) check: pure Fe = {sig_Fe:.1f} -> 10% N + 90% Fe = {sig_mix_10N:.1f} g/cm^2 | 50% Si + 50% Fe = {sig_mix_50Si:.1f} g/cm^2")
+assert 24.5 < sig_mix_10N < 26.0
 
-# Super-100 EeV integral flux ratio check for Heavy-Metal R_cut = 1.585 EV
-E_hi_grid = np.geomspace(40.0, 350.0, 40)
-fl_hm_p1 = np.array([propagate_E(e, "Fe56", -1.0, R_HM, 0.0, 1.0, ENG_FID, 1.5, 150)[0] for e in E_hi_grid])
-fl_hm_p2 = np.array([propagate_E(e, "Fe56", -1.0, R_HM, 0.0, 2.0, ENG_FID, 1.5, 150)[0] for e in E_hi_grid])
-def ratio_100_40(E_g, fl_g):
-    f_int = interpolate.interp1d(np.log(E_g), np.log(np.maximum(fl_g, 1e-300)))
-    e40 = np.geomspace(40.0, 350.0, 400)
-    e100 = np.geomspace(100.0, 350.0, 400)
+# High-resolution super-100 EeV ratio check for Heavy-Metal pure Fe at R_cut = 1.585 EV
+E_hi_grid = np.geomspace(40.0, 350.0, 50)
+def ratio_fe_pcut(p_cut, gam=-1.0, R_cut=R_HM):
+    fl = np.array([propagate_E(e, "Fe56", gam, R_cut, 0.0, p_cut, ENG_FID, 1.5, 160)[0] for e in E_hi_grid])
+    f_int = interpolate.interp1d(np.log(E_hi_grid), np.log(np.maximum(fl, 1e-300)))
+    e40 = np.geomspace(40.0, 350.0, 500)
+    e100 = np.geomspace(100.0, 350.0, 500)
     return np.trapezoid(np.exp(f_int(np.log(e100))), e100) / np.trapezoid(np.exp(f_int(np.log(e40))), e40)
-r_hm_p1 = ratio_100_40(E_hi_grid, fl_hm_p1)
-r_hm_p2 = ratio_100_40(E_hi_grid, fl_hm_p2)
-print(f"  Super-100 EeV ratio I(>100)/I(>40): Auger obs = {ratio_100_40_obs*100:.2f}% | "
+
+r_hm_p1 = ratio_fe_pcut(1.0, -1.0, R_HM)
+r_hm_p2 = ratio_fe_pcut(2.0, -1.0, R_HM)
+p_match_hm = optimize.brentq(lambda p: ratio_fe_pcut(p, -1.0, R_HM) - ratio_100_40_obs, 1.0, 2.0, xtol=1e-3)
+print(f"    Super-100 EeV I(>100)/I(>40): Auger obs = {ratio_100_40_obs*100:.3f}% | "
       f"HM-Fe(p=1, g=-1) = {r_hm_p1*100:.2f}% | HM-Fe(p=2, g=-1) = {r_hm_p2*100:.3f}% "
-      f"({ratio_100_40_obs/r_hm_p2:.1f}x deficit!)")
-assert ratio_100_40_obs / r_hm_p2 > 20.0
+      f"({ratio_100_40_obs/r_hm_p2:.1f}x deficit) | exact match p_cut = {p_match_hm:.3f}")
+assert ratio_100_40_obs / r_hm_p2 > 25.0
 
 # ==============================================================================
-# PILLAR 2: PROPAGATED EMISSIVITY, GWTC-4.0 BNS ENERGETICS & EGMF VISE
+# PILLAR 2: EMISSIVITY, GWTC-4.0 BNS RATE-BUDGET THRESHOLD & EGMF BOUNDS
 # ==============================================================================
-print("\n" + "=" * 90)
-print("[3] PILLAR 2: AUGER PROPAGATED EMISSIVITY & LVK GWTC-4.0 BNS ENERGETICS (arXiv:2508.18083)")
-print("=" * 90)
+print("\n" + "=" * 94)
+print("[3] PILLAR 2: PROPAGATED EMISSIVITY, GWTC-4.0 BNS ENERGETICS & UPDATED EGMF BOUNDS")
+print("=" * 94)
 
 CONV_ERG_MPC3_YR = EV_ERG * (MPC_CM ** 3) * YR_S
 
@@ -578,10 +783,11 @@ def comp_std(E):
     elif E < 60.0:  return {"N14": 0.20, "Si28": 0.45, "Fe56": 0.35}
     else:           return {"Si28": 0.30, "Fe56": 0.70}
 
-def comp_hm(E):
-    if E < 13.0:    return {"He4": 0.30, "N14": 0.60, "Fe56": 0.10}
-    elif E < 35.0:  return {"N14": 0.35, "Fe56": 0.65}
-    else:           return {"Fe56": 1.00}
+def comp_hm_pub(E):
+    """Published Heavy-Metal Sibyll 2.3d power-law composition (arXiv:2504.11985 Table 2)."""
+    if E >= 39.8107:
+        return {"Fe56": 1.0}
+    return {k: float(v) for k, v in hm_fractions_pl(E, "Sibyll23d").items()}
 
 def comp_bns(E):
     if E < 13.0:    return {"p": 0.30, "He4": 0.20, "N14": 0.35, "Fe56": 0.10, "Se80": 0.05}
@@ -599,19 +805,15 @@ def compute_emissivity(E_min, comp_fn, eng=ENG_FID):
         b_eff[k] = C_CGS * (E * 1e18) * (inv_l / MPC_CM)
     bnd = (E_g[0] * 1e18) * b_eff[0] * n_cgs[0]
     vol = np.trapezoid(b_eff * n_cgs * 1e18, E_g)
-    # Adiabatic floor (pure-Hubble lower bound, zero photon losses)
     b_ad = H0_S * (E_g * 1e18)
     ad_tot = (E_g[0] * 1e18) * b_ad[0] * n_cgs[0] + np.trapezoid(b_ad * n_cgs * 1e18, E_g)
     return (bnd + vol) * CONV_ERG_MPC3_YR, ad_tot * CONV_ERG_MPC3_YR
 
-# Verify integration-by-parts identity for pure adiabatic power law n(E) = E^-3 -> (g-1)/(g-2) = 2.0
+# Verify integration-by-parts identity
 E_test = np.geomspace(5.0, 1e5, 5000)
 n_test = E_test ** (-3.0)
-lhs = E_test[0] ** 2 * n_test[0] + np.trapezoid(E_test * n_test, E_test)
-rhs = 2.0 * (E_test[0] ** 2 * n_test[0])
-assert abs(lhs / rhs - 1.0) < 1e-3
+assert abs((E_test[0] ** 2 * n_test[0] + np.trapezoid(E_test * n_test, E_test)) / (2.0 * E_test[0] ** 2 * n_test[0]) - 1.0) < 1e-3
 
-# Cosmological evolution reduction factor xi_z(m) = J(m) / J(m=0)
 xi_N10_15 = propagate_E(10.0, "N14", -1.0, 4.0, 1.5, 1.0, ENG_FID)[0] / propagate_E(10.0, "N14", -1.0, 4.0, 0.0, 1.0, ENG_FID)[0]
 xi_N10_30 = propagate_E(10.0, "N14", -1.0, 4.0, 3.0, 1.0, ENG_FID)[0] / propagate_E(10.0, "N14", -1.0, 4.0, 0.0, 1.0, ENG_FID)[0]
 xi_Te100_15 = propagate_E(100.0, "Te130", -1.0, 7.2, 1.5, 1.0, ENG_FID)[0] / propagate_E(100.0, "Te130", -1.0, 7.2, 0.0, 1.0, ENG_FID)[0]
@@ -622,104 +824,136 @@ print("\n  Local emissivity eps_dot(>=E_min) [10^44 erg Mpc^-3 yr^-1] (m=0):")
 eps_table = {}
 for E_min in [5.0, 10.0, 40.0, 100.0]:
     e_std, e_ad = compute_emissivity(E_min, comp_std)
-    e_hm, _ = compute_emissivity(E_min, comp_hm)
+    e_hm, _ = compute_emissivity(E_min, comp_hm_pub)
     e_bns, _ = compute_emissivity(E_min, comp_bns)
     e_te, _ = compute_emissivity(E_min, lambda E: {"Te130": 1.0})
     eps_table[E_min] = (e_std, e_hm, e_bns, e_te, e_ad)
-    print(f"    E >= {E_min:5.1f} EeV: Std={e_std/1e44:.3f} | HM={e_hm/1e44:.3f} | BNS-mix={e_bns/1e44:.3f} | "
+    print(f"    E >= {E_min:5.1f} EeV: Std={e_std/1e44:.3f} | HM(pub)={e_hm/1e44:.3f} | BNS-mix={e_bns/1e44:.3f} | "
           f"Pure Te130={e_te/1e44:.4f} | Adiabatic floor={e_ad/1e44:.4f}")
 
-# GWTC-4.0 (arXiv:2508.18083): R_BNS in [7.6, 250] Gpc^-3 yr^-1 (geom mid 43.6), R_NSBH in [9.1, 84]
-R_BNS_LO, R_BNS_MID, R_BNS_HI = 7.6, np.sqrt(7.6 * 250.0), 250.0
-eps_bns_5_m15 = eps_table[5.0][2] / xi_N10_15       # Conservative: >=5 EeV only, m=1.5 BNS evolution
-eps_auger_17_m15 = 5.15e44 / xi_N10_15              # Auger 1612.07155 combined-fit total, m=1.5
-eps_te_100_m15 = eps_table[100.0][3] / xi_Te100_15  # >=100 EeV ultra-heavy Te130, m=1.5
+# GWTC-4.0 (arXiv:2508.18083): R_BNS = 77 (+170/-69), 90% CI [7.6, 250] Gpc^-3 yr^-1 (geom mid 43.6)
+R_BNS_LO, R_BNS_GM, R_BNS_MED, R_BNS_HI = 7.6, np.sqrt(7.6 * 250.0), 77.0, 250.0
+eps_bns_5_m15 = eps_table[5.0][2] / xi_N10_15
+eps_auger_17_m15 = 4.99e44 / xi_N10_15              # Exact Auger 1612.07155 Table 1 value (4.99e44)
+eps_te_100_m0 = eps_table[100.0][3]
+eps_te_100_m15 = eps_te_100_m0 / xi_Te100_15
 
-print("\n  GWTC-4.0 BNS Energetics Confrontation (R_BNS in [7.6, 250] Gpc^-3 yr^-1, m=1.5):")
+print("\n  GWTC-4.0 BNS Energetics Confrontation (R_BNS in [7.6, 250], median 77, geom mid 43.6 Gpc^-3 yr^-1):")
 for lbl, eps_val in [
     ("Full UHECR >=5 EeV (BNS-mix, m=1.5)", eps_bns_5_m15),
-    ("Auger 1612.07155 total (5.15e44/xi)", eps_auger_17_m15),
+    ("Auger 1612.07155 Table 1 (4.99e44/xi)", eps_auger_17_m15),
     ("Adiabatic floor >=5 EeV (m=0)      ", eps_table[5.0][4]),
     ("Ultra-heavy Te130 >=100 EeV (m=1.5)", eps_te_100_m15),
 ]:
-    E_hi = eps_val * 1e9 / R_BNS_HI
-    E_mid = eps_val * 1e9 / R_BNS_MID
-    E_lo = eps_val * 1e9 / R_BNS_LO
-    print(f"    {lbl}: E_UHECR = [{E_hi:.2e} (R=250) | {E_mid:.2e} (R=43.6) | {E_lo:.2e} (R=7.6)] erg/merger")
+    vals = [eps_val * 1e9 / R for R in [R_BNS_HI, R_BNS_MED, R_BNS_GM, R_BNS_LO]]
+    print(f"    {lbl}: [{vals[0]:.2e} (250) | {vals[1]:.2e} (77 med) | {vals[2]:.2e} (43.6 gm) | {vals[3]:.2e} (7.6)] erg")
 
-# Maximum BNS flux fractions under GWTC-4.0 + GW170817 calorimetric budgets:
-#   - Collimated sGRB jet: E_jet <= 1e50 erg (Mooley+2018; Ghirlanda+2019), eps_CR <= 0.3
-#   - Kilonova bulk ejecta: E_kin <= 2e51 erg (Kasen+2017; Villar+2017), eps_CR <= 0.1
-f_jet_max_5 = (R_BNS_HI * 0.3 * 1e50 * 1e-9) / eps_bns_5_m15
-f_kn_max_5_hi = (R_BNS_HI * 0.1 * 2e51 * 1e-9) / eps_bns_5_m15
-f_kn_max_5_mid = (R_BNS_MID * 0.1 * 2e51 * 1e-9) / eps_bns_5_m15
-f_kn_max_100_mid = (R_BNS_MID * 0.1 * 2e51 * 1e-9) / eps_te_100_m15
-print(f"\n  Max BNS flux fractions (m=1.5, conservative >=5 EeV BNS-mix emissivity = {eps_bns_5_m15/1e44:.2f}e44):")
-print(f"    Collimated jet (E_jet<=1e50, eps_CR<=0.3, R<=250): f_jet(>=5 EeV) <= {f_jet_max_5*100:.2f}% (max eps_dot = {R_BNS_HI*0.3*1e50*1e-9:.2e})")
-print(f"    Kilonova bulk  (E_kin<=2e51, eps_CR<=0.1): f_KN(>=5 EeV) <= {f_kn_max_5_hi*100:.1f}% (R=250), <= {f_kn_max_5_mid*100:.1f}% (R=43.6)")
-print(f"    Ultra-heavy >=100 EeV (E_kin<=2e51, eps_CR<=0.1, R=43.6): budget ratio = {f_kn_max_100_mid:.2f}x required (VIABLE!)")
-assert f_jet_max_5 < 0.05
-assert f_kn_max_5_hi < 0.30
-assert f_kn_max_100_mid > 1.0
+# Maximum flux fractions & exact ultra-heavy critical merger rate threshold
+E_KN_BUDGET = 0.1 * 2.0e51  # 2.0e50 erg (E_kin <= 2e51 erg, eps_CR <= 0.1)
+f_jet_max_5_hi = (R_BNS_HI * 0.3 * 1e50 * 1e-9) / eps_bns_5_m15
+f_jet_max_5_med = (R_BNS_MED * 0.3 * 1e50 * 1e-9) / eps_bns_5_m15
+f_kn_max_5_hi = (R_BNS_HI * E_KN_BUDGET * 1e-9) / eps_bns_5_m15
+f_kn_max_5_med = (R_BNS_MED * E_KN_BUDGET * 1e-9) / eps_bns_5_m15
+f_kn_max_5_gm = (R_BNS_GM * E_KN_BUDGET * 1e-9) / eps_bns_5_m15
+f_kn_max_5_lo = (R_BNS_LO * E_KN_BUDGET * 1e-9) / eps_bns_5_m15
 
-# Model-independent transient EGMF deflection lower bound: theta_EGMF >= sqrt(4 c n_min / (R_s D))
+R_CRIT_UH_M15 = (eps_te_100_m15 * 1e9) / E_KN_BUDGET
+R_CRIT_UH_M0 = (eps_te_100_m0 * 1e9) / E_KN_BUDGET
+cov_uh_lo = (R_BNS_LO * E_KN_BUDGET * 1e-9) / eps_te_100_m15
+cov_uh_gm = (R_BNS_GM * E_KN_BUDGET * 1e-9) / eps_te_100_m15
+cov_uh_med = (R_BNS_MED * E_KN_BUDGET * 1e-9) / eps_te_100_m15
+cov_uh_hi = (R_BNS_HI * E_KN_BUDGET * 1e-9) / eps_te_100_m15
+
+print(f"\n  BNS Flux Fractions & Exact Ultra-Heavy Critical Rate Threshold (E_KN_budget = 2e50 erg):")
+print(f"    Collimated jet (E_jet<=1e50, eps_CR<=0.3): f_jet(>=5 EeV) <= {f_jet_max_5_hi*100:.2f}% (R=250), <= {f_jet_max_5_med*100:.2f}% (R=77 med)")
+print(f"    Kilonova bulk  (2e50 erg): f_KN(>=5 EeV) <= {f_kn_max_5_hi*100:.1f}% (250), <= {f_kn_max_5_med*100:.1f}% (77), "
+      f"<= {f_kn_max_5_gm*100:.1f}% (43.6), <= {f_kn_max_5_lo*100:.2f}% (7.6)")
+print(f"    Ultra-heavy Te130 >=100 EeV critical merger rate (for 2e50 erg): R_crit = {R_CRIT_UH_M15:.2f} Gpc^-3 yr^-1 (m=1.5) | {R_CRIT_UH_M0:.2f} (m=0)")
+print(f"    Ultra-heavy budget coverage: {cov_uh_lo*100:.1f}% at R=7.6 ({1.0/cov_uh_lo:.2f}x shortfall) | "
+      f"100% at R={R_CRIT_UH_M15:.1f} | {cov_uh_gm:.2f}x at R=43.6 | {cov_uh_med:.2f}x at R=77 (med) | {cov_uh_hi:.2f}x at R=250")
+
+assert f_jet_max_5_hi < 0.04 and f_kn_max_5_hi < 0.26
+assert 27.0 < R_CRIT_UH_M15 < 28.5
+assert 29.5 < R_CRIT_UH_M0 < 31.0
+assert cov_uh_lo < 0.30 and cov_uh_med > 2.5
+
+# Updated Transient EGMF Deflection Lower Bound using arXiv:2312.02645: n_min = 10^-3.5 Mpc^-3 (beta_EGMF <= 0.1)
+N_MIN_BF24 = 10.0 ** (-3.5)  # 3.162278e-4 Mpc^-3 (99% CL, negligible EGMF smearing)
 C_MPC_YR = C_CGS * YR_S / MPC_CM
 R_L_1EV_1NG = (1e18 * EV_ERG) / (E_ESU * 1e-9) / MPC_CM  # 1.0810 Mpc
-print("\n  Model-Independent Transient EGMF Deflection Lower Bound (D = 100 Mpc, n_min = 5e-4 Mpc^-3):")
-for cname, R_gpc in [("GWTC-4 BNS (250)", 250.0), ("GWTC-4 BNS (43.6)", 43.6), ("GWTC-4 BNS (7.6)", 7.6),
-                     ("GWTC-4 NSBH (84)", 84.0), ("lGRBs beamed (100)", 100.0), ("lGRBs obs (1.0)", 1.0), ("Jetted TDEs (0.3)", 0.3)]:
-    th_rad = np.sqrt(4.0 * C_MPC_YR * 5e-4 / (R_gpc * 1e-9 * 100.0))
+print(f"\n  Model-Independent Transient EGMF Deflection Lower Bound (D = 100 Mpc, n_min = 10^-3.5 = {N_MIN_BF24:.3e} Mpc^-3):")
+egmf_results = {}
+for cname, R_gpc in [
+    ("GWTC-4 BNS (250, 95th)", 250.0),
+    ("GWTC-4 BNS (77, med)",    77.0),
+    ("GWTC-4 BNS (43.6, gm)",   43.6),
+    ("GWTC-4 BNS (7.6, 5th)",    7.6),
+    ("GWTC-4 NSBH (84, 95th)",  84.0),
+    ("GWTC-4 NSBH (25, med)",   25.0),
+    ("GWTC-4 NSBH (9.1, 5th)",   9.1),
+    ("lGRBs beamed (100)",     100.0),
+    ("lGRBs obs (1.0)",          1.0),
+    ("Jetted TDEs (0.3)",        0.3),
+]:
+    th_rad = np.sqrt(4.0 * C_MPC_YR * N_MIN_BF24 / (R_gpc * 1e-9 * 100.0))
     th_deg = np.degrees(th_rad)
-    Bsqrtl_5 = th_rad * 5.0 * R_L_1EV_1NG / np.sqrt((2.0 / 3.0) * 100.0)
-    print(f"    {cname:20s}: theta_EGMF >= {th_deg:5.2f} deg | B*sqrt(l_c) >= {Bsqrtl_5:.4f} nG Mpc^1/2 (at R=5 EV)")
+    Bsqrtl_std = th_rad * 5.0 * R_L_1EV_1NG / np.sqrt((2.0 / 3.0) * 100.0)
+    beta_bf_kolm = (5.0 / 100.0) * np.sqrt(N_MIN_BF24 / (R_gpc * 1e-9 * 0.14e6))
+    egmf_results[cname] = (th_deg, Bsqrtl_std, beta_bf_kolm)
+    print(f"    {cname:24s}: theta_EGMF >= {th_deg:5.2f} deg | B*sqrt(l_c) >= {Bsqrtl_std:.4f} (std) / {beta_bf_kolm:.4f} (BF24 Kolm) nG Mpc^1/2")
+
+assert 0.20 < egmf_results["GWTC-4 BNS (250, 95th)"][0] < 0.25
+assert 1.25 < egmf_results["GWTC-4 BNS (7.6, 5th)"][0] < 1.35
+assert egmf_results["GWTC-4 BNS (7.6, 5th)"][2] < 0.1  # Self-consistently inside negligible-EGMF regime!
+assert 6.3 < egmf_results["Jetted TDEs (0.3)"][0] < 6.7
 
 # ==============================================================================
-# PILLAR 3: MARKOV-POYNTING STEADY-SOURCE RIGIDITY CEILING & SYNCHROTRON LIMIT
+# PILLAR 3: MARKOV-POYNTING STEADY-SOURCE RIGIDITY CEILING (n_min = 10^-3.5 Mpc^-3)
 # ==============================================================================
-print("\n" + "=" * 90)
+print("\n" + "=" * 94)
 print("[4] PILLAR 3: PARAMETER-FREE MARKOV-POYNTING STEADY-SOURCE RIGIDITY CEILING & SYNCHROTRON LIMIT")
-print("=" * 90)
+print("=" * 94)
 
 STATV_PER_EV = 1.0e18 / (C_CGS * 1e-8)          # 3.335641e15 statV / EV
-L_POYNT_SPH_1EV = C_CGS * (STATV_PER_EV ** 2)   # c * (1 EV)^2 = 3.3356e41 erg/s (spherical)
-L_POYNT_JET_1EV = 0.5 * L_POYNT_SPH_1EV         # (c/2) * (1 EV)^2 = 1.6678e41 erg/s (two-sided collimated jet, Gamma*theta_j <= 1)
+L_POYNT_SPH_1EV = C_CGS * (STATV_PER_EV ** 2)   # c * (1 EV)^2 = 3.3356e41 erg/s
+L_POYNT_JET_1EV = 0.5 * L_POYNT_SPH_1EV         # (c/2) * (1 EV)^2 = 1.6678e41 erg/s
 print(f"  Poynting luminosity constants: c*(1 EV)^2 = {L_POYNT_SPH_1EV:.4e} erg/s (spherical), "
       f"(c/2)*(1 EV)^2 = {L_POYNT_JET_1EV:.4e} erg/s (two-sided collimated jet)")
 
-# Published cosmic mechanical power densities:
-#   - Starburst winds: local SFR = 0.015 M_sun Mpc^-3 yr^-1 (Madau & Dickinson 2014) -> CCSN ~ 1.5e47 erg Mpc^-3 yr^-1,
-#     starburst superwinds (~10-20%): 1-3e46 erg Mpc^-3 yr^-1 (Romero+2018; Peretti+2019).
-#   - Radio-AGN jets (LERGs/FR I): Omega_kin = (1.4-5.0)e32 W Mpc^-3 = (4.4-15.8)e46 erg Mpc^-3 yr^-1
-#     (LoTSS log Omega_kin = 32.15; Kondapally et al. 2023 arXiv:2306.11795; Heckman & Best 2014).
-#   - AGN UFOs: ~1e47 erg Mpc^-3 yr^-1, beta ~ 0.2 (Ehlert, Oikonomou & Peretti 2025 arXiv:2411.05667).
-#   - Galaxy clusters: ~1e47 erg Mpc^-3 yr^-1, beta ~ 0.005, n_cl <= 1e-5 Mpc^-3.
-print("\n  Markov-Poynting Ceiling R_0 <= eta * sqrt(kappa * sigma_B * beta * eps_mech / (c * n_min)) [eta=1]:")
-print(f"  {'Source Class':28s} | {'eps_mech(erg/Mpc3/yr)':>21s} | {'k':>1s} {'beta':>5s} {'sigB':>4s} {'n_min':>7s} | {'R_0(EV)':>7s} | {'Emax(Fe)':>8s}")
-print("  " + "-" * 94)
+print(f"\n  Markov-Poynting Ceiling R_0 <= eta * sqrt(kappa * sigma_B * beta * eps_mech / (c * n_min)) [eta=1]:")
+print(f"  {'Source Class':32s} | {'eps_mech(erg/Mpc3/yr)':>21s} | {'k':>1s} {'beta':>5s} {'sigB':>4s} {'n_min':>8s} | {'R_0(EV)':>7s} | {'Emax(Fe)':>9s}")
+print("  " + "-" * 100)
 steady_classes = [
-    ("Starburst superwinds (fid.)", 1.5e46, 1, 0.005, 0.10, 5e-4),
-    ("Starburst superwinds (max)",  3.0e46, 1, 0.010, 1.00, 5e-4),
-    ("Galaxy clusters (n_min)",     1.0e47, 1, 0.005, 0.05, 5e-4),
-    ("Galaxy clusters (n_cl=1e-5)", 1.0e47, 1, 0.005, 0.05, 1e-5),
-    ("AGN UFOs (fid., sigB=0.1)",   1.0e47, 1, 0.200, 0.10, 5e-4),
-    ("AGN UFOs (max,  sigB=1.0)",   1.0e47, 1, 0.200, 1.00, 5e-4),
-    ("Radio-AGN/FR I (LoTSS 32.15)",1.41e32 * W_TO_ERG_YR, 2, 0.90, 0.50, 5e-4),
-    ("Radio-AGN/FR I (Kondapally)", 5.0e32 * W_TO_ERG_YR,  2, 0.90, 0.50, 5e-4),
-    ("Radio-AGN/FR I (max, n=1e-4)",5.0e32 * W_TO_ERG_YR,  2, 0.90, 1.00, 1e-4),
+    ("Starburst superwinds (fid.)",   1.5e46,               1, 0.005, 0.10, N_MIN_BF24),
+    ("Starburst superwinds (max)",    3.0e46,               1, 0.010, 1.00, N_MIN_BF24),
+    ("Starburst superwinds (n=1e-4)", 3.0e46,               1, 0.010, 1.00, 1.0e-4),
+    ("Galaxy clusters (MF19, n_min)", 3.0e47,               1, 0.005, 0.05, N_MIN_BF24),
+    ("Galaxy clusters (n_cl=1e-5)",   3.0e47,               1, 0.005, 0.05, 1.0e-5),
+    ("Galaxy clusters (n_cl=1e-6)",   3.0e47,               1, 0.005, 0.05, 1.0e-6),
+    ("AGN UFOs (MF19 6.3e46, 0.1)",   6.3e46,               1, 0.200, 0.10, N_MIN_BF24),
+    ("AGN UFOs (1.0e47, sigB=0.1)",   1.0e47,               1, 0.200, 0.10, N_MIN_BF24),
+    ("AGN UFOs (MF19 6.3e46, 1.0)",   6.3e46,               1, 0.200, 1.00, N_MIN_BF24),
+    ("AGN UFOs (1.0e47, sigB=1.0)",   1.0e47,               1, 0.200, 1.00, N_MIN_BF24),
+    ("Radio-AGN/LERG (z~0.1, 1.4e32)",1.41e32 * W_TO_ERG_YR,2, 0.900, 0.50, N_MIN_BF24),
+    ("Radio-AGN/LERG (Kond. 5.0e32)", 5.0e32 * W_TO_ERG_YR, 2, 0.900, 0.50, N_MIN_BF24),
+    ("Radio-AGN/RG (MF19 3.0e47)",    3.0e47,               2, 0.900, 0.50, N_MIN_BF24),
+    ("Radio-AGN (Kond., max, n=1e-4)",5.0e32 * W_TO_ERG_YR, 2, 0.900, 1.00, 1.0e-4),
 ]
 R0_results = {}
-for cname, eps_m, k_g, beta, sig_B, n_min in steady_classes:
-    L_avg = (eps_m / YR_S) / n_min
+for cname, eps_m, k_g, beta, sig_B, n_m in steady_classes:
+    L_avg = (eps_m / YR_S) / n_m
     R0 = np.sqrt(k_g * sig_B * beta * L_avg / L_POYNT_SPH_1EV)
     R0_results[cname] = R0
-    print(f"  {cname:28s} | {eps_m:21.2e} | {k_g:1d} {beta:5.3f} {sig_B:4.2f} {n_min:7.1e} | {R0:7.2f} | {26*R0:6.1f} EeV")
+    print(f"  {cname:32s} | {eps_m:21.2e} | {k_g:1d} {beta:5.3f} {sig_B:4.2f} {n_m:8.2e} | {R0:7.2f} | {26*R0:7.1f} EeV")
 
-assert R0_results["Starburst superwinds (max)"] < 0.30
-assert R0_results["Galaxy clusters (n_cl=1e-5)"] < 0.60
-assert 2.0 < R0_results["Radio-AGN/FR I (Kondapally)"] < 8.0
-assert R0_results["Radio-AGN/FR I (max, n=1e-4)"] < 20.0  # Pure protons (R>=50 EV) excluded!
+assert R0_results["Starburst superwinds (max)"] < 0.35
+assert R0_results["Starburst superwinds (n=1e-4)"] < 0.60
+assert R0_results["Galaxy clusters (n_cl=1e-5)"] < 0.90
+assert 3.0 < R0_results["Radio-AGN/LERG (z~0.1, 1.4e32)"] < 4.0
+assert 6.0 < R0_results["Radio-AGN/LERG (Kond. 5.0e32)"] < 7.0
+assert R0_results["Radio-AGN (Kond., max, n=1e-4)"] < 20.0  # Pure protons (R>=50 EV) excluded
 
-# Pitch-angle-averaged (<sin^2 alpha>=2/3) synchrotron cooling ceiling at B = 1 G, eta = 1, Gamma = 1
+# Pitch-angle-averaged (<sin^2 alpha>=2/3) synchrotron cooling ceiling
 def E_syn_EeV(B_G, A, Z, eta=1.0, Gamma=1.0):
     mA_erg = (M_P_EV if A == 1 else A * M_U_EV) * EV_ERG
     me_erg = M_E_EV * EV_ERG
@@ -737,6 +971,6 @@ for sp in ["p", "He4", "N14", "Si28", "Fe56", "Te130", "Pt195"]:
 assert abs(E_syn_EeV(1.0, 1, 1) - 201.0) < 1.0
 assert E_syn_EeV(1e4, 56, 26) > 20.0 * E_syn_EeV(1e4, 1, 1)
 
-print("\n" + "=" * 90)
+print("\n" + "=" * 94)
 print(f"ALL ASSERTIONS PASSED. Total runtime: {time.time() - T_START:.2f} s.")
-print("=" * 90)
+print("=" * 94)

@@ -39,9 +39,52 @@ Baumgardt Gaia DR3 total (N=167): M_now = 3.7770e7 Msun, M_ini = 2.0096e8 Msun, 
   Surviving N:        35.2% - 63.6%
   Surviving M_now:    32.7% - 56.4%
   Secular M_ini:      57.8% - 77.4%  (IN-SITU DOMINATES ALL 4!)
-  CARMA26 LKH overlap: 11/12 labeled in-situ by BK24; 11/12 labeled in-situ by CG24
 
-Mass-Bin Decomposition (Massari25+CARMA26 [bracket across all 4 catalogs]):
+Catalog-Disagreement Confusion Matrix (Callingham22 vs Belokurov&Kravtsov24):
+  Coverage: Call22 N=159, BK24 N=165, Common N=157, BK24-only N=8 (6 in-situ, 2 accreted), Call22-only N=2 (both accreted)
+  Bulge  : N=42 (reg=42, nsc=0) | reg->BK24_in=42 (M_now= 9.02e6, M_ini=10.45e7, CARMA_LKH=5) | reg->BK24_acc= 0
+  Disc   : N=14 (reg=14, nsc=0) | reg->BK24_in=14 (M_now= 3.26e6, M_ini= 0.88e7, CARMA_LKH=0) | reg->BK24_acc= 0
+  Kraken : N=36 (reg=35, nsc=1) | reg->BK24_in=35 (M_now= 6.63e6, M_ini= 3.24e7, CARMA_LKH=6) | reg->BK24_acc= 0
+  GEn    : N=21 (reg=20, nsc=1) | reg->BK24_in= 7 (M_now= 1.92e6, M_ini= 0.52e7, CARMA_LKH=0) | reg->BK24_acc=13
+  Seq    : N= 9 (reg= 9, nsc=0) | reg->BK24_in= 0 (M_now= 0.00e6, M_ini= 0.00e7, CARMA_LKH=0) | reg->BK24_acc= 9
+  Helmi  : N=15 (reg=15, nsc=0) | reg->BK24_in= 0 (M_now= 0.00e6, M_ini= 0.00e7, CARMA_LKH=0) | reg->BK24_acc=15
+  Sag    : N= 6 (reg= 5, nsc=1) | reg->BK24_in= 0 (M_now= 0.00e6, M_ini= 0.00e7, CARMA_LKH=0) | reg->BK24_acc= 5
+  Ungr   : N=14 (reg=13, nsc=1) | reg->BK24_in= 1 (M_now= 0.00e6, M_ini= 0.00e7, CARMA_LKH=0) | reg->BK24_acc=12
+  Call22(Acc-reg) -> BK24(In-situ-reg): 43 flips (M_now=8.546e6, M_ini=3.768e7); reverse=0
+    By Call22 group: {'Kraken': 35, 'GEn': 7, 'Ungr': 1} (Kraken = 35/43 = 81.4%)
+    By CARMA26 tag:  {'none': 29, 'In-situ': 5, 'LKH': 6, 'GSE': 3} (CARMA LKH = 6/43 = 14.0%)
+  All 12 CARMA26 LKH fate: Call22={'Kraken': 6, 'GEn': 1, 'Bulge': 5} | BK24 in-situ=11/12 | CG24 in-situ=11/12
+  Call22 vs CG24 (N=149): Acc->In-situ=37 ({'Kraken': 33, 'GEn': 3, 'Ungr': 1}, CARMA_LKH=6), rev=0
+  BK24 vs CG24   (N=150): agree=147/150 (98.0%)
+  M25+CARMA vs BK24 (N=157): Acc->In-situ=30 ({'Accreted_GSE_Seq': 6, 'Accreted_Outer': 3, 'Accreted_LKH': 21}, CARMA_LKH=11), rev=1 (['NGC 288'])
+
+Ablation Tests (In-situ N%, M_now%, M_ini%):
+  [Full catalogs]
+    Massari25+CARMA26:  70/159 = 44.03% N | 41.08% M_now | 61.30% M_ini
+    Callingham22     :  56/159 = 35.22% N | 32.74% M_now | 57.78% M_ini
+    Chen&Gnedin24    :  92/150 = 61.33% N | 53.56% M_now | 75.85% M_ini
+    Belokurov&Krav24 : 105/165 = 63.64% N | 56.41% M_now | 77.41% M_ini
+  [Removing all 12 CARMA26 LKH]
+    Massari25+CARMA26:  70/147 = 47.62% N | 43.70% M_now | 65.66% M_ini
+    Callingham22     :  51/147 = 34.69% N | 32.83% M_now | 58.97% M_ini
+    Chen&Gnedin24    :  81/138 = 58.70% N | 51.72% M_now | 74.83% M_ini
+    Belokurov&Krav24 :  94/153 = 61.44% N | 54.81% M_now | 76.54% M_ini
+  [Removing all 36 Callingham Kraken]
+    Massari25+CARMA26:  54/123 = 43.90% N | 41.54% M_now | 67.80% M_ini
+    Callingham22     :  56/123 = 45.53% N | 40.71% M_now | 70.09% M_ini
+    Chen&Gnedin24    :  59/116 = 50.86% N | 44.49% M_now | 72.02% M_ini
+    Belokurov&Krav24 :  70/129 = 54.26% N | 48.09% M_now | 73.92% M_ini
+  [Removing all 23 M25+CARMA LKH/low-E]
+    Massari25+CARMA26:  70/136 = 51.47% N | 47.17% M_now | 71.65% M_ini
+    Callingham22     :  50/136 = 36.76% N | 34.96% M_now | 63.50% M_ini
+    Chen&Gnedin24    :  73/129 = 56.59% N | 50.42% M_now | 74.03% M_ini
+    Belokurov&Krav24 :  84/142 = 59.15% N | 53.42% M_now | 75.61% M_ini
+  [Common N=157 Call22 vs BK24]
+    Full catalogs                     : Call22 56/157 (35.67%) vs BK24 99/157 (63.06%), gap=27.39 pp
+    Removing all 12 CARMA26 LKH       : Call22 51/145 (35.17%) vs BK24 88/145 (60.69%), gap=25.52 pp
+    Removing all 36 Callingham Kraken : Call22 56/121 (46.28%) vs BK24 64/121 (52.89%), gap= 6.61 pp
+
+Mass-Bin Decomposition (all 4 catalogs):
   [M < 1e5 Msun]
     Massari25+CARMA26: N=68 | In-situ  45.6%N  51.1%M  72.2%Mi | Acc-reg  54.4%N  48.9%M | NSC(firm) 0 ( 0.0%N,   0.0%M) [w/poss 0:   0.0%M]
     Callingham22     : N=68 | In-situ  35.3%N  38.6%M  66.4%Mi | Acc-reg  64.7%N  61.4%M | NSC(firm) 0 ( 0.0%N,   0.0%M) [w/poss 0:   0.0%M]
@@ -66,7 +109,8 @@ Mass-Bin Decomposition (Massari25+CARMA26 [bracket across all 4 catalogs]):
 Milone+2017 Type II Fe-spread GCs (N=10): M_now=9.215e6 Msun (24.4% of MW GC mass)
 
 ==============================================================================================
-PART 2: MILONE+2017 f_2P MULTIVARIATE & PARTIAL-CORRELATION AUDIT (ALL 54 & TYPE I 44)
+PART 2: MILONE+2017 f_2P AUDIT OF LATE-TIME SECULAR EVOLUTION (ALL 54 & TYPE I 44)
+        (Tests late-time secular stripping only; decoupled from early Phase-1 loss)
 ==============================================================================================
 
 [ALL 54 GCs]
@@ -88,31 +132,46 @@ PART 2: MILONE+2017 f_2P MULTIVARIATE & PARTIAL-CORRELATION AUDIT (ALL 54 & TYPE
   With FoV control: b2/b1 = 0.721 (t=-2.32, p_2sided=0.0256)
   Full M_now+R_per+FoV+FeH: beta(R_per)=-0.1606 (p=0.0009916), beta(FeH)=-0.0121 (p=0.6644)
   Controlling for log_vesc: beta(R_per)=-0.0163 (p=0.6293), beta(log Mi/M)=+0.0106 (p=0.7815), beta(MF_slope)=-0.0123 (p=0.5872)
-  Type I f_2P in [0.4, 1.0]e5 Msun (N=13): min=0.326, med=0.556, max=0.715; all 44 Type I > 0.85: 0/44 (max=0.825)
 
 ==============================================================================================
-PART 3: EXACT KING (W0=5) REDUCTION (168 MODELS) & 4-CHANNEL EXTENSION OF arXiv:2607.00206
+PART 3: KING (W0=5) + GG23 SCALING, 6-PARAMETER EMPIRICAL MOCCA FIT (168 MODELS) & HEXAGONS
 ==============================================================================================
-King W0=5 exact profile: r_t/r_c=10.6970, r_h/r_c=1.9976, r_t/r_h=5.3550
-Composite two-component (f_2P,0=0.25): r_h1/r_h = 1.3722 (for q<=0.10)
-2607.00206 integrated tidal impulse: I_P1=3.418, I_P2=2.118, I_tot=5.536 Gyr (at 0.32 Myr^-1)
-GG23 Eq.(1) 12-Gyr M_0 threshold: MP BH-retained = 7.78e5 Msun | MR/BH-weak = 1.50e5 Msun
-  fbON : 83/84 (98.8%) match | rho_h2,crit=2.21e+04 Msun/pc^3 | M0=2.93e5 surv=0/28 | ext(rh>=10) SP=0/15, MP=7/45
-  fbOFF: 83/84 (98.8%) match | rho_h2,crit=5.40e+03 Msun/pc^3 | M0=2.93e5 surv=0/28 | ext(rh>=10) SP=0/15, MP=10/45
-  2607.00206 Fig.1 MP survivors: fbON N=16 (M_fin=[0.475, 4.440]e5, med 0.846e5) | fbOFF N=22 (med 0.872e5)
-  Tidally carved fbON subset (M_fin<0.9e5, N=9): M_fin=[0.475, 0.892]e5 Msun (M_fin/1.17e6 = 4.1% - 7.6%, M0/M_fin = 13.1 - 24.6x)
+Exact King W0=5 profile: r_t/r_c=10.6970, r_h/r_c=1.9976, r_t/r_h=5.3550
+Exact composite two-component (f_2P,0=0.25): r_h1/r_h = 1.3722 (for q<=0.10)
+2607.00206 mean-envelope tidal impulse: I_P1=3.418, I_P2=2.118, I_tot=5.536 Gyr (at 0.32 Myr^-1)
+GG23 Eqs.(4)/(6)/(21) 12-Gyr M_0 scale: MP BH-retained = 7.78e5 Msun | MR/BH-weak = 1.50e5 Msun
 
-4-Channel Extension of Della Croce+2026 Tidal Framework:
-  In-situ MW (scaled A=1.83e5, R_G=2.0)  : I_tid= 9.439 | M0_min(MP)=17.33e5, (MR)=3.33e5 | rho_c=4.70e+04 | rh_max(SP)=2.59pc, (q=.05)=13.20pc
-  In-situ MW (fixed  A=1.00e5, R_G=2.0)  : I_tid= 8.672 | M0_min(MP)=15.26e5, (MR)=2.94e5 | rho_c=2.94e+04 | rh_max(SP)=3.03pc, (q=.05)=15.44pc
-  Accreted LKH (CARMA t_m=1.5, R_G=1.4)  : I_tid=10.973 | M0_min(MP)=21.72e5, (MR)=4.18e5 | rho_c=3.71e+04 | rh_max(SP)=2.80pc, (q=.05)=14.28pc
-  Accreted GSE (2607.00206 fiducial)     : I_tid= 5.536 | M0_min(MP)= 7.78e5, (MR)=1.50e5 | rho_c=2.21e+04 | rh_max(SP)=3.33pc, (q=.05)=16.97pc
-  Accreted GSE (empirical R_G=2.7)       : I_tid= 7.747 | M0_min(MP)=12.88e5, (MR)=2.48e5 | rho_c=2.56e+04 | rh_max(SP)=3.17pc, (q=.05)=16.16pc
-  Outer Dwarf (K15 A=4.7e4, R_G=22.0)    : I_tid= 1.656 | M0_min(MP)= 1.27e5, (MR)=0.25e5 | rho_c=1.00e+04 | rh_max(SP)=4.33pc, (q=.05)=22.08pc
-  Outer Dwarf (weak A=1.0e4, t_m=0.5)    : I_tid= 0.812 | M0_min(MP)= 0.44e5, (MR)=0.08e5 | rho_c=2.19e+03 | rh_max(SP)=7.19pc, (q=.05)=36.68pc
+Empirical 6-Parameter Piecewise Fit to the 168-Model MOCCA Grid:
+  Hand-set mass floors: M_wh = 5.0e+05 Msun, M_mp = 1.0e+06 Msun
+  Mode-specific fitted filling thresholds: fbON (R_wh=0.110, R_mp=0.050) | fbOFF (R_wh=0.175, R_mp=0.080)
+  In-sample fbON : 83/84 (98.8%) [TP=17, FP=1, TN=66, FN=0] | rho_h2,crit=2.21e+04 Msun/pc^3 | err=[('FP', 1.0, 5.86, 3.0, 'surv_migr')]
+  In-sample fbOFF: 83/84 (98.8%) [TP=25, FP=1, TN=58, FN=0] | rho_h2,crit=5.40e+03 Msun/pc^3 | err=[('FP', 1.0, 5.86, 5.0, 'diss_early')]
+  Combined in-sample: 166/168 (98.8%)
+  Cross-mode threshold swap: fbON w/ fbOFF params = 75/84 (89.3%, 9 FP, 0 FN) | fbOFF w/ fbON params = 77/84 (91.7%, 0 FP, 7 FN)
+  fbON  discrete-grid 83/84 intervals: R_wh in [0.1023, 0.1352], R_mp in [0.0443, 0.0589] | whole-cluster branch alone max: 75/84 (89.3%)
+  fbOFF discrete-grid 83/84 intervals: R_wh in [0.1704, 0.2705], R_mp in [0.0737, 0.0884] | whole-cluster branch alone max: 75/84 (89.3%)
+  Baselines: majority-class (all dissolve) = 126/168 (75.0%) | max mode-independent pooled pair = 160/168 (95.2%)
+
+Total-Mass Audit of the 42 Surviving 12-Gyr Hexagons (Fig. 1 of arXiv:2607.00206):
+  (Fig. 1 provides total M_final & R_eff only, without final f_2P or individual IC labels.)
+  SP fbON : N= 1 (5.86e5:0, 1.17e6:1) | M_fin=[5.170, 5.170]e5 (med 5.170e5) | sum(M0)/sum(M_fin) = 1.170e6 / 0.517e6 = 2.26x
+  SP fbOFF: N= 3 (5.86e5:1, 1.17e6:2) | M_fin=[2.119, 5.731]e5 (med 3.239e5) | sum(M0)/sum(M_fin) = 2.926e6 / 1.109e6 = 2.64x
+  MP fbON : N=16 (5.86e5:3, 1.17e6:13) | M_fin=[0.475, 4.440]e5 (med 0.846e5) | sum(M0)/sum(M_fin) = 16.968e6 / 2.504e6 = 6.78x
+    Pigeonhole bound (fbON MP, >=6 of 9 hexagons <0.90e5 and >=7 of 10 <=1.18e5 must start at M0=1.17e6): M_fin <= 0.892e5 -> M0/M_fin >= 13.1x (up to 16.6x conservatively, 24.6x if lowest 0.475e5 starts at 1.17e6); >=7 have M_fin <= 1.177e5 -> M0/M_fin >= 9.9x
+    2P-loss consistency check: post-SE 2P mass for M0=1.17e6 is M_2P,SE = 1.609e5 Msun; those >=6 survivors finish at M_fin/M_2P,SE <= 0.55 (min 0.30), proving >=45%-70% of post-SE 2P mass also escaped -> total mass cannot force f_2P,final > 0.85.
+  MP fbOFF: N=22 (5.86e5:6, 1.17e6:16) | M_fin=[0.097, 4.831]e5 (med 0.872e5) | sum(M0)/sum(M_fin) = 22.236e6 / 3.249e6 = 6.84x
+
+4-Channel Extrapolated Tidal Scaling (consistent R_wh_ON=0.110, R_mp_ON=0.050; SP fbON grid bracket [0.0812, 0.1353]; R_wh_OFF=0.175):
+  In-situ MW (scaled A=1.83e5, R_G=2.0)   : I_tid= 9.439 | M0_min(MP)=17.33e5, (MR)=3.33e5 | rho_c=4.70e+04 | rh_SP(0.110)=3.16pc [2.33- 3.89] (fbOFF: 5.03) | rh_MP(q=.05)=13.20pc
+  In-situ MW (fixed  A=1.00e5, R_G=2.0)   : I_tid= 8.672 | M0_min(MP)=15.26e5, (MR)=2.94e5 | rho_c=2.94e+04 | rh_SP(0.110)=3.70pc [2.73- 4.55] (fbOFF: 5.89) | rh_MP(q=.05)=15.44pc
+  Accreted LKH (CARMA t_m=1.5, R_G=1.43)  : I_tid=10.973 | M0_min(MP)=21.72e5, (MR)=4.18e5 | rho_c=3.71e+04 | rh_SP(0.110)=3.42pc [2.52- 4.21] (fbOFF: 5.44) | rh_MP(q=.05)=14.28pc
+  Accreted GSE (2607.00206 fiducial)      : I_tid= 5.536 | M0_min(MP)= 7.78e5, (MR)=1.50e5 | rho_c=2.21e+04 | rh_SP(0.110)=4.07pc [3.00- 5.00] (fbOFF: 6.47) | rh_MP(q=.05)=16.97pc
+  Accreted GSE (empirical R_G=2.73)       : I_tid= 7.747 | M0_min(MP)=12.88e5, (MR)=2.48e5 | rho_c=2.56e+04 | rh_SP(0.110)=3.87pc [2.86- 4.76] (fbOFF: 6.16) | rh_MP(q=.05)=16.16pc
+  Outer Dwarf (K15 A=4.7e4, R_G=22.0)     : I_tid= 1.656 | M0_min(MP)= 1.27e5, (MR)=0.25e5 | rho_c=1.00e+04 | rh_SP(0.110)=5.29pc [3.90- 6.51] (fbOFF: 8.42) | rh_MP(q=.05)=22.08pc
+  Outer Dwarf (weak A=1.0e4, t_m=0.5)     : I_tid= 0.812 | M0_min(MP)= 0.44e5, (MR)=0.08e5 | rho_c=2.19e+03 | rh_SP(0.110)=8.79pc [6.49-10.81] (fbOFF:13.98) | rh_MP(q=.05)=36.68pc
 
 ==============================================================================================
-PART 4: ROSTAMI-SHIRAZI+2025 BH HEATING & TWO-PHASE KRUIJSSEN+CLAEYSSENS TRANSFER MATRIX
+PART 4: ROSTAMI-SHIRAZI+2025 / GG23 BH HEATING & KRUIJSSEN+CLAEYSSENS TRANSFER MATRIX
 ==============================================================================================
   [GG23 Uniform Skiing (BH-weak)] Total M_0=1.529e8 Msun | In-situ:57.0% | Accreted_LKH:13.7% | Accreted_GSE_Seq:15.4% | Accreted_Outer:5.3% | Stripped_NSC_firm:8.4%
   [GG23 Z-dep BH Heating ([Fe/H]<-1.0 Jumping)] Total M_0=2.458e8 Msun | In-situ:57.0% | Accreted_LKH:17.8% | Accreted_GSE_Seq:15.8% | Accreted_Outer:3.6% | Stripped_NSC_firm:5.6%
@@ -172,5 +231,5 @@ MW ultra-low-mass GCs: M<2e4 N=21 (0.594% M_now); M<=3.02e4 N=26 (0.915% M_now)
 EDGE DM-free dwarf-GC box (-7<=M_V, [Fe/H]<=-1.5): N=23/150 (15.3% N, 3.6% M_now)
 
 ==============================================================================================
-ALL PC-000839 VERIFICATION CHECKS PASSED in 0.83 s.
+ALL PC-000839 VERIFICATION CHECKS PASSED in 1.71 s.
 ==============================================================================================

@@ -1,6 +1,6 @@
-==============================================================================
+================================================================================
 SECTION 1: EXACT AZIMUTHAL KERNELS, CONE-TO-CYLINDER REDUCTION & EIGENVALUES
-==============================================================================
+================================================================================
 Closed-form K0_cyl(s)>0, K1_cyl(s)<0 verified vs quadrature: max_err = 2.22e-16
 Exact elementary antiderivatives F0_cyl, F1_cyl verified:    max_err = 9.10e-15
   Cylinder eigenvalue m=0: numerical=+1.000000000000, exact -1/(4m^2-1)=+1.000000000000
@@ -22,83 +22,158 @@ Cone exact re-interception lam0 = 1 - sin^3(th), lam1, and radial log-drift:
   th=45.0 deg: a_inf=  4.00, lam0=0.6464466094 (err=4.4e-16), lam1=-0.24992032, mu_xi=0.488036, <N>=   2.83, <ln(r_esc/r_in)>=  1.38 (r_esc/r_in~3.98e+00)
   th=60.0 deg: a_inf=  2.67, lam0=0.3504809472 (err=0.0e+00), lam1=-0.14000959, mu_xi=0.346782, <N>=   1.54, <ln(r_esc/r_in)>=  0.53 (r_esc/r_in~1.71e+00)
 
-==============================================================================
-SECTION 2: CYLINDER DIFFUSION ASYMPTOTICS & EXACT FREDHOLM HIDING FRACTIONS
-==============================================================================
+================================================================================
+SECTION 2: CYLINDER DIFFUSION & EXACT FREDHOLM TRUNCATED BICONES (0 TO 30 DEG)
+================================================================================
 Exact analytical cylinder peak: alpha* = h*tan(i_pk) = 1.21661761, c0 = a_pk/h -> 0.41449051
-  h=  2.0: E=1.00025, a_pk=  3.05, a_rpk/h=1.02713, alpha*=1.0452, maxPF_dip=0.1327, Hid_dip(<5%,<10%)=(29.7%,66.7%), Hid_m1(<10%)= 0.0%
-  h=  5.0: E=1.00005, a_pk=  4.54, a_rpk/h=0.72843, alpha*=1.1830, maxPF_dip=0.0374, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=86.9%
-  h= 10.0: E=1.00003, a_pk=  6.70, a_rpk/h=0.59103, alpha*=1.2198, maxPF_dip=0.0121, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=96.2%
-  h= 20.0: E=1.00002, a_pk= 10.82, a_rpk/h=0.51166, alpha*=1.2144, maxPF_dip=0.0035, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=99.3%
-  h= 50.0: E=1.00001, a_pk= 22.87, a_rpk/h=0.45736, alpha*=1.2130, maxPF_dip=0.0006, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=100.0%
-  h=100.0: E=0.99997, a_pk= 43.47, a_rpk/h=0.43474, alpha*=1.2394, maxPF_dip=0.0002, Hid_dip(<5%,<10%)=(100.0%,100.0%), Hid_m1(<10%)=100.0%
-  Verified linear slope (h=50->100): 0.41213 vs exact c0 = 0.41449
 
-==============================================================================
-SECTION 3: CHANDRASEKHAR H-FUNCTION & HARD-BAND COMPTON-RECOIL CEILINGS
-==============================================================================
+2A. Cylinder limit (theta_f = 0 deg) scaling vs King (2009) quadratic 2*h^2:
+  h=  2.0: E=0.99992, a_pk=  3.05 (King 2h^2=       8), a_rpk/h=1.02712, alpha*=1.0423, maxPF_dip=0.1328, Hid(<5%,<10%)=(29.7%,66.2%)
+  h=  5.0: E=1.00008, a_pk=  4.55 (King 2h^2=      50), a_rpk/h=0.72844, alpha*=1.1886, maxPF_dip=0.0374, Hid(<5%,<10%)=(100.0%,100.0%)
+  h= 10.0: E=1.00003, a_pk=  6.70 (King 2h^2=     200), a_rpk/h=0.59107, alpha*=1.2127, maxPF_dip=0.0121, Hid(<5%,<10%)=(100.0%,100.0%)
+  h= 20.0: E=0.99999, a_pk= 10.79 (King 2h^2=     800), a_rpk/h=0.51175, alpha*=1.2206, maxPF_dip=0.0035, Hid(<5%,<10%)=(100.0%,100.0%)
+  h= 30.0: E=0.99999, a_pk= 14.88 (King 2h^2=    1800), a_rpk/h=0.48278, alpha*=1.2186, maxPF_dip=0.0017, Hid(<5%,<10%)=(100.0%,100.0%)
+  h= 50.0: E=1.00000, a_pk= 22.89 (King 2h^2=    5000), a_rpk/h=0.45789, alpha*=1.2289, maxPF_dip=0.0006, Hid(<5%,<10%)=(100.0%,100.0%)
+  h=100.0: E=1.00003, a_pk= 43.71 (King 2h^2=   20000), a_rpk/h=0.43711, alpha*=1.2211, maxPF_dip=0.0002, Hid(<5%,<10%)=(100.0%,100.0%)
+  h=240.0: E=1.00002, a_pk=100.61 (King 2h^2=  115200), a_rpk/h=0.41921, alpha*=1.2429, maxPF_dip=0.0000, Hid(<5%,<10%)=(100.0%,100.0%)
+  Verified cylinder linear slope (h=50->100): 0.41633 vs exact c0 = 0.41449
+
+2B. Unit-albedo truncated bicones R(z) = 1 + |z|tan(th) (exact continuum Fredholm, N=300):
+  --- H/R_in = 10 ---
+    th= 0.00d (Rout/Rin= 1.00): E=1.00002, <N>=  54.7, a_pk= 6.70 (@i= 5.70d), a(0)= 1.00, maxPF=0.0121, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 1.00d (Rout/Rin= 1.17): E=1.00003, <N>=  42.4, a_pk= 6.54 (@i= 6.69d), a(0)= 2.48, maxPF=0.0144, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 5.00d (Rout/Rin= 1.87): E=0.99995, <N>=  20.4, a_pk= 5.90 (@i=10.58d), a(0)= 4.55, maxPF=0.0246, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=10.00d (Rout/Rin= 2.76): E=1.00009, <N>=  11.1, a_pk= 5.23 (@i=15.44d), a(0)= 4.87, maxPF=0.0399, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=20.00d (Rout/Rin= 4.64): E=0.99977, <N>=   5.0, a_pk= 4.40 (@i= 0.00d), a(0)= 4.40, maxPF=0.0800, Hid(<5%,<10%)=(73.8%,100.0%)
+    th=30.00d (Rout/Rin= 6.77): E=0.99967, <N>=   2.8, a_pk= 3.76 (@i= 0.00d), a(0)= 3.76, maxPF=0.1357, Hid(<5%,<10%)=(29.9%,85.4%)
+  --- H/R_in = 30 ---
+    th= 0.00d (Rout/Rin= 1.00): E=1.00001, <N>= 396.3, a_pk=14.88 (@i= 1.91d), a(0)= 1.01, maxPF=0.0017, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 1.00d (Rout/Rin= 1.52): E=1.00001, <N>= 200.7, a_pk=13.57 (@i= 2.91d), a(0)= 8.01, maxPF=0.0027, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 5.00d (Rout/Rin= 3.62): E=1.00000, <N>=  50.7, a_pk=10.27 (@i= 6.87d), a(0)= 9.83, maxPF=0.0081, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=10.00d (Rout/Rin= 6.29): E=1.00009, <N>=  21.1, a_pk= 8.32 (@i= 0.00d), a(0)= 8.32, maxPF=0.0179, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=20.00d (Rout/Rin=11.92): E=0.99995, <N>=   7.5, a_pk= 6.10 (@i= 0.00d), a(0)= 6.10, maxPF=0.0478, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=30.00d (Rout/Rin=18.32): E=1.00022, <N>=   3.7, a_pk= 4.66 (@i= 0.00d), a(0)= 4.66, maxPF=0.0942, Hid(<5%,<10%)=(55.5%,100.0%)
+  --- H/R_in = 100 ---
+    th= 0.00d (Rout/Rin= 1.00): E=1.00001, <N>=3963.2, a_pk=43.67 (@i= 0.70d), a(0)= 1.12, maxPF=0.0002, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 0.25d (Rout/Rin= 1.44): E=1.00002, <N>=2185.2, a_pk=39.15 (@i= 0.94d), a(0)=20.07, maxPF=0.0003, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 0.50d (Rout/Rin= 1.87): E=1.00000, <N>=1420.6, a_pk=35.76 (@i= 1.06d), a(0)=25.79, maxPF=0.0003, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 1.00d (Rout/Rin= 2.75): E=1.00002, <N>= 765.8, a_pk=31.37 (@i= 1.57d), a(0)=27.73, maxPF=0.0006, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 2.00d (Rout/Rin= 4.49): E=0.99999, <N>= 346.1, a_pk=25.69 (@i= 2.55d), a(0)=25.16, maxPF=0.0011, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 3.00d (Rout/Rin= 6.24): E=1.00000, <N>= 203.2, a_pk=22.27 (@i= 0.00d), a(0)=22.27, maxPF=0.0019, Hid(<5%,<10%)=(100.0%,100.0%)
+    th= 5.00d (Rout/Rin= 9.75): E=0.99999, <N>=  98.1, a_pk=18.11 (@i= 0.00d), a(0)=18.11, maxPF=0.0037, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=10.00d (Rout/Rin=18.63): E=0.99999, <N>=  33.4, a_pk=12.59 (@i= 0.00d), a(0)=12.59, maxPF=0.0105, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=15.00d (Rout/Rin=27.79): E=0.99996, <N>=  16.8, a_pk= 9.71 (@i= 0.00d), a(0)= 9.71, maxPF=0.0205, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=20.00d (Rout/Rin=37.40): E=0.99985, <N>=  10.0, a_pk= 7.84 (@i= 0.00d), a(0)= 7.84, maxPF=0.0341, Hid(<5%,<10%)=(100.0%,100.0%)
+    th=30.00d (Rout/Rin=58.74): E=1.00019, <N>=   4.5, a_pk= 5.47 (@i= 0.00d), a(0)= 5.47, maxPF=0.0745, Hid(<5%,<10%)=(83.3%,100.0%)
+  Grid convergence (th=1 deg, H=100): N=200 a_pk=31.30 vs N=400 a_pk=31.40
+
+2C. Finite-albedo collapse of narrow near-cylinders at H/R_in = 100 (Fredholm, N=250):
+  th= 0.0d: w=1.00:43.61 | w=0.99: 2.07 | w=0.98: 1.53 | w=0.95: 1.21 | w=0.90: 1.10
+  th= 0.5d: w=1.00:35.71 | w=0.99: 3.36 | w=0.98: 2.17 | w=0.95: 1.45 | w=0.90: 1.21
+  th= 1.0d: w=1.00:31.35 | w=0.99: 4.72 | w=0.98: 2.86 | w=0.95: 1.71 | w=0.90: 1.33
+  th= 2.0d: w=1.00:25.68 | w=0.99: 7.19 | w=0.98: 4.32 | w=0.95: 2.32 | w=0.90: 1.63
+  th= 5.0d: w=1.00:18.10 | w=0.99:10.78 | w=0.98: 7.59 | w=0.95: 4.11 | w=0.90: 2.54
+  th=10.0d: w=1.00:12.59 | w=0.99:10.26 | w=0.98: 8.62 | w=0.95: 5.76 | w=0.90: 3.73
+  th=15.0d: w=1.00: 9.71 | w=0.99: 8.69 | w=0.98: 7.85 | w=0.95: 6.03 | w=0.90: 4.32
+  th=20.0d: w=1.00: 7.84 | w=0.99: 7.31 | w=0.98: 6.84 | w=0.95: 5.71 | w=0.90: 4.43
+  th=30.0d: w=1.00: 5.47 | w=0.99: 5.28 | w=0.98: 5.10 | w=0.95: 4.62 | w=0.90: 3.97
+
+================================================================================
+SECTION 3: CHANDRASEKHAR H-FUNCTION & STATIC-WALL COMPTON-RECOIL ASYMPTOTICS
+================================================================================
 Chandrasekhar H(mu;1): alpha_0 = 2.00000000000000, alpha_1 = 1.15470053837925 (exact 2/sqrt(3), err=2.00e-15)
 Hemispherical albedo slope at 1-varpi=1e-8: 2.30911693 (exact 4/sqrt(3) = 2.30940108)
+  Constant albedo omega=0.99: exact max a_refl = 22.6474 at th_opt =  9.88 deg
   Constant albedo omega=0.98: exact max a_refl = 14.1707 at th_opt = 12.53 deg
   Constant albedo omega=0.95: exact max a_refl =  7.5353 at th_opt = 17.30 deg
   Constant albedo omega=0.90: exact max a_refl =  4.5789 at th_opt = 22.43 deg
-Single-scatter ceiling constant:       u* = 0.76268856, C_1sc = 1.27841610
-Semi-infinite Thomson ceiling constant: y* = 0.50073293, C_Th  = 0.69833717
+Single-scatter ceiling constant (static wall):       u* = 0.76268856, C_1sc = 1.27841610
+Semi-infinite Thomson asymptotic constant (static):  y* = 0.50073293, C_Th  = 0.69833717
 
-Warm-wall Kompaneets Compton ceilings (E > 10 keV):
+Static-wall Kompaneets Compton asymptotics (E > 10 keV):
   E0=inf -> E>10 keV: kTe=0.0:(N=51.1, a_Th=2.59, a_1sc=17.60) | kTe=0.3:(N=54.4, a_Th=2.65, a_1sc=18.36) | kTe=1.0:(N=65.3, a_Th=2.81, a_1sc=20.72)
+  E0= 50 -> E>10 keV: kTe=0.0:(N=40.9, a_Th=2.41, a_1sc=15.17) | kTe=0.3:(N=44.1, a_Th=2.47, a_1sc=15.96) | kTe=1.0:(N=54.6, a_Th=2.65, a_1sc=18.40)
   E0= 30 -> E>10 keV: kTe=0.0:(N=34.1, a_Th=2.26, a_1sc=13.43) | kTe=0.3:(N=37.1, a_Th=2.33, a_1sc=14.21) | kTe=1.0:(N=47.0, a_Th=2.52, a_1sc=16.64)
   E0= 20 -> E>10 keV: kTe=0.0:(N=25.5, a_Th=2.06, a_1sc=11.09) | kTe=0.3:(N=28.1, a_Th=2.12, a_1sc=11.81) | kTe=1.0:(N=36.8, a_Th=2.32, a_1sc=14.13)
 
-==============================================================================
+Energy-band dependence of static-wall Thomson asymptotics (kTe=0.0):
+  E>10.0 keV: E0=20 (N= 25.5, a_Th=2.06) | E0=inf (N= 51.1, a_Th=2.59)
+  E> 5.0 keV: E0=20 (N= 76.6, a_Th=2.97) | E0=inf (N=102.2, a_Th=3.26)
+  E> 3.0 keV: E0=20 (N=144.8, a_Th=3.67) | E0=inf (N=170.3, a_Th=3.87)
+  E> 2.0 keV: E0=20 (N=229.9, a_Th=4.28) | E0=inf (N=255.5, a_Th=4.43)
+
+================================================================================
 SECTION 4: INDEPENDENT 3D MONTE CARLO CROSS-CHECKS (FIXED SEEDS)
-==============================================================================
+================================================================================
 4A. Infinite Lambertian cone MC (150k photons) vs exact analytical Theorem 1 & 2:
   th=30.0 deg: <N> MC=  8.01 (Ana=  8.00) | a(0) MC= 7.92 (Ana= 8.00) | PF_rim MC=-0.1046 (Ana=-0.0916)
   th=20.0 deg: <N> MC= 25.02 (Ana= 24.99) | a(0) MC=17.31 (Ana=17.10) | PF_rim MC=-0.0174 (Ana=-0.0291)
   th=15.0 deg: <N> MC= 57.75 (Ana= 57.68) | a(0) MC=29.81 (Ana=29.86) | PF_rim MC=-0.0073 (Ana=-0.0126)
 
-4B. Semi-infinite Thomson/Rayleigh + cold Compton recoil (E0=20 -> E>10 keV) MC vs Analytical:
-  th=45.0 deg: Thom(b=0)=1.79 (Ana_Th=2.01), Thom(b=0.2)=1.97, 1sc_MC= 3.70 (Ana_1sc= 4.00)
-  th=30.0 deg: Thom(b=0)=1.65 (Ana_Th=1.97), Thom(b=0.2)=2.11, 1sc_MC= 7.39 (Ana_1sc= 7.74)
-  th=20.0 deg: Thom(b=0)=1.29 (Ana_Th=1.57), Thom(b=0.2)=2.27, 1sc_MC= 8.88 (Ana_1sc=11.07)
-  th=15.0 deg: Thom(b=0)=1.19 (Ana_Th=1.24), Thom(b=0.2)=1.97, 1sc_MC= 8.06 (Ana_1sc=10.76)
-  th=10.0 deg: Thom(b=0)=0.99 (Ana_Th=0.85), Thom(b=0.2)=1.56, 1sc_MC= 5.44 (Ana_1sc= 8.33)
+4B. Converged 3D Semi-Infinite Thomson/Rayleigh + Cold Compton Recoil MC (150k photons, E0=20->10 keV):
+    Comparing static wall (beta_w=0) vs moving outflows (beta_w=0.2, 0.3) and horizontal vs isotropic injection:
+  th=15.0d: Ana_stat=1.24 | MC(b=0)=1.08+/-0.05 | MC(b=0.2)=1.91+/-0.06 [E>5:3.13] | MC(b=0.3)=2.41+/-0.07
+  th=20.0d: Ana_stat=1.57 | MC(b=0)=1.38+/-0.04 | MC(b=0.2)=2.11+/-0.05 [E>5:3.49] | MC(b=0.3)=2.85+/-0.06
+  th=25.0d: Ana_stat=1.82 | MC(b=0)=1.56+/-0.03 | MC(b=0.2)=2.28+/-0.04 [E>5:3.56] | MC(b=0.3)=2.65+/-0.04
+  th=30.0d: Ana_stat=1.97 | MC(b=0)=1.73+/-0.03 | MC(b=0.2)=2.24+/-0.03 [E>5:3.53] | MC(b=0.3)=2.72+/-0.04
+  th=35.0d: Ana_stat=2.05 | MC(b=0)=1.86+/-0.03 | MC(b=0.2)=2.19+/-0.03 [E>5:3.30] | MC(b=0.3)=2.53+/-0.03
+  th=40.0d: Ana_stat=2.05 | MC(b=0)=1.88+/-0.02 | MC(b=0.2)=2.06+/-0.02 [E>5:3.04] | MC(b=0.3)=2.34+/-0.03
+  th=45.0d: Ana_stat=2.01 | MC(b=0)=1.80+/-0.02 | MC(b=0.2)=2.01+/-0.02 [E>5:2.85] | MC(b=0.3)=2.17+/-0.02
+  Peak E0=20->10 keV: Static-wall Ana=2.06, MC(b=0)=1.88 (<Ana), MC(b=0.2)=2.28 (>Ana!), MC(b=0.3)=2.85 (>Ana!)
+  Isotropic central-source injection (E0=20->10 keV, 150k photons):
+    th=20.0d: MC_iso(b=0)=1.45+/-0.04, MC_iso(b=0.2)=2.18+/-0.05, MC_iso(b=0.3)=2.55+/-0.05
+    th=25.0d: MC_iso(b=0)=1.66+/-0.03, MC_iso(b=0.2)=2.19+/-0.04, MC_iso(b=0.3)=2.55+/-0.04
+    th=30.0d: MC_iso(b=0)=1.66+/-0.03, MC_iso(b=0.2)=2.07+/-0.03, MC_iso(b=0.3)=2.36+/-0.03
+  Higher initial energy E0=50->10 keV (horizontal, 150k photons; static-wall Ana_max=2.41):
+    th=25.0d: MC(b=0)=2.07+/-0.04, MC(b=0.2)=2.93+/-0.05
+    th=30.0d: MC(b=0)=2.12+/-0.03, MC(b=0.2)=2.92+/-0.04
+    th=35.0d: MC(b=0)=2.21+/-0.03, MC(b=0.2)=2.78+/-0.03
+  Single-scatter minimum-recoil (n_sub=1, E0=20->10 keV, 60k photons) cross-check:
+    th=45.0d: 1sc_MC= 4.05+/-0.05 (Ana_1sc= 4.00)
+    th=30.0d: 1sc_MC= 7.12+/-0.09 (Ana_1sc= 7.74)
+    th=20.0d: 1sc_MC= 8.57+/-0.15 (Ana_1sc=11.07)
+    th=15.0d: 1sc_MC= 7.98+/-0.20 (Ana_1sc=10.76)
 
-4C. Finite truncated biconical funnel R(z) = 1 + |z|tan(th), z in [-H, H] (equal-dmu bins, 150k photons):
-  th=   5 deg, H/Rin= 30: E=1.0000, a_pk= 9.91, <N>= 50.5, sig(t)/H=3.94, maxPF_dip=0.0308, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.241,0.124)
-  th=   5 deg, H/Rin=100: E=1.0000, a_pk=17.94, <N>= 98.4, sig(t)/H=3.50, maxPF_dip=0.0213, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.286,0.167)
-  th=  10 deg, H/Rin= 10: E=1.0000, a_pk= 5.15, <N>= 11.2, sig(t)/H=2.35, maxPF_dip=0.0578, Hid(<5%,<10%)=(92.3%,100.0%), |H0(1,2)|=(0.411,0.244)
-  th=  10 deg, H/Rin= 30: E=1.0000, a_pk= 8.54, <N>= 21.1, sig(t)/H=2.03, maxPF_dip=0.0208, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.473,0.294)
-  th=  10 deg, H/Rin=100: E=1.0000, a_pk=12.48, <N>= 33.4, sig(t)/H=1.73, maxPF_dip=0.0266, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.577,0.390)
-  th=  15 deg, H/Rin= 30: E=1.0000, a_pk= 7.06, <N>= 11.8, sig(t)/H=1.37, maxPF_dip=0.0337, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.642,0.447)
-  th=  20 deg, H/Rin= 10: E=1.0000, a_pk= 4.44, <N>=  5.0, sig(t)/H=1.29, maxPF_dip=0.0925, Hid(<5%,<10%)=(71.0%,100.0%), |H0(1,2)|=(0.667,0.471)
-  th=  20 deg, H/Rin= 30: E=1.0000, a_pk= 6.18, <N>=  7.5, sig(t)/H=1.02, maxPF_dip=0.0472, Hid(<5%,<10%)=(100.0%,100.0%), |H0(1,2)|=(0.752,0.573)
-  th=  30 deg, H/Rin= 10: E=1.0000, a_pk= 3.87, <N>=  2.8, sig(t)/H=0.84, maxPF_dip=0.1426, Hid(<5%,<10%)=(31.7%,85.4%), |H0(1,2)|=(0.807,0.646)
-  th=  30 deg, H/Rin= 30: E=1.0000, a_pk= 4.77, <N>=  3.7, sig(t)/H=0.66, maxPF_dip=0.0865, Hid(<5%,<10%)=(50.0%,100.0%), |H0(1,2)|=(0.873,0.745)
+4C. Finite truncated bicone 3D MC bin-resolution convergence & light-travel-time smearing (200k photons):
+  th= 1.0d, H=100: Fredholm[a_pk=31.37, <N>=765.8] | MC[<N>=766.7; 200b=14.67, 2000b=29.41+/-0.54, 5000b=30.32+/-0.87] | sig(t)/H=15.87, |H0(1,2)|=(0.043,0.024)
+  th= 2.0d, H=100: Fredholm[a_pk=25.69, <N>=346.1] | MC[<N>=346.5; 200b=16.59, 2000b=24.61+/-0.50, 5000b=26.45+/-0.81] | sig(t)/H= 8.58, |H0(1,2)|=(0.081,0.042)
+  th= 5.0d, H=100: Fredholm[a_pk=18.11, <N>= 98.1] | MC[<N>= 98.2; 200b=18.03, 2000b=18.84+/-0.43, 5000b=19.25+/-0.69] | sig(t)/H= 3.49, |H0(1,2)|=(0.304,0.171)
+  th=10.0d, H=100: Fredholm[a_pk=12.59, <N>= 33.4] | MC[<N>= 33.4; 200b=12.76, 2000b=13.64+/-0.37, 5000b=13.90+/-0.59] | sig(t)/H= 1.71, |H0(1,2)|=(0.585,0.404)
+  th= 5.0d, H= 30: Fredholm[a_pk=10.27, <N>= 50.7] | MC[<N>= 50.6; 200b= 9.98, 2000b=10.42+/-0.32, 5000b=10.80+/-0.52] | sig(t)/H= 3.89, |H0(1,2)|=(0.245,0.123)
+  th=10.0d, H= 30: Fredholm[a_pk= 8.32, <N>= 21.1] | MC[<N>= 21.1; 200b= 8.37, 2000b= 9.10+/-0.30, 5000b= 9.57+/-0.49] | sig(t)/H= 2.06, |H0(1,2)|=(0.479,0.298)
+  th=20.0d, H= 30: Fredholm[a_pk= 6.10, <N>=  7.5] | MC[<N>=  7.4; 200b= 6.13, 2000b= 6.50+/-0.25, 5000b= 7.12+/-0.42] | sig(t)/H= 1.02, |H0(1,2)|=(0.754,0.576)
+  th=20.0d, H= 10: Fredholm[a_pk= 4.40, <N>=  5.0] | MC[<N>=  5.0; 200b= 4.41, 2000b= 4.96+/-0.22, 5000b= 5.15+/-0.36] | sig(t)/H= 1.28, |H0(1,2)|=(0.665,0.470)
+  th=30.0d, H= 10: Fredholm[a_pk= 3.76, <N>=  2.8] | MC[<N>=  2.8; 200b= 3.83, 2000b= 4.24+/-0.21, 5000b= 4.58+/-0.34] | sig(t)/H= 0.84, |H0(1,2)|=(0.809,0.645)
 
-==============================================================================
-SECTION 5: PULX CATALOG BOUNDS, M82 X-2 ORBITAL DECAY & HLX/IMBH CEILINGS
-==============================================================================
-5A. Universal PF upper bounds at King-Lasota beaming a = 10, 20, 50, 100:
+================================================================================
+SECTION 5: PULX EXCLUSION AUDIT, M82 X-2 ORBITAL DECAY & MODEL-DEPENDENT HLXs
+================================================================================
+5A. Universal PF upper bounds at beaming a = 10, 20, 50, 100:
   a= 10.0: PF_refl<=6.72% | PF_sin(pk=2)<=17.10%, (pk=4)<=27.56% | PF_pp(pk=2)<=19.52%, (pk=4)<=36.08% | PF_vent(pk=2)<=11.80% | PF_mis_comb(pk=2)<=26.53%, (pk=4)<=46.28%
   a= 20.0: PF_refl<=2.37% | PF_sin(pk=2)<=7.43%, (pk=4)<=12.50% | PF_pp(pk=2)<=7.89%, (pk=4)<=14.06% | PF_vent(pk=2)<=5.41% | PF_mis_comb(pk=2)<=12.38%, (pk=4)<=22.40%
   a= 50.0: PF_refl<=0.60% | PF_sin(pk=2)<=2.61%, (pk=4)<=4.61% | PF_pp(pk=2)<=2.67%, (pk=4)<=4.82% | PF_vent(pk=2)<=2.06% | PF_mis_comb(pk=2)<=4.61%, (pk=4)<=8.62%
   a=100.0: PF_refl<=0.21% | PF_sin(pk=2)<=1.21%, (pk=4)<=2.21% | PF_pp(pk=2)<=1.23%, (pk=4)<=2.26% | PF_vent(pk=2)<=1.02% | PF_mis_comb(pk=2)<=2.22%, (pk=4)<=4.22%
 
-5B. Quantitative bounds on all 6 confirmed extragalactic PULXs:
-  M82 X-2             (PF= 20%, a_KL= 20): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=7.59e+38, B_min(M15)=2.81e+12 G
-  NGC 5907 ULX-1 (lo) (PF= 10%, a_KL=100): a_max[refl= 7.71, sin2=15.56, sin4=24.47, vent2=11.52, mis_comb4=43.32] | L_int>=4.09e+39, B_min(M15)=2.65e+13 G
-  NGC 5907 ULX-1 (hi) (PF= 20%, a_KL=100): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=7.59e+39, B_min(M15)=6.05e+13 G
-  NGC 7793 P13 (lo)   (PF= 20%, a_KL= 20): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=7.59e+38, B_min(M15)=2.81e+12 G
-  NGC 7793 P13 (hi)   (PF= 25%, a_KL= 20): a_max[refl= 4.31, sin2= 7.41, sin4=10.86, vent2= 5.56, mis_comb4=18.01] | L_int>=9.20e+38, B_min(M15)=3.63e+12 G
-  NGC 300 ULX-1 (lo)  (PF= 50%, a_KL= 20): a_max[refl= 2.87, sin2= 4.48, sin4= 6.19, vent2= 3.60, mis_comb4= 9.28] | L_int>=7.59e+38, B_min(M15)=2.81e+12 G
-  NGC 300 ULX-1 (hi)  (PF= 80%, a_KL= 20): a_max[refl= 2.23, sin2= 3.36, sin4= 4.50, vent2= 2.89, mis_comb4= 5.83] | L_int>=1.04e+39, B_min(M15)=4.29e+12 G
-  M51 ULX-7 (lo)      (PF= 12%, a_KL= 15): a_max[refl= 6.86, sin2=13.36, sin4=20.75, vent2= 9.86, mis_comb4=36.35] | L_int>=3.37e+38, B_min(M15)=0.00e+00 G
-  M51 ULX-7 (hi)      (PF= 20%, a_KL= 15): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, vent2= 6.55, mis_comb4=22.28] | L_int>=5.31e+38, B_min(M15)=1.74e+12 G
-  NGC 1313 X-2        (PF=  5%, a_KL= 15): a_max[refl=12.16, sin2=28.14, sin4=46.37, vent2=21.51, mis_comb4=84.74] | L_int>=1.29e+38, B_min(M15)=0.00e+00 G
+5B. Complete exclusion audit for all 6 confirmed extragalactic PULXs:
+    Benchmarks: a_KL (KL20/M+21 ref), KL20 (exact 1/b Table 1), KLM23 (exact 1/b Table 2).
+    Flags [sin2/sin4/mc2/mc4] indicate whether a_max < a_KL (Y=excluded, N=NOT excluded):
+  NGC 5907 ULX-1 (lo 10%)    (PF=10%, aKL=100, KL20=111.1, KLM23=100.0): a_max[refl= 7.71, sin2=15.56, sin4=24.47, mc2=24.34, mc4=43.32] | Excl[Y/Y/Y/Y] | L_int(mc4)>=2.31e+39, B_min(M15)=1.24e+13 G
+  NGC 5907 ULX-1 (<2.5k 12%) (PF=12%, aKL=100, KL20=111.1, KLM23=100.0): a_max[refl= 6.86, sin2=13.36, sin4=20.75, mc2=20.58, mc4=36.35] | Excl[Y/Y/Y/Y] | L_int(mc4)>=2.75e+39, B_min(M15)=1.56e+13 G
+  NGC 5907 ULX-1 (>7k 20%)   (PF=20%, aKL=100, KL20=111.1, KLM23=100.0): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, mc2=12.92, mc4=22.28] | Excl[Y/Y/Y/Y] | L_int(mc4)>=4.49e+39, B_min(M15)=3.00e+13 G
+  NGC 300 ULX-1 (lo 50%)     (PF=50%, aKL= 20, KL20= 20.0, KLM23=  7.7): a_max[refl= 2.87, sin2= 4.48, sin4= 6.19, mc2= 5.62, mc4= 9.28] | Excl[Y/Y/Y/Y] | L_int(mc4)>=5.06e+38 (L_int<2e39)
+  NGC 300 ULX-1 (3-20k 72%)  (PF=72%, aKL= 20, KL20= 20.0, KLM23=  7.7): a_max[refl= 2.35, sin2= 3.57, sin4= 4.80, mc2= 3.97, mc4= 6.49] | Excl[Y/Y/Y/Y] | L_int(mc4)>=7.24e+38 (L_int<2e39)
+  NGC 300 ULX-1 (hi 80%)     (PF=80%, aKL= 20, KL20= 20.0, KLM23=  7.7): a_max[refl= 2.23, sin2= 3.36, sin4= 4.50, mc2= 3.56, mc4= 5.83] | Excl[Y/Y/Y/Y] | L_int(mc4)>=8.06e+38 (L_int<2e39)
+  NGC 7793 P13 (lo 20%)      (PF=20%, aKL= 20, KL20= 20.0, KLM23=  8.3): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, mc2=12.92, mc4=22.28] | Excl[Y/Y/Y/N] | L_int(mc4)>=4.49e+38 (L_int<2e39)
+  NGC 7793 P13 (hi 25%)      (PF=25%, aKL= 20, KL20= 20.0, KLM23=  8.3): a_max[refl= 4.31, sin2= 7.41, sin4=10.86, mc2=10.55, mc4=18.01] | Excl[Y/Y/Y/Y] | L_int(mc4)>=5.55e+38 (L_int<2e39)
+  NGC 7793 P13 (10-20k 30%)  (PF=30%, aKL= 20, KL20= 20.0, KLM23=  8.3): a_max[refl= 3.86, sin2= 6.45, sin4= 9.31, mc2= 8.95, mc4=15.13] | Excl[Y/Y/Y/Y] | L_int(mc4)>=6.61e+38 (L_int<2e39)
+  M82 X-2 (3-30k 13%)        (PF=13%, aKL= 20, KL20= 16.7, KLM23= 33.3): a_max[refl= 6.51, sin2=12.50, sin4=19.31, mc2=19.13, mc4=33.66] | Excl[Y/Y/Y/N] | L_int(mc4)>=2.97e+38 (L_int<2e39)
+  M82 X-2 (ref 20%)          (PF=20%, aKL= 20, KL20= 16.7, KLM23= 33.3): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, mc2=12.92, mc4=22.28] | Excl[Y/Y/Y/N] | L_int(mc4)>=4.49e+38 (L_int<2e39)
+  M82 X-2 (10-30k max 23%)   (PF=23%, aKL= 20, KL20= 16.7, KLM23= 33.3): a_max[refl= 4.54, sin2= 7.91, sin4=11.67, mc2=11.38, mc4=19.50] | Excl[Y/Y/Y/Y] | L_int(mc4)>=5.13e+38 (L_int<2e39)
+  M51 ULX-7 (lo 12%)         (PF=12%, aKL= 15, KL20= 11.1, KLM23= 11.1): a_max[refl= 6.86, sin2=13.36, sin4=20.75, mc2=20.58, mc4=36.35] | Excl[Y/N/N/N] | L_int(mc4)>=1.93e+38 (L_int<2e39)
+  M51 ULX-7 (hi 20%)         (PF=20%, aKL= 15, KL20= 11.1, KLM23= 11.1): a_max[refl= 4.95, sin2= 8.83, sin4=13.17, mc2=12.92, mc4=22.28] | Excl[Y/Y/Y/N] | L_int(mc4)>=3.14e+38 (L_int<2e39)
+  NGC 1313 X-2 (0.3-10k 5%)  (PF= 5%, aKL= 15, KL20=  ---, KLM23= 33.3): a_max[refl=12.16, sin2=28.14, sin4=46.37, mc2=46.32, mc4=84.74] | Excl[N/N/N/N] | L_int(mc4)>=7.08e+37 (L_int<2e39)
 
-5C. M82 X-2 orbital decay (Bachetti+2022) exact mass-transfer consistency:
+5C. M82 X-2 orbital decay (Bachetti+2022, arXiv:2112.00339; caveat King & Lasota 2021, arXiv:2112.03779):
   M2= 5.2 Msun, cons (b=1)    : Mdot=5.24e-06 Msun/yr (262.0 Mdot_Edd) => King a= 940.2, L_app_KL=1.11e+42 erg/s, PF_refl<=0.0074%
   M2= 5.2 Msun, iso-reem (b=0): Mdot=6.50e-06 Msun/yr (324.8 Mdot_Edd) => King a=1445.5, L_app_KL=1.77e+42 erg/s, PF_refl<=0.0039%
   M2= 8.0 Msun, cons (b=1)    : Mdot=4.64e-06 Msun/yr (232.1 Mdot_Edd) => King a= 737.7, L_app_KL=8.56e+41 erg/s, PF_refl<=0.0106%
@@ -106,16 +181,33 @@ SECTION 5: PULX CATALOG BOUNDS, M82 X-2 ORBITAL DECAY & HLX/IMBH CEILINGS
   M2=10.0 Msun, cons (b=1)    : Mdot=4.45e-06 Msun/yr (222.6 Mdot_Edd) => King a= 678.9, L_app_KL=7.83e+41 erg/s, PF_refl<=0.0120%
   M2=10.0 Msun, iso-reem (b=0): Mdot=4.92e-06 Msun/yr (246.0 Mdot_Edd) => King a= 829.2, L_app_KL=9.71e+41 erg/s, PF_refl<=0.0089%
 
-5D. Hard-band (>10 keV, kTe=0.3 keV) funnel-beamed luminosity ceilings by mass (mdot_0=100):
-  Total hard-band caps (1 + a_refl): Thom(20->10)=3.12, Thom(inf->10)=3.65, 1sc(20->10)=12.81, 1sc(inf->10)=19.36
-  M=   1.4 Msun: L_int=1.16e+39 | L_Th(20->10)=3.63e+39, L_Th(inf->10)=4.24e+39 | L_1sc(20->10)=1.49e+40, L_1sc(inf->10)=2.25e+40 | King(b=73/100^2)=1.59e+41
-  M=  10.0 Msun: L_int=8.30e+39 | L_Th(20->10)=2.59e+40, L_Th(inf->10)=3.03e+40 | L_1sc(20->10)=1.06e+41, L_1sc(inf->10)=1.61e+41 | King(b=73/100^2)=1.14e+42
-  M=  20.0 Msun: L_int=1.66e+40 | L_Th(20->10)=5.18e+40, L_Th(inf->10)=6.05e+40 | L_1sc(20->10)=2.13e+41, L_1sc(inf->10)=3.21e+41 | King(b=73/100^2)=2.27e+42
-  M=  50.0 Msun: L_int=4.15e+40 | L_Th(20->10)=1.30e+41, L_Th(inf->10)=1.51e+41 | L_1sc(20->10)=5.31e+41, L_1sc(inf->10)=8.03e+41 | King(b=73/100^2)=5.68e+42
-  M= 100.0 Msun: L_int=8.30e+40 | L_Th(20->10)=2.59e+41, L_Th(inf->10)=3.03e+41 | L_1sc(20->10)=1.06e+42, L_1sc(inf->10)=1.61e+42 | King(b=73/100^2)=1.14e+43
-  M= 400.0 Msun: L_int=3.32e+41 | L_Th(20->10)=1.04e+42, L_Th(inf->10)=1.21e+42 | L_1sc(20->10)=4.25e+42, L_1sc(inf->10)=6.42e+42 | King(b=73/100^2)=4.55e+43
-  M=1000.0 Msun: L_int=8.30e+41 | L_Th(20->10)=2.59e+42, L_Th(inf->10)=3.03e+42 | L_1sc(20->10)=1.06e+43, L_1sc(inf->10)=1.61e+43 | King(b=73/100^2)=1.14e+44
+5D. Model-dependent hard-band (>10 keV) & bolometric HLX luminosity estimates:
+    Assumptions stated explicitly: Shakura-Sunyaev L_int = L_Edd(M)*(1+ln mdot_0),
+    hard-band factor (1 + a_refl) applied to f_hard*L_int (f_hard=1 upper bound vs f_hard=0.3 typical ULX).
+  Total >10 keV factors (1+a_refl): stat_Th(20,inf)=(3.12,3.65), MC_outflow(0.2c/20,0.3c/20,0.2c/50)=(3.28,3.85,3.93), 1sc(20,inf)=(12.81,19.36)
+  (i) Mass sweep at fixed mdot_0 = 100 (f_hard = 1.0 conservative upper envelope on >10 keV):
+    M=   1.4 Msun: L_int=1.16e+39 | stat_Th(inf)=4.24e+39, out(0.2c,50)=4.56e+39, out(0.3c,20)=4.47e+39 | 1sc(inf)=2.25e+40
+    M=  10.0 Msun: L_int=8.30e+39 | stat_Th(inf)=3.03e+40, out(0.2c,50)=3.26e+40, out(0.3c,20)=3.19e+40 | 1sc(inf)=1.61e+41
+    M=  20.0 Msun: L_int=1.66e+40 | stat_Th(inf)=6.05e+40, out(0.2c,50)=6.51e+40, out(0.3c,20)=6.39e+40 | 1sc(inf)=3.21e+41
+    M=  30.0 Msun: L_int=2.49e+40 | stat_Th(inf)=9.08e+40, out(0.2c,50)=9.77e+40, out(0.3c,20)=9.58e+40 | 1sc(inf)=4.82e+41
+    M=  50.0 Msun: L_int=4.15e+40 | stat_Th(inf)=1.51e+41, out(0.2c,50)=1.63e+41, out(0.3c,20)=1.60e+41 | 1sc(inf)=8.03e+41
+    M= 100.0 Msun: L_int=8.30e+40 | stat_Th(inf)=3.03e+41, out(0.2c,50)=3.26e+41, out(0.3c,20)=3.19e+41 | 1sc(inf)=1.61e+42
+    M= 400.0 Msun: L_int=3.32e+41 | stat_Th(inf)=1.21e+42, out(0.2c,50)=1.30e+42, out(0.3c,20)=1.28e+42 | 1sc(inf)=6.42e+42
+    M=1000.0 Msun: L_int=8.30e+41 | stat_Th(inf)=3.03e+42, out(0.2c,50)=3.26e+42, out(0.3c,20)=3.19e+42 | 1sc(inf)=1.61e+43
+  (ii) Sensitivity to mdot_0 = 30..1000 and f_hard = 0.3 vs 1.0 for sBHs (M = 10, 20, 30 Msun):
+    M=  10, mdot=  30: L_int=6.51e+39 | L_hard(f=1,stat/0.2c50)=(2.38e+40,2.56e+40) | L_hard(f=0.3,stat/0.2c50)=(7.13e+39,7.67e+39)
+    M=  10, mdot= 100: L_int=8.30e+39 | L_hard(f=1,stat/0.2c50)=(3.03e+40,3.26e+40) | L_hard(f=0.3,stat/0.2c50)=(9.08e+39,9.77e+39)
+    M=  10, mdot= 300: L_int=9.92e+39 | L_hard(f=1,stat/0.2c50)=(3.62e+40,3.90e+40) | L_hard(f=0.3,stat/0.2c50)=(1.09e+40,1.17e+40)
+    M=  10, mdot=1000: L_int=1.17e+40 | L_hard(f=1,stat/0.2c50)=(4.27e+40,4.60e+40) | L_hard(f=0.3,stat/0.2c50)=(1.28e+40,1.38e+40)
+    M=  20, mdot=  30: L_int=1.30e+40 | L_hard(f=1,stat/0.2c50)=(4.75e+40,5.12e+40) | L_hard(f=0.3,stat/0.2c50)=(1.43e+40,1.53e+40)
+    M=  20, mdot= 100: L_int=1.66e+40 | L_hard(f=1,stat/0.2c50)=(6.05e+40,6.51e+40) | L_hard(f=0.3,stat/0.2c50)=(1.82e+40,1.95e+40)
+    M=  20, mdot= 300: L_int=1.98e+40 | L_hard(f=1,stat/0.2c50)=(7.24e+40,7.79e+40) | L_hard(f=0.3,stat/0.2c50)=(2.17e+40,2.34e+40)
+    M=  20, mdot=1000: L_int=2.34e+40 | L_hard(f=1,stat/0.2c50)=(8.54e+40,9.19e+40) | L_hard(f=0.3,stat/0.2c50)=(2.56e+40,2.76e+40)
+    M=  30, mdot=  30: L_int=1.95e+40 | L_hard(f=1,stat/0.2c50)=(7.13e+40,7.67e+40) | L_hard(f=0.3,stat/0.2c50)=(2.14e+40,2.30e+40)
+    M=  30, mdot= 100: L_int=2.49e+40 | L_hard(f=1,stat/0.2c50)=(9.08e+40,9.77e+40) | L_hard(f=0.3,stat/0.2c50)=(2.72e+40,2.93e+40)
+    M=  30, mdot= 300: L_int=2.98e+40 | L_hard(f=1,stat/0.2c50)=(1.09e+41,1.17e+41) | L_hard(f=0.3,stat/0.2c50)=(3.26e+40,3.51e+40)
+    M=  30, mdot=1000: L_int=3.51e+40 | L_hard(f=1,stat/0.2c50)=(1.28e+41,1.38e+41) | L_hard(f=0.3,stat/0.2c50)=(3.84e+40,4.14e+40)
 
-==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 16.54 s.
-==============================================================================
+================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 127.45 s.
+================================================================================

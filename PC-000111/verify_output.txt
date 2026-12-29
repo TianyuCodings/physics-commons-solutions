@@ -10,9 +10,9 @@ MODULE 0: 2025-2026 OBSERVATIONAL BENCHMARKS & DESI DR2 + CMB CALIBRATION
   DESI DR2 + CMB CPL : chi2 = 7.1155, dchi2 = -8.8218, w0=-0.4244, wa=-1.7204, h=0.6351
 
 ==============================================================================
-MODULE 1 (THEOREM 1): SCALAR+TENSOR KINATION CEILING & MUKHANOV-SASAKI CHECK
+MODULE 1 (THEOREM 1): QI APPLICATION OF ERONCEL ET AL. (2501.17226) & PALATINI k=4
 ==============================================================================
-  1A(i). Exact Bunch-Davies Mukhanov-Sasaki vs Slow-Roll P_R(k) (Starobinsky):
+  1A(i). Bunch-Davies Mukhanov-Sasaki vs Slow-Roll P_R(k) (Starobinsky):
     Nk=50.0: MS/SR = 1.02875 (Stewart-Lyth NLO = 1.02795)
     Nk=20.0: MS/SR = 1.07165 (Stewart-Lyth NLO = 1.06674)
     Nk=10.0: MS/SR = 1.14415 (Stewart-Lyth NLO = 1.12564)
@@ -20,11 +20,11 @@ MODULE 1 (THEOREM 1): SCALAR+TENSOR KINATION CEILING & MUKHANOV-SASAKI CHECK
     Nk= 3.0: MS/SR = 1.50340 (Stewart-Lyth NLO = 1.34372)
     Nk= 2.0: MS/SR = 1.79200 (Stewart-Lyth NLO = 1.46374)
 
-  1A(ii). Exact End-to-End Bunch-Davies QFT Evolution Across Smooth Inflation->Kination:
+  1A(ii). End-to-End Bunch-Davies QFT Evolution Across Smooth Inflation->Kination:
     tanh alpha=1.0          : Hkin_c=2.3364 (delay=0.7536) | Nk=10 tensor/Bessel=1.0219 | QFT/SR_s=1.4268, QFT/Bess_t=0.6785 | R_s/t^QFT=32.36 (SR_Bess=15.39)
     Alg-Sigmoid phi0=0.40   : Hkin_c=1.6777 (delay=0.8416) | Nk=10 tensor/Bessel=1.0209 | QFT/SR_s=2.1881, QFT/Bess_t=0.9471 | R_s/t^QFT=37.35 (SR_Bess=16.17)
 
-  1B. Exact Scalar+Tensor Kination Ceiling Across Five QI Universality Classes:
+  1B. Scalar+Tensor Kination Ceiling Across Five QI Universality Classes:
   tanh alpha=0.100 (2605/2612)       | R_s/t= 55.6 | T-only: logT>=6.04 N*<=61.97 ns<=0.9673 | S+T(SPA): logT>=7.36 N*<=60.96 Nkin<=11.99 ns<=0.9667 r=0.0003 [z: PACT=-2.23, SPAD=-2.11, SPA=-0.36]
   tanh alpha=0.333 (2605/2612)       | R_s/t= 26.4 | T-only: logT>=6.42 N*<=62.15 ns<=0.9674 | S+T(SPA): logT>=7.51 N*<=61.32 Nkin<=11.87 ns<=0.9670 r=0.0011 [z: PACT=-2.16, SPAD=-2.02, SPA=-0.29]
   tanh alpha=1.000 (2605/2612)       | R_s/t= 15.4 | T-only: logT>=6.68 N*<=62.44 ns<=0.9675 | S+T(SPA): logT>=7.60 N*<=61.74 Nkin<=11.79 ns<=0.9671 r=0.0032 [z: PACT=-2.11, SPAD=-1.95, SPA=-0.23]
@@ -46,46 +46,87 @@ MODULE 1 (THEOREM 1): SCALAR+TENSOR KINATION CEILING & MUKHANOV-SASAKI CHECK
   Palatini F(R,X) PV k=4 phi_s=3.0   | R_s/t= 18.6 | T-only: logT>=6.76 N*<=62.34 ns<=0.9717 | S+T(SPA): logT>=7.74 N*<=61.60 Nkin<=11.62 ns<=0.9713 r=0.0032 [z: PACT=-0.88, SPAD=-0.46, SPA=+1.03]
   Palatini F(R,X) PV k=4 phi_s=6.0   | R_s/t= 10.0 | T-only: logT>=6.74 N*<=62.99 ns<=0.9699 | S+T(SPA): logT>=7.53 N*<=62.39 Nkin<=11.84 ns<=0.9696 r=0.0092 [z: PACT=-1.38, SPAD=-1.07, SPA=+0.52]
 
-  1C. 2612.31547 Table 1 Audit (exact tensor reproduction vs scalar+tensor):
+  1C. 2612.31547 Table 1 Audit (flat-tensor reproduction vs scalar+tensor):
     Model II phi0=0.02, logT=7.0: dNeff_t(FT)=0.0144 (Tab.1: 0.014)  | dNeff_s=2.0419, tot=2.0567 (EXCLUDED)
     Model II phi0=0.15, logT=7.0: dNeff_t(FT)=0.0787 (Tab.1: 0.079)  | dNeff_s=3.4828, tot=3.6031 (EXCLUDED)
     Model II phi0=0.40, logT=8.0: dNeff_t(FT)=0.0046 (Tab.1: 0.0046) | dNeff_s=0.1642, tot=0.1744 (> 0.131, EXCLUDED)
     Model II phi0=1.00, logT=8.0: dNeff_t(FT)=0.0026 (Tab.1: 0.0026) | dNeff_s=0.1018, tot=0.1115 (< 0.131, marginal)
 
-==============================================================================
-MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) CONTINUITY & BARRIER
-==============================================================================
-  2A. Global Continuity Shortfall (exact ODE H_end & S+T-allowed N_kin_max):
-    phi0=0.02: H_end=1.95e-06, Nkin<=11.30, dphi=29.37 | req=255.2 | max(Eq.12)=36.0 (gap=219.3) | max(exact)=71.9 (gap=183.3)
-    phi0=0.15: H_end=3.69e-06, Nkin<=11.23, dphi=29.20 | req=256.5 | max(Eq.12)=35.8 (gap=220.7) | max(exact)=71.5 (gap=185.0)
-    phi0=0.40: H_end=3.99e-06, Nkin<=11.25, dphi=29.24 | req=256.7 | max(Eq.12)=35.8 (gap=220.8) | max(exact)=71.6 (gap=185.0)
-    phi0=1.00: H_end=3.20e-06, Nkin<=11.40, dphi=29.62 | req=256.2 | max(Eq.12)=36.3 (gap=220.0) | max(exact)=72.5 (gap=183.7)
+  1D. Palatini F(R,X) Peebles-Vilenkin k=q=4 (2503.21610) Late-Time DE & DESI DR2 + CMB Audit:
+    2-sigma (dchi2=+4.0) freeze-out floor (q=4): phi_F_crit = 3.9621 M_Pl (cf. 2503.21610 Tab.1: 4.01 M_Pl) | w0=-0.8615, wa_eff=-0.1913, OmDE0=0.6802, h=0.6603
+    Universal kination-onset instant reheating (rho_r=rho_phi at phi=0): phi_F=2.1589 M_Pl, w0=-0.6365, wa=-0.3550, dchi2=+43.26 (EXCLUDED!)
+    phi_s=0.3: viable logT in [7.57, 14.50] (width 6.93 dec; inst=15.15)
+      S+T ceil (7.57): phi_F=29.88, w0=-0.9973, wa=-0.0042, OmDE0=0.6987, dchi2=+0.0091, M=1.84e+05 GeV
+      Interior ( 9.00): dNeff=1.68e-03, ns=0.9714 [PACT=-0.85, SPAD=-0.42, SPA=+1.07], r=0.0001, phi_F=24.51, w0=-0.9960, dchi2=+0.0142, M=1.66e+05 GeV
+      DE  ceil (14.50): Nkin=1.00, ns=0.9692, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=6.69e+04 GeV
+      Inst reh (15.15): phi_F= 2.07, w0=-0.6151, dchi2=+51.53 (EXCLUDED!)
+    phi_s=1.0: viable logT in [7.72, 14.50] (width 6.77 dec; inst=15.28)
+      S+T ceil (7.72): phi_F=29.31, w0=-0.9972, wa=-0.0044, OmDE0=0.6987, dchi2=+0.0095, M=2.73e+05 GeV
+      Interior ( 9.00): dNeff=2.69e-03, ns=0.9715 [PACT=-0.83, SPAD=-0.40, SPA=+1.09], r=0.0007, phi_F=24.52, w0=-0.9960, dchi2=+0.0142, M=2.49e+05 GeV
+      DE  ceil (14.50): Nkin=1.21, ns=0.9693, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=9.99e+04 GeV
+      Inst reh (15.28): phi_F= 1.99, w0=-0.5969, dchi2=+59.70 (EXCLUDED!)
+    phi_s=3.0: viable logT in [7.74, 14.33] (width 6.59 dec; inst=15.33)
+      S+T ceil (7.74): phi_F=28.65, w0=-0.9970, wa=-0.0046, OmDE0=0.6987, dchi2=+0.0100, M=3.85e+05 GeV
+      Interior ( 9.00): dNeff=2.85e-03, ns=0.9708 [PACT=-1.02, SPAD=-0.63, SPA=+0.89], r=0.0033, phi_F=23.92, w0=-0.9958, dchi2=+0.0151, M=3.51e+05 GeV
+      DE  ceil (14.33): Nkin=1.53, ns=0.9687, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=1.43e+05 GeV
+      Inst reh (15.33): phi_F= 2.30, w0=-0.6668, dchi2=+33.52 (EXCLUDED!)
+    phi_s=6.0: viable logT in [7.53, 14.17] (width 6.64 dec; inst=15.26)
+      S+T ceil (7.53): phi_F=28.84, w0=-0.9971, wa=-0.0046, OmDE0=0.6987, dchi2=+0.0098, M=4.77e+05 GeV
+      Interior ( 9.00): dNeff=1.48e-03, ns=0.9690 [PACT=-1.56, SPAD=-1.29, SPA=+0.33], r=0.0095, phi_F=23.31, w0=-0.9955, dchi2=+0.0160, M=4.27e+05 GeV
+      DE  ceil (14.17): Nkin=1.67, ns=0.9667, phi_F= 3.96, w0=-0.8615, dchi2=+4.00, M=1.76e+05 GeV
+      Inst reh (15.26): phi_F= 2.71, w0=-0.7375, dchi2=+17.65 (EXCLUDED!)
+    Unbroken inflation-exit -> BBN -> CMB -> z=0 verification (Palatini k=q=4, phi_s=1.0):
+      logT= 7.72: phi_F(z=9)=29.314->phi_0=29.355 | Om(BBN)=2.22e-24, Om(CMB)=1.36e-09, OmDE0=0.6990 | w0=-0.9972, w(0.5)=-0.9986 | M=2.73e+05 GeV
+      logT= 9.00: phi_F(z=9)=24.511->phi_0=24.560 | Om(BBN)=6.57e-27, Om(CMB)=1.36e-09, OmDE0=0.6990 | w0=-0.9960, w(0.5)=-0.9981 | M=2.49e+05 GeV
+      logT=11.00: phi_F(z=9)=16.991->phi_0=17.061 | Om(BBN)=1.27e-28, Om(CMB)=1.37e-09, OmDE0=0.6990 | w0=-0.9916, w(0.5)=-0.9959 | M=2.08e+05 GeV
+      logT=13.00: phi_F(z=9)= 9.471->phi_0= 9.598 | Om(BBN)=1.55e-29, Om(CMB)=1.41e-09, OmDE0=0.6990 | w0=-0.9732, w(0.5)=-0.9868 | M=1.56e+05 GeV
+      logT=14.00: phi_F(z=9)= 5.723->phi_0= 5.937 | Om(BBN)=1.64e-30, Om(CMB)=1.51e-09, OmDE0=0.6990 | w0=-0.9282, w(0.5)=-0.9630 | M=1.22e+05 GeV
 
-  2B. General-Background Forbidden Barrier Theorem Verification:
+==============================================================================
+MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) BARRIER & POST-FREEZE-OUT SWITCH
+==============================================================================
+  2A. Restricted Shortfall of 2612.31547's Stated Eq. (12)-(13) Global-Slope Prescription
+      (Note: G_S = 1 + 2u(3 - phi'*g'/g) + (3/2)(phi')^2 u^2 > 0 does NOT bound g'/g where u << 1):
+      Verified: G_S > 0.99 even for g'/g = 1e6..1e15 M_Pl^-1 whenever u <= 1e-10..1e-20 (or g == 0).
+    phi0=0.02: H_end=1.95e-06, Nkin<=11.30, dphi=29.37 | req=255.2 | Eq.(12) cap=36.0 (gap=219.3) | u-indep cap=71.9 (gap=183.3)
+    phi0=0.15: H_end=3.69e-06, Nkin<=11.23, dphi=29.20 | req=256.5 | Eq.(12) cap=35.8 (gap=220.7) | u-indep cap=71.5 (gap=185.0)
+    phi0=0.40: H_end=3.99e-06, Nkin<=11.25, dphi=29.24 | req=256.7 | Eq.(12) cap=35.8 (gap=220.8) | u-indep cap=71.6 (gap=185.0)
+    phi0=1.00: H_end=3.20e-06, Nkin<=11.40, dphi=29.62 | req=256.2 | Eq.(12) cap=36.3 (gap=220.0) | u-indep cap=72.5 (gap=183.7)
+
+  2B. Exact Pre-Freeze-Out General-Background Forbidden Barrier Theorem:
     MD (w_b=0)    : u in (0.111111, inf) contains 1/6; Num_max(1/6)*6u = -0.500000 < 0 (EXACT)
     w_b=1/6       : u in (0.111477, 1.888523) contains 1/6; Num_max(1/6)*6u = -0.451389 < 0 (EXACT)
     RD (w_b=1/3)  : u in (0.112702, 0.887298) contains 1/6; Num_max(1/6)*6u = -0.388889 < 0 (EXACT)
 
-  2C. Direct Continuous RD ODE Verification (R_H = H_reh/H_0 = 1e10, c3=0.25, mu=1.0):
+  2C. Direct Continuous Pre-Freeze-Out RD ODE & Single-Width Logistic Switch Check:
     Early switch (phi_t=1.0, k=+1)     : N_end=18.00, Om_end=1.0000, w_end=0.2000 (w=1/5 RE-DOMINATION!)
     Mid-RD switch (N~8, k=+1)          : N_end= 7.00, Gs_min=3.37e-07 (GHOST CRASH!)
     Post-N_safe (N~9.5, k=+1)          : N_end=18.00, Gs_min=0.664, u_end=2.49e-20 (healthy, frozen)
     Post-N_safe + k:+1->-1 before thaw : N_end=10.03, Gs_min=1.28e-07 (GHOST CRASH!)
-    Physical switch tuning at T_reh=1e8 GeV: Delta_phi_switch <= 2.70e-16 M_Pl (g'/g >= 3.70e+15 M_Pl^-1)
-    Late-time frozen-IC (phi_c - phi_F = 0.015): Gs_min=0.642, Fs_min=0.960, w_min=-1.345, w0=-0.854, k0=-1.00
-    Late-time frozen-IC (phi_c - phi_F = 0.150): Gs_min=0.571, w_min=-5.721, w0=-1.206, k0=-1.00
-    Late-time frozen-IC (phi_c - phi_F = 0.250): Gs_min=1.000, w_min=-1.000, w0=-0.926, k0=+1.00 (NO CROSSING)
+    Pre-freeze-out switch interval at T_reh=1e8 GeV: phi_F - phi(N_safe) <= 2.70e-16 M_Pl (applies ONLY if S->O(1) before phi_F)
+    Single-width post-freeze-out logistic (dphi_t=0.01, w=1.3e-4): crashed=True, N_crash=-1.230, Gs_min=1.99e-06
+
+  2D. Viable Smooth C^inf Post-Freeze-Out Switch (exp(-1/x) Step, Withdrawing Universal Obstruction):
+    Log-concavity of S_bump(t) on (0,1): min[S*(q')^2 + q''] = 30.7163 > 0 => (ln S)'' < 0 everywhere.
+    Smooth C^inf bump (off=0.005, W=0.05, dphi_c=0.09, d_c=0.01): crashed=False, Gs_min=0.5095, Fs_min=0.8769, w_min=-3.0312, w0=-0.9238, k0=-1.0000, S0=1.0000
+    Placement test    (off=0.010, W=0.05, dphi_c=0.09, d_c=0.01): crashed=False, Gs_min=0.2115, Fs_min=0.8784, w0=-0.9188, k0=-1.0000
+    Placement test    (off=0.012, W=0.05, dphi_c=0.09, d_c=0.01): crashed=True, N_crash=-0.836, Gs_min=4.95e-08 (O(0.01) ghost edge)
+    DESI-like bump    (off=0.001, W=0.01, dphi_c=0.015,d_c=0.003): crashed=False, Gs_min=0.3687, Fs_min=0.9375, w_min=-1.2709, w0=-0.8427, k0=-1.0000
+    Frozen-IC k-crossing (S=1, phi_c-phi_F=0.015): Gs_min=0.642, Fs_min=0.960, w_min=-1.345, w0=-0.854, k0=-1.00
+    Frozen-IC k-crossing (S=1, phi_c-phi_F=0.150): Gs_min=0.571, w_min=-5.721, w0=-1.206, k0=-1.00
+    Frozen-IC k-crossing (S=1, phi_c-phi_F=0.250): Gs_min=1.000, w_min=-1.000, w0=-0.926, k0=+1.00 (NO CROSSING)
 
 ==============================================================================
-MODULE 3 (THEOREM 3): EGB QI (2604.14659) & NMC DOUBLE-EXP QI (2608.05079)
+MODULE 3 (THEOREM 3): EGB QI (2604.14659 / 1705.01329) & NMC QI (2608.05079)
 ==============================================================================
-  3A. Einstein-Gauss-Bonnet QI (2604.14659) Audit:
+  3A. Uncoupled Einstein-Gauss-Bonnet QI (2604.14659) Audit (cf. Geng et al., 1705.01329):
     EGB exp  (n= 7, lam=1e-04, xi1=0.003): ns=0.9747, r=0.0003, D_req=251.4, phi_DE-phi_end=4.65, lam_eff(DE)=214.32
     EGB sech (n= 7, lam=1e-03, xi1=0.070): ns=0.9743, r=0.0002, D_req=250.9, phi_DE-phi_end=3.49, lam_eff(DE)=297.30
     EGB exp  (n= 4, lam=1e-04, xi1=0.003): ns=0.9552, r=0.0099, D_req=254.7, phi_DE-phi_end=24.72, lam_eff(DE)=25.50
     Global min lam_eff across n in [4,12], lam in [1e-8,1e-3] (D_req=250): 2.5149 (> sqrt(3)=1.7321; lam_eff<sqrt(3) needs D_req<152.1)
-    Late-time ODE (n=4, lam=1e-08): max H^2/H0^2=0.5718 (< 1!), Om_phi0=0.4489, w0=+0.0113
-    Late-time ODE (n=7, lam=1e-04): max H^2/H0^2=0.3151 (< 1!), Om_phi0=0.0000, w0=+1.0000
+    Geng et al. (1705.01329) neutrino-trapping coupling needed for sum(m_nu)=0.06 eV: beta >= 1272.3 (corner), 1.1e+05 (n=7,lam=1e-4)
+    Uncoupled late-time ODE (n=4, lam=1e-08): max H^2/H0^2=0.5718 (< 1!), Om_phi0=0.4489, w0=+0.0113
+    Uncoupled late-time ODE (n=7, lam=1e-04): max H^2/H0^2=0.3151 (< 1!), Om_phi0=0.0000, w0=+1.0000
 
   3B. Nonminimally Coupled Double-Exponential QI (2608.05079) Audit:
     Graceful-exit obstruction: sup eps_V = 2/f0^2 < 1 for ALL f0 > sqrt(2) = 1.4142 M_Pl -> ALL 16 rows of Table 1 invalid!
@@ -129,7 +170,7 @@ MODULE 4 (THEOREM 4): MISHRA-SAHNI STEEP-WALL TRACKER LOCK-IN & N_crit(n)
     (n=4, N=1.50): chi2=  25.82, dchi2=  +9.89, w0=-0.9935, h_eff=0.6772
     (n=4, N=3.00): chi2=  56.99, dchi2= +41.06, w0=-0.9636, h_eff=0.6625
 
-  4C. Exact Phase-Immunity Critical Scales N_crit(n) (profiled tracker dchi2 = 4.0):
+  4C. Phase-Immunity Critical Scales N_crit(n) (profiled tracker dchi2 = 4.0):
     n=1: N_crit(1) = 2.250 M_Pl
     n=2: N_crit(2) = 1.054 M_Pl
     n=3: N_crit(3) = 0.935 M_Pl
@@ -154,5 +195,5 @@ MODULE 4 (THEOREM 4): MISHRA-SAHNI STEEP-WALL TRACKER LOCK-IN & N_crit(n)
   Exp-Plat n=4, N=0.95 (2402)        | inst(w=1/3): N*=54.96 ns=0.9667 r=0.0004 | stiff-cap(S+T SPA): N*<=60.78 ns<=0.9699 r=0.0003
 
 ==============================================================================
-ALL MODULES & ASSERTIONS PASSED SUCCESSFULLY in 40.06 s (exit 0).
+ALL MODULES & ASSERTIONS PASSED SUCCESSFULLY in 49.71 s (exit 0).
 ==============================================================================

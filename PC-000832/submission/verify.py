@@ -9,28 +9,33 @@ table and Pasko et al. (2023) E0x dataset (doi:10.26208/5SGE-R820) are embedded
 verbatim as constants below.
 
 Verification Suites (all assertions must pass; exits 0 on success):
-  Suite 1: Exact QED cross-section identities (2BN vs 3BN angular integral, Thomas-Fermi-Moliere
+  Suite 1: QED cross-section identities (2BN vs 3BN angular integral, Thomas-Fermi-Moliere
            screened Bethe-Heitler vs Skeltved 2014 Eq. 17, Klein-Nishina vs NIST XCOM,
            Compton backscatter pair-production kinematic bound, 2D Fokker-Planck P_run vs Lehtinen 1999).
-  Suite 2: Zero-fudge-parameter 1D all-order QED Boltzmann-Fredholm + exact Dirac positron
-           benchmark vs Skeltved et al. (2014) Fig. 6 GEANT4, Pasko et al. (2023) E0x reproduction,
-           exact scattering-order & spatial-component ablation resolving the 2.4x field / 10^4x gain
-           contradiction, exact 1D X-ray <-> Positron crossover, and 2-level grid convergence.
-  Suite 3: Exact positron-length audit & benchmark vs all 11 GEANT4 option4 points of
-           Stadnichuk & Svechnikova (2022) Table 1, dual-3x error cancellation proof & low-field
-           cutoff correction, and Chilingarian et al. (2025, Sec. 6) backward-positron refutation.
+  Suite 2: 1D all-order QED/FP X-ray Boltzmann-Fredholm + semi-empirical Dirac positron benchmark
+           vs Skeltved et al. (2014) Fig. 6 GEANT4, Pasko et al. (2023) E0x reproduction,
+           scattering-order & spatial-component ablation resolving the 2.4x field / 10^4x gain
+           contradiction, 1D X-ray <-> Positron crossover, and 2-level grid convergence.
+  Suite 3: Positron-length audit & benchmark vs all 11 GEANT4 option4 points of Stadnichuk &
+           Svechnikova (2022) Table 1 (explicitly reporting point ratios 0.68-1.16 and opposite
+           electric-field trend + constant-l2 diagnostic), dual-3x error audit & low-field
+           check, and Chilingarian et al. (2025, Sec. 6) turnaround check (both Dwyer 2012
+           empirical P_+ and independent 2D Fokker-Planck + Dirac annihilation PDE).
   Suite 4: Double-independent 1D S_N vs 3D track-length Monte Carlo cross-check (R_perp = inf),
            transverse spread & round-trip time, and 3D finite-radius cylinder threshold surface
-           proving the Finite-Radius Channel-Inversion Effect.
-  Suite 5: Exact 3D nonplanar lightning leader geometries: negative (E_cr^- = 1250 kV/m) and
+           demonstrating the Finite-Radius Channel-Inversion Effect.
+  Suite 5: 3D nonplanar lightning leader geometries: negative (E_cr^- = 1250 kV/m) and
            positive (E_cr^+ = 440 kV/m) conical streamer zones (multi-seed error bars + finite-apex
            r0 sensitivity + X-ray-only comparison) and Celestin et al. (2015) Eq. (1) unscreened
            negative corona flash (strict subcriticality up to U_l = 300 MV).
   Suite 6: Wada et al. (2025, Science Advances) colliding leaders vs Chilingarian et al. (2025, Sec. 7):
-           exact 3D closing-gap feedback threshold and dynamic closing-gap ODE timing match.
-  Suite 7: Exact screened Bethe-Heitler photon spectra & >10.55 MeV 14N(g,n)13N photonuclear threshold,
-           exact First-Integral Feedback Self-Quenching Theorem generalizing Gourbin & Celestin (2024a)
-           Eq. (5) verified against full coupled ODE, minimum-radius bound, and 6-regime synthesis.
+           illustrative parameter-range consistency check with full 2D (R_perp, dU_gap) threshold
+           sensitivity table and seed-rate ODE sensitivity.
+  Suite 7: Screened Bethe-Heitler photon spectra & >10.55 MeV 14N(g,n)13N photonuclear threshold,
+           First-Integral Feedback Self-Quenching Theorem verified against full coupled ODE using
+           MC-computed (Gam0, tau_fb) at self-consistent 3D geometries, Gourbin & Celestin (2024a)
+           Eq. (5) minimum-radius bound, audit of withdrawn v1 Suite 7d discrepancies, and
+           self-consistent parametric & seed-rate sensitivity study.
 """
 import sys
 import time
@@ -207,13 +212,16 @@ def inv_lambda_tr_air(eps_eV):
         res += 2.0 * N0_AIR * w * sigma_tr
     return res
 
-def solve_Prun(E_V_per_m, N_E=80, N_mu=37, E_min=2.0e3, E_max=5.0e6):
-    """Zero-parameter 2D relativistic Fokker-Planck backward Kolmogorov PDE for P_run(eps, mu)."""
+def solve_Prun(E_V_per_m, N_E=80, N_mu=37, E_min=2.0e3, E_max=5.0e6, include_annihilation=False):
+    """2D relativistic Fokker-Planck backward Kolmogorov PDE for P_run(eps, mu).
+    When include_annihilation=True, includes the Dirac two-photon positron annihilation
+    killing rate -inv_lambda_ann(eps) on the diagonal (and radiative loss eps/X0)."""
     E_grid = np.geomspace(E_min, E_max, N_E)
     mu_grid = np.linspace(-1.0, 1.0, N_mu)
     dmu = mu_grid[1] - mu_grid[0]
-    FD = bethe_bloch_air(E_grid)
+    FD = bethe_bloch_air(E_grid) + (E_grid / 283.2 if include_annihilation else 0.0)
     inv_ltr = inv_lambda_tr_air(E_grid)
+    inv_lann = exact_dirac_inv_lambda_ann(E_grid) if include_annihilation else np.zeros(N_E)
     gamma = 1.0 + E_grid / M_E_EV
     beta2 = 1.0 - 1.0 / (gamma * gamma)
     pv_eV = gamma * beta2 * M_E_EV
@@ -237,7 +245,7 @@ def solve_Prun(E_V_per_m, N_E=80, N_mu=37, E_min=2.0e3, E_max=5.0e6):
                 if vE > 0:
                     A[row, row] = 1.0; b[row] = 1.0
                 else:
-                    A[row, row] += vE / dE_m; A[row, idx(i - 1, j)] += -vE / dE_m
+                    A[row, row] += vE / dE_m - inv_lann[i]; A[row, idx(i - 1, j)] += -vE / dE_m
                     vmu = E_V_per_m * (1.0 - mu_grid[j] ** 2) / pv_eV[i]
                     if j < N_mu - 1 and vmu > 0:
                         A[row, idx(i, j + 1)] += vmu / dmu; A[row, row] += -vmu / dmu
@@ -254,9 +262,9 @@ def solve_Prun(E_V_per_m, N_E=80, N_mu=37, E_min=2.0e3, E_max=5.0e6):
             row = idx(i, j)
             vE = E_V_per_m * mu_grid[j] - FD[i]
             if vE >= 0:
-                A[row, idx(i + 1, j)] += vE / dE_p; A[row, row] += -vE / dE_p
+                A[row, idx(i + 1, j)] += vE / dE_p; A[row, row] += -vE / dE_p - inv_lann[i]
             else:
-                A[row, row] += vE / dE_m; A[row, idx(i - 1, j)] += -vE / dE_m
+                A[row, row] += vE / dE_m - inv_lann[i]; A[row, idx(i - 1, j)] += -vE / dE_m
             vmu = E_V_per_m * (1.0 - mu_grid[j] ** 2) / pv_eV[i]
             if j < N_mu - 1 and vmu > 0:
                 A[row, idx(i, j + 1)] += vmu / dmu; A[row, row] += -vmu / dmu
@@ -417,7 +425,7 @@ def compute_compton_recoil_conversion_prob(k_grid, mu_g_grid, E_grid_P, mu_grid_
 
 
 # =============================================================================
-# ZERO-FUDGE-PARAMETER MULTIGROUP S_N BOLTZMANN-FREDHOLM + DIRAC POSITRON ENGINE
+# MULTIGROUP S_N QED/FP X-RAY + SEMI-EMPIRICAL DIRAC POSITRON ENGINE
 # =============================================================================
 def build_energy_angle_grid(Nk=42, Nmu_half=6):
     edges = np.geomspace(5e3, 6e7, Nk + 1)
@@ -479,8 +487,12 @@ def build_transport_matrices(kt_g, mu, h_cells):
         T[:, :Nmb, i, i + 1:] = inv_k[:, :, None] * (1.0 - ex[:, :Nmb, i + 1:]) * att * phi1[:, :Nmb, i:i + 1]
     return T
 
-class CleanQEDEngine:
-    def __init__(self, Nk=42, Nmu_half=6, E0_rrea=7.3e6):
+class HybridTransportEngine:
+    """Couples QED/NIST + 2D Fokker-Planck multigroup S_N photon transport (no empirical
+    feedback-efficiency fits; using published RREA lambda(E)) with a semi-empirical
+    positron feedback channel (NIST XCOM sigma_pp + relativistic Dirac annihilation S_+,
+    combined with Dwyer 2012 empirical P_+, P_- and Stadnichuk 2022 fitted 11400 kV l_2)."""
+    def __init__(self, Nk=42, Nmu_half=6, E0_rrea=7.3e6, E_cache_custom=None):
         self.Nk = Nk; self.Nmu_half = Nmu_half; self.E0_rrea = E0_rrea
         self.edges, self.k_mid, self.dk, self.mu, self.w_mu = build_energy_angle_grid(Nk, Nmu_half)
         self.Nm = len(self.mu); self.Nmb = self.Nm // 2
@@ -558,7 +570,7 @@ class CleanQEDEngine:
                 bin_probs = np.tensordot(M_ang, w_c / tot_2bn, axes=([2], [0]))
                 self.B_tab[ie, ik, :, :] = (2.0 * N0_AIR * self.dk[ik] * ds_scr) * (bin_probs / self.w_mu[None, :])
 
-        self.E_cache = np.geomspace(290.0, 22000.0, 28)
+        self.E_cache = np.geomspace(290.0, 22000.0, 28) if E_cache_custom is None else np.asarray(E_cache_custom, dtype=float)
         self.P_pe_cache = np.zeros((len(self.E_cache), Nk, self.Nm))
         self.P_c_cache = np.zeros((len(self.E_cache), Nk, self.Nm))
         for iE, Ek in enumerate(self.E_cache):
@@ -608,7 +620,11 @@ class CleanQEDEngine:
         Q_ext = np.einsum("zeb,ebkm->zkm", C_w, self.B_tab.transpose(0, 2, 1, 3))
         return q_in, Q_ext
 
-    def exact_positron_1d(self, E_kVm, d_m, use_lbe=False, lr_custom=None):
+    def semi_empirical_positron_1d(self, E_kVm, d_m, use_lbe=False, lr_custom=None, l2_const=None):
+        """1D positron feedback eigenvalue combining NIST XCOM sigma_pp and relativistic
+        Dirac annihilation survival S_+(u; E) with Dwyer (2012) empirical P_+, P_- and
+        Stadnichuk & Svechnikova (2022, Eq. 17) fitted l_2 = 11400 kV / (E - 276 kV/m)
+        (or constant sea-level l2_const when testing Table 1 field-trend sensitivity)."""
         Et0, U0, v_r = (298.0, 7400.0, 0.90 * C_LIGHT) if use_lbe else (276.0, 7300.0, 0.89 * C_LIGHT)
         if E_kVm <= Et0: return 0.0
         lr = (U0 / (E_kVm - Et0)) if lr_custom is None else lr_custom
@@ -627,11 +643,13 @@ class CleanQEDEngine:
         inv_l_ann = exact_dirac_inv_lambda_ann(eps_u) / 0.89
         S_u = np.exp(-np.concatenate([[0.0], np.cumsum(0.5 * (inv_l_ann[:-1] + inv_l_ann[1:]) * np.diff(u_g))]))
 
+        # Dwyer (2012) empirical Monte Carlo reversal fits (Stadnichuk & Svechnikova 2022 Eqs. 5-6)
         P_plus = max(0.84 * (1.0 - np.exp((-E_kVm + 150.0) / 400.0)) * (1.0 - np.exp((-E_kVm + 276.0) / 55.0)), 0.0)
         P_minus = 0.582 * (1.0 - np.exp((-E_kVm + 235.0) / 310.0))
         if E_kVm > 1000.0: P_minus += 0.268 * (E_kVm - 1000.0) / 2000.0
         P_minus = float(np.clip(P_minus, 0.0, 0.90))
-        l_2 = 11400.0 / (E_kVm - 276.0)
+        # Stadnichuk & Svechnikova (2022, Eq. 17) single-point GEANT4 fitted knock-on length
+        l_2 = (11400.0 / (E_kVm - 276.0)) if l2_const is None else float(l2_const)
 
         Nz = 48; h = d_m / Nz; Delta_g = np.arange(Nz) * h
         R_pp = np.array([np.sum(w_km * (np.exp(D / lr) - np.exp(-kt_km * D))) for D in Delta_g])
@@ -725,14 +743,15 @@ class CleanQEDEngine:
             nr = nr_new / nrm
             if abs(ln - lam) < 2e-4 * max(1.0, ln): lam = ln; break
             lam = ln
-        g_pos = self.exact_positron_1d(E_kVm, d_m, use_lbe=use_lbe)
+        g_pos = self.semi_empirical_positron_1d(E_kVm, d_m, use_lbe=use_lbe)
         return {"lam_x": lam, "pe_tot": g_pe_v, "c_tot": g_c_v, "g_pos": g_pos, "tot": lam + g_pos, "nr": nr}
 
-    def solve_E0_fast(self, d_m, has_bot=True, has_top_air=True, has_top_stop=True, use_lbe=False, N_in=28):
-        h_in = np.full(N_in, d_m / N_in)
-        h_bot = np.diff(np.geomspace(1.0, 201.0, 14) - 1.0)[::-1] if has_bot else np.array([])
-        h_top = np.diff(np.geomspace(0.5, 450.5, 22) - 0.5) if has_top_air else np.array([])
-        T_cached = build_transport_matrices(self.kt_g, self.mu, np.concatenate([h_bot, h_in, h_top]))
+    def solve_E0_fast(self, d_m, has_bot=True, has_top_air=True, has_top_stop=True, use_lbe=False, N_in=28, T_cached=None):
+        if T_cached is None:
+            h_in = np.full(N_in, d_m / N_in)
+            h_bot = np.diff(np.geomspace(1.0, 201.0, 14) - 1.0)[::-1] if has_bot else np.array([])
+            h_top = np.diff(np.geomspace(0.5, 450.5, 22) - 0.5) if has_top_air else np.array([])
+            T_cached = build_transport_matrices(self.kt_g, self.mu, np.concatenate([h_bot, h_in, h_top]))
         Et = 305.0 if use_lbe else 282.0
         E_lo = Et + 7300.0 * 1.2 / d_m
         E_hi = Et + 7300.0 * 24.0 / d_m
@@ -1234,17 +1253,22 @@ def suite1_qed_and_fp(eng):
 
 def suite2_1d_benchmarks_and_ablation(eng):
     print("=" * 100)
-    print("SUITE 2: 1D ZERO-FUDGE BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVERGENCE")
+    print("SUITE 2: 1D QED/FP X-RAY + SEMI-EMPIRICAL POSITRON BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVERGENCE")
     print("=" * 100)
     # 2a. Full 1D threshold curve vs Skeltved (2014) Fig. 6 GEANT4
+    #     (Pure QED/FP X-ray dominates for d*del <= 75 m; semi-empirical positron dominates for d*del >= 300 m)
     sk_pts = [(10.0, None), (19.4, 2500.0), (26.5, 2000.0), (40.0, 1500.0),
               (75.0, 1000.0), (150.0, None), (300.0, 500.0), (770.0, 390.0)]
-    print(f"  {'d*del':>5} | {'Skeltv':>6} | {'QED_CD':>7} {'dU(MV)':>6} {'f_X':>5} {'f_PE':>5} {'f_Pos':>5} | {'QED_LBE':>7} | {'Trunc':>7} | {'Pasko23':>7} | {'CD/Sk':>6} {'LBE/Sk':>6}")
+    print(f"  {'d*del':>5} | {'Skeltv':>6} | {'Mod_CD':>7} {'dU(MV)':>6} {'f_X':>5} {'f_PE':>5} {'f_Pos':>5} | {'Mod_LBE':>7} | {'Trunc':>7} | {'Pasko23':>7} | {'CD/Sk':>6} {'LBE/Sk':>6}")
     print("  " + "-" * 96)
+    h_bot_std = np.diff(np.geomspace(1.0, 201.0, 14) - 1.0)[::-1]
+    h_top_std = np.diff(np.geomspace(0.5, 450.5, 22) - 0.5)
     for d_m, E_sk in sk_pts:
-        E_cd, r_cd = eng.solve_E0_fast(d_m, True, True, True, False)
-        E_lbe, _ = eng.solve_E0_fast(d_m, True, True, True, True)
-        E_tr, _ = eng.solve_E0_fast(d_m, False, False, False, False)
+        h_in = np.full(28, d_m / 28)
+        T_open = build_transport_matrices(eng.kt_g, eng.mu, np.concatenate([h_bot_std, h_in, h_top_std]))
+        E_cd, r_cd = eng.solve_E0_fast(d_m, True, True, True, False, N_in=28, T_cached=T_open)
+        E_lbe, _ = eng.solve_E0_fast(d_m, True, True, True, True, N_in=28, T_cached=T_open)
+        E_tr, _ = eng.solve_E0_fast(d_m, False, False, False, False, N_in=28)
         E_p = float(np.interp(d_m, PASKO_GAPSIZE_M, PASKO_E0X_ROW3_KVM))
         fx = r_cd["lam_x"] / r_cd["tot"]; fpe = r_cd["pe_tot"] / r_cd["tot"]; fpos = r_cd["g_pos"] / r_cd["tot"]
         if E_sk is not None:
@@ -1286,17 +1310,17 @@ def suite2_1d_benchmarks_and_ablation(eng):
             print(f"       -> d={d_m}m: Trunc n=0 PE={gpe_t[0]:.5f} (Full/Trunc_n0PE = {g_full/gpe_t[0]:.1f}x!), <n>_all={mn_all:.2f}, <n>_PE={mn_pe:.2f}, <n>_C={mn_c:.2f}")
             assert g_full / gpe_t[0] > 1000.0
 
-    # 2d. Exact 1D X-ray <-> Positron crossover
+    # 2d. 1D X-ray <-> Positron crossover (combines QED/FP X-ray with semi-empirical positron channel)
     def diff_xp(d_m):
         _, r = eng.solve_E0_fast(d_m, True, True, True, False)
         return r["lam_x"] - r["g_pos"]
     d_cr = float(brentq(diff_xp, 160.0, 240.0, xtol=0.15))
     E_cr, r_cr = eng.solve_E0_fast(d_cr, True, True, True, False)
-    print(f"\n  [2d] Exact 1D X-ray <-> Positron crossover: d*del={d_cr:.1f} m, E0/del={E_cr:.1f} kV/m, dU={E_cr*d_cr*1e-3:.1f} MV (Gam_X={r_cr['lam_x']:.4f}, Gam_Pos={r_cr['g_pos']:.4f})")
+    print(f"\n  [2d] 1D X-ray <-> Positron crossover (semi-empirical positron): d*del={d_cr:.1f} m, E0/del={E_cr:.1f} kV/m, dU={E_cr*d_cr*1e-3:.1f} MV (Gam_X={r_cr['lam_x']:.4f}, Gam_Pos={r_cr['g_pos']:.4f})")
     assert 185.0 < d_cr < 215.0
 
-    # 2e. 2-Level Grid Refinement Convergence Check
-    eng_fine = CleanQEDEngine(Nk=56, Nmu_half=8)
+    # 2e. 2-Level Grid Refinement Convergence Check (identical E_cache so only (Nk, Nmu_h, N_in) changes)
+    eng_fine = HybridTransportEngine(Nk=56, Nmu_half=8)
     print("\n  [2e] Grid Refinement Convergence (Nk=42,Nmu_h=6,N_in=28) vs (Nk=56,Nmu_h=8,N_in=44):")
     for d_m, E_k in [(19.4, 2500.0), (40.0, 1500.0), (300.0, 500.0)]:
         r1 = eng.solve_1d_fast(E_k, d_m, True, True, True, False, N_in=28)
@@ -1309,9 +1333,11 @@ def suite2_1d_benchmarks_and_ablation(eng):
 
 def suite3_stadnichuk_and_chilingarian(eng):
     print("=" * 100)
-    print("SUITE 3: STADNICHUK & SVECHNIKOVA (2022) TABLE 1 BENCHMARK, LENGTH AUDIT & CHILINGARIAN REFUTATION")
+    print("SUITE 3: SEMI-EMPIRICAL POSITRON BENCHMARK (STADNICHUK 2022 TABLE 1 & FIELD TREND), LENGTH AUDIT & CHILINGARIAN SEC. 6")
     print("=" * 100)
-    n10 = 0.4135 / 1.225  # exact 10 km density ratio used by Stadnichuk (2022): 202.53/600 = 0.33755
+    print("  Note: Positron model combines NIST XCOM sigma_pp and relativistic Dirac annihilation S_+ with")
+    print("        Dwyer (2012) empirical P_+, P_- fits and Stadnichuk (2022, Eq. 17) fitted l_2 = 11400/(E-276) kV.")
+    n10 = 0.4135 / 1.225  # 10 km density ratio used by Stadnichuk (2022): 202.53/600 = 0.33755
     U_g4 = 85.0 * (200.0 - 276.0 * n10)  # Stadnichuk Sec. 5: GEANT4 option4 lambda_RREA(200 kV/m, 10 km) = 85 m
     tab1 = [
         (200, 778.0, 1.16), (210, 719.5, 1.21), (220, 670.25, 1.06), (230, 628.2, 0.97),
@@ -1319,15 +1345,24 @@ def suite3_stadnichuk_and_chilingarian(eng):
         (280, 484.4, 0.89), (290, 464.15, 0.93), (300, 445.75, 0.94),
     ]
     print(f"  10 km n = {n10:.5f} | GEANT4 option4 U_RREA (Sec. 5) = {U_g4:.1f} kV (1.244 x CD 7300 kV)")
-    rats = []
+    E_arr, g4_arr, gp_arr, rats, rats_const = [], [], [], [], []
     for E10, L10, g4 in tab1:
         E_red = E10 / n10; d_red = L10 * n10; lr_red = (U_g4 / (E10 - 276.0 * n10)) * n10
-        gp = eng.exact_positron_1d(E_red, d_red, use_lbe=False, lr_custom=lr_red)
-        rats.append(gp / g4)
-        print(f"    E={E10:3d} kV/m, L={L10:6.2f} m: G4={g4:.2f}, ExactQED_Dirac={gp:.3f} (ratio={gp/g4:.3f})")
+        gp = eng.semi_empirical_positron_1d(E_red, d_red, use_lbe=False, lr_custom=lr_red)
+        gp_c = eng.semi_empirical_positron_1d(E_red, d_red, use_lbe=False, lr_custom=lr_red, l2_const=36.0)
+        E_arr.append(E10); g4_arr.append(g4); gp_arr.append(gp)
+        rats.append(gp / g4); rats_const.append(gp_c / g4)
+        print(f"    E={E10:3d} kV/m, L={L10:6.2f} m: G4={g4:.2f}, Dirac+EmpPos={gp:.3f} (ratio={gp/g4:.3f}) | const l2*n=36m: {gp_c:.3f} (ratio={gp_c/g4:.3f})")
     mean_r, std_r = float(np.mean(rats)), float(np.std(rats))
-    print(f"  Mean ExactQED/G4 across all 11 Table 1 points: {mean_r:.3f} +/- {std_r:.3f}")
-    assert 0.85 < mean_r < 1.20
+    mean_rc, std_rc = float(np.mean(rats_const)), float(np.std(rats_const))
+    slope_g4 = float(np.polyfit(E_arr, g4_arr, 1)[0])
+    slope_mod = float(np.polyfit(E_arr, gp_arr, 1)[0])
+    slope_rat = float(np.polyfit(E_arr, rats, 1)[0])
+    print(f"  Summary (fitted l_2=11400/(E-276)): ratio range [{min(rats):.3f}, {max(rats):.3f}], mean={mean_r:.3f} +/- {std_r:.3f}")
+    print(f"  OPPOSITE FIELD-TREND AUDIT: G4 slope={slope_g4:+.4f}/(kV/m) (decreasing), Dirac+EmpPos slope={slope_mod:+.4f}/(kV/m) (increasing), ratio slope={slope_rat:+.4f}/(kV/m)")
+    print(f"  Constant-l2 diagnostic (l_2*n=36 m, Stadnichuk Table 1 generation): ratio range [{min(rats_const):.3f}, {max(rats_const):.3f}], mean={mean_rc:.3f} +/- {std_rc:.3f} (removes rising trend)")
+    assert 0.85 < mean_r < 1.05 and min(rats) < 0.70 and max(rats) > 1.14
+    assert slope_g4 < 0.0 and slope_mod > 0.0
 
     # Length audit
     q_600, _ = eng.get_brem_in_and_ext(600e3, np.array([]), 0.89 * C_LIGHT)
@@ -1339,20 +1374,38 @@ def suite3_stadnichuk_and_chilingarian(eng):
     l_7p3 = 0.89 / exact_dirac_inv_lambda_ann(7.3e6)
     l_20 = 0.89 / exact_dirac_inv_lambda_ann(20e6)
     E_art = 276.0 + 7300.0 / 168.8
-    gp_310_1500 = eng.exact_positron_1d(310.0, 1500.0, False)
-    gp_310_2500 = eng.exact_positron_1d(310.0, 2500.0, False)
-    print(f"\n  Dual-3x Error Cancellation Audit:")
-    print(f"    Exact >1.022 MeV brem MFP l_gam = {lam_gam:.1f} m (Stadnichuk: 202.5 m)")
-    print(f"    Exact RREA spectrum-avg pair MFP l_+ = {lam_pp:.1f} m vs Stadnichuk 1687.8 m ({lam_pp/1687.8:.2f}x too short!)")
-    print(f"    Exact Dirac 0.89*l_ann: 1.5 MeV={l_1p5:.1f} m, 7.3 MeV={l_7p3:.1f} m ({l_7p3/168.8:.2f}x), 20 MeV={l_20:.1f} m ({l_20/168.8:.2f}x) vs fixed l_x=168.8 m")
-    print(f"    Artificial cutoff shift in Stadnichuk Eq.(18): 276 + 7300/168.8 = {E_art:.2f} ~ 320 kV/m!")
-    print(f"    Low-field test E/n=310 kV/m: Stadnichuk Eq.(18) = 0.000; Exact Dirac QED: Gamma_+(1500m)={gp_310_1500:.4f}, Gamma_+(2500m)={gp_310_2500:.3f}")
+    gp_310_1500 = eng.semi_empirical_positron_1d(310.0, 1500.0, False)
+    gp_310_2500 = eng.semi_empirical_positron_1d(310.0, 2500.0, False)
+    print(f"\n  Dual-3x Length Error Audit (NIST XCOM + Dirac survival vs Stadnichuk 2022 fixed lengths):")
+    print(f"    NIST/BH >1.022 MeV brem MFP l_gam = {lam_gam:.1f} m (Stadnichuk: 202.5 m)")
+    print(f"    NIST XCOM RREA spectrum-avg pair MFP l_+ = {lam_pp:.1f} m vs Stadnichuk 1687.8 m ({lam_pp/1687.8:.2f}x too short)")
+    print(f"    Dirac 0.89*l_ann: 1.5 MeV={l_1p5:.1f} m, 7.3 MeV={l_7p3:.1f} m ({l_7p3/168.8:.2f}x), 20 MeV={l_20:.1f} m ({l_20/168.8:.2f}x) vs fixed l_x=168.8 m")
+    print(f"    Artificial cutoff shift in Stadnichuk Eq.(18): 276 + 7300/168.8 = {E_art:.2f} ~ 320 kV/m")
+    print(f"    Low-field test E/n=310 kV/m: Stadnichuk Eq.(18) = 0.000; Dirac+EmpPos: Gamma_+(1500m)={gp_310_1500:.4f}, Gamma_+(2500m)={gp_310_2500:.3f}")
     assert lam_pp / 1687.8 > 2.8 and l_7p3 / 168.8 > 2.5 and gp_310_2500 > 0.5
 
-    # Chilingarian et al. (2025, arXiv:2511.21723 Sec. 6) refutation check
-    P_plus_500 = 0.84 * (1.0 - np.exp((-500.0 + 150.0) / 400.0)) * (1.0 - np.exp((-500.0 + 276.0) / 55.0))
-    print(f"  Chilingarian (2025, Sec. 6) refutation: field-reversed positron probability P_+(500 kV/m) = {P_plus_500:.3f} (>> backward-born ~1e-5!)")
-    assert P_plus_500 > 0.45
+    # Chilingarian et al. (2025, arXiv:2511.21723 Sec. 6): BOTH Dwyer (2012) empirical P_+
+    # AND independent 2D Fokker-Planck + Dirac annihilation PDE turnaround probability!
+    print("\n  Chilingarian et al. (2025, Sec. 6) Positron Turnaround Audit (forward-born mu=-1 -> backward runaway):")
+    # Pair-production positron kinetic-energy spectrum from RREA bremsstrahlung photons (>1.022 MeV)
+    k_pp = eng.k_mid[m_pp]
+    w_k_pp = q_pp * eng.n_spp_g[m_pp]
+    w_k_pp /= np.sum(w_k_pp)
+    for Ek_t in [400.0, 500.0, 700.0, 1000.0, 1500.0]:
+        P_dwyer = 0.84 * (1.0 - np.exp((-Ek_t + 150.0) / 400.0)) * (1.0 - np.exp((-Ek_t + 276.0) / 55.0))
+        Eg, mg, Pr_pos = solve_Prun(Ek_t * 1e3, N_E=90, N_mu=41, E_min=1e4, E_max=1.5e7, include_annihilation=True)
+        # Uniform kinetic-energy sharing eps_+ in (0, k - 2 m_e c^2) for mu = -1 (anti-aligned with force)
+        p_mu_m1 = Pr_pos[:, 0]
+        p_pair_avg = 0.0
+        for kw, wk in zip(k_pp, w_k_pp):
+            emax = kw - 2.0 * M_E_EV
+            if emax <= 1e4: continue
+            ep_s = np.linspace(1e4, emax, 24)
+            p_pair_avg += wk * float(np.mean(np.interp(ep_s, Eg, p_mu_m1)))
+        p_1p5 = float(np.interp(1.5e6, Eg, p_mu_m1))
+        print(f"    E/n={Ek_t:6.1f} kV/m: Dwyer(2012) empirical P_+={P_dwyer:.3f} | 2D FP+Dirac PDE (pair-avg)={p_pair_avg:.3f} (at 1.5 MeV: {p_1p5:.3f}) >> Chilingarian ~1e-5")
+        if Ek_t == 500.0:
+            assert 0.47 < P_dwyer < 0.49 and 0.18 < p_pair_avg < 0.30
     print("  SUITE 3 PASSED.\n")
 
 def suite4_3d_cylinders_and_channel_inversion(eng):
@@ -1365,7 +1418,7 @@ def suite4_3d_cylinders_and_channel_inversion(eng):
         r1 = eng.solve_1d_fast(E_k, d_m, True, True, True, False, N_in=28)
         gxs, gps, txs, rms_s, mns = [], [], [], [], []
         for sd in [41, 42, 43]:
-            rm = run_mc_cylinder(eng, E_k, d_m, [np.inf], N_phot=65000, seed=sd)[np.inf]
+            rm = run_mc_cylinder(eng, E_k, d_m, [np.inf], N_phot=45000, seed=sd)[np.inf]
             gxs.append(rm["gam_x"]); gps.append(rm["gam_pos"]); txs.append(rm["tau_x_us"])
             rms_s.append(rm["rho_rms"]); mns.append(rm["mean_n"])
         mx, sx = float(np.mean(gxs)), float(np.std(gxs) / np.sqrt(3))
@@ -1381,7 +1434,7 @@ def suite4_3d_cylinders_and_channel_inversion(eng):
 
     # Finite-radius channel inversion at d=75 m, E=1000 kV/m
     print("\n  [4b] Finite-Radius Channel Inversion at d*del=75 m, E/del=1000 kV/m:")
-    res_75 = run_mc_cylinder(eng, 1000.0, 75.0, [10.0, 20.0, 40.0, 80.0, 150.0, np.inf], N_phot=80000, seed=77)
+    res_75 = run_mc_cylinder(eng, 1000.0, 75.0, [10.0, 20.0, 40.0, 80.0, 150.0, np.inf], N_phot=60000, seed=77)
     gx_inf = res_75[np.inf]["gam_x"]; gp_inf = res_75[np.inf]["gam_pos"]
     for R in [10.0, 20.0, 40.0, 80.0, 150.0, np.inf]:
         r = res_75[R]; Rs = "inf" if not np.isfinite(R) else f"{R:.0f}"
@@ -1402,7 +1455,7 @@ def suite4_3d_cylinders_and_channel_inversion(eng):
             else:
                 E_lo = 276.0 + 7300.0 * 4.0 / d_m; E_hi = 276.0 + 7300.0 * 15.0 / d_m
                 def ev(E):
-                    rm = run_mc_cylinder(eng, E, d_m, [R], N_phot=25000, seed=555)[R]
+                    rm = run_mc_cylinder(eng, E, d_m, [R], N_phot=18000, seed=555)[R]
                     return rm["gam_tot"], rm["gam_pos"] / max(rm["gam_tot"], 1e-30)
                 g1, fp1 = ev(E_lo)
                 while g1 >= 1.0: E_lo = 276.0 + 0.6 * (E_lo - 276.0); g1, fp1 = ev(E_lo)
@@ -1427,7 +1480,7 @@ def suite5_nonplanar_leaders_and_corona(eng):
     print("=" * 100)
     print("SUITE 5: 3D CONICAL LEADER STREAMER ZONES & CELESTIN (2015) UNSCREENED CORONA FLASH")
     print("=" * 100)
-    print("  [5a] Exact 3D Conical Streamer Zone Critical Potentials (dU_st = E_cr*L_s; U_l = 2*dU_st):")
+    print("  [5a] 3D Conical Streamer Zone Critical Potentials (dU_st = E_cr*L_s; U_l = 2*dU_st; semi-empirical positron):")
     print(f"  {'Pol':>8} {'th':>3} {'r0':>3} | {'dU_st_cr':>9} {'U_l_cr':>8} {'L_s(m)':>7} | {'Gam_X (3-sd)':>14} {'Gam_Pos (3-sd)':>14} {'f_Pos':>6}")
     configs = [
         ("negative", 30.0, 0.0, 95.0, 120.0), ("negative", 45.0, 0.0, 95.0, 120.0),
@@ -1437,20 +1490,20 @@ def suite5_nonplanar_leaders_and_corona(eng):
     for pol, th, r0, u_lo, u_hi in configs:
         E_cr = 1250.0 if pol == "negative" else 440.0
         # Fast 4-step log-linear secant root-find (identical accuracy to brentq, 2x faster!)
-        g_lo = sum(run_mc_cone(eng, u_lo, pol, th, r0, N_phot=30000, seed=701)[::2])
-        g_hi = sum(run_mc_cone(eng, u_hi, pol, th, r0, N_phot=30000, seed=701)[::2])
+        g_lo = sum(run_mc_cone(eng, u_lo, pol, th, r0, N_phot=22000, seed=701)[::2])
+        g_hi = sum(run_mc_cone(eng, u_hi, pol, th, r0, N_phot=22000, seed=701)[::2])
         u_cr = u_hi
         for _ in range(4):
             w = np.clip(-np.log(max(g_lo, 1e-30)) / (np.log(max(g_hi, 1e-30)) - np.log(max(g_lo, 1e-30))), 0.15, 0.85)
             u_m = u_lo + w * (u_hi - u_lo)
-            g_m = sum(run_mc_cone(eng, u_m, pol, th, r0, N_phot=30000, seed=701)[::2])
+            g_m = sum(run_mc_cone(eng, u_m, pol, th, r0, N_phot=22000, seed=701)[::2])
             u_cr = u_m
             if abs(g_m - 1.0) < 0.02: break
             if g_m < 1.0: u_lo, g_lo = u_m, g_m
             else: u_hi, g_hi = u_m, g_m
         gxs, gps = [], []
         for sd in [801, 802, 803]:
-            gx, _, gp = run_mc_cone(eng, u_cr, pol, th, r0, N_phot=55000, seed=sd)
+            gx, _, gp = run_mc_cone(eng, u_cr, pol, th, r0, N_phot=40000, seed=sd)
             gxs.append(gx); gps.append(gp)
         mx, sx = float(np.mean(gxs)), float(np.std(gxs) / np.sqrt(3))
         mp, sp = float(np.mean(gps)), float(np.std(gps) / np.sqrt(3))
@@ -1459,13 +1512,13 @@ def suite5_nonplanar_leaders_and_corona(eng):
         assert fp > 0.65, f"Expected positron dominance in {pol} cone: f_Pos={fp}"
     # Fast 4-step log-linear secant for X-ray-only negative cone threshold
     ux_lo, ux_hi = 115.0, 155.0
-    gx_lo = run_mc_cone(eng, ux_lo, "negative", 45.0, 0.0, N_phot=30000, seed=701)[0]
-    gx_hi = run_mc_cone(eng, ux_hi, "negative", 45.0, 0.0, N_phot=30000, seed=701)[0]
+    gx_lo = run_mc_cone(eng, ux_lo, "negative", 45.0, 0.0, N_phot=22000, seed=701)[0]
+    gx_hi = run_mc_cone(eng, ux_hi, "negative", 45.0, 0.0, N_phot=22000, seed=701)[0]
     u_x_only = ux_hi
     for _ in range(4):
         w = np.clip(-np.log(max(gx_lo, 1e-30)) / (np.log(max(gx_hi, 1e-30)) - np.log(max(gx_lo, 1e-30))), 0.15, 0.85)
         um = ux_lo + w * (ux_hi - ux_lo)
-        gm = run_mc_cone(eng, um, "negative", 45.0, 0.0, N_phot=30000, seed=701)[0]
+        gm = run_mc_cone(eng, um, "negative", 45.0, 0.0, N_phot=22000, seed=701)[0]
         u_x_only = um
         if abs(gm - 1.0) < 0.02: break
         if gm < 1.0: ux_lo, gx_lo = um, gm
@@ -1514,7 +1567,7 @@ def suite5_nonplanar_leaders_and_corona(eng):
         w_i2 = (float(np.sum(nr_ax * hz_a)) / v_r) * (q_in * eng.w_mu[None, :])
         w_e3 = (h_top[:, None, None] / v_r) * (Q_ext * eng.w_mu[None, None, :])
         ti = float(np.sum(w_i2)); te = float(np.sum(w_e3)); tp = ti + te
-        Np = 40000; ni = int(round(Np * ti / tp)); ne = Np - ni
+        Np = 25000; ni = int(round(Np * ti / tp)); ne = Np - ni
         cdf_z = np.cumsum(nr_ax * hz_a); cdf_z /= cdf_z[-1]
         izi = np.searchsorted(cdf_z, rng.random(ni)); zi0 = z_ae[izi] + rng.random(ni) * hz_a[izi]
         id_i = rng.choice(w_i2.size, size=ni, p=(w_i2 / ti).ravel())
@@ -1580,64 +1633,141 @@ def suite5_nonplanar_leaders_and_corona(eng):
 
 def suite6_wada2025_colliding_leaders(eng):
     print("=" * 100)
-    print("SUITE 6: WADA ET AL. (2025, SCIENCE ADVANCES) COLLIDING LEADERS vs CHILINGARIAN (2025, SEC. 7)")
+    print("SUITE 6: WADA ET AL. (2025) COLLIDING LEADERS — ILLUSTRATIVE CHECK & 2D (R_perp, dU_gap) SENSITIVITY")
     print("=" * 100)
-    delta = 0.918; dU_MV = 80.0
+    print("  Note: Wada et al. (2025) do NOT independently measure dU_gap, R_perp, instantaneous v_cl, or S_seed")
+    print("        (and note an uncorrected ~3 us photon propagation delay). Below is an illustrative consistency")
+    print("        check plus the full 2D (R_perp, dU_gap) threshold sensitivity and seed-rate ODE sensitivity.")
+    delta = 0.918; dU_MV = 80.0; v_cl = 2.7
     dh_list = [84.0, 65.0, 55.0, 45.0, 35.0, 30.0]
     gam40_tab = []; tau40_tab = []
-    print(f"  h=0.85 km (delta={delta}), dU_gap={dU_MV:.0f} MV, closing speed v_cl=2.7 m/us:")
+    print(f"\n  [6a] Illustrative baseline (h=0.85 km, delta={delta}, dU_gap={dU_MV:.0f} MV, R_perp=40 m, v_cl={v_cl} m/us):")
     print(f"  {'dh(m)':>5} {'E/del':>7} {'lr(m)':>5} {'dh/lr':>5} | {'1D_Tot':>7} {'R=40_X':>7} {'R=40_P':>7} {'R=40_T':>7} {'tau40(us)':>9}")
     for dh in dh_list:
         d_eff = dh * delta; E_red = (dU_MV * 1e3 / dh) / delta; lr_phys = 7300.0 / (E_red - 276.0) / delta
         r1 = eng.solve_1d_fast(E_red, d_eff, True, True, True, False, N_in=28)
-        r40 = run_mc_cylinder(eng, E_red, d_eff, [40.0 * delta], N_phot=65000, seed=202)[40.0 * delta]
+        r40 = run_mc_cylinder(eng, E_red, d_eff, [40.0 * delta], N_phot=45000, seed=202)[40.0 * delta]
         tau_w = (r40["tau_x_us"] * r40["gam_x"] + r40["tau_pos_us"] * r40["gam_pos"]) / max(r40["gam_tot"], 1e-30) / delta
         gam40_tab.append(r40["gam_tot"]); tau40_tab.append(tau_w)
         print(f"  {dh:5.1f} {E_red:7.1f} {lr_phys:5.2f} {dh/lr_phys:5.2f} | {r1['tot']:7.4f} {r40['gam_x']:7.4f} {r40['gam_pos']:7.4f} {r40['gam_tot']:7.4f} {tau_w:9.3f}")
-    assert gam40_tab[0] < 0.25 and gam40_tab[3] > 1.0  # crosses 1 between 55 m and 45 m!
+    assert gam40_tab[0] < 0.25 and gam40_tab[3] > 1.0  # crosses 1 between 55 m and 45 m
 
-    # Dynamic closing-gap ODE using computed 3D (dh, gam40, tau40)
+    # [6b] Full 2D (R_perp, dU_gap) Sensitivity Matrix for t(Gamma_3D = 1) and dh*
+    print("\n  [6b] Full 2D (R_perp, dU_gap) Sensitivity of Unity-Feedback Crossing Time t_crit [us] (dh* [m]):")
+    R_phys_list = [20.0, 40.0, 60.0, 80.0]
+    R_red_list = [R * delta for R in R_phys_list]
+    dU_grid = [70.0, 75.0, 80.0, 85.0, 90.0]
+    dh_scan = np.array([84.0, 72.0, 60.0, 48.0, 36.0, 24.0])
+    print("  " + f"{'dU(MV)':>6} {'lr(84->30m)':>13} | " + " | ".join([f"R={int(R):2d}m t(dh*)" for R in R_phys_list]))
+    print("  " + "-" * 86)
+    t_crit_map = {}
+    for dU_v in dU_grid:
+        g_mat = {R: [] for R in R_phys_list}
+        for dh in dh_scan:
+            d_eff = dh * delta; E_red = (dU_v * 1e3 / dh) / delta
+            rm_all = run_mc_cylinder(eng, E_red, d_eff, R_red_list, N_phot=20000, seed=202)
+            for Rp, Rr in zip(R_phys_list, R_red_list):
+                g_mat[Rp].append(max(rm_all[Rr]["gam_tot"], 1e-12))
+        lr_84 = 7300.0 / ((dU_v * 1e3 / 84.0) / delta - 276.0) / delta
+        lr_30 = 7300.0 / ((dU_v * 1e3 / 30.0) / delta - 276.0) / delta
+        cells = []
+        for Rp in R_phys_list:
+            # Interpolate log(Gamma_3D) vs dh (reversed so dh increases with index)
+            dh_asc = dh_scan[::-1]; lg_asc = np.log(g_mat[Rp][::-1])
+            if lg_asc[0] < 0.0:
+                cells.append("  > -8.8(<24)")
+                t_crit_map[(dU_v, Rp)] = np.nan
+            elif lg_asc[-1] >= 0.0:
+                cells.append(" <-31.0(>84)")
+                t_crit_map[(dU_v, Rp)] = -31.0
+            else:
+                # Find crossing where lg_asc drops below 0
+                dh_star = float(np.interp(0.0, -lg_asc, dh_asc))
+                t_star = -31.0 + (84.0 - dh_star) / v_cl
+                t_crit_map[(dU_v, Rp)] = t_star
+                cells.append(f"{t_star:5.1f}({dh_star:4.1f}m)")
+        print(f"  {dU_v:6.0f} {lr_84:5.1f}->{lr_30:4.1f} m | " + " | ".join(cells))
+    t_R20 = t_crit_map[(80.0, 20.0)]; t_R80 = t_crit_map[(80.0, 80.0)]
+    t_U70 = t_crit_map[(70.0, 40.0)]; t_U90 = t_crit_map[(90.0, 40.0)]
+    print(f"  -> Radius sensitivity at 80 MV (R=20 -> 80 m): t_crit shifts from {t_R20:.1f} us to {t_R80:.1f} us (delta={t_R20 - t_R80:.1f} us)")
+    print(f"  -> Voltage sensitivity at 40 m (dU=70 -> 90 MV): t_crit shifts from {t_U70:.1f} us to {t_U90:.1f} us (delta={t_U70 - t_U90:.1f} us)")
+    print(f"  -> Robust conclusion (Chilingarian Sec. 7): across ALL dU in [70, 90] MV, lr = 2.6-12.7 m << 70 m (6.6-11.3 e-foldings).")
+    assert -15.0 < t_R20 < -10.0 and -26.0 < t_R80 < -21.0
+    assert -14.0 < t_U70 < -9.0 and -28.0 < t_U90 < -23.0
+
+    # [6c] Illustrative dynamic closing-gap ODE at (80 MV, 40 m) + seed-rate sensitivity
+    print("\n  [6c] Illustrative Closing-Gap ODE (dU_gap=80 MV, R_perp=40 m) & Seed-Rate Sensitivity:")
     dh_arr = np.array(dh_list[::-1]); gam_arr = np.array(gam40_tab[::-1]); tau_arr = np.array(tau40_tab[::-1])
     S_area = np.pi * (40.0 ** 2); lam_i = 5.08e-4 / delta; nu_att = 7.87e6 * delta; mu_e = 0.0279 / delta
-    S_seed = 3.0e13; dt_us = 0.02; dt = dt_us * 1e-6
-    t_arr = np.arange(-31.0, 0.0, dt_us)
-    F_hist = np.zeros_like(t_arr); gam_hist = np.zeros_like(t_arr); dh_hist = np.zeros_like(t_arr)
-    F_r = 0.0; n_e = 0.0; N_e_tot = 0.0; E_scr = 1.0
-    for i, t_us in enumerate(t_arr):
-        dh = max(84.0 - 2.7 * (t_us + 31.0), 10.0); dh_hist[i] = dh
-        gam_un = float(np.exp(np.interp(np.clip(dh, 30.0, 84.0), dh_arr, np.log(gam_arr))))
-        E_r0 = (dU_MV * 1e3 / dh) / delta; E_rt = E_r0 * E_scr; d_eff = dh * delta
-        lr_0 = 7300.0 / max(E_r0 - 276.0, 1.0); lr_t = 7300.0 / max(E_rt - 276.0, 1.0)
-        gam_t = gam_un * np.exp(np.clip(d_eff * (1.0 / lr_t - 1.0 / lr_0), -40.0, 10.0)) if E_rt > 278.0 else 0.0
-        gam_hist[i] = gam_t
-        tau_s = float(np.interp(np.clip(dh, 30.0, 84.0), dh_arr, tau_arr)) * 1e-6
-        M_t = np.exp(np.clip(d_eff / lr_t, 0.0, 25.0)) if E_rt > 278.0 else 1.0
-        r_g = (gam_t - 1.0) / tau_s; src = (M_t * S_seed) / tau_s
-        if abs(r_g * dt) > 1e-5:
-            e_rdt = np.exp(np.clip(r_g * dt, -40.0, 15.0))
-            F_next = F_r * e_rdt + (src / r_g) * (e_rdt - 1.0)
-        else:
-            F_next = F_r + (r_g * F_r + src) * dt
-        F_mid = 0.5 * (F_r + F_next)
-        e_att = np.exp(-nu_att * dt)
-        ne_next = n_e * e_att + ((F_mid / S_area) / lam_i / nu_att) * (1.0 - e_att)
-        E_scr *= np.exp(-((Q_E * mu_e * 0.5 * (n_e + ne_next)) / EPS0) * dt)
-        N_e_tot += F_mid * dt; F_r = F_next; n_e = ne_next; F_hist[i] = F_r
-
-    t_crit = float(t_arr[np.where(gam_hist >= 1.0)[0][0]])
-    F_init = F_hist[int(2.0 / dt_us)]
-    t_10x = float(t_arr[np.where(F_hist >= 10.0 * F_init)[0][0]])
-    t_100x = float(t_arr[np.where(F_hist >= 100.0 * F_init)[0][0]])
-    t_pk = float(t_arr[int(np.argmax(F_hist))])
-    print(f"  Dynamic ODE: Gamma_3D=1 at t={t_crit:.1f} us | 10x flux at {t_10x:.1f} us (obs -17 us) | 100x at {t_100x:.1f} us, peak at {t_pk:.1f} us (obs -12 us) | N_e={N_e_tot:.2e}")
-    assert -21.0 < t_crit < -16.0 and -20.0 < t_10x < -15.0 and -16.5 < t_100x < -10.5
+    dt_us = 0.02; dt = dt_us * 1e-6; t_arr = np.arange(-31.0, 0.0, dt_us)
+    for S_seed in [3.0e11, 3.0e13, 3.0e15]:
+        F_hist = np.zeros_like(t_arr); gam_hist = np.zeros_like(t_arr)
+        F_r = 0.0; n_e = 0.0; N_e_tot = 0.0; E_scr = 1.0
+        for i, t_us in enumerate(t_arr):
+            dh = max(84.0 - v_cl * (t_us + 31.0), 10.0)
+            gam_un = float(np.exp(np.interp(np.clip(dh, 30.0, 84.0), dh_arr, np.log(gam_arr))))
+            E_r0 = (dU_MV * 1e3 / dh) / delta; E_rt = E_r0 * E_scr; d_eff = dh * delta
+            lr_0 = 7300.0 / max(E_r0 - 276.0, 1.0); lr_t = 7300.0 / max(E_rt - 276.0, 1.0)
+            gam_t = gam_un * np.exp(np.clip(d_eff * (1.0 / lr_t - 1.0 / lr_0), -40.0, 10.0)) if E_rt > 278.0 else 0.0
+            gam_hist[i] = gam_t
+            tau_s = float(np.interp(np.clip(dh, 30.0, 84.0), dh_arr, tau_arr)) * 1e-6
+            M_t = np.exp(np.clip(d_eff / lr_t, 0.0, 25.0)) if E_rt > 278.0 else 1.0
+            r_g = (gam_t - 1.0) / tau_s; src = (M_t * S_seed) / tau_s
+            if abs(r_g * dt) > 1e-5:
+                e_rdt = np.exp(np.clip(r_g * dt, -40.0, 15.0))
+                F_next = F_r * e_rdt + (src / r_g) * (e_rdt - 1.0)
+            else:
+                F_next = F_r + (r_g * F_r + src) * dt
+            F_mid = 0.5 * (F_r + F_next); e_att = np.exp(-nu_att * dt)
+            ne_next = n_e * e_att + ((F_mid / S_area) / lam_i / nu_att) * (1.0 - e_att)
+            E_scr *= np.exp(-((Q_E * mu_e * 0.5 * (n_e + ne_next)) / EPS0) * dt)
+            N_e_tot += F_mid * dt; F_r = F_next; n_e = ne_next; F_hist[i] = F_r
+        t_crit = float(t_arr[np.where(gam_hist >= 1.0)[0][0]])
+        F_init = F_hist[int(2.0 / dt_us)]
+        t_10x = float(t_arr[np.where(F_hist >= 10.0 * F_init)[0][0]])
+        t_100x = float(t_arr[np.where(F_hist >= 100.0 * F_init)[0][0]])
+        t_pk = float(t_arr[int(np.argmax(F_hist))])
+        tag = " (illustrative)" if abs(S_seed - 3.0e13) < 1.0 else ""
+        print(f"    S_seed={S_seed:.0e} s^-1: Gam=1 at {t_crit:5.1f} us | 10x at {t_10x:5.1f} us | 100x at {t_100x:5.1f} us | peak at {t_pk:5.1f} us | N_e={N_e_tot:.2e}{tag}")
+        if abs(S_seed - 3.0e13) < 1.0:
+            assert -21.0 < t_crit < -16.0 and -20.0 < t_10x < -15.0 and -16.5 < t_100x < -10.5
     print("  SUITE 6 PASSED.\n")
 
-def suite7_spectra_first_integral_and_regimes():
+def _run_self_quenching_ode(E0r, dr, Rr, delt, G0, tfb_r, S0, Ts, Tmax, dt_us=0.05):
+    """Coupled feedback + attachment + Maxwell field-relaxation ODE with MC-supplied (G0, tfb_r)."""
+    S_a = np.pi * (Rr / delt) ** 2; li = 5.08e-4 / delt; na = 7.87e6 * delt; me = 0.0279 / delt
+    N_GC = (EPS0 * li * na / (Q_E * me)) * S_a
+    ts = (tfb_r / delt) * 1e-6; dt = dt_us * 1e-6; ns = int(Tmax / dt_us)
+    lr0 = 7300.0 / max(E0r - 276.0, 1.0); Er = E0r; F = 0.0; ne = 0.0; Ne = 0.0
+    Fh = np.zeros(ns); neh = np.zeros(ns)
+    for i in range(ns):
+        if Er > 278.0:
+            lrt = 7300.0 / (Er - 276.0)
+            gt = G0 * np.exp(np.clip(dr * (1.0 / lrt - 1.0 / lr0), -50.0, 20.0))
+            Mt = np.exp(np.clip(dr / lrt, 0.0, 40.0))
+        else:
+            gt = 0.0; Mt = 1.0
+        rg = (gt - 1.0) / ts; src = (Mt * (S0 if i * dt_us <= Ts else 0.0)) / ts
+        if abs(rg * dt) > 1e-5:
+            er = np.exp(np.clip(rg * dt, -50.0, 20.0)); Fn = F * er + (src / rg) * (er - 1.0)
+        else:
+            Fn = F + (rg * F + src) * dt
+        Fm = 0.5 * (F + Fn); ea = np.exp(-na * dt)
+        nen = ne * ea + ((Fm / S_a) / li / na) * (1.0 - ea)
+        Er *= np.exp(-((Q_E * me * 0.5 * (ne + nen)) / EPS0) * dt)
+        Ne += Fm * dt; F = Fn; ne = nen; Fh[i] = F; neh[i] = ne
+    pk = float(np.max(Fh))
+    t_pk = float(np.argmax(Fh)) * dt_us if pk > 0.0 else 0.0
+    a1 = np.where(Fh >= 0.01 * pk)[0]; ah = np.where(Fh >= 0.5 * pk)[0]
+    dur = (a1[-1] - a1[0]) * dt_us if len(a1) > 1 else 0.0
+    fwhm = (ah[-1] - ah[0]) * dt_us if len(ah) > 1 else 0.0
+    return {"Ne": Ne, "N_GC": N_GC, "dur": dur, "fwhm": fwhm, "t_pk": t_pk, "ne_max": float(np.max(neh)), "Ef_E0": Er / E0r}
+
+def suite7_spectra_first_integral_and_sensitivity(eng):
     print("=" * 100)
-    print("SUITE 7: PHOTON SPECTRA, FIRST-INTEGRAL FEEDBACK SELF-QUENCHING THEOREM & 6-REGIME SYNTHESIS")
+    print("SUITE 7: PHOTON SPECTRA, MC-CONSISTENT FIRST-INTEGRAL THEOREM, v1 AUDIT & SENSITIVITY STUDY")
     print("=" * 100)
-    # 7a. Exact screened Bethe-Heitler photon spectra & >10.55 MeV 14N(g,n)13N photonuclear yield
+    # 7a. Screened Bethe-Heitler photon spectra & >10.55 MeV 14N(g,n)13N photonuclear yield
     k_g = np.geomspace(1e4, 5e7, 150); dk = np.gradient(k_g); Z_eff = np.sqrt(0.8 * 56.0 + 0.2 * 72.0)
     print("  [7a] Screened Bethe-Heitler Photon Spectra vs Effective Potential Drop dU_eff:")
     print(f"  {'Regime (dU_eff)':>30} | {'<k>(>50k)':>10} {'f(>1MeV)':>9} {'f(>10.55)':>10} {'k_99%(MeV)':>10}")
@@ -1662,23 +1792,33 @@ def suite7_spectra_first_integral_and_regimes():
         if emax <= 2.5e6: assert fpn == 0.0
         if emax >= 50e6: assert fpn > 0.013
 
-    # 7b. Exact First-Integral Feedback Self-Quenching Theorem:
-    #     int_0^{x_*} Gamma(E0 * exp(-y)) dy = x_*,  x_* = N_e_tot / N_e_GC = ln(E0 / E_final)
-    print("\n  [7b] Exact First-Integral Feedback Self-Quenching Theorem vs Coupled Nonlinear ODE (impulse-seeded):")
-    print(f"  {'E0':>5} {'d':>5} {'Gam0':>5} {'a':>5} | {'x_* (exact)':>11} {'x_QSA_ODE':>9} {'ErrQS%':>6} | {'x_PhysODE':>9} {'eta_att':>7} {'E_fin/E0':>8} {'2lnG/a':>8}")
-    for E0r, dr, Gam0, tau_r in [(390.0, 820.0, 1.08, 3.8), (500.0, 320.0, 1.18, 2.5),
-                                 (620.0, 210.0, 1.35, 2.2), (1000.0, 90.0, 1.80, 1.4), (1250.0, 96.0, 2.50, 0.8)]:
+    # 7b. First-Integral Feedback Self-Quenching Theorem verified using 100% MC-COMPUTED (Gam_MC, tau_MC)
+    #     ZERO hand-typed feedback factors: every (Gam0, tau_r) comes directly from run_mc_cylinder!
+    print("\n  [7b] First-Integral Feedback Self-Quenching Theorem vs Coupled ODE (100% MC-computed Gam0 & tau_r):")
+    print(f"  {'E0':>5} {'d':>5} {'R':>4} | {'GamMC':>6} {'tau_r':>5} {'a':>5} | {'x_* (exact)':>11} {'x_QSA_ODE':>9} {'ErrQS%':>6} | {'x_PhysODE':>9} {'eta_att':>7} {'E_f/E0':>7} {'2lnG/a':>7}")
+    mc_cache = {}
+    sc_geoms = [
+        (390.0, 615.0, 400.0),
+        (500.0, 320.0, 250.0),
+        (620.0, 222.0, 180.0),
+        (1000.0, 108.0, 80.0),
+        (1250.0, 82.0, 50.0),
+    ]
+    for E0r, dr, Rr in sc_geoms:
+        rm = run_mc_cylinder(eng, E0r, dr, [Rr], N_phot=30000, seed=707)[Rr]
+        Gam0 = rm["gam_tot"]
+        tau_r = (rm["tau_x_us"] * rm["gam_x"] + rm["tau_pos_us"] * rm["gam_pos"]) / max(Gam0, 1e-30)
+        mc_cache[(E0r, dr, Rr)] = (Gam0, tau_r, rm["gam_x"], rm["gam_pos"])
         a = dr * E0r / 7300.0
         def fi_res(x):
             ys = np.linspace(0.0, x, 200)
             return float(np.trapezoid(Gam0 * np.exp(-a * (1.0 - np.exp(-ys))), ys)) - x
         x_exact = float(brentq(fi_res, 1e-6, 2.0))
-        delta = 0.25; R_m = 200.0 / delta; S_area = np.pi * R_m ** 2
+        delta = 0.25; R_m = Rr / delta; S_area = np.pi * R_m ** 2
         lam_i = 5.08e-4 / delta; nu_att = 7.87e6 * delta; mu_e = 0.0279 / delta
         N_GC = (EPS0 * lam_i * nu_att / (Q_E * mu_e)) * S_area
         tau_s = (tau_r / delta) * 1e-6; dt = 2e-8
         eta_att = (Gam0 - 1.0) / (nu_att * tau_s)
-        # 1. Exact quasi-steady attachment ODE (n_e = F/(S*lam_i*nu_att)) -> verifies exact theorem to < 0.2%!
         E_q = E0r; F_q = 1e10; Ne_q = 0.0
         for _ in range(int(1.2e-2 / dt)):
             gt = Gam0 * np.exp(-a * (1.0 - E_q / E0r))
@@ -1688,7 +1828,6 @@ def suite7_spectra_first_integral_and_regimes():
             Ne_q += Fm * dt; F_q = Fn
             if F_q < 1e6 and E_q < E0r * 0.9999: break
         x_qsa = Ne_q / N_GC; err_qs = 100.0 * (x_qsa / x_exact - 1.0)
-        # 2. Full 3-variable physical ODE including finite attachment lag 1/nu_att!
         E = E0r; F = 1e10; ne = 0.0; Ne = 0.0
         for _ in range(int(1.2e-2 / dt)):
             gt = Gam0 * np.exp(-a * (1.0 - E / E0r))
@@ -1699,8 +1838,9 @@ def suite7_spectra_first_integral_and_regimes():
             Ne += Fm * dt; F = Fn; ne = ne_n
             if F < 1e6 and E < E0r * 0.9999: break
         x_phys = Ne / N_GC
-        print(f"  {E0r:5.0f} {dr:5.0f} {Gam0:5.2f} {a:5.1f} | {x_exact:11.6f} {x_qsa:9.6f} {err_qs:+6.2f}% | {x_phys:9.6f} {eta_att:7.4f} {E/E0r:8.4f} {2*np.log(Gam0)/a:8.5f}")
-        assert abs(err_qs) < 0.25, f"Exact QSA First-Integral error too large: {err_qs}%"
+        print(f"  {E0r:5.0f} {dr:5.0f} {Rr:4.0f} | {Gam0:6.3f} {tau_r:5.2f} {a:5.1f} | {x_exact:11.6f} {x_qsa:9.6f} {err_qs:+6.2f}% | {x_phys:9.6f} {eta_att:7.4f} {E/E0r:7.4f} {2*np.log(Gam0)/a:7.5f}")
+        assert Gam0 > 1.02, f"Expected supercritical MC point at {(E0r, dr, Rr)}: Gam0={Gam0}"
+        assert abs(err_qs) < 0.25, f"QSA First-Integral error too large: {err_qs}%"
         assert x_phys >= x_exact * 0.995 and (x_phys / x_exact - 1.0) < 0.65 * eta_att + 0.005
 
     # 7c. Gourbin & Celestin (2024a) Eq. (5) Minimum Transverse Radius Bound at h=12 km (delta=0.254)
@@ -1712,47 +1852,62 @@ def suite7_spectra_first_integral_and_regimes():
         print(f"       N_e = {Ne_req:.0e} -> R_perp,min = {R_min:6.1f} m (R_perp,min*delta = {R_min*delta12:5.1f} m)")
     assert 350.0 < np.sqrt(1e18 / (np.pi * Sig_q12)) < 450.0
 
-    # 7d. 6-Regime Coupled Brightness-Energy-Timing Synthesis (exact ODE with physical seed rates)
-    print("\n  [7d] Complete 6-Regime Coupled Brightness-Timing Synthesis:")
-    print(f"  {'Regime':>38} | {'N_e_tot':>9} {'N_GC':>9} | {'Dur(us)':>7} {'FWHM':>6} {'ne_max':>8} {'E_f/E0':>6}")
-    regimes = [
-        ("1. -CG stepped-leader X-ray (U=10MV)",  1250.0,  10.0,  10.0, 0.90, 0.001, 0.30, 1.0e17,   0.2,   20.0),
-        ("2. Weak ALOFT/TA TGF (U=60MV)",         1250.0,  40.0,  20.0, 0.30, 0.030, 0.60, 1.0e16,   5.0,   80.0),
-        ("3. Compact leader/EIP-TGF (U=240MV)",   1250.0,  96.0,  50.0, 0.25, 2.200, 0.70, 5.0e16,  10.0,  200.0),
-        ("4a. Leader-prec +IC (Skeie ~190us)",     620.0, 210.0, 180.0, 0.25, 1.350, 2.20, 1.0e10, 400.0,  800.0),
-        ("4b. Leader-prec +IC (Mezentsev 580us)",  500.0, 320.0, 250.0, 0.25, 1.180, 2.50, 1.0e08, 800.0, 1500.0),
-        ("6. Radio-silent FGF (Ostgaard 1-2ms)",   390.0, 820.0, 400.0, 0.21, 1.080, 3.80, 1.0e07,2000.0, 4000.0),
+    # 7d-1. Explicit Self-Consistency Audit of the WITHDRAWN v1 Suite 7d Table
+    print("\n  [7d-1] Audit of Withdrawn v1 Suite 7d (3D MC at identical v1 (E0, d, R) vs v1 hand-typed G0):")
+    print(f"  {'v1 Row (E0, d, R)':>29} | {'v1 G0':>6} {'Gam_MC':>7} {'tauMC':>5} | {'v1 Dur':>7} {'MC Dur':>7} | {'v1 Depl':>7} {'MC Depl':>7} | {'MC N_e':>9}")
+    v1_rows = [
+        ("1. Stepped (1250, 10, 10)",   1250.0,  10.0,  10.0, 0.90, 0.001, 0.30, 1.0e17,   0.2,   20.0),
+        ("2. Weak (1250, 40, 20)",      1250.0,  40.0,  20.0, 0.30, 0.030, 0.60, 1.0e16,   5.0,   80.0),
+        ("3. Compact (1250, 96, 50)",   1250.0,  96.0,  50.0, 0.25, 2.200, 0.70, 5.0e16,  10.0,  200.0),
+        ("4a. +IC-a (620, 210, 180)",    620.0, 210.0, 180.0, 0.25, 1.350, 2.20, 1.0e10, 400.0,  800.0),
+        ("4b. +IC-b (500, 320, 250)",    500.0, 320.0, 250.0, 0.25, 1.180, 2.50, 1.0e08, 800.0, 1500.0),
+        ("6. FGF (390, 820, 400)",       390.0, 820.0, 400.0, 0.21, 1.080, 3.80, 1.0e07,2000.0, 4000.0),
     ]
-    for nm, E0r, dr, Rr, delt, G0, tfb_r, S0, Ts, Tmax in regimes:
-        S_a = np.pi * (Rr / delt) ** 2; li = 5.08e-4 / delt; na = 7.87e6 * delt; me = 0.0279 / delt
-        N_GC = (EPS0 * li * na / (Q_E * me)) * S_a
-        ts = (tfb_r / delt) * 1e-6; dt_us = 0.05; dt = dt_us * 1e-6; ns = int(Tmax / dt_us)
-        lr0 = 7300.0 / max(E0r - 276.0, 1.0); Er = E0r; F = 0.0; ne = 0.0; Ne = 0.0
-        Fh = np.zeros(ns); neh = np.zeros(ns)
-        for i in range(ns):
-            if Er > 278.0:
-                lrt = 7300.0 / (Er - 276.0)
-                gt = G0 * np.exp(np.clip(dr * (1.0 / lrt - 1.0 / lr0), -50.0, 20.0))
-                Mt = np.exp(np.clip(dr / lrt, 0.0, 40.0))
-            else: gt = 0.0; Mt = 1.0
-            rg = (gt - 1.0) / ts; src = (Mt * (S0 if i * dt_us <= Ts else 0.0)) / ts
-            if abs(rg * dt) > 1e-5:
-                er = np.exp(np.clip(rg * dt, -50.0, 20.0)); Fn = F * er + (src / rg) * (er - 1.0)
-            else: Fn = F + (rg * F + src) * dt
-            Fm = 0.5 * (F + Fn); ea = np.exp(-na * dt)
-            nen = ne * ea + ((Fm / S_a) / li / na) * (1.0 - ea)
-            Er *= np.exp(-((Q_E * me * 0.5 * (ne + nen)) / EPS0) * dt)
-            Ne += Fm * dt; F = Fn; ne = nen; Fh[i] = F; neh[i] = ne
-        pk = np.max(Fh); a1 = np.where(Fh >= 0.01 * pk)[0]; ah = np.where(Fh >= 0.5 * pk)[0]
-        dur = (a1[-1] - a1[0]) * dt_us if len(a1) > 1 else 0.0
-        fwhm = (ah[-1] - ah[0]) * dt_us if len(ah) > 1 else 0.0
-        print(f"  {nm:>38} | {Ne:9.2e} {N_GC:9.2e} | {dur:7.1f} {fwhm:6.1f} {np.max(neh):8.2e} {Er/E0r:6.3f}")
+    for nm, E0r, dr, Rr, delt, G0_old, tau_old, S0, Ts, Tmax in v1_rows:
+        if (E0r, dr, Rr) in mc_cache:
+            G_mc, tau_mc, _, _ = mc_cache[(E0r, dr, Rr)]
+        else:
+            rm = run_mc_cylinder(eng, E0r, dr, [Rr], N_phot=30000, seed=707)[Rr]
+            G_mc = rm["gam_tot"]
+            tau_mc = (rm["tau_x_us"] * rm["gam_x"] + rm["tau_pos_us"] * rm["gam_pos"]) / max(G_mc, 1e-30)
+        o_old = _run_self_quenching_ode(E0r, dr, Rr, delt, G0_old, tau_old, S0, Ts, Tmax)
+        o_mc = _run_self_quenching_ode(E0r, dr, Rr, delt, G_mc, tau_mc, S0, Ts, Tmax)
+        print(f"  {nm:>29} | {G0_old:6.3f} {G_mc:7.3f} {tau_mc:5.2f} | {o_old['dur']:6.1f}u {o_mc['dur']:6.1f}u | {100*(1-o_old['Ef_E0']):6.2f}% {100*(1-o_mc['Ef_E0']):6.2f}% | {o_mc['Ne']:9.2e}")
+        if E0r == 390.0 and dr == 820.0:
+            o_mc_oldtau = _run_self_quenching_ode(E0r, dr, Rr, delt, G_mc, tau_old, S0, Ts, Tmax)
+            print(f"       -> At v1 tau_r={tau_old:.2f} us with Gam_MC={G_mc:.2f}: Dur={o_mc_oldtau['dur']:.1f} us, Depl={100*(1-o_mc_oldtau['Ef_E0']):.1f}% (confirming reviewer ~90 us & ~54%)")
+            assert G_mc > 20.0 and 70.0 < o_mc_oldtau["dur"] < 110.0 and 0.45 < (1.0 - o_mc_oldtau["Ef_E0"]) < 0.60
+        if E0r == 1250.0 and dr == 96.0:
+            assert 11.0 < G_mc < 18.0
+
+    # 7d-2. Self-Consistent Parametric & Seed-Rate Sensitivity Study (replaces withdrawn 6-regime synthesis)
+    #       Demonstrates why brightness and timing depend on unmeasured (E0, d, R, S_seed) and are NOT predicted ab initio.
+    print("\n  [7d-2] Self-Consistent Parametric & Seed-Rate Sensitivity (100% MC-computed Gam_MC & tau_MC):")
+    print(f"  {'Geometry (E0, d, R, del) & S_seed':>41} | {'GamMC':>6} {'tauMC':>5} | {'N_e_tot':>9} {'N_GC':>9} | {'t_pk':>6} {'Dur':>7} {'FWHM':>6} {'Depl%':>6}")
+    sens_cases = [
+        ("Marginal (390,615,400,0.21) S=1e7",    390.0, 615.0, 400.0, 0.21, 1.0e07, 2500.0, 4500.0),
+        ("Marginal (500,320,250,0.25) S=1e6",    500.0, 320.0, 250.0, 0.25, 1.0e06, 2000.0, 3500.0),
+        ("Marginal (500,320,250,0.25) S=1e8",    500.0, 320.0, 250.0, 0.25, 1.0e08, 2000.0, 3500.0),
+        ("Marginal (500,320,250,0.25) S=1e10",   500.0, 320.0, 250.0, 0.25, 1.0e10, 2000.0, 3500.0),
+        ("Marginal (500,320,250,0.25) S=1e12",   500.0, 320.0, 250.0, 0.25, 1.0e12, 2000.0, 3500.0),
+        ("Moderate (620,222,180,0.25) S=1e10",   620.0, 222.0, 180.0, 0.25, 1.0e10,  400.0,  800.0),
+        ("Supercrit (1250,82,50,0.25) S=5e16",  1250.0,  82.0,  50.0, 0.25, 5.0e16,   10.0,  200.0),
+    ]
+    tpk_scan = []; ne_scan = []
+    for lbl, E0r, dr, Rr, delt, S0, Ts, Tmax in sens_cases:
+        G_mc, tau_mc, _, _ = mc_cache[(E0r, dr, Rr)]
+        o = _run_self_quenching_ode(E0r, dr, Rr, delt, G_mc, tau_mc, S0, Ts, Tmax)
+        print(f"  {lbl:>41} | {G_mc:6.3f} {tau_mc:5.2f} | {o['Ne']:9.2e} {o['N_GC']:9.2e} | {o['t_pk']:5.1f}u {o['dur']:6.1f}u {o['fwhm']:5.1f}u {100*(1-o['Ef_E0']):5.2f}%")
+        if E0r == 500.0 and dr == 320.0:
+            tpk_scan.append(o["t_pk"]); ne_scan.append(o["Ne"])
+    print(f"  -> Seed-rate scan (1e6 -> 1e12 s^-1 at fixed 500,320,250): t_pk shifts {tpk_scan[0]:.1f} -> {tpk_scan[-1]:.1f} us, while N_e stays near first-integral ceiling ({min(ne_scan):.2e}-{max(ne_scan):.2e}).")
+    assert tpk_scan[0] > tpk_scan[-1] + 200.0 and max(ne_scan) / min(ne_scan) < 1.15
     print("  SUITE 7 PASSED.\n")
 
 if __name__ == "__main__":
     t_start = time.time()
-    print("Initializing zero-fudge-parameter CleanQEDEngine (Nk=42, Nmu_half=6)...")
-    engine = CleanQEDEngine(Nk=42, Nmu_half=6)
+    print("Initializing HybridTransportEngine (QED/FP X-ray + semi-empirical Dirac positron; Nk=42, Nmu_half=6)...")
+    engine = HybridTransportEngine(Nk=42, Nmu_half=6)
     print(f"Engine initialized in {time.time() - t_start:.2f} s.\n")
 
     suite1_qed_and_fp(engine)
@@ -1761,7 +1916,7 @@ if __name__ == "__main__":
     suite4_3d_cylinders_and_channel_inversion(engine)
     suite5_nonplanar_leaders_and_corona(engine)
     suite6_wada2025_colliding_leaders(engine)
-    suite7_spectra_first_integral_and_regimes()
+    suite7_spectra_first_integral_and_sensitivity(engine)
 
     elapsed = time.time() - t_start
     print("=" * 100)

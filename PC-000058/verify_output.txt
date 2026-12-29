@@ -1,69 +1,92 @@
 ==============================================================================
-PART 1: THEOREM 1 — DISTRIBUTION-FREE SELECTION PRECISION MATRIX SHIFT
+PART 0: CATALOG ROW COUNTS AND EXACT NAME DEDUPLICATION
+==============================================================================
+  Jin25       : 101 rows
+  Shankar25   :  95 rows
+  Winkel24    :  40 rows
+  DeNicola25  :  16 rows
+  Dullo26     :  33 rows
+  Pairwise overlaps: Jin25&Shankar25=94, Jin25&Winkel24=1 (NGC3227), Shankar25&Winkel24=1, Jin25&Dullo26=21, Shankar25&Dullo26=21, DeNicola25&others=0
+  Total local catalog rows = 285 -> EXACT distinct local galaxies = 169
+  High-z JWST catalog (Davis26 Table 2 / Maiolino+24 with sigma0) = 12 hosts
+  [PASS] Catalog deduplication verified: 285 local rows = 169 distinct local galaxies (+ 12 high-z).
+
+==============================================================================
+PART 1: PROPOSITION 1 — PEARSON-AITKEN + SHERMAN-MORRISON SELECTION UPDATE
+        (Assumes joint normality; kappa > 0 requires variance reduction / log-concavity)
 ==============================================================================
   Pure M_sph (b_sig=0.0, b_Msph=1.2, eps=0.45)
     TRUE        : b_sig=-0.015, b_Msph=+1.200, eps=0.451
     3D-Vol MC   : b_sig=+0.853, b_Msph=+0.679, eps=0.338 (f_sel=31.3%, tau=0.774)
-    Thm1 Exact  : b_sig=+0.864, b_Msph=+0.676, eps=0.338 | rel||dO||=0.00187 (GaussD=0.00093)
+    Prop1 Exact : b_sig=+0.864, b_Msph=+0.676, eps=0.338 | rel||dO||=0.00187 (GaussD=0.00093)
     JointFlux+r : b_sig=+0.644, b_Msph=+0.918, eps=0.367 (f_sel=18.0%)
   BH-FP      (b_sig=2.0, b_Msph=0.7, eps=0.30)
     TRUE        : b_sig=+1.993, b_Msph=+0.701, eps=0.300
     3D-Vol MC   : b_sig=+2.007, b_Msph=+0.407, eps=0.229 (f_sel=23.6%, tau=0.716)
-    Thm1 Exact  : b_sig=+1.996, b_Msph=+0.409, eps=0.229 | rel||dO||=0.00302 (GaussD=0.00050)
+    Prop1 Exact : b_sig=+1.996, b_Msph=+0.409, eps=0.229 | rel||dO||=0.00302 (GaussD=0.00050)
     JointFlux+r : b_sig=+2.007, b_Msph=+0.552, eps=0.237 (f_sel=16.3%)
   Pure sig^4 (b_sig=4.0, b_Msph=0.0, eps=0.35)
     TRUE        : b_sig=+3.996, b_Msph=+0.001, eps=0.350
     3D-Vol MC   : b_sig=+2.884, b_Msph=-0.001, eps=0.232 (f_sel=25.0%, tau=1.270)
-    Thm1 Exact  : b_sig=+2.879, b_Msph=+0.000, eps=0.232 | rel||dO||=0.00202 (GaussD=0.00039)
+    Prop1 Exact : b_sig=+2.879, b_Msph=+0.000, eps=0.232 | rel||dO||=0.00202 (GaussD=0.00039)
     JointFlux+r : b_sig=+2.974, b_Msph=+0.149, eps=0.246 (f_sel=10.3%)
-  [PASS] Theorem 1 exact rank-1 precision shift, fixed point beta*=2, and zero-preservation verified.
+
+  Bimodal non-log-concave counterexample [u~N(0,1), w(u)=0.03+0.97*1(u>2)]:
+    Exact 1D: P(S=1)=0.052068, E[u|S=1]=1.005831, Var(u|S=1)=1.999966 > 1, kappa=-0.499991 < 0
+    3D Bimodal MC [Pure sig^4 (b_sig=4.0, b_Msph=0.0, eps=0.35)]: Var_u ratio=1.964, tau=-0.377 (<0) | b_sig +3.997->+5.219 (Pred +5.203), b_Msph +0.000->+0.006 (Pred +0.000), eps 0.350->0.441 (Pred 0.443) | rel||dO||=0.01246
+    3D Bimodal MC [Pure M_sph (b_sig=0.0, b_Msph=1.2, eps=0.45)]: Var_u ratio=1.992, tau=-0.167 (<0) | b_sig -0.009->-0.390 (Pred -0.412), b_Msph +1.201->+1.441 (Pred +1.442), eps 0.449->0.490 (Pred 0.492) | rel||dO||=0.00842
+  [PASS] Proposition 1 verified under log-concave selection (kappa>0) and bimodal counterexample (kappa<0).
 
 ==============================================================================
-PART 2: EMPIRICAL EIV + SELECTION-DEBIASED PATH & SCATTER BUDGET (SHANKAR 2025)
+PART 2: EIV PARTIAL-REGRESSION & VARIANCE BUDGET (SHANKAR 2025) + LATENT-FACTOR PROOF + CLT
 ==============================================================================
-  ETGs (E+S0)        [dM=0.12, ds_fl=0.0000] N=69: b_tot=4.68, b_sig=3.15 (67.3%), b_Msph=0.41 (gam=3.73, 32.7%) | tau_max=0.401 (±0.44 P>2=99.2%, ±0.10 P>0=100.0%, b_tot±0.31)
+  ETGs (E+S0)        [dM=0.12, ds_fl=0.0000] N=69: b_tot=4.68, b_sig|M=3.15 (reg share 67.3%), b_M|sig=0.41 (gam=3.73, M-proj share 32.7%) | tau_max=0.401 (±0.44 P>2=99.2%, ±0.10 P>0=100.0%, b_tot±0.31)
     Scatter^2: obs=0.1775 (rms=0.421) = meas(0.0390, 22.0%) + proj_Msph(0.0296, 16.7% obs / 21.4% int) + cond(0.1089, 61.3% obs, eps=0.330)
-    Debiased (50% Vu shrink, tau=0.167): b_tot=5.27, b_sig=3.34 (63.4%), b_Msph=0.48 (36.6%), eps_cond=0.356
-  ETGs (E+S0)        [dM=0.12, ds_fl=0.0434] N=69: b_tot=4.92, b_sig=3.86 (78.4%), b_Msph=0.27 (gam=3.93, 21.6%) | tau_max=0.309 (±0.65 P>2=99.9%, ±0.13 P>0=96.5%, b_tot±0.36)
+    Debiased (50% Vu shrink, tau=0.167): b_tot=5.27, b_sig|M=3.34 (63.4%), b_M|sig=0.48 (36.6%), eps_cond=0.356
+  ETGs (E+S0)        [dM=0.12, ds_fl=0.0434] N=69: b_tot=4.92, b_sig|M=3.86 (reg share 78.4%), b_M|sig=0.27 (gam=3.93, M-proj share 21.6%) | tau_max=0.309 (±0.65 P>2=99.9%, ±0.13 P>0=96.5%, b_tot±0.36)
     Scatter^2: obs=0.1775 (rms=0.421) = meas(0.0783, 44.1%) + proj_Msph(0.0111, 6.3% obs / 11.2% int) + cond(0.0882, 49.7% obs, eps=0.297)
-    Debiased (50% Vu shrink, tau=0.134): b_tot=5.37, b_sig=4.11 (76.5%), b_Msph=0.31 (23.5%), eps_cond=0.316
-  Ellipticals (E)    [dM=0.12, ds_fl=0.0000] N=35: b_tot=5.17, b_sig=2.52 (48.9%), b_Msph=0.83 (gam=3.17, 51.1%) | tau_max=0.799 (±1.34 P>2=69.0%, ±0.37 P>0=99.2%, b_tot±0.71)
+    Debiased (50% Vu shrink, tau=0.134): b_tot=5.37, b_sig|M=4.11 (76.5%), b_M|sig=0.31 (23.5%), eps_cond=0.316
+  Ellipticals (E)    [dM=0.12, ds_fl=0.0000] N=35: b_tot=5.17, b_sig|M=2.52 (reg share 48.9%), b_M|sig=0.83 (gam=3.17, M-proj share 51.1%) | tau_max=0.799 (±1.34 P>2=69.0%, ±0.37 P>0=99.2%, b_tot±0.71)
     Scatter^2: obs=0.1785 (rms=0.423) = meas(0.0262, 14.7%) + proj_Msph(0.0369, 20.7% obs / 24.2% int) + cond(0.1154, 64.6% obs, eps=0.340)
-    Debiased (50% Vu shrink, tau=0.286): b_tot=6.48, b_sig=2.67 (41.3%), b_Msph=1.07 (58.7%), eps_cond=0.385
-  Lenticulars (S0)   [dM=0.12, ds_fl=0.0000] N=34: b_tot=4.35, b_sig=2.82 (64.9%), b_Msph=0.60 (gam=2.53, 35.1%) | tau_max=0.296 (±0.60 P>2=92.4%, ±0.17 P>0=100.0%, b_tot±0.35)
+    Debiased (50% Vu shrink, tau=0.286): b_tot=6.48, b_sig|M=2.67 (41.3%), b_M|sig=1.07 (58.7%), eps_cond=0.385
+  Lenticulars (S0)   [dM=0.12, ds_fl=0.0000] N=34: b_tot=4.35, b_sig|M=2.82 (reg share 64.9%), b_M|sig=0.60 (gam=2.53, M-proj share 35.1%) | tau_max=0.296 (±0.60 P>2=92.4%, ±0.17 P>0=100.0%, b_tot±0.35)
     Scatter^2: obs=0.1728 (rms=0.416) = meas(0.0518, 30.0%) + proj_Msph(0.0457, 26.5% obs / 37.8% int) + cond(0.0752, 43.6% obs, eps=0.274)
-    Debiased (50% Vu shrink, tau=0.129): b_tot=4.88, b_sig=2.93 (60.0%), b_Msph=0.68 (40.0%), eps_cond=0.291
-  LTGs (Spirals)     [dM=0.12, ds_fl=0.0000] N=26: b_tot=3.43, b_sig=1.32 (38.3%), b_Msph=1.20 (gam=1.76, 61.7%) | tau_max=1.339 (±1.94 P>2=32.5%, ±0.56 P>0=99.8%, b_tot±1.23)
+    Debiased (50% Vu shrink, tau=0.129): b_tot=4.88, b_sig|M=2.93 (60.0%), b_M|sig=0.68 (40.0%), eps_cond=0.291
+  LTGs (Spirals)     [dM=0.12, ds_fl=0.0000] N=26: b_tot=3.43, b_sig|M=1.32 (reg share 38.3%), b_M|sig=1.20 (gam=1.76, M-proj share 61.7%) | tau_max=1.339 (±1.94 P>2=32.5%, ±0.56 P>0=99.8%, b_tot±1.23)
     Scatter^2: obs=0.4899 (rms=0.700) = meas(0.0365, 7.4%) + proj_Msph(0.1776, 36.3% obs / 39.2% int) + cond(0.2758, 56.3% obs, eps=0.525)
-    Debiased (50% Vu shrink, tau=0.401): b_tot=4.71, b_sig=1.04 (22.1%), b_Msph=1.69 (77.9%), eps_cond=0.622
-  LTGs (Spirals)     [dM=0.12, ds_fl=0.0434] N=26: b_tot=3.72, b_sig=1.47 (39.5%), b_Msph=1.18 (gam=1.90, 60.5%) | tau_max=1.343 (±2.36 P>2=39.1%, ±0.62 P>0=99.5%, b_tot±1.34)
+    Debiased (50% Vu shrink, tau=0.401): b_tot=4.71, b_sig|M=1.04 (22.1%), b_M|sig=1.69 (77.9%), eps_cond=0.622
+  LTGs (Spirals)     [dM=0.12, ds_fl=0.0434] N=26: b_tot=3.72, b_sig|M=1.47 (reg share 39.5%), b_M|sig=1.18 (gam=1.90, M-proj share 60.5%) | tau_max=1.343 (±2.36 P>2=39.1%, ±0.62 P>0=99.5%, b_tot±1.34)
     Scatter^2: obs=0.4899 (rms=0.700) = meas(0.0500, 10.2%) + proj_Msph(0.1661, 33.9% obs / 37.8% int) + cond(0.2738, 55.9% obs, eps=0.523)
-    Debiased (50% Vu shrink, tau=0.402): b_tot=5.18, b_sig=1.25 (24.2%), b_Msph=1.66 (75.8%), eps_cond=0.620
+    Debiased (50% Vu shrink, tau=0.402): b_tot=5.18, b_sig|M=1.25 (24.2%), b_M|sig=1.66 (75.8%), eps_cond=0.620
   Sensitivity across dlogMsph in {0.08, 0.18} dex:
-  ETGs_sens          [dM=0.08, ds_fl=0.0000] N=69: b_tot=4.68, b_sig=3.21 (68.8%), b_Msph=0.39 (gam=3.73, 31.2%) | tau_max=0.407
+  ETGs_sens          [dM=0.08, ds_fl=0.0000] N=69: b_tot=4.68, b_sig|M=3.21 (reg share 68.8%), b_M|sig=0.39 (gam=3.73, M-proj share 31.2%) | tau_max=0.407
     Scatter^2: obs=0.1775 (rms=0.421) = meas(0.0390, 22.0%) + proj_Msph(0.0284, 16.0% obs / 20.5% int) + cond(0.1102, 62.1% obs, eps=0.332)
-    Debiased (50% Vu shrink, tau=0.169): b_tot=5.27, b_sig=3.42 (64.9%), b_Msph=0.46 (35.1%), eps_cond=0.359
-  LTGs_sens          [dM=0.08, ds_fl=0.0000] N=26: b_tot=3.43, b_sig=1.45 (42.1%), b_Msph=1.13 (gam=1.76, 57.9%) | tau_max=1.469
+    Debiased (50% Vu shrink, tau=0.169): b_tot=5.27, b_sig|M=3.42 (64.9%), b_M|sig=0.46 (35.1%), eps_cond=0.359
+  LTGs_sens          [dM=0.08, ds_fl=0.0000] N=26: b_tot=3.43, b_sig|M=1.45 (reg share 42.1%), b_M|sig=1.13 (gam=1.76, M-proj share 57.9%) | tau_max=1.469
     Scatter^2: obs=0.4899 (rms=0.700) = meas(0.0365, 7.4%) + proj_Msph(0.1667, 34.0% obs / 36.8% int) + cond(0.2867, 58.5% obs, eps=0.535)
-    Debiased (50% Vu shrink, tau=0.424): b_tot=4.71, b_sig=1.21 (25.7%), b_Msph=1.61 (74.3%), eps_cond=0.639
-  ETGs_sens          [dM=0.08, ds_fl=0.0434] N=69: b_tot=4.92, b_sig=3.91 (79.5%), b_Msph=0.26 (gam=3.93, 20.5%) | tau_max=0.311
+    Debiased (50% Vu shrink, tau=0.424): b_tot=4.71, b_sig|M=1.21 (25.7%), b_M|sig=1.61 (74.3%), eps_cond=0.639
+  ETGs_sens          [dM=0.08, ds_fl=0.0434] N=69: b_tot=4.92, b_sig|M=3.91 (reg share 79.5%), b_M|sig=0.26 (gam=3.93, M-proj share 20.5%) | tau_max=0.311
     Scatter^2: obs=0.1775 (rms=0.421) = meas(0.0783, 44.1%) + proj_Msph(0.0106, 5.9% obs / 10.6% int) + cond(0.0887, 50.0% obs, eps=0.298)
-    Debiased (50% Vu shrink, tau=0.135): b_tot=5.37, b_sig=4.17 (77.7%), b_Msph=0.29 (22.3%), eps_cond=0.317
-  LTGs_sens          [dM=0.08, ds_fl=0.0434] N=26: b_tot=3.72, b_sig=1.61 (43.3%), b_Msph=1.11 (gam=1.90, 56.7%) | tau_max=1.470
+    Debiased (50% Vu shrink, tau=0.135): b_tot=5.37, b_sig|M=4.17 (77.7%), b_M|sig=0.29 (22.3%), eps_cond=0.317
+  LTGs_sens          [dM=0.08, ds_fl=0.0434] N=26: b_tot=3.72, b_sig|M=1.61 (reg share 43.3%), b_M|sig=1.11 (gam=1.90, M-proj share 56.7%) | tau_max=1.470
     Scatter^2: obs=0.4899 (rms=0.700) = meas(0.0500, 10.2%) + proj_Msph(0.1557, 31.8% obs / 35.4% int) + cond(0.2843, 58.0% obs, eps=0.533)
-    Debiased (50% Vu shrink, tau=0.424): b_tot=5.18, b_sig=1.44 (27.8%), b_Msph=1.58 (72.2%), eps_cond=0.636
-  ETGs_sens          [dM=0.18, ds_fl=0.0000] N=69: b_tot=4.68, b_sig=2.98 (63.6%), b_Msph=0.46 (gam=3.73, 36.4%) | tau_max=0.384
+    Debiased (50% Vu shrink, tau=0.424): b_tot=5.18, b_sig|M=1.44 (27.8%), b_M|sig=1.58 (72.2%), eps_cond=0.636
+  ETGs_sens          [dM=0.18, ds_fl=0.0000] N=69: b_tot=4.68, b_sig|M=2.98 (reg share 63.6%), b_M|sig=0.46 (gam=3.73, M-proj share 36.4%) | tau_max=0.384
     Scatter^2: obs=0.1775 (rms=0.421) = meas(0.0390, 22.0%) + proj_Msph(0.0330, 18.6% obs / 23.8% int) + cond(0.1056, 59.5% obs, eps=0.325)
-    Debiased (50% Vu shrink, tau=0.161): b_tot=5.27, b_sig=3.13 (59.4%), b_Msph=0.53 (40.6%), eps_cond=0.350
-  LTGs_sens          [dM=0.18, ds_fl=0.0000] N=26: b_tot=3.43, b_sig=0.95 (27.7%), b_Msph=1.41 (gam=1.76, 72.3%) | tau_max=1.037
+    Debiased (50% Vu shrink, tau=0.161): b_tot=5.27, b_sig|M=3.13 (59.4%), b_M|sig=0.53 (40.6%), eps_cond=0.350
+  LTGs_sens          [dM=0.18, ds_fl=0.0000] N=26: b_tot=3.43, b_sig|M=0.95 (reg share 27.7%), b_M|sig=1.41 (gam=1.76, M-proj share 72.3%) | tau_max=1.037
     Scatter^2: obs=0.4899 (rms=0.700) = meas(0.0365, 7.4%) + proj_Msph(0.2082, 42.5% obs / 45.9% int) + cond(0.2453, 50.1% obs, eps=0.495)
-    Debiased (50% Vu shrink, tau=0.341): b_tot=4.71, b_sig=0.59 (12.6%), b_Msph=1.89 (87.4%), eps_cond=0.574
-  ETGs_sens          [dM=0.18, ds_fl=0.0434] N=69: b_tot=4.92, b_sig=3.72 (75.5%), b_Msph=0.31 (gam=3.93, 24.5%) | tau_max=0.302
+    Debiased (50% Vu shrink, tau=0.341): b_tot=4.71, b_sig|M=0.59 (12.6%), b_M|sig=1.89 (87.4%), eps_cond=0.574
+  ETGs_sens          [dM=0.18, ds_fl=0.0434] N=69: b_tot=4.92, b_sig|M=3.72 (reg share 75.5%), b_M|sig=0.31 (gam=3.93, M-proj share 24.5%) | tau_max=0.302
     Scatter^2: obs=0.1775 (rms=0.421) = meas(0.0783, 44.1%) + proj_Msph(0.0126, 7.1% obs / 12.7% int) + cond(0.0867, 48.8% obs, eps=0.294)
-    Debiased (50% Vu shrink, tau=0.131): b_tot=5.37, b_sig=3.94 (73.4%), b_Msph=0.35 (26.6%), eps_cond=0.313
-  LTGs_sens          [dM=0.18, ds_fl=0.0434] N=26: b_tot=3.72, b_sig=1.07 (28.7%), b_Msph=1.39 (gam=1.90, 71.3%) | tau_max=1.046
+    Debiased (50% Vu shrink, tau=0.131): b_tot=5.37, b_sig|M=3.94 (73.4%), b_M|sig=0.35 (26.6%), eps_cond=0.313
+  LTGs_sens          [dM=0.18, ds_fl=0.0434] N=26: b_tot=3.72, b_sig|M=1.07 (reg share 28.7%), b_M|sig=1.39 (gam=1.90, M-proj share 71.3%) | tau_max=1.046
     Scatter^2: obs=0.4899 (rms=0.700) = meas(0.0500, 10.2%) + proj_Msph(0.1957, 40.0% obs / 44.5% int) + cond(0.2442, 49.8% obs, eps=0.494)
-    Debiased (50% Vu shrink, tau=0.343): b_tot=5.18, b_sig=0.75 (14.4%), b_Msph=1.87 (85.6%), eps_cond=0.573
+    Debiased (50% Vu shrink, tau=0.343): b_tot=5.18, b_sig|M=0.75 (14.4%), b_M|sig=1.87 (85.6%), eps_cond=0.573
+
+  Constructive non-causal latent common-cause covariance test (ZERO direct edges among M_BH, sig, M_sph):
+    Shankar ETG (N=69): 1-factor lambda=(0.9111, 0.1735, 0.7276), SD(eps)=(0.219, 0.061, 0.346) dex, max|S_1f - S_int|=2.78e-17
+    Shankar LTG (N=26): 1-factor lambda=(0.6717, 0.0708, 0.3442), SD(eps)=(0.407, 0.094, 0.217) dex, max|S_1f - S_int|=3.47e-18
 
   Dry-merger CLT scatter-vs-mass test (Shankar 2025 ETGs, 3 terciles of N=23):
     Low-mass ETGs  (<logMsph>=9.79): M-Msph int=0.538 (obs=0.582, CLT=0.538) | M-sig int=0.378 (obs=0.438)
@@ -71,10 +94,10 @@ PART 2: EMPIRICAL EIV + SELECTION-DEBIASED PATH & SCATTER BUDGET (SHANKAR 2025)
     High-mass ETGs (<logMsph>=11.59): M-Msph int=0.451 (obs=0.477, CLT=0.068) | M-sig int=0.407 (obs=0.436)
     d(log eps_Msph)/d(log Msph) = -0.05 (pure CLT = -0.50); High-mass eps / CLT = 6.65x
     d(log eps_sig )/d(log Msph) = +0.01
-  [PASS] EIV channel decomposition, exact PSD selection ceiling, and CLT refutation verified.
+  [PASS] EIV regression decomposition, PSD ceiling, latent-factor equivalence, and CLT test verified.
 
 ==============================================================================
-PART 3: THEOREM 2 (EXACT BGe NON-IDENTIFIABILITY) & THEOREM 3 (INVERSION BIAS)
+PART 3: PROPOSITION 2 (EXACT BGe AUDIT) & PROPOSITION 3 (PRIOR-DEPENDENT INVERSION)
 ==============================================================================
   Combinatorial rank-layer DP exact check: N_DAG(5)=29,281; N_DAG(7)=1,138,779,265 (rel err < 1e-12).
   Elliptical WISE sSFR censoring: 15/35 (42.9%) at log sSFR=-15.07±0.36, <logM>=9.22 vs detected 8.85 at identical <logSig>=2.41 vs 2.42
@@ -87,40 +110,52 @@ PART 3: THEOREM 2 (EXACT BGe NON-IDENTIFIABILITY) & THEOREM 3 (INVERSION BIAS)
     S (N=28)     [max|MC-Ex|=0.0033]: sig->M=0.2163 (comp=0.0567, rev=0.1581) | M->sig=0.6205 (comp=0.2054, rev=0.4144) | unoriented=68.4% | sSFR->M=0.1326
     ALL (N=101)  [max|MC-Ex|=0.0048]: sig->M=0.1561 (comp=0.0463, rev=0.1123) | M->sig=0.8439 (comp=0.6337, rev=0.2077) | unoriented=32.0% | sSFR->M=0.1358
 
-  Theorem 2 exact K_{1,4} star-hub check: |MEC(K_{1,4})|=5, P(M->sig|K_{1,4})=4/5=0.800 vs P(sig->M)=1/5=0.200.
+  Proposition 2 exact K_{1,4} star-hub check: |MEC(K_{1,4})|=5, P(M->sig|K_{1,4})=4/5=0.800 vs P(sig->M)=1/5=0.200.
 
-  Exact 5-node enumeration (29,281 DAGs, 8,782 MECs):
-    Davis5 E (35)     [DAG]: sig->M=0.762(c=0.659) M->sig=0.219(c=0.121) UNDIR=0.201 (20.5% conn) | [MEC]: sig->M=0.737 M->sig=0.249
-    Davis5 E_det(20)  [DAG]: sig->M=0.572(c=0.181) M->sig=0.417(c=0.079) UNDIR=0.729 (73.7% conn) | [MEC]: sig->M=0.590 M->sig=0.396
-    Struct5 E (35)    [DAG]: sig->M=0.489(c=0.211) M->sig=0.468(c=0.205) UNDIR=0.540 (56.5% conn) | [MEC]: sig->M=0.408 M->sig=0.551
-    Davis5 S0 (38)    [DAG]: sig->M=0.492(c=0.216) M->sig=0.508(c=0.134) UNDIR=0.650 (65.0% conn) | [MEC]: sig->M=0.501 M->sig=0.499
-    Davis5 S (28)     [DAG]: sig->M=0.241(c=0.023) M->sig=0.612(c=0.050) UNDIR=0.780 (91.4% conn) | [MEC]: sig->M=0.234 M->sig=0.587
+  Exact 5-node enumeration (29,281 DAGs, 8,782 MECs) — full & matched-sample sensitivity:
+    Davis5 E (35)          [DAG]: sig->M=0.762(c=0.659) M->sig=0.219(c=0.121) UNDIR=0.201 (20.5% conn) | [MEC]: sig->M=0.737 M->sig=0.249
+    Davis5 E_det(20)       [DAG]: sig->M=0.572(c=0.181) M->sig=0.417(c=0.079) UNDIR=0.729 (73.7% conn) | [MEC]: sig->M=0.590 M->sig=0.396
+    Struct5 E (35)         [DAG]: sig->M=0.489(c=0.211) M->sig=0.468(c=0.205) UNDIR=0.540 (56.5% conn) | [MEC]: sig->M=0.408 M->sig=0.551
+    Jin5_NoSF E (35)       [DAG]: sig->M=0.584(c=0.270) M->sig=0.377(c=0.134) UNDIR=0.557 (57.9% conn) | [MEC]: sig->M=0.629 M->sig=0.329
+    Shankar5 E (35,match)  [DAG]: sig->M=0.516(c=0.162) M->sig=0.415(c=0.090) UNDIR=0.679 (73.0% conn) | [MEC]: sig->M=0.544 M->sig=0.375
+    Davis5 S0 (38)         [DAG]: sig->M=0.492(c=0.216) M->sig=0.508(c=0.134) UNDIR=0.650 (65.0% conn) | [MEC]: sig->M=0.501 M->sig=0.499
+    Davis5 S (28)          [DAG]: sig->M=0.241(c=0.023) M->sig=0.612(c=0.050) UNDIR=0.780 (91.4% conn) | [MEC]: sig->M=0.234 M->sig=0.587
       -> Top 3 MECs of Davis5 S (28) ALL have 0 compelled edges; #1 MEC is undirected K_{1,4} (mass=0.1520, top-3 masses=[0.152, 0.0627, 0.051]).
-    Struct5 S (28)    [DAG]: sig->M=0.239(c=0.023) M->sig=0.650(c=0.047) UNDIR=0.819 (92.2% conn) | [MEC]: sig->M=0.240 M->sig=0.625
-    Davis5 ALL (101)  [DAG]: sig->M=0.261(c=0.033) M->sig=0.739(c=0.280) UNDIR=0.687 (68.7% conn) | [MEC]: sig->M=0.209 M->sig=0.791
-    Shankar5 ALL (95) [DAG]: sig->M=0.522(c=0.084) M->sig=0.478(c=0.115) UNDIR=0.801 (80.1% conn) | [MEC]: sig->M=0.482 M->sig=0.518
-    Shankar5 ETG(69)  [DAG]: sig->M=0.551(c=0.080) M->sig=0.449(c=0.072) UNDIR=0.848 (84.8% conn) | [MEC]: sig->M=0.479 M->sig=0.521
-    Shankar5 E (35)   [DAG]: sig->M=0.516(c=0.162) M->sig=0.415(c=0.090) UNDIR=0.679 (73.0% conn) | [MEC]: sig->M=0.544 M->sig=0.375
-    Shankar5 S0 (34)  [DAG]: sig->M=0.446(c=0.215) M->sig=0.554(c=0.134) UNDIR=0.651 (65.1% conn) | [MEC]: sig->M=0.448 M->sig=0.552
-    Shankar5 LTG(26)  [DAG]: sig->M=0.149(c=0.052) M->sig=0.300(c=0.052) UNDIR=0.345 (76.7% conn) | [MEC]: sig->M=0.171 M->sig=0.280
+    Struct5 S (28)         [DAG]: sig->M=0.239(c=0.023) M->sig=0.650(c=0.047) UNDIR=0.819 (92.2% conn) | [MEC]: sig->M=0.240 M->sig=0.625
+    Jin5_NoSF S (28)       [DAG]: sig->M=0.279(c=0.037) M->sig=0.619(c=0.105) UNDIR=0.756 (84.2% conn) | [MEC]: sig->M=0.275 M->sig=0.611
+    Match Jin5_Dav S(25)   [DAG]: sig->M=0.270(c=0.032) M->sig=0.573(c=0.065) UNDIR=0.746 (88.5% conn) | [MEC]: sig->M=0.259 M->sig=0.554
+    Match Shankar5 S(25)   [DAG]: sig->M=0.309(c=0.096) M->sig=0.582(c=0.100) UNDIR=0.695 (78.0% conn) | [MEC]: sig->M=0.332 M->sig=0.566
+    Shankar5 LTG (26)      [DAG]: sig->M=0.149(c=0.052) M->sig=0.300(c=0.052) UNDIR=0.345 (76.7% conn) | [MEC]: sig->M=0.171 M->sig=0.280
+    Match Jin5_Dav ETG(69) [DAG]: sig->M=0.573(c=0.364) M->sig=0.427(c=0.076) UNDIR=0.560 (56.0% conn) | [MEC]: sig->M=0.647 M->sig=0.353
+    Shankar5 ETG (69)      [DAG]: sig->M=0.551(c=0.080) M->sig=0.449(c=0.072) UNDIR=0.848 (84.8% conn) | [MEC]: sig->M=0.479 M->sig=0.521
+    Davis5 ALL (101)       [DAG]: sig->M=0.261(c=0.033) M->sig=0.739(c=0.280) UNDIR=0.687 (68.7% conn) | [MEC]: sig->M=0.209 M->sig=0.791
+    Shankar5 ALL (95)      [DAG]: sig->M=0.522(c=0.084) M->sig=0.478(c=0.115) UNDIR=0.801 (80.1% conn) | [MEC]: sig->M=0.482 M->sig=0.518
 
-  Exact 5-node Counterexample Simulations:
-    Latent Common-Cause Hub (ZERO feedback, N= 28, 50 trials): P(M->sig)=0.383±0.185 (comp=0.069, UNDIR=0.482, frac>0.5=32%)
-    Latent Common-Cause Hub (ZERO feedback, N=500, 50 trials): P(M->sig)=0.647±0.066 (comp=0.026, UNDIR=0.967, frac>0.5=100%)
+  Exact 5-node Counterexample Simulations (reporting BOTH N=28 and N=500):
+    Latent Common-Cause Hub (ZERO feedback, N= 28, 50 trials): P(M->sig)=0.383±0.185 (comp=0.069) vs P(sig->M)=0.236±0.106 (comp=0.069) | UNDIR=0.482, frac(P(M->sig)>0.5)=32%
+    Latent Common-Cause Hub (ZERO feedback, N=500, 50 trials): P(M->sig)=0.647±0.066 (comp=0.026) vs P(sig->M)=0.353±0.066 (comp=0.006) | UNDIR=0.967, frac(P(M->sig)>0.5)=100%
     r_infl Selection on Pure M*->M_BH (ZERO sig->M_BH, N=100, 50 trials): P(sig->M) 0.111->0.438 (4.0x), comp 0.055->0.309 (5.6x)
     Chain-Flip sig->M_BH->sSFR (ZERO M_BH->sig, N=100, 50 trials): P(M->sig)=0.550 > P(sig->M)=0.450 (UNDIR=0.890)
 
-  Theorem 3 (Davis et al. 2026 Inversion Bias on 28 Spirals & 12 Maiolino+24 High-z Galaxies):
-    Jin25 Spirals: r=0.6331, r^2=0.4008, EXACT MSE_inv/MSE_Bayes = 1/r^2 = 2.495x
-    Slopes: Bayes E[M|s] = 3.752 vs Inverted OLS = 9.362 vs Davis26 Eq.(3) 1/0.12 = 8.333
-    12 High-z Galaxies (median logSig0=1.92): Bayes median logM=6.41 vs Davis Eq.(3)=5.36 (Tab2=5.35)
-    Spurious inversion shift: median -1.05 dex (range -2.31 to -0.84) [Tab2 Col8: -1.06 dex]
-  [PASS] Theorems 2 & 3 exact non-identifiability and inversion bias verified.
+  Proposition 3 (Conditional Prior-Dependent Bayes vs Fixed-M-Unbiased Inversion on Davis et al. 2026):
+    Jin25 Spirals (N=28): mu_M=7.263, sd_M=0.728, r=0.6331, r^2=0.4008, MSE_inv/MSE_Bayes(local prior) = 1/r^2 = 2.495x
+    Under M->sigma, inverted estimator is strictly unbiased at fixed true M (max|E[M_inv|M]-M|<1e-14),
+    with fixed-M conditional SD = 0.667 dex (Davis Eq.3) / 0.890 dex (OLS).
+    Slopes: Bayes E_loc[M|s] = 3.752 vs Inverted OLS = 9.362 vs Davis26 Eq.(3) 1/0.12 = 8.333
+    12 High-z Galaxies (median logSig0=1.92): local-prior Bayes median=6.41 vs Davis Eq.(3)=5.36 (Tab2=5.35)
+    Conditional shift under local spiral prior: median -1.05 dex (range -2.31 to -0.84) [Tab2 Col8: -1.06 dex]
+    Sensitivity of (M_Davis_Eq3 - M_Bayes_target) to assumed high-z mass prior N(mu_tgt, sd_tgt^2):
+      Local spiral prior (mu=7.26, sd=0.73)     : w_dav=0.544, med shift (Davis - Bayes_dav)=-0.87 dex [OLS fwd: w=0.401, shift=-1.05 dex]
+      Low-mass high-z prior (mu=6.00, sd=0.73)  : w_dav=0.544, med shift (Davis - Bayes_dav)=-0.29 dex [OLS fwd: w=0.401, shift=-0.29 dex]
+      Very low-mass prior (mu=5.50, sd=0.73)    : w_dav=0.544, med shift (Davis - Bayes_dav)=-0.06 dex [OLS fwd: w=0.401, shift=+0.01 dex]
+      Broad prior (mu=7.26, sd=2.00)            : w_dav=0.900, med shift (Davis - Bayes_dav)=-0.19 dex [OLS fwd: w=0.835, shift=-0.13 dex]
+      Flat/uninformative prior (sd->inf)        : w_dav=1.000, med shift (Davis - Bayes_dav)=+0.00 dex [OLS fwd: w=1.000, shift=+0.22 dex]
+  [PASS] Propositions 2 & 3 verified.
 
 ==============================================================================
-PART 4: EXACT COUPLED KING-POUNDS ODE & MULTI-CATALOG PHYSICAL TESTS
+PART 4: COUPLED KING-POUNDS ODE (CONSEQUENCES OF CLEARING-RADIUS LAWS) & CATALOGS
 ==============================================================================
-  Exact King constants: M_sigma(200) = 3.128e+08 M_sun (log=8.495), t_S = 3.851 x 10^7 yr
+  Exact King & Pounds (2015) constants: M_sigma(200) = 3.128e+08 M_sun (log=8.495), t_S = 3.851 x 10^7 yr
   Exact self-similar attractor coefficient: B = (81/10)^(1/3) = 2.008299
   ODE convergence check (sig=300, R=300 kpc): tau=3.238270, |dtau(rtol)|=2.12e-11, |dtau(R0)|=2.91e-04
   sig=200 km/s: L0=(4/3)v_e0*t_S=48.7 kpc | R_clear(tau=2): coupled=118.8 kpc vs uncoupled=92.6 kpc
@@ -128,15 +163,16 @@ PART 4: EXACT COUPLED KING-POUNDS ODE & MULTI-CATALOG PHYSICAL TESTS
   sig=350 km/s: L0=(4/3)v_e0*t_S=70.8 kpc | R_clear(tau=2): coupled=170.1 kpc vs uncoupled=131.1 kpc
   Self-similar attractor check: hypersonic manifold rel_err=2.16e-13; full-ODE dtau/dlnR(10^4->10^5 kpc)=2.99927 (exact 3.0), R_out/(B*L0*e^(tau/3))=0.99999
 
-  Effective M_BH - sigma slope from exact coupled ODE:
-    Spiral bulge (R=2 kpc)          : tau(200)=0.04, tau(300)=0.03, tau(400)=0.03 | slope = 3.977
-    Field E (R=10 kpc)              : tau(200)=0.21, tau(300)=0.16, tau(400)=0.14 | slope = 3.886
-    Halo R_vir = 150*(s/200) kpc    : tau(200)=2.39, tau(300)=2.65, tau(400)=2.85 | slope = 4.651
-    Halo R_vir = 300*(s/200) kpc    : tau(200)=3.84, tau(300)=4.17, tau(400)=4.42 | slope = 4.828
-    Large Halo R_vir = 1000*(s/200) : tau(200)=7.05, tau(300)=7.44, tau(400)=7.72 | slope = 4.969
-    Fixed cluster R=150 kpc         : tau(200)=2.39, tau(300)=1.96, tau(400)=1.69 | slope = 2.931
-    Fixed cluster R=300 kpc         : tau(200)=3.84, tau(300)=3.24, tau(400)=2.85 | slope = 2.531
-    Fixed cluster R=1000 kpc        : tau(200)=7.05, tau(300)=6.29, tau(400)=5.76 | slope = 2.120
+  Effective M_BH - sigma slope from coupled ODE under assumed clearing-radius laws R_clear(sigma):
+    Spiral bulge (R=2 kpc)             : tau(200)=0.04, tau(300)=0.03, tau(400)=0.03 | slope = 3.977
+    Field E (R=10 kpc)                 : tau(200)=0.21, tau(300)=0.16, tau(400)=0.14 | slope = 3.886
+    Parallel law R=118.8*(s/200)^(2/3) : tau(200)=2.00, tau(300)=2.01, tau(400)=2.03 | slope = 4.038
+    Halo R_vir = 150*(s/200) kpc       : tau(200)=2.39, tau(300)=2.65, tau(400)=2.85 | slope = 4.651
+    Halo R_vir = 300*(s/200) kpc       : tau(200)=3.84, tau(300)=4.17, tau(400)=4.42 | slope = 4.828
+    Large Halo R_vir = 1000*(s/200)    : tau(200)=7.05, tau(300)=7.44, tau(400)=7.72 | slope = 4.969
+    Fixed cluster R=150 kpc            : tau(200)=2.39, tau(300)=1.96, tau(400)=1.69 | slope = 2.931
+    Fixed cluster R=300 kpc            : tau(200)=3.84, tau(300)=3.24, tau(400)=2.85 | slope = 2.531
+    Fixed cluster R=1000 kpc           : tau(200)=7.05, tau(300)=6.29, tau(400)=5.76 | slope = 2.120
 
   Multi-catalog Delta4 = log10(M_BH / M_sigma) tests:
     Jin25 Spirals                (N=28): Delta4=-0.596±0.107 (sd=0.565) | <M_sig=85.7% | slope=3.75 | r(d4,sig)=-0.05(p=7.9e-01) | r(d4,M*)=+0.47(p=1.2e-02)
@@ -149,8 +185,8 @@ PART 4: EXACT COUPLED KING-POUNDS ODE & MULTI-CATALOG PHYSICAL TESTS
     Dullo26 All Core (33)        (N=33): Delta4=+0.215±0.085 (sd=0.490) | <M_sig=36.4% | slope=6.61 | r(d4,sig)=+0.45(p=8.1e-03) | r(d4,Rb)=+0.84(p=1.4e-09)
     Dullo26 Normal Core (<0.5)   (N=27): Delta4=+0.052±0.068 (sd=0.354) | <M_sig=44.4% | slope=6.11 | r(d4,sig)=+0.50(p=7.5e-03) | r(d4,Rb)=+0.72(p=2.0e-05)
     Dullo26 Large Core (>=0.5)   (N= 6): Delta4=+0.948±0.127 (sd=0.311) | <M_sig= 0.0% | slope=1.91 | r(d4,sig)=-0.50(p=3.1e-01) | r(d4,Rb)=+0.48(p=3.3e-01)
-  [PASS] Exact coupled King-Pounds ODE attractor, slopes, and multi-catalog physical tests verified.
+  [PASS] Coupled King-Pounds ODE clearing-law slopes and multi-catalog physical tests verified.
 
 ==============================================================================
-ALL CHECKS PASSED in 27.4 s.
+ALL CHECKS PASSED in 20.7 s.
 ==============================================================================

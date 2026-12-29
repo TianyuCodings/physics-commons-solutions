@@ -1,0 +1,66 @@
+# Revision Summary for PC-000753 (GitHub Issue #11587)
+
+## Verbatim Reviewer Request
+
+> 1. Please revise the novelty claim for the drag cancellation (in the title, Result 1(a), Proposition 1A and 'What is new here'): Baalrud, Callen and Hegna (2010, UW-CPTC 09-12 rev., Sec. I and Sec. II after Eq. 38) already state that the instability-enhanced drag vanishes in the total collision operator, leaving a quasilinear-type diffusion term, so please credit this to them, claim only what you add, namely your argument that the electron-ion component cannot be neglected; for that argument, please also answer their Sec. IV point that the leading delta-function part of Q_IE drives each species toward a near-Maxwellian.
+
+---
+
+## Point-by-Point Changes Made
+
+### 1. Explicit Credit to Baalrud, Callen & Hegna (2010) for Total-Operator Drag Cancellation & Narrowed Novelty Claims
+We downloaded and read `UW-CPTC 09-12 (rev.)` (Baalrud, Callen & Hegna 2010, *Phys. Plasmas* **17**, 055704) in full, confirming that:
+- **Sec. I (p. 3)** explicitly states that *"the drag term of the Landau form vanishes in the total collision operator (but not necessarily in the component collision operators)"*, leaving a quasilinear-type diffusion equation;
+- **Sec. II (Eqs. 32–38, pp. 10–11)** proves $\mathbf{D}_{\text{IE,drag}}(f_s) \propto \operatorname{Im}\hat{\varepsilon}(\mathbf{k}, \omega_j) = 0$ (and credits their anonymous referee in Acknowledgments, p. 24);
+- **Sec. II immediately after Eq. (38) (p. 11)** nevertheless justifies dropping the unlike-species operator $C_{\text{IE}}(f_e, f_i)$ and retaining only $C_{\text{IE}}(f_e, f_e)$ in Sec. V.A by asserting a timescale separation between like-particle and unlike-particle collisions.
+
+Accordingly, we revised all four locations identified by the reviewer so that total-operator drag cancellation is credited squarely to Baalrud, Callen & Hegna (2010) and only our genuine additions are claimed as new:
+
+- **Title (H1 of `SOLUTION.md` and suggested issue title):**
+  - *Previous GitHub issue title:* `[PC-753] Solution: Langmuir's paradox: ion-acoustic drag cancellation in the instability-enhanced collision operator, with tail-replenishment conditions`
+  - *Previous `SOLUTION.md` H1:* `# PC-000753 (PC-753): Kinematic Obstruction of Ion-Acoustic Tail Thermalization, Kinetic Presheath WKB Audit, Fokker–Planck Regime Boundaries, and Probe-Masking Bounds for Langmuir's Paradox`
+  - *Revised `SOLUTION.md` H1:* `# PC-000753 (PC-753): Non-Negligibility of Electron–Ion Scattering, Kinematic Obstruction of Ion-Acoustic Tail Thermalization, Kinetic Presheath WKB Audit, Fokker–Planck Regime Boundaries, and Probe-Masking Bounds for Langmuir's Paradox`
+  - *(Suggested revised GitHub issue title: `[PC-753] Solution: Langmuir's paradox: non-negligibility of electron-ion scattering, kinematic obstruction of ion-acoustic tail thermalization, and tail-replenishment conditions`.)*
+- **Result 1 heading & Result 1(a) (`## Result`):**
+  - *Old:* Headed *"Kinematic Obstruction, Drag Cancellation, and Resonant Dead Cone..."* with Result 1(a) titled *"Mode-by-mode drag cancellation and non-Maxwellian total operator"* and presenting $\mathbf{D}_{\text{IE,drag}}^{e,i} = -\mathbf{D}_{\text{IE,drag}}^{e,e}$ as a newly established structural result.
+  - *New:* Headed *"Non-Negligibility of Electron–Ion Scattering, Breakdown of Near-Maxwellian Equilibration, Kinematic Energy Obstruction, and Resonant Dead Cone..."* with Result 1(a) explicitly opening by crediting Baalrud, Callen & Hegna (2010, UW-CPTC 09-12 rev., Sec. I, p. 3; Sec. II, Eqs. 32–38, pp. 10–11; Sec. III, Eqs. 40–44) for proving $\mathbf{D}_{\text{IE,drag}} \propto \operatorname{Im}\hat{\varepsilon}(\mathbf{k}, \omega_j) = 0$ and the purely diffusive total operator $C_{\text{IE}}(f_e) = \nabla_{\mathbf{v}}\cdot(\mathcal{D}_{\text{IE,diff}}\cdot\nabla_{\mathbf{v}} f_e)$. Claims only what we add: (1) collapse of the Sec. II (p. 11) timescale-separation premise in the electron energy channel (1:1 drag timescale and $2.1\%\text{--}10.2\%$ diffusion source ratio, contrasting with elastic pitch-angle isotropization), and (2) refutation of the Sec. IV(f) leading-$\delta$-function near-Maxwellianization argument across both peak-growth and marginal-stability regimes.
+- **Proposition 1A (`## Derivation`):**
+  - *Old:* Titled *"Mode-by-Mode Drag Cancellation and Failure of Maxwellian $\mathcal{H}$-Theorem Scale Separation"* (old Eqs. 3–7).
+  - *New:* Retitled *"Non-Negligibility of $C_{\text{IE}}(f_e, f_i)$ in Energy Relaxation and Breakdown of Baalrud et al. 2010 Sec. IV(f)'s Leading-$\delta$-Function Maxwellianization Argument"* (new Eqs. 3–10). Explicitly separates the **known total-operator drag cancellation** (Baalrud et al. 2010, Sec. I & Sec. II after Eq. 38) from our two new derivations (detailed below).
+- **`## Comparison with known results` ("What is new here"):**
+  - *Old:* Listed *"(i) $C_{\text{IE}}(f_e, f_i)$ cancels $100\%$ of the $e\text{--}e$ drag identically mode-by-mode..."* under *What is new here*.
+  - *New:* Separates *Published results credited to Baalrud, Callen & Hegna (2010)* (explicitly crediting them for $\mathbf{D}_{\text{IE,drag}} = 0$ and the quasilinear diffusion form in Sec. I & Sec. II after Eq. 38) from *What is new here*, where item (i) claims strictly the non-negligibility of $C_{\text{IE}}(f_e, f_i)$ in energy relaxation and the quantitative refutation of Sec. IV(f) Eqs. (55)–(60).
+
+---
+
+### 2. Isolation of What We Add: Why $C_{\text{IE}}(f_e, f_i)$ Cannot Be Neglected in Energy Space
+We sharpened the comparison between $C_{\text{IE}}(f_e, f_e)$ and $C_{\text{IE}}(f_e, f_i)$ by projecting the component fluxes onto spherical velocity coordinates $(v, \theta_v, \phi_v)$ (new Eqs. 6a–6b):
+- Unlike stable Lenard–Balescu collisions (where $v_\phi \sim v_{Te}$ makes $e\text{--}e$ energy relaxation $m_i/m_e$ faster than $e\text{--}i$ energy exchange), unstable presheath ion-acoustic modes are restricted to $v_\phi \sim c_s \sim \sqrt{m_e/m_i}\,v_{Te}$, reducing **both** $e\text{--}e$ radial energy diffusion and $e\text{--}e$ radial restoring drag by $(v_\phi/v)^2 \sim m_e/m_i$ down to the ion-exchange timescale.
+- Simultaneously, $\operatorname{Im}\chi_i(\mathbf{k}, \omega_j) = -\operatorname{Im}\chi_e(\mathbf{k}, \omega_j)$ pins the $e\text{--}i$ radial drag to $-100\%$ of the $e\text{--}e$ radial drag mode-by-mode (verified to $<10^{-12}$ in Check 2A, now extended to Beving He in addition to Langmuir Hg and Lim & Ghim Ar), while the $e\text{--}i$ diffusion source adds $J_{0,i}/J_{0,e} = 2.11\%\text{--}8.61\%$ (Hg), $2.45\%\text{--}10.20\%$ (Ar), and $0.97\%\text{--}3.89\%$ (He).
+- For an isotropic distribution $f_e(u)$ with local logarithmic slope $\sigma(u) = -\partial\ln f_e/\partial u$, $J_v^{e,e} \propto (\sigma - 1)$ vanishes at a Maxwellian ($\sigma = 1$), whereas $J_v^{e,i} \propto (1 + (J_{0,i}/J_{0,e})\sigma)$ cancels the $-1$ restoring drag and leaves $J_v^{\text{tot}} \propto (1 + J_{0,i}/J_{0,e})\,\sigma$ (fixed point $\sigma = 0$, a flat plateau). Specifically, at $\kappa = 1.0$ in Langmuir Hg ($J_{0,i}/J_{0,e} = 0.0861$):
+  - Flat/hot tail ($\sigma = 0.5$): $J_v^{e,e} = -0.5000$, $J_v^{e,i} = +1.0431$, $J_v^{\text{tot}} = +0.5431$ ($J_v^{e,i}/J_v^{e,e} = -2.086$, reversing the sign of energy flux away from a Maxwellian);
+  - Maxwellian ($\sigma = 1.0$): $J_v^{e,e} = 0$, $J_v^{e,i} = J_v^{\text{tot}} = +1.0861 > 0$ (strict heating $\dot{K}_e > 0$);
+  - Depleted tail ($\sigma = 3.5$): $J_v^{e,e} = +2.5000$, $J_v^{e,i} = +1.3014$, $J_v^{\text{tot}} = +3.8014$ ($J_v^{e,i}/J_v^{e,e} = +0.521$).
+- We also explicitly distinguish the **pitch-angle channel** ($D_{\theta\theta}^{\text{IE}}$), where $e\text{--}e$ diffusion does exceed $e\text{--}i$ diffusion by $10\text{--}50\times$ and exceeds $D_{vv}^{\text{IE}}$ by $(v/v_\phi)^2$ outside the dead cone, noting that elastic pitch-angle diffusion only isotropizes $f_e(v, \theta_v) \to f_0(v)$ without driving $f_0(v)$ toward a Maxwellian (and vanishes resonantly inside the dead cone).
+
+---
+
+### 3. Direct Quantitative Answer to Baalrud, Callen & Hegna (2010) Sec. IV(f) (Eqs. 55–60)
+We added a complete analytical derivation (Proposition 1A, Eqs. 5a–5b and 8a–10) and dedicated verification suite (`verify.py` **Check 2B**) answering Sec. IV(f)'s claim that the leading $\delta$-function part $\mathcal{Q}_{\text{IE}}^{(0)}$ of Eq. (60) drives each species separately toward a near-Maxwellian with $\mathcal{O}(\gamma_j^2/\omega_{R,j}^2) \sim m_e/m_i \sim 10^{-4}$ corrections:
+
+1. **Closed-form moment identity for Eq. (53)–(55) of Baalrud et al. (2010):** Defining $J_{n,s} = \int d^3v\,L_\gamma(\omega_{R,j}-\mathbf{k}\cdot\mathbf{v})[\mathbf{k}\cdot(\mathbf{v}-\mathbf{V}_s)/T_s]^n f_{Ms}$ ($n = 0,1,2$, verified against direct numerical quadrature to $8.02\times 10^{-14}$ in Check 2B), we show $dH_{e,e}^{\text{IE}}/dt = -\sum_j\int d^3k\,W_j(J_{2,e}J_{0,e} - J_{1,e}^2)$ and $dH_{e,i}^{\text{IE}}/dt = -\sum_j\int d^3k\,W_j(J_{2,e}J_{0,i} + J_{1,e}^2)$ (using $J_{1,i} = -J_{1,e}$), summing to $dH_e^{\text{IE}}/dt = -\sum_j\int d^3k\,W_j J_{2,e}(J_{0,e} + J_{0,i}) < 0$.
+2. **Failure of Eqs. (58)–(60)'s $\mathcal{O}(\gamma_j^2/\omega_{R,j}^2)$ asymptotic error claim at peak growth ($\kappa = 0.4\text{--}1.2$, $M_{\text{eff}} = 1$):**
+   - The true remainder of $\int_{-\infty}^\infty g(x)\frac{\Delta}{(x-a)^2+\Delta^2}\,dx$ beyond $\pi g(a)$ is $\mathcal{O}(\Delta)$ (the non-resonant exterior wing), not $\mathcal{O}(\Delta^2/a^2)$.
+   - *Dropped ion wing:* Because cold streaming ions reside at $\mathbf{k}\cdot\mathbf{v}' \approx \mathbf{k}\cdot\mathbf{V}_i$ far from $\omega_{R,j}$, the dropped $\mathcal{O}(\gamma_j)$ bulk-ion fluid wing supplies **$84.36\%\text{--}100.00\%$** of $J_{1,i}$ in Langmuir Hg (**$99.95\%\text{--}100.00\%$** in Ar; **$81.35\%\text{--}95.82\%$** in He) and **$98.64\%\text{--}100.00\%$** of $J_{0,i}$ in Hg. Dropping this wing in Eq. (60) violates $\operatorname{Im}\hat{\varepsilon} = 0$, breaks Sec. II's own drag cancellation, and falsely suppresses $dH_{e,i}^{(0)}/(-J_{2,e}^{(0)}J_{0,e}^{(0)})$ to $4.63\times 10^{-7}$ ($\kappa=0.4$, Hg) and $3.14\times 10^{-12}$ ($\kappa=0.4$, Ar), whereas the full Lorentzian Eq. (30) kernel gives $dH_{e,i}/(-J_{2,e}^{(0)}J_{0,e}^{(0)}) = 1.109\text{--}1.197$ (Hg) and $1.140\text{--}1.203$ (Ar).
+   - *Dropped electron $J_{2,e}$ wing:* Inside $J_{2,e}$, the factor $(\mathbf{k}\cdot\mathbf{v})^2$ cancels the $1/(\mathbf{k}\cdot\mathbf{v})^2$ Lorentzian falloff, giving $J_{2,e}^{\text{wing}}/J_{2,e}^{(0)} \approx g\tilde{v}_{Te}/(\sqrt{\pi}\,u_r^2) = dH_{e,e}/(-J_{2,e}^{(0)}J_{0,e}^{(0)}) = 0.320\text{--}8.325$ (Hg), $0.376\text{--}7.277$ (Ar), and $1.647\text{--}15.693$ (He)—$6\text{--}7$ orders of magnitude larger than $(\gamma_j/\omega_{R,j})^2 \in [4.58\times 10^{-8}, 2.80\times 10^{-5}]$—and $dH_e^{\text{IE}}/(-J_{2,e}^{(0)}J_{0,e}^{(0)}) = 1.429\text{--}9.522$ (Hg).
+3. **Failure even in the marginal-stability limit ($\gamma_j \to 0^+$, $\kappa \to \kappa_{\max}^- = 1.372053$ in Hg):**
+   - Tracing $\kappa/\kappa_{\max} \in [0.95, 0.99999]$ in Check 2B shows that as $\gamma_j \to 0^+$, both non-resonant wings vanish ($J_{1,i}^{(0)}/J_{1,i} \to 0.99987$, $J_{2,e}^{\text{wing}}/J_{2,e}^{(0)} \to 3\times 10^{-5}$) so Eq. (60) genuinely becomes accurate for both species. Yet marginal stability enforces resonant ion–electron Landau balance $J_{1,i}^{(0)}/(-J_{1,e}^{(0)}) \to 0.99987$, so even in the strict leading $\delta$-function limit $\mathcal{Q}_{\text{IE}}^{(0)}$, the $e\text{--}i$ drag still cancels $100\%$ of the $e\text{--}e$ drag and yields $dH_{e,i}^{(0)}/(-J_{2,e}^{(0)}J_{0,e}^{(0)}) \to 1 + (T_i/T_e)\,\omega_R/|\omega_R - \mathbf{k}\cdot\mathbf{V}_i| = 1.00880 > 1$ (confirmed to $1.00867$ at $\kappa = 0.99999\,\kappa_{\max}$).
+4. **Conservative 1D resonant energy-space PDE verification (Check 2B):**
+   - Evolving $\partial_\tau f = u^{-1/2}\partial_u[\partial_u f + \text{drag}\cdot f]$ on $u \in [0.2, 12]$ ($\tau = 0 \to 0.50$, $r_{\text{diff}} = 0.0861$) confirms that while $C_{\text{IE}}^{(0)}(f_e, f_e)$ alone preserves $f_M$ ($|\Delta K|/K_0 = 2.66\times 10^{-15}$, $|D_{\text{KL}}| = 5.08\times 10^{-15}$) and relaxes a hot-tail non-Maxwellian toward $f_M$ ($D_{\text{KL}}: 0.3605 \to 0.3227$), the total operator $C_{\text{IE}}(f_e)$ strictly heats $f_M$ and drives it away from Maxwellian ($\Delta K/K_0 = +18.96\%$, $\Delta H_e = -0.2479$, $D_{\text{KL}} = 0.0532$) and pushes the non-Maxwellian further from $f_M$ ($D_{\text{KL}}: 0.3605 \to 0.4437$).
+
+---
+
+### 4. Summary of Old vs. New Quantitative Checks & Language Hygiene
+- All previously verified quantities in Checks 1, 2A, 3, 4–5, 6, and 7 are preserved identically (`verify.py` now runs 8 checks—1, 2A, 2B, 3, 4–5, 6, 7—in **39.45 s** on a single CPU core under `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -W error`, exit code `0`, stdlib + `numpy` + `scipy` only, zero network).
+- Tightened phrasing throughout `SOLUTION.md` to avoid casual use of "exact" on model approximations or numerical calculations (retaining "identically" / "closed-form" only where mathematically proved).
+- Re-verified all 10 cited sources directly in `/workspace/work/PC-000753/literature.md`.

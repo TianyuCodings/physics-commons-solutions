@@ -1,5 +1,5 @@
 ========================================================================================
-CHECK 1: EXACT PENROSE INSTABILITY THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CONE
+CHECK 1: PENROSE INSTABILITY THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CONE
 ========================================================================================
   H  (m_i/m_e=  1837.2): (T_e/T_i)_th [M=1] = 25.604 | [M=sqrt(1+3Ti/Te)] = 22.126
   He (m_i/m_e=  7296.3): (T_e/T_i)_th [M=1] = 27.315 | [M=sqrt(1+3Ti/Te)] = 23.877
@@ -7,7 +7,7 @@ CHECK 1: EXACT PENROSE INSTABILITY THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CON
   Xe (m_i/m_e=239332.5): (T_e/T_i)_th [M=1] = 31.542 | [M=sqrt(1+3Ti/Te)] = 28.179
   Hg (m_i/m_e=365656.8): (T_e/T_i)_th [M=1] = 32.047 | [M=sqrt(1+3Ti/Te)] = 28.691
 
-  Exact dead cone at sheath edge (M = 1.0):
+  Resonant dead cone at sheath edge (M = 1.0):
     Langmuir 1925 Hg (Te=2.0, Ti=0.03)        : M_min=0.7183, th_kmax=44.09 deg, th_vmin=45.91 deg, eps_touch/eps_w= 2.07, f_dead(vc)= 99.61%, F_dead_flux= 99.81%
     Godyak 2015 Ar 1mT (Te=6.2, Ti=0.03)      : M_min=0.4190, th_kmax=65.23 deg, th_vmin=24.77 deg, eps_touch/eps_w= 1.21, f_dead(vc)= 60.82%, F_dead_flux= 67.70%
     Lim & Ghim 2024 Ar 7A (Te=2.8, Ti=0.03)   : M_min=0.6013, th_kmax=53.04 deg, th_vmin=36.96 deg, eps_touch/eps_w= 1.57, f_dead(vc)= 91.73%, F_dead_flux= 94.72%
@@ -15,18 +15,65 @@ CHECK 1: EXACT PENROSE INSTABILITY THRESHOLDS & VELOCITY-SPACE RESONANT DEAD CON
     Beving 2022 He locked (Te/Ti=35.0)        : M_min=0.8963, th_kmax=26.32 deg, th_vmin=63.68 deg, eps_touch/eps_w= 5.09, f_dead(vc)=100.00%, F_dead_flux=100.00%
 
 ========================================================================================
-CHECK 2: EXACT DRAG CANCELLATION (D_drag^{e,i}/D_drag^{e,e} = -1) & E-CONSERVATION
+CHECK 2A: NON-NEGLIGIBILITY OF C_IE(f_e, f_i) [VERIFYING BAALRUD 2010 SEC. II & EQ. 52]
 ========================================================================================
   Langmuir Hg (Te/Ti=66.7), M_eff = 1.0:
-    k=0.4: g/wpi=1.507e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0211 (fluid:0.0200) | nu_Ti/nu_Te=  76.9 | cons_err=9.2e-13
+    k=0.4: g/wpi=1.507e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0211 (fluid:0.0200) | nu_Ti/nu_Te=  76.9 | cons_err=4.7e-13
     k=0.7: g/wpi=5.855e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0601 (fluid:0.0562) | nu_Ti/nu_Te=  72.5 | cons_err=4.0e-14
     k=1.0: g/wpi=8.920e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0861 (fluid:0.0785) | nu_Ti/nu_Te=  64.1 | cons_err=8.4e-14
     k=1.2: g/wpi=8.286e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0824 (fluid:0.0726) | nu_Ti/nu_Te=  66.6 | cons_err=2.8e-14
   Lim & Ghim Ar (Te/Ti=93.3), M_eff = 1.0:
-    k=0.4: g/wpi=3.930e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0245 (fluid:0.0236) | nu_Ti/nu_Te= 102.6 | cons_err=2.3e-12
+    k=0.4: g/wpi=3.930e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0245 (fluid:0.0236) | nu_Ti/nu_Te= 102.6 | cons_err=7.7e-13
     k=0.7: g/wpi=1.400e-04 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0641 (fluid:0.0611) | nu_Ti/nu_Te=  95.8 | cons_err=5.9e-13
     k=1.0: g/wpi=2.134e-04 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0919 (fluid:0.0861) | nu_Ti/nu_Te=  82.6 | cons_err=0.0e+00
     k=1.2: g/wpi=2.331e-04 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.1020 (fluid:0.0942) | nu_Ti/nu_Te=  73.3 | cons_err=5.6e-14
+  Beving He (Te/Ti=35.0), M_eff = 1.0:
+    k=0.4: g/wpi=4.870e-05 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0097 (fluid:0.0087) | nu_Ti/nu_Te=  50.9 | cons_err=1.3e-13
+    k=0.7: g/wpi=2.628e-04 | drag_i/drag_e=-1.000000000000 | D_diff_i/D_diff_e=0.0389 (fluid:0.0334) | nu_Ti/nu_Te=  60.4 | cons_err=1.7e-13
+
+========================================================================================
+CHECK 2B: TEST OF BAALRUD ET AL. (2010) SEC. IV(f) LEADING DELTA-FUNCTION ARGUMENT
+========================================================================================
+  [PASS] Closed-form Z(w), Z'(w) moments J_{0,1,2} vs direct quadrature (Hg, k=1.0): max rel err = 8.02e-14
+
+  Peak-growth decomposition of J_{1,i} (e-i drag), J_{0,i} (e-i diff), J_{2,e} (e H-moment), and dH_e/dt:
+  Langmuir Hg (Te/Ti=66.7), M_eff = 1.0:
+       k |  (g/ur)^2 | J1i_w/J1i | J0i_w/J0i | J2e_w/J2e0 | dHee/ref | dHei/ref |  dHe/ref | dHei0/ref
+     0.4 |  6.50e-07 |   100.00% |   100.00% |     8.3249 |   8.3249 |   1.1966 |   9.5215 | 4.633e-07
+     0.7 |  3.01e-07 |    99.99% |   100.00% |     1.7364 |   1.7364 |   1.1645 |   2.9010 | 7.238e-05
+     1.0 |  1.18e-07 |    98.92% |    99.93% |     0.6384 |   0.6384 |   1.1411 |   1.7795 | 1.087e-02
+     1.2 |  4.58e-08 |    84.36% |    98.64% |     0.3201 |   0.3201 |   1.1088 |   1.4288 | 1.575e-01
+  Lim & Ghim Ar (Te/Ti=93.3), M_eff = 1.0:
+       k |  (g/ur)^2 | J1i_w/J1i | J0i_w/J0i | J2e_w/J2e0 | dHee/ref | dHei/ref |  dHe/ref | dHei0/ref
+     0.4 |  3.32e-06 |   100.00% |   100.00% |     7.2766 |   7.2766 |   1.2031 |   8.4797 | 3.137e-12
+     0.7 |  1.55e-06 |   100.00% |   100.00% |     1.6667 |   1.6667 |   1.1711 |   2.8378 | 6.819e-09
+     1.0 |  6.27e-07 |   100.00% |   100.00% |     0.6328 |   0.6328 |   1.1501 |   1.7829 | 1.020e-05
+     1.2 |  3.39e-07 |    99.95% |   100.00% |     0.3755 |   0.3755 |   1.1404 |   1.5158 | 4.957e-04
+  Beving He (Te/Ti=35.0), M_eff = 1.0:
+       k |  (g/ur)^2 | J1i_w/J1i | J0i_w/J0i | J2e_w/J2e0 | dHee/ref | dHei/ref |  dHe/ref | dHei0/ref
+     0.4 |  2.80e-05 |    95.82% |    99.71% |    15.6929 |  15.6929 |   1.1612 |  16.8540 | 4.184e-02
+     0.7 |  9.07e-06 |    81.35% |    98.05% |     1.6467 |   1.6467 |   1.1029 |   2.7496 | 1.872e-01
+
+  Marginal-stability trace (Langmuir Hg, Te/Ti=66.7, M_eff=1.0, k_max = 1.372053):
+       kappa |         g | J1i_d/J1i | J1i_d/(-J1e_d) | J2e_w/J2e0 | dHei/ref | dHei0/ref
+     1.30345 |  3.80e-05 |   0.49969 |       0.499688 |    0.14805 |  1.06147 |   0.50376
+     1.35833 |  9.11e-06 |   0.87450 |       0.874503 |    0.03274 |  1.02075 |   0.88209
+     1.37068 |  9.50e-07 |   0.98678 |       0.986781 |    0.00335 |  1.01003 |   0.99546
+     1.37204 |  9.54e-09 |   0.99987 |       0.999867 |    0.00003 |  1.00882 |   1.00867
+  [PASS] Marginal-stability asymptote: 1 + (Ti/Te)*ur/|ur-1| = 1.00880 (> 1 even in strict Eq. 60 limit)
+
+  Isotropic radial energy-flux comparison (r_diff = J0_i/J0_e = 0.0861, Hg k=1.0):
+    Flat/hot tail  (sigma=0.5): J_v^ee=-0.5000, J_v^ei=+1.0431, J_v^tot=+0.5431 (J_v^ei/J_v^ee=-2.086)
+    Maxwellian     (sigma=1.0): J_v^ee=+0.0000, J_v^ei=+1.0861, J_v^tot=+1.0861 (J_v^ei/J_v^ee=   inf)
+    Depleted tail  (sigma=3.5): J_v^ee=+2.5000, J_v^ei=+1.3014, J_v^tot=+3.8014 (J_v^ei/J_v^ee=+0.521)
+
+  Conservative 1D resonant energy-space PDE evolution (tau=0 -> 0.50, u in [0.2, 12]):
+    From Maxwellian f_M (K0=1.5875, D_KL0=0.00e+00):
+      C_IE(e,e) alone : dK/K0=+2.66e-15, dH=-2.22e-15, D_KL=-5.08e-15 [stationary]
+      Total C_IE(e)   : dK/K0=+0.1896, dH=-0.2479, D_KL=0.0532 [heats & departs from f_M]
+    From non-Maxwellian f_NM (K0=2.8363, D_KL0=0.3605):
+      C_IE(e,e) alone : K=2.7365, D_KL=0.3227 [relaxes toward f_M]
+      Total C_IE(e)   : K=3.0188, D_KL=0.4437 [heats further away from f_M]
 
 ========================================================================================
 CHECK 3: AZIMUTHAL LORENTZIAN RESIDUE & 3D VELOCITY-MOMENT NORMALIZATION IDENTITIES
@@ -66,7 +113,7 @@ CHECK 4 & 5: REGULARIZED BBGKY 3D DIFFUSION TENSOR, SATURATION & SELF-QUENCHING
    48.0 |  3.749e-04 |  3.749e-04 |  1.924e-10 |   1.856e+08 |  5.897e-06 |  5.981e-01
    60.0 |  6.373e-04 |  6.374e-04 |  3.160e-10 |   1.130e+08 |  9.684e-06 |  1.017e+00
    85.0 |  8.358e-04 |  8.365e-04 |  6.258e-10 |   5.708e+07 |  1.918e-05 |  1.335e+00
-   90.0 |  8.396e-04 |  8.396e-04 |  6.354e-10 |   5.622e+07 |  1.947e-05 |  1.340e+00
+   90.0 |  8.395e-04 |  8.395e-04 |  6.354e-10 |   5.622e+07 |  1.947e-05 |  1.339e+00
 
   Beving He (Te/Ti=35.0, G->0+) | E_sum=2.7155e-01 | max(v_phi/cs)=0.195 | nu_Ti/nu_Te=102.7
    th_v | Dth_res/LB | Dth_lor/LB | Dvv_lor/LB | lam_eps_sat | N_eps_tr<= |  N_th_tr<=
@@ -81,9 +128,9 @@ CHECK 4 & 5: REGULARIZED BBGKY 3D DIFFUSION TENSOR, SATURATION & SELF-QUENCHING
   [PASS] Regularized BBGKY 3D convergence (44x26 vs 64x40, Hg): E_sum diff=0.68%, lam_eps_sat(90) diff=0.47%
 
 ========================================================================================
-CHECK 6: EXACT KINETIC CONSTANT-OMEGA WKB CONVECTIVE GAIN IN RIEMANN PRESHEATH
+CHECK 6: KINETIC CONSTANT-OMEGA WKB CONVECTIVE GAIN IN RIEMANN PRESHEATH
 ========================================================================================
-  [PASS] Exact cold-ion sheath-edge (M=1, th_k=0) ceiling: max [2*gamma/v_g] / (eta_09/l) = 0.4554
+  [PASS] Cold-ion sheath-edge (M=1, th_k=0) ceiling: max [2*gamma/v_g] / (eta_09/l) = 0.4554
 
   Case                           | l/lamDe |  eta09 |   g_0/wpi |    g_cBGK | G_collis |   G_cBGK | 2*eta09
   Langmuir 1925 Hg (Baalrud09)   |  3308.7 |  2.425 |  9.13e-05 | -7.09e-05 |   0.0400 |   0.0000 |   4.849
@@ -99,13 +146,13 @@ CHECK 6: EXACT KINETIC CONSTANT-OMEGA WKB CONVECTIVE GAIN IN RIEMANN PRESHEATH
 
   const_mfp cross-check: Langmuir Hg G_collis=0.0476, G_cBGK=0.0000 | Lim & Ghim 7A G_collis=0.3360, G_cBGK=0.0338
 
-  Required l/lamDe for true convective gain G = 1 and G = 9 (exact Z' + conserving BGK):
+  Required l/lamDe for convective gain G = 1 and G = 9 (Z' + conserving BGK):
     Hg (Te/Ti= 66.7): onset~   5477 | G=1:   82551 (collis) /  100121 (cBGK) | G=9: >= 742960
     Ar (Te/Ti= 93.3): onset~   2125 | G=1:   15290 (collis) /   21873 (cBGK) | G=9: >= 137610
     H  (Te/Ti=100.0): onset~    333 | G=1:    1761 (collis) /    2826 (cBGK) | G=9: >=  15850
 
 ========================================================================================
-CHECK 7: EXACT e-e FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING
+CHECK 7: e-e FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING
 ========================================================================================
   Langmuir 1925 Hg sphere (R=1.5cm) : Lambda_c= 12.97 | B_bulk= 65.9 | Airy_err=2.64e-03 | g(u_w)=0.431, g(u_w+1)=0.0382, g(u_w+2)=0.00064 | W_min^EPW=4.86e-04 | W_min^IA=2.02e+04
   Godyak 2015 Ar 1mT 1A (R=2.5cm)   : Lambda_c=422.19 | B_bulk=  0.9 | Airy_err=5.34e-03 | g(u_w)=0.159, g(u_w+1)=0.0000, g(u_w+2)=0.00000 | W_min^EPW=1.81e-03 | W_min^IA=1.19e+04
@@ -115,8 +162,8 @@ CHECK 7: EXACT e-e FOKKER-PLANCK BVP vs AIRY, WAVE CRITERION & PROBE MASKING
   Probe-masking 3-decade semi-log linearity:
     100% collisionless slab loss-cone (u_w=5.2): T_fit/Te=0.9647, RMS=0.0112 dex, max dev=4.7%
     100% collisionless cyl  loss-cone (u_w=4.4): T_fit/Te=0.8393, RMS=0.0384 dex, max dev=17.0%
-    Exact FP Coulomb tail (Langmuir Hg, u_w=5.2): I_e^FP(u_w)/I_i=0.04186, I_e^FP(u_w+1)/I_i=0.00061, I_e^FP(u_w+2)/I_i=0.000002
+    FP Coulomb tail (Langmuir Hg, u_w=5.2): I_e^FP(u_w)/I_i=0.04186, I_e^FP(u_w+1)/I_i=0.00061, I_e^FP(u_w+2)/I_i=0.000002
 
 ========================================================================================
-ALL 7 VERIFICATION CHECKS PASSED CLEANLY in 38.62 s.
+ALL 8 VERIFICATION CHECKS (1, 2A, 2B, 3, 4-5, 6, 7) PASSED CLEANLY in 41.15 s.
 ========================================================================================

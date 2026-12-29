@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-1170 (PC-001170):
+Verification script for Physics Commons PC-1170 (PC-001170), Issue #11645 revision:
 Existence and origin of stable stratification at the top of Earth's outer core.
 
-Reproduces and asserts every quantitative result in SOLUTION.md using only
-Python 3 stdlib, numpy, and scipy (fully offline, deterministic, < 60 s).
+Reproduces and asserts every quantitative result in SOLUTION.md and CHANGES.md using
+only Python 3 stdlib, numpy, and scipy (fully offline, deterministic, < 3 min).
 
 All physical constants and published benchmarks are taken strictly from opened
 primary sources cited in SOLUTION.md:
@@ -15,12 +15,14 @@ primary sources cited in SOLUTION.md:
   - Yokoo et al. (2022), Nat. Commun. 13, 644 (PMC8813981)
   - Crepisson et al. (2026), Nat. Commun. 17, 8527 (PMC13482581 / arXiv:2511.20144)
   - Knibbe & Van Hoolst (2021), arXiv:2105.07651
+  - Greenwood, Davies & Mound (2021), PEPI 318, 106763
   - Gastine, Aubert & Fournier (2020), GJI 222, 1433-1448 (arXiv:1910.05102)
   - Hardy, Livermore & Niesen (2020), arXiv:1912.02213
-  - Monville et al. (2019), GJI 219, 195-218 (arXiv:1902.08523)
+  - Monville et al. (2019), GJI 219, S195-S218 (arXiv:1902.08523)
   - Triana et al. (2022), Surv. Geophys. 43, 107-148 (PMC9050808)
-  - Seuren et al. (2025), GJI (arXiv:2510.23361, Eqs. 122, 149, 158-163, 188-190,
-    224-225, 276, 283, Table 1, App. A-B, Fig. 12a)
+  - Nicolas & Buffett (2023), GJI 233, 1961-1973 (github.com/qnicolas/macwaves)
+  - Seuren et al. (2025), GJI (arXiv:2510.23361, Eqs. 14, 20-25, 36-38,
+    40-41, 50-51, Table 1, Secs. 4.2 & 5, App. A-B, Figs. 12 & A1a)
 """
 
 import time
@@ -28,7 +30,7 @@ import math
 import numpy as np
 from scipy.linalg import eig, eigh, eigvals
 from scipy.sparse import csc_matrix
-from scipy.sparse.linalg import eigs
+from scipy.sparse.linalg import eigs, splu, LinearOperator
 from scipy.special import ive, kve
 from scipy.optimize import brentq, minimize_scalar
 from numpy.polynomial.legendre import legval, legder
@@ -99,6 +101,7 @@ davies_models = [
     ("81Fe-17O-2Si (drho=1.0)", 1.0, 0.96, 101.0, 5.5,  9.0),
 ]
 
+davies_ref_params = []
 ntmax_all = []
 nt_ej0_all = []
 print("\nTheorem 1 — Davies et al. (2015) Table 1 purely thermal bounds:")
@@ -112,19 +115,27 @@ for name, drho, dTdr_km, k_cmb, q_ej0, q_ej400 in davies_models:
     nt_ej0_max = nt_max * math.sqrt(1.0 - q_ej0 / Q_a)
     nt_q10 = nt_ref * math.sqrt(1.0 - 10.0 / Q_a)
     nt_q12 = nt_ref * math.sqrt(1.0 - 12.0 / Q_a)
-    # Q_CMB window for Buffett insulating-mantle MAC band N_T/Omega in [0.7, 1.3]
-    q_buf_lo = Q_a * (1.0 - (1.3 / nt_ref) ** 2)
-    q_buf_hi = Q_a * (1.0 - (0.7 / nt_ref) ** 2)
-    # Q_CMB needed for Ohm-TLA 60-yr MAC mode N_T/Omega = 2.46 (from Part 4 below)
-    q_tla = Q_a * (1.0 - (2.46 / nt_ref) ** 2)
+    # Q_CMB windows via Eq. (5):
+    q_070 = Q_a * (1.0 - (0.70 / nt_ref) ** 2)
+    q_127 = Q_a * (1.0 - (1.267 / nt_ref) ** 2)  # Br=0.63 mT insulating l=2
+    q_130 = Q_a * (1.0 - (1.30 / nt_ref) ** 2)
+    q_236 = Q_a * (1.0 - (2.364 / nt_ref) ** 2)  # Br=0.35 mT insulating l=2
+    q_246 = Q_a * (1.0 - (2.457 / nt_ref) ** 2)  # Br=0.35 mT conducting l=2
     ntmax_all.extend([nt_min, nt_max])
     nt_ej0_all.extend([nt_ej0_ref, nt_ej0_max])
+    davies_ref_params.append((name, Q_a, nt_ref))
     print(f"  {name:24s} | Q_a={Q_a:5.2f} TW | N_Tmax/Om={nt_ref:.2f} [{nt_min:.2f}-{nt_max:.2f}] "
           f"| EJ>=0: <={nt_ej0_ref:.2f} (abs {nt_ej0_max:.2f}) | Q=10..12: {nt_q12:.2f}..{nt_q10:.2f} "
-          f"| Q([0.7,1.3])={q_buf_lo:.2f}..{q_buf_hi:.2f} TW | Q(2.46)={q_tla:.2f} TW")
+          f"| Q(1.27)={q_127:.2f} TW | Q(2.36..2.46)={q_246:.2f}..{q_236:.2f} TW")
 
 assert 5.44 < min(ntmax_all) < 5.46 and 6.22 < max(ntmax_all) < 6.24
 assert max(nt_ej0_all) < 4.77, "Dynamo-viable purely thermal N_T/Omega must stay < 4.77 (< seismic 7-15)!"
+
+def eq5_heat_flux_summary(N_over_Om):
+    """Map target thermal N_T/Omega through Eq. (5) across Davies et al. (2015) Table 1."""
+    fracs = [(N_over_Om / nt_ref) ** 2 for _, _, nt_ref in davies_ref_params]
+    qs = [Q_a * (1.0 - (N_over_Om / nt_ref) ** 2) for _, Q_a, nt_ref in davies_ref_params]
+    return min(fracs), max(fracs), min(qs), max(qs)
 
 # Verify EPOC-Vinet EoS (Irving et al. 2018 Table 1) at CMB P = 135.8 GPa -> K'_S(CMB)
 K0S, Kp0S, rho0_v = 67.5e9, 6.12, 6110.0
@@ -144,7 +155,6 @@ assert 3.65 < KpS_cmb < 3.72
 print(f"\nEPOC-Vinet (Irving 2018) at 135.8 GPa: vp={vp_epoc_calc:.1f} m/s, K'_S(CMB)={KpS_cmb:.3f}")
 
 # Thermal P-wave velocity anomaly ceiling: |dv_p/v_p|_T = 0.5 * (delta_S - 1) * alpha_T * Delta_T
-# With delta_S <= (K_T/K_S) K'_S ~ 0.91 * 3.68 = 3.35 (conservative ceiling delta_S = 3.5; typical 2.5)
 dT_kvh21 = 12.0   # Knibbe & Van Hoolst (2021), coupled Earth H=290 km
 dT_lin_q10_300 = 0.5 * 1.00 * (1.0 / 3.0) * 300.0  # 50 K
 dT_lin_q10_450 = 0.5 * 1.00 * (1.0 / 3.0) * 450.0  # 75 K
@@ -167,6 +177,7 @@ N_03_450_u = math.sqrt(0.003 / (pref_drho * 4.5))
 N_03_380_u = math.sqrt(0.003 / (pref_drho * 3.8))
 N_10_300_u = math.sqrt(0.010 / (pref_drho * 3.0))
 N_10_300_l = N_10_300_u * math.sqrt(2.0)
+drho_mac_127_u = pref_drho * 1.4 * (1.267 ** 2)
 drho_mac_140_u = pref_drho * 1.4 * (2.46 ** 2)
 drho_mac_140_l = 0.5 * drho_mac_140_u
 drho_mac_200_u = pref_drho * 2.0 * (2.50 ** 2)
@@ -174,10 +185,11 @@ print(f"\nTheorem 2 — Hydrostatic density-buoyancy lock (Omega^2 * 100 km / g_
 print(f"  Uncompensated 0.3% over 450 km: N_C/Om >= {N_03_450_u:.2f} (unif) / {N_03_450_u*math.sqrt(2):.2f} (lin)")
 print(f"  Uncompensated 0.3% over 380 km (Crepisson 177 GPa): N_C/Om >= {N_03_380_u:.2f} (unif) / {N_03_380_u*math.sqrt(2):.2f} (lin)")
 print(f"  Uncompensated 1.0% over 300 km: N_C/Om >= {N_10_300_u:.2f} (unif) / {N_10_300_l:.2f} (lin)")
-print(f"  Max |drho/rho| at H=140 km, N/Om=2.46: {drho_mac_140_u*100:.4f}% (unif), {drho_mac_140_l*100:.4f}% (lin)")
-print(f"  Max |drho/rho| at H=200 km, N/Om=2.50: {drho_mac_200_u*100:.4f}% (unif), {0.5*drho_mac_200_u*100:.4f}% (lin)")
+print(f"  Max |drho/rho| at H=140 km, N/Om=1.27 (Br=0.63): {drho_mac_127_u*100:.4f}% (unif), {0.5*drho_mac_127_u*100:.4f}% (lin)")
+print(f"  Max |drho/rho| at H=140 km, N/Om=2.46 (Br=0.35): {drho_mac_140_u*100:.4f}% (unif), {drho_mac_140_l*100:.4f}% (lin)")
+print(f"  Max |drho/rho| at H=200 km, N/Om=2.50:           {drho_mac_200_u*100:.4f}% (unif), {0.5*drho_mac_200_u*100:.4f}% (lin)")
 assert N_03_450_u > 3.65 and N_03_380_u > 3.97 and N_10_300_u > 8.17
-assert drho_mac_200_u < 6.3e-4
+assert drho_mac_200_u < 6.3e-4 and drho_mac_127_u < 1.2e-4
 
 t_earth = 4.5e9 * SEC_YR
 L2_O_dav = 2.0 * math.sqrt(1.31e-8 * t_earth) * 1e-3
@@ -222,11 +234,24 @@ assert t6_100 < 4.0e-7 and t6_300 < 2.0e-20 and t60_300 < 8.0e-7
 
 
 # =============================================================================
-# SHARED EXACT 2D (r, theta) SPHERICAL-SHELL AXISYMMETRIC RESISTIVE-MHD SOLVER
+# SHARED 2D (r, theta) SPHERICAL-SHELL AXISYMMETRIC RESISTIVE-MHD SOLVER
+# + EXACT SEPARABLE 1D THIN-LAYER MAC SOLVER
 # =============================================================================
+_MAC2D_CACHE = {}
+
 def solve_mac_2d(H_km=140.0, N_over_Om=2.46, eta=0.7, kappa=0.0, sr=5e-5,
-                 Br_rms_mT=0.35, N_profile="linear", include_slip_emf=True,
-                 Nr=20, L_modes=14, n_eigs=16, target_P_yr=60.0):
+                 Br_rms_mT=0.35, N_profile="linear", bot_bphi_bc="dirichlet",
+                 include_slip_emf=True, Nr=20, L_modes=14, n_eigs=16, target_P_yr=60.0):
+    """
+    2D (r, theta) axisymmetric linearized Boussinesq resistive-MHD eigenmode solver
+    in a dipolar background field B0, with optional Ohm-TLA conducting mantle (sr > 0)
+    or insulating mantle (sr = 0), buoyancy profile in {"linear", "linear_N", "const"}
+    (N^2 ~ xi, xi^2, 1), and lower b_phi BC in {"dirichlet", "neumann"}.
+    """
+    key = (H_km, N_over_Om, eta, kappa, sr, Br_rms_mT, N_profile, bot_bphi_bc,
+           include_slip_emf, Nr, L_modes, n_eigs, target_P_yr)
+    if key in _MAC2D_CACHE:
+        return _MAC2D_CACHE[key]
     d = (H_km * 1e3) / R_CMB
     rb = 1.0 - d
     B_scale = 1.0e-3
@@ -241,7 +266,14 @@ def solve_mac_2d(H_km=140.0, N_over_Om=2.46, eta=0.7, kappa=0.0, sr=5e-5,
     nr = Nr + 1
 
     xi = (r - rb) / d
-    N2_r = (N_over_Om ** 2) * (xi if N_profile == "linear" else np.ones_like(r))
+    if N_profile == "linear":
+        N2_r = (N_over_Om ** 2) * xi
+    elif N_profile == "linear_N":
+        N2_r = (N_over_Om ** 2) * (xi ** 2)
+    elif N_profile == "const":
+        N2_r = (N_over_Om ** 2) * np.ones_like(r)
+    else:
+        raise ValueError(f"Unknown N_profile: {N_profile}")
 
     L_v = [2 * k + 1 for k in range(L_modes)]
     L_p = [2 * k + 2 for k in range(L_modes)]
@@ -393,7 +425,10 @@ def solve_mac_2d(H_km=140.0, N_over_Om=2.46, eta=0.7, kappa=0.0, sr=5e-5,
         row_bot = 2 * nb + i * nr + Nr
         M_L[row_bot, :] = 0.0
         M_R[row_bot, :] = 0.0
-        M_L[row_bot, row_bot] = 1.0
+        if bot_bphi_bc == "neumann":
+            M_L[row_bot, sl_i] = Dr[Nr, :]
+        else:
+            M_L[row_bot, row_bot] = 1.0
 
     for i, l in enumerate(L_a):
         sl_i = idx(3, i)
@@ -414,7 +449,16 @@ def solve_mac_2d(H_km=140.0, N_over_Om=2.46, eta=0.7, kappa=0.0, sr=5e-5,
         M_L[row_bot, row_bot] += -(l + 1.0) / rb
 
     omega_tgt = 2.0 * np.pi / (target_P_yr * SEC_YR * OMEGA)
-    evals, evecs = eigs(csc_matrix(M_L), k=n_eigs, M=csc_matrix(M_R), sigma=1j * omega_tgt, which="LM")
+    A_s = csc_matrix(M_L)
+    M_s = csc_matrix(M_R)
+    sig = 1j * omega_tgt
+    OP = (A_s - sig * M_s).tocsc()
+    perm = np.array([blk * nb + lm * nr + ri for lm in range(L_modes) for blk in range(5) for ri in range(nr)], dtype=np.intp)
+    inv_perm = np.empty_like(perm)
+    inv_perm[perm] = np.arange(len(perm))
+    lu = splu(OP[perm, :][:, perm].tocsc(), permc_spec="COLAMD")
+    OPinv = LinearOperator(OP.shape, matvec=lambda v: lu.solve(v[perm].astype(np.complex128, copy=False))[inv_perm], dtype=np.complex128)
+    evals, evecs = eigs(A_s, k=n_eigs, M=M_s, sigma=sig, OPinv=OPinv, which="LM")
     modes = []
     for k in range(len(evals)):
         lam = evals[k]
@@ -442,10 +486,94 @@ def solve_mac_2d(H_km=140.0, N_over_Om=2.46, eta=0.7, kappa=0.0, sr=5e-5,
         eq_mask = np.abs(mu) < 0.5
         eq_frac = float(np.sum(w_mu[eq_mask] * np.abs(uphi_cmb[eq_mask]) ** 2) /
                         max(np.sum(w_mu * np.abs(uphi_cmb) ** 2), 1e-30))
+        psi_l_pow = [float(np.linalg.norm(vec[1 * nb + i * nr : 1 * nb + (i + 1) * nr])) for i in range(L_modes)]
+        dom_l = L_p[int(np.argmax(psi_l_pow))]
         modes.append(dict(P_yr=P_yr, Q=Q, sigma_nd=sigma_nd, omega_nd=omega_nd,
                           Gamma_100nT=Gamma_100nT, dLOD_100nT_ms=dLOD_100nT_ms,
-                          u_req_3e17=u_req_3e17, g10f=g10f, eq_frac=eq_frac))
+                          u_req_3e17=u_req_3e17, g10f=g10f, eq_frac=eq_frac, dom_l=dom_l))
+    _MAC2D_CACHE[key] = modes
     return modes
+
+
+def horizontal_mac_eigs(B_geom="uniform", N_lat=61):
+    """
+    Solve the thin-layer horizontal MAC eigenvalue problem Eq. (20b):
+      -(f_B(mu)^2 / mu^2) * (1 - mu^2) * Phi''(mu) = mu_lat * Phi(mu),  Phi(+-1) = 0,
+    for equatorially symmetric (u_r, u_phi, b') modes, which have odd Phi(mu) = sin(theta)*u_theta.
+    """
+    if N_lat % 2 == 0:
+        N_lat += 1
+    y, Dy = cheb_diff(N_lat)
+    D2y = Dy @ Dy
+    yi = y[1:-1]
+    D2i = D2y[1:-1, 1:-1]
+    fB2 = 3.0 * (yi ** 2) if B_geom == "dipole" else np.ones_like(yi)
+    L_op = -np.diag((fB2 / (yi ** 2)) * (1.0 - yi ** 2)) @ D2i
+    evals_h, evecs_h = eig(L_op)
+    # Keep real positive eigenvalues with odd eigenfunctions Phi(-y) = -Phi(y) (even u_r = -dPhi/dmu)
+    sym_eigs = []
+    for k in range(len(evals_h)):
+        ev = evals_h[k]
+        if abs(ev.imag) < 1e-6 and ev.real > 1.0:
+            v = evecs_h[:, k].real
+            odd_err = np.linalg.norm(v + v[::-1]) / np.linalg.norm(v)
+            if odd_err < 1e-4:
+                sym_eigs.append(float(ev.real))
+    return sorted(sym_eigs)
+
+
+def solve_mac_1d_separable(H_km, N_over_Om, Br_rms_mT, mu_lat, eta=0.7,
+                           N_profile="linear", Nr=32):
+    """
+    Solve the exact 1D separable thin-layer vertical MAC ODE Eq. (20a):
+      lambda * (lambda - eta * d^2/dr^2) g(r) = -K * N^2(r) * g(r),  g(r_b) = g(r_o) = 0,
+    where K = mu_lat * Br_rms^2 / (4 * Omega^2 * mu0 * rho_avg * R_CMB^2).
+    Returns fundamental (gravest radial mode) (P_yr, Q).
+    """
+    H = H_km * 1e3
+    x, Dx = cheb_diff(Nr)
+    xi = 0.5 * (1.0 + x)  # xi[0]=1 (CMB), xi[Nr]=0 (base)
+    D2r = ((2.0 / H) ** 2) * (Dx @ Dx)
+    # Interior nodes 1..Nr-1 (Dirichlet g(0) = g(H) = 0)
+    xi_i = xi[1:-1]
+    D2_i = D2r[1:-1, 1:-1]
+    n = len(xi_i)
+    if N_profile == "const":
+        prof = np.ones(n)
+    elif N_profile == "linear":
+        prof = xi_i
+    elif N_profile == "linear_N":
+        prof = xi_i ** 2
+    else:
+        raise ValueError(N_profile)
+    Br = Br_rms_mT * 1e-3
+    K = mu_lat * (Br ** 2) / (4.0 * (OMEGA ** 2) * MU0 * RHO_AVG * (R_CMB ** 2))
+    N2 = ((N_over_Om * OMEGA) ** 2) * prof
+    # Linearize lambda^2 g - lambda * (eta D2 g) + K N^2 g = 0 via [g, h = lambda g]:
+    A = np.zeros((2 * n, 2 * n))
+    A[:n, n:] = np.eye(n)
+    A[n:, :n] = -np.diag(K * N2)
+    A[n:, n:] = eta * D2_i
+    ev = eigvals(A)
+    # Gravest oscillatory mode has smallest positive Im(lambda) among modes with Q > 0.3
+    osc = [z for z in ev if z.imag > 1e-13 and z.real < 0]
+    if not osc:
+        return 1e9, 0.0
+    osc_n1 = min(osc, key=lambda z: abs(z.real))
+    P_yr = 2.0 * np.pi / (osc_n1.imag * SEC_YR)
+    Q = osc_n1.imag / (2.0 * abs(osc_n1.real))
+    return P_yr, Q
+
+
+def find_1d_N60(H_km, Br_rms_mT, mu_lat, eta=0.7, N_profile="linear"):
+    Br = Br_rms_mT * 1e-3
+    w60 = 2.0 * np.pi / (60.0 * SEC_YR)
+    K = mu_lat * (Br ** 2) / (4.0 * (OMEGA ** 2) * MU0 * RHO_AVG * (R_CMB ** 2))
+    N_est = w60 / (math.sqrt(K) * OMEGA)
+    N60 = brentq(lambda N: solve_mac_1d_separable(H_km, N, Br_rms_mT, mu_lat, eta, N_profile)[0] - 60.0,
+                 0.5 * N_est, 2.5 * N_est, xtol=1e-5)
+    P, Q = solve_mac_1d_separable(H_km, N60, Br_rms_mT, mu_lat, eta, N_profile)
+    return N60, P, Q
 
 
 # =============================================================================
@@ -469,7 +597,7 @@ w_60   = 2.0 * np.pi / (60.0 * SEC_YR)
 eps_T_60 = kappa_T_earth * (kr_140 ** 2) / w_60
 eps_C_60 = kappa_C_earth * (kr_140 ** 2) / w_60
 
-# Seuren et al. (2025) numerical MAC mode (Sec. 3.2: Ek=2e-9, Le=1e-3, d=0.04, omega_nd=0.166)
+# Seuren et al. (2025) numerical MAC mode (Sec. 4.2 & Fig. 12: Ek=2e-9, Le=1e-3, d=0.04, omega_nd=0.166)
 eps_seuren_Pr1    = (2e-9 / (1.0 * 1e-3)) * ((np.pi / 0.04) ** 2) / 0.166
 eps_seuren_Pr0047 = (2e-9 / (Pr_earth * 1e-3)) * ((np.pi / 0.04) ** 2) / 0.166
 Ek_crit_1pct      = 0.01 * Pr_earth * 1e-3 * (0.04 ** 2 * 0.166) / (np.pi ** 2)
@@ -502,7 +630,7 @@ print(f"    Earth kappa_T: P={m_kT['P_yr']:.6f} yr (|dP/P|={dP_T:.2e}, |dQ/Q|={d
 print(f"    Seuren Ek=2e-9, Pr=0.0474 (kap={nu_seuren_dim/Pr_earth:.1f} m^2/s): P={m_kS['P_yr']:.4f} yr (|dP/P|={dP_S:.2%}), Q={m_kS['Q']:.4f}")
 assert dP_T < 1e-5 and dQ_T < 5e-5 and dP_C < 1e-8 and dP_S > 0.15
 
-# 2B. Theorem 3B: Exact 1D Braginsky TA mode of Seuren Eq. (122) + 4x4 Ekman-Hartmann-TLA BL
+# 2B. Theorem 3B: Exact 1D Braginsky TA mode of Seuren Eq. (14) + 4x4 Ekman-Hartmann-TLA BL
 c_B = (1.0 / 32.0) * math.sqrt(15.0 / (182.0 * np.pi))
 
 def seuren_B_sph(r, mu):
@@ -517,7 +645,6 @@ def seuren_B_sph(r, mu):
     Bs = Br * sin_th + Bth * mu
     return Br, Bth, Bs
 
-# Verify exact L2 normalization of Seuren Eq. (122) field: int_V |B0|^2 d^3r = 1
 mu_x, mu_w = np.polynomial.legendre.leggauss(96)
 mu_q = 0.5 * (mu_x + 1.0)
 w_q = 0.5 * mu_w
@@ -545,7 +672,7 @@ K_ta = np.einsum("q,iq,jq->ij", w_q * (s_q ** 4) * Bs2_q, dPhi, dPhi)
 M_ta = np.einsum("q,iq,jq->ij", w_q * (s_q ** 2) * (mu_q ** 2), Phi, Phi)
 ev_ta, evec_ta = eigh(K_ta, M_ta)
 omega1_ta = math.sqrt(ev_ta[1])
-assert abs(omega1_ta - 1.027) / 1.027 < 0.01  # 0.8% match to Seuren 3D Kore 1.027!
+assert abs(omega1_ta - 1.027) / 1.027 < 0.01
 
 c_full = np.zeros(2 * M_pol - 1)
 for k in range(M_pol):
@@ -555,7 +682,6 @@ uphi_f = np.sqrt(1.0 - mu_f ** 2) * legval(mu_f, c_full)
 c_full /= uphi_f[np.argmax(np.abs(uphi_f))]
 dc_full = legder(c_full)
 
-# Integrate exact 4x4 Ekman-Hartmann-TLA BL over colatitude for Mode 1
 mu_g, w_mu_g = np.polynomial.legendre.leggauss(96)
 sin_g = np.sqrt(1.0 - mu_g ** 2)
 Br_cmb_s, _, Bs_cmb_s = seuren_B_sph(np.ones_like(mu_g), mu_g)
@@ -605,10 +731,8 @@ ratio_ref, G_eta_ref_u04, _ = bl_4x4_torques(2e-9, 1e-7, 1e-3, sr=5e-5, sigma_d=
 ratio_earth, G_eta_earth_u04, G_nu_earth_u04 = bl_4x4_torques(1e-15, 0.7 / (OMEGA * R_CMB ** 2),
                                                               4e-3 / (OMEGA * R_CMB * math.sqrt(MU0 * RHO_AVG)),
                                                               sr=5e-5, sigma_d=0.0)
-# Seuren reported ratio at ref: Gamma_nu(ref) = 3e14 * sqrt(2e-9/1e-15) = 4.243e17 vs Gamma_eta(ref) = 3.148e16 -> 13.476
 ratio_seuren_pub = (3.0e14 * math.sqrt(2e-9 / 1e-15)) / 3.1483e16
 rel_err_ratio = abs(ratio_ref - ratio_seuren_pub) / ratio_seuren_pub
-# Scale Earth quadrupolar torque (Br_rms=0.2173 mT, sr=5e-5) to observed CMB Br_rms in [0.35, 0.63] mT and sr in [5e-5, 2e-4]:
 G_earth_035_5e5 = G_eta_earth_u04 * ((0.35 / Br_rms_seuren_mT) ** 2)
 G_earth_063_2e4 = G_eta_earth_u04 * ((0.63 / Br_rms_seuren_mT) ** 2) * (2e-4 / 5e-5)
 print(f"\nTheorem 3B — Seuren et al. (2025) 1D Braginsky TA + exact 4x4 Ekman-Hartmann-TLA BL:")
@@ -620,7 +744,6 @@ print(f"  Earth TA torque scaled to Br_rms=0.35..0.63 mT, sr=5e-5..2e-4: [{G_ear
 assert rel_err_ratio < 0.02
 assert G_earth_035_5e5 < 2.0e17 < G_earth_063_2e4
 
-# Direct 2D full-shell inviscid-limit (Ek -> 0+) Ohm-TLA verification of the Seuren Fig. 12(a) Le-inversion
 def solve_seuren_ta_inviscid(Em, Le, sr=5e-5, rb=0.15, Nr=28, L_modes=10):
     eta_t = Em / Le
     x, Dx = cheb_diff(Nr)
@@ -750,7 +873,7 @@ w_le4_2d, s_le4_2d, g60_le4_2d, gu_le4_2d, bru_le4_2d = solve_seuren_ta_inviscid
 print(f"  2D inviscid-limit (Ek->0+) Seuren TA Le-inversion test (Em=1e-7):")
 print(f"    Le=1e-3: w={w_ref_2d:.4f}, G(60nT)={g60_ref_2d:.3e} Nm, G(0.4km/yr)={gu_ref_2d:.3e} Nm, br(0.4)={bru_ref_2d:.2f} nT")
 print(f"    Le=1e-4: w={w_le4_2d:.4f}, G(60nT)={g60_le4_2d:.3e} Nm, G(0.4km/yr)={gu_le4_2d:.3e} Nm, br(0.4)={bru_le4_2d:.2f} nT")
-assert g60_le4_2d > g60_ref_2d, "Inviscid-limit G(60nT) MUST increase as Le drops (opposite to viscous Seuren Fig. 12a)!"
+assert g60_le4_2d > g60_ref_2d
 assert abs(gu_ref_2d - G_eta_ref_u04) / G_eta_ref_u04 < 0.05
 
 # Verify 1D Ohm-TLA dissipation sign identity
@@ -768,47 +891,81 @@ ML1[nr1, nr1:] = sr1 * Dr1[0, :]; ML1[nr1, nr1] += 1.0; ML1[nr1, 0] += sr1 * B1 
 ML1[nr1 + Nr_1d, :] = 0.0; MR1[nr1 + Nr_1d, :] = 0.0; ML1[nr1 + Nr_1d, nr1 + Nr_1d] = 1.0
 ev1 = eig(ML1, MR1)[0]
 ev1 = ev1[np.isfinite(ev1)]
-assert np.max(ev1.real) < 1e-12, f"1D Ohm-TLA failed dissipation check: {np.max(ev1.real)}"
+assert np.max(ev1.real) < 1e-12
 
 
 # =============================================================================
-# PART 3: THEOREM 4 — 2D SPHERICAL-SHELL RESISTIVE-MHD + OHM-TLA MAC-WAVE MAP
+# PART 3: THEOREM 4 — INSULATING CONTROL, BUFFETT ABLATION & Br SENSITIVITY MAP
 # =============================================================================
 print("\n" + "=" * 78)
-print("PART 3: 2D SPHERICAL-SHELL RESISTIVE-MHD + OHM-TLA MAC-WAVE EIGENVALUE MAP")
+print("PART 3: 2D MAC-WAVE INSULATING CONTROL, ABLATION & Br HEAT-FLUX SENSITIVITY")
 print("=" * 78)
 
-# 3A. Spectral convergence check on the 60-yr Ohm-TLA locus (H=100, 140, 200 km)
-print("Convergence check across (Nr=20, L=14) vs (Nr=26, L=18) at eta=0.7, sr=5e-5, Br_rms=0.35 mT:")
-conv_results = {}
-for H_km, N_om in [(100.0, 2.61), (140.0, 2.46), (200.0, 2.28)]:
-    m_lo = max(solve_mac_2d(H_km=H_km, N_over_Om=N_om, eta=0.7, sr=5e-5, Nr=20, L_modes=14, n_eigs=16, target_P_yr=60.0),
-               key=lambda m: m["g10f"])
-    m_hi = max(solve_mac_2d(H_km=H_km, N_over_Om=N_om, eta=0.7, sr=5e-5, Nr=26, L_modes=18, n_eigs=16, target_P_yr=60.0),
-               key=lambda m: m["g10f"])
-    assert m_lo["sigma_nd"] < 0 and m_hi["sigma_nd"] < 0
+def pick_mode(modes, dom_l=2, P_min=40.0, P_max=90.0, Q_min=0.90):
+    cands = [m for m in modes if m["dom_l"] == dom_l and m["Q"] > Q_min and P_min <= m["P_yr"] <= P_max]
+    if dom_l == 2:
+        return max(cands, key=lambda m: m["g10f"])
+    return min(cands, key=lambda m: abs(m["P_yr"] - 60.0))
+
+# 3A. Insulating-mantle control (sr=0) vs conducting Ohm-TLA (sr=5e-5) at H=140 km, Br=0.35 mT
+print("3A. Insulating-mantle control (sr=0) vs conducting Ohm-TLA (sr=5e-5) at H=140 km, Br=0.35 mT:")
+m_ins_246_lo = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.46,  eta=0.7, sr=0.0,  Br_rms_mT=0.35, Nr=20, L_modes=14, n_eigs=16))
+m_ins_246_hi = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.46,  eta=0.7, sr=0.0,  Br_rms_mT=0.35, Nr=26, L_modes=18, n_eigs=16))
+m_ins_236_lo = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.364, eta=0.7, sr=0.0,  Br_rms_mT=0.35, Nr=20, L_modes=14, n_eigs=20))
+m_ins_236_hi = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.364, eta=0.7, sr=0.0,  Br_rms_mT=0.35, Nr=26, L_modes=18, n_eigs=16))
+m_cnd_246_lo = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.46,  eta=0.7, sr=5e-5, Br_rms_mT=0.35, Nr=20, L_modes=14, n_eigs=16))
+m_cnd_246_hi = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.46,  eta=0.7, sr=5e-5, Br_rms_mT=0.35, Nr=26, L_modes=18, n_eigs=16))
+m_cnd_2457_lo = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.457, eta=0.7, sr=5e-5, Br_rms_mT=0.35, Nr=20, L_modes=14, n_eigs=20))
+m_cnd_2457_hi = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=2.457, eta=0.7, sr=5e-5, Br_rms_mT=0.35, Nr=26, L_modes=18, n_eigs=16))
+
+for lbl, ml, mh in [
+    ("Insulating sr=0,    N/Om=2.460", m_ins_246_lo, m_ins_246_hi),
+    ("Insulating sr=0,    N/Om=2.364", m_ins_236_lo, m_ins_236_hi),
+    ("Conducting sr=5e-5, N/Om=2.460", m_cnd_246_lo, m_cnd_246_hi),
+    ("Conducting sr=5e-5, N/Om=2.457", m_cnd_2457_lo, m_cnd_2457_hi),
+]:
+    err_P = abs(mh["P_yr"] - ml["P_yr"]) / mh["P_yr"]
+    print(f"  {lbl}: (20,14) P={ml['P_yr']:5.2f} yr, Q={ml['Q']:.2f} | "
+          f"(26,18) P={mh['P_yr']:5.2f} yr, Q={mh['Q']:.2f} (dP={err_P*100:.2f}%), "
+          f"g10f={mh['g10f']:.3f}, eq={mh['eq_frac']:.2f}, G(100nT)={mh['Gamma_100nT']:.2e} Nm "
+          f"(dLOD={mh['dLOD_100nT_ms']:.2f} ms), u(3e17)={mh['u_req_3e17']:.1f}")
+    assert ml["sigma_nd"] < 0 and mh["sigma_nd"] < 0 and err_P < 0.01
+
+mantle_shift_pct = (2.457 / 2.364 - 1.0) * 100.0
+print(f"  -> Mantle-conductance shift of 60-yr locus at Br=0.35 mT: 2.364 -> 2.457 ({mantle_shift_pct:+.2f}%, NOT 0.84 -> 2.46!)")
+print(f"  -> Equatorial CMB u_phi trapping by mantle conductance: eq_frac {m_ins_236_hi['eq_frac']:.2f} (sr=0) -> {m_cnd_2457_hi['eq_frac']:.2f} (sr=5e-5)")
+assert abs(m_ins_246_lo["P_yr"] - 57.62) < 0.05
+assert abs(m_cnd_246_lo["P_yr"] - 59.94) < 0.05
+assert abs(m_ins_236_lo["P_yr"] - 60.0) < 0.15
+assert abs(m_cnd_2457_lo["P_yr"] - 60.0) < 0.15
+assert 3.5 < mantle_shift_pct < 4.5
+assert m_ins_236_hi["eq_frac"] < 0.40 and m_cnd_2457_hi["eq_frac"] > 0.90
+
+# Additional conducting convergence checks at H=100, 200 km (Br=0.35 mT)
+print("\nAdditional two-resolution checks at Br=0.35 mT, sr=5e-5 (H=100, 200 km):")
+for H_km, N_om in [(100.0, 2.61), (200.0, 2.28)]:
+    m_lo = pick_mode(solve_mac_2d(H_km=H_km, N_over_Om=N_om, eta=0.7, sr=5e-5, Br_rms_mT=0.35, Nr=20, L_modes=14))
+    m_hi = pick_mode(solve_mac_2d(H_km=H_km, N_over_Om=N_om, eta=0.7, sr=5e-5, Br_rms_mT=0.35, Nr=26, L_modes=18))
     err_P = abs(m_hi["P_yr"] - m_lo["P_yr"]) / m_hi["P_yr"]
-    conv_results[H_km] = m_hi
     print(f"  H={H_km:3.0f} km, N/Om={N_om:4.2f}: (20,14) P={m_lo['P_yr']:5.2f} yr, Q={m_lo['Q']:.2f} | "
           f"(26,18) P={m_hi['P_yr']:5.2f} yr, Q={m_hi['Q']:.2f} (dP={err_P*100:.2f}%), "
           f"g10f={m_hi['g10f']:.3f}, eq={m_hi['eq_frac']:.2f}, G(100nT)={m_hi['Gamma_100nT']:.2e} Nm "
           f"(dLOD={m_hi['dLOD_100nT_ms']:.2f} ms), u(3e17)={m_hi['u_req_3e17']:.1f} km/yr")
     assert err_P < 0.01
 
-# Verify P*(N/Om) = const scaling at H = 140 km across N/Om in [1.0, 3.2]
-print("\nInverse-buoyancy scaling P*(N/Om) at H=140 km, eta=0.7, sr=5e-5:")
+# 3B. Inverse-buoyancy scaling P*(N/Om) at H=140 km, Br=0.35 mT & boundary exclusions
+print("\n3B. Inverse-buoyancy scaling P*(N/Om) at H=140 km, eta=0.7, Br=0.35 mT (sr=5e-5):")
 prods = []
 for N_om in [1.0, 1.5, 2.0, 2.46, 2.8, 3.2]:
-    m = max(solve_mac_2d(H_km=140.0, N_over_Om=N_om, eta=0.7, sr=5e-5,
-                         Nr=20, L_modes=14, n_eigs=16, target_P_yr=147.0 / N_om),
+    m = max(solve_mac_2d(H_km=140.0, N_over_Om=N_om, eta=0.7, sr=5e-5, Br_rms_mT=0.35,
+                         Nr=20, L_modes=14, n_eigs=16, target_P_yr=60.0 if abs(N_om - 2.46) < 1e-9 else 147.0 / N_om),
             key=lambda m: m["g10f"])
     assert m["sigma_nd"] < 0
     prod = m["P_yr"] * N_om
     prods.append(prod)
     print(f"  N/Om={N_om:4.2f} -> P={m['P_yr']:6.2f} yr | P*(N/Om)={prod:6.2f} yr | Q={m['Q']:.2f} | g10f={m['g10f']:.3f} | eq={m['eq_frac']:.2f}")
-assert max(prods) - min(prods) < 3.0, "P*(N/Om) should be constant to ~1%!"
+assert max(prods) - min(prods) < 3.0
 
-# Verify Ohmic lower-thickness overdamping (H=60 km) and SmKS short-period exclusion (H=300 km, N/Om=7)
 m_thin = max(solve_mac_2d(H_km=60.0, N_over_Om=1.20, eta=0.7, sr=5e-5,
                           Nr=18, L_modes=12, n_eigs=12, target_P_yr=80.0), key=lambda m: m["g10f"])
 m_smks = max([m for m in solve_mac_2d(H_km=300.0, N_over_Om=7.0, eta=0.7, sr=5e-5,
@@ -820,8 +977,115 @@ print(f"\nBoundary exclusion checks:")
 print(f"  Thin layer (H=60 km, N/Om=1.2, eta=0.7):   P={m_thin['P_yr']:.2f} yr, Q={m_thin['Q']:.2f} (< 1 overdamped!)")
 print(f"  SmKS layer (H=300 km, N/Om=7.0, eta=0.7):  P={m_smks['P_yr']:.2f} yr (<< 60 yr!), Q={m_smks['Q']:.2f}")
 print(f"  Low-sigma  (H=140 km, N/Om=1.93, eta=1.6): P={m_lowk['P_yr']:.2f} yr, Q={m_lowk['Q']:.2f}, u(3e17)={m_lowk['u_req_3e17']:.1f} km/yr")
-assert m_thin["Q"] < 0.7
-assert m_smks["P_yr"] < 10.0
+assert m_thin["Q"] < 0.7 and m_smks["P_yr"] < 10.0
+
+# 3C. Exact separable 1D thin-layer ODE verification & Buffett 0.74-0.84 reproduction
+print("\n3C. Exact separable 1D thin-layer MAC operator Eq. (20a-b) (H=140 km):")
+mu_dip = horizontal_mac_eigs("dipole", 55)
+mu_uni = horizontal_mac_eigs("uniform", 65)
+assert abs(mu_dip[0] - 18.0) < 1e-8 and abs(mu_dip[1] - 60.0) < 1e-6
+assert abs(mu_uni[0] - 12.543) < 0.01 and abs(mu_uni[1] - 44.732) < 0.02
+print(f"  Horizontal eigenvalues mu_lat: dipole l=2 -> {mu_dip[0]:.3f}, l=4 -> {mu_dip[1]:.3f} (ratio sqrt={math.sqrt(mu_dip[1]/mu_dip[0]):.3f})")
+print(f"                                 uniform 1st -> {mu_uni[0]:.3f}, 2nd -> {mu_uni[1]:.3f} (ratio sqrt={math.sqrt(mu_uni[1]/mu_uni[0]):.3f})")
+
+for lbl, mu_l, Br_mT, eta_v, prof in [
+    ("dipole  l=2 | lin N^2 | Br=0.35 | eta=0.7", mu_dip[0], 0.35, 0.7, "linear"),
+    ("dipole  l=2 | lin N^2 | Br=0.62 | eta=0.7", mu_dip[0], 0.62, 0.7, "linear"),
+    ("dipole  l=2 | const N | Br=0.62 | eta=0.7", mu_dip[0], 0.62, 0.7, "const"),
+    ("dipole  l=4 | lin N^2 | Br=0.62 | eta=0.7", mu_dip[1], 0.62, 0.7, "linear"),
+    ("dipole  l=4 | lin N   | Br=0.62 | eta=0.7", mu_dip[1], 0.62, 0.7, "linear_N"),
+    ("dipole  l=4 | lin N   | Br=0.62 | eta=0.8", mu_dip[1], 0.62, 0.8, "linear_N"),
+    ("uniform 1st | lin N^2 | Br=0.62 | eta=0.7", mu_uni[0], 0.62, 0.7, "linear"),
+    ("uniform 2nd | lin N^2 | Br=0.62 | eta=0.7", mu_uni[1], 0.62, 0.7, "linear"),
+    ("uniform 2nd | lin N^2 | Br=0.62 | eta=0.8", mu_uni[1], 0.62, 0.8, "linear"),
+    ("uniform 2nd | lin N   | Br=0.62 | eta=0.7", mu_uni[1], 0.62, 0.7, "linear_N"),
+]:
+    n60_1d, p_1d, q_1d = find_1d_N60(140.0, Br_mT, mu_l, eta_v, prof)
+    print(f"  1D | {lbl} -> N60/Om = {n60_1d:.3f} (Q={q_1d:.2f})")
+    assert abs(p_1d - 60.0) < 0.05
+
+# Assert direct reproduction of Buffett et al. (2016)'s 0.74-0.84 window in 1D
+n60_1d_dip_l4_linN, _, _ = find_1d_N60(140.0, 0.62, mu_dip[1], 0.7, "linear_N")
+n60_1d_uni_2nd_linN2, _, _ = find_1d_N60(140.0, 0.62, mu_uni[1], 0.7, "linear")
+assert 0.74 <= n60_1d_dip_l4_linN <= 0.84 and 0.74 <= n60_1d_uni_2nd_linN2 <= 0.84
+
+# 3D. Controlled 2D ablation decomposition in solve_mac_2d (2.457 -> 0.733 / 0.923 / 0.626)
+print("\n3D. Controlled 2D ablation decomposition in solve_mac_2d (H=140 km, dipolar B0):")
+ablation_2d = [
+    ("Step 0: Baseline cond (sr=5e-5, Br=0.35, l=2, linN2, bphi=0)",   2.457, dict(sr=5e-5, Br_rms_mT=0.35, eta=0.7, N_profile="linear",   bot_bphi_bc="dirichlet"), 2),
+    ("Step 1: Insulating    (sr=0,    Br=0.35, l=2, linN2, bphi=0)",   2.364, dict(sr=0.0,  Br_rms_mT=0.35, eta=0.7, N_profile="linear",   bot_bphi_bc="dirichlet"), 2),
+    ("Step 2: Br->0.62 mT   (sr=0,    Br=0.62, l=2, linN2, bphi=0)",   1.290, dict(sr=0.0,  Br_rms_mT=0.62, eta=0.7, N_profile="linear",   bot_bphi_bc="dirichlet"), 2),
+    ("Step 3: Mode l=2->l=4 (sr=0,    Br=0.62, l=4, linN2, bphi=0)",   0.733, dict(sr=0.0,  Br_rms_mT=0.62, eta=0.7, N_profile="linear",   bot_bphi_bc="dirichlet"), 4),
+    ("Var 3a: Linear N(r)   (sr=0,    Br=0.62, l=4, linN,  bphi=0)",   0.923, dict(sr=0.0,  Br_rms_mT=0.62, eta=0.7, N_profile="linear_N", bot_bphi_bc="dirichlet"), 4),
+    ("Var 3b: Neumann bot   (sr=0,    Br=0.62, l=4, linN,  dbphi=0)",  0.626, dict(sr=0.0,  Br_rms_mT=0.62, eta=0.7, N_profile="linear_N", bot_bphi_bc="neumann"),   4),
+    ("Var 2a: Const N(r)    (sr=0,    Br=0.62, l=2, const, bphi=0)",   0.885, dict(sr=0.0,  Br_rms_mT=0.62, eta=0.7, N_profile="const",    bot_bphi_bc="dirichlet"), 2),
+    ("Var 2b: Neumann bot   (sr=0,    Br=0.62, l=2, linN2, dbphi=0)",  0.993, dict(sr=0.0,  Br_rms_mT=0.62, eta=0.7, N_profile="linear",   bot_bphi_bc="neumann"),   2),
+]
+for lbl, N60, kw, dl in ablation_2d:
+    modes = solve_mac_2d(H_km=140.0, N_over_Om=N60, Nr=20, L_modes=14, n_eigs=20, target_P_yr=60.0, **kw)
+    m = pick_mode(modes, dom_l=dl)
+    assert abs(m["P_yr"] - 60.0) < 0.15 and m["sigma_nd"] < 0
+    print(f"  {lbl:62s} | N60={N60:.3f} | P={m['P_yr']:5.2f} yr, Q={m['Q']:.2f}, dom_l={m['dom_l']}, g10f={m['g10f']:.3f}")
+
+# High-res (26,18) convergence check on Step 3 (l=4, Br=0.62, N=0.733)
+m_l4_hi = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=0.733, Br_rms_mT=0.62, sr=0.0,
+                                 Nr=26, L_modes=18, n_eigs=20, target_P_yr=60.0), dom_l=4)
+m_l4_lo = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=0.733, Br_rms_mT=0.62, sr=0.0,
+                                 Nr=20, L_modes=14, n_eigs=20, target_P_yr=60.0), dom_l=4)
+err_l4 = abs(m_l4_hi["P_yr"] - m_l4_lo["P_yr"]) / m_l4_hi["P_yr"]
+print(f"  High-res check Step 3 (l=4, Br=0.62, N=0.733): (20,14) P={m_l4_lo['P_yr']:.2f}, Q={m_l4_lo['Q']:.2f} | "
+      f"(26,18) P={m_l4_hi['P_yr']:.2f}, Q={m_l4_hi['Q']:.2f} (dP={err_l4*100:.2f}%)")
+assert err_l4 < 0.005
+
+# 3E. Full (Br_rms, H, l) -> N60/Omega -> Eq. (5) Q_CMB fine-tuning map (Request 2)
+print("\n3E. Full (Br_rms, H, l) sensitivity map & Eq. (5) Q_CMB fine-tuning (Davies et al. 2015 Table 1):")
+sens_rows = [
+    ("Br=0.30 mT | H=140 | l=2 | sr=0   ", 140.0, 0.30, 0.0,  2, 2.774),
+    ("Br=0.30 mT | H=140 | l=2 | sr=5e-5", 140.0, 0.30, 5e-5, 2, 2.888),
+    ("Br=0.35 mT | H=140 | l=2 | sr=0   ", 140.0, 0.35, 0.0,  2, 2.364),
+    ("Br=0.35 mT | H=140 | l=2 | sr=5e-5", 140.0, 0.35, 5e-5, 2, 2.457),
+    ("Br=0.45 mT | H=140 | l=2 | sr=0   ", 140.0, 0.45, 0.0,  2, 1.823),
+    ("Br=0.45 mT | H=140 | l=2 | sr=5e-5", 140.0, 0.45, 5e-5, 2, 1.895),
+    ("Br=0.55 mT | H=140 | l=2 | sr=0   ", 140.0, 0.55, 0.0,  2, 1.475),
+    ("Br=0.62 mT | H=140 | l=2 | sr=0   ", 140.0, 0.62, 0.0,  2, 1.290),
+    ("Br=0.63 mT | H=140 | l=2 | sr=0   ", 140.0, 0.63, 0.0,  2, 1.267),
+    ("Br=0.63 mT | H=100 | l=2 | sr=0   ", 100.0, 0.63, 0.0,  2, 1.252),
+    ("Br=0.63 mT | H=200 | l=2 | sr=0   ", 200.0, 0.63, 0.0,  2, 1.291),
+    ("Br=0.35 mT | H=140 | l=4 | sr=0   ", 140.0, 0.35, 0.0,  4, 1.351),
+    ("Br=0.62 mT | H=140 | l=4 | sr=0   ", 140.0, 0.62, 0.0,  4, 0.733),
+]
+for lbl, H_km, Br_mT, sr_v, dl, N60 in sens_rows:
+    m = pick_mode(solve_mac_2d(H_km=H_km, N_over_Om=N60, Br_rms_mT=Br_mT, sr=sr_v,
+                               Nr=20, L_modes=14, n_eigs=20, target_P_yr=60.0), dom_l=dl)
+    assert abs(m["P_yr"] - 60.0) < 0.15 and m["sigma_nd"] < 0
+    f_lo, f_hi, q_lo, q_hi = eq5_heat_flux_summary(N60)
+    print(f"  {lbl} | N60={N60:.3f} (P={m['P_yr']:5.2f}, Q={m['Q']:.2f}) | "
+          f"1-Q/Qa={f_lo*100:4.1f}-{f_hi*100:4.1f}% | Q_CMB={q_lo:5.2f}-{q_hi:5.2f} TW")
+
+# High-res convergence check on Br=0.63 mT insulating (sr=0) + multi-res bracket for conducting (sr=5e-5)
+m_063_ins_lo = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=1.267, Br_rms_mT=0.63, sr=0.0, Nr=20, L_modes=14, n_eigs=20))
+m_063_ins_hi = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=1.267, Br_rms_mT=0.63, sr=0.0, Nr=26, L_modes=18, n_eigs=16))
+err_063_ins = abs(m_063_ins_hi["P_yr"] - m_063_ins_lo["P_yr"]) / m_063_ins_hi["P_yr"]
+f63_lo, f63_hi, q63_lo, q63_hi = eq5_heat_flux_summary(1.267)
+print(f"\n  High-res check Br=0.63 mT, sr=0, N=1.267: (20,14) P={m_063_ins_lo['P_yr']:.2f}, Q={m_063_ins_lo['Q']:.2f} | "
+      f"(26,18) P={m_063_ins_hi['P_yr']:.2f}, Q={m_063_ins_hi['Q']:.2f} (dP={err_063_ins*100:.2f}%)")
+print(f"  -> At Br=0.63 mT (sr=0), Eq. (5) forces 1-Q_CMB/Q_a = {f63_lo*100:.2f}%-{f63_hi*100:.2f}% (Q_CMB={q63_lo:.2f}-{q63_hi:.2f} TW) — ~5% fine-tuning reinstated!")
+assert err_063_ins < 0.005
+assert 0.045 < f63_lo and f63_hi < 0.052
+
+# Conducting mantle (sr=5e-5) at Br=0.63 mT: report multi-resolution bracket transparently
+print("  Conducting Ohm-TLA (sr=5e-5) at Br=0.63 mT, N=1.350 multi-res check (equatorial shear-layer sensitivity):")
+n60_cond_est = []
+for Nr_c, Lm_c in [(20, 14), (24, 18), (28, 18)]:
+    mc = pick_mode(solve_mac_2d(H_km=140.0, N_over_Om=1.350, Br_rms_mT=0.63, sr=5e-5, Nr=Nr_c, L_modes=Lm_c, n_eigs=16))
+    n60_est = 1.350 * (mc["P_yr"] / 60.0)
+    n60_cond_est.append(n60_est)
+    print(f"    ({Nr_c},{Lm_c}): P={mc['P_yr']:.2f} yr, Q={mc['Q']:.2f}, eq={mc['eq_frac']:.2f} -> implied N60~{n60_est:.3f}")
+f_c_lo, _, _, q_c_hi = eq5_heat_flux_summary(min(n60_cond_est))
+_, f_c_hi, q_c_lo, _ = eq5_heat_flux_summary(max(n60_cond_est))
+print(f"    -> Conducting Br=0.63 mT locus bracket: N60/Om in [{min(n60_cond_est):.2f}, {max(n60_cond_est):.2f}] "
+      f"(1-Q/Qa ~ {f_c_lo*100:.1f}%-{f_c_hi*100:.1f}%, Q_CMB={q_c_lo:.2f}-{q_c_hi:.2f} TW)")
+assert 1.28 < min(n60_cond_est) and max(n60_cond_est) < 1.42
 
 
 # =============================================================================
@@ -880,7 +1144,6 @@ def ddc_poly_roots(kx, ky, kz, NT2, NC2, theta, B_vec):
     )
     return np.roots(poly)
 
-# Verify 6x6 matrix vs 6th-order dispersion polynomial to < 1e-13
 for kv, NT2, NC2, th, Bv in [
     ((1e-2, 2e-2, 0.5e-2), (3 * OMEGA) ** 2, -(0.5 * OMEGA) ** 2, np.pi / 4, (0.28e-3, 3.0e-3, 0.35e-3)),
     ((5e-3, 1e-2, 1e-3), -(1 * OMEGA) ** 2, +(2 * OMEGA) ** 2, np.pi / 2, (0.28e-3, 3.0e-3, 0.35e-3)),
@@ -888,7 +1151,7 @@ for kv, NT2, NC2, th, Bv in [
     ev_m = eigvals(ddc_matrix_6x6(*kv, NT2, NC2, th, Bv))
     ev_p = ddc_poly_roots(*kv, NT2, NC2, th, Bv)
     err_mp = max(np.min(np.abs(ev_m - z)) for z in ev_p) / np.max(np.abs(ev_m))
-    assert err_mp < 1e-13, f"6x6 vs poly mismatch: {err_mp}"
+    assert err_mp < 1e-13
 print(f"Verified 6x6 PDE matrix == 6th-order polynomial to < 1e-13 (L={L_earth:.2f}, Pr={Pr_earth:.4f}, Sc={Sc_earth:.2f})")
 
 def exact_cubic_peak(NT2, NC2):
@@ -937,7 +1200,6 @@ def max_3d_ddc(NT2, NC2, theta, B_vec):
                 best_s = s
                 best_k = k
                 best_d = d
-    # Local 1D Brent refinement along the winning direction for high accuracy:
     dx, dy, dz = best_d
     lk0 = math.log10(best_k)
     res = minimize_scalar(
@@ -962,9 +1224,8 @@ for lat in [0, 15, 30, 45, 60, 75, 90]:
     rat = sig_3d / sig_pred if sig_pred > 0 else np.nan
     print(f"  lat={lat:2d} deg | f_h={fh:.5f} | sqrt(fh)*sig0/Om={sig_pred/OMEGA:.4e} | 3D sig/Om={sig_3d/OMEGA:.4e} (rat={rat:.4f}) | tau={tau_d:5.1f} d | lam={2*np.pi/k_3d:.2f} m")
     if lat >= 15:
-        assert abs(rat - 1.0) < 0.015, f"Oblique theorem mismatch at lat={lat}: {rat}"
+        assert abs(rat - 1.0) < 0.015
 
-# Equatorial suppression vs R0 at B_phi = 3 mT and 8 mT (Hardy et al. 2020)
 print("\nEquatorial (lat=0) fingering suppression by Malkus B_phi=3 mT & 8 mT vs pole:")
 th_eq = np.pi / 2.0
 for R0 in [2.0, 10.0, 100.0, 500.0, 1000.0]:
@@ -974,7 +1235,6 @@ for R0 in [2.0, 10.0, 100.0, 500.0, 1000.0]:
     print(f"  R0={R0:6.1f} | pole tau={1/(s0*86400):6.1f} d | Bphi=3mT supp={s0/s_eq3:5.1f}x (tau={1/(s_eq3*86400):7.1f} d) | Bphi=8mT supp={s0/s_eq8:5.1f}x")
     assert s_eq3 > 0 and s_eq8 > 0
 
-# Semi-convection marginal threshold (NT2 < 0, NC2 > 0)
 R_semi_crit = (Pr_earth + 1.0) / (Pr_earth + 1.0 / L_earth)
 th45 = np.pi / 4.0
 Bv45 = (0.5 * B_pol_m * math.sin(th45), 3.0e-3, B_pol_m * math.cos(th45))

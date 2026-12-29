@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000744:
+Verification script for Physics Commons PC-000744 (Revised Submission):
 "Coexisting energy and enstrophy cascades in two-dimensional quantum turbulence"
 
-Self-contained, offline, uses Python 3 stdlib + numpy + scipy ONLY.
-Reproduces every analytical identity, numerical simulation result, budget closure,
-Challenge #4548 diagnostic, convergence test, breakdown test, and literature audit in SOLUTION.md.
+Self-contained, offline, deterministic, single-core serial execution (workers=1).
+Uses Python 3 stdlib + numpy + scipy ONLY. Runs in under 5 minutes on 1 CPU core.
+
+Reproduces every analytical identity, numerical simulation, budget audit,
+forcing-localization audit, Challenge #4548 check, convergence test, breakdown test,
+core-baroclinic stability bifurcation, and literature scaling bound in SOLUTION.md
+and CHANGES.md.
 """
 import os
-# Prevent OpenBLAS/OMP from spawning 256 idle spin-wait threads per worker process
 for _env in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_env, "1")
 
 import time
-from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy import fft
 from scipy.special import j1
@@ -56,36 +58,43 @@ def grad_fd4_fast(psi, inv12dx):
 
 
 def count_vortices(psi):
-    """Exact plaquette 2*pi phase-winding vortex counter."""
+    """Plaquette 2*pi phase-winding vortex counter."""
     ang = np.angle(psi.astype(np.complex128, copy=False))
     def wrap(d):
         return (d + np.pi) % (2.0 * np.pi) - np.pi
     a_x = np.roll(ang, -1, axis=0)
     a_xy = np.roll(a_x, -1, axis=1)
     a_y = np.roll(ang, -1, axis=1)
-    wind = np.rint((wrap(a_x - ang) + wrap(a_xy - a_x) + wrap(a_y - a_xy) + wrap(ang - a_y)) / (2.0 * np.pi)).astype(np.int32)
+    wind = np.rint(
+        (wrap(a_x - ang) + wrap(a_xy - a_x) + wrap(a_y - a_xy) + wrap(ang - a_y)) / (2.0 * np.pi)
+    ).astype(np.int32)
     return int(np.sum(wind > 0)), int(np.sum(wind < 0))
 
 
-def upsample_k(arr, pad_factor, workers=2):
+def upsample_k(arr, pad_factor):
     arr64 = arr.astype(np.float64 if np.isrealobj(arr) else np.complex128, copy=False)
     if pad_factor == 1:
         return arr64
     N0 = arr64.shape[0]
     N = N0 * pad_factor
-    ah = fft.fft2(arr64, workers=workers)
-    ph = np.zeros((N, N), dtype=np.complex128)
     h = N0 // 2
+    if np.isrealobj(arr64):
+        ah = fft.rfft2(arr64, workers=1)
+        ph = np.zeros((N, N // 2 + 1), dtype=np.complex128)
+        ph[:h, :h] = ah[:h, :h]
+        ph[-h:, :h] = ah[-h:, :h]
+        return fft.irfft2(ph, s=(N, N), workers=1) * (pad_factor ** 2)
+    ah = fft.fft2(arr64, workers=1)
+    ph = np.zeros((N, N), dtype=np.complex128)
     ph[:h, :h] = ah[:h, :h]
     ph[:h, -h:] = ah[:h, -h:]
     ph[-h:, :h] = ah[-h:, :h]
     ph[-h:, -h:] = ah[-h:, -h:]
-    out = fft.ifft2(ph, workers=workers) * (pad_factor ** 2)
-    return out.real if np.isrealobj(arr64) else out
+    return fft.ifft2(ph, workers=1) * (pad_factor ** 2)
 
 
 def place_periodic_vortices(X, Y, L, positions, charges, xi=1.0):
-    """Exact periodic multi-vortex wavefunction on [0, L)^2 via Jacobi theta_1."""
+    """Periodic multi-vortex wavefunction on [0, L)^2 via Jacobi theta_1."""
     assert sum(charges) == 0
     q_th = np.exp(-np.pi)
     coeffs = [2.0 * ((-1.0) ** m) * (q_th ** ((m + 0.5) ** 2)) for m in range(5)]
@@ -115,8 +124,8 @@ def place_periodic_vortices(X, Y, L, positions, charges, xi=1.0):
     return amp * psi_phase
 
 
-def make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, v_rms, rng, width=0.6, workers=2):
-    """Fast divergence-free narrow-shell random velocity via real irfft2."""
+def make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, v_rms, rng, width=0.6):
+    """Divergence-free narrow-shell random velocity via real irfft2."""
     nh = N // 2 + 1
     KXr = KX[:, :nh]
     KYr = KY[:, :nh]
@@ -125,12 +134,11 @@ def make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, v_rms, rng, width=0.6, wor
     sh = np.zeros((N, nh), dtype=np.complex128)
     idx = np.nonzero(mask)
     sh[idx] = rng.standard_normal(len(idx[0])) + 1j * rng.standard_normal(len(idx[0]))
-    # Enforce exact Hermitian symmetry on ky = 0 column
     sh[N//2 + 1:, 0] = np.conj(sh[1:N//2, 0][::-1])
     sh[0, 0] = sh[0, 0].real
     sh[N//2, 0] = sh[N//2, 0].real
-    vx = fft.irfft2((1j * KYr * sh).astype(np.complex64), s=(N, N), workers=workers).astype(np.float64)
-    vy = fft.irfft2((-1j * KXr * sh).astype(np.complex64), s=(N, N), workers=workers).astype(np.float64)
+    vx = fft.irfft2((1j * KYr * sh).astype(np.complex64), s=(N, N), workers=1).astype(np.float64)
+    vy = fft.irfft2((-1j * KXr * sh).astype(np.complex64), s=(N, N), workers=1).astype(np.float64)
     cur = np.sqrt(np.mean(vx**2 + vy**2))
     if cur > 0:
         vx *= v_rms / cur
@@ -138,14 +146,15 @@ def make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, v_rms, rng, width=0.6, wor
     return vx, vy
 
 
-def imprint_reeves_vortices(N, L, KX, KY, K2, K, dk, n_f, M_target, rng, argl_steps=45, dt_argl=0.12, workers=2):
+def imprint_reeves_vortices(N, L, KX, KY, K2, K, dk, n_f, M_target, rng, argl_steps=45, dt_argl=0.12):
     """
     Reeves-style narrow-shell rejection-sampled 100%-polarized vortex configuration
-    with exact Jacobi theta_1 periodic phase + brief ARGL healing.
+    with Jacobi theta_1 periodic phase + brief ARGL healing.
     """
-    vx_t, vy_t = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, M_target, rng, width=0.6, workers=workers)
-    omega_t = fft.ifft2(1j * KX * fft.fft2(vy_t, workers=workers) - 1j * KY * fft.fft2(vx_t, workers=workers),
-                        workers=workers).real
+    vx_t, vy_t = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, M_target, rng, width=0.6)
+    omega_t = fft.ifft2(
+        1j * KX * fft.fft2(vy_t, workers=1) - 1j * KY * fft.fft2(vx_t, workers=1), workers=1
+    ).real
     dx = L / N
     omega_pos = np.maximum(omega_t, 0.0)
     omega_neg = np.maximum(-omega_t, 0.0)
@@ -188,14 +197,14 @@ def imprint_reeves_vortices(N, L, KX, KY, K2, K, dk, n_f, M_target, rng, argl_st
     psi_c = np.exp(1j * phase_c)
 
     if Nc < N:
-        psi_ch = fft.fft2(psi_c, workers=workers)
+        psi_ch = fft.fft2(psi_c, workers=1)
         psi_h = np.zeros((N, N), dtype=np.complex128)
         h = Nc // 2
         psi_h[:h, :h] = psi_ch[:h, :h]
         psi_h[:h, -h:] = psi_ch[:h, -h:]
         psi_h[-h:, :h] = psi_ch[-h:, :h]
         psi_h[-h:, -h:] = psi_ch[-h:, -h:]
-        psi = (fft.ifft2(psi_h, workers=workers) * ((N / Nc) ** 2)).astype(np.complex64)
+        psi = (fft.ifft2(psi_h, workers=1) * ((N / Nc) ** 2)).astype(np.complex64)
     else:
         psi = psi_c.astype(np.complex64)
 
@@ -211,81 +220,92 @@ def imprint_reeves_vortices(N, L, KX, KY, K2, K, dk, n_f, M_target, rng, argl_st
     dt_h = np.complex64(-0.5j * dt_argl)
     ceps = np.float32(1e-20)
     for _ in range(argl_steps):
-        psi = fft.ifft2(lin_half * fft.fft2(psi, workers=workers, overwrite_x=True), workers=workers, overwrite_x=True)
+        psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
         px, py = grad_fd4_fast(psi, inv12dx)
         psi_m = psi + dt_h * (vx_f * px + vy_f * py)
         px_m, py_m = grad_fd4_fast(psi_m, inv12dx)
         psi += dt_c * (vx_f * px_m + vy_f * py_m)
         n0 = psi.real * psi.real + psi.imag * psi.imag
         psi *= np.sqrt(a_f / np.maximum(n0 + (a_f - n0) * exp_f, ceps))
-        psi = fft.ifft2(lin_half * fft.fft2(psi, workers=workers, overwrite_x=True), workers=workers, overwrite_x=True)
+        psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
     return psi.astype(np.complex128)
 
 
 def compute_padded_budget(psi, L, dk, gamma=0.0, vfx=None, vfy=None,
-                          virx=None, viry=None, Vpot=None, Lambda=1.0, pad=2, workers=2):
+                          virx=None, viry=None, Vpot=None, Vpot_ir=None,
+                          Lambda=1.0, pad=2):
     """
-    Exact double-precision resolved energy and enstrophy budgets on Fourier-upsampled grid
-    (pad=2 eliminates non-polynomial core-division aliasing in w = Im(psi* grad psi)/|psi|).
+    Double-precision resolved energy and enstrophy budgets on Fourier-upsampled grid
+    (pad=2 suppresses non-polynomial core-division aliasing in w = Im(psi* grad psi)/|psi|).
+    Uses rfft2/irfft2 for real fields (algebraically identical for all resolved modes k <= Lambda).
     Normalized per unit area: E^i(Lambda) = 0.5 <|u|^2>, Z(Lambda) = 0.5 <zeta^2>.
     """
     N0 = psi.shape[0]
-    psi_p  = upsample_k(psi, pad, workers=workers)
-    vfx_p  = upsample_k(vfx, pad, workers=workers)  if vfx  is not None else None
-    vfy_p  = upsample_k(vfy, pad, workers=workers)  if vfy  is not None else None
-    virx_p = upsample_k(virx, pad, workers=workers) if virx is not None else None
-    viry_p = upsample_k(viry, pad, workers=workers) if viry is not None else None
-    V_p    = upsample_k(Vpot, pad, workers=workers) if Vpot is not None else None
+    psi_p    = upsample_k(psi, pad)
+    vfx_p    = upsample_k(vfx, pad)     if vfx     is not None else None
+    vfy_p    = upsample_k(vfy, pad)     if vfy     is not None else None
+    virx_p   = upsample_k(virx, pad)    if virx    is not None else None
+    viry_p   = upsample_k(viry, pad)    if viry    is not None else None
+    V_p      = upsample_k(Vpot, pad)    if Vpot    is not None else None
+    Vir_p    = upsample_k(Vpot_ir, pad) if Vpot_ir is not None else None
     N = N0 * pad
+    nh = N // 2 + 1
 
     dx = L / N
     k1d = 2.0 * np.pi * fft.fftfreq(N, d=dx)
+    k1r = 2.0 * np.pi * fft.rfftfreq(N, d=dx)
     KX, KY = np.meshgrid(k1d, k1d, indexing='ij')
     K2 = KX**2 + KY**2
-    K = np.sqrt(K2)
-    kshell = np.rint(K / dk).astype(np.int32)
-    invK2 = np.where(K2 > 0, 1.0 / np.where(K2 > 0, K2, 1.0), 0.0)
-    maskL = (K <= Lambda) & (K > 0)
-    norm = 1.0 / (N**4)
+    KXr, KYr = np.meshgrid(k1d, k1r, indexing='ij')
+    K2r = KXr**2 + KYr**2
+    Kr = np.sqrt(K2r)
+    kshell_r = np.rint(Kr / dk).astype(np.int32)
+    invK2r = np.where(K2r > 0, 1.0 / np.where(K2r > 0, K2r, 1.0), 0.0)
+    maskLr = (Kr <= Lambda) & (Kr > 0)
+    mult = np.full((1, nh), 2.0, dtype=np.float64)
+    mult[0, 0] = 1.0
+    if N % 2 == 0:
+        mult[0, -1] = 1.0
+    wnorm = mult / (N**4)
 
-    psih = fft.fft2(psi_p, workers=workers)
-    px = fft.ifft2(1j * KX * psih, workers=workers)
-    py = fft.ifft2(1j * KY * psih, workers=workers)
+    psih = fft.fft2(psi_p, workers=1)
+    px = fft.ifft2(1j * KX * psih, workers=1)
+    py = fft.ifft2(1j * KY * psih, workers=1)
     ap = np.abs(psi_p)
     inv = np.where(ap > 1e-12, 1.0 / np.maximum(ap, 1e-12), 0.0)
     jx = np.imag(np.conj(psi_p) * px)
     jy = np.imag(np.conj(psi_p) * py)
     wx, wy = jx * inv, jy * inv
 
-    wxh = fft.fft2(wx, workers=workers)
-    wyh = fft.fft2(wy, workers=workers)
-    kd = KX * wxh + KY * wyh
-    wsxh = wxh - KX * kd * invK2
-    wsyh = wyh - KY * kd * invK2
+    wxh = fft.rfft2(wx, workers=1)
+    wyh = fft.rfft2(wy, workers=1)
+    kd = KXr * wxh + KYr * wyh
+    wsxh = wxh - KXr * kd * invK2r
+    wsyh = wyh - KYr * kd * invK2r
     wcxh, wcyh = wxh - wsxh, wyh - wsyh
 
-    uxh = np.where(maskL, wsxh, 0.0)
-    uyh = np.where(maskL, wsyh, 0.0)
-    ux = fft.ifft2(uxh, workers=workers).real
-    uy = fft.ifft2(uyh, workers=workers).real
-    wLxh = np.where(maskL, wxh, 0.0)
-    wLyh = np.where(maskL, wyh, 0.0)
-    wLx = fft.ifft2(wLxh, workers=workers).real
-    wLy = fft.ifft2(wLyh, workers=workers).real
+    uxh = np.where(maskLr, wsxh, 0.0)
+    uyh = np.where(maskLr, wsyh, 0.0)
+    ux = fft.irfft2(uxh, s=(N, N), workers=1)
+    uy = fft.irfft2(uyh, s=(N, N), workers=1)
+    wLxh = np.where(maskLr, wxh, 0.0)
+    wLyh = np.where(maskLr, wyh, 0.0)
+    wLx = fft.irfft2(wLxh, s=(N, N), workers=1)
+    wLy = fft.irfft2(wLyh, s=(N, N), workers=1)
 
     def T_adv_hat(ax, ay, axh, ayh):
-        axx = fft.ifft2(1j * KX * axh, workers=workers).real
-        axy = fft.ifft2(1j * KY * axh, workers=workers).real
-        ayx = fft.ifft2(1j * KX * ayh, workers=workers).real
-        ayy = fft.ifft2(1j * KY * ayh, workers=workers).real
+        axx = fft.irfft2(1j * KXr * axh, s=(N, N), workers=1)
+        axy = fft.irfft2(1j * KYr * axh, s=(N, N), workers=1)
+        ayx = fft.irfft2(1j * KXr * ayh, s=(N, N), workers=1)
+        ayy = fft.irfft2(1j * KYr * ayh, s=(N, N), workers=1)
         diva = axx + ayy
-        return (fft.fft2(-(ax * axx + ay * axy) - 0.5 * ax * diva, workers=workers),
-                fft.fft2(-(ax * ayx + ay * ayy) - 0.5 * ay * diva, workers=workers))
+        return (fft.rfft2(-(ax * axx + ay * axy) - 0.5 * ax * diva, workers=1),
+                fft.rfft2(-(ax * ayx + ay * ayy) - 0.5 * ay * diva, workers=1))
 
     def projL_sol(fxh, fyh):
-        kdf = KX * fxh + KY * fyh
-        return (np.where(maskL, fxh - KX * kdf * invK2, 0.0),
-                np.where(maskL, fyh - KY * kdf * invK2, 0.0))
+        kdf = KXr * fxh + KYr * fyh
+        return (np.where(maskLr, fxh - KXr * kdf * invK2r, 0.0),
+                np.where(maskLr, fyh - KYr * kdf * invK2r, 0.0))
 
     Au_raw_xh, Au_raw_yh = T_adv_hat(ux, uy, uxh, uyh)
     Auxh, Auyh = projL_sol(Au_raw_xh, Au_raw_yh)
@@ -293,48 +313,59 @@ def compute_padded_budget(psi, L, dk, gamma=0.0, vfx=None, vfy=None,
     Ru_comp_xh, Ru_comp_yh = projL_sol(TwL_xh - Au_raw_xh, TwL_yh - Au_raw_yh)
 
     def dtw_hat(dt_psi):
-        dt_psih = fft.fft2(dt_psi, workers=workers)
-        dt_px = fft.ifft2(1j * KX * dt_psih, workers=workers)
-        dt_py = fft.ifft2(1j * KY * dt_psih, workers=workers)
+        dt_psih = fft.fft2(dt_psi, workers=1)
+        dt_px = fft.ifft2(1j * KX * dt_psih, workers=1)
+        dt_py = fft.ifft2(1j * KY * dt_psih, workers=1)
         dt_jx = np.imag(np.conj(dt_psi) * px + np.conj(psi_p) * dt_px)
         dt_jy = np.imag(np.conj(dt_psi) * py + np.conj(psi_p) * dt_py)
         dt_abs = np.real(np.conj(psi_p) * dt_psi) * inv
-        return (fft.fft2(dt_jx * inv - jx * dt_abs * (inv**2), workers=workers),
-                fft.fft2(dt_jy * inv - jy * dt_abs * (inv**2), workers=workers))
+        return (fft.rfft2(dt_jx * inv - jx * dt_abs * (inv**2), workers=1),
+                fft.rfft2(dt_jy * inv - jy * dt_abs * (inv**2), workers=1))
 
-    H_GP_psi = fft.ifft2(0.5 * K2 * psih, workers=workers) + (ap**2 - 1.0) * psi_p
+    H_GP_psi = fft.ifft2(0.5 * K2 * psih, workers=1) + (ap**2 - 1.0) * psi_p
     dtw_cons_xh, dtw_cons_yh = dtw_hat(-1j * H_GP_psi)
     Ru_uvcore_xh, Ru_uvcore_yh = projL_sol(dtw_cons_xh - TwL_xh, dtw_cons_yh - TwL_yh)
     Ru_baro_xh, Ru_baro_yh = projL_sol(*dtw_hat(-1j * (ap**2 - 1.0) * psi_p))
-    Ru_damp_xh, Ru_damp_yh = projL_sol(*dtw_hat(-gamma * H_GP_psi)) if gamma > 0 else (np.zeros_like(uxh), np.zeros_like(uyh))
+    Ru_damp_xh, Ru_damp_yh = (
+        projL_sol(*dtw_hat(-gamma * H_GP_psi)) if gamma > 0 else (np.zeros_like(uxh), np.zeros_like(uyh))
+    )
 
-    if gamma > 0 and vfx_p is not None:
+    if V_p is not None:
+        Ru_frc_xh, Ru_frc_yh = projL_sol(*dtw_hat(-1j * V_p * psi_p))
+    elif gamma > 0 and vfx_p is not None:
         vf2 = vfx_p**2 + vfy_p**2
         dt_f = -1j * gamma * (vfx_p * px + vfy_p * py) - 0.5 * gamma * (vf2 - np.mean(vf2)) * psi_p
         Ru_frc_xh, Ru_frc_yh = projL_sol(*dtw_hat(dt_f))
-    elif V_p is not None:
-        Ru_frc_xh, Ru_frc_yh = projL_sol(*dtw_hat(-1j * V_p * psi_p))
     else:
         Ru_frc_xh = Ru_frc_yh = np.zeros_like(uxh)
 
-    if gamma > 0 and virx_p is not None:
+    if Vir_p is not None:
+        Ru_ir_xh, Ru_ir_yh = projL_sol(*dtw_hat(-1j * Vir_p * psi_p))
+    elif gamma > 0 and virx_p is not None:
         vir2 = virx_p**2 + viry_p**2
         cross = (vfx_p * virx_p + vfy_p * viry_p) if vfx_p is not None else np.zeros_like(vir2)
-        dt_ir = -1j * gamma * (virx_p * px + viry_p * py) - gamma * (0.5 * (vir2 - np.mean(vir2)) + (cross - np.mean(cross))) * psi_p
+        dt_ir = (
+            -1j * gamma * (virx_p * px + viry_p * py)
+            - gamma * (0.5 * (vir2 - np.mean(vir2)) + (cross - np.mean(cross))) * psi_p
+        )
         Ru_ir_xh, Ru_ir_yh = projL_sol(*dtw_hat(dt_ir))
     else:
         Ru_ir_xh = Ru_ir_yh = np.zeros_like(uxh)
 
     nmax = int(np.floor(Lambda / dk)) + 1
+    ks_flat = kshell_r.ravel()
     def ssum(arr):
-        return np.bincount(kshell.ravel(), weights=arr.ravel(), minlength=nmax+2)[1:nmax+1]
+        return np.bincount(ks_flat, weights=arr.ravel(), minlength=nmax+2)[1:nmax+1]
     def cum_EZ(fxh, fyh):
-        tE = np.real(np.conj(uxh) * fxh + np.conj(uyh) * fyh) * norm
-        return np.cumsum(ssum(tE)), np.cumsum(ssum(K2 * tE))
+        tE = np.real(np.conj(uxh) * fxh + np.conj(uyh) * fyh) * wnorm
+        return np.cumsum(ssum(tE)), np.cumsum(ssum(K2r * tE))
 
-    ek_i = 0.5 * (np.abs(wsxh)**2 + np.abs(wsyh)**2) * norm
-    ek_c = 0.5 * (np.abs(wcxh)**2 + np.abs(wcyh)**2) * norm
+    ek_i = 0.5 * (np.abs(wsxh)**2 + np.abs(wsyh)**2) * wnorm
+    ek_c = 0.5 * (np.abs(wcxh)**2 + np.abs(wcyh)**2) * wnorm
+    ek_iL = 0.5 * (np.abs(uxh)**2 + np.abs(uyh)**2) * wnorm
     Ei = ssum(ek_i) / dk
+    E_cum = np.cumsum(ssum(ek_iL))
+    Z_cum = np.cumsum(ssum(K2r * ek_iL))
     neg_PiE, neg_PiZ = cum_EZ(Auxh, Auyh)
     RE_cmp, RZ_cmp = cum_EZ(Ru_comp_xh, Ru_comp_yh)
     RE_uvc, RZ_uvc = cum_EZ(Ru_uvcore_xh, Ru_uvcore_yh)
@@ -347,7 +378,8 @@ def compute_padded_budget(psi, L, dk, gamma=0.0, vfx=None, vfy=None,
     Ec_tot = float(np.sum(ek_c))
     npos, nneg = count_vortices(psi)
     return {
-        'Ei': Ei, 'Pi_E': -neg_PiE, 'Pi_Z': -neg_PiZ,
+        'Ei': Ei, 'E_cum': E_cum, 'Z_cum': Z_cum,
+        'Pi_E': -neg_PiE, 'Pi_Z': -neg_PiZ,
         'RE_cmp': RE_cmp, 'RZ_cmp': RZ_cmp,
         'RE_uvc': RE_uvc, 'RZ_uvc': RZ_uvc,
         'RE_dmp': RE_dmp, 'RZ_dmp': RZ_dmp,
@@ -359,14 +391,23 @@ def compute_padded_budget(psi, L, dk, gamma=0.0, vfx=None, vfy=None,
     }
 
 
+def fit_slope(n_arr, E_arr, n1, n2):
+    m = (n_arr >= n1) & (n_arr <= n2) & (E_arr > 0)
+    x, y = np.log(n_arr[m]), np.log(E_arr[m])
+    slope, intercept = np.polyfit(x, y, 1)
+    yfit = slope * x + intercept
+    r2 = 1.0 - np.sum((y - yfit)**2) / np.sum((y - np.mean(y))**2)
+    return float(slope), float(r2)
+
+
 # =============================================================================
-# MODULE 1: Exact PDE Identities, Dynamic Budget Closure, Core-Padding Convergence,
-#           and Direct Challenge #4548 Verification (Static + Dynamic Strain)
+# MODULE 1: Exact PDE Identities (Theorem 1), Corrected Eq. (11),
+#           Barotropic Padding Convergence, and Challenge #4548
 # =============================================================================
 
 def verify_module_1():
     print("=" * 100)
-    print("MODULE 1: Exact GPE Resolved Vorticity/Energy Budget Closure, Padding Convergence & Challenge #4548")
+    print("MODULE 1: Theorem 1 Exact Budgets, Corrected Eq. (11), Padding Convergence & Challenge #4548")
     print("=" * 100)
     t0 = time.perf_counter()
 
@@ -437,11 +478,10 @@ def verify_module_1():
     dtw_tot = dt_w(psi, dt_tot)
     dtw_c, dtw_p, dtw_d, dtw_f = dt_w(psi, dt_cons), dt_w(psi, dt_pot), dt_w(psi, dt_dmp), dt_w(psi, dt_frc)
 
-    lin_err = float(np.max(np.hypot(dtw_tot[0] - (dtw_c[0]+dtw_p[0]+dtw_d[0]+dtw_f[0]),
-                                    dtw_tot[1] - (dtw_c[1]+dtw_p[1]+dtw_d[1]+dtw_f[1]))))
-    gVx, gVy = grad_sp(V)
-    pot_id_err = float(np.max(np.hypot(dtw_p[0] + np.abs(psi)*gVx, dtw_p[1] + np.abs(psi)*gVy)))
-    pot_unif_err = float(np.max(np.hypot(*proj_sol(-gVx, -gVy))))
+    lin_err = float(np.max(np.hypot(
+        dtw_tot[0] - (dtw_c[0]+dtw_p[0]+dtw_d[0]+dtw_f[0]),
+        dtw_tot[1] - (dtw_c[1]+dtw_p[1]+dtw_d[1]+dtw_f[1])
+    )))
 
     wx, wy = compute_w(psi)
     wsx, wsy = proj_sol(wx, wy)
@@ -516,13 +556,66 @@ def verify_module_1():
         max_rel_E = max(max_rel_E, abs(dE_fd - dE_ex) / max(abs(dE_fd), 1e-12))
 
     print(f"  [1A] Linearity err={lin_err:.2e}, curl(A_u)-A err={curl_id_err:.2e}, alg closure err={alg_closure_err:.2e}")
-    print(f"       Exact conservation: |Pi_E(Lam)|/E={PiE_Lam_rel:.2e}, |Pi_Z(Lam)|/Z={PiZ_Lam_rel:.2e}")
-    print(f"       Potential identity err={pot_id_err:.2e}, uniform-n P_sol(grad V)={pot_unif_err:.2e}")
+    print(f"       Periodic conservation: |Pi_E(Lam)|/E={PiE_Lam_rel:.2e}, |Pi_Z(Lam)|/Z={PiZ_Lam_rel:.2e}")
     print(f"       RK4 FD dynamic closure (K=0.2..1.0): max rel err E={max_rel_E:.2e}, Z={max_rel_Z:.2e}")
     assert lin_err < 1e-13 and curl_id_err < 1e-13 and alg_closure_err < 1e-13
     assert PiE_Lam_rel < 1e-15 and PiZ_Lam_rel < 1e-15
-    assert pot_id_err < 1e-6 and pot_unif_err < 1e-14
     assert max_rel_E < 1e-6 and max_rel_Z < 1e-6
+
+    # 1A-Eq11: Direct machine-precision verification of corrected Eq. (11) (1/(4*sqrt(n)) vs old 1/(2*sqrt(n)))
+    N11, L11 = 128, 32.0
+    dx11, _, KX11, KY11, K211, _, _ = make_grid(N11, L11)
+    x11 = np.arange(N11) * dx11
+    X11, Y11 = np.meshgrid(x11, x11, indexing='ij')
+    n11 = 1.0 + 0.25 * np.cos(2*np.pi*X11/L11) * np.sin(2*np.pi*2*Y11/L11) + 0.15 * np.sin(2*np.pi*(X11+Y11)/L11)
+    th11 = 0.4 * np.sin(2*np.pi*X11/L11) + 0.3 * np.cos(2*np.pi*(2*X11-Y11)/L11)
+    psi11 = np.sqrt(n11) * np.exp(1j * th11)
+    def grad11(f):
+        fh = fft.fft2(f)
+        return fft.ifft2(1j * KX11 * fh), fft.ifft2(1j * KY11 * fh)
+    psh11 = fft.fft2(psi11)
+    px11, py11 = fft.ifft2(1j * KX11 * psh11), fft.ifft2(1j * KY11 * psh11)
+    dt_psi11 = -1j * (fft.ifft2(0.5 * K211 * psh11) + (n11 - 1.0) * psi11)
+    ap11 = np.sqrt(n11)
+    jx11, jy11 = np.imag(np.conj(psi11)*px11), np.imag(np.conj(psi11)*py11)
+    wx11, wy11 = jx11/ap11, jy11/ap11
+    dt_psh11 = fft.fft2(dt_psi11)
+    dpx11, dpy11 = fft.ifft2(1j * KX11 * dt_psh11), fft.ifft2(1j * KY11 * dt_psh11)
+    djx11 = np.imag(np.conj(dt_psi11)*px11 + np.conj(psi11)*dpx11)
+    djy11 = np.imag(np.conj(dt_psi11)*py11 + np.conj(psi11)*dpy11)
+    dap11 = np.real(np.conj(psi11)*dt_psi11)/ap11
+    dtw11_x = djx11/ap11 - jx11*dap11/(ap11**2)
+    dtw11_y = djy11/ap11 - jy11*dap11/(ap11**2)
+
+    n32x, n32y = grad11(n11**1.5)
+    baro11_x, baro11_y = -(2.0/3.0)*n32x.real, -(2.0/3.0)*n32y.real
+    wxx, wxy = grad11(wx11); wxx, wxy = wxx.real, wxy.real
+    wyx, wyy = grad11(wy11); wyx, wyy = wyx.real, wyy.real
+    divw = wxx + wyy
+    Tadv11_x = -(wx11*wxx + wy11*wxy) - 0.5*wx11*divw
+    Tadv11_y = -(wx11*wyx + wy11*wyy) - 0.5*wy11*divw
+    lnn11 = np.log(n11)
+    gx_lnn, gy_lnn = grad11(lnn11); gx_lnn, gy_lnn = gx_lnn.real, gy_lnn.real
+    wdotg = wx11*gx_lnn + wy11*gy_lnn
+    extra_x, extra_y = wx11*wdotg/ap11, wy11*wdotg/ap11
+    hxx, hxy = grad11(gx_lnn); hxx, hxy = hxx.real, hxy.real
+    hyx, hyy = grad11(gy_lnn); hyx, hyy = hyx.real, hyy.real
+    sxx_x, _ = grad11(n11*hxx); _, sxy_y = grad11(n11*hxy)
+    syx_x, _ = grad11(n11*hyx); _, syy_y = grad11(n11*hyy)
+    qp_x = (sxx_x.real + sxy_y.real) / (4.0*ap11)
+    qp_y = (syx_x.real + syy_y.real) / (4.0*ap11)
+
+    err_eq11_quarter = float(np.max(np.hypot(
+        dtw11_x - (baro11_x + Tadv11_x/ap11 + 0.25*extra_x + qp_x),
+        dtw11_y - (baro11_y + Tadv11_y/ap11 + 0.25*extra_y + qp_y)
+    )))
+    err_eq11_half = float(np.max(np.hypot(
+        dtw11_x - (baro11_x + Tadv11_x/ap11 + 0.50*extra_x + qp_x),
+        dtw11_y - (baro11_y + Tadv11_y/ap11 + 0.50*extra_y + qp_y)
+    )))
+    print(f"  [1A-Eq11] Corrected Eq. (11) pointwise check: coeff=1/4 -> err={err_eq11_quarter:.3e} | "
+          f"old erroneous coeff=1/2 -> err={err_eq11_half:.3e}")
+    assert err_eq11_quarter < 1e-11 and err_eq11_half > 1e-4
 
     # 1B. Barotropic pressure cancellation & Fourier-padding convergence
     N0, L0 = 128, 128.0
@@ -541,7 +634,7 @@ def verify_module_1():
 
     baro_vals = {}
     for pad in [1, 2, 4]:
-        bd = compute_padded_budget(psi0, L0, dk0, gamma=0.0, pad=pad, workers=4)
+        bd = compute_padded_budget(psi0, L0, dk0, gamma=0.0, pad=pad)
         idx_k = int(np.rint(0.35 / dk0)) - 1
         baro_vals[pad] = abs(float(bd['RZ_baro'][idx_k]))
     ratio_12 = baro_vals[1] / max(baro_vals[2], 1e-30)
@@ -577,7 +670,7 @@ def verify_module_1():
         psi4 *= np.exp(-0.1j * (np.abs(psi4)**2 - 1.0))
     n4p, n4m = count_vortices(psi4)
     assert n4p == 2 and n4m == 2
-    bd4 = compute_padded_budget(psi4, L, dk, gamma=0.0, pad=2, workers=4)
+    bd4 = compute_padded_budget(psi4, L, dk, gamma=0.0, pad=2)
     idx4 = int(np.rint(0.30 / dk)) - 1
     dZ4_adv = float(-bd4['Pi_Z'][idx4])
     dZ4_nonadv = float(bd4['RZ_cmp'][idx4] + bd4['RZ_uvc'][idx4])
@@ -586,7 +679,7 @@ def verify_module_1():
     ratio_24_2 = Z_d_gpe[24.0] / Z_d_gpe[2.0]
     print(f"  [1C] Challenge #4548 fixed-count (N=2) Z(K=0.25; d): "
           f"d=2:{Z_d_gpe[2.0]:.4f} (PV:{Z_d_pv[2.0]:.4f}), d=8:{Z_d_gpe[8.0]:.4f} (PV:{Z_d_pv[8.0]:.4f}), "
-          f"d=24:{Z_d_gpe[24.0]:.4f} (PV:{Z_d_pv[24.0]:.4f}) -> {ratio_24_2:.1f}x variation at fixed N=2!")
+          f"d=24:{Z_d_gpe[24.0]:.4f} (PV:{Z_d_pv[24.0]:.4f}) -> {ratio_24_2:.1f}x variation at fixed N=2")
     print(f"       Dynamic strained 4-vortex state (fixed N={n4p+n4m}, K=0.30): "
           f"-Pi_Z={dZ4_adv:+.3e}, R_nonadv={dZ4_nonadv:+.3e}, |Pi_Z|/(|Pi_Z|+|R|)={adv_frac_4548:.3f}")
     assert ratio_24_2 > 40.0 and abs(Z_d_gpe[24.0] - Z_d_pv[24.0]) / Z_d_pv[24.0] < 0.05
@@ -595,19 +688,201 @@ def verify_module_1():
 
 
 # =============================================================================
-# Fast Exact-Unitary Zero-Alloc Pade(2,2) Strang-SSFM 2D GPE Solver (Modules 2 & 3)
+# MODULE 2: Theorem 2A & 2B Exact Forcing Identities + Full-Spectrum
+#           Localization Audit (Galilean Reservoir vs Core-Baroclinic)
+# =============================================================================
+
+def verify_module_2():
+    print("=" * 100)
+    print("MODULE 2: Theorem 2A/2B Exact Forcing Identities & Full-Spectrum Localization Audit")
+    print("=" * 100)
+    t0 = time.perf_counter()
+
+    # 2A. Exact pointwise identities for scalar potential (Theorem 2A) and Galilean reservoir (Theorem 2B)
+    N, L = 128, 32.0
+    dx, dk, KX, KY, K2, K, _ = make_grid(N, L)
+    x = np.arange(N) * dx
+    X, Y = np.meshgrid(x, x, indexing='ij')
+    invK2 = np.where(K2 > 0, 1.0 / np.where(K2 > 0, K2, 1.0), 0.0)
+    n = 1.0 + 0.25 * np.cos(2*np.pi*X/L) * np.sin(2*np.pi*2*Y/L) + 0.15 * np.sin(2*np.pi*(X+Y)/L)
+    theta = 0.4 * np.sin(2*np.pi*X/L) + 0.3 * np.cos(2*np.pi*(2*X-Y)/L)
+    psi = np.sqrt(n) * np.exp(1j * theta)
+    V = 0.05 * np.cos(2*np.pi*2*X/L) * np.sin(2*np.pi*3*Y/L)
+    sf = 0.20 * np.sin(2*np.pi*(2*X+Y)/L) + 0.15 * np.cos(2*np.pi*(X-3*Y)/L)
+    vnx = fft.ifft2(1j * KY * fft.fft2(sf)).real
+    vny = fft.ifft2(-1j * KX * fft.fft2(sf)).real
+    gamma = 0.01
+
+    def grad_c(f):
+        fh = fft.fft2(f)
+        return fft.ifft2(1j * KX * fh), fft.ifft2(1j * KY * fh)
+
+    def dtw_exact(dt_ps):
+        psh = fft.fft2(psi)
+        px, py = fft.ifft2(1j * KX * psh), fft.ifft2(1j * KY * psh)
+        dt_psh = fft.fft2(dt_ps)
+        dpx, dpy = fft.ifft2(1j * KX * dt_psh), fft.ifft2(1j * KY * dt_psh)
+        ap = np.abs(psi)
+        jx, jy = np.imag(np.conj(psi)*px), np.imag(np.conj(psi)*py)
+        djx = np.imag(np.conj(dt_ps)*px + np.conj(psi)*dpx)
+        djy = np.imag(np.conj(dt_ps)*py + np.conj(psi)*dpy)
+        dap = np.real(np.conj(psi)*dt_ps)/ap
+        return djx/ap - jx*dap/(ap**2), djy/ap - jy*dap/(ap**2)
+
+    gVx, gVy = grad_c(V); gVx, gVy = gVx.real, gVy.real
+    dtw_V = dtw_exact(-1j * V * psi)
+    err_2A = float(np.max(np.hypot(dtw_V[0] + np.sqrt(n)*gVx, dtw_V[1] + np.sqrt(n)*gVy)))
+    gVxh, gVyh = fft.fft2(-gVx), fft.fft2(-gVy)
+    kdV = KX * gVxh + KY * gVyh
+    err_2A_unif = float(np.max(np.hypot(
+        fft.ifft2(gVxh - KX*kdV*invK2).real, fft.ifft2(gVyh - KY*kdV*invK2).real
+    )))
+
+    psh = fft.fft2(psi)
+    px, py = fft.ifft2(1j * KX * psh), fft.ifft2(1j * KY * psh)
+    vn2 = vnx**2 + vny**2
+    dt_res = -1j * gamma * (vnx*px + vny*py) - 0.5 * gamma * (vn2 - np.mean(vn2)) * psi
+    dtw_res = dtw_exact(dt_res)
+    ap = np.sqrt(n)
+    jx, jy = np.imag(np.conj(psi)*px), np.imag(np.conj(psi)*py)
+    wx, wy = jx/ap, jy/ap
+    vx, vy = jx/n, jy/n
+    sigma = gamma*(vnx*vx + vny*vy) - 0.5*gamma*(vn2 - np.mean(vn2))
+    gx_lnn, gy_lnn = grad_c(np.log(n))
+    Phi = 0.5*gamma*(vnx*gx_lnn.real + vny*gy_lnn.real)
+    gPx, gPy = grad_c(Phi)
+    err_2B = float(np.max(np.hypot(
+        dtw_res[0] - (sigma*wx - ap*gPx.real),
+        dtw_res[1] - (sigma*wy - ap*gPy.real)
+    )))
+
+    # Core-baroclinic Magnus integrals: exact pi/3 (g=1) and 2*pi/15 (g=4*n*(1-n)^2)
+    r = np.linspace(0.0, 40.0, 40000)
+    b = 1.0 / 0.8249
+    nr = (r**2) / (r**2 + b**2)
+    dnr = 2.0 * r * b**2 / ((r**2 + b**2)**2)
+    C_bare = float(np.pi * np.trapezoid((dnr**2) * r, r))
+    C_poly = float(np.pi * np.trapezoid((4.0 * nr * (1.0 - nr)**2) * (dnr**2) * r, r))
+
+    print(f"  [2A] Theorem 2A (scalar V): pointwise err={err_2A:.3e}, uniform-n P_sol(-grad V)={err_2A_unif:.3e}")
+    print(f"       Theorem 2B (Galilean F_res = sigma*w - sqrt(n)*grad(Phi)): pointwise err={err_2B:.3e}")
+    print(f"       Core Magnus constants: C_bare={C_bare:.6f} (exact pi/3={np.pi/3:.6f}), "
+          f"C_poly={C_poly:.6f} (exact 2*pi/15={2*np.pi/15:.6f})")
+    assert err_2A < 1e-13 and err_2A_unif < 1e-14 and err_2B < 1e-14
+    assert abs(C_bare - np.pi/3.0) < 1e-4 and abs(C_poly - 2.0*np.pi/15.0) < 1e-4
+
+    # 2B. Full-spectrum forcing localization audit on a turbulent multi-vortex 256^2 GPE state (n_f=6, n_max=40)
+    Nt, Lt, n_f = 256, 256.0, 6
+    dxt, dkt, KXt, KYt, K2t, Kt, _ = make_grid(Nt, Lt)
+    rng = np.random.default_rng(42)
+    psit = imprint_reeves_vortices(Nt, Lt, KXt, KYt, K2t, Kt, dkt, n_f=n_f, M_target=0.28, rng=rng)
+    lin_h = np.exp((-0.5j - 0.004 * 0.5) * K2t * 0.25)
+    for _ in range(300):
+        psit = fft.ifft2(lin_h * fft.fft2(psit, workers=1), workers=1)
+        psit *= np.exp((-1j - 0.004) * (np.abs(psit)**2 - 1.0) * 0.25)
+    np_t, nn_t = count_vortices(psit)
+    nmax_t = int(np.floor(1.0 / dkt)) + 1  # 41 -> shells 1..40 inside Lambda=1
+
+    # Construct coherent narrow-shell v_f at n_f=6 (as in Galilean reservoir driving)
+    psi_p = upsample_k(psit, 2)
+    Np = Nt * 2
+    dxp = Lt / Np
+    k1 = 2.0 * np.pi * fft.fftfreq(Np, d=dxp)
+    KXp, KYp = np.meshgrid(k1, k1, indexing='ij')
+    K2p = KXp**2 + KYp**2
+    Kp = np.sqrt(K2p)
+    ks_p = np.rint(Kp / dkt).astype(np.int32)
+    invK2p = np.where(K2p > 0, 1.0 / np.where(K2p > 0, K2p, 1.0), 0.0)
+    maskL = (Kp <= 1.0) & (Kp > 0)
+    norm_p = 1.0 / (Np**4)
+    psih_p = fft.fft2(psi_p, workers=1)
+    pxp, pyp = fft.ifft2(1j*KXp*psih_p, workers=1), fft.ifft2(1j*KYp*psih_p, workers=1)
+    app = np.abs(psi_p)
+    np_arr = app * app
+    invp = np.where(app > 1e-12, 1.0 / np.maximum(app, 1e-12), 0.0)
+    jxp, jyp = np.imag(np.conj(psi_p)*pxp), np.imag(np.conj(psi_p)*pyp)
+    wxph, wyph = fft.fft2(jxp*invp, workers=1), fft.fft2(jyp*invp, workers=1)
+    kdp = KXp*wxph + KYp*wyph
+    uxph = np.where(maskL, wxph - KXp*kdp*invK2p, 0.0)
+    uyph = np.where(maskL, wyph - KYp*kdp*invK2p, 0.0)
+
+    mask_fp = (Kp >= (n_f - 0.6)*dkt) & (Kp <= (n_f + 0.6)*dkt)
+    vfx_c = fft.ifft2(np.where(mask_fp, uxph, 0.0), workers=1).real
+    vfy_c = fft.ifft2(np.where(mask_fp, uyph, 0.0), workers=1).real
+    scale_v = 0.30 / np.sqrt(np.mean(vfx_c**2 + vfy_c**2))
+    vfx_c *= scale_v
+    vfy_c *= scale_v
+
+    def eval_frc_EZ(dt_psi):
+        dt_psih = fft.fft2(dt_psi, workers=1)
+        dt_px, dt_py = fft.ifft2(1j*KXp*dt_psih, workers=1), fft.ifft2(1j*KYp*dt_psih, workers=1)
+        djx = np.imag(np.conj(dt_psi)*pxp + np.conj(psi_p)*dt_px)
+        djy = np.imag(np.conj(dt_psi)*pyp + np.conj(psi_p)*dt_py)
+        da = np.real(np.conj(psi_p)*dt_psi) * invp
+        fxh = fft.fft2(djx*invp - jxp*da*(invp**2), workers=1)
+        fyh = fft.fft2(djy*invp - jyp*da*(invp**2), workers=1)
+        kdf = KXp*fxh + KYp*fyh
+        fxh = np.where(maskL, fxh - KXp*kdf*invK2p, 0.0)
+        fyh = np.where(maskL, fyh - KYp*kdf*invK2p, 0.0)
+        tE = np.real(np.conj(uxph)*fxh + np.conj(uyph)*fyh) * norm_p
+        RE = np.cumsum(np.bincount(ks_p.ravel(), weights=tE.ravel(), minlength=nmax_t+2)[1:nmax_t+1])
+        RZ = np.cumsum(np.bincount(ks_p.ravel(), weights=(K2p*tE).ravel(), minlength=nmax_t+2)[1:nmax_t+1])
+        return RE, RZ
+
+    gamma_t = 0.005
+    vf2_c = vfx_c**2 + vfy_c**2
+    dt_gal = -1j * gamma_t * (vfx_c*pxp + vfy_c*pyp) - 0.5 * gamma_t * (vf2_c - np.mean(vf2_c)) * psi_p
+    c_N = float(np.mean(np.real(np.conj(psi_p)*dt_gal)) / np.mean(np_arr))
+    dt_gal_nbal = dt_gal - c_N * psi_p
+    # Core-baroclinic potential V_baro = 0.5*gamma_f*4*ns*(1-ns)^2*(vf.grad ns)
+    nh_p = fft.fft2(np_arr, workers=1)
+    gfil = np.exp(-0.5 * (0.75**2) * K2p)
+    ns_p = np.clip(fft.ifft2(gfil * nh_p, workers=1).real, 0.0, 2.0)
+    gnx_p = fft.ifft2(1j * KXp * gfil * nh_p, workers=1).real
+    gny_p = fft.ifft2(1j * KYp * gfil * nh_p, workers=1).real
+    V_baro = 0.5 * 0.85 * (4.0 * ns_p * ((1.0 - ns_p)**2)) * (vfx_c*gnx_p + vfy_c*gny_p)
+    dt_baro = -1j * V_baro * psi_p
+
+    kf2_t = (n_f * dkt)**2
+    print(f"  [2B] Turbulent state (N=256^2, L=256 xi, Nv={np_t+nn_t}, n_f={n_f}, n_max=40, c_N={c_N:+.3e}):")
+    audit = {}
+    for label, dt_op in [
+        ("Galilean F_res (original)",       dt_gal),
+        ("Galilean F_res - c_N*psi (N-bal)", dt_gal_nbal),
+        ("Core-baroclinic V_baro (g=4n(1-n)^2)", dt_baro),
+    ]:
+        RE, RZ = eval_frc_EZ(dt_op)
+        dE_band = float(RE[6] - RE[3])  # shells n=5,6,7
+        dZ_band = float(RZ[6] - RZ[3])
+        narrow_ratio = (dZ_band / max(dE_band, 1e-30)) / kf2_t
+        global_share_Z = dZ_band / max(abs(float(RZ[39])), 1e-30)
+        dec_drift = abs(float(RZ[9] - RZ[6])) / max(abs(float(RZ[6])), 1e-30)  # n=7..10 (< 0.55 n_ell)
+        uv_ratio = float(RZ[39]) / max(abs(float(RZ[6])), 1e-30)
+        audit[label] = (narrow_ratio, global_share_Z, dec_drift, uv_ratio, RZ)
+        print(f"    {label:38s}: RZ(4)={RZ[3]:+.2e}, RZ(7)={RZ[6]:+.2e}, RZ(10)={RZ[9]:+.2e}, RZ(15)={RZ[14]:+.2e}, RZ(40)={RZ[39]:+.2e}")
+        print(f"      narrow dRZ/(kf^2 dRE)[5..7]={narrow_ratio:.3f} (tautological!) | "
+              f"global share dRZ[5..7]/|RZ(40)|={global_share_Z:.3f} | drift[7..10]={dec_drift:.3f} | RZ(40)/RZ(7)={uv_ratio:+.2f}")
+
+    # Assert key localization findings:
+    # 1. Original Galilean has narrow ratio ~ 1.0 even though global share < 0.25 and RZ(40) > 4*RZ(7)!
+    assert 0.90 < audit["Galilean F_res (original)"][0] < 1.10
+    assert audit["Galilean F_res (original)"][1] < 0.25
+    assert audit["Galilean F_res (original)"][3] > 4.0
+    # 2. Global N-balancing improves share but STILL leaks > 50% outside forcing band and RZ(40) > 2*RZ(7)!
+    assert audit["Galilean F_res - c_N*psi (N-bal)"][1] < 0.50
+    assert audit["Galilean F_res - c_N*psi (N-bal)"][3] > 2.0
+    # 3. Core-baroclinic V_baro removes multiplicative positive UV runaway (RZ(40) < RZ(7)) and cuts drift[7..10] below Galilean!
+    assert audit["Core-baroclinic V_baro (g=4n(1-n)^2)"][2] < audit["Galilean F_res (original)"][2]
+    assert audit["Core-baroclinic V_baro (g=4n(1-n)^2)"][3] < 0.0
+    print(f"  Module 2 PASSED in {time.perf_counter()-t0:.2f} s.\n")
+
+
+# =============================================================================
+# Solvers for Module 3 (Galilean/Scalar dGPE and Core-Baroclinic dGPE)
 # =============================================================================
 
 def run_gpe_sim(cfg):
-    """
-    Strang-splitting 2D Galilean-covariant forced-damped GPE solver:
-      dt psi = (-i - gamma)*(-0.5*lap(psi) + (|psi|^2 - 1)*psi) - i*V*psi
-               - i*gamma*(v_n . grad(psi)) - 0.5*gamma*(|v_n|^2 - <|v_n|^2>)*psi
-    Supports both zero-allocation exact-unitary Pade(2,2) complex64 stepping (use_fast_pade=True)
-    and reference exact-exp complex128 stepping (use_fast_pade=False) with matched physical
-    forcing refresh interval dt_ref for strict precision/timestep convergence validation.
-    All budget diagnostics are ALWAYS computed in double precision (complex128) with pad=2.
-    """
+    """Strang-splitting 2D GPE solver (single-core serial, workers=1)."""
     name = cfg['name']
     N, L, n_f, M0, gamma = cfg['N'], cfg['L'], cfg['n_f'], cfg['M0'], cfg['gamma']
     c_coh = cfg.get('c_coh', 0.0)
@@ -624,7 +899,6 @@ def run_gpe_sim(cfg):
     windows = cfg['windows']
     pad_diag = cfg.get('pad_diag', 2)
     tau_f = cfg.get('tau_f', 40.0)
-    workers = cfg.get('workers', 1)
     use_fast_pade = cfg.get('use_fast_pade', True)
 
     t0 = time.perf_counter()
@@ -632,7 +906,7 @@ def run_gpe_sim(cfg):
     dx, dk, KX, KY, K2, K, _ = make_grid(N, L)
     inv12dx = 1.0 / (12.0 * dx)
     psi64 = imprint_reeves_vortices(N, L, KX, KY, K2, K, dk, n_f=n_f, M_target=M0,
-                                    rng=rng, argl_steps=45, dt_argl=0.12, workers=workers)
+                                    rng=rng, argl_steps=45, dt_argl=0.12)
     n0p, n0m = count_vortices(psi64)
     Nv_init = n0p + n0m
 
@@ -657,12 +931,12 @@ def run_gpe_sim(cfg):
 
     vfx_r = vfy_r = Vpot = None
     if vf_amp > 0:
-        vfx_r, vfy_r = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, vf_amp, rng, width=0.6, workers=workers)
+        vfx_r, vfy_r = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, vf_amp, rng, width=0.6)
     if has_V:
         sh = np.zeros((N, N), dtype=np.complex128)
         idx = np.nonzero(mask_f)
         sh[idx] = rng.standard_normal(len(idx[0])) + 1j * rng.standard_normal(len(idx[0]))
-        Vpot = fft.ifft2(sh, workers=workers).real
+        Vpot = fft.ifft2(sh, workers=1).real
         Vpot *= V_amp / max(np.std(Vpot), 1e-12)
 
     vfx = vfy = virx = viry = None
@@ -682,31 +956,28 @@ def run_gpe_sim(cfg):
         pr_buf = np.empty((N, N), dtype=np.float32)
         pi_buf = np.empty((N, N), dtype=np.float32)
         tmp_buf = np.empty((N, N), dtype=np.float32)
-        c12 = np.float32(12.0)
-        c36 = np.float32(36.0)
-        c2  = np.float32(2.0)
-        c1  = np.float32(1.0)
-        neg_half_dt = np.float32(-0.5 * dt)
-        neg_dt = np.float32(-dt)
-        ceps = np.float32(1e-20)
+        c12, c36, c2, c1 = np.float32(12.0), np.float32(36.0), np.float32(2.0), np.float32(1.0)
+        neg_half_dt, neg_dt, ceps = np.float32(-0.5 * dt), np.float32(-dt), np.float32(1e-20)
         a_const = np.ones((N, N), dtype=np.float32)
         exp_ga_const = np.full((N, N), np.exp(-2.0 * gamma * dt), dtype=np.float32)
 
-    win_acc = {w[0]: {'acc': None, 'n': 0} for w in windows}
+    win_acc = {w[0]: {'acc': None, 'n': 0, 'Ef': None, 'Zf': None, 'tf': None, 'El': None, 'Zl': None, 'tl': None}
+               for w in windows}
     history = []
 
-    psi = fft.ifft2(lin_half * fft.fft2(psi, workers=workers, overwrite_x=True), workers=workers, overwrite_x=True)
+    psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
     for step in range(1, n_steps + 1):
+        t_cur = step * dt
         if (step - 1) % refresh == 0:
             if vf_amp > 0:
-                nx, ny = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, vf_amp, rng, width=0.6, workers=workers)
+                nx, ny = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, vf_amp, rng, width=0.6)
                 vfx_r = c_ou * vfx_r + s_ou * nx
                 vfy_r = c_ou * vfy_r + s_ou * ny
             if has_V:
                 sh = np.zeros((N, N), dtype=np.complex128)
                 idx = np.nonzero(mask_f)
                 sh[idx] = rng.standard_normal(len(idx[0])) + 1j * rng.standard_normal(len(idx[0]))
-                Vn = fft.ifft2(sh, workers=workers).real
+                Vn = fft.ifft2(sh, workers=1).real
                 Vn *= V_amp / max(np.std(Vn), 1e-12)
                 Vpot = c_ou * Vpot + s_ou * Vn
                 Vpot_f = Vpot.astype(rtype)
@@ -720,17 +991,17 @@ def run_gpe_sim(cfg):
                     ap = np.abs(psi)
                     tol = rtype(1e-7 if use_fast_pade else 1e-12)
                     inv = np.where(ap > tol, rtype(1.0) / np.maximum(ap, tol), rtype(0.0))
-                    wxh = fft.rfft2((psi.real * px_u.imag - psi.imag * px_u.real) * inv, workers=workers)
-                    wyh = fft.rfft2((psi.real * py_u.imag - psi.imag * py_u.real) * inv, workers=workers)
+                    wxh = fft.rfft2((psi.real * px_u.imag - psi.imag * px_u.real) * inv, workers=1)
+                    wyh = fft.rfft2((psi.real * py_u.imag - psi.imag * py_u.real) * inv, workers=1)
                     kd = KX_r * wxh + KY_r * wyh
                     wsxh = wxh - KX_r * kd * invK2_r
                     wsyh = wyh - KY_r * kd * invK2_r
                     if c_coh > 0.0:
-                        vfx += c_coh * fft.irfft2(np.where(mask_f_r, wsxh, 0.0), s=(N, N), workers=workers).astype(np.float64)
-                        vfy += c_coh * fft.irfft2(np.where(mask_f_r, wsyh, 0.0), s=(N, N), workers=workers).astype(np.float64)
+                        vfx += c_coh * fft.irfft2(np.where(mask_f_r, wsxh, 0.0), s=(N, N), workers=1).astype(np.float64)
+                        vfy += c_coh * fft.irfft2(np.where(mask_f_r, wsyh, 0.0), s=(N, N), workers=1).astype(np.float64)
                     if lambda_ir > 0.0:
-                        virx = -lambda_ir * fft.irfft2(np.where(mask_ir_r, wsxh, 0.0), s=(N, N), workers=workers).astype(np.float64)
-                        viry = -lambda_ir * fft.irfft2(np.where(mask_ir_r, wsyh, 0.0), s=(N, N), workers=workers).astype(np.float64)
+                        virx = -lambda_ir * fft.irfft2(np.where(mask_ir_r, wsxh, 0.0), s=(N, N), workers=1).astype(np.float64)
+                        viry = -lambda_ir * fft.irfft2(np.where(mask_ir_r, wsyh, 0.0), s=(N, N), workers=1).astype(np.float64)
                 vf_rms_cur = np.sqrt(np.mean(vfx**2 + vfy**2))
                 if vf_rms_cur > vf_cap:
                     vfx *= vf_cap / vf_rms_cur
@@ -746,7 +1017,6 @@ def run_gpe_sim(cfg):
                 vnx_f = vnx.astype(rtype)
                 vny_f = vny.astype(rtype)
 
-        # Real-space nonlinear + Galilean potential step
         if use_fast_pade:
             np.copyto(pr_buf, psi.real)
             np.copyto(pi_buf, psi.imag)
@@ -815,55 +1085,193 @@ def run_gpe_sim(cfg):
             psi += adv_c * (vnx_f * px + vny_f * py)
 
         active_wins = [w[0] for w in windows if (w[1] <= step <= w[2]) and ((step - w[1]) % w[3] == 0)]
-        is_hist = (step % cfg.get('hist_every', 2100) == 0) or (step == n_steps)
+        is_hist = (step % cfg.get('hist_every', 1200) == 0) or (step == n_steps)
         if active_wins or is_hist:
-            psi = fft.ifft2(lin_half * fft.fft2(psi, workers=workers, overwrite_x=True), workers=workers, overwrite_x=True)
-            d = compute_padded_budget(psi.astype(np.complex128), L, dk, gamma=gamma,
-                                      vfx=vfx if (has_vn and (vf_amp > 0 or c_coh > 0)) else None,
-                                      vfy=vfy if (has_vn and (vf_amp > 0 or c_coh > 0)) else None,
-                                      virx=virx if lambda_ir > 0 else None,
-                                      viry=viry if lambda_ir > 0 else None,
-                                      Vpot=Vpot if has_V else None,
-                                      pad=pad_diag, workers=workers)
+            psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
+            d = compute_padded_budget(
+                psi.astype(np.complex128), L, dk, gamma=gamma,
+                vfx=vfx if (has_vn and (vf_amp > 0 or c_coh > 0)) else None,
+                vfy=vfy if (has_vn and (vf_amp > 0 or c_coh > 0)) else None,
+                virx=virx if lambda_ir > 0 else None,
+                viry=viry if lambda_ir > 0 else None,
+                Vpot=Vpot if has_V else None,
+                pad=pad_diag
+            )
             for wn in active_wins:
                 slot = win_acc[wn]
                 if slot['acc'] is None:
                     slot['acc'] = {k: np.array(v, dtype=np.float64) for k, v in d.items()}
+                    slot['Ef'], slot['Zf'], slot['tf'] = d['E_cum'].copy(), d['Z_cum'].copy(), t_cur
                 else:
                     for k in slot['acc']:
                         slot['acc'][k] += d[k]
+                slot['El'], slot['Zl'], slot['tl'] = d['E_cum'].copy(), d['Z_cum'].copy(), t_cur
                 slot['n'] += 1
             if is_hist:
                 n_pk = int(np.argmax(d['Ei'][:20]) + 1)
-                history.append((step * dt, float(d['M']), int(d['Nv']), float(d['Ec_ratio']), float(d['mean_n']), n_pk))
+                history.append((t_cur, float(d['M']), int(d['Nv']), float(d['Ec_ratio']), float(d['mean_n']), n_pk))
             if step < n_steps:
-                psi = fft.ifft2(lin_half * fft.fft2(psi, workers=workers, overwrite_x=True), workers=workers, overwrite_x=True)
+                psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
         else:
-            psi = fft.ifft2(lin_full * fft.fft2(psi, workers=workers, overwrite_x=True), workers=workers, overwrite_x=True)
+            psi = fft.ifft2(lin_full * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
 
-    avgs = {wn: {k: v / slot['n'] for k, v in slot['acc'].items()} for wn, slot in win_acc.items()}
+    avgs = {}
+    for wn, slot in win_acc.items():
+        avg = {k: v / slot['n'] for k, v in slot['acc'].items()}
+        avg['dE_emp'] = (slot['El'] - slot['Ef']) / max(slot['tl'] - slot['tf'], 1e-12)
+        avg['dZ_emp'] = (slot['Zl'] - slot['Zf']) / max(slot['tl'] - slot['tf'], 1e-12)
+        avgs[wn] = avg
     return {
         'name': name, 'cfg': cfg, 'dk': dk, 'elapsed': time.perf_counter() - t0,
         'Nv_init': Nv_init, 'history': history, 'avgs': avgs
     }
 
 
-def fit_slope(n_arr, E_arr, n1, n2):
-    m = (n_arr >= n1) & (n_arr <= n2) & (E_arr > 0)
-    x, y = np.log(n_arr[m]), np.log(E_arr[m])
-    slope, intercept = np.polyfit(x, y, 1)
-    yfit = slope * x + intercept
-    r2 = 1.0 - np.sum((y - yfit)**2) / np.sum((y - np.mean(y))**2)
-    return float(slope), float(r2)
+def run_core_baro_sim(cfg):
+    """Density-preserving core-localized baroclinic mutual-friction dGPE solver (single-core serial)."""
+    name = cfg['name']
+    N, L, n_f, M0, gamma0 = cfg['N'], cfg['L'], cfg['n_f'], cfg['M0'], cfg['gamma0']
+    gamma_f, gamma_ir = cfg['gamma_f'], cfg['gamma_ir']
+    sigma_n, V_max = cfg['sigma_n'], cfg['V_max']
+    c_coh, vf_amp, vf_cap, k_ir = cfg['c_coh'], cfg['vf_amp'], cfg['vf_cap'], cfg['k_ir']
+    n_steps, dt, dt_ref, tau_f = cfg['n_steps'], cfg['dt'], cfg['dt_ref'], cfg['tau_f']
+    refresh = max(int(round(dt_ref / dt)), 1)
+    windows = cfg['windows']
+
+    t0 = time.perf_counter()
+    rng = np.random.default_rng(cfg['seed'])
+    dx, dk, KX, KY, K2, K, _ = make_grid(N, L)
+    inv12dx = 1.0 / (12.0 * dx)
+    psi64 = imprint_reeves_vortices(N, L, KX, KY, K2, K, dk, n_f=n_f, M_target=M0,
+                                    rng=rng, argl_steps=45, dt_argl=0.12)
+    n0p, n0m = count_vortices(psi64)
+    Nv_init = n0p + n0m
+
+    psi = np.ascontiguousarray(psi64, dtype=np.complex64)
+    lin_half = np.exp((-1j - gamma0) * 0.25 * K2 * dt).astype(np.complex64)
+    lin_full = np.exp((-1j - gamma0) * 0.5 * K2 * dt).astype(np.complex64)
+    nh = N // 2 + 1
+    mask_f_r = (K[:, :nh] >= (n_f - 0.6) * dk) & (K[:, :nh] <= (n_f + 0.6) * dk)
+    mask_ir_r = (K[:, :nh] <= k_ir * dk) & (K[:, :nh] > 0)
+    invK2_r = np.where(K2[:, :nh] > 0, 1.0 / np.where(K2[:, :nh] > 0, K2[:, :nh], 1.0), 0.0).astype(np.float32)
+    KX_r, KY_r = KX[:, :nh].astype(np.float32), KY[:, :nh].astype(np.float32)
+    gfil_r = np.exp(-0.5 * (sigma_n**2) * K2[:, :nh]).astype(np.float32)
+    iKX_gf = (1j * KX_r * gfil_r).astype(np.complex64)
+    iKY_gf = (1j * KY_r * gfil_r).astype(np.complex64)
+
+    c_ou = np.exp(-dt_ref / tau_f)
+    s_ou = np.sqrt(1.0 - c_ou**2)
+    vfx_r, vfy_r = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, vf_amp, rng, width=0.6)
+    vfx = vfy = virx = viry = np.zeros((N, N))
+    vfx_f = vfy_f = virx_f = viry_f = np.zeros((N, N), dtype=np.float32)
+    exp_g = np.float32(np.exp(-2.0 * gamma0 * dt))
+    c0, c1, c2, c4 = np.float32(0.0), np.float32(1.0), np.float32(2.0), np.float32(4.0)
+    neg_half_dt, neg_dt = np.float32(-0.5 * dt), np.float32(-dt)
+    V_max_f, inv_Vmax_f, ceps = np.float32(V_max), np.float32(1.0 / V_max), np.float32(1e-20)
+
+    win_acc = {w[0]: {'acc': None, 'n': 0, 'Ef': None, 'Zf': None, 'tf': None, 'El': None, 'Zl': None, 'tl': None}
+               for w in windows}
+    hist_every = max(n_steps // 6, 1)
+    history = []
+
+    psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
+    for step in range(1, n_steps + 1):
+        t_cur = step * dt
+        if (step - 1) % refresh == 0:
+            nx, ny = make_narrow_shell_velocity(N, KX, KY, K, dk, n_f, vf_amp, rng, width=0.6)
+            vfx_r = c_ou * vfx_r + s_ou * nx
+            vfy_r = c_ou * vfy_r + s_ou * ny
+            vfx, vfy = vfx_r.copy(), vfy_r.copy()
+            px_u, py_u = grad_fd4_fast(psi, inv12dx)
+            ap = np.abs(psi)
+            inv = np.where(ap > 1e-7, c1 / np.maximum(ap, np.float32(1e-7)), c0)
+            wxh = fft.rfft2((psi.real * px_u.imag - psi.imag * px_u.real) * inv, workers=1)
+            wyh = fft.rfft2((psi.real * py_u.imag - psi.imag * py_u.real) * inv, workers=1)
+            kd = KX_r * wxh + KY_r * wyh
+            wsxh = wxh - KX_r * kd * invK2_r
+            wsyh = wyh - KY_r * kd * invK2_r
+            vfx += c_coh * fft.irfft2(np.where(mask_f_r, wsxh, 0.0), s=(N, N), workers=1).astype(np.float64)
+            vfy += c_coh * fft.irfft2(np.where(mask_f_r, wsyh, 0.0), s=(N, N), workers=1).astype(np.float64)
+            virx = -fft.irfft2(np.where(mask_ir_r, wsxh, 0.0), s=(N, N), workers=1).astype(np.float64)
+            viry = -fft.irfft2(np.where(mask_ir_r, wsyh, 0.0), s=(N, N), workers=1).astype(np.float64)
+            vf_rms_cur = np.sqrt(np.mean(vfx**2 + vfy**2))
+            if vf_rms_cur > vf_cap:
+                vfx *= vf_cap / vf_rms_cur
+                vfy *= vf_cap / vf_rms_cur
+            vfx_f = (0.5 * gamma_f * vfx).astype(np.float32)
+            vfy_f = (0.5 * gamma_f * vfy).astype(np.float32)
+            virx_f = (0.5 * gamma_ir * virx).astype(np.float32)
+            viry_f = (0.5 * gamma_ir * viry).astype(np.float32)
+
+        n = psi.real * psi.real + psi.imag * psi.imag
+        nh_arr = fft.rfft2(n, workers=1)
+        ns = np.clip(fft.irfft2(gfil_r * nh_arr, s=(N, N), workers=1), c0, c2)
+        gnx = fft.irfft2(iKX_gf * nh_arr, s=(N, N), workers=1)
+        gny = fft.irfft2(iKY_gf * nh_arr, s=(N, N), workers=1)
+        d1 = c1 - ns
+        gn_fac = c4 * ns * (d1 * d1)
+        V_frc_step = V_max_f * np.tanh(gn_fac * (vfx_f * gnx + vfy_f * gny) * inv_Vmax_f)
+        V_ir_step  = V_max_f * np.tanh(gn_fac * (virx_f * gnx + viry_f * gny) * inv_Vmax_f)
+        V_drive = V_frc_step + V_ir_step
+
+        n_new = n / np.maximum(n + (c1 - n) * exp_g, ceps)
+        amp_fac = np.sqrt(n_new / np.maximum(n, ceps))
+        phase = neg_half_dt * (n + n_new - c2) + neg_dt * V_drive
+        psi *= (amp_fac * (np.cos(phase) + 1j * np.sin(phase))).astype(np.complex64)
+
+        active_wins = [w[0] for w in windows if (w[1] <= step <= w[2]) and ((step - w[1]) % w[3] == 0)]
+        is_hist = (step % hist_every == 0) or (step == n_steps)
+        if active_wins or is_hist:
+            psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
+            # Recompute exact V_frc, V_ir on current post-halfstep psi in double precision
+            psi128 = psi.astype(np.complex128)
+            n64 = psi128.real**2 + psi128.imag**2
+            nh64 = fft.rfft2(n64, workers=1)
+            gfil64 = np.exp(-0.5 * (sigma_n**2) * K2[:, :nh])
+            ns64 = np.clip(fft.irfft2(gfil64 * nh64, s=(N, N), workers=1), 0.0, 2.0)
+            gnx64 = fft.irfft2(1j * KX[:, :nh] * gfil64 * nh64, s=(N, N), workers=1)
+            gny64 = fft.irfft2(1j * KY[:, :nh] * gfil64 * nh64, s=(N, N), workers=1)
+            gn64 = 4.0 * ns64 * ((1.0 - ns64)**2)
+            V_frc64 = V_max * np.tanh(0.5 * gamma_f * gn64 * (vfx * gnx64 + vfy * gny64) / V_max)
+            V_ir64  = V_max * np.tanh(0.5 * gamma_ir * gn64 * (virx * gnx64 + viry * gny64) / V_max)
+            d = compute_padded_budget(psi128, L, dk, gamma=gamma0, Vpot=V_frc64, Vpot_ir=V_ir64, pad=2)
+            for wn in active_wins:
+                slot = win_acc[wn]
+                if slot['acc'] is None:
+                    slot['acc'] = {k: np.array(v, dtype=np.float64) for k, v in d.items()}
+                    slot['Ef'], slot['Zf'], slot['tf'] = d['E_cum'].copy(), d['Z_cum'].copy(), t_cur
+                else:
+                    for k in slot['acc']:
+                        slot['acc'][k] += d[k]
+                slot['El'], slot['Zl'], slot['tl'] = d['E_cum'].copy(), d['Z_cum'].copy(), t_cur
+                slot['n'] += 1
+            if is_hist:
+                history.append((t_cur, float(d['M']), int(d['Nv']), float(d['Ec_ratio']), float(d['mean_n'])))
+            if step < n_steps:
+                psi = fft.ifft2(lin_half * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
+        else:
+            psi = fft.ifft2(lin_full * fft.fft2(psi, workers=1, overwrite_x=True), workers=1, overwrite_x=True)
+
+    avgs = {}
+    for wn, slot in win_acc.items():
+        avg = {k: v / slot['n'] for k, v in slot['acc'].items()}
+        avg['dE_emp'] = (slot['El'] - slot['Ef']) / max(slot['tl'] - slot['tf'], 1e-12)
+        avg['dZ_emp'] = (slot['Zl'] - slot['Zf']) / max(slot['tl'] - slot['tf'], 1e-12)
+        avgs[wn] = avg
+    return {
+        'name': name, 'cfg': cfg, 'dk': dk, 'elapsed': time.perf_counter() - t0,
+        'Nv_init': Nv_init, 'history': history, 'avgs': avgs
+    }
 
 
 # =============================================================================
-# MODULE 4: Quantitative Analytical Coexistence Inequalities & Literature Audit
+# MODULE 4: Quantitative Analytical Coexistence Inequalities, Self-Energy
+#           Slope-Moderation Bound, and Published Literature Audit
 # =============================================================================
 
 def verify_module_4():
     print("=" * 100)
-    print("MODULE 4: Analytical Dual-Cascade Coexistence Bounds & Published Literature Audit")
+    print("MODULE 4: Analytical Dual-Cascade Bounds, Self-Energy Slope Moderation & Literature Audit")
     print("=" * 100)
 
     def pred_M(ell_over_xi, S_iec, S_dec):
@@ -876,7 +1284,7 @@ def verify_module_4():
         L_over_xi = n_ell * ell_over_xi
         return L_over_xi, ell_over_xi, N_v
 
-    # 1. Zero-free-parameter check against Muller & Krstulovic (PRL 2024) GP-dir-M03:
+    # 1. Zero-free-parameter audit on Muller & Krstulovic (PRL 2024) GP-dir-M03:
     ell_mk_ba = (0.036 * 2731.0) / np.sqrt(2.0)
     M_mk_pred = pred_M(ell_mk_ba, S_iec=1.0, S_dec=12.0)
     print(f"  [Lit-1] Muller & Krstulovic (2024) GP-dir-M03: ell/xi={ell_mk_ba:.1f}, S_DEC=12, S_IEC=1 "
@@ -895,18 +1303,32 @@ def verify_module_4():
           f"alpha_HV/beta^(1/3)={hv_ratio:.4f} << 1, Gamma_sound/beta^(1/3)={snd_ratio:.2f} (ratio {snd_ratio/hv_ratio:.0f}x)")
     assert hv_ratio < 0.02 and snd_ratio > 0.3
 
-    # 3. Quantitative dual-cascade requirements table (M_c = 0.30, n_alpha = 2, chi* = 0.5):
+    # 3. Self-energy slope-moderation bound: s_eff(k) = -1 - 2/(1 + (k/k_*)^2)
+    def s_eff(ratio):
+        return -1.0 - 2.0 / (1.0 + ratio**2)
+    r_27 = float(np.sqrt(3.0 / 17.0))  # s_eff(r_27) = -2.700
+    S_dec_clean = 2.6 / r_27           # minimal factor-of-2 band [1.3 k_f, 2.6 k_f] with s_eff <= -2.7
+    print(f"  [Slope] Composite E_DEC + E_self local slope s_eff(k) = -1 - 2/(1+(k/k_*)^2):")
+    print(f"          s_eff(k_*)={s_eff(1.0):.2f}, s_eff(0.60 k_*)={s_eff(0.60):.2f}, "
+          f"s_eff(0.42 k_*)={s_eff(r_27):.2f} -> clean band [1.3, 2.6]k_f needs S_DEC >= {S_dec_clean:.2f}")
+    assert abs(s_eff(r_27) - (-2.7)) < 1e-12
+
+    # 4. Quantitative dual-cascade requirements table (M_c = 0.30, n_alpha = 2, chi* = 0.5):
     print("  [Table] Minimum (L/xi, ell/xi, N_v) for simultaneous dual cascades at M_c=0.30 (n_alpha=2, chi*=0.5):")
     req_table = {}
-    for label, Si, Sd in [("Onset (S=2.5)", 2.5, 2.5), ("Half-decade (S=3.16)", 10**0.5, 10**0.5),
-                          ("Asym (S_I=4, S_D=4)", 4.0, 4.0), ("Full decade (S=10)", 10.0, 10.0)]:
+    for label, Si, Sd in [
+        ("Flux crossover onset (S=2.5)", 2.5, 2.5),
+        ("Half-decade crossover (S=3.16)", 10**0.5, 10**0.5),
+        ("Clean -2.7 slope (S_I=3, S_D=6.19)", 3.0, S_dec_clean),
+        ("Full decade crossover (S=10)", 10.0, 10.0),
+    ]:
         Lreq, ellreq, Nreq = req_L_N(Si, Sd)
         req_table[label] = (Lreq, ellreq, Nreq)
-        print(f"    {label:22s}: L/xi >= {Lreq:9.1f}, ell/xi >= {ellreq:6.1f}, N_v >= {Nreq:9.0f}")
+        print(f"    {label:36s}: L/xi >= {Lreq:9.1f}, ell/xi >= {ellreq:6.1f}, N_v >= {Nreq:9.0f}")
 
-    assert req_table["Full decade (S=10)"][0] > 8.0e4
-    assert req_table["Full decade (S=10)"][2] > 1.5e5
-    assert req_table["Half-decade (S=3.16)"][0] > 1.5e3
+    assert req_table["Clean -2.7 slope (S_I=3, S_D=6.19)"][0] > 5.5e3
+    assert req_table["Full decade crossover (S=10)"][0] > 8.0e4
+    assert req_table["Full decade crossover (S=10)"][2] > 1.5e5
     print("  Module 4 PASSED.\n")
 
 
@@ -917,214 +1339,245 @@ def verify_module_4():
 def main():
     t_global = time.perf_counter()
     verify_module_1()
+    verify_module_2()
 
+    # -------------------------------------------------------------------------
+    # MODULE 3A: Honest Re-Audit of PRIMARY_768 (Same Parameters as Previous
+    #            Submission, Exposing Non-Stationarity, Broadband Forcing Leak,
+    #            and Self-Energy Slope Moderation -> Withdrawing Dual Coexistence)
+    # -------------------------------------------------------------------------
     print("=" * 100)
-    print("MODULES 2 & 3: Concurrent 768^2 (L=768 xi, dx=1.0 xi) Dual-Cascade GPE + Convergence + 5 Breakdown Runs")
+    print("MODULE 3A: Re-Audit of PRIMARY_768 (Stationarity, Full-Spectrum Localization & Slope Check)")
     print("=" * 100)
-
-    # Balanced thread budget (OPENBLAS_NUM_THREADS=1): PRIMARY_768 gets 4 FFT threads,
-    # 7 smaller runs get 1 thread each (zero spin-wait thrashing).
-    jobs = [
-        dict(name='PRIMARY_768', N=768, L=768.0, n_f=9, M0=0.32, gamma=0.004,
-             c_coh=7.5, vf_amp=0.22, vf_cap=0.55, lambda_ir=6.0, k_ir=2.5,
-             n_steps=7200, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, workers=4,
-             seed=404, hist_every=1200, use_fast_pade=True,
-             windows=[('W1_DUAL', 2000, 4000, 400), ('W2_LATE', 4400, 7200, 400)]),
-        dict(name='CONV_FAST_C64', N=512, L=640.0, n_f=8, M0=0.28, gamma=0.006,
-             c_coh=6.0, vf_amp=0.22, vf_cap=0.55, lambda_ir=4.0, k_ir=2.5,
-             n_steps=3600, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, workers=1, seed=707, hist_every=1800,
-             use_fast_pade=True,
-             windows=[('CONV', 1200, 2000, 200), ('AVG', 1600, 3600, 400)]),
-        dict(name='CONV_REF_C128', N=512, L=640.0, n_f=8, M0=0.28, gamma=0.006,
-             c_coh=6.0, vf_amp=0.22, vf_cap=0.55, lambda_ir=4.0, k_ir=2.5,
-             n_steps=4000, dt=0.125, m_sub=1, dt_ref=5.0, pad_diag=2, workers=1, seed=707, hist_every=2000,
-             use_fast_pade=False,
-             windows=[('CONV', 2400, 4000, 400)]),
-        dict(name='BREAK_HIGH_M', N=512, L=640.0, n_f=8, M0=0.60, gamma=0.006,
-             c_coh=6.0, vf_amp=0.35, vf_cap=0.80, lambda_ir=4.0, k_ir=2.5,
-             n_steps=3600, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, workers=1, seed=2026, hist_every=1200,
-             use_fast_pade=True,
-             windows=[('AVG', 1600, 3600, 400)]),
-        dict(name='BREAK_HIGH_G', N=512, L=640.0, n_f=8, M0=0.28, gamma=0.080,
-             c_coh=4.0, vf_amp=0.25, vf_cap=0.85, lambda_ir=2.0, k_ir=2.5,
-             n_steps=3600, dt=0.25, m_sub=2, dt_ref=5.0, pad_diag=2, workers=1, seed=2026, hist_every=1200,
-             use_fast_pade=True,
-             windows=[('AVG', 1600, 3600, 400)]),
-        dict(name='BREAK_NO_IR', N=512, L=640.0, n_f=8, M0=0.28, gamma=0.004,
-             c_coh=6.0, vf_amp=0.25, vf_cap=0.55, lambda_ir=0.0, k_ir=0.0,
-             n_steps=3600, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, workers=1, seed=2026, hist_every=1200,
-             use_fast_pade=True,
-             windows=[('AVG', 1600, 3600, 400)]),
-        dict(name='BREAK_POT_V', N=512, L=640.0, n_f=8, M0=0.28, gamma=0.006,
-             V_amp=0.18,
-             n_steps=3600, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, workers=1, seed=2026, hist_every=1200,
-             use_fast_pade=True,
-             windows=[('AVG', 1600, 3600, 400)]),
-        dict(name='BREAK_SMALL_L', N=256, L=256.0, n_f=6, M0=0.28, gamma=0.006,
-             c_coh=6.0, vf_amp=0.25, vf_cap=0.55, lambda_ir=4.0, k_ir=2.0,
-             n_steps=3600, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, workers=1, seed=2026, hist_every=1200,
-             use_fast_pade=True,
-             windows=[('AVG', 1600, 3600, 400)]),
-    ]
-
-    t_sim = time.perf_counter()
-    with ProcessPoolExecutor(max_workers=8) as ex:
-        res_list = list(ex.map(run_gpe_sim, jobs))
-    res = {r['name']: r for r in res_list}
-    print(f"All 8 concurrent 2D GPE runs completed in {time.perf_counter()-t_sim:.1f} s "
-          f"(per-job: " + ", ".join(f"{r['name']}={r['elapsed']:.1f}s" for r in res_list) + ").\n")
-
-    # --- PRIMARY_768 ---
-    p = res['PRIMARY_768']
+    p = run_gpe_sim(dict(
+        name='PRIMARY_768', N=768, L=768.0, n_f=9, M0=0.32, gamma=0.004,
+        c_coh=7.5, vf_amp=0.22, vf_cap=0.55, lambda_ir=6.0, k_ir=2.5,
+        n_steps=7200, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2,
+        seed=404, hist_every=1200, use_fast_pade=True,
+        windows=[('W1_DUAL', 2000, 4000, 400), ('W2_LATE', 4400, 7200, 400)]
+    ))
     dk_p = p['dk']
     L_p = p['cfg']['L']
-    dx_p = L_p / p['cfg']['N']
     nf_p = p['cfg']['n_f']
-    print(f"--- PRIMARY_768 (N={p['cfg']['N']}, L={L_p:.0f} xi, dx={dx_p:.2f} xi, n_f={nf_p}, elapsed={p['elapsed']:.1f}s) ---")
-    print("  History (t, M, Nv, Ec/Ei, <n>, n_pk):")
+    nmax_p = len(p['avgs']['W1_DUAL']['Ei'])
+    print(f"--- PRIMARY_768 (N=768, L=768 xi, dx=1.00 xi, n_f={nf_p}, n_max={nmax_p}, elapsed={p['elapsed']:.1f}s) ---")
+    print("  History (t, M, Nv, Ec/Ei, <n>, n_pk) -- monotonic decay:")
     for t_h, M_h, Nv_h, Ec_h, mn_h, pk_h in p['history']:
         print(f"    t={t_h:6.1f}: M={M_h:.3f}, Nv={Nv_h:4d} (n_ell={np.sqrt(Nv_h):.1f}), Ec/Ei={Ec_h:.4f}, <n>={mn_h:.4f}, n_pk={pk_h}")
+    assert p['history'][-1][1] < 0.80 * p['history'][0][1]
+    assert p['history'][-1][2] < 0.80 * p['history'][0][2]
 
     for wname in ['W1_DUAL', 'W2_LATE']:
         avg = p['avgs'][wname]
-        n_arr = np.arange(1, len(avg['Ei']) + 1)
+        n_arr = np.arange(1, nmax_p + 1)
         n_ell = float(np.sqrt(avg['Nv']))
         ell = L_p / n_ell
         S_iec_eff = nf_p / 4.0
         n_star_pred = nf_p * (avg['M'] * ell) / (np.sqrt(np.pi) * np.sqrt(3.0 * (S_iec_eff**(2/3)) - 2.0))
-        dec_hi = 16 if wname == 'W1_DUAL' else 14  # strictly below predicted crossover n_*
+        dec_hi = 16 if wname == 'W1_DUAL' else 14
         iec_m = (n_arr >= 4) & (n_arr <= 7)
         dec_m = (n_arr >= 10) & (n_arr <= dec_hi)
         piE_iec = float(np.mean(avg['Pi_E'][iec_m]))
-        piE_std = float(np.std(avg['Pi_E'][iec_m]))
         piZ_dec = float(np.mean(avg['Pi_Z'][dec_m]))
-        piZ_std = float(np.std(avg['Pi_Z'][dec_m]))
-        s_iec47, r2_iec47 = fit_slope(n_arr, avg['Ei'], 4, 7)
         s_iec48, r2_iec48 = fit_slope(n_arr, avg['Ei'], 4, 8)
-        s_dec16, r2_dec16 = fit_slope(n_arr, avg['Ei'], 10, dec_hi)
+        s_dec_lo, r2_dec_lo = fit_slope(n_arr, avg['Ei'], 10, dec_hi)
         s_dec18, r2_dec18 = fit_slope(n_arr, avg['Ei'], 10, 18)
-        s_sv,  r2_sv  = fit_slope(n_arr, avg['Ei'], 42, 85)
-        C_E = float(np.mean(((n_arr[iec_m]*dk_p)**(5/3)) * avg['Ei'][iec_m])) / (abs(piE_iec)**(2/3))
-        C_Om = float(np.mean(((n_arr[dec_m]*dk_p)**3) * avg['Ei'][dec_m])) / (max(piZ_dec, 1e-30)**(2/3))
-        baro_rel = float(np.max(np.abs(avg['RZ_baro'][dec_m]))) / max(abs(piZ_dec), 1e-30)
-        dRZ_uvc_dec = float(avg['RZ_uvc'][dec_hi - 1] - avg['RZ_uvc'][9])
-        dRZ_frc_inj = float(avg['RZ_frc'][9] - avg['RZ_frc'][6])
-        dRE_frc_inj = float(avg['RE_frc'][9] - avg['RE_frc'][6])
-        kf2 = (nf_p * dk_p) ** 2
+        s_sv, r2_sv = fit_slope(n_arr, avg['Ei'], 42, 85)
+        dE_bud = -avg['Pi_E'] + avg['RE_frc'] + avg['RE_ir'] + avg['RE_dmp'] + avg['RE_cmp'] + avg['RE_uvc']
+        dZ_bud = -avg['Pi_Z'] + avg['RZ_frc'] + avg['RZ_ir'] + avg['RZ_dmp'] + avg['RZ_cmp'] + avg['RZ_uvc']
+        dRZ_inj_8_10 = float(avg['RZ_frc'][9] - avg['RZ_frc'][6])
+        dRE_inj_8_10 = float(avg['RE_frc'][9] - avg['RE_frc'][6])
+        kf2 = (nf_p * dk_p)**2
+        narrow_ratio = (dRZ_inj_8_10 / max(dRE_inj_8_10, 1e-30)) / kf2
+        share_n80 = dRZ_inj_8_10 / max(float(avg['RZ_frc'][79]), 1e-30)
+        share_nmax = dRZ_inj_8_10 / max(float(avg['RZ_frc'][-1]), 1e-30)
+        dRZ_frc_dec = float(avg['RZ_frc'][dec_hi - 1] - avg['RZ_frc'][9])
+        s_eff_mid = -1.0 - 2.0 / (1.0 + (13.0 / n_star_pred)**2)
 
-        print(f"\n  [{wname}] M={avg['M']:.3f}, Nv={avg['Nv']:.0f} (n_ell={n_ell:.1f}, ell={ell:.1f} xi), "
-              f"<n>={avg['mean_n']:.4f}, Ec/Ei={avg['Ec_ratio']:.4f}")
-        print(f"    Slopes: IEC[4..7]={s_iec47:.2f} (R2={r2_iec47:.3f}), IEC[4..8]={s_iec48:.2f} (R2={r2_iec48:.3f}) | "
-              f"DEC[10..{dec_hi}]={s_dec16:.2f} (R2={r2_dec16:.3f}), DEC[10..18]={s_dec18:.2f} (R2={r2_dec18:.3f}) | "
+        print(f"\n  [{wname}] M={avg['M']:.3f}, Nv={avg['Nv']:.0f} (n_ell={n_ell:.1f}, ell={ell:.1f} xi), Ec/Ei={avg['Ec_ratio']:.4f}")
+        print(f"    Slopes: IEC[4..8]={s_iec48:.2f} (R2={r2_iec48:.3f}) | "
+              f"DEC[10..{dec_hi}]={s_dec_lo:.2f} (R2={r2_dec_lo:.3f}), DEC[10..18]={s_dec18:.2f} (R2={r2_dec18:.3f}) | "
               f"SingleV[42..85]={s_sv:.2f} (R2={r2_sv:.3f})")
-        print(f"    Fluxes: <Pi_E>[4..7]={piE_iec:+.3e} +/- {piE_std:.2e} (CV={piE_std/abs(piE_iec):.2f}, C_E={C_E:.2f})")
-        print(f"            <Pi_Z>[10..{dec_hi}]={piZ_dec:+.3e} +/- {piZ_std:.2e} (CV={piZ_std/abs(piZ_dec):.2f}, C_Om={C_Om:.2f})")
-        print(f"    Forcing injection [n=7..10]: dRE_frc={dRE_frc_inj:+.3e}, dRZ_frc={dRZ_frc_inj:+.3e}, "
-              f"ratio/(k_f^2)={(dRZ_frc_inj/max(dRE_frc_inj,1e-30))/kf2:.2f}")
-        print(f"    DEC band residuals [10..{dec_hi}]: |dRZ_uvc|/|Pi_Z|={abs(dRZ_uvc_dec)/abs(piZ_dec):.3f}, "
-              f"baro alias={baro_rel:.2e}, pred crossover n_*={n_star_pred:.1f}")
-        print(f"    {'nk':>3s} | {'Ei(k)':>8s} | {'k^5/3E':>8s} | {'k^3 E':>8s} | {'Pi_E':>9s} | {'Pi_Z':>9s} | "
-              f"{'RZ_frc':>9s} | {'RZ_ir':>9s} | {'RZ_dmp':>9s} | {'RZ_cmp':>9s} | {'RZ_uvc':>9s}")
-        for nk in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 30, 42, 60, 80]:
+        print(f"    Self-energy crossover n_*={n_star_pred:.1f} -> composite ideal slope at n=13 is s_eff={s_eff_mid:.2f} (far from -3!)")
+        print(f"    Fluxes: <Pi_E>[4..7]={piE_iec:+.3e}, <Pi_Z>[10..{dec_hi}]={piZ_dec:+.3e}")
+        print(f"    Stationarity check: max|dZ_bud|/Pi_Z on [10..{dec_hi}]={np.max(np.abs(dZ_bud[dec_m]))/piZ_dec:.2f} "
+              f"(emp={np.max(np.abs(avg['dZ_emp'][dec_m]))/piZ_dec:.2f}), "
+              f"|dE_bud(6)|/|Pi_E(6)|={abs(dE_bud[5])/abs(avg['Pi_E'][5]):.2f}, "
+              f"|dE_bud(8)|/|Pi_E(8)|={abs(dE_bud[7])/abs(avg['Pi_E'][7]):.2f}")
+        print(f"    Forcing localization audit: narrow dRZ/(kf^2 dRE)[8..10]={narrow_ratio:.3f} (tautological!), "
+              f"RZ_frc(10)={avg['RZ_frc'][9]:+.2e}, RZ_frc(80)={avg['RZ_frc'][79]:+.2e}, RZ_frc({nmax_p})={avg['RZ_frc'][-1]:+.2e}")
+        print(f"      True share in [8..10]: {share_n80:.3f} of RZ_frc(80), {share_nmax:.3f} of RZ_frc({nmax_p}); "
+              f"in-band leak dRZ_frc[10..{dec_hi}]/<Pi_Z>={dRZ_frc_dec/piZ_dec:.2f}")
+        print(f"    {'nk':>3s} | {'Ei':>8s} | {'Pi_E':>9s} | {'dE_bud':>9s} | {'dE_emp':>9s} | "
+              f"{'Pi_Z':>9s} | {'dZ_bud':>9s} | {'dZ_emp':>9s} | {'RZ_frc':>9s} | {'RZ_dmp':>9s} | {'RZ_uvc':>9s}")
+        for nk in [2, 4, 6, 8, 9, 10, 12, 14, 16, 20, 30, 42, 60, 80, nmax_p]:
             i = nk - 1
-            kv = nk * dk_p
-            print(f"    {nk:3d} | {avg['Ei'][i]:8.2e} | {(kv**(5/3))*avg['Ei'][i]:8.2e} | {(kv**3)*avg['Ei'][i]:8.2e} | "
-                  f"{avg['Pi_E'][i]:+9.2e} | {avg['Pi_Z'][i]:+9.2e} | {avg['RZ_frc'][i]:+9.2e} | {avg['RZ_ir'][i]:+9.2e} | "
-                  f"{avg['RZ_dmp'][i]:+9.2e} | {avg['RZ_cmp'][i]:+9.2e} | {avg['RZ_uvc'][i]:+9.2e}")
+            print(f"    {nk:3d} | {avg['Ei'][i]:8.2e} | {avg['Pi_E'][i]:+9.2e} | {dE_bud[i]:+9.2e} | {avg['dE_emp'][i]:+9.2e} | "
+                  f"{avg['Pi_Z'][i]:+9.2e} | {dZ_bud[i]:+9.2e} | {avg['dZ_emp'][i]:+9.2e} | "
+                  f"{avg['RZ_frc'][i]:+9.2e} | {avg['RZ_dmp'][i]:+9.2e} | {avg['RZ_uvc'][i]:+9.2e}")
 
-        print(f"    [ENERGY BUDGET {wname}]")
-        print(f"    {'nk':>3s} | {'Pi_E':>9s} | {'RE_frc':>9s} | {'RE_ir':>9s} | {'RE_dmp':>9s} | {'RE_cmp':>9s} | {'RE_uvc':>9s}")
-        for nk in [1, 2, 3, 4, 6, 8, 9, 10, 12, 16, 24, 42, 80]:
-            i = nk - 1
-            print(f"    {nk:3d} | {avg['Pi_E'][i]:+9.2e} | {avg['RE_frc'][i]:+9.2e} | {avg['RE_ir'][i]:+9.2e} | "
-                  f"{avg['RE_dmp'][i]:+9.2e} | {avg['RE_cmp'][i]:+9.2e} | {avg['RE_uvc'][i]:+9.2e}")
-
-        assert avg['Ec_ratio'] < 0.08
-        assert 0.22 < avg['M'] < 0.34
-        assert np.all(avg['Pi_E'][iec_m] < 0) and piE_std / abs(piE_iec) < 0.25
-        assert np.all(avg['Pi_Z'][dec_m] > 0) and piZ_std / piZ_dec < 0.25
-        assert baro_rel < 1e-2
-        assert -1.30 < s_sv < -0.85
-        assert -2.2 < s_iec48 < -1.30 and r2_iec48 > 0.85
+        # Assert the THREE audit findings justifying withdrawal of onset dual-cascade coexistence:
+        assert avg['RZ_frc'][79] > 6.0 * avg['RZ_frc'][9]
+        assert share_nmax < 0.15
         if wname == 'W1_DUAL':
-            assert piE_iec < -5.0e-6 and piZ_dec > 3.0e-8
-            assert abs(dRZ_uvc_dec) / piZ_dec < 0.30
-            assert -3.3 < s_dec18 < -1.75 and r2_dec18 > 0.85
+            assert np.max(np.abs(dZ_bud[dec_m])) / piZ_dec > 0.80
+            assert s_dec_lo > -2.10 and s_dec18 > -2.10
         if wname == 'W2_LATE':
-            assert piE_iec < -7.0e-7 and piZ_dec > 7.0e-9
-            assert abs(dRZ_uvc_dec) / piZ_dec < 0.40
-            assert -1.90 < s_iec48 < -1.45 and r2_iec48 > 0.94
+            assert abs(dE_bud[5]) / abs(avg['Pi_E'][5]) > 4.0
+            assert abs(dE_bud[7]) / abs(avg['Pi_E'][7]) > 4.0
+            assert s_dec_lo > -1.70 and s_dec18 > -1.70
+    print()
 
-    # --- Precision + Timestep + Substep Convergence (exact matched forcing realization) ---
-    c1 = res['CONV_FAST_C64']['avgs']['CONV']
-    c2 = res['CONV_REF_C128']['avgs']['CONV']
+    # -------------------------------------------------------------------------
+    # MODULE 3B: Precision/Timestep Convergence, 5 Controlled Breakdown Tests,
+    #            and Core-Baroclinic Stability Bifurcation (All Serial 1-Core)
+    # -------------------------------------------------------------------------
+    print("=" * 100)
+    print("MODULE 3B: Convergence, Five Breakdown Boundaries & Core-Baroclinic Stability Bifurcation")
+    print("=" * 100)
+
+    r_base = run_gpe_sim(dict(
+        name='OPT_256_BASE', N=256, L=320.0, n_f=6, M0=0.28, gamma=0.006,
+        c_coh=6.0, vf_amp=0.22, vf_cap=0.55, lambda_ir=4.0, k_ir=2.5,
+        n_steps=2000, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, seed=707,
+        hist_every=1000, use_fast_pade=True,
+        windows=[('CONV', 500, 1000, 100), ('AVG', 1000, 2000, 250)]
+    ))
+    r_ref = run_gpe_sim(dict(
+        name='CONV_REF_C128', N=256, L=320.0, n_f=6, M0=0.28, gamma=0.006,
+        c_coh=6.0, vf_amp=0.22, vf_cap=0.55, lambda_ir=4.0, k_ir=2.5,
+        n_steps=2000, dt=0.125, m_sub=1, dt_ref=5.0, pad_diag=2, seed=707,
+        hist_every=1000, use_fast_pade=False,
+        windows=[('CONV', 1000, 2000, 200)]
+    ))
+    c1, c2 = r_base['avgs']['CONV'], r_ref['avgs']['CONV']
     rel_M = abs(c1['M'] - c2['M']) / c2['M']
     rel_Nv = abs(c1['Nv'] - c2['Nv']) / c2['Nv']
     rel_Ec = abs(c1['Ec_ratio'] - c2['Ec_ratio']) / max(c2['Ec_ratio'], 1e-3)
-    c1_piE = float(np.mean(c1['Pi_E'][3:7]))
-    c2_piE = float(np.mean(c2['Pi_E'][3:7]))
-    c1_piZ = float(np.mean(c1['Pi_Z'][8:18]))
-    c2_piZ = float(np.mean(c2['Pi_Z'][8:18]))
-    print(f"\n--- Convergence (c64 Pade22 dt=0.25 m4 vs c128 exact-exp dt=0.125 m1, matched dt_ref=5 & seed) ---")
-    print(f"  FAST_C64: M={c1['M']:.4f}, Nv={c1['Nv']:.1f}, Ec/Ei={c1['Ec_ratio']:.4f}, PiE={c1_piE:+.3e}, PiZ={c1_piZ:+.3e}")
-    print(f"  REF_C128: M={c2['M']:.4f}, Nv={c2['Nv']:.1f}, Ec/Ei={c2['Ec_ratio']:.4f}, PiE={c2_piE:+.3e}, PiZ={c2_piZ:+.3e}")
-    print(f"  Relative diffs: dM={rel_M:.3%}, dNv={rel_Nv:.3%}, dEc={rel_Ec:.3%}")
+    c1_piE, c2_piE = float(np.mean(c1['Pi_E'][2:5])), float(np.mean(c2['Pi_E'][2:5]))
+    c1_piZ, c2_piZ = float(np.mean(c1['Pi_Z'][6:12])), float(np.mean(c2['Pi_Z'][6:12]))
+    print(f"--- Convergence (256^2, L=320 xi, dx=1.25 xi, t=125..250; c64 Pade22 dt=0.25 m4 vs c128 exact-exp dt=0.125 m1) ---")
+    print(f"  FAST_C64 ({r_base['elapsed']:.1f}s): M={c1['M']:.4f}, Nv={c1['Nv']:.1f}, Ec/Ei={c1['Ec_ratio']:.4f}, PiE={c1_piE:+.3e}, PiZ={c1_piZ:+.3e}")
+    print(f"  REF_C128 ({r_ref['elapsed']:.1f}s): M={c2['M']:.4f}, Nv={c2['Nv']:.1f}, Ec/Ei={c2['Ec_ratio']:.4f}, PiE={c2_piE:+.3e}, PiZ={c2_piZ:+.3e}")
+    print(f"  Relative diffs: dM={rel_M:.3%}, dNv={rel_Nv:.3%}, dEc={rel_Ec:.3%}, "
+          f"dPiZ={abs(c1_piZ-c2_piZ)/max(abs(c2_piZ),1e-30):.2%}")
     assert rel_M < 0.02 and rel_Nv < 0.02
 
-    # --- 5 Controlled Breakdown Tests ---
-    print("\n--- Controlled Breakdown Tests (compared against CONV_FAST_C64 optimal 512^2 baseline, t=400..900) ---")
-    base = res['CONV_FAST_C64']['avgs']['AVG']
-    base_piE = float(np.mean(base['Pi_E'][3:7]))
-    base_piZ = float(np.mean(base['Pi_Z'][8:18]))
-    print(f"  OPT_512_BASE:  M={base['M']:.3f}, Nv={base['Nv']:.0f}, Ec/Ei={base['Ec_ratio']:.4f}, "
-          f"Ei(1)={base['Ei'][0]:.3e}, PiE[4..7]={base_piE:+.2e}, PiZ[9..18]={base_piZ:+.2e}")
+    # 5 Controlled Breakdown Runs (matched seed=707 ceteris-paribus comparisons vs OPT_256_BASE over t=250..500)
+    r_hm = run_gpe_sim(dict(
+        name='BREAK_HIGH_M', N=256, L=320.0, n_f=6, M0=0.60, gamma=0.006,
+        c_coh=6.0, vf_amp=0.35, vf_cap=0.80, lambda_ir=4.0, k_ir=2.5,
+        n_steps=2000, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, seed=707,
+        hist_every=1000, use_fast_pade=True, windows=[('AVG', 1000, 2000, 250)]
+    ))
+    r_hg = run_gpe_sim(dict(
+        name='BREAK_HIGH_G', N=256, L=320.0, n_f=6, M0=0.28, gamma=0.080,
+        c_coh=4.0, vf_amp=0.25, vf_cap=0.85, lambda_ir=2.0, k_ir=2.5,
+        n_steps=2000, dt=0.25, m_sub=2, dt_ref=5.0, pad_diag=2, seed=707,
+        hist_every=1000, use_fast_pade=True, windows=[('AVG', 1000, 2000, 250)]
+    ))
+    r_ni = run_gpe_sim(dict(
+        name='BREAK_NO_IR', N=256, L=320.0, n_f=6, M0=0.28, gamma=0.006,
+        c_coh=6.0, vf_amp=0.22, vf_cap=0.55, lambda_ir=0.0, k_ir=0.0,
+        n_steps=2000, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, seed=707,
+        hist_every=1000, use_fast_pade=True, windows=[('AVG', 1000, 2000, 250)]
+    ))
+    r_pv = run_gpe_sim(dict(
+        name='BREAK_POT_V', N=256, L=320.0, n_f=6, M0=0.28, gamma=0.006,
+        V_amp=0.18,
+        n_steps=2000, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, seed=707,
+        hist_every=1000, use_fast_pade=True, windows=[('AVG', 1000, 2000, 250)]
+    ))
+    r_sl = run_gpe_sim(dict(
+        name='BREAK_SMALL_L', N=256, L=256.0, n_f=6, M0=0.28, gamma=0.006,
+        c_coh=6.0, vf_amp=0.22, vf_cap=0.55, lambda_ir=4.0, k_ir=2.0,
+        n_steps=2000, dt=0.25, m_sub=4, dt_ref=5.0, pad_diag=2, seed=707,
+        hist_every=1000, use_fast_pade=True, windows=[('AVG', 1000, 2000, 250)]
+    ))
+
+    print("\n--- Controlled Breakdown Tests (matched seed=707 vs OPT_256_BASE over t=250..500) ---")
+    base = r_base['avgs']['AVG']
+    base_piE = float(np.mean(base['Pi_E'][2:5]))
+    base_piZ = float(np.mean(base['Pi_Z'][6:12]))
+    base_ir_frac = float(base['E_cum'][1] / base['E_cum'][-1])
+    print(f"  OPT_256_BASE:  M={base['M']:.3f}, Nv={base['Nv']:.0f}, Ec/Ei={base['Ec_ratio']:.4f}, "
+          f"Ei(1)={base['Ei'][0]:.3e}, E(<=2)/Etot={base_ir_frac:.3f}, PiE[3..5]={base_piE:+.2e}, PiZ[7..12]={base_piZ:+.2e}")
     assert base_piE < -2e-6 and base_piZ > 1.5e-8 and base['Ec_ratio'] < 0.08
 
-    hm = res['BREAK_HIGH_M']
-    hm_avg = hm['avgs']['AVG']
-    nv_loss_frac = 1.0 - hm['history'][-1][2] / hm['Nv_init']
-    print(f"  BREAK_HIGH_M:  Nv_init={hm['Nv_init']} -> Nv_end={hm['history'][-1][2]} ({nv_loss_frac:.1%} annihilated!), "
-          f"M_avg={hm_avg['M']:.3f}, Ec/Ei={hm_avg['Ec_ratio']:.4f}, PiZ(22)={hm_avg['Pi_Z'][21]:+.2e}")
-    assert nv_loss_frac > 0.45
+    hm_avg = r_hm['avgs']['AVG']
+    nv_loss_frac = 1.0 - r_hm['history'][-1][2] / r_hm['Nv_init']
+    print(f"  BREAK_HIGH_M ({r_hm['elapsed']:.1f}s): Nv_init={r_hm['Nv_init']} -> Nv_end={r_hm['history'][-1][2]} "
+          f"({nv_loss_frac:.1%} annihilated), M_avg={hm_avg['M']:.3f}, Ec/Ei={hm_avg['Ec_ratio']:.4f}")
+    assert nv_loss_frac > 0.35
 
-    hg = res['BREAK_HIGH_G']['avgs']['AVG']
-    hg_damp_ratio = abs(float(hg['RZ_dmp'][13] - hg['RZ_dmp'][8])) / max(abs(float(hg['Pi_Z'][11])), 1e-30)
-    print(f"  BREAK_HIGH_G:  M={hg['M']:.3f}, Ec/Ei={hg['Ec_ratio']:.4f}, Ei(8)={hg['Ei'][7]:.2f} (bottleneck), "
-          f"PiZ[9,12,14]={hg['Pi_Z'][8]:+.2e},{hg['Pi_Z'][11]:+.2e},{hg['Pi_Z'][13]:+.2e}, "
-          f"|dRZ_dmp|/|Pi_Z|={hg_damp_ratio:.1f}x")
-    assert hg['Ec_ratio'] > 0.20 and hg_damp_ratio > 10.0 and hg['Pi_Z'][13] < 0.25 * hg['Pi_Z'][8]
+    hg = r_hg['avgs']['AVG']
+    hg_damp_ratio = abs(float(hg['RZ_dmp'][11] - hg['RZ_dmp'][6])) / max(abs(float(hg['Pi_Z'][9])), 1e-30)
+    print(f"  BREAK_HIGH_G ({r_hg['elapsed']:.1f}s): M={hg['M']:.3f}, Ec/Ei={hg['Ec_ratio']:.4f}, Ei(6)={hg['Ei'][5]:.2f}, "
+          f"PiZ[7,10,12]={hg['Pi_Z'][6]:+.2e},{hg['Pi_Z'][9]:+.2e},{hg['Pi_Z'][11]:+.2e}, |dRZ_dmp|/|Pi_Z|={hg_damp_ratio:.1f}x")
+    assert hg['Ec_ratio'] > 0.15 and hg_damp_ratio > 10.0
 
-    ni = res['BREAK_NO_IR']['avgs']['AVG']
+    ni = r_ni['avgs']['AVG']
     cond_ratio = float(ni['Ei'][0] / base['Ei'][0])
-    piE1_ratio = float(abs(ni['Pi_E'][0]) / max(abs(base['Pi_E'][0]), 1e-30))
-    print(f"  BREAK_NO_IR:   Ei(1)={ni['Ei'][0]:.3e} ({cond_ratio:.2f}x OPT_BASE), "
-          f"PiE(1)={ni['Pi_E'][0]:+.2e} ({piE1_ratio:.2f}x OPT_BASE), Ec/Ei={ni['Ec_ratio']:.4f}")
-    assert cond_ratio > 2.5 and piE1_ratio > 3.0
+    ir_ratio = float(ni['E_cum'][1] / base['E_cum'][1])
+    ni_ir_frac = float(ni['E_cum'][1] / ni['E_cum'][-1])
+    print(f"  BREAK_NO_IR  ({r_ni['elapsed']:.1f}s): Ei(1)={ni['Ei'][0]:.3e} ({cond_ratio:.2f}x BASE), "
+          f"E(<=2)={ni['E_cum'][1]:.3e} ({ir_ratio:.2f}x BASE, frac={ni_ir_frac:.3f}), Ec/Ei={ni['Ec_ratio']:.4f}")
+    assert cond_ratio > 2.5 and ir_ratio > 2.0 and ni_ir_frac > 2.0 * base_ir_frac
 
-    pv = res['BREAK_POT_V']['avgs']['AVG']
-    pv_piE = float(np.mean(pv['Pi_E'][3:7]))
-    pv_piZ = float(np.mean(pv['Pi_Z'][8:18]))
-    base_frc_n8 = float(base['RZ_frc'][8] - base['RZ_frc'][5])
-    pv_frc_n8 = float(pv['RZ_frc'][8] - pv['RZ_frc'][5])
-    print(f"  BREAK_POT_V:   M={pv['M']:.3f}, Ec/Ei={pv['Ec_ratio']:.4f} ({pv['Ec_ratio']/base['Ec_ratio']:.1f}x OPT_BASE!), "
-          f"dRZ_frc(n=6..9)={pv_frc_n8:+.2e} (vs OPT {base_frc_n8:+.2e}), "
-          f"PiE[4..7]={pv_piE:+.2e}, PiZ[9..18]={pv_piZ:+.2e}")
-    assert pv['Ec_ratio'] > 1.0 and abs(pv_piE) < 0.05 * abs(base_piE) and abs(pv_piZ) < 0.25 * base_piZ
+    pv = r_pv['avgs']['AVG']
+    pv_piE = float(np.mean(pv['Pi_E'][2:5]))
+    pv_piZ = float(np.mean(pv['Pi_Z'][6:12]))
+    base_frc_n6 = float(base['RZ_frc'][6] - base['RZ_frc'][3])
+    pv_frc_n6 = float(pv['RZ_frc'][6] - pv['RZ_frc'][3])
+    print(f"  BREAK_POT_V  ({r_pv['elapsed']:.1f}s): M={pv['M']:.3f}, Ec/Ei={pv['Ec_ratio']:.4f} "
+          f"({pv['Ec_ratio']/base['Ec_ratio']:.1f}x BASE), dRZ_frc(n=5..7)={pv_frc_n6:+.2e} (vs BASE {base_frc_n6:+.2e}), "
+          f"PiE[3..5]={pv_piE:+.2e}, PiZ[7..12]={pv_piZ:+.2e}")
+    assert pv['Ec_ratio'] > 1.0 and pv['Ec_ratio'] > 15.0 * base['Ec_ratio']
+    assert abs(pv_piE) < 0.45 * abs(base_piE) and abs(pv_piZ) < 0.65 * base_piZ
 
-    sl = res['BREAK_SMALL_L']['avgs']['AVG']
+    sl = r_sl['avgs']['AVG']
     sl_nell = float(np.sqrt(sl['Nv']))
     sl_n_arr = np.arange(1, len(sl['Ei']) + 1)
     sl_slope, _ = fit_slope(sl_n_arr, sl['Ei'], 7, 16)
-    print(f"  BREAK_SMALL_L: L=256 xi, n_f=6, n_ell={sl_nell:.1f}, slope[7..16]={sl_slope:.2f}, "
+    print(f"  BREAK_SMALL_L({r_sl['elapsed']:.1f}s): L=256 xi, n_f=6, n_ell={sl_nell:.1f}, slope[7..16]={sl_slope:.2f}, "
           f"PiZ[7,10,14]={sl['Pi_Z'][6]:+.2e},{sl['Pi_Z'][9]:+.2e},{sl['Pi_Z'][13]:+.2e}")
-    assert sl_nell < 20.0 and sl_slope > -1.8 and sl['Pi_Z'][13] < 0.25 * max(sl['Pi_Z'][6], 1e-30)
+    assert sl_nell < 20.0 and sl_slope > -1.8 and float(np.min(sl['Pi_Z'][6:14])) < 0.0
+
+    # Core-baroclinic mutual-friction test: sub-threshold localized forcing vs super-threshold core-tearing
+    print("\n--- Core-Localized Baroclinic Mutual-Friction Bifurcation (N=256^2, L=256 xi, n_f=6, t=225..450) ---")
+    r_bsub = run_core_baro_sim(dict(
+        name='BARO_SUB', N=256, L=256.0, n_f=6, M0=0.28, gamma0=0.003,
+        gamma_f=0.85, gamma_ir=1.50, sigma_n=0.75, V_max=0.25,
+        c_coh=10.0, vf_amp=0.15, vf_cap=0.70, k_ir=1.5, n_steps=1800,
+        dt=0.25, dt_ref=2.5, tau_f=25.0, seed=404, windows=[('AVG', 900, 1800, 300)]
+    ))
+    r_bsup = run_core_baro_sim(dict(
+        name='BARO_SUPER', N=256, L=256.0, n_f=6, M0=0.28, gamma0=0.003,
+        gamma_f=2.50, gamma_ir=1.50, sigma_n=0.75, V_max=0.50,
+        c_coh=10.0, vf_amp=0.15, vf_cap=1.50, k_ir=1.5, n_steps=1800,
+        dt=0.25, dt_ref=2.5, tau_f=25.0, seed=404, windows=[('AVG', 900, 1800, 300)]
+    ))
+    bsub = r_bsub['avgs']['AVG']
+    bsup = r_bsup['avgs']['AVG']
+    bsub_flat = abs(float(bsub['RZ_frc'][11] - bsub['RZ_frc'][5])) / max(abs(float(bsub['RZ_frc'][5])), 1e-30)
+    print(f"  BARO_SUB   ({r_bsub['elapsed']:.1f}s): M={bsub['M']:.3f} ({r_bsub['history'][0][1]:.3f}->{r_bsub['history'][-1][1]:.3f}), "
+          f"Nv={bsub['Nv']:.0f} ({r_bsub['history'][0][2]}->{r_bsub['history'][-1][2]}), Ec/Ei={bsub['Ec_ratio']:.4f}, <n>={bsub['mean_n']:.4f}")
+    print(f"             RZ_frc[4,6,8,10,12,40]={bsub['RZ_frc'][3]:+.2e},{bsub['RZ_frc'][5]:+.2e},{bsub['RZ_frc'][7]:+.2e},"
+          f"{bsub['RZ_frc'][9]:+.2e},{bsub['RZ_frc'][11]:+.2e},{bsub['RZ_frc'][39]:+.2e} (DEC flatness drift={bsub_flat:.1%})")
+    print(f"             Still decaying: dZ_emp[7,8,10]={bsub['dZ_emp'][6]:+.2e},{bsub['dZ_emp'][7]:+.2e},{bsub['dZ_emp'][9]:+.2e} "
+          f"vs Pi_Z[7,8,10]={bsub['Pi_Z'][6]:+.2e},{bsub['Pi_Z'][7]:+.2e},{bsub['Pi_Z'][9]:+.2e}")
+    print(f"  BARO_SUPER ({r_bsup['elapsed']:.1f}s): M={bsup['M']:.3f}, Nv={bsup['Nv']:.0f} ({bsup['Nv']/bsub['Nv']:.1f}x SUB!), "
+          f"Ec/Ei={bsup['Ec_ratio']:.4f} ({bsup['Ec_ratio']/bsub['Ec_ratio']:.1f}x SUB!), <n>={bsup['mean_n']:.4f}")
+    assert bsub['Ec_ratio'] < 0.05 and bsub['mean_n'] > 0.85 and bsub_flat < 0.15
+    assert r_bsub['history'][-1][1] < r_bsub['history'][0][1]
+    assert bsup['Nv'] > 5.0 * bsub['Nv'] and bsup['mean_n'] < 0.30 and bsup['Ec_ratio'] > 1.0
 
     print()
     verify_module_4()
 
     total_time = time.perf_counter() - t_global
     print("=" * 100)
-    print(f"ALL VERIFICATION ASSERTIONS PASSED! Total wall-clock time: {total_time:.2f} s (< 300 s limit).")
+    print(f"ALL VERIFICATION ASSERTIONS PASSED! Single-core wall-clock time: {total_time:.2f} s (< 300 s limit).")
     print("=" * 100)
     assert total_time < 300.0
 

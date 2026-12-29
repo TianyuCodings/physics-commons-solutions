@@ -1,30 +1,47 @@
 ==============================================================================
-THEOREM 1: COLLISIONAL-KINETIC-ELECTROSTATIC NO-GO FOR MICROWAVE CAVITIES
+THEOREM 1: MICROWAVE-CAVITY OHMIC, DIFFUSIVE, KINETIC & ELECTROSTATIC BOUNDS
 ==============================================================================
   TM101: x1=2.743707, lam0/a=2.290035, G_TM101=1.007383, a(1 GHz)=13.09 cm
-  TE101: x1=4.493409, G_TE101=2.246705
+  TE101: x1=4.493409, G_TE101=2.246705; Finkelstein-Rubinstein 3pV(a_1GHz)=2856.7 J
   Required Q_min (amp/3): tau=1.64 s -> 4.690e+09; tau=5.0 s -> 1.430e+10
   Stephan (nu=0) reproduction: (d=10cm, 3.5e11 cm^-3) Q=2.90e+10; (d=1cm, 2e13 cm^-3) Q=1.07e+10
   With collisions at Stephan (d=10cm, 3.5e11 cm^-3): 1 atm air Rs=390.5 ohm, Q=0.97, tau=3.40e-10 s; Spitzer 1 eV Rs=60.7 mohm, Q=6.25e+03, tau=2.19e-06 s
-  Minimax lifetime ceiling tau* = max_{Te,alpha} min(tau_EM, tau_cool) at p=101.3 kPa:
-    a=0.0500m (f=2.62GHz): Spitzer/FS tau*=1.43e-05s (@140eV) | ion-acoustic tau*=1.03e-03s (@1389eV)
-    a=0.1309m (f=1.00GHz): Spitzer/FS tau*=9.75e-06s (@67eV) | ion-acoustic tau*=2.75e-04s (@412eV)
-    a=0.2500m (f=0.52GHz): Spitzer/FS tau*=1.09e-05s (@50eV) | ion-acoustic tau*=1.14e-04s (@181eV)
-    a=0.5000m (f=0.26GHz): Spitzer/FS tau*=1.69e-05s (@43eV) | ion-acoustic tau*=7.64e-05s (@100eV)
-    a=1.0000m (f=0.13GHz): Spitzer/FS tau*=4.37e-05s (@49eV) | ion-acoustic tau*=1.53e-04s (@100eV)
-  Relativistic MIP bound (Wu 4nc, 1cm shell): P_MIP=9.42e+08 W -> tau(800 J)=8.49e-07 s
-  Neutral effusion ionization power (r_o=15cm): 1.97 GW (1 atm, 288K), 1.43 GW (Qinghai, 288K), 242.8 MW (Qinghai, 10000K)
-  N2 polarization energy at E=1e8 V/m: 6.04e-06 eV (attractive!) vs kB T_amb = 0.0248 eV
-  Exact space-charge scale m_e c^2/(2e) = 255.499 kV:
-    tau=1.64s, d= 1.0cm: ne=1.88e+19 m^-3, dPhi_planar=17.03 MV, dPhi_sph=17.90 MV, E_max=3.67 GV/m (589 atm)
-    tau=1.64s, d= 5.0cm: ne=1.05e+18 m^-3, dPhi_planar=23.84 MV, dPhi_sph=29.91 MV, E_max=1.36 GV/m (81 atm)
-    tau=1.64s, d=10.0cm: ne=3.07e+17 m^-3, dPhi_planar=27.80 MV, dPhi_sph=41.96 MV, E_max=1.09 GV/m (52 atm)
-    tau=5.00s, d= 1.0cm: ne=2.12e+19 m^-3, dPhi_planar=19.17 MV, dPhi_sph=20.15 MV, E_max=4.13 GV/m (747 atm)
-    tau=5.00s, d= 5.0cm: ne=1.17e+18 m^-3, dPhi_planar=26.39 MV, dPhi_sph=33.11 MV, E_max=1.51 GV/m (100 atm)
-    tau=5.00s, d=10.0cm: ne=3.37e+17 m^-3, dPhi_planar=30.54 MV, dPhi_sph=46.09 MV, E_max=1.20 GV/m (62 atm)
+
+  [A] Pure Drude Ohmic ceiling & temperature floor (ZERO thermal-loss closure):
+    a=0.0500m (2.62GHz): tau_EM(1eV)=2.91e-08s, (3eV)=5.12e-08s, (10eV)=1.43e-07s, (100eV)=7.69e-06s | T_min(1.64s,Z=1)=67.5keV, (5s)=122.0keV, (1.64s,Z=7.2)=211.0keV
+    a=0.1309m (1.00GHz): tau_EM(1eV)=1.23e-07s, (3eV)=2.13e-07s, (10eV)=4.94e-07s, (100eV)=2.01e-05s | T_min(1.64s,Z=1)=40.4keV, (5s)= 72.2keV, (1.64s,Z=7.2)=124.8keV
+    a=0.2500m (0.52GHz): tau_EM(1eV)=3.25e-07s, (3eV)=5.60e-07s, (10eV)=1.22e-06s, (100eV)=3.85e-05s | T_min(1.64s,Z=1)=28.8keV, (5s)= 51.5keV, (1.64s,Z=7.2)= 88.9keV
+    a=0.5000m (0.26GHz): tau_EM(1eV)=9.19e-07s, (3eV)=1.58e-06s, (10eV)=3.32e-06s, (100eV)=7.70e-05s | T_min(1.64s,Z=1)=20.0keV, (5s)= 35.8keV, (1.64s,Z=7.2)= 61.8keV
+    a=1.0000m (0.13GHz): tau_EM(1eV)=2.60e-06s, (3eV)=4.46e-06s, (10eV)=9.21e-06s, (100eV)=1.54e-04s | T_min(1.64s,Z=1)=13.9keV, (5s)= 25.0keV, (1.64s,Z=7.2)= 43.0keV
+    Bremsstrahlung check at 30 keV (1 GHz, d_min=1.34 cm): P_brem=1.04 W (radiation alone does NOT give ms bound!)
+
+  [B] Collisional Kirchhoff-Spitzer diffusive bound (lam_ei <= a; 1D spherical PDE min P(t)/P_steady=2.80 > 1):
+    a=0.0500m: collisional limit T(lam_ei=a)= 93.6eV | tau_EM(T_kn1)=6.81e-06s | Kirchhoff minimax=6.81e-06s (@93.6eV, lam_ei/a=1.000)
+    a=0.1309m: collisional limit T(lam_ei=a)=131.4eV | tau_EM(T_kn1)=3.33e-05s | Kirchhoff minimax=1.35e-05s (@81.0eV, lam_ei/a=0.254)
+    a=0.2500m: collisional limit T(lam_ei=a)=165.0eV | tau_EM(T_kn1)=9.66e-05s | Kirchhoff minimax=1.65e-05s (@62.8eV, lam_ei/a=0.065)
+    a=0.5000m: collisional limit T(lam_ei=a)=210.4eV | tau_EM(T_kn1)=3.03e-04s | Kirchhoff minimax=2.55e-05s (@55.0eV, lam_ei/a=0.022)
+    a=1.0000m: collisional limit T(lam_ei=a)=268.2eV | tau_EM(T_kn1)=9.51e-04s | Kirchhoff minimax=6.61e-05s (@62.3eV, lam_ei/a=0.016)
+
+  [C] Model-dependent kinetic energy-confinement estimates (all Te; stated transport closures):
+    a=0.0500m (2.62GHz): Spitzer/FS est=1.43e-05s (@140eV) | ion-acoustic est=1.03e-03s (@1389eV)
+    a=0.1309m (1.00GHz): Spitzer/FS est=9.75e-06s (@67eV) | ion-acoustic est=2.75e-04s (@412eV)
+    a=0.2500m (0.52GHz): Spitzer/FS est=1.09e-05s (@50eV) | ion-acoustic est=1.14e-04s (@181eV)
+    a=0.5000m (0.26GHz): Spitzer/FS est=1.69e-05s (@43eV) | ion-acoustic est=7.64e-05s (@100eV)
+    a=1.0000m (0.13GHz): Spitzer/FS est=4.37e-05s (@49eV) | ion-acoustic est=1.53e-04s (@100eV)
+
+  [D] Relativistic MIP loss (Wu 4nc, 1cm shell): P_MIP=9.42e+08 W -> tau(800 J)=8.49e-07 s
+  [E] Regime III neutral effusion estimate (r_o=15cm): 1.97 GW (1 atm, 288K), 1.43 GW (Qinghai, 288K), 242.8 MW (Qinghai, 10000K)
+      N2 induced-dipole energy at E=1e8 V/m: 6.04e-06 eV (attractive) vs kB T_amb=0.0248 eV
+  [F] Exact spherical Poisson space-charge identity (m_e c^2/(2e) = 255.499 kV):
+    tau=1.64s, d= 1.0cm: ne=1.88e+19 m^-3, dPhi_sph=17.90 MV, E_max=3.67 GV/m (589 atm)
+    tau=1.64s, d= 5.0cm: ne=1.05e+18 m^-3, dPhi_sph=29.91 MV, E_max=1.36 GV/m (81 atm)
+    tau=1.64s, d=10.0cm: ne=3.07e+17 m^-3, dPhi_sph=41.96 MV, E_max=1.09 GV/m (52 atm)
+    tau=5.00s, d= 1.0cm: ne=2.12e+19 m^-3, dPhi_sph=20.15 MV, E_max=4.13 GV/m (747 atm)
+    tau=5.00s, d= 5.0cm: ne=1.17e+18 m^-3, dPhi_sph=33.11 MV, E_max=1.51 GV/m (100 atm)
+    tau=5.00s, d=10.0cm: ne=3.37e+17 m^-3, dPhi_sph=46.09 MV, E_max=1.20 GV/m (62 atm)
 
 ==============================================================================
-THEOREM 2: QINGHAI 2012 RADIATIVE, THERMOCHEMICAL & SAHA-BOLTZMANN INVERSION
+THEOREM 2: QINGHAI 2012 PHOTOMETRY, THERMOCHEMISTRY & BASELINE-AWARE LTE AUDIT
 ==============================================================================
   Qinghai (2630 m, 14.5 C, 82% RH): p = 73.47 kPa (0.725 atm), rho = 0.8838 kg/m^3
   Zenodo Fig 2 O I : n= 70, mean P=3.7401e+08 W/m^2 (pub 3.740e+08), <(P/sig)^1/4>=8751.6 K (An 2022: 8750 K)
@@ -39,6 +56,8 @@ THEOREM 2: QINGHAI 2012 RADIATIVE, THERMOCHEMICAL & SAHA-BOLTZMANN INVERSION
     O_I    ( 8750K): f_vis=0.3580, P_bol=11.73 kW, R_eff= 0.17 cm, eps_app=4.49e-07, naive(5m)=26.11 GW
     O_I_pk (11410K): f_vis=0.2771, P_bol=15.16 kW, R_eff= 0.11 cm, eps_app=2.01e-07, naive(5m)=75.48 GW
   Fig 1(a) peak O I 777 nm / visible(400-690 nm) ratio = 0.1059 -> P_OI(peak) = 445.0 W
+  Fig 1(a) troughs: Fe(547.2=203.8) flanked by 55.22 & 45.63 -> B_Fe,trough=50.86; Si(567.7=165.8) flanked by 45.63 & 55.56 -> B_Si,trough=50.27
+  Fig 1(a) 634.0/594.6 ratio: raw = 0.621 (135.6/218.5), trough-sub (~81 vs ~55) = 0.331; O I flanks = 0.0
   Exact NIST-JANAF stoichiometric Si combustion adiabatic flame temperatures:
     Si(s)+air_Qinghai   : T_ad =  2829.4 K (y_SiO2l=0.499, n_SiO=0.468)
     Si(s)+air_1atm      : T_ad =  2870.2 K (y_SiO2l=0.510, n_SiO=0.457)
@@ -46,40 +65,49 @@ THEOREM 2: QINGHAI 2012 RADIATIVE, THERMOCHEMICAL & SAHA-BOLTZMANN INVERSION
     Si(g,298K)+air_Q    : T_ad =  3044.0 K (y_SiO2l=0.000, n_SiO=0.953)
     Si(s)+O2_Qinghai    : T_ad =  3087.7 K (y_SiO2l=0.000, n_SiO=0.921)
     Si(s)+O2_1atm       : T_ad =  3139.9 K (y_SiO2l=0.000, n_SiO=0.918)
-  At chemical ceiling T=3150 K: OI/FeI=7.60e-09, NI/SiI=5.97e-09, P_OI(entire 5m sphere)=1.07e-03 W (deficit 4.16e+05x!)
-  Optically thin O I core radius for 445 W: 4.34 cm (8750 K) to 1.69 cm (11410 K)
-  Fig 1(b) empirical: r(OI,FeI)=+0.9610 (p=9.97e-18), r(OI,SiI)=+0.9557 (p=5.99e-17), SiI=1.273x, FeI=1.184x
+  At chemical ceiling T=3150 K: OI/FeI=7.60e-09, NI/SiI=5.97e-09, P_OI(entire 5m sphere)=1.07e-03 W (deficit 4.16e+05x)
+  Optically thin O I core radius for 445 W (B_OI=0): 1.69 cm (11410 K) to 4.34 cm (8750 K)
+  Fig 1(b) empirical: r(OI,FeI)=+0.9610 (p=9.97e-18), r(OI,SiI)=+0.9557 (p=5.99e-17)
+    3-frame peak / 6-frame trough means: Si 135.00+/-1.03 -> 162.33+/-1.45; Fe 177.33+/-0.98 -> 201.67+/-2.96
+  Static-baseline sensitivity sweep (LTE mantle ln(R_Si)/ln(R_Fe) >= 2.377, = 2.532 at 4450 K):
+    B=  0: Si=1.273 (3f: 1.202+/-0.014), Fe=1.184 (3f: 1.137+/-0.018), lnR_Si/lnR_Fe=1.43 (3f: 1.43) | @4450K dT= 62.0K -> Fe_pred=1.100
+    B= 45: Si=1.414 (3f: 1.304+/-0.022), Fe=1.248 (3f: 1.184+/-0.024), lnR_Si/lnR_Fe=1.56 (3f: 1.57) | @4450K dT= 89.0K -> Fe_pred=1.147
+    B= 50: Si=1.439 (3f: 1.322+/-0.023), Fe=1.258 (3f: 1.191+/-0.025), lnR_Si/lnR_Fe=1.59 (3f: 1.59) | @4450K dT= 93.6K -> Fe_pred=1.155
+    B= 55: Si=1.468 (3f: 1.342+/-0.025), Fe=1.269 (3f: 1.199+/-0.026), lnR_Si/lnR_Fe=1.61 (3f: 1.62) | @4450K dT= 98.6K -> Fe_pred=1.164
+    B= 60: Si=1.500 (3f: 1.364+/-0.027), Fe=1.281 (3f: 1.207+/-0.027), lnR_Si/lnR_Fe=1.64 (3f: 1.65) | @4450K dT=104.2K -> Fe_pred=1.174
+    B= 70: Si=1.581 (3f: 1.421+/-0.032), Fe=1.308 (3f: 1.227+/-0.030), lnR_Si/lnR_Fe=1.71 (3f: 1.72) | @4450K dT=117.7K -> Fe_pred=1.198
+    B= 80: Si=1.692 (3f: 1.497+/-0.039), Fe=1.340 (3f: 1.250+/-0.033), lnR_Si/lnR_Fe=1.80 (3f: 1.81) | @4450K dT=135.2K -> Fe_pred=1.231
+    B= 90: Si=1.857 (3f: 1.607+/-0.049), Fe=1.381 (3f: 1.279+/-0.037), lnR_Si/lnR_Fe=1.92 (3f: 1.93) | @4450K dT=159.1K -> Fe_pred=1.277
+    B=100: Si=2.125 (3f: 1.781+/-0.067), Fe=1.432 (3f: 1.315+/-0.042), lnR_Si/lnR_Fe=2.10 (3f: 2.11) | @4450K dT=193.7K -> Fe_pred=1.347
+  Pulsing-continuum check (B=50->70, dB=+20): R_Si(3f)=1.086, R_Fe(3f)=1.034, lnR_Si/lnR_Fe=2.473 (vs LTE 2.532 -> mantle dT underdetermined!)
   Fe I 544.6 nm Saha Normtemperatur at 73.5 kPa: T_norm = 6200 K
-  Exhaustive single-zone LTE exclusion (OI ratio >= 29x, Fe I in-phase >= 1.0x):
-    x_soil=1.0e-05: min possible Si I 568.4 nm modulation = 4.26x (observed 1.27x)
-    x_soil=1.0e-04: min possible Si I 568.4 nm modulation = 4.52x (observed 1.27x)
-    x_soil=1.0e-03: min possible Si I 568.4 nm modulation = 6.61x (observed 1.27x)
-    x_soil=1.0e-02: min possible Si I 568.4 nm modulation = 6.66x (observed 1.27x)
-    x_soil=5.0e-02: min possible Si I 568.4 nm modulation = 6.59x (observed 1.27x)
-    x_soil=2.0e-01: min possible Si I 568.4 nm modulation = 6.61x (observed 1.27x)
-    Single-zone at T_max=8750 K (T_min=6862 K): Fe I ratio = 0.182x (ANTI-PHASE!), Si II/Si I = 4.17
-    Single-zone at T_max=11400 K (T_min=8386 K): Fe I ratio = 0.351x (ANTI-PHASE!), Si II/Si I = 36.80
-  Two-zone mantle (4450 +/- 40 K): SiI=1.365x (obs 1.273x), FeI=1.131x (obs 1.184x), SiII/SiI=1.22e-05
+  Conditional single-zone LTE feasibility bound (arbitrary independent 0 <= B_min <= B_max):
+    Static-baseline (r_Fe>=1, R_OI>=29x): min LTE r_Si=4.26x -> needs B_Si >= 121.0 (mm) / 126.6 (3f)
+    General monotone B (R_OI>=29x, 3f nominal):     min peak B_max >= 116.4 [T=8285->11200K, SiII/SiI=33.7]
+    General monotone B (R_OI>=29x, 3f +2sig adv):   min peak B_max >= 110.6 [T=8247->11125K, SiII/SiI=32.3]
+    General monotone B (R_OI>=29x, min/max):        min peak B_max >= 111.5 [T=6860->8750K, SiII/SiI=7.5]
+    Adding Fig 1(a) SiII/SiI<=1.0 (3f / min-max):   min peak B_max >= 122.5 / 115.6
+    Relaxed R_OI>=15x (3f / min-max):               min peak B_max >= 107.1 / 102.0
 
 ==============================================================================
-THEOREM 3: MAXWELL QUASISTATIC 50 Hz COUPLING BOUND & PHASE-COHERENCE TEST
+THEOREM 3: MAXWELL QUASISTATIC 50 Hz COUPLING, VECTOR 1f/2f & PHASE COHERENCE
 ==============================================================================
-  35 kV line at d=20 m: 3-phase E_pk = 79.0 V/m; single-wire 35 kV upper bound = 230.2 V/m
+  35 kV line at d=20 m: z=2m E_pk=79.0 V/m (|Ex|=17.2, |Ez|=77.1, tilt=12.6 deg); z=10m E_pk=69.3 V/m (tilt=63.7 deg); single-wire 35 kV bound=230.2 V/m
+  Vector 1f/2f gating (E_DC=10 kV/m): vertical E_DC -> A1f/A2f=494.2 (z=2m), 256.0 (z=10m); strictly orthogonal E_DC -> A1f=1.08e-08 (ZERO 50 Hz!), A2f/E_DC^2=3.12e-05
   Observed 99.4 Hz optical modulation (Fig 1b + Wang 2018): Tot ratio=2.260x -> Delta_P_vis = 2342 W
   R=0.25m: P_cap_max(100V/m)=4.10e-06 W (plasma 100 S/m: 6.84e-16 W), P_cap_max(400V/m)=6.55e-05 W | P_ind_max(3ph 200A)=1.81e-06 W, P_ind_max(1wire 1kA)=8.72e-04 W
   R=2.50m: P_cap_max(100V/m)=4.10e-03 W (plasma 100 S/m: 6.84e-13 W), P_cap_max(400V/m)=6.55e-02 W | P_ind_max(3ph 200A)=1.81e-03 W, P_ind_max(1wire 1kA)=8.72e-01 W
-  Galvanic 35 kV line current (V_ph=20.21 kV rms): 15 kW -> 0.74 A; 90 kW -> 4.45 A
   Wu drift refutation: tau_att(O2) = 21.4 ns << 5 ms; x_ion = 0.080 mm; shielded dx(nc) = 1.34 um
   Fig 2.opj phase-coherence (N=9 centroids): T = 10.0533 +/- 0.0387 ms (f = 99.470 +/- 0.383 Hz)
     RMS phase resid = 0.2642 ms (< 1 frame 0.333 ms), std(dt) = 0.4189 ms, lag-1 r1 = -0.473, odd/even P_OI = 1.22
-    MC renewal null P(r1 <= -0.473) = 0.177 (suggestive, not alone conclusive at N=9)
+    MC renewal null P(r1 <= -0.473) = 0.177 (cannot reject free-running internal oscillator on N=9 alone)
 
 ==============================================================================
 SYNTHESIS: QINGHAI MOVING-SPHERE O2 SUPPLY, BUOYANCY & THERMAL COOLING
 ==============================================================================
-  R=0.05m (U=8.6 m/s, 73.5 kPa): Sh=114.8, P_O2= 5.61 kW, v_buoy=1.58 m/s, m_neutral=  0.4 g
-  R=0.15m (U=8.6 m/s, 73.5 kPa): Sh=197.4, P_O2=28.94 kW, v_buoy=2.73 m/s, m_neutral= 11.2 g
-  R=0.25m (U=8.6 m/s, 73.5 kPa): Sh=254.3, P_O2=62.12 kW, v_buoy=3.53 m/s, m_neutral= 51.7 g
-  Unpowered 8750 K air enthalpy u=613.4 kJ/m^3 -> tau_rad <= 20.5 ms (R=5cm), 0.55 s (R=15cm, ignoring convection & line excess)
+  R=0.05m (U=8.6 m/s, 73.5 kPa): Sh=114.8, P_O2= 5.61 kW, v_buoy=1.58 m/s, m_neutral=  0.4 g, FR 3pV=0.12 kJ
+  R=0.15m (U=8.6 m/s, 73.5 kPa): Sh=197.4, P_O2=28.94 kW, v_buoy=2.73 m/s, m_neutral= 11.2 g, FR 3pV=3.12 kJ
+  R=0.25m (U=8.6 m/s, 73.5 kPa): Sh=254.3, P_O2=62.12 kW, v_buoy=3.53 m/s, m_neutral= 51.7 g, FR 3pV=14.43 kJ
+  Unpowered 8750 K air enthalpy u=613.4 kJ/m^3 -> tau_rad <= 20.5 ms (R=5cm), 0.55 s (R=15cm, before convection)
 
-ALL PC-000752 THEOREMS AND QUANTITATIVE CHECKS PASSED.
+ALL PC-000752 REVISED THEOREMS AND QUANTITATIVE CHECKS PASSED.

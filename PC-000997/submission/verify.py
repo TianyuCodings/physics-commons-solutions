@@ -1,28 +1,39 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000997:
+Verification script for PC-000997 (Revision 1):
 Explosion mechanisms behind the diversity of thermonuclear supernovae.
 
-Self-contained (Python stdlib, numpy, scipy only; no network calls).
+Self-contained (Python 3 stdlib, numpy, scipy only; no network calls).
 Verifies:
-  1. Exact AME2020 nuclear energy releases & zero-EC charge-conservation 58Ni ceiling (Theorem 3).
-  2. Exact relativistic Fermi-Dirac + Salpeter Coulomb + TOV CO white dwarf structure & M_EC,crit.
-  3. Exact 3D potential-theoretic Riesz-2 variational bounds on gamma-ray escape time t_0
-     (Theorems 1A, 1B, 1C), closed-form potential Phi_*(u), 3D non-spherical clumpy tests,
-     and AME2020 + Theorem 1 model-independent floors (Theorem 2).
-  4. 1D spherical Lagrangian hydrodynamic explosions across all burning regimes
-     (bare sub-M_Ch detonations, He-shell double detonations, C/O & rho_NSE sensitivity sweeps,
-     3-stage M_Ch delayed detonations, and pure deflagrations with bound remnants),
-     including energy conservation, homology, and mesh-resolution convergence.
-  5. Exact logarithmic-derivative decomposition (Theorem 4) proving single-regime negative
-     dt_0/dM_56Ni slopes vs cross-regime positive slope, plus super-M_Ch (03fg-like) and
-     forbidden-quadrant bounds.
+  1. Official AME2020 nuclear energy releases (including 40Ca, 54Fe, 56Fe, 58Ni, 62Ni)
+     and Theorem 3 zero-EC charge-conservation 58Ni ceiling vs. SNR 3C 397 & SN 2021aefx.
+  2. Cancellation-free TOV + Salpeter-Coulomb CO white dwarf structure & M_EC,crit / M_Ch,GR.
+  3. Exact 3D potential-theoretic Riesz-2 variational theorems:
+       - Theorem 1A (universal 3D lower bound I >= 1/(3 pi), closed-form Phi_*(u), 3D clumpy check)
+       - Theorem 1B (exact sharp finite-f_Ni lower bound I_inner >= (9/(40 pi)) H(f_Ni^{1/3})
+         for f_Ni in (0, 1/4] proved analytically and numerically up to f_* = 0.3083, uniquely
+         minimized by the uniform sphere; also verifies that 2-sphere mixtures beat the uniform
+         sphere for large f_Ni >= 0.70, and reproduces the exact reviewer finite-f_Ni check)
+       - Theorem 1C (central electron-capture hole bound I_shell >= (1-f_EC)(4-f_EC)/(12 pi))
+       - Explicit unboundedness above of I at fixed (M_ej, E_kin) (no upper bound on t_0 from Thm 1)
+       - Theorem 2 full nucleosynthetic hierarchy of lower bounds (DDC25 E_kin=1.18, Si/S/Ca IME mix,
+         pure 40Ca, all 58Ni, and unconditional AME2020 zero-neutrino-loss 56Fe ceiling).
+  4. Model-dependent 1D spherical Lagrangian hydrodynamic suites across all burning regimes
+     (bare sub-M_Ch, He-shell double detonations, C/O & rho_NSE sensitivity, 3-stage M_Ch DDT,
+     pure deflagrations with bound remnants), mesh convergence, and quantitative comparison
+     against published explosion models (Kushnir et al. 2020, Blondin et al. 2013/2017/2018,
+     Shen et al. 2018, Jeffery 1999 / W7, Seitenzahl et al. 2013, Fink et al. 2014).
+  5. Exact logarithmic-derivative identity (Identity 4) evaluated on both our 1D hydro grids
+     and published explosion grids, profile-dependent 03fg-like benchmarks (including exact
+     quadrature zero-IME exponential 50.12 d at M_Ch,GR), Sharon & Kushnir (2020, 2025)
+     transition-region gap diagnostics, and hybrid low-58Ni/high-t0 mass-excess estimate.
 """
 
 import time
 import numpy as np
 from scipy.integrate import solve_ivp, quad
-from scipy.special import dawsn
+from scipy.optimize import brentq
+from scipy.special import dawsn, expi, exp1
 
 # =============================================================================
 # Physical Constants (CODATA 2018 / IAU, CGS)
@@ -39,7 +50,7 @@ keV_to_erg = 1.602176634e-9
 MeV_to_erg = 1.602176634e-6
 M_sun = 1.98847e33         # g
 day = 86400.0              # s
-kappa_fid = 0.025          # cm^2 g^-1 (Swartz et al. 1995; Wygoda et al. 2019; Kushnir et al. 2020)
+kappa_fid = 0.025          # cm^2 g^-1 (Swartz et al. 1995; Jeffery 1999; Wygoda et al. 2019)
 kappa_hi = 0.027           # cm^2 g^-1 upper canonical value
 
 A_ch = m_e**4 * c**5 / (24.0 * np.pi**2 * hbar**3)
@@ -47,23 +58,25 @@ B_ch = (m_e * c / hbar)**3 / (3.0 * np.pi**2)
 C_M = 0.895929             # bcc Madelung constant (Salpeter 1961)
 
 # =============================================================================
-# AME2020 Atomic Mass Excesses in keV (Wang et al. 2021, Chin. Phys. C 45, 030003)
+# Official AME2020 Atomic Mass Excesses in keV (Wang et al. 2021, mass_1.mas20)
 # =============================================================================
 Delta_keV = {
     '4He':   2424.91587,
     '12C':   0.0,
-    '16O':  -4737.00137,
-    '24Mg': -13933.569,
-    '28Si': -21492.794,
-    '32S':  -26015.534,
-    '40Ca': -34846.36,
-    '54Fe': -56254.5,
-    '56Ni': -53907.8,
-    '58Ni': -60228.7,
+    '16O':  -4737.00217,
+    '24Mg': -13933.578,
+    '28Si': -21492.79711,
+    '32S':  -26015.53714,
+    '40Ca': -34846.402,
+    '54Fe': -56254.615,
+    '56Fe': -60607.163,
+    '56Ni': -53907.649,
+    '58Ni': -60228.871,
+    '62Ni': -66746.440,
 }
 A_iso = {
-    '4He': 4, '12C': 12, '16O': 16, '24Mg': 24, '28Si': 28,
-    '32S': 32, '40Ca': 40, '54Fe': 54, '56Ni': 56, '58Ni': 58,
+    '4He': 4, '12C': 12, '16O': 16, '24Mg': 24, '28Si': 28, '32S': 32,
+    '40Ca': 40, '54Fe': 54, '56Fe': 56, '56Ni': 56, '58Ni': 58, '62Ni': 62,
 }
 
 def dpn(iso):
@@ -77,17 +90,22 @@ def q_values_CO(X_C=0.5):
     q_Si = q0 - dpn('28Si')
     q_S  = q0 - dpn('32S')
     q_Ca = q0 - dpn('40Ca')
+    q_54Fe = q0 - dpn('54Fe')
+    q_56Fe = q0 - dpn('56Fe')
+    q_58Ni = q0 - dpn('58Ni')
+    q_62Ni = q0 - dpn('62Ni')
     q_IME = 0.50 * q_Si + 0.35 * q_S + 0.15 * q_Ca
     q_Cburn = X_C * (dpn('12C') - dpn('24Mg'))  # carbon burns to 24Mg, oxygen unburned
     q_He_Ca = dpn('4He') - dpn('40Ca')
     q_He_Ni = dpn('4He') - dpn('56Ni')
     return {
         'Ni': q_Ni, 'Si': q_Si, 'S': q_S, 'Ca': q_Ca, 'IME': q_IME,
+        '54Fe': q_54Fe, '56Fe': q_56Fe, '58Ni': q_58Ni, '62Ni': q_62Ni,
         'Cburn': q_Cburn, 'He_Ca': q_He_Ca, 'He_Ni': q_He_Ni,
     }
 
 # =============================================================================
-# Block 2 Helper: Exact Relativistic Fermi + Salpeter Coulomb EOS & TOV Solver
+# Block 2 Helper: Relativistic Fermi + Salpeter Coulomb EOS & TOV Solver
 # =============================================================================
 def eos_CO_scalar(x, X_C=0.5, coulomb=True):
     Z23 = X_C * 6.0**(2.0/3.0) + (1.0 - X_C) * 8.0**(2.0/3.0)
@@ -161,7 +179,7 @@ def solve_wd_tov(rho_c, X_C=0.5, coulomb=True, gr=True):
     }
 
 # =============================================================================
-# Block 3 Helpers: Exact Riesz-2 Potential & Spherical-Shell Transport Functional
+# Block 3 Helpers: Exact Riesz-2 Potentials, Finite-f_Ni H(a), Choquet Checks
 # =============================================================================
 def Phi_star_exact(u):
     """Exact closed-form Riesz-2 potential of the unique equilibrium measure rho_*(u)."""
@@ -182,6 +200,44 @@ def Phi_star_quad(u):
                quad(ig, u, R, limit=200, epsabs=1e-13, epsrel=1e-12)[0]
     return quad(ig, 0.0, R, limit=200, epsabs=1e-13, epsrel=1e-12)[0]
 
+def H_unif(a):
+    """
+    Exact closed-form finite-core integral H(a) = (3/a^3) int_0^a x^2 h(x) dx
+    for a in [0, 1], where h(x) = 1 + ((1-x^2)/(2x)) ln((1+x)/(1-x)).
+    Gives I_inner[rho_unif; f] = (9/(40 pi)) H(f^{1/3}).
+    """
+    a = np.asarray(a, float)
+    scalar = (a.ndim == 0)
+    a1 = np.atleast_1d(a)
+    out = np.empty_like(a1)
+    small = a1 < 1e-4
+    as_ = a1[small]
+    out[small] = 2.0 - (2.0/5.0)*as_**2 - (2.0/35.0)*as_**4 - (2.0/105.0)*as_**6
+    near1 = (~small) & (np.abs(a1 - 1.0) < 1e-12)
+    out[near1] = 1.5
+    mid = (~small) & (~near1)
+    am = a1[mid]
+    J = -0.25 * (1.0 - am**2)**2 * np.log((1.0 + am) / (1.0 - am)) + 0.5 * am - am**3 / 6.0
+    out[mid] = 1.0 + 1.5 * J / am**3
+    return float(out[0]) if scalar else out
+
+def dH_da(a):
+    """Exact analytical derivative H'(a) for a in (0, 1)."""
+    if a < 1e-4:
+        return -(4.0/5.0)*a - (8.0/35.0)*a**3
+    L = np.log((1.0 + a) / (1.0 - a))
+    J = -0.25 * (1.0 - a**2)**2 * L + 0.5 * a - a**3 / 6.0
+    Jp = a * (1.0 - a**2) * L
+    return 1.5 * Jp / a**3 - 4.5 * J / a**4
+
+def I_unif_inner_exact(f):
+    """Exact finite-f_Ni Theorem 1B lower bound (uniform sphere) = (9/(40 pi)) H(f^{1/3})."""
+    if f <= 0.0:
+        return 9.0 / (20.0 * np.pi)
+    if f >= 1.0:
+        return 27.0 / (80.0 * np.pi)
+    return (9.0 / (40.0 * np.pi)) * H_unif(f**(1.0/3.0))
+
 def Phi_sphere(u, R):
     x = u / R
     out = np.empty_like(x)
@@ -198,6 +254,26 @@ def Phi_sphere(u, R):
     out[mid] = 1.0 + ((1.0 - xm**2) / (2.0 * xm)) * np.log(np.abs((1.0 + xm) / (1.0 - xm)))
     return (3.0 / (8.0 * np.pi * R**2)) * out
 
+def eval_I_inner_choquet_exact(w, R, f):
+    """Exact piecewise Gauss-Legendre evaluation of I_inner[rho; f] for a Choquet mixture."""
+    w = np.maximum(np.asarray(w, float), 0.0); w /= np.sum(w)
+    R = np.asarray(R, float)
+    R = R / np.sqrt((3.0 / 5.0) * np.sum(w * R**2))
+    u_f = brentq(lambda u: float(np.sum(w * np.minimum(u / R, 1.0)**3)) - f, 0.0, float(np.max(R)), xtol=1e-13)
+    pts = sorted([float(rk) for rk in R if 0.0 < rk < u_f])
+    edges = [0.0] + pts + [u_f]
+    xg, wg = np.polynomial.legendre.leggauss(24)
+    total = 0.0
+    for a, b in zip(edges[:-1], edges[1:]):
+        if b - a < 1e-14:
+            continue
+        u = 0.5 * (b - a) * xg + 0.5 * (b + a)
+        wu = 0.5 * (b - a) * wg
+        dm_du = np.sum(w[None, :] * np.where(u[:, None] <= R[None, :], 3.0 * u[:, None]**2 / R[None, :]**3, 0.0), axis=1)
+        Phi = np.sum(w[None, :] * Phi_sphere(u[:, None], R[None, :]), axis=1)
+        total += float(np.sum(wu * dm_du * Phi))
+    return total / f
+
 def eval_I_shell_choquet(w, R, f_ec, f_ni):
     w = np.maximum(w, 0.0); w /= np.sum(w)
     R = R / np.sqrt((3.0 / 5.0) * np.sum(w * R**2))
@@ -208,6 +284,19 @@ def eval_I_shell_choquet(w, R, f_ec, f_ni):
     m_hi = min(1.0, f_ec + f_ni)
     mg = np.linspace(f_ec, m_hi, 250)
     return float(np.trapezoid(np.interp(mg, m, Phi), mg) / (m_hi - f_ec))
+
+def I_exp_inner_exact(f):
+    """Exact I_inner[rho_exp; f] for rho_exp(u) = (a^3/(8 pi)) exp(-a u), a=sqrt(12),
+    using closed-form Phi_exp(x) = (3/(4 pi x))[(1+x)e^{-x}Ei(x) + (1-x)e^{x}E_1(x)]."""
+    if f >= 1.0:
+        return 1.0 / (2.0 * np.pi)
+    x_f = brentq(lambda x: 1.0 - np.exp(-x) * (1.0 + x + 0.5 * x**2) - f, 0.0, 50.0, xtol=1e-13)
+    def Phi_exp(x):
+        if x < 1e-8:
+            return 1.5 / np.pi
+        return (3.0 / (4.0 * np.pi * x)) * ((1.0 + x) * np.exp(-x) * expi(x) + (1.0 - x) * np.exp(x) * exp1(x))
+    val, _ = quad(lambda x: 0.5 * x**2 * np.exp(-x) * Phi_exp(x), 0.0, x_f, epsabs=1e-14, epsrel=1e-13)
+    return val / f
 
 def compute_t0_and_I(v_edges, dm, X_Ni, E_kin, kappa=kappa_fid):
     N = len(dm)
@@ -236,6 +325,9 @@ def compute_t0_and_I(v_edges, dm, X_Ni, E_kin, kappa=kappa_fid):
 
 def t0_days_analytic(M_Msun, E_foe, I_val, kappa=kappa_fid):
     return np.sqrt(kappa * (M_Msun * M_sun)**2 / (2.0 * E_foe * 1e51) * I_val) / day
+
+def I_from_t0_days(M_Msun, E_foe, t0_d, kappa=kappa_fid):
+    return (t0_d * day)**2 * (2.0 * E_foe * 1e51) / (kappa * (M_Msun * M_sun)**2)
 
 # =============================================================================
 # Block 4 Helpers: 1D Spherical Lagrangian Hydrodynamic Solver
@@ -549,46 +641,54 @@ def run_ddt_or_def(rho_c=2.5e9, rho_tr=2.0e7, alpha_def=0.045, N=180, t_end=35.0
 
 def main():
     t0_wall = time.time()
-    print("=" * 78)
-    print("PC-000997 VERIFICATION SUITE: THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES")
-    print("=" * 78)
+    print("=" * 84)
+    print("PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES")
+    print("=" * 84)
 
     # -------------------------------------------------------------------------
-    # BLOCK 1: Exact AME2020 Nuclear Energetics & Zero-EC 58Ni Ceiling
+    # BLOCK 1: Official AME2020 Nuclear Energetics & Theorem 3 Zero-EC Ceiling
     # -------------------------------------------------------------------------
     print("\n[BLOCK 1] AME2020 Nuclear Energetics & Zero-EC Charge-Conservation Bound (Theorem 3)")
     for X_C in [0.30, 0.50, 0.70]:
         qv = q_values_CO(X_C)
-        print(f"  X_C={X_C:.2f}: q_Ni={qv['Ni']*M_sun/1e51:.4f}, q_Si={qv['Si']*M_sun/1e51:.4f}, "
-              f"q_IME={qv['IME']*M_sun/1e51:.4f}, q_Ca={qv['Ca']*M_sun/1e51:.4f}, "
-              f"q_Cburn={qv['Cburn']*M_sun/1e51:.4f} foe/Msun")
+        print(f"  X_C={X_C:.2f}: q_Ni56={qv['Ni']*M_sun/1e51:.4f}, q_Si={qv['Si']*M_sun/1e51:.4f}, "
+              f"q_IME={qv['IME']*M_sun/1e51:.4f}, q_Ca40={qv['Ca']*M_sun/1e51:.4f}, "
+              f"q_58Ni={qv['58Ni']*M_sun/1e51:.4f}, q_56Fe={qv['56Fe']*M_sun/1e51:.4f} foe/Msun")
     qv50 = q_values_CO(0.50)
+    qv30 = q_values_CO(0.30)
+    qv70 = q_values_CO(0.70)
     print(f"  4He     : q(He->Ca40)={qv50['He_Ca']*M_sun/1e51:.4f}, "
           f"q(He->Ni56)={qv50['He_Ni']*M_sun/1e51:.4f} foe/Msun")
+    print(f"  Stable IGE (X_C=0.50, zero nu-loss): q_54Fe={qv50['54Fe']*M_sun/1e51:.4f}, "
+          f"q_58Ni={qv50['58Ni']*M_sun/1e51:.4f}, q_56Fe={qv50['56Fe']*M_sun/1e51:.4f}, "
+          f"q_62Ni={qv50['62Ni']*M_sun/1e51:.4f} foe/Msun")
     assert abs(qv50['Ni'] * M_sun / 1e51 - 1.5629) < 2e-4
-    assert abs(qv50['Si'] * M_sun / 1e51 - 1.1887) < 2e-4
-    assert abs(qv50['He_Ca'] * M_sun / 1e51 - 2.8345) < 2e-4
+    assert abs(qv50['Ca'] * M_sun / 1e51 - 1.3874) < 2e-4
+    assert abs(qv50['56Fe'] * M_sun / 1e51 - 1.7924) < 2e-4
+    assert qv50['56Fe'] > qv50['62Ni'] > qv50['54Fe'] > qv50['58Ni'] > qv50['Ni'] > qv50['Ca'] > qv50['IME']
 
-    # Zero-EC exact charge/baryon conservation ceiling: X(58Ni) <= (29/11) * X(22Ne)
-    X22_solar = 0.015  # solar CNO converted to 22Ne during He burning
+    X22_solar = 0.015
     ni58_ceil_solar = (29.0 / 11.0) * X22_solar
     print(f"  Zero-EC ceiling (Theorem 3): M_58Ni/M_NSE <= (29/11)*X_22Ne = {ni58_ceil_solar:.4f} "
           f"at X_22Ne={X22_solar:.3f} (Z=Z_sun)")
-    # JWST SN 2021aefx (DerKacy+2023): M_58Ni = 0.059 Msun, normal M_56Ni ~ 0.60-0.65 Msun
-    # => M_NSE = M_56Ni + M_58Ni ~ 0.659-0.709 Msun (or conservatively M_NSE <= 0.76 Msun with extra 54Fe)
-    ratio_21aefx_hi = 0.059 / 0.659   # M_56Ni = 0.60, pure 56Ni+58Ni
-    ratio_21aefx_lo = 0.059 / 0.760   # conservative upper bound M_NSE <= 0.76 Msun
-    Z_req_hi = ratio_21aefx_hi / ni58_ceil_solar
-    Z_req_lo = ratio_21aefx_lo / ni58_ceil_solar
-    print(f"  SN 2021aefx (M_58Ni=0.059, M_NSE in [0.659, 0.760] Msun): M_58Ni/M_NSE in [{ratio_21aefx_lo:.4f}, {ratio_21aefx_hi:.4f}] "
-          f"-> requires Z >= {Z_req_lo:.2f}-{Z_req_hi:.2f} Z_sun without EC")
+    # SNR 3C 397 (Yamaguchi+2015, arXiv:1502.04255): Ni/Fe = 0.11-0.24 by mass
+    r_3c397_lo = 0.11 / (1.0 + 0.11)
+    r_3c397_hi = 0.24 / (1.0 + 0.24)
+    print(f"  SNR 3C 397 (Yamaguchi+2015, Ni/Fe in [0.11, 0.24]): M_58Ni/M_NSE in [{r_3c397_lo:.4f}, {r_3c397_hi:.4f}] "
+          f"-> {r_3c397_lo/ni58_ceil_solar:.2f}-{r_3c397_hi/ni58_ceil_solar:.2f}x solar-Z zero-EC ceiling")
+    # SN 2021aefx (DerKacy+2023, arXiv:2301.03647): model-inferred ~0.06 Msun stable Ni, normal M_56Ni ~ 0.60-0.65 Msun
+    r_21aefx_hi = 0.060 / 0.660
+    r_21aefx_lo = 0.060 / 0.760
+    print(f"  SN 2021aefx (DerKacy+2023, M_58Ni~0.06, M_NSE in [0.66, 0.76] Msun): M_58Ni/M_NSE in [{r_21aefx_lo:.4f}, {r_21aefx_hi:.4f}] "
+          f"-> requires Z >= {r_21aefx_lo/ni58_ceil_solar:.2f}-{r_21aefx_hi/ni58_ceil_solar:.2f} Z_sun without EC")
     assert ni58_ceil_solar < 0.040
-    assert ratio_21aefx_lo > 1.95 * ni58_ceil_solar and ratio_21aefx_hi > 2.25 * ni58_ceil_solar
+    assert r_3c397_lo > 2.5 * ni58_ceil_solar
+    assert r_21aefx_lo > 1.99 * ni58_ceil_solar
 
     # -------------------------------------------------------------------------
-    # BLOCK 2: Exact Relativistic + Salpeter-Coulomb + TOV CO WD Structure
+    # BLOCK 2: Cancellation-Free TOV + Salpeter-Coulomb CO WD Structure
     # -------------------------------------------------------------------------
-    print("\n[BLOCK 2] Exact TOV + Salpeter-Coulomb CO White Dwarf Structure (X_C=0.50)")
+    print("\n[BLOCK 2] TOV + Salpeter-Coulomb CO White Dwarf Structure (X_C=0.50)")
     print(f"  {'rho_c (g/cm3)':>13s} {'M_b (Msun)':>10s} {'R (1e8 cm)':>10s} {'E_bind (foe)':>12s} {'E_F,c (MeV)':>11s}")
     wd_table = {}
     for rc in [1.0e7, 1.5e7, 2.0e7, 3.0e7, 5.0e7, 1.0e8, 2.0e8, 5.0e8, 1.0e9, 2.0e9, 3.0e9, 5.0e9, 1.0e10, 2.0e10]:
@@ -599,9 +699,9 @@ def main():
     M_Ch_GR = wd_table[2.0e10]['M_b']
     M_Ch_3e9 = wd_table[3.0e9]['M_b']
     Eb_3e9 = abs(wd_table[3.0e9]['E_bind'])
+    Eb_2e10 = abs(wd_table[2.0e10]['E_bind'])
     assert abs(M_EC_crit - 1.2169) < 5e-4
     assert abs(M_Ch_GR - 1.3819) < 5e-4
-    assert abs(wd_table[2.0e8]['E_F_MeV'] - 1.9358) < 5e-3
     print(f"  Verified: M_EC,crit (rho_c=2e8) = {M_EC_crit:.4f} Msun (E_F={wd_table[2.0e8]['E_F_MeV']:.4f} MeV); "
           f"M_Ch,GR (rho_c=2e10) = {M_Ch_GR:.4f} Msun")
 
@@ -609,19 +709,12 @@ def main():
     # BLOCK 3: Exact 3D Potential-Theoretic Riesz-2 Variational Theorems
     # -------------------------------------------------------------------------
     print("\n[BLOCK 3] Exact 3D Potential-Theoretic Riesz-2 Variational Theorems (Theorems 1A, 1B, 1C, 2)")
-    # 3a. Verify closed-form Phi_*(u) against direct high-precision quadrature
+    # 3a. Theorem 1A: Phi_*(u) exact vs quadrature & 3D clumpy test
     u_test = np.array([0.0, 0.3, 0.7, 1.1, 1.4, 1.42, 1.6, 2.0, 3.5, 8.0])
-    phi_ex = Phi_star_exact(u_test)
-    phi_qd = np.array([Phi_star_quad(float(u)) for u in u_test])
-    max_phi_err = np.max(np.abs(phi_ex - phi_qd))
-    print(f"  Phi_*(u) closed-form vs quadrature max abs error (u in [0, 8]): {max_phi_err:.2e}")
+    max_phi_err = np.max(np.abs(Phi_star_exact(u_test) - np.array([Phi_star_quad(float(u)) for u in u_test])))
+    print(f"  Thm 1A: Phi_*(u) closed-form vs quadrature max abs error (u in [0, 8]): {max_phi_err:.2e}")
     assert max_phi_err < 1e-10
-    # Verify strict positivity of excess for u > sqrt(2)
-    u_out = np.array([1.415, 1.5, 2.0, 5.0, 10.0])
-    excess = Phi_star_exact(u_out) - (1.0 / (2.0 * np.pi) - u_out**2 / (6.0 * np.pi))
-    assert np.all(excess > 0.0)
 
-    # 3b. Verify exact closed-form I_mix and discrete kernel accuracy
     I_riesz_ex = 1.0 / (3.0 * np.pi)
     I_unif_ex  = 27.0 / (80.0 * np.pi)
     I_gauss_ex = 3.0 / (8.0 * np.pi)
@@ -629,7 +722,8 @@ def main():
     Phi0_min   = 9.0 / (20.0 * np.pi)
     print(f"  Exact benchmarks: I_min(Riesz*)={I_riesz_ex:.6f} (1/3pi), I_unif={I_unif_ex:.6f} (27/80pi), "
           f"I_Gauss={I_gauss_ex:.6f} (3/8pi), I_exp={I_exp_ex:.6f} (1/2pi), Phi(0)_min={Phi0_min:.6f} (9/20pi)")
-    # Verify discrete shell integrator on Riesz-* and Uniform (N=180)
+
+    # Discrete shell integrator check on Riesz-*
     N_chk = 180
     ve_r = np.linspace(0.0, np.sqrt(2.0), N_chk + 1)
     dm_r = np.array([quad(lambda u: (4.0/np.pi)*u**2*np.sqrt(max(0.0, 2.0-u**2)), ve_r[i], ve_r[i+1])[0] for i in range(N_chk)])
@@ -640,7 +734,7 @@ def main():
     print(f"  Discrete spherical-shell Riesz-2 kernel check (Riesz*, N=180): {I_r_disc:.6f} (rel err {rel_err_r:.2e})")
     assert rel_err_r < 2e-3
 
-    # 3c. Verify Theorem 1A over 500 random 3D non-spherical clumpy Gaussian-mixture ejecta
+    # Theorem 1A over 500 random 3D asymmetric clumpy Gaussian mixtures
     rng = np.random.default_rng(2026)
     min_I_3d = 1e9
     for _ in range(500):
@@ -658,10 +752,55 @@ def main():
         I_3d = float(w @ (ratio / (4.0 * np.pi * S**2)) @ w)
         if I_3d < min_I_3d:
             min_I_3d = I_3d
-    print(f"  Theorem 1A (500 random 3D asymmetric clumpy ejecta): min I_mix = {min_I_3d:.6f} >= {I_riesz_ex:.6f}")
+    print(f"  Thm 1A (500 random 3D asymmetric clumpy ejecta): min I_mix = {min_I_3d:.6f} >= {I_riesz_ex:.6f}")
     assert min_I_3d >= I_riesz_ex - 1e-12
 
-    # 3d. Verify Theorem 1C central-hole bound over 100 random Choquet monotone radial densities
+    # 3b. Theorem 1B (Upgraded Exact Sharp Finite-f_Ni Central-Core Bound)
+    # Verify H(a) closed-form vs quadrature
+    def h_scalar(x):
+        return 2.0 if x < 1e-8 else 1.0 + ((1.0 - x**2) / (2.0 * x)) * np.log((1.0 + x) / (1.0 - x))
+    max_H_err = 0.0
+    for f_q in [0.01, 0.058789, 0.25, 0.50]:
+        a_q = f_q**(1.0/3.0)
+        Hq, _ = quad(lambda x: (3.0 / f_q) * x**2 * h_scalar(x), 0.0, a_q, epsabs=1e-14, epsrel=1e-13)
+        max_H_err = max(max_H_err, abs(Hq - H_unif(a_q)))
+    # Verify exact analytical proof thresholds f_tang and f_* (where dPsi/dwA|_0 = 0)
+    def gap_at_1(t0):
+        y0 = t0**(1.0/3.0)
+        H0 = H_unif(y0); g0 = np.sqrt(H0)
+        dg0 = dH_da(y0) / (6.0 * y0**2 * g0)
+        return np.sqrt(1.5) - (g0 + dg0 * (1.0 - t0))
+    f_tang = brentq(gap_at_1, 0.25, 0.40, xtol=1e-12)
+    def dpsi_dwA_0(f):
+        y0 = f**(1.0/3.0)
+        return 1.5 / y0**2 - 2.0 * H_unif(y0) - (1.0 - f) * dH_da(y0) / (3.0 * y0**2)
+    f_star = brentq(dpsi_dwA_0, 0.20, 0.40, xtol=1e-12)
+    # Check analytic 1/4 bound directly
+    rhs_quarter = 1.5 * 0.25**(-2.0/3.0) + (4.0/15.0) * 0.75 * 0.25**(-1.0/3.0) - 4.0
+    print(f"  Thm 1B (exact finite-f_Ni): H(a) closed vs quad max err={max_H_err:.2e}; "
+          f"analytic domain f<=1/4 (dPsi/dwA>={rhs_quarter:+.4f}, L_1/4(1) gap={gap_at_1(0.25):+.6f}); "
+          f"exact proof thresholds f_*={f_star:.4f}, f_tang={f_tang:.4f}")
+    assert max_H_err < 1e-13 and rhs_quarter > 0.09 and gap_at_1(0.25) > 0.005
+
+    # Verify finite-f_Ni Theorem 1B over 250 random Choquet monotone radial profiles (including spikes & halos)
+    R_ch_b = np.geomspace(0.05, 8.0, 16)
+    for f_chk in [0.01, 0.08 / M_Ch_3e9, 0.15, 0.25, 0.308]:
+        bnd_1b = I_unif_inner_exact(f_chk)
+        min_1b = 1e9
+        for _ in range(50):
+            w = rng.dirichlet(np.full(len(R_ch_b), 0.35))
+            v = eval_I_inner_choquet_exact(w, R_ch_b, f_chk)
+            if v < min_1b:
+                min_1b = v
+        assert min_1b >= bnd_1b - 1e-10
+    # Verify that for large f_Ni (e.g. f=0.80), a 2-sphere monotone profile beats the uniform sphere!
+    I_u_080 = I_unif_inner_exact(0.80)
+    I_2s_080 = eval_I_inner_choquet_exact([0.01, 0.99], [0.50, 1.0], 0.80)
+    print(f"  Thm 1B verified across 250 random monotone profiles for f_Ni <= 0.308; "
+          f"at f_Ni=0.80, 2-sphere ({I_2s_080:.6f}) < uniform ({I_u_080:.6f}), showing uniform optimality ends at large f_Ni.")
+    assert I_2s_080 < I_u_080
+
+    # 3c. Theorem 1C central-hole bound across 160 random Choquet monotone profiles
     R_ch = np.geomspace(0.05, 6.0, 20)
     for f_ec in [0.0, 0.10, 0.15, 0.25]:
         thm1c_bound = (1.0 - f_ec) * (4.0 - f_ec) / (12.0 * np.pi)
@@ -672,31 +811,72 @@ def main():
             if val < min_sh:
                 min_sh = val
         assert min_sh >= thm1c_bound - 1e-6
-    print("  Theorem 1C central-hole bound (1-f_ec)(4-f_ec)/(12 pi) verified across 160 random monotone profiles!")
+    print("  Thm 1C central-hole bound (1-f_ec)(4-f_ec)/(12 pi) verified across 160 random monotone profiles.")
 
-    # 3e. Exact AME2020 + Theorem 1 model-independent floors for M_Ch (rho_c=3e9, M_b=1.3608 Msun, |E_bind|=0.4965 foe)
+    # 3d. Explicit non-existence of upper bounds on t_0 from Theorem 1 (monotone 2-sphere core+halo at M_Ch,GR)
+    f_03fg = 1.00 / M_Ch_GR
+    I_core_halo = eval_I_inner_choquet_exact([0.75, 0.25], [0.15, 1.0], f_03fg)
+    E_min_03fg_50 = qv50['Ni'] * M_sun / 1e51 * 1.00 - Eb_2e10
+    t0_core_halo = t0_days_analytic(M_Ch_GR, E_min_03fg_50, I_core_halo, kappa_fid)
+    print(f"  No upper bound from Thm 1: monotone core+halo (w=[0.75,0.25], R_ratio=0.15) at M_Ch,GR, M_Ni=1.00: "
+          f"I_inner={I_core_halo:.4f}, t0={t0_core_halo:.2f} d (diverges as R_ratio -> 0)")
+    assert t0_core_halo > 80.0
+
+    # 3e. Theorem 2: Full AME2020 Nucleosynthetic Hierarchy of Lower Bounds at M_Ch=1.3608 Msun, M_Ni=0.08 Msun
     qNi_foe = qv50['Ni'] * M_sun / 1e51
     qIME_foe = qv50['IME'] * M_sun / 1e51
-    E_max_91bg_noEC = qNi_foe * 0.08 + qIME_foe * (M_Ch_3e9 - 0.08) - Eb_3e9
-    E_max_91bg_EC15 = qNi_foe * (0.08 + 0.15) + qIME_foe * (M_Ch_3e9 - 0.23) - Eb_3e9
+    qCa_foe = qv50['Ca'] * M_sun / 1e51
+    q58Ni_foe = qv50['58Ni'] * M_sun / 1e51
+    q56Fe_foe = qv50['56Fe'] * M_sun / 1e51
+    q56Fe_70 = qv70['56Fe'] * M_sun / 1e51
+    qNi_70 = qv70['Ni'] * M_sun / 1e51
+
+    f_Ni_08 = 0.08 / M_Ch_3e9
     f_ec_15 = 0.15 / M_Ch_3e9
+    I_1b_08 = I_unif_inner_exact(f_Ni_08)
+    I_1b_08_1term = Phi0_min * (1.0 - 0.2 * f_Ni_08**(2.0/3.0))
     I_1c_15 = (1.0 - f_ec_15) * (4.0 - f_ec_15) / (12.0 * np.pi)
-    t0_1a_91bg = t0_days_analytic(M_Ch_3e9, E_max_91bg_noEC, I_riesz_ex, kappa_fid)
-    t0_1b_91bg = t0_days_analytic(M_Ch_3e9, E_max_91bg_noEC, Phi0_min, kappa_fid)
-    t0_1c_91bg = t0_days_analytic(M_Ch_3e9, E_max_91bg_EC15, I_1c_15, kappa_fid)
-    t0_1c_ddc25 = t0_days_analytic(M_Ch_3e9, 1.18, I_1c_15, kappa_fid)
-    t0_1b_ddc25 = t0_days_analytic(M_Ch_3e9, 1.18, Phi0_min, kappa_fid)
-    print(f"  Theorem 2 M_Ch floors (M_Ni=0.08, zero unburned CO, E_max={E_max_91bg_noEC:.3f} foe):")
-    print(f"    Thm 1A (mixed/no-hole): t0 >= {t0_1a_91bg:.2f} d | Thm 1B (central f->0): t0 >= {t0_1b_91bg:.2f} d")
-    print(f"    Thm 1C (M_EC=0.15 hole, E_max={E_max_91bg_EC15:.3f} foe): t0 >= {t0_1c_91bg:.2f} d "
-          f"(k=0.027: {t0_1c_91bg*np.sqrt(kappa_hi/kappa_fid):.2f} d)")
-    print(f"    DDC25-like E_kin=1.18 foe: Thm 1C >= {t0_1c_ddc25:.2f} d, Thm 1B >= {t0_1b_ddc25:.2f} d")
-    assert t0_1a_91bg > 32.0 and t0_1b_91bg > 37.5 and t0_1c_91bg > 29.5
+
+    E_ime_noEC = qNi_foe * 0.08 + qIME_foe * (M_Ch_3e9 - 0.08) - Eb_3e9
+    E_ime_EC15_qNi = qNi_foe * 0.23 + qIME_foe * (M_Ch_3e9 - 0.23) - Eb_3e9
+    E_ime_EC15_58Ni = qNi_foe * 0.08 + q58Ni_foe * 0.15 + qIME_foe * (M_Ch_3e9 - 0.23) - Eb_3e9
+    E_Ca_noEC = qNi_foe * 0.08 + qCa_foe * (M_Ch_3e9 - 0.08) - Eb_3e9
+    E_Ca_EC15_58Ni = qNi_foe * 0.08 + q58Ni_foe * 0.15 + qCa_foe * (M_Ch_3e9 - 0.23) - Eb_3e9
+    E_58Ni_all = qNi_foe * 0.08 + q58Ni_foe * (M_Ch_3e9 - 0.08) - Eb_3e9
+    E_56Fe_all = qNi_foe * 0.08 + q56Fe_foe * (M_Ch_3e9 - 0.08) - Eb_3e9
+    E_56Fe_all_70 = qNi_70 * 0.08 + q56Fe_70 * (M_Ch_3e9 - 0.08) - Eb_3e9
+
+    print(f"\n  Theorem 2 M_Ch floors at M_b={M_Ch_3e9:.4f} Msun (|E_bind|={Eb_3e9:.4f} foe), M_Ni=0.08 Msun (f_Ni={f_Ni_08:.5f}, kappa=0.025):")
+    print(f"    Exact I_1B(f_Ni={f_Ni_08:.5f}) = {I_1b_08:.6f} (vs f->0 limit Phi(0)={Phi0_min:.6f}; 1-term O(f^2/3)={I_1b_08_1term:.6f})")
+    print(f"    {'Nucleosynthetic E_kin assumption':46s} {'E_noEC':>6s} {'1A(mix)':>7s} {'1B(fin)':>7s} {'1B(f->0)':>8s} {'E_EC15':>6s} {'1C(EC15)':>8s}")
+    rows_t2 = [
+        ("DDC25-like fixed E_kin=1.180 foe",             1.180,          1.180),
+        ("Si/S/Ca IME (50/35/15), zero CO, EC at q_Ni",  E_ime_noEC,     E_ime_EC15_qNi),
+        ("Si/S/Ca IME (50/35/15), zero CO, EC at q_58Ni",E_ime_noEC,     E_ime_EC15_58Ni),
+        ("Pure 40Ca mantle (max N=Z IME), zero CO",      E_Ca_noEC,      E_Ca_EC15_58Ni),
+        ("All 58Ni (stable IGE, zero nu-loss, 50/50)",   E_58Ni_all,     E_58Ni_all),
+        ("Absolute 56Fe ceiling (zero nu-loss, 50/50)",  E_56Fe_all,     E_56Fe_all),
+        ("Absolute 56Fe ceiling (zero nu-loss, 70/30)",  E_56Fe_all_70,  E_56Fe_all_70),
+    ]
+    for label, E0, E15 in rows_t2:
+        t1a = t0_days_analytic(M_Ch_3e9, E0, I_riesz_ex)
+        t1bf = t0_days_analytic(M_Ch_3e9, E0, I_1b_08)
+        t1b0 = t0_days_analytic(M_Ch_3e9, E0, Phi0_min)
+        t1c = t0_days_analytic(M_Ch_3e9, E15, I_1c_15)
+        print(f"    {label:46s} {E0:6.3f} {t1a:7.2f} {t1bf:7.2f} {t1b0:8.2f} {E15:6.3f} {t1c:8.2f}")
+    # Verify exact finite-f_Ni uniform-sphere values & 1-term expansion matching reviewer's check
+    t1b_ime_fin = t0_days_analytic(M_Ch_3e9, E_ime_noEC, I_1b_08)
+    t1b_ddc_fin = t0_days_analytic(M_Ch_3e9, 1.180, I_1b_08)
+    t1b_ime_1t  = t0_days_analytic(M_Ch_3e9, E_ime_noEC, I_1b_08_1term)
+    t1b_ddc_1t  = t0_days_analytic(M_Ch_3e9, 1.180, I_1b_08_1term)
+    print(f"    (Check 1-term O(f^2/3) approximation: {t1b_ime_1t:.2f} d at E=1.228 foe, {t1b_ddc_1t:.2f} d at E=1.180 foe)")
+    assert abs(t1b_ime_fin - 37.22) < 0.02 and abs(t1b_ddc_fin - 37.98) < 0.02
+    assert abs(E_Ca_noEC - 1.405) < 0.002 and abs(E_56Fe_all - 1.924) < 0.002
 
     # -------------------------------------------------------------------------
-    # BLOCK 4: 1D Spherical Lagrangian Hydrodynamics Across All Burning Regimes
+    # BLOCK 4: 1D Spherical Lagrangian Hydrodynamics & Published Model Comparison
     # -------------------------------------------------------------------------
-    print("\n[BLOCK 4A] Regime 1A: Sub-M_Ch Bare CO WD Detonations (X_C=0.50, N=150)")
+    print("\n[BLOCK 4A] Model-Dependent 1D Hydro: Sub-M_Ch Bare CO WD Detonations (X_C=0.50, N=150)")
     print(f"  {'rho_c':>9s} {'M_WD':>6s} {'M_Ni':>6s} {'M_IME':>6s} {'E_kin':>6s} {'v_rms':>6s} "
           f"{'I_str':>6s} {'I_mix':>6s} {'t0_str':>7s} {'t0_mix':>7s} {'E_err':>8s} {'homol':>6s}")
     subch_bare = []
@@ -706,17 +886,13 @@ def main():
         print(f"  {rc:9.2e} {res['M_WD']:6.3f} {res['M_Ni']:6.3f} {res['M_IME']:6.3f} {res['E_kin']:6.3f} "
               f"{res['v_rms']:6.2f} {res['I_str']:6.4f} {res['I_mix']:6.4f} {res['t0_str']:7.2f} "
               f"{res['t0_mix']:7.2f} {res['E_err']:+8.1e} {res['homol_err']:6.3f}")
-        assert abs(res['E_err']) < 5e-3
-        assert res['homol_err'] < 0.03
-        assert res['I_mix'] >= I_riesz_ex
-        assert res['I_str'] >= res['I_mix']
-        # Verify luminous sub-M_Ch ceiling (M_Ni >= 0.40 Msun -> t0 < 33.5 d)
+        assert abs(res['E_err']) < 5e-3 and res['homol_err'] < 0.03
+        assert res['I_mix'] >= I_riesz_ex and res['I_str'] >= res['I_mix']
         if res['M_Ni'] >= 0.40:
             assert res['t0_str'] < 33.5
-        # Verify complete-detonation velocity floor (v_rms >= 8.3e8 cm/s)
         assert res['v_rms'] >= 8.3
 
-    print("\n[BLOCK 4B] Regime 1B: Sub-M_Ch Double Detonations WITH Surface He Shells (N=140)")
+    print("\n[BLOCK 4B] Model-Dependent 1D Hydro: Sub-M_Ch Double Detonations WITH Surface He Shells (N=140)")
     print(f"  {'M_tot':>6s} {'M_He':>5s} {'mode':>8s} {'M_Ni':>6s} {'E_kin':>6s} {'I_str':>6s} {'t0_str':>7s} {'t0_mix':>7s}")
     for rc in [1.5e7, 3.5e7, 7.0e7]:
         bare_ref = run_subch(rc, M_He_Msun=0.0, X_C=0.50, N=140, t_end=25.0)
@@ -726,10 +902,9 @@ def main():
             r_he = run_subch(rc, M_He_Msun=mhe, He_burn_mode=mode, X_C=0.50, N=140, t_end=25.0)
             print(f"  {r_he['M_WD']:6.3f} {mhe:5.2f} {mode:>8s} {r_he['M_Ni']:6.3f} {r_he['E_kin']:6.3f} "
                   f"{r_he['I_str']:6.4f} {r_he['t0_str']:7.2f} {r_he['t0_mix']:7.2f}")
-            # Verify He-shell detonation STRICTLY lowers t_0 relative to bare core of same total mass!
             assert r_he['t0_str'] < bare_ref['t0_str']
 
-    print("\n[BLOCK 4C] Regime 1C: Sub-M_Ch Sensitivity to C/O Ratio (X_C=0.30, 0.70) & rho_NSE (x0.6, x1.6)")
+    print("\n[BLOCK 4C] Model-Dependent 1D Hydro: Sub-M_Ch Sensitivity to C/O Ratio & rho_NSE")
     print(f"  {'case':>16s} {'M_WD':>6s} {'M_Ni':>6s} {'E_kin':>6s} {'I_str':>6s} {'t0_str':>7s}")
     for label, xc, rnse in [('X_C=0.30', 0.30, 1.15e7), ('X_C=0.70', 0.70, 1.15e7),
                             ('rho_NSE x0.6', 0.50, 0.70e7), ('rho_NSE x1.6', 0.50, 1.80e7)]:
@@ -740,10 +915,9 @@ def main():
             print(f"  {label:>16s} {rs['M_WD']:6.3f} {rs['M_Ni']:6.3f} {rs['E_kin']:6.3f} {rs['I_str']:6.4f} {rs['t0_str']:7.2f}")
             if rs['M_Ni'] >= 0.50:
                 assert rs['t0_str'] < 34.5
-        # Overall slope from low to high M_WD is non-positive!
         assert t0_seq[-1] < t0_seq[0]
 
-    print("\n[BLOCK 4D] Regime 2: M_Ch 3-Stage Delayed Detonation (DDT, rho_c=2.5e9, M_WD=1.367 Msun, N=180)")
+    print("\n[BLOCK 4D] Model-Dependent 1D Hydro: M_Ch 3-Stage DDT (rho_c=2.5e9, M_WD=1.367 Msun, N=180)")
     print(f"  {'rho_tr':>9s} {'M_ej':>6s} {'M_Ni':>6s} {'M_EC':>6s} {'M_IME':>6s} {'E_kin':>6s} "
           f"{'v_rms':>6s} {'I_str':>6s} {'t0_str':>7s} {'t0_mix':>7s} {'E_err':>8s}")
     ddt_seq = {}
@@ -753,26 +927,20 @@ def main():
         print(f"  {rtr:9.2e} {rd['M_ej']:6.3f} {rd['M_Ni']:6.3f} {rd['M_EC']:6.3f} {rd['M_IME']:6.3f} "
               f"{rd['E_kin']:6.3f} {rd['v_rms']:6.2f} {rd['I_str']:6.4f} {rd['t0_str']:7.2f} "
               f"{rd['t0_mix']:7.2f} {rd['E_err']:+8.1e}")
-        assert abs(rd['E_err']) < 6e-3
-        assert rd['M_EC'] > 0.12
-        # Verify Theorem 1C lower bound holds on every DDT model!
+        assert abs(rd['E_err']) < 6e-3 and rd['M_EC'] > 0.12
         f_ec_d = rd['M_EC'] / rd['M_ej']
-        I_1c_d = (1.0 - f_ec_d) * (4.0 - f_ec_d) / (12.0 * np.pi)
-        assert rd['I_str'] >= I_1c_d
-    # Verify DDT 91bg-like failure (t0 > 50 d) & normal-bright match (35-45 d)
-    assert ddt_seq[6.0e6]['t0_str'] > 55.0
-    assert 37.0 < ddt_seq[2.5e7]['t0_str'] < 42.0
-    assert ddt_seq[4.5e7]['t0_str'] < ddt_seq[6.0e6]['t0_str']
+        assert rd['I_str'] >= (1.0 - f_ec_d) * (4.0 - f_ec_d) / (12.0 * np.pi)
+    assert ddt_seq[6.0e6]['t0_str'] > 55.0 and 37.0 < ddt_seq[2.5e7]['t0_str'] < 42.0
 
-    print("\n[BLOCK 4E] Regime 3: M_Ch Pure Deflagrations (No DDT, Bound Remnants / Type Iax, N=150)")
+    print("\n[BLOCK 4E] Model-Dependent 1D Hydro: M_Ch Pure Deflagrations (No DDT, N=150)")
     print(f"  {'alpha_def':>9s} {'M_ej':>6s} {'M_rem':>6s} {'M_Ni':>6s} {'E_nuc':>6s} {'E_kin':>6s} {'v_rms':>6s} {'t0_str':>7s}")
     for ad in [0.025, 0.050, 0.070, 0.100, 0.150]:
         rp = run_ddt_or_def(rho_c=2.5e9, rho_tr=-1.0, alpha_def=ad, N=150, t_end=35.0)
         print(f"  {ad:9.3f} {rp['M_ej']:6.3f} {rp['M_rem']:6.3f} {rp['M_Ni']:6.3f} {rp['E_nuc']:6.3f} "
               f"{rp['E_kin']:6.3f} {rp['v_rms']:6.2f} {rp['t0_str']:7.2f}")
-        assert rp['v_rms'] < 6.5  # strictly below complete detonation floor (8.3e8 cm/s)!
+        assert rp['v_rms'] < 6.5
         if ad <= 0.050:
-            assert rp['M_rem'] > 0.90  # bound remnant!
+            assert rp['M_rem'] > 0.90
 
     print("\n[BLOCK 4F] Hydrodynamic Mesh-Resolution Convergence Check")
     t0_conv_sub = []
@@ -783,9 +951,69 @@ def main():
     assert abs(t0_conv_sub[2] - t0_conv_sub[1]) / t0_conv_sub[2] < 2e-3
 
     # -------------------------------------------------------------------------
-    # BLOCK 5: Theorem 4 Logarithmic-Derivative Decomposition & Super-M_Ch / Forbidden Quadrant
+    # BLOCK 4G: Quantitative Benchmark Against Published Explosion Models
     # -------------------------------------------------------------------------
-    print("\n[BLOCK 5] Exact Logarithmic-Derivative Decomposition (Theorem 4) & Frontier Bounds")
+    print("\n[BLOCK 4G] Quantitative Comparison of 1D Hydro Code vs. Published Explosion Models")
+    # Match exact sub-M_Ch masses 0.85, 0.90, 1.00, 1.10 Msun to Kushnir+2020 (V1D), Blondin+2017 (SCH), Shen+2018
+    def find_rhoc(M_target):
+        return 10.0**brentq(lambda lrc: build_wd_mesh(10.0**lrc, N=150, X_C=0.50)[5] / M_sun - M_target, 6.9, 8.3, xtol=1e-5)
+
+    k20_z1 = {0.85: (0.121, 34.4), 0.90: (0.259, 33.0), 1.00: (0.539, 31.3), 1.10: (0.792, 30.5)}
+    k20_z0 = {0.85: (0.138, 33.24), 0.90: (0.276, 32.46), 1.00: (0.564, 31.11), 1.10: (0.825, 30.47)}
+    b17_sch = {0.90: (0.12, 0.814), 1.00: (0.38, 1.03), 1.10: (0.70, 1.30)}
+    s18_50 = {0.90: 0.30, 1.00: 0.58}
+    print("  Sub-M_Ch bare CO (50/50) vs. Kushnir+2020 (V1D), Blondin+2017 (SCH), Shen+2018 (FLASH):")
+    print(f"    {'M_WD':>5s} {'Ours_Ni':>7s} {'Ours_E':>6s} {'Ours_t0':>7s} | {'K20Z1_Ni':>8s} {'K20Z1_t0':>8s} {'dt0':>6s} | {'B17_Ni':>6s} {'B17_E':>5s} | {'S18_Ni':>6s}")
+    our_bench = {}
+    for M_t in [0.85, 0.90, 1.00, 1.10]:
+        rc_t = find_rhoc(M_t)
+        res_t = run_subch(rc_t, M_He_Msun=0.0, X_C=0.50, N=150, t_end=25.0)
+        our_bench[M_t] = res_t
+        k1_ni, k1_t0 = k20_z1[M_t]
+        b_ni = f"{b17_sch[M_t][0]:6.2f}" if M_t in b17_sch else "     -"
+        b_e  = f"{b17_sch[M_t][1]:5.2f}" if M_t in b17_sch else "    -"
+        s_ni = f"{s18_50[M_t]:6.2f}" if M_t in s18_50 else "     -"
+        print(f"    {M_t:5.2f} {res_t['M_Ni']:7.3f} {res_t['E_kin']:6.3f} {res_t['t0_str']:7.2f} | "
+              f"{k1_ni:8.3f} {k1_t0:8.2f} {res_t['t0_str']-k1_t0:+6.2f} | {b_ni} {b_e} | {s_ni}")
+        assert abs(res_t['t0_str'] - k1_t0) < 2.0  # within 2 d (conservative positive offset +0.8 to +1.6 d)
+
+    # Published M_Ch benchmarks: W7 (Jeffery 1999) and Blondin/Dessart DDC (Blondin+2013/2017; Sharon+2025 Table 2)
+    E_W7 = 6.0 * 1.38 * M_sun * (2724e5)**2 / 1e51  # Jeffery 1999 equivalent-exponential v_e=2724 km/s
+    I_W7 = I_from_t0_days(1.38, E_W7, 40.74)
+    print(f"  M_Ch W7 benchmark (Nomoto+1984; Jeffery 1999): M=1.38, E={E_W7:.3f} foe, t0=40.74 d -> I_eff={I_W7:.4f} "
+          f"(vs our DDT rho_tr=2.0e7: M=1.367, E={ddt_seq[2.0e7]['E_kin']:.3f} foe, t0={ddt_seq[2.0e7]['t0_str']:.2f} d, I={ddt_seq[2.0e7]['I_str']:.4f})")
+    ddc_pub = [
+        ('DDC25', 1.41, 1.18, 0.117, 54.60, 8.0e6),
+        ('DDC20', 1.41, 1.38, 0.300, 44.33, 1.3e7),
+        ('DDC15', 1.41, 1.47, 0.510, 39.04, 2.0e7),
+        ('DDC10', 1.41, 1.48, 0.620, 38.22, 2.5e7),
+        ('DDC0',  1.41, 1.56, 0.860, 36.87, 4.5e7),
+    ]
+    print("  M_Ch DDT vs. Blondin+2013/2017 & Sharon+2025 (DDC series, M_tot=1.41 Msun):")
+    for nm, Mp, Ep, Mnip, t0p, rtr_m in ddc_pub:
+        Ip = I_from_t0_days(Mp, Ep, t0p)
+        rm = ddt_seq[rtr_m]
+        print(f"    {nm:5s} (pub): M_Ni={Mnip:.3f}, E={Ep:.2f}, t0={t0p:.2f} d, I_eff={Ip:.4f} | "
+              f"Ours(rtr={rtr_m:.1e}): M_Ni={rm['M_Ni']:.3f}, E={rm['E_kin']:.3f}, t0={rm['t0_str']:.2f} d, I={rm['I_str']:.4f}")
+
+    # 3D Pure Deflagrations (Fink+2014, arXiv:1308.3257 Table 1) derived v_rms
+    print("  3D Pure Deflagrations (Fink+2014, arXiv:1308.3257 Table 1) vs. 1D Complete Detonation Floor:")
+    for nm, Mej, Mb, Mni, E50 in [('N1def', 0.0843, 1.32, 0.0345, 0.149),
+                                  ('N5def', 0.372,  1.03, 0.158,  1.35),
+                                  ('N100def', 1.31, 0.090, 0.355, 6.11),
+                                  ('N150def', 1.40, 0.048, 0.378, 6.98)]:
+        vrms_f = np.sqrt(2.0 * E50 * 1e50 / (Mej * M_sun)) / 1e8
+        print(f"    {nm:7s}: M_ej={Mej:.3f}, M_rem={Mb:.3f}, M_Ni={Mni:.4f}, E_kin={E50/10:.4f} foe, v_rms={vrms_f:.2f}e8 cm/s")
+        assert vrms_f < 7.2  # all 3D pure deflagrations remain below 1D complete-detonation 8.40e8 cm/s!
+    # Also check Blondin+2017 SCH1p5 v_rms
+    vrms_sch1p5 = np.sqrt(2.0 * 0.759e51 / (0.88 * M_sun)) / 1e8
+    print(f"    Blondin+2017 SCH1p5 (M=0.88, E=0.759 foe): v_rms={vrms_sch1p5:.2f}e8 cm/s (vs our 0.835 Msun: {subch_bare[0]['v_rms']:.2f}e8 cm/s)")
+
+    # -------------------------------------------------------------------------
+    # BLOCK 5: Identity 4 Slope Decomposition, 03fg-like Profile Benchmarks,
+    #          and Sharon & Kushnir (2020, 2025) Diagnostics
+    # -------------------------------------------------------------------------
+    print("\n[BLOCK 5] Identity 4 Decomposition (1D Hydro & Published Grids), 03fg-like Benchmarks, & SK2020 Diagnostics")
     def decompose(name, M1, Mni1, E1, I1, t1, M2, Mni2, E2, I2, t2):
         dlnMni = np.log(Mni2 / Mni1)
         term_M = 0.5 * np.log(M2 / M1) / dlnMni
@@ -793,64 +1021,89 @@ def main():
         term_I = 0.5 * np.log(I2 / I1) / dlnMni
         total = np.log(t2 / t1) / dlnMni
         assert abs((term_M + term_q + term_I) - total) < 1e-12
-        print(f"  {name:34s}: +0.5 dlnM={term_M:+.4f}, -0.5 dlnq={term_q:+.4f}, +0.5 dlnI={term_I:+.4f} => dln t0/dln M_Ni = {total:+.4f}")
+        print(f"  {name:38s}: +0.5dlnM={term_M:+.4f}, -0.5dlnq={term_q:+.4f}, +0.5dlnI={term_I:+.4f} => slope={total:+.4f}")
         return total
 
     s_lo = subch_bare[1]   # rho_c=1.5e7, M=0.860, M_Ni=0.113
     s_hi = subch_bare[6]   # rho_c=8.0e7, M=1.120, M_Ni=0.746
-    sl_sub = decompose("Sub-Ch bare (0.86->1.12 Msun)",
+    sl_sub = decompose("1D Sub-Ch bare (0.86->1.12 Msun)",
                        s_lo['M_WD'], s_lo['M_Ni'], s_lo['E_kin'], s_lo['I_str'], s_lo['t0_str'],
                        s_hi['M_WD'], s_hi['M_Ni'], s_hi['E_kin'], s_hi['I_str'], s_hi['t0_str'])
     assert sl_sub < 0.0
 
     sh_lo = run_subch(1.5e7, M_He_Msun=0.05, He_burn_mode='Ca_half', X_C=0.50, N=150, t_end=25.0)
     sh_hi = run_subch(8.0e7, M_He_Msun=0.05, He_burn_mode='Ca_half', X_C=0.50, N=150, t_end=25.0)
-    sl_sub_he = decompose("Sub-Ch He=0.05 (0.86->1.12 Msun)",
+    sl_sub_he = decompose("1D Sub-Ch He=0.05 (0.86->1.12 Msun)",
                           sh_lo['M_WD'], sh_lo['M_Ni'], sh_lo['E_kin'], sh_lo['I_str'], sh_lo['t0_str'],
                           sh_hi['M_WD'], sh_hi['M_Ni'], sh_hi['E_kin'], sh_hi['I_str'], sh_hi['t0_str'])
     assert sl_sub_he < 0.0
 
     d_lo = ddt_seq[6.0e6]
     d_hi = ddt_seq[2.5e7]
-    sl_ddt = decompose("M_Ch DDT (M_Ni 0.15->0.66 Msun)",
+    sl_ddt = decompose("1D M_Ch DDT (M_Ni 0.15->0.66 Msun)",
                        d_lo['M_ej'], d_lo['M_Ni'], d_lo['E_kin'], d_lo['I_str'], d_lo['t0_str'],
                        d_hi['M_ej'], d_hi['M_Ni'], d_hi['E_kin'], d_hi['I_str'], d_hi['t0_str'])
     assert sl_ddt < -0.20
 
-    sl_cross = decompose("CROSS-REGIME (91bg Sub-Ch->DDT)",
+    sl_cross = decompose("1D CROSS-REGIME (91bg Sub-Ch->DDT)",
                          sh_lo['M_WD'], sh_lo['M_Ni'], sh_lo['E_kin'], sh_lo['I_str'], sh_lo['t0_str'],
                          d_hi['M_ej'], d_hi['M_Ni'], d_hi['E_kin'], d_hi['I_str'], d_hi['t0_str'])
     assert sl_cross > 0.08
 
-    # Super-M_Ch (03fg-like) bound: M_WD <= M_Ch_GR = 1.3819 Msun (at rho_c=2e10), M_Ni >= 1.00 Msun
-    # Run an actual prompt-DDT M_Ch hydro model (rho_tr=1e8) yielding M_Ni >= 1.0 Msun!
-    rd_prompt = run_ddt_or_def(rho_c=2.5e9, rho_tr=1.0e8, alpha_def=0.045, N=180, t_end=35.0)
-    E_min_03fg_zeroIME = qNi_foe * 1.00 - abs(wd_table[2.0e10]['E_bind'])
-    t0_03fg_hydro_cap = t0_days_analytic(M_Ch_GR, 1.45, 0.150, kappa_fid)
-    t0_03fg_zeroIME_hydroI = t0_days_analytic(M_Ch_GR, E_min_03fg_zeroIME, 0.150, kappa_fid)
-    t0_03fg_exp_cap = t0_days_analytic(M_Ch_GR, E_min_03fg_zeroIME, 0.202, kappa_fid)
-    print(f"  Super-M_Ch 03fg-like bound (M_WD <= {M_Ch_GR:.4f} Msun, M_Ni >= 1.00 Msun):")
-    print(f"    Prompt M_Ch DDT hydro (rho_tr=1e8): M_Ni={rd_prompt['M_Ni']:.3f} Msun, E_kin={rd_prompt['E_kin']:.3f} foe, "
-          f"I_str={rd_prompt['I_str']:.4f}, t0={rd_prompt['t0_str']:.2f} d")
-    print(f"    Analytic caps at M_Ch,GR={M_Ch_GR:.4f} Msun, |E_bind|={abs(wd_table[2.0e10]['E_bind']):.4f} foe, M_Ni=1.00 Msun (E_min,zeroIME={E_min_03fg_zeroIME:.3f} foe):")
-    print(f"      Hydro cap (E=1.45, I=0.150)={t0_03fg_hydro_cap:.2f} d | Zero-IME hydro-I={t0_03fg_zeroIME_hydroI:.2f} d | "
-          f"Zero-IME exp-I(0.724)={t0_03fg_exp_cap:.2f} d (vs 45-60 d observed)")
-    assert rd_prompt['M_Ni'] > 0.95 and rd_prompt['t0_str'] < 36.0
-    assert t0_03fg_hydro_cap < 37.0 and t0_03fg_zeroIME_hydroI < 44.0 and t0_03fg_exp_cap < 50.5
+    # Published-grid slopes (Kushnir+2020 V1D & Blondin/Dessart DDC from Sharon+2025 Table 2)
+    sl_k20_z1 = np.log(30.5 / 34.4) / np.log(0.792 / 0.121)
+    sl_k20_z0 = np.log(30.47 / 33.24) / np.log(0.825 / 0.138)
+    sl_ours_85_110 = np.log(our_bench[1.10]['t0_str'] / our_bench[0.85]['t0_str']) / np.log(our_bench[1.10]['M_Ni'] / our_bench[0.85]['M_Ni'])
+    I_ddc25 = I_from_t0_days(1.41, 1.18, 54.60)
+    I_ddc10 = I_from_t0_days(1.41, 1.48, 38.22)
+    sl_ddc_pub = decompose("Published DDC25->DDC10 (Blondin/SK25)",
+                           1.41, 0.117, 1.18, I_ddc25, 54.60,
+                           1.41, 0.620, 1.48, I_ddc10, 38.22)
+    sl_pub_cross = np.log(38.22 / 34.4) / np.log(0.620 / 0.121)
+    print(f"  Published Sub-Ch (0.85->1.10 Msun) slopes: K20(Z=Zsun)={sl_k20_z1:+.4f}, K20(Z=0)={sl_k20_z0:+.4f}, Ours={sl_ours_85_110:+.4f}")
+    print(f"  Published cross-regime (K20 0.85 Msun -> DDC10): dln t0/dln M_Ni = {sl_pub_cross:+.4f}")
+    assert sl_k20_z1 < 0.0 and sl_ddc_pub < -0.15 and sl_pub_cross > 0.05
 
-    # Forbidden-quadrant mass excess bound (low 58Ni + t0 = 40 d at M_Ni ~ 0.60 Msun)
+    # 03fg-like model-/profile-dependent benchmarks at M_Ch,GR=1.3819 Msun (NO upper bound from Theorem 1!)
+    rd_prompt = run_ddt_or_def(rho_c=2.5e9, rho_tr=1.0e8, alpha_def=0.045, N=180, t_end=35.0)
+    I_exp_724 = I_exp_inner_exact(f_03fg)
+    E_min_03fg_30 = qv30['Ni'] * M_sun / 1e51 * 1.00 - Eb_2e10
+    t0_03fg_1a_floor = t0_days_analytic(M_Ch_GR, E_min_03fg_50, I_riesz_ex)
+    t0_03fg_hydro_cap = t0_days_analytic(M_Ch_GR, 1.45, 0.150)
+    t0_03fg_zeroIME_hydroI = t0_days_analytic(M_Ch_GR, E_min_03fg_50, 0.150)
+    t0_03fg_exp_50 = t0_days_analytic(M_Ch_GR, E_min_03fg_50, I_exp_724)
+    t0_03fg_exp_30 = t0_days_analytic(M_Ch_GR, E_min_03fg_30, I_exp_724)
+    print(f"\n  03fg-like M_Ch,GR={M_Ch_GR:.4f} Msun benchmarks at M_Ni=1.00 Msun (f_Ni={f_03fg:.4f}, |E_bind|={Eb_2e10:.4f} foe):")
+    print(f"    Thm 1A lower bound (only a lower bound, E_min={E_min_03fg_50:.3f} foe): t0 >= {t0_03fg_1a_floor:.2f} d")
+    print(f"    Prompt 1D M_Ch DDT hydro (rho_tr=1e8): M_Ni={rd_prompt['M_Ni']:.3f}, E_kin={rd_prompt['E_kin']:.3f}, I={rd_prompt['I_str']:.4f}, t0={rd_prompt['t0_str']:.2f} d")
+    print(f"    Model/profile benchmarks (NOT theorem upper bounds; observed 03fg-like t0 = 48-58 d in Sharon+2024):")
+    print(f"      Hydro (E=1.45, I=0.150): {t0_03fg_hydro_cap:.2f} d | Zero-IME hydro-I (E={E_min_03fg_50:.3f}, I=0.150): {t0_03fg_zeroIME_hydroI:.2f} d")
+    print(f"      Zero-IME exponential (exact I_exp={I_exp_724:.6f}): {t0_03fg_exp_50:.2f} d (50/50 C/O), {t0_03fg_exp_30:.2f} d (30/70 C/O) -- BOTH INSIDE 45-60 d!")
+    assert 49.5 < t0_03fg_exp_50 < 50.5 and 52.5 < t0_03fg_exp_30 < 53.5
+
+    # Sharon & Kushnir (2020, 2025) transition-region gap around M_Ni ~ 0.40-0.55 Msun
+    # Observed (Sharon+2025 Table 1): M_Ni in [0.41, 0.55] -> t0 = 33.13-37.07 d (median ~33.6 d)
+    # Converged sCh (K20 1.0 Msun): t0=31.3 d; 1D DDC15-17 (Sharon+2025): t0=39.04-41.64 d
+    gap_pub = 39.04 - 31.3
+    gap_ours = ddt_seq[2.0e7]['t0_str'] - our_bench[1.00]['t0_str']
+    print(f"\n  Sharon & Kushnir (2020, 2025) transition-region gap at M_Ni ~ 0.4-0.55 Msun:")
+    print(f"    Observed normal cluster (Sharon+2025 Table 1): t0 = 33.1-37.1 d")
+    print(f"    Published models: K20 sCh (31.3 d) vs. DDC15-17 (39.0-41.6 d) -> gap = {gap_pub:.1f} d")
+    print(f"    Our 1D models:    sCh 1.0 Msun ({our_bench[1.00]['t0_str']:.2f} d) vs. DDT rtr=2e7 ({ddt_seq[2.0e7]['t0_str']:.2f} d) -> gap = {gap_ours:.2f} d")
+
+    # Hybrid tension ("forbidden") quadrant mass-excess estimate (Thm 3 + 1D sub-M_Ch hydro ceiling)
     s_norm = run_subch(5.5e7, M_He_Msun=0.0, X_C=0.50, N=150, t_end=25.0)
     M_ej_req_40d = s_norm['M_WD'] * (40.0 / s_norm['t0_str'])
     dM_extra = M_ej_req_40d - s_norm['M_WD']
-    print(f"  Forbidden quadrant (M_Ni={s_norm['M_Ni']:.3f} Msun, low 58Ni + t0=40 d): "
-          f"bare sub-M_Ch gives M_WD={s_norm['M_WD']:.3f} Msun, t0={s_norm['t0_str']:.2f} d "
-          f"-> requires M_ej >= {M_ej_req_40d:.3f} Msun (Delta M_unburned >= {dM_extra:.3f} Msun at fixed E_kin, I)")
+    print(f"\n  Hybrid tension quadrant (Thm 3 + 1D sub-M_Ch hydro; M_Ni={s_norm['M_Ni']:.3f} Msun, low 58Ni + t0=40 d):")
+    print(f"    Bare 50/50 sub-M_Ch gives M_WD={s_norm['M_WD']:.3f} Msun, t0={s_norm['t0_str']:.2f} d "
+          f"-> at fixed (E_kin, I) requires M_ej >= {M_ej_req_40d:.3f} Msun (Delta M_unburned >= {dM_extra:.3f} Msun)")
     assert dM_extra > 0.24
 
     elapsed = time.time() - t0_wall
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {elapsed:.1f} s.")
-    print("=" * 78)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

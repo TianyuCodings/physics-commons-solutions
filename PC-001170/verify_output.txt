@@ -4,9 +4,9 @@ PART 1: THERMODYNAMIC CEILINGS, COMPOSITIONAL LOCK & SPHERICAL SKIN EFFECT
 alpha_T(r_o): min=1.5390e-05, ref=1.6490e-05, max=1.8750e-05 K^-1
 
 Theorem 1 — Davies et al. (2015) Table 1 purely thermal bounds:
-  82Fe-8O-10Si (drho=0.6)  | Q_a=16.77 TW | N_Tmax/Om=5.84 [5.64-6.23] | EJ>=0: <=4.34 (abs 4.63) | Q=10..12: 3.12..3.71 | Q([0.7,1.3])=15.94..16.53 TW | Q(2.46)=13.80 TW
-  79Fe-13O-8Si (drho=0.8)  | Q_a=15.07 TW | N_Tmax/Om=5.76 [5.56-6.14] | EJ>=0: <=4.34 (abs 4.63) | Q=10..12: 2.60..3.34 | Q([0.7,1.3])=14.30..14.84 TW | Q(2.46)=12.31 TW
-  81Fe-17O-2Si (drho=1.0)  | Q_a=14.76 TW | N_Tmax/Om=5.64 [5.45-6.01] | EJ>=0: <=4.47 (abs 4.76) | Q=10..12: 2.44..3.20 | Q([0.7,1.3])=13.97..14.53 TW | Q(2.46)=11.95 TW
+  82Fe-8O-10Si (drho=0.6)  | Q_a=16.77 TW | N_Tmax/Om=5.84 [5.64-6.23] | EJ>=0: <=4.34 (abs 4.63) | Q=10..12: 3.12..3.71 | Q(1.27)=15.98 TW | Q(2.36..2.46)=13.80..14.02 TW
+  79Fe-13O-8Si (drho=0.8)  | Q_a=15.07 TW | N_Tmax/Om=5.76 [5.56-6.14] | EJ>=0: <=4.34 (abs 4.63) | Q=10..12: 2.60..3.34 | Q(1.27)=14.34 TW | Q(2.36..2.46)=12.32..12.52 TW
+  81Fe-17O-2Si (drho=1.0)  | Q_a=14.76 TW | N_Tmax/Om=5.64 [5.45-6.01] | EJ>=0: <=4.47 (abs 4.76) | Q=10..12: 2.44..3.20 | Q(1.27)=14.01 TW | Q(2.36..2.46)=11.95..12.16 TW
 
 EPOC-Vinet (Irving 2018) at 135.8 GPa: vp=8000.9 m/s, K'_S(CMB)=3.681
   Thermal |dv_p/v_p|_T [KVH21 coupled (H=290 km, dT=12 K)           ]: 0.0148% (ceiling 0.0281%)
@@ -18,8 +18,9 @@ Theorem 2 — Hydrostatic density-buoyancy lock (Omega^2 * 100 km / g_o = 4.9779
   Uncompensated 0.3% over 450 km: N_C/Om >= 3.66 (unif) / 5.18 (lin)
   Uncompensated 0.3% over 380 km (Crepisson 177 GPa): N_C/Om >= 3.98 (unif) / 5.63 (lin)
   Uncompensated 1.0% over 300 km: N_C/Om >= 8.18 (unif) / 11.57 (lin)
-  Max |drho/rho| at H=140 km, N/Om=2.46: 0.0422% (unif), 0.0211% (lin)
-  Max |drho/rho| at H=200 km, N/Om=2.50: 0.0622% (unif), 0.0311% (lin)
+  Max |drho/rho| at H=140 km, N/Om=1.27 (Br=0.63): 0.0112% (unif), 0.0056% (lin)
+  Max |drho/rho| at H=140 km, N/Om=2.46 (Br=0.35): 0.0422% (unif), 0.0211% (lin)
+  Max |drho/rho| at H=200 km, N/Om=2.50:           0.0622% (unif), 0.0311% (lin)
   4.5 Gyr diffusion 2*sqrt(Dt): O(Davies)=86.3 km, O(Crepisson max)=136.9 km, Si=51.1-54.3 km
 
 Exact spherical-shell skin attenuation at eta=0.7 m^2/s (delta_m(6yr)=6.50 km, delta_m(60yr)=20.54 km):
@@ -35,7 +36,7 @@ Theorem 3A — Double-diffusive MAC resolvent parameters:
   Exact Ek_crit for <1% thermal artifact at Pr=0.0474, Le=1e-3: 1.277e-11
   2D MAC (H=140, N/Om=2.46, sr=5e-5) diffusivity sensitivity:
     kappa=0:       P=59.960848 yr, Q=1.692785
-    Earth kappa_C: P=59.960849 yr (|dP/P|=1.39e-09)
+    Earth kappa_C: P=59.960849 yr (|dP/P|=1.34e-09)
     Earth kappa_T: P=59.960934 yr (|dP/P|=1.43e-06, |dQ/Q|=1.44e-05)
     Seuren Ek=2e-9, Pr=0.0474 (kap=37.2 m^2/s): P=473.5001 yr (|dP/P|=689.68%), Q=0.0660
 
@@ -50,14 +51,21 @@ Theorem 3B — Seuren et al. (2025) 1D Braginsky TA + exact 4x4 Ekman-Hartmann-T
     Le=1e-4: w=1.0227, G(60nT)=1.307e+17 Nm, G(0.4km/yr)=1.056e+14 Nm, br(0.4)=0.05 nT
 
 ==============================================================================
-PART 3: 2D SPHERICAL-SHELL RESISTIVE-MHD + OHM-TLA MAC-WAVE EIGENVALUE MAP
+PART 3: 2D MAC-WAVE INSULATING CONTROL, ABLATION & Br HEAT-FLUX SENSITIVITY
 ==============================================================================
-Convergence check across (Nr=20, L=14) vs (Nr=26, L=18) at eta=0.7, sr=5e-5, Br_rms=0.35 mT:
+3A. Insulating-mantle control (sr=0) vs conducting Ohm-TLA (sr=5e-5) at H=140 km, Br=0.35 mT:
+  Insulating sr=0,    N/Om=2.460: (20,14) P=57.62 yr, Q=1.90 | (26,18) P=57.44 yr, Q=1.92 (dP=0.31%), g10f=0.372, eq=0.25, G(100nT)=0.00e+00 Nm (dLOD=0.00 ms), u(3e17)=nan
+  Insulating sr=0,    N/Om=2.364: (20,14) P=60.00 yr, Q=1.86 | (26,18) P=59.82 yr, Q=1.87 (dP=0.31%), g10f=0.371, eq=0.24, G(100nT)=0.00e+00 Nm (dLOD=0.00 ms), u(3e17)=nan
+  Conducting sr=5e-5, N/Om=2.460: (20,14) P=59.94 yr, Q=1.69 | (26,18) P=59.79 yr, Q=1.70 (dP=0.26%), g10f=0.378, eq=0.95, G(100nT)=1.96e+17 Nm (dLOD=0.98 ms), u(3e17)=6.3
+  Conducting sr=5e-5, N/Om=2.457: (20,14) P=60.02 yr, Q=1.69 | (26,18) P=59.86 yr, Q=1.70 (dP=0.26%), g10f=0.378, eq=0.95, G(100nT)=1.96e+17 Nm (dLOD=0.98 ms), u(3e17)=6.3
+  -> Mantle-conductance shift of 60-yr locus at Br=0.35 mT: 2.364 -> 2.457 (+3.93%, NOT 0.84 -> 2.46!)
+  -> Equatorial CMB u_phi trapping by mantle conductance: eq_frac 0.24 (sr=0) -> 0.95 (sr=5e-5)
+
+Additional two-resolution checks at Br=0.35 mT, sr=5e-5 (H=100, 200 km):
   H=100 km, N/Om=2.61: (20,14) P=60.73 yr, Q=1.10 | (26,18) P=60.67 yr, Q=1.10 (dP=0.11%), g10f=0.369, eq=0.98, G(100nT)=1.02e+17 Nm (dLOD=0.52 ms), u(3e17)=9.0 km/yr
-  H=140 km, N/Om=2.46: (20,14) P=59.94 yr, Q=1.69 | (26,18) P=59.79 yr, Q=1.70 (dP=0.26%), g10f=0.378, eq=0.95, G(100nT)=1.96e+17 Nm (dLOD=0.98 ms), u(3e17)=6.3 km/yr
   H=200 km, N/Om=2.28: (20,14) P=50.21 yr, Q=1.73 | (26,18) P=50.40 yr, Q=1.84 (dP=0.36%), g10f=0.415, eq=0.84, G(100nT)=1.01e+18 Nm (dLOD=4.26 ms), u(3e17)=5.7 km/yr
 
-Inverse-buoyancy scaling P*(N/Om) at H=140 km, eta=0.7, sr=5e-5:
+3B. Inverse-buoyancy scaling P*(N/Om) at H=140 km, eta=0.7, Br=0.35 mT (sr=5e-5):
   N/Om=1.00 -> P=146.43 yr | P*(N/Om)=146.43 yr | Q=0.94 | g10f=0.354 | eq=0.84
   N/Om=1.50 -> P= 98.88 yr | P*(N/Om)=148.32 yr | Q=1.20 | g10f=0.375 | eq=0.91
   N/Om=2.00 -> P= 73.81 yr | P*(N/Om)=147.63 yr | Q=1.51 | g10f=0.378 | eq=0.94
@@ -69,6 +77,54 @@ Boundary exclusion checks:
   Thin layer (H=60 km, N/Om=1.2, eta=0.7):   P=109.17 yr, Q=0.56 (< 1 overdamped!)
   SmKS layer (H=300 km, N/Om=7.0, eta=0.7):  P=6.69 yr (<< 60 yr!), Q=4.46
   Low-sigma  (H=140 km, N/Om=1.93, eta=1.6): P=54.16 yr, Q=1.17, u(3e17)=7.1 km/yr
+
+3C. Exact separable 1D thin-layer MAC operator Eq. (20a-b) (H=140 km):
+  Horizontal eigenvalues mu_lat: dipole l=2 -> 18.000, l=4 -> 60.000 (ratio sqrt=1.826)
+                                 uniform 1st -> 12.543, 2nd -> 44.732 (ratio sqrt=1.888)
+  1D | dipole  l=2 | lin N^2 | Br=0.35 | eta=0.7 -> N60/Om = 2.210 (Q=3.07)
+  1D | dipole  l=2 | lin N^2 | Br=0.62 | eta=0.7 -> N60/Om = 1.248 (Q=3.07)
+  1D | dipole  l=2 | const N | Br=0.62 | eta=0.7 -> N60/Om = 0.986 (Q=9.41)
+  1D | dipole  l=4 | lin N^2 | Br=0.62 | eta=0.7 -> N60/Om = 0.683 (Q=3.07)
+  1D | dipole  l=4 | lin N   | Br=0.62 | eta=0.7 -> N60/Om = 0.779 (Q=2.10)
+  1D | dipole  l=4 | lin N   | Br=0.62 | eta=0.8 -> N60/Om = 0.792 (Q=1.99)
+  1D | uniform 1st | lin N^2 | Br=0.62 | eta=0.7 -> N60/Om = 1.494 (Q=3.07)
+  1D | uniform 2nd | lin N^2 | Br=0.62 | eta=0.7 -> N60/Om = 0.791 (Q=3.07)
+  1D | uniform 2nd | lin N^2 | Br=0.62 | eta=0.8 -> N60/Om = 0.802 (Q=2.88)
+  1D | uniform 2nd | lin N   | Br=0.62 | eta=0.7 -> N60/Om = 0.902 (Q=2.10)
+
+3D. Controlled 2D ablation decomposition in solve_mac_2d (H=140 km, dipolar B0):
+  Step 0: Baseline cond (sr=5e-5, Br=0.35, l=2, linN2, bphi=0)   | N60=2.457 | P=60.02 yr, Q=1.69, dom_l=2, g10f=0.378
+  Step 1: Insulating    (sr=0,    Br=0.35, l=2, linN2, bphi=0)   | N60=2.364 | P=60.00 yr, Q=1.86, dom_l=2, g10f=0.373
+  Step 2: Br->0.62 mT   (sr=0,    Br=0.62, l=2, linN2, bphi=0)   | N60=1.290 | P=60.03 yr, Q=1.90, dom_l=2, g10f=0.367
+  Step 3: Mode l=2->l=4 (sr=0,    Br=0.62, l=4, linN2, bphi=0)   | N60=0.733 | P=59.96 yr, Q=1.85, dom_l=4, g10f=0.034
+  Var 3a: Linear N(r)   (sr=0,    Br=0.62, l=4, linN,  bphi=0)   | N60=0.923 | P=60.01 yr, Q=1.48, dom_l=4, g10f=0.014
+  Var 3b: Neumann bot   (sr=0,    Br=0.62, l=4, linN,  dbphi=0)  | N60=0.626 | P=60.02 yr, Q=4.22, dom_l=4, g10f=0.121
+  Var 2a: Const N(r)    (sr=0,    Br=0.62, l=2, const, bphi=0)   | N60=0.885 | P=59.98 yr, Q=2.12, dom_l=2, g10f=0.370
+  Var 2b: Neumann bot   (sr=0,    Br=0.62, l=2, linN2, dbphi=0)  | N60=0.993 | P=59.99 yr, Q=3.39, dom_l=2, g10f=0.363
+  High-res check Step 3 (l=4, Br=0.62, N=0.733): (20,14) P=59.96, Q=1.85 | (26,18) P=59.92, Q=1.82 (dP=0.08%)
+
+3E. Full (Br_rms, H, l) sensitivity map & Eq. (5) Q_CMB fine-tuning (Davies et al. 2015 Table 1):
+  Br=0.30 mT | H=140 | l=2 | sr=0    | N60=2.774 (P=60.00, Q=1.86) | 1-Q/Qa=22.6-24.2% | Q_CMB=11.19-12.99 TW
+  Br=0.30 mT | H=140 | l=2 | sr=5e-5 | N60=2.888 (P=60.00, Q=1.70) | 1-Q/Qa=24.4-26.2% | Q_CMB=10.89-12.67 TW
+  Br=0.35 mT | H=140 | l=2 | sr=0    | N60=2.364 (P=60.00, Q=1.86) | 1-Q/Qa=16.4-17.6% | Q_CMB=12.16-14.02 TW
+  Br=0.35 mT | H=140 | l=2 | sr=5e-5 | N60=2.457 (P=60.02, Q=1.69) | 1-Q/Qa=17.7-19.0% | Q_CMB=11.95-13.80 TW
+  Br=0.45 mT | H=140 | l=2 | sr=0    | N60=1.823 (P=60.00, Q=1.87) | 1-Q/Qa= 9.7-10.5% | Q_CMB=13.21-15.14 TW
+  Br=0.45 mT | H=140 | l=2 | sr=5e-5 | N60=1.895 (P=60.01, Q=1.66) | 1-Q/Qa=10.5-11.3% | Q_CMB=13.09-15.01 TW
+  Br=0.55 mT | H=140 | l=2 | sr=0    | N60=1.475 (P=59.98, Q=1.89) | 1-Q/Qa= 6.4- 6.8% | Q_CMB=13.75-15.70 TW
+  Br=0.62 mT | H=140 | l=2 | sr=0    | N60=1.290 (P=60.03, Q=1.90) | 1-Q/Qa= 4.9- 5.2% | Q_CMB=13.98-15.95 TW
+  Br=0.63 mT | H=140 | l=2 | sr=0    | N60=1.267 (P=60.00, Q=1.90) | 1-Q/Qa= 4.7- 5.0% | Q_CMB=14.01-15.98 TW
+  Br=0.63 mT | H=100 | l=2 | sr=0    | N60=1.252 (P=60.00, Q=0.93) | 1-Q/Qa= 4.6- 4.9% | Q_CMB=14.03-16.00 TW
+  Br=0.63 mT | H=200 | l=2 | sr=0    | N60=1.291 (P=59.99, Q=2.38) | 1-Q/Qa= 4.9- 5.2% | Q_CMB=13.98-15.95 TW
+  Br=0.35 mT | H=140 | l=4 | sr=0    | N60=1.351 (P=59.98, Q=1.82) | 1-Q/Qa= 5.3- 5.7% | Q_CMB=13.91-15.87 TW
+  Br=0.62 mT | H=140 | l=4 | sr=0    | N60=0.733 (P=59.96, Q=1.85) | 1-Q/Qa= 1.6- 1.7% | Q_CMB=14.51-16.51 TW
+
+  High-res check Br=0.63 mT, sr=0, N=1.267: (20,14) P=60.00, Q=1.90 | (26,18) P=59.80, Q=1.91 (dP=0.34%)
+  -> At Br=0.63 mT (sr=0), Eq. (5) forces 1-Q_CMB/Q_a = 4.71%-5.05% (Q_CMB=14.01-15.98 TW) — ~5% fine-tuning reinstated!
+  Conducting Ohm-TLA (sr=5e-5) at Br=0.63 mT, N=1.350 multi-res check (equatorial shear-layer sensitivity):
+    (20,14): P=61.48 yr, Q=1.86, eq=0.96 -> implied N60~1.383
+    (24,18): P=60.46 yr, Q=1.24, eq=0.91 -> implied N60~1.360
+    (28,18): P=58.83 yr, Q=1.88, eq=0.98 -> implied N60~1.324
+    -> Conducting Br=0.63 mT locus bracket: N60/Om in [1.32, 1.38] (1-Q/Qa ~ 5.1%-6.0%, Q_CMB=13.87-15.91 TW)
 
 ==============================================================================
 PART 4: MAGNETO-ROTATING DOUBLE-DIFFUSIVE STABILITY & (Omega x B0) THEOREM
@@ -96,5 +152,5 @@ Semi-convection marginal threshold (invariant under Omega & B0): R0^-1_crit = 21
   lat=45 deg, B_phi=3 mT: R0^-1=20 -> sig/Om=+7.067e-04 (>0), R0^-1=22 -> sig/Om=-2.428e-11 (<0)
 
 ==============================================================================
-ALL ASSERTIONS PASSED CLEANLY IN 66.61 s.
+ALL ASSERTIONS PASSED CLEANLY IN 179.30 s.
 ==============================================================================

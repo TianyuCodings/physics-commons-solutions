@@ -1,22 +1,31 @@
-====================================================================================
-PC-000121 VERIFICATION SUITE — 2026 BSM LITHIUM AUDITS & VARIATIONAL THEOREMS
-====================================================================================
+============================================================================================
+PC-000121 VERIFICATION SUITE — 2026 BSM LITHIUM AUDITS & VARIATIONAL THEOREMS (REV. 2)
+============================================================================================
 
 [1] SBBN Network Validation (PDG 2026: eta_10=6.12, tau_n=878.4s, N_eff=3.044)
   SBBN: Y_p=0.24700, 1e5 D/H=2.5186, 1e5 3He/H=1.0547, 1e10 (7Li+7Be)/H=4.7456 (7Be frac=0.942, baryon_err=8.88e-16)
   Sensitivities: dln(D/H)/dln(eta)=-1.650, dln(7Li)/dln(eta)=2.092, dYp/dNeff=0.0133
 
-[2] QED EM Cascade Conservation & Benchmark vs Ganguly et al. (2604.01324) Table 1
-  Conservation ratios: PP=2.00068 (2.0), CS=1.00029 (1.0), BH=0.99998 (1.0), IC=0.99842 (1.0)
-  tau_phi [s] |    c1_ours     c1_G26  ratio |     d2_Be7     d2_G26  ratio |    mu/(mY)
-     1.00e+05 |  4.885e+06  6.640e+06  0.736 |  1.350e+06  1.210e+06  1.116 |  6.624e-05
-     3.98e+05 |  1.206e+08  2.770e+08  0.435 |  3.267e+07  6.530e+07  0.500 |  2.201e+00
-     1.58e+06 |  6.444e+08  9.660e+08  0.667 |  1.843e+08  2.500e+08  0.737 |  2.853e+02
-     6.31e+06 |  9.673e+08  1.130e+09  0.856 |  2.902e+08  3.240e+08  0.896 |  3.056e+03
-     2.51e+07 |  1.029e+09  9.250e+08  1.112 |  3.174e+08  2.890e+08  1.098 |  1.107e+04
-     1.00e+08 |  1.029e+09  8.470e+08  1.215 |  3.211e+08  2.720e+08  1.180 |  2.655e+04
+[2] QED EM Cascade Conservation, Convergence & Validation vs ACROPOLIS & Ganguly Table 1
+  Conservation ratios: PP=2.00068 (2.0), CS=1.00029 (1.0), BH=1.00000 (1.0), IC=0.99842 (1.0)
+  Grid convergence (N_grid = 64 vs 96 vs 128) & pointwise match to ACROPOLIS (NE_pd=600) at 39 MeV:
+    E0=10.0 MeV, T=1.818 keV: K_D(64/96/128)=3.789e+06/3.768e+06/3.762e+06 (96/128=1.0017) | AC600=3.683e+06 (V96/AC600=1.0231)
+    E0=19.5 MeV, T=3.628 keV: K_D(64/96/128)=6.718e+07/6.777e+07/6.845e+07 (96/128=0.9901) | AC600=6.833e+07 (V96/AC600=0.9918)
+    E0=19.5 MeV, T=1.742 keV: K_D(64/96/128)=3.140e+08/3.160e+08/3.180e+08 (96/128=0.9936) | AC600=3.130e+08 (V96/AC600=1.0096)
+    E0=19.5 MeV, T=0.913 keV: K_D(64/96/128)=1.428e+08/1.402e+08/1.396e+08 (96/128=1.0040) | AC600=1.307e+08 (V96/AC600=1.0723)
+    E0=19.5 MeV, T=0.456 keV: K_D(64/96/128)=1.845e+09/1.883e+09/1.903e+09 (96/128=0.9893) | AC600=1.959e+09 (V96/AC600=0.9609)
+    E0=19.5 MeV, T=0.115 keV: K_D(64/96/128)=9.250e+08/9.281e+08/9.298e+08 (96/128=0.9982) | AC600=9.324e+08 (V96/AC600=0.9954)
 
-[3] Audit A1: Ganguly et al. (2604.01324) COBE/FIRAS & 2026 CMB-PAS/LBT Audit (m_phi=20 MeV)
+  m_phi = 20 MeV Benchmark across ALL 6 Ganguly Table 1 lifetimes (N_grid=96, n_t=36):
+  tau_phi [s] |    c1_ours   c1_ACROP   V/AC |     c1_G26  V/G26 AC/G26 |    d2_ours     d2_G26 d2/G26
+     1.00e+05 |  4.968e+06  4.580e+06  1.085 |  6.640e+06  0.748  0.690 |  1.374e+06  1.210e+06  1.135
+     3.98e+05 |  1.215e+08  1.250e+08  0.972 |  2.770e+08  0.439  0.451 |  3.300e+07  6.530e+07  0.505
+     1.58e+06 |  6.499e+08  6.660e+08  0.976 |  9.660e+08  0.673  0.689 |  1.861e+08  2.500e+08  0.744
+     6.31e+06 |  9.723e+08  9.840e+08  0.988 |  1.130e+09  0.860  0.871 |  2.918e+08  3.240e+08  0.901
+     2.51e+07 |  1.032e+09  1.038e+09  0.994 |  9.250e+08  1.116  1.122 |  3.183e+08  2.890e+08  1.101
+     1.00e+08 |  1.032e+09  1.035e+09  0.997 |  8.470e+08  1.218  1.222 |  3.217e+08  2.720e+08  1.183
+
+[3] Audit A1: Ganguly et al. (2604.01324) COBE/FIRAS & 2026 CMB-PAS / DESI / LBT Audit (m_phi=20 MeV)
   Table1 tau_phi=1.58e+06s (tau_J=1e3s): Y_J=2.83e-06, Y_phi=4.489e-10 | mu(cen)=2.561e-06, mu(2sLi)=1.975e-06, y(cen)=2.26e-10
   Table1 tau_phi=6.31e+06s (tau_J=1e3s): Y_J=2.75e-06, Y_phi=3.763e-10 | mu(cen)=2.300e-05, mu(2sLi)=1.776e-05, y(cen)=2.26e-09
   Table1 tau_phi=2.51e+07s (tau_J=1e3s): Y_J=2.70e-06, Y_phi=4.522e-10 | mu(cen)=1.001e-04, mu(2sLi)=7.739e-05, y(cen)=3.22e-08
@@ -29,34 +38,43 @@ PC-000121 VERIFICATION SUITE — 2026 BSM LITHIUM AUDITS & VARIATIONAL THEOREMS
     Row-omitted Table1 (drop 2.51e7s): cen tau_max=2.58e+07s (F96) / 1.23e+07s (BF22); 2sLi=3.56e+07s / 1.63e+07s
 
   Direct Module 1 Majoron (m_J=100 MeV) verification across tau_J (d2/c1=0.2867):
-    tau_J=    60s Y_J=1.29e-05: 1e5 D1=3.668, 1e10 Li_f=1.452, Yp=0.24832 (dYp=+0.00133), dNeff=0.0860, chi2_PAS=7.77 (p=0.0206), chi2_DESI=4.96 (p=0.0838)
-    tau_J=   100s Y_J=7.57e-06: 1e5 D1=3.668, 1e10 Li_f=1.450, Yp=0.24775 (dYp=+0.00076), dNeff=0.0656, chi2_PAS=5.61 (p=0.0606), chi2_DESI=3.08 (p=0.2145)
-    tau_J=   200s Y_J=4.15e-06: 1e5 D1=3.684, 1e10 Li_f=1.445, Yp=0.24739 (dYp=+0.00039), dNeff=0.0513, chi2_PAS=4.42 (p=0.1099), chi2_DESI=2.09 (p=0.3514)
-    tau_J=   350s Y_J=3.03e-06: 1e5 D1=3.725, 1e10 Li_f=1.454, Yp=0.24726 (dYp=+0.00027), dNeff=0.0498, chi2_PAS=4.15 (p=0.1255), chi2_DESI=1.85 (p=0.3972)
-    tau_J=   500s Y_J=2.79e-06: 1e5 D1=3.801, 1e10 Li_f=1.441, Yp=0.24723 (dYp=+0.00023), dNeff=0.0549, chi2_PAS=4.24 (p=0.1199), chi2_DESI=1.86 (p=0.3938)
-    tau_J=  1000s Y_J=2.89e-06: 1e5 D1=4.012, 1e10 Li_f=1.457, Yp=0.24722 (dYp=+0.00022), dNeff=0.0807, chi2_PAS=5.01 (p=0.0815), chi2_DESI=2.28 (p=0.3204)
-    tau_J=  1500s Y_J=3.36e-06: 1e5 D1=4.223, 1e10 Li_f=1.450, Yp=0.24724 (dYp=+0.00024), dNeff=0.1151, chi2_PAS=6.26 (p=0.0438), chi2_DESI=3.07 (p=0.2160)
-    tau_J=  2500s Y_J=4.46e-06: 1e5 D1=4.565, 1e10 Li_f=1.444, Yp=0.24730 (dYp=+0.00031), dNeff=0.1974, chi2_PAS=9.91 (p=0.0070), chi2_DESI=5.76 (p=0.0560)
-    tau_J=  4000s Y_J=6.10e-06: 1e5 D1=4.908, 1e10 Li_f=1.457, Yp=0.24740 (dYp=+0.00040), dNeff=0.3417, chi2_PAS=18.58 (p=0.0001), chi2_DESI=13.18 (p=0.0014)
+    tau_J=   40s Y_J=2.03e-05: 1e5 D1=3.673, 1e10 Li_f=1.453, Yp=0.24912, dNeff=0.1096 | PAS=11.33(p=0.0035) wEE=12.91(p=0.0016) DESI= 8.21(p=0.0165)
+    tau_J=   50s Y_J=1.58e-05: 1e5 D1=3.672, 1e10 Li_f=1.450, Yp=0.24863, dNeff=0.0958 | PAS= 9.09(p=0.0106) wEE=10.59(p=0.0050) DESI= 6.15(p=0.0463)
+    tau_J=   60s Y_J=1.29e-05: 1e5 D1=3.668, 1e10 Li_f=1.452, Yp=0.24832, dNeff=0.0860 | PAS= 7.77(p=0.0206) wEE= 9.21(p=0.0100) DESI= 4.96(p=0.0838)
+    tau_J=   75s Y_J=1.02e-05: 1e5 D1=3.672, 1e10 Li_f=1.446, Yp=0.24803, dNeff=0.0763 | PAS= 6.64(p=0.0362) wEE= 8.03(p=0.0181) DESI= 3.96(p=0.1381)
+    tau_J=   90s Y_J=8.42e-06: 1e5 D1=3.669, 1e10 Li_f=1.449, Yp=0.24784, dNeff=0.0692 | PAS= 5.93(p=0.0515) wEE= 7.28(p=0.0262) DESI= 3.35(p=0.1871)
+    tau_J=  100s Y_J=7.57e-06: 1e5 D1=3.668, 1e10 Li_f=1.450, Yp=0.24775, dNeff=0.0656 | PAS= 5.61(p=0.0606) wEE= 6.94(p=0.0311) DESI= 3.08(p=0.2145)
+    tau_J=  200s Y_J=4.13e-06: 1e5 D1=3.678, 1e10 Li_f=1.452, Yp=0.24739, dNeff=0.0511 | PAS= 4.41(p=0.1104) wEE= 5.66(p=0.0591) DESI= 2.08(p=0.3527)
+    tau_J=  350s Y_J=3.04e-06: 1e5 D1=3.729, 1e10 Li_f=1.450, Yp=0.24726, dNeff=0.0500 | PAS= 4.16(p=0.1251) wEE= 5.40(p=0.0672) DESI= 1.85(p=0.3965)
+    tau_J=  500s Y_J=2.77e-06: 1e5 D1=3.792, 1e10 Li_f=1.451, Yp=0.24723, dNeff=0.0545 | PAS= 4.23(p=0.1208) wEE= 5.50(p=0.0640) DESI= 1.86(p=0.3954)
+    tau_J= 1000s Y_J=2.90e-06: 1e5 D1=4.017, 1e10 Li_f=1.452, Yp=0.24722, dNeff=0.0810 | PAS= 5.02(p=0.0811) wEE= 6.44(p=0.0399) DESI= 2.28(p=0.3194)
+    tau_J= 1400s Y_J=3.26e-06: 1e5 D1=4.184, 1e10 Li_f=1.451, Yp=0.24724, dNeff=0.1078 | PAS= 5.98(p=0.0503) wEE= 7.55(p=0.0230) DESI= 2.88(p=0.2367)
+    tau_J= 1500s Y_J=3.36e-06: 1e5 D1=4.223, 1e10 Li_f=1.450, Yp=0.24724, dNeff=0.1151 | PAS= 6.26(p=0.0438) wEE= 7.86(p=0.0196) DESI= 3.07(p=0.2160)
+    tau_J= 2500s Y_J=4.44e-06: 1e5 D1=4.556, 1e10 Li_f=1.449, Yp=0.24730, dNeff=0.1965 | PAS= 9.87(p=0.0072) wEE=11.93(p=0.0026) DESI= 5.73(p=0.0570)
+    tau_J= 2600s Y_J=4.55e-06: 1e5 D1=4.583, 1e10 Li_f=1.450, Yp=0.24731, dNeff=0.2054 | PAS=10.32(p=0.0057) wEE=12.42(p=0.0020) DESI= 6.08(p=0.0477)
+    tau_J= 4000s Y_J=6.13e-06: 1e5 D1=4.920, 1e10 Li_f=1.451, Yp=0.24740, dNeff=0.3434 | PAS=18.70(p=0.0001) wEE=21.58(p=0.0000) DESI=13.29(p=0.0013)
+    95% CL Majoron window [CMB-PAS (noEE)  ]: tau_J in [ 88.6,  1404] s (min chi2=4.16, p=0.1251 at 350s)
+    95% CL Majoron window [CMB-PAS (withEE)]: tau_J in [166.9,   719] s (min chi2=5.40, p=0.0672 at 350s)
+    95% CL Majoron window [CMB-PAS + DESI  ]: tau_J in [ 51.2,  2574] s (min chi2=1.85, p=0.3965 at 350s)
 
-[4] Audit A2: General (m_phi, tau_phi) SN 1987A vs COBE/FIRAS Pincer Closure (+ SN Systematics)
+[4] Audit A2: General (m_phi, tau_phi) SN 1987A vs COBE/FIRAS Pincer Closure (+ ACROPOLIS Check)
   Sub-D-threshold photophilic ALP (m_phi=4.42 MeV): tau_SN(3s)=3.60e+07s, mu >= 4.67e-03 (51.9x F96) | 1.69x weaker SN: 3.21e-03 | 2x weaker SN: 2.81e-03 (31.2x F96 -> EXCLUDED)
-  m_phi | tau_SN(3s) tau_SN(2s) |  tmax(F96) tmax(BF22) |         mu_1x(c/2s) | mu_1.69xW(c)        mu_2xW(c/2s)
-    4.8 |   3.05e+07   3.73e+07 |   0.00e+00   0.00e+00 |  3.13e-04/ 2.42e-04 |     2.13e-04  1.85e-04/ 1.43e-04
-    5.2 |   2.60e+07   3.18e+07 |   0.00e+00   0.00e+00 |  1.34e-04/ 1.04e-04 |     8.96e-05  7.75e-05/ 5.99e-05
-    5.6 |   2.24e+07   2.74e+07 |   2.49e+07   0.00e+00 |  8.35e-05/ 6.45e-05 |     5.48e-05  4.71e-05/ 3.64e-05
-    6.0 |   1.95e+07   2.39e+07 |   3.39e+07   0.00e+00 |  6.07e-05/ 4.69e-05 |     3.91e-05  3.34e-05/ 2.58e-05
-    6.6 |   1.61e+07   1.97e+07 |   4.50e+07   1.78e+07 |  4.35e-05/ 3.36e-05 |     2.73e-05  2.30e-05/ 1.78e-05
-   10.0 |   7.02e+06   8.58e+06 |   5.70e+07   2.13e+07 |  1.77e-05/ 1.36e-05 |     9.41e-06  7.45e-06/ 5.75e-06
-   15.0 |   3.10e+06   3.80e+06 |   3.75e+07   1.52e+07 |  8.33e-06/ 6.43e-06 |     3.48e-06  2.51e-06/ 1.94e-06
-   20.0 |   1.74e+06   2.12e+06 |   2.48e+07   1.11e+07 |  4.46e-06/ 3.45e-06 |     1.63e-06  1.14e-06/ 8.78e-07
-   28.0 |   8.73e+05   1.07e+06 |   1.67e+07   8.18e+06 |  2.80e-06/ 2.16e-06 |     9.43e-07  5.69e-07/ 4.39e-07
-   35.0 |   5.47e+05   6.69e+05 |   1.39e+07   6.71e+06 |  1.02e-06/ 7.91e-07 |     9.12e-08  3.55e-08/ 2.74e-08
-   39.0 |   4.34e+05   5.31e+05 |   1.27e+07   5.89e+06 |  2.96e-07/ 2.28e-07 |     1.91e-08  6.73e-09/ 5.20e-09
-  Direct QED cascade at m_phi=20.0 MeV (PDG 2s Li=1.95e-10): tau_max(F96)=3.60e+07s, tau_max(BF22)=1.50e+07s
-  Critical Pincer Closure [Baseline 1x SN1987A         ]: F96=5.54/5.32 MeV, BF22=6.46/6.00 MeV | mu(39 MeV)=2.96e-07/2.28e-07, PIXIE(5e-8) reach up to m_phi=39.0 MeV
-  Critical Pincer Closure [1.69x weaker (+30% g_agamma)]: F96=5.20/5.08 MeV, BF22=5.78/5.51 MeV | mu(39 MeV)=1.91e-08/1.47e-08, PIXIE(5e-8) reach up to m_phi=36.5 MeV
-  Critical Pincer Closure [2.0x weaker (+41% g_agamma) ]: F96=5.13/5.01 MeV, BF22=5.60/5.39 MeV | mu(39 MeV)=6.73e-09/5.20e-09, PIXIE(5e-8) reach up to m_phi=34.1 MeV
+  m_phi | tau_SN(3s) tau_SN(2s) |  tmax(F96) tmax(BF22) |         mu_1x(c/2s) | mu_1.69xW(c)        mu_2xW(c/2s) | V/AC@SN
+    4.8 |   3.05e+07   3.73e+07 |   0.00e+00   0.00e+00 |  3.13e-04/ 2.42e-04 |     2.12e-04  1.85e-04/ 1.43e-04 |     ---
+    5.2 |   2.60e+07   3.18e+07 |   0.00e+00   0.00e+00 |  1.34e-04/ 1.04e-04 |     8.96e-05  7.75e-05/ 5.99e-05 |  1.0011
+    5.6 |   2.24e+07   2.74e+07 |   2.49e+07   0.00e+00 |  8.34e-05/ 6.45e-05 |     5.47e-05  4.70e-05/ 3.63e-05 |     ---
+    6.0 |   1.95e+07   2.39e+07 |   3.39e+07   0.00e+00 |  6.07e-05/ 4.69e-05 |     3.91e-05  3.34e-05/ 2.58e-05 |  1.0011
+    6.6 |   1.61e+07   1.97e+07 |   4.50e+07   1.78e+07 |  4.35e-05/ 3.36e-05 |     2.73e-05  2.30e-05/ 1.78e-05 |     ---
+   10.0 |   7.02e+06   8.58e+06 |   5.71e+07   2.13e+07 |  1.76e-05/ 1.36e-05 |     9.39e-06  7.42e-06/ 5.73e-06 |  0.9992
+   15.0 |   3.10e+06   3.80e+06 |   3.76e+07   1.52e+07 |  8.29e-06/ 6.40e-06 |     3.47e-06  2.50e-06/ 1.93e-06 |     ---
+   20.0 |   1.74e+06   2.12e+06 |   2.49e+07   1.12e+07 |  4.41e-06/ 3.41e-06 |     1.61e-06  1.12e-06/ 8.64e-07 |  0.9760
+   28.0 |   8.73e+05   1.07e+06 |   1.68e+07   8.22e+06 |  2.78e-06/ 2.15e-06 |     9.40e-07  5.64e-07/ 4.35e-07 |     ---
+   35.0 |   5.47e+05   6.69e+05 |   1.40e+07   6.74e+06 |  1.02e-06/ 7.85e-07 |     8.97e-08  3.49e-08/ 2.69e-08 |     ---
+   39.0 |   4.34e+05   5.31e+05 |   1.29e+07   6.01e+06 |  2.93e-07/ 2.26e-07 |     1.87e-08  6.61e-09/ 5.10e-09 |  1.1246
+  Direct QED cascade at m_phi=20.0 MeV (PDG 2s Li=1.95e-10): tau_max(F96)=3.62e+07s, tau_max(BF22)=1.50e+07s
+  Critical Pincer Closure [Baseline 1x SN1987A         ]: F96=5.54/5.32 MeV, BF22=6.46/6.00 MeV | mu(39 MeV)=2.93e-07/2.26e-07, PIXIE(5e-8) reach up to m_phi=39.0 MeV
+  Critical Pincer Closure [1.69x weaker (+30% g_agamma)]: F96=5.20/5.08 MeV, BF22=5.78/5.51 MeV | mu(39 MeV)=1.87e-08/1.45e-08, PIXIE(5e-8) reach up to m_phi=36.5 MeV
+  Critical Pincer Closure [2.0x weaker (+41% g_agamma) ]: F96=5.13/5.01 MeV, BF22=5.60/5.39 MeV | mu(39 MeV)=6.61e-09/5.10e-09, PIXIE(5e-8) reach up to m_phi=34.1 MeV
 
 [5] Audit B: Ovchynnikov (2611.26691) Independent 2D Likelihood & SMC ISM 6Li/7Li Audit
   SBBN (PRIMAT)    : chi2_PAS= 2.65 (p=0.2662), chi2_wEE= 3.61 (p=0.1642), chi2_DESI= 1.10 (p=0.5782), chi2_4D=274.01, 6Li/7Li=0.00-0.00%
@@ -68,21 +86,26 @@ PC-000121 VERIFICATION SUITE — 2026 BSM LITHIUM AUDITS & VARIATIONAL THEOREMS
   Q-balls Pop 3    : chi2_PAS= 3.85 (p=0.1457), chi2_wEE= 4.41 (p=0.1103), chi2_DESI= 3.54 (p=0.1703), chi2_4D=  8.69, 6Li/7Li=0.17-0.39%
   Q-balls Pop 4    : chi2_PAS= 7.30 (p=0.0259), chi2_wEE= 8.86 (p=0.0119), chi2_DESI= 4.23 (p=0.1207), chi2_4D=  7.38, 6Li/7Li=0.53-1.18%
 
-[6] Variational Timing-Hierarchy Theorems (Linear, Exact Nonlinear & Two-Component)
-  Theorem 1 (Linear): Lambda_max=3.6858 at t_*=611.6s (T=46.52 keV)
-  Theorem 1 (Exact Nonlinear min 1e5 D/H): Sbo 2s=3.084 (+22.4%), PDG 2s=3.257 (+29.3%), PDG cen=3.587 (+42.4%)
-  Convexity check (2-burst 650s/1300s @ 1.95e-10): 1e5 D1=3.300 vs single-burst min 3.257 (ratio=1.0133 > 1)
+[6] Variational Timing-Hierarchy Theorems (Refining Coc+ 2014 & Kusakabe+ 2014)
+  Theorem 1 (Linearized Functional Proof, all S_n>=0): Lambda_max=3.6964 at t_*=585.6s (T=47.54 keV)
+    Linear min 1e5 D/H: Sbo 2s=3.046 (+20.9%), PDG 2s=3.204 (+27.2%), PDG cen=3.471 (+37.8%)
+    Prior 2014 literature: Kusakabe+ (1404.3090 Eq.20) @2.35 -> 3.216 (+25.6%); Coc+ (1405.1718 Fig.9) @1.90 -> 3.534 (inv. log-slope 1/0.293 = 3.41)
+  Theorem 1 (Nonlinear 1-burst ODE min 1e5 D/H): Sbo 2s=3.080 (+22.3%, Lam_NL=3.495), PDG 2s=3.258 (+29.3%, Lam_NL=3.457), PDG cen=3.572 (+41.8%, Lam_NL=3.392)
+  Nonlinear multi-profile evidence @ 1.95e-10 (single-burst min = 3.258):
+    2-burst (650s/1300s): 1e5 D1=3.300 (ratio=1.0131 > 1)
+    Continuous exp (tau=600s):  1e5 D1=3.373 (ratio=1.0354 > 1)
+    Continuous exp (tau=1000s): 1e5 D1=3.533 (ratio=1.0845 > 1)
 
-  Theorem 2 (Two-Component Stage-1-Independent Lower Bound):
-    m_phi= 5.2 MeV: tauD_min=0.339 (cen)/0.249 (2s) => Stage-1-indep mu_floor=1.04e-04 (cen) / 7.61e-05 (2s)
-    m_phi= 5.5 MeV: tauD_min=0.340 (cen)/0.250 (2s) => Stage-1-indep mu_floor=7.10e-05 (cen) / 5.22e-05 (2s)
-    m_phi=20.0 MeV: tauD_min=0.326 (cen)/0.241 (2s) => Stage-1-indep mu_floor=3.42e-06 (cen) / 2.53e-06 (2s)
-    m_phi=39.0 MeV: tauD_min=0.336 (cen)/0.247 (2s) => Stage-1-indep mu_floor=2.28e-07 (cen) / 1.68e-07 (2s)
+  Theorem 2 (Two-Component Stage-1-Independent Lower Bound; 1-ch vs 3-ch 7Be cross-check):
+    m_phi= 5.2 MeV: tauD_min=0.337 (cen)/0.249 (2s) => mu_floor=1.03e-04 (cen) / 7.61e-05 (2s) | 3-ch 7Be=1.03e-04 (3ch/1ch=1.000)
+    m_phi= 5.5 MeV: tauD_min=0.338 (cen)/0.250 (2s) => mu_floor=7.07e-05 (cen) / 5.21e-05 (2s) | 3-ch 7Be=7.07e-05 (3ch/1ch=1.000)
+    m_phi=20.0 MeV: tauD_min=0.325 (cen)/0.240 (2s) => mu_floor=3.37e-06 (cen) / 2.49e-06 (2s) | 3-ch 7Be=3.31e-06 (3ch/1ch=0.982)
+    m_phi=39.0 MeV: tauD_min=0.334 (cen)/0.247 (2s) => mu_floor=2.25e-07 (cen) / 1.66e-07 (2s) | 3-ch 7Be=2.24e-07 (3ch/1ch=1.000)
 
-  Theorem 3 (Dead Zone): t_burn,10%=4661s, t_tr,univ=46225s (ratio=9.9x)
-    tau_X=1000s: <K7>/<KD>=2.402, exp(-t_tr/tau)=8.41e-21
-    tau_X=8500s: <K7>/<KD>=0.899, exp(-t_tr/tau)=4.35e-03, <K7> penalty=2.18x, leverage penalty=2.67x
+  Theorem 3 (Dead Zone): t_K7,pk=1217s, t_burn,10%=4630s (T=16.87 keV), t_tr,univ=46225s (ratio=10.0x)
+    tau_X=1000s: <K7>/<KD>=2.403, exp(-t_tr/tau)=8.41e-21
+    tau_X=8500s: <K7>/<KD>=0.762, exp(-t_tr/tau)=4.35e-03, <K7> penalty=2.18x, leverage penalty=3.15x
 
-====================================================================================
-ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 92.71s
-====================================================================================
+============================================================================================
+ALL VERIFICATION ASSERTIONS PASSED! Total runtime: 194.83s
+============================================================================================

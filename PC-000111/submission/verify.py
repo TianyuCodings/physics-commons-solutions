@@ -2,19 +2,28 @@
 """
 Standalone verification script for Physics Commons problem PC-000111 (PC-111):
   "Do primordial inflation and late-time acceleration have a common origin?"
+  (Revision of Issue #11493)
 
-Verifies all analytical proofs, exact ODE integrations, Mukhanov-Sasaki mode
+Verifies all analytical proofs, nonlinear ODE integrations, Bunch-Davies QFT mode
 cross-checks, and DESI DR2 + compressed CMB + ACT DR6 + CMB-SPA likelihood
-results reported in SOLUTION.md across four theorems:
+results reported in SOLUTION.md and CHANGES.md across four theorems:
   - Module 0: 2025-2026 Delta N_eff bounds (ACT DR6, CMB-SPA) & DESI DR2 + CMB calibration
-  - Module 1 (Theorem 1): Exact joint scalar+tensor kination dark-radiation ceiling
-                          across 5 quintessential-inflation universality classes + MS check
-  - Module 2 (Theorem 2): Continuity, general-background forbidden barrier, w=1/5
-                          re-domination, and fine-tuning obstruction for Luminal Braided QI
-                          (arXiv:2612.31547)
-  - Module 3 (Theorem 3): Late-time acceleration no-go for EGB QI (arXiv:2604.14659) &
-                          graceful-exit / Starobinsky-floor / DESI DR2 audit of NMC QI
-                          (arXiv:2608.05079)
+  - Module 1 (Theorem 1): Model-by-model quintessential-inflation application & refinement
+                          of Eroncel et al. (arXiv:2501.17226) across 5 QI universality
+                          classes + QFT mode check + full inflation-to-z=0 late-time
+                          evolution & DESI DR2 + CMB audit of Palatini F(R,X) PV k=q=4
+                          (arXiv:2503.21610)
+  - Module 2 (Theorem 2): Restricted continuity & forbidden-barrier theorem for Luminal
+                          Braided QI (arXiv:2612.31547): Eq. (12)-(13) ansatz shortfall
+                          (clarifying G_S>0 does not bound g'/g where H*phi_dot*g << 1),
+                          exact pre-freeze-out forbidden barrier & w=1/5 re-domination,
+                          single-width logistic failure, AND explicit verification of the
+                          viable smooth C^inf exp(-1/x) post-freeze-out bump switch with
+                          O(0.01 M_Pl) placement tuning
+  - Module 3 (Theorem 3): Uncoupled EGB QI (arXiv:2604.14659) late-time no-go (citing
+                          Geng et al., arXiv:1705.01329, for the same exp(-lambda phi^n)
+                          potential and neutrino-coupling exit) & graceful-exit /
+                          Starobinsky-floor / DESI DR2 audit of NMC QI (arXiv:2608.05079)
   - Module 4 (Theorem 4): Unbroken inflation-to-z=0 Steep-Wall Tracker Lock-In, survival
                           fractions, worst-case exponent n_worst = (ln c)/2, and critical
                           immunity scale N_crit(n) for Mishra-Sahni oscillatory plateaus
@@ -64,6 +73,7 @@ OMEGA_R = OMEGA_G * (1.0 + 0.2271073 * NEFF_SM)
 OMEGA_NU0 = 0.06 / 93.14
 OM_NU_REL1 = OMEGA_G * 0.2271073 * (NEFF_SM / 3.0)
 OM_R_2NU = OMEGA_G * (1.0 + 0.2271073 * (2.0 * NEFF_SM / 3.0))
+H100_MPL = (100.0 * 1e3 / MPC_M * HBAR_GEV_S) / MPL_GEV
 
 # Official DESI DR2 13-point BAO data & block-diagonal 13x13 covariance
 # (arXiv:2503.14738 Table IV & CobayaSampler/bao_data/desi_bao_dr2)
@@ -193,10 +203,11 @@ OM_DE_FID = 1.0 - OM_M_FID - OM_R_FID
 RHO_DE0_MPL = OM_DE_FID * 3.0 * H0_FID_MPL**2
 
 # ==============================================================================
-# MODULE 1 (THEOREM 1): JOINT SCALAR+TENSOR KINATION DARK-RADIATION CEILING
+# MODULE 1 (THEOREM 1): MODEL-BY-MODEL APPLICATION OF ERONCEL ET AL. (2501.17226)
+#                       + FULL LATE-TIME AUDIT OF PALATINI F(R,X) PV k=q=4
 # ==============================================================================
 print("\n" + "=" * 78)
-print("MODULE 1 (THEOREM 1): SCALAR+TENSOR KINATION CEILING & MUKHANOV-SASAKI CHECK")
+print("MODULE 1 (THEOREM 1): QI APPLICATION OF ERONCEL ET AL. (2501.17226) & PALATINI k=4")
 print("=" * 78)
 
 NS_PACT_LB  = (0.9743, 0.0034)  # arXiv:2503.14452
@@ -205,8 +216,7 @@ NS_SPA      = (0.9679, 0.0033)  # arXiv:2506.20707 v2 Table lcdm_main
 
 # 1A. Exact Bunch-Davies QFT Mode Cross-Checks:
 #     (i) Starobinsky Mukhanov-Sasaki vs Stewart-Lyth NLO, and
-#     (ii) End-to-end scalar & tensor QFT evolution across the smooth
-#          inflation-to-kination transition on actual QI potentials.
+#     (ii) End-to-end scalar & tensor QFT evolution across smooth inflation->kination.
 s23 = np.sqrt(2.0 / 3.0)
 dlnV_staro = lambda phi: 2.0 * s23 * np.exp(-s23 * phi) / (1.0 - np.exp(-s23 * phi))
 Vn_staro   = lambda phi: (1.0 - np.exp(-s23 * phi))**2
@@ -220,7 +230,7 @@ _sol_st1 = solve_ivp(rhs_staro, [0, 200], [6.0, -dlnV_staro(6.0)], events=_ev_en
 _N_end_st = _sol_st1.t_events[0][0]
 _sol_st = solve_ivp(rhs_staro, [0, _N_end_st], [6.0, -dlnV_staro(6.0)], dense_output=True, method="DOP853", rtol=1e-12, atol=1e-14)
 
-print("  1A(i). Exact Bunch-Davies Mukhanov-Sasaki vs Slow-Roll P_R(k) (Starobinsky):")
+print("  1A(i). Bunch-Davies Mukhanov-Sasaki vs Slow-Roll P_R(k) (Starobinsky):")
 C_SL = -2.0 + np.log(2.0) + 0.5772156649
 for Nk_test in [50.0, 20.0, 10.0, 5.0, 3.0, 2.0]:
     N_c = _N_end_st - Nk_test
@@ -251,7 +261,7 @@ for Nk_test in [50.0, 20.0, 10.0, 5.0, 3.0, 2.0]:
         assert abs(ratio_ms - sl_pred) < 0.0015
     assert ratio_ms > 1.0
 
-print("\n  1A(ii). Exact End-to-End Bunch-Davies QFT Evolution Across Smooth Inflation->Kination:")
+print("\n  1A(ii). End-to-End Bunch-Davies QFT Evolution Across Smooth Inflation->Kination:")
 def qft_kination_check(name, dlnV_f, Vn_f, phi_st):
     ev = lambda N, y: 0.5 * y[1]**2 - 1.0
     ev.terminal = True; ev.direction = 1
@@ -276,14 +286,12 @@ def qft_kination_check(name, dlnV_f, Vn_f, phi_st):
         p, q = s_kin.sol(dN); H, _, _, ep, e2, _ = get_kin(dN, p, q)
         return H, ep, e2
     Hkin_c = bg(10.0)[0] * np.exp(30.0)
-    # Slow-roll sharp-transition Bessel integrals I_s, I_t
     Nk_g = np.linspace(0.0, 15.0, 1501); w_g = np.zeros_like(Nk_g); ep_g = np.zeros_like(Nk_g)
     for i, nk in enumerate(Nk_g):
         H, ep, _ = bg(-nk); w_g[i] = max(1.0 - ep, 0.0) * (H**3) * np.exp(-nk); ep_g[i] = ep
     It_sr = trapezoid(w_g, Nk_g); Is_sr = trapezoid(w_g / ep_g, Nk_g)
     Om_s_sr = (1.0 / (2.0 * np.pi**3)) * Is_sr
     Om_t_b  = (1.0 / (3.0 * np.pi**3)) * It_sr
-    # Single deeply superhorizon mode (Nk=10) check of exact 1/(6*pi) tensor Bessel prefactor
     H10, e10, _ = bg(-10.0); k10 = np.exp(-10.0) * H10
     dNi10 = -14.5; Hi10, ei10, e2i10 = bg(dNi10); xi10 = k10 / (np.exp(dNi10) * Hi10)
     dNf10 = 0.5 * np.log(35.0 * Hkin_c / k10)
@@ -300,7 +308,6 @@ def qft_kination_check(name, dlnV_f, Vn_f, phi_st):
     Hf10, _, _ = bg(dNf10); xf10 = k10 / (np.exp(dNf10) * Hf10)
     Om_t10 = (1.0 / (12.0 * np.pi**2)) * (xi10**2 * Hi10**2) * (Tpr10**2 + Tpi10**2 + xf10**2 * (Tr10**2 + Ti10**2))
     t10_bessel_rat = Om_t10 / ((1.0 / (6.0 * np.pi)) * xf10 * (2.0 / np.pi**2) * H10**2)
-    # Full Bogoliubov-subtracted integral over ln(k/k_end) in [-8.0, +2.2]
     ln_k = np.concatenate([np.linspace(-8.0, -4.0, 5)[:-1], np.linspace(-4.0, 2.2, 22)])
     ds = np.zeros_like(ln_k); dt = np.zeros_like(ln_k)
     for idx, lk in enumerate(ln_k):
@@ -335,7 +342,7 @@ qft_kination_check("Alg-Sigmoid phi0=0.40",
     lambda p: np.exp(-_gb * (1.0 + p / np.sqrt(p**2 + _p0**2)) - 0.5 * _lb * (p + np.sqrt(p**2 + _p0**2))),
     -((4.0 * 110.0 * _gb * _p0**2)**0.25))
 
-# 1B. Five QI universality classes (exact background ODE + 2501.17226 scalar & tensor integrals)
+# 1B. Five QI universality classes (exact background ODE + Eroncel et al. 2501.17226 scalar & same-footing tensor integrals)
 def analyze_t1_class(name, dlnV_func, Vn_func, phi_start, extra_logT_checks=None, show_inst=False):
     v0 = -dlnV_func(phi_start)
     def rhs(N, y):
@@ -347,6 +354,7 @@ def analyze_t1_class(name, dlnV_func, Vn_func, phi_start, extra_logT_checks=None
     ev.terminal = True; ev.direction = 1
     s1 = solve_ivp(rhs, [0, 300], [phi_start, v0], events=ev, method="DOP853", rtol=1e-11, atol=1e-13)
     N_end = s1.t_events[0][0]
+    phi_end, v_end = s1.y_events[0][0]
     sd = solve_ivp(rhs, [0, N_end], [phi_start, v0], dense_output=True, method="DOP853", rtol=1e-11, atol=1e-13)
     N_avail = min(N_end - 2.0, 72.0)
 
@@ -386,9 +394,8 @@ def analyze_t1_class(name, dlnV_func, Vn_func, phi_start, extra_logT_checks=None
         dNt = C_NEFF * (1.0 / (6.0 * np.pi)) * (2.0 / np.pi**2) * (He**2) * np.exp(2.0 * Nkin) * It
         dNs = C_NEFF * (4.0 / np.pi) * (1.0 / (8.0 * np.pi**2)) * (He**2) * np.exp(2.0 * Nkin) * Is
         dNt_FT = FT_COEFF * (He**2) * np.exp(2.0 * Nkin)
-        return Ns, Nkin, ns, r, dNt, dNs, dNt + dNs, dNt_FT, He
+        return Ns, Nkin, ns, r, dNt, dNs, dNt + dNs, dNt_FT, He, M4
 
-    # Instant reheating (w_eff = 1/3, N_kin = 0)
     def eval_inst():
         def res_i(Ns):
             _, _, ep, _, h2n = bg(Ns)
@@ -397,8 +404,10 @@ def analyze_t1_class(name, dlnV_func, Vn_func, phi_start, extra_logT_checks=None
             return Ns - (np.log(np.sqrt(M4 * h2n) / K_PIVOT_MPL) + np.log(T0_MPL / Tm_i)
                          + (1.0 / 3.0) * np.log(G_S_0 / G_S_REH))
         Ns_i = brentq(res_i, 45.0, N_avail)
-        _, _, ep, e2, _ = bg(Ns_i)
-        return Ns_i, 1.0 - 2.0 * ep - e2, 16.0 * ep
+        _, _, ep, e2, h2n = bg(Ns_i)
+        M4_i = A_S_OBS * 8.0 * np.pi**2 * ep / h2n
+        logT_i = np.log10(MPL_GEV * (30.0 * M4_i * rho_end_n / (np.pi**2 * G_STAR_REH))**0.25)
+        return Ns_i, 1.0 - 2.0 * ep - e2, 16.0 * ep, logT_i
 
     lt_t   = brentq(lambda lt: np.log(eval_T(lt)[4] / DLIM_CMBSPA),   3.0, 13.0)
     lt_p   = brentq(lambda lt: np.log(eval_T(lt)[6] / DLIM_PACT_DHE), 3.0, 13.0)
@@ -407,8 +416,9 @@ def analyze_t1_class(name, dlnV_func, Vn_func, phi_start, extra_logT_checks=None
     z_pact = (rp[2] - NS_PACT_LB[0])  / NS_PACT_LB[1]
     z_spad = (rs[2] - NS_SPA_DESI[0]) / NS_SPA_DESI[1]
     z_spa  = (rs[2] - NS_SPA[0])      / NS_SPA[1]
+    inst_res = eval_inst()
     if show_inst:
-        ni, nsi, ri = eval_inst()
+        ni, nsi, ri, _ = inst_res
         print(f"  {name:34s} | inst(w=1/3): N*={ni:5.2f} ns={nsi:.4f} r={ri:.4f} | "
               f"stiff-cap(S+T SPA): N*<={rs[0]:5.2f} ns<={rs[2]:.4f} r={rs[3]:.4f}")
     else:
@@ -417,10 +427,11 @@ def analyze_t1_class(name, dlnV_func, Vn_func, phi_start, extra_logT_checks=None
               f"[z: PACT={z_pact:+5.2f}, SPAD={z_spad:+5.2f}, SPA={z_spa:+5.2f}]")
     extra_out = {lt_c: eval_T(lt_c) for lt_c in (extra_logT_checks or [])}
     return {"R_st": R_st, "lt_t": lt_t, "lt_p": lt_p, "lt_spa": lt_spa,
-            "rt": rt, "rp": rp, "rs": rs, "inst": eval_inst(),
+            "rt": rt, "rp": rp, "rs": rs, "inst": inst_res, "eval_T": eval_T,
+            "phi_end": phi_end, "v_end": v_end, "rho_end_n": rho_end_n,
             "z_pact": z_pact, "z_spad": z_spad, "z_spa": z_spa, "extra": extra_out}
 
-print("\n  1B. Exact Scalar+Tensor Kination Ceiling Across Five QI Universality Classes:")
+print("\n  1B. Scalar+Tensor Kination Ceiling Across Five QI Universality Classes:")
 t1_results = {}
 gamma_b = 125.0
 for alpha in [0.1, 1.0 / 3.0, 1.0, 7.0 / 3.0]:
@@ -459,7 +470,6 @@ for k_pow in [2, 4, 8]:
     phi_st = -((100.0 * k_pow * (k_pow + 2.0))**(1.0 / (k_pow + 2.0)))
     t1_results[f"pal_{k_pow}"] = analyze_t1_class(f"Palatini F(R,X) PV k={k_pow} phi_s=1", dlnV, Vn, phi_st)
 
-# Palatini F(R,X) PV k=4 scale-parameter sensitivity across phi_s = (8 alpha lambda^4)^(-1/4)
 for ps in [0.3, 3.0, 6.0]:
     dlnV = lambda phi, ps=ps: -4.0 * (ps**4) / (abs(phi) * (ps**4 + abs(phi)**4))
     Vn   = lambda phi, ps=ps: (abs(phi)**4) / (ps**4 + abs(phi)**4)
@@ -473,7 +483,7 @@ a002_T7 = t1_results["alg_0.02"]["extra"][7.0]
 a015_T7 = t1_results["alg_0.15"]["extra"][7.0]
 a040_T8 = t1_results["alg_0.40"]["extra"][8.0]
 a100_T8 = t1_results["alg_1.00"]["extra"][8.0]
-print("\n  1C. 2612.31547 Table 1 Audit (exact tensor reproduction vs scalar+tensor):")
+print("\n  1C. 2612.31547 Table 1 Audit (flat-tensor reproduction vs scalar+tensor):")
 print(f"    Model II phi0=0.02, logT=7.0: dNeff_t(FT)={a002_T7[7]:.4f} (Tab.1: 0.014)  | dNeff_s={a002_T7[5]:.4f}, tot={a002_T7[6]:.4f} (EXCLUDED)")
 print(f"    Model II phi0=0.15, logT=7.0: dNeff_t(FT)={a015_T7[7]:.4f} (Tab.1: 0.079)  | dNeff_s={a015_T7[5]:.4f}, tot={a015_T7[6]:.4f} (EXCLUDED)")
 print(f"    Model II phi0=0.40, logT=8.0: dNeff_t(FT)={a040_T8[7]:.4f} (Tab.1: 0.0046) | dNeff_s={a040_T8[5]:.4f}, tot={a040_T8[6]:.4f} (> 0.131, EXCLUDED)")
@@ -485,16 +495,211 @@ assert abs(a100_T8[7] - 0.0026) < 0.0005 and a100_T8[6] < DLIM_CMBSPA
 for a_key in ["tanh_0.10", "tanh_0.33", "tanh_1.00", "tanh_2.33"]:
     assert t1_results[a_key]["z_pact"] < -2.05
 
+# 1D. Full Inflation-to-z=0 Late-Time Evolution & DESI DR2 + CMB Audit for Palatini F(R,X) PV k=q=4
+print("\n  1D. Palatini F(R,X) Peebles-Vilenkin k=q=4 (2503.21610) Late-Time DE & DESI DR2 + CMB Audit:")
+
+def palatini_inv_pow_profile(phi_F, q=4):
+    def inv_res(p):
+        ob, obc, V_F_h2 = p
+        z_star, r_star = r_star_cal(ob, obc)
+        dN_in = -np.log(5001.0)
+        def rhs(dN, y):
+            phi, v, D = y; a = np.exp(dN)
+            Vh2 = V_F_h2 * (phi_F / phi)**q
+            dln = -q / phi
+            nu = a**(-4) * np.sqrt((OMEGA_NU0 * a)**2 + OM_NU_REL1**2)
+            h2mr = obc * a**(-3) + OM_R_2NU * a**(-4) + nu
+            pnu3 = (OM_NU_REL1**2) * a**(-8) / nu
+            v2 = min(v * v, 5.999999); E2 = (h2mr + Vh2) / (1.0 - v2 / 6.0)
+            HpH = -0.5 * (3.0 * obc * a**(-3) + 4.0 * OM_R_2NU * a**(-4) + 3.0 * nu + pnu3 + E2 * v2) / E2
+            return [v, -(3.0 + HpH) * v - (3.0 * Vh2 / E2) * dln, (C_KMS / 100.0) * np.exp(-dN) / np.sqrt(E2)]
+        dN_ev = sorted(set([-np.log(1.0 + z) for z in list(DESI_Z) + [z_star, 0.5]] + [0.0]))
+        sol = solve_ivp(rhs, [dN_in, 0.0], [phi_F, 0.0, 0.0], t_eval=dN_ev, method="LSODA", rtol=1e-9, atol=1e-12)
+        idx = {t: i for i, t in enumerate(sol.t)}; D0 = sol.y[2, -1]
+        def E100(dNk):
+            i = idx[dNk]; ph, vv = sol.y[0, i], sol.y[1, i]; a = np.exp(dNk)
+            Vh2 = V_F_h2 * (phi_F / ph)**q
+            h2mr = obc * a**(-3) + OM_R_2NU * a**(-4) + a**(-4) * np.sqrt((OMEGA_NU0 * a)**2 + OM_NU_REL1**2)
+            E2 = (h2mr + Vh2) / (1.0 - vv * vv / 6.0)
+            return np.sqrt(E2), Vh2, E2 * (vv * vv / 6.0), ph
+        E0, V0h2, K0h2, p0 = E100(0.0)
+        w0 = (K0h2 - V0h2) / (K0h2 + V0h2)
+        _, V05, K05, _ = E100(-np.log(1.5))
+        wa = 3.0 * ((K05 - V05) / (K05 + V05) - w0)
+        Om_de0 = (K0h2 + V0h2) / (E0**2)
+        rd = r_d_2503(ob, obc)
+        pred = np.zeros(13)
+        for i, (z, k) in enumerate(zip(DESI_Z, DESI_KIND)):
+            dNk = -np.log(1.0 + z); dm = D0 - sol.y[2, idx[dNk]]; Ez, _, _, _ = E100(dNk); dh = (C_KMS / 100.0) / Ez
+            pred[i] = ((z * dm**2 * dh)**(1.0 / 3.0) if k == "DV_over_rs" else (dm if k == "DM_over_rs" else dh)) / rd
+        rb = L_DESI_INV @ (pred - DESI_VAL)
+        rc = L_CMB_INV @ (np.array([r_star / (D0 - sol.y[2, idx[-np.log(1.0 + z_star)]]), ob, obc]) - CMB_MU)
+        return np.concatenate([rb, rc]), w0, wa, Om_de0, E0, V_F_h2
+    ls = least_squares(lambda p: inv_res(p)[0], [OB_FID, OBC_FID, 0.326],
+                       bounds=([0.019, 0.12, 0.10], [0.025, 0.17, 5.0]), diff_step=1e-4, xtol=1e-7, ftol=1e-7)
+    rv, w0, wa, Om_de0, h_eff, VFh2 = inv_res(ls.x)
+    c2 = float(np.dot(rv, rv))
+    return c2, c2 - CHI2_LCDM, w0, wa, Om_de0, h_eff, VFh2
+
+phi_F_crit_pal = brentq(lambda pf: palatini_inv_pow_profile(pf, 4)[1] - 4.0, 3.0, 5.0, xtol=1e-3)
+c2_pc, dc2_pc, w0_pc, wa_pc, om_pc, h_pc, vfh_pc = palatini_inv_pow_profile(phi_F_crit_pal, 4)
+print(f"    2-sigma (dchi2=+4.0) freeze-out floor (q=4): phi_F_crit = {phi_F_crit_pal:.4f} M_Pl "
+      f"(cf. 2503.21610 Tab.1: 4.01 M_Pl) | w0={w0_pc:.4f}, wa_eff={wa_pc:.4f}, OmDE0={om_pc:.4f}, h={h_pc:.4f}")
+assert abs(phi_F_crit_pal - 3.962) < 0.01
+
+pf_kin0 = np.sqrt(6.0) * np.arcsinh(1.0)
+_, dc_kin0, w0_kin0, wa_kin0, _, _, _ = palatini_inv_pow_profile(pf_kin0, 4)
+print(f"    Universal kination-onset instant reheating (rho_r=rho_phi at phi=0): phi_F={pf_kin0:.4f} M_Pl, w0={w0_kin0:.4f}, wa={wa_kin0:.4f}, dchi2={dc_kin0:+.2f} (EXCLUDED!)")
+assert dc_kin0 > 40.0
+
+for ps, key in [(0.3, "pal4_0.3"), (1.0, "pal_4"), (3.0, "pal4_3.0"), (6.0, "pal4_6.0")]:
+    res_p = t1_results[key]
+    phi_end, v_end, rho_end_n = res_p["phi_end"], res_p["v_end"], res_p["rho_end_n"]
+    dlnV_p = lambda phi, ps=ps: -4.0 * (ps**4) / (abs(phi) * (ps**4 + abs(phi)**4))
+    Vn_p   = lambda phi, ps=ps: (abs(phi)**4) / (ps**4 + abs(phi)**4)
+    def run_early_pal(lrr0):
+        rr0 = np.exp(lrr0)
+        # Preserve physical inflaton exit velocity pdot_end = sqrt(V_end) (so rho_phi(0) = rho_end_n identically)
+        v0 = v_end * np.sqrt(rho_end_n / (rho_end_n + rr0))
+        def rhs(dN, y):
+            phi, v = y; Vnrm = Vn_p(phi) if phi < 0.0 else 0.0
+            Vp = (Vnrm * dlnV_p(phi)) if phi < -1e-7 else 0.0
+            rr = rr0 * np.exp(-4.0 * dN); v2 = min(v * v, 5.999999)
+            H2 = (Vnrm + rr) / (3.0 - 0.5 * v2); HpH = -0.5 * ((4.0 / 3.0) * rr + H2 * v2) / H2
+            return [v, -(3.0 + HpH) * v - Vp / H2]
+        def ev_eq(dN, y):
+            phi, v = y; Vnrm = Vn_p(phi) if phi < 0.0 else 0.0
+            rr = rr0 * np.exp(-4.0 * dN); v2 = min(v * v, 5.999999)
+            H2 = (Vnrm + rr) / (3.0 - 0.5 * v2)
+            return rr - (0.5 * H2 * v2 + Vnrm)
+        ev_eq.direction = 1
+        Nmax = max(25.0, 0.5 * max(0.0, np.log(rho_end_n) - lrr0) + 22.0)
+        sol = solve_ivp(rhs, [0.0, Nmax], [phi_end, v0], events=ev_eq, method="DOP853", rtol=1e-10, atol=1e-12)
+        if len(sol.t_events[0]) == 0:
+            return sol.y[0, -1], rr0
+        return sol.y[0, -1], rr0 * np.exp(-4.0 * sol.t_events[0][0])
+
+    lt_min = res_p["lt_spa"]
+    lt_inst = res_p["inst"][3]
+    lrr_crit = brentq(lambda l: run_early_pal(l)[0] - phi_F_crit_pal, np.log(rho_end_n) - 15.0, np.log(0.999 * rho_end_n), xtol=1e-5)
+    pf_c, rho_eq_c_n = run_early_pal(lrr_crit)
+    lt_max = brentq(lambda lt: np.log((np.pi**2 / 30.0) * G_STAR_REH * ((10.0**lt) / MPL_GEV)**4 / (res_p["eval_T"](lt)[9] * rho_eq_c_n)), 12.0, 15.5, xtol=1e-4)
+
+    # S+T ceiling, interior logT=9.0 (negligible dNeff), and instant reheating
+    ev_lo = res_p["eval_T"](lt_min); M4_lo = ev_lo[9]; lam_lo = (M4_lo / (ps**4))**0.25
+    rho_lo_n = (np.pi**2 / 30.0) * G_STAR_REH * ((10.0**lt_min) / MPL_GEV)**4 / M4_lo
+    lrr_lo = brentq(lambda l: np.log(run_early_pal(l)[1] / rho_lo_n), np.log(rho_end_n) - 30.0, np.log(rho_end_n) - 10.0, xtol=1e-5)
+    pf_lo, _ = run_early_pal(lrr_lo)
+    _, dc_lo, w0_lo, wa_lo, om_lo, _, vfh_lo = palatini_inv_pow_profile(pf_lo, 4)
+    M_lo = MPL_GEV * (vfh_lo * 3.0 * H100_MPL**2 * pf_lo**4 / lam_lo**4)**(1.0 / 8.0)
+
+    ev_9 = res_p["eval_T"](9.0); M4_9 = ev_9[9]; lam_9 = (M4_9 / (ps**4))**0.25
+    rho_9_n = (np.pi**2 / 30.0) * G_STAR_REH * (1e9 / MPL_GEV)**4 / M4_9
+    lrr_9 = brentq(lambda l: np.log(run_early_pal(l)[1] / rho_9_n), np.log(rho_end_n) - 25.0, np.log(rho_end_n) - 5.0, xtol=1e-5)
+    pf_9, _ = run_early_pal(lrr_9)
+    _, dc_9, w0_9, wa_9, om_9, _, vfh_9 = palatini_inv_pow_profile(pf_9, 4)
+    M_9 = MPL_GEV * (vfh_9 * 3.0 * H100_MPL**2 * pf_9**4 / lam_9**4)**(1.0 / 8.0)
+    zp9 = (ev_9[2] - NS_PACT_LB[0]) / NS_PACT_LB[1]
+    zsd9 = (ev_9[2] - NS_SPA_DESI[0]) / NS_SPA_DESI[1]
+    zs9 = (ev_9[2] - NS_SPA[0]) / NS_SPA[1]
+
+    ev_m = res_p["eval_T"](lt_max); M4_m = ev_m[9]; lam_m = (M4_m / (ps**4))**0.25
+    M_max = MPL_GEV * (vfh_pc * 3.0 * H100_MPL**2 * phi_F_crit_pal**4 / lam_m**4)**(1.0 / 8.0)
+
+    pf_inst, _ = run_early_pal(np.log(rho_end_n))
+    _, dc_inst, w0_inst, wa_inst, _, _, _ = palatini_inv_pow_profile(pf_inst, 4)
+    print(f"    phi_s={ps:3.1f}: viable logT in [{lt_min:.2f}, {lt_max:.2f}] (width {lt_max-lt_min:.2f} dec; inst={lt_inst:.2f})")
+    print(f"      S+T ceil ({lt_min:.2f}): phi_F={pf_lo:5.2f}, w0={w0_lo:.4f}, wa={wa_lo:.4f}, OmDE0={om_lo:.4f}, dchi2={dc_lo:+.4f}, M={M_lo:.2e} GeV")
+    print(f"      Interior ( 9.00): dNeff={ev_9[6]:.2e}, ns={ev_9[2]:.4f} [PACT={zp9:+.2f}, SPAD={zsd9:+.2f}, SPA={zs9:+.2f}], r={ev_9[3]:.4f}, "
+          f"phi_F={pf_9:5.2f}, w0={w0_9:.4f}, dchi2={dc_9:+.4f}, M={M_9:.2e} GeV")
+    print(f"      DE  ceil ({lt_max:.2f}): Nkin={ev_m[1]:4.2f}, ns={ev_m[2]:.4f}, phi_F={pf_c:5.2f}, w0={w0_pc:.4f}, dchi2=+4.00, M={M_max:.2e} GeV")
+    print(f"      Inst reh ({lt_inst:.2f}): phi_F={pf_inst:5.2f}, w0={w0_inst:.4f}, dchi2={dc_inst:+.2f} (EXCLUDED!)")
+    assert lt_max - lt_min > 6.5 and dc_lo < 0.02 and dc_9 < 0.02 and ev_9[6] < 3.5e-3 and dc_inst > 15.0
+
+# Complete unbroken inflation-exit -> reheating -> BBN (z=1e9) -> CMB (z=1090) -> z=0 check at phi_s=1.0
+print("    Unbroken inflation-exit -> BBN -> CMB -> z=0 verification (Palatini k=q=4, phi_s=1.0):")
+res_p1 = t1_results["pal_4"]
+phi_end1, v_end1, rho_end_n1 = res_p1["phi_end"], res_p1["v_end"], res_p1["rho_end_n"]
+M4_1 = res_p1["rs"][9]; alpha_1 = 1.0 / (8.0 * M4_1); lam_1 = M4_1**0.25
+rho_end_1 = M4_1 * rho_end_n1
+for logT_u in [res_p1["lt_spa"], 9.0, 11.0, 13.0, 14.0]:
+    rho_reh_tgt = (np.pi**2 / 30.0) * G_STAR_REH * ((10.0**logT_u) / MPL_GEV)**4
+    def run_to_reh_u(lrr0):
+        rr0 = np.exp(lrr0)
+        v0 = v_end1 * np.sqrt(rho_end_1 / (rho_end_1 + rr0))
+        def rhs(N, y):
+            phi, v = y
+            V = (M4_1 * (abs(phi)**4) / (1.0 + abs(phi)**4)) if phi < 0.0 else 0.0
+            Vp = (V * (-4.0 / (abs(phi) * (1.0 + abs(phi)**4)))) if phi < -1e-7 else 0.0
+            rr = rr0 * np.exp(-4.0 * N); v2 = min(v * v, 5.999999)
+            H2 = (V + rr) / (3.0 - 0.5 * v2); HpH = -0.5 * ((4.0 / 3.0) * rr + H2 * v2) / H2
+            return [v, -(3.0 + HpH) * v - Vp / H2]
+        def ev_r(N, y):
+            phi, v = y; V = (M4_1 * (abs(phi)**4) / (1.0 + abs(phi)**4)) if phi < 0.0 else 0.0
+            rr = rr0 * np.exp(-4.0 * N); v2 = min(v * v, 5.999999)
+            H2 = (V + rr) / (3.0 - 0.5 * v2); return rr - (0.5 * H2 * v2 + V)
+        ev_r.terminal = True; ev_r.direction = 1
+        s = solve_ivp(rhs, [0, 50], [phi_end1, v0], events=ev_r, method="DOP853", rtol=1e-10, atol=1e-12)
+        if len(s.t_events[0]) == 0: return None
+        Nr = s.t_events[0][0]
+        return Nr, rr0 * np.exp(-4.0 * Nr), s.y_events[0][0]
+    est = np.log(rho_end_1) + (1.0 / 3.0) * np.log(rho_reh_tgt / rho_end_1)
+    lrr_s = brentq(lambda x: np.log(run_to_reh_u(x)[1] / rho_reh_tgt), est - 4.0, min(est + 4.0, np.log(0.99 * rho_end_1)), xtol=1e-6)
+    Nr_u, rr_eq_u, (pr_u, vr_u) = run_to_reh_u(lrr_s)
+    Treh_u = MPL_GEV * (30.0 * rr_eq_u / (np.pi**2 * G_STAR_REH))**0.25
+    dN0_u = np.log(Treh_u / T0_GEV) + (1.0 / 3.0) * np.log(G_STAR_REH / G_S_0)
+    phi_F_est = max(pr_u + np.sqrt(6.0) * np.arcsinh(1.0), 0.5)
+    M_est = (RHO_DE0_MPL * (phi_F_est**4) / lam_1**4)**(1.0 / 8.0)
+    def run_late_u(logM):
+        M_m = np.exp(logM)
+        def U_and_dU(phi):
+            if phi <= 0.0:
+                V = (lam_1**4) * (phi**4 + M_m**4); Vp = 4.0 * (lam_1**4) * (phi**3)
+            else:
+                d = phi**4 + M_m**4; V = (lam_1**4) * (M_m**8) / d; Vp = -4.0 * (lam_1**4) * (M_m**8) * (phi**3) / (d * d)
+            denom = 1.0 + 8.0 * alpha_1 * V
+            return V / denom, Vp / (denom * denom)
+        def rhs_l(dN, y):
+            phi, v = y; U, Up = U_and_dU(phi)
+            Ub = U / (3.0 * H0_FID_MPL**2); Upb = Up / (3.0 * H0_FID_MPL**2)
+            fg = RATIO_G + (1.0 - RATIO_G) * 0.5 * (1.0 + np.tanh((dN + 26.0) / 3.0))
+            rr = fg * OM_R_FID * np.exp(-4.0 * dN); rm = OM_M_FID * np.exp(-3.0 * dN)
+            v2 = min(v * v, 5.999999); E2 = (rm + rr + Ub) / (1.0 - v2 / 6.0)
+            HpH = -0.5 * (3.0 * rm + 4.0 * rr + E2 * v2) / E2
+            return [v, -(3.0 + HpH) * v - (3.0 * Upb / E2)]
+        ev_pts = [-np.log(1e9), -np.log(1091.0), -np.log(10.0), -np.log(1.5), 0.0]
+        s2 = solve_ivp(rhs_l, [-dN0_u, 0.0], [pr_u, vr_u], t_eval=ev_pts, method="LSODA", rtol=1e-9, atol=1e-12)
+        def diag(i):
+            dNk = ev_pts[i]; p, v = s2.y[0, i], s2.y[1, i]; U, _ = U_and_dU(p); Ub = U / (3.0 * H0_FID_MPL**2)
+            fg = RATIO_G + (1.0 - RATIO_G) * 0.5 * (1.0 + np.tanh((dNk + 26.0) / 3.0))
+            rr = fg * OM_R_FID * np.exp(-4.0 * dNk); rm = OM_M_FID * np.exp(-3.0 * dNk)
+            E2 = (rm + rr + Ub) / (1.0 - v * v / 6.0); Kb = E2 * (v * v / 6.0)
+            return E2, (Kb + Ub) / E2, (Kb - Ub) / (Kb + Ub), p
+        return diag(4)[0] - 1.0, diag(0), diag(1), diag(2), diag(3), diag(4)
+    lM_u = brentq(lambda lm: run_late_u(lm)[0], np.log(M_est) - 1.0, np.log(M_est) + 1.0, xtol=1e-7)
+    _, d_bbn, d_cmb, d_z9, d_z05, d_0 = run_late_u(lM_u)
+    print(f"      logT={logT_u:5.2f}: phi_F(z=9)={d_z9[3]:6.3f}->phi_0={d_0[3]:6.3f} | "
+          f"Om(BBN)={d_bbn[1]:.2e}, Om(CMB)={d_cmb[1]:.2e}, OmDE0={d_0[1]:.4f} | w0={d_0[2]:+.4f}, w(0.5)={d_z05[2]:+.4f} | M={np.exp(lM_u)*MPL_GEV:.2e} GeV")
+    assert d_bbn[1] < 1e-20 and d_cmb[1] < 1e-8 and abs(d_0[1] - OM_DE_FID) < 1e-3
+
 # ==============================================================================
-# MODULE 2 (THEOREM 2): LUMINAL BRAIDED QUINTESSENTIAL INFLATION (2612.31547)
+# MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) -- RESTRICTED OBSTRUCTION
+#                       & VIABLE SMOOTH POST-FREEZE-OUT BUMP SWITCH
 # ==============================================================================
 print("\n" + "=" * 78)
-print("MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) CONTINUITY & BARRIER")
+print("MODULE 2 (THEOREM 2): LUMINAL BRAIDED QI (2612.31547) BARRIER & POST-FREEZE-OUT SWITCH")
 print("=" * 78)
 
 H0_DES_MPL = (67.52 * 1e3 / MPC_M * HBAR_GEV_S) / MPL_GEV
 c3_bf = 10.0**(-0.58)
-print("  2A. Global Continuity Shortfall (exact ODE H_end & S+T-allowed N_kin_max):")
+print("  2A. Restricted Shortfall of 2612.31547's Stated Eq. (12)-(13) Global-Slope Prescription")
+print("      (Note: G_S = 1 + 2u(3 - phi'*g'/g) + (3/2)(phi')^2 u^2 > 0 does NOT bound g'/g where u << 1):")
+# Explicit check that G_S > 0 allows arbitrarily large g'/g when u = H*phi_dot*g << 1:
+for u_tiny, g_slope in [(1e-10, 1e6), (1e-20, 1e15), (0.0, 1e30)]:
+    gs_test = 1.0 + 2.0 * u_tiny * (3.0 - np.sqrt(6.0) * g_slope) + 1.5 * 6.0 * u_tiny**2
+    assert gs_test > 0.99
+print("      Verified: G_S > 0.99 even for g'/g = 1e6..1e15 M_Pl^-1 whenever u <= 1e-10..1e-20 (or g == 0).")
+
 for phi0 in [0.02, 0.15, 0.40, 1.00]:
     r_m = t1_results[f"alg_{phi0:.2f}"]
     Nkin_max = r_m["rs"][1]
@@ -504,12 +709,12 @@ for phi0 in [0.02, 0.15, 0.40, 1.00]:
     max_eq12 = np.sqrt(1.5) * dphi_tot
     max_exact = np.sqrt(6.0) * dphi_tot
     print(f"    phi0={phi0:4.2f}: H_end={H_end:.2e}, Nkin<={Nkin_max:5.2f}, dphi={dphi_tot:5.2f} | "
-          f"req={req_ln_g:5.1f} | max(Eq.12)={max_eq12:4.1f} (gap={req_ln_g-max_eq12:5.1f}) | "
-          f"max(exact)={max_exact:4.1f} (gap={req_ln_g-max_exact:5.1f})")
+          f"req={req_ln_g:5.1f} | Eq.(12) cap={max_eq12:4.1f} (gap={req_ln_g-max_eq12:5.1f}) | "
+          f"u-indep cap={max_exact:4.1f} (gap={req_ln_g-max_exact:5.1f})")
     assert req_ln_g - max_exact > 175.0
     assert req_ln_g - max_eq12  > 210.0
 
-print("\n  2B. General-Background Forbidden Barrier Theorem Verification:")
+print("\n  2B. Exact Pre-Freeze-Out General-Background Forbidden Barrier Theorem:")
 for wb, label in [(0.0, "MD (w_b=0)"), (1.0 / 6.0, "w_b=1/6"), (1.0 / 3.0, "RD (w_b=1/3)")]:
     eps_H = 1.5 * (1.0 + wb)
     for u in [0.08, 1.0 / 9.0, 0.112702, 1.0 / 6.0, 0.3, 0.5, 0.8]:
@@ -526,7 +731,7 @@ for wb, label in [(0.0, "MD (w_b=0)"), (1.0 / 6.0, "w_b=1/6"), (1.0 / 3.0, "RD (
         assert abs(u_hi - (5.0 + np.sqrt(15.0)) / 10.0) < 1e-12
     print(f"    {label:14s}: u in ({u_lo:.6f}, {u_hi:.6f}) contains 1/6; Num_max(1/6)*6u = {val_at_16:+.6f} < 0 (EXACT)")
 
-print("\n  2C. Direct Continuous RD ODE Verification (R_H = H_reh/H_0 = 1e10, c3=0.25, mu=1.0):")
+print("\n  2C. Direct Continuous Pre-Freeze-Out RD ODE & Single-Width Logistic Switch Check:")
 phi_f_rd = np.sqrt(6.0) * np.arcsinh(1.0)
 R_H_test = 1e10
 
@@ -585,53 +790,112 @@ assert r_safe[1] > 0.5 and r_safe[0] >= 17.99
 assert r_cross[1] < 1e-5 and r_cross[0] < 12.0
 
 H_r_reh_1e8 = np.sqrt((np.pi**2 / 90.0) * G_STAR_REH) * (1e8 / MPL_GEV)**2
-dphi_switch_1e8 = np.sqrt(6.0) * ((np.sqrt(6.0) * c3_bf)**(-0.2)) * (H0_DES_MPL / H_r_reh_1e8)**0.4
-# Verify exact invariance between H_r,reh (3 H_r^2 = rho_r) and H_eq = sqrt(2) H_r,reh (3 H_eq^2 = 2 rho_r):
+dphi_pre_1e8 = np.sqrt(6.0) * ((np.sqrt(6.0) * c3_bf)**(-0.2)) * (H0_DES_MPL / H_r_reh_1e8)**0.4
 assert abs(np.sqrt(6.0) * (H_r_reh_1e8 / H0_DES_MPL)**2 / (np.sqrt(1.5) * (np.sqrt(2.0) * H_r_reh_1e8 / H0_DES_MPL)**2) - 1.0) < 1e-12
-print(f"    Physical switch tuning at T_reh=1e8 GeV: Delta_phi_switch <= {dphi_switch_1e8:.2e} M_Pl (g'/g >= {1.0/dphi_switch_1e8:.2e} M_Pl^-1)")
-assert 1e-16 < dphi_switch_1e8 < 4e-16
+print(f"    Pre-freeze-out switch interval at T_reh=1e8 GeV: phi_F - phi(N_safe) <= {dphi_pre_1e8:.2e} M_Pl (applies ONLY if S->O(1) before phi_F)")
+assert 1e-16 < dphi_pre_1e8 < 4e-16
 
-def sim_late_kgb(phi_in, phi_c, d_c):
+# General late-time KGB simulator supporting: constant S=1, logistic S, or C^inf exp(-1/x) bump S
+def sim_late_kgb_gen(phi_in, phi_c, d_c, switch_kind="const", phi_on=None, width=0.05):
     lam, c3, mu, Om_m, Om_r, V0 = 0.8, 0.25, 1.0, 0.315, 9e-5, 3.0 * (1.0 - 0.315)
+    def S_eval(phi):
+        if switch_kind == "const":
+            return 1.0, 0.0, 0.0
+        elif switch_kind == "bump":
+            t = (phi - phi_on) / width
+            if t <= 0.0: return 0.0, 0.0, 0.0
+            if t >= 1.0: return 1.0, 0.0, 0.0
+            qv = 1.0 / t - 1.0 / (1.0 - t)
+            if qv > 60.0: return 0.0, 0.0, 0.0
+            if qv < -60.0: return 1.0, 0.0, 0.0
+            qpv = -1.0 / t**2 - 1.0 / (1.0 - t)**2
+            qppv = 2.0 / t**3 - 2.0 / (1.0 - t)**3
+            Sv = 1.0 / (1.0 + np.exp(qv))
+            return Sv, (-Sv * (1.0 - Sv) * qpv) / width, (Sv * (1.0 - Sv) * ((1.0 - 2.0 * Sv) * qpv**2 - qppv)) / width**2
+        elif switch_kind == "logistic":
+            x = (phi - phi_on) / width
+            if x < -40.0: return 0.0, 0.0, 0.0
+            if x > 40.0: return 1.0, 0.0, 0.0
+            sig = 1.0 / (1.0 + np.exp(-2.0 * x))
+            return sig, (2.0 / width) * sig * (1.0 - sig), (4.0 / width**2) * sig * (1.0 - sig) * (1.0 - 2.0 * sig)
     def eval_st(N, phi, pdot):
         th = np.tanh(np.clip((phi - phi_c) / d_c, -40.0, 40.0))
         k = -th; kp = -(1.0 - th * th) / d_c
-        g = c3 * np.exp(mu * phi); gp = mu * g; gpp = mu * mu * g
+        Sv, Sp, Spp = S_eval(phi); em = np.exp(mu * phi)
+        g = c3 * em * Sv; gp = c3 * em * (mu * Sv + Sp); gpp = c3 * em * (mu * mu * Sv + 2.0 * mu * Sp + Spp)
         V = V0 * np.exp(-lam * phi); Vp = -lam * V
         rm = 3.0 * Om_m * np.exp(-3.0 * N); rr = 3.0 * Om_r * np.exp(-4.0 * N)
         rhs_H = rm + rr + V + 0.5 * k * pdot**2 - 0.5 * (pdot**4) * gp
-        b = 0.5 * (pdot**3) * g; H = b + np.sqrt(max(b * b + rhs_H / 3.0, 1e-30))
-        A = k + 6.0 * H * pdot * g - 2.0 * (pdot**2) * gp; Gs = A + 1.5 * (pdot**4) * g * g
+        b = 0.5 * (pdot**3) * g; disc = b * b + rhs_H / 3.0
+        if disc <= 0.0: return None
+        H = b + np.sqrt(disc)
+        Gs = k + 6.0 * H * pdot * g - 2.0 * (pdot**2) * gp + 1.5 * (pdot**4) * g * g
+        if Gs <= 1e-12: return None
         R1 = -(rm + (4.0 / 3.0) * rr + (pdot**2) * (k - (pdot**2) * gp + 3.0 * H * pdot * g))
         R2 = -(3.0 * H * k * pdot + 0.5 * kp * (pdot**2) + 9.0 * (H**2) * (pdot**2) * g - 0.5 * (pdot**4) * gpp + Vp)
         pddot = (2.0 * R2 - 3.0 * (pdot**2) * g * R1) / (2.0 * Gs)
         Fs = k + 4.0 * H * pdot * g + 2.0 * pddot * g - 0.5 * (pdot**4) * g * g
         rphi = 0.5 * k * pdot**2 + V + 3.0 * H * (pdot**3) * g - 0.5 * (pdot**4) * gp
         pphi = 0.5 * k * pdot**2 - V - (pdot**2) * pddot * g - 0.5 * (pdot**4) * gp
-        return H, pddot, Gs, Fs, pphi / rphi, k
-    sol = solve_ivp(lambda N, y: [y[1] / eval_st(N, y[0], y[1])[0], eval_st(N, y[0], y[1])[1] / eval_st(N, y[0], y[1])[0]],
-                    [-np.log(13.0), 0.0], [phi_in, 0.0], method="Radau", rtol=1e-9, atol=1e-12, max_step=0.02)
-    sts = [eval_st(N, p, d) for N, p, d in zip(sol.t, sol.y[0], sol.y[1])]
-    return min(s[2] for s in sts), min(s[3] for s in sts), min(s[4] for s in sts), sts[-1][4], sts[-1][5]
+        return H, pddot, Gs, Fs, pphi / rphi, k, Sv, rphi / (3.0 * H**2)
+    ev_g = lambda N, y: -1.0 if eval_st(N, y[0], y[1]) is None else eval_st(N, y[0], y[1])[2]
+    ev_g.terminal = True; ev_g.direction = -1
+    sol = solve_ivp(lambda N, y: [0.0, 0.0] if eval_st(N, y[0], y[1]) is None else [y[1] / eval_st(N, y[0], y[1])[0], eval_st(N, y[0], y[1])[1] / eval_st(N, y[0], y[1])[0]],
+                    [-np.log(13.0), 0.0], [phi_in, 0.0], events=ev_g, method="Radau", rtol=1e-10, atol=1e-13, max_step=0.005)
+    sts = [eval_st(N, p, d) for N, p, d in zip(sol.t, sol.y[0], sol.y[1]) if eval_st(N, p, d) is not None]
+    crashed = (len(sol.t_events[0]) > 0) or (sol.t[-1] < -1e-4)
+    return crashed, sol.t[-1], min(s[2] for s in sts), min(s[3] for s in sts), min(s[4] for s in sts), sts[-1][4], sts[-1][5], sts[-1][6], sts[-1][7]
 
-lk_ok   = sim_late_kgb(-0.02, -0.005, 0.003)
-lk_wild = sim_late_kgb(-0.10, +0.05,  0.01)
-lk_miss = sim_late_kgb(-0.20, +0.05,  0.01)
-print(f"    Late-time frozen-IC (phi_c - phi_F = 0.015): Gs_min={lk_ok[0]:.3f}, Fs_min={lk_ok[1]:.3f}, w_min={lk_ok[2]:.3f}, w0={lk_ok[3]:.3f}, k0={lk_ok[4]:+.2f}")
-print(f"    Late-time frozen-IC (phi_c - phi_F = 0.150): Gs_min={lk_wild[0]:.3f}, w_min={lk_wild[2]:.3f}, w0={lk_wild[3]:.3f}, k0={lk_wild[4]:+.2f}")
-print(f"    Late-time frozen-IC (phi_c - phi_F = 0.250): Gs_min={lk_miss[0]:.3f}, w_min={lk_miss[2]:.3f}, w0={lk_miss[3]:.3f}, k0={lk_miss[4]:+.2f} (NO CROSSING)")
-assert lk_ok[0] > 0.5 and lk_ok[4] < -0.99 and lk_ok[2] < -1.0
-assert lk_wild[2] < -4.0
-assert lk_miss[4] > 0.99 and lk_miss[2] >= -1.0 - 1e-6
+# Single-width logistic placed after freeze-out (needs dphi_t/w >= 91 to suppress R_{H,r}^2 ~ 10^79 in RD -> crashes during thawing)
+log_post = sim_late_kgb_gen(-0.10, -0.07, 0.005, "logistic", phi_on=-0.09, width=1.3e-4)
+print(f"    Single-width post-freeze-out logistic (dphi_t=0.01, w=1.3e-4): crashed={log_post[0]}, N_crash={log_post[1]:.3f}, Gs_min={log_post[2]:.2e}")
+assert log_post[0]
+
+print("\n  2D. Viable Smooth C^inf Post-Freeze-Out Switch (exp(-1/x) Step, Withdrawing Universal Obstruction):")
+# Verify strict log-concavity of S_bump(t) = h(t)/(h(t)+h(1-t)), h(t)=exp(-1/t), on (0, 1):
+_ts = np.linspace(1e-4, 1.0 - 1e-4, 10000)
+_q = 1.0 / _ts - 1.0 / (1.0 - _ts); _qp = -1.0 / _ts**2 - 1.0 / (1.0 - _ts)**2; _qpp = 2.0 / _ts**3 - 2.0 / (1.0 - _ts)**3
+_Sv = np.where(_q > 50, 0.0, np.where(_q < -50, 1.0, 1.0 / (1.0 + np.exp(np.clip(_q, -50, 50)))))
+_br = _Sv * _qp**2 + _qpp
+print(f"    Log-concavity of S_bump(t) on (0,1): min[S*(q')^2 + q''] = {np.min(_br):.4f} > 0 => (ln S)'' < 0 everywhere.")
+assert np.min(_br) > 30.0
+
+# Exact reviewer counterexample (phi_F = -0.10, offset = 0.005, W = 0.05, phi_c - phi_F = 0.09, d_c = 0.01):
+bm_rev  = sim_late_kgb_gen(-0.10, -0.01, 0.01,  "bump", phi_on=-0.095, width=0.05)
+bm_off1 = sim_late_kgb_gen(-0.10, -0.01, 0.01,  "bump", phi_on=-0.090, width=0.05)
+bm_off2 = sim_late_kgb_gen(-0.10, -0.01, 0.01,  "bump", phi_on=-0.088, width=0.05)
+bm_desi = sim_late_kgb_gen(-0.10, -0.085, 0.003, "bump", phi_on=-0.099, width=0.01)
+print(f"    Smooth C^inf bump (off=0.005, W=0.05, dphi_c=0.09, d_c=0.01): crashed={bm_rev[0]}, "
+      f"Gs_min={bm_rev[2]:.4f}, Fs_min={bm_rev[3]:.4f}, w_min={bm_rev[4]:.4f}, w0={bm_rev[5]:.4f}, k0={bm_rev[6]:+.4f}, S0={bm_rev[7]:.4f}")
+print(f"    Placement test    (off=0.010, W=0.05, dphi_c=0.09, d_c=0.01): crashed={bm_off1[0]}, "
+      f"Gs_min={bm_off1[2]:.4f}, Fs_min={bm_off1[3]:.4f}, w0={bm_off1[5]:.4f}, k0={bm_off1[6]:+.4f}")
+print(f"    Placement test    (off=0.012, W=0.05, dphi_c=0.09, d_c=0.01): crashed={bm_off2[0]}, N_crash={bm_off2[1]:.3f}, Gs_min={bm_off2[2]:.2e} (O(0.01) ghost edge)")
+print(f"    DESI-like bump    (off=0.001, W=0.01, dphi_c=0.015,d_c=0.003): crashed={bm_desi[0]}, "
+      f"Gs_min={bm_desi[2]:.4f}, Fs_min={bm_desi[3]:.4f}, w_min={bm_desi[4]:.4f}, w0={bm_desi[5]:.4f}, k0={bm_desi[6]:+.4f}")
+assert (not bm_rev[0]) and abs(bm_rev[2] - 0.5095) < 0.005 and abs(bm_rev[3] - 0.8769) < 0.005 and bm_rev[6] < -0.999 and abs(bm_rev[5] - (-0.9238)) < 0.005
+assert (not bm_off1[0]) and bm_off1[2] > 0.20 and bm_off2[0]
+assert (not bm_desi[0]) and bm_desi[2] > 0.35 and bm_desi[3] > 0.90 and bm_desi[6] < -0.999 and (-1.35 < bm_desi[4] < -1.15)
+
+# Also retain frozen-IC k-crossing window check (S = 1 at phi_F):
+lk_ok   = sim_late_kgb_gen(-0.02, -0.005, 0.003, "const")
+lk_wild = sim_late_kgb_gen(-0.10, +0.05,  0.01,  "const")
+lk_miss = sim_late_kgb_gen(-0.20, +0.05,  0.01,  "const")
+print(f"    Frozen-IC k-crossing (S=1, phi_c-phi_F=0.015): Gs_min={lk_ok[2]:.3f}, Fs_min={lk_ok[3]:.3f}, w_min={lk_ok[4]:.3f}, w0={lk_ok[5]:.3f}, k0={lk_ok[6]:+.2f}")
+print(f"    Frozen-IC k-crossing (S=1, phi_c-phi_F=0.150): Gs_min={lk_wild[2]:.3f}, w_min={lk_wild[4]:.3f}, w0={lk_wild[5]:.3f}, k0={lk_wild[6]:+.2f}")
+print(f"    Frozen-IC k-crossing (S=1, phi_c-phi_F=0.250): Gs_min={lk_miss[2]:.3f}, w_min={lk_miss[4]:.3f}, w0={lk_miss[5]:.3f}, k0={lk_miss[6]:+.2f} (NO CROSSING)")
+assert (not lk_ok[0]) and lk_ok[2] > 0.5 and lk_ok[6] < -0.99 and lk_ok[4] < -1.0
+assert lk_wild[4] < -4.0
+assert lk_miss[6] > 0.99 and lk_miss[4] >= -1.0 - 1e-6
 
 # ==============================================================================
-# MODULE 3 (THEOREM 3): EGB QI (2604.14659) & NMC DOUBLE-EXP QI (2608.05079)
+# MODULE 3 (THEOREM 3): EGB QI (2604.14659; cf. Geng et al. 1705.01329) &
+#                       NMC DOUBLE-EXP QI (2608.05079)
 # ==============================================================================
 print("\n" + "=" * 78)
-print("MODULE 3 (THEOREM 3): EGB QI (2604.14659) & NMC DOUBLE-EXP QI (2608.05079)")
+print("MODULE 3 (THEOREM 3): EGB QI (2604.14659 / 1705.01329) & NMC QI (2608.05079)")
 print("=" * 78)
 
-print("  3A. Einstein-Gauss-Bonnet QI (2604.14659) Audit:")
+print("  3A. Uncoupled Einstein-Gauss-Bonnet QI (2604.14659) Audit (cf. Geng et al., 1705.01329):")
 def audit_egb(n, lam, xi1, kind):
     def f_funcs(phi):
         if kind == "exp":
@@ -676,6 +940,14 @@ D_req_thresh_sqrt3 = (100.0 * np.sqrt(3.0) / 4.0)**(4.0 / 3.0)
 print(f"    Global min lam_eff across n in [4,12], lam in [1e-8,1e-3] (D_req=250): {lam_eff_min_250:.4f} (> sqrt(3)={np.sqrt(3):.4f}; lam_eff<sqrt(3) needs D_req<{D_req_thresh_sqrt3:.1f})")
 assert egb_b1[2] > 210.0 and egb_b2[2] > 290.0 and lam_eff_min_250 > 2.5 and D_req_thresh_sqrt3 < 153.0
 
+# Verify Geng et al. (1705.01329) Eq. (53) required neutrino-coupling beta for trapping at phi_DE:
+# beta = lam_eff(phi_DE) * (Omega_DE,0 / Omega_nu,0)
+om_nu_006 = OMEGA_NU0 / H_FID**2
+beta_req_b1 = egb_b1[2] * (OM_DE_FID / om_nu_006)
+beta_req_corner = lam_eff_min_250 * (OM_DE_FID / om_nu_006)
+print(f"    Geng et al. (1705.01329) neutrino-trapping coupling needed for sum(m_nu)=0.06 eV: beta >= {beta_req_corner:.1f} (corner), {beta_req_b1:.1e} (n=7,lam=1e-4)")
+assert beta_req_corner > 1e3 and beta_req_b1 > 1e5
+
 for n_e, lam_e in [(4, 1e-8), (7, 1e-4)]:
     D0 = np.log(1e-10 / RHO_DE0_MPL)
     phi_DE = (D0 / lam_e)**(1.0 / n_e)
@@ -692,14 +964,13 @@ for n_e, lam_e in [(4, 1e-8), (7, 1e-4)]:
     Vf = 3.0 * 0.685 * np.exp(np.clip(-lam_e * (pf**n_e - phi_DE**n_e), -500.0, 500.0))
     H2_0 = (3.0 * 0.315 + 3.0 * 9e-5 + Vf) / (3.0 - 0.5 * vf * vf); K0 = 0.5 * H2_0 * vf * vf
     Om0 = (K0 + Vf) / (3.0 * H2_0); w0 = (K0 - Vf) / (K0 + Vf)
-    print(f"    Late-time ODE (n={n_e}, lam={lam_e:.0e}): max H^2/H0^2={H2_0:.4f} (< 1!), Om_phi0={Om0:.4f}, w0={w0:+.4f}")
+    print(f"    Uncoupled late-time ODE (n={n_e}, lam={lam_e:.0e}): max H^2/H0^2={H2_0:.4f} (< 1!), Om_phi0={Om0:.4f}, w0={w0:+.4f}")
     assert H2_0 < 0.60 and w0 > 0.0
 
 print("\n  3B. Nonminimally Coupled Double-Exponential QI (2608.05079) Audit:")
 for f0_t1 in [1.5, 2.0, 5.0, 7.5]:
     assert 2.0 / (f0_t1**2) < 1.0
 print(f"    Graceful-exit obstruction: sup eps_V = 2/f0^2 < 1 for ALL f0 > sqrt(2) = {np.sqrt(2):.4f} M_Pl -> ALL 16 rows of Table 1 invalid!")
-# Direct Einstein-frame ODE proof of eternal inflation for Table 1 entries (f0=1.5, 2.0) vs clean exit (f0=1.3):
 for f0_ode in [1.3, 1.5, 2.0]:
     def _J_nmc(phi, f0=f0_ode):
         u = np.exp(-np.clip(phi / f0, -100.0, 100.0))
@@ -830,12 +1101,10 @@ for n, N_s in [(1, 0.5), (1, 0.8), (1, 1.5), (1, 2.0), (1, 3.0),
     tr_table[(n, N_s)] = (c2, dc2, w0, h_eff)
     print(f"    (n={n}, N={N_s:4.2f}): chi2={c2:7.2f}, dchi2={dc2:+7.2f}, w0={w0:+.4f}, h_eff={h_eff:.4f}")
 
-# Cross-check z_start=5000 vs z_start=1e5 convergence on (3, 4.0):
 c2_1e5 = profile_tracker(3, 4.0, z_start=1e5)[0]
 assert abs(c2_1e5 - tr_table[(3, 4.0)][0]) < 0.06
 
-# Exact critical phase-immunity scales N_crit(n) where profiled tracker dchi2 = 4.0 (2 sigma)
-print("\n  4C. Exact Phase-Immunity Critical Scales N_crit(n) (profiled tracker dchi2 = 4.0):")
+print("\n  4C. Phase-Immunity Critical Scales N_crit(n) (profiled tracker dchi2 = 4.0):")
 ncrit = {}
 for n, (lo, hi) in [(1, (1.8, 2.8)), (2, (0.8, 1.4)), (3, (0.7, 1.2)), (4, (0.7, 1.2))]:
     nc = brentq(lambda N_s: profile_tracker(n, N_s)[1] - 4.0, lo, hi, xtol=1e-3)
@@ -847,7 +1116,6 @@ assert ncrit[1] > 2.1 and ncrit[3] < ncrit[2] and ncrit[3] < ncrit[4]
 assert tr_table[(3, 3.0)][1] > tr_table[(2, 3.0)][1] and tr_table[(3, 3.0)][1] > tr_table[(4, 3.0)][1]
 assert tr_table[(3, 4.0)][1] > 85.0 and tr_table[(3, 5.41)][1] > 160.0
 
-# 4D. Unbroken inflation-to-z=0 phase-space survival fraction for representative (n, N)
 print("\n  4D. Unbroken Continuous Inflation->z=0 Basin-II Lock-In & Survival Fractions (31 pts logT in [6.5, 9.5]):")
 def exp_plateau_unbroken_scan(n, N_s, n_pts=31):
     c = 254.0
@@ -935,7 +1203,6 @@ s43 = exp_plateau_unbroken_scan(4, 3.0, 31)
 assert s23[0] > 60.0 and s33[0] > 65.0 and s34[0] > 65.0 and s43[0] > 45.0
 assert abs(s34[3] - (-0.938)) < 0.02
 
-# 4E. Exp-Plateau small-N surviving phase-immune corridor across n=1,2,3,4
 print("\n  4E. Exp-Plateau Small-N Surviving Phase-Immune Corridor (N <= min(N_BK18, N_crit(n))):")
 for n_c, N_s in [(1, 0.10), (1, 0.50), (1, 0.68), (1, 0.79), (2, 0.50), (2, 1.05), (3, 0.50), (3, 0.93), (4, 0.50), (4, 0.95)]:
     c_1 = 254.0

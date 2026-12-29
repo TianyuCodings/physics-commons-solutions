@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000119:
+Verification script for PC-000119 (Revision of issue #11495):
 "Is the low inferred value of S_8 a persistent cosmological discrepancy?"
 
 Reproduces all algebraic identities, 2D (ln Omega_m, ln sigma_8) covariance
 reconstructions, MCMC benchmark validations, Omega_m-leverage decompositions,
-ridge-intersection convergences, physically derived Stage-III weak-lensing
-covariance and positive-definite correlation envelope, Pantos & Perivolaropoulos
-(2026) audit, LCDM vs w0waCDM cross-diagnostics, multi-epoch/multi-scale
-frequentist and exact numerical-quadrature Bayesian model comparisons (including
-look-elsewhere mixture, 2D independent prior-width grid, Gaussian/Half-Normal
-priors, and physical Omega_DE(z) evolution), and physical Eisenstein-Hu +
-Takahashi Halofit + Limber kernel scale-dependent baryonic suppression vs
+ridge-intersection convergences, heterogeneous and IA-matched Stage-III
+weak-lensing combinations (explicitly distinguishing NLA vs TATT and fixed vs
+varied neutrino mass), assumed structured correlation matrix vs full positive-
+definite correlation envelope (5,029 valid PD matrices spanning rho=0 to
+rho_ij <= 0.55 plus high-IA variance-share perturbations), comparison with the
+illustrative uncorrelated averages of Pantos & Perivolaropoulos (2026),
+conditional CMB tension tables, LCDM vs w0waCDM cross-diagnostics, multi-epoch/
+multi-scale frequentist and exact numerical-quadrature Bayesian model
+comparisons (for both NLA and TATT Stage-III WL inputs), and physical
+Eisenstein-Hu + Takahashi Halofit + Limber-kernel baryonic suppression vs
 linear-growth separation bounds.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
@@ -45,13 +48,6 @@ def reconstruct_2d(name, om, om_p, om_m, s8, s8_p, s8_m, S8, S8_p, S8_m,
     """
     Reconstruct the 2D covariance in u = ln(Omega_m / 0.3), v = ln(sigma_8)
     from published 1D marginals (Omega_m, sigma_8, S_8 = sigma_8 * sqrt(Omega_m / 0.3)).
-
-    Exact algebraic identity in log-space (within the bivariate Gaussian model):
-      ln S_8 = v + 0.5 u
-      => Var(ln S_8) = s_v^2 + 0.25 s_u^2 + Cov(u, v)
-      => Cov(u, v)   = s_S^2 - s_v^2 - 0.25 s_u^2
-      => alpha*      = -Cov(u, v) / s_u^2
-      => Var(v | u)  = s_v^2 (1 - rho^2) = Var(ln Sigma_8*)
     """
     if mode == "lognorm":
         su = 0.5 * math.log((om + om_p) / (om - om_m))
@@ -67,7 +63,6 @@ def reconstruct_2d(name, om, om_p, om_m, s8, s8_p, s8_m, S8, S8_p, S8_m,
     u0 = math.log(om / 0.3)
     v0 = math.log(s8)
 
-    # Marginal skewness diagnostic: max asymmetry ratio across (Om, s8, S8)
     asym = max(
         max(om_p, om_m) / max(min(om_p, om_m), 1e-12),
         max(s8_p, s8_m) / max(min(s8_p, s8_m), 1e-12),
@@ -84,12 +79,10 @@ def reconstruct_2d(name, om, om_p, om_m, s8, s8_p, s8_m, S8, S8_p, S8_m,
     Sigma_opt = s8 * (om / 0.3)**alpha
     sig_opt = Sigma_opt * s_opt_log
 
-    # Tangent-plane Jacobian Figures of Merit
     det_uv = (su * sv)**2 * (1.0 - rho**2)
     fom_s8_om_tan = 1.0 / (om * s8 * math.sqrt(det_uv))
     fom_S8_om_tan = fom_s8_om_tan / math.sqrt(om / 0.3)
 
-    # Closed-form bivariate log-normal Figures of Merit (includes banana curvature)
     EX = 0.3 * math.exp(u0 + 0.5 * su**2)
     EY = math.exp(v0 + 0.5 * sv**2)
     VX = EX**2 * (math.exp(su**2) - 1.0)
@@ -106,7 +99,6 @@ def reconstruct_2d(name, om, om_p, om_m, s8, s8_p, s8_m, S8, S8_p, S8_m,
     C = np.array([[su**2, cov_uv], [cov_uv, sv**2]], dtype=float)
     mu = np.array([u0, v0], dtype=float)
 
-    # Pre-specified log-Gaussian reconstruction quality gate
     passes_gate = (abs(S8_diff) < 0.010) and (su < 0.16) and (abs(rho_raw) < 0.985)
 
     return {
@@ -136,14 +128,12 @@ def pair_analysis(A, B, om_anchor=0.2975):
     p_2d = float(stats.chi2.sf(chi2_2d, df=2))
     nsig_2d = float(stats.norm.isf(0.5 * p_2d))
 
-    # Schur complement: chi2_2d = chi2_u + chi2_{v|u}
     du, dv = dmu[0], dmu[1]
     Cuu, Cuv, Cvv = Csum[0, 0], Csum[0, 1], Csum[1, 1]
     chi2_u = du**2 / Cuu
     chi2_v_given_u = (dv - (Cuv / Cuu) * du)**2 / (Cvv - Cuv**2 / Cuu)
     assert abs((chi2_u + chi2_v_given_u) - chi2_2d) < 1e-10
 
-    # Exact algebraic Omega_m-leverage identity at u_ref = ln(om_anchor / 0.3)
     lnS_A = A["mu"][1] + 0.5 * A["mu"][0]
     lnS_B = B["mu"][1] + 0.5 * B["mu"][0]
     dlnS = lnS_A - lnS_B
@@ -158,13 +148,11 @@ def pair_analysis(A, B, om_anchor=0.2975):
     assert abs((delta_growth + lev_A + lev_B) - dlnS) < 1e-12
     z_cond_ref = delta_growth / math.sqrt(svA_ref**2 + svB_ref**2)
 
-    # Conditional growth tension at A's own Omega_m mean
     u_A = A["mu"][0]
     vA_atA, svA_atA = cond_v_given_u(A, u_A)
     vB_atA, svB_atA = cond_v_given_u(B, u_A)
     z_cond_A = (vA_atA - vB_atA) / math.sqrt(svA_atA**2 + svB_atA**2)
 
-    # Exact closed-form ridge intersection and uncertainty
     d_alpha = A["alpha"] - B["alpha"]
     lnSigA = A["mu"][1] + A["alpha"] * A["mu"][0]
     lnSigB = B["mu"][1] + B["alpha"] * B["mu"][0]
@@ -174,7 +162,6 @@ def pair_analysis(A, B, om_anchor=0.2975):
     sig_om_int = om_int * su_int
     s8_int = math.exp(lnSigA - A["alpha"] * u_int)
 
-    # Joint 2D Gaussian product posterior
     P_j = np.linalg.inv(A["C"]) + np.linalg.inv(B["C"])
     C_j = np.linalg.inv(P_j)
     mu_j = C_j @ (np.linalg.inv(A["C"]) @ A["mu"] + np.linalg.inv(B["C"]) @ B["mu"])
@@ -203,8 +190,7 @@ def pair_analysis(A, B, om_anchor=0.2975):
 # ==============================================================================
 
 def eisenstein_hu_transfer(k_h, om_m=0.3014, om_b=0.04822, h=0.6832, T_cmb=2.7255):
-    """Eisenstein & Hu (1998, ApJ 496, 605) full CDM+baryon transfer function T(k).
-    Input k_h in h/Mpc. Returns T(k) normalized to T(0)=1."""
+    """Eisenstein & Hu (1998, ApJ 496, 605) full CDM+baryon transfer function T(k)."""
     k = np.asarray(k_h, dtype=float) * h
     om_m_h2 = om_m * h**2
     om_b_h2 = om_b * h**2
@@ -266,7 +252,7 @@ class FlatLCDMCosmology:
         self.h = h
         self.n_s = n_s
         self.sigma8 = sigma8
-        self.c_H0 = 2997.92458  # Mpc/h
+        self.c_H0 = 2997.92458
 
         self.z_grid = np.linspace(0.0, 10.0, 2001)
         E_grid = self.E(self.z_grid)
@@ -291,7 +277,6 @@ class FlatLCDMCosmology:
         W_th = 3.0 * (np.sin(x) - x * np.cos(x)) / (x**3)
         sig2_unnorm = float(np.trapezoid((self.k_norm**3 * P_unnorm / (2.0 * math.pi**2)) * W_th**2, np.log(self.k_norm)))
         self.A_norm = (self.sigma8**2) / sig2_unnorm
-        # Verify sigma_8 normalization identity
         sig8_chk = math.sqrt(float(np.trapezoid(
             (self.k_norm**3 * self.P_lin(self.k_norm, 0.0) / (2.0 * math.pi**2)) * W_th**2, np.log(self.k_norm)
         )))
@@ -312,7 +297,7 @@ class FlatLCDMCosmology:
         return self.A_norm * (sigma8_scale**2) * (Dz**2) * (k_h**self.n_s) * (T_k**2)
 
     def P_halofit(self, k_h, z, sigma8_scale=1.0):
-        """Takahashi et al. (2012, ApJ 761, 152) Revised Halofit P_NL(k, z) in (Mpc/h)^3."""
+        """Takahashi et al. (2012, ApJ 761, 152) Revised Halofit P_NL(k, z)."""
         k_eval = np.asarray(k_h, dtype=float)
         lnk = np.log(self.k_norm)
         Plin_g = self.P_lin(self.k_norm, z, sigma8_scale=sigma8_scale)
@@ -361,12 +346,7 @@ class FlatLCDMCosmology:
 
 
 def baryonic_suppression_k2(k_h, z, k_0, A_depth, k_star=14.0, z_exp=0.45):
-    """
-    Mass-conserving spherical-halo baryonic suppression S(k, z) = P_hydro(k, z) / P_DMO(k, z).
-    Enforces exact O(k^2) low-k asymptotic from mass conservation + spherical symmetry:
-      Delta rho_tilde(k) = -(k^2/6) int 4 pi r^4 Delta rho(r) dr + O(k^4).
-    Calibrated to McCarthy+ 2024 (2410.19905 Fig. 9) and Siegel+ 2025 (2512.02954 Fig. 5).
-    """
+    """Mass-conserving spherical-halo O(k^2) baryonic suppression S(k, z) = P_hydro / P_DMO."""
     k = np.asarray(k_h, dtype=float)
     x2 = (k / k_0)**2
     spoon = x2 / (1.0 + x2)
@@ -459,17 +439,7 @@ def gls_meta(vals, errs, R_mat):
 def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
                              W_S=0.40, W_tau=0.10, W_d=0.20, W_g=0.10, W_de=0.20, W_ero=0.30,
                              prior="uniform"):
-    """
-    Frequentist (chi2, LRT, LOO) and exact numerical-quadrature Bayesian model selection for:
-      M0:     global constant S_8
-      M1:     constant S_8 + diagonal systematic scatter tau_sys
-      M2:     linear vs nonlinear WL step delta_nl
-      M3_lnz: logarithmic redshift trend S_8(z) = S_{8,0} + gamma * ln(1+z)
-      M3_DE:  physical dark-energy-era redshift shift S_8(z) = S_8^CMB + delta_DE * Omega_DE(z)
-      M4:     targeted single-probe shift delta_ero on eROSITA eRASS1 cluster counts
-      M4_any: equal-prior (1/N) single-outlier mixture across all N probes (exact look-elsewhere)
-    Supports both 'uniform' and variance-matched 'gaussian' (Normal / Half-Normal) priors.
-    """
+    """Frequentist (chi2, LOO) and exact numerical-quadrature Bayesian model selection."""
     y = np.asarray(y, dtype=float)
     z = np.asarray(z, dtype=float)
     is_nl = np.asarray(is_nl, dtype=bool)
@@ -493,13 +463,13 @@ def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
     def make_prior_sym(W):
         if prior == "uniform":
             return (-0.5 * W, 0.5 * W, lambda x: 1.0 / W)
-        sig = W / math.sqrt(12.0)  # variance-matched Normal
+        sig = W / math.sqrt(12.0)
         return (-6.0 * sig, 6.0 * sig, lambda x: math.exp(-0.5 * (x / sig)**2) / (math.sqrt(2.0 * math.pi) * sig))
 
     def make_prior_pos(W):
         if prior == "uniform":
             return (0.0, W, lambda x: 1.0 / W)
-        sig = W / math.sqrt(3.0)   # second-moment-matched Half-Normal
+        sig = W / math.sqrt(3.0)
         return (0.0, 6.0 * sig, lambda x: math.sqrt(2.0 / math.pi) / sig * math.exp(-0.5 * (x / sig)**2))
 
     def quad_1d(fn, lo, hi, pfn):
@@ -508,11 +478,9 @@ def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
         Z, _ = integrate.quad(lambda x: math.exp(fn(x) - m) * pfn(x), lo, hi, limit=100)
         return m + math.log(max(Z, 1e-300))
 
-    # M0
     lnZ0, mu0, sig0, chi2_0 = log_marg_S(y, Cinv, log_norm)
     p0 = float(stats.chi2.sf(chi2_0, df=n - 1))
 
-    # M1 (global scatter tau_sys)
     def nll1(tau):
         Ct = C + (tau**2) * np.eye(n)
         _, ld = np.linalg.slogdet(Ct)
@@ -534,7 +502,6 @@ def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
     lo, hi, pf = make_prior_pos(W_tau)
     lnZ1 = quad_1d(lm1, lo, hi, pf)
 
-    # M2 (linear vs nonlinear WL step)
     nl_vec = is_nl.astype(float)
     X2 = np.column_stack([ones, nl_vec])
     cov2 = np.linalg.inv(X2.T @ Cinv @ X2)
@@ -545,7 +512,6 @@ def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
     lo, hi, pf = make_prior_sym(W_d)
     lnZ2 = quad_1d(lambda d: log_marg_S(y - d * nl_vec, Cinv, log_norm)[0], lo, hi, pf)
 
-    # M3_lnz (gamma * ln(1+z))
     x_lnz = np.log(1.0 + z)
     X3 = np.column_stack([ones, x_lnz])
     cov3 = np.linalg.inv(X3.T @ Cinv @ X3)
@@ -556,7 +522,6 @@ def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
     lo, hi, pf = make_prior_sym(W_g)
     lnZ3 = quad_1d(lambda g: log_marg_S(y - g * x_lnz, Cinv, log_norm)[0], lo, hi, pf)
 
-    # M3_DE (physical dark-energy-era template delta_DE * Omega_DE(z))
     om_m0 = 0.3014
     x_de = (1.0 - om_m0) / ((1.0 - om_m0) + om_m0 * (1.0 + z)**3)
     X3d = np.column_stack([ones, x_de])
@@ -568,7 +533,6 @@ def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
     lo, hi, pf = make_prior_sym(W_de)
     lnZ3_de = quad_1d(lambda d: log_marg_S(y - d * x_de, Cinv, log_norm)[0], lo, hi, pf)
 
-    # M4 (targeted eROSITA) & M4_any (exact 1/N single-outlier mixture across all N probes)
     lo, hi, pf = make_prior_sym(W_ero)
     lnZ4_all = []
     for i in range(n):
@@ -578,7 +542,6 @@ def bayesian_and_freq_models(y, C, z, is_nl, names, ero_idx=None,
     lnZ4_any = m4max + math.log(sum(math.exp(v - m4max) for v in lnZ4_all) / n)
     lnZ4 = lnZ4_all[ero_idx] if ero_idx is not None else float("nan")
 
-    # Leave-one-out GLS scan
     loo = []
     for i in range(n):
         idx = [j for j in range(n) if j != i]
@@ -621,15 +584,15 @@ def main():
     # ==========================================================================
     # PILLAR I: 2D RECONSTRUCTION, VALIDATION, LEVERAGE & RIDGE INTERSECTIONS
     # ==========================================================================
-    print("=" * 88)
+    print("=" * 94)
     print("PILLAR I: 2D (ln Omega_m, ln sigma_8) RECONSTRUCTION, VALIDATION & LEVERAGE")
-    print("=" * 88)
+    print("=" * 94)
 
-    # All inputs verified verbatim from unpacked arXiv LaTeX sources:
     specs = [
         # CMB primaries
         ("CMB_SPA (fix mnu, Omori+26)",     0.3157, 0.0065, 0.0065, 0.8179, 0.0056, 0.0056, 0.838,  0.013, 0.013, None, None, None, None),
         ("P-ACT (fix mnu, Louis+25)",       0.312,  0.007,  0.007,  0.815,  0.006,  0.006,  0.830,  0.014, 0.014, None, None, None, None),
+        ("Planck PR3+L (fix mnu, 1807.062)",0.3153, 0.0073, 0.0073, 0.8111, 0.0060, 0.0060, 0.832,  0.013, 0.013, None, None, None, None),
         ("Planck PR4 HiLLiPoP (Tristram24)",0.3092, 0.0070, 0.0070, 0.8070, 0.0065, 0.0065, 0.819,  0.014, 0.014, None, None, None, None),
         ("DES Y6 Comb. CMB (free mnu)",     0.324,  0.007,  0.012,  0.805,  0.014,  0.007,  0.836,  0.012, 0.013, 8994, "s8_om", None, None),
         # DESI + CMB (LCDM & w0waCDM, 2411.12022 Table II)
@@ -644,9 +607,9 @@ def main():
         ("DES Y6 3x2pt NL (2601.14559)",    0.325,  0.021,  0.025,  0.759,  0.032,  0.034,  0.789,  0.011, 0.011, 4455, "s8_om", None, None),
         ("DES Y6 All Probes (Tab I)",       0.320,  0.011,  0.013,  0.771,  0.019,  0.020,  0.796,  0.010, 0.011, 8373, "s8_om", None, None),
         ("DES Y6 CS NLA (2602.10065)",      0.332,  0.035,  0.044,  0.763,  0.050,  0.057,  0.798,  0.014, 0.015, 2080, "S8_om", None, None),
-        ("DES Y6 CS NLA fix-mnu",           0.318,  0.032,  0.041,  0.784,  0.049,  0.056,  0.803,  0.014, 0.014, None, None, None, None),
+        ("DES Y6 CS NLA fix-mnu (Tab 6)",   0.318,  0.032,  0.041,  0.784,  0.049,  0.056,  0.803,  0.014, 0.014, 2291, "S8_om", None, None),
         ("DES Y6 CS TATT (2602.10065)",     0.321,  0.036,  0.047,  0.763,  0.053,  0.062,  0.783,  0.019, 0.015, 1532, "S8_om", None, None),
-        ("DES Y6 CS TATT fix-mnu",          0.305,  0.032,  0.043,  0.788,  0.057,  0.061,  0.789,  0.020, 0.014, None, None, None, None),
+        ("DES Y6 CS TATT fix-mnu (Tab 6)",  0.305,  0.032,  0.043,  0.788,  0.057,  0.061,  0.789,  0.020, 0.014, 1628, "S8_om", None, None),
         ("DECADE NGC (2509.03582)",         0.268,  0.033,  0.050,  0.845,  0.075,  0.092,  0.791,  0.026, 0.032,  861, "S8_om", None, None),
         ("DECADE SGC (2509.03582)",         0.335,  0.056,  0.099,  0.80,   0.11,   0.14,   0.824,  0.037, 0.037,  447, "S8_om", None, None),
         ("DECam 13k (2509.03582)",          0.262,  0.023,  0.036,  0.867,  0.063,  0.063,  0.805,  0.019, 0.019, 1872, "S8_om", None, None),
@@ -673,8 +636,6 @@ def main():
         print(f"{p['name']:<33} {g_s:>4} {p['asym']:4.2f} {p['rho']:+7.3f} {p['alpha']:+7.3f} {0.5-p['alpha']:+7.3f} "
               f"{p['Sigma_opt']:6.3f} {p['sig_opt']:6.4f} {fln:8.0f} {fpub_s:>8} {rat_s:>7}")
 
-    # Assert FoM accuracy (< 8%) for all six symmetric/mildly-skewed LSS probes with su < 0.13
-    # (Explicitly noting DES Y6 Comb. CMB free-mnu has asym=2.00 due to mnu >= 0.06 eV wall -> LN/pub=1.229)
     for k in ["DES Y6 3x2pt lin (2601.14559)", "DES Y6 3x2pt NL (2601.14559)",
               "DES Y6 All Probes (Tab I)", "DES Y6 CS NLA (2602.10065)",
               "DES Y6 CS TATT (2602.10065)", "DECam 13k + Ext (2509.03582)"]:
@@ -703,13 +664,12 @@ def main():
         assert abs(ratio - 1.0) < 0.01
         print(f"  {key:<31}: FoM_LN={fom_ex:7.0f}, FoM_MC={fom_mc:7.0f}, ratio={ratio:.4f}")
 
-    # Out-of-sample conditional predictions & derived-S8 propagation checks
+    # Out-of-sample conditional predictions
     print("\n--- Out-of-Sample Conditional Predictions & Derived-S8 Propagation Checks ---")
     pcmb = probes["CMB_SPA (fix mnu, Omori+26)"]
     ppr4 = probes["Planck PR4 HiLLiPoP (Tristram24)"]
     pdes_cmb = probes["DES Y6 Comb. CMB (free mnu)"]
 
-    # Derived S8 for CMB_SPA + kGPA + DESI DR2 (Omori+26: Om=0.3014+-0.0034, s8=0.8117+-0.0042)
     om_sd2, som_sd2 = 0.3014, 0.0034
     s8_sd2, ss8_sd2 = 0.8117, 0.0042
     S8_sd2 = s8_sd2 * math.sqrt(om_sd2 / 0.3)
@@ -718,9 +678,8 @@ def main():
     sig_sd2_r15 = S8_sd2 * math.sqrt(sv_sd2**2 + 0.25 * su_sd2**2 + 0.15 * su_sd2 * sv_sd2)
     sig_sd2_r30 = S8_sd2 * math.sqrt(sv_sd2**2 + 0.25 * su_sd2**2 + 0.30 * su_sd2 * sv_sd2)
     assert abs(S8_sd2 - 0.8136) < 0.0001 and abs(sig_sd2_r15 - 0.0067) < 0.0001
-    print(f"  Derived CMB_SPA+kGPA+DESI DR2 S8: {S8_sd2:.4f} +- {sig_sd2_r15:.4f} (rho=0.15; [{sig_sd2_r0:.4f}, {sig_sd2_r30:.4f}] for rho in [0, 0.30]; 2411.12022 DESI+CMB rho=+0.131)")
+    print(f"  Derived CMB_SPA+kGPA+DESI DR2 S8: {S8_sd2:.4f} +- {sig_sd2_r15:.4f} (rho=0.15; [{sig_sd2_r0:.4f}, {sig_sd2_r30:.4f}] for rho in [0, 0.30])")
 
-    # 1) CMB_SPA conditioned on Om=0.3014+-0.0034
     u_act = math.log(om_sd2 / 0.3)
     v_pred_spa = pcmb["mu"][1] - pcmb["alpha"] * (u_act - pcmb["mu"][0])
     sv_pred_spa = math.sqrt(pcmb["s_opt_log"]**2 + (pcmb["alpha"] * su_sd2)**2)
@@ -731,7 +690,6 @@ def main():
     assert abs(s8_pred_spa - 0.8102) < 0.002
     print(f"  CMB_SPA | Om=0.3014+-0.0034: pred s8={s8_pred_spa:.4f}+-{sig_s8_pred_spa:.4f}, S8={S8_pred_spa:.4f}+-{sig_S8_pred_spa:.4f} | pub kGMV: s8=0.8102+-0.0045; kGPA: s8=0.8117+-0.0042")
 
-    # 2) unWISE x ACT+PR4 + BAO
     puw = probes["unWISE x ACT+PR4 (2309.05659)"]
     u_uw = math.log(0.3046 / 0.3); su_uw = 0.0074 / 0.3046
     C_uw = np.linalg.inv(np.linalg.inv(puw["C"]) + np.array([[1.0 / su_uw**2, 0.0], [0.0, 0.0]]))
@@ -741,7 +699,6 @@ def main():
     assert abs(S8_uw - 0.819) < 0.002
     print(f"  unWISE x ACT+PR4 + BAO:      pred S8={S8_uw:.3f}+-{sig_S8_uw:.3f} | pub: S8=0.819+-0.014")
 
-    # 3) DECam 13k + Ext
     p13k = probes["DECam 13k (2509.03582)"]
     u_13 = math.log(0.3078 / 0.3); su_13 = 0.0072 / 0.3078
     C_13 = np.linalg.inv(np.linalg.inv(p13k["C"]) + np.array([[1.0 / su_13**2, 0.0], [0.0, 0.0]]))
@@ -751,21 +708,20 @@ def main():
     assert abs(S8_13 - 0.791) < 0.006
     print(f"  DECam 13k + Ext:             pred S8={S8_13:.3f}+-{sig_S8_13:.3f} | pub: S8=0.791+-0.016")
 
-    # 4) DES Y6 3x2pt + DES Comb CMB (free mnu)
     r_des_free = pair_analysis(pdes_cmb, probes["DES Y6 3x2pt lin (2601.14559)"], om_anchor=0.2975)
     assert abs(r_des_free["om_joint"] - 0.313) < 0.002 and abs(r_des_free["nsig_2d"] - 2.2) < 0.12
     print(f"  DES Y6 3x2pt + Comb CMB:     pred Om={r_des_free['om_joint']:.4f}+-{r_des_free['sig_om_joint']:.4f}, "
           f"s8={r_des_free['s8_joint']:.4f}+-{r_des_free['sig_s8_joint']:.4f}, S8={r_des_free['S8_joint']:.4f}+-{r_des_free['sig_S8_joint']:.4f}, "
           f"Z_2D={r_des_free['nsig_2d']:.2f}s (Om_int={r_des_free['om_int']:.4f}+-{r_des_free['sig_om_int']:.4f})")
 
-    # Ridge intersections & leverage decomposition vs fixed-mnu CMB_SPA
+    # Ridge intersections vs CMB_SPA
     print("\n--- Ridge Intersections & Conditional Growth Tension vs CMB_SPA (Om=0.3157, alpha*=-0.207) ---")
-    print(f"{'LSS Probe (Quality-Gated)':<31} {'Om_int +- sig':>16} {'s8_int':>6} {'Z_1D':>6} {'Z_2D':>6} {'Z@0.298':>8} {'Z@0.316':>8} {'dGrw':>7} {'levCMB':>7} {'levLSS':>7}")
+    print(f"{'LSS Probe (Quality-Gated)':<32} {'Om_int +- sig':>16} {'s8_int':>6} {'Z_1D':>6} {'Z_2D':>6} {'Z@0.298':>8} {'Z@0.316':>8} {'dGrw':>7} {'levCMB':>7} {'levLSS':>7}")
     gated_lss = [
         "DES Y6 3x2pt lin (2601.14559)", "DES Y6 3x2pt NL (2601.14559)",
         "DES Y6 All Probes (Tab I)", "DES Y6 CS NLA (2602.10065)",
-        "DES Y6 CS NLA fix-mnu", "DES Y6 CS TATT (2602.10065)",
-        "DES Y6 CS TATT fix-mnu", "DECADE NGC (2509.03582)",
+        "DES Y6 CS NLA fix-mnu (Tab 6)", "DES Y6 CS TATT (2602.10065)",
+        "DES Y6 CS TATT fix-mnu (Tab 6)", "DECADE NGC (2509.03582)",
         "DECam 13k (2509.03582)", "KiDS-L+DESI+P+ (2503.19442)",
         "unWISE x ACT+PR4 (2309.05659)", "SPT Clusters+WL (2401.02075)",
         "eROSITA eRASS1 (2402.08458)",
@@ -773,7 +729,7 @@ def main():
     for name in gated_lss:
         assert probes[name]["passes_gate"]
         r = pair_analysis(pcmb, probes[name], om_anchor=0.2975)
-        print(f"{name:<31} {r['om_int']:.4f}+-{r['sig_om_int']:.4f} {r['s8_int']:6.3f} {r['z_1d_log']:+6.2f} {r['nsig_2d']:6.2f} "
+        print(f"{name:<32} {r['om_int']:.4f}+-{r['sig_om_int']:.4f} {r['s8_int']:6.3f} {r['z_1d_log']:+6.2f} {r['nsig_2d']:6.2f} "
               f"{r['z_cond_ref']:+8.2f} {r['z_cond_A']:+8.2f} {r['delta_growth']:+7.4f} {r['lev_A']:+7.4f} {r['lev_B']:+7.4f}")
         if name == "DES Y6 3x2pt lin (2601.14559)":
             assert abs(r["dlnS"] - 0.0586) < 0.0002
@@ -787,12 +743,11 @@ def main():
 
     r_ero_pr4 = pair_analysis(ppr4, probes["eROSITA eRASS1 (2402.08458)"], om_anchor=0.2975)
     assert abs(r_ero_pr4["om_int"] - 0.3434) < 0.0002 and abs(r_ero_pr4["nsig_2d"] - 3.66) < 0.02
-    print(f"  eROSITA eRASS1 vs Planck PR4:   Om_int={r_ero_pr4['om_int']:.4f}+-{r_ero_pr4['sig_om_int']:.4f}, "
+    print(f"  eROSITA eRASS1 vs Planck PR4:    Om_int={r_ero_pr4['om_int']:.4f}+-{r_ero_pr4['sig_om_int']:.4f}, "
           f"Z_2D={r_ero_pr4['nsig_2d']:.2f}s, Z@0.298={r_ero_pr4['z_cond_ref']:+.2f}s")
 
-    # Clean zero-overlap 2D WL combinations: DES Y6 + DECADE NGC
     print("\n--- Clean 2D Zero-Overlap WL Combinations (DES Y6 + DECADE NGC; 0 deg^2 overlap) ---")
-    for des_key in ["DES Y6 CS NLA fix-mnu", "DES Y6 CS TATT fix-mnu", "DES Y6 3x2pt lin (2601.14559)"]:
+    for des_key in ["DES Y6 CS NLA fix-mnu (Tab 6)", "DES Y6 CS TATT fix-mnu (Tab 6)", "DES Y6 3x2pt lin (2601.14559)"]:
         m1, m2 = probes[des_key], probes["DECADE NGC (2509.03582)"]
         Ctot = np.linalg.inv(np.linalg.inv(m1["C"]) + np.linalg.inv(m2["C"]))
         mutot = Ctot @ (np.linalg.inv(m1["C"]) @ m1["mu"] + np.linalg.inv(m2["C"]) @ m2["mu"])
@@ -807,15 +762,13 @@ def main():
                "alpha": alpha_j, "rho": rho_j, "s_opt_log": s_opt_j}
         rs = pair_analysis(pcmb, ens, om_anchor=0.2975)
         assert p_int > 0.30
-        print(f"  {des_key:<29}+NGC: int chi2={chi2_int:.2f}/2 (p={p_int:.2f}) | vs CMB_SPA: Om_int={rs['om_int']:.4f}+-{rs['sig_om_int']:.4f}, "
+        print(f"  {des_key:<31}+NGC: int chi2={chi2_int:.2f}/2 (p={p_int:.2f}) | vs CMB_SPA: Om_int={rs['om_int']:.4f}+-{rs['sig_om_int']:.4f}, "
               f"Z_2D={rs['nsig_2d']:.2f}s, Z@0.298={rs['z_cond_ref']:+.2f}s, Z@0.316={rs['z_cond_A']:+.2f}s")
 
-    # Symmetrization check
-    sp_cmb, sp_3x2, sp_csn = specs[0], [s for s in specs if s[0] == "DES Y6 3x2pt lin (2601.14559)"][0], [s for s in specs if s[0] == "DES Y6 CS NLA fix-mnu"][0]
-    om_ints_3x2 = []
-    for mode in ("arith", "rms", "lognorm"):
-        r1 = pair_analysis(reconstruct_2d(*sp_cmb, mode=mode), reconstruct_2d(*sp_3x2, mode=mode), om_anchor=0.2975)
-        om_ints_3x2.append(r1["om_int"])
+    sp_cmb = specs[0]
+    sp_3x2 = [s for s in specs if s[0] == "DES Y6 3x2pt lin (2601.14559)"][0]
+    om_ints_3x2 = [pair_analysis(reconstruct_2d(*sp_cmb, mode=m), reconstruct_2d(*sp_3x2, mode=m), om_anchor=0.2975)["om_int"]
+                   for m in ("arith", "rms", "lognorm")]
     assert max(om_ints_3x2) - min(om_ints_3x2) < 0.0005
 
     # ==========================================================================
@@ -828,7 +781,7 @@ def main():
     ell_wl = np.geomspace(25.0, 3000.0, 42)
     P_wl_300 = np.array([c0.P_halofit(np.array([300.5 / cv]), zv)[0] for zv, cv in zip(z_wl, chi_wl)])
 
-    # Survey redshift distributions -> Limber lensing-kernel overlap matrix eta_W(ell=300)
+    # Parametric Smail n(z) proxies for Limber lensing-kernel overlap eta_W(ell=300)
     nz_des = smail_nz(z_wl, z0=0.45, alpha=2.0, beta=1.5)
     nz_dec = smail_nz(z_wl, z0=0.42, alpha=2.0, beta=1.5)
     nz_kids = smail_nz(z_wl, z0=0.48, alpha=2.0, beta=1.5)
@@ -843,37 +796,54 @@ def main():
             eta_W[i, j] = num / math.sqrt(di * dj)
 
     # ==========================================================================
-    # PILLAR II: PHYSICALLY DERIVED STAGE-III WL COVARIANCE & PD ENVELOPE
+    # PILLAR II: STAGE-III WL COMPILATION, MATCHED SUBSETS, ASSUMED CORRELATION
+    #            MODEL vs FULL PD CORRELATION ENVELOPE & CONDITIONAL CMB TENSIONS
     # ==========================================================================
-    print("\n" + "=" * 88)
-    print("PILLAR II: PHYSICALLY DERIVED STAGE-III WL COVARIANCE, PD ENVELOPE & AUDIT")
-    print("=" * 88)
+    print("\n" + "=" * 94)
+    print("PILLAR II: STAGE-III WL COMPILATION, IA/mnu MODELLING AUDIT, CORRELATION ENVELOPE & CMB TENSIONS")
+    print("=" * 94)
 
-    # Measure-additivity-verified unmasked effective areas & overlaps (deg^2):
-    #   DES Y6: 4031 (2602.10065 Tab 1), DECADE NGC: 5412, DECADE SGC: 3356 (2509.03582),
-    #   KiDS-Legacy: 967 = 495 N + 472 S (2503.19442), HSC Y3: 416 (2107.00136: 433.48 - 17.5 GAMA09H cut).
-    #   Disjoint trio: DES, DECADE NGC, DECADE SGC (0 deg^2 mutual overlap).
-    #   DES n KiDS-S = 337 (2305.17173 App. A), SGC n KiDS-S = 135 (2509.03582 Fig. 1), NGC n KiDS-N = 495 (sum = 967).
-    #   DES n HSC = 40 (XMM 33.2 + S82 edge), NGC n HSC = 244 (GAMA09H 81.4 + WIDE12H 121.3 + GAMA15H 40.9),
-    #   SGC n HSC = 80 (VVDS inside SGC); HECTOMAP 43.1 outside all 3 -> sum = 364 <= 416 - 43.1 = 372.9.
-    #   KiDS-N n HSC = 180 (equatorial overlap inside NGC, strictly <= 244).
+    # 1) Directly sourced survey footprints & effective number densities (primary tables):
+    #    - DES Y6:      A=4031 deg^2,  n_eff=8.29 arcmin^-2 (2602.10065 Tab. 1)
+    #    - DECADE NGC:  A=5412 deg^2,  n_eff=4.59 arcmin^-2 H12 (2502.17674; 2502.17677 Tab. 1)
+    #    - DECADE SGC:  A=3356 deg^2,  n_eff=4.33 arcmin^-2 H12 (2509.03582 Tab. 4)
+    #    - KiDS-Legacy: A=967.4 deg^2 (496 N + 472 S post-masking), n_eff=8.79 arcmin^-2 (2503.19441 Tab. 1; 2503.19442)
+    #    - HSC Y3:      A=416 deg^2 (433.48 - GAMA09H cut; HECTOMAP 43.09 outside DES+DECADE), n_eff=14.96 (2107.00136; 2612.31178)
+    #    - Disjoint trio: {DES Y6, DECADE NGC, DECADE SGC} have 0 deg^2 mutual overlap (2509.03582).
+    #    - Sourced unmasked overlap: DES n KiDS-S = 337 deg^2 (2305.17173 App. A).
+    #    - Footprint-level geometric estimates obeying finite additivity:
+    #      NGC n KiDS ~ 495, SGC n KiDS ~ 135, DES n HSC ~ 40, NGC n HSC ~ 244, SGC n HSC ~ 80, KiDS n HSC ~ 180 deg^2.
     names_5 = ["DES Y6", "DECADE NGC", "DECADE SGC", "KiDS-Legacy", "HSC Y3"]
-    areas_5 = np.array([4031.0, 5412.0, 3356.0, 967.0, 416.0])
+    areas_5 = np.array([4031.0, 5412.0, 3356.0, 967.4, 416.0])
     overlap_5 = np.array([
         [4031.0,    0.0,    0.0,  337.0,   40.0],
         [   0.0, 5412.0,    0.0,  495.0,  244.0],
         [   0.0,    0.0, 3356.0,  135.0,   80.0],
-        [ 337.0,  495.0,  135.0,  967.0,  180.0],
+        [ 337.0,  495.0,  135.0,  967.4,  180.0],
         [  40.0,  244.0,   80.0,  180.0,  416.0],
     ])
-    # Assert strict finite additivity on disjoint sets {DES, NGC, SGC}
     assert overlap_5[0, 3] + overlap_5[1, 3] + overlap_5[2, 3] <= areas_5[3] + 1e-9
     assert overlap_5[0, 4] + overlap_5[1, 4] + overlap_5[2, 4] <= areas_5[4] - 43.09 + 1e-6
     f_geo_5 = overlap_5 / np.sqrt(np.outer(areas_5, areas_5))
     np.fill_diagonal(f_geo_5, 1.0)
 
-    # Variance-budget shares grounded in DES Y6 Sec. 6.3 (2602.10065):
-    # [f_CV, f_SN, f_z, f_m, f_th] summing identically to 1.0 for every survey
+    # Single-survey nuisance-fixing diagnostics (reported in primary papers, NOT cross-survey correlations):
+    #   DES Y6 Sec. VI.3 (2602.10065): fixing m, z, IA changes DES sigma(S8) from:
+    #     NLA  0.015 -> 0.014, 0.012, 0.013 (marginal variance drops: 12.9%, 36.0%, 24.9%)
+    #     TATT 0.017 -> 0.016, 0.014, 0.013 (marginal variance drops: 11.4%, 32.2%, 41.5%)
+    #   DECADE IV Tab. 4 (2502.17677): fixing m, dz, IA changes DECADE NGC sigma(S8) from:
+    #     TATT 0.0295 -> 0.0295, 0.030, 0.021 (marginal variance drop from IA alone: 49.3%)
+    des_nla_drops = (1.0 - (0.014/0.015)**2, 1.0 - (0.012/0.015)**2, 1.0 - (0.013/0.015)**2)
+    des_tatt_drops = (1.0 - (0.016/0.017)**2, 1.0 - (0.014/0.017)**2, 1.0 - (0.013/0.017)**2)
+    dec_ngc_ia_drop = 1.0 - (0.021/0.0295)**2
+    print(f"Single-survey marginal variance drops (NOT cross-survey correlations):")
+    print(f"  DES Y6 Sec. VI.3 NLA  (m, z, IA): {100*des_nla_drops[0]:.1f}%, {100*des_nla_drops[1]:.1f}%, {100*des_nla_drops[2]:.1f}%")
+    print(f"  DES Y6 Sec. VI.3 TATT (m, z, IA): {100*des_tatt_drops[0]:.1f}%, {100*des_tatt_drops[1]:.1f}%, {100*des_tatt_drops[2]:.1f}%")
+    print(f"  DECADE IV Tab. 4 NGC TATT (IA):   {100*dec_ngc_ia_drop:.1f}% (fixing m or dz leaves sigma(S8) ~unchanged)")
+
+    # 2) ASSUMED structured correlation model R_model (benchmark retained for continuity with issue #11495):
+    #    ALL entries below (variance shares, 0.65 shape-noise overlap factor, and r_z, r_m, r_th) are
+    #    explicitly ASSUMED model parameters, NOT directly measured in cited papers.
     f_CV_vec = np.array([0.28, 0.35, 0.35, 0.30, 0.30])
     f_SN_vec = np.array([0.16, 0.27, 0.31, 0.22, 0.22])
     f_z_vec  = np.array([0.24, 0.16, 0.14, 0.22, 0.22])
@@ -881,11 +851,10 @@ def main():
     f_th_vec = np.array([0.22, 0.14, 0.12, 0.18, 0.18])
     assert np.allclose(f_CV_vec + f_SN_vec + f_z_vec + f_m_vec + f_th_vec, 1.0)
 
-    n_eff_5 = np.array([8.29, 4.59, 4.50, 8.79, 15.0])
-    eta_gal = np.minimum.outer(n_eff_5, n_eff_5) / np.sqrt(np.outer(n_eff_5, n_eff_5)) * 0.65
+    n_eff_5 = np.array([8.29, 4.59, 4.33, 8.79, 14.96])
+    eta_gal = np.minimum.outer(n_eff_5, n_eff_5) / np.sqrt(np.outer(n_eff_5, n_eff_5)) * 0.65  # assumed 0.65 factor
     np.fill_diagonal(eta_gal, 1.0)
 
-    # Shared-systematics correlation blocks (all verified strictly positive definite):
     r_z = np.array([
         [1.00, 0.45, 0.45, 0.25, 0.25],
         [0.45, 1.00, 0.70, 0.25, 0.25],
@@ -915,109 +884,171 @@ def main():
     R_Z  = np.sqrt(np.outer(f_z_vec,  f_z_vec))  * r_z
     R_M  = np.sqrt(np.outer(f_m_vec,  f_m_vec))  * r_m
     R_TH = np.sqrt(np.outer(f_th_vec, f_th_vec)) * r_th
-    R_phys = R_CV + R_SN + R_Z + R_M + R_TH
-    np.fill_diagonal(R_phys, 1.0)
-    assert np.all(np.linalg.eigvalsh(R_phys) > 0.5)
+    R_model = R_CV + R_SN + R_Z + R_M + R_TH
+    np.fill_diagonal(R_model, 1.0)
+    assert np.all(np.linalg.eigvalsh(R_model) > 0.5)
+
+    # Geometric sky-overlap-only matrix (zero non-overlapping systematics correlation)
+    R_sky = R_CV + R_SN
+    np.fill_diagonal(R_sky, 1.0)
+
+    # Alternative high-IA variance-share assumed matrix (reflecting DES Y6 TATT & DECADE NGC IA dominance)
+    f_CV_hi = np.array([0.18, 0.22, 0.25, 0.25, 0.25])
+    f_SN_hi = np.array([0.12, 0.21, 0.23, 0.20, 0.20])
+    f_z_hi  = np.array([0.25, 0.08, 0.08, 0.22, 0.22])
+    f_m_hi  = np.array([0.10, 0.04, 0.04, 0.08, 0.08])
+    f_th_hi = np.array([0.35, 0.45, 0.40, 0.25, 0.25])
+    assert np.allclose(f_CV_hi + f_SN_hi + f_z_hi + f_m_hi + f_th_hi, 1.0)
+    R_hiIA = (np.sqrt(np.outer(f_CV_hi, f_CV_hi)) * f_geo_5 * eta_W
+            + np.sqrt(np.outer(f_SN_hi, f_SN_hi)) * f_geo_5 * eta_gal
+            + np.sqrt(np.outer(f_z_hi,  f_z_hi))  * r_z
+            + np.sqrt(np.outer(f_m_hi,  f_m_hi))  * r_m
+            + np.sqrt(np.outer(f_th_hi, f_th_hi)) * r_th)
+    np.fill_diagonal(R_hiIA, 1.0)
+    assert np.all(np.linalg.eigvalsh(R_hiIA) > 0.5)
 
     # Elevated photo-z correlation for Config F (unified DESI direct calibration, Fisher+26)
     r_z_F = np.maximum(r_z, 0.50); np.fill_diagonal(r_z_F, 1.0)
-    R_phys_F = R_CV + R_SN + np.sqrt(np.outer(f_z_vec, f_z_vec)) * r_z_F + R_M + R_TH
-    np.fill_diagonal(R_phys_F, 1.0)
-    assert np.all(np.linalg.eigvalsh(R_phys_F) > 0.5)
+    R_model_F = R_CV + R_SN + np.sqrt(np.outer(f_z_vec, f_z_vec)) * r_z_F + R_M + R_TH
+    np.fill_diagonal(R_model_F, 1.0)
+    assert np.all(np.linalg.eigvalsh(R_model_F) > 0.5)
 
-    R_sky05 = np.eye(5) + 0.5 * (f_geo_5 - np.eye(5))
-
-    print("Derived 5x5 Physical Cross-Survey Correlation Matrix R_phys (min eig = {:.4f}):".format(
-        float(np.min(np.linalg.eigvalsh(R_phys)))
-    ))
+    print(f"\nAssumed Structured 5x5 Correlation Model R_model (min eig = {float(np.min(np.linalg.eigvalsh(R_model))):.4f}, "
+          f"off-diag in [{float(np.min(R_model + np.eye(5))):.3f}, {float(np.max(R_model - np.eye(5))):.3f}]):")
     for i in range(5):
-        print(f"  {names_5[i]:<12}: " + " ".join(f"{R_phys[i,j]:.3f}" for j in range(5)))
+        print(f"  {names_5[i]:<12}: " + " ".join(f"{R_model[i,j]:.3f}" for j in range(5)))
 
+    # Stage-III WL configurations (explicitly noting IA & mnu heterogeneity; NO 'harmonized' claim)
+    # Index mapping: 0=DES Y6, 1=DECADE NGC, 2=DECADE SGC, 3=KiDS-Legacy, 4=HSC Y3
     wl_configs = [
-        ("A. CS Fiducial (DES Y6 NLA)",        [0.798, 0.791, 0.824, 0.813, 0.804], [0.0145, 0.029, 0.037, 0.018,  0.0185], R_phys),
-        ("B. CS Fiducial (DES Y6 TATT)",       [0.783, 0.791, 0.824, 0.813, 0.804], [0.017,  0.029, 0.037, 0.018,  0.0185], R_phys),
-        ("C. CS Fixed-mnu Harmonized",         [0.803, 0.791, 0.824, 0.813, 0.804], [0.014,  0.029, 0.037, 0.018,  0.0185], R_phys),
-        ("D. CS Free-Baryons (DES AGN)",       [0.807, 0.791, 0.824, 0.813, 0.804], [0.018,  0.029, 0.037, 0.018,  0.0185], R_phys),
-        ("E. DES Y6 3x2pt + 4 CS surveys",     [0.789, 0.791, 0.824, 0.813, 0.804], [0.012,  0.029, 0.037, 0.018,  0.0185], R_phys),
-        ("F. Unified DESI Photo-z (Fisher26)", [0.803, 0.791, 0.824, 0.808, 0.815], [0.014,  0.029, 0.037, 0.0195, 0.018],  R_phys_F),
+        ("A1. 5-surv CS (DES fid NLA, var mnu)",    [0,1,2,3,4], [0.798, 0.791, 0.824, 0.813, 0.804], [0.0145, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("A2. 5-surv CS (DES fid TATT, var mnu)",   [0,1,2,3,4], [0.783, 0.791, 0.824, 0.813, 0.804], [0.0170, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("C1. 5-surv CS (DES fix-mnu NLA, mixed)",  [0,1,2,3,4], [0.803, 0.791, 0.824, 0.813, 0.804], [0.0140, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)", [0,1,2,3,4], [0.789, 0.791, 0.824, 0.813, 0.804], [0.0170, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("D1. 5-surv CS (DES free-AGN NLA)",        [0,1,2,3,4], [0.807, 0.791, 0.824, 0.813, 0.804], [0.0180, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("D2. 5-surv CS (DES free-AGN TATT)",       [0,1,2,3,4], [0.793, 0.791, 0.824, 0.813, 0.804], [0.0205, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("E1. DES Y6 3x2pt (TATT) + 4 CS",          [0,1,2,3,4], [0.789, 0.791, 0.824, 0.813, 0.804], [0.0120, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("E2. DES Y6 3x2pt (NLA) + 4 CS",           [0,1,2,3,4], [0.793, 0.791, 0.824, 0.813, 0.804], [0.0120, 0.029, 0.037, 0.018,  0.0185], R_model),
+        ("F1. Unified DESI pz (DES fix-mnu NLA)",   [0,1,2,3,4], [0.803, 0.791, 0.824, 0.808, 0.815], [0.0140, 0.029, 0.037, 0.0195, 0.0180], R_model_F),
+        ("F2. Unified DESI pz (DES fix-mnu TATT)",  [0,1,2,3,4], [0.789, 0.791, 0.824, 0.808, 0.815], [0.0170, 0.029, 0.037, 0.0195, 0.0180], R_model_F),
+        # Strictly model-matched subsets
+        ("T4a. All-TATT 4-surv (DES fix-mnu)",      [0,1,2,4],   [0.789, 0.791, 0.824, 0.804],        [0.0170, 0.029, 0.037, 0.0185],         R_model[np.ix_([0,1,2,4],[0,1,2,4])]),
+        ("T4b. All-TATT 4-surv (DES var-mnu)",      [0,1,2,4],   [0.783, 0.791, 0.824, 0.804],        [0.0170, 0.029, 0.037, 0.0185],         R_model[np.ix_([0,1,2,4],[0,1,2,4])]),
+        ("T3.  All-TATT+var-mnu 3-surv (0-ovlp)",   [0,1,2],     [0.783, 0.791, 0.824],               [0.0170, 0.029, 0.037],                 R_model[np.ix_([0,1,2],[0,1,2])]),
+        ("N2.  Fix-mnu NLA-fam 2-surv (DES+KiDS)",  [0,3],       [0.803, 0.813],                      [0.0140, 0.0180],                       R_model[np.ix_([0,3],[0,3])]),
+        ("N3c. NLA-fam 3-surv (+NGC clean NLA)",    [0,1,3],     [0.803, 0.822, 0.813],               [0.0140, 0.0270, 0.0180],               R_model[np.ix_([0,1,3],[0,1,3])]),
     ]
 
     cmb_refs = {
-        "SPA":    (0.8380, 0.0130),
-        "PR4":    (0.8190, 0.0140),
-        "SPA_D2": (S8_sd2, sig_sd2_r15),
-        "DESI_C": (0.8196, 0.0090),
-        "Unl01":  (0.8220, 0.0180),
-        "Unl06":  (0.7950, 0.0220),
+        "SPA":     (0.8380, 0.0130),
+        "DES_CMB": (0.8360, 0.0125),
+        "PR3_TT":  (0.8340, 0.0160),
+        "PR3_L":   (0.8320, 0.0130),
+        "PR4":     (0.8190, 0.0140),
+        "SPA_D2":  (S8_sd2, sig_sd2_r15),
+        "Unl01":   (0.8220, 0.0180),
+        "Unl06":   (0.7950, 0.0220),
     }
 
-    print(f"\n{'Configuration':<35} {'Cov':>7} {'S8 +- sig':>15} {'Q/4':>5} {'p':>6} {'I2%':>5} {'tau95(1s)':>9} "
-          f"{'vsSPA':>6} {'vsPR4':>6} {'vsSPAD2':>7} {'vsUnl01':>7} {'vsUnl06':>7}")
+    print(f"\n{'Configuration':<40} {'Cov':>7} {'S8 +- sig':>15} {'Q/df':>7} {'p':>6} {'I2%':>5} {'tau95':>7} "
+          f"{'SPA':>6} {'DCMB':>6} {'PR3L':>6} {'PR4':>6} {'SPAD2':>6} {'Unl01':>6} {'Unl06':>6}")
     meta = {}
-    for cname, vs, es, Rm in wl_configs:
-        res_p = gls_meta(vs, es, Rm)
-        meta[cname] = res_p
-        assert res_p["I2"] == 0.0 and res_p["p"] > 0.55
-        rows_to_print = [("R_phys", res_p)]
-        if cname.startswith("C.") or cname.startswith("E."):
-            rows_to_print = [("Diag", gls_meta(vs, es, np.eye(5))),
-                             ("Sky0.5", gls_meta(vs, es, R_sky05)),
-                             ("R_phys", res_p)]
+    for cname, idxs, vs, es, Rm in wl_configs:
+        n_s = len(vs)
+        res_m = gls_meta(vs, es, Rm)
+        meta[cname] = res_m
+        assert res_m["I2"] == 0.0 and res_m["p"] > 0.50
+        rows_to_print = [("R_mod", res_m)]
+        if cname.startswith(("C1.", "C2.", "E1.", "T4a.")):
+            rows_to_print = [
+                ("Diag",   gls_meta(vs, es, np.eye(n_s))),
+                ("Sky",    gls_meta(vs, es, R_sky[np.ix_(idxs, idxs)])),
+                ("R_mod",  res_m),
+                ("R_hiIA", gls_meta(vs, es, R_hiIA[np.ix_(idxs, idxs)])),
+            ]
         for ctag, r_ in rows_to_print:
             z = {k: (m - r_["mu"]) / math.sqrt(s**2 + r_["sig"]**2) for k, (m, s) in cmb_refs.items()}
-            print(f"{cname:<35} {ctag:>7} {r_['mu']:.4f}+-{r_['sig']:.4f} {r_['Q']:5.2f} {r_['p']:6.3f} "
-                  f"{r_['I2']:5.1f} {r_['tau_95_1s']:9.4f} {z['SPA']:+6.2f} {z['PR4']:+6.2f} {z['SPA_D2']:+7.2f} "
-                  f"{z['Unl01']:+7.2f} {z['Unl06']:+7.2f}")
+            print(f"{cname:<40} {ctag:>7} {r_['mu']:.4f}+-{r_['sig']:.4f} {r_['Q']:4.2f}/{r_['df']} {r_['p']:6.3f} "
+                  f"{r_['I2']:5.1f} {r_['tau_95_1s']:7.4f} {z['SPA']:+6.2f} {z['DES_CMB']:+6.2f} {z['PR3_L']:+6.2f} "
+                  f"{z['PR4']:+6.2f} {z['SPA_D2']:+6.2f} {z['Unl01']:+6.2f} {z['Unl06']:+6.2f}")
 
-    # Adversarial PD Correlation Envelope (uniform floor rho in [0, 0.50] + 5,000 random PD factor+sky matrices, rho_ij <= 0.55)
-    print("\n--- Adversarial Positive-Definite Correlation Envelope (5,026 valid PD matrices, rho_ij <= 0.55) ---")
-    for cname in ("C. CS Fixed-mnu Harmonized", "E. DES Y6 3x2pt + 4 CS surveys"):
-        _, vs, es, _ = [c for c in wl_configs if c[0] == cname][0]
+    # Assert exact reproduction of Reviewer Point 1 check (DES Y6 fixed-mnu TATT 0.789 +- 0.017)
+    c2_res = meta["C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)"]
+    z_c2_spa = (0.8380 - c2_res["mu"]) / math.sqrt(0.0130**2 + c2_res["sig"]**2)
+    assert abs(c2_res["mu"] - 0.8008) < 0.0005 and abs(c2_res["sig"] - 0.0122) < 0.0003
+    assert abs(z_c2_spa - 2.09) < 0.05
+
+    # Full PD Correlation Envelope (5,029 valid PD matrices: Diag + Sky + R_model + R_hiIA + 25 floors + 5,000 random PD rho<=0.55)
+    print("\n--- Full Positive-Definite Correlation Envelope (5,029 valid PD matrices: Diag to rho_ij <= 0.55) ---")
+    env_results = {}
+    for cname in ("C1. 5-surv CS (DES fix-mnu NLA, mixed)",
+                  "C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)",
+                  "E1. DES Y6 3x2pt (TATT) + 4 CS",
+                  "T4a. All-TATT 4-surv (DES fix-mnu)"):
+        _, idxs, vs, es, _ = [c for c in wl_configs if c[0] == cname][0]
+        n_s = len(vs)
         vs_a, es_a = np.asarray(vs, dtype=float), np.asarray(es, dtype=float)
-        ones5 = np.ones(5)
+        ones_s = np.ones(n_s)
+        R_mod_s = R_model[np.ix_(idxs, idxs)]
+        R_sky_s = R_sky[np.ix_(idxs, idxs)]
+        R_hi_s  = R_hiIA[np.ix_(idxs, idxs)]
         rng_env = np.random.default_rng(1192026)
-        mus, sigs, Qs, ps, z_spa, z_d2 = [], [], [], [], [], []
-        # 1) Uniform correlation floor scan
-        for rfl in np.linspace(0.0, 0.50, 26):
-            R_t = np.maximum(R_phys, rfl); np.fill_diagonal(R_t, 1.0)
-            if np.min(np.linalg.eigvalsh(R_t)) > 1e-4:
-                Ci = np.linalg.inv(np.outer(es_a, es_a) * R_t)
-                den = float(ones5 @ Ci @ ones5)
-                m_ = float((ones5 @ Ci @ vs_a) / den); s_ = 1.0 / math.sqrt(den)
-                q_ = float((vs_a - m_) @ Ci @ (vs_a - m_))
-                mus.append(m_); sigs.append(s_); Qs.append(q_); ps.append(float(stats.chi2.sf(q_, 4)))
-                z_spa.append((0.838 - m_) / math.sqrt(0.013**2 + s_**2))
-                z_d2.append((S8_sd2 - m_) / math.sqrt(sig_sd2_r15**2 + s_**2))
-        # 2) 5,000 random PD correlation matrices preserving exact sky-overlap lower bound
-        R_sky_base = R_CV + R_SN
-        np.fill_diagonal(R_sky_base, 1.0)
+
+        mats = [np.eye(n_s), R_sky_s, R_mod_s, R_hi_s]
+        for rfl in np.linspace(0.02, 0.50, 25):
+            Rt = np.maximum(R_mod_s, rfl); np.fill_diagonal(Rt, 1.0)
+            if np.min(np.linalg.eigvalsh(Rt)) > 1e-4:
+                mats.append(Rt)
         n_acc = 0
         while n_acc < 5000:
-            L = rng_env.uniform(0.0, 0.55, size=(5, 3))
+            L = rng_env.uniform(0.0, 0.55, size=(n_s, 3))
             G = L @ L.T
             d = np.sqrt(np.diag(G))
             R_rand = G / np.outer(d, d)
             w_mix = float(rng_env.uniform(0.0, 0.65))
-            R_t = (1.0 - w_mix) * R_sky_base + w_mix * R_rand
-            np.fill_diagonal(R_t, 1.0)
-            if np.min(np.linalg.eigvalsh(R_t)) > 0.05 and float(np.max(R_t - np.eye(5))) <= 0.55:
-                Ci = np.linalg.inv(np.outer(es_a, es_a) * R_t)
-                den = float(ones5 @ Ci @ ones5)
-                m_ = float((ones5 @ Ci @ vs_a) / den); s_ = 1.0 / math.sqrt(den)
-                q_ = float((vs_a - m_) @ Ci @ (vs_a - m_))
-                mus.append(m_); sigs.append(s_); Qs.append(q_); ps.append(float(stats.chi2.sf(q_, 4)))
-                z_spa.append((0.838 - m_) / math.sqrt(0.013**2 + s_**2))
-                z_d2.append((S8_sd2 - m_) / math.sqrt(sig_sd2_r15**2 + s_**2))
-                n_acc += 1
-        assert min(ps) > 0.35
-        print(f"  {cname:<31}: S8 in [{min(mus):.4f}, {max(mus):.4f}], sig in [{min(sigs):.4f}, {max(sigs):.4f}], "
-              f"Q in [{min(Qs):.2f}, {max(Qs):.2f}], p in [{min(ps):.3f}, {max(ps):.3f}], "
-              f"Z_SPA in [{min(z_spa):.2f}, {max(z_spa):.2f}], Z_SPAD2 in [{min(z_d2):.2f}, {max(z_d2):.2f}]")
+            Rt = (1.0 - w_mix) * R_sky_s + w_mix * R_rand
+            np.fill_diagonal(Rt, 1.0)
+            if np.min(np.linalg.eigvalsh(Rt)) > 0.05 and float(np.max(Rt - np.eye(n_s))) <= 0.55:
+                mats.append(Rt); n_acc += 1
 
-    # Corrected 6-survey check (+UNIONS-3500: A_eff=2894 deg^2 at dec > +30 deg; A_NGCnUNIONS=0, A_HSCnUNIONS=43.1 HECTOMAP)
+        mus, sigs, Qs, ps = [], [], [], []
+        z_env = {k: [] for k in ("SPA", "DES_CMB", "PR3_TT", "PR3_L", "PR4", "SPA_D2", "Unl01", "w0wa_SN5")}
+        cmb_env_refs = dict(cmb_refs)
+        cmb_env_refs["w0wa_SN5"] = (0.8353, 0.0092)
+        for Rt in mats:
+            Ci = np.linalg.inv(np.outer(es_a, es_a) * Rt)
+            den = float(ones_s @ Ci @ ones_s)
+            m_ = float((ones_s @ Ci @ vs_a) / den); s_ = 1.0 / math.sqrt(den)
+            q_ = float((vs_a - m_) @ Ci @ (vs_a - m_))
+            mus.append(m_); sigs.append(s_); Qs.append(q_); ps.append(float(stats.chi2.sf(q_, n_s - 1)))
+            for k in z_env:
+                cm, cs = cmb_env_refs[k]
+                z_env[k].append((cm - m_) / math.sqrt(cs**2 + s_**2))
+
+        assert len(mats) == 5029 and min(ps) > 0.35
+        env_results[cname] = {
+            "n_mats": len(mats), "mu": (min(mus), max(mus)), "sig": (min(sigs), max(sigs)),
+            "Q": (min(Qs), max(Qs)), "p": (min(ps), max(ps)),
+            "z": {k: (min(v), max(v)) for k, v in z_env.items()},
+        }
+        er = env_results[cname]
+        print(f"  {cname:<40}:")
+        print(f"    S8 in [{er['mu'][0]:.4f}, {er['mu'][1]:.4f}], sig in [{er['sig'][0]:.4f}, {er['sig'][1]:.4f}], "
+              f"Q in [{er['Q'][0]:.2f}, {er['Q'][1]:.2f}], p in [{er['p'][0]:.3f}, {er['p'][1]:.3f}]")
+        print(f"    Z_SPA in [{er['z']['SPA'][0]:.2f}, {er['z']['SPA'][1]:.2f}]s, "
+              f"Z_DESCMB in [{er['z']['DES_CMB'][0]:.2f}, {er['z']['DES_CMB'][1]:.2f}]s, "
+              f"Z_PR3TT in [{er['z']['PR3_TT'][0]:.2f}, {er['z']['PR3_TT'][1]:.2f}]s, "
+              f"Z_PR3L in [{er['z']['PR3_L'][0]:.2f}, {er['z']['PR3_L'][1]:.2f}]s")
+        print(f"    Z_PR4 in [{er['z']['PR4'][0]:.2f}, {er['z']['PR4'][1]:.2f}]s, "
+              f"Z_SPAD2 in [{er['z']['SPA_D2'][0]:.2f}, {er['z']['SPA_D2'][1]:.2f}]s, "
+              f"Z_Unl01 in [{er['z']['Unl01'][0]:.2f}, {er['z']['Unl01'][1]:.2f}]s, "
+              f"Z_w0waSN5 in [{er['z']['w0wa_SN5'][0]:.2f}, {er['z']['w0wa_SN5'][1]:.2f}]s")
+
+    # 6-survey check (+UNIONS-3500: A_eff=2894 deg^2 at dec > +30 deg; A_NGCnUNIONS=0, A_HSCnUNIONS=43.1 HECTOMAP)
+    print("\n--- 6-Survey Check (+UNIONS-3500, A_eff=2894 deg^2, HECTOMAP overlap 43.1 deg^2) ---")
     areas_6 = np.append(areas_5, 2894.0)
     ov_6 = np.zeros((6, 6)); ov_6[:5, :5] = overlap_5; ov_6[5, 5] = 2894.0
-    ov_6[4, 5] = ov_6[5, 4] = 43.1  # HECTOMAP only
+    ov_6[4, 5] = ov_6[5, 4] = 43.1
     f_geo_6 = ov_6 / np.sqrt(np.outer(areas_6, areas_6)); np.fill_diagonal(f_geo_6, 1.0)
     f_CV_6, f_SN_6 = np.append(f_CV_vec, 0.25), np.append(f_SN_vec, 0.35)
     f_z_6, f_m_6, f_th_6 = np.append(f_z_vec, 0.15), np.append(f_m_vec, 0.05), np.append(f_th_vec, 0.20)
@@ -1028,20 +1059,21 @@ def main():
     r_z_6 = np.eye(6); r_z_6[:5, :5] = r_z; r_z_6[:5, 5] = r_z_6[5, :5] = 0.20
     r_m_6 = np.eye(6); r_m_6[:5, :5] = r_m; r_m_6[:5, 5] = r_m_6[5, :5] = 0.05
     r_th_6 = np.eye(6); r_th_6[:5, :5] = r_th; r_th_6[:5, 5] = r_th_6[5, :5] = 0.45
-    R_phys_6 = (np.sqrt(np.outer(f_CV_6, f_CV_6)) * f_geo_6 * eta_W_6
-              + np.sqrt(np.outer(f_SN_6, f_SN_6)) * f_geo_6 * eta_gal_6
-              + np.sqrt(np.outer(f_z_6,  f_z_6))  * r_z_6
-              + np.sqrt(np.outer(f_m_6,  f_m_6))  * r_m_6
-              + np.sqrt(np.outer(f_th_6, f_th_6)) * r_th_6)
-    np.fill_diagonal(R_phys_6, 1.0)
-    for ulbl, uval, uerr in [("UNIONS-3500 Harmonic (2605.13543)", 0.891, 0.0705),
-                             ("UNIONS-3500 Config   (2605.13547)", 0.831, 0.0725)]:
-        r6 = gls_meta([0.803, 0.791, 0.824, 0.813, 0.804, uval],
-                      [0.014, 0.029, 0.037, 0.018, 0.0185, uerr], R_phys_6)
-        assert r6["I2"] == 0.0 and r6["p"] > 0.70
-        print(f"  6-Survey (+{ulbl}): S8={r6['mu']:.4f}+-{r6['sig']:.4f}, Q={r6['Q']:.2f}/5 (p={r6['p']:.3f}, I2={r6['I2']:.1f}%)")
+    R_model_6 = (np.sqrt(np.outer(f_CV_6, f_CV_6)) * f_geo_6 * eta_W_6
+               + np.sqrt(np.outer(f_SN_6, f_SN_6)) * f_geo_6 * eta_gal_6
+               + np.sqrt(np.outer(f_z_6,  f_z_6))  * r_z_6
+               + np.sqrt(np.outer(f_m_6,  f_m_6))  * r_m_6
+               + np.sqrt(np.outer(f_th_6, f_th_6)) * r_th_6)
+    np.fill_diagonal(R_model_6, 1.0)
+    for base_lbl, d_val, d_err in [("C1 NLA", 0.803, 0.014), ("C2 TATT", 0.789, 0.017)]:
+        for ulbl, uval, uerr in [("UNIONS Harmonic (2605.13543)", 0.891, 0.0705),
+                                 ("UNIONS Config   (2605.13547)", 0.831, 0.0725)]:
+            r6 = gls_meta([d_val, 0.791, 0.824, 0.813, 0.804, uval],
+                          [d_err, 0.029, 0.037, 0.018, 0.0185, uerr], R_model_6)
+            assert r6["I2"] == 0.0 and r6["p"] > 0.60
+            print(f"  6-Surv ({base_lbl} + {ulbl}): S8={r6['mu']:.4f}+-{r6['sig']:.4f}, Q={r6['Q']:.2f}/5 (p={r6['p']:.3f}, I2={r6['I2']:.1f}%)")
 
-    # Audit of Pantos & Perivolaropoulos (2026) 2602.12238
+    # Comparison with the illustrative uncorrelated 2026 average of Pantos & Perivolaropoulos (2026) 2602.12238
     pp_vals = np.array([0.794, 0.789, 0.783, 0.781, 0.747])
     pp_errs = np.array([0.011, 0.012, 0.017, 0.021, 0.026])
     w_pp = 1.0 / pp_errs**2
@@ -1049,25 +1081,36 @@ def main():
     sig_pp = 1.0 / math.sqrt(float(np.sum(w_pp)))
     z_pp = (0.836 - mu_pp) / math.sqrt(0.0125**2 + sig_pp**2)
     assert abs(mu_pp - 0.7865) < 0.0005 and abs(sig_pp - 0.0066) < 0.0003
-    z_dk_raw = (0.813 - 0.789) / math.sqrt(0.018**2 + 0.012**2)
-    z_dk_fix = (0.813 - 0.803) / math.sqrt(0.018**2 + 0.014**2)
-    z_dk_agn = (0.813 - 0.807) / math.sqrt(0.018**2 + 0.018**2)
-    print(f"\n--- Audit of Pantos & Perivolaropoulos (2026) 2602.12238 ---")
-    print(f"  5-row naive DES IVW reproduced: S8={mu_pp:.4f}+-{sig_pp:.4f} (pub: 0.7865+-0.0066), Z={z_pp:.2f}s (pub: 3.4s)")
-    print(f"  DES Y6 vs KiDS-Legacy: raw 3x2pt={z_dk_raw:.2f}s (p={2*stats.norm.sf(z_dk_raw):.3f}), "
-          f"fix-mnu CS={z_dk_fix:.2f}s (p={2*stats.norm.sf(z_dk_fix):.3f}), free-AGN CS={z_dk_agn:.2f}s (p={2*stats.norm.sf(z_dk_agn):.3f})")
+    z_dk_3x2 = (0.813 - 0.789) / math.sqrt(0.018**2 + 0.012**2)
+    z_dk_tatt_fix = (0.813 - 0.789) / math.sqrt(0.018**2 + 0.017**2)
+    z_dk_tatt_fid = (0.813 - 0.783) / math.sqrt(0.018**2 + 0.017**2)
+    z_dk_nla_fix = (0.813 - 0.803) / math.sqrt(0.018**2 + 0.014**2)
+    z_dk_agn_tatt = (0.813 - 0.793) / math.sqrt(0.018**2 + 0.0205**2)
+    z_dk_agn_nla = (0.813 - 0.807) / math.sqrt(0.018**2 + 0.018**2)
+    print("\n--- Comparison with Pantos & Perivolaropoulos (2026) 2602.12238 ---")
+    print(f"  Illustrative 5-row uncorrelated DES average reproduced: S8={mu_pp:.4f}+-{sig_pp:.4f} (pub: 0.7865+-0.0066), Z={z_pp:.2f}s (pub: 3.4s)")
+    print(f"  DES Y6 vs KiDS-Legacy (0.813+-0.018) pairwise differences:")
+    print(f"    3x2pt (0.789+-0.012):        {z_dk_3x2:.2f}s (p={2*stats.norm.sf(z_dk_3x2):.3f})")
+    print(f"    CS fid TATT (0.783+-0.017):  {z_dk_tatt_fid:.2f}s (p={2*stats.norm.sf(z_dk_tatt_fid):.3f})")
+    print(f"    CS fix TATT (0.789+-0.017):  {z_dk_tatt_fix:.2f}s (p={2*stats.norm.sf(z_dk_tatt_fix):.3f})")
+    print(f"    CS fix NLA  (0.803+-0.014):  {z_dk_nla_fix:.2f}s (p={2*stats.norm.sf(z_dk_nla_fix):.3f})")
+    print(f"    CS free-AGN TATT (0.793):    {z_dk_agn_tatt:.2f}s (p={2*stats.norm.sf(z_dk_agn_tatt):.3f})")
+    print(f"    CS free-AGN NLA  (0.807):    {z_dk_agn_nla:.2f}s (p={2*stats.norm.sf(z_dk_agn_nla):.3f})")
 
     # ==========================================================================
     # PILLAR II-B: SHARP LCDM vs w0waCDM CROSS-DIAGNOSTIC
     # ==========================================================================
-    print("\n" + "=" * 88)
-    print("PILLAR II-B: SHARP LCDM vs w0waCDM CROSS-DIAGNOSTIC (FULL R_phys WL COVARIANCE)")
-    print("=" * 88)
-    wl_cs_fix = meta["C. CS Fixed-mnu Harmonized"]
-    wl_3x2_4cs = meta["E. DES Y6 3x2pt + 4 CS surveys"]
-    wl_cs_agn = meta["D. CS Free-Baryons (DES AGN)"]
+    print("\n" + "=" * 94)
+    print("PILLAR II-B: LCDM vs w0waCDM CROSS-DIAGNOSTIC (NLA, TATT & 3x2pt+4CS, ASSUMED R_model)")
+    print("=" * 94)
+    wl_c1 = meta["C1. 5-surv CS (DES fix-mnu NLA, mixed)"]
+    wl_c2 = meta["C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)"]
+    wl_e1 = meta["E1. DES Y6 3x2pt (TATT) + 4 CS"]
+    wl_d1 = meta["D1. 5-surv CS (DES free-AGN NLA)"]
+    wl_d2 = meta["D2. 5-surv CS (DES free-AGN TATT)"]
 
     bg_rows = [
+        ("LCDM: CMB_SPA (unanchored, Omori+26)",     0.3157, 0.8380, 0.0130),
         ("LCDM: CMB_SPA+kGPA+DESI DR2 (Omori+26)",   0.3014, S8_sd2, sig_sd2_r15),
         ("LCDM: DESI+CMB-nl (2411.12022 Tab II)",    0.3045, 0.8150, 0.0120),
         ("LCDM: DESI+CMB (2411.12022 Tab II)",       0.3056, 0.8196, 0.0090),
@@ -1075,34 +1118,33 @@ def main():
         ("w0waCDM: DESI+CMB+DES-SN5YR (2411.12022)", 0.3142, 0.8353, 0.0092),
         ("w0waCDM: DESI+CMB+Union3 (2411.12022)",    0.3156, 0.8360, 0.0097),
     ]
-    print(f"{'Background Model + Data':<43} {'Om':>6} {'S8 +- sig':>15} {'vs CS(fix)':>11} {'vs 3x2+4CS':>11} {'vs CS(AGN)':>11}")
+    print(f"{'Background Model + Data':<43} {'Om':>6} {'S8 +- sig':>15} {'vs C1(NLA)':>10} {'vs C2(TATT)':>11} {'vs E1(3x2)':>10} {'vs D1(AGN)':>10} {'vs D2(AGN-T)':>12}")
     for lbl, omv, m, s in bg_rows:
-        z1 = (m - wl_cs_fix["mu"]) / math.sqrt(s**2 + wl_cs_fix["sig"]**2)
-        z2 = (m - wl_3x2_4cs["mu"]) / math.sqrt(s**2 + wl_3x2_4cs["sig"]**2)
-        z3 = (m - wl_cs_agn["mu"]) / math.sqrt(s**2 + wl_cs_agn["sig"]**2)
-        print(f"{lbl:<43} {omv:6.4f} {m:.4f}+-{s:.4f} {z1:+10.2f}s {z2:+10.2f}s {z3:+10.2f}s")
-        if lbl.startswith("LCDM:"):
-            assert z1 < 1.1 and z2 < 1.8
+        z_c1 = (m - wl_c1["mu"]) / math.sqrt(s**2 + wl_c1["sig"]**2)
+        z_c2 = (m - wl_c2["mu"]) / math.sqrt(s**2 + wl_c2["sig"]**2)
+        z_e1 = (m - wl_e1["mu"]) / math.sqrt(s**2 + wl_e1["sig"]**2)
+        z_d1 = (m - wl_d1["mu"]) / math.sqrt(s**2 + wl_d1["sig"]**2)
+        z_d2 = (m - wl_d2["mu"]) / math.sqrt(s**2 + wl_d2["sig"]**2)
+        print(f"{lbl:<43} {omv:6.4f} {m:.4f}+-{s:.4f} {z_c1:+9.2f}s {z_c2:+10.2f}s {z_e1:+9.2f}s {z_d1:+9.2f}s {z_d2:+11.2f}s")
+        if "DESI" in lbl and lbl.startswith("LCDM:"):
+            assert z_c1 < 1.1 and z_c2 < 1.3 and z_e1 < 1.8
         if "DES-SN5YR" in lbl or "Union3" in lbl:
-            assert z1 > 2.0 and z2 > 2.7
+            assert z_c1 > 2.0 and z_c2 > 2.2 and z_e1 > 2.7
 
     # ==========================================================================
     # PILLAR III: MULTI-EPOCH & MULTI-SCALE BAYESIAN + FREQUENTIST MODEL SELECTION
     # ==========================================================================
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 94)
     print("PILLAR III: MULTI-EPOCH & MULTI-SCALE BAYESIAN + FREQUENTIST MODEL SELECTION")
-    print("=" * 88)
+    print("=" * 94)
 
-    # Propagated S8 error for APS+DESI DR2 (Qu+26: S8^lens=0.829+-0.009, s8=0.829+-0.009, Om=0.300+-0.007)
     sig_S8_aps = 0.829 * math.sqrt((0.009 / 0.829)**2 + 0.125 * (0.007 / 0.300)**2)
-    # Rounding sensitivity envelope for 3-digit reporting (s_{S^lens}, s_v in [0.0085, 0.0095])
     sig_S8_aps_lo = 0.829 * math.sqrt(2.0 * (0.0085 / 0.829)**2 - (0.0095 / 0.829)**2 + 0.125 * (0.007 / 0.300)**2)
     sig_S8_aps_hi = 0.829 * math.sqrt(2.0 * (0.0095 / 0.829)**2 - (0.0085 / 0.829)**2 + 0.125 * (0.007 / 0.300)**2)
     print(f"Propagated APS+DESI DR2 S8: 0.829 +- {sig_S8_aps:.4f} (3-digit rounding envelope [{sig_S8_aps_lo:.4f}, {sig_S8_aps_hi:.4f}])")
 
-    # Internal eRASS1 check: Ghirardini+24 cluster counts (0.86+-0.01) vs Lau+25 X-ray Cl (0.80+0.02-0.01)
     z_ero_int = (0.860 - 0.800) / math.sqrt(0.010**2 + 0.015**2)
-    print(f"Internal eRASS1 check: Cluster counts (0.86+-0.01) vs X-ray Cl (0.80+0.02-0.01, Lau+25 2410.22397): {z_ero_int:+.2f}s")
+    print(f"Internal eRASS1 check: Cluster counts (0.86+-0.01) vs X-ray Cl (0.80+0.02-0.01, Lau+25): {z_ero_int:+.2f}s")
     assert z_ero_int > 3.0
 
     names_8 = [
@@ -1113,11 +1155,14 @@ def main():
     z_8 = np.array([1100.0, 2.0, 0.7, 0.6, 0.6, 0.5, 0.6, 0.3])
     nl_8 = np.array([False, False, False, False, False, True, False, False])
 
-    y_prim = np.array([0.822, 0.811, 0.836, 0.810, 0.775, wl_cs_fix["mu"], 0.795, 0.860])
-    s_prim = np.array([0.018, 0.013, 0.035, 0.015, 0.0205, wl_cs_fix["sig"], 0.029, 0.010])
-    y_sens = np.array([0.822, 0.829, 0.836, 0.810, 0.775, wl_3x2_4cs["mu"], 0.795, 0.860])
-    s_sens = np.array([0.018, sig_S8_aps, 0.035, 0.015, 0.0205, wl_3x2_4cs["sig"], 0.029, 0.010])
+    y_p_nla  = np.array([0.822, 0.811, 0.836, 0.810, 0.775, wl_c1["mu"], 0.795, 0.860])
+    s_p_nla  = np.array([0.018, 0.013, 0.035, 0.015, 0.0205, wl_c1["sig"], 0.029, 0.010])
+    y_p_tatt = np.array([0.822, 0.811, 0.836, 0.810, 0.775, wl_c2["mu"], 0.795, 0.860])
+    s_p_tatt = np.array([0.018, 0.013, 0.035, 0.015, 0.0205, wl_c2["sig"], 0.029, 0.010])
+    y_sens   = np.array([0.822, 0.829, 0.836, 0.810, 0.775, wl_e1["mu"], 0.795, 0.860])
+    s_sens   = np.array([0.018, sig_S8_aps, 0.035, 0.015, 0.0205, wl_e1["sig"], 0.029, 0.010])
 
+    # Assumed CMB-lensing cross-correlation sensitivity matrix (contrasted with Diag rho=0)
     R_diag = np.eye(8)
     R_cov = np.eye(8)
     R_cov[3, 4] = R_cov[4, 3] = 0.30
@@ -1125,10 +1170,12 @@ def main():
     R_cov[1, 4] = R_cov[4, 1] = 0.20
 
     for tag, yv, sv, Rmat in [
-        ("Primary (kGMV + WL-CS R_phys), Diag",      y_prim, s_prim, R_diag),
-        ("Primary (kGMV + WL-CS R_phys), Cov(0.30)", y_prim, s_prim, R_cov),
-        ("Sensitivity (APS + 3x2+4CS), Diag",        y_sens, s_sens, R_diag),
-        ("Sensitivity (APS + 3x2+4CS), Cov(0.30)",   y_sens, s_sens, R_cov),
+        ("Primary-NLA  (kGMV + WL-C1), Diag",       y_p_nla,  s_p_nla,  R_diag),
+        ("Primary-NLA  (kGMV + WL-C1), Cov(0.30)",  y_p_nla,  s_p_nla,  R_cov),
+        ("Primary-TATT (kGMV + WL-C2), Diag",       y_p_tatt, s_p_tatt, R_diag),
+        ("Primary-TATT (kGMV + WL-C2), Cov(0.30)",  y_p_tatt, s_p_tatt, R_cov),
+        ("Sensitivity  (APS + WL-E1),  Diag",       y_sens,   s_sens,   R_diag),
+        ("Sensitivity  (APS + WL-E1),  Cov(0.30)",  y_sens,   s_sens,   R_cov),
     ]:
         C8 = np.outer(sv, sv) * Rmat
         res8 = bayesian_and_freq_models(yv, C8, z_8, nl_8, names_8, ero_idx=7, prior="uniform")
@@ -1147,14 +1194,13 @@ def main():
         assert res8["lnB_40"] > 6.5 and res8["lnB_4any_0"] > 4.5
         assert res7["p0"] > 0.10 and res7["lnB_10"] < 0 and res7["lnB_20"] < 0 and res7["lnB_30"] < 0
         if tag.startswith("Primary"):
-            assert res7["lnB_3de_0"] < 0 and res8["lnB_4any_1"] > 1.2
+            assert res7["lnB_3de_0"] < 0 and res8["lnB_4any_1"] > 1.1
 
-    # Prior-shape (Uniform vs Gaussian/Half-Normal) & Independent 2D (W_ero x W_tau) Prior-Width Grid
-    print("\n--- Bayesian Prior-Shape & Independent 2D (W_ero x W_tau) Sensitivity (Primary Cov 0.30) ---")
-    C8_pc = np.outer(s_prim, s_prim) * R_cov
+    print("\n--- Bayesian Prior-Shape & Independent 2D (W_ero x W_tau) Sensitivity (Primary-NLA Cov 0.30) ---")
+    C8_pc = np.outer(s_p_nla, s_p_nla) * R_cov
     for pr in ("uniform", "gaussian"):
-        b8 = bayesian_and_freq_models(y_prim, C8_pc, z_8, nl_8, names_8, ero_idx=7, prior=pr)
-        b7 = bayesian_and_freq_models(y_prim[:7], C8_pc[:7, :7], z_8[:7], nl_8[:7], names_8[:7], ero_idx=None, prior=pr)
+        b8 = bayesian_and_freq_models(y_p_nla, C8_pc, z_8, nl_8, names_8, ero_idx=7, prior=pr)
+        b7 = bayesian_and_freq_models(y_p_nla[:7], C8_pc[:7, :7], z_8[:7], nl_8[:7], names_8[:7], ero_idx=None, prior=pr)
         print(f"  Prior={pr:<8}: 8p lnB_40={b8['lnB_40']:+.2f}, lnB_41={b8['lnB_41']:+.2f}, lnB_4any_0={b8['lnB_4any_0']:+.2f}, lnB_4any_1={b8['lnB_4any_1']:+.2f} | "
               f"7p lnB_10={b7['lnB_10']:+.2f}, lnB_20={b7['lnB_20']:+.2f}, lnB_30={b7['lnB_30']:+.2f}, lnB_3de_0={b7['lnB_3de_0']:+.2f}")
         assert b8["lnB_41"] > 3.2 and b8["lnB_4any_1"] > 1.2 and b7["lnB_10"] < -1.4 and b7["lnB_3de_0"] < -0.2
@@ -1163,15 +1209,14 @@ def main():
     for w_ero in (0.15, 0.30, 0.60):
         cells = []
         for w_tau in (0.05, 0.10, 0.20):
-            bg = bayesian_and_freq_models(y_prim, C8_pc, z_8, nl_8, names_8, ero_idx=7, W_tau=w_tau, W_ero=w_ero, prior="uniform")
+            bg = bayesian_and_freq_models(y_p_nla, C8_pc, z_8, nl_8, names_8, ero_idx=7, W_tau=w_tau, W_ero=w_ero, prior="uniform")
             assert bg["lnB_41"] > 2.0
             cells.append(f"W_tau={w_tau:.2f}: {bg['lnB_41']:+.2f} ({bg['lnB_4any_1']:+.2f})")
         print(f"    W_ero={w_ero:.2f} | " + " | ".join(cells))
 
-    # 7-probe prior-width scan (0.5x, 1.0x, 2.0x)
     print("  7-Probe (excl. eRO) Prior-Width Scan (0.5x, 1.0x, 2.0x):")
     for mult in (0.5, 1.0, 2.0):
-        b7 = bayesian_and_freq_models(y_prim[:7], C8_pc[:7, :7], z_8[:7], nl_8[:7], names_8[:7], ero_idx=None,
+        b7 = bayesian_and_freq_models(y_p_nla[:7], C8_pc[:7, :7], z_8[:7], nl_8[:7], names_8[:7], ero_idx=None,
                                       W_tau=0.10*mult, W_d=0.20*mult, W_g=0.10*mult, W_de=0.20*mult, prior="uniform")
         assert b7["lnB_10"] < -1.0 and b7["lnB_20"] < -0.9 and b7["lnB_30"] < -1.4 and b7["lnB_3de_0"] < 0.0
         print(f"    Width {mult:3.1f}x: lnB_10={b7['lnB_10']:+.2f}, lnB_20={b7['lnB_20']:+.2f}, lnB_30={b7['lnB_30']:+.2f}, lnB_3de_0={b7['lnB_3de_0']:+.2f}")
@@ -1179,9 +1224,9 @@ def main():
     # ==========================================================================
     # PILLAR IV: PHYSICAL P(k) BARYONIC FEEDBACK vs LINEAR-GROWTH SEPARATION
     # ==========================================================================
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 94)
     print("PILLAR IV: PHYSICAL P(k) LIMBER PROJECTION, BARYONIC FEEDBACK & LINEAR-GROWTH BOUNDS")
-    print("=" * 88)
+    print("=" * 94)
 
     bar_models = {
         "DMO (no baryons)":          None,
@@ -1199,7 +1244,6 @@ def main():
         s = np.ones_like(k_chk) if pars is None else baryonic_suppression_k2(k_chk, 0.0, *pars)
         print(f"  {nm:<25} " + " ".join(f"{v:6.3f}" for v in s))
 
-    # Build Om-perturbed cosmologies for 3-parameter (ln Om, ln s8, A_IA) Limber Fisher bias
     cp = FlatLCDMCosmology(om_m=0.3014 * 1.015, om_b=0.04822, h=0.6832, n_s=0.9742, sigma8=0.8117)
     cm = FlatLCDMCosmology(om_m=0.3014 / 1.015, om_b=0.04822, h=0.6832, n_s=0.9742, sigma8=0.8117)
     bins_y6 = tomo_bins_des_y6(z_wl)
@@ -1273,9 +1317,8 @@ def main():
     res_y6, l_y6, k_y6, s_y6 = fisher_3param_cs(bar_models["DES Y6 base (T_AGN=7.7)"], true_items, [350, 520, 750, 950])
     res_dmo_cut, _, _, _     = fisher_3param_cs(None, true_items, [350, 520, 750, 950])
     res_all, l_all, k_all, s_all = fisher_3param_cs(None, true_items, [3000, 3000, 3000, 3000])
-    assert 0.005 < s_all < 0.007  # matches DES Y6 limiting stat floor 0.006 (2602.10065 Sec 6.3)
+    assert 0.005 < s_all < 0.007
 
-    # CMB Lensing (L in [40, 1000]) & DESI RSD (k in [0.02, 0.20], z=0.7) Fisher bias
     z_cmbl = np.concatenate([np.linspace(0.02, 2.5, 45), np.linspace(2.6, 8.0, 25)])
     chi_cmbl = c0.chi(z_cmbl); dchi_dz_cmbl = c0.c_H0 / c0.E(z_cmbl)
     W_kap = compute_cmbl_kernel(c0, z_cmbl)
@@ -1313,7 +1356,6 @@ def main():
     for nm, _ in true_items:
         print(f"  {nm:<23} {res_y6[nm]:+15.4f} {res_dmo_cut[nm]:+14.4f} {res_all[nm]:+15.4f} {res_cmbl[nm]:+9.5f} {res_rsd[nm]:+9.5f}")
 
-    # Sensitivity slopes alpha_p = |dS8 / d(s1)| evaluated at Siegel+25 / BAHAMAS-8.0 (s1 = 1 - S(1,0) = 0.093 -> scaled to 0.10)
     s1_base = 1.0 - float(baryonic_suppression_k2(1.0, 0.0, *bar_models["DES Y6 base (T_AGN=7.7)"]))
     s1_b80  = 1.0 - float(baryonic_suppression_k2(1.0, 0.0, *bar_models["Siegel+25 / BAHAMAS-8.0"]))
     alpha_WL_cut = -res_y6["Siegel+25 / BAHAMAS-8.0"] / (s1_b80 - s1_base)
@@ -1324,97 +1366,96 @@ def main():
     alpha_3x2    = 0.50 * alpha_WL_cut + 0.50 * alpha_RSD
     assert alpha_WL_cut / alpha_CMBL > 10.0 and alpha_WL_cut / alpha_RSD > 12.0
 
-    # Exact survey-weighted baryonic response of the 5-survey Stage-III WL CS ensemble:
-    #   DES Y6 (fixed T_AGN=7.7, s1_base=0.024), DECADE NGC/SGC (fixed DMO, s1_base=0),
-    #   KiDS-Legacy & HSC Y3 (free baryons -> residual sensitivity ~0).
-    w_cs = wl_cs_fix["weights"]
-    dS8_bar_5cs = (w_cs[0] * (-alpha_WL_cut * (0.100 - s1_base))
-                 + (w_cs[1] + w_cs[2]) * (-alpha_WL_dmo * 0.100))
-    alpha_5cs_eff = w_cs[0] * alpha_WL_cut + (w_cs[1] + w_cs[2]) * alpha_WL_dmo
-    s1_base_5cs   = (w_cs[0] * alpha_WL_cut * s1_base) / alpha_5cs_eff
-    w_3x2 = wl_3x2_4cs["weights"]
-    alpha_5_3x2_eff = w_3x2[0] * alpha_3x2 + (w_3x2[1] + w_3x2[2]) * alpha_WL_dmo
-    s1_base_5_3x2   = (w_3x2[0] * alpha_3x2 * s1_base) / alpha_5_3x2_eff
-    dS8_bar_5_3x2   = -alpha_5_3x2_eff * (0.100 - s1_base_5_3x2)
+    # Survey-weighted residual baryonic biases for C1 (NLA), C2 (TATT), and E1 (3x2pt+4CS)
+    def weighted_bar(w_vec, alpha_des):
+        a_eff = w_vec[0] * alpha_des + (w_vec[1] + w_vec[2]) * alpha_WL_dmo
+        s1_b  = (w_vec[0] * alpha_des * s1_base) / a_eff
+        dS8   = -a_eff * (0.100 - s1_b)
+        return a_eff, s1_b, dS8
+
+    a_c1, s1b_c1, dbar_c1 = weighted_bar(wl_c1["weights"], alpha_WL_cut)
+    a_c2, s1b_c2, dbar_c2 = weighted_bar(wl_c2["weights"], alpha_WL_cut)
+    a_e1, s1b_e1, dbar_e1 = weighted_bar(wl_e1["weights"], alpha_3x2)
 
     print(f"\nComputed Baryonic Sensitivity Slopes |dS8 / d(s1)| (s1 = 1 - S(k=1 h/Mpc, z=0)):")
-    print(f"  DES Y6 CS (cuts): {alpha_WL_cut:.4f} (at s1=0.10 vs T7.7: {-alpha_WL_cut*(0.10-s1_base):+.4f}; Y6 pub free-AGN shift: +0.009 to +0.010)")
-    print(f"  All-scales (DMO): {alpha_WL_all:.4f} (at s1=0.10: {-alpha_WL_all*0.10:+.4f}; DECam 13k Bacco/HMx shift: -0.016 to -0.019)")
-    print(f"  3x2pt (cuts+2x2): {alpha_3x2:.4f} (at s1=0.10 vs T7.7: {-alpha_3x2*(0.10-s1_base):+.4f}; Y6 pub 3x2pt free-AGN shift: +0.004)")
-    print(f"  CMB lensing:      {alpha_CMBL:.4f} (at s1=0.10: {-alpha_CMBL*0.10:+.4f}; scale-lever ratio CS/CMBL = {alpha_WL_cut/alpha_CMBL:.1f}x)")
-    print(f"  DESI RSD:         {alpha_RSD:.4f} (at s1=0.10: {-alpha_RSD*0.10:+.4f}; scale-lever ratio CS/RSD  = {alpha_WL_cut/alpha_RSD:.1f}x)")
-    print(f"  5-Survey WL CS weighted residual bias at s1=0.10+-0.02:   {dS8_bar_5cs:+.4f} +- {alpha_5cs_eff*0.020:.4f} (w_DES={w_cs[0]:.2f}, w_DEC={w_cs[1]+w_cs[2]:.2f}, w_KiDS+HSC={w_cs[3]+w_cs[4]:.2f})")
-    print(f"  5-Survey (Y6 3x2+4CS) weighted residual bias at s1=0.10:  {dS8_bar_5_3x2:+.4f} +- {alpha_5_3x2_eff*0.020:.4f}")
+    print(f"  DES Y6 CS (cuts): {alpha_WL_cut:.4f} (at s1=0.10 vs T7.7: {-alpha_WL_cut*(0.10-s1_base):+.4f})")
+    print(f"  All-scales (DMO): {alpha_WL_all:.4f} (at s1=0.10: {-alpha_WL_all*0.10:+.4f})")
+    print(f"  3x2pt (cuts+2x2): {alpha_3x2:.4f} (at s1=0.10 vs T7.7: {-alpha_3x2*(0.10-s1_base):+.4f})")
+    print(f"  CMB lensing:      {alpha_CMBL:.4f} (at s1=0.10: {-alpha_CMBL*0.10:+.4f}; CS/CMBL = {alpha_WL_cut/alpha_CMBL:.1f}x)")
+    print(f"  DESI RSD:         {alpha_RSD:.4f} (at s1=0.10: {-alpha_RSD*0.10:+.4f}; CS/RSD  = {alpha_WL_cut/alpha_RSD:.1f}x)")
+    print(f"  5-Surv C1 (NLA)   residual bias at s1=0.10+-0.02: {dbar_c1:+.4f} +- {a_c1*0.020:.4f} (w_DES={wl_c1['weights'][0]:.2f}, w_DEC={wl_c1['weights'][1]+wl_c1['weights'][2]:.2f}, w_KH={wl_c1['weights'][3]+wl_c1['weights'][4]:.2f})")
+    print(f"  5-Surv C2 (TATT)  residual bias at s1=0.10+-0.02: {dbar_c2:+.4f} +- {a_c2*0.020:.4f} (w_DES={wl_c2['weights'][0]:.2f}, w_DEC={wl_c2['weights'][1]+wl_c2['weights'][2]:.2f}, w_KH={wl_c2['weights'][3]+wl_c2['weights'][4]:.2f})")
+    print(f"  5-Surv E1 (3x2pt) residual bias at s1=0.10+-0.02: {dbar_e1:+.4f} +- {a_e1*0.020:.4f} (w_DES={wl_e1['weights'][0]:.2f}, w_DEC={wl_e1['weights'][1]+wl_e1['weights'][2]:.2f}, w_KH={wl_e1['weights'][3]+wl_e1['weights'][4]:.2f})")
 
-    # Low-z linear ensembles A & B
+    # Low-z linear ensembles A & B (assumed cross-correlations 0.30 / 0.25 explicitly noted)
     R_A = np.eye(4); R_A[1, 2] = R_A[2, 1] = 0.30
     linA = gls_meta([0.836, 0.810, 0.775, 0.795], [0.035, 0.015, 0.0205, 0.029], R_A)
     R_B = np.eye(3); R_B[0, 1] = R_B[1, 0] = 0.25
     linB = gls_meta([0.834, 0.810, 0.795], [0.018, 0.015, 0.029], R_B)
-    print(f"\nLow-z Linear Ensemble A: S8={linA['mu']:.4f}+-{linA['sig']:.4f}, Q={linA['Q']:.2f}/3 (p={linA['p']:.3f})")
-    print(f"Low-z Linear Ensemble B: S8={linB['mu']:.4f}+-{linB['sig']:.4f}, Q={linB['Q']:.2f}/2 (p={linB['p']:.3f})")
+    print(f"\nLow-z Linear Ensemble A (assumed rho_cross=0.30): S8={linA['mu']:.4f}+-{linA['sig']:.4f}, Q={linA['Q']:.2f}/3 (p={linA['p']:.3f})")
+    print(f"Low-z Linear Ensemble B (assumed rho_cross=0.25): S8={linB['mu']:.4f}+-{linB['sig']:.4f}, Q={linB['Q']:.2f}/2 (p={linB['p']:.3f})")
 
-    # Direct linear vs early-time & WL - Linear comparisons
     for elbl, eres in [("Lin-A", linA), ("Lin-B", linB)]:
         d = eres["mu"] - S8_sd2
         sd = math.sqrt(eres["sig"]**2 + sig_sd2_r15**2)
         frac, sfrac = 100.0 * d / S8_sd2, 100.0 * sd / S8_sd2
-        print(f"  {elbl} vs CMB_SPA+kGPA+DESI DR2: dS8={d:+.4f}+-{sd:.4f} ({d/sd:+.2f}s) | {frac:+.2f}%+-{sfrac:.2f}% | 95%CI [{frac-1.96*sfrac:+.1f}%, {frac+1.96*sfrac:+.1f}%]")
+        print(f"  {elbl} vs CMB_SPA+kGPA+DESI DR2: dS8={d:+.4f}+-{sd:.4f} ({d/sd:+.2f}s) | {frac:+.2f}%+-{sfrac:.2f}%")
 
-    print("  Nonlinear (Stage-III WL R_phys) minus Low-z Linear-Scale Offset:")
-    for wlbl, wres in [("WL-CS(fix-mnu)", wl_cs_fix), ("WL(Y6 3x2+4CS)", wl_3x2_4cs), ("WL-CS(free-AGN)", wl_cs_agn)]:
+    print("  Nonlinear (Stage-III WL R_model) minus Low-z Linear-Scale Offset:")
+    for wlbl, wres in [("WL-C1 (NLA)", wl_c1), ("WL-C2 (TATT)", wl_c2), ("WL-E1 (3x2+4CS)", wl_e1), ("WL-D1 (AGN NLA)", wl_d1)]:
         for llbl, lres in [("Lin-A", linA), ("Lin-B", linB)]:
             d = wres["mu"] - lres["mu"]
             sd = math.sqrt(wres["sig"]**2 + lres["sig"]**2)
-            print(f"    {wlbl:<15} - {llbl}: dS8={d:+.4f}+-{sd:.4f} ({d/sd:+.2f}s, {100*d/lres['mu']:+.2f}%+-{100*sd/lres['mu']:.2f}%)")
+            print(f"    {wlbl:<16} - {llbl}: dS8={d:+.4f}+-{sd:.4f} ({d/sd:+.2f}s)")
             assert abs(d / sd) < 1.30
 
-    # Joint 2-parameter physical separation fit in (delta_lin, s1 = 1 - S(k=1, z=0)):
-    # Strictly non-overlapping data combinations:
-    #   (a) Primary-only CMB refs (Planck PR4, Unlensed CMB): combine CMBL+DESI + Lin-A/B + WL-CS + kSZ/eRO
-    #   (b) DESI+CMB anchored refs (LCDM CMB_SPA+kGPA+DESI, w0waCDM DESI+CMB+DES-SN5YR):
-    #       use strictly non-CMBL-auto low-z probes (Lin-A/B + WL-CS + kSZ/eRO) to avoid double-counting CMBL+DESI!
+    # Joint 2-parameter (delta_lin, s1) separation fit across ALL 5 background references (including unanchored CMB_SPA!)
     print("\n--- Joint 2-Parameter Physical Fit: Scale-Independent Linear Shift delta_lin vs Baryonic Suppression s1 ---")
     for bg_lbl, S8_ref, sig_ref, include_cmbl in [
+        ("LCDM: CMB_SPA unanchored (primary only)",  0.8380, 0.0130, True),
         ("LCDM: Planck PR4 HiLLiPoP (primary only)", 0.8190, 0.0140, True),
         ("LCDM: Unlensed CMB mnu<0.1 (primary only)",0.8220, 0.0180, True),
         ("LCDM: CMB_SPA+kGPA+DESI DR2 (no-dup LSS)", S8_sd2, sig_sd2_r15, False),
         ("w0waCDM: DESI+CMB+DES-SN5YR (no-dup LSS)", 0.8353, 0.0092, False),
     ]:
-        # Residual of 5-survey WL-CS & (Y6 3x2+4CS) after subtracting kSZ+eROSITA baryonic bias (s1=0.10+-0.02)
-        res_cs = (wl_cs_fix["mu"] - S8_ref) - dS8_bar_5cs
-        sres_cs = math.sqrt(wl_cs_fix["sig"]**2 + sig_ref**2 + (alpha_5cs_eff * 0.020)**2)
-        res_E = (wl_3x2_4cs["mu"] - S8_ref) - dS8_bar_5_3x2
-        sres_E = math.sqrt(wl_3x2_4cs["sig"]**2 + sig_ref**2 + (alpha_5_3x2_eff * 0.020)**2)
-        # Required s1 for DES Y6 CS (fixed T_AGN=7.7, 0.803+-0.014) alone if delta_lin=0:
-        s1_req_y6 = s1_base - (0.803 - S8_ref) / alpha_WL_cut
-        ss1_req_y6 = math.sqrt(0.014**2 + sig_ref**2) / alpha_WL_cut
+        res_c1 = (wl_c1["mu"] - S8_ref) - dbar_c1
+        sres_c1 = math.sqrt(wl_c1["sig"]**2 + sig_ref**2 + (a_c1 * 0.020)**2)
+        res_c2 = (wl_c2["mu"] - S8_ref) - dbar_c2
+        sres_c2 = math.sqrt(wl_c2["sig"]**2 + sig_ref**2 + (a_c2 * 0.020)**2)
+        res_e1 = (wl_e1["mu"] - S8_ref) - dbar_e1
+        sres_e1 = math.sqrt(wl_e1["sig"]**2 + sig_ref**2 + (a_e1 * 0.020)**2)
+        s1_req_nla  = s1_base - (0.803 - S8_ref) / alpha_WL_cut
+        ss1_req_nla = math.sqrt(0.014**2 + sig_ref**2) / alpha_WL_cut
+        s1_req_tatt  = s1_base - (0.789 - S8_ref) / alpha_WL_cut
+        ss1_req_tatt = math.sqrt(0.017**2 + sig_ref**2) / alpha_WL_cut
         print(f"  {bg_lbl}:")
-        print(f"    Baryon-corrected WL residual (s1=0.10+-0.02): CS={res_cs:+.4f}+-{sres_cs:.4f} ({res_cs/sres_cs:+.2f}s) | "
-              f"3x2+4CS={res_E:+.4f}+-{sres_E:.4f} ({res_E/sres_E:+.2f}s) | req s1(Y6 CS, dlin=0)={100*s1_req_y6:.1f}+-{100*ss1_req_y6:.1f}%")
-        for ltag, lres in [("Lin-A", linA), ("Lin-B", linB)]:
-            rows_y, rows_H, diag_v = [], [], []
-            if include_cmbl:
-                rows_y.append(0.811 - S8_ref); rows_H.append([S8_ref, -alpha_CMBL]); diag_v.append(0.013**2)
-            rows_y.append(lres["mu"] - S8_ref); rows_H.append([S8_ref, -alpha_RSD]); diag_v.append(lres["sig"]**2)
-            rows_y.append((wl_cs_fix["mu"] - S8_ref) - alpha_5cs_eff * s1_base_5cs)
-            rows_H.append([S8_ref, -alpha_5cs_eff]); diag_v.append(wl_cs_fix["sig"]**2)
-            rows_y.append(0.100); rows_H.append([0.0, 1.0]); diag_v.append(0.020**2)
-            yv = np.array(rows_y); H = np.array(rows_H); m_lss = len(rows_y) - 1
-            Cj = np.diag(diag_v)
-            Cj[:m_lss, :m_lss] += sig_ref**2  # shared reference uncertainty across LSS-ref differences
-            Cj_inv = np.linalg.inv(Cj)
-            Cth = np.linalg.inv(H.T @ Cj_inv @ H)
-            th = Cth @ (H.T @ Cj_inv @ yv)
-            chi2_j = float((yv - H @ th) @ Cj_inv @ (yv - H @ th))
-            df_j = len(rows_y) - 2
-            dlin_p, sdlin_p = 100.0 * th[0], 100.0 * math.sqrt(Cth[0, 0])
-            print(f"    Joint 2p ({ltag}+WL-CS+kSZ): delta_lin={dlin_p:+.2f}%+-{sdlin_p:.2f}% ({th[0]/math.sqrt(Cth[0,0]):+.2f}s, "
-                  f"95%CL sup < {max(0.0, -(dlin_p - 1.96*sdlin_p)):.1f}%), s1={100*th[1]:.1f}%+-{100*math.sqrt(Cth[1,1]):.1f}%, chi2={chi2_j:.2f}/{df_j}")
-            if "CMB_SPA+kGPA+DESI" in bg_lbl:
-                assert abs(th[0] / math.sqrt(Cth[0, 0])) < 0.70
-            if "w0waCDM" in bg_lbl:
-                assert th[0] / math.sqrt(Cth[0, 0]) < -1.50
+        print(f"    Baryon-corr residual (s1=10+-2%): C1(NLA)={res_c1/sres_c1:+.2f}s | C2(TATT)={res_c2/sres_c2:+.2f}s | "
+              f"E1(3x2)={res_e1/sres_e1:+.2f}s | req s1(Y6 NLA/TATT)={100*s1_req_nla:.1f}+-{100*ss1_req_nla:.1f}% / {100*s1_req_tatt:.1f}+-{100*ss1_req_tatt:.1f}%")
+        for wtag, wres, a_w, s1b_w in [("C1-NLA", wl_c1, a_c1, s1b_c1), ("C2-TATT", wl_c2, a_c2, s1b_c2)]:
+            for ltag, lres in [("Lin-A", linA), ("Lin-B", linB)]:
+                rows_y, rows_H, diag_v = [], [], []
+                if include_cmbl:
+                    rows_y.append(0.811 - S8_ref); rows_H.append([S8_ref, -alpha_CMBL]); diag_v.append(0.013**2)
+                rows_y.append(lres["mu"] - S8_ref); rows_H.append([S8_ref, -alpha_RSD]); diag_v.append(lres["sig"]**2)
+                rows_y.append((wres["mu"] - S8_ref) - a_w * s1b_w)
+                rows_H.append([S8_ref, -a_w]); diag_v.append(wres["sig"]**2)
+                rows_y.append(0.100); rows_H.append([0.0, 1.0]); diag_v.append(0.020**2)
+                yv = np.array(rows_y); H = np.array(rows_H); m_lss = len(rows_y) - 1
+                Cj = np.diag(diag_v)
+                Cj[:m_lss, :m_lss] += sig_ref**2
+                Cj_inv = np.linalg.inv(Cj)
+                Cth = np.linalg.inv(H.T @ Cj_inv @ H)
+                th = Cth @ (H.T @ Cj_inv @ yv)
+                chi2_j = float((yv - H @ th) @ Cj_inv @ (yv - H @ th))
+                df_j = len(rows_y) - 2
+                dlin_p, sdlin_p = 100.0 * th[0], 100.0 * math.sqrt(Cth[0, 0])
+                z_dlin = th[0] / math.sqrt(Cth[0, 0])
+                print(f"    Joint 2p ({ltag}+{wtag}+kSZ): delta_lin={dlin_p:+.2f}%+-{sdlin_p:.2f}% ({z_dlin:+.2f}s, "
+                      f"95%CL sup < {max(0.0, -(dlin_p - 1.96*sdlin_p)):.1f}%), s1={100*th[1]:.1f}%+-{100*math.sqrt(Cth[1,1]):.1f}%, chi2={chi2_j:.2f}/{df_j}")
+                if "CMB_SPA+kGPA+DESI" in bg_lbl:
+                    assert abs(z_dlin) < 0.85
+                if "w0waCDM" in bg_lbl:
+                    assert z_dlin < -1.70
 
     elapsed = time.time() - t0
     print(f"\nALL ASSERTIONS PASSED in {elapsed:.2f} s.")

@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """
 Standalone verification script for Physics Commons Problem PC-1246 (partial result):
-  "Many-Body Local-Field, Lattice-Stability, Full-2D Dynamical Kukkonen-Overhauser
-   Eliashberg, and Convex-Duality Spectral-Moment Audit of Solid Atomic Metallic Hydrogen"
+  "Model Estimate of Tc for Solid Atomic Metallic Hydrogen (I4_1/amd near 500 GPa)
+   Using a 2D Dynamical Electron-Gas Kukkonen-Overhauser Coulomb Kernel, with
+   Local-Field Jellium, Crystal Stability, and Spectral-Moment Bound Audits"
 
 Requirements satisfied:
   - Uses ONLY Python 3 standard library, numpy, and scipy (no numba, no network, no external files).
   - Reproduces every claimed numerical value, algebraic identity, sum rule, invariance check,
-    benchmark, crystal stability threshold, full-2D dynamical KO Tc, and dual-certified bound.
+    literature benchmark (Sadovskii 2606.29306 & 2612.21730v2, Berthod et al. 2607.15996,
+    Pellegrini et al. 2304.14682, Kaplan & Kukkonen 2303.08626), crystal stability threshold,
+    2D dynamical KO Tc, and dual-certified spectral-moment bound.
   - Exits with code 0 only if all assertions pass.
 """
 
@@ -29,16 +32,16 @@ from scipy.special import erfc
 # Physical constants (CODATA 2018 atomic units: hbar = m_e = e = 4*pi*eps0 = 1)
 HA_TO_K = 315775.0248
 HA_TO_CM1 = 219474.63136320
+HA_TO_EV = 27.211386245988
 CM1_TO_K = HA_TO_K / HA_TO_CM1  # 1.4387768775
 CM1_TO_HA = 1.0 / HA_TO_CM1
 MP_ME = 1836.15267343
-ANG_TO_BOHR = 1.0 / 0.529177210903
 
 # ---------------------------------------------------------------------------
 # Embedded 180-bin published ab-initio I4_1/amd (500 GPa) alpha^2 F(omega)
 # spectra extracted directly from the vector PDF streams of:
-#   - Borinaga et al., PRB 93, 174308 (2016) [arXiv:1602.06877], anharmonicelph.pdf
-#   - Dangic et al. (2023/2024) [arXiv:2303.07962], fig3.pdf (panel b)
+#   - Borinaga et al., PRB 93, 174308 (2016) [arXiv:1602.06877], Fig. 6 (anharmonicelph.pdf)
+#   - Dangic et al., Commun. Phys. 7, 150 (2024) [arXiv:2303.07962], Fig. 3(b) (fig3.pdf)
 # Bin-averaged to preserve lambda, w_log, w_2, <w> to <0.1% and Tc to <0.06 K.
 # ---------------------------------------------------------------------------
 PUBLISHED_A2F_JSON = (
@@ -123,7 +126,7 @@ PUBLISHED_A2F_JSON = (
 # ===========================================================================
 
 def F_lindhard_static(x):
-    """Exact static 3D Lindhard function F(x), x = q / (2*kF)."""
+    """Static 3D Lindhard function F(x), x = q / (2*kF) [arXiv:2607.15996 Eq. (37)]."""
     x = np.asarray(x, dtype=float)
     out = np.empty_like(x)
     small = x < 1e-5
@@ -140,9 +143,9 @@ def F_lindhard_static(x):
 
 def F_lindhard_dyn(x, u):
     """
-    Exact 3D imaginary-frequency Lindhard function F(x, u) = -(4*pi / kTF^2) * Pi_0(q, i*Omega),
-    with x = q / (2*kF) > 0 and u = Omega / (q * vF) >= 0.
-    Uses exact convergent Laurent series for r^2 = x^2 + u^2 > 16 to avoid cancellation.
+    3D imaginary-frequency Lindhard function F(x, u) = -(4*pi / kTF^2) * Pi_0(q, i*Omega),
+    with x = q / (2*kF) > 0 and u = Omega / (q * vF) >= 0 [arXiv:2607.15996 Eq. (36)].
+    Uses convergent Laurent series for r^2 = x^2 + u^2 > 16 to avoid cancellation.
     """
     x, u = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(u, dtype=float))
     out = np.empty_like(x)
@@ -184,11 +187,12 @@ def _pw92_G(rs, A, a1, b1, b2, b3, b4):
 
 
 def ec_pw92(rs):
+    """Perdew & Wang (PRB 45, 13244, 1992) unpolarized UEG correlation energy per electron."""
     return _pw92_G(rs, 0.031091, 0.21370, 7.5957, 3.5876, 1.6382, 0.49294)
 
 
 def alpha_c_akck(rs):
-    """Kaplan & Kukkonen (PRB 107, L201120, 2023; arXiv:2303.08626) Table II revised spin stiffness."""
+    """Kaplan & Kukkonen (PRB 107, L201120, 2023; arXiv:2303.08626) Eq. (18) & Table II spin stiffness."""
     A, a1, b1, b2, b3, b4 = 0.016886864, 0.086888870, 10.357564711, 3.623216709, 0.439233491, 0.411840739
     sq = np.sqrt(rs)
     Q1 = 2.0 * A * (b1*sq + b2*rs + b3*rs*sq + b4*rs**2)
@@ -196,7 +200,7 @@ def alpha_c_akck(rs):
 
 
 def akck_params(rs):
-    """Small-q & large-q sum-rule parameters (A+, A-, B+, B-, C, g(0)) for Kaplan & Kukkonen (2023)."""
+    """Small-q & large-q sum-rule parameters (A+, A-, B+, B-, C, g(0)) of Kaplan & Kukkonen Eqs. (6)-(16)."""
     kF = (9.0 * np.pi / 4.0)**(1.0 / 3.0) / rs
     def n_exc(n):
         r = (3.0 / (4.0 * np.pi * n))**(1.0 / 3.0)
@@ -228,7 +232,7 @@ def _H_step(y, beta, gamma):
 
 
 def G_akck(q, rs):
-    """Exact Kaplan & Kukkonen (2023) Table I QMC-consistent static LFFs G+(rs, q) and G-(rs, q)."""
+    """Kaplan & Kukkonen (arXiv:2303.08626) Eqs. (3)-(5) & Table I static LFFs G+(rs, q) and G-(rs, q)."""
     kF = (9.0 * np.pi / 4.0)**(1.0 / 3.0) / rs
     x = np.asarray(q, dtype=float) / kF
     Ap, Am, Bp, Bm, C, _ = akck_params(rs)
@@ -563,7 +567,7 @@ def build_antideriv_table(rs, Om_vals, mode, include_jell_ph=False):
 
 
 def make_f_phys(rs, k_mid):
-    """Zero-parameter screened-proton static form factor f_phys(k, p) = v_ph(k, p) / v_ph(kF, kF)."""
+    """Model screened-proton static momentum form factor f_phys(k, p) = v_ph(k, p) / v_ph(kF, kF)."""
     kF = (9.0 * np.pi / 4.0)**(1.0 / 3.0) / rs
     kTF2 = 4.0 * kF / np.pi
     Q = np.concatenate([np.linspace(0.0, 2.5 * kF, 180), np.geomspace(2.5 * kF, 60.0 * kF, 141)[1:]])
@@ -584,7 +588,7 @@ def solve_2D_eliashberg(rs, mode='KO_full_dyn', include_jell_ph=False,
                         include_Zph=True, include_Zel=True, form_kind='phys',
                         nk_in=11, nk_out=6, n_disc=14, n_cont=24,
                         T_bracket=(1e-4, 600.0), return_Z_at_T=None):
-    """Full 2D (k, i*omega_n) symmetric linearized Eliashberg solver (zero UV cutoff, no empirical mu*)."""
+    """2D (k, i*omega_n) symmetric linearized Eliashberg solver (no UV cutoff, no adjustable mu*)."""
     kF = (9.0 * np.pi / 4.0)**(1.0 / 3.0) / rs
     EF = 0.5 * kF**2; N0 = kF / (2.0 * np.pi**2)
 
@@ -729,7 +733,7 @@ def certified_moment_bounds(lam, wlog, w_high, mu_star, high_power=2,
     """
     Convex-duality certified bounds [Tc_min(dual), Tc_max(3-atom), Tc_max(Jensen dual)]
     over ALL non-negative spectral measures on [w_min, w_max] with moments (lam, w_log, (int w^p dnu)^{1/p}).
-    Explicitly verifies the continuous dual certificate on 5000 frequency points!
+    Explicitly verifies the continuous dual certificate on 5000 frequency points.
     """
     w_grid = np.geomspace(w_min, w_max, n_grid)
     m_hi = w_high**high_power
@@ -803,21 +807,21 @@ def main():
         err = float(np.max(np.abs((V_ph0 + V_ch0) - rhs)))
         assert err < 1e-13, f"KO identity failed at rs={rs}: {err}"
 
-    # 1b. Exact spin-susceptibility sum rule & Berk-Schrieffer singlet factor
+    # 1b. Spin-susceptibility sum rule [Kaplan & Kukkonen arXiv:2303.08626 Eq. (17)] & Berk-Schrieffer factor
     for rs in [1.0, 1.2264, 2.0, 4.0]:
         kF = (9.0 * np.pi / 4.0)**(1.0 / 3.0) / rs
         Ap, Am, _, _, _, _ = akck_params(rs)
         chi_s_from_Am = 1.0 / (1.0 - (4.0 / (np.pi * kF)) * Am)
-        chi_s_KK16 = 1.0 / (1.0 - (4.0 / (9.0 * np.pi))**(1.0 / 3.0) * rs / np.pi
+        chi_s_KK17 = 1.0 / (1.0 - (4.0 / (9.0 * np.pi))**(1.0 / 3.0) * rs / np.pi
                             + 3.0 * (4.0 / (9.0 * np.pi))**(2.0 / 3.0) * rs**2 * alpha_c_akck(rs))
-        assert abs(chi_s_from_Am - chi_s_KK16) < 1e-12
+        assert abs(chi_s_from_Am - chi_s_KK17) < 1e-12
     # Check Berk-Schrieffer limit: v_q G_- = U/2, |chi_0| = 2 N(0) -> 3*(U/2)^2*(2 N0)/(1 - U N0) = (3/2) U^2 N0/(1 - U N0)
     U_t, N0_t = 0.4, 0.35
     bs_lhs = 3.0 * (U_t / 2.0)**2 * (2.0 * N0_t) / (1.0 - (U_t / 2.0) * (2.0 * N0_t))
     bs_rhs = 1.5 * U_t**2 * N0_t / (1.0 - U_t * N0_t)
     assert abs(bs_lhs - bs_rhs) < 1e-15
     print("  [PASS] Algebraic KO identity V_ph + V_ch = -v_q a G+^2/(1-aG+) verified to < 1e-13.")
-    print("  [PASS] Compressibility & spin-susceptibility sum rules + Berk-Schrieffer factor (+3) verified.")
+    print("  [PASS] Compressibility & spin-susceptibility sum rules [Kaplan & Kukkonen Eq. (17)] + Berk-Schrieffer (+3) verified.")
 
     # 1c. Jellium coupling table with QMC AKCK G+, G-
     t_gl, w_gl = np.polynomial.legendre.leggauss(96)
@@ -837,51 +841,51 @@ def main():
         mu_ko = mu_ch + mu_sp
         Ap = akck_params(rs)[0]
         k0_k = 1.0 - (4.0 / (np.pi * kF)) * Ap
-        assert lam_ko > mu_ch  # Proved algebraic inequality lam_KO - mu_ch > 0!
+        assert lam_ko > mu_ch  # Proved algebraic inequality lam_KO - mu_ch > 0
         jell_couplings[rs] = (mu_rpa, lam_ko, mu_ch, mu_sp, mu_ko, k0_k)
         print(f"  {rs:6.4f} | {mu_rpa:7.4f} {lam_ko:7.4f} {mu_ch:7.4f} {mu_sp:7.4f} {mu_ko:7.4f} {lam_ko-mu_ko:+8.4f} {k0_k:8.4f}")
-    # Assert key 500 GPa (rs=1.2264) values: spin fluctuations tip lam_KO < mu_KO!
+    # Assert key 500 GPa (rs=1.2264) values: spin fluctuations tip lam_KO < mu_KO
     assert abs(jell_couplings[1.2264][0] - 0.1887) < 5e-4
     assert abs(jell_couplings[1.2264][1] - 0.2611) < 5e-4
     assert abs(jell_couplings[1.2264][4] - 0.2782) < 5e-4
     assert jell_couplings[1.2264][1] < jell_couplings[1.2264][4]
     assert jell_couplings[3.0][1] > jell_couplings[3.0][4]
 
-    # 1d. Reproduce Sadovskii (arXiv:2606.29306) KMK TF-RPA dome peak (~51 mK at rs=9.0)
-    def kmk_tf_tc(rs):
+    # 1d. Reproduce Sadovskii (arXiv:2606.29306) KMK TF-RPA [Eqs. (24)-(30)] and
+    #     Hubbard KMK [Eqs. (45), (48)-(52); also arXiv:2612.21730v2 Eqs. (25), (27)-(31)]
+    def kmk_sadovskii_tc(rs, hubbard=False):
         kF = (9.0 * np.pi / 4.0)**(1.0 / 3.0) / rs; EF = 0.5 * kF**2
         kTF2 = 4.0 * kF / np.pi; w0 = math.sqrt(3.0 / (rs**3 * MP_ME))
-        n_g = 64
-        tg, wg = np.polynomial.legendre.leggauss(n_g)
-        u = 0.5 * (tg + 1.0); wu = 0.5 * wg
-        xi = EF * (u**3); dxi = EF * 3.0 * (u**2) * wu  # clustered near xi=0
-        # Wait: exact KMK kernel K(x, x') = int d(q^2)/(4 kF^2) ... simpler via log grid on [T, EF]!
-        # For exact Sadovskii Eq. (28): solve on log-grid with cutoff EF:
         t_x, w_x = np.polynomial.legendre.leggauss(48)
         x = 0.5 * (t_x + 1.0); wx = 0.5 * w_x
         q2 = (2.0 * kF * x)**2
-        a = kTF2 / q2; om_q = w0 / np.sqrt(1.0 + a)
-        wt_q = wx / (np.pi * kF * x * (1.0 + a))
-        # Exact KMK integral eq: psi(E) = -int_0^{EF} (dE'/E') tanh(E'/2T) K(E, E') psi(E')
-        # with K(E, E') = sum_q wt_q * [1 - om_q / (om_q + E + E')]?
-        # Sadovskii Eq. (20)-(24): K_ph(E, E') = -sum wt_q * om_q / (E + E' + om_q) (exact KMK!), K_c = +sum wt_q!
+        GH = 0.5 * q2 / (q2 + kF**2) if hubbard else 0.0  # Eq. (45) of 2606.29306
+        DH = q2 + kTF2 * (1.0 - GH)                        # Eq. (49) of 2606.29306
+        om_q = w0 * np.sqrt(q2 / DH)                       # Eq. (50) of 2606.29306
+        wt_q = (4.0 * kF / np.pi) * x * wx / DH
+        # Linearized KMK Eq. (24) with kernel Eqs. (25)-(30) (RPA) or Eqs. (51)-(52) (Hubbard):
         def max_ev_m1(T_K):
             T = T_K / HA_TO_K
             s_gl, ws_gl = np.polynomial.legendre.leggauss(56)
-            # map [-1,1] -> ln(E) in [ln(1e-3*T), ln(EF)]
             lo, hi = math.log(1e-3 * T), math.log(EF)
             lE = 0.5 * (s_gl + 1.0) * (hi - lo) + lo
             E = np.exp(lE); wE = 0.5 * ws_gl * (hi - lo) * np.tanh(E / (2.0 * T))
-            Ep = E[:, None] + E[None, :]  # (N, N)
-            # K_eff = sum_q wt_q * (1 - om_q / (Ep + om_q)) = sum_q wt_q * Ep / (Ep + om_q)
+            Ep = E[:, None] + E[None, :]
             K = np.sum(wt_q[None, None, :] * Ep[:, :, None] / (Ep[:, :, None] + om_q[None, None, :]), axis=2)
             sq = np.sqrt(wE)
             M = -K * sq[:, None] * sq[None, :]
             return float(np.linalg.eigvalsh(M)[-1]) - 1.0
-        return float(brentq(max_ev_m1, 1e-4, 1.0, xtol=1e-4))
-    tc_kmk_9 = kmk_tf_tc(9.0)
-    assert 0.042 < tc_kmk_9 < 0.055, f"KMK TF-RPA rs=9.0 mismatch: {tc_kmk_9}"
-    print(f"  [PASS] Exact q-integrated KMK TF-RPA at rs=9.0: Tc = {tc_kmk_9*1e3:.1f} mK (Sadovskii 2606.29306: ~51 mK).")
+        if max_ev_m1(1e-5) <= 0.0:
+            return 0.0
+        return float(brentq(max_ev_m1, 1e-5, 2.0, xtol=1e-5))
+
+    tc_kmk_rpa_9 = kmk_sadovskii_tc(9.0, hubbard=False)
+    tc_kmk_hub_9 = kmk_sadovskii_tc(9.0, hubbard=True)
+    tc_kmk_hub_5 = kmk_sadovskii_tc(5.0, hubbard=True)
+    assert 0.042 < tc_kmk_rpa_9 < 0.055, f"KMK TF-RPA rs=9.0 mismatch: {tc_kmk_rpa_9}"
+    assert 0.25 < tc_kmk_hub_9 < 0.40 and tc_kmk_hub_9 < 1.0, f"KMK Hubbard rs=9.0 mismatch: {tc_kmk_hub_9}"
+    print(f"  [PASS] Sadovskii (arXiv:2606.29306) KMK Eqs. (24)-(30) TF-RPA at rs=9.0: Tc = {tc_kmk_rpa_9*1e3:.1f} mK (paper Sec. VIII: ~51 mK).")
+    print(f"  [PASS] Sadovskii (arXiv:2606.29306) KMK Eqs. (48)-(52) Hubbard: rs=5.0 -> {tc_kmk_hub_5*1e3:.1f} mK, rs=9.0 -> {tc_kmk_hub_9*1e3:.1f} mK (< 1 K, matching Fig. 4).")
 
     # -----------------------------------------------------------------------
     # SECTION 2: Dynamical Lindhard, UEG Z_el(0), & Full 2D (k, i*wn) Jellium
@@ -890,7 +894,7 @@ def main():
     print("SECTION 2: DYNAMICAL LINDHARD, UEG Z_el(0), & FULL 2D (k, i*wn) JELLIUM")
     print("=" * 78)
 
-    # 2a. Verify F_lindhard_dyn against direct complex arXiv:2607.15996 Eq. (459) + plasma limit
+    # 2a. Verify F_lindhard_dyn against direct complex arXiv:2607.15996 Eq. (36) + plasma limit
     for x_t in [0.05, 0.25, 0.99, 1.0, 1.01, 2.5, 10.0]:
         for u_t in [0.01, 0.5, 5.0]:
             f_our = float(F_lindhard_dyn(x_t, u_t))
@@ -904,7 +908,7 @@ def main():
     a_tiny = (kTF2_p / q_tiny**2) * float(F_lindhard_dyn(q_tiny / (2.0 * kF_p), Om_t / (q_tiny * kF_p)))
     wpe2_Om2 = (3.0 / rs_p**3) / Om_t**2
     assert abs(a_tiny - wpe2_Om2) / wpe2_Om2 < 1e-8
-    print(f"  [PASS] F_lindhard_dyn matches arXiv:2607.15996 Eq. (459) to < 1e-12 & plasma limit to < 1e-8.")
+    print("  [PASS] F_lindhard_dyn matches arXiv:2607.15996 Eq. (36) to < 1e-12 & plasma limit to < 1e-8.")
 
     # 2b. Verify 2D normal-state UEG Z_el(kF, w0) against textbook GW/KO quasiparticle residue
     for rs_z, lo_rpa, hi_rpa in [(1.0, 1.13, 1.18), (1.2264, 1.17, 1.22), (2.0, 1.26, 1.32), (4.0, 1.46, 1.54)]:
@@ -913,14 +917,14 @@ def main():
         assert lo_rpa < z_rpa < hi_rpa
         print(f"  UEG Z_el(kF, w0) at rs={rs_z:6.4f}: RPA={z_rpa:.4f} (Z_QP={1/z_rpa:.4f}), KO_full={z_ko:.4f} (Z_QP={1/z_ko:.4f})")
 
-    # 2c. Benchmark full 2D (k, i*wn) TF-RPA jellium vs arXiv:2607.15996 Fig. 7 SOLID curves
+    # 2c. Benchmark full 2D (k, i*wn) TF-RPA jellium vs arXiv:2607.15996 Fig. 5(b) & Fig. 7 (circles)
     tf_6_noZ = solve_2D_eliashberg(6.0, 'TF_stat', include_jell_ph=True, include_Zph=False, include_Zel=False, T_bracket=(0.5, 2.0))
     tf_6_Z   = solve_2D_eliashberg(6.0, 'TF_stat', include_jell_ph=True, include_Zph=True,  include_Zel=False, T_bracket=(0.04, 0.25))
     tf_8_noZ = solve_2D_eliashberg(8.0, 'TF_stat', include_jell_ph=True, include_Zph=False, include_Zel=False, T_bracket=(0.5, 2.0))
     tf_8_Z   = solve_2D_eliashberg(8.0, 'TF_stat', include_jell_ph=True, include_Zph=True,  include_Zel=False, T_bracket=(0.05, 0.30))
     assert 0.90 < tf_6_noZ < 1.25 and 0.07 < tf_6_Z < 0.16
     assert 0.95 < tf_8_noZ < 1.30 and 0.08 < tf_8_Z < 0.18
-    print(f"  [PASS] arXiv:2607.15996 Fig. 7 2D TF-RPA benchmark: rs=6 -> {tf_6_noZ:.3f}K (noZ) / {tf_6_Z:.3f}K (Z); rs=8 -> {tf_8_noZ:.3f}K / {tf_8_Z:.3f}K.")
+    print(f"  [PASS] arXiv:2607.15996 Fig. 5(b)/Fig. 7 (circles) 2D TF-RPA benchmark: rs=6 -> {tf_6_noZ:.3f}K (noZ) / {tf_6_Z:.3f}K (Z); rs=8 -> {tf_8_noZ:.3f}K / {tf_8_Z:.3f}K.")
 
     # 2d. Full 2D (k, i*wn) Jellium table across RPA & QMC AKCK KO (static & dynamical)
     print(f"  {'rs':>6s} | {'RPA_s(Z)':>9s} {'RPA_d(Z)':>9s} | {'KOch_s':>8s} {'KOch_d':>8s} | {'KOf_s':>8s} {'KOf_d(Z)':>9s}")
@@ -941,11 +945,12 @@ def main():
         t6 = solve_2D_eliashberg(rs_j, 'KO_full_dyn',  True, None, None, True, True,  T_bracket=b6)
         jell_2d[rs_j] = (t1, t2, t3, t4, t5, t6)
         print(f"  {rs_j:6.4f} | {t1:8.4f}K {t2:8.4f}K | {t3:7.3f}K {t4:7.3f}K | {t5:7.3f}K {t6:8.3f}K")
-    # Key assertions: at 500 GPa (rs=1.2264), full 2D dynamical KO jellium stays < 0.35 K,
-    # while at rs=3..5 it reaches 12..40 K (refuting Sadovskii's < 1 K claim for LFF jellium).
+    # At 500 GPa density (rs=1.2264), 2D dynamical KO jellium remains < 0.35 K (0.263 K),
+    # whereas at much lower electron densities rs=3..5 (approaching compressibility divergence),
+    # this separate 2D KO Eliashberg model reaches 13.7-36.5 K.
     assert jell_2d[1.2264][5] < 0.35 and jell_2d[1.2264][4] < 0.10
     assert jell_2d[3.0][5] > 10.0 and jell_2d[5.0][5] > 30.0
-    print(f"  [PASS] Full 2D jellium audit verified ({time.time() - t_start:.1f}s elapsed).")
+    print(f"  [PASS] Full 2D jellium model audit verified ({time.time() - t_start:.1f}s elapsed).")
 
     # -----------------------------------------------------------------------
     # SECTION 3: Crystal Lattice Dynamics, Folding Invariance & Stability Audit
@@ -960,10 +965,7 @@ def main():
     A4 = a_fcc * np.eye(3)
     tau4 = a_fcc * np.array([[0,0,0],[0,0.5,0.5],[0.5,0,0.5],[0.5,0.5,0]], dtype=float)
     cm4 = CrystalModel(A4, tau4, Qcut_kF=12.0)
-    # Match exact Ewald eta so Rcut_pair matches identically between 1-atom and 4-atom cells!
-    cm4_check = cm4
     q0 = np.array([0.21, 0.37, 0.13]) * (2.0 * np.pi / a_fcc)
-    # Kohn sum rule check on bare Ewald for fcc and 2-atom I4_1/amd
     tr_fcc = float(np.trace(cm1.dynmat(q0, 'Ewald')).real)
     assert abs(tr_fcc - 4.0 * np.pi / Om1) / (4.0 * np.pi / Om1) < 1e-13
     A_500, tau_500 = make_I41amd(2.2985364, 2.54474125)
@@ -974,15 +976,15 @@ def main():
 
     shifts = np.array([[0,0,0],[1,0,0],[0,1,0],[0,0,1]], dtype=float) * (2.0 * np.pi / a_fcc)
     ev1 = np.sort(np.concatenate([np.linalg.eigvalsh(cm1.dynmat(q0 + sh, 'AKCK')) for sh in shifts]))
-    ev4 = np.sort(np.linalg.eigvalsh(cm4_check.dynmat(q0, 'AKCK')))
+    ev4 = np.sort(np.linalg.eigvalsh(cm4.dynmat(q0, 'AKCK')))
     fold_ev_err = float(np.max(np.abs(ev1 - ev4)))
     lam1_avg = float(np.mean([cm1.lam_at_q(q0 + sh, 'AKCK') for sh in shifts]))
-    lam4_val = cm4_check.lam_at_q(q0, 'AKCK')
+    lam4_val = cm4.lam_at_q(q0, 'AKCK')
     fold_lam_err = abs(lam1_avg - lam4_val) / lam1_avg
     assert fold_ev_err < 1e-12 and fold_lam_err < 1e-12, f"Folding failed: {fold_ev_err}, {fold_lam_err}"
     print(f"  [PASS] Kohn sum rule (< 1e-13) & 1-vs-4 atom fcc folding invariance: max|d_ev|={fold_ev_err:.2e}, d_lam/lam={fold_lam_err:.2e}.")
 
-    # 3b. Reproduce Sadovskii (arXiv:2612.21730v2) Table 2 (<Tr Phi> & Einstein om_E) via matched cutoff
+    # 3b. Reproduce Sadovskii (arXiv:2612.21730v2) Sec. III Eqs. (50)-(52) & Table 2 fcc <Tr Phi>
     for rs_s, tr_pub in [(0.7, 4.1195), (1.0, 1.0137), (1.3, 0.3155)]:
         Om = 4.0 * np.pi * rs_s**3 / 3.0; n = 1.0 / Om
         kF = (9.0 * np.pi / 4.0)**(1.0 / 3.0) / rs_s; kTF2 = 4.0 * kF / np.pi
@@ -1002,9 +1004,9 @@ def main():
         S_lat = n * float(np.sum(G2 * w_el_fn(np.sqrt(G2))))
         tr_val = 4.0 * np.pi * n + I_m - S_lat
         assert abs(tr_val - tr_pub) / tr_pub < 5e-3, f"Sadovskii trace mismatch at rs={rs_s}: {tr_val} vs {tr_pub}"
-    print("  [PASS] Sadovskii (2612.21730v2) Table 2 fcc <Tr Phi> reproduced to < 0.5% (rs = 0.7, 1.0, 1.3).")
+    print("  [PASS] Sadovskii (arXiv:2612.21730v2) Eqs. (50)-(51) & Table 2 fcc <Tr Phi> reproduced to < 0.5% (rs = 0.7, 1.0, 1.3).")
 
-    # 3c. Exact stability boundaries rs_crit for sc, bcc, fcc along full high-symmetry paths
+    # 3c. Stability boundaries rs_crit for sc, bcc, fcc along full high-symmetry paths
     path_sc  = [[0,0,0],[0.5,0,0],[0.5,0.5,0],[0,0,0],[0.5,0.5,0.5],[0.5,0,0]]
     path_bcc = [[0,0,0],[0.5,-0.5,0.5],[0,0,0.5],[0,0,0],[0.25,0.25,0.25],[0.5,-0.5,0.5],[0.25,0.25,0.25],[0,0,0.5]]
     path_fcc = [[0,0,0],[0.5,0,0.5],[0.5,0.25,0.75],[0.375,0.375,0.75],[0,0,0],[0.5,0.5,0.5],[0.5,0.25,0.75]]
@@ -1026,7 +1028,7 @@ def main():
 
     # 3d. Converged 10^3 BZ Normal-vs-Umklapp decomposition for stable fcc & R-3m, plus I4_1/amd 8^3 BZ audit
     partB_spectra = {}
-    print("  --- Converged 10^3 BZ Bravais (fcc) & R-3m (McMahon-Ceperley Table II) ---")
+    print("  --- Converged 10^3 BZ Bravais (fcc) & R-3m (McMahon & Ceperley arXiv:1106.5526 Table II) ---")
     for label, A, tau, lff, Nq in [
         ("fcc rs=0.70 (RPA )", *make_bravais('fcc', 0.70), 'RPA',  10),
         ("fcc rs=0.70 (AKCK)", *make_bravais('fcc', 0.70), 'AKCK', 10),
@@ -1050,16 +1052,17 @@ def main():
     assert 2.30 < partB_spectra["R-3m 3.0TPa (AKCK)"][1]['lam'] < 2.50
     assert partB_spectra["R-3m 3.0TPa (AKCK)"][1]['lam_U'] / partB_spectra["R-3m 3.0TPa (AKCK)"][1]['lam'] > 0.85
 
-    print("  --- I4_1/amd (500-1500 GPa, McMahon-Ceperley Table I) High-Sym Path & 8^3 BZ Audit ---")
+    print("  --- I4_1/amd (500-1500 GPa, McMahon & Ceperley arXiv:1106.5526 Table I) High-Sym Path & 8^3 BZ Audit ---")
     path_I4 = [[0.5, 0.5, -0.5], [0, 0, 0], [0, 0, 0.5], [0.25, 0.25, 0.25], [0.5, 0, 0], [0, 0, 0]]
-    # Verify Borinaga 500 GPa Gamma optical modes (RPA & ALDA)
+    # Verify free-electron linear-response Gamma optical modes vs Borinaga et al. (arXiv:1602.06877) Figs. 3 & 5
+    # (note: full DFPT Table I gives Eg=1214.6, B1g=2745.4 cm^-1; Fig. 3 Lindhard RPA & Fig. 5 V_scf=0+xc match below)
     evG_rpa  = np.linalg.eigvalsh(cm_500.dynmat(np.array([1e-5, 0, 0]), 'RPA'))
     evG_alda = np.linalg.eigvalsh(cm_500.dynmat(np.array([1e-5, 0, 0]), 'ALDA'))
     wG_rpa  = np.sqrt(np.maximum(evG_rpa, 0.0) / MP_ME) * HA_TO_CM1
     wG_alda = np.sqrt(np.maximum(evG_alda, 0.0) / MP_ME) * HA_TO_CM1
     assert 1455 < wG_rpa[3] < 1485 and 4065 < wG_rpa[5] < 4105
     assert 1430 < wG_alda[3] < 1465 and 3645 < wG_alda[5] < 3695
-    print(f"  I4_1/amd 500 GPa Gamma opt: RPA Eg={wG_rpa[3]:.1f}, B1g={wG_rpa[5]:.1f} cm^-1 | ALDA Eg={wG_alda[3]:.1f}, B1g={wG_alda[5]:.1f} cm^-1")
+    print(f"  I4_1/amd 500 GPa free-e Gamma opt (Borinaga Figs. 3 & 5): RPA Eg={wG_rpa[3]:.1f}, B1g={wG_rpa[5]:.1f} cm^-1 | ALDA Eg={wG_alda[3]:.1f}, B1g={wG_alda[5]:.1f} cm^-1")
     for p_label, a, ca in [
         ("500 GPa (MC11)",  2.2985364, 2.54474125),
         ("700 GPa (MC11)",  2.1339093, 2.76352008),
@@ -1076,7 +1079,7 @@ def main():
         print(f"  I4_1/amd {p_label:15s} (rs={cm.rs:.4f}): "
               + " | ".join(f"{m}: path={wp:6.1f}, BZ_imag={pct:5.2f}%" for m, wp, pct, _ in row))
         if p_label == "500 GPa (MC11)":
-            # 99.0% reduction of imaginary modes from RPA (~13.4%) to AKCK (~0.13%)
+            # 99.0% reduction of imaginary modes from RPA (13.41%) to AKCK (0.13%)
             assert row[0][2] > 12.0 and row[1][2] < 2.0 and row[2][2] < 0.25
             assert row[0][1] < -700.0 and row[2][1] > -65.0
         if p_label == "700 GPa (MC11)":
@@ -1084,16 +1087,34 @@ def main():
     print(f"  [PASS] Crystal stability & Umklapp audit verified ({time.time() - t_start:.1f}s elapsed).")
 
     # -----------------------------------------------------------------------
-    # SECTION 4: Full 2D (k, i*wn) Zero-Parameter Dynamical KO Eliashberg
-    #            on All 5 Published I4_1/amd 500 GPa Spectra & Part B Crystals
+    # SECTION 4: Full 2D (k, i*wn) Dynamical Electron-Gas KO Eliashberg on
+    #            Pellegrini-Kukkonen-Sanna Benchmark & Published I4_1/amd Spectra
     # -----------------------------------------------------------------------
     print("\n" + "=" * 78)
-    print("SECTION 4: FULL 2D (k, i*wn) DYNAMICAL KO ELIASHBERG ON I4_1/amd (500 GPa)")
+    print("SECTION 4: 2D DYNAMICAL KO ELIASHBERG — PELLEGRINI BENCHMARK & I4_1/amd (500 GPa)")
     print("=" * 78)
 
+    # 4a. Cross-check against Pellegrini, Kukkonen, & Sanna (PRB 108, 064511, 2023; arXiv:2304.14682)
+    #     Sec. II.1 & Fig. 1: HEG + Einstein phonon (lambda=1.0, omega_l=60 meV)
+    print("  --- Pellegrini, Kukkonen & Sanna (arXiv:2304.14682) Fig. 1 HEG Einstein Benchmark (lam=1, w=60 meV) ---")
+    w_pks = np.array([0.060 / HA_TO_EV])
+    wt_pks = np.array([1.0 * w_pks[0]])
+    for rs_b, lo_r, hi_r in [(1.2264, 0.89, 0.94), (2.0, 0.82, 0.89), (3.0, 0.72, 0.82)]:
+        t_rs_b  = solve_2D_eliashberg(rs_b, 'RPA_stat',     False, w_pks, wt_pks, True, False, 'phys', T_bracket=(20.0, 200.0))
+        t_kfs_b = solve_2D_eliashberg(rs_b, 'KO_full_stat', False, w_pks, wt_pks, True, False, 'phys', T_bracket=(20.0, 200.0))
+        t_rd_b  = solve_2D_eliashberg(rs_b, 'RPA_dyn',      False, w_pks, wt_pks, True, True,  'phys', T_bracket=(20.0, 200.0))
+        t_kd_b  = solve_2D_eliashberg(rs_b, 'KO_full_dyn',  False, w_pks, wt_pks, True, True,  'phys', T_bracket=(20.0, 200.0))
+        rat_s = t_kfs_b / t_rs_b
+        rat_d = t_kd_b / t_rd_b
+        assert lo_r < rat_s < hi_r and rat_d < rat_s
+        print(f"  rs={rs_b:6.4f}: static RPA={t_rs_b:5.2f}K, KO={t_kfs_b:5.2f}K (KO/RPA={rat_s:.3f}) | "
+              f"dyn RPA={t_rd_b:5.2f}K, KO={t_kd_b:5.2f}K (KO/RPA={rat_d:.3f})")
+    print("  [PASS] Matches arXiv:2304.14682 Fig. 1 static KO/RPA suppression (~0.92 at rs=1.23, ~0.86 at rs=2, ~0.77-0.80 at rs=3).")
+
+    # 4b. Validation of extracted published I4_1/amd (500 GPa) alpha^2 F(omega) spectra
     raw_pub = json.loads(PUBLISHED_A2F_JSON)
     spectra = {}
-    print("  --- Validation of Extracted Published alpha^2 F(omega) Spectra ---")
+    print("\n  --- Validation of Extracted Published alpha^2 F(omega) Spectra ---")
     for name, d in raw_pub.items():
         w_edges = np.linspace(d['w_min'], d['w_max'], len(d['f']) + 1)
         w_cm1 = 0.5 * (w_edges[:-1] + w_edges[1:])
@@ -1110,8 +1131,9 @@ def main():
     assert abs(spectra['Borinaga16_SSCHA'][2] - 1.618) < 0.005 and abs(spectra['Borinaga16_SSCHA'][6] - 296.0) < 0.5
     assert abs(spectra['Dangic24_Harm'][6] - 348.9) < 1.0 and abs(spectra['Dangic24_Full'][6] - 336.5) < 1.0
 
-    print("\n  --- Full 2D (k, i*wn) Zero-Parameter Many-Body Decomposition (f_phys form factor, rs=1.2264) ---")
-    print(f"  {'Spectrum':17s} | {'RPA_s':>6s} {'RPAd0':>6s} {'RPAdZ':>6s} | {'KOchs':>6s} {'KOf_s':>6s} {'KOfd0':>6s} {'KOfdZ':>6s} | {'mu*_RPAd':>8s} {'mu*_KOfd':>8s} {'mu*(wlog)':>9s}")
+    # 4c. 2D (k, i*wn) electron-gas KO kernel on published I4_1/amd (500 GPa) spectra
+    print("\n  --- Full 2D (k, i*wn) Electron-Gas KO Decomposition (f_phys form factor, rs=1.2264) ---")
+    print(f"  {'Spectrum':17s} | {'RPA_s':>6s} {'RPAd0':>6s} {'RPAdZ':>6s} | {'KOchs':>6s} {'KOf_s':>6s} {'KOfd0':>6s} {'KOfdZ':>6s} | {'dTc_s%':>7s} {'dTc_d%':>7s} | {'mu*_RPAd':>8s} {'mu*_KOfd':>8s} {'mu*(wlog)':>9s}")
     rs_500 = 1.2264
     partC_results = {}
     for name, (w_cm1, f_a2f, lam, wlog, w2, wavg, tc_pub) in spectra.items():
@@ -1126,18 +1148,24 @@ def main():
         t_kfs = solve_2D_eliashberg(rs_500, 'KO_full_stat', False, w_Ha, a2f_wt, True, False, 'phys', T_bracket=(200.0, 400.0))
         t_kd0 = solve_2D_eliashberg(rs_500, 'KO_full_dyn',  False, w_Ha, a2f_wt, True, False, 'phys', T_bracket=(220.0, 420.0))
         t_kdz = solve_2D_eliashberg(rs_500, 'KO_full_dyn',  False, w_Ha, a2f_wt, True, True,  'phys', T_bracket=(190.0, 380.0))
+        # Symmetric percent shifts Delta Tc = (KO - RPA) / [(KO + RPA)/2] (arXiv:2304.14682 Sec. III.3 convention)
+        sym_s = 200.0 * (t_kfs - t_rs) / (t_kfs + t_rs)
+        sym_d = 200.0 * (t_kdz - t_rdz) / (t_kdz + t_rdz)
         m_rpad = find_eq_mustar(w_cm1, f_a2f, t_rdz, wc_cm1=30000.0)
         m_kofd = find_eq_mustar(w_cm1, f_a2f, t_kdz, wc_cm1=30000.0)
-        # Morel-Anderson scaling from wc = 30000 cm^-1 (= 43163 K) down to w_log:
         wc_K = 30000.0 * CM1_TO_K
         m_wlog = m_kofd / (1.0 + m_kofd * math.log(wc_K / wlog))
-        partC_results[name] = (t_rs, t_rd0, t_rdz, t_kcs, t_kfs, t_kd0, t_kdz, m_rpad, m_kofd, m_wlog)
-        print(f"  {name:17s} | {t_rs:5.1f}K {t_rd0:5.1f}K {t_rdz:5.1f}K | {t_kcs:5.1f}K {t_kfs:5.1f}K {t_kd0:5.1f}K {t_kdz:5.1f}K | {m_rpad:8.4f} {m_kofd:8.4f} {m_wlog:9.4f}")
-        # Verify universal physical ordering & RPA cancellation vs KO asymmetry!
+        partC_results[name] = (t_rs, t_rd0, t_rdz, t_kcs, t_kfs, t_kd0, t_kdz, m_rpad, m_kofd, m_wlog, sym_s, sym_d)
+        print(f"  {name:17s} | {t_rs:5.1f}K {t_rd0:5.1f}K {t_rdz:5.1f}K | {t_kcs:5.1f}K {t_kfs:5.1f}K {t_kd0:5.1f}K {t_kdz:5.1f}K | {sym_s:+6.1f}% {sym_d:+6.1f}% | {m_rpad:8.4f} {m_kofd:8.4f} {m_wlog:9.4f}")
         assert t_rd0 > t_rs and abs(t_rdz - t_rs) < 8.0
         assert t_kdz < t_kfs < t_kcs < t_rs
         assert 0.125 < m_rpad < 0.155
         assert 0.200 < m_kofd < 0.220
+    # Also compute HEG symmetric Delta_mu^KO at rs=1.2264 for comparison with Pellegrini et al. Table 1 (SH3: +35.8%, -9.2%)
+    mu_rpa_500, _, _, _, mu_ko_500, _ = jell_couplings[1.2264]
+    sym_dmu_500 = 200.0 * (mu_ko_500 - mu_rpa_500) / (mu_ko_500 + mu_rpa_500)
+    assert 35.0 < sym_dmu_500 < 42.0
+    print(f"  HEG rs=1.2264 symmetric Delta_mu^KO = {sym_dmu_500:+.1f}% (cf. arXiv:2304.14682 Table 1 SH3 at rs=1.34: +35.8%, Delta_Tc=-9.2%).")
 
     # Grid convergence & form-factor sensitivity check on Borinaga16_SSCHA
     w_cm1, f_a2f = spectra['Borinaga16_SSCHA'][0], spectra['Borinaga16_SSCHA'][1]
@@ -1152,8 +1180,8 @@ def main():
     assert abs(tc_fine - tc_std) < 2.0 and abs(tc_tap - tc_std) < 3.0
     print(f"  [PASS] Convergence (Borinaga16_SSCHA): std(28x38)={tc_std:.2f}K, fine(38x48)={tc_fine:.2f}K (diff={tc_fine-tc_std:+.2f}K); taper={tc_tap:.2f}K, flat={tc_flat:.2f}K.")
 
-    # Full 2D dynamical KO Tc on stable zero-parameter Part B crystals (fcc & R-3m)
-    print("\n  --- Full 2D Dynamical KO Tc on Stable Zero-Parameter Part B Crystals ---")
+    # Full 2D dynamical KO Tc on stable linear-response crystals (fcc & R-3m)
+    print("\n  --- Full 2D Dynamical KO Tc on Stable Linear-Response Crystals (fcc & R-3m) ---")
     for label in ["fcc rs=0.70 (RPA )", "fcc rs=0.70 (AKCK)", "fcc rs=1.00 (RPA )", "R-3m 3.0TPa (AKCK)", "R-3m 3.5TPa (RPA )"]:
         rs_c, res = partB_spectra[label]
         w_K = res['all_w_K']; lw = res['all_lw']
@@ -1175,28 +1203,30 @@ def main():
     print("\n" + "=" * 78)
     print("SECTION 5: DUAL-CERTIFIED CONVEX-DUALITY SPECTRAL-MOMENT Tc BOUNDS")
     print("=" * 78)
-    print(f"  {'Case':31s} | {'Tc_min(dual)':>12s} | {'Actual':>7s} | {'Tc_max(3at)':>11s} | {'Tc_max(Jen)':>11s}")
+    print(f"  {'Case':32s} | {'Tc_min(dual)':>12s} | {'Actual':>7s} | {'Tc_max(3at)':>11s} | {'Tc_max(Jen)':>11s}")
 
+    # Note: McMahon & Ceperley (arXiv:1106.5526 Sec. II) attribute mu*=0.089 to an ab initio
+    # calculation by Richardson & Ashcroft (PRL 78, 118, 1997), not an empirical fit.
     b_cases = [
-        ("Borinaga16 Harm  (mu*=0.100)", spectra['Borinaga16_Harm'][2],  spectra['Borinaga16_Harm'][3],  spectra['Borinaga16_Harm'][4],  2, 0.100, spectra['Borinaga16_Harm'][6]),
-        ("Borinaga16 Harm  (KO  0.207)", spectra['Borinaga16_Harm'][2],  spectra['Borinaga16_Harm'][3],  spectra['Borinaga16_Harm'][4],  2, partC_results['Borinaga16_Harm'][8],  partC_results['Borinaga16_Harm'][6]),
-        ("Borinaga16 SSCHA (mu*=0.100)", spectra['Borinaga16_SSCHA'][2], spectra['Borinaga16_SSCHA'][3], spectra['Borinaga16_SSCHA'][4], 2, 0.100, spectra['Borinaga16_SSCHA'][6]),
-        ("Borinaga16 SSCHA (KO  0.206)", spectra['Borinaga16_SSCHA'][2], spectra['Borinaga16_SSCHA'][3], spectra['Borinaga16_SSCHA'][4], 2, partC_results['Borinaga16_SSCHA'][8], partC_results['Borinaga16_SSCHA'][6]),
-        ("Dangic24 Full    (mu*=0.160)", spectra['Dangic24_Full'][2],    spectra['Dangic24_Full'][3],    spectra['Dangic24_Full'][4],    2, 0.160, spectra['Dangic24_Full'][6]),
-        ("Dangic24 Full    (KO  0.211)", spectra['Dangic24_Full'][2],    spectra['Dangic24_Full'][3],    spectra['Dangic24_Full'][4],    2, partC_results['Dangic24_Full'][8],    partC_results['Dangic24_Full'][6]),
-        ("McMahon11 500GPa (emp 0.089)", 1.81, 2068.0, 2295.0, 1, 0.089, None),
-        ("McMahon11 500GPa (RPA 0.135)", 1.81, 2068.0, 2295.0, 1, 0.135, None),
-        ("McMahon11 500GPa (KO  0.207)", 1.81, 2068.0, 2295.0, 1, 0.207, None),
+        ("Borinaga16 Harm  (mu*=0.100)",  spectra['Borinaga16_Harm'][2],  spectra['Borinaga16_Harm'][3],  spectra['Borinaga16_Harm'][4],  2, 0.100, spectra['Borinaga16_Harm'][6]),
+        ("Borinaga16 Harm  (KO  0.207)",  spectra['Borinaga16_Harm'][2],  spectra['Borinaga16_Harm'][3],  spectra['Borinaga16_Harm'][4],  2, partC_results['Borinaga16_Harm'][8],  partC_results['Borinaga16_Harm'][6]),
+        ("Borinaga16 SSCHA (mu*=0.100)",  spectra['Borinaga16_SSCHA'][2], spectra['Borinaga16_SSCHA'][3], spectra['Borinaga16_SSCHA'][4], 2, 0.100, spectra['Borinaga16_SSCHA'][6]),
+        ("Borinaga16 SSCHA (KO  0.206)",  spectra['Borinaga16_SSCHA'][2], spectra['Borinaga16_SSCHA'][3], spectra['Borinaga16_SSCHA'][4], 2, partC_results['Borinaga16_SSCHA'][8], partC_results['Borinaga16_SSCHA'][6]),
+        ("Dangic24 Full    (mu*=0.160)",  spectra['Dangic24_Full'][2],    spectra['Dangic24_Full'][3],    spectra['Dangic24_Full'][4],    2, 0.160, spectra['Dangic24_Full'][6]),
+        ("Dangic24 Full    (KO  0.211)",  spectra['Dangic24_Full'][2],    spectra['Dangic24_Full'][3],    spectra['Dangic24_Full'][4],    2, partC_results['Dangic24_Full'][8],    partC_results['Dangic24_Full'][6]),
+        ("McMahon11 500GPa (MC11 0.089)", 1.81, 2068.0, 2295.0, 1, 0.089, None),
+        ("McMahon11 500GPa (RPA  0.135)", 1.81, 2068.0, 2295.0, 1, 0.135, None),
+        ("McMahon11 500GPa (KO   0.207)", 1.81, 2068.0, 2295.0, 1, 0.207, None),
     ]
     for label, lam, wlog, wh, pwr, ms, actual in b_cases:
         tmin, tmax3, tmaxJ = certified_moment_bounds(lam, wlog, wh, ms, high_power=pwr)
         act_s = f"{actual:6.1f}K" if actual is not None else "   --- "
-        print(f"  {label:31s} | {tmin:11.1f}K | {act_s} | {tmax3:10.1f}K | {tmaxJ:10.1f}K")
+        print(f"  {label:32s} | {tmin:11.1f}K | {act_s} | {tmax3:10.1f}K | {tmaxJ:10.1f}K")
         assert tmin < tmax3 <= tmaxJ + 0.2
         if actual is not None:
             assert tmin <= actual + 0.3 and actual <= tmaxJ + 0.3, f"Bound violated: {tmin} <= {actual} <= {tmaxJ}"
         if "Borinaga16 SSCHA (KO" in label:
-            # Proved spectral-shape-independent upper bound < 300 K for Borinaga SSCHA moments under full KO!
+            # Certified spectral-shape-independent upper bound < 300 K for Borinaga SSCHA moments under KO mu*_eq
             assert tmaxJ < 296.0 and tmin > 225.0
 
     elapsed = time.time() - t_start

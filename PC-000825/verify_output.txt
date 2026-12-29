@@ -23,8 +23,9 @@ Max dry RBP pressure depression (T<=1000 K vs T_amb=1837 K):
   Chanyshev et al. (2022) MA curve:   dP_max = 0.109 GPa (dz = 2.72 km)
 
 ==============================================================================
-SECTION 3: PILLAR 1 - 56-SLAB CONDUCTIVE AUDIT & DHMS-NAM THERMAL RELAY
+SECTION 3A: 56-SLAB GLOBAL PHASE-BUOYANCY AUDIT (CONSISTENT COMP_660_720)
 ==============================================================================
+Primary Table 1 (rows 4-10 all include_comp_660_720=True consistently):
   (1) Dry RBP only (Dong 2025)                     | g: [-0.75, -0.24] (med -0.35) | <=-1.1:  0/56 | <=-1.3:  0/56
   (2) Dry RBP only (Chanyshev 2022 MA)             | g: [-0.27, -0.15] (med -0.18) | <=-1.1:  0/56 | <=-1.3:  0/56
   (3) Dry RBP only (Ishii 2026 pyr)                | g: [-0.21, -0.20] (med -0.20) | <=-1.1:  0/56 | <=-1.3:  0/56
@@ -33,28 +34,88 @@ SECTION 3: PILLAR 1 - 56-SLAB CONDUCTIVE AUDIT & DHMS-NAM THERMAL RELAY
   (6) Dry + Plateau crust (20 km bas + 30 km hz)   | g: [-1.95, -0.80] (med -1.19) | <=-1.1: 38/56 | <=-1.3: 21/56
   (7) + DHMS-part 1.0 wt% H2O (t=0, 7+30 km)       | g: [-1.49, -0.50] (med -0.76) | <=-1.1:  6/56 | <=-1.3:  1/56
   (8) + DHMS-part 2.0 wt% H2O (t=0, 7+30 km)       | g: [-1.52, -0.63] (med -0.89) | <=-1.1: 17/56 | <=-1.3:  3/56
-  (9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)    | g: [-1.70, -0.76] (med -1.05) | <=-1.1: 25/56 | <=-1.3: 10/56
+  (9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)    | g: [-1.45, -0.55] (med -0.76) | <=-1.1:  2/56 | <=-1.3:  1/56
   (10) + Uniform  2.0 wt% H2O (Shi, 7+30 km)       | g: [-2.33, -0.91] (med -1.43) | <=-1.1: 52/56 | <=-1.3: 38/56
+
+Compositional 660-720 km sensitivity (phase-buoyancy only, include_comp_660_720=False, rows 4-10):
+  (4) Dry Dong RBP + ol-AB (unseg 7+30 km)         | comp=OFF: [-1.47, -0.39] (med -0.62, med_gc=+0.02) | <=-1.1:  2/56 | <=-1.3:  1/56
+  (5) Dry Dong RBP + ol+opx AB (unseg 7+30 km)     | comp=OFF: [-1.88, -0.40] (med -0.70, med_gc=+0.02) | <=-1.1: 13/56 | <=-1.3: 11/56
+  (6) Dry + Plateau crust (20 km bas + 30 km hz)   | comp=OFF: [-1.18, -0.37] (med -0.53, med_gc=-0.55) | <=-1.1:  1/56 | <=-1.3:  0/56
+  (7) + DHMS-part 1.0 wt% H2O (t=0, 7+30 km)       | comp=OFF: [-1.51, -0.52] (med -0.79, med_gc=+0.02) | <=-1.1:  8/56 | <=-1.3:  1/56
+  (8) + DHMS-part 2.0 wt% H2O (t=0, 7+30 km)       | comp=OFF: [-1.54, -0.65] (med -0.91, med_gc=+0.02) | <=-1.1: 18/56 | <=-1.3:  5/56
+  (9) + DHMS-part 2.0 wt% H2O (t=0, 7+53 km hz)    | comp=OFF: [-1.70, -0.76] (med -1.05, med_gc=+0.28) | <=-1.1: 25/56 | <=-1.3: 10/56
+  (10) + Uniform  2.0 wt% H2O (Shi, 7+30 km)       | comp=OFF: [-2.35, -0.93] (med -1.45, med_gc=+0.02) | <=-1.1: 52/56 | <=-1.3: 42/56
+  Check (9) with Shen 2026 h_lh=40 km (7+53+40):   | g: [-1.44, -0.52] (med -0.75) | <=-1.1:  2/56 | <=-1.3:  1/56
 
 Plate-model sensitivity (56 slabs):
   Plate L=95 km       : max|g_RBP|=0.75 (0/56 <=-1.1) | Tcore<1260K: 36/56 | RBP+olAB <=-1.1: 1/56
   Plate L=125 km      : max|g_RBP|=0.75 (0/56 <=-1.1) | Tcore<1260K: 38/56 | RBP+olAB <=-1.1: 2/56
   Half-space cooling  : max|g_RBP|=0.75 (0/56 <=-1.1) | Tcore<1260K: 39/56 | RBP+olAB <=-1.1: 2/56
 
-Horizontal Stagnant Slab Thermal-Evolution Relay (C Honshu: A=130 Ma, vz=48.3 km/Myr):
-  t_stag T_hz(K)   W_100 | dz_RBP dz_AB_ph dz_AB_eq dz_H2O(1%) dz_H2O(2%) |  R_dry%   R_w1%   R_w2%
-       0  1030.3  7151.6 |   3.27    46.52    27.91       0.00       0.00 |  119.9%  119.9%  119.9%
-      10  1144.2  6487.9 |   3.27    23.45    14.07       0.00       0.00 |   73.5%   73.5%   73.5%
-      20  1217.3  5976.7 |   3.27     8.65     5.19       1.71       3.41 |   38.9%   46.8%   54.6%
-      30  1270.2  5564.9 |   3.27     0.00     0.00       3.47       6.95 |   16.1%   33.3%   50.5%
-      40  1311.2  5224.5 |   3.27     0.00     0.00       4.64       9.28 |   17.2%   41.6%   66.0%
-      60  1371.7  4691.6 |   3.27     0.00     0.00       6.03      12.06 |   19.1%   54.5%   89.8%
-      80  1415.0  4290.3 |   3.27     0.00     0.00       6.79      13.58 |   20.9%   64.5%  108.0%
-     100  1448.0  3974.7 |   3.27     0.00     0.00       7.24      14.48 |   22.6%   72.7%  122.8%
+==============================================================================
+SECTION 3B: HORIZONTAL-SLAB DHMS-NAM BUOYANCY BUDGET & DEFICIT VS SHI (2026)
+==============================================================================
+Table 2: Horizontal Stagnant Slab Buoyancy Evolution & Deficit (C Honshu: A=130 Ma, vz=48.3 km/Myr):
+    t    Thz   W100 | dzRBP    dzAB(eq)  dzH2O(1/2%) |  R_dry   R_w1   R_w2 R_Agr12 | Def1/2(MPa)
+    0 1030.3 7151.6 |  3.27 46.52(27.91)  0.00/ 0.00 | 119.9% 119.9% 119.9%   74.4% |   0.0/  0.0
+   10 1144.2 6487.9 |  3.27 23.45(14.07)  0.00/ 0.00 |  73.5%  73.5%  73.5%   70.5% |  17.2/ 17.2
+   20 1217.3 5976.7 |  3.27  8.65( 5.19)  1.71/ 3.41 |  38.9%  46.8%  54.6%   68.4% |  31.8/ 27.1
+   30 1270.2 5564.9 |  3.27  0.00( 0.00)  3.47/ 6.95 |  16.1%  33.3%  50.5%   67.2% |  37.1/ 27.6
+   40 1311.2 5224.5 |  3.27  0.00( 0.00)  4.64/ 9.28 |  17.2%  41.6%  66.0%   66.4% |  30.5/ 17.8
+   60 1371.7 4691.6 |  3.27  0.00( 0.00)  6.03/12.06 |  19.1%  54.5%  89.8%   65.5% |  21.4/  4.8
+   80 1415.0 4290.3 |  3.27  0.00( 0.00)  6.79/13.58 |  20.9%  64.5% 108.0%   64.9% |  15.2/  0.0
+  100 1448.0 3974.7 |  3.27  0.00( 0.00)  7.24/14.48 |  22.6%  72.7% 122.8%   64.6% |  10.9/  0.0
+
+Honshu R_w2 static-balance crossover: reaches 97.5% at t = 67.9 Myr, 100.0% at t = 70.6 Myr (both > 60 Myr observed limit!)
+
+Two-term decomposition of Honshu gap vs Shi et al. (2026) 97.5%:
+  MTZ compositional offset: 3-layer (7 bas + 30 hz + 63 lh) = -88.0 kg/m^3*km vs pure 100-km hz = -2200.0 kg/m^3*km (diff = +2112.0)
+  t=10 Myr: R_w2(3-layer)= 73.5% | R_noDHMS(2%)=181.3% | R_pureHz(w1/w2)=109.0%/109.0% | R_Agr[-1.1,-1.3]=[64.6%,76.4%]
+  t=20 Myr: R_w2(3-layer)= 54.6% | R_noDHMS(2%)=145.2% | R_pureHz(w1/w2)= 72.3%/ 84.4% | R_Agr[-1.1,-1.3]=[62.7%,74.1%]
+  t=30 Myr: R_w2(3-layer)= 50.5% | R_noDHMS(2%)=122.0% | R_pureHz(w1/w2)= 53.7%/ 81.3% | R_Agr[-1.1,-1.3]=[61.6%,72.8%]
+  t=40 Myr: R_w2(3-layer)= 66.0% | R_noDHMS(2%)=123.1% | R_pureHz(w1/w2)= 69.8%/110.8% | R_Agr[-1.1,-1.3]=[60.9%,72.0%]
+  t=60 Myr: R_w2(3-layer)= 89.8% | R_noDHMS(2%)=125.9% | R_pureHz(w1/w2)= 99.1%/163.4% | R_Agr[-1.1,-1.3]=[60.0%,70.9%]
+
+Multi-slab cold stagnant slab check (R_w2 at 2 wt% H2O, 3-layer slab):
+  Tonga     : t=0 187.8% | t=20  62.5% | t=30  51.3% | t=60  86.3%
+  C Honshu  : t=0 119.9% | t=20  54.6% | t=30  50.5% | t=60  89.8%
+  S Kurile  : t=0 128.5% | t=20  54.9% | t=30  53.1% | t=60  93.8%
+  Izu       : t=0  90.9% | t=20  49.0% | t=30  59.1% | t=60  94.6%
+  Calabria  : t=0  81.4% | t=20  48.1% | t=30  57.7% | t=60  91.3%
+
+Audit of secondary mineralogical candidates at Honshu 30 Myr trough (W_100=5564.9, R_w2=50.5%):
+  (i)  Localized segregated basalt in 660-720 km (f=0.75, h=10-20 km): B=1936-3872 -> dR=+34.8% to +69.6% (local only, f<0.4 elsewhere)
+  (ii) Lower-Mg/Si lherzolite sPhB dehydration (1173-1373 K): lh-cut R(0,20,30,60)=46.0%,47.6%,64.8%,98.6%; fast-hz R(30,60)=67.6%,125.2%
+  (iii) Opx-AB (+57 kg/m^3): R(0,10,20,30)=157.0%,94.1%,62.9%,50.5% (vanishes by 30 Myr!)
+  (iv) Dry MOW (blocking T~998 K, Zhu 2026): extinct before 10 Myr (T_hz=1144.2 K > 998 K)
   Vertical-entry g_eff (Honshu): t=0 dry=-1.05, wet2%=-1.11 (g_H2O=-0.06); t=60 Myr dry=-0.42, wet2%=-0.82 (g_H2O=-0.40) MPa/K
 
 ==============================================================================
-SECTION 4: PILLAR 2 - DIFFUSIVITY-INDEPENDENT RHEOLOGY & COBLE/PURE-CLIMB BOUNDS
+SECTION 3C: DYNAMIC VISCOUS SUPPORT - EXACT 3-LAYER FINITE-MANTLE 2D STOKES RT
+==============================================================================
+Stokes RT analytical limit checks:
+  Isoviscous infinite medium (K->0): Q=0.49666 (exact 0.50000)
+  Single-interface large-K (K=10):   Q=0.023077 (exact 0.023077)
+  Finite-mantle O(K^2) cutoff ratio: Q(0.01)/Q(0.005)=3.979 (exact 4.000)
+
+Instantaneous RT e-folding times tau_e at Honshu 30 Myr trough (eta_UM=1e21 Pa s):
+  Nominal (Delta=30, eta_s=100x UM)  | Qmax=0.6707 (lam=4531 km) | tau_e(R=0,w1,w2)= 50.9, 76.4,102.8 Myr (1600km w2:138.8 Myr)
+  Stiff   (Delta=30, eta_s=300x UM)  | Qmax=0.4825 (lam=5169 km) | tau_e(R=0,w1,w2)= 70.8,106.2,143.0 Myr (1600km w2:223.1 Myr)
+  Weak    (Delta=30, eta_s=30x UM)   | Qmax=0.8491 (lam=3850 km) | tau_e(R=0,w1,w2)= 40.2, 60.3, 81.2 Myr (1600km w2: 94.7 Myr)
+  Jump 50 (Delta=50, eta_s=100x UM)  | Qmax=0.7611 (lam=4279 km) | tau_e(R=0,w1,w2)= 74.8,112.2,151.0 Myr (1600km w2:191.6 Myr)
+  Jump 20 (Delta=20, eta_s=100x UM)  | Qmax=0.5913 (lam=4692 km) | tau_e(R=0,w1,w2)= 38.5, 57.7, 77.8 Myr (1600km w2:109.8 Myr)
+  No jump (Delta=1,  eta_s=100x UM)  | Qmax=0.0924 (lam=3786 km) | tau_e(R=0,w1,w2)= 12.3, 18.5, 24.9 Myr (1600km w2: 36.4 Myr)
+
+Table 2B: Integrated 0-60 Myr Buoyancy Deficit & Linear Stokes RT Growth Exponent N_60:
+  Scenario             | Mean R(10-60) | Mean Def(MPa) | N_60(DE=30,Qmax) | N_60(DE=30,1600km) | N_60(DE=1,Qmax)
+  R=0 (no phase)       |          0.0% |          54.6 |             1.20 |               0.89 |            4.97
+  Dry RBP+AB           |         27.1% |          39.1 |             0.71 |               0.53 |            2.95
+  DHMS 1 wt% H2O       |         46.4% |          29.1 |             0.54 |               0.40 |            2.22
+  DHMS 2 wt% H2O       |         65.7% |          19.2 |             0.36 |               0.27 |            1.49
+  Agrusta -1.2 MPa/K   |         67.2% |          17.8 |             0.38 |               0.28 |            1.58
+
+==============================================================================
+SECTION 4: DIFFUSIVITY-INDEPENDENT RHEOLOGY & COBLE/PURE-CLIMB BOUNDS
 ==============================================================================
 Crossover stress sigma_cross(d) [MPa] (NH vs pure-climb, D_lat & T cancel identically):
    d (um) | A=16/3 (Fei no-GBS) | A=40/3 (Herring GBS) | A=3/16 (Shen Eq.8)
@@ -74,6 +135,7 @@ Depth-Selective Stress Filter for LVZs (alpha_eff <= 0.5, d_amb = 600 um; Li et 
   1000 km fossil LVZ(d=300 um, T=2000K, 38 GPa)  | d_eq=  6.0 um | smax(16/3)= 2.02( 2.05) | smax(40/3)= 3.14( 3.19) MPa | a(5,10)=0.822,0.949
   1000 km fossil LVZ(d=350 um, T=2000K, 38 GPa)  | d_eq=  6.0 um | smax(16/3)= 1.41( 1.43) | smax(40/3)= 2.19( 2.22) MPa | a(5,10)=0.878,0.967
   1000 km coarsened (d=430 um, T=2000K, 38 GPa)  | d_eq=  6.0 um | smax(16/3)= 0.00( 0.00) | smax(40/3)= 0.00( 0.00) MPa | a(5,10)=0.937,0.983
+  Exact no-LVZ cutoff at 1000 km (alpha_req=0.5, d_amb=600 um): 424.26 um (pure NH), 425.13 um (with Coble d_eq=6.02 um)
 
 Fei et al. (2023) mid-mantle viscosity jump (d_brg=10 mm vs d_pyr) stress ceiling for >=10x (alpha<=0.1):
   d_pyr= 300 um vs 10 mm: sigma_max(16/3)=0.979 MPa, sigma_max(40/3)=1.520 MPa
@@ -81,7 +143,7 @@ Fei et al. (2023) mid-mantle viscosity jump (d_brg=10 mm vs d_pyr) stress ceilin
   d_pyr=1000 um vs 10 mm: sigma_max(16/3)=0.293 MPa, sigma_max(40/3)=0.456 MPa
 
 ==============================================================================
-SECTION 5: PILLAR 3 & 4 - GLOBAL 19-ZONE GOES ET AL. (2017) FIG. 4 EVALUATION
+SECTION 5: GLOBAL 19-ZONE GOES ET AL. (2017) FIG. 4 EVALUATION
 ==============================================================================
 19-Zone Table (Primary arc segments, w_H2O = 1.5 wt% DHMS-partitioned):
   Zone Class          D_ret   Dip    Phi Tcore  Pi_K Pi_B_w Pi_S_d Pi_S_w
@@ -122,6 +184,7 @@ Borderline margin audit: ANT (pen) Pi_S_wet=1.087 vs ALE (660-stag) Pi_S_wet=1.0
   Paired bootstrap Delta-AUC tests (Any-Stag, n_boot=10000):
     Pi_K     - A    : mean dAUC=+0.396, 95% CI=[+0.091, +0.682], P(dAUC>0)=99.6%
     Pi_K     - Phi  : mean dAUC=+0.238, 95% CI=[-0.023, +0.523], P(dAUC>0)=95.8%
+    Pi_S_wet - A    : mean dAUC=+0.430, 95% CI=[+0.148, +0.705], P(dAUC>0)=99.9%
     Pi_S_wet - Phi  : mean dAUC=+0.272, 95% CI=[+0.045, +0.534], P(dAUC>0)=98.9%
     Pi_K     - D_ret: mean dAUC=+0.016, 95% CI=[+0.000, +0.068], P(dAUC>0)=67.4%
     Pi_S_wet - D_ret: mean dAUC=+0.051, 95% CI=[+0.000, +0.170], P(dAUC>0)=80.7%
@@ -146,5 +209,5 @@ Hydration sensitivity of Pi_S (primary arc segments):
   w_H2O = 2.0 wt% | 660-stag AUC=0.911 (p=0.00145, LOOCV= 68.4%) | Any-stag AUC=0.977 (p=0.00011, LOOCV= 94.7%)
 
 ==============================================================================
-ALL ASSERTIONS PASSED CLEANLY (100% offline, runtime = 8.65 s)
+ALL ASSERTIONS PASSED CLEANLY (100% offline, runtime = 21.18 s)
 ==============================================================================

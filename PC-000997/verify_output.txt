@@ -1,16 +1,18 @@
-==============================================================================
-PC-000997 VERIFICATION SUITE: THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
-==============================================================================
+====================================================================================
+PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
+====================================================================================
 
 [BLOCK 1] AME2020 Nuclear Energetics & Zero-EC Charge-Conservation Bound (Theorem 3)
-  X_C=0.30: q_Ni=1.4493, q_Si=1.0751, q_IME=1.1354, q_Ca=1.2738, q_Cburn=0.3342 foe/Msun
-  X_C=0.50: q_Ni=1.5629, q_Si=1.1887, q_IME=1.2490, q_Ca=1.3874, q_Cburn=0.5569 foe/Msun
-  X_C=0.70: q_Ni=1.6765, q_Si=1.3023, q_IME=1.3626, q_Ca=1.5010, q_Cburn=0.7797 foe/Msun
+  X_C=0.30: q_Ni56=1.4493, q_Si=1.0751, q_IME=1.1354, q_Ca40=1.2738, q_58Ni=1.5947, q_56Fe=1.6788 foe/Msun
+  X_C=0.50: q_Ni56=1.5629, q_Si=1.1887, q_IME=1.2490, q_Ca40=1.3874, q_58Ni=1.7083, q_56Fe=1.7924 foe/Msun
+  X_C=0.70: q_Ni56=1.6765, q_Si=1.3023, q_IME=1.3626, q_Ca40=1.5010, q_58Ni=1.8219, q_56Fe=1.9060 foe/Msun
   4He     : q(He->Ca40)=2.8345, q(He->Ni56)=3.0100 foe/Msun
+  Stable IGE (X_C=0.50, zero nu-loss): q_54Fe=1.7147, q_58Ni=1.7083, q_56Fe=1.7924, q_62Ni=1.7814 foe/Msun
   Zero-EC ceiling (Theorem 3): M_58Ni/M_NSE <= (29/11)*X_22Ne = 0.0395 at X_22Ne=0.015 (Z=Z_sun)
-  SN 2021aefx (M_58Ni=0.059, M_NSE in [0.659, 0.760] Msun): M_58Ni/M_NSE in [0.0776, 0.0895] -> requires Z >= 1.96-2.26 Z_sun without EC
+  SNR 3C 397 (Yamaguchi+2015, Ni/Fe in [0.11, 0.24]): M_58Ni/M_NSE in [0.0991, 0.1935] -> 2.51-4.89x solar-Z zero-EC ceiling
+  SN 2021aefx (DerKacy+2023, M_58Ni~0.06, M_NSE in [0.66, 0.76] Msun): M_58Ni/M_NSE in [0.0789, 0.0909] -> requires Z >= 2.00-2.30 Z_sun without EC
 
-[BLOCK 2] Exact TOV + Salpeter-Coulomb CO White Dwarf Structure (X_C=0.50)
+[BLOCK 2] TOV + Salpeter-Coulomb CO White Dwarf Structure (X_C=0.50)
   rho_c (g/cm3) M_b (Msun) R (1e8 cm) E_bind (foe) E_F,c (MeV)
        1.00e+07     0.7858     6.9227      -0.0909      0.5079
        1.50e+07     0.8595     6.3858      -0.1150      0.6201
@@ -29,17 +31,28 @@ PC-000997 VERIFICATION SUITE: THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
   Verified: M_EC,crit (rho_c=2e8) = 1.2169 Msun (E_F=1.9358 MeV); M_Ch,GR (rho_c=2e10) = 1.3819 Msun
 
 [BLOCK 3] Exact 3D Potential-Theoretic Riesz-2 Variational Theorems (Theorems 1A, 1B, 1C, 2)
-  Phi_*(u) closed-form vs quadrature max abs error (u in [0, 8]): 3.33e-16
+  Thm 1A: Phi_*(u) closed-form vs quadrature max abs error (u in [0, 8]): 3.33e-16
   Exact benchmarks: I_min(Riesz*)=0.106103 (1/3pi), I_unif=0.107430 (27/80pi), I_Gauss=0.119366 (3/8pi), I_exp=0.159155 (1/2pi), Phi(0)_min=0.143239 (9/20pi)
   Discrete spherical-shell Riesz-2 kernel check (Riesz*, N=180): 0.105974 (rel err 1.22e-03)
-  Theorem 1A (500 random 3D asymmetric clumpy ejecta): min I_mix = 0.119140 >= 0.106103
-  Theorem 1C central-hole bound (1-f_ec)(4-f_ec)/(12 pi) verified across 160 random monotone profiles!
-  Theorem 2 M_Ch floors (M_Ni=0.08, zero unburned CO, E_max=1.228 foe):
-    Thm 1A (mixed/no-hole): t0 >= 32.54 d | Thm 1B (central f->0): t0 >= 37.81 d
-    Thm 1C (M_EC=0.15 hole, E_max=1.275 foe): t0 >= 29.71 d (k=0.027: 30.87 d)
-    DDC25-like E_kin=1.18 foe: Thm 1C >= 30.88 d, Thm 1B >= 38.58 d
+  Thm 1A (500 random 3D asymmetric clumpy ejecta): min I_mix = 0.119140 >= 0.106103
+  Thm 1B (exact finite-f_Ni): H(a) closed vs quad max err=2.22e-15; analytic domain f<=1/4 (dPsi/dwA>=+0.0972, L_1/4(1) gap=+0.005811); exact proof thresholds f_*=0.3084, f_tang=0.3268
+  Thm 1B verified across 250 random monotone profiles for f_Ni <= 0.308; at f_Ni=0.80, 2-sphere (0.113863) < uniform (0.113934), showing uniform optimality ends at large f_Ni.
+  Thm 1C central-hole bound (1-f_ec)(4-f_ec)/(12 pi) verified across 160 random monotone profiles.
+  No upper bound from Thm 1: monotone core+halo (w=[0.75,0.25], R_ratio=0.15) at M_Ch,GR, M_Ni=1.00: I_inner=0.9763, t0=110.23 d (diverges as R_ratio -> 0)
 
-[BLOCK 4A] Regime 1A: Sub-M_Ch Bare CO WD Detonations (X_C=0.50, N=150)
+  Theorem 2 M_Ch floors at M_b=1.3608 Msun (|E_bind|=0.4965 foe), M_Ni=0.08 Msun (f_Ni=0.05879, kappa=0.025):
+    Exact I_1B(f_Ni=0.05879) = 0.138809 (vs f->0 limit Phi(0)=0.143239; 1-term O(f^2/3)=0.138908)
+    Nucleosynthetic E_kin assumption               E_noEC 1A(mix) 1B(fin) 1B(f->0) E_EC15 1C(EC15)
+    DDC25-like fixed E_kin=1.180 foe                1.180   33.20   37.98    38.58  1.180    30.88
+    Si/S/Ca IME (50/35/15), zero CO, EC at q_Ni     1.228   32.54   37.22    37.81  1.275    29.71
+    Si/S/Ca IME (50/35/15), zero CO, EC at q_58Ni   1.228   32.54   37.22    37.81  1.297    29.46
+    Pure 40Ca mantle (max N=Z IME), zero CO         1.405   30.42   34.80    35.35  1.454    27.83
+    All 58Ni (stable IGE, zero nu-loss, 50/50)      1.817   26.76   30.61    31.09  1.817    24.89
+    Absolute 56Fe ceiling (zero nu-loss, 50/50)     1.924   26.00   29.74    30.21  1.924    24.19
+    Absolute 56Fe ceiling (zero nu-loss, 70/30)     2.079   25.02   28.61    29.07  2.079    23.27
+    (Check 1-term O(f^2/3) approximation: 37.24 d at E=1.228 foe, 37.99 d at E=1.180 foe)
+
+[BLOCK 4A] Model-Dependent 1D Hydro: Sub-M_Ch Bare CO WD Detonations (X_C=0.50, N=150)
       rho_c   M_WD   M_Ni  M_IME  E_kin  v_rms  I_str  I_mix  t0_str  t0_mix    E_err  homol
    1.30e+07  0.835  0.079  0.460  0.586   8.40 0.1604 0.1098   35.53   29.41 -1.7e-03  0.022
    1.50e+07  0.860  0.113  0.475  0.649   8.71 0.1622 0.1105   35.01   28.89 -1.8e-03  0.022
@@ -51,7 +64,7 @@ PC-000997 VERIFICATION SUITE: THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
    1.20e+08  1.168  0.877  0.228  1.372  10.87 0.1557 0.1298   32.02   29.23 -2.9e-03  0.011
    2.00e+08  1.221  1.014  0.165  1.465  10.99 0.1540 0.1350   32.20   30.15 -3.4e-03  0.009
 
-[BLOCK 4B] Regime 1B: Sub-M_Ch Double Detonations WITH Surface He Shells (N=140)
+[BLOCK 4B] Model-Dependent 1D Hydro: Sub-M_Ch Double Detonations WITH Surface He Shells (N=140)
    M_tot  M_He     mode   M_Ni  E_kin  I_str  t0_str  t0_mix
    0.860  0.00     bare  0.113  0.649 0.1621   35.00   28.89
    0.860  0.02  Ca_half  0.113  0.678 0.1547   33.45   28.15
@@ -69,13 +82,13 @@ PC-000997 VERIFICATION SUITE: THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
    1.103  0.05    Ni_20  0.708  1.351 0.1555   30.44   27.09
    1.103  0.08  Ca_half  0.698  1.342 0.1528   30.28   26.92
 
-[BLOCK 4C] Regime 1C: Sub-M_Ch Sensitivity to C/O Ratio (X_C=0.30, 0.70) & rho_NSE (x0.6, x1.6)
+[BLOCK 4C] Model-Dependent 1D Hydro: Sub-M_Ch Sensitivity to C/O Ratio & rho_NSE
               case   M_WD   M_Ni  E_kin  I_str  t0_str
           X_C=0.30  0.891  0.166  0.655 0.1635   36.24
           X_C=0.30  1.040  0.526  0.994 0.1614   34.09
           X_C=0.30  1.146  0.820  1.209 0.1569   33.60
           X_C=0.70  0.894  0.167  0.803 0.1635   32.82
-          X_C=0.70  1.042  0.528  1.202 0.1610   31.04
+          X_C=0.70  1.042  0.528  1.202 0.1611   31.05
           X_C=0.70  1.149  0.821  1.454 0.1562   30.63
       rho_NSE x0.6  0.893  0.331  0.780 0.1504   31.90
       rho_NSE x0.6  1.041  0.685  1.147 0.1492   30.54
@@ -84,7 +97,7 @@ PC-000997 VERIFICATION SUITE: THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
       rho_NSE x1.6  1.041  0.357  1.045 0.1753   34.69
       rho_NSE x1.6  1.147  0.685  1.289 0.1671   33.61
 
-[BLOCK 4D] Regime 2: M_Ch 3-Stage Delayed Detonation (DDT, rho_c=2.5e9, M_WD=1.367 Msun, N=180)
+[BLOCK 4D] Model-Dependent 1D Hydro: M_Ch 3-Stage DDT (rho_c=2.5e9, M_WD=1.367 Msun, N=180)
      rho_tr   M_ej   M_Ni   M_EC  M_IME  E_kin  v_rms  I_str  t0_str  t0_mix    E_err
    6.00e+06  1.367  0.146  0.142  0.561  0.863   7.97 0.2373   58.34   44.90 +5.0e-03
    8.00e+06  1.367  0.180  0.142  0.610  0.943   8.33 0.2245   54.29   43.18 +4.6e-03
@@ -95,30 +108,64 @@ PC-000997 VERIFICATION SUITE: THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
    3.20e+07  1.367  0.679  0.142  0.402  1.338   9.92 0.1587   38.31   36.69 +2.8e-03
    4.50e+07  1.367  0.850  0.142  0.285  1.435  10.27 0.1477   35.69   35.45 +2.1e-03
 
-[BLOCK 4E] Regime 3: M_Ch Pure Deflagrations (No DDT, Bound Remnants / Type Iax, N=150)
+[BLOCK 4E] Model-Dependent 1D Hydro: M_Ch Pure Deflagrations (No DDT, N=150)
   alpha_def   M_ej  M_rem   M_Ni  E_nuc  E_kin  v_rms  t0_str
-      0.025  0.313  1.054  0.077  0.244  0.001   0.61  255.51
-      0.050  0.337  1.030  0.118  0.413  0.010   1.72   92.26
+      0.025  0.313  1.054  0.077  0.244  0.001   0.61  257.05
+      0.050  0.337  1.030  0.118  0.413  0.010   1.72   92.05
       0.070  1.367  0.000  0.163  0.562  0.090   2.57  127.67
       0.100  1.367  0.000  0.215  0.740  0.257   4.35   74.29
       0.150  1.367  0.000  0.301  1.005  0.510   6.13   51.72
 
 [BLOCK 4F] Hydrodynamic Mesh-Resolution Convergence Check
   Sub-Ch (rho_c=3.5e7) N=100: M_Ni=0.4237, E_kin=1.0051, t0_str=32.74 d
-  Sub-Ch (rho_c=3.5e7) N=150: M_Ni=0.4237, E_kin=1.0060, t0_str=32.82 d
+  Sub-Ch (rho_c=3.5e7) N=150: M_Ni=0.4237, E_kin=1.0059, t0_str=32.82 d
   Sub-Ch (rho_c=3.5e7) N=220: M_Ni=0.4237, E_kin=1.0065, t0_str=32.85 d
 
-[BLOCK 5] Exact Logarithmic-Derivative Decomposition (Theorem 4) & Frontier Bounds
-  Sub-Ch bare (0.86->1.12 Msun)     : +0.5 dlnM=+0.0698, -0.5 dlnq=-0.1092, +0.5 dlnI=-0.0072 => dln t0/dln M_Ni = -0.0466
-  Sub-Ch He=0.05 (0.86->1.12 Msun)  : +0.5 dlnM=+0.0697, -0.5 dlnq=-0.0955, +0.5 dlnI=+0.0009 => dln t0/dln M_Ni = -0.0249
-  M_Ch DDT (M_Ni 0.15->0.66 Msun)   : +0.5 dlnM=+0.0000, -0.5 dlnq=-0.1428, +0.5 dlnI=-0.1308 => dln t0/dln M_Ni = -0.2736
-  CROSS-REGIME (91bg Sub-Ch->DDT)   : +0.5 dlnM=+0.1316, -0.5 dlnq=-0.0414, +0.5 dlnI=+0.0123 => dln t0/dln M_Ni = +0.1025
-  Super-M_Ch 03fg-like bound (M_WD <= 1.3819 Msun, M_Ni >= 1.00 Msun):
-    Prompt M_Ch DDT hydro (rho_tr=1e8): M_Ni=0.985 Msun, E_kin=1.507 foe, I_str=0.1386, t0=33.74 d
-    Analytic caps at M_Ch,GR=1.3819 Msun, |E_bind|=0.5471 foe, M_Ni=1.00 Msun (E_min,zeroIME=1.016 foe):
-      Hydro cap (E=1.45, I=0.150)=36.16 d | Zero-IME hydro-I=43.21 d | Zero-IME exp-I(0.724)=50.14 d (vs 45-60 d observed)
-  Forbidden quadrant (M_Ni=0.607 Msun, low 58Ni + t0=40 d): bare sub-M_Ch gives M_WD=1.070 Msun, t0=32.28 d -> requires M_ej >= 1.326 Msun (Delta M_unburned >= 0.256 Msun at fixed E_kin, I)
+[BLOCK 4G] Quantitative Comparison of 1D Hydro Code vs. Published Explosion Models
+  Sub-M_Ch bare CO (50/50) vs. Kushnir+2020 (V1D), Blondin+2017 (SCH), Shen+2018 (FLASH):
+     M_WD Ours_Ni Ours_E Ours_t0 | K20Z1_Ni K20Z1_t0    dt0 | B17_Ni B17_E | S18_Ni
+     0.85   0.098  0.623   35.20 |    0.121    34.40  +0.80 |      -     - |      -
+     0.90   0.181  0.747   34.28 |    0.259    33.00  +1.28 |   0.12  0.81 |   0.30
+     1.00   0.416  0.999   32.85 |    0.539    31.30  +1.55 |   0.38  1.03 |   0.58
+     1.10   0.690  1.233   32.12 |    0.792    30.50  +1.62 |   0.70  1.30 |      -
+  M_Ch W7 benchmark (Nomoto+1984; Jeffery 1999): M=1.38, E=1.222 foe, t0=40.74 d -> I_eff=0.1608 (vs our DDT rho_tr=2.0e7: M=1.367, E=1.249 foe, t0=41.05 d, I=0.1700)
+  M_Ch DDT vs. Blondin+2013/2017 & Sharon+2025 (DDC series, M_tot=1.41 Msun):
+    DDC25 (pub): M_Ni=0.117, E=1.18, t0=54.60 d, I_eff=0.2672 | Ours(rtr=8.0e+06): M_Ni=0.180, E=0.943, t0=54.29 d, I=0.2245
+    DDC20 (pub): M_Ni=0.300, E=1.38, t0=44.33 d, I_eff=0.2060 | Ours(rtr=1.3e+07): M_Ni=0.383, E=1.152, t0=44.53 d, I=0.1845
+    DDC15 (pub): M_Ni=0.510, E=1.47, t0=39.04 d, I_eff=0.1702 | Ours(rtr=2.0e+07): M_Ni=0.530, E=1.249, t0=41.05 d, I=0.1700
+    DDC10 (pub): M_Ni=0.620, E=1.48, t0=38.22 d, I_eff=0.1642 | Ours(rtr=2.5e+07): M_Ni=0.655, E=1.324, t0=38.71 d, I=0.1603
+    DDC0  (pub): M_Ni=0.860, E=1.56, t0=36.87 d, I_eff=0.1611 | Ours(rtr=4.5e+07): M_Ni=0.850, E=1.435, t0=35.69 d, I=0.1477
+  3D Pure Deflagrations (Fink+2014, arXiv:1308.3257 Table 1) vs. 1D Complete Detonation Floor:
+    N1def  : M_ej=0.084, M_rem=1.320, M_Ni=0.0345, E_kin=0.0149 foe, v_rms=4.22e8 cm/s
+    N5def  : M_ej=0.372, M_rem=1.030, M_Ni=0.1580, E_kin=0.1350 foe, v_rms=6.04e8 cm/s
+    N100def: M_ej=1.310, M_rem=0.090, M_Ni=0.3550, E_kin=0.6110 foe, v_rms=6.85e8 cm/s
+    N150def: M_ej=1.400, M_rem=0.048, M_Ni=0.3780, E_kin=0.6980 foe, v_rms=7.08e8 cm/s
+    Blondin+2017 SCH1p5 (M=0.88, E=0.759 foe): v_rms=9.31e8 cm/s (vs our 0.835 Msun: 8.40e8 cm/s)
 
-==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 31.4 s.
-==============================================================================
+[BLOCK 5] Identity 4 Decomposition (1D Hydro & Published Grids), 03fg-like Benchmarks, & SK2020 Diagnostics
+  1D Sub-Ch bare (0.86->1.12 Msun)      : +0.5dlnM=+0.0698, -0.5dlnq=-0.1092, +0.5dlnI=-0.0072 => slope=-0.0466
+  1D Sub-Ch He=0.05 (0.86->1.12 Msun)   : +0.5dlnM=+0.0697, -0.5dlnq=-0.0955, +0.5dlnI=+0.0009 => slope=-0.0249
+  1D M_Ch DDT (M_Ni 0.15->0.66 Msun)    : +0.5dlnM=+0.0000, -0.5dlnq=-0.1428, +0.5dlnI=-0.1308 => slope=-0.2736
+  1D CROSS-REGIME (91bg Sub-Ch->DDT)    : +0.5dlnM=+0.1316, -0.5dlnq=-0.0414, +0.5dlnI=+0.0123 => slope=+0.1025
+  Published DDC25->DDC10 (Blondin/SK25) : +0.5dlnM=+0.0000, -0.5dlnq=-0.0679, +0.5dlnI=-0.1460 => slope=-0.2139
+  Published Sub-Ch (0.85->1.10 Msun) slopes: K20(Z=Zsun)=-0.0640, K20(Z=0)=-0.0487, Ours=-0.0469
+  Published cross-regime (K20 0.85 Msun -> DDC10): dln t0/dln M_Ni = +0.0644
+
+  03fg-like M_Ch,GR=1.3819 Msun benchmarks at M_Ni=1.00 Msun (f_Ni=0.7237, |E_bind|=0.5471 foe):
+    Thm 1A lower bound (only a lower bound, E_min=1.016 foe): t0 >= 36.34 d
+    Prompt 1D M_Ch DDT hydro (rho_tr=1e8): M_Ni=0.985, E_kin=1.507, I=0.1386, t0=33.74 d
+    Model/profile benchmarks (NOT theorem upper bounds; observed 03fg-like t0 = 48-58 d in Sharon+2024):
+      Hydro (E=1.45, I=0.150): 36.16 d | Zero-IME hydro-I (E=1.016, I=0.150): 43.21 d
+      Zero-IME exponential (exact I_exp=0.201836): 50.12 d (50/50 C/O), 53.18 d (30/70 C/O) -- BOTH INSIDE 45-60 d!
+
+  Sharon & Kushnir (2020, 2025) transition-region gap at M_Ni ~ 0.4-0.55 Msun:
+    Observed normal cluster (Sharon+2025 Table 1): t0 = 33.1-37.1 d
+    Published models: K20 sCh (31.3 d) vs. DDC15-17 (39.0-41.6 d) -> gap = 7.7 d
+    Our 1D models:    sCh 1.0 Msun (32.85 d) vs. DDT rtr=2e7 (41.05 d) -> gap = 8.19 d
+
+  Hybrid tension quadrant (Thm 3 + 1D sub-M_Ch hydro; M_Ni=0.607 Msun, low 58Ni + t0=40 d):
+    Bare 50/50 sub-M_Ch gives M_WD=1.070 Msun, t0=32.28 d -> at fixed (E_kin, I) requires M_ej >= 1.326 Msun (Delta M_unburned >= 0.256 Msun)
+
+====================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 35.7 s.
+====================================================================================

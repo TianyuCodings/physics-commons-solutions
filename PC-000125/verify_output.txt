@@ -1,9 +1,9 @@
 ==============================================================================
-PC-000125 OFFLINE VERIFICATION SUITE
+PC-000125 OFFLINE VERIFICATION SUITE (REVISED)
 ==============================================================================
 
 [MODULE 0] Provenance, Exact Kernel Quadrature, & m=0 / Spin-2 SHT Self-Checks
-  [PASS] SHA-256 verified for theory Cl (50eecd4422e2...) and data bundle (27842fcc822c..., 18 source FITS maps).
+  [PASS] SHA-256 verified for theory Cl (50eecd4422e2...) and data bundle (cfb923f8a327..., 26 source FITS maps, extract_all_maps.py present).
   [PASS] Exact dI2(l, theta) vs 64-pt Gauss-Legendre (l=2..400): max abs err = 3.276e-13
   [PASS] 3-iter SHT round-trip (m=0 & m>0): err_T=(8.43e-11,8.10e-15), err_E=(2.00e-15,3.71e-11), err_B=3.67e-11; Parseval rel err=2.79e-05
   [PASS] Off-pole (209,-57) COSMO Q_r sign check: Qr=-0.028616 vs Eq.(C.1) -0.028548, Ur=+1.19e-19
@@ -125,8 +125,9 @@ PC-000125 OFFLINE VERIFICATION SUITE
     sevem_R4     | 30 Rand Delta Q_r z: mean=-0.19σ, std=1.05σ, max|z|=2.32σ, >3σ= 0.0% | U_r: -0.03±1.17σ
 
 ==============================================================================
-[MODULE 4] 12-Map Multi-Frequency, tSZ-Deprojected (SMICA-noSZ), & 2D Cold Spot Audit
+[MODULE 4] Uncircular RAW Planck PR3 30-545 GHz Spectral Audit, SEVEM-fgsub, & 2D Check
 ==============================================================================
+  [4A] Component-Separated CMB Maps & Foreground-Subtracted SEVEM-fgsub (Post-Cleaning Stability):
   Map              |  T[0-5d] | T[5-10d] | T[13-18d] |  SMHW 4d |  SMHW 5d
   wmap9_ilc        |  -107.90 |   -22.97 |    +39.51 |   -14.76 |   -18.81
   sevem_070_R3     |  -110.64 |   -22.77 |    +39.19 |   -15.36 |   -19.40
@@ -142,10 +143,66 @@ PC-000125 OFFLINE VERIFICATION SUITE
   commander_R4     |  -109.72 |   -21.17 |    +41.15 |   -15.45 |   -19.48
   smica_R3_hmdiff  |    -0.17 |    +0.01 |     -0.04 |    -0.03 |    +0.00
   sevem_R3_hmdiff  |    -0.11 |    -0.14 |     -0.25 |    +0.00 |    +0.02
-  tSZ audit (SMICA - SMICA_noSZ): dT[0-5d]=+2.017 uK, dSMHW4=+0.031 uK (0.20%), dSMHW5=+0.076 uK
-  SEVEM 70-217 GHz SMHW4: spread=0.92%, spectral index alpha=+0.0082, W4(217)-W4(100)=-0.103 uK
-  2D azimuthal power (PR3 SMICA): [0-5d] m=0=76.2%; [0-15d] m=0..4=[54.1, 13.2, 12.1, 13.8, 6.7]%
-  2D azimuthal power (PR4 SEVEM): [0-5d] m=0=76.4%; [0-15d] m=0..4=[54.4, 13.1, 12.0, 13.9, 6.6]%
+  tSZ deprojection check (SMICA - SMICA_noSZ): dT[0-5d]=+2.017 uK, dSMHW4=+0.031 uK (0.20%), dSMHW5=+0.076 uK
+  SEVEM-fgsub 70-217 GHz (template-cleaned, Planck 2018 IV Sec. 2.3): spread=0.92%, alpha=+0.0082, W4(217)-W4(100)=-0.103 uK [post-cleaning residual check only]
+  2D low-m (m<=4) azimuthal power (PR3 SMICA): [0-5d] m=0=76.2%; [0-15d] m=0..4=[54.1, 13.2, 12.1, 13.8, 6.7]%
+  2D low-m (m<=4) azimuthal power (PR4 SEVEM): [0-5d] m=0=76.4%; [0-15d] m=0..4=[54.4, 13.1, 12.0, 13.9, 6.6]%
+
+  [4B] Uncleaned, Non-Foreground-Subtracted RAW Planck PR3 Single-Frequency Maps (30-545 GHz):
+  Band        | nu(GHz) |  FWHM |     W4_md |   W4_nomd | sigW4_inst | BeamSh4 |     W5_md | CS z(30R)
+  raw_030_R3  |    28.4 | 32.29 |  -17.4124 |  -17.4121 |    0.06426 | +0.0468 |  -21.7578 |    -4.42σ (uK)
+  raw_044_R3  |    44.1 | 27.94 |  -16.0428 |  -16.0393 |    0.06722 | +0.0348 |  -20.2339 |    -4.17σ (uK)
+  raw_070_R3  |    70.4 | 13.08 |  -15.6966 |  -15.6941 |    0.06626 | +0.0068 |  -19.7365 |    -4.14σ (uK)
+  raw_100_R3  |   100.0 |  9.66 |  -15.7980 |  -15.7910 |    0.02527 | +0.0032 |  -19.7723 |    -4.14σ (uK)
+  raw_143_R3  |   143.0 |  7.22 |  -16.0810 |  -16.0690 |    0.01029 | +0.0013 |  -19.9436 |    -4.18σ (uK)
+  raw_217_R3  |   217.0 |  4.90 |  -17.6392 |  -17.5989 |    0.01549 | +0.0000 |  -21.1822 |    -4.20σ (uK)
+  raw_353_R3  |   353.0 |  4.92 |  -31.6239 |  -31.3309 |    0.04874 | +0.0000 |  -31.7639 |    -2.41σ (uK)
+  raw_545_R3  |   545.0 |  4.67 |   -0.0164 |   -0.0162 |    0.00001 |     --- |   -0.0128 |    -1.25σ (MJy/sr)
+  Raw uncleaned 44-143 GHz SMHW4 range: -16.0810 to -15.6966 uK (spread 0.384 uK = 2.42%, max beam shift 30 vs 217 GHz = +0.0468 uK at R=4d, +0.0403 uK at R=5d)
+  Cold Spot raw foreground excesses vs 30 random |b|>=50 deg sky centers (SMHW R=4 deg):
+    30 - 70 GHz (sync/ff)  : CS=  -1.7157 vs 30 Rand  -0.0702 +/-   0.9459 (z=-1.74σ)
+    217 - 70 GHz (dust)    : CS=  -1.9426 vs 30 Rand  -0.0562 +/-   1.3984 (z=-1.35σ)
+    353 - 70 GHz (dust)    : CS= -15.9273 vs 30 Rand  -0.6233 +/-  12.0968 (z=-1.27σ)
+    545 GHz (MJy/sr)       : CS=  -0.0164 vs 30 Rand  -0.0006 +/-   0.0127 (z=-1.25σ)
+  Global |b|>=45 deg empirical 545 GHz dust regression vs observed Cold Spot raw excess (rel. to 70 GHz):
+    raw_100_R3 (r=0.0480, slope=   6.43 uK/(MJy/sr)): dW4 obs= -0.101 vs 545-pred= -0.106 uK (raw-545*slope=-15.692 uK) | dW5 obs= -0.036 vs pred= -0.082
+    raw_143_R3 (r=0.1835, slope=  25.43 uK/(MJy/sr)): dW4 obs= -0.384 vs 545-pred= -0.418 uK (raw-545*slope=-15.663 uK) | dW5 obs= -0.207 vs pred= -0.326
+    raw_217_R3 (r=0.6335, slope= 120.93 uK/(MJy/sr)): dW4 obs= -1.943 vs 545-pred= -1.987 uK (raw-545*slope=-15.652 uK) | dW5 obs= -1.446 vs pred= -1.548
+    raw_353_R3 (r=0.9817, slope= 997.79 uK/(MJy/sr)): dW4 obs=-15.927 vs 545-pred=-16.398 uK (raw-545*slope=-15.226 uK) | dW5 obs=-12.027 vs pred=-12.772
+
+  Multi-component spectral fits on RAW 30-353 GHz (SMHW R=4 deg):
+    [Planck18-I Table4 cal + II_COV] sig = [0.0831 0.0721 0.0733 0.0253 0.0221 0.0655 0.2516] uK
+      CMB + Sync(-3.0) + Dust(1.55) : A_CMB=-15.398±0.019, A_s30=-1.983±0.084, A_d353=-16.290±0.240 | chi2/dof=  4.01/4, max|r|=0.090 uK
+      CMB + tSZ + Sync + Dust       : A_CMB=-15.411±0.082, A_tSZ143=+0.010±0.059 (+0.16σ) | chi2/dof=  3.98/3
+      NO-CMB best(tSZ+Sync/FF+Dust) : chi2/dof= 21626.1/4, max|r|= 20.34 uK (bs=-2.10, bd=1.20, Td=15.0)
+      NO-CMB best(Sync+FF+Dust)     : chi2/dof= 68459.1/4, max|r|= 28.29 uK (bs=-2.30, bd=1.20, Td=15.0)
+    [Conservative 1% bp/cal + 0.05 uK floor] sig = [0.1922 0.181  0.1776 0.1676 0.1687 0.184  0.3239] uK
+      CMB + Sync(-3.0) + Dust(1.55) : A_CMB=-15.417±0.091, A_s30=-1.955±0.219, A_d353=-16.219±0.345 | chi2/dof=  0.29/4, max|r|=0.080 uK
+      CMB + tSZ + Sync + Dust       : A_CMB=-15.503±0.251, A_tSZ143=+0.066±0.181 (+0.37σ) | chi2/dof=  0.16/3
+      NO-CMB best(tSZ+Sync/FF+Dust) : chi2/dof=  2590.1/4, max|r|=  8.07 uK (bs=-2.10, bd=1.20, Td=15.0)
+      NO-CMB best(Sync+FF+Dust)     : chi2/dof=  5359.9/4, max|r|=  7.00 uK (bs=-2.30, bd=1.20, Td=15.0)
+      NO-CMB Pure Dust(1.55)        : chi2/dof= 43681.6/6, max|r|= 17.31 uK
+      NO-CMB Pure Sync(-3.0)        : chi2/dof= 45346.1/6, max|r|= 31.47 uK
+      NO-CMB Pure FF(-2.14)         : chi2/dof= 38256.5/6, max|r|= 30.13 uK
+      NO-CMB Pure tSZ               : chi2/dof= 35104.9/6, max|r|= 47.98 uK
+    [Unweighted OLS full-grid min max|res|]: CMB+Sync+Dust=0.079 uK vs No-CMB(Sync+FF+Dust)=7.25 uK, No-CMB(tSZ+FG)=8.53 uK
+
+  Multi-component spectral fits on RAW 30-353 GHz (SMHW R=5 deg):
+    [Planck18-I Table4 cal + II_COV] sig = [0.0921 0.076  0.0767 0.0253 0.0264 0.078  0.2526] uK
+      CMB + Sync(-3.0) + Dust(1.55) : A_CMB=-19.440±0.020, A_s30=-2.328±0.093, A_d353=-12.339±0.245 | chi2/dof=  6.94/4, max|r|=0.107 uK
+      CMB + tSZ + Sync + Dust       : A_CMB=-19.394±0.092, A_tSZ143=-0.034±0.066 (-0.51σ) | chi2/dof=  6.68/3
+      NO-CMB best(tSZ+Sync/FF+Dust) : chi2/dof= 29149.9/4, max|r|= 21.38 uK (bs=-2.10, bd=1.20, Td=15.0)
+      NO-CMB best(Sync+FF+Dust)     : chi2/dof= 93932.5/4, max|r|= 30.78 uK (bs=-2.30, bd=1.20, Td=15.0)
+    [Conservative 1% bp/cal + 0.05 uK floor] sig = [0.2324 0.2194 0.214  0.2055 0.2059 0.2182 0.3252] uK
+      CMB + Sync(-3.0) + Dust(1.55) : A_CMB=-19.474±0.109, A_s30=-2.273±0.265, A_d353=-12.290±0.353 | chi2/dof=  0.42/4, max|r|=0.080 uK
+      CMB + tSZ + Sync + Dust       : A_CMB=-19.525±0.297, A_tSZ143=+0.039±0.215 (+0.18σ) | chi2/dof=  0.38/3
+      NO-CMB best(tSZ+Sync/FF+Dust) : chi2/dof=  3089.9/4, max|r|= 10.65 uK (bs=-2.10, bd=1.20, Td=15.0)
+      NO-CMB best(Sync+FF+Dust)     : chi2/dof=  6078.1/4, max|r|=  8.97 uK (bs=-2.30, bd=1.20, Td=15.0)
+      NO-CMB Pure Dust(1.55)        : chi2/dof= 47559.4/6, max|r|= 21.66 uK
+      NO-CMB Pure Sync(-3.0)        : chi2/dof= 47080.8/6, max|r|= 31.58 uK
+      NO-CMB Pure FF(-2.14)         : chi2/dof= 39391.5/6, max|r|= 29.90 uK
+      NO-CMB Pure tSZ               : chi2/dof= 39169.7/6, max|r|= 50.68 uK
+    [Unweighted OLS full-grid min max|res|]: CMB+Sync+Dust=0.078 uK vs No-CMB(Sync+FF+Dust)=9.36 uK, No-CMB(tSZ+FG)=11.00 uK
 
 ==============================================================================
 [MODULE 5] Quadrupole-Octopole (l=2,3) 12-Mode Delta E|T Theory & Real-Data Audit
@@ -153,17 +210,26 @@ PC-000125 OFFLINE VERIFICATION SUITE
   Planck 2018 best-fit (tau=0.0544): l=2 D_TT=1016.73, D_TE=2.6175, D_EE=0.030883, r_2=+0.4671
                                      l=3 D_TT=963.73, D_TE=2.9381, D_EE=0.039690, r_3=+0.4751
 
-  [5A] Exact Cross-TE Angular Momentum Tensor A_l^{TE} & Linear Secondary Ceilings (PR3 SMICA T):
-    l=2 (q_2=0.1949): NP secondary ceiling=0.5215σ | A_TE(n_T) SNR=0.5204σ (MC mean err=0.009σ, std err=0.11%)
-    l=3 (q_3=0.9396): NP secondary ceiling=1.3845σ | A_TE(n_T) SNR=1.3466σ (MC mean err=0.004σ, std err=0.05%)
-    Combined (l=2+3) CV-limited secondary ceiling: SNR_NP = 1.4795σ (strictly < 1.5σ even noiseless!)
+  [5A] General Secondary-Origin SNR Regimes (T_obs = T_prim + T_sec) & Cross-TE Tensor A_l^{TE}:
+    l=2 (q_obs,2=0.1949): zero-primary NP=0.5215σ | A_TE(n_T) SNR=0.5204σ (MC mean err=0.009σ, std err=0.11%)
+    l=3 (q_obs,3=0.9396): zero-primary NP=1.3845σ | A_TE(n_T) SNR=1.3466σ (MC mean err=0.004σ, std err=0.05%)
+  Known-T_sec regimes (SNR_NP = sqrt(sum_l (2l+1) r_l^2/(1-r_l^2) q_sec,l)):
+    Zero primary (T_prim=0, T_sec=T_obs)         | SNR2=0.5215 | SNR3=1.3845 | Comb=1.4795σ | Pow(5%)= 43.4% | Pow(1%)= 19.9%
+    Collinear 50% secondary (T_sec=0.5*T_obs)    | SNR2=0.2607 | SNR3=0.6923 | Comb=0.7397σ | Pow(5%)= 18.3% | Pow(1%)=  5.6%
+    Typical-amp orthogonal (q_prim=1, cos=0)     | SNR2=1.2913 | SNR3=1.9892 | Comb=2.3716σ | Pow(5%)= 76.6% | Pow(1%)= 51.8%
+    Typical-amp anti-aligned (q_prim=1, cos=-1)  | SNR2=1.7028 | SNR3=2.8129 | Comb=3.2881σ | Pow(5%)= 95.0% | Pow(1%)= 83.2%
+    Typical-amp aligned (q_prim=1, cos=+1)       | SNR2=0.6599 | SNR3=0.0438 | Comb=0.6613σ | Pow(5%)= 16.3% | Pow(1%)=  4.8%
+    Random isotropic T_prim (known T_sec=T_obs-T_prim, 100k MC): exact sqrt(E[SNR^2])=2.3716σ (MC 2.3710σ), median=2.3180σ (16-84% [1.8841, 2.7718]σ)
+  Blind / marginalized uncorrelated normal-E (H1_indep, T_sec unknown, 100k MC):
+    D_KL(1||0)=1.3017, D_KL(0||1)=1.0237, Chernoff=0.2874 (eq. SNR=1.5164σ)
+    12-mode quadratic NP power: 48.3% (a=5%) / 26.1% (a=1%) [linear-only on H1_indep: 44.2% / 22.8%]
 
-  [5B] Exact 12-Mode Primordial Planar/Axisymmetric Ceilings along T-Fixed Axis n_*^T (50,000-draw exact MC ROC):
+  [5B] Exact 12-Mode Primordial Planar/Axisymmetric Ceilings along T-Fixed Axis n_*^T (50,000-draw MC ROC):
     Primordial Model (fixed axis n_*^T)    | D_KL(1||0) | Chernoff | Eq.SNR | Pow(a=5%) | Pow(a=1%)
-    ACW quadrupolar g_2=-0.5               |     0.0404 |   0.0100 |  0.28σ |      8.7% |      2.2%
-    ACW max-planar g_2=-1.0 (sin^2 th_k)   |     0.1616 |   0.0404 |  0.57σ |     13.9% |      4.3%
-    Planar suppression eps=0.50            |     1.4020 |   0.3547 |  1.68σ |     47.7% |     23.9%
-    Planar suppression eps=0.20            |     4.5507 |   1.4455 |  3.40σ |     94.8% |     73.8%
+    ACW quadrupolar g_2=-0.5               |     0.0404 |   0.0100 |  0.28σ |      8.8% |      2.3%
+    ACW max-planar g_2=-1.0 (sin^2 th_k)   |     0.1616 |   0.0404 |  0.57σ |     14.2% |      4.5%
+    Planar suppression eps=0.50            |     1.4020 |   0.3547 |  1.68σ |     46.9% |     24.6%
+    Planar suppression eps=0.20            |     4.5507 |   1.4455 |  3.40σ |     94.7% |     74.3%
     Planar suppression eps=0.10            |     7.1773 |   2.6788 |  4.63σ |    100.0% |     97.9%
     Planar suppression eps=0.05            |     9.8807 |   4.2132 |  5.81σ |    100.0% |    100.0%
 
@@ -187,5 +253,5 @@ PC-000125 OFFLINE VERIFICATION SUITE
   Kinetic DQ (SEVEM PR4 - WMAP9  ): Delta D_2=41.01 uK^2, proj Q_eff=-2.347, cos=-0.7019
 
 ==============================================================================
-ALL PC-000125 VERIFICATION CHECKS PASSED IN 5.44s (EXIT 0)
+ALL PC-000125 VERIFICATION CHECKS PASSED IN 5.50s (EXIT 0)
 ==============================================================================

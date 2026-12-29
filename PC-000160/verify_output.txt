@@ -1,11 +1,12 @@
 ==============================================================================
-PC-000160 VERIFICATION: MODEL-INDEPENDENT BOUNDS ON NON-FACTORIZATION IN 71Ga
+PC-000160 VERIFICATION (REV #11515): FOCK-SPACE & CONDITIONAL BOUNDS IN 71Ga
 ==============================================================================
 
-[1] WIGNER-ECKART SPECTRAL NORM & SHARPNESS PROOF
+[1] WIGNER-ECKART SPECTRAL NORM, SHARPNESS & TIER 2a SCOPE COUNTEREXAMPLE
   Free neutron (1/2->1/2): ||W||_op*sqrt(4) = 2.4494897428 == sqrt(6) = 2.4494897428
   71Ga->71Ge   (3/2->1/2): ||W||_op = 0.8164965809 (sqrt(2/3)), ||W||_op*sqrt(8) = 2.3094010768 == 4/sqrt(3) = 2.3094010768
   Sharpness: single-particle |<p1/2 || sigma || p3/2>| = 4/sqrt(3) = 2.3094010768 (EXACT)
+  Tier 2a 1p+1n check (f=1, 3N=3.0): Slater det |p1u,n2u> S^-=3.0, S^+=3.0 <= 3.0 | Correlated (S=1,T=1) S^-=4.0, S^+=4.0 > 3.0 (Ikeda S^--S^+=0.0 exact)
 
 [2] SELF-CONSISTENT DHFS SOLVER (71Ge, C_ex=1.25) & BENCHMARKS
   DHFS converged in 32 iters (diff=9.85e-07), R_ch=4.0318 fm, V_DHFS(0)=-13.9941 MeV
@@ -27,17 +28,44 @@ PC-000160 VERIFICATION: MODEL-INDEPENDENT BOUNDS ON NON-FACTORIZATION IN 71Ga
   mTG: int|C|=1088.715 (B_QM=82.32, excess=1008.049) | max_(r<=6)|C|/B_QM=44.585 (r=1.50 fm) | max_(r<=10)|C|/B_QM=  44.58 (r=1.50 fm)
 
 [4] CERTIFIED NONLINEAR MULTI-LINE GLOBAL LOWER BOUNDS (AT t1/2=11.465 d)
-  Tier 1a: All-nucleon, neutron-dist-FREE          | Cr>=4.5093 (drop<=14.62%) | Ar>=5.2518 (drop<=16.90%)
-  Tier 1b: All-nucleon (Rp=3.957, Rn=4.157)        | Cr>=4.6473 (drop<=12.01%) | Ar>=5.4420 (drop<=13.89%)
-  Tier 1b': All-nucleon extreme skin (0.50 fm)     | Cr>=4.6138 (drop<=12.64%) | Ar>=5.3956 (drop<=14.63%)
-  Tier 2a: Weighted Ikeda (any Slater det / MF)    | Cr>=5.0587 (drop<= 4.22%) | Ar>=6.0104 (drop<= 4.90%)
-  Tier 2b: Pauli-blocked Ikeda (S^+=0)             | Cr>=5.1756 (drop<= 2.00%) | Ar>=6.1727 (drop<= 2.33%)
-  Tier 3:  Active fpg valence (Zv=4, Nv=12)        | Cr>=5.1558 (drop<= 2.38%) | Ar>=6.1454 (drop<= 2.76%)
-  Tier 4a: All-nucleon + (p,n) 1sig (|M|<=0.62)    | Cr>=5.1883 (drop<= 1.76%) | Ar>=6.1898 (drop<= 2.06%)
-  Tier 4b: All-nucleon + (p,n) 2sig (|M|<=0.66)    | Cr>=5.1195 (drop<= 3.06%) | Ar>=6.0943 (drop<= 3.57%)
-  Tier 4c: Neutron-FREE + (p,n) 2sig (|M|<=0.66)   | Cr>=5.0913 (drop<= 3.60%) | Ar>=6.0544 (drop<= 4.20%)
+  --- UNCONDITIONAL ALL-NUCLEON BOUNDS (no (p,n) or structure restrictions) ---
+  Tier 1a: All-nucleon, neutron-dist-FREE            | Cr>=4.5093 (drop<=14.62%) | Ar>=5.2518 (drop<=16.90%)
+  Tier 1b: All-nucleon (2pF Rp=3.957, Rn=4.157)      | Cr>=4.6473 (drop<=12.01%) | Ar>=5.4420 (drop<=13.89%)
+  Tier 1b': All-nucleon extreme skin (0.50 fm)       | Cr>=4.6138 (drop<=12.64%) | Ar>=5.3956 (drop<=14.63%)
   Strong duality (Tier 1b): r_sw=3.8700 fm, dual=4.647318, primal=4.647728, gap=8.81e-05, B_GT^bare(bang)=0.2276
   EC nuisance (+-0.86%) on Tier 1b: Cr >= [4.6047, 4.6899] (max drop <= 12.81%)
+  --- CONDITIONAL TIER 2 (Slater det / mixture / pn-separable 71Ga; NOT general deformed/HFB) ---
+  Tier 2a: Slater det / convex mix / pn-sep 71Ga     | Cr>=5.0587 (drop<= 4.22%) | Ar>=6.0104 (drop<= 4.90%)
+  Tier 2b: Pauli-blocked Ikeda (S^+(f)=0)            | Cr>=5.1756 (drop<= 2.00%) | Ar>=6.1727 (drop<= 2.33%)
+  --- CONDITIONAL TIER 3 (Active fpg valence Zv=4, Nv=12 across radial models) ---
+  Tier 3a: Proportional 2pF (4/32, 12/40 ansatz)     | Cr>=5.1558 (drop<= 2.38%) | Ar>=6.1454 (drop<= 2.76%)
+  Tier 3b: HO b=2.00 fm (p=1p^4, n=1p^6 0f^6)        | Cr>=5.1322 (drop<= 2.82%) | Ar>=6.1126 (drop<= 3.28%)
+  Tier 3b: HO b=2.05 fm (p=1p^4, n=1p^6 0f^6)        | Cr>=5.1261 (drop<= 2.94%) | Ar>=6.1041 (drop<= 3.42%)
+  Tier 3b: HO b=2.10 fm (p=1p^4, n=1p^6 0f^6)        | Cr>=5.1200 (drop<= 3.05%) | Ar>=6.0956 (drop<= 3.55%)
+  Tier 3b': HO b=2.00 fm max fpg (p=1p^4,n=1p^6g^6)  | Cr>=5.1291 (drop<= 2.88%) | Ar>=6.1082 (drop<= 3.35%)
+  Tier 3b': HO b=2.05 fm max fpg (p=1p^4,n=1p^6g^6)  | Cr>=5.1230 (drop<= 3.00%) | Ar>=6.0997 (drop<= 3.49%)
+  Tier 3b': HO b=2.10 fm max fpg (p=1p^4,n=1p^6g^6)  | Cr>=5.1168 (drop<= 3.12%) | Ar>=6.0911 (drop<= 3.62%)
+  Tier 3c: Woods-Saxon fpg (p=1p3/2^4, n=pf^12)      | Cr>=5.1146 (drop<= 3.16%) | Ar>=6.0881 (drop<= 3.67%)
+  Tier 3d: Worst bimodal subdensity inside 2pF       | Cr>=5.0870 (drop<= 3.68%) | Ar>=6.0497 (drop<= 4.28%)
+  Tier 3e: HO b=2.00 p=1p^4, arb. n-val (Nv=12)      | Cr>=5.0799 (drop<= 3.81%) | Ar>=6.0400 (drop<= 4.43%)
+  Tier 3e: HO b=2.10 p=1p^4, arb. n-val (Nv=12)      | Cr>=5.0638 (drop<= 4.12%) | Ar>=6.0176 (drop<= 4.79%)
+  Tier 3f (arb. shapes, int B<=16 on [0,R]): R=5.2 fm: Cr>=5.0458 (4.46%), R=6.0: 4.9837 (5.64%), R=7.0: 4.9046 (7.13%)
+  Woods-Saxon fpg orbital energies & RMS radii:
+    WS 1p3/2: p E= -6.99 MeV (rms=4.342 fm) | n E=-10.96 MeV (rms=4.445 fm)
+    WS 0f5/2: p E= -5.83 MeV (rms=4.238 fm) | n E= -9.86 MeV (rms=4.315 fm)
+    WS 1p1/2: p E= -4.84 MeV (rms=4.377 fm) | n E= -9.14 MeV (rms=4.490 fm)
+    WS 0g9/2: p E= -2.99 MeV (rms=4.766 fm) | n E= -6.21 MeV (rms=4.854 fm)
+  --- CONDITIONAL TIER 4 (All-nucleon + (p,n) reaction model: PWIA & DWIA weighted) ---
+  Tier 4b (2sig |int wC|<=0.66) PWIA (0% atten)      | Cr>=5.1195 (drop<= 3.06%) | Ar>=6.0943 (drop<= 3.57%) | gap=6.62e-06, M_bare=0.660
+    -> 1sig (<=0.62): Cr drop<= 1.76% | alt w_2pf norm (<=0.66): Cr drop<= 3.06% | Tier 4c (n-FREE, <=0.66): Cr drop<= 3.60% (Ar<= 4.20%)
+  Tier 4b (2sig |int wC|<=0.66) Mild DWIA (10% atten) | Cr>=5.1074 (drop<= 3.29%) | Ar>=6.0784 (drop<= 3.82%) | gap=5.40e-06, M_bare=0.694
+    -> 1sig (<=0.62): Cr drop<= 3.12% | alt w_2pf norm (<=0.66): Cr drop<= 3.23% | Tier 4c (n-FREE, <=0.66): Cr drop<= 4.37% (Ar<= 5.08%)
+  Tier 4b (2sig |int wC|<=0.66) Mod. DWIA (30% atten) | Cr>=5.0934 (drop<= 3.56%) | Ar>=6.0591 (drop<= 4.13%) | gap=6.30e-06, M_bare=0.703
+    -> 1sig (<=0.62): Cr drop<= 3.50% | alt w_2pf norm (<=0.66): Cr drop<= 3.49% | Tier 4c (n-FREE, <=0.66): Cr drop<= 4.77% (Ar<= 5.53%)
+  Tier 4b (2sig |int wC|<=0.66) Real. DWIA (70% atten) | Cr>=5.0568 (drop<= 4.25%) | Ar>=6.0083 (drop<= 4.93%) | gap=9.05e-06, M_bare=0.727
+    -> 1sig (<=0.62): Cr drop<= 4.23% | alt w_2pf norm (<=0.66): Cr drop<= 4.18% | Tier 4c (n-FREE, <=0.66): Cr drop<= 5.52% (Ar<= 6.40%)
+  Tier 4b (2sig |int wC|<=0.66) Extr. DWIA (90% atten) | Cr>=5.0035 (drop<= 5.26%) | Ar>=5.9346 (drop<= 6.10%) | gap=1.41e-05, M_bare=0.759
+    -> 1sig (<=0.62): Cr drop<= 5.25% | alt w_2pf norm (<=0.66): Cr drop<= 5.19% | Tier 4c (n-FREE, <=0.66): Cr drop<= 6.59% (Ar<= 7.64%)
 
 [5] UNIVERSAL L1 SUPPORT-RADIUS LOWER BOUND (ARBITRARY 1BC + 2BC CURRENTS)
   R_cut= 5.2 fm: min int|C|dr >=  57.60 ( 99.1x H0, central 4.44), >=  34.47 (1sig 4.77)
@@ -51,9 +79,9 @@ PC-000160 VERIFICATION: MODEL-INDEPENDENT BOUNDS ON NON-FACTORIZATION IN 71Ga
 
 [6] (p,n) NORMALIZATION SELF-CONSISTENCY (PWIA & DWIA) + EC CAPTURE RATIOS
   PWIA (0% atten)       : 2pF=0.0864, SG=0.0873, DG=  0.245, mDG=  0.284, mTG=     0.59
-  Mild DWIA (10%)       : 2pF=0.0824, SG=0.0887, DG=  1.570, mDG=  2.822, mTG=     6.83
-  Moderate DWIA (30%)   : 2pF=0.0735, SG=0.0928, DG=  9.554, mDG= 17.966, mTG=   137.47
-  Realistic DWIA (70%)  : 2pF=0.0506, SG=0.1126, DG= 87.814, mDG=118.360, mTG=  2474.97
+  Mild DWIA (10% atten) : 2pF=0.0824, SG=0.0887, DG=  1.570, mDG=  2.822, mTG=     6.83
+  Mod. DWIA (30% atten) : 2pF=0.0735, SG=0.0928, DG=  9.554, mDG= 17.966, mTG=   137.47
+  Real. DWIA (70% atten): 2pF=0.0506, SG=0.1126, DG= 87.814, mDG=118.360, mTG=  2474.97
   EC capture ratios (2608.00120 Table III + new mTG):
     2pF: L1/K=0.12015, L2/K=0.000967, L/K=0.12111, M/K=0.02140
     DG : L1/K=0.11976, L2/K=0.000997, L/K=0.12076, M/K=0.02133
@@ -77,15 +105,27 @@ PC-000160 VERIFICATION: MODEL-INDEPENDENT BOUNDS ON NON-FACTORIZATION IN 71Ga
     DG : Case1(IAS-pn)=61.36 SNU (r_pp=0.9666, +1.39sig) | Case2(gs-pn, 2.84x): Solar=72.56 SNU, 51Cr_tot=5.23
     mDG: Case1(IAS-pn)=61.90 SNU (r_pp=0.9687, +1.23sig) | Case2(gs-pn, 3.28x): Solar=75.79 SNU, 51Cr_tot=5.44
     mTG: Case1(IAS-pn)=61.24 SNU (r_pp=0.9624, +1.43sig) | Case2(gs-pn, 6.82x): Solar=96.66 SNU, 51Cr_tot=6.35
-    Flat-18.3%: 55.12 SNU (+3.22sig) [vs +1.23 to +1.43sig for exact non-fact!]
+    Flat-18.3%: 55.12 SNU (+3.22sig) [vs +1.23 to +1.43sig for direct DHFS non-fact!]
   BEST-2 (58Co 1497 keV, 98.8%): R_gs = 0.5772 (DG), 0.6228 (mDG), 0.6119 (mTG)
 
 [8] RESIDUAL GLOBAL GALLIUM ANOMALY SIGNIFICANCE (2507.13103 COVARIANCE)
-  Baseline DB (2507.13103)          : GS=0.881 (3.80sig) | (p,n)=0.834 (5.44sig) | (3He,t)=0.812 (4.59sig)
-  Tier 4b: All-nucleon + (p,n) 2sig : GS=0.909 (2.82sig) | (p,n)=0.860 (4.50sig) | (3He,t)=0.835 (3.96sig)
-  Tier 2a: Any Slater det / MF      : GS=0.920 (2.45sig) | (p,n)=0.869 (4.14sig) | (3He,t)=0.845 (3.71sig)
-  Tier 3:  Active fpg valence       : GS=0.903 (3.04sig) | (p,n)=0.854 (4.71sig) | (3He,t)=0.830 (4.10sig)
-  Tier 1b: All-nucleon NO (p,n)     : GS=1.003 (0.09sig) | (p,n)=0.943 (1.69sig) | (3He,t)=0.914 (1.99sig)
+  Baseline DB (2507.13103)                  : GS=0.881 (3.80sig) | (p,n)=0.834 (5.44sig) | (3He,t)=0.812 (4.59sig)
+  Tier 1a: All-nucleon, neutron-FREE        : GS=1.034 (0.95sig [R>1]) | (p,n)=0.970 (0.86sig) | (3He,t)=0.939 (1.38sig)
+  Tier 1b: All-nucleon, 2pF (NO (p,n))      : GS=1.003 (0.09sig [R>1]) | (p,n)=0.943 (1.69sig) | (3He,t)=0.914 (1.99sig)
+  Tier 2a: Slater det / mix / pn-sep 71Ga   : GS=0.920 (2.45sig) | (p,n)=0.869 (4.14sig) | (3He,t)=0.845 (3.71sig)
+  Tier 3a: Proportional 2pF valence         : GS=0.903 (3.04sig) | (p,n)=0.854 (4.71sig) | (3He,t)=0.830 (4.10sig)
+  Tier 3b: HO b=2.00 (p=1p^4, n=1p^6 0f^6)  : GS=0.907 (2.90sig) | (p,n)=0.857 (4.57sig) | (3He,t)=0.833 (4.01sig)
+  Tier 3b: HO b=2.10 (p=1p^4, n=1p^6 0f^6)  : GS=0.909 (2.82sig) | (p,n)=0.859 (4.50sig) | (3He,t)=0.835 (3.96sig)
+  Tier 3b': HO b=2.10 max fpg (n=1p^6 0g^6) : GS=0.910 (2.80sig) | (p,n)=0.860 (4.48sig) | (3He,t)=0.836 (3.95sig)
+  Tier 3c: Woods-Saxon fpg (p=1p3/2^4)      : GS=0.910 (2.79sig) | (p,n)=0.860 (4.47sig) | (3He,t)=0.836 (3.94sig)
+  Tier 3d: Worst bimodal 2pF valence        : GS=0.915 (2.62sig) | (p,n)=0.865 (4.31sig) | (3He,t)=0.840 (3.83sig)
+  Tier 3e: HO b=2.10 p=1p^4, arb. n-val     : GS=0.919 (2.48sig) | (p,n)=0.869 (4.17sig) | (3He,t)=0.844 (3.73sig)
+  Tier 4b: (p,n) 2sig PWIA (0% atten)       : GS=0.909 (2.82sig) | (p,n)=0.860 (4.50sig) | (3He,t)=0.835 (3.96sig)
+  Tier 4b: (p,n) 2sig DWIA (10% atten)      : GS=0.912 (2.75sig) | (p,n)=0.861 (4.43sig) | (3He,t)=0.837 (3.91sig)
+  Tier 4b: (p,n) 2sig DWIA (30% atten)      : GS=0.914 (2.66sig) | (p,n)=0.864 (4.34sig) | (3He,t)=0.839 (3.85sig)
+  Tier 4b: (p,n) 2sig DWIA (70% atten)      : GS=0.921 (2.44sig) | (p,n)=0.870 (4.13sig) | (3He,t)=0.845 (3.71sig)
+  Tier 4b: (p,n) 2sig DWIA (90% atten)      : GS=0.931 (2.11sig) | (p,n)=0.879 (3.82sig) | (3He,t)=0.853 (3.49sig)
+  Tier 4c: n-FREE + DWIA 70% (2sig)         : GS=0.933 (2.03sig) | (p,n)=0.881 (3.74sig) | (3He,t)=0.856 (3.43sig)
 
 [9] ROBUSTNESS CHECKS (C_ex IN [1.0, 1.5] & GRID CONVERGENCE)
   C_ex=1.00 (N_u=700): dK1(5.205 fm) = -1.715850e-03 (rel diff vs C_ex=1.25: 1.20e-04)
@@ -93,4 +133,4 @@ PC-000160 VERIFICATION: MODEL-INDEPENDENT BOUNDS ON NON-FACTORIZATION IN 71Ga
   Grid refinement (N_u=1000 vs 700): dK1(5.205 fm) = -1.716172e-03 (rel diff: 6.74e-05)
   BEST-2 total ratios (f_gs=0.77): DG=0.6744, mDG=0.7096, mTG=0.7012
 
-ALL ASSERTIONS PASSED in 43.52s.
+ALL ASSERTIONS PASSED in 45.10s.

@@ -43,12 +43,15 @@ SECTION 2: GREENLAND 3D CALIBRATION (BOCHOW 2023) & ZERO-REFIT OOS (WILLEIT 2026
     5/20 runs drop below 4.5 m even without overshoot (min V_final=1.63 m, steepest slope=-0.1478 m/kyr)
     => True equilibrium Tc_JJA lies in (1.30, 1.40) C, i.e. Delta GMT_c in (1.59, 1.68) C.
 
-2.3 Bochow 3D Yelmo-REMBO Irreversible — Active/Complete collapse (V_final<4.5 or slope<-0.05; 42/164):
+2.3 [COMMITMENT BOUNDARY] Bochow 3D Yelmo-REMBO Irreversible Band (Tconv_JJA in [1.0, 1.3] C, N=164):
+    150-kyr audit: 0 regrowing among collapsed runs; recovered N=122 end at V_final in [5.96, 7.06] m;
+    active/complete collapse N=42 (strict V_final<3.5 m: N=40).
+  -- Active/Complete committed collapse (V_final<4.5 or slope<-0.05; 42/164):
     Ritchie (2021) inv-sq     : In=155/164 (94.51%), loss=70.73 | LOO-dt=151/164 (92.07%) | RMSE=4.731 C (viol=4.503 C, n=11) | p=4.003e+07, Tc=1.720
     Enache (2025) sym q=1.0   : In=158/164 (96.34%), loss=15.59 | LOO-dt=156/164 (95.12%) | RMSE=2.002 C (viol=1.807 C, n=11) | p=3.247e-08, Tc=1.660
     Asym-base linear q=1.0    : In=158/164 (96.34%), loss=31.78 | LOO-dt=155/164 (94.51%) | RMSE=2.938 C (viol=2.713 C, n=11) | p=6.668e-08, Tc=1.650
     Asym a-priori q_melt=2.84 : In=160/164 (97.56%), loss=12.95 | LOO-dt=158/164 (96.34%) | RMSE=0.298 C (viol=0.092 C, n=11) | p=1.369e-08, Tc=1.590
-      Detailed 11-slice 3D boundary brackets (Our Asym q_melt=2.84):
+      Detailed 11-slice 3D commitment boundary brackets (Our Asym q_melt=2.84):
       dt= 1000, Tconv_JJA=1.1: 3D=[5.54, 6.38] C | pred= 6.27 C (viol=0.00 C)
       dt= 1000, Tconv_JJA=1.2: 3D=[5.54, 6.38] C | pred= 6.01 C (viol=0.00 C)
       dt= 1000, Tconv_JJA=1.3: 3D=[5.54, 6.38] C | pred= 5.29 C (viol=0.25 C)
@@ -60,94 +63,127 @@ SECTION 2: GREENLAND 3D CALIBRATION (BOCHOW 2023) & ZERO-REFIT OOS (WILLEIT 2026
       dt=10000, Tconv_JJA=1.1: 3D=[2.60, 3.02] C | pred= 2.84 C (viol=0.00 C)
       dt=10000, Tconv_JJA=1.2: 3D=[2.60, 3.02] C | pred= 2.71 C (viol=0.00 C)
       dt=10000, Tconv_JJA=1.3: 3D=[2.18, 2.60] C | pred= 2.39 C (viol=0.00 C)
-
-2.3 Bochow 3D Yelmo-REMBO Irreversible — Strict collapse (V_final<3.5; 40/164):
+  -- Strict committed collapse (V_final<3.5; 40/164):
     Ritchie (2021) inv-sq     : In=155/164 (94.51%), loss=56.58 | LOO-dt=151/164 (92.07%) | RMSE=4.738 C (viol=4.506 C, n=11) | p=4.003e+07, Tc=1.720
     Enache (2025) sym q=1.0   : In=159/164 (96.95%), loss=13.95 | LOO-dt=156/164 (95.12%) | RMSE=2.484 C (viol=2.283 C, n=11) | p=2.435e-08, Tc=1.650
     Asym-base linear q=1.0    : In=158/164 (96.34%), loss=34.63 | LOO-dt=154/164 (93.90%) | RMSE=2.944 C (viol=2.713 C, n=11) | p=6.668e-08, Tc=1.650
     Asym a-priori q_melt=2.84 : In=161/164 (98.17%), loss=12.25 | LOO-dt=161/164 (98.17%) | RMSE=0.342 C (viol=0.080 C, n=11) | p=1.027e-08, Tc=1.590
 
-2.4 Bochow 3D Yelmo-REMBO Transient Collapse (SLR_max >= 3.5 m, N=246, tipped=54):
+2.4 [PEAK TRANSIENT LOSS BOUNDARY — NOT COMMITMENT] Bochow 3D Yelmo-REMBO (SLR_max >= 3.5 m, N=246, pos=54):
+    Regrowth audit: at Tconv_JJA in {0.0, 0.5} C, 13/13 runs with SLR_max >= 3.5 m regrow (V_final >= 4.5 m).
     Ritchie (2021) inv-sq     : In=237/246 (96.34%), loss=56.69 | RMSE=4.056 C (viol=3.857 C, n=15) | p=4.003e+07, Tc=1.720
     Enache (2025) sym q=1.0   : In=240/246 (97.56%), loss=18.59 | RMSE=1.239 C (viol=1.050 C, n=15) | p=5.774e-08, Tc=1.710
     Asym a-priori q_melt=2.84 : In=242/246 (98.37%), loss=17.40 | RMSE=0.328 C (viol=0.121 C, n=15) | p=1.369e-08, Tc=1.600
 
-2.5 Bochow 3D PISM-dEBM >50% Transient Collapse (SLR_max >= 4.0 m, N=294, tipped=41):
+2.5 [PEAK TRANSIENT LOSS BOUNDARY — NOT COMMITMENT] Bochow 3D PISM-dEBM (SLR_max >= 4.0 m, N=294, pos=41):
+    Regrowth audit: 40/41 runs with SLR_max >= 4.0 m regrow (V_final in [4.97, 7.59] m);
+    only 1/41 ends with V_final < 4.0 m (V_final=3.41 m at dt=10000, Tmax=4.5, Tconv=2.1 C).
     Ritchie (2021) inv-sq      : In=290/294 ( 98.64%), loss= 9.38 | LOO-dt=283/294 (96.26%) | RMSE=0.744 C (viol=0.320 C, n=9) | p=6.972e+07, Tc=2.540
     Enache (2025) sym q=1.0    : In=291/294 ( 98.98%), loss=27.76 | LOO-dt=287/294 (97.62%) | RMSE=0.657 C (viol=0.293 C, n=9) | p=4.653e-08, Tc=2.540
     Asym-base linear q=1.0     : In=293/294 ( 99.66%), loss= 4.32 | LOO-dt=289/294 (98.30%) | RMSE=0.456 C (viol=0.102 C, n=9) | p=6.668e-08, Tc=2.540
     Asym a-priori q_melt=1.709 : In=294/294 (100.00%), loss= 1.24 | LOO-dt=292/294 (99.32%) | RMSE=0.310 C (viol=0.000 C, n=9) | p=3.749e-08, Tc=2.480
 
-2.6 TRUE ZERO-REFIT OOS Cross-Validation on Willeit et al. (2026) (N=168 coupled 10-kyr runs):
+2.6 [ZERO-REFIT OOS — 10-KYR FINITE-TIME LOSS] Willeit et al. (2026) Fixed-Orbit Sub-Ensemble (fixorb, N=84):
+    (Zero refitting, zero added orbital parameterization; tests 10-kyr finite-time loss, NOT proven asymptotic commitment.)
     Equilibrium stab_co2 (yelmo): 380 ppm -> dT=1.51 C, V=7.26 m | 390 ppm -> dT=1.81 C, V=0.39 m
     Equilibrium stab_co2 (sico ): 380 ppm -> dT=1.52 C, V=7.33 m | 390 ppm -> dT=1.81 C, V=0.12 m
-    --- Criterion: SLR_10k>=0.5m (exact fixorb gap [0.361, 0.551] m) ---
-      Naive T_max > Tc          : fixorb=62/84 (FP=22,FN= 0) | varorb=74/84 (FP=10,FN= 0) | TOTAL=136/168 ( 81.0%)
-      Naive T_10k > Tc          : fixorb=79/84 (FP= 5,FN= 0) | varorb=76/84 (FP= 8,FN= 0) | TOTAL=155/168 ( 92.3%)
-      Ritchie (2021) inv-sq     : fixorb=76/84 (FP= 8,FN= 0) | varorb=84/84 (FP= 0,FN= 0) | TOTAL=160/168 ( 95.2%)
-      Enache (2025) sym q=1.0   : fixorb=78/84 (FP= 6,FN= 0) | varorb=80/84 (FP= 4,FN= 0) | TOTAL=158/168 ( 94.0%)
-      Asym-base linear q=1.0    : fixorb=79/84 (FP= 5,FN= 0) | varorb=80/84 (FP= 4,FN= 0) | TOTAL=159/168 ( 94.6%)
-      Our Asym q_melt=2.84      : fixorb=84/84 (FP= 0,FN= 0) | varorb=84/84 (FP= 0,FN= 0) | TOTAL=168/168 (100.0%)
-      Our Asym (Tc=1.59 Bochow) : fixorb=84/84 (FP= 0,FN= 0) | varorb=84/84 (FP= 0,FN= 0) | TOTAL=168/168 (100.0%)
-      Our Asym (NO orb_shift)   : fixorb=84/84 (FP= 0,FN= 0) | varorb=67/84 (FP= 0,FN=17) | TOTAL=151/168 ( 89.9%)
-    --- Criterion: Major 10-kyr loss SLR_10k>=1.5m ---
-      Naive T_max > Tc          : fixorb=58/84 (FP=26,FN= 0) | varorb=65/84 (FP=19,FN= 0) | TOTAL=123/168 ( 73.2%)
-      Naive T_10k > Tc          : fixorb=75/84 (FP= 9,FN= 0) | varorb=67/84 (FP=17,FN= 0) | TOTAL=142/168 ( 84.5%)
-      Ritchie (2021) inv-sq     : fixorb=72/84 (FP=12,FN= 0) | varorb=75/84 (FP= 9,FN= 0) | TOTAL=147/168 ( 87.5%)
-      Enache (2025) sym q=1.0   : fixorb=74/84 (FP=10,FN= 0) | varorb=71/84 (FP=13,FN= 0) | TOTAL=145/168 ( 86.3%)
-      Asym-base linear q=1.0    : fixorb=75/84 (FP= 9,FN= 0) | varorb=71/84 (FP=13,FN= 0) | TOTAL=146/168 ( 86.9%)
-      Our Asym q_melt=2.84      : fixorb=80/84 (FP= 4,FN= 0) | varorb=75/84 (FP= 9,FN= 0) | TOTAL=155/168 ( 92.3%)
-      Our Asym (Tc=1.59 Bochow) : fixorb=80/84 (FP= 4,FN= 0) | varorb=75/84 (FP= 9,FN= 0) | TOTAL=155/168 ( 92.3%)
-      Our Asym (NO orb_shift)   : fixorb=80/84 (FP= 4,FN= 0) | varorb=76/84 (FP= 0,FN= 8) | TOTAL=156/168 ( 92.9%)
-    Cutoff sensitivity check (SLR_10k>=0.45m, incl. 2 borderline varorb runs at 0.465/0.496 m): 166/168 (98.8%)
+    fixorb exact gap around 0.5 m: [0.361, 0.551] m; 4 runs in [0.5, 1.5) m have SLR_10k in [0.551, 0.648] m (V_10k=7.06-7.11 m).
+    --- 10-kyr finite-time loss SLR_10k >= 0.5 m (zero-refit primary) ---
+      Naive T_max > Tc                : fixorb=62/84 ( 73.8%, FP=22, FN= 0)
+      Naive T_10k > Tc                : fixorb=79/84 ( 94.0%, FP= 5, FN= 0)
+      Ritchie (2021) inv-sq           : fixorb=76/84 ( 90.5%, FP= 8, FN= 0)
+      Enache (2025) sym q=1.0         : fixorb=78/84 ( 92.9%, FP= 6, FN= 0)
+      Asym-base linear q=1.0          : fixorb=79/84 ( 94.0%, FP= 5, FN= 0)
+      Our Asym q_melt=2.84 (Tc=1.60)  : fixorb=84/84 (100.0%, FP= 0, FN= 0)
+      Our Asym (Tc=1.59 Bochow)       : fixorb=84/84 (100.0%, FP= 0, FN= 0)
+    --- 10-kyr finite-time loss SLR_10k >= 1.5 m (stricter cutoff) ---
+      Naive T_max > Tc                : fixorb=58/84 ( 69.0%, FP=26, FN= 0)
+      Naive T_10k > Tc                : fixorb=75/84 ( 89.3%, FP= 9, FN= 0)
+      Ritchie (2021) inv-sq           : fixorb=72/84 ( 85.7%, FP=12, FN= 0)
+      Enache (2025) sym q=1.0         : fixorb=74/84 ( 88.1%, FP=10, FN= 0)
+      Asym-base linear q=1.0          : fixorb=75/84 ( 89.3%, FP= 9, FN= 0)
+      Our Asym q_melt=2.84 (Tc=1.60)  : fixorb=80/84 ( 95.2%, FP= 4, FN= 0)
+      Our Asym (Tc=1.59 Bochow)       : fixorb=80/84 ( 95.2%, FP= 4, FN= 0)
+
+2.7 [SENSITIVITY TEST — VARIABLE-ORBIT 10-KYR LOSS] Willeit et al. (2026) varorb (N=84) & Combined (N=168):
+    (Willeit et al. report only that summers are up to ~1 C warmer; any orbital ramp is an ADDED parameterization.)
+    (a) NO orbital ramp (raw global-mean dT only, A = 0.00 C):
+      -- Cutoff SLR_10k >= 0.5 m (NO ramp) --
+        Naive T_max > Tc        : varorb=80/84 (FP= 4,FN= 0) | combined=142/168 ( 84.5%)
+        Naive T_10k > Tc        : varorb=74/84 (FP= 0,FN=10) | combined=153/168 ( 91.1%)
+        Ritchie (2021) inv-sq   : varorb=75/84 (FP= 0,FN= 9) | combined=151/168 ( 89.9%)
+        Enache (2025) sym q=1.0 : varorb=74/84 (FP= 0,FN=10) | combined=152/168 ( 90.5%)
+        Asym-base linear q=1.0  : varorb=72/84 (FP= 0,FN=12) | combined=151/168 ( 89.9%)
+        Our Asym q_melt=2.84    : varorb=67/84 (FP= 0,FN=17) | combined=151/168 ( 89.9%)
+      -- Cutoff SLR_10k >= 1.5 m (NO ramp) --
+        Naive T_max > Tc        : varorb=71/84 (FP=13,FN= 0) | combined=129/168 ( 76.8%)
+        Naive T_10k > Tc        : varorb=83/84 (FP= 0,FN= 1) | combined=158/168 ( 94.0%)
+        Ritchie (2021) inv-sq   : varorb=82/84 (FP= 1,FN= 1) | combined=154/168 ( 91.7%)
+        Enache (2025) sym q=1.0 : varorb=83/84 (FP= 0,FN= 1) | combined=157/168 ( 93.5%)
+        Asym-base linear q=1.0  : varorb=81/84 (FP= 0,FN= 3) | combined=156/168 ( 92.9%)
+        Our Asym q_melt=2.84    : varorb=76/84 (FP= 0,FN= 8) | combined=156/168 ( 92.9%)
+    (b) Added quarter-sine orbital ramp amplitude sweep: dT_orb(t) = (A/1.19)*sin(pi/2 * min(t/8000, 1)):
+      -- Cutoff SLR_10k >= 0.5 m --
+        sine A=0.00 C : varorb=67/84 (FP= 0,FN=17) | combined=151/168 ( 89.9%)
+        sine A=0.50 C : varorb=76/84 (FP= 0,FN= 8) | combined=160/168 ( 95.2%)
+        sine A=0.75 C : varorb=80/84 (FP= 0,FN= 4) | combined=164/168 ( 97.6%)
+        sine A=1.00 C : varorb=84/84 (FP= 0,FN= 0) | combined=168/168 (100.0%)
+        sine A=1.25 C : varorb=80/84 (FP= 4,FN= 0) | combined=164/168 ( 97.6%)
+        sine A=1.50 C : varorb=76/84 (FP= 8,FN= 0) | combined=160/168 ( 95.2%)
+        linear 0-8 kyr (A=1.00 C) : varorb=82/84 (FP= 0,FN= 2) | combined=166/168 ( 98.8%)
+        constant shift (A=1.00 C) : varorb=76/84 (FP= 8,FN= 0) | combined=160/168 ( 95.2%)
+      -- Cutoff SLR_10k >= 1.5 m --
+        sine A=0.00 C : varorb=76/84 (FP= 0,FN= 8) | combined=156/168 ( 92.9%)
+        sine A=0.50 C : varorb=83/84 (FP= 1,FN= 0) | combined=163/168 ( 97.0%)
+        sine A=0.75 C : varorb=79/84 (FP= 5,FN= 0) | combined=159/168 ( 94.6%)
+        sine A=1.00 C : varorb=75/84 (FP= 9,FN= 0) | combined=155/168 ( 92.3%)
+        sine A=1.25 C : varorb=71/84 (FP=13,FN= 0) | combined=151/168 ( 89.9%)
+        sine A=1.50 C : varorb=67/84 (FP=17,FN= 0) | combined=147/168 ( 87.5%)
+        linear 0-8 kyr (A=1.00 C) : varorb=77/84 (FP= 7,FN= 0) | combined=157/168 ( 93.5%)
+        constant shift (A=1.00 C) : varorb=67/84 (FP=17,FN= 0) | combined=147/168 ( 87.5%)
+    (c) Borderline cutoff sensitivity (SLR_10k >= 0.45 m, sine A=1.00 C): fixorb=84/84, varorb=82/84, combined=166/168 (98.8%)
+    (d) Baseline models with added sine ramp (A=1.00 C) at >= 0.5 m / >= 1.5 m:
+        Naive T_max   : >=0.5m var=74/84 tot=136/168 ( 81.0%) | >=1.5m var=65/84 tot=123/168 ( 73.2%)
+        Naive T_10k   : >=0.5m var=76/84 tot=155/168 ( 92.3%) | >=1.5m var=67/84 tot=142/168 ( 84.5%)
+        Ritchie       : >=0.5m var=84/84 tot=160/168 ( 95.2%) | >=1.5m var=75/84 tot=147/168 ( 87.5%)
+        Enache        : >=0.5m var=80/84 tot=158/168 ( 94.0%) | >=1.5m var=71/84 tot=145/168 ( 86.3%)
+        Asym-q1       : >=0.5m var=80/84 tot=159/168 ( 94.6%) | >=1.5m var=71/84 tot=146/168 ( 86.9%)
+        Ours q=2.84   : >=0.5m var=84/84 tot=168/168 (100.0%) | >=1.5m var=75/84 tot=155/168 ( 92.3%)
 
 ==========================================================================================
 SECTION 3: WEST ANTARCTICA 3D DIAGNOSTICS (WINKELMANN 2026 + MATHIOT 2026)
 ==========================================================================================
 3.1 Winkelmann et al. (2026) 3D PISM Controlled +2.0 K Sliding-Law & Parameter Ensemble:
-    equi_1.0K         : V0=55.23->53.40 m (dV=+1.83 m) | t50=  7961 yr | max200yr=0.94 mm/yr | r_1kyr=+0.12 mm/yr
-    equi_2.0K         : V0=54.08->52.48 m (dV=+1.60 m) | t50=  6401 yr | max200yr=1.35 mm/yr | r_1kyr=+0.03 mm/yr
-    equi_2.0K_ppq0.5  : V0=54.07->52.05 m (dV=+2.03 m) | t50=  1101 yr | max200yr=2.02 mm/yr | r_1kyr=+0.89 mm/yr
-    equi_2.0K_ppq0.25 : V0=54.04->51.31 m (dV=+2.73 m) | t50=   301 yr | max200yr=5.29 mm/yr | r_1kyr=+2.64 mm/yr
-    equi_2.0K_essa0.6 : V0=54.08->53.80 m (dV=+0.28 m) | t50= 17401 yr | max200yr=0.13 mm/yr | r_1kyr=-0.06 mm/yr
-    equi_2.0K_twdr3.0 : V0=54.08->54.24 m (dV=-0.16 m) | t50=    -1 yr | max200yr=1.01 mm/yr | r_1kyr=-0.01 mm/yr
-    equi_2.0K_twdr5.0 : V0=54.08->53.95 m (dV=+0.13 m) | t50=    -1 yr | max200yr=0.87 mm/yr | r_1kyr=+0.20 mm/yr
-    => Basal-sliding exponent ppq (0.75 -> 0.25) accelerates WAIS t50 by 21.3x (6,401 -> 301 yr)!
+    equi_1.0K         : V0=55.23->53.40 m (dV=+1.83 m) | t10= 1521 t50=  7961 t90=  9721 yr (t90/t50=1.22x) | max200yr=0.94 mm/yr | r_1kyr=+0.12 mm/yr
+    equi_2.0K         : V0=54.08->52.48 m (dV=+1.60 m) | t10= 4401 t50=  6401 t90=  8161 yr (t90/t50=1.27x) | max200yr=1.35 mm/yr | r_1kyr=+0.03 mm/yr
+    equi_2.0K_ppq0.5  : V0=54.07->52.05 m (dV=+2.03 m) | t10=  301 t50=  1101 t90=  1601 yr (t90/t50=1.45x) | max200yr=2.02 mm/yr | r_1kyr=+0.89 mm/yr
+    equi_2.0K_ppq0.25 : V0=54.04->51.31 m (dV=+2.73 m) | t10=  101 t50=   301 t90=   801 yr (t90/t50=2.66x) | max200yr=5.29 mm/yr | r_1kyr=+2.64 mm/yr
+    equi_2.0K_essa0.6 : V0=54.08->53.80 m (dV=+0.28 m) | t10= 4401 t50= 17401 t90= 39401 yr (t90/t50=2.26x) | max200yr=0.13 mm/yr | r_1kyr=-0.06 mm/yr
+    equi_2.0K_twdr3.0 : V0=54.08->54.24 m (dV=-0.16 m) | t10=   -1 t50=    -1 t90=    -1 yr (t90/t50=  n/a) | max200yr=1.01 mm/yr | r_1kyr=-0.01 mm/yr
+    equi_2.0K_twdr5.0 : V0=54.08->53.95 m (dV=+0.13 m) | t10=   -1 t50=    -1 t90=    -1 yr (t90/t50=  n/a) | max200yr=0.87 mm/yr | r_1kyr=+0.20 mm/yr
+    => Basal-sliding exponent ppq (0.75 -> 0.25) accelerates WAIS t50 by 21.3x (6,401 -> 301 yr).
 
-3.2 Winkelmann et al. (2026) 3D PISM Transient GIA Viscosity Ensemble (WAIS peak -dV/dT):
-    trans          : WAIS peak -dV/dT at T=2.32 K (max=8.58 m/K), T(2m loss)=2.32 K
-    trans_eta1e19  : WAIS peak -dV/dT at T=1.80 K (max=4.16 m/K), T(2m loss)=2.84 K
-    trans_eta1e20  : WAIS peak -dV/dT at T=3.04 K (max=8.87 m/K), T(2m loss)=3.12 K
-    trans_elastic  : WAIS peak -dV/dT at T=1.44 K (max=7.96 m/K), T(2m loss)=1.64 K
+3.2 Winkelmann et al. (2026) 3D PISM Transient GIA Viscosity Ensemble (NON-MONOTONIC SHIFT):
+    trans_elastic (elastic-component sensitivity) : T(2m loss)=1.64 K | peak -dV/dT at T=1.44 K (max=7.96 m/K)
+    trans         (eta = 1e21 Pa s, default)      : T(2m loss)=2.32 K | peak -dV/dT at T=2.32 K (max=8.58 m/K)
+    trans_eta1e20 (eta = 1e20 Pa s)               : T(2m loss)=3.12 K | peak -dV/dT at T=3.04 K (max=8.87 m/K)
+    trans_eta1e19 (eta = 1e19 Pa s)               : T(2m loss)=2.84 K | peak -dV/dT at T=1.80 K (max=4.16 m/K)
+    => NON-MONOTONIC across decreasing viscosity (1e21 -> 1e20 -> 1e19 Pa s): T(2m) = 2.32 -> 3.12 -> 2.84 K (peaks: 2.32 -> 3.04 -> 1.80 K).
 
 ==========================================================================================
-SECTION 4: HARMONIZED MULTI-3D-MODEL OVERSHOOT ENVELOPES (t_over^* ABOVE Tc, YEARS)
+SECTION 4: HARMONIZED OVERSHOOT DURATION TABLES (t_over^* ABOVE Tc, YEARS)
 ==========================================================================================
 
-TABLE G1A — GREENLAND YELMO-REMBO (Tc=1.590 C, k=1.369e-08, q=2.84 a priori):
-  (Tpost in [1.34, 1.59) C = IRREVERSIBLE; Tpost <= 1.0 C = TRANSIENT >= 3.5 m SLR)
-  Tpost=0.50 C (TRANSIENT>=3.5m):
-    P=2.0 C | boxcar= 19000 | plateau= 18619 | tri_sym= 23750 | bochow= 28904 | exp_tail= 29905 yr
-    P=2.5 C | boxcar=  7702 | plateau=  8229 | tri_sym= 12971 | bochow= 14137 | exp_tail= 15180 yr
-    P=3.0 C | boxcar=  4170 | plateau=  4593 | tri_sym=  8328 | bochow=  8719 | exp_tail=  9769 yr
-    P=4.0 C | boxcar=  1717 | plateau=  1939 | tri_sym=  4144 | bochow=  4219 | exp_tail=  5185 yr
-    P=5.0 C | boxcar=   889 | plateau=  1015 | tri_sym=  2380 | bochow=  2401 | exp_tail=  3207 yr
-    P=6.0 C | boxcar=   524 | plateau=   602 | tri_sym=  1498 | bochow=  1505 | exp_tail=  2154 yr
-  Tpost=1.00 C (TRANSIENT>=3.5m):
-    P=2.0 C | boxcar= 18185 | plateau= 18138 | tri_sym= 23690 | bochow= 28902 | exp_tail= 30595 yr
-    P=2.5 C | boxcar=  7287 | plateau=  7846 | tri_sym= 12707 | bochow= 14031 | exp_tail= 15764 yr
-    P=3.0 C | boxcar=  3928 | plateau=  4344 | tri_sym=  8041 | bochow=  8533 | exp_tail= 10238 yr
-    P=4.0 C | boxcar=  1612 | plateau=  1823 | tri_sym=  3940 | bochow=  4047 | exp_tail=  5494 yr
-    P=5.0 C | boxcar=   833 | plateau=   952 | tri_sym=  2248 | bochow=  2280 | exp_tail=  3419 yr
-    P=6.0 C | boxcar=   491 | plateau=   564 | tri_sym=  1410 | bochow=  1422 | exp_tail=  2304 yr
-  Tpost=1.40 C (IRREVERSIBLE):
+TABLE G1A(i) — GREENLAND YELMO-REMBO IRREVERSIBLE COMMITMENT (Tc=1.590 C, k=1.369e-08, q=2.84):
+  (Validated commitment band: Tpost in [1.34, 1.59) C separates recovery from committed collapse.)
+  Tpost=1.40 C (IRREVERSIBLE COMMITMENT):
     P=2.0 C | boxcar= 15716 | plateau= 16108 | tri_sym= 22526 | bochow= 28517 | exp_tail= 32879 yr
     P=2.5 C | boxcar=  6169 | plateau=  6719 | tri_sym= 11409 | bochow= 13112 | exp_tail= 17374 yr
     P=3.0 C | boxcar=  3302 | plateau=  3676 | tri_sym=  7032 | bochow=  7681 | exp_tail= 11371 yr
     P=4.0 C | boxcar=  1349 | plateau=  1530 | tri_sym=  3365 | bochow=  3510 | exp_tail=  6099 yr
     P=5.0 C | boxcar=   696 | plateau=   797 | tri_sym=  1901 | bochow=  1945 | exp_tail=  3772 yr
     P=6.0 C | boxcar=   410 | plateau=   471 | tri_sym=  1187 | bochow=  1203 | exp_tail=  2522 yr
-  Tpost=1.50 C (IRREVERSIBLE):
+  Tpost=1.50 C (IRREVERSIBLE COMMITMENT):
     P=2.0 C | boxcar= 14111 | plateau= 14585 | tri_sym= 20906 | bochow= 27438 | exp_tail= 35249 yr
     P=2.5 C | boxcar=  5524 | plateau=  6038 | tri_sym= 10393 | bochow= 12175 | exp_tail= 18811 yr
     P=3.0 C | boxcar=  2957 | plateau=  3297 | tri_sym=  6366 | bochow=  7033 | exp_tail= 12304 yr
@@ -155,26 +191,44 @@ TABLE G1A — GREENLAND YELMO-REMBO (Tc=1.590 C, k=1.369e-08, q=2.84 a priori):
     P=5.0 C | boxcar=   623 | plateau=   714 | tri_sym=  1708 | bochow=  1752 | exp_tail=  4020 yr
     P=6.0 C | boxcar=   367 | plateau=   422 | tri_sym=  1065 | bochow=  1081 | exp_tail=  2667 yr
 
-TABLE G1B — GREENLAND PISM-dEBM >50% TRANSIENT COLLAPSE (SLR>=4.0 m; Tc=2.480 C, k=3.749e-08, q=1.709):
-  Tpost=0.50 C (transient >= 4.0 m):
+TABLE G1A(ii) — GREENLAND YELMO-REMBO PEAK TRANSIENT LOSS >= 3.5 m (NOT COMMITMENT — REGROWING REGIME):
+  Tpost=0.50 C (PEAK TRANSIENT LOSS >= 3.5 m, regrowing):
+    P=2.0 C | boxcar= 19000 | plateau= 18619 | tri_sym= 23750 | bochow= 28904 | exp_tail= 29905 yr
+    P=2.5 C | boxcar=  7702 | plateau=  8229 | tri_sym= 12971 | bochow= 14137 | exp_tail= 15180 yr
+    P=3.0 C | boxcar=  4170 | plateau=  4593 | tri_sym=  8328 | bochow=  8719 | exp_tail=  9769 yr
+    P=4.0 C | boxcar=  1717 | plateau=  1939 | tri_sym=  4144 | bochow=  4219 | exp_tail=  5185 yr
+    P=5.0 C | boxcar=   889 | plateau=  1015 | tri_sym=  2380 | bochow=  2401 | exp_tail=  3207 yr
+    P=6.0 C | boxcar=   524 | plateau=   602 | tri_sym=  1498 | bochow=  1505 | exp_tail=  2154 yr
+  Tpost=1.00 C (PEAK TRANSIENT LOSS >= 3.5 m, regrowing):
+    P=2.0 C | boxcar= 18185 | plateau= 18138 | tri_sym= 23690 | bochow= 28902 | exp_tail= 30595 yr
+    P=2.5 C | boxcar=  7287 | plateau=  7846 | tri_sym= 12707 | bochow= 14031 | exp_tail= 15764 yr
+    P=3.0 C | boxcar=  3928 | plateau=  4344 | tri_sym=  8041 | bochow=  8533 | exp_tail= 10238 yr
+    P=4.0 C | boxcar=  1612 | plateau=  1823 | tri_sym=  3940 | bochow=  4047 | exp_tail=  5494 yr
+    P=5.0 C | boxcar=   833 | plateau=   952 | tri_sym=  2248 | bochow=  2280 | exp_tail=  3419 yr
+    P=6.0 C | boxcar=   491 | plateau=   564 | tri_sym=  1410 | bochow=  1422 | exp_tail=  2304 yr
+
+TABLE G1B — GREENLAND PISM-dEBM PEAK TRANSIENT LOSS >= 4.0 m (NOT COMMITMENT — 40/41 REGROW; Tc=2.480 C, k=3.749e-08, q=1.709):
+  Tpost=0.50 C (PEAK TRANSIENT LOSS >= 4.0 m, regrowing):
     P=3.0 C | boxcar= 13837 | plateau= 12347 | tri_sym= 14103 | bochow= 18721 | exp_tail= 19187 yr
     P=4.0 C | boxcar=  5419 | plateau=  5548 | tri_sym=  7499 | bochow=  8547 | exp_tail=  9066 yr
     P=5.0 C | boxcar=  3191 | plateau=  3400 | tri_sym=  5179 | bochow=  5574 | exp_tail=  6098 yr
     P=6.0 C | boxcar=  2171 | plateau=  2357 | tri_sym=  3881 | bochow=  4071 | exp_tail=  4604 yr
-  Tpost=1.50 C (transient >= 4.0 m):
+  Tpost=1.50 C (PEAK TRANSIENT LOSS >= 4.0 m, regrowing):
     P=3.0 C | boxcar= 13044 | plateau= 12069 | tri_sym= 14095 | bochow= 18721 | exp_tail= 19577 yr
     P=4.0 C | boxcar=  4975 | plateau=  5182 | tri_sym=  7323 | bochow=  8497 | exp_tail=  9428 yr
     P=5.0 C | boxcar=  2900 | plateau=  3121 | tri_sym=  4940 | bochow=  5442 | exp_tail=  6396 yr
     P=6.0 C | boxcar=  1963 | plateau=  2146 | tri_sym=  3645 | bochow=  3905 | exp_tail=  4849 yr
-  Tpost=2.00 C (transient >= 4.0 m):
+  Tpost=2.00 C (PEAK TRANSIENT LOSS >= 4.0 m, regrowing):
     P=3.0 C | boxcar= 11964 | plateau= 11394 | tri_sym= 13939 | bochow= 18710 | exp_tail= 20247 yr
     P=4.0 C | boxcar=  4458 | plateau=  4698 | tri_sym=  6900 | bochow=  8259 | exp_tail=  9960 yr
     P=5.0 C | boxcar=  2581 | plateau=  2797 | tri_sym=  4554 | bochow=  5145 | exp_tail=  6797 yr
     P=6.0 C | boxcar=  1741 | plateau=  1913 | tri_sym=  3320 | bochow=  3628 | exp_tail=  5158 yr
 
-TABLE W1 — WEST ANTARCTICA IRREVERSIBLE ENVELOPES (ALL Tpost >= 0 C IRREVERSIBLE, T_regrow <= -1.0 C):
+TABLE W1 — WEST ANTARCTICA UNTESTED REDUCED-ORDER EXTRAPOLATIONS (1D, gamma = t_blow/t50 = 1.0):
+  (NO 3D WAIS overshoot run tests these values; timescale equates constant-forcing t50 with normal-form blow-up time.)
+  (Mathiot et al. 2026 ran only a single 55-yr perturbation, which does NOT confirm the 19-49 yr values below.)
 
-  Fast/Coulomb (PISM q=0.25 / CISM2 / Elmer, Tc=1.0 C) [k=4.390e-05]:
+  Fast/Coulomb (PISM ppq=0.25, Tc=1.0 C) [k=4.390e-05]:
     Tpost=0.0 C:
       P=1.5 C | boxcar=  345 | plateau=  334 | tri_sym=  407 | exp_tail=  501 yr
       P=2.0 C | boxcar=  178 | plateau=  185 | tri_sym=  262 | exp_tail=  297 yr
@@ -190,7 +244,7 @@ TABLE W1 — WEST ANTARCTICA IRREVERSIBLE ENVELOPES (ALL Tpost >= 0 C IRREVERSIB
       P=4.0 C | boxcar=   42 | plateau=   47 | tri_sym=   88 | exp_tail=  107 yr
       P=6.0 C | boxcar=   20 | plateau=   23 | tri_sym=   47 | exp_tail=   49 yr
 
-  Fast/Coulomb (PISM q=0.25 / CISM2 / Elmer, Tc=1.5 C) [k=1.269e-04]:
+  Fast/Coulomb (PISM ppq=0.25, Tc=1.5 C) [k=1.269e-04]:
     Tpost=0.0 C:
       P=2.0 C | boxcar=  226 | plateau=  208 | tri_sym=  243 | exp_tail=  303 yr
       P=2.5 C | boxcar=  122 | plateau=  123 | tri_sym=  161 | exp_tail=  182 yr
@@ -204,7 +258,7 @@ TABLE W1 — WEST ANTARCTICA IRREVERSIBLE ENVELOPES (ALL Tpost >= 0 C IRREVERSIB
       P=4.0 C | boxcar=   42 | plateau=   46 | tri_sym=   77 | exp_tail=   83 yr
       P=6.0 C | boxcar=   19 | plateau=   21 | tri_sym=   41 | exp_tail=   42 yr
 
-  Intermediate (PISM q=0.50, Tc=1.0 C) [k=3.281e-06]:
+  Intermediate (PISM ppq=0.50, Tc=1.0 C) [k=3.281e-06]:
     Tpost=0.0 C:
       P=1.5 C | boxcar= 1262 | plateau= 1221 | tri_sym= 1490 | exp_tail= 1887 yr
       P=2.0 C | boxcar=  651 | plateau=  678 | tri_sym=  958 | exp_tail= 1131 yr
@@ -220,7 +274,7 @@ TABLE W1 — WEST ANTARCTICA IRREVERSIBLE ENVELOPES (ALL Tpost >= 0 C IRREVERSIB
       P=4.0 C | boxcar=  155 | plateau=  172 | tri_sym=  324 | exp_tail=  447 yr
       P=6.0 C | boxcar=   74 | plateau=   83 | tri_sym=  170 | exp_tail=  248 yr
 
-  Slow/Weertman (PISM q=0.75, Tc=1.0 C) [k=9.708e-08]:
+  Slow/Weertman (PISM ppq=0.75, Tc=1.0 C) [k=9.708e-08]:
     Tpost=0.0 C:
       P=1.5 C | boxcar= 7335 | plateau= 7100 | tri_sym= 8663 | exp_tail=11079 yr
       P=2.0 C | boxcar= 3784 | plateau= 3939 | tri_sym= 5567 | exp_tail= 6658 yr
@@ -236,13 +290,28 @@ TABLE W1 — WEST ANTARCTICA IRREVERSIBLE ENVELOPES (ALL Tpost >= 0 C IRREVERSIB
       P=4.0 C | boxcar=  900 | plateau= 1001 | tri_sym= 1881 | exp_tail= 2714 yr
       P=6.0 C | boxcar=  428 | plateau=  482 | tri_sym=  991 | exp_tail= 1589 yr
 
-TABLE W2 — WAIS FAST/COULOMB (Tc=1.5 C, Tpost=0.5 C) WITH 2D MODE-2 CDW CAVITY INTRUSION (tau_oc=40 yr):
+TABLE W2 — WAIS FAST/COULOMB UNTESTED 2D COUPLED OCEAN + MODE-2 CDW EXTRAPOLATIONS (Tc=1.5 C, Tpost=0.5 C, tau_oc=40 yr, gamma=1.0):
     P=2.0 C | 1D boxcar= 218 yr | 2D smooth(40yr)= 260 yr | Mode-2 +1.5C=  88 yr (-66% vs 2D) | Mode-2 +4.0C=  43 yr (-83% vs 2D)
     P=2.5 C | 1D boxcar= 116 yr | 2D smooth(40yr)= 155 yr | Mode-2 +1.5C=  73 yr (-53% vs 2D) | Mode-2 +4.0C=  39 yr (-75% vs 2D)
     P=3.0 C | 1D boxcar=  76 yr | 2D smooth(40yr)= 112 yr | Mode-2 +1.5C=  62 yr (-45% vs 2D) | Mode-2 +4.0C=  36 yr (-68% vs 2D)
     P=4.0 C | 1D boxcar=  42 yr | 2D smooth(40yr)=  73 yr | Mode-2 +1.5C=  48 yr (-34% vs 2D) | Mode-2 +4.0C=  31 yr (-58% vs 2D)
     P=6.0 C | 1D boxcar=  19 yr | 2D smooth(40yr)=  43 yr | Mode-2 +1.5C=  33 yr (-23% vs 2D) | Mode-2 +4.0C=  24 yr (-44% vs 2D)
 
+TABLE W3 — WAIS TIMESCALE-MAPPING SENSITIVITY SWEEP (gamma = t_blow(2K) / t50, ppq=0.25, Tpost=0.5 C):
+  (Scale-free 1D shapes [boxcar/plateau/tri_sym] scale strictly linearly with gamma; exp_tail uses a fixed 50-yr warming ramp.)
+  gamma=0.50 (t_blow=150.5 yr) [1D P=6.0 C, Tc=1.0-1.5: boxcar..tri_sym=10-23 yr; 50-yr-ramp exp_tail tips during ramp (<42 yr)]:
+    P=2.0 C (Tc=1.5): 1D_box= 109 | 2D_smooth= 161 | Mode-2 +1.5C=  59 | Mode-2 +4.0C=  30 yr
+    P=3.0 C (Tc=1.5): 1D_box=  38 | 2D_smooth=  74 | Mode-2 +1.5C=  43 | Mode-2 +4.0C=  25 yr
+    P=6.0 C (Tc=1.5): 1D_box=  10 | 2D_smooth=  30 | Mode-2 +1.5C=  23 | Mode-2 +4.0C=  17 yr
+  gamma=1.00 (t_blow=t50=301 yr) [1D P=6.0 C, Tc=1.0-1.5: boxcar..tri_sym=19-47 yr; incl. exp_tail=19-49 yr]:
+    P=2.0 C (Tc=1.5): 1D_box= 218 | 2D_smooth= 260 | Mode-2 +1.5C=  88 | Mode-2 +4.0C=  43 yr
+    P=3.0 C (Tc=1.5): 1D_box=  76 | 2D_smooth= 112 | Mode-2 +1.5C=  62 | Mode-2 +4.0C=  36 yr
+    P=6.0 C (Tc=1.5): 1D_box=  19 | 2D_smooth=  43 | Mode-2 +1.5C=  33 | Mode-2 +4.0C=  24 yr
+  gamma=2.66 (t_blow=t90=801 yr) [1D P=6.0 C, Tc=1.0-1.5: boxcar..tri_sym=51-124 yr; incl. exp_tail=51-173 yr]:
+    P=2.0 C (Tc=1.5): 1D_box= 581 | 2D_smooth= 609 | Mode-2 +1.5C= 178 | Mode-2 +4.0C=  80 yr
+    P=3.0 C (Tc=1.5): 1D_box= 203 | 2D_smooth= 234 | Mode-2 +1.5C= 119 | Mode-2 +4.0C=  65 yr
+    P=6.0 C (Tc=1.5): 1D_box=  51 | 2D_smooth=  80 | Mode-2 +1.5C=  60 | Mode-2 +4.0C=  42 yr
+
 ==========================================================================================
-ALL ASSERTIONS PASSED IN 82.00 s (EXIT 0)
+ALL ASSERTIONS PASSED IN 89.34 s (EXIT 0)
 ==========================================================================================

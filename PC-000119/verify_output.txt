@@ -1,9 +1,10 @@
-========================================================================================
+==============================================================================================
 PILLAR I: 2D (ln Omega_m, ln sigma_8) RECONSTRUCTION, VALIDATION & LEVERAGE
-========================================================================================
+==============================================================================================
 Probe                             Gate asym     rho  alpha*  0.5-a*   Sig*   sig*   FoM_LN  FoM_pub  LN/pub
 CMB_SPA (fix mnu, Omori+26)       PASS 1.00  +0.623  -0.207  +0.707  0.809 0.0043    35101       --      --
 P-ACT (fix mnu, Louis+25)         PASS 1.00  +0.632  -0.208  +0.708  0.808 0.0046    30725       --      --
+Planck PR3+L (fix mnu, 1807.062)  PASS 1.00  +0.324  -0.103  +0.603  0.807 0.0056    24118       --      --
 Planck PR4 HiLLiPoP (Tristram24)  PASS 1.00  +0.544  -0.194  +0.694  0.802 0.0054    26181       --      --
 DES Y6 Comb. CMB (free mnu)       PASS 2.00  -0.422  +0.188  +0.312  0.817 0.0097    11050     8994   1.229
 DESI DR1 FS+BAO+BBN (2411.12022)  PASS 1.00  -0.104  +0.131  +0.369  0.841 0.0338     3107       --      --
@@ -16,9 +17,9 @@ DES Y6 3x2pt lin (2601.14559)     PASS 1.22  -0.955  +0.581  -0.081  0.798 0.011
 DES Y6 3x2pt NL (2601.14559)      PASS 1.19  -0.958  +0.589  -0.089  0.796 0.0099     4422     4455   0.993
 DES Y6 All Probes (Tab I)         PASS 1.18  -0.862  +0.581  -0.081  0.800 0.0103     8386     8373   1.002
 DES Y6 CS NLA (2602.10065)        PASS 1.26  -0.974  +0.574  -0.074  0.809 0.0129     1960     2080   0.943
-DES Y6 CS NLA fix-mnu             PASS 1.28  -0.972  +0.567  -0.067  0.810 0.0127     1950       --      --
+DES Y6 CS NLA fix-mnu (Tab 6)     PASS 1.28  -0.972  +0.567  -0.067  0.810 0.0127     2148     2291   0.937
 DES Y6 CS TATT (2602.10065)       PASS 1.31  -0.963  +0.562  -0.062  0.793 0.0160     1491     1532   0.973
-DES Y6 CS TATT fix-mnu            PASS 1.43  -0.969  +0.590  -0.090  0.796 0.0147     1585       --      --
+DES Y6 CS TATT fix-mnu (Tab 6)    PASS 1.43  -0.969  +0.590  -0.090  0.796 0.0147     1792     1628   1.101
 DECADE NGC (2509.03582)           PASS 1.52  -0.942  +0.601  -0.101  0.790 0.0262      892      861   1.036
 DECADE SGC (2509.03582)           FLAG 1.77  -0.990  +0.668  -0.168  0.861 0.0192      623      447   1.394
 DECam 13k (2509.03582)            PASS 1.57  -0.965  +0.623  -0.123  0.797 0.0153     2159     1872   1.153
@@ -39,112 +40,173 @@ eROSITA eRASS1 (2402.08458)       PASS 2.00  -0.893  +0.393  +0.107  0.868 0.008
   SPT Clusters+WL (2401.02075)   : FoM_LN=   1924, FoM_MC=   1930, ratio=1.0029
 
 --- Out-of-Sample Conditional Predictions & Derived-S8 Propagation Checks ---
-  Derived CMB_SPA+kGPA+DESI DR2 S8: 0.8136 +- 0.0067 (rho=0.15; [0.0062, 0.0071] for rho in [0, 0.30]; 2411.12022 DESI+CMB rho=+0.131)
+  Derived CMB_SPA+kGPA+DESI DR2 S8: 0.8136 +- 0.0067 (rho=0.15; [0.0062, 0.0071] for rho in [0, 0.30])
   CMB_SPA | Om=0.3014+-0.0034: pred s8=0.8101+-0.0047, S8=0.8120+-0.0078 | pub kGMV: s8=0.8102+-0.0045; kGPA: s8=0.8117+-0.0042
   unWISE x ACT+PR4 + BAO:      pred S8=0.819+-0.014 | pub: S8=0.819+-0.014
   DECam 13k + Ext:             pred S8=0.795+-0.015 | pub: S8=0.791+-0.016
   DES Y6 3x2pt + Comb CMB:     pred Om=0.3136+-0.0074, s8=0.7962+-0.0098, S8=0.8141+-0.0079, Z_2D=2.13s (Om_int=0.2828+-0.0131)
 
 --- Ridge Intersections & Conditional Growth Tension vs CMB_SPA (Om=0.3157, alpha*=-0.207) ---
-LSS Probe (Quality-Gated)          Om_int +- sig s8_int   Z_1D   Z_2D  Z@0.298  Z@0.316    dGrw  levCMB  levLSS
-DES Y6 3x2pt lin (2601.14559)   0.2947+-0.0056  0.806  +2.70   2.26    +0.51    +3.65 +0.0075 +0.0420 +0.0091
-DES Y6 3x2pt NL (2601.14559)    0.2936+-0.0050  0.806  +2.89   2.42    +0.77    +4.25 +0.0104 +0.0420 +0.0078
-DES Y6 All Probes (Tab I)       0.2959+-0.0052  0.807  +2.57   2.24    +0.32    +3.68 +0.0044 +0.0420 +0.0059
-DES Y6 CS NLA (2602.10065)      0.2997+-0.0064  0.809  +1.85   1.34    -0.35    +2.42 -0.0058 +0.0420 +0.0081
-DES Y6 CS NLA fix-mnu           0.3005+-0.0064  0.810  +1.66   1.17    -0.47    +2.31 -0.0078 +0.0420 +0.0045
-DES Y6 CS TATT (2602.10065)     0.2919+-0.0079  0.805  +2.29   1.83    +0.69    +2.88 +0.0145 +0.0420 +0.0047
-DES Y6 CS TATT fix-mnu          0.2937+-0.0071  0.806  +2.05   1.78    +0.53    +2.99 +0.0103 +0.0420 +0.0022
-DECADE NGC (2509.03582)         0.2910+-0.0121  0.804  +1.24   1.49    +0.53    +1.96 +0.0179 +0.0420 -0.0106
-DECam 13k (2509.03582)          0.2945+-0.0071  0.806  +1.24   2.12    +0.43    +2.91 +0.0085 +0.0420 -0.0156
-KiDS-L+DESI+P+ (2503.19442)     0.3051+-0.0069  0.812  +1.10   0.61    -1.12    +1.50 -0.0203 +0.0420 +0.0042
-unWISE x ACT+PR4 (2309.05659)   0.3060+-0.0089  0.813  +1.39   1.41    -0.96    +1.07 -0.0169 +0.0420 +0.0085
-SPT Clusters+WL (2401.02075)    0.2991+-0.0140  0.809  +1.27   0.81    -0.12    +1.15 -0.0023 +0.0420 +0.0109
-eROSITA eRASS1 (2402.08458)     0.3374+-0.0065  0.829  -1.58   2.81    -6.54    -3.46 -0.0755 +0.0420 +0.0027
-  eROSITA eRASS1 vs Planck PR4:   Om_int=0.3434+-0.0072, Z_2D=3.66s, Z@0.298=-6.86s
+LSS Probe (Quality-Gated)           Om_int +- sig s8_int   Z_1D   Z_2D  Z@0.298  Z@0.316    dGrw  levCMB  levLSS
+DES Y6 3x2pt lin (2601.14559)    0.2947+-0.0056  0.806  +2.70   2.26    +0.51    +3.65 +0.0075 +0.0420 +0.0091
+DES Y6 3x2pt NL (2601.14559)     0.2936+-0.0050  0.806  +2.89   2.42    +0.77    +4.25 +0.0104 +0.0420 +0.0078
+DES Y6 All Probes (Tab I)        0.2959+-0.0052  0.807  +2.57   2.24    +0.32    +3.68 +0.0044 +0.0420 +0.0059
+DES Y6 CS NLA (2602.10065)       0.2997+-0.0064  0.809  +1.85   1.34    -0.35    +2.42 -0.0058 +0.0420 +0.0081
+DES Y6 CS NLA fix-mnu (Tab 6)    0.3005+-0.0064  0.810  +1.66   1.17    -0.47    +2.31 -0.0078 +0.0420 +0.0045
+DES Y6 CS TATT (2602.10065)      0.2919+-0.0079  0.805  +2.29   1.83    +0.69    +2.88 +0.0145 +0.0420 +0.0047
+DES Y6 CS TATT fix-mnu (Tab 6)   0.2937+-0.0071  0.806  +2.05   1.78    +0.53    +2.99 +0.0103 +0.0420 +0.0022
+DECADE NGC (2509.03582)          0.2910+-0.0121  0.804  +1.24   1.49    +0.53    +1.96 +0.0179 +0.0420 -0.0106
+DECam 13k (2509.03582)           0.2945+-0.0071  0.806  +1.24   2.12    +0.43    +2.91 +0.0085 +0.0420 -0.0156
+KiDS-L+DESI+P+ (2503.19442)      0.3051+-0.0069  0.812  +1.10   0.61    -1.12    +1.50 -0.0203 +0.0420 +0.0042
+unWISE x ACT+PR4 (2309.05659)    0.3060+-0.0089  0.813  +1.39   1.41    -0.96    +1.07 -0.0169 +0.0420 +0.0085
+SPT Clusters+WL (2401.02075)     0.2991+-0.0140  0.809  +1.27   0.81    -0.12    +1.15 -0.0023 +0.0420 +0.0109
+eROSITA eRASS1 (2402.08458)      0.3374+-0.0065  0.829  -1.58   2.81    -6.54    -3.46 -0.0755 +0.0420 +0.0027
+  eROSITA eRASS1 vs Planck PR4:    Om_int=0.3434+-0.0072, Z_2D=3.66s, Z@0.298=-6.86s
 
 --- Clean 2D Zero-Overlap WL Combinations (DES Y6 + DECADE NGC; 0 deg^2 overlap) ---
-  DES Y6 CS NLA fix-mnu        +NGC: int chi2=1.28/2 (p=0.53) | vs CMB_SPA: Om_int=0.2987+-0.0058, Z_2D=1.48s, Z@0.298=-0.21s, Z@0.316=+2.86s
-  DES Y6 CS TATT fix-mnu       +NGC: int chi2=0.47/2 (p=0.79) | vs CMB_SPA: Om_int=0.2930+-0.0062, Z_2D=2.08s, Z@0.298=+0.71s, Z@0.316=+3.50s
-  DES Y6 3x2pt lin (2601.14559)+NGC: int chi2=1.69/2 (p=0.43) | vs CMB_SPA: Om_int=0.2941+-0.0052, Z_2D=2.24s, Z@0.298=+0.65s, Z@0.316=+4.04s
+  DES Y6 CS NLA fix-mnu (Tab 6)  +NGC: int chi2=1.28/2 (p=0.53) | vs CMB_SPA: Om_int=0.2987+-0.0058, Z_2D=1.48s, Z@0.298=-0.21s, Z@0.316=+2.86s
+  DES Y6 CS TATT fix-mnu (Tab 6) +NGC: int chi2=0.47/2 (p=0.79) | vs CMB_SPA: Om_int=0.2930+-0.0062, Z_2D=2.08s, Z@0.298=+0.71s, Z@0.316=+3.50s
+  DES Y6 3x2pt lin (2601.14559)  +NGC: int chi2=1.69/2 (p=0.43) | vs CMB_SPA: Om_int=0.2941+-0.0052, Z_2D=2.24s, Z@0.298=+0.65s, Z@0.316=+4.04s
 
-========================================================================================
-PILLAR II: PHYSICALLY DERIVED STAGE-III WL COVARIANCE, PD ENVELOPE & AUDIT
-========================================================================================
-Derived 5x5 Physical Cross-Survey Correlation Matrix R_phys (min eig = 0.7010):
+==============================================================================================
+PILLAR II: STAGE-III WL COMPILATION, IA/mnu MODELLING AUDIT, CORRELATION ENVELOPE & CMB TENSIONS
+==============================================================================================
+Single-survey marginal variance drops (NOT cross-survey correlations):
+  DES Y6 Sec. VI.3 NLA  (m, z, IA): 12.9%, 36.0%, 24.9%
+  DES Y6 Sec. VI.3 TATT (m, z, IA): 11.4%, 32.2%, 41.5%
+  DECADE IV Tab. 4 NGC TATT (IA):   49.3% (fixing m or dz leaves sigma(S8) ~unchanged)
+
+Assumed Structured 5x5 Correlation Model R_model (min eig = 0.7010, off-diag in [0.149, 0.275]):
   DES Y6      : 1.000 0.212 0.199 0.231 0.173
   DECADE NGC  : 0.212 1.000 0.268 0.225 0.195
-  DECADE SGC  : 0.199 0.268 1.000 0.155 0.149
-  KiDS-Legacy : 0.231 0.225 0.155 1.000 0.275
+  DECADE SGC  : 0.199 0.268 1.000 0.154 0.149
+  KiDS-Legacy : 0.231 0.225 0.154 1.000 0.275
   HSC Y3      : 0.173 0.195 0.149 0.275 1.000
 
-Configuration                           Cov       S8 +- sig   Q/4      p   I2% tau95(1s)  vsSPA  vsPR4 vsSPAD2 vsUnl01 vsUnl06
-A. CS Fiducial (DES Y6 NLA)          R_phys 0.8030+-0.0114  1.27  0.867   0.0    0.0190  +2.02  +0.89   +0.80   +0.89   -0.32
-B. CS Fiducial (DES Y6 TATT)         R_phys 0.7986+-0.0122  2.76  0.599   0.0    0.0252  +2.21  +1.10   +1.08   +1.08   -0.14
-C. CS Fixed-mnu Harmonized             Diag 0.8057+-0.0088  0.71  0.950   0.0    0.0183  +2.06  +0.81   +0.72   +0.82   -0.45
-C. CS Fixed-mnu Harmonized           Sky0.5 0.8055+-0.0095  0.77  0.943   0.0    0.0183  +2.02  +0.80   +0.70   +0.81   -0.44
-C. CS Fixed-mnu Harmonized           R_phys 0.8053+-0.0112  1.00  0.909   0.0    0.0180  +1.91  +0.77   +0.64   +0.79   -0.42
-D. CS Free-Baryons (DES AGN)         R_phys 0.8074+-0.0125  0.92  0.922   0.0    0.0192  +1.70  +0.62   +0.44   +0.67   -0.49
-E. DES Y6 3x2pt + 4 CS surveys         Diag 0.7988+-0.0082  1.90  0.753   0.0    0.0210  +2.55  +1.24   +1.40   +1.17   -0.16
-E. DES Y6 3x2pt + 4 CS surveys       Sky0.5 0.7978+-0.0089  1.98  0.739   0.0    0.0212  +2.55  +1.28   +1.42   +1.21   -0.12
-E. DES Y6 3x2pt + 4 CS surveys       R_phys 0.7962+-0.0103  2.42  0.659   0.0    0.0218  +2.52  +1.31   +1.42   +1.25   -0.05
-F. Unified DESI Photo-z (Fisher26)   R_phys 0.8066+-0.0117  1.10  0.894   0.0    0.0182  +1.79  +0.68   +0.51   +0.71   -0.47
+Configuration                                Cov       S8 +- sig    Q/df      p   I2%   tau95    SPA   DCMB   PR3L    PR4  SPAD2  Unl01  Unl06
+A1. 5-surv CS (DES fid NLA, var mnu)       R_mod 0.8030+-0.0114 1.27/4  0.867   0.0  0.0190  +2.02  +1.95  +1.68  +0.89  +0.80  +0.89  -0.32
+A2. 5-surv CS (DES fid TATT, var mnu)      R_mod 0.7986+-0.0122 2.76/4  0.599   0.0  0.0252  +2.21  +2.14  +1.87  +1.10  +1.08  +1.08  -0.14
+C1. 5-surv CS (DES fix-mnu NLA, mixed)      Diag 0.8057+-0.0088 0.71/4  0.950   0.0  0.0183  +2.06  +1.99  +1.68  +0.81  +0.72  +0.82  -0.45
+C1. 5-surv CS (DES fix-mnu NLA, mixed)       Sky 0.8055+-0.0094 0.76/4  0.944   0.0  0.0183  +2.02  +1.95  +1.65  +0.80  +0.70  +0.81  -0.44
+C1. 5-surv CS (DES fix-mnu NLA, mixed)     R_mod 0.8053+-0.0112 1.00/4  0.909   0.0  0.0180  +1.91  +1.83  +1.56  +0.77  +0.64  +0.79  -0.42
+C1. 5-surv CS (DES fix-mnu NLA, mixed)    R_hiIA 0.8051+-0.0115 1.20/4  0.878   0.0  0.0179  +1.89  +1.82  +1.55  +0.77  +0.64  +0.79  -0.41
+C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)     Diag 0.8018+-0.0094 1.47/4  0.832   0.0  0.0215  +2.26  +2.19  +1.88  +1.02  +1.02  +1.00  -0.28
+C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)      Sky 0.8013+-0.0101 1.55/4  0.818   0.0  0.0218  +2.23  +2.16  +1.86  +1.02  +1.01  +1.00  -0.26
+C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)    R_mod 0.8008+-0.0122 1.98/4  0.740   0.0  0.0223  +2.09  +2.02  +1.75  +0.98  +0.92  +0.98  -0.23
+C2. 5-surv CS (DES fix-mnu TATT, 4/5 T)   R_hiIA 0.8003+-0.0126 2.22/4  0.695   0.0  0.0223  +2.08  +2.01  +1.75  +0.99  +0.93  +0.98  -0.21
+D1. 5-surv CS (DES free-AGN NLA)           R_mod 0.8074+-0.0125 0.92/4  0.922   0.0  0.0192  +1.70  +1.62  +1.36  +0.62  +0.44  +0.67  -0.49
+D2. 5-surv CS (DES free-AGN TATT)          R_mod 0.8040+-0.0130 1.43/4  0.839   0.0  0.0214  +1.85  +1.78  +1.53  +0.79  +0.66  +0.81  -0.35
+E1. DES Y6 3x2pt (TATT) + 4 CS              Diag 0.7988+-0.0082 1.90/4  0.753   0.0  0.0210  +2.55  +2.49  +2.16  +1.24  +1.40  +1.17  -0.16
+E1. DES Y6 3x2pt (TATT) + 4 CS               Sky 0.7980+-0.0088 1.97/4  0.742   0.0  0.0212  +2.55  +2.49  +2.17  +1.27  +1.42  +1.20  -0.13
+E1. DES Y6 3x2pt (TATT) + 4 CS             R_mod 0.7962+-0.0103 2.42/4  0.659   0.0  0.0218  +2.52  +2.46  +2.16  +1.31  +1.42  +1.25  -0.05
+E1. DES Y6 3x2pt (TATT) + 4 CS            R_hiIA 0.7954+-0.0105 2.65/4  0.617   0.0  0.0218  +2.54  +2.48  +2.19  +1.35  +1.46  +1.27  -0.02
+E2. DES Y6 3x2pt (NLA) + 4 CS              R_mod 0.7986+-0.0103 1.85/4  0.763   0.0  0.0198  +2.37  +2.31  +2.01  +1.17  +1.22  +1.13  -0.15
+F1. Unified DESI pz (DES fix-mnu NLA)      R_mod 0.8066+-0.0117 1.10/4  0.894   0.0  0.0182  +1.79  +1.71  +1.45  +0.68  +0.51  +0.71  -0.47
+F2. Unified DESI pz (DES fix-mnu TATT)     R_mod 0.8022+-0.0129 2.26/4  0.687   0.0  0.0233  +1.96  +1.88  +1.63  +0.88  +0.79  +0.89  -0.28
+T4a. All-TATT 4-surv (DES fix-mnu)          Diag 0.7976+-0.0110 0.94/3  0.817   0.0  0.0252  +2.37  +2.31  +2.02  +1.20  +1.24  +1.16  -0.11
+T4a. All-TATT 4-surv (DES fix-mnu)           Sky 0.7975+-0.0112 0.94/3  0.816   0.0  0.0252  +2.36  +2.29  +2.01  +1.20  +1.23  +1.15  -0.10
+T4a. All-TATT 4-surv (DES fix-mnu)         R_mod 0.7964+-0.0132 1.20/3  0.753   0.0  0.0255  +2.25  +2.18  +1.92  +1.18  +1.16  +1.15  -0.05
+T4a. All-TATT 4-surv (DES fix-mnu)        R_hiIA 0.7955+-0.0137 1.39/3  0.707   0.0  0.0254  +2.25  +2.18  +1.93  +1.20  +1.19  +1.17  -0.02
+T4b. All-TATT 4-surv (DES var-mnu)         R_mod 0.7935+-0.0132 1.72/3  0.633   0.0  0.0280  +2.40  +2.34  +2.08  +1.33  +1.36  +1.28  +0.06
+T3.  All-TATT+var-mnu 3-surv (0-ovlp)      R_mod 0.7874+-0.0157 1.20/2  0.549   0.0  0.0364  +2.49  +2.43  +2.19  +1.50  +1.54  +1.45  +0.28
+N2.  Fix-mnu NLA-fam 2-surv (DES+KiDS)     R_mod 0.8064+-0.0122 0.25/1  0.619   0.0  0.0281  +1.77  +1.69  +1.43  +0.68  +0.52  +0.72  -0.45
+N3c. NLA-fam 3-surv (+NGC clean NLA)       R_mod 0.8077+-0.0120 0.57/2  0.754   0.0  0.0239  +1.71  +1.63  +1.38  +0.61  +0.43  +0.66  -0.51
 
---- Adversarial Positive-Definite Correlation Envelope (5,026 valid PD matrices, rho_ij <= 0.55) ---
-  C. CS Fixed-mnu Harmonized     : S8 in [0.8012, 0.8077], sig in [0.0094, 0.0132], Q in [0.70, 1.69], p in [0.793, 0.951], Z_SPA in [1.68, 2.10], Z_SPAD2 in [0.42, 0.91]
-  E. DES Y6 3x2pt + 4 CS surveys : S8 in [0.7897, 0.7980], sig in [0.0088, 0.0118], Q in [1.66, 4.00], p in [0.406, 0.799], Z_SPA in [2.41, 2.87], Z_SPAD2 in [1.29, 1.89]
-  6-Survey (+UNIONS-3500 Harmonic (2605.13543)): S8=0.8047+-0.0112, Q=2.53/5 (p=0.773, I2=0.0%)
-  6-Survey (+UNIONS-3500 Config   (2605.13547)): S8=0.8051+-0.0112, Q=1.13/5 (p=0.951, I2=0.0%)
+--- Full Positive-Definite Correlation Envelope (5,029 valid PD matrices: Diag to rho_ij <= 0.55) ---
+  C1. 5-surv CS (DES fix-mnu NLA, mixed)  :
+    S8 in [0.8012, 0.8077], sig in [0.0088, 0.0132], Q in [0.70, 1.69], p in [0.793, 0.951]
+    Z_SPA in [1.68, 2.10]s, Z_DESCMB in [1.60, 2.03]s, Z_PR3TT in [1.30, 1.64]s, Z_PR3L in [1.35, 1.75]s
+    Z_PR4 in [0.60, 0.97]s, Z_SPAD2 in [0.42, 0.91]s, Z_Unl01 in [0.65, 0.96]s, Z_w0waSN5 in [1.78, 2.33]s
+  C2. 5-surv CS (DES fix-mnu TATT, 4/5 T) :
+    S8 in [0.7957, 0.8036], sig in [0.0094, 0.0147], Q in [1.40, 3.36], p in [0.499, 0.844]
+    Z_SPA in [1.83, 2.33]s, Z_DESCMB in [1.75, 2.27]s, Z_PR3TT in [1.45, 1.87]s, Z_PR3L in [1.51, 2.00]s
+    Z_PR4 in [0.79, 1.22]s, Z_SPAD2 in [0.66, 1.24]s, Z_Unl01 in [0.82, 1.19]s, Z_w0waSN5 in [1.93, 2.55]s
+  E1. DES Y6 3x2pt (TATT) + 4 CS          :
+    S8 in [0.7897, 0.7988], sig in [0.0082, 0.0118], Q in [1.66, 4.00], p in [0.406, 0.799]
+    Z_SPA in [2.41, 2.87]s, Z_DESCMB in [2.35, 2.81]s, Z_PR3TT in [1.90, 2.30]s, Z_PR3L in [2.06, 2.51]s
+    Z_PR4 in [1.23, 1.66]s, Z_SPAD2 in [1.29, 1.89]s, Z_Unl01 in [1.17, 1.54]s, Z_w0waSN5 in [2.67, 3.24]s
+  T4a. All-TATT 4-surv (DES fix-mnu)      :
+    S8 in [0.7902, 0.7985], sig in [0.0110, 0.0155], Q in [0.90, 2.51], p in [0.473, 0.826]
+    Z_SPA in [2.01, 2.58]s, Z_DESCMB in [1.94, 2.52]s, Z_PR3TT in [1.63, 2.11]s, Z_PR3L in [1.70, 2.26]s
+    Z_PR4 in [1.01, 1.50]s, Z_SPAD2 in [0.93, 1.58]s, Z_Unl01 in [1.01, 1.42]s, Z_w0waSN5 in [2.11, 2.81]s
 
---- Audit of Pantos & Perivolaropoulos (2026) 2602.12238 ---
-  5-row naive DES IVW reproduced: S8=0.7863+-0.0067 (pub: 0.7865+-0.0066), Z=3.50s (pub: 3.4s)
-  DES Y6 vs KiDS-Legacy: raw 3x2pt=1.11s (p=0.267), fix-mnu CS=0.44s (p=0.661), free-AGN CS=0.24s (p=0.814)
+--- 6-Survey Check (+UNIONS-3500, A_eff=2894 deg^2, HECTOMAP overlap 43.1 deg^2) ---
+  6-Surv (C1 NLA + UNIONS Harmonic (2605.13543)): S8=0.8047+-0.0112, Q=2.53/5 (p=0.773, I2=0.0%)
+  6-Surv (C1 NLA + UNIONS Config   (2605.13547)): S8=0.8051+-0.0112, Q=1.13/5 (p=0.951, I2=0.0%)
+  6-Surv (C2 TATT + UNIONS Harmonic (2605.13543)): S8=0.8003+-0.0122, Q=3.65/5 (p=0.601, I2=0.0%)
+  6-Surv (C2 TATT + UNIONS Config   (2605.13547)): S8=0.8006+-0.0122, Q=2.15/5 (p=0.828, I2=0.0%)
 
-========================================================================================
-PILLAR II-B: SHARP LCDM vs w0waCDM CROSS-DIAGNOSTIC (FULL R_phys WL COVARIANCE)
-========================================================================================
-Background Model + Data                         Om       S8 +- sig  vs CS(fix)  vs 3x2+4CS  vs CS(AGN)
-LCDM: CMB_SPA+kGPA+DESI DR2 (Omori+26)      0.3014 0.8136+-0.0067      +0.64s      +1.42s      +0.44s
-LCDM: DESI+CMB-nl (2411.12022 Tab II)       0.3045 0.8150+-0.0120      +0.59s      +1.19s      +0.44s
-LCDM: DESI+CMB (2411.12022 Tab II)          0.3056 0.8196+-0.0090      +1.00s      +1.71s      +0.79s
-w0waCDM: DESI+CMB+Pantheon+ (2411.12022)    0.3061 0.8309+-0.0091      +1.77s      +2.53s      +1.52s
-w0waCDM: DESI+CMB+DES-SN5YR (2411.12022)    0.3142 0.8353+-0.0092      +2.07s      +2.83s      +1.80s
-w0waCDM: DESI+CMB+Union3 (2411.12022)       0.3156 0.8360+-0.0097      +2.07s      +2.81s      +1.81s
+--- Comparison with Pantos & Perivolaropoulos (2026) 2602.12238 ---
+  Illustrative 5-row uncorrelated DES average reproduced: S8=0.7863+-0.0067 (pub: 0.7865+-0.0066), Z=3.50s (pub: 3.4s)
+  DES Y6 vs KiDS-Legacy (0.813+-0.018) pairwise differences:
+    3x2pt (0.789+-0.012):        1.11s (p=0.267)
+    CS fid TATT (0.783+-0.017):  1.21s (p=0.226)
+    CS fix TATT (0.789+-0.017):  0.97s (p=0.332)
+    CS fix NLA  (0.803+-0.014):  0.44s (p=0.661)
+    CS free-AGN TATT (0.793):    0.73s (p=0.463)
+    CS free-AGN NLA  (0.807):    0.24s (p=0.814)
 
-========================================================================================
+==============================================================================================
+PILLAR II-B: LCDM vs w0waCDM CROSS-DIAGNOSTIC (NLA, TATT & 3x2pt+4CS, ASSUMED R_model)
+==============================================================================================
+Background Model + Data                         Om       S8 +- sig vs C1(NLA) vs C2(TATT) vs E1(3x2) vs D1(AGN) vs D2(AGN-T)
+LCDM: CMB_SPA (unanchored, Omori+26)        0.3157 0.8380+-0.0130     +1.91s      +2.09s     +2.52s     +1.70s       +1.85s
+LCDM: CMB_SPA+kGPA+DESI DR2 (Omori+26)      0.3014 0.8136+-0.0067     +0.64s      +0.92s     +1.42s     +0.44s       +0.66s
+LCDM: DESI+CMB-nl (2411.12022 Tab II)       0.3045 0.8150+-0.0120     +0.59s      +0.83s     +1.19s     +0.44s       +0.62s
+LCDM: DESI+CMB (2411.12022 Tab II)          0.3056 0.8196+-0.0090     +1.00s      +1.24s     +1.71s     +0.79s       +0.99s
+w0waCDM: DESI+CMB+Pantheon+ (2411.12022)    0.3061 0.8309+-0.0091     +1.77s      +1.98s     +2.53s     +1.52s       +1.70s
+w0waCDM: DESI+CMB+DES-SN5YR (2411.12022)    0.3142 0.8353+-0.0092     +2.07s      +2.26s     +2.83s     +1.80s       +1.97s
+w0waCDM: DESI+CMB+Union3 (2411.12022)       0.3156 0.8360+-0.0097     +2.07s      +2.26s     +2.81s     +1.81s       +1.98s
+
+==============================================================================================
 PILLAR III: MULTI-EPOCH & MULTI-SCALE BAYESIAN + FREQUENTIST MODEL SELECTION
-========================================================================================
+==============================================================================================
 Propagated APS+DESI DR2 S8: 0.829 +- 0.0113 (3-digit rounding envelope [0.0101, 0.0125])
-Internal eRASS1 check: Cluster counts (0.86+-0.01) vs X-ray Cl (0.80+0.02-0.01, Lau+25 2410.22397): +3.33s
+Internal eRASS1 check: Cluster counts (0.86+-0.01) vs X-ray Cl (0.80+0.02-0.01, Lau+25): +3.33s
 
---- Primary (kGMV + WL-CS R_phys), Diag ---
+--- Primary-NLA  (kGMV + WL-C1), Diag ---
   8-probe: S8=0.8219+-0.0053, chi2=24.30/7 (p=1.01e-03)
     lnB_10=+4.18 | lnB_20=-0.43 | lnB_30(lnz)=-2.59 | lnB_3de_0=+1.11 (d_DE=+0.0632) | lnB_40=+7.76, lnB_41=+3.58 | M4_any: lnB_4any_0=+5.68, lnB_4any_1=+1.50
     LOO eROSITA: dchi2=20.15 (82.9% of chi2), t_ext=+4.49s
   7-probe (excl. eRO): S8=0.8071+-0.0062, chi2=4.15/6 (p=0.657)
     lnB_10=-1.90 | lnB_20=-1.76 | lnB_30(lnz)=-2.15 | lnB_3de_0=-0.31 (d_DE=-0.0376+-0.0390)
 
---- Primary (kGMV + WL-CS R_phys), Cov(0.30) ---
+--- Primary-NLA  (kGMV + WL-C1), Cov(0.30) ---
   8-probe: S8=0.8247+-0.0056, chi2=22.88/7 (p=1.79e-03)
     lnB_10=+3.42 | lnB_20=+0.16 | lnB_30(lnz)=-2.55 | lnB_3de_0=+0.60 (d_DE=+0.0538) | lnB_40=+6.78, lnB_41=+3.36 | M4_any: lnB_4any_0=+4.70, lnB_4any_1=+1.28
     LOO eROSITA: dchi2=18.15 (79.3% of chi2), t_ext=+4.26s
   7-probe (excl. eRO): S8=0.8087+-0.0067, chi2=4.73/6 (p=0.579)
     lnB_10=-1.83 | lnB_20=-1.67 | lnB_30(lnz)=-2.20 | lnB_3de_0=-0.30 (d_DE=-0.0375+-0.0374)
 
---- Sensitivity (APS + 3x2+4CS), Diag ---
+--- Primary-TATT (kGMV + WL-C2), Diag ---
+  8-probe: S8=0.8216+-0.0054, chi2=25.09/7 (p=7.31e-04)
+    lnB_10=+4.55 | lnB_20=+0.04 | lnB_30(lnz)=-2.59 | lnB_3de_0=+1.08 (d_DE=+0.0630) | lnB_40=+8.06, lnB_41=+3.50 | M4_any: lnB_4any_0=+5.98, lnB_4any_1=+1.42
+    LOO eROSITA: dchi2=20.73 (82.6% of chi2), t_ext=+4.55s
+  7-probe (excl. eRO): S8=0.8060+-0.0064, chi2=4.36/6 (p=0.628)
+    lnB_10=-1.84 | lnB_20=-1.59 | lnB_30(lnz)=-2.05 | lnB_3de_0=-0.13 (d_DE=-0.0456+-0.0398)
+
+--- Primary-TATT (kGMV + WL-C2), Cov(0.30) ---
+  8-probe: S8=0.8245+-0.0057, chi2=23.72/7 (p=1.28e-03)
+    lnB_10=+3.80 | lnB_20=+0.64 | lnB_30(lnz)=-2.55 | lnB_3de_0=+0.59 (d_DE=+0.0537) | lnB_40=+7.06, lnB_41=+3.26 | M4_any: lnB_4any_0=+4.98, lnB_4any_1=+1.18
+    LOO eROSITA: dchi2=18.69 (78.8% of chi2), t_ext=+4.32s
+  7-probe (excl. eRO): S8=0.8074+-0.0069, chi2=5.02/6 (p=0.541)
+    lnB_10=-1.75 | lnB_20=-1.46 | lnB_30(lnz)=-2.10 | lnB_3de_0=-0.13 (d_DE=-0.0447+-0.0382)
+
+--- Sensitivity  (APS + WL-E1),  Diag ---
   8-probe: S8=0.8221+-0.0051, chi2=28.03/7 (p=2.17e-04)
     lnB_10=+5.60 | lnB_20=+2.27 | lnB_30(lnz)=-2.63 | lnB_3de_0=-0.64 (d_DE=+0.0252) | lnB_40=+7.29, lnB_41=+1.69 | M4_any: lnB_4any_0=+5.22, lnB_4any_1=-0.39
     LOO eROSITA: dchi2=19.24 (68.7% of chi2), t_ext=+4.39s
   7-probe (excl. eRO): S8=0.8092+-0.0059, chi2=8.79/6 (p=0.186)
     lnB_10=-0.84 | lnB_20=-0.68 | lnB_30(lnz)=-2.02 | lnB_3de_0=+1.56 (d_DE=-0.0857+-0.0364)
 
---- Sensitivity (APS + 3x2+4CS), Cov(0.30) ---
-  8-probe: S8=0.8243+-0.0053, chi2=28.12/7 (p=2.09e-04)
+--- Sensitivity  (APS + WL-E1),  Cov(0.30) ---
+  8-probe: S8=0.8243+-0.0053, chi2=28.12/7 (p=2.10e-04)
     lnB_10=+5.53 | lnB_20=+3.19 | lnB_30(lnz)=-2.63 | lnB_3de_0=-0.91 (d_DE=+0.0151) | lnB_40=+6.60, lnB_41=+1.07 | M4_any: lnB_4any_0=+4.54, lnB_4any_1=-0.99
     LOO eROSITA: dchi2=17.82 (63.4% of chi2), t_ext=+4.22s
   7-probe (excl. eRO): S8=0.8101+-0.0063, chi2=10.29/6 (p=0.113)
     lnB_10=-0.40 | lnB_20=-0.35 | lnB_30(lnz)=-2.00 | lnB_3de_0=+1.86 (d_DE=-0.0873+-0.0349)
 
---- Bayesian Prior-Shape & Independent 2D (W_ero x W_tau) Sensitivity (Primary Cov 0.30) ---
+--- Bayesian Prior-Shape & Independent 2D (W_ero x W_tau) Sensitivity (Primary-NLA Cov 0.30) ---
   Prior=uniform : 8p lnB_40=+6.78, lnB_41=+3.36, lnB_4any_0=+4.70, lnB_4any_1=+1.28 | 7p lnB_10=-1.83, lnB_20=-1.67, lnB_30=-2.20, lnB_3de_0=-0.30
   Prior=gaussian: 8p lnB_40=+6.92, lnB_41=+3.30, lnB_4any_0=+4.85, lnB_4any_1=+1.23 | 7p lnB_10=-1.54, lnB_20=-1.38, lnB_30=-1.88, lnB_3de_0=-0.26
   Independent 2D (W_ero x W_tau) Grid — lnB_41 (lnB_4any_1):
@@ -156,9 +218,9 @@ Internal eRASS1 check: Cluster counts (0.86+-0.01) vs X-ray Cl (0.80+0.02-0.01, 
     Width 1.0x: lnB_10=-1.83, lnB_20=-1.67, lnB_30=-2.20, lnB_3de_0=-0.30
     Width 2.0x: lnB_10=-2.52, lnB_20=-2.36, lnB_30=-2.89, lnB_3de_0=-0.95
 
-========================================================================================
+==============================================================================================
 PILLAR IV: PHYSICAL P(k) LIMBER PROJECTION, BARYONIC FEEDBACK & LINEAR-GROWTH BOUNDS
-========================================================================================
+==============================================================================================
 Mass-Conserving O(k^2) Baryonic Suppression S(k, z=0) = P_hydro / P_DMO:
   Model                     k=0.1  k=0.3  k=0.5  k=1.0  k=2.0  k=3.0  k=5.0 
   DMO (no baryons)           1.000  1.000  1.000  1.000  1.000  1.000  1.000
@@ -176,42 +238,59 @@ Feedback Scenario          CS(Y6 vs T7.7)  CS(Y6 vs DMO)  CS(all vs DMO)      CM
   Illustris-1                     -0.0212        -0.0256         -0.0336  -0.00196  -0.00165
 
 Computed Baryonic Sensitivity Slopes |dS8 / d(s1)| (s1 = 1 - S(k=1 h/Mpc, z=0)):
-  DES Y6 CS (cuts): 0.1552 (at s1=0.10 vs T7.7: -0.0119; Y6 pub free-AGN shift: +0.009 to +0.010)
-  All-scales (DMO): 0.2173 (at s1=0.10: -0.0217; DECam 13k Bacco/HMx shift: -0.016 to -0.019)
-  3x2pt (cuts+2x2): 0.0827 (at s1=0.10 vs T7.7: -0.0063; Y6 pub 3x2pt free-AGN shift: +0.004)
-  CMB lensing:      0.0123 (at s1=0.10: -0.0012; scale-lever ratio CS/CMBL = 12.6x)
-  DESI RSD:         0.0103 (at s1=0.10: -0.0010; scale-lever ratio CS/RSD  = 15.1x)
-  5-Survey WL CS weighted residual bias at s1=0.10+-0.02:   -0.0068 +- 0.0017 (w_DES=0.50, w_DEC=0.05, w_KiDS+HSC=0.45)
-  5-Survey (Y6 3x2+4CS) weighted residual bias at s1=0.10:  -0.0044 +- 0.0011
+  DES Y6 CS (cuts): 0.1552 (at s1=0.10 vs T7.7: -0.0119)
+  All-scales (DMO): 0.2173 (at s1=0.10: -0.0217)
+  3x2pt (cuts+2x2): 0.0827 (at s1=0.10 vs T7.7: -0.0063)
+  CMB lensing:      0.0123 (at s1=0.10: -0.0012; CS/CMBL = 12.6x)
+  DESI RSD:         0.0103 (at s1=0.10: -0.0010; CS/RSD  = 15.1x)
+  5-Surv C1 (NLA)   residual bias at s1=0.10+-0.02: -0.0068 +- 0.0017 (w_DES=0.50, w_DEC=0.05, w_KH=0.45)
+  5-Surv C2 (TATT)  residual bias at s1=0.10+-0.02: -0.0056 +- 0.0014 (w_DES=0.37, w_DEC=0.07, w_KH=0.56)
+  5-Surv E1 (3x2pt) residual bias at s1=0.10+-0.02: -0.0044 +- 0.0011 (w_DES=0.61, w_DEC=0.03, w_KH=0.36)
 
-Low-z Linear Ensemble A: S8=0.8031+-0.0117, Q=3.67/3 (p=0.299)
-Low-z Linear Ensemble B: S8=0.8152+-0.0117, Q=1.97/2 (p=0.373)
-  Lin-A vs CMB_SPA+kGPA+DESI DR2: dS8=-0.0105+-0.0134 (-0.78s) | -1.29%+-1.65% | 95%CI [-4.5%, +1.9%]
-  Lin-B vs CMB_SPA+kGPA+DESI DR2: dS8=+0.0016+-0.0135 (+0.12s) | +0.19%+-1.66% | 95%CI [-3.1%, +3.4%]
-  Nonlinear (Stage-III WL R_phys) minus Low-z Linear-Scale Offset:
-    WL-CS(fix-mnu)  - Lin-A: dS8=+0.0021+-0.0162 (+0.13s, +0.27%+-2.02%)
-    WL-CS(fix-mnu)  - Lin-B: dS8=-0.0099+-0.0163 (-0.61s, -1.22%+-1.99%)
-    WL(Y6 3x2+4CS)  - Lin-A: dS8=-0.0070+-0.0156 (-0.45s, -0.87%+-1.94%)
-    WL(Y6 3x2+4CS)  - Lin-B: dS8=-0.0190+-0.0156 (-1.22s, -2.33%+-1.92%)
-    WL-CS(free-AGN) - Lin-A: dS8=+0.0043+-0.0171 (+0.25s, +0.54%+-2.13%)
-    WL-CS(free-AGN) - Lin-B: dS8=-0.0077+-0.0171 (-0.45s, -0.95%+-2.10%)
+Low-z Linear Ensemble A (assumed rho_cross=0.30): S8=0.8031+-0.0117, Q=3.67/3 (p=0.299)
+Low-z Linear Ensemble B (assumed rho_cross=0.25): S8=0.8152+-0.0117, Q=1.97/2 (p=0.373)
+  Lin-A vs CMB_SPA+kGPA+DESI DR2: dS8=-0.0105+-0.0134 (-0.78s) | -1.29%+-1.65%
+  Lin-B vs CMB_SPA+kGPA+DESI DR2: dS8=+0.0016+-0.0135 (+0.12s) | +0.19%+-1.66%
+  Nonlinear (Stage-III WL R_model) minus Low-z Linear-Scale Offset:
+    WL-C1 (NLA)      - Lin-A: dS8=+0.0021+-0.0162 (+0.13s)
+    WL-C1 (NLA)      - Lin-B: dS8=-0.0099+-0.0163 (-0.61s)
+    WL-C2 (TATT)     - Lin-A: dS8=-0.0024+-0.0169 (-0.14s)
+    WL-C2 (TATT)     - Lin-B: dS8=-0.0144+-0.0170 (-0.85s)
+    WL-E1 (3x2+4CS)  - Lin-A: dS8=-0.0070+-0.0156 (-0.45s)
+    WL-E1 (3x2+4CS)  - Lin-B: dS8=-0.0190+-0.0156 (-1.22s)
+    WL-D1 (AGN NLA)  - Lin-A: dS8=+0.0043+-0.0171 (+0.25s)
+    WL-D1 (AGN NLA)  - Lin-B: dS8=-0.0077+-0.0171 (-0.45s)
 
 --- Joint 2-Parameter Physical Fit: Scale-Independent Linear Shift delta_lin vs Baryonic Suppression s1 ---
+  LCDM: CMB_SPA unanchored (primary only):
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-1.50s | C2(TATT)=-1.77s | E1(3x2)=-2.25s | req s1(Y6 NLA/TATT)=24.9+-12.3% / 33.9+-13.8%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-3.42%+-1.76% (-1.95s, 95%CL sup < 6.9%), s1=9.9%+-2.0%, chi2=0.30/2
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-2.92%+-1.76% (-1.66s, 95%CL sup < 6.4%), s1=10.0%+-2.0%, chi2=0.08/2
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-3.67%+-1.77% (-2.07s, 95%CL sup < 7.1%), s1=10.0%+-2.0%, chi2=0.22/2
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-3.14%+-1.77% (-1.77s, 95%CL sup < 6.6%), s1=10.1%+-2.0%, chi2=0.34/2
   LCDM: Planck PR4 HiLLiPoP (primary only):
-    Baryon-corrected WL residual (s1=0.10+-0.02): CS=-0.0070+-0.0180 (-0.39s) | 3x2+4CS=-0.0185+-0.0174 (-1.06s) | req s1(Y6 CS, dlin=0)=12.7+-12.8%
-    Joint 2p (Lin-A+WL-CS+kSZ): delta_lin=-1.18%+-1.91% (-0.62s, 95%CL sup < 4.9%), s1=9.9%+-2.0%, chi2=0.30/2
-    Joint 2p (Lin-B+WL-CS+kSZ): delta_lin=-0.67%+-1.91% (-0.35s, 95%CL sup < 4.4%), s1=10.0%+-2.0%, chi2=0.08/2
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.39s | C2(TATT)=-0.68s | E1(3x2)=-1.06s | req s1(Y6 NLA/TATT)=12.7+-12.8% / 21.7+-14.2%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-1.18%+-1.91% (-0.62s, 95%CL sup < 4.9%), s1=9.9%+-2.0%, chi2=0.30/2
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-0.67%+-1.91% (-0.35s, 95%CL sup < 4.4%), s1=10.0%+-2.0%, chi2=0.08/2
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.43%+-1.92% (-0.75s, 95%CL sup < 5.2%), s1=10.0%+-2.0%, chi2=0.22/2
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-0.89%+-1.92% (-0.46s, 95%CL sup < 4.6%), s1=10.1%+-2.0%, chi2=0.34/2
   LCDM: Unlensed CMB mnu<0.1 (primary only):
-    Baryon-corrected WL residual (s1=0.10+-0.02): CS=-0.0100+-0.0213 (-0.47s) | 3x2+4CS=-0.0215+-0.0208 (-1.03s) | req s1(Y6 CS, dlin=0)=14.6+-14.7%
-    Joint 2p (Lin-A+WL-CS+kSZ): delta_lin=-1.54%+-2.35% (-0.66s, 95%CL sup < 6.1%), s1=9.9%+-2.0%, chi2=0.30/2
-    Joint 2p (Lin-B+WL-CS+kSZ): delta_lin=-1.03%+-2.35% (-0.44s, 95%CL sup < 5.6%), s1=10.0%+-2.0%, chi2=0.08/2
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.47s | C2(TATT)=-0.72s | E1(3x2)=-1.03s | req s1(Y6 NLA/TATT)=14.6+-14.7% / 23.6+-16.0%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-1.54%+-2.35% (-0.66s, 95%CL sup < 6.1%), s1=9.9%+-2.0%, chi2=0.30/2
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-1.03%+-2.35% (-0.44s, 95%CL sup < 5.6%), s1=10.0%+-2.0%, chi2=0.08/2
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.79%+-2.35% (-0.76s, 95%CL sup < 6.4%), s1=10.0%+-2.0%, chi2=0.22/2
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-1.25%+-2.36% (-0.53s, 95%CL sup < 5.9%), s1=10.1%+-2.0%, chi2=0.34/2
   LCDM: CMB_SPA+kGPA+DESI DR2 (no-dup LSS):
-    Baryon-corrected WL residual (s1=0.10+-0.02): CS=-0.0015+-0.0132 (-0.12s) | 3x2+4CS=-0.0131+-0.0123 (-1.06s) | req s1(Y6 CS, dlin=0)=9.2+-10.0%
-    Joint 2p (Lin-A+WL-CS+kSZ): delta_lin=-0.66%+-1.29% (-0.51s, 95%CL sup < 3.2%), s1=9.9%+-2.0%, chi2=0.24/1
-    Joint 2p (Lin-B+WL-CS+kSZ): delta_lin=+0.06%+-1.30% (+0.04s, 95%CL sup < 2.5%), s1=10.0%+-2.0%, chi2=0.06/1
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-0.12s | C2(TATT)=-0.52s | E1(3x2)=-1.06s | req s1(Y6 NLA/TATT)=9.2+-10.0% / 18.2+-11.8%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-0.66%+-1.29% (-0.51s, 95%CL sup < 3.2%), s1=9.9%+-2.0%, chi2=0.24/1
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=+0.06%+-1.30% (+0.04s, 95%CL sup < 2.5%), s1=10.0%+-2.0%, chi2=0.06/1
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-1.03%+-1.33% (-0.78s, 95%CL sup < 3.6%), s1=10.0%+-2.0%, chi2=0.02/1
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-0.26%+-1.33% (-0.19s, 95%CL sup < 2.9%), s1=10.1%+-2.0%, chi2=0.34/1
   w0waCDM: DESI+CMB+DES-SN5YR (no-dup LSS):
-    Baryon-corrected WL residual (s1=0.10+-0.02): CS=-0.0233+-0.0146 (-1.59s) | 3x2+4CS=-0.0348+-0.0139 (-2.51s) | req s1(Y6 CS, dlin=0)=23.2+-10.8%
-    Joint 2p (Lin-A+WL-CS+kSZ): delta_lin=-3.24%+-1.47% (-2.21s, 95%CL sup < 6.1%), s1=9.9%+-2.0%, chi2=0.24/1
-    Joint 2p (Lin-B+WL-CS+kSZ): delta_lin=-2.54%+-1.47% (-1.73s, 95%CL sup < 5.4%), s1=10.0%+-2.0%, chi2=0.06/1
+    Baryon-corr residual (s1=10+-2%): C1(NLA)=-1.59s | C2(TATT)=-1.88s | E1(3x2)=-2.51s | req s1(Y6 NLA/TATT)=23.2+-10.8% / 32.2+-12.5%
+    Joint 2p (Lin-A+C1-NLA+kSZ): delta_lin=-3.24%+-1.47% (-2.21s, 95%CL sup < 6.1%), s1=9.9%+-2.0%, chi2=0.24/1
+    Joint 2p (Lin-B+C1-NLA+kSZ): delta_lin=-2.54%+-1.47% (-1.73s, 95%CL sup < 5.4%), s1=10.0%+-2.0%, chi2=0.06/1
+    Joint 2p (Lin-A+C2-TATT+kSZ): delta_lin=-3.60%+-1.50% (-2.41s, 95%CL sup < 6.5%), s1=10.0%+-2.0%, chi2=0.02/1
+    Joint 2p (Lin-B+C2-TATT+kSZ): delta_lin=-2.85%+-1.50% (-1.90s, 95%CL sup < 5.8%), s1=10.1%+-2.0%, chi2=0.34/1
 
-ALL ASSERTIONS PASSED in 3.28 s.
+ALL ASSERTIONS PASSED in 4.61 s.

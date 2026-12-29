@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Independent verification script for PC-000154:
+Independent verification script for PC-000154 (Revision 1 of issue #11513):
 Absolute Mass Scale of the Three Light Neutrinos (December 2026 Multi-Probe Synthesis).
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. No network access.
-Reproduces and asserts every theorem, erratum proof, calibration benchmark,
-assumption-stratified mass-eigenstate table, frequentist (FC/LT) and 5-prior Bayesian
-bound, 3-factor Bayes decomposition, Goodness-of-Fit Blindness curve, tau-Sigma squeeze,
-Majorana 0nubb complementarity bound, and future-facility precision target in SOLUTION.md.
+Reproduces and asserts every theorem, erratum proof, inter-group vs. intra-NuFIT
+floor spread audit, calibration benchmark, assumption-stratified mass-eigenstate
+table, frequentist (FC/LT) and 5-prior Bayesian bound, 3-regime oscillation +
+cosmology Bayes decomposition (NuFIT 7.0 no-ATM / ATM-IC23 / ATM-tables),
+Goodness-of-Fit Blindness curve, tau-Sigma squeeze, Majorana 0nubb complementarity
+bound, and DE-independent statistical-tension threshold in SOLUTION.md & CHANGES.md.
 """
 
 import math
@@ -59,7 +61,7 @@ OSC_FITS = {
         },
         "IO": {
             "dm21": (7.438e-5, 0.072e-5, 0.067e-5),
-            "dm32": (2.526e-3, 0.017e-3, 0.018e-3),
+            "dm32": (2.526e-3, 0.017e-3, 0.018e-3),  # |-2.526 +0.018 -0.017|
             "s12": (0.3034, 0.0057, 0.0054),
             "s13": (0.02245, 0.00053, 0.00052),
             "dm21_3s": (7.229e-5, 7.653e-5),
@@ -108,11 +110,13 @@ OSC_FITS = {
         "IO": {
             "dm21": (7.42e-5, 0.07e-5, 0.07e-5),
             # Valencia quotes |dm31| = 2.440 +0.017 -0.016 => |dm32| = |dm31| + dm21
+            "dm31_direct": (2.440e-3, 0.017e-3, 0.016e-3),
             "dm32": (2.440e-3 + 7.42e-5, 0.017e-3, 0.016e-3),
             "s12": (0.3033, 0.0057, 0.0056),
             "s13": (0.02231, 0.00048, 0.00060),
             "dm21_3s": (7.22e-5, 7.63e-5),
-            "dm32_3s": (2.379e-3 + 7.42e-5, 2.484e-3 + 7.42e-5),
+            "dm31_3s": (2.379e-3, 2.484e-3),
+            "dm32_3s": (2.379e-3 + 7.22e-5, 2.484e-3 + 7.63e-5),
             "s12_3s": (0.2866, 0.3208),
             "s13_3s": (0.02063, 0.02388),
         },
@@ -135,6 +139,12 @@ OSC_FITS = {
     },
 }
 
+# NuFIT 7.0 no-ATM variant (Sec. 5.4 Eq. 5.5 of arXiv:2612.27390; no separate param table)
+NUFIT7_NO_ATM_DCHI2 = 2.1
+NUFIT7_IC23_DCHI2 = 5.0
+NUFIT7_ATMTBL_DCHI2 = 14.2
+NUFIT7_SK16_SHIFT_DCHI2 = 12.2  # illustrative ~2-unit drop noted in NuFIT 7.0 Sec. 5.3 for SK I-VI
+
 # Primary reference: NuFIT 7.0 (ATM-tables)
 NO_REF = {k: OSC_FITS["NuFIT 7.0 (ATM-tbl)"]["NO"][k][0] for k in ("dm21", "dm31", "s12", "s13")}
 IO_REF = {k: OSC_FITS["NuFIT 7.0 (ATM-tbl)"]["IO"][k][0] for k in ("dm21", "dm32", "s12", "s13")}
@@ -150,20 +160,20 @@ DBETA = {
 MB_MIN = {o: math.sqrt(DBETA[o]) for o in ("NO", "IO")}
 
 
-def masses(m0, o):
+def masses(m0, o, no_p=NO_REF, io_p=IO_REF):
     m0 = np.asarray(m0, dtype=float)
     if o == "NO":
-        return m0, np.sqrt(m0**2 + NO_REF["dm21"]), np.sqrt(m0**2 + NO_REF["dm31"])
-    return np.sqrt(m0**2 + IO_REF["dm32"] - IO_REF["dm21"]), np.sqrt(m0**2 + IO_REF["dm32"]), m0
+        return m0, np.sqrt(m0**2 + no_p["dm21"]), np.sqrt(m0**2 + no_p["dm31"])
+    return np.sqrt(m0**2 + io_p["dm32"] - io_p["dm21"]), np.sqrt(m0**2 + io_p["dm32"]), m0
 
 
-def sigma_m0(m0, o):
-    m1, m2, m3 = masses(m0, o)
+def sigma_m0(m0, o, no_p=NO_REF, io_p=IO_REF):
+    m1, m2, m3 = masses(m0, o, no_p, io_p)
     return m1 + m2 + m3
 
 
-def dsigma_dm0(m0, o):
-    m1, m2, m3 = masses(m0, o)
+def dsigma_dm0(m0, o, no_p=NO_REF, io_p=IO_REF):
+    m1, m2, m3 = masses(m0, o, no_p, io_p)
     return (1.0 + m0 / m2 + m0 / m3) if o == "NO" else (1.0 + m0 / m1 + m0 / m2)
 
 
@@ -289,8 +299,8 @@ def bayes_trunc_upper(mu, sp, sm, lo, cl=0.95):
     return mu + sp * float(stats.norm.ppf(cdf_t))
 
 
-def compute_sjpv_prior(m0, o, m_cut=1e-13, m_max=0.5):
-    m1, m2, m3 = masses(m0, o)
+def compute_sjpv_prior(m0, o, m_cut=1e-13, m_max=0.5, no_p=NO_REF, io_p=IO_REF):
+    m1, m2, m3 = masses(m0, o, no_p, io_p)
     x1, x2, x3 = np.log(m1), np.log(m2), np.log(m3)
     xbar = (x1 + x2 + x3) / 3.0
     ss = (x1 - xbar)**2 + (x2 - xbar)**2 + (x3 - xbar)**2
@@ -335,13 +345,13 @@ def funnel_no_exact(dm21, dm31, s12, s13):
 def main():
     t0 = time.perf_counter()
     print("=" * 96)
-    print("PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINOS (DEC 2026)")
+    print("PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINOS (REV 1)")
     print("=" * 96)
 
     # -------------------------------------------------------------------------
-    # CHECK 1: DEC 2026 POST-JUNO-207.2d OSCILLATION FLOORS & ERRATA AUDIT
+    # CHECK 1: DEC 2026 POST-JUNO-207.2d OSCILLATION FLOORS, SPREAD AUDIT & ERRATA
     # -------------------------------------------------------------------------
-    print("\n[1] DEC 2026 POST-JUNO OSCILLATION FLOORS & CROSS-FIT AUDIT")
+    print("\n[1] DEC 2026 POST-JUNO OSCILLATION FLOORS, INTER-GROUP VS INTRA-NUFIT SPREAD & ERRATA")
     rng = np.random.default_rng(20261227)
     N_MC = 300000
     floor_results = {}
@@ -358,8 +368,15 @@ def main():
         mb_io_0 = math.sqrt((1 - s13_i) * (dm32_i - (1 - s12_i) * dm21_i)) * 1e3
 
         sig_no_s = (np.sqrt(s_norm(no["dm21"])) + np.sqrt(s_norm(no["dm31"]))) * 1e3
-        dm21_is, dm32_is = s_norm(io["dm21"]), s_norm(io["dm32"])
-        sig_io_s = (np.sqrt(dm32_is) + np.sqrt(dm32_is - dm21_is)) * 1e3
+        dm21_is = s_norm(io["dm21"])
+        if "dm31_direct" in io:
+            # Propagate Valencia's directly quoted |dm31| and dm21 independently
+            dm31_is = s_norm(io["dm31_direct"])
+            dm32_is = dm31_is + dm21_is
+            sig_io_s = (np.sqrt(dm32_is) + np.sqrt(dm31_is)) * 1e3
+        else:
+            dm32_is = s_norm(io["dm32"])
+            sig_io_s = (np.sqrt(dm32_is) + np.sqrt(dm32_is - dm21_is)) * 1e3
         mb_no_s = np.sqrt((1 - s_norm(no["s13"])) * s_norm(no["s12"]) * s_norm(no["dm21"]) + s_norm(no["s13"]) * s_norm(no["dm31"])) * 1e3
         mb_io_s = np.sqrt((1 - s_norm(io["s13"])) * (dm32_is - (1 - s_norm(io["s12"])) * dm21_is)) * 1e3
         m3_st, mbb_io_min, mbb_io_0 = mbb_io_exact_min(dm21_i, dm32_i, s12_i, s13_i)
@@ -377,22 +394,61 @@ def main():
               f"mb_NO={mb_no_0:5.3f}+/-{np.std(mb_no_s):.3f} | mb_IO={mb_io_0:6.3f}+/-{np.std(mb_io_s):.3f} | "
               f"mbb_IO={mbb_io_min*1e3:5.2f} (@{m3_st*1e3:.2f}) | funnel=[{flo*1e3:.2f},{fhi*1e3:.2f}] meV")
 
-    # Assert NuFIT 7.0 erratum: true 95% lower edge of mb_NO is 0.00866 eV (NOT 0.00086 eV — 10x error!)
+    # Point 3 Audit: Distinguish inter-group main-fit spread (~0.261 meV < 1sigma)
+    # from intra-NuFIT 7.0 variant shift (~0.422 meV)
+    main_fits = ("NuFIT 7.0 (ATM-tbl)", "Valencia 2026", "Bari 2026")
+    alt_fits = ("NuFIT 7.0 (ATM-IC23)", "Valencia 2026", "Bari 2026")
+    io_main_vals = [floor_results[k]["sig_io"][0] for k in main_fits]
+    io_main_errs = [floor_results[k]["sig_io"][1] for k in main_fits]
+    io_alt_vals = [floor_results[k]["sig_io"][0] for k in alt_fits]
+    inter_group_io_sig = max(io_main_vals) - min(io_main_vals)
+    inter_group_io_sig_alt = max(io_alt_vals) - min(io_alt_vals)
+    intra_nufit_io_sig = floor_results["NuFIT 7.0 (ATM-IC23)"]["sig_io"][0] - floor_results["NuFIT 7.0 (ATM-tbl)"]["sig_io"][0]
+
+    mbio_main_vals = [floor_results[k]["mb_io"][0] for k in main_fits]
+    mbio_main_errs = [floor_results[k]["mb_io"][1] for k in main_fits]
+    inter_group_io_mb = max(mbio_main_vals) - min(mbio_main_vals)
+    intra_nufit_io_mb = floor_results["NuFIT 7.0 (ATM-IC23)"]["mb_io"][0] - floor_results["NuFIT 7.0 (ATM-tbl)"]["mb_io"][0]
+
+    no_main_vals = [floor_results[k]["sig_no"][0] for k in main_fits]
+    inter_group_no_sig = max(no_main_vals) - min(no_main_vals)
+    intra_nufit_no_sig = floor_results["NuFIT 7.0 (ATM-IC23)"]["sig_no"][0] - floor_results["NuFIT 7.0 (ATM-tbl)"]["sig_no"][0]
+
+    shift_vs_nf6_main = [v - floor_results["NuFIT 6.0 (pre-JUNO)"]["sig_io"][0] for v in io_main_vals]
+    shift_vs_nf6_ic23 = floor_results["NuFIT 7.0 (ATM-IC23)"]["sig_io"][0] - floor_results["NuFIT 6.0 (pre-JUNO)"]["sig_io"][0]
+
+    assert 0.255 < inter_group_io_sig < 0.268, f"Unexpected inter-group IO spread: {inter_group_io_sig}"
+    assert inter_group_io_sig < min(io_main_errs), "Inter-group main-fit IO spread must be BELOW every group's 1sigma!"
+    assert inter_group_io_sig_alt < min(io_main_errs), "Alt inter-group IO spread must also be BELOW 1sigma!"
+    assert 0.415 < intra_nufit_io_sig < 0.430, f"Unexpected intra-NuFIT IO shift: {intra_nufit_io_sig}"
+    assert intra_nufit_io_sig > max(floor_results["NuFIT 7.0 (ATM-tbl)"]["sig_io"][1],
+                                    floor_results["NuFIT 7.0 (ATM-IC23)"]["sig_io"][1])
+    assert inter_group_io_mb < min(mbio_main_errs)
+    print(f"  [PASS] Point 3 spread audit: IO Sig_min inter-group spread across 3 main fits = {inter_group_io_sig:.3f} meV "
+          f"(< min 1sig {min(io_main_errs):.3f} meV; {inter_group_io_sig/max(io_main_errs):.2f}-{inter_group_io_sig/min(io_main_errs):.2f}sig); "
+          f"alt (w/ ATM-IC23) = {inter_group_io_sig_alt:.3f} meV (< 1sig).")
+    print(f"         Intra-NuFIT 7.0 variant shift (ATM-IC23 - ATM-tbl) = +{intra_nufit_io_sig:.3f} meV "
+          f"(mb_IO: inter-group {inter_group_io_mb:.3f} meV < 1sig vs intra-NuFIT +{intra_nufit_io_mb:.3f} meV; "
+          f"Sig_NO: inter-group {inter_group_no_sig:.3f} meV vs intra-NuFIT +{intra_nufit_no_sig:.3f} meV).")
+    print(f"         Shift vs NuFIT 6.0 (98.922 meV): +{min(shift_vs_nf6_main):.3f} to +{max(shift_vs_nf6_main):.3f} meV "
+          f"(3 main fits), +{shift_vs_nf6_ic23:.3f} meV (ATM-IC23).")
+
+    # Assert NuFIT 7.0 Sec. 6 erratum: true 95% lower edge of mb_NO is 0.00866 eV (NOT 0.00086 eV — 10x error!)
     nf_mb_no_lo95 = floor_results["NuFIT 7.0 (ATM-tbl)"]["mb_no"][2]
     no_3s = OSC_FITS["NuFIT 7.0 (ATM-tbl)"]["NO"]
     mb_no_3s_min = math.sqrt((1.0 - no_3s["s13_3s"][1]) * no_3s["s12_3s"][0] * no_3s["dm21_3s"][0]
                              + no_3s["s13_3s"][0] * no_3s["dm31_3s"][0]) * 1e3
     assert 8.60 < nf_mb_no_lo95 < 8.75, f"Unexpected mb_NO 95% lo: {nf_mb_no_lo95}"
     assert mb_no_3s_min > 8.40, f"Unexpected 3sigma corner: {mb_no_3s_min}"
-    assert abs(nf_mb_no_lo95 / 0.86 - 10.07) < 0.15  # confirms 10x typo in NuFIT 7.0 Sec. 4
-    # Assert Jimenez et al. (2606.18987) arithmetic errata:
+    assert abs(nf_mb_no_lo95 / 0.86 - 10.07) < 0.15  # confirms 10x typo in NuFIT 7.0 Sec. 6
+    # Assert Jimenez et al. (2606.18987, Secs. 2.1 & 3.3) arithmetic errata:
     assert abs(math.exp(9.4 / 2.0) - 109.94717) < 1e-4  # NOT ~21 (which is exp(6.1/2)=21.115)
     assert abs(math.exp(6.1 / 2.0) - 21.11534) < 1e-4
     # Assert IO m_bb true minimum occurs at non-zero m3* ~ 2.85 meV
     assert floor_results["NuFIT 7.0 (ATM-tbl)"]["mbb_io"][1] < floor_results["NuFIT 7.0 (ATM-tbl)"]["mbb_io"][0]
     assert 2.80 < floor_results["NuFIT 7.0 (ATM-tbl)"]["mbb_io"][2] < 2.90
-    print(f"  [PASS] NuFIT 7.0 erratum confirmed: true 95% lo = {nf_mb_no_lo95:.3f} meV (3sig corner {mb_no_3s_min:.3f} meV) vs printed 0.86 meV (10.07x error).")
-    print(f"  [PASS] Jimenez 2606.18987 errata confirmed: exp(9.4/2)={math.exp(4.7):.2f} (not 21), IH dm31-dm32 sign violated.")
+    print(f"  [PASS] NuFIT 7.0 Sec. 6 erratum confirmed: true 95% lo = {nf_mb_no_lo95:.3f} meV (3sig corner {mb_no_3s_min:.3f} meV) vs printed 0.86 meV (10.07x error).")
+    print(f"  [PASS] Jimenez 2606.18987 Secs. 2.1 & 3.3 errata confirmed: exp(9.4/2)={math.exp(4.7):.2f} (not 21), IH dm31-dm32 sign violated.")
 
     # -------------------------------------------------------------------------
     # CHECK 2: THEOREM 1 (FERRARI QUARTIC INVERSION + MINKOWSKI/CS SANDWICH)
@@ -417,10 +473,10 @@ def main():
     print("  [PASS] Exact Ferrari inversion and 2.8 micro-eV IO closed-form sandwich verified.")
 
     # -------------------------------------------------------------------------
-    # CHECK 3: THEOREM 2 (UNIVERSAL MASS-ORDERING SEPARATION Sigma_NO > 3 m_beta > Sigma_IO)
+    # CHECK 3: THEOREM 2 (CORRECTED IO eta/gamma MONOTONICITY & FULL-RATIO BOUND)
     # -------------------------------------------------------------------------
     print("\n[3] THEOREM 2: UNIVERSAL MASS-ORDERING SEPARATION (Sigma_NO > 3 m_beta > Sigma_IO)")
-    # Check algebraic sufficient conditions across the ENTIRE union of 3sigma Dec 2026 ranges
+    # Union of all 3sigma Dec 2026 oscillation ranges across NuFIT 7.0 (both), Bari 2026, Valencia 2026
     s12_lo, s12_hi = 0.2866, 0.3217
     s13_lo, s13_hi = 0.02046, 0.02405
     dm21_lo, dm21_hi = 7.218e-5, 7.681e-5
@@ -431,16 +487,49 @@ def main():
     w2_min = (1.0 - s13_hi) * s12_lo
     w3_max = s13_hi
     c13_min = 1.0 - s13_hi
-    # Analytic Theorem 2 conditions:
+
+    # Verify Point 2 correction explicitly: for IO with a = |dm31| < b = |dm32|,
+    # eta/gamma = (b/a)*(sqrt(m3^2+a)+m3)/(sqrt(m3^2+b)+m3) is STRICTLY INCREASING in m3,
+    # from sqrt(b/a) at m3=0 to the FULL ratio b/a = |dm32|/|dm31| as m3 -> infinity!
+    a_ref = IO_REF["dm32"] - IO_REF["dm21"]
+    b_ref = IO_REF["dm32"]
+    m3_mon = np.concatenate(([0.0], np.geomspace(1e-5, 1e3, 2000)))
+    # Use cancellation-free rationalized forms gamma = a/(sqrt(m3^2+a)+m3), eta = b/(sqrt(m3^2+b)+m3)
+    gamma_mon = a_ref / (np.sqrt(m3_mon**2 + a_ref) + m3_mon)
+    eta_mon = b_ref / (np.sqrt(m3_mon**2 + b_ref) + m3_mon)
+    ratio_mon = eta_mon / gamma_mon
+    sqrt_ba_ref = math.sqrt(b_ref / a_ref)
+    full_ba_ref = b_ref / a_ref
+    assert abs(ratio_mon[0] - sqrt_ba_ref) < 1e-14
+    assert np.all(np.diff(ratio_mon) > 0.0), "eta/gamma must be strictly increasing on [0, inf)!"
+    assert np.all(ratio_mon[1:] > sqrt_ba_ref), "eta/gamma strictly EXCEEDS sqrt(|dm32/dm31|) for all m3 > 0!"
+    assert np.all(ratio_mon < full_ba_ref), "eta/gamma is strictly bounded above by the FULL ratio |dm32/dm31|!"
+    assert abs(ratio_mon[-1] - full_ba_ref) < 1e-8  # converges to full ratio b/a at large m3
+    # Verify exact logarithmic derivative d/dm3 ln(eta/gamma) = 1/sqrt(m3^2+a) - 1/sqrt(m3^2+b) > 0
+    for m3_chk in (0.0, 0.01, 0.05, 0.2, 1.0):
+        eps = 1e-7
+        def log_rg(x):
+            return math.log(b_ref / a_ref) + math.log(math.sqrt(x**2 + a_ref) + x) - math.log(math.sqrt(x**2 + b_ref) + x)
+        fd = (log_rg(m3_chk + eps) - log_rg(m3_chk)) / eps
+        exact_d = 1.0 / math.sqrt(m3_chk**2 + a_ref) - 1.0 / math.sqrt(m3_chk**2 + b_ref)
+        assert abs(fd - exact_d) < 1e-4 and exact_d > 0.0
+
+    # Analytic Theorem 2 conditions across ENTIRE union of 3sigma Dec 2026 ranges:
     assert w1_min > 5.0 / 9.0, f"w1_min={w1_min}"
     assert 1.0 / 9.0 < w2_min and w2_max < 1.0 / 3.0, f"w2 in [{w2_min},{w2_max}]"
     assert w3_max < 1.0 / 9.0, f"w3_max={w3_max}"
     assert (9.0 * w1_min - 1.0) * (9.0 * w2_min - 1.0) - 1.0 > 0.0  # IO quadratic form strictly pos-def
-    ratio_max = math.sqrt(dm32_hi / (dm32_lo - dm21_hi))
-    assert ratio_max < 3.0 * c13_min - 1.0  # IO linear term strictly positive
-    # Exhaustive numerical sweep over corners & 7 decades of m0
+    # Corrected FULL-RATIO upper bounds (NOT sqrt!):
+    # (i) exact correlated 3sigma-union supremum of |dm32|/(|dm32|-dm21) = 1/(1 - dm21/|dm32|):
+    ratio_sup_corr = dm32_lo / (dm32_lo - dm21_hi)
+    # (ii) conservative independent-box bound |dm32|_max / (|dm32|_min - dm21_max):
+    ratio_sup_box = dm32_hi / (dm32_lo - dm21_hi)
+    assert ratio_sup_corr < ratio_sup_box < 3.0 * c13_min - 1.0  # IO linear term strictly positive!
+
+    # Exhaustive numerical sweep over corners (including Valencia's direct dm31_lo) & 7 decades of m0
     m0_sw = np.concatenate(([0.0], np.geomspace(1e-5, 1e3, 600)))
     min_no_inv, max_io_inv = float("inf"), float("-inf")
+    max_eta_over_gamma_3s = 0.0
     for dm21_v in (dm21_lo, dm21_hi):
         for s12_v in (s12_lo, s12_hi):
             for s13_v in (s13_lo, s13_hi):
@@ -449,15 +538,22 @@ def main():
                     sig = m0_sw + np.sqrt(m0_sw**2 + dm21_v) + np.sqrt(m0_sw**2 + dm31_v)
                     mb = np.sqrt(m0_sw**2 + c13 * s12_v * dm21_v + s13_v * dm31_v)
                     min_no_inv = min(min_no_inv, float(np.min(mb * (sig - 3.0 * mb))))
-                for dm32_v in (dm32_lo, dm32_hi):
-                    sig = m0_sw + np.sqrt(m0_sw**2 + dm32_v - dm21_v) + np.sqrt(m0_sw**2 + dm32_v)
+                for dm32_v in (dm32_lo, dm32_hi, 2.379e-3 + dm21_v):
+                    a_v = dm32_v - dm21_v
+                    gam_v = a_v / (np.sqrt(m0_sw**2 + a_v) + m0_sw)
+                    eta_v = dm32_v / (np.sqrt(m0_sw**2 + dm32_v) + m0_sw)
+                    max_eta_over_gamma_3s = max(max_eta_over_gamma_3s, float(np.max(eta_v / gam_v)))
+                    sig = m0_sw + np.sqrt(m0_sw**2 + a_v) + np.sqrt(m0_sw**2 + dm32_v)
                     mb = np.sqrt(m0_sw**2 + c13 * (dm32_v - c12 * dm21_v))
                     max_io_inv = max(max_io_inv, float(np.max(mb * (sig - 3.0 * mb))))
     assert min_no_inv > 0.0 and max_io_inv < 0.0
+    assert max_eta_over_gamma_3s < ratio_sup_corr + 1e-12 < 3.0 * c13_min - 1.0
     print(f"  Algebraic margins: w1_min={w1_min:.4f}>0.5556, w2 in [{w2_min:.4f},{w2_max:.4f}] subset (0.1111,0.3333), w3_max={w3_max:.5f}<0.1111")
-    print(f"  IO quad-discriminant min = {(9*w1_min-1)*(9*w2_min-1)-1:.2f} > 0; eta/gamma max = {ratio_max:.4f} < {3*c13_min-1:.4f}")
+    print(f"  IO eta/gamma monotonicity (ref): sqrt(b/a)={sqrt_ba_ref:.6f} <= eta/gamma < b/a={full_ba_ref:.6f} (at m3=1e3 eV: {ratio_mon[-1]:.6f})")
+    print(f"  Corrected 3sig-union bounds: exact sup(|dm32/dm31|)={ratio_sup_corr:.4f} (indep. box={ratio_sup_box:.4f}) < 3*c13_min^2-1={3*c13_min-1:.4f}")
+    print(f"  IO quad-discriminant min = {(9*w1_min-1)*(9*w2_min-1)-1:.2f} > 0; 3sig max(eta/gamma) = {max_eta_over_gamma_3s:.4f}")
     print(f"  3sig-union sweep: min[m_b*(Sig_NO - 3 m_b)] = +{min_no_inv*1e3:.4f}e-3 eV^2 | max[m_b*(Sig_IO - 3 m_b)] = {max_io_inv*1e3:.4f}e-3 eV^2")
-    print("  [PASS] Global ordering separation Sigma_NO > 3 m_beta > Sigma_IO verified algebraically and numerically.")
+    print("  [PASS] Corrected Theorem 2 (strict monotonicity & full-ratio bound) verified algebraically and numerically.")
 
     # -------------------------------------------------------------------------
     # CHECK 4: CALIBRATION BENCHMARKS (DESI DR2, CHEBAT 2025, KATRIN 2025)
@@ -476,10 +572,8 @@ def main():
         fc95 = fc_upper(mu0 / sig, 0.95) * sig
         assert abs(fc95 - pub) < 0.0012, f"FC mismatch {lbl}: {fc95} vs {pub}"
         print(f"  FC {lbl:32s}: rec={fc95:.4f} eV vs pub={pub:.3f} eV (diff={fc95-pub:+.4f} eV)")
-    # Bayesian calibration for DESI DR2 Baseline & w0waCDM profile likelihoods
     b95_desi = bayes_trunc_upper(-0.036, 0.043, 0.043, 0.0, 0.95)
     assert abs(b95_desi - 0.0642) < 0.0005
-    # KATRIN 2025 LT & FC calibration
     kat_lt90 = math.sqrt(lt_upper(-0.14 / 0.1230, 0.90) * 0.1230)
     kat_fc90_123 = math.sqrt(fc_upper(-0.14 / 0.1230, 0.90) * 0.1230)
     kat_fc90_130 = math.sqrt(fc_upper(-0.14 / 0.1302, 0.90) * 0.1302)
@@ -496,16 +590,20 @@ def main():
     m0_g = np.exp(u)
     sjpv_pi = {o: compute_sjpv_prior(m0_g, o) for o in ("NO", "IO")}
     sjpv_z0 = {o: float(np.trapezoid(sjpv_pi[o] * m0_g, u)) for o in ("NO", "IO")}
-    lnB_prior_sjpv = math.log(sjpv_z0["NO"] / sjpv_z0["IO"])
+    B_prior_sjpv = sjpv_z0["NO"] / sjpv_z0["IO"]
+    lnB_prior_sjpv = math.log(B_prior_sjpv)
     assert abs(lnB_prior_sjpv - 1.9993) < 0.01
-    print(f"  SJPV pure prior-volume odds (zero cosmology data): ln B_prior = {lnB_prior_sjpv:.4f} (B_prior = {math.exp(lnB_prior_sjpv):.2f}x)")
+    print(f"  SJPV pure prior-volume odds (zero cosmology data): ln B_prior = {lnB_prior_sjpv:.4f} (B_prior = {B_prior_sjpv:.2f}x)")
 
-    # Calibrate SPT-3G D1 QE (<0.072 eV) and Qu 2026 Late-U-free (<0.410 eV)
+    # Calibrate SPT-3G D1 QE (<0.072 eV), MUSE (<0.058 eV), and Qu 2026 Late-U-free (<0.410 eV)
     mu_spt_qe = optimize.brentq(lambda m: bayes_trunc_upper(m, 0.045, 0.045, 0.0, 0.95) - 0.072, -0.3, 0.072)
     mu_spt_muse = optimize.brentq(lambda m: bayes_trunc_upper(m, 0.043, 0.043, 0.0, 0.95) - 0.058, -0.3, 0.058)
     mu_qu_free = optimize.brentq(lambda m: bayes_trunc_upper(m, 0.210, 0.210, 0.0, 0.95) - 0.410, -0.5, 0.410)
     assert abs(mu_spt_qe - (-0.0275)) < 0.0005
     assert abs(mu_qu_free - (-0.0024)) < 0.0005
+    # Verify truncated-posterior std of calibrated Qu 2026 matches published ~0.12 eV (2607.24742 Sec. 5)
+    sig_qu_trunc = float(stats.truncnorm.std((0.0 - mu_qu_free) / 0.210, np.inf, loc=mu_qu_free, scale=0.210))
+    assert 0.120 < sig_qu_trunc < 0.130
 
     ll_katrin = lambda mb2: -0.5 * ((mb2 + 0.14) / 0.130)**2
     Sig_max_c = float(sigma_m0(0.5, "NO"))
@@ -572,19 +670,18 @@ def main():
 
     # Assert key physical findings:
     assert summary["T4A: DESI DR2+PR4 CamSpec (prof)"][2] < SIG_MIN["NO"]  # FC(0)=52.4 < 58.7 meV breach
-    assert summary["T4C: SPT-3G D1 QE+ACT+PR4+DESI"][2] > SIG_MIN["NO"]    # FC(0)=62.9 > 58.7 meV NO-consistent!
-    assert summary["T4C: SPT-3G D1 QE+ACT+PR4+DESI"][0] < 2.0              # z_NO = 1.92 < 2sig!
+    assert summary["T4C: SPT-3G D1 QE+ACT+PR4+DESI"][2] > SIG_MIN["NO"]    # FC(0)=63.0 > 58.7 meV NO-consistent!
+    assert summary["T4C: SPT-3G D1 QE+ACT+PR4+DESI"][0] < 2.0              # z_NO = 1.91 < 2sig!
     assert summary["T3A: w0waCDM DESI DR2+CMB (prof)"][0] < 0.5            # z_NO = 0.44 < 0.5sig!
-    # Check KATRIN pull on Tier 1 Qu 2026 (without KATRIN vs with KATRIN):
     S_qu_noK = bayes_trunc_upper(mu_qu_free, 0.210, 0.210, SIG_MIN["NO"], 0.95)
     S_qu_withK_Sig = summary["T1A: Qu 2026 Late-U-free (2607.24742)"][6]["NO"]["Sig"]
-    print(f"  KATRIN pull on Tier 1 Qu 2026 (flat-Sig NO): cosmo-only={S_qu_noK*1e3:.1f} meV -> cosmo+KATRIN={S_qu_withK_Sig*1e3:.1f} meV (shift={(S_qu_withK_Sig-S_qu_noK)*1e3:+.1f} meV)")
-    assert S_qu_withK_Sig < S_qu_noK  # KATRIN pulls downward by ~20 meV!
+    print(f"  KATRIN pull on Tier 1 Qu 2026 (flat-Sig NO): cosmo-only={S_qu_noK*1e3:.1f} meV -> cosmo+KATRIN={S_qu_withK_Sig*1e3:.1f} meV (shift={(S_qu_withK_Sig-S_qu_noK)*1e3:+.1f} meV; trunc std={sig_qu_trunc*1e3:.1f} meV)")
+    assert S_qu_withK_Sig < S_qu_noK
 
     # -------------------------------------------------------------------------
-    # CHECK 6: THEOREM 3 (GOODNESS-OF-FIT BLINDNESS) & DEC 2026 TOTAL B_tot
+    # CHECK 6: THEOREM 3 (GOF BLINDNESS) & 3-REGIME OSCILLATION+COSMO BAYES AUDIT (POINT 1)
     # -------------------------------------------------------------------------
-    print("\n[6] THEOREM 3: GOODNESS-OF-FIT BLINDNESS & POST-JUNO BAYES FACTOR DECOMPOSITION")
+    print("\n[6] THEOREM 3: GOODNESS-OF-FIT BLINDNESS & 3-REGIME OSCILLATION+COSMOLOGY BAYES AUDIT")
     sig_t3 = 0.043
     prev_B = 0.0
     for mu_mev in (+60.0, +20.0, 0.0, -27.5, -36.0, -60.0, -101.0):
@@ -597,18 +694,113 @@ def main():
         dfloor = SIG_MIN["IO"] - SIG_MIN["NO"]
         sbar = 0.5 * (SIG_MIN["NO"] + SIG_MIN["IO"])
         lnB_pref = dfloor * (sbar - mu) / sig_t3**2
-        assert B_exact > prev_B  # strictly monotonic increase as mu -> -inf
+        assert B_exact > prev_B
         if mu < SIG_MIN["NO"]:
-            assert lnB_exact > lnB_pref  # Theorem 3 exact lower bound proved by erfcx monotonicity!
+            assert lnB_exact > lnB_pref
         prev_B = B_exact
         print(f"  mu0={mu_mev:+6.1f} meV | z_NO={z_no:+5.2f}sig | p_NO={p_no:.3e} | B_flatSig={B_exact:6.2f} (lnB={lnB_exact:.3f} > pref={lnB_pref:.3f})")
 
-    B_osc_nf = math.exp(14.2 / 2.0)
-    B_osc_ba = math.exp(15.3 / 2.0)
+    # Point 1: Compute oscillation-only Bayes factors and equal-prior P_osc(NO) across ALL NuFIT 7.0 regimes + Bari/Valencia
+    B_osc_noatm = math.exp(NUFIT7_NO_ATM_DCHI2 / 2.0)
+    B_osc_ic23 = math.exp(NUFIT7_IC23_DCHI2 / 2.0)
+    B_osc_tbl = math.exp(NUFIT7_ATMTBL_DCHI2 / 2.0)
     B_osc_va = math.exp(14.1 / 2.0)
-    assert abs(B_osc_nf - 1211.97) < 0.1 and abs(B_osc_ba - 2100.65) < 0.1
-    print(f"  Post-JUNO oscillation-only B_osc: Valencia={B_osc_va:.1f}, NuFIT 7.0(ATM-tbl)={B_osc_nf:.1f}, Bari={B_osc_ba:.1f}")
-    print("  [PASS] Theorem 3 monotonic GoF blindness & post-JUNO oscillation dominance verified.")
+    B_osc_ba = math.exp(15.3 / 2.0)
+    B_osc_sk16 = math.exp(NUFIT7_SK16_SHIFT_DCHI2 / 2.0)
+    assert abs(B_osc_noatm - 2.85765) < 1e-4
+    assert abs(B_osc_ic23 - 12.18249) < 1e-4
+    assert abs(B_osc_tbl - 1211.967) < 0.01
+    assert abs(B_osc_va - 1152.859) < 0.01
+    assert abs(B_osc_ba - 2100.646) < 0.01
+    print("\n  Oscillation-only Bayes factors & equal-prior P_osc(NO):")
+    for rlbl, dc, Bo in [
+        ("NuFIT 7.0 (no ATM)", NUFIT7_NO_ATM_DCHI2, B_osc_noatm),
+        ("NuFIT 7.0 (ATM-IC23)", NUFIT7_IC23_DCHI2, B_osc_ic23),
+        ("NuFIT 7.0 (ATM-tbl, SK I-VI -2 est.)", NUFIT7_SK16_SHIFT_DCHI2, B_osc_sk16),
+        ("Valencia 2026 (ATM-tbl)", 14.1, B_osc_va),
+        ("NuFIT 7.0 (ATM-tbl)", NUFIT7_ATMTBL_DCHI2, B_osc_tbl),
+        ("Bari 2026 (ATM-tbl)", 15.3, B_osc_ba),
+    ]:
+        print(f"    {rlbl:38s}: dchi2={dc:4.1f} | B_osc={Bo:8.2f} | P_osc(NO)={Bo/(1+Bo)*100:6.2f}%")
+
+    # Compute T0 (Oscillations + KATRIN only, no cosmology)
+    Z_t0 = {"NO": {}, "IO": {}}
+    for o in ("NO", "IO"):
+        ll_k = ll_katrin(m0_g**2 + DBETA[o])
+        off_k = float(np.max(ll_k))
+        Lk = np.exp(ll_k - off_k)
+        for pk, pi in [
+            ("m0", np.ones_like(m0_g) / 0.5),
+            ("Sig", dsigma_dm0(m0_g, o) / (Sig_max_c - SIG_MIN[o])),
+            ("sjpv_d", sjpv_pi[o] / sjpv_z0[o]),
+        ]:
+            Z_t0[o][pk] = math.log(float(np.trapezoid(pi * Lk * m0_g, u))) + off_k
+    Bm0_t0 = math.exp(Z_t0["NO"]["m0"] - Z_t0["IO"]["m0"])
+    BSig_t0 = math.exp(Z_t0["NO"]["Sig"] - Z_t0["IO"]["Sig"])
+    Bsjd_t0 = math.exp(Z_t0["NO"]["sjpv_d"] - Z_t0["IO"]["sjpv_d"])
+
+    # Assert regime-wide decisiveness criteria across ALL 18 datasets!
+    non_lcdm_keys = [d[0] for d in datasets if not d[0].startswith("T4")]
+    for name, _, _, _ in datasets:
+        Bm0, BSig, Bsjd = summary[name][8], summary[name][9], summary[name][10]
+        # Under no-ATM (dchi2=2.1), NO is NEVER Jeffreys-decisive (B_tot < 100) under flat-m0 or flat-Sig!
+        assert B_osc_noatm * Bm0 < 100.0 and B_osc_noatm * BSig < 100.0, f"no-ATM unexpectedly >=100 for {name}"
+        # Under ATM-IC23 (dchi2=5.0), ALL 12 non-LCDM / extended / DE-free tiers stay strictly < 100!
+        if name in non_lcdm_keys:
+            assert B_osc_ic23 * Bm0 < 100.0 and B_osc_ic23 * BSig < 100.0, f"ATM-IC23 unexpectedly >=100 for {name}"
+        # Under ATM-tables (dchi2=14.2), ALL 18 datasets exceed 1,300!
+        assert B_osc_tbl * Bm0 > 1300.0 and B_osc_tbl * BSig > 1400.0
+
+    # Print side-by-side 3-regime table for representative tiers
+    rep_rows = [("T0:  Oscillations + KATRIN only", Bm0_t0, BSig_t0, Bsjd_t0)] + [
+        (k, summary[k][8], summary[k][9], summary[k][10])
+        for k in (
+            "T1A: Qu 2026 Late-U-free (2607.24742)",
+            "T2A: DESI DR1 FS+BBN+ns10 (prof)",
+            "T3A: w0waCDM DESI DR2+CMB (prof)",
+            "T3F: LCDM+A_lens(TTTEEE+pp)",
+            "T3D: LCDM+Omega_k (eff, 2603.13208)",
+            "T4C: SPT-3G D1 QE+ACT+PR4+DESI",
+            "T4A: DESI DR2+PR4 CamSpec (prof)",
+            "T4B: DESI DR2+PR4 CamSpec (eff)",
+        )
+    ]
+    print("\n  3-Regime Combined B_tot (flat-m0 / flat-Sig | full-SJPV incl. 7.38x) & P(NO) [flat-m0] & osc ln-share:")
+    for lbl, Bm0, BSig, Bsjd in rep_rows:
+        Bsj_full = Bsjd * B_prior_sjpv
+        line_parts = []
+        for rlbl, dc, Bo in [("noATM", 2.1, B_osc_noatm), ("IC23", 5.0, B_osc_ic23), ("ATMtbl", 14.2, B_osc_tbl)]:
+            bt0, btS, btJ = Bo * Bm0, Bo * BSig, Bo * Bsj_full
+            sh0 = (dc / 2.0) / math.log(bt0) * 100.0
+            shS = (dc / 2.0) / math.log(btS) * 100.0
+            p0 = bt0 / (1.0 + bt0) * 100.0
+            line_parts.append(f"{rlbl}:{bt0:7.1f}/{btS:7.1f} (P={p0:5.2f}%, osc={shS:4.1f}-{sh0:4.1f}%, SJ={btJ:8.1f})")
+        print(f"    {lbl:37s} | " + " | ".join(line_parts))
+
+    # Verify floor-shift sensitivity of B_cosmo when switching from ATM-tbl to ATM-IC23 floors (<3%)
+    no_ic = {k: OSC_FITS["NuFIT 7.0 (ATM-IC23)"]["NO"][k][0] for k in ("dm21", "dm31", "s12", "s13")}
+    io_ic = {k: OSC_FITS["NuFIT 7.0 (ATM-IC23)"]["IO"][k][0] for k in ("dm21", "dm32", "s12", "s13")}
+    smin_ic = {"NO": math.sqrt(no_ic["dm21"]) + math.sqrt(no_ic["dm31"]),
+               "IO": math.sqrt(io_ic["dm32"]) + math.sqrt(io_ic["dm32"] - io_ic["dm21"])}
+    db_ic = {"NO": (1.0 - no_ic["s13"]) * no_ic["s12"] * no_ic["dm21"] + no_ic["s13"] * no_ic["dm31"],
+             "IO": (1.0 - io_ic["s13"]) * (io_ic["dm32"] - (1.0 - io_ic["s12"]) * io_ic["dm21"])}
+    Smax_ic = float(sigma_m0(0.5, "NO", no_ic, io_ic))
+    Z_ic = {"NO": {}, "IO": {}}
+    for o in ("NO", "IO"):
+        S_ic = sigma_m0(m0_g, o, no_ic, io_ic)
+        ll_ic = -0.5 * ((S_ic + 0.036) / 0.043)**2 + ll_katrin(m0_g**2 + db_ic[o])
+        off_ic = float(np.max(ll_ic))
+        L_ic = np.exp(ll_ic - off_ic)
+        Z_ic[o]["m0"] = math.log(float(np.trapezoid((np.ones_like(m0_g) / 0.5) * L_ic * m0_g, u))) + off_ic
+        Z_ic[o]["Sig"] = math.log(float(np.trapezoid((dsigma_dm0(m0_g, o, no_ic, io_ic) / (Smax_ic - smin_ic[o])) * L_ic * m0_g, u))) + off_ic
+    Bm0_t4a_ic = math.exp(Z_ic["NO"]["m0"] - Z_ic["IO"]["m0"])
+    BSig_t4a_ic = math.exp(Z_ic["NO"]["Sig"] - Z_ic["IO"]["Sig"])
+    rel_shift_ic = max(abs(Bm0_t4a_ic / summary["T4A: DESI DR2+PR4 CamSpec (prof)"][8] - 1.0),
+                       abs(BSig_t4a_ic / summary["T4A: DESI DR2+PR4 CamSpec (prof)"][9] - 1.0))
+    assert rel_shift_ic < 0.035, f"Unexpected floor-shift sensitivity: {rel_shift_ic}"
+    print(f"  Floor-shift sensitivity (ATM-IC23 vs ATM-tbl floors on T4A CamSpec): Bm0={Bm0_t4a_ic:.2f} vs {summary['T4A: DESI DR2+PR4 CamSpec (prof)'][8]:.2f}, "
+          f"BSig={BSig_t4a_ic:.2f} vs {summary['T4A: DESI DR2+PR4 CamSpec (prof)'][9]:.2f} (max shift {rel_shift_ic*100:.2f}% < 3.5%).")
+    print("  [PASS] Theorem 3 GoF blindness & full 3-regime oscillation+cosmology Bayes audit verified.")
 
     # -------------------------------------------------------------------------
     # CHECK 7: QUANTITATIVE TAU-SIGMA NO-GO SQUEEZE & MAJORANA 0NUBB COMPLEMENTARITY
@@ -621,7 +813,6 @@ def main():
     tau_1sig_no = (SIG_MIN["NO"] - 0.055 - intercept) / slope
     tau_2sig_no = (SIG_MIN["NO"] - 2.0 * 0.055 - intercept) / slope
     assert tau_1sig_no > 0.087 and tau_2sig_no > 0.0695
-    # Direct tension of Sailer tau=0.090+/-0.012 vs Thornton 2612.07860 (OV & +SPT trispectrum)
     s_th_ov = (0.090 - 0.0523) / 3.1
     s_th_tri = (0.090 - 0.0514) / 3.4
     z_sailer_th_ov = (0.090 - 0.0523) / math.sqrt(0.012**2 + s_th_ov**2)
@@ -630,7 +821,6 @@ def main():
     print(f"  Sigma_eff(tau) = {intercept:+.4f} + {slope:.3f}*tau -> 1sig-NO needs tau>={tau_1sig_no:.4f}, 2sig-NO needs tau>={tau_2sig_no:.4f} (both > Thornton 95% <0.0686/<0.0663)")
     print(f"  Direct Sailer(0.090+/-0.012) vs Thornton kSZ+Lya tension: {z_sailer_th_ov:.2f}sig (OV) / {z_sailer_th_tri:.2f}sig (+SPT tri)")
 
-    # Majorana 0nubb inversion
     def m0_from_mbb(U, o):
         if o == "IO" and U < 0.01870:
             return None
@@ -646,7 +836,7 @@ def main():
 
     # -------------------------------------------------------------------------
     # CHECK 8: INDIVIDUAL MASS-EIGENSTATE TABLE (m1, m2, m3, m_beta) &
-    #          DE-INDEPENDENT FALSIFICATION COROLLARY & PRECISION TARGETS
+    #          DE-INDEPENDENT 95% CL STATISTICAL-TENSION THRESHOLDS (POINT 2)
     # -------------------------------------------------------------------------
     print("\n[8] ASSUMPTION-STRATIFIED MASS EIGENSTATES (m1, m2, m3, m_beta) [meV]")
     def eigen_row(label, Sn, Si):
@@ -668,14 +858,12 @@ def main():
             s_io = "EMPTY/EXCL"
         print(f"  {label:36s} | NO: {s_no} || IO: {s_io}")
 
-    # Tier 0 (KATRIN KNM1-5 pure lab)
     for klbl, mb_hi in [("T0: KATRIN 90% LT (0.450 eV)", 0.450),
                         ("T0: KATRIN 90% FC (0.310 eV)", 0.310),
                         ("T0: KATRIN 95% LT (0.491 eV)", 0.491),
                         ("T0: KATRIN 95% FC (0.353 eV)", 0.353)]:
         eigen_row(klbl, float(sigma_m0(math.sqrt(mb_hi**2 - DBETA["NO"]), "NO")),
                   float(sigma_m0(math.sqrt(mb_hi**2 - DBETA["IO"]), "IO")))
-    # Cosmological + KATRIN tiers (from summary)
     for lbl, key, mode in [
         ("T1: Qu 2026 Late-U-free (Bayes m0)", "T1A: Qu 2026 Late-U-free (2607.24742)", "Bm0"),
         ("T2: DESI FS+BBN+ns10 (Bayes m0)", "T2A: DESI DR1 FS+BBN+ns10 (prof)", "Bm0"),
@@ -698,23 +886,22 @@ def main():
         elif mode == "lt0":
             Sn, Si = row[4], row[4]
         elif mode == "fcO":
-            mu0_k, sp_k = [ (d[1], d[2]) for d in datasets if d[0] == key ][0]
+            mu0_k, sp_k = [(d[1], d[2]) for d in datasets if d[0] == key][0]
             Sn = row[3]
             Si = SIG_MIN["IO"] + fc_upper((mu0_k - SIG_MIN["IO"]) / sp_k, 0.95) * sp_k
         elif mode == "ltO":
-            mu0_k, sp_k = [ (d[1], d[2]) for d in datasets if d[0] == key ][0]
+            mu0_k, sp_k = [(d[1], d[2]) for d in datasets if d[0] == key][0]
             Sn = row[5]
             Si = SIG_MIN["IO"] + lt_upper((mu0_k - SIG_MIN["IO"]) / sp_k, 0.95) * sp_k
         else:
             Sn, Si = row[6]["NO"]["m0"], row[6]["IO"]["m0"]
         eigen_row(lbl, Sn, Si)
 
-    # KATRIN 95% CL bounds & total post-JUNO B_tot checks
     kat_lt95 = math.sqrt(lt_upper(-0.14 / 0.1230, 0.95) * 0.1230)
     kat_fc95 = math.sqrt(fc_upper(-0.14 / 0.1230, 0.95) * 0.1230)
     assert abs(kat_lt95 - 0.491) < 0.002 and abs(kat_fc95 - 0.353) < 0.002
 
-    # DE-independent falsification thresholds & future precision targets
+    # DE-independent 95% CL statistical-tension thresholds & future precision targets (Point 2)
     mb_crit_qu_io = math.sqrt(m0_from_sigma(0.410, "IO")**2 + DBETA["IO"])
     mb_crit_qu_no = math.sqrt(m0_from_sigma(0.410, "NO")**2 + DBETA["NO"])
     mb_crit_so_io = math.sqrt(m0_from_sigma(0.310, "IO")**2 + DBETA["IO"])
@@ -724,13 +911,16 @@ def main():
     assert 133.5 < mb_crit_qu_no * 1e3 < 134.2
     sig_katrin300_io = float(sigma_m0(math.sqrt(0.300**2 - DBETA["IO"]), "IO"))
     sig_katrin300_no = float(sigma_m0(math.sqrt(0.300**2 - DBETA["NO"]), "NO"))
+    z_katrin300_qu_io = (sig_katrin300_io - mu_qu_free) / 0.210
+    z_katrin300_qu_no = (sig_katrin300_no - mu_qu_free) / 0.210
     assert sig_katrin300_io > 2.0 * 0.410
+    assert 4.2 < z_katrin300_qu_io < 4.4
     dfloor = SIG_MIN["IO"] - SIG_MIN["NO"]
-    print(f"\n[9] DE-INDEPENDENT FALSIFICATION THRESHOLDS & FUTURE PRECISION TARGETS")
-    print(f"    Qu 2026 (0.41 eV)  -> m_beta > {mb_crit_qu_io*1e3:.2f} meV (IO, conserv.) / {mb_crit_qu_no*1e3:.2f} meV (NO)")
-    print(f"    SO (0.31 eV)       -> m_beta > {mb_crit_so_io*1e3:.2f} meV (IO); CVL (0.28 eV) -> {mb_crit_cvl_io*1e3:.2f} meV (IO)")
-    print(f"    w0waCDM (0.152 eV) -> m_beta > {mb_crit_w0wa_io*1e3:.2f} meV (IO)")
-    print(f"    KATRIN 1000d (0.30 eV) -> Sigma in [{sig_katrin300_io*1e3:.1f}, {sig_katrin300_no*1e3:.1f}] meV (> 2.18x Qu 2026 DE-free bound!)")
+    print(f"\n[9] DE-INDEPENDENT 95% CL STATISTICAL-TENSION THRESHOLDS & PRECISION TARGETS")
+    print(f"    Qu 2026 (95% CL < 0.41 eV) -> m_beta > {mb_crit_qu_io*1e3:.2f} meV (IO, conserv.) / {mb_crit_qu_no*1e3:.2f} meV (NO)")
+    print(f"    SO (95% CL < 0.31 eV)      -> m_beta > {mb_crit_so_io*1e3:.2f} meV (IO); CVL (< 0.28 eV) -> {mb_crit_cvl_io*1e3:.2f} meV (IO)")
+    print(f"    w0waCDM (95% CL < 0.152 eV)-> m_beta > {mb_crit_w0wa_io*1e3:.2f} meV (IO)")
+    print(f"    KATRIN 1000d (0.30 eV)     -> Sigma in [{sig_katrin300_io*1e3:.1f}, {sig_katrin300_no*1e3:.1f}] meV (> 2.18x 0.41 eV; ~{z_katrin300_qu_io:.2f}-{z_katrin300_qu_no:.2f}sig Gaussian-approx tension vs Qu 2026)")
     print(f"    Delta_floor = {dfloor*1e3:.3f} meV -> 3sig/5sig minimal NO detection needs sigma(Sigma) <= {SIG_MIN['NO']/3*1e3:.2f}/{SIG_MIN['NO']/5*1e3:.2f} meV; 3sig/5sig IO rejection needs <= {dfloor/3*1e3:.2f}/{dfloor/5*1e3:.2f} meV")
 
     print(f"\nALL ASSERTIONS PASSED in {time.perf_counter() - t0:.2f} s.")

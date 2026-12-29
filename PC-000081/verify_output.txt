@@ -1,49 +1,105 @@
-========================================================================================
-PC-000081 VERIFICATION SUITE: ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS
-========================================================================================
+================================================================================================
+PC-000081 VERIFICATION SUITE (REV 1): ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS
+================================================================================================
 
-[PART 1] EXACT SPIRAL-SHOCK ASYMPTOTIC THEOREM (ISOTHERMAL, beta_s = 1/2)
-  m=2: b_inf=0.8521507668, w_max=1.08052988, J_M=0.0085130450, C_1=0.27428936, C_f=0.25260341, C_alpha=3.89254117e-03
-  m=3: b_inf=0.9371109725, w_max=1.03259091, J_M=0.0011510650, C_1=0.12801848, C_f=0.31270020, C_alpha=5.93629727e-04
-  m=4: b_inf=0.9651244169, w_max=1.01778562, J_M=0.0002749041, C_1=0.07712127, C_f=0.35251979, C_alpha=1.73044921e-04
+[PART 1] EXACT SPIRAL-SHOCK ASYMPTOTICS & HENNEBELLE, LESUR & FROMANG (2016) COMPARISON
+  m=2: b_inf=0.8521507668, w_max=1.08052988, J_M=0.0085130450, C_1=0.27428936, C_f=0.25260341, C_alpha(SS)=3.89254117e-03, C_alpha(HLF)=5.83881175e-03
+  m=3: b_inf=0.9371109725, w_max=1.03259091, J_M=0.0011510650, C_1=0.12801848, C_f=0.31270020, C_alpha(SS)=5.93629727e-04, C_alpha(HLF)=8.90444590e-04
+  m=4: b_inf=0.9651244169, w_max=1.01778562, J_M=0.0002749041, C_1=0.07712127, C_f=0.35251979, C_alpha(SS)=1.73044921e-04, C_alpha(HLF)=2.59567381e-04
 
-  Full Nonlinear BVP vs Homoclinic-Melnikov Limit (m = 2, M = 5 .. 1,000,000):
-          M |         B/M |      M1-1 | (M1-1)M^1/3 |   alpha_dir |     a_shk*M |  err(Ca) |  |I_uvw| |      res
-          5 |  0.73536336 |  0.445201 |   0.7612821 |  1.0562e-02 | 4.67602e-02 | +1101.276% |  1.1e-14 |  3.8e-16
-         10 |  0.80164482 |  0.245018 |   0.5278751 |  2.1335e-03 | 1.98869e-02 | +410.897% |  1.9e-15 |  5.2e-16
-         20 |  0.82506015 |  0.154140 |   0.4184014 |  5.8540e-04 | 1.11386e-02 | +186.152% |  3.0e-16 |  1.8e-16
-         50 |  0.83845817 |  0.094204 |   0.3470489 |  1.4282e-04 | 6.89069e-03 | +77.023% |  7.2e-17 |  1.5e-15
-        100 |  0.84368390 |  0.068738 |   0.3190520 |  5.7104e-05 | 5.54620e-03 | +42.483% |  3.8e-17 |  6.3e-16
-        300 |  0.84815351 |  0.044210 |   0.2959537 |  1.5631e-05 | 4.58304e-03 | +17.739% |  6.1e-18 |  2.2e-15
-       1000 |  0.85039755 |  0.028467 |   0.2846670 |  4.2545e-06 | 4.17213e-03 |  +7.183% |  2.1e-18 |  2.1e-15
-      10000 |  0.85179022 |  0.012871 |   0.2773025 |  4.0148e-07 | 3.94586e-03 |  +1.370% |  2.5e-19 |  9.4e-16
-     100000 |  0.85207614 |  0.005932 |   0.2753530 |  3.9613e-08 | 3.90323e-03 |  +0.274% |  4.0e-20 |  5.1e-15
-    1000000 |  0.85213513 |  0.002747 |   0.2747177 |  3.6004e-09 | 3.89475e-03 |  +0.057% |  1.7e-21 |  7.0e-15
-  Verified m=3 at M=100,000: B/M=0.93706948 (limit 0.93711097), a_shk*M=5.957051e-04 (limit 5.936297e-04, err=+0.350%)
-  Verified m=4 at M=100,000: B/M=0.96509648 (limit 0.96512442), a_shk*M=1.737758e-04 (limit 1.730449e-04, err=+0.422%)
+  Unified m = 2 BVP: HLF16 Thick-Disc Regime (T0=0.18..0.012, M=2.36..9.13) -> Thin-Disc Limit (M=1e6):
+         T0 |        M |         B |      B/M |     M1-1 |  a_eff(SS) |      a_HLF | HLF/SS | -dln(aH)/dlnM | dln(aH)/dlnT0
+   1.80e-01 |     2.36 |    0.9113 |  0.38664 |  1.04263 |  8.794e-02 |  1.088e-01 | 1.2374 |        -0.014 |        -0.007
+   1.70e-01 |     2.43 |    0.9996 |  0.41214 |  1.03721 |  8.669e-02 |  1.089e-01 | 1.2558 |         0.905 |         0.453
+   1.50e-01 |     2.58 |    1.2041 |  0.46635 |  0.99046 |  7.753e-02 |  1.002e-01 | 1.2923 |         2.492 |         1.246
+   1.00e-01 |     3.16 |    1.8975 |  0.60003 |  0.76017 |  4.092e-02 |  5.619e-02 | 1.3734 |         2.913 |         1.456
+   6.00e-02 |     4.08 |    2.8278 |  0.69266 |  0.55312 |  1.848e-02 |  2.638e-02 | 1.4279 |         2.833 |         1.416
+   4.00e-02 |     5.00 |    3.6768 |  0.73536 |  0.44520 |  1.056e-02 |  1.535e-02 | 1.4529 |         2.543 |         1.271
+   2.40e-02 |     6.45 |    4.9661 |  0.76935 |  0.34972 |  5.590e-03 |  8.229e-03 | 1.4722 |         2.304 |         1.152
+   1.20e-02 |     9.13 |    7.2722 |  0.79663 |  0.26258 |  2.579e-03 |  3.833e-03 | 1.4863 |         2.175 |         1.088
+   1.00e-02 |    10.00 |    8.0164 |  0.80164 |  0.24502 |  2.134e-03 |  3.176e-03 | 1.4886 |         1.881 |         0.941
+   2.50e-03 |    20.00 |   16.5012 |  0.82506 |  0.15414 |  5.854e-04 |  8.764e-04 | 1.4972 |         1.675 |         0.838
+   4.00e-04 |    50.00 |   41.9229 |  0.83846 |  0.09420 |  1.428e-04 |  2.142e-04 | 1.4995 |         1.445 |         0.722
+   1.00e-04 |   100.00 |   84.3684 |  0.84368 |  0.06874 |  5.710e-05 |  8.565e-05 | 1.4999 |         1.235 |         0.617
+   1.11e-05 |   300.00 |  254.4461 |  0.84815 |  0.04421 |  1.563e-05 |  2.345e-05 | 1.5000 |         1.128 |         0.564
+   1.00e-06 |  1000.00 |  850.3975 |  0.85040 |  0.02847 |  4.255e-06 |  6.382e-06 | 1.5000 |         1.049 |         0.525
+   1.00e-08 | 10000.00 | 8517.9022 |  0.85179 |  0.01287 |  3.946e-07 |  5.919e-07 | 1.5000 |         1.019 |         0.509
+   1.00e-10 | 100000.00 | 85207.6145 |  0.85208 |  0.00593 |  3.903e-08 |  5.855e-08 | 1.5000 |         1.003 |         0.501
+   1.00e-12 | 1000000.00 | 852135.1349 |  0.85214 |  0.00275 |  3.895e-09 |  5.842e-09 | 1.5000 |         1.001 |         0.500
+  HLF16 Fig. 4 benchmark (T0=0.17, M=2.4254): B=0.99958 (theta=44.99 deg), alpha_HLF(Eq.23)=0.1089, 1.5*a_eff(Keplerian stress)=0.1300 (HLF16 Fig.3/4: B=1.0, theta~45 deg, log10(a)~-0.88 at T0=0.18 -> -0.880).
+  High-M convergence (m=2, M=1e6): B/M=0.85213513 (limit 0.85215077), (M1-1)M^1/3=0.274718 (limit 0.274289), a_shk*M=3.89475e-03 (limit 3.89254e-03, err=+0.057%).
 
-  Nonlinear Self-Similar Spiral-Shock alpha_eff Across Benchmark Dwarf Novae (m = 2):
-  SS Cyg: Quiesc M_mid=285.6 (a=1.65e-05), M_out=156.4 (a=3.31e-05) | Outb M_mid=51.7 (a=1.36e-04), M_out=36.6 (a=2.24e-04)
-  U Gem : Quiesc M_mid=365.7 (a=1.25e-05), M_out=200.3 (a=2.48e-05) | Outb M_mid=66.2 (a=9.73e-05), M_out=46.8 (a=1.57e-04)
-  VW Hyi: Quiesc M_mid=419.3 (a=1.08e-05), M_out=229.7 (a=2.12e-05) | Outb M_mid=71.2 (a=8.83e-05), M_out=50.4 (a=1.41e-04)
-  WZ Sge: Quiesc M_mid=553.1 (a=7.99e-06), M_out=302.9 (a=1.55e-05) | Outb M_mid=80.2 (a=7.57e-05), M_out=56.7 (a=1.20e-04)
+  HLF16 Thick-Disc Interval Slopes (T0 = 0.012..0.15, M = 2.58..9.13) & Thin-Disc Verification (m = 3, 4):
+    m=2 thick-disc range: alpha_HLF(T0=0.012)=3.833e-03 -> alpha_HLF(T0=0.15)=1.002e-01 (slope T0^1.29 = M^-2.58)
+    m=3 at M=100,000: B/M=0.93706948 (limit 0.93711097), a_shk*M=5.957051e-04 (limit 5.936297e-04, err=+0.350%)
+    m=3 thick-disc range: alpha_HLF(T0=0.012)=8.353e-04 -> alpha_HLF(T0=0.15)=2.189e-02 (slope T0^1.29 = M^-2.59)
+    m=4 at M=100,000: B/M=0.96509648 (limit 0.96512442), a_shk*M=1.737758e-04 (limit 1.730449e-04, err=+0.422%)
+    m=4 thick-disc range: alpha_HLF(T0=0.012)=3.392e-04 -> alpha_HLF(T0=0.15)=9.762e-03 (slope T0^1.33 = M^-2.66)
 
-[PART 2] NON-IDEAL MHD REGIMES, WARDLE-SALMERON DISPERSION & BOUNDARY-LAYER X-RAYS
-  Dispersion checks: Ideal s_max/Om=0.75000 (0.75000); chi_H=-2.01 -> 2.14e-12, chi_H=-1.99 -> 0.06134; aligned HSI (LO=0.1, LH=+0.1) -> 0.34712
+  Nonlinear Spiral-Shock Transport Across Benchmark Dwarf Novae (m = 2; SS alpha_eff & HLF16 alpha_HLF):
+  SS Cyg: Quiesc M_mid=285.6 (a_SS=1.65e-05, a_HLF=2.48e-05,  198x > M^-3 extrap), M_out=156.4 (a_SS=3.31e-05, a_HLF=4.96e-05)
+          Outb   M_mid= 51.7 (a_SS=1.36e-04, a_HLF=2.04e-04), M_out= 36.6 (a_SS=2.24e-04, a_HLF=3.36e-04)
+  U Gem : Quiesc M_mid=365.7 (a_SS=1.25e-05, a_HLF=1.88e-05,  316x > M^-3 extrap), M_out=200.3 (a_SS=2.48e-05, a_HLF=3.71e-05)
+          Outb   M_mid= 66.2 (a_SS=9.73e-05, a_HLF=1.46e-04), M_out= 46.8 (a_SS=1.57e-04, a_HLF=2.35e-04)
+  VW Hyi: Quiesc M_mid=419.3 (a_SS=1.08e-05, a_HLF=1.62e-05,  409x > M^-3 extrap), M_out=229.7 (a_SS=2.12e-05, a_HLF=3.17e-05)
+          Outb   M_mid= 71.2 (a_SS=8.83e-05, a_HLF=1.32e-04), M_out= 50.4 (a_SS=1.41e-04, a_HLF=2.12e-04)
+  WZ Sge: Quiesc M_mid=553.1 (a_SS=7.99e-06, a_HLF=1.20e-05,  695x > M^-3 extrap), M_out=302.9 (a_SS=1.55e-05, a_HLF=2.32e-05)
+          Outb   M_mid= 80.2 (a_SS=7.57e-05, a_HLF=1.13e-04), M_out= 56.7 (a_SS=1.20e-04, a_HLF=1.80e-04)
 
-  SS Cyg Midplane Non-Ideal MHD Profile (beta0 = 1e4, Sigma = 100*(r/1e10)^1.1 g/cm^2):
-    r=3e+09 T=2000K: xe=1.58e-08 (K+ ), Rm=2.93e+00, LO=5.86e-04, LH=3.78e-02, LA=4.90e+02, etaH/etaO=1.55e-02 | s_fit/Om: O=-0.0006, H(+)=-0.0006, H(-)=-0.0006
-    r=3e+09 T=3000K: xe=1.18e-06 (Na+), Rm=2.78e+02, LO=5.56e-02, LH=3.29e+00, LA=2.69e+04, etaH/etaO=1.69e-02 | s_fit/Om: O=+0.0415, H(+)=+0.0478, H(-)=+0.0352
-    r=1e+10 T=2000K: xe=1.98e-08 (K+ ), Rm=2.23e+01, LO=4.47e-03, LH=2.27e-01, LA=2.31e+03, etaH/etaO=1.97e-02 | s_fit/Om: O=-0.0025, H(+)=-0.0025, H(-)=-0.0026
-    r=1e+10 T=3000K: xe=1.40e-06 (Na+), Rm=1.94e+03, LO=3.88e-01, LH=1.86e+01, LA=1.20e+05, etaH/etaO=2.08e-02 | s_fit/Om: O=+0.2450, H(+)=+0.2501, H(-)=+0.2397
-    r=1e+10 T=3500K: xe=4.68e-06 (Na+), Rm=6.88e+03, LO=1.38e+00, LH=6.89e+01, LA=3.39e+05, etaH/etaO=2.00e-02 | s_fit/Om: O=+0.4853, H(+)=+0.4868, H(-)=+0.4837
-    r=3e+10 T=2000K: xe=2.43e-08 (K+ ), Rm=1.42e+02, LO=2.84e-02, LH=1.16e+00, LA=9.47e+03, etaH/etaO=2.45e-02 | s_fit/Om: O=+0.0075, H(+)=+0.0225, H(-)=-0.0005
-    r=3e+10 T=3000K: xe=1.62e-06 (Na+), Rm=1.13e+04, LO=2.25e+00, LH=8.98e+01, LA=4.67e+05, etaH/etaO=2.51e-02 | s_fit/Om: O=+0.5622, H(+)=+0.5632, H(-)=+0.5612
+[PART 2] NON-IDEAL MHD, EXACT LINEAR MRI QUENCHING BOUNDARY & BOUNDARY-LAYER X-RAYS
+  Wardle & Salmeron (2012) dispersion checks: Ideal s_max/Om=0.75000; chi_H=-2.01 -> 2.14e-12, chi_H=-1.99 -> 0.06134; aligned HSI (LO=0.1, LH=+0.1) -> 0.34712
+
+  Exact Pure-Ohmic Linear Stability Thresholds (K_crit = K_min; Lambda_O < 1 slows, Lambda_O <= LO_crit quenches):
+    beta0=  1e+03: [k_z H >= pi]  LO_crit=0.08138, Rm_crit=  40.69 | [k_z H >= 2pi, Jin96/Scepi18b] LO_crit=0.16441, Rm_crit=  82.20
+    beta0=  1e+04: [k_z H >= pi]  LO_crit=0.02566, Rm_crit= 128.30 | [k_z H >= 2pi, Jin96/Scepi18b] LO_crit=0.05137, Rm_crit= 256.85
+    beta0=  1e+05: [k_z H >= pi]  LO_crit=0.00811, Rm_crit= 405.59 | [k_z H >= 2pi, Jin96/Scepi18b] LO_crit=0.01623, Rm_crit= 811.26
+    beta0=  1e+06: [k_z H >= pi]  LO_crit=0.00257, Rm_crit=1282.55 | [k_z H >= 2pi, Jin96/Scepi18b] LO_crit=0.00513, Rm_crit=2565.13
+
+  Exact Linear Quenching Temperature T_quench [K] in SS Cyg Midplane (Sigma = 100*(r/1e10)^1.1 g/cm^2):
+    beta0 = 1e+03:
+      r=1.38e+09 cm: [k_z H >= pi] O=2823K, H(+)=2787K, H(-)=2861K | [k_z H >= 2pi] O=3037K
+      r=3.00e+09 cm: [k_z H >= pi] O=2499K, H(+)=2464K, H(-)=2535K | [k_z H >= 2pi] O=2668K
+      r=1.00e+10 cm: [k_z H >= pi] O=2094K, H(+)=2064K, H(-)=2126K | [k_z H >= 2pi] O=2221K
+      r=3.00e+10 cm: [k_z H >= pi] O=1832K, H(+)=1806K, H(-)=1860K | [k_z H >= 2pi] O=1922K
+    beta0 = 1e+04:
+      r=1.38e+09 cm: [k_z H >= pi] O=3197K, H(+)=3146K, H(-)=3249K | [k_z H >= 2pi] O=3477K
+      r=3.00e+09 cm: [k_z H >= pi] O=2784K, H(+)=2741K, H(-)=2828K | [k_z H >= 2pi] O=2990K
+      r=1.00e+10 cm: [k_z H >= pi] O=2311K, H(+)=2270K, H(-)=2353K | [k_z H >= 2pi] O=2463K
+      r=3.00e+10 cm: [k_z H >= pi] O=1985K, H(+)=1951K, H(-)=2020K | [k_z H >= 2pi] O=2094K
+    beta0 = 1e+05:
+      r=1.38e+09 cm: [k_z H >= pi] O=3666K, H(+)=3611K, H(-)=3720K | [k_z H >= 2pi] O=3945K
+      r=3.00e+09 cm: [k_z H >= pi] O=3151K, H(+)=3093K, H(-)=3212K | [k_z H >= 2pi] O=3428K
+      r=1.00e+10 cm: [k_z H >= pi] O=2569K, H(+)=2522K, H(-)=2616K | [k_z H >= 2pi] O=2741K
+      r=3.00e+10 cm: [k_z H >= pi] O=2176K, H(+)=2132K, H(-)=2223K | [k_z H >= 2pi] O=2316K
+
+  SS Cyg Midplane Non-Ideal MHD Profile (beta0 = 1e4, k_z H >= pi, self-consistent rho0/mu_gas):
+    r=3e+09 T=2000K: xe=1.58e-08 (K+ ), Rm=2.93e+00, LO=5.86e-04, LH=3.78e-02, etaH/etaO=1.55e-02 | s/Om: O=-0.0006, H(+)=-0.0006, H(-)=-0.0006 [QUENCHED]
+    r=3e+09 T=2700K: xe=4.35e-07 (Na+), Rm=9.34e+01, LO=1.87e-02, LH=1.14e+00, etaH/etaO=1.64e-02 | s/Om: O=-0.0008, H(+)=-0.0008, H(-)=-0.0008 [QUENCHED]
+    r=3e+09 T=2800K: xe=6.24e-07 (Na+), Rm=1.36e+02, LO=2.73e-02, LH=1.66e+00, etaH/etaO=1.64e-02 | s/Om: O=+0.0045, H(+)=+0.0153, H(-)=-0.0006 [SLOWED (LO<1)]
+    r=3e+09 T=3000K: xe=1.17e-06 (Na+), Rm=2.65e+02, LO=5.29e-02, LH=3.23e+00, etaH/etaO=1.64e-02 | s/Om: O=+0.0395, H(+)=+0.0456, H(-)=+0.0333 [SLOWED (LO<1)]
+    r=1e+10 T=2000K: xe=1.98e-08 (K+ ), Rm=2.23e+01, LO=4.47e-03, LH=2.27e-01, etaH/etaO=1.97e-02 | s/Om: O=-0.0025, H(+)=-0.0025, H(-)=-0.0026 [QUENCHED]
+    r=1e+10 T=2300K: xe=1.01e-07 (K+ ), Rm=1.22e+02, LO=2.44e-02, LH=1.20e+00, etaH/etaO=2.03e-02 | s/Om: O=-0.0006, H(+)=+0.0105, H(-)=-0.0006 [QUENCHED]
+    r=1e+10 T=2800K: xe=7.57e-07 (Na+), Rm=1.01e+03, LO=2.01e-01, LH=9.68e+00, etaH/etaO=2.08e-02 | s/Om: O=+0.1425, H(+)=+0.1492, H(-)=+0.1357 [SLOWED (LO<1)]
+    r=1e+10 T=3000K: xe=1.39e-06 (Na+), Rm=1.91e+03, LO=3.83e-01, LH=1.85e+01, etaH/etaO=2.07e-02 | s/Om: O=+0.2427, H(+)=+0.2479, H(-)=+0.2376 [SLOWED (LO<1)]
+    r=1e+10 T=3500K: xe=4.68e-06 (Na+), Rm=6.91e+03, LO=1.38e+00, LH=6.91e+01, etaH/etaO=2.00e-02 | s/Om: O=+0.4862, H(+)=+0.4877, H(-)=+0.4847 [ACTIVE (LO>=1)]
+    r=3e+10 T=2000K: xe=2.43e-08 (K+ ), Rm=1.42e+02, LO=2.84e-02, LH=1.16e+00, etaH/etaO=2.45e-02 | s/Om: O=+0.0075, H(+)=+0.0225, H(-)=-0.0005 [SLOWED (LO<1)]
+    r=3e+10 T=3000K: xe=1.62e-06 (Na+), Rm=1.16e+04, LO=2.31e+00, LH=9.07e+01, etaH/etaO=2.55e-02 | s/Om: O=+0.5658, H(+)=+0.5668, H(-)=+0.5648 [ACTIVE (LO>=1)]
+
+  Benchmark Quiescent Midplane Linear MRI Stability (beta0 = 1e4; inner 2 R_wd vs mid-disk 0.3 R_out):
+    SS Cyg 2 R_wd    (r=1.38e+09, Tc=2800K): Rm=2.98e+01, LO=5.95e-03 | s(pi)=-0.0022, s(2pi)=-0.0060 -> DEAD (linearly quenched)
+    SS Cyg 0.3 R_out (r=1.19e+10, Tc=2800K): Rm=1.44e+03, LO=2.89e-01 | s(pi)=+0.1945, s(2pi)=+0.1945 -> LINEARLY GROWING (resistively slowed, Rm < Rm_cool)
+    U Gem  2 R_wd    (r=7.70e+08, Tc=2800K): Rm=6.47e+00, LO=1.29e-03 | s(pi)=-0.0013, s(2pi)=-0.0013 -> DEAD (linearly quenched)
+    U Gem  0.3 R_out (r=1.07e+10, Tc=2800K): Rm=8.88e+02, LO=1.78e-01 | s(pi)=+0.1272, s(2pi)=+0.1273 -> LINEARLY GROWING (resistively slowed, Rm < Rm_cool)
+    VW Hyi 2 R_wd    (r=1.54e+09, Tc=2600K): Rm=1.89e+01, LO=3.77e-03 | s(pi)=-0.0027, s(2pi)=-0.0038 -> DEAD (linearly quenched)
+    VW Hyi 0.3 R_out (r=5.49e+09, Tc=2600K): Rm=1.43e+02, LO=2.86e-02 | s(pi)=+0.0078, s(2pi)=-0.0072 -> MARGINAL (pi:+ / 2pi:-)
+    WZ Sge 2 R_wd    (r=1.32e+09, Tc=2000K): Rm=5.26e-01, LO=1.05e-04 | s(pi)=-0.0001, s(2pi)=-0.0001 -> DEAD (linearly quenched)
+    WZ Sge 0.3 R_out (r=5.19e+09, Tc=2000K): Rm=5.05e+00, LO=1.01e-03 | s(pi)=-0.0010, s(2pi)=-0.0010 -> DEAD (linearly quenched)
 
   WZ Sge Wind-Base Coupling (r=5e9 cm, Tc=2000K, Tsurf=1300K, Bz=28G, z_w=4.20H):
+    Midplane (Tc=2000K):      beta0=10238, Rm=4.66, LO=9.11e-04, s_mid/Om=-0.0009 (LINEARLY DEAD)
     Pure thermal (L_X=0):     LO_w=5.03e-01, LH_w=5.22e-03, LA_w=1.36e-02 (DECOUPLED)
-    With X-rays (L_X=3e29):   LO_w=3.27e+03, LH_w=4.33e+01, LA_w=1.09e+02 (COUPLED)
-    Critical X-ray luminosity: L_X,crit(LA_w=1) = 2.52e+25 erg/s, L_X,crit(LH_w=1) = 1.60e+26 erg/s
+    With X-rays (L_X=3e29):   LO_w=3.26e+03, LH_w=4.33e+01, LA_w=1.09e+02 (COUPLED)
+    Critical X-ray luminosity: L_X,crit(LA_w=1) = 2.52e+25 erg/s, L_X,crit(LH_w=1) = 1.61e+26 erg/s
 
   Layered X-Ray MRI Upper Bound (Sigma_active <= 9.35 g/cm^2, alpha_active = 0.05):
     SS Cyg: at 2 R_wd -> 1.40e+12 g/s (4.68e-04*Mdot_q) | at 0.3 R_out -> 3.54e+13 g/s (1.18e-02*Mdot_q)
@@ -51,48 +107,67 @@ PC-000081 VERIFICATION SUITE: ANGULAR-MOMENTUM TRANSPORT IN WHITE DWARF DISKS
     VW Hyi: at 2 R_wd -> 1.56e+12 g/s (1.56e-03*Mdot_q) | at 0.3 R_out -> 1.05e+13 g/s (1.05e-02*Mdot_q)
     WZ Sge: at 2 R_wd -> 9.18e+11 g/s (9.18e-02*Mdot_q) | at 0.3 R_out -> 7.14e+12 g/s (7.14e-01*Mdot_q)
 
-[PART 3] HYBRID WIND CONSERVATION BOUNDS, CAUCHY-SCHWARZ JOULE BOUND & FLUX WINDOW
+[PART 3] HYBRID WIND CONSERVATION BOUNDS, CAUCHY-SCHWARZ JOULE BOUND & MODEL-DEPENDENT UNIFORM-Bz
 
   SS Cyg (R_wd=6.92e8 cm, r_in=2R_wd=1.38e9 cm, R_out=3.96e10 cm):
     Thermal dichotomy: r_viol=8.43e9 cm (12.2 R_wd), f_w,min(2R_wd)=0.98494 [5000-6500K: 0.99168..0.97625], eps_J,max=0.0132
-    Inner Bz bounds:   Bz_min^press= 59.6 G | Bz_min^Joule(noX)= 52.7 G (2x_sv: 86.2G) -> w/X= 1.6 G | Bz_Scepi=147.8 G
-    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 40.7 G | Bz_max^Scepi=12.85 G -> p_min(press/Sc)=0.46, p_min(Sc/Sc)=0.73
-    Dipole window:     mu in [1.58e+29, 1.13e+31] G cm^3 (Scepi req: 3.91e+29), B_surf in [0.95, 68.3] kG
+    Inner Bz bounds:   Bz_min^press= 60.4 G [Sig_in=10..50: 85.0..38.4 G] | Bz_min^Joule(noX)= 53.7 G (2x_sv: 89.3G) -> w/X= 1.6 G | Bz_Scepi=147.8 G
+    Outer Bz (model-dep): Bz_max(|Bphi/Bz|=1)= 40.7 G => |Bphi/Bz|_crit= 0.454 | Lesur/Scepi(C=10/40/70/75.5)=25.75/12.85/9.68/9.32 G
+    Flux gradient & dipole: p_min(press/Sc40)=0.46, p_min(Sc40/Sc40)=0.73 | mu in [1.60e+29, 1.13e+31] G cm^3 (B_surf in [0.97, 68.3] kG)
 
   U Gem (R_wd=3.85e8 cm, r_in=2R_wd=0.77e9 cm, R_out=3.58e10 cm):
     Thermal dichotomy: r_viol=6.67e9 cm (17.3 R_wd), f_w,min(2R_wd)=0.99474 [5000-6500K: 0.99709..0.99170], eps_J,max=0.0046
-    Inner Bz bounds:   Bz_min^press= 61.1 G | Bz_min^Joule(noX)=295.8 G (2x_sv:492.9G) -> w/X= 5.3 G | Bz_Scepi=195.8 G
-    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 27.9 G | Bz_max^Scepi= 8.71 G -> p_min(press/Sc)=0.51, p_min(Sc/Sc)=0.81
-    Dipole window:     mu in [2.79e+28, 3.16e+30] G cm^3 (Scepi req: 8.94e+28), B_surf in [0.98, 110.8] kG
+    Inner Bz bounds:   Bz_min^press= 62.3 G [Sig_in=10..50: 87.8..39.5 G] | Bz_min^Joule(noX)=304.5 G (2x_sv:513.6G) -> w/X= 5.4 G | Bz_Scepi=195.8 G
+    Outer Bz (model-dep): Bz_max(|Bphi/Bz|=1)= 27.9 G => |Bphi/Bz|_crit= 0.201 | Lesur/Scepi(C=10/40/70/75.5)=17.65/8.70/6.38/6.09 G
+    Flux gradient & dipole: p_min(press/Sc40)=0.51, p_min(Sc40/Sc40)=0.81 | mu in [2.84e+28, 3.16e+30] G cm^3 (B_surf in [1.00, 110.8] kG)
 
   VW Hyi (R_wd=7.71e8 cm, r_in=2R_wd=1.54e9 cm, R_out=1.83e10 cm):
     Thermal dichotomy: r_viol=5.60e9 cm (7.3 R_wd), f_w,min(2R_wd)=0.92846 [5000-6500K: 0.96049..0.88715], eps_J,max=0.0629
-    Inner Bz bounds:   Bz_min^press= 16.4 G | Bz_min^Joule(noX)= 17.5 G (2x_sv: 30.1G) -> w/X= 0.4 G | Bz_Scepi= 72.0 G
-    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 23.1 G | Bz_max^Scepi= 6.34 G -> p_min(press/Sc)=0.38, p_min(Sc/Sc)=0.98
-    Dipole window:     mu in [6.02e+28, 5.92e+30] G cm^3 (Scepi req: 2.65e+29), B_surf in [0.26, 25.8] kG
+    Inner Bz bounds:   Bz_min^press= 16.5 G [Sig_in=10..50: 23.3..10.5 G] | Bz_min^Joule(noX)= 17.7 G (2x_sv: 30.4G) -> w/X= 0.4 G | Bz_Scepi= 72.0 G
+    Outer Bz (model-dep): Bz_max(|Bphi/Bz|=1)= 23.1 G => |Bphi/Bz|_crit= 1.966 | Lesur/Scepi(C=10/40/70/75.5)=14.51/6.34/3.69/3.38 G
+    Flux gradient & dipole: p_min(press/Sc40)=0.39, p_min(Sc40/Sc40)=0.98 | mu in [6.06e+28, 5.92e+30] G cm^3 (B_surf in [0.26, 25.8] kG)
 
   WZ Sge (R_wd=6.61e8 cm, r_in=2R_wd=1.32e9 cm, R_out=1.73e10 cm):
     Thermal dichotomy: r_viol=1.28e9 cm (1.9 R_wd), f_w,min(2R_wd)=0.00000 [5000-6500K: 0.00000..0.00000], eps_J,max=1.0000
-    Inner Bz bounds:   Bz_min^press=  0.2 G | Bz_min^Joule(noX)=  1.4 G (2x_sv:  2.0G) -> w/X= 0.0 G | Bz_Scepi=  4.0 G
-    Outer Bz bounds:   Bz_max^BP(|Bphi/Bz|=1)= 11.6 G | Bz_max^Scepi= 1.19 G -> p_min(press/Sc)=0.00, p_min(Sc/Sc)=0.47
-    Dipole window:     mu in [5.61e+26, 3.34e+30] G cm^3 (Scepi req: 9.23e+27), B_surf in [0.00, 23.1] kG
+    Inner Bz bounds:   Bz_min^press=  0.2 G [Sig_in=10..50: 0.3..0.2 G] | Bz_min^Joule(noX)=  1.4 G (2x_sv:  2.0G) -> w/X= 0.0 G | Bz_Scepi=  4.0 G
+    Outer Bz (model-dep): Bz_max(|Bphi/Bz|=1)= 11.6 G => |Bphi/Bz|_crit=2281.320 | Lesur/Scepi(C=10/40/70/75.5)=6.03/1.20/0.59/0.54 G
+    Flux gradient & dipole: p_min(press/Sc40)=0.00, p_min(Sc40/Sc40)=0.47 | mu in [5.62e+26, 3.34e+30] G cm^3 (B_surf in [0.00, 23.1] kG)
 
   Outburst Consistency (SS Cyg, r_mid=1.19e+10 cm, Tc=25,000K, Sigma=100 g/cm^2):
-    Spitzer ideal-MHD check: x_e=1.0660, Rm_outb=6.61e+09 >> 1e4
-    Pure dipole (mu=1e30 G cm^3) at r_mid: Bz=0.59 G -> beta_outb=4.17e+07 (too weak for net-flux alpha~0.1-0.2 without convection or flux advection)
+    Spitzer ideal-MHD check: x_e=1.0660, Rm_outb=6.61e+09 >> 1e4 | Pure dipole (mu=1e30) Bz=0.59 G -> beta_outb=4.17e+07
 
-[PART 4] CLOSED-FORM MHD WIND COLUMN DENSITY N_H (SS CYG: QUIESCENCE vs OUTBURST)
-  SS Cyg (R_wd=6.92e+08 cm, r_w=3.0e+10 cm, r_w/R_wd=43.4):
-  lambda |     xi | Mdot_w/Mdot_in | v_w(R_wd) km/s | N_H(quiesc) cm^-2 |  N_H(outb) cm^-2
-     2.0 | 0.5000 |         5.5863 |           3943 |         7.268e+20 |        2.423e+23
-     3.0 | 0.2500 |         1.5664 |           6829 |         1.359e+20 |        4.529e+22
-     5.0 | 0.1250 |         0.6020 |          10431 |         3.676e+19 |        1.225e+22
-    10.0 | 0.0556 |         0.2330 |          16256 |         9.501e+18 |        3.167e+21
-    20.0 | 0.0263 |         0.1043 |          23982 |         2.931e+18 |        9.770e+20
-    50.0 | 0.0102 |         0.0392 |          38830 |         6.869e+17 |        2.290e+20
-  Mass-conservation bound (Mdot_w <= Mdot_in): lambda >= 3.719
-  Quiescent vs outburst contrast at lambda=5: N_H jumps 333.3x (3.68e+19 -> 1.23e+22 cm^-2); even larger if lambda_q > lambda_out.
+[PART 4] MHD WIND COLUMN DENSITY, CARBON PHOTOIONIZATION & C IV 1548/1551 A LINE OPACITY
+  SS Cyg (R_wd=6.92e+08 cm, r_w=3.0e+10 cm, r_w/R_wd=43.4; mass bound lambda >= 3.719):
+    lam | Mdot_w/Min |  v_w(Rwd) |    N_H(q) | tau_f1(q) | xi_q(Rin..Rout) | <f_CIV>_q | tau_Sob_q | N_H(outb) | tau_Sob_o
+    2.0 |     5.5863 |   3943 km/s |  7.27e+20 |  7.25e+01 | 1.8e+02..4.2e+00 |  2.25e-02 |  8.03e+00 |  2.42e+23 |  3.75e+01
+    3.0 |     1.5664 |   6829 km/s |  1.36e+20 |  4.71e+00 | 6.4e+02..3.8e+01 |  2.65e-04 |  1.29e-02 |  4.53e+22 |  2.73e-01
+    5.0 |     0.6020 |  10431 km/s |  3.68e+19 |  6.30e-01 | 1.9e+03..1.8e+02 |  3.51e-06 |  2.62e-05 |  1.23e+22 |  7.24e-03
+   10.0 |     0.2330 |  16256 km/s |  9.50e+18 |  8.87e-02 | 6.8e+03..8.4e+02 |  4.26e-08 |  4.50e-08 |  3.17e+21 |  1.98e-04
+   20.0 |     0.1043 |  23982 km/s |  2.93e+18 |  1.73e-02 | 2.1e+04..2.9e+03 |  1.06e-09 |  2.15e-10 |  9.77e+20 |  8.05e-06
+   50.0 |     0.0392 |  38830 km/s |  6.87e+17 |  2.41e-03 | 8.9e+04..1.3e+04 |  1.24e-11 |  3.46e-13 |  2.29e+20 |  9.93e-08
+  Quiescent SS Cyg (lambda=5, N_H=3.68e+19 cm^-2) continuum check: tau(13.6eV)=4.64e-03, tau(64.5eV)=1.41e-03, tau_T=2.86e-05 (optically thin).
+  If f_CIV=1: tau_col(1548)=0.794, tau_Sob_max(1548)=0.630 (doublet w/ |dv/dr|=0.5 v_w/r: 1.89) -> O(1), proving N_H alone is insufficient.
 
-========================================================================================
-ALL ASSERTIONS PASSED (23.60 s).
-========================================================================================
+  C IV 1548 A Sensitivity in Quiescent SS Cyg (lambda = 5, N_H = 3.68e19 cm^-2) & Outburst Clumping:
+    Quiesc fiducial (L_X=3e31, 8keV, Te=3e4, f_cl=1)       : xi=1.9e+03..1.8e+02, <f_CIV>=3.51e-06, tau_Sob(1548)=2.62e-05, tau_dbl(2r/vw)=7.87e-05
+    Quiesc no K-shell (outer shell only, Te=3e4, f_cl=1)   : xi=1.9e+03..1.8e+02, <f_CIV>=5.23e-06, tau_Sob(1548)=3.90e-05, tau_dbl(2r/vw)=1.17e-04
+    Quiesc cooler gas (L_X=3e31, 8keV, Te=1e4, f_cl=1)     : xi=1.9e+03..1.8e+02, <f_CIV>=2.89e-05, tau_Sob(1548)=2.05e-04, tau_dbl(2r/vw)=6.17e-04
+    Quiesc hotter gas (L_X=3e31, 8keV, Te=1e5, f_cl=1)     : xi=1.9e+03..1.8e+02, <f_CIV>=2.97e-07, tau_Sob(1548)=2.28e-06, tau_dbl(2r/vw)=6.85e-06
+    Quiesc bolometric BL (L_BL=1.7e32, 8keV, Te=3e4)       : xi=1.1e+04..1.0e+03, <f_CIV>=2.15e-08, tau_Sob(1548)=1.67e-07, tau_dbl(2r/vw)=5.03e-07
+    Quiesc 100x X-ray shielded (3e29, 8keV, Te=3e4)        : xi=1.9e+01..1.8e+00, <f_CIV>=6.11e-02, tau_Sob(1548)=7.74e-02, tau_dbl(2r/vw)=2.33e-01
+    Quiesc clumped f_cl=0.1 (L_X=3e31, Te=3e4)             : xi=1.9e+02..1.8e+01, <f_CIV>=1.51e-03, tau_Sob(1548)=8.29e-03, tau_dbl(2r/vw)=2.49e-02
+    Quiesc clumped f_cl=0.01 (L_X=3e31, Te=3e4)            : xi=1.9e+01..1.8e+00, <f_CIV>=6.11e-02, tau_Sob(1548)=7.74e-02, tau_dbl(2r/vw)=2.33e-01
+    Quiesc clumped f_cl=0.01 + cool Te=1e4 (L_X=3e31)      : xi=1.9e+01..1.8e+00, <f_CIV>=1.34e-01, tau_Sob(1548)=1.16e-01, tau_dbl(2r/vw)=3.49e-01
+    Quiesc slow launching base (v_w=0.5 v_K, f_cl=1)       : xi=3.7e+02..3.5e+01, <f_CIV>=3.29e-04, tau_Sob(1548)=5.79e-02, tau_dbl(2r/vw)=1.74e-01
+    Quiesc slow launching base (v_w=0.2 v_K, f_cl=1)       : xi=1.5e+02..1.4e+01, <f_CIV>=2.79e-03, tau_Sob(1548)=2.49e+00, tau_dbl(2r/vw)=7.47e+00
+    Outburst clumped f_cl=0.01 (L_EUV=5e34@20eV, Te=3e4)   : xi=1.2e+02..1.1e+01, <f_CIV>=1.05e-03, tau_Sob(1548)=7.48e-01, tau_dbl(2r/vw)=2.25e+00
+
+  All 4 Benchmark DNe in Quiescence (lambda = 5, r_w = 0.75 R_out, T_e = 3e4 K):
+    SS Cyg: N_H=3.67e+19 | smooth(f_cl=1): xi=1.9e+03..1.9e+02, <f_CIV>=3.47e-06, tau_Sob=2.58e-05 | clumped(f_cl=0.01): <f_CIV>=6.11e-02, tau_Sob=7.74e-02
+    U Gem : N_H=1.42e+19 | smooth(f_cl=1): xi=4.8e+03..3.4e+02, <f_CIV>=4.93e-07, tau_Sob=1.13e-06 | clumped(f_cl=0.01): <f_CIV>=2.66e-02, tau_Sob=1.88e-02
+    VW Hyi: N_H=1.08e+19 | smooth(f_cl=1): xi=8.6e+02..1.4e+02, <f_CIV>=1.16e-05, tau_Sob=1.83e-05 | clumped(f_cl=0.01): <f_CIV>=9.89e-02, tau_Sob=2.50e-02
+    WZ Sge: N_H=1.09e+17 | smooth(f_cl=1): xi=6.1e+03..9.5e+02, <f_CIV>=4.26e-08, tau_Sob=6.35e-10 | clumped(f_cl=0.01): <f_CIV>=8.98e-03, tau_Sob=7.84e-05
+
+================================================================================================
+ALL ASSERTIONS PASSED (58.33 s).
+================================================================================================

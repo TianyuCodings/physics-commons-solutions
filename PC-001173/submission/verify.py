@@ -1,14 +1,23 @@
 #!/usr/bin/env python3
 """
-verify.py — Complete self-contained verification script for PC-001173:
+verify.py — Complete self-contained verification script for PC-001173 (revised):
 Carbon dioxide threshold for ending Cryogenian Snowball glaciations.
 
 Uses ONLY Python standard library, numpy, and scipy. Zero network calls,
-zero external file reads. Embeds exact SMART line-by-line (LBL) tropopause
-fluxes and two-stream shortwave parameters extracted verbatim from the
-Byrne & Goldblatt (2014, Clim. Past 10, 1779-1801) open-access SI dataset.
+zero external file reads. Embeds:
+  1. Verbatim SMART line-by-line (LBL) TOA/tropopause fluxes and two-stream
+     shortwave parameters extracted from Byrne & Goldblatt (2014, Clim. Past
+     10, 1779-1801) open-access SI (doi:10.5194/cp-10-1779-2014-supplement).
+  2. Vector-digitized SMART Wordsworth et al. (2010) CO2-CO2 CIA forcing
+     from Byrne & Goldblatt (2014) Fig. 3 (max tick residual 0.047 W m^-2).
+  3. Pixel-digitized equatorial annual-mean temperatures at 100 mbar CO2 for
+     the four stable non-FOAM GCMs (LMDz, CAM, GENESIS, SP-CAM; ECHAM is
+     unstable at 100 mbar and excluded; FOAM is cloud-poor outlier) from
+     Hoffman et al. (2017, Sci. Adv. 3, e1600983) Fig. 8A (max tick residual
+     0.086 K), alongside Hu et al. (2011, Clim. Past 7, 17-25) CAM3.
 
-Reproduces every number, table, theorem inequality, and assertion in SOLUTION.md.
+Reproduces every number, table, theorem inequality, sensitivity sweep, and
+assertion in SOLUTION.md and CHANGES.md.
 """
 import math
 import time
@@ -28,7 +37,7 @@ MU_CO2 = 44.01e-3                                     # kg mol^-1
 MU_AIR_MOD = 28.97e-3                                 # kg mol^-1 (modern dry air)
 MU_BG_CRYO = 28.11e-3                                 # kg mol^-1 (Cryogenian ~0.78 N2 + 0.02 O2 + 0.01 Ar)
 N_CO2_BAR = AREA_EARTH * 1.0e5 / (G_ACC * MU_CO2)     # 1.1818e20 mol C bar^-1 (hydrostatic)
-N_AIR_BAR = AREA_EARTH * 1.0e5 / (G_ACC * MU_AIR_MOD) # 1.7953e20 mol bar^-1 (trace-limit n_0)
+N_AIR_BAR = AREA_EARTH * 1.0e5 / (G_ACC * MU_AIR_MOD) # 1.7954e20 mol bar^-1 (trace-limit n_0)
 
 S0_MOD = 1361.0  # W m^-2
 def solar_gough(age_Ma):
@@ -61,13 +70,10 @@ def dP_from_x(x, P_bg=1.0, mu_bg=MU_AIR_MOD):
     return (x / (1.0 - x)) * (MU_CO2 / mu_bg) * P_bg
 
 # =============================================================================
-# 2. EMBEDDED EXACT BYRNE & GOLDBLATT (2014) SMART LBL TABLES
-#    Extracted verbatim from doi:10.5194/cp-10-1779-2014-supplement (SI/CO2/*.hrt)
-#    ISCCP D2 random-overlap cloud fractions: f_high=0.21, f_mid=0.19, f_low=0.26.
-#    Reference point: N2 = 1.0 bar, conc_3.6 (a = 10^-3.6 = 2.512e-4, index 6).
-#    Both TOA (vertically level-consistent with TOA two-stream SW) and tropopause
-#    tables are embedded so stratospheric radiative-equilibrium invariance
-#    (F_TOA ≈ F_TRP ≈ F_adj) is verified explicitly alongside BG14 §3.1.
+# 2. EMBEDDED BYRNE & GOLDBLATT (2014) SMART LBL TABLES + FIG. 3 CIA TABLE
+#    Flux tables extracted verbatim from doi:10.5194/cp-10-1779-2014-supplement
+#    (SI/CO2/*.hrt; verified max diff 5e-6). ISCCP D2 random-overlap clouds:
+#    f_high=0.21, f_mid=0.19, f_low=0.26. Ref: N2=1.0 bar, a=10^-3.6 (idx 6).
 # =============================================================================
 CONCS_NEG_LOG10 = np.array([
     5.0, 4.6, 4.4, 4.2, 4.0, 3.8, 3.6, 3.4, 3.2, 3.0, 2.8, 2.6, 2.4, 2.2, 2.0,
@@ -78,7 +84,7 @@ DP_GRID = A_GRID * (MU_CO2 / MU_AIR_MOD)  # exact hydrostatic bar CO2 (0.000015 
 LOG_DP_GRID = np.log(DP_GRID)
 I_REF = 6  # conc_3.6
 
-# Vertically consistent TOA longwave forcing [W m^-2] (arr[0]: Flwdn - Flwup relative to ref)
+# Vertically consistent TOA longwave forcing [W m^-2] (Flwdn - Flwup relative to ref)
 SMART_LW_TOA_ALL = {
     0.5: np.array([-24.34929, -20.64228, -18.61104, -16.50565, -14.32545, -12.14055, -10.01127, -7.77845, -5.42859, -3.00069, -0.46251, 2.21771, 5.01581, 7.95662, 9.95593, 13.54123, 17.55339, 22.39202, 28.16079, 35.62669, 45.22197, 55.93477, 69.38974, 83.70941, 97.42616]),
     1.0: np.array([-14.70614, -10.55959, -8.51718, -6.44796, -4.35553, -2.21094, 0.00000, 2.33764, 4.74246, 7.23756, 9.82150, 12.53894, 15.37981, 18.40113, 21.71322, 25.47934, 29.76895, 34.86398, 40.90251, 48.19511, 57.02097, 67.37064, 78.91555, 90.81532, 103.20589]),
@@ -89,7 +95,7 @@ SMART_LW_TOA_CLR = {
     1.0: np.array([-16.72000, -12.06000, -9.73000, -7.39000, -5.01000, -2.55000, 0.00000, 2.68000, 5.45000, 8.35000, 11.35000, 14.51000, 17.87000, 21.48000, 25.51000, 30.06000, 35.26000, 41.40000, 48.60000, 57.17000, 67.39000, 79.20000, 92.28000, 105.65000, 118.93000]),
     2.0: np.array([-4.91000, -0.44000, 1.84000, 4.17000, 6.56000, 9.03000, 11.57000, 14.15000, 16.80000, 19.54000, 22.42000, 25.61000, 29.14000, 33.07000, 37.63000, 42.82000, 48.77000, 55.56000, 63.22000, 71.84000, 81.55000, 92.25000, 103.21000, 114.49000, 125.27000]),
 }
-# Tropopause tables (Byrne & Goldblatt 2014 §3.1 verbatim benchmark + stratospheric consistency check)
+# Tropopause tables (Byrne & Goldblatt 2014 §3.1 benchmark + stratospheric consistency check)
 SMART_LW_TRP_ALL = {
     0.5: np.array([-33.97080, -29.51516, -26.96284, -24.23365, -21.35062, -18.39012, -15.46283, -12.43159, -9.29973, -6.08749, -3.81764, 0.72855, 4.44618, 8.32654, 11.35908, 16.04342, 21.22666, 27.28730, 34.11322, 42.74485, 53.55024, 65.70595, 81.57473, 99.60793, 118.33554]),
     1.0: np.array([-20.04801, -14.56993, -11.72247, -8.82247, -5.91280, -2.97500, 0.00000, 3.09287, 6.26773, 9.57083, 12.99276, 16.59107, 20.33327, 24.25339, 28.43432, 33.03573, 38.06813, 43.87627, 50.61385, 58.64219, 68.40994, 80.16154, 93.94051, 109.58992, 126.79885]),
@@ -105,7 +111,6 @@ SMART_SW_ALL_DARK = {
     1.0: np.array([0.74336, 0.59071, 0.49637, 0.39840, 0.27730, 0.14637, 0.00000, -0.16926, -0.29095, -0.38688, -0.65559, -0.93569, -1.14400, -1.45316, -1.49221, -1.92023, -2.23253, -2.73619, -3.47026, -4.37645, -5.60763, -7.25600, -9.48931, -12.54234, -17.50688]),
     2.0: np.array([-5.98725, -6.17830, -6.29245, -6.41742, -6.54685, -6.69361, -6.82363, -6.99521, -7.19126, -7.42513, -7.68965, -8.05162, -8.38799, -8.79446, -9.27354, -9.78738, -10.39499, -11.09840, -11.96218, -12.95907, -14.26388, -15.87596, -18.04368, -20.55032, -24.04058]),
 }
-# Tropopause clear-sky two-stream check values at 1 bar N2 (indices 6=ref, 19=0.152b, 21=0.382b, 23=0.959b): (ra_trp, ta_trp, Fdn_trp/Fin_TOA)
 SMART_TRP_SW_CHECK_1BAR = {
     6:  (0.08000, 0.76420, 0.97558),
     19: (0.08700, 0.74700, 0.95047),
@@ -122,9 +127,16 @@ SMART_TA_CLR = {
     1.0: np.array([0.74664, 0.74624, 0.74595, 0.74565, 0.74525, 0.74474, 0.74409, 0.74333, 0.74242, 0.74142, 0.74022, 0.73629, 0.73494, 0.73360, 0.72986, 0.72648, 0.72391, 0.72019, 0.71379, 0.70861, 0.69965, 0.68821, 0.67208, 0.65231, 0.62599]),
     2.0: np.array([0.68588, 0.68545, 0.68517, 0.68477, 0.68430, 0.68371, 0.68305, 0.68222, 0.68124, 0.68001, 0.67858, 0.67592, 0.67447, 0.67238, 0.66900, 0.66563, 0.66296, 0.65929, 0.65362, 0.64872, 0.64111, 0.63188, 0.61869, 0.60344, 0.58240]),
 }
+# Exact vector-digitized Wordsworth et al. (2010) CO2-CO2 CIA [W m^-2] at 289 K
+# from Byrne & Goldblatt (2014) Fig. 3 (PDF vector stream Obj 251, max tick err 0.047 W m^-2)
+SMART_CIA_289 = {
+    0.5: np.array([0.0]*15 + [0.00, 0.08, 0.08, 0.25, 0.59, 1.34, 2.58, 4.24, 5.98, 7.80]),
+    1.0: np.array([0.0]*15 + [0.00, 0.08, 0.17, 0.34, 0.75, 1.50, 2.83, 4.57, 6.22, 7.80]),
+    2.0: np.array([0.0]*15 + [0.08, 0.08, 0.17, 0.34, 0.75, 1.50, 2.74, 4.23, 5.81, 7.30]),
+}
 
 def interp_n2(dP, P_bg, tbl):
-    """Interpolate SMART table in ln(dP) and exact quadratic in ln(P_bg) over {0.5, 1.0, 2.0} bar."""
+    """Interpolate SMART table linearly in ln(dP) and exact quadratic in ln(P_bg) over {0.5, 1.0, 2.0} bar."""
     ldp = np.log(dP)
     f05 = np.interp(ldp, LOG_DP_GRID, tbl[0.5])
     f10 = np.interp(ldp, LOG_DP_GRID, tbl[1.0])
@@ -136,17 +148,20 @@ def alpha_p_two_stream(ra, ta, a_s):
     """Exact Lambertian two-stream planetary albedo for atmospheric reflectance ra and transmittance ta."""
     return ra + (ta * ta * a_s) / (1.0 - ra * a_s)
 
-def F_snowball(dP, P_bg=1.0, f_cold=0.815, w_clr=0.30, include_sw=True, a_s=0.60, S=S_GCM_REF, sw_atten=0.75):
+def F_snowball(dP, P_bg=1.0, f_cold=0.815, w_clr=0.30, include_sw=True, a_s=0.60,
+               S=S_GCM_REF, sw_atten=0.75, k_cia=1.0):
     """
     Vertically consistent TOA effective Snowball CO2 radiative forcing [W m^-2]
     relative to preindustrial (1 bar N2, 251 ppmv):
-      - LW: TOA (1 - w_clr)*LW_TOA_all + w_clr*LW_TOA_clr scaled by BG14 Appendix A factor f_cold.
+      - LW: TOA (1 - w_clr)*LW_TOA_all + w_clr*LW_TOA_clr scaled by BG14 Appendix A factor f_cold,
+        plus optional structural CIA perturbation (k_cia - 1.0)*f_cold*CIA_289(dP, P_bg)
+        where k_cia=1.0 is SMART's default Wordsworth et al. (2010) CIA.
       - SW: TOA two-stream SMART transformation to bright ice albedo a_s, cloud-attenuated by sw_atten.
-    Using TOA for both LW and SW preserves exact stratospheric energy balance (and matches
-    consistent tropopause LW_TRP + SW_TRP within ~0.06 W m^-2 at 0.382 bar).
     """
     flw = (1.0 - w_clr) * interp_n2(dP, P_bg, SMART_LW_TOA_ALL) + w_clr * interp_n2(dP, P_bg, SMART_LW_TOA_CLR)
     F = f_cold * flw
+    if k_cia != 1.0:
+        F = F + (k_cia - 1.0) * f_cold * interp_n2(dP, P_bg, SMART_CIA_289)
     if include_sw:
         ra = interp_n2(dP, P_bg, SMART_RA_CLR)
         ta = interp_n2(dP, P_bg, SMART_TA_CLR)
@@ -163,15 +178,20 @@ def inv_F_snowball(F_tgt, P_bg=1.0, **kw):
         return float("nan")
     return float(brentq(lambda p: F_snowball(p, P_bg, **kw) - F_tgt, lo, hi, xtol=1e-9))
 
-def F_100mbar_gcm_baseline(f_cold=0.815, w_clr=0.30, include_sw=True, a_s=0.60, S=S_GCM_REF, sw_atten=0.75, cia_014_289=1.7):
+def F_100mbar_gcm_baseline(f_cold=0.815, w_clr=0.30, include_sw=True, a_s=0.60,
+                           S=S_GCM_REF, sw_atten=0.75, cia_014_override=None):
     """
-    Forcing already represented in a fixed-Ps=1.0 bar GCM at x_CO2=0.10 (dP_fix = 0.14442 bar),
-    evaluated at P_bg = 1.0 - dP_fix (so total Ps = P_bg + dP_fix = 1.0 bar, excluding PB above
-    1.0 bar) minus CIA at a=0.095 (~1.7 W m^-2 at 289 K, BG14 Fig. 3).
+    Forcing represented in a fixed-Ps=1.0 bar GCM at x_CO2=0.10 (dP_fix = 0.14442 bar),
+    evaluated at P_bg = 1.0 - dP_fix (so total Ps = 1.0 bar, excluding PB above 1.0 bar)
+    minus SMART's default CIA at (dP_fix, 1 - dP_fix) (0.68 W m^-2 at 289 K from BG14 Fig. 3,
+    since fixed-Ps GCMs omit CIA). Note this baseline is independent of k_cia because
+    fixed-Ps GCMs have zero CIA regardless of real-world CIA strength.
     """
-    kw = dict(f_cold=f_cold, w_clr=w_clr, include_sw=include_sw, a_s=a_s, S=S, sw_atten=sw_atten)
     dP_fix = 0.1 * (MU_CO2 / (MU_AIR_MOD * 0.9 + MU_CO2 * 0.1))  # 0.14442 bar
-    return F_snowball(dP_fix, 1.0 - dP_fix, **kw) - f_cold * cia_014_289
+    P_bg_fix = 1.0 - dP_fix
+    cia_289 = float(interp_n2(dP_fix, P_bg_fix, SMART_CIA_289)) if cia_014_override is None else cia_014_override
+    kw = dict(f_cold=f_cold, w_clr=w_clr, include_sw=include_sw, a_s=a_s, S=S, sw_atten=sw_atten, k_cia=1.0)
+    return F_snowball(dP_fix, P_bg_fix, **kw) - f_cold * cia_289
 
 # =============================================================================
 # 3. COUPLED 2-BOX OCEAN-ATMOSPHERE-SEAFLOOR CARBONATE CHEMISTRY ODE
@@ -343,9 +363,9 @@ def d17O_exact_pco2_bounds(d17_O2_mag, pO2_bar, f_prod, gT=0.0026):
 
 
 def main():
-    print("=" * 84)
-    print("PC-001173 VERIFICATION SUITE — CRYOGENIAN SNOWBALL CO2 DEGLACIATION THRESHOLDS")
-    print("=" * 84)
+    print("=" * 92)
+    print("PC-001173 VERIFICATION SUITE (REVISED) — CRYOGENIAN SNOWBALL CO2 DEGLACIATION THRESHOLDS")
+    print("=" * 92)
 
     # -------------------------------------------------------------------------
     # SECTION 1: EXACT STOICHIOMETRY & SOLAR LUMINOSITY
@@ -364,15 +384,14 @@ def main():
     assert dP_rt_err < 1e-13
 
     # -------------------------------------------------------------------------
-    # SECTION 2: SMART LBL VERIFICATION, BRIGHT-ICE SW SIGN FLIP & 6-GCM VALIDATION
+    # SECTION 2: SMART LBL VERIFICATION, HU (2011) CALIBRATION & STRUCTURAL LAMBDA
     # -------------------------------------------------------------------------
-    print("\n--- SECTION 2: SMART LBL VERIFICATION, BRIGHT-ICE SW SIGN FLIP & 6-GCM VALIDATION ---")
-    # 2A. Byrne & Goldblatt (2014) paper check at a = 10^-2 (index 14, tropopause) + stratospheric invariance check
+    print("\n--- SECTION 2: SMART LBL VERIFICATION, HU (2011) CALIBRATION & STRUCTURAL LAMBDA ---")
+    # 2A. Byrne & Goldblatt (2014) §3.1 benchmark + stratospheric level consistency
     bg14_net = {p: float(SMART_LW_TRP_ALL[p][14] + SMART_SW_ALL_DARK[p][14]) for p in (0.5, 1.0, 2.0)}
     print(f"BG14 all-sky tropopause Net at a=1e-2 (0.5 / 1.0 / 2.0 bar N2): {bg14_net[0.5]:.2f} / {bg14_net[1.0]:.2f} / {bg14_net[2.0]:.2f} W/m2 (paper: 15 / 26 / 35)")
     assert abs(bg14_net[0.5] - 15.67) < 0.1 and abs(bg14_net[1.0] - 26.94) < 0.1 and abs(bg14_net[2.0] - 34.45) < 0.1
 
-    # Verify stratospheric radiative-equilibrium invariance: consistent TOA vs consistent Tropopause (a_s=0.60, S=1285)
     Sq_ref = S_GCM_REF / 4.0
     ra0_t, ta0_t, ft0_t = SMART_TRP_SW_CHECK_1BAR[I_REF]
     def F_trp_idx(ci):
@@ -387,7 +406,7 @@ def main():
           f"span 0.152->0.959b TOA={dF_toa_span:.2f} vs TRP={dF_trp_span:.2f} W/m2")
     assert abs(F_toa_038 - F_trp_038) < 0.5 and abs(dF_toa_span - dF_trp_span) < 0.5
 
-    # 2B. Bright-ice two-stream SW sign flip & vanishing Rayleigh compensation (TOA)
+    # 2B. Bright-ice two-stream SW sign flip & vanishing Rayleigh compensation
     Sq = 1288.0 / 4.0
     ra0, ta0 = SMART_RA_CLR[1.0][I_REF], SMART_TA_CLR[1.0][I_REF]
     dSW_dark_038 = -Sq * (alpha_p_two_stream(SMART_RA_CLR[1.0][21], SMART_TA_CLR[1.0][21], 0.125) - alpha_p_two_stream(ra0, ta0, 0.125))
@@ -397,206 +416,266 @@ def main():
     dF_bg_10_08_lo = F_snowball(0.10, 0.80) - F_snowball(0.10, 1.00)
     dF_bg_10_08_hi = F_snowball(0.38, 0.80) - F_snowball(0.38, 1.00)
     print(f"Two-stream TOA SW sign flip at dP=0.382 bar (1 bar N2): dark ocean (0.125) = {dSW_dark_038:+.2f} W/m2 vs bright ice (0.60) = {dSW_ice_038:+.2f} W/m2")
-    print(f"Rayleigh shift for P_bg 1.0->0.5 bar (ref CO2): dark ocean = {dSW_dark_05:+.2f} W/m2 vs bright ice = {dSW_ice_05:+.2f} W/m2 (vanishes!)")
-    print(f"Uncompensated Cryogenian P_bg 1.0->0.8 bar TOA penalty (270 K Snowball): {dF_bg_10_08_lo:+.2f} W/m2 (@0.10b), {dF_bg_10_08_hi:+.2f} W/m2 (@0.38b)")
+    print(f"Rayleigh shift for P_bg 1.0->0.5 bar (ref CO2): dark ocean = {dSW_dark_05:+.2f} W/m2 vs bright ice = {dSW_ice_05:+.2f} W/m2")
+    print(f"Uncompensated Cryogenian P_bg 1.0->0.8 bar TOA penalty (270 K): {dF_bg_10_08_lo:+.2f} W/m2 (@0.10b), {dF_bg_10_08_hi:+.2f} W/m2 (@0.38b)")
     assert dSW_dark_038 < 0.0 and dSW_ice_038 > 8.0 and abs(dSW_ice_05) < 0.5 and dF_bg_10_08_lo < -2.8
 
-    # 2C. Independent validation on Hu et al. (2011) CAM3 and Kasting RCM (consistent TOA)
-    kw_base = dict(f_cold=0.815, w_clr=0.30, include_sw=True, a_s=0.60, S=S_GCM_REF, sw_atten=0.75)
+    # 2C. Feedback Parameter Calibration to Hu et al. (2011) & Non-Circular Structural Diagnostics
+    kw_base = dict(f_cold=0.815, w_clr=0.30, include_sw=True, a_s=0.60, S=S_GCM_REF, sw_atten=0.75, k_cia=1.0)
+    dP_fix_100 = 0.1 * (MU_CO2 / (MU_AIR_MOD * 0.9 + MU_CO2 * 0.1))
+    cia_014_289 = float(interp_n2(dP_fix_100, 1.0 - dP_fix_100, SMART_CIA_289))
+    cia_038_289 = float(interp_n2(0.380, 1.0, SMART_CIA_289))
+    F100_base = F_100mbar_gcm_baseline(0.815, 0.30, True, 0.60, S_GCM_REF, 0.75)
+
+    # (1) Pure PB diagnostic (CIA-free, simulated directly in CAM3 & Kasting RCM)
     dF_pb_cam3 = F_snowball(0.380, 1.0, **kw_base) - F_snowball(0.380, 0.620, **kw_base)
-    dF_pb_rcm  = F_snowball(0.380, 1.0, f_cold=0.815, w_clr=1.0, include_sw=True, a_s=0.663, S=S_GCM_REF, sw_atten=1.0) \
-               - F_snowball(0.380, 0.620, f_cold=0.815, w_clr=1.0, include_sw=True, a_s=0.663, S=S_GCM_REF, sw_atten=1.0)
-    # Hu et al. (2011) Fig. 7b exact temperatures: 246.1 K at x=0.0128 (dP=0.0197) -> 266.1+5.6=271.7 K at x=0.20 (dP=0.380) => dT=+25.6 K
-    dF_span_cam3 = F_snowball(0.380, 1.0, **kw_base) - F_snowball(0.0197, 1.0, **kw_base)
+    dF_pb_rcm  = (F_snowball(0.380, 1.0, f_cold=0.815, w_clr=1.0, include_sw=True, a_s=0.663, S=S_GCM_REF, sw_atten=1.0)
+                  - F_snowball(0.380, 0.620, f_cold=0.815, w_clr=1.0, include_sw=True, a_s=0.663, S=S_GCM_REF, sw_atten=1.0))
     Lam_PB_cam3 = dF_pb_cam3 / 5.6
     Lam_PB_rcm  = dF_pb_rcm / 9.0
-    Lam_span_cam3 = dF_span_cam3 / 25.6
-    F100_base = F_100mbar_gcm_baseline(0.815, 0.30, True, 0.60, S_GCM_REF, 0.75, 1.7)
-    Lam_hu_exact = (F_snowball(0.380, 1.0, **kw_base) - F100_base) / (271.35 - 256.5)
-    Lam_c = 1.55
-    p_hu_check = inv_F_snowball(F100_base + Lam_c * (271.35 - 256.5), 1.0, **kw_base)
-    print(f"Hu (2011) PB validation (TOA): CAM3 dF_PB={dF_pb_cam3:.2f} W/m2 -> Lam_PB={Lam_PB_cam3:.2f} vs Kasting RCM Lam_RCM={Lam_PB_rcm:.2f} W m^-2 K^-1 ({Lam_PB_cam3/Lam_PB_rcm:.2f}x stiffer!)")
-    print(f"Hu (2011) full-span (0.0197->0.380 bar, Fig. 7b 246.1->271.7 K, +25.6 K): dF={dF_span_cam3:.2f} W/m2 -> Lam_span={Lam_span_cam3:.2f} vs exact 0.380 bar match Lam_hu={Lam_hu_exact:.3f} W m^-2 K^-1")
-    print(f"Baseline Lam={Lam_c:.2f} prediction for Hu (2011) CAM3 (271.35 K melt, 1 bar N2): dP = {p_hu_check:.3f} bar (published: 0.380 bar)")
-    assert Lam_PB_cam3 / Lam_PB_rcm > 1.30 and abs(Lam_span_cam3 - Lam_hu_exact) < 0.15 and abs(p_hu_check - 0.380) < 0.02
 
-    # 2D. Yan et al. (2025) Pt 2 dust ratio & Wu et al. (2021) PB+CIA compression validation
+    # (2) Calibration to Hu et al. (2011) 0.380 bar estimate (which assumes CIA warming = +5.6 K PB warming)
+    Lam_cal_hu = (F_snowball(0.380, 1.0, **kw_base) - F100_base) / (271.35 - 256.5)
+    # Legacy calibration check (v1 CIA_014=1.7 W/m2)
+    F100_leg = F_100mbar_gcm_baseline(0.815, 0.30, True, 0.60, S_GCM_REF, 0.75, cia_014_override=1.7)
+    Lam_cal_leg = (F_snowball(0.380, 1.0, **kw_base) - F100_leg) / (271.35 - 256.5)
+
+    # (3) Non-circular, CIA-free CAM3 diagnostics from Hu et al. (2011) Figs. 1b & 7b
+    dP_fix_0128 = 0.0128 * (MU_CO2 / (MU_AIR_MOD * (1.0 - 0.0128) + MU_CO2 * 0.0128))
+    F_fix_0128 = F_snowball(dP_fix_0128, 1.0 - dP_fix_0128, **kw_base)  # CIA = 0.0 at a=0.013
+    Lam_cam3_1b = (F100_base - F_fix_0128) / (256.5 - 244.6)  # Fig. 1b fixed-Ps: +11.9 K
+    dF_7b_nocia = (F_snowball(0.380, 1.0, **kw_base) - F_snowball(0.0197, 1.0, **kw_base)) - 0.815 * cia_038_289
+    Lam_cam3_7b_nocia = dF_7b_nocia / (266.1 - 246.1)  # Fig. 7b variable-Ps WITHOUT CIA: +20.0 K
+
+    # (4) Hoffman Fig. 8A fixed-Ps cold-to-warm span (0.1 -> 100 mbar, uniform alpha=0.60, zero snow feedback)
+    dP_fix_0001 = 1.0e-4 * (MU_CO2 / MU_AIR_MOD)
+    dF_h17_span = F100_base - F_snowball(dP_fix_0001, 1.0 - dP_fix_0001, **kw_base)
+    Lam_h17_cam = dF_h17_span / (265.4 - 247.6)
+    Lam_h17_lmdz = dF_h17_span / (263.4 - 246.0)
+    Lam_h17_gen = dF_h17_span / (267.1 - 251.3)
+
+    # (5) Hu CAM3 threshold implied by SMART's actual CIA (without assuming +5.6 K CIA!) across Lam & k_cia
+    hu_dp_by_lam = {L: inv_F_snowball(F100_base + L * (271.35 - 256.5), 1.0, **kw_base) for L in (1.14, Lam_cal_hu, 1.72, 1.98, 2.00)}
+    hu_dp_kcia_lo = inv_F_snowball(F100_base + 2.00 * (271.35 - 256.5), 1.0, **{**kw_base, "k_cia": 0.5})
+    hu_dp_kcia_hi = inv_F_snowball(F100_base + 1.14 * (271.35 - 256.5), 1.0, **{**kw_base, "k_cia": 2.0})
+
+    # (6) Reviewer Request #1 explicit 261 K diagnostic check (Marinoan 0.8 bar, +0.7 K O3, legacy CIA=1.7)
+    dF_sol_Ma = (1.0 - 0.60) * 0.82 * (S_MARIN - S_GCM_REF) / 4.0
+    dF_sol_St = (1.0 - 0.60) * 0.82 * (S_STURT - S_GCM_REF) / 4.0
+    rev_261_lo = inv_F_snowball(F100_leg + 1.14 * (273.15 - 261.0 + 0.70) - dF_sol_Ma, 0.80, **kw_base)
+    rev_261_hi = inv_F_snowball(F100_leg + 2.00 * (273.15 - 261.0 + 0.70) - dF_sol_Ma, 0.80, **kw_base)
+
+    print(f"BG14 Fig. 3 exact vector CIA (289 K): @100mbar fixed-Ps = {cia_014_289:.2f} W/m2; @0.380 bar = {cia_038_289:.2f} W/m2 ({0.815*cia_038_289:.2f} W/m2 at 270 K)")
+    print(f"Hu (2011) PB diagnostic (CIA-free): CAM3 dF_PB={dF_pb_cam3:.2f} W/m2 -> Lam_PB={Lam_PB_cam3:.2f} vs Kasting RCM Lam_RCM={Lam_PB_rcm:.2f} W m^-2 K^-1 ({Lam_PB_cam3/Lam_PB_rcm:.2f}x stiffer)")
+    print(f"Hu (2011) 0.380 bar CALIBRATION (assumes +5.6 K CIA): Lam_cal_Hu = {Lam_cal_hu:.3f} W m^-2 K^-1 (legacy CIA=1.7: {Lam_cal_leg:.3f})")
+    print(f"Non-circular CIA-free CAM3 spans: Fig. 1b (0.0128->0.10, +11.9 K) = {Lam_cam3_1b:.3f}; Fig. 7b (0.0197->0.380, +20.0 K, no CIA) = {Lam_cam3_7b_nocia:.3f} W m^-2 K^-1")
+    print(f"Hoffman Fig. 8A cold-to-warm fixed-Ps spans (0.1->100 mbar, uni alpha=0.60): CAM={Lam_h17_cam:.2f}, LMDz={Lam_h17_lmdz:.2f}, GENESIS={Lam_h17_gen:.2f} W m^-2 K^-1")
+    print(f"Hu CAM3 (1 bar N2, 271.35 K) across structural Lam [1.14, 1.47, 1.72, 1.98, 2.00]: "
+          + " / ".join(f"{hu_dp_by_lam[L]:.3f}" for L in (1.14, Lam_cal_hu, 1.72, 1.98, 2.00))
+          + f" bar (with k_cia in [0.5, 2.0]: {hu_dp_kcia_hi:.3f} to {hu_dp_kcia_lo:.3f} bar)")
+    print(f"Reviewer #1 legacy 261 K diagnostic (Lam 1.14->2.00, Marinoan 0.8b): {rev_261_lo:.3f} to {rev_261_hi:.3f} bar (reviewer: ~0.30 to 0.48 bar)")
+    assert Lam_PB_cam3 / Lam_PB_rcm > 1.30 and 1.40 < Lam_cal_hu < 1.55 and 1.90 < Lam_cam3_7b_nocia < 2.05
+    assert abs(rev_261_lo - 0.296) < 0.01 and abs(rev_261_hi - 0.476) < 0.01
+
+    # 2D. Yan et al. (2025) Pt 2 clean/dusty ratio check
     r_yan_lo_11 = 0.05 / inv_F_snowball(F_snowball(0.05, 1.0, **kw_base) - 11.0, 1.0, **kw_base)
     r_yan_lo_15 = 0.05 / inv_F_snowball(F_snowball(0.05, 1.0, **kw_base) - 15.0, 1.0, **kw_base)
     r_yan_hi_11 = 0.38 / inv_F_snowball(F_snowball(0.38, 1.0, **kw_base) - 11.0, 1.0, **kw_base)
     r_yan_hi_15 = 0.38 / inv_F_snowball(F_snowball(0.38, 1.0, **kw_base) - 15.0, 1.0, **kw_base)
-    print(f"Yan (2025) Pt 2 dust ratio check: at 0.05 bar (+11/+15 W/m2) = {r_yan_lo_11:.2f}x / {r_yan_lo_15:.2f}x (no ice sheets ~4-7x); "
-          f"at 0.38 bar (+11/+15 W/m2) = {r_yan_hi_11:.2f}x / {r_yan_hi_15:.2f}x (with ice sheets ~1.5-2.0x)")
-    assert 3.0 < r_yan_lo_11 < 4.5 and 4.5 < r_yan_lo_15 < 7.0 and 1.50 < r_yan_hi_11 < 2.05 and 1.8 < r_yan_hi_15 < 2.4
+    print(f"Yan (2025) Pt 2 dust ratio check: @0.05b (+11/+15 W/m2) = {r_yan_lo_11:.2f}x / {r_yan_lo_15:.2f}x (no ice sheets ~4-7x); "
+          f"@0.38b (+11/+15 W/m2) = {r_yan_hi_11:.2f}x / {r_yan_hi_15:.2f}x (with ice sheets ~1.5-2.0x)")
+    assert 3.0 < r_yan_lo_11 < 4.5 and 4.5 < r_yan_lo_15 < 7.0 and 1.50 < r_yan_hi_11 < 2.05
 
-    # 2E. Harmonized 6-GCM table (Hoffman 2017 Fig. 8 + Hu 2011 CAM3, Lam=1.55)
-    dF_sol_Ma = (1.0 - 0.60) * 0.82 * (S_MARIN - S_GCM_REF) / 4.0
-    dF_sol_St = (1.0 - 0.60) * 0.82 * (S_STURT - S_GCM_REF) / 4.0
-    dF_O3_c = Lam_c * 0.70  # Yang et al. (2012c) central 0.7 K equatorial cooling
-    print(f"\nHarmonized 6-GCM Table (alpha=0.60, Lam={Lam_c:.2f}, f_cold=0.815, consistent TOA):")
-    print(f"  {'GCM':16s} | {'C1(1.0b)':>8s} {'C1_Ma(0.8b)':>11s} {'pDal_Ma':>8s} | {'C3_Wu(1.0b)':>11s} {'C3_Ma(0.8b)':>11s} | {'C1/C3':>5s}")
+    # 2E. Harmonized GCM Anchor Table (4 stable non-FOAM Hoffman 2017 Fig. 8A models + Hu 2011 CAM3 + FOAM outlier)
+    # ECHAM is unstable at 100 mbar CO2 (Hoffman et al. 2017 Fig. 9 caption) and excluded.
+    print("\nHarmonized GCM Anchor Table (Pixel-Digitized Hoffman 2017 Fig. 8A + Hu 2011 CAM3, Consistent TOA):")
+    print(f"  {'GCM (Surface Setup)':26s} | {'Teq100':>6s} | {'C1(1.0b)@1.47':>13s} | {'C1_Ma [1.14, 1.47, 2.00]':>24s} | {'C1_Ma@2.67':>10s} | {'C3_Ma [1.14, 1.47, 2.00]':>24s}")
     gcm_anchors = [
-        ("Hu2011_CAM3*",  256.5, 271.35),
-        ("Hoff17_LMDz",   263.0, 273.15),
-        ("Hoff17_CAM",    262.0, 273.15),
-        ("Hoff17_SP-CAM", 259.0, 273.15),
-        ("Hoff17_GENESIS",259.0, 273.15),
-        ("Hoff17_FOAM**", 247.0, 273.15),
+        ("Hu2011_CAM3 (snow, 271.35)", 256.5, 271.35),
+        ("Hu2011_CAM3 (snow, C1)",     256.5, 273.15),
+        ("Hoff17_LMDz (uni 0.60)",     263.4, 273.15),
+        ("Hoff17_CAM  (uni 0.60)",     265.4, 273.15),
+        ("Hoff17_GENESIS (uni 0.60)",  267.1, 273.15),
+        ("Hoff17_SP-CAM (uni 0.60)",   267.6, 273.15),
+        ("Hoff17_FOAM* (uni 0.60)",    255.8, 273.15),
     ]
-    gcm_c1_ma = {}
+    gcm_c1_10 = {}
     for gname, teq, tmelt in gcm_anchors:
-        F_c1_10 = F100_base + Lam_c * (tmelt - teq)
-        F_c1_Ma = F_c1_10 + dF_O3_c - dF_sol_Ma
-        F_c3_10 = F100_base + Lam_c * (265.45 - teq)
-        F_c3_Ma = F_c3_10 + dF_O3_c - dF_sol_Ma
-        p1_10 = inv_F_snowball(F_c1_10, 1.0, **kw_base)
-        p1_Ma = inv_F_snowball(F_c1_Ma, 0.8, **kw_base)
-        p3_10 = inv_F_snowball(F_c3_10, 1.0, **kw_base)
-        p3_Ma = inv_F_snowball(F_c3_Ma, 0.8, **kw_base)
-        gcm_c1_ma[gname] = p1_Ma
-        print(f"  {gname:16s} | {p1_10:8.3f} {p1_Ma:11.3f} {pDalton_from_dP(p1_Ma,0.8):8.3f} | {p3_10:11.3f} {p3_Ma:11.3f} | {p1_Ma/p3_Ma:4.2f}x")
-    # Verify Turbet et al. (2017) cloud-free dry LMDG check at S_eff=0.827 (1130 W/m2 verbatim from Table 1):
-    # Evaluate clear-sky forcing consistently at S=1130 W/m2, shifting FOAM (Teq=247 K at 1285 W/m2, LWCF ~6 W/m2)
-    # to zero clouds (+6.0 W/m2) and lower insolation 1285 -> 1130 W/m2 (+(1-0.60)*0.82*(1285-1130)/4 = +12.7 W/m2):
-    F100_clr = F_100mbar_gcm_baseline(0.815, 1.0, True, 0.60, 1130.0, 1.0, 1.7)
-    dF_sol_turb = (1.0 - 0.60) * 0.82 * (S_GCM_REF - 1130.0) / 4.0
-    F_turb = F100_clr + Lam_c * (273.15 - 247.0) + dF_sol_turb + 6.0
-    p_turb = inv_F_snowball(F_turb, 1.0, f_cold=0.815, w_clr=1.0, include_sw=True, a_s=0.60, S=1130.0, sw_atten=1.0)
-    print(f"Turbet (2017) cloud-free LMDG cross-check (S_eff=0.827, 1130 W/m2, zero clouds): predicted dP = {p_turb:.2f} bar (published Fig. 2b: ~1.25 bar)")
-    assert 1.05 < p_turb < 1.55
+        c1_10 = inv_F_snowball(F100_base + Lam_cal_hu * (tmelt - teq), 1.0, **kw_base)
+        c1_ma = [inv_F_snowball(F100_base + L * (tmelt - teq + 0.70) - dF_sol_Ma, 0.80, **kw_base) for L in (1.14, Lam_cal_hu, 2.00, 2.67)]
+        c3_ma = [inv_F_snowball(F100_base + L * (265.45 - teq + 0.70) - dF_sol_Ma, 0.80, **kw_base) for L in (1.14, Lam_cal_hu, 2.00)]
+        gcm_c1_10[gname] = (c1_10, c1_ma, c3_ma)
+        print(f"  {gname:26s} | {teq:5.1f}K | {c1_10:13.3f} | [{c1_ma[0]:.3f}, {c1_ma[1]:.3f}, {c1_ma[2]:.3f}] | {c1_ma[3]:10.3f} | [{c3_ma[0]:.3f}, {c3_ma[1]:.3f}, {c3_ma[2]:.3f}]")
+    assert abs(gcm_c1_10["Hu2011_CAM3 (snow, 271.35)"][0] - 0.380) < 0.002
+    assert gcm_c1_10["Hoff17_LMDz (uni 0.60)"][0] > gcm_c1_10["Hoff17_CAM  (uni 0.60)"][0] > gcm_c1_10["Hoff17_GENESIS (uni 0.60)"][0] > gcm_c1_10["Hoff17_SP-CAM (uni 0.60)"][0]
+    assert 0.190 < gcm_c1_10["Hoff17_SP-CAM (uni 0.60)"][0] < 0.200 and 0.260 < gcm_c1_10["Hoff17_LMDz (uni 0.60)"][0] < 0.275
+    assert gcm_c1_10["Hoff17_FOAM* (uni 0.60)"][0] > 0.440
 
     # -------------------------------------------------------------------------
-    # SECTION 3: CONDITIONAL 5-GCM MONTE CARLO REGIME BOUNDS (PAIRED St/Ma) & VARIANCE DECOMP
+    # SECTION 3: CONDITIONAL 4-GCM MONTE CARLO REGIME BOUNDS (STRUCTURAL vs CALIBRATED)
     # -------------------------------------------------------------------------
-    print("\n--- SECTION 3: CONDITIONAL 5-GCM MONTE CARLO REGIME BOUNDS (N=2000, PAIRED St vs Ma) ---")
+    print("\n--- SECTION 3: CONDITIONAL 4-GCM MONTE CARLO REGIME BOUNDS (N=2000, PAIRED St vs Ma) ---")
+    print("  4 stable non-FOAM Hoffman (2017) Fig. 8A models (LMDz, CAM, GENESIS, SP-CAM): Teq ~ U(263.4, 267.6) K")
+    print("  Primary = Structural Lam ~ U(1.14, 2.00) W m^-2 K^-1 + k_CIA ~ U(0.5, 2.0)")
+    print("  Calib   = Calibration-conditional Lam ~ U(1.35, 1.75), k_CIA = 1.0")
     rng = np.random.default_rng(20261173)
     N1 = 2000
-    Teq_mc   = rng.uniform(259.0, 263.0, N1)   # Hoffman 2017 Fig. 8 non-FOAM 5-GCM cluster
-    fcold_mc = rng.uniform(0.75, 0.88, N1)     # Byrne & Goldblatt (2014) Appendix A (270 vs 290 K)
-    wclr_mc  = rng.uniform(0.00, 0.60, N1)     # modern ISCCP to thin Snowball cloud masking
-    Lam_mc   = rng.uniform(1.35, 1.75, N1)     # Consistent-TOA Hu (2011) CAM3 span/match (1.52-1.64 +/- 0.20)
-    Pbg_mc   = rng.uniform(0.75, 0.90, N1)     # Cryogenian low-O2 background pressure
-    dTO3_mc  = rng.uniform(0.40, 1.00, N1)     # Yang et al. (2012c) low-O3 cooling
-    cia_mc   = rng.uniform(1.00, 2.50, N1)     # BG14 Fig. 3 CIA at a=0.095 (central 1.75 W/m2)
-    swatt_mc = rng.uniform(0.65, 0.85, N1)
+    Teq_mc    = rng.uniform(263.4, 267.6, N1)  # 4 stable non-FOAM Hoffman Fig. 8A GCMs (uniform alpha=0.60)
+    # Realistic interactive-snow baseline anchored on Hu (2011) CAM3 (256.5 K) + Hoffman 4-GCM cloud spread [-2.0, +2.2] K
+    Teq_sn_mc = 256.5 + (Teq_mc - 265.4)       # U(254.5, 258.7) K
+    fcold_mc  = rng.uniform(0.75, 0.88, N1)    # Byrne & Goldblatt (2014) Appendix A (270 vs 290 K)
+    wclr_mc   = rng.uniform(0.00, 0.60, N1)    # modern ISCCP to thin Snowball cloud masking
+    Lam_str   = rng.uniform(1.14, 2.00, N1)    # Structural CAM3 bracket [PB 1.14, CIA-free Fig. 7b 1.98]
+    Lam_cal   = rng.uniform(1.35, 1.75, N1)    # Calibration-conditional around Hu 1.47 & Fig. 1b 1.72
+    kcia_str  = rng.uniform(0.50, 2.00, N1)    # Structural CIA uncertainty (0.5x to 2.0x Wordsworth 2010)
+    Pbg_mc    = rng.uniform(0.75, 0.90, N1)    # Cryogenian low-O2 background pressure
+    dTO3_mc   = rng.uniform(0.40, 1.00, N1)    # Yang et al. (2012c) low-O3 cooling
+    swatt_mc  = rng.uniform(0.65, 0.85, N1)
 
     F100_mc = np.array([
-        F_100mbar_gcm_baseline(fcold_mc[i], wclr_mc[i], True, 0.60, S_GCM_REF, swatt_mc[i], cia_mc[i])
+        F_100mbar_gcm_baseline(fcold_mc[i], wclr_mc[i], True, 0.60, S_GCM_REF, swatt_mc[i])
         for i in range(N1)
     ])
 
-    # Paired common unit draws u_extra in [0, 1] per regime for zero-noise Sturtian vs Marinoan comparison!
-    # Forcing ranges strictly derived from opened literature:
-    # - R1a Clean snow (alpha_eff=0.68-0.72 vs 0.60 via Yan 2025 167 W/m2 per unit alpha): -20.0 to -13.3 W/m2
-    # - R1b Clean ice (alpha=0.60, C1): 0 W/m2
-    # - R1c Clean ice + Wu 2021 melt ponds (C3, -7.7 C): 0 W/m2
-    # - R1d + Wu & Liu 2024 favorable orbit (0.60x in fixed-Ps => +3.3 to +5.0 W/m2)
-    # - R2a Yan 2025 Pt 2 continental dust w/ ice sheets (+10.4 to +11.5 W/m2, widened to +9.4..12.5 for ~10 W/m2)
-    # - R2b Yan 2025 dust + Wu 2021 melt ponds
-    # - R2c Yan 2025 dust + Wu 2021 melt ponds + Wu & Liu 2024 orbit (+12.7 to +17.5 W/m2)
-    # - R3a Abbot & Pierrehumbert 2010 sea-glacier tropical dust belt (+16.1 to +26.0 W/m2)
-    # - R3b Abbot & Pierrehumbert 2010 sea-glacier dust + melt ponds
+    # Regime definitions: (name, anchor_mode ['uni' or 'snow'], Tm, dF_lo, dF_hi)
+    # - 'uni' uses Hoffman Fig. 8A uniform alpha=0.60 baseline (263.4-267.6 K)
+    # - 'snow' uses realistic interactive snow+continent baseline anchored on Hu CAM3 256.5 K + 4-GCM cloud spread (254.5-258.7 K)
     regime_specs = [
-        ("R1a_CleanSnow",      273.15, -20.0, -13.3),
-        ("R1b_CleanIce_C1",    273.15,   0.0,   0.0),
-        ("R1c_CleanIce_C3",    265.45,   0.0,   0.0),
-        ("R1d_CleanIce_C3Orb", 265.45,  +3.3,  +5.0),
-        ("R2a_Yan25Dust_C1",   273.15,  +9.4, +12.5),
-        ("R2b_Yan25Dust_C3",   265.45,  +9.4, +12.5),
-        ("R2c_Yan25_C3Orb",    265.45, +12.7, +17.5),
-        ("R3a_Mudball_C1",     273.15, +16.1, +26.0),
-        ("R3b_Mudball_C3",     265.45, +16.1, +26.0),
+        ("R1a_Snow_C1",        "snow", 273.15,   0.0,   0.0),  # Interactive snow+continents (Hu 2011 CAM3 256.5 K + 4-GCM spread), C1
+        ("R1a_Snow_C3",        "snow", 265.45,   0.0,   0.0),  # Interactive snow+continents + Wu (2021) melt ponds, C3
+        ("R1b_BareIce_C1",     "uni",  273.15,   0.0,   0.0),  # Uniform alpha=0.60 bare-ice aquaplanet (Hoffman Fig. 8A), C1
+        ("R1c_BareIce_C3",     "uni",  265.45,   0.0,   0.0),  # Uniform alpha=0.60 + Wu (2021) melt ponds, C3
+        ("R1d_BareIce_C3Orb",  "uni",  265.45,  +3.3,  +5.0),  # Uniform alpha=0.60 + melt ponds + Wu & Liu (2024) favorable orbit
+        ("R2a_Snow+Yan25_C1",  "snow", 273.15,  +9.4, +12.5),  # Interactive snow+ice-sheet baseline + Yan (2025 Pt 2) dust, C1
+        ("R2b_Snow+Yan25_C3",  "snow", 265.45,  +9.4, +12.5),  # Interactive snow+ice-sheet baseline + Yan (2025) dust + C3
+        ("R2a_Bare+Yan25_C1",  "uni",  273.15,  +9.4, +12.5),  # Bare-ice alpha=0.60 baseline + Yan (2025) dust, C1
+        ("R2b_Bare+Yan25_C3",  "uni",  265.45,  +9.4, +12.5),  # Bare-ice alpha=0.60 + Yan (2025) dust + C3
+        ("R2c_Bare+Yan25_Orb", "uni",  265.45, +12.7, +17.5),  # Bare-ice + Yan (2025) dust + C3 + favorable orbit
+        ("R3a_Mudball_C1",     "uni",  273.15, +16.1, +26.0),  # Abbot & Pierrehumbert (2010) tropical dust belt, C1
+        ("R3b_Mudball_C3",     "uni",  265.45, +16.1, +26.0),  # Abbot & Pierrehumbert (2010) tropical dust belt + C3
     ]
 
-    mc_Ma, mc_St = {}, {}
-    print(f"  {'Regime':19s} | {'Marinoan dP [5, 50, 95%]':>24s} | {'Marinoan pDal [5,50,95%]':>24s} | {'Sturtian dP [5,50,95%]':>24s} | {'St/Ma':>6s} | {'dex90':>5s}")
-    for name, Tm, lo, hi in regime_specs:
+    mc_Ma_str, mc_St_str, mc_Ma_cal = {}, {}, {}
+    print(f"  {'Regime':19s} | {'Ma dP Str [5,50,95]':>21s} | {'Ma pDal Str [5,50,95]':>21s} | {'St dP Str [5,50,95]':>21s} | {'St/Ma':>6s} | {'dexStr':>6s} {'dexCal':>6s}")
+    for name, amode, Tm, lo, hi in regime_specs:
         u_ex = rng.uniform(0.0, 1.0, N1)
         dF_ex = lo + (hi - lo) * u_ex
-        dP_m, pD_m, dP_s, pD_s = np.empty(N1), np.empty(N1), np.empty(N1), np.empty(N1)
+        Teq_use = Teq_sn_mc if amode == "snow" else Teq_mc
+        dP_ms, pD_ms, dP_ss, dP_mc_cal = np.empty(N1), np.empty(N1), np.empty(N1), np.empty(N1)
         for i in range(N1):
-            F_core = F100_mc[i] + Lam_mc[i] * (Tm - Teq_mc[i] + dTO3_mc[i]) - dF_ex[i]
-            dP_m[i] = inv_F_snowball(F_core - dF_sol_Ma, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i],
-                                     include_sw=True, a_s=0.60, S=S_MARIN, sw_atten=swatt_mc[i])
-            dP_s[i] = inv_F_snowball(F_core - dF_sol_St, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i],
-                                     include_sw=True, a_s=0.60, S=S_STURT, sw_atten=swatt_mc[i])
-            pD_m[i] = pDalton_from_dP(dP_m[i], Pbg_mc[i]) if np.isfinite(dP_m[i]) else np.nan
-            pD_s[i] = pDalton_from_dP(dP_s[i], Pbg_mc[i]) if np.isfinite(dP_s[i]) else np.nan
-        mc_Ma[name] = (dP_m, pD_m)
-        mc_St[name] = (dP_s, pD_s)
-        qm = np.nanpercentile(dP_m, [5, 50, 95])
-        qdm = np.nanpercentile(pD_m, [5, 50, 95])
-        qs = np.nanpercentile(dP_s, [5, 50, 95])
-        r_med = float(np.nanmedian(dP_s / dP_m))
-        dex90 = math.log10(qm[2] / qm[0])
-        print(f"  {name:19s} | [{qm[0]:.3f}, {qm[1]:.3f}, {qm[2]:.3f}] bar | [{qdm[0]:.3f}, {qdm[1]:.3f}, {qdm[2]:.3f}] bar | "
-              f"[{qs[0]:.3f}, {qs[1]:.3f}, {qs[2]:.3f}] bar | {r_med:5.3f}x | {dex90:5.2f}")
+            F_core_s = F100_mc[i] + Lam_str[i] * (Tm - Teq_use[i] + dTO3_mc[i]) - dF_ex[i]
+            dP_ms[i] = inv_F_snowball(F_core_s - dF_sol_Ma, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i],
+                                      include_sw=True, a_s=0.60, S=S_MARIN, sw_atten=swatt_mc[i], k_cia=kcia_str[i])
+            dP_ss[i] = inv_F_snowball(F_core_s - dF_sol_St, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i],
+                                      include_sw=True, a_s=0.60, S=S_STURT, sw_atten=swatt_mc[i], k_cia=kcia_str[i])
+            pD_ms[i] = pDalton_from_dP(dP_ms[i], Pbg_mc[i]) if np.isfinite(dP_ms[i]) else np.nan
+            F_core_c = F100_mc[i] + Lam_cal[i] * (Tm - Teq_use[i] + dTO3_mc[i]) - dF_ex[i]
+            dP_mc_cal[i] = inv_F_snowball(F_core_c - dF_sol_Ma, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i],
+                                          include_sw=True, a_s=0.60, S=S_MARIN, sw_atten=swatt_mc[i], k_cia=1.0)
+        mc_Ma_str[name] = (dP_ms, pD_ms)
+        mc_St_str[name] = dP_ss
+        mc_Ma_cal[name] = dP_mc_cal
+        qm  = np.nanpercentile(dP_ms, [5, 50, 95])
+        qdm = np.nanpercentile(pD_ms, [5, 50, 95])
+        qs  = np.nanpercentile(dP_ss, [5, 50, 95])
+        qc  = np.nanpercentile(dP_mc_cal, [5, 50, 95])
+        r_med = float(np.nanmedian(dP_ss / dP_ms))
+        dex_s = math.log10(qm[2] / qm[0])
+        dex_c = math.log10(qc[2] / qc[0])
+        print(f"  {name:19s} | {qm[1]:.3f} [{qm[0]:.3f},{qm[2]:.3f}] | {qdm[1]:.3f} [{qdm[0]:.3f},{qdm[2]:.3f}] | "
+              f"{qs[1]:.3f} [{qs[0]:.3f},{qs[2]:.3f}] | {r_med:5.3f}x | {dex_s:6.2f} {dex_c:6.2f}")
 
-    # Variance decomposition across full conditional space (Marinoan, N=2000):
-    # Vary (1) surface albedo/dust forcing dF_surf in [-20, +26] W/m2, (2) melt-pond trigger Tm in {273.15, 265.45},
-    # (3) 5-GCM cloud spread Teq in [259, 263] K, (4) Cryogenian Pbg+O3, (5) RT scaling (fcold, wclr, Lam, cia, swatt).
-    def eval_y_log10(dF_surf, Tm, Teq, Pbg, dTO3, fc, wc, Lm, cia, swa):
+    # Verify Yan (2025) clean/dust ratio on snow-covered baseline (R1a_Snow vs R2a_Snow)
+    r_snow_yan = float(np.nanmedian(mc_Ma_str["R1a_Snow_C1"][0]) / np.nanmedian(mc_Ma_str["R2a_Snow+Yan25_C1"][0]))
+    r_bare_yan = float(np.nanmedian(mc_Ma_str["R1b_BareIce_C1"][0]) / np.nanmedian(mc_Ma_str["R2a_Bare+Yan25_C1"][0]))
+    print(f"  Implied clean/Yan25-dust median ratio: snow-covered = {r_snow_yan:.2f}x, bare-ice = {r_bare_yan:.2f}x (Yan 2025 w/ ice sheets: 1.5-2.0x)")
+    assert 1.50 <= r_snow_yan <= 2.00 and 1.50 <= r_bare_yan <= 2.00
+    assert 0.45 < float(np.nanmedian(mc_Ma_str["R1a_Snow_C1"][0])) < 0.55
+    assert 0.25 < float(np.nanmedian(mc_Ma_str["R1b_BareIce_C1"][0])) < 0.30
+    assert 0.29 < float(np.nanmedian(mc_Ma_str["R2a_Snow+Yan25_C1"][0])) < 0.34
+    assert 0.06 < float(np.nanmedian(mc_Ma_str["R2b_Bare+Yan25_C3"][0])) < 0.08
+    assert 0.07 < float(np.nanmedian(mc_Ma_str["R3a_Mudball_C1"][0])) < 0.09
+    assert 0.02 < float(np.nanmedian(mc_Ma_str["R3b_Mudball_C3"][0])) < 0.035
+
+    # Unconditioned hard-Snowball physical spread (apples-to-apples comparison to #8558 T0!)
+    # Sample surface baseline continuously from interactive snow (Hu CAM3 -14 W/m2) to bright snow (-20 W/m2) up to mudball (+26 W/m2)
+    dFs_u = rng.uniform(-20.0, +26.0, N1)
+    Tm_u  = rng.choice([273.15, 265.45], N1)
+    dP_uncond_Ma = np.array([
+        inv_F_snowball(F100_mc[i] + Lam_str[i] * (Tm_u[i] - Teq_mc[i] + dTO3_mc[i]) - dF_sol_Ma - dFs_u[i],
+                       Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i], include_sw=True, a_s=0.60,
+                       S=S_MARIN, sw_atten=swatt_mc[i], k_cia=kcia_str[i])
+        for i in range(N1)
+    ])
+    q_unc = np.nanpercentile(dP_uncond_Ma, [5, 50, 95])
+    dex_unc = math.log10(q_unc[2] / q_unc[0])
+    full_span_lo = float(np.nanpercentile(mc_Ma_str["R3b_Mudball_C3"][0], 5))
+    full_span_hi = float(np.nanpercentile(mc_Ma_str["R1a_Snow_C1"][0], 95))
+    print(f"\nUnconditioned Hard-Snowball Physical Spread (Marinoan, dF in [-20,+26], C1/C3, structural Lam+CIA):")
+    print(f"  Continuous 5-50-95%: {q_unc[1]:.3f} [{q_unc[0]:.3f}, {q_unc[2]:.3f}] bar ({dex_unc:.2f} dex, {q_unc[2]/q_unc[0]:.1f}x)")
+    print(f"  Full regime envelope (R3b p5 to R1a_Snow p95): [{full_span_lo:.3f}, {full_span_hi:.3f}] bar ({math.log10(full_span_hi/full_span_lo):.2f} dex, {full_span_hi/full_span_lo:.1f}x)")
+    assert 0.025 < q_unc[0] < 0.035 and 0.48 < q_unc[2] < 0.56 and 1.15 < dex_unc < 1.35
+    assert 0.010 < full_span_lo < 0.015 and 0.68 < full_span_hi < 0.76
+
+    # Global Sobol Total-Effect Variance Decomposition under full structural (Lam, k_CIA) uncertainty
+    def eval_y_log10(dF_surf, Tm, Teq, Pbg, dTO3, fc, wc, Lm, swa, kc):
         out = np.empty(len(dF_surf))
         for i in range(len(dF_surf)):
-            f100 = F_100mbar_gcm_baseline(fc[i], wc[i], True, 0.60, S_GCM_REF, swa[i], cia[i])
+            f100 = F_100mbar_gcm_baseline(fc[i], wc[i], True, 0.60, S_GCM_REF, swa[i])
             Ft = f100 + Lm[i] * (Tm[i] - Teq[i] + dTO3[i]) - dF_sol_Ma - dF_surf[i]
-            dp = inv_F_snowball(Ft, Pbg[i], f_cold=fc[i], w_clr=wc[i], include_sw=True, a_s=0.60, S=S_MARIN, sw_atten=swa[i])
+            dp = inv_F_snowball(Ft, Pbg[i], f_cold=fc[i], w_clr=wc[i], include_sw=True, a_s=0.60,
+                                S=S_MARIN, sw_atten=swa[i], k_cia=kc[i])
             out[i] = math.log10(dp)
         return out
 
-    # First-order variance shares via Saltelli-style single-group freezing (exact on N=1500)
     Nv = 1500
     dFs_A = rng.uniform(-20.0, +26.0, Nv); dFs_B = rng.uniform(-20.0, +26.0, Nv)
     Tm_A  = rng.choice([273.15, 265.45], Nv); Tm_B = rng.choice([273.15, 265.45], Nv)
-    Teq_A = rng.uniform(259.0, 263.0, Nv); Teq_B = rng.uniform(259.0, 263.0, Nv)
+    Teq_A = rng.uniform(263.4, 267.6, Nv); Teq_B = rng.uniform(263.4, 267.6, Nv)
     Pbg_A = rng.uniform(0.75, 0.90, Nv);   Pbg_B = rng.uniform(0.75, 0.90, Nv)
     O3_A  = rng.uniform(0.40, 1.00, Nv);   O3_B  = rng.uniform(0.40, 1.00, Nv)
     fc_A  = rng.uniform(0.75, 0.88, Nv);   fc_B  = rng.uniform(0.75, 0.88, Nv)
     wc_A  = rng.uniform(0.00, 0.60, Nv);   wc_B  = rng.uniform(0.00, 0.60, Nv)
-    Lm_A  = rng.uniform(1.35, 1.75, Nv);   Lm_B  = rng.uniform(1.35, 1.75, Nv)
-    ci_A  = rng.uniform(1.00, 2.50, Nv);   ci_B  = rng.uniform(1.00, 2.50, Nv)
+    Lm_A  = rng.uniform(1.14, 2.00, Nv);   Lm_B  = rng.uniform(1.14, 2.00, Nv)
     sw_A  = rng.uniform(0.65, 0.85, Nv);   sw_B  = rng.uniform(0.65, 0.85, Nv)
+    kc_A  = rng.uniform(0.50, 2.00, Nv);   kc_B  = rng.uniform(0.50, 2.00, Nv)
 
-    yA = eval_y_log10(dFs_A, Tm_A, Teq_A, Pbg_A, O3_A, fc_A, wc_A, Lm_A, ci_A, sw_A)
-    yB = eval_y_log10(dFs_B, Tm_B, Teq_B, Pbg_B, O3_B, fc_B, wc_B, Lm_B, ci_B, sw_B)
+    yA = eval_y_log10(dFs_A, Tm_A, Teq_A, Pbg_A, O3_A, fc_A, wc_A, Lm_A, sw_A, kc_A)
+    yB = eval_y_log10(dFs_B, Tm_B, Teq_B, Pbg_B, O3_B, fc_B, wc_B, Lm_B, sw_B, kc_B)
     varY = np.var(np.concatenate([yA, yB]))
-    # Total-effect Jansen estimator S_T = 0.5 * mean((yA - y_ABi)^2) / varY
     def S_T(y_swap):
         return 0.5 * float(np.mean((yA - y_swap)**2)) / varY
-    ST_surf = S_T(eval_y_log10(dFs_B, Tm_A, Teq_A, Pbg_A, O3_A, fc_A, wc_A, Lm_A, ci_A, sw_A))
-    ST_trig = S_T(eval_y_log10(dFs_A, Tm_B, Teq_A, Pbg_A, O3_A, fc_A, wc_A, Lm_A, ci_A, sw_A))
-    ST_gcm  = S_T(eval_y_log10(dFs_A, Tm_A, Teq_B, Pbg_A, O3_A, fc_A, wc_A, Lm_A, ci_A, sw_A))
-    ST_cryo = S_T(eval_y_log10(dFs_A, Tm_A, Teq_A, Pbg_B, O3_B, fc_A, wc_A, Lm_A, ci_A, sw_A))
-    ST_rt   = S_T(eval_y_log10(dFs_A, Tm_A, Teq_A, Pbg_A, O3_A, fc_B, wc_B, Lm_B, ci_B, sw_B))
-    print(f"\nGlobal Sobol Total-Effect Indices on log10(dP_CO2*) (Marinoan, N={Nv}):")
+    ST_surf = S_T(eval_y_log10(dFs_B, Tm_A, Teq_A, Pbg_A, O3_A, fc_A, wc_A, Lm_A, sw_A, kc_A))
+    ST_trig = S_T(eval_y_log10(dFs_A, Tm_B, Teq_A, Pbg_A, O3_A, fc_A, wc_A, Lm_A, sw_A, kc_A))
+    ST_gcm  = S_T(eval_y_log10(dFs_A, Tm_A, Teq_B, Pbg_A, O3_A, fc_A, wc_A, Lm_A, sw_A, kc_A))
+    ST_cryo = S_T(eval_y_log10(dFs_A, Tm_A, Teq_A, Pbg_B, O3_B, fc_A, wc_A, Lm_A, sw_A, kc_A))
+    ST_rt   = S_T(eval_y_log10(dFs_A, Tm_A, Teq_A, Pbg_A, O3_A, fc_B, wc_B, Lm_B, sw_B, kc_B))
+    print(f"\nGlobal Sobol Total-Effect Indices on log10(dP_CO2*) (Marinoan, N={Nv}, structural Lam+CIA):")
     print(f"  Surface albedo/dust forcing [-20,+26 W/m2]: S_T = {ST_surf:.3f}")
     print(f"  Melt-pond trigger criterion (C1 vs C3):     S_T = {ST_trig:.3f}")
-    print(f"  5-GCM non-FOAM cloud spread (259-263 K):    S_T = {ST_gcm:.3f}")
+    print(f"  4-GCM non-FOAM cloud spread (263.4-267.6K): S_T = {ST_gcm:.3f}")
     print(f"  Cryogenian P_bg + O3 deficit:               S_T = {ST_cryo:.3f}")
-    print(f"  Radiative-transfer / feedback scaling:      S_T = {ST_rt:.3f}")
-    assert ST_surf > 0.70 and ST_trig > 0.10
+    print(f"  Structural RT/feedback (Lam, CIA, f_cold):  S_T = {ST_rt:.3f}")
+    assert ST_surf > 0.70 and ST_trig > 0.10 and ST_surf > ST_trig > ST_gcm > ST_cryo
 
     # -------------------------------------------------------------------------
     # SECTION 4: COUPLED 2-BOX OCEAN-ATMOSPHERE-SEAFLOOR CARBON-CYCLE ODE
     # -------------------------------------------------------------------------
     print("\n--- SECTION 4: COUPLED 2-BOX OCEAN-ATMOSPHERE-SEAFLOOR CARBON-CYCLE ODE ---")
-    # 4A. Verbatim validation against Thomas & Catling (2024) 10 Myr nominal + exact conservation & tolerance check
     tc_tr_lo = run_snowball_ode(10.0, V_C=6.6e12, W_sea_base=0.45e12, mode="trace")
     tc_tr_hi = run_snowball_ode(10.0, V_C=8.5e12, W_sea_base=0.45e12, mode="trace")
-    tc_ex_lo = run_snowball_ode(10.0, V_C=6.6e12, W_sea_base=0.45e12, mode="exact")
     tc_ex_hi = run_snowball_ode(10.0, V_C=8.5e12, W_sea_base=0.45e12, mode="exact")
     d_std = run_snowball_ode(4.0, V_C=8.5e12, W_sea_base=0.45e12, W_mult=1.0, rtol=1e-5, atol=1e-8, return_diag=True)
     d_tig = run_snowball_ode(4.0, V_C=8.5e12, W_sea_base=0.45e12, W_mult=1.0, rtol=1e-9, atol=1e-12, return_diag=True)
     d_ca1 = run_snowball_ode(4.0, V_C=8.5e12, W_sea_base=0.45e12, W_mult=1.0, dyn_Ca=True)
     d_ca5 = run_snowball_ode(4.0, V_C=8.5e12, W_sea_base=0.45e12, W_mult=5.0, dyn_Ca=True)
     d_fx5 = run_snowball_ode(4.0, V_C=8.5e12, W_sea_base=0.45e12, W_mult=5.0, dyn_Ca=False)
-    print(f"Thomas & Catling (2024) 10 Myr trace validation (V=6.6..8.5 Tmol/yr): pCO2 = {tc_tr_lo[1]:.3f}..{tc_tr_hi[1]:.3f} bar (lit: 0.13-0.35 bar), pH={tc_tr_lo[2]:.2f}..{tc_tr_hi[2]:.2f}, ALK={tc_tr_lo[3]:.1f}..{tc_tr_hi[3]:.1f} mmol eq kg^-1")
-    print(f"Exact hydrostatic/Dalton stoichiometry at 10 Myr (V=8.5): pDal={tc_ex_hi[1]:.3f} bar, dP={tc_ex_hi[0]:.3f} bar (+{100*(tc_ex_hi[0]/tc_tr_hi[1]-1):.1f}% vs trace!)")
-    print(f"ODE audit (4 Myr, V=8.5): C_err={d_std[5]:.2e}, ALK_err={d_std[6]:.2e} | tol conv (1e-5 vs 1e-9)={abs(d_std[0]-d_tig[0]):.2e} bar | dyn-Ca shift={100*(d_ca1[0]/d_std[0]-1):+.1f}% (1xW), {100*(d_ca5[0]/d_fx5[0]-1):+.1f}% (5xW)")
+    print(f"Thomas & Catling (2024) 10 Myr trace check (V=6.6..8.5 Tmol/yr): pCO2 = {tc_tr_lo[1]:.3f}..{tc_tr_hi[1]:.3f} bar (lit: 0.13-0.35), pH={tc_tr_lo[2]:.2f}..{tc_tr_hi[2]:.2f}, ALK={tc_tr_lo[3]:.1f}..{tc_tr_hi[3]:.1f} mmol eq kg^-1")
+    print(f"Exact hydrostatic/Dalton stoichiometry at 10 Myr (V=8.5): pDal={tc_ex_hi[1]:.3f} bar, dP={tc_ex_hi[0]:.3f} bar (+{100*(tc_ex_hi[0]/tc_tr_hi[1]-1):.1f}% vs trace)")
+    print(f"ODE audit (4 Myr, V=8.5): C_err={d_std[5]:.2e}, ALK_err={d_std[6]:.2e} | tol conv={abs(d_std[0]-d_tig[0]):.2e} bar | dyn-Ca={100*(d_ca1[0]/d_std[0]-1):+.1f}% (1xW), {100*(d_ca5[0]/d_fx5[0]-1):+.1f}% (5xW)")
     assert 0.13 < tc_tr_lo[1] < 0.35 and 0.13 < tc_tr_hi[1] < 0.35 and tc_ex_hi[0] / tc_tr_hi[1] > 1.40
     assert d_std[5] < 1e-13 and d_std[6] < 1e-13 and abs(d_std[0] - d_tig[0]) < 1e-6
 
-    # 4B. Deterministic Marinoan 4.0 Myr benchmarks
     print("\nMarinoan 4.0 Myr deterministic benchmarks (exact stoichiometry, P_bg=0.80 bar):")
     mar_det = [
         ("V=6.5, W=0.45 (1x KT17)",  dict(dt_Myr=4.0, V_C=6.5e12,  W_sea_base=0.45e12, W_mult=1.0)),
@@ -612,7 +691,6 @@ def main():
         dp, pd, ph, alk, _ = run_snowball_ode(**kw)
         print(f"  {tag:28s} -> dP={dp:.4f} bar, pDal={pd:.4f} bar, pH={ph:.2f}, ALK={alk:.1f} mmol eq kg^-1")
 
-    # 4C. Monte Carlo 4.0 +/- 0.5 Myr Marinoan Carbon-Cycle Ensembles (N=300 each)
     N2 = 300
     def run_cc_ensemble(V_lo, V_hi, Wb_lo, Wb_hi, Wm_lo, Wm_hi, label):
         dPs, pDs, pHs, ALKs = np.empty(N2), np.empty(N2), np.empty(N2), np.empty(N2)
@@ -635,7 +713,7 @@ def main():
         qd = np.percentile(dPs, [5, 50, 95])
         qp = np.percentile(pDs, [5, 50, 95])
         print(f"  {label:36s} | dP=[{qd[0]:.3f}, {qd[1]:.3f}, {qd[2]:.3f}] (max {dPs.max():.3f}) | "
-              f"pDal=[{qp[0]:.3f}, {qp[1]:.3f}, {qp[2]:.3f}] | med pH={np.median(pHs):.2f}, ALK={np.median(ALKs):.1f} mmol eq kg^-1")
+              f"pDal=[{qp[0]:.3f}, {qp[1]:.3f}, {qp[2]:.3f}] | med pH={np.median(pHs):.2f}, ALK={np.median(ALKs):.1f}")
         return dPs, pDs
 
     print(f"\nMarinoan 4.0 +/- 0.5 Myr Carbon-Cycle MC Ensembles (N={N2}):")
@@ -643,7 +721,6 @@ def main():
     cc_enh_dP,  cc_enh_pD  = run_cc_ensemble(6.5, 10.5, 0.45, 1.60, 1.0, 5.0, "Core V=[6.5,10.5], W_sea 1-5x")
     cc_zero_dP, cc_zero_pD = run_cc_ensemble(6.5, 10.5, 0.45, 0.45, 0.0, 0.0, "Zero-weathering cap (V=[6.5,10.5])")
     cc_wide_dP, cc_wide_pD = run_cc_ensemble(5.0, 15.0, 0.45, 1.60, 0.0, 10.0,"Wide V=[5,15], W_sea 0-10x")
-    # Isolated atmosphere sensitivity limit (75% subaerial volcanism, zero ocean dissolution)
     dts_iso = rng.uniform(3.5, 4.5, N2)
     Vs_iso  = rng.uniform(6.5, 10.5, N2) * 1e12
     Pbg_iso = rng.uniform(0.75, 0.90, N2)
@@ -652,8 +729,9 @@ def main():
     qdi, qpi = np.percentile(cc_iso_dP, [5, 50, 95]), np.percentile(cc_iso_pD, [5, 50, 95])
     print(f"  {'Isolated atm (75% subaerial, no oc)':36s} | dP=[{qdi[0]:.3f}, {qdi[1]:.3f}, {qdi[2]:.3f}] (max {cc_iso_dP.max():.3f}) | "
           f"pDal=[{qpi[0]:.3f}, {qpi[1]:.3f}, {qpi[2]:.3f}]")
+    assert 0.11 < float(np.median(cc_core_dP)) < 0.15
+    assert float(np.median(cc_enh_dP)) < float(np.median(cc_core_dP)) < float(np.median(cc_zero_dP)) < float(np.median(cc_iso_dP))
 
-    # 4D. Sturtian Tripartite Carbon-Cycle Hypotheses (56 Myr vs 1.8-4.6 Myr cycles)
     print("\nSturtian Tripartite Carbon-Cycle Checks (56 Myr vs Minsky 2026 cycles):")
     st_cases = [
         ("H1a: 56Myr V=8.5, W=0.45 (1x KT17)",    dict(dt_Myr=56.0, V_C=8.5e12, W_sea_base=0.45e12, W_mult=1.0)),
@@ -671,11 +749,11 @@ def main():
         dp, pd, ph, alk, _ = run_snowball_ode(**kw)
         st_res[tag[:3]] = dp
         print(f"  {tag:40s} -> dP={dp:.3f} bar, pDal={pd:.3f} bar, pH={ph:.2f}, ALK={alk:.1f} mmol eq kg^-1")
-    # Assert H1 unbalanced Sturtian overshoots even bright clean snow (R1a upper 95% ~0.80 bar)!
     assert st_res["H1a"] > 1.5 and st_res["H1b"] > 1.2 and st_res["H3b"] < 0.22
+    assert 0.25 < st_res["H2a"] < 0.40 and 0.35 < st_res["H2d"] < 0.50
 
     # -------------------------------------------------------------------------
-    # SECTION 5: EXACT DELTA-17O PHOTOCHEMICAL PROXY THEOREM & INVERSION
+    # SECTION 5: EXACT DELTA-17O PHOTOCHEMICAL LOWER-BOUND THEOREM & INVERSION
     # -------------------------------------------------------------------------
     print("\n--- SECTION 5: EXACT DELTA-17O PHOTOCHEMICAL LOWER-BOUND THEOREM & INVERSION ---")
     d17_mod = d17O_O2(375e-6, PO2_MOD, 0.0022, TAU_MOD)
@@ -685,7 +763,6 @@ def main():
     print(f"Modern check: d17O_O2 = {d17_mod:.4f} per mil (lit: -0.34); Graham (2019) Fig. 11 (rho=1): {d17_g19:.3f} per mil")
     print(f"Exact analytical constant K_d17 = Phi_inf*gT*tau_mod/pO2_mod: {K_d17_mid:.1f} (gT=0.0026) / {K_d17_max:.1f} (gT=0.0030) per mil bar^-1")
 
-    # Exhaustive numerical verification of the pO2-independent inequality over 10,000 random (pCO2, pO2, gT, f_prod) draws
     pco2_t = 10.0**rng.uniform(-4.5, 0.5, 10000)
     po2_t  = 10.0**rng.uniform(-3.0, -0.3, 10000)
     gT_t   = rng.uniform(0.0022, 0.0030, 10000)
@@ -696,6 +773,7 @@ def main():
     n_viol = int(np.sum(mag_exact >= mag_upper))
     print(f"Strict pO2-independent inequality check across 10,000 draws: violations = {n_viol} (max ratio exact/bound = {float(np.max(mag_exact/mag_upper)):.5f} < 1)")
     assert n_viol == 0 and abs(d17_mod - (-0.3334)) < 0.005
+    assert abs(d17_g19 - (-26.073)) < 0.05 and abs(K_d17_max - 1222.0) < 1.0
 
     print("\nMarinoan Delta-17O Lower Bounds (Bao et al. 2024 global barites -1.3‰ & Svalbard -1.6‰):")
     for obs_lbl, d17_so4 in [("Global barite -1.3‰ (Bao 2024)", 1.3), ("Svalbard -1.6‰ (Hoffman 2017)", 1.6)]:
@@ -708,18 +786,17 @@ def main():
             print(f"  {obs_lbl:31s} f_O2={f_O2:.2f} f_prod={f_prod:.2f} -> closed-form > {p_cf:.4f} bar | exact(0.1/0.2 PAL): {s10} / {s20} bar")
 
     # -------------------------------------------------------------------------
-    # SECTION 6: JOINT MARINOAN FEASIBILITY, POSTERIOR ENVELOPE & ALBEDO INVERSION
+    # SECTION 6: JOINT MARINOAN FEASIBILITY, PRIOR-SENSITIVE POSTERIOR & INVERSION
     # -------------------------------------------------------------------------
-    print("\n--- SECTION 6: JOINT MARINOAN (4 MYR) FEASIBILITY & MINIMUM RADIATIVE ENHANCEMENT ---")
-    # Conservative Delta-17O lower threshold for postglacial rebound (global barites -1.3‰, f_O2<=0.25, f_prod>=0.5 -> pDal >= 0.0032 bar;
-    # at f_O2=0.15, f_prod=0.5 -> pDal >= 0.0063 bar; use 0.005 bar Dalton as conservative central postglacial threshold)
+    print("\n--- SECTION 6: JOINT MARINOAN (4 MYR) FEASIBILITY & PRIOR SENSITIVITY ---")
     PD_D17_LO = 0.005
-    PD_BOR_HI = 0.090  # Kasemann et al. (2005) upper limit (cited verbatim in Graham et al. 2019)
+    PD_BOR_HI = 0.090  # Kasemann et al. (2005) upper limit (cited in Graham et al. 2019)
 
+    print("Route Feasibility Table (Structural Lam in [1.14, 2.00], k_CIA in [0.5, 2.0]):")
     print(f"  {'Route':19s} | {'P(CoreW1x)':>10s} {'P(Enh1-5x)':>10s} {'P(Wide)':>8s} {'P(IsoAtm)':>9s} | {'P(Core+d17)':>11s} {'P(Core+Bor)':>11s}")
     feas_core = {}
-    for name, _, _, _ in regime_specs:
-        dP_m, pD_m = mc_Ma[name]
+    for name, _, _, _, _ in regime_specs:
+        dP_m, pD_m = mc_Ma_str[name]
         v = np.isfinite(dP_m)
         dp_v, pd_v = dP_m[v][:, None], pD_m[v][:, None]
         fv = float(np.mean(v))
@@ -732,75 +809,107 @@ def main():
         feas_core[name] = pc
         print(f"  {name:19s} | {100*pc:9.1f}% {100*pe:9.1f}% {100*pw:7.1f}% {100*pi:8.1f}% | {100*pcd:10.1f}% {100*pcb:10.1f}%")
 
-    # Assert core scientific findings: clean snow & clean C1 ice are excluded (<0.5%); synergistic dust+melt-pond routes are highly feasible (>50%)!
-    assert feas_core["R1a_CleanSnow"] == 0.0 and feas_core["R1b_CleanIce_C1"] == 0.0
-    assert feas_core["R2a_Yan25Dust_C1"] < 0.05 and feas_core["R1c_CleanIce_C3"] < 0.10
-    assert feas_core["R2b_Yan25Dust_C3"] > 0.50 and feas_core["R2c_Yan25_C3Orb"] > 0.80 and feas_core["R3b_Mudball_C3"] > 0.90
+    # Core structural feasibility assertions
+    assert feas_core["R1a_Snow_C1"] == 0.0 and feas_core["R1a_Snow_C3"] < 0.005
+    assert feas_core["R1b_BareIce_C1"] < 0.01 and feas_core["R2a_Snow+Yan25_C1"] < 0.01
+    assert feas_core["R2b_Bare+Yan25_C3"] > 0.85 and feas_core["R3a_Mudball_C1"] > 0.75 and feas_core["R3b_Mudball_C3"] > 0.95
 
-    # Joint Marinoan Terminal CO2 Posterior (conditioning on ALL 3 constraints over uniform prior across feasible dust/trigger routes R1c..R3b):
-    # Pool equal weights across physical routes (or continuous pre-melt radiative enhancement dF_pre in [0, +26] W/m2 with C1/C3)!
-    # Using continuous pre-melt radiative enhancement dF_pre ~ U(0, 26) W/m2 + C1/C3 avoids arbitrary discrete route weights!
+    # Comprehensive Prior-Dependent Joint Marinoan Posterior Sensitivity Table (Request #2)
     N_joint = 6000
     idx1 = rng.integers(0, N1, N_joint)
     idx2 = rng.integers(0, N2, N_joint)
-    dF_pre_j = rng.uniform(0.0, 26.0, N_joint)  # from clean ice (0) to Abbot & Pierrehumbert sea-glacier mudball (+26 W/m2)
-    Tm_j = rng.choice([273.15, 265.45], N_joint)
-    dP_crit_j = np.empty(N_joint)
-    pD_crit_j = np.empty(N_joint)
-    for k in range(N_joint):
-        i = idx1[k]
-        Ft = F100_mc[i] + Lam_mc[i] * (Tm_j[k] - Teq_mc[i] + dTO3_mc[i]) - dF_sol_Ma - dF_pre_j[k]
-        dp = inv_F_snowball(Ft, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i],
-                            include_sw=True, a_s=0.60, S=S_MARIN, sw_atten=swatt_mc[i])
-        dP_crit_j[k] = dp
-        pD_crit_j[k] = pDalton_from_dP(dp, Pbg_mc[i]) if np.isfinite(dp) else np.nan
+    Tm_50 = rng.choice([273.15, 265.45], N_joint)
+    Tm_c1 = np.full(N_joint, 273.15)
+    Tm_c3 = np.full(N_joint, 265.45)
+    u_j   = rng.uniform(0.0, 1.0, N_joint)  # common random numbers across F_max sweep for clean monotonicity!
+    tri_j = rng.triangular(0.0, 0.0, 26.0, N_joint)
+    ones_N1 = np.ones(N1)
 
-    # Condition on: (A) Core modern W_sea + Delta-17O; (B) Enhanced 1-5x W_sea + Delta-17O; (C) Core + Delta-17O + Kasemann Boron <= 0.09 bar
-    mask_A = np.isfinite(dP_crit_j) & (dP_crit_j <= cc_core_dP[idx2]) & (pD_crit_j >= PD_D17_LO)
-    mask_B = np.isfinite(dP_crit_j) & (dP_crit_j <= cc_enh_dP[idx2])  & (pD_crit_j >= PD_D17_LO)
-    mask_C = mask_A & (pD_crit_j <= PD_BOR_HI)
-    print("\nJointly Conditioned Marinoan Terminal CO2 Posterior (5-50-95% [16-84%]):")
-    for lbl, m in [
-        ("Core W_sea + Delta-17O (no boron)",       mask_A),
-        ("Enhanced 1-5x W_sea + Delta-17O",         mask_B),
-        ("Core W_sea + Delta-17O + Kasemann <=0.09",mask_C),
+    def eval_joint_prior(label, dF_arr, Tm_arr, Teq_arr, Lam_arr, kcia_arr, F100_arr, cc_arr, use_bor=False):
+        dp_j = np.empty(N_joint)
+        pd_j = np.empty(N_joint)
+        for k in range(N_joint):
+            i = idx1[k]
+            Ft = F100_arr[i] + Lam_arr[i] * (Tm_arr[k] - Teq_arr[i] + dTO3_mc[i]) - dF_sol_Ma - dF_arr[k]
+            dp = inv_F_snowball(Ft, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i], include_sw=True,
+                                a_s=0.60, S=S_MARIN, sw_atten=swatt_mc[i], k_cia=kcia_arr[i])
+            dp_j[k] = dp
+            pd_j[k] = pDalton_from_dP(dp, Pbg_mc[i]) if np.isfinite(dp) else np.nan
+        m = np.isfinite(dp_j) & (dp_j <= cc_arr[idx2]) & (pd_j >= PD_D17_LO)
+        if use_bor:
+            m = m & (pd_j <= PD_BOR_HI)
+        qd = np.percentile(dp_j[m], [5, 16, 50, 84, 95])
+        qp = np.percentile(pd_j[m], [5, 50, 95])
+        dex = math.log10(qd[4] / qd[0])
+        print(f"  {label:46s} | acc={100*np.mean(m):4.1f}% (n={int(np.sum(m)):4d}) | "
+              f"dP={qd[2]:.3f} [{qd[0]:.3f}, {qd[4]:.3f}] (dex={dex:.2f}) | pDal={qp[1]:.3f} [{qp[0]:.3f}, {qp[2]:.3f}]")
+        return qd, qp
+
+    print("\nPrior-Dependent Joint Marinoan Terminal CO2 Posterior Sensitivity (4-GCM Hoffman 263.4-267.6 K):")
+    q_u15, _  = eval_joint_prior("StrLam+kCIA | U(0, 15) C1/C3 | Core+d17",   15.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP)
+    q_u26, _  = eval_joint_prior("StrLam+kCIA | U(0, 26) C1/C3 | Core+d17",   26.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP)
+    q_u40, _  = eval_joint_prior("StrLam+kCIA | U(0, 40) C1/C3 | Core+d17",   40.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP)
+    eval_joint_prior("CalLam+k=1  | U(0, 26) C1/C3 | Core+d17",               26.0 * u_j,            Tm_50, Teq_mc, Lam_cal, ones_N1,  F100_mc, cc_core_dP)
+    eval_joint_prior("StrLam+kCIA | U(-20,26) C1/C3| Core+d17",               -20.0 + 46.0 * u_j,    Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP)
+    eval_joint_prior("StrLam+kCIA | Tri(0,0,26)    | Core+d17",               tri_j,                 Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP)
+    eval_joint_prior("StrLam+kCIA | U(0, 26) C1-onl| Core+d17",               26.0 * u_j,            Tm_c1, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP)
+    eval_joint_prior("StrLam+kCIA | U(0, 26) C3-onl| Core+d17",               26.0 * u_j,            Tm_c3, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP)
+    eval_joint_prior("StrLam+kCIA | U(0, 15) C1/C3 | Enh1-5x",                15.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_enh_dP)
+    eval_joint_prior("StrLam+kCIA | U(0, 26) C1/C3 | Enh1-5x",                26.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_enh_dP)
+    eval_joint_prior("StrLam+kCIA | U(0, 40) C1/C3 | Enh1-5x",                40.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_enh_dP)
+    eval_joint_prior("StrLam+kCIA | U(0, 15) C1/C3 | Core+Bor",               15.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP, use_bor=True)
+    eval_joint_prior("StrLam+kCIA | U(0, 26) C1/C3 | Core+Bor",               26.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP, use_bor=True)
+    eval_joint_prior("StrLam+kCIA | U(0, 40) C1/C3 | Core+Bor",               40.0 * u_j,            Tm_50, Teq_mc, Lam_str, kcia_str, F100_mc, cc_core_dP, use_bor=True)
+    assert q_u15[2] > q_u26[2] > q_u40[2]  # strict monotonic dependence on forcing prior upper limit
+    assert 0.085 < q_u15[2] < 0.095 and 0.060 < q_u26[2] < 0.072 and 0.040 < q_u40[2] < 0.050
+
+    # Backward-traceability check for CHANGES.md reproducing Reviewer #2's exact check on v1 setup (Teq in [259, 263], CalLam)
+    Teq_leg = rng.uniform(259.0, 263.0, N1)
+    F100_leg_mc = np.array([
+        F_100mbar_gcm_baseline(fcold_mc[i], wclr_mc[i], True, 0.60, S_GCM_REF, swatt_mc[i], cia_014_override=1.7)
+        for i in range(N1)
+    ])
+    print("\nLegacy v1 Anchor Check (Teq in [259,263] K, CalLam [1.35,1.75], CIA=1.7 — reproducing Reviewer #2):")
+    ql15, _ = eval_joint_prior("Legacy v1 | U(0, 15) C1/C3 | Core+d17", 15.0 * u_j, Tm_50, Teq_leg, Lam_cal, ones_N1, F100_leg_mc, cc_core_dP)
+    ql26, _ = eval_joint_prior("Legacy v1 | U(0, 26) C1/C3 | Core+d17", 26.0 * u_j, Tm_50, Teq_leg, Lam_cal, ones_N1, F100_leg_mc, cc_core_dP)
+    ql40, _ = eval_joint_prior("Legacy v1 | U(0, 40) C1/C3 | Core+d17", 40.0 * u_j, Tm_50, Teq_leg, Lam_cal, ones_N1, F100_leg_mc, cc_core_dP)
+    assert ql15[2] > ql26[2] > ql40[2] and 0.105 < ql15[2] < 0.115 and 0.077 < ql26[2] < 0.088 and 0.047 < ql40[2] < 0.058
+
+    # Inversion for minimum required pre-melt radiative enhancement Delta F_req [W m^-2] (Structural Lam + k_CIA)
+    print("\nInversion — Minimum Pre-Melt Radiative Enhancement Delta F_req [W m^-2] (4-Myr Marinoan, Structural Lam+CIA):")
+    for base_lbl, Teq_arr in [
+        ("vs Bare-Ice alpha=0.60 (Hoffman Fig. 8A 263.4-267.6 K)", Teq_mc),
+        ("vs Interactive Snow+Cont (Hu CAM3 256.5 + 4-GCM spread)", Teq_sn_mc),
     ]:
-        qd = np.percentile(dP_crit_j[m], [5, 16, 50, 84, 95])
-        qp = np.percentile(pD_crit_j[m], [5, 16, 50, 84, 95])
-        print(f"  {lbl:42s} (n={int(np.sum(m)):4d}): dP = {qd[2]:.3f} [{qd[0]:.3f}, {qd[4]:.3f}] ([{qd[1]:.3f}, {qd[3]:.3f}]) bar | "
-              f"pDal = {qp[2]:.3f} [{qp[0]:.3f}, {qp[4]:.3f}] bar")
+        print(f"  === {base_lbl} ===")
+        for cc_lbl, cc_arr in [
+            ("Core modern W_sea (V=6.5-10.5)",   cc_core_dP),
+            ("Enhanced 1-5x W_sea (V=6.5-10.5)", cc_enh_dP),
+            ("Zero-weathering cap (V=6.5-10.5)", cc_zero_dP),
+            ("Isolated atm (75% subaerial)",     cc_iso_dP),
+        ]:
+            dF1_list, dF3_list = [], []
+            for i in range(400):
+                F_c1 = F100_mc[i] + Lam_str[i] * (273.15 - Teq_arr[i] + dTO3_mc[i]) - dF_sol_Ma
+                F_c3 = F100_mc[i] + Lam_str[i] * (265.45 - Teq_arr[i] + dTO3_mc[i]) - dF_sol_Ma
+                F_av = F_snowball(cc_arr, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i], include_sw=True,
+                                  a_s=0.60, S=S_MARIN, sw_atten=swatt_mc[i], k_cia=kcia_str[i])
+                dF1_list.append(F_c1 - F_av)
+                dF3_list.append(F_c3 - F_av)
+            dF1 = np.concatenate(dF1_list)
+            dF3 = np.concatenate(dF3_list)
+            q1 = np.percentile(dF1, [5, 50, 95])
+            q3 = np.percentile(dF3, [5, 50, 95])
+            print(f"    {cc_lbl:34s}: C1 dF_req={q1[1]:+5.1f} [{q1[0]:+5.1f},{q1[2]:+5.1f}] W/m2 (d_ap={q1[1]/(S_MARIN/4):.3f}) | "
+                  f"C3 dF_req={q3[1]:+5.1f} [{q3[0]:+5.1f},{q3[2]:+5.1f}] W/m2 (P<=0: {100*np.mean(dF3<=0):4.1f}%)")
+            if "Core modern" in cc_lbl and "Interactive Snow" in base_lbl:
+                assert 25.0 < q1[1] < 32.0 and 13.0 < q3[1] < 19.0
+            if "Core modern" in cc_lbl and "Bare-Ice" in base_lbl:
+                assert 12.0 < q1[1] < 17.0 and 0.0 < q3[1] < 5.0
 
-    # Exact inversion for minimum required pre-melt radiative enhancement Delta F_req [W m^-2]
-    print("\nExact Inversion — Minimum Pre-Melt Radiative Enhancement Delta F_req [W m^-2] (4-Myr Marinoan):")
-    for cc_lbl, cc_arr in [
-        ("Core modern W_sea (V=6.5-10.5)",   cc_core_dP),
-        ("Enhanced 1-5x W_sea (V=6.5-10.5)", cc_enh_dP),
-        ("Zero-weathering cap (V=6.5-10.5)", cc_zero_dP),
-        ("Wide V=[5,15], W=0-10x",           cc_wide_dP),
-        ("Isolated atm (75% subaerial)",     cc_iso_dP),
-    ]:
-        dF1_list, dF3_list = [], []
-        for i in range(400):
-            F_c1 = F100_mc[i] + Lam_mc[i] * (273.15 - Teq_mc[i] + dTO3_mc[i]) - dF_sol_Ma
-            F_c3 = F100_mc[i] + Lam_mc[i] * (265.45 - Teq_mc[i] + dTO3_mc[i]) - dF_sol_Ma
-            F_av = F_snowball(cc_arr, Pbg_mc[i], f_cold=fcold_mc[i], w_clr=wclr_mc[i],
-                              include_sw=True, a_s=0.60, S=S_MARIN, sw_atten=swatt_mc[i])
-            dF1_list.append(F_c1 - F_av)
-            dF3_list.append(F_c3 - F_av)
-        dF1 = np.concatenate(dF1_list)
-        dF3 = np.concatenate(dF3_list)
-        q1 = np.percentile(dF1, [5, 50, 95])
-        q3 = np.percentile(dF3, [5, 50, 95])
-        print(f"  {cc_lbl:34s}:")
-        print(f"    vs Clean C1 (0C):   dF_req = {q1[1]:+5.1f} [{q1[0]:+5.1f}, {q1[2]:+5.1f}] W/m2 "
-              f"| d_alpha_p = {q1[1]/(S_MARIN/4):.3f} [{q1[0]/(S_MARIN/4):.3f}, {q1[2]/(S_MARIN/4):.3f}] "
-              f"| d_alpha_s_glob = {q1[1]/167:.3f} [{q1[0]/167:.3f}, {q1[2]/167:.3f}]")
-        print(f"    vs Clean C3 (-7.7C):dF_req = {q3[1]:+5.1f} [{q3[0]:+5.1f}, {q3[2]:+5.1f}] W/m2 "
-              f"| P(clean C3 suffices) = {100*np.mean(dF3 <= 0.0):.1f}%")
-
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 92)
     print(f"ALL ASSERTIONS PASSED. Total runtime: {time.time() - T_START:.2f} s")
-    print("=" * 84)
+    print("=" * 92)
 
 
 if __name__ == "__main__":

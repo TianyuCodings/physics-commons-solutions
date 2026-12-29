@@ -1,5 +1,5 @@
-Initializing zero-fudge-parameter CleanQEDEngine (Nk=42, Nmu_half=6)...
-Engine initialized in 2.62 s.
+Initializing HybridTransportEngine (QED/FP X-ray + semi-empirical Dirac positron; Nk=42, Nmu_half=6)...
+Engine initialized in 2.58 s.
 
 ====================================================================================================
 SUITE 1: QED CROSS-SECTION IDENTITIES, KINEMATIC BOUND & 2D FOKKER-PLANCK P_RUN
@@ -18,9 +18,9 @@ SUITE 1: QED CROSS-SECTION IDENTITIES, KINEMATIC BOUND & 2D FOKKER-PLANCK P_RUN
   SUITE 1 PASSED.
 
 ====================================================================================================
-SUITE 2: 1D ZERO-FUDGE BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVERGENCE
+SUITE 2: 1D QED/FP X-RAY + SEMI-EMPIRICAL POSITRON BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVERGENCE
 ====================================================================================================
-  d*del | Skeltv |  QED_CD dU(MV)   f_X  f_PE f_Pos | QED_LBE |   Trunc | Pasko23 |  CD/Sk LBE/Sk
+  d*del | Skeltv |  Mod_CD dU(MV)   f_X  f_PE f_Pos | Mod_LBE |   Trunc | Pasko23 |  CD/Sk LBE/Sk
   ------------------------------------------------------------------------------------------------
    10.0 |      - |  4543.3   45.4  1.00  0.30  0.00 |  4610.3 |  9466.4 | 11820.5 |      -      -
    19.4 |   2500 |  2544.3   49.4  1.00  0.39  0.00 |  2586.4 |  4654.9 |  6153.3 |  1.018  1.035
@@ -49,7 +49,7 @@ SUITE 2: 1D ZERO-FUDGE BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVE
    75.0 1000.0 |  0.7089  0.0007  0.0701  0.1299  0.5083 |  0.5755  0.1847  0.0410 | 0.308  0.717  3.84  4.50
   300.0  500.0 |  0.1570  0.0000  0.0417  0.0470  0.0683 |  0.1532  0.0505  0.0429 | 0.022  0.435  3.11  1.18
 
-  [2d] Exact 1D X-ray <-> Positron crossover: d*del=198.6 m, E0/del=620.4 kV/m, dU=123.2 MV (Gam_X=0.5000, Gam_Pos=0.5000)
+  [2d] 1D X-ray <-> Positron crossover (semi-empirical positron): d*del=198.6 m, E0/del=620.4 kV/m, dU=123.2 MV (Gam_X=0.5000, Gam_Pos=0.5000)
 
   [2e] Grid Refinement Convergence (Nk=42,Nmu_h=6,N_in=28) vs (Nk=56,Nmu_h=8,N_in=44):
        d= 19.4m E=2500.0: Gam_X diff=-1.24%, Gam_Pos diff=-1.33%
@@ -58,29 +58,39 @@ SUITE 2: 1D ZERO-FUDGE BENCHMARKS (SKELTVED 2014 & PASKO 2023), ABLATION & CONVE
   SUITE 2 PASSED.
 
 ====================================================================================================
-SUITE 3: STADNICHUK & SVECHNIKOVA (2022) TABLE 1 BENCHMARK, LENGTH AUDIT & CHILINGARIAN REFUTATION
+SUITE 3: SEMI-EMPIRICAL POSITRON BENCHMARK (STADNICHUK 2022 TABLE 1 & FIELD TREND), LENGTH AUDIT & CHILINGARIAN SEC. 6
 ====================================================================================================
+  Note: Positron model combines NIST XCOM sigma_pp and relativistic Dirac annihilation S_+ with
+        Dwyer (2012) empirical P_+, P_- fits and Stadnichuk (2022, Eq. 17) fitted l_2 = 11400/(E-276) kV.
   10 km n = 0.33755 | GEANT4 option4 U_RREA (Sec. 5) = 9081.1 kV (1.244 x CD 7300 kV)
-    E=200 kV/m, L=778.00 m: G4=1.16, ExactQED_Dirac=0.806 (ratio=0.694)
-    E=210 kV/m, L=719.50 m: G4=1.21, ExactQED_Dirac=0.827 (ratio=0.684)
-    E=220 kV/m, L=670.25 m: G4=1.06, ExactQED_Dirac=0.852 (ratio=0.803)
-    E=230 kV/m, L=628.20 m: G4=0.97, ExactQED_Dirac=0.878 (ratio=0.905)
-    E=240 kV/m, L=591.80 m: G4=1.05, ExactQED_Dirac=0.905 (ratio=0.862)
-    E=250 kV/m, L=560.00 m: G4=1.10, ExactQED_Dirac=0.935 (ratio=0.850)
-    E=260 kV/m, L=531.85 m: G4=0.98, ExactQED_Dirac=0.963 (ratio=0.983)
-    E=270 kV/m, L=506.85 m: G4=0.92, ExactQED_Dirac=0.994 (ratio=1.081)
-    E=280 kV/m, L=484.40 m: G4=0.89, ExactQED_Dirac=1.025 (ratio=1.151)
-    E=290 kV/m, L=464.15 m: G4=0.93, ExactQED_Dirac=1.056 (ratio=1.135)
-    E=300 kV/m, L=445.75 m: G4=0.94, ExactQED_Dirac=1.087 (ratio=1.156)
-  Mean ExactQED/G4 across all 11 Table 1 points: 0.937 +/- 0.168
+    E=200 kV/m, L=778.00 m: G4=1.16, Dirac+EmpPos=0.806 (ratio=0.694) | const l2*n=36m: 0.806 (ratio=0.695)
+    E=210 kV/m, L=719.50 m: G4=1.21, Dirac+EmpPos=0.827 (ratio=0.684) | const l2*n=36m: 0.757 (ratio=0.626)
+    E=220 kV/m, L=670.25 m: G4=1.06, Dirac+EmpPos=0.852 (ratio=0.803) | const l2*n=36m: 0.718 (ratio=0.677)
+    E=230 kV/m, L=628.20 m: G4=0.97, Dirac+EmpPos=0.878 (ratio=0.905) | const l2*n=36m: 0.686 (ratio=0.707)
+    E=240 kV/m, L=591.80 m: G4=1.05, Dirac+EmpPos=0.905 (ratio=0.862) | const l2*n=36m: 0.659 (ratio=0.628)
+    E=250 kV/m, L=560.00 m: G4=1.10, Dirac+EmpPos=0.935 (ratio=0.850) | const l2*n=36m: 0.637 (ratio=0.579)
+    E=260 kV/m, L=531.85 m: G4=0.98, Dirac+EmpPos=0.963 (ratio=0.983) | const l2*n=36m: 0.617 (ratio=0.630)
+    E=270 kV/m, L=506.85 m: G4=0.92, Dirac+EmpPos=0.994 (ratio=1.081) | const l2*n=36m: 0.601 (ratio=0.653)
+    E=280 kV/m, L=484.40 m: G4=0.89, Dirac+EmpPos=1.025 (ratio=1.151) | const l2*n=36m: 0.586 (ratio=0.659)
+    E=290 kV/m, L=464.15 m: G4=0.93, Dirac+EmpPos=1.056 (ratio=1.135) | const l2*n=36m: 0.573 (ratio=0.616)
+    E=300 kV/m, L=445.75 m: G4=0.94, Dirac+EmpPos=1.087 (ratio=1.156) | const l2*n=36m: 0.562 (ratio=0.597)
+  Summary (fitted l_2=11400/(E-276)): ratio range [0.684, 1.156], mean=0.937 +/- 0.168
+  OPPOSITE FIELD-TREND AUDIT: G4 slope=-0.0026/(kV/m) (decreasing), Dirac+EmpPos slope=+0.0028/(kV/m) (increasing), ratio slope=+0.0051/(kV/m)
+  Constant-l2 diagnostic (l_2*n=36 m, Stadnichuk Table 1 generation): ratio range [0.579, 0.707], mean=0.642 +/- 0.038 (removes rising trend)
 
-  Dual-3x Error Cancellation Audit:
-    Exact >1.022 MeV brem MFP l_gam = 247.6 m (Stadnichuk: 202.5 m)
-    Exact RREA spectrum-avg pair MFP l_+ = 5347.8 m vs Stadnichuk 1687.8 m (3.17x too short!)
-    Exact Dirac 0.89*l_ann: 1.5 MeV=166.6 m, 7.3 MeV=476.8 m (2.82x), 20 MeV=1010.3 m (5.99x) vs fixed l_x=168.8 m
-    Artificial cutoff shift in Stadnichuk Eq.(18): 276 + 7300/168.8 = 319.25 ~ 320 kV/m!
-    Low-field test E/n=310 kV/m: Stadnichuk Eq.(18) = 0.000; Exact Dirac QED: Gamma_+(1500m)=0.0449, Gamma_+(2500m)=1.321
-  Chilingarian (2025, Sec. 6) refutation: field-reversed positron probability P_+(500 kV/m) = 0.481 (>> backward-born ~1e-5!)
+  Dual-3x Length Error Audit (NIST XCOM + Dirac survival vs Stadnichuk 2022 fixed lengths):
+    NIST/BH >1.022 MeV brem MFP l_gam = 247.6 m (Stadnichuk: 202.5 m)
+    NIST XCOM RREA spectrum-avg pair MFP l_+ = 5347.8 m vs Stadnichuk 1687.8 m (3.17x too short)
+    Dirac 0.89*l_ann: 1.5 MeV=166.6 m, 7.3 MeV=476.8 m (2.82x), 20 MeV=1010.3 m (5.99x) vs fixed l_x=168.8 m
+    Artificial cutoff shift in Stadnichuk Eq.(18): 276 + 7300/168.8 = 319.25 ~ 320 kV/m
+    Low-field test E/n=310 kV/m: Stadnichuk Eq.(18) = 0.000; Dirac+EmpPos: Gamma_+(1500m)=0.0449, Gamma_+(2500m)=1.321
+
+  Chilingarian et al. (2025, Sec. 6) Positron Turnaround Audit (forward-born mu=-1 -> backward runaway):
+    E/n= 400.0 kV/m: Dwyer(2012) empirical P_+=0.349 | 2D FP+Dirac PDE (pair-avg)=0.135 (at 1.5 MeV: 0.084) >> Chilingarian ~1e-5
+    E/n= 500.0 kV/m: Dwyer(2012) empirical P_+=0.481 | 2D FP+Dirac PDE (pair-avg)=0.255 (at 1.5 MeV: 0.210) >> Chilingarian ~1e-5
+    E/n= 700.0 kV/m: Dwyer(2012) empirical P_+=0.627 | 2D FP+Dirac PDE (pair-avg)=0.399 (at 1.5 MeV: 0.382) >> Chilingarian ~1e-5
+    E/n=1000.0 kV/m: Dwyer(2012) empirical P_+=0.740 | 2D FP+Dirac PDE (pair-avg)=0.504 (at 1.5 MeV: 0.510) >> Chilingarian ~1e-5
+    E/n=1500.0 kV/m: Dwyer(2012) empirical P_+=0.811 | 2D FP+Dirac PDE (pair-avg)=0.581 (at 1.5 MeV: 0.601) >> Chilingarian ~1e-5
   SUITE 3 PASSED.
 
 ====================================================================================================
@@ -88,67 +98,87 @@ SUITE 4: DOUBLE-INDEPENDENT 1D vs 3D MC CROSS-CHECK & 3D FINITE-RADIUS CHANNEL I
 ====================================================================================================
       d      E |    1D_X  MC_X (3-seed)  X_rat |  1D_Pos  MC_Pos (3-sd)  P_rat |  tauX  rRMS  <n>
   ------------------------------------------------------------------------------------------------------
-   19.4 2500.0 |  0.8844 0.9021+/-0.0081  1.020 |  0.0012 0.0013+/-0.0000  1.111 |  1.11 183.0 4.56
-   40.0 1500.0 |  1.0336 1.0401+/-0.0050  1.006 |  0.0069 0.0079+/-0.0002  1.140 |  1.27 217.4 4.50
-   75.0 1000.0 |  0.7089 0.7228+/-0.0047  1.020 |  0.0303 0.0333+/-0.0002  1.098 |  1.42 260.9 3.46
-  150.0  717.1 |  0.7603 0.7527+/-0.0275  0.990 |  0.2886 0.3071+/-0.0040  1.064 |  1.92 375.4 2.33
-  300.0  500.0 |  0.1570 0.1651+/-0.0376  1.051 |  0.5934 0.6352+/-0.0086  1.071 |  2.76 511.7 1.53
+   19.4 2500.0 |  0.8844 0.8914+/-0.0102  1.008 |  0.0012 0.0014+/-0.0000  1.183 |  1.11 188.3 4.53
+   40.0 1500.0 |  1.0336 1.0487+/-0.0157  1.015 |  0.0069 0.0075+/-0.0001  1.086 |  1.29 218.3 4.58
+   75.0 1000.0 |  0.7089 0.7615+/-0.0266  1.074 |  0.0303 0.0320+/-0.0005  1.057 |  1.39 254.8 3.34
+  150.0  717.1 |  0.7603 0.8367+/-0.0915  1.100 |  0.2886 0.2955+/-0.0052  1.024 |  1.84 326.7 2.47
+  300.0  500.0 |  0.1570 0.1515+/-0.0498  0.965 |  0.5934 0.6539+/-0.0134  1.102 |  2.62 498.6 1.62
 
   [4b] Finite-Radius Channel Inversion at d*del=75 m, E/del=1000 kV/m:
-       R*del= 10m: Gam_X=0.0021 (0.0030x), f_PE(X)=0.657, Gam_Pos=0.0259 (0.817x) -> f_Pos=0.923
-       R*del= 20m: Gam_X=0.0086 (0.0120x), f_PE(X)=0.640, Gam_Pos=0.0295 (0.932x) -> f_Pos=0.774
-       R*del= 40m: Gam_X=0.0308 (0.0430x), f_PE(X)=0.590, Gam_Pos=0.0307 (0.971x) -> f_Pos=0.500
-       R*del= 80m: Gam_X=0.1005 (0.1403x), f_PE(X)=0.519, Gam_Pos=0.0319 (1.008x) -> f_Pos=0.241
-       R*del=150m: Gam_X=0.2463 (0.3441x), f_PE(X)=0.411, Gam_Pos=0.0317 (1.002x) -> f_Pos=0.114
-       R*del=infm: Gam_X=0.7158 (1.0000x), f_PE(X)=0.322, Gam_Pos=0.0317 (1.000x) -> f_Pos=0.042
+       R*del= 10m: Gam_X=0.0021 (0.0028x), f_PE(X)=0.734, Gam_Pos=0.0243 (0.738x) -> f_Pos=0.921
+       R*del= 20m: Gam_X=0.0085 (0.0114x), f_PE(X)=0.616, Gam_Pos=0.0256 (0.779x) -> f_Pos=0.751
+       R*del= 40m: Gam_X=0.0326 (0.0437x), f_PE(X)=0.616, Gam_Pos=0.0280 (0.852x) -> f_Pos=0.462
+       R*del= 80m: Gam_X=0.0996 (0.1333x), f_PE(X)=0.504, Gam_Pos=0.0321 (0.975x) -> f_Pos=0.243
+       R*del=150m: Gam_X=0.2273 (0.3042x), f_PE(X)=0.447, Gam_Pos=0.0312 (0.947x) -> f_Pos=0.121
+       R*del=infm: Gam_X=0.7470 (1.0000x), f_PE(X)=0.312, Gam_Pos=0.0329 (1.000x) -> f_Pos=0.042
 
   [4c] 3D Cylinder Threshold Surface E0/del(d*del, R_perp*del) [kV/m] and Positron Fraction (f_Pos):
   d*del | R= 20 E0(fP) | R= 40 E0(fP) | R= 80 E0(fP) | R=150 E0(fP) | R=inf E0(fP)
-   19.4 |  3693(0.01) |  3333(0.01) |  2990(0.00) |  2806(0.00) |  2544(0.00)
-   40.0 |  2113(0.11) |  1901(0.05) |  1743(0.02) |  1630(0.01) |  1494(0.01)
-   75.0 |  1336(0.59) |  1257(0.31) |  1181(0.15) |  1112(0.09) |  1027(0.04)
-  150.0 |   791(0.97) |   782(0.95) |   771(0.81) |   759(0.64) |   715(0.28)
-  300.0 |   521(1.00) |   517(1.00) |   515(0.99) |   513(0.98) |   508(0.79)
+   19.4 |  3712(0.01) |  3320(0.01) |  2988(0.00) |  2787(0.00) |  2544(0.00)
+   40.0 |  2105(0.08) |  1914(0.04) |  1728(0.02) |  1634(0.01) |  1494(0.01)
+   75.0 |  1338(0.50) |  1257(0.31) |  1186(0.15) |  1116(0.09) |  1027(0.04)
+  150.0 |   795(0.99) |   787(0.90) |   778(0.84) |   756(0.67) |   715(0.28)
+  300.0 |   520(1.00) |   517(1.00) |   514(0.99) |   511(0.99) |   508(0.79)
   SUITE 4 PASSED.
 
 ====================================================================================================
 SUITE 5: 3D CONICAL LEADER STREAMER ZONES & CELESTIN (2015) UNSCREENED CORONA FLASH
 ====================================================================================================
-  [5a] Exact 3D Conical Streamer Zone Critical Potentials (dU_st = E_cr*L_s; U_l = 2*dU_st):
+  [5a] 3D Conical Streamer Zone Critical Potentials (dU_st = E_cr*L_s; U_l = 2*dU_st; semi-empirical positron):
        Pol  th  r0 |  dU_st_cr   U_l_cr  L_s(m) |   Gam_X (3-sd) Gam_Pos (3-sd)  f_Pos
-  negative  30   0 |   106.9MV  213.9MV    85.6 | 0.0719+/-0.0028 1.0173+/-0.0261  0.934
-  negative  45   0 |   105.9MV  211.9MV    84.8 | 0.1522+/-0.0030 0.9303+/-0.0267  0.859
-  negative  45   5 |   111.6MV  223.2MV    89.3 | 0.2467+/-0.0119 0.8738+/-0.0251  0.780
-  negative  45  10 |   116.3MV  232.6MV    93.0 | 0.3597+/-0.0285 0.7439+/-0.0210  0.674
-  positive  30   0 |   197.3MV  394.6MV   448.4 | 0.0100+/-0.0051 0.9516+/-0.0046  0.990
-  positive  45   0 |   194.4MV  388.8MV   441.8 | 0.0348+/-0.0060 0.9824+/-0.0052  0.966
-  -> Negative cone (45 deg) X-ray-ONLY threshold: dU_st = 128.4 MV (U_l = 256.8 MV vs Pasko 2023 1D PE 160 / 320 MV)
+  negative  30   0 |   107.1MV  214.2MV    85.7 | 0.0638+/-0.0013 1.0850+/-0.0366  0.944
+  negative  45   0 |   106.5MV  213.1MV    85.2 | 0.1323+/-0.0027 1.0354+/-0.0355  0.887
+  negative  45   5 |   112.1MV  224.1MV    89.7 | 0.2076+/-0.0039 0.9611+/-0.0339  0.822
+  negative  45  10 |   117.5MV  235.0MV    94.0 | 0.3151+/-0.0279 0.8797+/-0.0321  0.736
+  positive  30   0 |   197.7MV  395.4MV   449.3 | 0.0192+/-0.0115 0.9403+/-0.0090  0.980
+  positive  45   0 |   195.5MV  391.0MV   444.4 | 0.0430+/-0.0157 1.0047+/-0.0095  0.959
+  -> Negative cone (45 deg) X-ray-ONLY threshold: dU_st = 131.8 MV (U_l = 263.6 MV vs Pasko 2023 1D PE 160 / 320 MV)
 
   [5b] Celestin, Xu, & Pasko (2015) Eq. (1) Unscreened Negative Corona Flash (strict on-axis upper bound):
     U_l   E0  z_in    z_t  dU_eff Cel15    M_1p |    Gam_X Gam_P_ub  Gam_Tot
       5   10  0.08    1.2    1.00   1.1    1.10 |  0.00000  0.00000  0.00000
      10   10  0.16    2.3    1.87   2.0    1.19 |  0.00000  0.00000  0.00000
      60   60  0.82   14.1   10.74  11.0    2.66 |  0.00001  0.00009  0.00010
-    160   80  2.00   37.5   27.67  28.0   11.87 |  0.00022  0.00542  0.00564
-    300  100  3.56   73.2   52.07  53.0   95.03 |  0.00289  0.24679  0.24969
+    160   80  2.00   37.5   27.67  28.0   11.87 |  0.00023  0.00567  0.00591
+    300  100  3.56   73.2   52.07  53.0   95.03 |  0.00327  0.23817  0.24144
   SUITE 5 PASSED.
 
 ====================================================================================================
-SUITE 6: WADA ET AL. (2025, SCIENCE ADVANCES) COLLIDING LEADERS vs CHILINGARIAN (2025, SEC. 7)
+SUITE 6: WADA ET AL. (2025) COLLIDING LEADERS — ILLUSTRATIVE CHECK & 2D (R_perp, dU_gap) SENSITIVITY
 ====================================================================================================
-  h=0.85 km (delta=0.918), dU_gap=80 MV, closing speed v_cl=2.7 m/us:
+  Note: Wada et al. (2025) do NOT independently measure dU_gap, R_perp, instantaneous v_cl, or S_seed
+        (and note an uncorrected ~3 us photon propagation delay). Below is an illustrative consistency
+        check plus the full 2D (R_perp, dU_gap) threshold sensitivity and seed-rate ODE sensitivity.
+
+  [6a] Illustrative baseline (h=0.85 km, delta=0.918, dU_gap=80 MV, R_perp=40 m, v_cl=2.7 m/us):
   dh(m)   E/del lr(m) dh/lr |  1D_Tot  R=40_X  R=40_P  R=40_T tau40(us)
-   84.0  1037.5 10.44  8.04 |  1.3472  0.0510  0.0529  0.1039     0.741
-   65.0  1340.7  7.47  8.70 |  4.9582  0.2401  0.0624  0.3026     0.867
-   55.0  1584.5  6.08  9.05 |  9.6443  0.5733  0.0632  0.6365     0.864
-   45.0  1936.6  4.79  9.40 | 18.1334  1.3001  0.0669  1.3670     0.816
-   35.0  2489.9  3.59  9.74 | 32.7026  2.7244  0.0605  2.7849     0.725
-   30.0  2904.9  3.02  9.92 | 43.0135  3.9773  0.0561  4.0334     0.708
-  Dynamic ODE: Gamma_3D=1 at t=-18.1 us | 10x flux at -17.6 us (obs -17 us) | 100x at -14.7 us, peak at -11.1 us (obs -12 us) | N_e=1.49e+16
+   84.0  1037.5 10.44  8.04 |  1.3472  0.0478  0.0527  0.1004     0.729
+   65.0  1340.7  7.47  8.70 |  4.9582  0.2629  0.0656  0.3285     0.845
+   55.0  1584.5  6.08  9.05 |  9.6443  0.5430  0.0754  0.6183     0.836
+   45.0  1936.6  4.79  9.40 | 18.1334  1.1930  0.0753  1.2683     0.812
+   35.0  2489.9  3.59  9.74 | 32.7026  3.0279  0.0632  3.0910     0.761
+   30.0  2904.9  3.02  9.92 | 43.0135  4.1939  0.0525  4.2464     0.698
+
+  [6b] Full 2D (R_perp, dU_gap) Sensitivity of Unity-Feedback Crossing Time t_crit [us] (dh* [m]):
+  dU(MV)   lr(84->30m) | R=20m t(dh*) | R=40m t(dh*) | R=60m t(dh*) | R=80m t(dh*)
+  --------------------------------------------------------------------------------------
+      70  12.6-> 3.5 m |   > -8.8(<24) | -11.0(30.1m) | -13.9(37.7m) | -15.9(43.4m)
+      75  11.4-> 3.2 m |  -9.0(24.6m) | -14.9(40.4m) | -17.3(47.0m) | -19.5(53.0m)
+      80  10.4-> 3.0 m | -12.8(34.9m) | -18.1(49.1m) | -21.3(57.9m) | -23.1(62.7m)
+      85   9.6-> 2.8 m | -16.1(43.9m) | -21.3(57.7m) | -25.2(68.2m) | -27.2(73.6m)
+      90   8.9-> 2.7 m | -20.5(55.7m) | -25.5(69.1m) | -29.0(78.6m) |  <-31.0(>84)
+  -> Radius sensitivity at 80 MV (R=20 -> 80 m): t_crit shifts from -12.8 us to -23.1 us (delta=10.3 us)
+  -> Voltage sensitivity at 40 m (dU=70 -> 90 MV): t_crit shifts from -11.0 us to -25.5 us (delta=14.4 us)
+  -> Robust conclusion (Chilingarian Sec. 7): across ALL dU in [70, 90] MV, lr = 2.6-12.7 m << 70 m (6.6-11.3 e-foldings).
+
+  [6c] Illustrative Closing-Gap ODE (dU_gap=80 MV, R_perp=40 m) & Seed-Rate Sensitivity:
+    S_seed=3e+11 s^-1: Gam=1 at -17.8 us | 10x at -17.4 us | 100x at -14.6 us | peak at -10.2 us | N_e=1.99e+16
+    S_seed=3e+13 s^-1: Gam=1 at -17.8 us | 10x at -17.4 us | 100x at -14.6 us | peak at -11.2 us | N_e=1.59e+16 (illustrative)
+    S_seed=3e+15 s^-1: Gam=1 at -17.2 us | 10x at -16.9 us | 100x at -13.5 us | peak at -11.9 us | N_e=1.01e+16
   SUITE 6 PASSED.
 
 ====================================================================================================
-SUITE 7: PHOTON SPECTRA, FIRST-INTEGRAL FEEDBACK SELF-QUENCHING THEOREM & 6-REGIME SYNTHESIS
+SUITE 7: PHOTON SPECTRA, MC-CONSISTENT FIRST-INTEGRAL THEOREM, v1 AUDIT & SENSITIVITY STUDY
 ====================================================================================================
   [7a] Screened Bethe-Heitler Photon Spectra vs Effective Potential Drop dU_eff:
                  Regime (dU_eff) |  <k>(>50k)  f(>1MeV)  f(>10.55) k_99%(MeV)
@@ -159,13 +189,13 @@ SUITE 7: PHOTON SPECTRA, FIRST-INTEGRAL FEEDBACK SELF-QUENCHING THEOREM & 6-REGI
    Full corona U_l=300MV (53 MV) |   1155.7keV    0.2611    0.01401      11.98
          Full RREA (dU >= 70 MV) |   1160.8keV    0.2614    0.01420      11.98
 
-  [7b] Exact First-Integral Feedback Self-Quenching Theorem vs Coupled Nonlinear ODE (impulse-seeded):
-     E0     d  Gam0     a | x_* (exact) x_QSA_ODE ErrQS% | x_PhysODE eta_att E_fin/E0   2lnG/a
-    390   820  1.08  43.8 |    0.003564  0.003564  +0.00% |  0.003567  0.0027   0.9964  0.00351
-    500   320  1.18  21.9 |    0.015623  0.015624  +0.01% |  0.015672  0.0091   0.9845  0.01510
-    620   210  1.35  17.8 |    0.035925  0.035929  +0.01% |  0.036176  0.0202   0.9645  0.03365
-   1000    90  1.80  12.3 |    0.110438  0.110491  +0.05% |  0.113319  0.0726   0.8929  0.09535
-   1250    96  2.50  16.4 |    0.140880  0.141108  +0.16% |  0.154195  0.2382   0.8571  0.11148
+  [7b] First-Integral Feedback Self-Quenching Theorem vs Coupled ODE (100% MC-computed Gam0 & tau_r):
+     E0     d    R |  GamMC tau_r     a | x_* (exact) x_QSA_ODE ErrQS% | x_PhysODE eta_att  E_f/E0  2lnG/a
+    390   615  400 |  1.188  3.56  32.9 |    0.010855  0.010855  +0.00% |  0.010879  0.0067  0.9892 0.01050
+    500   320  250 |  1.116  1.91  21.9 |    0.010222  0.010223  +0.00% |  0.010249  0.0077  0.9898 0.01000
+    620   222  180 |  1.661  1.41  18.9 |    0.060362  0.060385  +0.04% |  0.061643  0.0597  0.9402 0.05382
+   1000   108   80 |  2.030  1.00  14.8 |    0.114053  0.114152  +0.09% |  0.119604  0.1306  0.8873 0.09573
+   1250    82   50 |  2.874  0.97  14.0 |    0.200327  0.200666  +0.17% |  0.220121  0.2458  0.8024 0.15037
 
   [7c] Gourbin & Celestin (2024a, Eq. 5) Minimum Transverse Radius Bound at 12 km (Sigma_q=2.011e+12 m^-2):
        N_e = 1e+14 -> R_perp,min =    4.0 m (R_perp,min*delta =   1.0 m)
@@ -173,16 +203,28 @@ SUITE 7: PHOTON SPECTRA, FIRST-INTEGRAL FEEDBACK SELF-QUENCHING THEOREM & 6-REGI
        N_e = 1e+18 -> R_perp,min =  397.8 m (R_perp,min*delta = 101.0 m)
        N_e = 1e+19 -> R_perp,min = 1258.0 m (R_perp,min*delta = 319.5 m)
 
-  [7d] Complete 6-Regime Coupled Brightness-Timing Synthesis:
-                                  Regime |   N_e_tot      N_GC | Dur(us)   FWHM   ne_max E_f/E0
-    1. -CG stepped-leader X-ray (U=10MV) |  9.50e+10  2.76e+15 |     1.7    0.3 9.25e+10  1.000
-           2. Weak ALOFT/TA TGF (U=60MV) |  1.08e+13  3.32e+16 |    14.5    5.2 3.42e+10  1.000
-     3. Compact leader/EIP-TGF (U=240MV) |  9.17e+16  2.49e+17 |    17.2    4.6 3.19e+13  0.692
-      4a. Leader-prec +IC (Skeie ~190us) |  1.17e+17  3.22e+18 |   335.2   98.2 1.60e+11  0.964
-   4b. Leader-prec +IC (Mezentsev 580us) |  9.74e+16  6.22e+18 |   704.2  207.1 3.30e+10  0.984
-    6. Radio-silent FGF (Ostgaard 1-2ms) |  5.87e+16  1.90e+19 |  1809.2  818.1 1.60e+09  0.997
+  [7d-1] Audit of Withdrawn v1 Suite 7d (3D MC at identical v1 (E0, d, R) vs v1 hand-typed G0):
+              v1 Row (E0, d, R) |  v1 G0  Gam_MC tauMC |  v1 Dur  MC Dur | v1 Depl MC Depl |    MC N_e
+      1. Stepped (1250, 10, 10) |  0.001   0.000  0.15 |    1.7u    1.0u |   0.00%   0.00% |  9.49e+10
+         2. Weak (1250, 40, 20) |  0.030   0.008  0.45 |   14.5u   11.9u |   0.03%   0.03% |  1.06e+13
+      3. Compact (1250, 96, 50) |  2.200  15.522  1.01 |   17.2u   20.6u |  30.82%  91.76% |  6.21e+17
+      4a. +IC-a (620, 210, 180) |  1.350   0.898  1.31 |  335.2u  637.4u |   3.55%   0.00% |  7.80e+11
+      4b. +IC-b (500, 320, 250) |  1.180   1.116  1.91 |  704.2u  713.3u |   1.55%   1.01% |  6.30e+16
+         6. FGF (390, 820, 400) |  1.080  22.445  5.16 | 1809.2u  122.8u |   0.31%  49.55% |  1.30e+19
+       -> At v1 tau_r=3.80 us with Gam_MC=22.44: Dur=90.4 us, Depl=52.8% (confirming reviewer ~90 us & ~54%)
+
+  [7d-2] Self-Consistent Parametric & Seed-Rate Sensitivity (100% MC-computed Gam_MC & tau_MC):
+          Geometry (E0, d, R, del) & S_seed |  GamMC tauMC |   N_e_tot      N_GC |   t_pk     Dur   FWHM  Depl%
+          Marginal (390,615,400,0.21) S=1e7 |  1.188  3.56 |  2.06e+17  1.90e+19 | 1963.9u 1144.2u 336.4u  1.08%
+          Marginal (500,320,250,0.25) S=1e6 |  1.116  1.91 |  6.38e+16  6.22e+18 | 1490.1u  821.0u 241.6u  1.02%
+          Marginal (500,320,250,0.25) S=1e8 |  1.116  1.91 |  6.38e+16  6.22e+18 | 1185.7u  821.0u 241.6u  1.02%
+         Marginal (500,320,250,0.25) S=1e10 |  1.116  1.91 |  6.38e+16  6.22e+18 | 881.2u  821.0u 241.6u  1.02%
+         Marginal (500,320,250,0.25) S=1e12 |  1.116  1.91 |  6.40e+16  6.22e+18 | 576.1u  818.6u 240.9u  1.02%
+         Moderate (620,222,180,0.25) S=1e10 |  1.661  1.41 |  1.99e+17  3.22e+18 | 150.3u  122.7u  35.6u  5.98%
+         Supercrit (1250,82,50,0.25) S=5e16 |  2.874  0.97 |  7.61e+16  2.49e+17 |   6.0u   27.4u   7.9u 26.36%
+  -> Seed-rate scan (1e6 -> 1e12 s^-1 at fixed 500,320,250): t_pk shifts 1490.1 -> 576.1 us, while N_e stays near first-integral ceiling (6.38e+16-6.40e+16).
   SUITE 7 PASSED.
 
 ====================================================================================================
-ALL 7 VERIFICATION SUITES PASSED CLEANLY (EXIT 0) IN 123.49 s.
+ALL 7 VERIFICATION SUITES PASSED CLEANLY (EXIT 0) IN 132.26 s.
 ====================================================================================================

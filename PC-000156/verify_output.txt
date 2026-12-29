@@ -1,6 +1,6 @@
 ==============================================================================
-PILLAR 1: DEC 2026 CROSS-FIT RECONCILIATION, OCTANT-LOCKED CPC,
-          POST-JUNO JARLSKOG & COS(DELTA) PULL, AND BAYESIAN PRIOR AUDIT
+PILLAR 1: DEC 2026 UPPER-OCTANT SPLIT DECOMPOSITION, POST-JUNO JARLSKOG
+          & COS(DELTA) PULL, AND BAYESIAN PRIOR-SENSITIVITY AUDIT
 ==============================================================================
 
 --- NuFIT 7.0 TBoff (Delta chi^2_IO-NO = 4.996) ---
@@ -47,6 +47,14 @@ PILLAR 1: DEC 2026 CROSS-FIT RECONCILIATION, OCTANT-LOCKED CPC,
       J_CP=-0.03380 1s[-0.03440,-0.03120] 3s[-0.03540,-0.01420] | P(sin d<0): flat=1.0000 (LO=1.0000, UO=1.0000), sin-flat=1.0000
   Bayes BF(NO/IO): flat-d=52.07, flat-sin(d)=135.80 (ratio 2.61x), U(3)-Haar=52.08 (Haar/flat=1.00023)
 
+--- Exact Upper-Octant Delta-chi^2(pi) Decomposition: Delta chi^2_1D(s23) + Delta chi^2_CP(pi|s23) ---
+  NuFIT 7.0 TBoff NO       | min@pi: s23=0.5450, tot=0.342 (1D=0.284 + CP=0.058, bf_d=184.5 deg) | @0.515: 1D=0.970 | @0.545: tot=0.342 (1D=0.284 + CP=0.058, bf_d=184.5 deg)
+  NuFIT 7.0 TByes NO       | min@pi: s23=0.5450, tot=0.416 (1D=0.204 + CP=0.212, bf_d=189.0 deg) | @0.515: 1D=1.071 | @0.545: tot=0.416 (1D=0.204 + CP=0.212, bf_d=189.0 deg)
+  Bari SolRea+JUNO+AC NO   | min@pi: s23=0.5360, tot=1.440 (1D=0.737 + CP=0.703, bf_d=197.0 deg) | @0.515: 1D=0.467 | @0.545: tot=1.594 (1D=1.062 + CP=0.533, bf_d=195.3 deg)
+  Bari 2026 ALL NO         | min@pi: s23=0.5265, tot=1.890 (1D=0.541 + CP=1.349, bf_d=204.0 deg) | @0.515: 1D=0.298 | @0.545: tot=2.481 (1D=1.543 + CP=0.938, bf_d=200.3 deg)
+  At s23^2=0.545 (Bari ALL - NuFIT TByes): Delta(1D s23)=+1.338, Delta(fixed-s23 CP)=+0.726, Total=+2.065
+  Atmos shift at s23^2=0.545: NuFIT (TByes-TBoff) 1D=-0.079, CP=+0.154 | Bari (ALL-AC) 1D=+0.481, CP=+0.406
+
   Bari post-JUNO Jmax width shrinkage (NO): 1s 0.00100 -> 0.00087 (-12.7%), 3s 0.00310 -> 0.00264 (-14.9%)
   Bari post-JUNO Jmax width shrinkage (IO): 1s 0.00104 -> 0.00088 (-15.1%), 3s 0.00316 -> 0.00266 (-15.8%)
   Analytic Jmax error budget: pre-JUNO (e12=0.93%, e13=1.15%, tot=1.48%, th13 var share=60.4%)
@@ -60,7 +68,8 @@ PILLAR 1: DEC 2026 CROSS-FIT RECONCILIATION, OCTANT-LOCKED CPC,
 PASS: All Pillar 1 assertions verified.
 
 ==============================================================================
-PILLAR 2: NON-WILKS CYCLIC-S^1 COMPOSITE-NULL THEOREM & FELDMAN-COUSINS MC
+PILLAR 2: NON-WILKS CYCLIC-S^1 THEOREM (t0 + t0/(4 kappa^2)) &
+          ILLUSTRATIVE TOY-MODEL FELDMAN-COUSINS SENSITIVITY STUDY
 ==============================================================================
   kappa= 1.0: crits(1/2/3s)=[0.873, 2.744, 4.849] | P(T>=9)=6.9918e-07 (Z=4.962s)
   kappa= 1.5: crits(1/2/3s)=[1.026, 3.608, 6.784] | P(T>=9)=2.3372e-04 (Z=3.679s)
@@ -68,11 +77,29 @@ PILLAR 2: NON-WILKS CYCLIC-S^1 COMPOSITE-NULL THEOREM & FELDMAN-COUSINS MC
   kappa= 3.0: crits(1/2/3s)=[1.032, 4.126, 9.188] | P(T>=9)=2.9957e-03 (Z=2.968s)
   kappa= 5.0: crits(1/2/3s)=[1.011, 4.043, 9.100] | P(T>=9)=2.8496e-03 (Z=2.984s)
   kappa=10.0: crits(1/2/3s)=[1.003, 4.010, 9.023] | P(T>=9)=2.7339e-03 (Z=2.996s)
-  Asymptotic O(kappa^-2) check (t=9, kappa=20): exact=8.3648e-06, formula=8.3097e-06 (rel diff=0.66%)
-  FC Fixed-octant NO (kc=1.4, ks=2.6)  : crits=[0.988,2.669,3.955,8.592] | T=0.42->0.65s, T=1.90->1.39s
-  FC Fixed-octant IO (kc=1.4, ks=3.3)  : crits=[0.987,2.689,3.981,8.952] | T=0.42->0.65s, T=1.90->1.39s
-  FC Octant-switch NO (ds=1.0, pen=0.2): crits=[0.585,1.930,3.056,7.550] | T=0.42->0.80s, T=1.90->1.63s
-  FC Future HK+DUNE (kc=4.0, ks=12.0)  : crits=[0.995,2.715,4.021,8.982] | T=0.42->0.65s, T=1.90->1.38s
+  Asymptotic tail check (t=9, kappa=20): exact=8.3648e-06, formula=8.3097e-06 (rel diff=0.66%)
+  Critical-threshold asymptotic check Delta chi^2_crit - t0 = t0 / (4 kappa^2):
+    1s (t0=1), kappa=10.0: exact_shift=0.002532, t0/(4k^2)=0.002500 (rel diff=1.29%)
+    1s (t0=1), kappa=20.0: exact_shift=0.000627, t0/(4k^2)=0.000625 (rel diff=0.31%)
+    1s (t0=1), kappa=40.0: exact_shift=0.000156, t0/(4k^2)=0.000156 (rel diff=0.08%)
+    2s (t0=4), kappa=10.0: exact_shift=0.010168, t0/(4k^2)=0.010000 (rel diff=1.68%)
+    2s (t0=4), kappa=20.0: exact_shift=0.002510, t0/(4k^2)=0.002500 (rel diff=0.41%)
+    2s (t0=4), kappa=40.0: exact_shift=0.000626, t0/(4k^2)=0.000625 (rel diff=0.10%)
+    3s (t0=9), kappa=10.0: exact_shift=0.023028, t0/(4k^2)=0.022500 (rel diff=2.35%)
+    3s (t0=9), kappa=20.0: exact_shift=0.005657, t0/(4k^2)=0.005625 (rel diff=0.57%)
+    3s (t0=9), kappa=40.0: exact_shift=0.001408, t0/(4k^2)=0.001406 (rel diff=0.14%)
+
+  Illustrative two-branch Gaussian toy Feldman-Cousins sensitivity scan (T_NF=0.416, T_Bari=1.890):
+    Fixed-octant NO (kc=1.4, ks=2.6)  : crits=[0.988,2.669,3.955,8.592] | Z(0.416)=0.65s, Z(1.890)=1.38s
+    Fixed-octant IO (kc=1.4, ks=3.3)  : crits=[0.987,2.689,3.981,8.952] | Z(0.416)=0.65s, Z(1.890)=1.38s
+    Toy 2-branch (ds=1.0, pen=0.0)    : crits=[0.602,1.976,3.105,7.550] | Z(0.416)=0.83s, Z(1.890)=1.61s
+    Toy 2-branch (ds=1.0, pen=0.2)    : crits=[0.585,1.930,3.056,7.550] | Z(0.416)=0.80s, Z(1.890)=1.63s
+    Toy 2-branch (ds=1.0, pen=0.5)    : crits=[0.698,1.910,3.021,7.550] | Z(0.416)=0.67s, Z(1.890)=1.64s
+    Toy 2-branch (ds=1.0, pen=1.0)    : crits=[0.946,2.011,3.070,7.553] | Z(0.416)=0.65s, Z(1.890)=1.59s
+    Toy 2-branch (ds=1.0, pen=2.0)    : crits=[0.988,2.498,3.414,7.643] | Z(0.416)=0.65s, Z(1.890)=1.38s
+    Toy 2-branch (ds=0.5, pen=0.2)    : crits=[0.784,2.183,3.324,7.769] | Z(0.416)=0.72s, Z(1.890)=1.53s
+    Toy 2-branch (ds=1.5, pen=0.2)    : crits=[0.647,1.871,2.951,7.497] | Z(0.416)=0.70s, Z(1.890)=1.65s
+    Future HK+DUNE (kc=4.0, ks=12.0)  : crits=[0.995,2.715,4.021,8.982] | Z(0.416)=0.65s, Z(1.890)=1.37s
 PASS: All Pillar 2 assertions verified.
 
 ==============================================================================
@@ -106,17 +133,43 @@ PILLAR 3: EXACT (u,lambda) PARITY, 3-BASE CUBIC ELIMINATOR, PREM/CRUST1.0,
 PASS: All Pillar 3 assertions verified.
 
 ==============================================================================
-PILLAR 4: POST-JUNO-207d MULTI-BASELINE UNCONDITIONAL CPV DISCOVERY MAP
+PILLAR 4: PRIMARY-TABLE CALIBRATION, TDR/CDR VALIDATION, AND
+          POST-JUNO-207.2d MULTI-BASELINE CPV DISCOVERY MAP
 ==============================================================================
-  T2K+NOvA (unk MO)          | f3=  0.0%, f5=  0.0% |  90.0:1.89s 194.0:0.52s 207.0:0.91s 211.0:1.02s 213.5:1.09s 270.0:2.12s
-  HK alone (unk MO)          | f3= 56.2%, f5= 34.9% |  90.0:5.21s 194.0:1.96s 207.0:3.67s 211.0:4.16s 213.5:4.46s 270.0:8.78s
-  HK+JUNO (known MO)         | f3= 76.7%, f5= 59.7% |  90.0:9.42s 194.0:1.96s 207.0:3.67s 211.0:4.16s 213.5:4.46s 270.0:8.78s
-  DUNE alone (unk MO, 3%)    | f3= 80.1%, f5= 66.2% |  90.0:10.15s 194.0:2.30s 207.0:4.18s 211.0:4.70s 213.5:5.02s 270.0:9.09s
-  DUNE alone (unk MO, 0%)    | f3= 80.8%, f5= 67.1% |  90.0:10.19s 194.0:2.37s 207.0:4.30s 211.0:4.84s 213.5:5.16s 270.0:9.21s
-  DUNE alone (unk MO, 10%)   | f3= 78.1%, f5= 61.8% |  90.0:10.00s 194.0:2.02s 207.0:3.70s 211.0:4.18s 213.5:4.46s 270.0:8.66s
-  ESSnuSB-360 (known MO)     | f3= 82.8%, f5= 70.7% |  90.0:11.53s 194.0:2.86s 207.0:5.32s 211.0:6.02s 213.5:6.45s 270.0:11.80s
-  HK+DUNE (unk MO, 3%)       | f3= 85.3%, f5= 74.7% |  90.0:13.67s 194.0:3.02s 207.0:5.56s 211.0:6.27s 213.5:6.70s 270.0:12.45s
-  HK+DUNE+ESSnuSB (known)    | f3= 88.9%, f5= 81.4% |  90.0:17.61s 194.0:4.19s 207.0:7.74s 211.0:8.75s 213.5:9.35s 270.0:16.93s
+
+--- 4A: Primary-Table & Collaboration Milestone Validation ---
+  DUNE 336 NO d=0    : FHC=1145+20 (pub 1155+19), RHC=240+78 (pub 236+81)
+  DUNE 336 IO d=0    : FHC=537+42 (pub 526+33), RHC=488+37 (pub 492+39)
+  DUNE 336 IO d=-pi/2: FHC=723+33 (pub 707+28), RHC=385+49 (pub 396+53)
+  DUNE Table 6 cross-check RMS across NO/IO x {0,-pi/2}: 2.16%
+  DUNE 100 kt-MW-yr (pub 3.0s @ -pi/2)    : Z(-pi/2)=3.08s | f3=27.6%, f5=0.0%
+  DUNE 197 kt-MW-yr (pub 50% @ 3s)        : Z(-pi/2)=4.00s | f3=52.8%, f5=0.0%
+  DUNE 334 kt-MW-yr (pub 5.0s @ -pi/2)    : Z(-pi/2)=4.83s | f3=63.1%, f5=20.0%
+  DUNE 646 kt-MW-yr (pub 50% @ 5s)        : Z(-pi/2)=6.00s | f3=71.8%, f5=49.3%
+  DUNE 936 kt-MW-yr (pub 75% @ 3s)        : Z(-pi/2)=6.71s | f3=75.4%, f5=57.6%
+  HK 10yr AsimovA2020 (pub ~80%/60% @3s/5s): Z(-pi/2)=8.60s | f3=76.9%, f5=59.7%
+  ESSnuSB-360 10yr CDR (pub 71% @ 5s)     : Z(-pi/2)=11.79s | f3=83.2%, f5=71.2%
+
+--- 4B: Isolated Reviewer Diagnostic (legacy builder, DUNE 2200/1100 -> 2620/480 only) ---
+  Legacy+DUNE(2620/480): DUNE f3=77.1%, f5=60.0%, Z(213.5)=4.20s | HK+DUNE Z(194)=2.77s
+
+--- 4C: Primary-Calibrated Post-JUNO-207.2d Discovery Map (Dec 2026 NO, s23^2=0.480) ---
+  T2K+NOvA (unk MO, 3%)        | f3=  0.0%, f5=  0.0% |  90.0:2.02s 194.0:0.51s 207.0:0.89s 211.0:1.01s 213.5:1.09s 270.0:2.20s
+  HK alone (unk MO, 3%)        | f3= 59.2%, f5= 36.5% |  90.0:5.25s 194.0:2.06s 207.0:3.85s 211.0:4.37s 213.5:4.68s 270.0:9.12s
+  HK+JUNO (known MO, 3%)       | f3= 78.1%, f5= 61.9% |  90.0:9.73s 194.0:2.06s 207.0:3.85s 211.0:4.37s 213.5:4.68s 270.0:9.12s
+  DUNE 10yr (unk MO, 3%)       | f3= 72.4%, f5= 51.0% |  90.0:7.69s 194.0:1.59s 207.0:2.84s 211.0:3.18s 213.5:3.39s 270.0:6.55s
+  DUNE 10yr (unk MO, 0%)       | f3= 72.8%, f5= 52.1% |  90.0:7.70s 194.0:1.62s 207.0:2.89s 211.0:3.24s 213.5:3.45s 270.0:6.58s
+  DUNE 10yr (unk MO, 10%)      | f3= 69.4%, f5= 45.8% |  90.0:7.61s 194.0:1.41s 207.0:2.57s 211.0:2.90s 213.5:3.10s 270.0:6.42s
+  DUNE 15yr (unk MO, 3%)       | f3= 78.2%, f5= 62.2% |  90.0:9.64s 194.0:1.98s 207.0:3.57s 211.0:4.00s 213.5:4.27s 270.0:8.23s
+  ESSnuSB-360 (known MO, 3%)   | f3= 84.0%, f5= 72.9% |  90.0:14.66s 194.0:3.03s 207.0:5.69s 211.0:6.47s 213.5:6.94s 270.0:13.00s
+  HK+DUNE 10yr (unk MO, 3%)    | f3= 83.3%, f5= 71.1% |  90.0:12.29s 194.0:2.61s 207.0:4.81s 211.0:5.44s 213.5:5.81s 270.0:11.13s
+  HK+DUNE+ESSnuSB (known)      | f3= 88.6%, f5= 80.8% |  90.0:20.79s 194.0:4.04s 207.0:7.53s 211.0:8.53s 213.5:9.14s 270.0:18.09s
+
+  Valencia 2026 upper-octant benchmark (s23^2=0.546, delta=194 deg):
+    HK alone (unk MO)           : Z(194 deg, s23^2=0.546) = 1.95s
+    DUNE 10yr (unk MO)          : Z(194 deg, s23^2=0.546) = 1.58s
+    HK+DUNE 10yr (unk MO)       : Z(194 deg, s23^2=0.546) = 2.50s
+    HK+DUNE+ESSnuSB (known)     : Z(194 deg, s23^2=0.546) = 3.88s
 PASS: All Pillar 4 assertions verified.
 
-ALL VERIFICATION CHECKS PASSED (exit 0) in 34.1 s.
+ALL VERIFICATION CHECKS PASSED (exit 0) in 58.2 s.

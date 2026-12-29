@@ -1,5 +1,25 @@
 ==============================================================================
-SECTION 1: Bare Chiral Two-Level Emitter — Sobolev Theorems & Numerics
+SECTION 0: Single-Physical-Emitter Theory & Passive 1-TLE No-Go (Theorem 0)
+==============================================================================
+[0.1a] Multi-Port Factorization Lemma (M=4,6 non-reciprocal networks): unitarity/optical/factorization err < 1e-12.
+[0.1b] 4-port non-reciprocal N=1 cavity + 1 TLE (RK4 vs rank-1 factorized): max |M_err| = 5.86e-09.
+[0.2a] Theorem 0 (passive 1-TLE no-go, 60 random freq-dependent M=5 networks): two-angle id err=2.24e-17
+       Exact closed-form bounds: |Tr(U_CZ^dag M)| <= 3.765986, F_unpost <= 0.909133,
+       F_deliv_ratio(eta>=0.90) <= 0.987925 < 0.99, F_deliv_avg(eta>=0.90) <= 0.989133 < 0.99.
+[0.2b] 1 ideal NS unit + passive linear optics frontier (asymmetric-arm): max F_unpost=0.731429 (eta=0.88961), F_ratio(eta=0.90)=0.812278 (eta=0.900000).
+[0.3a] Explicit 1-Emitter Passive Gate A (1 symmetric 3-level V-emitter, N=0..3): exact RK4 isomorphism max |b_V - b_2lvl| = 2.22e-16.
+[0.3b] Asymmetric bare V-emitter escape hatch (non-identical bandwidths): collision g2/g1=20 -> F=0.85560; analytic g2/g1=100 -> F=0.93705, g2/g1=2000 -> F=0.99028 (bw ratio ~88.2x).
+[0.4] Explicit 1-Emitter Switched Gate B (1 bare TLE + 2 switches; HOM |1_u,1_d|=0.0e+00):
+      DeltaT=10.0/gamma: F_CZ=0.820690 (loss=1.04e-02), eta1=0.985716, eta2=0.986647, eta_bar=0.989520
+      DeltaT=16.0/gamma: F_CZ=0.830544 (loss=5.18e-04), eta1=0.999276, eta2=0.999355, eta_bar=0.999476
+      DeltaT=20.0/gamma: F_CZ=0.830990 (loss=7.24e-05), eta1=0.999899, eta2=0.999910, eta_bar=0.999927
+      DeltaT=24.0/gamma: F_CZ=0.831053 (loss=9.21e-06), eta1=0.999987, eta2=0.999988, eta_bar=0.999991
+      Smooth switch (DeltaT=24/gamma, tau_r=0.5/gamma): F_CZ=0.831052 (loss=1.07e-05).
+[0.5] Passive frequency-multiplexed 1 bare TLE (w>0, w<0): F_unpost=0.700612, eta2_split=0.51012, eta_bar=0.87753, F_ratio=0.798390 (norm2=0.99992).
+      Section 0 passed in 1.04s.
+
+==============================================================================
+SECTION 1: Bare Chiral Emitter — Sobolev Theorems & Numerics
 ==============================================================================
 [1.1] Sech soliton: a=1.0000000000, b=-0.5000000000, F_CZ=0.7750000000 (= 31/40 = 0.775)
 [1.2] 100 random complex pulses: max_id_err=2.07e-12, max(||g||/bnd)=0.99443, max(||P_perp g||/bnd)=0.92065, max(|db|/R1)=0.25679
@@ -7,27 +27,27 @@ SECTION 1: Bare Chiral Two-Level Emitter — Sobolev Theorems & Numerics
 [1.4] Theorem 2 CERTIFIED by rigorous 5D interval B&B:
       Real (f, h)   : F_CZ <= 0.929 PROVED (65321 boxes; bound peak = 0.928142)
       Complex (f, h): F_CZ <= 0.980 < 0.99 PROVED (76921 boxes; bound peak = 0.965406)
-[1.5] Bare TLE global max (f,h): F_CZ=0.83106241, a=0.942995, b=-0.756812, |||h|-|f|||_2=1.11e-15
-[1.6] Bare TLE finite-beta loss curve:
-      beta=1.00: F_unpost=0.831062, eta1=1.00000, eta2=1.00000, eta_bar=1.00000
-      beta=0.99: F_unpost=0.815240, eta1=0.97183, eta2=0.98073, eta_bar=0.98110
-      beta=0.98: F_unpost=0.799534, eta1=0.94420, eta2=0.96157, eta_bar=0.96249
-      beta=0.95: F_unpost=0.753135, eta1=0.86469, eta2=0.90471, eta_bar=0.90852
-      beta=0.90: F_unpost=0.678392, eta1=0.74401, eta2=0.81187, eta_bar=0.82497
-[1.7] Bare TLE Gaussian + simple delay: F_CZ=0.801670 (sig_t=1.8106/gamma, L=2.1009/gamma)
-[1.8] Bare TLE arbitrary pulse + simple delay: F_CZ=0.805541 (L=2.0325/gamma)
-      Section 1 passed in 3.65s.
+[1.5] Bare emitter global max (f,h): F_CZ=0.83106241, a=0.942995, b=-0.756812, |||h|-|f|||_2=1.11e-15
+[1.6] Bare emitter finite-beta loss curve:
+      beta=1.00: F_unpost=0.831062, F_deliv_ratio=0.831062, eta1=1.00000, eta2=1.00000, eta_bar=1.00000
+      beta=0.99: F_unpost=0.815240, F_deliv_ratio=0.830948, eta1=0.97183, eta2=0.98073, eta_bar=0.98110
+      beta=0.98: F_unpost=0.799534, F_deliv_ratio=0.830690, eta1=0.94420, eta2=0.96157, eta_bar=0.96249
+      beta=0.95: F_unpost=0.753135, F_deliv_ratio=0.828966, eta1=0.86469, eta2=0.90471, eta_bar=0.90852
+      beta=0.90: F_unpost=0.678392, F_deliv_ratio=0.822323, eta1=0.74401, eta2=0.81187, eta_bar=0.82497
+[1.7] Bare emitter Gaussian + simple delay: F_CZ=0.801670 (sig_t=1.8106/gamma, L=2.1009/gamma)
+[1.8] Bare emitter arbitrary pulse + simple delay: F_CZ=0.805541 (L=2.0325/gamma)
+      Section 1 passed in 3.61s.
 
 ==============================================================================
-SECTION 2: Refutation of Duda & Kok (arXiv:2609.26429) 60% Ceiling
+SECTION 2: Refutation of Duda & Kok (arXiv:2609.26429, 2N emitters) 60% Ceiling
 ==============================================================================
 [2.1] Exact algebraic identity verified: DK Eq.(13) == Haar F_CZ; linear limit 0.5 - 0.1 cos(2 phi) <= 0.60
-[2.2] Exact stage-by-stage scattering at Duda & Kok Fig. 6 crosses (FWHM sigma/Gamma = 0.05):
-      N=1, g/Gamma=0.81 (lin pred 0.707): I1=+0.1301+0.9854i, |i/2 I2|=0.1722, dphi_NL=+0.0353pi | F_DK=0.57484 < F_lin=0.58965
-      N=2, g/Gamma=1.71 (lin pred 1.707): I1=-0.0001+0.9972i, |i/2 I2|=0.1121, dphi_NL=+0.0252pi | F_DK=0.58661 < F_lin=0.59666
-      N=5, g/Gamma=4.44 (lin pred 4.464): I1=-0.0090+0.9995i, |i/2 I2|=0.0470, dphi_NL=+0.0102pi | F_DK=0.59504 < F_lin=0.59939
-      N=8, g/Gamma=7.14 (lin pred 7.179): I1=-0.0088+0.9998i, |i/2 I2|=0.0294, dphi_NL=+0.0063pi | F_DK=0.59702 < F_lin=0.59975
-[2.3] Same N=1 resonant cavity (kappa/g=3.0) + Gaussian + passive delay: F_CZ=0.824935 (sig_w=0.8066g, L=2.4442/g; +25.0 pp over DK N=1!)
+[2.2] Exact stage-by-stage scattering at Duda & Kok Fig. 6 crosses (N per arm => 2N emitters total):
+      N=1 (2N= 2 emitters), g/Gamma=0.81 (lin pred 0.707): I1=+0.1301+0.9854i, dphi_NL=+0.0353pi | F_DK=0.57484 < F_lin=0.58965
+      N=2 (2N= 4 emitters), g/Gamma=1.71 (lin pred 1.707): I1=-0.0001+0.9972i, dphi_NL=+0.0252pi | F_DK=0.58661 < F_lin=0.59666
+      N=5 (2N=10 emitters), g/Gamma=4.44 (lin pred 4.464): I1=-0.0090+0.9995i, dphi_NL=+0.0102pi | F_DK=0.59504 < F_lin=0.59939
+      N=8 (2N=16 emitters), g/Gamma=7.14 (lin pred 7.179): I1=-0.0088+0.9998i, dphi_NL=+0.0063pi | F_DK=0.59702 < F_lin=0.59975
+[2.3] Compensated N=1 resonant cavity (kappa/g=3.0) + Gaussian + passive delay: F_CZ=0.824935 (sig_w=0.8066g, L=2.4442/g; applies to 1 V-emitter, 1 switched TLE, or 2-emitter KLM).
       Section 2 passed in 0.07s.
 
 ==============================================================================
@@ -37,13 +57,14 @@ SECTION 3: Refutation of Tian & Chen (arXiv:2312.10719) Table I Gates
   N=2: tau1=3.3216, tau2=2.3400 (gap 0.9815) | indep |O1(3.30)|=0.9864 [pub 0.985], |O2(2.30)|=0.9699 [pub 0.97] | cross |O2(T1)|=0.3334, |O1(T2)|=0.6136 | COMMON-T F_CZ=0.77954 (T=2.85)
   N=3: tau1=3.8012, tau2=2.8181 (gap 0.9830) | indep |O1(3.80)|=0.9966 [pub 0.995], |O2(2.80)|=0.9877 [pub 0.988] | cross |O2(T1)|=0.3363, |O1(T2)|=0.5985 | COMMON-T F_CZ=0.78749 (T=3.35)
   N=4: tau1=4.2713, tau2=3.2788 (gap 0.9925) | indep |O1(4.25)|=0.9985 [pub 0.998], |O2(3.30)|=0.9915 [pub 0.991] | cross |O2(T1)|=0.3539, |O1(T2)|=0.6120 | COMMON-T F_CZ=0.78719 (T=3.85)
-      Section 3 passed in 1.22s.
+      Section 3 passed in 1.20s.
 
 ==============================================================================
-SECTION 4: Detuned N-Cavity Polariton & Leaky Band-Edge Single-Emitter Gates
+SECTION 4: Detuned N-Cavity Polariton & Leaky Band-Edge Gates
 ==============================================================================
 [4.1] Exact closed-form G2(E) for detuned N=1 emitter-cavity verified to < 1e-13.
-[4.2] Independent frequency-space vs 4th-order RK4 time-domain verification:
+[4.2] Independent frequency-space vs 4th-order RK4 verification
+      (1 V-emitter + N pol.-deg. cav [passive] | 1 TLE + N cav + 2 sw [switched] | 2 TLEs + 2N cav [KLM]):
       N=1 resonant (kap=0.40)         : F_freq=0.863696, F_RK4=0.863697 (diff=3.5e-07) | F_disp=0.82337, |a|=0.97271, |b|=0.77595, |||h|-|f|||_2=4.5e-08
       N=1 detuned (De=0.72, kap=1.25) : F_freq=0.868993, F_RK4=0.868993 (diff=7.3e-07) | F_disp=0.82970, |a|=0.96967, |b|=0.79014, |||h|-|f|||_2=4.2e-09
       N=2 detuned chain               : F_freq=0.902166, F_RK4=0.902171 (diff=4.5e-06) | F_disp=0.87372, |a|=0.98384, |b|=0.83849, |||h|-|f|||_2=2.0e-08
@@ -51,9 +72,14 @@ SECTION 4: Detuned N-Cavity Polariton & Leaky Band-Edge Single-Emitter Gates
       N=3 detuned chain               : F_freq=0.920337, F_RK4=0.920343 (diff=5.6e-06) | F_disp=0.89680, |a|=0.98888, |b|=0.86777, |||h|-|f|||_2=1.3e-08
       N=4 detuned chain               : F_freq=0.927745, F_RK4=0.927746 (diff=9.2e-07) | F_disp=0.90597, |a|=0.98893, |b|=0.88115, |||h|-|f|||_2=3.1e-08
       N=5 detuned chain               : F_freq=0.928763, F_RK4=0.928753 (diff=9.5e-06) | F_disp=0.89823, |a|=0.99039, |b|=0.89308, |||h|-|f|||_2=4.7e-09
-[4.3] Exact N=inf CROW (De=0.45, Dc1=-0.28, J=0.72): 2 discrete bound states, propagating 2-photon survival = 0.94005 (< 1 due to bound-state trapping).
-      Section 4 passed in 1.49s.
+[4.3] Switched Gate B (1 TLE + 5 detuned cavities + 2 active switches) switch & delay loss budget:
+      eta_sw=1.00/sw, eta_del=1.00: F_unpost=0.928763, eta_bar=1.00000, F_deliv_ratio=0.928763
+      eta_sw=0.99/sw, eta_del=0.99: F_unpost=0.892814, eta_bar=0.96069, F_deliv_ratio=0.929343
+      eta_sw=0.98/sw, eta_del=0.99: F_unpost=0.875614, eta_bar=0.94167, F_deliv_ratio=0.929851
+      eta_sw=0.95/sw, eta_del=0.98: F_unpost=0.808998, eta_bar=0.86904, F_deliv_ratio=0.930906
+[4.4] Exact N=inf CROW (De=0.45, Dc1=-0.28, J=0.72): 2 discrete bound states, propagating 2-photon survival = 0.94005 (< 1 due to bound-state trapping).
+      Section 4 passed in 1.44s.
 
 ==============================================================================
-ALL PC-000881 VERIFICATION ASSERTIONS PASSED (exit 0) in 6.42s.
+ALL PC-000881 VERIFICATION ASSERTIONS PASSED (exit 0) in 7.36s.
 ==============================================================================

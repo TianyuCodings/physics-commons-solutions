@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 Self-contained numerical & algebraic verification script for Physics Commons PC-000561 (PC-561):
-"The low-temperature correlated 5f state of delta-plutonium"
+"The low-temperature correlated 5f state of delta-plutonium" (Revised submission)
 
-Dependencies: Python 3 standard library + numpy ONLY (no scipy, no numba, no network, no external files).
-Runtime: ~15-25 seconds on a standard CPU.
-Exits with code 0 if and only if ALL exact analytical identities, benchmarks, and quantitative claims pass.
+Dependencies: Python 3 standard library + numpy ONLY (no network, no external files).
+Deterministic, single-core runtime: ~25-40 seconds.
+Exits with code 0 if and only if ALL analytical identities, benchmarks, and quantitative claims pass.
 """
 import itertools
 import math
@@ -227,7 +227,7 @@ def build_pair_maps(U):
 
 
 class SectorBlocks:
-    """Exact M_J-block matrices (H2, H4, H6, Hls, Lz, Sz, Tz) for 5f^n (M_J >= 0 plus optional full check)."""
+    """Exact M_J-block matrices (H2, H4, H6, Hls, Lz, Sz, Tz) for 5f^n (M_J >= 0)."""
 
     def __init__(self, n_elec, ob, pair_maps, only_nonneg=True):
         self.n = n_elec
@@ -308,7 +308,7 @@ class SectorBlocks:
             self.blocks[two_mj] = blk
 
     def solve(self, F2, F4, F6, zeta, max_two_mj_scan=None):
-        """Exact full-spectrum M_J-block diagonalization exploiting exact time-reversal E(-MJ)=E(+MJ)."""
+        """Full-spectrum M_J-block diagonalization exploiting exact time-reversal E(-MJ)=E(+MJ)."""
         block_res = {}
         E0 = float("inf")
         for two_mj, blk in self.blocks.items():
@@ -320,7 +320,7 @@ class SectorBlocks:
             if evals[0] < E0:
                 E0 = evals[0]
 
-        gs_states = []  # (two_mj, idx, weight: 2 if only_nonneg and two_mj>0 else 1)
+        gs_states = []
         E1 = float("inf")
         for two_mj, (evals, evecs) in block_res.items():
             w_tr = 2 if (self.only_nonneg and two_mj > 0) else 1
@@ -432,9 +432,9 @@ def compute_1rdm_in_block(masks, vec):
 # Verification Sections
 # ==============================================================================
 def verify_section_0_benchmarks(ob, U, pair_maps, sec):
-    print("=" * 84)
+    print("=" * 88)
     print("SECTION 0: MACHINE-PRECISION BENCHMARKS (f^2, 3d->5f DIPOLE, LS/jj LIMITS)")
-    print("=" * 84)
+    print("=" * 88)
 
     # 0.1 Exact Condon-Shortley f^2 Coulomb term energies
     masks2 = [sum(1 << o for o in c) for c in itertools.combinations(range(N_ORB), 2)]
@@ -497,7 +497,7 @@ def verify_section_0_benchmarks(ob, U, pair_maps, sec):
     print(f"  [PASS] Condon-Shortley f^2 all 7 LS terms (21 coefficients): max err = {max_f2_err:.2e}")
 
     # 0.2 Direct 3d -> 5f electric-dipole Carra-Thole check on 5f^1
-    M4_p, M4_m, M5_p, M5_m, M4_tot, M5_tot, iso_1h = build_3d_5f_dipole()
+    M4_p, M4_m, M5_p, M5_m, M4_tot, M5_tot, _ = build_3d_5f_dipole()
     _, Uls = np.linalg.eigh(ob["ls"] + 1e-3 * (ob["lz"] + ob["sz"]))
     v_52 = Uls[:, 5]  # |j=5/2, m_j=+5/2>
     rho1 = np.outer(v_52, v_52)
@@ -552,7 +552,7 @@ def verify_section_0_benchmarks(ob, U, pair_maps, sec):
         if n == 6:
             me2 = r["chi_VV"] * 1e-4 * r["E1_eV"] / (2.0 * NA_MUB2_EV)
             assert abs(me2 - 8.0 / 7.0) < 1e-4
-    print("  [PASS] Exact jj-coupling limits (5f^4, 5f^5, 5f^6): B=(0.8133, 0.8963, 1.0000), |<M>|^2=(20/21, 8/7), Tz/Sz_VV=-1/2 EXACT")
+    print("  [PASS] Exact jj-coupling limits (5f^4, 5f^5, 5f^6): B=(0.8133, 0.8963, 1.0000), |<M>|^2=(20/21, 8/7), Tz/Sz_VV=-1/2")
 
     # 0.4 Verify full-block vs ground-block fast-scan equivalence on Cowan 80% Pu
     for n, cap in ((4, 8), (5, 5), (6, 0)):
@@ -560,13 +560,13 @@ def verify_section_0_benchmarks(ob, U, pair_maps, sec):
         r_fast = sec[n].solve(6.97, 4.69, 3.43, 0.30, max_two_mj_scan=cap)
         for key in ("B", "g_J", "chi_VV", "E1_eV", "tz_over_sz_vv", "ratio_muL_muS_VV"):
             assert abs(r_full[key] - r_fast[key]) < 1e-13
-    print("  [PASS] Full-M_J vs restricted-M_J fast-scan exact equivalence (<1e-13) verified for 5f^4, 5f^5, 5f^6")
+    print("  [PASS] Full-M_J vs restricted-M_J fast-scan equivalence (<1e-13) verified for 5f^4, 5f^5, 5f^6")
 
 
 def verify_section_1_theorem1(sec):
-    print("\n" + "=" * 84)
-    print("SECTION 1 (THEOREM 1): FULL-MULTIPLET SIMPLEX TRIANGULATION & VOLUME/ELASTICITY LINK")
-    print("=" * 84)
+    print("\n" + "=" * 88)
+    print("SECTION 1 (THEOREM 1): ATOMIC MULTIPLET SUSCEPTIBILITY & CONDITIONAL chi_bg BUDGET")
+    print("=" * 88)
 
     param_sets = [
         ("Tutchton 70% Cowan (z=0.28)", 6.10, 4.10, 3.00, 0.280),
@@ -574,7 +574,7 @@ def verify_section_1_theorem1(sec):
         ("Tutchton 70% Cowan (z=0.30)", 6.10, 4.10, 3.00, 0.300),
         ("Carnall Pu3+ (1989)",         6.034, 4.588, 3.348, 0.2778),
         ("Cowan 80% Pu (z=0.30)",       6.97, 4.69, 3.43, 0.300),
-        ("Kolorenc J=0.7 (z=0.31)",     8.10, 5.40, 4.00, 0.310),
+        ("Shick et al. 2013 (z=0.29)",  7.76, 5.05, 3.07, 0.290),
         ("Cowan 100% Pu (z=0.30)",      8.71, 5.86, 4.29, 0.300),
         ("Am3+ Carnall (5f6 bench)",    6.42, 4.92, 3.54, 0.3205),
     ]
@@ -592,16 +592,19 @@ def verify_section_1_theorem1(sec):
     for name, F2, F4, F6, zeta in param_sets:
         if "Am3+" in name:
             r6 = atom[name][6]
-            # Rescale to experimental Am3+:LaCl3 E1 = 2720 cm^-1 = 0.3372 eV
             chi_am_expE1 = r6["chi_VV"] * (r6["E1_eV"] / 0.3372)
-            print(f"  {name:<30}: 5f^6 B={r6['B']:.4f}, E1={r6['E1_eV']:.3f} eV, chi_VV={r6['chi_VV']:.2f} (at E1=0.337eV: {chi_am_expE1:.2f}) x10^-4 (vs Am metal 8.3)")
+            gap_lo = 8.3 - chi_am_expE1
+            gap_hi = 8.3 - r6["chi_VV"]
+            print(f"  {name:<30}: 5f^6 B={r6['B']:.4f}, E1={r6['E1_eV']:.3f} eV, chi_VV={r6['chi_VV']:.2f} "
+                  f"(at E1=0.337eV: {chi_am_expE1:.2f}) x10^-4 -> Am metal non-atomic gap = {gap_lo:.2f}-{gap_hi:.2f} x10^-4")
             assert 4.4 < r6["chi_VV"] < 4.6 and 4.9 < chi_am_expE1 < 5.1
+            assert 3.2 < gap_lo < 3.4 and 3.7 < gap_hi < 3.9
         else:
             a = atom[name]
             print(f"  {name:<30}: B=({a[4]['B']:.4f},{a[5]['B']:.4f},{a[6]['B']:.4f}), "
                   f"g5={a[5]['g_J']:.4f}, chi_VV=({a[4]['chi_VV']:.2f},{a[5]['chi_VV']:.2f},{a[6]['chi_VV']:.2f}) x10^-4")
 
-    # Published weight distributions evaluated on Cowan 80% (z=0.30) and Tutchton 70% (z=0.29) and Carnall
+    # Published weight distributions evaluated across 4 parameter sets
     published_weights = [
         ("Janoschek 2015 DMFT",     (0.121, 0.667, 0.212)),
         ("Shim 2007 DMFT",          (0.075, 0.621, 0.304)),
@@ -612,20 +615,25 @@ def verify_section_1_theorem1(sec):
         ("Tobin 2024/2026 pure 5f5",(0.000, 1.000, 0.000)),
         ("Pure 5f6 (J=0)",          (0.000, 0.000, 1.000)),
     ]
-    for pname in ("Tutchton 70% Cowan (z=0.29)", "Cowan 80% Pu (z=0.30)", "Carnall Pu3+ (1989)"):
+    for pname in ("Tutchton 70% Cowan (z=0.29)", "Cowan 80% Pu (z=0.30)", "Shick et al. 2013 (z=0.29)", "Carnall Pu3+ (1989)"):
         a = atom[pname]
-        print(f"\n  Weight-distribution audit [{pname}]:")
-        print(f"    {'Model':<26} {'n_f':>5} {'B(M45)':>7} {'chi_VV':>7} {'+INS':>7} {'miss':>7} {'mu_bare':>7} {'f4_wt%':>7}")
+        print(f"\n  Susceptibility budget [{pname}] (chi_Bulk=5.3, chi_INS=0.8 x10^-4 cm^3/mol):")
+        print(f"    {'Model':<26} {'n_f':>5} {'B(M45)':>7} {'chi_VV':>7} {'+INS':>7} {'chi_bg':>7} {'mu_bare':>7} {'f4_wt%':>7}")
+        bg_by_model = {}
         for mname, (w4, w5, w6) in published_weights:
             nf = 4.0*w4 + 5.0*w5 + 6.0*w6
             ls_avg = w4*a[4]["ls"] + w5*a[5]["ls"] + w6*a[6]["ls"]
             B_mix = 0.6 - (4.0/15.0) * ls_avg / (14.0 - nf)
             chi_vv = w4*a[4]["chi_VV"] + w5*a[5]["chi_VV"] + w6*a[6]["chi_VV"]
             tot5f = chi_vv + 0.8
-            miss = 5.3 - tot5f
+            chi_bg = 5.3 - tot5f
+            bg_by_model[mname] = chi_bg
             mu2 = w4*(a[4]["mu_eff"]**2) + w5*(a[5]["mu_eff"]**2)
             f4_pct = (100.0 * w4*(a[4]["mu_eff"]**2) / mu2) if mu2 > 1e-12 else 0.0
-            print(f"    {mname:<26} {nf:5.2f} {B_mix:7.4f} {chi_vv:7.2f} {tot5f:7.2f} {miss:+7.2f} {math.sqrt(mu2):7.3f} {f4_pct:6.1f}%")
+            print(f"    {mname:<26} {nf:5.2f} {B_mix:7.4f} {chi_vv:7.2f} {tot5f:7.2f} {chi_bg:+7.2f} {math.sqrt(mu2):7.3f} {f4_pct:6.1f}%")
+        diff_bg = bg_by_model["Tobin 2024/2026 pure 5f5"] - bg_by_model["Janoschek 2015 DMFT"]
+        print(f"    --> Difference chi_bg(pure 5f5) - chi_bg(Janoschek DMFT) = +{diff_bg:.2f} x10^-4 cm^3/mol")
+        assert 0.40 < diff_bg < 1.15
 
     # Full 48-point atomic rectangle sweep: kappa in [0.65, 1.00] (8), zeta in [0.270, 0.325] (6)
     kappas = np.linspace(0.65, 1.00, 8)
@@ -633,7 +641,6 @@ def verify_section_1_theorem1(sec):
     mins = {n: {k: 1e9 for k in ("B", "g_J", "mu_eff", "chi_VV", "E1", "tz_vv")} for n in (4, 5, 6)}
     maxs = {n: {k: -1e9 for k in ("B", "g_J", "mu_eff", "chi_VV", "E1", "tz_vv")} for n in (4, 5, 6)}
 
-    # Check strict monotonicity (anti-correlation): dB/dkappa < 0 and d(chi_VV)/dkappa > 0
     grid_res = {}
     for ik, kap in enumerate(kappas):
         F2, F4, F6 = 8.71*kap, 5.86*kap, 4.29*kap
@@ -648,31 +655,32 @@ def verify_section_1_theorem1(sec):
     for iz in range(len(zetas)):
         for ik in range(len(kappas) - 1):
             for n in (4, 5, 6):
-                assert grid_res[(ik + 1, iz)][n]["B"] < grid_res[(ik, iz)][n]["B"], "B not decreasing with kappa!"
-                assert grid_res[(ik + 1, iz)][n]["chi_VV"] > grid_res[(ik, iz)][n]["chi_VV"], "chi_VV not increasing with kappa!"
-            assert grid_res[(ik + 1, iz)][5]["g_J"] < grid_res[(ik, iz)][5]["g_J"], "g_J(5f5) not decreasing with kappa!"
-    print("\n  [PASS] Exact anti-correlation proved across all 48 (kappa, zeta) points: dB/dkappa < 0, d(chi_VV)/dkappa > 0, dg_J(5f5)/dkappa < 0")
+                assert grid_res[(ik + 1, iz)][n]["B"] < grid_res[(ik, iz)][n]["B"]
+                assert grid_res[(ik + 1, iz)][n]["chi_VV"] > grid_res[(ik, iz)][n]["chi_VV"]
+            assert grid_res[(ik + 1, iz)][5]["g_J"] < grid_res[(ik, iz)][5]["g_J"]
+    print("\n  [PASS] Exact anti-correlation across all 48 (kappa, zeta) points: dB/dkappa < 0, d(chi_VV)/dkappa > 0, dg_J(5f5)/dkappa < 0")
 
-    print("\n  Global bounds across full Pu atomic rectangle (kappa in [0.65, 1.00], zeta in [0.270, 0.325] eV):")
+    print("\n  Global atomic bounds across Pu rectangle (kappa in [0.65, 1.00], zeta in [0.270, 0.325] eV):")
     for n in (4, 5, 6):
         print(f"    5f^{n}: B in [{mins[n]['B']:.4f}, {maxs[n]['B']:.4f}], g_J in [{mins[n]['g_J']:.4f}, {maxs[n]['g_J']:.4f}], "
               f"E1 in [{mins[n]['E1']:.3f}, {maxs[n]['E1']:.3f}] eV, chi_VV in [{mins[n]['chi_VV']:.2f}, {maxs[n]['chi_VV']:.2f}] x10^-4, "
               f"Tz/Sz_VV in [{mins[n]['tz_vv']:.3f}, {maxs[n]['tz_vv']:.3f}]")
+    assert maxs[5]["chi_VV"] < 2.52
+    print(f"  [PASS] Pure 5f^5 atomic ceiling: chi_VV^atom(5f^5) <= {maxs[5]['chi_VV']:.2f} x10^-4 -> "
+          f"chi_bg(pure 5f^5) >= {5.3 - 0.8 - maxs[5]['chi_VV']:.2f} (central) or >= {5.0 - 1.1 - maxs[5]['chi_VV']:.2f} (extreme band)")
 
-    # Simplex feasibility across 4 constraint scenarios:
-    # Constraint: chi_Bulk in [5.0, 5.5] = chi_VV + chi_INS (0.8 +/- 0.3) + chi_spd
-    # Standard chi_spd in [0.4, 1.0] (Th metal = 0.9) => chi_VV in [3.2, 4.6] x10^-4
-    # Generous chi_spd in [0.4, 1.5] => chi_VV in [2.7, 4.6] x10^-4
-    scenarios_simplex = [
-        ("N4,5 B in [0.79,0.83] (Delta=0), kap<=0.85, chi_spd<=1.0",       0.79, 0.83, 0.000, 0.851, 3.2, 4.6),
-        ("N4,5 B in [0.79,0.83] (Delta=0.015), kap<=0.85, chi_spd<=1.0",   0.79, 0.83, 0.015, 0.851, 3.2, 4.6),
-        ("M4,5 B in [0.82,0.86] (Baker), kap<=0.85, chi_spd<=1.0",         0.82, 0.86, 0.000, 0.851, 3.2, 4.6),
-        ("N4,5 B in [0.79,0.83] (Delta=0), kap<=1.00, chi_spd<=1.0",       0.79, 0.83, 0.000, 1.001, 3.2, 4.6),
-        ("N4,5 B in [0.79,0.83] (Delta=0.015), kap<=0.85, chi_spd<=1.5",   0.79, 0.83, 0.015, 0.851, 2.7, 4.6),
-    ]
-    print("\n  Simplex feasibility lower bounds on w6 (0.01 grid on w4<=0.30, w6<=1.00):")
+    # --------------------------------------------------------------------------
+    # Conditional simplex curve w6_min(chi_bg_max) across chi_bg_max in [0.5, 3.0]
+    # Addresses Reviewer Point 2: states pure-5f5 exclusion and w6 lower bound
+    # strictly as conditional estimates parametrized by chi_bg_max!
+    # --------------------------------------------------------------------------
+    # With chi_Bulk in [5.0, 5.5] and chi_INS in [0.5, 1.1]:
+    #   chi_VV_min = max(0, 5.0 - 1.1 - chi_bg_max) = max(0, 3.9 - chi_bg_max)
+    #   chi_VV_max = 5.5 - 0.5 - chi_bg_min (take chi_bg_min = 0.0 -> 5.0, or 0.4 -> 4.6)
+    # Also compute central-value curve (chi_Bulk=5.3, chi_INS=0.8 -> chi_VV_min = 4.5 - chi_bg_max).
     w4_grid = np.linspace(0.0, 0.30, 31)
-    for label, blo, bhi, delta_ex, kap_max, cvlo, cvhi in scenarios_simplex:
+
+    def solve_w6_min(blo, bhi, delta_ex, kap_max, cvlo, cvhi):
         w6_min, w6_max, nf_min, nf_max, count = 1.0, 0.0, 7.0, 3.0, 0
         for ik, kap in enumerate(kappas):
             if kap > kap_max:
@@ -693,43 +701,86 @@ def verify_section_1_theorem1(sec):
                         w6_max = max(w6_max, float(w6_arr[ok].max()))
                         nf_min = min(nf_min, float(nf[ok].min()))
                         nf_max = max(nf_max, float(nf[ok].max()))
-        print(f"    {label:<60}: w6 in [{w6_min:.2f}, {w6_max:.2f}], n_f in [{nf_min:.2f}, {nf_max:.2f}] ({count} pts)")
-        if "kap<=0.85, chi_spd<=1.0" in label and "Delta=0)" in label:
-            assert w6_min >= 0.17
-        if "M4,5" in label:
-            assert w6_min >= 0.17
-        if "Delta=0.015), kap<=0.85, chi_spd<=1.0" in label:
-            assert w6_min >= 0.17
+        return (w6_min, w6_max, nf_min, nf_max, count) if count > 0 else (None, None, None, None, 0)
 
-    # Pure 5f^5 ceiling assertion
-    assert maxs[5]["chi_VV"] < 2.52
-    print(f"  [PASS] Pure 5f^5 global ceiling: chi_VV(5f^5) <= {maxs[5]['chi_VV']:.2f} x10^-4 -> chi_VV + chi_INS <= {maxs[5]['chi_VV']+0.8:.2f} x10^-4 (< 5.3)")
+    print("\n  Conditional w6_min(chi_bg_max) curve [error-band: chi_Bulk in [5.0,5.5], chi_INS=0.8+/-0.3 -> chi_VV >= 3.9 - chi_bg_max]:")
+    print(f"    {'chi_bg_max':>10} {'chi_VV_min':>10} | {'N45(d=0) k<=.85':>15} {'N45(d=.015) k<=.85':>18} {'M45 k<=.85':>11} {'N45(d=0) k<=1.0':>15}")
+    bg_grid = [0.50, 0.75, 1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 3.00]
+    w6_curve_band = {}
+    for bg_max in bg_grid:
+        cvlo = max(0.0, 3.9 - bg_max)
+        cvhi = 5.0  # conservative chi_bg_min = 0.0 (5.5 - 0.5)
+        r_n0_85 = solve_w6_min(0.79, 0.83, 0.000, 0.851, cvlo, cvhi)
+        r_n1_85 = solve_w6_min(0.79, 0.83, 0.015, 0.851, cvlo, cvhi)
+        r_m0_85 = solve_w6_min(0.82, 0.86, 0.000, 0.851, cvlo, cvhi)
+        r_n0_10 = solve_w6_min(0.79, 0.83, 0.000, 1.001, cvlo, cvhi)
+        w6_curve_band[bg_max] = (r_n0_85[0], r_n1_85[0], r_m0_85[0], r_n0_10[0])
+        def fmt(v): return f"{v:6.2f}" if v is not None else "  none"
+        print(f"    {bg_max:10.2f} {cvlo:10.2f} | {fmt(r_n0_85[0]):>15} {fmt(r_n1_85[0]):>18} {fmt(r_m0_85[0]):>11} {fmt(r_n0_10[0]):>15}")
 
-    # Quantitative Volume & Compressibility Softening Check
+    # Verify full-band conditional curve AND confirm w6_min -> 0 once chi_bg_max >= 2.00
+    assert w6_curve_band[1.00][0] == 0.12 and w6_curve_band[1.00][2] == 0.16
+    assert w6_curve_band[1.50][0] == 0.04 and w6_curve_band[1.50][3] == 0.00
+    assert w6_curve_band[1.75][0] == 0.00 and w6_curve_band[2.00][2] == 0.00
+    print("  [PASS] Full error-band curve (chi_VV>=3.9-chi_bg): w6_min=0.12-0.16 at chi_bg<=1.0; drops to 0.00 by chi_bg=1.75-2.00 x10^-4")
+
+    # Also print previous-convention curve (central chi_Bulk=5.3, +1sigma chi_INS=1.1 -> chi_VV >= 4.2 - chi_bg_max)
+    print("\n  Conditional w6_min(chi_bg_max) curve [central chi_Bulk=5.3, +1sigma chi_INS=1.1 -> chi_VV >= 4.2 - chi_bg_max]:")
+    print(f"    {'chi_bg_max':>10} {'chi_VV_min':>10} | {'N45(d=0) k<=.85':>15} {'N45(d=.015) k<=.85':>18} {'M45 k<=.85':>11} {'N45(d=0) k<=1.0':>15}")
+    w6_curve_prev = {}
+    for bg_max in [0.50, 1.00, 1.50, 1.75, 2.00, 2.25, 2.50, 3.00]:
+        cvlo = max(0.0, 4.2 - bg_max)
+        cvhi = 4.6
+        r_n0_85 = solve_w6_min(0.79, 0.83, 0.000, 0.851, cvlo, cvhi)
+        r_n1_85 = solve_w6_min(0.79, 0.83, 0.015, 0.851, cvlo, cvhi)
+        r_m0_85 = solve_w6_min(0.82, 0.86, 0.000, 0.851, cvlo, cvhi)
+        r_n0_10 = solve_w6_min(0.79, 0.83, 0.000, 1.001, cvlo, cvhi)
+        w6_curve_prev[bg_max] = (r_n0_85[0], r_n1_85[0], r_m0_85[0], r_n0_10[0])
+        def fmt(v): return f"{v:6.2f}" if v is not None else "  none"
+        print(f"    {bg_max:10.2f} {cvlo:10.2f} | {fmt(r_n0_85[0]):>15} {fmt(r_n1_85[0]):>18} {fmt(r_m0_85[0]):>11} {fmt(r_n0_10[0]):>15}")
+    assert w6_curve_prev[1.00][0] == 0.17 and w6_curve_prev[1.00][2] == 0.23
+    assert w6_curve_prev[1.50][1] == 0.09 and w6_curve_prev[2.25][0] == 0.00
+
+    # Also print central-value curve (chi_Bulk=5.3, chi_INS=0.8 -> chi_VV >= 4.5 - chi_bg_max)
+    print("\n  Conditional w6_min(chi_bg_max) curve [central values: chi_Bulk=5.3, chi_INS=0.8 -> chi_VV >= 4.5 - chi_bg_max]:")
+    print(f"    {'chi_bg_max':>10} {'chi_VV_min':>10} | {'N45(d=0) k<=.85':>15} {'N45(d=.015) k<=.85':>18} {'M45 k<=.85':>11} {'N45(d=0) k<=1.0':>15}")
+    w6_curve_cen = {}
+    for bg_max in [1.00, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00]:
+        cvlo = max(0.0, 4.5 - bg_max)
+        cvhi = 5.0
+        r_n0_85 = solve_w6_min(0.79, 0.83, 0.000, 0.851, cvlo, cvhi)
+        r_n1_85 = solve_w6_min(0.79, 0.83, 0.015, 0.851, cvlo, cvhi)
+        r_m0_85 = solve_w6_min(0.82, 0.86, 0.000, 0.851, cvlo, cvhi)
+        r_n0_10 = solve_w6_min(0.79, 0.83, 0.000, 1.001, cvlo, cvhi)
+        w6_curve_cen[bg_max] = (r_n0_85[0], r_n1_85[0], r_m0_85[0], r_n0_10[0])
+        def fmt(v): return f"{v:6.2f}" if v is not None else "  none"
+        print(f"    {bg_max:10.2f} {cvlo:10.2f} | {fmt(r_n0_85[0]):>15} {fmt(r_n1_85[0]):>18} {fmt(r_m0_85[0]):>11} {fmt(r_n0_10[0]):>15}")
+    assert w6_curve_cen[2.50][3] == 0.00 and w6_curve_cen[2.75][0] == 0.00
+
+    # Phenomenological Volume & Compressibility Softening Estimate
     V_alpha, V_delta, V_Am = 20.0, 24.9, 29.3
     f_loc_vol = (V_delta - V_alpha) / (V_Am - V_alpha)
     dV = 4.5        # A^3 between 5f^5 and 5f^6
     w6_ref = 0.30
     E_vf = 0.084    # eV (Janoschek E_sf)
-    # 1 eV/A^3 = 160.2176634 GPa
     dinvK = ((dV ** 2) / V_delta) * (w6_ref * (1.0 - w6_ref) / E_vf) / 160.2176634
     K_bare = 55.0   # GPa
     K_eff = 1.0 / (1.0 / K_bare + dinvK)
     S_Rln4 = R_GAS * math.log(4.0)
-    TS_600K_meV = (600.0 * S_Rln4 / (NA * 1.602176634e-19)) * 1e3  # meV / Pu
-    print(f"\n  Volume & Elasticity Quantitative Consistency:")
+    TS_600K_meV = (600.0 * S_Rln4 / (NA * 1.602176634e-19)) * 1e3
+    print(f"\n  Phenomenological Volume & Elasticity Consistency:")
     print(f"    Volume interpolation f_loc = (V_delta - V_alpha)/(V_Am - V_alpha) = {f_loc_vol:.3f}")
-    print(f"    Valence-fluctuation compressibility softening (w6=0.30, dV=4.5 A^3, E_vf=84 meV): "
+    print(f"    Valence-fluctuation compressibility shift (w6=0.30, dV=4.5 A^3, E_vf=84 meV): "
           f"Delta(1/K)={dinvK:.4f} GPa^-1 -> K_eff={K_eff:.1f} GPa (exp 30-38 GPa)")
-    print(f"    Electronic entropy stabilization at 600 K: T*R*ln(4) = {TS_600K_meV:.1f} meV/Pu (vs alpha-delta Delta_H ~ 20-40 meV/Pu)")
+    print(f"    Electronic entropy scale at 600 K: T*R*ln(4) = {TS_600K_meV:.1f} meV/Pu")
     assert 28.0 < K_eff < 38.0 and 65.0 < TS_600K_meV < 75.0
     return atom
 
 
 def verify_section_2_theorem2(sec, ob, pair_maps, atom):
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print("SECTION 2 (THEOREM 2): UNIVERSAL VAN VLECK SIGN-REVERSAL & jj-LIMIT M4 SELECTION RULE")
-    print("=" * 84)
+    print("=" * 88)
 
     # 2.1 Direct many-body 1-RDM 3d->5f dipole verification on field-perturbed 5f^6 (B=55 T)
     M4_p, M4_m, M5_p, M5_m, M4_tot, M5_tot, _ = build_3d_5f_dipole()
@@ -759,7 +810,7 @@ def verify_section_2_theorem2(sec, ob, pair_maps, atom):
     assert abs((-lz) / (-2.0 * sz) + 0.5) < 1e-8
     assert abs(L_xmcd - lz) < 1e-14
     assert abs(Seff_xmcd - (sz + 3.0 * tz)) < 1e-14
-    print(f"  [PASS] Exact field-perturbed 5f^6 (B=55 T) direct 1-RDM 3d->5f dipole check:")
+    print(f"  [PASS] Field-perturbed 5f^6 (B=55 T) direct 1-RDM 3d->5f dipole check:")
     print(f"         B_direct={B_dir:.8f} (err={abs(B_dir-B_sr):.1e}), mu_L={-lz:+.6f}, mu_S={-2*sz:+.6f} (ratio={(-lz)/(-2*sz):.8f})")
     print(f"         Tz/Sz={tz/sz:+.6f}, 1+3(Tz/Sz)={1+3*tz/sz:+.6f}, Baker Eq.(2) err={abs(L_xmcd-lz):.1e}, Eq.(3) err={abs(Seff_xmcd-(sz+3*tz)):.1e}")
     print(f"         dI_M4/Itot={100*dI4/Itot:+.4f}%, dI_M5/Itot={100*dI5/Itot:+.4f}%, |M5/M4|={abs(dI5/dI4):.3f}")
@@ -827,7 +878,6 @@ def verify_section_2_theorem2(sec, ob, pair_maps, atom):
             invd = 1.0 / de[m_inter]
             mp = Ve.T @ (Mz @ v0); lp = Ve.T @ (Lz @ v0); sp = Ve.T @ ((2.0 * Sz) @ v0)
             r_inter = float(np.sum(lp * mp * invd)) / float(np.sum(sp * mp * invd))
-            # Intra-multiplet Gamma_7 <-> Gamma_8 Van Vleck
             m_intra = (de > 1e-7) & (de < 0.25)
             mp_in = ec[:, m_intra].T @ (Mz @ v0)
             chi_g7g8 = 2.0 * NA_MUB2_EV * float(np.sum((mp_in ** 2) / de[m_intra])) * 1e4
@@ -842,7 +892,7 @@ def verify_section_2_theorem2(sec, ob, pair_maps, atom):
     print(f"  [PASS] 5f^5 O_h cubic CEF (15 (A4,A6) combos): muL/muS_VV in [{min(r_vals):.4f}, {max(r_vals):.4f}] "
           f"(A6=0: [{min(r_a60):.4f}, {max(r_a60):.4f}]), |g_G7| in [{min(g_vals):.4f}, {max(g_vals):.4f}]")
 
-    # 2.3 Quantitative XMCD & Polarized Neutron Form Factor C2_eff Table
+    # 2.3 Quantitative XMCD & Polarized Neutron Form Factor C2_eff Table (atomic 5f response)
     a = atom["Cowan 80% Pu (z=0.30)"]
     C2_5 = a[5]["C2"]
     tzs_5i, tzs_4v, tzs_5v, tzs_6v = a[5]["tz_over_sz_intra"], a[4]["tz_over_sz_vv"], a[5]["tz_over_sz_vv"], a[6]["tz_over_sz_vv"]
@@ -854,7 +904,7 @@ def verify_section_2_theorem2(sec, ob, pair_maps, atom):
         ("S5: Pure 5f^6 Van Vleck (chi=5.02e-4)",       0.0, 0.0, 0.0, a[6]["chi_VV"], 8.0),
     ]
     for BT in (6.0, 55.0):
-        print(f"\n  XMCD & C2_eff Predictions at B = {BT:.0f} T (Cowan 80% Pu, z=0.30):")
+        print(f"\n  Atomic-5f XMCD & C2_eff Predictions at B = {BT:.0f} T (Cowan 80% Pu, z=0.30):")
         print(f"    {'Scenario':<44} {'mu_5f':>7} {'mu_L':>8} {'mu_S':>8} {'mu_Seff':>8} {'dM4%':>7} {'dM5%':>7} {'C2_eff':>7}")
         for sname, ci, cv4, cv5, cv6, nh_s in scenarios:
             ct = ci + cv4 + cv5 + cv6
@@ -873,18 +923,18 @@ def verify_section_2_theorem2(sec, ob, pair_maps, atom):
             c2e = mu_L / mu_t
             print(f"    {sname:<44} {mu_t:7.4f} {mu_L:+8.4f} {mu_S:+8.4f} {mu_Seff:+8.4f} {dM4p:+7.3f} {dM5p:+7.3f} {c2e:+7.2f}")
             if BT == 6.0 and sname.startswith("S3"):
-                assert abs(dM4p) < 0.01  # >10x below Baker's 0.1% noise!
+                assert abs(dM4p) < 0.01
             if BT == 55.0 and sname.startswith("S4"):
-                assert dM4p < 0 and dM5p > 0  # opposite-sign M4 vs M5!
+                assert dM4p < 0 and dM5p > 0
     return cef_results
 
 
-def verify_section_3_theorem3(atom, cef_results):
-    print("\n" + "=" * 84)
-    print("SECTION 3 (THEOREM 3): IMPURITY WILSON-RATIO & CUBIC-CEF CATCH-22 BOUNDS ON DMFT")
-    print("=" * 84)
+def verify_section_3_proposition3(atom, cef_results):
+    print("\n" + "=" * 88)
+    print("SECTION 3 (PROPOSITION 3): SU(N) IMPURITY BENCHMARK, LATTICE BREAKDOWN & DMFT RECONCILIATION")
+    print("=" * 88)
 
-    # 3.1 Janoschek (2015) INS KK + FDT internal consistency
+    # 3.1 Janoschek (2015) INS KK + FDT internal consistency (T=293 K)
     E_sf, Gam, T_ins = 0.084, 0.0284, 293.0
     kBT = KB_EV_K * T_ins
     w0 = math.sqrt(E_sf ** 2 + Gam ** 2)
@@ -902,7 +952,7 @@ def verify_section_3_theorem3(atom, cef_results):
         print(f"  INS FDT check [{label:<42}]: mu_fl={math.sqrt(mu2):.3f} uB (exp 0.6+/-0.2), <20meV={mu2_20:.4f} uB^2")
         assert 0.50 < math.sqrt(mu2) < 0.70 and mu2_20 < 0.025
 
-    # 3.2 Model-independent Wilson ratio R_W & gamma_max bounds from chi_INS(0)=0.8(3) x10^-4
+    # 3.2 Idealized T=0 single-multiplet SU(N) Anderson impurity benchmark (NOT a lattice DMFT cap!)
     a = atom["Cowan 80% Pu (z=0.30)"]
     g5 = a[5]["g_J"]
     meff_5 = a[5]["mu_eff"]
@@ -910,8 +960,9 @@ def verify_section_3_theorem3(atom, cef_results):
     meff_G8 = math.sqrt(65.0 / 12.0) * g5
     meff_mix = math.sqrt((0.121 * a[4]["mu_eff"]**2 + 0.667 * meff_5**2) / (0.121 + 0.667))
 
-    print(f"\n  Model-independent impurity bounds from chi_INS(0) = 0.8(3) x10^-4 (g_J={g5:.4f}):")
-    print(f"    {'Multiplet':<22} {'N':>2} {'mu_eff':>6} {'R_W(42.3)':>9} {'R_W(64)':>8} {'g_max(0.8)':>10} {'g_max(1.1)':>10} {'g_Kondo(0.8)':>12}")
+    print(f"\n  Idealized T=0 single-multiplet SU(N) impurity benchmark at chi_imp(0)=0.8(3) x10^-4 (g_J={g5:.4f}):")
+    print(f"    {'Multiplet':<22} {'N':>2} {'mu_eff':>6} {'R_W(42.3)':>9} {'R_W(64)':>8} {'g_imp(0.8)':>10} {'g_imp(1.1)':>10} {'g_Kondo(0.8)':>12}")
+    gm_J52_08, gk_J52_08 = None, None
     for label, N, meff in [
         ("5f^5 J=5/2 (unsplit)", 6, meff_5),
         ("DMFT f4/f5 mix",       6, meff_mix),
@@ -925,49 +976,92 @@ def verify_section_3_theorem3(atom, cef_results):
         gm11 = (3.0 / meff**2) * (1.1e-4 / CHI_OVER_GAMMA_FREE)
         gk08 = gm08 / rw_k
         print(f"    {label:<22} {N:2d} {meff:6.3f} {rw42:9.3f} {rw64:8.3f} {gm08:10.1f} {gm11:10.1f} {gk08:12.1f}")
-        if N == 6:
-            assert rw42 < 0.30 and gm08 < 11.0
-        if N == 4:
-            assert rw42 < 0.45 and gm08 < 18.0
-        if N == 2:
-            assert 40.0 < gm08 < 48.0 and 20.0 < gk08 < 24.0
+        if label.startswith("5f^5 J=5/2"):
+            gm_J52_08, gk_J52_08 = gm08, gk08
 
-    # 3.3 Exact Cubic-CEF Catch-22: Gamma_7 <-> Gamma_8 intra-multiplet Van Vleck
-    # Analytical: |<Gamma_8|J_z|Gamma_7>|^2 = 20/9 -> chi_VV(G7-G8) = w5 * (40/9) * NA_MUB2_EV * g_J^2 / Delta_CEF
-    # Compare against exact O_h ED at A4=-0.05, A6=0 (small CEF limit -> Delta_CEF = 1.41 meV):
+    # 3.3 Quantitative breakdown of the idealized impurity cap for a mixed-valence lattice at T=293 K
+    # (a) Kontani & Yamada (1996, 1997) J=5/2 PAM interband Van Vleck enhancement:
+    #     Eqs. (39)-(41): A = 1/3, C = 0.152 -> chi_P0/chi_V0 = (A-C)/C = 1.193, chi_P/chi_tot = 0.544
+    #     Both chi_P and chi_V are enhanced by 1/z(0) (Eqs. 89-90), so using chi_P alone understates chi_tot by 1/0.544 = 1.838x!
+    A_ky, C_ky = 1.0 / 3.0, 0.152
+    frac_P = (A_ky - C_ky) / A_ky
+    ratio_PV = (A_ky - C_ky) / C_ky
+    fac_ky = 1.0 / frac_P
+    assert abs(ratio_PV - 1.193) < 0.005 and abs(fac_ky - 1.838) < 0.005
+    print(f"\n  Lattice & Finite-T Breakdown of the Idealized Impurity Bound (Addresses Reviewer Point 1):")
+    print(f"    (a) Kontani-Yamada (1996/97) J=5/2 PAM: chi_P^0/chi_V^0 = {ratio_PV:.2f} -> chi_P/chi_tot = {frac_P:.4f}")
+    print(f"        Omitting 1/z-enhanced interband chi_V lowers apparent gamma scale by {fac_ky:.2f}x:")
+    print(f"        Intraband chi_P=0.8e-4 -> gamma_Kondo_PAM = {gk_J52_08*fac_ky:.1f}, gamma(R_W=1) = {gm_J52_08*fac_ky:.1f} mJ/(mol K^2)")
+    print(f"        (+1sigma chi_P=1.1e-4  -> gamma_Kondo_PAM = {gk_J52_08*fac_ky*(1.1/0.8):.1f}, gamma(R_W=1) = {gm_J52_08*fac_ky*(1.1/0.8):.1f} mJ/(mol K^2))")
+
+    # (b) Finite-T (293 K) thermal suppression of chi_spin(T)/chi_spin(0) for a Lorentzian quasiparticle resonance
+    #     rho(eps) = (Gamma/pi)/(eps^2 + Gamma^2), Gamma = k_B T*:
+    #     chi(T)/chi(0) = int (-df/deps) [Gamma^2 / (eps^2 + Gamma^2)] deps
+    u = np.linspace(-60.0, 60.0, 24001)  # u = eps / (k_B T)
+    sech2 = 0.25 / (np.cosh(0.5 * u) ** 2)
+    print(f"    (b) Finite-T (293 K) thermal suppression for Lorentzian resonance of half-width T* = Gamma/k_B:")
+    therm_fac = {}
+    for Tstar in (100.0, 200.0, 300.0, 500.0, 800.0, 975.0):
+        g_dim = Tstar / 293.0
+        ratio_T = float(np.trapezoid(sech2 * (g_dim ** 2) / (u ** 2 + g_dim ** 2), u))
+        therm_fac[Tstar] = 1.0 / ratio_T
+        print(f"        T* = {Tstar:5.0f} K: chi(293 K)/chi(0) = {ratio_T:.3f} -> chi(0)/chi(293 K) = {1.0/ratio_T:.2f}x")
+    assert 1.18 < therm_fac[975.0] < 1.22 and 1.95 < therm_fac[300.0] < 2.02 and 4.35 < therm_fac[100.0] < 4.55
+
+    # (c) Single-site DMFT direct literature reconciliation (Pourovskii 2007 Table 1, Marianetti 2008, Huang-Lu 2020)
+    gamma_pour = 37.9
+    mstar_pour = 4.02
+    N_eff_pour = gamma_pour / (GAMMA_PREF * mstar_pour)
+    gamma_mar = 20.4
+    gamma_mar_ep_lo = gamma_mar * 1.5   # lambda_el-ph = 0.5
+    gamma_mar_ep_hi = gamma_mar * 2.0   # lambda_el-ph = 1.0
+    assert abs(N_eff_pour - 4.00) < 0.05
+    assert gamma_pour > 3.5 * gm_J52_08 and gamma_mar > 1.9 * gm_J52_08
+    print(f"    (c) Direct single-site DMFT reconciliation (refuting 10.5 mJ/mol/K^2 cap):")
+    print(f"        Pourovskii et al. (2007) Table 1 (LDA+FLEX):  m*/m={mstar_pour:.2f}, gamma={gamma_pour:.1f} mJ/(mol K^2) ({gamma_pour/gm_J52_08:.2f}x naive 10.5; implied N(E_F)={N_eff_pour:.2f} eV^-1)")
+    print(f"        Marianetti et al. (2008) (CTQMC full exch.):  Z5/2=0.26, Z7/2=0.32, gamma={gamma_mar:.1f} mJ/(mol K^2) ({gamma_mar/gm_J52_08:.2f}x naive 10.5)")
+    print(f"          + electron-phonon (1+lambda_el-ph = 1.5-2.0, zero chi_spin shift) -> gamma={gamma_mar_ep_lo:.1f}-{gamma_mar_ep_hi:.1f} mJ/(mol K^2)")
+    print(f"        Huang & Lu (2020) Table III (CTQMC):          Z5/2=0.120 (m*=8.35), Z7/2=0.154 (m*=6.51)")
+
+    # (d) Combined illustrative factor (Kontani 1.84x) * (T=293K 1.27-1.98x) * (el-ph 1.5-2.0x) on Kondo-limit 8.8
+    g_comb_lo = gk_J52_08 * fac_ky * therm_fac[800.0] * 1.5
+    g_comb_hi = gk_J52_08 * fac_ky * therm_fac[300.0] * 2.0
+    print(f"    (d) Combined PAM interband (1.84x) * thermal (1.27-1.98x) * el-ph (1.5-2.0x) on 8.8 -> {g_comb_lo:.1f}-{g_comb_hi:.1f} mJ/(mol K^2)")
+    assert g_comb_lo > 30.0 and g_comb_hi > 60.0
+
+    # 3.4 Exact Atomic Cubic-CEF Catch-22 (scoped strictly to atomic Gamma_7 projection inside 5f^5 J=5/2)
     a4_small = [x for x in cef_results if abs(x[0] + 0.05) < 1e-9 and abs(x[1]) < 1e-9][0]
     dcef_eV = a4_small[2] * 1e-3
     chi_analytic = (40.0 / 9.0) * NA_MUB2_EV * (g5 ** 2) / dcef_eV * 1e4
     chi_ed = a4_small[5]
     rel_diff = abs(chi_ed - chi_analytic) / chi_analytic
-    assert rel_diff < 0.05, f"Gamma_7-Gamma_8 analytic vs ED mismatch: {rel_diff}"
-    # Minimum Delta_CEF so chi_VV(G7-G8) <= chi_INS(0) = 0.8e-4 (and +1sigma 1.1e-4)
-    dcef_min_w1 = (40.0 / 9.0) * NA_MUB2_EV * (g5 ** 2) / 0.8e-4 * 1e3      # meV (w5=1.0)
-    dcef_min_w66 = 0.667 * dcef_min_w1                                      # meV (w5=0.667)
+    assert rel_diff < 0.05
+    dcef_min_w1 = (40.0 / 9.0) * NA_MUB2_EV * (g5 ** 2) / 0.8e-4 * 1e3
+    dcef_min_w66 = 0.667 * dcef_min_w1
     dcef_min_w66_1sig = 0.667 * (40.0 / 9.0) * NA_MUB2_EV * (g5 ** 2) / 1.1e-4 * 1e3
-    print(f"\n  [PASS] Exact Cubic-CEF Catch-22 (Gamma_7 <-> Gamma_8, |<G8|Jz|G7>|^2 = 20/9):")
+    print(f"\n  [PASS] Exact Atomic Cubic-CEF Identity (Gamma_7 <-> Gamma_8, |<G8|Jz|G7>|^2 = 20/9):")
     print(f"         ED vs analytic at Delta_CEF={a4_small[2]:.2f} meV: ED={chi_ed:.2f} vs analytic={chi_analytic:.2f} x10^-4 (J-mixing diff {100*rel_diff:.1f}%)")
-    print(f"         Required Delta_CEF >= {dcef_min_w1:.0f} meV (w5=1), >= {dcef_min_w66:.0f} meV (w5=0.67), >= {dcef_min_w66_1sig:.0f} meV (w5=0.67, +1sigma INS)")
+    print(f"         If isolated Gamma_7 doublet has no G7->G8 weight in chi_INS=0.8e-4: Delta_CEF >= {dcef_min_w1:.0f} meV (w5=1), >= {dcef_min_w66:.0f} meV (w5=0.67), >= {dcef_min_w66_1sig:.0f} meV (+1sigma)")
     assert dcef_min_w66 > 200.0
 
 
-def verify_section_4_theorem4(atom, cef_results):
-    print("\n" + "=" * 84)
-    print("SECTION 4 (THEOREM 4): AUDIT OF WARTENBE (2022) PSEUDOGAP & HARRISON (2019) MODELS")
-    print("=" * 84)
+def verify_section_4_theorem3(atom, cef_results):
+    print("\n" + "=" * 88)
+    print("SECTION 4 (THEOREM 3): AUDIT OF WARTENBE (2022) PSEUDOGAP & HARRISON (2019) MODELS")
+    print("=" * 88)
 
     a = atom["Cowan 80% Pu (z=0.30)"]
     g5 = a[5]["g_J"]
     g_LS = 2.0 / 7.0
 
     # 4.1 Verify Wartenbe Fig. 3(c) axis scaling & exact moment enhancement factors
-    chi_wart_40 = 0.25 * (g_LS ** 2) * NA_MUB2_EV * 40.0 * 1e6  # 26.39 x10^-6 emu/mol at D=40 eV^-1
+    chi_wart_40 = 0.25 * (g_LS ** 2) * NA_MUB2_EV * 40.0 * 1e6
     assert abs(chi_wart_40 - 26.390) < 0.01
     mu2_w = 0.25 * (g_LS ** 2)
     mu2_G7_LS = ((5.0 / 6.0) * g_LS) ** 2
     mu2_G7_IC = ((5.0 / 6.0) * g5) ** 2
-    mu2_G7_lo = ((5.0 / 6.0) * 0.3593) ** 2   # global min over kappa in [0.65,1.00], zeta in [0.270,0.325]
-    mu2_G7_hi = ((5.0 / 6.0) * 0.5310) ** 2   # global max over same rectangle
+    mu2_G7_lo = ((5.0 / 6.0) * 0.3593) ** 2
+    mu2_G7_hi = ((5.0 / 6.0) * 0.5310) ** 2
     mu2_G8_IC = (65.0 / 36.0) * (g5 ** 2)
     mu2_J52_IC = (35.0 / 12.0) * (g5 ** 2)
 
@@ -985,7 +1079,6 @@ def verify_section_4_theorem4(atom, cef_results):
     print(f"    Gamma_8 (IC, g=0.4355):       {r_G8:5.2f}x")
     print(f"    Unsplit J=5/2 (IC, g=0.4355): {r_J52:5.2f}x")
 
-    # Direct evaluation on Wartenbe Fig. 3(c) published D(T) downturns (Delta_D = 16 eV^-1 for 7% Ga, 26 eV^-1 for 2% Ga)
     print("\n  Direct evaluation on Wartenbe Fig. 3(c) published Delta_D (vs exp Delta_chi ~ 18 x10^-6 emu/mol):")
     for sample, dD in [("7% Ga (Delta_D=16 eV^-1)", 16.0), ("2% Ga (Delta_D=26 eV^-1)", 26.0)]:
         dc_w = NA_MUB2_EV * mu2_w * dD * 1e6
@@ -1019,7 +1112,7 @@ def verify_section_4_theorem4(atom, cef_results):
         S_T[i] = R_GAS * np.trapezoid(D_el * ent, eps)
     ic, id_ = int(np.argmax(Cel_T)), int(np.argmax(D_T))
     dc_trunc_G7 = NA_MUB2_EV * mu2_G7_IC * (D_T[id_] - D_T[0]) * 1e6
-    print(f"\n  Strictly R ln 4-truncated pseudogap (int D_el deps = 2.000, ZERO high-E tail):")
+    print(f"\n  Strictly R ln 4-truncated pseudogap (int D_el deps = 2.000, zero high-E tail):")
     print(f"    gamma={Cel_T[0]:.1f}, peak C_el/T={Cel_T[ic]:.1f} mJ/mol K^2 at {T_arr[ic]:.0f} K, S(300K)={S_T[-1]:.2f} J/mol K ({100*S_T[-1]/(R_GAS*math.log(4)):.1f}% R ln 4)")
     print(f"    D(0)={D_T[0]:.1f} -> D(T*={T_arr[id_]:.0f}K)={D_T[id_]:.1f} eV^-1 (Delta_D={D_T[id_]-D_T[0]:.1f}) -> IC Gamma_7 Delta_chi={dc_trunc_G7:.1f} x10^-6 ({dc_trunc_G7/18.0:.1f}x exp)")
     assert dc_trunc_G7 > 45.0
@@ -1027,7 +1120,7 @@ def verify_section_4_theorem4(atom, cef_results):
     # Exact Wick-normalized local INS dynamic susceptibility chi''_PG(omega)
     rho_s = 0.5 * D_el
     w_ins = np.linspace(0.0005, 0.120, 480)
-    exact_ff_sum = 1.5 * mu2_G7_IC  # (1/2) * mu_eff(Gamma_7)^2
+    exact_ff_sum = 1.5 * mu2_G7_IC
     for T_ins in (10.0, 293.0):
         kBT = KB_EV_K * T_ins
         chi_pp = np.zeros_like(w_ins)
@@ -1047,22 +1140,26 @@ def verify_section_4_theorem4(atom, cef_results):
         print(f"    [PASS] INS chi''_PG (T={T_ins:5.1f} K): peak={w_ins[ipk]*1e3:.1f} meV, chi_loc(0)={chi_loc0*1e4:.3f}e-4, "
               f"mu_fl^2={mu2_tot:.4f} (exact FF={exact_ff_sum:.4f}, err={100*rel_err:.2f}%), <=20meV:{100*mu2_20/mu2_tot:.1f}%, <=60meV:{100*mu2_60/mu2_tot:.1f}%")
 
-    # Minimum required non-magnetic entropy fraction or AFM F0^a to match Delta_chi <= 18e-6
     f_nonmag_2ga = 1.0 - 18.0 / (NA_MUB2_EV * mu2_G7_IC * 26.0 * 1e6)
     f_nonmag_trunc = 1.0 - 18.0 / dc_trunc_G7
     F0a_2ga = (NA_MUB2_EV * mu2_G7_IC * 26.0 * 1e6) / 18.0 - 1.0
-    print(f"    Required suppression for IC Gamma_7: non-magnetic fraction >= {100*f_nonmag_trunc:.0f}% (truncated) to {100*f_nonmag_2ga:.0f}% (2% Ga), or AFM F0^a >= {F0a_2ga:.1f}")
+    print(f"    Required suppression for free-band IC Gamma_7: non-magnetic fraction >= {100*f_nonmag_trunc:.0f}% (truncated) to {100*f_nonmag_2ga:.0f}% (2% Ga), or AFM F0^a >= {F0a_2ga:.1f}")
     assert f_nonmag_2ga > 0.80 and f_nonmag_trunc > 0.60
 
     # 4.3 Harrison (2019) Nat. Commun. 10, 3159 excited-state Curie-Schottky susceptibility check
-    print("\n  Harrison (2019) excited-state thermal susceptibility check (E1*=23 meV, mu1*=1.4-1.7 uB):")
+    # Check BOTH bare T and Harrison's T_0 = sqrt(T^2 + T_*^2) with T_* = 50 K across mu1*=1.3, 1.4, 1.7 uB
+    print("\n  Harrison (2019) excited-state thermal susceptibility check (E1*=23 meV, mu1*=1.3-1.7 uB):")
     Ts = np.linspace(10.0, 500.0, 491)
-    for mu1, g1 in ((1.4, 2), (1.4, 4), (1.7, 2), (1.7, 4)):
+    for mu1, g1 in ((1.3, 2), (1.4, 2), (1.4, 4), (1.7, 2), (1.7, 4)):
         p1 = g1 * np.exp(-0.023 / (KB_EV_K * Ts)) / (1.0 + g1 * np.exp(-0.023 / (KB_EV_K * Ts)))
         chi_H = p1 * (NA_MUB2_EV * (mu1 ** 2) / (3.0 * KB_EV_K * Ts)) * 1e6
-        ip = int(np.argmax(chi_H))
-        print(f"    mu1*={mu1:.1f} uB, g1={g1}: peak Delta_chi={chi_H[ip]:6.1f} x10^-6 emu/mol at {Ts[ip]:.0f} K ({chi_H[ip]/18.0:.0f}x exp bump)")
-        assert chi_H[ip] > 400.0
+        T0 = np.sqrt(Ts ** 2 + 50.0 ** 2)
+        p1_s = g1 * np.exp(-0.023 / (KB_EV_K * T0)) / (1.0 + g1 * np.exp(-0.023 / (KB_EV_K * T0)))
+        chi_Hs = p1_s * (NA_MUB2_EV * (mu1 ** 2) / (3.0 * KB_EV_K * T0)) * 1e6
+        ip, ips = int(np.argmax(chi_H)), int(np.argmax(chi_Hs))
+        print(f"    mu1*={mu1:.1f} uB, g1={g1}: bare peak={chi_H[ip]:6.1f} at {Ts[ip]:.0f} K ({chi_H[ip]/18.0:.0f}x exp); "
+              f"with T*=50 K: {chi_Hs[ips]:6.1f} ({chi_Hs[ips]/18.0:.0f}x exp) x10^-6 emu/mol")
+        assert chi_H[ip] > 350.0 and chi_Hs[ips] > 330.0
 
 
 def main():
@@ -1071,18 +1168,18 @@ def main():
     U = build_coulomb_tensors()
     pair_maps = build_pair_maps(U)
     sec = {n: SectorBlocks(n, ob, pair_maps, only_nonneg=True) for n in (4, 5, 6)}
-    print(f"Initialized exact 14-orbital M_J>=0 multiplet blocks (5f^4, 5f^5, 5f^6) in {time.time() - t0:.2f}s")
+    print(f"Initialized 14-orbital M_J>=0 multiplet blocks (5f^4, 5f^5, 5f^6) in {time.time() - t0:.2f}s")
 
     verify_section_0_benchmarks(ob, U, pair_maps, sec)
     atom = verify_section_1_theorem1(sec)
     cef_results = verify_section_2_theorem2(sec, ob, pair_maps, atom)
-    verify_section_3_theorem3(atom, cef_results)
-    verify_section_4_theorem4(atom, cef_results)
+    verify_section_3_proposition3(atom, cef_results)
+    verify_section_4_theorem3(atom, cef_results)
 
     elapsed = time.time() - t0
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL PC-000561 VERIFICATION CHECKS PASSED (elapsed: {elapsed:.2f}s)")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == "__main__":

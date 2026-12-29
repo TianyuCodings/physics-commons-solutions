@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000756:
+Verification script for PC-000756 (Revision):
 Fluctuation composition across the electron-scale end of the solar-wind cascade.
 
 Reproduces and asserts every analytical identity, linear gyrokinetic and full
-hot-plasma Vlasov-Maxwell dispersion result, finite-(k_perp * rho_e) electron-
-entropy-cascade magnetic susceptibility, PSP noise-floor slope comparison with
-Mondal, Chen & Manzini (arXiv:2509.17061), and high-SNR convergence / C_par
-discriminating predictions reported in SOLUTION.md.
+hot-plasma Vlasov-Maxwell dispersion result, conditional finite-(k_perp * rho_e)
+electron-entropy-cascade susceptibility and closure-spread audit, explicit
+observational degeneracy test against linear GK KAW ratios in the Mondal, Chen
+& Manzini (arXiv:2509.17061) SNR = 50 pipeline, and quantitative degeneracy-
+breaking predictions (high-SNR asymptotic slopes, 3-axis noisy C_par diagnostic,
+dn_e-dB_par cross-coherence, non-Maxwellian VDF audit, and Taylor's hypothesis)
+reported in SOLUTION.md.
 
 Dependencies: Python 3 standard library, numpy, scipy only (no network).
 """
 
-import sys
 import time
 import numpy as np
 from scipy.special import wofz, ive, jv
@@ -22,27 +24,27 @@ MI_ME = 1836.15267343
 
 
 # =============================================================================
-# 1. Special functions and exact gyrokinetic / Vlasov-Maxwell dispersion solvers
+# 1. Special functions and linear gyrokinetic / Vlasov-Maxwell solvers
 # =============================================================================
 
 def Z_func(xi):
-    """Exact plasma dispersion function Z(xi) = i * sqrt(pi) * w(xi)."""
+    """Plasma dispersion function Z(xi) = i * sqrt(pi) * w(xi)."""
     with np.errstate(over="ignore", invalid="ignore"):
         return 1j * np.sqrt(np.pi) * wofz(xi)
 
 
 def Gamma0(a):
-    """Exact gyrokinetic Bessel function Gamma_0(a) = I_0(a) * exp(-a)."""
+    """Gyrokinetic Bessel function Gamma_0(a) = I_0(a) * exp(-a)."""
     return ive(0, a)
 
 
 def Gamma1(a):
-    """Exact gyrokinetic Bessel function Gamma_1(a) = [I_0(a) - I_1(a)] * exp(-a)."""
+    """Gyrokinetic Bessel function Gamma_1(a) = [I_0(a) - I_1(a)] * exp(-a)."""
     return ive(0, a) - ive(1, a)
 
 
 def gk_2sp_det(wbar, kr_e, beta_i=0.4, tau=1.0, mi_me=MI_ME):
-    """Exact two-species linear collisionless gyrokinetic dispersion determinant
+    """Two-species linear collisionless gyrokinetic dispersion determinant
     (Howes et al. 2006, ApJ 651, 590, Eqs. 28-33)."""
     ae = 0.5 * kr_e**2
     ai = ae * mi_me * tau
@@ -60,7 +62,7 @@ def gk_2sp_det(wbar, kr_e, beta_i=0.4, tau=1.0, mi_me=MI_ME):
 
 
 def gk_ad_matrix_and_det(xi_e, kr_e, beta_e=0.4, tau=1.0):
-    """Exact adiabatic-ion (k_perp rho_i >> 1) electron gyrokinetic 3x3 matrix
+    """Adiabatic-ion (k_perp rho_i >> 1) electron gyrokinetic 3x3 matrix
     and pole-free determinant (multiplied by xi_e^2) as functions of
     (xi_e = omega / (|k_par| v_th,e), k_perp rho_e, beta_e, tau)."""
     a = 0.5 * kr_e**2
@@ -86,8 +88,8 @@ def gk_ad_matrix_and_det(xi_e, kr_e, beta_e=0.4, tau=1.0):
 
 
 def solve_gk_kaw_branch(k_arr, beta_e=0.4, tau=1.0):
-    """Continue the KAW/iKAW linear gyrokinetic root and its exact eigenmode
-    ratios across k_perp * rho_e."""
+    """Continue the KAW/iKAW linear gyrokinetic root and its eigenmode
+    ratios smoothly across k_perp * rho_e."""
     n = len(k_arr)
     xi_arr = np.zeros(n, dtype=complex)
     dn_arr = np.zeros(n, dtype=complex)
@@ -122,7 +124,7 @@ def solve_gk_kaw_branch(k_arr, beta_e=0.4, tau=1.0):
 
 def count_gk_zeros_wedge(kr_e, beta_e=0.4, tau=1.0, max_damp_ratio=0.5,
                          r_min=1e-3, r_max=20.0, n_seg=400):
-    """Exact Argument-Principle zero count of pole-free D_GK(xi_e) in the
+    """Argument-Principle zero count of pole-free D_GK(xi_e) in the
     weakly-damped wedge arg(xi_e) in [-arctan(max_damp_ratio), pi/2 - 0.01]."""
     th1 = -np.arctan(max_damp_ratio)
     th2 = 0.5 * np.pi - 0.01
@@ -141,7 +143,7 @@ def count_gk_zeros_wedge(kr_e, beta_e=0.4, tau=1.0, max_damp_ratio=0.5,
 
 def stix_K(omega, k_perp, k_par, beta_e=0.4, tau=1.0, mi_me=MI_ME,
            vthe_over_c=0.01, N_harm=15):
-    """Exact non-relativistic hot-plasma Vlasov-Maxwell dielectric tensor
+    """Non-relativistic hot-plasma Vlasov-Maxwell dielectric tensor
     for isotropic Maxwellian protons + electrons.
     Units: omega / Omega_e, k * rho_e."""
     wpe2 = beta_e / (vthe_over_c**2)
@@ -346,7 +348,7 @@ def count_gk_bimax_zeros(k_ref, beta_ref, tau_ref, elec_comps, max_damp_ratio=0.
 def stix_K_drifting_bimax(omega, k_perp, k_par, beta_par_e=0.4, tau_par=1.0,
                           elec_comps=None, mi_me=MI_ME, vthe_over_c=0.01, N_harm=20):
     """Non-relativistic drifting bi-Maxwellian hot-plasma dielectric tensor via
-    exact Galilean susceptibility boost from each species' rest frame
+    Galilean susceptibility boost from each species' rest frame
     (Stix 1992, Ch. 10 Eq. 56). elec_comps: [(f_s, tpar_s, tperp_s, vd_s)]."""
     if elec_comps is None:
         elec_comps = [(1.0, 1.0, 1.0, 0.0)]
@@ -479,78 +481,14 @@ def count_gk_drifting_zeros(k_ref, beta_ref, tau_ref, elec_comps, max_damp_ratio
     return float(np.sum(np.angle(vals[1:] / vals[:-1])) / (2.0 * np.pi))
 
 
-def R_Bn_gibbs_multicomp(k, comps_iso, beta_e=0.4, tau=1.0, Z_i=1.0):
-    """Closed-form finite-(k_perp rho_eff) Gibbs W_eff^-1 susceptibility for isotropic
-    multi-component electrons [(f_a, T_a/T_eff)] with sum f_a = 1, sum f_a*th_a = 1."""
-    k = np.asarray(k, dtype=float)
-    scalar = k.ndim == 0
-    k1 = np.atleast_1d(k)
-    s_eff = Z_i / tau + sum(f / th for f, th in comps_iso)
-    b = 2.0 / beta_e
-    G00 = np.zeros_like(k1)
-    G01 = np.zeros_like(k1)
-    G11 = np.zeros_like(k1)
-    Gpar = np.zeros_like(k1)
-    for f, th in comps_iso:
-        a = 0.5 * k1**2 * th
-        g0, g1 = Gamma0(a), Gamma1(a)
-        G00 += (f / th) * g0
-        G01 += f * g1
-        G11 += 2.0 * f * th * g1
-        Gpar += f * g0
-    detG = G00 * G11 - G01**2
-    h00 = s_eff**2 * G11 / detG - s_eff
-    h01 = -s_eff * b * G01 / detG
-    h11 = b**2 * G00 / detG + b
-    detH = h00 * h11 - h01**2
-    c_phi = h11 / detH
-    c_bz = h00 / detH
-    dn2 = (Z_i / tau)**2 * c_phi
-    bp2 = Gpar / (b * (k1**2 / beta_e + Gpar))
-    R, C = (bp2 + c_bz) / dn2, c_bz / bp2
-    if scalar:
-        return float(R[0]), float(C[0])
-    return R, C
-
-
-def R_Bn_g_wn_multicomp(k, comps_iso, beta_e=0.4, tau=1.0, Z_i=1.0, r_par=0.5):
-    """Closed-form finite-(k_perp rho_eff) canonical-g_e white-noise susceptibility
-    for isotropic multi-component electrons [(f_a, T_a/T_eff)]."""
-    k = np.asarray(k, dtype=float)
-    scalar = k.ndim == 0
-    k1 = np.atleast_1d(k)
-    s_eff = Z_i / tau + sum(f / th for f, th in comps_iso)
-    b = 2.0 / beta_e
-    G00 = np.zeros_like(k1)
-    G01 = np.zeros_like(k1)
-    G11 = np.zeros_like(k1)
-    Gpar = np.zeros_like(k1)
-    for f, th in comps_iso:
-        a = 0.5 * k1**2 * th
-        g0, g1 = Gamma0(a), Gamma1(a)
-        G00 += (f / th) * g0
-        G01 += f * g1
-        G11 += 2.0 * f * th * g1
-        Gpar += f * g0
-    p11 = s_eff - G00
-    p22 = b + G11
-    det2 = p11 * p22 + G01**2
-    dn2 = (Z_i / tau)**2 * (p22**2 * G00 + G01**2 * G11 - 2.0 * p22 * G01**2) / det2**2
-    bz2 = (G01**2 * G00 + p11**2 * G11 + 2.0 * G01**2 * p11) / det2**2
-    bp2 = (beta_e * k1 / (k1**2 + beta_e * Gpar))**2 * (r_par * Gpar)
-    R, C = (bp2 + bz2) / dn2, bz2 / bp2
-    if scalar:
-        return float(R[0]), float(C[0])
-    return R, C
-
-
 # =============================================================================
-# 2. Exact finite-(k_perp * rho_e) electron-entropy-cascade susceptibilities
+# 2. Conditional finite-(k_perp * rho_e) electron-entropy-cascade closures
 # =============================================================================
 
-def R_Bn_gibbs(k, beta_e=0.4, tau=1.0, Z_i=1.0):
-    """Exact closed-form finite-(k_perp rho_e) magnetic-to-density ratio R_{B/n}
-    and magnetic compressibility C_par from gyrokinetic free-energy equipartition W_eff^{-1}."""
+def R_Bn_gibbs(k, beta_e=0.4, tau=1.0, Z_i=1.0, return_coherence=False):
+    """Closed-form finite-(k_perp rho_e) magnetic-to-density ratio R_{B/n}
+    and magnetic compressibility C_par under the Gibbs free-energy equipartition
+    closure (W_eff^{-1})."""
     a = 0.5 * k**2
     g0 = Gamma0(a)
     g1 = Gamma1(a)
@@ -560,12 +498,16 @@ def R_Bn_gibbs(k, beta_e=0.4, tau=1.0, Z_i=1.0):
     dn2 = (Z_i / tau)**2 * (g0 * (b + 2.0 * g1) - g1**2) / (s * Delta)
     bz2 = g1 * (2.0 * (s - g0) + g1) / (b * Delta)
     bp2 = g0 / (b * (k**2 / beta_e + g0))
+    if return_coherence:
+        cov = -(Z_i / tau) * g1 / Delta
+        coh2 = cov**2 / (dn2 * bz2)
+        return (bp2 + bz2) / dn2, bz2 / bp2, coh2
     return (bp2 + bz2) / dn2, bz2 / bp2
 
 
-def R_Bn_g_white_noise(k, beta_e=0.4, tau=1.0, Z_i=1.0, r_par=0.5):
-    """Exact closed-form finite-(k_perp rho_e) canonical g_e field inversion
-    with 2D velocity-space white-noise free-energy variance (c00=G0, c01=G1, c11=2 G1)."""
+def R_Bn_g_white_noise(k, beta_e=0.4, tau=1.0, Z_i=1.0, r_par=0.5, return_coherence=False):
+    """Closed-form finite-(k_perp rho_e) canonical g_e field inversion under
+    the 2D velocity-space white-noise closure (c00=G0, c01=G1, c11=2 G1)."""
     a = 0.5 * k**2
     g0 = Gamma0(a)
     g1 = Gamma1(a)
@@ -575,19 +517,25 @@ def R_Bn_g_white_noise(k, beta_e=0.4, tau=1.0, Z_i=1.0, r_par=0.5):
     dn2 = (Z_i / tau)**2 * (p22**2 * g0 + 2.0 * g1**3 - 2.0 * p22 * g1**2) / det2**2
     bz2 = (g1**2 * g0 + 2.0 * p11**2 * g1 + 2.0 * g1**2 * p11) / det2**2
     bp2 = (beta_e * k / (k**2 + beta_e * g0))**2 * (r_par * g0)
+    if return_coherence:
+        cov = -(Z_i / tau) * (p22 * g1 * g0 + (p22 * p11 - g1**2) * g1 - 2.0 * p11 * g1**2) / det2**2
+        coh2 = cov**2 / (dn2 * bz2)
+        return (bp2 + bz2) / dn2, bz2 / bp2, coh2
     return (bp2 + bz2) / dn2, bz2 / bp2
 
 
 def R_Bn_g_phase_mixed(k_arr, beta_e=0.4, tau=1.0, Z_i=1.0, r_par=0.5,
-                       c_v=1.0, kernel="exp", env="sqrtF0", n_v=360, vmax=6.5):
-    """Exact canonical g_e field inversion with nonlinear phase-mixing velocity
-    correlation width l_v = c_v / (k_perp rho_e)."""
+                       c_v=1.0, kernel="exp", env="sqrtF0", n_v=360, vmax=6.5,
+                       return_coherence=False):
+    """Canonical g_e field inversion under the nonlinear phase-mixing closure
+    with velocity correlation width l_v = c_v / (k_perp rho_e)."""
     k_arr = np.asarray(k_arr, dtype=float)
     scalar = k_arr.ndim == 0
     k_1d = np.atleast_1d(k_arr)
     k_c = np.geomspace(float(np.min(k_1d)) * 0.95, float(np.max(k_1d)) * 1.05, 80)
     R_c = np.zeros_like(k_c)
     C_c = np.zeros_like(k_c)
+    coh_c = np.zeros_like(k_c)
 
     v = np.linspace(0.0, vmax, n_v)
     dv = v[1] - v[0]
@@ -624,14 +572,86 @@ def R_Bn_g_phase_mixed(k_arr, beta_e=0.4, tau=1.0, Z_i=1.0, r_par=0.5,
         dn2 = (Z_i / tau)**2 * (p22**2 * c00 + g1**2 * c11 - 2.0 * p22 * g1 * c01) / det2**2
         bz2 = (g1**2 * c00 + p11**2 * c11 + 2.0 * g1 * p11 * c01) / det2**2
         bp2 = (beta_e * k / (k**2 + beta_e * g0))**2 * r_par * c00
+        cov = -(Z_i / tau) * (p22 * g1 * c00 + (p22 * p11 - g1**2) * c01 - g1 * p11 * c11) / det2**2
         R_c[i] = (bp2 + bz2) / dn2
         C_c[i] = bz2 / bp2
+        coh_c[i] = cov**2 / (dn2 * bz2)
 
     R_out = np.exp(np.interp(np.log(k_1d), np.log(k_c), np.log(R_c)))
     C_out = np.exp(np.interp(np.log(k_1d), np.log(k_c), np.log(C_c)))
+    coh_out = np.exp(np.interp(np.log(k_1d), np.log(k_c), np.log(np.maximum(coh_c, 1e-30))))
+    if return_coherence:
+        if scalar:
+            return float(R_out[0]), float(C_out[0]), float(coh_out[0])
+        return R_out, C_out, coh_out
     if scalar:
         return float(R_out[0]), float(C_out[0])
     return R_out, C_out
+
+
+def R_Bn_gibbs_multicomp(k, comps_iso, beta_e=0.4, tau=1.0, Z_i=1.0):
+    """Closed-form finite-(k_perp rho_eff) Gibbs W_eff^-1 closure for isotropic
+    multi-component electrons [(f_a, T_a/T_eff)] with sum f_a = 1, sum f_a*th_a = 1."""
+    k = np.asarray(k, dtype=float)
+    scalar = k.ndim == 0
+    k1 = np.atleast_1d(k)
+    s_eff = Z_i / tau + sum(f / th for f, th in comps_iso)
+    b = 2.0 / beta_e
+    G00 = np.zeros_like(k1)
+    G01 = np.zeros_like(k1)
+    G11 = np.zeros_like(k1)
+    Gpar = np.zeros_like(k1)
+    for f, th in comps_iso:
+        a = 0.5 * k1**2 * th
+        g0, g1 = Gamma0(a), Gamma1(a)
+        G00 += (f / th) * g0
+        G01 += f * g1
+        G11 += 2.0 * f * th * g1
+        Gpar += f * g0
+    detG = G00 * G11 - G01**2
+    h00 = s_eff**2 * G11 / detG - s_eff
+    h01 = -s_eff * b * G01 / detG
+    h11 = b**2 * G00 / detG + b
+    detH = h00 * h11 - h01**2
+    c_phi = h11 / detH
+    c_bz = h00 / detH
+    dn2 = (Z_i / tau)**2 * c_phi
+    bp2 = Gpar / (b * (k1**2 / beta_e + Gpar))
+    R, C = (bp2 + c_bz) / dn2, c_bz / bp2
+    if scalar:
+        return float(R[0]), float(C[0])
+    return R, C
+
+
+def R_Bn_g_wn_multicomp(k, comps_iso, beta_e=0.4, tau=1.0, Z_i=1.0, r_par=0.5):
+    """Closed-form finite-(k_perp rho_eff) canonical-g_e white-noise closure
+    for isotropic multi-component electrons [(f_a, T_a/T_eff)]."""
+    k = np.asarray(k, dtype=float)
+    scalar = k.ndim == 0
+    k1 = np.atleast_1d(k)
+    s_eff = Z_i / tau + sum(f / th for f, th in comps_iso)
+    b = 2.0 / beta_e
+    G00 = np.zeros_like(k1)
+    G01 = np.zeros_like(k1)
+    G11 = np.zeros_like(k1)
+    Gpar = np.zeros_like(k1)
+    for f, th in comps_iso:
+        a = 0.5 * k1**2 * th
+        g0, g1 = Gamma0(a), Gamma1(a)
+        G00 += (f / th) * g0
+        G01 += f * g1
+        G11 += 2.0 * f * th * g1
+        Gpar += f * g0
+    p11 = s_eff - G00
+    p22 = b + G11
+    det2 = p11 * p22 + G01**2
+    dn2 = (Z_i / tau)**2 * (p22**2 * G00 + G01**2 * G11 - 2.0 * p22 * G01**2) / det2**2
+    bz2 = (G01**2 * G00 + p11**2 * G11 + 2.0 * G01**2 * p11) / det2**2
+    bp2 = (beta_e * k1 / (k1**2 + beta_e * Gpar))**2 * (r_par * Gpar)
+    R, C = (bp2 + bz2) / dn2, bz2 / bp2
+    if scalar:
+        return float(R[0]), float(C[0])
+    return R, C
 
 
 # =============================================================================
@@ -677,11 +697,13 @@ def main():
     print("=" * 78)
 
     # -------------------------------------------------------------------------
-    # SECTION 1: Exact algebraic identities for GK field inversion & Gibbs W_eff
+    # SECTION 1: Algebraic identities for GK field inversion, Gibbs W_eff,
+    #            and dn_e-dB_par cross-covariance
     # -------------------------------------------------------------------------
-    print("\n[1] Exact Gyrokinetic Field-Inversion & Gibbs Free-Energy Identities")
+    print("\n[1] Algebraic Gyrokinetic Field-Inversion, Gibbs, & Cross-Coherence Identities")
     beta_e_psp, tau_psp, Z_i = 0.4, 1.0, 1.0
     max_gibbs_err = 0.0
+    max_coh_err = 0.0
     for k in [0.1, 0.6324555, 1.0, 2.0, 5.0, 15.0]:
         a = 0.5 * k**2
         g0, g1 = Gamma0(a), Gamma1(a)
@@ -698,35 +720,46 @@ def main():
         err = max(abs(Cov_num[0, 0] - c_phi), abs(Cov_num[1, 1] - c_bz), abs(Cov_num[0, 1] - c_off))
         max_gibbs_err = max(max_gibbs_err, err)
         assert c_phi > 0 and c_bz > 0 and c_off > 0
+
+        # Verify dn_e-dB_par cross-coherence for both Gibbs and canonical-g_e white-noise
+        S_dn = np.diag([-Z_i / tau_psp, 1.0])
+        Cov_G_dn = S_dn @ Cov_num @ S_dn.T
+        coh2_G_num = Cov_G_dn[0, 1]**2 / (Cov_G_dn[0, 0] * Cov_G_dn[1, 1])
+        _, _, coh2_G_ana = R_Bn_gibbs(k, beta_e_psp, tau_psp, Z_i, return_coherence=True)
+
+        A_mat = np.array([[s - g0, g1], [-g1, b + 2.0 * g1]])
+        T_gw = np.diag([Z_i / tau_psp, -1.0]) @ np.linalg.inv(A_mat)
+        Cov_gw_dn = T_gw @ G_even @ T_gw.T
+        coh2_gw_num = Cov_gw_dn[0, 1]**2 / (Cov_gw_dn[0, 0] * Cov_gw_dn[1, 1])
+        _, _, coh2_gw_ana = R_Bn_g_white_noise(k, beta_e_psp, tau_psp, Z_i, return_coherence=True)
+        max_coh_err = max(max_coh_err, abs(coh2_G_num - coh2_G_ana), abs(coh2_gw_num - coh2_gw_ana))
+
     assert max_gibbs_err < 1e-14, f"Gibbs identity error too large: {max_gibbs_err}"
-    print(f"  Closed-form Gibbs W_eff^-1 matrix identity max error: {max_gibbs_err:.2e}  [PASS]")
+    assert max_coh_err < 1e-14, f"Cross-coherence identity error too large: {max_coh_err}"
+    print(f"  Closed-form Gibbs W_eff^-1 matrix error: {max_gibbs_err:.2e}; dn-dB_par coherence error: {max_coh_err:.2e}  [PASS]")
 
     # Verify asymptotic prefactor (k_perp rho_e -> inf): R_{B/n} * k^2 -> (1 + tau/Z)^2 * beta_e^2
     k_asym = 50.0
     R_G_inf, C_G_inf = R_Bn_gibbs(k_asym, beta_e_psp, tau_psp, Z_i)
     R_gw_inf, C_gw_inf = R_Bn_g_white_noise(k_asym, beta_e_psp, tau_psp, Z_i, r_par=0.5)
-    pref_exact = (1.0 + tau_psp / Z_i)**2 * beta_e_psp**2  # = 4 * 0.16 = 0.64
-    assert abs(R_G_inf * k_asym**2 - pref_exact) / pref_exact < 0.015
-    assert abs(R_gw_inf * k_asym**2 - pref_exact) / pref_exact < 0.03
+    pref_asy = (1.0 + tau_psp / Z_i)**2 * beta_e_psp**2  # = 4 * 0.16 = 0.64
+    assert abs(R_G_inf * k_asym**2 - pref_asy) / pref_asy < 0.015
+    assert abs(R_gw_inf * k_asym**2 - pref_asy) / pref_asy < 0.03
     assert abs(C_G_inf - 1.0) < 0.002 and abs(C_gw_inf - 1.0) < 0.002
     print(f"  Asymptotic k=50: Gibbs k^2*R={R_G_inf*k_asym**2:.5f}, g-wn k^2*R={R_gw_inf*k_asym**2:.5f} "
-          f"(exact={pref_exact:.5f}); C_par={C_G_inf:.5f} (exact=1.0)  [PASS]")
+          f"(limit={pref_asy:.5f}); C_par={C_G_inf:.5f} (limit=1.0)  [PASS]")
 
-    # Verify exact Hankel-derivative identity M_perp(k) = -(2/k) * d/dp[M_0(p)]|_{p=k}
-    # and exact canonical g_e -> h_e field equations & free-energy identity W_direct == W_h == W_g + W_fields
-    # Using Gauss-Laguerre (s = v^2 => 2 v dv e^{-v^2} = ds e^{-s}) & Gauss-Hermite (du e^{-u^2}/sqrt(pi))
-    # so all Maxwellian-weighted integrals are exact to machine precision (~1e-15)!
+    # Verify Hankel-derivative identity M_perp(k) = -(2/k) * d/dp[M_0(p)]|_{p=k}
+    # and canonical g_e -> h_e field equations & free-energy identity W_direct == W_h == W_g + W_fields
     s_gl, w_gl = np.polynomial.laguerre.laggauss(80)
     u_gh, w_gh = np.polynomial.hermite.hermgauss(60)
     V_q = np.sqrt(s_gl)[:, None]
     U_q = u_gh[None, :]
-    # Exact measure dmu * F0 = ds e^{-s} * (du e^{-u^2} / sqrt(pi)) = w_gl[:,None] * (w_gh / sqrt(pi))[None,:]
     w_F0 = w_gl[:, None] * (w_gh / np.sqrt(np.pi))[None, :]
 
     k_test = 1.3
     a_t = 0.5 * k_test**2
     g0_t, g1_t = Gamma0(a_t), Gamma1(a_t)
-    # Write g_e = g_tilde * F0 so dmu * g_e = w_F0 * g_tilde and dmu * |g_e|^2 / F0 = w_F0 * |g_tilde|^2
     gt_test = np.sin(2.3 * V_q + 0.7) * (1.0 + 0.8 * U_q) + 1j * np.cos(1.7 * V_q - 0.3 * U_q)
     J0_q = jv(0, k_test * V_q)
     kv_q = k_test * V_q
@@ -770,10 +803,10 @@ def main():
     )
     assert max(res_qn, res_ap, res_az) < 1e-13
     assert max(abs(W_dir - W_h), abs(W_dir - W_g_id)) < 1e-13
-    print(f"  Exact Hankel identity error: {hankel_err:.2e}; canonical g_e field-eq residual: {max(res_qn, res_ap, res_az):.2e}; "
+    print(f"  Hankel identity error: {hankel_err:.2e}; canonical g_e field-eq residual: {max(res_qn, res_ap, res_az):.2e}; "
           f"W identity err: {max(abs(W_dir - W_h), abs(W_dir - W_g_id)):.2e}  [PASS]")
 
-    # Verify exact sub-ion KAW reference (Chen et al. 2013 Eqs. 1-3)
+    # Sub-ion KAW reference (Chen et al. 2013 Eqs. 1-3)
     R_kaw_psp = 0.5 * beta_e_psp * (1.0 + tau_psp) * (1.0 + beta_e_psp * (1.0 + tau_psp))
     C_kaw_psp = (0.5 * beta_e_psp * (1.0 + tau_psp)) / (1.0 + 0.5 * beta_e_psp * (1.0 + tau_psp))
     assert abs(R_kaw_psp - 0.72) < 1e-12
@@ -781,21 +814,21 @@ def main():
     print(f"  Sub-ion KAW (beta_e=0.4, tau=1): R_Bn={R_kaw_psp:.4f} (1/R={1/R_kaw_psp:.4f}), C_par={C_kaw_psp:.4f}  [PASS]")
 
     # -------------------------------------------------------------------------
-    # SECTION 2: Exact Linear Gyrokinetic Dispersion, Argument-Principle No-Go,
-    #            2-Species Ion Check, Asymptotic Root, and (beta_e, tau) Phase Map
+    # SECTION 2: Linear Collisionless Gyrokinetic Dispersion, Argument-Principle
+    #            Zero Count, 2-Species Ion Check, Asymptotic Root, & Phase Map
     # -------------------------------------------------------------------------
-    print("\n[2] Exact Linear Collisionless Gyrokinetic Dispersion & No-Go Theorem")
+    print("\n[2] Linear Collisionless Gyrokinetic Dispersion & Free-Mode Overdamping")
     k_gk = np.unique(np.concatenate([
-        np.geomspace(0.05, 100.0, 260),
+        np.geomspace(0.05, 100.0, 320),
         [np.sqrt(beta_e_psp), 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 25.0, 100.0],
     ]))
     xi_gk, dn_gk, bp_gk, bz_gk, max_det_res = solve_gk_kaw_branch(k_gk, beta_e_psp, tau_psp)
     assert max_det_res < 1e-11, f"GK determinant residual too large: {max_det_res}"
     damp_gk = -xi_gk.imag / xi_gk.real
-    R_lin_norm = (np.abs(dn_gk)**2 / (np.abs(bp_gk)**2 + np.abs(bz_gk)**2)) * R_kaw_psp
+    R_lin_gk = (np.abs(bp_gk)**2 + np.abs(bz_gk)**2) / np.abs(dn_gk)**2
+    R_lin_norm = (1.0 / R_lin_gk) * R_kaw_psp
     C_lin = np.abs(bz_gk)**2 / np.abs(bp_gk)**2
 
-    # Key PSP wavenumbers
     i_de1 = np.argmin(np.abs(k_gk - np.sqrt(beta_e_psp)))
     i_re1 = np.argmin(np.abs(k_gk - 1.0))
     i_re2 = np.argmin(np.abs(k_gk - 2.0))
@@ -804,7 +837,6 @@ def main():
     i_re10 = np.argmin(np.abs(k_gk - 10.0))
     i_re100 = len(k_gk) - 1
 
-    # Find exact crossing k_perp rho_e where -gamma/omega_r = 1
     k_cross1 = float(np.interp(1.0, damp_gk, k_gk))
     assert 1.88 < k_cross1 < 1.96
     print(f"  PSP (beta_e=0.4, tau=1) KAW root (max |det|={max_det_res:.1e}):")
@@ -814,7 +846,7 @@ def main():
               f"-g/w={damp_gk[idx]:.4f} | (dn/dB)^2_n={R_lin_norm[idx]:.3f} | C_par={C_lin[idx]:.4f}")
     print(f"    Overdamping crossing (-gamma/omega_r = 1) at k_perp*rho_e = {k_cross1:.3f}")
 
-    # Verify exact asymptotic formula at k_perp rho_e = 100
+    # Verify asymptotic formula at k_perp rho_e = 100
     K100 = (1.0 + tau_psp) / (tau_psp * Gamma0(0.5 * 100.0**2))
     L100 = np.log((1.0 + tau_psp) / (2.0 * tau_psp) * 100.0)
     y_a = np.sqrt(L100 - 0.5 * np.log(L100))
@@ -825,7 +857,7 @@ def main():
     assert asy_err100 < 0.01
     print(f"    Asymptotic A(xi_e)=0 formula at k_re=100: {x_a:.4f}{-y_a:+.4f}i (rel err={asy_err100:.2e})  [PASS]")
 
-    # Argument-Principle proof: ZERO roots with -g/w < 0.5 for k_re >= 1.0, and ZERO with -g/w < 0.7 for k_re >= 1.5
+    # Argument-Principle zero count for free linear modes
     w03_03 = count_gk_zeros_wedge(0.3, beta_e_psp, tau_psp, 0.3)
     w03_de = count_gk_zeros_wedge(np.sqrt(beta_e_psp), beta_e_psp, tau_psp, 0.3)
     w05_re1 = count_gk_zeros_wedge(1.0, beta_e_psp, tau_psp, 0.5)
@@ -839,7 +871,7 @@ def main():
           f"N(-g/w<0.3, k_de=1)={w03_de:.2f}; N(-g/w<0.5, k=1,3,10)=({w05_re1:.2f},{w05_re3:.2f},{w05_re10:.2f}); "
           f"N(-g/w<0.7, k=1.5,5)=({w07_re15:.2f},{w07_re5:.2f})  [PASS]")
 
-    # Verify adiabatic-ion GK vs exact two-species GK for k_perp rho_e in [0.6, 1.75]
+    # Adiabatic-ion GK vs full two-species GK for k_perp rho_e in [0.6, 1.75]
     k_2sp_grid = np.geomspace(0.1, 1.75, 25)
     xi_ad_2s, _, _, _, _ = solve_gk_kaw_branch(k_2sp_grid, beta_e_psp, tau_psp)
     wg2 = xi_ad_2s[0] * np.sqrt(beta_e_psp * MI_ME)
@@ -859,10 +891,10 @@ def main():
         if kr >= 0.6:
             max_2sp_diff = max(max_2sp_diff, abs(xi_2s - xi_ad_2s[j]) / abs(xi_ad_2s[j]))
     assert max_2sp_diff < 0.005
-    print(f"  Adiabatic-ion vs exact 2-species GK max rel diff (k_re in [0.6, 1.75]): {max_2sp_diff:.2e}  [PASS]")
+    print(f"  Adiabatic-ion vs 2-species GK max rel diff (k_re in [0.6, 1.75]): {max_2sp_diff:.2e}  [PASS]")
 
-    # (beta_e, tau) Phase Diagram & Howes et al. (2008) KAW flux survival
-    print("\n  (beta_e, tau) Phase Diagram & Howes (2008) KAW Cascade Survival (C_1^(3/2)*C_2 = 2 & 6):")
+    # (beta_e, tau) Phase Diagram & Howes et al. (2008) free-KAW flux survival
+    print("\n  (beta_e, tau) Phase Diagram & Howes (2008) Free-KAW Flux Survival (C_1^(3/2)*C_2 = 2 & 6):")
     k_ph_base = np.geomspace(0.02, 5.0, 140)
     regimes = [
         ("PSP mean (Mondal+25)", 0.40, 1.0),
@@ -901,17 +933,16 @@ def main():
     # SECTION 3: Full Hot-Plasma Stix Vlasov-Maxwell Benchmark & Mode Audit
     # -------------------------------------------------------------------------
     print("\n[3] Full Hot-Plasma Vlasov-Maxwell Benchmark, Whistler & Bernstein Audit")
-    # 3A. Exact convergence to GK at k_perp rho_e = 1.0 as theta -> 90 deg
     xg1 = xi_gk[i_re1]
-    k_re1_exact = k_gk[i_re1]
+    k_re1_val = k_gk[i_re1]
     rel_diffs = []
     for th_deg in [89.9, 89.99, 89.999]:
-        kz = k_re1_exact / np.tan(np.deg2rad(th_deg))
+        kz = k_re1_val / np.tan(np.deg2rad(th_deg))
         wg = xg1 * kz
         sol_vm = root(
             lambda xy: [
-                vm_det_scaled(xy[0] + 1j * xy[1], k_re1_exact, kz, beta_e=beta_e_psp, tau=tau_psp, vthe_over_c=0.01, N_harm=15).real,
-                vm_det_scaled(xy[0] + 1j * xy[1], k_re1_exact, kz, beta_e=beta_e_psp, tau=tau_psp, vthe_over_c=0.01, N_harm=15).imag,
+                vm_det_scaled(xy[0] + 1j * xy[1], k_re1_val, kz, beta_e=beta_e_psp, tau=tau_psp, vthe_over_c=0.01, N_harm=15).real,
+                vm_det_scaled(xy[0] + 1j * xy[1], k_re1_val, kz, beta_e=beta_e_psp, tau=tau_psp, vthe_over_c=0.01, N_harm=15).imag,
             ],
             [wg.real, wg.imag],
             method="hybr",
@@ -923,7 +954,7 @@ def main():
     print(f"  VM vs GK convergence at k_re=1 (theta=89.9, 89.99, 89.999 deg): "
           f"rel_diff = ({rel_diffs[0]:.2e}, {rel_diffs[1]:.2e}, {rel_diffs[2]:.2e})  [PASS]")
 
-    # 3B. Exhaustive whistler damping scan across theta in [1, 87] deg at beta_e=0.4, tau=1
+    # Whistler damping scan across theta in [1, 87] deg at beta_e=0.4, tau=1
     thetas = [1.0, 20.0, 40.0, 60.0, 70.0, 75.0, 80.0, 83.0, 85.0, 87.0]
     k_targets = [1.0, 1.5, 2.0, 2.5]
     min_wh = {kt: (1e9, None, None) for kt in k_targets}
@@ -967,7 +998,7 @@ def main():
     assert min_wh[1.0][0] > 0.28 and min_wh[1.5][0] > 0.48 and min_wh[2.0][0] > 0.62 and min_wh[2.5][0] > 0.75
     assert all(min_wh[kt][2] < 0.07 for kt in k_targets)
 
-    # 3C. Electron Bernstein n=1 mode at theta=89.9 deg, k_perp rho_e = 1.0, 2.0, 3.0
+    # Electron Bernstein n=1 mode at theta=89.9 deg, k_perp rho_e = 1.0, 2.0, 3.0
     th_eb = np.deg2rad(89.9)
     wg_eb = 1.71 - 1e-4j
     for kr in [1.0, 2.0, 3.0]:
@@ -994,64 +1025,111 @@ def main():
         print(f"  Electron Bernstein (n=1, k_re={kr:.1f}): w/Omega_e={w.real:.4f}, (dn/dB)^2_n={nB_eb:.2e}, w/(k_perp V_rl)~{w.real/(kp*0.1):.1f}")
 
     # -------------------------------------------------------------------------
-    # SECTION 4: Finite-(k_perp * rho_e) EEC Susceptibility, Slope Sensitivity,
-    #            and C_par Discriminating Diagnostic
+    # SECTION 4: Conditional Finite-(k_perp * rho_e) EEC Closures,
+    #            Closure-to-Closure Spread, C_par, & Cross-Coherence
     # -------------------------------------------------------------------------
-    print("\n[4] Finite-(k_perp rho_e) Electron Entropy Cascade Susceptibility & C_par Diagnostic")
-    ks_loc = np.geomspace(0.4, 40.0, 400)
-    RG_loc, CG_loc = R_Bn_gibbs(ks_loc, beta_e_psp, tau_psp)
-    Rgw_loc, Cgw_loc = R_Bn_g_white_noise(ks_loc, beta_e_psp, tau_psp)
-    Rgp_loc, Cgp_loc = R_Bn_g_phase_mixed(ks_loc, beta_e_psp, tau_psp, kernel="exp", c_v=1.0)
+    print("\n[4] Conditional Finite-(k_perp rho_e) EEC Closures & Closure-Spread Audit")
+    ks_loc = np.geomspace(0.4, 50.0, 450)
+    RG_loc, CG_loc, cohG_loc = R_Bn_gibbs(ks_loc, beta_e_psp, tau_psp, return_coherence=True)
+    Rgw_loc, Cgw_loc, cohgw_loc = R_Bn_g_white_noise(ks_loc, beta_e_psp, tau_psp, return_coherence=True)
+    Rgp_loc, Cgp_loc, cohgp_loc = R_Bn_g_phase_mixed(ks_loc, beta_e_psp, tau_psp, kernel="exp", c_v=1.0, return_coherence=True)
+    Rlin_loc = np.exp(np.interp(np.log(ks_loc), np.log(k_gk), np.log(R_lin_gk)))
+    Clin_loc = np.exp(np.interp(np.log(ks_loc), np.log(k_gk), np.log(C_lin)))
+
     da_G = np.gradient(np.log(RG_loc), np.log(ks_loc))
     da_gw = np.gradient(np.log(Rgw_loc), np.log(ks_loc))
     da_gp = np.gradient(np.log(Rgp_loc), np.log(ks_loc))
+    da_lin = np.gradient(np.log(Rlin_loc), np.log(ks_loc))
 
-    print(f"  {'k_rhoe':>6} {'k_de':>5} | {'da(Gibbs)':>9} {'Cpar(G)':>7} | {'da(g-wn)':>8} {'Cpar(gw)':>8} | {'da(g-pm)':>8} {'Cpar(gp)':>8} | {'Cpar(KAW)':>9}")
+    print(f"  {'k_rhoe':>6} {'k_de':>5} | {'da(G)':>6} {'C(G)':>5} | {'da(gw)':>6} {'C(gw)':>5} | "
+          f"{'da(gp)':>6} {'C(gp)':>5} | {'da(KAW)':>7} {'C(KAW)':>6} | {'max/min R':>9}")
     lnk_loc = np.log(ks_loc)
     for kt in [np.sqrt(beta_e_psp), 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 25.0]:
         lnkt = np.log(kt)
         daG_k = float(np.interp(lnkt, lnk_loc, da_G))
         dagw_k = float(np.interp(lnkt, lnk_loc, da_gw))
         dagp_k = float(np.interp(lnkt, lnk_loc, da_gp))
+        dalin_k = float(np.interp(lnkt, lnk_loc, da_lin))
         CG_k = float(np.interp(lnkt, lnk_loc, CG_loc))
         Cgw_k = float(np.interp(lnkt, lnk_loc, Cgw_loc))
         Cgp_k = float(np.interp(lnkt, lnk_loc, Cgp_loc))
-        ik = np.argmin(np.abs(k_gk - kt))
+        Clin_k = float(np.interp(lnkt, lnk_loc, Clin_loc))
+        r3 = [float(np.interp(lnkt, lnk_loc, arr)) for arr in (RG_loc, Rgw_loc, Rgp_loc)]
+        spread3 = max(r3) / min(r3)
         print(f"  {kt:6.3f} {kt/np.sqrt(beta_e_psp):5.2f} | "
-              f"{daG_k:9.3f} {CG_k:7.3f} | {dagw_k:8.3f} {Cgw_k:8.3f} | "
-              f"{dagp_k:8.3f} {Cgp_k:8.3f} | {C_lin[ik]:9.4f}")
+              f"{daG_k:6.3f} {CG_k:5.2f} | {dagw_k:6.3f} {Cgw_k:5.2f} | "
+              f"{dagp_k:6.3f} {Cgp_k:5.2f} | {dalin_k:7.3f} {Clin_k:6.4f} | {spread3:8.3f}x")
 
-    # Assert huge C_par separation at exact k_perp rho_e = 3.0
+    # Quantify closure-to-closure spread in the non-asymptotic SNR=50 fit range k_re in [0.632, 2.0]
+    mask_fit = (ks_loc >= np.sqrt(beta_e_psp)) & (ks_loc <= 2.0)
+    k_fit_win = ks_loc[mask_fit]
+    Rgp_g, _ = R_Bn_g_phase_mixed(k_fit_win, beta_e_psp, tau_psp, kernel="gauss", c_v=1.0)
+    Rgp_l, _ = R_Bn_g_phase_mixed(k_fit_win, beta_e_psp, tau_psp, kernel="lorentz", c_v=1.0)
+    Rgp_05, _ = R_Bn_g_phase_mixed(k_fit_win, beta_e_psp, tau_psp, kernel="exp", c_v=0.5)
+    Rgp_20, _ = R_Bn_g_phase_mixed(k_fit_win, beta_e_psp, tau_psp, kernel="exp", c_v=2.0)
+    stack3 = np.vstack([RG_loc[mask_fit], Rgw_loc[mask_fit], Rgp_loc[mask_fit]])
+    stack7 = np.vstack([stack3, Rgp_g, Rgp_l, Rgp_05, Rgp_20])
+    peak_ratio_3 = float(np.max(stack3.max(axis=0) / stack3.min(axis=0)))
+    k_peak_3 = float(k_fit_win[np.argmax(stack3.max(axis=0) / stack3.min(axis=0))])
+    peak_ratio_7 = float(np.max(stack7.max(axis=0) / stack7.min(axis=0)))
+    stack3_norm = stack3 / stack3[:, [0]]
+    peak_norm_3 = float(np.max(stack3_norm.max(axis=0) / stack3_norm.min(axis=0)))
+    assert 1.90 < peak_ratio_3 < 2.10 and 2.15 < peak_ratio_7 < 2.35 and 1.60 < peak_norm_3 < 1.75
+    print(f"  Closure spread over SNR=50 window k_re in [0.63, 2.00]: "
+          f"abs R_B/n max/min = {peak_ratio_3:.3f}x (3 closures, peak at k={k_peak_3:.2f}), "
+          f"{peak_ratio_7:.3f}x (7 variants); normalized R/R(k_de) max/min = {peak_norm_3:.3f}x  [PASS]")
+
+    # Clean C_par separation at k_perp rho_e = 3.0 & r_par sensitivity
     cpar_sep_G = float(np.interp(np.log(3.0), lnk_loc, CG_loc)) / C_lin[i_re3]
     cpar_sep_gp = float(np.interp(np.log(3.0), lnk_loc, Cgp_loc)) / C_lin[i_re3]
     assert cpar_sep_G > 60.0 and cpar_sep_gp > 130.0
-    print(f"  C_par separation at k_re=3.0 (EEC / linear KAW): Gibbs={cpar_sep_G:.1f}x, phase-mixed={cpar_sep_gp:.1f}x  [PASS]")
+    print(f"  Noise-free C_par separation at k_re=3.0 (EEC / linear KAW): "
+          f"Gibbs={cpar_sep_G:.1f}x, phase-mixed={cpar_sep_gp:.1f}x  [PASS]")
 
-    # Kernel & width sensitivity of chord Delta_alpha over PSP observed range k_de in [1, 4] (k_re in [0.632, 2.53])
-    k_lo, k_hi = np.sqrt(beta_e_psp), 4.0 * np.sqrt(beta_e_psp)
-    da_chord_G = np.log(R_Bn_gibbs(k_hi, beta_e_psp, tau_psp)[0] / R_Bn_gibbs(k_lo, beta_e_psp, tau_psp)[0]) / np.log(k_hi / k_lo)
-    da_chord_gw = np.log(R_Bn_g_white_noise(k_hi, beta_e_psp, tau_psp)[0] / R_Bn_g_white_noise(k_lo, beta_e_psp, tau_psp)[0]) / np.log(k_hi / k_lo)
+    rp_summary = []
+    for rp in [0.25, 0.50, 1.00]:
+        _, c3_rp = R_Bn_g_white_noise(3.0, beta_e_psp, tau_psp, r_par=rp)
+        rp_summary.append(f"r_par={rp:.2f}->C_par(3)={c3_rp:.3f}")
+    print(f"  Canonical-g_e r_par sensitivity (non-Maxwellian v_par spread): {', '.join(rp_summary)}")
+
+    # Chord Delta_alpha over k_de in [1, 4] (k_re in [0.632, 2.53])
+    k_lo, k_hi_ch = np.sqrt(beta_e_psp), 4.0 * np.sqrt(beta_e_psp)
+    da_chord_G = np.log(R_Bn_gibbs(k_hi_ch, beta_e_psp, tau_psp)[0] / R_Bn_gibbs(k_lo, beta_e_psp, tau_psp)[0]) / np.log(k_hi_ch / k_lo)
+    da_chord_gw = np.log(R_Bn_g_white_noise(k_hi_ch, beta_e_psp, tau_psp)[0] / R_Bn_g_white_noise(k_lo, beta_e_psp, tau_psp)[0]) / np.log(k_hi_ch / k_lo)
+    Rlin_lo = float(np.exp(np.interp(np.log(k_lo), np.log(k_gk), np.log(R_lin_gk))))
+    Rlin_hi = float(np.exp(np.interp(np.log(k_hi_ch), np.log(k_gk), np.log(R_lin_gk))))
+    da_chord_lin = np.log(Rlin_hi / Rlin_lo) / np.log(k_hi_ch / k_lo)
     sens_vals = []
     for kern, cv in [("exp", 0.5), ("exp", 1.0), ("exp", 2.0), ("gauss", 1.0), ("lorentz", 1.0)]:
         r_lo, _ = R_Bn_g_phase_mixed(k_lo, beta_e_psp, tau_psp, c_v=cv, kernel=kern)
-        r_hi, _ = R_Bn_g_phase_mixed(k_hi, beta_e_psp, tau_psp, c_v=cv, kernel=kern)
-        sens_vals.append(np.log(r_hi / r_lo) / np.log(k_hi / k_lo))
-    assert -1.35 < da_chord_G < -1.10
-    assert -0.95 < da_chord_gw < -0.75
+        r_hi, _ = R_Bn_g_phase_mixed(k_hi_ch, beta_e_psp, tau_psp, c_v=cv, kernel=kern)
+        sens_vals.append(np.log(r_hi / r_lo) / np.log(k_hi_ch / k_lo))
+    assert -1.35 < da_chord_G < -1.10 and -0.95 < da_chord_gw < -0.75 and -0.92 < da_chord_lin < -0.80
     assert all(-1.05 < v < -0.75 for v in sens_vals)
-    print(f"  Noise-free chord Delta_alpha over k_de in [1, 4] (k_re in [{k_lo:.2f}, {k_hi:.2f}]):")
-    print(f"    Gibbs={da_chord_G:.3f}, g-wn={da_chord_gw:.3f}, phase-mixed(exp/gauss/lor, c_v=0.5..2)={[round(float(v), 3) for v in sens_vals]}  [PASS]")
+    print(f"  Noise-free chord Delta_alpha over k_de in [1, 4] (k_re in [{k_lo:.2f}, {k_hi_ch:.2f}]):")
+    print(f"    Linear GK KAW={da_chord_lin:.3f} | Gibbs={da_chord_G:.3f}, g-wn={da_chord_gw:.3f}, "
+          f"g-pm(5 variants)={[round(float(v), 3) for v in sens_vals]}  [PASS]")
+
+    # Cross-coherence gamma^2(dn_e, dB_par) across k_perp*rho_e
+    print("  Squared cross-coherence gamma^2(dn_e, dB_par) (coherent linear KAW = 1.000):")
+    for kt in [np.sqrt(beta_e_psp), 1.0, 2.0, 3.0, 5.0]:
+        lnkt = np.log(kt)
+        cG = float(np.interp(lnkt, lnk_loc, cohG_loc))
+        cgw = float(np.interp(lnkt, lnk_loc, cohgw_loc))
+        cgp = float(np.interp(lnkt, lnk_loc, cohgp_loc))
+        print(f"    k_re={kt:5.2f}: Gibbs={cG:.3f}, g-wn={cgw:.3f}, g-pm={cgp:.3f}")
+    assert float(np.interp(np.log(3.0), lnk_loc, cohgp_loc)) < 0.10
 
     # -------------------------------------------------------------------------
-    # SECTION 5: Exact Reproduction of Mondal et al. Fig. 5, Resolution of the
-    #            -3.78 Slope Gap & Fig. 4(c), and True Required High-SNR Threshold
+    # SECTION 5: Observational Degeneracy at PSP SNR=50 (Mondal et al. 2025/2026)
+    #            and Quantitative Degeneracy-Breaking Predictions
     # -------------------------------------------------------------------------
-    print("\n[5] Direct Comparison with Mondal, Chen & Manzini (arXiv:2509.17061)")
+    print("\n[5] PSP SNR=50 Observational Degeneracy Test & Degeneracy-Breaking Predictions")
     f_b = 100.0
     f_lin = np.linspace(10.0, 10000.0, 100000)
     f_log = np.geomspace(10.0, 50000.0, 30000)
 
-    # 5A. Reproduce Mondal et al. Fig. 5a,b,d
+    # 5A. Reproduce Mondal et al. Fig. 5a,b,d benchmark
     Pn_m5 = mondal_bi_powerlaw(f_lin, f_b, -8.0 / 3.0, -10.0 / 3.0, 0.2)
     Pb_m5 = mondal_bi_powerlaw(f_lin, f_b, -8.0 / 3.0, -16.0 / 3.0, 0.2)
     sl_m5_n, _ = fit_slope_snr_window(f_lin, Pn_m5, np.full_like(f_lin, 1.0 / 500.0), f_b)
@@ -1061,28 +1139,57 @@ def main():
     print(f"  Mondal Fig. 5 benchmark: n(SNR=500,s=0.2)={sl_m5_n:.2f} (pub: -3.09), "
           f"B(SNR=50,s=0.2)={sl_m5_b:.2f} (pub: -4.72)  [PASS]")
 
-    # 5B. Replace premature -16/3 at f_de with exact finite-k_rhoe GK transfer (beta_e = 0.40 & 0.33)
+    # 5B. Linear GK KAW vs Conditional EEC Closures vs Fluid iKAW at SNR=10, 50, 500
     idx_fb_lin = np.argmin(np.abs(f_lin - f_b))
-    for be_test in [0.40, 0.33]:
+    # Also compute linear GK KAW branch at beta_e = 0.33
+    xi_gk_33, dn_gk_33, bp_gk_33, bz_gk_33, mres_33 = solve_gk_kaw_branch(k_gk, 0.33, tau_psp)
+    assert mres_33 < 1e-11
+    R_lin_gk_33 = (np.abs(bp_gk_33)**2 + np.abs(bz_gk_33)**2) / np.abs(dn_gk_33)**2
+    C_lin_33 = np.abs(bz_gk_33)**2 / np.abs(bp_gk_33)**2
+
+    Pb_ikaw_lin = mondal_bi_powerlaw(f_lin, f_b, -8.0 / 3.0, -11.0 / 3.0, 0.2)
+    Pb_ikaw_lin /= Pb_ikaw_lin[idx_fb_lin]
+
+    for be_test, R_lin_ref, C_lin_ref in [(0.40, R_lin_gk, C_lin), (0.33, R_lin_gk_33, C_lin_33)]:
         k_re_lin = np.sqrt(be_test) * (f_lin / f_b)
+        R_lin_l = np.exp(np.interp(np.log(k_re_lin), np.log(k_gk), np.log(R_lin_ref)))
+        C_lin_l = np.exp(np.interp(np.log(k_re_lin), np.log(k_gk), np.log(C_lin_ref)))
         R_G_l, _ = R_Bn_gibbs(k_re_lin, be_test, tau_psp)
         R_gw_l, _ = R_Bn_g_white_noise(k_re_lin, be_test, tau_psp)
         R_gp_l, _ = R_Bn_g_phase_mixed(k_re_lin, be_test, tau_psp)
-        print(f"  Predicted fitted alpha_2,B at beta_e={be_test:.2f} (f_rhoe/f_de={1/np.sqrt(be_test):.2f}), PSP noise:")
-        for mname, Rl in [("Gibbs W_eff^-1", R_G_l), ("g_e white-noise", R_gw_l), ("g_e phase-mixed", R_gp_l)]:
+        print(f"  Fitted alpha_2,B at beta_e={be_test:.2f} (f_rhoe/f_de={1/np.sqrt(be_test):.2f}), PSP noise (observed: -3.78 +- 0.04):")
+        models_5b = [
+            ("Linear GK KAW (total B)", R_lin_l),
+            ("Linear GK KAW (2c th=90)", R_lin_l * (0.5 + C_lin_l) / (1.0 + C_lin_l)),
+            ("Gibbs W_eff^-1 [cond.]", R_G_l),
+            ("g_e white-noise [cond.]", R_gw_l),
+            ("g_e phase-mixed [cond.]", R_gp_l),
+        ]
+        for mname, Rl in models_5b:
             Pb_sig = Pn_m5 * (Rl / Rl[idx_fb_lin])
             Pb_sig /= Pb_sig[idx_fb_lin]
             sl10, _ = fit_slope_snr_window(f_lin, Pb_sig, psp_scm_noise(f_lin, f_b, 10.0), f_b)
             sl50, fmax50 = fit_slope_snr_window(f_lin, Pb_sig, psp_scm_noise(f_lin, f_b, 50.0), f_b)
             sl500, fmax500 = fit_slope_snr_window(f_lin, Pb_sig, psp_scm_noise(f_lin, f_b, 500.0), f_b)
-            print(f"    {mname:<16}: SNR=10->{sl10:.2f}, SNR=50->{sl50:.2f} (k_re<{fmax50/f_b*np.sqrt(be_test):.2f}), "
-                  f"SNR=500->{sl500:.2f} (k_re<{fmax500/f_b*np.sqrt(be_test):.2f})")
-            if be_test == 0.40 and mname == "Gibbs W_eff^-1":
-                assert -4.05 < sl50 < -3.90
-            if be_test == 0.40 and mname == "g_e white-noise":
-                assert -3.75 < sl50 < -3.60
-            if be_test == 0.40 and mname == "g_e phase-mixed":
-                assert -3.72 < sl50 < -3.55
+            kmax50 = fmax50 / f_b * np.sqrt(be_test)
+            kmax500 = fmax500 / f_b * np.sqrt(be_test)
+            print(f"    {mname:<25}: SNR=10->{sl10:.2f}, SNR=50->{sl50:.2f} (k_re in [{np.sqrt(be_test):.2f},{kmax50:.2f}]), "
+                  f"SNR=500->{sl500:.2f} (k_re<{kmax500:.2f})")
+            if mname == "Linear GK KAW (total B)":
+                assert -3.85 < sl50 < -3.75, f"Linear KAW SNR=50 slope unexpected: {sl50}"
+            if be_test == 0.40 and "Gibbs" in mname:
+                assert -4.05 < sl50 < -3.95
+            if be_test == 0.40 and "white-noise" in mname:
+                assert -3.76 < sl50 < -3.68
+            if be_test == 0.40 and "phase-mixed" in mname:
+                assert -3.74 < sl50 < -3.65
+        if be_test == 0.40:
+            sl_ik10, _ = fit_slope_snr_window(f_lin, Pb_ikaw_lin, psp_scm_noise(f_lin, f_b, 10.0), f_b)
+            sl_ik50, fmax_ik50 = fit_slope_snr_window(f_lin, Pb_ikaw_lin, psp_scm_noise(f_lin, f_b, 50.0), f_b)
+            sl_ik500, fmax_ik500 = fit_slope_snr_window(f_lin, Pb_ikaw_lin, psp_scm_noise(f_lin, f_b, 500.0), f_b)
+            assert -3.45 < sl_ik50 < -3.30
+            print(f"    {'Fluid iKAW (-11/3)':<25}: SNR=10->{sl_ik10:.2f}, SNR=50->{sl_ik50:.2f} (k_re in [0.63,{fmax_ik50/f_b*np.sqrt(be_test):.2f}]), "
+                  f"SNR=500->{sl_ik500:.2f} (k_re<{fmax_ik500/f_b*np.sqrt(be_test):.2f})")
 
     # 5C. Mondal Fig. 4(c) normalized |dn^2/dB^2| vs f/f_de at beta_e = 0.33 (mean f_rhoe/f_de = 1.74)
     be_4c = 0.33
@@ -1093,40 +1200,61 @@ def main():
     Pn_4c /= Pn_4c[i_4c_fb]
     Nn_4c = np.full_like(f_4c, 1.0 / 500.0)
     Nb_4c = psp_scm_noise(f_4c, f_b, 50.0)
-    RG_4c, CG_4c = R_Bn_gibbs(k_4c, be_4c, tau_psp)
-    Rgw_4c, Cgw_4c = R_Bn_g_white_noise(k_4c, be_4c, tau_psp)
+    Rlin_4c = np.exp(np.interp(np.log(k_4c), np.log(k_gk), np.log(R_lin_gk_33)))
+    Clin_4c = np.exp(np.interp(np.log(k_4c), np.log(k_gk), np.log(C_lin_33)))
+    RG_4c, _ = R_Bn_gibbs(k_4c, be_4c, tau_psp)
+    Rgw_4c, _ = R_Bn_g_white_noise(k_4c, be_4c, tau_psp)
     Rgp_4c, Cgp_4c = R_Bn_g_phase_mixed(k_4c, be_4c, tau_psp)
     Rprem_4c = mondal_bi_powerlaw(f_4c, f_b, -8.0 / 3.0, -16.0 / 3.0, 0.2) / mondal_bi_powerlaw(f_4c, f_b, -8.0 / 3.0, -10.0 / 3.0, 0.2)
+    Rikaw_4c = mondal_bi_powerlaw(f_4c, f_b, -8.0 / 3.0, -11.0 / 3.0, 0.2) / mondal_bi_powerlaw(f_4c, f_b, -8.0 / 3.0, -10.0 / 3.0, 0.2)
 
-    print("\n  Mondal Fig. 4(c) normalized |dn^2/dB^2| at f/f_de = [1.0, 1.74, 2.0, 3.0, 4.0]:")
-    print("    Observed mean (Fig. 4c):      [1.00, ~1.18, ~1.28, ~1.75, ~2.25]  (+-1sig at 4.0: [1.8, 3.0])")
-    for label, Rarr in [("Premature -16/3 (clean)", Rprem_4c),
-                        ("Gibbs W_eff^-1 (noisy)", RG_4c),
-                        ("g_e white-noise (noisy)", Rgw_4c),
-                        ("g_e phase-mixed (noisy)", Rgp_4c),
-                        ("g_e phase-mixed (2c th=90)", Rgp_4c * (0.5 + Cgp_4c) / (1.0 + Cgp_4c))]:
+    print("\n  Mondal Fig. 4(c) normalized |dn^2/dB^2| at f/f_de = [1.0, 1.74, 2.0, 3.0, 4.0] (beta_e=0.33):")
+    print("    Observed mean (Fig. 4c):        [1.00, ~1.18, ~1.28, ~1.75, ~2.25]  (+-1sig at 4.0: [1.8, 3.0])")
+    for label, Rarr, clean in [
+        ("Premature -16/3 (clean)", Rprem_4c, True),
+        ("Linear GK KAW (noisy SNR=50)", Rlin_4c, False),
+        ("Linear GK KAW (2c th=90, noisy)", Rlin_4c * (0.5 + Clin_4c) / (1.0 + Clin_4c), False),
+        ("Fluid iKAW -11/3 (noisy SNR=50)", Rikaw_4c, False),
+        ("Gibbs W_eff^-1 (noisy SNR=50)", RG_4c, False),
+        ("g_e white-noise (noisy SNR=50)", Rgw_4c, False),
+        ("g_e phase-mixed (noisy SNR=50)", Rgp_4c, False),
+        ("g_e phase-mixed (2c th=90)", Rgp_4c * (0.5 + Cgp_4c) / (1.0 + Cgp_4c), False),
+    ]:
         Pb_4c = Pn_4c * (Rarr / Rarr[i_4c_fb])
-        if "clean" in label:
+        if clean:
             ratio = Rarr[i_4c_fb] / Rarr
         else:
             ratio = ((Pn_4c + Nn_4c) / (Pb_4c + Nb_4c)) / ((Pn_4c[i_4c_fb] + Nn_4c[i_4c_fb]) / (Pb_4c[i_4c_fb] + Nb_4c[i_4c_fb]))
         pts = [round(float(ratio[np.argmin(np.abs(f_4c / f_b - x))]), 2) for x in [1.0, 1.74, 2.0, 3.0, 4.0]]
-        print(f"    {label:<28}: {pts}")
-        if "Gibbs" in label:
+        print(f"    {label:<32}: {pts}")
+        if label == "Linear GK KAW (noisy SNR=50)":
+            assert 1.80 < pts[-1] < 2.05, f"Linear KAW Fig 4c ratio at f/f_de=4 unexpected: {pts[-1]}"
+        if label == "Fluid iKAW -11/3 (noisy SNR=50)":
+            assert 1.15 < pts[-1] < 1.35
+        if label == "Gibbs W_eff^-1 (noisy SNR=50)":
             assert 2.0 < pts[-1] < 2.6
-        if "g_e phase-mixed (noisy)" in label:
+        if label == "g_e phase-mixed (noisy SNR=50)":
             assert 1.6 < pts[-1] < 2.1
+    print("  [DEGENERACY CONFIRMED]: Linear GK KAW (-3.79/-3.81, Fig. 4c=1.91) and conditional EEC closures")
+    print("    (-3.61..-4.01, Fig. 4c=1.78..2.32) are indistinguishable at SNR=50.  [PASS]")
 
-    # 5D. True high-SNR requirement to recover -16/3 within 5% (alpha_B <= -5.067) in k_rhoe >= 3.0
-    print("\n  High-SNR asymptotic fit over k_perp*rho_e >= 3.0 (beta_e=0.4, ideal broadband flat floor above 2.8 f_de):")
+    # 5D. Degeneracy-Breaking Prediction 1: High-SNR asymptotic fit over k_perp*rho_e >= 3.0
+    print("\n  Degeneracy-Breaking Prediction 1: High-SNR fit over k_perp*rho_e >= 3.0 (beta_e=0.4, flat high-f floor):")
     k_hi = np.sqrt(beta_e_psp) * (f_log / f_b)
     i_hi_fb = np.argmin(np.abs(f_log - f_b))
     Pn_hi = mondal_bi_powerlaw(f_log, f_b, -8.0 / 3.0, -10.0 / 3.0, 0.2)
-    RG_hi, _ = R_Bn_gibbs(k_hi, beta_e_psp, tau_psp)
-    Rgw_hi, _ = R_Bn_g_white_noise(k_hi, beta_e_psp, tau_psp)
-    Rgp_hi, _ = R_Bn_g_phase_mixed(k_hi, beta_e_psp, tau_psp)
+    Rlin_hi = np.exp(np.interp(np.log(k_hi), np.log(k_gk), np.log(R_lin_gk)))
+    Clin_hi = np.exp(np.interp(np.log(k_hi), np.log(k_gk), np.log(C_lin)))
+    RG_hi, CG_hi = R_Bn_gibbs(k_hi, beta_e_psp, tau_psp)
+    Rgw_hi, Cgw_hi = R_Bn_g_white_noise(k_hi, beta_e_psp, tau_psp)
+    Rgp_hi, Cgp_hi = R_Bn_g_phase_mixed(k_hi, beta_e_psp, tau_psp)
     f_min_k3 = f_b * 3.0 / np.sqrt(beta_e_psp)
-    for mname, Rhi in [("Gibbs W_eff^-1", RG_hi), ("g_e white-noise", Rgw_hi), ("g_e phase-mixed", Rgp_hi)]:
+
+    eec_sl_3e5 = []
+    for mname, Rhi in [("Linear GK KAW (log-corr.)", Rlin_hi),
+                       ("Gibbs W_eff^-1", RG_hi),
+                       ("g_e white-noise", Rgw_hi),
+                       ("g_e phase-mixed", Rgp_hi)]:
         Pb_hi = Pn_hi * (Rhi / Rhi[i_hi_fb])
         Pb_hi /= Pb_hi[i_hi_fb]
         sl_1e3, _ = fit_slope_snr_window(f_log, Pb_hi, psp_scm_noise(f_log, f_b, 1e3, include_high=False), f_min_k3)
@@ -1134,14 +1262,58 @@ def main():
         sl_1e5, fmax_1e5 = fit_slope_snr_window(f_log, Pb_hi, psp_scm_noise(f_log, f_b, 1e5, include_high=False), f_min_k3)
         sl_3e5, fmax_3e5 = fit_slope_snr_window(f_log, Pb_hi, psp_scm_noise(f_log, f_b, 3e5, include_high=False), f_min_k3)
         sl_1e6, fmax_1e6 = fit_slope_snr_window(f_log, Pb_hi, psp_scm_noise(f_log, f_b, 1e6, include_high=False), f_min_k3)
-        assert sl_1e3 > -4.50, "At SNR=1e3, slope must still be much shallower than -16/3"
-        assert sl_3e5 < -5.07, "At SNR=3e5, slope must be within 5% of -16/3"
-        print(f"    {mname:<16}: SNR=1e3->{sl_1e3:.2f}, 1e4->{sl_1e4:.2f}, "
+        if "Linear" in mname:
+            assert -4.90 < sl_3e5 < -4.75 and -4.95 < sl_1e6 < -4.82
+        else:
+            assert sl_1e3 > -4.50 and sl_3e5 < -5.07
+            eec_sl_3e5.append(sl_3e5)
+        print(f"    {mname:<25}: 1e3->{sl_1e3:.2f}, 1e4->{sl_1e4:.2f}, "
               f"1e5->{sl_1e5:.2f}(k<{fmax_1e5/f_b*np.sqrt(beta_e_psp):.1f}), "
               f"3e5->{sl_3e5:.2f}(k<{fmax_3e5/f_b*np.sqrt(beta_e_psp):.1f}), "
               f"1e6->{sl_1e6:.2f}(k<{fmax_1e6/f_b*np.sqrt(beta_e_psp):.1f})")
+    assert max(eec_sl_3e5) - min(eec_sl_3e5) < 0.06
+    Pb_ik_hi = mondal_bi_powerlaw(f_log, f_b, -8.0 / 3.0, -11.0 / 3.0, 0.2)
+    Pb_ik_hi /= Pb_ik_hi[i_hi_fb]
+    sl_ik_3e5, _ = fit_slope_snr_window(f_log, Pb_ik_hi, psp_scm_noise(f_log, f_b, 3e5, include_high=False), f_min_k3)
+    assert -3.65 < sl_ik_3e5 < -3.50
+    print(f"    {'Fluid iKAW (-11/3)':<25}: 3e5->{sl_ik_3e5:.2f} | EEC closure spread at 3e5 shrinks to {max(eec_sl_3e5)-min(eec_sl_3e5):.2f}  [PASS]")
 
-    # 5E. Physical scale-window check at 0.17 AU (k_perp lambda_De = 1)
+    # 5E. Degeneracy-Breaking Prediction 2: 3-axis noisy C_par diagnostic (isotropic noise => C_par_noise = 0.5)
+    print("\n  Degeneracy-Breaking Prediction 2: 3-axis Noisy C_par (isotropic noise limit = 0.500, beta_e=0.40):")
+    for kt in [2.0, 3.0]:
+        fk = f_b * kt / np.sqrt(beta_e_psp)
+        ik_f = np.argmin(np.abs(f_log - fk))
+        print(f"    At k_perp*rho_e = {kt:.1f} (f/f_de = {kt/np.sqrt(beta_e_psp):.2f}):")
+        c_lin_check = {}
+        c_eec_min = {}
+        for mname, Rarr, Carr in [
+            ("Linear GK KAW", Rlin_hi, Clin_hi),
+            ("Gibbs W_eff^-1", RG_hi, CG_hi),
+            ("g_e white-noise", Rgw_hi, Cgw_hi),
+            ("g_e phase-mixed", Rgp_hi, Cgp_hi),
+        ]:
+            Pb_tot = Pn_hi * (Rarr / Rarr[i_hi_fb])
+            Pb_tot /= Pb_tot[i_hi_fb]
+            P_bz = Pb_tot[ik_f] * Carr[ik_f] / (1.0 + Carr[ik_f])
+            P_bp = Pb_tot[ik_f] / (1.0 + Carr[ik_f])
+            row = [f"clean={Carr[ik_f]:.3f}"]
+            for snr in [50, 200, 500, 1000, 3000]:
+                Ntot = psp_scm_noise(fk, f_b, snr, include_high=False)
+                Cm = (P_bz + Ntot / 3.0) / (P_bp + 2.0 * Ntot / 3.0)
+                row.append(f"SNR{snr}={Cm:.3f}")
+                if mname == "Linear GK KAW":
+                    c_lin_check[snr] = Cm
+                else:
+                    c_eec_min[snr] = min(c_eec_min.get(snr, 1e9), Cm)
+            print(f"      {mname:<16}: " + ", ".join(row))
+        if kt == 2.0:
+            assert c_lin_check[200] < 0.10 and c_eec_min[200] > 1.05
+        if kt == 3.0:
+            assert c_lin_check[500] < 0.10 and c_eec_min[500] > 0.85
+            assert c_lin_check[1000] < 0.06 and c_eec_min[1000] > 0.95
+    print("    3-axis C_par cleanly separates opposite sides of 0.500 noise baseline by SNR>=200 (k=2) / SNR>=500 (k=3)  [PASS]")
+
+    # 5F. Physical scale-window check at 0.17 AU (k_perp lambda_De = 1)
     v_the_over_c = 0.01  # T_e ~ 25 eV => v_th,e = sqrt(2 T_e/m_e) ~ 2965 km/s => v_th,e/c ~ 0.0099
     k_re_debye = np.sqrt(2.0 * beta_e_psp) / v_the_over_c
     assert 80.0 < k_re_debye < 100.0
@@ -1149,11 +1321,10 @@ def main():
           f"k_perp*rho_e = {k_re_debye:.1f}  [PASS]")
 
     # -------------------------------------------------------------------------
-    # SECTION 6: Non-Maxwellian Near-Sun Electron VDF Extension
-    #            (Bi-Maxwellian Anisotropy & Multi-Component Core-Halo)
+    # SECTION 6: Non-Maxwellian Near-Sun Electron VDF Audit
+    #            (Bi-Maxwellian, Core-Halo, & Drifting Core-Halo-Strahl)
     # -------------------------------------------------------------------------
-    print("\n[6] Non-Maxwellian Electron VDF Audit (Bi-Maxwellian & Core-Halo, Halekas+21)")
-    # 6A. Verify Stix bi-Maxwellian tensor against MHD Alfven firehose & electrostatic response
+    print("\n[6] Non-Maxwellian Electron VDF Audit (Bi-Maxwellian, Core-Halo & Strahl, Halekas+21)")
     max_fh_err = 0.0
     for As in [0.6, 1.0, 1.4]:
         kz_fh, kp_fh = 1e-5, 1e-7
@@ -1171,7 +1342,6 @@ def main():
         max_fh_err = max(max_fh_err, abs(sol_fh.x[0] - w_pred) / w_pred)
     assert max_fh_err < 3e-4
 
-    # Electrostatic response identity check at A_e = 1.4, k_perp = 1.0, theta = 89.999 deg
     kp_es = 1.0
     kz_es = kp_es / np.tan(np.deg2rad(89.999))
     xi_es = 0.8 - 0.5j
@@ -1184,7 +1354,6 @@ def main():
     es_err = abs(k_chi_k - es_ana) / abs(es_ana)
     assert es_err < 1e-9
 
-    # Cross-check multi-component bi-Maxwellian GK vs full Stix bi-Maxwellian VM at theta=89.999 deg
     bm_bench_cases = [
         ("A=0.7", [(1.0, 1.0, 0.7)]),
         ("A=1.4", [(1.0, 1.0, 1.4)]),
@@ -1221,7 +1390,6 @@ def main():
     print(f"  Stix bi-Maxwellian checks: firehose err={max_fh_err:.2e}, electrostatic err={es_err:.2e}, "
           f"GK-vs-VM max rel diff (12 pts)={max_bm_vm_rel:.2e}  [PASS]")
 
-    # 6B. Linear overdamping & Argument-Principle zero count at fixed effective beta_e=0.4, tau=1
     def _norm_teff(raw):
         teff = sum(f * (tp + 2.0 * tr) / 3.0 for f, tp, tr in raw)
         return [(f, tp / teff, tr / teff) for f, tp, tr in raw]
@@ -1234,7 +1402,7 @@ def main():
         ("Core+Halo (90/10, Th/Tc=6)",    _norm_teff([(0.90, 1.0, 1.0), (0.10, 6.0, 6.0)])),
         ("Core(A=.85)+Halo(A=1.15) 95/5", _norm_teff([(0.95, 1.0, 0.85), (0.05, 6.0, 6.9)])),
     ]
-    print("  Linear overdamping & Argument-Principle count across near-Sun VDFs (fixed beta_e=0.4, tau=1):")
+    print("  Linear free-mode overdamping & Argument-Principle count (fixed beta_e=0.4, tau=1):")
     for vname, vcomps in vdf_models:
         drs = []
         xg_v = 0.65 - 0.30j
@@ -1257,7 +1425,34 @@ def main():
         print(f"    {vname:<31}: -g/w(de=1,re=1,2,3)=({drs[0]:.4f},{drs[1]:.4f},{drs[2]:.4f},{drs[3]:.4f}) "
               f"| N(-g/w<0.5; k=1,3)=({n05_k1:.2f},{n05_k3:.2f})")
 
-    # 6C. Multi-component Core+Halo EEC field inversion, free-energy identity & Mondal slope robustness
+    # Also check Core+Halo 95/5 linear KAW SNR=50 degeneracy
+    comps_ch95 = _norm_teff([(0.95, 1.0, 1.0), (0.05, 6.0, 6.0)])
+    k_ch_lin = np.geomspace(0.05, 10.0, 150)
+    R_lin_ch95 = np.zeros_like(k_ch_lin)
+    xg_ch = 0.05 / np.sqrt(beta_e_psp * (beta_e_psp + 2.0 / (1.0 + tau_psp))) - 1j * 0.001
+    for i, kc in enumerate(k_ch_lin):
+        sol_c = root(
+            lambda xy: [
+                gk_bimax_det(xy[0] + 1j * xy[1], kc, beta_e_psp, tau_psp, comps_ch95).real,
+                gk_bimax_det(xy[0] + 1j * xy[1], kc, beta_e_psp, tau_psp, comps_ch95).imag,
+            ],
+            [xg_ch.real, xg_ch.imag],
+            method="hybr",
+            tol=1e-14,
+        )
+        xg_ch = sol_c.x[0] + 1j * sol_c.x[1]
+        Mc, _ = gk_drifting_bimax_M_and_det(xg_ch, kc, beta_e_psp, tau_psp, [(f, tp, tr, 0.0) for f, tp, tr in comps_ch95])
+        _, _, Vhc = np.linalg.svd(Mc)
+        vc = Vhc[-1].conj(); vc /= vc[0]
+        R_lin_ch95[i] = (abs(0.5j * (kc / xg_ch) * vc[1])**2 + abs(vc[2])**2) / abs(-vc[0] / tau_psp)**2
+    k_re_lin_04 = np.sqrt(beta_e_psp) * (f_lin / f_b)
+    R_lch_f = np.exp(np.interp(np.log(np.clip(k_re_lin_04, k_ch_lin[0], k_ch_lin[-1])), np.log(k_ch_lin), np.log(R_lin_ch95)))
+    Pb_lch = Pn_m5 * (R_lch_f / R_lch_f[idx_fb_lin]); Pb_lch /= Pb_lch[idx_fb_lin]
+    sl_lch50, fmax_lch50 = fit_slope_snr_window(f_lin, Pb_lch, psp_scm_noise(f_lin, f_b, 50.0), f_b)
+    assert -3.82 < sl_lch50 < -3.73
+    print(f"  Core+Halo 95/5 linear KAW SNR=50 degeneracy check: alpha_2,B={sl_lch50:.2f} (k_re<{fmax_lch50/f_b*np.sqrt(beta_e_psp):.2f})  [PASS]")
+
+    # Multi-component Core+Halo EEC field inversion, free-energy identity & conditional slopes
     raw_ch_chk = [(0.92, 1.0), (0.08, 6.0)]
     teff_chk = sum(f * t for f, t in raw_ch_chk)
     comps_ch_chk = [(f, t / teff_chk) for f, t in raw_ch_chk]
@@ -1311,9 +1506,8 @@ def main():
     print(f"  Core+Halo GK field-eq residual: {max(abs(rqn_c), abs(rap_c), abs(raz_c)):.2e}; "
           f"W_h-W_g err: {abs(Wh_c - Wg_c):.2e}  [PASS]")
 
-    k_re_lin_04 = np.sqrt(beta_e_psp) * (f_lin / f_b)
-    k_lo_ch, k_hi_ch = np.sqrt(beta_e_psp), 4.0 * np.sqrt(beta_e_psp)
-    print("  Core+Halo EEC susceptibility & Mondal SNR=50 slope (beta_e=0.40, tau=1):")
+    k_lo_ch, k_hi_ch2 = np.sqrt(beta_e_psp), 4.0 * np.sqrt(beta_e_psp)
+    print("  Conditional Core+Halo EEC susceptibility & Mondal SNR=50 slope (beta_e=0.40, tau=1):")
     for clbl, raw_c in [
         ("Single Maxwellian",         [(1.0, 1.0)]),
         ("Core+Halo 95/5 (Th/Tc=6)",  [(0.95, 1.0), (0.05, 6.0)]),
@@ -1327,8 +1521,8 @@ def main():
         Pb_wc = Pn_m5 * (Rgw_c / Rgw_c[idx_fb_lin]); Pb_wc /= Pb_wc[idx_fb_lin]
         sl_gc, _ = fit_slope_snr_window(f_lin, Pb_gc, psp_scm_noise(f_lin, f_b, 50.0), f_b)
         sl_wc, _ = fit_slope_snr_window(f_lin, Pb_wc, psp_scm_noise(f_lin, f_b, 50.0), f_b)
-        da_gc = np.log(R_Bn_gibbs_multicomp(k_hi_ch, ci, beta_e_psp, tau_psp)[0] / R_Bn_gibbs_multicomp(k_lo_ch, ci, beta_e_psp, tau_psp)[0]) / np.log(k_hi_ch / k_lo_ch)
-        da_wc = np.log(R_Bn_g_wn_multicomp(k_hi_ch, ci, beta_e_psp, tau_psp)[0] / R_Bn_g_wn_multicomp(k_lo_ch, ci, beta_e_psp, tau_psp)[0]) / np.log(k_hi_ch / k_lo_ch)
+        da_gc = np.log(R_Bn_gibbs_multicomp(k_hi_ch2, ci, beta_e_psp, tau_psp)[0] / R_Bn_gibbs_multicomp(k_lo_ch, ci, beta_e_psp, tau_psp)[0]) / np.log(k_hi_ch2 / k_lo_ch)
+        da_wc = np.log(R_Bn_g_wn_multicomp(k_hi_ch2, ci, beta_e_psp, tau_psp)[0] / R_Bn_g_wn_multicomp(k_lo_ch, ci, beta_e_psp, tau_psp)[0]) / np.log(k_hi_ch2 / k_lo_ch)
         _, c3_gc = R_Bn_gibbs_multicomp(3.0, ci, beta_e_psp, tau_psp)
         _, c3_wc = R_Bn_g_wn_multicomp(3.0, ci, beta_e_psp, tau_psp)
         r50_gc, c50_gc = R_Bn_gibbs_multicomp(50.0, ci, beta_e_psp, tau_psp)
@@ -1340,7 +1534,7 @@ def main():
         print(f"    {clbl:<26}: Gibbs(da={da_gc:.3f}, a2B={sl_gc:.2f}, Cpar3={c3_gc:.3f}, k2R50={50**2*r50_gc:.4f} [asy={pref_ch:.4f}]) | "
               f"g-wn(da={da_wc:.3f}, a2B={sl_wc:.2f}, Cpar3={c3_wc:.3f})")
 
-    # 6D. Asymmetric Field-Aligned Electron Strahl Drift (Core+Halo+Strahl, J_par = 0, Halekas+21)
+    # Asymmetric Field-Aligned Electron Strahl Drift (Core+Halo+Strahl, J_par = 0, Halekas+21)
     def _build_chs(f_c, f_h, f_s, th, ts, vds_over_vtc):
         vdc = -(f_s / f_c) * vds_over_vtc
         raw = [(f_c, 1.0, 1.0, vdc), (f_h, th, th, 0.0), (f_s, ts, ts, vds_over_vtc)]
@@ -1394,7 +1588,7 @@ def main():
             assert abs(n1_d) < 0.02
         print(f"    {dlbl:<31}: -g/w(de=1,re=1,2,3)=({drs_d[0]:.4f},{drs_d[1]:.4f},{drs_d[2]:.4f},{drs_d[3]:.4f}) "
               f"| N(-g/w<0.5; k=1,3)=({n1_d:.2f},{n3_d:.2f})")
-    # Locate the lone strong-strahl (+k_par, k=1) beam mode inside -g/w<0.5 and check its polarization
+
     sol_bm = root(
         lambda xy: [
             gk_drifting_bimax_M_and_det(xy[0] + 1j * xy[1], 1.0, beta_e_psp, tau_psp, chs_str)[1].real,
@@ -1418,13 +1612,13 @@ def main():
     # SECTION 7: Quantitative Taylor's Hypothesis Scaling Audit (EEC vs Waves)
     # -------------------------------------------------------------------------
     print("\n[7] Quantitative Taylor's Hypothesis Scaling Audit (EEC vs Whistler/Bernstein)")
-    v_rl_over_vthe = 0.10  # PSP 0.17 AU: V_rl ~ 300 km/s, v_th,e ~ 3000 km/s
-    dn_at_rhoi = 0.15      # Typical sub-ion amplitude at k_perp*rho_i = 1
-    dn_at_rhoe = dn_at_rhoi * (np.sqrt(MI_ME))**(-5.0 / 6.0)  # E_n ~ k^(-8/3) => dn_k ~ k^(-5/6)
+    v_rl_over_vthe = 0.10
+    dn_at_rhoi = 0.15
+    dn_at_rhoe = dn_at_rhoi * (np.sqrt(MI_ME))**(-5.0 / 6.0)
     th_ratios = []
     for kr_t in [1.0, 3.0, 10.0, 30.0]:
-        dn_k = dn_at_rhoe * kr_t**(-7.0 / 6.0)  # EEC E_n ~ k^(-10/3) => dn_k ~ k^(-7/6)
-        th_r = (1.0 / v_rl_over_vthe) * dn_k * np.sqrt(kr_t)  # = (v_th,e/V_rl)*(dn/n)_re * kr^(-2/3)
+        dn_k = dn_at_rhoe * kr_t**(-7.0 / 6.0)
+        th_r = (1.0 / v_rl_over_vthe) * dn_k * np.sqrt(kr_t)
         th_ratios.append(th_r)
         print(f"  EEC at k_perp*rho_e={kr_t:4.1f}: (dn/n)_k={dn_k:.2e}, omega_nl/(k_perp V_rl)={th_r:.4f} (scales as k^(-2/3))")
     assert th_ratios[0] < 0.10 and th_ratios[-1] < th_ratios[0] / 8.0

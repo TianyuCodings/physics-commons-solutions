@@ -5,7 +5,7 @@ Offline numerical verification suite for Physics Commons PC-001174 (PC-1174):
 
 Self-contained Python 3 script (stdlib + numpy + scipy only; zero network, zero file I/O).
 Benchmarks every published reference quantity first, then verifies Theorems 1-4 and all
-reported bounds in SOLUTION.md.
+conditional bounds, tables, and sensitivity checks reported in SOLUTION.md and CHANGES.md.
 """
 
 import math
@@ -47,13 +47,13 @@ EBM_LM = dict(
     d_R=13.4e-6,           # m
 )
 
-# Fei et al. (2023, Nature 620:794-799, Eq. 1 & p. 795) grain-growth coarsening exponents:
+# Fei et al. (2023, Nature 620:794-799, Eq. 1) grain-growth coarsening exponents:
 N_PYROLITE = 5.2           # +/- 0.3 (X_fpc = 30%)
 N_PYROLITE_ERR = 0.3
 N_BDG = 2.9                # +/- 0.2 (X_fpc = 0%)
 N_BDG_ERR = 0.2
 
-# An et al. (June 2026, arXiv:2606.09296v1) Table 1 & Sections 2.3, 4:
+# An et al. (2026, arXiv:2606.09296v1) Table 1 & Sections 2.3, 4:
 C_IC = 5.8673e34           # kg m^2
 E_IC = 2.422e-3            # dynamical ellipticity of inner core (PREM)
 GAMMA_OC = 0.0468          # Delta_rho_ICB / rho_ic
@@ -64,13 +64,18 @@ Q22_MANTLE_OBS = 0.37      # +/- 0.13 kg m^-3
 DRHO_300_MEAN = 0.0055     # +5.5 +/- 0.6 permil mean LLVP excess density over bottom 300 km
 DRHO_300_LOW = 0.0049      # -1 sigma (+4.9 permil)
 
-# Mineral-physics & geodynamic bounds:
-# Vilella et al. (2021, EPSL 554:116685): +2% < drho_c/rho < +2.8%, X_fpc < 6%, dlnVs/dT ~ -0.5%/100 K
-# Richards et al. (2023, EPSL 602:117964): basal h_b = 100-200 km, drho_c in 2-4%, M = 3-6e22 kg, R_rho(1000-2000)=0
-# Davaille & Romanowicz (2020, Tectonics 39): >=9 plumes/LLVP, unbroadened diameter ~400-600 km (r_p=200-300 km), B_plume ~ 0.3-0.7
-# Dannberg et al. (2023, arXiv:2310.03229): T_CMB = 3700 K, Q_CMB = 5-17 TW, pyrolite solidus 3570-3950 K
-# Deng et al. (2023, PNAS 120): T_CMB = 3800-4200 K, LLVP +500 K, +0.8% denser at 2800 km, lighter above 2700 km
+# Mineral-physics & geodynamic reference ranges (from opened sources):
+# Vilella et al. (2021, EPSL 554:116685, arXiv:2004.10932v2, Sec. 3.3): imposes 2-2.8% as a
+#   geodynamic filter taken from Li, Deschamps & Tackley (2014, GJI 199:914-930); X_fpc < 6%;
+#   dlnVs/dT ~ -1% per 200 K = -5.0e-5 K^-1; favors Delta T < 500 K.
+# Richards et al. (2023, EPSL 602:117964, EarthArXiv 10.31223/X55601): quotes ~2-4% intrinsic
+#   density excess from numerical models; basal h_b = 100-200 km, M = 3-6e22 kg, R_rho(1000-2000)=0.
+# Davaille & Romanowicz (2020, Tectonics 39): >=9 plumes/LLVP, unbroadened r_p=200-300 km, B_plume ~ 0.3-0.7.
+# Dannberg et al. (2023, arXiv:2310.03229): T_CMB = 3700 K, Q_CMB = 5-17 TW, pyrolite solidus 3430-3950 K.
+# Deng et al. (2023, PNAS 120): T_CMB > 3700 K (3800-4200 K most plausible), LLVP ~+500 K.
 ALPHA_TH = 1.1e-5          # K^-1 near CMB (range 1.0e-5 - 1.2e-5 K^-1)
+T_CMB_REF = 3700.0         # K (Dannberg et al. 2023, Table 1 & Sec. 2.3; Heron et al. 2025, Sec. 2.1)
+T_CMB_HIGH = 4200.0        # K (Deng et al. 2023, upper plausible solidus/core estimate)
 
 
 # ==============================================================================
@@ -140,7 +145,7 @@ def ebm_lm(T, d, P_GPa=108.0, period=500.0, gauss_half=False, include_peak=True)
 
 
 def prem_rho(r_m):
-    """Exact PREM isotropic density profile rho(r) [kg/m^3] (Dziewonski & Anderson 1981, Table 1)."""
+    """Exact PREM isotropic density profile rho(r) [kg/m^3] (Dziewonski & Anderson 1981)."""
     scalar = np.ndim(r_m) == 0
     r = np.atleast_1d(np.asarray(r_m, dtype=float))
     x = r / R_E
@@ -172,7 +177,7 @@ PREM_DISC = [1221.5e3, 3480.0e3, 5701.0e3, 5771.0e3, 5971.0e3, 6151.0e3, 6346.6e
 
 
 def W_depth_range(z1_km, z2_km):
-    """Exact PREM radial multipole weight int_{R_E - z2}^{R_E - z1} (rho(r)/r) dr [kg m^-3]."""
+    """PREM radial multipole weight int_{R_E - z2}^{R_E - z1} (rho(r)/r) dr [kg m^-3]."""
     r1, r2 = R_E - z2_km * 1.0e3, R_E - z1_km * 1.0e3
     pts = [d for d in PREM_DISC if r1 < d < r2]
     val, _ = quad(lambda r: prem_rho(r) / r, r1, r2, points=pts, epsabs=1e-10, epsrel=1e-10)
@@ -180,7 +185,7 @@ def W_depth_range(z1_km, z2_km):
 
 
 def W_height_range(h1_km, h2_km):
-    """Exact PREM radial multipole weight int_{a_f + h1}^{a_f + h2} (rho(r)/r) dr [kg m^-3]."""
+    """PREM radial multipole weight int_{a_f + h1}^{a_f + h2} (rho(r)/r) dr [kg m^-3]."""
     r1, r2 = A_F + h1_km * 1.0e3, A_F + h2_km * 1.0e3
     pts = [d for d in PREM_DISC if r1 < d < r2]
     val, _ = quad(lambda r: prem_rho(r) / r, r1, r2, points=pts, epsabs=1e-10, epsrel=1e-10)
@@ -196,17 +201,22 @@ def I4(u):
 
 
 def cap_Y22_coeff(Omega_L):
-    """Exact unit-normalized Y_{2,2} coefficient of two antipodal equatorial caps of total area fraction Omega_L."""
+    """Unit-normalized Y_{2,2} coefficient of two antipodal equatorial caps of total area fraction Omega_L."""
     c = 1.0 - Omega_L
     return math.sqrt(15.0 * math.pi / 8.0) * c * (1.0 - c * c)
+
+
+def plume_fill(N_pl, r_p_km, r_shell_km, Om_one=0.125):
+    """Area filling fraction of N_pl circular conduits of radius r_p inside one LLVP (area fraction Om_one)."""
+    return (N_pl * math.pi * r_p_km ** 2) / (Om_one * 4.0 * math.pi * r_shell_km ** 2)
 
 
 # ==============================================================================
 # SECTION 0: SINGLE-PAPER BENCHMARKS (TALAVERA-SOZA 2025 & AN ET AL. 2026)
 # ==============================================================================
-print("=" * 78)
-print("SECTION 0: SINGLE-PAPER BENCHMARKS (ZERO FREE PARAMETERS)")
-print("=" * 78)
+print("=" * 84)
+print("SECTION 0: SINGLE-PAPER BENCHMARKS (PUBLISHED PARAMETERS, NO FITTED WEIGHTS)")
+print("=" * 84)
 
 # 0A. Talavera-Soza et al. (2025) Fig. 4b benchmarks (2400 km, 108 GPa, period = 500 s)
 q_ts_llvp, fac_2779_1e2 = ebm_lm(2779.0, 1e-2)
@@ -215,8 +225,6 @@ q_ts_hot4, fac_2951_1e4 = ebm_lm(2951.0, 1e-4)
 q_ts_hot2, fac_2951_1e2 = ebm_lm(2951.0, 1e-2)
 q_ts_amb, fac_2449_1e3 = ebm_lm(2449.0, 1e-3)
 q_ts_cold2, fac_1985_1e2 = ebm_lm(1985.0, 1e-2)
-q_ts_2291_1e2, _ = ebm_lm(2291.0, 1e-2)
-q_ts_2449_1e5, _ = ebm_lm(2449.0, 1e-5)
 q_ts_2951_1e3, _ = ebm_lm(2951.0, 1e-3)
 
 # Calibrate anharmonic dln(Vs_U)/dT from Fig. 4b endpoints at d=1e-2 m (1985 K: 7.00 km/s; 2951 K: 6.80 km/s)
@@ -242,7 +250,7 @@ assert abs(q_ts_hot4 * 1e3 - 15.8) / 15.8 < 0.03
 assert abs(vs_pred_slab - 6.90) / 6.90 < 0.005
 assert abs(vs_pred_hot4 - 6.705) / 6.705 < 0.005
 
-# 0B. An et al. (June 2026, arXiv:2606.09296v1) PREM + Clairaut ODE benchmarks
+# 0B. An et al. (2026, arXiv:2606.09296v1) PREM + Clairaut ODE benchmarks
 def prem_rho_bar_core(a):
     if a <= 1.0:
         return prem_rho(0.0)
@@ -281,14 +289,14 @@ dh_cmb_pred = A_F * 4.0 * math.sqrt(15.0 / (32.0 * math.pi)) * eps_cmb_obs
 dh_icb_pred = A_IC * 4.0 * math.sqrt(15.0 / (32.0 * math.pi)) * (eps_cmb_obs / ratio_cmb_icb)
 q22_tot_pred = o2_ode * (eps_cmb_obs / ratio_cmb_icb)
 
-print("\n0B. An et al. (June 2026) PREM + Clairaut ODE benchmarks:")
-print(f"  Q00(CMB)            = {Q00_cmb:.4e} kg       (published: 5.4714e+23 kg)")
+print("\n0B. An et al. (2026) PREM + Clairaut ODE benchmarks:")
+print(f"  Q00(CMB)             = {Q00_cmb:.4e} kg       (published: 5.4714e+23 kg)")
 print(f"  eps22(CMB)/eps22(ICB)= {ratio_cmb_icb:.5f}          (published: ~1.05)")
-print(f"  o3=Q22(ICB)/epsICB  = {o3_ode:.4e} kg m^2   (published: 3.496e+34)")
-print(f"  Q22(CMB)/epsCMB     = {Q22_cmb_over_ecmb:.4e} kg m^2   (published: 5.4419e+36)")
-print(f"  o2=q22^m/epsICB     = {o2_ode:.4e} kg m^-3  (published: 8.048e+03)")
-print(f"  o1=q22^m/xi_ic      = {o1_ode:.3f} kg m^-3       (published: 12.606)")
-print(f"  Gamma_z / xi_ic^2   = {Gamma_per_xi2:.4e} N m      (published: 3.7016e+22)")
+print(f"  o3=Q22(ICB)/epsICB   = {o3_ode:.4e} kg m^2   (published: 3.496e+34)")
+print(f"  Q22(CMB)/epsCMB      = {Q22_cmb_over_ecmb:.4e} kg m^2   (published: 5.4419e+36)")
+print(f"  o2=q22^m/epsICB      = {o2_ode:.4e} kg m^-3  (published: 8.048e+03)")
+print(f"  o1=q22^m/xi_ic       = {o1_ode:.3f} kg m^-3       (published: 12.606)")
+print(f"  Gamma_z / xi_ic^2    = {Gamma_per_xi2:.4e} N m      (published: 3.7016e+22)")
 print(f"  dh_CMB={dh_cmb_pred:.1f} m (pub ~600 m), dh_ICB={dh_icb_pred:.1f} m (pub ~200 m), q22_tot={q22_tot_pred:.3f} (pub 0.85)")
 
 assert abs(Q00_cmb - 5.4714e23) / 5.4714e23 < 1e-4
@@ -300,13 +308,13 @@ assert abs(Gamma_per_xi2 - 3.7016e22) / 3.7016e22 < 0.006
 
 
 # ==============================================================================
-# THEOREM 1: VISCOELASTIC-KINETIC EXCLUSION OF PURELY THERMAL PLUME CLUSTERS
+# THEOREM 1: VISCOELASTIC-KINETIC EXCLUSION UNDER THERMALLY CONTROLLED GROWTH
 # ==============================================================================
-print("\n" + "=" * 78)
-print("THEOREM 1: THERMAL GRAIN-GROWTH IMPOSSIBILITY & JENSEN AMPLIFICATION (2400 km)")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("THEOREM 1: THERMALLY CONTROLLED GRAIN-GROWTH BOUND & JENSEN AMPLIFICATION (2400 km)")
+print("=" * 84)
 
-# 1A. Exact scaling-variable proof: chi(T, d) = m_a * ln(d) + H_EBM / (R T)
+# 1A. Scaling-variable proof: chi(T, d) = m_a * ln(d) + H_EBM / (R T)
 H_EBM_108 = EBM_LM["E_star"] + 108.0e9 * EBM_LM["V_star"]  # 502.0 kJ/mol
 m_a = EBM_LM["m_a"]
 ratio_pyrolite = N_PYROLITE / m_a
@@ -321,14 +329,14 @@ Hg_crit_pyrolite_lo = ratio_pyrolite_lo * H_EBM_108
 Hg_crit_pyrolite_hi = ratio_pyrolite_hi * H_EBM_108
 Hg_crit_bdg = ratio_bdg * H_EBM_108
 
-print("1A. Exact kinetic thermal-compensation bound H_g / H_EBM > n / m_a:")
+print("1A. Kinetic thermal-compensation bound H_g / H_EBM > n / m_a (for t_plume <= t_amb):")
 print(f"  H_EBM(108 GPa) = {H_EBM_108/1e3:.1f} kJ/mol, m_a = {m_a}")
 print(f"  Pyrolite (n={N_PYROLITE}+/-{N_PYROLITE_ERR}): n/m_a = {ratio_pyrolite:.3f} [{ratio_pyrolite_lo:.3f}, {ratio_pyrolite_hi:.3f}]"
       f" => H_g > {Hg_crit_pyrolite/1e3:.1f} kJ/mol [{Hg_crit_pyrolite_lo/1e3:.1f}, {Hg_crit_pyrolite_hi/1e3:.1f}]")
 print(f"  Pure Bdg (n={N_BDG}+/-{N_BDG_ERR}): n/m_a = {ratio_bdg:.3f} [{ratio_bdg_lo:.3f}, {ratio_bdg_hi:.3f}]"
       f" => H_g > {Hg_crit_bdg/1e3:.1f} kJ/mol")
 
-# Verify exact scaling cancellation numerically across the full EBM integral (no asymptotic approximation!)
+# Verify scaling cancellation numerically across the full EBM integral
 for T_chk, d_chk in [(2449.0, 1e-3), (2779.0, 1e-2), (2779.0, 1e-3), (3000.0, 1e-3)]:
     dT_fd = 2.0
     qp, _ = ebm_lm(T_chk + dT_fd, d_chk)
@@ -339,13 +347,13 @@ for T_chk, d_chk in [(2449.0, 1e-3), (2779.0, 1e-2), (2779.0, 1e-3), (3000.0, 1e
     slope_d = -(math.log(qdp) - math.log(qdm)) / math.log(1.01 ** 2)
     Hg_num = N_PYROLITE * (slope_T / slope_d)
     assert abs(Hg_num - Hg_crit_pyrolite) / Hg_crit_pyrolite < 0.002, f"Mismatch at {T_chk},{d_chk}: {Hg_num}"
-print("  Numerical EBM Jacobian check: Hg_crit matches exact scaling identity 1992.7 kJ/mol to <0.2% across all (T, d)!")
+print("  Numerical EBM Jacobian check: Hg_crit matches scaling identity 1992.7 kJ/mol to <0.2% across all (T, d).")
 
-# 1B. Jensen amplification & sign reversal under spatial averaging inside LLVPs (2400 km, T_amb = 2449 K)
+# 1B. Jensen amplification & ad hoc prescribed grain-size stress tests (2400 km, T_amb = 2449 K)
 T_AMB = 2449.0
 D_AMB = 1.0e-3
 q_A, fac_A = ebm_lm(T_AMB, D_AMB)
-q_S, _ = ebm_lm(2291.0, 1.0e-5)  # Fine-grained cold slab (Talavera-Soza 2025 p. 8)
+q_S, _ = ebm_lm(2291.0, 1.0e-5)  # Fine-grained cold slab (Talavera-Soza 2025 ms. p. 8)
 
 def s24_LLVP_center(qA, qS, qL, Om_S=0.30, Om_L=0.25, w4=1.0):
     q_bar = Om_S * qS + Om_L * qL + (1.0 - Om_S - Om_L) * qA
@@ -358,64 +366,114 @@ def solve_thermal_cluster(f, target_dvs, d_p, anh_slope=DLNVS_U_DT):
     def resid(dT):
         _, fac = ebm_lm(T_AMB + dT, d_p)
         return math.exp(anh_slope * dT) * (fac / fac_A) - 1.0 - req
-    dT = brentq(resid, -500.0, 3500.0, xtol=1e-6)
+    dT = brentq(resid, -500.0, 5000.0, xtol=1e-6)
     q_p, _ = ebm_lm(T_AMB + dT, d_p)
     q_L = f * q_p + (1.0 - f) * q_A
     return dT, q_p, q_L
 
-print("\n1B. Jensen amplification of purely thermal plume clusters (<dVs/Vs>_LLVP = -1.5%, 2400 km):")
+print("\n1B. Purely thermal plume clusters (<dVs/Vs>_LLVP = -1.5%, 2400 km, T_amb=2449 K, T_CMB=3700 K):")
+print("  (Rows with T_p > 3700 K exceed Dannberg et al. 2023 T_CMB and are flagged explicitly.)")
+print("  Baseline TS25 anharmonic slope (-2.450e-5 K^-1), ambient grain size d_p = 1e-3 m:")
 prev_qL = -1.0
 for f in [1.00, 0.50, 0.25, 0.15]:
     dT, q_p, q_L = solve_thermal_cluster(f, -0.015, D_AMB, DLNVS_U_DT)
+    Tp = T_AMB + dT
     s24_L = s24_LLVP_center(q_A, q_S, q_L, w4=1.0)
     s2_L = s24_LLVP_center(q_A, q_S, q_L, w4=0.0)
-    print(f"  d_p=1e-3m (TS25 slope), f={f:4.2f}: dT={dT:6.1f} K, q_L*1e3={q_L*1e3:5.2f} ({(q_L/q_A-1)*100:+6.1f}% vs amb), "
-          f"s=2,4 LLVP={s24_L*100:+6.1f}%, s=2 LLVP={s2_L*100:+5.1f}%")
+    flag = " [> T_CMB=3700 K]" if Tp > T_CMB_REF else ""
+    print(f"    d_p=1e-3m, f={f:4.2f}: dT={dT:6.1f} K (T_p={Tp:6.1f} K){flag:17s} | "
+          f"q_L*1e3={q_L*1e3:5.2f} ({(q_L/q_A-1)*100:+6.1f}% vs amb) | s=2,4={s24_L*100:+6.1f}%, s=2={s2_L*100:+5.1f}%")
     assert q_L > prev_qL, "Strict Jensen monotonicity violated!"
-    assert s24_L > 0.0, "Expected strictly positive s=2,4 LLVP attenuation!"
+    assert s24_L > 0.0, "Expected strictly positive s=2,4 LLVP attenuation at d_p=1e-3 m!"
     if f <= 0.50:
-        assert s2_L > 0.0, "Expected even pure s=2 LLVP attenuation to flip positive for f<=0.50!"
+        assert s2_L > 0.0, "Expected pure s=2 LLVP attenuation to flip positive for f<=0.50!"
+    if f <= 0.25:
+        assert Tp > T_CMB_REF, f"Expected T_p > 3700 K at d_p=1e-3 m, f={f}!"
+    else:
+        assert Tp < T_CMB_REF
     prev_qL = q_L
 
-# Stress-test 1: 10x coarser grains (d_p=1e-2 m) and 100x coarser grains (d_p=1e-1 m) without compositional dVs_c
-print("  Coarse-grained purely thermal stress tests (<dVs/Vs>_LLVP = -1.5%):")
-for d_p in [1e-2, 1e-1]:
-    for f in [1.00, 0.50, 0.25]:
+# Ad hoc externally prescribed coarse-grain stress tests (relaxing Part 1A's thermally controlled growth premise)
+print("  Prescribed coarse-grain stress tests (relaxing Part 1A growth premise; TS25 slope, <dVs/Vs>=-1.5%):")
+for d_p in [1e-2, 1e-1, 0.3]:
+    prev_qL = -1.0
+    for f in [1.00, 0.50, 0.25, 0.15]:
         dT, q_p, q_L = solve_thermal_cluster(f, -0.015, d_p, DLNVS_U_DT)
+        Tp = T_AMB + dT
         s24_L = s24_LLVP_center(q_A, q_S, q_L, w4=1.0)
-        print(f"    d_p={d_p:.0e}m, f={f:4.2f}: dT={dT:6.1f} K, q_L/q_A={q_L/q_A:4.2f}, s=2,4 LLVP={s24_L*100:+6.1f}%")
+        s2_L = s24_LLVP_center(q_A, q_S, q_L, w4=0.0)
+        flag = " [> T_CMB=3700 K]" if Tp > T_CMB_REF else ""
+        print(f"    d_p={d_p:5.1e}m, f={f:4.2f}: dT={dT:6.1f} K (T_p={Tp:6.1f} K){flag:17s} | "
+              f"q_L/q_A={q_L/q_A:5.3f} | s=2,4={s24_L*100:+6.1f}%, s=2={s2_L*100:+6.1f}%")
+        assert q_L > prev_qL
+        prev_qL = q_L
+        if f <= 0.25:
+            assert Tp > T_CMB_REF
         if d_p == 1e-2:
             assert q_L > q_A and s24_L > 0.0
-        if d_p == 1e-1 and f <= 0.50:
-            assert q_L > q_A and s24_L > 0.0
+        elif d_p == 1e-1:
+            if f == 1.00:
+                assert -0.095 < s24_L < -0.088  # -9.1% negative anomaly at f=1.00!
+            elif f <= 0.50:
+                assert q_L > q_A and s24_L > 0.0
+        elif d_p == 0.3:
+            if f == 1.00:
+                assert -0.250 < s24_L < -0.240  # -24.5% (close to observed -23%) at f=1.00!
+            elif f <= 0.50:
+                assert q_L > q_A and s24_L > 0.0
+
+# Exact sign-crossing thresholds under TS25 slope (for complete transparency)
+dp_zero_f1 = 10.0 ** brentq(lambda x: s24_LLVP_center(q_A, q_S, solve_thermal_cluster(1.0, -0.015, 10.0 ** x, DLNVS_U_DT)[2], w4=1.0), -2.0, 0.0)
+dp_m23_f1 = 10.0 ** brentq(lambda x: s24_LLVP_center(q_A, q_S, solve_thermal_cluster(1.0, -0.015, 10.0 ** x, DLNVS_U_DT)[2], w4=1.0) + 0.23, -2.0, 0.0)
+f_zero_01 = brentq(lambda f: s24_LLVP_center(q_A, q_S, solve_thermal_cluster(f, -0.015, 0.1, DLNVS_U_DT)[2], w4=1.0), 0.5, 1.0)
+f_zero_03 = brentq(lambda f: s24_LLVP_center(q_A, q_S, solve_thermal_cluster(f, -0.015, 0.3, DLNVS_U_DT)[2], w4=1.0), 0.25, 1.0)
+print(f"  Sign-crossing thresholds (TS25 slope): at f=1.0, s=2,4=0% at d_p={dp_zero_f1:.4f} m ({dp_zero_f1/D_AMB:.1f}x amb) "
+      f"and reaches -23% at d_p={dp_m23_f1:.4f} m ({dp_m23_f1/D_AMB:.1f}x amb);")
+print(f"    at d_p=0.1 m, s=2,4 crosses 0% at f={f_zero_01:.3f}; at d_p=0.3 m, crosses 0% at f={f_zero_03:.3f}.")
+assert 0.059 < dp_zero_f1 < 0.062 and 0.260 < dp_m23_f1 < 0.267
+assert 0.860 < f_zero_01 < 0.872 and 0.650 < f_zero_03 < 0.665
 
 # Stress-test 2: Steeper Vilella et al. (2021) anharmonic thermal slope (-5.0e-5 K^-1)
-print("  Steeper Vilella (2021) anharmonic slope (-5.0e-5 K^-1), d_p=1e-3 m, <dVs/Vs>_LLVP = -1.5%:")
-prev_qL = -1.0
-for f in [1.00, 0.50, 0.25, 0.15]:
-    dT, q_p, q_L = solve_thermal_cluster(f, -0.015, D_AMB, -5.0e-5)
-    s24_L = s24_LLVP_center(q_A, q_S, q_L, w4=1.0)
-    print(f"    f={f:4.2f}: dT={dT:6.1f} K, q_L/q_A={q_L/q_A:4.2f}, s=2,4 LLVP={s24_L*100:+6.1f}%")
-    assert q_L > prev_qL and s24_L > 0.0
-    prev_qL = q_L
+print("  Steeper Vilella (2021) anharmonic slope (-5.0e-5 K^-1), <dVs/Vs>_LLVP = -1.5%:")
+for d_p in [1e-3, 1e-2, 1e-1, 0.3]:
+    prev_qL = -1.0
+    for f in [1.00, 0.50, 0.25, 0.15]:
+        dT, q_p, q_L = solve_thermal_cluster(f, -0.015, d_p, -5.0e-5)
+        Tp = T_AMB + dT
+        s24_L = s24_LLVP_center(q_A, q_S, q_L, w4=1.0)
+        flag = " [> T_CMB=3700 K]" if Tp > T_CMB_REF else ""
+        print(f"    Vilella d_p={d_p:5.1e}m, f={f:4.2f}: dT={dT:6.1f} K (T_p={Tp:6.1f} K){flag:17s} | "
+              f"q_L/q_A={q_L/q_A:5.3f} | s=2,4={s24_L*100:+6.1f}%")
+        assert q_L > prev_qL
+        prev_qL = q_L
+        if f == 0.15:
+            assert Tp > T_CMB_REF
+        if d_p in (1e-3, 1e-2):
+            assert s24_L > 0.0
+        else:
+            if f == 1.00:
+                assert s24_L < -0.30
+            elif f <= 0.25:
+                assert s24_L > 0.0
 
 # Convention invariance check (Jackson 2019 vs unit-area Gaussian vs zero Debye peak)
 q_j19, _ = ebm_lm(2779.0, 1e-3, gauss_half=False, include_peak=True)
 q_gh, _ = ebm_lm(2779.0, 1e-3, gauss_half=True, include_peak=True)
 q_np, _ = ebm_lm(2779.0, 1e-3, gauss_half=False, include_peak=False)
+print(f"  Debye-peak convention check (2779 K, 1e-3 m): gauss_half diff={abs(q_j19-q_gh)/q_j19*100:.2f}%, no-peak diff={abs(q_j19-q_np)/q_j19*100:.2f}% (<2.5%)")
 assert abs(q_j19 - q_gh) / q_j19 < 0.01 and abs(q_j19 - q_np) / q_j19 < 0.025
 
 
 # ==============================================================================
-# THEOREM 2: EXACT s=2,4 SIGN-REVERSAL IDENTITY & THERMODYNAMIC f_coarse FLOOR
+# THEOREM 2: EXACT s=2,4 SLAB-BELT IDENTITY & CONDITIONAL f_coarse BOUNDS
 # ==============================================================================
-print("\n" + "=" * 78)
-print("THEOREM 2: EXACT s=2,4 SLAB-RING IDENTITY & COARSE-GRAINED FILLING FRACTION")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("THEOREM 2: s=2,4 SLAB-BELT IDENTITY & CONDITIONAL f_coarse FLOOR BY DEPTH/ASSUMPTION")
+print("=" * 84)
 
 # 2A. Exact closed-form identity: f_S^{(2,4)}(x=+-1) = (7/8) * Om_S * (1 - Om_S^2) * (1 - 9 * Om_S^2)
 xs = np.linspace(0.0, 1.0, 2001)
-print("2A. Pure circum-Pacific slab belt (q_L = q_A, NO intrinsic LLVP low-Q anomaly):")
+print("2A. Pure circum-Pacific slab belt (q_L = q_A, unweighted s=2,4, w4=1.0):")
 for Om_S in [0.15, 0.25, 1.0 / 3.0, 0.35, 0.45, 0.50, 0.55]:
     f_analytic_1 = (7.0 / 8.0) * Om_S * (1.0 - Om_S ** 2) * (1.0 - 9.0 * Om_S ** 2)
     f_map = 5.0 * I2(Om_S) * eval_legendre(2, xs) + 9.0 * I4(Om_S) * eval_legendre(4, xs)
@@ -426,9 +484,9 @@ for Om_S in [0.15, 0.25, 1.0 / 3.0, 0.35, 0.45, 0.50, 0.55]:
         assert f_map[-1] > 0.0
     if Om_S <= 0.45:
         assert ratio_mm <= 0.821
-    assert ratio_mm < 1.043  # strictly below Talavera-Soza (2025) 2400 km (1.043) & 1500 km (1.282)!
+    assert ratio_mm < 1.043
 
-# 2B. Exact 2x2 inversion for (q_S/q_A, q_L/q_A) and thermodynamic positivity bound f_coarse > 1 - q_L/q_A
+# 2B. Conditional 2x2 inversion by depth, damping correction, w4 weighting, and q_coarse/q_A
 def invert_axisym_fmin(obs_L, obs_S, Om_S, Om_L=0.25, w4=1.0):
     fS_1 = 5.0 * I2(Om_S) * 1.0 + 9.0 * w4 * I4(Om_S) * 1.0
     fL_1 = -5.0 * I2(1.0 - Om_L) * 1.0 - 9.0 * w4 * I4(1.0 - Om_L) * 1.0
@@ -438,38 +496,38 @@ def invert_axisym_fmin(obs_L, obs_S, Om_S, Om_L=0.25, w4=1.0):
     qA_b = 1.0 - Om_S * dS_b - Om_L * dL_b
     qS_qA = 1.0 + dS_b / qA_b
     qL_qA = 1.0 + dL_b / qA_b
-    f_min_0 = 1.0 - qL_qA
-    return qS_qA, qL_qA, f_min_0
+    return qS_qA, qL_qA, 1.0 - qL_qA
 
-# Undamped targets using Talavera-Soza et al. (2025) Extended Data Fig. 7c recovery ratios:
-#   2400 km: LLVP recovery 0.71 / 1.37 = 0.5182 -> -0.23 / 0.5182 = -0.4438; slab recovery 0.65 / 0.77 = 0.8442 -> +0.22 / 0.8442 = +0.2606
-rec_L_2400 = 0.71 / 1.37
-rec_S_2400 = 0.65 / 0.77
-obs_L_2400_und = -0.23 / rec_L_2400
-obs_S_2400_und = +0.22 / rec_S_2400
+# Undamped targets using Talavera-Soza et al. (2025) Extended Data Fig. 7 recovery ratios:
+#   2400 km (panel c): LLVP 0.71/1.37 = 0.5182 -> -0.23/0.5182 = -0.4438; slab 0.65/0.77 = 0.8442 -> +0.22/0.8442 = +0.2606
+#   1500 km (panel b): LLVP 0.41/0.85 = 0.4824 -> -0.39/0.4824 = -0.8085; slab 0.28/0.62 = 0.4516 -> +0.29/0.4516 = +0.6421
+obs_L_2400_und = -0.23 / (0.71 / 1.37)
+obs_S_2400_und = +0.22 / (0.65 / 0.77)
+obs_L_1500_und = -0.39 / (0.41 / 0.85)
+obs_S_1500_und = +0.29 / (0.28 / 0.62)
 
-print("\n2B. Exact thermodynamic lower bound f_coarse > 1 - q_L/q_A (axisymmetric s=2,4, Om_L=0.25):")
+print("\n2B. Conditional lower bound f_coarse > 1 - q_L/q_A (axisymmetric 3-region, Om_L=0.25, Om_S in [0.20, 0.35]):")
 cases_2B = [
-    ("2400 km observed (damped -23%/+22%)", -0.23, +0.22, 0.195),
-    ("2400 km undamped (-44.4%/+26.1%)", obs_L_2400_und, obs_S_2400_und, 0.365),
-    ("1500 km observed (damped -39%/+29%)", -0.39, +0.29, 0.330),
+    ("2400 km damped (-23%/+22%)",        -0.23,          +0.22,          (0.195, 0.235), (0.090, 0.155)),
+    ("2400 km recovery-corr (-44.4/+26.1)", obs_L_2400_und, obs_S_2400_und, (0.365, 0.400), (0.335, 0.375)),
+    ("1500 km damped (-39%/+29%)",        -0.39,          +0.29,          (0.330, 0.370), (0.250, 0.305)),
+    ("1500 km recovery-corr (-80.9/+64.2)", obs_L_1500_und, obs_S_1500_und, (0.720, 0.775), (0.555, 0.655)),
 ]
-for lbl, oL, oS, f_floor_check in cases_2B:
-    f_vals = []
-    qL_vals = []
-    f_vals_w05 = []
-    for Om_S in [0.20, 0.25, 0.30, 0.35]:
-        qSqA, qLqA, fm0 = invert_axisym_fmin(oL, oS, Om_S, Om_L=0.25, w4=1.0)
-        _, _, fm05 = invert_axisym_fmin(oL, oS, Om_S, Om_L=0.25, w4=0.5)
-        f_vals.append(fm0)
-        qL_vals.append(qLqA)
-        f_vals_w05.append(fm05)
-        assert fm0 > f_floor_check
-    print(f"  {lbl:36s}: q_L/q_A in [{min(qL_vals):.3f}, {max(qL_vals):.3f}] => "
-          f"f_min(q_c=0, w4=1) in [{min(f_vals):.3f}, {max(f_vals):.3f}] (w4=0.5: [{min(f_vals_w05):.3f}, {max(f_vals_w05):.3f}]), "
-          f"f_min(q_c/q_A=0.3) in [{min(f_vals)/0.7:.3f}, {max(f_vals)/0.7:.3f}]")
+f24_ax_w05 = None
+for lbl, oL, oS, rng_w1, rng_w05 in cases_2B:
+    f_w1 = [invert_axisym_fmin(oL, oS, os, 0.25, 1.0)[2] for os in (0.20, 0.25, 0.30, 0.35)]
+    q_w1 = [invert_axisym_fmin(oL, oS, os, 0.25, 1.0)[1] for os in (0.20, 0.25, 0.30, 0.35)]
+    f_w05 = [invert_axisym_fmin(oL, oS, os, 0.25, 0.5)[2] for os in (0.20, 0.25, 0.30, 0.35)]
+    if "2400 km damped" in lbl:
+        f24_ax_w05 = (min(f_w05), max(f_w05))
+    assert rng_w1[0] < min(f_w1) and max(f_w1) < rng_w1[1]
+    assert rng_w05[0] < min(f_w05) and max(f_w05) < rng_w05[1]
+    print(f"  {lbl:37s} | w4=1.0: qL/qA=[{min(q_w1):.3f},{max(q_w1):.3f}], f(qc=0)=[{min(f_w1):.3f},{max(f_w1):.3f}], "
+          f"f(qc=0.3)=[{min(f_w1)/0.7:.3f},{max(f_w1)/0.7:.3f}]")
+    print(f"  {'':37s} | w4=0.5: f(qc=0)=[{min(f_w05):.3f},{max(f_w05):.3f}], "
+          f"f(qc=0.3)=[{min(f_w05)/0.7:.3f},{max(f_w05)/0.7:.3f}]")
 
-# 2C. Non-axisymmetric Earth-like geometry check (tilted N-S Africa + E-W Pacific + tilted slab belt)
+# 2C. Non-axisymmetric Earth-like 3-region geometry check for BOTH w4=1.0 and w4=0.5
 n_th, n_ph = 180, 360
 mu_g, w_mu = np.polynomial.legendre.leggauss(n_th)
 th_g = np.arccos(mu_g)
@@ -494,49 +552,67 @@ ny = math.cos(math.radians(-7.0)) * math.sin(math.radians(15.0))
 nz = math.sin(math.radians(-7.0))
 dot_n = X * nx + Y * ny + Z * nz
 
-def proj_s24_2d(field):
+def proj_s24_2d(field, w4=1.0):
     out = np.zeros_like(field, dtype=complex)
-    for s in (2, 4):
+    for s, wt in ((2, 1.0), (4, w4)):
         for t in range(-s, s + 1):
             Yst = sph_harm_y(s, t, TH, PH)
             c_st = np.sum(field * np.conj(Yst) * W2D) * (4.0 * math.pi)
-            out += c_st * Yst
+            out += wt * c_st * Yst
     return np.real(out)
 
-fL_earth = proj_s24_2d(llvp_earth)
-print(f"\n2C. Non-axisymmetric Earth-like LLVP geometry check (Omega_L = {Om_L_earth:.3f}):")
-for Om_S_t in [0.25, 0.30, 0.35]:
-    slab_e = ((np.abs(dot_n) <= Om_S_t) & (~(in_af | in_pa))).astype(float)
-    Om_S_a = float(np.sum(slab_e * W2D))
-    fS_earth = proj_s24_2d(slab_e)
-    mm_pure_slab = abs(fS_earth.min()) / fS_earth.max()
-    assert mm_pure_slab < 0.81
-    sol24 = root(lambda p: [(p[0] * fS_earth + p[1] * fL_earth).min() + 0.23, (p[0] * fS_earth + p[1] * fL_earth).max() - 0.22], [0.5, -0.5])
-    sol15 = root(lambda p: [(p[0] * fS_earth + p[1] * fL_earth).min() + 0.39, (p[0] * fS_earth + p[1] * fL_earth).max() - 0.29], [0.5, -0.5])
-    dS24, dL24 = sol24.x
-    qA24 = 1.0 - Om_S_a * dS24 - Om_L_earth * dL24
-    fm24 = -dL24 / qA24
-    dS15, dL15 = sol15.x
-    qA15 = 1.0 - Om_S_a * dS15 - Om_L_earth * dL15
-    fm15 = -dL15 / qA15
-    print(f"  Om_S={Om_S_a:.3f}: pure-slab |min|/max={mm_pure_slab:.3f} | 2400km f_min={fm24:.3f} | 1500km f_min={fm15:.3f}")
-    assert fm24 > 0.165 and fm15 > 0.33
+print(f"\n2C. Non-axisymmetric Earth-like 3-region geometry check (Omega_L = {Om_L_earth:.3f}):")
+earth_f24_w05 = []
+for w4 in (1.0, 0.5):
+    fL_earth = proj_s24_2d(llvp_earth, w4=w4)
+    print(f"  Weighting w4 = {w4:.1f}:")
+    for Om_S_t in (0.25, 0.30, 0.35):
+        slab_e = ((np.abs(dot_n) <= Om_S_t) & (~(in_af | in_pa))).astype(float)
+        Om_S_a = float(np.sum(slab_e * W2D))
+        fS_earth = proj_s24_2d(slab_e, w4=w4)
+        mm_pure_slab = abs(fS_earth.min()) / fS_earth.max()
+        assert mm_pure_slab < 1.043
+        if w4 == 1.0:
+            assert mm_pure_slab < 0.81
+        res = {}
+        for tag, oL, oS in (("2400d", -0.23, 0.22), ("2400u", obs_L_2400_und, obs_S_2400_und), ("1500d", -0.39, 0.29)):
+            sol = root(lambda p: [(p[0] * fS_earth + p[1] * fL_earth).min() - oL, (p[0] * fS_earth + p[1] * fL_earth).max() - oS], [0.5, -0.5])
+            dS, dL = sol.x
+            qA = 1.0 - Om_S_a * dS - Om_L_earth * dL
+            res[tag] = -dL / qA
+        if w4 == 1.0:
+            assert 0.165 < res["2400d"] < 0.195 and res["2400u"] > 0.385 and res["1500d"] > 0.335
+        else:
+            earth_f24_w05.append(res["2400d"])
+            assert 0.075 < res["2400d"] < 0.125 and res["2400u"] > 0.360 and res["1500d"] > 0.260
+        print(f"    Om_S={Om_S_a:.3f}: pure-slab |min|/max={mm_pure_slab:.3f} | "
+              f"2400d={res['2400d']:.3f}(qc0.3:{res['2400d']/0.7:.3f}) | "
+              f"2400u={res['2400u']:.3f}(qc0.3:{res['2400u']/0.7:.3f}) | "
+              f"1500d={res['1500d']:.3f}(qc0.3:{res['1500d']/0.7:.3f})")
+
+# 2D. Conduit area comparison (explicitly verifying overlap at 2400 km damped, w4=0.5)
+f_2800_lo, f_2800_hi = plume_fill(9, 200.0, 3571.0), plume_fill(9, 300.0, 3571.0)
+f_2400_lo, f_2400_hi = plume_fill(9, 200.0, 3971.0), plume_fill(9, 300.0, 3971.0)
+f_1500_lo, f_1500_hi = plume_fill(9, 200.0, 4871.0), plume_fill(9, 300.0, 4871.0)
+print(f"\n2D. Conduit area comparison (Davaille & Romanowicz 2020, N=9/LLVP, r_p=200-300 km):")
+print(f"  f_plume: 2800 km = {f_2800_lo:.3f}-{f_2800_hi:.3f} | 2400 km = {f_2400_lo:.3f}-{f_2400_hi:.3f} | 1500 km = {f_1500_lo:.3f}-{f_1500_hi:.3f}")
+print(f"  2400 km damped w4=0.5 floor ({f24_ax_w05[0]:.3f}-{f24_ax_w05[1]:.3f} axisym; {min(earth_f24_w05):.3f}-{max(earth_f24_w05):.3f} Earth-like) "
+      f"OVERLAPS f_plume(2400 km) = {f_2400_lo:.3f}-{f_2400_hi:.3f}!")
+assert f24_ax_w05[0] < f_2400_hi and min(earth_f24_w05) < f_2400_hi  # Explicitly verifies overlap!
 
 
 # ==============================================================================
-# THEOREM 3: BASAL DENSE-LAYER FILLING-FRACTION, BUOYANCY-NUMBER & RECONCILIATION BOUNDS
+# THEOREM 3: CONDITIONAL BASAL FILLING-FRACTION, B_b & AN-RICHARDS AUDIT
 # ==============================================================================
-print("\n" + "=" * 78)
-print("THEOREM 3: BASAL DENSE LAYER (0-300 km) FILLING FRACTION, B_b & AN-RICHARDS AUDIT")
-print("=" * 78)
+print("\n" + "=" * 84)
+print("THEOREM 3: CONDITIONAL BASAL FILLING FRACTION (0-300 km), B_b & AN-RICHARDS AUDIT")
+print("=" * 84)
 
 W_300 = W_height_range(0, 300)
 W_200 = W_height_range(0, 200)
 W_150 = W_height_range(0, 150)
 W_100 = W_height_range(0, 100)
-W_0_1000 = W_depth_range(0, 1000)
 W_1000_2000 = W_depth_range(1000, 2000)
-W_2000_2591 = W_depth_range(2000, 2591)
 W_0_2591 = W_depth_range(0, 2591)
 
 print("3A. Exact PREM radial multipole weights W = int (rho(r)/r) dr:")
@@ -551,18 +627,37 @@ def fb_bound(hb_km, drho_c, dT_b=500.0, dT_up=0.0, dT_inter=0.0, drho_300=DRHO_3
     den = drho_c - alpha_t * (dT_b - dT_inter)
     return num / den
 
-print("\n3B. Basal lateral filling-fraction lower bounds f_b(h_b) (alpha = 1.1e-5 K^-1, dT_b = 500 K):")
-for drho_c, lbl in [(0.028, "Vilella21 max 2.8%"), (0.035, "Richards23 3.5%"), (0.040, "Extreme 4.0%")]:
+print("\n3B. Conditional basal filling fraction f_b(h_b, drho_c/rho, dT_b, dT_up, dT_inter)")
+print("    (Geodynamic/numerical-model contrasts: 2-2.8% Vilella21/Li14 filter; ~2-4% Richards23):")
+for drho_c, lbl in [
+    (0.020, "2.0% (model low)"),
+    (0.028, "2.8% (Vilella21/Li14)"),
+    (0.035, "3.5% (Richards23 mid)"),
+    (0.040, "4.0% (Richards23 hi)"),
+]:
     vals_cons = [fb_bound(h, drho_c, 500.0, 0.0, 0.0, DRHO_300_MEAN) for h in (300, 200, 150, 100)]
     vals_1sig = [fb_bound(h, drho_c, 500.0, 0.0, 0.0, DRHO_300_LOW) for h in (300, 200, 150, 100)]
     vals_strat = [fb_bound(h, drho_c, 500.0, 400.0, 200.0, DRHO_300_MEAN) for h in (300, 200, 150, 100)]
-    print(f"  {lbl:18s} | zero-overhead: h=300:{vals_cons[0]:.2f}, 200:{vals_cons[1]:.2f}(1sig:{vals_1sig[1]:.2f}), 150:{vals_cons[2]:.2f}, 100:{vals_cons[3]:.2f}")
-    print(f"  {'':18s} | stratified   : h=300:{vals_strat[0]:.2f}, 200:{vals_strat[1]:.2f}, 150:{vals_strat[2]:.2f}, 100:{vals_strat[3]:.2f}")
+    print(f"  {lbl:22s} | no-penalty: h=300:{vals_cons[0]:.2f}, 200:{vals_cons[1]:.2f}(1s:{vals_1sig[1]:.2f}), 150:{vals_cons[2]:.2f}, 100:{vals_cons[3]:.2f}(1s:{vals_1sig[3]:.2f})")
+    print(f"  {'':22s} | stratified: h=300:{vals_strat[0]:.2f}, 200:{vals_strat[1]:.2f}, 150:{vals_strat[2]:.2f}, 100:{vals_strat[3]:.2f}")
 
-assert fb_bound(200, 0.028, 500.0, 0.0, 0.0) > 0.35
-assert fb_bound(200, 0.028, 500.0, 400.0, 200.0) > 0.49
-assert fb_bound(100, 0.028, 500.0, 0.0, 0.0) > 0.70
-assert fb_bound(100, 0.028, 500.0, 400.0, 200.0) > 1.00  # infeasible at 2.8%!
+# Verify key conditional bounds reported in headline & table (both 4.0% and 2.8% and 2.0%)
+assert 0.225 < fb_bound(200, 0.040, 500.0, 0.0, 0.0) < 0.240   # 0.23
+assert 0.455 < fb_bound(100, 0.040, 500.0, 0.0, 0.0) < 0.470   # 0.46
+assert 0.335 < fb_bound(200, 0.040, 500.0, 400.0, 200.0) < 0.350  # 0.34
+assert 0.710 < fb_bound(100, 0.040, 500.0, 400.0, 200.0) < 0.730  # 0.72
+assert 0.355 < fb_bound(200, 0.028, 500.0, 0.0, 0.0) < 0.365   # 0.36
+assert 0.700 < fb_bound(100, 0.028, 500.0, 0.0, 0.0) < 0.715   # 0.71
+assert 0.495 < fb_bound(200, 0.028, 500.0, 400.0, 200.0) < 0.510  # 0.50
+assert fb_bound(100, 0.028, 500.0, 400.0, 200.0) > 1.00        # 1.07 (infeasible at 2.8%)
+assert fb_bound(100, 0.020, 500.0, 0.0, 0.0) > 1.00            # 1.10 (infeasible at 2.0%)
+
+# Temperature sensitivity for dT_b = 300 K and 800 K (no thermal penalty, +5.5 permil)
+print("  Basal temperature sensitivity (no thermal penalty, +5.5 permil, h_b = 200 / 100 km):")
+for dT_b in (300.0, 800.0):
+    f28_200, f28_100 = fb_bound(200, 0.028, dT_b), fb_bound(100, 0.028, dT_b)
+    f40_200, f40_100 = fb_bound(200, 0.040, dT_b), fb_bound(100, 0.040, dT_b)
+    print(f"    dT_b={dT_b:.0f} K: 2.8% -> {f28_200:.2f}-{f28_100:.2f} | 4.0% -> {f40_200:.2f}-{f40_100:.2f}")
 
 # 3C. Local basal buoyancy number B_b >= 1 + <drho/rho>_hb / (f_b * alpha * dT_b)
 print("\n3C. Required local basal buoyancy number B_b (h_b = 200 km, <drho/rho>_200 = +0.81%):")
@@ -580,22 +675,25 @@ q_above_an = Q22_MANTLE_OBS - q_base_an
 q_above_gtr = q_above_an * (1.0 - W_1000_2000 / W_0_2591)
 drho_gtr_hydro = (Q22_MANTLE_OBS - q_above_gtr) / (W_300 * C22_028)
 drho_gtr_flat = (Q22_TOTAL_OBS - q_above_gtr) / (W_300 * C22_028)
-# Dynamic CMB depression of -300 m -> eps22^CMB = -300 / (A_F * 4*sqrt(15/(32*pi))) -> q22^CMB = Delta_rho_cmb * eps22^CMB
 q22_cmb_dep300 = Delta_rho_cmb * (-300.0 / (A_F * 4.0 * math.sqrt(15.0 / (32.0 * math.pi))))
 drho_gtr_dep300 = ((Q22_TOTAL_OBS - q22_cmb_dep300) - q_above_gtr) / (W_300 * C22_028)
 
-print("\n3D. An et al. (2026) vs. Richards et al. (2023) multipole reconciliation audit (Omega_L = 0.28):")
+print(f"\n3D. An et al. (2026) vs. Richards et al. (2023) multipole reconciliation audit (Omega_L = 0.28, C22 = {C22_028:.4f}):")
 print(f"  Baseline An et al. (2026):      q_base = +{q_base_an:.2f}, implied q_above = {q_above_an:.2f} kg/m^3 -> +5.50 permil")
-print(f"  + R_rho(1000-2000)=0 (+600m):   q_base = +{Q22_MANTLE_OBS - q_above_gtr:.2f} kg/m^3 -> +{drho_gtr_hydro*1e3:.2f} permil"
-      f" (h_b=200 km, Vilella 2.8% => f_b >= {fb_bound(200, 0.028, 500.0, 0.0, 0.0, drho_gtr_hydro):.2f} zero-ovh / {fb_bound(200, 0.028, 500.0, 400.0, 200.0, drho_gtr_hydro):.2f} strat)")
-print(f"  + R_rho(1000-2000)=0 (flat 0m): q_base = +{Q22_TOTAL_OBS - q_above_gtr:.2f} kg/m^3 -> +{drho_gtr_flat*1e3:.2f} permil"
-      f" (h_b=200 km, Vilella 2.8% => f_b >= {fb_bound(200, 0.028, 500.0, 0.0, 0.0, drho_gtr_flat):.2f} zero-ovh / {fb_bound(200, 0.028, 500.0, 400.0, 200.0, drho_gtr_flat):.2f} strat)")
-print(f"  + R_rho(1000-2000)=0 (-300m):   q_base = +{Q22_TOTAL_OBS - q22_cmb_dep300 - q_above_gtr:.2f} kg/m^3 -> +{drho_gtr_dep300*1e3:.2f} permil")
+print(f"  + R_rho(1000-2000)=0 (+600m):   q_base = +{Q22_MANTLE_OBS - q_above_gtr:.2f} kg/m^3 -> +{drho_gtr_hydro*1e3:.2f} permil")
+print(f"      h_b=200 km: 2.8% => {fb_bound(200, 0.028, 500, 0, 0, drho_gtr_hydro):.2f}/{fb_bound(200, 0.028, 500, 400, 200, drho_gtr_hydro):.2f} (0/strat) | "
+      f"4.0% => {fb_bound(200, 0.040, 500, 0, 0, drho_gtr_hydro):.2f}/{fb_bound(200, 0.040, 500, 400, 200, drho_gtr_hydro):.2f}")
+print(f"      h_b=100 km: 2.8% => {fb_bound(100, 0.028, 500, 0, 0, drho_gtr_hydro):.2f}/{fb_bound(100, 0.028, 500, 400, 200, drho_gtr_hydro):.2f} (0/strat) | "
+      f"4.0% => {fb_bound(100, 0.040, 500, 0, 0, drho_gtr_hydro):.2f}/{fb_bound(100, 0.040, 500, 400, 200, drho_gtr_hydro):.2f}")
+print(f"  + R_rho(1000-2000)=0 (flat 0m): q_base = +{Q22_TOTAL_OBS - q_above_gtr:.2f} kg/m^3 -> +{drho_gtr_flat*1e3:.2f} permil "
+      f"(h_b=200 km, 2.8%: {fb_bound(200, 0.028, 500, 0, 0, drho_gtr_flat):.2f}/{fb_bound(200, 0.028, 500, 400, 200, drho_gtr_flat):.2f}; "
+      f"4.0%: {fb_bound(200, 0.040, 500, 0, 0, drho_gtr_flat):.2f}/{fb_bound(200, 0.040, 500, 400, 200, drho_gtr_flat):.2f})")
+print(f"  + R_rho(1000-2000)=0 (-300m, q_CMB={q22_cmb_dep300:+.2f}): q_base = +{Q22_TOTAL_OBS - q22_cmb_dep300 - q_above_gtr:.2f} kg/m^3 -> +{drho_gtr_dep300*1e3:.2f} permil")
 assert 3.5e-3 < drho_gtr_hydro < 3.8e-3
 assert 4.7e-3 < drho_gtr_flat < 5.1e-3
 assert 5.3e-3 < drho_gtr_dep300 < 5.8e-3
-assert fb_bound(200, 0.028, 500.0, 0.0, 0.0, drho_gtr_hydro) > 0.23
-assert fb_bound(200, 0.028, 500.0, 400.0, 200.0, drho_gtr_hydro) > 0.37
+assert 0.15 < fb_bound(200, 0.040, 500, 0, 0, drho_gtr_hydro) < 0.17
+assert 0.23 < fb_bound(200, 0.028, 500, 0, 0, drho_gtr_hydro) < 0.25
 
 # 3E. Mass-balance cross-check against Richards et al. (2023) 3-6e22 kg primordial reservoir
 V_200_025 = (4.0 * math.pi / 3.0) * ((A_F + 200e3) ** 3 - A_F ** 3) * 0.25
@@ -605,31 +703,23 @@ rho_bar_200 /= ((A_F + 200e3) ** 3 - A_F ** 3) / 3.0
 M_200_025 = V_200_025 * rho_bar_200
 M_200_030 = V_200_030 * rho_bar_200
 print(f"\n3E. Mass check (h_b=200 km, mean PREM rho={rho_bar_200:.0f} kg/m^3): "
-      f"M(f_b=1, Om_L=0.25)={M_200_025:.2e} kg (f_b>= {3e22/M_200_025:.2f} for 3e22 kg), "
-      f"M(Om_L=0.30)={M_200_030:.2e} kg (f_b>= {3e22/M_200_030:.2f})")
+      f"M(f_b=1, Om_L=0.25)={M_200_025:.2e} kg (f_b >= {3e22/M_200_025:.2f} for 3e22 kg), "
+      f"M(Om_L=0.30)={M_200_030:.2e} kg (f_b >= {3e22/M_200_030:.2f})")
 assert 3e22 / M_200_030 > 0.55
 
 
 # ==============================================================================
 # THEOREM 4: EXTREMAL l=2 SPECTRAL ALIASING & THERMODYNAMIC CMB-TEMP FLOOR
 # ==============================================================================
-print("\n" + "=" * 78)
+print("\n" + "=" * 84)
 print("THEOREM 4: EXTREMAL l=2 SPECTRAL AMPLIFICATION & THERMODYNAMIC CMB CEILING")
-print("=" * 78)
+print("=" * 84)
 
-# 4A. Geometric filling fraction of Davaille & Romanowicz (2020) N=9-12 plumes/LLVP
-def plume_fill(N_pl, r_p_km, r_shell_km, Om_one=0.125):
-    return (N_pl * math.pi * r_p_km ** 2) / (Om_one * 4.0 * math.pi * r_shell_km ** 2)
-
-f_2800_lo = plume_fill(9, 200.0, 3571.0)
-f_2800_hi = plume_fill(9, 300.0, 3571.0)
-f_2400_lo = plume_fill(9, 200.0, 3971.0)
-f_2400_hi = plume_fill(9, 300.0, 3971.0)
 print(f"4A. Davaille & Romanowicz (2020) N=9 plumes/LLVP (r_p=200-300 km):")
 print(f"  At 2800 km (r=3571 km): f_plume = {f_2800_lo:.3f} - {f_2800_hi:.3f}")
 print(f"  At 2400 km (r=3971 km): f_plume = {f_2400_lo:.3f} - {f_2400_hi:.3f}")
+print(f"  At 1500 km (r=4871 km): f_plume = {f_1500_lo:.3f} - {f_1500_hi:.3f}")
 
-# 4B. Extremal geometry-independent l=2 amplitude boost M_min(f, Omega_L)
 def M_min_extremal(f, Om_L=0.25):
     return (1.0 / f) * ((1.0 - Om_L) * (2.0 - Om_L)) / ((1.0 - f * Om_L) * (2.0 - f * Om_L))
 
@@ -638,7 +728,6 @@ M_ext_hi = M_min_extremal(f_2400_lo, 0.25)
 print(f"\n4B. Geometry-independent extremal l=2 amplitude boost M_min(f, Om_L=0.25):")
 print(f"  For f = {f_2400_lo:.3f} - {f_2400_hi:.3f}: M_min = {M_ext_lo:.2f}x - {M_ext_hi:.2f}x")
 
-# Explicit 3D spherical-harmonic synthesis for continuous cap vs 9 plumes/cap (1 center + 8 ring at 24 deg)
 beta_cap = math.acos(0.75)  # Om_L = 0.25
 cap_f = (np.abs(X) >= math.cos(beta_cap)).astype(float)
 
@@ -673,12 +762,12 @@ for r_p_km in (200.0, 300.0):
     m_bound = M_min_extremal(f_eff, 0.25)
     e2_frac_pl = pw_pl[2] / sum(pw_pl.values())
     print(f"  9 plumes/cap (r_p={r_p_km:.0f} km, f={f_eff:.3f}): boost={boost:.2f}x >= M_min={m_bound:.2f}x, E_2/sum(E_2..12)={e2_frac_pl:.3f}")
-    assert boost >= m_bound - 1e-6  # Verifies extremal theorem!
+    assert boost >= m_bound - 1e-6
     assert e2_frac_pl < 0.55 and e2_frac_cap > 0.75
 
 # 4C. Thermodynamic CMB-temperature ceiling on purely thermal filling fraction f_therm_min at 2400 km
 print("\n4C. Thermodynamic CMB-temperature ceiling (2400 km, T_amb = 2449 K, d = 1e-3 m):")
-for T_cmb in (3700.0, 4200.0):
+for T_cmb in (T_CMB_REF, T_CMB_HIGH):
     dT_max = T_cmb - T_AMB
     dvs_ts25 = abs(math.exp(DLNVS_U_DT * dT_max) * (ebm_lm(T_cmb, D_AMB)[1] / fac_A) - 1.0)
     dvs_vil = abs(math.exp(-5.0e-5 * dT_max) * (ebm_lm(T_cmb, D_AMB)[1] / fac_A) - 1.0)
@@ -689,11 +778,11 @@ for T_cmb in (3700.0, 4200.0):
     print(f"  T_CMB={T_cmb:.0f} K (dT_max={dT_max:.0f} K): max|dVs/Vs|={dvs_ts25*100:.2f}% (TS25) / {dvs_vil*100:.2f}% (Vilella+EBM)")
     print(f"    |A_cap|=1.0%: extremal f >= {f_ext_10_ts:.3f} (unif {0.010/dvs_ts25:.3f}) [Vilella+EBM: {f_ext_10_vi:.3f} / {0.010/dvs_vil:.3f}]")
     print(f"    |A_cap|=1.5%: extremal f >= {f_ext_15_ts:.3f} (unif {0.015/dvs_ts25:.3f}) [Vilella+EBM: {f_ext_15_vi:.3f} / {0.015/dvs_vil:.3f}]")
-    if T_cmb == 3700.0:
-        assert f_ext_10_ts > f_2400_hi  # Excludes N=9, r_p=200-300 km purely from T_CMB=3700 K!
+    if T_cmb == T_CMB_REF:
+        assert f_ext_10_ts > f_2400_hi
         assert f_ext_15_ts > 0.20
 
-# 4D. Honest advective heat-flux check (Koppers et al. 2021 p. 5 & Dannberg et al. 2023)
+# 4D. Advective heat-flux check (Koppers et al. 2021 p. 5 & Dannberg et al. 2023)
 Q_plumes_18_surf = 18.0 * 1000.0 * (1250.0 / 3.0e-5) / 1.0e12  # TW (surface-calibrated alpha_UM=3e-5)
 Q_plumes_18_lm = 18.0 * 1000.0 * (1250.0 / ALPHA_TH) / 1.0e12  # TW (lower-mantle alpha=1.1e-5)
 print(f"\n4D. Plume advective heat-flux sanity check (18 plumes x 1000 kg/s): "
@@ -701,6 +790,6 @@ print(f"\n4D. Plume advective heat-flux sanity check (18 plumes x 1000 kg/s): "
 assert Q_plumes_18_lm < 5.0
 
 elapsed = time.perf_counter() - t0
-print("\n" + "=" * 78)
+print("\n" + "=" * 84)
 print(f"ALL BENCHMARKS AND THEOREMS 1-4 PASSED CLEANLY in {elapsed:.2f} s.")
-print("=" * 78)
+print("=" * 84)

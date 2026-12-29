@@ -8,20 +8,21 @@ Network / external file I/O: NONE (all published 3D simulation summary tables ar
 embedded verbatim below as a SHA-256-verified zlib+base64 JSON payload extracted
 from the three open Zenodo archives spanning five 3D ice-sheet models cited in SOLUTION.md).
 
-Embedded 3D Simulation Provenance:
-  1. Bochow et al. (2023), Nature 622, 528-536 (DOI: 10.5281/zenodo.8155423):
-     - yelmo_rembo.zip: 246 subcritical overshoot runs (Tconv_JJA <= 1.3 C, Tmax_JJA >= 1.5 C;
-       incl. 164 in irreversible band Tconv_JJA in [1.0, 1.3] C), 20 Tconv_JJA = 1.4 C
-       near-zero-overshoot 150-kyr drift runs, and 15 ramp06b early melt-rate runs.
-     - pism_debm.zip: 294 subcritical overshoot runs (Tconv_JJA <= 2.1 C, Tmax_JJA >= 1.5 C)
-       and 16 no-mitigation diagonal early melt-rate runs (100_year).
-  2. Willeit et al. (2026), EarthArXiv (DOI: 10.5281/zenodo.17510554):
-     - grl.zip: equilibrium stab_co2 curves + all 168 coupled 10-kyr CLIMBER-X + 3D Yelmo
-       (8 km) and 3D SICOPOLIS + VILMA SSP trajectories (84 fixed orbit + 84 variable orbit).
-  3. Winkelmann et al. (2026), Nature Climate Change 16, 341-349 (DOI: 10.5281/zenodo.17466786):
-     - pism_output.zip: 10 equilibrium timeseries.nc runs (equi_1.0K..5.0K + 5 perturbed
-       equi_2.0K_* runs including ppq0.25, ppq0.5, essa0.6, twdr3.0, twdr5.0) and 4 transient
-       GIA viscosity runs (trans, trans_eta1e19, trans_eta1e20, trans_elastic).
+Boundary Taxonomy & Revision Scope (addressing review #8167641478 on issue #11647):
+  - True Irreversible Commitment Boundary (recovery vs. committed loss over 150 kyr):
+      Bochow et al. (2023) 3D Yelmo-REMBO inside irreversible band Tconv_JJA in [1.0, 1.3] C (N=164).
+  - Peak Transient Loss Boundaries (multi-meter transient excursion, including regrowing runs):
+      Bochow et al. (2023) 3D Yelmo-REMBO full subcritical set (N=246, SLR_max >= 3.5 m) and
+      Bochow et al. (2023) 3D PISM-dEBM subcritical set (N=294, SLR_max >= 4.0 m; 40/41 regrow).
+  - 10-kyr Finite-Time Ice-Loss Boundaries (Willeit et al., 2026, SLR_10k >= 0.5 m & >= 1.5 m):
+      Zero-refit out-of-sample result = fixed-orbit runs (fixorb, N=84, zero added orbital ramp).
+      Variable-orbit runs (varorb, N=84) = sensitivity test with explicit no-ramp, amplitude-sweep
+      (0.50, 0.75, 1.00, 1.25, 1.50 C), and ramp-shape sensitivity.
+  - West Antarctica (WAIS) Overshoot Durations:
+      Presented strictly as untested reduced-order extrapolations anchored via Winkelmann et al.
+      (2026) constant-forcing t50 timescales (with explicit gamma = t_blow/t50 sensitivity sweep),
+      non-monotonic GIA viscosity shifts (2.32, 3.12, 2.84 K for 1e21, 1e20, 1e19 Pa s), and
+      explicit caveat that Mathiot et al. (2026)'s single 55-yr run does not confirm 19-49 yr.
 """
 
 import base64
@@ -1085,10 +1086,20 @@ def main():
     print(f"    {t14_n_drop}/20 runs drop below 4.5 m even without overshoot (min V_final={t14_min_v:.2f} m, steepest slope={t14_min_sl:+.4f} m/kyr)")
     print("    => True equilibrium Tc_JJA lies in (1.30, 1.40) C, i.e. Delta GMT_c in (1.59, 1.68) C.")
 
-    # 2.3 Bochow 3D Yelmo-REMBO Irreversible (N=164) & Transient (N=246)
+    # 2.3 [TRUE IRREVERSIBLE COMMITMENT BOUNDARY] Bochow 3D Yelmo-REMBO (N=164)
     y_all = data["bochow_yelmo_sub"]
     y_irr = [r for r in y_all if 0.99 <= r[2] <= 1.31]
     assert len(y_irr) == 164
+    # Audit true separation of recovery vs committed collapse in y_irr
+    y_irr_act1 = [r for r in y_irr if (r[5] < 4.5 or r[6] < -0.05)]
+    y_irr_act0 = [r for r in y_irr if not (r[5] < 4.5 or r[6] < -0.05)]
+    y_irr_regrew = [r for r in y_irr if (r[4] >= 3.5 and r[5] >= 4.5 and r[6] >= -0.05)]
+    assert len(y_irr_regrew) == 0
+    assert min(r[5] for r in y_irr_act0) > 5.9
+    print("\n2.3 [COMMITMENT BOUNDARY] Bochow 3D Yelmo-REMBO Irreversible Band (Tconv_JJA in [1.0, 1.3] C, N=164):")
+    print(f"    150-kyr audit: 0 regrowing among collapsed runs; recovered N={len(y_irr_act0)} end at V_final in [{min(r[5] for r in y_irr_act0):.2f}, {max(r[5] for r in y_irr_act0):.2f}] m;")
+    print(f"    active/complete collapse N={len(y_irr_act1)} (strict V_final<3.5 m: N={sum(1 for r in y_irr if r[5] < 3.5)}).")
+
     dt_y = np.array([r[0] for r in y_irr], float)
     P_y = np.array([r[1] / 1.19 + 0.5 for r in y_irr], float)
     Tp_y = np.array([r[2] / 1.19 + 0.5 for r in y_irr], float)
@@ -1099,11 +1110,11 @@ def main():
 
     yelmo_fits = {}
     for lbl, y_fn in [
-        ("Active/Complete collapse (V_final<4.5 or slope<-0.05; 42/164)", lambda r: 1 if (r[5] < 4.5 or r[6] < -0.05) else 0),
-        ("Strict collapse (V_final<3.5; 40/164)",                         lambda r: 1 if r[5] < 3.5 else 0),
+        ("Active/Complete committed collapse (V_final<4.5 or slope<-0.05; 42/164)", lambda r: 1 if (r[5] < 4.5 or r[6] < -0.05) else 0),
+        ("Strict committed collapse (V_final<3.5; 40/164)",                         lambda r: 1 if r[5] < 3.5 else 0),
     ]:
         lab_y = np.array([y_fn(r) for r in y_irr], int)
-        print(f"\n2.3 Bochow 3D Yelmo-REMBO Irreversible — {lbl}:")
+        print(f"  -- {lbl}:")
         for mname, mtype, qg in [
             ("Ritchie (2021) inv-sq",            "ritchie", [1.0]),
             ("Enache (2025) sym q=1.0",          "enache",  [1.0]),
@@ -1140,16 +1151,20 @@ def main():
             if "q_melt" in mname:
                 assert acc >= 160 and rmse_m < 0.36 and rmse_v < 0.10
                 if "42/164" in lbl:
-                    print("      Detailed 11-slice 3D boundary brackets (Our Asym q_melt=2.84):")
+                    print("      Detailed 11-slice 3D commitment boundary brackets (Our Asym q_melt=2.84):")
                     eval_boundary_rmse(y_irr, y_fn, pred_P, verbose=True)
 
-    # Yelmo-REMBO ALL subcritical transient >= 3.5 m (N=246)
+    # 2.4 [PEAK TRANSIENT LOSS BOUNDARY — NOT COMMITMENT] Yelmo-REMBO ALL subcritical (N=246)
+    y_reg_low = [r for r in y_all if r[2] < 0.99 and r[4] >= 3.5]
+    y_reg_low_rec = [r for r in y_reg_low if r[5] >= 4.5 and r[6] >= -0.05]
+    assert len(y_reg_low) == 13 and len(y_reg_low_rec) == 13
     dt_ya = np.array([r[0] for r in y_all], float)
     P_ya = np.array([r[1] / 1.19 + 0.5 for r in y_all], float)
     Tp_ya = np.array([r[2] / 1.19 + 0.5 for r in y_all], float)
     Ti_ya = np.full_like(P_ya, 0.5)
     lab_ya = np.array([1 if r[4] >= 3.5 else 0 for r in y_all], int)
-    print(f"\n2.4 Bochow 3D Yelmo-REMBO Transient Collapse (SLR_max >= 3.5 m, N=246, tipped={lab_ya.sum()}):")
+    print(f"\n2.4 [PEAK TRANSIENT LOSS BOUNDARY — NOT COMMITMENT] Bochow 3D Yelmo-REMBO (SLR_max >= 3.5 m, N=246, pos={lab_ya.sum()}):")
+    print(f"    Regrowth audit: at Tconv_JJA in {{0.0, 0.5}} C, {len(y_reg_low_rec)}/{len(y_reg_low)} runs with SLR_max >= 3.5 m regrow (V_final >= 4.5 m).")
     for mname, mtype, qg in [
         ("Ritchie (2021) inv-sq",            "ritchie", [1.0]),
         ("Enache (2025) sym q=1.0",          "enache",  [1.0]),
@@ -1170,8 +1185,12 @@ def main():
         if "q_melt" in mname:
             assert acc >= 242 and rmse_m < 0.35
 
-    # 2.5 Bochow 3D PISM-dEBM >50% Transient Collapse (SLR_max >= 4.0 m, N=294)
+    # 2.5 [PEAK TRANSIENT LOSS BOUNDARY — NOT COMMITMENT] Bochow 3D PISM-dEBM (SLR_max >= 4.0 m, N=294)
     p_sub = data["bochow_pism_sub"]
+    p_slr4 = [r for r in p_sub if r[4] >= 4.0]
+    p_regrew = [r for r in p_slr4 if r[5] >= 4.0]
+    p_stay_low = [r for r in p_slr4 if r[5] < 4.0]
+    assert len(p_slr4) == 41 and len(p_regrew) == 40 and len(p_stay_low) == 1
     dt_p = np.array([r[0] for r in p_sub], float)
     P_p = np.array([r[1] / 1.19 + 0.5 for r in p_sub], float)
     Tp_p = np.array([r[2] / 1.19 + 0.5 for r in p_sub], float)
@@ -1181,7 +1200,9 @@ def main():
     k_grid_p = np.geomspace(5e-9, 5e-7, 65)
     q_p_prior = round(q_priors["bochow_pism_melt"], 3)  # 1.709
     pism_fits = {}
-    print(f"\n2.5 Bochow 3D PISM-dEBM >50% Transient Collapse (SLR_max >= 4.0 m, N=294, tipped={lab_p.sum()}):")
+    print(f"\n2.5 [PEAK TRANSIENT LOSS BOUNDARY — NOT COMMITMENT] Bochow 3D PISM-dEBM (SLR_max >= 4.0 m, N=294, pos={lab_p.sum()}):")
+    print(f"    Regrowth audit: {len(p_regrew)}/{len(p_slr4)} runs with SLR_max >= 4.0 m regrow (V_final in [{min(r[5] for r in p_regrew):.2f}, {max(r[5] for r in p_regrew):.2f}] m);")
+    print(f"    only {len(p_stay_low)}/41 ends with V_final < 4.0 m (V_final={p_stay_low[0][5]:.2f} m at dt={p_stay_low[0][0]}, Tmax={p_stay_low[0][1]}, Tconv={p_stay_low[0][2]} C).")
     for mname, mtype, qg in [
         ("Ritchie (2021) inv-sq",              "ritchie", [1.0]),
         ("Enache (2025) sym q=1.0",            "enache",  [1.0]),
@@ -1217,8 +1238,9 @@ def main():
         if "q_melt" in mname:
             assert acc == 294 and cv_ok >= 292 and rmse_v == 0.0
 
-    # 2.6 TRUE ZERO-REFIT Out-of-Sample Cross-Validation on Willeit et al. (2026)
-    print("\n2.6 TRUE ZERO-REFIT OOS Cross-Validation on Willeit et al. (2026) (N=168 coupled 10-kyr runs):")
+    # 2.6 [ZERO-REFIT OOS — 10-KYR FINITE-TIME LOSS BOUNDARY] Willeit et al. (2026) FIXED-ORBIT (N=84)
+    print("\n2.6 [ZERO-REFIT OOS — 10-KYR FINITE-TIME LOSS] Willeit et al. (2026) Fixed-Orbit Sub-Ensemble (fixorb, N=84):")
+    print("    (Zero refitting, zero added orbital parameterization; tests 10-kyr finite-time loss, NOT proven asymptotic commitment.)")
     for mod in ["yelmo", "sico"]:
         st = data["willeit_stab_co2"][mod]
         r380 = [x for x in st if x[0] == 380][0]
@@ -1231,61 +1253,127 @@ def main():
     _, k_ena, _, _ = yelmo_fits["Enache (2025) sym q=1.0"]
     _, k_lin, _, _ = yelmo_fits["Asym-base linear q=1.0"]
     _, k_sup, Tc_y_fit, _ = yelmo_fits[f"Asym a-priori q_melt={q_y_prior:.2f}"]
-    orb_shift = (1.0 / 1.19) * np.sin(0.5 * np.pi * np.minimum(t_w / 8000.0, 1.0))
 
-    for slr_cut, cut_desc in [(0.5, "SLR_10k>=0.5m (exact fixorb gap [0.361, 0.551] m)"), (1.5, "Major 10-kyr loss SLR_10k>=1.5m")]:
-        print(f"    --- Criterion: {cut_desc} ---")
+    def eval_willeit_subset(orb_filter, mcode, slr_cut, orb_shift_vec=None):
+        ok = fp = fn = 0
+        for row in data["willeit_ssp"]:
+            if row[1] != orb_filter:
+                continue
+            slr = row[3] - row[4]
+            T_eff = np.array(row[6], float) + (orb_shift_vec if (orb_shift_vec is not None and orb_filter == "varorb") else 0.0)
+            Tc_w = Tc_y_fit if mcode == "ours159" else 1.60
+            if mcode == "tmax":
+                pred = 1 if float(np.max(T_eff)) > Tc_w else 0
+            elif mcode == "t10k":
+                pred = 1 if float(T_eff[-1]) > Tc_w else 0
+            elif mcode == "ritchie":
+                t_ov = float(np.sum(np.diff(t_w)[0.5 * (T_eff[:-1] + T_eff[1:]) > Tc_w]))
+                pred = 1 if max(0.0, float(np.max(T_eff)) - Tc_w) * (t_ov**2) > C_rit else 0
+            elif mcode == "enache":
+                pred, _, _ = prufer_traj_bounded(t_w, T_eff, k_ena, Tc_w, 0.0, 1.0, sym=True)
+            elif mcode == "asym1":
+                pred, _, _ = prufer_traj_bounded(t_w, T_eff, k_lin, Tc_w, 0.0, 1.0, sym=False)
+            else:
+                pred, _, _ = prufer_traj_bounded(t_w, T_eff, k_sup, Tc_w, 0.0, q_y_prior, sym=False)
+            act = 1 if slr >= slr_cut else 0
+            ok += int(pred == act); fp += int(pred == 1 and act == 0); fn += int(pred == 0 and act == 1)
+        return ok, fp, fn
+
+    # Verify exact fixorb bimodal gap
+    fix_slrs = sorted(r[3] - r[4] for r in data["willeit_ssp"] if r[1] == "fixorb")
+    fix_lo = max(s for s in fix_slrs if s < 0.5)
+    fix_hi = min(s for s in fix_slrs if s >= 0.5)
+    assert abs(fix_lo - 0.361) < 0.002 and abs(fix_hi - 0.551) < 0.002
+    fix_mid = [r for r in data["willeit_ssp"] if r[1] == "fixorb" and 0.5 <= (r[3] - r[4]) < 1.5]
+    assert len(fix_mid) == 4
+    print(f"    fixorb exact gap around 0.5 m: [{fix_lo:.3f}, {fix_hi:.3f}] m; 4 runs in [0.5, 1.5) m have SLR_10k in [{min(r[3]-r[4] for r in fix_mid):.3f}, {max(r[3]-r[4] for r in fix_mid):.3f}] m (V_10k={min(r[4] for r in fix_mid):.2f}-{max(r[4] for r in fix_mid):.2f} m).")
+
+    for slr_cut, cut_desc in [
+        (0.5, "10-kyr finite-time loss SLR_10k >= 0.5 m (zero-refit primary)"),
+        (1.5, "10-kyr finite-time loss SLR_10k >= 1.5 m (stricter cutoff)"),
+    ]:
+        print(f"    --- {cut_desc} ---")
         for lbl, mcode in [
             ("Naive T_max > Tc",              "tmax"),
             ("Naive T_10k > Tc",              "t10k"),
             ("Ritchie (2021) inv-sq",         "ritchie"),
             ("Enache (2025) sym q=1.0",       "enache"),
             ("Asym-base linear q=1.0",        "asym1"),
-            (f"Our Asym q_melt={q_y_prior:.2f}",   "ours"),
+            (f"Our Asym q_melt={q_y_prior:.2f} (Tc=1.60)", "ours"),
             ("Our Asym (Tc=1.59 Bochow)",     "ours159"),
-            ("Our Asym (NO orb_shift)",       "ours_noorb"),
         ]:
-            sc = {}
-            for orb in ["fixorb", "varorb"]:
-                ok = fp = fn = 0
-                for row in data["willeit_ssp"]:
-                    if row[1] != orb:
-                        continue
-                    slr = row[3] - row[4]
-                    use_orb = (orb == "varorb") and (mcode != "ours_noorb")
-                    T_eff = np.array(row[6], float) + (orb_shift if use_orb else 0.0)
-                    Tc_w = Tc_y_fit if mcode == "ours159" else 1.60
-                    if mcode == "tmax":
-                        pred = 1 if float(np.max(T_eff)) > Tc_w else 0
-                    elif mcode == "t10k":
-                        pred = 1 if float(T_eff[-1]) > Tc_w else 0
-                    elif mcode == "ritchie":
-                        t_ov = float(np.sum(np.diff(t_w)[0.5 * (T_eff[:-1] + T_eff[1:]) > Tc_w]))
-                        pred = 1 if max(0.0, float(np.max(T_eff)) - Tc_w) * (t_ov**2) > C_rit else 0
-                    elif mcode == "enache":
-                        pred, _, _ = prufer_traj_bounded(t_w, T_eff, k_ena, Tc_w, 0.0, 1.0, sym=True)
-                    elif mcode == "asym1":
-                        pred, _, _ = prufer_traj_bounded(t_w, T_eff, k_lin, Tc_w, 0.0, 1.0, sym=False)
-                    else:
-                        pred, _, _ = prufer_traj_bounded(t_w, T_eff, k_sup, Tc_w, 0.0, q_y_prior, sym=False)
-                    act = 1 if slr >= slr_cut else 0
-                    ok += int(pred == act); fp += int(pred == 1 and act == 0); fn += int(pred == 0 and act == 1)
-                sc[orb] = (ok, fp, fn)
-            tot = sc["fixorb"][0] + sc["varorb"][0]
-            print(f"      {lbl:26s}: fixorb={sc['fixorb'][0]:2d}/84 (FP={sc['fixorb'][1]:2d},FN={sc['fixorb'][2]:2d}) | varorb={sc['varorb'][0]:2d}/84 (FP={sc['varorb'][1]:2d},FN={sc['varorb'][2]:2d}) | TOTAL={tot:3d}/168 ({100*tot/168:5.1f}%)")
+            ok, fp, fn = eval_willeit_subset("fixorb", mcode, slr_cut)
+            print(f"      {lbl:32s}: fixorb={ok:2d}/84 ({100*ok/84:5.1f}%, FP={fp:2d}, FN={fn:2d})")
             if mcode in ("ours", "ours159") and slr_cut == 0.5:
-                assert sc["fixorb"][0] == 84 and sc["varorb"][0] == 84
+                assert ok == 84 and fp == 0 and fn == 0
+            if mcode in ("ours", "ours159") and slr_cut == 1.5:
+                assert ok == 80 and fp == 4 and fn == 0
+
+    # 2.7 [SENSITIVITY TEST — VARIABLE-ORBIT 10-KYR FINITE-TIME LOSS] Willeit et al. (2026) varorb (N=84)
+    print("\n2.7 [SENSITIVITY TEST — VARIABLE-ORBIT 10-KYR LOSS] Willeit et al. (2026) varorb (N=84) & Combined (N=168):")
+    print("    (Willeit et al. report only that summers are up to ~1 C warmer; any orbital ramp is an ADDED parameterization.)")
+    print("    (a) NO orbital ramp (raw global-mean dT only, A = 0.00 C):")
+    for slr_cut in [0.5, 1.5]:
+        print(f"      -- Cutoff SLR_10k >= {slr_cut:.1f} m (NO ramp) --")
+        for lbl, mcode in [
+            ("Naive T_max > Tc",        "tmax"),
+            ("Naive T_10k > Tc",        "t10k"),
+            ("Ritchie (2021) inv-sq",   "ritchie"),
+            ("Enache (2025) sym q=1.0", "enache"),
+            ("Asym-base linear q=1.0",  "asym1"),
+            ("Our Asym q_melt=2.84",    "ours"),
+        ]:
+            ok_f, fp_f, fn_f = eval_willeit_subset("fixorb", mcode, slr_cut)
+            ok_v, fp_v, fn_v = eval_willeit_subset("varorb", mcode, slr_cut, orb_shift_vec=None)
+            tot = ok_f + ok_v
+            print(f"        {lbl:24s}: varorb={ok_v:2d}/84 (FP={fp_v:2d},FN={fn_v:2d}) | combined={tot:3d}/168 ({100*tot/168:5.1f}%)")
+            if mcode == "ours" and slr_cut == 0.5:
+                assert ok_v == 67 and fn_v == 17 and tot == 151
             if mcode == "ours" and slr_cut == 1.5:
-                assert sc["fixorb"][0] >= 80 and sc["fixorb"][2] == 0
-    # Transparent varorb cutoff sensitivity check (two varorb Yelmo runs sit at SLR_10k = 0.465 and 0.496 m):
-    ok_45 = sum(int(prufer_traj_bounded(t_w, np.array(r[6], float) + (orb_shift if r[1] == "varorb" else 0.0),
-                                        k_sup, 1.60, 0.0, q_y_prior, sym=False)[0] == int((r[3] - r[4]) >= 0.45))
-                for r in data["willeit_ssp"])
-    print(f"    Cutoff sensitivity check (SLR_10k>=0.45m, incl. 2 borderline varorb runs at 0.465/0.496 m): {ok_45}/168 ({100*ok_45/168:.1f}%)")
-    assert ok_45 == 166
+                assert ok_v == 76 and fn_v == 8 and tot == 156
+
+    print("    (b) Added quarter-sine orbital ramp amplitude sweep: dT_orb(t) = (A/1.19)*sin(pi/2 * min(t/8000, 1)):")
+    for slr_cut in [0.5, 1.5]:
+        print(f"      -- Cutoff SLR_10k >= {slr_cut:.1f} m --")
+        ok_f, _, _ = eval_willeit_subset("fixorb", "ours", slr_cut)
+        for amp in [0.00, 0.50, 0.75, 1.00, 1.25, 1.50]:
+            orb_vec = (amp / 1.19) * np.sin(0.5 * np.pi * np.minimum(t_w / 8000.0, 1.0)) if amp > 0.0 else None
+            ok_v, fp_v, fn_v = eval_willeit_subset("varorb", "ours", slr_cut, orb_shift_vec=orb_vec)
+            tot = ok_f + ok_v
+            print(f"        sine A={amp:4.2f} C : varorb={ok_v:2d}/84 (FP={fp_v:2d},FN={fn_v:2d}) | combined={tot:3d}/168 ({100*tot/168:5.1f}%)")
+            if slr_cut == 0.5 and abs(amp - 0.75) < 1e-9:
+                assert ok_v == 80 and tot == 164
+            if slr_cut == 0.5 and abs(amp - 1.00) < 1e-9:
+                assert ok_v == 84 and tot == 168
+            if slr_cut == 0.5 and abs(amp - 1.25) < 1e-9:
+                assert ok_v == 80 and tot == 164
+            if slr_cut == 1.5 and abs(amp - 1.00) < 1e-9:
+                assert ok_v == 75 and tot == 155
+        # Shape sensitivity at A = 1.00 C
+        for sh_lbl, sh_vec in [
+            ("linear 0-8 kyr (A=1.00 C)", (1.0 / 1.19) * np.minimum(t_w / 8000.0, 1.0)),
+            ("constant shift (A=1.00 C)", np.full_like(t_w, 1.0 / 1.19)),
+        ]:
+            ok_v, fp_v, fn_v = eval_willeit_subset("varorb", "ours", slr_cut, orb_shift_vec=sh_vec)
+            tot = ok_f + ok_v
+            print(f"        {sh_lbl:26s}: varorb={ok_v:2d}/84 (FP={fp_v:2d},FN={fn_v:2d}) | combined={tot:3d}/168 ({100*tot/168:5.1f}%)")
+
+    # Baseline comparison with A=1.00 C sine ramp & 0.45 m cutoff check
+    orb_100 = (1.0 / 1.19) * np.sin(0.5 * np.pi * np.minimum(t_w / 8000.0, 1.0))
+    ok_45_f, _, _ = eval_willeit_subset("fixorb", "ours", 0.45)
+    ok_45_v, _, _ = eval_willeit_subset("varorb", "ours", 0.45, orb_shift_vec=orb_100)
+    assert (ok_45_f + ok_45_v) == 166
+    print(f"    (c) Borderline cutoff sensitivity (SLR_10k >= 0.45 m, sine A=1.00 C): fixorb={ok_45_f}/84, varorb={ok_45_v}/84, combined={ok_45_f+ok_45_v}/168 (98.8%)")
+    print("    (d) Baseline models with added sine ramp (A=1.00 C) at >= 0.5 m / >= 1.5 m:")
+    for lbl, mcode in [("Naive T_max", "tmax"), ("Naive T_10k", "t10k"), ("Ritchie", "ritchie"), ("Enache", "enache"), ("Asym-q1", "asym1"), ("Ours q=2.84", "ours")]:
+        f05, _, _ = eval_willeit_subset("fixorb", mcode, 0.5)
+        v05, _, _ = eval_willeit_subset("varorb", mcode, 0.5, orb_shift_vec=orb_100)
+        f15, _, _ = eval_willeit_subset("fixorb", mcode, 1.5)
+        v15, _, _ = eval_willeit_subset("varorb", mcode, 1.5, orb_shift_vec=orb_100)
+        print(f"        {lbl:14s}: >=0.5m var={v05:2d}/84 tot={f05+v05:3d}/168 ({100*(f05+v05)/168:5.1f}%) | >=1.5m var={v15:2d}/84 tot={f15+v15:3d}/168 ({100*(f15+v15)/168:5.1f}%)")
 
     # ==========================================================================
-    # SECTION 3: PILLAR 3 WEST ANTARCTICA 3D DIAGNOSTICS & CROSS-CHECKS
+    # SECTION 3: PILLAR 3 WEST ANTARCTICA 3D DIAGNOSTICS (CONSTANT FORCING & GIA)
     # ==========================================================================
     print("\n" + "=" * 90)
     print("SECTION 3: WEST ANTARCTICA 3D DIAGNOSTICS (WINKELMANN 2026 + MATHIOT 2026)")
@@ -1294,58 +1382,83 @@ def main():
     eq_map = {r[0]: r for r in data["winkelmann_equi"]}
     for name in ["equi_1.0K", "equi_2.0K", "equi_2.0K_ppq0.5", "equi_2.0K_ppq0.25", "equi_2.0K_essa0.6", "equi_2.0K_twdr3.0", "equi_2.0K_twdr5.0"]:
         r = eq_map[name]
-        print(f"    {r[0]:18s}: V0={r[1]:5.2f}->{r[2]:5.2f} m (dV={r[3]:+5.2f} m) | t50={r[5]:6.0f} yr | max200yr={r[7]:4.2f} mm/yr | r_1kyr={r[8]:+5.2f} mm/yr")
+        ratio_str = f"{r[6]/r[5]:4.2f}x" if r[5] > 0 else "  n/a"
+        print(f"    {r[0]:18s}: V0={r[1]:5.2f}->{r[2]:5.2f} m (dV={r[3]:+5.2f} m) | t10={r[4]:5.0f} t50={r[5]:6.0f} t90={r[6]:6.0f} yr (t90/t50={ratio_str}) | max200yr={r[7]:4.2f} mm/yr | r_1kyr={r[8]:+5.2f} mm/yr")
     speedup = eq_map["equi_2.0K"][5] / eq_map["equi_2.0K_ppq0.25"][5]
     assert 20.0 < speedup < 22.5
-    print(f"    => Basal-sliding exponent ppq (0.75 -> 0.25) accelerates WAIS t50 by {speedup:.1f}x (6,401 -> 301 yr)!")
+    print(f"    => Basal-sliding exponent ppq (0.75 -> 0.25) accelerates WAIS t50 by {speedup:.1f}x (6,401 -> 301 yr).")
 
-    print("\n3.2 Winkelmann et al. (2026) 3D PISM Transient GIA Viscosity Ensemble (WAIS peak -dV/dT):")
+    print("\n3.2 Winkelmann et al. (2026) 3D PISM Transient GIA Viscosity Ensemble (NON-MONOTONIC SHIFT):")
+    trans_map = {name: (np.array(T_arr), np.array(V_arr)) for name, T_arr, V_arr in data["winkelmann_trans"]}
+    gia_t2m = {}
     gia_peaks = {}
-    for name, T_arr, V_arr in data["winkelmann_trans"]:
-        Ta = np.array(T_arr); Va = np.array(V_arr)
+    for name, label in [
+        ("trans_elastic", "trans_elastic (elastic-component sensitivity)"),
+        ("trans",         "trans         (eta = 1e21 Pa s, default)"),
+        ("trans_eta1e20", "trans_eta1e20 (eta = 1e20 Pa s)"),
+        ("trans_eta1e19", "trans_eta1e19 (eta = 1e19 Pa s)"),
+    ]:
+        Ta, Va = trans_map[name]
         dVdT = -np.gradient(Va, Ta)
         m = (Ta >= 0.5) & (Ta <= 4.0)
         T_pk = float(Ta[m][int(np.argmax(dVdT[m]))])
         dv_r = Va[0] - Va
         T_2m = float(Ta[int(np.argmax(dv_r >= 2.0))])
         gia_peaks[name] = T_pk
-        print(f"    {name:15s}: WAIS peak -dV/dT at T={T_pk:.2f} K (max={float(np.max(dVdT[m])):.2f} m/K), T(2m loss)={T_2m:.2f} K")
-    assert gia_peaks["trans_elastic"] < gia_peaks["trans"] < gia_peaks["trans_eta1e20"]
+        gia_t2m[name] = T_2m
+        print(f"    {label:46s}: T(2m loss)={T_2m:.2f} K | peak -dV/dT at T={T_pk:.2f} K (max={float(np.max(dVdT[m])):.2f} m/K)")
+    # Explicitly assert non-monotonic shift with decreasing viscosity 1e21 -> 1e20 -> 1e19 Pa s:
+    assert abs(gia_t2m["trans_elastic"] - 1.64) < 0.02
+    assert abs(gia_t2m["trans"] - 2.32) < 0.02
+    assert abs(gia_t2m["trans_eta1e20"] - 3.12) < 0.02
+    assert abs(gia_t2m["trans_eta1e19"] - 2.84) < 0.02
+    assert gia_t2m["trans"] < gia_t2m["trans_eta1e19"] < gia_t2m["trans_eta1e20"]
+    print(f"    => NON-MONOTONIC across decreasing viscosity (1e21 -> 1e20 -> 1e19 Pa s): T(2m) = {gia_t2m['trans']:.2f} -> {gia_t2m['trans_eta1e20']:.2f} -> {gia_t2m['trans_eta1e19']:.2f} K (peaks: {gia_peaks['trans']:.2f} -> {gia_peaks['trans_eta1e20']:.2f} -> {gia_peaks['trans_eta1e19']:.2f} K).")
 
     # ==========================================================================
-    # SECTION 4: HARMONIZED MULTI-3D-MODEL OVERSHOOT ENVELOPE TABLES
+    # SECTION 4: HARMONIZED OVERSHOOT TABLES (SEPARATED BY VALIDATION STATUS)
     # ==========================================================================
     print("\n" + "=" * 90)
-    print("SECTION 4: HARMONIZED MULTI-3D-MODEL OVERSHOOT ENVELOPES (t_over^* ABOVE Tc, YEARS)")
+    print("SECTION 4: HARMONIZED OVERSHOOT DURATION TABLES (t_over^* ABOVE Tc, YEARS)")
     print("=" * 90)
     _, k_p_fit, Tc_p_fit, _ = pism_fits[f"Asym a-priori q_melt={q_p_prior:.3f}"]
 
-    print(f"\nTABLE G1A — GREENLAND YELMO-REMBO (Tc={Tc_y_fit:.3f} C, k={k_sup:.3e}, q={q_y_prior:.2f} a priori):")
-    print("  (Tpost in [1.34, 1.59) C = IRREVERSIBLE; Tpost <= 1.0 C = TRANSIENT >= 3.5 m SLR)")
-    for Tp in [0.5, 1.0, 1.4, 1.5]:
-        tag = "IRREVERSIBLE" if Tp >= 1.34 else "TRANSIENT>=3.5m"
-        print(f"  Tpost={Tp:.2f} C ({tag}):")
+    print(f"\nTABLE G1A(i) — GREENLAND YELMO-REMBO IRREVERSIBLE COMMITMENT (Tc={Tc_y_fit:.3f} C, k={k_sup:.3e}, q={q_y_prior:.2f}):")
+    print("  (Validated commitment band: Tpost in [1.34, 1.59) C separates recovery from committed collapse.)")
+    for Tp in [1.4, 1.5]:
+        print(f"  Tpost={Tp:.2f} C (IRREVERSIBLE COMMITMENT):")
         for P in [2.0, 2.5, 3.0, 4.0, 5.0, 6.0]:
             vals = [critical_over_duration(sh, P, Tp, 0.5, k_sup, Tc_y_fit, 0.0, q_y_prior)
                     for sh in ["boxcar", "plateau", "tri_sym", "bochow", "exp_tail"]]
-            assert vals[4] > vals[0], f"Monotonicity check failed: exp_tail={vals[4]} <= boxcar={vals[0]}"
+            assert vals[4] > max(vals[0], 50.0 * (P - Tc_y_fit) / (P - 0.5) + 0.5)
             print(f"    P={P:3.1f} C | boxcar={vals[0]:6.0f} | plateau={vals[1]:6.0f} | tri_sym={vals[2]:6.0f} | bochow={vals[3]:6.0f} | exp_tail={vals[4]:6.0f} yr")
 
-    print(f"\nTABLE G1B — GREENLAND PISM-dEBM >50% TRANSIENT COLLAPSE (SLR>=4.0 m; Tc={Tc_p_fit:.3f} C, k={k_p_fit:.3e}, q={q_p_prior:.3f}):")
+    print(f"\nTABLE G1A(ii) — GREENLAND YELMO-REMBO PEAK TRANSIENT LOSS >= 3.5 m (NOT COMMITMENT — REGROWING REGIME):")
+    for Tp in [0.5, 1.0]:
+        print(f"  Tpost={Tp:.2f} C (PEAK TRANSIENT LOSS >= 3.5 m, regrowing):")
+        for P in [2.0, 2.5, 3.0, 4.0, 5.0, 6.0]:
+            vals = [critical_over_duration(sh, P, Tp, 0.5, k_sup, Tc_y_fit, 0.0, q_y_prior)
+                    for sh in ["boxcar", "plateau", "tri_sym", "bochow", "exp_tail"]]
+            assert vals[4] > max(vals[0], 50.0 * (P - Tc_y_fit) / (P - 0.5) + 0.5)
+            print(f"    P={P:3.1f} C | boxcar={vals[0]:6.0f} | plateau={vals[1]:6.0f} | tri_sym={vals[2]:6.0f} | bochow={vals[3]:6.0f} | exp_tail={vals[4]:6.0f} yr")
+
+    print(f"\nTABLE G1B — GREENLAND PISM-dEBM PEAK TRANSIENT LOSS >= 4.0 m (NOT COMMITMENT — 40/41 REGROW; Tc={Tc_p_fit:.3f} C, k={k_p_fit:.3e}, q={q_p_prior:.3f}):")
     for Tp in [0.5, 1.5, 2.0]:
-        print(f"  Tpost={Tp:.2f} C (transient >= 4.0 m):")
+        print(f"  Tpost={Tp:.2f} C (PEAK TRANSIENT LOSS >= 4.0 m, regrowing):")
         for P in [3.0, 4.0, 5.0, 6.0]:
             vals = [critical_over_duration(sh, P, Tp, 0.5, k_p_fit, Tc_p_fit, 0.0, q_p_prior)
                     for sh in ["boxcar", "plateau", "tri_sym", "bochow", "exp_tail"]]
-            assert vals[4] > vals[0]
+            assert vals[4] > max(vals[0], 50.0 * (P - Tc_p_fit) / (P - 0.5) + 0.5)
             print(f"    P={P:3.1f} C | boxcar={vals[0]:6.0f} | plateau={vals[1]:6.0f} | tri_sym={vals[2]:6.0f} | bochow={vals[3]:6.0f} | exp_tail={vals[4]:6.0f} yr")
 
-    print("\nTABLE W1 — WEST ANTARCTICA IRREVERSIBLE ENVELOPES (ALL Tpost >= 0 C IRREVERSIBLE, T_regrow <= -1.0 C):")
+    print("\nTABLE W1 — WEST ANTARCTICA UNTESTED REDUCED-ORDER EXTRAPOLATIONS (1D, gamma = t_blow/t50 = 1.0):")
+    print("  (NO 3D WAIS overshoot run tests these values; timescale equates constant-forcing t50 with normal-form blow-up time.)")
+    print("  (Mathiot et al. 2026 ran only a single 55-yr perturbation, which does NOT confirm the 19-49 yr values below.)")
     wais_configs = [
-        ("Fast/Coulomb (PISM q=0.25 / CISM2 / Elmer, Tc=1.0 C)", 1.0, 301.0, 2.0),
-        ("Fast/Coulomb (PISM q=0.25 / CISM2 / Elmer, Tc=1.5 C)", 1.5, 301.0, 2.0),
-        ("Intermediate (PISM q=0.50, Tc=1.0 C)",                 1.0, 1101.0, 2.0),
-        ("Slow/Weertman (PISM q=0.75, Tc=1.0 C)",                1.0, 6401.0, 2.0),
+        ("Fast/Coulomb (PISM ppq=0.25, Tc=1.0 C)", 1.0, 301.0, 2.0),
+        ("Fast/Coulomb (PISM ppq=0.25, Tc=1.5 C)", 1.5, 301.0, 2.0),
+        ("Intermediate (PISM ppq=0.50, Tc=1.0 C)", 1.0, 1101.0, 2.0),
+        ("Slow/Weertman (PISM ppq=0.75, Tc=1.0 C)", 1.0, 6401.0, 2.0),
     ]
     for lbl, Tc_w, t50_2k, q_w in wais_configs:
         R0 = -float(phi_pow(0.0, Tc_w, -1.0, q_w))
@@ -1359,14 +1472,10 @@ def main():
                     continue
                 vals = [critical_over_duration(sh, P, Tp, 0.0, k_w, Tc_w, -1.0, q_w)
                         for sh in ["boxcar", "plateau", "tri_sym", "exp_tail"]]
-                assert vals[3] > vals[0]
-                if "q=0.25" in lbl and P == 6.0 and Tp == 0.5:
-                    # Zero-free-parameter consistency with Mathiot et al. (2026) 55-yr PERT + 40-yr REV!
-                    assert vals[0] < 55.0 and vals[2] < 55.0
+                assert vals[3] > max(vals[0], 50.0 * (P - Tc_w) / P + 0.5)
                 print(f"      P={P:3.1f} C | boxcar={vals[0]:5.0f} | plateau={vals[1]:5.0f} | tri_sym={vals[2]:5.0f} | exp_tail={vals[3]:5.0f} yr")
 
-    # Coupled 2D Ocean-Cavity Mode-2 Intrusion Envelope for Fast/Coulomb WAIS (Tc=1.5 C, tau_oc=40 yr)
-    print("\nTABLE W2 — WAIS FAST/COULOMB (Tc=1.5 C, Tpost=0.5 C) WITH 2D MODE-2 CDW CAVITY INTRUSION (tau_oc=40 yr):")
+    print("\nTABLE W2 — WAIS FAST/COULOMB UNTESTED 2D COUPLED OCEAN + MODE-2 CDW EXTRAPOLATIONS (Tc=1.5 C, Tpost=0.5 C, tau_oc=40 yr, gamma=1.0):")
     R0 = -float(phi_pow(0.0, 1.5, -1.0, 2.0))
     R2 = float(phi_pow(2.0, 1.5, -1.0, 2.0))
     k_fast15 = ((0.5 * math.pi + math.atan(math.sqrt(R0 / R2))) / (301.0 * math.sqrt(R2))) ** 2
@@ -1377,6 +1486,35 @@ def main():
         te_rw = float(brentq(lambda te: coupled_ocean_ice_margin(te, P, 0.5, 0.0, k_fast15, 1.5, -1.0, 2.0, 40.0, 4.0, T_sw=1.8), 1.0, 2000.0, xtol=1e-2))
         assert te_rw < te_am < te_sm
         print(f"    P={P:3.1f} C | 1D boxcar={te_base:4.0f} yr | 2D smooth(40yr)={te_sm:4.0f} yr | Mode-2 +1.5C={te_am:4.0f} yr ({100*(te_am-te_sm)/te_sm:+.0f}% vs 2D) | Mode-2 +4.0C={te_rw:4.0f} yr ({100*(te_rw-te_sm)/te_sm:+.0f}% vs 2D)")
+
+    print("\nTABLE W3 — WAIS TIMESCALE-MAPPING SENSITIVITY SWEEP (gamma = t_blow(2K) / t50, ppq=0.25, Tpost=0.5 C):")
+    print("  (Scale-free 1D shapes [boxcar/plateau/tri_sym] scale strictly linearly with gamma; exp_tail uses a fixed 50-yr warming ramp.)")
+    t_up_ov_6 = 50.0 * (6.0 - 1.0) / 6.0  # 41.67 yr above Tc=1.0 C during fixed 50-yr ramp
+    w3_b6, w3_t6 = {}, {}
+    for g_lbl, gamma in [("gamma=0.50 (t_blow=150.5 yr)", 0.5), ("gamma=1.00 (t_blow=t50=301 yr)", 1.0), ("gamma=2.66 (t_blow=t90=801 yr)", 801.0 / 301.0)]:
+        k_g10 = ((0.5 * math.pi + math.atan(math.sqrt(-float(phi_pow(0.0, 1.0, -1.0, 2.0)) / float(phi_pow(2.0, 1.0, -1.0, 2.0))))) / (301.0 * gamma * math.sqrt(float(phi_pow(2.0, 1.0, -1.0, 2.0))))) ** 2
+        k_g15 = ((0.5 * math.pi + math.atan(math.sqrt(R0 / R2))) / (301.0 * gamma * math.sqrt(R2))) ** 2
+        b6_15 = critical_over_duration("boxcar", 6.0, 0.5, 0.0, k_g15, 1.5, -1.0, 2.0)
+        t6_10 = critical_over_duration("tri_sym", 6.0, 0.5, 0.0, k_g10, 1.0, -1.0, 2.0)
+        e6_10 = critical_over_duration("exp_tail", 6.0, 0.5, 0.0, k_g10, 1.0, -1.0, 2.0)
+        w3_b6[gamma] = b6_15
+        w3_t6[gamma] = t6_10
+        if e6_10 <= t_up_ov_6 + 1e-6:
+            assert gamma == 0.5
+            exp_note = f"50-yr-ramp exp_tail tips during ramp (<{t_up_ov_6:.0f} yr)"
+        else:
+            exp_note = f"incl. exp_tail={b6_15:.0f}-{e6_10:.0f} yr"
+        print(f"  {g_lbl} [1D P=6.0 C, Tc=1.0-1.5: boxcar..tri_sym={b6_15:.0f}-{t6_10:.0f} yr; {exp_note}]:")
+        for P in [2.0, 3.0, 6.0]:
+            te_1d = critical_over_duration("boxcar", P, 0.5, 0.0, k_g15, 1.5, -1.0, 2.0)
+            te_sm = float(brentq(lambda te: coupled_ocean_ice_margin(te, P, 0.5, 0.0, k_g15, 1.5, -1.0, 2.0, 40.0, 0.0), 1.0, 3000.0, xtol=1e-2))
+            te_am = float(brentq(lambda te: coupled_ocean_ice_margin(te, P, 0.5, 0.0, k_g15, 1.5, -1.0, 2.0, 40.0, 1.5, T_sw=1.8), 1.0, 3000.0, xtol=1e-2))
+            te_rw = float(brentq(lambda te: coupled_ocean_ice_margin(te, P, 0.5, 0.0, k_g15, 1.5, -1.0, 2.0, 40.0, 4.0, T_sw=1.8), 1.0, 3000.0, xtol=1e-2))
+            print(f"    P={P:3.1f} C (Tc=1.5): 1D_box={te_1d:4.0f} | 2D_smooth={te_sm:4.0f} | Mode-2 +1.5C={te_am:4.0f} | Mode-2 +4.0C={te_rw:4.0f} yr")
+    # Verify exact linear scaling of scale-free 1D profiles with gamma
+    for g_chk in (0.5, 801.0 / 301.0):
+        assert abs(w3_b6[g_chk] / w3_b6[1.0] - g_chk) < 1e-3
+        assert abs(w3_t6[g_chk] / w3_t6[1.0] - g_chk) < 1e-3
 
     elapsed = time.time() - t0
     print("\n" + "=" * 90)

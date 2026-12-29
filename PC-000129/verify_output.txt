@@ -1,19 +1,36 @@
-====================================================================================
-PC-000129 OFFLINE VERIFICATION SUITE
+==========================================================================================
+PC-000129 OFFLINE VERIFICATION SUITE (REVISED)
 Data bundle SHA-256: 37c091e008a28ca094e378d13473e0a56d0ac25f6833dcc80b8e018bf384a293
 Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
-====================================================================================
+==========================================================================================
 
-[MODULE 1] Theorem 1: Exact Inverse-chi^2 KAB Filter Moments
-  l=  4 (nu=  6.75, r=0.999): E[F]=-0.41963 (MC -0.41949), Var[F]=1.46571 (MC 1.42889), E[F^2 X]=0.42021 (MC 0.42027)
-  l= 10 (nu= 15.75, r=0.995): E[F]=-0.13973 (MC -0.13977), Var[F]=0.22110 (MC 0.21827), E[F^2 X]=0.14403 (MC 0.14376)
-  l= 50 (nu= 75.75, r=0.980): E[F]=-0.00658 (MC -0.00662), Var[F]=0.02824 (MC 0.02830), E[F^2 X]=0.02644 (MC 0.02647)
-  l=200 (nu=300.75, r=0.850): E[F]=+0.14431 (MC +0.14429), Var[F]=0.00493 (MC 0.00496), E[F^2 X]=0.02734 (MC 0.02736)
-  Planck KAB (ens)          : sigma_map(l<=300)= 19.94 uK, sigma_25'= 19.54 uK, frac(l=4..30)= 82.1%
-  Planck KAB (real P18)     : sigma_map(l<=300)= 17.12 uK, sigma_25'= 16.32 uK, frac(l=4..30)= 58.3%
-  WMAP9 W1 KAB (ens)        : sigma_map(l<=300)= 20.42 uK, sigma_25'= 19.66 uK, frac(l=4..30)= 80.9%
-  WMAP9 W1 KAB (real P18)   : sigma_map(l<=300)= 17.16 uK, sigma_25'= 16.07 uK, frac(l=4..30)= 59.5%
-  WMAP9 W1 Opt-Wiener       : sigma_map(l<=300)=  5.96 uK, sigma_25'=  3.93 uK, frac(l=4..30)=  0.1%
+[MODULE 1] Theorem 1 (Frozen KAB Moments), Theorem 1b (Nonlinear Back-Reaction), & Exact l_0
+  -- 1a. Frozen-filter inverse-chi^2 moments (200,000 draws, f_sky=0.75) --
+    l=  4 (nu=  6.75, r=0.999): E[F]=-0.41963 (MC -0.41949), Var[F]=1.46571 (MC 1.42889), E[F^2 X]=0.42021 (MC 0.42027)
+    l= 10 (nu= 15.75, r=0.995): E[F]=-0.13973 (MC -0.13977), Var[F]=0.22110 (MC 0.21827), E[F^2 X]=0.14403 (MC 0.14376)
+    l= 50 (nu= 75.75, r=0.980): E[F]=-0.00658 (MC -0.00662), Var[F]=0.02824 (MC 0.02830), E[F^2 X]=0.02644 (MC 0.02647)
+    l=200 (nu=300.75, r=0.850): E[F]=+0.14431 (MC +0.14429), Var[F]=0.00493 (MC 0.00496), E[F^2 X]=0.02734 (MC 0.02736)
+  -- 1b. Theorem 1b (Stein / James-Stein Exact Nonlinear Back-Reaction Identity, 200,000 draws) --
+    nu=  9, r=0.999, cos=1.0: E[w^T DPhi[s]]=+0.00100 (MC -0.00060), Var=0.56510 (MC 0.56959)
+    nu=  9, r=0.999, cos=0.5: E[w^T DPhi[s]]=+0.00050 (MC +0.00216), Var=0.21127 (MC 0.21295)
+    nu= 21, r=0.995, cos=1.0: E[w^T DPhi[s]]=+0.00500 (MC +0.00476), Var=0.13780 (MC 0.13921)
+    nu=101, r=0.980, cos=0.7: E[w^T DPhi[s]]=+0.01400 (MC +0.01399), Var=0.01028 (MC 0.01034)
+  -- 1c. Exact zero-crossing multipoles l_0 (E[F_l]>0) vs noise-CMB crossover l_eq (r_l<=0.5) --
+    WMAP5_W1     : E[F_l]<0 on [4,  51], E[F_l]>0 for all l>= 52 (2/(nu_l0-2)=0.02606) | noise=CMB (r_l=0.5) at l_eq= 326
+    WMAP9_W1     : E[F_l]<0 on [4,  66], E[F_l]>0 for all l>= 67 (2/(nu_l0-2)=0.02015) | noise=CMB (r_l=0.5) at l_eq= 356
+    Pl_PR1_44    : E[F_l]<0 on [4, 136], E[F_l]>0 for all l>=137 (2/(nu_l0-2)=0.00979) | noise=CMB (r_l=0.5) at l_eq= 399
+    Pl_PR1_70    : E[F_l]<0 on [4, 182], E[F_l]>0 for all l>=183 (2/(nu_l0-2)=0.00732) | noise=CMB (r_l=0.5) at l_eq= 691
+    Pl_PR1_100   : E[F_l]<0 on [4, 304], E[F_l]>0 for all l>=305 (2/(nu_l0-2)=0.00438) | noise=CMB (r_l=0.5) at l_eq=1123
+    Pl_PR1_143   : E[F_l]<0 on [4, 402], E[F_l]>0 for all l>=403 (2/(nu_l0-2)=0.00332) | noise=CMB (r_l=0.5) at l_eq=1554
+    Pl_PR1_217   : E[F_l]<0 on [4, 356], E[F_l]>0 for all l>=357 (2/(nu_l0-2)=0.00374) | noise=CMB (r_l=0.5) at l_eq=1591
+    Pl_PR1_353   : E[F_l]<0 on [4, 225], E[F_l]>0 for all l>=226 (2/(nu_l0-2)=0.00592) | noise=CMB (r_l=0.5) at l_eq=1103
+    Pl_PR1_SMICA : E[F_l]<0 on [4, 564], E[F_l]>0 for all l>=565 (2/(nu_l0-2)=0.00236) | noise=CMB (r_l=0.5) at l_eq=1914
+  -- 1d. Filtered-map & 25' aperture RMS and low-l concentration --
+    Planck KAB (ens)          : sigma_map(l<=300)= 19.94 uK, sigma_25'= 19.54 uK, frac(l=4..30)= 82.1%
+    Planck KAB (real P18)     : sigma_map(l<=300)= 17.12 uK, sigma_25'= 16.32 uK, frac(l=4..30)= 58.3%
+    WMAP9 W1 KAB (ens)        : sigma_map(l<=300)= 20.42 uK, sigma_25'= 19.66 uK, frac(l=4..30)= 80.9%
+    WMAP9 W1 KAB (real P18)   : sigma_map(l<=300)= 17.16 uK, sigma_25'= 16.07 uK, frac(l=4..30)= 59.5%
+    WMAP9 W1 Opt-Wiener       : sigma_map(l<=300)=  5.96 uK, sigma_25'=  3.93 uK, frac(l=4..30)=  0.1%
 
 [MODULE 2] Theorem 2: Exact Harmonic Covariance with Step-5 Masked Dipole Removal
   Sample                            N |         Diag(ens) |        NoSt5(ens) |        Step5(ens) | Rat(ens) | Rat(real) | Rat(Wien)
@@ -44,69 +61,97 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
   RASS T1 (Lx>=0.5, |b|>=20)    : Th=(1.95,2.56,1.24) RMS=3.45 | MC2=(1.93,2.54,1.23) RMS=3.42 P(>=4)=24.9% | Zrot RMS_Fub=3.38 P(>=4)=23.8%
   Random N=797  |b|>=20         : Th=(1.42,1.36,0.95) RMS=2.18 | MC2=(1.45,1.37,0.94) RMS=2.21 P(>=4)= 2.5% | Zrot RMS_Fub=2.20 P(>=4)= 2.5%
 
-[MODULE 4] Exact KAB Aperture Optical-Depth Transfer & Multi-Frequency Paradox
-  Spherical Legendre vs Hankel J_0((l+0.5)theta) max rel err (l=4..1000): 7.56e-06
-  KAEEK peak bin proxy (RASS Lx>=2e44, z<=0.16, N=110, med theta_500=7.83'):
-  -- Profile: gnfw_iso --
-    WMAP5_W1     : unf5'=0.738, RF5'=  1.52, ens25'=+0.0331+-0.0009, realP18=+0.0325, realW9=+0.0327, V_req(8uK)=   24,597 km/s
-    WMAP9_W1     : unf5'=0.738, RF5'=  1.67, ens25'=+0.0194+-0.0009, realP18=+0.0187, realW9=+0.0191, V_req(8uK)=   42,764 km/s
-    Pl_PR1_44    : unf5'=0.364, RF5'=  3.88, ens25'=+0.0096+-0.0010, realP18=+0.0087, realW9=+0.0099, V_req(8uK)=   92,441 km/s
-    Pl_PR1_70    : unf5'=0.920, RF5'=  3.37, ens25'=-0.0060+-0.0011, realP18=-0.0071, realW9=-0.0061, V_req(8uK)=  112,264 km/s
-    Pl_PR1_100   : unf5'=1.226, RF5'=  6.51, ens25'=-0.0006+-0.0012, realP18=-0.0017, realW9=-0.0099, V_req(8uK)=  482,676 km/s
-    Pl_PR1_143   : unf5'=1.480, RF5'= 15.53, ens25'=-0.0031+-0.0012, realP18=-0.0042, realW9=-0.0022, V_req(8uK)=  192,641 km/s
-    Pl_PR1_217   : unf5'=1.733, RF5'= 11.09, ens25'=-0.0032+-0.0012, realP18=-0.0043, realW9=-0.0034, V_req(8uK)=  187,461 km/s
-    Pl_PR1_353   : unf5'=1.754, RF5'=  3.43, ens25'=-0.0014+-0.0012, realP18=-0.0025, realW9=-0.0160, V_req(8uK)=  316,870 km/s
-    Pl_PR1_SMICA : unf5'=1.735, RF5'= 31.49, ens25'=-0.0026+-0.0012, realP18=-0.0037, realW9=+0.0013, V_req(8uK)=  216,284 km/s
-    Pl_PR1_143x2 : unf5'=1.480, RF5'=  7.23, ens25'=-0.0020+-0.0012, realP18=-0.0031, realW9=-0.0012, V_req(8uK)=  257,437 km/s
-  -- Profile: gnfw_noniso_k05 --
-    WMAP5_W1     : unf5'=0.839, RF5'=  1.71, ens25'=+0.0454+-0.0014, realP18=+0.0445, realW9=+0.0454, V_req(8uK)=   17,997 km/s
-    WMAP9_W1     : unf5'=0.839, RF5'=  1.91, ens25'=+0.0275+-0.0015, realP18=+0.0263, realW9=+0.0273, V_req(8uK)=   30,469 km/s
-    Pl_PR1_44    : unf5'=0.476, RF5'=  4.84, ens25'=+0.0113+-0.0015, realP18=+0.0098, realW9=+0.0117, V_req(8uK)=   81,902 km/s
-    Pl_PR1_70    : unf5'=1.037, RF5'=  4.06, ens25'=-0.0055+-0.0017, realP18=-0.0073, realW9=-0.0054, V_req(8uK)=  109,584 km/s
-    Pl_PR1_100   : unf5'=1.323, RF5'=  8.04, ens25'=-0.0019+-0.0018, realP18=-0.0037, realW9=-0.0098, V_req(8uK)=  213,545 km/s
-    Pl_PR1_143   : unf5'=1.555, RF5'= 19.61, ens25'=-0.0042+-0.0018, realP18=-0.0061, realW9=-0.0032, V_req(8uK)=  132,070 km/s
-    Pl_PR1_217   : unf5'=1.783, RF5'= 13.47, ens25'=-0.0043+-0.0018, realP18=-0.0061, realW9=-0.0042, V_req(8uK)=  130,813 km/s
-    Pl_PR1_353   : unf5'=1.801, RF5'=  3.99, ens25'=-0.0020+-0.0018, realP18=-0.0038, realW9=-0.0147, V_req(8uK)=  208,204 km/s
-    Pl_PR1_SMICA : unf5'=1.784, RF5'= 40.43, ens25'=-0.0039+-0.0018, realP18=-0.0057, realW9=-0.0001, V_req(8uK)=  140,151 km/s
-    Pl_PR1_143x2 : unf5'=1.555, RF5'=  8.81, ens25'=-0.0032+-0.0018, realP18=-0.0050, realW9=-0.0022, V_req(8uK)=  159,156 km/s
-  -- Profile: gnfw_noniso_k11 --
-    WMAP5_W1     : unf5'=0.800, RF5'=  1.65, ens25'=+0.0415+-0.0012, realP18=+0.0407, realW9=+0.0414, V_req(8uK)=   19,658 km/s
-    WMAP9_W1     : unf5'=0.800, RF5'=  1.83, ens25'=+0.0250+-0.0013, realP18=+0.0240, realW9=+0.0248, V_req(8uK)=   33,396 km/s
-    Pl_PR1_143   : unf5'=1.512, RF5'= 18.75, ens25'=-0.0037+-0.0016, realP18=-0.0053, realW9=-0.0028, V_req(8uK)=  150,574 km/s
-    Pl_PR1_SMICA : unf5'=1.742, RF5'= 38.55, ens25'=-0.0034+-0.0016, realP18=-0.0050, realW9=+0.0004, V_req(8uK)=  161,320 km/s
-  -- Profile: beta23_rc015 --
-    WMAP5_W1     : unf5'=0.976, RF5'=  1.97, ens25'=+0.0591+-0.0023, realP18=+0.0574, realW9=+0.0593, V_req(8uK)=   13,936 km/s
-    WMAP9_W1     : unf5'=0.976, RF5'=  2.23, ens25'=+0.0359+-0.0024, realP18=+0.0339, realW9=+0.0360, V_req(8uK)=   23,601 km/s
-    Pl_PR1_44    : unf5'=0.621, RF5'=  6.26, ens25'=+0.0125+-0.0024, realP18=+0.0100, realW9=+0.0130, V_req(8uK)=   80,159 km/s
-    Pl_PR1_70    : unf5'=1.191, RF5'=  4.94, ens25'=-0.0054+-0.0026, realP18=-0.0083, realW9=-0.0053, V_req(8uK)=   96,070 km/s
-    Pl_PR1_100   : unf5'=1.466, RF5'=  9.83, ens25'=-0.0038+-0.0027, realP18=-0.0067, realW9=-0.0109, V_req(8uK)=  118,895 km/s
-    Pl_PR1_143   : unf5'=1.685, RF5'= 24.42, ens25'=-0.0061+-0.0027, realP18=-0.0091, realW9=-0.0050, V_req(8uK)=   88,110 km/s
-    Pl_PR1_217   : unf5'=1.900, RF5'= 16.09, ens25'=-0.0061+-0.0027, realP18=-0.0091, realW9=-0.0058, V_req(8uK)=   87,963 km/s
-    Pl_PR1_353   : unf5'=1.917, RF5'=  4.60, ens25'=-0.0032+-0.0027, realP18=-0.0061, realW9=-0.0146, V_req(8uK)=  131,701 km/s
-    Pl_PR1_SMICA : unf5'=1.901, RF5'= 52.04, ens25'=-0.0058+-0.0027, realP18=-0.0088, realW9=-0.0021, V_req(8uK)=   91,023 km/s
-    Pl_PR1_143x2 : unf5'=1.685, RF5'= 10.58, ens25'=-0.0050+-0.0027, realP18=-0.0080, realW9=-0.0038, V_req(8uK)=  100,108 km/s
-  -- Profile: beta23_rc025 --
-    WMAP5_W1     : unf5'=1.010, RF5'=  2.09, ens25'=+0.0650+-0.0026, realP18=+0.0631, realW9=+0.0654, V_req(8uK)=   12,670 km/s
-    WMAP9_W1     : unf5'=1.010, RF5'=  2.40, ens25'=+0.0398+-0.0026, realP18=+0.0375, realW9=+0.0401, V_req(8uK)=   21,307 km/s
-    Pl_PR1_143   : unf5'=1.670, RF5'= 32.99, ens25'=-0.0066+-0.0031, realP18=-0.0099, realW9=-0.0053, V_req(8uK)=   80,493 km/s
-    Pl_PR1_SMICA : unf5'=1.854, RF5'= 77.26, ens25'=-0.0064+-0.0031, realP18=-0.0098, realW9=-0.0029, V_req(8uK)=   81,704 km/s
-  -- Profile: beta23_rc015_x10 --
-    WMAP5_W1     : unf5'=1.030, RF5'=  2.10, ens25'=+0.0551+-0.0032, realP18=+0.0524, realW9=+0.0553, V_req(8uK)=   15,255 km/s
-    WMAP9_W1     : unf5'=1.030, RF5'=  2.38, ens25'=+0.0321+-0.0033, realP18=+0.0291, realW9=+0.0322, V_req(8uK)=   27,506 km/s
-    Pl_PR1_143   : unf5'=1.737, RF5'= 26.41, ens25'=-0.0082+-0.0036, realP18=-0.0123, realW9=-0.0071, V_req(8uK)=   65,075 km/s
-    Pl_PR1_SMICA : unf5'=1.952, RF5'= 58.65, ens25'=-0.0079+-0.0036, realP18=-0.0120, realW9=-0.0043, V_req(8uK)=   66,638 km/s
-  -- Profile: poly_nfw --
-    WMAP5_W1     : unf5'=1.096, RF5'=  2.26, ens25'=+0.0744+-0.0031, realP18=+0.0721, realW9=+0.0750, V_req(8uK)=   11,101 km/s
-    WMAP9_W1     : unf5'=1.096, RF5'=  2.62, ens25'=+0.0458+-0.0032, realP18=+0.0430, realW9=+0.0462, V_req(8uK)=   18,609 km/s
-    Pl_PR1_44    : unf5'=0.767, RF5'=  7.56, ens25'=+0.0143+-0.0032, realP18=+0.0109, realW9=+0.0148, V_req(8uK)=   73,673 km/s
-    Pl_PR1_70    : unf5'=1.328, RF5'=  6.33, ens25'=-0.0049+-0.0035, realP18=-0.0088, realW9=-0.0045, V_req(8uK)=   91,179 km/s
-    Pl_PR1_100   : unf5'=1.566, RF5'= 14.29, ens25'=-0.0057+-0.0036, realP18=-0.0097, realW9=-0.0107, V_req(8uK)=   82,160 km/s
-    Pl_PR1_143   : unf5'=1.746, RF5'= 41.89, ens25'=-0.0077+-0.0036, realP18=-0.0117, realW9=-0.0063, V_req(8uK)=   68,252 km/s
-    Pl_PR1_217   : unf5'=1.914, RF5'= 25.06, ens25'=-0.0076+-0.0036, realP18=-0.0117, realW9=-0.0069, V_req(8uK)=   68,639 km/s
-    Pl_PR1_353   : unf5'=1.928, RF5'=  6.15, ens25'=-0.0040+-0.0036, realP18=-0.0080, realW9=-0.0125, V_req(8uK)=  100,103 km/s
-    Pl_PR1_SMICA : unf5'=1.915, RF5'=108.34, ens25'=-0.0076+-0.0036, realP18=-0.0116, realW9=-0.0041, V_req(8uK)=   68,809 km/s
-    Pl_PR1_143x2 : unf5'=1.746, RF5'= 15.71, ens25'=-0.0067+-0.0036, realP18=-0.0107, realW9=-0.0052, V_req(8uK)=   74,943 km/s
-  -- Aperture scan 2' .. 40' (gnfw_noniso_k05, realized P18) --
+[MODULE 4] Exact KAB Aperture Optical-Depth Transfer (Frozen vs Nonlinear, Multipole Regimes)
+  4a. Spherical Legendre vs Hankel J_0((l+0.5)theta) max rel err (l=4..1000): 7.56e-06
+  -- 4b. Multipole-Regime Decomposition of C_{1,100}(25') (gnfw_noniso_k05, W_l zeros at 526, 964) --
+    WMAP5_W1      (l0= 52): Lin E[F]=+0.04542 ([4..51]=-0.00065, [52..526]=+0.06389, [527..965]=-0.02146, [966..]=+0.00365) | NL/W=+0.04836 (main=+0.06618, sl1=-0.02146, hi=+0.00365)
+    WMAP9_W1      (l0= 67): Lin E[F]=+0.02747 ([4..66]=-0.00083, [67..526]=+0.04537, [527..965]=-0.02070, [966..]=+0.00364) | NL/W=+0.03052 (main=+0.04759, sl1=-0.02071, hi=+0.00364)
+    Pl_PR1_44     (l0=137): Lin E[F]=+0.01135 ([4..136]=-0.00152, [137..526]=+0.01612, [527..965]=-0.00326, [966..]=+0.00001) | NL/W=+0.01446 (main=+0.01771, sl1=-0.00326, hi=+0.00001)
+    Pl_PR1_70     (l0=183): Lin E[F]=-0.00547 ([4..182]=-0.00192, [183..526]=+0.00764, [527..965]=-0.01478, [966..]=+0.00359) | NL/W=-0.00196 (main=+0.00926, sl1=-0.01481, hi=+0.00359)
+    Pl_PR1_100    (l0=305): Lin E[F]=-0.00190 ([4..304]=-0.00298, [305..526]=+0.00076, [527..965]=-0.00332, [966..]=+0.00363) | NL/W=+0.00167 (main=+0.00143, sl1=-0.00339, hi=+0.00364)
+    Pl_PR1_143    (l0=403): Lin E[F]=-0.00422 ([4..402]=-0.00343, [403..526]=+0.00002, [527..965]=-0.00050, [966..]=-0.00031) | NL/W=-0.00062 (main=+0.00026, sl1=-0.00059, hi=-0.00029)
+    Pl_PR1_217    (l0=357): Lin E[F]=-0.00429 ([4..356]=-0.00330, [357..526]=+0.00014, [527..965]=-0.00100, [966..]=-0.00013) | NL/W=-0.00067 (main=+0.00054, sl1=-0.00110, hi=-0.00011)
+    Pl_PR1_353    (l0=226): Lin E[F]=-0.00203 ([4..225]=-0.00230, [226..526]=+0.00379, [527..965]=-0.00899, [966..]=+0.00548) | NL/W=+0.00158 (main=+0.00517, sl1=-0.00908, hi=+0.00549)
+    Pl_PR1_SMICA  (l0=565): Lin E[F]=-0.00388 ([4..526]=-0.00357, [empty]=+0.00000, [527..965]=-0.00018, [966..]=-0.00014) | NL/W=-0.00026 (main=+0.00014, sl1=-0.00028, hi=-0.00012)
+  -- 4c. KAEEK peak bin proxy (RASS Lx>=2e44, z<=0.16, N=110, med theta_500=7.83') --
+    Profile: gnfw_iso
+      WMAP5_W1     : unf5'=0.738, RF5'=  1.52, lin_ens=+0.0331+-0.0009, realP18=+0.0325, NL/W=+0.03487, V_req(real)=   24,597 km/s
+      WMAP9_W1     : unf5'=0.738, RF5'=  1.67, lin_ens=+0.0194+-0.0009, realP18=+0.0187, NL/W=+0.02130, V_req(real)=   42,764 km/s
+      Pl_PR1_44    : unf5'=0.364, RF5'=  3.88, lin_ens=+0.0096+-0.0010, realP18=+0.0087, NL/W=+0.01154, V_req(real)=   92,441 km/s
+      Pl_PR1_70    : unf5'=0.920, RF5'=  3.37, lin_ens=-0.0060+-0.0011, realP18=-0.0071, NL/W=-0.00377, V_req(real)=  112,264 km/s
+      Pl_PR1_100   : unf5'=1.226, RF5'=  6.51, lin_ens=-0.0006+-0.0012, realP18=-0.0017, NL/W=+0.00171, V_req(real)=  482,676 km/s
+      Pl_PR1_143   : unf5'=1.480, RF5'= 15.53, lin_ens=-0.0031+-0.0012, realP18=-0.0042, NL/W=-0.00079, V_req(real)=  192,641 km/s
+      Pl_PR1_217   : unf5'=1.733, RF5'= 11.09, lin_ens=-0.0032+-0.0012, realP18=-0.0043, NL/W=-0.00090, V_req(real)=  187,461 km/s
+      Pl_PR1_353   : unf5'=1.754, RF5'=  3.43, lin_ens=-0.0014+-0.0012, realP18=-0.0025, NL/W=+0.00084, V_req(real)=  316,870 km/s
+      Pl_PR1_SMICA : unf5'=1.735, RF5'= 31.49, lin_ens=-0.0026+-0.0012, realP18=-0.0037, NL/W=-0.00034, V_req(real)=  216,284 km/s
+      Pl_PR1_143x2 : unf5'=1.480, RF5'=  7.23, lin_ens=-0.0020+-0.0012, realP18=-0.0031, NL/W=+0.00025, V_req(real)=  257,437 km/s
+    Profile: gnfw_noniso_k05
+      WMAP5_W1     : unf5'=0.839, RF5'=  1.71, lin_ens=+0.0454+-0.0014, realP18=+0.0445, NL/W=+0.04836, V_req(real)=   17,997 km/s
+      WMAP9_W1     : unf5'=0.839, RF5'=  1.91, lin_ens=+0.0275+-0.0015, realP18=+0.0263, NL/W=+0.03052, V_req(real)=   30,469 km/s
+      Pl_PR1_44    : unf5'=0.476, RF5'=  4.84, lin_ens=+0.0113+-0.0015, realP18=+0.0098, NL/W=+0.01446, V_req(real)=   81,902 km/s
+      Pl_PR1_70    : unf5'=1.037, RF5'=  4.06, lin_ens=-0.0055+-0.0017, realP18=-0.0073, NL/W=-0.00196, V_req(real)=  109,584 km/s
+      Pl_PR1_100   : unf5'=1.323, RF5'=  8.04, lin_ens=-0.0019+-0.0018, realP18=-0.0037, NL/W=+0.00167, V_req(real)=  213,545 km/s
+      Pl_PR1_143   : unf5'=1.555, RF5'= 19.61, lin_ens=-0.0042+-0.0018, realP18=-0.0061, NL/W=-0.00062, V_req(real)=  132,070 km/s
+      Pl_PR1_217   : unf5'=1.783, RF5'= 13.47, lin_ens=-0.0043+-0.0018, realP18=-0.0061, NL/W=-0.00067, V_req(real)=  130,813 km/s
+      Pl_PR1_353   : unf5'=1.801, RF5'=  3.99, lin_ens=-0.0020+-0.0018, realP18=-0.0038, NL/W=+0.00158, V_req(real)=  208,204 km/s
+      Pl_PR1_SMICA : unf5'=1.784, RF5'= 40.43, lin_ens=-0.0039+-0.0018, realP18=-0.0057, NL/W=-0.00026, V_req(real)=  140,151 km/s
+      Pl_PR1_143x2 : unf5'=1.555, RF5'=  8.81, lin_ens=-0.0032+-0.0018, realP18=-0.0050, NL/W=+0.00040, V_req(real)=  159,156 km/s
+    Profile: gnfw_noniso_k11
+      WMAP5_W1     : unf5'=0.800, RF5'=  1.65, lin_ens=+0.0415+-0.0012, realP18=+0.0407, NL/W=+0.04402, V_req(real)=   19,658 km/s
+      WMAP9_W1     : unf5'=0.800, RF5'=  1.83, lin_ens=+0.0250+-0.0013, realP18=+0.0240, NL/W=+0.02760, V_req(real)=   33,396 km/s
+      Pl_PR1_100   : unf5'=1.279, RF5'=  7.67, lin_ens=-0.0015+-0.0016, realP18=-0.0030, NL/W=+0.00163, V_req(real)=  262,708 km/s
+      Pl_PR1_143   : unf5'=1.512, RF5'= 18.75, lin_ens=-0.0037+-0.0016, realP18=-0.0053, NL/W=-0.00063, V_req(real)=  150,574 km/s
+      Pl_PR1_SMICA : unf5'=1.742, RF5'= 38.55, lin_ens=-0.0034+-0.0016, realP18=-0.0050, NL/W=-0.00027, V_req(real)=  161,320 km/s
+    Profile: beta23_rc015
+      WMAP5_W1     : unf5'=0.976, RF5'=  1.97, lin_ens=+0.0591+-0.0023, realP18=+0.0574, NL/W=+0.06375, V_req(real)=   13,936 km/s
+      WMAP9_W1     : unf5'=0.976, RF5'=  2.23, lin_ens=+0.0359+-0.0024, realP18=+0.0339, NL/W=+0.04076, V_req(real)=   23,601 km/s
+      Pl_PR1_44    : unf5'=0.621, RF5'=  6.26, lin_ens=+0.0125+-0.0024, realP18=+0.0100, NL/W=+0.01746, V_req(real)=   80,159 km/s
+      Pl_PR1_70    : unf5'=1.191, RF5'=  4.94, lin_ens=-0.0054+-0.0026, realP18=-0.0083, NL/W=+0.00002, V_req(real)=   96,070 km/s
+      Pl_PR1_100   : unf5'=1.466, RF5'=  9.83, lin_ens=-0.0038+-0.0027, realP18=-0.0067, NL/W=+0.00178, V_req(real)=  118,895 km/s
+      Pl_PR1_143   : unf5'=1.685, RF5'= 24.42, lin_ens=-0.0061+-0.0027, realP18=-0.0091, NL/W=-0.00053, V_req(real)=   88,110 km/s
+      Pl_PR1_217   : unf5'=1.900, RF5'= 16.09, lin_ens=-0.0061+-0.0027, realP18=-0.0091, NL/W=-0.00053, V_req(real)=   87,963 km/s
+      Pl_PR1_353   : unf5'=1.917, RF5'=  4.60, lin_ens=-0.0032+-0.0027, realP18=-0.0061, NL/W=+0.00243, V_req(real)=  131,701 km/s
+      Pl_PR1_SMICA : unf5'=1.901, RF5'= 52.04, lin_ens=-0.0058+-0.0027, realP18=-0.0088, NL/W=-0.00023, V_req(real)=   91,023 km/s
+      Pl_PR1_143x2 : unf5'=1.685, RF5'= 10.58, lin_ens=-0.0050+-0.0027, realP18=-0.0080, NL/W=+0.00054, V_req(real)=  100,108 km/s
+    Profile: beta23_rc025
+      WMAP5_W1     : unf5'=1.010, RF5'=  2.09, lin_ens=+0.0650+-0.0026, realP18=+0.0631, NL/W=+0.07029, V_req(real)=   12,670 km/s
+      WMAP9_W1     : unf5'=1.010, RF5'=  2.40, lin_ens=+0.0398+-0.0026, realP18=+0.0375, NL/W=+0.04528, V_req(real)=   21,307 km/s
+      Pl_PR1_100   : unf5'=1.479, RF5'= 12.00, lin_ens=-0.0046+-0.0030, realP18=-0.0079, NL/W=+0.00166, V_req(real)=  101,170 km/s
+      Pl_PR1_143   : unf5'=1.670, RF5'= 32.99, lin_ens=-0.0066+-0.0031, realP18=-0.0099, NL/W=-0.00032, V_req(real)=   80,493 km/s
+      Pl_PR1_SMICA : unf5'=1.854, RF5'= 77.26, lin_ens=-0.0064+-0.0031, realP18=-0.0098, NL/W=-0.00015, V_req(real)=   81,704 km/s
+    Profile: beta23_rc015_x10
+      WMAP5_W1     : unf5'=1.030, RF5'=  2.10, lin_ens=+0.0551+-0.0032, realP18=+0.0524, NL/W=+0.06181, V_req(real)=   15,255 km/s
+      WMAP9_W1     : unf5'=1.030, RF5'=  2.38, lin_ens=+0.0321+-0.0033, realP18=+0.0291, NL/W=+0.03905, V_req(real)=   27,506 km/s
+      Pl_PR1_100   : unf5'=1.518, RF5'= 10.41, lin_ens=-0.0059+-0.0036, realP18=-0.0100, NL/W=+0.00174, V_req(real)=   80,089 km/s
+      Pl_PR1_143   : unf5'=1.737, RF5'= 26.41, lin_ens=-0.0082+-0.0036, realP18=-0.0123, NL/W=-0.00052, V_req(real)=   65,075 km/s
+      Pl_PR1_SMICA : unf5'=1.952, RF5'= 58.65, lin_ens=-0.0079+-0.0036, realP18=-0.0120, NL/W=-0.00021, V_req(real)=   66,638 km/s
+    Profile: poly_nfw
+      WMAP5_W1     : unf5'=1.096, RF5'=  2.26, lin_ens=+0.0744+-0.0031, realP18=+0.0721, NL/W=+0.08066, V_req(real)=   11,101 km/s
+      WMAP9_W1     : unf5'=1.096, RF5'=  2.62, lin_ens=+0.0458+-0.0032, realP18=+0.0430, NL/W=+0.05226, V_req(real)=   18,609 km/s
+      Pl_PR1_44    : unf5'=0.767, RF5'=  7.56, lin_ens=+0.0143+-0.0032, realP18=+0.0109, NL/W=+0.02093, V_req(real)=   73,673 km/s
+      Pl_PR1_70    : unf5'=1.328, RF5'=  6.33, lin_ens=-0.0049+-0.0035, realP18=-0.0088, NL/W=+0.00240, V_req(real)=   91,179 km/s
+      Pl_PR1_100   : unf5'=1.566, RF5'= 14.29, lin_ens=-0.0057+-0.0036, realP18=-0.0097, NL/W=+0.00168, V_req(real)=   82,160 km/s
+      Pl_PR1_143   : unf5'=1.746, RF5'= 41.89, lin_ens=-0.0077+-0.0036, realP18=-0.0117, NL/W=-0.00024, V_req(real)=   68,252 km/s
+      Pl_PR1_217   : unf5'=1.914, RF5'= 25.06, lin_ens=-0.0076+-0.0036, realP18=-0.0117, NL/W=-0.00015, V_req(real)=   68,639 km/s
+      Pl_PR1_353   : unf5'=1.928, RF5'=  6.15, lin_ens=-0.0040+-0.0036, realP18=-0.0080, NL/W=+0.00343, V_req(real)=  100,103 km/s
+      Pl_PR1_SMICA : unf5'=1.915, RF5'=108.34, lin_ens=-0.0076+-0.0036, realP18=-0.0116, NL/W=-0.00011, V_req(real)=   68,809 km/s
+      Pl_PR1_143x2 : unf5'=1.746, RF5'= 15.71, lin_ens=-0.0067+-0.0036, realP18=-0.0107, NL/W=+0.00079, V_req(real)=   74,943 km/s
+  -- 4d. 2,000-Sky Exact Nonlinear vs Frozen-Linear Harmonic MC (l<=2000, gnfw_noniso_k05, 25') --
+    WMAP9_W1     : LIN=+0.02751+-0.00145 (Th=+0.02747, P<0=  0.0%) | NL=+0.03055+-0.00144 (Th=+0.03052, P<0=  0.0%)
+    Pl_PR1_70    : LIN=-0.00543+-0.00167 (Th=-0.00547, P<0=100.0%) | NL=-0.00192+-0.00167 (Th=-0.00196, P<0= 87.8%)
+    Pl_PR1_100   : LIN=-0.00186+-0.00172 (Th=-0.00190, P<0= 86.1%) | NL=+0.00171+-0.00171 (Th=+0.00167, P<0= 16.8%)
+    Pl_PR1_143   : LIN=-0.00418+-0.00174 (Th=-0.00422, P<0= 99.4%) | NL=-0.00059+-0.00173 (Th=-0.00062, P<0= 62.5%)
+    Pl_PR1_217   : LIN=-0.00425+-0.00175 (Th=-0.00429, P<0= 99.4%) | NL=-0.00064+-0.00174 (Th=-0.00067, P<0= 63.4%)
+    Pl_PR1_353   : LIN=-0.00199+-0.00174 (Th=-0.00203, P<0= 87.5%) | NL=+0.00161+-0.00173 (Th=+0.00158, P<0= 18.3%)
+    Pl_PR1_SMICA : LIN=-0.00384+-0.00175 (Th=-0.00388, P<0= 98.8%) | NL=-0.00023+-0.00174 (Th=-0.00026, P<0= 54.1%)
+  -- 4e. High-l Convergence Check (lmax=2000 vs 5000, gnfw_noniso_k05, 25') --
+    Pl_PR1_70    : LIN(l<=2000 -> 5000): -0.00547 -> -0.00545 | NL/W(l<=2000 -> 5000): -0.00196 -> -0.00194
+    Pl_PR1_100   : LIN(l<=2000 -> 5000): -0.00190 -> -0.00175 | NL/W(l<=2000 -> 5000): +0.00167 -> +0.00182
+    Pl_PR1_143   : LIN(l<=2000 -> 5000): -0.00422 -> -0.00377 | NL/W(l<=2000 -> 5000): -0.00062 -> -0.00017
+    Pl_PR1_217   : LIN(l<=2000 -> 5000): -0.00429 -> -0.00348 | NL/W(l<=2000 -> 5000): -0.00067 -> +0.00013
+    Pl_PR1_353   : LIN(l<=2000 -> 5000): -0.00203 -> -0.00100 | NL/W(l<=2000 -> 5000): +0.00158 -> +0.00260
+    Pl_PR1_SMICA : LIN(l<=2000 -> 5000): -0.00388 -> -0.00344 | NL/W(l<=2000 -> 5000): -0.00026 -> +0.00018
+  -- 4f. Aperture scan 2' .. 40' (gnfw_noniso_k05, realized P18) --
     ap= 2': W1_KAB=+0.5053 (tSZ=-24.86 uK) | P70=+0.3098 (tSZ=-18.07) | P100=+0.2466 | P143=+0.1544 | SMICA=+0.1003
     ap= 5': W1_KAB=+0.4397 (tSZ=-21.40 uK) | P70=+0.2552 (tSZ=-14.78) | P100=+0.1645 | P143=+0.0793 | SMICA=+0.0441
     ap=10': W1_KAB=+0.2762 (tSZ=-12.92 uK) | P70=+0.1259 (tSZ= -7.08) | P100=+0.0223 | P143=-0.0156 | SMICA=-0.0172
@@ -116,13 +161,15 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
     ap=30': W1_KAB=+0.0070 (tSZ= -0.14 uK) | P70=-0.0064 (tSZ= +0.28) | P100=-0.0046 | P143=-0.0045 | SMICA=-0.0046
     ap=35': W1_KAB=-0.0020 (tSZ= +0.18 uK) | P70=-0.0054 (tSZ= +0.20) | P100=-0.0053 | P143=-0.0051 | SMICA=-0.0051
     ap=40': W1_KAB=-0.0053 (tSZ= +0.26 uK) | P70=-0.0048 (tSZ= +0.17) | P100=-0.0046 | P143=-0.0042 | SMICA=-0.0041
-  -- Binning/Smoothing Sweep Dl = 1, 5, 10, 20, inf (gnfw_noniso_k05, 25') --
+  -- Binning/Smoothing Sweep Dl = 1, 5, 10, 20, inf (gnfw_noniso_k05, 25', ALL channels) --
     WMAP5_W1     : Dl=1:+0.04542, Dl=5:+0.04779, Dl=10:+0.04807, Dl=20:+0.04822, Dl=inf:+0.04836 (V_req=16,543 km/s)
     WMAP9_W1     : Dl=1:+0.02747, Dl=5:+0.02993, Dl=10:+0.03023, Dl=20:+0.03037, Dl=inf:+0.03052 (V_req=26,210 km/s)
+    Pl_PR1_44    : Dl=1:+0.01135, Dl=5:+0.01385, Dl=10:+0.01416, Dl=20:+0.01431, Dl=inf:+0.01446 (V_req=55,324 km/s)
     Pl_PR1_70    : Dl=1:-0.00547, Dl=5:-0.00264, Dl=10:-0.00230, Dl=20:-0.00213, Dl=inf:-0.00196 (V_req=409,172 km/s)
     Pl_PR1_100   : Dl=1:-0.00190, Dl=5:+0.00098, Dl=10:+0.00133, Dl=20:+0.00150, Dl=inf:+0.00167 (V_req=478,003 km/s)
     Pl_PR1_143   : Dl=1:-0.00422, Dl=5:-0.00132, Dl=10:-0.00097, Dl=20:-0.00080, Dl=inf:-0.00062 (V_req=1,290,157 km/s)
     Pl_PR1_217   : Dl=1:-0.00429, Dl=5:-0.00138, Dl=10:-0.00103, Dl=20:-0.00085, Dl=inf:-0.00067 (V_req=1,188,859 km/s)
+    Pl_PR1_353   : Dl=1:-0.00203, Dl=5:+0.00087, Dl=10:+0.00122, Dl=20:+0.00140, Dl=inf:+0.00158 (V_req=507,537 km/s)
     Pl_PR1_SMICA : Dl=1:-0.00388, Dl=5:-0.00097, Dl=10:-0.00062, Dl=20:-0.00044, Dl=inf:-0.00026 (V_req=3,021,848 km/s)
   -- Edge-case filters (Pl_PR1_143, 25'): F>=0 clamped -> +0.01317 (V_req=60,759 km/s); +10% excess sky -> +0.02483 (V_req=32,213 km/s)
   -- Full N x N cross-cluster ringing check (100 km/s along +Y, l<=700) --
@@ -130,7 +177,7 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
     Pl_PR1_70    : self-only d_y=-0.00184, full N x N d_y=-0.00184 (rel diff=0.11%)
     Pl_PR1_143   : self-only d_y=-0.00537, full N x N d_y=-0.00530 (rel diff=1.41%)
     Pl_PR1_SMICA : self-only d_y=-0.00542, full N x N d_y=-0.00534 (rel diff=1.44%)
-  -- Planck XIII Table 1 FWHM sensitivity (100-353 GHz, 25'): max |dC1,100| = 0.00005 uK/(100 km/s) (all strictly < 0)
+  -- Planck XIII Table 1 FWHM sensitivity (100-353 GHz, 25'): max |dC1,100| = 0.00005 uK/(100 km/s)
   -- Cross-channel primary-CMB residual correlation at 25' (realized P18) --
     RMS (uK): WMAP_Q1=20.35, WMAP_V1=18.51, WMAP_W1=17.68, Pl_70GHz=16.32, Pl_100GHz=16.30, Pl_143GHz=16.33, Pl_217GHz=16.35, Pl_SMICA=16.35
     Pl_70..SMICA min pairwise r = 0.9911, Pl_100..SMICA min r = 0.9993
@@ -139,16 +186,54 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
 [MODULE 5] End-to-End Cut-Sky 6-Step Map SHT Pipeline Verification
   ExactSHT(lmax=320) round-trip max abs error: 3.180e-11
   Cut-sky 6-step (WMAP9_W1  , l<=320, 20 skies): RMS_out=19.17+-4.69 uK
-    1000 km/s kSZ(25'): map_lin=+0.1863+-0.0155 uK | map_full(tot-cmb)=+0.2086+-0.0155 uK | 1D_Fl=+0.1926+-0.0155 uK (Th1=+0.1811 uK)
+    1000 km/s kSZ(25'): map_lin=+0.1863+-0.0155 uK (1D_Fl=+0.1926, Th1=+0.1811) | map_NL(tot-cmb)=+0.2086+-0.0155 uK (Th1b=+0.2113, shift=+0.0224)
   Cut-sky 6-step (Pl_PR1_143, l<=320, 20 skies): RMS_out=16.78+-5.10 uK
-    1000 km/s kSZ(25'): map_lin=-0.0214+-0.0166 uK | map_full(tot-cmb)=+0.0047+-0.0158 uK | 1D_Fl=-0.0219+-0.0167 uK (Th1=-0.0339 uK)
+    1000 km/s kSZ(25'): map_lin=-0.0214+-0.0166 uK (1D_Fl=-0.0219, Th1=-0.0339) | map_NL(tot-cmb)=+0.0047+-0.0158 uK (Th1b=+0.0008, shift=+0.0261)
+  Cut-sky 6-step (Pl_PR1_100, l<=320, 20 skies): RMS_out=16.22+-3.63 uK
+    1000 km/s kSZ(25'): map_lin=-0.0150+-0.0161 uK (1D_Fl=-0.0146, Th1=-0.0301) | map_NL(tot-cmb)=+0.0111+-0.0162 uK (Th1b=+0.0043, shift=+0.0261)
   Cut-sky 6-step Map MC (l<=120, 60 skies): MCXC RMS=3.21 (Th2=3.37), Random RMS=1.10 (Th2=1.37), Top-200 RMS=3.12 | Inflation=2.923x (Th2=2.462x, Y=4.450x)
 
-[MODULE 6] KAEEK Table 1 Nested-Bin Audit & Linear LCDM Bulk-Flow Synthesis
-  Nested z<=(0.16, 0.20, 0.25) a_1y correlations: r(16,20)=0.7999, r(20,25)=0.8153, r(16,25)=0.6452
-  KAEEK Table 1 disjoint a_1y: z<=0.16: -8.00+-2.40; 0.16<z<=0.20: -2.13+-3.07 (0.69sig); 0.20<z<=0.25: -1.00+-2.54 (0.39sig)
-  KAEEK z<=0.16 Lx>2 3D chi2_3: Method1=17.53 (p=0.0005), real-clust=14.59 (p=0.0022), ens-clust=12.13 (p=0.0069)
-  Planck 2018 linear LCDM growth rate f(z=0) = 0.52739
+[MODULE 6] Comprehensive KAEEK (0910.4958) Table 1 Audit & Linear LCDM Synthesis
+  -- 6a. All 12 KAEEK Table 1 bins + N=598 caption sample (Method 1 vs diag/full 3x3 clustering) --
+    z<=0.12, Lx 0.2-0.5   (N=132/142): M1= 2.56(p=0.4646) | real= 2.09/ 2.34(p=0.5041) | ens= 1.95/ 2.30(p=0.5117)
+    z<=0.12, Lx 0.5-1     (N=150/194): M1= 3.19(p=0.3632) | real= 2.34/ 2.58(p=0.4603) | ens= 2.18/ 2.53(p=0.4693)
+    z<=0.12, Lx >1        (N=169/180): M1= 9.32(p=0.0253) | real= 7.62/ 7.87(p=0.0487) | ens= 6.48/ 7.02(p=0.0713)
+    z<=0.16, Lx 0.5-1     (N=169/226): M1= 1.93(p=0.5880) | real= 1.55/ 1.72(p=0.6335) | ens= 1.58/ 1.74(p=0.6275)
+    z<=0.16, Lx 1-2       (N=173/191): M1= 2.70(p=0.4394) | real= 2.21/ 2.05(p=0.5628) | ens= 1.98/ 1.84(p=0.6071)
+    z<=0.16, Lx >2        (N=110/130): M1=17.53(p=0.0005) | real=14.59/13.36(p=0.0039) | ens=12.13/10.74(p=0.0132)
+    z<=0.20, Lx 0.5-1     (N=173/238): M1= 2.25(p=0.5227) | real= 1.63/ 1.80(p=0.6143) | ens= 1.58/ 1.78(p=0.6184)
+    z<=0.20, Lx 1-2       (N=197/248): M1= 1.03(p=0.7931) | real= 0.84/ 0.84(p=0.8399) | ens= 0.68/ 0.68(p=0.8774)
+    z<=0.20, Lx >2        (N=184/208): M1=17.61(p=0.0005) | real=15.71/14.73(p=0.0021) | ens=14.38/13.13(p=0.0044)
+    z<=0.25, Lx 0.5-1     (N=176/240): M1= 1.82(p=0.6099) | real= 1.29/ 1.43(p=0.6981) | ens= 1.25/ 1.43(p=0.6987)
+    z<=0.25, Lx 1-2       (N=210/276): M1= 0.88(p=0.8303) | real= 0.71/ 0.75(p=0.8613) | ens= 0.57/ 0.62(p=0.8928)
+    z<=0.25, Lx >2        (N=266/322): M1=19.17(p=0.0003) | real=18.97/16.59(p=0.0009) | ens=18.53/15.08(p=0.0017)
+    z<=0.25, Lx>=1 (cap)  (N=476/598): M1= 9.99(p=0.0187) | real= 8.43/ 9.35(p=0.0250) | ens= 7.64/ 9.51(p=0.0232)
+  -- 6b. Nested Lx>2 correlations & exact 3D disjoint shells beyond z=0.16 --
+    Nested z<=(0.16, 0.20, 0.25) a_1y correlations: r(16,20)=0.7999, r(20,25)=0.8153, r(16,25)=0.6452
+    0.16 < z <= 0.20 (N=78) : d=(+2.60+-3.62, -2.13+-3.08, +3.83+-3.08) uK | |a_1y|/sig=0.69 | 3D chi2_3=2.54 (p=0.4681)
+    0.20 < z <= 0.25 (N=114): d=(+3.88+-3.00, -1.00+-2.55, +3.37+-2.55) uK | |a_1y|/sig=0.39 | 3D chi2_3=3.58 (p=0.3106)
+    0.16 < z <= 0.25 (N=192): d=(+3.36+-2.31, -1.46+-1.97, +3.56+-1.97) uK | |a_1y|/sig=0.74 | 3D chi2_3=5.95 (p=0.1140)
+  -- 6c. Exact 36x36 Joint Covariance, Look-Elsewhere Global p-value (200k MC), & Joint 12-dof Disjoint Lx Tests --
+    [Planck KAB realized P18] peak max chi2_3=16.59 (p_loc=0.0009, p_glob12=0.0072)
+      Joint disjoint Lx: z<=0.16(9dof)=16.71(p=0.0534), z<=0.16(12dof)=18.28(p=0.1076), z<=0.20(12dof)=18.90(p=0.0910), z<=0.25(12dof)=21.34(p=0.0456)
+      Disjoint 4-Lx a_1y corr (z<=0.16): r(0.2-0.5, 0.5-1)=+0.350, r(0.2-0.5, 1-2)=+0.329, r(0.5-1, 1-2)=+0.235, r(Lx>2, lower)=(+0.096,+0.136,+0.095)
+      KAEEK Table 1 combined-Lx regression (z<=0.16): M1 chi2_3=14.05(p=0.0028) -> true corr-cov chi2_3=7.16(p=0.0670)
+      KAEEK Table 1 combined-Lx regression (z<=0.20): M1 chi2_3=13.00(p=0.0046) -> true corr-cov chi2_3=8.08(p=0.0445)
+      KAEEK Table 1 combined-Lx regression (z<=0.25): M1 chi2_3=15.07(p=0.0018) -> true corr-cov chi2_3=10.08(p=0.0179)
+    [Planck KAB ensemble    ] peak max chi2_3=15.08 (p_loc=0.0017, p_glob12=0.0138)
+      Joint disjoint Lx: z<=0.16(9dof)=13.71(p=0.1332), z<=0.16(12dof)=15.14(p=0.2341), z<=0.20(12dof)=17.49(p=0.1322), z<=0.25(12dof)=21.12(p=0.0487)
+      Disjoint 4-Lx a_1y corr (z<=0.16): r(0.2-0.5, 0.5-1)=+0.414, r(0.2-0.5, 1-2)=+0.347, r(0.5-1, 1-2)=+0.241, r(Lx>2, lower)=(+0.091,+0.116,+0.063)
+      KAEEK Table 1 combined-Lx regression (z<=0.16): M1 chi2_3=14.05(p=0.0028) -> true corr-cov chi2_3=6.31(p=0.0975)
+      KAEEK Table 1 combined-Lx regression (z<=0.20): M1 chi2_3=13.00(p=0.0046) -> true corr-cov chi2_3=7.31(p=0.0626)
+      KAEEK Table 1 combined-Lx regression (z<=0.25): M1 chi2_3=15.07(p=0.0018) -> true corr-cov chi2_3=9.29(p=0.0257)
+    [WMAP5 W1 ensemble      ] peak max chi2_3=15.22 (p_loc=0.0016, p_glob12=0.0130)
+      Joint disjoint Lx: z<=0.16(9dof)=14.03(p=0.1212), z<=0.16(12dof)=15.48(p=0.2164), z<=0.20(12dof)=17.62(p=0.1276), z<=0.25(12dof)=21.13(p=0.0485)
+  -- 6e. Per-cluster KAB-filtered tSZ monopole & dipole leakage at 25' (rass_Lx2_z16, N=110) --
+    WMAP5_W1  : unf10' a0=-25.62 uK | fil25' a0=-1.550 uK, d_tSZ=(-0.12,+0.05,-0.28) uK (|d|=0.30 uK)
+    WMAP9_W1  : unf10' a0=-25.62 uK | fil25' a0=-0.893 uK, d_tSZ=(-0.07,+0.04,-0.16) uK (|d|=0.18 uK)
+    Pl_PR1_100: unf10' a0=-36.51 uK | fil25' a0=+0.077 uK, d_tSZ=(+0.00,-0.01,+0.03) uK (|d|=0.03 uK)
+    Pl_PR1_143: unf10' a0=-27.14 uK | fil25' a0=+0.131 uK, d_tSZ=(+0.01,-0.00,+0.03) uK (|d|=0.03 uK)
+  -- 6f. Planck 2018 linear LCDM growth rate f(z=0) = 0.52739 --
     R_TH= 100 h^-1 Mpc: V_rms(3D)=214.3 km/s, V_1D=123.7 km/s, 95% CL=345.9 km/s
     R_TH= 174 h^-1 Mpc: V_rms(3D)=148.3 km/s, V_1D= 85.6 km/s, 95% CL=239.4 km/s
     R_TH= 200 h^-1 Mpc: V_rms(3D)=133.7 km/s, V_1D= 77.2 km/s, 95% CL=215.8 km/s
@@ -160,6 +245,6 @@ Loaded MCXC N=1743, VizieR RASS N=870, Planck18 lmax=2000, WMAP9 lmax=1200
     R_TH= 997 h^-1 Mpc: V_rms(3D)= 33.1 km/s, V_1D= 19.1 km/s, 95% CL= 53.4 km/s
     R_TH=1400 h^-1 Mpc: V_rms(3D)= 24.0 km/s, V_1D= 13.8 km/s, 95% CL= 38.7 km/s
 
-====================================================================================
-ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED in 23.16s!
-====================================================================================
+==========================================================================================
+ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED in 32.27s!
+==========================================================================================

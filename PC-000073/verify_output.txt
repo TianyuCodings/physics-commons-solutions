@@ -1,15 +1,16 @@
 ========================================================================
-PC-000073 VERIFICATION SUITE: RADIATION-MHD PNS TAYLER INSTABILITY
+PC-000073 VERIFICATION SUITE (REV. 1): RADIATION-MHD PNS TAYLER THEORY
 ========================================================================
 
 [CHECK 1] Radiation Transfer Function Identities & Asymptotics
-  Integral identities verified to <1e-12; low-k/high-k limits verified.
+  Integral identities verified to <1e-12; low-k and high-k (1 - 3*pi/(4x)) limits verified.
   Weak coefficients (g_A=1.27): C_nc=0.3777, C_cc=1.4597, a_nc=-0.1050 (|a_nc|/3=0.035)
   Half-maximum optical depths: x_1/2(Phi_v) = 3.257906, x_1/2(Phi_th, w=0) = 2.331122
 
 [CHECK 2] Non-Grey PNS Neutrino Viscosity, Drag Rate & T_crit(P, p=1)
   Optically-thick shear viscosity at T=10 MeV, rho=1e13 g/cm^3:
     Non-grey Boltzmann nu_nu = 1.257e+10 cm^2/s vs GMJ15 1.200e+10 cm^2/s (+4.8%)
+    High-k drag-approach scale k_1 verified to 1.21e-04 (8 F_7 / (6 F_5) = 56.6070)
   Unblocked CC+NC (eta_nu=0)     | Gamma_drag(10MeV)=1.250e+04 s^-1 | T_crit(5ms)=7.654 MeV | T_crit(20ms)=6.075 MeV
   Pure NC (complete CC block)    | Gamma_drag(10MeV)=7.602e+03 s^-1 | T_crit(5ms)=8.316 MeV | T_crit(20ms)=6.600 MeV
   Guilet, Muller & Janka (2015)  | Gamma_drag(10MeV)=6.000e+03 s^-1 | T_crit(5ms)=8.650 MeV | T_crit(20ms)=6.865 MeV
@@ -28,7 +29,7 @@ PC-000073 VERIFICATION SUITE: RADIATION-MHD PNS TAYLER INSTABILITY
   6x6 matrix vs magnetostrophic quadratic (T=10.0 MeV, B=1e14 G): max rel err = 2.509e-03
   6x6 matrix vs magnetostrophic quadratic (T= 5.0 MeV, B=1e14 G): max rel err = 2.231e-03
 
-[CHECK 4] Asymptotic High-B Buoyancy-Diffusion Ceiling & Optically-Thin nu_x Decoupling
+[CHECK 4] High-B Buoyancy Ceiling, nu_x Decoupling & Universal Peak I Saddle-Node D_crit(p)
   Asymptotic check (p=1.00, wA=100.0): kz_num/kz_res=1.00013, g_num=0.025953 vs g_ceil=0.026220 (err=1.017e-02)
   Asymptotic check (p=1.00, wA=300.0): kz_num/kz_res=1.00022, g_num=0.026208 vs g_ceil=0.026220 (err=4.646e-04)
   Asymptotic check (p=0.50, wA=300.0): kz_num/kz_res=1.00012, g_num=0.036995 vs g_ceil=0.037081 (err=2.327e-03)
@@ -37,13 +38,22 @@ PC-000073 VERIFICATION SUITE: RADIATION-MHD PNS TAYLER INSTABILITY
   PNS high-B ceiling (rho=1e14, B=1e16 G, T=2.0 MeV): g_FD=1.083 s^-1 vs g_thick=1.420 s^-1 (ratio=0.763)
   PNS high-B ceiling (rho=1e14, B=1e16 G, T=1.0 MeV): g_FD=0.814 s^-1 vs g_thick=1.408 s^-1 (ratio=0.579)
   PNS high-B ceiling (rho=1e14, B=1e16 G, T=0.5 MeV): g_FD=0.601 s^-1 vs g_thick=1.404 s^-1 (ratio=0.428)
+  Universal Peak I saddle-node (p=0.50): D_crit^pk = 2.034592 (at wA/wA_ad=1.1968, kz/kz_I=0.7004, g/g_ceil=0.7018); D_crit^any = 1.738165
+  Universal Peak I saddle-node (p=1.00): D_crit^pk = 1.961398 (at wA/wA_ad=1.1772, kz/kz_I=0.7210, g/g_ceil=0.7071); D_crit^any = 1.550814
+  Universal Peak I saddle-node (p=1.25): D_crit^pk = 1.902492 (at wA/wA_ad=1.1638, kz/kz_I=0.7394, g/g_ceil=0.7109); D_crit^any = 1.360301
 
-[CHECK 5] Solid-Angle Extinction of Peak II & Scale Bifurcation Across T_crit
-  P=5ms, T=10.0 MeV: f_II = 100.00%, polar dead zone 0 <= theta <   0.0 deg
-  P=5ms, T= 7.0 MeV: f_II =  58.50%, polar dead zone 0 <= theta <  54.2 deg
-  P=5ms, T= 5.0 MeV: f_II =   7.77%, polar dead zone 0 <= theta <  85.5 deg
-  P=5ms, T= 3.0 MeV: f_II =   0.36%, polar dead zone 0 <= theta <  89.8 deg
-  Low-B drag-to-Peak-I crossover: u_jump = 0.551177, T_jump / T_crit = 0.9055 (T_jump(5ms) = 6.931 MeV)
+[CHECK 5] Peak II Disappearance, Surviving Drag Plateau & Scale Bifurcation
+  Peak II vanishes over entire p=1 polar cone (|cos theta|>1/sqrt(2)) at T <= 0.9439*T_crit (7.225 MeV at 5ms; 5.734 MeV at 20ms)
+  Peak II vanishes over cylindrical cone (|cos theta|>1/2) at T <= 0.8909*T_crit (6.819 MeV at 5ms; 5.412 MeV at 20ms)
+  P=5ms, T=10.0 MeV: Peak-II-absent cap 0<=theta<  0.0 deg | f_res=100.00% | f_cone45=100.00% | polar drag plateau f_drag=100.0%
+  P=5ms, T= 7.0 MeV: Peak-II-absent cap 0<=theta< 54.2 deg | f_res= 58.50% | f_cone45=  0.00% | polar drag plateau f_drag= 87.2%
+  P=5ms, T= 5.0 MeV: Peak-II-absent cap 0<=theta< 85.5 deg | f_res=  7.77% | f_cone45=  0.00% | polar drag plateau f_drag= 15.4%
+  P=5ms, T= 3.0 MeV: Peak-II-absent cap 0<=theta< 89.8 deg | f_res=  0.36% | f_cone45=  0.00% | polar drag plateau f_drag=  0.7%
+  Drag-plateau linear instability verification below T_crit (rho=1e14, B=1e15 G, p=1):
+    T= 7.0 MeV, P= 5.0 ms: u_drag=0.5850 | analytic f_drag=87.17% | 6x6(no eta)=86.51% | 6x6(full, k=1.65 cm^-1)=86.35%
+    T= 5.0 MeV, P=20.0 ms: u_drag=0.3108 | analytic f_drag=56.68% | 6x6(no eta)=55.94% | 6x6(full, k=0.60 cm^-1)=55.96%
+    T= 5.0 MeV, P= 5.0 ms: u_drag=0.0777 | analytic f_drag=15.45% | 6x6(no eta)=15.12% | 6x6(full, k=0.60 cm^-1)=15.11%
+  Low-B drag-to-Peak-I crossover: u_jump = 0.551177, T_jump / T_crit = 0.9055 (T_jump(5ms) = 6.931 MeV, T_jump(20ms) = 5.501 MeV)
   Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T=15.0 MeV): l_r= 2.67e+02 cm, g/gref=0.999
   Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T=10.0 MeV): l_r= 8.32e+01 cm, g/gref=1.000
   Dominant 6x6 mode (rho=1e14, P=5ms, B=1e15 G, T= 7.0 MeV): l_r= 4.86e-01 cm, g/gref=0.864
@@ -73,24 +83,95 @@ PC-000073 VERIFICATION SUITE: RADIATION-MHD PNS TAYLER INSTABILITY
     rho=1e+14, T=2.0MeV, P=20.0ms | nu_mic=1.32e+00 cm^2/s | l_r= 457.9 um | B_crit^mic=2.74e+14 G | q_min^mic=3.31e+03
     rho=1e+14, T=1.0MeV, P=20.0ms | nu_mic=5.27e+00 cm^2/s | l_r= 915.9 um | B_crit^mic=1.37e+14 G | q_min^mic=4.14e+02
 
-[CHECK 8] Conditional Magnetostrophic Saturation (Peak II vs Peak I) & SNR Constraints
+[CHECK 8] Magnetostrophic Dynamo Closure: Hot Peak II & Cool Neutrino-Drag Plateau
   Inner PNS (rho=1e14, r=10km):
-    Hot Peak II  (T=15MeV, P= 5ms, q=1): l_r= 2.59 m, B_phi=1.43e+15 G, B_r=3.71e+11 G, B_r/B_phi=2.59e-04
-    Cool Peak I  (T= 5MeV, P= 5ms, q=1): l_r= 0.70 km, g_ceil= 1.50 s^-1, D_buoy=0.017, B_ad=3.34e+15 G, B_r(B_ad)=2.34e+14 G, B_r/B_phi=0.070
-    Cool Peak I  (T= 5MeV, P=20ms, q=1): l_r= 0.49 km, g_ceil= 3.00 s^-1, D_buoy=0.193, B_ad=2.37e+15 G, B_r(B_ad)=1.17e+14 G, B_r/B_phi=0.049
-    Self-closure D_buoy = 1 (T=5MeV, q=1) reached at P = 51.2 ms
+    Hot Peak II (T=15MeV, P=5ms, q=1): l_r= 2.59 m, B_phi=1.43e+15 G, B_r=3.71e+11 G, B_r/B_phi=2.59e-04, tau=3.07s, g6x6/W=1.0001
+    Drag-plateau lower-T merger with Peak III (P= 5.0ms, q=1): k_z,min=1.85 cm^-1 (l_r=0.54 cm), T_merge=2.481 MeV
+    Drag-plateau lower-T merger with Peak III (P=20.0ms, q=1): k_z,min=1.16 cm^-1 (l_r=0.86 cm), T_merge=2.210 MeV
+    Drag plateau (T=7.0MeV, P= 5.0ms, q=1, f_drag=87.2%):
+      Fastest mode: l_r= 1.87cm (an: 1.88cm), B_phi=1.33e+14 G (wA/Om=0.0030), B_r=2.49e+08 G (Br/Bp=1.87e-06), tau= 425.5s, g6x6/W=1.0000
+      Onset k_1/2 : l_r= 0.43 m, B_phi=7.96e+14 G (wA/Om=0.018), B_r=3.43e+10 G (Br/Bp=4.31e-05), tau=18.48s, g6x6/W=1.0000 | B_cross=3.38e+15 G
+    Drag plateau (T=5.0MeV, P= 5.0ms, q=1, f_drag=15.4%):
+      Fastest mode: l_r= 1.86cm (an: 1.86cm), B_phi=3.15e+14 G (wA/Om=0.0071), B_r=5.87e+08 G (Br/Bp=1.86e-06), tau= 427.3s, g6x6/W=1.0000
+      Onset k_1/2 : l_r= 0.84 m, B_phi=2.93e+15 G (wA/Om=0.066), B_r=2.48e+11 G (Br/Bp=8.44e-05), tau= 9.43s, g6x6/W=1.0000 | B_cross=7.83e+15 G
+    Drag plateau (T=5.0MeV, P=20.0ms, q=1, f_drag=56.7%):
+      Fastest mode: l_r= 2.77cm (an: 2.76cm), B_phi=5.03e+13 G (wA/Om=0.0045), B_r=1.39e+08 G (Br/Bp=2.77e-06), tau=1149.6s, g6x6/W=1.0000
+      Onset k_1/2 : l_r= 0.84 m, B_phi=3.71e+14 G (wA/Om=0.033), B_r=3.13e+10 G (Br/Bp=8.44e-05), tau=37.71s, g6x6/W=1.0000 | B_cross=2.89e+15 G
+    Drag plateau (T=3.0MeV, P=20.0ms, q=1, f_drag= 2.9%):
+      Fastest mode: l_r= 2.76cm (an: 3.39cm), B_phi=2.19e+14 G (wA/Om=0.0197), B_r=6.05e+08 G (Br/Bp=2.76e-06), tau=1153.6s, g6x6/W=1.0003
+      Onset k_1/2 : l_r= 2.34 m, B_phi=2.77e+15 G (wA/Om=0.248), B_r=6.48e+11 G (Br/Bp=2.34e-04), tau=13.58s, g6x6/W=1.0000 | B_cross=1.25e+16 G
+    Drag plateau (T=5.0MeV, P=20.0ms, q=0.1): Onset k_1/2 l_r=0.84m, B_phi=1.17e+14 G, B_r=9.91e+09 G, tau=377.1s | Fastest mode l_r=4.91cm, tau=6489s
   Outer Mantle (rho=1e13, r=12km):
-    Hot Peak II  (T=15MeV, P= 5ms, q=1): l_r=25.89 m, B_phi=1.57e+15 G, B_r=3.39e+12 G, B_r/B_phi=2.16e-03
-    Cool Peak I  (T= 5MeV, P= 5ms, q=1): l_r= 2.05 km, g_ceil= 8.95 s^-1, D_buoy=0.042, B_ad=3.10e+15 G, B_r(B_ad)=5.30e+14 G, B_r/B_phi=0.171
-    Cool Peak I  (T= 5MeV, P=20ms, q=1): l_r= 1.45 km, g_ceil=17.90 s^-1, D_buoy=0.472, B_ad=2.19e+15 G, B_r(B_ad)=2.65e+14 G, B_r/B_phi=0.121
-    Self-closure D_buoy = 1 (T=5MeV, q=1) reached at P = 30.7 ms
-  NS rotational energy (I_NS=1.4e45): E_rot(10ms)=2.76e+50 erg, E_rot(20ms)=6.91e+49 erg
-  Observed Magnetar-Hosting SNR Rotational Bounds (I_NS = 1.4e45 g cm^2):
-    Kes 73 (Zhou+2019)     (1E 1841-045  , Bdip=7.0e+14 G, E_SN=5.4e+50 erg): P_min= 7.15 ms, T_crit(FD/GMJ)=7.21/8.15 MeV
-    Kes 73 (B&R 2017)      (1E 1841-045  , Bdip=7.0e+14 G, E_SN=1.9e+51 erg): P_min= 3.81 ms, T_crit(FD/GMJ)=8.01/9.05 MeV
-    CTB 109 (Zhou+2019)    (1E 2259+586  , Bdip=5.9e+13 G, E_SN=1.7e+51 erg): P_min= 4.03 ms, T_crit(FD/GMJ)=7.93/8.97 MeV
-    N49 (Zhou+2019)        (SGR 0526-66  , Bdip=5.6e+14 G, E_SN=1.0e+50 erg): P_min=16.62 ms, T_crit(FD/GMJ)=6.27/7.08 MeV
-    N49 (Vink&Kuiper 2006) (SGR 0526-66  , Bdip=5.6e+14 G, E_SN=1.0e+51 erg): P_min= 5.26 ms, T_crit(FD/GMJ)=7.59/8.58 MeV
-    G57.2+0.8 (Zhou+2020)  (SGR 1935+2154, Bdip=2.2e+14 G, E_SN=1.5e+50 erg): P_min=13.57 ms, T_crit(FD/GMJ)=6.48/7.32 MeV
+    Hot Peak II (T=15MeV, P=5ms, q=1): l_r=25.89 m, B_phi=1.57e+15 G, B_r=3.39e+12 G, B_r/B_phi=2.16e-03, tau=0.37s, g6x6/W=1.0011
+    Drag-plateau lower-T merger with Peak III (P= 5.0ms, q=1): k_z,min=1.74 cm^-1 (l_r=0.58 cm), T_merge=1.817 MeV
+    Drag-plateau lower-T merger with Peak III (P=20.0ms, q=1): k_z,min=1.09 cm^-1 (l_r=0.91 cm), T_merge=1.618 MeV
+    Drag plateau (T=7.0MeV, P= 5.0ms, q=1, f_drag=87.2%):
+      Fastest mode: l_r= 3.49cm (an: 3.49cm), B_phi=6.20e+13 G (wA/Om=0.0037), B_r=1.80e+08 G (Br/Bp=2.91e-06), tau= 273.5s, g6x6/W=1.0000
+      Onset k_1/2 : l_r= 4.31 m, B_phi=8.72e+14 G (wA/Om=0.052), B_r=3.13e+11 G (Br/Bp=3.59e-04), tau= 2.22s, g6x6/W=1.0000 | B_cross=3.30e+15 G
+    Drag plateau (T=5.0MeV, P= 5.0ms, q=1, f_drag=15.4%):
+      Fastest mode: l_r= 3.47cm (an: 3.47cm), B_phi=1.47e+14 G (wA/Om=0.0087), B_r=4.24e+08 G (Br/Bp=2.89e-06), tau= 275.2s, g6x6/W=1.0001
+      Onset k_1/2 : l_r= 8.44 m, B_phi=3.18e+15 G (wA/Om=0.188), B_r=2.23e+12 G (Br/Bp=7.03e-04), tau= 1.13s, g6x6/W=1.0000 | B_cross=7.26e+15 G
+    Drag plateau (T=5.0MeV, P=20.0ms, q=1, f_drag=56.7%):
+      Fastest mode: l_r= 5.14cm (an: 5.13cm), B_phi=2.33e+13 G (wA/Om=0.0055), B_r=9.99e+07 G (Br/Bp=4.28e-06), tau= 743.4s, g6x6/W=1.0000
+      Onset k_1/2 : l_r= 8.44 m, B_phi=4.06e+14 G (wA/Om=0.096), B_r=2.85e+11 G (Br/Bp=7.03e-04), tau= 4.53s, g6x6/W=1.0000 | B_cross=2.68e+15 G
+    Drag plateau (T=3.0MeV, P=20.0ms, q=1, f_drag= 2.9%):
+      Fastest mode: l_r= 6.16cm (an: 6.32cm), B_phi=1.13e+14 G (wA/Om=0.0267), B_r=5.79e+08 G (Br/Bp=5.13e-06), tau= 620.0s, g6x6/W=1.0005
+      Onset k_1/2 : l_r=23.45 m, B_phi=2.60e+15 G (wA/Om=0.616), B_r=5.09e+12 G (Br/Bp=1.95e-03), tau= 1.63s, g6x6/W=1.0000 | B_cross=1.07e+16 G
+    Drag plateau (T=5.0MeV, P=20.0ms, q=0.1): Onset k_1/2 l_r=8.44m, B_phi=1.29e+14 G, B_r=9.05e+10 G, tau=45.3s | Fastest mode l_r=9.13cm, tau=4184s
 
-ALL CHECKS AND ASSERTIONS PASSED SUCCESSFULLY.
+[CHECK 9] Exact 6x6 Peak I Magnetostrophic Closure Map (T = 5 MeV)
+  1) Confirmation of NO Peak I closure at P = 5, 20 ms (q=1, N_T=N_Y=1e3 s^-1, T=5 MeV):
+    Inner (1e14, 10km) P= 5.0ms: g_ceil= 1.50 s^-1 vs W_I= 87.74 s^-1 (D_buoy=0.017; exact 6x6 max g_pk/W_pk=0.005 < 1; B_ad=3.34e+15 G -> NO SOLUTION)
+    Inner (1e14, 10km) P=20.0ms: g_ceil= 3.00 s^-1 vs W_I= 15.51 s^-1 (D_buoy=0.193; exact 6x6 max g_pk/W_pk=0.055 < 1; B_ad=2.37e+15 G -> NO SOLUTION)
+    Outer (1e13, 12km) P= 5.0ms: g_ceil= 8.95 s^-1 vs W_I=214.50 s^-1 (D_buoy=0.042; exact 6x6 max g_pk/W_pk=0.012 < 1; B_ad=3.10e+15 G -> NO SOLUTION)
+    Outer (1e13, 12km) P=20.0ms: g_ceil=17.90 s^-1 vs W_I= 37.92 s^-1 (D_buoy=0.472; exact 6x6 max g_pk/W_pk=0.133 < 1; B_ad=2.19e+15 G -> NO SOLUTION)
+  2) Exact Peak I saddle-node thresholds P_min^I and verified 6x6 closure solutions (T=5 MeV):
+    Inner fid (N=1.41e3, q=1.0)   : P_min^I =  97.6 ms (D_buoy@P_min = 3.10)
+      P=100.0ms [stable 6x6 root]: B_phi=1.64e+15 G, B_r=8.59e+13 G (Br/Bp=0.052, l_r=0.52 km, g=W=3.28 s^-1, wA/Om=0.738)
+      P=130.0ms [stable 6x6 root]: B_phi=8.28e+14 G, B_r=2.88e+13 G (Br/Bp=0.035, l_r=0.35 km, g=W=1.68 s^-1, wA/Om=0.483)
+    Outer fid (N=1.41e3, q=1.0)   : P_min^I =  60.1 ms (D_buoy@P_min = 3.24)
+      P= 65.0ms [stable 6x6 root]: B_phi=1.02e+15 G, B_r=9.56e+13 G (Br/Bp=0.093, l_r=1.12 km, g=W=9.03 s^-1, wA/Om=0.787)
+      P=100.0ms [stable 6x6 root]: B_phi=5.28e+14 G, B_r=3.94e+13 G (Br/Bp=0.075, l_r=0.89 km, g=W=4.68 s^-1, wA/Om=0.625)
+    Inner B22 (N=4.0e3,  q=1.0)   : P_min^I =  41.6 ms (D_buoy@P_min = 3.31)
+      P= 42.5ms [stable 6x6 root]: B_phi=3.23e+15 G, B_r=1.20e+14 G (Br/Bp=0.037, l_r=0.37 km, g=W=5.51 s^-1, wA/Om=0.616)
+      P= 60.0ms [stable 6x6 root]: B_phi=1.41e+15 G, B_r=3.35e+13 G (Br/Bp=0.024, l_r=0.24 km, g=W=2.48 s^-1, wA/Om=0.381)
+    Outer B22 (N=4.0e3,  q=1.0)   : P_min^I =  24.4 ms (D_buoy@P_min = 3.17)
+      P= 25.5ms [stable 6x6 root]: B_phi=2.55e+15 G, B_r=1.96e+14 G (Br/Bp=0.077, l_r=0.92 km, g=W=18.94 s^-1, wA/Om=0.769)
+      P= 40.0ms [stable 6x6 root]: B_phi=1.16e+15 G, B_r=6.50e+13 G (Br/Bp=0.056, l_r=0.67 km, g=W=8.77 s^-1, wA/Om=0.551)
+    Inner fid (N=1.41e3, q=0.1)   : P_min^I =  28.1 ms (D_buoy@P_min = 3.49)
+      P= 30.0ms [stable 6x6 root]: B_phi=1.92e+15 G, B_r=1.30e+14 G (Br/Bp=0.068, l_r=0.68 km, g=W=1.42 s^-1, wA/Om=0.259)
+      P= 40.0ms [stable 6x6 root]: B_phi=9.59e+14 G, B_r=4.43e+13 G (Br/Bp=0.046, l_r=0.46 km, g=W=0.73 s^-1, wA/Om=0.172)
+    Outer fid (N=1.41e3, q=0.1)   : P_min^I =  17.1 ms (D_buoy@P_min = 3.58)
+      P= 20.0ms [stable 6x6 root]: B_phi=1.33e+15 G, B_r=1.83e+14 G (Br/Bp=0.138, l_r=1.66 km, g=W=4.34 s^-1, wA/Om=0.314)
+      P= 30.0ms [stable 6x6 root]: B_phi=6.88e+14 G, B_r=7.40e+13 G (Br/Bp=0.108, l_r=1.29 km, g=W=2.25 s^-1, wA/Om=0.244)
+    Inner B22 (N=4.0e3,  q=0.1)   : P_min^I =  11.6 ms (D_buoy@P_min = 3.56)
+      P= 12.5ms [stable 6x6 root]: B_phi=3.74e+15 G, B_r=1.77e+14 G (Br/Bp=0.047, l_r=0.47 km, g=W=2.38 s^-1, wA/Om=0.210)
+      P= 20.0ms [stable 6x6 root]: B_phi=1.47e+15 G, B_r=4.49e+13 G (Br/Bp=0.031, l_r=0.31 km, g=W=0.96 s^-1, wA/Om=0.132)
+    Outer B22 (N=4.0e3,  q=0.1)   : P_min^I =   7.1 ms (D_buoy@P_min = 3.70)
+      P= 10.0ms [stable 6x6 root]: B_phi=1.94e+15 G, B_r=1.68e+14 G (Br/Bp=0.087, l_r=1.04 km, g=W=5.45 s^-1, wA/Om=0.229)
+      P= 20.0ms [stable 6x6 root]: B_phi=7.69e+14 G, B_r=5.07e+13 G (Br/Bp=0.066, l_r=0.79 km, g=W=2.07 s^-1, wA/Om=0.182)
+    Outer B22 (N=4.0e3,  q=0.06)  : P_min^I =   5.3 ms (D_buoy@P_min = 3.71)
+      P=  6.0ms [stable 6x6 root]: B_phi=3.15e+15 G, B_r=3.55e+14 G (Br/Bp=0.113, l_r=1.35 km, g=W=7.07 s^-1, wA/Om=0.224)
+      P= 10.0ms [stable 6x6 root]: B_phi=1.38e+15 G, B_r=1.13e+14 G (Br/Bp=0.082, l_r=0.99 km, g=W=3.10 s^-1, wA/Om=0.163)
+      P= 20.0ms [stable 6x6 root]: B_phi=5.86e+14 G, B_r=3.83e+13 G (Br/Bp=0.065, l_r=0.78 km, g=W=1.23 s^-1, wA/Om=0.139)
+  3) Cooling shutdown of Outer Peak I closure by optically-thin nu_x decoupling (N=1.41e3, q=0.1, P=20ms):
+    T=5.0 MeV: D_buoy=4.72, max(g/W)=1.33 -> B_phi=1.33e+15 G, B_r=1.83e+14 G (Br/Bp=0.138)
+    T=3.0 MeV: D_buoy=4.27, max(g/W)=1.08 -> B_phi=1.33e+15 G, B_r=1.66e+14 G (Br/Bp=0.125)
+    T=2.0 MeV: D_buoy=4.01, max(g/W)=0.91 -> NO CLOSURE SOLUTION
+    T=1.0 MeV: D_buoy=3.78, max(g/W)=0.61 -> NO CLOSURE SOLUTION
+
+[CHECK 10] NS Rotational Energies & Verified Magnetar-Hosting SNR Bounds (I_NS = 1.4e45 g cm^2)
+  E_rot(P= 5.0 ms) = 1.11e+51 erg
+  E_rot(P=10.0 ms) = 2.76e+50 erg
+  E_rot(P=20.0 ms) = 6.91e+49 erg
+  E_rot(P=30.0 ms) = 3.07e+49 erg
+  Kes 73 (Zhou+2019)        (1E 1841-045   , Bdip=7.0e14 G, E_SN=5.4e+50 erg): P_min= 7.15 ms, T_crit(FD/GMJ)=7.21/8.15 MeV
+  Kes 73 (B&R 2017)         (1E 1841-045   , Bdip=7.0e14 G, E_SN=1.9e+51 erg): P_min= 3.81 ms, T_crit(FD/GMJ)=8.01/9.05 MeV
+  RCW 103 (Zhou+2019)       (1E 161348-5055, Bdip=6.67h P , E_SN=1.0e+50 erg): P_min=16.62 ms, T_crit(FD/GMJ)=6.27/7.08 MeV
+  N49 (Zhou+2019)           (SGR 0526-66   , Bdip=5.6e14 G, E_SN=1.7e+51 erg): P_min= 4.03 ms, T_crit(FD/GMJ)=7.93/8.97 MeV
+  N49 (Vink&Kuiper 2006)    (SGR 0526-66   , Bdip=5.6e14 G, E_SN=1.3e+51 erg): P_min= 4.61 ms, T_crit(FD/GMJ)=7.76/8.77 MeV
+  CTB 109 (V&K 2006/S+04)   (1E 2259+586   , Bdip=5.9e13 G, E_SN=7.0e+50 erg): P_min= 6.28 ms, T_crit(FD/GMJ)=7.37/8.33 MeV
+  G57.2+0.8 (Zhou+2020*)    (SGR 1935+2154 , Bdip=2.2e14 G, E_SN=2.1e+51 erg): P_min= 3.63 ms, T_crit(FD/GMJ)=8.07/9.13 MeV
+  (*Zhou et al. 2020 upper limit E_SN < 2.1e51 erg for ambient density n_0 <= 10 cm^-3.)
+
+ALL 10 CHECKS AND ASSERTIONS PASSED SUCCESSFULLY in 71.44 s.

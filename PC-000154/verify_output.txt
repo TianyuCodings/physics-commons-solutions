@@ -1,15 +1,18 @@
 ================================================================================================
-PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINOS (DEC 2026)
+PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINOS (REV 1)
 ================================================================================================
 
-[1] DEC 2026 POST-JUNO OSCILLATION FLOORS & CROSS-FIT AUDIT
+[1] DEC 2026 POST-JUNO OSCILLATION FLOORS, INTER-GROUP VS INTRA-NUFIT SPREAD & ERRATA
   NuFIT 7.0 (ATM-tbl)   : Sig_NO=58.691+/-0.146 | Sig_IO=99.351+/-0.403 | mb_NO=8.842+/-0.085 | mb_IO=48.971+/-0.200 | mbb_IO=18.70 (@2.85) | funnel=[2.24,6.33] meV
   NuFIT 7.0 (ATM-IC23)  : Sig_NO=58.772+/-0.155 | Sig_IO=99.773+/-0.350 | mb_NO=8.857+/-0.084 | mb_IO=49.180+/-0.174 | mbb_IO=18.78 (@2.86) | funnel=[2.24,6.34] meV
   Bari 2026             : Sig_NO=58.730+/-0.142 | Sig_IO=99.613+/-0.322 | mb_NO=8.826+/-0.085 | mb_IO=49.104+/-0.160 | mbb_IO=18.73 (@2.84) | funnel=[2.28,6.34] meV
   Valencia 2026         : Sig_NO=58.674+/-0.155 | Sig_IO=99.538+/-0.332 | mb_NO=8.800+/-0.084 | mb_IO=49.067+/-0.165 | mbb_IO=18.75 (@2.84) | funnel=[2.25,6.28] meV
   NuFIT 6.0 (pre-JUNO)  : Sig_NO=58.784+/-0.227 | Sig_IO=98.922+/-0.406 | mb_NO=8.844+/-0.103 | mb_IO=48.764+/-0.202 | mbb_IO=18.17 (@2.89) | funnel=[2.35,6.46] meV
-  [PASS] NuFIT 7.0 erratum confirmed: true 95% lo = 8.662 meV (3sig corner 8.435 meV) vs printed 0.86 meV (10.07x error).
-  [PASS] Jimenez 2606.18987 errata confirmed: exp(9.4/2)=109.95 (not 21), IH dm31-dm32 sign violated.
+  [PASS] Point 3 spread audit: IO Sig_min inter-group spread across 3 main fits = 0.261 meV (< min 1sig 0.322 meV; 0.65-0.81sig); alt (w/ ATM-IC23) = 0.235 meV (< 1sig).
+         Intra-NuFIT 7.0 variant shift (ATM-IC23 - ATM-tbl) = +0.422 meV (mb_IO: inter-group 0.134 meV < 1sig vs intra-NuFIT +0.209 meV; Sig_NO: inter-group 0.056 meV vs intra-NuFIT +0.081 meV).
+         Shift vs NuFIT 6.0 (98.922 meV): +0.429 to +0.690 meV (3 main fits), +0.851 meV (ATM-IC23).
+  [PASS] NuFIT 7.0 Sec. 6 erratum confirmed: true 95% lo = 8.662 meV (3sig corner 8.435 meV) vs printed 0.86 meV (10.07x error).
+  [PASS] Jimenez 2606.18987 Secs. 2.1 & 3.3 errata confirmed: exp(9.4/2)=109.95 (not 21), IH dm31-dm32 sign violated.
 
 [2] THEOREM 1: EXACT FERRARI QUARTIC INVERSION & MINKOWSKI-CS SANDWICH
   NO: Ferrari max |error| = 7.105e-15 eV (< 1e-13) | Minkowski-CS max gap = 7.5202 meV
@@ -18,9 +21,11 @@ PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINO
 
 [3] THEOREM 2: UNIVERSAL MASS-ORDERING SEPARATION (Sigma_NO > 3 m_beta > Sigma_IO)
   Algebraic margins: w1_min=0.6620>0.5556, w2 in [0.2797,0.3151] subset (0.1111,0.3333), w3_max=0.02405<0.1111
-  IO quad-discriminant min = 6.52 > 0; eta/gamma max = 1.0448 < 1.9278
+  IO eta/gamma monotonicity (ref): sqrt(b/a)=1.015183 <= eta/gamma < b/a=1.030597 (at m3=1e3 eV: 1.030597)
+  Corrected 3sig-union bounds: exact sup(|dm32/dm31|)=1.0326 (indep. box=1.0915) < 3*c13_min^2-1=1.9278
+  IO quad-discriminant min = 6.52 > 0; 3sig max(eta/gamma) = 1.0326
   3sig-union sweep: min[m_b*(Sig_NO - 3 m_b)] = +0.2764e-3 eV^2 | max[m_b*(Sig_IO - 3 m_b)] = -1.0878e-3 eV^2
-  [PASS] Global ordering separation Sigma_NO > 3 m_beta > Sigma_IO verified algebraically and numerically.
+  [PASS] Corrected Theorem 2 (strict monotonicity & full-ratio bound) verified algebraically and numerically.
 
 [4] CALIBRATION VALIDATION AGAINST PUBLISHED 2025-2026 FREQUENTIST & BAYESIAN LIMITS
   FC DESI DR2 + PR4 (LCDM)           : rec=0.0524 eV vs pub=0.053 eV (diff=-0.0006 eV)
@@ -54,9 +59,9 @@ PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINO
   T2B: Ge 2026 Growth-only (2610.20977)    |  1.89  2.29 |  91.4 124.0 196.0 254.7 | 157.1 166.4  85.8 |  2.22/ 2.69/  6.20
   T2C: Ge 2026 Geometry-only (2610.20977)  |  1.29  1.69 | 132.6 150.8 196.0 254.7 | 177.0 186.8  93.2 |  1.80/ 2.18/  4.39
   T1A: Qu 2026 Late-U-free (2607.24742)    |  0.29  0.48 | 409.2 411.5 411.6 470.3 | 401.2 414.9 175.0 |  1.11/ 1.22/  1.44
-  KATRIN pull on Tier 1 Qu 2026 (flat-Sig NO): cosmo-only=432.1 meV -> cosmo+KATRIN=414.9 meV (shift=-17.1 meV)
+  KATRIN pull on Tier 1 Qu 2026 (flat-Sig NO): cosmo-only=432.1 meV -> cosmo+KATRIN=414.9 meV (shift=-17.1 meV; trunc std=126.2 meV)
 
-[6] THEOREM 3: GOODNESS-OF-FIT BLINDNESS & POST-JUNO BAYES FACTOR DECOMPOSITION
+[6] THEOREM 3: GOODNESS-OF-FIT BLINDNESS & 3-REGIME OSCILLATION+COSMOLOGY BAYES AUDIT
   mu0= +60.0 meV | z_NO=-0.03sig | p_NO=5.121e-01 | B_flatSig=  2.84 (lnB=1.045 > pref=0.418)
   mu0= +20.0 meV | z_NO=+0.90sig | p_NO=1.841e-01 | B_flatSig=  5.67 (lnB=1.735 > pref=1.298)
   mu0=  +0.0 meV | z_NO=+1.36sig | p_NO=8.614e-02 | B_flatSig=  8.26 (lnB=2.111 > pref=1.738)
@@ -64,8 +69,27 @@ PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINO
   mu0= -36.0 meV | z_NO=+2.20sig | p_NO=1.383e-02 | B_flatSig= 16.81 (lnB=2.822 > pref=2.529)
   mu0= -60.0 meV | z_NO=+2.76sig | p_NO=2.888e-03 | B_flatSig= 27.41 (lnB=3.311 > pref=3.057)
   mu0=-101.0 meV | z_NO=+3.71sig | p_NO=1.021e-04 | B_flatSig= 64.38 (lnB=4.165 > pref=3.959)
-  Post-JUNO oscillation-only B_osc: Valencia=1152.9, NuFIT 7.0(ATM-tbl)=1212.0, Bari=2100.6
-  [PASS] Theorem 3 monotonic GoF blindness & post-JUNO oscillation dominance verified.
+
+  Oscillation-only Bayes factors & equal-prior P_osc(NO):
+    NuFIT 7.0 (no ATM)                    : dchi2= 2.1 | B_osc=    2.86 | P_osc(NO)= 74.08%
+    NuFIT 7.0 (ATM-IC23)                  : dchi2= 5.0 | B_osc=   12.18 | P_osc(NO)= 92.41%
+    NuFIT 7.0 (ATM-tbl, SK I-VI -2 est.)  : dchi2=12.2 | B_osc=  445.86 | P_osc(NO)= 99.78%
+    Valencia 2026 (ATM-tbl)               : dchi2=14.1 | B_osc= 1152.86 | P_osc(NO)= 99.91%
+    NuFIT 7.0 (ATM-tbl)                   : dchi2=14.2 | B_osc= 1211.97 | P_osc(NO)= 99.92%
+    Bari 2026 (ATM-tbl)                   : dchi2=15.3 | B_osc= 2100.65 | P_osc(NO)= 99.95%
+
+  3-Regime Combined B_tot (flat-m0 / flat-Sig | full-SJPV incl. 7.38x) & P(NO) [flat-m0] & osc ln-share:
+    T0:  Oscillations + KATRIN only       | noATM:    2.9/    3.0 (P=74.54%, osc=95.9-97.7%, SJ=    22.1) | IC23:   12.5/   12.7 (P=92.58%, osc=98.2-99.0%, SJ=    94.3) | ATMtbl: 1241.7/ 1267.7 (P=99.92%, osc=99.4-99.7%, SJ=  9379.0)
+    T1A: Qu 2026 Late-U-free (2607.24742) | noATM:    3.2/    3.5 (P=75.96%, osc=83.9-91.3%, SJ=    30.4) | IC23:   13.5/   14.9 (P=93.09%, osc=92.6-96.1%, SJ=   129.7) | ATMtbl: 1340.2/ 1481.5 (P=99.93%, osc=97.2-98.6%, SJ= 12900.9)
+    T2A: DESI DR1 FS+BBN+ns10 (prof)      | noATM:    3.2/    3.6 (P=76.29%, osc=82.3-89.9%, SJ=    32.4) | IC23:   13.7/   15.3 (P=93.20%, osc=91.7-95.5%, SJ=   138.0) | ATMtbl: 1364.4/ 1518.9 (P=99.93%, osc=96.9-98.4%, SJ= 13729.3)
+    T3A: w0waCDM DESI DR2+CMB (prof)      | noATM:    4.5/    5.6 (P=81.96%, osc=61.2-69.4%, SJ=    72.2) | IC23:   19.4/   23.7 (P=95.09%, osc=78.9-84.4%, SJ=   307.8) | ATMtbl: 1926.6/ 2361.3 (P=99.95%, osc=91.4-93.9%, SJ= 30619.5)
+    T3F: LCDM+A_lens(TTTEEE+pp)           | noATM:    5.1/    6.2 (P=83.58%, osc=57.5-64.5%, SJ=    89.8) | IC23:   21.7/   26.5 (P=95.60%, osc=76.3-81.2%, SJ=   382.9) | ATMtbl: 2159.0/ 2634.3 (P=99.95%, osc=90.1-92.5%, SJ= 38088.1)
+    T3D: LCDM+Omega_k (eff, 2603.13208)   | noATM:   11.9/   15.1 (P=92.25%, osc=38.7-42.4%, SJ=   299.6) | IC23:   50.8/   64.3 (P=98.07%, osc=60.0-63.7%, SJ=  1277.3) | ATMtbl: 5051.2/ 6397.5 (P=99.98%, osc=81.0-83.3%, SJ=127069.0)
+    T4C: SPT-3G D1 QE+ACT+PR4+DESI        | noATM:   25.8/   32.6 (P=96.27%, osc=30.1-32.3%, SJ=   756.6) | IC23:  109.9/  138.8 (P=99.10%, osc=50.7-53.2%, SJ=  3225.4) | ATMtbl:10935.9/13811.1 (P=99.99%, osc=74.5-76.3%, SJ=320880.1)
+    T4A: DESI DR2+PR4 CamSpec (prof)      | noATM:   37.9/   47.6 (P=97.43%, osc=27.2-28.9%, SJ=  1170.2) | IC23:  161.4/  202.9 (P=99.38%, osc=47.1-49.2%, SJ=  4988.8) | ATMtbl:16052.9/20185.1 (P=99.99%, osc=71.6-73.3%, SJ=496310.2)
+    T4B: DESI DR2+PR4 CamSpec (eff)       | noATM:   77.4/   95.3 (P=98.72%, osc=23.0-24.1%, SJ=  2637.0) | IC23:  329.9/  406.4 (P=99.70%, osc=41.6-43.1%, SJ= 11242.0) | ATMtbl:32816.1/40431.4 (P=100.00%, osc=66.9-68.3%, SJ=1118405.9)
+  Floor-shift sensitivity (ATM-IC23 vs ATM-tbl floors on T4A CamSpec): Bm0=13.62 vs 13.25, BSig=17.14 vs 16.65 (max shift 2.91% < 3.5%).
+  [PASS] Theorem 3 GoF blindness & full 3-regime oscillation+cosmology Bayes audit verified.
 
 [7] OPTICAL-DEPTH NO-GO SQUEEZE & MAJORANA 0NUBB COMPLEMENTARITY
   Sigma_eff(tau) = -0.2668 + 3.079*tau -> 1sig-NO needs tau>=0.0878, 2sig-NO needs tau>=0.0700 (both > Thornton 95% <0.0686/<0.0663)
@@ -92,11 +116,11 @@ PC-000154 VERIFICATION SUITE — ABSOLUTE MASS SCALE OF THE THREE LIGHT NEUTRINO
   T4B: DESI+PR4 CamSpec (Bayes m0)     | NO: Sig<=  97.1 | m1<= 20.6, m2:[8.63, 22.3], m3:[50.1, 54.1], mb:[8.84, 22.4] || IO: m3<= 21.2, m1:[49.3, 53.7], m2:[50.0, 54.3]
   T4B: DESI+PR4 CamSpec (LT(O))        | NO: Sig<= 143.0 | m1<= 39.2, m2:[8.63, 40.2], m3:[50.1, 63.6], mb:[8.84, 40.2] || IO: m3<= 46.9, m1:[49.3, 68.1], m2:[50.0, 68.6]
 
-[9] DE-INDEPENDENT FALSIFICATION THRESHOLDS & FUTURE PRECISION TARGETS
-    Qu 2026 (0.41 eV)  -> m_beta > 139.46 meV (IO, conserv.) / 133.84 meV (NO)
-    SO (0.31 eV)       -> m_beta > 107.07 meV (IO); CVL (0.28 eV) -> 97.49 meV (IO)
-    w0waCDM (0.152 eV) -> m_beta > 58.98 meV (IO)
-    KATRIN 1000d (0.30 eV) -> Sigma in [896.2, 903.9] meV (> 2.18x Qu 2026 DE-free bound!)
+[9] DE-INDEPENDENT 95% CL STATISTICAL-TENSION THRESHOLDS & PRECISION TARGETS
+    Qu 2026 (95% CL < 0.41 eV) -> m_beta > 139.46 meV (IO, conserv.) / 133.84 meV (NO)
+    SO (95% CL < 0.31 eV)      -> m_beta > 107.07 meV (IO); CVL (< 0.28 eV) -> 97.49 meV (IO)
+    w0waCDM (95% CL < 0.152 eV)-> m_beta > 58.98 meV (IO)
+    KATRIN 1000d (0.30 eV)     -> Sigma in [896.2, 903.9] meV (> 2.18x 0.41 eV; ~4.28-4.32sig Gaussian-approx tension vs Qu 2026)
     Delta_floor = 40.661 meV -> 3sig/5sig minimal NO detection needs sigma(Sigma) <= 19.56/11.74 meV; 3sig/5sig IO rejection needs <= 13.55/8.13 meV
 
-ALL ASSERTIONS PASSED in 0.73 s.
+ALL ASSERTIONS PASSED in 0.72 s.

@@ -1,48 +1,70 @@
-=== SUITE 1: Theorem 1 (Fixed-z 3D KHM) & Proposition 1 (Catalytic Doppler S_3) ===
-  sum(TK_hor)=-1.19e-20, sum(TK_vert)=0.00e+00, err_AugierLindborg=6.27e-20
-  Theorem 1 KE: err_hor=5.86e-19, err_vert=5.42e-20, err_tot=5.86e-19, err_div_alg=2.71e-20 (naive 2D rel err=2.84)
-  Theorem 1 APE: err_A=2.71e-20
-  Proposition 1 (Catalytic Doppler S_3): err_K=1.22e-19, err_P=4.34e-21
+=== SUITE 1: Theorem 1 (Fixed-z 3D KHM, Deusebio Eq. 1.7 Link) & Proposition 1 ===
+  sum(TK_hor)=-8.47e-21, sum(TK_vert)=2.03e-20, err_AugierLindborg=4.74e-20
+  Theorem 1 KE: err_hor=6.37e-19, err_vert=5.42e-20, err_tot=6.27e-19 (naive 2D rel err=2.47)
+  T_div three-form consistency (corrected Form 1 & Form 2): err_f1=2.71e-20, err_f2=2.71e-20
+  Theorem 1 APE: err_A=2.46e-20
+  Deusebio-Augier-Lindborg (2014) Eq. (1.7)-(1.8) vertical-homogeneity identity: err_KE=1.76e-19, err_APE=5.61e-21
+  Proposition 1 (Catalytic Doppler S_3): err_K=1.09e-19, err_P=8.27e-21
   Continuous Hankel Inversion: err_S3=2.78e-14, err_div=9.99e-16
   [PASS] Suite 1 passed!
 
 === SUITE 2: Theorem 2 (Non-Hydrostatic BCF14) & 3D Boussinesq Conservation ===
-  Normal-mode round-trip err=2.04e-16, Parseval err=1.11e-16
-  Theorem 2 non-hydrostatic IGW: rel PV err=2.40e-16, rel |(ED-ER)-(EP-Ew)|=5.83e-16
+  Normal-mode round-trip err=2.04e-16, Parseval err=1.11e-16, thermal-wind err=2.13e-16
+  Theorem 2 non-hydrostatic IGW: rel PV err=2.40e-16, 1/4-partition err=7.46e-16, sum err=4.11e-16, rel |(ED-ER)-(EP-Ew)|=5.83e-16
   Instantaneous nonlinear dE/dt=-1.11e-16
   4-way triad conservation sums: GGG=2.60e-18, GGW=2.78e-17, GWW=9.71e-17, WWW=-2.08e-16, GWW_adv=0.00e+00, shear+back=5.55e-17
   IFRK4 inviscid dE/E (dt=8,4,2,1e-3, N/f=100): ['1.13e-02', '8.94e-04', '3.70e-05', '1.22e-06'], ratios=['12.6x', '24.2x', '30.3x']
   [PASS] Suite 2 passed!
 
-=== SUITE 3: Theorem 3 (Stratospheric Bessel-I2 / Kummer-1F1 Transport & UTLS Table) ===
+=== SUITE 3: Theorem 3 (Weak-Doppler Vertical Diffusion PDE) & Earth UTLS Breakdown Audit ===
   Bessel-I2 PDE analytic residual = 1.59e-14
   Exact flux-deposition quadrature err = 3.68e-16
   Exact Kummer 1F1 quadrature err = 1.34e-12, p=2 eigenstate err = 0.00e+00
   CN PDE O(ds^2) convergence (Ns=601,1201,2401): ['2.447e-02', '6.115e-03', '1.529e-03'], ratios=['4.00x', '4.00x']
   CN PDE vs Bessel-I2 Green packet: rel_err = 4.31e-05
-  Zero-param UTLS (w=2f): lam_Dop=314.2-471.2 km, lam_scatt=276.7-415.1 km, H_G(300km)=0.24 km, LS +3km amp=2.73x
+  Valid weak-eddy benchmark (Ro=0.016, w=1.2f): Uk_sc/w=0.193 << 1, k_sc/K*=14.7 >> 1, Qk_sc/w=0.0018 << 1
+  Earth UTLS breakdown audit (w=2f, U=10-15 m/s): Uk(200km)/w=1.57-2.36, Uk(500km)/w=0.63-0.94, U-indep Uk_scatt/w=1.135 (>1 => weak-Doppler KSV invalid at 200-500 km!)
+  Elementary linear tropopause scales (no KSV): H_G(300km)=0.24 km, T_trop=0.8889 (8/9), ballistic +3km amp=2.73x
   [PASS] Suite 3 passed!
 
-=== SUITE 4: Direct 3D Rotating Stratified Boussinesq PDE Simulations (48x48x32, N/f=32) ===
-  [4A-Catalytic] (36.6s) Ro=0.253, EW/EG=0.160 | slopes[5,10]: EG=-4.03, EW=-2.41, ED=-2.38 | R=0.450, BCF/EG=1.007
-       Triads: GGG=-1.31e-06, GGW=+2.72e-06, GWW=+1.66e-05 (adv=+1.56e-05), WWW=+2.79e-06
-       Thm1 (err=5.49e-20): Pi_K=+9.76e-06 = Pi_S3(+3.31e-05) + dPi_div(-1.58e-05) + dPi_vert(-7.55e-06) | Pi_S3/Pi_K=3.40
-       S3/r: tot=-4.17e-05, GGG=+3.18e-06, GWW=-3.87e-05 (dop=-1.26e-05), WWW=-3.41e-06
-  [4B-FiniteRo] (31.9s) Ro=0.486, EW/EG=0.257 | slopes[5,10]: EG=-3.47, EW=-2.28, ED=-2.24 | R=0.731, BCF/EG=0.983
-       Triads: GGG=-1.56e-05, GGW=+7.96e-05, GWW=+2.44e-04 (adv=+1.89e-04), WWW=+9.36e-05
-       Thm1 (err=7.53e-19): Pi_K=+2.30e-04 = Pi_S3(+4.78e-04) + dPi_div(-1.88e-04) + dPi_vert(-5.97e-05) | Pi_S3/Pi_K=2.07
-       S3/r: tot=-7.33e-04, GGG=+3.44e-05, GWW=-5.72e-04 (dop=-1.78e-04), WWW=-1.09e-04
-  [4C-PureG] (30.0s) Ro=0.843, EW/EG=0.249 | slopes[5,10]: EG=-2.94, EW=-2.05, ED=-1.93 | R=0.482, BCF/EG=0.986
-       Triads: GGG=-1.58e-04, GGW=+1.14e-03, GWW=+1.72e-03 (adv=+7.29e-04), WWW=+4.93e-04
-       Thm1 (err=2.86e-18): Pi_K=+2.37e-03 = Pi_S3(+2.80e-03) + dPi_div(-8.87e-04) + dPi_vert(+4.53e-04) | Pi_S3/Pi_K=1.18
-       S3/r: tot=-4.93e-03, GGG=+2.11e-04, GWW=-3.16e-03 (dop=-8.93e-04), WWW=-4.24e-04
+=== SUITE 4: Live Direct 3D Boussinesq PDE Simulations (48x48x32, N/f=32) ===
+  [4A-Catalytic-LowRo] (33.8s, CFL=0.143) Ro=0.267, EW/EG=0.132 | slopes[5,10]: EG=-3.92, EW=-2.38, ED=-2.31, EP=-3.10, EK=-3.45 | R=0.311, BCF/EG=1.008
+       Triads[5,9]: GGG=-3.25e-06, GGW=+3.16e-06, GWW=+1.65e-05 (adv=+1.51e-05), WWW=+2.32e-06
+       Thm1 KE (err=7.01e-20): Pi_K=+8.79e-06 = Pi_S3(+3.06e-05) + dPi_div(-1.49e-05) + dPi_vert(-6.98e-06) | Pi_S3/Pi_K=3.49, Pi_S3_R/Pi_K=0.73
+       Thm1 APE(err=5.53e-20): Pi_A=+9.84e-06 = Pi_S3_A(+9.16e-06) + dPi_A_div(-4.39e-06) + dPi_A_vert(+5.07e-06) | Pi_S3_A/Pi_A=0.93
+       S3/r(r=0.262): tot=-4.05e-05, GGG=+5.25e-06, GWW=-4.13e-05 (dop=-1.32e-05), WWW=-2.49e-06
+  [4B-FiniteRo-Transition] (34.2s, CFL=0.168) Ro=0.552, EW/EG=0.226 | slopes[5,10]: EG=-3.21, EW=-1.97, ED=-1.90, EP=-2.28, EK=-2.66 | R=0.540, BCF/EG=0.988
+       Triads[5,9]: GGG=-3.36e-05, GGW=+1.34e-04, GWW=+3.31e-04 (adv=+2.24e-04), WWW=+1.15e-04
+       Thm1 KE (err=1.24e-18): Pi_K=+3.46e-04 = Pi_S3(+6.33e-04) + dPi_div(-2.46e-04) + dPi_vert(-4.09e-05) | Pi_S3/Pi_K=1.83, Pi_S3_R/Pi_K=0.39
+       Thm1 APE(err=5.67e-19): Pi_A=+1.55e-04 = Pi_S3_A(+1.25e-04) + dPi_A_div(-1.13e-04) + dPi_A_vert(+1.43e-04) | Pi_S3_A/Pi_A=0.81
+       S3/r(r=0.262): tot=-1.07e-03, GGG=+6.20e-05, GWW=-7.97e-04 (dop=-2.43e-04), WWW=-1.46e-04
+  [4C-PureG-HighRo] (34.8s, CFL=0.170) Ro=0.925, EW/EG=0.289 | slopes[5,10]: EG=-2.64, EW=-1.53, ED=-1.45, EP=-1.98, EK=-2.12 | R=0.544, BCF/EG=0.950
+       Triads[5,9]: GGG=-2.57e-04, GGW=+1.50e-03, GWW=+2.58e-03 (adv=+9.20e-04), WWW=+7.11e-04
+       Thm1 KE (err=6.22e-18): Pi_K=+3.41e-03 = Pi_S3(+4.13e-03) + dPi_div(-1.50e-03) + dPi_vert(+7.77e-04) | Pi_S3/Pi_K=1.21, Pi_S3_R/Pi_K=0.19
+       Thm1 APE(err=1.70e-18): Pi_A=+1.16e-03 = Pi_S3_A(+7.62e-04) + dPi_A_div(-4.62e-04) + dPi_A_vert(+8.62e-04) | Pi_S3_A/Pi_A=0.66
+       S3/r(r=0.262): tot=-7.88e-03, GGG=+2.96e-04, GWW=-4.82e-03 (dop=-1.29e-03), WWW=-9.32e-04
   [PASS] Suite 4 passed!
 
-=== SUITE 5: Direct 3D Variable-N(z) Tropopause Boussinesq PDE (48x48x36, N_LS/N_UT=2) ===
-  [UT] R_meso=ED/ER=0.564, EP/EK=0.341 | Pi_K(k=5)=+1.60e-03, F_p_up=+6.71e-05, VFC=-dFp/dz=-1.09e-03
-  [TP] R_meso=ED/ER=8.288, EP/EK=0.779 | Pi_K(k=5)=-2.75e-06, F_p_up=+6.97e-05, VFC=-dFp/dz=+4.95e-04
-  [LS] R_meso=ED/ER=14.020, EP/EK=0.889 | Pi_K(k=5)=-7.64e-07, F_p_up=+3.40e-05, VFC=-dFp/dz=+1.41e-04
-  Runtime=45.6s | Thm1 err: UT=9.04e-18, LS=1.04e-20 | UT Pi_S3/Pi_K=1.81
+=== SUITE 5: Live Direct 3D Variable-N(z) Tropopause Boussinesq PDE (48x48x36, N_LS/N_UT=2) ===
+  [UT] R_meso=0.564, EP/EK=0.341 (lin=-0.278) | Pi_K(k=5)=+1.60e-03, Pi_R(k=5)=-8.86e-06, F_p_up=+6.71e-05, VFC=-1.09e-03
+  [TP] R_meso=8.288, EP/EK=0.779 (lin=0.785) | Pi_K(k=5)=-2.75e-06, Pi_R(k=5)=-1.49e-07, F_p_up=+6.97e-05, VFC=+4.95e-04
+  [LS] R_meso=14.020, EP/EK=0.889 (lin=0.867) | Pi_K(k=5)=-7.64e-07, Pi_R(k=5)=-1.27e-10, F_p_up=+3.40e-05, VFC=+1.41e-04
+  Runtime=42.3s | Thm1 err: UT=9.04e-18, LS=1.04e-20 | UT Pi_S3/Pi_K=1.81
   [PASS] Suite 5 passed!
 
-ALL 5 VERIFICATION SUITES PASSED SUCCESSFULLY IN 84.58 s (< 300 s limit)!
+=== SUITE 6: Audit of Archived exp1_* & exp2b Production Spectra (Common Window k in [5,10]) ===
+  Run              Grid          Ro  EW/EG | [5,10] sG     sW     sD     sP     sK | Ext window slopes (sW,sD,sP,sK)                |   GWW% PiS3/K  dPv/K  Thm1Err
+  exp1_A_48x48x32  48x48x32  0.267  0.132 |     -3.92  -2.38  -2.31  -3.10  -3.45 | -                                              |  88.1%   3.49  -0.79  7.0e-20
+  exp1_A_64x64x48  64x64x48  0.277  0.146 |     -3.53  -1.97  -1.90  -2.63  -3.07 | [6,14](-2.55,-2.52,-3.02,-3.33)                | 103.3%   5.34  -1.34  2.2e-19
+  exp1_A_96x96x48  96x96x48  0.262  0.164 |     -3.40  -1.98  -1.92  -2.67  -3.03 | [8,18](-2.47,-2.44,-2.84,-3.20) [10,22](-2.70,-2.68,-2.95,-3.35) | 117.7%   7.07  -1.79  1.1e-19
+  exp1_B_48x48x32  48x48x32  0.552  0.226 |     -3.21  -1.97  -1.90  -2.28  -2.66 | -                                              |  60.6%   1.83  -0.12  1.2e-18
+  exp1_B_64x64x48  64x64x48  0.577  0.248 |     -2.94  -1.69  -1.63  -2.02  -2.36 | [6,14](-1.89,-1.85,-2.05,-2.45)                |  68.3%   2.00  -0.13  1.7e-18
+  exp1_B_96x96x48  96x96x48  0.576  0.248 |     -2.82  -1.57  -1.47  -2.01  -2.24 | [8,18](-1.83,-1.78,-1.92,-2.26) [10,22](-1.82,-1.80,-1.86,-2.19) |  74.4%   1.91  +0.00  1.7e-18
+  exp1_C_48x48x32  48x48x32  0.925  0.289 |     -2.64  -1.53  -1.45  -1.98  -2.12 | -                                              |  56.9%   1.21  +0.23  6.2e-18
+  exp1_C_64x64x48  64x64x48  0.820  0.310 |     -2.43  -1.30  -1.26  -1.65  -1.92 | [6,14](-1.52,-1.47,-1.72,-1.96)                |  60.5%   0.98  +0.36  6.9e-18
+  exp1_C_96x96x48  96x96x48  0.852  0.313 |     -2.45  -1.45  -1.39  -1.84  -2.01 | [8,18](-1.40,-1.36,-1.51,-1.77) [10,22](-1.39,-1.34,-1.47,-1.65) |  66.5%   0.94  +0.34  6.6e-18
+  exp1_C_96x96x64  96x96x64  0.847  0.310 |     -2.53  -1.36  -1.28  -1.75  -2.00 | [8,18](-1.38,-1.34,-1.45,-1.75) [10,22](-1.40,-1.36,-1.43,-1.66) |  67.2%   1.00  +0.34  9.5e-18
+  [exp2b_64x64x48] UT: R=0.691, Pi_K(5)=+6.14e-04, Pi_R(5)=+2.28e-04, VFC=-4.66e-04, PiS3/PiK=1.81 | LS: R=12.158, EP/EK=0.861, Pi_K(5)=+1.00e-07, VFC=+8.92e-05 (Thm1 UT=3.4e-18, LS=2.5e-20)
+  [PASS] Suite 6 passed!
+
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY IN 146.25 s (< 300 s limit)!

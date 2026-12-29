@@ -1,4 +1,4 @@
-Verified offline archive: radio_dipole_sufficient_stats.json.gz (SHA-256=e69f6871c858b41e...)
+Verified offline archive: radio_dipole_sufficient_stats.json.gz (SHA-256=ffbb74cbe43d4ec8...)
 Verified exact HEALPix RING round-trip identity for Nside=16 and Nside=32.
 ================================================================================
 MODULE 1: EXACT ASYMMETRIC-CAP MODE-COUPLING THEOREM & FANO DECOMPOSITION
@@ -25,7 +25,7 @@ MODULE 1: EXACT ASYMMETRIC-CAP MODE-COUPLING THEOREM & FANO DECOMPOSITION
     RACS-high1    : N128:1.072  N64:1.104  N32:1.170  N16:1.208  N8:1.216  N4:1.469
     LoTSS-DR2     : N128:1.520  N64:1.860  N32:2.662  N16:3.757  N8:5.404
     TGSS          : N128:1.153  N64:1.233  N32:1.485  N16:2.071  N8:3.903  N4:6.359
-  LoTSS-DR2 Nside=32 flux-cut Fano scaling (proving correlated variance proportional to mean_N):
+  LoTSS-DR2 Nside=32 flux-cut Fano scaling (showing correlated variance proportional to mean_N):
     S>= 3.0 mJy: mean_N= 441.8, F_nodip=3.377, (F-1)/mean_N=5.38e-3
     S>= 5.0 mJy: mean_N= 297.4, F_nodip=2.662, (F-1)/mean_N=5.59e-3
     S>=10.0 mJy: mean_N= 183.2, F_nodip=2.058, (F-1)/mean_N=5.78e-3
@@ -33,7 +33,7 @@ MODULE 1: EXACT ASYMMETRIC-CAP MODE-COUPLING THEOREM & FANO DECOMPOSITION
     S>=30.0 mJy: mean_N=  86.3, F_nodip=1.462, (F-1)/mean_N=5.36e-3
 
 ================================================================================
-MODULE 2: EXACT AUDIT OF BOEHME ET AL. (PRL 2025, 2509.16732)
+MODULE 2: FULL-COVARIANCE AUDIT OF BOEHME ET AL. (PRL 2025, 2509.16732)
 ================================================================================
   NVSS artifact audit: top 6 unboxed pixels = [127, 121, 117, 110, 108, 63] -> after Orion/Virgo/Fornax mask max = 63 (Boehme Fig.2 max=63!)
 
@@ -47,9 +47,9 @@ MODULE 2: EXACT AUDIT OF BOEHME ET AL. (PRL 2025, 2509.16732)
     >>> Naive RACS-low1 + NVSS (NB)      : 3.61+/-0.50 (5.23s 1D, 4.69s 3D) RA=173.5 Dec=-5.5  [Boehme: 3.57+/-0.50]
     >>> Naive LoTSS + RACS + NVSS (NB)   : 3.63+/-0.49 (5.33s 1D, 4.91s 3D) RA=166.3 Dec=-13.1  [Boehme: 3.67+/-0.49, 5.4s]
 
-  Step 2.2: Exact Sky Overlap, Shared Sources & Empirical Pixel Cross-Correlation:
-    NVSS_RACS  : 5674 pix (fsky=0.4618) | shared(22.5"/45")=166,985/174,361 (92.4%-96.5% of s1) | rho_SN=0.7765-0.8108, rho_emp=0.8035
-    NVSS_LoTSS : 1158 pix (fsky=0.0942) | shared(22.5"/45")=34,810/35,928 (94.2%-97.3% of s1) | rho_SN=0.3086-0.3186, rho_emp=0.3661
+  Step 2.2: Sky Overlap, Shared Sources & Empirical Pixel Cross-Correlation:
+    NVSS_RACS  : 5674 pix (fsky=0.4618) | shared(22.5"/45")=166,985/174,362 (92.4%-96.5% of s1) | rho_SN=0.7765-0.8108, rho_emp=0.8035
+    NVSS_LoTSS : 1158 pix (fsky=0.0942) | shared(22.5"/45")=34,810/35,927 (94.2%-97.3% of s1) | rho_SN=0.3086-0.3185, rho_emp=0.3661
     RACS_LoTSS :  127 pix (fsky=0.0103) | shared(22.5"/45")=5,548/5,645 (97.2%-98.9% of s1) | rho_SN=0.3746-0.3812, rho_emp=0.4232
 
   Step 2.3: Strictly Disjoint Splits & 2MRS Local-Galaxy Removal (Nside=32 NB MLE):
@@ -59,16 +59,16 @@ MODULE 2: EXACT AUDIT OF BOEHME ET AL. (PRL 2025, 2509.16732)
     Overlap 3-survey + 2MRS z<0.10 removed    : vhat=3.23+/-0.49 (4.55s 1D, 4.03s 3D) RA=167.2 Dec=-12.3
     Disjoint 3-survey + 2MRS z<0.10 removed   : vhat=3.63+/-0.64 (4.11s 1D, 3.56s 3D) RA=148.8 Dec=-3.9
 
-  Step 2.4: Exact Full-Covariance Multi-Survey Dense Cholesky GLS at Nside=16:
+  Step 2.4: Full-Covariance Multi-Survey Dense Cholesky GLS at Nside=16:
     [0. Naive indep NB-Fano (no ov, no LSS)  ] vhat=3.49+/-0.51 (1D:4.92s, 3D:4.52s) (169.2,-15.4) | Int3(df=6)=44.0(5.38s) | N-R(df=3)=7.6(1.93s)
-    [1. + Exact shared-source SN (no LSS)    ] vhat=3.54+/-0.59 (1D:4.33s, 3D:3.76s) (176.5,-10.6) | Int3(df=6)=77.2(7.70s) | N-R(df=3)=37.3(5.49s)
+    [1. + Shared-source SN (no LSS)          ] vhat=3.54+/-0.59 (1D:4.33s, 3D:3.76s) (176.5,-10.6) | Int3(df=6)=77.2(7.70s) | N-R(df=3)=37.3(5.49s)
     [2. + Shared SN + LSS min (2.0e-3)       ] vhat=3.62+/-0.64 (1D:4.09s, 3D:3.50s) (179.4,-8.7) | Int3(df=6)=67.7(7.10s) | N-R(df=3)=37.9(5.54s)
     [3. + Shared SN + LSS fid (4.3e-3)       ] vhat=3.74+/-0.81 (1D:3.39s, 3D:2.74s) (184.3,-7.1) | Int3(df=6)=61.3(6.68s) | N-R(df=3)=40.6(5.77s)
-    [4. 2MRS(z<0.1) + Shared SN (no LSS)     ] vhat=3.18+/-0.58 (1D:3.73s, 3D:3.13s) (178.9,-9.4) | Int3(df=6)=76.2(7.64s) | N-R(df=3)=38.2(5.57s)
-    [5. 2MRS(z<0.1) + Shared SN + LSS min    ] vhat=3.26+/-0.64 (1D:3.53s, 3D:2.91s) (182.2,-7.6) | Int3(df=6)=68.0(7.12s) | N-R(df=3)=39.0(5.63s)
-    [6. 2MRS(z<0.1) + Shared SN + LSS fid    ] vhat=3.37+/-0.81 (1D:2.94s, 3D:2.28s) (187.7,-6.0) | Int3(df=6)=62.9(6.79s) | N-R(df=3)=41.8(5.87s)
+    [4. 2MRS(z<0.1) + Shared SN (no LSS)     ] vhat=3.18+/-0.58 (1D:3.73s, 3D:3.12s) (178.9,-9.4) | Int3(df=6)=76.2(7.64s) | N-R(df=3)=38.2(5.57s)
+    [5. 2MRS(z<0.1) + Shared SN + LSS min    ] vhat=3.25+/-0.64 (1D:3.53s, 3D:2.91s) (182.2,-7.6) | Int3(df=6)=67.9(7.12s) | N-R(df=3)=38.9(5.63s)
+    [6. 2MRS(z<0.1) + Shared SN + LSS fid    ] vhat=3.37+/-0.81 (1D:2.94s, 3D:2.28s) (187.7,-6.0) | Int3(df=6)=62.9(6.78s) | N-R(df=3)=41.8(5.87s)
 
-  Step 2.5: Identical-Footprint Differential Test (NVSS vs RACS-low1 on 5,674 exact shared pixels):
+  Step 2.5: Identical-Footprint Differential Test (NVSS vs RACS-low1 on 5,674 shared pixels):
     NVSS on overlap     : 1.59+/-0.45e-2 (154.0, -18.9)
     RACS-low1 on overlap: 2.10+/-0.43e-2 (199.0, -28.3) | sep=42.0 deg
     Pixel var cancel    : 79.3% | RACS-NVSS diff = 1.38e-2 (252.8,-19.0) | chi2_3=31.09 (p=8.13e-07, 4.93s!)
@@ -77,103 +77,181 @@ MODULE 2: EXACT AUDIT OF BOEHME ET AL. (PRL 2025, 2509.16732)
 MODULE 3: DOPPLER-INVARIANT INTER-SURVEY FLUX-SCALE & MULTIPLICITY TOMOGRAPHY
 ================================================================================
   3A. RACS-low1 vs NVSS: Multiplicative + Additive (1/S) Flux Law & Local-Shell Closure:
-    8-param fit (N=168,476, S_geom>=18 mJy, R0=1.5354):
-      d_mult  = (-0.355+/-0.083, -0.476+/-0.094, +3.094+/-0.191)%
-      a_add   = (-0.059+/-0.029, -0.167+/-0.033, -0.879+/-0.066) mJy | chi2_3=207.9 (14.05s!)
-    Matched-depth same-sky closure on 5573 clean overlap pixels (S_RACS = 1.5354 * S_NVSS):
-      S_N>=15 (N_cal=102,144, x=0.87): Obs=(-0.95,-1.31,-1.32)e-2 | x*dg=(-0.69,-1.09,-1.27)e-2 | chi2: 126.0(10.79s) ->  4.6(1.26s)
-      S_N>=20 (N_cal=82,343, x=0.92): Obs=(-0.41,-1.33,-0.42)e-2 | x*dg=(-0.57,-1.11,-0.44)e-2 | chi2:  69.0(7.78s) ->  2.0(0.58s)
-      S_N>=30 (N_cal=59,206, x=0.99): Obs=(-0.35,-1.08,+0.48)e-2 | x*dg=(-0.55,-0.90,+0.86)e-2 | chi2:  34.6(5.26s) ->  2.5(0.72s)
-      S_N>=50 (N_cal=37,938, x=1.10): Obs=(-0.71,-0.68,+2.37)e-2 | x*dg=(-0.43,-0.70,+1.91)e-2 | chi2:  37.3(5.49s) ->  1.9(0.54s)
+    8-param fit (N=165,806, S_geom>=18 mJy, R0=1.5359):
+      d_mult  = (-0.348+/-0.083, -0.518+/-0.094, +3.147+/-0.192)%
+      a_add   = (-0.054+/-0.029, -0.173+/-0.033, -0.857+/-0.066) mJy | chi2_3=197.9 (13.69s!)
+    Matched-depth same-sky closure on 5573 clean overlap pixels (S_RACS = 1.5359 * S_NVSS):
+      S_N>=15 (N_cal=115,381, x=0.85): Obs=(-0.95,-1.32,-1.32)e-2 | x*dg=(-0.79,-1.14,-1.50)e-2 | chi2: 127.2(10.84s) ->  2.7(0.76s)
+      S_N>=20 (N_cal=97,149, x=0.89): Obs=(-0.41,-1.33,-0.44)e-2 | x*dg=(-0.61,-1.24,-0.99)e-2 | chi2:  68.6(7.76s) ->  3.1(0.88s)
+      S_N>=30 (N_cal=71,331, x=0.96): Obs=(-0.35,-1.08,+0.48)e-2 | x*dg=(-0.53,-1.18,+0.16)e-2 | chi2:  34.5(5.25s) ->  1.6(0.44s)
+      S_N>=50 (N_cal=46,475, x=1.07): Obs=(-0.71,-0.68,+2.39)e-2 | x*dg=(-0.43,-0.90,+1.57)e-2 | chi2:  37.9(5.54s) ->  4.0(1.12s)
 
-  3B. Declination Step-Function Isolation at Dec = -10 deg (8 Survey Pairs + 1-deg Scan):
-    RACS_mid1_multi_over_NVSS        : global=+1.179+/-0.041% (+29.03s) | local +-8deg=+1.263+/-0.085% (+14.86s)
-    RACS_mid1_25_over_NVSS           : global=+1.390+/-0.039% (+35.80s) | local +-8deg=+1.442+/-0.074% (+19.37s)
-    RACS_low1_over_NVSS              : global=+1.060+/-0.079% (+13.42s) | local +-8deg=+0.280+/-0.151% ( +1.85s)
-    RACS_low2_over_NVSS              : global=+1.357+/-0.166% ( +8.20s) | local +-8deg=+0.065+/-0.328% ( +0.20s)
-    RACS_high1_over_NVSS             : global=+0.175+/-0.053% ( +3.31s) | local +-8deg=+0.581+/-0.111% ( +5.23s)
-    TGSS_over_NVSS                   : global=-1.408+/-0.316% ( -4.46s) | local +-8deg=-1.065+/-0.665% ( -1.60s)
-    RACS_mid1_multi_over_RACS_low1   : global=+0.388+/-0.070% ( +5.56s) | local +-8deg=+1.230+/-0.136% ( +9.02s)
-    RACS_high1_over_RACS_mid1_multi  : global=-0.968+/-0.049% (-19.91s) | local +-8deg=-0.709+/-0.102% ( -6.92s)
-    1-deg RACS-mid1/NVSS scan: mean([-20,-13))=-0.964% -> mean([-8,+1))=+0.687% (step = +1.651% across [-13,-8] deg!)
+  3B. Public vs Unscaled RACS-mid1 Audit & Dec = -10 deg Step-Function Isolation:
+    RACS_mid1_multi_over_NVSS         (N=101,452): global=+1.154+/-0.041% (+28.47s) | local +-8deg=+1.257+/-0.085% (+14.78s)
+    RACS_mid1_25_over_NVSS            (N= 83,562): global=+1.342+/-0.038% (+35.28s) | local +-8deg=+1.450+/-0.074% (+19.52s)
+    RACS_low1_over_NVSS               (N= 81,502): global=+1.094+/-0.078% (+13.98s) | local +-8deg=+0.282+/-0.151% ( +1.86s)
+    RACS_low2_over_NVSS               (N= 53,351): global=+1.749+/-0.150% (+11.70s) | local +-8deg=-0.097+/-0.321% ( -0.30s)
+    RACS_high1_over_NVSS              (N=100,866): global=+0.169+/-0.053% ( +3.20s) | local +-8deg=+0.581+/-0.111% ( +5.23s)
+    TGSS_over_NVSS                    (N=104,379): global=+0.063+/-0.305% ( +0.21s) | local +-8deg=-1.053+/-0.666% ( -1.58s)
+    RACS_mid1_multi_over_RACS_low1    (N=127,991): global=+0.345+/-0.069% ( +5.01s) | local +-8deg=+1.233+/-0.136% ( +9.04s)
+    RACS_high1_over_RACS_mid1_multi   (N=106,358): global=-0.973+/-0.049% (-19.81s) | local +-8deg=-0.709+/-0.104% ( -6.84s)
+    RACS_mid1_noscale_over_NVSS       (N=102,692): global=+1.915+/-0.047% (+40.70s) | local +-8deg=+0.010+/-0.097% ( +0.10s)
+    RACS_mid1_pub_over_noscale        (N=144,441): global=-1.826+/-0.022% (-83.09s) | local +-8deg=+1.355+/-0.053% (+25.59s)
+    1-deg public RACS-mid1/NVSS scan: mean([-20,-13))=-1.619% -> mean([-8,+1))=+0.028% (step = +1.647% across [-13,-8] deg)
+
+    Declination flux-ratio profiles (showing public rescaling created Dec=-10 step & flipped dipole N->S):
+      RACS_mid1_noscale_over_NVSS:
+        Dec [-38,-20): N=20,424, mean=-1.375% +/- 0.051%
+        Dec [-20,-13): N= 8,802, mean=-2.019% +/- 0.072%
+        Dec [-13,-10): N= 3,902, mean=-1.781% +/- 0.112%
+        Dec [-10, -8): N= 2,656, mean=-2.108% +/- 0.136%
+        Dec [ -8, +0): N=10,326, mean=-1.743% +/- 0.070%
+        Dec [ +0,+10): N=13,116, mean=-0.510% +/- 0.062%
+        Dec [+10,+20): N=13,129, mean=+1.254% +/- 0.058%
+        Dec [+20,+35): N=17,252, mean=+1.876% +/- 0.049%
+        Dec [+35,+48): N=12,103, mean=+0.319% +/- 0.059%
+      RACS_mid1_pub_over_noscale:
+        Dec [-78,-40): N=25,406, mean=+2.704% +/- 0.026%
+        Dec [-40,-20): N=25,427, mean=-0.081% +/- 0.026%
+        Dec [-20,-13): N= 9,923, mean=-0.004% +/- 0.035%
+        Dec [-13,-10): N= 4,395, mean=+0.744% +/- 0.059%
+        Dec [-10, -8): N= 2,974, mean=+1.540% +/- 0.075%
+        Dec [ -8, +0): N=11,637, mean=+1.461% +/- 0.040%
+        Dec [ +0,+10): N=14,863, mean=+0.297% +/- 0.032%
+        Dec [+10,+20): N=14,879, mean=-1.365% +/- 0.031%
+        Dec [+20,+35): N=19,848, mean=-2.326% +/- 0.025%
+        Dec [+35,+48): N=13,966, mean=-1.321% +/- 0.029%
+
+    Direct RACS-mid1 Dipole Test (Public CASDA 15 & 20 mJy before/after Dec=-10 step vs Oayda Unscaled):
+      Pixel-level OLS on 20 mJy 2MRS map (x=0.90): base=41.22 deg (136.7,-36.8) -> -1.257%=55.57 deg (-56.9) -> -1.647%=58.51 deg (-60.6)
+      Pub 15 mJy Oayda (|b|>=5,d<=48.7) raw    (N=413,842): OLS=1.91e-2 (135.5,-34.2) sep=40.5d | NB=1.92+/-0.31e-2 (135.4,-33.5) sep=40.2d
+      Pub 15 mJy Oayda + 2MRS 5" base          (N=410,817): OLS=1.78e-2 (134.1,-35.5) sep=42.2d | NB=1.80+/-0.31e-2 (134.0,-34.8) sep=41.8d
+      Pub 15 mJy Oayda + 2MRS 5" -1.26% step   (N=408,521): OLS=2.43e-2 (134.2,-53.3) sep=53.8d | NB=2.43+/-0.33e-2 (134.3,-52.7) sep=53.3d
+      Pub 15 mJy Oayda + 2MRS 5" -1.65% step   (N=407,779): OLS=2.66e-2 (134.4,-57.4) sep=56.8d | NB=2.66+/-0.33e-2 (134.5,-56.7) sep=56.3d
+      Pub 15 mJy std (|b|>=10,2MRS20") base    (N=364,193): OLS=1.54e-2 (134.0,-34.0) sep=41.4d | NB=1.55+/-0.34e-2 (134.1,-33.0) sep=40.8d
+      Pub 15 mJy std -1.26% step               (N=362,131): OLS=2.21e-2 (134.1,-54.3) sep=54.6d | NB=2.20+/-0.36e-2 (134.3,-53.6) sep=54.0d
+      Pub 15 mJy std -1.65% step               (N=361,459): OLS=2.46e-2 (134.3,-58.8) sep=57.9d | NB=2.45+/-0.37e-2 (134.5,-58.1) sep=57.3d
+      Pub 20 mJy std (2MRS20") base            (N=282,143): OLS=1.59e-2 (136.7,-36.8) sep=41.2d | NB=1.60+/-0.38e-2 (136.6,-35.9) sep=40.7d
+      Pub 20 mJy std -1.26% step               (N=280,424): OLS=2.32e-2 (137.9,-56.9) sep=55.2d | NB=2.32+/-0.41e-2 (137.9,-56.2) sep=54.6d
+      Pub 20 mJy std -1.65% step               (N=279,836): OLS=2.59e-2 (137.3,-61.3) sep=58.9d | NB=2.59+/-0.41e-2 (137.4,-60.6) sep=58.4d
+      Unscaled 15 mJy Oayda (|b|>=5) raw       (N=420,260): OLS=3.40e-2 (153.7,+15.4) sep=26.4d | NB=3.43+/-0.29e-2 (153.4,+15.3) sep=26.5d
+      Unscaled 15 mJy Oayda + 2MRS 5"          (N=417,147): OLS=3.26e-2 (153.9,+16.2) sep=27.0d | NB=3.28+/-0.29e-2 (153.6,+16.0) sep=27.0d
+      Unscaled 15 mJy std + 2MRS 20"           (N=369,589): OLS=3.36e-2 (152.8,+24.6) sep=34.9d | NB=3.38+/-0.30e-2 (152.5,+24.4) sep=34.8d
+      Unscaled 20 mJy std + 2MRS 20"           (N=286,885): OLS=3.58e-2 (154.9,+23.0) sep=32.6d | NB=3.61+/-0.34e-2 (154.6,+22.8) sep=32.5d
+
     RACS-mid1 25" vs multi (Dec<=+26, 7319 pix): count diff dz=+1.29e-2 (chi2=70.0, 7.85s!)
-      Faint 20-35 mJy flux ratio: dz=+0.663% (chi2=186.7, 13.28s) | Bright >=50 mJy: dz=+0.050% (chi2=61.4, 7.30s)
-      RACS-mid1-multi/NVSS multiplicity (mean=1.0273): mult_dz=-2.069% (chi2=504.4, 22.18s!)
+      Faint 20-35 mJy flux ratio: dz=+0.626% (chi2=170.9, 12.67s) | Bright >=50 mJy: dz=+0.047% (chi2=60.0, 7.21s)
+      RACS-mid1-multi/NVSS multiplicity (mean=1.0273): mult_dz=-2.082% (chi2=513.2, 22.38s!)
 
   3C. RACS-high1 Calibration Closure, TGSS Benchmark & LoTSS-DR2 Multiplicity Gradient:
-    RACS-high1 vs mid1-multi (8690 pix, N_cal=210,320): |dg|=2.01% (323.4,+18.1) [38.0s] | count closure chi2: 115.6(10.30s) -> 2.5(0.72s)!
-    TGSS vs NVSS (8163 pix, N_cal=160,524): |dg|=4.81% (147.4,+19.8) [25.5s] | count closure chi2: 202.7(13.86s) -> 8.2(2.03s)!
-    LoTSS-DR2/NVSS multiplicity (N=35,927, mean=1.2174, frac>=2=18.1%): mult_vec=(-0.53,+0.77,-13.61)% | chi2_3=67.3 (7.68s!)
-    LoTSS Spring - Fall bright flux ratio vs NVSS: -0.013+/-0.895% (-0.01s)
+    RACS-high1 vs mid1-multi (8690 pix, N_cal=212,414, x=0.94): |dg|=1.99% (322.6,+16.2) [chi2=4093.4, >38.0s] | count closure chi2: 115.6(10.30s) -> 1.9(0.53s)!
+    TGSS vs NVSS (8163 pix, N_cal=190,263, x=0.79): |dg|=4.82% (145.0,+19.2) [28.1s] | count closure chi2: 202.7(13.86s) -> 5.9(1.57s)!
+    LoTSS-DR2/NVSS multiplicity (N=35,927, mean=1.2174, frac>=2=18.1%): mult_vec=(-0.53,+0.77,-13.63)% | chi2_3=67.5 (7.69s!)
+    LoTSS Spring - Fall bright flux ratio vs NVSS (N=21,640/7,411): +1.109+/-0.591% (+1.88s)
 
 ================================================================================
 MODULE 4: 5-SURVEY LOOP-CLOSURE TRIANGULATION & EMPIRICAL CALIBRATION FLOOR
 ================================================================================
   All 10 pairwise flux-ratio dipoles on common belt (-38<=Dec<=+26, |b|>=10, S_geom>=50 mJy):
-    NVSS            / RACS_low1       (N=95,609): |d|=1.985% ( 56.5,-64.6) chi2=  490.2 ( 21.9s)
-    NVSS            / RACS_low2       (N=45,900): |d|=2.662% ( 68.2,-75.1) chi2=  130.6 ( 11.0s)
-    NVSS            / RACS_mid1_multi (N=63,359): |d|=2.137% (256.1,-79.9) chi2=  937.5 ( 30.4s)
-    NVSS            / RACS_high1      (N=51,914): |d|=1.852% (156.4,-21.8) chi2= 1446.7 ( 38.0s)
-    RACS_low1       / RACS_low2       (N=43,778): |d|=0.902% (238.9,+63.1) chi2=  118.6 ( 10.4s)
-    RACS_low1       / RACS_mid1_multi (N=65,970): |d|=1.183% (244.8, +2.9) chi2=  341.8 ( 18.2s)
-    RACS_low1       / RACS_high1      (N=52,653): |d|=2.371% (178.0,+35.5) chi2=  506.3 ( 22.2s)
-    RACS_low2       / RACS_mid1_multi (N=30,508): |d|=0.974% (258.1,-23.1) chi2=   45.1 (  6.1s)
-    RACS_low2       / RACS_high1      (N=24,778): |d|=2.310% (172.5,+41.1) chi2=  101.8 (  9.6s)
-    RACS_mid1_multi / RACS_high1      (N=54,358): |d|=2.347% (143.4,+37.5) chi2= 1941.3 ( 38.0s)
+    NVSS            / RACS_low1       (N=95,611): |d|=1.987% ( 56.5,-64.7) chi2=  490.5 ( 21.9s)
+    NVSS            / RACS_low2       (N=45,900): |d|=2.663% ( 68.2,-75.2) chi2=  130.4 ( 11.0s)
+    NVSS            / RACS_mid1_multi (N=63,359): |d|=2.136% (256.1,-79.9) chi2=  937.2 ( 30.4s)
+    NVSS            / RACS_high1      (N=51,913): |d|=1.851% (156.4,-21.7) chi2= 1445.7 (>38.0s)
+    RACS_low1       / RACS_low2       (N=43,776): |d|=0.905% (238.9,+63.1) chi2=  119.4 ( 10.5s)
+    RACS_low1       / RACS_mid1_multi (N=65,969): |d|=1.184% (244.8, +3.0) chi2=  342.1 ( 18.2s)
+    RACS_low1       / RACS_high1      (N=52,652): |d|=2.373% (178.0,+35.6) chi2=  506.1 ( 22.2s)
+    RACS_low2       / RACS_mid1_multi (N=30,506): |d|=0.972% (258.2,-22.8) chi2=   45.1 (  6.1s)
+    RACS_low2       / RACS_high1      (N=24,776): |d|=2.311% (172.5,+41.2) chi2=  101.6 (  9.6s)
+    RACS_mid1_multi / RACS_high1      (N=54,355): |d|=2.345% (143.4,+37.5) chi2= 1939.1 (>38.0s)
 
   3-way loop closure ||d_AB + d_BC + d_CA|| across all 10 triangles:
-    [4-full] NVSS-RACS_mid1_multi-RACS_high1       : 0.057%
-    [4-full] RACS_low1-RACS_mid1_multi-RACS_high1  : 0.135%
-    [4-full] NVSS-RACS_low1-RACS_high1             : 0.309%
-    [4-full] NVSS-RACS_low1-RACS_mid1_multi        : 0.375%
-    4-full-survey triangles max                   : 0.375%
-    All 10 triangles (incl. partial RACS-low2)    : median=0.415%, max=1.608%
+    [4-full] NVSS-RACS_mid1_multi-RACS_high1       : 0.056%
+    [4-full] RACS_low1-RACS_mid1_multi-RACS_high1  : 0.134%
+    [4-full] NVSS-RACS_low1-RACS_high1             : 0.307%
+    [4-full] NVSS-RACS_low1-RACS_mid1_multi        : 0.374%
+    4-full-survey triangles max                   : 0.374%
+    All 10 triangles (incl. partial RACS-low2)    : median=0.416%, max=1.610%
 
   Zero-sum-anchored per-survey flux-scale dipoles g_i (relative to 5-survey mean zero-point):
-    NVSS            : g=(-0.188, +0.334, -1.431)% | |g|=1.482% (119.5,-75.0)
-    RACS_low1       : g=(-0.623, -0.412, +0.807)% | |g|=1.099% (213.5,+47.2)
-    RACS_low2       : g=(-0.391, -0.186, +0.581)% | |g|=0.725% (205.5,+53.3)
-    RACS_mid1_multi : g=(-0.143, +0.684, +0.771)% | |g|=1.040% (101.8,+47.8)
-    RACS_high1      : g=(+1.345, -0.419, -0.728)% | |g|=1.586% (342.7,-27.3)
+    NVSS            : g=(-0.189, +0.333, -1.432)% | |g|=1.482% (119.5,-75.0)
+    RACS_low1       : g=(-0.623, -0.412, +0.809)% | |g|=1.101% (213.5,+47.3)
+    RACS_low2       : g=(-0.390, -0.186, +0.583)% | |g|=0.725% (205.5,+53.5)
+    RACS_mid1_multi : g=(-0.143, +0.684, +0.769)% | |g|=1.039% (101.8,+47.7)
+    RACS_high1      : g=(+1.344, -0.419, -0.730)% | |g|=1.586% (342.7,-27.4)
 
   Unbiased empirical per-survey calibration floor Sigma_cal:
-    5-survey (10 pairs): per-axis=(0.776%, 0.492%, 1.043%), 3D RMS=1.390% (3.16x d_kin), 1D iso=0.803%
-    4-survey indep-freq: per-axis=(0.862%, 0.539%, 1.002%), 3D RMS=1.428% (3.25x d_kin)
+    5-survey (10 pairs): per-axis=(0.775%, 0.492%, 1.044%), 3D RMS=1.390% (3.16x d_kin), 1D iso=0.803%
+    4-survey indep-freq: per-axis=(0.862%, 0.539%, 1.003%), 3D RMS=1.428% (3.25x d_kin)
 
 ================================================================================
-MODULE 5: FULL-COVARIANCE INDIVIDUAL SURVEY CENSUS (Nside=16 GLS + 2MRS + Sigma_cal)
+MODULE 5: INDIVIDUAL SURVEY CENSUS & CALIBRATION DISCRIMINATING-POWER AUDIT
 ================================================================================
-  NVSS_15_2mrs         (N=328,121, fsky=0.661): d=1.10e-2 (145.6, +4.8) | 3D vs CMB: SN=1.44s, LSSmin=1.26s (+cal:0.28s), LSSfid=0.82s (+cal:0.22s)
-  NVSS_20_raw          (N=258,526, fsky=0.661): d=1.53e-2 (147.4,-10.8) | 3D vs CMB: SN=2.36s, LSSmin=2.15s (+cal:0.72s), LSSfid=1.62s (+cal:0.62s)
-  NVSS_20_2mrs         (N=255,936, fsky=0.661): d=1.31e-2 (146.1,-11.5) | 3D vs CMB: SN=1.70s, LSSmin=1.53s (+cal:0.47s), LSSfid=1.10s (+cal:0.40s)
-  RACS_low1_15_2mrs    (N=408,777, fsky=0.587): d=1.35e-2 (201.5, -4.1) | 3D vs CMB: SN=3.08s, LSSmin=2.71s (+cal:0.97s), LSSfid=1.88s (+cal:0.82s)
-  RACS_low1_20_raw     (N=324,561, fsky=0.587): d=1.82e-2 (193.2, -2.0) | 3D vs CMB: SN=4.25s, LSSmin=3.84s (+cal:1.44s), LSSfid=2.85s (+cal:1.24s)
-  RACS_low1_20_2mrs    (N=321,568, fsky=0.587): d=1.63e-2 (196.1, +1.0) | 3D vs CMB: SN=3.61s, LSSmin=3.25s (+cal:1.18s), LSSfid=2.38s (+cal:1.00s)
-  RACS_mid1_mul_20     (N=275,658, fsky=0.698): d=1.68e-2 (138.4,-41.8) | 3D vs CMB: SN=2.72s, LSSmin=2.49s (+cal:0.94s), LSSfid=1.91s (+cal:0.83s)
-  RACS_mid1_25_20      (N=227,644, fsky=0.580): d=1.60e-2 (124.3,-14.5) | 3D vs CMB: SN=2.55s, LSSmin=2.33s (+cal:1.13s), LSSfid=1.74s (+cal:0.95s)
-  RACS_high1_20        (N=228,759, fsky=0.694): d=0.87e-2 (301.9,-52.9) | 3D vs CMB: SN=2.00s, LSSmin=1.86s (+cal:0.41s), LSSfid=1.47s (+cal:0.38s)
-  SUMSS_20_2mrs        (N= 95,449, fsky=0.171): d=6.23e-2 (103.9,-47.6) | 3D vs CMB: SN=4.11s, LSSmin=3.82s (+cal:3.36s), LSSfid=3.11s (+cal:2.84s)
-  NVSS_DecGt0_20       (N=158,711, fsky=0.410): d=0.66e-2 (143.8,-20.7) | 3D vs CMB: SN=0.07s, LSSmin=0.06s (+cal:0.02s), LSSfid=0.03s (+cal:0.01s)
-  RACS_low1_DecLt0_20  (N=210,233, fsky=0.384): d=2.37e-2 (158.6,+32.1) | 3D vs CMB: SN=3.65s, LSSmin=3.26s (+cal:1.11s), LSSfid=2.33s (+cal:0.96s)
-  [Calibration sensitivity check: x=0.74 lower bound & 4-survey indep-freq Sigma_cal4]:
-    Max 3D tension across all 7 modern full-footprint surveys: x=0.74 -> 1.44s | Sigma_cal4 (x=0.90) -> 1.06s
+  NVSS_15_2mrs         (N=328,121, fsky=0.661): d=1.10e-2 (145.6, +4.8) | 3D vs 1xCMB: SN=1.44s, LSSmin=1.26s (+cal:0.28s), LSSfid=0.82s (+cal:0.22s)
+  NVSS_20_raw          (N=258,526, fsky=0.661): d=1.53e-2 (147.4,-10.8) | 3D vs 1xCMB: SN=2.36s, LSSmin=2.15s (+cal:0.72s), LSSfid=1.62s (+cal:0.62s)
+  NVSS_20_2mrs         (N=255,936, fsky=0.661): d=1.31e-2 (146.1,-11.5) | 3D vs 1xCMB: SN=1.70s, LSSmin=1.53s (+cal:0.47s), LSSfid=1.10s (+cal:0.40s)
+  RACS_low1_15_2mrs    (N=408,776, fsky=0.587): d=1.35e-2 (201.5, -4.1) | 3D vs 1xCMB: SN=3.08s, LSSmin=2.71s (+cal:0.97s), LSSfid=1.88s (+cal:0.82s)
+  RACS_low1_20_raw     (N=324,561, fsky=0.587): d=1.82e-2 (193.2, -2.0) | 3D vs 1xCMB: SN=4.25s, LSSmin=3.84s (+cal:1.44s), LSSfid=2.85s (+cal:1.24s)
+  RACS_low1_20_2mrs    (N=321,567, fsky=0.587): d=1.63e-2 (196.1, +1.0) | 3D vs 1xCMB: SN=3.61s, LSSmin=3.25s (+cal:1.18s), LSSfid=2.38s (+cal:1.00s)
+  RACS_mid1_mul_20     (N=275,658, fsky=0.698): d=1.68e-2 (138.4,-41.8) | 3D vs 1xCMB: SN=2.72s, LSSmin=2.49s (+cal:0.94s), LSSfid=1.91s (+cal:0.83s)
+  RACS_mid1_25_20      (N=227,644, fsky=0.580): d=1.60e-2 (124.3,-14.5) | 3D vs 1xCMB: SN=2.55s, LSSmin=2.33s (+cal:1.13s), LSSfid=1.74s (+cal:0.95s)
+  RACS_high1_20        (N=228,759, fsky=0.694): d=0.87e-2 (301.9,-52.9) | 3D vs 1xCMB: SN=2.00s, LSSmin=1.86s (+cal:0.41s), LSSfid=1.47s (+cal:0.38s)
+  SUMSS_20_2mrs        (N= 95,449, fsky=0.171): d=6.23e-2 (103.9,-47.6) | 3D vs 1xCMB: SN=4.11s, LSSmin=3.82s (+cal:3.36s), LSSfid=3.11s (+cal:2.84s)
+  NVSS_DecGt0_20       (N=158,711, fsky=0.410): d=0.66e-2 (143.8,-20.7) | 3D vs 1xCMB: SN=0.07s, LSSmin=0.06s (+cal:0.02s), LSSfid=0.03s (+cal:0.01s)
+  RACS_low1_DecLt0_20  (N=210,233, fsky=0.384): d=2.37e-2 (158.6,+32.1) | 3D vs 1xCMB: SN=3.65s, LSSmin=3.26s (+cal:1.11s), LSSfid=2.33s (+cal:0.96s)
+
+  Discriminating-Power Audit across the 7 modern full-footprint surveys (vs 0x, 1x, and 3.67x CMB):
+    --- LSS_min ONLY (no cal) ---
+      NVSS_15_2mrs      : vs 0x=2.52s (c2=10.97) | vs 1x=1.26s (c2= 4.53) | vs 3.67x=1.40s (c2= 5.15)
+      NVSS_20_2mrs      : vs 0x=2.71s (c2=12.18) | vs 1x=1.53s (c2= 5.71) | vs 3.67x=0.90s (c2= 3.14)
+      RACS_low1_15_2mrs : vs 0x=3.97s (c2=21.78) | vs 1x=2.71s (c2=12.17) | vs 3.67x=1.78s (c2= 6.89)
+      RACS_low1_20_2mrs : vs 0x=4.55s (c2=27.18) | vs 1x=3.25s (c2=15.94) | vs 3.67x=1.41s (c2= 5.21)
+      RACS_mid1_mul_20  : vs 0x=3.38s (c2=16.92) | vs 1x=2.49s (c2=10.79) | vs 3.67x=2.48s (c2=10.76)
+      RACS_mid1_25_20   : vs 0x=3.13s (c2=15.08) | vs 1x=2.33s (c2= 9.83) | vs 3.67x=2.35s (c2= 9.99)
+      RACS_high1_20     : vs 0x=1.06s (c2= 3.77) | vs 1x=1.86s (c2= 7.28) | vs 3.67x=4.85s (c2=30.26)
+      Ranges -> vs 0x: 1.06-4.55s | vs 1x: 1.26-3.25s | vs 3.67x: 0.90-4.85s | surveys with lower chi2 at 3.67x than 1x: 4/7
+    --- LSS_min + 0.90^2 * Sigma_cal5 ---
+      NVSS_15_2mrs      : vs 0x=0.64s (c2= 2.23) | vs 1x=0.28s (c2= 1.08) | vs 3.67x=0.47s (c2= 1.68)
+      NVSS_20_2mrs      : vs 0x=0.93s (c2= 3.28) | vs 1x=0.47s (c2= 1.71) | vs 3.67x=0.27s (c2= 1.07)
+      RACS_low1_15_2mrs : vs 0x=1.42s (c2= 5.25) | vs 1x=0.97s (c2= 3.41) | vs 3.67x=0.63s (c2= 2.22)
+      RACS_low1_20_2mrs : vs 0x=1.71s (c2= 6.55) | vs 1x=1.18s (c2= 4.22) | vs 3.67x=0.57s (c2= 2.02)
+      RACS_mid1_mul_20  : vs 0x=1.42s (c2= 5.21) | vs 1x=0.94s (c2= 3.31) | vs 3.67x=0.56s (c2= 1.99)
+      RACS_mid1_25_20   : vs 0x=1.45s (c2= 5.37) | vs 1x=1.13s (c2= 4.03) | vs 3.67x=1.12s (c2= 3.99)
+      RACS_high1_20     : vs 0x=0.25s (c2= 1.01) | vs 1x=0.41s (c2= 1.49) | vs 3.67x=1.66s (c2= 6.34)
+      Ranges -> vs 0x: 0.25-1.71s | vs 1x: 0.28-1.18s | vs 3.67x: 0.27-1.66s | surveys with lower chi2 at 3.67x than 1x: 5/7
+    --- LSS_min + 0.90^2 * Sigma_cal4 ---
+      NVSS_15_2mrs      : vs 0x=0.51s (c2= 1.81) | vs 1x=0.22s (c2= 0.89) | vs 3.67x=0.39s (c2= 1.43)
+      NVSS_20_2mrs      : vs 0x=0.79s (c2= 2.75) | vs 1x=0.40s (c2= 1.47) | vs 3.67x=0.24s (c2= 0.98)
+      RACS_low1_15_2mrs : vs 0x=1.25s (c2= 4.51) | vs 1x=0.86s (c2= 3.01) | vs 3.67x=0.56s (c2= 1.99)
+      RACS_low1_20_2mrs : vs 0x=1.52s (c2= 5.65) | vs 1x=1.06s (c2= 3.74) | vs 3.67x=0.54s (c2= 1.91)
+      RACS_mid1_mul_20  : vs 0x=1.32s (c2= 4.80) | vs 1x=0.92s (c2= 3.24) | vs 3.67x=0.61s (c2= 2.14)
+      RACS_mid1_25_20   : vs 0x=1.32s (c2= 4.79) | vs 1x=1.05s (c2= 3.72) | vs 3.67x=1.06s (c2= 3.77)
+      RACS_high1_20     : vs 0x=0.22s (c2= 0.89) | vs 1x=0.33s (c2= 1.26) | vs 3.67x=1.40s (c2= 5.15)
+      Ranges -> vs 0x: 0.22-1.52s | vs 1x: 0.22-1.06s | vs 3.67x: 0.24-1.40s | surveys with lower chi2 at 3.67x than 1x: 4/7
 
 ================================================================================
 MODULE 6: GLOBAL 3D CROSS-SURVEY CONSISTENCY (RADIO + QUASARS + DESI DR1)
 ================================================================================
-  DESI DR1 QSO z-dipole alone vs CMB: v=357.95+/-51.76 km/s (1D z=-0.23s), sep=58.08 deg, exact polar chi2_3=7.55 (1.91s)
+  DESI DR1 QSO z-dipole alone vs CMB: v=357.95+/-51.76 km/s (vhat=0.968+/-0.140, 1D z=-0.23s), sep=58.08 deg, spherical polar chi2_3=7.55 (1.91s)
 
-  Suite Results (LSS_min baseline vs +Empirical Radio Calibration Floor Sigma_cal):
+  Radio-Only Best-Fit Amplitudes & 0x/1x/3.67x Comparison (WITHOUT DESI — Reviewer Point 1):
+    A. Disjoint Radio (NVSS_N+RACS_S+MALS)  : vhat=2.38+/-0.52 (162.8,+14.9) | vs 0x:30.85/9(3.60s) | vs 1x:17.38/9(2.02s) | vs 3.67x:17.35/9(2.02s) | DESI inv-var share=93.2%
+    A'. Disjoint Radio + Sigma_cal5         : vhat=2.59+/-1.28 (160.6,+21.4) | vs 0x: 7.37/9(0.53s) | vs 1x: 4.26/9(0.13s) | vs 3.67x: 5.66/9(0.29s) | DESI inv-var share=98.8%
+    A''. Disjoint Radio + Sigma_cal4        : vhat=2.60+/-1.35 (160.5,+21.5) | vs 0x: 6.24/9(0.36s) | vs 1x: 3.70/9(0.09s) | vs 3.67x: 4.97/9(0.21s) | DESI inv-var share=98.9%
+    E_noDESI. RACS-low3 + MALS (no cal)     : vhat=2.80+/-0.55 (167.6,-13.9) | vs 0x:32.55/6(4.36s) | vs 1x:17.34/6(2.65s) | vs 3.67x: 9.89/6(1.52s) | DESI inv-var share=94.0%
+    E'_noDESI. RACS-low3 + MALS + Sigma_cal5: vhat=2.70+/-1.17 (168.1,-10.0) | vs 0x: 7.65/6(1.11s) | vs 1x: 4.19/6(0.45s) | vs 3.67x: 2.55/6(0.17s) | DESI inv-var share=98.6%
+    E''_noDESI. RACS-low3+MALS + Sigma_cal4 : vhat=2.70+/-1.31 (168.0, -9.8) | vs 0x: 6.31/6(0.86s) | vs 1x: 3.50/6(0.33s) | vs 3.67x: 2.18/6(0.12s) | DESI inv-var share=98.9%
+
+  Full Multi-Probe Suite Results (LSS_min baseline vs +Empirical Radio Calibration Floor Sigma_cal):
   A. Disjoint Radio (NVSS_N+RACS_S+MALS)             [none     ]: H0=17.38/9(2.02s) | H1= 9.50/6(1.45s, v=2.38) | H2= 9.75/6(1.49s)
-  A'. Disjoint Radio + Sigma_cal                     [none     ]: H0= 4.25/9(0.13s) | H1= 2.31/6(0.14s, v=2.59) | H2= 2.38/6(0.15s)
+  A'. Disjoint Radio + Sigma_cal                     [none     ]: H0= 4.26/9(0.13s) | H1= 2.31/6(0.14s, v=2.59) | H2= 2.38/6(0.15s)
   D. Disjoint Radio + DESI z-dipole                  [polar_ray]: H0=24.93/12(2.43s) | H1=19.49/9(2.30s, v=1.06) | H2=17.31/9(2.01s)
   D'. Disjoint Radio + DESI + Sigma_cal              [polar_ray]: H0=11.81/12(0.74s) | H1= 5.34/9(0.25s, v=0.98) | H2= 9.93/9(0.92s)
   D'. Disjoint Radio + DESI + Sigma_cal              [amp_only ]: H0= 4.31/10(0.08s) | H1= 4.14/7(0.30s, v=0.99) | H2= 2.43/7(0.09s)
-  E. RACS-low3 + MALS + DESI z-dipole                [polar_ray]: H0=24.87/9(2.96s) | H1=21.47/6(3.17s, v=1.06) | H2=14.24/6(2.21s)
-  E. RACS-low3 + MALS + DESI z-dipole                [amp_only ]: H0=17.37/7(2.43s) | H1=17.02/4(3.10s, v=1.08) | H2= 6.74/4(1.44s)
-  E'. RACS-low3 + MALS + DESI + Sigma_cal            [polar_ray]: H0=11.73/9(1.20s) | H1= 6.65/6(0.93s, v=0.98) | H2= 9.41/6(1.43s)
-  E'. RACS-low3 + MALS + DESI + Sigma_cal            [amp_only ]: H0= 4.22/7(0.31s) | H1= 4.14/4(0.86s, v=0.99) | H2= 1.91/4(0.31s)
-  E''. RACS-low3 + MALS + DESI + Sigma_cal4          [polar_ray]: H0=11.04/9(1.10s) | H1= 5.65/6(0.73s, v=0.97) | H2= 9.15/6(1.39s)
+  E. RACS-low3 + MALS + DESI z-dipole                [polar_ray]: H0=24.89/9(2.96s) | H1=21.52/6(3.18s, v=1.06) | H2=14.27/6(2.21s)
+  E. RACS-low3 + MALS + DESI z-dipole                [amp_only ]: H0=17.39/7(2.43s) | H1=17.03/4(3.10s, v=1.08) | H2= 6.77/4(1.44s)
+  E'. RACS-low3 + MALS + DESI + Sigma_cal            [polar_ray]: H0=11.75/9(1.21s) | H1= 6.68/6(0.93s, v=0.98) | H2= 9.42/6(1.43s)
+  E'. RACS-low3 + MALS + DESI + Sigma_cal            [amp_only ]: H0= 4.25/7(0.32s) | H1= 4.16/4(0.87s, v=0.99) | H2= 1.92/4(0.32s)
+  E''. RACS-low3 + MALS + DESI + Sigma_cal4          [polar_ray]: H0=11.06/9(1.10s) | H1= 5.68/6(0.74s, v=0.97) | H2= 9.17/6(1.39s)
   B. Disjoint Radio + CatWISE(S22) + Quaia + DESI    [polar_ray]: H0=52.86/18(4.19s) | H1=44.89/15(3.95s, v=1.26) | H2=34.10/15(2.94s)
   B. Disjoint Radio + CatWISE(S22) + Quaia + DESI    [amp_only ]: H0=45.36/16(3.84s) | H1=40.01/13(3.81s, v=1.25) | H2=26.60/13(2.45s)
   B_S21. Same w/ CatWISE S21 (Bashir+26)             [polar_ray]: H0=53.38/18(4.23s) | H1=45.61/15(4.01s, v=1.25) | H2=34.76/15(3.00s)
@@ -181,5 +259,5 @@ MODULE 6: GLOBAL 3D CROSS-SURVEY CONSISTENCY (RADIO + QUASARS + DESI DR1)
   C. NVSS_N + SUMSS + MALS + CatWISE + Quaia + DESI  [polar_ray]: H0=57.27/18(4.54s) | H1=49.77/15(4.36s, v=1.23) | H2=42.08/15(3.70s)
 
 ================================================================================
-ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED IN 86.1s!
+ALL 6 VERIFICATION MODULES & ASSERTIONS PASSED IN 65.7s!
 ================================================================================
