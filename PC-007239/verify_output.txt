@@ -1,0 +1,125 @@
+==============================================================================
+PILLAR 1: CLEAN T=0 & FINITE-T QMC COEXISTENCE BOUNDS
+==============================================================================
+SiGe/Si/SiGe QW: a_B = 3.5093 nm, Ha* = 377.912 K, d_eff = 1110 nm
+Si MOSFET:       a_B = 2.1446 nm, Ha* = 1011.929 K, d_eff = 400 nm
+
+[1A] T=0 Clean QMC Transitions and Coexistence Bounds (Joy-Skinner Eq. 14 & Gate Maxwell):
+  Model                          rs_c  nc_SiGe  nc_SiMOS   dmu(Ha*)  dmu_SiGe   JS_drop   JS_strp  Gate_SiGe
+  1v DN09 PM -> FM WC          32.894   0.2389    0.6396 5.3113e-05   20.07mK 1.161e-03 2.234e-03  4.620e-05
+  1v DN09 PM -> AF WC          31.263   0.2645    0.7081 4.0671e-05   15.37mK 8.451e-04 1.626e-03  3.192e-05
+  1v ADV24 PM -> FM WC         35.589   0.2041    0.5465 4.7462e-05   17.94mK 1.123e-03 2.160e-03  4.840e-05
+  1v ADV24 PM -> AF WC         34.906   0.2121    0.5680 3.5004e-05   13.23mK 8.121e-04 1.562e-03  3.433e-05
+  2v MDMS09 PM(B=0) -> FM WC   44.897   0.1282    0.3434 4.4371e-05   16.77mK 1.324e-03 2.547e-03  7.242e-05
+  2v MDMS09 PM(B=0) -> AF WC   46.952   0.1172    0.3140 3.5026e-05   13.24mK 1.093e-03 2.103e-03  6.260e-05
+  2v MDMS09 FM(B=B*) -> FM WC  27.583   0.3397    0.9097 5.8967e-05   22.28mK 1.081e-03 2.080e-03  3.595e-05
+
+[1B] Universal 2D Fermi-gas spin-valley Pomeranchuk ratios:
+  N_c=4 (B=0):  T_opt/T_F* = 0.51516, max_Pom/(k_B T_F*) = 0.31717
+  N_c=2 (B=B*): T_opt/T_F* = 0.21484, max_Pom/(k_B T_F*) = 0.07343
+  Spin-polarization shift (T_F*(B*)=2 T_F*(0)): T_opt(B*)/T_opt(0) = 0.8341, maxPom(B*)/maxPom(0) = 0.4630
+
+[1C] Clean Finite-T Pomeranchuk Nose & Coexistence Upper Bounds (Model T1):
+  SiGe 2v B=0 (m*=m_b)          : n_max= 1.999e10 (x15.59, rs=11.37) @ T=0.745K, T_end=0.815K, maxJS=6.34e-03, maxGate=1.02e-04
+  SiGe 2v B=0 (m*=2m_b)         : n_max= 0.463e10 (x 3.61, rs=23.63) @ T=0.087K, T_end=0.099K, maxJS=2.12e-03, maxGate=7.51e-05
+  SiGe 2v B=B* (m*=m_b)         : n_max= 1.840e10 (x 5.42, rs=11.85) @ T=0.569K, T_end=0.651K, maxJS=4.21e-03, maxGate=6.58e-05
+  SiGe 2v B=B* (m*=2m_b)        : n_max= 0.824e10 (x 2.43, rs=17.71) @ T=0.130K, T_end=0.155K, maxJS=2.03e-03, maxGate=4.68e-05
+  SiGe 1v ADV24 (m*=m_b)        : n_max= 0.604e10 (x 2.96, rs=20.69) @ T=0.185K, T_end=0.222K, maxJS=3.08e-03, maxGate=8.90e-05
+  SiMOS 2v B=0 (m*=2m_b)        : n_max= 1.240e10 (x 3.61, rs=23.62) @ T=0.232K, T_end=0.266K, maxJS=2.12e-03, maxGate=1.29e-04
+
+[1D] Finite QW Thickness (w_eff = 20 nm) HF Shift d(E_WC - E_FL) > 0 (destabilizes WC):
+  ns=0.1282e10: dE_M(WC)=+0.217 K, dE_x(FL)=+0.054 K, net=+0.163 K
+  ns=0.8800e10: dE_M(WC)=+1.452 K, dE_x(FL)=+0.362 K, net=+1.090 K
+  ns=1.7200e10: dE_M(WC)=+2.789 K, dE_x(FL)=+0.694 K, net=+2.095 K
+  ns=2.6400e10: dE_M(WC)=+4.218 K, dE_x(FL)=+1.050 K, net=+3.168 K
+
+==============================================================================
+PILLAR 2: ENERGY BUDGET, CLASSICAL MELTING CEILING (Gamma_m=137) & 3RD LAW
+==============================================================================
+ns(e10)    rs   Tmax   rmin   rmax   rat    TF  Tm137    Gam  %abvTm  dE0_QMC  maxPom  dE_net  Tm*ln4
+   0.92 16.76  0.085  92.16  98.21  1.07 0.272  0.165  265.8     0.0    0.152   0.086   0.066   0.228
+   0.98 16.24  0.157  37.00  61.91  1.67 0.295  0.170  147.8     0.0    0.167   0.094   0.074   0.235
+   1.17 14.86  0.230  15.34  33.86  2.21 0.370  0.186  110.5     4.7    0.216   0.117   0.099   0.257
+   1.35 13.84  0.339   6.44  19.79  3.07 0.441  0.199   80.5    29.3    0.265   0.140   0.125   0.276
+   1.54 12.96  0.484   3.77  14.11  3.75 0.515  0.213   60.2    48.5    0.320   0.163   0.156   0.295
+   1.72 12.26  0.606   2.33  10.74  4.60 0.586  0.225   50.9    60.4    0.374   0.186   0.188   0.312
+   1.90 11.66  0.618   1.52   8.47  5.58 0.657  0.237   52.5    67.9    0.431   0.208   0.223   0.328
+   2.09 11.12  0.812   1.01   6.92  6.88 0.731  0.248   41.9    72.7    0.494   0.232   0.262   0.344
+   2.27 10.67  0.933   0.73   5.76  7.86 0.802  0.259   38.0    76.4    0.555   0.254   0.301   0.358
+   2.64  9.89  1.066   0.39   4.12 10.46 0.948  0.279   35.8    79.6    0.689   0.301   0.388   0.386
+   3.01  9.27  1.224   0.21   2.44 11.42 1.093  0.298   33.3    86.5    0.830   0.347   0.484   0.413
+
+B=B* (Spin-polarized, N_c=2) Energy Budget & T_max Comparison:
+ns(e10)    rs  Tmax*  Tmax0  T*/T0   rmin   rmax   rat   TF*   dE0*  maxPom*  dE_net*
+   1.22 14.56  0.032    nan    nan  50.85  50.85  1.00 0.785  0.096    0.058    0.038
+   1.35 13.84  0.153  0.339  0.451  29.52  30.87  1.05 0.886  0.115    0.065    0.050
+   1.54 12.96  0.282  0.484  0.582  15.33  19.56  1.28 1.033  0.145    0.076    0.069
+   1.72 12.26  0.340  0.606  0.562   9.30  15.14  1.63 1.173  0.176    0.086    0.090
+   2.09 11.12  0.470  0.812  0.579   5.06   8.50  1.68 1.460  0.245    0.107    0.138
+   2.64  9.89  0.470  1.066  0.440   2.49   4.62  1.86 1.887  0.363    0.139    0.224
+   3.75  8.30  0.461    nan    nan   1.04   1.62  1.56 2.748  0.649    0.202    0.447
+
+1-valley QMC sensitivity check (DN09 & ADV24, N_c=2, m*=2m_b):
+  ns=0.92e10 (rs=16.76): dE0_DN09=0.074 K, dE0_ADV24=0.123 K, maxPom(Nc=2)=0.049 K, net_ADV24=+0.073 K
+  ns=1.54e10 (rs=12.96): dE0_DN09=0.162 K, dE0_ADV24=0.233 K, maxPom(Nc=2)=0.083 K, net_ADV24=+0.150 K
+  ns=2.09e10 (rs=11.12): dE0_DN09=0.256 K, dE0_ADV24=0.340 K, maxPom(Nc=2)=0.112 K, net_ADV24=+0.228 K
+  ns=2.64e10 (rs= 9.89): dE0_DN09=0.366 K, dE0_ADV24=0.461 K, maxPom(Nc=2)=0.142 K, net_ADV24=+0.320 K
+  ns=3.01e10 (rs= 9.27): dE0_DN09=0.448 K, dE0_ADV24=0.553 K, maxPom(Nc=2)=0.162 K, net_ADV24=+0.391 K
+
+==============================================================================
+PILLAR 3: DEVICE-CONSTRAINED DISORDER COEXISTENCE BOUNDS
+==============================================================================
+[3A] Remote impurities (z_i=150 nm): tau_tr/tau_q(pure remote) = 427.8
+     From mu_q=10 m^2/Vs: n_i^rem <= 4.005e+11 cm^-2 -> dn_LR <= 0.837e10 cm^-2
+     From SdH nu=72 @ 0.1 T (n_s=17.41e10, T_D=0.12 K): dn_LR <= 0.457e10 cm^-2
+     Long-range puddle x_c_max (m*=2m_b, sigma_n=0.46e10): at ns=2.64: 9.54e-07; at ns=3.01: 1.26e-08
+
+[3B] Short-range Joy-Skinner (2026) pinning:
+     Peak mobility bound: hbar/(2*pi*tau_tr) = 4.69 mK; RPA S(rs=4.15)=0.00885 -> RPA-screened <= 0.530 K
+     Self-consistent T=0 MIT pinning (nc=0.88e10, rs=17.14): |eps_imp| = 0.1429 K (matches T_D=0.12-0.15 K)
+     ns=1.54e10: net_gap=+0.013 K, W_JS(exact w/R)=0.0418 K -> xc=3.74e-01; W_JS(gen)=0.0753 K -> xc=4.29e-01
+     ns=2.09e10: net_gap=+0.119 K, W_JS(exact w/R)=0.0435 K -> xc=3.11e-03; W_JS(gen)=0.0782 K -> xc=6.43e-02
+     ns=2.64e10: net_gap=+0.245 K, W_JS(exact w/R)=0.0447 K -> xc=2.14e-08; W_JS(gen)=0.0806 K -> xc=1.17e-03
+     ns=3.01e10: net_gap=+0.341 K, W_JS(exact w/R)=0.0455 K -> xc=3.32e-14; W_JS(gen)=0.0819 K -> xc=1.57e-05
+
+[3C] Clean Si MOSFET cross-check (nc=8.0e10, rs=9.30, |eps_imp|=2.200 K):
+     ns= 8.0e10 (rs= 9.30): Tm_cl=0.794 K, Tm*ln4=1.101 K, dE0=2.200 K, Pom(2mb)=0.927 K, xc_max(JS)=7.69e-01
+     ns=12.0e10 (rs= 7.59): Tm_cl=0.973 K, Tm*ln4=1.348 K, dE0=3.945 K, Pom(2mb)=1.391 K, xc_max(JS)=3.95e-01
+     ns=15.0e10 (rs= 6.79): Tm_cl=1.087 K, Tm*ln4=1.507 K, dE0=5.462 K, Pom(2mb)=1.739 K, xc_max(JS)=1.32e-01
+     ns=20.0e10 (rs= 5.88): Tm_cl=1.256 K, Tm*ln4=1.741 K, dE0=8.353 K, Pom(2mb)=2.319 K, xc_max(JS)=3.32e-03
+
+==============================================================================
+PILLAR 4: ACOUSTIC PHONONS, SCATTERING BOUNDS (II & III) & EMT FITS (I & IV)
+==============================================================================
+[4A] Length Scales, Acoustic-Phonon Resistivity & Model II / Model III Upper Bounds (B=0):
+  ns(e10)   kF*l   l_imp   l_ee  rho_ph dRho_exp  max_II  Nel_req  max_III Tmx/Topt
+     0.92   0.14    8.2n 1206.1n   0.06O    6.050   1.414    0.402    0.201     0.61
+     0.98   0.35   19.9n 400.6n   0.39O   24.915   1.414    0.024    0.586     1.04
+     1.17   0.84   43.9n 269.5n   0.91O   18.524   1.414    0.043    0.797     1.21
+     1.35   2.00   97.3n 163.8n   2.36O   13.344   1.414    0.083    1.221     1.49
+     1.54   3.43  155.8n 102.8n   5.62O   10.344   1.414    0.137    0.931     1.83
+     1.72   5.53  237.8n  80.5n   9.23O    8.401   1.414    0.208    0.771     2.01
+     1.90   8.51  348.3n  92.6n   8.47O    6.953   1.414    0.304    0.931     1.83
+     2.09  12.84  501.0n  63.4n  16.23O    5.913   1.414    0.420    0.669     2.15
+     2.27  17.61  659.5n  55.4n  21.28O    5.027   1.414    0.582    0.609     2.26
+     2.64  32.80 1138.9n  54.8n  24.88O    3.722   1.414    1.061    0.650     2.18
+     3.01  60.53 1968.5n  51.9n  29.93O    2.222   1.414    2.977    0.656     2.17
+  Si MOSFET acoustic phonon check (T=2 K, ns=1e11, w=5 nm): rho_ph = 63.41 Ohm
+
+[4B] Joint Nonlinear Least-Squares Fits to ALL 11 B=0 Curves (1019 points):
+  Model I-pinned (CONSTRAINED, 5 params):   B=0 RMSE= 61.4%, B=B* RMSE= 56.9%, params=[0.0805, 0.15, 191.5029, 0.021, 1.2]
+  Model I-pinned (UNCONSTRAINED, 5 params): B=0 RMSE= 59.3%, B=B* RMSE=110.9%, params=[0.2852, 0.9752, 35.9122, 0.0819, 1.7838]
+  Model I-free (CONSTRAINED, 16 params):    B=0 RMSE= 73.0%, params=[0.0, 0.1218, 5429.984, 0.1425, 1.2]
+  Model I-free (UNCONSTRAINED, 16 params):  B=0 RMSE= 18.3%, params=[-0.0968, 20.0, 1105.9509, 0.5319, 2.5958], rFL(3.01)=0.0128 kO (mu_FL=1626 m^2/Vs), xc in [0.482,0.500]
+  Model I-B insul (UNCONSTR, 14 params):    B=0 RMSE= 29.4%, params=[-0.2271, 20.0, 2.4168], xc in [0.480,0.497]
+  Model IV-stripe (CONSTRAINED, 16 params): B=0 RMSE= 74.4%, params=[0.0618, 0.0396, 76.7406, 0.0908, 1.2]
+  Model IV-stripe (UNCONSTR, 16 params):    B=0 RMSE= 15.7%, params=[-0.5787, 0.3278, 1742.4613, 0.0002, 2.3099], max_xc=0.056
+  Representative Model I-pinned CONSTRAINED curve predictions (B=0):
+    ns=0.92e10: Tmax_exp=0.085 vs fit=0.145 K; rmax_exp=98.21 vs fit=106.42 kO; xc_max=0.579
+    ns=1.54e10: Tmax_exp=0.484 vs fit=0.315 K; rmax_exp=14.11 vs fit=10.95 kO; xc_max=0.387
+    ns=2.64e10: Tmax_exp=1.066 vs fit=0.582 K; rmax_exp=4.12 vs fit=0.44 kO; xc_max=0.049
+    ns=3.01e10: Tmax_exp=1.224 vs fit=0.678 K; rmax_exp=2.44 vs fit=0.22 kO; xc_max=0.013
+
+[MoSe2 comparison, arXiv:2311.18069] Ha*=10446 K, rs=17.9-27.4, Tm_cl=2.78-4.26 K >> T_elec~0.4 K
+
+ALL QUANTITATIVE CHECKS AND ASSERTIONS PASSED.

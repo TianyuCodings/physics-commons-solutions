@@ -1,0 +1,139 @@
+====================================================================================
+PILLAR 1: CONVENTION-MATCHED ASYMMETRIC-LIKELIHOOD WORLD COMBINATION (2026)
+====================================================================================
+Exact DM isospin ratios: BR(B+->K+)/BR(B0->K0) = 1.0634, BR(B+->K*+)/BR(B0->K*0) = 1.0674
+
+[Audit of Belle II 2311.14647 Sec. IX]:
+  Reproduced 5-pt symm avg = (1.32 +- 0.36) x 10^-5, chi2 = 5.51 [published: (1.3+-0.4)e-5, chi2=5.6]
+  Published dof=5 -> p = 0.347 (35%) | Correct dof=N-1=4 -> p = 0.231 (23.1%)
+
+[Exact V-A tau-cascade kinematics]:
+  Fraction in BaBar 2013 0<sB<0.3 = 0.599; expected tau bkg = 0.29 ev (10.1% of 2.9 bkg, cf. BaBar '<15%')
+  Over-subtraction shift (PDG12 1.65e-4 -> SM 0.61e-6): dN = 0.137 ev
+
+[Convention-matched B -> K nunu world averages (x10^-5, HFLAV f+-=0.5127)]:
+  Belle II 2024 (Fig 16 exact)      : +2.300 +0.675/-0.665 | 90%<3.19 | 95%<3.45 | Z0=3.46σ
+  Pre-Belle II B+->K+ (4 expts)     : +1.015 +0.430/-0.410 | 90%<1.58 | 95%<1.74 | Z0=2.54σ
+  World B+->K+ (5 expts, base)      : +1.395 +0.370/-0.360 | 90%<1.88 | 95%<2.01 | Z0=3.97σ
+  World B+->K+ (5 expts,+ABSW+tau)  : +1.440 +0.375/-0.360 | 90%<1.93 | 95%<2.06 | Z0=4.06σ
+  World B0->K0 (4 expts, B0 scale)  : +0.616 +1.067/-1.001 | 90%<2.21 | 95%<2.59 | Z0=0.61σ
+  World B->K isospin (9 expts)      : +1.330 +0.345/-0.345 | 90%<1.78 | 95%<1.91 | Z0=3.97σ
+  World B->K isospin (+ABSW+tau)    : +1.370 +0.350/-0.350 | 90%<1.83 | 95%<1.96 | Z0=4.05σ
+  Compatibility: 5-expt K+ chi2/dof = 5.43/4 (p=0.246) | +ABSW+tau: 4.97/4 (p=0.290)
+  Compatibility: 9-expt isospin K chi2/dof = 6.51/8 (p=0.590)
+
+[SM tension of convention-matched world averages]:
+  Belle II only (2311.14647):
+    vs Parrott/HPQCD 2022 (2207.12468)     : R_K = 4.63 +1.36/-1.34, tension = 2.72σ (Delta chi2 = 7.39)
+    vs Becirevic 2023 excl Vcb (2301.06990): R_K = 5.18 +1.52/-1.50, tension = 2.80σ (Delta chi2 = 7.83)
+    vs Becirevic 2023 incl Vcb (2301.06990): R_K = 4.66 +1.37/-1.35, tension = 2.72σ (Delta chi2 = 7.42)
+    vs Ciuchini DM 2026 (2607.03531)       : R_K = 5.82 +1.71/-1.68, tension = 2.87σ (Delta chi2 = 8.26)
+  World B+->K+ (5 expts):
+    vs Parrott/HPQCD 2022 (2207.12468)     : R_K = 2.81 +0.74/-0.72, tension = 2.51σ (Delta chi2 = 6.28)
+    vs Becirevic 2023 excl Vcb (2301.06990): R_K = 3.14 +0.83/-0.81, tension = 2.66σ (Delta chi2 = 7.09)
+    vs Becirevic 2023 incl Vcb (2301.06990): R_K = 2.82 +0.75/-0.73, tension = 2.52σ (Delta chi2 = 6.35)
+    vs Ciuchini DM 2026 (2607.03531)       : R_K = 3.53 +0.94/-0.91, tension = 2.81σ (Delta chi2 = 7.91)
+  World B->K isospin (9 expts):
+    vs Parrott/HPQCD 2022 (2207.12468)     : R_K = 2.68 +0.69/-0.69, tension = 2.43σ (Delta chi2 = 5.90)
+    vs Becirevic 2023 excl Vcb (2301.06990): R_K = 3.00 +0.78/-0.78, tension = 2.59σ (Delta chi2 = 6.73)
+    vs Becirevic 2023 incl Vcb (2301.06990): R_K = 2.69 +0.70/-0.70, tension = 2.45σ (Delta chi2 = 5.98)
+    vs Ciuchini DM 2026 (2607.03531)       : R_K = 3.37 +0.87/-0.87, tension = 2.75σ (Delta chi2 = 7.58)
+
+[World B -> K* nunu combination (B0 -> K*0 equiv, x10^-5)]:
+  Pre-2026 (6 independent modes):       +0.380 +0.790/-0.780 | 90%<1.56 | 95%<1.83
+  WORLD + Belle II 2026 MR2 (7 modes):  +0.530 +0.770/-0.760 | 90%<1.64 | 95%<1.91 | chi2/dof=7.53/6 (p=0.275)
+  Charged equiv B+ -> K*+ nunu:         +0.566 +0.822/-0.811 | 90%<1.76 | 95%<2.04
+  vs SM B0->K*0 (0.89+-0.07 x10^-5):    R_K* = 0.60 +0.87/-0.85 | 90% R_K*<1.85 | 95% R_K*<2.15
+
+====================================================================================
+PILLAR 2: CHIRALITY-EXACT WET TENSOR NO-GO & GLOBAL WET BOUNDS (2026 DM FFs)
+====================================================================================
+[Exact 4D Clifford identity]: max|(sigma^mn P_L) x (sigma_mn P_R)| = 0.00e+00 (identically 0), vs LL = 8.0
+
+[Validation vs Ciuchini 2607.03531 Table I]:
+  BR_SM(B+->K+)  = (3.95 +- 0.10) x 10^-6  [Table I: 3.95 +- 0.14]
+  BR_SM(B0->K*0) = (8.74 +- 0.63) x 10^-6 [LQCD+LCSR, Table I: 8.9 +- 0.7]
+  BR_SM(B0->K*0) = (8.93 +- 1.61) x 10^-6 [LQCD only, Table I: 9.3 +- 1.7]
+
+[Normalization-independent hadronic tensor ratio R_T = BR_T(B0->K*0) / BR_T(B+->K+)]:
+  LQCD+LCSR DM: R_T = 13.91 +- 1.25  (5th-95th pct: [11.89, 16.03])
+  LQCD DM only: R_T = 12.99 +- 3.98  (5th-95th pct: [7.38, 20.33])
+  Vector parameters (LQCD+LCSR DM): f_+^vec = 0.1687, F_L^SM(K*) = 0.4758
+
+[REFUTATION 1: World B -> K* nunu vs Belle II 2507.12393 WET mode (11.3, 0.0, 8.2)]:
+  Belle II EOS prediction for B+->K+ at mode: BR_V=1.41e-5, BR_T=3.09e-5, Total=4.50e-5
+  BR_T(B0->K*0) at |C_TL|=8.2: (4.30 +- 0.39) x 10^-4 [LQCD+LCSR] | (4.02 +- 1.23) x 10^-4 [LQCD]
+    -> 22.5x above World 95% CL (<1.91e-5), 23.9x above Belle 2017 (<1.8e-5), 4.6x above Belle II 2026 MR2 (<9.3e-5)!
+  BR_T(B0->K*0) at |C_TL|=2.3 (68% HDI lower edge): (3.39 +- 0.30) x 10^-5 [LQCD+LCSR] | (3.16 +- 0.97) x 10^-5 [LQCD]
+  Global |C_TL| bound [Zero floor (C_V=C_S=0, absolute)     | LQCD+LCSR DM (EOS norm)]: <1.69 (90% prof), <1.81 (95% prof), <1.60 (95% Bayes)
+  Global |C_TL| bound [Zero floor (C_V=C_S=0, absolute)     | LQCD only DM (EOS norm)]: <1.85 (90% prof), <2.03 (95% prof), <1.82 (95% Bayes)
+  Global |C_TL| bound [World-K vector floor (min over C_VR) | LQCD+LCSR DM (EOS norm)]: <1.49 (90% prof), <1.62 (95% prof), <1.43 (95% Bayes)
+  Global |C_TL| bound [World-K vector floor (min over C_VR) | LQCD only DM (EOS norm)]: <1.61 (90% prof), <1.79 (95% prof), <1.62 (95% Bayes)
+  Global |C_TL| bound [SM vector baseline (0.89e-5)         | LQCD+LCSR DM (EOS norm)]: <1.23 (90% prof), <1.38 (95% prof), <1.25 (95% Bayes)
+  Global |C_TL| bound [SM vector baseline (0.89e-5)         | LQCD only DM (EOS norm)]: <1.32 (90% prof), <1.51 (95% prof), <1.41 (95% Bayes)
+
+[REFUTATION 2: BaBar 2013 model-independent s_B-binned B->K* (12 bins, ZERO q^2 eff assumption)]:
+  At |C_TL|=8.2 (V=S=0): chi2=129.1 vs SM 11.34 (Delta chi2=+117.8 -> 10.9σ exclusion!)
+  95% CL upper bound from BaBar 2013 s_B K* alone: |C_TL| < 3.77
+
+[REFUTATION 3: Form-factor-independent inclusive B -> Xs nunu (Belle II 2026 PRL <3.3e-4, Fael 2025 N3LO+HQE)]:
+  Partonic ratio I_T/I_V = 24.0000, I_S/I_V = 0.5000
+  At |C_TL|=8.2 (C_VL^SM=6.6): BR_T(B->Xs) = 1.29e-3 (K=1.0) | 0.90e-3 (K=0.7)
+    -> 3.9x (2.7x at K=0.7) ABOVE Belle II 2026 PRL 90% CL limit (<0.33e-3)!
+  FF-independent 90% CL bound: |C_TL| < 4.15 (K=1.0), < 4.96 (conservative K=0.7)
+
+[REFUTATION 4: Same-channel BaBar 2013 (8 s_B bins) + BaBar 2010 high-s_B B+ -> K+ nunu]:
+  |C_SL+C_SR| bound (profiling C_V>=0): <8.65 (90% CL), <9.70 (95% CL)  [vs Belle II 2507.12393 95% HDI: 15.4]
+  |C_TL|      bound (from K+ alone!):   <6.55 (90% CL), <7.50 (95% CL)  [excludes mode 8.2 from K+ alone!]
+
+[Global WET Vector Fit (C_VL, C_VR) using Pillar 1 world K + world K* + Belle II 2026 Xs]:
+  [HPQCD/Becirevic (4.97+-0.37, 9.0+-1.0)]:
+    SM chi2=6.13 | Pure LH (C_VR=0): chi2=3.47 (C_VL=9.06, R_K=R_K*=1.89)
+    General (C_VL,C_VR): chi2=0.07 at (3.95, 6.87) | pref for C_VR!=0: 1.84σ | F_L(K*)=0.15 (SM=0.48)
+  [Ciuchini LQCD+LCSR DM (3.95+-0.14, 8.9+-0.7)]:
+    SM chi2=7.69 | Pure LH (C_VR=0): chi2=5.03 (C_VL=8.96, R_K=R_K*=2.01)
+    General (C_VL,C_VR): chi2=0.04 at (6.55, 5.07) | pref for C_VR!=0: 2.23σ | F_L(K*)=0.04 (SM=0.48)
+
+====================================================================================
+PILLAR 3: UNIFIED 60-OBSERVABLE FINE-BINNED DIFFERENTIAL SPECTRUM & HYPOTHESIS TEST
+====================================================================================
+[Forward-folding validation]: Fig. 17 L1 diff (0 shape params) = 0.0146, Fig. 18 L1 diff = 0.0087
+[Coarse 3-bin calibration vs Fig. 16]: mu=4.30, Z0=3.58σ (Fig16: 3.46σ), Z_SM=2.73σ (Fig16: 2.72σ)
+
+=== 60-OBSERVABLE JOINT FIT [Primary: HPQCD SM: BR_SM=4.97e-6, q2-tilt=3.0%] ===
+  Model                              | k |  -2lnL |    B2 |   ext | BB13 |    dSM |     dV |   dAIC |   dBIC | Best-fit params
+  ------------------------------------------------------------------------------------------------------------------------------
+  H0: SM-only                        | 0 |  92.94 | 81.86 | 11.08 | 7.53 |  +0.00 |  +8.06 |  +0.00 |  +0.00 | BR=4.97e-6
+  H2: Heavy WET Vector (C_VL,C_VR)   | 1 |  84.88 | 77.74 |  7.14 | 4.02 |  -8.06 |  +0.00 |  -6.06 |  -3.97 | BR=14.00e-6 (mu=2.82)
+  H3a: Belle II 2507.12393 mode(K+)  | 2 | 134.75 | 79.20 | 55.55 | 8.31 | +41.81 | +49.87 | +45.81 | +50.00 | CV=11.3, CT=8.2 (excl BEFORE K*!)
+  H3c: K*-constr WET V+T(|CT|<=1.65) | 2 |  84.91 | 77.65 |  7.26 | 3.92 |  -8.02 |  +0.04 |  -4.02 |  +0.16 | CV=11.5, CT=0.00
+  H4a: Narrow 2-body (in D0/D*0 veto) | 2 |  77.04 | 65.53 | 11.50 | 9.04 | -15.90 |  -7.84 | -11.90 |  -7.71 | mX=2.025 (95%:[1.93,2.20]), BR=5.50e-6
+  H4b: Narrow 2-body (outside veto)  | 2 |  84.85 | 74.40 | 10.44 | 7.92 |  -8.09 |  -0.03 |  -4.09 |  +0.10 | mX=2.275, BR=2.50e-6 (UL=2.55e-6)
+  H5: Broad 2-body (Gam=0.30 GeV)    | 3 |  74.61 | 64.59 | 10.02 | 6.89 | -18.33 | -10.27 | -12.33 |  -6.05 | mX=2.05, Gam=0.30, BR=7.50e-6
+  H5: Broad 2-body (Gam=0.45 GeV)    | 3 |  74.34 | 65.08 |  9.26 | 5.90 | -18.60 | -10.54 | -12.60 |  -6.32 | mX=2.10, Gam=0.45, BR=8.00e-6
+  H6a: 3-body scalar-cpld scalars    | 2 |  85.63 | 77.63 |  8.00 | 4.36 |  -7.31 |  +0.75 |  -3.31 |  +0.88 | m=0.15 GeV, BR=11.0e-6
+  H6b: 3-body vector-cpld scalars    | 2 |  84.61 | 76.82 |  7.78 | 4.37 |  -8.33 |  -0.27 |  -4.33 |  -0.14 | m=0.20 GeV, BR=10.0e-6
+  H6c: 3-body vector-cpld fermions   | 2 |  84.38 | 76.28 |  8.10 | 4.72 |  -8.56 |  -0.50 |  -4.56 |  -0.37 | m=0.45 GeV, BR=10.0e-6
+  H6d: 3-body scalar-cpld fermions   | 2 |  90.20 | 80.77 |  9.43 | 6.66 |  -2.74 |  +5.32 |  +1.26 |  +5.44 | m=0.10 GeV, BR=8.0e-6
+  H6e: 3-body single sterile nu N_R  | 2 |  84.60 | 76.80 |  7.80 | 4.39 |  -8.34 |  -0.28 |  -4.34 |  -0.15 | m=0.40 GeV, BR=10.0e-6
+
+=== 60-OBSERVABLE JOINT FIT [Robustness: Ciuchini DM SM: BR_SM=3.95e-6, q2-tilt=3.0%] ===
+  Model                              | k |  -2lnL |    B2 |   ext | BB13 |    dSM |     dV |   dAIC |   dBIC | Best-fit params
+  ------------------------------------------------------------------------------------------------------------------------------
+  H0: SM-only                        | 0 |  94.87 | 82.65 | 12.23 | 8.17 |  +0.00 |  +9.99 |  +0.00 |  +0.00 | BR=3.95e-6
+  H2: Heavy WET Vector (C_VL,C_VR)   | 1 |  84.88 | 77.74 |  7.14 | 4.02 |  -9.99 |  +0.00 |  -7.99 |  -5.90 | BR=14.00e-6 (mu=3.54)
+  H3a: Belle II 2507.12393 mode(K+)  | 2 | 134.75 | 79.20 | 55.55 | 8.31 | +39.87 | +49.87 | +43.87 | +48.06 | CV=11.3, CT=8.2 (excl BEFORE K*!)
+  H3c: K*-constr WET V+T(|CT|<=1.65) | 2 |  84.91 | 77.65 |  7.26 | 3.92 |  -9.96 |  +0.04 |  -5.96 |  -1.77 | CV=11.5, CT=0.00
+  H4a: Narrow 2-body (in D0/D*0 veto) | 2 |  77.89 | 65.94 | 11.96 | 9.60 | -16.98 |  -6.98 | -12.98 |  -8.79 | mX=2.025 (95%:[1.93,2.20]), BR=5.50e-6
+  H4b: Narrow 2-body (outside veto)  | 2 |  86.35 | 75.07 | 11.28 | 8.52 |  -8.52 |  +1.47 |  -4.52 |  -0.33 | mX=2.275, BR=2.50e-6 (UL=2.55e-6)
+  H5: Broad 2-body (Gam=0.30 GeV)    | 3 |  74.77 | 64.44 | 10.33 | 7.33 | -20.10 | -10.10 | -14.10 |  -7.81 | mX=2.05, Gam=0.30, BR=8.00e-6
+  H5: Broad 2-body (Gam=0.45 GeV)    | 3 |  74.24 | 64.82 |  9.42 | 6.20 | -20.63 | -10.64 | -14.63 |  -8.35 | mX=2.10, Gam=0.45, BR=8.50e-6
+  H6a: 3-body scalar-cpld scalars    | 2 |  85.75 | 77.77 |  7.98 | 4.36 |  -9.12 |  +0.87 |  -5.12 |  -0.94 | m=0.10 GeV, BR=12.0e-6
+  H6b: 3-body vector-cpld scalars    | 2 |  84.61 | 76.78 |  7.83 | 4.43 | -10.27 |  -0.27 |  -6.27 |  -2.08 | m=0.20 GeV, BR=11.0e-6
+  H6c: 3-body vector-cpld fermions   | 2 |  84.40 | 76.44 |  7.97 | 4.60 | -10.47 |  -0.47 |  -6.47 |  -2.28 | m=0.40 GeV, BR=11.0e-6
+  H6d: 3-body scalar-cpld fermions   | 2 |  91.33 | 81.40 |  9.93 | 7.12 |  -3.54 |  +6.45 |  +0.46 |  +4.64 | m=0.10 GeV, BR=9.0e-6
+  H6e: 3-body single sterile nu N_R  | 2 |  84.60 | 76.76 |  7.85 | 4.45 | -10.27 |  -0.28 |  -6.27 |  -2.08 | m=0.40 GeV, BR=11.0e-6
+
+====================================================================================
+ALL ASSERTIONS PASSED CLEANLY! Total runtime: 20.17 s
+====================================================================================

@@ -1,0 +1,171 @@
+================================================================================
+MODULE 1: Analytical Free-Decay, Roberts (1972) / Giesecke (2012) Benchmarks & Convergence
+================================================================================
+  Free-decay dipole  ev1 = -9.86938 (exact -pi^2 = -9.86960), ev2 = -33.21616 (exact -33.21746)
+  Free-decay quad    ev1 = -20.18991 (exact -20.19073)
+  Roberts/Giesecke full-sphere: alpha_c(dip) = 7.64518 (ref 7.645), alpha_c(quad) = 7.81233 (ref 7.813)
+  Giesecke oscillatory shell (R_in=0.35): alpha_c = 16.8699, omega = 2.6276 (ref ~16.9, oscillatory)
+  Linear convergence (d=0.10): Nr=140/L=20 -> 28.6393, Nr=220/L=30 -> 28.6248 (diff=0.051%)
+  Nonlinear Vilim convergence (Com=120): Nr=120/L=16/dt=3.0e-4 -> dip=0.00605, P3/P1=0.2037; Nr=140/L=18/dt=1.5e-4 -> dip=0.00605, P3/P1=0.2048 (diff=0.02%)
+  [Module 1 PASSED in 11.2s]
+
+================================================================================
+MODULE 2: Exact Planar Conducting-Slab Theorem & Spherical Thin-Shell Asymptotics
+================================================================================
+  Exact planar slab root: y0 = 0.86033359, C_slab = 2*y0 = 1.72066718
+    d/Rc  r_mid sqrt(d/rm) |   ac_dip  ac_quad  ac_d*d | l_pk_C  fdip_C  fdip_E
+   0.600  0.650     0.9608 |    8.287    8.593  4.9722 |      1  0.9361  0.9974
+   0.450  0.725     0.7878 |    9.436    9.669  4.2463 |      1  0.9144  0.9972
+   0.300  0.800     0.6124 |   12.287   12.331  3.6861 |      1  0.8530  0.9968
+   0.250  0.825     0.5505 |   14.057   13.996  3.5142 |      1  0.8085  0.9966
+   0.200  0.850     0.4851 |   16.664   16.485  3.3328 |      1  0.7363  0.9963
+   0.150  0.875     0.4140 |   20.816   20.541  3.1223 |      5  0.6170  0.9953
+   0.100  0.900     0.3333 |   28.625   28.298  2.8625 |      5  0.3951  0.9792
+   0.075  0.912     0.2867 |   35.895   35.687  2.6922 |      7  0.2975  0.9591
+   0.050  0.925     0.2325 |   49.642   49.549  2.4821 |     11  0.2028  0.9279
+   0.035  0.932     0.1937 |   66.636   66.602  2.3322 |      9  0.1550  0.9025
+  Asymptotic fit (d<=0.25): alpha_c*d/eta = 1.7237 + 3.3145*sqrt(d/r_mid)  (slab 2*y0=1.7207, err=0.18%)
+  Radial-position test at fixed d/r_mid = 0.20 (deep conducting interior vs CMB vacuum proximity):
+    r_mid=0.45, d=0.0900, CMB gap=0.505: alpha_c= 28.839, alpha_c*d=2.5955
+    r_mid=0.60, d=0.1200, CMB gap=0.340: alpha_c= 22.061, alpha_c*d=2.6473
+    r_mid=0.75, d=0.1500, CMB gap=0.175: alpha_c= 18.860, alpha_c*d=2.8290
+    r_mid=0.85, d=0.1700, CMB gap=0.065: alpha_c= 18.544, alpha_c*d=3.1524
+  Deep interior collapse (r_mid=0.45 vs 0.60): 1.99%; CMB vacuum-BC penalty (r_mid=0.85): +21.5%
+  [Module 2 PASSED in 14.0s]
+
+================================================================================
+MODULE 3: Collective N-Shell Homogenization vs Bipolar Shutdown & SSL Decoupling
+================================================================================
+  [3a] Unipolar helicity (<alpha>_r != 0), N = 1..5 shells, ds = 0.045 (157 km in Earth), global alpha_0 = 25:
+    N=1 (d=0.600=2088km, phi=1.000): ac_iso=[8.3] (indep=1/1) | ac_cpl= 8.29, phi*ac_cpl= 8.29 | dip_c=0.4776 fd_c=0.946 l_pk=1
+    N=2 (d=0.277=966km, phi=0.925): ac_iso=[13.0, 13.0] (indep=2/2) | ac_cpl= 9.25, phi*ac_cpl= 8.55 | dip_c=0.4480 fd_c=0.939 l_pk=1
+    N=3 (d=0.170=592km, phi=0.850): ac_iso=[18.3, 17.0, 18.9] (indep=3/3) | ac_cpl=10.10, phi*ac_cpl= 8.58 | dip_c=0.4125 fd_c=0.934 l_pk=1
+    N=4 (d=0.116=405km, phi=0.775): ac_iso=[24.4, 22.8, 22.7, 25.5] (indep=3/4) | ac_cpl=11.09, phi*ac_cpl= 8.60 | dip_c=0.3735 fd_c=0.932 l_pk=1
+    N=5 (d=0.084=292km, phi=0.700): ac_iso=[31.4, 29.8, 29.2, 29.8, 33.2] (indep=0/5) | ac_cpl=12.30, phi*ac_cpl= 8.61 | dip_c=0.3222 fd_c=0.939 l_pk=1
+
+  [3b] Zero-mean radially bipolar helicity (<alpha_j>_r = 0), N = 1..3 (NO collective rescue):
+    Bipolar N=1 (d=0.600): ac_iso=[19.5], ac_cpl=19.48 (ac_cpl/min=1.0000)
+    Bipolar N=2 (d=0.277): ac_iso=[37.6, 37.7], ac_cpl=37.17 (ac_cpl/min=0.9883)
+    Bipolar N=3 (d=0.170): ac_iso=[60.8, 63.3, 72.1], ac_cpl=57.27 (ac_cpl/min=0.9416)
+
+  [3c] SSL decoupling curve J(ds) = (ev_P - ev_A)/2 for two thin shells (d1=d2=0.14):
+    ds=0.020 (ds/d=0.14): ac1=19.73, ac2=19.67, ac_cpl=12.70 (ratio=0.6455) | ev_P=+32.63, ev_A= +3.26, J=14.68
+    ds=0.040 (ds/d=0.29): ac1=19.82, ac2=19.77, ac_cpl=13.23 (ratio=0.6691) | ev_P=+26.25, ev_A= +0.71, J=12.77
+    ds=0.080 (ds/d=0.57): ac1=19.93, ac2=19.90, ac_cpl=14.20 (ratio=0.7132) | ev_P=+18.51, ev_A= -2.57, J=10.54
+    ds=0.120 (ds/d=0.86): ac1=20.07, ac2=20.08, ac_cpl=15.10 (ratio=0.7522) | ev_P=+14.08, ev_A= -4.48, J= 9.28
+    ds=0.180 (ds/d=1.29): ac1=20.32, ac2=20.44, ac_cpl=16.36 (ratio=0.8050) | ev_P=+10.17, ev_A= -6.12, J= 8.15
+    ds=0.260 (ds/d=1.86): ac1=20.74, ac2=21.16, ac_cpl=17.92 (ratio=0.8638) | ev_P= +7.22, ev_A= -6.79, J= 7.00
+    ds=0.360 (ds/d=2.57): ac1=21.42, ac2=22.71, ac_cpl=19.75 (ratio=0.9222) | ev_P= +4.98, ev_A= -5.82, J= 5.40
+  [Module 3 PASSED in 35.5s]
+
+================================================================================
+MODULE 4: Pure-alpha^2 Locking, Geometric Dominance & Vilim (2010) Reproduction
+================================================================================
+  Vilim shells C1=[0.343,0.61], C2=[0.74,0.95]: ac1=13.424, ac2=16.098
+
+  [4a] Pure alpha^2 (C_om=0) from physical-|B| antiparallel IC (+Beq1 inner, -Beq2 outer, mu1=mu2=1.6):
+    Beq1/Beq2=1.0: steady=True corr_P=+1.00 u1=(-0.158,-0.315) -> OUTER (-,-)
+    Beq1/Beq2=1.5: steady=True corr_P=+1.00 u1=(+0.209,+0.369) -> INNER (+,+)
+    Beq1/Beq2=2.0: steady=True corr_P=+1.00 u1=(+0.259,+0.415) -> INNER (+,+)
+    Beq1/Beq2=4.0: steady=True corr_P=+1.00 u1=(+0.444,+0.564) -> INNER (+,+)
+
+  [4b] Vilim (2010) reproduction (a1=1.6*ac1, weak outer a2=0.75*ac2, R_CMB/R_M=0.75):
+    Control (a2=0, Com=0): dip_s=0.02890, P3/P1_s=0.0023, fdip_c=0.9945
+    Com=  0 [STEADY   ] | corr_T=+1.000 corr_P=+1.000 | dip_s=0.07000 (x2.42) P3/P1_s=0.0091 fdip_c=0.949
+    Com= 40 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | dip_s=0.02311 (x0.80) P3/P1_s=0.0475 fdip_c=0.924
+    Com= 80 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | dip_s=0.01040 (x0.36) P3/P1_s=0.1212 fdip_c=0.776
+    Com=100 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | dip_s=0.00782 (x0.27) P3/P1_s=0.1574 fdip_c=0.697
+    Com=120 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | dip_s=0.00605 (x0.21) P3/P1_s=0.2037 fdip_c=0.622
+    Com=135 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | dip_s=0.00504 (x0.17) P3/P1_s=0.2488 fdip_c=0.570
+    Com=150 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | dip_s=0.00423 (x0.15) P3/P1_s=0.3011 fdip_c=0.529
+    Com=200 [OSC(1.00)] | corr_T=+0.619 corr_P=+0.443 | dip_s=0.00399 (x0.14) P3/P1_s=0.7511 fdip_c=0.304
+  [Module 4 PASSED in 15.2s]
+
+================================================================================
+MODULE 5: Non-Reciprocal Exceptional Point & Weak -> Vigorous Outer-Shell Transition
+================================================================================
+  [5a] Full spherical 2-shell eigenvalues at marginality (a1=13.42, a2=16.10):
+    Com=  0: ( +9.43 +0.00i)  ( -1.60 +0.00i)  ( -4.11 +0.00i)
+    Com= 20: ( +3.55 +0.00i)  ( +0.87-10.95i)  ( +0.87+10.95i)
+    Com= 40: ( +3.40 +0.00i)  ( +2.99-22.98i)  ( +2.99+22.98i)
+    Com= 60: ( +5.35-33.44i)  ( +5.35+33.44i)  ( +3.49 +0.00i)
+    Com= 85: ( +8.48-45.35i)  ( +8.48+45.35i)  ( +3.11 +0.00i)
+    Com=110: (+11.64-56.46i)  (+11.64+56.46i)  ( +2.09 +0.00i)
+    Com=140: (+15.42-69.06i)  (+15.42+69.06i)  ( +0.01 +0.00i)
+
+  [5b] Nonlinear outer-shell vigor transition (a1=1.6*ac1, Com=120, Earth Rc/Rp=0.5462):
+    a2/ac2=0.0 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | u1=(0.079,0.056) bp=(0.375,0.183) | dip_E=0.00954 P3/P1_E=0.0016 fdip_c=0.990
+    a2/ac2=0.4 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | u1=(0.071,0.030) bp=(0.411,0.122) | dip_E=0.00450 P3/P1_E=0.0064 fdip_c=0.944
+    a2/ac2=0.7 [STEADY   ] | corr_T=-1.000 corr_P=+1.000 | u1=(0.073,0.021) bp=(0.466,0.102) | dip_E=0.00259 P3/P1_E=0.0432 fdip_c=0.686
+    a2/ac2=1.0 [OSC(0.13)] | corr_T=-0.362 corr_P=+0.653 | u1=(0.071,0.034) bp=(0.466,0.193) | dip_E=0.00567 P3/P1_E=0.1590 fdip_c=0.397
+    a2/ac2=1.3 [OSC(0.32)] | corr_T=-0.060 corr_P=+0.460 | u1=(0.059,0.057) bp=(0.365,0.356) | dip_E=0.01071 P3/P1_E=0.1895 fdip_c=0.388
+    a2/ac2=1.6 [OSC(0.64)] | corr_T=+0.213 corr_P=+0.498 | u1=(0.041,0.076) bp=(0.230,0.464) | dip_E=0.01494 P3/P1_E=0.1881 fdip_c=0.399
+    a2/ac2=2.0 [OSC(1.00)] | corr_T=+0.449 corr_P=+0.567 | u1=(0.036,0.097) bp=(0.132,0.601) | dip_E=0.01940 P3/P1_E=0.1972 fdip_c=0.406
+    a2/ac2=2.5 [OSC(1.00)] | corr_T=+0.579 corr_P=+0.600 | u1=(0.044,0.119) bp=(0.192,0.761) | dip_E=0.02399 P3/P1_E=0.2035 fdip_c=0.412
+  [Module 5 PASSED in 14.7s]
+
+================================================================================
+MODULE 6: N = 2..4 Shear Disruption & Jacobson et al. (2017) Earth/Venus Archetypes
+================================================================================
+  [6a] Equal-partition N = 2, 3, 4 supercritical shells (a_j = 1.5*ac_j): Com = 0 vs Com = 90:
+    N=2 Com= 0 [STEADY]: cT=[1.0] | dip_c=0.3452 fd_c=0.935 fd_E=0.999 l_pk=1
+    N=2 Com=90 [OSC   ]: cT=[-0.01] | dip_c=0.0846 fd_c=0.456 fd_E=0.928 l_pk=3
+    N=3 Com= 0 [STEADY]: cT=[1.0, 1.0] | dip_c=0.4516 fd_c=0.932 fd_E=0.999 l_pk=1
+    N=3 Com=90 [OSC   ]: cT=[0.11, 0.77] | dip_c=0.0870 fd_c=0.354 fd_E=0.885 l_pk=3
+    N=4 Com= 0 [STEADY]: cT=[1.0, 1.0, 1.0] | dip_c=0.5363 fd_c=0.932 fd_E=0.999 l_pk=1
+    N=4 Com=90 [OSC   ]: cT=[0.93, 0.25, 0.85] | dip_c=0.0842 fd_c=0.306 fd_E=0.866 l_pk=5
+
+  [6b] Jacobson et al. (2017) Core Archetypes (CA06-scaled vs vigorous outer shell, shear Com=0 vs 110):
+    Earth E-0 (4 shells, 0% mix): d(km)=[1044, 418, 383, 278], ac_iso=[14.3, 22.0, 23.9, 33.8]
+      CA06 (Com=0)             a/ac=[1.6, 0.88, 0.8, 0.53] [STEADY] | cT=[1.0, 1.0, 1.0] dip_s=0.04368 fd_c=0.951 fd_s=0.999 l_pk=1
+      CA06 (Com=110)           a/ac=[1.6, 0.88, 0.8, 0.53] [STEADY] | cT=[1.0, -0.09, 0.35] dip_s=0.00524 fd_c=0.702 fd_s=0.987 l_pk=1
+      Vigorous outer (Com=0)   a/ac=[1.6, 0.88, 0.8, 1.8] [STEADY] | cT=[1.0, 1.0, 1.0] dip_s=0.07528 fd_c=0.888 fd_s=0.999 l_pk=1
+      Vigorous outer (Com=110) a/ac=[1.6, 0.88, 0.8, 1.8] [OSC   ] | cT=[0.98, 0.09, 0.84] dip_s=0.00749 fd_c=0.187 fd_s=0.792 l_pk=5
+    Earth E-2.5 (2 shells, 2.5% mix): d(km)=[1566, 313], ac_iso=[9.6, 30.7]
+      CA06 (Com=0)             a/ac=[1.6, 0.37] [STEADY] | cT=[1.0] dip_s=0.03180 fd_c=0.960 fd_s=0.999 l_pk=1
+      CA06 (Com=110)           a/ac=[1.6, 0.37] [STEADY] | cT=[-1.0] dip_s=0.02948 fd_c=0.987 fd_s=0.999 l_pk=1
+      Vigorous outer (Com=0)   a/ac=[1.6, 1.8] [STEADY] | cT=[1.0] dip_s=0.07051 fd_c=0.874 fd_s=0.999 l_pk=1
+      Vigorous outer (Com=110) a/ac=[1.6, 1.8] [STEADY] | cT=[-1.0] dip_s=0.03404 fd_c=0.963 fd_s=0.999 l_pk=1
+    Venus V-5 (3 shells, 5% mix): d(km)=[1605, 247, 185], ac_iso=[9.8, 31.2, 43.5]
+      CA06 (Com=0)             a/ac=[1.6, 0.36, 0.24] [STEADY] | cT=[1.0, 1.0] dip_s=0.02188 fd_c=0.968 fd_s=0.999 l_pk=1
+      CA06 (Com=110)           a/ac=[1.6, 0.36, 0.24] [STEADY] | cT=[1.0, -1.0] dip_s=0.01809 fd_c=0.982 fd_s=0.999 l_pk=1
+      Vigorous outer (Com=0)   a/ac=[1.6, 0.36, 1.8] [STEADY] | cT=[1.0, 1.0] dip_s=0.02436 fd_c=0.984 fd_s=0.999 l_pk=1
+      Vigorous outer (Com=110) a/ac=[1.6, 0.36, 1.8] [STEADY] | cT=[1.0, -1.0] dip_s=0.02169 fd_c=0.961 fd_s=0.999 l_pk=1
+  [Module 6 PASSED in 54.5s]
+
+================================================================================
+MODULE 7: Calibrated Planetary Scaling Laws & Gastine (2020) Skin-Effect Attenuation
+================================================================================
+  Planet / Regime                     | p/(Om^2 eta) | d_min(50) d_min(c) d_seed(10) | Rm(200) Ro_CIA(200) Ro_MAC(200) d_mult(0.12)
+  Present Earth (P=3 TW, 1x Om_E)     |     3.08e-04 |    175 km    88 km      41 km |    58.0      0.0045      0.0003         0 km
+  Early Earth (P=10 TW, 3x Om_E)      |     1.14e-04 |    150 km    74 km      35 km |    68.6      0.0028      0.0001         0 km
+  Early Earth (P=0.5 TW, 2x Om_E)     |     1.28e-05 |    442 km   258 km     104 km |    20.7      0.0019      0.0001         0 km
+  Venus slow (P=1 TW, Om_V)           |     8.37e+00 |     46 km    20 km      11 km |   256.0      0.1462      0.0479       312 km
+  Venus weak-heat (P=0.05 TW, Om_V)   |     4.19e-01 |    152 km    76 km      36 km |    67.6      0.0751      0.0177        70 km
+  Proto-Venus fast (P=3 TW, 1x Om_E)  |     4.23e-04 |    154 km    77 km      36 km |    66.8      0.0048      0.0003         0 km
+  Mercury (P=0.01 TW, Om_M)           |     1.30e-02 |    425 km   277 km     100 km |    21.7      0.0296      0.0044         0 km
+
+  [7b] Gastine et al. (2020) Skin-Effect Q_l^SK & Geometric Attenuation Across Passive Outer Core:
+    Earth E-2.5 (H_s=696 km, Rm=400) (H_s/d_dyn = 0.333; steady l=1 geom B_surf/B_dyn = 8.316e-02):
+      l=1: Q_SK=3.57e-02, geom_surf=6.92e-03, B_surf/B_dyn(time-var)=1.57e-02
+      l=2: Q_SK=8.97e-03, geom_surf=1.32e-03, B_surf/B_dyn(time-var)=3.44e-03
+      l=3: Q_SK=3.11e-03, geom_surf=2.51e-04, B_surf/B_dyn(time-var)=8.83e-04
+      l=5: Q_SK=5.79e-04, geom_surf=9.11e-06, B_surf/B_dyn(time-var)=7.27e-05
+      l=8: Q_SK=8.04e-05, geom_surf=6.30e-08, B_surf/B_dyn(time-var)=2.25e-06
+    Venus V-5 slow (H_s=864 km, Rm=500) (H_s/d_dyn = 0.538; steady l=1 geom B_surf/B_dyn = 4.952e-02):
+      l=1: Q_SK=2.43e-03, geom_surf=2.45e-03, B_surf/B_dyn(time-var)=2.44e-03
+      l=2: Q_SK=2.01e-04, geom_surf=3.31e-04, B_surf/B_dyn(time-var)=2.58e-04
+      l=3: Q_SK=2.96e-05, geom_surf=4.46e-05, B_surf/B_dyn(time-var)=3.63e-05
+      l=5: Q_SK=1.42e-06, geom_surf=8.11e-07, B_surf/B_dyn(time-var)=1.07e-06
+      l=8: Q_SK=4.03e-08, geom_surf=1.99e-09, B_surf/B_dyn(time-var)=8.95e-09
+    Venus V-5 weak (H_s=864 km, Rm=150) (H_s/d_dyn = 0.538; steady l=1 geom B_surf/B_dyn = 4.952e-02):
+      l=1: Q_SK=3.70e-02, geom_surf=2.45e-03, B_surf/B_dyn(time-var)=9.52e-03
+      l=2: Q_SK=9.44e-03, geom_surf=3.31e-04, B_surf/B_dyn(time-var)=1.77e-03
+      l=3: Q_SK=3.31e-03, geom_surf=4.46e-05, B_surf/B_dyn(time-var)=3.84e-04
+      l=5: Q_SK=6.28e-04, geom_surf=8.11e-07, B_surf/B_dyn(time-var)=2.26e-05
+      l=8: Q_SK=8.90e-05, geom_surf=1.99e-09, B_surf/B_dyn(time-var)=4.21e-07
+  [Module 7 PASSED in 0.0s]
+
+================================================================================
+ALL 7 VERIFICATION MODULES PASSED (Total elapsed: 145.0s)
+================================================================================

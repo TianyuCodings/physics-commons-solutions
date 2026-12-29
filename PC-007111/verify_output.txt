@@ -1,0 +1,125 @@
+================================================================================================
+PC-007111 (PC-7111) STANDALONE VERIFICATION: VPOS PLANE & LMC EFFECT ON MILKY WAY DWARF COUNT
+================================================================================================
+
+[STEP 1] GEOMETRY, FOOTPRINT AREAS, AND TABLE 1 SELECTION-FUNCTION VALIDATION
+  HEALPix nside=16 roundtrip: 0/3072 errors | ICRS<->GC max err=5.68e-14 | CSV D_GC median diff=7.11e-15 kpc
+  2026 Disjoint Area: DES Y6=4868.3 (11.80%), DELVE DR3=12005.8 (29.10%), PS1 DR1=10852.1 (26.31%), Total=27726.2 deg^2 (67.21%)
+  2020 Disjoint Area: DES Y3=4923.6 (11.94%), PS1-only=19498.7 (47.27%), Total=24422.2 deg^2 (59.20%)
+  Table 1 exact XGBoost validation (n=62): max|diff|=0.0050, median=0.0022, >0.015 count=0
+  Census box sample: n=51 (8 Gaia-tagged LMC sats + LMC host at D_GC=49.08 kpc)
+  LMC distance to VPOS: PK13=5.23 kpc (6.12 deg), MG26=1.04 kpc (1.21 deg)
+
+[STEP 2] EVALUATING EXACT XGBOOST TREES DIRECTLY ON QUADRATURE NODES & MC CROSS-CHECK
+  Evaluated 4 exact XGBoost models on (32x28x24x13) = 279,552 pts in 18.5s
+  Direct XGBoost MC (50k): tau_iso=0.20364 +/- 0.00160 | Quadrature: 0.20243 (diff=-0.59%)
+
+[STEP 3] GEOMETRIC SKY OVERLAP & DEPTH-WEIGHTED DETECTABILITY RATIOS R_k = tau_k / tau_iso
+  Geometry (D >> R_sun)        | f_DES  f_DELVE f_PS1  f_TOT  Ratio/Iso
+  Isotropic                    | 0.1180  0.2910 0.2631 0.6721    1.0000
+  PK13 oblate q=0.273          | 0.1803  0.2910 0.3057 0.7770    1.1561
+  PK13 oblate q=0.182          | 0.1896  0.2880 0.3108 0.7883    1.1730
+  PK13 ang-Gauss 10 deg        | 0.1940  0.2851 0.3144 0.7936    1.1807
+  MG26-all oblate q=0.273      | 0.1816  0.2761 0.3096 0.7673    1.1416
+  MG26-exLMC oblate q=0.237    | 0.1911  0.2684 0.3123 0.7717    1.1483
+  LMC ang-Gauss 25 deg         | 0.4007  0.2406 0.0038 0.6451    0.9599
+
+  Depth-weighted fiducial tau_iso: 2020 (DES Y3+PS1) = 0.12873 | 2026 (DES Y6+DELVE+PS1) = 0.20243
+  Component                    | 2020 R (f=1 dN)      | 2026 R (f=1 dN)     
+  PK13 slab 19.6 kpc           | 1.2552 (-20.33%)   | 1.1779 (-15.10%)
+  PK13 slab 14.5 kpc           | 1.2836 (-22.09%)   | 1.1967 (-16.44%)
+  PK13 oblate q=0.273          | 1.2600 (-20.63%)   | 1.1932 (-16.19%)
+  PK13 oblate q=0.182          | 1.2918 (-22.59%)   | 1.2097 (-17.34%)
+  MG26-all slab 14.5 kpc       | 1.2570 (-20.45%)   | 1.1738 (-14.81%)
+  MG26-all oblate q=0.273      | 1.2422 (-19.50%)   | 1.1758 (-14.95%)
+  MG26-exLMC slab 15.5 kpc     | 1.2659 (-21.00%)   | 1.1787 (-15.16%)
+  MG26-exLMC oblate q=0.237    | 1.2666 (-21.05%)   | 1.1854 (-15.64%)
+  LMC 3D plummer(35 kpc)       | 1.4989 (-33.28%)   | 1.6237 (-38.41%)
+  LMC 3D exp(17 kpc)           | 1.5397 (-35.05%)   | 1.6721 (-40.20%)
+  LMC 3D trunc_cnfw(15 kpc)    | 1.4891 (-32.84%)   | 1.6383 (-38.96%)
+
+  M_V-bin detectability ratios R_k(M_V) in 2026 DELVE+DES+PS1:
+    M_V in [-12.5, -8.0] (pop= 3.9%): tau_iso=0.6353 | R_slab19.6=1.1610 | R_ob0.273=1.1580 | R_LMC35=0.9821
+    M_V in [ -8.0, -5.0] (pop=12.6%): tau_iso=0.5657 | R_slab19.6=1.1694 | R_ob0.273=1.1684 | R_LMC35=1.0855
+    M_V in [ -5.0, -3.0] (pop=18.2%): tau_iso=0.2805 | R_slab19.6=1.2096 | R_ob0.273=1.2161 | R_LMC35=1.7967
+    M_V in [ -3.0,  0.0] (pop=64.5%): tau_iso=0.0730 | R_slab19.6=1.1961 | R_ob0.273=1.2574 | R_LMC35=2.6973
+  VPOS GC offset d_0 in (-6.2, 0, +6.2) kpc: R_VPOS = (1.1575, 1.1779, 1.1915)
+
+[STEP 4] PROFILE MLES, EXACT MULTIPLICATIVE FACTORIZATION, AND SENSITIVITY SWEEPS
+  Exact Multiplicative Factorization (N_aniso / N_iso = Direct_Overlap x Parameter_Feedback):
+    M1a (Iso + LMC Plummer 35)    : Total=-16.31% = Direct(-10.11%) x Feedback( -6.89%) [beta:0.1637->0.1518]
+    M2a (Iso + VPOS PK13 19.6)    : Total= -9.30% = Direct( -6.72%) x Feedback( -2.76%) [beta:0.1637->0.1606]
+    M3a (Joint Iso + LMC + VPOS)  : Total=-19.95% = Direct(-13.43%) x Feedback( -7.53%) [beta:0.1637->0.1514]
+
+  LMC 3D Halo Profile Sensitivity (optimal scale per profile):
+    plummer     (scale=  35 kpc): dlogL=+4.50, f_LMC=0.178, N_LMC=38.0, N_tot=213.0 (-16.31%)
+    exp         (scale=  17 kpc): dlogL=+4.40, f_LMC=0.169, N_LMC=36.0, N_tot=212.6 (-16.47%)
+    gauss       (scale=  26 kpc): dlogL=+4.15, f_LMC=0.133, N_LMC=28.5, N_tot=215.3 (-15.41%)
+    hernquist   (scale=  25 kpc): dlogL=+4.01, f_LMC=0.205, N_LMC=44.9, N_tot=218.5 (-14.14%)
+    trunc_cnfw  (scale=  15 kpc): dlogL=+4.36, f_LMC=0.169, N_LMC=36.1, N_tot=213.9 (-15.94%)
+
+  Fixed-f_plane Sweep (PK13 19.6 kpc slab & PK13 oblate q=0.273, no LMC):
+    f_plane=0.0 | PK13 slab 19.6: N=254.5 ( -0.00%, dLL= +0.00) | PK13 oblate 0.273: N=254.5 ( -0.00%, dLL= +0.00)
+    f_plane=0.2 | PK13 slab 19.6: N=242.1 ( -4.86%, dLL= +3.99) | PK13 oblate 0.273: N=242.6 ( -4.66%, dLL= +3.48)
+    f_plane=0.4 | PK13 slab 19.6: N=231.0 ( -9.23%, dLL= +5.08) | PK13 oblate 0.273: N=231.8 ( -8.91%, dLL= +4.65)
+    f_plane=0.6 | PK13 slab 19.6: N=221.0 (-13.17%, dLL= +4.07) | PK13 oblate 0.273: N=222.0 (-12.79%, dLL= +4.08)
+    f_plane=0.8 | PK13 slab 19.6: N=211.9 (-16.75%, dLL= +0.19) | PK13 oblate 0.273: N=212.9 (-16.34%, dLL= +1.62)
+    f_plane=1.0 | PK13 slab 19.6: N=203.6 (-20.02%, dLL=-27.08) | PK13 oblate 0.273: N=204.6 (-19.62%, dLL= -4.25)
+
+  Ultrafaint-Isotropic Counterfactual (f_faint = 0, bright satellites on PK13 19.6 kpc plane):
+    M_split=-8.0, f_bright=0.75, f_faint=0.00: N_mle=254.8 ( +0.11%, dLL=+3.36)
+    M_split=-8.0, f_bright=1.00, f_faint=0.00: N_mle=254.9 ( +0.15%, dLL=-3.41)
+    M_split=-6.0, f_bright=0.75, f_faint=0.00: N_mle=250.5 ( -1.58%, dLL=+2.76)
+    M_split=-6.0, f_bright=1.00, f_faint=0.00: N_mle=249.3 ( -2.05%, dLL=-4.23)
+
+  Solar-offset check (R_sun=0 vs 8.122 kpc): R_VPOS(R_sun=0)=1.1919 vs R_VPOS(8.122)=1.1779
+  Size-distribution normalization invariance (M0, M1a, M2a, M3a shifts):
+    joint_box : M0=254.5 | M1a=-16.31% | M2a= -9.30% | M3a=-19.95% | M3a/M1a= -4.35%
+    cond_box  : M0=268.0 | M1a=-15.98% | M2a= -9.40% | M3a=-19.71% | M3a/M1a= -4.44%
+    untrunc_u : M0=278.5 | M1a=-16.24% | M2a= -9.33% | M3a=-19.92% | M3a/M1a= -4.39%
+  Model 3a posterior membership sums: sum P(LMC)=11.11 (on 8 Gaia-tagged=4.33), sum P(VPOS)=16.11
+
+[STEP 5] VECTORIZED RAO-BLACKWELLIZED BAYESIAN MCMC (44 walkers x 3600-6500 steps)
+  M0_Iso full baseline (cf. Tan+2026 Table 3: N_mode=265 +79/-47, beta=0.16+/-0.02, r_s=21+9/-6):
+    beta  : mode=  0.170 [  0.149,   0.191] | med=  0.171 [  0.150,   0.193]
+    r_s   : mode= 16.982 [ 11.125,  24.962] | med= 18.814 [ 12.530,  26.667]
+    sigma : mode=  0.259 [  0.226,   0.300] | med=  0.268 [  0.235,   0.314]
+    z_SL  : mode=  2.058 [  2.018,   2.109] | med=  2.065 [  2.022,   2.113]
+    m_SL  : mode= -0.119 [ -0.129,  -0.108] | med= -0.118 [ -0.129,  -0.108]
+    N     : mode=258.502 [209.150, 331.276] | med=277.722 [222.816, 348.897]
+  Key KDE modes [68% HDR]: M0=258.5[209.1,331.3], M1a=218.9[173.1,269.6], M2a=241.1[191.8,300.5], M3a=205.7[165.4,255.7], M3e=221.8[178.9,278.9]
+
+  Model               Rhat  dLL    dAIC   dBIC   | N_mle (d%)      | N_med [16,84] (d%)          | N_mode (d%)     | vs M1a  | Key params
+  ------------------------------------------------------------------------------------------------------------------------------------------
+  M0_Iso              1.028  +0.00  +0.00  +0.00 | 254.5( +0.00%) | 277.7[222.8,348.9]( +0.00%) | 258.5( +0.00%) | +22.47% | 
+  M1a_LMC_Plum35      1.039  +4.50  -6.99  -5.06 | 213.0(-16.31%) | 226.8[183.5,282.7](-18.35%) | 218.9(-15.31%) |  +0.00% | f_LMC=0.19[0.11,0.28] N_LMC=42.4[26.6,61.6]
+  M1b_LMC_Hier        1.056  +4.50  -5.00  -1.14 | 212.7(-16.41%) | 228.8[185.3,284.5](-17.60%) | 215.8(-16.52%) |  +0.92% | f_LMC=0.22[0.13,0.35] N_LMC=49.9[29.3,78.9]
+  M1c_LMC_GaiaTag     1.038   (lab)   ----   ---- | 238.0( -6.47%) | 253.5[203.9,317.7]( -8.73%) | 241.4( -6.62%) | +11.78% | f_LMC=0.10[0.07,0.14] N_LMC=26.7[18.5,37.2]
+  M2a_VPOS_PK19       1.047  +5.08  -8.16  -6.23 | 230.8( -9.30%) | 252.3[203.1,314.9]( -9.16%) | 241.1( -6.72%) | +11.25% | f_plane=0.40[0.26,0.53]
+  M2b_VPOS_PKob27     1.034  +4.68  -7.35  -5.42 | 230.2( -9.55%) | 252.0[203.0,316.1]( -9.27%) | 237.4( -8.15%) | +11.12% | f_plane=0.42[0.28,0.57]
+  M2c_VPOS_MG14       1.034  +2.17  -2.34  -0.41 | 241.2( -5.23%) | 261.3[210.7,327.0]( -5.92%) | 254.0( -1.73%) | +15.22% | f_plane=0.24[0.12,0.36]
+  M2d_VPOS_MGob27     1.033  +2.98  -3.96  -2.03 | 236.7( -7.00%) | 257.8[207.7,322.9]( -7.19%) | 246.1( -4.79%) | +13.66% | f_plane=0.35[0.20,0.50]
+  M2e_VPOS_PKHier     1.045  +5.24  -6.48  -2.62 | 231.9( -8.90%) | 249.9[201.2,312.9](-10.04%) | 235.6( -8.87%) | +10.18% | f_plane=0.39[0.25,0.55]
+  M3a_Joint_PK19      1.050  +7.74 -11.47  -7.61 | 203.7(-19.95%) | 215.8[175.1,268.0](-22.29%) | 205.7(-20.43%) |  -4.83% | f_plane=0.36[0.21,0.52] f_LMC=0.17[0.10,0.27] N_LMC=37.2[21.6,55.9]
+  M3b_Joint_PKob27    1.052  +6.97  -9.95  -6.08 | 204.9(-19.51%) | 216.9[175.6,270.4](-21.91%) | 206.2(-20.25%) |  -4.36% | f_plane=0.40[0.22,0.58] f_LMC=0.17[0.09,0.26] N_LMC=36.6[20.6,55.2]
+  M3c_Joint_MG14      1.047  +5.45  -6.89  -3.03 | 208.9(-17.93%) | 220.0[177.7,274.8](-20.78%) | 204.2(-21.01%) |  -2.98% | f_plane=0.19[0.08,0.33] f_LMC=0.18[0.11,0.27] N_LMC=39.9[24.2,58.5]
+  M3d_Joint_Hier      1.051  +7.79  -7.57  +0.16 | 204.6(-19.62%) | 217.5[176.1,270.5](-21.69%) | 207.5(-19.71%) |  -4.09% | f_plane=0.41[0.24,0.59] f_LMC=0.21[0.11,0.35] N_LMC=45.6[24.4,75.1]
+  M3e_GaiaTag_PK19    1.043   (lab)   ----   ---- | 220.5(-13.37%) | 235.1[190.2,293.0](-15.34%) | 221.8(-14.18%) |  +3.68% | f_plane=0.34[0.21,0.48] f_LMC=0.11[0.08,0.15] N_LMC=26.4[18.3,36.8]
+  M4a_Split8_noLMC    1.049  +5.75  -7.50  -3.64 | 236.1( -7.25%) | 258.6[208.0,324.7]( -6.88%) | 241.4( -6.62%) | +14.04% | f_bright=0.61[0.38,0.80] f_faint=0.31[0.18,0.47]
+  M4b_Split8_wLMC     1.047  +8.35 -10.69  -4.90 | 209.0(-17.89%) | 221.9[179.5,275.4](-20.11%) | 210.6(-18.54%) |  -2.16% | f_bright=0.57[0.32,0.79] f_faint=0.28[0.12,0.46] f_LMC=0.17[0.09,0.26] N_LMC=37.0[21.3,55.3]
+  M4c_Split8_ob27LMC  1.048  +8.59 -11.18  -5.39 | 212.6(-16.47%) | 224.4[180.7,281.1](-19.20%) | 216.1(-16.42%) |  -1.04% | f_bright=0.75[0.48,0.92] f_faint=0.25[0.09,0.43] f_LMC=0.17[0.09,0.25] N_LMC=37.0[20.8,55.9]
+
+  Nested Likelihood-Ratio Tests (boundary-adjusted p-values) & Savage-Dickey Bayes Factors:
+    M1a (LMC) vs M0 (Iso)               : 2*dlogL=  8.99, p_bound=0.001354 | BF(f_LMC>0)=5.2
+    M2a (VPOS PK19) vs M0 (Iso)         : 2*dlogL= 10.16, p_bound=0.0007175 | BF(f_plane>0)=16.6
+    M2b (VPOS PKob27) vs M0 (Iso)       : 2*dlogL=  9.35, p_bound=0.001114 | BF(f_plane>0)=14.6
+    M2c (VPOS MG14) vs M0 (Iso)         : 2*dlogL=  4.34, p_bound=0.01863 | BF(f_plane>0)=1.6
+    M3a (Joint PK19) vs M0 (Iso)        : 2*dlogL= 15.47, p_bound=0.0001509 | BF(f_plane>0)=4.6, BF(f_LMC>0)=1.7
+    M3a (Joint PK19) vs M1a (LMC)       : 2*dlogL=  6.48, p_bound=0.005457 | BF(f_plane>0)=4.6, BF(f_LMC>0)=1.7
+    M3b (Joint PKob27) vs M1a (LMC)     : 2*dlogL=  4.95, p_bound=0.01302 | BF(f_plane>0)=3.1, BF(f_LMC>0)=1.6
+    M3c (Joint MG14) vs M1a (LMC)       : 2*dlogL=  1.90, p_bound=0.08403 | BF(f_plane>0)=0.6, BF(f_LMC>0)=2.8
+    M3e (Gaia+VPOS) vs M1c (Gaia Iso)   : 2*dlogL=  7.57, p_bound=0.00297 | BF(f_plane>0)=5.6, BF(f_LMC>0)=181.4
+    M4b (Split8+LMC) vs M3a (Joint)     : 2*dlogL=  1.22, p_bound=0.1349 | BF(f_LMC>0)=1.8, BF(f_bright>0)=5.2, BF(f_faint>0)=1.1
+
+[STEP 6] CHECKING ALL HEADLINE CLAIMS & NUMERICAL BOUNDS
+  ALL ASSERTIONS PASSED! Total verification runtime: 78.9s (1.32 min)

@@ -1,0 +1,142 @@
+==============================================================================
+CHECK 1: THEOREM 1 -- SHAPE INVARIANT S[Phi], FAMILY Psi_s, & TRICHOTOMY
+==============================================================================
+  Max |S[Psi_s] - s| over 8 canonical regimes (s in [-2, 2]): 5.59e-08
+  MYEGA exact identity S(x) = 1 - (2+Cx)^(-2) in (3/4, 1): max err = 6.94e-09
+  Global blow-up bound (S >= S0 > 1) and entireness bound (S <= 1): VERIFIED.
+
+==============================================================================
+CHECK 2: THEOREM 2 (BARE-ARRHENIUS INFLATION) & THEOREM 3 (COORDINATE LAW)
+==============================================================================
+  Theorem 2 DExp+Arr (entire!): S(x) = [(0.8, 4.624), (1.0, 2.911), (1.2, 2.008), (1.5, 1.386)], max err=1.45e-07
+  Theorem 3a Thermal Mobius map (-T <-> 1/T): S_map = 1.500000 (exact 3/2; VFT unique fixed point).
+  Theorem 3b Hard-sphere Z_CS(phi=0.585): S_EOS = 1.2274 > 1.
+    Parabolic-in-Z (S_Z=0)  : S_Z=-0.000, alpha=0.634 -> S_phi=0.8969 (err=8.4e-09)
+    DExp-in-Z (S_Z=1)       : S_Z=1.000, alpha=0.347 -> S_phi=1.2064 (err=1.3e-07)
+    VFT-in-Z (S_Z=1.5)      : S_Z=1.500, alpha=0.543 -> S_phi=1.4663 (err=8.6e-08)
+  Theorem 3c Simon 2026 Table I (NPT P=30, gamma=7.5): alpha_th=+0.090, S_map=+0.207 (S_NVT=-0.85 -> S_NPT=-0.49, shift=+0.36).
+
+==============================================================================
+CHECK 3: THEOREM 4 -- MINIMAX SEPARATION, EXACT FISHER CRLB, & EIV BOUND
+==============================================================================
+  Design-independent CRLB constants: C_opt = 48.000000 (exact 48), C_unif = 79.372539 (exact 30*sqrt(7)=79.372539)
+  Exact finite-eps Fisher ratio SE_exact / SE_asymp (uniform design):
+        s | eps=0.10 eps=0.25 eps=0.40 eps=0.55 eps=0.70
+    -1.00 |   0.9861   0.9100   0.7471      N/A      N/A
+     0.00 |   0.9988   0.9925   0.9804   0.9619   0.9358
+     0.50 |   1.0014   1.0087   1.0225   1.0431   1.0710
+     1.00 |   1.0015   1.0092   1.0237   1.0451   1.0735
+     1.33 |   1.0002   1.0009   1.0024   1.0047   1.0078
+     1.50 |   0.9991   0.9942   0.9851   0.9717   0.9540
+     2.00 |   0.9942   0.9633   0.9050   0.8166   0.6929
+  Exact continuous nonlinear L2 & L_inf minimax (VFT reference, log10(tau_g/tau_inf)=16):
+      m D10   eps |    VFT-MYEGA L2(Linf) [P3] |      VFT-Par L2(Linf) [P3] | MYEGA-Par L2
+     40   6 0.254 | 0.0028 (0.0046) [0.0028] | 0.0073 (0.0121) [0.0073] |   0.0045
+     40  10 0.462 | 0.0161 (0.0267) [0.0158] | 0.0408 (0.0684) [0.0403] |   0.0250
+     40  14 0.712 | 0.0574 (0.0965) [0.0557] | 0.1382 (0.2370) [0.1341] |   0.0836
+     60   6 0.319 | 0.0041 (0.0068) [0.0041] | 0.0116 (0.0193) [0.0115] |   0.0075
+     60  10 0.595 | 0.0249 (0.0416) [0.0243] | 0.0682 (0.1156) [0.0668] |   0.0443
+     60  14 0.945 | 0.0960 (0.1636) [0.0907] | 0.2493 (0.4413) [0.2362] |   0.1630
+     80   6 0.353 | 0.0049 (0.0082) [0.0049] | 0.0142 (0.0237) [0.0141] |   0.0094
+     80  10 0.667 | 0.0304 (0.0510) [0.0295] | 0.0863 (0.1472) [0.0840] |   0.0574
+     80  14 1.077 | 0.1217 (0.2095) [0.1127] | 0.3292 (0.5977) [0.3068] |   0.2251
+    110   6 0.382 | 0.0057 (0.0094) [0.0056] | 0.0167 (0.0278) [0.0165] |   0.0111
+    110  10 0.729 | 0.0357 (0.0601) [0.0344] | 0.1036 (0.1779) [0.1003] |   0.0700
+    110  14 1.194 | 0.1473 (0.2567) [0.1336] | 0.4114 (0.7683) [0.3773] |   0.2924
+  Neyman-Pearson (m=80, 6 dec, VFT vs MYEGA, 95% conf / 80% power): sigma_10 <= 0.00785 dec at N=20; N >= 811 at sigma_10=0.05 dec.
+  Brambilla DLS inset EIV slopes d(log10 tau)/dphi: min=34.8, median=97.8, max=337.2 dec/phi
+    sigma_phi=0.0000 (sigma_y=0.05 dec): RMS_eff=0.0500 dec -> SE(s)=0.124 (SNR for d=1 vs d=2: 1.35)
+    sigma_phi=0.0005 (sigma_y=0.05 dec): RMS_eff=0.0946 dec -> SE(s)=0.217 (SNR for d=1 vs d=2: 0.77)
+    sigma_phi=0.0010 (sigma_y=0.05 dec): RMS_eff=0.1683 dec -> SE(s)=0.341 (SNR for d=1 vs d=2: 0.49)
+    sigma_phi=0.0020 (sigma_y=0.05 dec): RMS_eff=0.3253 dec -> SE(s)=0.602 (SNR for d=1 vs d=2: 0.28)
+
+==============================================================================
+CHECK 4: HECKSHER-DYRE (2008) 42 MOLECULAR LIQUIDS AUDIT (609 POINTS)
+==============================================================================
+  Loaded all 42 liquids (609 pts); 41 with N>=6 (604 pts), excluded FAN (N=5).
+  CRLB validation on 28 interior-CI liquids: Spearman r = 0.985 (p=2.4e-21), median CI_emp/CI_CRLB = 0.72
+  Fair 4p singular vs non-singular (41 liquids):
+    Non-singular 4p <= Singular 4p RMS         : 30/41
+    Non-singular beats Singular by >15% RMS    : 21/41
+    Singular beats Non-singular by >15% RMS    : 2/41 -> ['Gly', 'Xyl']
+      Gly: VFT+Arr=0.0019 vs DExp+Arr=0.0025 dec (ratio=1.357)
+      Xyl: VFT+Arr=0.0027 vs DExp+Arr=0.0035 dec (ratio=1.461)
+  Autocorrelation-corrected (Bartlett VIF) 95% CIs:
+    Strictly s < 1.0 (reject all finite-T s>1) : 12/41 -> ['AFEH', 'DC704', 'DHIQ', 'DPGDME', 'ER', 'KDE', 'MTHF', 'PDE', 'PT', 'TCP', 'dIBP', 'tNB']
+    Strictly s < 0.0 (concave barrier)         : 4/41 -> ['AFEH', 'DC704', 'PDE', 'PT']
+    Strictly s > 1.0                           : 10/41 -> ['BPC', 'DEP', 'DOP', 'Gly', 'PPG', 'Sqa', 'TPG', 'Xyl', 'dBAF', 'mTCP']
+  Representative well-constrained liquids (spanning s < 0, s ~ 0, 0 < s < 1, s > 1):
+    PDE    N=18 s=-2.60 rho1=+0.11 CI_NW=[-3.10,-2.05] | VFT+A=0.0322 DExp+A=0.0290 CG=0.0058 NS/S=0.198
+    DC704  N=15 s=-1.05 rho1=-0.27 CI_NW=[-1.60,-0.50] | VFT+A=0.0195 DExp+A=0.0162 CG=0.0075 NS/S=0.396
+    AFEH   N=11 s=-0.65 rho1=-0.49 CI_NW=[-1.15,-0.20] | VFT+A=0.0102 DExp+A=0.0081 CG=0.0027 NS/S=0.317
+    PT     N=11 s=-3.65 rho1=-0.09 CI_NW=[-5.00,-0.55] | VFT+A=0.0239 DExp+A=0.0226 CG=0.0127 NS/S=0.559
+    dIBP   N=14 s= 0.05 rho1=+0.22 CI_NW=[-0.10, 0.20] | VFT+A=0.0211 DExp+A=0.0141 CG=0.0025 NS/S=0.166
+    ER     N=43 s= 0.25 rho1=+0.56 CI_NW=[-0.05, 0.50] | VFT+A=0.0354 DExp+A=0.0241 CG=0.0103 NS/S=0.409
+    KDE    N=35 s= 0.25 rho1=+0.74 CI_NW=[-0.15, 0.65] | VFT+A=0.0248 DExp+A=0.0165 CG=0.0095 NS/S=0.494
+    MTHF   N=18 s= 0.70 rho1=+0.09 CI_NW=[ 0.65, 0.70] | VFT+A=0.0267 DExp+A=0.0109 CG=0.0046 NS/S=0.244
+    TCP    N= 9 s= 0.70 rho1=-0.41 CI_NW=[ 0.65, 0.80] | VFT+A=0.0144 DExp+A=0.0053 CG=0.0020 NS/S=0.206
+    SB     N=23 s= 1.00 rho1=+0.68 CI_NW=[ 0.90, 1.10] | VFT+A=0.0194 DExp+A=0.0043 CG=0.0026 NS/S=0.576
+    PPG    N=21 s= 1.55 rho1=+0.55 CI_NW=[ 1.40, 1.70] | VFT+A=0.0061 DExp+A=0.0045 CG=0.0064 NS/S=0.736
+    Gly    N=16 s= 1.75 rho1=-0.08 CI_NW=[ 1.75, 1.80] | VFT+A=0.0019 DExp+A=0.0025 CG=0.0055 NS/S=1.357
+    Xyl    N=16 s= 1.90 rho1=+0.24 CI_NW=[ 1.75, 2.00] | VFT+A=0.0027 DExp+A=0.0035 CG=0.0060 NS/S=1.461
+  Deep-frequency (nu <= 1e3 Hz) downward drift of s_hat:
+    PPG  : full s=+1.55 -> nu<=1e3 Hz (N=10) s=+0.85 [+0.60,+1.15]
+    TPG  : full s=+1.40 -> nu<=1e3 Hz (N=11) s=+1.00 [+0.85,+1.15]
+    SB   : full s=+1.00 -> nu<=1e3 Hz (N=13) s=+0.65 [+0.50,+0.75]
+    dBAF : full s=+2.10 -> nu<=1e3 Hz (N= 8) s=+0.95 [+0.60,+1.35]
+    PHIQ : full s=+1.30 -> nu<=1e3 Hz (N= 9) s=-2.75 [-4.15,-0.55]
+    KDE  : full s=+0.25 -> nu<=1e3 Hz (N=18) s=-1.25 [-2.30,-0.20]
+    ER   : full s=+0.25 -> nu<=1e3 Hz (N=23) s=-2.50 [-5.00,+1.10]
+
+==============================================================================
+CHECK 5: SCALLIET ET AL. (PRX 2022) & SIMON ET AL. (PRX 2026) SIMULATIONS
+==============================================================================
+  Scalliet 2022 TTS Arrhenius slopes: 3D E_A=2.77 (paper: 2.67), 2D E_A=2.98 (paper: 2.97)
+    3D sub-onset 1/T>=8 (MD+TTS)  : N=29 Dec=6.51 s= -3.80 [ -4.55, -3.20] | c2=+0.0409(p=5.8e-10) c3=-0.01116(p=8.0e-12) Arr_rms=0.1398 DW=0.60
+    3D MD-only 1/T>=8 (no TTS!)   : N=25 Dec=4.98 s= -2.80 [ -3.15, -2.40] | c2=+0.0638(p=5.4e-13) c3=-0.01303(p=2.8e-08) Arr_rms=0.1340 DW=1.57
+    3D sub-MCT 1/T>=10.5 (MD+TTS) : N=16 Dec=4.37 s= -6.00 [ -6.00,  2.50] | c2=+0.0049(p=4.1e-01) c3=-0.00214(p=7.3e-01) Arr_rms=0.0268 DW=1.77
+    3D sub-MCT 1/T>=10.5 (MD-only): N=12 Dec=2.84 s=  2.50 [ -6.00,  2.50] | c2=+0.0287(p=2.1e-02) c3=+0.00330(p=8.4e-01) Arr_rms=0.0238 DW=2.88
+    2D MD-only (T<=To, no TTS!)   : N=24 Dec=6.29 s= -1.65 [ -1.90, -1.10] | c2=+0.0776(p=1.6e-13) c3=-0.01042(p=6.0e-06) Arr_rms=0.2267 DW=1.82
+    2D sub-MCT 1/T>=8.33 (MD+TTS) : N=14 Dec=4.35 s=  2.50 [ -6.00,  2.50] | c2=-0.0249(p=5.2e-02) c3=+0.01305(p=2.9e-01) Arr_rms=0.0457 DW=1.66
+
+  Simon, Barrat, Berthier (PRX 2026) -- NVT (Fig. 5) vs NPT (Fig. 7 & Table I):
+    NVT md_fsqt   : full[0.40,1.0] s=+0.80 | T in [1.0,1.88] s=+0.35 | deep 1/T>=0.65(N=13) s=-0.85 [-1.30,-0.15] (p_cub=0.011, DW=2.95)
+    NVT md_cm_fsqt: full[0.40,1.0] s=+0.95 | T in [1.0,1.88] s=+0.50 | deep 1/T>=0.65(N=11) s=-0.35 [-1.25,+0.75] (p_cub=0.386, DW=3.14)
+    NVT md_c2     : full[0.40,1.0] s=+1.00 | T in [1.0,1.88] s=+0.55 | deep 1/T>=0.65(N=12) s=-0.10 [-0.75,+0.60] (p_cub=0.697, DW=3.22)
+  Simon 2026 Fig. 7 (all 8 systems, y = (To/T)*(E(T)/E_inf) = exact affine rescaling of ln tau):
+    glycerol      : full(N=19) s=+0.60 [+0.35,+0.80] | To/T>=1.15(N=13) s=+0.85 [-0.30,+2.25]
+    ka_npt        : full(N=54) s=+1.75 [+1.70,+1.80] | To/T>=1.15(N=30) s=+1.50 [+1.30,+1.70]
+    ka_nvt        : full(N=24) s=+1.00 [+0.85,+1.15] | To/T>=1.15(N=16) s=+0.10 [-0.15,+0.40]
+    otp           : full(N=29) s=+0.90 [+0.80,+1.00] | To/T>=1.15(N=22) s=+0.50 [+0.25,+0.70]
+    our_molecule  : full(N=16) s=+1.15 [+1.05,+1.25] | To/T>=1.15(N= 7) s=+0.80 [+0.30,+1.30]
+    ss_npt        : full(N=38) s=+1.15 [+1.10,+1.25] | To/T>=1.15(N=23) s=+0.50 [+0.30,+0.65]
+    ss_nvt        : full(N=52) s=+0.05 [+0.05,+0.20] | To/T>=1.15(N=39) s=-0.95 [-1.10,-0.75]
+    toluene       : full(N=25) s=+1.30 [+1.15,+1.40] | To/T>=1.15(N=17) s=+1.55 [+1.15,+1.90]
+  Density-scaling collapse (NPT -> NVT): gamma=7.50, rms=0.0322 ln-units (0.0140 dec, N_overlap=7); X_eff(T=1.88)=0.339, only 4 NPT pts have X_eff>=0.65.
+
+==============================================================================
+CHECK 6: HARD-SPHERE AUDIT (BRAMBILLA 2009, BERTHIER 2016, BERTHIER-EDIGER 2020)
+==============================================================================
+  6a. Brambilla et al. (PRL 2009) -- Onset-contamination reversal:
+    DLS phi>0.41 (in phi)                : N=37 s=+1.35 [+1.25,+1.45] | rms10(Par/Exp/d2/d1)=0.8594/0.1786/0.1337/0.1468 | x0(d1/d2)=0.6161/0.6368
+    DLS inset phi>0.55 (in phi)          : N=27 s=+0.60 [+0.20,+1.15] | rms10(Par/Exp/d2/d1)=0.1787/0.1396/0.1516/0.1595 | x0(d1/d2)=0.6190/0.6356
+    DLS inset phi>0.55 (in Z_CS)         : N=27 s=+0.30 [-0.10,+1.10] | rms10(Par/Exp/d2/d1)=0.1382/0.1442/0.1536/0.1591 | x0(d1/d2)=31.9745/35.7398
+    Binary MC phi>0.41 (in phi)          : N=22 s=+1.55 [+1.50,+1.55] | rms10(Par/Exp/d2/d1)=0.6399/0.1589/0.0713/0.0336 | x0(d1/d2)=0.6185/0.6421
+    Binary MC inset phi>0.55 (in phi)    : N=16 s=+1.30 [+0.95,+1.70] | rms10(Par/Exp/d2/d1)=0.0743/0.0351/0.0315/0.0326 | x0(d1/d2)=0.6181/0.6342
+    Binary MC inset phi>0.55 (in Z_BMCSL): N=16 s=+1.25 [+0.70,+1.85] | rms10(Par/Exp/d2/d1)=0.0538/0.0326/0.0316/0.0325 | x0(d1/d2)=29.8389/33.2624
+
+  6b. Berthier et al. (PRL 2016, Delta=23% HS; swap equilibrium up to phi=0.655, Z=38.70):
+    In phi   (N=16): s=+0.80 [+0.55,+1.00] DW=1.65 | d=1 phi0=0.6512 < 0.655 (FALSIFIED)
+    In Z_poly(N=16): s=+0.20 [-0.20,+0.65] DW=1.62 | d=1 Z0=37.69 < 38.70 (FALSIFIED)
+
+  6c. Berthier & Ediger (JCP 2020, Z >= 17, N=9; swap equilibrium up to Z_max = 50.0):
+    Dynamics alone: s_Z = +1.05 [+0.20,+1.95] (dynamically unidentifiable)
+    s=1.5000 (delta=1 (VFT)      ): Z0=36.75 [FALSIFIED (Z0<50)] rms10=0.0569 (vs s=1 entire rms10=0.0498)
+    s=1.3333 (delta=2 (Brambilla)): Z0=42.97 [FALSIFIED (Z0<50)] rms10=0.0526 (vs s=1 entire rms10=0.0498)
+    s=1.2500 (delta=3            ): Z0=49.26 [FALSIFIED (Z0<50)] rms10=0.0511 (vs s=1 entire rms10=0.0498)
+    s=1.2000 (delta=4            ): Z0=55.58 [FEASIBLE (Z0>50)] rms10=0.0505 (vs s=1 entire rms10=0.0498)
+    Exact joint swap-MC feasibility bound: Z0 > 50 => s <= 1.243 (delta >= 3.12).
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 40.47 s.
+==============================================================================

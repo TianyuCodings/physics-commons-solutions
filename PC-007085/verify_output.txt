@@ -1,0 +1,189 @@
+==============================================================================================
+PC-7085 VERIFICATION SUITE: MAGNETIZED WARPED/TORN AGN DISKS (AVENUE A + AVENUE B)
+==============================================================================================
+
+[BLOCK 1] Literature Benchmarks (Paris & Ogilvie 2018, Dogan+18/20, FS25, Page & Thorne 1974)
+  PO18 Sturm-Liouville mu_1..4 = [  3.3639  22.3036  57.1179 107.7391] (ref: [3.363, 22.30, 57.12, 107.8])
+  PO18 slow resonances B_z'    = [1.2192 0.4735 0.2959 0.2154] (ref: [1.22, 0.473, 0.296, 0.215])
+  PO18 MRI limit B_max         = 0.9444 (ref: 0.944); ground-mode weight d_1^2 = 94.20%
+  Page & Thorne (1974) 4*pi*int(r F_inf dr)/eta_NT max rel err (a=0..0.998): 2.47e-05 (PASS)
+  Dogan+2018 / Anisotropic MRI+PI local thresholds (q=1.5):
+    Hydro iso alpha=0.01                | Q2(0)= 25.02 | psi_c= 0.243 | max_Re(s)=+2.338
+    FS25 aniso (0.01, 0.0108, 0.0336)   | Q2(0)= 11.28 | psi_c= 0.280 | max_Re(s)=+1.387
+    Hydro iso alpha=0.03                | Q2(0)=  8.39 | psi_c= 0.391 | max_Re(s)=+0.580
+    Aniso (0.03, av=0.10)               | Q2(0)=  2.59 | psi_c= 0.763 | max_Re(s)=+0.228
+    Hydro iso alpha=0.10                | Q2(0)=  2.67 | psi_c= 2.758 | max_Re(s)=+0.104
+    Hydro iso alpha=0.30                | Q2(0)=  1.33 | psi_c=   nan | max_Re(s)=-0.656
+
+[BLOCK 2] Viscous-Resistive Magnetic Detuning Theorem & Exact 1D Lagrangian MHD PDE Audit
+  Analytic ground-mode critical beta_z: beta_z,crit(alpha) = 5.89 / alpha  (=196.5 at alpha=0.03)
+  Exact Chebyshev linear viscous-resistive MHD (alpha=0.03, q=1.5, Pm=1 vs eta=0):
+    beta_z=1000000: Q2(eta=0)= 8.384, Q3(eta=0)= +0.370 | Q2(Pm=1)= 8.384, Q3(Pm=1)= +0.370
+    beta_z=   1000: Q2(eta=0)= 7.481, Q3(eta=0)= -1.680 | Q2(Pm=1)= 7.463, Q3(Pm=1)= -1.672
+    beta_z=    300: Q2(eta=0)= 4.930, Q3(eta=0)= -3.369 | Q2(Pm=1)= 4.899, Q3(Pm=1)= -3.328
+    beta_z=    100: Q2(eta=0)= 1.495, Q3(eta=0)= -2.706 | Q2(Pm=1)= 1.518, Q3(Pm=1)= -2.652
+    beta_z=     30: Q2(eta=0)= 0.218, Q3(eta=0)= -0.951 | Q2(Pm=1)= 0.240, Q3(Pm=1)= -0.941
+    beta_z=     10: Q2(eta=0)= 0.059, Q3(eta=0)= -0.266 | Q2(Pm=1)= 0.066, Q3(Pm=1)= -0.267
+    beta_z=      3: Q2(eta=0)= 0.035, Q3(eta=0)= -0.032 | Q2(Pm=1)= 0.039, Q3(Pm=1)= -0.028
+  Exact 1D Lagrangian nonlinear MHD PDE vs Comoving-Gaussian Galerkin (beta_z=30, alpha=0.03, Pm=1):
+    psi=0.05 | PDE: Q1=-0.04482 Q2=0.24417 Q3=-0.93006 (W-D=+3.30e-07, noB2=+4.63e-07) | Gal: Q1=-0.04482 Q2=0.23785 Q3=-0.93655
+    psi=0.15 | PDE: Q1=-0.04352 Q2=0.27624 Q3=-0.88756 (W-D=+2.29e-05, noB2=+3.45e-05) | Gal: Q1=-0.04350 Q2=0.22483 Q3=-0.89776
+    psi=0.25 | PDE: Q1=-0.04120 Q2=0.30037 Q3=-0.83027 (W-D=+9.11e-05, noB2=+1.82e-04) | Gal: Q1=-0.04131 Q2=0.20335 Q3=-0.83098
+
+[BLOCK 3] Nonlinear Magnetized (Q1, Q2, Q3), Local psi_c(alpha, beta_z), Pm Robustness & GR-Mag Crossover
+  --- alpha = 0.005, q = 1.50, Pm = 1 ---
+   beta_z |  Q2(0)   Q3(0) | psi_Q1=0  psi_c   max_s |   Q1(2)  Q2(2)   Q3(2) Hmin(2)
+      inf |  49.99   +0.38 |    0.057  0.169  +5.052 | +0.0668  0.710  +0.037   0.013
+      300 |   2.50   -9.78 |    0.169  0.317  +1.028 | +0.0005  0.037  -0.624   0.267
+      100 |   0.33   -3.41 |      nan  0.466  +0.355 | -0.0014  0.008  -0.311   0.368
+       30 |   0.04   -0.98 |      nan  0.651  +0.098 | -0.0032  0.005  -0.159   0.528
+  --- alpha = 0.010, q = 1.50, Pm = 1 ---
+   beta_z |  Q2(0)   Q3(0) | psi_Q1=0  psi_c   max_s |   Q1(2)  Q2(2)   Q3(2) Hmin(2)
+      inf |  25.02   +0.38 |    0.057  0.243  +2.338 | +0.0730  0.690  +0.052   0.020
+     1000 |  15.38  -10.28 |    0.094  0.280 +43.680 | +0.1119  3.491  -1.939   0.137
+      300 |   4.19   -8.28 |    0.169  0.317  +0.888 | +0.0029  0.058  -0.596   0.280
+      100 |   0.64   -3.33 |      nan  0.466  +0.331 | -0.0027  0.017  -0.309   0.369
+       30 |   0.08   -0.97 |      nan  0.651  +0.081 | -0.0065  0.009  -0.159   0.528
+       10 |   0.02   -0.26 |      nan  0.726  +0.059 | -0.0575  0.129  -0.546   1.129
+        3 |   0.01   -0.03 |      nan  1.688  +0.003 | -0.0202  0.011  -0.007   0.943
+  --- alpha = 0.030, q = 1.50, Pm = 1 ---
+   beta_z |  Q2(0)   Q3(0) | psi_Q1=0  psi_c   max_s |   Q1(2)  Q2(2)   Q3(2) Hmin(2)
+      inf |   8.39   +0.37 |    0.169  0.391  +0.580 | +0.0800  0.730  +0.096   0.034
+     1000 |   7.48   -1.52 |    0.206  0.466  +0.496 | +0.0416  0.710  +0.050   0.062
+      300 |   4.92   -3.33 |    0.280  0.466  +0.271 | +0.0966  0.681  -0.916   0.347
+      100 |   1.52   -2.65 |      nan  0.503  +0.249 | -0.0075  0.064  -0.290   0.378
+       30 |   0.24   -0.94 |      nan  0.689  +0.052 | -0.0197  0.028  -0.159   0.530
+       10 |   0.07   -0.27 |      nan  2.394  +0.009 | -0.0372  0.024  -0.080   0.728
+        3 |   0.04   -0.03 |      nan  2.798  +0.101 | -0.0610  0.033  -0.006   0.879
+  --- alpha = 0.100, q = 1.50, Pm = 1 ---
+   beta_z |  Q2(0)   Q3(0) | psi_Q1=0  psi_c   max_s |   Q1(2)  Q2(2)   Q3(2) Hmin(2)
+      inf |   2.67   +0.37 |    1.082  2.798  +0.023 | +0.0630  1.179  +0.147   0.042
+     1000 |   2.55   +0.16 |    1.385    nan  -0.012 |    +nan    nan    +nan     nan
+      300 |   2.41   -0.22 |      nan    nan  -0.096 |    +nan    nan    +nan     nan
+      100 |   1.77   -0.79 |      nan    nan  -0.012 | -0.0525  0.491  -0.106   0.245
+       30 |   0.63   -0.69 |      nan  1.385  +0.020 | -0.0740  0.117  -0.149   0.482
+       10 |   0.20   -0.25 |      nan    nan  -0.032 | -0.1161  0.081  -0.077   0.667
+        3 |   0.11   -0.02 |      nan    nan  -0.051 | -0.2065  0.111  -0.002   0.680
+  Resistivity (Pm) robustness check at alpha=0.03, beta_z=30:
+    Ideal (eta=0)     : Q2(0)=0.2169, Q3(0)=-0.9508, psi_c=0.689, max_s=+0.0519, max_Q1=-0.02240
+    Pm=1 (eta=0.03)   : Q2(0)=0.2393, Q3(0)=-0.9409, psi_c=0.689, max_s=+0.0524, max_Q1=-0.02078
+    Pm=0.5 (eta=0.06) : Q2(0)=0.2612, Q3(0)=-0.9309, psi_c=0.689, max_s=+0.0526, max_Q1=-0.01913
+  Kerr GR-Magnetic fast-mode resonance crossover r_res(a=0.9375, beta_z):
+    beta_z= 10 (lam1=0.2684): q_res=2.3679, r_res=  2.15 r_g
+    beta_z= 30 (lam1=0.0895): q_res=1.7412, r_res=  7.48 r_g
+    beta_z=100 (lam1=0.0268): q_res=1.5686, r_res= 35.06 r_g
+    beta_z=300 (lam1=0.0089): q_res=1.5225, r_res=118.35 r_g
+    r=   5.0 r_g (q_eff=1.8173): MHD(b=30) Q2=1.190, Q3=+2.522 | Hydro Q2=0.028, Q3=+0.791
+    r=   8.0 r_g (q_eff=1.7299): MHD(b=30) Q2=5.292, Q3=-1.187 | Hydro Q2=0.077, Q3=+1.086
+    r=  20.0 r_g (q_eff=1.6114): MHD(b=30) Q2=0.654, Q3=-1.606 | Hydro Q2=0.445, Q3=+2.146
+    r= 200.0 r_g (q_eff=1.5137): MHD(b=30) Q2=0.263, Q3=-0.994 | Hydro Q2=6.825, Q3=+3.516
+    r=1000.0 r_g (q_eff=1.5029): MHD(b=30) Q2=0.244, Q3=-0.952 | Hydro Q2=8.283, Q3=+1.172
+
+[BLOCK 4] Analytical BP K_{1/3}(z) Phase Theorem & Global Nonlinear Kerr Phase Diagram (H/R=0.001..0.05)
+  Kerr BVP vs exact analytical K_{1/3}(z) (Q3=+0.0): max rel err = 1.803e-04, |l|_err = 2.22e-16 (PASS)
+  Kerr BVP vs exact analytical K_{1/3}(z) (Q3=-2.5): max rel err = 1.644e-04, |l|_err = 2.22e-16 (PASS)
+  Universal linear BP peak warp ratio max(psi)/theta_0 vs Q3/Q2: (-100: 0.2258), (-4: 0.2271), (-1: 0.2395), (+0: 0.2928), (+2: 0.7146), (+10: 2.5333)
+
+  TABLE A1: Global Nonlinear Kerr AGN Phase Diagram (H/R = 0.005, a = 0.9375)
+                   Model | Q2(0)  Q3(0) psi_c | r_BP(10d) psi(10d) | th_inst th_fold th_crit | Regime
+    Hydro a=0.005 (Bz=0) | 50.25  +0.38 0.169 |       nan      nan |     6.1    10.0     6.1 | SMALL-TILT TEAR
+     MHD a=0.005 b_z=300 |  2.53  -9.85 0.317 |    1514.4   0.0494 |     nan    22.0    22.0 | MOD-TILT TEAR
+     MHD a=0.005 b_z=100 |  0.33  -3.42 0.466 |    2324.0   0.0482 |    55.2     nan    55.2 | HIGH-TILT ONLY
+      MHD a=0.005 b_z=30 |  0.04  -0.98 0.651 |    5101.8   0.0481 |     nan     nan     nan | CONNECTED ALL
+     Hydro a=0.01 (Bz=0) | 25.05  +0.38 0.243 |    1939.5   0.0686 |    11.4    15.0    11.4 | SMALL-TILT TEAR
+       Aniso FS25 a=0.01 | 11.28  +0.38 0.280 |    1884.5   0.0571 |    16.1    22.0    16.1 | SMALL-TILT TEAR
+     MHD a=0.01 b_z=1000 | 15.49 -10.31 0.280 |    1890.6   0.0594 |     nan    15.0    15.0 | SMALL-TILT TEAR
+      MHD a=0.01 b_z=300 |  4.22  -8.32 0.317 |    1466.3   0.0495 |     nan    26.0    26.0 | MOD-TILT TEAR
+      MHD a=0.01 b_z=100 |  0.64  -3.34 0.466 |    2337.6   0.0483 |    55.3     nan    55.3 | HIGH-TILT ONLY
+       MHD a=0.01 b_z=30 |  0.08  -0.97 0.651 |    5103.4   0.0481 |     nan     nan     nan | CONNECTED ALL
+       MHD a=0.01 b_z=10 |  0.02  -0.26 0.726 |   12181.7   0.0481 |     nan     nan     nan | CONNECTED ALL
+     Hydro a=0.03 (Bz=0) |  8.39  +0.37 0.391 |    1086.3   0.0589 |     nan    35.0    35.0 | MOD-TILT TEAR
+    Aniso a=0.03 av=0.10 |  2.59  -0.15 0.763 |    2085.2   0.0586 |     nan    65.0    65.0 | HIGH-TILT ONLY
+      MHD a=0.03 b_z=300 |  4.93  -3.33 0.466 |    1525.3   0.0517 |     nan    40.0    40.0 | MOD-TILT TEAR
+      MHD a=0.03 b_z=100 |  1.52  -2.65 0.503 |    2395.5   0.0491 |    63.4    75.0    63.4 | HIGH-TILT ONLY
+       MHD a=0.03 b_z=30 |  0.24  -0.94 0.689 |    5120.1   0.0483 |     nan     nan     nan | CONNECTED ALL
+       MHD a=0.03 b_z=10 |  0.07  -0.27 2.394 |   11995.9   0.0483 |     nan     nan     nan | CONNECTED ALL
+     Hydro a=0.10 (Bz=0) |  2.67  +0.37 2.798 |    1740.0   0.0637 |     nan     nan     nan | CONNECTED ALL
+       MHD a=0.10 b_z=30 |  0.63  -0.69 1.385 |    4930.5   0.0504 |     nan     nan     nan | CONNECTED ALL
+
+  TABLE A2: H/R and Spin Scaling (H/R = 0.001..0.05; a = 0.50, 0.9375, 0.99)
+                  Regime |      a   H/R | r_BP(10d) psi(10d) | th_inst th_fold
+        Hydro/ZNF a=0.03 | 0.9375 0.050 |      36.7   0.0627 |     nan    45.0
+        Hydro/ZNF a=0.03 | 0.9375 0.015 |     232.4   0.0598 |     nan    40.0
+        Hydro/ZNF a=0.03 | 0.9375 0.005 |    1086.3   0.0589 |     nan    35.0
+        Hydro/ZNF a=0.03 | 0.9375 0.001 |    9840.0   0.0585 |     nan    35.0
+        Hydro/ZNF a=0.03 | 0.5000 0.005 |     699.3   0.0597 |     nan    35.0
+        Hydro/ZNF a=0.03 | 0.9900 0.005 |    1144.0   0.0588 |     nan    35.0
+    Poloidal a=0.03 b=30 | 0.9375 0.050 |     218.1   0.0479 |     nan     nan
+    Poloidal a=0.03 b=30 | 0.9375 0.015 |    1149.0   0.0482 |     nan     nan
+    Poloidal a=0.03 b=30 | 0.9375 0.005 |    5120.1   0.0483 |     nan     nan
+    Poloidal a=0.03 b=30 | 0.9375 0.001 |   44559.3   0.0484 |     nan     nan
+    Poloidal a=0.03 b=30 | 0.5000 0.005 |    3385.8   0.0484 |     nan     nan
+    Poloidal a=0.03 b=30 | 0.9900 0.005 |    5283.3   0.0483 |     nan     nan
+
+[BLOCK 5-7] Avenue B: Fixed-Mdot AGN 3D Radiosity, SEDs, Variability & BLR/Torus Reprocessing
+  [Flat Aligned]    L_disk=6.2295e+44 erg/s, 4pi_err=+0.000%, f_tor30=0.2500, f_tor45=0.5008, R_1/2=[ 20.4  36.9  89.7 120.6] r_g
+  [Warp_Mag30_R266] r_BP= 269.6 r_g, L_irr=0.43%, 4pi_err=-0.082%, f_tor30=0.3340, L_BLR/flat=2.715
+  [Warp_Mag45_R399] r_BP= 396.8 r_g, L_irr=0.71%, 4pi_err=-0.125%, f_tor30=0.4336, L_BLR/flat=3.771
+  [Warp_Vis45_R973] r_BP= 967.8 r_g, L_irr=0.33%, 4pi_err=-0.109%, f_tor30=0.3807, L_BLR/flat=3.191
+  [2501.14629 Audit] Torn_45_R20 (90d mutual): EXACT err=-0.171% vs |n_a.n_b| kernel err=-11.052% (PASS)
+  [Torn_45_R20    ] P_LT= 0.07 yr, <L_irr>= 7.70%, max|4pi_err|=0.225%, max_dv/vK=0.292(lin)/0.148(sqrt)
+  [Torn_65_R20    ] P_LT= 0.07 yr, <L_irr>= 7.88%, max|4pi_err|=0.149%, max_dv/vK=0.218(lin)/0.109(sqrt)
+  [Torn_45_R60    ] P_LT= 0.61 yr, <L_irr>= 4.62%, max|4pi_err|=0.294%, max_dv/vK=0.316(lin)/0.161(sqrt)
+
+  TABLE B1: Continuum SED Ratios vs Flat Aligned at Equal Mdot (4pi-avg & Type-1 i_obs=20 deg)
+  [4pi Sky-Averaged]
+            Geometry |  L_ion  1500A  2550A  3000A  g4770  V5500  r6231 K2.2um
+     Warp_Mag30_R266 |  0.997  0.995  0.997  0.999  1.008  1.012  1.017  1.063
+     Warp_Mag45_R399 |  0.996  0.992  0.993  0.995  1.008  1.014  1.022  1.120
+     Warp_Vis45_R973 |  0.999  0.996  0.994  0.993  0.994  0.996  0.998  1.064
+   Torn_45_R20 (avg) |  0.963  1.026  1.077  1.090  1.113  1.118  1.121  1.114
+  Torn_45_R20 (180d) |  0.934  1.060  1.139  1.157  1.189  1.194  1.198  1.182
+   Torn_65_R20 (avg) |  0.964  1.028  1.080  1.092  1.116  1.121  1.124  1.117
+  Torn_65_R20 (180d) |  0.966  1.027  1.076  1.088  1.110  1.114  1.117  1.111
+   Torn_45_R60 (avg) |  0.973  0.988  1.045  1.069  1.139  1.157  1.172  1.209
+  Torn_45_R60 (180d) |  0.958  0.975  1.084  1.126  1.237  1.266  1.287  1.332
+  [Type-1 Observer i_obs = 20 deg from outer-disk pole]
+            Geometry |  L_ion  1500A  2550A  3000A  g4770  V5500  r6231 K2.2um
+     Warp_Mag30_R266 |  0.874  0.885  0.903  0.911  0.941  0.952  0.961  1.051
+     Warp_Mag45_R399 |  0.726  0.742  0.770  0.783  0.834  0.854  0.873  1.082
+     Warp_Vis45_R973 |  0.820  0.819  0.818  0.819  0.830  0.837  0.846  1.012
+   Torn_45_R20 (avg) |  0.619  0.878  1.006  1.034  1.087  1.097  1.104  1.113
+   Torn_65_R20 (avg) |  0.621  0.882  1.009  1.037  1.089  1.099  1.106  1.114
+   Torn_45_R60 (avg) |  0.560  0.644  0.806  0.866  1.022  1.061  1.092  1.198
+
+  TABLE B2: Half-Light Radius Inflation R_{1/2}(lambda) / R_{1/2,flat} (i_obs=20 deg)
+            Geometry |   1500A   2550A   5100A   6231A
+     Warp_Mag30_R266 |   1.000   1.160   1.160   1.160
+     Warp_Mag45_R399 |   1.000   1.160   1.345   1.345
+     Warp_Vis45_R973 |   1.000   1.000   1.160   1.160
+   Torn_45_R20 (avg) |   1.434   1.323   1.187   1.100
+   Torn_65_R20 (avg) |   1.377   1.300   1.186   1.140
+   Torn_45_R60 (avg) |   1.487   1.935   1.535   1.389
+
+  TABLE B3: Precession Variability (Fixed Mdot) & Jensen Duty-Cycle Hardening (<Mdot>=Mdot_0)
+      Torn Model i_obs | rms_EUV mx/mn_E | rms_FUV   rms_V   rms_K | lag(V-EUV) deg
+     Torn_45_R20  20.0 |   0.512    4.15 |   0.021   0.053   0.058 |         -180.0
+     Torn_45_R20  45.0 |   0.536   13.37 |   0.106   0.073   0.060 |           +0.0
+     Torn_65_R20  20.0 |   0.497    8.32 |   0.058   0.048   0.051 |         -180.0
+     Torn_65_R20  45.0 |   0.463    5.06 |   0.091   0.059   0.051 |           +0.0
+     Torn_45_R60  20.0 |   0.617    6.04 |   0.198   0.040   0.094 |         -180.0
+     Torn_45_R60  45.0 |   0.609  924.32 |   0.311   0.142   0.102 |           -0.0
+  [Jensen Duty-Cycle <Mdot>=Mdot_0]: L_bol/flat=1.000000, L_ion/flat=1.0814 (+8.1%), L(>50eV)/flat=1.9493 (+94.9%), V5500/flat=0.8798 (-12.0%)
+
+  TABLE B4: Surrounding Gas Reprocessing — Dusty Torus L_IR/L_bol & BLR Ionizing Mismatch / Velocity Rocking
+            Geometry | f_tor30  xFlat | f_tor45  xFlat | L_BLR/f  EW_b20 | dv_lin  dv_sq  C2_m2
+        Flat Aligned |  0.2500  1.000 |  0.5008  1.000 |   1.000   1.000 |  0.000  0.000  0.000
+     Warp_Mag30_R266 |  0.3340  1.336 |  0.5586  1.115 |   2.715   3.105 |  0.351  0.180  0.220
+     Warp_Mag45_R399 |  0.4336  1.735 |  0.6391  1.276 |   3.771   5.192 |  0.227  0.114  0.290
+     Warp_Vis45_R973 |  0.3807  1.523 |  0.5780  1.154 |   3.191   3.894 |  0.288  0.146  0.260
+   Torn_45_R20 (avg) |  0.3780  1.512 |  0.6135  1.225 |   3.525   5.692 |  0.292  0.148  0.323
+  Torn_45_R20 (180d) |  0.4449  1.780 |  0.6886  1.375 |   4.564  14.142 |  0.000  0.000  0.323
+   Torn_65_R20 (avg) |  0.3743  1.497 |  0.6182  1.234 |   3.592   5.787 |  0.218  0.109  0.319
+  Torn_65_R20 (180d) |  0.3682  1.473 |  0.6062  1.210 |   3.689   5.221 |  0.159  0.080  0.290
+   Torn_45_R60 (avg) |  0.4361  1.744 |  0.6604  1.319 |   4.007   7.152 |  0.316  0.161  0.337
+  Torn_45_R60 (180d) |  0.5328  2.131 |  0.7623  1.522 |   5.323  21.759 |  0.000  0.000  0.337
+
+==============================================================================================
+ALL VERIFICATION ASSERTIONS PASSED (elapsed: 89.9s)
+==============================================================================================

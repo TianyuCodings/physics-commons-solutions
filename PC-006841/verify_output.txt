@@ -1,0 +1,142 @@
+==============================================================================
+PC-6841 VERIFICATION SUITE: ANISOTROPIC TRI-MATERIAL OSTZ ELASTICITY & GBS
+==============================================================================
+
+[SUITE 1] Bulk Isotropic Oblate-Spheroid (R, R, R/2) Limit (arXiv:2606.29061)
+  Table 1 (arXiv:2606.29061) bulk isotropic Eshelby check (alpha=1/2):
+    nu=0.3000: S1313=0.28218122, beta1=0.43563755 (ref 0.4356), beta2=0.82539683
+    nu=0.3333: S1313=0.27720028, beta1=0.44559943 (ref 0.44559943), beta2=0.88888889
+    nu=0.3500: S1313=0.27451824, beta1=0.45096353 (ref 0.451), beta2=0.92307692
+    nu=0.4000: S1313=0.26557808, beta1=0.46884383 (ref 0.4688), beta2=1.03703704
+  Sec. 2.4.3 Cu check: E_tot = 0.40512141 eV (ref 0.40512141), E_img = 2.55e-18 eV
+  Eq. (36) glide-plane far-field theorem rel_err = 1.25e-13  [PASS]
+
+[SUITE 2] Matrix Function F(S), Surface Impedance & Real-Space Interface Continuity
+  F(S) vs direct J1 slice integral (isotropic Jordan block): rel_err = 2.038e-15
+  F(S) vs direct J1 slice integral (anisotropic Cu): rel_err = 2.392e-15
+  Real-space interface continuity at (0.7R,-0.4R,+-h/2): top=1.695e-16, bot=2.654e-16  [PASS]
+
+[SUITE 3] Independent Analytical & Structural Benchmarks
+  Hellmann-Feynman (pure shear 0deg   ): solver=+4.1657, Kelvin=+4.1794 ueV (diff=0.33%)
+  Hellmann-Feynman (pure dil          ): solver=+0.6245, Kelvin=+0.6252 ueV (diff=0.11%)
+  Hellmann-Feynman (mixed sh+dil 35deg): solver=+4.6583, Kelvin=+4.6722 ueV (diff=0.30%)
+  Mindlin dilatation (d=20R): c_free=-0.073990 (ref -0.074074), c_rigid=+0.044394 (ref +0.044444), ratio=-1.66666665
+  Dummy-interface invariance (h=1.2R vs 3.0R): rel_diff = 1.437e-16
+  Betti reciprocity (iso GB, z1!=z2): img=1.004e-14, tot=1.353e-11
+  Betti reciprocity (aniso GB layer): img=5.180e-15, tot=1.433e-10
+  Quadrature convergence at h=R: rel_diff = 3.806e-11; Bitter-Crum check: -5.06e-18 eV  [PASS]
+
+[SUITE 4] Generalized Bimaterial Far-Field Theorem, Bitter-Crum Breakdown & Repulsive Sign-Flip
+  Pure dil (iso grains G=47.78, r=40R): E_tot=-0.6504 ueV, E_far=-0.6500 ueV (ratio=1.0006)
+  Pure dil (Cu Sigma7, phi= 0, r=40R):  E_tot=+0.7800 ueV, E_far=+0.9909 ueV (REPULSIVE)
+  Pure dil (Cu Sigma7, phi=90, r=40R):  E_tot=-0.7890 ueV, E_far=-0.9453 ueV (ATTRACTIVE)
+  Pure shear 90deg (Cu Sigma7, phi=90, r=40R): E_tot=-16.1750 ueV, E_far=-16.4848 ueV (ratio=0.9812)
+  In-plane attractive -> repulsive sign-flip (Cu Sigma7, h=1.2R, th1=th2=90 deg, phi_r=0, Set A):
+    r/R=  10: E_tot=  -39.0791 ueV, E_far=  +21.9429 ueV, ratio=-1.7809
+    r/R=  20: E_tot=   -0.8243 ueV, E_far=   +2.7429 ueV, ratio=-0.3005
+    r/R=  25: E_tot=   -0.0034 ueV, E_far=   +1.4043 ueV, ratio=-0.0024
+    r/R=  30: E_tot=   +0.1557 ueV, E_far=   +0.8127 ueV, ratio=+0.1916
+    r/R=  40: E_tot=   +0.1458 ueV, E_far=   +0.3429 ueV, ratio=+0.4254
+    r/R=  80: E_tot=   +0.0320 ueV, E_far=   +0.0429 ueV, ratio=+0.7456
+  [PASS]
+
+[SUITE 5] Cu Sigma7 [111](12-3) Crystallography & Self-Energy Tables
+  Cu Sigma7 disorientation = 38.2132 deg, z-mirror residual = 9.40e-17
+  Grain + lab stiffness: C1313=58.677, C2323=41.158, C1323=-13.378 GPa
+  R = 2.5b = 0.6390 nm, V0 = 0.54659 nm^3
+  Bulk soft GB (G=24 GPa): E_inf = 0.273395 eV (sh=0.182421, dl=0.090974)
+  Bulk Cu single crystal:  E(0) = 0.579342 eV, E(90) = 0.478315 eV (-17.44%)
+  5a. Thickness dependence h/R (z0 = 0, Set A):
+      h/R |    E(0) eV |   E(90) eV | E(0)/Einf |  Aniso %
+     1.00 |   0.328990 |   0.325223 |    1.2034 |  -1.145%
+     1.15 |   0.317774 |   0.314881 |    1.1623 |  -0.910%
+     1.30 |   0.309773 |   0.307499 |    1.1331 |  -0.734%
+     1.50 |   0.302108 |   0.300409 |    1.1050 |  -0.562%
+     2.00 |   0.290630 |   0.289719 |    1.0630 |  -0.313%
+     3.00 |   0.280782 |   0.280438 |    1.0270 |  -0.123%
+     5.00 |   0.275447 |   0.275359 |    1.0075 |  -0.032%
+  5b. Orientation sweep at h/R = 1.0 (z0 = 0, Set A):
+    theta=  0 deg: E_tot=0.328990 eV (E_sh=0.222189, E_dl=0.106801, E_cross=-9.39e-17)
+    theta= 30 deg: E_tot=0.325603 eV (E_sh=0.218802, E_dl=0.106801, E_cross=+1.88e-17)
+    theta= 60 deg: E_tot=0.323719 eV (E_sh=0.216918, E_dl=0.106801, E_cross=+5.63e-17)
+    theta= 62 deg: E_tot=0.323712 eV (E_sh=0.216911, E_dl=0.106801, E_cross=+5.63e-17)
+    theta= 90 deg: E_tot=0.325223 eV (E_sh=0.218422, E_dl=0.106801, E_cross=-5.63e-17)
+    theta=120 deg: E_tot=0.328611 eV (E_sh=0.221810, E_dl=0.106801, E_cross=-1.88e-17)
+    theta=150 deg: E_tot=0.330494 eV (E_sh=0.223693, E_dl=0.106801, E_cross=+1.88e-17)
+    theta=152 deg: E_tot=0.330501 eV (E_sh=0.223700, E_dl=0.106801, E_cross=-9.39e-17)
+  5c. Vertical location z0/R at h/R = 1.5 (showing odd shear-dilatation cross energy):
+    z0/R=-0.25: E(0)=0.308918 eV (cross=-0.0269 meV), E(90)=0.305452 eV (cross=-1.2597 meV)
+    z0/R=-0.15: E(0)=0.304297 eV (cross=-0.0147 meV), E(90)=0.301751 eV (cross=-0.6847 meV)
+    z0/R=+0.00: E(0)=0.302108 eV (cross=-0.0000 meV), E(90)=0.300409 eV (cross=-0.0000 meV)
+    z0/R=+0.15: E(0)=0.304326 eV (cross=+0.0147 meV), E(90)=0.303120 eV (cross=+0.6847 meV)
+    z0/R=+0.25: E(0)=0.308972 eV (cross=+0.0269 meV), E(90)=0.307971 eV (cross=+1.2597 meV)
+  5d. Stiffness contrast & anisotropic GB-layer check at h/R = 1.0:
+    Iso GB G=12 GPa, Cu 0K       : E_inf=0.13670, E(0)=0.18977 (x1.388), E(90)=0.18810 (-0.88%)
+    Iso GB G=24 GPa, Cu 0K       : E_inf=0.27339, E(0)=0.32899 (x1.203), E(90)=0.32522 (-1.15%)
+    Iso GB G=36 GPa, Cu 0K       : E_inf=0.41009, E(0)=0.44627 (x1.088), E(90)=0.44076 (-1.23%)
+    Iso GB G=24 GPa, Cu 300K     : E_inf=0.27339, E(0)=0.32406 (x1.185), E(90)=0.32033 (-1.15%)
+    Iso GB G=24, iso VRH grains  : E_inf=0.27339, E(0)=0.32728 (x1.197), E(90)=0.32728 (+0.00%)
+    Aniso GB 0.25(C++C-), Cu 0K  : E_inf=0.30770, E(0)=0.36392 (x1.183), E(90)=0.31251 (-14.13%)
+
+[SUITE 6] Two-Zone Interaction, Chiral Asymmetry, Asymmetric HAGB & 2D Lattice Sum
+  6a. Alias-free aligned pair interactions in Cu Sigma7 (h=1.2R, Set A):
+      r/R  phi |  E(0,0) meV      Einf  ratio | E(90,90) meV      Einf  ratio
+      2.2    0 |   -25.23509 -23.81350  1.060 |    -11.80058 -13.18549  0.895
+      2.2   45 |   -19.44145 -18.49950  1.051 |    -17.73011 -18.49950  0.958
+      2.2   90 |   -12.20767 -13.18549  0.926 |    -27.82914 -23.81350  1.169
+      3.0    0 |   -12.35935 -10.17680  1.214 |     -4.19879  -3.63548  1.155
+      3.0   45 |    -8.72138  -6.90614  1.263 |     -7.20154  -6.90614  1.043
+      3.0   90 |    -4.80815  -3.63548  1.323 |    -14.40968 -10.17680  1.416
+      5.0    0 |    -3.97599  -2.19941  1.808 |     -0.71054  -0.61995  1.146
+      5.0   45 |    -2.34081  -1.40968  1.661 |     -1.67197  -1.40968  1.186
+      5.0   90 |    -1.16000  -0.61995  1.871 |     -4.77363  -2.19941  2.170
+     10.0    0 |    -0.70791  -0.27351  2.588 |     -0.03908  -0.07042  0.555
+     10.0   45 |    -0.33741  -0.17197  1.962 |     -0.21889  -0.17197  1.273
+     10.0   90 |    -0.16365  -0.07042  2.324 |     -0.86213  -0.27351  3.152
+  6b. Symmetric Cu Sigma7 midplane polarity: E(+g0)-E(-g0) = +0.00e+00 meV
+      Asymmetric Cu HAGB midplane polarity:  E(+g0)-E(-g0) = +0.9721 meV
+      Pure-shear chiral asymmetry (th1=0,th2=90,r=3R@45deg): E(+r)=-2.74865, E(-r)=-1.37038, diff=-1.37827 meV
+  6c. 2D hex lattice sum (18 nbrs, th= 0 deg): J_tri=+114.567 meV (335.8 MPa) vs J_iso=+95.715 meV (x1.197)
+  6c. 2D hex lattice sum (18 nbrs, th=90 deg): J_tri=+109.656 meV (321.4 MPa) vs J_iso=+95.715 meV (x1.146)
+
+[SUITE 7] Ni Sigma15 (211) Twist & Experimental Ni [344]/[324] 20-deg HAGB
+  Ni Sigma15 (211) disorientation = 48.1897 deg (arccos(2/3))
+    E_inf=0.426980 eV, E(active z, 0deg)=0.507781 eV (x1.1892), E(inactive y, 90deg)=0.511968 eV (+0.824%)
+  Exp Ni [344]/[324] HAGB (dis=20.00 deg, G_H=86.49 GPa, G_GB=43.24 GPa):
+    Set A: E(+g0)=0.541241 eV, E(-g0)=0.537050 eV (midplane polarity=+4.192 meV); Set B: E=3.5438 eV
+
+[SUITE 8] Transition-State Rate Predictions vs 3 Published Bicrystal Benchmarks
+  8a. Cu Sigma7 (h=R, G_GB=24 GPa, tau=200 MPa) vs Chen et al. PNAS 2020:
+      Set A: E(perp)=0.3290 eV, E(par)=0.3252 eV (Delta E=-0.0038 eV)
+      Set B: E(perp)=2.1680 eV, E(par)=2.1363 eV (Delta E=-0.0317 eV)
+      Single-orientation (eta=1, 0K moduli) velocity v (m/s) at tau = 200 MPa:
+       T(K) |  v_MD_perp   v_MD_par |     v_A(0)    v_A(90) |    v_B(90) |   A/MD(0)   B/MD(90)
+        600 |  3.800e+01  5.508e-08 |  1.953e+00  2.100e+00 |  1.746e-14 | 5.139e-02  3.169e-07
+        800 |  2.200e+01  1.061e-03 |  9.290e+00  9.811e+00 |  4.261e-10 | 4.223e-01  4.014e-07
+       1000 |  1.720e+01  3.757e-01 |  2.378e+01  2.484e+01 |  1.874e-07 | 1.383e+00  4.987e-07
+       1200 |  1.100e+01  1.818e+01 |  4.458e+01  4.623e+01 |  1.096e-05 | 4.053e+00  6.030e-07
+      Multi-orientation (K=12) 2x2 TST mobility tensor M_ab (m s^-1 MPa^-1) with C_ij(T) softening (Set A, eta=1):
+       T(K)   G/G0 |  M11(perp)   M22(par)   M12(off) | MD_M22(2B)     MD_M33     MD_M23
+        600  0.873 |  1.032e-02  1.065e-02 +2.453e-04 |  1.900e-01  2.754e-10  4.536e-07
+        800  0.830 |  5.040e-02  5.152e-02 +8.452e-04 |  1.100e-01  5.307e-06  1.126e-04
+       1000  0.788 |  1.305e-01  1.327e-01 +1.645e-03 |  8.600e-02  1.879e-03  2.929e-03
+       1200  0.746 |  2.462e-01  2.494e-01 +2.420e-03 |  5.500e-02  9.090e-02  2.486e-02
+
+  8b. Ni Sigma15 (211) twist MD (Song et al. arXiv:2212.11462, tau=7.39 MPa, Set A, eta=1):
+      T= 200 K: v_MD=1.404e+00 m/s, v_TST=5.612e-12 m/s, ratio=3.997e-12
+      T= 600 K: v_MD=4.064e-01 m/s, v_TST=1.902e-03 m/s, ratio=4.679e-03
+      T= 800 K: v_MD=3.325e-01 m/s, v_TST=2.215e-02 m/s, ratio=6.662e-02
+      T=1000 K: v_MD=2.956e-01 m/s, v_TST=9.666e-02 m/s, ratio=3.270e-01
+      Stress nonlinearity at 800 K: M_TST(118.25 MPa)/M_TST(7.39 MPa) = 1.012 (MD ~ 1.0)
+
+  8c. Experimental Ni [344]/[324] HAGB micropillars (Bandla et al. arXiv:2604.16026, T=573.15 K):
+      d=1 um (tau=305 MPa): V*_expt = 49.5 b^3 (SRS_expt = 0.034 +- 0.017, Q_GBS = 2.94 +- 0.49 eV)
+        Set A: E_self=0.541 eV, v/2=1.64 b^3, x=0.972, SRS_TST=0.771, v_TST=2.932e-02 m/s
+        Set B: E_self=3.544 eV, v/2=4.75 b^3, x=2.820, SRS_TST=0.352, v_TST=2.487e-27 m/s
+      d=3 um (tau=211 MPa): V*_expt = 71.5 b^3 (SRS_expt = 0.034 +- 0.017, Q_GBS = 2.94 +- 0.49 eV)
+        Set A: E_self=0.541 eV, v/2=1.64 b^3, x=0.673, SRS_TST=0.872, v_TST=1.875e-02 m/s
+        Set B: E_self=3.544 eV, v/2=4.75 b^3, x=1.951, SRS_TST=0.492, v_TST=1.026e-27 m/s
+
+==============================================================================
+ALL 8 VERIFICATION SUITES PASSED IN 79.69 s  (EXIT 0)
+==============================================================================

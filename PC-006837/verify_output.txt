@@ -1,0 +1,44 @@
+=== PC-6837 VERIFICATION SUITE (Mishin 2001 Cu, OVITO DXA 1.0) ===
+
+[1/6] Auditing arXiv:2606.29061 poly_summary.json (25 MD runs)...
+  (Cross-checked verbatim against companion repo results/poly_summary.json: exact match)
+  d=3 nm: S/(S+P)=0.9657; d=14 nm: 0.8425; d=16 nm: 0.8253, P/tot=0.1138
+  d=4..16 nm plateau (13 runs): P/(S+P)=0.1389+/-0.0366 (p=0.067), P/tot=0.0966+/-0.0224 (p=0.119)
+  Flow-stress correlation (15 runs): r=0.699 (p=0.0037); d=5 nm T-series P/(S+P): 0.1330 (300K) -> 0.1288 (500K) -> 0.1009 (700K)
+
+[2/6] Verifying 2-for-1 dissociation length-doubling algebraic bound...
+  Verified: L_P/(L_S+L_P) > 1/2 iff chi > 2/3 (66.7%); at chi=0.50, L_P/(L_S+L_P)=33.3%.
+
+[3/6] Verifying 3D anisotropic Stroh & Barnett-Lothe elasticity (0 K and 300 K)...
+  0K   (max|B_BL-B_Stroh|=2.13e-13): d(0)=10.02 A, d(30)=17.42 A, d(60)=29.70 A, d(90)=35.05 A
+  300K (max|B_BL-B_Stroh|=2.13e-13): d(0)=9.42 A, d(30)=16.46 A, d(60)=28.17 A, d(90)=33.28 A
+
+[4/6] Direct Mishin (2001) Cu EAM bulk, GSFE, core relaxation & 3D Delaunay DXA...
+  Bulk E_coh=-3.540218 eV, C11=169.87, C12=122.57, C44=76.20 GPa
+  GSFE: ISF(+[11-2])=44.378, USF=162.070, anti(-[11-2])=771.21, full=478.66 mJ/m^2
+  0K theta= 0 deg, tau_lin= 0.00 (tau_EAM=-0.000 GPa): d_atom=13.94 A, nHCP= 9, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta= 0 deg, tau_lin=-0.50 (tau_EAM=-0.480 GPa): d_atom=10.34 A, nHCP= 7, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta= 0 deg, tau_lin=-1.10 (tau_EAM=-1.004 GPa): d_atom= 8.64 A, nHCP= 4, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta= 0 deg, tau_lin=-1.50 (tau_EAM=-1.324 GPa): d_atom= 7.95 A, nHCP= 4, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta= 0 deg, tau_lin=-1.70 (tau_EAM=-1.475 GPa): d_atom= 7.69 A, nHCP= 3, 3D_Delaunay_tubes=1 (1xPerfect)
+  0K theta=30 deg, tau_lin= 0.00 (tau_EAM= 0.000 GPa): d_atom=20.89 A, nHCP=27, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta=30 deg, tau_lin=-1.50 (tau_EAM=-1.311 GPa): d_atom=10.09 A, nHCP=10, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta=60 deg, tau_lin= 0.00 (tau_EAM= 0.000 GPa): d_atom=31.73 A, nHCP=27, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta=60 deg, tau_lin=-1.50 (tau_EAM=-1.297 GPa): d_atom=14.00 A, nHCP=10, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta=90 deg, tau_lin= 0.00 (tau_EAM=-0.000 GPa): d_atom=36.86 A, nHCP=53, 3D_Delaunay_tubes=2 (2xShockley)
+  0K theta=90 deg, tau_lin=-1.50 (tau_EAM=-1.297 GPa): d_atom=15.82 A, nHCP=20, 3D_Delaunay_tubes=2 (2xShockley)
+  300K Langevin MD (tau_lin= 0.00, tau_EAM=-0.000 GPa, N=4281): T=298.1+/-4.4 K, u_rms=0.0891 A, nHCP/b=12.7, 2xShockley=1.000 (15/15)
+  300K Langevin MD (tau_lin=-0.50, tau_EAM=-0.501 GPa, N=4281): T=298.7+/-5.0 K, u_rms=0.0887 A, nHCP/b=7.2, 2xShockley=1.000 (15/15)
+  300K elastic-string thermal width RMS (L->inf): sigma_d(0 GPa)=1.28 A, sigma_d(-0.5 GPa)=1.03 A
+
+[5/6] Verifying 3D SO(3) tension Escaig asymmetry & 2-for-1 upper bounds...
+  Tension widening fraction: Top-1=0.7249, Top-5=0.5841; max primary |m_E|=0.2347
+  Min uniaxial sigma for primary-slip screw merge: 5.94 GPa (0K), 3.82 GPa (300K MD)
+  Singular-Stroh upper bounds: fP2(2.23 GPa, top5, d_DXA=8A)=0.0447, fP2(2.23 GPa, all12+sr, 10A)=0.1245, fP2(0.50 GPa, top5, 8A)=0.0073
+
+[6/6] Verifying Orowan drag bound, forest-junction cap & physical d_c^phys...
+  Orowan (d=16 nm): v=42.6 m/s, drag=5.7 MPa (<< 2*gamma/bp=598.7 MPa)
+  Bulk (d->inf) combined worst-case cap (chi<=0.25): L_P/(L_S+L_P) <= 0.1429 (<< 0.50)
+  Physical partial-to-extended-full emission crossover: d_c^phys = 16.21-32.42 nm (gamma_ISF/gamma_USF=0.2738)
+
+ALL CHECKS PASSED in 119.7 s.

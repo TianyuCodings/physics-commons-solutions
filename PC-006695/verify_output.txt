@@ -1,0 +1,55 @@
+========================================================================
+SECTION 1: 4-Derivative & 6-Derivative Singlet Scalars in (2+eps)D SU(N_f) PCM
+========================================================================
+  N_f=2: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-1.  2.] | d_m^(1-loop)=3.0000
+  N_f=3: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-0.6667  1.      2.    ] | d_m^(1-loop)=3.2000
+  N_f=4: Method1(d=2,4) & Method2 & Analytic match (<1e-10) | gamma_1=[-0.5  0.5  1.   2. ] | d_m^(1-loop)=3.3333
+  N_f=5: Method1(d=2,4) & Analytic match (<1e-10) | gamma_1=[-0.4  0.4  1.   2. ] | d_m^(1-loop)=3.4286
+  N_f=6: Method1(d=2,4) & Analytic match (<1e-10) | gamma_1=[-0.3333  0.3333  1.      2.    ] | d_m^(1-loop)=3.5000
+  All 4 closed-form eigenoperators + SU(3) Cayley-Hamilton null vector verified.
+  O(N) NLSM cross-check (N=3,4,5,6,10) verified exact: gamma_1 = {-2/(N-2), +2}.
+  s=3 (6-deriv) N_f=2: rank=2/11, gamma_1_min=-3.0000 (=-6/N_f), all planar >= 0.
+  s=3 (6-deriv) N_f=3: rank=6/11, gamma_1_min=-2.0000 (=-6/N_f), all planar >= 0.
+  s=3 (6-deriv) N_f=4: rank=9/11, gamma_1_min=-1.5000 (=-6/N_f), all planar >= 0.
+  s=3 (6-deriv) N_f=5: rank=10/11, gamma_1_min=-1.2000 (=-6/N_f), all planar >= 0.
+  s=3 (6-deriv) N_f=6: rank=11/11, gamma_1_min=-1.0000 (=-6/N_f), all planar >= 0.
+
+========================================================================
+SECTION 2: Exact Non-Perturbative Anomaly-OPE Holonomy Sum Rule
+========================================================================
+  Parity-odd <J_mu J_nu O_Delta> conservation & Bose symmetry verified for general Delta.
+  Star-triangle A(Delta->3) = 64.9393940068 == 2*pi^4/3 = 64.9393940227 (exact).
+  AdS_4 Axion-Maxwell Witten diagram: I_raw/pi^2 = -0.37500037 (exact -3/8), c_JJO_AdS / c_JJO_pred = 1.00000099.
+
+========================================================================
+SECTION 3: Explicit d = 3 Two-Loop CPT Exact-Marginality Sum Rule
+========================================================================
+  Exact A^(3) = 9*pi/4 = 7.0685834706 (grid diff = 3.55e-14).
+  3D conformal blocks verified against 3D Casimir PDE & free 3D scalar <phi^4> (C_{phi phi T}^2 = 1/4).
+  3D GFF (Delta=3) sum rule check: 7.06859279 vs 9*pi/4 = 7.06858347 (rel err 1.32e-06).
+  Pole residue lim(D-3)G_{D,0} = 12.566371 (exact 4*pi = 12.566371).
+  Key blocks: G_{1.66,0}=-12.0091, G_{1.76,0}=-12.7207, G_{1.94,0}=-14.3661, G_{3,2}=-0.821389, G_{4,0}=10.6875, G_{5,4}=0.152496.
+  Asymptotic OPE tail scales: d=4 Delta_* = 16.258 (arXiv:1709.01749: 16.3), d=3 Delta_* = 9.849.
+    With T_munu (C_T/C_{T,free}=3.8, O(4) (N_f=2)): Delta_*^(3) <= 9.142
+    With T_munu (C_T/C_{T,free}=8.0, SU(3) (N_f=3)): Delta_*^(3) <= 9.509
+    With T_munu (C_T/C_{T,free}=15.0, SU(4) (N_f=4)): Delta_*^(3) <= 9.666
+
+========================================================================
+SECTION 4: Exact Absence of Delta_0 <= 6 Skyrme 3-Form Recombination Primaries
+========================================================================
+  N_f=2: dim(6-deriv 4-forms) = 1, dim(descendants dJ + divK) = 1, # primaries = 0.
+  N_f=3: dim(6-deriv 4-forms) = 4, dim(descendants dJ + divK) = 4, # primaries = 0.
+  N_f=4: dim(6-deriv 4-forms) = 5, dim(descendants dJ + divK) = 5, # primaries = 0.
+  N_f=5: dim(6-deriv 4-forms) = 5, dim(descendants dJ + divK) = 5, # primaries = 0.
+
+========================================================================
+SECTION 5: Sharp N_f = 2 Quantitative Tests (O(4) WF & 5-Loop SU(2)_0)
+========================================================================
+  2-loop O(N) WF B_tilde^(N): simplex pole=+0.500004 (+1/2); N=2: 0, N=3: -15/484 (matches 2507.12518), N=4: -1/12 => Delta_B4(d=3) = 4.916667.
+  5-loop SU(2)_0 DE: [3/2]=1.9516+-0.4762, [2/3]=1.9556+-0.4846
+  4-loop SU(2)_0 DU: [3/1]=0.5260, [2/2]=0.5364, [1/3]=0.5139
+  5-loop SU(2)_0 DU: [4/1]=0.3742, [3/2]=0.5602+-0.0025, [2/3]=0.6074+-0.0131, [1/4]=0.4678
+
+========================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 37.83s.
+========================================================================

@@ -1,0 +1,54 @@
+==============================================================================
+SECTION 1: ALL-L GRAM-DEFORMATION FORMULA, MIXED PDE & L=4 TORIC CY PROOF
+==============================================================================
+[PASS] 1a. All-L Jacobian cancellation verified for L=2..6: -(k+1) + (2k+1)/2 = -1/2.
+[PASS] 1b. L=2 uncut check: Feynman=1.2356038633, AppC=1.2354986942, rel_diff=8.51e-05
+[PASS] 1c. L=3 mixed PDE at (xi1=0.7,xi2=0.8): LHS=0.06238129, RHS=I_8=0.06220423, rel_diff=2.85e-03
+[PASS] 1d. L=4 4D 14-pt massless P^(4): 55 monomials, multideg=(4, 6, 4), |i2-i1|<=2, |i2-i3|<=2, unique interior 2p=[(1, 1, 1)] (h^{3,0}=1).
+
+==============================================================================
+SECTION 2: L=3 K3 FIBERS, 10-MODULI THEOREM (vs 2005.08771) & PERIOD EQUIV
+==============================================================================
+[PASS] 2a. Exact Kodaira fiber signatures verified across all 7 kinematic regimes (chi=24).
+[PASS] 2b. Exact mod-p Jacobian ranks of S_AppC: 4D massless=10, 4D massive=10, rank-8=13 (minus 2-torus = 11 moduli).
+[PASS] 2c. C*-automorphism g_t fixes Delta_R (max err=7.11e-15) while varying j(Q_L cap Q_R) from 89275.161 to -1180.390; det(NS_10)=-1024 => rho=10 exact.
+[PASS] 2d. Q_LS bidegree=(4, 4); EXACT identity varpi_0^AppC(x) == varpi_0^LS(x) through x^8 (starts 1 + 166/225 x + 308947/81000 x^2 + 2915176/455625 x^3 + ...).
+
+==============================================================================
+SECTION 3: SLICE 1 (u=1, v=0, rho=19) — L_3 = Sym^2(L_2) & CLOSED PERIODS
+==============================================================================
+[PASS] 3a. Universal HV 4D factorization verified: det(Q_tilde) = -512*q*D_odd*D_even.
+[PASS] 3b. Exact L_3(z,theta) annihilates varpi(z)/pi = 1 - 2/3 z + 1/2 z^2 - 2/5 z^3 + 841/2520 z^4 - ... through z^18.
+[PASS] 3c. L_3 == Sym^2(L_2) exact over Q; Clausen 3F2=[2F1]^2 exact; Pfaff closed-form matches 2-cycle integral across z in [0.01, 2.0] (max diff=5.55e-16).
+
+==============================================================================
+SECTION 4: SLICE 2 (u=1, r=2, rho=18, EUCLIDEAN) — L_4^Pi, SO(2,2) & MONODROMY
+==============================================================================
+[PASS] 4a. Exact factorization A_4(s) = 4(s+1)^2(s+2)(s+4)(s^2+5s+8)A_app(s) verified; exponents {0,0,0,1} at s=0,-1; {0,1/2,1,2} at 4 conifolds; {0,1,2,4} at all 7 apparent roots.
+[PASS] 4b. L_4 Frobenius series Pi_3(s)/s = 1 - s + 41/48 s^2 - 23/32 s^3 + ... matches direct 2-cycle K3 integral across s in [0.01, 0.2] (max diff=1.11e-16).
+[PASS] 4c. Exact orthogonal Hodge relation -2*Pi_0_t*Pi_2_t + Pi_1_t^2 + (1/2)*Pi_3^2 == 0 verified identically over Q through s^16 (signature (2,2), disc D=2 => RM by Q(sqrt(2))).
+[PASS] 4d. Canonical 4x4 nilpotent K3 connection dJ_K3 = N_K3(s) J_K3 verified (N_K3^3 == 0).
+[PASS] 4e. Monodromy M_0, M_{-1}, M_{-2}, M_{-4} preserve Sigma (max abs=4.69e-07, max rel=2.86e-11); det(M_{-1})=+1, det(M_{-2})=det(M_{-4})=-1; Burnside dim=16/16 => C(s)-irreducible!
+
+==============================================================================
+SECTION 5: SCHLAFLI 28-TERM SUBTOPOLOGIES, LP FINITENESS & RANK-6 SLICE 3
+==============================================================================
+[PASS] 5a. Schlafli 28-term hexagon partition verified: 3 Right DB (l2 only) + 3 Left DB (l1 only) + 1 Middle DB (l1*l2 only) + 21 mixed K3.
+[PASS] 5b. Exact LP global tropical convergence excess: v=0 -> +1.000000, generic 12-pt -> +1.000000.
+[PASS] 5c. Rank-5 u=1 collapses all 7 double boxes to genus 0; true rank-6 v=0 preserves exact elliptic E_LR(x,u,q) pinching at q0 = ca1*ca3/4 identically with K3-to-rational degeneration.
+
+==============================================================================
+SECTION 6: UNCUT 4D T^(3)(s), ACTION OF L_4^Pi & DIRECT 4D LAPLACE PDES
+==============================================================================
+[PASS] 6a. Branch-cut-free J_box_exact_v2 verified across >18 orders of magnitude in (u,v,c0) (max rel err=3.37e-13).
+[PASS] 6b. Exact prefactor -16384*(s+4); uncut T^(3)(0)=10.699633, T^(3)(1)=13.32008103; Chebyshev |c_12|=1.46e-12;
+       s= 0.7010: T^(3)=12.54679999, T_hat=1.23098533, L_4^Pi(T_hat)/A_4=+3.637481e-01
+       s= 1.2500: T^(3)=13.95995017, T_hat=1.16049938, L_4^Pi(T_hat)/A_4=-3.755176e-01
+       s= 2.0000: T^(3)=15.84457282, T_hat=1.07808663, L_4^Pi(T_hat)/A_4=-3.027645e-02
+       s= 2.7500: T^(3)=17.67908895, T_hat=1.00810141, L_4^Pi(T_hat)/A_4=+4.012532e-02
+       s= 3.2990: T^(3)=18.99205718, T_hat=0.96310483, L_4^Pi(T_hat)/A_4=+5.819447e-02
+[PASS] 6c. Direct 4D Laplace PDEs verified: end-point square_d ratio=2.000190 (exact +2), 1-loop ratio=1.000008 (exact +1), side-point square_{a2} ratio=3.998712 (exact +4).
+
+==============================================================================
+ALL 6 VERIFICATION SECTIONS PASSED IN 14.89s (EXIT 0).
+==============================================================================

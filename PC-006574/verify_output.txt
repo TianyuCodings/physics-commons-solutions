@@ -1,0 +1,173 @@
+
+==============================================================================
+0. BENCHMARK TENSIONS (ETMC 2024 & OPE-1 vs KAON & CKM UNITARITY)
+==============================================================================
+ETMC 2024 |V_us| = 0.21886 +/- 0.00071(th) +/- 0.00181(exp) = 0.2189(19)
+OPE-1     |V_us| = 0.21845 +/- 0.00209 = 0.2184(21) [denom = 3.4199(332)]
+  vs FLAG 2024 (Nf=2+1+1 Kl2+Kl3)  : dV_us = -0.00597(204) [-2.93 sigma], dV/V = -2.65%, dR/R = -5.24 +/- 1.76%
+  vs HFLAV 2024 Kl2                : dV_us = -0.00614(201) [-3.06 sigma], dV/V = -2.73%, dR/R = -5.38 +/- 1.73%
+  vs HFLAV 2024 Kl3                : dV_us = -0.00444(201) [-2.21 sigma], dV/V = -1.99%, dR/R = -3.93 +/- 1.76%
+  vs Unified Kl2+Kl3 (e_R^s free)  : dV_us = -0.00529(197) [-2.68 sigma], dV/V = -2.36%, dR/R = -4.66 +/- 1.72%
+  vs Kirk & van Dyk 2025 global    : dV_us = -0.00604(201) [-3.01 sigma], dV/V = -2.68%, dR/R = -5.30 +/- 1.73%
+  vs CKM unitarity (HFLAV V_ud)    : dV_us = -0.00834(223) [-3.73 sigma], dV/V = -3.67%, dR/R = -7.20 +/- 1.88%
+
+==============================================================================
+1. PILLAR 1: QED KERNEL BOUNDS, O(alpha alpha_s) & DUAL UV/IR SIB PROTECTION
+==============================================================================
+1A. Initial-state leptonic QED kernel (2603.29016 vs 2607.00564):
+  Max |2 g_T(2603.29016) - w_T*delta_kappa(2607.00564)| = 3.55e-15 (max rel |dphi_T/phi_T| = 1.61e-12)
+  Exact massless partonic average <phi_T>_part = 11.41666667 (= 137/12)
+  phi_T global inf on (0,1) = 10.1666665432 at s0 = 2.8833e-04 (dip below 61/6 = 1.235e-07)
+  phi_L strictly increasing on (0,1): inf phi_L = 61/6 = 10.1666666667
+  Exact global lower bound (all rho_T,L >= 0 on (0,1)):
+    with alpha(0)     : dR_us^(lep, had-part)/R_us >= -0.07259%
+    with alpha(m_tau) : dR_us^(lep, had-part)/R_us >= -0.07454%
+  Physical strange support bounds (s_K=0.07719, s_Kpi=0.12516):
+    L channel (s = s_K)     : phi_L(s_K)   = 10.447989 -> -0.05625% [alpha(0)], -0.05776% [alpha(m_tau)]
+    T channel (s >= s_Kpi)  : phi_T(s_Kpi) = 10.342665 -> -0.06237% [alpha(0)], -0.06404% [alpha(m_tau)]
+  W-mass scheme zero crossings (delta Z_tau^(W) = -12.1237):
+    T channel: s_*^T = 0.4636, E_*^T = 1.2099 GeV (explains VkVk [K*(892)<E_*^T] < 0, AkAk [K1(1270)>E_*^T] > 0)
+    L channel: s_*^L = 0.4061, E_*^L = 1.1324 GeV
+
+1B. Zero-double-counting O(alpha alpha_s) [2612.05224] + 2-loop leptonic QED:
+  On-shell s_W^2 = 0.223203, c_had = -1.393136, c_mixed = -2.822307, c_inc = c_mixed - c_had = -1.429171
+  Reproduces 2612.05224 Table I: O(alpha) = -0.3323%, O(alpha alpha_s) = -0.0673% of Born
+  Erler multiplicative S_EW cross-term already in ETMC 2024 = -0.0332% of Born
+  True incremental O(alpha alpha_s) beyond ETMC 2024        = -0.0341% of Born = -0.0306% of R_us
+  Total additive O(alpha alpha_s) (vs additive S(m_tau,M_Z))= -0.0604% of R_us
+  2-loop leptonic QED on Gamma_e (van Ritbergen-Stuart)     = -0.0038% of R_us
+  Net shift in |V_us|: +0.00004 (incremental) / +0.00007 (total), i.e., < 0.04 sigma
+
+1C. Dual UV/IR Protection against Strong Isospin Breaking (SIB):
+  UV D=2 (exact chiral spurion u_R -> -u_R, zero m_u*m_s): dR_us/R_us = +0.00183%
+  UV D=4 (cross condensates cancel in V+A; Delta(m_u<uu>)): dR_us/R_us = +0.0403% (POSITIVE)
+  IR unitary K*(892) -> (K^- pi^0 + Kbar^0 pi^-):
+    Fixed M_K*_iso (893.61 MeV): K^-pi^0 = +5.85%, Kbar^0pi^- = -2.91% => INCLUSIVE SUM = +0.009%
+    Physical M_K*^- (891.67 MeV): K^-pi^0 = +5.65%, Kbar^0pi^- = -3.12% => INCLUSIVE SUM = -0.194%, ratio Kbar^0pi^-/K^-pi^0 = 1.834
+
+1D. Bottom-up 1- & 2-meson IB+QED budget (67.59% of R_us):
+  K^- nu (23.93%): SIB=-0.73(6)%, PS=+0.063%, QED(rel Erler)=+0.18(57)% => tot = -0.48(58)% -> -0.116% of R_us
+  K pi   (43.66%): SIB=-0.19%, QED(Escribano 23)=-0.225% => tot = -0.42% (cons) to -0.12% (Erler-norm)
+  Combined 1+2-meson contribution to R_us: -0.299% (cons) to -0.167% (Erler-norm)
+  Required IB+QED on remaining 32.41% (X_s^>=3h) to explain -5.24%: -15.2% to -15.6%!
+
+==============================================================================
+2. PILLAR 2: MULTI-OPERATOR SMEFT & LEFT ANALYSIS (TREE vs 3-LOOP QCD + 1-LOOP EW/QED RGE)
+==============================================================================
+2A. 3-loop QCD + 1-loop EW/QED RGE (1 TeV -> m_Z -> 2 GeV, verified vs 1706.00410):
+  alpha_s(1 TeV)=0.0885, alpha_s(2 GeV)=0.2994, max rel diff vs 1706.00410 printed matrices = 0.22%
+  EW+QED RGE mixing from pure [C_lequ^(3)]_3321(1 TeV): eps_P(2 GeV)/hat_eps_T(2 GeV) = -0.1094
+
+2B. Single-operator max negative d|V_us|/|V_us| from HighPT 95% CL (Lambda = 1 TeV):
+  [Tree-level (no RGE)]
+    [C_ledq]_3321    (|C|<=0.054): dV/V = -0.326% (dR/R = -0.652%), tau->Knu = -1.017%
+    [C_ledq]_3322    (|C|<=0.150): dV/V = -0.209% (dR/R = -0.418%), tau->Knu = -0.652%
+    [C_lequ1]_3321   (|C|<=0.051): dV/V = -0.206% (dR/R = -0.413%), tau->Knu = -0.987%
+    [C_lequ3]_3321   (|C|<=0.030): dV/V = -0.647% (dR/R = -1.294%), tau->Knu = +0.000%
+  [3-loop QCD + 1-loop EW/QED RGE]
+    [C_ledq]_3321    (|C|<=0.054): dV/V = -0.670% (dR/R = -1.340%), tau->Knu = -2.090%
+    [C_ledq]_3322    (|C|<=0.150): dV/V = -0.430% (dR/R = -0.859%), tau->Knu = -1.340%
+    [C_lequ1]_3321   (|C|<=0.051): dV/V = -0.429% (dR/R = -0.857%), tau->Knu = -2.031%
+    [C_lequ3]_3321   (|C|<=0.030): dV/V = -0.554% (dR/R = -1.108%), tau->Knu = -0.201%
+
+  Vector [C_lq^(3)] bounds (down-aligned, Lambda = 1 TeV):
+    [C_lq3]_3312 (HighPT 1D max +0.041)                 : dV/V = -1.0766% (dR/R = -2.1532%)
+    [C_lq3]_3312 (HighPT 2D C1=C3 max +0.030)           : dV/V = -0.7878% (dR/R = -1.5755%)
+    [C_lq3]_3312 (NA62 2026 worst destructive phase)    : dV/V = -0.0088% (dR/R = -0.0175%)
+    [C_lq3]_3322 (HighPT 1D max +0.040)                 : dV/V = -0.2425% (dR/R = -0.4850%)
+    [C_lq3]_3322 (HighPT 2D max +0.055)                 : dV/V = -0.3334% (dR/R = -0.6669%)
+    [C_lq3]_3332 (HighPT 1D max +0.15)                  : dV/V = -0.0155% (dR/R = -0.0309%)
+
+2C. Chirality-flipping 4-operator optimization (with 3-loop QCD + 1-loop EW/QED RGE):
+  HighPT 95% CL ellipsoid (unconstrained):             min dV/V = -1.060% (dR/R = -2.120%)
+  HighPT 95% CL ellipsoid + eps_P(2GeV)=0 flat dir.:   min dV/V = -0.526% (dR/R = -1.053%)
+  HighPT 95% CL ellipsoid + tau->Knu + c_s^T=0.53(+1s):min dV/V = -1.156% (dR/R = -2.313%)
+
+2D. Full 10-parameter SMEFT joint constrained optimization (Lambda = 1 TeV, 3-loop QCD + 1-loop EW/QED RGE):
+
+  [Generic SMEFT (NA62 2026 active, no tau->Kpi)]
+    95% CL profile bound (Dchi2_aux <= 3.84): min dV/V = -1.191% (dR/R = -2.382%)
+    To reach FLAG(-2.65%)      : Dchi2_aux = 31.61 (5.62 sigma penalty from auxiliary data alone)
+    To reach Unified-K(-2.36%) : Dchi2_aux = 23.78 (4.88 sigma penalty from auxiliary data alone)
+
+  [Fine-tuned C_lq^(1)=C_lq^(3) (tree K+->pi+nunu canceled, no tau->Kpi)]
+    95% CL profile bound (Dchi2_aux <= 3.84): min dV/V = -1.435% (dR/R = -2.870%)
+    To reach FLAG(-2.65%)      : Dchi2_aux = 18.85 (4.34 sigma penalty from auxiliary data alone)
+    To reach Unified-K(-2.36%) : Dchi2_aux = 14.16 (3.76 sigma penalty from auxiliary data alone)
+
+  [Fine-tuned C_lq^(1)=C_lq^(3) + Escribano 2023 tau->Kpi(S,T)]
+    95% CL profile bound (Dchi2_aux <= 3.84): min dV/V = -1.337% (dR/R = -2.674%)
+    To reach FLAG(-2.65%)      : Dchi2_aux = 20.16 (4.49 sigma penalty from auxiliary data alone)
+    To reach Unified-K(-2.36%) : Dchi2_aux = 15.35 (3.92 sigma penalty from auxiliary data alone)
+
+  [Fine-tuned C_lq^(1)=C_lq^(3) + ultra-conservative LHC box]
+    95% CL profile bound (Dchi2_aux <= 3.84): min dV/V = -1.983% (dR/R = -3.966%)
+    To reach FLAG(-2.65%)      : Dchi2_aux = 11.59 (3.40 sigma penalty from auxiliary data alone)
+    To reach Unified-K(-2.36%) : Dchi2_aux =  7.70 (2.77 sigma penalty from auxiliary data alone)
+
+2E. Pure-LEFT single-operator audit (light BSM below EW scale, independent of LHC/SU(2)_L):
+  eps_R^(s tau) alone -> requires eps_R = +0.885 => 119.9 sigma exclusion from tau->Knu
+  eps_P^(s tau) alone -> requires delta_tauK = -10.02% => 11.4 sigma exclusion from tau->Knu
+  eps_S^(s tau) alone -> requires eps_S = -0.332 => 37.7 sigma exclusion from tau->Kpi [2303.01362]
+  hat_eps_T^(s tau)   -> requires eps_T = -0.0166 => 2.70 sigma tension with tau->Kpi [2303.01362]
+
+==============================================================================
+3. PILLAR 3: EXPERIMENTAL DEFICIT LOCALIZATION, EXACT PAIS SUM RULES & HFLAV AUDIT
+==============================================================================
+3A. Channel-by-channel deficit localization (vs ETMC 2024 + FLAG 2024):
+  Total B_s: exp = 2.9078(478)%, pred = 3.0681(262)% => deficit = -0.1603(545)% (-2.94 sigma)
+  Bin 1 (K^- nu)       : exp=0.6959%, SM(FLAG)=0.7112(64)% [SM(Kl2)=0.7165(47)%] -> -0.0153% (9.5% of deficit)
+  Bin 2 (K pi, FLAG)   : exp=1.2696%, SM(FLAG)=1.3471(481)% [SM(Kl3)=1.3288(474)%] -> -0.0775% (48.4%; Kl3: -0.0592%, 37.0%)
+    K^- pi^0 (vs Kl3)  : exp=0.4321(148)% vs SM=0.4725(181)% -> -0.0404% (-1.73 sigma)
+    Kbar^0 pi^- (Kl3)  : exp=0.8375(139)% vs SM=0.8563(299)% -> -0.0188% (-0.57 sigma)
+  Bin 3 (X_s^>=3h)     : exp=0.9423% -> residual deficit = -0.0675% (42.1% of deficit, -7.2% rel) [w/ Kl3 B2: -0.0858%, 53.5%, -9.1% rel]
+  Non-K-pole continuum (Bins 2+3): -0.1450% (90.5% of total deficit, -6.15% relative)
+
+3B. Exact S_n x SU(2)_I Schur-commutant operator identities (proved to <1e-12):
+  (K 2pi)^-: dim=2, S_2-commutant=2 => EXACT identity: G(K- pi+ pi-) = 2 G(K- 2pi0) + (1/2) G(Kbar0 pi- pi0)
+    Isospin prediction B(K- 2pi0) = 0.0509(47)% vs HFLAV Gamma23 = 0.0634(219)% (-0.56 sigma)
+    [If Gamma802 = Belle 0.3300% -> predicted B(K- 2pi0) = 0.0698%]
+  (K 3pi)^-: dim=4, S_3-commutant=3 (multiplicity-free 1_sym + 1_anti + 2_mix) =>
+    EXACT identity: G(Kbar0 2pi- pi+) = G(Kbar0 pi- 2pi0) + 2 G(K- 3pi0)
+    EXACT PSD operator bounds: G(Kbar0 2pi- pi+) >= (8/3) G(K- 3pi0) [min eig=-2.93e-17], G(K- pi+pi-pi0) >= G(Kbar0 pi- 2pi0) [min eig=-3.77e-15]
+    HFLAV 2024 Gamma53 = 0.0222(202)% vs identity RHS = 0.1164(485)% => diff = -0.0942(525)% (-1.79 sigma)
+    HFLAV 2024 Gamma53 = 0.0222(202)% vs lower bound (8/3)*G28 = 0.1240(568)% => diff = -0.1018(603)% (-1.69 sigma)
+
+3C. HFLAV 2024 internal consistency & unscaled 3-prong K^- PID audit:
+  Gamma85 (K- pi+ pi-)  : chi2/dof = 20.80/4 (p=3.47e-04), S=2.28 [UNSCALED in HFLAV!]; BaBar vs Belle = -3.01 sigma (-17.3%)
+  Gamma93 (pi- K- K+)   : chi2/dof = 11.37/3 (p=9.87e-03), S=1.95 [UNSCALED in HFLAV!]; BaBar vs Belle = -3.03 sigma (-13.2%)
+  Gamma96 (K- K- K+)    : chi2/dof = 29.77/1 (p=4.87e-08), S=5.46 [scaled 5.44 in HFLAV]; BaBar vs Belle = -5.46 sigma (-52.0%)
+  Gamma35 (pi- Kbar0)   : chi2/dof = 4.38/3 (p=2.23e-01), S=1.21; Belle vs LEP (0.9311(450)%) = -2.09 sigma
+  Gamma16 (K- pi0)      : no-BaBar avg = 0.4540(299)% vs BaBar 0.4160(182)% and SM 0.4725(181)%
+  PDG scale factors on G85+G35 alone: dB_s 0.0478% -> 0.0507% (tension vs FLAG -2.94 -> -2.81 sigma)
+  Central-value sum (no-BaBar G85 & G16 + Pais-consistent G53): +0.1531% to +0.1715% (vs required +0.1603%)
+
+3D. Global unitarity & K/pi PID cross-feed conservation tests:
+  Unobserved-mode headroom: B_unmeas = +0.07(11)% (-0.82 sigma vs +0.160%), B_had^uni(SM)-B_had^fit = +0.13(12)% (-0.25 sigma)
+  K->pi PID cross-feed (dB_s = +0.1603%, dB_ud = -0.1603%):
+    R_ud/|V_ud|^2 BEFORE = 3.6589(87) vs ETMC 2023 3.650(28) [+0.30 sigma]
+    R_ud/|V_ud|^2 AFTER  = 3.6496(87) vs ETMC 2023 3.650(28) [-0.02 sigma]
+    Fractional leakage   = 5.51% of B_s, 0.26% of B_ud
+
+==============================================================================
+4. PILLAR 4: RESIDUAL THEORETICAL SYSTEMATICS (SOMMERFELD & ISOQCD)
+==============================================================================
+4A. Exact Sommerfeld sigma->0 expansion audit of ETMC 2024 Fermi-Dirac kernel:
+  Perturbative QCD O(sigma^4) coeff: exact 56*pi^4/3 = 1818.303, numerical(sigma=0.01) = 1821.994 (diff 0.20%)
+  Flat pQCD continuum:
+    I(0.02)/I(0)-1 = +0.0335%, I(0.04)/I(0)-1 = +0.5490%
+    Extrapolation bias: [s^4, <=0.12]=-0.4425%, [s^4+s^6, <=0.16]=+0.0231%, [s^4+s^6, <=0.08]=+0.0001%
+  Realistic strange spectrum (K*(892)+K1(1270)+K*(1680)+pQCD):
+    I(0.02)/I(0)-1 = +0.0016%, I(0.04)/I(0)-1 = +0.0223%
+    Extrapolation bias: [s^4, <=0.12]=-0.1862%, [s^4+s^6, <=0.16]=-0.0633%, [s^4+s^6, <=0.08]=+0.0084%
+  Adversarial narrow endpoint resonance (1.74 GeV, Gamma=50 MeV):
+    I(0.02)/I(0)-1 = -0.0167%, I(0.04)/I(0)-1 = -0.0144%
+    Extrapolation bias: [s^4, <=0.12]=-0.2145%, [s^4+s^6, <=0.16]=-0.0918%, [s^4+s^6, <=0.08]=-0.0098%
+
+4B. Lattice-vs-OPE SU(3) breaking & isoQCD m_s tuning sensitivity:
+  ETMC 2023 - ETMC 2024: delta R_SU3^(latt) = 0.243 +/- 0.036 vs OPE-1 0.239 +/- 0.032 (+0.08 sigma)
+  ETMC 2024 vs OPE-1 denominator: 3.407(22) vs 3.420(33) (-0.33 sigma)
+  d ln R_us / d ln m_s ~ -0.140 => FLAG 2024 dm_s/m_s = 0.73% induces |dR_us/R_us| ~ 0.10%
+  Explaining -5.24% via m_s alone would require dm_s/m_s = +37.3% (m_s = 128.3 MeV, >50 sigma excluded)
+
+ALL VERIFICATION CHECKS PASSED (exit 0).

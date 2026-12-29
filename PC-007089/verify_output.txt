@@ -1,0 +1,105 @@
+========================================================================
+PC-7089 STANDALONE ARCHIVAL VERIFICATION SUITE
+========================================================================
+
+--- SECTION 1: 100%-CONFIRMED LOCAL GROUP DWARF GCs ---
+  [LG-ETG-5 (Massari25, direct g0)] (-9.5,-5.0]: N=33, N_fn= 8, f_faint=0.242 (68% [0.176,0.324], 95% [0.122,0.406])
+     Full-G: mu=-6.56, sig=1.11 | vs C22(0.036): 6.75x (df=+0.207, p=1.71e-05) | Bright-G: mu=-6.85, sig=0.91 (f_br=0.158, df=+0.085)
+     dLL(ES-G)=+0.11, dLL(SN-G)=+0.25, skew=-0.17 (boot p=0.322)
+  [LG-ETG-5 (Massari25, M_V+0.20)] (-9.5,-5.0]: N=33, N_fn= 8, f_faint=0.242 (68% [0.176,0.324], 95% [0.122,0.406])
+     Full-G: mu=-6.65, sig=1.08 | vs C22(0.036): 6.75x (df=+0.207, p=1.71e-05) | Bright-G: mu=-6.96, sig=0.87 (f_br=0.125, df=+0.118)
+     dLL(ES-G)=-0.01, dLL(SN-G)=+0.14, skew=-0.17 (boot p=0.382)
+  [LG-ETG-5 (LawMaj10 Sgr)] (-9.5,-5.0]: N=35, N_fn= 9, f_faint=0.257 (68% [0.191,0.337], 95% [0.136,0.417])
+     Full-G: mu=-6.53, sig=0.94 | vs C22(0.036): 7.16x (df=+0.221, p=2.99e-06) | Bright-G: mu=-6.87, sig=0.71 (f_br=0.106, df=+0.151)
+     dLL(ES-G)=+1.28, dLL(SN-G)=+4.08, skew=+0.15 (boot p=0.081)
+  [LG-ETG-MM (logM* 8.3-8.9)] (-9.5,-5.0]: N=28, N_fn= 7, f_faint=0.250 (68% [0.178,0.339], 95% [0.119,0.429])
+     Full-G: mu=-6.54, sig=1.16 | vs C22(0.036): 6.96x (df=+0.214, p=4.67e-05) | Bright-G: mu=-6.70, sig=1.05 (f_br=0.211, df=+0.039)
+     dLL(ES-G)=+0.01, dLL(SN-G)=+0.08, skew=-0.26 (boot p=0.429)
+  [LG-All (+dIrr old GCs)] (-9.5,-5.0]: N=46, N_fn= 9, f_faint=0.196 (68% [0.144,0.260], 95% [0.101,0.327])
+     Full-G: mu=-6.73, sig=1.20 | vs C22(0.036): 5.45x (df=+0.160, p=3.26e-05) | Bright-G: mu=-6.87, sig=1.06 (f_br=0.174, df=+0.021)
+     dLL(ES-G)=+0.39, dLL(SN-G)=+0.47, skew=-0.05 (boot p=0.209)
+  [LG-ETG-5 (full complete)] (-9.5,-4.0]: N=36, N_fn=11, f_faint=0.306 (68% [0.235,0.387], 95% [0.174,0.467])
+     Full-G: mu=-6.51, sig=1.16 | vs C22(0.036): 8.47x (df=+0.269, p=3.49e-08) | Bright-G: mu=-6.85, sig=0.91 (f_br=0.175, df=+0.131)
+     dLL(ES-G)=+0.11, dLL(SN-G)=+0.31, skew=+0.11 (boot p=0.248)
+  [LG-ETG-All (+AndI/AndXXV)] (-9.5,-4.0]: N=38, N_fn=13, f_faint=0.342 (68% [0.270,0.422], 95% [0.207,0.500])
+     Full-G: mu=-6.32, sig=1.35 | vs C22(0.036): 9.48x (df=+0.306, p=4.05e-10) | Bright-G: mu=-6.85, sig=0.91 (f_br=0.175, df=+0.167)
+     dLL(ES-G)=+0.70, dLL(SN-G)=+0.99, skew=+0.19 (boot p=0.091)
+  LG Size-Luminosity (N=27 with measured r_h, M_g in (-9.5,-3.9]):
+     Bright (M_g<=-6, N=18): med r_h=6.05 pc, frac(r_h>=5pc)=0.500 (9/18)
+     Faint  (M_g> -6, N=9): med r_h=8.53 pc, frac(r_h>=5pc)=0.889 (8/9), MWU p=0.1458
+
+--- SECTION 2: DEDUPLICATED HST-LV ETGs & SPECTROSCOPIC AUDIT ---
+  Deduplicated HST-LV ETGs (S05+G09, non-nuc): 17 hosts, 62 GCs
+  Overlap with ELVES II: 8/17 hosts (18/62 = 29.0% of GCs)
+  [HST-LV ETG dedup non-nuc] (-9.5,-5.0]: N=58, N_fn=17, f_faint=0.293 (68% [0.237,0.356], 95% [0.188,0.418])
+     Full-G: mu=-6.41, sig=1.00 | vs C22(0.036): 8.17x (df=+0.257, p=1.32e-11) | Bright-G: mu=-6.76, sig=0.78 (f_br=0.155, df=+0.138)
+     dLL(ES-G)=+0.41, dLL(SN-G)=+0.39, skew=-0.20 (boot p=0.251)
+  [HST-LV ETG dedup red V-I>=0.75] (-9.5,-5.0]: N=57, N_fn=17, f_faint=0.298 (68% [0.242,0.362], 95% [0.192,0.425])
+     Full-G: mu=-6.40, sig=1.01 | vs C22(0.036): 8.31x (df=+0.262, p=9.62e-12) | Bright-G: mu=-6.80, sig=0.77 (f_br=0.143, df=+0.155)
+     dLL(ES-G)=+0.49, dLL(SN-G)=+0.47, skew=-0.18 (boot p=0.218)
+  [HST-LV ETG dedup in-isophote] (-9.5,-5.0]: N=55, N_fn=14, f_faint=0.255 (68% [0.201,0.317], 95% [0.154,0.380])
+     Full-G: mu=-6.51, sig=0.95 | vs C22(0.036): 7.09x (df=+0.219, p=6.38e-09) | Bright-G: mu=-6.76, sig=0.78 (f_br=0.155, df=+0.099)
+     dLL(ES-G)=+0.25, dLL(SN-G)=+0.31, skew=-0.15 (boot p=0.260)
+  Puzia & Sharina (2008) Table 4 confirmed GCs: N=27, faintest M_g=-6.04, count strictly M_g>-6.0: 0
+
+--- SECTION 3: ACSVCS VIRGO DWARFS (R<30", SERSIC COMP, CONTROL VALIDATION) ---
+  Control Validation — Virgo Giants (N=16, logM>=10.5, R<60"): mu_g=-7.378, sig_g=1.232, 2dLL(SN-G)=0.39 (symmetric!)
+  Virgo d93 (N=35) Radial-Cleaned Raw Counts (R<30", 6.9% of ACS area):
+     M_g in ( -9.5, -6.0]: N_in=322, C_17f=10.41 (net +311.59), C_loc=20.13 (net +301.87, S/N=16.8s)
+     M_g in ( -6.0, -5.5]: N_in= 30, C_17f= 2.53 (net +27.47), C_loc= 4.67 (net +25.33, S/N=4.6s)
+     M_g in ( -5.5, -5.0]: N_in= 11, C_17f= 3.29 (net  +7.71), C_loc= 3.53 (net  +7.47, S/N=2.2s)
+     M_g in ( -5.0, -4.5]: N_in=  5, C_17f= 0.12 (net  +4.88), C_loc= 0.93 (net  +4.07, S/N=1.8s)
+  [Virgo d93 (N=35, logM<9.3, R<30")   ] (local, <f_g>=0.947/0.838): N_br=302.2, N_fn=35.7 | f_faint=0.106 (68% [0.088,0.124], 95% [0.072,0.144])
+  [Virgo d93 (N=35, logM<9.3, R<30")   ] (17f  , <f_g>=0.947/0.838): N_br=311.9, N_fn=38.2 | f_faint=0.109 (68% [0.091,0.128], 95% [0.076,0.148])
+  [Virgo d93 excl core (3"<=R<30")     ] (local, <f_g>=0.978/0.897): N_br=273.1, N_fn=30.1 | f_faint=0.099 (68% [0.080,0.120], 95% [0.063,0.142])
+  [Virgo d93 aperture check (R<20")    ] (local, <f_g>=0.934/0.752): N_br=241.4, N_fn=30.7 | f_faint=0.113 (68% [0.092,0.134], 95% [0.075,0.157])
+  [Virgo d93 aperture check (R<45")    ] (local, <f_g>=0.955/0.871): N_br=332.0, N_fn=33.7 | f_faint=0.092 (68% [0.076,0.110], 95% [0.061,0.126])
+  [Virgo d90 (N=22, logM<9.0, R<30")   ] (local, <f_g>=0.980/0.809): N_br=159.5, N_fn=16.2 | f_faint=0.092 (68% [0.067,0.121], 95% [0.048,0.153])
+  [Virgo d90 (N=22, logM<9.0, R<30")   ] (17f  , <f_g>=0.980/0.809): N_br=163.8, N_fn=17.8 | f_faint=0.098 (68% [0.070,0.129], 95% [0.049,0.163])
+  Virgo d93 Forward-Poisson Fit (local): mu=-7.113, sig=0.864, 2dLL(SN-G)=1.04 (alpha=+1.19); bright-G (-7.18,0.81) obs net=32.8 vs pred=21.0
+  Virgo d93 Forward-Poisson Fit (17-ctrl): mu=-7.066, sig=0.909, 2dLL(SN-G)=3.11 (alpha=+1.48); vs NGVS narrow Virgo G (f=0.018): ratio=5.98x
+  J07 Table 1 Full-FOV Diagnostic (extra Rh<5pc minus pGC>=0.5 faint objects per ACS FOV):
+     d90 (N=12): pGC>=0.5 f=0.124 | Rh<5pc f=0.413 | extra_faint/FOV = +6.00
+     d93 (N=20): pGC>=0.5 f=0.110 | Rh<5pc f=0.343 | extra_faint/FOV = +5.54
+     int (N=30): pGC>=0.5 f=0.094 | Rh<5pc f=0.186 | extra_faint/FOV = +4.98
+     gnt (N=16): pGC>=0.5 f=0.175 | Rh<5pc f=0.194 | extra_faint/FOV = +8.03
+
+--- SECTION 4: ACSFCS FORNAX DWARFS (pGC<0.5 RADIAL EXCESS & TRANSFER) ---
+  Radial Surface Density (per 10^3 arcsec^2) at g in [24.5,26.5), pGC<0.5, rh 4-12 pc:
+     R in [  0,  5)": ACSFCS dwarfs =  8.754 (N= 11) | ACSVCS 17-ctrl =  0.407
+     R in [  5, 10)": ACSFCS dwarfs =  5.305 (N= 20) | ACSVCS 17-ctrl =  0.906
+     R in [ 10, 20)": ACSFCS dwarfs =  2.984 (N= 45) | ACSVCS 17-ctrl =  0.831
+     R in [ 20, 30)": ACSFCS dwarfs =  1.552 (N= 39) | ACSVCS 17-ctrl =  0.800
+     R in [ 30, 45)": ACSFCS dwarfs =  1.485 (N= 84) | ACSVCS 17-ctrl =  0.903
+     R in [ 45, 60)": ACSFCS dwarfs =  1.137 (N= 90) | ACSVCS 17-ctrl =  0.837
+     R in [ 60, 90)": ACSFCS dwarfs =  1.026 (N=232) | ACSVCS 17-ctrl =  0.948
+     R in [ 90,120)": ACSFCS dwarfs =  0.910 (N=191) | ACSVCS 17-ctrl =  0.863
+  Inner(5-20")/Outer(60-120") surface density ratio: ACSFCS dwarfs = 3.55x | ACSVCS 17-ctrl = 0.93x (flat/declining!)
+  ACSFCS pGC<0.5 inner (5-30") color excess at g>=24.5:
+     (g-z) in [-1.0, 0.5): in= 0, out*r= 0.00, net= +0.00
+     (g-z) in [ 0.5, 0.8): in=20, out*r=12.10, net= +7.90
+     (g-z) in [ 0.8, 1.2): in=51, out*r=18.06, net=+32.94
+     (g-z) in [ 1.2, 1.6): in=32, out*r=10.49, net=+21.51
+     (g-z) in [ 1.6, 5.0): in= 3, out*r= 3.83, net= -0.83
+  [Fornax d95: pGC >= 0.5 ONLY                 ]: N_br=179.0, N_fn=11.2 | f_faint=0.059 (68% [0.044,0.073], 95% [0.030,0.088])
+  [Fornax d95: pGC-FREE rh<5pc, 0.5<=g-z<=1.6  ]: N_br=143.2, N_fn=20.9 | f_faint=0.128 (68% [0.102,0.152], 95% [0.078,0.174])
+  [Fornax d95: pGC-FREE rh<12pc, BLUE 0.6..1.25]: N_br=221.0, N_fn=24.0 | f_faint=0.098 (68% [0.074,0.120], 95% [0.050,0.141])
+  [Fornax d95: pGC-FREE rh<12pc, ALL 0.5..1.6  ]: N_br=236.8, N_fn=46.7 | f_faint=0.165 (68% [0.135,0.191], 95% [0.106,0.216])
+  Apparent-g-Matched Transfer Multiplier (measured at Virgo's exact g in [21.59,25.09) vs [25.09,26.09)):
+     COMPACT rh<5pc (0.5<=g-z<=1.6)            : eps_br=1.26, eps_fn=0.92 -> R_odds=1.37x (68% [1.23,1.57]x, 95% [1.12,1.87]x)
+     BLUE metal-poor rh<12pc (0.6<=g-z<=1.25)  : eps_br=0.84, eps_fn=0.59 -> R_odds=1.42x (68% [1.12,1.78]x, 95% [0.90,2.18]x)
+     ALL GC colors rh<12pc (0.5<=g-z<=1.6)     : eps_br=0.79, eps_fn=0.39 -> R_odds=2.04x (68% [1.66,2.50]x, 95% [1.36,3.00]x)
+
+--- SECTION 5: MASS-MATCHED LG vs VIRGO & FORNAX + MILLER & LOTZ (2007) ---
+  Virgo d93 RAW pGC>=0.5             [none   ]: f_Virgo_raw=0.106 (95% [0.072,0.144]) | df(LG_MM-Virgo)=+0.144 (95% [+0.005,+0.321], p=0.040)
+  Virgo d93 de-biased vs LG-MM       [blue   ]: f_Virgo_deb=0.144 (95% [0.082,0.230]) | df(LG-Virgo)=+0.106 (95% [-0.049,+0.291], 2-sided p=0.191)
+  Virgo d93 de-biased vs LG-MM       [all    ]: f_Virgo_deb=0.194 (95% [0.118,0.289]) | df(LG-Virgo)=+0.056 (95% [-0.108,+0.246], 2-sided p=0.518)
+  Virgo d90 de-biased vs LG-MM       [blue   ]: f_Virgo_deb=0.126 (95% [0.059,0.228]) | df(LG-Virgo)=+0.124 (95% [-0.042,+0.314], 2-sided p=0.152)
+  Virgo d90 de-biased vs LG-MM       [all    ]: f_Virgo_deb=0.171 (95% [0.084,0.295]) | df(LG-Virgo)=+0.079 (95% [-0.104,+0.276], 2-sided p=0.392)
+  Fornax d95 DIRECT pGC-free vs LG-MM [direct ]: f_Fornax=0.165 (95% [0.106,0.216]) | df(LG_MM-Fornax)=+0.085 (95% [-0.056,+0.271], p=0.251)
+  Forward-Projection [Confirmed LG (measured r_h)     ]: N=22, True f=0.182 -> Apparent Virgo(pGC>=0.5)=0.019
+  Forward-Projection [Deduplicated HST-LV ETGs        ]: N=58, True f=0.293 -> Apparent Virgo(pGC>=0.5)=0.238
+  Miller & Lotz 2007 All Virgo dEs            : N_br=376.9, N_fn(M_g~-5.87)=11.5±6.8 | f(-6..-5.7)=0.030±0.017 (95% UL=0.063)
+  Miller & Lotz 2007 Faint Virgo (M_V>-15.75) : N_br= 46.9, N_fn(M_g~-5.87)= 1.9±4.1 | f(-6..-5.7)=0.038±0.082 (95% UL=0.199)
+
+ALL ASSERTIONS PASSED SUCCESSFULLY (EXIT 0).

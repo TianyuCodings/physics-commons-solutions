@@ -1,0 +1,89 @@
+========================================================================================
+PILLAR A: EXACT OPERATOR-ALGEBRAIC, TRANSFER-FUNCTION, AND BOUNDARY-TWIST THEOREMS
+========================================================================================
+
+[A1.1] Exact 2N x 2N Gamma^{conn} & Pauli Wick bound on 4x2 ED (U=8, t'=-0.2):
+  4x2 (Nup=4,Ndn=3, n=0.875): E0/N=-1.047044 | eig(N_bond) in [-0.00000,+0.64422] | eig(Gamma^conn) in [-0.00610,+0.72369] | Bloch err=5.55e-17
+  4x2 (Nup=3,Ndn=3, n=0.750): E0/N=-1.175582 | eig(N_bond) in [-0.00000,+0.64612] | eig(Gamma^conn) in [-0.05410,+0.46343] | Bloch err=2.78e-17
+
+[A1.2] Antiphase PDW Q=(pi/4,0) projection factors |u^dag v|^2:
+  isotropic d-wave = 0.462664 (d-wave purity = 99.8437%), pure y-bond = 0.250000, pure x-bond (min d-like) = 0.213388
+
+[A2] Exact distant-window transfer function W_L(pi/4, 0) & PDW positive control:
+  L= 8 (M_far= 43): W_L(pi/4,0)=-0.280723 (cancels 71.93% of PDW) | pos-ctrl lam(+/-Q)/mu_max=0.462664, Delta2_SC=-1.169e-04
+  L=16 (M_far=159): W_L(pi/4,0)=+0.045551 (cancels 95.44% of PDW) | pos-ctrl lam(+/-Q)/mu_max=0.462664, Delta2_SC=+1.897e-05
+  L=24 (M_far=355): W_L(pi/4,0)=+0.016418 (cancels 98.36% of PDW) | pos-ctrl lam(+/-Q)/mu_max=0.462664, Delta2_SC=+6.836e-06
+  L=32 (M_far=623): W_L(pi/4,0)=-0.031277 (cancels 96.87% of PDW) | pos-ctrl lam(+/-Q)/mu_max=0.462664, Delta2_SC=-1.302e-05
+
+[A3] Exact spin-vs-pair Gauge A == Gauge B (30 combinations) & 2303.08376 Dirichlet kernel:
+  Max |eig(Gauge A) - eig(Gauge B)| across 30 (Lx, twist, mode) tests = 2.58e-14
+  Dirichlet kernel at L=16, theta=pi/2: top modes Q=+-pi/16 carry 0.4066 each (sum=1.000000); TABC lowest-mode mean weight: 1D=0.7737, 2D=0.5986
+
+========================================================================================
+PILLAR B: CONNECTED PAIR-MATRIX EIGENVALUE SPECTRUM OF arXiv:2610.30321v3 STATES
+========================================================================================
+Loaded embedded MIT-licensed maps (SHA-256 verified: d862eceed4719790...).
+
+State                      L c_cor  lam(0,0)    se_c  lam(PDW)    se_c lam(CDW) A_dist(PDW)     se_c     Cx-Cy    Sx-Sy
+-----------------------------------------------------------------------------------------------------------------------
+tpm02_L16_nngpeps         16  2.78   0.19713 0.00513   0.08834 0.00367  0.05916  +3.797e-05 2.12e-05  1.52e-04  0.01577
+tpm02_L24_nngpeps_init16  24  5.23   0.25573 0.01156   0.08699 0.00998  0.06774  -5.770e-06 2.65e-05  1.70e-04  0.01603
+tpm02_L32_nngpeps         32  3.41   0.37448 0.01176   0.08861 0.00836  0.06252  -8.256e-06 1.78e-05  1.61e-04  0.01587
+tpm02_L16_pfaffian        16  2.95   0.22812 0.00333   0.08598 0.00236  0.06238  +2.563e-06 2.42e-05  1.15e-04  0.01442
+tpm02_L24_pfaffian        24  2.78   0.26391 0.00568   0.08812 0.00413  0.05724  +1.189e-05 1.36e-05  1.58e-04  0.01602
+tpm02_L32_pfaffian        32  3.64   0.34527 0.01152   0.08247 0.00824  0.06383  -3.284e-05 2.18e-05  1.61e-04  0.01654
+tpm02_L16_nnfpeps         16  2.39   0.16888 0.00598   0.08683 0.00405  0.06435  +1.613e-05 3.79e-05  2.09e-04  0.01890
+tpm02_L32_nnfpeps         32  2.98   0.25294 0.00659   0.09299 0.00464  0.06557  +4.460e-06 1.11e-05  2.62e-04  0.02173
+tp0_L16_nngpeps           16  2.08   0.12379 0.00361   0.07985 0.00243  0.05675  -6.467e-05 2.51e-05  6.78e-04  0.01561
+tp0_L32_nngpeps           32  2.71   0.11247 0.00466   0.08016 0.00334  0.05874  -2.129e-06 8.87e-06  7.39e-04  0.01763
+
+[B.2] Calibrated WLS N-scaling slopes d(lam_4b)/dN:
+  NN-GPEPS (t'=-0.2)    : dlam(0,0)/dN = +2.259e-04 +- 1.615e-05 (+14.0sig) | dlam(PDW)/dN = +5.406e-09 +- 1.160e-05 (+0.00sig)
+  Pfaffian (t'=-0.2)    : dlam(0,0)/dN = +1.385e-04 +- 1.324e-05 (+10.5sig) | dlam(PDW)/dN = -7.420e-07 +- 9.482e-06 (-0.08sig)
+  NN-fPEPS (t'=-0.2)    : dlam(0,0)/dN = +1.094e-04 +- 1.159e-05 (+9.4sig) | dlam(PDW)/dN = +8.022e-06 +- 8.020e-06 (+1.00sig)
+  NN-GPEPS (t'=0 ctrl)  : dlam(0,0)/dN = -1.474e-05 +- 7.674e-06 (-1.9sig) | dlam(PDW)/dN = +3.993e-07 +- 5.379e-06 (+0.07sig)
+
+[B.3] NN-GPEPS L=32 ground-state order summary:
+  Half-filled stripe (lambda_c=4, lambda_s=8): charge amp A_c=0.0247 (Cx-Cy=1.61e-04), spin amp m_s=0.2520 (Sx-Sy=0.01587)
+  Long-range 1D pair profile (|y|>=8): uniform a0=+2.450e-04, in-phase CDW a(pi/2)=+1.012e-06 (0.41% of a0), antiphase PDW a(pi/4)=-3.652e-06
+
+========================================================================================
+PILLAR C: INDEPENDENT PARTIAL-PH CP-AFQMC + BACK-PROPAGATION (t=1, t'=-0.2, U=8, n=7/8)
+========================================================================================
+
+[C0] Benchmark of Partial-PH CP-AFQMC + BP against exact 4x2 ED (U=8, t'=-0.2, mu=1.0, h=0.05):
+  4x2 uniform: ED  e=-1.92808, n=0.7664, D=0.04729 | QMC(BP) e=-1.92844+-0.0021, n=0.7723, D=0.03781+-0.0028
+  4x2 pdw_cos: ED  e=-1.92574, n=0.7500, D=0.00307 | QMC(BP) e=-1.93075+-0.0021, n=0.7501, D=0.00310+-0.0004
+
+[C1-C2] Running 11 parallel pairing-neutral CP-AFQMC+BP jobs across 11 spawned workers...
+Completed in 14.1s.
+
+Tag                       h    n_bp      D_bp     +-se     e_can   omega/N    +-se
+----------------------------------------------------------------------------------
+cyl_h0_stripe          0.00  0.8750   0.00000  0.00000  -0.76504  -2.07754 0.00193
+cyl_a0_h0.04_unif      0.04  0.8749   0.00411  0.00028  -0.76362  -2.07601 0.00253
+cyl_a0_h0.04_pdwsq     0.04  0.8750   0.00650  0.00237  -0.76263  -2.07519 0.00171
+cyl_a0_h0.06_unif      0.06  0.8748   0.00698  0.00012  -0.76641  -2.07864 0.00174
+cyl_a0_h0.06_pdwsq     0.06  0.8749   0.00598  0.00072  -0.76520  -2.07751 0.00258
+cyl_a0_h0.08_unif      0.08  0.8744   0.00905  0.00011  -0.76583  -2.07748 0.00113
+cyl_a0_h0.08_pdwsq     0.08  0.8748   0.00787  0.00014  -0.76333  -2.07547 0.00174
+cyl_APBCy_h0.04_unif   0.04  0.8749   0.00535  0.00045  -0.73071  -2.04313 0.00210
+12x4_PBC_a0_unif       0.04  0.8748   0.00454  0.00065  -0.75246  -2.06473 0.00310
+12x4_qflux_a0_unif     0.04  0.8750   0.00351  0.00009  -0.75707  -2.20077 0.00234
+8x8_PBC_h0             0.00  0.8750  -0.00000  0.00000  -0.74104  -2.05354 0.00163
+
+[C1 Summary] 16x4 edge-pinned 4-stripe cylinder matched-envelope Josephson interferometer (alpha=0, tau_BP=1.25/t):
+  chi_unif   = 0.11388 +- 0.00115
+  chi_pdw_sq = 0.09847 +- 0.00174  (ratio chi_pdw_sq/chi_unif = 0.865)
+  Delta_chi (in-phase J_perp > 0) = +0.01541 +- 0.00209 (+7.38 sigma)
+  h=0 stripe sz*(x) [stripe-tr]: +0.38 +0.10 -0.05 -0.24 -0.25 -0.15 -0.01 +0.17 +0.18 +0.10 -0.10 -0.30 -0.21 -0.04 +0.13 +0.36
+
+[C2 Summary] Pairing-neutral (alpha=0) torus BC & benchmark checks at n=0.875:
+  12x4 PBC (mu=1.50): unif=0.00454+-0.00065, e_can=-0.75246
+  12x4 qflux pi/2 (mu=1.65): unif=0.00351+-0.00009, de_can=-0.00461
+  16x4 cyl APBC-y energy shift = +0.03291 t/site
+  8x8 PBC h=0 benchmark: n=0.87500, e_can=-0.74104 +- 0.00163
+
+========================================================================================
+ALL PC-007240 VERIFICATION CHECKS PASSED (exit 0) in 19.5s.
+========================================================================================

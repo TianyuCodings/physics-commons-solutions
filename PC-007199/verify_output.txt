@@ -1,0 +1,141 @@
+
+==============================================================================
+CHECK 1: Exact Ginsparg-Wilson Lattice Identities (Nf = 2, 3, 4)
+==============================================================================
+  Nf=2: GW err=5.88e-15, det factorization rel err=1.72e-15, U(1)_A anomaly rel err=3.57e-16
+  Nf=3: GW err=4.50e-15, det factorization rel err=1.61e-15, U(1)_A anomaly rel err=3.40e-15
+  Nf=4: GW err=1.11e-14, det factorization rel err=6.82e-15, U(1)_A anomaly rel err=1.48e-14
+  Nf=3 ensemble: C_cum err=1.47e-08, flip err=0.00e+00, C1_Ward err=2.99e-09
+    C(0)=0.00506445, chi_t/m^Nf=0.00506448, (f_pi-f_0)/(2m^Nf)=0.00506450, b2(m=1e-03)=-0.08333334
+    D_U1,c(0)=-0.03038667 vs (-1)^Nf (Nf)! C = -0.03038668 (rel err=2.81e-07)
+  Nf=4 ensemble: C_cum err=9.81e-07, flip err=0.00e+00, C1_Ward err=6.13e-08, C2_Ward err=1.68e-06
+    C(0)=0.00135424, chi_t/m^Nf=0.00135450, (f_pi-f_0)/(2m^Nf)=0.00135465, b2(m=5e-03)=-0.08333334
+    D_U1,c(0)=+0.03250153 vs (-1)^Nf (Nf)! C = +0.03250165 (rel err=3.71e-06)
+  Unconnected D_{U(1),full}(m) vs connected D_{U(1),c}(m) as V4 grows (f2=0.8, C=0.35, m=0.15):
+    Nf=2, V4=  10.0: D_full=     +1.1278, analytic=     +1.1278 (rel err=1.84e-07)
+    Nf=2, V4=  50.0: D_full=     +2.8389, analytic=     +2.8389 (rel err=2.94e-07)
+    Nf=2, V4= 200.0: D_full=     +9.2556, analytic=     +9.2556 (rel err=7.19e-07)
+    Nf=3, V4=  10.0: D_full=     -2.8712, analytic=     -2.8712 (rel err=1.80e-06)
+    Nf=3, V4=  50.0: D_full=    -13.5708, analytic=    -13.5707 (rel err=5.84e-06)
+    Nf=3, V4= 200.0: D_full=   -162.2074, analytic=   -162.2075 (rel err=3.20e-07)
+
+==============================================================================
+CHECK 2: Exact Non-Analyticity Diagnostic Channel Ratios
+==============================================================================
+  Nf = 3:
+    gamma=1.00: C0/Chat=1.000000 (exact 1.000000), C1/Chat=1.000000 (exact 1.000000), C0/C1=1.000000
+    gamma=0.70: C0/Chat=0.490000 (exact 0.490000), C1/Chat=0.700000 (exact 0.700000), C0/C1=0.700000
+    gamma=0.42: C0/Chat=0.176400 (exact 0.176400), C1/Chat=0.420000 (exact 0.420000), C0/C1=0.420000
+    gamma=1.30: C0/Chat=1.690000 (exact 1.690000), C1/Chat=1.300000 (exact 1.300000), C0/C1=1.300000
+  Nf = 4:
+    gamma=1.00: C0/Chat=1.000000 (exact 1.000000), C1/Chat=1.000000 (exact 1.000000), C0/C1=1.000000, C2/Chat=+1.000000 (exact +1.000000), b2=-0.083333
+    gamma=0.70: C0/Chat=0.343000 (exact 0.343000), C1/Chat=0.490000 (exact 0.490000), C0/C1=0.700000, C2/Chat=+0.100000 (exact +0.100000), b2=-0.008333
+    gamma=0.42: C0/Chat=0.074088 (exact 0.074088), C1/Chat=0.176400 (exact 0.176400), C0/C1=0.420000, C2/Chat=-0.740000 (exact -0.740000), b2=+0.061667
+    gamma=1.30: C0/Chat=2.197000 (exact 2.197000), C1/Chat=1.690000 (exact 1.690000), C0/C1=1.300000, C2/Chat=+1.900000 (exact +1.900000), b2=-0.158333
+
+==============================================================================
+CHECK 3: Super-Extensive Nonzero-Mode Cumulant Divergence vs Fixed-Q Convergence
+==============================================================================
+  Exact half-normal cumulants kappa_r(|Z|) for Z ~ N(0, 1):
+    r=1: kappa_1(|Z|) = +0.7978845608
+    r=2: kappa_2(|Z|) = +0.3633802276
+    r=3: kappa_3(|Z|) = +0.2180136141
+    r=4: kappa_4(|Z|) = +0.1147706821
+    r=5: kappa_5(|Z|) = -0.0044376885
+    r=6: kappa_6(|Z|) = -0.1526585338
+    r=7: kappa_7(|Z|) = -0.2628864093
+    r=8: kappa_8(|Z|) = -0.0651899695
+
+  Exact Skellam/Poisson verification of super-extensive divergence at theta=0:
+  (Parameters: C=0.75, m=0.5)
+    Nf=2 (O(1) intensive): V4^-1 k2(Xtilde)=+1.018310, pred (2-2/pi)C=+1.022535 (rel diff=4.132e-03)
+    Nf=3 (O(V4^0.5) DIVERGENT): V4^-1 k3(Xtilde)=-21.560028, lead=-23.123836, lead+sub=-21.556230 (rel diff=1.762e-04)
+    Nf=4 (O(V4^1.0) DIVERGENT): V4^-1 k_4(Xtilde)=+1.585429e+03, lead=+1.721560e+03, lead+sub=+1.582817e+03 (rel diff=1.650e-03)
+    Nf=5 (O(V4^1.5) DIVERGENT): V4^-1 k_5(Xtilde)=+4.680208e+05, lead=+2.976892e+05, lead+sub=+4.698452e+05 (rel diff=3.883e-03)
+    Nf=6 (O(V4^2.0) DIVERGENT): V4^-1 k_6(Xtilde)=-4.574161e+09, lead=-4.579756e+09, lead+sub=-4.575291e+09 (rel diff=2.469e-04)
+
+  Exact fixed-Q verification of O(V4^{-2}) finite-volume convergence (O(V4^{-1}) vanishes identically):
+    Nf=3, Q=0, x=250: C_Q - C = -1.525533e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = -1.500000e-06 (rel err=1.702e-02)
+    Nf=3, Q=1, x=250: C_Q - C = +4.576432e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = +4.500000e-06 (rel err=1.698e-02)
+    Nf=3, Q=2, x=250: C_Q - C = +2.287965e-05, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = +2.250000e-05 (rel err=1.687e-02)
+    Nf=4, Q=0, x=250: C_Q - C = +1.550676e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = +1.500000e-06 (rel err=3.378e-02)
+    Nf=4, Q=1, x=250: C_Q - C = -4.651510e-06, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = -4.500000e-06 (rel err=3.367e-02)
+    Nf=4, Q=2, x=250: C_Q - C = -2.324994e-05, pred (-1)^(Nf+1)(4Q^2-1)/(8 V4^2 C m^2Nf) = -2.250000e-05 (rel err=3.333e-02)
+
+==============================================================================
+CHECK 4: Exact Roots-of-Unity Microscopic V4^{-1/Nf} Spectral Sum Rules
+==============================================================================
+  Nf=2, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.09006594 (err=7.33e-04)
+  Nf=2, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+  Nf=3, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.08998594 (err=1.56e-04)
+  Nf=3, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+  Nf=4, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.08998594 (err=1.56e-04)
+  Nf=4, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+  Nf=5, Q=0: V4^-2 <S_Nf>=0.09000000 (pred 0.09000000, err=1.54e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00405000 (pred 0.00405000, err=8.14e-14), V4^-2 k_Nf(S1)=0.08998594 (err=1.56e-04)
+  Nf=5, Q=1: V4^-2 <S_Nf>=0.04500000 (pred 0.04500000, err=1.39e-15), V4^-4 <S_Nf^2 - S_2Nf>=0.00135000 (pred 0.00135000, err=8.46e-14)
+
+==============================================================================
+CHECK 5: Nf = 3 Sub-Mass Concentration Theorem & Bulk Contamination (Nf >= 4)
+==============================================================================
+  Case A (RULED OUT): Smooth width-~m peak rho_peak = (8C/3pi) m^4/(lam^2+m^2) = (8C/3pi) m^2/((lam/m)^2+1):
+    m=1.0e-02: Delta/m=2.046055 (4C=2.0000), (S(m)-8f2)/m=+0.574546 (O(m) violation = +0.666667!)
+    m=3.0e-03: Delta/m=2.013823 (4C=2.0000), (S(m)-8f2)/m=+0.639020 (O(m) violation = +0.666667!)
+    m=1.0e-03: Delta/m=2.004608 (4C=2.0000), (S(m)-8f2)/m=+0.657451 (O(m) violation = +0.666667!)
+  Case B (ALLOWED): Sub-mass singular peak rho_peak = (C/2) m^3 gamma(m) lam^{-1+gamma(m)} exp(-lam/Lam_b), gamma=2 m^3:
+    m=1.0e-02: (Delta - 4Cm)/m^2=+4.603651 (pred -16f4b=+4.608000), (S-8f2)/m=-9.212e-02, m^-3 int_0^{0.01m} rho=0.249995 (C/2=0.250000)
+    m=3.0e-03: (Delta - 4Cm)/m^2=+4.607498 (pred -16f4b=+4.608000), (S-8f2)/m=-2.765e-02, m^-3 int_0^{0.01m} rho=0.250000 (C/2=0.250000)
+    m=1.0e-03: (Delta - 4Cm)/m^2=+4.607930 (pred -16f4b=+4.608000), (S-8f2)/m=-9.216e-03, m^-3 int_0^{0.01m} rho=0.250000 (C/2=0.250000)
+  Exact Delta_pi_delta^{(12)}(m) = 4 C m^{Nf-2} - 16 f4b m^2 from W(M, M^dag):
+    Nf=3, m=0.05: Delta_num=0.11152000, 4C m^(Nf-2) - 16 f4b m^2 = 0.11152000 (err=1.60e-09)
+    Nf=4, m=0.05: Delta_num=0.01652000, 4C m^(Nf-2) - 16 f4b m^2 = 0.01652000 (err=3.91e-08)
+    Nf=5, m=0.05: Delta_num=0.01177000, 4C m^(Nf-2) - 16 f4b m^2 = 0.01177000 (err=2.14e-08)
+
+==============================================================================
+CHECK 6: 3D FRG (Fejos-Hatsuda 2404.00554) & CFT Critical Scaling Exponents
+==============================================================================
+  Hessian trace check Nf=2: tr(H(I1^2)H(Idet))/Idet = +4.0000 (exact 4), tr(H(I2t)H(Idet))/Idet = -4.0000 (exact -4), harmonic tr(H(Idet))=-6.7e-08
+  Hessian trace check Nf=3: tr(H(I1^2)H(Idet))/Idet = +12.0000 (exact 12), tr(H(I2t)H(Idet))/Idet = -12.0000 (exact -12), harmonic tr(H(Idet))=-4.4e-08
+  Hessian trace check Nf=4: tr(H(I1^2)H(Idet))/Idet = +24.0000 (exact 24), tr(H(I2t)H(Idet))/Idet = -24.0000 (exact -24), harmonic tr(H(Idet))=1.9e-06
+
+  IR-stable anomaly-free FRG fixed points Ctilde_1^{Nf} (2404.00554, LPA Delta_Phi = 0.5):
+   Nf        m2*        g1*         g2* |      nu  Delta_A  omega_A  theta_C  nu*th_C alpha_c
+    5   -0.36068   0.191282  -0.1267481 |  0.8009   4.2753  +1.2753  +8.2247   6.5868  1.7101
+    6   -0.34848   0.129336  -0.0695357 |  0.7858   4.5421  +1.5421 +10.4579   8.2175  1.8168
+    7   -0.34236   0.093359  -0.0413953 |  0.7784   4.9031  +1.9031 +12.5969   9.8049  1.9612
+    8   -0.33922   0.070673  -0.0264439 |  0.7746   5.3166  +2.3166 +14.6834  11.3736  2.1266
+   10   -0.33641   0.044669  -0.0126667 |  0.7712   6.2192  +3.2192 +18.7808  14.4845  2.4877
+   20   -0.33393   0.011010  -0.0014253 |  0.7683  11.0863  +8.0863 +38.9137  29.8972  4.4345
+
+  Candidate U(1)_A-broken 3D CFTs (theta_C = Nf(3 - Delta_Phi) - 3, alpha_c = 3/(3 - Delta_Phi)):
+    SU(3)_0 conformal manifold (2603.09977): Delta_Phi=0.64+/-0.02, theta_C=4.08+/-0.06, alpha_c=1.271+/-0.011, nu_central=0.81, (nu*theta_C)_central=3.29
+    SU(4)_0 conformal manifold (2603.09977): Delta_Phi=0.67+/-0.02, theta_C=6.32+/-0.08, alpha_c=1.288+/-0.011, nu_central=0.74, (nu*theta_C)_central=4.65
+    SU(5)_0 conformal manifold (2603.09977): Delta_Phi=0.69+/-0.02, theta_C=8.55+/-0.10, alpha_c=1.299+/-0.011, nu_central=0.69, (nu*theta_C)_central=5.94
+    U(3)xU(3) bootstrap kink (2209.02837): Delta_Phi=0.62+/-0.01, theta_C=4.14+/-0.03, alpha_c=1.261+/-0.005
+
+==============================================================================
+CHECK 7: Exact Nf = 3 Cubic Landau First-Order Ratio C(Tc^+) m_q^c / f2(Tc^+) = 3/2
+==============================================================================
+  Trial 1 (c_A=0.40, lam=2.44, kap=3.46): f2=3794.4154, C=3.4731e+08, m_q^c=1.6388e-05 => C*m_q^c/f2 = 1.4999999874 (exact 1.5)
+  Trial 2 (c_A=1.99, lam=2.12, kap=3.12): f2=105.9810, C=5.2023e+04, m_q^c=3.0558e-03 => C*m_q^c/f2 = 1.4999999874 (exact 1.5)
+  Trial 3 (c_A=1.38, lam=6.48, kap=2.95): f2=596.5145, C=7.6394e+06, m_q^c=1.1713e-04 => C*m_q^c/f2 = 1.4999999874 (exact 1.5)
+  Trial 4 (c_A=0.34, lam=4.55, kap=0.50): f2=200.6141, C=1.4437e+07, m_q^c=2.0844e-05 => C*m_q^c/f2 = 1.4999999874 (exact 1.5)
+  Trial 5 (c_A=1.90, lam=2.18, kap=3.77): f2=173.2650, C=1.2322e+05, m_q^c=2.1092e-03 => C*m_q^c/f2 = 1.4999999875 (exact 1.5)
+
+==============================================================================
+CHECK 8: MS-bar 2-Loop QCD RG Running of C_R(T; mu) & Lattice Benchmark
+==============================================================================
+  2-loop Nf=3 MS-bar running from alpha_s(1.5 GeV)=0.336 => alpha_s(2.0 GeV) = 0.28895
+  Scale conversion factor C_R(T; mu_target) / C_R(T; 2.0 GeV) = [m(2 GeV)/m(mu_target)]^{Nf}:
+    Nf=3 (1-loop exp -1.3333): alpha_s(1 GeV)=0.4406, C(1 GeV)/C(2 GeV)=0.5116; alpha_s(3 GeV)=0.2422, C(3 GeV)/C(2 GeV)=1.3098
+    Nf=4 (1-loop exp -1.9200): alpha_s(1 GeV)=0.4191, C(1 GeV)/C(2 GeV)=0.4243; alpha_s(3 GeV)=0.2458, C(3 GeV)/C(2 GeV)=1.4333
+    Nf=5 (1-loop exp -2.6087): alpha_s(1 GeV)=0.4000, C(1 GeV)/C(2 GeV)=0.3568; alpha_s(3 GeV)=0.2494, C(3 GeV)/C(2 GeV)=1.5685
+    Nf=6 (1-loop exp -3.4286): alpha_s(1 GeV)=0.3827, C(1 GeV)/C(2 GeV)=0.3039; alpha_s(3 GeV)=0.2533, C(3 GeV)/C(2 GeV)=1.7166
+
+  Finite-mass (2+1)-flavor lattice benchmark (1606.03145, MS-bar mu=2 GeV, m_s=93.6 MeV, m_l=m_s/20):
+    T=165.0 MeV (cont_fermion.dat): chi_t^(1/4)=72.13+/-5.33 MeV => chi_t/(m_l^2 m_s) = 13202.5 MeV, [chi_t/(m_l^2 m_s)]/T =  80.02 +/- 23.67
+    T=200.0 MeV (cont_fermion.dat): chi_t^(1/4)=49.77+/-4.19 MeV => chi_t/(m_l^2 m_s) =  2992.8 MeV, [chi_t/(m_l^2 m_s)]/T =  14.96 +/- 5.03
+    T=300.0 MeV (cont_all): chi_t^(1/4)=25.54+/-2.73 MeV => chi_t/(m_l^2 m_s) =   207.7 MeV, [chi_t/(m_l^2 m_s)]/T =   0.69 +/- 0.30
+
+==============================================================================
+ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in 0.45 s.
+==============================================================================

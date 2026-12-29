@@ -1,0 +1,210 @@
+==============================================================================
+SUITE 1: EXACT UNITARITY, FORMULA BENCHMARKS & BELLE II 2026 ALPHA UPDATE
+==============================================================================
+  Unitarity max err = 2.22e-16, Apex err = 7.85e-17, S0_xy limit err = 2.09e-06
+  CKMfitter S25 algebraic bench: J=3.120e-5 (3.124e-5), sin2b=0.7169 (0.7167), beta_s=0.01886 (0.01886)
+  FLAG 2024 implied corr rho(fBs*sqrt(BBs), fBd*sqrt(BBd)) = 0.8639
+  Czaja-Misiak B(Bs->mumu) bench = 3.637e-9 (published: 3.64e-9)
+  Mixing bench (CKMfitter lat, 3L mt=162.8): dmd=0.5164 (exp 0.5068), dms=17.629 (exp 17.766), |eps_K|=2.168e-3 (Brod 2.170e-3), B(B+->taunu)=0.885e-4
+  Belle II 2026 B->pipi 1sig: [79.00, 86.75] -> [78.50, 86.00] deg (paper: [78.6, 86.2])
+  Non-double-counted alpha (PDG base): 83.75 +3.50/-2.75 deg
+  Non-double-counted alpha (CKM base): 85.75 +3.50/-3.25 deg
+
+==============================================================================
+SUITE 2 (PILLAR A): UNIFIED LATE-2026 SM GLOBAL FITS & SENSITIVITY MATRIX
+==============================================================================
+  A1. Conservative Baseline (EFT26 Vud, PDG Vcb, 1% QED, FLAG24)
+    chi2/dof=41.08/26 (p=0.0305, 2.16s) | lam=0.22451(34), A=0.8385(86), rho=0.1565(81), eta=0.3526(62)
+    |Vcb|=42.27e-3, |Vub|=3.755e-3, |Vtd|=8.678e-3, |Vts|=41.54e-3 | a=91.25, b=22.69, g=66.06 deg
+  A2. Traditional PDG26 |Vud|=0.97367(32)
+    chi2/dof=46.14/26 (p=0.0088, 2.62s) | lam=0.22467, A=0.8373, rho=0.1568, eta=0.3524
+  A3. Inclusive |Vcb|=42.32(30)e-3 (Fael 2026)
+    chi2/dof=39.46/26 (p=0.0441, 2.01s) | lam=0.22451(34), A=0.8405(56), rho=0.1568(81), eta=0.3520(59)
+    |Vcb|=42.37e-3, |Vub|=3.759e-3, |Vtd|=8.694e-3, |Vts|=41.63e-3 | a=91.35, b=22.66, g=65.99 deg
+  A4. Exclusive |Vcb|=39.50(50)e-3 (PDG/FLAG24)
+    chi2/dof=59.49/26 (p=0.0002, 3.72s) | lam=0.22454(34), A=0.8175(68), rho=0.1537(81), eta=0.3594(61)
+    |Vcb|=41.21e-3, |Vub|=3.710e-3, |Vtd|=8.511e-3, |Vts|=40.50e-3 | a=90.15, b=23.01, g=66.84 deg
+  A5. Aggressive Unscaled (PDG Vud, incl+excl Vcb/Vub, no QED, +tau)
+    chi2/dof=92.18/29 (p=0.0000, 5.64s) | lam=0.22450, A=0.8297, rho=0.1564, eta=0.3569
+  A6. Aggressive Unscaled + B+->K+nunu (World Avg)
+    chi2/dof=95.76/30 (p=0.0000, 5.76s) | lam=0.22450, A=0.8299, rho=0.1565, eta=0.3569
+  A7. Late-2026 + CKMfitter S25 Lattice (pure-QCD Kmu2)
+    chi2/dof=34.64/26 (p=0.1197, 1.56s) | lam=0.22481(29), A=0.8238(85), rho=0.1601(66), eta=0.3524(60)
+    |Vcb|=41.63e-3, |Vub|=3.716e-3, |Vtd|=8.528e-3, |Vts|=40.92e-3 | a=91.67, b=22.76, g=65.57 deg
+  A8. Pre-2026 Benchmark (PDG Vud, Sirlin Ds, pre-2026 g/a, CKM lat)
+    chi2/dof=27.69/25 (p=0.3222, 0.99s) | lam=0.22491, A=0.8230, rho=0.1589, eta=0.3526
+  A9. Wu Dec 2026 VS-IMSRG EM |Vud|=0.97305(80)
+    chi2/dof=43.32/26 (p=0.0179, 2.37s) | lam=0.22453, A=0.8384, rho=0.1566, eta=0.3526
+  A10a. Charm ablation: NO 1% LD-QED on D->K/pi lnu
+    chi2/dof=52.71/26 (p=0.0015, 3.18s) | lam=0.22453, A=0.8385, rho=0.1566, eta=0.3526
+  A10b. Charm ablation: Raw BESIII omitting eta_EW=1.009
+    chi2/dof=42.49/26 (p=0.0218, 2.29s) | lam=0.22457, A=0.8381, rho=0.1567, eta=0.3525
+
+==============================================================================
+SUITE 3 (PILLAR B): ANGLE SUM, LOO PULLS, 3-FRAMEWORK, TREE/LOOP & 5 CLUSTERS
+==============================================================================
+
+[B1. Direct Unitarity-Triangle Angle-Sum Test (alpha + beta + gamma = 180 deg)]
+  Direct beta = 22.62 +/- 0.45 deg; LHCb vs Belle/Belle II gamma tension = 2.01 sig; combined gamma = 64.55 +/- 2.15 deg
+  PDG-alpha-upd + beta + LHCb26-gamma   : 169.57 +/- 4.21 deg -> deficit = -10.43 deg (-2.48 sig)
+  PDG-alpha-upd + beta + Comb26-gamma   : 170.92 +/- 4.13 deg -> deficit = -9.08 deg (-2.20 sig)
+  CKM-alpha-upd + beta + LHCb26-gamma   : 171.57 +/- 4.21 deg -> deficit = -8.43 deg (-2.00 sig)
+  CKM-alpha-upd + beta + Comb26-gamma   : 172.92 +/- 4.13 deg -> deficit = -7.08 deg (-1.71 sig)
+  Pre-2026 PDG alpha + beta + gamma     : 173.12 +/- 4.63 deg -> deficit = -6.88 deg (-1.49 sig)
+
+[B2. Exact Leave-One-Out (LOO) Pulls in Late-2026 Conservative Baseline A1]
+  Observable          Measured     Fit Pred  chi2_in  LOO dchi2  LOO Pull
+  Vud_0+                0.9739      0.97446     0.89       0.90    -0.95s
+  Vud_n                0.97403      0.97446     1.07       1.11    -1.05s
+  Vud_pi               0.97346      0.97446     0.13       0.13    -0.36s
+  Kl3                  0.21656      0.21709     2.33       8.39    -2.90s
+  Kmu2                 0.27599       0.2755     1.41       6.28    +2.51s
+  DKlnu                 0.7183      0.71878     0.09       2.17    -1.47s
+  Dpilnu                0.1425       0.1425     0.00       0.00    -0.02s
+  Ds_lnu                 0.991      0.97359     6.19       6.19    +2.49s
+  Dp_lnu                0.2223      0.22437     0.48       0.48    -0.70s
+  Vcd_nuN                 0.23      0.22437     0.26       0.26    +0.51s
+  Vcb_B                 0.0408     0.042267     1.49       1.69    -1.30s
+  Vcb_ATLAS               0.05     0.042267     0.31       0.31    +0.55s
+  Vcb_CMS               0.0459     0.042267     0.16       0.16    +0.40s
+  Vub_B                0.00389    0.0037545     0.72       0.83    +0.91s
+  Vub_Vcb_Lb             0.079      0.08883     2.97       3.17    -1.78s
+  Vub_Vcb_Bs_hi         0.0861      0.08883     0.16       0.17    -0.41s
+  Vub_Vcb_Bs_lo         0.0779      0.08883     1.15       1.17    -1.08s
+  B_taunu             0.000109   8.9405e-05     1.19       1.22    +1.10s
+  Vtb_st                 1.002       0.9991     0.01       0.01    +0.12s
+  gamma_LHCb              63.2       66.064     1.55       2.17    -1.47s
+  gamma_Belle             78.6       66.064     2.95       3.03    +1.74s
+  sin2beta                0.71      0.71172     0.02       0.09    -0.29s
+  cos2beta                0.91      0.70247     0.69       0.69    +0.83s
+  alpha                  83.75       91.248     4.59       5.28    -2.30s
+  phis                  -0.053    -0.037144     1.49       1.49    -1.22s
+  dmd                   0.5068      0.50698     0.01       0.95    -0.97s
+  dms                   17.766       17.766     0.00       1.45    +1.20s
+  epsK                0.002228    0.0022279     0.00       0.03    +0.17s
+  Bs_mumu             3.34e-09   3.6591e-09     1.32       1.45    -1.20s
+  K_pinunu             9.6e-11   8.7063e-11     0.25       0.26    +0.51s
+  Max |LOO pull| among all 8 loop observables = 1.22 sig (excluding direct alpha: -2.30 sig)
+
+[B3. Three-Framework Statistical Comparison on Baseline A1 (Gaussian / Rfit / Bayesian)]
+  Rfit A1: chi2/dof = 33.34/26 (p = 0.1526, Z = 1.43 sig)
+    Rfit lambda  = 0.22448 +0.00021/-0.00018 (68%) | 95% CL: [0.22402, 0.22500]
+    Rfit A       = 0.83321 +0.00864/-0.00868 (68%) | 95% CL: [0.81707, 0.85038]
+    Rfit rhobar  = 0.15279 +0.00800/-0.00292 (68%) | 95% CL: [0.14423, 0.17202]
+    Rfit etabar  = 0.35336 +0.00461/-0.00494 (68%) | 95% CL: [0.34151, 0.36436]
+  Rfit A2: chi2/dof = 49.03/26 (p = 0.0041, Z = 2.87 sig)
+  Rfit A3: chi2/dof = 33.22/26 (p = 0.1559, Z = 1.42 sig)
+  Rfit A4: chi2/dof = 55.64/26 (p = 0.0006, Z = 3.42 sig)
+  Bayesian Posterior (IS N=25000, ESS=3445, 13.8% efficiency):
+    Bayes lambda  = 0.22452 +/- 0.00033 (68% [0.22419, 0.22486], 95% [0.22387, 0.22518])
+    Bayes A       = 0.83822 +/- 0.00831 (68% [0.82974, 0.84676], 95% [0.82123, 0.85386])
+    Bayes rhobar  = 0.15649 +/- 0.00799 (68% [0.14863, 0.16451], 95% [0.14083, 0.17228])
+    Bayes etabar  = 0.35294 +/- 0.00622 (68% [0.34672, 0.35917], 95% [0.34098, 0.36576])
+
+[B4. Tree-Only vs Loop-Only Consistency in (A, rhobar, etabar) at Common lambda]
+  Loop-only: chi2/dof=8.92/6 (p=0.1783) | A=0.8380(94), rho=0.1530(101), eta=0.3550(72)
+  Tree (Conservative PDG-scaled |Vcb|) vs Loop: 3D chi2=0.76/3 (p=0.8584, 0.18s) | 2D (rho,eta) chi2=0.71/2 (p=0.6999, 0.39s)
+  Tree (Inclusive |Vcb| (Fael 2026)  ) vs Loop: 3D chi2=0.80/3 (p=0.8499, 0.19s) | 2D (rho,eta) chi2=0.78/2 (p=0.6762, 0.42s)
+  Tree (Exclusive |Vcb| (PDG/FLAG24) ) vs Loop: 3D chi2=13.23/3 (p=0.0042, 2.87s) | 2D (rho,eta) chi2=0.84/2 (p=0.6570, 0.44s)
+
+[B5. Five-Cluster Sub-Sector Tension Decomposition]
+  Cluster 1a. EFT26 Vud + n + pi + Kl3 + Kmu2 (4 dof)       : chi2=10.18/4 (p=0.0375, 2.08s), lam=0.22456
+  Cluster 1b. PDG26 Vud + n + pi + Kl3 + Kmu2 (4 dof)       : chi2=15.10/4 (p=0.0045, 2.84s), lam=0.22472
+  Cluster 1c. PDG26 Vud + n + pi + Kl3 + Kmu2 + tau (5 dof) : chi2=22.50/5 (p=0.0004, 3.53s), lam=0.22450
+  Cluster 1d. Classic 3-obs PDG26 Vud + Kl3 + Kmu2 (2 dof)  : chi2=14.11/2 (p=0.0009, 3.33s), lam=0.22465
+  Cluster 1e. Classic 3-obs EFT26 Vud + Kl3 + Kmu2 (2 dof)  : chi2=9.00/2 (p=0.0111, 2.54s), lam=0.22449
+  Cluster 1f. Wu26 EM Vud + n + pi + Kl3 + Kmu2 (4 dof)     : chi2=12.41/4 (p=0.0146, 2.44s), lam=0.22458
+  Cluster 2 (Charm): |Vcs|(BESIII26+etaEW)=0.9581+/-0.0041(exp+lat)+/-0.0096(1% QED)
+    Tension vs Kitahara25 Ds(0.991(7)): 4.06s (no LD-QED), 2.62s (+1% LD-QED) vs 0.89s (old Sirlin/raw)
+  Cluster 3 Indirect |Vcb| (FLAG24      ): (42.47+/-0.44)e-3 | vs Fael26 incl +0.27s, vs PDG excl +4.43s, vs CMS W->cb -0.38s
+  Cluster 3 Indirect |Vcb| (CKMfitterS25): (41.75+/-0.44)e-3 | vs Fael26 incl -1.07s, vs PDG excl +3.36s, vs CMS W->cb -0.46s
+  Cluster 5 B+->K+nunu SM(A1)=(5.51+/-0.32)e-6 | vs Belle II +2.50s, vs World Avg +1.87s
+
+==============================================================================
+SUITE 4 (PILLAR D): SIMULTANEOUS DELTA F=2, MFV, SCALES & RARE-FCNC NP BOUNDS
+==============================================================================
+  [D1. Generic Delta F=2 (Conservative, FLAG24)] dchi2(SM,5dof)=3.02 (p=0.6971, 0.39s)
+    C_Bd=1.009(73), phi_Bd=+0.05(88)deg, C_Bs=1.046(64), phi_Bs=-0.45(37)deg, C_epsK=1.030(82)
+    95% CL: |Delta_d-1|<0.148, |Delta_s-1|<0.154, |C_epsK-1|<0.170 | Re(Dd)=1.008(0.073), Im(Dd)=+0.001(0.031), Re(Ds)=1.046(0.064), Im(Ds)=-0.016(0.014)
+  [D2. Generic Delta F=2 (Incl |Vcb|=42.32, FLAG24)] dchi2(SM,5dof)=2.63 (p=0.7566, 0.31s)
+    C_Bd=0.984(60), phi_Bd=+0.22(84)deg, C_Bs=1.020(48), phi_Bs=-0.46(37)deg, C_epsK=0.991(55)
+    95% CL: |Delta_d-1|<0.126, |Delta_s-1|<0.104, |C_epsK-1|<0.109 | Re(Dd)=0.983(0.060), Im(Dd)=+0.007(0.029), Re(Ds)=1.020(0.048), Im(Ds)=-0.016(0.013)
+  [D3. Generic Delta F=2 (Excl |Vcb|=39.50, FLAG24)] dchi2(SM,5dof)=16.55 (p=0.0054, 2.78s)
+    C_Bd=1.103(71), phi_Bd=-0.49(87)deg, C_Bs=1.144(58), phi_Bs=-0.42(37)deg, C_epsK=1.174(72)
+    95% CL: |Delta_d-1|<0.223, |Delta_s-1|<0.240, |C_epsK-1|<0.293 | Re(Dd)=1.102(0.070), Im(Dd)=-0.019(0.034), Re(Ds)=1.144(0.058), Im(Ds)=-0.017(0.015)
+  [D4. Generic Delta F=2 (Conservative, CKMfitter lat)] dchi2(SM,5dof)=3.42 (p=0.6359, 0.47s)
+    C_Bd=0.935(57), phi_Bd=+0.10(88)deg, C_Bs=0.972(50), phi_Bs=-0.45(37)deg, C_epsK=0.986(86)
+    95% CL: |Delta_d-1|<0.161, |Delta_s-1|<0.113, |C_epsK-1|<0.171 | Re(Dd)=0.935(0.057), Im(Dd)=+0.003(0.029), Re(Ds)=0.973(0.050), Im(Ds)=-0.015(0.013)
+
+[D-MFV. Minimal Flavour Violation Delta F=2 Fit: S_0(x_t) -> S_0(x_t)*(1 + delta_MFV)]
+  MFV Conservative (PDG Vcb, FLAG24)      : delta_MFV = +0.0496 +/- 0.0629 (+0.79s) | 95% CL: [-0.0737, +0.1730]
+  MFV Inclusive Vcb (42.32, FLAG24)       : delta_MFV = +0.0147 +/- 0.0417 (+0.35s) | 95% CL: [-0.0670, +0.0964]
+  MFV Exclusive Vcb (39.50, FLAG24)       : delta_MFV = +0.1755 +/- 0.0568 (+3.09s) | 95% CL: [+0.0642, +0.2869]
+  MFV Conservative (CKMfitter lat)        : delta_MFV = -0.0298 +/- 0.0469 (-0.63s) | 95% CL: [-0.1217, +0.0622]
+
+[D-Scales. Effective New Physics Scale Lower Bounds Lambda_NP (95% CL)]
+  K0-K0bar CPV (|Im z_sd|=1): Lambda_NP > 33,811 TeV (D1) / > 42,204 TeV (D2 incl |Vcb|)
+  D0-D0bar     (|z_uc|=1):    Lambda_NP > 2,244 TeV (<= x_D) / > 1,587 TeV (<= 2 x_D)
+  Bd-Bdbar     (|z_bd|=1):    Lambda_NP > 1,583 TeV (D1)
+  Bs-Bsbar     (|z_bs|=1):    Lambda_NP > 325 TeV (D1)
+  MFV (tree / 1-loop 4pi):    Lambda_MFV > 13.10 TeV (tree) / > 1.04 TeV (1-loop)
+
+[D-Rare. Rare-FCNC Wilson Coefficient Shifts (Late-2026 Baseline A1)]
+  Bs->mumu (SM=3.666e-9): dC_10 = +0.19 +/- 0.18 (95% CL: [-0.16, +0.54])
+  K+->pi+nunu (NA62 2026): dX_t = +0.108 +0.206/-0.217 (95% CL: [-0.342, +0.498])
+  B+->K+nunu [Belle II (2.3(7)e-5) ]: dC_L^nu = -7.23 +2.35/-2.05 (95% CL: [-11.09, -2.08])
+  B+->K+nunu [World Avg (1.3(4)e-5)]: dC_L^nu = -3.75 +1.81/-1.57 (95% CL: [-6.71, +0.25])
+
+==============================================================================
+SUITE 5 (PILLAR C): NON-UNITARITY, b-COLUMN RESCALING & VLQ SINGLET BOUNDS
+==============================================================================
+
+[C1. Model-Independent Row & Column Unitarity Deviations (Late-2026)]
+  Row 1 EFT26 (0.97390(60))     : +Kl3 -0.00164(119) [-1.37s] | +Kmu2 -0.00078(125) [-0.62s] | +PDG -0.00119(123) [-0.97s]
+  Row 1 PDG26 (0.97367(32))     : +Kl3 -0.00209(67) [-3.13s] | +Kmu2 -0.00125(69) [-1.80s] | +PDG -0.00164(73) [-2.24s]
+  Row 1 Wu26 EM (0.97305(80))   : +Kl3 -0.00329(157) [-2.09s] | +Kmu2 -0.00252(165) [-1.52s] | +PDG -0.00284(160) [-1.77s]
+  Row 1 Neutron (0.97403(42))   : +Kl3 -0.00139(85) [-1.63s] | +Kmu2 -0.00051(89) [-0.57s] | +PDG -0.00094(90) [-1.04s]
+  Row 2 SL (eta_EW + 1% LD-QED)           : Delta_2 = -0.0300 +/- 0.0200 (-1.50s)
+  Row 2 SL (eta_EW, NO LD-QED)            : Delta_2 = -0.0300 +/- 0.0079 (-3.81s)
+  Row 2 Leptonic (Kitahara QED Ds + D+)   : Delta_2 = +0.0332 +/- 0.0139 (+2.38s)
+  Row 2 Combined (PDG S=2.62)             : Delta_2 = +0.0134 +/- 0.0299 (+0.45s)
+  Col 1 (d, EFT26 Vud + comb Vcd + Vtd)   : Delta_col = -0.00158 +/- 0.00151 (-1.05s)
+  Col 1 (d, PDG26 Vud + comb Vcd + Vtd)   : Delta_col = -0.00203 +/- 0.00114 (-1.78s)
+  Col 2 (s, PDG Vus + S-scaled Vcs)       : Delta_col = +0.01396 +/- 0.02985 (+0.47s)
+  Col 3 (b, single-top Vtb)               : Delta_col = +0.00568 +/- 0.04810 (+0.12s)
+
+[C2. Uniform b-Column Rescaling (1 - a) — Sharpening Dery July 2026 (arXiv:2607.13136)]
+  Conservative Baseline (FLAG24, +Vtb)    : 1-a=+0.0022+/-0.0149 | 95% CL [-0.0271, +0.0315] (width 0.0586, pull 0.16s)
+  Conservative Baseline (FLAG24, no Vtb)  : 1-a=+0.0054+/-0.0190 | 95% CL [-0.0318, +0.0426] (width 0.0744, pull 0.29s)
+  Inclusive |Vcb|=42.32 (FLAG24, +Vtb)    : 1-a=-0.0006+/-0.0122 | 95% CL [-0.0245, +0.0233] (width 0.0478, pull 0.05s)
+  Exclusive |Vcb|=39.50 (FLAG24, +Vtb)    : 1-a=+0.0291+/-0.0129 | 95% CL [+0.0037, +0.0545] (width 0.0508, pull 2.24s)
+  Conservative Baseline (CKM lat, +Vtb)   : 1-a=+0.0067+/-0.0154 | 95% CL [-0.0234, +0.0369] (width 0.0603, pull 0.44s)
+
+[C3. Simultaneous Late-2026 D- and U-Singlet VLQ Bounds (CKM + Z-FCNC + PDG 2026 EWPO)]
+  PDG 2026 Z-pole + (S,T) SM baseline chi2 = 7.27 (9 observables)
+  Singlet  Vud     M[TeV]  Best |th|  dchi2(SM)  95%CL |th|  95%CL |th|^2
+  D_d      EFT2026    1.5     0.0224       1.31      0.0323      0.001041
+  D_d      PDG2026    1.5     0.0255       4.00      0.0334      0.001119
+  D_s      EFT2026    1.5     0.0000       0.00      0.0308      0.000949
+  D_b      EFT2026    1.5     0.0000       0.00      0.0344      0.001181
+  D_b      EFT2026    3.0     0.0000       0.00      0.0330      0.001089
+  U_u      EFT2026    1.5     0.0308       2.15      0.0464      0.002153
+  U_u      EFT2026    3.0     0.0274       1.91      0.0399      0.001590
+  U_u      PDG2026    1.5     0.0361       6.59      0.0473      0.002235
+  U_u      PDG2026    3.0     0.0324       5.78      0.0412      0.001697
+  U_c      EFT2026    1.5     0.0000       0.00      0.0493      0.002435
+  U_t      EFT2026    1.5     0.0453       0.61      0.0832      0.006917
+  U_t      EFT2026    3.0     0.0381       0.60      0.0680      0.004624
+
+[C3b. Off-Diagonal Tree-Level Z-FCNC Bounds & Hyperbolic Alignment (Late-2026)]
+  NA62 2026 K+->pi+nunu: Re(X^d_sd) in [-3.97e-06, +2.76e-06], Im(X^d_sd) in [-1.72e-05, +8.00e-06]
+    -> Pure 1st/2nd-row D-singlet |V_u4|, |V_c4| < 0.00426 (vs aligned |th_d|<0.0323!)
+  |eps_K| (|C_epsK-1|<0.170): |Im[(X^d_sd)^2]| < 2.01e-10 -> max-phase |X^d_sd| < 1.42e-05
+  PDG 2026 Bs->mumu: Re(X^d_sb) in [-3.05e-05, +1.17e-04] (|X^d_sb| < 1.17e-04)
+  Delta m_d (|Dd-1|<0.148): |X^d_db| < 3.09e-04 | Delta m_s (|Ds-1|<0.154): |X^d_sb| < 1.50e-03
+  HFLAV 2024 x_D=0.407%: |X^u_uc| = |phi_u phi_c*| < 2.19e-04 (<=x_D) / < 3.10e-04 (<=2x_D)
+    -> Pure 1st-col U-singlet |V_4d| < 0.0317; if |phi_u|=0.031 -> |phi_c| < 7.08e-03 (|Delta_2| < 5.01e-05)
+
+==============================================================================
+ALL 5 VERIFICATION SUITES PASSED (exit 0) in 146.14s
+==============================================================================

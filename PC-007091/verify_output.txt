@@ -1,0 +1,264 @@
+============================================================================
+PC-007091 VERIFICATION: CATALOG INVENTORY & MODEL-FREE MANSKI BOUNDS
+============================================================================
+Total deduplicated HST galaxies (logM>=8.5): 719 | High-mass (logM>=9.5): 493
+Direct NIR Chabrier masses (logM>=9.5): 447/493 (90.7%)
+Tiers (logM>=9.5): A1=282, A2=482, B_core_only=11
+
+[ETG Tier A1 (vol/cluster complete)]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  30  25   1   0   0   3   1 | 0.963 [0.810,0.999]    | [0.867, 0.967]   | [0.693, 0.999]  
+  [10.0,10.5)  46  21   7   2   1   8   7 | 0.800 [0.631,0.916]    | [0.609, 0.848]   | [0.454, 0.937]  
+  [10.5,11.0)  41   6   7   1   2   7  18 | 0.419 [0.245,0.609]    | [0.317, 0.561]   | [0.181, 0.715]  
+  [11.0,11.5)  22   1   0   2   1   0  18 | 0.053 [0.001,0.260]    | [0.045, 0.182]   | [0.001, 0.403]  
+  [11.5,12.6)   3   0   0   1   0   0   2 | 0.000 [0.000,0.842]    | [0.000, 0.333]   | [0.000, 0.906]  
+
+[ETG Tier A2 (all unbiased-morph HST)]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  35  27   1   1   0   3   3 | 0.903 [0.742,0.980]    | [0.800, 0.914]   | [0.631, 0.982]  
+  [10.0,10.5)  51  23   7   3   2   8   8 | 0.789 [0.627,0.904]    | [0.588, 0.843]   | [0.442, 0.930]  
+  [10.5,11.0)  60  11   8   2   3   7  29 | 0.396 [0.258,0.547]    | [0.317, 0.517]   | [0.203, 0.648]  
+  [11.0,11.5)  43   1   3   3   7   0  29 | 0.121 [0.034,0.282]    | [0.093, 0.326]   | [0.026, 0.485]  
+  [11.5,12.6)   7   0   0   2   1   0   4 | 0.000 [0.000,0.602]    | [0.000, 0.429]   | [0.000, 0.816]  
+
+[ETG ALL incl. Dullo19 core BCGs]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  35  27   1   1   0   3   3 | 0.903 [0.742,0.980]    | [0.800, 0.914]   | [0.631, 0.982]  
+  [10.0,10.5)  51  23   7   3   2   8   8 | 0.789 [0.627,0.904]    | [0.588, 0.843]   | [0.442, 0.930]  
+  [10.5,11.0)  60  11   8   2   3   7  29 | 0.396 [0.258,0.547]    | [0.317, 0.517]   | [0.203, 0.648]  
+  [11.0,11.5)  43   1   3   3   7   0  29 | 0.121 [0.034,0.282]    | [0.093, 0.326]   | [0.026, 0.485]  
+  [11.5,12.6)  18   0   0   4   1   0  13 | 0.000 [0.000,0.247]    | [0.000, 0.278]   | [0.000, 0.535]  
+
+[ETG Tier A2: E-only]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  14   8   0   1   0   2   3 | 0.727 [0.390,0.940]    | [0.571, 0.786]   | [0.289, 0.953]  
+  [10.0,10.5)  15   5   0   1   1   4   4 | 0.556 [0.212,0.863]    | [0.333, 0.733]   | [0.118, 0.922]  
+  [10.5,11.0)  33   4   5   1   1   1  21 | 0.300 [0.147,0.494]    | [0.273, 0.364]   | [0.133, 0.549]  
+  [11.0,11.5)  34   1   3   3   6   0  21 | 0.160 [0.045,0.361]    | [0.118, 0.382]   | [0.033, 0.564]  
+  [11.5,12.6)   7   0   0   2   1   0   4 | 0.000 [0.000,0.602]    | [0.000, 0.429]   | [0.000, 0.816]  
+
+[ETG Tier A2: S0-only]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  21  19   1   0   0   1   0 | 1.000 [0.832,1.000]    | [0.952, 1.000]   | [0.762, 1.000]  
+  [10.0,10.5)  36  18   7   2   1   4   4 | 0.862 [0.683,0.961]    | [0.694, 0.889]   | [0.519, 0.969]  
+  [10.5,11.0)  27   7   3   1   2   6   8 | 0.556 [0.308,0.785]    | [0.370, 0.704]   | [0.194, 0.862]  
+  [11.0,11.5)   9   0   0   0   1   0   8 | 0.000 [0.000,0.369]    | [0.000, 0.111]   | [0.000, 0.482]  
+  [11.5,12.6)   0   0   0   0   0   0   0 |   n/a [0.000,1.000]    | [  n/a,   n/a]   | [0.000, 1.000]  
+
+[LTG Tier A1 (vol/cluster complete)]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  24  13   2   1   1   1   6 | 0.714 [0.478,0.887]    | [0.625, 0.750]   | [0.406, 0.902]  
+  [10.0,10.5)  48  28   9   2   1   5   3 | 0.925 [0.796,0.984]    | [0.771, 0.938]   | [0.627, 0.987]  
+  [10.5,11.0)  49  17  17   3   2   5   5 | 0.872 [0.726,0.957]    | [0.694, 0.898]   | [0.546, 0.966]  
+  [11.0,11.5)  18   6   5   4   0   1   2 | 0.846 [0.546,0.981]    | [0.611, 0.889]   | [0.357, 0.986]  
+  [11.5,12.6)   1   0   0   0   0   1   0 |   n/a [0.000,1.000]    | [0.000, 1.000]   | [0.000, 1.000]  
+
+[LTG Tier A2 (all unbiased-morph HST)]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  82  58   2   1   7   1  13 | 0.822 [0.715,0.902]    | [0.732, 0.841]   | [0.622, 0.913]  
+  [10.0,10.5) 111  73   9   2  15   7   5 | 0.943 [0.871,0.981]    | [0.739, 0.955]   | [0.647, 0.985]  
+  [10.5,11.0)  71  27  17   4   8   9   6 | 0.880 [0.757,0.955]    | [0.620, 0.915]   | [0.497, 0.968]  
+  [11.0,11.5)  21   8   5   4   0   1   3 | 0.812 [0.544,0.960]    | [0.619, 0.857]   | [0.384, 0.970]  
+  [11.5,12.6)   1   0   0   0   0   1   0 |   n/a [0.000,1.000]    | [0.000, 1.000]   | [0.000, 1.000]  
+
+[LTG Tier A2 (strictly pure S1_pure only)]
+  Bin           N S1p S1h Uag Udu Uun  S0 | MAR (95% CP CI)        | Manski [lo, hi]  | 95% Manski Band 
+  [ 9.5,10.0)  82  58   2   1   7   1  13 | 0.817 [0.707,0.899]    | [0.707, 0.841]   | [0.596, 0.913]  
+  [10.0,10.5) 111  73   9   2  15   7   5 | 0.936 [0.857,0.979]    | [0.658, 0.955]   | [0.562, 0.985]  
+  [10.5,11.0)  71  27  17   4   8   9   6 | 0.818 [0.645,0.930]    | [0.380, 0.915]   | [0.268, 0.968]  
+  [11.0,11.5)  21   8   5   4   0   1   3 | 0.727 [0.390,0.940]    | [0.381, 0.857]   | [0.181, 0.970]  
+  [11.5,12.6)   1   0   0   0   0   1   0 |   n/a [0.000,1.000]    | [0.000, 1.000]   | [0.000, 1.000]  
+
+[ETG vs LTG Morphological Divergence: Exact Fisher Tests]
+  Tier A1 [10.5,11.0): ETG=0.419 (13/31) vs LTG=0.872 (34/39) | p_MAR=9.03e-05 | p_adversarial=2.72e-01
+  Tier A1 [11.0,11.5): ETG=0.053 (1/19) vs LTG=0.846 (11/13) | p_MAR=6.62e-06 | p_adversarial=8.59e-03
+  Tier A2 [10.5,11.0): ETG=0.396 (19/48) vs LTG=0.880 (44/50) | p_MAR=6.23e-07 | p_adversarial=2.88e-01
+  Tier A2 [11.0,11.5): ETG=0.121 (4/33) vs LTG=0.812 (13/16) | p_MAR=3.63e-06 | p_adversarial=3.32e-02
+
+[Exact 95% Clopper-Pearson Upper Limits at logM >= 11.5]
+  Chabrier | ETG_A1   : N= 3 (pure=0, hyb=0, cens=1, non=2) | MAR 95% UL=0.776 | Manski-hi 95% UL=0.865 | Pure-MAR UL=0.776
+  Chabrier | ETG_A2   : N= 7 (pure=0, hyb=0, cens=3, non=4) | MAR 95% UL=0.527 | Manski-hi 95% UL=0.775 | Pure-MAR UL=0.527
+  Chabrier | ETG_local: N=16 (pure=0, hyb=0, cens=5, non=11) | MAR 95% UL=0.238 | Manski-hi 95% UL=0.548 | Pure-MAR UL=0.238
+  Chabrier | ETG_all  : N=18 (pure=0, hyb=0, cens=5, non=13) | MAR 95% UL=0.206 | Manski-hi 95% UL=0.498 | Pure-MAR UL=0.206
+  Salpeter | ETG_A1   : N=11 (pure=0, hyb=0, cens=2, non=9) | MAR 95% UL=0.283 | Manski-hi 95% UL=0.470 | Pure-MAR UL=0.283
+  Salpeter | ETG_A2   : N=27 (pure=0, hyb=2, cens=9, non=16) | MAR 95% UL=0.310 | Manski-hi 95% UL=0.583 | Pure-MAR UL=0.171
+  Salpeter | ETG_local: N=36 (pure=0, hyb=2, cens=11, non=23) | MAR 95% UL=0.231 | Manski-hi 95% UL=0.512 | Pure-MAR UL=0.122
+  Salpeter | ETG_all  : N=38 (pure=0, hyb=2, cens=11, non=25) | MAR 95% UL=0.215 | Manski-hi 95% UL=0.488 | Pure-MAR UL=0.113
+
+============================================================================
+PART (a): BAYESIAN MODEL COMPARISON (SHARP CUTOFF vs GRADUAL DECLINE)
+============================================================================
+
+[ETG Tier A1 (Chabrier, x>=9.5)] N=142 (S1=68, S0=46, U=28) | lnB(M1/M4a_11.5)=+20.39, lnB(M1/M4b_free)=+6.68, lnB(M1/M6_flat)=+24.12
+  M1: f_pk=0.950[0.893,0.985], x50=10.676[10.598,10.762], beta=4.15[3.36,5.18]/dex
+      df/dx@x50=-0.975[-1.201,-0.796], avg[10,11.5]=-0.567[-0.601,-0.524], f(11.0)=0.194, f(11.5)=0.029[0.012,0.059]
+  M5 Weibull k=2.38 [1.28,3.64] (95%: [0.73,5.35]) | M3 Gauss lnB(M1/M3)=-0.57
+
+[ETG Tier A2 (Chabrier, x>=9.5)] N=196 (S1=81, S0=73, U=42) | lnB(M1/M4a_11.5)=+23.03, lnB(M1/M4b_free)=+14.60, lnB(M1/M6_flat)=+27.46
+  M1: f_pk=0.931[0.868,0.976], x50=10.675[10.595,10.759], beta=3.45[2.82,4.23]/dex
+      df/dx@x50=-0.796[-0.955,-0.659], avg[10,11.5]=-0.522[-0.559,-0.479], f(11.0)=0.227, f(11.5)=0.050[0.028,0.082]
+  M5 Weibull k=1.58 [0.85,2.76] (95%: [0.65,3.84]) | M3 Gauss lnB(M1/M3)=-0.91
+
+[ETG Tier A2 E-only (Chabrier)] N=103 (S1=26, S0=53, U=24) | lnB(M1/M4a_11.5)=+3.83, lnB(M1/M4b_free)=+6.99, lnB(M1/M6_flat)=+5.47
+  M1: f_pk=0.791[0.627,0.931], x50=10.558[10.295,10.828], beta=2.14[1.43,3.07]/dex
+      df/dx@x50=-0.420[-0.583,-0.281], avg[10,11.5]=-0.323[-0.402,-0.236], f(11.0)=0.223, f(11.5)=0.093[0.050,0.155]
+  M5 Weibull k=1.16 [0.75,1.98] (95%: [0.63,3.23]) | M3 Gauss lnB(M1/M3)=-1.45
+
+[ETG Tier A2 S0-only (Chabrier)] N=93 (S1=55, S0=20, U=18) | lnB(M1/M4a_11.5)=+13.02, lnB(M1/M4b_free)=+0.87, lnB(M1/M6_flat)=+13.99
+  M1: f_pk=0.943[0.885,0.982], x50=10.763[10.678,10.860], beta=6.02[4.32,8.61]/dex
+      df/dx@x50=-1.412[-1.958,-1.022], avg[10,11.5]=-0.602[-0.630,-0.561], f(11.0)=0.181, f(11.5)=0.011[0.002,0.041]
+  M5 Weibull k=3.78 [1.73,6.59] (95%: [0.80,10.12]) | M3 Gauss lnB(M1/M3)=+0.93
+
+[ETG Tier A2 + S0/a (Chabrier)] N=204 (S1=85, S0=73, U=46) | lnB(M1/M4a_11.5)=+22.50, lnB(M1/M4b_free)=+14.12, lnB(M1/M6_flat)=+27.13
+  M1: f_pk=0.933[0.871,0.977], x50=10.696[10.617,10.784], beta=3.38[2.75,4.13]/dex
+      df/dx@x50=-0.781[-0.940,-0.648], avg[10,11.5]=-0.521[-0.557,-0.475], f(11.0)=0.245, f(11.5)=0.057[0.032,0.096]
+  M5 Weibull k=1.64 [0.87,2.83] (95%: [0.66,3.85]) | M3 Gauss lnB(M1/M3)=-0.98
+
+[ETG Tier A2 (Salpeter +0.24 dex)] N=196 (S1=81, S0=73, U=42) | lnB(M1/M4a_11.5)=+15.90, lnB(M1/M4b_free)=+14.60, lnB(M1/M6_flat)=+27.46
+  M1: f_pk=0.930[0.869,0.977], x50=10.914[10.835,11.000], beta=3.45[2.83,4.22]/dex
+      df/dx@x50=-0.796[-0.957,-0.660], avg[10,11.5]=-0.515[-0.554,-0.466], f(11.0)=0.397, f(11.5)=0.106[0.071,0.157]
+  M5 Weibull k=1.63 [0.83,3.04] (95%: [0.65,4.34]) | M3 Gauss lnB(M1/M3)=-0.77
+
+[ETG Tier A2 (Chabrier, sigM=0.25)] N=196 (S1=81, S0=73, U=42) | lnB(M1/M4a_11.5)=+20.87, lnB(M1/M4b_free)=+5.59, lnB(M1/M6_flat)=+27.46
+  M1: f_pk=0.931[0.868,0.976], x50=10.675[10.595,10.759], beta=3.45[2.82,4.23]/dex
+      df/dx@x50=-0.796[-0.955,-0.659], avg[10,11.5]=-0.522[-0.559,-0.479], f(11.0)=0.227, f(11.5)=0.050[0.028,0.082]
+  M5 Weibull k=1.58 [0.85,2.76] (95%: [0.65,3.84]) | M3 Gauss lnB(M1/M3)=-0.91
+
+[ETG Tier A2 MNAR (omega=lo)] N=196 (S1=81, S0=73, U=42) | lnB(M1/M4a_11.5)=+21.24, lnB(M1/M4b_free)=+13.49, lnB(M1/M6_flat)=+26.34
+  M1: f_pk=0.864[0.761,0.953], x50=10.531[10.412,10.664], beta=2.89[2.33,3.62]/dex
+      df/dx@x50=-0.619[-0.742,-0.515], avg[10,11.5]=-0.431[-0.470,-0.386], f(11.0)=0.177, f(11.5)=0.049[0.028,0.079]
+  M5 Weibull k=1.86 [1.17,2.66] (95%: [0.75,3.64]) | M3 Gauss lnB(M1/M3)=-1.09
+
+[ETG Tier A2 MNAR (omega=0.3333333333333333)] N=196 (S1=81, S0=73, U=42) | lnB(M1/M4a_11.5)=+25.38, lnB(M1/M4b_free)=+15.75, lnB(M1/M6_flat)=+29.99
+  M1: f_pk=0.918[0.847,0.972], x50=10.611[10.529,10.698], beta=3.42[2.83,4.18]/dex
+      df/dx@x50=-0.783[-0.938,-0.653], avg[10,11.5]=-0.507[-0.547,-0.461], f(11.0)=0.191, f(11.5)=0.041[0.023,0.068]
+  M5 Weibull k=1.59 [0.86,2.71] (95%: [0.63,3.69]) | M3 Gauss lnB(M1/M3)=-0.85
+
+[ETG Tier A2 MNAR (omega=3.0)] N=196 (S1=81, S0=73, U=42) | lnB(M1/M4a_11.5)=+20.74, lnB(M1/M4b_free)=+13.84, lnB(M1/M6_flat)=+25.18
+  M1: f_pk=0.938[0.881,0.979], x50=10.747[10.668,10.838], beta=3.24[2.63,3.99]/dex
+      df/dx@x50=-0.760[-0.912,-0.621], avg[10,11.5]=-0.518[-0.556,-0.467], f(11.0)=0.288, f(11.5)=0.074[0.041,0.120]
+  M5 Weibull k=1.49 [0.84,2.71] (95%: [0.64,3.79]) | M3 Gauss lnB(M1/M3)=-1.18
+
+[ETG Tier A2 MNAR (omega=hi)] N=196 (S1=81, S0=73, U=42) | lnB(M1/M4a_11.5)=+14.34, lnB(M1/M4b_free)=+15.17, lnB(M1/M6_flat)=+15.01
+  M1: f_pk=0.954[0.897,0.987], x50=11.001[10.892,11.138], beta=1.99[1.61,2.43]/dex
+      df/dx@x50=-0.471[-0.567,-0.383], avg[10,11.5]=-0.380[-0.436,-0.321], f(11.0)=0.474, f(11.5)=0.258[0.194,0.321]
+  M5 Weibull k=0.84 [0.66,1.40] (95%: [0.61,2.31]) | M3 Gauss lnB(M1/M3)=-3.02
+
+[LTG Tier A1 (Chabrier, x>=10.2)] N=100 (S1=69, S0=8, U=23) | lnB(M1/M4a_11.5)=-0.54, lnB(M1/M4b_free)=-0.16, lnB(M1/M6_flat)=-0.38
+  M1: f_pk=0.908[0.865,0.948], x50=11.735[11.434,12.048], beta=6.54[3.27,10.20]/dex
+      df/dx@x50=-1.468[-2.273,-0.757], avg[10,11.5]=-0.151[-0.370,-0.018], f(11.0)=0.871, f(11.5)=0.684[0.359,0.854]
+  M5 Weibull k=3.63 [1.44,8.16] (95%: [0.74,11.45]) | M3 Gauss lnB(M1/M3)=-0.25
+
+[LTG Tier A2 (Chabrier, x>=10.2)] N=158 (S1=100, S0=11, U=47) | lnB(M1/M4a_11.5)=-0.39, lnB(M1/M4b_free)=-0.01, lnB(M1/M6_flat)=-0.25
+  M1: f_pk=0.915[0.879,0.952], x50=11.727[11.435,12.043], beta=6.05[3.00,9.96]/dex
+      df/dx@x50=-1.369[-2.235,-0.703], avg[10,11.5]=-0.164[-0.370,-0.023], f(11.0)=0.874, f(11.5)=0.671[0.367,0.854]
+  M5 Weibull k=3.44 [1.42,7.85] (95%: [0.75,11.37]) | M3 Gauss lnB(M1/M3)=-0.42
+
+[Direct Prior-Free Profile-Likelihood Slopes]
+  LTG Tier A1 [10.2, 11.5) MAR         (n= 77): df/dx=-0.205 (68%:[-0.290,-0.060], 95%:[-0.375,+0.070]), logit=-1.65 (95%:[-4.42,+0.93]), LRT=1.58 (p=0.209)
+  LTG Tier A2 [10.2, 11.5) MAR         (n=111): df/dx=-0.170 (68%:[-0.275,-0.065], 95%:[-0.365,+0.030]), logit=-1.60 (95%:[-3.77,+0.48]), LRT=2.30 (p=0.130)
+  LTG Tier A2 [10.2, 11.5) Manski-lo   (n=157): df/dx=-0.070 (68%:[-0.205,+0.065], 95%:[-0.335,+0.190]), logit=-0.27 (95%:[-1.40,+0.85]), LRT=0.25 (p=0.620)
+  LTG Tier A2 [10.2, 11.5) Manski-hi   (n=157): df/dx=-0.125 (68%:[-0.205,-0.055], 95%:[-0.270,+0.020]), logit=-1.65 (95%:[-3.73,+0.40]), LRT=2.48 (p=0.115)
+  ETG Tier A2 [10.0, 11.5) MAR         (n=119): df/dx=-0.545 (68%:[-0.605,-0.470], 95%:[-0.655,-0.385]), logit=-3.15 (95%:[-4.47,-1.97]), LRT=33.69 (p=0.000)
+  ETG Tier A2 no-B14 [10.0, 11.5) MAR  (n=114): df/dx=-0.550 (68%:[-0.610,-0.480], 95%:[-0.660,-0.395]), logit=-3.22 (95%:[-4.60,-2.05]), LRT=34.15 (p=0.000)
+
+============================================================================
+PART (b): QUANTITATIVE SHORTFALL DECOMPOSITION & PHYSICAL VERIFICATION
+============================================================================
+[Core-Sersic Fraction] N=276 deduplicated ETGs (core=123, sersic=153): x50_core=10.870, beta_core=5.41/dex
+  Mass-matched [10.5,11.0): Core=2/16 (0.125) vs Sersic=15/22 (0.682) | p_MAR=9.02e-04, p_adv=3.43e-02
+  Mass-matched [11.0,11.5): Core=3/29 (0.103) vs Sersic=1/3 (0.333) | p_MAR=3.40e-01, p_adv=5.41e-01
+  Mass-matched [10.5,11.5): Core=5/45 (0.111) vs Sersic=16/25 (0.640) | p_MAR=6.91e-06, p_adv=8.22e-03
+
+[ETG Intrinsic Shortfall Decomposition | Anchor: HST_A2_0.903]
+  [10.5, 11.0)    f_core=0.321 dF=0.389 | Scour=[ 41.7% (27.6-55.6),  63.2% (53.2-72.8)] | NonCore=[ 36.8%,  58.3%]
+  [11.0, 11.5)    f_core=0.790 dF=0.734 | Scour=[ 37.9% (20.2-54.5),  87.6% (82.9-92.1)] | NonCore=[ 12.4%,  62.1%]
+  [11.5, 12.2)    f_core=0.975 dF=0.845 | Scour=[ 20.6% ( 4.5-39.7),  98.0% (96.9-99.0)] | NonCore=[  2.0%,  79.4%]
+  SMF-wt >=10.5   f_core=0.395 dF=0.443 | Scour=[ 40.6% (25.9-54.5),  69.6% (61.2-77.7)] | NonCore=[ 30.4%,  59.4%]
+  SMF-wt >=11.0   f_core=0.791 dF=0.735 | Scour=[ 37.8% (20.0-54.4),  87.7% (83.0-92.1)] | NonCore=[ 12.3%,  62.2%]
+
+[ETG Intrinsic Shortfall Decomposition | Anchor: NGVS_E_0.860]
+  [10.5, 11.0)    f_core=0.321 dF=0.346 | Scour=[ 46.8% (30.7-63.2),  67.1% (56.1-78.0)] | NonCore=[ 32.9%,  53.2%]
+  [11.0, 11.5)    f_core=0.790 dF=0.691 | Scour=[ 40.2% (21.4-57.9),  88.1% (83.3-92.6)] | NonCore=[ 11.9%,  59.8%]
+  [11.5, 12.2)    f_core=0.975 dF=0.802 | Scour=[ 21.7% ( 4.7-41.8),  98.1% (97.0-99.1)] | NonCore=[  1.9%,  78.3%]
+  SMF-wt >=10.5   f_core=0.395 dF=0.400 | Scour=[ 45.0% (28.7-61.0),  72.8% (63.6-82.0)] | NonCore=[ 27.2%,  55.0%]
+  SMF-wt >=11.0   f_core=0.791 dF=0.692 | Scour=[ 40.1% (21.2-57.8),  88.2% (83.4-92.7)] | NonCore=[ 11.8%,  59.9%]
+
+[ETG Intrinsic Shortfall Decomposition | Anchor: HST_A1_0.950]
+  [10.5, 11.0)    f_core=0.321 dF=0.436 | Scour=[ 37.2% (24.8-48.6),  59.8% (50.8-68.3)] | NonCore=[ 40.2%,  62.8%]
+  [11.0, 11.5)    f_core=0.790 dF=0.781 | Scour=[ 35.6% (19.0-51.1),  87.1% (82.6-91.5)] | NonCore=[ 12.9%,  64.4%]
+  [11.5, 12.2)    f_core=0.975 dF=0.892 | Scour=[ 19.5% ( 4.2-37.6),  98.0% (96.9-99.0)] | NonCore=[  2.0%,  80.5%]
+  SMF-wt >=10.5   f_core=0.395 dF=0.490 | Scour=[ 36.7% (23.6-49.0),  66.7% (59.0-74.0)] | NonCore=[ 33.3%,  63.3%]
+  SMF-wt >=11.0   f_core=0.791 dF=0.782 | Scour=[ 35.5% (18.9-51.0),  87.1% (82.7-91.5)] | NonCore=[ 12.9%,  64.5%]
+
+[Direct Core Mass-Deficit Energetics (Chabrier IMF-consistent)]
+  M_def(Chab)/M_NSC(N20 Eq1)   (N=43): median=  29.1, IQR=[ 11.4,  168.5], frac>1=95.3%, frac>10=81.4%
+  M_def(Chab)/M_NSC(N20 Eq2)   (N=43): median=  10.0, IQR=[  3.3,   22.5], frac>1=90.7%, frac>10=48.8%
+  M_BH/M_NSC(N20 Eq1)          (N=43): median=  26.0, IQR=[ 12.6,  143.6], frac>1=100.0%, frac>10=83.7%
+  R_b/r_e,NSC(exp)             (N=26): median=  50.9, IQR=[ 12.3,  140.8], frac>1=100.0%, frac>10=80.8%
+
+[Explicit AGN / Dust / Complexity Censoring Share of Apparent Shortfall]
+  ETG_A2 [10.5,11.0) N=60: f_agn=0.033, f_dust=0.050, f_unc=0.117, f_cens=0.200 | App=0.586, Intr=0.507 | Hiding share=[ 13.5%,  34.1%]
+  ETG_A2 [11.0,11.5) N=43: f_agn=0.070, f_dust=0.163, f_unc=0.000, f_cens=0.233 | App=0.810, Intr=0.782 | Hiding share=[  3.5%,  28.7%]
+  LTG_A2 [10.5,11.0) N=71: f_agn=0.056, f_dust=0.113, f_unc=0.127, f_cens=0.296 | App=0.323, Intr=0.063 | Hiding share=[ 80.5%,  91.5%]
+  LTG_A2 [11.0,11.5) N=21: f_agn=0.190, f_dust=0.000, f_unc=0.048, f_cens=0.238 | App=0.324, Intr=0.130 | Hiding share=[ 59.7%,  73.5%]
+  LTG_A1 [10.5,11.0) N=49: f_agn=0.061, f_dust=0.041, f_unc=0.102, f_cens=0.204 | App=0.231, Intr=0.053 | Hiding share=[ 77.0%,  88.3%]
+  LTG_A1 [11.0,11.5) N=18: f_agn=0.222, f_dust=0.000, f_unc=0.056, f_cens=0.278 | App=0.314, Intr=0.079 | Hiding share=[ 74.9%,  88.5%]
+
+[Bright-Bulge Starlight Contrast Hiding (66 Real Measured HST Profiles)]
+  core_ETG    (N=48): med_Sigma=  54171 M_sun/pc^2 | P_hide Eq1(5/10/20%)= 4.8%/10.7%/20.7% | Eq2(10%)= 1.1%
+    -> core_ETG nearby D<=25 Mpc (N=11): P_hide(5/10/20%)=1.9%/5.4%/12.6%
+  sersic_ETG  (N=11): med_Sigma= 183579 M_sun/pc^2 | P_hide Eq1(5/10/20%)= 7.3%/17.7%/34.0% | Eq2(10%)= 7.1%
+  sersic_LTG  (N= 7): med_Sigma=  22022 M_sun/pc^2 | P_hide Eq1(5/10/20%)= 0.7%/ 2.5%/ 7.4% | Eq2(10%)= 0.0%
+    -> NGC2841  logM=11.11 D=16.8Mpc Sigma= 293772 P_hide(10%)=8.7%
+    -> NGC3675  logM=10.89 D=17.2Mpc Sigma= 214259 P_hide(10%)=7.2%
+    -> NGC3448  logM=10.08 D=24.5Mpc Sigma=  22022 P_hide(10%)=1.4%
+  Bayesian contrast-hiding correction (multi-comp HST):
+    Core-Sersic: dF_contrast|core = 0.011 (1.3% of core deficit)
+    Sersic ETG [10.5,11.0): dF_contrast|Ser = [0.054, 0.147] (eta=5-10%)
+    Total ETG [10.5,11.0) weighted contrast share: [10.3%, 26.6%]
+
+[Methodological Overlap Recovery Audit]
+  ACSVCS_ACSFCS_S0_vs_L05D14    :  5/ 9 ( 55.6%) recovered
+  Baldassare14_singleSersic_S0  :  6/11 ( 54.5%) recovered
+  Carollo02_R14bulge_S0         :  5/ 5 (100.0%) recovered
+  Georgiev14_Udust_optical      : 12/13 ( 92.3%) recovered
+  Hoyer21_LV_S0_vs_CBS          :  3/ 3 (100.0%) recovered
+
+[Dynamical Friction t_DF(R_e), SMBH Tidal Shredding r_disr, & Nuclear Activity]
+  ETG [ 9.5,10.0): med_sig=   94(n= 4), med_Re= 1.06kpc(n=19), med_logMBH= 5.68(n= 1) | t_DF=    6.3Gyr, r_disr= 2.3pc
+  ETG [10.0,10.5): med_sig=  165(n=24), med_Re= 0.78kpc(n=31), med_logMBH= 7.28(n= 9) | t_DF=    6.1Gyr, r_disr= 8.0pc
+  ETG [10.5,11.0): med_sig=  203(n=42), med_Re= 1.69kpc(n=28), med_logMBH= 8.30(n=15) | t_DF=   34.8Gyr, r_disr=17.5pc
+  ETG [11.0,11.5): med_sig=  258(n=42), med_Re= 5.50kpc(n=24), med_logMBH= 8.80(n=21) | t_DF=  468.2Gyr, r_disr=25.7pc
+  ETG [11.5,12.6): med_sig=  294(n=18), med_Re=27.30kpc(n=16), med_logMBH=10.27(n=16) | t_DF=13124.6Gyr, r_disr=79.2pc
+  LTG [ 9.5,10.0): med_sig=   59(n=12), med_Re= 0.48kpc(n=11), med_logMBH= 7.25(n= 3) | t_DF=    0.8Gyr, r_disr= 7.8pc
+  LTG [10.0,10.5): med_sig=   84(n=40), med_Re= 0.48kpc(n=33), med_logMBH= 6.98(n=10) | t_DF=    1.2Gyr, r_disr= 6.4pc
+  LTG [10.5,11.0): med_sig=  136(n=35), med_Re= 0.88kpc(n=30), med_logMBH= 7.11(n=12) | t_DF=    6.2Gyr, r_disr= 7.0pc
+  LTG [11.0,11.5): med_sig=  167(n=14), med_Re= 2.04kpc(n=11), med_logMBH= 7.72(n= 5) | t_DF=   41.7Gyr, r_disr=11.2pc
+  LTG [11.5,12.6): med_sig=  241(n= 1), med_Re= 8.32kpc(n= 1), med_logMBH= 8.35(n= 1) | t_DF= 1002.2Gyr, r_disr=18.2pc
+  LeMMINGs nuclear spectra ETG (logM>=10.5, N=37): H II=2 (5.4%), ALG=13 (35.1%), LINER/Sy=22 (59.5%)
+  LeMMINGs nuclear spectra LTG (logM>=10.5, N=43): H II=10 (23.3%), ALG=0 (0.0%), LINER/Sy=33 (76.7%)
+
+============================================================================
+RUNNING VERIFICATION ASSERTIONS
+============================================================================
+  [PASS] Master catalog size >= 490 high-mass galaxies & >90% NIR
+  [PASS] ETG Tier A1 decisively rejects sharp 11.5 step (lnB > 20)
+  [PASS] ETG Tier A2 decisively rejects sharp 11.5 step (lnB > 22)
+  [PASS] ETG Tier A2 rejects free-x_c sharp step (lnB > 14)
+  [PASS] ETG Salpeter IMF (+0.24 dex) still rejects 11.5 step (lnB > 15)
+  [PASS] ETG sigM=0.25 still rejects both 11.5 step (lnB>20) & free step (lnB>5)
+  [PASS] ETG rejects 11.5 step across ALL MNAR extremes (lnB > 14)
+  [PASS] ETG Tier A1 & A2 midpoints agree within 0.01 dex (~10.68)
+  [PASS] ETG >=11.5 Chabrier has 0 confirmed pure NSCs (95% UL < 0.25 local)
+  [PASS] ETG vs LTG [11.0,11.5) divergence holds even under adversarial censoring (p<0.05)
+  [PASS] LTG [10.2,11.5) slope consistent with flat plateau (p > 0.10) & shallower than ETG
+  [PASS] ETG no-Baldassare14 slope agrees with full A2 within 0.01 dex^-1
+  [PASS] Mass-matched [10.5,11.0) Core vs Sersic ETG drop significant even adversarially
+  [PASS] Scouring bounds well-ordered (DiD_lo < Core_hi) across all regimes
+  [PASS] Core energetics: >95% have M_def(Chab)>M_NSC & 100% have M_BH>M_NSC
+  [PASS] Explicit censoring explains >55% of apparent LTG shortfall in [10.5,11.5)
+  [PASS] Bright-bulge contrast: Sersic ETG density > 3x Core ETG density
+  [PASS] Overlap audit: >=90% of G14 U_dust & 100% of Carollo02 R1/4 & H21/CBS recovered
+
+ALL 18 VERIFICATION CHECKS PASSED in 24.8s.

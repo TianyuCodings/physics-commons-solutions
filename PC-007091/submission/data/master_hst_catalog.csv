@@ -1,0 +1,720 @@
+name,morph_grp,morph_sub,logM_chab,mass_src,logM_orig,dist_mpc,profile,nuc_state,primary_survey,all_surveys,in_A1,in_A2,core_only,sigma_kms,logMBH,logM_def,Rb_pc,Re_kpc,spec_class,raw_class
+4C+74.13,ETG,E,12.023,MV_ETG_Chab,12.38,925.3,core,S0,Dullo19,Dullo19,0,0,1,239,10.71,10.81,2240.0,20.9,,D19|no_pt
+A2261-BCG,ETG,E,12.191,MV_ETG_Chab,12.61,958.8,core,S0,Dullo19,Dullo19,0,0,1,387,10.81,10.65,2710.0,17.6,,D19|no_pt
+CAS1,LTG,Irr,8.658,H21_K,8.766,5.27,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+CIRCINUS,LTG,S,10.186,H21_K,11.331,4.21,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,36"
+DW2,LTG,Irr,8.534,H21_K,8.663,6.0,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+E301-G08,ETG,E,8.822,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E357-G25,ETG,E,9.042,ACSFCS_BT,,20.0,sersic,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,S1|nuc=False
+E358-G06,ETG,E,9.454,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E358-G25,ETG,E,9.494,ACSFCS_BT,,20.0,sersic,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,S1|nuc=False
+E358-G42,ETG,E,8.818,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E358-G43,ETG,E,9.014,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E358-G50,ETG,E,9.55,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E358-G56,ETG,E,8.818,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E358-G59,ETG,E,9.458,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E358-G66,ETG,E,8.814,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E359-G007,ETG,E,10.11,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E359-G02,ETG,E,9.186,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+E418-G005,ETG,E,10.654,ACSFCS_BT,,20.0,core,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,cS|nuc=False
+ESO030-G001-IG011,LTG,Irr,9.131,G14_B_McG14,9.131,17.62,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO137-G018,LTG,S,8.718,H21_K,7.895,5.86,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=33
+ESO138-G010,LTG,S,9.84,G14_B_McG14,9.84,14.72,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO223-G009,LTG,Irr,8.934,H21_K,8.936,6.31,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=1|Ref=33
+ESO241-G006,LTG,Irr,8.96,G14_B_McG14,8.96,19.41,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO270-G017,LTG,S,9.206,H21_K,10.053,6.95,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+ESO271-G005,LTG,Irr,8.808,G14_B_McG14,8.808,32.66,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO274-G001,LTG,S,8.662,H21_K,8.669,2.79,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,33"
+ESO290-G039,LTG,Irr,8.668,G14_B_McG14,8.668,18.45,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO317-G020,LTG,S,9.879,G14_B_McG14,9.879,32.36,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+ESO357-G012,LTG,S,9.26,S4G_3.6um,9.26,22.59,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO358-G005,LTG,Irr,9.365,H21_K,9.365,20.11,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO364-G029,LTG,Irr,8.838,H21_K,8.81,9.04,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+ESO383-G076,ETG,E,12.495,MV_ETG_Chab,12.04,169.0,core,S0,Dullo19,Dullo19,0,0,1,322,10.44,10.76,1330.0,53.8,,D19|no_pt
+ESO404-G003,LTG,S,9.559,G14_B_McG14,9.559,32.81,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO418-G008,LTG,S,9.183,S4G_3.6um,9.183,20.73,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO443-G080,LTG,S,9.356,S4G_3.6um,9.356,36.81,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+ESO444-G002,LTG,S,8.771,G14_B_McG14,8.771,20.61,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_NoNSC
+ESO444-G046,ETG,E,12.343,MV_ETG_Chab,12.84,204.9,core,S0,Dullo19,Dullo19,0,0,1,248,10.43,10.63,1300.0,123.7,,D19|no_pt
+ESO444-G072,ETG,S0,12.103,MV_ETG_Chab,12.06,213.3,core,S0,Dullo19,Dullo19,0,0,1,236,10.05,10.12,640.0,18.4,,D19|no_pt
+ESO462-G015,ETG,E,11.36,2MASS_XSC_K,11.527,80.3,sersic,S1_hyb,Lauer05,Lauer05,0,1,0,289.0,,,,,,nuc=True|spec=|inT4=True|dust=0.1
+ESO498-G005,LTG,S,10.052,G14_B_McG14,10.052,31.92,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO501-G023,LTG,S,8.502,H21_K,8.651,7.01,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+ESO502-G020,LTG,S,8.808,G14_B_McG14,8.808,16.37,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO504-G017,LTG,S,9.171,G14_B_McG14,9.171,23.33,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO504-G030,LTG,S,8.899,G14_B_McG14,8.899,21.98,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO508-G034,LTG,S,9.316,S4G_3.6um,9.316,30.6,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO508-G036,LTG,S,8.688,G14_B_McG14,8.688,31.77,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO549-G018,LTG,S,10.123,S4G_3.6um,10.123,31.04,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+ESO572-G022,LTG,S,9.148,S4G_3.6um,9.148,29.43,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+G118,ETG,E,9.106,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+G26,ETG,E,8.97,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S1\tablenotemark{a}|nuc=True
+G47,ETG,E,9.01,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+G79,ETG,E,9.142,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+G86,ETG,E,8.846,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+G87,ETG,E,9.142,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+G99,ETG,E,9.146,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+HOLMII,LTG,Irr,8.694,H21_K,8.503,3.47,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+IC1459,ETG,E,11.348,2MASS_XSC_K,11.399,30.9,core,U_agn,Lauer05,Lauer05,0,1,0,311.0,,,,,,nuc=True|spec=E|inT4=True|dust=3.7
+IC1555,LTG,S,9.046,S4G_3.6um,9.046,23.08,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+IC1727,LTG,S,8.65,S4G_3.6um,8.937,6.82,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+IC1919,ETG,S0,9.364,H21_K,9.332,19.54,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+IC1933,LTG,S,9.557,S4G_3.6um,9.557,20.09,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+IC1959,LTG,S,8.516,S4G_3.6um,7.926,8.2,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=1|Ref=33
+IC1963,ETG,E,9.726,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+IC2051,LTG,S,10.547,S4G_3.6um,10.69,23.89,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q2|Dust in UVIS affecting NSC fits
+IC2056,LTG,S,10.062,S4G_3.6um,10.062,20.5,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+IC2129,LTG,S,9.311,G14_B_McG14,9.311,22.08,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+IC2163,LTG,S,10.224,G14_B_McG14,10.224,21.18,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F439W_1_Extended_complex,F555W_1,F814W_1"
+IC2233,LTG,S,8.984,S4G_3.6um,8.407,13.28,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=78
+IC239,LTG,S,9.982,ATLAS3D_K,9.8,15.7,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,92.3,,,,0.83,H II,NSC|spec=H II|LX=38.2|Re=4.4
+IC2574,LTG,S,8.425,S4G_3.6um,9.5,3.83,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,33.9,,,,,H II,excl_lowmass_lt1e5|spec=H II
+IC3017,LTG,S,8.956,H21_K,8.956,29.98,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+IC3019,ETG,E,8.54,H21_K,8.509,16.94,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,2.369,,Ie
+IC3025,ETG,E,8.018,H21_K,7.97,8.59,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,0.781,,Ie
+IC3032,ETG,E,8.521,H21_K,8.658,14.9,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.728,,Ia
+IC3065,ETG,S0,9.103,H21_K,9.181,16.23,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.739,,Ia
+IC3101,ETG,E,8.255,H21_K,8.645,17.63,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.777,,Ia
+IC3292,ETG,S0,8.773,H21_K,8.995,15.61,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.796,,Ia
+IC3298,LTG,S,9.091,H21_K,9.091,33.76,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+IC3328,ETG,E,8.95,H21_K,9.092,16.67,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.178,,Ia
+IC3370,ETG,E,10.851,2MASS_XSC_K,10.995,28.3,unknown,U_dust,Lauer05,Lauer05,0,1,0,202.0,,,,,,nuc=False|spec=E|inT4=False|dust=None
+IC3381,ETG,E,9.037,H21_K,8.991,16.49,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.509,,Ia
+IC3383,ETG,S0,8.459,H21_K,8.309,16.01,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.166,,Ia
+IC342,LTG,S,10.278,H21_K,10.278,3.28,sersic,U_agn,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,"F606W_1_Saturated,F555W_1,F675W_3"
+IC3442,ETG,E,9.393,H21_K,8.931,16.73,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.964,,Ia
+IC3461,ETG,E,8.558,H21_K,8.785,16.59,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.814,,Ia
+IC3468,ETG,E,9.158,H21_K,9.251,15.2,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.543,,Ia
+IC3470,ETG,E,9.026,H21_K,9.204,15.92,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.789,,Ia
+IC3487,ETG,S0,8.671,H21_K,8.631,17.23,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.745,,Ia
+IC3490,ETG,E,8.759,H21_K,8.341,16.53,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.832,,Ia
+IC3492,ETG,E,8.386,H21_K,8.341,16.52,sersic,S0,ACSVCS,ACSVCS,1,1,0,,,,,0.44,,II
+IC3501,ETG,E,8.977,H21_K,9.067,16.13,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.792,,Ia
+IC3509,ETG,E,8.732,2MASS_XSC_K,9.013,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.899,,Ia
+IC356,LTG,S,10.811,2MASS_XSC_K,11.5,11.7,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,156.6,,,,0.44,H II,NSC|spec=H II|LX=None|Re=0.8
+IC3583,LTG,Irr,8.929,S4G_3.6um,6.293,14.2,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+IC3586,ETG,S0,8.641,H21_K,9.058,16.34,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.617,,Ia
+IC3602,ETG,S0,8.393,H21_K,8.607,17.43,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.833,,Ib
+IC3612,ETG,S0,8.398,H21_K,8.367,18.96,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,0.862,,Ie
+IC3633,ETG,E,8.162,H21_K,8.584,16.07,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.565,,Ia
+IC3635,ETG,E,8.419,H21_K,8.686,16.69,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.164,,Ia
+IC3647,ETG,E,8.139,H21_K,8.24,12.04,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,1.665,,Ie
+IC3652,ETG,E,8.992,H21_K,8.959,15.95,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.211,,Ia
+IC3653,ETG,E,9.22,H21_K,9.192,15.31,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.546,,Ia
+IC3735,ETG,E,8.923,H21_K,9.004,16.91,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.22,,Ia
+IC3773,ETG,E,9.191,H21_K,9.49,17.8,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.952,,Ia
+IC3779,ETG,E,8.342,H21_K,8.625,15.63,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.864,,Ia
+IC396,LTG,S,9.291,G14_B_McG14,9.291,14.39,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+IC4296,ETG,E,11.403,2MASS_XSC_K,11.703,45.4,unknown,U_dust,Lauer05,Lauer05,0,1,0,340.0,,,,,,nuc=False|spec=E|inT4=False|dust=None
+IC4329,ETG,E,11.375,2MASS_XSC_K,11.855,56.7,core,S0,Lauer05,Lauer05,0,1,0,270.0,,,,,,nuc=False|spec=a|inT4=True|dust=0.2
+IC4390,LTG,S,9.488,G14_B_McG14,9.488,26.79,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+IC5052,LTG,S,9.255,S4G_3.6um,8.789,8.1,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,78"
+IC520,LTG,S,11.014,2MASS_XSC_K,11.5,50.9,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,138.1,,,,0.78,L,HYB|spec=L|LX=None|Re=23.5
+IC5201,LTG,S,9.532,S4G_3.6um,9.227,14.4,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+IC5256,LTG,S,9.704,G14_B_McG14,9.704,50.58,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+IC5273,LTG,S,9.998,S4G_3.6um,9.998,16.56,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+IC5332,LTG,S,9.671,S4G_3.6um,9.671,8.4,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+IC769,LTG,S,10.185,S4G_3.6um,10.185,42.61,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+IC779,LTG,S,8.714,H21_K,8.924,16.67,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=1|Ref=33
+IC798,ETG,E,8.871,2MASS_XSC_K,9.114,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.62,,Ia
+IC809,ETG,E,9.22,H21_K,9.236,15.89,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.002,,Ia
+KISSB023,ETG,E,8.922,H21_K,7.315,19.77,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+KKSG18,ETG,S0,9.026,H21_K,9.167,9.68,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=1|Ref=49
+M033,LTG,S,9.472,G14_B_McG14,9.472,0.86,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F555W_1_Extended_complex,F814W_1,F439W_4,F336W_4"
+M063,LTG,S,10.496,G14_B_McG14,10.496,7.94,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+M074,LTG,S,10.252,G14_B_McG14,10.252,9.68,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+M083,LTG,S,10.561,G14_B_McG14,10.561,4.81,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+MAFFEI1,ETG,S0,10.366,H21_K,10.494,5.6,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+MCG-01-03-085,LTG,S,9.614,G14_B_McG14,9.614,11.38,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+MCG-03-13-063,LTG,S,9.616,G14_B_McG14,9.616,44.06,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+MILKYWAY,LTG,S,10.17,H21_K,10.808,0.01,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=54,28"
+NG47,ETG,E,8.85,ACSFCS_BT,,20.0,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1003,LTG,S,8.921,2MASS_XSC_K,9.7,6.1,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,,,,,0.02,H II,non_nuc|spec=H II
+NGC1016,ETG,E,11.532,2MASS_XSC_K,11.947,88.1,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,302.0,9.21,9.8,,,,m_pt=None
+NGC1023,ETG,S0,10.694,ATLAS3D_K,11.1,11.1,sersic,U_unc,LeMMINGs,LeMMINGs|Lauer05,1,1,0,204.5,7.38,,,0.94,ALG,excl_compact_lt1pc|spec=ALG
+NGC1042,LTG,S,9.572,S4G_3.6um,9.572,9.43,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1058,LTG,S,8.785,2MASS_XSC_K,8.5,4.5,sersic,S1_hyb,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,31.0,,,,0.07,L,HYB|spec=L|LX=38.4|Re=19.0
+NGC1073,LTG,S,9.941,S4G_3.6um,9.941,15.2,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1084,LTG,S,10.588,S4G_3.6um,10.588,21.23,sersic,U_agn,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_3_Saturated,F606W_3,F814W_3_Extended_complex"
+NGC1097,LTG,S,11.209,S4G_3.6um,10.85,20.04,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q2|Dust in UVIS affecting NSC fits
+NGC1140,LTG,Irr,9.524,S4G_3.6um,9.524,18.95,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F300W_3_Multiple,F814W_3"
+NGC1156,LTG,Irr,9.054,H21_K,8.5,7.8,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,35.9,,,,,H II,non_nuc|spec=H II
+NGC1161,ETG,S0,10.224,2MASS_XSC_K,11.5,25.6,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,258.4,,,,1.99,L/RL,HYB|spec=L/RL|LX=40.0|Re=69.3
+NGC1167,ETG,S0,11.299,2MASS_XSC_K,11.8,68.0,core,S0,LeMMINGs,LeMMINGs,1,1,0,216.9,,,,4.1,L/RL,non_nuc|spec=L/RL
+NGC1172,ETG,E,10.089,2MASS_XSC_K,10.3,22.0,unknown,S1_pure,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=y
+NGC1249,LTG,S,9.659,S4G_3.6um,9.659,15.85,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1258,LTG,S,9.525,S4G_3.6um,9.525,25.76,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1275,ETG,E,11.577,2MASS_XSC_K,11.6,73.9,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,258.9,9.0,,,8.34,L/RL,HYB|spec=L/RL|LX=42.4|Re=27.7
+NGC1291,LTG,S,10.733,S4G_3.6um,10.922,8.6,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=56
+NGC1300,LTG,S,10.545,S4G_3.6um,10.51,18.05,sersic,U_agn,CBS,CBS,1,1,0,,7.91,,,,,"Q1|Unresolved NSC, weak AGN emissions"
+NGC1310,LTG,S,9.805,S4G_3.6um,9.805,21.96,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1313,LTG,S,9.411,S4G_3.6um,9.411,3.95,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_Multiple
+NGC1316,ETG,S0,11.472,H21_K,11.616,20.46,core,U_dust,ACSFCS,ACSFCS|Lauer05,1,1,0,250.0,,,,,,cS|nuc=False
+NGC1325,LTG,S,10.222,S4G_3.6um,10.222,22.0,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1325A,LTG,S,9.433,S4G_3.6um,9.433,17.7,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1326A,LTG,S,8.863,S4G_3.6um,8.863,16.89,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1331,ETG,E,9.504,2MASS_XSC_K,9.8,22.9,unknown,S1_pure,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=y
+NGC1336,ETG,S0,9.655,H21_K,9.926,18.13,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1339,ETG,E,10.206,S4G_3.6um,10.381,20.75,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1340,ETG,E,10.758,2MASS_XSC_K,10.9,20.6,unknown,S1_pure,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=y
+NGC1345,LTG,S,9.246,S4G_3.6um,9.246,18.1,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+NGC1351,ETG,S0,10.151,H21_K,10.398,18.98,sersic,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,S1|nuc=False
+NGC1373,ETG,E,9.409,H21_K,9.667,19.03,sersic,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,S1|nuc=False
+NGC1374,ETG,E,10.39,H21_K,10.607,19.41,sersic,S0,ACSFCS,ACSFCS|Lauer05,1,1,0,207.0,,,,,,S1|nuc=False
+NGC1375,ETG,S0,9.83,H21_K,9.883,19.86,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1380,ETG,S0,10.943,H21_K,11.102,20.16,sersic,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,S1|nuc=False
+NGC1380A,ETG,S0,9.842,H21_K,9.992,19.76,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1380B,ETG,S0,9.715,H21_K,9.995,20.16,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1381,ETG,S0,10.38,H21_K,10.543,21.63,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1385,LTG,S,10.084,S4G_3.6um,10.084,14.95,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1387,ETG,S0,10.656,H21_K,10.859,19.1,sersic,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,S1|nuc=False
+NGC1389,ETG,S0,10.139,S4G_3.6um,10.501,17.68,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1396,ETG,S0,8.867,H21_K,9.137,19.78,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1399,ETG,E,11.184,H21_K,11.416,20.55,core,S0,ACSFCS,ACSFCS|Dullo14|Lauer05,1,1,0,342.0,8.67,9.97,,,,cS|nuc=False
+NGC14,LTG,Irr,9.268,S4G_3.6um,9.268,12.8,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1400,ETG,E,10.742,H21_K,10.906,24.89,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=46
+NGC1404,ETG,E,10.961,H21_K,11.184,20.01,core,S0,ACSFCS,ACSFCS,1,1,0,,,,,,,cS|nuc=False
+NGC1406,LTG,S,10.177,S4G_3.6um,10.177,17.6,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1419,ETG,E,9.83,H21_K,10.106,22.58,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1426,ETG,E,10.468,2MASS_XSC_K,10.695,26.5,sersic,U_agn,Lauer05,Lauer05|Baldassare14,0,1,0,153.0,,,,,,nuc=True|spec=E|inT4=True|dust=0.0
+NGC1427,ETG,E,10.392,H21_K,10.684,19.18,sersic,S0,ACSFCS,ACSFCS|Lauer05,1,1,0,170.0,,,,,,S1|nuc=False
+NGC1428,ETG,S0,9.69,H21_K,9.786,20.41,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC1437B,LTG,S,8.916,S4G_3.6um,8.916,10.3,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+NGC1439,ETG,E,10.508,2MASS_XSC_K,10.767,26.5,sersic,S1_pure,Lauer05,Lauer05|Baldassare14,0,1,0,159.0,,,,,,nuc=True|spec=a|inT4=True|dust=2.4
+NGC1440,ETG,S0,10.467,Ashok23_Bell_cal,10.72,19.9,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q1|Unresolved NSC
+NGC1460,ETG,S0,9.686,H21_K,10.01,19.67,sersic,S1_pure,ACSFCS,ACSFCS,1,1,0,,,,,,,S2|nuc=True
+NGC147,ETG,E,7.87,H21_K,9.1,0.76,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,22.0,,,,2.73,ALG,NSC|spec=ALG|LX=None|Re=5.7
+NGC1483,LTG,S,9.553,S4G_3.6um,9.553,20.72,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1487,LTG,S,9.189,S4G_3.6um,9.189,8.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1493,LTG,S,9.594,S4G_3.6um,9.594,11.3,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1494,LTG,S,9.545,S4G_3.6um,9.545,15.22,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1507,LTG,S,9.265,S4G_3.6um,9.265,11.17,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1518,LTG,S,9.267,S4G_3.6um,9.267,9.6,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1533,ETG,S0,10.539,S4G_3.6um,10.871,18.38,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+NGC1559,LTG,S,10.359,S4G_3.6um,10.359,15.68,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1566,LTG,S,10.553,S4G_3.6um,10.61,12.23,sersic,U_agn,CBS,CBS|Georgiev14,1,1,0,,,,,,,Q0|Center saturated with strong AGN emission
+NGC1569,LTG,Irr,8.922,H21_K,8.922,3.19,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC1600,ETG,E,11.513,2MASS_XSC_K,12.18,66.0,core,S0,Dullo19,Dullo19,0,0,1,331,10.23,10.67,650.0,22.8,,D19|no_pt
+NGC1602,LTG,Irr,9.009,G14_B_McG14,9.009,19.05,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,"F814W_3_NoNSC,F555W_3,F300W_3"
+NGC1637,LTG,S,9.959,S4G_3.6um,9.959,10.7,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+NGC1679,LTG,Irr,9.506,S4G_3.6um,9.506,12.73,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F300W_3_NoNSC
+NGC1688,LTG,S,9.653,S4G_3.6um,9.653,15.45,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+NGC1700,ETG,E,11.304,2MASS_XSC_K,11.641,53.0,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,239.0,8.65,8.45,,,,m_pt=None
+NGC1744,LTG,S,9.365,S4G_3.6um,9.365,10.85,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC178,LTG,S,9.373,S4G_3.6um,9.373,18.4,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F300W_3_NoNSC
+NGC1796,LTG,S,9.035,G14_B_McG14,9.035,10.57,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1800,LTG,S,8.709,S4G_3.6um,8.709,7.4,sersic,S0,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,"F300W_3_NoNSC,F814W_3"
+NGC1809,LTG,S,9.473,S4G_3.6um,9.473,14.7,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1832,LTG,S,10.46,G14_B_McG14,10.46,26.3,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F555W_3_Extended_complex,F814W_3"
+NGC1892,LTG,S,9.604,S4G_3.6um,9.604,16.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC1961,LTG,S,11.501,2MASS_XSC_K,11.5,56.4,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,241.3,8.35,,,8.32,L/RL,excl_extended_gt80pc|spec=L/RL
+NGC205,ETG,E,8.634,H21_K,9.5,0.8,sersic,S1_pure,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,23.3,3.83,,,3.11,ALG,NSC|spec=ALG|LX=35.8|Re=1.5
+NGC2090,LTG,S,10.128,G14_B_McG14,10.128,12.3,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2104,LTG,S,9.106,S4G_3.6um,9.106,14.12,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,"F606W_1_NoNSC,F450W_3,F814W_3"
+NGC2139,LTG,S,10.002,G14_B_McG14,10.002,30.34,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2207,LTG,S,10.254,G14_B_McG14,10.254,23.77,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC221,LTG,S,8.846,H21_K,9.0,0.79,sersic,S1_pure,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,72.1,6.39,,,0.1,ALG,NSC|spec=ALG|LX=35.5|Re=3.6
+NGC224,LTG,S,10.446,ATLAS3D_K,10.53,0.7,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=52,54,28,40"
+NGC2273,LTG,S,10.706,ATLAS3D_K,10.9,31.6,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,148.9,6.89,,,2.07,S,HYB|spec=S|LX=40.9|Re=33.3
+NGC2276,LTG,S,10.53,2MASS_XSC_K,10.2,34.3,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,83.5,,,,0.58,H II,non_nuc|spec=H II
+NGC2283,LTG,S,9.542,H21_K,9.542,10.0,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC2300,ETG,S0,10.86,2MASS_XSC_K,11.4,25.7,core,S0,LeMMINGs,LeMMINGs|Dullo14|Lauer05,1,1,0,266.0,8.86,8.51,70.0,1.02,ALG,non_nuc|spec=ALG
+NGC2336,LTG,S,10.795,G14_B_McG14,10.795,32.06,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F300W_1_Extended_complexlow_S_N,F606W_1_Extended_complex"
+NGC2337,LTG,Irr,9.086,H21_K,8.972,11.86,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=1|Ref=
+NGC2339,LTG,S,10.444,G14_B_McG14,10.444,31.92,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+NGC2342,LTG,S,11.065,2MASS_XSC_K,10.7,78.6,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,147.3,,,,2.04,H II,NSC|spec=H II|LX=None|Re=46.9
+NGC2344,LTG,S,9.87,ATLAS3D_K,9.87,17.2,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2366,LTG,Irr,8.434,H21_K,8.4,3.28,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,,,,,0.001,H II,non_nuc|spec=H II
+NGC24,LTG,S,9.287,S4G_3.6um,9.287,6.89,sersic,S0,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,"F439W_3_NoNSC,F555W_3,F814W_3"
+NGC2403,LTG,S,9.602,H21_K,9.8,3.19,sersic,U_unc,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,68.4,,,,1.66,H II,excl_extended_gt80pc|spec=H II
+NGC2427,LTG,S,9.842,G14_B_McG14,9.842,11.69,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2434,ETG,E,10.652,2MASS_XSC_K,11.179,22.8,sersic,S1_hyb,Lauer05,Lauer05,0,1,0,229.0,,,,,,nuc=True|spec=a:|inT4=True|dust=3.0
+NGC247,LTG,S,9.488,S4G_3.6um,9.488,3.59,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC2500,LTG,S,9.389,S4G_3.6um,9.3,10.1,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,47.1,,,,0.29,H II,NSC|spec=H II|LX=38.4|Re=3.9
+NGC2537,LTG,S,9.216,S4G_3.6um,10.1,7.94,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,63.0,,,,,H II,non_nuc|spec=H II
+NGC2541,LTG,S,9.412,S4G_3.6um,9.4,12.35,sersic,U_unc,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,53.0,,,,0.27,H II,excl_compact_lt1pc|spec=H II
+NGC2549,ETG,S0,10.062,ATLAS3D_K,11.2,12.3,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,142.6,7.28,,,0.64,ALG,NSC|spec=ALG|LX=39.5|Re=7.7
+NGC2552,LTG,Irr,9.136,S4G_3.6um,9.136,11.87,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC2634,ETG,E,10.423,2MASS_XSC_K,10.5,33.0,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,181.1,,,,0.77,ALG,NSC|spec=ALG|LX=39.6|Re=15.9
+NGC2639,LTG,S,11.134,2MASS_XSC_K,11.7,50.3,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,179.3,,,,2.5,L/RL,excl_extended_gt80pc|spec=L/RL
+NGC2655,LTG,S0/a,11.091,S4G_3.6um,11.2,24.4,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,159.8,,,,1.22,L/RL,HYB|spec=L/RL|LX=None|Re=60.7
+NGC266,LTG,S,11.218,2MASS_XSC_K,12.0,62.9,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,229.6,,,,8.29,L,HYB|spec=L|LX=40.9|Re=24.5
+NGC2681,LTG,S0/a,10.425,S4G_3.6um,10.3,15.25,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,121.0,,,,0.24,L,HYB|spec=L|LX=39.2|Re=11.0
+NGC2683,LTG,S,10.587,S4G_3.6um,11.3,10.18,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,130.2,,,,2.93,L,excl_extended_gt80pc|spec=L
+NGC2685,ETG,S0,10.202,ATLAS3D_K,10.6,16.7,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,93.8,6.65,,,0.35,L,HYB|spec=L|LX=None|Re=7.3
+NGC2748,LTG,S,10.279,S4G_3.6um,10.8,21.61,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,83.0,7.62,,,0.54,H II,NSC|spec=H II|LX=38.4|Re=2.1
+NGC275,LTG,S,9.813,S4G_3.6um,9.813,21.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2758,LTG,S,9.472,G14_B_McG14,9.472,29.65,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2763,LTG,S,10.087,G14_B_McG14,10.087,27.8,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2768,ETG,E,10.974,ATLAS3D_K,11.5,21.8,sersic,S1_hyb,LeMMINGs,LeMMINGs|Lauer05,1,1,0,181.8,,,,13.55,L/RL,HYB|spec=L/RL|LX=39.8|Re=31.9
+NGC2770,LTG,S,10.292,S4G_3.6um,10.7,30.41,sersic,U_unc,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,81.0,,,,0.87,H II,excl_extended_gt80pc|spec=H II
+NGC2775,LTG,S,10.839,S4G_3.6um,10.98,17.0,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q1|Unresolved NSC
+NGC2778,ETG,E,9.982,ATLAS3D_K,10.183,22.3,sersic,U_agn,Lauer05,Lauer05,0,1,0,166.0,,,,,,nuc=True|spec=E:|inT4=True|dust=0.3
+NGC278,LTG,S,10.198,ATLAS3D_K,9.5,12.8,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,47.6,,,,0.13,H II,NSC|spec=H II|LX=38.1|Re=1.7
+NGC2782,LTG,S,10.249,S4G_3.6um,10.9,23.38,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,183.1,,,,1.31,H II,NSC|spec=H II|LX=40.8|Re=27.7
+NGC2784,ETG,S0,10.538,H21_K,10.672,9.82,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,49"
+NGC2787,ETG,S0,10.194,S4G_3.6um,10.8,10.24,sersic,S1_hyb,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,202.0,7.78,,,0.35,L,HYB|spec=L|LX=39.4|Re=5.0
+NGC2805,LTG,S,10.361,S4G_3.6um,10.361,27.82,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC2832,ETG,E,11.633,2MASS_XSC_K,12.4,105.0,core,S0,LeMMINGs,LeMMINGs,1,1,0,334.0,,,,142.7,L,non_nuc|spec=L
+NGC2835,LTG,S,9.87,H21_K,9.87,10.28,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC2841,LTG,S,11.106,S4G_3.6um,11.6,16.78,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,222.0,,,,2.54,L,non_nuc|spec=L
+NGC2859,ETG,S0,10.742,ATLAS3D_K,11.4,27.0,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,188.2,,,,1.77,L,HYB|spec=L|LX=None|Re=1.0
+NGC289,LTG,S,10.6,S4G_3.6um,10.44,22.77,sersic,U_dust,CBS,CBS,1,1,0,,,,,,,"Q0|Very dusty, bad fit NSC"
+NGC2903,LTG,S,10.634,S4G_3.6um,11.0,9.06,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,89.0,7.13,,,0.06,H II,NSC|spec=H II|LX=38.7|Re=3.1
+NGC2906,LTG,S,10.606,S4G_3.6um,10.606,38.4,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_1_Extended_complex,F675W_1,F555W_1,F814W_1"
+NGC2950,ETG,S0,10.262,ATLAS3D_K,11.1,14.5,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,163.0,,,,0.36,ALG,NSC|spec=ALG|LX=39.3|Re=26.5
+NGC2964,LTG,S,10.418,S4G_3.6um,10.7,21.19,sersic,U_unc,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,109.4,6.8,,,0.36,H II,excl_extended_gt80pc|spec=H II
+NGC2970,ETG,E,9.5,2MASS_XSC_K,9.6,25.9,unknown,S1_pure,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=y
+NGC2974,ETG,E,10.538,ATLAS3D_K,10.907,20.9,sersic,S0,Lauer05,Lauer05,0,1,0,143.0,,,,,,nuc=False|spec=E|inT4=True|dust=2.5
+NGC2976,LTG,S,9.242,S4G_3.6um,8.8,3.61,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,36.0,,,,0.01,H II,non_nuc|spec=H II
+NGC2985,LTG,S,10.825,S4G_3.6um,11.0,21.5,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,140.8,,,,1.46,L,HYB|spec=L|LX=39.8|Re=4.9
+NGC2997,LTG,S,10.3,G14_B_McG14,10.3,12.19,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC300,LTG,S,9.296,S4G_3.6um,9.296,1.97,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC3031,LTG,S,10.749,S4G_3.6um,9.9,3.69,sersic,U_agn,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,161.6,7.09,,,0.24,L,excl_compact_lt1pc|spec=L
+NGC3034,LTG,Irr,10.418,S4G_3.6um,10.9,3.78,sersic,S0,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,129.5,,,,0.07,H II,non_nuc|spec=H II
+NGC3041,LTG,S,10.406,S4G_3.6um,10.406,26.35,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3054,LTG,S,10.239,G14_B_McG14,10.239,32.81,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+NGC3066,LTG,S,10.078,S4G_3.6um,10.078,32.4,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F300W_1_Extended_complex
+NGC3073,ETG,S0,9.802,ATLAS3D_K,9.9,32.8,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,35.6,,,,1.02,H II,NSC|spec=H II|LX=38.4|Re=3.9
+NGC3077,LTG,Irr,9.325,S4G_3.6um,9.0,3.56,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,32.4,,,,,H II,NSC|spec=H II|LX=37.6|Re=2.5
+NGC3079,LTG,S,10.77,S4G_3.6um,11.0,19.13,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,182.3,6.46,,,2.19,L,HYB|spec=L|LX=40.1|Re=1.2
+NGC3104,LTG,Irr,8.656,S4G_3.6um,8.193,9.4,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+NGC3115,ETG,S0,10.824,S4G_3.6um,10.843,10.17,sersic,S1_pure,Lauer05,Lauer05|Hoyer21_LV|Baldassare14,1,1,0,271.0,,,,,,nuc=True|spec=a|inT4=True|dust=0.1
+NGC315,ETG,E,11.56,2MASS_XSC_K,11.8,67.0,core,S0,LeMMINGs,LeMMINGs,1,1,0,303.7,8.99,,,8.11,L/RL,non_nuc|spec=L/RL
+NGC3184,LTG,S,10.394,S4G_3.6um,10.2,11.95,sersic,U_unc,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,43.3,,,,0.32,H II,excl_extended_gt80pc|spec=H II
+NGC3185,LTG,S,10.184,S4G_3.6um,10.6,24.73,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,79.3,,,,2.09,S,HYB|spec=S|LX=39.9|Re=20.5
+NGC3190,LTG,S,10.862,S4G_3.6um,11.7,23.63,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,188.1,,,,0.32,L,HYB|spec=L|LX=40.3|Re=29.3
+NGC3193,ETG,E,10.942,ATLAS3D_K,11.4,33.1,core,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,194.3,,,,2.3,L,HYB|spec=L|LX=39.6|Re=63.5
+NGC3198,LTG,S,10.265,S4G_3.6um,10.8,13.99,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,46.1,,,,2.05,H II,NSC|spec=H II|LX=38.7|Re=12.5
+NGC3245,ETG,S0,10.566,ATLAS3D_K,10.8,20.3,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,209.9,8.4,,,1.51,H II,NSC|spec=H II|LX=39.7|Re=4.3
+NGC3259,LTG,S,10.124,S4G_3.6um,10.124,34.38,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3274,LTG,S,9.025,S4G_3.6um,9.025,13.13,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC3294,LTG,S,10.713,S4G_3.6um,10.713,29.83,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F300W_1_low_S_N
+NGC3319,LTG,S,9.699,S4G_3.6um,9.9,16.5,sersic,S1_hyb,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,87.4,,,,1.9,L,HYB|spec=L|LX=39.3|Re=8.9
+NGC3338,LTG,S,10.54,S4G_3.6um,10.54,24.79,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3344,LTG,S,9.709,S4G_3.6um,10.5,6.1,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,73.6,,,,0.27,H II,NSC|spec=H II|LX=38.6|Re=11.3
+NGC3346,LTG,S,10.126,S4G_3.6um,10.126,22.4,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3348,ETG,E,11.147,2MASS_XSC_K,11.4,41.8,core,S0,LeMMINGs,LeMMINGs,1,1,0,236.4,,,,4.4,ALG,non_nuc|spec=ALG
+NGC3351,LTG,S,10.455,S4G_3.6um,10.56,10.11,sersic,S1_pure,CBS,CBS|Hoyer21_LV,1,1,0,,,,,,,Q4|
+NGC3359,LTG,S,10.228,S4G_3.6um,10.228,18.81,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3368,LTG,S,10.694,S4G_3.6um,11.01,10.86,sersic,S1_pure,CBS,CBS|Hoyer21_LV,1,1,0,,6.88,,,,,Q4|
+NGC3370,LTG,S,10.249,S4G_3.6um,10.249,27.41,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_3_Extended_complex
+NGC3377,ETG,E,10.194,ATLAS3D_K,10.391,10.9,sersic,S0,Lauer05,Lauer05|Hoyer21_LV|Baldassare14,1,1,0,143.0,,,,,,nuc=False|spec=a|inT4=True|dust=0.0
+NGC3379,ETG,E,10.61,ATLAS3D_K,10.939,10.3,core,S0,Dullo14,Dullo14|Lauer05|Hoyer21_LV|Baldassare14,1,1,0,209.0,8.6,9.29,,,,m_pt=None
+NGC337A,LTG,S,9.21,S4G_3.6um,9.21,13.7,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3384,ETG,S0,10.498,ATLAS3D_K,10.327,11.3,sersic,S1_pure,Lauer05,Lauer05|Hoyer21_LV|Baldassare14,1,1,0,158.0,,,,,,nuc=True|spec=a|inT4=True|dust=0.0
+NGC3412,ETG,S0,10.11,ATLAS3D_K,10.53,11.0,sersic,S1_pure,CBS,CBS|Hoyer21_LV,1,1,0,,6.85,,,,,Q5|
+NGC3414,ETG,S0,10.682,ATLAS3D_K,11.4,24.5,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,236.8,8.39,,,3.41,L,HYB|spec=L|LX=40.6|Re=28.0
+NGC3423,LTG,S,9.675,S4G_3.6um,9.675,10.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3445,LTG,S,9.622,S4G_3.6um,9.622,22.5,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3448,LTG,Irr,10.076,S4G_3.6um,10.6,24.5,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,50.7,,,,0.93,H II,non_nuc|spec=H II
+NGC3455,LTG,S,9.859,S4G_3.6um,9.859,29.01,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3486,LTG,S,10.146,S4G_3.6um,10.0,14.11,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,65.0,,,,0.08,S,HYB|spec=S|LX=37.5|Re=9.9
+NGC3489,ETG,S0,10.286,ATLAS3D_K,10.381,11.7,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=42,76,37"
+NGC3504,LTG,S,10.373,S4G_3.6um,10.8,20.05,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,119.3,,,,3.42,H II,NSC|spec=H II|LX=None|Re=32.1
+NGC3513,LTG,S,9.679,S4G_3.6um,9.679,13.15,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_3_Extended_complex,F606W_3,F814W_3"
+NGC3516,ETG,S0,10.833,2MASS_XSC_K,11.6,37.5,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,181.0,7.37,,,3.85,S,HYB|spec=S|LX=42.5|Re=35.7
+NGC3521,LTG,S,10.999,S4G_3.6um,10.999,12.08,sersic,U_dust,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,F606W_1_No_good_fit
+NGC3556,LTG,S,10.585,S4G_3.6um,10.585,14.32,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC3557,ETG,E,11.577,2MASS_XSC_K,11.667,48.3,unknown,U_dust,Lauer05,Lauer05,0,1,0,265.0,,,,,,nuc=False|spec=E|inT4=False|dust=None
+NGC3585,ETG,E,11.062,2MASS_XSC_K,11.179,21.2,intermediate,S0,Lauer05,Lauer05|Baldassare14,0,1,0,216.0,,,,,,nuc=False|spec=a|inT4=True|dust=1.6
+NGC3593,ETG,S0,9.569,S4G_3.6um,10.078,5.5,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,45,73"
+NGC3600,LTG,S,9.397,S4G_3.6um,9.8,17.0,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,49.8,,,,0.49,H II,non_nuc|spec=H II
+NGC3607,ETG,E,10.986,ATLAS3D_K,10.631,22.2,core,S0,Lauer05,Lauer05,0,1,0,220.0,,,,,,nuc=False|spec=L 2|inT4=True|dust=8.7
+NGC3608,ETG,E,10.55,ATLAS3D_K,11.033,22.3,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,192.0,8.3,8.5,,,,m_pt=None
+NGC3610,ETG,E,10.566,ATLAS3D_K,10.6,20.8,sersic,S1_pure,LeMMINGs,LeMMINGs|Lauer05,1,1,0,161.2,,,,1.74,ALG,NSC|spec=ALG|LX=39.6|Re=42.5
+NGC3613,ETG,E,10.794,ATLAS3D_K,11.2,28.3,core,S0,LeMMINGs,LeMMINGs,1,1,0,220.1,,,,2.1,ALG,non_nuc|spec=ALG
+NGC3621,LTG,S,10.082,H21_K,10.082,6.64,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC3631,LTG,S,10.132,S4G_3.6um,10.2,13.1,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,43.9,,,,1.09,H II,NSC|spec=H II|LX=39.5|Re=22.1
+NGC3640,ETG,E,10.93,ATLAS3D_K,11.254,26.3,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,182.0,7.99,6.96,,,,m_pt=None
+NGC3642,LTG,S,10.373,S4G_3.6um,10.1,27.5,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,85.0,7.48,,,0.26,L,excl_compact_lt1pc|spec=L
+NGC3665,ETG,S0,11.058,ATLAS3D_K,12.6,33.1,core,S0,LeMMINGs,LeMMINGs,1,1,0,236.8,8.73,,,6.2,H II/RL,non_nuc|spec=H II/RL
+NGC3666,LTG,S,9.984,S4G_3.6um,9.984,18.89,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3675,LTG,S,10.888,S4G_3.6um,11.6,17.2,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,108.0,7.31,,,0.08,L,non_nuc|spec=L
+NGC3706,ETG,E,11.24,2MASS_XSC_K,11.472,45.2,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,270.0,8.94,9.01,24.0,9.18,,m_pt=None
+NGC3718,LTG,S,10.481,S4G_3.6um,10.7,17.0,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,158.1,,,,1.26,L/RL,HYB|spec=L/RL|LX=41.3|Re=7.3
+NGC3729,LTG,S,10.202,S4G_3.6um,9.9,20.18,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,76.2,,,,0.23,H II,NSC|spec=H II|LX=39.8|Re=21.5
+NGC3756,LTG,S,10.257,S4G_3.6um,10.4,21.43,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,47.6,,,,0.7,H II,NSC|spec=H II|LX=38.5|Re=5.5
+NGC3782,LTG,S,9.139,S4G_3.6um,9.139,14.63,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3810,LTG,S,10.477,S4G_3.6um,10.477,18.27,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F606W_1_Extended_complex,F450W_3,F814W_3"
+NGC3838,LTG,S0/a,10.098,ATLAS3D_K,11.4,23.5,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,141.4,,,,0.19,ALG,excl_compact_lt1pc|spec=ALG
+NGC3842,ETG,E,11.412,2MASS_XSC_K,11.928,,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,314.0,9.98,9.95,,,,m_pt=None
+NGC3884,LTG,S0/a,11.366,2MASS_XSC_K,12.0,107.0,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,208.3,,,,2.47,L,HYB|spec=L|LX=42.1|Re=71.0
+NGC3887,LTG,S,10.445,S4G_3.6um,10.445,19.3,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_3_Extended_complex,F606W_3,F814W_3"
+NGC3898,LTG,S,10.685,S4G_3.6um,11.1,21.9,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,206.5,,,,1.26,L,HYB|spec=L|LX=39.4|Re=34.4
+NGC3900,ETG,S0,10.562,ATLAS3D_K,11.1,29.8,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,139.2,,,,1.1,ALG,excl_compact_lt1pc|spec=ALG
+NGC3906,LTG,S,9.015,G14_B_McG14,9.015,13.87,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3913,LTG,S,9.355,S4G_3.6um,9.355,17.0,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC3930,LTG,S,9.59,S4G_3.6um,9.59,17.6,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_3_NoNSC,F606W_3,F814W_3"
+NGC3945,ETG,S0,10.814,ATLAS3D_K,11.0,23.2,sersic,S0,LeMMINGs,LeMMINGs|Lauer05,1,1,0,191.5,6.96,,,0.4,L,non_nuc|spec=L
+NGC3949,LTG,S,10.215,S4G_3.6um,9.8,18.34,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,82.0,,,,0.72,H II,NSC|spec=H II|LX=39.1|Re=5.5
+NGC3982,LTG,S,10.227,S4G_3.6um,9.2,21.97,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,73.0,7.01,,,0.23,S,HYB|spec=S|LX=39.2|Re=5.6
+NGC3990,ETG,S0,9.282,H21_K,9.369,10.28,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+NGC3992,LTG,S,11.073,S4G_3.6um,10.9,24.88,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,148.4,7.57,,,0.31,L,HYB|spec=L|LX=39.0|Re=1.8
+NGC3998,ETG,S0,10.422,ATLAS3D_K,11.2,13.7,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,304.6,9.02,,,0.43,L/RL,HYB|spec=L/RL|LX=42.0|Re=9.7
+NGC4019,LTG,S,9.38,G14_B_McG14,9.38,29.38,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_2_Extended_complex
+NGC4026,ETG,S0,10.302,ATLAS3D_K,11.6,13.2,sersic,S1_hyb,LeMMINGs,LeMMINGs|Lauer05,1,1,0,177.2,8.36,,,1.05,L,HYB|spec=L|LX=38.9|Re=2.5
+NGC4027,LTG,S,10.563,S4G_3.6um,10.563,25.6,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_Extended_complex
+NGC4030,LTG,S,10.932,S4G_3.6um,10.932,24.46,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4036,ETG,S0,10.85,ATLAS3D_K,11.4,24.6,sersic,S1_hyb,LeMMINGs,LeMMINGs|Baldassare14,1,1,0,215.1,7.95,,,0.32,L,HYB|spec=L|LX=40.4|Re=40.6
+NGC4038,LTG,S,10.837,S4G_3.6um,10.837,20.88,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F814W_3_Extended_complex,F439W_2,F555W_1,F555W_3"
+NGC404,ETG,E,9.026,H21_K,9.3,2.98,sersic,S1_hyb,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,40.0,5.65,,,0.52,L,HYB|spec=L|LX=37.3|Re=4.2
+NGC4041,LTG,S,10.472,S4G_3.6um,10.2,22.7,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,95.0,6.0,,,0.67,H II,NSC|spec=H II|LX=39.4|Re=13.6
+NGC406,LTG,S,9.69,S4G_3.6um,9.69,20.61,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4062,LTG,S,10.254,S4G_3.6um,10.4,16.34,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,93.2,,,,0.2,H II,NSC|spec=H II|LX=38.0|Re=50.5
+NGC4073,ETG,E,11.54,2MASS_XSC_K,11.797,85.3,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,275.0,8.98,9.0,90.0,58.61,,m_pt=None
+NGC4096,LTG,S,10.188,S4G_3.6um,10.4,12.88,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,79.5,,,,0.25,H II,non_nuc|spec=H II
+NGC410,ETG,E,11.458,2MASS_XSC_K,12.1,72.4,core,S0,LeMMINGs,LeMMINGs,1,1,0,299.7,,,,14.59,L,non_nuc|spec=L
+NGC4102,LTG,S,10.523,S4G_3.6um,10.8,20.38,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,174.3,,,,0.23,H II,excl_extended_gt80pc|spec=H II
+NGC4121,ETG,E,9.613,2MASS_XSC_K,9.8,24.8,unknown,S0,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=n
+NGC4123,LTG,S,10.263,S4G_3.6um,10.263,21.93,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_3_Extended_complex,F606W_3,F814W_3"
+NGC4125,ETG,E,10.993,2MASS_XSC_K,11.3,21.0,sersic,S1_hyb,LeMMINGs,LeMMINGs|Lauer05|Baldassare14,1,1,0,226.7,,,,4.9,L,HYB|spec=L|LX=39.5|Re=68.5
+NGC4138,ETG,S0,10.066,ATLAS3D_K,10.8,13.4,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,120.9,,,,1.37,L,excl_extended_gt80pc|spec=L
+NGC4143,ETG,S0,10.33,ATLAS3D_K,11.2,15.5,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,204.9,7.98,,,0.38,L,HYB|spec=L|LX=40.3|Re=6.7
+NGC4144,LTG,S,8.972,S4G_3.6um,9.3,6.63,sersic,S0,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,64.3,,,,0.01,H II,non_nuc|spec=H II
+NGC4150,ETG,S0,9.75,ATLAS3D_K,9.8,13.4,sersic,S1_hyb,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,87.0,5.68,,,0.06,L,HYB|spec=L|LX=37.8|Re=17.7
+NGC4151,LTG,S,9.744,S4G_3.6um,10.8,9.9,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,97.0,7.76,,,0.24,S,HYB|spec=S|LX=42.4|Re=8.8
+NGC4183,LTG,S,9.634,S4G_3.6um,9.8,17.71,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,34.4,,,,,H II,non_nuc|spec=H II
+NGC4203,ETG,S0,10.466,ATLAS3D_K,11.2,14.7,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,167.0,,,,0.59,L,HYB|spec=L|LX=40.5|Re=4.3
+NGC4204,LTG,S,8.724,S4G_3.6um,8.724,7.9,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4208,LTG,S,10.106,G14_B_McG14,10.106,17.3,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4214,LTG,Irr,9.045,S4G_3.6um,9.045,3.4,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4217,LTG,S,10.645,S4G_3.6um,11.1,19.58,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,91.3,,,,2.36,H II,non_nuc|spec=H II
+NGC4219,LTG,S,10.299,G14_B_McG14,10.299,23.23,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+NGC4220,ETG,S0,10.318,ATLAS3D_K,10.7,17.3,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,105.5,,,,0.53,L,HYB|spec=L|LX=39.2|Re=63.5
+NGC4237,LTG,S,10.333,S4G_3.6um,10.31,22.17,sersic,S1_pure,CBS,CBS|Georgiev14,1,1,0,,,,,,,Q4|
+NGC4242,LTG,S,9.282,S4G_3.6um,9.5,7.9,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,,,,,0.01,H II,non_nuc|spec=H II
+NGC4244,LTG,S,9.089,S4G_3.6um,10.5,4.1,sersic,S0,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,36.8,,,,0.01,H II,non_nuc|spec=H II
+NGC4245,LTG,S0/a,9.77,S4G_3.6um,10.6,9.7,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,82.7,7.25,,,0.48,H II,NSC|spec=H II|LX=38.0|Re=14.6
+NGC4248,LTG,Irr,8.783,S4G_3.6um,8.337,7.3,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=15
+NGC4254,LTG,S,10.712,S4G_3.6um,10.712,15.43,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4258,LTG,S,10.641,S4G_3.6um,11.5,7.44,sersic,S1_hyb,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,148.0,7.69,,,1.49,S,HYB|spec=S|LX=40.7|Re=6.7
+NGC4262,ETG,S0,10.13,ATLAS3D_K,10.239,15.4,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,0.782,,Id
+NGC4267,ETG,S0,10.362,ATLAS3D_K,10.303,15.8,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.634,,Ib
+NGC4274,LTG,S,10.728,S4G_3.6um,10.4,16.83,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,96.6,,,,0.35,L,HYB|spec=L|LX=40.1|Re=24.7
+NGC4276,LTG,S,9.998,ATLAS3D_K,9.998,38.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4278,ETG,E,10.61,ATLAS3D_K,11.0,15.6,core,S1_hyb,LeMMINGs,LeMMINGs|Dullo14|Lauer05|Baldassare14,1,1,0,237.0,7.98,8.96,52.0,1.25,L/RL,HYB|spec=L/RL|LX=39.7|Re=5.0
+NGC428,LTG,S,9.728,S4G_3.6um,9.728,14.66,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4291,ETG,E,10.536,2MASS_XSC_K,10.9,25.5,core,S0,LeMMINGs,LeMMINGs|Dullo14|Lauer05|Baldassare14,1,1,0,293.0,8.97,8.81,,1.64,ALG,non_nuc|spec=ALG
+NGC4298,LTG,S,10.17,S4G_3.6um,10.17,15.97,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F606W_1_Multiple,F450W_3,F814W_3"
+NGC4299,LTG,S,9.396,S4G_3.6um,9.396,16.8,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4303A,LTG,S,9.188,H21_K,9.188,19.53,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+NGC4309A,ETG,E,8.768,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.386,,Ia
+NGC4314,LTG,S,10.109,S4G_3.6um,11.1,9.7,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,117.0,6.97,,,1.11,L,HYB|spec=L|LX=38.4|Re=18.7
+NGC4318,ETG,E,9.617,H21_K,9.68,21.86,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,39.197,,Id
+NGC4321,LTG,S,10.9,S4G_3.6um,10.83,15.95,sersic,S1_pure,CBS,CBS|Georgiev14,1,1,0,,,,,,,Q2|Dust in UVIS affecting NSC fits
+NGC4340,ETG,S0,10.294,ATLAS3D_K,10.233,18.4,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.73,,Ib
+NGC4350,ETG,S0,10.342,ATLAS3D_K,10.431,15.4,sersic,U_dust,ACSVCS,ACSVCS,1,1,0,,,,,0.953,,0
+NGC4352,ETG,S0,9.658,H21_K,9.861,18.44,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.281,,Ia
+NGC4365,ETG,E,11.174,ATLAS3D_K,11.003,23.3,core,S1_pure,ACSVCS,ACSVCS|Dullo14|Lauer05,1,1,0,256.0,8.81,9.38,127.0,4.97,,Ib
+NGC4371,ETG,S0,10.47,ATLAS3D_K,10.472,17.0,sersic,S0,ACSVCS,ACSVCS,1,1,0,,,,,2.094,,II
+NGC4374,ETG,E,11.138,ATLAS3D_K,11.124,18.5,core,U_agn,ACSVCS,ACSVCS,1,1,0,,,,,11.757,,0
+NGC4377,ETG,S0,10.062,ATLAS3D_K,10.13,17.8,sersic,S1_pure,CBS,CBS|ACSVCS,1,1,0,,,,,0.472,,Q5|
+NGC4379,ETG,S0,9.986,ATLAS3D_K,10.095,15.8,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.139,,Ia
+NGC4380,LTG,S,10.29,S4G_3.6um,10.46,20.07,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q2|
+NGC4382,ETG,S0,11.142,ATLAS3D_K,11.09,17.9,core,S0,ACSVCS,ACSVCS|Dullo14|Lauer05,1,1,0,179.0,7.95,8.09,24.0,0.99,,II
+NGC4387,ETG,E,9.942,ATLAS3D_K,9.99,17.9,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.865,,Ia
+NGC4389,LTG,S,9.813,S4G_3.6um,9.813,15.05,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+NGC4393,LTG,S,8.865,S4G_3.6um,8.865,10.6,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4395,LTG,S,8.861,S4G_3.6um,8.861,4.49,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4396,LTG,S,9.306,H21_K,9.306,15.85,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4406,ETG,E,11.106,ATLAS3D_K,10.782,16.8,core,S0,ACSVCS,ACSVCS|Dullo14|Lauer05,1,1,0,235.0,8.61,8.93,,32.945,,II
+NGC4411B,LTG,S,9.426,S4G_3.6um,9.426,16.8,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4414,LTG,S,10.852,S4G_3.6um,10.8,18.31,sersic,S1_hyb,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,117.0,,,,0.37,L,HYB|spec=L|LX=38.7|Re=3.9
+NGC4417,ETG,S0,10.234,ATLAS3D_K,10.182,16.0,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,1.006,,Ic
+NGC4434,ETG,E,10.11,ATLAS3D_K,10.239,22.4,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,0.89,,Ic
+NGC4435,ETG,S0,10.622,ATLAS3D_K,10.54,16.7,unknown,U_dust,ACSVCS,ACSVCS,1,1,0,,,,,,,0
+NGC4442,ETG,S0,10.542,ATLAS3D_K,10.54,15.3,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,1.354,,Id
+NGC4448,LTG,S,10.817,S4G_3.6um,10.76,26.53,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,119.8,,,,0.82,H II,excl_compact_lt1pc|spec=H II
+NGC4449,LTG,Irr,9.247,S4G_3.6um,9.8,3.69,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,17.8,,,,0.13,H II,NSC|spec=H II|LX=36.9|Re=6.7
+NGC4450,LTG,S,10.687,S4G_3.6um,10.78,16.54,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q4|
+NGC4452,ETG,S0,9.842,ATLAS3D_K,9.843,15.6,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.061,,Ia
+NGC4455,LTG,S,8.776,S4G_3.6um,8.339,9.45,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+NGC4458,ETG,E,9.794,ATLAS3D_K,9.962,16.4,sersic,S1_pure,ACSVCS,ACSVCS|Lauer05,1,1,0,101.0,,,,1.488,,Ia
+NGC4459,ETG,S0,10.646,ATLAS3D_K,10.659,16.1,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,2.252,,Id
+NGC4460,ETG,S0,9.426,S4G_3.6um,9.097,8.85,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,45"
+NGC4464,ETG,S0,9.637,H21_K,9.794,15.68,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.526,,Ib
+NGC4467,ETG,E,9.225,H21_K,9.265,16.13,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.582,,Ia
+NGC4472,ETG,E,11.402,ATLAS3D_K,11.136,17.1,core,S0,ACSVCS,ACSVCS|Dullo14|Lauer05,1,1,0,294.0,9.15,9.29,108.0,4.34,,II
+NGC4473,ETG,E,10.598,ATLAS3D_K,10.797,15.3,sersic,S0,ACSVCS,ACSVCS|Lauer05,1,1,0,179.0,,,,1.351,,II
+NGC4474,ETG,S0,10.002,ATLAS3D_K,10.039,15.6,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.35,,Ia
+NGC4476,ETG,S0,9.802,ATLAS3D_K,9.868,17.6,core,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.886,,Ia
+NGC4478,ETG,E,10.21,ATLAS3D_K,10.268,17.0,sersic,U_unc,ACSVCS,ACSVCS|Lauer05,1,1,0,144.0,,,,0.916,,Id
+NGC4479,ETG,S0,9.645,H21_K,9.94,17.19,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.542,,Ia
+NGC4482,ETG,E,9.346,H21_K,9.64,17.94,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.676,,Ia
+NGC4483,ETG,S0,9.826,ATLAS3D_K,9.946,16.7,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.214,,Ib
+NGC4485,LTG,Irr,9.049,S4G_3.6um,8.9,9.3,sersic,S0,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,52.2,,,,0.93,H II,non_nuc|spec=H II
+NGC4486,ETG,E,11.242,ATLAS3D_K,11.29,17.2,core,U_agn,ACSVCS,ACSVCS|Dullo19,1,1,0,323,9.76,10.46,640.0,20.6,,0
+NGC4486A,ETG,E,9.818,ATLAS3D_K,9.769,18.3,sersic,S0,ACSVCS,ACSVCS,1,1,0,,,,,0.529,,II
+NGC4486B,ETG,E,9.456,H21_K,9.561,16.1,sersic,U_unc,ACSVCS,ACSVCS|Lauer05,1,1,0,178.0,,,,0.186,,Id
+NGC4487,LTG,S,10.1,S4G_3.6um,10.1,20.04,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4489,ETG,E,9.726,ATLAS3D_K,9.655,15.4,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,2.965,,Id
+NGC4490,LTG,S,9.97,S4G_3.6um,10.2,8.09,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,45.1,,,,0.9,H II,non_nuc|spec=H II
+NGC4494,ETG,E,10.734,ATLAS3D_K,10.967,16.6,sersic,S0,Lauer05,Lauer05,0,1,0,155.0,,,,,,nuc=False|spec=L2::|inT4=True|dust=5.3
+NGC4496A,LTG,S,9.808,S4G_3.6um,9.808,15.61,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4498,LTG,S,9.71,S4G_3.6um,9.71,17.96,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC45,LTG,S,9.788,S4G_3.6um,9.602,9.31,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+NGC4501,LTG,S,11.153,S4G_3.6um,10.86,19.13,sersic,S1_pure,CBS,CBS,1,1,0,,7.3,,,,,Q2|Dust in UVIS affecting NSC fits
+NGC4504,LTG,S,10.122,S4G_3.6um,10.122,21.81,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4515,ETG,S0,9.557,H21_K,9.776,16.43,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.759,,Ib
+NGC4517,LTG,S,9.982,H21_K,9.982,8.36,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4517A,LTG,S,9.637,S4G_3.6um,9.637,22.68,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_NoNSC
+NGC4519,LTG,S,10.16,S4G_3.6um,10.16,28.41,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_NoNSC
+NGC4522,LTG,S,9.908,S4G_3.6um,9.908,19.74,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4525,LTG,S,9.417,S4G_3.6um,9.417,15.69,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4526,ETG,S0,10.938,ATLAS3D_K,10.982,16.4,unknown,U_dust,ACSVCS,ACSVCS,1,1,0,,,,,,,0
+NGC4528,ETG,S0,9.91,ATLAS3D_K,9.973,15.8,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,0.641,,Id
+NGC4531,ETG,S0,9.934,ATLAS3D_K,10.3,14.8,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q4|
+NGC4534,LTG,S,9.173,S4G_3.6um,9.173,14.22,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4540,LTG,S,9.846,S4G_3.6um,9.846,16.8,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4548,LTG,S,10.665,S4G_3.6um,10.72,16.2,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q2|Dust in UVIS affecting NSC fits
+NGC4550,ETG,S0,9.998,ATLAS3D_K,10.109,15.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.834,,Ia
+NGC4551,ETG,E,9.962,ATLAS3D_K,10.146,16.1,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.063,,Ia
+NGC4552,ETG,E,10.806,ATLAS3D_K,10.652,15.8,core,S0,ACSVCS,ACSVCS|Dullo14|Lauer05,1,1,0,253.0,8.67,8.7,17.0,1.31,,II
+NGC4559,LTG,S,9.973,S4G_3.6um,9.45,9.29,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,49.2,,,,0.41,H II,NSC|spec=H II|LX=39.0|Re=6.3
+NGC4564,ETG,E,10.322,ATLAS3D_K,10.264,15.8,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,1.261,,Ic
+NGC4565,LTG,S,10.851,S4G_3.6um,11.9,11.74,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,136.0,,,,1.11,S,HYB|spec=S|LX=39.7|Re=4.8
+NGC4567,LTG,S,10.522,S4G_3.6um,10.522,25.55,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4570,ETG,S0,10.482,ATLAS3D_K,10.413,17.1,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,0.76,,Ic
+NGC4571,LTG,S,10.223,S4G_3.6um,10.223,17.73,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4578,ETG,S0,10.154,ATLAS3D_K,10.2,16.3,sersic,S1_pure,CBS,CBS|ACSVCS,1,1,0,,,,,2.601,,Q5|
+NGC4579,LTG,S,11.067,S4G_3.6um,10.92,19.58,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q2|Dust in UVIS affecting NSC fits
+NGC4589,ETG,E,10.918,2MASS_XSC_K,11.0,29.2,core,S0,LeMMINGs,LeMMINGs|Dullo14|Lauer05,1,1,0,224.3,8.49,8.22,,9.56,L/RL,non_nuc|spec=L/RL
+NGC4592,LTG,S,9.445,S4G_3.6um,9.445,11.63,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4594,LTG,S,11.222,S4G_3.6um,11.027,10.39,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=0|Ref=51,41"
+NGC4595,LTG,S,9.509,S4G_3.6um,9.509,16.29,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4597,LTG,S,9.54,S4G_3.6um,9.54,17.0,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4600,ETG,S0,9.09,H21_K,9.198,9.29,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,49,31"
+NGC4605,LTG,S,9.386,S4G_3.6um,9.3,4.92,sersic,S0,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,26.1,,,,0.73,H II,non_nuc|spec=H II
+NGC4608,ETG,S0,10.266,ATLAS3D_K,10.69,16.5,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q5|
+NGC4612,ETG,S0,10.11,ATLAS3D_K,10.51,16.6,sersic,S1_pure,CBS,CBS|ACSVCS,1,1,0,,,,,1.999,,Q3|
+NGC4618,LTG,S,9.435,S4G_3.6um,9.435,7.3,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4621,ETG,E,10.746,ATLAS3D_K,10.647,14.9,sersic,U_unc,ACSVCS,ACSVCS|Lauer05,1,1,0,237.0,,,,8.539,,Id
+NGC4623,ETG,S0,9.786,ATLAS3D_K,9.928,17.4,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.174,,Ia
+NGC4625,LTG,S,9.04,S4G_3.6um,9.04,8.2,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4631,LTG,S,10.096,S4G_3.6um,10.096,6.05,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4634,LTG,S,9.826,ATLAS3D_K,9.826,16.5,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4635,LTG,S,9.707,S4G_3.6um,9.707,23.5,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4638,ETG,S0,10.294,ATLAS3D_K,10.356,17.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.183,,Ib
+NGC4639,LTG,S,10.286,S4G_3.6um,10.286,22.36,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4643,LTG,S,10.997,S4G_3.6um,10.92,25.7,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q4|
+NGC4648,ETG,E,10.195,2MASS_XSC_K,10.4,21.0,sersic,S1_pure,LeMMINGs,LeMMINGs|Baldassare14,1,1,0,224.5,,,,0.36,ALG,NSC|spec=ALG|LX=39.0|Re=4.0
+NGC4649,ETG,E,11.274,ATLAS3D_K,10.944,17.3,core,S0,ACSVCS,ACSVCS|Dullo14|Lauer05,1,1,0,335.0,9.67,9.76,,7.852,,II
+NGC4651,LTG,S,10.813,S4G_3.6um,10.813,26.71,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4654,LTG,S,10.454,S4G_3.6um,10.454,16.36,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F606W_1_Extended_complex,F450W_3,F814W_3"
+NGC4656,LTG,S,8.896,S4G_3.6um,9.8,6.33,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,70.4,,,,,H II,NSC|spec=H II|LX=None|Re=34.0
+NGC4660,ETG,E,10.166,ATLAS3D_K,10.277,15.0,sersic,U_unc,ACSVCS,ACSVCS|Lauer05,1,1,0,191.0,,,,0.836,,Id
+NGC4689,LTG,S,10.464,S4G_3.6um,10.12,17.89,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q4|
+NGC4697,ETG,E,10.662,ATLAS3D_K,10.6,11.4,unknown,S0,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=n
+NGC4698,LTG,S,10.817,S4G_3.6um,10.69,23.65,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q5|
+NGC4699,LTG,S,11.303,S4G_3.6um,11.29,24.7,sersic,S1_pure,CBS,CBS,1,1,0,,8.24,,,,,Q4|
+NGC4700,LTG,S,9.517,S4G_3.6um,9.517,15.62,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4701,LTG,S,9.943,S4G_3.6um,9.943,23.84,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4709,ETG,E,11.022,2MASS_XSC_K,11.299,37.0,core,S1_hyb,Lauer05,Lauer05,0,1,0,239.0,,,,,,nuc=True|spec=|inT4=True|dust=0.0
+NGC4736,LTG,S,10.49,S4G_3.6um,11.1,5.13,sersic,S1_hyb,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,112.0,7.0,,,0.25,L,HYB|spec=L|LX=39.5|Re=3.8
+NGC4747,LTG,S,9.43,S4G_3.6um,9.43,12.3,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F300W_1_low_S_N
+NGC4750,LTG,S,10.698,S4G_3.6um,10.8,26.1,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,136.0,,,,1.02,L,HYB|spec=L|LX=40.4|Re=15.9
+NGC4754,ETG,S0,10.546,ATLAS3D_K,10.483,16.1,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.93,,Ib
+NGC4762,ETG,S0,10.882,ATLAS3D_K,10.018,22.6,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.95,,Ib
+NGC4771,LTG,S,10.06,S4G_3.6um,10.06,19.76,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4775,LTG,S,10.175,S4G_3.6um,10.175,26.6,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4781,LTG,S,10.064,S4G_3.6um,10.064,16.12,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4786,ETG,E,11.302,2MASS_XSC_K,11.407,70.7,unknown,U_dust,Lauer05,Lauer05,0,1,0,295.0,,,,,,nuc=False|spec=E|inT4=False|dust=None
+NGC4790,LTG,S,9.91,S4G_3.6um,9.91,23.52,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4800,LTG,S,10.432,S4G_3.6um,10.4,22.5,sersic,S1_pure,LeMMINGs,LeMMINGs,1,1,0,111.0,7.12,,,1.06,H II,NSC|spec=H II|LX=38.8|Re=5.9
+NGC4806,LTG,S,9.752,G14_B_McG14,9.752,30.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4826,LTG,S,10.412,S4G_3.6um,11.2,5.34,sersic,S1_hyb,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,96.0,6.33,,,0.47,L,HYB|spec=L|LX=38.1|Re=17.2
+NGC4861,LTG,S,8.882,H21_K,8.882,9.95,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC4874,ETG,E,11.579,2MASS_XSC_K,11.32,106.4,core,S0,Dullo19,Dullo19,0,0,1,271,10.54,10.81,1630.0,2.5,,D19|no_pt
+NGC4889,ETG,E,11.678,2MASS_XSC_K,12.71,96.6,core,S0,Dullo19,Dullo19,0,0,1,347,10.3,10.97,860.0,256.7,,D19|no_pt
+NGC4900,LTG,S,10.331,S4G_3.6um,10.331,24.71,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4904,LTG,S,10.038,S4G_3.6um,10.038,22.84,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC4914,ETG,E,11.331,2MASS_XSC_K,11.6,70.8,core,S0,LeMMINGs,LeMMINGs,1,1,0,224.7,,,,14.2,ALG,non_nuc|spec=ALG
+NGC4936,ETG,E,11.397,2MASS_XSC_K,11.679,50.1,unknown,U_dust,Lauer05,Lauer05,0,1,0,278.0,,,,,,nuc=False|spec=E|inT4=False|dust=None
+NGC4942,LTG,S,9.874,S4G_3.6um,9.874,32.56,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5005,LTG,S,11.067,S4G_3.6um,11.1,19.87,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,172.0,8.33,,,1.83,L,HYB|spec=L|LX=39.2|Re=9.8
+NGC5018,ETG,E,11.203,S4G_3.6um,11.419,37.65,unknown,U_dust,Lauer05,Lauer05,0,1,0,212.0,,,,,,nuc=False|spec=E:|inT4=False|dust=None
+NGC5023,LTG,S,9.137,S4G_3.6um,7.803,10.14,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=1|Ref=78
+NGC5033,LTG,S,10.915,S4G_3.6um,10.8,19.64,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,151.0,,,,0.53,L,HYB|spec=L|LX=38.6|Re=9.4
+NGC5054,LTG,S,10.622,S4G_3.6um,10.622,19.85,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5055,LTG,S,10.747,S4G_3.6um,11.1,8.33,sersic,S1_hyb,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,117.0,8.97,,,0.15,L,HYB|spec=L|LX=39.5|Re=29.3
+NGC5061,ETG,E,11.201,2MASS_XSC_K,11.531,32.6,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,186.0,8.05,9.27,,,,m_pt=None
+NGC5068,LTG,S,9.708,S4G_3.6um,9.708,6.08,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC507,ETG,S0,11.378,2MASS_XSC_K,12.1,63.7,core,S0,LeMMINGs,LeMMINGs|Dullo14|Lauer05,1,1,0,292.0,9.24,9.08,102.0,1.65,ALG,non_nuc|spec=ALG
+NGC5102,ETG,S0,9.43,H21_K,9.32,3.66,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=48,63,67,49"
+NGC5112,LTG,S,10.084,S4G_3.6um,9.5,26.46,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,60.8,,,,,H II,NSC|spec=H II|LX=None|Re=19.0
+NGC5121,LTG,S,10.297,Ashok23_Bell_cal,10.55,18.6,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q4|
+NGC5128,ETG,S0,10.634,H21_K,10.818,3.68,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=40
+NGC5194,LTG,S,10.861,S4G_3.6um,9.532,7.91,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,4"
+NGC5195,LTG,S,10.373,S4G_3.6um,10.364,7.91,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,15"
+NGC5204,LTG,S,8.716,S4G_3.6um,8.9,5.15,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,39.9,,,,0.88,H II,excl_lowmass_lt1e5|spec=H II
+NGC5206,ETG,S0,8.746,H21_K,9.391,3.21,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=48,67,49"
+NGC5229,LTG,S,8.513,S4G_3.6um,8.152,9.42,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=15
+NGC5236,LTG,S,11.006,S4G_3.6um,10.579,6.96,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=68,35,71"
+NGC5248,LTG,S,10.642,S4G_3.6um,10.46,16.88,sersic,S1_pure,CBS,CBS|Georgiev14,1,1,0,,,,,,,Q5|
+NGC5253,LTG,S,8.691,S4G_3.6um,8.645,3.67,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=80,14"
+NGC5264,LTG,Irr,8.526,S4G_3.6um,8.526,4.47,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC5273,ETG,S0,10.038,ATLAS3D_K,10.6,16.1,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,71.0,6.69,,,0.37,S,excl_compact_lt1pc|spec=S
+NGC5300,LTG,S,10.057,S4G_3.6um,10.057,21.62,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5308,ETG,S0,10.742,ATLAS3D_K,11.3,31.5,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,249.0,,,,,ALG,excl_extended_gt80pc|spec=ALG
+NGC5322,ETG,E,11.194,ATLAS3D_K,11.5,30.3,core,S0,LeMMINGs,LeMMINGs|Lauer05,1,1,0,230.0,,,,4.4,L/RL,non_nuc|spec=L/RL
+NGC5326,LTG,S,10.546,S4G_3.6um,10.578,31.66,sersic,U_unc,Balcells07,Balcells07,0,1,0,164.0,,,,,,fit=ese
+NGC5334,LTG,S,10.378,S4G_3.6um,10.378,32.62,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5353,ETG,S0,11.134,ATLAS3D_K,11.1,35.2,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,286.4,,,,0.69,L/RL,non_nuc|spec=L/RL
+NGC5354,ETG,S0,10.911,MV_ETG_Chab,11.2,39.8,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,217.4,,,,1.21,L/RL,excl_extended_gt80pc|spec=L/RL
+NGC5364,LTG,S,10.583,S4G_3.6um,10.37,19.51,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q4|
+NGC5377,LTG,S,10.675,S4G_3.6um,11.5,27.5,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,169.7,,,,1.76,L,HYB|spec=L|LX=39.6|Re=24.7
+NGC5389,LTG,S,10.626,ATLAS3D_K,10.51,30.9,sersic,U_unc,Balcells07,Balcells07,0,1,0,114.0,,,,,,fit=ese
+NGC5398,LTG,S,9.018,H21_K,9.018,11.64,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC5419,ETG,E,11.638,2MASS_XSC_K,11.968,59.9,core,U_agn,Dullo14,Dullo14|Lauer05,0,1,0,351.0,9.57,10.37,416.0,16.01,,m_pt=19.9
+NGC5422,ETG,S0,10.566,ATLAS3D_K,10.354,30.8,sersic,S1_pure,Balcells07,Balcells07,0,1,0,160.0,,,,,,fit=pse
+NGC5427,LTG,S,10.706,S4G_3.6um,10.706,33.75,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5443,LTG,S,10.459,S4G_3.6um,10.342,30.9,sersic,U_unc,Balcells07,Balcells07,0,1,0,76.0,,,,,,fit=ese
+NGC5448,LTG,S,10.737,S4G_3.6um,10.4,36.3,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,124.5,,,,0.93,L,excl_extended_gt80pc|spec=L
+NGC5457,LTG,S,10.591,S4G_3.6um,9.0,6.92,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,23.6,6.41,,,0.29,H II,NSC|spec=H II|LX=39.7|Re=5.1
+NGC5468,LTG,S,10.681,S4G_3.6um,10.681,44.53,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_2_Extended_complex,F675W_2"
+NGC5474,LTG,S,9.102,S4G_3.6um,9.0,6.49,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,29.0,,,,0.37,H II,NSC|spec=H II|LX=38.6|Re=6.7
+NGC5475,LTG,S,10.242,ATLAS3D_K,10.158,28.6,sersic,S1_pure,Balcells07,Balcells07,0,1,0,91.0,,,,,,fit=pese
+NGC5480,LTG,S,10.267,S4G_3.6um,10.267,28.63,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F300W_1_Extended_complex
+NGC55,LTG,S,9.202,H21_K,8.871,2.11,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=78
+NGC5530,LTG,S,9.556,G14_B_McG14,9.556,11.75,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5548,LTG,S0/a,11.115,2MASS_XSC_K,11.1,77.6,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,291.0,7.72,,,1.21,S,HYB|spec=S|LX=43.2|Re=24.1
+NGC5556,LTG,S,9.725,G14_B_McG14,9.725,18.71,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5557,ETG,E,11.038,ATLAS3D_K,11.4,38.8,core,S0,LeMMINGs,LeMMINGs|Dullo14|Lauer05,1,1,0,259.0,8.78,8.74,,6.8,ALG,non_nuc|spec=ALG
+NGC5576,ETG,E,10.75,ATLAS3D_K,11.043,24.8,core,S0,Lauer05,Lauer05,0,1,0,188.0,,,,,,nuc=False|spec=a|inT4=True|dust=0.0
+NGC5577,LTG,S,9.9,S4G_3.6um,9.874,22.98,sersic,S0,Balcells07,Balcells07,0,1,0,,,,,,,fit=se
+NGC5582,ETG,E,10.402,ATLAS3D_K,10.6,27.7,unknown,S0,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=n
+NGC5584,LTG,S,10.217,S4G_3.6um,10.217,26.74,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5585,LTG,S,9.287,S4G_3.6um,8.6,8.65,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,42.0,,,,0.17,H II,NSC|spec=H II|LX=36.2|Re=3.9
+NGC5587,LTG,S,10.318,ATLAS3D_K,10.242,35.4,sersic,U_unc,Balcells07,Balcells07,0,1,0,93.0,,,,,,fit=ese
+NGC5631,ETG,S0,10.57,ATLAS3D_K,11.4,27.0,core,S0,LeMMINGs,LeMMINGs,1,1,0,168.1,,,,4.2,L,non_nuc|spec=L
+NGC5668,LTG,S,10.179,S4G_3.6um,10.179,26.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5669,LTG,S,10.131,S4G_3.6um,10.131,24.96,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5689,LTG,S,10.809,S4G_3.6um,10.666,35.6,sersic,U_unc,Balcells07,Balcells07,0,1,0,143.0,,,,,,fit=ese
+NGC5707,LTG,S,10.362,Direct_2MASS_K,10.362,31.1,sersic,S1_pure,Balcells07,Balcells07,0,1,0,141.0,,,,,,fit=pese
+NGC5719,LTG,S,10.64,S4G_3.6um,10.466,25.99,sersic,U_unc,Balcells07,Balcells07,0,1,0,108.0,,,,,,fit=ese
+NGC5746,LTG,S,11.225,S4G_3.6um,11.07,29.04,sersic,S1_pure,Balcells07,Balcells07,0,1,0,139.0,,,,,,fit=pse
+NGC5774,LTG,S,9.995,S4G_3.6um,9.995,30.62,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5789,LTG,S,9.344,G14_B_McG14,9.344,25.94,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5813,ETG,S0,11.126,ATLAS3D_K,11.583,31.3,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,237.0,8.83,8.93,51.0,1.02,,m_pt=None
+NGC5831,ETG,E,10.566,ATLAS3D_K,10.6,26.4,unknown,S0,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=n
+NGC5838,ETG,S0,10.742,ATLAS3D_K,10.542,21.8,sersic,S1_pure,Balcells07,Balcells07,0,1,0,255.0,,,,,,fit=pese
+NGC584,ETG,E,10.756,S4G_3.6um,11.033,19.93,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,206.0,8.29,8.43,21.0,11.25,,m_pt=None
+NGC5845,ETG,E,10.258,ATLAS3D_K,10.311,25.2,sersic,U_dust,Lauer05,Lauer05|Baldassare14,0,1,0,241.0,,,,,,nuc=False|spec=|inT4=False|dust=None
+NGC5854,ETG,S0,10.41,ATLAS3D_K,10.386,26.2,sersic,S1_pure,Balcells07,Balcells07,0,1,0,97.0,,,,,,fit=pese
+NGC5866,ETG,S0,10.69,ATLAS3D_K,10.8,14.9,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,169.1,,,,0.61,L/RL,non_nuc|spec=L/RL
+NGC5879,LTG,S,10.041,S4G_3.6um,10.2,16.12,sersic,S1_hyb,LeMMINGs,LeMMINGs|Balcells07|Georgiev14,1,1,0,73.9,6.67,,,0.42,L,HYB|spec=L|LX=38.5|Re=3.7
+NGC5907,LTG,S,10.84,S4G_3.6um,11.2,16.64,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,120.2,,,,,H II,non_nuc|spec=H II
+NGC596,ETG,E,10.589,2MASS_XSC_K,10.771,22.1,sersic,S1_pure,Lauer05,Lauer05,0,1,0,164.0,,,,,,nuc=True|spec=a|inT4=True|dust=0.0
+NGC5964,LTG,S,10.231,S4G_3.6um,10.231,26.57,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC5965,LTG,S,11.018,Direct_2MASS_K,11.018,47.6,sersic,S0,Balcells07,Balcells07,0,1,0,162.0,,,,,,fit=se
+NGC5970,LTG,S,10.554,S4G_3.6um,10.554,30.81,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC598,LTG,S,9.354,H21_K,9.6,0.93,sersic,S0,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,21.0,,,,0.003,H II,non_nuc|spec=H II
+NGC5982,ETG,E,11.117,2MASS_XSC_K,11.4,44.0,core,S0,LeMMINGs,LeMMINGs|Dullo14|Lauer05,1,1,0,239.4,8.65,8.89,,5.45,ALG,non_nuc|spec=ALG
+NGC5985,LTG,S,11.083,S4G_3.6um,11.4,42.26,sersic,U_agn,LeMMINGs,LeMMINGs,1,1,0,157.6,,,,2.71,L,HYB|spec=L|LX=41.5|Re=19.5
+NGC600,LTG,S,9.762,S4G_3.6um,9.762,22.9,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC6000,LTG,S,9.768,G14_B_McG14,9.768,26.18,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F606W_1_Extended_complex
+NGC6010,LTG,S,10.184,S4G_3.6um,10.414,21.6,sersic,S1_pure,Balcells07,Balcells07,0,1,0,144.0,,,,,,fit=pse
+NGC6118,LTG,S,10.507,S4G_3.6um,10.507,23.37,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,"F450W_4_NoNSC,F675W_4"
+NGC613,LTG,S,11.056,S4G_3.6um,10.62,25.12,sersic,U_agn,CBS,CBS,1,1,0,,,,,,,"Q1|Unresolved NSC, weak AGN emissions"
+NGC6140,LTG,S,9.823,S4G_3.6um,9.3,18.6,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,49.4,,,,0.79,H II,non_nuc|spec=H II
+NGC6166,ETG,E,11.628,2MASS_XSC_K,12.53,130.4,core,U_agn,Dullo19,Dullo19,0,0,1,300,10.68,11.21,2110.0,83.1,,D19|U_agn
+NGC6207,LTG,S,10.051,S4G_3.6um,9.9,19.18,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,92.1,,,,0.48,H II,NSC|spec=H II|LX=None|Re=3.8
+NGC6217,LTG,S,10.42,S4G_3.6um,10.1,23.9,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,70.3,,,,0.59,H II,NSC|spec=H II|LX=None|Re=9.9
+NGC625,LTG,Irr,8.739,S4G_3.6um,7.518,3.81,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=25
+NGC628,LTG,S,10.26,S4G_3.6um,10.223,9.08,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=35,31,49"
+NGC6340,LTG,S0/a,10.57,S4G_3.6um,10.9,22.0,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,143.9,,,,2.53,L,HYB|spec=L|LX=None|Re=30.5
+NGC6384,LTG,S,10.63,ATLAS3D_K,10.63,18.5,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC6412,LTG,S,10.086,S4G_3.6um,9.6,23.5,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,49.9,,,,0.81,H II,NSC|spec=H II|LX=None|Re=6.0
+NGC6482,ETG,E,11.233,2MASS_XSC_K,11.3,55.7,core,S0,LeMMINGs,LeMMINGs,1,1,0,310.4,,,,5.0,L,non_nuc|spec=L
+NGC6503,LTG,S,9.666,S4G_3.6um,9.9,5.52,sersic,S1_hyb,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,46.0,6.27,,,0.03,L,HYB|spec=L|LX=38.1|Re=1.0
+NGC6504,LTG,S,11.014,Direct_2MASS_K,11.014,61.9,sersic,S1_pure,Balcells07,Balcells07,0,1,0,185.0,,,,,,fit=pse
+NGC6509,LTG,S,9.72,G14_B_McG14,9.72,28.18,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC6654,LTG,S0/a,10.449,2MASS_XSC_K,11.1,25.0,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,172.2,,,,0.45,ALG,excl_compact_lt1pc|spec=ALG
+NGC6684,ETG,S0,10.118,H21_K,10.132,8.71,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=0|Ref=8,70"
+NGC6689,LTG,S,9.356,G14_B_McG14,9.356,13.93,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,"F606W_1_NoNSC,F450W_3,F814W_3"
+NGC672,LTG,S,9.462,S4G_3.6um,9.8,8.0,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,64.3,,,,,H II,non_nuc|spec=H II
+NGC6744,LTG,S,10.642,H21_K,11.07,9.51,sersic,S1_pure,CBS,CBS|Georgiev14|Hoyer21_LV,1,1,0,,,,,,,Q2|Dust in UVIS affecting NSC fits
+NGC6776,ETG,E,11.253,2MASS_XSC_K,11.495,77.6,unknown,U_dust,Lauer05,Lauer05,0,1,0,209.0,,,,,,nuc=False|spec=E|inT4=False|dust=None
+NGC6849,ETG,S0,11.121,2MASS_XSC_K,11.308,80.5,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,209.0,8.04,8.35,69.0,2.98,,m_pt=None
+NGC6876,ETG,E,11.479,2MASS_XSC_K,11.981,54.3,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,229.0,8.55,9.17,,,,m_pt=None
+NGC6946,LTG,S,10.71,H21_K,9.3,7.73,sersic,S1_pure,LeMMINGs,LeMMINGs|Hoyer21_LV,1,1,0,55.8,,,,0.13,H II,NSC|spec=H II|LX=39.2|Re=21.8
+NGC6951,LTG,S,10.722,2MASS_XSC_K,10.8,18.2,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,127.8,6.99,,,1.25,L,HYB|spec=L|LX=None|Re=13.3
+NGC7090,LTG,S,9.69,S4G_3.6um,9.69,8.4,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC7162,LTG,S,10.163,S4G_3.6um,10.163,34.44,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC7177,LTG,S,10.454,ATLAS3D_K,10.44,20.5,sersic,U_dust,CBS,CBS,1,1,0,,,,,,,"Q0|Very dusty, bad fit NSC"
+NGC7188,LTG,S,9.36,G14_B_McG14,9.36,25.23,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC7213,ETG,E,10.994,S4G_3.6um,10.979,22.0,core,U_agn,Lauer05,Lauer05,0,1,0,185.0,,,,,,nuc=True|spec=S1|inT4=True|dust=4.0
+NGC7217,LTG,S,10.826,ATLAS3D_K,10.7,16.9,sersic,S1_hyb,LeMMINGs,LeMMINGs,1,1,0,141.4,,,,1.32,L,HYB|spec=L|LX=None|Re=33.2
+NGC7331,LTG,S,10.906,ATLAS3D_K,10.9,12.8,sersic,S1_hyb,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,137.2,7.78,,,0.69,L,HYB|spec=L|LX=39.8|Re=9.18
+NGC741,ETG,E,11.49,2MASS_XSC_K,11.979,72.3,core,S1_hyb,Dullo14,Dullo14|Lauer05,0,1,0,291.0,9.12,9.66,267.0,18.6,,m_pt=22.1
+NGC7418,LTG,S,10.342,S4G_3.6um,10.342,19.85,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_Extended_complex
+NGC7418A,LTG,S,9.198,S4G_3.6um,9.198,25.4,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F814W_1_Extended_complex,F606W_1,F450W_1"
+NGC7421,LTG,S,10.008,G14_B_McG14,10.008,24.55,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC7424,LTG,S,9.983,S4G_3.6um,9.983,11.5,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC7457,ETG,S0,10.042,ATLAS3D_K,10.1,12.9,sersic,S1_pure,LeMMINGs,LeMMINGs|Lauer05|Balcells07,1,1,0,69.4,6.71,,,0.4,ALG,NSC|spec=ALG|LX=38.3|Re=1.75
+NGC7462,LTG,S,9.444,S4G_3.6um,9.444,12.25,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC7513,LTG,S,10.181,S4G_3.6um,10.14,19.85,sersic,S1_pure,CBS,CBS,1,1,0,,,,,,,Q4|
+NGC7537,LTG,S,10.211,S4G_3.6um,10.334,37.37,sersic,S1_pure,Balcells07,Balcells07,0,1,0,42.0,,,,,,fit=pse
+NGC7619,ETG,E,11.301,2MASS_XSC_K,11.72,51.5,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,323.0,9.37,9.66,,,,m_pt=None
+NGC7626,ETG,E,11.374,2MASS_XSC_K,11.371,56.0,intermediate,U_dust,Lauer05,Lauer05,0,1,0,269.0,,,,,,nuc=False|spec=L2::|inT4=False|dust=None
+NGC7640,LTG,S,9.462,H21_K,7.9,8.43,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14|Hoyer21_LV,1,1,0,48.1,,,,,H II,non_nuc|spec=H II
+NGC7689,LTG,S,10.25,S4G_3.6um,10.25,25.22,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC7713,LTG,S,9.523,S4G_3.6um,9.523,10.27,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+NGC7727,ETG,E,10.799,S4G_3.6um,10.907,23.3,intermediate,S0,Lauer05,Lauer05,0,1,0,200.0,,,,,,nuc=False|spec=E|inT4=True|dust=6.2
+NGC7741,LTG,S,9.77,S4G_3.6um,8.1,14.26,sersic,S0,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,29.4,,,,0.31,H II,non_nuc|spec=H II
+NGC777,ETG,E,11.419,2MASS_XSC_K,11.8,68.8,core,S0,LeMMINGs,LeMMINGs,1,1,0,324.1,,,,8.92,L/RL,non_nuc|spec=L/RL
+NGC7785,ETG,E,11.058,2MASS_XSC_K,11.427,47.2,core,S0,Dullo14,Dullo14|Lauer05,0,1,0,255.0,8.8,7.37,,,,m_pt=None
+NGC7793,LTG,S,9.65,S4G_3.6um,9.65,4.17,sersic,U_dust,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,"F606W_1_Extended_complex,F814W_1,F450W_3,F814W_3"
+NGC784,LTG,S,8.464,S4G_3.6um,8.7,4.62,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,35.5,,,,,H II,non_nuc|spec=H II
+NGC821,ETG,E,10.686,ATLAS3D_K,10.931,23.4,intermediate,S0,Lauer05,Lauer05,0,1,0,209.0,,,,,,nuc=False|spec=a|inT4=True|dust=0.0
+NGC841,LTG,S,10.925,2MASS_XSC_K,10.6,62.2,sersic,U_unc,LeMMINGs,LeMMINGs,1,1,0,159.2,,,,3.34,L,excl_extended_gt80pc|spec=L
+NGC855,ETG,E,9.134,S4G_3.6um,9.108,9.73,unknown,S1_pure,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=1|Ref=49,70"
+NGC864,LTG,S,10.153,S4G_3.6um,10.153,18.77,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+NGC890,ETG,S0,11.257,2MASS_XSC_K,11.6,54.0,sersic,S0,LeMMINGs,LeMMINGs,1,1,0,210.9,,,,5.56,ALG,non_nuc|spec=ALG
+NGC959,LTG,S,8.71,2MASS_XSC_K,8.7,5.4,sersic,S1_pure,LeMMINGs,LeMMINGs|Georgiev14,1,1,0,43.6,,,,0.38,H II,NSC|spec=H II|LX=38.0|Re=4.0
+PGC39764,ETG,E,10.606,H21_K,10.626,16.07,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,"Nuc=0|Ref=1,62,"
+PGC56821,ETG,E,9.387,2MASS_XSC_K,9.5,27.0,unknown,S0,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=n
+U7399A,ETG,E,9.112,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,2.001,,Ia
+UGC10143,ETG,E,11.639,MV_ETG_Chab,12.13,153.4,core,U_agn,Dullo19,Dullo19,0,0,1,276,10.42,10.74,1280.0,31.8,,D19|U_agn
+UGC12082,LTG,S,8.891,G14_B_McG14,8.891,13.93,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_NoNSC
+UGC12732,LTG,S,8.672,S4G_3.6um,8.672,12.4,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC2773,LTG,Irr,8.922,H21_K,8.968,7.52,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=
+UGC3574,LTG,S,9.088,G14_B_McG14,9.088,19.68,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC3826,LTG,S,9.108,G14_B_McG14,9.108,27.16,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC4499,LTG,S,8.727,S4G_3.6um,8.727,12.8,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC4904,LTG,S,8.844,G14_B_McG14,8.844,22.91,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC4988,LTG,Irr,8.619,G14_B_McG14,8.619,21.18,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC5015,LTG,S,8.579,G14_B_McG14,8.579,22.18,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC5189,LTG,S,9.572,G14_B_McG14,9.572,42.27,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC5288,LTG,S,8.574,H21_K,8.281,11.53,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=10
+UGC579,ETG,E,11.979,MV_ETG_Chab,12.49,185.7,core,S0,Dullo19,Dullo19,0,0,1,287,10.08,10.17,670.0,96.1,,D19|no_pt
+UGC5981,LTG,S,10.047,G14_B_McG14,10.047,39.45,sersic,U_dust,Georgiev14,Georgiev14,0,1,0,,,,,,,"F555W_1_Extended_complex,F814W_1"
+UGC6192,LTG,S,8.747,G14_B_McG14,8.747,28.84,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC6931,LTG,Irr,8.756,G14_B_McG14,8.756,17.62,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC6983,LTG,S,9.378,S4G_3.6um,9.378,20.2,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC7321,LTG,S,9.157,S4G_3.6um,9.14,14.98,unknown,S0,Hoyer21_LV,Hoyer21_LV,1,1,0,,,,,,,Nuc=0|Ref=60
+UGC7436,ETG,S0,8.794,H21_K,9.089,15.56,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.371,,Ia
+UGC7580,ETG,E,8.761,H21_K,8.603,15.82,sersic,S0,ACSVCS,ACSVCS,1,1,0,,,,,0.795,,II
+UGC7767,ETG,E,9.893,2MASS_XSC_K,10.0,27.5,unknown,S0,Baldassare14,Baldassare14,0,1,0,,,,,,,B14=n
+UGC7854,ETG,S0,8.613,H21_K,8.779,15.69,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.806,,Ia
+UGC7943,LTG,S,9.255,S4G_3.6um,9.255,20.0,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC8041,LTG,S,9.399,S4G_3.6um,9.399,16.3,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC8085,LTG,S,9.519,S4G_3.6um,9.519,29.27,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC8516,LTG,S,9.45,S4G_3.6um,9.45,23.25,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGC9215,LTG,S,9.776,S4G_3.6um,9.776,28.2,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGCA086,LTG,Irr,8.742,H21_K,8.742,2.98,sersic,S1_pure,Georgiev14,Georgiev14|Hoyer21_LV,1,1,0,,,,,,,G14_nuc
+UGCA196,LTG,S,9.38,G14_B_McG14,9.38,19.41,sersic,S1_pure,Georgiev14,Georgiev14,0,1,0,,,,,,,G14_nuc
+UGCA383,LTG,S,9.804,G14_B_McG14,9.804,33.57,sersic,S0,Georgiev14,Georgiev14,0,1,0,,,,,,,F814W_1_NoNSC
+VCC1185,ETG,E,8.656,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.48,,Ia
+VCC1199,ETG,E,8.588,2MASS_XSC_K,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.273,,Ia
+VCC1512,ETG,E,8.636,ACSVCS_BT,,16.5,unknown,S0,ACSVCS,ACSVCS,1,1,0,,,,,,,II
+VCC1539,ETG,E,8.656,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,2.104,,Ia
+VCC1627,ETG,E,8.86,2MASS_XSC_K,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.298,,Ia
+VCC1661,ETG,E,8.54,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,4.645,,Ia
+VCC1833,ETG,E,9.112,ACSVCS_BT,,16.5,sersic,S0,ACSVCS,ACSVCS,1,1,0,,,,,0.59,,II
+VCC1886,ETG,E,8.147,H21_K,8.573,15.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.009,,Ia
+VCC1948,ETG,E,8.888,ACSVCS_BT,,16.5,sersic,U_unc,ACSVCS,ACSVCS,1,1,0,,,,,0.875,,Ie
+VCC1993,ETG,E,8.808,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,0.686,,Ib
+VCC200,ETG,E,9.052,ACSVCS_BT,,16.5,sersic,S1_pure,ACSVCS,ACSVCS,1,1,0,,,,,1.024,,Ia
+VCC571,ETG,S0,8.897,H21_K,9.177,23.52,sersic,U_dust,ACSVCS,ACSVCS,1,1,0,,,,,1.061,,0

@@ -1,0 +1,62 @@
+==============================================================================
+SECTION 1: 1-LOOP & 2-LOOP VACUUM POLARIZATION VALIDATION
+==============================================================================
+  P2_irr(-K^2) Euclidean vs dispersion max diff : 6.22e-15  [PASS]
+  P1(q^2) complex vs dispersion max diff        : 1.49e-16  [PASS]
+  1-loop Uehling moment (-Pi_1'(0) = 1/15)      : 0.066666666666667  (err 0.00e+00) [PASS]
+  2-loop Kallen-Sabry moment (-Pi_2'(0)=41/162) : 0.253086419753084  (err 2.00e-15) [PASS]
+  Threshold Pi_R^(1)(4m^2) = 8/9                : 0.888881034940263  (err 7.85e-06) [PASS]
+  Jost-Luttinger UV check at K^2=1e8            : diff = 5.53e-07  [PASS]
+  Section 1 elapsed: 0.01 s
+
+==============================================================================
+SECTION 2: RESULT 1 — PARAPOSITRONIUM 2-LOOP VP & IMPROVED B_p(VP_1)
+==============================================================================
+  xi-gauge invariance (c=-1, 0, +2) max diff    : 8.88e-15  [PASS]
+  Q_closed(lam) vs Q_4D(lam) max diff           : 8.44e-15  [PASS]
+  Harris-Brown limit Q_p(1e-4)-2pi/lam          : -2.53272963 (exact -2.53259890) [PASS]
+  Large-lam limit 10000^2 * Q_p(10000)          : +8.26813351 (exact +8.26813553) [PASS]
+  B_p(VP1)     : M1=+0.447344026547146 | M2=+0.447344026541427 | diff=+5.72e-12 [PASS]
+  D_p(VP2_irr) : M1=+1.580009342220951 | M2=+1.580009342231125 | diff=-1.02e-11 [PASS]
+  D_p(VP1x1)   : M1=+0.043799015733756 | M2=+0.043799015733752 | diff=+3.56e-15 [PASS]
+  D_p(VP2_tot) : M1=+1.623808357954707 | M2=+1.623808357964877 | diff=-1.02e-11 [PASS]
+  Section 2 elapsed: 3.25 s
+
+==============================================================================
+SECTION 3: RESULT 2 — D_p(LbL x VP_1) & COMPLETE O(N_f^2) D_p^(Nf^2)
+==============================================================================
+  4-photon box Ward identity |k1.(Pi_P+Pi_X)|   : 2.06e-10  [PASS]
+  Adkins 1407.8232 Table 1 double-cut I_P1      : +2.0542124 (pub +2.054212(3)) [PASS]
+  Adkins 1407.8232 Table 1 double-cut I_X1      : -0.4256299 (pub -0.425630(1)) [PASS]
+  Method 1 (Polar Direct-P1, dt=10.6s):
+    Planar=+2.015256 (eucl=+1.54823, res=+0.46703) | Crossed=-0.514602 | TOTAL=+1.500655 [PASS]
+  Method 2 (Cyl-Split KL-Disp, dt=8.9s):
+    Planar=+2.014529 | Crossed=-0.513458 | TOTAL=+1.501072 (rel diff 2.78e-04) [PASS]
+  Complete O(N_f^2) D_p^(Nf^2) = D_p(VP1x1)+D_p(LbLxVP1) = +1.544454 (prod +1.5450(10)) [PASS]
+  Section 3 elapsed: 19.94 s
+
+==============================================================================
+SECTION 4: RESULT 3 — COMPLETE O(N_f^3) ORTHOPOSITRONIUM D_o^(Nf^3)
+==============================================================================
+  Clustered Dalitz Ore-Powell diff              : -6.71e-09  [PASS]
+  o-Ps 4-photon box Ward identity max |M1|      : 9.87e-07  [PASS]
+  Method 1 (4D-Eucl, n_x=6, dt=7.3s):
+    A_o(ann)=-0.81406235 (pub -0.8140573(3)) | B_o(ann^2)=+0.17021169 | D_o^(Nf^3)=-0.94580832 [PASS]
+  Method 2 (3D-FP,   n_x=6, dt=6.1s):
+    A_o(ann)=-0.81382522 | B_o(ann^2)=+0.17015905 | D_o^(Nf^3)=-0.94552738 (diff 2.81e-04) [PASS]
+  Section 4 elapsed: 13.66 s
+
+==============================================================================
+SECTION 5: RESULT 4 — ORTHOPOSITRONIUM NON-ANNIHILATION 2-LOOP VP
+==============================================================================
+  Shell-by-shell xi-gauge (c=-1,0,+2) max diff  : 2.96e-15  [PASS]
+  Covariant vs 3D-transverse pol-sum diff       : tree=1.42e-14, 1-loop=3.33e-16 [PASS]
+  Clustered n_x=4 (c=0, dt=5.6s):
+    B_o(VP1,na)=+0.24137995 | D_o(VP2_irr,na)=+0.87120716 | D_o(VP1x1,na)=+0.01673370 | VP2_tot=+0.88794086
+  Clustered n_x=6 (c=0, dt=15.4s):
+    B_o(VP1,na)=+0.24135629 (pub +0.241354(4)) | D_o(VP2_irr,na)=+0.87112396 | D_o(VP1x1,na)=+0.01673124 | VP2_tot=+0.88785519 [PASS]
+  Section 5 elapsed: 21.62 s
+
+==============================================================================
+ALL PC-7019 VERIFICATION CHECKS PASSED in 58.49 s.
+==============================================================================

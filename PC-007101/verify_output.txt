@@ -1,0 +1,147 @@
+===========================================================================
+PC-7101 VERIFICATION: MILKY WAY HALO DM COLUMN & ANGULAR VARIATION
+===========================================================================
+
+[MODULE 1] Mathematical Engine & Catalog Integrity
+  DM0_PLANCK18 = 978.29 pc cm^-3 | Macquart max norm/mean err = 1.1e-16/4.4e-12
+  FFT vs dense-convolution max |dlnP| = 0.0011 | Liu+2026 SH check = (62.37, 8.72)
+  Catalogs: localized=158, CHIME Cat2 |b|>=15=2884, pulsars=650
+  [PASS #01] Macquart P_Delta exact normalization & unit mean (<1e-7)
+  [PASS #02] FFT convolution matches dense truth (<0.01, got 0.0011)
+  [PASS #03] Spherical harmonics reproduce Liu+2026 Eq.5 & Table 1
+  [PASS #04] Catalog row counts & analytic Ocker+2020 integrity verified
+
+[MODULE 2] Galactic High-Latitude Pulsar Disk Calibration & Pure ISM Y_{2,0} Projection
+  Galactic |b|>=30 pulsars (N=312) vs NE2025: frac(DM>ISM)=0.038, p95= -0.8, max= +9.7
+  Galactic |b|>=30 pulsars (N=312) vs NE2001: frac(DM>ISM)=0.048, p95= -0.3, max=+49.2
+  Galactic |b|>=30 pulsars (N=312) vs YMW16 : frac(DM>ISM)=0.215, p95= +5.9, max=+54.4
+  Galactic |b|>=30 pulsars (N=312) vs Ocker : frac(DM>ISM)=0.090, p95= +2.2, max=+50.0
+  Pure ISM shift on Sec130 (N=130): NE2025->YMW16 shifts a20 by +31.76, NE2025->NE2001 by +7.15 pc cm^-3
+  [PASS #05] NE2025 dominates high-|b| Galactic pulsar disk calibration (3.8% vs 21.5% YMW16 overshoot)
+  [PASS #06] YMW16 thick-disk error projects onto positive a20 (+31.8 pc cm^-3)
+
+[MODULE 3] CHIME/FRB Catalog 2 Directional Lower Envelopes & Declination-Matched Anisotropy
+  Tier 2 Strict Clean (|b|>=15 N=1651, |b|>=30 N=1029): min/2nd/5th/p1/p5 (NE2025) = 51.3/70.5/81.7/115.6/166.5
+    NE2001 min/2nd/p1=46.8/67.7/109.0 | YMW16 min/2nd/p1=55.3/73.0/113.6
+  Tier 3 All Fitburst (|b|>=15 N=2601, |b|>=30 N=1595): min/2nd/3rd/p1 (NE2025) = 51.3/62.9/65.5/108.0
+  CHIME Cat 2 Tier 2 pure NE2025->YMW16 a20 shift = +20.11 pc cm^-3
+  N vs S [Dec-matched]          : N=(585/277) | d_p05= -7.6+/-13.8 (p=0.642) | d_p10= -4.2 | d_med= +35.3
+  Inner vs Outer [Dec+|b|]      : N=(335/616) | d_p05=+11.5+/-20.5 (p=0.618) | d_p10=+17.3 | d_med= -11.2
+  eROSITA vs Ctrl [Dec+|b|]     : N=( 74/238) | d_p05=+24.4+/-61.9 (p=0.607) | d_p10=+31.8 | d_med= -64.7
+  M31 <23deg vs Ctrl [Dec+|b|]  : N=( 88/157) | d_p05=+20.1+/-36.8 (p=0.555) | d_p10= +7.0 | d_med= -58.9
+  Liu+26 Peak vs Rest [Dec]     : N=(465/560) | d_p05=-35.2+/-34.8 (p=0.159) | d_p10=-29.6 | d_med= +22.1
+  Liu+26 Peak vs Rest [Dec+|b|] : N=(360/244) | d_p05= -7.6+/-31.2 (p=0.887) | d_p10=-12.1 | d_med= +69.7
+  Dec-matched CHIME Cat 2 median shift (|b|>=50 minus 15<=|b|<30): +56.6 pc cm^-3
+  [PASS #07] CHIME Cat 2 Tier 2 strict-clean counts & min(DM_exc25,|b|>=30)=51.3 pc cm^-3
+  [PASS #08] Dec-matched CHIME Cat 2 shows null N-S / GC-AC anisotropy and negative shift in Liu+2026 peak
+  [PASS #09] CHIME Cat 2 low-|b| T_sky/scattering reach shifts median DM by +56.6 pc cm^-3
+
+[MODULE 4] ATNF & Freire Halo Pulsar Inner-Halo Constraints
+  M53 (18.5 kpc, N=5): min DM=24.00, exc25=-0.4
+  LMC (50 kpc, N=42): #2 J0537-6957_P exc25=+9.6, #3 J0449-7031 exc25=+18.5
+  SMC (60 kpc, N=14): #1 J0045-7042 exc25=+41.1
+  [PASS #10] M53 (-0.4), LMC #3 (+18.5), and SMC #1 (+41.1) inner-halo bounds verified
+
+[MODULES 5-7] Running 34 MCMC+IS models + 5 Radial-CGM models across 10 workers...
+  Completed all 39 Bayesian runs in 37.4s (max split-Rhat = 1.085).
+
+--- MODULE 5A: PRIMARY CLEAN Sec130 (NE2025, UNIVERSAL HOST) ---
+  S1_univ_M0               | <DM>=20.7 (+11.2/-11.6) [95%: 2.1..39.8] | lnZ= -838.12 (lnB= +0.00+/-0.03) [Rhat=1.009]
+    exp(mu)=157.4 (+20.4/-24.7) [95%: 115.1..199.8], sig_h=0.93, F=0.13
+  S1_univ_M0_scat          | <DM>=64.6 (+33.5/-32.5) [95%: 8.7..119.3] | lnZ= -837.22 (lnB= +0.90+/-0.06) [Rhat=1.063]
+    sigma_halo: med=43.7, 68%<55.2, 95%<58.7
+  S1_univ_M1               | <DM>=14.4 (+11.1/-8.3) [95%: 1.6..41.7] | lnZ= -838.58 (lnB= -0.46+/-0.07) [Rhat=1.020]
+    |D|=9.9 (95%<27.2) | Dx=+0.8+/-6.8, Dz=+3.1+/-6.2
+  S1_univ_M2               | <DM>=18.7 (+13.6/-11.4) [95%: 1.6..43.4] | lnZ= -841.92 (lnB= -3.80+/-0.07) [Rhat=1.024]
+    a20=+29.0+/-23.4 | 95% ULs: rms_l1<27.0, rms_l2<35.5, rms_tot<41.0
+  S1_univ_M6_ENGAWA        | <DM>=5.3 (+6.2/-4.0) [95%: 0.2..17.6]   | lnZ= -840.16 (lnB= -2.04+/-0.04) [Rhat=1.028]
+
+--- MODULE 5B: PRIMARY CLEAN Sec130 (NE2025, HIERARCHICAL PER-SURVEY HOST) ---
+  S2_surv_M0               | <DM>=14.6 (+11.4/-9.7) [95%: 1.0..36.8] | lnZ= -821.56 (lnB= +0.00+/-0.05) [Rhat=1.042]
+    tau_mu=0.86+/-0.34, sig_h=0.62, F=0.16 | surv=[ASKAP:189, CHIME:94, DSA-110:253, MeerKAT:485, Other:478]
+  S2_surv_M0_scat          | <DM>=33.0 (+34.5/-19.6) [95%: 3.3..91.0] | lnZ= -821.75 (lnB= -0.18+/-0.10) [Rhat=1.045]
+    sigma_halo: med=24.7, 68%<43.4, 95%<54.2
+  S2_surv_M1               | <DM>=13.7 (+10.7/-9.2) [95%: 1.4..36.6] | lnZ= -822.01 (lnB= -0.44+/-0.13) [Rhat=1.058]
+    |D|=9.3 (95%<22.7) | Dx=-0.0+/-6.1, Dz=+3.4+/-6.2
+  S2_surv_M1_unc           | <DM>=12.5 (+12.3/-8.6) [95%: 0.6..37.8] | lnZ= -823.58 (lnB= -2.01+/-0.08) [Rhat=1.043]
+    |D|=22.6 (95%<37.0) | Dx=+0.6+/-10.5, Dz=+14.5+/-9.8 dir=(277,+65)
+  S2_surv_M3_pos           | <DM>=19.0 (+7.8/-9.5) [95%: 2.9..35.9]  | lnZ= -820.52 (lnB= +1.04+/-0.08) [Rhat=1.038]
+    a20=+31.8+/-19.1 [95%: -3.1..+65.2], Pole-Eq=+30.1+/-18.1
+  S2_surv_M2               | <DM>=11.8 (+11.4/-8.4) [95%: 0.5..35.3] | lnZ= -825.13 (lnB= -3.56+/-0.10) [Rhat=1.054]
+    a20=+26.3+/-21.2 | 95% ULs: rms_l1<26.7, rms_l2<28.9, rms_tot<37.4
+  S2_surv_M4_beta15        | <DM>=15.5 (+13.1/-10.6) [95%: 0.7..40.1] | lnZ= -821.55 (lnB= +0.01+/-0.12) [Rhat=1.082]
+  S2_surv_M5_YT20          | <DM>=9.7 (+11.5/-6.7) [95%: 0.6..35.0]  | lnZ= -822.14 (lnB= -0.57+/-0.08) [Rhat=1.057]
+  S2_surv_M6_ENGAWA        | <DM>=5.1 (+6.3/-3.7) [95%: 0.2..19.6]   | lnZ= -822.86 (lnB= -1.29+/-0.10) [Rhat=1.034]
+  S2_surv_M7_eR            | <DM>=17.0 (+11.9/-9.9) [95%: 1.1..40.2] | lnZ= -822.27 (lnB= -0.71+/-0.09) [Rhat=1.011]
+    Delta=-6.3+/-18.3 [95%: -48.0..+23.2]
+  S2_surv_M8_M31           | <DM>=15.9 (+13.3/-10.6) [95%: 1.2..40.3] | lnZ= -822.05 (lnB= -0.48+/-0.09) [Rhat=1.034]
+    Delta=+9.2+/-17.7 [95%: -25.5..+37.8]
+  >>> BAYES FACTOR (Per-Survey vs Universal Host, M0): lnB = +16.56 <<<
+
+--- MODULE 6A: SYSTEMATIC BUDGET & LEI+2026 HYGIENE AUDIT ---
+  S3_ne2001_surv_M0        | <DM>=14.2 (+11.5/-10.4) [95%: 0.5..37.2] | lnZ= -822.50 (lnB=+15.62+/-0.08) [Rhat=1.059]
+    tau_mu=0.97+/-0.39, sig_h=0.66, F=0.16 | surv=[ASKAP:188, CHIME:86, DSA-110:247, MeerKAT:476, Other:465]
+  S3_ymw16_univ_M0         | <DM>=14.9 (+10.9/-9.1) [95%: 1.1..35.7] | lnZ= -841.92 (lnB= -3.81+/-0.04) [Rhat=1.011]
+    exp(mu)=161.5 (+18.3/-23.2) [95%: 118.9..199.5], sig_h=0.91, F=0.12
+  S3_ymw16_univ_M3         | <DM>=24.2 (+6.5/-6.8) [95%: 10.9..37.2] | lnZ= -838.47 (lnB= -0.35+/-0.05) [Rhat=1.037]
+    a20=+55.5+/-16.8 [95%: +16.0..+80.8], Pole-Eq=+52.6+/-15.9
+  S3_ymw16_surv_M0         | <DM>=11.5 (+9.2/-7.8) [95%: 0.8..31.8]  | lnZ= -825.25 (lnB=+12.87+/-0.06) [Rhat=1.064]
+    tau_mu=0.86+/-0.34, sig_h=0.63, F=0.15 | surv=[ASKAP:199, CHIME:89, DSA-110:253, MeerKAT:479, Other:468]
+  S3_nom31_surv_M0         | <DM>=14.6 (+11.4/-9.6) [95%: 1.1..36.5] | lnZ= -769.45 (lnB=+68.67+/-0.06) [Rhat=1.052]
+    tau_mu=0.94+/-0.33, sig_h=0.63, F=0.16 | surv=[ASKAP:193, CHIME:92, DSA-110:247, MeerKAT:469, Other:486]
+  S3_b20_surv_M0           | <DM>=12.3 (+12.3/-8.0) [95%: 0.9..39.6] | lnZ= -705.82 (lnB=+132.30+/-0.09) [Rhat=1.016]
+    tau_mu=0.88+/-0.34, sig_h=0.61, F=0.18 | surv=[ASKAP:193, CHIME:95, DSA-110:264, MeerKAT:548, Other:506]
+  S3_fd80_surv_M0          | <DM>=15.3 (+12.3/-9.2) [95%: 1.6..37.8] | lnZ= -823.46 (lnB=+14.66+/-0.06) [Rhat=1.060]
+    tau_mu=0.85+/-0.38, sig_h=0.64, F=0.15 | surv=[ASKAP:195, CHIME:94, DSA-110:257, MeerKAT:497, Other:492]
+  S3_fd88_surv_M0          | <DM>=16.1 (+11.1/-10.3) [95%: 1.3..37.0] | lnZ= -820.08 (lnB=+18.04+/-0.07) [Rhat=1.037]
+    tau_mu=0.87+/-0.36, sig_h=0.64, F=0.18 | surv=[ASKAP:178, CHIME:88, DSA-110:240, MeerKAT:448, Other:429]
+  S3_bapF_surv_M0          | <DM>=15.6 (+10.9/-9.7) [95%: 0.9..37.1] | lnZ= -821.24 (lnB=+16.88+/-0.07) [Rhat=1.036]
+    tau_mu=0.93+/-0.40, sig_h=0.61, F=0.19 | surv=[ASKAP:194, CHIME:89, DSA-110:264, MeerKAT:476, Other:525]
+  S3_all137_univ_M0        | <DM>=27.0 (+10.8/-11.8) [95%: 4.4..46.3] | lnZ= -898.72 (lnB=-60.60+/-0.04) [Rhat=1.005]
+    exp(mu)=155.7 (+23.5/-25.3) [95%: 108.3..205.7], sig_h=1.03, F=0.12
+  S3_lei155_M0             | <DM>=24.8 (+9.7/-13.3) [95%: 2.1..41.2] | lnZ=-1011.63 (lnB=-173.51+/-0.04) [Rhat=1.026]
+    exp(mu)=160.4 (+22.8/-22.4) [95%: 119.7..208.2], sig_h=1.00, F=0.13
+  S3_lei148_M0             | <DM>=18.3 (+11.7/-10.1) [95%: 2.1..38.8] | lnZ= -950.65 (lnB=-112.53+/-0.04) [Rhat=1.005]
+    exp(mu)=159.4 (+17.6/-26.8) [95%: 115.3..192.7], sig_h=0.89, F=0.13
+
+--- MODULE 6B: LIU+2026 ABLATION (N=62, NE2001): FIXED ZHANG+2020 Table 2 ---
+  S4_liu62_fixZ20_M0       | <DM>=101.2 (+11.0/-13.8) [95%: 76.9..126.1] | lnZ= -400.03 (lnB= +0.00+/-0.02) [Rhat=1.010]
+  S4_liu62_fixZ20_M1_unc   | <DM>=107.3 (+12.3/-14.1) [95%: 82.8..131.2] | lnZ= -396.79 (lnB= +3.24+/-0.03) [Rhat=1.018]
+    |D|=42.9 (95%<65.6) | Dx=-20.3+/-21.3, Dz=+24.6+/-15.1 dir=(152,+45)
+
+--- MODULE 6B: LIU+2026 ABLATION (N=62, NE2001): FREE UNIVERSAL HOST ---
+  S4_liu62_free_M0         | <DM>=23.1 (+19.3/-16.6) [95%: 1.2..60.5] | lnZ= -397.61 (lnB= +0.00+/-0.04) [Rhat=1.028]
+    exp(mu)=215.9 (+26.8/-31.9) [95%: 160.6..268.8], sig_h=0.56, F=0.25
+  S4_liu62_free_M1_unc     | <DM>=32.6 (+35.1/-22.2) [95%: 1.2..90.5] | lnZ= -395.42 (lnB= +2.20+/-0.07) [Rhat=1.071]
+    |D|=45.9 (95%<67.9) | Dx=-22.2+/-22.5, Dz=+23.3+/-17.0 dir=(153,+43)
+
+--- MODULE 6B: LIU+2026 ABLATION (N=62, NE2001): PER-SURVEY HOST ---
+  S4_liu62_surv_M0         | <DM>=22.3 (+19.6/-15.7) [95%: 0.5..58.2] | lnZ= -398.33 (lnB= +0.00+/-0.09) [Rhat=1.042]
+    tau_mu=0.47+/-0.43, sig_h=0.54, F=0.29 | surv=[ASKAP:193, DSA-110:247, Other:282]
+  S4_liu62_surv_M1_unc     | <DM>=46.4 (+28.8/-28.3) [95%: 3.0..96.1] | lnZ= -396.97 (lnB= +1.36+/-0.17) [Rhat=1.079]
+    |D|=46.1 (95%<74.0) | Dx=-22.5+/-22.0, Dz=+25.4+/-17.2 dir=(157,+44)
+
+--- MODULE 7: JOINT MULTI-TRACER RADIAL CGM BETA-PROFILE (130 FRBs + M53 + LMC) ---
+  FRB_only_R200_univ          : <DM>=24.8 (+12.4/-14.1) [95%: 3.2..45.7] | r_c= 8.8kpc | M_CGM=2.6 [95%: 0.3..11.2] x10^10 Msun | GC/AC=1.854
+  FRB+M53ub5+LMC_z2_R200_srv  : <DM>=8.6 (+11.5/-5.8) [95%: 0.3..31.9] | r_c=21.9kpc | M_CGM=1.1 [95%: 0.1..8.6] x10^10 Msun | GC/AC=1.379
+  FRB+M53g+LMC_R180_univ      : <DM>=10.2 (+12.1/-6.9) [95%: 0.4..37.5] | r_c=28.9kpc | M_CGM=1.3 [95%: 0.0..9.0] x10^10 Msun | GC/AC=1.304
+  FRB+M53g+LMC_R200_univ      : <DM>=10.7 (+10.9/-7.4) [95%: 0.4..35.7] | r_c=29.6kpc | M_CGM=1.6 [95%: 0.0..10.8] x10^10 Msun | GC/AC=1.290
+  FRB+M53g+LMC_R250_univ      : <DM>=9.5 (+9.9/-5.8) [95%: 0.9..29.3] | r_c=22.7kpc | M_CGM=1.7 [95%: 0.1..11.5] x10^10 Msun | GC/AC=1.351
+
+[ASSERTIONS ON BAYESIAN INFERENCE & MULTI-TRACER SYNTHESIS]
+  [PASS #11] Decisive Bayesian evidence for inter-survey host-DM selection heterogeneity (lnB=+16.56 > 14)
+  [PASS #12] Per-survey NE2025 sky-averaged <DM_halo> well constrained (14.6, 95%<36.8)
+  [PASS #13] Universal-host NE2025 <DM_halo> consistent (20.7, 95%<39.8)
+  [PASS #14] No global dipole detected (lnB=-0.44, physical 95% |D|<22.7)
+  [PASS #15] Full l<=2 quadrupole model strongly disfavored (lnB=-3.56, 95% rms<37.4)
+  [PASS #16] Intrinsic sightline scatter sigma_halo not required once survey selection modeled (lnB=-0.18, med=24.7 vs univ 43.7, 95%<54.2)
+  [PASS #17] Physical NE2025 per-survey a20 consistent with 0 (+31.8, 95% [-3.1, +65.2]), excluding steep negative disk-halo
+  [PASS #18] YMW16 induces spurious positive a20 (95% lower=+16.0) and fits worse than NE2025 (dlnZ=-3.81)
+  [PASS #19] ENGAWA steep polar-deficit template disfavored (lnB=-2.04) and forced below simulated 29-54 pc cm^-3
+  [PASS #20] Liu+2026 fixed Zhang+2020 inflates <DM_halo> (101.2 -> 23.1 when freed)
+  [PASS #21] Liu+2026 dipole Bayes factor collapses under free+per-survey host DM (lnB +3.24 -> +1.36)
+  [PASS #22] Removing 7 unconfirmed P(O|x)<0.75 KKO bursts lowers <DM_halo> consistently (Lei155 24.8->18.3; All137 27.0->20.7)
+  [PASS #23] Joint FRB+M53+LMC radial CGM fit tightens <DM_halo> (24.8->10.7) and bounds M_CGM (<10.8x10^10 Msun)
+  [PASS #24] MCMC split-Rhat convergence verified across all 39 models (max=1.085)
+
+ALL 24 VERIFICATION CHECKS PASSED in 48.7s.

@@ -1,0 +1,80 @@
+==============================================================================
+PILLAR 1: DSB+BSE REPRODUCTION OF arXiv:2606.04821 & EXACT PH DUALITY THEOREM
+==============================================================================
+  PH duality (mu=-1.44, d=+0.14 <-> +1.44, -0.14): |dDelta|=5.6e-17, |dn|=2.8e-17, |dmup|=0.0e+00, |dlam|=1.8e-15
+  PH duality (mu=+0.00, d=+0.10 <-> -0.00, -0.10): |dDelta|=5.6e-17, |dn|=1.1e-16, |dmup|=8.9e-16, |dlam|=3.3e-15
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=-0.05: Tc=0.3*T_BSE=0.01447 (lam=1.0001, Delta=0.3840)
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.00: Tc=0.3*T_BSE=0.01169 (lam=1.0001, Delta=0.4122)
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.04: Tc=0.3*T_BSE=0.00000 (lam=0.5237, Delta=0.4136)
+  2606.04821 Fig.1(a) (J=0.5, U=7) d=+0.20: Tc=0.3*T_BSE=0.01263 (lam=0.9991, Delta=0.3295)
+  Reproduced peaks: Tc^(e,max)=0.01447 (pub 0.01406), Tc^(h,max)=0.01263 (pub 0.01234), ratio=1.1457 (pub 1.139; rel diff 0.59%)
+  [PASS] Pillar 1 verified [10.9s]
+
+==============================================================================
+PILLAR 2: ANALYTICAL O(V^2) VBS SHIFT & CONTINUUM LOGARITHMIC BCS TAIL THEOREM
+==============================================================================
+  VBS shift Asymptotic perturbative (V=0.1, U=20, J=0.5): ana d=+0.000222 (nchi2=0.000245, nzeta2=0.000024) | DSB(d=d_ana): nchi=0.000245, nzeta=0.000024, mup=9.9780 (U/2=10.0)
+  VBS shift 2606.04821 Fig1b (V=0.5, U=20, J=0.3)       : ana d=+0.005821 (nchi2=0.006444, nzeta2=0.000623) | DSB(d=d_ana): nchi=0.006590, nzeta=0.000769, mup=9.6429 (U/2=10.0)
+  VBS shift 2606.04821 baseline (V=0.5, U=7, J=0.5)     : ana d=+0.025203 (nchi2=0.028501, nzeta2=0.003299) | DSB(d=d_ana): nchi=0.029667, nzeta=0.004464, mup=2.8715 (U/2=3.5)
+  VBS shift PH-symmetric NN (V=0.5, U=7, J=0.5, mu=0)   : ana d=+0.000000 (nchi2=0.021260, nzeta2=0.021260) | DSB(d=d_ana): nchi=0.022871, nzeta=0.022871, mup=3.5000 (U/2=3.5)
+  VBS shift 15 GPa DFT n_c0=0.60 (V=0.5, U=7, J=0.5)    : ana d=+0.023323 (nchi2=0.031986, nzeta2=0.008663) | DSB(d=d_ana): nchi=0.035076, nzeta=0.011753, mup=2.7657 (U/2=3.5)
+  VBS continuum-k T=0.0160: lam_BSE=0.41421, K(0,0)=1.10616, -ImSc(w0)/w0=0.16737
+  VBS continuum-k T=0.0080: lam_BSE=0.48739, K(0,0)=1.10490, -ImSc(w0)/w0=0.16861
+  VBS continuum-k T=0.0040: lam_BSE=0.55970, K(0,0)=1.10462, -ImSc(w0)/w0=0.16863
+  VBS continuum-k T=0.0020: lam_BSE=0.63479, K(0,0)=1.08943, -ImSc(w0)/w0=0.17289
+  Theorem 2 check: d(lam)/dln(1/T) = 0.10832 vs analytical K(0,0)*tilde_rho_4(0) = 0.10958
+  Extrapolated bare (U_c=0) BCS tail inside VBS: T_BSE ~ 6.87e-05t (0.3*T_BSE ~ 2.06e-05t)
+  [PASS] Pillar 2 verified [18.5s]
+
+==============================================================================
+PILLAR 3: DSB SENSITIVITY TO 15 GPa DFT DISPERSION, J_eff(delta_d), & J_c(U)
+==============================================================================
+  15 GPa DFT c-band (tp=-0.1572, tpp=0.1116, n_c0=0.60): mu=-1.1831, E_VHS(pi,0)=+0.1081t (vs NN +1.4400t)
+  15 GPa DFT (J=0.5, U=7): Tc(-0.05)=0.01510, Tc(+0.04, VBS)=0.01331 (GAP CLOSED!), Tc(+0.10)=0.01441, ratio=1.0476
+  Baseline + J_eff=0.5(1-|d|)^2: Tc(-0.03)=0.01379, Tc(+0.14)=0.01013, ratio=1.3620 (boosted from 1.145!)
+  Continuum-k J_c(U=7, T=0.003): NN lam(J=0.22)=1.1396 > 1 > lam(J=0.30)=0.9158 (Jc=0.264); 15GPa DFT lam(J=1.40)=1.1215 > 1 (Jc > 1.40, >5.3x larger!)
+  [PASS] Pillar 3 verified [31.2s]
+
+==============================================================================
+PILLAR 4: ED-CDMFT UNIT TESTS & EXACT MANY-BODY PH DUALITY
+==============================================================================
+  Non-interacting Nambu G_imp max err: 2.61e-13
+  Atomic dimer Model A (J=0.5, tp=0)    : gap_ED=0.50000000, exact=0.50000000, err=0.00e+00
+  Atomic dimer Model B (tp=0.9354, U=7) : gap_ED=0.46862697, exact=0.46862697, err=4.44e-16
+  Interacting Lanczos vs full Lehmann (Model A (J=0.5)): max err=8.87e-13
+  Interacting Lanczos vs full Lehmann (Model B (tp=0.9354)): max err=6.10e-13
+  Many-body ED-CDMFT PH duality (mu_c=0): mu_d=1.5 (d=+0.0932, |phi_d|=0.05002) <-> mu_d=5.5 (d=-0.0932, |phi_d|=0.05002); mu_d=3.5 (d=-0.0000, |phi_d|=0.03317, VBS closed!)
+  [PASS] Pillar 4 verified [40.8s]
+
+==============================================================================
+PILLAR 5: NON-PERTURBATIVE ED-CDMFT ACROSS MODELS A, B, AND C (+ DIAGNOSTICS)
+==============================================================================
+  --- 5A. Model A (t-V-J-U, U=7, J=0.5 vs J=0.25, V=0.5, mu_c=-1.44, n_b=3) ---
+    mu_d= 0.5 | d_d=+0.1379 | |phi_d|=0.02524 |phi_on|=0.00000 |phi_c|=0.02159 S1S2=-0.5245
+    mu_d= 2.5 | d_d=+0.0401 | |phi_d|=0.00001 |phi_on|=0.00000 |phi_c|=0.00003 S1S2=-0.6710
+    mu_d= 4.5 | d_d=+0.0024 | |phi_d|=0.02024 |phi_on|=0.00000 |phi_c|=0.04473 S1S2=-0.6527
+    mu_d= 5.0 | d_d=-0.0251 | |phi_d|=0.03971 |phi_on|=0.00000 |phi_c|=0.06458 S1S2=-0.5914
+    mu_d= 5.5 | d_d=-0.0711 | |phi_d|=0.05895 |phi_on|=0.00000 |phi_c|=0.06361 S1S2=-0.5116
+    Model A J=0.25 at VBS center (mu_d=2.4, d_d=+0.0456): |phi_d|=0.00490 > 0 (DOMES MERGED!)
+    Model A finite-T Lehmann (n_b=2): at T=0.015 mu_d=0.5 |phi_d|=0.02156 (nb=3: 0.02524); at T=0.065: h-peak |phi_d|=0.00159 (normal!) vs e-dome |phi_d|=0.02962 (still SC -> Tc^e > 0.065 > Tc^h!)
+
+  --- 5B. Model B (actual Eq. (1), coherent t_perp=0.9354, 4tp^2/U=0.5, J=0, n_b=3) --- [178.1s]
+    mu_d= 1.0 | d_d=+0.1182 | |phi_d|=0.00002 |phi_c|=0.00003 S1S2=-0.5117
+    mu_d= 2.5 | d_d=+0.0462 | |phi_d|=0.00001 |phi_c|=0.00002 S1S2=-0.6079
+    mu_d= 4.5 | d_d=-0.0369 | |phi_d|=0.00002 |phi_c|=0.00002 S1S2=-0.5189
+    mu_d= 5.0 | d_d=-0.0760 | |phi_d|=0.00003 |phi_c|=0.00001 S1S2=-0.4667
+
+  --- 5C. Model C (2508.04554, n_b=3): Full scan, reversed peak hierarchy & diagnostics --- [191.2s]
+    mu_d= 1.8 | d_d=+0.0880 (n_d=0.9120) | |phi_d|=0.02293 |phi_c|=0.03115 S1S2=-0.4258 | A_gam(M)=0.8831 A_del(G)=0.0322
+    mu_d= 2.2 | d_d=+0.0578 (n_d=0.9422) | |phi_d|=0.01652 |phi_c|=0.03251 S1S2=-0.4867 | A_gam(M)=0.6252 A_del(G)=0.0165
+    mu_d= 3.5 | d_d=+0.0021 (n_d=0.9979) | |phi_d|=0.00527 |phi_c|=0.00941 S1S2=-0.5046 | A_gam(M)=0.0684 A_del(G)=0.0339
+    mu_d= 4.0 | d_d=-0.0212 (n_d=1.0212) | |phi_d|=0.00488 |phi_c|=0.00686 S1S2=-0.4858 | A_gam(M)=0.0556 A_del(G)=0.0702
+    mu_d= 5.0 | d_d=-0.0908 (n_d=1.0908) | |phi_d|=0.01354 |phi_c|=0.00731 S1S2=-0.3999 | A_gam(M)=0.0579 A_del(G)=1.4842
+    mu_d= 5.5 | d_d=-0.1771 (n_d=1.1771) | |phi_d|=0.00001 |phi_c|=0.00000 S1S2=-0.2775 | A_gam(M)=0.2003 A_del(G)=0.1724
+    Model C peak ratios (e-dome / h-dome): |phi_d| ratio = 0.5904 < 1, |phi_c| ratio = 0.2249 < 1 (REVERSED vs 2606.04821!)
+    Model C-DFT15GPa (tp=1.311, J_H=0): hole (d=+0.0912) |phi_d|=0.00244, elec (d=-0.0628) |phi_d|=0.00000 (e-dome quenched!)
+  [PASS] Pillar 5 verified [206.9s]
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 206.9 s!
+==============================================================================
