@@ -28,23 +28,35 @@ PC-006053 OFFLINE VERIFICATION SUITE (CosmicFlows-4 Bulk Flow & Shell Dipoles)
     R=250: 1D_tot= 64.9 [3D=112.4] | 1D_ext= 55.7 (73.6% var) | 1D_int= 33.6 | corr=-0.004
   ExactFastVelCov vs dense O(N^2) (N=1000 CF4 groups): rel_err(S@v)=3.74e-04, rel_err(G^-1 b)=1.86e-03
 
-[MODULE 3] Full 6-Shell (40-300 h^-1 Mpc) Nusser & Tully (2026) + Calibration Covariance
+[MODULE 3] Full 6-Shell Nusser & Tully (2026, AJ 172, 333) + Calibration Covariance
   N(40-300)=51523, bin counts=[4241, 6590, 6774, 8476, 6362, 19080]; Bin 0 C_cv FFT vs dense rel_err=2.11e-04
-  120-160 6dFGS cal mode (0.048 mag) = (-96.0, +140.7, +86.9, +60.5) km/s | 4D cos alignment = -0.9745 (13.0 deg)
+  120-160 6dFGS cal mode (0.048 mag = 2.21%) = (-96.0, +140.7, +86.9, +60.5) km/s | 4D cos alignment = -0.9745 (13.0 deg)
   Per-bin All Individual (dmu_S=-0.035):
-    [ 40- 60] N= 4241: m= +44.2 V=(-195.4, +12.2,-115.1) |V|=227.1 | base pV=0.61383(0.50s) pmV=0.75006(0.32s) zX=-1.16 -> +RelCal pV=0.61747(0.50s) pmV=0.75531(0.31s) zX=-1.16
-    [ 60- 90] N= 6590: m= +69.6 V=(-314.8, -12.2,-107.9) |V|=333.0 | base pV=0.18083(1.34s) pmV=0.27723(1.09s) zX=-2.08 -> +RelCal pV=0.20276(1.27s) pmV=0.31581(1.00s) zX=-2.03
-    [ 90-120] N= 6774: m=+158.1 V=(-579.7, -92.7,-170.9) |V|=611.4 | base pV=0.00083(3.34s) pmV=0.00103(3.28s) zX=-3.82 -> +RelCal pV=0.00701(2.70s) pmV=0.01554(2.42s) zX=-3.36
-    [120-160] N= 8476: m=+263.5 V=(-563.6,-184.3,-225.5) |V|=634.4 | base pV=0.00059(3.43s) pmV=0.00012(3.86s) zX=-3.59 -> +RelCal pV=0.05207(1.94s) pmV=0.09610(1.66s) zX=-2.67
-    [160-200] N= 6362: m=+307.4 V=(-427.3, -19.0,-197.7) |V|=471.2 | base pV=0.25700(1.13s) pmV=0.10491(1.62s) zX=-1.76 -> +RelCal pV=0.25732(1.13s) pmV=0.17004(1.37s) zX=-1.75
-    [200-300] N=19080: m=+294.4 V=(-505.3,-198.2,-108.2) |V|=553.5 | base pV=0.12760(1.52s) pmV=0.12565(1.53s) zX=-2.30 -> +RelCal pV=0.13449(1.50s) pmV=0.15815(1.41s) zX=-2.30
-  Direct check on NT26 120-160 (m=+275, V_SGX=-556 [Eq.19/Tab.7], V_SGY,Z~(-178,-228) [Fig.3]; cos_4D=-0.9754):
-    Baseline    : pV=0.00073 (3.38s) | pmV=0.00011 (3.87s)
-    +6dF(0.048) : pV=0.05565 (1.91s) | pmV=0.08588 (1.72s)
-    +RelCal     : pV=0.05591 (1.91s) | pmV=0.09906 (1.65s)
-    +Cons30     : pV=0.01082 (2.55s) | pmV=0.01629 (2.40s)
+    [ 40- 60] N= 4241: m= +44.2 V=(-195.4, +12.2,-115.1) |V|=227.1 | base 0.50/0.32s -> NT26-6.3(2%) 0.50/0.31s -> +RelCal 0.50/0.31s (pV=0.61747, pmV=0.75531, zX:-1.16->-1.16)
+    [ 60- 90] N= 6590: m= +69.6 V=(-314.8, -12.2,-107.9) |V|=333.0 | base 1.34/1.09s -> NT26-6.3(2%) 1.29/1.02s -> +RelCal 1.27/1.00s (pV=0.20276, pmV=0.31581, zX:-2.08->-2.03)
+    [ 90-120] N= 6774: m=+158.1 V=(-579.7, -92.7,-170.9) |V|=611.4 | base 3.34/3.28s -> NT26-6.3(2%) 2.78/2.54s -> +RelCal 2.70/2.42s (pV=0.00701, pmV=0.01554, zX:-3.82->-3.36)
+    [120-160] N= 8476: m=+263.5 V=(-563.6,-184.3,-225.5) |V|=634.4 | base 3.43/3.86s -> NT26-6.3(2%) 2.10/1.90s -> +RelCal 1.94/1.66s (pV=0.05207, pmV=0.09610, zX:-3.59->-2.67)
+    [160-200] N= 6362: m=+307.4 V=(-427.3, -19.0,-197.7) |V|=471.2 | base 1.13/1.62s -> NT26-6.3(2%) 1.13/1.62s -> +RelCal 1.13/1.37s (pV=0.25732, pmV=0.17004, zX:-1.76->-1.75)
+    [200-300] N=19080: m=+294.4 V=(-505.3,-198.2,-108.2) |V|=553.5 | base 1.52/1.53s -> NT26-6.3(2%) 1.52/1.53s -> +RelCal 1.50/1.41s (pV=0.13449, pmV=0.15815, zX:-2.30->-2.30)
+  Direct benchmark vs Nusser & Tully (2026, AJ 172, 333, Sec. 6.3, 2% 6dFGS-only = 0.0434 mag):
+    120-160: reproduced 2.10s / 1.90s vs AJ Sec. 6.3 published 2.1s / 1.9s
+    6-shell: reproduced 1.28s / 1.18s vs AJ Sec. 6.3 published 1.2s / 1.1s
+  Direct check on NT26 AJ 172, 333 rounded (270,-560,-178,-228) (cos_4D=-0.9742):
+    Baseline      : pV=0.00067 (3.40s) | pmV=0.00011 (3.86s)
+    +NT26-6.3(2%) : pV=0.03754 (2.08s) | pmV=0.05695 (1.90s)
+    +6dF(0.048)   : pV=0.05341 (1.93s) | pmV=0.08505 (1.72s)
+    +RelCal       : pV=0.05366 (1.93s) | pmV=0.09690 (1.66s)
+    +Cons30       : pV=0.01021 (2.57s) | pmV=0.01593 (2.41s)
+  Direct check on NT26 arXiv v1 unrounded  (275,-556,-178,-228) (cos_4D=-0.9754):
+    Baseline      : pV=0.00073 (3.38s) | pmV=0.00011 (3.87s)
+    +NT26-6.3(2%) : pV=0.03927 (2.06s) | pmV=0.05742 (1.90s)
+    +6dF(0.048)   : pV=0.05565 (1.91s) | pmV=0.08588 (1.72s)
+    +RelCal       : pV=0.05591 (1.91s) | pmV=0.09906 (1.65s)
+    +Cons30       : pV=0.01082 (2.55s) | pmV=0.01629 (2.40s)
   Global cross-bin tests & sensitivity sweep:
     dmuS=-0.035 Baseline           : 4b pV=0.0117(2.52s) pmV=0.0100(2.58s) | 6b pV=0.0135(2.47s) pmV=0.0120(2.51s) pSGX=0.00019(3.73s)
+    dmuS=-0.035 +NT26-6.3(2% 6dF)  : 4b pV=0.2717(1.10s) pmV=0.5340(0.62s) | 6b pV=0.1995(1.28s) pmV=0.2382(1.18s) pSGX=0.00267(3.00s)
+    dmuS=-0.035 +6dF-only(0.048)   : 4b pV=0.3352(0.96s) pmV=0.6190(0.50s) | 6b pV=0.2386(1.18s) pmV=0.2736(1.09s) pSGX=0.00360(2.91s)
     dmuS=-0.035 +RelCal(0.048,fid) : 4b pV=0.3323(0.97s) pmV=0.6302(0.48s) | 6b pV=0.2339(1.19s) pmV=0.2951(1.05s) pSGX=0.00351(2.92s)
     dmuS=-0.035 +RelCal(0.048,r=0) : 4b pV=0.3432(0.95s) pmV=0.6393(0.47s) | 6b pV=0.2388(1.18s) pmV=0.2971(1.04s) pSGX=0.00364(2.91s)
     dmuS=-0.035 +RelCal(0.048,r=.8): 4b pV=0.3210(0.99s) pmV=0.6195(0.50s) | 6b pV=0.2287(1.20s) pmV=0.2922(1.05s) pSGX=0.00338(2.93s)
@@ -52,10 +64,12 @@ PC-006053 OFFLINE VERIFICATION SUITE (CosmicFlows-4 Bulk Flow & Shell Dipoles)
     dmuS=-0.035 +Min20(0.020)      : 4b pV=0.0440(2.01s) pmV=0.1186(1.56s) | 6b pV=0.0424(2.03s) pmV=0.0697(1.81s) pSGX=0.00045(3.51s)
     >> 1-param 6dF ZP fit (dmuS=-0.035): free=-0.1340+/-0.0298 mag (chi2_24: 42.30->22.05, dchi2=20.24, p_res=0.517); MAP=-0.0968+/-0.0253 mag (-2.02 sigma_prior)
     dmuS=-0.021 Baseline           : 4b pV=0.0045(2.84s) pmV=0.0067(2.71s) | 6b pV=0.0052(2.79s) pmV=0.0059(2.75s) pSGX=0.00010(3.89s)
+    dmuS=-0.021 +NT26-6.3(2% 6dF)  : 4b pV=0.2196(1.23s) pmV=0.4879(0.69s) | 6b pV=0.1363(1.49s) pmV=0.2008(1.28s) pSGX=0.00180(3.12s)
     dmuS=-0.021 +RelCal(0.048,fid) : 4b pV=0.2816(1.08s) pmV=0.5696(0.57s) | 6b pV=0.1728(1.36s) pmV=0.2453(1.16s) pSGX=0.00243(3.03s)
     dmuS=-0.021 +Cons30(0.030)     : 4b pV=0.0718(1.80s) pmV=0.2212(1.22s) | 6b pV=0.0546(1.92s) pmV=0.0973(1.66s) pSGX=0.00059(3.43s)
     >> 1-param 6dF ZP fit (dmuS=-0.021): free=-0.1418+/-0.0298 mag (chi2_24: 44.93->22.28, dchi2=22.64, p_res=0.503); MAP=-0.1023+/-0.0253 mag (-2.13 sigma_prior)
     dmuS=+0.000 Baseline           : 4b pV=0.0008(3.36s) pmV=0.0025(3.02s) | 6b pV=0.0006(3.43s) pmV=0.0002(3.77s) pSGX=0.00004(4.13s)
+    dmuS=+0.000 +NT26-6.3(2% 6dF)  : 4b pV=0.1410(1.47s) pmV=0.3487(0.94s) | 6b pV=0.0468(1.99s) pmV=0.0270(2.21s) pSGX=0.00095(3.30s)
     dmuS=+0.000 +RelCal(0.048,fid) : 4b pV=0.1983(1.29s) pmV=0.4226(0.80s) | 6b pV=0.0801(1.75s) pmV=0.1210(1.55s) pSGX=0.00134(3.21s)
     dmuS=+0.000 +Cons30(0.030)     : 4b pV=0.0312(2.15s) pmV=0.1215(1.55s) | 6b pV=0.0165(2.40s) pmV=0.0297(2.17s) pSGX=0.00027(3.64s)
   90-120 h^-1 Mpc South-Shapley octant (Dec<0, SGX<0) multi-tracer cross-check:
@@ -66,27 +80,30 @@ PC-006053 OFFLINE VERIFICATION SUITE (CosmicFlows-4 Bulk Flow & Shell Dipoles)
 [MODULE 4] Full 38,004-Group Peery MV & Multi-Survey ZP-Invariant MV
 
   --- ALL CF4 GROUPS (Standard Peery MV) ---
-    R=100 h^-1 Mpc (meas_1D=16.7, cv_1D=122.3, max|sum_s J|=2.4e-12):
-      du(6dF  +0.048) =  28.2 km/s (l=123.3, b=+26.4) | du(SDSS +0.048) =  20.4 (l=321.2, b=-66.7)
-      v_WF(EDD-21): |u|=325.0 (292.1, +1.8) | base: 6.91(1.78s) | +6dF: 6.66(1.73s) | +Rel: 6.65(1.73s) | W3.78: 6.52(1.70s) | W+Rel: 6.29(1.65s)
-      v_WF(EDD-35): |u|=321.1 (291.6, +4.1) | base: 6.75(1.75s) | +6dF: 6.51(1.70s) | +Rel: 6.50(1.70s) | W3.78: 6.37(1.67s) | W+Rel: 6.16(1.62s)
-      v_WF(flip-0): |u|=325.5 (292.1, +1.6) | base: 6.94(1.79s) | +6dF: 6.68(1.73s) | +Rel: 6.67(1.73s) | W3.78: 6.55(1.71s) | W+Rel: 6.31(1.66s)
+    R=100 h^-1 Mpc (meas_1D=16.72, cv_1D=122.3, max|sum_s J|=2.4e-12):
+      du(6dF  +0.048 mag [Fig.7 1s]) =  28.2 km/s (l=123.3, b=+26.4) | du(SDSS +0.048) =  20.4 (l=321.2, b=-66.7)
+      du(Whitford Sec.4.3.3 sig_eta=0.017 -> 0.085 mag): 6dF= 50.0 km/s (123.3,+26.4) | TFR= 12.8 km/s (311.5,+56.5)
+      v_WF(EDD-21): |u|=325.0 (292.1, +1.8) | base: 6.91(1.78s) | +NT2%: 6.70(1.74s) | +6dF: 6.66(1.73s) | +Rel: 6.65(1.73s) | W3.78: 6.52(1.70s) | W+Rel: 6.29(1.65s)
+      v_WF(EDD-35): |u|=321.1 (291.6, +4.1) | base: 6.75(1.75s) | +NT2%: 6.55(1.71s) | +6dF: 6.51(1.70s) | +Rel: 6.50(1.70s) | W3.78: 6.37(1.67s) | W+Rel: 6.16(1.62s)
+      v_WF(flip-0): |u|=325.5 (292.1, +1.6) | base: 6.94(1.79s) | +NT2%: 6.72(1.74s) | +6dF: 6.68(1.73s) | +Rel: 6.67(1.73s) | W3.78: 6.55(1.71s) | W+Rel: 6.31(1.66s)
       MV(Shap+Vela fid)=139.4(292.1,+18.4) -> |obs-SV|=195.5, c2= 2.50(0.71s) [W3.78: 2.35(0.67s)]
       MV(Shap+Vela hi )=224.8(287.2,+15.3) -> |obs-SV|=120.9, c2= 0.96(0.24s) [W3.78: 0.90(0.22s)]
-    R=150 h^-1 Mpc (meas_1D=20.0, cv_1D=95.2, max|sum_s J|=8.2e-12):
-      du(6dF  +0.048) =  61.6 km/s (l=120.8, b=+27.6) | du(SDSS +0.048) =  58.3 (l=320.6, b=-68.0)
-      v_WF(EDD-21): |u|=405.5 (295.0, -9.5) | base:16.88(3.37s) | +6dF:12.66(2.78s) | +Rel:12.62(2.77s) | W3.78:14.70(3.08s) | W+Rel:11.36(2.58s)
-      v_WF(EDD-35): |u|=390.1 (294.3, -5.2) | base:15.63(3.21s) | +6dF:11.96(2.67s) | +Rel:11.90(2.66s) | W3.78:13.62(2.92s) | W+Rel:10.71(2.47s)
-      v_WF(flip-0): |u|=409.7 (295.3,-10.6) | base:17.23(3.42s) | +6dF:12.87(2.81s) | +Rel:12.83(2.81s) | W3.78:15.00(3.12s) | W+Rel:11.55(2.61s)
-      WATKINS23 PUB (395): cos(u,J_6dF)=-0.914 | base:16.02(3.26s) | +6dF:12.30(2.73s) | +Rel:12.24(2.72s) | +Cons30:14.17(3.00s) | W+Rel:11.01(2.52s)
+    R=150 h^-1 Mpc (meas_1D=20.05, cv_1D=95.2, max|sum_s J|=8.2e-12):
+      du(6dF  +0.048 mag [Fig.7 1s]) =  61.6 km/s (l=120.8, b=+27.6) | du(SDSS +0.048) =  58.3 (l=320.6, b=-68.0)
+      du(Whitford Sec.4.3.3 sig_eta=0.017 -> 0.085 mag): 6dF=109.0 km/s (120.8,+27.6) | TFR= 21.2 km/s (298.5,+64.1)
+      v_WF(EDD-21): |u|=405.5 (295.0, -9.5) | base:16.88(3.37s) | +NT2%:13.24(2.87s) | +6dF:12.66(2.78s) | +Rel:12.62(2.77s) | W3.78:14.70(3.08s) | W+Rel:11.36(2.58s)
+      v_WF(EDD-35): |u|=390.1 (294.3, -5.2) | base:15.63(3.21s) | +NT2%:12.46(2.75s) | +6dF:11.96(2.67s) | +Rel:11.90(2.66s) | W3.78:13.62(2.92s) | W+Rel:10.71(2.47s)
+      v_WF(flip-0): |u|=409.7 (295.3,-10.6) | base:17.23(3.42s) | +NT2%:13.47(2.90s) | +6dF:12.87(2.81s) | +Rel:12.83(2.81s) | W3.78:15.00(3.12s) | W+Rel:11.55(2.61s)
+      WATKINS23 PUB (395): cos(u,J_6dF)=-0.914 | base:16.02(3.26s) | +NT2%:12.81(2.80s) | +6dF:12.30(2.73s) | +Rel:12.24(2.72s) | +Cons30:14.17(3.00s) | W+Rel:11.01(2.52s)
       MV(Shap+Vela fid)=127.4(293.4,+16.6) -> |obs-SV|=296.4, c2= 9.03(2.18s) [W3.78: 7.87(1.97s)]
       MV(Shap+Vela hi )=202.8(288.3,+13.5) -> |obs-SV|=235.1, c2= 5.69(1.52s) [W3.78: 4.98(1.36s)]
-    R=200 h^-1 Mpc (meas_1D=24.3, cv_1D=81.1, max|sum_s J|=6.3e-12):
-      du(6dF  +0.048) =  76.2 km/s (l=121.3, b=+29.0) | du(SDSS +0.048) =  94.5 (l=327.4, b=-72.5)
-      v_WF(EDD-21): |u|=436.6 (297.7,-16.4) | base:24.57(4.28s) | +6dF:14.62(3.07s) | +Rel:14.55(3.06s) | W3.78:19.29(3.67s) | W+Rel:12.48(2.75s)
-      v_WF(EDD-35): |u|=411.7 (296.8,-11.1) | base:21.85(3.98s) | +6dF:13.52(2.91s) | +Rel:13.39(2.89s) | W3.78:17.13(3.40s) | W+Rel:11.42(2.59s)
-      v_WF(flip-0): |u|=446.1 (298.2,-19.0) | base:25.67(4.39s) | +6dF:15.04(3.12s) | +Rel:15.00(3.12s) | W3.78:20.18(3.78s) | W+Rel:12.90(2.82s)
-      WATKINS23 PUB (427): cos(u,J_6dF)=-0.926 | base:23.55(4.17s) | +6dF:15.07(3.13s) | +Rel:14.86(3.10s) | +Cons30:18.80(3.62s) | W+Rel:12.62(2.77s)
+    R=200 h^-1 Mpc (meas_1D=24.26, cv_1D=81.1, max|sum_s J|=6.3e-12):
+      du(6dF  +0.048 mag [Fig.7 1s]) =  76.2 km/s (l=121.3, b=+29.0) | du(SDSS +0.048) =  94.5 (l=327.4, b=-72.5)
+      du(Whitford Sec.4.3.3 sig_eta=0.017 -> 0.085 mag): 6dF=134.9 km/s (121.3,+29.0) | TFR= 23.6 km/s (291.2,+67.4)
+      v_WF(EDD-21): |u|=436.6 (297.7,-16.4) | base:24.57(4.28s) | +NT2%:15.74(3.22s) | +6dF:14.62(3.07s) | +Rel:14.55(3.06s) | W3.78:19.29(3.67s) | W+Rel:12.48(2.75s)
+      v_WF(EDD-35): |u|=411.7 (296.8,-11.1) | base:21.85(3.98s) | +NT2%:14.46(3.04s) | +6dF:13.52(2.91s) | +Rel:13.39(2.89s) | W3.78:17.13(3.40s) | W+Rel:11.42(2.59s)
+      v_WF(flip-0): |u|=446.1 (298.2,-19.0) | base:25.67(4.39s) | +NT2%:16.24(3.29s) | +6dF:15.04(3.12s) | +Rel:15.00(3.12s) | W3.78:20.18(3.78s) | W+Rel:12.90(2.82s)
+      WATKINS23 PUB (427): cos(u,J_6dF)=-0.926 | base:23.55(4.17s) | +NT2%:16.02(3.26s) | +6dF:15.07(3.13s) | +Rel:14.86(3.10s) | +Cons30:18.80(3.62s) | W+Rel:12.62(2.77s)
       MV(Shap+Vela fid)=100.4(292.9,+12.7) -> |obs-SV|=352.8, c2=16.10(3.27s) [W3.78:12.71(2.79s)]
       MV(Shap+Vela hi )=162.5(287.9, +9.8) -> |obs-SV|=302.8, c2=11.93(2.67s) [W3.78: 9.47(2.26s)]
       Hemispheric radial contribution profile at R=200 along uhat:
@@ -97,29 +114,30 @@ PC-006053 OFFLINE VERIFICATION SUITE (CosmicFlows-4 Bulk Flow & Shell Dipoles)
         [160,200]: obs_fwd= +17.6, obs_bwd= +17.1 | dmu_6dF(-0.048): cal_fwd= +1.1, cal_bwd= -0.0
         [200,300]: obs_fwd=  -9.1, obs_bwd= +16.1 | dmu_6dF(-0.048): cal_fwd= +0.0, cal_bwd= +0.0
         Fraction of 6dFGS cal fwd power in [80,160]: 90.6%
-    Joint 6-dof (150,200) [corr=[0.966 0.967 0.959]]: base chi2_6=36.13(4.70s) | +Rel:16.71(2.56s) | W+Rel:14.08(2.19s)
+    Joint 6-dof (150,200) EDD-21 [corr=[0.966 0.967 0.959]]: base chi2_6=36.13(4.70s) | +NT2%:18.29(2.77s) | +Rel:16.71(2.56s) | W+Rel:14.08(2.19s)
+    Joint 6-dof (150,200) WATKINS23 PUB: base chi2_6=31.91(4.30s) | +NT2%:17.43(2.66s) | +Rel:15.79(2.43s) | W+Rel:12.83(2.00s)
 
-  --- ALL CF4 GROUPS (NEW Multi-Survey ZP-Invariant MV) ---
-    R=100 h^-1 Mpc (meas_1D=17.3, cv_1D=122.7, max|sum_s J|=2.5e-12):
-      v_WF(EDD-21): |u|=299.7 (290.2, +7.6) | base: 5.83(1.55s) | +6dF: 5.83(1.55s) | +Rel: 5.83(1.55s) | W3.78: 5.49(1.48s) | W+Rel: 5.49(1.48s)
-      v_WF(EDD-35): |u|=299.0 (290.0, +8.4) | base: 5.80(1.55s) | +6dF: 5.80(1.55s) | +Rel: 5.80(1.55s) | W3.78: 5.47(1.47s) | W+Rel: 5.47(1.47s)
-      v_WF(flip-0): |u|=299.0 (290.0, +8.4) | base: 5.80(1.55s) | +6dF: 5.80(1.55s) | +Rel: 5.80(1.55s) | W3.78: 5.47(1.47s) | W+Rel: 5.47(1.47s)
+  --- ALL CF4 GROUPS (Multi-Survey ZP-Invariant MV) ---
+    R=100 h^-1 Mpc (meas_1D=17.25, cv_1D=122.7, max|sum_s J|=2.5e-12, max|J_4blk|=1.8e-12):
+      v_WF(EDD-21): |u|=299.7 (290.2, +7.6) | base: 5.83(1.55s) | +NT2%: 5.83(1.55s) | +6dF: 5.83(1.55s) | +Rel: 5.83(1.55s) | W3.78: 5.49(1.48s) | W+Rel: 5.49(1.48s)
+      v_WF(EDD-35): |u|=299.0 (290.0, +8.4) | base: 5.80(1.55s) | +NT2%: 5.80(1.55s) | +6dF: 5.80(1.55s) | +Rel: 5.80(1.55s) | W3.78: 5.47(1.47s) | W+Rel: 5.47(1.47s)
+      v_WF(flip-0): |u|=299.0 (290.0, +8.4) | base: 5.80(1.55s) | +NT2%: 5.80(1.55s) | +6dF: 5.80(1.55s) | +Rel: 5.80(1.55s) | W3.78: 5.47(1.47s) | W+Rel: 5.47(1.47s)
       MV(Shap+Vela fid)=139.8(292.1,+18.5) -> |obs-SV|=164.7, c2= 1.76(0.49s) [W3.78: 1.65(0.46s)]
       MV(Shap+Vela hi )=225.2(287.2,+15.5) -> |obs-SV|= 83.7, c2= 0.45(0.09s) [W3.78: 0.42(0.08s)]
-    R=150 h^-1 Mpc (meas_1D=21.8, cv_1D=96.1, max|sum_s J|=3.3e-12):
-      v_WF(EDD-21): |u|=336.2 (292.1, +3.1) | base:11.38(2.58s) | +6dF:11.38(2.58s) | +Rel:11.38(2.58s) | W3.78: 9.74(2.31s) | W+Rel: 9.74(2.31s)
-      v_WF(EDD-35): |u|=334.2 (291.9, +4.4) | base:11.26(2.56s) | +6dF:11.26(2.56s) | +Rel:11.26(2.56s) | W3.78: 9.65(2.29s) | W+Rel: 9.65(2.29s)
-      v_WF(flip-0): |u|=334.2 (291.9, +4.4) | base:11.26(2.56s) | +6dF:11.26(2.56s) | +Rel:11.26(2.56s) | W3.78: 9.65(2.29s) | W+Rel: 9.65(2.29s)
+    R=150 h^-1 Mpc (meas_1D=21.84, cv_1D=96.1, max|sum_s J|=3.3e-12, max|J_4blk|=3.9e-12):
+      v_WF(EDD-21): |u|=336.2 (292.1, +3.1) | base:11.38(2.58s) | +NT2%:11.38(2.58s) | +6dF:11.38(2.58s) | +Rel:11.38(2.58s) | W3.78: 9.74(2.31s) | W+Rel: 9.74(2.31s)
+      v_WF(EDD-35): |u|=334.2 (291.9, +4.4) | base:11.26(2.56s) | +NT2%:11.26(2.56s) | +6dF:11.26(2.56s) | +Rel:11.26(2.56s) | W3.78: 9.65(2.29s) | W+Rel: 9.65(2.29s)
+      v_WF(flip-0): |u|=334.2 (291.9, +4.4) | base:11.26(2.56s) | +NT2%:11.26(2.56s) | +6dF:11.26(2.56s) | +Rel:11.26(2.56s) | W3.78: 9.65(2.29s) | W+Rel: 9.65(2.29s)
       MV(Shap+Vela fid)=128.3(293.3,+17.1) -> |obs-SV|=213.9, c2= 4.57(1.26s) [W3.78: 3.88(1.09s)]
       MV(Shap+Vela hi )=203.7(288.2,+14.0) -> |obs-SV|=142.6, c2= 2.01(0.57s) [W3.78: 1.70(0.47s)]
-    R=200 h^-1 Mpc (meas_1D=26.8, cv_1D=82.2, max|sum_s J|=9.7e-12):
-      v_WF(EDD-21): |u|=341.1 (294.0, +2.9) | base:14.77(3.09s) | +6dF:14.77(3.09s) | +Rel:14.76(3.09s) | W3.78:11.27(2.56s) | W+Rel:11.27(2.56s)
-      v_WF(EDD-35): |u|=337.7 (293.9, +3.6) | base:14.50(3.05s) | +6dF:14.50(3.05s) | +Rel:14.50(3.05s) | W3.78:11.08(2.53s) | W+Rel:11.07(2.53s)
-      v_WF(flip-0): |u|=337.7 (293.9, +3.6) | base:14.50(3.05s) | +6dF:14.50(3.05s) | +Rel:14.50(3.05s) | W3.78:11.08(2.53s) | W+Rel:11.07(2.53s)
+    R=200 h^-1 Mpc (meas_1D=26.82, cv_1D=82.2, max|sum_s J|=9.7e-12, max|J_4blk|=8.2e-12):
+      v_WF(EDD-21): |u|=341.1 (294.0, +2.9) | base:14.77(3.09s) | +NT2%:14.77(3.09s) | +6dF:14.77(3.09s) | +Rel:14.76(3.09s) | W3.78:11.27(2.56s) | W+Rel:11.27(2.56s)
+      v_WF(EDD-35): |u|=337.7 (293.9, +3.6) | base:14.50(3.05s) | +NT2%:14.50(3.05s) | +6dF:14.50(3.05s) | +Rel:14.50(3.05s) | W3.78:11.08(2.53s) | W+Rel:11.07(2.53s)
+      v_WF(flip-0): |u|=337.7 (293.9, +3.6) | base:14.50(3.05s) | +NT2%:14.50(3.05s) | +6dF:14.50(3.05s) | +Rel:14.50(3.05s) | W3.78:11.08(2.53s) | W+Rel:11.07(2.53s)
       MV(Shap+Vela fid)=101.5(292.6,+14.0) -> |obs-SV|=242.3, c2= 7.37(1.87s) [W3.78: 5.58(1.50s)]
       MV(Shap+Vela hi )=163.8(287.7,+11.1) -> |obs-SV|=182.3, c2= 4.14(1.16s) [W3.78: 3.12(0.89s)]
-    Joint 6-dof (150,200) [corr=[0.966 0.967 0.962]]: base chi2_6=16.93(2.59s) | +Rel:16.93(2.59s) | W+Rel:11.44(1.78s)
-  [Module 4 runtime: 31.9s]
+    Joint 6-dof (150,200) EDD-21 [corr=[0.966 0.967 0.962]]: base chi2_6=16.93(2.59s) | +NT2%:16.93(2.59s) | +Rel:16.93(2.59s) | W+Rel:11.44(1.78s)
+  [Module 4 runtime: 30.7s]
 
 [MODULE 5] Full 4-Survey Leave-One-Out Jackknife (Peery MV vs Multi-ZP MV, R=150, 200)
   MINUS 6dFGS (N=33400) R=150 Peery  : EDD21=345.8(291.5, -6.8) [EDD35=334.3(290.4, -1.3), c2=11.05(2.53s)] | base:11.76(2.64s) | W3.78: 9.94(2.34s)
@@ -139,7 +157,7 @@ PC-006053 OFFLINE VERIFICATION SUITE (CosmicFlows-4 Bulk Flow & Shell Dipoles)
   MINUS SNIa  (N=37187) R=200 Peery  : EDD21=479.7(295.2,-14.3) [EDD35=449.2(294.4, -8.8), c2=24.66(4.29s)] | base:28.23(4.65s) | W3.78:21.81(3.97s)
   MINUS SNIa  (N=37187) R=200 MultiZP: EDD21=357.3(292.6, +2.7) [EDD35=354.7(292.4, +3.9), c2=14.83(3.09s)] | base:15.02(3.12s) | W3.78:11.20(2.55s)
   4-Survey LOO spread at R=200 (EDD-21): Peery MV = 122.0 km/s (357.7-479.7) vs Multi-ZP MV = 36.9 km/s (321.0-357.9) [3.30x tighter]
-  [Module 5 runtime: 60.5s]
+  [Module 5 runtime: 60.1s]
 
 [MODULE 6] Observed Superclusters, Monopole Sign Test & External Attractor Bounds
   Newton shell theorem check: ext=120.60 vs 120.60 | int=90.56 vs 90.45
@@ -153,7 +171,7 @@ PC-006053 OFFLINE VERIFICATION SUITE (CosmicFlows-4 Bulk Flow & Shell Dipoles)
     Top-hat B(R=150): |B|=205.6 km/s (l=282.9, b=+14.3)
     Top-hat B(R=200): |B|=135.8 km/s (l=277.6, b=+10.3)
     NT26 [90-120]: m= +1.6, V=(-278.9,  -0.8,-100.3) | [120-160]: m=-67.6 (NEGATIVE!), V=( -68.7, -13.0, -51.1)
-  Hollinger+ 2026 (CF4++ZOA Table 1) excess masses & Planck 2018 top-hat rarities:
+  Hollinger+ 2026 (CF4++ZOA Table 2) excess masses & Planck 2018 top-hat rarities:
     Shapley       : full dM=12.36e16 h^-1Msun (R=78.4, dbar=0.74, 8.2s) | core dM=5.04e16 (R=41.5, dbar=2.02, 10.6s)
     Vela          : full dM= 8.85e16 h^-1Msun (R=73.7, dbar=0.63, 6.5s) | core dM=3.47e16 (R=36.9, dbar=1.99, 9.2s)
     Columba-Lepus : full dM=10.18e16 h^-1Msun (R=77.6, dbar=0.62, 6.8s) | core dM=2.03e16 (R=33.0, dbar=1.63, 6.7s)
@@ -165,5 +183,5 @@ PC-006053 OFFLINE VERIFICATION SUITE (CosmicFlows-4 Bulk Flow & Shell Dipoles)
     Ideal ext-only (r>200, j0): pub 427->chi2=42.02(5.89s) | MultiZP 341.1->chi2=26.81(4.51s)
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 108.8s (< 300s offline budget).
+ALL VERIFICATION ASSERTIONS PASSED in 106.3s.
 ==============================================================================

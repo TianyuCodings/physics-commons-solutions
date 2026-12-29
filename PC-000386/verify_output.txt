@@ -1,56 +1,77 @@
 ==============================================================================
-THEOREM 1: EXACT ELECTRO-CAPILLARY & IMAGE-DIPOLE NO-GO AUDIT (arXiv:2501.04177)
+THEOREM 1: CAPILLARY AUDIT & RIGID-FLAT-INTERFACE ELECTRO-CAPILLARY BOUNDS
 ==============================================================================
 [1a] sigma_LS (Young Eq. 1)          = 6.807 mN/m (paper: 6.9 +- 1.0 mN/m)
 [1a] Guymon Eq. (3) at a=50 nm       = 0.4107 nN (Fig. 2c blue: 0.41 nN)
-[1a] True Scheludko F_detach (50 nm) = 7.7429 nN (97.42% of F_ST)
+[1a] Scheludko F_detach (50 nm)      = 7.7429 nN (97.42% of F_ST)
 [1a] Underestimate ratio F_det/|Eq3| = 18.85x (range [14.0x, 26.6x] for +-2.9 deg)
 [1a] Flat-interface force ratio      = 37.70x; Energy barrier ratio = 1421.5x
 [1a] Fig. 2c implied grad|E|^2       = 2.773e+23 V^2/m^3 -> F_DEP(50nm) = 1.003 nN
 [1a] Corrected a_min (even at Fig2c) = 138.9 nm (diameter 277.9 nm)
-[1b] K_norm(9, 2) = 0.458042 (< 0.5); K_tan(9, 2) = -0.349650 (< 0, opposes)
-[1b] E_meniscus (dielectric) = 95.62 MV/m | E_Taylor (conducting) = 67.62 MV/m
-[1b] E_extract (a=36 nm, dielec)   = 573.5 MV/m = 6.00 x E_meniscus (stress 36.0x)
-[1b] E_extract (a=36 nm, cond liq) = 455.1 MV/m = 6.73 x E_Taylor
-[1b] Universal lower bound         = 5.74 x E_instab (even for eps_p -> inf)
-[1c] BEM benchmarks: air err=9.80e-04, far-liq err=4.14e-04, far-air err=1.01e-03
-[1c] BEM peak extractive force = 2.729 eps0*a^2*E_air^2 at z/a = +0.12
-[1c] BEM peak-force E threshold = 422.0 MV/m = 4.41 x E_meniscus
+[1b-I] Bulk-to-bulk (-inf->+inf): 2*pi*K_norm(9,2) = 2.8780 < pi = 3.1416; K_tan(9,2) = -0.349650
+[1b-I] E_meniscus (m=2) = 95.62 MV/m | E_Taylor (m->inf) = 67.62 MV/m
+[1b-I] Bulk-to-bulk universal lower bound  = 5.738 x E_instab (all x>=m>1, arbitrary oblique E)
+[1b-I] Bulk-to-bulk (9,2) dielectric       = 573.29 MV/m = 5.995 x E_meniscus (stress 35.9x)
+[1b-I] Bulk-to-bulk (9,inf) conducting liq = 454.97 MV/m = 6.729 x E_Taylor
+[1b-II] BEM vs exact multipole: err(air)=9.80e-04, err(-10)=4.14e-04, err(+10)=1.01e-03, err(-1)=6.78e-04, err(+1)=5.42e-04
+[1b-II] Path-consistent W_elec(z_eq->+a) at (9,2) = 3.2685 (BEM-only 3.2712) > pi = 3.1416 (+4.04%)
+[1b-II] Barrier-path E_pinch(z_eq->+a) at (9,2)   = 538.14 MV/m = 5.628 x E_meniscus (stress 31.7x)
+[1b-II] Escape-path  W_elec(z_eq->+inf) at (9,2)  = 2.9512 -> E_esc = 566.33 MV/m = 5.923 x E_meniscus
+[1b-II] Conducting sphere at m=2: W(-a->+a) = 4.0004 -> 5.087 x E_meniscus (variational Delta F(z_eq)<=0: > 3.869 x E_meniscus)
+[1b-II] Universal variational barrier bound (all x>=m>1, arbitrary oblique E): W < 4*pi*zeta(3)=15.1055 -> E_pinch/E_Taylor > 3.702 (stress > 13.7x)
+[1b-II] Tangential W(-a->+a) at (9,2) = -1.9030 (< 0, opposes); |dF_tan(+a; inf,2)| = 6.5753 < |dF_norm(+a; inf,2)| = 6.9158
+[1c] BEM peak extractive force = 2.729 eps0*a^2*E_air^2 at z/a = +0.12 (E_peak = 422.0 MV/m = 4.41 x E_meniscus vs Scheludko; 596.7 MV/m = 6.24 x E_meniscus vs flat)
 [1c] BEM air-side image trap at z/a=+0.90: depth=0.3813 eps0*a^3*E_air^2 (95.1 kT at 50 MV/m)
-[1c] BEM exit force at z/a=+1.00 = -0.973 eps0*a^2*E_air^2 (PULLS BACK INTO LIQUID!)
-[1d] Bandgap-screened perm. dipole work upper bound at E_meniscus = 1.67e-17 J (23.4x below dE_cap)
+[1c] BEM exit force at z/a=+1.00 = -0.937 (left -0.930, right -0.944; exact multipole z=+a^+: -1.189) eps0*a^2*E_air^2
+[1c] Rigid-flat-interface min barrier Delta G_pinch = 2.56 sigma_LG*a^2 (20288 kT) at E=9.2 E_men
+[1c] Rigid-flat-interface min barrier Delta G_esc   = 4.60 sigma_LG*a^2 (36434 kT) at E=6.7 E_men
+[1d] Bandgap-screened perm. dipole work upper bound at E_meniscus = 1.67e-17 J (23.4x below dW_cap)
 [1d] Lebedev-Skalskaya contact-charged E_LS = 168.1 MV/m = 2.49 x E_Taylor (Q = 249 e)
 [1d] In-flight upward DEP / gravity at 10 MV/m = 1.6e+04x
 [1d] Cunningham-Stokes tau_p = 265.0 ns; max neutral ballistic L_stop = 900 nm << 10 um
 
 ==============================================================================
-THEOREM 2: BIEXCITON-PURCELL SINGLE-PHOTON PURITY CEILING
+THEOREM 2: BROADBAND BIEXCITON-PURCELL SINGLE-PHOTON PURITY CEILING
 ==============================================================================
-[2] Guymon colossal QDs (g2_0=0.33): F_tot^* = 2.72 (QY_0X=0.6; range [2.29, 3.58] for QY 0.8..0.4)
-[2]   At F_tot = 2.0 (dielectric bad-emitter): g2(0) = 0.441 (Guymon Fig. 4g measured: 0.44)
-[2]   At F_tot = 10, 20 (plasmonic):           g2(0) = 0.759, 0.859 (VIOLATES < 0.5!)
-[2] Abudayyeh 2005.11548 giant QDs (g2_0=0.382, QY_0X=0.55): F_tot^* = 2.13
-[2] Abudayyeh 2010.15016 thin QDs  (g2_0=0.082, QY_0X=0.28): F_tot^* = 37.34 (at X-inferred F_tot=63.6, g2=0.624)
+[2] Matsuzaki 1608.07843 (Au nanocone): F_tot^* = 7.29; pred QY_X=60.0% (meas 60%), QY_XX=71.2% (meas 71%), equal-F g2=0.944
+[2] Abudayyeh 2005.11548 (giant QDs):   F_tot^* = 2.13 (g2_0=0.382, QY_0X=0.55)
+[2] Abudayyeh 2010.15016 (thin QDs):    F_tot^* = 37.34 (at X-inferred F_tot=63.6, equal-F g2=0.624)
+[2] Guymon 2501.04177 narrowband cavity audit: kappa=0.162 meV (Q=12,500) << gamma_em=68.1 meV (ratio 422x)
+[2]   Chen 1807.02760 F_P=1.26 gives g2=0.363 (< 0.44); 8.6% background alone (rho=0.914) raises 0.33 -> 0.44 -> 0.44 match WITHDRAWN
+[2] Guymon colossal QDs on BROADBAND plasmonics: F_tot^* = 2.72 (QY_0X=0.6; [2.29, 3.58] for QY 0.8..0.4); g2(10,20) = 0.759, 0.859
 [2] Polarizability drop (36 nm -> 5.5 nm / 7.5 nm): 280.4x / 110.6x
 
 ==============================================================================
-THEOREM 3: YIELD AUDIT (2501.04177) & DEP CLUSTER-CAPTURE BIAS (2510.27531)
+THEOREM 3: YIELD AUDIT (2501.04177), CLUSTER ESTIMATES (2510.27531), & ALIGNMENT
 ==============================================================================
-[3a] Extended Data 1 empty panels = 24/100 -> occupied = 76/100 (matches 69 FLM + 7 dark = 76!)
+[3a] Extended Data 1 empty panels = 24/100 -> occupied = 76/100 (matches 69 FLM + 7 dark = 76)
 [3a] Conditional Y1 (Fig. 3b)     = 47/76 = 61.84% (vs ZTP 45.07%, p=0.0024)
 [3a] Unconditional physical Y1    = 47.0% (vs 1/e=36.79%, p=0.0232)
-[3a] Unconditional emissive Y1    = 40.0% (vs 1/e=36.79%, p=0.2849, NOT > 1/e!)
+[3a] Unconditional emissive Y1    = 40.0% (vs 1/e=36.79%, p=0.2849, NOT > 1/e)
 [3a] ZTP expected P(n>=4|n>=1)    = 7.48% (heavy cluster tail in Fig. 3b is ~15%)
-[3b] Qin 2510.27531 Fig. S4b solution monomer fraction  = 33.3% (multi-QD: 66.7%)
-[3b] DEP kinetic drift-weighted (N^(2/3)) monomer frac  = 22.2% (multi-QD: 77.8%)
-[3b] DEP kinetic drift-weighted (N^(1/2)) monomer frac  = 24.8% (multi-QD: 75.2%)
-[3b] DEP Boltzmann-weighted (U_1=3 kT) monomer frac     = 0.34% (clusters overwhelm >99.6%)
+[3b] Qin 2510.27531 Fig. S4b solution monomer fraction = 6/18 = 33.3% (95% exact CI [13.3%, 59.0%])
+[3b] Model-dependent kinetic flux estimates p_cap(1) ~ p_sol(N)*N^beta (depends on assumed transport law):
+       Pure Brownian diffusion (D ~ N^(-1/3))        : monomer =  39.7% (multi-QD =  60.3%)
+       Concentration-only (beta = 0)                 : monomer =  33.3% (multi-QD =  66.7%)
+       Intermediate drift-diffusion (beta = 1/3)     : monomer =  27.5% (multi-QD =  72.5%)
+       Drift-dominated chain cluster (beta = 1/2)    : monomer =  24.8% (multi-QD =  75.2%)
+       Drift-dominated compact cluster (beta = 2/3)  : monomer =  22.2% (multi-QD =  77.8%)
+[3b] Model-dependent Boltzmann equilibrium estimates p_eq(1) ~ p_sol(N)*exp(N*U_1/kT) (depends on assumed U_1):
+       U_1 = 0.5 kT: monomer =  19.96% (multi-QD =  80.04%)
+       U_1 = 1.0 kT: monomer =  10.47% (multi-QD =  89.53%)
+       U_1 = 2.0 kT: monomer =   2.12% (multi-QD =  97.88%)
+       U_1 = 3.0 kT: monomer =   0.34% (multi-QD =  99.66%)
+       U_1 = 5.0 kT: monomer =   0.01% (multi-QD =  99.99%)
 [3b] Tavis-Cummings check: g2/(g1*sqrt2)=0.990, g3/(g1*sqrt3)=0.981
 
-[3c] Spatial alignment capture probability P(r <= r_tol) = 1 - exp(-r_tol^2/(2*sigma_r^2)):
-  sigma_r = 300.0 nm (DPN (Abudayyeh 2005.11548)        ): WG(175nm)= 15.6% | PhC(50nm)=  1.4% | Plasmonic(15nm)=  0.1%
-  sigma_r = 100.0 nm (EHD stage step (Guymon 2501.04177)): WG(175nm)= 78.4% | PhC(50nm)= 11.8% | Plasmonic(15nm)=  1.1%
-  sigma_r =  15.0 nm (Required cross-platform target    ): WG(175nm)=100.0% | PhC(50nm)= 99.6% | Plasmonic(15nm)= 39.3%
-  -> Joint emissive single-QD plasmonic device yield at (Y1=40%, sigma_r=100nm): 0.45% (< 0.5%!)
+[3c] Parametric spatial capture sensitivity P(||Delta r|| <= r_tol) = 1 - exp(-r_tol^2/(2*sigma_r^2)):
+     (Swept over ASSUMED isotropic Gaussian RMS sigma_r; 100 nm is stage step size, NOT measured sigma_r)
+  sigma_r =  10.0 nm (High-precision target                          ): WG(175nm)=100.0% | PhC(50nm)=100.0% | Plasmonic(15nm)= 67.5%
+  sigma_r =  15.0 nm (Plasmonic-compatible target                    ): WG(175nm)=100.0% | PhC(50nm)= 99.6% | Plasmonic(15nm)= 39.3%
+  sigma_r =  25.0 nm (Moderate placement RMS                         ): WG(175nm)=100.0% | PhC(50nm)= 86.5% | Plasmonic(15nm)= 16.5%
+  sigma_r =  50.0 nm (PhC-scale placement RMS                        ): WG(175nm)= 99.8% | PhC(50nm)= 39.3% | Plasmonic(15nm)=  4.4%
+  sigma_r = 100.0 nm (Illustrative = Guymon stage step (NOT measured)): WG(175nm)= 78.4% | PhC(50nm)= 11.8% | Plasmonic(15nm)=  1.1%
+  sigma_r = 300.0 nm (Measured DPN radius (Abudayyeh 2005.11548)     ): WG(175nm)= 15.6% | PhC(50nm)=  1.4% | Plasmonic(15nm)=  0.1%
+  -> Exact RMS requirement for >= 50% spatial capture onto r_tol=15 nm hotspot: sigma_r <= 12.74 nm
 
 ALL VERIFICATIONS AND ASSERTIONS PASSED.

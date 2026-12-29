@@ -1,22 +1,33 @@
 #!/usr/bin/env python3
 """
 Verification script for PC-341 (PC-000341):
-  1. Exact 2-qubit correlated-noise PPT spectrum, universal separability-breaking
-     theorem, optimal 5-setting adaptive local-Pauli witness W_opt, correction of
-     Bulling et al. (arXiv:2604.22593) Appendix D.2 Eq. (D15), finite-sample complexity, and
-     universal logarithmic RAN ceiling (answering Bose et al. arXiv:2610.07422 Sec. II
-     and generalizing Rizaldy et al. arXiv:2609.10697 and Toros et al. arXiv:2007.15029).
+  1. Exact 2-qubit correlated-noise PPT spectrum, universal entanglement-breaking
+     theorem, optimal 5-setting adaptive local-Pauli witness W_opt, multi-source
+     generalization of Toros et al. (arXiv:2007.15029, Sec. III Eqs. 53-57) and
+     Bulling et al. (arXiv:2604.22593, Appendix D.2.2 Eqs. 103-105, plus fix of
+     missing square in Eq. 104), finite-sample complexity, and universal
+     logarithmic RAN ceiling at Gamma_D > 0 (answering Bose et al.
+     arXiv:2610.07422 Sec. II and generalizing Rizaldy et al. arXiv:2609.10697).
   2. Exact 16x16 verification of the strictly A|B-separable (2+2)-mass Local-DFS QGEM
      protocol (Parallel-z with cruciform Nb shield vs Parallel-x), including:
-       - Exact common-mode RAN, Earth-tilt, 1D shield-tilt, and leading-GGN cancellation
+       - Idealized common-mode RAN, Earth-tilt, 1D shield-tilt, and leading-GGN
+         cancellation (explicitly noting exact magnetic-gradient matching
+         delta_eta/eta = 0 and zero differential rotation)
        - Exact nanodiamond mass-mismatch immunity (m_1 != m_2) in Stern-Gerlach interferometry
        - Exact local Bell-state fidelity thresholds (Werner and dephased)
-       - 9-setting local-Pauli witness W_DFS validity (no post-selection loophole) & sample complexity
+       - 9-setting local-Pauli witness W_DFS (and 13-setting adaptive logical witness
+         W_DFS_opt for correlated residual mismatch) validity on full 16D space &
+         finite-sample complexity
+       - Exact gradient-mismatch cutoffs and entanglement survival (lambda_min, E_N)
+         at tabletop S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz) for both uncorrelated (r_res=0)
+         and correlated (|r_res|=1) residual mismatch, demonstrating zero entanglement
+         at delta_eta/eta in [1e-6, 1e-4] and quantifying max S_aa^1/2 vs delta_eta/eta
        - Intra-side (A1-A2) EM/Casimir/dipole/gravity phases & separation jitter trade-off
-       - Residual gradient-mismatch, finite-wavelength seismic, rotational, and optimal L_z* bounds
+       - Finite-wavelength seismic, differential/rigid-body rotational, and optimal L_z* bounds
        - Exact 2D-isotropic shield-tilt & vibrating-shield mode (1,1)->(1,2) suppression on
          Bulling et al. (arXiv:2604.22593 Table I) silica & superconducting Pb benchmarks
        - Comparison with 3-qubit unentangled product-state QGEM (Schut et al. arXiv:2110.14695)
+       - Independent 4-qubit GKSL Lindblad master-equation cross-check (expm & DOP853 ODE)
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 """
@@ -45,7 +56,6 @@ I2 = np.eye(2, dtype=complex)
 X = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=complex)
 Y = np.array([[0.0, -1.0j], [1.0j, 0.0]], dtype=complex)
 Z = np.array([[1.0, 0.0], [0.0, -1.0]], dtype=complex)
-PAULIS = {"I": I2, "X": X, "Y": Y, "Z": Z}
 
 
 def kron_n(*mats):
@@ -63,6 +73,13 @@ def pt2(rho4):
 def pt_B_16(rho16):
     """Partial transpose over Party B = (B1, B2) for a 16x16 four-qubit matrix."""
     return np.transpose(rho16.reshape(4, 4, 4, 4), (0, 3, 2, 1)).reshape(16, 16)
+
+
+def log_negativity(rho_pt):
+    """Exact logarithmic negativity E_N = log2(||rho^{T_B}||_1) from partial transpose."""
+    eigs = np.linalg.eigvalsh(rho_pt)
+    tr_norm = float(np.sum(np.abs(eigs)))
+    return max(0.0, float(np.log2(max(1.0, tr_norm))))
 
 
 # ===========================================================================
@@ -149,7 +166,6 @@ def sample_complexity_2q(rho, W, z_score=3.0):
     mean_W = float(np.real(np.trace(W @ rho)))
     if mean_W >= 0.0:
         return mean_W, np.inf
-    # Group commuting Pauli terms into the 5 single-shot settings:
     c_IX = float(np.real(np.trace(W @ np.kron(I2, X))) / 4.0)
     c_XI = float(np.real(np.trace(W @ np.kron(X, I2))) / 4.0)
     c_XX = float(np.real(np.trace(W @ np.kron(X, X))) / 4.0)
@@ -202,38 +218,32 @@ def verify_part1():
         rho_sym = build_rho_2q(phi_ent, g1, g2, c)
         rho_raw = build_rho_2q(phi_ent, g1, g2, c, phis_raw=phis_raw)
 
-        # Verify physical PSD of rho_sym
         assert np.min(np.linalg.eigvalsh(rho_sym)) >= -1e-14
 
         R_sym = pt2(rho_sym)
         R_raw = pt2(rho_raw)
 
-        # Bell-basis block diagonalization check
         M_bell = U_bell @ R_sym @ U_bell.conj().T
         max_block_err = max(max_block_err, float(np.max(np.abs(M_bell[:2, 2:]))))
 
-        # Exact eigenvalues and gauge invariance
         e_num = np.linalg.eigvalsh(R_sym)
         e_raw = np.linalg.eigvalsh(R_raw)
         e_ana, l1 = exact_ppt_eigs_2q(phi_ent, g1, g2, c)
         max_eig_err = max(max_eig_err, float(np.max(np.abs(e_num - e_ana))))
         max_gauge_err = max(max_gauge_err, float(np.max(np.abs(e_num - e_raw))))
 
-        # Verify exact threshold equivalence: l1 < 0 <=> 2 sin^2(phi/2) > 2 sinh(g1) sinh(g2) - (cosh(c) - 1)
         lhs = 2.0 * np.sin(0.5 * phi_ent) ** 2
         rhs = 2.0 * np.sinh(g1) * np.sinh(g2) - (np.cosh(c) - 1.0)
         assert rhs >= -1e-13, f"Physicality violated: rhs={rhs}"
         if abs(lhs - rhs) > 1e-12:
             assert (l1 < 0.0) == (lhs > rhs)
 
-        # Verify W_opt_analytic matches (|v_-><v_-|)^{T_2} for all entangled states
         if e_num[0] < -1e-10:
             entangled_count += 1
             evals, evecs = np.linalg.eigh(R_sym)
             W_num = pt2(np.outer(evecs[:, 0], evecs[:, 0].conj()))
             W_ana, *_ = W_opt_2q_analytic(phi_ent, g1, g2, c)
             max_W_err = max(max_W_err, float(np.linalg.norm(W_num - W_ana)))
-            # Verify W_ana is a valid witness: W_ana^{T_2} >= 0
             assert np.min(np.linalg.eigvalsh(pt2(W_ana))) >= -1e-14
             assert abs(np.real(np.trace(W_ana @ rho_sym)) - l1) < 1e-13
 
@@ -245,7 +255,7 @@ def verify_part1():
     print(f"       max Bell off-block err = {max_block_err:.2e}, max eig err = {max_eig_err:.2e},")
     print(f"       max local-gauge err = {max_gauge_err:.2e}, max W_opt Pauli err = {max_W_err:.2e}")
 
-    # 1.2 Universal separability-breaking theorem over arbitrary product states (p1, p2)
+    # 1.2 Universal entanglement-breaking theorem over arbitrary product states (p1, p2)
     sep_violations = 0
     for _ in range(300):
         phi_ent = rng.uniform(0.05, np.pi)
@@ -263,45 +273,93 @@ def verify_part1():
     assert sep_violations == 0
     print(f"[PASS] Universal entanglement-breaking Sylvester test (6000 unbalanced product states): {sep_violations} violations")
 
-    # 1.3 Correction of Bulling et al. (2604.22593) Appendix D.2 Eq. (D15)
-    g1_t, g2_t, phi_t = 0.3, 0.5, 0.8
+    # 1.3 Relation to Bulling et al. (2604.22593) Appendix D.2.2 Eqs. (103)-(105):
+    #     (a) Verify Eq. (105) (symmetric single perfectly correlated source, gamma_A=gamma_B=gamma)
+    #     (b) Verify Eq. (104) (asymmetric single perfectly correlated source) & missing square fix
+    #     (c) Verify Eq. (103) (multi-interaction correlated + local dephasing -> general |r| < 1)
+    gamma_sym, phi_t = 0.4, 0.8
+    _, l1_sym = exact_ppt_eigs_2q(phi_t, gamma_sym**2, gamma_sym**2, 2.0 * gamma_sym**2)
+    EN_eq105_exact = max(0.0, float(np.log2(1.0 - 2.0 * min(0.0, l1_sym))))
+    EN_eq105_bulling = max(
+        0.0,
+        float(
+            np.log2(
+                0.25
+                * (
+                    3.0
+                    + np.exp(-4.0 * gamma_sym**2)
+                    + 2.0
+                    * np.exp(-2.0 * gamma_sym**2)
+                    * np.sqrt(4.0 * np.exp(2.0 * gamma_sym**2) * np.sin(0.5 * phi_t) ** 2 + np.sinh(2.0 * gamma_sym**2) ** 2)
+                )
+            )
+        ),
+    )
+    assert abs(EN_eq105_exact - EN_eq105_bulling) < 1e-15
+
+    g1_t, g2_t = 0.3, 0.5
     c_t = 2.0 * np.sqrt(g1_t * g2_t)  # gamma_A^2 = g1_t, gamma_B^2 = g2_t, 2*gamma_A*gamma_B = c_t
     _, l1_t = exact_ppt_eigs_2q(phi_t, g1_t, g2_t, c_t)
-    EN_exact = np.log2(1.0 - 2.0 * min(0.0, l1_t))
-    EN_fixed = np.log2(
-        0.5
-        * (
-            1.0
-            + np.exp(-g1_t - g2_t) * np.cosh(c_t)
-            + np.sqrt(
-                np.exp(-2.0 * (g1_t + g2_t)) * np.sinh(c_t) ** 2
-                + np.exp(-2.0 * g1_t)
-                + np.exp(-2.0 * g2_t)
-                - 2.0 * np.exp(-g1_t - g2_t) * np.cos(phi_t)
+    EN_exact = float(np.log2(1.0 - 2.0 * min(0.0, l1_t)))
+    EN_fixed = float(
+        np.log2(
+            0.5
+            * (
+                1.0
+                + np.exp(-g1_t - g2_t) * np.cosh(c_t)
+                + np.sqrt(
+                    np.exp(-2.0 * (g1_t + g2_t)) * np.sinh(c_t) ** 2
+                    + np.exp(-2.0 * g1_t)
+                    + np.exp(-2.0 * g2_t)
+                    - 2.0 * np.exp(-g1_t - g2_t) * np.cos(phi_t)
+                )
             )
         )
     )
-    EN_bulling_typo = np.log2(
-        0.5
-        * (
-            1.0
-            + np.exp(-g1_t - g2_t) * np.cosh(c_t)
-            + np.sqrt(
-                np.exp(-2.0 * (g1_t + g2_t)) * np.sinh(c_t)
-                + np.exp(-2.0 * g1_t)
-                + np.exp(-2.0 * g2_t)
-                - 2.0 * np.exp(-g1_t - g2_t) * np.cos(phi_t)
+    EN_eq104_typo = float(
+        np.log2(
+            0.5
+            * (
+                1.0
+                + np.exp(-g1_t - g2_t) * np.cosh(c_t)
+                + np.sqrt(
+                    np.exp(-2.0 * (g1_t + g2_t)) * np.sinh(c_t)
+                    + np.exp(-2.0 * g1_t)
+                    + np.exp(-2.0 * g2_t)
+                    - 2.0 * np.exp(-g1_t - g2_t) * np.cos(phi_t)
+                )
             )
         )
     )
     assert abs(EN_exact - EN_fixed) < 1e-15
-    assert abs(EN_exact - EN_bulling_typo) > 0.01
-    print(
-        f"[PASS] Bulling et al. (2604.22593) App. D.2 Eq. (D15) fix at (g1=0.3, g2=0.5, phi=0.8): "
-        f"exact E_N = {EN_exact:.8f}, fixed = {EN_fixed:.8f}, typo = {EN_bulling_typo:.8f}"
-    )
+    assert abs(EN_exact - EN_eq104_typo) > 0.01
 
-    # 1.4 Exact benchmarks for Bose et al. (2610.07422) & Schut-Mazumdar (2502.12474)
+    # Multi-interaction Eq. (103): two correlated sources with different A/B signs/weights
+    gamA_k = np.array([0.4, 0.3])
+    gamB_k = np.array([0.5, -0.25])  # e.g. theta-tilt (+ sign) + L-displacement (- sign)
+    g1_m = float(np.sum(gamA_k**2))
+    g2_m = float(np.sum(gamB_k**2))
+    c_m = float(2.0 * np.sum(gamA_k * gamB_k))  # |c_m| < 2*sqrt(g1_m*g2_m) => effective |r| < 1!
+    rho_103 = build_rho_2q(phi_t, g1_m, g2_m, c_m)
+    EN_103_num = log_negativity(pt2(rho_103))
+    _, l1_103 = exact_ppt_eigs_2q(phi_t, g1_m, g2_m, c_m)
+    EN_103_ana = max(0.0, float(np.log2(1.0 - 2.0 * min(0.0, l1_103))))
+    assert abs(EN_103_num - EN_103_ana) < 1e-15
+    print(f"[PASS] Bulling et al. (2604.22593) App. D.2.2 Eqs. (103)-(105) verification:")
+    print(f"       Eq. (105) (symmetric r=1, Gamma_D=0): exact match E_N = {EN_eq105_bulling:.8f}")
+    print(f"       Eq. (104) (asymmetric r=1, g1=0.3, g2=0.5, phi=0.8): exact/fixed = {EN_exact:.8f}, printed typo = {EN_eq104_typo:.8f}")
+    print(f"       Eq. (103) (multi-source effective r={c_m/(2*np.sqrt(g1_m*g2_m)):.4f}): closed-form E_N = {EN_103_ana:.8f} (err={abs(EN_103_num-EN_103_ana):.1e})")
+
+    # 1.4 Cross-check Toros et al. (2007.15029, Sec. III Eqs. 53-57) + nonzero local dephasing ceiling
+    phi_toros = 0.015
+    _, l_toros_g1 = exact_ppt_eigs_2q(phi_toros, 0.5 * 1.0, 0.5 * 1.0, 1.0)
+    assert l_toros_g1 < 0.0
+    gR_toros_gD1e3 = np.arcsinh(np.sin(0.5 * phi_toros) ** 2 / np.sinh(1e-3)) - 1e-3
+    print(f"[PASS] Toros et al. (2007.15029, Sec. III Eqs. 53-57, Phi_eff=0.015 rad, r=+1):")
+    print(f"       At Gamma_D=0, Gamma_n=1.0: lmin = {l_toros_g1:+.3e} < 0 (consistent with their Sec. III remark; fixed W_1 fails near 0.015);")
+    print(f"       Adding local dephasing Gamma_D=1e-3 imposes a finite PPT ceiling Gamma_n_max = {gR_toros_gD1e3:.4f}")
+
+    # 1.5 Exact benchmarks for Bose et al. (2610.07422) & Schut-Mazumdar (2502.12474)
     m = 1.0e-14
     dx = 10.0e-6
     tau = 1.0
@@ -324,7 +382,6 @@ def verify_part1():
         else:
             val = np.sin(0.5 * phi_lin) ** 2 / np.sinh(gD)
             gR_r1 = max(0.0, np.arcsinh(val) - gD)
-            # Numerical cross-check at exact boundary
             _, l_chk = exact_ppt_eigs_2q(phi_lin, gD + 0.5 * gR_r1, gD + 0.5 * gR_r1, gR_r1)
             assert abs(l_chk) < 1e-13
         s0 = pref_Saa * np.sqrt(gR_r0)
@@ -332,14 +389,12 @@ def verify_part1():
         gain = gR_r1 / gR_r0 if gR_r0 > 0 else np.inf
         print(f"  {gD:9.1e} | {gR_r0:12.4f} {s0:14.3e} | {gR_r1:12.4f} {s1:14.3e} | {gain:8.2f}x")
 
-    # Universal phi_ent = pi ceiling at Gamma_D = 1e-6:
     gR_pi_1e6 = np.arcsinh(1.0 / np.sinh(1e-6)) - 1e-6
     print(f"  Universal max-phase (phi=pi, Gamma_D=1e-6, r=1): Gamma_R_max = {gR_pi_1e6:.4f}, S_aa^1/2 = {pref_Saa*np.sqrt(gR_pi_1e6):.3e} m s^-2/sqrt(Hz)")
 
-    # 1.5 Fixed Chevalier witness W_1 vs optimal adaptive witness W_opt (r=+1, gD=1e-3, phi_lin)
+    # 1.6 Fixed Chevalier witness W_1 vs optimal adaptive witness W_opt (r=+1, gD=1e-3, phi_lin)
     print("\nFixed Chevalier W_1 vs Adaptive Optimal W_opt (phi_lin=0.210964 rad, Gamma_D=1e-3, r=+1):")
     W1_fixed = 0.25 * (np.kron(I2, I2) - np.kron(X, X) - np.kron(Z, Y) - np.kron(Y, Z))
-    # Exact death point of W1_fixed at r=+1, gD=1e-3:
     f_W1 = lambda gR: float(np.real(np.trace(W1_fixed @ build_rho_2q(phi_lin, 1e-3 + 0.5 * gR, 1e-3 + 0.5 * gR, gR))))
     gR_W1_death = brentq(f_W1, 0.01, 1.0)
     print(f"  Fixed W_1 dies (becomes >= 0) at Gamma_R = {gR_W1_death:.4f}; W_opt survives to Gamma_R = 3.0998 ({3.0998/gR_W1_death:.2f}x wider)")
@@ -351,7 +406,7 @@ def verify_part1():
         wo, No = sample_complexity_2q(rho, W_opt, z_score=3.0)
         print(f"  Gamma_R={gR:4.2f}: <W_1>={w1:+.4e} (N_3s={N1:8.2e}) | <W_opt>={wo:+.4e} (N_3s={No:8.2e}, cos_th={cos_th:.3f})")
 
-    # 1.6 3-qubit unentangled product state (Schut et al. 2110.14695 / 2502.12474) under r=+1
+    # 1.7 3-qubit unentangled product state (Schut et al. 2110.14695 / 2502.12474) under r=+1
     print("\nComparison with 3-qubit unentangled product state (Schut et al. 2110.14695, d_min=35 um, dx=10 um, tau=1 s, r=+1):")
     def rho_3q_corr(gD, gR, r=1.0):
         pref = G * m**2 * tau / HBAR
@@ -379,7 +434,7 @@ def verify_part1():
     for gD in [1e-3, 1e-2]:
         gR_2q_par = np.arcsinh(np.sin(0.5 * phi_par) ** 2 / np.sinh(gD)) - gD
         gR_3q_par = brentq(lambda gR: float(np.min(np.linalg.eigvalsh(pt_mid_8(rho_3q_corr(gD, gR, 1.0))))), 0.01, 20.0)
-        print(f"  Gamma_D={gD:.0e}: 2-qubit par G_R_max(r=1)={gR_2q_par:.4f} | 3-qubit product G_R_max(r=1)={gR_3q_par:.4f}")
+        print(f"  Gamma_D={gD:.0e}: 2-qubit par G_R_max(r=1)={gR_2q_par:.4f} (S_aa^1/2={pref_Saa*np.sqrt(gR_2q_par):.3e}) | 3-qubit product G_R_max(r=1)={gR_3q_par:.4f}")
 
 
 # ===========================================================================
@@ -406,7 +461,6 @@ def verify_part2():
     XL = 0.5 * (kron_n(X, X) + kron_n(Y, Y))
     YL = 0.5 * (kron_n(Y, X) - kron_n(X, Y))
 
-    # Verify logical Pauli algebra on {|01>, |10>}
     assert np.allclose(XL @ XL, IL)
     assert np.allclose(YL @ YL, IL)
     assert np.allclose(ZL @ ZL, IL)
@@ -433,6 +487,23 @@ def verify_part2():
         rot = [(name, U @ op @ U.conj().T) for name, op in raw]
         W_dfs = sum(op for _, op in rot)
         return W_dfs, rot
+
+    def build_13_settings_adaptive(phi_ent, gD_eff, G_res, r_res=1.0):
+        """
+        Adaptive 13-setting local-Pauli witness inside the logical DFS saturating
+        the full correlated-mismatch (|r_res| > 0) PPT eigenvalue.
+        """
+        g = gD_eff + 0.5 * G_res
+        c = r_res * G_res
+        s_phi = 1.0 if np.sin(0.5 * phi_ent) > 0 else -1.0
+        _, cos_th, sin_th, _, _ = W_opt_2q_analytic(abs(phi_ent), g, g, c)
+        W_opt_dfs = 0.25 * (
+            np.kron(IL, IL)
+            - np.kron(XL, XL)
+            + cos_th * (np.kron(ZL, ZL) - np.kron(YL, YL))
+            - sin_th * s_phi * (np.kron(ZL, YL) + np.kron(YL, ZL))
+        )
+        return W_opt_dfs, cos_th, sin_th
 
     # Verify W_DFS is a valid entanglement witness on FULL 16D space (no post-selection loophole!)
     W_chk, _ = build_9_settings(-1.0)
@@ -487,6 +558,30 @@ def verify_part2():
                 )
         return rho
 
+    def evolve_4q_mismatch(rhoA, rhoB, phases, gD, Gamma_R, deta_A, deta_B, r_res=1.0):
+        """
+        Exact 16x16 evolution with intra-pair magnetic-gradient mismatch
+        deta_A = (eta_A1 - eta_A2)/eta, deta_B = (eta_B1 - eta_B2)/eta,
+        and inter-side residual correlation r_res in [-1, 1].
+        """
+        rho0 = np.kron(rhoA, rhoB)
+        spins = np.array([[0.5 if ((idx >> (3 - k)) & 1) == 0 else -0.5 for k in range(4)] for idx in range(16)])
+        cA = np.array([1.0 + 0.5 * deta_A, 1.0 - 0.5 * deta_A, 0.0, 0.0])
+        cB = np.array([0.0, 0.0, 1.0 + 0.5 * deta_B, 1.0 - 0.5 * deta_B])
+        rho = np.zeros((16, 16), dtype=complex)
+        for i in range(16):
+            for j in range(16):
+                ds = spins[i] - spins[j]
+                uA = float(np.dot(cA, ds))
+                uB = float(np.dot(cB, ds))
+                var_ran = Gamma_R * (uA**2 + uB**2 + 2.0 * r_res * uA * uB)
+                rho[i, j] = (
+                    rho0[i, j]
+                    * np.exp(1.0j * (phases[i] - phases[j]))
+                    * np.exp(-gD * np.sum(np.abs(ds)) - 0.5 * var_ran)
+                )
+        return rho
+
     def sample_complexity_DFS(rho, settings, z_score=3.0):
         W_sum = sum(op for _, op in settings)
         mean_W = float(np.real(np.trace(W_sum @ rho)))
@@ -499,7 +594,8 @@ def verify_part2():
             sum_sig += np.sqrt(max(0.0, m2 - m1**2))
         return mean_W, (z_score * sum_sig / abs(mean_W)) ** 2
 
-    # 2.1 Benchmark I: m=1e-14 kg, d_min=35 um, dx=10 um, tau=1 s, TABLETOP RAN S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz)
+    # 2.1 Benchmark I: m=1e-14 kg, d_min=35 um, dx=10 um, tau=1 s, idealized tabletop RAN
+    #     (EXPLICIT ASSUMPTION: exact magnetic-gradient matching delta_eta/eta = 0 and zero differential rotation)
     m = 1.0e-14
     d_min = 35.0e-6
     dx = 10.0e-6
@@ -508,9 +604,8 @@ def verify_part2():
     phi_11 = 2.0 * pref * (1.0 / d_min - 1.0 / np.sqrt(d_min**2 + dx**2))
     Gamma_R_tabletop = (1.0e-8) ** 2 * m**2 * dx**2 * tau / HBAR**2
     print(f"\nBenchmark I (m=1e-14 kg, d_min=35 um, dx=10 um, tau=1 s): phi_11 = {phi_11:.6f} rad")
-    print(f"Tabletop RAN (S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz)): Gamma_R = {Gamma_R_tabletop:.4e}")
+    print(f"Idealized tabletop RAN (S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz), assuming exact delta_eta/eta=0 & zero diff. rotation): Gamma_R = {Gamma_R_tabletop:.4e}")
 
-    # Optimal Parallel-x peak L_x^*
     def phi_x_fn(Lx):
         p00 = pref * (2.0 / d_min + 2.0 / np.sqrt(d_min**2 + (Lx - dx) ** 2))
         p11 = pref * (2.0 / d_min + 2.0 / np.sqrt(d_min**2 + (Lx + dx) ** 2))
@@ -531,7 +626,6 @@ def verify_part2():
     print(f"Zero-RAN local decoherence ceiling Gamma_D_max (d_min=35 um, dx=10 um, m=1e-14 kg, tau=1 s):")
     print(f"  2-mass parallel: {gD_max_11:.5f} | (2+2) Parallel-z (Lz=100 um): {gD_max_22z:.5f} ({100*gD_max_22z/gD_max_11:.2f}%) | (2+2) Parallel-x (Lx=43.9 um): {gD_max_22x:.5f} ({100*gD_max_22x/gD_max_11:.2f}%)")
 
-    # Exact 16x16 verification vs analytic Werner/dephased formulas for Parallel-z (L=100 um) & Parallel-x (L=50 um)
     for geom, L_val in [("parallel_z", 100.0e-6), ("parallel_x", 50.0e-6)]:
         phases = build_4q_phases(d_min, [dx] * 4, L_val, [m] * 4, tau, geom=geom)
         p00, p01, p10, p11 = phases[5], phases[6], phases[9], phases[10]
@@ -542,7 +636,7 @@ def verify_part2():
         W_dfs, settings = build_9_settings(s_phi, aA, aB)
         y = abs(np.sin(0.5 * phi_ent))
 
-        print(f"\n  Geometry: {geom} (L = {L_val*1e6:.0f} um), phi_ent = {phi_ent:+.6f} rad ({abs(phi_ent)/phi_11:.4f}x phi_11)")
+        print(f"\n  Geometry: {geom} (L = {L_val*1e6:.0f} um, ideal delta_eta/eta=0 & zero diff. rotation), phi_ent = {phi_ent:+.6f} rad ({abs(phi_ent)/phi_11:.4f}x phi_11)")
         for gD in [1e-3, 1e-2]:
             v_min = np.exp(2.0 * gD) * (np.sqrt(1.0 + y**2) - y)
             F_min_W = (1.0 + v_min) / (4.0 - 2.0 * v_min)
@@ -552,15 +646,13 @@ def verify_part2():
                 rho = evolve_4q(werner_local(F), werner_local(F), phases, gD, Gamma_R_tabletop)
                 lmin = float(np.min(np.linalg.eigvalsh(pt_B_16(rho))))
                 wval, N3 = sample_complexity_DFS(rho, settings, z_score=3.0)
-                # Analytic closed-form prediction:
                 p_in = (2.0 * F + 1.0) / 3.0
                 v = (4.0 * F - 1.0) / (2.0 * F + 1.0)
                 aL = v * np.exp(-2.0 * gD)
                 w_ana = (p_in**2) * 0.25 * (1.0 - aL**2 - 2.0 * aL * y)
                 assert abs(wval - w_ana) < 1e-13, f"Mismatch: {wval} vs {w_ana}"
                 assert abs(lmin - wval) < 1e-13, f"W_DFS did not saturate PPT: {lmin} vs {wval}"
-                print(f"      F={F:.2f} (Werner, Gamma_R=9e13): lmin=<W_DFS>={wval:+.6f} (exact match), N_3sigma={N3:7.1f}")
-                # Also verify dephased local state at F=0.95:
+                print(f"      F={F:.2f} (Werner, ideal Gamma_R=9e13, deta=0, rot=0): lmin=<W_DFS>={wval:+.6f}, N_3sigma={N3:7.1f}")
                 if abs(F - 0.95) < 1e-9:
                     rho_d = evolve_4q(dephased_local(F), dephased_local(F), phases, gD, Gamma_R_tabletop)
                     wd, _ = sample_complexity_DFS(rho_d, settings, z_score=3.0)
@@ -569,6 +661,7 @@ def verify_part2():
                     assert abs(wd - wd_ana) < 1e-13
 
     # 2.2 Benchmark II (fast 10 Hz protocol, Rizaldy et al. 2609.10697: m=1e-13 kg, tau=0.1 s, d_min=35 um, dx=10 um)
+    #     EXPLICIT ASSUMPTION: exact magnetic-gradient matching delta_eta/eta = 0 and zero differential rotation
     m_fast, tau_fast = 1.0e-13, 0.1
     phases_fast = build_4q_phases(d_min, [dx] * 4, 100.0e-6, [m_fast] * 4, tau_fast, geom="parallel_z")
     phi_fast = phases_fast[6] + phases_fast[9] - phases_fast[5] - phases_fast[10]
@@ -577,12 +670,13 @@ def verify_part2():
     _, settings_fast = build_9_settings(-1.0)
     w_fast, N_fast = sample_complexity_DFS(rho_fast, settings_fast, z_score=3.0)
     assert abs(w_fast - float(np.min(np.linalg.eigvalsh(pt_B_16(rho_fast))))) < 1e-13
-    print(f"\nBenchmark II (10 Hz fast protocol, m=1e-13 kg, tau=0.1 s, gD=0.1 Hz -> gD*tau=0.01, F=0.98, tabletop RAN Gamma_R={Gamma_R_fast_tt:.2e}):")
+    print(f"\nBenchmark II (10 Hz fast protocol, m=1e-13 kg, tau=0.1 s, gD=0.1 Hz -> Gamma_D=0.01, F=0.98,")
+    print(f"  idealized tabletop RAN Gamma_R={Gamma_R_fast_tt:.2e}, assuming exact delta_eta/eta=0 & zero diff. rotation):")
     print(f"  Parallel-z (Lz=100 um): phi_ent = {phi_fast:+.6f} rad, <W_DFS> = {w_fast:+.6f}, N_3sigma = {N_fast:.1f}")
 
-    # 2.3 Exact nanodiamond mass-mismatch immunity (up to 25% spread!)
+    # 2.3 Exact nanodiamond mass-mismatch immunity (up to 25% spread, assuming matched gradients delta_eta/eta=0)
     masses_mm = np.array([1.00, 1.20, 0.95, 1.15]) * 1.0e-14
-    dxs_mm = (m / masses_mm) * dx  # exact SG invariance m_k * dx_k = const
+    dxs_mm = (m / masses_mm) * dx  # exact SG invariance m_k * dx_k = const when eta_k = eta
     couplings_mm = (masses_mm * dxs_mm) / (m * dx)
     assert np.allclose(couplings_mm, 1.0)
     phases_mm = build_4q_phases(d_min, dxs_mm, 100.0e-6, masses_mm, tau, geom="parallel_z")
@@ -592,10 +686,94 @@ def verify_part2():
     l_mm_zero = float(np.min(np.linalg.eigvalsh(pt_B_16(rho_mm_zero))))
     l_mm_tt = float(np.min(np.linalg.eigvalsh(pt_B_16(rho_mm_tt))))
     assert abs(l_mm_zero - l_mm_tt) < 1e-15
-    print(f"\n[PASS] Exact SG mass-mismatch immunity (masses = [1.00, 1.20, 0.95, 1.15] x 1e-14 kg):")
+    print(f"\n[PASS] Exact SG mass-mismatch immunity (masses = [1.00, 1.20, 0.95, 1.15] x 1e-14 kg, delta_eta/eta=0):")
     print(f"       phi_ent = {phi_mm:+.6f} rad, lmin(RAN=0) = {l_mm_zero:+.6e}, lmin(RAN=9e13) = {l_mm_tt:+.6e}, diff = {abs(l_mm_zero-l_mm_tt):.2e}")
 
-    # 2.4 Intra-side (A1-A2) EM/Casimir/dipole/gravity comparison: Parallel-z vs Parallel-x (Elahi et al. 2411.02325)
+    # 2.4 Exact Gradient-Mismatch Cutoffs, Entanglement Survival Curves at 10^-8 m s^-2/sqrt(Hz),
+    #     and Compatible Max S_aa^1/2 vs Realistic Gradient Matching (Point 2 of Reviewer Revision)
+    print("\n" + "-" * 78)
+    print("2.4 EXACT GRADIENT-MISMATCH TOLERANCES & SURVIVAL AT S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz)")
+    print("-" * 78)
+    phases_z100 = build_4q_phases(d_min, [dx] * 4, 100.0e-6, [m] * 4, tau, geom="parallel_z")
+    phi_z_100 = phases_z100[6] + phases_z100[9] - phases_z100[5] - phases_z100[10]
+    pref_Saa = HBAR / (m * dx * np.sqrt(tau))
+    pref_Saa_fast = HBAR / (m_fast * dx * np.sqrt(tau_fast))
+
+    def mismatch_thresholds(phi_val, gD_phys, F_w, Gamma_R_target):
+        v = (4.0 * F_w - 1.0) / (2.0 * F_w + 1.0)
+        gD_eff = 2.0 * gD_phys - np.log(v)
+        y = abs(np.sin(0.5 * phi_val))
+        G_r0 = max(0.0, 2.0 * (np.arcsinh(y) - gD_eff))
+        G_r1 = max(0.0, np.arcsinh(y**2 / np.sinh(gD_eff)) - gD_eff)
+        # Fixed 9-setting witness W_DFS cutoff under correlated r_res = +1:
+        f_fix = lambda gR: 1.0 - np.exp(-2.0 * gD_eff) * 0.5 * (1.0 + np.exp(-2.0 * gR)) - 2.0 * np.exp(-gD_eff - 0.5 * gR) * y
+        G_fix_r1 = brentq(f_fix, 0.0, 20.0) if f_fix(0.0) < 0 else 0.0
+        return (
+            gD_eff,
+            G_r0, np.sqrt(G_r0 / Gamma_R_target),
+            G_r1, np.sqrt(G_r1 / Gamma_R_target),
+            G_fix_r1, np.sqrt(G_fix_r1 / Gamma_R_target),
+        )
+
+    # Verify exact 16x16 threshold crossings (0.99x entangled, 1.01x zero entanglement)
+    # and confirm delta_eta/eta in [1e-6, 1e-4] yields ZERO entanglement at 1e-8 m s^-2/sqrt(Hz)
+    configs_mm = [
+        ("Bench I (1 Hz, gD=1e-3, F=1.00)", phases_z100, phi_z_100, 1e-3, 1.00, Gamma_R_tabletop, pref_Saa),
+        ("Bench I (1 Hz, gD=1e-2, F=0.98, N3s=1650 pt)", phases_z100, phi_z_100, 1e-2, 0.98, Gamma_R_tabletop, pref_Saa),
+        ("Bench II (10 Hz, gD=1e-2, F=0.98)", phases_fast, phi_fast, 1e-2, 0.98, Gamma_R_fast_tt, pref_Saa_fast),
+    ]
+    for label, ph_vec, phi_val, gD_v, F_v, GR_tt, pSaa in configs_mm:
+        gDe, G0, d0, G1, d1, Gfix, dfix = mismatch_thresholds(phi_val, gD_v, F_v, GR_tt)
+        print(f"\n  [{label}] (gD_eff = {gDe:.5f}, Gamma_R(1e-8) = {GR_tt:.2e}):")
+        print(f"    At S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz):")
+        print(f"      Uncorrelated mismatch (r_res=0):  G_res_max = {G0:.4f} -> delta_eta/eta <= {d0:.3e}")
+        print(f"      Correlated mismatch (|r_res|=1):  G_res_max = {G1:.4f} -> delta_eta/eta <= {d1:.3e} (adaptive PPT)")
+        print(f"      Correlated mismatch (fixed W_DFS):G_res_max = {Gfix:.4f} -> delta_eta/eta <= {dfix:.3e}")
+        # Full 16x16 boundary verification (0.99x vs 1.01x):
+        for r_val, d_cut in [(0.0, d0), (1.0, d1)]:
+            rho_in = evolve_4q_mismatch(werner_local(F_v), werner_local(F_v), ph_vec, gD_v, GR_tt, 0.99 * d_cut, 0.99 * d_cut, r_res=r_val)
+            rho_out = evolve_4q_mismatch(werner_local(F_v), werner_local(F_v), ph_vec, gD_v, GR_tt, 1.01 * d_cut, 1.01 * d_cut, r_res=r_val)
+            l_in = float(np.min(np.linalg.eigvalsh(pt_B_16(rho_in))))
+            l_out = float(np.min(np.linalg.eigvalsh(pt_B_16(rho_out))))
+            assert l_in < -1e-6, f"Expected entangled at 0.99x cutoff for {label}, r={r_val}: {l_in}"
+            assert l_out >= -1e-14, f"Expected separable at 1.01x cutoff for {label}, r={r_val}: {l_out}"
+            assert log_negativity(pt_B_16(rho_out)) == 0.0
+        # Verify adaptive 13-setting witness W_DFS_opt saturates 16x16 PPT under correlated mismatch at 0.8 * d1:
+        d_test = 0.8 * d1
+        rho_corr_80 = evolve_4q_mismatch(werner_local(F_v), werner_local(F_v), ph_vec, gD_v, GR_tt, d_test, d_test, r_res=1.0)
+        W_adapt, cos_th_a, _ = build_13_settings_adaptive(phi_val, gDe, (d_test**2) * GR_tt, r_res=1.0)
+        assert np.min(np.linalg.eigvalsh(pt_B_16(W_adapt))) >= -1e-14
+        w_adapt_val = float(np.real(np.trace(W_adapt @ rho_corr_80)))
+        l_corr_80 = float(np.min(np.linalg.eigvalsh(pt_B_16(rho_corr_80))))
+        assert abs(w_adapt_val - l_corr_80) < 1e-13
+        # Assert ZERO entanglement at 1e-8 m s^-2/sqrt(Hz) for delta_eta/eta in {1e-4, 1e-5, 1e-6}:
+        for d_bad in [1e-4, 1e-5, 1e-6]:
+            for r_val in [0.0, 1.0]:
+                rho_bad = evolve_4q_mismatch(werner_local(F_v), werner_local(F_v), ph_vec, gD_v, GR_tt, d_bad, d_bad, r_res=r_val)
+                assert log_negativity(pt_B_16(rho_bad)) == 0.0
+        print(f"    [PASS] 16x16 verified: 0.99x/1.01x cutoffs exact, 13-setting adaptive W_DFS_opt saturates PPT (err<1e-13),")
+        print(f"           and delta_eta/eta in {{1e-4, 1e-5, 1e-6}} leaves ZERO entanglement (E_N = 0) at 1e-8 m s^-2/sqrt(Hz).")
+        # Compatible max S_aa^1/2 for realistic gradient matching delta_eta/eta in {1e-4, 1e-5, 1e-6, 1e-7, 1e-8}:
+        print(f"    Compatible max S_aa^1/2 [m s^-2/sqrt(Hz)] vs delta_eta/eta:")
+        for deta_r in [1e-4, 1e-5, 1e-6, 1e-7, 1e-8]:
+            s_r0 = pSaa * np.sqrt(G0) / deta_r
+            s_r1 = pSaa * np.sqrt(G1) / deta_r
+            print(f"      delta_eta/eta = {deta_r:.0e}: S_aa^1/2(r=0) <= {s_r0:.3e} | S_aa^1/2(|r|=1) <= {s_r1:.3e}")
+
+    # Full quantitative entanglement-survival sweep vs delta_eta/eta at S_aa^1/2 = 1e-8 (Bench I, gD=1e-3, F=1.00)
+    print("\n  Exact 16x16 entanglement survival vs delta_eta/eta at S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz) (Bench I, gD=1e-3, F=1.00):")
+    print(f"    {'deta/eta':>9s} | {'lmin(r=0)':>12s} {'E_N(r=0)':>10s} | {'lmin(|r|=1)':>12s} {'E_N(|r|=1)':>10s}")
+    for deta_sw in [1e-4, 1e-5, 1e-6, 2e-7, 1e-7, 5e-8, 2e-8, 1e-8, 0.0]:
+        r0_m = evolve_4q_mismatch(werner_local(1.0), werner_local(1.0), phases_z100, 1e-3, Gamma_R_tabletop, deta_sw, deta_sw, r_res=0.0)
+        r1_m = evolve_4q_mismatch(werner_local(1.0), werner_local(1.0), phases_z100, 1e-3, Gamma_R_tabletop, deta_sw, deta_sw, r_res=1.0)
+        pt0, pt1 = pt_B_16(r0_m), pt_B_16(r1_m)
+        l0, e0 = float(np.min(np.linalg.eigvalsh(pt0))), log_negativity(pt0)
+        l1, e1 = float(np.min(np.linalg.eigvalsh(pt1))), log_negativity(pt1)
+        l0_d = 0.0 if abs(l0) < 1e-15 else l0
+        l1_d = 0.0 if abs(l1) < 1e-15 else l1
+        print(f"    {deta_sw:9.1e} | {l0_d:+12.4e} {e0:10.5f} | {l1_d:+12.4e} {e1:10.5f}")
+
+    # 2.5 Intra-side (A1-A2) EM/Casimir/dipole/gravity comparison: Parallel-z vs Parallel-x (Elahi et al. 2411.02325)
     rho_dia, eps_dia, chiV_dia = 3513.0, 5.7, -2.2e-5
     R_dia = (3.0 * m / (4.0 * np.pi * rho_dia)) ** (1.0 / 3.0)
     B_trap = 72.0e-3
@@ -621,28 +799,18 @@ def verify_part2():
             out.append(f"{name}:{dphi:.2e}({sigL:.1e}m)")
         print(f"  Parallel-x L_x={L_um:3d} um (phi_ent={phi_x_fn(L):.4f}): " + " | ".join(out))
 
-    # 2.5 Residual differential budgets (gradient mismatch, seismic wavelength, rotational, optimal Lz*)
-    phi_z_100 = 4.0 * pref * (
-        (1.0 / d_min - 1.0 / np.sqrt(d_min**2 + dx**2))
-        - (1.0 / np.sqrt(d_min**2 + (100e-6) ** 2) - 1.0 / np.sqrt(d_min**2 + (100e-6) ** 2 + dx**2))
-    )
-    pref_Saa = HBAR / (m * dx * np.sqrt(tau))
+    # 2.6 Seismic wavelength, rotational acceleration (differential vs rigid-body), and optimal Lz*
     gD = 1.0e-3
     G_res_max = 2.0 * (np.arcsinh(abs(np.sin(0.5 * phi_z_100))) - 2.0 * gD)
+    G_res_max_r1 = np.arcsinh(np.sin(0.5 * phi_z_100) ** 2 / np.sinh(2.0 * gD)) - 2.0 * gD
     G_11_r0 = 2.0 * (np.arcsinh(abs(np.sin(0.5 * phi_11))) - gD)
-    print(f"\nResidual RAN budgets for Parallel-z (Lz=100 um, gD=1e-3, worst-case uncorrelated residual r=0):")
-    print(f"  Gamma_res_max = {G_res_max:.4f} (vs 2-mass parallel r=0: {G_11_r0:.4f}, S_aa^1/2 = {pref_Saa*np.sqrt(G_11_r0):.3e} m s^-2/sqrt(Hz))")
-    for deta in [1e-2, 1e-4, 1e-6, 1e-8]:
-        saa_tol = pref_Saa * np.sqrt(G_res_max) / deta
-        print(f"  delta_eta/eta = {deta:.0e}: S_aa^1/2_max = {saa_tol:.3e} m s^-2/sqrt(Hz) ({saa_tol/(pref_Saa*np.sqrt(G_11_r0)):.2e}x gain)")
-    # Verify exact 16x16 match at delta_eta/eta = 1e-4 (eps_B = 0.5e-4) right below threshold:
-    # With r=0 residual between A and B, single-side variance is (deta)^2 * Gamma_R^(1).
-    # For correlated residual (same mismatch sign on A and B), it survives even higher!
-    S_addot_100 = pref_Saa * np.sqrt(G_res_max) / 100.0e-6
-    print(f"  Rotational acceleration tolerance (Lz=100 um): S_{{ddot alpha_y}}^1/2 <= {S_addot_100:.3e} rad s^-2/sqrt(Hz)")
+    G_11_r1 = np.arcsinh(np.sin(0.5 * phi_11) ** 2 / np.sinh(gD)) - gD
+    print(f"\nSeismic & Rotational Residual Budgets (Parallel-z, Lz=100 um, gD=1e-3, F=1.00):")
+    print(f"  2-mass parallel ceiling: r=0 -> S_aa^1/2 <= {pref_Saa*np.sqrt(G_11_r0):.3e} | r=1 -> {pref_Saa*np.sqrt(G_11_r1):.3e} m s^-2/sqrt(Hz)")
+    print(f"  Differential twist about y (r_rot=0):  S_{{ddot alpha_y}}^1/2 <= {pref_Saa*np.sqrt(G_res_max)/100e-6:.3e} rad s^-2/sqrt(Hz)")
+    print(f"  Rigid-body chip rotation (r_rot=+1):   S_{{ddot alpha_y}}^1/2 <= {pref_Saa*np.sqrt(G_res_max_r1)/100e-6:.3e} rad s^-2/sqrt(Hz)")
     print(f"  Seismic (bedrock c_s=3000 m/s, f=1 Hz, Lz=100 um): 2*pi*f*Lz/c_s = {2*np.pi*1.0*100e-6/3000:.2e} -> S_aa^1/2 <= {pref_Saa*np.sqrt(G_res_max)/(2*np.pi*100e-6/3000):.2e} m s^-2/sqrt(Hz)")
 
-    # Optimal Lz*(Gamma_D)
     print("\nOptimal intra-pair spacing Lz*(Gamma_D) maximizing differential/rotational noise tolerance:")
     def phi_z_fn(Lz):
         return 4.0 * pref * (
@@ -659,7 +827,7 @@ def verify_part2():
         S_rot_opt = pref_Saa * np.sqrt(-res.fun * 1e12)
         print(f"  Gamma_D={gDv:.0e}: Lz* = {res.x:6.2f} um (Lz*/d_min={res.x/35:.3f}), phi_22={phi_z_fn(Lz_opt):.5f} rad, S_{{ddot alpha}}^1/2_max = {S_rot_opt:.3e} rad s^-2/sqrt(Hz)")
 
-    # 2.6 Bulling et al. (2604.22593) Table I shield-tilt & vibrating-shield mode verification
+    # 2.7 Bulling et al. (2604.22593) Table I shield-tilt & vibrating-shield mode verification
     R_b, L_b, ds_b, rs_b, dx_b, Lz_b = 10e-6, 20e-6, 2e-6, 1e-2, 50e-9, 120e-6
     d0_cas, d0_mag = L_b - R_b - 0.5 * ds_b, L_b - 0.5 * ds_b
     M_si, phi_eps_si = 1.11e-11, ((3.9 - 1.0) / (3.9 + 1.0)) * 0.5
@@ -671,7 +839,6 @@ def verify_part2():
     eta_si = HBAR * C_LIGHT * np.pi**3 * R_b * phi_eps_si / (720.0 * d0_cas**4)
     delta_pb = 2.0 * MU0 * m_pb**2 / (32.0 * np.pi * d0_mag**5)
 
-    # Verify characteristic function E[exp(i a Z1 Z2)] = 1/sqrt(1 + a^2) via deterministic quadrature
     a_test = 1.7
     z_grid = np.linspace(-10.0, 10.0, 4001)
     pdf_z = np.exp(-0.5 * z_grid**2) / np.sqrt(2.0 * np.pi)
@@ -693,14 +860,9 @@ def verify_part2():
         dth_2m = np.sqrt(np.arcsinh(y11)) / g_2m
         a_crit = np.sqrt(2.0 * y22**2 + 2.0 * y22 * np.sqrt(1.0 + y22**2))
         dth_dfs = np.sqrt(a_crit / C2)
-        # Verify exact PPT zero crossing at dth_dfs using logical damping a_L = 1/sqrt(1 + (C2*dth^2)^2)
         aL_crit = 1.0 / np.sqrt(1.0 + (C2 * dth_dfs**2) ** 2)
         lmin_crit = 0.25 * (1.0 - aL_crit**2 - 2.0 * aL_crit * y22)
         assert abs(lmin_crit) < 1e-13
-        # Non-tautological 3D nonlinear tilted-plane check:
-        # d(x, z; xi_z, xi_x) = d0*cos(xi_z)*cos(xi_x) + x*sin(xi_z)*cos(xi_x) - z*sin(xi_x)
-        # Verify (i) exact non-perturbative 1D tilt invariance at xi_z = 0.05, xi_x = 0,
-        # and (ii) finite-difference 2D cross-term d(Delta_phi_A)/(d xi_z d xi_x) matches analytic C2!
         d0_cur = d0_cas if "Silica" in label else d0_mag
         def V_shield_A(xi_z, xi_x, branch):
             s = +1.0 if branch == "01" else -1.0
@@ -717,38 +879,6 @@ def verify_part2():
         C2_num = abs(dphi_2d) / (eps_t**2)
         assert abs(C2_num - C2) / C2 < 1e-5, f"C2 mismatch for {label}: {C2_num} vs {C2}"
         print(f"  {label:20s}: phi_11={phi11_b:.4f}, phi_22={phi22_b:.4f} | 2-mass 1D crit = {dth_2m:.3e} rad | (2+2) DFS 2D-iso crit = {dth_dfs:.3e} rad | GAIN = {dth_dfs/dth_2m:.2e}x (C2_num/C2={C2_num/C2:.6f})")
-
-    # 2.7 Verify gradient-mismatch residual directly on full 16x16 density matrix
-    deta_test = 1.0e-4  # delta_eta / eta = 1e-4 => couplings = [1+0.5e-4, 1-0.5e-4, ...]
-    eps_B_test = 0.5 * deta_test
-    # At uncorrelated-residual threshold S_aa^1/2 = pref_Saa*sqrt(G_res_max)/deta_test,
-    # check BOTH correlated-mismatch (same sign on A and B -> even stronger survival!) and
-    # uncorrelated-mismatch (independent on A and B -> hits exact boundary!)
-    Gamma_R_deta = G_res_max / (deta_test**2)
-    phases_z100 = build_4q_phases(d_min, [dx] * 4, 100.0e-6, [m] * 4, tau, geom="parallel_z")
-    # Correlated gradient mismatch (identical chip halves):
-    rho_corr_mis = evolve_4q(
-        werner_local(1.0), werner_local(1.0), phases_z100, gD, Gamma_R_deta,
-        ran_couplings=np.array([1.0 + eps_B_test, 1.0 - eps_B_test, 1.0 + eps_B_test, 1.0 - eps_B_test]),
-    )
-    l_corr_mis = float(np.min(np.linalg.eigvalsh(pt_B_16(rho_corr_mis))))
-    assert l_corr_mis < -1e-2, f"Expected strictly entangled for correlated mismatch, got {l_corr_mis}"
-    # Uncorrelated gradient mismatch (independent RAN on A and B with variance deta^2 * Gamma_R):
-    # Check at 0.99 * threshold (entangled) and 1.01 * threshold (separable):
-    def lmin_uncorr_res(scale):
-        g_res = scale * G_res_max
-        g_tot = 2.0 * gD + 0.5 * g_res
-        return exact_ppt_eigs_2q(phi_z_100, g_tot, g_tot, 0.0)[1]
-    assert lmin_uncorr_res(0.99) < 0.0 and lmin_uncorr_res(1.01) > 0.0
-    print(f"\n[PASS] 16x16 gradient-mismatch verification (delta_eta/eta=1e-4, Gamma_R={Gamma_R_deta:.2e}):")
-    print(f"       uncorrelated-residual boundary exact (0.99x: {lmin_uncorr_res(0.99):+.3e}, 1.01x: {lmin_uncorr_res(1.01):+.3e});")
-    print(f"       identical-chip correlated mismatch stays strongly entangled: lmin = {l_corr_mis:+.5f}")
-
-    # 2.8 Cross-check Toros et al. (2007.15029) benchmark (Phi_eff = 0.015 rad, Gamma_d = 0)
-    phi_toros = 0.015
-    _, l_toros_g1 = exact_ppt_eigs_2q(phi_toros, 0.5 * 1.0, 0.5 * 1.0, 1.0)
-    assert l_toros_g1 < 0.0
-    print(f"\n[PASS] Toros et al. (2007.15029) Phi_eff=0.015 rad, Gamma_d=0, r=+1: at Gamma_n=1.0 (67x above their 0.015 cutoff), lmin = {l_toros_g1:+.3e} < 0")
 
     # Vibrating circular shield modes (1,1) -> (1,2)
     def char_eq(r, l):
@@ -772,10 +902,7 @@ def verify_part2():
     print(f"  Vibrating circular shield modes: r~_{{1,1}}={r11:.5f}, r~_{{1,2}}={r12:.5f}")
     print(f"  Leading thermal dephasing & shield-mediated entanglement suppression (1,1)->(1,2): {supp_shield:.1f}x")
 
-    # 2.9 Direct independent 4-qubit GKSL Lindblad Master-Equation cross-check (expm & ODE!)
-    # drho/dt = -i [H_G/hbar, rho] + sum_{k=1}^4 (gamma_D/2)(Z_k rho Z_k - rho)
-    #           + gamma_R * (L_corr rho L_corr - 0.5*{L_corr^2, rho}),
-    # where H_G/hbar = -diag(phases)/tau and L_corr = 0.5 * sum_{k=1}^4 c_k Z_k.
+    # 2.8 Direct independent 4-qubit GKSL Lindblad Master-Equation cross-check (expm & ODE)
     Z_ops = [
         kron_n(Z, I2, I2, I2),
         kron_n(I2, Z, I2, I2),
@@ -784,9 +911,8 @@ def verify_part2():
     ]
 
     def lindblad_superop(phases_vec, gamma_D, gamma_R, couplings):
-        H_eff = -np.diag(phases_vec) / tau  # H_G / hbar
+        H_eff = -np.diag(phases_vec) / tau
         I16 = np.eye(16, dtype=complex)
-        # vec(A rho B) = (A kron B^T) vec(rho) in row-major order
         L_sup = -1.0j * (np.kron(H_eff, I16) - np.kron(I16, H_eff.T))
         for Zk in Z_ops:
             L_sup += 0.5 * gamma_D * (np.kron(Zk, Zk.T) - np.eye(256, dtype=complex))
@@ -805,8 +931,6 @@ def verify_part2():
         drho += gamma_R * (Lc @ rho_m @ Lc - 0.5 * (Lc2 @ rho_m + rho_m @ Lc2))
         return drho.ravel()
 
-    # Check (a): Exact DFS kernel invariance L_corr (P_A kron P_B) == 0, plus exact expm & ODE match
-    # at Werner F=0.98, gamma_D=1e-2, gamma_R=100 (ODE & expm) and gamma_R=1e4 (expm):
     rho0_w98 = np.kron(werner_local(0.98), werner_local(0.98))
     L_sup_1e4, Lc_sym = lindblad_superop(phases_z100, 1e-2, 1.0e4, np.ones(4))
     P_DFS = np.kron(IL, IL)
@@ -815,14 +939,12 @@ def verify_part2():
     rho_ana_1e4 = evolve_4q(werner_local(0.98), werner_local(0.98), phases_z100, 1e-2, 1.0e4)
     err_expm_1e4 = float(np.max(np.abs(rho_expm_1e4 - rho_ana_1e4)))
     assert err_expm_1e4 < 1e-13
-    # Verify leakage coherence |0000><1111| is destroyed while DFS coherence & witness survive:
     assert abs(rho_expm_1e4[0, 15]) < 1e-15
     W_z100, _ = build_9_settings(-1.0)
     w_expm_1e4 = float(np.real(np.trace(W_z100 @ rho_expm_1e4)))
     lmin_expm_1e4 = float(np.min(np.linalg.eigvalsh(pt_B_16(rho_expm_1e4))))
     assert abs(w_expm_1e4 - lmin_expm_1e4) < 1e-13 and w_expm_1e4 < -0.046
 
-    # Check (b): Direct DOP853 ODE time integration at gamma_R=50 with gradient mismatch & 25% mass spread
     c_ode = np.array([1.02, 0.98, 1.02, 0.98])
     H_mm = -np.diag(phases_mm) / tau
     _, Lc_ode = lindblad_superop(phases_mm, 1e-2, 50.0, c_ode)

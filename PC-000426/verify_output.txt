@@ -14,7 +14,7 @@ SECTION 1: THEOREM 1 -- 2LS PHOTON BLOCKADE UNDER ARBITRARY PURE DEPHASING
   [PASS] Section 1 verified.
 
 ================================================================================
-SECTION 2: THEOREM 2 -- BIEXCITON FLOOR, HARMONIC COLLAPSE & PLASMONIC AUDIT
+SECTION 2: THEOREM 2 -- BIEXCITON FLOOR, HARMONIC COLLAPSE & 7-PLATFORM AUDIT
 ================================================================================
   Harmonic collapse (eta=1.0, Dxx=1.00g): E_2- = -200.00, g2(gs=0)=1.000000 (exact 1.0), g2(gs=0.5)=0.7908 >> g2(Dxx=0,gs=0)=6.25e-04
   Harmonic collapse (eta=0.8, Dxx=1.36g): E_2- = -200.00, g2(gs=0)=1.000000 (exact 1.0), g2(gs=0.5)=0.6534 >> g2(Dxx=0,gs=0)=3.88e-04
@@ -36,25 +36,38 @@ SECTION 2: THEOREM 2 -- BIEXCITON FLOOR, HARMONIC COLLAPSE & PLASMONIC AUDIT
     5.0 |   2.0086 |    3.8291 |     3.3999 |   6.2707 |   13.2131 |    11.73 |   139.67 |  0.11314
    10.0 |   2.6113 |    5.2541 |     4.8176 |   9.9490 |   22.1249 |    11.04 |   195.81 |  0.11710
 
-  Room-temperature single-CQD plasmonic platforms (Delta_XX=20 meV, gamma_Auger=0.03 meV):
-  Platform                           | g/k  | C     | 2LS(LP) | 2LS(d=0) | 2LS(bnd) | 3LS(LP) | 3LS(d=0) | 3LS(bnd)
-  Santhosh 2016 (bowtie, 1 QD max)   | 0.31 |  1.15 |  1.4616 |   1.0070 |   1.0047 |  1.4143 |   1.0071 |   1.0048
-  Leng 2018 (NPoM, g*=70 meV)        | 1.15 |  7.56 |  0.9995 |   0.7615 |   0.5707 |  1.3721 |   1.0668 |   1.0136
-  Leng 2018 (NPoM, opt g*=40 meV)    | 1.15 | 13.22 |  0.9038 |   0.7052 |   0.4549 |  1.2690 |   0.9722 |   0.8763
-  Park 2019 (Tip, Fig2A g_JC=71.5)   | 0.57 |  1.67 |  1.4739 |   1.0485 |   1.0201 |  1.4894 |   1.0500 |   1.0326
-  Park 2019 (Tip, max g_JC=81.5)     | 0.65 |  2.17 |  1.4205 |   1.0465 |   1.0116 |  1.4881 |   1.0633 |   1.0406
-  Qin 2025 (Au slit, mean g=72.4)    | 0.56 |  1.46 |  1.4908 |   1.0529 |   1.0255 |  1.5015 |   1.0545 |   1.0359
-  Qin 2025 (Au slit, best g=76.0)    | 0.69 |  2.07 |  1.4182 |   1.0518 |   1.0137 |  1.4990 |   1.0840 |   1.0531
+  Expanded 7-Platform Room-Temperature Single-CQD Plasmonic Audit (gamma_Auger=0.03 meV):
+  Platform                             | g/k  | C     | 2LS(LP) | 2LS(d=0) | 2LS(bnd) | 3LS(LP) | 3LS(d=0) | 3LS(bnd)
+  Santhosh 2016 (bowtie, 1 QD max)     | 0.31 |  1.15 |  1.4616 |   1.0070 |   1.0047 |  1.4143 |   1.0071 |   1.0048
+  Gross 2018 (slit, neut g*=114, -20)  | 1.41 |  5.44 |  0.9832 |   0.7580 |   0.6311 |  1.4715 |   1.1533 |   1.0674
+  Gross 2018 (slit, neut opt g*=57)    | 1.41 | 10.89 |  0.8347 |   0.6500 |   0.4622 |  1.3094 |   0.9981 |   0.9706
+  Gross 2018 (slit, trion g_c=44)      | 0.56 |  0.87 |  1.5072 |   1.0834 |   1.0549 |  1.5918 |   1.0865 |   1.0590
+  Leng 2018 (NPoM, g*=70 meV)          | 1.15 |  7.56 |  0.9995 |   0.7615 |   0.5707 |  1.3721 |   1.0668 |   1.0136
+  Leng 2018 (NPoM, opt g*=40 meV)      | 1.15 | 13.22 |  0.9038 |   0.7052 |   0.4549 |  1.2690 |   0.9722 |   0.8763
+  Park 2019 (Tip, Fig2A g_JC=71.5)     | 0.57 |  1.67 |  1.4739 |   1.0485 |   1.0201 |  1.4894 |   1.0500 |   1.0326
+  Park 2019 (Tip, max Fig3A g=81.5)    | 0.65 |  2.17 |  1.4205 |   1.0465 |   1.0116 |  1.4881 |   1.0633 |   1.0406
+  S. Hu 2024 (NPoM, mean g=100)        | 0.67 |  2.96 |  1.3588 |   1.0025 |   0.9262 |  1.4602 |   1.0530 |   1.0331
+  S. Hu 2024 (NPoM, +1sig g=122.5)     | 0.82 |  4.45 |  1.2329 |   0.9196 |   0.7698 |  1.4336 |   1.0747 |   1.0329
+  S. Hu 2024 (NPoM, tail g=150)        | 1.00 |  6.67 |  1.0828 |   0.8191 |   0.6258 |  1.3914 |   1.0851 |   1.0201
+  Friedrich 2025 (Au slit, g=50)       | 0.50 |  1.79 |  1.4679 |   1.0285 |   1.0144 |  1.4250 |   1.0292 |   1.0189
+  Qin 2025 (Au slit, S1 mean 72.4)     | 0.56 |  1.46 |  1.4908 |   1.0529 |   1.0255 |  1.5015 |   1.0545 |   1.0359
+  Qin 2025 (Au slit, S1 max-g 76.0)    | 0.59 |  1.40 |  1.4905 |   1.0651 |   1.0300 |  1.5142 |   1.0674 |   1.0447
+  Qin 2025 (Au slit, S1/F1f comp)      | 0.69 |  2.07 |  1.4182 |   1.0518 |   1.0137 |  1.4990 |   1.0840 |   1.0531
   Leng 2018 open scattering (xi=0.05): 3LS(d_ca=0) min=1.0266 (>1), 2LS(d_ca=-150)=0.4756 (<0.5!)
+  [Context only -- paywalled Li et al. 2022, g~114.34 meV (secondary PMC10359241), representative kappa, gamma*]:
+    (g=114.34, k=120.0, g*=80.0): 2LS(bnd)=0.6860, 3LS(bnd)=1.0301
+    (g=114.34, k=150.0, g*=80.0): 2LS(bnd)=0.7819, 3LS(bnd)=1.0289
+    (g=114.34, k=100.0, g*=60.0): 2LS(bnd)=0.5369, 3LS(bnd)=1.0025
   [PASS] Section 2 verified.
 
 ================================================================================
 SECTION 3: THEOREM 3 -- REFLECTION PARTITION, FIDELITY & PMC13632752 AUDIT
 ================================================================================
   Exact reflection partition |r_coh|^2 + P_inc_refl verified to < 1e-12.
-  DK F_post>=0.90: C_rad=3.0000, C_deph=18.4868 (penalty=6.16x)
-  DK F_post>=0.99: C_rad=9.9499, C_deph=198.4987 (penalty=19.95x)
-  Cagnon-Trouche 2026 (C=0.2066, eta_c=1): max |Delta_phi| = 0.06065 rad (3.48 deg)
+  DK F_post>=0.90 (eta_c=1): C_rad=3.0000, C_deph=18.4868 (penalty=6.16x)
+  DK F_post>=0.99 (eta_c=1): C_rad=9.9499, C_deph=198.4987 (penalty=19.95x)
+  Cagnon-Trouche 10K (C=0.2066, actual eta_c=0.1194): max |Delta_phi| = 0.03718 rad (2.13 deg)
+  Cagnon-Trouche 10K (C=0.2066, ideal eta_c=1.0): max |Delta_phi| = 0.06065 rad (3.48 deg)
   PMC13632752 Audit (i) Dipole bound: V_FP>=0.2925 um^3 (2.39 (lam/n)^3), kap=25.23 meV, Fig4B dE=115.2 meV (g_imp=57.6 meV)
     mu(33ns)=6.77 D => g1<=0.0199 meV (2892x below); mu=50 D => g1<=0.1470 meV (392x below), C1<=3.43e-05
     To reach g=57.6 meV requires V_m=76.3 nm^3 (10 D) to 1907 nm^3 (50 D)
@@ -73,7 +86,7 @@ SECTION 3: THEOREM 3 -- REFLECTION PARTITION, FIDELITY & PMC13632752 AUDIT
   [PASS] Section 3 verified.
 
 ================================================================================
-SECTION 4: 5-LEVEL CRYOGENIC CsPbBr3 pQD + SVERKO 2026 EFSR ROADMAP
+SECTION 4: 5-LEVEL CRYOGENIC CsPbBr3 EFSR & REDESIGN HARDWARE REQUIREMENTS
 ================================================================================
   5-level cross-check (|b>, T= 4.0K): pert=0.45114145, sparse=0.45113902 (rel=5.37e-06, n_rel=7.58e-07)
   5-level cross-check (|a>, T= 4.0K): pert=0.52980793, sparse=0.52980330 (rel=8.73e-06, n_rel=8.83e-07)
@@ -81,25 +94,84 @@ SECTION 4: 5-LEVEL CRYOGENIC CsPbBr3 pQD + SVERKO 2026 EFSR ROADMAP
   5-level cross-check (|a>, T= 1.8K): pert=0.51336110, sparse=0.51335970 (rel=2.73e-06, n_rel=9.02e-07)
   T=0 EFSR penalties: C_a/C_b = 0.43860 (exact 0.43860); g2_a/g2_b (g=500 ueV) = 1.7342 (pred 1.7361)
 
-  Cryogenic CsPbBr3 pQD Roadmap (Cagnon-Trouche 2026 -> High-F Fiber FP):
-  Scenario                           | St | C_eff  | g2(g)   | p_sh/pX | F_uncond | F_post  
-  Cagnon-Trouche 10K (37,106,240)    | |b> |   0.20 |  1.1509 |   0.379 |   0.0267 |   0.0317
-  Cagnon-Trouche 10K (37,106,240)    | |a> |   0.17 |  1.0904 |   0.648 |   0.0213 |   0.0260
-  Same cav 4K EFSR-lim (37,106,0)    | |b> |   5.87 |  1.2562 |   0.155 |   0.7300 |   0.9433
-  Same cav 4K EFSR-lim (37,106,0)    | |a> |   2.19 |  1.3538 |   0.625 |   0.4711 |   0.7378
-  Modest 4K (100,50,10 ueV)          | |b> |  42.54 |  0.5625 |   0.155 |   0.9546 |   0.9765
-  Modest 4K (100,50,10 ueV)          | |a> |  23.81 |  0.7337 |   0.625 |   0.9210 |   0.9704
-  High-F FP 4K (100,20,0 ueV)        | |b> | 227.13 |  0.1624 |   0.155 |   0.9913 |   0.9993
-  High-F FP 4K (100,20,0 ueV)        | |a> |  84.73 |  0.3042 |   0.625 |   0.9768 |   0.9967
-  High-F FP 1.8K (100,20,0 ueV)      | |b> | 290.93 |  0.1482 |   0.024 |   0.9932 |   0.9999
-  High-F FP 1.8K (100,20,0 ueV)      | |a> | 112.91 |  0.2693 |   0.595 |   0.9825 |   0.9992
-  Najer-class 4K (200,20,0 ueV)      | |b> | 908.51 |  0.0431 |   0.155 |   0.9978 |   0.9998
-  Najer-class 4K (200,20,0 ueV)      | |a> | 338.92 |  0.0841 |   0.625 |   0.9941 |   0.9992
-  Najer-class 1.8K (200,20,0 ueV)    | |b> | 1163.73 |  0.0391 |   0.024 |   0.9983 |   1.0000
-  Najer-class 1.8K (200,20,0 ueV)    | |a> | 451.64 |  0.0730 |   0.595 |   0.9956 |   0.9998
+  4C. Existing Cagnon-Trouche Cavity Optics Audit:
+    R=0.9995, Finesse=1500 => L_tot=4188.8 ppm, 1-R=500 ppm => eta_c <= 0.11937 (parasitic >= 76.1%)
+    Universal geometric conditional phase bound for eta_c=0.11937 (all C>=0, all Delta): 2*arcsin(eta/(1-eta)) = 15.58 deg
+
+  Mirror-Coupling Sweep at Stage-1 Cooperativity (g=37, k=106 ueV, 4 K EFSR-lim, |b>, C_eff=5.87, sigma=0):
+  eta_c    | r0(0)    | r1(0)    | dphi(0)     | max|dphi|  | F_uncond | F_post   | P_det  
+   0.11937 |  +0.7613 |  +0.9652 |    0.0 deg  |   11.81 deg |   0.0104 |   0.0138 |  0.7559
+   0.25000 |  +0.5000 |  +0.9272 |    0.0 deg  |   31.94 deg |   0.0456 |   0.0820 |  0.5563
+   0.50000 |  +0.0000 |  +0.8544 | undef(r0=0) |  113.27 deg |   0.1825 |   0.4924 |  0.3706
+   0.60000 |  -0.2000 |  +0.8252 |  180.0 deg  |  180.00 deg |   0.2628 |   0.7128 |  0.3687
+   0.75000 |  -0.5000 |  +0.7816 |  180.0 deg  |  180.00 deg |   0.4106 |   0.9265 |  0.4432
+   0.85000 |  -0.7000 |  +0.7524 |  180.0 deg  |  180.00 deg |   0.5274 |   0.9687 |  0.5444
+   0.90000 |  -0.8000 |  +0.7379 |  180.0 deg  |  180.00 deg |   0.5913 |   0.9684 |  0.6106
+   0.95000 |  -0.9000 |  +0.7233 |  180.0 deg  |  180.00 deg |   0.6588 |   0.9589 |  0.6870
+   1.00000 |  -1.0000 |  +0.7087 |  180.0 deg  |  180.00 deg |   0.7300 |   0.9433 |  0.7738
+  Transmission-mode conditional phase at 4K (C_eff=5.87): dphi(0)=0.0 deg, max |dphi_trans|=57.61 deg (<90 deg)
+
+  4D-i. Vibration-Jitter Degradation on Stage-1 Redesign (g=37, k=106 ueV, 4K, |b>, eta_c=1.0, 3-level qubit):
+  sigma (meV) | sigma/kap | F_uncond  | F_post    | P_det   
+  0.0000      |      0.00 |    0.7300 |    0.9433 |   0.7738
+  0.0106      |      0.10 |    0.7031 |    0.9086 |   0.7739
+  0.0265      |      0.25 |    0.6128 |    0.7913 |   0.7744
+  0.0530      |      0.50 |    0.4735 |    0.6098 |   0.7764
+  0.1060      |      1.00 |    0.3121 |    0.3975 |   0.7850
+  0.2120      |      2.00 |    0.1807 |    0.2230 |   0.8104
+  0.6795*     |      6.41 |    0.0613 |    0.0689 |   0.8902
+  2.5000**    |     23.58 |    0.0169 |    0.0176 |   0.9608
+
+  4D-ii. Vibration-Jitter Degradation on Stage-2 Redesign (g=100, k=20 ueV, 4K, |b>, eta_c=1.0):
+  sigma (ueV) | sigma/kap | F_uncond  | F_post    | g2_avg(LP) | <I1>/I1(0)
+         0.00 |      0.00 |    0.9913 |    0.9993 |     0.1624 |     1.0000
+         2.00 |      0.10 |    0.9556 |    0.9633 |     0.1666 |     0.9817
+         5.00 |      0.25 |    0.8354 |    0.8421 |     0.1859 |     0.9080
+        10.00 |      0.50 |    0.6499 |    0.6552 |     0.2424 |     0.7627
+        20.00 |      1.00 |    0.4343 |    0.4379 |     0.4269 |     0.5513
+        40.00 |      2.00 |    0.2572 |    0.2593 |     0.8430 |     0.3459
+       100.00 |      5.00 |    0.1149 |    0.1158 |     1.8963 |     0.1614
+      2500.00 |    125.00 |    0.0049 |    0.0050 |    40.1519 |     0.0072
+
+  4D-iii. Extra Pure-Dephasing Sweep (gamma*_ext) at 4 K, |b>, eta_c=1.0, sigma=0:
+    Stage 1 (37, 106 ueV):
+      gs_ext=  0 ueV | C_eff=  5.87 | g2(LP)=1.2562 | r1=+0.7087 | F_uncond=0.7300 | F_post=0.9433
+      gs_ext=  5 ueV | C_eff=  3.74 | g2(LP)=1.3062 | r1=+0.5782 | F_uncond=0.6227 | F_post=0.7950
+      gs_ext= 10 ueV | C_eff=  2.75 | g2(LP)=1.3492 | r1=+0.4663 | F_uncond=0.5375 | F_post=0.6791
+      gs_ext= 25 ueV | C_eff=  1.53 | g2(LP)=1.4356 | r1=+0.2089 | F_uncond=0.3654 | F_post=0.4507
+      gs_ext= 43 ueV | C_eff=  1.00 | g2(LP)=1.4723 | r1=-0.0014 | F_uncond=0.2493 | F_post=0.3015
+      gs_ext= 50 ueV | C_eff=  0.88 | g2(LP)=1.4735 | r1=-0.0647 | F_uncond=0.2187 | F_post=0.2629
+      gs_ext=100 ueV | C_eff=  0.47 | g2(LP)=1.4028 | r1=-0.3561 | F_uncond=0.1036 | F_post=0.1209
+      gs_ext=240 ueV | C_eff=  0.21 | g2(LP)=1.2139 | r1=-0.6561 | F_uncond=0.0296 | F_post=0.0332
+    Stage 2 (100, 20 ueV):
+      gs_ext=  0 ueV | C_eff=227.13 | g2(LP)=0.1624 | r1=+0.9912 | F_uncond=0.9913 | F_post=0.9993
+      gs_ext=  5 ueV | C_eff=144.87 | g2(LP)=0.1800 | r1=+0.9863 | F_uncond=0.9863 | F_post=0.9957
+      gs_ext= 10 ueV | C_eff=106.35 | g2(LP)=0.1978 | r1=+0.9814 | F_uncond=0.9815 | F_post=0.9921
+      gs_ext= 25 ueV | C_eff= 59.16 | g2(LP)=0.2513 | r1=+0.9668 | F_uncond=0.9670 | F_post=0.9815
+      gs_ext= 43 ueV | C_eff= 38.61 | g2(LP)=0.3145 | r1=+0.9495 | F_uncond=0.9501 | F_post=0.9690
+      gs_ext= 50 ueV | C_eff= 34.01 | g2(LP)=0.3383 | r1=+0.9429 | F_uncond=0.9437 | F_post=0.9642
+      gs_ext=100 ueV | C_eff= 18.38 | g2(LP)=0.4913 | r1=+0.8968 | F_uncond=0.8995 | F_post=0.9308
+      gs_ext=240 ueV | C_eff=  8.04 | g2(LP)=0.7663 | r1=+0.7787 | F_uncond=0.7910 | F_post=0.8457
+
+  4E. Cryogenic CsPbBr3 Redesign Projections (NC1, idealized eta_c=1, sigma=0, 3-level qubit for DK):
+  Scenario                           | St | C_eff  | g2(g)   | p_sh/pX | F_uncond* | F_post* 
+  CT-scale 10K (37,106,240; ref)     | |b> |   0.20 |  1.1509 |   0.379 |    0.0267 |   0.0317
+  CT-scale 10K (37,106,240; ref)     | |a> |   0.17 |  1.0904 |   0.648 |    0.0213 |   0.0260
+  Stage 1 proj 4K (37,106,0)         | |b> |   5.87 |  1.2562 |   0.155 |    0.7300 |   0.9433
+  Stage 1 proj 4K (37,106,0)         | |a> |   2.19 |  1.3538 |   0.625 |    0.4711 |   0.7378
+  Modest proj 4K (100,50,10 ueV)     | |b> |  42.54 |  0.5625 |   0.155 |    0.9546 |   0.9765
+  Modest proj 4K (100,50,10 ueV)     | |a> |  23.81 |  0.7337 |   0.625 |    0.9210 |   0.9704
+  Stage 2 High-F 4K (100,20,0)       | |b> | 227.13 |  0.1624 |   0.155 |    0.9913 |   0.9993
+  Stage 2 High-F 4K (100,20,0)       | |a> |  84.73 |  0.3042 |   0.625 |    0.9768 |   0.9967
+  Stage 2 High-F 1.8K (100,20,0)     | |b> | 290.93 |  0.1482 |   0.024 |    0.9932 |   0.9999
+  Stage 2 High-F 1.8K (100,20,0)     | |a> | 112.91 |  0.2693 |   0.595 |    0.9825 |   0.9992
+  Stage 3 Najer 4K (200,20,0)        | |b> | 908.51 |  0.0431 |   0.155 |    0.9978 |   0.9998
+  Stage 3 Najer 4K (200,20,0)        | |a> | 338.92 |  0.0841 |   0.625 |    0.9941 |   0.9992
+  Stage 3 Najer 1.8K (200,20,0)      | |b> | 1163.73 |  0.0391 |   0.024 |    0.9983 |   1.0000
+  Stage 3 Najer 1.8K (200,20,0)      | |a> | 451.64 |  0.0730 |   0.595 |    0.9956 |   0.9998
   NC3 (D1=D2=0.21 meV, g=100, k=20, |b>): g2(4K)=0.1924, g2(1.8K)=0.1591
   [PASS] Section 4 verified.
 
 ================================================================================
-ALL PC-000426 VERIFICATIONS PASSED CLEANLY in 98.55 s.
+ALL PC-000426 VERIFICATIONS PASSED CLEANLY in 63.65 s.
 ================================================================================

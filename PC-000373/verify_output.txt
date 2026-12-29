@@ -1,6 +1,8 @@
 === PC-000373 COMPLETE VERIFICATION SUITE (workers=48) ===
-Dispatching 233 exact relativistic Dirac jobs across 48 cores...
-All 233 Dirac jobs finished in 209.2s.
+Pre-initialized 6 shared DKB B-spline solver bases in 2.84s.
+Precomputed 17 Wang-Shakin Feshbach tables in 7.1s.
+Dispatching 267 exact relativistic Dirac jobs across 48 cores...
+All 267 Dirac jobs finished in 158.1s.
 
 ==============================================================================
 MODULE 1: PUBLISHED BENCHMARK VALIDATION SUITE
@@ -29,23 +31,29 @@ MODULE 1: PUBLISHED BENCHMARK VALIDATION SUITE
   b=10.0 fm: P_b=7.6664e-03 (ref 7.63e-03, +0.48%), P_t=7.9138e-03 (ref 7.83e-03, +1.07%)
   b=20.0 fm: P_b=3.0759e-03 (ref 3.03e-03, +1.52%), P_t=3.1843e-03 (ref 3.08e-03, +3.39%)
 
-[Benchmark 4] Dulaev et al. Chin. Phys. C (2025) [2503.23216] Table III (R_min=17.5 fm, F=0 & F=3 TDHFS):
+[Benchmark 4] Dulaev et al. (2025) [2503.23216] Table III (R_min=17.5 fm, F=0 & F=3 TDHFS):
   Bare F=0 (R_rms): U-U=1.1205e-02 (ref 1.12e-2, +0.04%), Cm-Cm=3.8781e-02 (ref 3.87e-2, +0.21%)
   F=3 Z=92 eta=1.00: no-scr=3.785e-04 (ref 3.63e-04), scr=3.066e-04 (ref 2.98e-04), scr_ratio=0.810 (ref 0.821, -1.3%)
   F=3 Z=92 eta=1.05: no-scr=4.326e-04 (ref 4.19e-04), scr=3.618e-04 (ref 3.48e-04), scr_ratio=0.836 (ref 0.831, +0.7%)
   F=3 Z=96 eta=1.00: no-scr=9.845e-04 (ref 9.24e-04), scr=7.964e-04 (ref 7.62e-04), scr_ratio=0.809 (ref 0.825, -1.9%)
   F=3 Z=96 eta=1.05: no-scr=1.078e-03 (ref 1.05e-03), scr=8.760e-04 (ref 8.72e-04), scr_ratio=0.813 (ref 0.830, -2.1%)
 
-[Benchmark 5] Extended-Nucleus One-Loop Uehling Vacuum Polarization:
+[Benchmark 5] Extended-Nucleus One-Loop Uehling Vacuum Polarization (Reinhardt-Greiner 1977):
   238U^91+ 1s           : dE_Ue = -93.82 eV (ref -93.6 eV, +0.24%)
   257Fm^99+ 1s          : dE_Ue = -152.62 eV (ref -155.0 eV, -1.54%)
-  Z=171 (R=10.5 fm) 1s  : dE_Ue = -11026.89 eV (ref -11830.0 eV, -6.79%)
+  Z=171 (R=10.5 fm) 1s  : dE_Ue = -11026.83 eV (ref -11830.0 eV, -6.79%)
 
 ==============================================================================
-MODULE 2: CONTRIBUTION 1 — SUBCRITICAL PHASE-TURNOVER THEOREM & CONTROVERSY RESOLUTION
+MODULE 2: HEURISTIC MASSEY-PARAMETER MODEL, Z-SCAN & FESHBACH DYNAMICAL-ONLY BASELINE
 ==============================================================================
 
-[2A] Monopole Criticality & Equal-R_min (17.5 fm) Survey across Z=82..96:
+[2A] Heuristic Time-Odd Kernel Sensitivity (s_0 = 1; d ln|F(xi)|^2/d eta < 0 for xi < xi_*):
+  Rational s/(1+s^2)^2     : xi_* = 0.9958 (analytic 1.0000)
+  Gaussian s*exp(-s^2/2)   : xi_* = 1.0021 (analytic 1.0000)
+  Exponential s*exp(-s)    : xi_* = 0.5794 (analytic 0.5774)
+  Squared-sech s*sech^2    : xi_* = 1.0207 (numerical)
+
+[2B] Monopole Criticality & Equal-R_min (17.5 fm) Survey across Z=82..96 (smooth across Z_cr):
 System  2Z     Status     Gap/Rcr     P(1.0)  P12/P10  dlnP/deta minR_low  E_inv   Px(.1)  Px(.25)  Py(400) L[100-600]
 Pb-Pb  164    SUBCRIT  +257.6 keV 3.0191e-04   1.3475    +1.7788   1.0420    0.0   1.1771   1.2030   1.1440     1.2054
 Bi-Bi  166    SUBCRIT  +215.8 keV 4.4805e-04   1.3045    +1.5700   1.0157    0.0   1.1399   1.1644   1.1067     1.1648
@@ -59,41 +67,70 @@ U-U    184  SUPERCRIT Rcr=32.62fm 1.1366e-02   1.0076    +0.0086   0.8354  712.5
 U-Cm   188  SUPERCRIT Rcr=40.02fm 2.1484e-02   0.9643    -0.2516   0.8232  882.6   0.8727   0.8847   0.8471     0.8704
 Cm-Cm  192  SUPERCRIT Rcr=47.82fm 3.8867e-02   0.9293    -0.4637   0.8203  969.5   0.8496   0.8585   0.8291     0.8449
 
-[2B] Full Two-Center |kappa|_max=3 Confirmation of Subcritical False Positives (R_min=17.5 fm):
+[2C] Two-Center |kappa|_max=3 Confirmation of Subcritical Low-Energy Inversion (R_min=17.5 fm):
   2C |k|<=3 Bi-Bi  [SUBCRIT (+210.64 keV)]: P(1.0)=5.5222e-04, P12/P10=1.2738, Py300=1.0786, Py400=1.1112
   2C |k|<=3 Rn-Rn  [SUBCRIT (+70.43 keV) ]: P(1.0)=1.5163e-03, P12/P10=1.1619, Py300=0.9830, Py400=1.0109
   2C |k|<=3 Fr-Fr  [SUBCRIT (+18.43 keV) ]: P(1.0)=2.1689e-03, P12/P10=1.1354, Py300=0.9575, Py400=0.9782
   2C |k|<=3 U-U    [SUPERCRITICAL        ]: P(1.0)=1.2238e-02, P12/P10=1.0011, Py300=0.8576, Py400=0.8711
 
-[2C] Velocity-Scaling (alpha_v -> 0) Diagnostic vs Complex-Scaled Static P_s = 2 int Gamma(t) dt:
-  Fr-Fr: STRICTLY SUBCRITICAL => P_s = 0
-    alpha_v=1.00: P_tot=1.9915e-03, P_m1=1.7474e-03, P_s_sat(av)=0.0000e+00
-    alpha_v=0.65: P_tot=1.2595e-03, P_m1=1.1823e-03, P_s_sat(av)=0.0000e+00
-    alpha_v=0.45: P_tot=8.2495e-04, P_m1=8.0289e-04, P_s_sat(av)=0.0000e+00
-    alpha_v=0.30: P_tot=4.9339e-04, P_m1=4.8537e-04, P_s_sat(av)=0.0000e+00
-  U-U  : 2*t_cr=2.19 zs, Gamma(17.5)=1.286 keV, P_s(av=1)=2.8367e-03
-    alpha_v=1.00: P_tot=1.1366e-02, P_m1=9.7616e-03, P_s_sat(av)=2.8346e-03, P_m1/P_s_sat=3.444
-    alpha_v=0.65: P_tot=1.1215e-02, P_m1=1.0324e-02, P_s_sat(av)=4.3593e-03, P_m1/P_s_sat=2.368
-    alpha_v=0.45: P_tot=1.1815e-02, P_m1=1.1346e-02, P_s_sat(av)=6.2937e-03, P_m1/P_s_sat=1.803
-    alpha_v=0.30: P_tot=1.3479e-02, P_m1=1.3287e-02, P_s_sat(av)=9.4332e-03, P_m1/P_s_sat=1.409
-  Cm-Cm: 2*t_cr=3.33 zs, Gamma(17.5)=9.008 keV, P_s(av=1)=2.9822e-02
-    alpha_v=1.00: P_tot=3.8867e-02, P_m1=3.2385e-02, P_s_sat(av)=2.9601e-02, P_m1/P_s_sat=1.094
-    alpha_v=0.65: P_tot=4.9411e-02, P_m1=4.4021e-02, P_s_sat(av)=4.5358e-02, P_m1/P_s_sat=0.971
-    alpha_v=0.45: P_tot=6.5491e-02, P_m1=6.0989e-02, P_s_sat(av)=6.5186e-02, P_m1/P_s_sat=0.936
-    alpha_v=0.30: P_tot=9.5295e-02, P_m1=9.1733e-02, P_s_sat(av)=9.6978e-02, P_m1/P_s_sat=0.946
+[2D] Validation of Wang-Shakin Feshbach Resonance (alpha_WS=0.90) vs Complex Scaling & Projection Check:
+  U-U   R=18.0 fm: WS E_R=-1.4871 (CS -1.4893), Gamma_WS= 1.072 keV (CS  1.090 keV), r_c= 883.2 fm
+  U-U   R=22.0 fm: WS E_R=-1.3150 (CS -1.3158), Gamma_WS= 0.192 keV (CS  0.195 keV), r_c=1249.5 fm
+  Cm-Cm R=18.0 fm: WS E_R=-2.0063 (CS -2.0147), Gamma_WS= 8.336 keV (CS  8.368 keV), r_c= 489.1 fm
+  Projection check U-U (k=-1, eta=1.0): full-Q P_m1=8.81365e-03 vs neg-only 8.81302e-03 (-0.007%), norm_err=4.4e-12
 
-[2D] U-U R_min Scan Across Monopole Critical Distance R_cr = 32.62 fm:
-  R_min=16.5 fm [SUPER]: P(1.0)=1.2914e-02, P12/P10=1.0005, P_m1(12/10)=0.9716, Py400=0.8705
-  R_min=17.5 fm [SUPER]: P(1.0)=1.1366e-02, P12/P10=1.0076, P_m1(12/10)=0.9788, Py400=0.8751
-  R_min=20.0 fm [SUPER]: P(1.0)=8.1526e-03, P12/P10=1.0262, P_m1(12/10)=0.9977, Py400=0.8888
-  R_min=24.0 fm [SUPER]: P(1.0)=4.6261e-03, P12/P10=1.0649, P_m1(12/10)=1.0385, Py400=0.9193
-  R_min=28.0 fm [SUPER]: P(1.0)=2.5358e-03, P12/P10=1.1132, P_m1(12/10)=1.0902, Py400=0.9612
-  R_min=32.0 fm [SUPER]: P(1.0)=1.3488e-03, P12/P10=1.1712, P_m1(12/10)=1.1520, Py400=1.0160
-  R_min=35.0 fm [SUB  ]: P(1.0)=8.2417e-04, P12/P10=1.2229, P_m1(12/10)=1.2066, Py400=1.0664
-  R_min=40.0 fm [SUB  ]: P(1.0)=3.5000e-04, P12/P10=1.3275, P_m1(12/10)=1.3155, Py400=1.1710
+[2E] Same-System Full vs Wang-Shakin Feshbach Dynamical-Only (Spontaneous Coupling OFF, R_min=17.5 fm):
+
+  System U-U (R_min=17.5 fm): FULL P(1.0)=1.1366e-02, P12/P10=1.0076, L[100-600]=0.9050, Py400=0.8751, T_perpR=-0.09819
+    Dyn-Only (a_WS=0.80): P(1.0)=9.7019e-03, P12/P10=1.0445, L=0.9500, Py400=0.9343, T_perpR=-0.05718 (dyn share of Fr-mrg=-0.3%) | SameSys N5_ideal(sR=0)=3.42e+06, N5_ideal(perpR)=4.13e+06
+    Dyn-Only (a_WS=0.85): P(1.0)=1.0090e-02, P12/P10=1.0356, L=0.9408, Py400=0.9263, T_perpR=-0.06194 (dyn share of Fr-mrg=11.3%) | SameSys N5_ideal(sR=0)=4.57e+06, N5_ideal(perpR)=4.94e+06
+    Dyn-Only (a_WS=0.90): P(1.0)=1.0418e-02, P12/P10=1.0283, L=0.9325, Py400=0.9183, T_perpR=-0.06711 (dyn share of Fr-mrg=24.0%) | SameSys N5_ideal(sR=0)=5.84e+06, N5_ideal(perpR)=5.94e+06
+    Dyn-Only (a_WS=0.95): P(1.0)=1.0710e-02, P12/P10=1.0216, L=0.9246, Py400=0.9084, T_perpR=-0.07396 (dyn share of Fr-mrg=40.7%) | SameSys N5_ideal(sR=0)=8.42e+06, N5_ideal(perpR)=8.43e+06
+
+  System U-Cm (R_min=17.5 fm): FULL P(1.0)=2.1484e-02, P12/P10=0.9643, L[100-600]=0.8704, Py400=0.8471, T_perpR=-0.10937
+    Dyn-Only (a_WS=0.80): P(1.0)=1.4542e-02, P12/P10=1.0445, L=0.9519, Py400=0.9427, T_perpR=-0.04858 (dyn share of Fr-mrg= 5.7%) | SameSys N5_ideal(sR=0)=5.49e+05, N5_ideal(perpR)=1.05e+06
+    Dyn-Only (a_WS=0.85): P(1.0)=1.5460e-02, P12/P10=1.0311, L=0.9435, Py400=0.9378, T_perpR=-0.05120 (dyn share of Fr-mrg= 9.8%) | SameSys N5_ideal(sR=0)=7.00e+05, N5_ideal(perpR)=1.12e+06
+    Dyn-Only (a_WS=0.90): P(1.0)=1.6362e-02, P12/P10=1.0186, L=0.9340, Py400=0.9278, T_perpR=-0.05645 (dyn share of Fr-mrg=18.0%) | SameSys N5_ideal(sR=0)=8.58e+05, N5_ideal(perpR)=1.15e+06
+    Dyn-Only (a_WS=0.95): P(1.0)=1.7424e-02, P12/P10=1.0041, L=0.9198, Py400=0.8967, T_perpR=-0.06241 (dyn share of Fr-mrg=27.2%) | SameSys N5_ideal(sR=0)=9.07e+05, N5_ideal(perpR)=1.04e+06
+
+  System Cm-Cm (R_min=17.5 fm): FULL P(1.0)=3.8867e-02, P12/P10=0.9293, L[100-600]=0.8449, Py400=0.8291, T_perpR=-0.12508
+    Dyn-Only (a_WS=0.80): P(1.0)=2.0182e-02, P12/P10=1.0486, L=0.9420, Py400=0.9221, T_perpR=-0.06039 (dyn share of Fr-mrg=32.7%) | SameSys N5_ideal(sR=0)=1.79e+05, N5_ideal(perpR)=5.27e+05
+    Dyn-Only (a_WS=0.85): P(1.0)=2.1728e-02, P12/P10=1.0338, L=0.9349, Py400=0.9101, T_perpR=-0.06307 (dyn share of Fr-mrg=35.5%) | SameSys N5_ideal(sR=0)=2.09e+05, N5_ideal(perpR)=5.12e+05
+    Dyn-Only (a_WS=0.90): P(1.0)=2.3478e-02, P12/P10=1.0173, L=0.9218, Py400=0.8782, T_perpR=-0.06796 (dyn share of Fr-mrg=40.6%) | SameSys N5_ideal(sR=0)=2.50e+05, N5_ideal(perpR)=5.20e+05
+    Dyn-Only (a_WS=0.95): P(1.0)=2.6290e-02, P12/P10=0.9915, L=0.8900, Py400=0.8095, T_perpR=-0.07840 (dyn share of Fr-mrg=51.5%) | SameSys N5_ideal(sR=0)=3.01e+05, N5_ideal(perpR)=5.24e+05
+
+[2F] Velocity-Scaling (alpha_v -> 0): Full vs Feshbach Dyn-Only vs Complex-Scaled Static P_s:
+  Fr-Fr: STRICTLY SUBCRITICAL => P_s = 0
+    alpha_v=1.00: Full P_tot=1.9915e-03, P_m1=1.7474e-03, P_s_sat=0.0000e+00
+    alpha_v=0.65: Full P_tot=1.2595e-03, P_m1=1.1823e-03, P_s_sat=0.0000e+00
+    alpha_v=0.45: Full P_tot=8.2495e-04, P_m1=8.0289e-04, P_s_sat=0.0000e+00
+    alpha_v=0.30: Full P_tot=4.9339e-04, P_m1=4.8537e-04, P_s_sat=0.0000e+00
+  U-U  : 2*t_cr=2.19 zs, Gamma(17.5)=1.286 keV, P_s(av=1)=2.8367e-03
+    alpha_v=1.00: Full P_tot=1.1366e-02, P_m1=9.7616e-03, P_s_sat=2.8346e-03 (P_m1/P_s=3.444), DynOnly P_m1=8.8137e-03 (0.903x Full)
+    alpha_v=0.65: Full P_tot=1.1215e-02, P_m1=1.0324e-02, P_s_sat=4.3593e-03 (P_m1/P_s=2.368), DynOnly P_m1=8.4926e-03 (0.823x Full)
+    alpha_v=0.45: Full P_tot=1.1815e-02, P_m1=1.1346e-02, P_s_sat=6.2937e-03 (P_m1/P_s=1.803), DynOnly P_m1=8.1233e-03 (0.716x Full)
+    alpha_v=0.30: Full P_tot=1.3479e-02, P_m1=1.3287e-02, P_s_sat=9.4332e-03 (P_m1/P_s=1.409), DynOnly P_m1=7.3585e-03 (0.554x Full)
+  Cm-Cm: 2*t_cr=3.33 zs, Gamma(17.5)=9.008 keV, P_s(av=1)=2.9822e-02
+    alpha_v=1.00: Full P_tot=3.8867e-02, P_m1=3.2385e-02, P_s_sat=2.9601e-02 (P_m1/P_s=1.094), DynOnly P_m1=1.6996e-02 (0.525x Full)
+    alpha_v=0.65: Full P_tot=4.9411e-02, P_m1=4.4021e-02, P_s_sat=4.5358e-02 (P_m1/P_s=0.971), DynOnly P_m1=1.5609e-02 (0.355x Full)
+    alpha_v=0.45: Full P_tot=6.5491e-02, P_m1=6.0989e-02, P_s_sat=6.5186e-02 (P_m1/P_s=0.936), DynOnly P_m1=1.3623e-02 (0.223x Full)
+    alpha_v=0.30: Full P_tot=9.5295e-02, P_m1=9.1733e-02, P_s_sat=9.6978e-02 (P_m1/P_s=0.946), DynOnly P_m1=1.1283e-02 (0.123x Full)
+
+[2G] U-U R_min Scan: Full vs Feshbach Dyn-Only (alpha_WS=0.90) [reproducing de Reus Figs. 24, 32, 33]:
+   Rmin Regime | P12/P10 Full      Dyn | L[100-600] Full      Dyn | Py400 Full      Dyn | Py300 Full      Dyn
+   16.5  SUPER |       1.0005   1.0245 |          0.8981   0.9311 |     0.8705   0.9210 |     0.8572   0.9291
+   17.5  SUPER |       1.0076   1.0283 |          0.9050   0.9325 |     0.8751   0.9183 |     0.8598   0.9227
+   19.0  SUPER |       1.0184   1.0334 |          0.9167   0.9361 |     0.8828   0.9149 |     0.8654   0.9136
+   21.0  SUPER |       1.0348   1.0432 |          0.9348   0.9450 |     0.8954   0.9140 |     0.8746   0.9043
+   23.0  SUPER |       1.0542   1.0581 |          0.9557   0.9597 |     0.9106   0.9191 |     0.8863   0.9013
+   25.0  SUPER |       1.0762   1.0775 |          0.9797   0.9807 |     0.9286   0.9310 |     0.9003   0.9058
+   28.0  SUPER |       1.1132   1.1133 |          1.0216   1.0216 |     0.9612   0.9612 |     0.9265   0.9266
+   32.0  SUPER |       1.1712   1.1712 |          1.0886   1.0886 |     1.0160   1.0160 |     0.9716   0.9716
+   35.0    SUB |       1.2229    (sub) |          1.1480    (sub) |     1.0664    (sub) |     1.0137    (sub)
+   40.0    SUB |       1.3275    (sub) |          1.2661    (sub) |     1.1710    (sub) |     1.1032    (sub)
 
 ==============================================================================
-MODULE 3: CONTRIBUTION 2 — FISHER INFORMATION, COLLINEARITY TRAP & OPTIMAL DISCRIMINATOR
+MODULE 3: FISHER GEOMETRY, R_min-OFFSET SCORE & MULTI-NUISANCE WOODBURY PROFILING
 ==============================================================================
 
 [3A] 9-Bin [100, 1000] keV Poisson Fisher Decomposition & Shape Collinearity Trap:
@@ -110,36 +147,111 @@ U-U     8.108e-04  2.661e-03     3.3x    -0.9957  2.567e-03    0.965
 U-Cm    5.488e-03  7.874e-03     1.4x    -0.9955  5.818e-03    0.739
 Cm-Cm   1.851e-02  2.112e-02     1.1x    -0.9835  1.261e-02    0.597
 
-[3B] Sherman-Morrison Optimal Discriminator vs Published Observables (R_min=17.5 fm, eta: 1.0->1.2):
+[3B] Pure R_min-Offset Profiling vs Fr-Fr Subcritical Envelope (IDEALIZED: eps_e+=1, zero background):
 
-  Target: U-U (dOmega=0.5 sr: sig1=0.1076 b, sig2=0.2627 b)
-    Maltsev P_tot [100-1000] : sig_crit(sub)=0.292 fm, sig_crit(<0)=0.102 fm | N5(sR=0,0.2,0.3,0.5)=['2.81e+05', '5.28e+05', 'IMPOSS.', 'IMPOSS.']
-    Safe Popov [100-600]     : sig_crit(sub)=0.388 fm, sig_crit(<0)=0.302 fm | N5(sR=0,0.2,0.3,0.5)=['5.63e+05', '7.67e+05', '1.40e+06', 'IMPOSS.']
-    de Reus Py [100-400]     : sig_crit(sub)=0.510 fm, sig_crit(<0)=0.000 fm | N5(sR=0,0.2,0.3,0.5)=['1.56e+06', '1.85e+06', '2.39e+06', '3.94e+07']
-    Sherman-Morrison Opt     : sig_crit(sub)=  inf fm                     | N5(sR=0,0.2,0.3,0.5)=['2.36e+05', '3.96e+05', '1.02e+06', '2.96e+06']
-    Exact T_perpR (dR=0)     : N5(all sR)=4.42e+06, L5(sR=0)=2.94e+30, L5(T_perpR)=5.47e+31 cm^-2 | exact dR=+0.2fm resid=-0.00005 (0.12% of margin)
-    U-U T_perpR dipole weights c_k: ['150:+0.0531', '250:+0.1652', '350:+0.2220', '450:+0.1867', '550:+0.0914', '650:+0.0022', '750:-0.0629', '850:-0.1077', '950:-0.1089']
-    All-11-system T_perpR(U-U): ['Pb-Pb:-0.0010', 'Bi-Bi:-0.0136', 'Po-Po:-0.0247', 'At-At:-0.0354', 'Rn-Rn:-0.0474', 'Fr-Fr:-0.0573', 'Ra-Ra:-0.0670', 'Th-Th:-0.0842', 'U-U:-0.0982', 'U-Cm:-0.1081', 'Cm-Cm:-0.1120']
-    U-U + IPC(P=5.0e-04, slope=+0.00): T_perpR=-0.0908 (margin vs Fr=+0.0335)
-    U-U + IPC(P=5.0e-04, slope=+0.10): T_perpR=-0.0847 (margin vs Fr=+0.0274)
-    U-U + IPC(P=1.5e-03, slope=+0.00): T_perpR=-0.0797 (margin vs Fr=+0.0224)
-    U-U + IPC(P=1.5e-03, slope=+0.10): T_perpR=-0.0646 (margin vs Fr=+0.0072)
+  Target: U-U vs Fr-Fr (dOmega=0.5 sr: sig1=0.1076 b, sig2=0.2627 b; IDEALIZED eps_e+=1, no BG)
+    Maltsev P_tot [100-1000] : sigR_crit(vs Fr)=0.292 fm, sigR_crit(<0)=0.102 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['2.81e+05', '5.28e+05', 'IMPOSS.', 'IMPOSS.']
+    Safe Popov [100-600]     : sigR_crit(vs Fr)=0.388 fm, sigR_crit(<0)=0.302 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['5.63e+05', '7.67e+05', '1.40e+06', 'IMPOSS.']
+    de Reus Py [100-400]     : sigR_crit(vs Fr)=0.510 fm, sigR_crit(<0)=0.000 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['1.56e+06', '1.85e+06', '2.39e+06', '3.94e+07']
+    R_min-only SM Opt        : sigR_crit(R_min only)=inf fm                 | N5_ideal(sR=0,0.2,0.3,0.5)=['2.36e+05', '3.96e+05', '1.02e+06', '2.96e+06']
+    T_perpR (R_min-orth)     : N5_ideal=4.42e+06, L5_ideal(sR=0)=2.94e+30, L5_ideal(T_perpR)=5.47e+31 cm^-2 | dR=+0.2fm resid=-0.00005 (0.12%)
+    U-U T_perpR weights c_k: ['150:+0.0531', '250:+0.1652', '350:+0.2220', '450:+0.1867', '550:+0.0914', '650:+0.0022', '750:-0.0629', '850:-0.1077', '950:-0.1089']
+    All-11-system T_perpR(U-U) [SMOOTH, NO STEP AT Z_cr]: ['Pb-Pb:-0.0010', 'Bi-Bi:-0.0136', 'Po-Po:-0.0247', 'At-At:-0.0354', 'Rn-Rn:-0.0474', 'Fr-Fr:-0.0573', 'Ra-Ra:-0.0670', 'Th-Th:-0.0842', 'U-U:-0.0982', 'U-Cm:-0.1081', 'Cm-Cm:-0.1120']
+    Smoothness check: |dT(Rn->Fr)|=0.0099, |dT(Fr->Ra across Z_cr)|=0.0097 (ratio=0.98)
 
-  Target: U-Cm (dOmega=0.5 sr: sig1=0.1076 b, sig2=0.2627 b)
-    Maltsev P_tot [100-1000] : sig_crit(sub)=0.459 fm, sig_crit(<0)=0.232 fm | N5(sR=0,0.2,0.3,0.5)=['8.96e+04', '1.11e+05', '1.57e+05', 'IMPOSS.']
-    Safe Popov [100-600]     : sig_crit(sub)=0.665 fm, sig_crit(<0)=0.552 fm | N5(sR=0,0.2,0.3,0.5)=['1.92e+05', '2.11e+05', '2.41e+05', '4.41e+05']
-    de Reus Py [100-400]     : sig_crit(sub)=0.999 fm, sig_crit(<0)=0.000 fm | N5(sR=0,0.2,0.3,0.5)=['5.82e+05', '6.07e+05', '6.40e+05', '7.77e+05']
-    Sherman-Morrison Opt     : sig_crit(sub)=  inf fm                     | N5(sR=0,0.2,0.3,0.5)=['7.33e+04', '8.81e+04', '1.16e+05', '3.19e+05']
-    Exact T_perpR (dR=0)     : N5(all sR)=9.57e+05, L5(sR=0)=9.08e+29, L5(T_perpR)=1.18e+31 cm^-2 | exact dR=+0.2fm resid=-0.00006 (0.09% of margin)
+  Target: U-Cm vs Fr-Fr (dOmega=0.5 sr: sig1=0.1076 b, sig2=0.2627 b; IDEALIZED eps_e+=1, no BG)
+    Maltsev P_tot [100-1000] : sigR_crit(vs Fr)=0.459 fm, sigR_crit(<0)=0.232 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['8.96e+04', '1.11e+05', '1.57e+05', 'IMPOSS.']
+    Safe Popov [100-600]     : sigR_crit(vs Fr)=0.665 fm, sigR_crit(<0)=0.552 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['1.92e+05', '2.11e+05', '2.41e+05', '4.41e+05']
+    de Reus Py [100-400]     : sigR_crit(vs Fr)=0.999 fm, sigR_crit(<0)=0.000 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['5.82e+05', '6.07e+05', '6.40e+05', '7.77e+05']
+    R_min-only SM Opt        : sigR_crit(R_min only)=inf fm                 | N5_ideal(sR=0,0.2,0.3,0.5)=['7.33e+04', '8.81e+04', '1.16e+05', '3.19e+05']
+    T_perpR (R_min-orth)     : N5_ideal=9.57e+05, L5_ideal(sR=0)=9.08e+29, L5_ideal(T_perpR)=1.18e+31 cm^-2 | dR=+0.2fm resid=-0.00006 (0.09%)
 
-  Target: Cm-Cm (dOmega=0.5 sr: sig1=0.1076 b, sig2=0.2627 b)
-    Maltsev P_tot [100-1000] : sig_crit(sub)=0.679 fm, sig_crit(<0)=0.399 fm | N5(sR=0,0.2,0.3,0.5)=['3.62e+04', '3.97e+04', '4.50e+04', '7.93e+04']
-    Safe Popov [100-600]     : sig_crit(sub)=1.139 fm, sig_crit(<0)=0.974 fm | N5(sR=0,0.2,0.3,0.5)=['8.49e+04', '8.76e+04', '9.13e+04', '1.05e+05']
-    de Reus Py [100-400]     : sig_crit(sub)=2.288 fm, sig_crit(<0)=0.000 fm | N5(sR=0,0.2,0.3,0.5)=['2.89e+05', '2.91e+05', '2.94e+05', '3.03e+05']
-    Sherman-Morrison Opt     : sig_crit(sub)=  inf fm                     | N5(sR=0,0.2,0.3,0.5)=['2.87e+04', '3.11e+04', '3.47e+04', '5.15e+04']
-    Exact T_perpR (dR=0)     : N5(all sR)=2.56e+05, L5(sR=0)=3.54e+29, L5(T_perpR)=3.14e+30 cm^-2 | exact dR=+0.2fm resid=-0.00007 (0.08% of margin)
+  Target: Cm-Cm vs Fr-Fr (dOmega=0.5 sr: sig1=0.1076 b, sig2=0.2627 b; IDEALIZED eps_e+=1, no BG)
+    Maltsev P_tot [100-1000] : sigR_crit(vs Fr)=0.679 fm, sigR_crit(<0)=0.399 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['3.62e+04', '3.97e+04', '4.50e+04', '7.93e+04']
+    Safe Popov [100-600]     : sigR_crit(vs Fr)=1.139 fm, sigR_crit(<0)=0.974 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['8.49e+04', '8.76e+04', '9.13e+04', '1.05e+05']
+    de Reus Py [100-400]     : sigR_crit(vs Fr)=2.288 fm, sigR_crit(<0)=0.000 fm | N5_ideal(sR=0,0.2,0.3,0.5)=['2.89e+05', '2.91e+05', '2.94e+05', '3.03e+05']
+    R_min-only SM Opt        : sigR_crit(R_min only)=inf fm                 | N5_ideal(sR=0,0.2,0.3,0.5)=['2.87e+04', '3.11e+04', '3.47e+04', '5.15e+04']
+    T_perpR (R_min-orth)     : N5_ideal=2.56e+05, L5_ideal(sR=0)=3.54e+29, L5_ideal(T_perpR)=3.14e+30 cm^-2 | dR=+0.2fm resid=-0.00007 (0.08%)
 
-[3C] Identical-Ion Rutherford Symmetrization (238U+238U, R_min=17.5 fm):
+[3C] Non-R_min Nuisance Sensitivities of T_perpR & Multi-Nuisance Woodbury Profiling (Idealized vs Realistic):
+
+  *** BASELINE MODE: vs_FrFr ***
+
+    Target U-U (vs_FrFr): margin=0.04088, sum(c)=+0.4411
+      T_perpR 100%-margin-kill: d_norm=9.27%, d_tilt=9.21%/500keV, d_E=10.9 keV
+      T_perpR 5-sigma ceilings: sig_norm=1.85%, sig_tilt=1.84%/500keV, sig_E=2.2 keV
+      Ideal (all sig=0, eps=1, no BG)              : N_5sig=2.36e+05, L_5sig(eq-N)=3.09e+30 cm^-2
+      sR=0.2 fm only (eps=1, no BG)                : N_5sig=3.96e+05, L_5sig(eq-N)=5.18e+30 cm^-2
+      sR=0.2, sN=1% (eps=1, no BG)                 : N_5sig=4.86e+05, L_5sig(eq-N)=6.36e+30 cm^-2
+      sR=0.2, sN=2% (eps=1, no BG)                 : N_5sig=1.52e+06, L_5sig(eq-N)=1.99e+31 cm^-2
+      sR=0.2, sN=5% (eps=1, no BG)                 : N_5sig=6.09e+08, L_5sig(eq-N)=7.97e+33 cm^-2
+      sR=0.2, sN=inf (shape-only, eps=1)           : N_5sig=7.76e+08, L_5sig(eq-N)=1.02e+34 cm^-2
+      Tight 4-sys (0.2,1%,2%,5keV; eps=1, no BG)   : N_5sig=4.97e+05, L_5sig(eq-N)=6.51e+30 cm^-2
+      REALISTIC (eps=10%, IPC=5e-4, tight 4-sys)   : N_5sig=5.34e+06, L_5sig(eq-N)=6.99e+31 cm^-2
+
+    Target U-Cm (vs_FrFr): margin=0.06450, sum(c)=+0.4946
+      T_perpR 100%-margin-kill: d_norm=13.04%, d_tilt=15.83%/500keV, d_E=19.3 keV
+      T_perpR 5-sigma ceilings: sig_norm=2.61%, sig_tilt=3.17%/500keV, sig_E=3.9 keV
+      Ideal (all sig=0, eps=1, no BG)              : N_5sig=7.33e+04, L_5sig(eq-N)=9.60e+29 cm^-2
+      sR=0.2 fm only (eps=1, no BG)                : N_5sig=8.81e+04, L_5sig(eq-N)=1.15e+30 cm^-2
+      sR=0.2, sN=1% (eps=1, no BG)                 : N_5sig=9.50e+04, L_5sig(eq-N)=1.24e+30 cm^-2
+      sR=0.2, sN=2% (eps=1, no BG)                 : N_5sig=1.24e+05, L_5sig(eq-N)=1.63e+30 cm^-2
+      sR=0.2, sN=5% (eps=1, no BG)                 : N_5sig=8.57e+06, L_5sig(eq-N)=1.12e+32 cm^-2
+      sR=0.2, sN=inf (shape-only, eps=1)           : N_5sig=3.89e+07, L_5sig(eq-N)=5.09e+32 cm^-2
+      Tight 4-sys (0.2,1%,2%,5keV; eps=1, no BG)   : N_5sig=9.57e+04, L_5sig(eq-N)=1.25e+30 cm^-2
+      REALISTIC (eps=10%, IPC=5e-4, tight 4-sys)   : N_5sig=9.76e+05, L_5sig(eq-N)=1.28e+31 cm^-2
+
+    Target Cm-Cm (vs_FrFr): margin=0.09619, sum(c)=+0.5784
+      T_perpR 100%-margin-kill: d_norm=16.63%, d_tilt=26.06%/500keV, d_E=29.4 keV
+      T_perpR 5-sigma ceilings: sig_norm=3.33%, sig_tilt=5.21%/500keV, sig_E=5.9 keV
+      Ideal (all sig=0, eps=1, no BG)              : N_5sig=2.87e+04, L_5sig(eq-N)=3.76e+29 cm^-2
+      sR=0.2 fm only (eps=1, no BG)                : N_5sig=3.11e+04, L_5sig(eq-N)=4.07e+29 cm^-2
+      sR=0.2, sN=1% (eps=1, no BG)                 : N_5sig=3.25e+04, L_5sig(eq-N)=4.26e+29 cm^-2
+      sR=0.2, sN=2% (eps=1, no BG)                 : N_5sig=3.77e+04, L_5sig(eq-N)=4.94e+29 cm^-2
+      sR=0.2, sN=5% (eps=1, no BG)                 : N_5sig=2.97e+05, L_5sig(eq-N)=3.89e+30 cm^-2
+      sR=0.2, sN=inf (shape-only, eps=1)           : N_5sig=2.28e+06, L_5sig(eq-N)=2.98e+31 cm^-2
+      Tight 4-sys (0.2,1%,2%,5keV; eps=1, no BG)   : N_5sig=3.27e+04, L_5sig(eq-N)=4.29e+29 cm^-2
+      REALISTIC (eps=10%, IPC=5e-4, tight 4-sys)   : N_5sig=3.30e+05, L_5sig(eq-N)=4.32e+30 cm^-2
+
+  *** BASELINE MODE: same_sys_Feshbach_0.90 ***
+
+    Target U-U (same_sys_Feshbach_0.90): margin=0.04471, sum(c)=+0.5037
+      T_perpR 100%-margin-kill: d_norm=8.88%, d_tilt=8.83%/500keV, d_E=7.2 keV
+      T_perpR 5-sigma ceilings: sig_norm=1.78%, sig_tilt=1.77%/500keV, sig_E=1.4 keV
+      Ideal (all sig=0, eps=1, no BG)              : N_5sig=5.84e+06, L_5sig(eq-N)=7.64e+31 cm^-2
+      sR=0.2 fm only (eps=1, no BG)                : N_5sig=5.93e+06, L_5sig(eq-N)=7.77e+31 cm^-2
+      sR=0.2, sN=1% (eps=1, no BG)                 : N_5sig=8.01e+06, L_5sig(eq-N)=1.05e+32 cm^-2
+      sR=0.2, sN=2% (eps=1, no BG)                 : N_5sig=1.30e+07, L_5sig(eq-N)=1.71e+32 cm^-2
+      sR=0.2, sN=5% (eps=1, no BG)                 : N_5sig=1.91e+07, L_5sig(eq-N)=2.50e+32 cm^-2
+      sR=0.2, sN=inf (shape-only, eps=1)           : N_5sig=2.08e+07, L_5sig(eq-N)=2.73e+32 cm^-2
+      Tight 4-sys (0.2,1%,2%,5keV; eps=1, no BG)   : N_5sig=1.77e+09, L_5sig(eq-N)=2.32e+34 cm^-2
+      REALISTIC (eps=10%, IPC=5e-4, tight 4-sys)   : N_5sig=1.32e+10, L_5sig(eq-N)=1.73e+35 cm^-2
+
+    Target U-Cm (same_sys_Feshbach_0.90): margin=0.06589, sum(c)=+0.5018
+      T_perpR 100%-margin-kill: d_norm=13.13%, d_tilt=16.01%/500keV, d_E=21.7 keV
+      T_perpR 5-sigma ceilings: sig_norm=2.63%, sig_tilt=3.20%/500keV, sig_E=4.3 keV
+      Ideal (all sig=0, eps=1, no BG)              : N_5sig=8.58e+05, L_5sig(eq-N)=1.12e+31 cm^-2
+      sR=0.2 fm only (eps=1, no BG)                : N_5sig=1.05e+06, L_5sig(eq-N)=1.38e+31 cm^-2
+      sR=0.2, sN=1% (eps=1, no BG)                 : N_5sig=1.32e+06, L_5sig(eq-N)=1.73e+31 cm^-2
+      sR=0.2, sN=2% (eps=1, no BG)                 : N_5sig=2.01e+06, L_5sig(eq-N)=2.63e+31 cm^-2
+      sR=0.2, sN=5% (eps=1, no BG)                 : N_5sig=3.31e+06, L_5sig(eq-N)=4.33e+31 cm^-2
+      sR=0.2, sN=inf (shape-only, eps=1)           : N_5sig=3.83e+06, L_5sig(eq-N)=5.01e+31 cm^-2
+      Tight 4-sys (0.2,1%,2%,5keV; eps=1, no BG)   : N_5sig=2.05e+06, L_5sig(eq-N)=2.69e+31 cm^-2
+      REALISTIC (eps=10%, IPC=5e-4, tight 4-sys)   : N_5sig=2.81e+07, L_5sig(eq-N)=3.69e+32 cm^-2
+
+    Target Cm-Cm (same_sys_Feshbach_0.90): margin=0.06861, sum(c)=+0.4859
+      T_perpR 100%-margin-kill: d_norm=14.12%, d_tilt=22.21%/500keV, d_E=49.0 keV
+      T_perpR 5-sigma ceilings: sig_norm=2.82%, sig_tilt=4.44%/500keV, sig_E=9.8 keV
+      Ideal (all sig=0, eps=1, no BG)              : N_5sig=2.50e+05, L_5sig(eq-N)=3.28e+30 cm^-2
+      sR=0.2 fm only (eps=1, no BG)                : N_5sig=3.41e+05, L_5sig(eq-N)=4.47e+30 cm^-2
+      sR=0.2, sN=1% (eps=1, no BG)                 : N_5sig=4.49e+05, L_5sig(eq-N)=5.89e+30 cm^-2
+      sR=0.2, sN=2% (eps=1, no BG)                 : N_5sig=7.92e+05, L_5sig(eq-N)=1.04e+31 cm^-2
+      sR=0.2, sN=5% (eps=1, no BG)                 : N_5sig=1.35e+06, L_5sig(eq-N)=1.76e+31 cm^-2
+      sR=0.2, sN=inf (shape-only, eps=1)           : N_5sig=1.52e+06, L_5sig(eq-N)=1.99e+31 cm^-2
+      Tight 4-sys (0.2,1%,2%,5keV; eps=1, no BG)   : N_5sig=4.66e+05, L_5sig(eq-N)=6.11e+30 cm^-2
+      REALISTIC (eps=10%, IPC=5e-4, tight 4-sys)   : N_5sig=4.60e+06, L_5sig(eq-N)=6.03e+31 cm^-2
+
+[3D] Identical-Ion Rutherford Symmetrization (238U+238U, R_min=17.5 fm):
   eta=1.0200 (theta_cm=148.12 deg): dsig/dOm=0.215 b/sr, mirror R_min'= 39.8 fm, sig_mir/sig= 150.18
   eta=1.0500 (theta_cm=130.76 deg): dsig/dOm=0.254 b/sr, mirror R_min'= 28.3 fm, sig_mir/sig=  22.68
   eta=1.1000 (theta_cm=112.89 deg): dsig/dOm=0.328 b/sr, mirror R_min'= 22.3 fm, sig_mir/sig=   5.17
@@ -148,7 +260,7 @@ Cm-Cm   1.851e-02  2.112e-02     1.1x    -0.9835  1.261e-02    0.597
   eta=1.3000 (theta_cm= 77.36 deg): dsig/dOm=0.742 b/sr, mirror R_min'= 15.4 fm, sig_mir/sig=   0.41
 
 ==============================================================================
-MODULE 4: CONTRIBUTION 3 — INTERMEDIATE CHARGE-STATE LADDER (Bare -> 1s^1 -> 1s^2 -> F=1 -> F=3)
+MODULE 4: INTERMEDIATE CHARGE-STATE LADDER (Bare -> 1s^1 -> 1s^2 -> F=1 -> F=3)
 ==============================================================================
 
 [4A] Static Exact-HF Screening Shifts on R_cr(1s) & Bare R_cr(2p1/2):
@@ -186,15 +298,15 @@ MODULE 4: CONTRIBUTION 3 — INTERMEDIATE CHARGE-STATE LADDER (Bare -> 1s^1 -> 1
     F=3 (12e scr)    : P(1.0)=7.4035e-04, P12/P10=1.7510
 
 ==============================================================================
-MODULE 5: CONTRIBUTION 4 — DYNAMICAL ONE-LOOP UEHLING VP & NUCLEAR STRUCTURE
+MODULE 5: DYNAMICAL UEHLING-ONLY VP ESTIMATE (NO WK/SE) & NUCLEAR STRUCTURE
 ==============================================================================
 
-[5A] Static Uehling VP Shift on R_cr:
-  U-U   : R_cr(bare)=32.62 fm -> R_cr(+Ue)=33.16 fm (shift=+0.54 fm)
-  U-Cm  : R_cr(bare)=40.02 fm -> R_cr(+Ue)=40.56 fm (shift=+0.54 fm)
-  Cm-Cm : R_cr(bare)=47.82 fm -> R_cr(+Ue)=48.36 fm (shift=+0.53 fm)
+[5A] Static Uehling-Only VP Shift on R_cr (omitting opposing Wichmann-Kroll & Re(SE)):
+  U-U   : R_cr(bare)=32.62 fm -> R_cr(+Ue only)=33.16 fm (shift=+0.54 fm)
+  U-Cm  : R_cr(bare)=40.02 fm -> R_cr(+Ue only)=40.56 fm (shift=+0.54 fm)
+  Cm-Cm : R_cr(bare)=47.82 fm -> R_cr(+Ue only)=48.36 fm (shift=+0.53 fm)
 
-[5B] Dynamical Equal-R_min TDDE With Time-Dependent Extended-Nucleus Uehling VP (R_min=17.5 fm):
+[5B] Dynamical Equal-R_min TDDE With Time-Dependent Extended-Nucleus Uehling-Only VP (R_min=17.5 fm):
   U-U   : P(1.0) 1.13663e-02 -> 1.21794e-02 (+7.15%) | P12/P10: 1.00763 -> 1.00298 | dlnP/deta: +0.0086 -> -0.0188 (shift=-0.0275)
   Cm-Cm : P(1.0) 3.88671e-02 -> 4.14069e-02 (+6.53%) | P12/P10: 0.92930 -> 0.92602 | dlnP/deta: -0.4637 -> -0.4839 (shift=-0.0202)
 
@@ -205,5 +317,5 @@ MODULE 5: CONTRIBUTION 4 — DYNAMICAL ONE-LOOP UEHLING VP & NUCLEAR STRUCTURE
   238U (beta_2=0.286): R_pole=8.778 fm, R_eq=6.766 fm | 2R contact: tip-tip=17.56 fm, belly-belly=13.53 fm | 2R+2fm nuclear-touch: tip-tip=19.56 fm, belly-belly=15.53 fm
 
 ==============================================================================
-ALL BENCHMARK AND NOVEL RESULT ASSERTIONS PASSED! Total runtime: 222.9s
+ALL BENCHMARK AND REVISED RESULT ASSERTIONS PASSED! Total runtime: 179.9s
 ==============================================================================

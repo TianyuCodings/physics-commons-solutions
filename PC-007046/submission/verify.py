@@ -4,8 +4,10 @@ Self-contained verification script for Physics Commons Problem PC-007046:
 "A density functional for the leading beyond-LDA exchange and correlation corrections in three dimensions"
 
 Uses Python 3 stdlib + numpy + scipy only. Deterministic, offline, no external data.
-Verifies all mathematical identities, no-go theorems, numerical benchmarks, and explicit
-parameter-free nonlocal functional constructions for exchange (Delta E_X^{TF-KS}[n])
+Verifies all mathematical identities, semiclassical locking results, conditional correlation
+no-go results, numerical evidence (including reconciliation with Argaman et al., PRL 129,
+153001 (2022), Redd et al., JCP 160, 044101 (2024), and Burke et al., JCP 145, 054112 (2016)),
+and explicit parameter-free nonlocal functional constructions for exchange (Delta E_X^{TF-KS}[n])
 and correlation (Delta E_C^{Vl-RPA}[n]) reported in submission/PC-007046/SOLUTION.md.
 """
 
@@ -15,8 +17,10 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
 import time
 import numpy as np
 from numpy.polynomial.legendre import leggauss
+from scipy.fft import rfft as sp_rfft, irfft as sp_irfft
 from scipy.integrate import solve_ivp
-from scipy.linalg import eigh_tridiagonal, eigh, cho_factor, cho_solve
+from scipy.linalg import eigh_tridiagonal, eigh, cho_factor, cho_solve, blas
+from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import brentq, minimize_scalar
 from scipy.special import gammaln, airy, j0, j1, spherical_jn
 
@@ -139,7 +143,7 @@ def solve_radial_lapack(x, dx, r, v, l, Z_cusp, E_min, E_max=-1e-6):
 
     d_s = base_d / two_r2
     e_s = -inv_dx2 / (2.0 * r[:-1] * r[1:])
-    ev, vec = eigh_tridiagonal(d_s, e_s, select="v", select_range=(E_min, E_max), tol=1e-13)
+    ev, vec = eigh_tridiagonal(d_s, e_s, select="v", select_range=(E_min, E_max), tol=1e-13, check_finite=False)
     if len(ev) == 0:
         return []
     inv_sqrt_rdx = 1.0 / np.sqrt(r * dx)
@@ -224,29 +228,36 @@ def compute_ex_radial_fft(x, dx, r, occ_w, return_local=False):
 
     Ex = 0.0
     Ix_exact = np.zeros(N_grid) if return_local else None
+    P_by_l = {l: np.asarray([p for p, _ in by_l[l]]) for l in ls}
+    f_by_l = {l: np.asarray([f for _, f in by_l[l]]) for l in ls}
     for l1 in ls:
-        list1 = by_l[l1]
+        P_arr1 = P_by_l[l1]
+        f_arr1 = f_by_l[l1]
         for l2 in ls:
             if l2 > l1:
                 continue
-            list2 = by_l[l2]
+            P_arr2 = P_by_l[l2]
+            f_arr2 = f_by_l[l2]
             K = K_mat[(l1, l2)]
-            for i1, (P1, f1) in enumerate(list1):
-                P1s = sqrt_r * P1
+            Kw = K * w_fft
+            for i1 in range(len(f_arr1)):
+                P1s = sqrt_r * P_arr1[i1]
+                f1 = f_arr1[i1]
                 if l1 == l2:
-                    sub = [(P2, f2, 1.0 if i2 == i1 else 2.0) for i2, (P2, f2) in enumerate(list2) if i2 <= i1]
+                    P2_arr = P_arr2[: i1 + 1]
+                    mults = 2.0 * f1 * f_arr2[: i1 + 1]
+                    mults[i1] *= 0.5
                 else:
-                    sub = [(P2, f2, 2.0) for (P2, f2) in list2]
-                P2_arr = np.array([s[0] for s in sub])
-                mults = np.array([s[2] * f1 * s[1] for s in sub])
+                    P2_arr = P_arr2
+                    mults = 2.0 * f1 * f_arr2
                 f_batch = P2_arr * P1s[None, :]
-                F_batch = np.fft.rfft(f_batch, n=N_fft, axis=1)
+                F_batch = sp_rfft(f_batch, n=N_fft, axis=1)
                 if return_local:
-                    conv_b = np.fft.irfft(F_batch * K[None, :], n=N_fft, axis=1)[:, :N_grid]
+                    conv_b = sp_irfft(F_batch * K[None, :], n=N_fft, axis=1)[:, :N_grid]
                     Ix_exact -= np.sum(mults[:, None] * f_batch * conv_b, axis=0)
                 else:
                     pwr = F_batch.real**2 + F_batch.imag**2
-                    Ex -= np.dot(mults, pwr @ (K * w_fft))
+                    Ex -= float(np.dot(mults @ pwr, Kw))
 
     if return_local:
         Ex = float(np.sum(Ix_exact) * dx)
@@ -290,7 +301,7 @@ def eval_tfks_radial(x, dx, r, n_in, N_target, l_max_cap=36, T_smear=0.0):
 
 
 # =============================================================================
-# MODULE 1: BOHR ATOMS (M=1..35) — EXACT LOG ASYMPTOTICS & META-GGA NO-GO
+# MODULE 1: BOHR ATOMS (M=1..35) — LOG ASYMPTOTICS & META-GGA LOCKING
 # =============================================================================
 def run_module_1():
     print("=" * 78)
@@ -343,6 +354,7 @@ def run_module_1():
     lap_n = np.zeros(N_grid)
     tau_tot = np.zeros(N_grid)
     occ_by_l = {}
+    occ_arr_by_l = {}
     rows = []
 
     for M in range(1, M_max + 1):
@@ -352,7 +364,7 @@ def run_module_1():
             fac = (2 * l + 1) / (2.0 * np.pi)
             R = P / r
             dR = dP / r - P / (r**2)
-            # Exact analytical P'' from radial Schrodinger equation (zero FD error at cusp!)
+            # Analytical P'' from radial Schrodinger equation (zero FD error at cusp)
             d2P = (l * (l + 1) / (r**2) - 2.0 / r + 1.0 / (M**2)) * P
             n_tot += fac * (R**2)
             dn_dr += fac * (2.0 * R * dR)
@@ -362,20 +374,20 @@ def run_module_1():
 
         for i1, (l1, P1_raw) in enumerate(new_orbs):
             P1s = sqrt_r * P1_raw
-            for l2, plist in occ_by_l.items():
-                P2_b = np.array(plist)
-                F_b = np.fft.rfft(P2_b * P1s[None, :], n=N_fft, axis=1)
+            for l2, P2_b in occ_arr_by_l.items():
+                F_b = sp_rfft(P2_b * P1s[None, :], n=N_fft, axis=1)
                 K = K_mat[(max(l1, l2), min(l1, l2))]
-                Ex_tot -= 2.0 * float(np.sum((F_b.real**2 + F_b.imag**2) * K[None, :]))
+                Ex_tot -= 2.0 * float(np.dot(np.sum(F_b.real**2 + F_b.imag**2, axis=0), K))
             for i2 in range(i1 + 1):
                 l2, P2_raw = new_orbs[i2]
-                F = np.fft.rfft(P1s * P2_raw, n=N_fft)
+                F = sp_rfft(P1s * P2_raw, n=N_fft)
                 K = K_mat[(max(l1, l2), min(l1, l2))]
                 mult = 1.0 if i1 == i2 else 2.0
-                Ex_tot -= mult * float(np.sum((F.real**2 + F.imag**2) * K))
+                Ex_tot -= mult * float(np.dot(F.real**2 + F.imag**2, K))
 
         for l, P in new_orbs:
             occ_by_l.setdefault(l, []).append(P)
+            occ_arr_by_l[l] = np.asarray(occ_by_l[l])
 
         if M == 2:
             # Exact analytic closed-shell M=2 (1s^2 2s^2 2p^6, Z=1): -1.747881658665
@@ -420,14 +432,14 @@ def run_module_1():
     res_dE = float(np.max(np.abs(X @ c_dE - arr[idx, 4])))
 
     print(f"Bohr M=15..35 fits (max residual dE_X = {res_dE:.2e}):")
-    print(f"  G_s2        ln(u) = {c_Gs[0]:+.8f}  (exact  3/pi^2   = {+3/np.pi**2:+.8f})")
-    print(f"  G_q / G_s2  ln(u) = {c_Gq[0]/c_Gs[0]:+.8f}  (exact  1/3      = {+1/3:+.8f})")
-    print(f"  G_(a-1)/Gs2 ln(u) = {c_Ga[0]/c_Gs[0]:+.8f}  (exact -20/27    = {-20/27:+.8f})")
-    print(f"  E_LDA-E_TF  ln(u) = {c_ltf[0]:+.8f}  (exact +2/9pi^2  = {+2/(9*np.pi**2):+.8f})")
-    print(f"  E_X  -E_TF  ln(u) = {c_xtf[0]:+.8f}  (exact -7/9pi^2  = {-7/(9*np.pi**2):+.8f})")
-    print(f"  E_X - E_LDA ln(u) = {c_dE[0]:+.8f}  (exact -1/pi^2   = {-1/np.pi**2:+.8f}), const={c_dE[1]:+.6f}")
+    print(f"  G_s2        ln(u) = {c_Gs[0]:+.8f}  (analytic  3/pi^2   = {+3/np.pi**2:+.8f})")
+    print(f"  G_q / G_s2  ln(u) = {c_Gq[0]/c_Gs[0]:+.8f}  (exact     1/3      = {+1/3:+.8f})")
+    print(f"  G_(a-1)/Gs2 ln(u) = {c_Ga[0]/c_Gs[0]:+.8f}  (analytic -20/27    = {-20/27:+.8f})")
+    print(f"  E_LDA-E_TF  ln(u) = {c_ltf[0]:+.8f}  (Argaman22 +2/9pi^2 = {+2/(9*np.pi**2):+.8f})")
+    print(f"  E_X  -E_TF  ln(u) = {c_xtf[0]:+.8f}  (Argaman22 -7/9pi^2 = {-7/(9*np.pi**2):+.8f})")
+    print(f"  E_X - E_LDA ln(u) = {c_dE[0]:+.8f}  (Argaman22 -1/pi^2  = {-1/np.pi**2:+.8f}), const={c_dE[1]:+.6f}")
     mu_bohr = -c_dE[0] / c_Gs[0]
-    print(f"  mu_eff^Bohr       = {mu_bohr:.8f}  (exact 1/3 = {1/3:.8f}; GGA ratio = {(10/81)/mu_bohr:.6f} vs 10/27={10/27:.6f})")
+    print(f"  mu_eff^Bohr       = {mu_bohr:.8f}  (Argaman22 1/3 = {1/3:.8f}; GGA ratio = {(10/81)/mu_bohr:.6f} vs 10/27={10/27:.6f})")
 
     assert abs(c_Gs[0] - 3.0 / np.pi**2) < 3e-4
     assert abs(c_Gq[0] / c_Gs[0] - 1.0 / 3.0) < 2e-4
@@ -440,7 +452,7 @@ def run_module_1():
     occ_35 = [(0.0, l, i, P, 2.0 * (2 * l + 1)) for l, plist in occ_by_l.items() for i, P in enumerate(plist)]
     _, _, _, _, _, _, _, Ix_ex, Ix_lda, Ix_s2 = compute_ex_radial_fft(x, dx, r, occ_35, return_local=True)
     Ix_diff = Ix_ex - Ix_lda
-    print("Bohr M=35 local exchange plateau r * 4pi r^2 [e_x - e_x^LDA]:")
+    print("Bohr M=35 local exchange plateau (Slater gauge) r * 4pi r^2 [e_x - e_x^LDA]:")
     for r1, r2 in [(40, 80), (80, 160), (160, 320), (640, 1280)]:
         m = (r >= r1) & (r < r2)
         Lx = float(np.sum(m) * dx)
@@ -456,9 +468,11 @@ def run_module_1():
 
 
 # =============================================================================
-# MODULE 2: NEUTRAL COULOMBIC ATOMS (FIXED TF Z<=6000 + SCF KS Z<=2200)
+# MODULE 2: NEUTRAL COULOMBIC ATOMS (FIXED TF Z<=9998 + SCF KS Z<=1600 & OPEN-SHELL AUDIT)
 # =============================================================================
-def solve_scf_neutral_or_ion(Z, N_elec, b_tf, phi_tf, N_grid=1400, l_max_cap=36, max_iter=35, tol=1e-6, T_smear=0.02):
+def solve_scf_neutral_or_ion(
+    Z, N_elec, b_tf, phi_tf, N_grid=1400, l_max_cap=36, max_iter=35, tol=1e-6, T_smear=0.02, mix_beta=0.15, hist_len=7
+):
     """Self-consistent radial Kohn-Sham (Hartree + xLDA) via radial-density Anderson mixing."""
     x_min = -np.log(Z) - 9.0
     x_max = np.log(40.0) if N_elec >= Z else np.log(max(8.0, 20.0 * (Z ** (-1.0 / 3.0))))
@@ -501,22 +515,22 @@ def solve_scf_neutral_or_ion(Z, N_elec, b_tf, phi_tf, N_grid=1400, l_max_cap=36,
             break
         hist_x.append(4.0 * np.pi * (r**3) * n_cur)
         hist_f.append(res)
-        if len(hist_x) > 7:
+        if len(hist_x) > hist_len:
             hist_x.pop(0)
             hist_f.pop(0)
         m = len(hist_x)
         if m <= 2:
-            w_next = hist_x[-1] + 0.15 * res
+            w_next = hist_x[-1] + mix_beta * res
         else:
             F = np.column_stack(hist_f)
             A = np.zeros((m + 1, m + 1))
-            A[:m, :m] = F.T @ F + 1e-14 * np.eye(m)
+            A[:m, :m] = F.T @ F + 1e-12 * np.eye(m)
             A[:m, m] = 1.0
             A[m, :m] = 1.0
             rhs = np.zeros(m + 1)
             rhs[m] = 1.0
             c = np.linalg.solve(A, rhs)[:m]
-            w_next = sum(c[i] * (hist_x[i] + 0.15 * hist_f[i]) for i in range(m))
+            w_next = sum(c[i] * (hist_x[i] + mix_beta * hist_f[i]) for i in range(m))
         n_cur = np.maximum(w_next / (4.0 * np.pi * (r**3)), 0.0)
         n_cur *= N_elec / (np.sum(4.0 * np.pi * (r**3) * n_cur) * dx)
     return x, dx, r, occ_w, n_cur, it + 1, err
@@ -524,7 +538,7 @@ def solve_scf_neutral_or_ion(Z, N_elec, b_tf, phi_tf, N_grid=1400, l_max_cap=36,
 
 def run_module_2():
     print("=" * 78)
-    print("MODULE 2: NEUTRAL COULOMBIC ATOMS — TF SPATIAL DECOMP & CONVERGED SCF KS")
+    print("MODULE 2: NEUTRAL COULOMBIC ATOMS — ARGAMAN ET AL. RECONCILIATION & TF-KS AUDIT")
     print("=" * 78)
     t0 = time.time()
     b_tf, B_slope, phi_tf = solve_tf_universal()
@@ -549,27 +563,49 @@ def run_module_2():
     print(f"Hydrogen Z=100 1s energy check: E={ch_h[0][0]:.6f} (-5000.0), rel_err={err_h1s:.2e}")
     assert err_h1s < 1e-5
 
-    # Part 2A: Fixed universal TF potential Z=36..6000 with exact spatial decomposition
-    print("\nPart 2A: Neutral TF-potential atoms (Z=36..6000, E_max=+0.5 box reg.) & spatial decomposition:")
-    print(f"{'Z':>5} {'N_occ':>7} {'dE_X/Z':>10} {'core':>10} {'ovlp':>10} {'bulk':>10} {'G_s2/Z':>9} {'ovlp/G_ov':>10}")
+    # Part 2A: Pure closed-shell Fixed-TF neutral atoms (Z=18..9998) — spatial decomp,
+    # Argaman et al. (PRL 129, 153001, 2022) reconciliation, and TF-KS bulk-ripple audit
+    B14 = 1.0 / (4.0 * np.pi**2)      # 0.025330 (Argaman et al. 2022 conjecture)
+    B7 = 7.0 / (36.0 * np.pi**2)      # 0.019701 (inner Slater-plateau value, mu=7/27)
+    B17 = 17.0 / (108.0 * np.pi**2)   # 0.015949 (PC-7045 / concurrent neutral-atom value)
+    print("\nPart 2A: Pure closed-shell Fixed-TF neutral atoms (Z=18..9998, p_s=0, E_max=+0.5):")
+    print(f"{'Z':>5} {'dE_ex/Z':>10} {'ovlp':>9} {'G_s2/Z':>8} {'dE_TK/Z':>10} {'diff/Z':>9} {'ratio':>8} {'d_ovlp':>8} {'d_bulk':>9} {'C(1/4pi2)':>10} {'C(17/108)':>10}")
     tf_rows = []
-    for Z in [36, 86, 168, 290, 686, 1538, 3000, 6000]:
-        N_grid = 1400 if Z <= 1538 else 1600
+    Z978_cache = None
+    for Z in [18, 36, 54, 86, 118, 168, 290, 462, 686, 978, 1496, 2194, 3500, 6000, 9998]:
+        N_grid = 1400 if Z <= 2194 else (1600 if Z <= 6000 else 1800)
         x = np.linspace(-np.log(Z) - 9.0, np.log(40.0), N_grid)
         dx = x[1] - x[0]
         r = np.exp(x)
         v = -(Z / r) * phi_tf((Z ** (1.0 / 3.0)) * r / b_tf)
         all_st = []
-        for l in range(42):
+        for l in range(56):
             ch = solve_radial_lapack(x, dx, r, v, l, Z, -0.6 * Z**2 - 2.0, E_max=0.5)
             if not ch:
                 break
             all_st.extend(ch)
         all_st.sort(key=lambda s: s[0])
         occ_w = fill_states_fermi(all_st, Z, T_smear=0.0)
-        N_occ, _, _, dEx, G_s2, _, _, Ix_ex, Ix_lda, Ix_s2 = compute_ex_radial_fft(x, dx, r, occ_w, return_local=True)
-        assert abs(N_occ - Z) < 1e-6, f"Occupancy mismatch at Z={Z}: N_occ={N_occ}"
+        p_s = sum(1 for E, l, nr, P, w in occ_w if 1e-6 < w / (2 * (2 * l + 1)) < 1.0 - 1e-6)
+        assert p_s == 0, f"Expected pure closed shell at Fixed-TF Z={Z}, got p_s={p_s}"
+        N_occ, _, _, dEx, G_s2, _, n_s, Ix_ex, Ix_lda, Ix_s2 = compute_ex_radial_fft(x, dx, r, occ_w, return_local=True)
+        assert abs(N_occ - Z) < 1e-6
+
+        # TF-KS with box regularization E_max=+0.5 (all Z electrons occupied)
+        v_t = -0.5 * ((3.0 * np.pi**2 * np.maximum(n_s, 0.0)) ** (2.0 / 3.0))
+        st_t = []
+        for l in range(56):
+            ch = solve_radial_lapack(x, dx, r, v_t, l, 0.0, float(np.min(v_t)) - 1.0, E_max=0.5)
+            if not ch:
+                break
+            st_t.extend(ch)
+        st_t.sort(key=lambda s: s[0])
+        occ_t = fill_states_fermi(st_t, Z, T_smear=0.0)
+        N_t, _, _, dEx_t, _, _, _, Ix_t, Ix_lda_t, _ = compute_ex_radial_fft(x, dx, r, occ_t, return_local=True)
+        assert abs(N_t - Z) < 1e-6
+
         Ix_d = Ix_ex - Ix_lda
+        dI = (Ix_t - Ix_lda_t) - Ix_d
         r_c = 5.0 / Z
         r_b = 0.25 * (Z ** (-1.0 / 3.0))
         m_c = r < min(r_c, r_b)
@@ -578,26 +614,65 @@ def run_module_2():
         c_val = float(np.sum(Ix_d[m_c]) * dx / Z)
         o_val = float(np.sum(Ix_d[m_o]) * dx / Z)
         b_val = float(np.sum(Ix_d[m_b]) * dx / Z)
-        Go_val = float(np.sum(Ix_s2[m_o]) * dx / Z)
-        if r_c < r_b:
-            assert abs((c_val + o_val + b_val) - dEx / Z) < 1e-10
-        tf_rows.append((Z, dEx / Z, c_val, o_val, b_val, G_s2 / Z, Go_val))
-        ratio_ov = o_val / Go_val if Go_val > 1e-6 else 0.0
-        print(f"{Z:5d} {N_occ:7.1f} {dEx/Z:10.6f} {c_val:10.6f} {o_val:10.6f} {b_val:10.6f} {G_s2/Z:9.5f} {ratio_ov:10.5f}")
+        do_val = float(np.sum(dI[m_o]) * dx / Z)
+        db_val = float(np.sum(dI[m_b]) * dx / Z)
+        y = dEx / Z
+        c14 = -(y + B14 * np.log(Z))
+        c17 = -(y + B17 * np.log(Z))
+        tf_rows.append((Z, y, c_val, o_val, b_val, G_s2 / Z, dEx_t / Z, (dEx_t - dEx) / Z, do_val, db_val))
+        print(f"{Z:5d} {y:10.6f} {o_val:9.5f} {G_s2/Z:8.4f} {dEx_t/Z:10.6f} {(dEx_t-dEx)/Z:+9.5f} {dEx_t/dEx:8.5f} {do_val:+8.5f} {db_val:+9.5f} {c14:10.5f} {c17:10.5f}")
+        if Z == 978:
+            Z978_cache = (x, dx, r, v, n_s, dEx, dEx_t)
 
     arr_tf = np.array(tf_rows)
-    m = arr_tf[:, 0] >= 290
-    lnZ = np.log(arr_tf[m, 0])
-    X = np.column_stack([lnZ, np.ones_like(lnZ)])
-    s_tot = float(np.linalg.lstsq(X, arr_tf[m, 1], rcond=None)[0][0])
-    s_cor = float(np.linalg.lstsq(X, arr_tf[m, 2], rcond=None)[0][0])
-    s_ovl = float(np.linalg.lstsq(X, arr_tf[m, 3], rcond=None)[0][0])
-    s_blk = float(np.linalg.lstsq(X, arr_tf[m, 4], rcond=None)[0][0])
-    s_gs = float(np.linalg.lstsq(X, arr_tf[m, 5], rcond=None)[0][0])
-    print(f"TF-potential ln(Z) slopes (Z>=290): total={s_tot:+.6f}, core={s_cor:+.6f}, ovlp={s_ovl:+.6f}, bulk={s_blk:+.6f}")
-    print(f"  G_s2/Z slope={s_gs:+.6f} (exact 3/4pi^2={3/(4*np.pi**2):+.6f}), mu_eff^TF={-s_tot/s_gs:.5f} (vs 10/81={10/81:.5f})")
-    assert -0.022 < s_tot < -0.017 and abs(s_cor) < 0.002 and abs(s_blk) < 0.002
-    assert -0.022 < s_ovl < -0.017 and (-s_tot / s_gs) > 0.23
+    print("Window-dependent 2-parameter ln(Z) fits on pure closed-shell Fixed-TF atoms (reconciling Argaman et al. 2022):")
+    w_slopes = {}
+    for label, lo, hi in [("Z=36..290", 36, 290), ("Z=290..2194", 290, 2194), ("Z=462..2194", 462, 2194), ("Z=462..9998", 462, 9998), ("Z=1496..9998", 1496, 9998)]:
+        m = (arr_tf[:, 0] >= lo) & (arr_tf[:, 0] <= hi)
+        Z_w = arr_tf[m, 0]
+        X_w = np.column_stack([np.log(Z_w), np.ones_like(Z_w)])
+        c_ex = np.linalg.lstsq(X_w, arr_tf[m, 1], rcond=None)[0]
+        c_tk = np.linalg.lstsq(X_w, arr_tf[m, 6], rcond=None)[0]
+        c_ov = np.linalg.lstsq(X_w, arr_tf[m, 3], rcond=None)[0]
+        c_gs = np.linalg.lstsq(X_w, arr_tf[m, 5], rcond=None)[0]
+        mu_as = -c_ex[0] / (3.0 / (4.0 * np.pi**2))
+        w_slopes[label] = float(-c_ex[0])
+        print(f"  {label:13s}: B_ex={-c_ex[0]:.6f} (mu_as={mu_as:.4f}), C_ex={-c_ex[1]:.5f}, B_tk={-c_tk[0]:.6f} (slope_rat={c_tk[0]/c_ex[0]:.4f}), ovlp={-c_ov[0]:.6f}, G_s2={c_gs[0]:+.5f}")
+    # 3-term asymptotic fit [ln Z, 1, Z^(-1/3)] demonstrating subleading curvature
+    for zmin in [36, 118, 290]:
+        m = arr_tf[:, 0] >= zmin
+        Z_w = arr_tf[m, 0]
+        X3 = np.column_stack([np.log(Z_w), np.ones_like(Z_w), Z_w ** (-1.0 / 3.0)])
+        c3 = np.linalg.lstsq(X3, arr_tf[m, 1], rcond=None)[0]
+        res3 = float(np.max(np.abs(X3 @ c3 - arr_tf[m, 1])))
+        print(f"  3-term [lnZ, 1, Z^-1/3] (Z>={zmin:3d}): B={-c3[0]:.6f}, C={-c3[1]:.5f}, D={-c3[2]:.5f} (max_res={res3:.2e})")
+    assert 0.025 < w_slopes["Z=36..290"] < 0.028 and 0.017 < w_slopes["Z=462..9998"] < 0.021
+    assert w_slopes["Z=1496..9998"] < w_slopes["Z=290..2194"] < w_slopes["Z=36..290"]
+
+    # Bulk shell-ripple feedback diagnostic at Z=978 (smoothing out O(Z^-1/3) radial density ripples)
+    x9, dx9, r9, v9, n9, dEx9, dEx9_t = Z978_cache
+    n9_tf = (1.0 / (3.0 * np.pi**2)) * np.maximum(-2.0 * v9, 0.0) ** 1.5
+    v9_tf_n = -0.5 * ((3.0 * np.pi**2 * np.maximum(n9, 0.0)) ** (2.0 / 3.0))
+    m9_b = (r9 > 0.25 * (978.0 ** (-1.0 / 3.0))) & (r9 < 2.0 * (978.0 ** (-1.0 / 3.0)))
+    rms9_rip = float(np.sqrt(np.mean(((v9_tf_n[m9_b] - v9[m9_b]) / np.abs(v9[m9_b])) ** 2)))
+    rat9 = n9 / np.maximum(n9_tf, 1e-30)
+    print(f"Bulk shell-ripple feedback diagnostic at Fixed-TF Z=978 (bulk rms((v_TF-v)/|v|)={rms9_rip:.5f}, Gaussian smoothing of n/n_TF in x=ln r):")
+    sm_ratios = []
+    for sig_pts in [0, 5, 15]:
+        rat_sm = rat9 if sig_pts == 0 else gaussian_filter1d(rat9, sigma=sig_pts)
+        v_sm = -0.5 * ((3.0 * np.pi**2 * np.maximum(n9_tf * rat_sm, 0.0)) ** (2.0 / 3.0))
+        st_u = []
+        for l in range(48):
+            ch = solve_radial_lapack(x9, dx9, r9, v_sm, l, 0.0, float(np.min(v_sm)) - 1.0, E_max=0.5)
+            if not ch:
+                break
+            st_u.extend(ch)
+        st_u.sort(key=lambda s: s[0])
+        occ_u = fill_states_fermi(st_u, 978, T_smear=0.0)
+        _, _, _, dEx_u, _, _, _ = compute_ex_radial_fft(x9, dx9, r9, occ_u)
+        sm_ratios.append(dEx_u / dEx9)
+        print(f"  sigma={sig_pts:2d} pts (sig_x={sig_pts*dx9:.3f}): dE_u/Z={dEx_u/978:.6f} (ex={dEx9/978:.6f}), diff/Z={(dEx_u-dEx9)/978:+.6f}, ratio={dEx_u/dEx9:.5f}")
+    assert abs(sm_ratios[-1] - 1.0) < 0.02 and sm_ratios[0] > 1.06
 
     # Grid convergence check at Z = 3000
     g_vals = []
@@ -621,36 +696,58 @@ def run_module_2():
     print(f"Grid convergence at Z=3000 (N=1200,1600,2200): {[round(float(v), 6) for v in g_vals]}, rel_spread={grid_spread:.2e}")
     assert grid_spread < 2e-3
 
-    # Part 2B: Converged Self-Consistent KS (Hartree + xLDA) Neutral Atoms (Z=18..2200)
-    print("\nPart 2B: Self-consistent KS (Hartree + xLDA) neutral atoms (all dn_L1/Z < 1e-6, exact N_occ = N_t = Z):")
-    print(f"{'Z':>5} {'it':>3} {'dn_L1/Z':>9} {'N_t':>7} {'dE_SCF/Z':>10} {'dE_TFKS/Z':>10} {'ratio':>8} {'G_s2/Z':>9} {'nt2/Z':>9}")
-    scf_results = []
-    for Z in [18, 36, 54, 86, 118, 168, 290, 450, 1000, 1600, 2200]:
-        Ng = 1400 if Z <= 1000 else 1600
-        x, dx, r, occ_w, n_scf, nit, err = solve_scf_neutral_or_ion(Z, Z, b_tf, phi_tf, N_grid=Ng, T_smear=0.02)
-        N_scf, _, _, dEx, G_s2, nt2, _ = compute_ex_radial_fft(x, dx, r, occ_w)
-        Nt, dEx_t, _, _ = eval_tfks_radial(x, dx, r, n_scf, Z, l_max_cap=36, T_smear=0.02)
-        assert abs(N_scf - Z) < 1e-5 and abs(Nt - Z) < 1e-5, f"Occupancy mismatch at Z={Z}: N_scf={N_scf}, Nt={Nt}"
-        scf_results.append((Z, dEx / Z, dEx_t / Z, G_s2 / Z, nt2 / Z, err, Nt))
-        print(f"{Z:5d} {nit:3d} {err:9.2e} {Nt:7.1f} {dEx/Z:10.6f} {dEx_t/Z:10.6f} {dEx_t/dEx:8.5f} {G_s2/Z:9.5f} {nt2/Z:9.5f}")
+    # Part 2B: Self-consistent KS (Hartree + xLDA) neutral atoms — Argaman et al. 12-atom set (Z<=120)
+    # and extended pure closed-shell sequence (Z=18..1600)
+    print("\nPart 2B: Closed-shell SCF KS (Hartree + xLDA) neutral atoms (T_smear=0.002, zero partial shells):")
+    arg_m = [12, 20, 36, 38, 54, 56, 80, 86, 88, 112, 118, 120]
+    arg_y = []
+    for Z in arg_m:
+        x, dx, r, occ_w, _, _, err = solve_scf_neutral_or_ion(Z, Z, b_tf, phi_tf, N_grid=1400, l_max_cap=24, max_iter=60, T_smear=0.001)
         assert err < 2e-6
+        _, _, _, dEx, _, _, _ = compute_ex_radial_fft(x, dx, r, occ_w)
+        arg_y.append(dEx / Z)
+    X_am = np.column_stack([np.log(np.array(arg_m, float)), np.ones(len(arg_m))])
+    c_am = np.linalg.lstsq(X_am, np.array(arg_y), rcond=None)[0]
+    print(f"  Argaman et al. (PRL 2022) 12-atom set m (Z=12..120): our SCF(same n) B={-c_am[0]:.5f}, C={-c_am[1]:.5f} (vs OEP-PW92 B=0.02538(26), C=0.0560(11))")
+    assert 0.025 < -c_am[0] < 0.028
+
+    print(f"{'Z':>5} {'it':>3} {'dn_L1/Z':>9} {'N_t':>6} {'dE_SCF/Z':>10} {'dE_TFKS/Z':>10} {'diff/Z':>9} {'ratio':>8} {'G_s2/Z':>8} {'nt2/Z':>8}")
+    scf_results = []
+    for Z in [18, 36, 54, 86, 118, 168, 290, 680, 958, 1002, 1600]:
+        Ng = 1400 if Z <= 958 else 1600
+        x, dx, r, occ_w, n_scf, nit, err = solve_scf_neutral_or_ion(
+            Z, Z, b_tf, phi_tf, N_grid=Ng, l_max_cap=40, max_iter=60, T_smear=0.002
+        )
+        p_s = sum(1 for E, l, nr, P, w in occ_w if 1e-3 < w / (2 * (2 * l + 1)) < 1.0 - 1e-3)
+        N_scf, _, _, dEx, G_s2, nt2, _ = compute_ex_radial_fft(x, dx, r, occ_w)
+        Nt, dEx_t, _, _ = eval_tfks_radial(x, dx, r, n_scf, Z, l_max_cap=40, T_smear=0.002)
+        assert err < 2e-6 and p_s == 0 and abs(N_scf - Z) < 1e-5 and abs(Nt - Z) < 1e-5
+        scf_results.append((Z, dEx / Z, dEx_t / Z, G_s2 / Z, nt2 / Z))
+        print(f"{Z:5d} {nit:3d} {err:9.2e} {Nt:6.1f} {dEx/Z:10.6f} {dEx_t/Z:10.6f} {(dEx_t-dEx)/Z:+9.5f} {dEx_t/dEx:8.5f} {G_s2/Z:8.4f} {nt2/Z:8.4f}")
 
     arr_s = np.array(scf_results)
-    ms = arr_s[:, 0] >= 118
-    lnZ_s = np.log(arr_s[ms, 0])
-    Xs = np.column_stack([lnZ_s, np.ones_like(lnZ_s)])
-    cs_ex = float(np.linalg.lstsq(Xs, arr_s[ms, 1], rcond=None)[0][0])
-    cs_tk = float(np.linalg.lstsq(Xs, arr_s[ms, 2], rcond=None)[0][0])
-    cs_gs = float(np.linalg.lstsq(Xs, arr_s[ms, 3], rcond=None)[0][0])
-    cs_nt = float(np.linalg.lstsq(Xs, arr_s[ms, 4], rcond=None)[0][0])
-    mu_scf_as = -cs_ex / (3.0 / (4.0 * np.pi**2))
-    print(f"SCF neutral ln(Z) slopes (Z>=118): dE_SCF/Z={cs_ex:+.6f}, dE_TFKS/Z={cs_tk:+.6f} (ratio={cs_tk/cs_ex:.4f})")
-    print(f"  G_s2/Z={cs_gs:+.6f} (exact 3/4pi^2={3/(4*np.pi**2):+.6f}), nt2/Z={cs_nt:+.6f} (exact 1/4=+0.250000)")
-    print(f"  mu_eff^SCF = {-cs_ex/cs_gs:.5f} (finite-Z G_s2) / {mu_scf_as:.5f} (asymptotic G_s2)")
-    assert -0.024 < cs_ex < -0.017 and 0.90 < cs_tk / cs_ex < 1.12
-    assert 0.21 < cs_nt < 0.27 and (-cs_ex / cs_gs) > 0.23
-    # Verify monotonic downward trend of TF-KS ratio from Z=36 to Z=2200
-    assert arr_s[-1, 2] / arr_s[-1, 1] < 1.07
+    for tag, lo, hi in [("Z=36..290", 36, 290), ("Z=118..1600", 118, 1600)]:
+        ms = (arr_s[:, 0] >= lo) & (arr_s[:, 0] <= hi)
+        Xs = np.column_stack([np.log(arr_s[ms, 0]), np.ones(np.sum(ms))])
+        cs_ex = float(np.linalg.lstsq(Xs, arr_s[ms, 1], rcond=None)[0][0])
+        cs_tk = float(np.linalg.lstsq(Xs, arr_s[ms, 2], rcond=None)[0][0])
+        cs_gs = float(np.linalg.lstsq(Xs, arr_s[ms, 3], rcond=None)[0][0])
+        cs_nt = float(np.linalg.lstsq(Xs, arr_s[ms, 4], rcond=None)[0][0])
+        print(f"  SCF closed-shell {tag:11s}: B_ex={-cs_ex:.6f}, B_tk={-cs_tk:.6f} (slope_rat={cs_tk/cs_ex:.4f}), G_s2={cs_gs:+.5f}, nt2={cs_nt:+.5f}")
+    assert 0.21 < cs_nt < 0.27
+
+    # Part 2C: Open-shell SCF failure diagnosis at Z=976 and Z=1538 (reproducing reviewer's 1.138 and 1.171!)
+    print("\nPart 2C: Open-shell SCF diagnosis (N_grid=2400, T_smear=0.02, dn_L1/Z < 1e-6):")
+    for Z, mb, hl, mi in [(976, 0.15, 7, 250), (1538, 0.06, 5, 300)]:
+        x, dx, r, occ_w, n_scf, nit, err = solve_scf_neutral_or_ion(
+            Z, Z, b_tf, phi_tf, N_grid=2400, l_max_cap=36, max_iter=mi, T_smear=0.02, mix_beta=mb, hist_len=hl
+        )
+        N_scf, _, _, dEx, _, _, _ = compute_ex_radial_fft(x, dx, r, occ_w)
+        Nt, dEx_t, _, _ = eval_tfks_radial(x, dx, r, n_scf, Z, l_max_cap=36, T_smear=0.02)
+        part = [(nr + l + 1, l, w, 2 * (2 * l + 1)) for E, l, nr, P, w in occ_w if 0.02 < w / (2 * (2 * l + 1)) < 0.98]
+        p_str = ", ".join(f"(n={n},l={l}):{w:.1f}/{c}" for n, l, w, c in part)
+        print(f"  Z={Z:4d} (it={nit:3d}, err={err:.2e}): N_scf={N_scf:.1f}, N_bound(TF-KS)={Nt:.1f} (deficit={Z-Nt:.0f}), dE_SCF/Z={dEx/Z:.6f}, dE_TFKS/Z={dEx_t/Z:.6f}, ratio={dEx_t/dEx:.5f} | partial: {p_str}")
+        assert err < 1e-6 and Nt < Z - 10.0 and dEx_t / dEx > 1.13
     print(f"Module 2 elapsed: {time.time() - t0:.2f} s\n")
     return b_tf, phi_tf
 
@@ -671,6 +768,17 @@ def I_disks(A, B, d):
     return (term1 + term2 + term3) / (4.0 * np.pi)
 
 
+def _I_disks_pos(A, B, d):
+    """Fast path for I_disks when A > 0, B > 0, d > 0 (algebraically identical)."""
+    S = np.sqrt((A - B) ** 2 + 2.0 * d * (A + B) + d**2)
+    t1 = B - A + d
+    num1 = np.where(t1 >= 0.0, t1 + S, 4.0 * d * A / np.where(t1 < 0.0, S - t1, 1.0))
+    t2 = A - B + d
+    num2 = np.where(t2 >= 0.0, t2 + S, 4.0 * d * B / np.where(t2 < 0.0, S - t2, 1.0))
+    inv_2d = 0.5 / d
+    return (A * np.log(num1 * inv_2d) + B * np.log(num2 * inv_2d) - 2.0 * A * B / (S + A + B + d)) / (4.0 * np.pi)
+
+
 def solve_periodic_1d_bloch(q, v_z, mu=None, n_avg_target=None, N_k=64, N_k1=None, N_kd=400, M_pw=None, N_z=64, need_ex=True):
     """3D Bloch Fock exchange per volume for arbitrary smooth 1D periodic potential v(z)."""
     if N_k1 is None:
@@ -680,47 +788,136 @@ def solve_periodic_1d_bloch(q, v_z, mu=None, n_avg_target=None, N_k=64, N_k1=Non
     m_vals = np.arange(-M_pw, M_pw + 1)
     dim = len(m_vals)
 
+    # Exact diagonal fast path for v_z == 0 (free-electron reference bias0; machine-precision identical)
+    if np.max(np.abs(v_z)) == 0.0:
+        k_d = -0.5 * q + (np.arange(N_kd) + 0.5) * (q / N_kd)
+        wk_d = np.full(N_kd, q / N_kd)
+        ev_d = 0.5 * (k_d[:, None] + m_vals[None, :] * q) ** 2
+        if mu is None:
+            def avg_n_of_mu0(mu_val):
+                return float(np.sum(wk_d[:, None] * np.maximum(2.0 * (mu_val - ev_d), 0.0)) / (4.0 * np.pi**2))
+            mu_lo = float(np.min(ev_d)) - 0.1
+            mu_hi = float(np.min(ev_d)) + 3.0
+            while avg_n_of_mu0(mu_hi) < n_avg_target:
+                mu_hi += 2.0
+            mu = brentq(lambda m: avg_n_of_mu0(m) - n_avg_target, mu_lo, mu_hi, xtol=1e-14, rtol=1e-14)
+        R2_d = np.maximum(2.0 * (mu - ev_d), 0.0)
+        n_avg = float(np.sum(wk_d[:, None] * R2_d) / (4.0 * np.pi**2))
+        n_z = np.full(N_z, n_avg)
+        if not need_ex:
+            return mu, n_z
+        ex_lda = -A_X * (n_avg ** (4.0 / 3.0))
+        g_s2 = 0.0
+        u_t, w_t = leggauss(N_k)
+        t_nodes = 0.5 * (u_t + 1.0)
+        wt = 0.5 * w_t
+        s_t = 10.0 * t_nodes**3 - 15.0 * t_nodes**4 + 6.0 * t_nodes**5
+        ds_dt = 30.0 * (t_nodes**2) * ((1.0 - t_nodes) ** 2)
+        Delta_arr = q * s_t
+        w_Delta = q * ds_dt * wt
+        k1_arr = -0.5 * q + (np.arange(N_k1) + 0.5) * (q / N_k1)
+        wk1 = q / N_k1
+        ev1 = 0.5 * (k1_arr[:, None] + m_vals[None, :] * q) ** 2
+        R2_1_all = np.maximum(2.0 * (mu - ev1), 0.0)
+        occ1 = np.any(R2_1_all > 0.0, axis=0)
+        m1_occ = m_vals[occ1]
+        R2_1 = R2_1_all[:, occ1]
+        j_range = range(N_k // 2) if (N_k % 2 == 0) else range(N_k)
+        sym_fac = 2.0 if (N_k % 2 == 0) else 1.0
+        ex_sum = 0.0
+        for j in j_range:
+            Dj = Delta_arr[j]
+            k2_raw = k1_arr + Dj
+            shift = np.floor((k2_raw + 0.5 * q) / q).astype(int)
+            k2_bz = k2_raw - shift * q
+            ev2 = 0.5 * (k2_bz[:, None] + m_vals[None, :] * q) ** 2
+            R2_2_all = np.maximum(2.0 * (mu - ev2), 0.0)
+            occ2 = np.any(R2_2_all > 0.0, axis=0)
+            m2_occ = m_vals[occ2]
+            R2_2 = R2_2_all[:, occ2]
+            ik, ia, ib = np.nonzero((R2_1[:, :, None] > 0.0) & (R2_2[:, None, :] > 0.0))
+            if len(ik) > 0:
+                G_eff = m2_occ[ib] - m1_occ[ia]
+                d_nz = (Dj + (G_eff - shift[ik]) * q) ** 2
+                ex_sum += sym_fac * w_Delta[j] * wk1 * float(np.sum(_I_disks_pos(R2_1[ik, ia], R2_2[ik, ib], d_nz)))
+        return mu, n_z, -ex_sum / (4.0 * np.pi**2), ex_lda, g_s2
+
     v_fft = np.fft.fft(v_z) / len(v_z)
     Nv = len(v_z)
     V_mat = np.zeros((dim, dim), dtype=complex)
-    for i in range(dim):
-        for j in range(dim):
-            dm = m_vals[i] - m_vals[j]
-            if abs(dm) < Nv // 2:
-                V_mat[i, j] = v_fft[dm % Nv]
+    dm_mat = m_vals[:, None] - m_vals[None, :]
+    m_in = np.abs(dm_mat) < Nv // 2
+    V_mat[m_in] = v_fft[dm_mat[m_in] % Nv]
     V_mat = 0.5 * (V_mat + V_mat.conj().T)
-    if np.max(np.abs(V_mat.imag)) < 1e-13:
+    is_real = bool(np.max(np.abs(V_mat.imag)) < 1e-13)
+    if is_real:
         V_mat = V_mat.real
+    is_even = is_real and bool(np.max(np.abs(V_mat - V_mat[::-1, ::-1])) < 1e-13)
+    idx_diag = np.arange(dim)
 
-    def diag_bloch(k_arr):
+    def diag_bloch(k_arr, sym_half=False):
+        if sym_half and is_even and (len(k_arr) % 2 == 0):
+            nh = len(k_arr) // 2
+            kh = k_arr[nh:]
+            H = np.broadcast_to(V_mat, (nh, dim, dim)).copy()
+            H[:, idx_diag, idx_diag] += 0.5 * (kh[:, None] + m_vals[None, :] * q) ** 2
+            ev_h, vec_h = np.linalg.eigh(H)
+            return np.concatenate([ev_h[::-1], ev_h], axis=0), np.concatenate([vec_h[::-1, ::-1, :], vec_h], axis=0)
         Nk = len(k_arr)
         H = np.broadcast_to(V_mat, (Nk, dim, dim)).copy()
-        idx = np.arange(dim)
-        H[:, idx, idx] += 0.5 * (k_arr[:, None] + m_vals[None, :] * q) ** 2
+        H[:, idx_diag, idx_diag] += 0.5 * (k_arr[:, None] + m_vals[None, :] * q) ** 2
         return np.linalg.eigh(H)
 
     # Dense uniform BZ midpoint mesh for 1D density (eliminates Fermi-kink quadrature bias in ex_lda)
     k_d = -0.5 * q + (np.arange(N_kd) + 0.5) * (q / N_kd)
     wk_d = np.full(N_kd, q / N_kd)
-    ev_d, vec_d = diag_bloch(k_d)
-
-    def avg_n_of_mu(mu_val):
-        return float(np.sum(wk_d[:, None] * np.maximum(2.0 * (mu_val - ev_d), 0.0)) / (4.0 * np.pi**2))
-
-    if mu is None:
-        mu_lo = float(np.min(ev_d)) - 0.1
-        mu_hi = float(np.min(ev_d)) + 3.0
-        while avg_n_of_mu(mu_hi) < n_avg_target:
-            mu_hi += 2.0
-        mu = brentq(lambda m: avg_n_of_mu(m) - n_avg_target, mu_lo, mu_hi, xtol=1e-14, rtol=1e-14)
-
-    R2_d = np.maximum(2.0 * (mu - ev_d), 0.0)
     z = np.linspace(0.0, 2.0 * np.pi / q, N_z, endpoint=False)
-    exp_mqz = np.exp(1j * q * m_vals[:, None] * z[None, :])
-    occ_d = np.any(R2_d > 0.0, axis=0)
-    phi_vals = np.einsum("kmn,mz->knz", vec_d[:, :, occ_d], exp_mqz)
-    prob = phi_vals.real**2 + phi_vals.imag**2
-    n_z = np.einsum("k,kn,knz->z", wk_d, R2_d[:, occ_d], prob) / (4.0 * np.pi**2)
+    if is_even and (N_kd % 2 == 0):
+        # Exact k <-> -k parity symmetry halves diagonalization and uses pure real BLAS matmul
+        nh = N_kd // 2
+        kh = k_d[nh:]
+        wk_h = 2.0 * wk_d[nh:]
+        H_d = np.broadcast_to(V_mat, (nh, dim, dim)).copy()
+        H_d[:, idx_diag, idx_diag] += 0.5 * (kh[:, None] + m_vals[None, :] * q) ** 2
+        ev_h, vec_h = np.linalg.eigh(H_d)
+
+        def avg_n_of_mu(mu_val):
+            return float(np.sum(wk_h[:, None] * np.maximum(2.0 * (mu_val - ev_h), 0.0)) / (4.0 * np.pi**2))
+
+        if mu is None:
+            mu_lo = float(np.min(ev_h)) - 0.1
+            mu_hi = float(np.min(ev_h)) + 3.0
+            while avg_n_of_mu(mu_hi) < n_avg_target:
+                mu_hi += 2.0
+            mu = brentq(lambda m: avg_n_of_mu(m) - n_avg_target, mu_lo, mu_hi, xtol=1e-14, rtol=1e-14)
+        R2_h = np.maximum(2.0 * (mu - ev_h), 0.0)
+        occ_h = np.any(R2_h > 0.0, axis=0)
+        arg_mz = q * m_vals[:, None] * z[None, :]
+        v_occ = vec_h[:, :, occ_h].swapaxes(1, 2)  # (nh, n_occ, dim)
+        c_re = np.matmul(v_occ, np.cos(arg_mz))
+        c_im = np.matmul(v_occ, np.sin(arg_mz))
+        prob = c_re * c_re + c_im * c_im
+        wt_kn = (wk_h[:, None] * R2_h[:, occ_h]).ravel()
+        n_z = (wt_kn @ prob.reshape(-1, N_z)) / (4.0 * np.pi**2)
+    else:
+        ev_d, vec_d = diag_bloch(k_d)
+
+        def avg_n_of_mu(mu_val):
+            return float(np.sum(wk_d[:, None] * np.maximum(2.0 * (mu_val - ev_d), 0.0)) / (4.0 * np.pi**2))
+
+        if mu is None:
+            mu_lo = float(np.min(ev_d)) - 0.1
+            mu_hi = float(np.min(ev_d)) + 3.0
+            while avg_n_of_mu(mu_hi) < n_avg_target:
+                mu_hi += 2.0
+            mu = brentq(lambda m: avg_n_of_mu(m) - n_avg_target, mu_lo, mu_hi, xtol=1e-14, rtol=1e-14)
+
+        R2_d = np.maximum(2.0 * (mu - ev_d), 0.0)
+        exp_mqz = np.exp(1j * q * m_vals[:, None] * z[None, :])
+        occ_d = np.any(R2_d > 0.0, axis=0)
+        phi_vals = np.einsum("kmn,mz->knz", vec_d[:, :, occ_d], exp_mqz)
+        prob = phi_vals.real**2 + phi_vals.imag**2
+        n_z = np.einsum("k,kn,knz->z", wk_d, R2_d[:, occ_d], prob) / (4.0 * np.pi**2)
     if not need_ex:
         return mu, n_z
 
@@ -741,14 +938,26 @@ def solve_periodic_1d_bloch(q, v_z, mu=None, n_avg_target=None, N_k=64, N_k1=Non
 
     k1_arr = -0.5 * q + (np.arange(N_k1) + 0.5) * (q / N_k1)
     wk1 = q / N_k1
-    ev1, vec1 = diag_bloch(k1_arr)
+    ev1, vec1 = diag_bloch(k1_arr, sym_half=True)
     R2_1 = np.maximum(2.0 * (mu - ev1), 0.0)
     occ1 = np.any(R2_1 > 0.0, axis=0)
     vec1 = vec1[:, :, occ1]
     R2_1 = R2_1[:, occ1]
+    m1_max = np.max(np.abs(vec1), axis=(0, 2))
+    nz_m1 = np.nonzero(m1_max > 1e-14)[0]
+    m1_lo, m1_hi = int(nz_m1[0]), int(nz_m1[-1]) + 1
+    vec1_H = np.ascontiguousarray(vec1.conj().swapaxes(1, 2))
+
+    # Exact Delta <-> q - Delta symmetry when v(z) is even (symmetric k1_arr and w_Delta)
+    if is_even and (N_k % 2 == 0):
+        j_range = range(N_k // 2)
+        sym_fac = 2.0
+    else:
+        j_range = range(N_k)
+        sym_fac = 1.0
 
     ex_sum = 0.0
-    for j in range(len(Delta_arr)):
+    for j in j_range:
         Dj = Delta_arr[j]
         k2_raw = k1_arr + Dj
         shift = np.floor((k2_raw + 0.5 * q) / q).astype(int)
@@ -756,23 +965,28 @@ def solve_periodic_1d_bloch(q, v_z, mu=None, n_avg_target=None, N_k=64, N_k1=Non
         ev2, vec2 = diag_bloch(k2_bz)
         R2_2 = np.maximum(2.0 * (mu - ev2), 0.0)
         occ2 = np.any(R2_2 > 0.0, axis=0)
-        vec2 = vec2[:, :, occ2]
+        vec2 = np.ascontiguousarray(vec2[:, :, occ2])
         R2_2 = R2_2[:, occ2]
+        m2_max = np.max(np.abs(vec2), axis=(0, 2))
+        nz_m2 = np.nonzero(m2_max > 1e-14)[0]
+        m2_lo, m2_hi = int(nz_m2[0]), int(nz_m2[-1]) + 1
 
-        for G_bz in range(-(dim - 1), dim):
-            if G_bz >= 0:
-                c1_sub = vec1[:, : dim - G_bz, :]
-                c2_sub = vec2[:, G_bz:, :]
-            else:
-                c1_sub = vec1[:, -G_bz:, :]
-                c2_sub = vec2[:, : dim + G_bz, :]
-            rho = np.einsum("kma,kmb->kab", c1_sub.conj(), c2_sub)
-            rho2 = rho.real**2 + rho.imag**2
-            if np.max(rho2) < 1e-26:
+        active = (R2_1[:, :, None] > 0.0) & (R2_2[:, None, :] > 0.0)
+        G_lo = m2_lo - (m1_hi - 1)
+        G_hi = (m2_hi - 1) - m1_lo
+        for G_bz in range(G_lo, G_hi + 1):
+            a_lo = max(m1_lo, m2_lo - G_bz)
+            a_hi = min(m1_hi, m2_hi - G_bz)
+            if a_lo >= a_hi:
                 continue
-            d_vec = (Dj + (G_bz - shift) * q) ** 2
-            I_val = I_disks(R2_1[:, :, None], R2_2[:, None, :], d_vec[:, None, None])
-            ex_sum += w_Delta[j] * wk1 * float(np.sum(rho2 * I_val))
+            rho = np.matmul(vec1_H[:, :, a_lo:a_hi], vec2[:, a_lo + G_bz : a_hi + G_bz, :])
+            rho2 = (rho * rho) if is_real else (rho.real**2 + rho.imag**2)
+            nz = active & (rho2 > 1e-26)
+            if not np.any(nz):
+                continue
+            ik, ia, ib = np.nonzero(nz)
+            d_nz = (Dj + (G_bz - shift[ik]) * q) ** 2
+            ex_sum += sym_fac * w_Delta[j] * wk1 * float(np.dot(rho2[ik, ia, ib], _I_disks_pos(R2_1[ik, ia], R2_2[ik, ib], d_nz)))
 
     return mu, n_z, -ex_sum / (4.0 * np.pi**2), ex_lda, g_s2
 
@@ -844,16 +1058,15 @@ def run_module_3():
     print(f"Weak-amplitude linear response (v1=0.003, q=0.20, eta=0.60): mu_eff={mu_lr:.6f} (exact 10/81={10/81:.6f})")
     assert abs(mu_lr - 10.0 / 81.0) < 1e-3
 
-    print("Finite-amplitude smooth periodic cosine (v1=0.15, mu=0.50, v_max=0.30<mu => zero 3D turning points):")
+    print("Finite-amplitude smooth periodic cosine — NUMERICAL EVIDENCE (v1=0.15, mu=0.50, zero 3D turning points):")
     print(f"{'q':>6} {'eta=8v1/q2':>10} {'nmax/nmin':>10} {'mu_ex=-dE/G':>12} {'-(Ex-TF)/G':>12} {'(LDA-TF)/G':>12}")
     mu_fin = []
-    for q in [0.50, 0.30, 0.20, 0.12]:
+    for q, Nk in [(0.50, 64), (0.30, 64), (0.20, 64), (0.12, 72), (0.08, 48)]:
         z = np.linspace(0.0, 2.0 * np.pi / q, N_z, endpoint=False)
         v_z = 2.0 * 0.15 * np.cos(q * z)
         n_tf = (1.0 / (3.0 * np.pi**2)) * (2.0 * (0.5 - v_z)) ** 1.5
         ex_tf = -A_X * float(np.mean(n_tf ** (4.0 / 3.0)))
         M_pw = max(10, int(np.ceil(2.6 / q)) + 5)
-        Nk = 64 if q >= 0.20 else 72
         _, n_z, ex, lda, g = solve_periodic_1d_bloch(q, v_z, mu=0.5, N_k=Nk, M_pw=M_pw)
         mu_v = -(ex - lda) / g
         c_f = -(ex - ex_tf) / g
@@ -862,8 +1075,9 @@ def run_module_3():
         print(f"{q:6.2f} {8*0.15/q**2:10.2f} {n_z.max()/n_z.min():10.4f} {mu_v:12.6f} {c_f:12.6f} {c_l:12.6f}")
         if q <= 0.30:
             assert abs(c_l - 6.0 / 81.0) < 6e-4
-    # Confirm monotonic drop well below 10/81 = 0.12346
-    assert mu_fin[-1] < 0.115 and mu_fin[-1] < mu_fin[0]
+    # Numerical evidence of downward shift well below 10/81 = 0.12346 (still drifting slowly at q=0.08)
+    print(f"  Note: mu_ex drops monotonically ({mu_fin[0]:.6f} -> {mu_fin[-1]:.6f}) and still drifts slowly at q=0.08 (Delta={mu_fin[-1]-mu_fin[-2]:+.6f}).")
+    assert mu_fin[-1] < 0.114 and mu_fin[-1] < mu_fin[-2] < mu_fin[0]
     print(f"Module 3 elapsed: {time.time() - t0:.2f} s\n")
 
 
@@ -992,6 +1206,7 @@ def run_module_4(b_tf, phi_tf, bohr_dE_map):
 
     # 4C: High-resolution Bohr atoms (M=6..20 at N_grid=2048; reuses exact Bohr dE_ex from Module 1)
     print("\n4C. Delta E_X^{TF-KS}[n] on Bohr atoms (N_grid=2048):")
+    bohr_ripple_rms = None
     for M in [6, 10, 15, 20]:
         N_ex = M * (M + 1) * (2 * M + 1) // 3
         r_max = 2.0 * M**2 + 30.0 * M + 40.0
@@ -1007,16 +1222,57 @@ def run_module_4(b_tf, phi_tf, bohr_dE_map):
         N_t, dEx_t, _, _ = eval_tfks_radial(x, dx, r, n_ex, N_ex, l_max_cap=M + 3)
         print(f"  M={M:2d} (N={N_ex:5d}, N_t={N_t:5.0f}): dE_ex={dEx_ex:.6f}, dE_TFKS={dEx_t:.6f}, ratio={dEx_t/dEx_ex:.6f}")
         assert abs(N_t - N_ex) < 1e-6 and abs(dEx_t / dEx_ex - 1.0) < 5e-3
+        if M == 15:
+            u15 = M + 0.5
+            v_b15 = -1.0 / r + 1.0 / (2.0 * u15**2)
+            v_tb15 = -0.5 * ((3.0 * np.pi**2 * np.maximum(n_ex, 0.0)) ** (2.0 / 3.0))
+            mb15 = (r > 20.0) & (r < 0.8 * 2.0 * u15**2)
+            bohr_ripple_rms = float(np.sqrt(np.mean(((v_tb15[mb15] - v_b15[mb15]) / np.abs(v_b15[mb15])) ** 2)))
+    print(f"  Bohr M=15 (N=2480) bulk potential-ripple rms((v_TF-v)/|v|) = {bohr_ripple_rms:.5f} (SO(4)-suppressed O(Z^-2/3))")
 
-    # 4D: Self-consistent positive Coulombic ions (N = Z/2: cusp + finite turning sphere!)
-    print("\n4D. Delta E_X^{TF-KS}[n] on SCF positive ions (N = Z/2: nuclear cusp + finite turning sphere):")
-    for Z in [36, 72, 360, 740, 1500]:
-        N_e = Z // 2
-        x, dx, r, occ_w, n_scf, nit, err = solve_scf_neutral_or_ion(Z, N_e, b_tf, phi_tf, N_grid=1400, T_smear=0.05)
-        _, _, _, dEx, _, _, _ = compute_ex_radial_fft(x, dx, r, occ_w)
-        N_t, dEx_t, _, _ = eval_tfks_radial(x, dx, r, n_scf, N_e, l_max_cap=32, T_smear=0.05)
-        print(f"  Z={Z:4d}, N={N_e:4d} (dn={err:.1e}, N_t={N_t:5.1f}): dE_SCF/Z={dEx/Z:.6f}, dE_TFKS/Z={dEx_t/Z:.6f}, ratio={dEx_t/dEx:.5f}")
-        assert err < 2e-6 and abs(N_t - N_e) < 1e-3 and 1.04 < dEx_t / dEx < 1.12
+    # 4D: Self-consistent positive Coulombic ions (N = Z/2): pure closed shells Z=36..2220 + open-shell (144,72)
+    print("\n4D. Delta E_X^{TF-KS}[n] on SCF positive ions (N = Z/2): closed-shell & open-shell audit (NOT tending cleanly to 1):")
+    print(f"  {'Z':>5} {'N':>5} {'N_t':>6} {'dn':>8} {'dE_SCF/Z':>10} {'dE_TK/Z':>10} {'diff/Z':>9} {'ratio':>8} {'p_s/p_t':>7} {'d_ovlp':>8} {'d_bulk':>9}")
+    ion_cs_rows = []
+    for Z, N_e, is_open in [
+        (36, 18, False), (72, 36, False), (120, 60, False), (144, 72, True),
+        (236, 118, False), (576, 288, False), (1500, 750, False), (2220, 1110, False),
+    ]:
+        Ng = 1100 if Z <= 1000 else 1300
+        x, dx, r, occ_w, n_scf, nit, err = solve_scf_neutral_or_ion(
+            Z, N_e, b_tf, phi_tf, N_grid=Ng, l_max_cap=36, max_iter=60, T_smear=0.05
+        )
+        p_s = sum(1 for E, l, nr, P, w in occ_w if 1e-3 < w / (2 * (2 * l + 1)) < 1.0 - 1e-3)
+        _, _, _, dEx, _, _, _, Ixs, Ildas, _ = compute_ex_radial_fft(x, dx, r, occ_w, return_local=True)
+        v_t = -0.5 * ((3.0 * np.pi**2 * np.maximum(n_scf, 0.0)) ** (2.0 / 3.0))
+        st_t = []
+        for l in range(36):
+            ch = solve_radial_lapack(x, dx, r, v_t, l, 0.0, float(np.min(v_t)) - 1.0, E_max=-1e-6)
+            if not ch:
+                break
+            st_t.extend(ch)
+        st_t.sort(key=lambda s: s[0])
+        occ_t = fill_states_fermi(st_t, N_e, T_smear=0.05 if is_open else 0.0)
+        p_t = sum(1 for E, l, nr, P, w in occ_t if 1e-3 < w / (2 * (2 * l + 1)) < 1.0 - 1e-3)
+        N_t, _, _, dEx_t, _, _, _, Ixt, Ildat, _ = compute_ex_radial_fft(x, dx, r, occ_t, return_local=True)
+        dI = (Ixt - Ildat) - (Ixs - Ildas)
+        rc, rb = 5.0 / Z, 0.25 * (Z ** (-1.0 / 3.0))
+        do_v = float(np.sum(dI[(r >= rc) & (r < rb)]) * dx / Z)
+        db_v = float(np.sum(dI[r >= max(rc, rb)]) * dx / Z)
+        tag_o = " [open]" if is_open else ""
+        print(f"  {Z:5d} {N_e:5d} {N_t:6.1f} {err:8.1e} {dEx/Z:10.6f} {dEx_t/Z:10.6f} {(dEx_t-dEx)/Z:+9.5f} {dEx_t/dEx:8.5f} {p_s:3d}/{p_t:<3d} {do_v:+8.5f} {db_v:+9.5f}{tag_o}")
+        assert err < 2e-6
+        if is_open:
+            assert p_s > 0 and N_t < N_e and dEx_t / dEx > 1.20
+        else:
+            assert abs(N_t - N_e) < 1e-3 and p_s == 0 and p_t == 0 and 1.045 < dEx_t / dEx < 1.09
+            ion_cs_rows.append((Z, dEx / Z, dEx_t / Z, (dEx_t - dEx) / Z))
+    arr_i = np.array(ion_cs_rows)
+    mi = arr_i[:, 0] >= 120
+    Xi = np.column_stack([np.log(arr_i[mi, 0]), np.ones(np.sum(mi))])
+    ci_ex = float(np.linalg.lstsq(Xi, arr_i[mi, 1], rcond=None)[0][0])
+    ci_tk = float(np.linalg.lstsq(Xi, arr_i[mi, 2], rcond=None)[0][0])
+    print(f"  Closed-shell ions (Z>=120): slope ex={ci_ex:+.6f}, TF-KS={ci_tk:+.6f} (slope_rat={ci_tk/ci_ex:.4f}); diff/Z oscillates in [{arr_i[:,3].min():+.5f}, {arr_i[:,3].max():+.5f}]")
 
     # 4E: Softened-Coulomb invariance test v(r) = -1/sqrt(r^2 + 1) (zero cusp, same ln u coeff!)
     print("\n4E. Softened-Coulomb cusp invariance test v(r) = -1/sqrt(r^2 + 1) (M=10..22):")
@@ -1041,17 +1297,17 @@ def run_module_4(b_tf, phi_tf, bohr_dE_map):
     Xs = np.column_stack([np.log(sa[:, 0]), np.ones_like(sa[:, 0])])
     c_dE_s = float(np.linalg.lstsq(Xs, sa[:, 1], rcond=None)[0][0])
     c_G_s = float(np.linalg.lstsq(Xs, sa[:, 2], rcond=None)[0][0])
-    print(f"  Softened Coulomb ln(u): dE={c_dE_s:+.6f} (exact Bohr -1/pi^2={-1/np.pi**2:+.6f}), G={c_G_s:+.6f} (3/pi^2={3/np.pi**2:+.6f}), mu_eff={-c_dE_s/c_G_s:.5f} (1/3={1/3:.5f})")
+    print(f"  Softened Coulomb ln(u): dE={c_dE_s:+.6f} (Argaman22 Bohr -1/pi^2={-1/np.pi**2:+.6f}), G={c_G_s:+.6f} (3/pi^2={3/np.pi**2:+.6f}), mu_eff={-c_dE_s/c_G_s:.5f} (1/3={1/3:.5f})")
     assert abs(c_dE_s - (-1.0 / np.pi**2)) < 4e-3 and abs(c_G_s - 3.0 / np.pi**2) < 8e-3
     print(f"Module 4 elapsed: {time.time() - t0:.2f} s\n")
 
 
 # =============================================================================
-# MODULE 5: 3D HARMONIC OSCILLATOR & EXACT 3D AIRY GAS NONLOCALITY
+# MODULE 5: 3D HARMONIC OSCILLATOR & 3D AIRY GAS (SLATER GAUGE) NONLOCALITY
 # =============================================================================
 def run_module_5():
     print("=" * 78)
-    print("MODULE 5: 3D HARMONIC OSCILLATOR (M=1..36) & EXACT 3D AIRY GAS")
+    print("MODULE 5: 3D HARMONIC OSCILLATOR (M=1..36) & 3D AIRY GAS (SLATER GAUGE)")
     print("=" * 78)
     t0 = time.time()
 
@@ -1081,6 +1337,7 @@ def run_module_5():
     n_tot = np.zeros(N_grid)
     dn_dr = np.zeros(N_grid)
     occ_by_l = {}
+    occ_arr_by_l = {}
     ho_rows = []
     for M in range(1, M_max + 1):
         K_sh = M - 1
@@ -1094,17 +1351,18 @@ def run_module_5():
             new_orbs.append((l, Pl))
         for i1, (l1, Pl1) in enumerate(new_orbs):
             P1s = sqrt_r * Pl1
-            for l2, plist in occ_by_l.items():
-                F_b = np.fft.rfft(np.array(plist) * P1s[None, :], n=N_fft, axis=1)
+            for l2, P2_b in occ_arr_by_l.items():
+                F_b = sp_rfft(P2_b * P1s[None, :], n=N_fft, axis=1)
                 K = K_mat[(max(l1, l2), min(l1, l2))]
-                Ex_tot -= 2.0 * float(np.sum((F_b.real**2 + F_b.imag**2) * K[None, :]))
+                Ex_tot -= 2.0 * float(np.dot(np.sum(F_b.real**2 + F_b.imag**2, axis=0), K))
             for i2 in range(i1 + 1):
                 l2, Pl2 = new_orbs[i2]
-                F = np.fft.rfft(P1s * Pl2, n=N_fft)
+                F = sp_rfft(P1s * Pl2, n=N_fft)
                 K = K_mat[(max(l1, l2), min(l1, l2))]
-                Ex_tot -= (1.0 if i1 == i2 else 2.0) * float(np.sum((F.real**2 + F.imag**2) * K))
+                Ex_tot -= (1.0 if i1 == i2 else 2.0) * float(np.dot(F.real**2 + F.imag**2, K))
         for l, Pl in new_orbs:
             occ_by_l.setdefault(l, []).append(Pl)
+            occ_arr_by_l[l] = np.asarray(occ_by_l[l])
         Ex_lda = -A_X * float(np.sum(4.0 * np.pi * (r**3) * (n_tot ** (4.0 / 3.0))) * dx)
         mask = n_tot > 1e-120
         s2 = np.zeros(N_grid)
@@ -1124,7 +1382,7 @@ def run_module_5():
     print(f"3D HO (even M=16..36, no cusp): G_s2/u^1.5 ln(u)={c_G:+.6f} (exact {c_G_ex:+.6f}), dE_X/u^1.5 ln(u)={c_dE:+.6f}, mu_eff^HO={mu_ho:.5f} (vs 10/81={10/81:.5f})")
     assert abs(c_G - c_G_ex) < 3e-3 and 0.175 < mu_ho < 0.205
 
-    # Exact 3D Airy gas (v(z) = z, Laplacian(v) = 0) via Christoffel-Darboux cylindrical Hankel BLAS solver
+    # 3D Airy gas (Slater gauge; v(z) = z, Laplacian(v) = 0) via Christoffel-Darboux cylindrical Hankel BLAS solver
     def eval_airy_cyl(y0, L_max=80.0, scale=0.50):
         Ai0, Aip0, _, _ = airy(y0)
         n0 = (2.0 * y0**2 * Ai0**2 - 2.0 * y0 * Aip0**2 - Ai0 * Aip0) / (3.0 * np.pi)
@@ -1195,7 +1453,7 @@ def run_module_5():
     assert conv_err6 < 1.5e-5
 
     plat_s2_z = 9.0 / (32.0 * np.pi**3)
-    print(f"\nExact 3D Airy gas (v(z)=z; CD vs J1 err={cd_err:.2e}, y=-6 conv diff={conv_err6:.2e}; GGA predicts {-(10/81)*plat_s2_z:+.6f}):")
+    print(f"\n3D Airy gas (Slater gauge; v(z)=z; CD vs J1 err={cd_err:.2e}, y=-6 conv diff={conv_err6:.2e}; GGA predicts {-(10/81)*plat_s2_z:+.6f}):")
     airy_vals = []
     for y0 in [-3.0, -3.5, -4.5, -5.5, -6.0, -7.0, -7.5]:
         zd_ex, zix_s2, z0 = eval_airy_cyl(y0, L_max=80.0, scale=0.50)
@@ -1209,7 +1467,7 @@ def run_module_5():
 
 
 # =============================================================================
-# MODULE 6: CORRELATION (E_C) — SEMILOCAL NO-GO & VLASOV-RPA FUNCTIONAL
+# MODULE 6: CORRELATION (E_C) — CONDITIONAL SEMILOCAL NO-GO & VLASOV-RPA FUNCTIONAL
 # =============================================================================
 def R_lind(u):
     u = np.asarray(u, dtype=float)
@@ -1267,7 +1525,7 @@ def quantum_bloch_vertices(qx, qz, q0, w, v1, v2_0=0.0, offdiag=False, M_harm=3,
 
 def run_module_6():
     print("=" * 78)
-    print("MODULE 6: CORRELATION (E_C) — SEMILOCAL NO-GO & VLASOV-RPA FUNCTIONAL")
+    print("MODULE 6: CORRELATION (E_C) — CONDITIONAL NO-GO (ASSUMING E_C=RPA AT O(zeta)) & VLASOV-RPA")
     print("=" * 78)
     t0 = time.time()
 
@@ -1352,7 +1610,7 @@ def run_module_6():
     assert sym_err < 1e-14 and st_err_g3 < 1e-11 and st_err_c2 < 1e-11 and thermo_err < 2e-6
 
     # 6B: Quantum 3D Bloch convergence to classical Vlasov vertices as lam = q/k_F -> 0
-    print("\n6B. Exact 3D quantum Bloch vertex convergence to Vlasov as lam ~ zeta^(-1/3) -> 0:")
+    print("\n6B. 3D quantum Bloch vertex convergence to Vlasov as lam ~ zeta^(-1/3) -> 0:")
     errs_g3 = []
     for lam in [0.40, 0.20, 0.10, 0.05]:
         v1 = 1e-4 * (lam**2)
@@ -1580,11 +1838,11 @@ def run_module_6():
         asymp_vals.append((1.0 / (3.0 * np.pi)) * float(np.sum(integ_a * wpsi_a[:, None] * walp_a[None, :])))
     _, f_64 = compute_beta_x(64.0, 32, 36, 28)
     print(f"Sign-reversal root x_0 = {x_zero:.6f}; F_univ(64)/64 = {f_64/64.0:+.8f}")
-    print(f"Exact closed-form lim_{{x->inf}} F_univ(x)/x = {asymp_vals[1]:+.8f} (48x48 vs 96x96 diff = {abs(asymp_vals[1]-asymp_vals[0]):.2e})")
+    print(f"Closed-form lim_{{x->inf}} F_univ(x)/x = {asymp_vals[1]:+.8f} (48x48 vs 96x96 diff = {abs(asymp_vals[1]-asymp_vals[0]):.2e})")
     assert abs(b_vals[0.002][0] - 0.06630) < 1e-4
     assert 0.0156 < b_vals[1.0][0] < 0.0157
     assert 5.702 < x_zero < 5.704
-    assert b_vals[5.7][0] > 0.0 and b_vals[6.0][0] < 0.0  # sign reversal at x_0 = 5.702808
+    assert b_vals[5.7][0] > 0.0 and b_vals[6.0][0] < 0.0  # sign reversal at x_0 = 5.702786
     assert b_vals[16.0][1] < -0.10 and f_64 / 64.0 < -0.014
     assert abs(asymp_vals[1] - (-0.01875234)) < 1e-6 and abs(asymp_vals[1] - asymp_vals[0]) < 1e-7
     print(f"Module 6 elapsed: {time.time() - t0:.2f} s\n")
@@ -2211,7 +2469,7 @@ def run_module_7():
         s_dE = float(np.linalg.lstsq(X, sub[:, 1], rcond=None)[0][0])
         s_Gs = float(np.linalg.lstsq(X, sub[:, 2], rcond=None)[0][0])
         s_tk = float(np.linalg.lstsq(X, sub[:, 3], rcond=None)[0][0])
-        print(f"    ln(zeta) slopes (last 4): dE_X={s_dE:+.6f}, dE_TFKS={s_tk:+.6f} (ratio={s_tk/s_dE:.4f}), G_s2={s_Gs:+.6f} (exact 3/4pi^2={3/(4*np.pi**2):+.6f}), mu_eff={-s_dE/s_Gs:.5f}")
+        print(f"    ln(zeta) slopes (last 4, per-atom Z_a<=260): dE_X={s_dE:+.6f}, dE_TFKS={s_tk:+.6f} (slope_rat={s_tk/s_dE:.4f}), G_s2={s_Gs:+.6f} (exact 3/4pi^2={3/(4*np.pi**2):+.6f}), mu_eff={-s_dE/s_Gs:.5f}")
         assert abs(s_Gs - 3.0 / (4.0 * np.pi**2)) < 0.008 and (-s_dE / s_Gs) > 0.25
         assert 0.90 < s_tk / s_dE < 1.08 and arr[-1, 4] < 1.09
 
@@ -2505,7 +2763,7 @@ def _phi12_complex(z):
     return E, phi1, phi2
 
 
-def compute_M_m_fast(orbits, m, omega):
+def compute_M_m_fast(orbits, m, omega, buf=None):
     """Single-pass, cache-contiguous rotating-frame Magnus builder for M^{(m)}(omega)."""
     N_L = orbits["N_L"]
     N_steps = orbits["N_steps"]
@@ -2520,53 +2778,86 @@ def compute_M_m_fast(orbits, m, omega):
     Phi_T = orbits["Phi_T"]  # (N_nodes, N_L, N_b)
     N_b = Phi_T.shape[2]
 
+    if buf is None:
+        buf = {
+            "Ur": np.empty((N_nodes, N_L, N_b), dtype=float),
+            "Ui": np.empty((N_nodes, N_L, N_b), dtype=float),
+            "tmp": np.empty((N_nodes, N_L, N_b), dtype=float),
+            "t1": np.empty((N_L, N_b), dtype=float),
+            "t2": np.empty((N_L, N_b), dtype=float),
+        }
+
     wdt = omega * dt_T
     exp_wT = np.exp(-np.minimum(omega * T_r, 700.0))
     exp_wt = np.exp(-np.minimum(omega * t0_T, 700.0))
+    w_T = sw_T * sw_T
 
     if m == 0:
         E, phi1, phi2 = _phi12_complex(wdt)
         c1, c0 = wdt * phi2, wdt * (phi1 - phi2)
-        R = c0[:, :, None] * Phi_T[:-1] + c1[:, :, None] * Phi_T[1:]
-        U = np.empty_like(Phi_T)
-        u_cur = np.zeros((N_L, N_b), dtype=float)
+        U = buf["Ur"]
+        tmp = buf["tmp"]
         U[0] = 0.0
+        np.multiply(c0[:, :, None], Phi_T[:-1], out=U[1:])
+        np.multiply(c1[:, :, None], Phi_T[1:], out=tmp[1:])
+        U[1:] += tmp[1:]
         for j in range(N_steps):
-            u_cur = E[j, :, None] * u_cur + R[j]
-            U[j + 1] = u_cur
-        u0 = u_cur / (1.0 - exp_wT)[:, None]
-        V = (Phi_T - U - exp_wt[:, :, None] * u0[None, :, :]) * sw_T[:, :, None]
-        Vf = V.reshape(-1, N_b)
-        M = Vf.T @ Vf
+            U[j + 1] += E[j, :, None] * U[j]
+        u0 = U[N_steps] / (1.0 - exp_wT)[:, None]
+        np.subtract(Phi_T, U, out=U)
+        B = np.einsum("jl,jlb->lb", w_T * exp_wt, U)
+        S = np.sum(w_T * (exp_wt * exp_wt), axis=0)
+        U *= sw_T[:, :, None]
+        M = blas.dsyrk(1.0, U.reshape(-1, N_b), trans=1, lower=0)
+        M = np.triu(M) + np.triu(M, 1).T
+        Bu = B.T @ u0
+        M -= Bu + Bu.T
+        M += (u0.T * S[None, :]) @ u0
     else:
         z = wdt + 1j * (m * dpsi_T)
         E, phi1, phi2 = _phi12_complex(z)
         c1, c0 = wdt * phi2, wdt * (phi1 - phi2)
-        # Split real & imag of R using pure real Phi_T (zero complex multiply on Phi_T!)
-        Rr = c0.real[:, :, None] * Phi_T[:-1] + c1.real[:, :, None] * Phi_T[1:]
-        Ri = c0.imag[:, :, None] * Phi_T[:-1] + c1.imag[:, :, None] * Phi_T[1:]
         Er, Ei = E.real, E.imag
-        Ur = np.empty_like(Phi_T)
-        Ui = np.empty_like(Phi_T)
-        ur = np.zeros((N_L, N_b), dtype=float)
-        ui = np.zeros((N_L, N_b), dtype=float)
+        Ur, Ui, tmp = buf["Ur"], buf["Ui"], buf["tmp"]
         Ur[0] = 0.0
         Ui[0] = 0.0
+        np.multiply(c0.real[:, :, None], Phi_T[:-1], out=Ur[1:])
+        np.multiply(c1.real[:, :, None], Phi_T[1:], out=tmp[1:])
+        Ur[1:] += tmp[1:]
+        np.multiply(c0.imag[:, :, None], Phi_T[:-1], out=Ui[1:])
+        np.multiply(c1.imag[:, :, None], Phi_T[1:], out=tmp[1:])
+        Ui[1:] += tmp[1:]
+        t1, t2 = buf["t1"], buf["t2"]
         for j in range(N_steps):
             er = Er[j, :, None]
             ei = Ei[j, :, None]
-            nr = er * ur - ei * ui + Rr[j]
-            ni = er * ui + ei * ur + Ri[j]
-            ur, ui = nr, ni
-            Ur[j + 1] = ur
-            Ui[j + 1] = ui
-        u0_c = (ur + 1j * ui) / (1.0 - exp_wT * np.exp(-1j * m * dpsi))[:, None]
+            ur = Ur[j]
+            ui = Ui[j]
+            np.multiply(er, ur, out=t1)
+            np.multiply(ei, ui, out=t2)
+            t1 -= t2
+            Ur[j + 1] += t1
+            np.multiply(er, ui, out=t1)
+            np.multiply(ei, ur, out=t2)
+            t1 += t2
+            Ui[j + 1] += t1
+        u0_c = (Ur[N_steps] + 1j * Ui[N_steps]) / (1.0 - exp_wT * np.exp(-1j * m * dpsi))[:, None]
+        u0r, u0i = u0_c.real, u0_c.imag
         hom = exp_wt * np.exp(-1j * m * psi_T)
-        Vr = (Phi_T - Ur - (hom.real[:, :, None] * u0_c.real[None, :, :] - hom.imag[:, :, None] * u0_c.imag[None, :, :])) * sw_T[:, :, None]
-        Vi = (-Ui - (hom.real[:, :, None] * u0_c.imag[None, :, :] + hom.imag[:, :, None] * u0_c.real[None, :, :])) * sw_T[:, :, None]
-        Vrf = Vr.reshape(-1, N_b)
-        Vif = Vi.reshape(-1, N_b)
-        M = Vrf.T @ Vrf + Vif.T @ Vif
+        wh_r = w_T * hom.real
+        wh_i = w_T * hom.imag
+        np.subtract(Phi_T, Ur, out=Ur)
+        Br = np.einsum("jl,jlb->lb", wh_r, Ur) - np.einsum("jl,jlb->lb", wh_i, Ui)
+        Bi = np.einsum("jl,jlb->lb", wh_i, Ur) + np.einsum("jl,jlb->lb", wh_r, Ui)
+        S = np.sum(w_T * (exp_wt * exp_wt), axis=0)
+        Ur *= sw_T[:, :, None]
+        Ui *= sw_T[:, :, None]
+        M = blas.dsyrk(1.0, Ur.reshape(-1, N_b), trans=1, lower=0)
+        M = blas.dsyrk(1.0, Ui.reshape(-1, N_b), beta=1.0, c=M, trans=1, lower=0, overwrite_c=1)
+        M = np.triu(M) + np.triu(M, 1).T
+        Bu = Br.T @ u0r - Bi.T @ u0i
+        M -= Bu + Bu.T
+        M += (u0r.T * S[None, :]) @ u0r + (u0i.T * S[None, :]) @ u0i
     return 0.5 * (M + M.T)
 
 
@@ -2615,9 +2906,17 @@ def eval_vlasov_rpa_atom(W_fn, kF_fn, x_star, L_max, x_min, x_max, r_lda, wx_lda
 
     eq_wts = [equatorial_weights_pos_m(l) for l in range(l_max + 1)]
     dF_mat = np.empty((N_w, l_max + 1), dtype=float)
+    N_nodes = orbs["N_nodes"]
+    m_buf = {
+        "Ur": np.empty((N_nodes, N_L, N_b), dtype=float),
+        "Ui": np.empty((N_nodes, N_L, N_b), dtype=float),
+        "tmp": np.empty((N_nodes, N_L, N_b), dtype=float),
+        "t1": np.empty((N_L, N_b), dtype=float),
+        "t2": np.empty((N_L, N_b), dtype=float),
+    }
 
     for iw, omega in enumerate(w_grid):
-        M_list = [compute_M_m_fast(orbs, m, omega) for m in range(l_max + 1)]
+        M_list = [compute_M_m_fast(orbs, m, omega, m_buf) for m in range(l_max + 1)]
         a_r = omega * r_arr / kF_arr
         a_rb = omega * r_box / kF_box
         p_scale = np.maximum(p_cut, a_rb)
@@ -2771,7 +3070,7 @@ def run_module_8():
     print("=" * 78)
     t0 = time.time()
 
-    # 7A: 14-digit universal neutral TF ODE & classical Fermi-shell orbit check
+    # 8A: 14-digit universal neutral TF ODE & classical Fermi-shell orbit check
     b_tf, B_slope, phi_tf = solve_tf_universal_exact()
     xg, wg = leggauss(320)
     xl = 15.0 * xg - 3.0
@@ -2809,7 +3108,7 @@ def run_module_8():
     print(f"8A. Universal TF ODE & orbits: B={B_slope:.10f}, norm_err={abs(norm_tf-1.0):.2e}, L_max={L_max_tf:.8f}, local_orbit_err={loc_err:.2e}")
     assert abs(B_slope - (-1.588071023)) < 1e-7 and abs(norm_tf - 1.0) < 1e-11 and loc_err < 1e-11
 
-    # 7B: Bohr static limit (Kepler zero-mode subtraction) & Quantum Lindhard O(M^-2) convergence
+    # 8B: Bohr static limit (Kepler zero-mode subtraction) & Quantum Lindhard O(M^-2) convergence
     u_b = (1.5) ** (1.0 / 3.0)
     a_b = u_b**2
     R_b = 2.0 * a_b
@@ -2872,7 +3171,7 @@ def run_module_8():
         print(f"    M={M:2d} (u={u:4.1f}): Q/u^5={qv:.8f} vs Vlasov={vl_b_vals[0.0]:.8f} (rel_err={re:+.3e}, err*u^2={re*u**2:+.3f})")
     assert st_diff < 1e-6 and abs(q_errs[-1][3]) < 7e-3 and abs(q_errs[-1][3]) < abs(q_errs[0][3]) / 3.5
 
-    # 7C: Direct non-perturbative 3D Vlasov-RPA trace on Neutral Bohr & Universal Neutral TF atoms
+    # 8C: Direct non-perturbative 3D Vlasov-RPA trace on Neutral Bohr & Universal Neutral TF atoms
     print("\n8C. Direct non-perturbative 3D Vlasov-RPA trace (extended box, Bessel LDA + UV p-tail):")
     ut_l, wt_l = leggauss(240)
     th_l = 0.25 * np.pi * (ut_l + 1.0)
@@ -2906,7 +3205,7 @@ def run_module_8():
     assert 0.0593 < tot_b < 0.0604
     assert 0.0420 < tot_tf2 < 0.0432 and tf_spread < 1e-2
 
-    # 7D: Independent Quantum Radial RPA cross-check on uniform gas, Bohr atoms, and neutral TF atoms
+    # 8D: Independent Quantum Radial RPA cross-check on uniform gas, Bohr atoms, and neutral TF atoms
     print("\n8D. Independent Quantum Radial RPA cross-check:")
     t1 = time.time()
     ec_u = eps_c_q_rpa_unif([1e-3, 1.0], 48, 40)
@@ -2959,8 +3258,18 @@ def run_module_8():
             float(Z), vfz, occ, xm_z, xM_z, N_grid=240, N_b=100, l_max=12, N_w=18, w_scale=0.5 * Z,
         )
         tf_q.append((Z, dE / Z))
-    print(f"  Neutral TF   Q-RPA dE_C/Z: " + ", ".join(f"Z={z}:{v:+.5f}" for z, v in tf_q) + f"  -> Vl-RPA {tot_tf2:+.5f} ({time.time()-t1:.1f}s)")
+    print(f"  Neutral TF   Q-RPA dE_C/Z (non-monotonic shell variation): " + ", ".join(f"Z={z}:{v:+.5f}" for z, v in tf_q) + f"  -> Vl-RPA {tot_tf2:+.5f} ({time.time()-t1:.1f}s)")
     assert tf_q[-1][1] > tf_q[0][1] and 0.039 < tf_q[-1][1] < tot_tf2
+
+    # Compare C_C^{TF,Vl-RPA} with Burke et al., JCP 145, 054112 (2016) (arXiv:1602.08546)
+    x_tf_u = r_tf / b_tf
+    f_tf_u = (phi_tf(x_tf_u) / x_tf_u) ** 1.5
+    I2_tf = float(np.sum((x_tf_u**3) * f_tf_u * np.log(f_tf_u) * wx_tf))
+    c0_gb_ex = (1.0 - np.log(2.0)) / (np.pi**2)
+    Bc_lda_ex = (c0_gb_ex / 3.0) * (np.log(3.0 * b_tf**3) - I2_tf) - 0.04664
+    Bc_lda_rpa = (c0_gb_ex / 3.0) * (np.log(3.0 * b_tf**3) - I2_tf) - 0.07082
+    print(f"  Burke et al. (JCP 2016) comparison: I2={I2_tf:.6f}, B_C^LDA={Bc_lda_ex:+.5f}, B_C^LDA-RPA={Bc_lda_rpa:+.5f};")
+    print(f"    Delta B_C^exact(37.2-(-4.5) mHa)=+0.0417, Delta B_C^PBE-RPA(15.18-(-28.66) mHa)={0.01518-Bc_lda_rpa:+.5f} vs C_C^{{TF,Vl-RPA}}={tot_tf2:+.5f}")
 
     print(f"Module 8 elapsed: {time.time() - t0:.2f} s\n")
 

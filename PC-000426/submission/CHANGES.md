@@ -1,0 +1,52 @@
+# PC-000426 Revision Summary (`CHANGES.md`)
+
+This revision addresses both reviewer requests on Physics Commons Issue `#11556` in full, updating both `/workspace/submission/PC-000426/SOLUTION.md` and `/workspace/submission/PC-000426/verify.py` (with full literature extraction archived in `/workspace/work/PC-000426/literature.md`).
+
+---
+
+## Reviewer Request 1
+> *Please withdraw or rework the claim that the existing Cagnon-Trouche cavity cooled to 4 K gives a deterministic $\pi$ conditional phase: the cited paper has two highly reflective mirrors (at most $\eta_c = 0.5$ in its Eq. (1), and about $0.12$ from $R \simeq 0.9995$ and finesse $\simeq 1500$), so no $\pi$ flip follows, while your calculation assumes $\eta_c = 1$, no extra dephasing and no meV-scale cavity vibrations, and the neutral dot model has no uncoupled second qubit state; if you keep this and the later Duan-Kimble fidelities as design projections, state all of these as hardware requirements.*
+
+### How Addressed
+1. **Complete withdrawal of the existing-cavity $\pi$-phase claim:**
+   - Removed the previous claim (in `## Result`, `## Derivation`, Table 4, and `## Comparison with known results`) that cooling the *existing* Cagnon-Trouche et al. (`arXiv:2611.37628`) cavity to $4\text{ K}$ produces a deterministic $\pi$ conditional reflection phase shift ($F_{\rm uncond} = 0.7300, F_{\rm post} = 0.9433$).
+   - Directly verified verbatim from Cagnon-Trouche et al. (`arXiv:2611.37628` Eq. (1) and Methods) and Said et al. (`arXiv:2503.20411` SI Section I) that both mirrors share the same dielectric coating ($R \simeq 0.9995$, $1-R \simeq 500\text{ ppm}$ per mirror) with cavity finesse $\mathcal{F} \simeq 1500$ ($\mathcal{L}_{\rm tot} = 2\pi/\mathcal{F} = 4188.8\text{ ppm}$), yielding $\eta_c = \kappa_{\rm in}/\kappa \le 0.50$ in their lossless Eq. (1) and physically $\eta_c \le (1-R)/(2\pi/\mathcal{F}) \approx \mathbf{0.1194}$ ($\ge 76.1\%$ parasitic loss).
+2. **Exact analytical & numerical characterization of the existing cavity (Theorem 3 extension & `verify.py` Section 4C–4D):**
+   - Proved the exact over-coupling condition for a resonant $\pi$ conditional reflection flip ($\eta_c > 1/2$ and $\mathcal{C} > 2\eta_c - 1$) and the universal Möbius-disk phase bound $|\Delta\phi_{\rm cond}(\Delta_L)| \le 2\arcsin(\frac{\eta_c}{1-\eta_c}) < \pi$ for all $\eta_c < 1/2$, all detunings $\Delta_L$, and all $\mathcal{C} \in [0,\infty)$.
+   - Computed exact existing-cavity performance at $4\text{ K}$ EFSR-limited cooperativity ($\mathcal{C}_{\rm eff} = 5.87$, $\sigma = 0$):
+     - **Actual mirror coupling ($\eta_c = 0.1194$):** $r_0(0) = +0.7613, r_1(0) = +0.9652$ (both strictly positive) $\implies$ **resonant $\Delta\phi(0) = 0.0^\circ$**, maximum off-resonant conditional phase **$11.81^\circ$** (strictly bounded $\le 15.58^\circ$), and Duan–Kimble fidelities **$F_{\rm uncond} = 0.0104, F_{\rm post} = 0.0138$** (replacing the erroneous $0.7300 / 0.9433$).
+     - **Lossless Eq. (1) symmetric limit ($\eta_c = 0.5000$):** $r_0(0) = 0$ (complete transmission, undefined reflection phase), **$F_{\rm uncond} = 0.1825 \le 0.25$**, **$F_{\rm post} = 0.4924 \le 0.50$** (unentangled state $|1\rangle|1_{\rm ph}\rangle$), and transmission mode yields $\Delta\phi(0) = 0.0^\circ$, $\max|\Delta\phi_{\rm trans}| = 57.61^\circ < 90^\circ$.
+   - Added full $\eta_c$ sweep (Table 4A), including noting the amplitude-balanced postselection maximum at $\eta_c = \frac{1+\mathcal{C}}{2+\mathcal{C}} = 0.873$ ($F_{\rm post} = 0.9687$ at $\eta_c = 0.85$).
+3. **Reframing Stage 1–3 reflection-phase and Duan–Kimble fidelities explicitly as redesign projections with ALL FOUR hardware requirements quantified (Table 4B & Table 5):**
+   - **Requirement 1 — Asymmetric over-coupled single-sided cavity ($\eta_c > 0.5$, targeting $\eta_c \to 0.85\text{–}1.0$):** Quantified in Table 4A ($F_{\rm uncond} \le \eta_c^2$).
+   - **Requirement 2 — Active cavity vibration stabilization ($\sigma \ll \kappa$):** Explicitly integrated the exact detuning-dependent 5-level master equation over Cagnon-Trouche et al.'s Gaussian sub-kHz vibration jitter ($\sigma = 2.5\text{ meV}$ at $p=15$, $\sigma/\kappa = 23.58$ at $\kappa = 106\,\mu\text{eV}$, and Said et al.'s contact-mode FWHM $= 1.6\text{ meV} \Rightarrow \sigma = 0.6795\text{ meV}, \sigma/\kappa = 6.41$). Even at $\eta_c = 1, \gamma^*_{\rm ext} = 0$, $\sigma = 2.5\text{ meV}$ collapses Stage 1 fidelity from $(0.7300, 0.9433)$ to **$(0.0169, 0.0176)$** (contact mode: $(0.0613, 0.0689)$) and turns Stage 2 photon blockade ($g^{(2)}(0) = 0.1624$) into massive classical burst bunching (**$g^{(2)}_{\rm avg}(0) = 40.15$**). Retaining $F_{\rm post} > 0.90$ requires $\sigma \lesssim 0.10\kappa$ ($10.6\,\mu\text{eV}$ in Stage 1, $2.0\,\mu\text{eV}$ in Stage 2 — a $235\times\text{–}1250\times$ reduction), while Stage 2 photon blockade $g^{(2)}_{\rm avg}(0) < 0.5$ requires $\sigma \lesssim 1.1\kappa$ ($\sigma \lesssim 0.5\kappa = 10\,\mu\text{eV}$ for $g^{(2)}_{\rm avg}(0) \le 0.242$).
+   - **Requirement 3 — Suppression of extra pure dephasing and spectral diffusion ($\gamma^*_{\rm ext}$):** Swept $\gamma^*_{\rm ext} \in [0, 240]\,\mu\text{eV}$ (Table 4B). In Stage 1, the $\pi$ flip disappears entirely for $\gamma^*_{\rm ext} \ge 42.9\,\mu\text{eV}$, and even $10\,\mu\text{eV}$ cuts $F_{\rm post}$ from $0.9433$ to $0.6791$; Stage 2 is substantially more resilient, maintaining $g^{(2)}(0) = 0.3383 < 0.5$ at $\gamma^*_{\rm ext} = 50\,\mu\text{eV}$ and $0.4913 < 0.5$ at $100\,\mu\text{eV}$.
+   - **Requirement 4 — Uncoupled second qubit ground state $|0\rangle$ for Duan–Kimble CZ gates:** Explicitly stated in `## Result`, `## Derivation` Section 5, and Table 5 that the neutral 5-level CsPbBr$_3$ pQD model has only a single ground state $|G\rangle$ and lacks an uncoupled state $|0\rangle$. Clarified that while neutral-dot photon blockade ($g^{(2)}(0) < 0.5$) does not require $|0\rangle$, realizing the projected Duan–Kimble fidelities $(F_{\rm uncond}^*, F_{\rm post}^*)$ requires a three-level $\Lambda$ or spin-selective charged-trion emitter (where neutral EFSR is replaced by trion/spin relaxation and the neutral $\mathcal{C}_{\rm eff}$ values serve strictly as benchmark cooperativities for the $(g, \kappa, \gamma^*)$ scale).
+
+---
+
+## Reviewer Request 2
+> *Please correct the statement that there are four published room-temperature single-dot plasmonic strong-coupling devices: others include Gross et al., Sci. Adv. 4, eaar4906 (2018), Li et al., Nano Lett. (2022), doi:10.1021/acs.nanolett.2c00606, and S. Hu et al., Nat. Commun. (2024), doi:10.1038/s41467-024-51170-7, so either include them in the audit or limit the no-go conclusion explicitly to the four devices analysed.*
+
+### How Addressed
+1. **Removed all claims of "all four published" / exhaustive coverage** throughout `## Result`, `## Claim`, `## Derivation`, Table 2, and `## Comparison with known results`.
+2. **Expanded the primary-text Lindblad audit from 4 to 7 directly opened and verified room-temperature single-CQD plasmonic strong-coupling platforms** in `verify.py` Section 2D and Table 2:
+   - **Added Gross et al., *Sci. Adv.* 4, eaar4906 (2018), `PMC5837425`** (verified verbatim together with H. Groß's 2018 Würzburg PhD dissertation Ch. 7, Eqs. (7.3) & (7.5), pp. 103, 129, 143, and Tufarelli et al., *Phys. Rev. Research* **3**, 033103, 2021, `arXiv:2010.12585`):
+     - Neutral exciton nominal ($g_{\rm JC} = 110, \kappa = 78, \gamma^* = 2\gamma_D = 114\text{ meV}$, matching measured bare QDot800 FWHM $97\text{–}141\text{ meV}$, repulsive $\Delta_{XX} = -20\text{ meV}$): **strictly bunched in 3LS** (`LP = 1.4715`, `d0 = 1.1533`, `bounded = 1.0674`, identical bounded value for $\Delta_{XX} = +20\text{ meV}$); 2LS bounded `0.6311`.
+     - Optimistic lower-dephasing sensitivity ($\gamma^* = 57\text{ meV}$): 3LS strongly bunched at LP (`1.3094`) and barely below 1 bounded (`0.9706`, far from `0.5`); 2LS bounded `0.4622`.
+     - Charged trion ($g_c = 44, \kappa = 78, \gamma^* = 114\text{ meV}$): **strictly bunched even in 2LS** (`1.0549`)—highlighting the key practical caveat that chiral circularly polarized cavities preserving $g_n$ outperform charging whenever charging reduces $g$.
+   - **Added S. Hu et al., *Nat. Commun.* 15, 6835 (2024), `PMC11315915` & Supplementary Information `MOESM1` Fig. S5b** ($\kappa = 150, \gamma^* = 90\text{ meV}$, $\Omega_S = 200 \pm 45\text{ meV}$ across >800 NPoMs, tail up to $\Omega_S \sim 300\text{ meV}$):
+     - Mean ($g_{\rm JC} = 100$): 3LS bounded **`1.0331`** (2LS `0.9262`).
+     - $+1\sigma$ ($g_{\rm JC} = 122.5$): 3LS bounded **`1.0329`** (2LS `0.7698`).
+     - Extreme upper tail ($g_{\rm JC} = 150$): **still strictly bunched in 3LS** (`LP = 1.3914`, `d0 = 1.0851`, `bounded = 1.0201`), while 2LS drops to `0.6258`.
+   - **Added Friedrich et al., *Adv. Sci.* 12, e06676 (2025), `PMC12462928`** (complete room-temperature anticrossing, $g_{\rm JC} = 50, \kappa = 100, \gamma^* = 56\text{ meV}$): **strictly bunched even in 2LS** (2LS `1.0144`, 3LS **`1.0189`**).
+   - **Clarified Qin et al. (2025, `arXiv:2510.27531`):** Added the verbatim Table S1 max-$g$ single-QD row ($76.0, 128.9, 128.0\text{ meV} \Rightarrow$ 3LS `1.0447`) alongside the Table S1 mean (`1.0359`) and explicitly labeled the ($76.0, 109.8, 101.8\text{ meV}$) row as a Table S1 / Fig. 1f composite (`1.0531`).
+3. **Explicit scope restriction and transparent treatment of paywalled Li et al. (2022):**
+   - Explicitly restricted the no-go conclusion to the **seven directly audited platforms** whose full primary texts/SI were opened and verified.
+   - Explicitly noted **Li et al., *Nano Letters* 22, 4686–4693 (2022), DOI `10.1021/acs.nanolett.2c00606`** as an additional published single-QD/Au-nanorod strong-coupling device excluded from the primary-text single-point audit table because its full text and SI are paywalled (noting its public-abstract $\sim 234\text{ meV}$ Rabi splitting and secondary open-access review `PMC10359241` value $g \approx 114.34\text{ meV}$, together with an explicitly labeled illustrative range check across $\kappa \in [100, 150]\text{ meV}, \gamma^* \in [60, 80]\text{ meV}$ giving 3LS bounded `1.0025–1.0301`).
+
+---
+
+## Verification Status
+- Ran `python3 -W error /workspace/submission/PC-000426/verify.py`: exited with status `0` in `90.82 s` with all assertions passing and zero warnings.
+- Every numerical value in `SOLUTION.md` and `CHANGES.md` was verified directly against the stdout of `verify.py`.

@@ -28,9 +28,12 @@ Key design features:
      phi/S thermalization, LEP Z -> gamma + inv, LHC mono-photon, fifth-force, and dot_alpha bounds.
   4. Dense >= 400-point Schwinger audit across ALL epochs N in [N_IR, N_FINAL] (pre-EWSB,
      post-EWSB Stage 3, and post-RH conductivity turn-on) on BOTH gamma = 0 and gamma = 1.0.
-  5. Proposition 4 explicitly audits the universal SM Z-boson 1-loop Coleman-Weinberg potential
-     Delta V_CW^(Z) = 6.09e4 GeV^4 (mu-independent d^3 V / d(I_Y^-2)^3 = +8.12e3 GeV^4),
-     quantifying the ~10^-13 radiative fine-tuning required in the renormalized EFT potential.
+  5. Proposition 4 audits the SM Z-boson 1-loop Coleman-Weinberg potential for kinetic couplings
+     that modify m_Z(phi) (Delta V_CW^(Z) = 6.09e4 GeV^4 at mu=m_Z, 2.70e4 GeV^4 at mu=m_W,
+     mu-independent d^3 V / d(I_Y^-2)^3 = +8.12e3 GeV^4; checked in both MS-bar and on-shell s_W^2),
+     quantifying the ~10^-13 counterterm tuning when I_Y relaxes to O(1) post-EWSB at MeV scales,
+     and verifying via slow-roll integral + full coupled ODE why a prompt transition at H_trans
+     does not occur (I_Y ~ 4.18e5, |dV_CW/dV_bare| ~ 3.2e-9, ~4.8e4 vacuum-driven e-folds).
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -1492,10 +1495,10 @@ if __name__ == "__main__":
     assert rel_tol_diff < 1e-5 and rel_grid_diff < 2e-2
 
     # ==========================================================================
-    # TEST 8: Structural No-Go Boundaries, Prop 4 Z-Loop CW & Direct ODE Window
+    # TEST 8: Model-Class Bounds, Prop 4 Z-Loop CW & Slow-Roll Audit, ODE Window
     # ==========================================================================
     print("\n" + "=" * 78)
-    print("TEST 8: STRUCTURAL NO-GO BOUNDARIES, PROP 4 Z-LOOP OBSTRUCTION & VIABILITY SCAN")
+    print("TEST 8: MODEL-CLASS BOUNDS, PROP 4 Z-LOOP CW & SLOW-ROLL AUDIT, VIABILITY SCAN")
     print("=" * 78)
 
     # Proposition 1 (corrected 2*sqrt(3) factor, RD/MD & smoothing, plus massless-fermion Schwinger):
@@ -1528,32 +1531,126 @@ if __name__ == "__main__":
     print(f"    Min rho_E/(eps_* M_Pl^2 H^2) for B_0=1e-16 G (sudden RH) = {ratio_sfsr_min:.2e} (>>> 1)")
     assert ratio_sfsr_min > 1e30
 
-    # Proposition 4 (Universal SM Z-Boson 1-Loop Coleman-Weinberg Radiative-Naturalness Obstruction):
-    def V_cw_Z(x_invI2, mu):
-        m2 = M_Z**2 * (COS2_TW + SIN2_TW * x_invI2)
+    # Proposition 4 (SM Z-Boson 1-Loop Coleman-Weinberg Naturalness Analysis — scoped to couplings
+    # that modify m_Z(phi) and reach I_Y ~ O(1) after EWSB at rho_tot < |Delta V_CW^(Z)|):
+    def V_cw_Z(x_invI2, mu, s2w=SIN2_TW):
+        c2w = 1.0 - s2w
+        m2 = M_Z**2 * (c2w + s2w * x_invI2)
         return (3.0 / (64.0 * math.pi**2)) * m2**2 * (math.log(m2 / mu**2) - 5.0 / 6.0)
-    dV_cw_Z_mZ = V_cw_Z(0.0, M_Z) - V_cw_Z(1.0, M_Z)
-    dV_cw_Z_mW = V_cw_Z(0.0, M_W) - V_cw_Z(1.0, M_W)
-    d3V_cw_Z = (3.0 * SIN2_TW**3 * M_Z**4) / (32.0 * math.pi**2)  # exact mu-independent 3rd derivative at I_Y=1!
+
+    def dV_cw_Z_dx(x_invI2, mu, s2w=SIN2_TW):
+        c2w = 1.0 - s2w
+        m2 = M_Z**2 * (c2w + s2w * x_invI2)
+        return (3.0 / (64.0 * math.pi**2)) * m2 * (2.0 * math.log(m2 / mu**2) - 2.0 / 3.0) * (M_Z**2 * s2w)
+
+    s2w_os = 1.0 - (M_W / M_Z)**2  # on-shell sin^2(theta_W) = 0.22305 (gives m_Z c_W = m_W exactly)
+    dV_cw_Z_mZ = V_cw_Z(0.0, M_Z, SIN2_TW) - V_cw_Z(1.0, M_Z, SIN2_TW)
+    dV_cw_Z_mW = V_cw_Z(0.0, M_W, SIN2_TW) - V_cw_Z(1.0, M_W, SIN2_TW)
+    dV_cw_Z_mZ_os = V_cw_Z(0.0, M_Z, s2w_os) - V_cw_Z(1.0, M_Z, s2w_os)
+    dV_cw_Z_mW_os = V_cw_Z(0.0, M_W, s2w_os) - V_cw_Z(1.0, M_W, s2w_os)
+    d3V_cw_Z = (3.0 * SIN2_TW**3 * M_Z**4) / (32.0 * math.pi**2)       # exact mu-independent 3rd deriv (MS-bar s_W^2)
+    d3V_cw_Z_os = (3.0 * s2w_os**3 * M_Z**4) / (32.0 * math.pi**2)     # exact mu-independent 3rd deriv (on-shell s_W^2)
     ratio_cw_Z = abs(dV_cw_Z_mZ) / m.rho_rh_nom
-    # Also report S-loop CW step honestly:
+    ratio_cw_Z_mW = abs(dV_cw_Z_mW) / m.rho_rh_nom
+    ratio_cw_Z_os_mZ = abs(dV_cw_Z_mZ_os) / m.rho_rh_nom
+    ratio_cw_Z_os_mW = abs(dV_cw_Z_mW_os) / m.rho_rh_nom
+    # Universal coupling I_Y = I_W = I (6 W + 3 Z physical polarizations):
+    dV_cw_WZ_mZ = -((6.0 / (64.0 * math.pi**2)) * M_W**4 * (math.log(M_W**2 / M_Z**2) - 5.0 / 6.0)
+                    + (3.0 / (64.0 * math.pi**2)) * M_Z**4 * (-5.0 / 6.0))
+    dV_cw_WZ_mW = -((6.0 / (64.0 * math.pi**2)) * M_W**4 * (-5.0 / 6.0)
+                    + (3.0 / (64.0 * math.pi**2)) * M_Z**4 * (math.log(M_Z**2 / M_W**2) - 5.0 / 6.0))
+    # Portal S-loop CW step for comparison:
     mS_high = math.sqrt(m.m_S0**2 + m.dmS2)
     dV_cw_S = (1.0 / (64.0 * math.pi**2)) * (mS_high**4 * (math.log(mS_high**2 / m.m_S0**2) - 1.5) - m.m_S0**4 * (-1.5))
-    # Untuned upper bound on B_0(1 Mpc) if I_Y relaxes at H_trans = sqrt(|dV_cw_Z| / (3 M_Pl^2)):
-    H_trans_Z = math.sqrt(abs(dV_cw_Z_mZ) / (3.0 * M_PL**2))
-    E_sw_100 = math.pi * M_E**2 / (E_EM * 100.0)
-    arh_5 = (G_STAR_S0 / G_STAR_RH)**(1.0 / 3.0) * (T0 / 5.0e-3)
-    H_rh_5 = math.sqrt((math.pi**2 / 30.0) * G_STAR_RH * (5.0e-3)**4 / (3.0 * M_PL**2))
-    B_base_5 = (2.0 * math.sqrt(2.0) * E_sw_100 * (k_ir_ref / H_rh_5) * arh_5 * sm_fac_ref) / GAUSS_TO_GEV2
-    B_untuned_MD = B_base_5 * (H_rh_5 / H_trans_Z)**(4.0 / 3.0)
-    B_untuned_RD = 0.5 * B_base_5 * (H_rh_5 / H_trans_Z)**(1.0)
-    B_untuned_kin = 0.25 * B_base_5 * (H_rh_5 / H_trans_Z)**(2.0 / 3.0)
-    print(f"  [Prop 4: Universal SM Z-Boson 1-Loop CW Obstruction (m_Z^2(phi)=m_W^2+(m_Z^2-m_W^2)/I_Y^2)]:")
-    print(f"    Delta V_CW^(Z) [mu=m_Z / mu=m_W] = {dV_cw_Z_mZ:+.4e} / {dV_cw_Z_mW:+.4e} GeV^4")
-    print(f"    mu-independent d^3 V_CW^(Z) / d(I_Y^-2)^3 |_(I_Y=1) = {d3V_cw_Z:+.4e} GeV^4")
-    print(f"    Fine-tuning ratio |Delta V_CW^(Z)| / rho_tot(N_RH)  = {ratio_cw_Z:.2e} (portal S-loop |Delta V_CW^(S)|={abs(dV_cw_S):.2e} GeV^4)")
-    print(f"    Untuned bound (I_Y->1 at H_trans={H_trans_Z:.2e} GeV, T_RH=5 MeV): MD <= {B_untuned_MD:.2e} G, RD <= {B_untuned_RD:.2e} G, kin(w=1) <= {B_untuned_kin:.2e} G")
-    assert dV_cw_Z_mZ > 5e4 and d3V_cw_Z > 8e3 and B_untuned_kin < 1e-18
+
+    # Dynamical diagnostic at H_trans = sqrt(|Delta V_CW^(Z)| / (3 M_Pl^2)):
+    # Verify on our actual background that I_Y(N_trans) ~ 4e5, |dV_CW / dV_bare| << 1, and that
+    # an uncancelled V_CW^(Z) drives tens of thousands of e-folds of vacuum-dominated slow-roll
+    # expansion before I_Y nears 1 (so a prompt-transition w in [0,1] cap does NOT follow!).
+    def diagnose_uncancelled_cw(mu_val, s2w_val):
+        dV_val = V_cw_Z(0.0, mu_val, s2w_val) - V_cw_Z(1.0, mu_val, s2w_val)
+        H_tr = math.sqrt(abs(dV_val) / (3.0 * M_PL**2))
+        N_tr = brentq(lambda N: m.lnH_sp(N) - math.log(H_tr), m.N_EW, m.N_RH)
+        x_tr = m.x_sp(N_tr)
+        I_Y_tr = math.exp(m.I_Y_of_x(x_tr))
+        invI2_tr = I_Y_tr**(-2)
+        _, dVb_tr = m._V_and_dV(x_tr)
+        _, dU_tr, _ = m._U_raw_and_derivs_of_x(x_tr)
+        dVcw_tr = dV_cw_Z_dx(invI2_tr, mu_val, s2w_val) * (-2.0 * invI2_tr * (1.0 - invI2_tr) * dU_tr)
+        slope_ratio = abs(dVcw_tr / dVb_tr)
+
+        # Analytic bottleneck formula for int dx V_eff / (A e^{-a x} + B e^{+b x}):
+        a_exp = m.alpha
+        b_exp = 2.0 * m.alpha * m.p3 / 3.0
+        N_sr_ana = abs(dV_val) * (math.pi / ((a_exp + b_exp) * math.sin(math.pi * a_exp / (a_exp + b_exp)))) * (
+            abs(dVb_tr)**(-b_exp / (a_exp + b_exp))) * (abs(dVcw_tr)**(-a_exp / (a_exp + b_exp)))
+
+        V_cw_1 = V_cw_Z(1.0, mu_val, s2w_val)
+        def V_eff_unc(xp):
+            Vb, dVb = m._V_and_dV(xp)
+            Urv, dUv, _ = m._U_raw_and_derivs_of_x(xp)
+            u = m._U_const + Urv
+            if u > 30.0:
+                invI2 = math.exp(-2.0 * u)
+                dinvI2 = -2.0 * invI2 * dUv
+            elif u < -30.0:
+                e2u = math.exp(2.0 * u)
+                invI2 = 1.0 - e2u
+                dinvI2 = -2.0 * e2u * dUv
+            else:
+                e2u = math.exp(2.0 * u)
+                invI2 = 1.0 / (1.0 + e2u)
+                dinvI2 = -2.0 * e2u / ((1.0 + e2u)**2) * dUv
+            return Vb + (V_cw_Z(invI2, mu_val, s2w_val) - V_cw_1), dVb + dV_cw_Z_dx(invI2, mu_val, s2w_val) * dinvI2
+
+        # Numerical slow-roll integral from x_tr to x_RH (I_Y = 1.93):
+        xs_sr = np.linspace(x_tr, m.x_RH, 20000)
+        int_sr = np.array([Ve / max(-dVe, 1e-300) for Ve, dVe in (V_eff_unc(float(xp)) for xp in xs_sr)])
+        N_sr_num = float(np.trapezoid(int_sr, xs_sr))
+
+        # Full coupled Klein-Gordon + Friedmann ODE from N_dom to x_RH with uncancelled V_CW^(Z):
+        x0 = m.x_sp(m.N_dom); H0 = m.H_sp(m.N_dom); u0 = m.u_sp(m.N_dom)
+        rtot0 = 3.0 * M_PL**2 * H0**2
+        K0 = (u0**2 / 6.0) * rtot0
+        Vb0, _ = m._V_and_dV(x0)
+        rc0 = max(rtot0 - K0 - Vb0, 1e-300)
+        def rhs_unc(N, y):
+            xp, lnK, lnrc = y
+            K = math.exp(lnK); rc = math.exp(lnrc)
+            Ve, dVe = V_eff_unc(xp)
+            rtot = K + Ve + rc
+            u = math.sqrt(6.0 * K / rtot)
+            return [u, -6.0 - (u / K) * dVe, -3.0]
+        def ev_xRH(N, y): return y[0] - m.x_RH
+        ev_xRH.terminal = True; ev_xRH.direction = 1
+        sol_unc = solve_ivp(rhs_unc, [m.N_dom, m.N_dom + 2.0e5], [x0, math.log(K0), math.log(rc0)],
+                            method='Radau', events=ev_xRH, rtol=1e-9, atol=1e-12)
+        assert sol_unc.success and len(sol_unc.t_events[0]) == 1
+        dN_ode = float(sol_unc.t_events[0][0]) - N_tr
+        return dict(H_tr=H_tr, N_tr=N_tr, x_tr=x_tr, I_Y_tr=I_Y_tr,
+                    dVb_tr=dVb_tr, dVcw_tr=dVcw_tr, slope_ratio=slope_ratio,
+                    N_sr_num=N_sr_num, N_sr_ana=N_sr_ana, dN_ode=dN_ode)
+
+    diag_mZ = diagnose_uncancelled_cw(M_Z, SIN2_TW)
+    diag_mW = diagnose_uncancelled_cw(M_W, SIN2_TW)
+
+    print(f"  [Prop 4: SM Z-Boson 1-Loop CW Naturalness Analysis (m_Z^2(phi)=m_Z^2(c_W^2+s_W^2/I_Y^2))]:")
+    print(f"    MS-bar (s_W^2={SIN2_TW:.5f}): Delta V_CW^(Z) [mu=m_Z / mu=m_W] = {dV_cw_Z_mZ:+.4e} (({dV_cw_Z_mZ**0.25:.2f} GeV)^4) / {dV_cw_Z_mW:+.4e} (({dV_cw_Z_mW**0.25:.2f} GeV)^4) GeV^4")
+    print(f"    On-shell (s_W^2={s2w_os:.5f}): Delta V_CW^(Z) [mu=m_Z / mu=m_W] = {dV_cw_Z_mZ_os:+.4e} (({dV_cw_Z_mZ_os**0.25:.2f} GeV)^4) / {dV_cw_Z_mW_os:+.4e} (({dV_cw_Z_mW_os**0.25:.2f} GeV)^4) GeV^4")
+    print(f"    mu-independent d^3 V_CW^(Z) / d(I_Y^-2)^3 |_(I_Y=1) [MS-bar / OS] = {d3V_cw_Z:+.4e} / {d3V_cw_Z_os:+.4e} GeV^4")
+    print(f"    Universal I_Y=I_W=I (W+Z): Delta V_CW^(W,Z) [mu=m_Z / mu=m_W]     = {dV_cw_WZ_mZ:+.4e} / {dV_cw_WZ_mW:+.4e} GeV^4 ({dV_cw_WZ_mZ/dV_cw_Z_mZ:.2f}x Z-only)")
+    print(f"    Tuning ratio |Delta V_CW^(Z)| / rho_tot(N_RH): MS-bar [m_Z/m_W] = {ratio_cw_Z:.2e} / {ratio_cw_Z_mW:.2e}; OS [m_Z/m_W] = {ratio_cw_Z_os_mZ:.2e} / {ratio_cw_Z_os_mW:.2e} (S-loop: {abs(dV_cw_S):.2e} GeV^4)")
+    print(f"    Dynamical check at H_trans [mu=m_Z]: H_trans={diag_mZ['H_tr']:.3e} GeV (N_trans={diag_mZ['N_tr']:.2f}), I_Y={diag_mZ['I_Y_tr']:.3e}, dV_bare={diag_mZ['dVb_tr']:+.3e}, dV_CW={diag_mZ['dVcw_tr']:+.3e} GeV^4, |dV_CW/dV_bare|={diag_mZ['slope_ratio']:.2e}")
+    print(f"      => NOT prompt! Vacuum-driven e-folds before I_Y~1: N_SR={diag_mZ['N_sr_num']:.1f} (analytic={diag_mZ['N_sr_ana']:.1f}, full ODE={diag_mZ['dN_ode']:.1f})")
+    print(f"    Dynamical check at H_trans [mu=m_W]: H_trans={diag_mW['H_tr']:.3e} GeV (N_trans={diag_mW['N_tr']:.2f}), I_Y={diag_mW['I_Y_tr']:.3e}, dV_bare={diag_mW['dVb_tr']:+.3e}, dV_CW={diag_mW['dVcw_tr']:+.3e} GeV^4, |dV_CW/dV_bare|={diag_mW['slope_ratio']:.2e}")
+    print(f"      => NOT prompt! Vacuum-driven e-folds before I_Y~1: N_SR={diag_mW['N_sr_num']:.1f} (analytic={diag_mW['N_sr_ana']:.1f}, full ODE={diag_mW['dN_ode']:.1f})")
+    assert dV_cw_Z_mZ > 5e4 and dV_cw_Z_mW > 2e4 and d3V_cw_Z > 8e3
+    assert dV_cw_Z_mZ_os > 5e4 and dV_cw_Z_mW_os > 2e4 and d3V_cw_Z_os > 7e3
+    assert ratio_cw_Z_os_mW > 3e12 and ratio_cw_Z < 1e13
+    assert diag_mZ['I_Y_tr'] > 1e5 and diag_mZ['slope_ratio'] < 1e-7
+    assert diag_mZ['N_sr_num'] > 1e4 and abs(diag_mZ['dN_ode'] / diag_mZ['N_sr_num'] - 1.0) < 1e-2
+    assert diag_mW['I_Y_tr'] > 1e5 and diag_mW['slope_ratio'] < 1e-7
+    assert diag_mW['N_sr_num'] > 1e4 and abs(diag_mW['dN_ode'] / diag_mW['N_sr_num'] - 1.0) < 1e-2
 
     # Viability window scan: analytic dense-Schwinger ceiling + DIRECT full ODE runs (NO bogus smooth_boost!):
     print(f"\n  [Viability Window: Analytic Sharp Ceiling (p3=1.25, S_min=100) + Direct Full ODE Runs]:")

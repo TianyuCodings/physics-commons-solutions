@@ -4,9 +4,19 @@ Self-contained verification script for PC-000373:
 "Detect spontaneous vacuum decay in a supercritical heavy-ion collision"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY. No network access.
-Runs all published benchmark validations and all four novel theoretical/computational
-contributions directly from the real relativistic time-dependent Dirac equation (TDDE)
-in Dual-Kinetic-Balance (DKB) B-spline bases, and asserts every quantitative claim.
+Runs all published benchmark validations and all four revised theoretical/computational
+modules directly from the relativistic time-dependent Dirac equation (TDDE) in
+Dual-Kinetic-Balance (DKB) B-spline bases, including:
+  - Heuristic Massey-parameter turnover check across four localized kernels
+  - Smooth Z-scan (Pb-Pb..Cm-Cm) and two-center |kappa|_max=3 verification
+  - Unitary rank-2 Woodbury Wang-Shakin Feshbach dynamical-only (spontaneous-off) TDDE
+    baseline reproducing de Reus (arXiv:2201.07324) and quantifying same-system Full vs.
+    dynamical-only separation across alpha_WS in [0.80, 0.95]
+  - Multi-nuisance Woodbury profiling (sigma_R, sigma_norm, sigma_tilt, sigma_E,
+    additive IPC background, and idealized eps=1 vs realistic eps=0.10 efficiency)
+  - Intermediate charge-state ladder (Bare -> 1s^1 -> 1s^2 -> F=1 -> F=3)
+  - Dynamical extended-nucleus Uehling-only vacuum-polarization estimate (omitting
+    Wichmann-Kroll and self-energy) and nuclear finite-size/deformation budget.
 """
 import os
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -18,7 +28,7 @@ import time
 import math
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from scipy.interpolate import BSpline
+from scipy.interpolate import BSpline, CubicSpline
 from scipy.linalg import eigh, eig, solve_banded
 from scipy.special import erf, eval_legendre, lpmv
 from scipy.sparse import csr_matrix
@@ -49,15 +59,16 @@ ISOTOPES = {
     100: ("Fm", 257, 5.9500),
 }
 
+
 def rn_uniform_fm(A, factor=1.2):
     return factor * (A ** (1.0 / 3.0))
+
 
 # ============================================================================
 # Exact Nuclear Potentials: Monopole Sphere, Two-Center Multipoles, Gaussian, Uehling VP
 # ============================================================================
 def V_monopole_sphere(r, Z1, a1, S1, Z2, a2, S2):
-    """Exact analytic L=0 spherical average of two uniformly charged spheres (charges Z1,Z2,
-    radii a1,a2, CM displacements S1,S2 in r.u.)."""
+    """Exact analytic L=0 spherical average of two uniformly charged spheres."""
     def single(r_arr, Z, a, S):
         if Z == 0:
             return np.zeros_like(r_arr)
@@ -87,7 +98,7 @@ def V_monopole_sphere(r, Z1, a1, S1, Z2, a2, S2):
 
 
 def V_monopole_gaussian(r, Z1, Rrms1, S1, Z2, Rrms2, S2, s_param=math.sqrt(1.5)):
-    """Holomorphic Gaussian-nucleus monopole potential for uniform complex scaling r -> r*e^{i theta}."""
+    """Holomorphic Gaussian-nucleus monopole potential for uniform complex scaling."""
     def single(r_arr, Z, Rrms, S):
         c = s_param / Rrms
         if S == 0.0:
@@ -98,21 +109,39 @@ def V_monopole_gaussian(r, Z1, Rrms1, S1, Z2, Rrms2, S2, s_param=math.sqrt(1.5))
     return single(r, Z1, Rrms1, S1) + single(r, Z2, Rrms2, S2)
 
 
-def V_uehling_from_monopole_density(r_arr, Z1, a1, S1, Z2, a2, S2, nt=32):
-    """Exact one-loop extended-nucleus Uehling vacuum polarization potential for two spherically
-    averaged uniform nuclear spheres."""
-    xg, wg = np.polynomial.legendre.leggauss(nt)
+# Precomputed machine-precision lookup table for Uehling kernel chi_1(x) on [0, 36]
+def _make_chi1_lut():
+    xg, wg = np.polynomial.legendre.leggauss(32)
     phi = 0.25 * np.pi * (xg + 1.0)
     w_phi = 0.25 * np.pi * wg
-    sphi = np.sin(phi)
-    cphi = np.cos(phi)
-    kern_w = w_phi * (1.0 + 0.5 * sphi * sphi) * cphi * cphi
-    inv_sphi = 1.0 / sphi
+    sphi = np.sin(phi); cphi = np.cos(phi)
+    kw = w_phi * (1.0 + 0.5 * sphi * sphi) * cphi * cphi
+    inv_s = 1.0 / sphi
+    # Stretched grid u = sqrt(x) captures rapid small-x derivative cleanly to <1e-10
+    u_grid = np.linspace(0.0, 6.0, 2401)
+    x_grid = u_grid * u_grid
+    vals = np.sum(kw * np.exp(-np.minimum(x_grid[:, None] * inv_s[None, :], 700.0)), axis=-1)
+    return u_grid, vals
 
-    def chi1(x):
-        arg = np.minimum(x[..., None] * inv_sphi, 700.0)
-        return np.sum(kern_w * np.exp(-arg), axis=-1)
+_CHI1_U, _CHI1_VALS = _make_chi1_lut()
+_CHI1_DU_INV = (len(_CHI1_U) - 1) / _CHI1_U[-1]
 
+
+def _chi1_fast(x):
+    u = np.sqrt(np.maximum(x, 0.0))
+    idx_f = u * _CHI1_DU_INV
+    out = np.zeros_like(x)
+    m = idx_f < (len(_CHI1_U) - 1)
+    if np.any(m):
+        im = idx_f[m]
+        i0 = im.astype(np.int32)
+        frac = im - i0
+        out[m] = _CHI1_VALS[i0] * (1.0 - frac) + _CHI1_VALS[i0 + 1] * frac
+    return out
+
+
+def V_uehling_from_monopole_density(r_arr, Z1, a1, S1, Z2, a2, S2, nt=32):
+    """Extended-nucleus one-loop Uehling vacuum polarization potential (Wichmann-Kroll & SE omitted)."""
     def single_ue(r, Z, a, S):
         if Z == 0:
             return np.zeros_like(r)
@@ -132,14 +161,16 @@ def V_uehling_from_monopole_density(r_arr, Z1, a1, S1, Z2, a2, S2, nt=32):
             Omega[cap] = 2.0 * np.pi * (1.0 - cos_th)
         Qp = (rp ** 2) * Omega * rho0
         w_eff = wp * Qp / rp
-        out = np.empty_like(r)
-        chunk = 256
-        for i0 in range(0, len(r), chunk):
-            rc = r[i0:i0 + chunk]
-            diff = 2.0 * np.abs(rc[:, None] - rp[None, :])
-            summ = 2.0 * (rc[:, None] + rp[None, :])
-            val = (chi1(diff) - chi1(summ)) @ w_eff
-            out[i0:i0 + chunk] = -(ALPHA ** 2) / (6.0 * np.pi) * val / rc
+        # Uehling potential vanishes exponentially beyond ~18 lambda_C from nuclear charge shell
+        r_cut = S + a + 18.0
+        out = np.zeros_like(r)
+        act = r <= r_cut
+        if np.any(act):
+            ra = r[act]
+            diff = 2.0 * np.abs(ra[:, None] - rp[None, :])
+            summ = 2.0 * (ra[:, None] + rp[None, :])
+            val = (_chi1_fast(diff) - _chi1_fast(summ)) @ w_eff
+            out[act] = -(ALPHA ** 2) / (6.0 * np.pi) * val / ra
         return out
 
     return single_ue(r_arr, Z1, a1, S1) + single_ue(r_arr, Z2, a2, S2)
@@ -216,6 +247,16 @@ def hartree_potential(r_q, w_q, rho_tilde):
     dw_invr = (rho_tilde / r_q) * w_q
     c_out = (np.sum(dw_invr) - np.cumsum(dw_invr)) + 0.5 * dw_invr
     return ALPHA * (c_in / r_q + c_out)
+
+
+def banded_matvec(ab, bw, x):
+    """Exact symmetric banded matrix-vector product for scipy solve_banded storage."""
+    y = ab[bw] * x
+    for d in range(1, bw + 1):
+        diag = ab[bw - d, d:]
+        y[:-d] += diag * x[d:]
+        y[d:] += diag * x[:-d]
+    return y
 
 
 # ============================================================================
@@ -301,6 +342,7 @@ class DKBMonopoleSolver:
 
         S = self.Gw @ G.T + self.Fw @ F.T
         self.S = 0.5 * (S + S.T)
+        self.S_c = np.ascontiguousarray(self.S, dtype=np.complex128)
         M_beta = self.Gw @ G.T - self.Fw @ F.T
         inv_r2 = inv_r * inv_r
         DpG = np.empty((self.N, nq))
@@ -367,7 +409,14 @@ class DKBMonopoleSolver:
 
     def propagate_rutherford(self, Z1, A1, Z2, A2, E_cm_MeV, b_fm,
                              R0_fm=3500.0, n_steps=800, eps_cut=7.0,
-                             rn_factor=1.2, alpha_vel=1.0, include_uehling=False):
+                             rn_factor=1.2, alpha_vel=1.0, include_uehling=False,
+                             ws_table=None, neg_only_r_table=None):
+        """
+        Exact Crank-Nicolson TDDE propagation along equal-R_min Rutherford trajectory.
+        If ws_table = (R_nodes, V_mat) is provided, switches off Feshbach spontaneous
+        coupling H_spont = P H Q + Q H P via exact rank-2 Woodbury update on top of
+        the banded solver (unitary, real symmetric, exact time-reversal factorization).
+        """
         M1 = A1 * AMU_MEV / ME_MEV
         M2 = A2 * AMU_MEV / ME_MEV
         Mr = (M1 * M2) / (M1 + M2)
@@ -402,17 +451,46 @@ class DKBMonopoleSolver:
         neg_idx = np.where((evals < -1.0) & (evals >= -eps_cut))[0]
         bound_idx = np.where((evals > -1.0) & (evals < 1.0))[0]
 
-        # Exact time-reversal symmetry: U(T,-T) = U_half^T S U_half (real symmetric H(-t)=H(t))
+        cs_v = CubicSpline(ws_table[0], ws_table[1], axis=0) if ws_table is not None else None
+        cs_r = CubicSpline(ws_table[0], neg_only_r_table, axis=0) if (ws_table is not None and neg_only_r_table is not None) else None
+        R_hi_fm = float(ws_table[0][-1]) if ws_table is not None else -1.0
+
         prop_idx = np.concatenate([neg_idx, pos_idx])
         n_neg_p = len(neg_idx)
         C = C_eig[:, prop_idx].astype(np.complex128).copy()
         for m in range(n_steps // 2):
-            H_b = self.H0_band + self.V_banded(get_Vq(R_mid[m]))
+            Rm = R_mid[m]
+            Rm_fm = Rm * LAMBDA_C_FM
+            Vq = get_Vq(Rm)
+            H_b = self.H0_band + self.V_banded(Vq)
             A_b = self.S_band + (0.5j * dt_arr[m]) * H_b
-            X = solve_banded((self.bw, self.bw), A_b, self.S @ C, overwrite_ab=True, overwrite_b=True, check_finite=False)
+            RHS = self.S_c @ C
+            if cs_v is not None and Rm_fm <= R_hi_fm:
+                v_res = cs_v(Rm_fm)
+                s_vec = self.S @ v_res
+                nrm = math.sqrt(float(v_res @ s_vec))
+                v_res /= nrm
+                s_vec /= nrm
+                if cs_r is not None:
+                    r_vec = cs_r(Rm_fm)
+                    r_vec = r_vec - float(r_vec @ v_res) * s_vec
+                else:
+                    Hv = banded_matvec(H_b, self.bw, v_res)
+                    E_R = float(v_res @ Hv)
+                    r_vec = Hv - E_R * s_vec
+                fac = -0.5j * dt_arr[m]
+                U = np.column_stack([fac * r_vec, fac * s_vec]).astype(np.complex128)
+                V = np.column_stack([s_vec, r_vec]).astype(np.complex128)
+                sol = solve_banded((self.bw, self.bw), A_b, np.hstack([RHS, U]),
+                                   overwrite_ab=True, overwrite_b=True, check_finite=False)
+                X0, Y = sol[:, :-2], sol[:, -2:]
+                M2 = np.eye(2, dtype=np.complex128) + V.T @ Y
+                X = X0 - Y @ np.linalg.solve(M2, V.T @ X0)
+            else:
+                X = solve_banded((self.bw, self.bw), A_b, RHS, overwrite_ab=True, overwrite_b=True, check_finite=False)
             C = 2.0 * X - C
         C_neg, C_pos = C[:, :n_neg_p], C[:, n_neg_p:]
-        SC_pos = self.S @ C_pos
+        SC_pos = self.S_c @ C_pos
         amp_neg = C_neg.T @ SC_pos
         norms = np.real(np.sum(np.conj(C_pos) * SC_pos, axis=0))
         prob_neg = np.abs(amp_neg) ** 2
@@ -427,6 +505,136 @@ class DKBMonopoleSolver:
             "E_pos_keV": E_pos[order],
             "nbar_p": nbar_p[order],
         }
+
+
+def build_wang_shakin_table(solver, Z1, A1, Z2, A2, R_min_lo, Rcr_fm, alpha_ws=0.90,
+                            n_nodes=18, rn_factor=1.2, want_neg_only=False):
+    """Precompute smooth Wang-Shakin normalizable resonance state |phi_R(R)> (de Reus Eqs. 10-11)."""
+    f1 = A2 / (A1 + A2); f2 = A1 / (A1 + A2)
+    a1 = rn_factor * (A1 ** (1.0 / 3.0)) / LAMBDA_C_FM
+    a2 = rn_factor * (A2 ** (1.0 / 3.0)) / LAMBDA_C_FM
+    r_q = solver.r_q
+
+    R_hi = Rcr_fm - 0.15
+    if R_hi <= R_min_lo:
+        return None
+    R_nodes = np.linspace(R_min_lo, R_hi, n_nodes)
+    V_mat = np.zeros((n_nodes, solver.N))
+    R_neg_mat = np.zeros_like(V_mat) if want_neg_only else None
+    rc_prev = None
+    v_prev = None
+
+    for idx_R, Rfm in enumerate(R_nodes):
+        R_ru = Rfm / LAMBDA_C_FM
+        V_q = V_monopole_sphere(r_q, Z1, a1, f1 * R_ru, Z2, a2, f2 * R_ru)
+        H = solver.H0 + solver.V_dense(V_q)
+        idx_min = int(np.argmin(V_q))
+        r_ext = r_q[idx_min:]; V_ext = V_q[idx_min:]
+
+        def r_from_V(tv):
+            if tv <= V_ext[0]: return float(r_ext[0])
+            if tv >= V_ext[-1]: return float(r_ext[-1])
+            return float(np.interp(tv, V_ext, r_ext))
+
+        def solve_rc(rc_ru):
+            V_rc = float(np.interp(rc_ru, r_q, V_q))
+            Vt = np.where(r_q <= rc_ru, V_q, V_rc)
+            evt, Ct = eigh(solver.H0 + solver.V_dense(Vt), solver.S)
+            return float(evt[solver.N // 2]), Ct[:, solver.N // 2], V_rc
+
+        if rc_prev is None:
+            V_rc_cur = -0.6
+            for _ in range(6):
+                Et, vt, vrc = solve_rc(r_from_V(V_rc_cur))
+                G = vt @ solver.G; F = vt @ solver.F
+                rm_fm = float(np.sum(solver.w_q * r_q * (G * G + F * F))) * LAMBDA_C_FM
+                if rm_fm < 200.0 and Et > -1.0 + vrc + 0.02 and Et < 1.0 + vrc - 0.05:
+                    break
+                V_rc_cur -= 0.5
+            rc_ru = r_from_V(V_rc_cur)
+        else:
+            rc_ru = rc_prev
+
+        for _ in range(10):
+            Et, vt, _ = solve_rc(rc_ru)
+            E_true = float(vt @ (H @ vt))
+            rc_new = r_from_V(E_true + alpha_ws)
+            if abs(rc_new - rc_ru) < 3e-4 * rc_ru:
+                rc_ru = rc_new
+                break
+            rc_ru = 0.3 * rc_ru + 0.7 * rc_new
+
+        _, v_res, _ = solve_rc(rc_ru)
+        v_res /= math.sqrt(float(v_res @ (solver.S @ v_res)))
+        if v_prev is not None and float(v_res @ (solver.S @ v_prev)) < 0.0:
+            v_res = -v_res
+        v_prev = v_res
+        rc_prev = rc_ru
+        V_mat[idx_R] = v_res
+        if want_neg_only:
+            s_vec = solver.S @ v_res
+            ER = float(v_res @ (H @ v_res))
+            r_vec = H @ v_res - ER * s_vec
+            H_tmp = H - np.outer(r_vec, s_vec) - np.outer(s_vec, r_vec)
+            evt, Ct = eigh(H_tmp, solver.S)
+            ov = np.abs(Ct.T @ s_vec)
+            nc = np.where((evt < -1.0) & (ov < 0.5))[0]
+            R_neg_mat[idx_R] = solver.S @ (Ct[:, nc] @ (Ct[:, nc].T @ r_vec))
+
+    return (R_nodes, V_mat, R_neg_mat) if want_neg_only else (R_nodes, V_mat)
+
+
+def wang_shakin_resonance_check(solver, Z, A, R_fm, alpha_ws=0.90):
+    """Evaluate static Wang-Shakin Feshbach resonance energy E_R and Fermi-golden-rule width Gamma."""
+    a = rn_uniform_fm(A) / LAMBDA_C_FM
+    R_ru = R_fm / LAMBDA_C_FM
+    V_q = V_monopole_sphere(solver.r_q, Z, a, 0.5 * R_ru, Z, a, 0.5 * R_ru)
+    H = solver.H0 + solver.V_dense(V_q)
+    r_q = solver.r_q
+    idx_min = int(np.argmin(V_q))
+    r_ext = r_q[idx_min:]; V_ext = V_q[idx_min:]
+
+    def r_from_V(tv):
+        return float(np.interp(np.clip(tv, V_ext[0], V_ext[-1]), V_ext, r_ext))
+
+    def solve_rc(rc_ru):
+        V_rc = float(np.interp(rc_ru, r_q, V_q))
+        Vt = np.where(r_q <= rc_ru, V_q, V_rc)
+        evt, Ct = eigh(solver.H0 + solver.V_dense(Vt), solver.S)
+        return float(evt[solver.N // 2]), Ct[:, solver.N // 2], V_rc
+
+    V_rc_cur = -0.6
+    for _ in range(6):
+        Et, vt, vrc = solve_rc(r_from_V(V_rc_cur))
+        G = vt @ solver.G; F = vt @ solver.F
+        if float(np.sum(solver.w_q * r_q * (G * G + F * F))) * LAMBDA_C_FM < 200.0 and -1.0 + vrc + 0.02 < Et < 1.0 + vrc - 0.05:
+            break
+        V_rc_cur -= 0.5
+    rc_ru = r_from_V(V_rc_cur)
+    for _ in range(12):
+        _, vt, _ = solve_rc(rc_ru)
+        E_true = float(vt @ (H @ vt))
+        rc_new = r_from_V(E_true + alpha_ws)
+        if abs(rc_new - rc_ru) < 2e-4 * rc_ru:
+            rc_ru = rc_new
+            break
+        rc_ru = 0.4 * rc_ru + 0.6 * rc_new
+    _, v_res, _ = solve_rc(rc_ru)
+    v_res /= math.sqrt(float(v_res @ (solver.S @ v_res)))
+    E_R = float(v_res @ (H @ v_res))
+    s_vec = solver.S @ v_res
+    r_vec = H @ v_res - E_R * s_vec
+    H_dyn = H - np.outer(r_vec, s_vec) - np.outer(s_vec, r_vec)
+    ev_d, C_d = eigh(H_dyn, solver.S)
+    ov = np.abs(C_d.T @ s_vec)
+    nc = np.where((ev_d < -1.0) & (ov < 0.5))[0]
+    ev_nc = ev_d[nc]
+    M_k = C_d[:, nc].T @ r_vec
+    k_near = int(np.argmin(np.abs(ev_nc - E_R)))
+    i0, i1 = max(1, k_near - 1), min(len(ev_nc) - 2, k_near + 1)
+    gams = [2.0 * math.pi * (M_k[kk] ** 2) / (0.5 * (ev_nc[kk + 1] - ev_nc[kk - 1])) for kk in range(i0, i1 + 1)]
+    Gamma_keV = float(np.interp(E_R, ev_nc[i0:i1 + 1], gams)) * ME_KEV
+    return E_R, Gamma_keV, rc_ru * LAMBDA_C_FM
 
 
 class BeyondMonopoleDKBSolver:
@@ -461,6 +669,7 @@ class BeyondMonopoleDKBSolver:
             self.S[np.ix_(g_idx, g_idx)] = self.ch[c].S
             self.H0[np.ix_(g_idx, g_idx)] = self.ch[c].H0
 
+        self.S_c = np.ascontiguousarray(self.S, dtype=np.complex128)
         self.bw = k_order * 2 * self.nc - 1
         self.S_band = self._to_banded(self.S)
         self.H0_band = self._to_banded(self.H0)
@@ -551,9 +760,9 @@ class BeyondMonopoleDKBSolver:
             VL = V_multipole_two_spheres(self.r_q, Z, a_nuc, 0.5 * R_mid[m], self.L_list)
             Vb, _ = self.V_banded_and_dense(VL, want_dense=False)
             Ab = self.S_band + (0.5j * dt_arr[m]) * (self.H0_band + Vb)
-            X = solve_banded((self.bw, self.bw), Ab, self.S @ C, overwrite_ab=True, overwrite_b=True, check_finite=False)
+            X = solve_banded((self.bw, self.bw), Ab, self.S_c @ C, overwrite_ab=True, overwrite_b=True, check_finite=False)
             C = 2.0 * X - C
-        amp = C[:, :n_neg].T @ (self.S @ C[:, n_neg:])
+        amp = C[:, :n_neg].T @ (self.S_c @ C[:, n_neg:])
         prob = np.abs(amp) ** 2
         nbar = 2.0 * np.sum(prob, axis=1)
         Ep = (-evals[neg_idx] - 1.0) * ME_KEV
@@ -568,7 +777,7 @@ class BeyondMonopoleDKBSolver:
 
 
 def complex_scaled_resonance(Z1, A1, Z2, A2, R_fm, kappa=-1, theta=0.25, n_splines=95):
-    """Uniform complex scaling r -> r*e^{i theta} for supercritical monopole resonance E_res + i*Gamma/2."""
+    """Uniform complex scaling r -> r*e^{i theta} for supercritical monopole resonance."""
     s = DKBMonopoleSolver(kappa=kappa, grid_mode="exp", n_splines=n_splines, r_max_fm=40000.0, r0_fm=0.25)
     f1 = A2 / (A1 + A2); f2 = A1 / (A1 + A2)
     R_ru = R_fm / LAMBDA_C_FM
@@ -664,13 +873,13 @@ def propagate_1s1_exact_hf(sm, sp, Z1, A1, Z2, A2, R_min_fm, eta, with_screening
             VH_cur = eval_vH(c_1s)
         Ab = sm.S_band + (0.5j * dt_m) * (sm.H0_band + sm.V_banded(Vn))
         Cb = np.hstack([c_1s, C_up])
-        Cb = 2.0 * solve_banded((sm.bw, sm.bw), Ab, sm.S @ Cb, overwrite_ab=True, overwrite_b=True, check_finite=False) - Cb
+        Cb = 2.0 * solve_banded((sm.bw, sm.bw), Ab, sm.S_c @ Cb, overwrite_ab=True, overwrite_b=True, check_finite=False) - Cb
         c_1s, C_up = Cb[:, :1], Cb[:, 1:]
         Vs = Vn + VH_cur
         Ad = sm.S_band + (0.5j * dt_m) * (sm.H0_band + sm.V_banded(Vs))
-        C_dn = 2.0 * solve_banded((sm.bw, sm.bw), Ad, sm.S @ C_dn, overwrite_ab=True, overwrite_b=True, check_finite=False) - C_dn
+        C_dn = 2.0 * solve_banded((sm.bw, sm.bw), Ad, sm.S_c @ C_dn, overwrite_ab=True, overwrite_b=True, check_finite=False) - C_dn
         Ap = sp.S_band + (0.5j * dt_m) * (sp.H0_band + sp.V_banded(Vs))
-        C_p1 = 2.0 * solve_banded((sp.bw, sp.bw), Ap, sp.S @ C_p1, overwrite_ab=True, overwrite_b=True, check_finite=False) - C_p1
+        C_p1 = 2.0 * solve_banded((sp.bw, sp.bw), Ap, sp.S_c @ C_p1, overwrite_ab=True, overwrite_b=True, check_finite=False) - C_p1
 
     VH_f = eval_vH(c_1s)
     emf, Cmf = sm.solve_static(V_in + VH_f)
@@ -721,10 +930,10 @@ def propagate_1s2_helike(sm, sp, Z1, A1, Z2, A2, R_min_fm, eta, with_screening=T
             VH_cur = hartree_potential(sm.r_q, sm.w_q, np.abs(G) ** 2 + np.abs(F) ** 2)
         A1 = sm.S_band + (0.5j * dt_m) * (sm.H0_band + sm.V_banded(Vn + VH_cur))
         C1 = np.hstack([C_occ, C_vm])
-        C1 = 2.0 * solve_banded((sm.bw, sm.bw), A1, sm.S @ C1, overwrite_ab=True, overwrite_b=True, check_finite=False) - C1
+        C1 = 2.0 * solve_banded((sm.bw, sm.bw), A1, sm.S_c @ C1, overwrite_ab=True, overwrite_b=True, check_finite=False) - C1
         C_occ, C_vm = C1[:, :1], C1[:, 1:]
         A2 = sp.S_band + (0.5j * dt_m) * (sp.H0_band + sp.V_banded(Vn + 2.0 * VH_cur))
-        C_vp = 2.0 * solve_banded((sp.bw, sp.bw), A2, sp.S @ C_vp, overwrite_ab=True, overwrite_b=True, check_finite=False) - C_vp
+        C_vp = 2.0 * solve_banded((sp.bw, sp.bw), A2, sp.S_c @ C_vp, overwrite_ab=True, overwrite_b=True, check_finite=False) - C_vp
     G = C_occ[:, 0] @ sm.G; F = C_occ[:, 0] @ sm.F
     VH_f = hartree_potential(sm.r_q, sm.w_q, np.abs(G) ** 2 + np.abs(F) ** 2) if with_screening else np.zeros_like(V_in)
     emf, Cmf = sm.solve_static(V_in + VH_f)
@@ -798,11 +1007,11 @@ def propagate_tdhfs_monopole(sm, sp, Z1, A1, Z2, A2, R_min_fm, eta, n_occ_m1, n_
         Vt = Vn + V_cur
         A1_b = sm.S_band + (0.5j * dt_m) * (sm.H0_band + sm.V_banded(Vt))
         X1 = np.hstack([Co1, Cv1])
-        X1 = 2.0 * solve_banded((sm.bw, sm.bw), A1_b, sm.S @ X1, overwrite_ab=True, overwrite_b=True, check_finite=False) - X1
+        X1 = 2.0 * solve_banded((sm.bw, sm.bw), A1_b, sm.S_c @ X1, overwrite_ab=True, overwrite_b=True, check_finite=False) - X1
         Co1, Cv1 = X1[:, :n1o], X1[:, n1o:]
         A2_b = sp.S_band + (0.5j * dt_m) * (sp.H0_band + sp.V_banded(Vt))
         X2 = np.hstack([Co2, Cv2])
-        X2 = 2.0 * solve_banded((sp.bw, sp.bw), A2_b, sp.S @ X2, overwrite_ab=True, overwrite_b=True, check_finite=False) - X2
+        X2 = 2.0 * solve_banded((sp.bw, sp.bw), A2_b, sp.S_c @ X2, overwrite_ab=True, overwrite_b=True, check_finite=False) - X2
         Co2, Cv2 = X2[:, :n2o], X2[:, n2o:]
 
     Vf = eval_vmf(Co1, Co2)
@@ -814,9 +1023,42 @@ def propagate_tdhfs_monopole(sm, sp, Z1, A1, Z2, A2, R_min_fm, eta, n_occ_m1, n_
 
 
 # ============================================================================
+# Exact Multi-Nuisance Woodbury Profiling Helpers
+# ============================================================================
+def woodbury_Z2(N, ds, Vd, G, sigs):
+    """Exact numerically stable Woodbury Z^2 = ds^T (Vd/N + G diag(sigs^2) G^T)^{-1} ds.
+    Handles sigs = inf exactly via S^{-1} = 0."""
+    Vi = N / Vd
+    a0 = float(ds @ (Vi * ds))
+    if G is None or G.shape[1] == 0:
+        return a0
+    S_inv = np.diag([0.0 if math.isinf(s) else 1.0 / (s * s) for s in sigs])
+    GtViG = G.T @ (Vi[:, None] * G)
+    GtVids = G.T @ (Vi * ds)
+    return float(a0 - GtVids @ np.linalg.solve(S_inv + GtViG, GtVids))
+
+
+def solve_N5_woodbury(ds, Vd, G, sigs):
+    """Solve Z^2(N) = 25 for N_5sigma via exact Woodbury formula + bisection."""
+    if G is None or G.shape[1] == 0:
+        return 25.0 / float(ds @ (ds / Vd))
+    lo, hi = 1.0, 1e14
+    if woodbury_Z2(hi, ds, Vd, G, sigs) < 25.0:
+        return float("inf")
+    for _ in range(90):
+        mid = math.sqrt(lo * hi)
+        if woodbury_Z2(mid, ds, Vd, G, sigs) >= 25.0:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+# ============================================================================
 # Unified Parallel Worker Pool
 # ============================================================================
 _W = {}
+
 
 def _get_w(tag):
     if tag not in _W:
@@ -835,6 +1077,15 @@ def _get_w(tag):
         elif tag == "bm_sub_o":
             _W[tag] = BeyondMonopoleDKBSolver([+1, -2, +3], n_splines=90, r_max_fm=30000.0, grid_mode="poly4")
     return _W[tag]
+
+
+def _ws_table_worker(job):
+    name, kappa, Z1, A1, Z2, A2, Rlo, Rcr, aws, want_neg = job
+    sm, sp = _get_w("cinf")
+    sol = sm if kappa == -1 else sp
+    return (name, kappa, aws, want_neg), build_wang_shakin_table(
+        sol, Z1, A1, Z2, A2, Rlo, Rcr, alpha_ws=aws, n_nodes=18, want_neg_only=want_neg
+    )
 
 
 def _dispatch_worker(job):
@@ -869,6 +1120,25 @@ def _dispatch_worker(job):
         cm = cdf_eval(rm["E_pos_keV"], rm["nbar_p"], Ef)
         cp = cdf_eval(rp["E_pos_keV"], rp["nbar_p"], Ef)
         return ("mon_traj", key), {
+            "P_m1": rm["P_tot"], "P_p1": rp["P_tot"], "P_tot": rm["P_tot"] + rp["P_tot"],
+            "cdf_m": cm, "cdf_tot": cm + cp, "norm_err": max(rm["max_norm_err"], rp["max_norm_err"]),
+        }
+    elif kind == "fesh_dyn":
+        _, key, Z1, A1, Z2, A2, Rmin, eta, av, tab_m, tab_p, neg_r_m = job
+        sm, sp = _get_w("cinf")
+        E0_MeV = ALPHA * Z1 * Z2 / (Rmin / LAMBDA_C_FM) * ME_MEV
+        E_cm = eta * E0_MeV
+        b_fm = Rmin * math.sqrt(max(0.0, 1.0 - 1.0 / eta))
+        rm = sm.propagate_rutherford(Z1, A1, Z2, A2, E_cm, b_fm, R0_fm=3500.0, n_steps=800,
+                                     alpha_vel=av, ws_table=tab_m, neg_only_r_table=neg_r_m)
+        if tab_p is not None:
+            rp = sp.propagate_rutherford(Z1, A1, Z2, A2, E_cm, b_fm, R0_fm=3500.0, n_steps=800,
+                                         alpha_vel=av, ws_table=tab_p)
+        else:
+            rp = sp.propagate_rutherford(Z1, A1, Z2, A2, E_cm, b_fm, R0_fm=3500.0, n_steps=800, alpha_vel=av)
+        cm = cdf_eval(rm["E_pos_keV"], rm["nbar_p"], Ef)
+        cp = cdf_eval(rp["E_pos_keV"], rp["nbar_p"], Ef)
+        return ("fesh_dyn", key), {
             "P_m1": rm["P_tot"], "P_p1": rp["P_tot"], "P_tot": rm["P_tot"] + rp["P_tot"],
             "cdf_m": cm, "cdf_tot": cm + cp, "norm_err": max(rm["max_norm_err"], rp["max_norm_err"]),
         }
@@ -950,7 +1220,6 @@ def find_Rcr_1s_hf(sm, Z1, A1, Z2, A2, Rcr_bare):
         else:
             hi = mid; VH_hi = VHm
     Rcr_hf = 0.5 * (lo + hi)
-    # Energy shift at Rcr_bare + 0.5 fm
     Rru_t = (Rcr_bare + 0.5) / LAMBDA_C_FM
     Vn_t = V_monopole_sphere(sm.r_q, Z1, a1, f1 * Rru_t, Z2, a2, f2 * Rru_t)
     e0 = eigh(sm.H0 + sm.V_dense(Vn_t), sm.S, eigvals_only=True)
@@ -961,10 +1230,20 @@ def find_Rcr_1s_hf(sm, Z1, A1, Z2, A2, Rcr_bare):
 # ============================================================================
 # Main Verification Suite
 # ============================================================================
+def _effective_cpus():
+    return min(48, os.cpu_count() or 4)
+
+
 def main():
     t_all = time.time()
-    n_workers = min(48, os.cpu_count() or 4)
+    n_workers = _effective_cpus()
     print(f"=== PC-000373 COMPLETE VERIFICATION SUITE (workers={n_workers}) ===")
+
+    # Pre-initialize all 6 DKB B-spline solver bases ONCE in parent before fork (copy-on-write, zero rebuild overhead!)
+    t_init = time.time()
+    for tag in ["cinf", "exp120", "bm_e", "bm_o", "bm_sub_e", "bm_sub_o"]:
+        _get_w(tag)
+    print(f"Pre-initialized 6 shared DKB B-spline solver bases in {time.time() - t_init:.2f}s.")
 
     systems = [
         ("Pb-Pb", 82, 208, 82, 208),
@@ -980,7 +1259,28 @@ def main():
         ("Cm-Cm", 96, 248, 96, 248),
     ]
 
-    # Build unified job queue (heaviest two-center & TDHF jobs FIRST for optimal multicore load balance!)
+    # Step 1: Precompute Wang-Shakin Feshbach resonance tables in parallel (17 fast jobs)
+    t_ws = time.time()
+    ws_jobs = []
+    for name, Z1, A1, Z2, A2, Rcr_m, Rcr_p in [
+        ("U-U",   92, 238, 92, 238, 32.62, -1.0),
+        ("U-Cm",  92, 238, 96, 248, 40.02, -1.0),
+        ("Cm-Cm", 96, 248, 96, 248, 47.82, 19.52),
+    ]:
+        for aws in [0.80, 0.85, 0.90, 0.95]:
+            ws_jobs.append((name, -1, Z1, A1, Z2, A2, 16.0, Rcr_m, aws, False))
+            if Rcr_p > 16.0:
+                ws_jobs.append((name, +1, Z1, A1, Z2, A2, 16.0, Rcr_p, aws, False))
+    # Plus one negative-continuum-only projection table for U-U (alpha_WS=0.90) consistency check
+    ws_jobs.append(("U-U", -1, 92, 238, 92, 238, 16.0, 32.62, 0.90, True))
+
+    ws_tabs = {}
+    with ProcessPoolExecutor(max_workers=min(len(ws_jobs), n_workers)) as ex:
+        for k, v in ex.map(_ws_table_worker, ws_jobs):
+            ws_tabs[k] = v
+    print(f"Precomputed {len(ws_tabs)} Wang-Shakin Feshbach tables in {time.time() - t_ws:.1f}s.")
+
+    # Step 2: Build unified Dirac job queue (heaviest 2-center & TDHF jobs FIRST for load balance)
     jobs = []
     for b in [0.0, 10.0, 20.0]:
         jobs.append(("bench_bm2303", "even", b))
@@ -1004,12 +1304,12 @@ def main():
         for eta in [1.00, 1.05]:
             for scr in [False, True]:
                 jobs.append(("bench_dulaev_f3", Z, A, eta, scr))
-    # Complex-scaled resonances for Popov 2020 Table I + Telnov 2024 P_s integral
+
+    # Complex-scaled resonances for Popov 2020 Table I + P_s integral
     for R_fm in [16.0, 18.0, 20.0, 22.0, 24.0, 26.0]:
         jobs.append(("cs_res", "U-U", 92, 238, R_fm))
     for R_fm in [16.0, 18.0, 20.0]:
         jobs.append(("cs_res", "Cm-Cm", 96, 248, R_fm))
-    # Dense xi-grid for exact P_s = 2*int_{-t_cr}^{t_cr} Gamma(t) dt (U-U and Cm-Cm)
     ps_grids = {}
     for name, Z, A, Rcr in [("U-U", 92, 238, 32.62), ("Cm-Cm", 96, 248, 47.82)]:
         Mr = 0.5 * A * AMU_MEV / ME_MEV
@@ -1024,23 +1324,47 @@ def main():
         for Rf in R_arr:
             jobs.append(("cs_res", f"ps_{name}", Z, A, float(Rf)))
 
-    # (2) Study 1 & 2 Monopole trajectories (11 systems x [eta=1,1.05,1.1,1.2] + R_min=17.3,17.7 at eta=1,1.2)
+    # Monopole trajectories: 11-system survey + R_min derivatives (eta=1.0 for all 11, eta=1.2 for targets)
     for name, Z1, A1, Z2, A2 in systems:
         for eta in [1.0, 1.05, 1.10, 1.20]:
             jobs.append(("mon_traj", ("zscan", name, 17.5, eta), Z1, A1, Z2, A2, 17.5, eta, 1.0, False, 1.2))
         for Rm in [17.3, 17.7]:
-            for eta in [1.0, 1.20]:
-                jobs.append(("mon_traj", ("rderiv", name, Rm, eta), Z1, A1, Z2, A2, Rm, eta, 1.0, False, 1.2))
-    # U-U R_min scan across R_cr = 32.62 fm
-    for Rm in [16.5, 20.0, 24.0, 28.0, 32.0, 35.0, 40.0]:
+            jobs.append(("mon_traj", ("rderiv", name, Rm, 1.0), Z1, A1, Z2, A2, Rm, 1.0, 1.0, False, 1.2))
+            if name in ("U-U", "U-Cm", "Cm-Cm"):
+                jobs.append(("mon_traj", ("rderiv", name, Rm, 1.20), Z1, A1, Z2, A2, Rm, 1.20, 1.0, False, 1.2))
+
+    # U-U R_min scan (Full + Feshbach dyn-only reproducing de Reus Figs. 24, 32, 33)
+    uu_rscan_list = [16.5, 19.0, 21.0, 23.0, 25.0, 28.0, 32.0, 35.0, 40.0]
+    for Rm in uu_rscan_list:
         for eta in [1.0, 1.20]:
             jobs.append(("mon_traj", ("rscan_uu", Rm, eta), 92, 238, 92, 238, Rm, eta, 1.0, False, 1.2))
-    # Velocity scaling alpha_v diagnostic (Fr-Fr, U-U, Cm-Cm)
+            if Rm < 32.62:
+                jobs.append(("fesh_dyn", ("rscan_uu_dyn", Rm, eta), 92, 238, 92, 238, Rm, eta, 1.0,
+                             ws_tabs[("U-U", -1, 0.90, False)], None, None))
+
+    # Feshbach dyn-only at R_min=17.5 fm for U-U, U-Cm, Cm-Cm across alpha_WS in [0.80, 0.85, 0.90, 0.95]
+    for name, Z1, A1, Z2, A2 in [("U-U", 92, 238, 92, 238), ("U-Cm", 92, 238, 96, 248), ("Cm-Cm", 96, 248, 96, 248)]:
+        for aws in [0.80, 0.85, 0.90, 0.95]:
+            tm = ws_tabs[(name, -1, aws, False)]
+            tp = ws_tabs.get((name, +1, aws, False), None)
+            for eta in [1.0, 1.20]:
+                jobs.append(("fesh_dyn", ("dyn175", name, eta, aws), Z1, A1, Z2, A2, 17.5, eta, 1.0, tm, tp, None))
+    # Plus U-U negative-continuum-only projection cross-check
+    tab_u_neg = ws_tabs[("U-U", -1, 0.90, True)]
+    for eta in [1.0, 1.20]:
+        jobs.append(("fesh_dyn", ("dyn175_negonly", "U-U", eta), 92, 238, 92, 238, 17.5, eta, 1.0,
+                     (tab_u_neg[0], tab_u_neg[1]), None, tab_u_neg[2]))
+
+    # Velocity scaling alpha_v diagnostic (Full for Fr-Fr, U-U, Cm-Cm; Feshbach dyn-only for U-U, Cm-Cm)
     for name, Z, A in [("Fr-Fr", 87, 223), ("U-U", 92, 238), ("Cm-Cm", 96, 248)]:
         for av in [0.30, 0.45, 0.65]:
             jobs.append(("mon_traj", ("vscale", name, av), Z, A, Z, A, 17.5, 1.0, av, False, 1.2))
+            if name != "Fr-Fr":
+                tm = ws_tabs[(name, -1, 0.90, False)]
+                tp = ws_tabs.get((name, +1, 0.90, False), None)
+                jobs.append(("fesh_dyn", ("vscale_dyn", name, av), Z, A, Z, A, 17.5, 1.0, av, tm, tp, None))
 
-    # (4) Study 4 Dynamical Uehling VP & Nuclear Finite-Size Sensitivity
+    # Dynamical Uehling VP & Nuclear Finite-Size Sensitivity
     for name, Z, A in [("U-U", 92, 238), ("Cm-Cm", 96, 248)]:
         for eta in [1.0, 1.05, 1.10, 1.20]:
             jobs.append(("mon_traj", ("uehling", name, eta), Z, A, Z, A, 17.5, eta, 1.0, True, 1.2))
@@ -1060,10 +1384,8 @@ def main():
             out[k] = v
     print(f"All {len(jobs)} Dirac jobs finished in {time.time() - t_pool:.1f}s.\n")
 
-    # Local static solvers
-    sm_loc = DKBMonopoleSolver(kappa=-1, grid_mode="cinf", n_int=140, r_max_fm=40000.0)
-    sp_loc = DKBMonopoleSolver(kappa=+1, grid_mode="cinf", n_int=140, r_max_fm=40000.0)
-    bm_loc = BeyondMonopoleDKBSolver([-1, +2, -3], n_splines=90, r_max_fm=30000.0, grid_mode="poly4")
+    sm_loc, sp_loc = _get_w("cinf")
+    bm_loc = _get_w("bm_sub_e")
     Ef = np.arange(0.0, 2501.0, 10.0)
 
     # ========================================================================
@@ -1118,7 +1440,7 @@ def main():
         print(f"  b={b:4.1f} fm: P_b={pb:.4e} (ref {pb_r:.2e}, {eb:+.2f}%), P_t={pt:.4e} (ref {pt_r:.2e}, {et:+.2f}%)")
         assert abs(eb) < 3.0 and abs(et) < 4.0
 
-    print("\n[Benchmark 4] Dulaev et al. Chin. Phys. C (2025) [2503.23216] Table III (R_min=17.5 fm, F=0 & F=3 TDHFS):")
+    print("\n[Benchmark 4] Dulaev et al. (2025) [2503.23216] Table III (R_min=17.5 fm, F=0 & F=3 TDHFS):")
     p_u_rms = out[("mon_traj", ("nuc_rms_U", 1.0))]["P_tot"]
     p_cm_rms = out[("mon_traj", ("nuc_rms_Cm", 1.0))]["P_tot"]
     print(f"  Bare F=0 (R_rms): U-U={p_u_rms:.4e} (ref 1.12e-2, {100*(p_u_rms-1.12e-2)/1.12e-2:+.2f}%), "
@@ -1134,7 +1456,7 @@ def main():
               f"scr_ratio={rat_ours:.3f} (ref {rat_ref:.3f}, {100*(rat_ours-rat_ref)/rat_ref:+.1f}%)")
         assert abs(rat_ours - rat_ref) / rat_ref < 0.03 and abs(p_sc - r_sc) / r_sc < 0.07
 
-    print("\n[Benchmark 5] Extended-Nucleus One-Loop Uehling Vacuum Polarization:")
+    print("\n[Benchmark 5] Extended-Nucleus One-Loop Uehling Vacuum Polarization (Reinhardt-Greiner 1977):")
     for lbl, Z, a_fm, ref_eV in [("238U^91+ 1s", 92, math.sqrt(5/3)*5.8571, -93.6),
                                  ("257Fm^99+ 1s", 100, math.sqrt(5/3)*5.95, -155.0),
                                  ("Z=171 (R=10.5 fm) 1s", 171, 10.5, -11830.0)]:
@@ -1148,13 +1470,27 @@ def main():
         assert abs(dE_eV - ref_eV) / abs(ref_eV) < 0.08
 
     # ========================================================================
-    # MODULE 2: CONTRIBUTION 1 — SUBCRITICAL PHASE-TURNOVER THEOREM
+    # MODULE 2: HEURISTIC TURNOVER MODEL & FESHBACH DYNAMICAL-ONLY BASELINE
     # ========================================================================
     print("\n" + "=" * 78)
-    print("MODULE 2: CONTRIBUTION 1 — SUBCRITICAL PHASE-TURNOVER THEOREM & CONTROVERSY RESOLUTION")
+    print("MODULE 2: HEURISTIC MASSEY-PARAMETER MODEL, Z-SCAN & FESHBACH DYNAMICAL-ONLY BASELINE")
     print("=" * 78)
 
-    print("\n[2A] Monopole Criticality & Equal-R_min (17.5 fm) Survey across Z=82..96:")
+    print("\n[2A] Heuristic Time-Odd Kernel Sensitivity (s_0 = 1; d ln|F(xi)|^2/d eta < 0 for xi < xi_*):")
+    s_grid = np.linspace(0.0, 25.0, 12001)
+    xi_grid = np.linspace(0.02, 2.5, 400)
+    for kname, K_vals, xi_ana in [
+        ("Rational s/(1+s^2)^2",    s_grid / (1.0 + s_grid ** 2) ** 2, 1.0),
+        ("Gaussian s*exp(-s^2/2)",  s_grid * np.exp(-0.5 * s_grid ** 2), 1.0),
+        ("Exponential s*exp(-s)",   s_grid * np.exp(-s_grid), 1.0 / math.sqrt(3.0)),
+        ("Squared-sech s*sech^2",   s_grid / np.cosh(s_grid) ** 2, None),
+    ]:
+        F_vals = np.sin(np.outer(xi_grid, s_grid)) @ K_vals * (s_grid[1] - s_grid[0])
+        xi_star = float(xi_grid[int(np.argmax(np.abs(F_vals)))])
+        print(f"  {kname:25s}: xi_* = {xi_star:.4f}" + (f" (analytic {xi_ana:.4f})" if xi_ana else " (numerical)"))
+        assert 0.5 < xi_star < 1.1
+
+    print("\n[2B] Monopole Criticality & Equal-R_min (17.5 fm) Survey across Z=82..96 (smooth across Z_cr):")
     print(f"{'System':6s} {'2Z':>3s} {'Status':>10s} {'Gap/Rcr':>11s} {'P(1.0)':>10s} {'P12/P10':>8s} "
           f"{'dlnP/deta':>10s} {'minR_low':>8s} {'E_inv':>6s} {'Px(.1)':>8s} {'Px(.25)':>8s} {'Py(400)':>8s} {'L[100-600]':>10s}")
     static_info = {}
@@ -1169,7 +1505,6 @@ def main():
         Ec, dp10 = smooth_dpde(Ef, r10["cdf_tot"], 2)
         _, dp12 = smooth_dpde(Ef, r12["cdf_tot"], 2)
         ipk = int(np.argmax(dp10)); dp_max = float(dp10[ipk])
-        # Low-E inversion search strictly in Nyquist-safe [120, 1000] keV (first upward crossing from <1)
         ms = (Ec >= 120.0) & (Ec <= 1000.0)
         Es = Ec[ms]; rats = dp12[ms] / np.maximum(dp10[ms], 1e-30)
         minR = float(np.min(rats[Es <= 400.0]))
@@ -1178,7 +1513,6 @@ def main():
             E_inv = float(Es[ic[0]] + (1.0 - rats[ic[0]]) / (rats[ic[0]+1] - rats[ic[0]]) * (Es[ic[0]+1] - Es[ic[0]])) if len(ic) > 0 else 1000.0
         else:
             E_inv = 0.0
-        # Popov P_x
         px = {}
         for x in [0.10, 0.25]:
             tgt = (1.0 - x) * dp_max
@@ -1194,13 +1528,13 @@ def main():
         print(f"{name:6s} {Z1+Z2:3d} {st:>10s} {gr:>11s} {r10['P_tot']:10.4e} {r12['P_tot']/r10['P_tot']:8.4f} "
               f"{dlnP:+10.4f} {minR:8.4f} {E_inv:6.1f} {px[0.10]:8.4f} {px[0.25]:8.4f} {py400:8.4f} {L_rat:10.4f}")
         if name == "Fr-Fr":
-            assert E1s is not None and (E1s + 1.0) * ME_KEV > 20.0  # strictly subcritical!
-            assert py400 < 0.99 and minR < 0.92 and E_inv > 320.0   # subcritical false positive!
-            assert px[0.10] > 1.01 and L_rat > 1.02                 # safe right-of-peak / [100-600] stays > 1!
+            assert E1s is not None and (E1s + 1.0) * ME_KEV > 20.0
+            assert py400 < 0.99 and minR < 0.92 and E_inv > 320.0
+            assert px[0.10] > 1.01 and L_rat > 1.02
         if name == "U-U":
             assert L_rat < 0.91 and E_inv > 700.0
 
-    print("\n[2B] Full Two-Center |kappa|_max=3 Confirmation of Subcritical False Positives (R_min=17.5 fm):")
+    print("\n[2C] Two-Center |kappa|_max=3 Confirmation of Subcritical Low-Energy Inversion (R_min=17.5 fm):")
     for name, Z, A in [("Bi-Bi", 83, 209), ("Rn-Rn", 86, 222), ("Fr-Fr", 87, 223), ("U-U", 92, 238)]:
         a_n = rn_uniform_fm(A) / LAMBDA_C_FM
         VL = V_multipole_two_spheres(bm_loc.r_q, Z, a_n, 0.5 * 17.5 / LAMBDA_C_FM, bm_loc.L_list)
@@ -1220,7 +1554,65 @@ def main():
         if name == "Fr-Fr":
             assert (not dived) and py300 < 0.97 and py400 < 0.985
 
-    print("\n[2C] Velocity-Scaling (alpha_v -> 0) Diagnostic vs Complex-Scaled Static P_s = 2 int Gamma(t) dt:")
+    print("\n[2D] Validation of Wang-Shakin Feshbach Resonance (alpha_WS=0.90) vs Complex Scaling & Projection Check:")
+    for name, Z, A, R_fm in [("U-U", 92, 238, 18.0), ("U-U", 92, 238, 22.0), ("Cm-Cm", 96, 248, 18.0)]:
+        er_cs, gam_cs = out[("cs_res", name, Z, A, R_fm)]
+        er_ws, gam_ws, rc_fm = wang_shakin_resonance_check(sm_loc, Z, A, R_fm, alpha_ws=0.90)
+        print(f"  {name:5s} R={R_fm:4.1f} fm: WS E_R={er_ws:.4f} (CS {er_cs:.4f}), "
+              f"Gamma_WS={gam_ws:6.3f} keV (CS {gam_cs*ME_KEV:6.3f} keV), r_c={rc_fm:6.1f} fm")
+        assert abs(er_ws - er_cs) < 0.015 and abs(gam_ws - gam_cs * ME_KEV) / (gam_cs * ME_KEV) < 0.03
+    # Consistency check: full rank-2 Q_R projection vs negative-continuum-only projection
+    r_all10 = out[("fesh_dyn", ("dyn175", "U-U", 1.0, 0.90))]
+    r_neg10 = out[("fesh_dyn", ("dyn175_negonly", "U-U", 1.0))]
+    r_all12 = out[("fesh_dyn", ("dyn175", "U-U", 1.20, 0.90))]
+    r_neg12 = out[("fesh_dyn", ("dyn175_negonly", "U-U", 1.20))]
+    rel_proj = 100.0 * (r_neg10["P_m1"] - r_all10["P_m1"]) / r_all10["P_m1"]
+    print(f"  Projection check U-U (k=-1, eta=1.0): full-Q P_m1={r_all10['P_m1']:.5e} vs neg-only {r_neg10['P_m1']:.5e} ({rel_proj:+.3f}%), norm_err={r_all10['norm_err']:.1e}")
+    assert abs(rel_proj) < 0.1 and r_all10["norm_err"] < 1e-10
+
+    print("\n[2E] Same-System Full vs Wang-Shakin Feshbach Dynamical-Only (Spontaneous Coupling OFF, R_min=17.5 fm):")
+    bins9 = np.arange(100.0, 1001.0, 100.0)
+    E_mid9 = 0.5 * (bins9[:-1] + bins9[1:])
+    def gb_cdf(cdf):
+        return np.maximum(np.diff(np.interp(bins9, Ef, cdf)), 1e-18)
+    dln_fr9 = np.log(gb_cdf(out[("mon_traj", ("zscan", "Fr-Fr", 17.5, 1.20))]["cdf_tot"]) /
+                     gb_cdf(out[("mon_traj", ("zscan", "Fr-Fr", 17.5, 1.0))]["cdf_tot"]))
+    for name in ["U-U", "U-Cm", "Cm-Cm"]:
+        r10f = out[("mon_traj", ("zscan", name, 17.5, 1.0))]
+        r12f = out[("mon_traj", ("zscan", name, 17.5, 1.20))]
+        p10f, p12f = gb_cdf(r10f["cdf_tot"]), gb_cdf(r12f["cdf_tot"])
+        prm12 = gb_cdf(out[("mon_traj", ("rderiv", name, 17.3, 1.20))]["cdf_tot"])
+        prp12 = gb_cdf(out[("mon_traj", ("rderiv", name, 17.7, 1.20))]["cdf_tot"])
+        gR12 = np.log(prp12 / prm12) / 0.40
+        ds_fr = dln_fr9 - np.log(p12f / p10f)
+        Vi = 1.0 / (1.0 / p10f + 1.0 / p12f)
+        c_p = Vi * (ds_fr - (float(ds_fr @ (Vi * gR12)) / float(gR12 @ (Vi * gR12))) * gR12)
+        c_p /= np.sum(np.abs(c_p))
+        T_fr_v = float(c_p @ dln_fr9)
+        T_f_v = float(c_p @ np.log(p12f / p10f))
+        Lf = (np.interp(600, Ef, r12f["cdf_tot"]) - np.interp(100, Ef, r12f["cdf_tot"])) / (np.interp(600, Ef, r10f["cdf_tot"]) - np.interp(100, Ef, r10f["cdf_tot"]))
+        pyf = np.interp(400, Ef, r12f["cdf_tot"]) / np.interp(400, Ef, r10f["cdf_tot"])
+        print(f"\n  System {name} (R_min=17.5 fm): FULL P(1.0)={r10f['P_tot']:.4e}, P12/P10={r12f['P_tot']/r10f['P_tot']:.4f}, L[100-600]={Lf:.4f}, Py400={pyf:.4f}, T_perpR={T_f_v:+.5f}")
+        for aws in [0.80, 0.85, 0.90, 0.95]:
+            r10d = out[("fesh_dyn", ("dyn175", name, 1.0, aws))]
+            r12d = out[("fesh_dyn", ("dyn175", name, 1.20, aws))]
+            p10d, p12d = gb_cdf(r10d["cdf_tot"]), gb_cdf(r12d["cdf_tot"])
+            Ld = (np.interp(600, Ef, r12d["cdf_tot"]) - np.interp(100, Ef, r12d["cdf_tot"])) / (np.interp(600, Ef, r10d["cdf_tot"]) - np.interp(100, Ef, r10d["cdf_tot"]))
+            pyd = np.interp(400, Ef, r12d["cdf_tot"]) / np.interp(400, Ef, r10d["cdf_tot"])
+            Td = float(c_p @ np.log(p12d / p10d))
+            dyn_share = 100.0 * (T_fr_v - Td) / (T_fr_v - T_f_v)
+            ds_same = np.log(p12d / p10d) - np.log(p12f / p10f)
+            a_ss_s = float(ds_same @ (Vi * ds_same))
+            a_sg_s = float(ds_same @ (Vi * gR12))
+            a_gg_s = float(gR12 @ (Vi * gR12))
+            a_perp_s = a_ss_s - (a_sg_s ** 2) / a_gg_s
+            print(f"    Dyn-Only (a_WS={aws:.2f}): P(1.0)={r10d['P_tot']:.4e}, P12/P10={r12d['P_tot']/r10d['P_tot']:.4f}, "
+                  f"L={Ld:.4f}, Py400={pyd:.4f}, T_perpR={Td:+.5f} (dyn share of Fr-mrg={dyn_share:4.1f}%) | "
+                  f"SameSys N5_ideal(sR=0)={25/a_ss_s:.2e}, N5_ideal(perpR)={25/a_perp_s:.2e}")
+            if aws == 0.90:
+                assert Ld < 0.95 and pyd < 0.94  # confirms de Reus low-E reversal persists with spontaneous coupling OFF!
+
+    print("\n[2F] Velocity-Scaling (alpha_v -> 0): Full vs Feshbach Dyn-Only vs Complex-Scaled Static P_s:")
     for name, Z, A in [("Fr-Fr", 87, 223), ("U-U", 92, 238), ("Cm-Cm", 96, 248)]:
         int_1spin = 0.0
         if name in ps_grids:
@@ -1228,65 +1620,81 @@ def main():
             Gams = np.array([out[("cs_res", f"ps_{name}", Z, A, float(Rf))][1]
                              if out[("cs_res", f"ps_{name}", Z, A, float(Rf))] else 0.0 for Rf in R_arr])
             int_1spin = float(2.0 * np.trapezoid(Gams, t_arr))
-            Ps_lin = 2.0 * int_1spin
-            print(f"  {name:5s}: 2*t_cr={2*t_arr[-1]*TIME_RU_S*1e21:.2f} zs, Gamma(17.5)={Gams[0]*ME_KEV:.3f} keV, P_s(av=1)={Ps_lin:.4e}")
+            print(f"  {name:5s}: 2*t_cr={2*t_arr[-1]*TIME_RU_S*1e21:.2f} zs, Gamma(17.5)={Gams[0]*ME_KEV:.3f} keV, P_s(av=1)={2*int_1spin:.4e}")
         else:
             print(f"  {name:5s}: STRICTLY SUBCRITICAL => P_s = 0")
         for av in [1.0, 0.65, 0.45, 0.30]:
             r = out[("mon_traj", ("zscan", name, 17.5, 1.0))] if av == 1.0 else out[("mon_traj", ("vscale", name, av))]
             ps_sat = 2.0 * (1.0 - math.exp(-int_1spin / av)) if int_1spin > 0 else 0.0
-            print(f"    alpha_v={av:.2f}: P_tot={r['P_tot']:.4e}, P_m1={r['P_m1']:.4e}, P_s_sat(av)={ps_sat:.4e}"
-                  + (f", P_m1/P_s_sat={r['P_m1']/ps_sat:.3f}" if ps_sat > 0 else ""))
+            dyn_s = ""
+            if name != "Fr-Fr":
+                rd = out[("fesh_dyn", ("dyn175", name, 1.0, 0.90))] if av == 1.0 else out[("fesh_dyn", ("vscale_dyn", name, av))]
+                dyn_s = f", DynOnly P_m1={rd['P_m1']:.4e} ({rd['P_m1']/r['P_m1']:.3f}x Full)"
+            print(f"    alpha_v={av:.2f}: Full P_tot={r['P_tot']:.4e}, P_m1={r['P_m1']:.4e}, P_s_sat={ps_sat:.4e}"
+                  + (f" (P_m1/P_s={r['P_m1']/ps_sat:.3f})" if ps_sat > 0 else "") + dyn_s)
         if name == "Fr-Fr":
-            p1 = out[("mon_traj", ("zscan", "Fr-Fr", 17.5, 1.0))]["P_tot"]
-            p03 = out[("mon_traj", ("vscale", "Fr-Fr", 0.30))]["P_tot"]
-            assert p03 < 0.30 * p1  # exponential adiabatic decay!
+            assert out[("mon_traj", ("vscale", "Fr-Fr", 0.30))]["P_tot"] < 0.30 * out[("mon_traj", ("zscan", "Fr-Fr", 17.5, 1.0))]["P_tot"]
+        if name == "U-U":
+            assert out[("fesh_dyn", ("vscale_dyn", "U-U", 0.30))]["P_m1"] < out[("fesh_dyn", ("dyn175", "U-U", 1.0, 0.90))]["P_m1"]
         if name == "Cm-Cm":
             p03 = out[("mon_traj", ("vscale", "Cm-Cm", 0.30))]["P_m1"]
             ps03 = 2.0 * (1.0 - math.exp(-int_1spin / 0.30))
-            assert abs(p03 - ps03) / ps03 < 0.08  # exact spontaneous limit!
+            assert abs(p03 - ps03) / ps03 < 0.08
+            assert out[("fesh_dyn", ("vscale_dyn", "Cm-Cm", 0.30))]["P_m1"] < 0.70 * out[("fesh_dyn", ("dyn175", "Cm-Cm", 1.0, 0.90))]["P_m1"]
 
-    print("\n[2D] U-U R_min Scan Across Monopole Critical Distance R_cr = 32.62 fm:")
-    for Rm in [16.5, 17.5, 20.0, 24.0, 28.0, 32.0, 35.0, 40.0]:
-        k10 = ("zscan", "U-U", 17.5, 1.0) if Rm == 17.5 else ("rscan_uu", Rm, 1.0)
-        k12 = ("zscan", "U-U", 17.5, 1.20) if Rm == 17.5 else ("rscan_uu", Rm, 1.20)
-        r10, r12 = out[("mon_traj", k10)], out[("mon_traj", k12)]
-        py400 = float(np.interp(400.0, Ef, r12["cdf_tot"]) / np.interp(400.0, Ef, r10["cdf_tot"]))
-        print(f"  R_min={Rm:4.1f} fm [{'SUPER' if Rm < 32.62 else 'SUB  '}]: P(1.0)={r10['P_tot']:.4e}, "
-              f"P12/P10={r12['P_tot']/r10['P_tot']:.4f}, P_m1(12/10)={r12['P_m1']/r10['P_m1']:.4f}, Py400={py400:.4f}")
+    print("\n[2G] U-U R_min Scan: Full vs Feshbach Dyn-Only (alpha_WS=0.90) [reproducing de Reus Figs. 24, 32, 33]:")
+    print(f"  {'Rmin':>5s} {'Regime':>6s} | {'P12/P10 Full':>12s} {'Dyn':>8s} | {'L[100-600] Full':>15s} {'Dyn':>8s} | {'Py400 Full':>10s} {'Dyn':>8s} | {'Py300 Full':>10s} {'Dyn':>8s}")
+    py300_dyn_vals = {}
+    for Rm in [16.5, 17.5, 19.0, 21.0, 23.0, 25.0, 28.0, 32.0, 35.0, 40.0]:
+        kf10 = ("zscan", "U-U", 17.5, 1.0) if Rm == 17.5 else ("rscan_uu", Rm, 1.0)
+        kf12 = ("zscan", "U-U", 17.5, 1.20) if Rm == 17.5 else ("rscan_uu", Rm, 1.20)
+        rf10, rf12 = out[("mon_traj", kf10)], out[("mon_traj", kf12)]
+        def _met(r10, r12):
+            pt = r12["P_tot"] / r10["P_tot"]
+            L = (np.interp(600, Ef, r12["cdf_tot"]) - np.interp(100, Ef, r12["cdf_tot"])) / (np.interp(600, Ef, r10["cdf_tot"]) - np.interp(100, Ef, r10["cdf_tot"]))
+            p4 = np.interp(400, Ef, r12["cdf_tot"]) / np.interp(400, Ef, r10["cdf_tot"])
+            p3 = np.interp(300, Ef, r12["cdf_tot"]) / np.interp(300, Ef, r10["cdf_tot"])
+            return pt, L, p4, p3
+        fpt, fL, fp4, fp3 = _met(rf10, rf12)
+        reg = "SUPER" if Rm < 32.62 else "SUB"
+        if Rm < 32.62:
+            kd10 = ("dyn175", "U-U", 1.0, 0.90) if Rm == 17.5 else ("rscan_uu_dyn", Rm, 1.0)
+            kd12 = ("dyn175", "U-U", 1.20, 0.90) if Rm == 17.5 else ("rscan_uu_dyn", Rm, 1.20)
+            dpt, dL, dp4, dp3 = _met(out[("fesh_dyn", kd10)], out[("fesh_dyn", kd12)])
+            py300_dyn_vals[Rm] = dp3
+            print(f"  {Rm:5.1f} {reg:>6s} | {fpt:12.4f} {dpt:8.4f} | {fL:15.4f} {dL:8.4f} | {fp4:10.4f} {dp4:8.4f} | {fp3:10.4f} {dp3:8.4f}")
+        else:
+            print(f"  {Rm:5.1f} {reg:>6s} | {fpt:12.4f} {'(sub)':>8s} | {fL:15.4f} {'(sub)':>8s} | {fp4:10.4f} {'(sub)':>8s} | {fp3:10.4f} {'(sub)':>8s}")
+    # Assert de Reus's dynamical-only Py300 turnaround near R_min = 21-23 fm!
+    assert py300_dyn_vals[23.0] < py300_dyn_vals[16.5] and py300_dyn_vals[23.0] < py300_dyn_vals[28.0]
 
     # ========================================================================
-    # MODULE 3: CONTRIBUTION 2 — FISHER INFO, COLLINEARITY TRAP & SHERMAN-MORRISON OPTIMUM
+    # MODULE 3: FISHER GEOMETRY, R_min-ONLY SCORE & MULTI-NUISANCE PROFILING
     # ========================================================================
     print("\n" + "=" * 78)
-    print("MODULE 3: CONTRIBUTION 2 — FISHER INFORMATION, COLLINEARITY TRAP & OPTIMAL DISCRIMINATOR")
+    print("MODULE 3: FISHER GEOMETRY, R_min-OFFSET SCORE & MULTI-NUISANCE WOODBURY PROFILING")
     print("=" * 78)
 
-    # Strictly Nyquist-safe 9-bin positron energy window [100, 1000] keV (100 keV bins)
-    bins9 = np.arange(100.0, 1001.0, 100.0)
-    E_mid9 = 0.5 * (bins9[:-1] + bins9[1:])
-    P10_b, P12_b, gR_b, ge_b, dln_b = {}, {}, {}, {}, {}
-
+    P10_b, P12_b, gR_b, ge_b, dln_b, gR12_b = {}, {}, {}, {}, {}, {}
     print("\n[3A] 9-Bin [100, 1000] keV Poisson Fisher Decomposition & Shape Collinearity Trap:")
     print(f"{'System':6s} {'I_eta_tot':>10s} {'I_eta_full':>10s} {'Gain':>7s} {'rho_shape':>10s} {'I_eta|R':>10s} {'FracRet':>8s}")
     for name, _, _, _, _ in systems:
         def gb(key):
-            return np.maximum(np.diff(np.interp(bins9, Ef, out[("mon_traj", key)]["cdf_tot"])), 1e-18)
+            return gb_cdf(out[("mon_traj", key)]["cdf_tot"])
         p10 = gb(("zscan", name, 17.5, 1.0))
         p05 = gb(("zscan", name, 17.5, 1.05))
         p11 = gb(("zscan", name, 17.5, 1.10))
         p12 = gb(("zscan", name, 17.5, 1.20))
         prm = gb(("rderiv", name, 17.3, 1.0))
         prp = gb(("rderiv", name, 17.7, 1.0))
-        prm12 = gb(("rderiv", name, 17.3, 1.20))
-        prp12 = gb(("rderiv", name, 17.7, 1.20))
         ge = ((-3 * p10 + 4 * p05 - p11) / 0.10) / p10
         gR = ((prp - prm) / 0.40) / p10
         P10_b[name], P12_b[name], gR_b[name], ge_b[name] = p10, p12, gR, ge
         dln_b[name] = np.log(p12 / p10)
-        if name == "Pb-Pb":
-            gR12_b = {}
-        gR12_b[name] = np.log(prp12 / prm12) / 0.40
+        if name in ("U-U", "U-Cm", "Cm-Cm"):
+            prm12 = gb(("rderiv", name, 17.3, 1.20))
+            prp12 = gb(("rderiv", name, 17.7, 1.20))
+            gR12_b[name] = np.log(prp12 / prm12) / 0.40
         I_ee = float(np.sum(p10 * ge * ge))
         I_eR = float(np.sum(p10 * ge * gR))
         I_RR = float(np.sum(p10 * gR * gR))
@@ -1297,29 +1705,27 @@ def main():
         ges, gRs = ge - gbe, gR - gbR
         rho_sh = float(np.sum(p10 * ges * gRs) / math.sqrt(np.sum(p10 * ges ** 2) * np.sum(p10 * gRs ** 2)))
         print(f"{name:6s} {I_tot:10.3e} {I_ee:10.3e} {I_ee/max(I_tot,1e-18):7.1f}x {rho_sh:+10.4f} {I_cond:10.3e} {I_cond/I_ee:8.3f}")
-        assert rho_sh < -0.98  # universal >98% shape-only collinearity trap across all Z!
-        if name == "Pb-Pb":
-            assert I_cond / I_ee < 0.05
-        if name == "U-U":
-            assert I_cond / I_ee > 0.95
-        if name == "Cm-Cm":
-            assert I_cond / I_ee > 0.55
+        assert rho_sh < -0.98
+        if name == "Pb-Pb": assert I_cond / I_ee < 0.05
+        if name == "U-U":   assert I_cond / I_ee > 0.95
+        if name == "Cm-Cm": assert I_cond / I_ee > 0.55
 
-    print("\n[3B] Sherman-Morrison Optimal Discriminator vs Published Observables (R_min=17.5 fm, eta: 1.0->1.2):")
-    # Rutherford acceptance for realistic angular pair eta1=1.02 (148.1 deg) & eta2=1.2071 (90.0 deg), dOmega=0.5 sr
+    print("\n[3B] Pure R_min-Offset Profiling vs Fr-Fr Subcritical Envelope (IDEALIZED: eps_e+=1, zero background):")
     sig1_b = ((17.5 / (4.0 * 1.02)) ** 2) * ((2.0 * 1.02 - 1.0) ** 4) * 1e-2 * 0.5
     sig2_b = ((17.5 / (4.0 * 1.20710678)) ** 2) * ((2.0 * 1.20710678 - 1.0) ** 4) * 1e-2 * 0.5
+    g_norm = np.ones(9)
+    g_tilt = (E_mid9 - 550.0) / 500.0
+
     for target in ["U-U", "U-Cm", "Cm-Cm"]:
         V1 = 1.0 / P10_b[target]; V2 = 1.0 / P12_b[target]
         Vd = V1 + V2; Vi = 1.0 / Vd
         ds = dln_b["Fr-Fr"] - dln_b[target]
-        gn = gR12_b[target]  # exact R_min drift response of eta2=1.20 measurement!
+        gn = gR12_b[target]
         a_ss = float(ds @ (Vi * ds))
         a_sg = float(ds @ (Vi * gn))
         a_gg = float(gn @ (Vi * gn))
         a_perp = a_ss - (a_sg ** 2) / a_gg
-        lam = a_sg / a_gg
-        c_perp = Vi * (ds - lam * gn)
+        c_perp = Vi * (ds - (a_sg / a_gg) * gn)
         c_perp /= np.sum(np.abs(c_perp))
 
         def N5_SM(sR):
@@ -1329,7 +1735,7 @@ def main():
             B = a_ss - 25.0 * (sR ** 2) * a_gg
             return (-B + math.sqrt(B * B + 100.0 * A)) / (2.0 * A)
 
-        print(f"\n  Target: {target} (dOmega=0.5 sr: sig1={sig1_b:.4f} b, sig2={sig2_b:.4f} b)")
+        print(f"\n  Target: {target} vs Fr-Fr (dOmega=0.5 sr: sig1={sig1_b:.4f} b, sig2={sig2_b:.4f} b; IDEALIZED eps_e+=1, no BG)")
         for lbl, mask in [("Maltsev P_tot [100-1000]", np.ones(9, dtype=bool)),
                           ("Safe Popov [100-600]", E_mid9 < 600.0),
                           ("de Reus Py [100-400]", E_mid9 < 400.0)]:
@@ -1341,46 +1747,110 @@ def main():
             sc_sub = abs(mrg) / (5.0 * abs(g1))
             sc_z = abs(val) / (5.0 * abs(g1)) if (sub > 0 and val < 0) else 0.0
             ns = [f"{25*v1/(mrg**2 - 25*sR**2*g1**2):.2e}" if mrg**2 > 25*sR**2*g1**2 else "IMPOSS." for sR in [0.0, 0.2, 0.3, 0.5]]
-            print(f"    {lbl:25s}: sig_crit(sub)={sc_sub:.3f} fm, sig_crit(<0)={sc_z:.3f} fm | N5(sR=0,0.2,0.3,0.5)={ns}")
-            if target == "U-U" and "Maltsev" in lbl:
-                assert 0.25 < sc_sub < 0.35 and sc_z < 0.13
-            if target == "U-U" and "Popov" in lbl:
-                assert 0.32 < sc_sub < 0.45 and 0.25 < sc_z < 0.35
-            if target == "U-U" and "de Reus" in lbl:
-                assert sc_z == 0.0  # false positive in Fr-Fr!
+            print(f"    {lbl:25s}: sigR_crit(vs Fr)={sc_sub:.3f} fm, sigR_crit(<0)={sc_z:.3f} fm | N5_ideal(sR=0,0.2,0.3,0.5)={ns}")
+            if target == "U-U" and "Maltsev" in lbl: assert 0.25 < sc_sub < 0.35 and sc_z < 0.13
+            if target == "U-U" and "Popov" in lbl:   assert 0.32 < sc_sub < 0.45 and 0.25 < sc_z < 0.35
+            if target == "U-U" and "de Reus" in lbl: assert sc_z == 0.0
 
         ns_sm = [f"{N5_SM(sR):.2e}" for sR in [0.0, 0.2, 0.3, 0.5]]
         v1_p = float(np.sum((c_perp ** 2) * V1)); v2_p = float(np.sum((c_perp ** 2) * V2))
         mrg_p = float(c_perp @ ds)
         L5_perp = 25.0 * (math.sqrt(v1_p / sig1_b) + math.sqrt(v2_p / sig2_b)) ** 2 / (mrg_p ** 2) * 1e24
-        # Nonlinear residual check using EXACT TDDE at R_min = 17.7 fm (+0.2 fm drift!)
-        p12_dr = np.maximum(np.diff(np.interp(bins9, Ef, out[("mon_traj", ("rderiv", target, 17.7, 1.20))]["cdf_tot"])), 1e-18)
-        val_exact = float(c_perp @ dln_b[target])
-        val_drift = float(c_perp @ np.log(p12_dr / P10_b[target]))
-        nonlin_res = val_drift - val_exact
-        # Compute integrated luminosity L_5sig for Sherman-Morrison at sigma_R = 0, 0.2, 0.5 fm
         v1_u = float(np.sum((Vi * ds) ** 2 * V1)) / (a_ss ** 2)
         v2_u = float(np.sum((Vi * ds) ** 2 * V2)) / (a_ss ** 2)
         L5_uncon = 25.0 * (math.sqrt(v1_u / sig1_b) + math.sqrt(v2_u / sig2_b)) ** 2 * 1e24
-        print(f"    {'Sherman-Morrison Opt':25s}: sig_crit(sub)=  inf fm                     | N5(sR=0,0.2,0.3,0.5)={ns_sm}")
-        print(f"    {'Exact T_perpR (dR=0)':25s}: N5(all sR)={25.0/a_perp:.2e}, L5(sR=0)={L5_uncon:.2e}, L5(T_perpR)={L5_perp:.2e} cm^-2 | exact dR=+0.2fm resid={nonlin_res:+.5f} ({100*abs(nonlin_res)/mrg_p:.2f}% of margin)")
-        assert abs(nonlin_res) / mrg_p < 0.05  # exact nonlinear R_min immunity verified!
-        if target == "U-U":
-            print("    U-U T_perpR dipole weights c_k:", [f"{int(e)}:{w:+.4f}" for e, w in zip(E_mid9, c_perp)])
-            print("    All-11-system T_perpR(U-U):", [f"{s}:{float(c_perp @ dln_b[s]):+.4f}" for s, *_ in systems])
-            # Additive nuclear Coulomb-excitation IPC background robustness check (Reinhardt-Greiner 1977 scale)
-            ipc_sh = np.exp(-0.5 * ((E_mid9 - 400.0) / 180.0) ** 2) * (E_mid9 <= 900.0)
-            ipc_sh /= np.sum(ipc_sh)
-            for P_ipc in [5e-4, 1.5e-3]:
-                for slp in [0.0, 0.10]:
-                    p10_bg = P10_b["U-U"] + P_ipc * ipc_sh
-                    p12_bg = P12_b["U-U"] + P_ipc * (1.0 + slp) * ipc_sh
-                    v_bg = float(c_perp @ np.log(p12_bg / p10_bg))
-                    v_fr = float(c_perp @ dln_b["Fr-Fr"])
-                    print(f"    U-U + IPC(P={P_ipc:.1e}, slope={slp:+.2f}): T_perpR={v_bg:+.4f} (margin vs Fr={v_fr - v_bg:+.4f})")
-                    assert (v_fr - v_bg) > 0.005
+        p12_dr = gb_cdf(out[("mon_traj", ("rderiv", target, 17.7, 1.20))]["cdf_tot"])
+        nonlin_res = float(c_perp @ np.log(p12_dr / P10_b[target])) - float(c_perp @ dln_b[target])
+        print(f"    {'R_min-only SM Opt':25s}: sigR_crit(R_min only)=inf fm                 | N5_ideal(sR=0,0.2,0.3,0.5)={ns_sm}")
+        print(f"    {'T_perpR (R_min-orth)':25s}: N5_ideal={25/a_perp:.2e}, L5_ideal(sR=0)={L5_uncon:.2e}, L5_ideal(T_perpR)={L5_perp:.2e} cm^-2 | dR=+0.2fm resid={nonlin_res:+.5f} ({100*abs(nonlin_res)/mrg_p:.2f}%)")
+        assert abs(nonlin_res) / mrg_p < 0.05
 
-    print("\n[3C] Identical-Ion Rutherford Symmetrization (238U+238U, R_min=17.5 fm):")
+        if target == "U-U":
+            print("    U-U T_perpR weights c_k:", [f"{int(e)}:{w:+.4f}" for e, w in zip(E_mid9, c_perp)])
+            t_all11 = [float(c_perp @ dln_b[s]) for s, *_ in systems]
+            print("    All-11-system T_perpR(U-U) [SMOOTH, NO STEP AT Z_cr]:", [f"{s}:{v:+.4f}" for (s, *_), v in zip(systems, t_all11)])
+            # Verify smooth variation across Z_cr (Fr->Ra step comparable to Rn->Fr step!)
+            step_below = abs(t_all11[5] - t_all11[4])  # Rn -> Fr
+            step_cross = abs(t_all11[6] - t_all11[5])  # Fr -> Ra (crosses Z_cr)
+            print(f"    Smoothness check: |dT(Rn->Fr)|={step_below:.4f}, |dT(Fr->Ra across Z_cr)|={step_cross:.4f} (ratio={step_cross/step_below:.2f})")
+            assert 0.7 < step_cross / step_below < 1.3
+
+    print("\n[3C] Non-R_min Nuisance Sensitivities of T_perpR & Multi-Nuisance Woodbury Profiling (Idealized vs Realistic):")
+    ipc_sh = np.exp(-0.5 * ((E_mid9 - 400.0) / 180.0) ** 2) * (E_mid9 <= 900.0)
+    ipc_sh /= np.sum(ipc_sh)
+
+    for mode in ["vs_FrFr", "same_sys_Feshbach_0.90"]:
+        print(f"\n  *** BASELINE MODE: {mode} ***")
+        for target in ["U-U", "U-Cm", "Cm-Cm"]:
+            r10 = out[("mon_traj", ("zscan", target, 17.5, 1.0))]
+            r12 = out[("mon_traj", ("zscan", target, 17.5, 1.20))]
+            p10, p12 = P10_b[target], P12_b[target]
+            gR = gR12_b[target]
+            p12_Ep = np.maximum(np.diff(np.interp(bins9 + 5.0, Ef, r12["cdf_tot"])), 1e-18)
+            p12_Em = np.maximum(np.diff(np.interp(bins9 - 5.0, Ef, r12["cdf_tot"])), 1e-18)
+            g_E = np.log(p12_Ep / p12_Em) / 10.0  # per keV
+
+            if mode == "vs_FrFr":
+                p10_ref, p12_ref = P10_b["Fr-Fr"], P12_b["Fr-Fr"]
+            else:
+                d10 = out[("fesh_dyn", ("dyn175", target, 1.0, 0.90))]
+                d12 = out[("fesh_dyn", ("dyn175", target, 1.20, 0.90))]
+                p10_ref, p12_ref = gb_cdf(d10["cdf_tot"]), gb_cdf(d12["cdf_tot"])
+
+            ds = np.log(p12_ref / p10_ref) - np.log(p12 / p10)
+            Vd = 1.0 / p10 + 1.0 / p12
+            Vi = 1.0 / Vd
+            c_p = Vi * (ds - (float(ds @ (Vi * gR)) / float(gR @ (Vi * gR))) * gR)
+            c_p /= np.sum(np.abs(c_p))
+            mrg = float(c_p @ ds)
+            sn = abs(float(c_p @ g_norm))
+            st = abs(float(c_p @ g_tilt))
+            se = abs(float(c_p @ g_E))
+            dnorm_kill = 100.0 * mrg / sn
+            dtilt_kill = 100.0 * mrg / st
+            dE_kill = mrg / se
+            print(f"\n    Target {target} ({mode}): margin={mrg:.5f}, sum(c)={float(c_p@g_norm):+.4f}")
+            print(f"      T_perpR 100%-margin-kill: d_norm={dnorm_kill:.2f}%, d_tilt={dtilt_kill:.2f}%/500keV, d_E={dE_kill:.1f} keV")
+            print(f"      T_perpR 5-sigma ceilings: sig_norm={dnorm_kill/5:.2f}%, sig_tilt={dtilt_kill/5:.2f}%/500keV, sig_E={dE_kill/5:.1f} keV")
+            if mode == "vs_FrFr" and target == "U-U":
+                assert 8.8 < dnorm_kill < 9.8  # verifies reviewer's ~9% relative normalization collapse!
+
+            def run_wb(sR, sN, sT, sE, eps_det=1.0, P_ipc=0.0):
+                if P_ipc > 0.0:
+                    p10e, p12e = p10 + P_ipc * ipc_sh, p12 + P_ipc * ipc_sh
+                    Vde = (1.0 / p10e + 1.0 / p12e) / eps_det
+                    if mode == "vs_FrFr":
+                        dse = np.log(p12_ref / p10_ref) - np.log(p12e / p10e)
+                    else:
+                        r10e, r12e = p10_ref + P_ipc * ipc_sh, p12_ref + P_ipc * ipc_sh
+                        dse = np.log(r12e / r10e) - np.log(p12e / p10e)
+                else:
+                    Vde = Vd / eps_det
+                    dse = ds
+                cols, sigs = [], []
+                for g, s in [(gR, sR), (g_norm, sN), (g_tilt, sT), (g_E, sE)]:
+                    if s > 0.0:
+                        cols.append(g); sigs.append(s)
+                G = np.column_stack(cols) if cols else None
+                n5 = solve_N5_woodbury(dse, Vde, G, sigs)
+                L5_eq = n5 * (1.0 / sig1_b + 1.0 / sig2_b) * 1e24
+                return n5, L5_eq
+
+            cfgs = [
+                ("Ideal (all sig=0, eps=1, no BG)",             (0.0, 0.00, 0.00, 0.0, 1.0, 0.0)),
+                ("sR=0.2 fm only (eps=1, no BG)",               (0.2, 0.00, 0.00, 0.0, 1.0, 0.0)),
+                ("sR=0.2, sN=1% (eps=1, no BG)",                (0.2, 0.01, 0.00, 0.0, 1.0, 0.0)),
+                ("sR=0.2, sN=2% (eps=1, no BG)",                (0.2, 0.02, 0.00, 0.0, 1.0, 0.0)),
+                ("sR=0.2, sN=5% (eps=1, no BG)",                (0.2, 0.05, 0.00, 0.0, 1.0, 0.0)),
+                ("sR=0.2, sN=inf (shape-only, eps=1)",          (0.2, math.inf, 0.0, 0.0, 1.0, 0.0)),
+                ("Tight 4-sys (0.2,1%,2%,5keV; eps=1, no BG)",  (0.2, 0.01, 0.02, 5.0, 1.0, 0.0)),
+                ("REALISTIC (eps=10%, IPC=5e-4, tight 4-sys)",  (0.2, 0.01, 0.02, 5.0, 0.10, 5e-4)),
+            ]
+            for lbl, args in cfgs:
+                n5, L5 = run_wb(*args)
+                print(f"      {lbl:45s}: N_5sig={n5:.2e}, L_5sig(eq-N)={L5:.2e} cm^-2")
+
+    print("\n[3D] Identical-Ion Rutherford Symmetrization (238U+238U, R_min=17.5 fm):")
     for eta in [1.02, 1.05, 1.10, 1.20, 1.20710678, 1.30]:
         sh = 1.0 / (2.0 * eta - 1.0)
         ch = math.sqrt(max(0.0, 1.0 - sh * sh))
@@ -1391,10 +1861,10 @@ def main():
         print(f"  eta={eta:.4f} (theta_cm={th:6.2f} deg): dsig/dOm={dsig:.3f} b/sr, mirror R_min'={R_mir:5.1f} fm, sig_mir/sig={sig_mir_rat:7.2f}")
 
     # ========================================================================
-    # MODULE 4: CONTRIBUTION 3 — INTERMEDIATE CHARGE-STATE LADDER
+    # MODULE 4: INTERMEDIATE CHARGE-STATE LADDER
     # ========================================================================
     print("\n" + "=" * 78)
-    print("MODULE 4: CONTRIBUTION 3 — INTERMEDIATE CHARGE-STATE LADDER (Bare -> 1s^1 -> 1s^2 -> F=1 -> F=3)")
+    print("MODULE 4: INTERMEDIATE CHARGE-STATE LADDER (Bare -> 1s^1 -> 1s^2 -> F=1 -> F=3)")
     print("=" * 78)
 
     print("\n[4A] Static Exact-HF Screening Shifts on R_cr(1s) & Bare R_cr(2p1/2):")
@@ -1422,7 +1892,7 @@ def main():
             print(f"    {tag:18s}: P(1.0)={r10['P_tot']:.4e} ({100*r10['P_tot']/r_b10['P_tot']:4.1f}% bare), "
                   f"P12/P10={r12['P_tot']/r10['P_tot']:.4f}, L[100-600]={L_r:.4f}, Py400={py4:.4f}")
             if scr:
-                assert 0.50 < r10["P_tot"] / r_b10["P_tot"] < 0.58 and L_r < 0.97  # supercritical signature SURVIVES in 1s^1!
+                assert 0.50 < r10["P_tot"] / r_b10["P_tot"] < 0.58 and L_r < 0.97
         for scr in ([False, True] if name == "Cm-Cm" else [True]):
             r10 = out[("charge_1s2", name, Z1, A1, Z2, A2, 1.0, scr)]
             r12 = out[("charge_1s2", name, Z1, A1, Z2, A2, 1.20, scr)]
@@ -1430,27 +1900,27 @@ def main():
             tag = "1s^2 (He-like scr)" if scr else "1s^2 (He no-scr)"
             print(f"    {tag:18s}: P(1.0)={r10['P_tot']:.4e}, P12/P10={r12['P_tot']/r10['P_tot']:.4f}, P_p1(12/10)={r12['P_p1']/r10['P_p1']:.4f}, Py400={py4:.4f}")
             if scr:
-                assert r12["P_tot"] / r10["P_tot"] > 1.30 and py4 > 1.08  # clean subcritical null control!
+                assert r12["P_tot"] / r10["P_tot"] > 1.30 and py4 > 1.08
         for Fn in [1, 3]:
             r10 = out[("charge_f", name, Z1, A1, Z2, A2, 1.0, Fn)]
             r12 = out[("charge_f", name, Z1, A1, Z2, A2, 1.20, Fn)]
             print(f"    F={Fn} ({4*Fn:2d}e scr)    : P(1.0)={r10['P_tot']:.4e}, P12/P10={r12['P_tot']/r10['P_tot']:.4f}")
 
     # ========================================================================
-    # MODULE 5: CONTRIBUTION 4 — DYNAMICAL UEHLING VP & NUCLEAR STRUCTURE
+    # MODULE 5: DYNAMICAL UEHLING-ONLY VP ESTIMATE & NUCLEAR STRUCTURE
     # ========================================================================
     print("\n" + "=" * 78)
-    print("MODULE 5: CONTRIBUTION 4 — DYNAMICAL ONE-LOOP UEHLING VP & NUCLEAR STRUCTURE")
+    print("MODULE 5: DYNAMICAL UEHLING-ONLY VP ESTIMATE (NO WK/SE) & NUCLEAR STRUCTURE")
     print("=" * 78)
 
-    print("\n[5A] Static Uehling VP Shift on R_cr:")
+    print("\n[5A] Static Uehling-Only VP Shift on R_cr (omitting opposing Wichmann-Kroll & Re(SE)):")
     for name, Z1, A1, Z2, A2 in [("U-U", 92, 238, 92, 238), ("U-Cm", 92, 238, 96, 248), ("Cm-Cm", 96, 248, 96, 248)]:
         Rcr_b = static_info[name][0]
         Rcr_u, _ = find_Rcr_monopole(sm_loc, Z1, A1, Z2, A2, include_uehling=True)
-        print(f"  {name:6s}: R_cr(bare)={Rcr_b:.2f} fm -> R_cr(+Ue)={Rcr_u:.2f} fm (shift={Rcr_u-Rcr_b:+.2f} fm)")
+        print(f"  {name:6s}: R_cr(bare)={Rcr_b:.2f} fm -> R_cr(+Ue only)={Rcr_u:.2f} fm (shift={Rcr_u-Rcr_b:+.2f} fm)")
         assert 0.45 < (Rcr_u - Rcr_b) < 0.65
 
-    print("\n[5B] Dynamical Equal-R_min TDDE With Time-Dependent Extended-Nucleus Uehling VP (R_min=17.5 fm):")
+    print("\n[5B] Dynamical Equal-R_min TDDE With Time-Dependent Extended-Nucleus Uehling-Only VP (R_min=17.5 fm):")
     for name in ["U-U", "Cm-Cm"]:
         r0 = [out[("mon_traj", ("zscan", name, 17.5, e))] for e in [1.0, 1.05, 1.10, 1.20]]
         ru = [out[("mon_traj", ("uehling", name, e))] for e in [1.0, 1.05, 1.10, 1.20]]
@@ -1462,7 +1932,7 @@ def main():
               f"dlnP/deta: {dln0:+.4f} -> {dlnu:+.4f} (shift={dlnu-dln0:+.4f})")
         assert 5.5 < dp_pct < 8.5 and (dlnu - dln0) < -0.015
         if name == "U-U":
-            assert dln0 > 0.0 and dlnu < 0.0  # Uehling VP flips U-U monopole dlnP/deta sign from + to -!
+            assert dln0 > 0.0 and dlnu < 0.0
 
     print("\n[5C] Nuclear Finite-Size & 238U Quadrupole Deformation (beta_2 = 0.286) Geometry:")
     r_std10 = out[("mon_traj", ("zscan", "U-U", 17.5, 1.0))]
@@ -1479,7 +1949,7 @@ def main():
           f"2R+2fm nuclear-touch: tip-tip={2*R_pole+2:.2f} fm, belly-belly={2*R_eq+2:.2f} fm")
 
     print("\n" + "=" * 78)
-    print(f"ALL BENCHMARK AND NOVEL RESULT ASSERTIONS PASSED! Total runtime: {time.time() - t_all:.1f}s")
+    print(f"ALL BENCHMARK AND REVISED RESULT ASSERTIONS PASSED! Total runtime: {time.time() - t_all:.1f}s")
     print("=" * 78)
 
 

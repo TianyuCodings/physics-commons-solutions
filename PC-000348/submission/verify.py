@@ -4,21 +4,26 @@ Verification script for Physics Commons PC-000348 (PC-348):
 "What tunnelling delay does a strong-field attoclock measure?"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
-Verifies all analytical identities, numerical tables, benchmarks, and TDSE checks
+Verifies all analytical identities, numerical tables, benchmarks, and 1D/2D/3D TDSE checks
 reported in SOLUTION.md.
 """
 
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
 import time
 import numpy as np
-from scipy import integrate, optimize, special, sparse
+from scipy import integrate, linalg, optimize, special, sparse
 from scipy.fft import fft, ifft, fft2, ifft2, fftshift
 from scipy.interpolate import RegularGridInterpolator
 from scipy.linalg import eigh_tridiagonal
-from scipy.sparse.linalg import eigs, eigsh, LinearOperator
+from scipy.sparse.linalg import eigs, eigsh, splu, LinearOperator
 
 AU_TO_AS = 24.188843265857
 I_AU_WCM2 = 3.5094452e16
 EV_TO_AU = 1.0 / 27.211386245988
+Z_YUKAWA = 1.90831
 
 
 def lambda_nm_to_omega_au(lam_nm):
@@ -79,6 +84,7 @@ def run_section_1():
     x0 = Ip / F
     ell_F = (2.0 * F) ** (-1.0 / 3.0)
     ty_inf = C_y * (F ** (-2.0 / 3.0))
+    exc_map = {}
     print(f"\n1D Spatial-phase excess tau_phase(x) - t_cl(x) at F={F:.6f} au (x0={x0:.3f} au, ell_F={ell_F:.3f} au, tau_L^y={ty_inf*AU_TO_AS:.2f} as):")
     for rel in [-1.0, 0.0, 0.5, 1.0, 2.0, 5.0, 50.0]:
         xv = x0 + rel * ell_F
@@ -87,14 +93,25 @@ def run_section_1():
         tau_ph = 1.0 / (np.pi * beta * (ai ** 2 + bi ** 2))
         t_cl = np.sqrt(2.0 * F * (xv - x0)) / F if xv > x0 else 0.0
         exc = tau_ph - t_cl
+        exc_map[rel] = exc
         print(f"  x = x0 {rel:+5.1f}*ell_F ({xv:6.2f} au): tau_phase={tau_ph*AU_TO_AS:7.2f} as, excess={exc*AU_TO_AS:+7.2f} as (excess/tau_L^y={exc/ty_inf:+.4f})")
+
+    drop_1d_1lF = 100.0 * (1.0 - exc_map[1.0] / exc_map[0.0])
+    # Exact universal Airy collapse fraction at chi = -1 (independent of F and Ip):
+    ai_m1, _, bi_m1, _ = special.airy(-1.0)
+    drop_1d_univ = 100.0 * (1.0 - (1.0 / (np.pi * (ai_m1 ** 2 + bi_m1 ** 2)) - 1.0) / (1.0 / (4.0 * np.pi * (ai0 ** 2))))
+    assert abs(drop_1d_1lF - drop_1d_univ) < 1e-12
+    assert abs(drop_1d_1lF - 89.00) < 0.05
     assert abs((1.0 / (np.pi * beta * (ai0 ** 2 + bi0 ** 2))) / ty_inf - 3.0) < 1e-13
+    print(f"Universal 1D Airy collapse within +1*ell_F: (3.0000 -> 0.3300)*tau_L^y = {drop_1d_1lF:.2f}% drop [PASS]")
     print("Section 1 assertions: ALL PASSED.")
+    return drop_1d_1lF
 
 
 # ==============================================================================
-# SECTION 2: 3D Parabolic Coulomb Decomposition, Non-Separable 3D Complex Scaling,
-#            and 3D Near-Exit Spatial-Phase Decay
+# SECTION 2: Strictly Like-for-Like 3D Parabolic Coulomb vs 3D Yukawa,
+#            Non-Adiabatic 6-Channel 3D Gamow-Siegert Variational Check,
+#            Matched 1D Axial Diagnostic, and 3D Near-Exit Spatial-Phase Decay
 # ==============================================================================
 def cheb_even_ops(N, s_max):
     M = 2 * N - 1
@@ -117,13 +134,18 @@ def cheb_even_ops(N, s_max):
     return s, D1_even, D2_even
 
 
-def solve_xi_exact(E, F, N=48, s_max=7.0):
+def solve_xi_basis(E, F, N=44, s_max=7.0, n_ch=6):
+    """
+    Solve the exact 3D parabolic transverse eigenproblem (weight 1/xi):
+      (-d^2/dxi^2 - 1/(4*xi^2) + F*xi/4 - E/2) chi_{1,n} = (beta_{1,n} / xi) chi_{1,n}.
+    Works identically for both 3D Coulomb and 3D Yukawa (same asymptotic xi operator).
+    """
     s, D1_even, D2_even = cheb_even_ops(N, s_max)
     H = -D2_even - (D1_even / s[:, None]) + np.diag(-2.0 * E * (s ** 2) + F * (s ** 4))
     eigvals, eigvecs = np.linalg.eig(H)
     order = np.argsort(eigvals.real)
-    Z1 = eigvals[order[0]] / 4.0
-    R_vec = eigvecs[:, order[0]]
+    betas = eigvals[order[:n_ch]] / 4.0
+    R_vecs = eigvecs[:, order[:n_ch]]
 
     M = 2 * N - 1
     j_all = np.arange(0, N)
@@ -132,14 +154,24 @@ def solve_xi_exact(E, F, N=48, s_max=7.0):
     gl_u, gl_w = np.polynomial.legendre.leggauss(2 * N + 20)
     u01 = 0.5 * (gl_u + 1.0)
     w01 = 0.5 * gl_w
+    s_gl = u01 * s_max
     T_gl = np.cos(np.outer(np.arccos(u01), 2 * m_vals))
-    I1 = (w01 * u01) @ T_gl
-    I3 = (w01 * (u01 ** 3)) @ T_gl
-    w1 = np.linalg.solve(V.T, I1) * (s_max ** 2)
-    w3 = np.linalg.solve(V.T, I3) * (s_max ** 4)
-    f_abs2 = np.concatenate([[0.0], np.abs(R_vec) ** 2])
-    xi_tr = float(np.dot(w3, f_abs2) / np.dot(w1, f_abs2))
-    return Z1, xi_tr
+    R_full = np.vstack([np.zeros((1, n_ch), dtype=R_vecs.dtype), R_vecs])
+    R_gl = T_gl @ np.linalg.solve(V, R_full)
+    w_s = 2.0 * s_gl * w01 * s_max
+    for j in range(n_ch):
+        nrm = np.sqrt(np.sum(w_s * (R_gl[:, j] ** 2)))
+        R_gl[:, j] /= nrm
+        if R_gl[0, j].real < 0:
+            R_gl[:, j] *= -1.0
+    X_mat = (R_gl.T * (w_s * (s_gl ** 2))) @ R_gl
+    C_mat = (R_gl.T * (w_s * np.exp(-0.5 * (s_gl ** 2)))) @ R_gl
+    return betas, X_mat, C_mat
+
+
+def solve_xi_exact(E, F, N=48, s_max=7.0):
+    betas, X_mat, _ = solve_xi_basis(E, F, N=N, s_max=s_max, n_ch=1)
+    return betas[0], float(X_mat[0, 0].real)
 
 
 def cheb_rad_ops(N, r_max):
@@ -158,7 +190,7 @@ def cheb_rad_ops(N, r_max):
     return r, D2r
 
 
-def solve_3d_stark(V_func, F, M_func=None, dV=0.0, Nr=55, Lmax=12, r_max=36.0, phi=0.20, E_target=-0.5):
+def solve_3d_stark(V_func, F, M_func=None, dV=0.0, Nr=55, Lmax=14, r_max=38.0, phi=0.22, E_target=-0.5):
     r, D2r = cheb_rad_ops(Nr, r_max)
     e_m2 = np.exp(-2j * phi)
     e_p1 = np.exp(1j * phi)
@@ -182,8 +214,158 @@ def solve_3d_stark(V_func, F, M_func=None, dV=0.0, Nr=55, Lmax=12, r_max=36.0, p
     return vals[idx]
 
 
-def run_section_2():
-    banner("SECTION 2: 3D PARABOLIC COULOMB, NON-SEPARABLE 3D COMPLEX SCALING & 3D PHASE")
+def make_3d_robin_solver(is_coulomb, F, n_ch=6, N_eta=110, eta_R=45.0):
+    """
+    Exact real-space 3D axisymmetric coupled-channel parabolic Gamow-Siegert BVP solver
+    on eta in [0, eta_R] with exact outgoing radiation Robin boundary condition at eta_R.
+    Zero adiabatic approximation, zero complex scaling of spatial probe M(xi, eta).
+    """
+    s_R = np.sqrt(eta_R)
+    M = 2 * N_eta - 1
+    k_idx = np.arange(M + 1)
+    x = np.cos(np.pi * k_idx / M)
+    c = np.ones(M + 1)
+    c[0] = 2.0
+    c[M] = 2.0
+    c *= (-1.0) ** k_idx
+    dX = x[:, None] - x[None, :]
+    D = np.outer(c, 1.0 / c) / (dX + np.eye(M + 1))
+    D -= np.diag(np.sum(D, axis=1))
+    D2 = D @ D
+    idx_pos = np.arange(0, N_eta)
+    idx_neg = M - idx_pos
+    s = x[idx_pos] * s_R
+    D1_ev = (D[np.ix_(idx_pos, idx_pos)] + D[np.ix_(idx_pos, idx_neg)]) / s_R
+    D2_ev = (D2[np.ix_(idx_pos, idx_pos)] + D2[np.ix_(idx_pos, idx_neg)]) / (s_R ** 2)
+    s_int = s[1:]
+    ni = len(s_int)
+    eta_int = s_int ** 2
+
+    N_xi = 40
+    s_max_xi = 7.0
+    s_x, D1_x, D2_x = cheb_even_ops(N_xi, s_max_xi)
+    Mx = 2 * N_xi - 1
+    ja = np.arange(0, N_xi)
+    mv = np.arange(0, N_xi)
+    Vx = np.cos(np.outer(2 * mv, np.pi * ja / Mx)).T
+    gu, gw = np.polynomial.legendre.leggauss(2 * N_xi + 16)
+    u01 = 0.5 * (gu + 1.0)
+    w01 = 0.5 * gw
+    s_gl = u01 * s_max_xi
+    T_gl = np.cos(np.outer(np.arccos(u01), 2 * mv))
+    w_s = 2.0 * s_gl * w01 * s_max_xi
+    T_Vinv = T_gl @ np.linalg.inv(Vx)
+
+    V_eta = np.cos(np.outer(2 * np.arange(N_eta), np.pi * np.arange(N_eta) / M)).T
+    w_s0_eta = np.cos(np.outer(0.5 * np.pi, 2 * np.arange(N_eta)))[0] @ np.linalg.inv(V_eta)
+    w_s0_xi = np.cos(np.outer(0.5 * np.pi, 2 * mv))[0] @ np.linalg.inv(Vx)
+    gu2, gw2 = np.polynomial.legendre.leggauss(64)
+    u2 = 0.5 * (gu2 + 1.0)
+
+    def build_H(E, M_func=None, dV=0.0):
+        Hx = -D2_x - (D1_x / s_x[:, None]) + np.diag(-2.0 * E * (s_x ** 2) + F * (s_x ** 4))
+        ev, evec = np.linalg.eig(Hx)
+        ordx = np.argsort(ev.real)
+        betas = ev[ordx[:n_ch]] / 4.0
+        Rv = evec[:, ordx[:n_ch]]
+        R_full = np.vstack([np.zeros((1, n_ch), dtype=Rv.dtype), Rv])
+        R_gl = T_Vinv @ R_full
+        R_0 = w_s0_xi @ R_full
+        for j in range(n_ch):
+            nrm = np.sqrt(np.sum(w_s * (R_gl[:, j] ** 2)))
+            R_gl[:, j] /= nrm
+            R_0[j] /= nrm
+            if R_0[j].real < 0:
+                R_gl[:, j] *= -1.0
+                R_0[j] *= -1.0
+        C_mat = (R_gl.T * (w_s * np.exp(-0.5 * (s_gl ** 2)))) @ R_gl
+
+        H_tot = np.zeros((n_ch * ni, n_ch * ni), dtype=np.complex128)
+        S_bdr = np.zeros((n_ch, ni), dtype=np.complex128)
+        kR_list = []
+        exp_eta = np.exp(-0.5 * eta_int)
+        for m in range(n_ch):
+            z2_m = (1.0 if is_coulomb else 0.0) - betas[m]
+            k2R = 0.5 * E + z2_m / eta_R + 0.25 / (eta_R ** 2) + 0.25 * F * eta_R
+            kR = np.sqrt(k2R)
+            if kR.real < 0:
+                kR = -kR
+            kR_list.append(kR)
+            dkR = (-z2_m / (eta_R ** 2) - 0.5 / (eta_R ** 3) + 0.25 * F) / (2.0 * kR)
+            alpha_m = 2.0 * s_R * (1j * kR - dkR / (2.0 * kR)) - 1.0 / s_R
+            b_vec = -D1_ev[0, 1:] / (D1_ev[0, 0] - alpha_m)
+            S_bdr[m] = b_vec
+            D1_eff = D1_ev[1:, 1:] + np.outer(D1_ev[1:, 0], b_vec)
+            D2_eff = D2_ev[1:, 1:] + np.outer(D2_ev[1:, 0], b_vec)
+            sl_m = slice(m * ni, (m + 1) * ni)
+            H_tot[sl_m, sl_m] = -D2_eff - (D1_eff / s_int[:, None]) + np.diag(-2.0 * E * (s_int ** 2) - F * (s_int ** 4) + 4.0 * betas[m])
+            if is_coulomb:
+                H_tot[sl_m, sl_m] += np.diag(-4.0 * np.ones(ni))
+            else:
+                for n in range(n_ch):
+                    sl_n = slice(n * ni, (n + 1) * ni)
+                    H_tot[sl_m, sl_n] += np.diag(-4.0 * Z_YUKAWA * C_mat[m, n] * exp_eta)
+            if M_func is not None and dV != 0.0:
+                M_grid = M_func(s_gl[:, None] ** 2, eta_int[None, :])
+                fac_grid = 2.0 * (s_gl[:, None] ** 2 + eta_int[None, :]) * M_grid * w_s[:, None]
+                for n in range(n_ch):
+                    sl_n = slice(n * ni, (n + 1) * ni)
+                    diag_mn = (R_gl[:, m] * R_gl[:, n]) @ fac_grid
+                    H_tot[sl_m, sl_n] += dV * np.diag(diag_mn)
+        return H_tot, S_bdr, R_0, betas, kR_list
+
+    def solve_res(E_guess, M_func=None, dV=0.0, v_init=None):
+        if v_init is None:
+            v = np.zeros(n_ch * ni, dtype=np.complex128)
+            v[:ni] = np.exp(-0.5 * eta_int)
+            v /= np.linalg.norm(v)
+        else:
+            v = v_init.copy()
+
+        def smallest_eig(E):
+            nonlocal v
+            H_tot, S_bdr, R_0, betas, kR_list = build_H(E, M_func, dV)
+            lu = linalg.lu_factor(H_tot)
+            for _ in range(4):
+                v = linalg.lu_solve(lu, v)
+                v /= np.linalg.norm(v)
+            mu = np.vdot(v, H_tot @ v)
+            return mu, v, S_bdr, R_0, betas, kR_list
+
+        E0 = E_guess
+        E1 = E_guess + 1e-5
+        mu0, *_ = smallest_eig(E0)
+        for _ in range(12):
+            mu1, v, S_bdr, R_0, betas, kR_list = smallest_eig(E1)
+            if abs(mu1) < 1e-11:
+                break
+            dE = -mu1 * (E1 - E0) / (mu1 - mu0)
+            E0, mu0 = E1, mu1
+            E1 = E1 + dE
+        E_res = E1
+        G = v.reshape(n_ch, ni)
+        G_bdr = np.array([np.dot(S_bdr[m], G[m]) for m in range(n_ch)])
+        G_0 = np.array([w_s0_eta[0] * G_bdr[m] + np.dot(w_s0_eta[1:], G[m]) for m in range(n_ch)])
+        psi_origin = np.sum(R_0 * G_0)
+        f_bdr = s_R * G_bdr / psi_origin
+        fluxes = np.abs(f_bdr) ** 2 * np.real(kR_list)
+        flux_fracs = fluxes / np.sum(fluxes)
+
+        z2_0 = (1.0 if is_coulomb else 0.0) - betas[0]
+        k2_0 = lambda e: 0.5 * E_res + z2_0 / e + 0.25 / (e ** 2) + 0.25 * F * e
+        es = np.linspace(5.0, 30.0, 1500)
+        idx_tp = np.where([k2_0(e).real < 0 for e in es])[0][-1]
+        e2 = optimize.brentq(lambda e: k2_0(e).real, es[idx_tp], es[idx_tp + 1])
+        e_pts = e2 + (eta_R - e2) * (u2 ** 2)
+        phi_wkb = np.sum(0.5 * gw2 * 2.0 * (eta_R - e2) * u2 * np.sqrt(k2_0(e_pts)))
+        A_exit = f_bdr[0] * np.sqrt(np.sqrt(k2_0(eta_R))) * np.exp(-1j * phi_wkb)
+        return E_res, A_exit, v, flux_fracs, e2
+
+    return solve_res
+
+
+def run_section_2(drop_1d_1lF):
+    banner("SECTION 2: LIKE-FOR-LIKE 3D PARABOLIC COULOMB VS 3D YUKAWA, 3D VARIATIONAL & 3D PHASE")
     ai0, aip0, bi0, bip0 = special.airy(0.0)
     C_y = (2.0 ** (1.0 / 3.0)) * np.pi * (aip0 ** 2)
 
@@ -203,7 +385,7 @@ def run_section_2():
     print(f"Hellmann-Feynman check at F={F_test}: <xi>_tr={xitr_c:.10f}, -2*dZ1/dE={hf_val:.10f} (diff={abs(xitr_c-hf_val):.2e}) [PASS]")
 
     # 2B. Independent cross-check of 3D H 1s Stark resonances:
-    #     3D spherical-harmonic complex scaling vs 3D parabolic complex scaling (Z1(E,F) + Z2(E,F) = 1)
+    #     3D spherical-harmonic CS vs 3D parabolic CS (Coulomb) + 6-ch Robin vs SphCS (Yukawa)
     def solve_eta_cs(E, F, N=55, s_max=9.5, phi=0.22):
         s, D1, D2 = cheb_even_ops(N, s_max)
         ep = np.exp(0.5j * phi)
@@ -235,21 +417,24 @@ def run_section_2():
             f"ParCS={E_par.real:.8f} - i*{-E_par.imag:.6e} | diff={diff:.2e} [PASS]"
         )
 
-    # 2C. Full Sainadh 2019 H intensity table: 3D Coulomb vs 1D axial Yukawa vs 1D delta
-    print("\n3D Parabolic Coulomb H vs 1D Axial Yukawa H (Z_Y=1.90831, a=1) vs 1D Delta H (Sainadh 2019 intensities):")
-    print(
-        f"{'I(1e14)':>7s} {'F_max':>7s} | {'3D Coul ty':>10s} {'(par/perp)':>12s} {'AiryExit':>8s} "
-        f"{'Yuk ty':>8s} {'1D ty':>8s} {'Enh%':>6s} | {'3D Coul tz':>10s} {'Yuk tz':>9s} {'1D tz':>9s}"
-    )
+    # 2C. Strictly like-for-like 3D Parabolic Coulomb H vs 3D Parabolic Coupled-Channel Yukawa H vs 1D Delta
     V_coul = lambda r: -1.0 / r
-    V_yuk = lambda r: -1.90831 * np.exp(-r) / r
+    V_yuk = lambda r: -Z_YUKAWA * np.exp(-r) / r
+
+    print("\nStrictly Like-for-Like 3D Parabolic Coulomb H vs 3D Parabolic Yukawa H (Z_Y=1.90831, a=1) vs 1D Delta H:")
+    print(
+        f"{'I(1e14)':>7s} {'F_max':>7s} | {'3D Coul ty':>10s} {'(par/perp)':>12s} {'F_exC/F':>7s} | "
+        f"{'3D Yuk ty':>10s} {'F_exY/F':>7s} {'Diff%':>6s} {'1D ty':>7s} | {'3D C tz':>8s} {'3D Y tz':>8s} {'1D tz':>8s}"
+    )
 
     sainadh_res = {}
+    es_grid = np.linspace(0.2, 40.0, 4000)
     for I_14 in [1.00, 1.65, 1.95, 2.65, 3.00, 3.40, 3.90]:
         F_max = np.sqrt(I_14 * 1e14 / I_AU_WCM2) / np.sqrt(1.0 + 0.84 ** 2)
-        Ec = solve_3d_stark(V_coul, F_max, Nr=52, Lmax=12, r_max=36.0, phi=0.20, E_target=-0.5 - 2.25 * F_max ** 2)
-        Ey = solve_3d_stark(V_yuk, F_max, Nr=52, Lmax=12, r_max=36.0, phi=0.20, E_target=-0.5 - 1.0 * F_max ** 2)
+        Ec = solve_3d_stark(V_coul, F_max, Nr=52, Lmax=14, r_max=38.0, phi=0.22, E_target=-0.5 - 2.25 * F_max ** 2)
+        Ey = solve_3d_stark(V_yuk, F_max, Nr=55, Lmax=16, r_max=38.0, phi=0.22, E_target=-0.5 - 1.0 * F_max ** 2)
 
+        # --- 3D Parabolic Coulomb (exact 1-channel) ---
         Z1, xi_tr = solve_xi_exact(Ec.real, F_max, N=44, s_max=7.0)
         Z1 = Z1.real
         Z2 = 1.0 - Z1
@@ -276,66 +461,167 @@ def run_section_2():
         tz_perp, _ = integrate.quad(lambda e: 0.5 * (xi_tr / e) * uc(e) * vc(e), eta1, eta2, limit=200)
         ty_c = ty_par + ty_perp
         tz_c = tz_par + tz_perp
-        F_exit = 4.0 * (0.25 * F_max - Z2 / (eta2 ** 2) - 0.5 / (eta2 ** 3))
-        ty_airy = C_y * (F_exit ** (-2.0 / 3.0)) * (1.0 + xi_tr / eta2)
+        F_exit_c = 4.0 * (0.25 * F_max - Z2 / (eta2 ** 2) - 0.5 / (eta2 ** 3))
 
-        # 1D axial Yukawa barrier
-        k2_y = lambda z, E=Ey.real, F=F_max: 2.0 * (E + 1.90831 * np.exp(-z) / z + F * z)
-        z1_y = optimize.brentq(k2_y, 0.5, 4.0)
-        z2_y = optimize.brentq(k2_y, 4.0, 30.0)
-        zR = z2_y + max(35.0, 20.0 / (F_max ** (1.0 / 3.0)))
-        kRy = np.sqrt(k2_y(zR))
-        dkRy = 2.0 * (F_max - 1.90831 * np.exp(-zR) * (1.0 / zR + 1.0 / (zR ** 2))) / (2.0 * kRy)
+        # --- 3D Parabolic Coupled-Channel Adiabatic Yukawa (EXACT SAME 3D parabolic definition!) ---
+        betas_y, X_mat_y, C_mat_y = solve_xi_basis(Ey.real, F_max, N=44, s_max=7.0, n_ch=6)
+        betas_y = betas_y.real
+        X_mat_y = X_mat_y.real
+        C_mat_y = C_mat_y.real
+
+        def k2_y_ad(e, E=Ey.real, F=F_max, bs=betas_y, Cm=C_mat_y):
+            U = np.diag(-0.5 * E - 0.25 / (e ** 2) - 0.25 * F * e + bs / e) - (Z_YUKAWA * np.exp(-0.5 * e) / e) * Cm
+            return -np.linalg.eigvalsh(U)[0]
+
+        def xi_y_ad(e, E=Ey.real, F=F_max, bs=betas_y, Cm=C_mat_y, Xm=X_mat_y):
+            U = np.diag(-0.5 * E - 0.25 / (e ** 2) - 0.25 * F * e + bs / e) - (Z_YUKAWA * np.exp(-0.5 * e) / e) * Cm
+            _, vecs = np.linalg.eigh(U)
+            c0 = vecs[:, 0]
+            return float(c0 @ Xm @ c0)
+
+        vals_y = np.array([k2_y_ad(e) for e in es_grid])
+        neg_y = np.where(vals_y < 0)[0]
+        eta1_y = optimize.brentq(k2_y_ad, es_grid[neg_y[0] - 1], es_grid[neg_y[0]])
+        eta2_y = optimize.brentq(k2_y_ad, es_grid[neg_y[-1]], es_grid[neg_y[-1] + 1])
+        eta_Ry = eta2_y + max(35.0, 20.0 / (F_max ** (1.0 / 3.0)))
+        kRy = np.sqrt(k2_y_ad(eta_Ry))
+        b0_y = betas_y[0]
+        zc_y = Z_YUKAWA * C_mat_y[0, 0]
+        dkRy = (b0_y / (eta_Ry ** 2) - zc_y * np.exp(-0.5 * eta_Ry) * (0.5 / eta_Ry + 1.0 / (eta_Ry ** 2)) - 0.5 / (eta_Ry ** 3) + 0.25 * F_max) / (2.0 * kRy)
         yRy = [1.0 / np.sqrt(kRy), (1.0 / np.sqrt(kRy)) * (1j * kRy - dkRy / (2.0 * kRy))]
         sol_y = integrate.solve_ivp(
-            lambda z, y: [y[1], -k2_y(z) * y[0]], [zR, z1_y], yRy, method="DOP853", rtol=1e-11, atol=1e-13, dense_output=True
+            lambda e, y: [y[1], -k2_y_ad(e) * y[0]], [eta_Ry, eta1_y], yRy, method="DOP853", rtol=1e-11, atol=1e-13, dense_output=True
         )
-        phi0_y = np.angle(sol_y.sol(z1_y)[0]) + 0.5 * np.pi
-        uy = lambda z: (np.exp(-1j * phi0_y) * sol_y.sol(z)[0]).real
-        vy = lambda z: -(np.exp(-1j * phi0_y) * sol_y.sol(z)[0]).imag
-        ty_y, _ = integrate.quad(lambda z: 2.0 * (uy(z) ** 2), z1_y, z2_y, limit=200)
-        tz_y, _ = integrate.quad(lambda z: 2.0 * uy(z) * vy(z), z1_y, z2_y, limit=200)
+        phi0_y = np.angle(sol_y.sol(eta1_y)[0]) + 0.5 * np.pi
+        uy = lambda e: (np.exp(-1j * phi0_y) * sol_y.sol(e)[0]).real
+        vy = lambda e: -(np.exp(-1j * phi0_y) * sol_y.sol(e)[0]).imag
+        ty_y, _ = integrate.quad(lambda e: 0.5 * (1.0 + xi_y_ad(e) / e) * (uy(e) ** 2), eta1_y, eta2_y, limit=200)
+        tz_y, _ = integrate.quad(lambda e: 0.5 * (1.0 + xi_y_ad(e) / e) * uy(e) * vy(e), eta1_y, eta2_y, limit=200)
+        F_exit_y = 4.0 * (0.25 * F_max + b0_y / (eta2_y ** 2) - zc_y * np.exp(-0.5 * eta2_y) * (0.5 / eta2_y + 1.0 / (eta2_y ** 2)) - 0.5 / (eta2_y ** 3))
 
-        # 1D delta H
+        # --- 1D delta H ---
         beta_1d = (F_max ** 2 / 2.0) ** (1.0 / 3.0)
         chi0 = 0.5 / beta_1d
         ai, aip, bi, bip = special.airy(chi0)
         ty_1d = (np.pi / beta_1d) * (aip0 ** 2 - aip ** 2 + chi0 * ai ** 2)
         tz_1d = (np.pi / beta_1d) * (chi0 * ai * bi - aip * bip + aip0 * bip0)
 
-        enh = 100.0 * (ty_c - ty_y) / ty_y
+        diff_pct = 100.0 * (ty_c - ty_y) / ty_y
         assert ty_c > ty_y > 0.0 and tz_c > 0.0 and tz_y > 0.0
-        sainadh_res[I_14] = (F_max, Ec.real, ty_c, tz_c, ty_y, tz_y, eta1, eta2, Z2, xi_tr)
+        if I_14 >= 1.65:
+            assert tz_y > tz_c  # True 3D Yukawa barrier is thicker/taller -> larger tau_z than 3D Coulomb!
+        sainadh_res[I_14] = (F_max, Ec, Ey, ty_c, tz_c, ty_y, tz_y, eta1, eta2, eta1_y, eta2_y, Z2, xi_tr)
         print(
-            f"{I_14:7.2f} {F_max:7.5f} | {ty_c*AU_TO_AS:8.2f}as ({ty_par*AU_TO_AS:4.1f}/{ty_perp*AU_TO_AS:3.1f}) "
-            f"{ty_airy*AU_TO_AS:6.2f}as {ty_y*AU_TO_AS:6.2f}as {ty_1d*AU_TO_AS:6.2f}as {enh:+5.1f}% | "
-            f"{tz_c*AU_TO_AS:8.2f}as {tz_y*AU_TO_AS:7.2f}as {tz_1d*AU_TO_AS:7.2f}as"
+            f"{I_14:7.2f} {F_max:7.5f} | {ty_c*AU_TO_AS:8.2f}as ({ty_par*AU_TO_AS:4.1f}/{ty_perp*AU_TO_AS:3.1f}) {F_exit_c/F_max:7.4f} | "
+            f"{ty_y*AU_TO_AS:8.2f}as {F_exit_y/F_max:7.4f} {diff_pct:+5.1f}% {ty_1d*AU_TO_AS:5.2f}as | "
+            f"{tz_c*AU_TO_AS:6.2f}as {tz_y*AU_TO_AS:6.2f}as {tz_1d*AU_TO_AS:6.2f}as"
         )
 
-    # 2D. Independent full 3D non-separable spherical-harmonic complex-scaled Gamow-Siegert tau_z(M_G)
-    print("\nIndependent Full 3D Non-Separable Complex-Scaled Gamow-Siegert Larmor Time tau_z^{3D}(M_G):")
-    for F, rc_g, w_g in [(0.057084, 5.5, 1.5), (0.070803, 4.8, 1.3), (0.080728, 4.3, 1.1)]:
-        M_G = lambda r, rc=rc_g, w=w_g: np.exp(-(((r - rc) / w) ** 2))
-        dV = 1e-5
-        vals_both = []
-        for name, Vf, Eg in [("3D Coulomb H", V_coul, -0.5 - 2.25 * F ** 2), ("3D Yukawa  H", V_yuk, -0.5 - 1.0 * F ** 2)]:
-            E0 = solve_3d_stark(Vf, F, None, 0.0, Nr=52, Lmax=12, r_max=36.0, phi=0.20, E_target=Eg)
-            Ep = solve_3d_stark(Vf, F, M_G, +dV, Nr=52, Lmax=12, r_max=36.0, phi=0.20, E_target=E0)
-            Em = solve_3d_stark(Vf, F, M_G, -dV, Nr=52, Lmax=12, r_max=36.0, phi=0.20, E_target=E0)
-            P_b = (Ep.real - Em.real) / (2.0 * dV)
-            G0 = -2.0 * E0.imag
-            dG = (-2.0 * Ep.imag + 2.0 * Em.imag) / (2.0 * dV)
-            tz_3d = -0.5 * (dG / G0)
-            vals_both.append(tz_3d * AU_TO_AS)
-            print(f"  F={F:.6f} (rc={rc_g}, w={w_g}) | {name}: Gamma={G0:.4e}, P_bound={P_b:.2e}, tau_z^3D(M_G)={tz_3d*AU_TO_AS:6.2f} as")
-        assert vals_both[0] > 40.0 and vals_both[1] > 40.0
+    # 2C-bis. Diagnostic: Matched 1D axial barrier V(0,0,z) - F*z (reproducing reviewer check!)
+    print("\nDiagnostic: Matched 1D Axial Barrier V(0,0,z) - F*z (omitting 3D transverse zero-point confinement):")
+    dV_c = lambda z: 1.0 / (z ** 2)
+    dV_y = lambda z: Z_YUKAWA * np.exp(-z) * (1.0 / z + 1.0 / (z ** 2))
+    zs_1d = np.linspace(0.1, 30.0, 3000)
+
+    def solve_1d_ax(Vf, dVf, E_r, F):
+        k2 = lambda z: 2.0 * (E_r - Vf(z) + F * z)
+        vals = np.array([k2(z) for z in zs_1d])
+        neg = np.where(vals < 0)[0]
+        if len(neg) == 0:
+            return None
+        z1 = optimize.brentq(k2, zs_1d[neg[0] - 1], zs_1d[neg[0]])
+        z2 = optimize.brentq(k2, zs_1d[neg[-1]], zs_1d[neg[-1] + 1])
+        zR = z2 + max(35.0, 20.0 / (F ** (1.0 / 3.0)))
+        kR = np.sqrt(k2(zR))
+        dkR = 2.0 * (F - dVf(zR)) / (2.0 * kR)
+        yR = [1.0 / np.sqrt(kR), (1.0 / np.sqrt(kR)) * (1j * kR - dkR / (2.0 * kR))]
+        sol = integrate.solve_ivp(lambda z, y: [y[1], -k2(z) * y[0]], [zR, z1], yR, method="DOP853", rtol=1e-11, atol=1e-13, dense_output=True)
+        phi0 = np.angle(sol.sol(z1)[0]) + 0.5 * np.pi
+        u = lambda z: (np.exp(-1j * phi0) * sol.sol(z)[0]).real
+        v = lambda z: -(np.exp(-1j * phi0) * sol.sol(z)[0]).imag
+        ty, _ = integrate.quad(lambda z: 2.0 * (u(z) ** 2), z1, z2, limit=200)
+        tz, _ = integrate.quad(lambda z: 2.0 * u(z) * v(z), z1, z2, limit=200)
+        return z1, z2, ty * AU_TO_AS, tz * AU_TO_AS
+
+    for I_14 in [1.00, 1.65, 1.95, 2.65]:
+        F_max, Ec, Ey, *_ = sainadh_res[I_14]
+        rc = solve_1d_ax(V_coul, dV_c, Ec.real, F_max)
+        ry = solve_1d_ax(V_yuk, dV_y, Ey.real, F_max)
+        if rc is not None:
+            pct = 100.0 * (rc[2] - ry[2]) / ry[2]
+            print(
+                f"  I={I_14:.2f}e14 (F={F_max:.5f}): 1D-ax Coul=[{rc[0]:.2f},{rc[1]:.2f}] ty={rc[2]:5.2f}as tz={rc[3]:6.2f}as | "
+                f"1D-ax Yuk=[{ry[0]:.2f},{ry[1]:.2f}] ty={ry[2]:5.2f}as tz={ry[3]:6.2f}as | diff={pct:+5.1f}%"
+            )
+            if I_14 == 1.95:
+                assert -21.0 < pct < -18.5
+        else:
+            print(f"  I={I_14:.2f}e14 (F={F_max:.5f}): 1D-ax Coul OVER THE BARRIER (2*sqrt(F)={2*np.sqrt(F_max):.4f} > |E_c|={-Ec.real:.4f})")
+
+    # 2D. Independent Full Non-Adiabatic 6-Channel 3D Real-Space Robin Gamow-Siegert Variational Cross-Check
+    #     at Sainadh benchmark I=1.95e14 (F=0.057084 au) + converged 3D Spherical-Harmonic CS check!
+    print("\nIndependent Non-Adiabatic 3D Real-Space Robin Gamow-Siegert Variational Check (I=1.95e14, F=0.057084 au):")
+    F_ref = sainadh_res[1.95][0]
+    Ec_ref, Ey_ref = sainadh_res[1.95][1], sainadh_res[1.95][2]
+    ty_c_ref, ty_y_ref = sainadh_res[1.95][3] * AU_TO_AS, sainadh_res[1.95][5] * AU_TO_AS
+
+    sol_c_rob = make_3d_robin_solver(True, F_ref, n_ch=1, N_eta=110, eta_R=45.0)
+    sol_y_rob = make_3d_robin_solver(False, F_ref, n_ch=6, N_eta=110, eta_R=45.0)
+    Ec_r, Ac_r, vc_r, _, e2c_r = sol_c_rob(Ec_ref)
+    Ey_r, Ay_r, vy_r, fracs_y, e2y_r = sol_y_rob(Ey_ref)
+    assert abs(Ec_r - Ec_ref) < 1e-6 and abs(Ey_r - Ey_ref) < 1e-5
+    assert fracs_y[0] > 0.9998
+    print(f"  3D Coulomb Robin vs SphCS: E={Ec_r.real:.9f}-i*{-Ec_r.imag:.6e} (diff={abs(Ec_r-Ec_ref):.2e}, eta2={e2c_r:.3f})")
+    print(f"  3D Yukawa  Robin vs SphCS: E={Ey_r.real:.9f}-i*{-Ey_r.imag:.6e} (diff={abs(Ey_r-Ey_ref):.2e}, eta2={e2y_r:.3f}, m=0 flux={100*fracs_y[0]:.4f}%)")
+
+    def eval_rob_var(label, solver, E0, v0, M_func, dV=1e-5):
+        Ep, Ap, *_ = solver(E0, M_func, +dV, v_init=v0)
+        Em, Am, *_ = solver(E0, M_func, -dV, v_init=v0)
+        P_b = (Ep.real - Em.real) / (2.0 * dV)
+        G0 = -2.0 * E0.imag
+        tz_gam = -0.5 * ((-2.0 * Ep.imag + 2.0 * Em.imag) / (2.0 * dV)) / G0 * AU_TO_AS
+        dlnA = (np.log(Ap) - np.log(Am)) / (2.0 * dV)
+        ty_a, tz_a = -dlnA.imag * AU_TO_AS, -dlnA.real * AU_TO_AS
+        print(f"  {label:32s}: P_b={P_b:+.2e} | tz(Gamma)={tz_gam:6.2f} as | A_exit: ty={ty_a:6.2f} as, tz={tz_a:6.2f} as")
+        return ty_a, tz_a, tz_gam
+
+    sbox = lambda eta, a, b, w=0.15: 0.25 * (1.0 + np.tanh((eta - a) / w)) * (1.0 + np.tanh((b - eta) / w))
+    ty_c_var, _, _ = eval_rob_var("Own 3D outer bar Coul [6,15.62]", sol_c_rob, Ec_r, vc_r, lambda xi, eta: sbox(eta, 6.0, e2c_r))
+    ty_y_var, _, _ = eval_rob_var("Own 3D outer bar Yuk  [6,19.42]", sol_y_rob, Ey_r, vy_r, lambda xi, eta: sbox(eta, 6.0, e2y_r))
+    assert abs(ty_c_var - ty_c_ref) / ty_c_ref < 0.025
+    assert abs(ty_y_var - ty_y_ref) / ty_y_ref < 0.01
+
+    # Identical fixed 3D radial Gaussian probes M_G(r) = exp(-((r - r_c)/1.5)^2):
+    print("  Identical fixed 3D radial Gaussian probes M_G(r) = exp(-((r - r_c)/1.5)^2):")
+    tz_y_rc55_rob = None
+    for rc_g in [5.5, 7.5, 9.5]:
+        M_G_par = lambda xi, eta, rc=rc_g: np.exp(-(((0.5 * (xi + eta) - rc) / 1.5) ** 2))
+        eval_rob_var(f"  r_c={rc_g:.1f} | 3D Coulomb H", sol_c_rob, Ec_r, vc_r, M_G_par)
+        _, _, tzg_y = eval_rob_var(f"  r_c={rc_g:.1f} | 3D Yukawa  H", sol_y_rob, Ey_r, vy_r, M_G_par)
+        if rc_g == 5.5:
+            tz_y_rc55_rob = tzg_y
+
+    # Cross-check r_c=5.5, w=1.5 against converged 3D spherical-harmonic CS (Nr=70, Lmax=22, phi=0.25):
+    M_G_r = lambda r: np.exp(-(((r - 5.5) / 1.5) ** 2))
+    dV = 1e-5
+    E0_y22 = solve_3d_stark(V_yuk, F_ref, None, 0.0, Nr=70, Lmax=22, r_max=42.0, phi=0.25, E_target=Ey_ref)
+    Ep_y22 = solve_3d_stark(V_yuk, F_ref, M_G_r, +dV, Nr=70, Lmax=22, r_max=42.0, phi=0.25, E_target=E0_y22)
+    Em_y22 = solve_3d_stark(V_yuk, F_ref, M_G_r, -dV, Nr=70, Lmax=22, r_max=42.0, phi=0.25, E_target=E0_y22)
+    tz_y_sph22 = -0.5 * ((-2.0 * Ep_y22.imag + 2.0 * Em_y22.imag) / (2.0 * dV)) / (-2.0 * E0_y22.imag) * AU_TO_AS
+    E0_c16 = solve_3d_stark(V_coul, F_ref, None, 0.0, Nr=60, Lmax=16, r_max=40.0, phi=0.20, E_target=Ec_ref)
+    Ep_c16 = solve_3d_stark(V_coul, F_ref, M_G_r, +dV, Nr=60, Lmax=16, r_max=40.0, phi=0.20, E_target=E0_c16)
+    Em_c16 = solve_3d_stark(V_coul, F_ref, M_G_r, -dV, Nr=60, Lmax=16, r_max=40.0, phi=0.20, E_target=E0_c16)
+    tz_c_sph16 = -0.5 * ((-2.0 * Ep_c16.imag + 2.0 * Em_c16.imag) / (2.0 * dV)) / (-2.0 * E0_c16.imag) * AU_TO_AS
+    assert abs(tz_y_sph22 - tz_y_rc55_rob) / tz_y_rc55_rob < 0.002
+    print(f"  Converged 3D SphCS cross-check (r_c=5.5, w=1.5): Coul tz={tz_c_sph16:.2f} as, Yuk tz={tz_y_sph22:.2f} as (vs Robin {tz_y_rc55_rob:.2f} as, diff={abs(tz_y_sph22-tz_y_rc55_rob):.2f} as) [PASS]")
 
     # 2E. 3D Parabolic Coulomb near-exit spatial-phase excess tau_phase^(3D)(eta) - t_cl(eta)
-    print("\n3D Parabolic Coulomb Near-Exit Spatial-Phase Excess tau_phase^(3D)(eta) - t_cl(eta):")
+    print(f"\n3D Parabolic Coulomb Near-Exit Spatial-Phase Excess vs Universal 1D Airy ({drop_1d_1lF:.2f}% at +1*ell_F):")
     hE = 2e-5
     eta_inf = 140.0
     for I_14 in [1.65, 1.95, 2.65, 3.90]:
-        F, Er, ty_c, _, _, _, eta1, eta2, Z2, xi_tr = sainadh_res[I_14]
+        F, Ec, _, ty_c, _, _, _, eta1, eta2, _, _, Z2, xi_tr = sainadh_res[I_14]
+        Er = Ec.real
 
         def k2(eta, E, z2):
             return 0.5 * E + z2 / eta + 0.25 / (eta ** 2) + 0.25 * F * eta
@@ -374,12 +660,14 @@ def run_section_2():
         ex1 = excess(e2_0 + 2.0 * l_F)
         ex3 = excess(e2_0 + 6.0 * l_F)
         ex_inf = excess(eta_inf)
+        drop_3d = 100.0 * (1.0 - ex1 / ex0)
         assert abs(ex_inf * AU_TO_AS) < 5e-3
         assert 2.7 < ex0 / ty_c < 3.2
+        assert abs(drop_3d - drop_1d_1lF) < 1.0  # Both ~89% (within 1% of universal Airy 89.0%!)
         print(
             f"  I={I_14:.2f}e14 (F={F:.5f}, l_F={l_F:.2f} au): tau_Ly_3D={ty_c*AU_TO_AS:5.2f} as | "
             f"tau_phase(eta2)={ex0*AU_TO_AS:6.2f} as (ratio={ex0/ty_c:.3f}) | "
-            f"+1*lF={ex1*AU_TO_AS:5.2f} as | +3*lF={ex3*AU_TO_AS:4.2f} as | inf={ex_inf*AU_TO_AS:+.4f} as"
+            f"+1*lF={ex1*AU_TO_AS:5.2f} as (drop={drop_3d:.2f}%) | +3*lF={ex3*AU_TO_AS:4.2f} as | inf={ex_inf*AU_TO_AS:+.4f} as"
         )
     print("Section 2 assertions: ALL PASSED.")
 
@@ -429,7 +717,6 @@ def run_section_3():
         assert abs(n0.real - 0.5 * Inf_num.real) < 1e-11
         assert abs(d0.imag - 0.5 * Inf_den.imag) < 1e-11
         tau_u0 = tau_tilde * np.real(n0 / d0)
-        # Leading + exact double-pole half-residue asymptotic:
         tau_u0_asymp = tau_tilde * (0.25 * np.sqrt(np.pi) * (kappa ** 2.5) * np.exp(-2.0 * kappa / 3.0)) * (
             1.0 - 0.5 * np.sqrt(np.pi / kappa)
         )
@@ -625,7 +912,6 @@ def run_section_4():
     for atom, Ip_val in [("H ", 0.50000), ("He", 0.90357), ("Ar", 15.7596 * EV_TO_AU), ("Xe", 12.1298 * EV_TO_AU)]:
         dt_qs = np.pi / ((2.0 * Ip_val) ** 1.5) * AU_TO_AS
         print(f"  {atom} (Ip={Ip_val:.5f} au): |Delta t_i^C|_qs = {dt_qs:6.2f} as")
-    # Verify numerically against pulsed ARM at low frequency (lambda=4000 nm, gamma=0.19) for H!
     om_qs = lambda_nm_to_omega_au(4000.0)
     A_qs, E_qs, Fm_qs, Am_qs, Th_qs = make_pulse_A(0.06 * np.sqrt(2.0), om_qs, 1.0, "gauss", 4.0)
     p_qs = find_sfa_p_peak(0.5, A_qs, E_qs, om_qs, 1.0, Am_qs)
@@ -637,7 +923,7 @@ def run_section_4():
 
     # 4C. Sainadh et al. (2019 Nature) Atomic H Benchmark (Coulomb vs Yukawa + spatial growth curve)
     U_coul = lambda r: -1.0 / r
-    U_yuk = lambda r: -1.90831 * np.exp(-r) / r
+    U_yuk = lambda r: -Z_YUKAWA * np.exp(-r) / r
     ncyc_s = 6.0 / (Tcyc_s * AU_TO_AS / 1000.0)
     print("\nSainadh et al. (2019) Atomic H (770 nm, 6 fs FWHM, eps=0.84): 3D Coulomb vs 3D Yukawa (Z_Y=1.90831, a=1):")
     for I_14 in [1.65, 1.95, 2.65, 3.00, 3.40, 3.90]:
@@ -765,7 +1051,6 @@ def run_section_5():
         M_x = np.exp(-0.5 * (((x - x_c) / sig) ** 2))
         P_b = float(np.sum(np.abs(psi0) ** 2 * M_x) * dx)
 
-        # Unitary forward propagation (ZERO absorber -> exact discrete-Strang TSV!)
         psi_0 = psi0.copy()
         psi_hist = np.empty((nt + 1, Nx), dtype=np.complex128)
         psi_hist[0] = psi_0
@@ -793,7 +1078,7 @@ def run_section_5():
         print(f"\n  {name} (F0={F0}, 770 nm, 2 cyc, barrier=[{x1_ad:.2f},{x2_ad:.2f}], P_bound={P_b:.2e}):")
         for ki in sel_idx:
             pv = k[ki]
-            rat = am_k[ki] / ap_k[ki]  # H_m = H_0 - 0.5*OmL*M -> a_m = a_0*(1 + i*(OmL/2)*T_L)
+            rat = am_k[ki] / ap_k[ki]
             ty_p = np.angle(rat) / OmL
             tz_p = np.log(abs(rat)) / OmL
 
@@ -894,7 +1179,6 @@ def run_section_6():
     exp_T = np.exp(-0.5j * K2 * dt)
     exp_T_b = np.conj(exp_T)
     mask_ion = 1.0 - np.exp(-((R / 12.0) ** 6))
-    # Identical fixed spatial barrier probe M_fixed for apples-to-apples Yukawa vs Coulomb comparison
     M_fixed = np.exp(-(((X + 5.5) / 1.5) ** 2) - ((Y / 4.0) ** 2))
 
     def run_2d_case(name, V_2d, psi0, E0):
@@ -961,7 +1245,6 @@ def run_section_6():
                 eVb = np.exp(+0.5j * (V_2d + Ex_t[n - 1] * X + Ey_t[n - 1] * Y) * dt)
                 phi_b = ifft2(fft2(phi_b * eVb) * exp_T_b) * eVb
 
-        # Direct 2-component Pauli-TDSE check on M_loc
         wL = 2e-4
         a_pm = []
         phi_f = mask_ion * np.exp(1j * (px_pk * X + py_pk * Y)) / (2.0 * np.pi)
@@ -1006,18 +1289,217 @@ def run_section_6():
     th_c, Tl_c, Tf_c = run_2d_case("2D Long-Range Coulomb", Vc, psi0c, E0c)
     assert abs(th_y) < 0.5 and th_c > 15.0
     assert Tl_y.real * AU_TO_AS > 40.0 and Tl_c.real * AU_TO_AS > 40.0
-    assert Tf_c.real > Tf_y.real > 0.0  # Fixed-region Coulomb enhancement in 2D too!
-    print("\nSection 6 assertions: ALL PASSED.")
+    # Explicitly document probe-dependent ordering in 2D pulsed TDSE:
+    assert Tf_c.real > Tf_y.real > 0.0 and Tl_y.real > Tl_c.real > 0.0
+    print(
+        f"\n  2D Pulsed Probe-Dependence Summary: M_loc (barrier-adapted) Coul/Yuk = {Tl_c.real/Tl_y.real:.3f} "
+        f"vs M_fixed (x=-5.5, w=1.5) Coul/Yuk = {Tf_c.real/Tf_y.real:.3f} (both >40 as; sign depends on probe)."
+    )
+    print("Section 6 assertions: ALL PASSED.")
+
+
+# ==============================================================================
+# SECTION 7: Exact Unitary 3D Pulsed Axisymmetric (Linearly Polarized) TDSE
+#            (Exact Unsoftened 3D -1/r Coulomb H & 3D Yukawa H; TSV == 3D Pauli)
+# ==============================================================================
+def run_section_7():
+    banner("SECTION 7: EXACT UNITARY 3D PULSED AXISYMMETRIC TDSE (3D TSV == 3D PAULI-TDSE)")
+    t0 = time.time()
+    Nr = 360
+    R_max = 120.0
+    Lmax = 26
+    nL = Lmax + 1
+
+    # Smoothly stretched radial grid with variational Galerkin symmetric tridiagonal kinetic operator:
+    ds = 1.0 / (Nr + 1)
+    c1 = 0.025 / ds
+    c2 = R_max - c1
+    s = (np.arange(Nr) + 1.0) * ds
+    r = c1 * s + c2 * (s ** 2)
+    rp = c1 + 2.0 * c2 * s
+    s_half = (np.arange(Nr + 1) + 0.5) * ds
+    rp_half = c1 + 2.0 * c2 * s_half
+    inv_sqrt_rp = 1.0 / np.sqrt(rp)
+    w_half = 0.5 / (rp_half * (ds ** 2))
+    T_diag = (w_half[:-1] + w_half[1:]) * (inv_sqrt_rp ** 2)
+    T_off = -w_half[1:-1] * inv_sqrt_rp[:-1] * inv_sqrt_rp[1:]
+
+    # Exact orthogonal Gauss-Legendre DVR for m=0 spherical harmonics Y_{l0}:
+    xq, wq = np.polynomial.legendre.leggauss(nL)
+    T_f = np.empty((nL, nL), dtype=np.float64)
+    for l in range(nL):
+        T_f[l, :] = np.sqrt(wq * (2 * l + 1) / 2.0) * special.eval_legendre(l, xq)
+    assert np.max(np.abs(T_f @ T_f.T - np.eye(nL))) < 1e-13
+    T_ang = np.ascontiguousarray(T_f, dtype=np.complex128)
+    T_angT = np.ascontiguousarray(T_f.T, dtype=np.complex128)
+
+    Vc_r = -1.0 / r
+    Vy_r = -Z_YUKAWA * np.exp(-r) / r
+    ec, vc = eigh_tridiagonal(T_diag + Vc_r, T_off, select="i", select_range=(0, 0))
+    ey, vy = eigh_tridiagonal(T_diag + Vy_r, T_off, select="i", select_range=(0, 0))
+    u0c = vc[:, 0]
+    u0c = (u0c if u0c[0] > 0 else -u0c) / np.sqrt(np.sum(u0c ** 2) * ds)
+    u0y = vy[:, 0]
+    u0y = (u0y if u0y[0] > 0 else -u0y) / np.sqrt(np.sum(u0y ** 2) * ds)
+    assert abs(ec[0] + 0.5) < 5e-4 and abs(ey[0] + 0.5) < 5e-4
+    print(f"3D Spherical-Harmonic Grid (Nr={Nr}, R_max={R_max}, Lmax={Lmax}): Exact 3D Coul E0={ec[0]:.8f} | Exact 3D Yuk E0={ey[0]:.8f}")
+
+    # Linearly polarized 1.5-cycle 770 nm cos^4 pulse at Sainadh benchmark peak field F0=0.057084 au (I=1.95e14):
+    omega = lambda_nm_to_omega_au(770.0)
+    T_cyc = 2.0 * np.pi / omega
+    T_p = 1.5 * T_cyc
+    t_mid = 0.5 * T_p
+    dt = 0.10
+    nt = int(round(T_p / dt))
+    dt = T_p / nt
+    times = (np.arange(nt) + 0.5) * dt
+    tau = times - t_mid
+    f_env = np.cos(np.pi * tau / T_p) ** 4
+    df_env = -4.0 * (np.pi / T_p) * (np.cos(np.pi * tau / T_p) ** 3) * np.sin(np.pi * tau / T_p)
+    F0 = 0.057084
+    A0 = F0 / omega
+    F_t = A0 * (df_env * np.sin(omega * tau) + omega * f_env * np.cos(omega * tau))
+    t_vert = np.arange(nt + 1) * dt - t_mid
+    g_peak = np.exp(-((t_vert / (0.20 * T_cyc)) ** 6))
+
+    R_2d = r[None, :]
+    X_2d = xq[:, None]
+    Z_2d = R_2d * X_2d
+    Rho_2d = R_2d * np.sqrt(np.maximum(0.0, 1.0 - X_2d ** 2))
+    Eta_2d = R_2d + Z_2d
+    mask_ion = 1.0 - np.exp(-((R_2d / 12.0) ** 6))
+    vol_sqrt = np.sqrt(2.0 * np.pi * wq[:, None] * rp[None, :]) * r[None, :]
+
+    M_fixed_in = np.exp(-(((Z_2d - 5.5) / 1.5) ** 2) - ((Rho_2d / 4.0) ** 2))
+    M_fixed_mid = np.exp(-(((Z_2d - 6.5) / 1.5) ** 2) - ((Rho_2d / 4.0) ** 2))
+    M_fixed_out = np.exp(-(((Z_2d - 8.5) / 1.5) ** 2) - ((Rho_2d / 4.0) ** 2))
+
+    def build_block_splu(V_r):
+        H_diag = np.empty((nL, Nr), dtype=np.float64)
+        blocks_f = []
+        blocks_b = []
+        for l in range(nL):
+            hd = T_diag + 0.5 * l * (l + 1) / (r ** 2) + V_r
+            H_diag[l] = hd
+            blocks_f.append(sparse.diags([0.5j * dt * T_off, 1.0 + 0.5j * dt * hd, 0.5j * dt * T_off], [-1, 0, 1], format="csc"))
+            blocks_b.append(sparse.diags([-0.5j * dt * T_off, 1.0 - 0.5j * dt * hd, -0.5j * dt * T_off], [-1, 0, 1], format="csc"))
+        return H_diag, splu(sparse.block_diag(blocks_f, format="csc")), splu(sparse.block_diag(blocks_b, format="csc"))
+
+    def run_3d_case(name, V_r, u0, eta_out):
+        t1 = time.time()
+        H_diag, lu_f, lu_b = build_block_splu(V_r)
+        M_own = 0.25 * (1.0 + np.tanh((Eta_2d - 5.0) / 0.4)) * (1.0 + np.tanh((eta_out - Eta_2d) / 0.4))
+        u0_q = T_angT @ np.vstack([u0[None, :], np.zeros((nL - 1, Nr), dtype=np.complex128)])
+        Pb_mid = float(np.sum(np.abs(u0_q) ** 2 * M_fixed_mid) * ds)
+        Pb_own = float(np.sum(np.abs(u0_q) ** 2 * M_own) * ds)
+
+        def step_at(u_l, lu, sgn):
+            c = -0.5j * sgn * dt
+            rhs = (1.0 + c * H_diag) * u_l
+            rhs[:, :-1] += (c * T_off)[None, :] * u_l[:, 1:]
+            rhs[:, 1:] += (c * T_off)[None, :] * u_l[:, :-1]
+            return lu.solve(rhs.ravel()).reshape(nL, Nr)
+
+        u_q = u0_q.copy()
+        u_q_hist = np.empty((nt + 1, nL, Nr), dtype=np.complex128)
+        u_q_hist[0] = u_q
+        for n in range(nt):
+            eV = np.exp(+0.5j * F_t[n] * Z_2d * dt)
+            u_q = (T_angT @ step_at(T_ang @ (u_q * eV), lu_f, +1.0)) * eV
+            u_q_hist[n + 1] = u_q
+
+        norm_end = float(np.sum(np.abs(u_q) ** 2) * ds)
+        edge_p = float(np.sum(np.abs(u_q[:, r > R_max - 15.0]) ** 2) * ds)
+        u_l_end = T_ang @ u_q
+        yld = float(np.sum(np.abs(u_q * mask_ion) ** 2) * ds)
+        top_l = float(np.sum(np.abs(u_l_end[-1, r > 12.0]) ** 2) * ds)
+
+        p_grid = np.linspace(0.20, 1.40, 121)
+        amps = np.array(
+            [np.sum(np.conj(vol_sqrt * mask_ion * np.exp(1j * pv * Z_2d) / ((2.0 * np.pi) ** 1.5)) * u_q) * ds for pv in p_grid]
+        )
+        p_pk = p_grid[np.argmax(np.abs(amps) ** 2)]
+
+        phi_b = (vol_sqrt * mask_ion * np.exp(1j * p_pk * Z_2d) / ((2.0 * np.pi) ** 1.5)).astype(np.complex128)
+        denom = np.sum(np.conj(phi_b) * u_q_hist[nt]) * ds
+        T_mid = Tg_in = Tg_mid = Tg_out = Tg_own = 0.0j
+        max_sr = 0.0
+        for n in range(nt, -1, -1):
+            wt = 0.5 if (n == 0 or n == nt) else 1.0
+            w = np.conj(phi_b) * u_q_hist[n] * ds / denom
+            max_sr = max(max_sr, abs(np.sum(w) - 1.0))
+            t_mid_n = np.sum(w * M_fixed_mid)
+            T_mid += wt * t_mid_n * dt
+            Tg_in += wt * g_peak[n] * np.sum(w * M_fixed_in) * dt
+            Tg_mid += wt * g_peak[n] * t_mid_n * dt
+            Tg_out += wt * g_peak[n] * np.sum(w * M_fixed_out) * dt
+            Tg_own += wt * g_peak[n] * np.sum(w * M_own) * dt
+            if n > 0:
+                eVb = np.exp(-0.5j * F_t[n - 1] * Z_2d * dt)
+                phi_b = (T_angT @ step_at(T_ang @ (phi_b * eVb), lu_b, -1.0)) * eVb
+
+        OmL = 2e-4
+        phi_f = (vol_sqrt * mask_ion * np.exp(1j * p_pk * Z_2d) / ((2.0 * np.pi) ** 1.5)).astype(np.complex128)
+
+        def pauli_check(M_sp, g_arr=None):
+            a_pm = []
+            for sgn in (-1.0, +1.0):
+                uq_s = u0_q.copy()
+                for n in range(nt):
+                    g0 = 1.0 if g_arr is None else g_arr[n]
+                    g1 = 1.0 if g_arr is None else g_arr[n + 1]
+                    eV0 = np.exp(+0.5j * F_t[n] * Z_2d * dt - 0.5j * (0.5 * sgn * OmL * g0 * M_sp) * dt)
+                    eV1 = np.exp(+0.5j * F_t[n] * Z_2d * dt - 0.5j * (0.5 * sgn * OmL * g1 * M_sp) * dt)
+                    uq_s = (T_angT @ step_at(T_ang @ (uq_s * eV0), lu_f, +1.0)) * eV1
+                a_pm.append(np.sum(np.conj(phi_f) * uq_s) * ds)
+            rat = a_pm[0] / a_pm[1]
+            return np.angle(rat) / OmL, np.log(abs(rat)) / OmL
+
+        ty_p_mid, tz_p_mid = pauli_check(M_fixed_mid, None)
+        ty_p_own, tz_p_own = pauli_check(M_own, g_peak)
+        err_mid = (abs(T_mid.real - ty_p_mid) * AU_TO_AS, abs(-T_mid.imag - tz_p_mid) * AU_TO_AS)
+        err_own = (abs(Tg_own.real - ty_p_own) * AU_TO_AS, abs(-Tg_own.imag - tz_p_own) * AU_TO_AS)
+
+        assert abs(norm_end - 1.0) < 1e-11
+        assert edge_p / yld < 1e-3 and top_l / yld < 1e-5
+        assert max_sr < 1e-11
+        assert max(err_mid) < 1e-4 and max(err_own) < 1e-4
+
+        print(
+            f"\n  === {name} ({time.time()-t1:.1f}s) | Norm={norm_end:.12f}, yld={yld:.3e}, "
+            f"edge/yld={edge_p/yld:.2e}, topL/yld={top_l/yld:.2e}, SR_err={max_sr:.2e}, p_pk={p_pk:.2f} ==="
+        )
+        print(
+            f"    [Ungated] M_mid (z=6.5, P_b={Pb_mid:.1e}): TSV=({T_mid.real*AU_TO_AS:7.3f}, {-T_mid.imag*AU_TO_AS:7.3f}) as | "
+            f"Pauli=({ty_p_mid*AU_TO_AS:7.3f}, {tz_p_mid*AU_TO_AS:7.3f}) as | diff=({err_mid[0]:.1e}, {err_mid[1]:.1e}) as"
+        )
+        print(
+            f"    [Gated  ] M_own (eta<={eta_out:.1f}, P_b={Pb_own:.1e}): TSV=({Tg_own.real*AU_TO_AS:7.3f}, {-Tg_own.imag*AU_TO_AS:7.3f}) as | "
+            f"Pauli=({ty_p_own*AU_TO_AS:7.3f}, {tz_p_own*AU_TO_AS:7.3f}) as | diff=({err_own[0]:.1e}, {err_own[1]:.1e}) as"
+        )
+        print(
+            f"    [Gated  ] M_in (z=5.5)=({Tg_in.real*AU_TO_AS:6.2f}, {-Tg_in.imag*AU_TO_AS:6.2f}) | "
+            f"M_mid (z=6.5)=({Tg_mid.real*AU_TO_AS:6.2f}, {-Tg_mid.imag*AU_TO_AS:6.2f}) | "
+            f"M_out (z=8.5)=({Tg_out.real*AU_TO_AS:6.2f}, {-Tg_out.imag*AU_TO_AS:6.2f}) as"
+        )
+        return T_mid, Tg_in, Tg_mid, Tg_own
+
+    Tm_c, Tin_c, Tgm_c, To_c = run_3d_case("3D Exact Coulomb H (-1/r)", Vc_r, u0c, 15.62)
+    Tm_y, Tin_y, Tgm_y, To_y = run_3d_case("3D Exact Yukawa  H (Z_Y=1.90831, a=1)", Vy_r, u0y, 19.42)
+    assert Tm_c.real * AU_TO_AS > 40.0 and Tm_y.real * AU_TO_AS > 40.0
+    assert Tin_c.real > Tin_y.real > 0.0 and Tgm_y.real > Tgm_c.real > 0.0
+    print(f"\nSection 7 assertions: ALL PASSED ({time.time()-t0:.2f} s).")
 
 
 def main():
     t_start = time.time()
-    run_section_1()
-    run_section_2()
+    drop_1d = run_section_1()
+    run_section_2(drop_1d)
     run_section_3()
     run_section_4()
     run_section_5()
     run_section_6()
+    run_section_7()
     elapsed = time.time() - t_start
     banner(f"ALL VERIFICATION CHECKS PASSED SUCCESSFULLY (Total wall time: {elapsed:.2f} s)")
 

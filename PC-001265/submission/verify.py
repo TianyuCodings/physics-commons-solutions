@@ -1400,7 +1400,7 @@ def load_datasets():
         pint_recs.append({
             "src": "PINT", "uid": row["uid"], "ref": row["ref"], "age": age,
             "slat": pf(row["slat"]), "slon": pf(row["slon"]), "inc": pf(row["inc"]),
-            "b": b, "db": db, "nint": nint, "M": M, "M_cr": M,
+            "b": b, "b_cr": b, "db": db, "nint": nint, "M": M, "M_cr": M,
             "mkind": row["mkind"], "mat": MAT_NAMES[row["mat"]],
             "tplus": row["tplus"] == "1", "qpi": qpi,
             "qpi_nostat": (qpi - qstat) if qpi is not None else None,
@@ -1414,7 +1414,8 @@ def load_datasets():
         qstat = 1 if (nint >= 5 and dbp is not None and dbp <= 25.0) else 0
         pint_recs.append({
             "src": "Chi2025", "uid": uid, "ref": "Chi2025", "age": 104.6,
-            "slat": 19.116, "slon": 110.364, "inc": inc, "b": b, "db": db, "nint": nint,
+            "slat": 19.116, "slon": 110.364, "inc": inc,
+            "b": b, "b_cr": b * (m_cr / m_raw), "db": db, "nint": nint,
             "M": m_raw, "M_cr": m_cr, "mkind": "V", "mat": "baked_sediment",
             "tplus": True, "qpi": 6 + qstat, "qpi_nostat": 6,
             "qstat": qstat, "prio": True, "qacn": 0, "cr_done": True, "epoch": "CNS",
@@ -1425,7 +1426,8 @@ def load_datasets():
         qstat = 1 if (nint >= 5 and dbp is not None and dbp <= 25.0) else 0
         pint_recs.append({
             "src": "Bristol2026", "uid": uid, "ref": "Bristol2026", "age": age,
-            "slat": slat, "slon": slon, "inc": inc, "b": b, "db": db, "nint": nint,
+            "slat": slat, "slon": slon, "inc": inc,
+            "b": b, "b_cr": b, "db": db, "nint": nint,
             "M": m_raw, "M_cr": m_raw, "mkind": "V", "mat": "volcanic_wr",
             "tplus": True, "qpi": 7 + qstat, "qpi_nostat": 7,
             "qstat": qstat, "prio": True, "qacn": 0, "cr_done": False, "epoch": get_epoch(age),
@@ -1436,10 +1438,11 @@ def load_datasets():
     bm_recs = []
     for row in csv.DictReader(io.StringIO(raw_b.decode("utf-8"))):
         age = float(row["age"])
+        b = pf(row["b"])
         bm_recs.append({
             "src": "BM", "ref": row["ref"], "age": age,
             "slat": pf(row["slat"]), "slon": pf(row["slon"]), "inc": pf(row["inc"]),
-            "b": pf(row["b"]), "s": pf(row["s"]), "nint": int(row["nint"]),
+            "b": b, "b_cr": b, "s": pf(row["s"]), "nint": int(row["nint"]),
             "rse": pf(row["rse"]), "M": float(row["M"]), "M_cr": float(row["M"]),
             "mat": MAT_NAMES[row["mat"]], "tplus": row["tplus"] == "1",
             "epoch": get_epoch(age),
@@ -1449,16 +1452,16 @@ def load_datasets():
         rse = (100.0 * db / (math.sqrt(nint) * b)) if (db is not None and nint > 0) else None
         bm_recs.append({
             "src": "Chi2025", "ref": "Chi2025", "age": 104.6, "slat": 19.116, "slon": 110.364,
-            "inc": inc, "b": b, "s": db, "nint": nint, "rse": rse, "M": m_raw, "M_cr": m_cr,
-            "mat": "baked_sediment", "tplus": True, "epoch": "CNS",
+            "inc": inc, "b": b, "b_cr": b * (m_cr / m_raw), "s": db, "nint": nint, "rse": rse,
+            "M": m_raw, "M_cr": m_cr, "mat": "baked_sediment", "tplus": True, "epoch": "CNS",
         })
 
     for uid, age, slat, slon, inc, nint, b, db, m_raw in BRISTOL2026_SITES:
         rse = (100.0 * db / (math.sqrt(nint) * b)) if (db is not None and nint > 0) else None
         bm_recs.append({
             "src": "Bristol2026", "ref": "Bristol2026", "age": age, "slat": slat, "slon": slon,
-            "inc": inc, "b": b, "s": db, "nint": nint, "rse": rse, "M": m_raw, "M_cr": m_raw,
-            "mat": "volcanic_wr", "tplus": True, "epoch": get_epoch(age),
+            "inc": inc, "b": b, "b_cr": b, "s": db, "nint": nint, "rse": rse,
+            "M": m_raw, "M_cr": m_raw, "mat": "volcanic_wr", "tplus": True, "epoch": get_epoch(age),
         })
 
     assign_clusters(bm_recs)
@@ -1591,13 +1594,17 @@ def cluster_bootstrap_summary(sub, val_fn, a0, a1, step=5.0, n_boot=10000, seed=
     ca = np.array([np.mean(cl_ages_map[k]) for k in cl_keys])
     all_v = np.array([val_fn(r) for r in sub])
 
-    def tbin_calc(means, ages):
-        bins = defaultdict(list)
-        for m, a in zip(means, ages):
-            bins[int((a - a0) // step)].append(m)
-        return float(np.mean([np.mean(v) for v in bins.values()])), len(bins)
+    bin_raw = np.floor((ca - a0) / step).astype(int)
+    _, bin_inv = np.unique(bin_raw, return_inverse=True)
+    n_u = int(bin_inv.max()) + 1
+    one_hot = np.eye(n_u, dtype=float)[bin_inv]
+    w_cm = cm[:, None] * one_hot
 
-    tbm_obs, n_bins = tbin_calc(cm, ca)
+    obs_cnt = one_hot.sum(axis=0)
+    obs_sum = w_cm.sum(axis=0)
+    tbm_obs = float(np.mean(obs_sum[obs_cnt > 0] / obs_cnt[obs_cnt > 0]))
+    n_bins = int(np.sum(obs_cnt > 0))
+
     rng = np.random.default_rng(seed)
     nc = len(cl_keys)
     idx = rng.integers(0, nc, size=(n_boot, nc))
@@ -1605,9 +1612,14 @@ def cluster_bootstrap_summary(sub, val_fn, a0, a1, step=5.0, n_boot=10000, seed=
     b_med = np.median(cm[idx], axis=1)
     b_geom = np.exp(np.mean(clm[idx], axis=1))
     b_tbm = np.empty(n_boot)
-    for k in range(n_boot):
-        ii = idx[k]
-        b_tbm[k], _ = tbin_calc(cm[ii], ca[ii])
+    for s0 in range(0, n_boot, 2000):
+        sl = slice(s0, min(s0 + 2000, n_boot))
+        ii = idx[sl]
+        cnts = one_hot[ii].sum(axis=1)
+        sums = w_cm[ii].sum(axis=1)
+        present = cnts > 0
+        bmeans = np.where(present, sums / np.where(present, cnts, 1.0), 0.0)
+        b_tbm[sl] = bmeans.sum(axis=1) / present.sum(axis=1)
 
     return {
         "N": len(all_v), "C": nc, "n_bins": n_bins,
@@ -1685,9 +1697,9 @@ def simulate_tk03_vdm_vadm(n_draws=20000, g10=-18.0, alpha=7.5, beta=3.8, seed=4
     return M0, out
 
 
-def gad_regression(sub, n_boot=5000, seed=42):
-    pts = [(r["b"], 1.0 / math.sqrt(1.0 + 3.0 * math.cos(math.radians(r["inc"])) ** 2), r["cluster"])
-           for r in sub if r["b"] is not None and r["inc"] is not None]
+def gad_regression(sub, b_key="b", n_boot=5000, seed=42):
+    pts = [(r[b_key], 1.0 / math.sqrt(1.0 + 3.0 * math.cos(math.radians(r["inc"])) ** 2), r["cluster"])
+           for r in sub if r[b_key] is not None and r["inc"] is not None]
     if len(pts) < 5:
         return None
     B = np.array([p[0] for p in pts])
@@ -1715,10 +1727,20 @@ def gad_regression(sub, n_boot=5000, seed=42):
             den += float(np.mean(A[gi] * A[gi]))
         g_boots[b_i] = num / den
     ci_lo, ci_hi = np.percentile(g_boots, [2.5, 97.5])
+    # Cluster-averaged OLS (each cluster collapsed to mean a(I), mean B)
+    Ac = np.array([float(np.mean(A[cl_groups[k]])) for k in cl_keys])
+    Bc = np.array([float(np.mean(B[cl_groups[k]])) for k in cl_keys])
+    if len(Ac) >= 3 and float(np.std(Ac)) > 1e-9:
+        R_cl, p_Rcl = stats.pearsonr(Ac, Bc)
+        ic_cl, se_ic_cl, p_ic_cl, sl_cl = ols_with_intercept_se(Ac, Bc)
+    else:
+        R_cl = p_Rcl = ic_cl = se_ic_cl = p_ic_cl = sl_cl = float("nan")
     return {
-        "n": len(pts), "nc": len(cl_keys), "a_sd": float(np.std(A)),
+        "n": len(pts), "nc": len(cl_keys), "a_min": float(np.min(A)), "a_max": float(np.max(A)), "a_sd": float(np.std(A)),
         "R": float(R_raw), "p": float(p_raw),
         "ols_ic": float(ic), "ols_ic_se": float(se_ic), "ols_ic_p": float(p_ic), "ols_sl": float(sl),
+        "cl_R": float(R_cl), "cl_p": float(p_Rcl),
+        "cl_ic": float(ic_cl), "cl_ic_se": float(se_ic_cl), "cl_ic_p": float(p_ic_cl), "cl_sl": float(sl_cl),
         "g_raw": g_raw, "M_raw": g_raw * M_PER_UT_POLE,
         "g_cl": g_cl, "M_cl": g_cl * M_PER_UT_POLE,
         "M_ci": (float(ci_lo * M_PER_UT_POLE), float(ci_hi * M_PER_UT_POLE)),
@@ -1770,7 +1792,6 @@ def main():
         q33, q67 = np.quantile(Bp, [1.0 / 3.0, 2.0 / 3.0])
         rse_lo = float(np.median(RSE[Bp <= q33]))
         rse_hi = float(np.median(RSE[Bp >= q67]))
-        # Exact chi2_(N-1) theoretical prediction of E[M | RSE <= 5%]
         nu = np.maximum(Np - 1.0, 1.0)
         w5 = stats.chi2.cdf(Np * nu * (0.05 ** 2) / (eps * eps + (s0 / Bp) ** 2), df=nu)
         m_pred = float(np.sum(w5 * Mp) / np.sum(w5))
@@ -1778,7 +1799,6 @@ def main():
         q_match = float(np.mean(RSE <= 5.0))
         m_vs = float(np.mean(Mp[z_vs <= np.quantile(z_vs, q_match)]))
         m_uvs = float(np.mean(Mp[u_vs <= np.quantile(u_vs, q_match)]))
-        # N>=5 subset
         m5 = Np >= 5
         m_n5_base = float(np.mean(Mp[m5])) if np.any(m5) else float("nan")
         m_n5_r5 = float(np.mean(Mp[m5 & (RSE <= 5.0)])) if np.any(m5 & (RSE <= 5.0)) else float("nan")
@@ -1796,28 +1816,24 @@ def main():
         print(f"    rho(B,RSE)={rho_rse:+.3f}(p={p_rse:.2e}) rho(B,zVS)={rho_z:+.3f}(p={p_z:.2e}) rho(B,uVS)={rho_u:+.3f}(p={p_u:.2e}) | tercile RSE={rse_lo:.2f}% vs {rse_hi:.2f}%")
         print(f"    M(N>=3)={np.mean(Mp):.1f} -> RSE<=5%={m_obs:.1f} (chi2 pred={m_pred:.1f}) vs zVS={m_vs:.1f} / uVS={m_uvs:.1f} | N>=5: {m_n5_base:.1f} -> RSE<=5%={m_n5_r5:.1f} (pred={m_n5_pred:.1f})")
 
-    # Explicit Troodos N>=5 kept vs rejected by RSE<=5% and QSTAT!
     t635_all = [r for r in pint if r["ref"] == "635"]
     t635_q4 = [r["M"] for r in t635_all if r["qpi"] == 4]
     t635_q5 = [r["M"] for r in t635_all if r["qpi"] == 5]
     t635_n5 = [r for r in t635_all if r["nint"] >= 5]
     t_keep = [r for r in t635_n5 if (r["db"] / (math.sqrt(r["nint"]) * r["b"])) <= 0.05]
     t_rej  = [r for r in t635_n5 if (r["db"] / (math.sqrt(r["nint"]) * r["b"])) > 0.05]
-    u_stat, p_mw_s = stats.mannwhitneyu([r["db"] for r in t_keep], [r["db"] for r in t_rej], alternative="two-sided")
+    _, p_mw_s = stats.mannwhitneyu([r["db"] for r in t_keep], [r["db"] for r in t_rej], alternative="two-sided")
     print(f"  Troodos QSTAT split (all 39): QPI=4 (n={len(t635_q4)}) M={np.mean(t635_q4):.1f} vs QPI=5 (n={len(t635_q5)}) M={np.mean(t635_q5):.1f} (+{100*(np.mean(t635_q5)/np.mean(t635_q4)-1):.1f}%)")
     print(f"  Troodos N>=5 RSE<=5% split: kept (n={len(t_keep)}) M={np.mean([r['M'] for r in t_keep]):.1f} mean_S={np.mean([r['db'] for r in t_keep]):.2f} uT [min={min(r['db'] for r in t_keep):.1f}, max={max(r['db'] for r in t_keep):.1f}] vs rejected (n={len(t_rej)}) M={np.mean([r['M'] for r in t_rej]):.1f} mean_S={np.mean([r['db'] for r in t_rej]):.2f} uT [min={min(r['db'] for r in t_rej):.1f}, max={max(r['db'] for r in t_rej):.1f}] (MW U p={p_mw_s:.3f})")
 
-    # Exact random-Bbar non-central t + Monte Carlo check (strengthening fixed-b chi2 theorem):
     rng_mc = np.random.default_rng(2026)
     n_mc_site = 100000
     s0_t, eps_t = noise_results["Troodos_SBG_REF635"]["s0"], noise_results["Troodos_SBG_REF635"]["eps"]
-    # (i) Pure proportional noise (sigma_0=0, eps=15%, N=5, tau=5%): within-site E[Bbar|RSE<=tau,B=30] > 30!
     X_prop = rng_mc.normal(30.0, 0.15 * 30.0, size=(n_mc_site, 5))
     bb_p = np.mean(X_prop, axis=1); sb_p = np.std(X_prop, axis=1, ddof=1)
     acc_p = (bb_p > 0) & (sb_p / (math.sqrt(5.0) * bb_p) <= 0.05)
     w_nct_prop = float(stats.nct.sf(20.0, df=4, nc=math.sqrt(5.0) / 0.15))
     prop_shift_pct = 100.0 * (float(np.mean(bb_p[acc_p])) / 30.0 - 1.0)
-    # (ii) Troodos N>=3 population MC comparing fixed-b RSE vs empirical random-Bbar RSE:
     t635_n3 = [r for r in t635_all if r["nint"] >= 3 and r["b"] and r["db"] is not None]
     b_t3 = np.array([r["b"] for r in t635_n3]); m_t3 = np.array([r["M"] for r in t635_n3]); n_t3 = np.array([r["nint"] for r in t635_n3], int)
     idx_mc = rng_mc.integers(0, len(b_t3), size=50000)
@@ -1838,14 +1854,82 @@ def main():
     print(f"  Troodos population MC (50k draws): base={mc_m_base:.2f} | fixed-b RSE<=5%: {mc_m_fix:.2f} | random-Bbar RSE<=5%: E[M_true|acc]={mc_m_emp_true:.2f}, E[M_obs|acc]={mc_m_emp_obs:.2f} ({mc_m_emp_obs-mc_m_fix:+.2f} ZAm^2 extra)")
 
     # ------------------------------------------------------------
-    # SECTION B: MATERIAL CONFOUNDING & REML MIXED-EFFECTS DECOMPOSITION
+    # SECTION B1: SINGLE-CRYSTAL COVERAGE & WITHIN-EPOCH AUDIT (POINT 1)
     # ------------------------------------------------------------
-    print("\n=== SECTION B: QPI MATERIAL SHIFT & REML LINEAR MIXED-EFFECTS ON log(M) ===")
-    for qthr in [3, 4, 5]:
-        sc_cns = [r for r in pint if r["epoch"] == "CNS" and r["qpi"] is not None and r["qpi"] >= qthr]
-        sc_cen = [r for r in pint if r["age"] < 66.0 and r["qpi"] is not None and r["qpi"] >= qthr]
-        wr_cns = [r["M_cr"] for r in sc_cns if r["mat"] == "volcanic_wr"]
-        print(f"  PINT QPI>={qthr}: CNS N={len(sc_cns):3d} mean={np.mean([r['M_cr'] for r in sc_cns]):5.1f} SC%={100*np.mean([r['mat']=='single_crystal' for r in sc_cns]):4.1f}% WR={np.mean(wr_cns):4.1f} | Ceno SC%={100*np.mean([r['mat']=='single_crystal' for r in sc_cen]):4.1f}%")
+    print("\n=== SECTION B1: SINGLE-CRYSTAL COVERAGE & WITHIN-EPOCH SC/WR AUDIT ===")
+    def cstats(sub):
+        if not sub:
+            return None
+        cls = defaultdict(list)
+        for r in sub:
+            cls[r["cluster"]].append(r["M_cr"])
+        cm = np.array([np.mean(v) for v in cls.values()])
+        cg = math.exp(float(np.mean([np.mean(np.log(v)) for v in cls.values()])))
+        refs = sorted(set(r["ref"] for r in sub))
+        return {"N": len(sub), "C": len(cls), "site": float(np.mean([r["M_cr"] for r in sub])),
+                "clus": float(np.mean(cm)), "geom": cg, "refs": refs}
+
+    sc_audit = {}
+    for tag, ds, flist in [
+        ("PINT", pint, [
+            ("Unfiltered",    lambda r: True),
+            ("QPI>=3",        lambda r: r["qpi"] is not None and r["qpi"] >= 3),
+            ("QPI>=4",        lambda r: r["qpi"] is not None and r["qpi"] >= 4),
+            ("QPI_noSTAT>=4", lambda r: r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4),
+            ("Prio",          lambda r: r["prio"]),
+            ("QPI>=5",        lambda r: r["qpi"] is not None and r["qpi"] >= 5),
+        ]),
+        ("BM", bm, [
+            ("Unfiltered",     lambda r: True),
+            ("T+ all",         lambda r: r["tplus"]),
+            ("T+ N>=3",        lambda r: r["tplus"] and r["nint"] >= 3),
+            ("T+ N>=5",        lambda r: r["tplus"] and r["nint"] >= 5),
+            ("T+ N>=5 RSE<=10",lambda r: r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0),
+            ("T+ N>=5 RSE<=5", lambda r: r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 5.0),
+        ]),
+    ]:
+        for flab, ffn in flist:
+            sc_c5 = cstats([r for r in ds if ffn(r) and r["epoch"] == "Ceno_5_66" and r["mat"] == "single_crystal"])
+            wr_c5 = cstats([r for r in ds if ffn(r) and r["epoch"] == "Ceno_5_66" and r["mat"] == "volcanic_wr"])
+            sc_cns = cstats([r for r in ds if ffn(r) and r["epoch"] == "CNS" and r["mat"] == "single_crystal"])
+            wr_cns = cstats([r for r in ds if ffn(r) and r["epoch"] == "CNS" and r["mat"] == "volcanic_wr"])
+            sc_other = sum(1 for r in ds if ffn(r) and r["epoch"] in ("Ceno_0_5", "PostCNS", "PreCNS") and r["mat"] == "single_crystal")
+            sc_audit[(tag, flab)] = {"sc_c5": sc_c5, "wr_c5": wr_c5, "sc_cns": sc_cns, "wr_cns": wr_cns, "sc_other": sc_other}
+            if sc_c5:
+                c5_str = f"SC={sc_c5['clus']:5.1f}({sc_c5['N']:2d}/{sc_c5['C']}c,refs={sc_c5['refs']}) vs WR={wr_c5['clus']:4.1f}({wr_c5['N']:3d}/{wr_c5['C']:2d}c) -> {sc_c5['clus']/wr_c5['clus']:.2f}x"
+                sc2sc = f"{sc_cns['clus']/sc_c5['clus']:.2f}x(site {sc_cns['site']/sc_c5['site']:.2f}x)"
+            else:
+                c5_str = f"SC=NONE(0/0c) vs WR={wr_c5['clus']:4.1f}({wr_c5['N']:3d}/{wr_c5['C']:2d}c)"
+                sc2sc = "undef"
+            cns_str = f"SC={sc_cns['clus']:5.1f}({sc_cns['N']:2d}/{sc_cns['C']}c) vs WR={wr_cns['clus']:4.1f}({wr_cns['N']:3d}/{wr_cns['C']:2d}c) -> {sc_cns['clus']/wr_cns['clus']:.2f}x"
+            print(f"  [{tag:4s} {flab:15s}] C5-66: {c5_str:58s} | CNS: {cns_str} | CNS/C5 SC-SC={sc2sc} | other_ep_SC={sc_other}")
+
+    # ------------------------------------------------------------
+    # SECTION B2: QPI>=3 -> 4 -> 5 & QPI_noSTAT>=3 -> 4 -> 5 DECOMPOSITION (POINT 1)
+    # ------------------------------------------------------------
+    print("\n=== SECTION B2: QPI & QPI_noSTAT THRESHOLD PROGRESSION (WITH & WITHOUT SC) ===")
+    qpi_prog = {}
+    for mkey, mname in [("qpi", "QPI"), ("qpi_nostat", "QPI_noSTAT")]:
+        for qthr in [3, 4, 5]:
+            cns_all = [r for r in pint if r["epoch"] == "CNS" and r[mkey] is not None and r[mkey] >= qthr]
+            cen_all = [r for r in pint if r["age"] < 66.0 and r[mkey] is not None and r[mkey] >= qthr]
+            cns_nosc = [r for r in cns_all if r["mat"] != "single_crystal"]
+            s_all = cstats(cns_all); s_nosc = cstats(cns_nosc)
+            by_mat = {m: cstats([r for r in cns_all if r["mat"] == m]) for m in ["volcanic_wr", "volcanic_glass", "baked_sediment", "intrusive", "single_crystal"]}
+            sc_pct_cns = 100.0 * sum(1 for r in cns_all if r["mat"] == "single_crystal") / len(cns_all)
+            sc_pct_cen = 100.0 * sum(1 for r in cen_all if r["mat"] == "single_crystal") / len(cen_all)
+            qpi_prog[(mname, qthr)] = {"all": s_all, "nosc": s_nosc, "by_mat": by_mat, "sc_pct_cns": sc_pct_cns, "sc_pct_cen": sc_pct_cen}
+            def mfmt(st):
+                return f"{st['site']:5.1f}/{st['clus']:5.1f}({st['N']:3d}/{st['C']:2d}c)" if st else "none"
+            print(f"  {mname:10s}>={qthr}: ALL={mfmt(s_all)} | noSC={mfmt(s_nosc)} | SC%={sc_pct_cns:4.1f}%(Ceno {sc_pct_cen:3.1f}%)")
+            print(f"    WR={mfmt(by_mat['volcanic_wr'])} | VG={mfmt(by_mat['volcanic_glass'])} | BS={mfmt(by_mat['baked_sediment'])} | IN={mfmt(by_mat['intrusive'])} | SC={mfmt(by_mat['single_crystal'])}")
+
+    # ------------------------------------------------------------
+    # SECTION B3: REML MIXED-EFFECTS DECOMPOSITION (POOLED, SPLIT-SC & NO-SC)
+    # ------------------------------------------------------------
+    print("\n=== SECTION B3: REML/ML LMM DECOMPOSITION (POOLED M0/M1/M2, SPLIT-SC & NO-SC) ===")
+    def rf(b, se):
+        return f"{math.exp(b):.2f}x [{math.exp(b-1.96*se):.2f}, {math.exp(b+1.96*se):.2f}]"
 
     def run_lmm_suite(dataset, tag, filter_list):
         epochs = ["Ceno_5_66", "Ceno_0_5", "PostCNS", "CNS"]
@@ -1853,40 +1937,86 @@ def main():
         res_out = {}
         for flab, ffn in filter_list:
             sub = [r for r in dataset if ffn(r) and r["epoch"] in set(epochs)]
+            sub_nosc = [r for r in sub if r["mat"] != "single_crystal"]
             y = np.array([math.log(r["M_cr"]) for r in sub])
             cl = [r["cluster"] for r in sub]
             X0 = np.zeros((len(sub), 4)); X0[:, 0] = 1.0
             X1 = np.zeros((len(sub), 8)); X1[:, 0] = 1.0
+            Xs = np.zeros((len(sub), 9)); Xs[:, 0] = 1.0  # col 5=SC_nonCNS, col 8=SC_CNS
             for i, r in enumerate(sub):
                 if r["epoch"] != epochs[0]:
                     X0[i, epochs.index(r["epoch"])] = 1.0
                     X1[i, epochs.index(r["epoch"])] = 1.0
+                    Xs[i, epochs.index(r["epoch"])] = 1.0
                 if r["mat"] != mats[0]:
                     X1[i, 4 + mats.index(r["mat"]) - 1] = 1.0
-            keep = [c for c in range(X1.shape[1]) if np.any(X1[:, c] != 0)]
-            X1k = X1[:, keep]
+                    if r["mat"] == "single_crystal":
+                        Xs[i, 8 if r["epoch"] == "CNS" else 5] = 1.0
+                    else:
+                        Xs[i, 4 + mats.index(r["mat"]) - 1] = 1.0
+            keep1 = [c for c in range(8) if np.any(X1[:, c] != 0)]
+            X1k = X1[:, keep1]
             X2k = np.column_stack([X1k, np.array([1.0 if (r["epoch"] == "CNS" and r["mat"] != "volcanic_wr") else 0.0 for r in sub])])
+            keeps = [c for c in range(9) if np.any(Xs[:, c] != 0)]
+            Xsk = Xs[:, keeps]
             m0 = fit_lmm_random_intercept(y, X0, cl)
             m1 = fit_lmm_random_intercept(y, X1k, cl)
             m2 = fit_lmm_random_intercept(y, X2k, cl)
+            ms = fit_lmm_random_intercept(y, Xsk, cl)
+
+            # No-SC LMM (M0, M1, M2)
+            y_ns = np.array([math.log(r["M_cr"]) for r in sub_nosc])
+            cl_ns = [r["cluster"] for r in sub_nosc]
+            X0_ns = np.zeros((len(sub_nosc), 4)); X0_ns[:, 0] = 1.0
+            X1_ns = np.zeros((len(sub_nosc), 8)); X1_ns[:, 0] = 1.0
+            for i, r in enumerate(sub_nosc):
+                if r["epoch"] != epochs[0]:
+                    X0_ns[i, epochs.index(r["epoch"])] = 1.0
+                    X1_ns[i, epochs.index(r["epoch"])] = 1.0
+                if r["mat"] != mats[0]:
+                    X1_ns[i, 4 + mats.index(r["mat"]) - 1] = 1.0
+            keep_ns = [c for c in range(8) if np.any(X1_ns[:, c] != 0)]
+            X1k_ns = X1_ns[:, keep_ns]
+            X2k_ns = np.column_stack([X1k_ns, np.array([1.0 if (r["epoch"] == "CNS" and r["mat"] != "volcanic_wr") else 0.0 for r in sub_nosc])])
+            m0_ns = fit_lmm_random_intercept(y_ns, X0_ns, cl_ns)
+            m1_ns = fit_lmm_random_intercept(y_ns, X1k_ns, cl_ns)
+            m2_ns = fit_lmm_random_intercept(y_ns, X2k_ns, cl_ns)
+
             lrt_mat = 2.0 * (m0["nll_ml"] - m1["nll_ml"])
             p_mat = float(stats.chi2.sf(max(lrt_mat, 0.0), df=X1k.shape[1] - 4))
             lrt_int = 2.0 * (m1["nll_ml"] - m2["nll_ml"])
             p_int = float(stats.chi2.sf(max(lrt_int, 0.0), df=1))
+            lrt_int_ns = 2.0 * (m1_ns["nll_ml"] - m2_ns["nll_ml"])
+            p_int_ns = float(stats.chi2.sf(max(lrt_int_ns, 0.0), df=1))
             b_wr, se_wr = float(m2["beta"][3]), float(m2["se"][3])
             b_in, se_in = float(m2["beta"][-1]), float(m2["se"][-1])
             b_nwr = b_wr + b_in
             se_nwr = math.sqrt(float(m2["cov"][3, 3] + m2["cov"][-1, -1] + 2.0 * m2["cov"][3, -1]))
-            def rf(b, se):
-                return f"{math.exp(b):.2f}x [{math.exp(b-1.96*se):.2f}, {math.exp(b+1.96*se):.2f}]"
-            # Find single_crystal index in keep (col 5 in X1)
-            sc_idx = keep.index(5) if 5 in keep else None
+            b_wr_ns, se_wr_ns = float(m2_ns["beta"][3]), float(m2_ns["se"][3])
+            b_in_ns, se_in_ns = float(m2_ns["beta"][-1]), float(m2_ns["se"][-1])
+            b_nwr_ns = b_wr_ns + b_in_ns
+            se_nwr_ns = math.sqrt(float(m2_ns["cov"][3, 3] + m2_ns["cov"][-1, -1] + 2.0 * m2_ns["cov"][3, -1]))
+
+            sc_idx = keep1.index(5) if 5 in keep1 else None
             sc_str = rf(float(m1["beta"][sc_idx]), float(m1["se"][sc_idx])) if sc_idx is not None else "n/a"
-            print(f"  [{tag} {flab:16s}] N={m1['n']:4d} C={m1['n_cl']:2d} ICC={m1['icc']:.3f} | M0 CNS/C5-66={rf(m0['beta'][3],m0['se'][3])} | M1 CNS/C5-66={rf(m1['beta'][3],m1['se'][3])} C0-5/C5-66={rf(m1['beta'][1],m1['se'][1])} SC={sc_str} (LRT_mat={lrt_mat:.1f}, p={p_mat:.2e})")
+            sc_nc_str = rf(float(ms["beta"][keeps.index(5)]), float(ms["se"][keeps.index(5)])) if 5 in keeps else "UNIDENTIFIED(0 Ceno SC)"
+            sc_cns_str = rf(float(ms["beta"][keeps.index(8)]), float(ms["se"][keeps.index(8)])) if 8 in keeps else "n/a"
+            sc_nc_val = math.exp(float(ms["beta"][keeps.index(5)])) if 5 in keeps else None
+            sc_nc_lo = math.exp(float(ms["beta"][keeps.index(5)] - 1.96 * ms["se"][keeps.index(5)])) if 5 in keeps else None
+            sc_nc_hi = math.exp(float(ms["beta"][keeps.index(5)] + 1.96 * ms["se"][keeps.index(5)])) if 5 in keeps else None
+
+            print(f"  [{tag} {flab:16s}] N={m1['n']:4d} C={m1['n_cl']:2d} ICC={m1['icc']:.3f} | M0 CNS/C5-66={rf(m0['beta'][3],m0['se'][3])} | M1 CNS/C5-66={rf(m1['beta'][3],m1['se'][3])} C0-5/C5-66={rf(m1['beta'][1],m1['se'][1])} SC_pool={sc_str} (LRT_mat={lrt_mat:.1f}, p={p_mat:.2e})")
+            print(f"     Split-SC: SC_nonCNS={sc_nc_str} | SC_CNS={sc_cns_str} | CNS(non-SC)/C5-66={rf(ms['beta'][keeps.index(3)],ms['se'][keeps.index(3)])}")
             print(f"     M2 Interact (LRT={lrt_int:.2f}, p={p_int:.2e}): WR={rf(b_wr,se_wr)} | non-WR={rf(b_nwr,se_nwr)} | Inter={rf(b_in,se_in)}")
-            res_out[flab] = {"m0": m0, "m1": m1, "m2": m2, "p_mat": p_mat, "lrt_int": lrt_int, "p_int": p_int,
-                             "ratio_m1": math.exp(float(m1["beta"][3])), "ratio_wr": math.exp(b_wr), "ratio_nwr": math.exp(b_nwr),
-                             "ratio_inter": math.exp(b_in), "sc_off": math.exp(float(m1["beta"][sc_idx])) if sc_idx is not None else None}
+            print(f"     No-SC LMM (N={m1_ns['n']:4d}, C={m1_ns['n_cl']:2d}): M0={rf(m0_ns['beta'][3],m0_ns['se'][3])} | M1={rf(m1_ns['beta'][3],m1_ns['se'][3])} | M2(LRT={lrt_int_ns:.2f}, p={p_int_ns:.2e}): WR={rf(b_wr_ns,se_wr_ns)} | non-WR(noSC)={rf(b_nwr_ns,se_nwr_ns)} | Inter={rf(b_in_ns,se_in_ns)}")
+            res_out[flab] = {
+                "m0": m0, "m1": m1, "m2": m2, "ms": ms, "m0_ns": m0_ns, "m1_ns": m1_ns, "m2_ns": m2_ns,
+                "p_mat": p_mat, "lrt_int": lrt_int, "p_int": p_int, "p_int_ns": p_int_ns,
+                "ratio_m1": math.exp(float(m1["beta"][3])), "ratio_m0_ns": math.exp(float(m0_ns["beta"][3])),
+                "ratio_wr": math.exp(b_wr), "ratio_nwr": math.exp(b_nwr), "ratio_inter": math.exp(b_in),
+                "sc_off": math.exp(float(m1["beta"][sc_idx])) if sc_idx is not None else None,
+                "sc_nc": sc_nc_val, "sc_nc_ci": (sc_nc_lo, sc_nc_hi),
+            }
         return res_out
 
     lmm_pint = run_lmm_suite(pint, "PINT", [
@@ -1903,42 +2033,45 @@ def main():
         ("T+ N>=5 RSE<=5", lambda r: r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 5.0),
     ])
 
-    # Within-material CNS vs Cenozoic table (PINT)
-    print("\n  Within-Material Cluster Means (PINT + Chi25 CR-corr + Bristol26):")
-    for mat in ["volcanic_wr", "volcanic_glass", "single_crystal", "baked_sediment", "intrusive"]:
-        for flab, ffn in [("QPI>=3", lambda r: r["qpi"] is not None and r["qpi"] >= 3),
-                          ("QPI_noSTAT>=4", lambda r: r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4),
-                          ("Prio", lambda r: r["prio"])]:
-            def cmean(pred):
-                s = [r for r in pint if ffn(r) and r["mat"] == mat and pred(r)]
-                if not s:
-                    return None
-                cl = defaultdict(list)
-                for r in s:
-                    cl[r["cluster"]].append(r["M_cr"])
-                return len(s), len(cl), float(np.mean([r["M_cr"] for r in s])), float(np.mean([np.mean(v) for v in cl.values()]))
-            cns = cmean(lambda r: r["epoch"] == "CNS")
-            c066 = cmean(lambda r: r["age"] < 66.0)
-            c566 = cmean(lambda r: 5.0 <= r["age"] < 66.0)
-            if cns:
-                r066 = f"{cns[3]/c066[3]:.2f}x" if c066 else "-"
-                r566 = f"{cns[3]/c566[3]:.2f}x" if c566 else "-"
-                s066 = f"{c066[3]:.1f}({c066[0]}/{c066[1]}c)" if c066 else "-"
-                s566 = f"{c566[3]:.1f}({c566[0]}/{c566[1]}c)" if c566 else "-"
-                print(f"    {mat:15s} {flab:14s}: CNS={cns[3]:5.1f}({cns[0]:3d}/{cns[1]:2d}c) | C0-66={s066:14s} | C5-66={s566:14s} | cl-ratio={r066}/{r566}")
+    # ------------------------------------------------------------
+    # SECTION B4: COMPLETE WITHIN-MATERIAL CLUSTER MEANS WITH SITE & CLUSTER COUNTS (POINT 2)
+    # ------------------------------------------------------------
+    print("\n=== SECTION B4: WITHIN-MATERIAL CLUSTER MEANS & RATIOS WITH EXACT (N/C) COUNTS ===")
+    wm_store = {}
+    for tag, ds, flist in [
+        ("PINT", pint, [
+            ("QPI>=3",        lambda r: r["qpi"] is not None and r["qpi"] >= 3),
+            ("QPI_noSTAT>=4", lambda r: r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4),
+            ("Prio",          lambda r: r["prio"]),
+        ]),
+        ("BM", bm, [
+            ("T+ all",         lambda r: r["tplus"]),
+            ("T+ N>=5",        lambda r: r["tplus"] and r["nint"] >= 5),
+            ("T+ N>=5 RSE<=10",lambda r: r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0),
+            ("T+ N>=5 RSE<=5", lambda r: r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 5.0),
+        ]),
+    ]:
+        print(f"  [{tag} Within-Material Cluster Means (with site N / cluster C counts)]:")
+        for mat in ["volcanic_wr", "volcanic_glass", "single_crystal", "baked_sediment", "intrusive"]:
+            for flab, ffn in flist:
+                cns = cstats([r for r in ds if ffn(r) and r["mat"] == mat and r["epoch"] == "CNS"])
+                c066 = cstats([r for r in ds if ffn(r) and r["mat"] == mat and r["age"] < 66.0])
+                c566 = cstats([r for r in ds if ffn(r) and r["mat"] == mat and 5.0 <= r["age"] < 66.0])
+                wm_store[(tag, mat, flab)] = {"cns": cns, "c066": c066, "c566": c566}
+                if cns:
+                    r066 = f"{cns['clus']/c066['clus']:.2f}x" if c066 else "undef"
+                    r566 = f"{cns['clus']/c566['clus']:.2f}x" if c566 else "undef"
+                    s066 = f"{c066['clus']:5.1f}({c066['N']:4d}/{c066['C']:2d}c)" if c066 else "    -(   0/ 0c)"
+                    s566 = f"{c566['clus']:5.1f}({c566['N']:3d}/{c566['C']:2d}c)" if c566 else "    -(  0/ 0c)"
+                    print(f"    {mat:15s} {flab:15s}: CNS={cns['clus']:5.1f}({cns['N']:3d}/{cns['C']:2d}c) | C0-66={s066} | C5-66={s566} | ratio={r066:5s}/{r566:5s}")
 
     # ------------------------------------------------------------
-    # SECTION C: DECLUSTERED BOUNDS, KISH N_eff, COOLING-RATE SENSITIVITY
+    # SECTION C1 & C2: DECLUSTERED BOUNDS (ALL MATERIALS & EXCLUDING SINGLE CRYSTALS)
     # ------------------------------------------------------------
-    print("\n=== SECTION C: DECLUSTERED INTERVAL AVERAGES, REML MEANS, KISH N_eff & COOLING-RATE SENSITIVITY ===")
     def val_nominal(r):
         return r["M_cr"]
 
     def val_cr_sens(r):
-        # Conservative physical SD cooling-rate sensitivity:
-        # - Chi2025 baked sediments: already CR-corrected in M_cr (6-18%)
-        # - Uncorrected plutonic intrusives (all intrusives without cr_done, incl. Granot 2007 gabbro & Tsunakawa 2009 granite): /1.20 (-16.7%)
-        # - Un-CR-corrected single crystals in lava flows (excluding Kato 2018 cr_done=True): /1.10 (-9.1%)
         m = r["M_cr"]
         if r["mat"] == "intrusive" and not r["cr_done"]:
             m /= 1.20
@@ -1946,6 +2079,7 @@ def main():
             m /= 1.10
         return m
 
+    print("\n=== SECTION C1: DECLUSTERED INTERVAL AVERAGES (ALL MATERIALS, PINT) ===")
     bounds_store = {}
     for flab, ffn in [
         ("QPI>=3",        lambda r: r["qpi"] is not None and r["qpi"] >= 3),
@@ -1953,7 +2087,7 @@ def main():
         ("Prio",          lambda r: r["prio"]),
     ]:
         for scen, vfn in [("Nominal", val_nominal), ("CR_Sens", val_cr_sens)]:
-            print(f"\n  --- {flab} [{scen}] ---")
+            print(f"\n  --- {flab} [{scen}] (All Materials) ---")
             rmap = {}
             for elab, pred, a0, a1 in [
                 ("Ceno_0_66",  lambda r: r["age"] < 66.0, 0.0, 66.0),
@@ -1967,7 +2101,6 @@ def main():
                 sub = [r for r in pint if ffn(r) and pred(r)]
                 N, C, icc, neff = kish_neff(sub)
                 st = cluster_bootstrap_summary(sub, vfn, a0, a1, step=5.0, n_boot=10000, seed=42)
-                # REML linear & geometric mean
                 yl = np.array([vfn(r) for r in sub])
                 X1 = np.ones((len(sub), 1))
                 cl = [r["cluster"] for r in sub]
@@ -1976,10 +2109,7 @@ def main():
                 st["reml_lin"] = float(ml["beta"][0])
                 st["reml_lin_ci"] = (float(ml["beta"][0] - 1.96 * ml["se"][0]), float(ml["beta"][0] + 1.96 * ml["se"][0]))
                 st["reml_geom"] = math.exp(float(mg["beta"][0]))
-                st["reml_geom_ci"] = (math.exp(float(mg["beta"][0] - 1.96 * mg["se"][0])), math.exp(float(mg["beta"][0] + 1.96 * mg["se"][0])))
-                st["neff"] = neff
-                st["kish_icc"] = icc
-                st["reml_lin_icc"] = ml["icc"]
+                st["neff"] = neff; st["kish_icc"] = icc; st["reml_lin_icc"] = ml["icc"]
                 rmap[elab] = st
                 print(f"    {elab:10s} N={int(N):4d}(C={int(C):2d},ICC={icc:.2f},Neff={neff:5.1f}) | site={st['site_mean']:5.1f} | clus={st['cl_mean']:5.1f}[{st['cl_ci'][0]:4.1f},{st['cl_ci'][1]:4.1f}] | tbin5={st['tbin_mean']:5.1f}[{st['tbin_ci'][0]:4.1f},{st['tbin_ci'][1]:4.1f}] | REML={st['reml_lin']:5.1f}[{st['reml_lin_ci'][0]:4.1f},{st['reml_lin_ci'][1]:4.1f}] | geom={st['reml_geom']:5.1f}")
             for ck in ["Ceno_0_66", "Ceno_5_66", "Ceno_0_5", "PostCNS"]:
@@ -1988,8 +2118,71 @@ def main():
                 print(f"    Ratio CNS/{ck:9s}: clus={rmap['CNS']['cl_mean']/rmap[ck]['cl_mean']:.2f}x[{np.percentile(rc,2.5):.2f},{np.percentile(rc,97.5):.2f}](P>1={np.mean(rc>1):.3f}) | tbin5={rmap['CNS']['tbin_mean']/rmap[ck]['tbin_mean']:.2f}x[{np.percentile(rt,2.5):.2f},{np.percentile(rt,97.5):.2f}](P>1={np.mean(rt>1):.3f})")
             bounds_store[(flab, scen)] = rmap
 
-    # Temporal sub-bin profile across Cenozoic & CNS
-    print("\n  Temporal sub-bin profile (PINT + Chi25 CR-corr + Bristol26):")
+    print("\n=== SECTION C2: DECLUSTERED INTERVAL AVERAGES EXCLUDING SINGLE CRYSTALS (NO-SC, POINT 2) ===")
+    nosc_store = {}
+    for flab, ffn in [
+        ("QPI>=3",        lambda r: r["qpi"] is not None and r["qpi"] >= 3),
+        ("QPI_noSTAT>=4", lambda r: r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4),
+        ("Prio",          lambda r: r["prio"]),
+    ]:
+        for scen, vfn in [("Nominal", val_nominal), ("CR_Sens", val_cr_sens)]:
+            print(f"\n  --- {flab} [{scen}] (Excluding Single Crystals) ---")
+            rmap = {}
+            for elab, pred, a0, a1 in [
+                ("Ceno_0_66",  lambda r: r["age"] < 66.0, 0.0, 66.0),
+                ("Ceno_5_66",  lambda r: 5.0 <= r["age"] < 66.0, 5.0, 66.0),
+                ("PostCNS",    lambda r: 66.0 <= r["age"] < 83.65, 66.0, 83.65),
+                ("CNS_noSC",   lambda r: 83.65 <= r["age"] <= 120.96, 83.65, 120.96),
+            ]:
+                sub = [r for r in pint if ffn(r) and r["mat"] != "single_crystal" and pred(r)]
+                N, C, icc, neff = kish_neff(sub)
+                st = cluster_bootstrap_summary(sub, vfn, a0, a1, step=5.0, n_boot=10000, seed=42)
+                yl = np.array([vfn(r) for r in sub])
+                X1 = np.ones((len(sub), 1))
+                cl = [r["cluster"] for r in sub]
+                ml = fit_lmm_random_intercept(yl, X1, cl)
+                mg = fit_lmm_random_intercept(np.log(yl), X1, cl)
+                st["reml_lin"] = float(ml["beta"][0])
+                st["reml_lin_ci"] = (float(ml["beta"][0] - 1.96 * ml["se"][0]), float(ml["beta"][0] + 1.96 * ml["se"][0]))
+                st["reml_geom"] = math.exp(float(mg["beta"][0]))
+                st["neff"] = neff; st["kish_icc"] = icc
+                rmap[elab] = st
+                print(f"    {elab:10s} N={int(N):4d}(C={int(C):2d},ICC={icc:.2f},Neff={neff:5.1f}) | site={st['site_mean']:5.1f} | clus={st['cl_mean']:5.1f}[{st['cl_ci'][0]:4.1f},{st['cl_ci'][1]:4.1f}] | tbin5={st['tbin_mean']:5.1f}[{st['tbin_ci'][0]:4.1f},{st['tbin_ci'][1]:4.1f}] | REML={st['reml_lin']:5.1f}[{st['reml_lin_ci'][0]:4.1f},{st['reml_lin_ci'][1]:4.1f}] | geom={st['reml_geom']:5.1f}")
+            for ck in ["Ceno_0_66", "Ceno_5_66", "PostCNS"]:
+                rc = rmap["CNS_noSC"]["boot_cm"] / rmap[ck]["boot_cm"]
+                rt = rmap["CNS_noSC"]["boot_tbm"] / rmap[ck]["boot_tbm"]
+                rmap[f"r_cl_{ck}"] = rmap["CNS_noSC"]["cl_mean"] / rmap[ck]["cl_mean"]
+                rmap[f"r_tb_{ck}"] = rmap["CNS_noSC"]["tbin_mean"] / rmap[ck]["tbin_mean"]
+                print(f"    Ratio CNS_noSC/{ck:9s}: clus={rmap[f'r_cl_{ck}']:.2f}x[{np.percentile(rc,2.5):.2f},{np.percentile(rc,97.5):.2f}](P>1={np.mean(rc>1):.3f}) | tbin5={rmap[f'r_tb_{ck}']:.2f}x[{np.percentile(rt,2.5):.2f},{np.percentile(rt,97.5):.2f}](P>1={np.mean(rt>1):.3f})")
+            nosc_store[(flab, scen)] = rmap
+
+    print("\n  Borok-Munich T+ Declustered CNS vs Cenozoic (All Materials vs Excluding Single Crystals):")
+    bm_decl_store = {}
+    for flab, ffn in [
+        ("T+ all",          lambda r: r["tplus"]),
+        ("T+ N>=3",         lambda r: r["tplus"] and r["nint"] >= 3),
+        ("T+ N>=5",         lambda r: r["tplus"] and r["nint"] >= 5),
+        ("T+ N>=5 RSE<=10", lambda r: r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0),
+        ("T+ N>=5 RSE<=5",  lambda r: r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 5.0),
+    ]:
+        for mode, mpred in [("ALL", lambda r: True), ("noSC", lambda r: r["mat"] != "single_crystal")]:
+            s_cns = cluster_bootstrap_summary([r for r in bm if ffn(r) and mpred(r) and r["epoch"] == "CNS"], val_nominal, 83.65, 120.96, 5.0, 10000, 42)
+            s_066 = cluster_bootstrap_summary([r for r in bm if ffn(r) and mpred(r) and r["age"] < 66.0], val_nominal, 0.0, 66.0, 5.0, 10000, 42)
+            s_566 = cluster_bootstrap_summary([r for r in bm if ffn(r) and mpred(r) and 5.0 <= r["age"] < 66.0], val_nominal, 5.0, 66.0, 5.0, 10000, 42)
+            rc0 = s_cns["boot_cm"] / s_066["boot_cm"]
+            rt0 = s_cns["boot_tbm"] / s_066["boot_tbm"]
+            rc5 = s_cns["boot_cm"] / s_566["boot_cm"]
+            rt5 = s_cns["boot_tbm"] / s_566["boot_tbm"]
+            bm_decl_store[(flab, mode)] = {
+                "cns": s_cns, "r0_cl": s_cns["cl_mean"] / s_066["cl_mean"], "r0_tb": s_cns["tbin_mean"] / s_066["tbin_mean"],
+                "r5_cl": s_cns["cl_mean"] / s_566["cl_mean"], "r5_tb": s_cns["tbin_mean"] / s_566["tbin_mean"],
+            }
+            print(f"    BM {flab:15s} [{mode:4s}]: CNS={s_cns['cl_mean']:5.1f}({s_cns['N']:3d}/{s_cns['C']:2d}c) tbin={s_cns['tbin_mean']:5.1f} | /C0-66 clus={s_cns['cl_mean']/s_066['cl_mean']:.2f}x[{np.percentile(rc0,2.5):.2f},{np.percentile(rc0,97.5):.2f}] tbin={s_cns['tbin_mean']/s_066['tbin_mean']:.2f}x[{np.percentile(rt0,2.5):.2f},{np.percentile(rt0,97.5):.2f}] | /C5-66 clus={s_cns['cl_mean']/s_566['cl_mean']:.2f}x[{np.percentile(rc5,2.5):.2f},{np.percentile(rc5,97.5):.2f}] tbin={s_cns['tbin_mean']/s_566['tbin_mean']:.2f}x[{np.percentile(rt5,2.5):.2f},{np.percentile(rt5,97.5):.2f}]")
+
+    # ------------------------------------------------------------
+    # SECTION C3: TEMPORAL PROFILE, WR AGE TREND & BOUNDARY SENSITIVITIES
+    # ------------------------------------------------------------
+    print("\n=== SECTION C3: TEMPORAL PROFILE, WR AGE TREND & BOUNDARY SENSITIVITIES ===")
     tbins_def = [
         ("0-0.773 (Brunhes)",  0.0,   0.773),
         ("0.773-5 (Plio-Ple)", 0.773, 5.0),
@@ -2013,7 +2206,6 @@ def main():
             cm = [np.mean(v) for v in cls.values()]
             print(f"      {blab:19s}: N={len(sub):3d} (C={len(cls):2d}) | site={np.mean([r['M_cr'] for r in sub]):5.1f} med={np.median([r['M_cr'] for r in sub]):5.1f} | clus={np.mean(cm):5.1f}")
 
-    # Age-trend check in whole-rock volcanics
     print("\n  Whole-rock cluster-level age trend check:")
     for flab, ffn in [("QPI_noSTAT>=4", lambda r: r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4), ("Prio", lambda r: r["prio"])]:
         for span, pred in [("0-66 Ma WR", lambda r: r["age"] < 66 and r["mat"] == "volcanic_wr"),
@@ -2028,7 +2220,6 @@ def main():
             rho, p = stats.spearmanr(ages, lMs)
             print(f"    {flab:14s} {span:12s} (C={len(ages):2d}): Spearman(age, lnM)={rho:+.3f} (p={p:.3f})")
 
-    # Sensitivity to Bobrovnikova et al. (2022) & Bristol et al. (2026) K-Pg boundary
     bob_mean = float(np.mean([x[6] for x in BOBROVNIKOVA2022_SITES]))
     for flab, ffn in [("QPI_noSTAT>=4", lambda r: r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4), ("Prio", lambda r: r["prio"])]:
         cns_cl = defaultdict(list)
@@ -2042,7 +2233,7 @@ def main():
         print(f"  Sensitivity ({flab}): CNS clus {np.mean(cm0):.1f} -> {np.mean(cm1):.1f} (+Bob22) | PostCNS site {np.mean(pc1):.1f} -> {np.mean(pc2):.1f} (+Bristol26 KG2)")
 
     # ------------------------------------------------------------
-    # SECTION D: VDM vs VADM (TK03.GAD + EMPIRICAL) & DUAL-POPULATION GAD B-a(I)
+    # SECTION D1: VDM vs VADM (TK03.GAD + EMPIRICAL)
     # ------------------------------------------------------------
     print("\n=== SECTION D1: VDM vs VADM CONVERSION BIAS (TK03.GAD + EMPIRICAL 0-5 Ma) ===")
     M0_tk, tk_rows = simulate_tk03_vdm_vadm()
@@ -2057,28 +2248,76 @@ def main():
     emp_vv = float(np.mean(vdm_e) / np.mean(vadm_e))
     print(f"  Empirical PINT 0-5 Ma (QPI>=3, N={len(vdm_e)}): mean VDM={np.mean(vdm_e):.2f}, mean VADM={np.mean(vadm_e):.2f}, ratio={emp_vv:.4f}")
 
-    print("\n=== SECTION D2: DUAL-POPULATION GAD B = g*a(I) TEST (PINT & BOROK-MUNICH) ===")
+    # ------------------------------------------------------------
+    # SECTION D2: COMPLETE GAD B = g*a(I) DIPOLE-TEST AUDIT (POINT 3)
+    # ------------------------------------------------------------
+    print("\n=== SECTION D2: COMPLETE GAD B = g*a(I) DIPOLE-TEST AUDIT (ALL SUBSETS) ===")
+    qns4_cns_all = [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS"]
+    qns4_cns_missing = [r for r in qns4_cns_all if r["b"] is None or r["inc"] is None]
+    print(f"  PINT QPI_noSTAT>=4 CNS missing (b or inc) and omitted from GAD test: {len(qns4_cns_missing)} of {len(qns4_cns_all)} | {dict(Counter(r['mat'] for r in qns4_cns_missing))}")
+
     gad_store = {}
-    for tag, sub in [
-        ("PINT_QnoS4_Ceno5_66_WR", [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "Ceno_5_66" and r["mat"] == "volcanic_wr"]),
-        ("PINT_QnoS4_CNS_all",     [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS"]),
-        ("PINT_QnoS4_CNS_WR",      [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] == "volcanic_wr"]),
-        ("PINT_QnoS4_CNS_SC",      [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] == "single_crystal"]),
-        ("PINT_QnoS4_CNS_nonSC",   [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] != "single_crystal"]),
-        ("BM_N5R10_CNS_all",       [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS"]),
-        ("BM_N5R10_CNS_nonSC",     [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS" and r["mat"] != "single_crystal"]),
-        ("BM_N5R10_CNS_SC",        [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS" and r["mat"] == "single_crystal"]),
-        ("BM_N5R10_Ceno5_66",      [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "Ceno_5_66"]),
-    ]:
-        g = gad_regression(sub)
+    gad_cases = [
+        ("PINT_QnoS4_CNS_all",        [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS"]),
+        ("PINT_QnoS4_CNS_WR",         [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] == "volcanic_wr"]),
+        ("PINT_QnoS4_CNS_SC",         [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] == "single_crystal"]),
+        ("PINT_QnoS4_CNS_nonSC",      [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] != "single_crystal"]),
+        ("PINT_QnoS4_CNS_nonWR_nonSC",[r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] not in ("volcanic_wr", "single_crystal")]),
+        ("PINT_QnoS4_CNS_nonWR",      [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] != "volcanic_wr"]),
+        ("PINT_QnoS4_CNS_BS",         [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] == "baked_sediment"]),
+        ("PINT_QnoS4_CNS_IN",         [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] == "intrusive"]),
+        ("PINT_QnoS4_Ceno5_66_all",   [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "Ceno_5_66"]),
+        ("PINT_QnoS4_Ceno5_66_WR",    [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "Ceno_5_66" and r["mat"] == "volcanic_wr"]),
+        ("PINT_Prio_CNS_all",         [r for r in pint if r["prio"] and r["epoch"] == "CNS"]),
+        ("PINT_Prio_CNS_WR",          [r for r in pint if r["prio"] and r["epoch"] == "CNS" and r["mat"] == "volcanic_wr"]),
+        ("PINT_Prio_CNS_SC",          [r for r in pint if r["prio"] and r["epoch"] == "CNS" and r["mat"] == "single_crystal"]),
+        ("PINT_Prio_CNS_nonSC",       [r for r in pint if r["prio"] and r["epoch"] == "CNS" and r["mat"] != "single_crystal"]),
+        ("PINT_Prio_CNS_nonWR_nonSC", [r for r in pint if r["prio"] and r["epoch"] == "CNS" and r["mat"] not in ("volcanic_wr", "single_crystal")]),
+        ("PINT_QPI3_CNS_nonSC",       [r for r in pint if r["qpi"] is not None and r["qpi"] >= 3 and r["epoch"] == "CNS" and r["mat"] != "single_crystal"]),
+        ("PINT_QPI3_CNS_nonWR_nonSC", [r for r in pint if r["qpi"] is not None and r["qpi"] >= 3 and r["epoch"] == "CNS" and r["mat"] not in ("volcanic_wr", "single_crystal")]),
+        ("BM_N5R10_CNS_all",          [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS"]),
+        ("BM_N5R10_CNS_WR",           [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS" and r["mat"] == "volcanic_wr"]),
+        ("BM_N5R10_CNS_nonSC",        [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS" and r["mat"] != "single_crystal"]),
+        ("BM_N5R10_CNS_nonWR_nonSC",  [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS" and r["mat"] not in ("volcanic_wr", "single_crystal")]),
+        ("BM_N5R10_CNS_SC",           [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS" and r["mat"] == "single_crystal"]),
+        ("BM_N5R10+Chi_CNS_nonSC",    [r for r in bm if r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "CNS" and r["mat"] != "single_crystal"]),
+        ("BM_N5R10_Ceno5_66_all",     [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "Ceno_5_66"]),
+        ("BM_N5R10_Ceno5_66_WR",      [r for r in bm if r["src"] == "BM" and r["tplus"] and r["nint"] >= 5 and r["rse"] is not None and r["rse"] <= 10.0 and r["epoch"] == "Ceno_5_66" and r["mat"] == "volcanic_wr"]),
+    ]
+    for tag, sub in gad_cases:
+        g = gad_regression(sub, b_key="b")
         gad_store[tag] = g
-        print(f"  {tag:24s}: N={g['n']:3d}(C={g['nc']:2d}) R={g['R']:+.3f}(p={g['p']:.2e}) | OLS B={g['ols_ic']:+5.1f}±{g['ols_ic_se']:4.1f}(p={g['ols_ic_p']:.2e}) + {g['ols_sl']:5.1f}*a(I) | g_raw={g['g_raw']:4.1f}(M={g['M_raw']:5.1f}) | g_cl={g['g_cl']:4.1f} -> M_GAD={g['M_cl']:5.1f} [{g['M_ci'][0]:4.1f},{g['M_ci'][1]:4.1f}]")
+        cl_str = f"CL-OLS R={g['cl_R']:+.3f}(p={g['cl_p']:.2e}) ic={g['cl_ic']:+5.1f}(p={g['cl_ic_p']:.2e})" if not math.isnan(g["cl_R"]) else "CL-OLS n/a"
+        print(f"  {tag:26s}: N={g['n']:3d}(C={g['nc']:2d}) a=[{g['a_min']:.2f},{g['a_max']:.2f}] R={g['R']:+.3f}(p={g['p']:.2e}) | OLS B={g['ols_ic']:+5.1f}±{g['ols_ic_se']:4.1f}(p={g['ols_ic_p']:.2e}) + {g['ols_sl']:+5.1f}*a(I) | g_raw={g['g_raw']:4.1f} g_cl={g['g_cl']:4.1f}->M_GAD={g['M_cl']:5.1f}[{g['M_ci'][0]:4.1f},{g['M_ci'][1]:4.1f}] | {cl_str}")
+
+    # Cooling-rate-adjusted B_cr check on PINT_QnoS4_CNS_nonSC
+    g_nonsc_bcr = gad_regression([r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS" and r["mat"] != "single_crystal"], b_key="b_cr")
+    print(f"  PINT_QnoS4_CNS_nonSC(B_cr): N={g_nonsc_bcr['n']:3d}(C={g_nonsc_bcr['nc']:2d}) R={g_nonsc_bcr['R']:+.3f}(p={g_nonsc_bcr['p']:.2e}) | OLS B={g_nonsc_bcr['ols_ic']:+5.1f}±{g_nonsc_bcr['ols_ic_se']:4.1f}(p={g_nonsc_bcr['ols_ic_p']:.2e}) + {g_nonsc_bcr['ols_sl']:+5.1f}*a(I)")
 
     # ------------------------------------------------------------
     # SECTION E: FORMAL VERIFICATION ASSERTIONS
     # ------------------------------------------------------------
     print("\n=== SECTION E: FORMAL VERIFICATION CHECKS ===")
-    # 1. Additive noise floor & ratio-cutoff bias in CNS vs null in Cenozoic 5-66 Ma
+    # 1. Verify vectorized 5-Myr bootstrap matches reference Python loop (<1e-12)
+    ref_sub = [r for r in pint if r["qpi_nostat"] is not None and r["qpi_nostat"] >= 4 and r["epoch"] == "CNS"]
+    st_vec = cluster_bootstrap_summary(ref_sub, val_nominal, 83.65, 120.96, step=5.0, n_boot=500, seed=42)
+    cls_chk = defaultdict(list); ca_chk = defaultdict(list)
+    for r in ref_sub:
+        cls_chk[r["cluster"]].append(val_nominal(r)); ca_chk[r["cluster"]].append(r["age"])
+    ck_keys = sorted(cls_chk.keys())
+    cm_chk = np.array([np.mean(cls_chk[k]) for k in ck_keys])
+    ca_arr = np.array([np.mean(ca_chk[k]) for k in ck_keys])
+    idx_chk = np.random.default_rng(42).integers(0, len(ck_keys), size=(500, len(ck_keys)))
+    loop_tbm = np.empty(500)
+    for k_i in range(500):
+        bins_k = defaultdict(list)
+        for m_v, a_v in zip(cm_chk[idx_chk[k_i]], ca_arr[idx_chk[k_i]]):
+            bins_k[int((a_v - 83.65) // 5.0)].append(m_v)
+        loop_tbm[k_i] = float(np.mean([np.mean(v) for v in bins_k.values()]))
+    assert float(np.max(np.abs(st_vec["boot_tbm"] - loop_tbm))) < 1e-12
+    print("[PASS] Vectorized 5-Myr cluster-bootstrap exact equivalence to reference loop (<1e-12) verified.")
+
+    # 2. Additive noise floor & ratio-cutoff bias in CNS vs proportional-dominated Cenozoic 5-66 Ma
     assert noise_results["Troodos_SBG_REF635"]["s0"] > 3.0 and noise_results["Troodos_SBG_REF635"]["p_mle"] < 1e-4
     assert noise_results["Troodos_SBG_REF635"]["rho_rse"] < -0.70 and abs(noise_results["Troodos_SBG_REF635"]["rho_z"]) < 0.05
     assert noise_results["Troodos_SBG_REF635"]["m_n5_r5"] > 105.0 and noise_results["Troodos_SBG_REF635"]["m_vs"] < 75.0
@@ -2086,22 +2325,16 @@ def main():
     assert noise_results["BM_CNS_T+"]["s0"] > 2.5 and noise_results["BM_CNS_T+"]["p_mle"] < 1e-20
     assert noise_results["PINT_Ceno5_66_T+"]["s0"] < 0.1 and noise_results["PINT_Ceno5_66_T+"]["p_ic"] > 0.5
     assert noise_results["BM_Ceno5_66_T+"]["p_rse"] > 0.5
-    # 2. Troodos N>=5 kept sites have nearly 2x M while indistinguishable absolute scatter S_B (and min S_B rejected, max S_B kept)
-    assert np.mean([r["M"] for r in t_keep]) > 1.9 * np.mean([r["M"] for r in t_rej])
-    assert p_mw_s > 0.5
-    assert min(r["db"] for r in t_rej) < min(r["db"] for r in t_keep)
-    assert max(r["db"] for r in t_keep) > max(r["db"] for r in t_rej)
-    # 2b. Verify Chebyshev/FKG theorem numerically on BOTH fixed-b chi2_(N-1) and exact random-Bbar non-central t weights:
+    assert np.mean([r["M"] for r in t_keep]) > 1.9 * np.mean([r["M"] for r in t_rej]) and p_mw_s > 0.5
+    assert min(r["db"] for r in t_rej) < min(r["db"] for r in t_keep) and max(r["db"] for r in t_keep) > max(r["db"] for r in t_rej)
     b_grid = np.linspace(10.0, 80.0, 200)
     w_grid = stats.chi2.cdf(5.0 * 4.0 * (0.05 ** 2) / (0.06 ** 2 + (3.4 / b_grid) ** 2), df=4.0)
-    nc_grid = math.sqrt(5.0) / np.sqrt(0.06 ** 2 + (3.4 / b_grid) ** 2)
-    w_nct_grid = stats.nct.sf(20.0, df=4.0, nc=nc_grid)
-    assert np.all(np.diff(w_grid) > 0) and np.all(np.diff(w_nct_grid) > 0), "Acceptance weight w(B) must be strictly increasing for sigma_0 > 0"
-    assert float(np.sum(w_grid * b_grid) / np.sum(w_grid)) > float(np.mean(b_grid))
-    assert float(np.sum(w_nct_grid * b_grid) / np.sum(w_nct_grid)) > float(np.mean(b_grid))
+    w_nct_grid = stats.nct.sf(20.0, df=4.0, nc=math.sqrt(5.0) / np.sqrt(0.06 ** 2 + (3.4 / b_grid) ** 2))
+    assert np.all(np.diff(w_grid) > 0) and np.all(np.diff(w_nct_grid) > 0)
     assert prop_shift_pct > 0.5 and mc_m_emp_obs > mc_m_emp_true > mc_m_base and mc_m_emp_obs > mc_m_fix
     print(f"[PASS] Selection-bias theorem verified (fixed-b chi2 & random-Bbar non-central t): Troodos MC {mc_m_base:.1f} -> {mc_m_fix:.1f} (fixed-b) -> {mc_m_emp_obs:.1f} ZAm^2 (random-Bbar)")
-    # 2c. Verify Woodbury REML/ML inversion against direct dense N x N matrix inversion on a deterministic clustered test:
+
+    # 3. Woodbury REML/ML exact equivalence to direct dense N x N matrix inversion
     rng_w = np.random.default_rng(7)
     cl_w = np.repeat(np.arange(10), [3, 5, 2, 7, 4, 6, 3, 8, 2, 5])
     nw = len(cl_w)
@@ -2111,44 +2344,70 @@ def main():
     Zw = np.zeros((nw, 10))
     for i_w, c_w in enumerate(cl_w):
         Zw[i_w, c_w] = 1.0
-    rw = mw["tau2"] / mw["sig2"]
-    Hw = np.eye(nw) + rw * (Zw @ Zw.T)
-    Hwinv = np.linalg.inv(Hw)
+    Hwinv = np.linalg.inv(np.eye(nw) + (mw["tau2"] / mw["sig2"]) * (Zw @ Zw.T))
     beta_dense = np.linalg.solve(Xw.T @ Hwinv @ Xw, Xw.T @ Hwinv @ yw)
     assert float(np.max(np.abs(beta_dense - mw["beta"]))) < 1e-10
     print("[PASS] Woodbury REML/ML exact equivalence to dense matrix inversion (<1e-10) verified.")
-    # 3. Single-crystal material offset & epoch x material interaction
-    assert lmm_pint["QPI_noSTAT>=4"]["sc_off"] > 2.0 and lmm_pint["QPI_noSTAT>=4"]["p_mat"] < 1e-5
-    assert lmm_pint["QPI_noSTAT>=4"]["p_int"] < 0.005 and lmm_pint["Prio"]["p_int"] < 0.001
-    # 4. In Borok-Munich T+, interaction is non-significant under RSE-free/RSE<=10% filters and spikes ONLY at RSE<=5%
-    assert lmm_bm["T+ N>=5"]["p_int"] > 0.2 and lmm_bm["T+ N>=5 RSE<=10"]["p_int"] > 0.1
-    assert lmm_bm["T+ N>=5 RSE<=5"]["p_int"] < 0.001
-    print(f"[PASS] REML/ML LMM decomposition: PINT SC offset {lmm_pint['Prio']['sc_off']:.2f}-{lmm_pint['QPI_noSTAT>=4']['sc_off']:.2f}x; BM interaction spikes ONLY at RSE<=5% (p={lmm_bm['T+ N>=5 RSE<=5']['p_int']:.2e} vs p={lmm_bm['T+ N>=5 RSE<=10']['p_int']:.2f})")
-    # 5. TK03.GAD VDM vs VADM bias bounded within 4% across 0-75 deg & empirical 0-5 Ma ratio ~1.03
-    assert all(0.97 < row[4] < 1.05 for row in tk_rows)
-    assert 1.01 < emp_vv < 1.05
-    # 6. Dual-population GAD check: pooled CNS has strongly negative non-zero intercept (p < 0.02),
-    #    while stratified non-SC/WR and SC populations individually satisfy zero-intercept GAD (ic p > 0.10, R > 0.35, p < 0.03)
+
+    # 4. Point 1 checks: SC confounding & non-SC QPI>=3 -> 5 progression
+    assert sc_audit[("PINT", "QPI_noSTAT>=4")]["sc_c5"] is None
+    assert sc_audit[("PINT", "QPI>=3")]["sc_c5"]["N"] == 6 and sc_audit[("PINT", "QPI>=3")]["sc_c5"]["C"] == 1
+    assert sc_audit[("PINT", "Prio")]["sc_c5"]["N"] == 5 and sc_audit[("PINT", "Prio")]["sc_c5"]["C"] == 1
+    assert 1.10 < sc_audit[("PINT", "Prio")]["sc_c5"]["clus"] / sc_audit[("PINT", "Prio")]["wr_c5"]["clus"] < 1.25
+    assert 1.10 < sc_audit[("PINT", "QPI>=3")]["sc_c5"]["clus"] / sc_audit[("PINT", "QPI>=3")]["wr_c5"]["clus"] < 1.25
+    assert sc_audit[("BM", "T+ all")]["sc_c5"]["C"] == 1 and sc_audit[("BM", "T+ N>=5 RSE<=5")]["sc_c5"] is None
+    assert all(sc_audit[k]["sc_other"] == 0 for k in sc_audit)
+    assert lmm_pint["QPI_noSTAT>=4"]["sc_nc"] is None
+    assert abs(lmm_pint["QPI_noSTAT>=4"]["ratio_m1"] - lmm_pint["QPI_noSTAT>=4"]["ratio_m0_ns"]) < 0.01
+    assert lmm_pint["Prio"]["sc_nc_ci"][0] < 1.0 < lmm_pint["Prio"]["sc_nc_ci"][1]
+    assert lmm_pint["QPI>=3"]["sc_nc_ci"][0] < 1.0 < lmm_pint["QPI>=3"]["sc_nc_ci"][1]
+    assert 59.0 < qpi_prog[("QPI", 3)]["nosc"]["site"] < 60.0 and 64.5 < qpi_prog[("QPI", 5)]["nosc"]["site"] < 66.0
+    assert lmm_bm["T+ N>=5"]["p_int"] > 0.2 and lmm_bm["T+ N>=5 RSE<=10"]["p_int"] > 0.1 and lmm_bm["T+ N>=5 RSE<=5"]["p_int"] < 0.001
+    print(f"[PASS] SC confounding & QPI>=3->5 audit verified: 0 Ceno SC at QPI_noSTAT>=4, C=1 (REF 510, 1.13-1.22x WR) at Prio/QPI>=3; no-SC CNS rises {qpi_prog[('QPI',3)]['nosc']['site']:.1f} -> {qpi_prog[('QPI',5)]['nosc']['site']:.1f} ZAm^2.")
+
+    # 5. Point 2 checks: within-material sparsity, baked-sediment Prio 0.88x, and no-SC headline ratios
+    bs_prio = wm_store[("PINT", "baked_sediment", "Prio")]
+    assert bs_prio["cns"]["C"] == 2 and bs_prio["c566"]["C"] == 1
+    assert 0.85 < bs_prio["cns"]["clus"] / bs_prio["c566"]["clus"] < 0.91
+    assert wm_store[("PINT", "volcanic_glass", "QPI_noSTAT>=4")]["cns"]["C"] == 1
+    assert wm_store[("PINT", "volcanic_glass", "QPI_noSTAT>=4")]["c566"] is None
+    for flab, lo_cl, hi_cl, lo_tb, hi_tb in [
+        ("QPI_noSTAT>=4", 0.90, 0.94, 1.11, 1.15),
+        ("QPI>=3",        0.95, 0.99, 1.17, 1.21),
+        ("Prio",          1.02, 1.06, 1.15, 1.19),
+    ]:
+        ns_nom = nosc_store[(flab, "Nominal")]
+        assert lo_cl < ns_nom["r_cl_Ceno_0_66"] < hi_cl
+        assert lo_tb < ns_nom["r_tb_Ceno_0_66"] < hi_tb
+    print(f"[PASS] Point 2 verified: no-SC CNS/Ceno(0-66) drops to {nosc_store[('QPI_noSTAT>=4','Nominal')]['r_cl_Ceno_0_66']:.2f}-{nosc_store[('Prio','Nominal')]['r_cl_Ceno_0_66']:.2f}x (clus) and {nosc_store[('QPI_noSTAT>=4','Nominal')]['r_tb_Ceno_0_66']:.2f}-{nosc_store[('QPI>=3','Nominal')]['r_tb_Ceno_0_66']:.2f}x (5-Myr bin); Prio BS vs 5-66 = {bs_prio['cns']['clus']/bs_prio['c566']['clus']:.2f}x.")
+
+    # 6. Point 3 checks: TK03.GAD & complete GAD B = g*a(I) audit (including nonSC failure!)
+    assert all(0.97 < row[4] < 1.05 for row in tk_rows) and 1.01 < emp_vv < 1.05
+    assert len(qns4_cns_missing) == 51 and sum(1 for r in qns4_cns_missing if r["mat"] == "volcanic_glass") == 39
     assert gad_store["BM_N5R10_CNS_all"]["ols_ic"] < -50.0 and gad_store["BM_N5R10_CNS_all"]["ols_ic_p"] < 0.005
     assert gad_store["PINT_QnoS4_CNS_all"]["ols_ic"] < -20.0 and gad_store["PINT_QnoS4_CNS_all"]["ols_ic_p"] < 0.02
     assert gad_store["PINT_QnoS4_CNS_WR"]["ols_ic_p"] > 0.10 and gad_store["PINT_QnoS4_CNS_SC"]["ols_ic_p"] > 0.10
-    assert gad_store["BM_N5R10_CNS_nonSC"]["ols_ic_p"] > 0.10 and gad_store["BM_N5R10_CNS_SC"]["ols_ic_p"] > 0.10
-    assert gad_store["BM_N5R10_CNS_nonSC"]["R"] > 0.35 and gad_store["BM_N5R10_CNS_nonSC"]["p"] < 0.03
-    assert gad_store["PINT_QnoS4_CNS_WR"]["R"] > 0.40 and gad_store["PINT_QnoS4_CNS_WR"]["p"] < 1e-3
-    assert gad_store["PINT_QnoS4_CNS_SC"]["R"] > 0.75 and gad_store["PINT_QnoS4_CNS_SC"]["p"] < 1e-3
-    print("[PASS] TK03.GAD VDM/VADM bias (<4%, emp 1.0295) & dual-population zero-intercept GAD tests verified.")
-    # 7. Interval-averaged bounds consistency checks
+    # Explicitly assert the non-SC and non-WR/non-SC failures in PINT & WR negative intercept in BM:
+    g_nsc = gad_store["PINT_QnoS4_CNS_nonSC"]
+    assert g_nsc["n"] == 85 and g_nsc["nc"] == 13
+    assert 15.0 < g_nsc["ols_ic"] < 18.5 and 0.03 < g_nsc["ols_ic_p"] < 0.05 and g_nsc["p"] > 0.10
+    g_oth = gad_store["PINT_QnoS4_CNS_nonWR_nonSC"]
+    assert g_oth["n"] == 19 and g_oth["ols_ic"] > 25.0 and g_oth["ols_ic_p"] < 0.05 and g_oth["p"] > 0.50
+    assert gad_store["PINT_Prio_CNS_nonSC"]["ols_ic_p"] < 0.02 and gad_store["PINT_Prio_CNS_nonSC"]["p"] > 0.50
+    assert gad_store["BM_N5R10_CNS_WR"]["ols_ic"] < -20.0 and gad_store["BM_N5R10_CNS_WR"]["ols_ic_p"] < 0.05
+    print(f"[PASS] TK03.GAD (<4%, emp {emp_vv:.4f}) & complete GAD audit verified: PINT QnoS4 nonSC (N={g_nsc['n']}) ic={g_nsc['ols_ic']:+.1f}±{g_nsc['ols_ic_se']:.1f} (p={g_nsc['ols_ic_p']:.3f}), R={g_nsc['R']:+.3f} (p={g_nsc['p']:.3f}); nonWR_nonSC (N={g_oth['n']}) ic={g_oth['ols_ic']:+.1f} (p={g_oth['ols_ic_p']:.3f}).")
+
+    # 7. Interval-averaged bounds consistency checks (All-material & no-SC)
     qns4_nom = bounds_store[("QPI_noSTAT>=4", "Nominal")]
     prio_nom = bounds_store[("Prio", "Nominal")]
     qns4_cr  = bounds_store[("QPI_noSTAT>=4", "CR_Sens")]
     prio_cr  = bounds_store[("Prio", "CR_Sens")]
-    assert 58.0 < qns4_nom["CNS"]["cl_mean"] < 66.0
-    assert 70.0 < prio_nom["CNS"]["cl_mean"] < 80.0
+    assert 58.0 < qns4_nom["CNS"]["cl_mean"] < 66.0 and 70.0 < prio_nom["CNS"]["cl_mean"] < 80.0
     assert 50.0 < qns4_nom["Ceno_0_66"]["tbin_mean"] < 58.0
-    assert 35.0 < qns4_nom["CNS_WR"]["cl_mean"] < 46.0
-    assert 65.0 < qns4_cr["CNS_nonWR"]["cl_mean"] < 80.0
-    assert 60.0 < prio_cr["CNS"]["cl_mean"] < 76.0
-    print(f"[PASS] Harmonized declustered CNS bounds verified: QPI_noSTAT>=4 clus={qns4_nom['CNS']['cl_mean']:.1f} (CR {qns4_cr['CNS']['cl_mean']:.1f}), Prio clus={prio_nom['CNS']['cl_mean']:.1f} (CR {prio_cr['CNS']['cl_mean']:.1f}) ZAm^2.")
+    assert 35.0 < qns4_nom["CNS_WR"]["cl_mean"] < 46.0 and 65.0 < qns4_cr["CNS_nonWR"]["cl_mean"] < 80.0
+    assert 50.0 < nosc_store[("QPI_noSTAT>=4", "Nominal")]["CNS_noSC"]["cl_mean"] < 58.0
+    assert 58.0 < nosc_store[("Prio", "Nominal")]["CNS_noSC"]["cl_mean"] < 65.0
+    print(f"[PASS] Harmonized declustered CNS bounds verified: All-mat QPI_noSTAT>=4={qns4_nom['CNS']['cl_mean']:.1f} (no-SC {nosc_store[('QPI_noSTAT>=4','Nominal')]['CNS_noSC']['cl_mean']:.1f}), Prio={prio_nom['CNS']['cl_mean']:.1f} (no-SC {nosc_store[('Prio','Nominal')]['CNS_noSC']['cl_mean']:.1f}) ZAm^2.")
     print(f"ALL ASSERTIONS PASSED in {time.time() - t0:.2f} s.")
 
 

@@ -35,7 +35,7 @@ TEST 2: CONTINUOUS FLRW + TRACKER ODE, C^infty SMOOTHNESS & PARTICLE PHYSICS
 ==============================================================================
 TEST 3: PRIMARY NON-HELICAL BENCHMARK (gamma=0, 37 MODES, 450-PT SCHWINGER)
 ==============================================================================
-  [37-mode ODE across 9 decades of k + 450-pt dense audit solved in 7.69s]
+  [37-mode ODE across 9 decades of k + 450-pt dense audit solved in 7.87s]
 
    k [Mpc^-1]      |W-1|  sqrt(PB0) [G]  sqrt(PE_rh)[GeV^2]  E_fin/B_fin
     1.000e-03   1.31e-13     9.1395e-22          9.8948e-12     1.13e-25
@@ -92,7 +92,7 @@ TEST 5: FINITE-CONDUCTIVITY REHEATING SENSITIVITY & RADAU CROSS-CHECK
 ==============================================================================
 TEST 6: FULL HELICAL BRANCH AUDIT (gamma=1.0, ALL 7 CONSTRAINTS + BARYON ISO)
 ==============================================================================
-  [25-mode helical ODE (both polarizations) + 450-pt audit solved in 10.39s]
+  [25-mode helical ODE (both polarizations) + 450-pt audit solved in 11.43s]
   [Maximally Helical gamma=1.0, calibrated p2=1.11776]:
     B_0(1 Mpc) = 9.5742e-16 G (sudden=9.5739e-16 G, ratio=1.000028), n_B=-0.03307, f_H=1.000000
     Max |W - 1| = 6.73e-12, max E_fin/B_fin = 1.13e-16, UV Omega_B/Omega_gamma = 3.725e-10
@@ -111,7 +111,7 @@ TEST 7: NUMERICAL CONVERGENCE CHECK (ODE TOLERANCE & k-GRID REFINEMENT)
   k-grid 13 vs 25 pts on B_0(1 Mpc): B_13=4.9262e-16 G, B_25=4.8751e-16 G, rel_diff = 1.05e-02
 
 ==============================================================================
-TEST 8: STRUCTURAL NO-GO BOUNDARIES, PROP 4 Z-LOOP OBSTRUCTION & VIABILITY SCAN
+TEST 8: MODEL-CLASS BOUNDS, PROP 4 Z-LOOP CW & SLOW-ROLL AUDIT, VIABILITY SCAN
 ==============================================================================
   [Prop 1: Kinematic Ceiling at T_EW = 160 GeV (k_IR = 0.03 Mpc^-1, 2*sqrt(3) prefactor)]:
     RD sqrt(P_B) (f_BR=1):            4.038e-17 G
@@ -120,11 +120,16 @@ TEST 8: STRUCTURAL NO-GO BOUNDARIES, PROP 4 Z-LOOP OBSTRUCTION & VIABILITY SCAN
     Pre-EWSB massless-fermion Schwinger ceiling at T_EW: 7.890e-46 G (<<< 1e-16 G!)
   [Prop 2: Single-Field Slow-Roll (r<0.036, H_max=4.70e+13 GeV)]:
     Min rho_E/(eps_* M_Pl^2 H^2) for B_0=1e-16 G (sudden RH) = 1.01e+32 (>>> 1)
-  [Prop 4: Universal SM Z-Boson 1-Loop CW Obstruction (m_Z^2(phi)=m_W^2+(m_Z^2-m_W^2)/I_Y^2)]:
-    Delta V_CW^(Z) [mu=m_Z / mu=m_W] = +6.0884e+04 / +2.6989e+04 GeV^4
-    mu-independent d^3 V_CW^(Z) / d(I_Y^-2)^3 |_(I_Y=1) = +8.1188e+03 GeV^4
-    Fine-tuning ratio |Delta V_CW^(Z)| / rho_tot(N_RH)  = 9.07e+12 (portal S-loop |Delta V_CW^(S)|=2.49e-07 GeV^4)
-    Untuned bound (I_Y->1 at H_trans=5.85e-17 GeV, T_RH=5 MeV): MD <= 4.45e-24 G, RD <= 3.87e-22 G, kin(w=1) <= 3.36e-20 G
+  [Prop 4: SM Z-Boson 1-Loop CW Naturalness Analysis (m_Z^2(phi)=m_Z^2(c_W^2+s_W^2/I_Y^2))]:
+    MS-bar (s_W^2=0.23122): Delta V_CW^(Z) [mu=m_Z / mu=m_W] = +6.0884e+04 ((15.71 GeV)^4) / +2.6989e+04 ((12.82 GeV)^4) GeV^4
+    On-shell (s_W^2=0.22305): Delta V_CW^(Z) [mu=m_Z / mu=m_W] = +5.8434e+04 ((15.55 GeV)^4) / +2.5585e+04 ((12.65 GeV)^4) GeV^4
+    mu-independent d^3 V_CW^(Z) / d(I_Y^-2)^3 |_(I_Y=1) [MS-bar / OS] = +8.1188e+03 / +7.2884e+03 GeV^4
+    Universal I_Y=I_W=I (W+Z): Delta V_CW^(W,Z) [mu=m_Z / mu=m_W]     = +7.0410e+05 / +5.2116e+05 GeV^4 (11.56x Z-only)
+    Tuning ratio |Delta V_CW^(Z)| / rho_tot(N_RH): MS-bar [m_Z/m_W] = 9.07e+12 / 4.02e+12; OS [m_Z/m_W] = 8.71e+12 / 3.81e+12 (S-loop: 2.49e-07 GeV^4)
+    Dynamical check at H_trans [mu=m_Z]: H_trans=5.850e-17 GeV (N_trans=24.11), I_Y=4.176e+05, dV_bare=-3.151e+03, dV_CW=-9.950e-06 GeV^4, |dV_CW/dV_bare|=3.16e-09
+      => NOT prompt! Vacuum-driven e-folds before I_Y~1: N_SR=48427.9 (analytic=48307.2, full ODE=48428.2)
+    Dynamical check at H_trans [mu=m_W]: H_trans=3.895e-17 GeV (N_trans=24.38), I_Y=2.960e+05, dV_bare=-1.376e+03, dV_CW=-1.143e-05 GeV^4, |dV_CW/dV_bare|=8.31e-09
+      => NOT prompt! Vacuum-driven e-folds before I_Y~1: N_SR=28983.2 (analytic=28928.9, full ODE=28983.5)
 
   [Viability Window: Analytic Sharp Ceiling (p3=1.25, S_min=100) + Direct Full ODE Runs]:
    T_RH[MeV]  k_IR[Mpc^-1]  B0_sharp(1Mpc)[G]   B0_ODE(1Mpc)[G]  min S(N)  T_max[MeV]  Viable?
@@ -140,5 +145,5 @@ TEST 8: STRUCTURAL NO-GO BOUNDARIES, PROP 4 Z-LOOP OBSTRUCTION & VIABILITY SCAN
         18.0         0.100          3.829e-17         5.753e-17     108.7       13.80       NO
 
 ==============================================================================
-ALL VERIFICATION TESTS PASSED! Total runtime: 71.28s
+ALL VERIFICATION TESTS PASSED! Total runtime: 74.23s
 ==============================================================================

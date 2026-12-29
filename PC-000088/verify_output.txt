@@ -1,9 +1,9 @@
 ==============================================================================
-PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE
+PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE (REVISED)
 ==============================================================================
 
-[CHECK 1] Theorem 1 & Corollary 1: Non-Stationary TW Volterra Identity
-  Grid convergence (Nx=201,401,801,16001): rel_err = ['6.545e-04', '4.354e-08', '3.254e-14', '3.537e-15']
+[CHECK 1] Theorem 1 (with Axisymmetric Radial Drift) & Corollary 1
+  Grid convergence with u_R!=0 (Nx=201..16001): rel_err = ['9.472e-04', '6.301e-08', '4.709e-14', '6.143e-15']
   Even m=2 Bar (phi_b=30 deg)       : rel_err=2.92e-15, Corr(P,Q)=-1.000000, TW=33.845299, pred=33.845299, resid=1.34e-15
   Even m=2 Bar (phi_b=45 deg)       : rel_err=2.04e-15, Corr(P,Q)=+0.000000, TW=35.000000, pred=35.000000, resid=1.13e-15
   Even m=2 Bar (phi_b=75 deg)       : rel_err=4.45e-15, Corr(P,Q)=+1.000000, TW=38.464102, pred=38.464102, resid=1.64e-15
@@ -15,14 +15,35 @@ PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE
     y0=3.0 kpc: W=+25.256687, Meidt+08=+25.256687 (err=1.13e-15), Du+26 App=+20.528308 (ratio=+0.813)
     y0=5.0 kpc: W=-13.106477, Meidt+08=-13.106477 (err=2.17e-15), Du+26 App=-4.925493 (ratio=+0.376)
 
-[CHECK 2] Theorem 2b: Pitch-Angle Conditioning & 2-Field Radial Volterra Inversion
-  m=2 Fisher cond_F(alpha): 10d:1.00, 15d:1.05, 20d:1.07, 30d:1.72, 45d:2.92, 60d:4.98, 75d:10.68, 85d:32.68, 89.5d:327.64
-  m=3 Fisher cond_F(alpha): 10d:1.00, 15d:1.00, 20d:1.01, 30d:1.12, 45d:1.57, 60d:2.22, 75d:4.03, 85d:11.33, 89.5d:110.40
-  m=4 Fisher cond_F(alpha): 10d:1.00, 15d:1.00, 20d:1.00, 30d:1.02, 45d:1.15, 60d:1.07, 75d:1.07, 85d:1.41, 89.5d:7.64
-  2-Field Volterra [Winding+Growing]: 1f RMS(Op)=6.749 vs 2f RMS(Op)=0.724 (9.3x better), RMS(gam)=2.117
-  2-Field Volterra [Linear Op+Const gam=5]: 1f RMS(Op)=6.069 vs 2f RMS(Op)=0.187 (32.5x better), RMS(gam)=0.335
+[CHECK 2] Theorem 2a-2b: Gauge Nullspace, Abel Inversion & Parametric Identifiability
+  Gauge nullspace (m=2): max|W_shift-W|/max|W| = 2.122e-15 | odd_y_err=2.12e-15, even_y_err=2.00e+00
+  Gauge nullspace (m=3): max|W_shift-W|/max|W| = 4.436e-15 | odd_y_err=2.00e+00, even_y_err=2.22e-15
+  Exact J2(R) Volterra identity rel_err = 2.299e-15
+  Closed-form Abel inversion of J2(R) on [1.5, 7.5] kpc: RMS rel_err = 1.383e-03
+  Unregularized 2-field quadrature K2 (40x52): sv[Nr]/sv[0] = 8.848e-17 (exact rank <= Nr=26)
+  Regularized 2f demo (f=15 gauge mode): W_diff=1.14e-14, sol_diff=2.02e-09
+    Smooth truth: RMS(Op)=0.187, RMS(gam)=0.335 | Gauge-shifted truth: RMS(Op)=9.896, RMS(gam)=22.552
+  m=2 constant-(Op,gam) cond_F(alpha): 10d:1.00, 15d:1.05, 20d:1.07, 30d:1.72, 45d:2.92, 60d:4.98, 75d:10.68, 85d:32.68, 89.5d:327.64
+  m=3 constant-(Op,gam) cond_F(alpha): 10d:1.00, 15d:1.00, 20d:1.01, 30d:1.12, 45d:1.57, 60d:2.22, 75d:4.03, 85d:11.33, 89.5d:110.40
+  m=4 constant-(Op,gam) cond_F(alpha): 10d:1.00, 15d:1.00, 20d:1.00, 30d:1.02, 45d:1.15, 60d:1.07, 75d:1.07, 85d:1.41, 89.5d:7.64
+  Unreg Parametric OLS [Const (Op=25, gam=5) [p=2]]: cond=1.07, max_param_err=3.55e-14, resid=3.95e-15
+  Unreg Parametric OLS [Linear Op (30-2.5(R-4)), Const gam=5 [p=3]]: cond=3.01, max_param_err=7.46e-14, resid=5.57e-15
+  Unreg Parametric OLS [Linear Op & Linear gam (5-0.8(R-4)) [p=4]]: cond=3.61, max_param_err=6.39e-14, resid=4.22e-15
 
-[CHECK 3] 3-Parameter PA-Debiased Non-Stationary TW Monte Carlo Budget
+[CHECK 3] Corollary 2: Axisymmetric Radial Mass Drift u_R(R) & 3-Param PA/Drift Budget
+  Drift [Constant u_R=-5 km/s]: odd_y=(0.0e+00,1.3e-16), Abel_dJ2_err=5.40e-13
+    W_drift0 only:     2p dOp=-2.551, dgam=+38.795 | 3p(Spa) dOp=-1.123, dgam=-3.068 (bPA=+1.434d) | 3p(Sdr) dOp=+0.000, dgam=-0.000
+    W_drift0+dW_dr1:   2p dOp=-5.201, dgam=+38.463 | 3p(Spa) dOp=-3.792, dgam=-2.832
+  Drift [Tanh u_R=-5 tanh(R/1.5)]: odd_y=(0.0e+00,1.3e-16), Abel_dJ2_err=5.76e-13
+    W_drift0 only:     2p dOp=-1.297, dgam=+38.006 | 3p(Spa) dOp=+0.000, dgam=-0.000 (bPA=+1.302d) | 3p(Sdr) dOp=+0.962, dgam=+3.659
+    W_drift0+dW_dr1:   2p dOp=-3.904, dgam=+37.607 | 3p(Spa) dOp=-2.622, dgam=+0.038
+  Drift [Peaked u_R=-5(R/3)e^{1-R/3}]: odd_y=(0.0e+00,1.3e-16), Abel_dJ2_err=2.86e-16
+    W_drift0 only:     2p dOp=-4.257, dgam=+34.242 | 3p(Spa) dOp=-3.214, dgam=+3.655 (bPA=+1.048d) | 3p(Sdr) dOp=-2.401, dgam=+6.005
+    W_drift0+dW_dr1:   2p dOp=-6.759, dgam=+34.037 | 3p(Spa) dOp=-5.730, dgam=+3.885
+  Exact advection-shift identity for dW_drift1: rel_err = 3.207e-16
+  Sensitivity [2p [P,Q]    ] (cond=1.07): L^inf bound/km/s |dOp|<=4.435, |dgam|<=7.801 | const-uR: dOp=+0.510, dgam=-7.759
+  Sensitivity [3p [P,Q,Spa]] (cond=2.17): L^inf bound/km/s |dOp|<=4.441, |dgam|<=9.360 | const-uR: dOp=+0.225, dgam=+0.614
+  Collinearity corr(S_PA, S_drift) = -0.991197, 4p cond = 18.40
   Pure PA error (dPA=1.0d, noiseless):
     1p TW: Op=25.61+/-5.95 | 2p: Op=25.85+/-4.45, gam=4.23+/-20.00 | 3p PA-deb: Op=25.25+/-0.45, gam=5.35+/-1.66, sig(dPA)=0.002d
   High-S/N IFU (2% flux, 2 km/s, dPA=1.0d):
@@ -35,11 +56,12 @@ PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE
 [CHECK 4] Theorem 3: Two-Mode Beating, FIRE-2 (68 Episodes) & PHANGS-ALMA (24 Galaxies)
   Exact two-mode identities (f_out, f_super, gamma_rms, gamma_max): ALL VERIFIED (<1e-4)
   FIRE-2 Table 2 audit: N=68, mean_dt=1.90 Gyr (paper 1.90), med_dt=1.75 Gyr, a2=[0.018,0.192], dR=[0.3,10.8] kpc
-  FIRE-2 overlapping pairs (t_ov>0.25 Gyr, r_ov>1 kpc): 83 total (83 with dOp>1)
+  FIRE-2 m=2 overlapping pairs (t_ov>0.25 Gyr, r_ov>1 kpc): 83 total
     Median dOp = 12.55 km/s/kpc (IQR [8.35, 16.70])
     Median m=2 T_beat = 245 Myr (IQR [184, 368] Myr)
     Median amp ratio r = 0.62 -> median out-of-range phase fraction = 28.6%
-    Super-rotating pairs (Op_eff > Omega_c at R_mid): 33/83 (39.8%), mean duty cycle = 16.5% (retrograde Op_eff<0: 3.8%)
+    FIRE-2 super-rotating pairs (Op_eff > Omega_c at R_mid): 33/83 (39.8%), mean duty cycle = 16.5% [of which 25/83 have max(Op_j)>Omega_c already; purely beating-induced: 8/83 (9.6%), overall mean duty = 1.55%, conditional mean = 16.1%]
+    Purely beating-induced retrograde pairs (Op_eff < 0): 32/83 (38.6%), mean duty cycle = 3.8%
     Median RMS beating growth rate |gamma_eff|_rms = 13.6 km/s/kpc (tau_beat_efold = 72 Myr)
   PHANGS observed (N=24): A=16.7%, B=41.7%, C=41.7%
   FIRE-2 noiseless  (N=922, <modes>=2.85): A=59.4%, B=13.2%, C=27.3%
@@ -60,36 +82,30 @@ PC-88 (PC-000088) INDEPENDENT VERIFICATION SUITE
   QSS outer tight          : p31_TW=0.172, p31_exact=0.172, dpsi_13=  -0.00 deg
   QSS outer growing        : p31_TW=0.172, p31_exact=0.432, dpsi_13=-123.44 deg
 
-[CHECK 6] Theorem 5: Complex-nu Kinetic Theory, x_crit & Fedorov et al. (2026) Audit
+[CHECK 6] Theorem 5: Complex-nu Kinetic Theory, x_crit & Fedorov+2026 Eq. 11 vs Eq. 16
   Complex-nu Bessel series vs Gauss-Legendre max error: 2.130e-14
-  Exact critical dispersion threshold x_crit = 1.545127
-  Fedorov+2026 RGB (R=9.1 kpc): Om=25.0185, kap=34.055, sig_R=38.99 km/s -> x_RGB=5.510
-    Exact F2=0 pole at |nu_*|=0.6504 (< 0.7687); at |nu|=0.7687: F2=-0.00680, q_pred=16.47 (obs 0.95)
-    Steady q=0.95 root |nu|=0.0715 -> Op-/+ = 24.41 / 25.63 (Fedorov Table 2: 24.41 / 25.63)
+  Critical warm-disk dispersion threshold x_crit = 1.545127
+  Fedorov+2026 RGB (R=9.1 kpc): sig_R=38.99 km/s -> x_RGB=5.510, F1(0)/F2(0)=8.956
+    Eq. 11 (amplitude ratio): F2=0 pole at |nu_*|=0.6504; q=0.95 root |nu|=0.0715 -> Op-/+=24.41/25.63 (Table 4 / Sec. 4.3 & Sec. 7.2: 24.41/25.63)
+    Eq. 16 (radial amplitude, F1 & A=112.4 only): at |nu|=0.0715 predicts f_R=0.073 km/s (needs A=1949.3, 17.3x); at Eq. 16 root |nu|=0.7687, F2=-0.00680, Eq. 11 predicts q=16.47
   Fedorov+2026 OB Strips (R=8.0 kpc, x_OB=0.340, q=0.597, dpsi=5 deg):
-    Complex-nu fit: nu_r=-0.0287 (Op=28.41), nu_i=+0.3235 (gamma=13.23 Gyr^-1, tau_e=75.6 Myr)
+    Complex-nu fit: |nu_r|=0.0287 (Op=28.41/28.99 via sign symmetry), |nu_i|=0.3235 (tau_e=75.6 Myr)
     Bootstrap corner (q=0.3, dpsi= 6.0d): nu_r=-0.017, nu_i=+0.161, tau_e=151.4 Myr
     Bootstrap corner (q=0.6, dpsi=30.0d): nu_r=-0.165, nu_i=+0.281, tau_e=87.1 Myr
     Bootstrap corner (q=0.6, dpsi=56.0d): nu_r=-0.269, nu_i=+0.179, tau_e=136.9 Myr
     Bootstrap corner (q=1.1, dpsi=20.0d): nu_r=-0.217, nu_i=+0.567, tau_e=43.1 Myr
-    Finite-pitch steady check (a=12.1d): at |nu|=0.6 -> delta_90=37.6 deg (obs 85 deg); at CR -> q_FP=0.441, delta_90=90 deg
+    Finite-pitch steady check (a=12.1d): at |nu|=0.6 -> delta_90=37.6 deg; at CR -> q_FP=0.441, delta_90=90 deg
 
 [CHECK 7] Theorem 6: Chemodynamical Decomposition, Causal ODEs, NGC 6754 & Stellar Pi_blur
   Exact algebraic identity Z_adv = Z_blur + Z_churn verified to < 1e-14
-  Causal ODE peak (t=0) [|uR| km/s, |dZ| dex, psi(Z-uR) deg, chi_peak(Z) deg]:
-    QSS inside CR (+0.5k):    3.54, 0.0100,  -84.7d,  -49.4d
-    QSS outside CR (-0.5k):   3.54, 0.0100,  +84.7d, -130.6d
-    Corotating dynamic arm:   1.92, 0.0287,   +0.0d,  -90.0d
-      (growing t=-tau:  1.37, 0.0114,  +0.0d; decaying t=+tau:  0.94, 0.0350,  +0.0d)
-    Shearing swing-amp arm:   2.98, 0.0233,   +0.0d,  -90.0d
-    Corotation |dZ|/|uR| amplification vs QSS: peak=5.30x, decaying(t=+tau)=13.16x
-  NGC 6754 inversion: fiducial tau_eff=55.0 Myr (range 31.4-122.2 Myr), |Om-Op| <= 3.76 km/s/kpc (range 1.69-6.57) vs 0.5*Delta_Om_disk=9.88 km/s/kpc
-  Gaia DR3 MW CBE [Steady nu=-0.4   ]: Full Pi_blur=0.151 (chi= -8.6d, dphi=-2.1d) | Young(0-3Gyr) Pi=1.47 (chi=-55.7d, dphi=-13.9d)
-  Gaia DR3 MW CBE [Steady nu=-0.6   ]: Full Pi_blur=0.129 (chi= -7.3d, dphi=-1.8d) | Young(0-3Gyr) Pi=1.29 (chi=-52.1d, dphi=-13.0d)
-  Gaia DR3 MW CBE [Transient nu=0.3j]: Full Pi_blur=0.177 (chi=-10.0d, dphi=-2.5d) | Young(0-3Gyr) Pi=1.69 (chi=-59.4d, dphi=-14.8d)
+  Causal ODE peak: QSS_in psi=-84.7d, QSS_out psi=+84.7d, Corot psi=+0.0d (chi=-90.0d), amp_ratio=5.30x (decay 13.16x)
+  NGC 6754 inversion: tau_eff=55.0 Myr (31.4-122.2), |Om-Op| <= 3.76 (1.69-6.57) vs 0.5*Delta_Om_disk=9.88 km/s/kpc
+  Gaia DR3 MW CBE [Steady nu=-0.4   ]: Full Pi_blur=0.151 (dphi=-2.1d) | Young(0-3Gyr) Pi=1.47 (chi=-55.7d, dphi=-13.9d)
+  Gaia DR3 MW CBE [Steady nu=-0.6   ]: Full Pi_blur=0.129 (dphi=-1.8d) | Young(0-3Gyr) Pi=1.29 (chi=-52.1d, dphi=-13.0d)
+  Gaia DR3 MW CBE [Transient nu=0.3j]: Full Pi_blur=0.177 (dphi=-2.5d) | Young(0-3Gyr) Pi=1.69 (chi=-59.4d, dphi=-14.8d)
   Debattista+25 m=2 (|gZ|=0.03, a=12d, kR=1.176): Pi_blur=0.466, dphi=-12.5d (gZ=0 -> Pi_blur=0, dphi=0.0d)
   Debattista+25 m=2 (|gZ|=0.03, a=20d, kR=0.687): Pi_blur=2.363, dphi=-33.5d (gZ=0 -> Pi_blur=0, dphi=0.0d)
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 13.07 s (exit 0)
+ALL CHECKS PASSED SUCCESSFULLY in 13.68 s (exit 0)
 ==============================================================================

@@ -1,53 +1,90 @@
-================================================================================
-VERIFICATION SUITE — PC-000084 (Audit of Steinhardt, Meyerhoff & Luening 2026)
-================================================================================
+====================================================================================
+VERIFICATION SUITE — PC-000084 Revision 1 (Audit of arXiv:2603.23594)
+====================================================================================
 
-[PART 1] Exact Algebraic Closure of Log-Normal & Break-Mass Invariance Catch-22
-  Log-normal * m^0.3: exact shifted m_c' = 0.3236 Msun (max rel err = 6.66e-16)
-  Log-normal * m^0.6: exact shifted m_c' = 0.5235 Msun (max rel err = 6.66e-16)
-  Log-normal * m^1.0: exact shifted m_c' = 0.9944 Msun (max rel err = 6.66e-16)
-  Log-normal * m^1.4: exact shifted m_c' = 1.8888 Msun (max rel err = 1.11e-15)
-  Chabrier (2005) d(log10 dN/dlog10 m)/d(log10 m) at m=1 Msun = -1.0035 (C^0 stitched to -1.35)
+[PART 1] Algebraic Closure of Log-Normal & Break-Mass Invariance Conditions
+  Log-normal * m^0.3: shifted m_c' = 0.3236 Msun (max rel err = 6.66e-16)
+  Log-normal * m^0.6: shifted m_c' = 0.5235 Msun (max rel err = 6.66e-16)
+  Log-normal * m^1.0: shifted m_c' = 0.9944 Msun (max rel err = 6.66e-16)
+  Log-normal * m^1.4: shifted m_c' = 1.8888 Msun (max rel err = 1.11e-15)
+  Chabrier (2005) d(log10 dN/dlog10 m)/d(log10 m) at 1 Msun = -1.0035 (stitched to -1.35)
 
   Pure power-law depletion m^gamma on fixed [0.15, 5.0] Msun (18 log bins):
-    Chabrier05_single : UNW mb=[0.701, 0.701, 0.701, 0.701, 0.701] (drift -0.00%, -a2: -2.32 -> -0.92) | POISSON mb=[0.600, 0.689, 0.699, 0.713, 0.727] (drift +21.1%)
-    Maschberger13_L3  : UNW mb=[0.575, 0.575, 0.575, 0.575, 0.575] (drift +0.00%, -a2: -2.18 -> -0.78) | POISSON mb=[0.476, 0.485, 0.496, 0.578, 0.596] (drift +25.3%)
+    Chabrier05_single : UNW mb=[0.701, 0.701, 0.701, 0.701, 0.701] (drift +0.00%, -a2: -2.32 -> -0.92) | POISSON mb=[0.600, 0.689, 0.699, 0.713, 0.727] (drift +21.1%)
+    Maschberger13_L3  : UNW mb=[0.575, 0.575, 0.575, 0.575, 0.575] (drift -0.00%, -a2: -2.18 -> -0.78) | POISSON mb=[0.476, 0.485, 0.496, 0.578, 0.596] (drift +25.3%)
     Kroupa01          : UNW mb=[0.500, 0.500, 0.500, 0.500, 0.500] (drift +0.00%, -a2: -2.30 -> -0.90) | POISSON mb=[0.500, 0.500, 0.500, 0.500, 0.500] (drift +0.0%)
 
-[PART 2] Exact Lamers, Baumgardt & Gieles (2013) Table 1 & Eqs. (6)-(9) vs 2603.23594 Fig. 2 (Fig6_1216.png)
+[PART 2] Lamers, Baumgardt & Gieles (2013) Table 1 & Eqs. (6)-(9) vs Fig. 2 (Fig6_1216.png)
   Lamers+13 Table 1 (N=43 N-body models): m_depl in [1.10, 2.04] Msun, median = 1.26 Msun
-  2603.23594 Fig. 2 (Fig6_1216.png) top-left (m<0.50): a0=-0.2324, a1=+0.9444, a2=-0.2281 (RMS=0.0090 dex); flat above 0.52 Msun: Delta=-0.1773+/-0.0162
-  Lamers+13 Eq. (6) at same a1=0.9444: a2_Lamers = +0.3531 (OPPOSITE SIGN!)
+  Fig. 2 (Fig6_1216.png) dash-free solid curve (m<0.46): a0=-0.2399, a1=+0.8949, a2=-0.2669 (RMS=0.0024 dex)
+  Flat above 0.58 Msun (0.58-9.93 Msun): Delta=-0.1771+/-0.0053 dex; Lamers+13 Eq. (6) expects a2=+0.3338 (opposite sign)
 
-  Exact Lamers+13 hinged quadratic depletion + MS turnoff m_TO(t) at fixed m_min=0.20 Msun:
+  Published Lamers+13 hinged quadratic depletion + Hurley+00 m_TO(t) at fixed m_min=0.20 Msun:
     Chabrier05_single : Poisson mb(logAge 7.0..9.3) = [0.772, 0.678, 0.832, 0.902, 0.979, 1.113, 1.136, 1.117] Msun (pass slope cuts: 8/8)
     Maschberger13_L3  : Poisson mb(logAge 7.0..9.3) = [0.618, 0.629, 0.841, 1.235, 1.194, 1.244, 1.218, 1.182] Msun (pass slope cuts: 7/8)
     Kroupa01          : Poisson mb(logAge 7.0..9.3) = [0.500, 0.500, 0.521, 0.529, 0.559, 0.603, 0.877, 0.997] Msun (pass slope cuts: 6/8)
 
-[PART 3] Real Hunt & Reffert (2024) Catalog Audit (N = 458 clusters, 186720 Gaia DR3 stars)
-  Intrinsic Spearman(logAge50, dist50) = +0.580 (p = 1.66e-42)
-  Spearman(logAge50, Age/t_rh)         = +0.864 (p = 3.41e-138)
-  Clusters with m_min < 0.50 Msun      = 272/458 (59.4%)
+[PART 3] Hunt & Reffert (2024) Catalog Audit & Initial-Condition Reconstruction (N=458, 186720 stars)
+  Cluster Type breakdown (Table 2 'o'/'m'): {'o': 421, 'm': 37}
+  Priority-age crossmatch breakdown: {'Bossini2019': 164, 'Dias2021': 180, 'CantatGaudin2020': 26, 'HuntReffert2024': 88}
+  Intrinsic Spearman(logAge50, dist50)   = +0.580 (p = 1.66e-42)
+  Intrinsic Spearman(logAge_prio, dist50)= +0.459 (p = 3.00e-25)
+  Galactocentric R_Gal (corrected sqrt(X^2+Y^2)): med=8.27 kpc [6.51, 15.24] (vs previous buggy med=16.46 kpc)
+  Clusters with m_min < 0.50 Msun        = 272/458 (59.4%)
 
-  Dynamical timescales by age bin (real HR24 clusters):
-    logAge [6.5,7.5) N= 85: med(d)=  481 pc, med(t_rh)=112.8 Myr, med(Age/t_rh)=0.13, frac(Age>t_rh)=  2.4%, med(t_depl)= 87.3 Myr, frac(Age>t_depl)=  3.5%
-    logAge [7.5,8.0) N= 61: med(d)=  593 pc, med(t_rh)=147.7 Myr, med(Age/t_rh)=0.40, frac(Age>t_rh)= 13.1%, med(t_depl)= 97.7 Myr, frac(Age>t_depl)= 26.2%
-    logAge [8.0,8.5) N=152: med(d)=  810 pc, med(t_rh)=182.3 Myr, med(Age/t_rh)=0.92, frac(Age>t_rh)= 44.7%, med(t_depl)=135.3 Myr, frac(Age>t_depl)= 59.2%
-    logAge [8.5,9.0) N= 98: med(d)= 1397 pc, med(t_rh)=218.7 Myr, med(Age/t_rh)=2.42, frac(Age>t_rh)= 92.9%, med(t_depl)=213.8 Myr, frac(Age>t_depl)= 89.8%
-    logAge [9.0,9.8) N= 62: med(d)= 2327 pc, med(t_rh)=297.9 Myr, med(Age/t_rh)=5.18, frac(Age>t_rh)=100.0%, med(t_depl)=369.6 Myr, frac(Age>t_depl)= 98.4%
-  Age-perturbation sensitivity (+/-0.15 dex Gaussian): frac(Age>t_depl | logAge>=8.5) = 93.1%
+  3A. Lamers+13 Eq. (7) depletion-onset fractions using RECONSTRUCTED INITIAL (M_i, r_h,i, r_J,i):
+    W0=5 tidal + fill (0.187)        | frac(t>t_dep)=[  7.1%  32.8%  57.2%  88.8%  95.2%] | med t_dep=[  71   89  150  276  601] Myr | med M/Mi=[0.91 0.79 0.70 0.55 0.47]
+    W0=5 tidal + fill + f_ind^se     | frac(t>t_dep)=[  7.1%  32.8%  56.6%  87.8%  95.2%] | med t_dep=[  71   89  151  281  627] Myr | med M/Mi=[0.91 0.79 0.70 0.54 0.45]
+    W0=5 tidal + compact 1 pc        | frac(t>t_dep)=[  0.0%  32.8%  66.4%  92.9%  98.4%] | med t_dep=[  65   79  126  215  429] Myr | med M/Mi=[0.91 0.79 0.70 0.55 0.47]
+    W0=5 tidal + MK12 (0.10 M^0.13)  | frac(t>t_dep)=[ 14.1%  59.0%  80.3%  96.9% 100.0%] | med t_dep=[  45   56   91  158  321] Myr | med M/Mi=[0.91 0.79 0.70 0.55 0.47]
+    W0=5 tidal + Gieles+10 inv       | frac(t>t_dep)=[  8.2%  29.5%  61.2%  88.8%  96.8%] | med t_dep=[  87   93  138  142  255] Myr | med M/Mi=[0.91 0.79 0.70 0.55 0.47] (0.10pc floor: 166/458)
+    W0=7 tidal + fill (0.116)        | frac(t>t_dep)=[  9.4%  34.4%  60.5%  89.8%  96.8%] | med t_dep=[  64   84  139  259  550] Myr | med M/Mi=[0.90 0.75 0.66 0.51 0.46]
+    W0=7 tidal + compact 1 pc        | frac(t>t_dep)=[  0.0%  29.5%  65.8%  92.9%  98.4%] | med t_dep=[  69   82  130  224  436] Myr | med M/Mi=[0.90 0.75 0.66 0.51 0.46]
+    SE-only + const r_h              | frac(t>t_dep)=[  3.5%  24.6%  55.3%  88.8%  96.8%] | med t_dep=[  89  104  152  252  450] Myr | med M/Mi=[0.93 0.86 0.83 0.78 0.74]
+    Lamers05 disk + fill (0.187)     | frac(t>t_dep)=[  2.4%   6.6%  16.4%  14.3%   1.6%] | med t_dep=[  76  141  257  688 2235] Myr | med M/Mi=[0.78 0.48 0.32 0.15 0.10]
+    Lamers05 disk + compact 1 pc     | frac(t>t_dep)=[  0.0%  13.1%  30.3%  71.4%  83.9%] | med t_dep=[  68  119  204  491 1386] Myr | med M/Mi=[0.78 0.48 0.32 0.15 0.10]
+    Lamers05 disk + MK12             | frac(t>t_dep)=[  9.4%  32.8%  61.2%  89.8%  93.5%] | med t_dep=[  48   85  150  374 1106] Myr | med M/Mi=[0.78 0.48 0.32 0.15 0.10]
+    Lamers05 disk + Gieles+10 inv    | frac(t>t_dep)=[  5.9%  11.5%  21.7%  50.0%  61.3%] | med t_dep=[  91  134  248  521 1186] Myr | med M/Mi=[0.78 0.48 0.32 0.15 0.10] (0.10pc floor: 82/458)
+    W0=5 tidal + fill (PRIO ages)    | frac(t>t_dep)=[  7.0%  26.2%  58.0%  86.1%  95.3%] | med t_dep=[  76  111  149  273  707] Myr | med M/Mi=[0.90 0.80 0.69 0.57 0.39]
+    W0=7 tidal + fill (PRIO ages)    | frac(t>t_dep)=[  8.5%  27.2%  62.5%  89.8%  96.9%] | med t_dep=[  69  102  139  260  646] Myr | med M/Mi=[0.89 0.78 0.65 0.53 0.36]
 
-  Showcase clusters of 2603.23594 Fig. 4 (Fig2_0902.png; real HR24 catalog & real Gaia bins):
-    Melotte_22 : d= 134.8 pc, AV=0.10, Age=121.6 Myr (logA=8.085), m_min=0.090, m_max=4.75 | m_b(2603)=0.40 -> G(m_b)=16.03 mag | Raw=0.33, UnivChab05=0.51, UnivMaschL3=0.39
-    Theia_181  : d= 548.0 pc, AV=0.23, Age=112.6 Myr (logA=8.051), m_min=0.254, m_max=3.61 | m_b(2603)=0.74 -> G(m_b)=15.94 mag | Raw=0.62, UnivChab05=0.83, UnivMaschL3=0.80
-    NGC_1912   : d=1085.5 pc, AV=0.73, Age=269.8 Myr (logA=8.431), m_min=0.512, m_max=3.56 | m_b(2603)=0.94 -> G(m_b)=16.34 mag | Raw=0.73, UnivChab05=0.96, UnivMaschL3=1.08
-    NGC_6067   : d=1957.2 pc, AV=0.99, Age= 89.0 Myr (logA=7.949), m_min=0.674, m_max=5.64 | m_b(2603)=1.28 -> G(m_b)=16.21 mag | Raw=1.28, UnivChab05=0.99, UnivMaschL3=1.69
+  3B. Depletion onset vs actual post-onset depletion amplitude (reconstructed initial conditions):
+    Model: W0=5 tidal + fill_w5 (0.187)
+      [6.5,7.5) N= 85: frac(t>t_dep)=  7.1%, med Age/t_rh,i=0.50, med t_dep=  71 Myr, med m_dep=3.54, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 0.0%
+      [7.5,8.0) N= 61: frac(t>t_dep)= 32.8%, med Age/t_rh,i=1.66, med t_dep=  89 Myr, med m_dep=3.21, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 0.0%
+      [8.0,8.5) N=152: frac(t>t_dep)= 57.2%, med Age/t_rh,i=2.59, med t_dep= 150 Myr, med m_dep=2.59, med(1-M/M_dep)= 2.3%, med a1=0.03, med dDelta(0.2-1.0)=-0.01 dex, frac(|dDelta|>0.2)= 0.7%
+      [8.5,9.0) N= 98: frac(t>t_dep)= 88.8%, med Age/t_rh,i=4.26, med t_dep= 276 Myr, med m_dep=2.05, med(1-M/M_dep)=17.4%, med a1=0.24, med dDelta(0.2-1.0)=-0.08 dex, frac(|dDelta|>0.2)=10.2%
+      [9.0,9.8) N= 62: frac(t>t_dep)= 95.2%, med Age/t_rh,i=4.21, med t_dep= 601 Myr, med m_dep=1.59, med(1-M/M_dep)=24.3%, med a1=0.41, med dDelta(0.2-1.0)=-0.17 dex, frac(|dDelta|>0.2)=35.5%
+    Model: W0=7 tidal + fill_w7 (0.116)
+      [6.5,7.5) N= 85: frac(t>t_dep)=  9.4%, med Age/t_rh,i=1.01, med t_dep=  64 Myr, med m_dep=3.70, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 0.0%
+      [7.5,8.0) N= 61: frac(t>t_dep)= 34.4%, med Age/t_rh,i=3.30, med t_dep=  84 Myr, med m_dep=3.30, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 1.6%
+      [8.0,8.5) N=152: frac(t>t_dep)= 60.5%, med Age/t_rh,i=5.07, med t_dep= 139 Myr, med m_dep=2.67, med(1-M/M_dep)= 4.5%, med a1=0.05, med dDelta(0.2-1.0)=-0.01 dex, frac(|dDelta|>0.2)= 1.3%
+      [8.5,9.0) N= 98: frac(t>t_dep)= 89.8%, med Age/t_rh,i=8.28, med t_dep= 259 Myr, med m_dep=2.10, med(1-M/M_dep)=21.5%, med a1=0.31, med dDelta(0.2-1.0)=-0.11 dex, frac(|dDelta|>0.2)=20.4%
+      [9.0,9.8) N= 62: frac(t>t_dep)= 96.8%, med Age/t_rh,i=8.37, med t_dep= 550 Myr, med m_dep=1.63, med(1-M/M_dep)=26.5%, med a1=0.44, med dDelta(0.2-1.0)=-0.19 dex, frac(|dDelta|>0.2)=43.5%
+    Model: Lamers05 disk + fill_w5 (0.187)
+      [6.5,7.5) N= 85: frac(t>t_dep)=  2.4%, med Age/t_rh,i=0.45, med t_dep=  76 Myr, med m_dep=3.45, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 0.0%
+      [7.5,8.0) N= 61: frac(t>t_dep)=  6.6%, med Age/t_rh,i=1.11, med t_dep= 141 Myr, med m_dep=2.66, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 1.6%
+      [8.0,8.5) N=152: frac(t>t_dep)= 16.4%, med Age/t_rh,i=1.34, med t_dep= 257 Myr, med m_dep=2.11, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)=11.2%
+      [8.5,9.0) N= 98: frac(t>t_dep)= 14.3%, med Age/t_rh,i=1.37, med t_dep= 688 Myr, med m_dep=1.53, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)=12.2%
+      [9.0,9.8) N= 62: frac(t>t_dep)=  1.6%, med Age/t_rh,i=1.11, med t_dep=2235 Myr, med m_dep=1.23, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 0.0%
+    Model: Lamers05 disk + compact 1 pc
+      [6.5,7.5) N= 85: frac(t>t_dep)=  0.0%, med Age/t_rh,i=0.93, med t_dep=  68 Myr, med m_dep=3.61, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 0.0%
+      [7.5,8.0) N= 61: frac(t>t_dep)= 13.1%, med Age/t_rh,i=3.31, med t_dep= 119 Myr, med m_dep=2.85, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)= 1.6%
+      [8.0,8.5) N=152: frac(t>t_dep)= 30.3%, med Age/t_rh,i=6.12, med t_dep= 204 Myr, med m_dep=2.30, med(1-M/M_dep)= 0.0%, med a1=0.00, med dDelta(0.2-1.0)=+0.00 dex, frac(|dDelta|>0.2)=15.1%
+      [8.5,9.0) N= 98: frac(t>t_dep)= 71.4%, med Age/t_rh,i=13.51, med t_dep= 491 Myr, med m_dep=1.69, med(1-M/M_dep)=26.2%, med a1=0.48, med dDelta(0.2-1.0)=-0.19 dex, frac(|dDelta|>0.2)=49.0%
+      [9.0,9.8) N= 62: frac(t>t_dep)= 83.9%, med Age/t_rh,i=22.80, med t_dep=1386 Myr, med m_dep=1.31, med(1-M/M_dep)=33.7%, med a1=0.73, med dDelta(0.2-1.0)=-0.34 dex, frac(|dDelta|>0.2)=64.5%
+
+  3C. Showcase clusters of 2603.23594 Fig. 4 (Fig2_0902.png; HR24 & priority ages):
+    Melotte_22 : d= 134.8 pc, AV=0.10, Age(HR24)=121.6 Myr, Age(prio,Bossini2019)= 86.5 Myr, CG20= 77.6 Myr | m_min=0.090, m_max=4.75 | m_b(2603)=0.40 -> G(m_b)=16.03 | Raw=0.33(-a1=+0.72), Chab05=0.51, MaschL3=0.39
+    Theia_181  : d= 548.0 pc, AV=0.23, Age(HR24)=112.6 Myr, Age(prio,HuntReffert2024)=112.6 Myr | m_min=0.254, m_max=3.61 | m_b(2603)=0.74 -> G(m_b)=15.94 | Raw=0.62(-a1=+1.34), Chab05=0.83, MaschL3=0.80
+    NGC_1912   : d=1085.5 pc, AV=0.73, Age(HR24)=269.8 Myr, Age(prio,Bossini2019)=508.2 Myr, CG20=295.1 Myr | m_min=0.512, m_max=3.56 | m_b(2603)=0.94 -> G(m_b)=16.34 | Raw=0.73(-a1=+7.99), Chab05=0.96, MaschL3=1.08
+    NGC_6067   : d=1957.2 pc, AV=0.99, Age(HR24)= 89.0 Myr, Age(prio,Dias2021)=127.4 Myr, CG20=125.9 Myr | m_min=0.674, m_max=5.64 | m_b(2603)=1.28 -> G(m_b)=16.21 | Raw=1.28(-a1=+2.21), Chab05=0.99, MaschL3=1.69
   Mean G(m_b) across all 4 Fig. 4 showcase clusters = 16.13 +/- 0.15 mag
 
-[PART 4] Real-Data PMS Fading Proof & Failure of Distance-Only GAM
-  m_min (faintest member)  (N=458): RAW rho=+0.634 (p=7.19e-53) | GAM(d) rho=+0.308 (p=1.72e-11) | GAM(log d) rho=+0.310 (p=1.15e-11)
-  m_p05 (5th-pct mass)     (N=458): RAW rho=+0.618 (p=1.26e-49) | GAM(d) rho=+0.215 (p=3.32e-06) | GAM(log d) rho=+0.217 (p=2.71e-06)
-  m(G=18.0) real mass      (N=458): RAW rho=+0.595 (p=3.65e-45) | GAM(d) rho=+0.085 (p=6.76e-02) | GAM(log d) rho=+0.077 (p=9.95e-02)
+[PART 4] PMS Fading & Real-Data Pipeline Benchmark (HR24 & Priority Ages)
+  m_min (faintest member)  (N=458): RAW rho=+0.634 (p=7.19e-53) | GAM(d) rho=+0.308 (p=1.72e-11) | GAM(log d) rho=+0.310
+  m_p05 (5th-pct mass)     (N=458): RAW rho=+0.618 (p=1.26e-49) | GAM(d) rho=+0.215 (p=3.32e-06) | GAM(log d) rho=+0.217
+  m(G=18.0) real mass      (N=458): RAW rho=+0.595 (p=3.65e-45) | GAM(d) rho=+0.085 (p=6.76e-02) | GAM(log d) rho=+0.077
 
   Fixed-distance low-extinction slice (400<=d<=900 pc, AV<0.6, N=118 real clusters):
     logAge [6.6,7.3) N=18, med(d)=578 pc, med(AV)=0.20 | med m_p05=0.238, med m(G=16.2)=0.730, med m(G=18.0)=0.439 Msun
@@ -55,51 +92,81 @@ VERIFICATION SUITE — PC-000084 (Audit of Steinhardt, Meyerhoff & Luening 2026)
     logAge [7.8,8.3) N=54, med(d)=585 pc, med(AV)=0.21 | med m_p05=0.373, med m(G=16.2)=0.715, med m(G=18.0)=0.546 Msun
     logAge [8.3,8.8) N=20, med(d)=604 pc, med(AV)=0.22 | med m_p05=0.405, med m(G=16.2)=0.728, med m(G=18.0)=0.554 Msun
     logAge [8.8,9.5) N= 8, med(d)=594 pc, med(AV)=0.20 | med m_p05=0.391, med m(G=16.2)=0.725, med m(G=18.0)=0.552 Msun
-  Fixed-distance PMS rise ([6.6-7.3] -> [8.3-8.8]): m_p05 +70.1%, m(G=18.0) +26.2% (then flat on ZAMS!)
+  Fixed-distance PMS rise ([6.6-7.3] -> [8.3-8.8]): m_p05 +70.1%, m(G=18.0) +26.2%
 
-  Real raw Gaia DR3 Kroupa fits passing Table 2 cuts (N=104): RAW rho(age)=+0.500 (p=6.48e-08), GAM(d) rho=+0.238 (p=1.50e-02), rho(m_b_raw, m_p05)=+0.898 (p=3.16e-38), med G(m_b)=16.74 IQR=[16.16, 17.28]
+  4B. Real Gaia DR3 raw-count Kroupa fits (Final N=104 & Looser N=409):
+    HR24 ages     Final (N=104): RAW=+0.500 (p=6.48e-08), ra2=-0.182 (p=6.38e-02), rho(d,mb)=+0.873, rho(p05,mb)=+0.898, med G(mb)=16.74 IQR=[16.16,17.28]
+      Distance-corr: GAM(sh)=+0.238 (p=1.50e-02), GAM(sep)=+0.249, GAM(logd)=+0.269, GAM(logm)=+0.293, GAM(logm,logd)=+0.266, PartSpear=+0.299 (p=2.08e-03)
+      500x cluster bootstrap: med=+0.218, 5-95%=[-0.013, +0.416]
+      Looser (N=409): RAW=+0.482 (p=3.79e-25), GAM=-0.036 (p=4.72e-01)
+    Priority ages Final (N=104): RAW=+0.394 (p=3.53e-05), ra2=-0.040 (p=6.85e-01), rho(d,mb)=+0.873, rho(p05,mb)=+0.898, med G(mb)=16.74 IQR=[16.16,17.28]
+      Distance-corr: GAM(sh)=+0.208 (p=3.40e-02), GAM(sep)=+0.182, GAM(logd)=+0.209, GAM(logm)=+0.212, GAM(logm,logd)=+0.206, PartSpear=+0.214 (p=2.93e-02)
+      500x cluster bootstrap: med=+0.211, 5-95%=[+0.015, +0.388]
+      Looser (N=409): RAW=+0.371 (p=8.79e-15), GAM=+0.012 (p=8.03e-01)
 
-[PART 5] Strictly Universal IMF Forward Model on All 458 Real HR24 Clusters (ZERO IMF Variation)
-  5A. Deterministic real-Gaia-bin fits (Final & Looser Table 2 cuts):
-    Chabrier05_single | NoDepl        | Final N= 62 raw=+0.333 GAM=+0.741 (p=5.6e-12) ra2=-0.29 | Loose N=345 raw=+0.642 GAM=+0.544 (p=5.9e-28)
-    Chabrier05_single | Lamers13_W05  | Final N= 57 raw=+0.464 GAM=+0.772 (p=2.0e-12) ra2=-0.20 | Loose N=327 raw=+0.643 GAM=+0.597 (p=5.9e-33)
-    Chabrier05_single | Lamers13_W07  | Final N= 53 raw=+0.492 GAM=+0.751 (p=9.4e-11) ra2=-0.35 | Loose N=321 raw=+0.646 GAM=+0.612 (p=2.2e-34)
-    Chabrier05_single | Lamers05_disk | Final N= 54 raw=+0.555 GAM=+0.675 (p=2.2e-08) ra2=-0.34 | Loose N=266 raw=+0.699 GAM=+0.672 (p=2.7e-36)
-    Chabrier05_system | NoDepl        | Final N= 72 raw=+0.476 GAM=+0.785 (p=3.3e-16) ra2=-0.44 | Loose N=399 raw=+0.616 GAM=+0.433 (p=1.2e-19)
-    Chabrier05_system | Lamers13_W05  | Final N= 68 raw=+0.647 GAM=+0.795 (p=6.0e-16) ra2=-0.42 | Loose N=389 raw=+0.623 GAM=+0.491 (p=6.0e-25)
-    Chabrier05_system | Lamers13_W07  | Final N= 65 raw=+0.670 GAM=+0.791 (p=4.5e-15) ra2=-0.48 | Loose N=385 raw=+0.631 GAM=+0.504 (p=3.4e-26)
-    Chabrier05_system | Lamers05_disk | Final N= 61 raw=+0.667 GAM=+0.608 (p=2.1e-07) ra2=-0.29 | Loose N=320 raw=+0.686 GAM=+0.546 (p=2.6e-26)
-    Maschberger13_L3  | NoDepl        | Final N= 37 raw=-0.072 GAM=+0.722 (p=4.5e-07) ra2=+0.07 | Loose N=153 raw=+0.388 GAM=+0.668 (p=4.2e-21)
-    Maschberger13_L3  | Lamers13_W05  | Final N= 33 raw=+0.070 GAM=+0.734 (p=1.2e-06) ra2=-0.07 | Loose N=146 raw=+0.319 GAM=+0.610 (p=2.9e-16)
-    Maschberger13_L3  | Lamers13_W07  | Final N= 32 raw=+0.077 GAM=+0.718 (p=3.7e-06) ra2=-0.08 | Loose N=145 raw=+0.295 GAM=+0.539 (p=2.7e-12)
-    Maschberger13_L3  | Lamers05_disk | Final N= 32 raw=+0.068 GAM=+0.618 (p=1.6e-04) ra2=-0.06 | Loose N=142 raw=+0.617 GAM=+0.768 (p=7.6e-29)
-    Kroupa01          | NoDepl        | Final N=158 raw=+0.155 GAM=+0.081 (p=3.1e-01) ra2=-0.17 | Loose N=341 raw=+0.506 GAM=-0.290 (p=5.0e-08)
-    Kroupa01          | Lamers13_W05  | Final N=153 raw=-0.346 GAM=-0.257 (p=1.3e-03) ra2=+0.60 | Loose N=256 raw=-0.133 GAM=-0.068 (p=2.8e-01)
-    Kroupa01          | Lamers13_W07  | Final N=142 raw=-0.310 GAM=-0.189 (p=2.5e-02) ra2=+0.56 | Loose N=254 raw=-0.126 GAM=-0.080 (p=2.0e-01)
-    Kroupa01          | Lamers05_disk | Final N=117 raw=-0.265 GAM=-0.136 (p=1.4e-01) ra2=+0.33 | Loose N=243 raw=+0.067 GAM=-0.201 (p=1.7e-03)
+  4C. Faint-magnitude truncation test on real Gaia counts (mitigating faint roll-off):
+    G < 19.5: HR24: N=135 GAM=+0.322 (p=1.4e-04) | PRIO: N=135 GAM=+0.307 (p=3.0e-04)
+    G < 19.0: HR24: N=146 GAM=+0.260 (p=1.5e-03) | PRIO: N=146 GAM=+0.291 (p=3.7e-04)
+    G < 18.5: HR24: N=118 GAM=+0.219 (p=1.7e-02) | PRIO: N=118 GAM=+0.309 (p=6.5e-04)
+    G < 18.0: HR24: N= 83 GAM=+0.149 (p=1.8e-01) | PRIO: N= 83 GAM=+0.291 (p=7.6e-03)
+    G < 17.5: HR24: N= 49 GAM=+0.120 (p=4.1e-01) | PRIO: N= 49 GAM=+0.115 (p=4.3e-01)
 
-  5B. Robustness across all 5 distance-correction methods (Chabrier05_single + Lamers13_W05):
-    N=57: GAM(mb,d)=+0.772 (2.0e-12) | GAM(mb,logd)=+0.771 (2.3e-12) | GAM(logmb,d)=+0.771 (2.2e-12) | GAM(logmb,logd)=+0.765 (4.4e-12) | PartialSpearman=+0.683 (4.7e-09)
+[PART 5] Like-for-Like Universal-IMF Forward Model (Corrected R_Gal & Reconstructed Initial Conditions)
+  5A. Deterministic real-Gaia-bin fits (HR24 ages, reconstructed initial conditions):
+    Chabrier05_single | NoDepl    | Final N= 62 raw=+0.333 GAM=+0.741 (p=5.6e-12) ra2=-0.29 | Loose N=345 GAM=+0.544 (fail_sig_only=147)
+    Chabrier05_single | W05_fill  | Final N= 53 raw=+0.490 GAM=+0.753 (p=8.2e-11) ra2=-0.33 | Loose N=320 GAM=+0.717
+    Chabrier05_single | W07_fill  | Final N= 52 raw=+0.501 GAM=+0.769 (p=2.7e-11) ra2=-0.30 | Loose N=313 GAM=+0.694
+    Chabrier05_single | Disk_fill | Final N= 54 raw=+0.538 GAM=+0.784 (p=2.4e-12) ra2=-0.51 | Loose N=331 GAM=+0.567
+    Chabrier05_single | Disk_1pc  | Final N= 58 raw=+0.599 GAM=+0.815 (p=7.0e-15) ra2=-0.53 | Loose N=344 GAM=+0.749
+    Chabrier05_system | NoDepl    | Final N= 72 raw=+0.476 GAM=+0.785 (p=3.3e-16) ra2=-0.44 | Loose N=399 GAM=+0.433
+    Chabrier05_system | W05_fill  | Final N= 63 raw=+0.645 GAM=+0.781 (p=4.5e-14) ra2=-0.47 | Loose N=381 GAM=+0.618
+    Chabrier05_system | W07_fill  | Final N= 61 raw=+0.664 GAM=+0.803 (p=6.8e-15) ra2=-0.48 | Loose N=370 GAM=+0.570
+    Chabrier05_system | Disk_fill | Final N= 62 raw=+0.633 GAM=+0.799 (p=7.1e-15) ra2=-0.60 | Loose N=392 GAM=+0.436
+    Chabrier05_system | Disk_1pc  | Final N= 73 raw=+0.765 GAM=+0.689 (p=1.6e-11) ra2=-0.53 | Loose N=396 GAM=+0.676
+    Maschberger13_L3  | NoDepl    | Final N= 37 raw=-0.072 GAM=+0.722 (p=4.5e-07) ra2=+0.07 | Loose N=153 GAM=+0.668
+    Maschberger13_L3  | W05_fill  | Final N= 33 raw=+0.070 GAM=+0.734 (p=1.2e-06) ra2=-0.05 | Loose N=150 GAM=+0.609
+    Maschberger13_L3  | W07_fill  | Final N= 33 raw=+0.050 GAM=+0.658 (p=3.1e-05) ra2=+0.00 | Loose N=140 GAM=+0.568
+    Maschberger13_L3  | Disk_fill | Final N= 33 raw=+0.058 GAM=+0.662 (p=2.7e-05) ra2=-0.08 | Loose N=153 GAM=+0.664
+    Maschberger13_L3  | Disk_1pc  | Final N= 35 raw=+0.227 GAM=+0.768 (p=7.5e-08) ra2=-0.25 | Loose N=194 GAM=+0.803
+    Kroupa01          | NoDepl    | Final N=158 raw=+0.155 GAM=+0.081 (p=3.1e-01) ra2=-0.17 | Loose N=340 GAM=-0.403
+    Kroupa01          | W05_fill  | Final N=137 raw=-0.252 GAM=-0.179 (p=3.7e-02) ra2=+0.50 | Loose N=255 GAM=-0.233
+    Kroupa01          | W07_fill  | Final N=128 raw=-0.336 GAM=-0.174 (p=4.9e-02) ra2=+0.50 | Loose N=249 GAM=-0.258
+    Kroupa01          | Disk_fill | Final N=140 raw=+0.173 GAM=+0.078 (p=3.6e-01) ra2=-0.15 | Loose N=327 GAM=-0.380
+    Kroupa01          | Disk_1pc  | Final N=126 raw=-0.005 GAM=-0.167 (p=6.2e-02) ra2=+0.17 | Loose N=308 GAM=-0.300
 
-  5C. 40-Realization Poisson Monte Carlo on All 458 Real HR24 Clusters (seed=20260324):
-    Chabrier05_single + NoDepl        : N_pass=112.0 [96-131] | RAW rho=+0.476 | GAM rho=+0.181 (IQR [+0.099,+0.258], med p=5.7e-02, frac p<1e-3=15%) | rho(-a2)=-0.29 | GAM med=[0.584, 0.626, 0.648, 0.644]
-    Chabrier05_single + Lamers13_W05  : N_pass=101.5 [89-119] | RAW rho=+0.537 | GAM rho=+0.243 (IQR [+0.180,+0.325], med p=1.7e-02, frac p<1e-3=28%) | rho(-a2)=-0.19 | GAM med=[0.59, 0.646, 0.664, 0.674]
-    Chabrier05_single + Lamers13_W07  : N_pass=100.0 [85-118] | RAW rho=+0.537 | GAM rho=+0.285 (IQR [+0.204,+0.330], med p=3.6e-03, frac p<1e-3=32%) | rho(-a2)=-0.19 | GAM med=[0.583, 0.645, 0.663, 0.68]
-    Chabrier05_single + Lamers05_disk : N_pass= 81.5 [66-92] | RAW rho=+0.581 | GAM rho=+0.462 (IQR [+0.388,+0.536], med p=1.5e-05, frac p<1e-3=82%) | rho(-a2)=-0.22 | GAM med=[0.558, 0.648, 0.688, 0.801]
+  5B. Distance-correction robustness (Chabrier05_single + W0=5 tidal-filling, HR24 ages):
+    N=53: GAM(sh)=+0.753 (8.2e-11) | GAM(sep)=+0.705 | GAM(logd)=+0.751 | GAM(logm)=+0.744 | GAM(logm,logd)=+0.745 | PartSpear=+0.680 (2.1e-08)
 
-[PART 6] Cosmological Timescale & Convexity Refutation of Cosmic T_SF(t) Evolution
-  logAge=7.00 (t=0.0100 Gyr, z=0.0007, T_CMB=2.727 K): m_b=0.522 Msun -> T_SF=20.44 K
-  logAge=7.50 (t=0.0316 Gyr, z=0.0022, T_CMB=2.731 K): m_b=0.555 Msun -> T_SF=21.07 K
-  logAge=8.00 (t=0.1000 Gyr, z=0.0069, T_CMB=2.744 K): m_b=0.615 Msun -> T_SF=22.18 K
-  logAge=8.20 (t=0.1585 Gyr, z=0.0110, T_CMB=2.756 K): m_b=0.639 Msun -> T_SF=22.61 K
-  logAge=8.50 (t=0.3162 Gyr, z=0.0222, T_CMB=2.786 K): m_b=0.639 Msun -> T_SF=22.61 K
-  logAge=9.00 (t=1.0000 Gyr, z=0.0727, T_CMB=2.924 K): m_b=0.675 Msun -> T_SF=23.24 K
-  logAge=9.20 (t=1.5849 Gyr, z=0.1190, T_CMB=3.050 K): m_b=0.674 Msun -> T_SF=23.22 K
+  5C. Like-for-Like 40-Trial Poisson Monte Carlo (seed=20260324):
+    --- HR24 ages (like-for-like obs_rate Poisson noise) ---
+    REAL Gaia counts (Poisson+recut)      : N= 92.0 [ 75-108] | raw=+0.493 | GAM=+0.336 (IQR [+0.220,+0.413], 5-95% [+0.111,+0.521], med p=1.2e-03, p<1e-3:  50%)
+    REAL Gaia counts (Poisson, fixed 104) : N=104.0 [104-104] | raw=+0.456 | GAM=+0.159 (IQR [+0.107,+0.215], 5-95% [-0.006,+0.281], med p=1.1e-01, p<1e-3:   2%)
+    Chab05_single + NoDepl                : N=112.0 [ 96-131] | raw=+0.476 | GAM=+0.181 (IQR [+0.099,+0.258], 5-95% [+0.007,+0.356], med p=5.7e-02, p<1e-3:  15%) | ra2=-0.29
+    Chab05_single + W0=5 fill             : N= 99.0 [ 78-117] | raw=+0.580 | GAM=+0.339 (IQR [+0.288,+0.437], 5-95% [+0.139,+0.514], med p=7.1e-04, p<1e-3:  52%) | ra2=-0.20
+    Chab05_single + W0=5 compact 1pc      : N= 98.0 [ 79-119] | raw=+0.574 | GAM=+0.343 (IQR [+0.259,+0.420], 5-95% [+0.157,+0.544], med p=4.8e-04, p<1e-3:  55%) | ra2=-0.14
+    Chab05_single + W0=5 Gieles+10        : N= 98.5 [ 81-120] | raw=+0.564 | GAM=+0.317 (IQR [+0.253,+0.416], 5-95% [+0.142,+0.488], med p=1.3e-03, p<1e-3:  48%) | ra2=-0.14
+    Chab05_single + W0=7 fill             : N= 94.5 [ 74-114] | raw=+0.584 | GAM=+0.366 (IQR [+0.298,+0.427], 5-95% [+0.184,+0.539], med p=2.4e-04, p<1e-3:  60%) | ra2=-0.19
+    Chab05_single + Lamers05 fill         : N=103.5 [ 90-122] | raw=+0.513 | GAM=+0.223 (IQR [+0.130,+0.313], 5-95% [+0.080,+0.450], med p=2.7e-02, p<1e-3:  25%) | ra2=-0.31
+    Chab05_single + Lamers05 1pc          : N= 94.5 [ 76-114] | raw=+0.627 | GAM=+0.430 (IQR [+0.370,+0.535], 5-95% [+0.239,+0.633], med p=5.0e-06, p<1e-3:  85%) | ra2=-0.29
+    Chab05_system + W0=5 fill             : N=101.0 [ 85-122] | raw=+0.564 | GAM=+0.387 (IQR [+0.282,+0.471], 5-95% [+0.210,+0.556], med p=9.3e-05, p<1e-3:  62%) | ra2=-0.20
+    Maschberger_L3 + W0=5 fill            : N= 70.0 [ 51- 87] | raw=+0.595 | GAM=+0.297 (IQR [+0.190,+0.381], 5-95% [+0.021,+0.522], med p=1.2e-02, p<1e-3:  25%) | ra2=-0.15
+    Kroupa01 + W0=5 fill                  : N=115.0 [ 98-129] | raw=+0.358 | GAM=+0.082 (IQR [+0.016,+0.158], 5-95% [-0.029,+0.272], med p=3.5e-01, p<1e-3:   2%) | ra2=+0.09
 
-  Interval 1 [10 -> 158 Myr, dt=0.1485 Gyr]: dm_b/dt = +0.788 Msun/Gyr, dT_SF/dt = +14.64 K/Gyr (77.3x dT_CMB/dt)
-  Interval 2 [158 -> 1585 Myr, dt=1.4264 Gyr = 9.61x longer]: dm_b/dt = +0.0245 Msun/Gyr, dT_SF/dt = +0.43 K/Gyr
-  Rate slowdown ratio (Interval 1 / Interval 2) = 32.1x (convexity inversion vs linear-in-t Galactic cooling!)
+    --- Priority ages (Bossini+19 > Dias+21 > CG20 > HR24, obs_rate noise) ---
+    REAL Gaia counts (Poisson+recut)      : N= 92.0 [ 75-108] | raw=+0.416 | GAM=+0.316 (IQR [+0.224,+0.373], 5-95% [+0.118,+0.458], med p=1.6e-03, p<1e-3:  45%)
+    Chab05_single + NoDepl                : N=112.0 [ 96-131] | raw=+0.431 | GAM=+0.159 (IQR [+0.121,+0.270], 5-95% [+0.048,+0.376], med p=9.2e-02, p<1e-3:  15%) | ra2=-0.26
+    Chab05_single + W0=5 fill             : N= 94.5 [ 73-118] | raw=+0.564 | GAM=+0.406 (IQR [+0.358,+0.469], 5-95% [+0.294,+0.581], med p=4.3e-05, p<1e-3:  82%) | ra2=-0.20
+    Chab05_single + W0=7 fill             : N= 91.0 [ 70-109] | raw=+0.571 | GAM=+0.408 (IQR [+0.350,+0.474], 5-95% [+0.318,+0.612], med p=5.6e-05, p<1e-3:  78%) | ra2=-0.18
+    Chab05_single + Lamers05 1pc          : N= 92.0 [ 76-112] | raw=+0.646 | GAM=+0.530 (IQR [+0.475,+0.593], 5-95% [+0.416,+0.662], med p=6.9e-08, p<1e-3: 100%) | ra2=-0.27
 
-================================================================================
-ALL ASSERTIONS PASSED in 53.5s (exit 0).
-================================================================================
+    --- True model-rate Poisson noise (k ~ Poisson(model_expected_counts)) ---
+    Chab05_single + NoDepl (HR24, mod_rate): N=118.5 [ 99-135] | raw=+0.488 | GAM=+0.116 (IQR [+0.035,+0.219], 5-95% [-0.038,+0.314], med p=2.3e-01, p<1e-3:   8%) | ra2=-0.27
+    Chab05_single + W0=5 fill (HR24, mod_rate): N=107.0 [ 92-127] | raw=+0.605 | GAM=+0.356 (IQR [+0.283,+0.438], 5-95% [+0.111,+0.537], med p=2.1e-04, p<1e-3:  57%) | ra2=-0.16
+    Chab05_single + W0=7 fill (HR24, mod_rate): N=103.5 [ 86-122] | raw=+0.628 | GAM=+0.356 (IQR [+0.265,+0.468], 5-95% [+0.214,+0.592], med p=2.7e-04, p<1e-3:  57%) | ra2=-0.14
+    Chab05_single + NoDepl (PRIO, mod_rate): N=118.5 [ 99-135] | raw=+0.420 | GAM=+0.140 (IQR [+0.058,+0.198], 5-95% [+0.011,+0.316], med p=1.2e-01, p<1e-3:  12%) | ra2=-0.23
+    Chab05_single + W0=5 fill (PRIO, mod_rate): N=102.0 [ 83-119] | raw=+0.581 | GAM=+0.425 (IQR [+0.333,+0.508], 5-95% [+0.261,+0.551], med p=9.9e-06, p<1e-3:  72%) | ra2=-0.14
+    Chab05_single + W0=7 fill (PRIO, mod_rate): N= 98.0 [ 86-116] | raw=+0.613 | GAM=+0.435 (IQR [+0.361,+0.514], 5-95% [+0.212,+0.591], med p=9.2e-06, p<1e-3:  88%) | ra2=-0.12
+
+====================================================================================
+ALL ASSERTIONS PASSED in 133.6s (exit 0).
+====================================================================================

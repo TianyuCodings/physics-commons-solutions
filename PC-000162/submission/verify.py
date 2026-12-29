@@ -6,10 +6,14 @@ Standalone verification script for Physics Commons PC-000162:
 Self-contained Python 3 script using ONLY stdlib, numpy, and scipy (zero network access,
 zero external file dependencies). Embeds all 8 published e+e- -> pi+pi- |F_pi(s)|^2
 experimental tables + published systematic tables + CHS22 dispersive 2-gamma table +
-BaBar-2009/2026 and lattice/dispersive Euclidean window tables with exact citations.
+BaBar-2009/2026, DHLMZ (arXiv:2312.02053 Fig. 12), Benton et al. (2311.09523, 2411.06637),
+Allen et al. (2605.12205), WP25 (2505.21476), and BMW/DMZ-26 (2407.10913v2) window tables
+with exact primary-source citations.
 
-Reproduces and asserts every numerical identity, statistical test, Euclidean-window
-projection, and primal-dual convex localization bound reported in SOLUTION.md.
+Reproduces and asserts every numerical identity, statistical test (including both 1-param
+alone and 2-param c0+template fits for ISR and all other tested templates), Euclidean-window
+projection (lqc and full QCD+QED intermediate window), and conditional primal-dual convex
+localization bound reported in SOLUTION.md and CHANGES.md.
 """
 
 import math
@@ -1215,9 +1219,13 @@ def verify_part_b():
     datasets.append(("SND20", Es20, np.log(f_c3_s20 / DATA_SND20[:, 1]), DATA_SND20[:, 2] / DATA_SND20[:, 1], G_c3_s20,
                      [DATA_SND20[:, 3], cmd3_rel_syst(Es20)], None, None, None))
 
-    hdr = f"  {'Dataset':8s} {'N':>3s} | {'Flat c0(%)':>13s} {'c2/ndf':>9s} | {'Slope(%/GeV)':>16s} {'sig':>6s} | {'FSR k':>6s} {'c2_FSR':>6s} | {'c2_dE':>6s} | {'c2_G1':>6s} {'c2_G2':>6s} | {'c2_2g':>6s} | {'c2_1/p':>6s}"
+    hdr = (f"  {'Dataset':8s} {'N':>3s} | {'Flat c0(%)':>13s} {'c2/ndf':>9s} | "
+           f"{'Slope(%/GeV)':>16s} {'sig':>6s} | {'FSR k':>6s} {'c2_FSR':>6s} | "
+           f"{'c2_dE':>6s} | {'c2_G1':>6s} {'c2_G2':>6s} | {'c2_2g':>6s} | "
+           f"{'c2_1/p':>6s} | {'c2_ISR(1p)':>10s} {'c2_c0+ISR':>9s}")
     print(hdr)
     print("  " + "-" * (len(hdr) - 2))
+    isr_rows = []
     for name, E, y, st, G_c3, s_vecs, a_vecs, n_vecs, S_isr in datasets:
         n = len(E)
         C = build_cov(st, s_vecs, 1.0, a_vecs, n_vecs) + G_c3 @ qcov_c3 @ G_c3.T
@@ -1232,18 +1240,39 @@ def verify_part_b():
         _, _, c2_2g, _, _ = gls_fit(y, C, T["2g"][:, None])
         _, _, c2_ip, _, _ = gls_fit(y, C, T["invp"][:, None])
         sl_err = math.sqrt(cb1[1, 1])
-        isr_note = ""
         if T["ISR"] is not None:
-            _, _, c2_isr, _, _ = gls_fit(y, C, np.column_stack([ones, T["ISR"]]))
-            isr_note = f"  [c2(c0+ISR)={c2_isr:.1f}]"
+            bi1, cbi1, c2_isr_1p, _, _ = gls_fit(y, C, T["ISR"][:, None])
+            bi2, cbi2, c2_isr_2p, _, _ = gls_fit(y, C, np.column_stack([ones, T["ISR"]]))
+            isr_col = f"{c2_isr_1p:10.1f} {c2_isr_2p:9.1f}"
+            isr_rows.append((name, n, c2_0, bi1[0], math.sqrt(cbi1[0, 0]), c2_isr_1p,
+                             bi2[0], bi2[1], math.sqrt(cbi2[1, 1]), c2_isr_2p, T, C, y))
+        else:
+            c2_isr_1p, c2_isr_2p = None, None
+            isr_col = f"{'---':>10s} {'---':>9s}"
         print(f"  {name:8s} {n:3d} | {b0[0]*100:+5.2f}+/-{math.sqrt(cb0[0,0])*100:4.2f} {c2_0:5.1f}/{ndf_0:<3d} | "
               f"{b1[1]*100:+6.2f}+/-{sl_err*100:5.2f} {b1[1]/sl_err:+5.1f}s | {bF[0]:+6.2f} {c2_F:6.1f} | "
-              f"{c2_dE:6.1f} | {c2_g1:6.1f} {c2_g2:6.1f} | {c2_2g:6.1f} | {c2_ip:6.1f}{isr_note}")
+              f"{c2_dE:6.1f} | {c2_g1:6.1f} {c2_g2:6.1f} | {c2_2g:6.1f} | {c2_ip:6.1f} | {isr_col}")
         if name == "KLOE12":
-            # Verify KLOE12 vs CMD-3 is flat and strongly disfavors pure analytic G_in(0)=1 and pure delta_E!
+            # Verify KLOE12 vs CMD-3 is flat and disfavors tested 1-param shapes (dE, Gin1, ISR alone)
             assert abs(b1[1] / sl_err) < 1.0
-            assert c2_g1 - c2_0 > 25.0 and c2_dE - c2_0 > 25.0
+            assert c2_g1 - c2_0 > 25.0 and c2_dE - c2_0 > 25.0 and c2_isr_1p - c2_0 > 25.0
+            assert c2_0 - c2_isr_2p < 0.2
             assert bF[0] > 5.0
+        if name == "KLOE10":
+            assert c2_isr_1p - c2_0 > 30.0 and c2_0 - c2_isr_2p < 0.5
+
+    # Explicit breakdown of ISR-alone (1-param) vs c0+ISR (2-param) and all c0+template (2-param) fits
+    print("\n  [B4a] Explicit ISR-alone (1-param) vs (c0 + ISR) (2-param) & (c0 + template) incremental dChi2:")
+    for name, n, c2_0, b1i, sb1i, c2_i1, c0_i2, b2i, sb2i, c2_i2, T, C, y in isr_rows:
+        ones = np.ones((n, 1))
+        d_add = {}
+        for tk in ["dE", "FSR", "2g", "Gin1", "invp", "ISR"]:
+            _, _, c2_p, _, _ = gls_fit(y, C, np.column_stack([ones, T[tk]]))
+            d_add[tk] = c2_0 - c2_p
+        print(f"       {name:7s}: ISR-alone c2={c2_i1:5.1f} (dChi2 vs flat={c2_i1-c2_0:+5.1f}, beta={b1i:+.4f}+/-{sb1i:.4f}) | "
+              f"c0+ISR c2={c2_i2:5.1f} (dChi2_add={c2_0-c2_i2:+4.2f}, beta={b2i:+.4f}+/-{sb2i:.4f})")
+        print(f"                2-param (c0 + T) dChi2_add: dE={d_add['dE']:+.2f}, FSR={d_add['FSR']:+.2f}, "
+              f"2g={d_add['2g']:+.2f}, Gin1={d_add['Gin1']:+.2f}, 1/p={d_add['invp']:+.2f}, ISR={d_add['ISR']:+.2f}")
 
     # Also print partial-decorrelation (rho=0.5) & stat-only slopes for KLOE08/10/12
     print("\n  [B4b] Sensitivity of KLOE08/10/12 vs CMD-3 to systematic correlation (rho_sys=0.5 & stat-only):")
@@ -1456,7 +1485,10 @@ def verify_part_c(t_fm, w_fm, f_vals, q_c3):
     t_lo, tot_lo = eval_tail(2*M_PI + 1e-6, 0.30)
     t_hi, tot_hi = eval_tail(1.40, 1.937)
 
-    # Exact Benton24 (2411.06637) Tables 1 & 5 KNT19 lqc & 2pi values (I=1 2pi enters lqc with exact factor 10/9)
+    # Exact Benton24 (arXiv:2411.06637) Tables 1 & 5 KNT19 lqc & 2pi values (I=1 2pi enters lqc with exact factor 10/9)
+    # Table 5 (KNT19 lqc total): SD=46.96(48), W=199.0(1.1), LD=389.9(1.7), HVP=635.8(2.6)
+    # Table 1 (low-s 2pi + 2pi): SD=0.0010+14.927=14.928(52), W=0.02+144.13=144.15(49),
+    #                            LD=0.842(18)+344.4(1.4)=345.24(1.40), HVP=0.867(18)+503.5(1.9)=504.37(1.90)
     knt_lqc = {"SD": (46.96, 0.48), "W": (199.0, 1.1), "LD": (389.9, 1.7), "HVP": (635.8, 2.6)}
     knt_2pi = {"SD": (14.928, 0.052), "W": (144.15, 0.49), "LD": (345.24, 1.40), "HVP": (504.37, 1.90)}
     base_lqc = {}
@@ -1466,20 +1498,26 @@ def verify_part_c(t_fm, w_fm, f_vals, q_c3):
         eb = math.sqrt(max(knt_lqc[k][1]**2 - ((10.0 / 9.0) * knt_2pi[k][1])**2, 0.01))
         base_lqc[k] = (vb, eb)
 
-    # WP25 (2505.21476), BMW/DMZ-26 (2407.10913v2), Benton24 CMD-3 (2411.06637), Allen26 tau (2605.12205)
+    # Lattice & dispersive lqc benchmarks (all verified directly from arXiv LaTeX sources):
+    # - WP25 (arXiv:2505.21476, latticeHVP.tex): SD=48.123(83), W=206.97(41), LD=406.0(4.9), HVP=659.5(4.7) (Avg. A)
+    # - BMW/DMZ-26 (arXiv:2407.10913v2, figures/values.tex): SD=47.85(14), W=206.92(50), LD=404.6(3.7);
+    #   note: 2407.10913v2 does not quote an infinite-volume total lqc separately, so HVP=659.37(3.74) is the
+    #   uncorrelated window sum SD+W+LD (exact sum 659.37, quadrature err sqrt(0.14^2+0.50^2+3.7^2)=3.74).
+    # - CMD-3 lqc (arXiv:2411.06637, Table tab:final-results-lqc-CMD3): 47.63(50), 205.8(1.6), 406.5(3.2), 660.0(4.9)
+    # - tau 2pi+4pi lqc (arXiv:2605.12205, Table tab:windows-tau2pi4pi): 48.00(46), 206.1(1.5), 405.0(3.1), 659.1(4.5)
     wp25_lqc  = {"SD": (48.123, 0.083), "W": (206.97, 0.41), "LD": (406.0, 4.9), "HVP": (659.5, 4.7)}
-    bmw24_lqc = {"SD": (47.85,  0.14),  "W": (206.92, 0.50), "LD": (404.6, 3.7), "HVP": (659.37, 3.7)}
+    bmw24_lqc = {"SD": (47.85,  0.14),  "W": (206.92, 0.50), "LD": (404.6, 3.7), "HVP": (659.37, math.sqrt(0.14**2 + 0.50**2 + 3.7**2))}
     cmd3_lqc  = {"SD": (47.63,  0.50),  "W": (205.80, 1.60), "LD": (406.5, 3.2), "HVP": (660.0, 4.9)}
     tau_lqc   = {"SD": (48.00,  0.46),  "W": (206.10, 1.50), "LD": (405.0, 3.1), "HVP": (659.1, 4.5)}
 
     print("\n  [C3] Complete lqc (ud-connected) Euclidean window comparison vs WP25 & BMW/DMZ-26 (x 10^-10):")
     print(f"  {'Determination':18s} | {'SD (sig WP25)':>18s} | {'W  (sig WP25)':>18s} | {'LD (sig WP25)':>18s} | {'HVP (sig WP25)':>18s}")
     print("  " + "-" * 100)
-    def show_lqc(nm, d):
+    def show_lqc(nm, d, ref=wp25_lqc):
         cols = []
         sigs = {}
         for k in ["SD", "W", "LD", "HVP"]:
-            v, e = d[k]; vl, el = wp25_lqc[k]
+            v, e = d[k]; vl, el = ref[k]
             s = (v - vl) / math.hypot(e, el)
             sigs[k] = s
             cols.append(f"{v:6.2f}({e:4.2f}) {s:+5.1f}s")
@@ -1487,6 +1525,7 @@ def verify_part_c(t_fm, w_fm, f_vals, q_c3):
         return sigs
 
     show_lqc("KNT19 (Benton24)", knt_lqc)
+    babar26_lqc = None
     for nm, (vals, _, _, tot_v, tot_st, tot_sy) in pub.items():
         d = {}
         for k in ["SD", "W", "LD", "HVP"]:
@@ -1495,26 +1534,77 @@ def verify_part_c(t_fm, w_fm, f_vals, q_c3):
             d[k] = (vb + (10.0 / 9.0) * v2p, math.hypot(eb, (10.0 / 9.0) * e2p))
         sigs = show_lqc(nm, d)
         if nm == "BaBar-2026":
-            # Verify triple-method convergence: BaBar-2026 within < 1.0 sigma of WP25 in ALL windows!
+            babar26_lqc = d
+            # Verify BaBar-2026 agrees within < 1.0 sigma of WP25 across all light-quark-connected (lqc) windows
             assert all(abs(sigs[k]) < 1.0 for k in ["SD", "W", "LD", "HVP"])
     show_lqc("CMD-3 (Benton24)", cmd3_lqc)
     show_lqc("tau 2pi+4pi (A26)", tau_lqc)
     print("  " + "-" * 100)
     print(f"  {'WP25 lattice':18s} | {'48.12(0.08)':>18s} | {'206.97(0.41)':>18s} | {'406.00(4.90)':>18s} | {'659.50(4.70)':>18s}")
-    print(f"  {'BMW/DMZ-26 lat':18s} | {'47.85(0.14)':>18s} | {'206.92(0.50)':>18s} | {'404.60(3.70)':>18s} | {'659.37(3.70)':>18s}")
+    print(f"  {'BMW/DMZ-26 lat':18s} | {'47.85(0.14)':>18s} | {'206.92(0.50)':>18s} | {'404.60(3.70)':>18s} | {'659.37(3.74)*':>18s}")
+    sigs_bmw = {k: (babar26_lqc[k][0] - bmw24_lqc[k][0]) / math.hypot(babar26_lqc[k][1], bmw24_lqc[k][1])
+                for k in ["SD", "W", "LD", "HVP"]}
+    assert all(abs(sigs_bmw[k]) < 1.0 for k in ["SD", "W", "LD", "HVP"])
+    print(f"  BaBar-2026 lqc tensions vs BMW/DMZ-26: SD={sigs_bmw['SD']:+.2f}s, W={sigs_bmw['W']:+.2f}s, "
+          f"LD={sigs_bmw['LD']:+.2f}s, HVP(sum)={sigs_bmw['HVP']:+.2f}s  (*uncorrelated SD+W+LD sum)")
 
+    # Full QCD+QED intermediate window (0.4-1.0 fm) using exact primary-source DHLMZ (arXiv:2312.02053, Fig. 12):
+    # - BaBar-2009: 230.8 +/- 1.1 (pi+pi-) +/- 1.0 (non-pi+pi-) = 230.80(1.49)
+    # - CMD-3:      234.2 +/- 1.2 (pi+pi-) +/- 1.0 (non-pi+pi-) = 234.20(1.56)
+    # - BMW/DMZ-26 (arXiv:2407.10913v2, values.tex \valuesTotalId): 236.29(41)(39)[57]
+    # - WP25       (arXiv:2505.21476, latticeHVP.tex line 1043):    236.58(43)
     dSD = babar_2pi["BaBar-2026"]["SD"][0] - babar_2pi["BaBar-2009"]["SD"][0]
     dW  = babar_2pi["BaBar-2026"]["W"][0]  - babar_2pi["BaBar-2009"]["W"][0]
     dW2 = babar_2pi["BaBar-2026"]["W2"][0] - babar_2pi["BaBar-2009"]["W2"][0]
     dLD = babar_2pi["BaBar-2026"]["LD"][0] - babar_2pi["BaBar-2009"]["LD"][0]
     dVL = babar_2pi["BaBar-2026"]["VLD"][0] - babar_2pi["BaBar-2009"]["VLD"][0]
-    w_full_26 = 231.9 + dW
-    e_full_26 = math.hypot(0.6, babar_2pi["BaBar-2026"]["W"][4])
-    print(f"\n  [C4] Direct BaBar-2026 minus BaBar-2009 shifts (Full QCD+QED, x 10^-10):")
-    print(f"       Delta SD={dSD:+.2f}, Delta W={dW:+.2f}, Delta W2={dW2:+.2f}, Delta LD={dLD:+.2f}, Delta VLD={dVL:+.2f}")
-    print(f"       Implied Full W: 231.9(1.1) [-3.5s vs BMW24v2] -> {w_full_26:.2f}({e_full_26:.2f}) "
-          f"[{(w_full_26-236.29)/math.hypot(e_full_26,0.57):+.2f}s vs BMW24v2 236.29(57), "
-          f"{(w_full_26-236.58)/math.hypot(e_full_26,0.43):+.2f}s vs WP25 236.58(43)]")
+    dW_comb = babar_2pi["BaBar-2009+2026"]["W"][0] - babar_2pi["BaBar-2009"]["W"][0]
+
+    w_bb09_dhlmz, e_bb09_2pi, e_non2pi_dhlmz = 230.8, 1.1, 1.0
+    w_cmd3_dhlmz, e_cmd3_2pi = 234.2, 1.2
+    w_bmw_full, e_bmw_full = 236.29, 0.57
+    w_wp25_full, e_wp25_full = 236.58, 0.43
+
+    e_bb09_full = math.hypot(e_bb09_2pi, e_non2pi_dhlmz)
+    s_bb09_bmw  = (w_bb09_dhlmz - w_bmw_full) / math.hypot(e_bb09_full, e_bmw_full)
+    s_bb09_wp25 = (w_bb09_dhlmz - w_wp25_full) / math.hypot(e_bb09_full, e_wp25_full)
+
+    e_cmd3_full = math.hypot(e_cmd3_2pi, e_non2pi_dhlmz)
+    s_cmd3_bmw  = (w_cmd3_dhlmz - w_bmw_full) / math.hypot(e_cmd3_full, e_bmw_full)
+    s_cmd3_wp25 = (w_cmd3_dhlmz - w_wp25_full) / math.hypot(e_cmd3_full, e_wp25_full)
+
+    w_full_26 = w_bb09_dhlmz + dW
+    e_2pi_26_tot = babar_2pi["BaBar-2026"]["W"][4]  # stat + syst + +/-15%/GeV shape
+    e_2pi_26_exp = math.hypot(babar_2pi["BaBar-2026"]["W"][1], babar_2pi["BaBar-2026"]["W"][2])
+    e_full_26 = math.hypot(e_2pi_26_tot, e_non2pi_dhlmz)
+    e_full_26_exp = math.hypot(e_2pi_26_exp, e_non2pi_dhlmz)
+    s_26_bmw  = (w_full_26 - w_bmw_full) / math.hypot(e_full_26, e_bmw_full)
+    s_26_wp25 = (w_full_26 - w_wp25_full) / math.hypot(e_full_26, e_wp25_full)
+    s_26_bmw_exp  = (w_full_26 - w_bmw_full) / math.hypot(e_full_26_exp, e_bmw_full)
+    s_26_wp25_exp = (w_full_26 - w_wp25_full) / math.hypot(e_full_26_exp, e_wp25_full)
+
+    w_full_comb = w_bb09_dhlmz + dW_comb
+    e_2pi_comb = babar_2pi["BaBar-2009+2026"]["W"][4]
+    e_full_comb = math.hypot(e_2pi_comb, e_non2pi_dhlmz)
+    s_comb_bmw  = (w_full_comb - w_bmw_full) / math.hypot(e_full_comb, e_bmw_full)
+    s_comb_wp25 = (w_full_comb - w_wp25_full) / math.hypot(e_full_comb, e_wp25_full)
+
+    # Assert exact consistency with BMW/DMZ-26 (3.5s BaBar-2009, 1.3s CMD-3) and revised BaBar-2026 tensions (>1s!)
+    assert abs(s_bb09_bmw - (-3.45)) < 0.02 and abs(s_cmd3_bmw - (-1.26)) < 0.02
+    assert -1.20 < s_26_bmw < -1.05 and -1.40 < s_26_wp25 < -1.25
+
+    print(f"\n  [C4] Direct BaBar-2026 minus BaBar-2009 shifts & Full QCD+QED Intermediate Window (arXiv:2312.02053 Fig. 12):")
+    print(f"       Delta SD={dSD:+.2f}, Delta W={dW:+.2f} (exact {dW:+.4f}), Delta W2={dW2:+.2f}, Delta LD={dLD:+.2f}, Delta VLD={dVL:+.2f}")
+    print(f"       BaBar-2009 (DHLMZ Fig. 12)     : {w_bb09_dhlmz:.2f} +/- {e_bb09_2pi:.2f} +/- {e_non2pi_dhlmz:.2f} = {w_bb09_dhlmz:.2f}({e_bb09_full:.2f}) "
+          f"[{s_bb09_bmw:+.2f}s vs BMW/DMZ-26, {s_bb09_wp25:+.2f}s vs WP25]")
+    print(f"       BaBar-2026 (shifted, w/ shape) : {w_full_26:.2f} +/- {e_2pi_26_tot:.2f} +/- {e_non2pi_dhlmz:.2f} = {w_full_26:.2f}({e_full_26:.2f}) "
+          f"[{s_26_bmw:+.2f}s vs BMW/DMZ-26, {s_26_wp25:+.2f}s vs WP25]")
+    print(f"       BaBar-2026 (shifted, exp only) : {w_full_26:.2f} +/- {e_2pi_26_exp:.2f} +/- {e_non2pi_dhlmz:.2f} = {w_full_26:.2f}({e_full_26_exp:.2f}) "
+          f"[{s_26_bmw_exp:+.2f}s vs BMW/DMZ-26, {s_26_wp25_exp:+.2f}s vs WP25]")
+    print(f"       BaBar-2009+2026 (shifted)      : {w_full_comb:.2f} +/- {e_2pi_comb:.2f} +/- {e_non2pi_dhlmz:.2f} = {w_full_comb:.2f}({e_full_comb:.2f}) "
+          f"[{s_comb_bmw:+.2f}s vs BMW/DMZ-26, {s_comb_wp25:+.2f}s vs WP25]")
+    print(f"       CMD-3      (DHLMZ Fig. 12)     : {w_cmd3_dhlmz:.2f} +/- {e_cmd3_2pi:.2f} +/- {e_non2pi_dhlmz:.2f} = {w_cmd3_dhlmz:.2f}({e_cmd3_full:.2f}) "
+          f"[{s_cmd3_bmw:+.2f}s vs BMW/DMZ-26, {s_cmd3_wp25:+.2f}s vs WP25]")
     return vp_sq
 
 
@@ -1565,6 +1655,7 @@ def verify_part_d(t_fm, w_fm, f_vals, vp_sq):
     print(f"       SD={cal['SD']:.2f} (46.96), W={cal['W']:.1f} (199.0), W2={cal['W2']:.2f} (93.75), LD={cal['LD']:.1f} (389.9), HVP={cal_tot:.1f} (635.8)")
 
     def make_lqc_3win(lat_v, lat_e, rho_lat=0.0):
+        # Exact Benton et al. (arXiv:2411.06637) Table 5 values & Eq. (32) correlations
         d_data = np.array([46.96, 199.0, 389.9])
         e_data = np.array([0.48,  1.10,  1.70])
         R_data = np.array([[1.000, 0.894, 0.341], [0.894, 1.000, 0.509], [0.341, 0.509, 1.000]])
@@ -1573,6 +1664,10 @@ def verify_part_d(t_fm, w_fm, f_vals, vp_sq):
         return np.array(lat_v) - d_data, S_data + S_lat, ["SD", "W", "LD"]
 
     def make_lqc_4win(lat_v, lat_e, rho_lat=0.0):
+        # Adds W2 (1.5-1.9 fm) = 93.75(36) from Benton et al. (arXiv:2311.09523, Eq. 5.9 / line 1431).
+        # Note: SD/W/LD correlations are exact from arXiv:2411.06637 Eq. (32); W2 off-diagonal
+        # correlations (0.450, 0.650, 0.850) are modeled because 2311.09523/2411.06637 do not publish
+        # them (we also evaluate BMW/DMZ-26 on the exact-correlation 3-window set below as a cross-check).
         d_data = np.array([46.96, 199.0, 93.75, 389.9])
         e_data = np.array([0.48,  1.10,  0.36,  1.70])
         R_data = np.array([
@@ -1652,6 +1747,45 @@ def verify_part_d(t_fm, w_fm, f_vals, vp_sq):
             gap = abs(eta_p - eta_d) / max(eta_d, 1e-9)
         return eta_d, gap, lam
 
+    def solve_thm2_nonneg(d, S, wns, mask_S, z_val):
+        """Non-negative companion to Thm 2: min eta >= 0 s.t. 0 <= dR(E)/R_ref(E) <= eta on S and ||L^-1(d - A dR)|| <= z."""
+        idx = np.where(mask_S)[0]; M = len(wns); nS = len(idx)
+        B = np.vstack([W_E[idx] * w_win[k][idx] * R_ref[idx] for k in wns])
+        L = np.linalg.cholesky(S)
+        d_t = np.linalg.solve(L, d); B_t = np.linalg.solve(L, B)
+        def neg_dual(mu):
+            nrm = np.linalg.norm(mu)
+            if nrm < 1e-15: return 0.0
+            u = mu / nrm
+            num = float(u @ d_t) - z_val
+            if num <= 0.0: return 0.0
+            den = float(np.sum(np.maximum(0.0, u @ B_t)))
+            if den <= 1e-15: return -1e9
+            return -(num / den)
+        rng = np.random.default_rng(42)
+        starts = [d_t / np.linalg.norm(d_t)] + [rng.normal(size=M) for _ in range(20)]
+        for k in range(M):
+            e = np.zeros(M); e[k] = 1.0; starts.extend([e, -e])
+        best = 0.0; bmu = starts[0]
+        for s0 in starts:
+            r = optimize.minimize(neg_dual, s0, method="Nelder-Mead", options={"xatol": 1e-12, "fatol": 1e-13, "maxiter": 4000})
+            if -r.fun > best: best = -r.fun; bmu = r.x / (np.linalg.norm(r.x) + 1e-30)
+        r2 = optimize.minimize(neg_dual, bmu, method="Powell", options={"xtol": 1e-13, "ftol": 1e-14, "maxiter": 8000})
+        if -r2.fun > best: best = -r2.fun; bmu = r2.x / (np.linalg.norm(r2.x) + 1e-30)
+        if best > 1e6:
+            return float("inf"), float("nan")
+        y_star = d_t - z_val * bmu
+        c_lp = np.zeros(nS + 1); c_lp[-1] = 1.0
+        A_eq = np.hstack([B_t, np.zeros((M, 1))])
+        A_ub = np.hstack([np.eye(nS), -np.ones((nS, 1))])
+        b_ub = np.zeros(nS)
+        bounds_lp = [(0.0, None)] * nS + [(0.0, None)]
+        res_lp = optimize.linprog(c_lp, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=y_star, bounds=bounds_lp, method="highs")
+        assert res_lp.success, f"Non-negative primal LP failed: {res_lp.message}"
+        eta_p = float(res_lp.x[-1])
+        gap = abs(eta_p - best) / max(best, 1e-9)
+        return best, gap
+
     def solve_thm2_pqcd_cap(d, S, wns, mask_free, mask_pqcd, eta_pqcd, z_val):
         L = np.linalg.cholesky(S); d_t = np.linalg.solve(L, d)
         Bf = np.linalg.solve(L, np.vstack([W_E[mask_free]*w_win[k][mask_free]*R_ref[mask_free] for k in wns]))
@@ -1718,7 +1852,8 @@ def verify_part_d(t_fm, w_fm, f_vals, vp_sq):
         return best, np.linalg.solve(L.T, bmu)
 
     d_wp3, S_wp3, wn3 = make_lqc_3win([48.123, 206.97, 406.0], [0.083, 0.41, 4.9], 0.0)
-    d_bm4, S_bm4, wn4 = make_lqc_4win([47.85, 206.92, 97.57, 404.6], [0.14, 0.50, 2.11, 3.7], 0.0)
+    d_bm3, S_bm3, _   = make_lqc_3win([47.85,  206.92, 404.6], [0.14,  0.50, 3.7], 0.0)
+    d_bm4, S_bm4, wn4 = make_lqc_4win([47.85,  206.92, 97.57, 404.6], [0.14, 0.50, 2.11, 3.7], 0.0)
     mask_rho = (E_g >= 0.60) & (E_g <= 1.00)
     supports = [
         ("ALL [2Mpi, inf)",       np.ones(len(E_g), dtype=bool)),
@@ -1744,13 +1879,35 @@ def verify_part_d(t_fm, w_fm, f_vals, vp_sq):
             e68, g68, _ = solve_thm2(dv, Sv, wns, mS, z68, verify_primal=False)
             e95, g95, lam = solve_thm2(dv, Sv, wns, mS, z95, verify_primal=True)
             assert g95 < 1e-4, f"Strong duality gap too large on {snm}: {g95}"
+            if snm == "NO-RHO (<0.6 or >1.0)":
+                # Explicitly verify non-negative outside-rho solutions CAN fit the windows (conditional localization!)
+                assert c2m < 0.25 and e95 > 0.09
             print(f"  {snm:24s} | {c2m:7.2f} (p={pm:8.2e}) | {e68*100:15.2f}% | {e95*100:15.2f}% | {g95:9.2e}")
-        # pQCD-capped (+/-1% for E > 1.937 GeV) NO-RHO & [1.0, 1.937] bounds
+        # Non-negative amplitude threshold on NO-RHO & pQCD-capped (+/-1% for E > 1.937 GeV) NO-RHO / [1.0, 1.937] bounds
+        e_nr_pos95, g_pos95 = solve_thm2_nonneg(dv, Sv, wns, ~mask_rho, z95)
+        assert g_pos95 < 1e-4
         m_pq = E_g > 1.937
         e_nr1, lam_nr1 = solve_thm2_pqcd_cap(dv, Sv, wns, (~mask_rho) & (~m_pq), m_pq, 0.01, z95)
         e_hi1, lam_hi1 = solve_thm2_pqcd_cap(dv, Sv, wns, (E_g >= 1.0) & (~m_pq), m_pq, 0.01, z95)
-        print(f"       pQCD-capped (+/-1% above 1.937 GeV, 95% CL): eta*(NO-RHO excl) = {e_nr1*100:.2f}%, eta*([1.0,1.937]) = {e_hi1*100:.2f}%")
+        print(f"       NO-RHO non-negative (dR >= 0, 95% CL)       : eta*_>=0(NO-RHO)  = {e_nr_pos95*100:.2f}% (rel |P-D|={g_pos95:.2e})")
+        print(f"       pQCD-capped (+/-1% above 1.937 GeV, 95% CL) : eta*(NO-RHO excl) = {e_nr1*100:.2f}%, eta*([1.0,1.937]) = {e_hi1*100:.2f}%")
         assert e_nr1 > 0.13 and e_hi1 > 0.35
+
+    # Exact-correlation cross-check: BMW/DMZ-26 3-window (SD,W,LD) + WP25 exact-fit (z=0) non-negative NO-RHO amplitude
+    z95_3 = math.sqrt(float(chi2_dist.ppf(0.95, 3)))
+    c2_bm3_0 = float(d_bm3 @ np.linalg.solve(S_bm3, d_bm3))
+    c2_bm3_nr, p_bm3_nr = solve_thm1(d_bm3, S_bm3, wn3, ~mask_rho)
+    e_bm3_s, g_bm3_s, _ = solve_thm2(d_bm3, S_bm3, wn3, ~mask_rho, z95_3, verify_primal=True)
+    e_bm3_p, g_bm3_p = solve_thm2_nonneg(d_bm3, S_bm3, wn3, ~mask_rho, z95_3)
+    m_pq = E_g > 1.937
+    e_bm3_pq, _ = solve_thm2_pqcd_cap(d_bm3, S_bm3, wn3, (~mask_rho) & (~m_pq), m_pq, 0.01, z95_3)
+    e_wp3_z0, g_wp3_z0 = solve_thm2_nonneg(d_wp3, S_wp3, wn3, ~mask_rho, 0.0)
+    assert g_bm3_s < 1e-4 and g_bm3_p < 1e-4 and g_wp3_z0 < 1e-4
+    print(f"\n  [D2b] Conditional-Localization Cross-Checks:")
+    print(f"       BMW24v2 3-win (exact Benton24 Eq. 32 corr, no modeled W2 corr): chi2_0={c2_bm3_0:.2f}/3, "
+          f"NO-RHO chi2_min(>=0)={c2_bm3_nr:.2f} (p={p_bm3_nr:.2e}), eta*_signed(95%)={e_bm3_s*100:.2f}%, "
+          f"eta*_>=0(95%)={e_bm3_p*100:.2f}%, eta*(pQCD<=1%)={e_bm3_pq*100:.2f}%")
+    print(f"       WP25 3-win exact-center fit (chi2=0, z=0) with dR>=0 on NO-RHO : eta*_>=0(z=0)={e_wp3_z0*100:.2f}% (rel |P-D|={g_wp3_z0:.2e})")
 
     # Theorem 3 table + explicit dual certificates + lattice correlation scan
     print("\n  [D3] Theorem 3: Exact Dual Lower Bounds on Delta a_mu^lqc[0.6, 1.0 GeV] (x 10^-10, 95% CL):")

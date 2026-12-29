@@ -1,74 +1,88 @@
-==============================================================================
-VERIFICATION SUITE FOR PC-002646: ASYMMETRIC COLLISIONLESS RECONNECTION
-==============================================================================
+================================================================================
+VERIFICATION SUITE FOR PC-002646 (REVISED): ASYMMETRIC COLLISIONLESS RECONNECTION
+================================================================================
 
-[1] Exact Closed-Form Extrema & Fold Thresholds
-  Liu 2017 sym exact max:   S* = sqrt((sqrt(89)-9)/4) = 0.329386 (18.231 deg), R_max = 0.201162
-  Liu 2018 b->0 exact max:  S1* = sqrt(sqrt(10)-3)    = 0.402837 (21.941 deg), R_max = 0.123249, Tmeso1/Tmeso2 = 1.4250
-  Liu 2018 (b=0.3, nu=10):  S1* = 0.3873, S2* = 0.0872, R_max = 0.1520
-  Li & Liu 2021 low-beta max (beta0=0.001): R_max = 0.0858 at S = 0.3294
-  Zero-beta flux peak:      s_pk = sqrt(sqrt(5)-2)    = 0.485868, (m_i/m_e)_fold = 1174.47, beta2_fold(1836) = 0.04195
-  High-beta firehose cutoff: S_c = sqrt(sqrt(2)-1)    = 0.643594 (2*theta_c = 65.53 deg) > 1/sqrt(3) = 0.577350
-  Heuer-proxy ratio R_II/R_sym(S_X) (b->0, f_i1=0.5): 0.3133 (beta2=0), 0.2987 (beta2=0.1)
+[1] Exact Closed-Form Extrema, Firehose Cutoff & Fold Thresholds
+  Liu 2017 sym exact max:    S* = 0.329386 (18.231 deg), R_max = 0.201162
+  Liu 2018 b->0 exact max:   S1* = 0.402837 (21.941 deg), R_max = 0.123249, Tmeso1/Tmeso2 = 1.4250
+  Liu 2018 (b=0.3, nu=10):   S1* = 0.3873, S2* = 0.0872, R_max = 0.1520
+  Li & Liu 2021 low-b max:   R_max(beta0=0.001) = 0.0858 at S = 0.3294
+  Zero-beta flux peak:       s_pk = 0.485868, (m_i/m_e)_fold = 1174.47, beta2_fold(1836) = 0.04195
+  High-beta firehose cutoff: S_c = 0.643594 (2*theta_c = 65.53 deg) > 1/sqrt(3) = 0.577350
 
-[2] Symmetric Low-Beta Recovery of Liu et al. (2022) (b=1, nu=1, beta2=0)
-  m_i/m_e=1836.0: eps_e=0.1528, S=0.4950 (26.33 deg), dP_X/Pm0=0.2459, R_I=0.1582, R_II(beta=0)=0.0674
-  m_i/m_e= 400.0: eps_e=0.2236, S=0.4599 (24.70 deg), dP_X/Pm0=0.2850, R_I=0.1730, R_II(beta=0)=0.0738
-  m_i/m_e=  75.0: eps_e=0.3398, S=0.4053 (22.06 deg), dP_X/Pm0=0.3536, R_I=0.1909, R_II(beta=0)=0.0814
-  m_i/m_e=  25.0: eps_e=0.4472, S=0.3568 (19.64 deg), dP_X/Pm0=0.4242, R_I=0.1998, R_II(beta=0)=0.0852
+[2] Side-2 Selection (S_2 = S_Hall) Feasibility Audit (Closure Assumption Bounds)
+  Exact algebraic bounds for S_2 = S_Hall:
+    S_1 = S_Hall/b_i > 1              iff b_i < S_Hall = 0.4950 (mi/me=1836) or 0.3568 (mi/me=25)
+    Delta P_zz,1^(IDR) < 0            iff b_i < 1/sqrt(3) = 0.5774 (independent of mi/me)
+    mi/me=  25.0, beta2=0.10, b=0.9500: FEASIBLE S1=0.3822<1, b_i=0.9337, eps1_m=+0.9825, dP1_IDR/dPm1=+0.6176
+    mi/me=  25.0, beta2=0.10, b=0.8500: FEASIBLE S1=0.4478<1, b_i=0.7968, eps1_m=+0.9467, dP1_IDR/dPm1=+0.4750
+    mi/me=  25.0, beta2=0.10, b=0.7500: FEASIBLE S1=0.5449<1, b_i=0.6548, eps1_m=+0.8669, dP1_IDR/dPm1=+0.2227
+    mi/me=  25.0, beta2=0.10, b=0.7000: FEASIBLE S1=0.6129<1, b_i=0.5822, eps1_m=+0.7902, dP1_IDR/dPm1=+0.0166
+    mi/me=  25.0, beta2=0.10, b=0.6000: FEASIBLE S1=0.7937<1, b_i=0.4496, eps1_m=+0.4963, dP1_IDR/dPm1=-0.6491
+    mi/me=  25.0, beta2=0.10, b=0.3333: no root S1 in (0, 1)
+    mi/me=1836.0, beta2=0.50, b=0.9500: FEASIBLE S1=0.5490<1, b_i=0.9015, eps1_m=+0.8912, dP1_IDR/dPm1=+0.5899
+    mi/me=1836.0, beta2=0.10, b=0.7000: no root S1 in (0, 1)
 
-[3] Symmetric Finite-Beta Benchmark vs Li & Liu (2021) VPIC (m_i/m_e=400, f_i=0.5)
-  beta0= 0.01: Bxi/Bx0=0.6532, eps_m=0.9986, Vout/VA=0.2452, R_II=0.0737 vs PIC=0.075 (Liu et al. 2022 VPIC)
-  beta0= 0.25: Bxi/Bx0=0.6941, eps_m=0.9684, Vout/VA=0.2227, R_II=0.0711 vs PIC=0.082 (Li & Liu 2021 VPIC)
-  beta0= 1.00: Bxi/Bx0=0.7651, eps_m=0.9115, Vout/VA=0.1851, R_II=0.0651 vs PIC=0.072 (Li & Liu 2021 VPIC)
-  beta0=10.00: Bxi/Bx0=0.9239, eps_m=0.7811, Vout/VA=0.0913, R_II=0.0388 vs PIC=0.040 (Li & Liu 2021 VPIC)
-  beta0=40.00: Bxi/Bx0=0.9739, eps_m=0.7259, Vout/VA=0.0477, R_II=0.0213 vs PIC=0.027 (Li & Liu 2021 VPIC)
-  Exact high-beta symmetric law: R_II = 0.0793/sqrt(beta_i0) (mi/me=1836), 0.0895/sqrt(beta_i0) (mi/me=400)
-  Verified at beta0=1e6 (1836): num=0.0001123, asymp=0.0001121 (ratio=1.001741)
+[3] Symmetric Limits: Liu et al. (2022) & Li & Liu (2021) VPIC (m_i/m_e=400, f_i=0.5)
+  Sym beta=0, mi/me=1836.0: eps_e=0.1528, S=0.4950 (26.33 deg), dP_X/Pm0=0.2459, R_I=0.1582, R_II=0.0674 (ratio=sqrt(2/11)=0.4264)
+  Sym beta=0, mi/me= 400.0: eps_e=0.2236, S=0.4599 (24.70 deg), dP_X/Pm0=0.2850, R_I=0.1730, R_II=0.0738 (ratio=sqrt(2/11)=0.4264)
+  Sym beta=0, mi/me=  75.0: eps_e=0.3398, S=0.4053 (22.06 deg), dP_X/Pm0=0.3536, R_I=0.1909, R_II=0.0814 (ratio=sqrt(2/11)=0.4264)
+  Sym beta=0, mi/me=  25.0: eps_e=0.4472, S=0.3568 (19.64 deg), dP_X/Pm0=0.4242, R_I=0.1998, R_II=0.0852 (ratio=sqrt(2/11)=0.4264)
+  beta0= 0.01: R_II=0.0737 (matches Liu 2022 Li-Liu estimate ~0.075; Fig. 1c VPIC Ey ~0.090)
+  beta0= 0.25: Bxi/Bx0=0.6941, eps_m=0.9684, Vout/VA=0.2227, R_II=0.0711 vs VPIC=0.0823 [0.0653,0.1054] (-13.6%)
+  beta0= 1.00: Bxi/Bx0=0.7651, eps_m=0.9115, Vout/VA=0.1851, R_II=0.0651 vs VPIC=0.0719 [0.0606,0.0813] ( -9.4%)
+  beta0=10.00: Bxi/Bx0=0.9239, eps_m=0.7811, Vout/VA=0.0913, R_II=0.0388 vs VPIC=0.0405 [0.0369,0.0446] ( -4.2%)
+  beta0=40.00: Bxi/Bx0=0.9739, eps_m=0.7259, Vout/VA=0.0477, R_II=0.0213 vs VPIC=0.0267 [0.0166,0.0381] (-20.0%)
+  Exact high-beta symmetric law: R_II = 0.0793/sqrt(beta_i0) (1836), 0.0895/sqrt(beta_i0) (400); at beta0=1e6 ratio=1.001741
 
-[4] Asymmetric Magnetic-Field Sweep (nu=10, beta2=0.1, m_i/m_e=1836, f_i=0.5)
-    b    beta1  |  R_L18   R_I    R_II  | B1i/B1  S2     S_eff   S_X   R_sym(SX) | T1/T2(I) T1/T2(II) | M_Ai1(I) M_Ai1(II)
-   1.00    0.10 | 0.2012 0.1582 0.0669 | 0.6288 0.4950 0.4950 0.4950  0.1582   |  1.000     1.000   |   0.580    0.228
-   0.70    1.24 | 0.1849 0.1664 0.0745 | 0.7521 0.3134 0.4042 0.3938  0.1937   |  1.435     1.053   |   0.802    0.234
-   0.50    3.40 | 0.1695 0.1553 0.0742 | 0.8361 0.2282 0.3616 0.3361  0.2011   |  1.506     1.003   |   0.952    0.239
-   0.40    5.87 | 0.1610 0.1486 0.0721 | 0.8788 0.1856 0.3403 0.3031  0.1998   |  1.528     0.973   |   1.059    0.245
-   0.30   11.22 | 0.1520 0.1413 0.0677 | 0.9205 0.1420 0.3185 0.2651  0.1929   |  1.544     0.941   |   1.213    0.252
-   0.20   26.50 | 0.1428 0.1336 0.0596 | 0.9585 0.0966 0.2958 0.2186  0.1762   |  1.555     0.909   |   1.468    0.262
-   0.15   47.89 | 0.1380 0.1296 0.0534 | 0.9747 0.0731 0.2840 0.1902  0.1616   |  1.559     0.894   |   1.684    0.268
-   0.10  109.00 | 0.1332 0.1254 0.0449 | 0.9878 0.0491 0.2720 0.1559  0.1397   |  1.562     0.879   |   2.047    0.276
-   0.05  439.00 | 0.1282 0.1212 0.0325 | 0.9967 0.0247 0.2598 0.1106  0.1046   |  1.563     0.865   |   2.869    0.285
-   0.01 10999.00 | 0.1243 0.1177 0.0147 | 0.9999 0.0049 0.2500 0.0495  0.0490   |  1.564     0.855   |   6.368    0.293
-  Magnetopause range b in [0.3, 1.0]: mean R_II = 0.0711, half-spread = +/-5.4%
+[4] Direct Benchmark: Model II Own Rate E_X/(B*V*) vs Published Zero-Guide-Field Asymmetric Full-PIC
+  Run                      |   b   nu  beta2  beta1  f_i  | R_PIC (range)        | R_II(E1) R_II(E2) err(E1) |  R_I   R_L18  R_I/PIC
+  -------------------------------------------------------------------------------------------------------------------------------
+  Doss16 Set n (Table II)  | 1.000  3.0 2.400   2.40 0.67 | 0.0626 (0.061-0.063) |  0.0597   0.0596    -4.6% | 0.1998 0.2012   3.19x
+  Doss16 Set B (Table II)  | 0.333  1.0 0.356  11.20 0.67 | 0.0413 (0.037-0.045) |  0.0510   0.0510   +23.4% | 0.1579 0.1595   3.82x
+  Aunai13 Run FC (EPS F4)  | 0.333  3.0 0.444  12.00 0.83 | 0.0402 (0.040-0.042) |  0.0454   0.0445   +13.0% | 0.1553 0.1564   3.87x
+  Zenitani17 (PDF Fig 2b)  | 0.333  3.0 0.444  12.00 0.83 | 0.0417 (0.042-0.044) |  0.0454   0.0445    +8.8% | 0.1553 0.1564   3.72x
+  Liang24 MA=0 (Sec 3.1)   | 0.333  2.0 0.889  16.00 0.67 | 0.0260 (0.026-0.031) |  0.0438   0.0432   +68.6% | 0.1560 0.1573   6.00x
+  Liang24 geometry check: Model II S_eff=0.2372 -> R=0.0438 (+68.6%); at measured delta/L=0.10 (S1=0.1501, S2=0.0499) -> R=0.0209 (-19.6% vs PIC 0.026)
+  Secondary cross-check Hesse21 (mi/me=100, Bg=0, b=5/7, nu=52/3, beta2=0.1469, beta1=1.248): R_II=0.0722/0.0724 (Ey=0.0954) vs R_I=0.1820 (Ey=0.2404); raster Fig. 4b Ey~0.10-0.12 (R~0.08-0.09)
+  Guide-field contrast Aunai13 FC (Bg=0) -> FG (Bg=1): plateau R=0.0402 -> 0.0699 (+74.2%), peak R=0.0420 -> 0.0728 (+73.2%)
+  EXCLUDED guide-field Run 2 (Genestreti20, BM=-B1, mi/me=75): Model II own R=0.0493 != proxy R_sym(S_X)=0.1821 (not used for validation)
 
-[5] Exact Analytic Asymptotic Laws
-  Model I  (b->0, nu>>b): R_I = 0.11688 (num=0.11688, 94.8% of Liu 2018 max 0.12325)
-  Model I  (b->0, nu<<b): R_I = 0.15008 (num=0.15019)
-  Model II (b->0, nu>>b): R_II = 0.15508*sqrt(b) (at b=1e-4: num=0.001551, asymp=0.001551)
-  High-beta density asymmetry (b=1, beta=1e3): nu=100 enhancement=1.2917 (exact=1.2921), nu=1e5=1.4091 (limit sqrt(2)=1.4142)
+[5] Theoretical Sweep at m_i/m_e=1836 (nu=10, beta2=0.1, f_i=0.5; Untested in PIC)
+    b    beta1  |  R_L18   R_I    R_II  | B1i/B1  S2     S_eff   S_X  | T1/T2(I) T1/T2(II) | M_Ai1(I) M_Ai1(II)
+   1.00    0.10 | 0.2012 0.1582 0.0669 | 0.6288 0.4950 0.4950 0.4950 |  1.000     1.000   |   0.580    0.228
+   0.70    1.24 | 0.1849 0.1664 0.0745 | 0.7521 0.3134 0.4042 0.3938 |  1.435     1.053   |   0.802    0.234
+   0.50    3.40 | 0.1695 0.1553 0.0742 | 0.8361 0.2282 0.3616 0.3361 |  1.506     1.003   |   0.952    0.239
+   0.40    5.87 | 0.1610 0.1486 0.0721 | 0.8788 0.1856 0.3403 0.3031 |  1.528     0.973   |   1.059    0.245
+   0.30   11.22 | 0.1520 0.1413 0.0677 | 0.9205 0.1420 0.3185 0.2651 |  1.544     0.941   |   1.213    0.252
+   0.20   26.50 | 0.1428 0.1336 0.0596 | 0.9585 0.0966 0.2958 0.2186 |  1.555     0.909   |   1.468    0.262
+   0.15   47.89 | 0.1380 0.1296 0.0534 | 0.9747 0.0731 0.2840 0.1902 |  1.559     0.894   |   1.684    0.268
+   0.10  109.00 | 0.1332 0.1254 0.0449 | 0.9878 0.0491 0.2720 0.1559 |  1.562     0.879   |   2.047    0.276
+   0.05  439.00 | 0.1282 0.1212 0.0325 | 0.9967 0.0247 0.2598 0.1106 |  1.563     0.865   |   2.869    0.285
+   0.01 10999.00 | 0.1243 0.1177 0.0147 | 0.9999 0.0049 0.2500 0.0495 |  1.564     0.855   |   6.368    0.293
+  Sensitivity f_i=0.500 (b in [0.3,1.0]): mean R_II=0.0711 +/- 5.4%
+  Sensitivity f_i=0.667 (b in [0.3,1.0]): mean R_II=0.0676 +/- 6.5%
+  Sensitivity f_i=0.833 (b in [0.3,1.0]): mean R_II=0.0647 +/- 7.7%
+  Mixing-weight sensitivity (b=0.3, nu=10, beta2=0.1): volume-flux R=0.0677 vs equal-weight R=0.0908 (+34.1%)
+  Asymptotics (mi/me=1836): Model I b->0 (nu>>b)=0.11688, (nu<<b)=0.15008
+  Model II b->0 (nu>>b, f_i1=0.5): R_II = 0.15508*sqrt(b/(1+beta2)) (at b=1e-4, beta2=0: num=0.001551, asymp=0.001551)
+  High-beta density asymmetry (b=1, beta=1e3): nu=100 ratio=1.2917 (exact=1.2921), nu=1e5=1.4091 (limit sqrt(2)=1.4142)
 
-[6] Global Sub-Alfvenic Inflow Bound, Super-Alfvenic Threshold & Tension Balance
-  Model II max M_Ai1 = 0.3025 <= exact supremum 0.3102 < 1 (ALWAYS sub-Alfvenic)
-  Model I  max M_Ai1 = 20.10; super-Alfvenic threshold (nu=10): b_sonic(Model I) = 0.4511, b_sonic(Liu 2018) = 0.2309
-  Global tension ratio T1/T2: Model I up to 1.564 (T_meso1/T_meso2 up to 1.754) vs Model II in [0.853, 1.069]
-  Model II magnetopause plateau (nu=10, beta2=0.1): peak R=0.0749 at b=0.610, 50% crossover at b_1/2=0.0674
-  High-beta1 X-line depletion (b->0): Delta P_dep / (B1^2/2mu0) = 1.1184 (exact asymp 1.1184)
-  Birn et al. (2010) compressible factor r (gamma=5/3, beta2=0.1): b=1.00->r=2.200, b=0.50->r=1.375, b=0.30->r=1.196, b=0.10->r=1.058, b=0.01->r=1.005
-
-[7] Asymmetric PIC Parameters (Genestreti et al. 2020 Run 2 / Heuer et al. 2025)
-  b=0.300, nu=3, beta2=0.455, beta1=15.17, mi/me=75, Ti/Te=5:
-    Liu18 max: R=0.1533 | Model I (E1/E2): R=0.1530/0.1531, S1=0.4053, S2=0.0887
-    Model II (E1/E2): R=0.0467/0.0462, S2=0.1202, S_X=0.2207, R_sym(S_X)=0.1771, T1/T2=0.935
-  b=0.333, nu=3, beta2=0.444, beta1=12.00, mi/me=75, Ti/Te=5:
-    Liu18 max: R=0.1564 | Model I (E1/E2): R=0.1561/0.1563, S1=0.4053, S2=0.0989
-    Model II (E1/E2): R=0.0493/0.0487, S2=0.1332, S_X=0.2324, R_sym(S_X)=0.1821, T1/T2=0.939
-
-[8] Mass-Ratio Scaling (b=0.3, nu=3, beta2=0.1, f_i=0.5) & Density Sweep (m_i/m_e=1836)
-  m_i/m_e=  25.0: eps_e=0.4472, S1=0.3568 (19.64 deg), S2=0.1043 (5.96 deg), R_I=0.1521, R_II=0.0562
-  m_i/m_e=  75.0: eps_e=0.3398, S1=0.4053 (22.06 deg), S2=0.1177 (6.72 deg), R_I=0.1530, R_II=0.0611
-  m_i/m_e= 100.0: eps_e=0.3162, S1=0.4161 (22.59 deg), S2=0.1207 (6.88 deg), R_I=0.1526, R_II=0.0621
-  m_i/m_e= 400.0: eps_e=0.2236, S1=0.4599 (24.70 deg), S2=0.1326 (7.55 deg), R_I=0.1486, R_II=0.0657
-  m_i/m_e=1836.0: eps_e=0.1528, S1=0.4950 (26.33 deg), S2=0.1420 (8.08 deg), R_I=0.1431, R_II=0.0681
-  Density sweep at b=0.3, beta2=0.1, m_i/m_e=1836:
+[6] Inflow Alfvén Mach Check, Tension Balance Residual & Parameter Scaling
+  Grid check (b in [1e-3,1], nu in [1e-2,1e2], beta2=0.05, f_i=0.5, mi/me=1836):
+    Model II max M_Ai1 = 0.3025 <= b->0 estimate 0.3102 (scales as f_i1^(-1/2))
+    Model I  max M_Ai1 = 20.10; super-Alfvenic threshold (nu=10): b_sonic(Model I)=0.4511, b_sonic(Liu18)=0.2309
+    Tension ratio T1/T2: Model I up to 1.564 (meso 1.754) vs Model II in [0.853, 1.069]
+    Model II (nu=10, beta2=0.1, f_i=0.5): peak R=0.0749 at b=0.610, 50% crossover at b_1/2=0.0674
+    High-beta1 closure depletion (b->0): Delta P_dep/(B1^2/2mu0) = 1.1184 (asymp 1.1184)
+    Birn et al. (2010) compressible factor r (gamma=5/3, beta2=0.1): b=1.00->r=2.200, b=0.50->r=1.375, b=0.30->r=1.196, b=0.10->r=1.058, b=0.01->r=1.005
+  Mass-ratio scaling (b=0.3, nu=3, beta2=0.1, f_i=0.5):
+    mi/me=  25.0: eps_e=0.4472, S1=0.3568, S2=0.1043, R_I=0.1521, R_II=0.0562
+    mi/me=  75.0: eps_e=0.3398, S1=0.4053, S2=0.1177, R_I=0.1530, R_II=0.0611
+    mi/me= 100.0: eps_e=0.3162, S1=0.4161, S2=0.1207, R_I=0.1526, R_II=0.0621
+    mi/me= 400.0: eps_e=0.2236, S1=0.4599, S2=0.1326, R_I=0.1486, R_II=0.0657
+    mi/me=1836.0: eps_e=0.1528, S1=0.4950, S2=0.1420, R_I=0.1431, R_II=0.0681
+  Density sweep at b=0.3, beta2=0.1, mi/me=1836, f_i=0.5 (E1 vs E2):
     nu= 0.01: R_II(E1)=0.0986, R_II(E2)=0.0944, Vout/V*=0.3330, M_Ai1=0.0669
     nu= 0.10: R_II(E1)=0.0829, R_II(E2)=0.0804, Vout/V*=0.2800, M_Ai1=0.1567
     nu= 0.30: R_II(E1)=0.0752, R_II(E2)=0.0757, Vout/V*=0.2538, M_Ai1=0.2009
@@ -77,6 +91,6 @@ VERIFICATION SUITE FOR PC-002646: ASYMMETRIC COLLISIONLESS RECONNECTION
     nu=10.00: R_II(E1)=0.0677, R_II(E2)=0.0674, Vout/V*=0.2285, M_Ai1=0.2520
     nu=50.00: R_II(E1)=0.0678, R_II(E2)=0.0675, Vout/V*=0.2289, M_Ai1=0.2555
 
-==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 0.59 s.
-==============================================================================
+================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.63 s.
+================================================================================

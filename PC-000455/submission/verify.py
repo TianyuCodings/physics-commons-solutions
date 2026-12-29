@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-000455:
+Verification suite for Physics Commons PC-000455 (Revised):
 Origin of the reported half-quantized thermal Hall response in alpha-RuCl3.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network access).
-Verifies all analytical theorems, numerical tables, sign calibrations,
-dynamical-stability checks, and mesh/quadrature convergence claims in SOLUTION.md.
+Verifies all analytical theorems, symmetry classifications of all five S_6 (B || c)
+Hall viscosity invariants, direct 3D Brillouin-zone integrals (exact C^infty
+partition of unity across a full C14 scan and all tabulated temperatures),
+planar-field (B || a) 2D & 3D tables across T = 2.0-10.0 K (Full ED vs Shragai
+scales), BEM bulk+edge separation, and 2D P1 FEM Knudsen boundary-scattering audits.
 Exits with code 0 iff all assertions pass.
 """
 
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import time
 import numpy as np
 from scipy.linalg import eig
 from scipy.integrate import quad
 from scipy.optimize import brentq, minimize
-from scipy.special import spence, zeta
+from scipy.special import spence
 from scipy.ndimage import distance_transform_edt
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
@@ -39,22 +46,15 @@ C66_RU = rho * 2450.0**2     # 23.342 GPa (TA_ab = 2.4-2.6 km/s)
 C33_RU = rho * 2600.0**2     # 26.288 GPa (LA_c = 2.3-2.9 km/s)
 C44_RU = rho * 1350.0**2     #  7.087 GPa (TA_c = 1.35 km/s)
 C13_RU = 10.0e9              # 10.000 GPa
+C12_RU = C11_RU - 2.0 * C66_RU
 v44_RU = np.sqrt(C44_RU / rho)
 qz_max_RU = np.pi / d_layer
 qp_max_RU = np.sqrt(8.0 * np.pi / (np.sqrt(3.0) * a_lat**2))
+th_corner_RU = np.arctan2(qp_max_RU, qz_max_RU)
 
 # Shragai et al. (Nature 652, 1166, 2026) official supporting data (Pa*s):
 # Source: CHiLL-Ramshaw/manuscripts-supporting_data (2026_RuCl3_Viscosity)
-SHRAGAI_ULTRASOUND_BC = [
-    (2.0,  3.450e-5),   # fig5a-rucl3-eta-ultrasound-temperature.dat (B||c = 12 T)
-    (6.75, 0.796e-5),
-    (9.0,  3.052e-5),
-    (15.0, 2.707e-5),
-    (20.0, 2.388e-5),
-    (30.0, 1.990e-5),
-    (40.0, 1.990e-5),
-]
-SHRAGAI_PEAK_55DEG_2K = 1.247e-5  # fig4d-rucl3-eta-Bfield-55deg.dat (theta=55 deg, Bc~8.8 T)
+SHRAGAI_PEAK_55DEG_2K = 1.247e-5  # fig4d-rucl3-eta-Bfield-55deg.dat (theta=55 deg, B~9.16 T)
 
 S3 = np.block([[np.zeros((3, 3)), 1j * np.eye(3)],
                [-1j * np.eye(3), np.zeros((3, 3))]])
@@ -73,56 +73,114 @@ def c2_fast(x):
     )
 
 
-def berry_kubo_3d(q, M_func, A_func):
-    """Exact gauge-invariant symplectic Kubo sum-over-states Berry curvature Omega^z."""
-    def H_of(qv):
-        M = M_func(qv)
-        A = A_func(qv)
-        return np.block([
-            [-(1j / rho) * A, (1j / rho) * np.eye(3)],
-            [-1j * (M + (1.0 / rho) * (A.T @ A)), -(1j / rho) * A],
-        ])
-
-    H = H_of(q)
-    w, V = eig(H)
-    order = np.argsort(w.real)
-    w = w[order].real
-    V = V[:, order]
-    Rs = np.empty((6, 6), dtype=complex)
-    Ls = np.empty((6, 6), dtype=complex)
-    for i in range(6):
-        r = V[:, i]
-        norm = np.real(np.vdot(r, S3 @ r))
-        sgn = 1.0 if norm > 0.0 else -1.0
-        r = r / np.sqrt(abs(norm))
-        Rs[i] = r
-        Ls[i] = sgn * (S3 @ r).conj()
-    eps = 1e-6 * np.linalg.norm(q)
-    dHx = (H_of(q + np.array([eps, 0.0, 0.0])) - H_of(q - np.array([eps, 0.0, 0.0]))) / (2.0 * eps)
-    dHy = (H_of(q + np.array([0.0, eps, 0.0])) - H_of(q - np.array([0.0, eps, 0.0]))) / (2.0 * eps)
-    Mx = Ls @ dHx @ Rs.T
-    My = Ls @ dHy @ Rs.T
-    Omz = np.zeros(3)
-    for idx_pos in range(3):
-        n = 3 + idx_pos
-        s = 0.0j
-        for m in range(6):
-            if m == n or abs(w[n] - w[m]) < 1e-12 * max(abs(w[n]), 1.0):
-                continue
-            s += Mx[n, m] * My[m, n] / (w[n] - w[m]) ** 2
-        Omz[idx_pos] = -2.0 * np.imag(s)
-    return w[3:], Omz
+def M_iso_batch(q, vT, vL):
+    q = np.asarray(q, dtype=float)
+    q2 = np.sum(q * q, axis=-1)
+    return (rho * vT**2 * q2)[..., None, None] * np.eye(3) + rho * (vL**2 - vT**2) * np.einsum("...i,...j->...ij", q, q)
 
 
-def berry_wilson_3d(q, M_func, A_func, dq_rel=1e-4):
+def M_trig_batch(q, C14=0.0, C13=C13_RU):
+    """3D trigonal R-3 (S_6, principal frame C15=0) acoustic dynamical matrix M(q)."""
+    q = np.asarray(q, dtype=float)
+    qx, qy, qz = q[..., 0], q[..., 1], q[..., 2]
+    M = np.empty(q.shape[:-1] + (3, 3), dtype=float)
+    M[..., 0, 0] = C11_RU * qx * qx + C66_RU * qy * qy + C44_RU * qz * qz + 2.0 * C14 * qy * qz
+    M[..., 1, 1] = C66_RU * qx * qx + C11_RU * qy * qy + C44_RU * qz * qz - 2.0 * C14 * qy * qz
+    M[..., 2, 2] = C44_RU * (qx * qx + qy * qy) + C33_RU * qz * qz
+    m01 = (C12_RU + C66_RU) * qx * qy + 2.0 * C14 * qx * qz
+    m02 = (C13 + C44_RU) * qx * qz + 2.0 * C14 * qx * qy
+    m12 = (C13 + C44_RU) * qy * qz + C14 * (qx * qx - qy * qy)
+    M[..., 0, 1] = M[..., 1, 0] = m01
+    M[..., 0, 2] = M[..., 2, 0] = m02
+    M[..., 1, 2] = M[..., 2, 1] = m12
+    return M
+
+
+def A_S6_batch(q, eta_E2E2=0.0, eta_E1E1=0.0, eta_A1A2=0.0, eta_E1E2a=0.0, eta_E1E2b=0.0):
+    """All five symmetry-allowed S_6 (C_3i, B || c) antisymmetric viscosity matrices A(q)."""
+    q = np.asarray(q, dtype=float)
+    qx, qy, qz = q[..., 0], q[..., 1], q[..., 2]
+    A = np.zeros(q.shape[:-1] + (3, 3), dtype=float)
+    a01 = 0.5 * eta_E2E2 * (qz * qz) + 0.5 * eta_E1E1 * (qx * qx + qy * qy)
+    a02 = (0.5 * eta_E2E2 * (qy * qz) + 0.5 * eta_A1A2 * (qx * qz)
+           + 0.5 * eta_E1E2a * (2.0 * qx * qy) + 0.5 * eta_E1E2b * (qx * qx - qy * qy))
+    a12 = (0.5 * eta_E2E2 * (-qx * qz) + 0.5 * eta_A1A2 * (qy * qz)
+           + 0.5 * eta_E1E2a * (qx * qx - qy * qy) + 0.5 * eta_E1E2b * (-2.0 * qx * qy))
+    A[..., 0, 1] = a01; A[..., 1, 0] = -a01
+    A[..., 0, 2] = a02; A[..., 2, 0] = -a02
+    A[..., 1, 2] = a12; A[..., 2, 1] = -a12
+    return A
+
+
+def build_H_batch(q, M_fn, A_fn):
+    M = M_fn(q)
+    A = A_fn(q)
+    H = np.zeros(q.shape[:-1] + (6, 6), dtype=complex)
+    iA = -(1j / rho) * A
+    H[..., :3, :3] = iA
+    H[..., 3:, 3:] = iA
+    H[..., :3, 3:] = (1j / rho) * np.eye(3)
+    ATA = np.einsum("...ji,...jk->...ik", A, A)
+    H[..., 3:, :3] = -1j * (M + (1.0 / rho) * ATA)
+    return H
+
+
+def berry_kubo_3d_batch(q_arr, M_fn, A_fn, Gammas=(0.0,)):
+    """
+    Vectorized exact gauge-invariant symplectic Kubo Berry curvature Omega^z.
+    For Gam > 0, weights each interband (n, m) pair by the exact Kubo-Bastin
+    Lorentzian damping factor (w_n - w_m)^2 / ((w_n - w_m)^2 + 4*Gam^2).
+    """
+    q_arr = np.atleast_2d(np.asarray(q_arr, dtype=float))
+    N = q_arr.shape[0]
+    H = build_H_batch(q_arr, M_fn, A_fn)
+    w, V = np.linalg.eig(H)
+    order = np.argsort(w.real, axis=-1)
+    idx_row = np.arange(N)[:, None]
+    w = w[idx_row, order].real
+    V = np.take_along_axis(V, order[:, None, :], axis=-1)
+    SV = np.einsum("ij,njk->nik", S3, V)
+    norms = np.real(np.einsum("nij,nij->nj", V.conj(), SV))
+    sgns = np.where(norms > 0.0, 1.0, -1.0)
+    inv_sqrt = 1.0 / np.sqrt(np.abs(norms))
+    Rs = (V * inv_sqrt[:, None, :]).transpose(0, 2, 1)
+    Ls = sgns[:, :, None] * (SV * inv_sqrt[:, None, :]).conj().transpose(0, 2, 1)
+
+    eps = 1e-6 * np.linalg.norm(q_arr, axis=-1)
+    dx = np.zeros_like(q_arr); dx[:, 0] = eps
+    dy = np.zeros_like(q_arr); dy[:, 1] = eps
+    dHx = (build_H_batch(q_arr + dx, M_fn, A_fn) - build_H_batch(q_arr - dx, M_fn, A_fn)) / (2.0 * eps[:, None, None])
+    dHy = (build_H_batch(q_arr + dy, M_fn, A_fn) - build_H_batch(q_arr - dy, M_fn, A_fn)) / (2.0 * eps[:, None, None])
+
+    Mx = np.einsum("nai,nij,nbj->nab", Ls, dHx, Rs)
+    My = np.einsum("nai,nij,nbj->nab", Ls, dHy, Rs)
+
+    w_pos = w[:, 3:]
+    dw = w_pos[:, :, None] - w[:, None, :]
+    scale = np.maximum(np.abs(w_pos[:, :, None]), 1.0)
+    mask = np.abs(dw) > 1e-12 * scale
+    for k in range(3):
+        mask[:, k, 3 + k] = False
+    prod = Mx[:, 3:, :] * My.transpose(0, 2, 1)[:, 3:, :]
+    dw2 = dw * dw
+
+    out = {}
+    for Gam in Gammas:
+        denom = np.where(mask, dw2 + 4.0 * Gam * Gam, 1.0)
+        inv_d = np.where(mask, 1.0 / denom, 0.0)
+        out[Gam] = -2.0 * np.imag(np.sum(prod * inv_d, axis=-1))
+    return w_pos, out
+
+
+def berry_kubo_3d(q, M_fn, A_fn):
+    wp, od = berry_kubo_3d_batch(np.asarray(q, dtype=float)[None, :], M_fn, A_fn, Gammas=(0.0,))
+    return wp[0], od[0.0][0]
+
+
+def berry_wilson_3d(q, M_fn, A_fn, dq_rel=1e-4):
     """Independent gauge-invariant Wilson-loop plaquette Berry curvature Omega^z."""
     def solve_at(qv):
-        M = M_func(qv)
-        A = A_func(qv)
-        H = np.block([
-            [-(1j / rho) * A, (1j / rho) * np.eye(3)],
-            [-1j * (M + (1.0 / rho) * (A.T @ A)), -(1j / rho) * A],
-        ])
+        H = build_H_batch(qv, M_fn, A_fn)
         w, V = eig(H)
         order = np.argsort(w.real)
         V = V[:, order]
@@ -151,55 +209,6 @@ def berry_wilson_3d(q, M_func, A_func, dq_rel=1e-4):
     return Omz
 
 
-def M_iso(q, vT, vL):
-    q2 = float(np.dot(q, q))
-    return rho * vT**2 * q2 * np.eye(3) + rho * (vL**2 - vT**2) * np.outer(q, q)
-
-
-def M_trig(q, C14=0.0, C13=C13_RU):
-    qx, qy, qz = q
-    C12 = C11_RU - 2.0 * C66_RU
-    return np.array([
-        [C11_RU * qx * qx + C66_RU * qy * qy + C44_RU * qz * qz + 2.0 * C14 * qy * qz,
-         (C12 + C66_RU) * qx * qy + 2.0 * C14 * qx * qz,
-         (C13 + C44_RU) * qx * qz + 2.0 * C14 * qx * qy],
-        [(C12 + C66_RU) * qx * qy + 2.0 * C14 * qx * qz,
-         C66_RU * qx * qx + C11_RU * qy * qy + C44_RU * qz * qz - 2.0 * C14 * qy * qz,
-         (C13 + C44_RU) * qy * qz + C14 * (qx * qx - qy * qy)],
-        [(C13 + C44_RU) * qx * qz + 2.0 * C14 * qx * qy,
-         (C13 + C44_RU) * qy * qz + C14 * (qx * qx - qy * qy),
-         C44_RU * (qx * qx + qy * qy) + C33_RU * qz * qz],
-    ], dtype=float)
-
-
-def A_E2E2(q, eta_v):
-    qx, qy, qz = q
-    return 0.5 * eta_v * np.array([
-        [0.0, qz * qz, qy * qz],
-        [-qz * qz, 0.0, -qx * qz],
-        [-qy * qz, qx * qz, 0.0],
-    ], dtype=float)
-
-
-def A_E1E1(q, eta_v):
-    qx, qy, _ = q
-    qp2 = qx * qx + qy * qy
-    return 0.5 * eta_v * np.array([
-        [0.0, qp2, 0.0],
-        [-qp2, 0.0, 0.0],
-        [0.0, 0.0, 0.0],
-    ], dtype=float)
-
-
-def A_A1A2(q, eta_v):
-    qx, qy, qz = q
-    return 0.5 * eta_v * np.array([
-        [0.0, 0.0, qx * qz],
-        [0.0, 0.0, qy * qz],
-        [-qx * qz, -qy * qz, 0.0],
-    ], dtype=float)
-
-
 # =============================================================================
 # TEST 1: RIBBON BULK-BOUNDARY SIGN CALIBRATION & KUBO vs WILSON CHECK
 # =============================================================================
@@ -208,18 +217,16 @@ def test_1_sign_calibration():
     print("TEST 1: RIBBON BULK-BOUNDARY SIGN CALIBRATION & KUBO vs WILSON CHECK")
     print("=" * 78)
 
-    # Check fundamental constants
     assert abs(kappa_Q_2D - 9.464312e-13) / 9.464312e-13 < 1e-6
     assert abs(kappa_HQ_3D_over_T * 1e3 - 0.827300) < 1e-5
     print(f"  kappa_0^2D / T = {kappa_Q_2D:.6e} W/K^2")
     print(f"  kappa_HQ^3D/ T = {kappa_HQ_3D_over_T * 1e3:.6f} mW/(K^2 m) (d = 5.72 A)")
 
-    # Verify c2_fast against numerical quadrature
     for xt in [0.05, 1.0, 5.0, 15.0]:
         vq, _ = quad(lambda t: t * t * np.exp(-t) / (1.0 - np.exp(-t)) ** 2, xt, np.inf, epsrel=1e-13)
         assert abs(float(c2_fast(xt)) - vq) / vq < 1e-12
 
-    # 2D honeycomb lattice with positive Lorentz force g = +0.25 (F = +q v x B, clockwise orbit)
+    # 2D honeycomb lattice with positive Lorentz force g = +0.25
     d1 = np.array([0.0, 1.0 / np.sqrt(3.0)])
     d2 = np.array([-0.5, -0.5 / np.sqrt(3.0)])
     d3 = np.array([0.5, -0.5 / np.sqrt(3.0)])
@@ -273,7 +280,6 @@ def test_1_sign_calibration():
     C_high = na_chern(slice(2, 4))
     assert abs(C_low - (-1.0)) < 1e-6 and abs(C_high - (+1.0)) < 1e-6
 
-    # Check zigzag ribbon top-edge dispersion dw/dkx < 0 (CCW circulation => kappa_xy > 0!)
     Ny = 16
     w_gap_lo, w_gap_hi = np.max(ws_g[:, :, 1]), np.min(ws_g[:, :, 2])
     K1, K2, K3 = K_bond(d1), K_bond(d2), K_bond(d3)
@@ -302,68 +308,60 @@ def test_1_sign_calibration():
             if w_gap_lo + 0.04 < wi < w_gap_hi - 0.04:
                 u = vi[:dim]
                 wts = np.array([np.sum(np.abs(u[4 * iy:4 * iy + 4]) ** 2) for iy in range(Ny)])
-                yavg = np.sum(np.arange(Ny) * wts) / np.sum(wts)
-                if yavg > Ny - 3:
+                if np.sum(np.arange(Ny) * wts) / np.sum(wts) > Ny - 3:
                     return wi
         raise RuntimeError("Top edge mode not found")
 
-    w_top_1 = top_edge_freq(1.5)
-    w_top_2 = top_edge_freq(2.0)
-    v_top = (w_top_2 - w_top_1) / 0.5
-    assert v_top < -0.05, f"Expected CCW top-edge velocity < 0, got {v_top}"
+    v_top = (top_edge_freq(2.0) - top_edge_freq(1.5)) / 0.5
+    assert v_top < -0.05
     print(f"  Honeycomb g=+0.25: C_low = {C_low:+.6f}, C_high = {C_high:+.6f}")
     print(f"  Ribbon top-edge velocity dw/dkx = {v_top:+.4f} < 0 (CCW => kappa_xy > 0, confirms QZS '-' sign)")
 
-    # Cross-check Kubo vs Wilson loop on 3D anisotropic RuCl3
     q_chk = np.array([0.4e9, 0.3e9, 0.85e9])
-    _, om_k = berry_kubo_3d(q_chk, lambda q: M_trig(q, C14=3.0e9), lambda q: A_E2E2(q, 3.0e-5))
-    om_w = berry_wilson_3d(q_chk, lambda q: M_trig(q, C14=3.0e9), lambda q: A_E2E2(q, 3.0e-5))
+    _, om_k = berry_kubo_3d(q_chk, lambda q: M_trig_batch(q, 3.0e9), lambda q: A_S6_batch(q, eta_E2E2=3.0e-5))
+    om_w = berry_wilson_3d(q_chk, lambda q: M_trig_batch(q, 3.0e9), lambda q: A_S6_batch(q, eta_E2E2=3.0e-5))
     rel_kw = np.max(np.abs(om_k - om_w) / np.abs(om_w))
     assert rel_kw < 1e-6
     print(f"  3D Kubo vs Wilson-loop max rel diff = {rel_kw:.2e}  [PASS]\n")
 
 
 # =============================================================================
-# TEST 2: EXACT 3D ISOTROPIC THEOREM (WITH SPIN-1 HELICITY MONOPOLE)
+# TEST 2: EXACT 3D ISOTROPIC THEOREM & ALL FIVE S_6 (B || c) INVARIANTS
 # =============================================================================
-def test_2_isotropic_theorem():
+def test_2_isotropic_and_s6_symmetry():
     print("=" * 78)
-    print("TEST 2: MAGNETIZATION-CURRENT CANCELLATION & EXACT 3D ISOTROPIC THEOREM")
+    print("TEST 2: MAGNETIZATION CANCELLATION, 3D ISOTROPIC THEOREM & S_6 (B||c) TENSORS")
     print("=" * 78)
 
-    # Verify (A_E2E2)_{zz} == 0 identically (single u_z divergence cancellation)
-    # and exact match to Shragai's c-axis Faraday EOM: rho*w^2 u = q_z^2 (C44 I + w*eta*sigma_y) u
+    # 2a. Single-u_z divergence cancellation & Shragai c-axis Faraday EOM match
     for qv in [np.array([1.2e9, -0.7e9, 0.5e9]), np.array([3.1e9, 2.4e9, 0.0])]:
-        assert A_E2E2(qv, 3.0e-5)[2, 2] == 0.0
+        assert A_S6_batch(qv, eta_E2E2=3.0e-5)[2, 2] == 0.0
     qz_f, eta_f = 1.0e9, 3.0e-5
-    w_f, _ = berry_kubo_3d(np.array([0.0, 0.0, qz_f]), lambda q: M_trig(q, 0.0), lambda q: A_E2E2(q, eta_f))
-    # Shragai's EOM eigenvalues satisfy rho*w^2 +- eta*qz^2*w - C44*qz^2 = 0 => w_+ - w_- = eta*qz^2/rho
+    w_f, _ = berry_kubo_3d(np.array([0.0, 0.0, qz_f]), lambda q: M_trig_batch(q, 0.0),
+                           lambda q: A_S6_batch(q, eta_E2E2=eta_f))
     dw_shragai = eta_f * qz_f**2 / rho
-    assert abs((w_f[1] - w_f[0]) - dw_shragai) / dw_shragai < 1e-10
-    print(f"  Verified (A_q^{{E2E2}})_zz == 0 & Shragai c-axis Faraday splitting dw = eta*qz^2/rho (err={abs((w_f[1]-w_f[0])-dw_shragai)/dw_shragai:.1e})")
+    err_far = abs((w_f[1] - w_f[0]) - dw_shragai) / dw_shragai
+    assert err_far < 1e-10
+    print(f"  Verified (A_q^{{E2E2}})_zz == 0 & Shragai c-axis Faraday dw = eta*qz^2/rho (err={err_far:.1e})")
 
+    # 2b. Exact 3D isotropic theorem (E2E2, E1E1) with helicity-monopole splitting
     T = 10.0
     eta_lin = 1.0e-6
 
-    def kxy_iso_gl(vT, vL, A_builder, nq=20, nth=28):
+    def kxy_iso_gl(vT, vL, A_fn, nq=20, nth=28):
         xs, wxs = np.polynomial.legendre.leggauss(nq)
         x_nodes, x_wts = 11.0 * (xs + 1.0), 11.0 * wxs
         ts, wts = np.polynomial.legendre.leggauss(nth)
         th1 = 0.5 * (np.pi / 4.0 - 2e-4) * (ts + 1.0) + 1e-4
         th2 = 0.5 * (np.pi / 4.0 - 2e-4) * (ts + 1.0) + (np.pi / 4.0 + 1e-4)
         tw = 0.5 * (np.pi / 4.0 - 2e-4) * wts
-        ths = np.concatenate([th1, th2])
-        tws = np.concatenate([tw, tw])
+        ths = np.concatenate([th1, th2]); tws = np.concatenate([tw, tw])
         q_scale = kB * T / (hbar * vT)
-        tot = 0.0
-        for x, wx in zip(x_nodes, x_wts):
-            qm = x * q_scale
-            ang = 0.0
-            for th, wt in zip(ths, tws):
-                qv = np.array([qm * np.sin(th), 0.0, qm * np.cos(th)])
-                w, om = berry_kubo_3d(qv, lambda q: M_iso(q, vT, vL), lambda q: A_builder(q, eta_lin))
-                ang += wt * np.sin(th) * np.sum(c2_fast(hbar * w / (kB * T)) * om)
-            tot += wx * (qm**2 * q_scale) * ang
+        Q, TH = np.meshgrid(x_nodes * q_scale, ths, indexing="ij")
+        q_pts = np.stack([Q * np.sin(TH), np.zeros_like(Q), Q * np.cos(TH)], axis=-1).reshape(-1, 3)
+        wp, od = berry_kubo_3d_batch(q_pts, lambda q: M_iso_batch(q, vT, vL), A_fn)
+        vals = np.sum(c2_fast(hbar * wp / (kB * T)) * od[0.0], axis=-1).reshape(nq, len(ths))
+        tot = float(np.sum((x_wts * (x_nodes * q_scale)**2 * q_scale)[:, None] * (tws * np.sin(ths))[None, :] * vals))
         return -(kB**2 * T / (2.0 * np.pi**2 * hbar)) * tot
 
     for vT, vL in [(1350.0, 4200.0), (1500.0, 3500.0), (2000.0, 3000.0)]:
@@ -373,39 +371,79 @@ def test_2_isotropic_theorem():
         R_E2_an = (1.0 / 15.0) * (1.0 + 7.0 * r**2 - 6.0 * r**3 - 2.0 * r**5) / ((1.0 - r**2) * (2.0 + r**3))
         R_E2_TL = (2.0 / 15.0) * ((1.0 + 3.0 * r**2) - r**3 * (3.0 + r**2)) / ((1.0 - r**2) * (2.0 + r**3))
         R_E1_an = 2.0 * R_E2_an
-        R_E2_num = kxy_iso_gl(vT, vL, A_E2E2) / k_shr
-        R_E1_num = kxy_iso_gl(vT, vL, A_E1E1) / k_shr
+        R_E2_num = kxy_iso_gl(vT, vL, lambda q: A_S6_batch(q, eta_E2E2=eta_lin)) / k_shr
+        R_E1_num = kxy_iso_gl(vT, vL, lambda q: A_S6_batch(q, eta_E1E1=eta_lin)) / k_shr
         err2 = abs(R_E2_num - R_E2_an) / R_E2_an
         err1 = abs(R_E1_num - R_E1_an) / R_E1_an
-        assert err2 < 5e-3 and err1 < 5e-4, f"Mismatch: err2={err2}, err1={err1}"
+        assert err2 < 5e-3 and err1 < 5e-4
         mono_frac = (R_E2_TL - R_E2_an) / R_E2_TL * 100.0
         print(f"  vT={vT:4.0f}, vL={vL:4.0f} (r={r:.4f}): "
               f"E2E2 num={R_E2_num:.6f} an={R_E2_an:.6f} (err={err2:.1e}, monopole -{mono_frac:.1f}%) | "
               f"E1E1 num={R_E1_num:.6f} an={R_E1_an:.6f}")
 
-    # Verify A1A2 gives exact 0 in isotropic medium (even at large non-perturbative eta_A1A2)
-    qv_t = np.array([0.5e9, 0.3e9, 0.8e9])
-    _, om_a1 = berry_kubo_3d(qv_t, lambda q: M_iso(q, 1500.0, 3500.0), lambda q: A_A1A2(q, 3.0e-3))
-    om_a1_dimless = np.max(np.abs(om_a1)) * np.dot(qv_t, qv_t)
-    assert om_a1_dimless < 1e-8
-    print(f"  A1A2 dimensionless Berry curvature |Omega^z| q^2 = {om_a1_dimless:.2e} (exact 0 by mirror symmetry)")
-
-    # Verify exact cancellation of (1-r) factor and universal bounds over nu >= 0 (0 < r <= 1/sqrt(2)) and K > 0 (r < sqrt(3)/2)
+    # Universal bounds over nu >= 0 (0 < r <= 1/sqrt(2)) and K > 0 (r < sqrt(3)/2)
     rs_pos_nu = np.linspace(1e-6, 1.0 / np.sqrt(2.0), 1000)
     Rs_pos_nu = (1.0 / 15.0) * (1.0 + rs_pos_nu + 8.0 * rs_pos_nu**2 + 2.0 * rs_pos_nu**3 + 2.0 * rs_pos_nu**4) / (
         (1.0 + rs_pos_nu) * (2.0 + rs_pos_nu**3))
     Rs_orig = (1.0 / 15.0) * (1.0 + 7.0 * rs_pos_nu**2 - 6.0 * rs_pos_nu**3 - 2.0 * rs_pos_nu**5) / (
         (1.0 - rs_pos_nu**2) * (2.0 + rs_pos_nu**3))
-    assert np.max(np.abs(Rs_pos_nu - Rs_orig)) < 1e-14
-    assert np.all(np.diff(Rs_pos_nu) > 0.0), "R_iso(r) must be strictly increasing on (0, 1/sqrt(2)]"
+    assert np.max(np.abs(Rs_pos_nu - Rs_orig)) < 1e-14 and np.all(np.diff(Rs_pos_nu) > 0.0)
     r_max_stab = np.sqrt(3.0) / 2.0
     R_max_stab = (1.0 / 15.0) * (1.0 + r_max_stab + 8.0 * r_max_stab**2 + 2.0 * r_max_stab**3 + 2.0 * r_max_stab**4) / (
         (1.0 + r_max_stab) * (2.0 + r_max_stab**3))
     R_nu0_exact = (158.0 - 74.0 * np.sqrt(2.0)) / 465.0
-    assert abs(Rs_pos_nu[0] - 1.0 / 30.0) < 1e-6
-    assert abs(Rs_pos_nu[-1] - R_nu0_exact) < 1e-12
+    assert abs(Rs_pos_nu[0] - 1.0 / 30.0) < 1e-6 and abs(Rs_pos_nu[-1] - R_nu0_exact) < 1e-12
     print(f"  Universal isotropic bound (nu >= 0): R_iso in [{Rs_pos_nu[0]:.6f}, {Rs_pos_nu[-1]:.6f}] "
-          f"(8.72x-30.00x below Shragai); K>0 max = {R_max_stab:.6f} (7.21x below)  [PASS]\n")
+          f"(8.72x-30.00x below Shragai); K>0 max = {R_max_stab:.6f}")
+
+    # 2c. Complete group-theory classification of ALL 5 S_6 (C_3i) invariants for B || c
+    voigt_pairs = [(0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
+    def voigt_tensor(I, J):
+        T4 = np.zeros((3, 3, 3, 3))
+        i, j = voigt_pairs[I]; k, l = voigt_pairs[J]
+        for a, b in set([(i, j), (j, i)]):
+            for c, d in set([(k, l), (l, k)]):
+                T4[a, b, c, d] = 1.0; T4[c, d, a, b] = -1.0
+        return T4
+    basis = [voigt_tensor(I, J) for I in range(6) for J in range(I + 1, 6)]
+    ang3 = 2.0 * np.pi / 3.0
+    C3z = np.array([[np.cos(ang3), -np.sin(ang3), 0.0], [np.sin(ang3), np.cos(ang3), 0.0], [0.0, 0.0, 1.0]])
+    C2x = np.diag([1.0, -1.0, -1.0])
+    def count_inv(ops):
+        rows = []
+        for R, tro in ops:
+            A_c = np.zeros((81, len(basis)))
+            for idx, T4 in enumerate(basis):
+                T2 = np.einsum("ai,bj,ck,dl,ijkl->abcd", R, R, R, R, T4)
+                A_c[:, idx] = ((-T2 if tro else T2) - T4).ravel()
+            rows.append(A_c)
+        _, sv, _ = np.linalg.svd(np.vstack(rows))
+        return int(np.sum(sv < 1e-10)) + max(0, len(basis) - len(sv))
+    n_S6 = count_inv([(C3z, False)])
+    n_D3d = count_inv([(C3z, False), (C2x, True)])
+    assert n_S6 == 5 and n_D3d == 3
+    print(f"  Exact rank-4 antisymmetric viscosity invariants for B||c: S_6 (R-3) = {n_S6}, D_3d (-3m') = {n_D3d}")
+
+    # Verify exact symmetry selection rules pointwise in hexagonal (C14=0) and trigonal (C14=5 GPa)!
+    q1 = np.array([0.41e9, 0.63e9, 0.72e9])
+    q1_mx = np.array([-0.41e9, 0.63e9, 0.72e9])
+    q1_c2z = np.array([-0.41e9, -0.63e9, 0.72e9])
+    # (i) In trigonal C14=5 GPa (principal frame C15=0), M_x forces exact oddness of A1A2 and E1E2a => kappa_xy == 0!
+    for cname, kw in [("A1A2", dict(eta_A1A2=3e-5)), ("E1E2a", dict(eta_E1E2a=3e-5))]:
+        _, o1 = berry_kubo_3d(q1, lambda q: M_trig_batch(q, 5.0e9), lambda q: A_S6_batch(q, **kw))
+        _, o2 = berry_kubo_3d(q1_mx, lambda q: M_trig_batch(q, 5.0e9), lambda q: A_S6_batch(q, **kw))
+        rel_odd = np.max(np.abs(o1 + o2)) / np.max(np.abs(o1))
+        assert rel_odd < 1e-11
+        print(f"  Trigonal (C14=5 GPa) {cname:5s}: |Om(q)+Om(M_x q)|/|Om(q)| = {rel_odd:.2e} (exact kappa_xy == 0)")
+    # (ii) In hexagonal (C14=0) and isotropic, C_2z forces exact oddness of E1E2b (and E1E2a) => kappa_xy == 0!
+    for mname, M_f in [("Isotropic", lambda q: M_iso_batch(q, 1500.0, 3500.0)),
+                       ("Hexagonal", lambda q: M_trig_batch(q, 0.0))]:
+        _, o1 = berry_kubo_3d(q1, M_f, lambda q: A_S6_batch(q, eta_E1E2b=3e-5))
+        _, o2 = berry_kubo_3d(q1_c2z, M_f, lambda q: A_S6_batch(q, eta_E1E2b=3e-5))
+        rel_c2 = np.max(np.abs(o1 + o2)) / np.max(np.abs(o1))
+        assert rel_c2 < 1e-11
+        print(f"  {mname:9s} E1E2b: |Om(q)+Om(C_2z q)|/|Om(q)| = {rel_c2:.2e} (exact kappa_xy == 0 for C14=0)")
+    print("  Verified all 5 S_6 (B || c) invariants and symmetry selection rules  [PASS]\n")
 
 
 # =============================================================================
@@ -440,260 +478,556 @@ def test_3_bastin_damping():
         rat = W_num / (E * Om_clean)
         exact = E**2 / (E**2 + Gam**2)
         err = abs(rat - exact) / exact
-        assert err < 1e-5, f"Bastin mismatch at Gam={Gam}: {rat} vs {exact}"
+        assert err < 1e-5
         print(f"  Gam/E = {Gam / E:5.3f}: W_Bastin/W_clean = {rat:.6f}, E^2/(E^2+Gam^2) = {exact:.6f} (err={err:.1e})")
     print("  Exact Kubo-Bastin damping identity verified  [PASS]\n")
 
 
 # =============================================================================
-# TEST 4: 3D ANISOTROPIC LAYERED ALPHA-RuCl3 (HEXAGONAL vs TRIGONAL R-3 + BZ + DAMPING)
+# TEST 4: DIRECT 3D BZ INTEGRALS ACROSS C14 SCAN, ALL ACTIVE S_6 COMPONENTS & T
 # =============================================================================
-def test_4_anisotropic_rucl3():
-    print("=" * 78)
-    print("TEST 4: 3D ANISOTROPIC LAYERED alpha-RuCl3 (HEXAGONAL vs TRIGONAL R-3, BZ & DAMPING)")
-    print("=" * 78)
+def bump_chi(r, r_cut):
+    """Smooth C^infty bump function: 1 for r <= 0.4*r_cut, 0 for r >= r_cut."""
+    r = np.asarray(r, dtype=float)
+    r0 = 0.4 * r_cut
+    t = (r - r0) / (r_cut - r0)
+    out = np.ones_like(r)
+    out = np.where(t >= 1.0, 0.0, out)
+    mid = (t > 0.0) & (t < 1.0)
+    tm = np.where(mid, t, 0.5)
+    arg = np.clip(1.0 / (1.0 - tm) - 1.0 / tm, -500.0, 500.0)
+    return np.where(mid, 1.0 / (1.0 + np.exp(arg)), out)
 
-    # 4a. Verify C3z invariance and Voigt stability of M_trig at C14 = 5 GPa
-    ang = 2.0 * np.pi / 3.0
-    R3 = np.array([[np.cos(ang), -np.sin(ang), 0.0],
-                   [np.sin(ang), np.cos(ang), 0.0],
-                   [0.0, 0.0, 1.0]])
-    q_c3 = np.array([0.37, -0.51, 0.77])
-    err_c3 = np.max(np.abs(R3 @ M_trig(q_c3, 5.0e9) @ R3.T - M_trig(R3 @ q_c3, 5.0e9))) / C11_RU
-    assert err_c3 < 1e-14
-    C12_RU = C11_RU - 2.0 * C66_RU
-    V6 = np.array([
-        [C11_RU, C12_RU, C13_RU, 5.0e9, 0, 0],
-        [C12_RU, C11_RU, C13_RU, -5.0e9, 0, 0],
-        [C13_RU, C13_RU, C33_RU, 0, 0, 0],
-        [5.0e9, -5.0e9, 0, C44_RU, 0, 0],
-        [0, 0, 0, 0, C44_RU, 5.0e9],
-        [0, 0, 0, 0, 5.0e9, C66_RU],
-    ])
-    assert np.min(np.linalg.eigvalsh(V6)) > 0.0
-    print(f"  M_trig C3z rel error = {err_c3:.2e}, min Voigt eig(C14=5 GPa) = {np.min(np.linalg.eigvalsh(V6))/1e9:.3f} GPa > 0")
 
-    # 4b. Verify Weyl-annihilation & mass-inversion sign flip across C14 = 1, 2, 3, 5 GPa
-    def get_dirac_weight_sum(C14_GPa):
-        C14 = C14_GPa * 1e9
-        ths = np.linspace(0.01, np.pi / 2.0 - 0.005, 80)
-        phis = np.linspace(0.0, 2.0 * np.pi / 3.0, 60, endpoint=False)
-        G = np.zeros((len(ths), len(phis)))
-        for i, th in enumerate(ths):
-            for j, ph in enumerate(phis):
-                q = np.array([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)])
-                ev = np.sort(np.linalg.eigvalsh(M_trig(q, C14)))
-                G[i, j] = (ev[1] - ev[0]) / 1e9
-        seeds = [(0.0, 0.0)]
-        for i in range(1, len(ths) - 1):
-            for j in range(len(phis)):
-                jm, jp = (j - 1) % len(phis), (j + 1) % len(phis)
-                nb = [G[i - 1, jm], G[i - 1, j], G[i - 1, jp], G[i, jm], G[i, jp],
-                      G[i + 1, jm], G[i + 1, j], G[i + 1, jp]]
-                if G[i, j] <= min(nb) and G[i, j] < 0.6:
-                    seeds.append((ths[i], phis[j]))
-        axes = []
-        for th0, ph0 in seeds:
-            if th0 == 0.0:
-                axes.append((0.0, 0.0, 1))
+def find_dirac_axes(C14_GPa):
+    """Locate all acoustic degeneracy axes in fundamental wedge [0, pi/2] x [0, 2pi/3)."""
+    C14 = C14_GPa * 1e9
+    ths = np.linspace(0.005, np.pi / 2.0 - 0.002, 100)
+    phis = np.linspace(0.0, 2.0 * np.pi / 3.0, 75, endpoint=False)
+    TH, PH = np.meshgrid(ths, phis, indexing="ij")
+    qv = np.stack([np.sin(TH) * np.cos(PH), np.sin(TH) * np.sin(PH), np.cos(TH)], axis=-1)
+    ev = np.linalg.eigvalsh(M_trig_batch(qv, C14))
+    G = (ev[..., 1] - ev[..., 0]) / 1e9
+    seeds = [(0.0, 0.0)]
+    for i in range(1, len(ths) - 1):
+        for j in range(len(phis)):
+            jm, jp = (j - 1) % len(phis), (j + 1) % len(phis)
+            nb = [G[i - 1, jm], G[i - 1, j], G[i - 1, jp], G[i, jm], G[i, jp],
+                  G[i + 1, jm], G[i + 1, j], G[i + 1, jp]]
+            if G[i, j] <= min(nb) and G[i, j] < 0.8:
+                seeds.append((ths[i], phis[j]))
+    axes = []
+    for th0, ph0 in seeds:
+        if th0 == 0.0:
+            axes.append((0.0, 0.0, 1))
+            continue
+        res = minimize(
+            lambda x: (lambda e: e[1] - e[0])(np.linalg.eigvalsh(
+                M_trig_batch(np.array([np.sin(x[0]) * np.cos(x[1]), np.sin(x[0]) * np.sin(x[1]), np.cos(x[0])]), C14))),
+            [th0, ph0], method="Nelder-Mead", options={"xatol": 1e-11, "fatol": 1e-2})
+        if res.fun < 1e4:
+            th_f, ph_f = abs(res.x[0]), res.x[1] % (2.0 * np.pi / 3.0)
+            if th_f > np.pi / 2.0:
+                th_f = np.pi - th_f
+                ph_f = (ph_f + np.pi) % (2.0 * np.pi / 3.0)
+            if th_f < 1e-4:
                 continue
-            res = minimize(
-                lambda x: (lambda ev: ev[1] - ev[0])(np.sort(np.linalg.eigvalsh(
-                    M_trig(np.array([np.sin(x[0]) * np.cos(x[1]), np.sin(x[0]) * np.sin(x[1]), np.cos(x[0])]), C14)))),
-                [th0, ph0], method="Nelder-Mead", options={"xatol": 1e-10, "fatol": 1e-3})
-            if res.fun < 1e4:
-                th_f, ph_f = abs(res.x[0]), res.x[1] % (2.0 * np.pi / 3.0)
-                if not any(abs(a[0] - th_f) < 2e-3 and min(abs(a[1] - ph_f),
-                           abs(a[1] - ph_f + 2 * np.pi / 3), abs(a[1] - ph_f - 2 * np.pi / 3)) < 2e-2 for a in axes):
-                    axes.append((th_f, ph_f, 3))
-        tot_wt = 0.0
-        axis_info = []
-        for th0, ph0, mult in axes:
-            q0 = np.array([np.sin(th0) * np.cos(ph0), np.sin(th0) * np.sin(ph0), np.cos(th0)])
-            ev, U = np.linalg.eigh(M_trig(q0, C14))
-            e1, e2 = U[:, 0], U[:, 1]
-            m_u = 2.0 * float(e1 @ A_E2E2(q0, 1.0) @ e2)
-            P = np.column_stack([e1, e2])
-            eps = 1e-6
-            def dxdz(dqx, dqy):
-                H2 = P.T @ M_trig(q0 + np.array([dqx, dqy, 0.0]), C14) @ P
-                return np.array([H2[0, 1], 0.5 * (H2[0, 0] - H2[1, 1])])
-            Jx = (dxdz(eps, 0.0) - dxdz(-eps, 0.0)) / (2.0 * eps)
-            Jy = (dxdz(0.0, eps) - dxdz(0.0, -eps)) / (2.0 * eps)
-            detJ = Jx[0] * Jy[1] - Jx[1] * Jy[0]
-            t1 = np.array([1., 0., 0.]) if th0 < 1e-6 else np.array([np.cos(th0) * np.cos(ph0), np.cos(th0) * np.sin(ph0), -np.sin(th0)])
-            t2 = np.array([0., 1., 0.]) if th0 < 1e-6 else np.array([-np.sin(ph0), np.cos(ph0), 0.])
-            def dxdz_t(d1, d2):
-                H2 = P.T @ M_trig(q0 + d1 * t1 + d2 * t2, C14) @ P
-                return np.array([H2[0, 1], 0.5 * (H2[0, 0] - H2[1, 1])])
-            Jt1 = (dxdz_t(eps, 0.0) - dxdz_t(-eps, 0.0)) / (2.0 * eps)
-            Jt2 = (dxdz_t(0.0, eps) - dxdz_t(0.0, -eps)) / (2.0 * eps)
-            sv = np.linalg.svd(np.column_stack([Jt1, Jt2]), compute_uv=False)
-            Lam_eff = float(np.sqrt(sv[0] * sv[1]))  # exact SVD geometric-mean cone stiffness (Pa)
-            v0 = np.sqrt(ev[0] / rho)
-            wt = np.sign(detJ) * m_u * (v44_RU / v0) ** 3
-            tot_wt += mult * wt
-            axis_info.append((mult, np.degrees(th0), np.degrees(ph0), v0, m_u, int(np.sign(detJ)), Lam_eff, mult * wt))
-        return tot_wt, axis_info
+            if not any(abs(a[0] - th_f) < 2e-3 and min(abs(a[1] - ph_f),
+                       abs(a[1] - ph_f + 2 * np.pi / 3), abs(a[1] - ph_f - 2 * np.pi / 3)) < 2e-2 for a in axes):
+                axes.append((th_f, ph_f, 3))
+    info = []
+    W_E2, W_E1, W_E12b = 0.0, 0.0, 0.0
+    for th0, ph0, mult in axes:
+        q0 = np.array([np.sin(th0) * np.cos(ph0), np.sin(th0) * np.sin(ph0), np.cos(th0)])
+        ev, U = np.linalg.eigh(M_trig_batch(q0, C14))
+        e1, e2 = U[:, 0], U[:, 1]
+        m_E2 = 2.0 * float(e1 @ A_S6_batch(q0, eta_E2E2=1.0) @ e2)
+        m_E1 = 2.0 * float(e1 @ A_S6_batch(q0, eta_E1E1=1.0) @ e2)
+        m_E12b = 2.0 * float(e1 @ A_S6_batch(q0, eta_E1E2b=1.0) @ e2)
+        P = np.column_stack([e1, e2])
+        eps = 1e-6
+        def dxdz(dqx, dqy):
+            H2 = P.T @ M_trig_batch(q0 + np.array([dqx, dqy, 0.0]), C14) @ P
+            return np.array([H2[0, 1], 0.5 * (H2[0, 0] - H2[1, 1])])
+        Jx = (dxdz(eps, 0.0) - dxdz(-eps, 0.0)) / (2.0 * eps)
+        Jy = (dxdz(0.0, eps) - dxdz(0.0, -eps)) / (2.0 * eps)
+        sgn = int(np.sign(Jx[0] * Jy[1] - Jx[1] * Jy[0]))
+        t1 = np.array([1., 0., 0.]) if th0 < 1e-6 else np.array([np.cos(th0) * np.cos(ph0), np.cos(th0) * np.sin(ph0), -np.sin(th0)])
+        t2 = np.array([0., 1., 0.]) if th0 < 1e-6 else np.array([-np.sin(ph0), np.cos(ph0), 0.])
+        def dxdz_t(d1, d2):
+            H2 = P.T @ M_trig_batch(q0 + d1 * t1 + d2 * t2, C14) @ P
+            return np.array([H2[0, 1], 0.5 * (H2[0, 0] - H2[1, 1])])
+        sv = np.linalg.svd(np.column_stack([(dxdz_t(eps, 0) - dxdz_t(-eps, 0)) / (2 * eps),
+                                            (dxdz_t(0, eps) - dxdz_t(0, -eps)) / (2 * eps)]), compute_uv=False)
+        v0 = float(np.sqrt(ev[0] / rho))
+        fac = mult * sgn * (v44_RU / v0) ** 3
+        W_E2 += fac * m_E2; W_E1 += fac * m_E1; W_E12b += fac * m_E12b
+        info.append(dict(th=th0, ph=ph0, mult=mult, v0=v0, sgn=sgn,
+                         Lam=float(np.sqrt(sv[0] * sv[1])), m_E2=m_E2, m_E1=m_E1, m_E12b=m_E12b))
+    return (W_E2, W_E1, W_E12b), info
 
-    wts_c14 = {}
-    for c14g in [1.0, 2.0, 3.0, 5.0]:
-        tw, info = get_dirac_weight_sum(c14g)
-        wts_c14[c14g] = (tw, info)
-        print(f"  Trigonal C14={c14g:3.1f} GPa: {len(info)} axis families, total log-weight W = {tw:+.4f}")
-    assert wts_c14[2.0][0] < 0.0 and wts_c14[3.0][0] > 0.0 and wts_c14[5.0][0] > 0.8
-    print("  Confirmed acoustic Weyl-annihilation & mass-inversion sign flip between C14=2 and 3 GPa!")
 
-    # 4c. Hexagonal (C14=0) 3D continuum vs BZ-cutoff integral & convergence check
+def kxy_direct_3d_bz(C14_GPa, info, A_fn, T_Gam_list, eta_scale,
+                     r_max=0.14, nq=10, nr_disk=18, npsi_disk=24, nth_seg=7, nph_bg=20, use_mx=True):
+    """
+    Exact C^infty partition-of-unity direct 3D Brillouin-zone integral (mW/(K m)).
+    T_Gam_list: list of (T, Gam) pairs sharing the same viscosity tensor A_fn.
+    When use_mx=True (exact for E2E2, E1E1, E1E2b and any linear combination thereof),
+    exploits exact M_x mirror symmetry Omega^z(-qx,qy,qz) = +Omega^z(qx,qy,qz) to
+    integrate the half-wedge phi in [pi/6, pi/2] (factor 12) and merge M_x-partner cones.
+    When use_mx=False (needed when M_x-breaking A1A2 or E1E2a are included simultaneously),
+    integrates the full C3z wedge phi in [0, 2pi/3) (factor 6).
+    """
+    C14 = C14_GPa * 1e9
+    M_fn = lambda q: M_trig_batch(q, C14)
+    Gammas = tuple(sorted(set(g for _, g in T_Gam_list)))
+    T_max = max(t for t, _ in T_Gam_list)
+    T_min = min(t for t, _ in T_Gam_list)
+
+    all_vecs = []
+    for ax in info:
+        th, ph, mult = ax["th"], ax["ph"], ax["mult"]
+        if mult == 1:
+            all_vecs.extend([np.array([0., 0., 1.]), np.array([0., 0., -1.])])
+        else:
+            for k in range(3):
+                p = ph + k * 2.0 * np.pi / 3.0
+                v = np.array([np.sin(th) * np.cos(p), np.sin(th) * np.sin(p), np.cos(th)])
+                all_vecs.extend([v, -v])
+    radii = []
+    for ax in info:
+        v0 = np.array([np.sin(ax["th"]) * np.cos(ax["ph"]), np.sin(ax["th"]) * np.sin(ax["ph"]), np.cos(ax["th"])])
+        dmin = min(np.arccos(np.clip(np.dot(v0, v), -1.0, 1.0)) for v in all_vecs
+                   if np.arccos(np.clip(np.dot(v0, v), -1.0, 1.0)) > 1e-4)
+        radii.append(min(r_max, 0.42 * dmin))
+    axis_vecs, axis_rads = [], []
+    for rc, ax in zip(radii, info):
+        th, ph, mult = ax["th"], ax["ph"], ax["mult"]
+        if mult == 1:
+            axis_vecs.extend([np.array([0., 0., 1.]), np.array([0., 0., -1.])]); axis_rads.extend([rc, rc])
+        else:
+            for k in range(3):
+                p = ph + k * 2.0 * np.pi / 3.0
+                v = np.array([np.sin(th) * np.cos(p), np.sin(th) * np.sin(p), np.cos(th)])
+                axis_vecs.extend([v, -v]); axis_rads.extend([rc, rc])
+    axis_vecs = np.array(axis_vecs); axis_rads = np.array(axis_rads)
+
+    xq, wq_unit = np.polynomial.legendre.leggauss(nq)
+    u_q = 0.5 * (xq + 1.0); wu_q = 0.5 * wq_unit
+    vmin_est = min(ax["v0"] for ax in info)
+    q_th_cut = 16.0 * kB * T_max / (hbar * vmin_est)
+    xs_r, ws_r = np.polynomial.legendre.leggauss(nr_disk)
+    psis = np.linspace(0.0, 2.0 * np.pi, npsi_disk, endpoint=False)
+    dpsi = 2.0 * np.pi / npsi_disk
+    tot_int = {tg: 0.0 for tg in T_Gam_list}
+
+    disk_jobs = []
+    used = [False] * len(info)
+    for i, (rc, ax) in enumerate(zip(radii, info)):
+        if used[i]:
+            continue
+        mult_eff = ax["mult"]
+        used[i] = True
+        if use_mx and ax["mult"] == 3:
+            ph_mx = (np.pi - ax["ph"]) % (2.0 * np.pi / 3.0)
+            for j in range(i + 1, len(info)):
+                if not used[j] and abs(info[j]["th"] - ax["th"]) < 2e-3:
+                    dph = min(abs(info[j]["ph"] - ph_mx), abs(info[j]["ph"] - ph_mx + 2 * np.pi / 3),
+                              abs(info[j]["ph"] - ph_mx - 2 * np.pi / 3))
+                    if dph < 2e-2:
+                        mult_eff += info[j]["mult"]
+                        used[j] = True
+                        break
+        disk_jobs.append((rc, ax, mult_eff))
+
+    # 1. Local sinh-stretched polar disk integrals around every Dirac axis
+    for rc, ax, mult_eff in disk_jobs:
+        th0, ph0 = ax["th"], ax["ph"]
+        qhat0 = np.array([np.sin(th0) * np.cos(ph0), np.sin(th0) * np.sin(ph0), np.cos(th0)])
+        t1 = np.array([1., 0., 0.]) if th0 < 1e-6 else np.array([np.cos(th0) * np.cos(ph0), np.cos(th0) * np.sin(ph0), -np.sin(th0)])
+        t2 = np.array([0., 1., 0.]) if th0 < 1e-6 else np.array([-np.sin(ph0), np.cos(ph0), 0.])
+        q_bz_c = min(qz_max_RU / max(abs(np.cos(th0)), 1e-8), qp_max_RU / max(abs(np.sin(th0)), 1e-8))
+        q_typ = min(0.5 * q_bz_c, 3.0 * kB * T_min / (hbar * ax["v0"]))
+        dw_est = max(abs(eta_scale) * q_typ**2 / (2.0 * rho), min(Gammas), 1e-9 * ax["v0"] * q_typ)
+        r_scale = np.clip(dw_est / max(ax["Lam"] * q_typ / (2.0 * rho * ax["v0"]), 1.0), 1e-7, 0.08 * rc)
+        u_max = np.arcsinh(rc / r_scale)
+        u_n = 0.5 * u_max * (xs_r + 1.0); u_w = 0.5 * u_max * ws_r
+        r_n = r_scale * np.sinh(u_n); dr_du = r_scale * np.cosh(u_n)
+        chi_r = bump_chi(r_n, rc)
+        R_g, PSI_g = np.meshgrid(r_n, psis, indexing="ij")
+        qhat_flat = (np.cos(R_g)[..., None] * qhat0
+                     + np.sin(R_g)[..., None] * (np.cos(PSI_g)[..., None] * t1 + np.sin(PSI_g)[..., None] * t2)).reshape(-1, 3)
+        cz = np.maximum(np.abs(qhat_flat[:, 2]), 1e-12)
+        sp = np.maximum(np.hypot(qhat_flat[:, 0], qhat_flat[:, 1]), 1e-12)
+        q_hi_ray = np.minimum(np.minimum(qz_max_RU / cz, qp_max_RU / sp), 16.0 * kB * T_max / (hbar * ax["v0"]))
+        q_mags = u_q[:, None] * q_hi_ray[None, :]
+        q_wts = wu_q[:, None] * q_hi_ray[None, :]
+        q_pts = (q_mags[:, :, None] * qhat_flat[None, :, :]).reshape(-1, 3)
+        ang_w_flat = ((u_w * dr_du * np.sin(r_n) * chi_r)[:, None] * np.full((1, npsi_disk), dpsi)).ravel()
+        w_p, om_d = berry_kubo_3d_batch(q_pts, M_fn, A_fn, Gammas=Gammas)
+        jac = (q_wts * q_mags**2 * ang_w_flat[None, :]).ravel()
+        for T_v, g_v in T_Gam_list:
+            c2_w = c2_fast(hbar * w_p / (kB * T_v))
+            tot_int[(T_v, g_v)] += 2.0 * mult_eff * float(np.dot(jac, np.sum(c2_w * om_d[g_v], axis=-1)))
+
+    # 2. Smooth off-cone complement split cleanly across QBT, annihilation remnant, nodal ring & BZ corner
+    th_edges = [0.0, 0.22, 0.44, 0.56, 0.72, th_corner_RU, np.pi / 2.0]
+    ts, wts = np.polynomial.legendre.leggauss(nth_seg)
+    th_b = np.concatenate([0.5 * (b - a) * ts + 0.5 * (a + b) for a, b in zip(th_edges[:-1], th_edges[1:])])
+    wth_b = np.concatenate([0.5 * (b - a) * wts for a, b in zip(th_edges[:-1], th_edges[1:])])
+    # Uniform midpoint in phi is spectrally accurate on [pi/6, pi/2] (all odd derivatives vanish at both mirror endpoints!)
+    if use_mx:
+        ph_lo, ph_hi, sym_mult = np.pi / 6.0, np.pi / 2.0, 12.0
+        nph_use = nph_bg
+    else:
+        ph_lo, ph_hi, sym_mult = 0.0, 2.0 * np.pi / 3.0, 6.0
+        nph_use = 2 * nph_bg
+    dph_b = (ph_hi - ph_lo) / nph_use
+    ph_b = ph_lo + (np.arange(nph_use) + 0.5) * dph_b
+    TH_b, PH_b = np.meshgrid(th_b, ph_b, indexing="ij")
+    qhat_b = np.stack([np.sin(TH_b) * np.cos(PH_b), np.sin(TH_b) * np.sin(PH_b), np.cos(TH_b)], axis=-1).reshape(-1, 3)
+    ang_w_b = ((wth_b * np.sin(th_b))[:, None] * np.full((1, nph_use), dph_b)).ravel()
+    angs = np.arccos(np.clip(qhat_b @ axis_vecs.T, -1.0, 1.0))
+    chi_bg = np.maximum(0.0, 1.0 - np.sum(bump_chi(angs, axis_rads[None, :]), axis=-1))
+    nz = chi_bg > 1e-14
+    qhat_nz = qhat_b[nz]; w_ang_nz = sym_mult * ang_w_b[nz] * chi_bg[nz]
+    cz = np.maximum(np.abs(qhat_nz[:, 2]), 1e-12)
+    sp = np.maximum(np.hypot(qhat_nz[:, 0], qhat_nz[:, 1]), 1e-12)
+    q_hi_ray = np.minimum(np.minimum(qz_max_RU / cz, qp_max_RU / sp), q_th_cut)
+    q_mags = u_q[:, None] * q_hi_ray[None, :]
+    q_wts = wu_q[:, None] * q_hi_ray[None, :]
+    q_pts = (q_mags[:, :, None] * qhat_nz[None, :, :]).reshape(-1, 3)
+    w_p, om_d = berry_kubo_3d_batch(q_pts, M_fn, A_fn, Gammas=Gammas)
+    jac = (q_wts * q_mags**2 * w_ang_nz[None, :]).ravel()
+    for T_v, g_v in T_Gam_list:
+        c2_w = c2_fast(hbar * w_p / (kB * T_v))
+        tot_int[(T_v, g_v)] += float(np.dot(jac, np.sum(c2_w * om_d[g_v], axis=-1)))
+
+    return {(T_v, g_v): -(kB**2 * T_v / hbar) / (2.0 * np.pi)**3 * 1e3 * tot_int[(T_v, g_v)]
+            for T_v, g_v in T_Gam_list}
+
+
+def test_4_anisotropic_direct_3d():
+    print("=" * 78)
+    print("TEST 4: DIRECT 3D BZ INTEGRALS (C14 SCAN, ALL S_6 COMPONENTS & T = 2-30 K)")
+    print("=" * 78)
+
+    # 4a. C3z symmetry & Voigt mechanical stability across C14 in [0, 10] GPa
+    ang = 2.0 * np.pi / 3.0
+    R3 = np.array([[np.cos(ang), -np.sin(ang), 0.0], [np.sin(ang), np.cos(ang), 0.0], [0.0, 0.0, 1.0]])
+    q_c3 = np.array([0.37, -0.51, 0.77])
+    err_c3 = np.max(np.abs(R3 @ M_trig_batch(q_c3, 5.0e9) @ R3.T - M_trig_batch(R3 @ q_c3, 5.0e9))) / C11_RU
+    assert err_c3 < 1e-14
+    for c14g in [3.25, 5.0, 10.0]:
+        V6 = np.array([
+            [C11_RU, C12_RU, C13_RU, c14g * 1e9, 0, 0],
+            [C12_RU, C11_RU, C13_RU, -c14g * 1e9, 0, 0],
+            [C13_RU, C13_RU, C33_RU, 0, 0, 0],
+            [c14g * 1e9, -c14g * 1e9, 0, C44_RU, 0, 0],
+            [0, 0, 0, 0, C44_RU, c14g * 1e9],
+            [0, 0, 0, 0, c14g * 1e9, C66_RU],
+        ])
+        assert np.min(np.linalg.eigvalsh(V6)) > 0.0
+    c14_voigt_max = np.sqrt(C44_RU * C66_RU) / 1e9
+    print(f"  M_trig C3z err = {err_c3:.2e}; Voigt stability limit |C14| < {c14_voigt_max:.2f} GPa (stable at 3.25, 5, 10 GPa)")
+
+    # 4b. Full Dirac-axis scan over C14 showing Weyl-pair annihilation near C14* ~ 3.21 GPa
+    axes_cache = {}
+    weights_cache = {}
+    print("  Dirac-axis log-weight scan W(C14) across mechanical stability range:")
+    for c14g in [1.0, 2.0, 3.0, 3.18, 3.25, 4.0, 5.0, 6.0, 8.0, 10.0]:
+        (w_e2, w_e1, w_12b), inf = find_dirac_axes(c14g)
+        axes_cache[c14g] = inf
+        weights_cache[c14g] = (w_e2, w_e1, w_12b)
+        print(f"    C14={c14g:5.2f} GPa: {len(inf)} fam | W_E2E2={w_e2:+7.4f} | W_E1E1={w_e1:+7.4f} | W_E1E2b={w_12b:+7.4f}")
+    assert weights_cache[2.0][0] < 0.0 < weights_cache[3.0][0]
+    assert len(axes_cache[3.18]) == 6 and len(axes_cache[3.25]) == 4
+    assert weights_cache[3.25][0] > weights_cache[5.0][0] > 0.90  # confirms W peaks near 3.25 GPa (1.050 vs 0.955)
+
+    # 4c. Hexagonal (C14=0) exact 3D BZ integrator (using SO(2)_z symmetry)
     Delta_a = 0.5 * (C11_RU - C66_RU - (C13_RU + C44_RU)**2 / (C33_RU - C44_RU))
     def sh_minus_sv(r):
         sh = C66_RU * r * r + C44_RU
         tr = (C11_RU * r * r + C44_RU) + (C44_RU * r * r + C33_RU)
         det = (C11_RU * r * r + C44_RU) * (C44_RU * r * r + C33_RU) - (C13_RU + C44_RU)**2 * r * r
-        sv = 0.5 * (tr - np.sqrt(tr * tr - 4.0 * det))
-        return sh - sv
-    r_ring = brentq(sh_minus_sv, 0.1, 2.0)
+        return sh - 0.5 * (tr - np.sqrt(tr * tr - 4.0 * det))
+    r_ring_hex = brentq(sh_minus_sv, 0.1, 2.0)
 
-    def kxy_hex_3d(T, eta_v, bz_cutoff=True, nqz=10):
-        qz_hi = min(qz_max_RU, 18.0 * kB * T / (hbar * v44_RU)) if bz_cutoff else 18.0 * kB * T / (hbar * v44_RU)
+    def kxy_hex_3d(A_fn, T_Gam_list, eta_scale, nqz=14, nqp_seg=10):
+        Gammas = tuple(sorted(set(g for _, g in T_Gam_list)))
+        T_max = max(t for t, _ in T_Gam_list)
+        qz_hi = min(qz_max_RU, 16.0 * kB * T_max / (hbar * v44_RU))
         qs, wqs = np.polynomial.legendre.leggauss(nqz)
         qz_n, qz_w = 0.5 * qz_hi * (qs + 1.0), 0.5 * qz_hi * wqs
-        qp_hi = qp_max_RU if bz_cutoff else 18.0 * kB * T / (hbar * v44_RU)
-        tot = 0.0
+        xs, wxs = np.polynomial.legendre.leggauss(nqp_seg)
+        tot = {tg: 0.0 for tg in T_Gam_list}
+        Gam_min = min(Gammas)
         for qz, wqz in zip(qz_n, qz_w):
-            qp_qbt = np.sqrt(abs(eta_v) * v44_RU * qz / abs(Delta_a)) * qz
-            pts = sorted(set([p for p in [0.2 * qp_qbt, qp_qbt, 5.0 * qp_qbt, 25.0 * qp_qbt, 0.2 * qz,
-                                          (r_ring - 0.05) * qz, r_ring * qz, (r_ring + 0.05) * qz, 2.0 * qz]
-                              if 1e-6 * qz < p < qp_hi]))
-            def f_qp(qp):
-                w, om = berry_kubo_3d(np.array([qp, 0.0, qz]), lambda q: M_trig(q, 0.0), lambda q: A_E2E2(q, eta_v))
-                return qp * np.sum(c2_fast(hbar * w / (kB * T)) * om)
-            val_qp, _ = quad(f_qp, 1e-7 * qz, qp_hi, points=pts, epsrel=1e-5, limit=120)
-            tot += wqz * val_qp
-        return -(kB**2 * T / (2.0 * np.pi**2 * hbar)) * tot
+            dw_q = max(abs(eta_scale) * qz**2 / (2.0 * rho), Gam_min)
+            qp_qbt = np.sqrt(max(2.0 * rho * v44_RU * dw_q / abs(Delta_a), 1e-18)) * qz
+            qp_ring = r_ring_hex * qz
+            dr_ring = np.clip(max(dw_q / (v44_RU * qz), 1e-6) * qz, 1e-6 * qz, 0.03 * qz)
+            edges = sorted(set([p for p in [
+                1e-7 * qz, 0.25 * qp_qbt, qp_qbt, 4.0 * qp_qbt, 20.0 * qp_qbt, 100.0 * qp_qbt,
+                0.2 * qz, qp_ring - 10 * dr_ring, qp_ring - dr_ring, qp_ring, qp_ring + dr_ring, qp_ring + 10 * dr_ring,
+                1.5 * qp_ring, qp_max_RU
+            ] if 1e-7 * qz <= p <= qp_max_RU]))
+            if edges[0] > 1e-7 * qz: edges = [1e-7 * qz] + edges
+            if edges[-1] < qp_max_RU: edges = edges + [qp_max_RU]
+            clean_e = [edges[0]]
+            for e in edges[1:]:
+                if e - clean_e[-1] > 1e-10 * qp_max_RU:
+                    clean_e.append(e)
+            qp_n = np.concatenate([0.5 * (b - a) * xs + 0.5 * (a + b) for a, b in zip(clean_e[:-1], clean_e[1:])])
+            qp_w = np.concatenate([0.5 * (b - a) * wxs for a, b in zip(clean_e[:-1], clean_e[1:])])
+            q_pts = np.column_stack([qp_n, np.zeros_like(qp_n), np.full_like(qp_n, qz)])
+            w_p, om_d = berry_kubo_3d_batch(q_pts, lambda q: M_trig_batch(q, 0.0), A_fn, Gammas=Gammas)
+            for T_v, g_v in T_Gam_list:
+                c2_w = c2_fast(hbar * w_p / (kB * T_v))
+                tot[(T_v, g_v)] += wqz * float(np.dot(qp_w * qp_n, np.sum(c2_w * om_d[g_v], axis=-1)))
+        return {(T_v, g_v): -(kB**2 * T_v / (2.0 * np.pi**2 * hbar)) * 1e3 * tot[(T_v, g_v)]
+                for T_v, g_v in T_Gam_list}
 
-    # Grid convergence check on kxy_hex_3d at T = 20 K (nqz = 8 vs 12)
-    k_h8 = kxy_hex_3d(20.0, 2.388e-5, bz_cutoff=True, nqz=8) * 1e3
-    k_h12 = kxy_hex_3d(20.0, 2.388e-5, bz_cutoff=True, nqz=12) * 1e3
-    conv_hex = abs(k_h12 - k_h8) / abs(k_h12)
-    assert conv_hex < 1e-3
-    print(f"  Hexagonal BZ 3D quadrature convergence (nqz=8 vs 12 at 20 K): {k_h8:+.5f} vs {k_h12:+.5f} mW/(K m) (err={conv_hex:.1e})")
+    # Hexagonal convergence check at 20 K
+    kh_10 = kxy_hex_3d(lambda q: A_S6_batch(q, eta_E2E2=2.388e-5), [(20.0, 0.0)], 2.388e-5, nqz=10)[(20.0, 0.0)]
+    kh_16 = kxy_hex_3d(lambda q: A_S6_batch(q, eta_E2E2=2.388e-5), [(20.0, 0.0)], 2.388e-5, nqz=16)[(20.0, 0.0)]
+    assert abs(kh_16 - kh_10) / abs(kh_16) < 1e-4
+    print(f"  Hexagonal 3D BZ convergence (nqz=10 vs 16 at 20 K): {kh_10:+.5f} vs {kh_16:+.5f} mW/(K m)")
 
-    # Direct disk verification of central + off-axis Dirac cones at C14 = 5 GPa
-    _, axes_5 = wts_c14[5.0]
-    def disk_c2Om(th0_deg, ph0_deg, r_disk, qmag, T, eta_v):
-        th0, ph0 = np.radians(th0_deg), np.radians(ph0_deg)
-        qhat0 = np.array([np.sin(th0) * np.cos(ph0), np.sin(th0) * np.sin(ph0), np.cos(th0)])
-        t1 = np.array([1.0, 0.0, 0.0]) if th0 < 1e-6 else np.array([np.cos(th0) * np.cos(ph0), np.cos(th0) * np.sin(ph0), -np.sin(th0)])
-        t2 = np.array([0.0, 1.0, 0.0]) if th0 < 1e-6 else np.array([-np.sin(ph0), np.cos(ph0), 0.0])
-        psis = np.linspace(0.0, 2.0 * np.pi, 10, endpoint=False)
-        def f_r(r):
-            s = 0.0
-            for ps in psis:
-                qh = np.cos(r) * qhat0 + np.sin(r) * (np.cos(ps) * t1 + np.sin(ps) * t2)
-                w, om = berry_kubo_3d(qmag * qh, lambda q: M_trig(q, 5.0e9), lambda q: A_E2E2(q, eta_v))
-                s += np.sum(c2_fast(hbar * w / (kB * T)) * om)
-            return np.sin(r) * (2.0 * np.pi / len(psis)) * s
-        val, _ = quad(f_r, 1e-6, r_disk, points=[1e-4, 1e-3, 5e-3, 2e-2], epsrel=1e-4, limit=80)
-        return val
+    # 4d. Direct 3D BZ partition-of-unity convergence, M_x half-wedge check, r_max invariance & cone-sum residual audit
+    info_5 = axes_cache[5.0]
+    info_325 = axes_cache[3.25]
+    A20_e2 = lambda q: A_S6_batch(q, eta_E2E2=2.388e-5)
+    k5_med = kxy_direct_3d_bz(5.0, info_5, A20_e2, [(20.0, 0.0), (20.0, 1.3e10)], 2.388e-5,
+                              r_max=0.14, nq=10, nr_disk=18, npsi_disk=24, nth_seg=7, nph_bg=20, use_mx=True)
+    k5_nomx = kxy_direct_3d_bz(5.0, info_5, A20_e2, [(20.0, 0.0), (20.0, 1.3e10)], 2.388e-5,
+                               r_max=0.14, nq=10, nr_disk=18, npsi_disk=24, nth_seg=7, nph_bg=20, use_mx=False)
+    err_mx = abs(k5_med[(20.0, 1.3e10)] - k5_nomx[(20.0, 1.3e10)]) / abs(k5_nomx[(20.0, 1.3e10)])
+    assert err_mx < 1e-4, f"M_x half-wedge mismatch: {err_mx}"
+    k5_fine = kxy_direct_3d_bz(5.0, info_5, A20_e2, [(20.0, 0.0), (20.0, 1.3e10)], 2.388e-5,
+                               r_max=0.14, nq=14, nr_disk=24, npsi_disk=36, nth_seg=9, nph_bg=26, use_mx=True)
+    k5_r10 = kxy_direct_3d_bz(5.0, info_5, A20_e2, [(20.0, 0.0), (20.0, 1.3e10)], 2.388e-5,
+                              r_max=0.10, nq=10, nr_disk=20, npsi_disk=28, nth_seg=8, nph_bg=22, use_mx=True)
+    k5_r18 = kxy_direct_3d_bz(5.0, info_5, A20_e2, [(20.0, 0.0), (20.0, 1.3e10)], 2.388e-5,
+                              r_max=0.18, nq=10, nr_disk=20, npsi_disk=28, nth_seg=8, nph_bg=22, use_mx=True)
+    err_grid = abs(k5_fine[(20.0, 1.3e10)] - k5_med[(20.0, 1.3e10)]) / abs(k5_fine[(20.0, 1.3e10)])
+    err_rmax = abs(k5_r18[(20.0, 1.3e10)] - k5_r10[(20.0, 1.3e10)]) / abs(k5_fine[(20.0, 1.3e10)])
+    # Also verify convergence right above Weyl annihilation at C14=3.25 GPa
+    k325_med = kxy_direct_3d_bz(3.25, info_325, A20_e2, [(20.0, 0.0), (20.0, 1.3e10)], 2.388e-5,
+                                r_max=0.14, nq=10, nr_disk=18, npsi_disk=32, nth_seg=7, nph_bg=20, use_mx=True)
+    k325_fine = kxy_direct_3d_bz(3.25, info_325, A20_e2, [(20.0, 0.0), (20.0, 1.3e10)], 2.388e-5,
+                                 r_max=0.14, nq=14, nr_disk=24, npsi_disk=44, nth_seg=9, nph_bg=26, use_mx=True)
+    err_325 = abs(k325_fine[(20.0, 1.3e10)] - k325_med[(20.0, 1.3e10)]) / abs(k325_fine[(20.0, 1.3e10)])
+    print(f"  Direct 3D BZ convergence at C14=5 GPa, 20 K (E2E2, M_x check err={err_mx:.1e}):")
+    print(f"    clean : med={k5_med[(20.0, 0.0)]:+.5f}, fine={k5_fine[(20.0, 0.0)]:+.5f}, r_max=0.10/0.18={k5_r10[(20.0, 0.0)]:+.5f}/{k5_r18[(20.0, 0.0)]:+.5f}")
+    print(f"    damped: med={k5_med[(20.0, 1.3e10)]:+.5f}, fine={k5_fine[(20.0, 1.3e10)]:+.5f} (grid err={err_grid:.2%}, r_max err={err_rmax:.2%})")
+    print(f"  Direct 3D BZ convergence at C14=3.25 GPa, 20 K (near Weyl annihilation):")
+    print(f"    clean : med={k325_med[(20.0, 0.0)]:+.5f}, fine={k325_fine[(20.0, 0.0)]:+.5f} | damped: med={k325_med[(20.0, 1.3e10)]:+.5f}, fine={k325_fine[(20.0, 1.3e10)]:+.5f} (err={err_325:.2%})")
+    assert err_grid < 0.01 and err_rmax < 0.01 and err_325 < 0.015
 
-    v_c0 = disk_c2Om(0.0, 0.0, 0.08, 1.0e9, 10.0, 3.0e-5)
-    x0 = hbar * v44_RU * 1.0e9 / (kB * 10.0)
-    dc2 = x0**2 * np.exp(x0) / (np.exp(x0) - 1.0)**2
-    dw_0 = (3.0e-5 / (2.0 * rho)) * 1.0e18
-    dE_0 = (2.0 * 5.0e9 * 0.08 / (2.0 * rho * v44_RU)) * 1.0e9
-    v_c0_an = -np.pi * (hbar * dw_0 / (kB * 10.0)) * dc2 * np.log(1.0 + (dE_0 / dw_0)**2) / 1.0e18
-    assert abs(v_c0 - v_c0_an) / abs(v_c0_an) < 0.02
-    print(f"  Central Dirac disk check (C14=5 GPa, 10 K): num={v_c0:+.4e}, an={v_c0_an:+.4e} (err={abs(v_c0-v_c0_an)/abs(v_c0_an):.2%})")
-
-    # Direct converged full-sphere numerical quadrature at C14=5 GPa (C3z + inversion: 6x of [0,pi/2]x[0,2pi/3))
-    qm_fs, T_fs, eta_fs = 1.5e9, 20.0, 3.0e-4
-    edges_fs = [0.0, 0.01, 0.05, 0.2, 0.65, 0.721, 0.78, 0.866, 0.94, np.pi / 2.0]
-    def full_sphere_c14(nseg, nph):
-        ts, wts = np.polynomial.legendre.leggauss(nseg)
-        ths = np.concatenate([0.5 * (b - a) * ts + 0.5 * (a + b) for a, b in zip(edges_fs[:-1], edges_fs[1:])])
-        wths = np.concatenate([0.5 * (b - a) * wts for a, b in zip(edges_fs[:-1], edges_fs[1:])])
-        phis = np.linspace(0.0, 2.0 * np.pi / 3.0, nph, endpoint=False)
-        dph = 2.0 * np.pi / (3.0 * nph)
-        s_tot = 0.0
-        for th, wth in zip(ths, wths):
-            s_ph = 0.0
-            for ph in phis:
-                qv = qm_fs * np.array([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)])
-                w, om = berry_kubo_3d(qv, lambda q: M_trig(q, 5.0e9), lambda q: A_E2E2(q, eta_fs))
-                s_ph += np.sum(c2_fast(hbar * w / (kB * T_fs)) * om)
-            s_tot += np.sin(th) * wth * dph * s_ph * 6.0
-        return s_tot
-    surf_fs_c = full_sphere_c14(6, 24)
-    surf_fs = full_sphere_c14(8, 36)
-    err_fs_conv = abs(surf_fs - surf_fs_c) / abs(surf_fs)
-    assert err_fs_conv < 0.02, f"Full-sphere check did not converge: {err_fs_conv}"
-    # Compare against exact SVD-calibrated Dirac-axis sum at r_cut = 0.15 and 0.30 rad
-    def dirac_sphere_sum(r_cut):
-        s_d = 0.0
-        for mult, thd, phd, v0, m_u, sgn, Lam_eff, _ in axes_5:
-            x_s = hbar * v0 * qm_fs / (kB * T_fs)
-            dc_s = x_s**2 * np.exp(x_s) / (np.exp(x_s) - 1.0)**2
-            dw_s = abs(m_u) * (eta_fs / (2.0 * rho)) * qm_fs**2
-            dE_s = (Lam_eff * r_cut / (2.0 * rho * v0)) * qm_fs
-            s_d += -2.0 * mult * np.pi * sgn * np.sign(m_u) * np.cos(np.radians(thd)) * (hbar * dw_s / (kB * T_fs)) * dc_s * np.log(1.0 + (dE_s / dw_s)**2) / (qm_fs**2)
-        return s_d
-    fs_d15, fs_d30 = dirac_sphere_sum(0.15), dirac_sphere_sum(0.30)
-    assert surf_fs < 0.0, "Direct full-sphere integral at C14=5 GPa must give kxy > 0 (surf < 0)"
-    assert 0.50 < fs_d15 / surf_fs < 0.70 and 0.75 < fs_d30 / surf_fs < 0.95
-    print(f"  Full-sphere C14=5 GPa check (20 K, eta=3e-4, conv={err_fs_conv:.2%}): num={surf_fs:+.4e} (kxy>0) vs SVD Dirac sum r=0.15:{fs_d15:+.4e} ({fs_d15/surf_fs:.3f}x), r=0.30:{fs_d30:+.4e} ({fs_d30/surf_fs:.3f}x)")
-
-    # Full T-table comparing Hexagonal BZ (C14=0) and SVD-calibrated Trigonal R-3 BZ + Bastin damping (C14=5 GPa, r_cut=0.15 rad)
-    # against Shragai's (eta/rho)C_ph and kappa_HQ(T), including BOTH T=2.0 K and T=4.5 K for fig4d (theta=55 deg, measured at 2 K)
-    table_pts = [
-        (2.0,  3.450e-5, 1.8e7,  "B||c 12T (2K)"),
-        (2.0,  1.247e-5, 1.8e7,  "55deg pk (2K)"),
-        (4.5,  1.247e-5, 5.8e7,  "55deg 2K@4.5K"),
-        (9.0,  3.052e-5, 6.0e8,  "B||c 12T (9K)"),
-        (15.0, 2.707e-5, 4.0e9,  "B||c 12T(15K)"),
-        (20.0, 2.388e-5, 1.3e10, "B||c 12T(20K)"),
-        (30.0, 1.990e-5, 8.0e10, "B||c 12T(30K)"),
-    ]
-    def eval_trig_5(T, eta_v, Gam, r_cut=0.15):
-        k_c, k_d = 0.0, 0.0
-        for mult, thd, phd, v0, m_u, sgn, Lam_eff, _ in axes_5:
-            cth = np.cos(np.radians(thd))
-            sth = max(np.sin(np.radians(thd)), 1e-6)
+    # Transparent cone-sum comparison (documenting ~41% fixed-shell residual & ~27-29% 3D BZ residual at r_cut=0.15)
+    def eval_cone_sum_5(T, eta_v, Gam, r_cut=0.15):
+        kc, kd = 0.0, 0.0
+        for ax in info_5:
+            cth, sth = np.cos(ax["th"]), max(np.sin(ax["th"]), 1e-6)
             q_m = min(qz_max_RU / cth, qp_max_RU / sth)
-            x_m = hbar * v0 * q_m / (kB * T)
+            x_m = hbar * ax["v0"] * q_m / (kB * T)
             def ix(x, Gv):
-                q = x * kB * T / (hbar * v0)
-                dw = abs(m_u) * (eta_v / (2.0 * rho)) * q**2
-                Lw = (Lam_eff * r_cut / (2.0 * rho * v0)) * q
+                q = x * kB * T / (hbar * ax["v0"])
+                dw = abs(ax["m_E2"]) * (eta_v / (2.0 * rho)) * q**2
+                Lw = (ax["Lam"] * r_cut / (2.0 * rho * ax["v0"])) * q
                 dc = x**2 * np.exp(x) / (np.exp(x) - 1.0)**2 if x < 50.0 else x**2 * np.exp(-x)
                 return x**2 * dc * 0.5 * np.log(1.0 + Lw**2 / (dw**2 + Gv**2))
             Ic, _ = quad(lambda x: ix(x, 0.0), 1e-4, min(x_m, 25.0), epsrel=1e-6)
             Id, _ = quad(lambda x: ix(x, Gam), 1e-4, min(x_m, 25.0), epsrel=1e-6)
-            pref = (mult / 2.0) * sgn * m_u * cth * (eta_v / rho) * (kB / (2.0 * np.pi**2)) * (kB * T / (hbar * v0))**3
-            k_c += pref * Ic * 1e3
-            k_d += pref * Id * 1e3
-        return k_c, k_d
+            pref = (ax["mult"] / 2.0) * ax["sgn"] * ax["m_E2"] * cth * (eta_v / rho) * (kB / (2.0 * np.pi**2)) * (kB * T / (hbar * ax["v0"]))**3
+            kc += pref * Ic * 1e3; kd += pref * Id * 1e3
+        return kc, kd
+    kc20, kd20 = eval_cone_sum_5(20.0, 2.388e-5, 1.3e10, 0.15)
+    cap_20_cln = kc20 / k5_fine[(20.0, 0.0)]
+    cap_20_dmp = kd20 / k5_fine[(20.0, 1.3e10)]
+    # Fixed-shell comparison at qm=1.5e9, T=20K, eta=3e-4 (explicitly documenting 59% capture / 41% residual at r_cut=0.15)
+    qm_fs, T_fs, eta_fs = 1.5e9, 20.0, 3.0e-4
+    def dirac_shell(rc):
+        s_d = 0.0
+        for ax in info_5:
+            xs = hbar * ax["v0"] * qm_fs / (kB * T_fs)
+            dcs = xs**2 * np.exp(xs) / (np.exp(xs) - 1.0)**2
+            dws = abs(ax["m_E2"]) * (eta_fs / (2.0 * rho)) * qm_fs**2
+            dEs = (ax["Lam"] * rc / (2.0 * rho * ax["v0"])) * qm_fs
+            s_d += -2.0 * ax["mult"] * np.pi * ax["sgn"] * np.sign(ax["m_E2"]) * np.cos(ax["th"]) * (hbar * dws / (kB * T_fs)) * dcs * np.log(1.0 + (dEs / dws)**2) / (qm_fs**2)
+        return s_d
+    # Direct partition-of-unity sphere integral at fixed qm_fs
+    def sphere_pou_fixed(qm, T, eta_v, r_max=0.14):
+        M_f = lambda q: M_trig_batch(q, 5.0e9); A_f = lambda q: A_S6_batch(q, eta_E2E2=eta_v)
+        all_v = []
+        for ax in info_5:
+            if ax["mult"] == 1: all_v.extend([np.array([0.,0.,1.]), np.array([0.,0.,-1.])])
+            else:
+                for k in range(3):
+                    p = ax["ph"] + k * 2*np.pi/3
+                    v = np.array([np.sin(ax["th"])*np.cos(p), np.sin(ax["th"])*np.sin(p), np.cos(ax["th"])])
+                    all_v.extend([v, -v])
+        rads = [min(r_max, 0.42 * min(np.arccos(np.clip(np.dot(
+                np.array([np.sin(ax["th"])*np.cos(ax["ph"]), np.sin(ax["th"])*np.sin(ax["ph"]), np.cos(ax["th"])]), v), -1, 1))
+                for v in all_v if np.arccos(np.clip(np.dot(
+                np.array([np.sin(ax["th"])*np.cos(ax["ph"]), np.sin(ax["th"])*np.sin(ax["ph"]), np.cos(ax["th"])]), v), -1, 1)) > 1e-4))
+                for ax in info_5]
+        av, ar = [], []
+        for rc, ax in zip(rads, info_5):
+            if ax["mult"] == 1: av.extend([np.array([0.,0.,1.]), np.array([0.,0.,-1.])]); ar.extend([rc, rc])
+            else:
+                for k in range(3):
+                    p = ax["ph"] + k * 2*np.pi/3
+                    v = np.array([np.sin(ax["th"])*np.cos(p), np.sin(ax["th"])*np.sin(p), np.cos(ax["th"])])
+                    av.extend([v, -v]); ar.extend([rc, rc])
+        av = np.array(av); ar = np.array(ar)
+        xs_r, ws_r = np.polynomial.legendre.leggauss(26); psis = np.linspace(0, 2*np.pi, 18, endpoint=False)
+        dsk = 0.0
+        for rc, ax in zip(rads, info_5):
+            qh0 = np.array([np.sin(ax["th"])*np.cos(ax["ph"]), np.sin(ax["th"])*np.sin(ax["ph"]), np.cos(ax["th"])])
+            t1 = np.array([1.,0.,0.]) if ax["th"]<1e-6 else np.array([np.cos(ax["th"])*np.cos(ax["ph"]), np.cos(ax["th"])*np.sin(ax["ph"]), -np.sin(ax["th"])])
+            t2 = np.array([0.,1.,0.]) if ax["th"]<1e-6 else np.array([-np.sin(ax["ph"]), np.cos(ax["ph"]), 0.])
+            rs = np.clip((eta_v*qm**2/(2*rho))/(ax["Lam"]*qm/(2*rho*ax["v0"])), 1e-7, 0.08*rc)
+            um = np.arcsinh(rc/rs); un = 0.5*um*(xs_r+1); uw = 0.5*um*ws_r; rn = rs*np.sinh(un); dr = rs*np.cosh(un)
+            Rg, Pg = np.meshgrid(rn, psis, indexing="ij")
+            qp = (qm*(np.cos(Rg)[...,None]*qh0 + np.sin(Rg)[...,None]*(np.cos(Pg)[...,None]*t1 + np.sin(Pg)[...,None]*t2))).reshape(-1, 3)
+            wp, od = berry_kubo_3d_batch(qp, M_f, A_f)
+            fv = np.sum(c2_fast(hbar*wp/(kB*T))*od[0.0], axis=-1).reshape(26, 18)
+            dsk += 2.0*ax["mult"]*np.sum(uw*dr*np.sin(rn)*bump_chi(rn, rc)*(2*np.pi/18)*np.sum(fv, axis=1))
+        ts, wts = np.polynomial.legendre.leggauss(32); thb = 0.25*np.pi*(ts+1); wthb = 0.25*np.pi*wts
+        phb = np.linspace(0, 2*np.pi/3, 30, endpoint=False) + np.pi/90
+        THb, PHb = np.meshgrid(thb, phb, indexing="ij")
+        qhb = np.stack([np.sin(THb)*np.cos(PHb), np.sin(THb)*np.sin(PHb), np.cos(THb)], axis=-1).reshape(-1, 3)
+        cbg = np.maximum(0.0, 1.0 - np.sum(bump_chi(np.arccos(np.clip(qhb @ av.T, -1, 1)), ar[None, :]), axis=-1))
+        nz = cbg > 1e-14
+        wp, od = berry_kubo_3d_batch(qm*qhb[nz], M_f, A_f)
+        fb = np.zeros(len(qhb)); fb[nz] = cbg[nz]*np.sum(c2_fast(hbar*wp/(kB*T))*od[0.0], axis=-1)
+        bg = 6.0*np.sum(wthb*np.sin(thb)*(2*np.pi/90)*np.sum(fb.reshape(32, 30), axis=1))
+        return dsk + bg
+    surf_fs = sphere_pou_fixed(qm_fs, T_fs, eta_fs)
+    cap_fs15 = dirac_shell(0.15) / surf_fs
+    cap_fs30 = dirac_shell(0.30) / surf_fs
+    assert 0.55 < cap_fs15 < 0.63 and 0.82 < cap_fs30 < 0.89
+    print(f"  Cone-sum residual audit (C14=5 GPa, 20 K): fixed-shell r_cut=0.15 captures {cap_fs15:.1%} (residual {1-cap_fs15:.1%}), r_cut=0.30 captures {cap_fs30:.1%}")
+    print(f"    Full 3D BZ cone-sum r_cut=0.15 vs direct 3D: clean {kc20:+.5f}/{k5_fine[(20.0,0.0)]:+.5f} ({cap_20_cln:.1%}), damped {kd20:+.5f}/{k5_fine[(20.0,1.3e10)]:+.5f} ({cap_20_dmp:.1%})")
 
-    print(f"\n  {'Label':>13s} {'T(K)':>4s} {'eta(1e-5)':>9s} {'k_Shr':>9s} {'k_HexBZ':>9s} {'k_TrCln':>9s} {'k_TrDmp':>9s} {'|Hex|/HQ':>9s} {'TrD/HQ':>9s}")
-    for T, eta_v, Gam, lbl in table_pts:
-        k_shr_bruin = (eta_v / rho) * (22.87 * T**3) * 1e3
-        k_hex_bz = kxy_hex_3d(T, eta_v, bz_cutoff=True, nqz=10) * 1e3
-        k_tr_c, k_tr_d = eval_trig_5(T, eta_v, Gam, r_cut=0.15)
-        k_hq = kappa_HQ_3D_over_T * T * 1e3
-        print(f"  {lbl:>13s} {T:4.1f} {eta_v*1e5:9.3f} {k_shr_bruin:+9.5f} {k_hex_bz:+9.5f} {k_tr_c:+9.5f} {k_tr_d:+9.5f} {abs(k_hex_bz)/k_hq:9.5f} {k_tr_d/k_hq:+9.5f}")
-        if T <= 4.5:
-            assert abs(k_hex_bz) / k_hq < 0.005, "Low-T hexagonal must be < 0.5% of HQ"
-            assert abs(k_tr_d) / k_hq < 0.003, "Low-T trigonal (r_cut=0.15) must be < 0.3% of HQ"
+    # 4e. Full C14 scan via DIRECT 3D BZ INTEGRAL for ALL 3 active S_6 components
+    # Cache results for C14 = 0.0, 3.25, 5.0 so we reuse them in the 7-T table!
+    scan_c14 = [1.0, 2.0, 3.0, 3.25, 5.0, 8.0, 10.0]
+    scan_results = {}  # (c14, label) -> dict(e2c, e2d, e1d, e12d, sum_d)
 
-    # Explicit 2x angular-cutoff sensitivity check (r_cut = 0.075, 0.15, 0.30 rad)
-    print("  Cutoff sensitivity (r_cut = 0.075 / 0.15 / 0.30 rad, damped C14=5 GPa):")
-    for T_s, eta_s, Gam_s, lbl_s in [(2.0, 3.450e-5, 1.8e7, "2K B||c"), (4.5, 1.247e-5, 5.8e7, "4.5K 55deg"), (20.0, 2.388e-5, 1.3e10, "20K B||c")]:
-        vs = [eval_trig_5(T_s, eta_s, Gam_s, rc)[1] for rc in (0.075, 0.15, 0.30)]
-        hq_s = kappa_HQ_3D_over_T * T_s * 1e3
-        print(f"    {lbl_s:10s}: {vs[0]:+.5f} / {vs[1]:+.5f} / {vs[2]:+.5f} mW/(K m)  ({vs[2]/hq_s*100:.3f}% HQ at r_cut=0.30)")
-        if T_s <= 4.5:
-            assert vs[2] / hq_s < 0.0035
-    print("  Verified low-T (2-4.5 K) intrinsic eta_xzyz < 0.5% of kappa_HQ across hexagonal & trigonal R-3  [PASS]\n")
+    # Note: 2K 55deg and 4.5K 55deg share eta = 1.247e-5 so we evaluate both in ONE pass for C14=0, 3.25, 5.0!
+    scan_configs = [
+        ("2.0K B||c 12T", 3.450e-5, [(2.0, 0.0), (2.0, 1.8e7)], 2.0, 1.8e7),
+        ("4.5K 55deg pk", SHRAGAI_PEAK_55DEG_2K, [(4.5, 0.0), (4.5, 5.8e7), (2.0, 0.0), (2.0, 1.8e7)], 4.5, 5.8e7),
+        ("20K B||c 12T",  2.388e-5, [(20.0, 0.0), (20.0, 1.3e10)], 20.0, 1.3e10),
+    ]
+    print("\n  DIRECT 3D BZ INTEGRAL SCAN OVER C14 (ALL 3 ACTIVE S_6 COMPONENTS AT |eta_i| = eta_exp):")
+    for lbl, eta_v, tg_list, T_pr, G_pr in scan_configs:
+        k_hq = kappa_HQ_3D_over_T * T_pr * 1e3
+        print(f"\n  --- {lbl} (eta={eta_v*1e5:.3f}e-5 Pa*s, Gam={G_pr:.1e} s^-1, k_HQ={k_hq:.4f} mW/(K m)) ---")
+        print(f"  {'C14':>5s} | {'E2E2_cln':>9s} {'E2E2_dmp':>9s} {'E2/HQ%':>7s} | {'E1E1_dmp':>9s} {'E1E2b_dmp':>9s} | {'Sum|dmp|':>9s} {'Sum/HQ%':>8s}")
+        # Hexagonal C14 = 0
+        he2 = kxy_hex_3d(lambda q: A_S6_batch(q, eta_E2E2=eta_v), tg_list, eta_v)
+        he1 = kxy_hex_3d(lambda q: A_S6_batch(q, eta_E1E1=eta_v), tg_list, eta_v)
+        s0 = abs(he2[(T_pr, G_pr)]) + abs(he1[(T_pr, G_pr)])
+        scan_results[(0.0, lbl)] = (he2, he1, {tg: 0.0 for tg in tg_list})
+        print(f"  {0.0:5.2f} | {he2[(T_pr, 0.0)]:+9.5f} {he2[(T_pr, G_pr)]:+9.5f} {abs(he2[(T_pr, G_pr)])/k_hq*100:6.3f}% | "
+              f"{he1[(T_pr, G_pr)]:+9.5f} {0.0:+9.5f} | {s0:9.5f} {s0/k_hq*100:7.3f}%")
+        for c14g in scan_c14:
+            inf = axes_cache[c14g]
+            # Extra azimuthal disk resolution for small C14 where cones are strongly elliptical
+            npsi_use = 40 if c14g <= 2.0 else (32 if c14g <= 3.5 else 24)
+            nr_use = 22 if c14g <= 2.0 else 18
+            kw_g = dict(nq=10, nr_disk=nr_use, npsi_disk=npsi_use, nth_seg=7, nph_bg=20, use_mx=True)
+            tg_use = tg_list if c14g in (3.25, 5.0) else [(T_pr, 0.0), (T_pr, G_pr)]
+            if lbl == "20K B||c 12T" and c14g == 5.0:
+                re2 = k5_med
+            elif lbl == "20K B||c 12T" and c14g == 3.25:
+                re2 = k325_med
+            else:
+                re2 = kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E2E2=eta_v), tg_use, eta_v, **kw_g)
+            re1 = kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E1E1=eta_v), tg_use, eta_v, **kw_g)
+            r12 = kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E1E2b=eta_v), tg_use, eta_v, **kw_g)
+            scan_results[(c14g, lbl)] = (re2, re1, r12)
+            s_all = abs(re2[(T_pr, G_pr)]) + abs(re1[(T_pr, G_pr)]) + abs(r12[(T_pr, G_pr)])
+            print(f"  {c14g:5.2f} | {re2[(T_pr, 0.0)]:+9.5f} {re2[(T_pr, G_pr)]:+9.5f} {abs(re2[(T_pr, G_pr)])/k_hq*100:6.3f}% | "
+                  f"{re1[(T_pr, G_pr)]:+9.5f} {r12[(T_pr, G_pr)]:+9.5f} | {s_all:9.5f} {s_all/k_hq*100:7.3f}%")
+            if T_pr == 2.0:
+                assert abs(re2[(T_pr, G_pr)]) / k_hq < 0.0030
+                assert s_all / k_hq < 0.0040
+            elif T_pr == 4.5:
+                assert abs(re2[(T_pr, G_pr)]) / k_hq < 0.0055
+                assert s_all / k_hq < 0.0070
+
+    # 4f. Simultaneous non-perturbative 3-component & 5-component check (including A1A2 & E1E2a!)
+    print("\n  Simultaneous non-perturbative multi-component check (proving Sum|indiv| upper-bounds 3- & 5-comp):")
+    for c14g in [3.25, 5.0]:
+        inf = axes_cache[c14g]
+        for lbl, eta_v, T_pr, G_pr in [("2.0K B||c 12T", 3.450e-5, 2.0, 1.8e7),
+                                       ("20K B||c 12T", 2.388e-5, 20.0, 1.3e10)]:
+            re2, re1, r12 = scan_results[(c14g, lbl)]
+            v2, v1, v12 = re2[(T_pr, G_pr)], re1[(T_pr, G_pr)], r12[(T_pr, G_pr)]
+            s1 = 1.0 if v1 >= 0 else -1.0
+            s12 = 1.0 if v12 >= 0 else -1.0
+            npsi_s = 32 if c14g <= 3.5 else 24
+            r3 = kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E2E2=eta_v, eta_E1E1=s1 * eta_v, eta_E1E2b=s12 * eta_v),
+                                  [(T_pr, G_pr)], eta_v, nq=10, nr_disk=18, npsi_disk=npsi_s, nth_seg=7, nph_bg=20, use_mx=True)[(T_pr, G_pr)]
+            r5 = kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E2E2=eta_v, eta_E1E1=s1 * eta_v, eta_E1E2b=s12 * eta_v,
+                                                                  eta_A1A2=eta_v, eta_E1E2a=eta_v),
+                                  [(T_pr, G_pr)], eta_v, nq=10, nr_disk=18, npsi_disk=npsi_s, nth_seg=7, nph_bg=20, use_mx=False)[(T_pr, G_pr)]
+            lin_sum = abs(v2) + abs(v1) + abs(v12)
+            assert abs(r3) <= lin_sum * 1.01 and abs(r5) <= lin_sum * 1.01
+            print(f"    C14={c14g:4.2f} GPa, {lbl:13s}: Sum|indiv|={lin_sum:+.5f} | 3-comp sim={r3:+.5f} | 5-comp sim={r5:+.5f} mW/(K m)")
+
+    # 4g. Full 7-temperature direct 3D BZ table for C14 = 0, 3.25, 5.0 GPa
+    print("\n  COMPLETE 7-TEMPERATURE DIRECT 3D BZ TABLE (mW/(K m); All = |E2E2|+|E1E1|+|E1E2b| damped):")
+    print(f"  {'Label':>13s} {'T':>4s} {'k_Shr':>8s} | {'Hex_E2d':>8s} {'Hex_All':>8s} | {'3.25_E2d':>8s} {'3.25_All':>8s} | {'5.0_E2c':>8s} {'5.0_E2d':>8s} {'5.0_All':>8s} | {'5_E2/HQ':>7s} {'5_All/HQ':>8s}")
+    extra_pts = [
+        ("B||c 12T (9K)",  9.0,  3.052e-5, 6.0e8),
+        ("B||c 12T(15K)", 15.0,  2.707e-5, 4.0e9),
+        ("B||c 12T(30K)", 30.0,  1.990e-5, 8.0e10),
+    ]
+    for lbl, T_e, eta_e, G_e in extra_pts:
+        tg = [(T_e, 0.0), (T_e, G_e)]
+        scan_results[(0.0, lbl)] = (kxy_hex_3d(lambda q: A_S6_batch(q, eta_E2E2=eta_e), tg, eta_e),
+                                    kxy_hex_3d(lambda q: A_S6_batch(q, eta_E1E1=eta_e), tg, eta_e),
+                                    {x: 0.0 for x in tg})
+        for c14g in (3.25, 5.0):
+            inf = axes_cache[c14g]
+            kw_g = dict(nq=10, nr_disk=18, npsi_disk=(32 if c14g <= 3.5 else 24), nth_seg=7, nph_bg=20, use_mx=True)
+            scan_results[(c14g, lbl)] = (
+                kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E2E2=eta_e), tg, eta_e, **kw_g),
+                kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E1E1=eta_e), tg, eta_e, **kw_g),
+                kxy_direct_3d_bz(c14g, inf, lambda q: A_S6_batch(q, eta_E1E2b=eta_e), tg, eta_e, **kw_g),
+            )
+
+    all_7_rows = [
+        ("B||c 12T (2K)",  "2.0K B||c 12T",  2.0,  3.450e-5, 1.8e7),
+        ("55deg pk (2K)",  "4.5K 55deg pk",  2.0,  SHRAGAI_PEAK_55DEG_2K, 1.8e7),
+        ("55deg 2K@4.5K",  "4.5K 55deg pk",  4.5,  SHRAGAI_PEAK_55DEG_2K, 5.8e7),
+        ("B||c 12T (9K)",  "B||c 12T (9K)",  9.0,  3.052e-5, 6.0e8),
+        ("B||c 12T(15K)",  "B||c 12T(15K)", 15.0,  2.707e-5, 4.0e9),
+        ("B||c 12T(20K)",  "20K B||c 12T",  20.0,  2.388e-5, 1.3e10),
+        ("B||c 12T(30K)",  "B||c 12T(30K)", 30.0,  1.990e-5, 8.0e10),
+    ]
+    for disp_lbl, key_lbl, T_v, eta_v, G_v in all_7_rows:
+        k_shr = (eta_v / rho) * (22.87 * T_v**3) * 1e3
+        k_hq = kappa_HQ_3D_over_T * T_v * 1e3
+        h2, h1, _ = scan_results[(0.0, key_lbl)]
+        a2, a1, a12 = scan_results[(3.25, key_lbl)]
+        b2, b1, b12 = scan_results[(5.0, key_lbl)]
+        h_e2d = h2[(T_v, G_v)]; h_all = abs(h_e2d) + abs(h1[(T_v, G_v)])
+        a_e2d = a2[(T_v, G_v)]; a_all = abs(a_e2d) + abs(a1[(T_v, G_v)]) + abs(a12[(T_v, G_v)])
+        b_e2c = b2[(T_v, 0.0)]; b_e2d = b2[(T_v, G_v)]; b_all = abs(b_e2d) + abs(b1[(T_v, G_v)]) + abs(b12[(T_v, G_v)])
+        print(f"  {disp_lbl:>13s} {T_v:4.1f} {k_shr:+8.5f} | {h_e2d:+8.5f} {h_all:8.5f} | "
+              f"{a_e2d:+8.5f} {a_all:8.5f} | {b_e2c:+8.5f} {b_e2d:+8.5f} {b_all:8.5f} | "
+              f"{abs(b_e2d)/k_hq*100:6.3f}% {b_all/k_hq*100:7.3f}%")
+        if T_v <= 4.5:
+            assert abs(h_e2d) / k_hq < 0.0045 and abs(a_e2d) / k_hq < 0.0030 and abs(b_e2d) / k_hq < 0.0035
+            assert h_all / k_hq < 0.0050 and a_all / k_hq < 0.0045 and b_all / k_hq < 0.0055
+    print("  Verified direct 3D BZ integrals across C14 scan, all S_6 components & T=2-30 K  [PASS]\n")
 
 
 # =============================================================================
@@ -701,33 +1035,38 @@ def test_4_anisotropic_rucl3():
 # =============================================================================
 def test_5_dhakal_audit():
     print("=" * 78)
-    print("TEST 5: EXACT AUDIT OF DHAKAL ET AL. (arXiv:2407.00660v5, DEC 2026) B || a")
+    print("TEST 5: EXACT AUDIT OF DHAKAL ET AL. (arXiv:2407.00660v5) B || a (T = 2-10 K)")
     print("=" * 78)
     rlu = 4.0 * np.pi / (np.sqrt(3.0) * 6.0577e-10)
     cZA, cTA, cLA = 837.0, 1483.0, 3575.0
     q_bz_2d = np.sqrt(8.0 * np.pi / (np.sqrt(3.0) * 6.0577e-10**2))
     e_yzyy, e_xxyz, e_xzxy, e_xxxy, e_xyyy = 7.5e-4, 4.0e-4, -4.0e-4, 2.5e-4, 2.5e-4
 
-    # Construct full 4-index Hall viscosity tensor for 2'/m' (B || a)
     T_dh = np.zeros((3, 3, 3, 3))
-    def add_c(a, b, d, g, val):
+    for a, b, d, g, val in [(1, 2, 1, 1, e_yzyy), (0, 0, 1, 2, e_xxyz), (0, 2, 0, 1, e_xzxy),
+                            (0, 0, 0, 1, e_xxxy), (0, 1, 1, 1, e_xyyy)]:
         for i, j in set([(a, b), (b, a)]):
             for k, l in set([(d, g), (g, d)]):
-                T_dh[i, j, k, l] += val
-                T_dh[k, l, i, j] -= val
-    add_c(1, 2, 1, 1, e_yzyy)
-    add_c(0, 0, 1, 2, e_xxyz)
-    add_c(0, 2, 0, 1, e_xzxy)
-    add_c(0, 0, 0, 1, e_xxxy)
-    add_c(0, 1, 1, 1, e_xyyy)
+                T_dh[i, j, k, l] += val; T_dh[k, l, i, j] -= val
 
-    def A_dh(q, T_ten):
-        return -np.einsum("abdg,b,g->ad", T_ten, q, q)
+    def A_dh_batch(q, scale=1.0):
+        return -np.einsum("abdg,...b,...g->...ad", scale * T_dh, q, q)
+
+    def M_2d_dh_batch(q):
+        q = np.asarray(q, dtype=float)
+        qx, qy = q[..., 0], q[..., 1]
+        q2 = qx * qx + qy * qy
+        M = np.zeros(q.shape[:-1] + (3, 3), dtype=float)
+        M[..., 0, 0] = rho * (cTA**2 * q2 + (cLA**2 - cTA**2) * qx * qx)
+        M[..., 1, 1] = rho * (cTA**2 * q2 + (cLA**2 - cTA**2) * qy * qy)
+        m01 = rho * (cLA**2 - cTA**2) * qx * qy
+        M[..., 0, 1] = M[..., 1, 0] = m01
+        M[..., 2, 2] = rho * cZA**2 * q2
+        return M
 
     # 5a. Verify exact match with Dhakal Eqs. (B21)-(B23)
-    th0 = 0.73; qm0 = 1.0e9
-    q2d = np.array([qm0 * np.cos(th0), qm0 * np.sin(th0), 0.0])
-    A2 = A_dh(q2d, T_dh)
+    th0, qm0 = 0.73, 1.0e9
+    A2 = A_dh_batch(np.array([qm0 * np.cos(th0), qm0 * np.sin(th0), 0.0]), 1.0)
     eZA = np.array([0., 0., 1.], dtype=complex)
     eTA = np.array([-1j * np.sin(th0), 1j * np.cos(th0), 0.], dtype=complex)
     eLA = np.array([1j * np.cos(th0), 1j * np.sin(th0), 0.], dtype=complex)
@@ -743,8 +1082,7 @@ def test_5_dhakal_audit():
     # 5b. Verify moving-basis omission of O(eta) TA-LA Berry curvature
     g3 = np.diag([1., 1., 1., -1., -1., -1.])
     def H_dh_mov(qx, qy, only_tala=False):
-        q = np.hypot(qx, qy)
-        cc, ss = qx / q, qy / q
+        q = np.hypot(qx, qy); cc, ss = qx / q, qy / q
         ez_t = 0.0 if only_tala else (1j / (rho * np.sqrt(cZA * cTA))) * q * (e_xzxy * cc**3 - (-e_yzyy + e_xzxy - e_xxyz) * cc * ss**2)
         ez_l = 0.0 if only_tala else (1j / (rho * np.sqrt(cZA * cLA))) * q * ((2 * e_xzxy - e_xxyz) * cc**2 * ss - (-e_yzyy) * ss**3)
         et_l = (1.0 / (rho * np.sqrt(cTA * cLA))) * q * (-e_xxxy * cc**2 - e_xyyy * ss**2)
@@ -760,11 +1098,9 @@ def test_5_dhakal_audit():
         o = np.argsort(w.real); w = w[o].real; V = V[:, o]
         Rs, Ls = [], []
         for i in range(6):
-            r = V[:, i]
-            nrm = np.real(np.vdot(r, g3 @ r))
-            sg = 1.0 if nrm > 0 else -1.0
+            r = V[:, i]; nrm = np.real(np.vdot(r, g3 @ r))
             r = r / np.sqrt(abs(nrm))
-            Rs.append(r); Ls.append(sg * (g3 @ r).conj())
+            Rs.append(r); Ls.append((1.0 if nrm > 0 else -1.0) * (g3 @ r).conj())
         Rs, Ls = np.array(Rs), np.array(Ls)
         dk = 1e-5 * np.hypot(qx, qy)
         dHx = (H_dh_mov(qx + dk, qy, only_tala)[1] - H_dh_mov(qx - dk, qy, only_tala)[1]) / (2 * dk)
@@ -772,21 +1108,13 @@ def test_5_dhakal_audit():
         Mx, My = Ls @ dHx @ Rs.T, Ls @ dHy @ Rs.T
         return np.array([-2.0 * np.imag(sum(Mx[n, m] * My[m, n] / (w[n] - w[m])**2 for m in range(6) if m != n)) for n in [3, 4, 5]])
 
-    def M_2d_dh(q):
-        qx, qy, _ = q; q2 = qx * qx + qy * qy
-        return rho * np.array([[cTA**2 * q2 + (cLA**2 - cTA**2) * qx * qx, (cLA**2 - cTA**2) * qx * qy, 0.0],
-                               [(cLA**2 - cTA**2) * qx * qy, cTA**2 * q2 + (cLA**2 - cTA**2) * qy * qy, 0.0],
-                               [0.0, 0.0, cZA**2 * q2]])
-
-    T_tala_only = np.zeros((3, 3, 3, 3))
-    for i, j in [(0, 0)]:
-        for k, l in [(0, 1), (1, 0)]:
-            T_tala_only[i, j, k, l] += e_xxxy; T_tala_only[k, l, i, j] -= e_xxxy
-    for i, j in [(0, 1), (1, 0)]:
-        for k, l in [(1, 1)]:
-            T_tala_only[i, j, k, l] += e_xyyy; T_tala_only[k, l, i, j] -= e_xyyy
+    T_tala = np.zeros((3, 3, 3, 3))
+    for k, l in [(0, 1), (1, 0)]:
+        T_tala[0, 0, k, l] += e_xxxy; T_tala[k, l, 0, 0] -= e_xxxy
+        T_tala[k, l, 1, 1] += e_xyyy; T_tala[1, 1, k, l] -= e_xyyy
     om_mov_tala = berry_mov(0.6e9, 0.8e9, only_tala=True)
-    _, om_cart_tala = berry_kubo_3d(np.array([0.6e9, 0.8e9, 0.0]), M_2d_dh, lambda q: A_dh(q, T_tala_only))
+    _, om_cart_tala = berry_kubo_3d(np.array([0.6e9, 0.8e9, 0.0]), M_2d_dh_batch,
+                                    lambda q: -np.einsum("abdg,...b,...g->...ad", T_tala, q, q))
     assert np.max(np.abs(om_mov_tala)) < 1e-35 and abs(om_cart_tala[1]) > 1e-20
     print(f"  Moving-basis gauge omission (pure TA-LA): Dhakal Eq.(21) Om_TA={om_mov_tala[1]:+.2e} vs exact Cartesian Om_TA={om_cart_tala[1]:+.4e}")
 
@@ -801,7 +1129,8 @@ def test_5_dhakal_audit():
     assert q_instab < q_T_10K < 0.50 and max_im_040 > 0.3
     print(f"  Dhakal Eq.(18) Bogoliubov instability: q_instab = {q_instab:.3f} rlu < q_T(10 K) = {q_T_10K:.3f} rlu (max |Im w|/(cZA q) = {max_im_040:.3f} at 0.40 rlu)")
 
-    # 5d. Compare Dhakal Eq.(27) (q=inf vs q<=BZ) with exact non-perturbative Cartesian 2D (+A^T A, BZ) and 3D!
+    # 5d. Complete T = 2.0, 3.0, 4.0, 4.5, 5.0, 10.0 K comparison (2D & 3D, Full ED & Shragai 0.05x)
+    Ts_eval = [2.0, 3.0, 4.0, 4.5, 5.0, 10.0]
     q_sm = 0.01 * rlu
     ths_m = np.linspace(0.0, 2.0 * np.pi, 36, endpoint=False)
     Om_th_int = sum((2.0 * np.pi / len(ths_m)) * (berry_mov(q_sm * np.cos(th), q_sm * np.sin(th)) / q_sm) * (rlu**3) for th in ths_m)
@@ -809,85 +1138,111 @@ def test_5_dhakal_audit():
     assert abs(pref_27 - 2.00655) < 1e-4
     cs = [cZA, cTA, cLA]
 
-    # Exact 2D Cartesian (+A^T A, BZ cutoff) for Full Dhakal (scale=1.0) and Shragai scale (scale=0.05)
-    def eval_2d_cart(scale, nq=18, nth=20):
+    def eval_2d_cart(scale, nq=24, nth=24):
         qs, wqs = np.polynomial.legendre.leggauss(nq)
         q_n, q_w = 0.5 * q_bz_2d * (qs + 1.0), 0.5 * q_bz_2d * wqs
         ths = np.linspace(0.0, np.pi, nth, endpoint=False)
-        Wg = np.zeros((nq, nth, 3)); Og = np.zeros((nq, nth, 3))
-        Ts = scale * T_dh
-        for iq, qm in enumerate(q_n):
-            for it, th in enumerate(ths):
-                Wg[iq, it], Og[iq, it] = berry_kubo_3d(np.array([qm * np.cos(th), qm * np.sin(th), 0.0]), M_2d_dh, lambda q: A_dh(q, Ts))
-        out = {}
-        for T in [2.0, 3.0, 5.0, 10.0]:
-            tot = 0.0
-            for iq, (qm, wq) in enumerate(zip(q_n, q_w)):
-                tot += wq * qm * (2.0 * np.pi / nth) * sum(np.sum(c2_fast(hbar * Wg[iq, it] / (kB * T)) * Og[iq, it]) for it in range(nth))
-            out[T] = (-(kB**2 / hbar) * tot / (2.0 * np.pi)**2) / kappa_Q_2D
-        return out
+        Q, TH = np.meshgrid(q_n, ths, indexing="ij")
+        q_pts = np.stack([Q * np.cos(TH), Q * np.sin(TH), np.zeros_like(Q)], axis=-1).reshape(-1, 3)
+        wp, od = berry_kubo_3d_batch(q_pts, M_2d_dh_batch, lambda q: A_dh_batch(q, scale))
+        jac = (q_w[:, None] * q_n[:, None] * np.full((1, nth), 2.0 * np.pi / nth)).ravel()
+        return {T: (-(kB**2 / hbar) * float(np.dot(jac, np.sum(c2_fast(hbar * wp / (kB * T)) * od[0.0], axis=-1))) / (2.0 * np.pi)**2) / kappa_Q_2D
+                for T in Ts_eval}
 
-    res_2d_full = eval_2d_cart(1.0, nq=18, nth=20)
-    res_2d_full_fine = eval_2d_cart(1.0, nq=24, nth=24)
-    assert abs(res_2d_full[10.0] - res_2d_full_fine[10.0]) / abs(res_2d_full_fine[10.0]) < 1e-3
-    res_2d_shr = eval_2d_cart(0.05, nq=18, nth=20)
+    res_2d_full = eval_2d_cart(1.0, nq=24, nth=24)
+    res_2d_full_f = eval_2d_cart(1.0, nq=32, nth=32)
+    assert max(abs(res_2d_full[T] - res_2d_full_f[T]) / abs(res_2d_full_f[T]) for T in Ts_eval) < 1e-3
+    res_2d_shr = eval_2d_cart(0.05, nq=24, nth=24)
 
-    # Exact 3D Cartesian (+A^T A, 3D BZ cutoff) using full upper hemisphere (phi in [0,2pi)) & verified inversion symmetry P
+    # Exact 3D Cartesian (+A^T A, 3D BZ) using verified P & M_y symmetries and phi-node splitting on th_ring
     def sh_minus_sv_5(r):
         sh = C66_RU * r * r + C44_RU
         tr = (C11_RU * r * r + C44_RU) + (C44_RU * r * r + C33_RU)
         det = (C11_RU * r * r + C44_RU) * (C44_RU * r * r + C33_RU) - (C13_RU + C44_RU)**2 * r * r
         return sh - 0.5 * (tr - np.sqrt(tr * tr - 4.0 * det))
-    th_ring_5 = np.arctan(brentq(sh_minus_sv_5, 0.1, 2.0))
-    q_inv_chk = np.array([0.4e9, 0.3e9, 0.7e9])
-    _, oi1 = berry_kubo_3d(q_inv_chk, lambda q: M_trig(q, 0.0), lambda q: A_dh(q, T_dh))
-    _, oi2 = berry_kubo_3d(-q_inv_chk, lambda q: M_trig(q, 0.0), lambda q: A_dh(q, T_dh))
-    assert np.max(np.abs(oi1 - oi2)) / np.max(np.abs(oi1)) < 1e-12
+    th_ring = np.arctan(brentq(sh_minus_sv_5, 0.1, 2.0))
 
-    def eval_3d_cart(scale, nqs=6, nts=5, nph=23):
-        edges = [1e-4, 0.03, th_ring_5 - 0.05, th_ring_5, th_ring_5 + 0.05, np.pi / 2.0 - 1e-4]
+    # Verify exact inversion P and mirror M_y symmetry of 3D planar Omega^z
+    q_chk = np.array([0.4e9, 0.3e9, 0.7e9])
+    _, o_p = berry_kubo_3d(q_chk, lambda q: M_trig_batch(q, 0.0), lambda q: A_dh_batch(q, 1.0))
+    _, o_inv = berry_kubo_3d(-q_chk, lambda q: M_trig_batch(q, 0.0), lambda q: A_dh_batch(q, 1.0))
+    _, o_my = berry_kubo_3d(np.array([0.4e9, -0.3e9, 0.7e9]), lambda q: M_trig_batch(q, 0.0), lambda q: A_dh_batch(q, 1.0))
+    assert np.max(np.abs(o_p - o_inv)) / np.max(np.abs(o_p)) < 1e-12
+    assert np.max(np.abs(o_p - o_my)) / np.max(np.abs(o_p)) < 1e-12
+
+    # Locate the exact zero-gap phi nodes of <SH|A_dh|SV> along th_ring in [0, pi]
+    q0_r = np.array([np.sin(th_ring), 0.0, np.cos(th_ring)])
+    Mxz = np.array([[C11_RU * q0_r[0]**2 + C44_RU * q0_r[2]**2, (C13_RU + C44_RU) * q0_r[0] * q0_r[2]],
+                    [(C13_RU + C44_RU) * q0_r[0] * q0_r[2], C44_RU * q0_r[0]**2 + C33_RU * q0_r[2]**2]])
+    _, Uxz = np.linalg.eigh(Mxz)
+    sv_r, sv_z = Uxz[:, 0]
+    def ring_gap(ph):
+        cc, ss = np.cos(ph), np.sin(ph)
+        qh = np.array([np.sin(th_ring) * cc, np.sin(th_ring) * ss, np.cos(th_ring)])
+        return float(np.array([-ss, cc, 0.0]) @ A_dh_batch(qh, 1.0) @ np.array([sv_r * cc, sv_r * ss, sv_z]))
+    pg = np.linspace(0.0, np.pi, 360)
+    rg = [ring_gap(p) for p in pg]
+    phi_zeros = [brentq(ring_gap, pg[i], pg[i + 1]) for i in range(len(pg) - 1) if rg[i] * rg[i + 1] <= 0]
+
+    def eval_3d_cart(scale, nqs=8, nts=6, nps=6):
+        th_edges = sorted([1e-6, 1e-3, 0.01, 0.05, 0.25, th_ring - 0.08, th_ring - 0.015, th_ring - 0.002,
+                           th_ring, th_ring + 0.002, th_ring + 0.015, th_ring + 0.08, th_corner_RU, np.pi / 2.0 - 1e-4])
         ts, wts = np.polynomial.legendre.leggauss(nts)
-        ths = np.concatenate([0.5 * (b - a) * ts + 0.5 * (a + b) for a, b in zip(edges[:-1], edges[1:])])
-        wths = np.concatenate([0.5 * (b - a) * wts for a, b in zip(edges[:-1], edges[1:])])
-        phis = np.linspace(0.013, 2.0 * np.pi + 0.013, nph, endpoint=False)
+        ths = np.concatenate([0.5 * (b - a) * ts + 0.5 * (a + b) for a, b in zip(th_edges[:-1], th_edges[1:])])
+        wths = np.concatenate([0.5 * (b - a) * wts for a, b in zip(th_edges[:-1], th_edges[1:])])
+        ph_edges = sorted([0.0] + [z - d for z in phi_zeros for d in (0.04, 0.005, 0.0, -0.005, -0.04)] + [np.pi])
+        ps, wps = np.polynomial.legendre.leggauss(nps)
+        phis = np.concatenate([0.5 * (b - a) * ps + 0.5 * (a + b) for a, b in zip(ph_edges[:-1], ph_edges[1:])])
+        wphis = np.concatenate([0.5 * (b - a) * wps for a, b in zip(ph_edges[:-1], ph_edges[1:])])
         qs, wqs = np.polynomial.legendre.leggauss(nqs)
-        Ts = scale * T_dh
-        out = {2.0: 0.0, 5.0: 0.0, 10.0: 0.0}
+        out = {T: 0.0 for T in Ts_eval}
         for th, wth in zip(ths, wths):
             cth, sth = np.cos(th), np.sin(th)
             qmax = min(qz_max_RU / cth, qp_max_RU / sth)
-            qedges = [0.0, 0.25 * qmax, qmax]
+            qedges = [0.0, 0.08 * qmax, 0.25 * qmax, qmax]
             qn = np.concatenate([0.5 * (b - a) * qs + 0.5 * (a + b) for a, b in zip(qedges[:-1], qedges[1:])])
             qw = np.concatenate([0.5 * (b - a) * wqs for a, b in zip(qedges[:-1], qedges[1:])])
-            for qm, wq in zip(qn, qw):
-                sT = {2.0: 0.0, 5.0: 0.0, 10.0: 0.0}
-                for ph in phis:
-                    qv = qm * np.array([sth * np.cos(ph), sth * np.sin(ph), cth])
-                    w, om = berry_kubo_3d(qv, lambda q: M_trig(q, 0.0), lambda q: A_dh(q, Ts))
-                    for T in (2.0, 5.0, 10.0):
-                        sT[T] += np.sum(c2_fast(hbar * w / (kB * T)) * om)
-                jac = 2.0 * wq * qm**2 * wth * sth * (2.0 * np.pi / nph)
-                for T in (2.0, 5.0, 10.0):
-                    out[T] += jac * sT[T]
-        for T in (2.0, 5.0, 10.0):
-            k3 = -(kB**2 * T / hbar) * out[T] / (2.0 * np.pi)**3
-            out[T] = (k3 * d_layer / T) / kappa_Q_2D
-        return out
+            Q, PH = np.meshgrid(qn, phis, indexing="ij")
+            q_pts = np.stack([Q * sth * np.cos(PH), Q * sth * np.sin(PH), Q * cth], axis=-1).reshape(-1, 3)
+            wp, od = berry_kubo_3d_batch(q_pts, lambda q: M_trig_batch(q, 0.0), lambda q: A_dh_batch(q, scale))
+            jac = (4.0 * (qw * qn**2)[:, None] * wth * sth * wphis[None, :]).ravel()
+            for T in Ts_eval:
+                out[T] += float(np.dot(jac, np.sum(c2_fast(hbar * wp / (kB * T)) * od[0.0], axis=-1)))
+        return {T: (-(kB**2 * T / hbar) * out[T] / (2.0 * np.pi)**3 * d_layer / T) / kappa_Q_2D for T in Ts_eval}
 
-    res_3d_full_coarse = eval_3d_cart(1.0, nqs=6, nts=5, nph=23)
-    res_3d_full = eval_3d_cart(1.0, nqs=8, nts=6, nph=37)
-    assert abs(res_3d_full[2.0] - res_3d_full_coarse[2.0]) / abs(res_3d_full[2.0]) < 0.06
-    res_3d_shr = eval_3d_cart(0.05, nqs=6, nts=5, nph=23)
-    print(f"  3D spherical convergence (Full 2K/10K): coarse={res_3d_full_coarse[2.0]:+.5f}/{res_3d_full_coarse[10.0]:+.5f} vs fine={res_3d_full[2.0]:+.5f}/{res_3d_full[10.0]:+.5f}")
+    res_3d_full_c = eval_3d_cart(1.0, nqs=6, nts=5, nps=4)
+    res_3d_full = eval_3d_cart(1.0, nqs=8, nts=6, nps=6)
+    max_conv_3d = max(abs(res_3d_full[T] - res_3d_full_c[T]) / abs(res_3d_full[T]) for T in Ts_eval)
+    assert max_conv_3d < 0.015
+    res_3d_shr = eval_3d_cart(0.05, nqs=8, nts=6, nps=6)
+    print(f"  3D planar convergence (coarse vs fine across 2-10 K): max rel diff = {max_conv_3d:.2%}")
 
-    print(f"  {'T(K)':>4s} | {'Eq27(q=inf)':>11s} {'Eq27(q<=BZ)':>11s} | {'2D_Cart(Full)':>13s} {'2D_Cart(Shr)':>12s} | {'3D_Cart(Full)':>13s} {'3D_Cart(Shr)':>12s}")
-    for T in [2.0, 5.0, 10.0]:
+    print(f"\n  {'T(K)':>4s} | {'Eq27(inf)':>9s} {'Eq27(BZ)':>9s} | {'2D_Full':>9s} {'(%HQ)':>7s} | {'2D_Shr':>9s} {'(%HQ)':>7s} | {'3D_Full':>9s} {'(%HQ)':>7s} | {'3D_Shr':>9s} {'(%HQ)':>7s}")
+    for T in Ts_eval:
         v_inf = sum(-pref_27 * (kB * T / (hbar * cs[b] * rlu))**3 * Om_th_int[b] for b in range(3))
         v_bz = sum(-(3.0 / (2.0 * np.pi**3)) * quad(lambda x: x**2 * float(c2_fast(x)), 0.0,
                    min(hbar * cs[b] * q_bz_2d / (kB * T), 50.0))[0] * (kB * T / (hbar * cs[b] * rlu))**3 * Om_th_int[b] for b in range(3))
-        print(f"  {T:4.1f} | {v_inf:+11.5f} {v_bz:+11.5f} | {res_2d_full[T]:+13.5f} {res_2d_shr[T]:+12.5f} | {res_3d_full[T]:+13.5f} {res_3d_shr[T]:+12.5f}")
-    assert abs(res_2d_shr[2.0]) / 0.5 < 0.005 and abs(res_3d_full[2.0]) / 0.5 < 0.005 and abs(res_3d_shr[2.0]) / 0.5 < 0.001
-    print("  Verified exact 2D & 3D planar-field intrinsic phonon Hall < 0.5% of HQ at 2 K  [PASS]\n")
+        print(f"  {T:4.1f} | {v_inf:+9.5f} {v_bz:+9.5f} | "
+              f"{res_2d_full[T]:+9.5f} {abs(res_2d_full[T])/0.5*100:6.2f}% | "
+              f"{res_2d_shr[T]:+9.5f} {abs(res_2d_shr[T])/0.5*100:6.3f}% | "
+              f"{res_3d_full[T]:+9.5f} {abs(res_3d_full[T])/0.5*100:6.3f}% | "
+              f"{res_3d_shr[T]:+9.5f} {abs(res_3d_shr[T])/0.5*100:6.3f}%")
+
+    # Explicit multi-temperature regime assertions (Point 1!):
+    # 1) Shragai scale (0.05x): 3D is < 0.5% of HQ for ALL T in [2, 10] K; 2D is < 0.5% of HQ for T in [2, 5] K.
+    for T in Ts_eval:
+        assert abs(res_3d_shr[T]) / 0.5 < 0.005, f"3D Shragai failed <0.5% at T={T}"
+    for T in [2.0, 3.0, 4.0, 4.5, 5.0]:
+        assert abs(res_2d_shr[T]) / 0.5 < 0.005, f"2D Shragai failed <0.5% at T={T}"
+    assert abs(res_2d_shr[10.0]) / 0.5 > 0.005  # 0.97% at 10 K
+    # 2) Full ED scale: 3D is < 0.5% ONLY at 2 K (0.23%), EXCEEDS 0.5% at >= 3 K (0.53% at 3K, 1.24% at 4.5K, 1.54% at 5K)!
+    assert abs(res_3d_full[2.0]) / 0.5 < 0.005
+    assert abs(res_3d_full[3.0]) / 0.5 > 0.005
+    assert 0.011 < abs(res_3d_full[4.5]) / 0.5 < 0.014
+    assert 0.014 < abs(res_3d_full[5.0]) / 0.5 < 0.017
+    # 3) 2D Full ED exceeds 0.5% at ALL T >= 2 K (3.81% at 2 K, 7.77% at 4.5 K, 8.46% at 5 K, 15.22% at 10 K)!
+    assert abs(res_2d_full[2.0]) / 0.5 > 0.035 and abs(res_2d_full[4.5]) / 0.5 > 0.075
+    print("  Verified exact temperature/scale/dimensionality boundaries for planar B||a  [PASS]\n")
 
 
 # =============================================================================
@@ -956,12 +1311,10 @@ def test_6_coexisting_bem():
         return -0.5 * ((Ap - Bp) - (Am - Bm))
 
     kb_true, ke_true, ell0 = 0.005, 0.005, 0.30
-    thetas = {}
-    Lams_tot = {}
+    thetas, Lams_tot = {}, {}
     for rho_c in [1.0, 0.20, 0.10]:
         pts120 = smooth_clover(rho_c, 120)
         pts200 = smooth_clover(rho_c, 200)
-        Lb_120 = antisym_Lam(pts120, kb_true, 0.0, ell0)
         Lb_200 = antisym_Lam(pts200, kb_true, 0.0, ell0)
         Le_120 = antisym_Lam(pts120, 0.0, ke_true, ell0)
         Le_200 = antisym_Lam(pts200, 0.0, ke_true, ell0)
@@ -973,7 +1326,6 @@ def test_6_coexisting_bem():
         Lams_tot[rho_c] = Lt_200
         print(f"  rho={rho_c:4.2f}: Lam_bulk/kb={Lb_200/kb_true:.5f} | theta(ell=0.3D)={thetas[rho_c]:.4f} (N=120->200 err={conv_e:.2e}) | add_err={add_err:.2e}")
 
-    # Test exact 2-geometry algebraic separation between rho1=1.0 and rho2=0.10!
     th1, th2 = thetas[1.0], thetas[0.10]
     L1, L2 = Lams_tot[1.0], Lams_tot[0.10]
     ke_rec = (L2 - L1) / (th2 - th1)
@@ -981,7 +1333,7 @@ def test_6_coexisting_bem():
     err_ke = abs(ke_rec - ke_true) / ke_true
     err_kb = abs(kb_rec - kb_true) / kb_true
     assert err_ke < 0.025 and err_kb < 0.025
-    print(f"  2-geometry algebraic recovery (rho=1.0 vs 0.10): ke_rec={ke_rec:.5f} (true {ke_true}, err={err_ke:.2%}), kb_rec={kb_rec:.5f} (true {kb_true}, err={err_kb:.2%})  [PASS]\n")
+    print(f"  2-geometry algebraic recovery (rho=1.0 vs 0.10): ke_rec={ke_rec:.5f} (err={err_ke:.2%}), kb_rec={kb_rec:.5f} (err={err_kb:.2%})  [PASS]\n")
 
 
 # =============================================================================
@@ -992,7 +1344,6 @@ def test_7_knudsen_fem():
     print("TEST 7: 2D P1 FEM KNUDSEN BOUNDARY-SCATTERING AUDIT IN FIB CONSTRICTION")
     print("=" * 78)
 
-    # Precompute averaged P1 element matrices preserving 90-deg symmetry
     J_sk = np.array([[0.0, 1.0], [-1.0, 0.0]])
     splits = [
         (np.array([[-1., -1.], [1., 0.], [0., 1.]]), [0, 1, 2]),
@@ -1049,7 +1400,6 @@ def test_7_knudsen_fem():
         Tg[coords[:, 0], coords[:, 1]] = T_sol
         return Tg
 
-    # Run l_bulk/D = 0.05 (50 um on 1 mm crystal, Bruin 2022 at 2 K) at N = 100
     N = 100; l_D = 0.05; kxy0 = 0.01; lam0 = kxy0 / (1.0 + kxy0**2)
     print(f"  Knudsen audit (l_bulk/D = {l_D}, N = {N}):")
     print(f"  {'rho':>5s} {'kxx_eff':>8s} | {'lam(t^0)':>8s} {'kxy(t^0)':>8s} | {'lam(t^1)':>8s} {'kxy(t^1)':>8s} | {'lam(t^2)':>8s} {'kxy(t^2)':>8s}")
@@ -1072,7 +1422,6 @@ def test_7_knudsen_fem():
         res_tbl[rho_c] = (kxx_eff, row)
         print(f"  {rho_c:5.2f} {kxx_eff:8.4f} | {row[0][0]:8.3f} {row[0][1]:8.4f} | {row[1][0]:8.3f} {row[1][1]:8.4f} | {row[2][0]:8.3f} {row[2][1]:8.4f}")
 
-    # Verify mesh convergence at rho = 0.10 (N = 60 vs 100 vs 140)
     kxy_t0_mesh = []
     for Nm in [60, 100, 140]:
         mm = build_mask(Nm, 0.10)
@@ -1091,8 +1440,6 @@ def test_7_knudsen_fem():
     assert err_mesh < 0.02
     print(f"  FEM mesh convergence (rho=0.10, tau^0 kxy_eff): N=60:{kxy_t0_mesh[0]:.4f}, N=100:{kxy_t0_mesh[1]:.4f}, N=140:{kxy_t0_mesh[2]:.4f} (100->140 err={err_mesh:.2%})")
 
-    # Verify key discriminator bounds:
-    # tau^0 lam_yx enhances by >4x, YET kxy_eff shifts by <20%; tau^1 and tau^2 SUPPRESS kxy_eff!
     rat_lam_t0 = res_tbl[0.06][1][0][0] / res_tbl[1.0][1][0][0]
     rat_kxy_t0 = res_tbl[0.06][1][0][1] / res_tbl[1.0][1][0][1]
     rat_kxy_t1 = res_tbl[0.06][1][1][1] / res_tbl[1.0][1][1][1]
@@ -1105,9 +1452,9 @@ def test_7_knudsen_fem():
 if __name__ == "__main__":
     t0 = time.time()
     test_1_sign_calibration()
-    test_2_isotropic_theorem()
+    test_2_isotropic_and_s6_symmetry()
     test_3_bastin_damping()
-    test_4_anisotropic_rucl3()
+    test_4_anisotropic_direct_3d()
     test_5_dhakal_audit()
     test_6_coexisting_bem()
     test_7_knudsen_fem()

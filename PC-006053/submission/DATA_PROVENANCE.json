@@ -36,14 +36,14 @@
     },
     {
       "name": "SDSS Peculiar Velocity Catalog (sdss_pv.dat)",
-      "citation": "Howlett et al. (2022), MNRAS 515, 953 (arXiv:2201.09112)",
+      "citation": "Howlett et al. (2022), MNRAS 515, 953 (arXiv:2201.03112)",
       "doi": "10.5281/zenodo.6640513",
       "url": "https://zenodo.org/records/6640513",
       "source_file_sha256": "5a3fe8e62f2e18e7fc16ce0bbc3ab302f7859c69770be02fc8b956e702ed378a"
     },
     {
       "name": "6dFGSv Peculiar Velocity Catalog (Table 1 coordinates)",
-      "citation": "Springob et al. (2014), MNRAS 445, 2677 (arXiv:1409.5469)",
+      "citation": "Springob et al. (2014), MNRAS 445, 2677 (arXiv:1409.6161)",
       "doi": "10.26093/cds/vizier.74452677",
       "url": "https://vizier.cds.unistra.fr/viz-bin/VizieR-3?-source=J/MNRAS/445/2677/table1",
       "source_file_sha256": "6f9d68fcfe8b787e9c276277de69ba8a410d6d89f33852c825181e7723dc3792"
