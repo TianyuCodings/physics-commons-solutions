@@ -1,0 +1,71 @@
+==============================================================================
+SUITE 1: Theorem 1 — Refutation of arXiv:2605.14794 (Kumar 2026)
+==============================================================================
+  [PASS] Type I counterexample (d1=2, d2=2): dim(A|Omega>)=4=4 (cyclic), dim(center)=1 (factor), [A', U(t)]=0, yet dim(A')=4 > 1.
+  [PASS] Type I counterexample (d1=3, d2=2): dim(A|Omega>)=6=6 (cyclic), dim(center)=1 (factor), [A', U(t)]=0, yet dim(A')=4 > 1.
+  [PASS] Type I counterexample (d1=4, d2=3): dim(A|Omega>)=12=12 (cyclic), dim(center)=1 (factor), [A', U(t)]=0, yet dim(A')=9 > 1.
+  [PASS] Tomita-Takesaki (d=3, cyclic+separating): ||S M|Omega> - M^dag|Omega>|| <= 5.35e-16, ||J M J - (I x M^*)|| <= 0.00e+00 => dim(M')=9 != 1.
+
+==============================================================================
+SUITE 2: Theorem 2 — Non-Commuting Toner-CHSH Monogamy & Hawking Modes
+==============================================================================
+  [PASS] Thm 2A exact zero-commutation identity (d=8, 100 trials): max_id_err=9.04e-16, max_ineq_viol=-10.4558 (<=0).
+  [PASS] Thm 2A Halmos-dilated arbitrary contractions (B0^2!=B1^2) + mixed rho (300 trials): max_viol=-7.9342 (<=0).
+  Saturation & SWAP interpolation (alpha=0 commuting -> alpha=pi/2 C=R):
+    alpha=0.0000: <B_BR>^2+<B_BC>^2 =  8.000000 <= 8+2||[R0,C1]+[C0,R1]|| =  8.000000
+    alpha=0.7854: <B_BR>^2+<B_BC>^2 = 10.000000 <= 8+2||[R0,C1]+[C0,R1]|| = 12.898979
+    alpha=1.5708: <B_BR>^2+<B_BC>^2 = 16.000000 <= 8+2||[R0,C1]+[C0,R1]|| = 16.000000
+  [PASS] Adversarial BFGS search (d=3, 5 starts): min(RHS - LHS) = 0.027329 (>=0).
+  [PASS] Thm 2B (300 trials) max_viol=-2.4020; AM-GM Cor. (200 trials) max_viol=-1.8315.
+  Near-horizon (G=1) Bosonic (N=40) & Fermionic Hawking-Unruh modes:
+    beta*w= 0.2 (x=0.9048): CHSH=2.821394 (Raju=0.9302), 2*sech^2=1.980133, 2*sech=1.990041
+    beta*w= 0.5 (x=0.7788): CHSH=2.785688 (Raju=1.7607), 2*sech^2=1.880030, 2*sech=1.939087
+    beta*w= 1.0 (x=0.6065): CHSH=2.673161 (Raju=2.3072), 2*sech^2=1.572895, 2*sech=1.773638
+    beta*w= 2.0 (x=0.3679): CHSH=2.383254 (Raju=2.2880), 2*sech^2=0.839949, 2*sech=1.296109
+    beta*w= 4.0 (x=0.1353): CHSH=2.069445 (Raju=1.7895), 2*sech^2=0.141302, 2*sech=0.531604
+  Greybody transmission at beta*w = 1.0 (Bosonic N=60 & Fermionic exact):
+    G=1.00 | Fermion: cZ=1.0000, cX=0.8868, comm_lb=1.7736 | Boson: cZ=1.0000, cX=0.8868, comm_lb=1.7736
+    G=0.90 | Fermion: cZ=0.9462, cX=0.8413, comm_lb=1.2423 | Boson: cZ=0.8957, cX=0.8198, comm_lb=0.9595
+    G=0.80 | Fermion: cZ=0.8924, cX=0.7932, comm_lb=0.8662 | Boson: cZ=0.8112, cX=0.7605, comm_lb=0.4743
+    G=0.70 | Fermion: cZ=0.8386, cX=0.7420, comm_lb=0.5141 | Boson: cZ=0.7412, cX=0.7058, comm_lb=0.0951
+    G=0.60 | Fermion: cZ=0.7848, cX=0.6869, comm_lb=0.1776 | Boson: cZ=0.6823, cX=0.6531, comm_lb=0.0000
+    G=0.55 | Fermion: cZ=0.7580, cX=0.6577, comm_lb=0.0142 | Boson: cZ=0.6563, cX=0.6269, comm_lb=0.0000
+
+==============================================================================
+SUITE 3: Theorem 3 — Strengthened Non-Isometric Code & State-Dependence Bounds
+==============================================================================
+  Thm 3A (depth-1 Pauli strings on H_a, arbitrary joint unitaries on H_B x H_A):
+    |a|=4, |B|=2, |A|=2: eps_rms=0.9017, Delta/r=0.8731 >= quad_LB=0.5176 (rank_LB=0.5176); |B|=2 >= 0.858 (AEHPV: -39.28)
+    |a|=4, |B|=3, |A|=2: eps_rms=0.8471, Delta/r=0.8202 >= quad_LB=0.5022 (rank_LB=0.2520); |B|=3 >= 1.008 (AEHPV: -36.66)
+    |a|=8, |B|=2, |A|=2: eps_rms=1.0754, Delta/r=1.0670 >= quad_LB=0.8229 (rank_LB=0.8229); |B|=2 >= 0.780 (AEHPV: -129.66)
+    |a|=8, |B|=4, |A|=2: eps_rms=0.9617, Delta/r=0.9541 >= quad_LB=0.6122 (rank_LB=0.5176); |B|=4 >= 1.291 (AEHPV: -115.10)
+  [PASS] Exact equal-norm rank-2 trace-norm identity: max_err=4.44e-15.
+  [PASS] Thm 3B single-site (strong  , n_a=2, |B|=2, |A|=4): eps_1site=1.6473, |B|=2 >= -7.413 (AEHPV: -101.43).
+  [PASS] Thm 3B single-site (strong  , n_a=3, |B|=4, |A|=8): eps_1site=1.6453, |B|=4 >= -26.197 (AEHPV: -307.90).
+  [PASS] Thm 3B single-site (near-iso, n_a=3, |B|=7, |A|=16): eps_1site=0.9869, |B|=7 >= -12.512 (AEHPV: -213.06).
+  [PASS] Thm 3B vs AEHPV regime (n_a=10, log2|A|=40, eps=0.02): |B|/|a| >= 0.8268 (Thm 3B) vs -3.0000 (AEHPV, vacuous).
+  Thm 3C (universal master sandwich unifying 2411.07296 & Wang-Xu-Liu 2606.13559):
+    co-iso 4->3   : F_Choi=0.8660 | LB=0.2679 <= d_nu=0.3672+/-0.0061 <= d1=0.5000 | D(V)=0.0833 in [0.0612, 0.4568]
+    co-iso 8->2   : F_Choi=0.5000 | LB=1.0000 <= d_nu=1.1162+/-0.0090 <= d1=1.5000 | D(V)=0.3750 in [0.2790, 1.6742]
+    weak 4->4     : F_Choi=0.9129 | LB=0.1743 <= d_nu=0.3149+/-0.0039 <= d1=0.3333 | D(V)=0.1433 in [0.0052, 0.6426]
+    mixed 6->3    : F_Choi=0.5411 | LB=0.9177 <= d_nu=1.1047+/-0.0114 <= d1=1.4143 | D(V)=0.6468 in [0.0022, 3.0523]
+    isometry 4->4 : F_Choi=1.0000 | LB=0.0000 <= d_nu=0.0000+/-0.0000 <= d1=0.0000 | D(V)=0.0000 in [0.0000, 0.0000]
+    Wishart 16->4 : F_Choi=0.4852 | LB=1.0296 <= d_nu=1.1680 <= d1=1.5292
+
+==============================================================================
+SUITE 4: Theorem 4 — Forced Remote Horizon Excitation & AEHPV Code Check
+==============================================================================
+  [PASS] Thm 4 zero-commutation trials (300 trials): kick_viol=-0.3725, meas_viol=-0.2422 (both <=0).
+  Thm 4 exact Hawking-mode saturation (C = R, smooth undisturbed horizon eps_H = 0):
+    beta*w=0.5: p_exc(|Psi>)=0.0e+00, p_exc(R1|Psi>)=1.0000 >= sech^2=0.9400, p_exc(rho_meas)=0.5000 >= 0.5*sech^2=0.4700
+    beta*w=1.0: p_exc(|Psi>)=0.0e+00, p_exc(R1|Psi>)=1.0000 >= sech^2=0.7864, p_exc(rho_meas)=0.5000 >= 0.5*sech^2=0.3932
+    beta*w=2.0: p_exc(|Psi>)=0.0e+00, p_exc(R1|Psi>)=1.0000 >= sech^2=0.4200, p_exc(rho_meas)=0.5000 >= 0.5*sech^2=0.2100
+  [PASS] AEHPV non-isometric code (|a|=64 -> |B|=2, |R_early|=32):
+         state-specific R-reconstruction fidelities: F(Z)=0.9662, F(X)=0.9652
+         <B1 R1>=0.9652, eps_H=0.2598, ||[C0, R1]|Psi>||=1.9998 (Thm 2B LB=1.4108), ||[C0, Z_simple]|Psi>||=1.2878
+         p_exc(undisturbed)=0.0169, p_exc(decoded R1, fixed C0)=0.9829 (Thm 4 LB=0.3312, |<V X_b~ psi_H | R1 Psi>|^2=0.9317)
+         p_exc(simple Z_R1, fixed C0)=0.4193 vs state-specific C0'=0.0169
+
+==============================================================================
+ALL VERIFICATION SUITES PASSED IN 5.20s (exit code 0).
+==============================================================================

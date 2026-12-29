@@ -1,0 +1,146 @@
+==============================================================================
+THEOREM 1: SPECTRAL-POSITIVITY WSR RESTORATION ON 2025-2026 Sp(4) LATTICE
+==============================================================================
+
+[TELOS_2019_1909.12662]
+  mV/fPS = 8.052(356) | g_KSRF = 5.693(252) | mAV/fPS = 13.169(1385) | fV/fPS = 2.172(113)
+  s0^(0) = 0.4562 +/- 0.1461 | s1 = -0.5522 +/- 0.2748 (2.01 sigma) | s2 = -2.5851 +/- 1.0105 (2.56 sigma)
+  P(s1<0 & s2<0) = 98.33% | 3-pole mV1/mV0 = 2.1636 (16-84% [1.8284, 2.6602])
+  fA^2 sensitivity suppression factor (1 - mA^2/mV1^2)^2 = 0.1837 (5.4x reduction)
+  s0^WSR (3-pole) = 0.5640 +/- 0.1312 | s0^WSR (4-pole 1.80,2.15) = 0.5634 +/- 0.0885
+
+[TELOS_2026_2606.14546_Tab5]
+  mV/fPS = 7.688(294) | g_KSRF = 5.436(208) | mAV/fPS = 11.925(588) | fV/fPS = 1.918(94)
+  s0^(0) = 0.1237 +/- 0.1489 | s1 = -1.2974 +/- 0.4214 (3.08 sigma) | s2 = -3.8741 +/- 1.0730 (3.61 sigma)
+  P(s1<0 & s2<0) = 99.95% | 3-pole mV1/mV0 = 1.7280 (16-84% [1.6319, 1.8570])
+  fA^2 sensitivity suppression factor (1 - mA^2/mV1^2)^2 = 0.0377 (26.5x reduction)
+  s0^WSR (3-pole) = 0.4635 +/- 0.0420 | s0^WSR (4-pole 1.80,2.15) = 0.4541 +/- 0.0572
+
+[TELOS_2026_2606.14546_Tab12]
+  mV/fPS = 7.553(307) | g_KSRF = 5.340(217) | mAV/fPS = 11.761(617) | fV/fPS = 1.879(96)
+  s0^(0) = 0.1606 +/- 0.1496 | s1 = -1.2076 +/- 0.4099 (2.95 sigma) | s2 = -3.6663 +/- 1.0773 (3.40 sigma)
+  P(s1<0 & s2<0) = 99.93% | 3-pole mV1/mV0 = 1.7424 (16-84% [1.6253, 1.8988])
+  fA^2 sensitivity suppression factor (1 - mA^2/mV1^2)^2 = 0.0405 (24.7x reduction)
+  s0^WSR (3-pole) = 0.4698 +/- 0.0525 | s0^WSR (4-pole 1.80,2.15) = 0.4631 +/- 0.0682
+
+[Stieltjes-Markov Convex-Duality LP vs Exact Analytic Formulas (rV1=1.69, rA1=2.15, rMax=3.50, eta_crit=1.2464)]
+  eta=0.0: LP=[0.46350, 0.47518] | Analytic=[0.46350, 0.47518] | max_diff=5.73e-07
+  eta=0.5: LP=[0.34448, 0.51179] | Analytic=[0.34448, 0.51179] | max_diff=1.25e-07
+  eta=1.0: LP=[0.31588, 0.54840] | Analytic=[0.31588, 0.54840] | max_diff=5.83e-08
+  eta=2.0: LP=[0.28955, 0.62161] | Analytic=[0.28955, 0.62161] | max_diff=9.23e-09
+
+[2506.19804v2 Dynamical Sp(4) 2F+3AS Ensembles M1-M5: Exact 4-Pole WSR Restoration]
+  M1: mPS/mV=0.886 | already WSR-saturated (s1=-0.008, s2=+0.005) | s0^(0)=0.298
+  M2: mPS/mV=0.894 | sqrt(s2/s1)=1.442 < rV1=1.663 < rA1=1.981 | fV1^2/fV0^2=+0.237, fA1^2/fV0^2=+0.088 | s0^(0)=0.253 -> s0_3p=0.283, s0_4p=0.280
+  M3: mPS/mV=0.900 | sqrt(s2/s1)=1.316 < rV1=1.702 < rA1=1.913 | fV1^2/fV0^2=+0.394, fA1^2/fV0^2=+0.238 | s0^(0)=0.257 -> s0_3p=0.293, s0_4p=0.286
+  M4: mPS/mV=0.926 | sqrt(s2/s1)=1.252 < rV1=1.566 < rA1=1.779 | fV1^2/fV0^2=+0.550, fA1^2/fV0^2=+0.305 | s0^(0)=0.220 -> s0_3p=0.276, s0_4p=0.266
+  M5: mPS/mV=0.822 | sqrt(s2/s1)=1.575 < rV1=1.800 < rA1=2.150 | fV1^2/fV0^2=+0.975, fA1^2/fV0^2=+0.346 | s0^(0)=0.192 -> s0_3p=0.294, s0_4p=0.283
+  M1-M5 relative spread: raw s0^(0) = 35.6% -> 4-pole WSR-restored = 10.9% (mean=0.282, std=0.010)
+
+==============================================================================
+THEOREM 2: CANONICAL f_EW DICTIONARY & 2026 LATTICE UV SPECTRUM FLOORS
+==============================================================================
+Matrix algebra verified to <1e-14: SU(4)/Sp(4) (4x4) and SU(5)/SO(5) (5x5) canonical f_EW = f_PS^(92.4) = F_PS^(130.7)/sqrt(2).
+SU(2)_2F KSRF slip resolution: raw 13.1(2.2) vs Luscher 7.8(5) = 2.35 sigma -> exact 13.1/sqrt(2) = 9.26(1.56) = 0.89 sigma (Gamma_V/M_V = 0.403).
+
+Universal pNGB Higgs-only (ATLAS kV + HH k2V + CMS VBS VVH): xi < 0.0618 => f_EW > 0.990 TeV
+
+[SU(2)_2F (1602.06559+2012.09761)] (g_rhoL = 11.03)
+  EWPO-only: xi < 0.0220 (dT=0) | 0.4263 (prof dT>=0)
+  Joint dT_UV=0:    xi < 0.0197 => f_EW > 1.755 TeV => M_V > 22.99 TeV, M_AV > 25.45 TeV
+  Joint prof dT>=0: xi < 0.0615 => f_EW > 0.993 TeV => M_V > 13.00 TeV (-1sig lat: 10.82 TeV)
+  CMS EXO-25-001 W: f_EW > 0.029 TeV (1D) / 0.051 TeV (comb)
+
+[Sp(4)_2F (2606.14546 Tab5 WSR)] (g_rhoL = 5.67)
+  EWPO-only: xi < 0.0189 (dT=0) | 0.1916 (prof dT>=0)
+  Joint dT_UV=0:    xi < 0.0173 => f_EW > 1.871 TeV => M_V > 14.39 TeV, M_AV > 22.31 TeV
+  Joint prof dT>=0: xi < 0.0593 => f_EW > 1.011 TeV => M_V > 7.77 TeV (-1sig lat: 7.47 TeV)
+  CMS EXO-25-001 W: f_EW > 0.095 TeV (1D) / 0.171 TeV (comb)
+
+[Sp(4)_2F+3AS (chiral 2606+2311)] (g_rhoL = 5.67)
+  EWPO-only: xi < 0.0189 (dT=0) | 0.1916 (prof dT>=0)
+  Joint dT_UV=0:    xi < 0.0173 => f_EW > 1.871 TeV => M_V > 14.39 TeV, M_AV > 22.31 TeV, M_CB > 21.54 TeV
+  Joint prof dT>=0: xi < 0.0593 => f_EW > 1.011 TeV => M_V > 7.77 TeV (-1sig lat: 7.47 TeV), M_CB > 11.63 TeV (-1sig: 11.16 TeV)
+  CMS EXO-25-001 W: f_EW > 0.095 TeV (1D) / 0.171 TeV (comb) | ATLAS VLQ T->Ht (1.56 TeV): f_EW > 0.136 TeV
+
+[Sp(4)_2F+3AS (dyn M5 2506.19804)] (g_rhoL = 7.92)
+  EWPO-only: xi < 0.0211 (dT=0) | 0.2688 (prof dT>=0)
+  Joint dT_UV=0:    xi < 0.0191 => f_EW > 1.784 TeV => M_V > 14.34 TeV, M_AV > 20.53 TeV, M_CB > 27.11 TeV
+  Joint prof dT>=0: xi < 0.0607 => f_EW > 0.999 TeV => M_V > 8.03 TeV (-1sig lat: 7.93 TeV), M_CB > 15.19 TeV (-1sig: 14.98 TeV)
+  CMS EXO-25-001 W: f_EW > 0.065 TeV (1D) / 0.117 TeV (comb) | ATLAS VLQ T->Ht (1.56 TeV): f_EW > 0.103 TeV
+
+[SU(4)_2AS+4F (1801+2010 Eq.26)] (g_rhoL = 6.50)
+  EWPO-only: xi < 0.0172 (dT=0) | 0.1556 (prof dT>=0)
+  Joint dT_UV=0:    xi < 0.0160 => f_EW > 1.949 TeV => M_V > 12.68 TeV, M_CB > 17.09 TeV
+  Joint prof dT>=0: xi < 0.0578 => f_EW > 1.024 TeV => M_V > 6.66 TeV (-1sig lat: 6.23 TeV), M_CB > 8.98 TeV (-1sig: 8.40 TeV)
+  CMS EXO-25-001 W: f_EW > 0.098 TeV (1D) / 0.176 TeV (comb) | ATLAS VLQ T->Ht (1.56 TeV): f_EW > 0.178 TeV
+
+==============================================================================
+THEOREM 3: 1-LOOP COLEMAN-WEINBERG HIGGS MASS & DOUBLE-TUNING OBSTRUCTION
+==============================================================================
+CW 4-state WSR integral verified vs quad: rel_err = 1.05e-15 (distinct), 3.81e-15 (degenerate).
+Lattice M5 2nd-layer Chimera ratios (2506.19804v2 Tables 32-33): k_Sigma = 1.3413, k_Lambda = 1.3730 (f_2lvl = 0.6633).
+  Zero-double-tuning ceiling [pole (172.57 GeV) , m_t=172.57 GeV]: M_CB/f_EW <= 1.316 (1-lvl) / 1.984 (2-lvl k=1.357)
+  Zero-double-tuning ceiling [MSbar at 2 TeV    , m_t=140.26 GeV]: M_CB/f_EW <= 1.619 (1-lvl) / 2.441 (2-lvl k=1.357)
+  Zero-double-tuning ceiling [MSbar at 10 TeV   , m_t=129.55 GeV]: M_CB/f_EW <= 1.753 (1-lvl) / 2.643 (2-lvl k=1.357)
+
+[Sp(4)_2F+3AS chiral (2311.14663+2606.14546)] (mu_CB=12.8 TeV, m_t(mu)=128.1 GeV)
+  1-lvl WSR: m_h^nat = 1193.4 GeV (pole) / 886.0 GeV (MSbar) | Delta_beta = 50.1 | (1/xi)*Delta_beta = 844 (prof) / 2892 (dT=0)
+  2-lvl WSR: m_h^nat = 586.1 GeV (MSbar) | Delta_beta = 21.9 | (1/xi)*Delta_beta = 369 (prof) / 1266 (dT=0)
+  Cubic alpha-tuning Delta_alpha (y_L=y_R): 5227 (prof, 310x naive 1/xi) | 18716 (dT=0)
+
+[Sp(4)_2F+3AS dyn M5 (2506.19804)] (mu_CB=15.3 TeV, m_t(mu)=127.1 GeV)
+  1-lvl WSR: m_h^nat = 1456.6 GeV (pole) / 1072.6 GeV (MSbar) | Delta_beta = 73.4 | (1/xi)*Delta_beta = 1209 (prof) / 3851 (dT=0)
+  2-lvl WSR: m_h^nat = 711.3 GeV (MSbar) | Delta_beta = 32.3 | (1/xi)*Delta_beta = 532 (prof) / 1694 (dT=0)
+  Cubic alpha-tuning Delta_alpha (y_L=y_R): 11655 (prof, 708x naive 1/xi) | 38778 (dT=0)
+
+[SU(4)_2AS+4F chiral (1801.05809)] (mu_CB=9.1 TeV, m_t(mu)=130.1 GeV)
+  1-lvl WSR: m_h^nat = 847.5 GeV (pole) / 639.0 GeV (MSbar) | Delta_beta = 26.0 | (1/xi)*Delta_beta = 451 (prof) / 1631 (dT=0)
+  2-lvl WSR: m_h^nat = 423.8 GeV (MSbar) | Delta_beta = 11.5 | (1/xi)*Delta_beta = 198 (prof) / 718 (dT=0)
+  Cubic alpha-tuning Delta_alpha (y_L=y_R): 2417 (prof, 140x naive 1/xi) | 9131 (dT=0)
+
+==============================================================================
+THEOREM 4: CMS 2607.23352 OFF-SHELL AUDIT + 2026 CURVATURE & 2->n UNITARITY
+==============================================================================
+Exact LQT check: |a0(Higgsless, 1234.3623 GeV)| = 0.500000000000 | SM a0(2 TeV) = -0.012778
+
+[CMS 2607.23352v3 Eq. (4) Perturbative Unitarity Breakdown inside Fit Window (<= 3 TeV)]
+  Lambda_H =  310.0 GeV: |Re a0|=1/2 at sqrt(s_U) =  1233.3 GeV | a0(3 TeV) = 2.954 (5.9x ceiling)
+  Lambda_H =  870.0 GeV: |Re a0|=1/2 at sqrt(s_U) =  1270.3 GeV | a0(3 TeV) = 2.960 (5.9x ceiling)
+  Lambda_H = 1500.0 GeV: |Re a0|=1/2 at sqrt(s_U) =  1400.8 GeV | a0(3 TeV) = 2.924 (5.8x ceiling)
+  Lambda_H = 1720.0 GeV: |Re a0|=1/2 at sqrt(s_U) =  1453.4 GeV | a0(3 TeV) = 2.886 (5.8x ceiling)
+  Lambda_H = 3000.0 GeV: |Re a0|=1/2 at sqrt(s_U) =  1754.1 GeV | a0(3 TeV) = 2.412 (4.8x ceiling)
+
+[Unitary pNGB + Radial-Mode UV Matching Lambda_{H,eff} = sqrt(2/xi) * m_sigma]
+  Minimal pNGB Run-2 edge (xi=0.0618, m_sigma=0.93 TeV): Lambda_H,eff = 5.29 TeV (6.08x CMS 870 GeV limit)
+  Minimal pNGB HL-LHC edge (xi=0.0618, m_sigma=1.80 TeV): Lambda_H,eff = 10.24 TeV (11.77x CMS 870 GeV limit)
+  SU(2)_2F lattice (xi=0.0615, m_sigma~0.8 M_V=10.4 TeV): Lambda_H,eff = 59.31 TeV (68.17x CMS 870 GeV limit)
+  Sp(4)_2F lattice (xi=0.0173, m_sigma~M_V=14.4 TeV): Lambda_H,eff = 154.72 TeV (177.84x CMS 870 GeV limit)
+
+[High-Energy Longitudinal gg -> Z_L Z_L Uncancelled-Box Ratio (m_4l > 2 m_t = 345 GeV)]
+  m_4l=   500 GeV: |F_CMS(870)|=0.565, |F_pole(870)|=2.123, |F_h+sig|=0.944 | uncancelled CMS/SM=   35.2 vs (h+sig)/SM=   0.0
+  m_4l=   750 GeV: |F_CMS(870)|=0.329, |F_pole(870)|=11.304, |F_h+sig|=0.934 | uncancelled CMS/SM=  532.5 vs (h+sig)/SM=   1.9
+  m_4l=  1000 GeV: |F_CMS(870)|=0.186, |F_pole(870)|=7.958, |F_h+sig|=0.913 | uncancelled CMS/SM= 2596.4 vs (h+sig)/SM=  21.2
+  m_4l=  1500 GeV: |F_CMS(870)|=0.063, |F_pole(870)|=0.256, |F_h+sig|=1.020 | uncancelled CMS/SM=17807.6 vs (h+sig)/SM=2895.3
+  m_4l=  2000 GeV: |F_CMS(870)|=0.025, |F_pole(870)|=0.054, |F_h+sig|=1.061 | uncancelled CMS/SM=61366.2 vs (h+sig)/SM= 294.4
+
+[2026 2D Scalar-Manifold Curvature Plane (ATLAS 2608.07332 + HH 2602.23991 + CMS VBS 2604.24531)]
+  Combined HH + VBS VVH kappa_2V = 1.0161 (+0.1277/-0.1347), 95% CL = [0.7521, 1.2661]
+  K_pi * v^2 = -0.0040, 68%=[-0.0587, +0.0470], 95%=[-0.1134, +0.0954]
+  K_H  * v^2 = -0.0100, 68%=[-0.1475, +0.1332], 95%=[-0.2798, +0.2735]
+  Corr(K_pi, K_H) = -0.3756 | (K_pi - K_H)*v^2 95% = [-0.3337, +0.3271]
+  Custodial curvature splitting (K_HW - K_HZ)*v^2 = 0.00 +/- 0.821 (95% CL: +/- 1.609)
+  Constant-curvature K_pi=K_H=K: K*v^2 = -0.0056, 95% CL = [-0.0876, +0.0743] => f_+ > 0.903 TeV, f_- > 0.832 TeV
+  Coupled 2->2 Curvature Ceiling [Constant curvature +95% edge (S^4/S^5)]: E_U = 3.698 TeV
+  Coupled 2->2 Curvature Ceiling [Constant curvature -95% edge (SO(4,1)/SO(4))]: E_U = 3.406 TeV
+  Coupled 2->2 Curvature Ceiling [Max |K_H| edge (K_pi=0, K_H=-0.281)]: E_U = 2.508 TeV
+  Coupled 2->2 Curvature Ceiling [Max |K_H| edge (K_pi=0, K_H=+0.273)]: E_U = 2.536 TeV
+
+[2512.13612v2 Multi-Higgs 2->n Unitarity Ceiling at 2026 ATLAS+CMS kappa_lambda Edges]
+  kappa_lambda=+6.10 (dk=+5.10) : SMEFT O_6 E_* =  5.068 TeV (2, 0) | HEFT h^3 E_* = 2.259 TeV (2, 2) (ratio = 2.24x)
+  kappa_lambda=-0.71 (dk=-1.71) : SMEFT O_6 E_* = 11.964 TeV (2, 0) | HEFT h^3 E_* = 2.736 TeV (2, 2) (ratio = 4.37x)
+  HL-LHC benchmark (dk=+1.00)   : SMEFT O_6 E_* = 16.906 TeV (2, 0) | HEFT h^3 E_* = 2.977 TeV (2, 2) (ratio = 5.68x)
+
+==============================================================================
+ALL CHECKS PASSED DETERMINISTICALLY IN 0.36 s (exit code 0).
+==============================================================================

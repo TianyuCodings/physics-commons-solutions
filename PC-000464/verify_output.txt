@@ -1,0 +1,125 @@
+
+==============================================================================
+TEST 1: REPLICA CUMULANTS, DOMAIN VARIANCE CANCELLATION & EQ. (43) AUDIT
+==============================================================================
+  [PASS] Exact tau->sigma covariance & S2 identity verified to < 1e-13 (n=2..5).
+  [PASS] Domain 'single_site' (|Omega|=1, |dOmega|=6): Var(sum dh)=0.220000 == 0.220000, Var(dE)=0.460000 == 0.460000
+  [PASS] Domain '2x2x2_cube' (|Omega|=8, |dOmega|=24): Var(sum dh)=2.180000 == 2.180000, Var(dE)=7.040000 == 7.040000
+  [PASS] Domain 'irregular_5' (|Omega|=5, |dOmega|=20): Var(sum dh)=1.275000 == 1.275000, Var(dE)=3.700000 == 3.700000
+  [PASS] Eq. (43) exact algebra verified (diff < 1e-13); printed Eq. (43) deviates (156.487 vs 150.602).
+  [PASS] Fig. 3 OTP check (u=0.385, c=0.081, a=4): s_c,crit=-0.00179, u/3-s_c-3c=-0.11288 < 0 (violates Eq. (33)).
+
+==============================================================================
+TEST 2: EXACT VARADHAN / LEGENDRE DUALITY FOR 4-BODY TERM (EQS. (38)-(39))
+==============================================================================
+  1D benchmark (J2=0.6, J4=0.45, h=0; N=12 brute-force diff=0.00e+00):
+    Exact Varadhan (N->inf): z_* = 2*J4*(1-psi_*) = 0.269152, psi_* = 0.700943, beta*f = -0.802210
+    Paper Eq. (39) (wrong +): z_p = 2*J4*(1+psi_p) = 1.784859, psi_p = 0.983177 (boost error: 6.63x too large!)
+    N= 16: exact beta*f_N=-0.790413 >= LB_N=-0.802421, |f_N - f_inf|=0.011797, psi_N=0.709938
+    N= 64: exact beta*f_N=-0.799265 >= LB_N=-0.802211, |f_N - f_inf|=0.002945, psi_N=0.703318
+    N=256: exact beta*f_N=-0.801474 >= LB_N=-0.802211, |f_N - f_inf|=0.000736, psi_N=0.701534
+  [PASS] Exact Varadhan lower bound & O(1/N) convergence verified; paper Eq. (39) sign error proved.
+
+==============================================================================
+TEST 3: 3D CUBIC 1/r^6 LATTICE SUMS, LIFSHITZ CEILING & UNIVERSAL u_min
+==============================================================================
+  a=2: S_unif=0.08531 (cont 0.08727), S_DW=0.38023 (cont 0.39270, 4.36x paper), S_SW=1.04474 (cont 1.04720, 11.97x paper)
+  a=3: S_unif=0.02403 (cont 0.02586), S_DW=0.16298 (cont 0.17453, 6.30x paper), S_SW=0.68065 (cont 0.69813, 26.32x paper)
+  a=4: S_unif=0.01127 (cont 0.01091), S_DW=0.09975 (cont 0.09817, 9.14x paper), S_SW=0.52994 (cont 0.52360, 48.58x paper)
+
+  Corrected d=3 existence thresholds u_min (hc_iid=2.27205, hc_corr=2.75, Kc_Ising=0.22165):
+    a=2: x_tau=0.1148, x(Delta_h=0)=0.2583, Lifshitz x_L(psi=1)=0.3370, x_L(psi=0)=0.6330
+      DW psi=1.00 | tau-bnd: u_min(2.272)= 52.80, u_min(2.75)= 36.04, u_th= 8.82 | Lifshitz(x*=0.337): u_min(2.272)= 11.09, u_th= 3.65
+      DW psi=0.00 | tau-bnd: u_min(2.272)= 40.10, u_min(2.75)= 27.37, u_th= 7.69 | Lifshitz(x*=0.633): u_min(2.272)=  1.29, u_th= 1.03
+      SW psi=1.00 | tau-bnd: u_min(2.272)=102.03, u_min(2.75)= 69.65, u_th=12.26 | Lifshitz(x*=0.158): u_min(2.272)= 88.23, u_th=11.23
+      SW psi=0.00 | tau-bnd: u_min(2.272)= 70.27, u_min(2.75)= 47.97, u_th=10.17 | Lifshitz(x*=0.262): u_min(2.272)= 35.69, u_th= 6.78
+    a=3: x_tau=0.1122, x(Delta_h=0)=0.2310, Lifshitz x_L(psi=1)=0.4962, x_L(psi=0)=1.5972
+      DW psi=1.00 | tau-bnd: u_min(2.272)= 46.34, u_min(2.75)= 31.63, u_th= 8.36 | Lifshitz(x*=0.496): u_min(2.272)=  3.60, u_th= 2.16
+      DW psi=0.00 | tau-bnd: u_min(2.272)= 36.07, u_min(2.75)= 24.62, u_th= 7.37 | Lifshitz(x*=1.597): u_min(2.272)=  0.07, u_th= 0.21
+      SW psi=1.00 | tau-bnd: u_min(2.272)= 72.02, u_min(2.75)= 49.16, u_th=10.42 | Lifshitz(x*=0.238): u_min(2.272)= 38.17, u_th= 7.46
+      SW psi=0.00 | tau-bnd: u_min(2.272)= 52.94, u_min(2.75)= 36.14, u_th= 8.93 | Lifshitz(x*=0.592): u_min(2.272)=  7.62, u_th= 3.01
+    a=4: x_tau=0.1115, x(Delta_h=0)=0.2258, Lifshitz x_L(psi=1)=0.6201, x_L(psi=0)=6.5368
+      DW psi=1.00 | tau-bnd: u_min(2.272)= 44.65, u_min(2.75)= 30.48, u_th= 8.23 | Lifshitz(x*=0.620): u_min(2.272)=  2.03, u_th= 1.66
+      DW psi=0.96 | tau-bnd: u_min(2.272)= 44.19, u_min(2.75)= 30.17, u_th= 8.18 | Lifshitz(x*=0.620): u_min(2.272)=  1.91, u_th= 1.61
+      DW psi=0.00 | tau-bnd: u_min(2.272)= 34.98, u_min(2.75)= 23.88, u_th= 7.28 | Lifshitz(x*=6.537): u_min(2.272)=  0.00, u_th= 0.01
+      SW psi=1.00 | tau-bnd: u_min(2.272)= 63.30, u_min(2.75)= 43.21, u_th= 9.80 | Lifshitz(x*=0.301): u_min(2.272)= 23.44, u_th= 5.89
+      SW psi=0.96 | tau-bnd: u_min(2.272)= 62.52, u_min(2.75)= 42.68, u_th= 9.73 | Lifshitz(x*=0.310): u_min(2.272)= 22.19, u_th= 5.72
+      SW psi=0.00 | tau-bnd: u_min(2.272)= 47.48, u_min(2.75)= 32.41, u_th= 8.48 | Lifshitz(x*=1.344): u_min(2.272)=  1.95, u_th= 1.30
+  [PASS] All 3D lattice sums, Lifshitz ceilings, and u_min bounds verified to < 1e-10.
+
+==============================================================================
+TEST 4: EXACT T=0 3D MAX-FLOW/MIN-CUT ON CORRELATED & Z2-BROKEN 3D RFIM
+==============================================================================
+  [PASS] Exact brute-force benchmarks: periodic diff=7.34e-09, pinned diff=0.00e+00.
+  [PASS] Generator covariance (alpha=0.50): Var_site=0.4980 (0.5000), Cov_NN=0.0847 (0.0833), Delta_IR=0.9376 (1.0000).
+
+  4B. Middleton-Fisher DW Stiffness Crossings (L=6,8,12; theta=1.49):
+    alpha=0.00: crossing(6,12) sig_IR_c=2.283 (sig_onsite=2.283), crossing(8,12) sig_IR_c=2.342 (sig_onsite=2.342)
+      sig_IR=2.10 | L= 6: 2.591+-0.074 | L= 8: 2.624+-0.096 | L=12: 3.040+-0.124
+      sig_IR=2.27 | L= 6: 2.218+-0.075 | L= 8: 2.120+-0.094 | L=12: 2.250+-0.125
+      sig_IR=2.45 | L= 6: 1.822+-0.074 | L= 8: 1.616+-0.083 | L=12: 1.422+-0.119
+    alpha=0.25: crossing(6,12) sig_IR_c=2.474 (sig_onsite=2.142), crossing(8,12) sig_IR_c=2.539 (sig_onsite=2.199)
+      sig_IR=2.35 | L= 6: 2.526+-0.082 | L= 8: 2.519+-0.099 | L=12: 2.820+-0.114
+      sig_IR=2.55 | L= 6: 2.149+-0.082 | L= 8: 1.985+-0.097 | L=12: 1.968+-0.121
+      sig_IR=2.75 | L= 6: 1.768+-0.080 | L= 8: 1.474+-0.089 | L=12: 1.196+-0.110
+    alpha=0.50: crossing(6,12) sig_IR_c=2.712 (sig_onsite=1.917), crossing(8,12) sig_IR_c=2.752 (sig_onsite=1.946)
+      sig_IR=2.55 | L= 6: 2.583+-0.087 | L= 8: 2.685+-0.092 | L=12: 2.950+-0.111
+      sig_IR=2.75 | L= 6: 2.287+-0.089 | L= 8: 2.198+-0.093 | L=12: 2.199+-0.112
+      sig_IR=2.95 | L= 6: 1.969+-0.088 | L= 8: 1.687+-0.091 | L=12: 1.451+-0.104
+
+  4C. Exact T=0 NN Bond Overlap psi_* = <s_i s_j>_GS at Criticality (L=10, ns=30):
+    alpha=0.00 at sig_IR/J=2.27: psi_* = 0.9662 +- 0.0042 (1 - psi_* = 0.0338 -> 96.6% boost suppression)
+    alpha=0.50 at sig_IR/J=2.75: psi_* = 0.9827 +- 0.0042 (1 - psi_* = 0.0173 -> 98.3% boost suppression)
+
+  4D. Exact Z2-Breaking Coexistence Field Shift H_c (L=8, periodic, centered, ns=40):
+    Skewness gamma1= 0.00: H_c = -0.00005 +- 0.00015 (t = -0.33)
+    Skewness gamma1=-0.52: H_c = -0.00283 +- 0.00048 (t = -5.86)
+    Skewness gamma1=-1.16: H_c = -0.01408 +- 0.00172 (t = -8.17)
+    Field-bond cross-corr alpha=0.00 (sig_J=0.000): H_c(anti) = +0.00000 +- 0.00000 (t = +0.00)
+    Field-bond cross-corr alpha=0.30 (sig_J=0.402): H_c(anti) = -0.00275 +- 0.00033 (t = -8.45)
+    Field-bond cross-corr alpha=0.45 (sig_J=0.493): H_c(anti) = -0.00518 +- 0.00038 (t = -13.60)
+  [PASS] All exact 3D max-flow/min-cut checks passed (16.5s).
+
+==============================================================================
+TEST 5: CORRECTED d-DIMENSIONAL 2^M-KREM M_c(d) (1807.06301 APP. C)
+==============================================================================
+  Exact positivity limit (Delta_h > 0): M_pos = 2.0957 (matches paper App. C: M >= 2.1).
+  [PASS] Confirmed Table (C5) does not satisfy sqrt(Dh)/(d*J_eff)=0.4 (ranges from 0.2998 at d=3 to 0.6501 at d=20).
+
+  Corrected M_c(d) (exact Delta_IR, true RFIM h_c(d), exact Varadhan 1-psi, a=4):
+    d= 3 (hc= 2.27): pub= 47.257 | corr unif: psi=0->13.77, psi=1->18.02
+        d=3 (psi=1): DW(iid)=18.68, SW(iid)=22.37 | corr(sig_c=2.75): unif=11.59, DW=12.04, SW=14.58
+    d= 4 (hc= 4.18): pub= 35.235 | corr unif: psi=0-> 6.08, psi=1-> 8.38
+    d= 5 (hc= 6.02): pub= 28.021 | corr unif: psi=0-> 3.81, psi=1-> 5.67
+    d= 6 (hc= 9.57): pub= 23.212 | corr unif: psi=0-> 2.10, psi=1-> 2.10
+    d=10 (hc=15.96): pub= 13.594 | corr unif: psi=0-> 2.10, psi=1-> 2.10
+    d=20 (hc=31.92): pub=  6.389 | corr unif: psi=0-> 2.10, psi=1-> 2.10
+  [PASS] All corrected 2^M-KREM M_c(d) bounds verified.
+
+==============================================================================
+TEST 6: BETHE z=6 FINITE-T RFIM DOME, SPHERICAL p=3 & 3D SOFT-SPHERE BRIDGE
+==============================================================================
+  6A. Exact z=6 Bethe-Peierls RFIM critical dome (Kc(0)=0.202733, r_c(inf)=3.3140):
+      K_Bethe= 0.22 -> r_c=1.2382 ( 37.4% of T=0) | 3D-rescaled: K_3d=0.241, r_c_3d=0.849
+      K_Bethe= 0.25 -> r_c=1.9037 ( 57.4% of T=0) | 3D-rescaled: K_3d=0.273, r_c_3d=1.305
+      K_Bethe= 0.30 -> r_c=2.4431 ( 73.7% of T=0) | 3D-rescaled: K_3d=0.328, r_c_3d=1.675
+      K_Bethe= 0.40 -> r_c=2.8989 ( 87.5% of T=0) | 3D-rescaled: K_3d=0.437, r_c_3d=1.987
+      K_Bethe= 0.60 -> r_c=3.1781 ( 95.9% of T=0) | 3D-rescaled: K_3d=0.656, r_c_3d=2.179
+      K_Bethe= 1.00 -> r_c=3.2919 ( 99.3% of T=0) | 3D-rescaled: K_3d=1.093, r_c_3d=2.257
+      K_Bethe= 2.00 -> r_c=3.3151 (100.0% of T=0) | 3D-rescaled: K_3d=2.187, r_c_3d=2.273
+
+  6B. Spherical p=3 spin T0-scaling (2105.08946 App. A):
+      T=T0 (T_cvx): Tc=0.7724, Qc=0.2851, tau20=0.0805, T^2*tau20=0.0480
+      T0=T_K(0.586): Tc=1.1381, Qc=0.3440, tau20=0.0575 (ratio 0.714), sqrt(DE_ratio)=1.246
+
+  6C. 2-state FSS susceptibility identity check (dQ=0.74, T=0.15):
+      True Delta_eps = 0.009409, recovered (2/pi)*T*chi_dis/chi_con^2 = 0.009340 (rel err 0.739%)
+
+  6D. 3D polydisperse r^-12 soft-sphere RFIM parameter bridge (hyperscaling exp (d-theta)nu = 2.0687):
+      Tc=0.167: Upsilon_0=0.4629, J_eff=0.2315 | sig_h/J_eff=0.155 (raw 0.419) << 2.272 | K(T_K=0.04)=5.79 >> 0.222
+      Tc=0.170: Upsilon_0=0.3431, J_eff=0.1716 | sig_h/J_eff=0.209 (raw 0.565) << 2.272 | K(T_K=0.04)=4.29 >> 0.222
+  [PASS] Finite-T dome, spherical p=3 scaling, FSS identity, and 3D soft-sphere bridge verified.
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 25.44s
+==============================================================================

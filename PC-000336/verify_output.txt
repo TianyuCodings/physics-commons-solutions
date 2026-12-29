@@ -1,0 +1,113 @@
+PC-000336 Verification Suite (workers=24)
+
+==========================================================================================================
+PART 1: UNITARY HELMHOLTZ IDENTITY, CEMD OPTICAL THEOREM, AND VSWF (l_max=1,2,3) MULTIPOLE AUDIT
+==========================================================================================================
+  [1A] Unitary Helmholtz check: max|Im(G_full) - Im(G_T)| = 0.00e+00, min eig(Im G) = +2.913e-04
+  [1B] 4-sphere VSWF l_max=1: sigma_ext=45.5850614273, sigma_sca=45.5850614273, OT rel_err=4.68e-16
+       Exact match l_max=1 VSWF vs 6N x 6N CEMD: rel_err=1.56e-16
+  [1B] 4-sphere VSWF l_max=2: sigma_ext=46.9143873315, sigma_sca=46.9143873315, OT rel_err=4.54e-16
+  [1B] 4-sphere VSWF l_max=3: sigma_ext=47.2790413401, sigma_sca=47.2790413401, OT rel_err=9.02e-16
+
+  [1C] Exact 8-Sphere VSWF Quadrupole/Octupole Truncation Audit (l_max=1 vs 2 vs 3):
+            Material / Spacing      x |  |a1|  |b1|   |a2|   |b2| |   err12    f_L2   err23  W2/Wtot
+    TiO2 (2.6, d~2.1a, 1st MD)  1.135 | 0.690 0.971 0.0447 0.0126 |   2.19%  17.19%  0.513%   0.629%
+    TiO2 (2.6, d~2.1a, 1st ED)  1.500 | 1.000 0.645 0.2044 0.2190 |   0.00%  57.35%  2.044%  10.866%
+    Si   (3.5, d~2.1a, 1st MD)  0.861 | 0.445 1.000 0.0132 0.0039 |   3.93%  17.45%  0.421%   0.134%
+    Si   (3.5, d~2.1a, 1st ED)  1.148 | 1.000 0.372 0.0608 0.0881 |   5.56%  48.11%  2.943%   2.669%
+    Ge   (4.0, d~2.1a, 1st MD)  0.757 | 0.320 1.000 0.0072 0.0022 |   5.00%  20.50%  0.422%   0.064%
+    Cer  (6.0, d~2.1a, touch )  0.512 | 0.098 0.999 0.0011 0.0004 |   6.27%  28.93%  1.422%   0.014%
+    Cer  (6.0, d~3.0a, f~15% )  0.512 | 0.098 0.999 0.0011 0.0004 |   0.68%   4.30%  0.009%   0.002%
+    Cer (10.0, d~2.1a, touch )  0.311 | 0.021 0.946 0.0001 0.0000 |  44.81%  39.09% 10.338%   0.003%
+    Cer (10.0, d~5.0a, f~3%  )  0.311 | 0.021 0.946 0.0001 0.0000 |   0.10%   0.27%  0.002%   0.000%
+    HolSi(0.7, d~2.1a, 1st MD)  0.997 | 0.423 1.000 0.0245 0.0108 |   0.10%  15.78%  0.176%   0.343%
+
+==========================================================================================================
+PART 2: UNITARY HELMHOLTZ PHASE TRANSITION eta_L^c & SHORT-RANGE CORRELATION DILEMMA
+==========================================================================================================
+  [2A] 3D Stealthy Hyperuniform (SHU) Hard-Sphere Packing Bound (N=300 ground states, Phi < 1e-11):
+     chi |        Phi |  d_min/a0    f_max | (rho/k0^3)_max Si(x=0.861)  Ge(x=0.757)  n_min for rho=0.5
+    0.15 |   5.49e-14 |    0.1920    0.37% |                     0.0014       0.0020              25.97
+    0.25 |   4.10e-14 |    0.2731    1.07% |                     0.0040       0.0059              18.26
+    0.35 |   1.73e-13 |    0.4441    4.59% |                     0.0172       0.0252              11.23
+    0.42 |   6.22e-13 |    0.6868   16.97% |                     0.0635       0.0934               7.26
+    0.45 |   2.21e-10 |    0.6902   17.21% |                     0.0644       0.0947               7.23
+
+  [2B] Exact 3N x 3N Eigenmode Scaling (243 solves in 63.6s):
+            Config  Bin ReL | g(N_min) g(N_max) |  beta_t  beta_h | IPR(max)     D2 | <r_Re>  <r_C>
+        Pois_e0.00    -2.50 |    0.269    0.224 |  -0.605  -1.220 |   0.2409  -0.26 |  0.373  0.564
+        Pois_e0.03    -2.50 |    0.468    0.396 |  -0.554  +0.101 |   0.1908  -0.58 |  0.398  0.630
+        Pois_e0.06    -2.50 |    0.707    0.674 |  -0.150  +0.060 |   0.1410  -0.09 |  0.413  0.642
+        Pois_e0.12    -2.50 |    1.203    1.506 |  +0.753  +1.293 |   0.0689   0.97 |  0.428  0.685
+        Pois_e0.25    -2.50 |    2.517    3.461 |  +0.962  +1.741 |   0.0246   1.95 |  0.391  0.689
+        Pois_e0.50    -2.50 |    4.281    7.389 |  +1.691  +1.922 |   0.0110   2.60 |  0.402  0.710
+        Pois_e1.00    -2.50 |    7.104   13.683 |  +2.002  +2.059 |   0.0080   2.76 |  0.391  0.685
+        Hard_e0.00    -1.50 |    0.612    0.658 |  +0.288  +0.068 |   0.0062   2.93 |  0.485  0.602
+        Hard_e1.00    -2.50 |    3.150    9.121 |  +3.215  +2.290 |   0.0045   3.02 |  0.421  0.706
+
+  [2C] 3D Stealthy Hyperuniform (chi=0.42) Finite-Size Scaling (N = 140 -> 220 -> 320):
+   SHU42_r050_e1.0: min g(320)=0.760 at ReL=-6.38 (g140=1.212, b_h=+0.89, IPR=0.0076, D2=2.71, <r_Re>=0.446) | global min D2=2.42
+   SHU42_r050_e0.0: min g(320)=0.737 at ReL=-1.50 (g140=0.430, b_h=+1.89, IPR=0.0074, D2=2.94, <r_Re>=0.495) | global min D2=2.94
+   SHU42_r015_e1.0: min g(320)=2.447 at ReL=-2.50 (g140=0.920, b_h=+2.75, IPR=0.0075, D2=2.96, <r_Re>=0.469) | global min D2=2.35
+
+==========================================================================================================
+PART 3: REALIZABLE DIELECTRIC SPHERES — 6N x 6N CEMD EIGENMODE ABLATION & WIDE-SLAB CONDUCTANCE
+==========================================================================================================
+  [3A] Exact Mie Dipole Resonances & Kerker Asymmetry <cos theta> = Re(a1 b1*)/(|a1|^2+|b1|^2):
+   TiO2 (n=2.6): x_MD=1.1597, x_ED=1.5068 | 1st Kerker g=+0.500 (x=1.055) | 2nd Kerker g=+0.184 (x=1.310)
+     Si (n=3.5): x_MD=0.8612, x_ED=1.1452 | 1st Kerker g=+0.500 (x=0.784) | 2nd Kerker g=-0.162 (x=0.952)
+     Ge (n=4.0): x_MD=0.7571, x_ED=1.0232 | 1st Kerker g=+0.500 (x=0.686) | 2nd Kerker g=-0.304 (x=0.835)
+    Cer (n=6.0): x_MD=0.5121, x_ED=0.7196 | 1st Kerker g=+0.500 (x=0.457) | 2nd Kerker g=-0.489 (x=0.780)
+   Cer (n=10.0): x_MD=0.3115, x_ED=0.4441 | 1st Kerker g=+0.500 (x=0.275) | 2nd Kerker g=-0.499 (x=0.457)
+   HolSi (0.70): x_MD=0.9972, x_ED=2.2000 | 1st Kerker g=+0.500 (x=0.861) | 2nd Kerker g=-0.133 (x=1.201)
+
+  [3B] Exact 6N x 6N CEMD Spherical-Cluster Eigenmode Scaling (N=100->150->210, 274 solves in 48.1s):
+                Config      x    rho |  g(100)  g(150)  g(210) |  beta_t  beta_h | IPR(210)     D2 f_Mag
+     TiO2_2.6_f45_full  1.160  0.069 |  38.252  37.458  37.988 |  -0.032  +0.654 |   0.0064   2.95  0.55
+       Si_3.5_f40_pois  0.950  0.111 |  14.247  16.532  19.607 |  +1.285  +1.272 |   0.0111   2.59  0.49
+       Si_3.5_f40_full  0.950  0.111 |   8.551  13.284  15.020 |  +2.311  +1.834 |   0.0082   2.96  0.52
+     Si_3.5_f40_MDonly  0.950  0.111 |   6.052   6.595   6.404 |  +0.242  +1.296 |   0.0115   2.74  1.00
+    Si_3.5_f40_MDtrans  0.950  0.111 |   5.622   2.896   2.361 |  -3.555  -0.982 |   0.0140   1.96  1.00
+       Ge_4.0_f35_full  0.790  0.169 |   7.395   4.940  10.102 |  +1.118  +1.313 |   0.0087   2.86  0.80
+    HolSi_0.7_f40_full  1.050  0.082 |  16.542  21.269  23.100 |  +1.367  +1.403 |   0.0083   2.86  0.73
+      Cer_6.0_f15_full  0.525  0.247 |   4.509   5.412   6.211 |  +1.297  +1.451 |   0.0109   2.83  0.96
+     Cer_6.0_f15_trans  0.525  0.247 |   0.326   0.312   0.223 |  -1.495  -1.175 |   0.0213   2.35  0.99
+       Cer_10_f03_full  0.314  0.231 |   4.633   7.522   8.239 |  +2.370  +2.200 |   0.0141   2.71  0.99
+      Cer_10_f03_trans  0.314  0.231 |   0.651   0.963   1.096 |  +2.130  -2.265 |   0.0540   1.63  0.98
+
+  [3C] Wide-Aspect-Ratio (R_cyl = 14, R/L >= 2.0, n_real = 10) Exact 6N x 6N CEMD Slab Conductance:
+              Config      x |  g(L=4.0) +- SE  g(L=5.5) +- SE  g(L=7.0) +- SE | beta(4->7)
+      Si3.5_f40_full  0.940 |  0.969 +- 0.061  1.682 +- 0.207  2.389 +- 0.173 |     +1.613
+      Si3.5_f40_full  1.020 |  0.966 +- 0.074  1.629 +- 0.156  2.311 +- 0.148 |     +1.559
+     Cer6.0_f10_full  0.525 |  0.920 +- 0.041  1.530 +- 0.105  2.469 +- 0.176 |     +1.763
+    Cer6.0_f10_trans  0.525 |  0.203 +- 0.017  0.225 +- 0.028  0.296 +- 0.047 |     +0.679
+
+==========================================================================================================
+PART 4: FOUR-WAY EXPERIMENTAL SLAB DISCRIMINANTS (FLUORESCENCE MIMICRY, SCT, FRESNEL TIR AUDIT)
+==========================================================================================================
+  [4A] Fluorescence-Mimicry Theorem (Sperling 2016 R700: L_a=104.63 um, L_eff=119.94 um):
+       Thin-slab quadratic check (Le=10 um, z1->0): <rho^2>=93.2778 vs (14/15)Le^2=93.3333
+                   Equal-wavelength at Le=3000 um: w_PR^2= 704382.9, d(w_PR^2)/(2dLe)=120.086 (exact limit=119.94, PR/r2=0.9804)
+        Stokes-shifted (Leff_f=180) at Le=3000 um: w_PR^2= 985924.3, d(w_PR^2)/(2dLe)=179.331 (exact limit=180.00, PR/r2=0.9710)
+
+  [4B] Time-Resolved Overshoot Decay Law (w_max^2/w_inf^2 - 1) * (Le/L_eff) & Absorption-Consistency R_fl:
+       Le= 400.0 um ( 3.3 Leff): w_max^2/w_inf^2=2.2986, (ov-1)*Le/Leff=4.33 | |w(60)-w_inf|/w_inf=2.0e-14 | G_late=0.2597 < ga=1.0870 | R_fl=1.0500
+       Le= 800.0 um ( 6.7 Leff): w_max^2/w_inf^2=1.6976, (ov-1)*Le/Leff=4.65 | |w(60)-w_inf|/w_inf=6.4e-13 | G_late=0.2597 < ga=1.0870 | R_fl=1.0178
+       Le=1200.0 um (10.0 Leff): w_max^2/w_inf^2=1.4778, (ov-1)*Le/Leff=4.78 | |w(60)-w_inf|/w_inf=2.3e-13 | G_late=0.2597 < ga=1.0870 | R_fl=1.0078
+       Le=2000.0 um (16.7 Leff): w_max^2/w_inf^2=1.2891, (ov-1)*Le/Leff=4.82 | |w(60)-w_inf|/w_inf=1.8e-15 | G_late=0.2597 < ga=1.0870 | R_fl=1.0028
+       Le=3000.0 um (25.0 Leff): w_max^2/w_inf^2=1.1870, (ov-1)*Le/Leff=4.68 | |w(60)-w_inf|/w_inf=2.0e-13 | G_late=0.2597 < ga=1.0870 | R_fl=1.0012
+
+  [4C] Exact 3D Slab SCT (Goicoechea 2606.04897 Eqs. S1-S10, kl=0.85, gamma_a=0.01):
+       L=20.0 (xi=9.0692): w_PR^2(4000)=  278.01 (Eq.S10=  303.50), mono=True, abs_inv=0.0e+00, G_late=0.011085 > ga=0.010000
+       L=40.0 (xi=9.0692): w_PR^2(4000)=  761.12 (Eq.S10=  666.27), mono=True, abs_inv=0.0e+00, G_late=0.011004 > ga=0.010000
+       L=60.0 (xi=9.0692): w_PR^2(4000)= 1180.74 (Eq.S10= 1029.04), mono=True, abs_inv=0.0e+00, G_late=0.010906 > ga=0.010000
+
+  [4D] Quantitative Fresnel TIR & Periodic-Box Channel Audit (Grynko & Forstner 2605.25098):
+             TiO2 powder (n_eff=1.50): theta_c=41.81 deg, TIR_solid=74.54%, R_int=0.5963, R_eff=0.5678, z0/l*=2.419
+       Grynko 2605.25098 (n_eff=1.87): theta_c=32.33 deg, TIR_solid=84.50%, R_int=0.7551, R_eff=0.7427, z0/l*=4.515
+          Dense Si f=40% (n_eff=2.34): theta_c=25.30 deg, TIR_solid=90.41%, R_int=0.8545, R_eff=0.8497, z0/l*=8.206
+       2605.25098 (kr=0.62): L_x/lam0=1.776, open vac modes=18, internal modes= 74 -> 75.7% TIR-trapped
+       2605.25098 (kr=0.70): L_x/lam0=2.005, open vac modes=26, internal modes= 90 -> 71.1% TIR-trapped
+       2605.25098 (kr=0.78): L_x/lam0=2.235, open vac modes=26, internal modes=114 -> 77.2% TIR-trapped
+
+ALL PC-000336 VERIFICATION CHECKS PASSED! Total runtime: 125.8s

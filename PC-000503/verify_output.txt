@@ -1,0 +1,78 @@
+==============================================================================
+PC-000503 VERIFICATION: COUPLED MULTI-MECHANISM HE FRAMEWORK FOR STEEL
+==============================================================================
+[0] Base transport & stoichiometry (298.15 K):
+    D_L(bcc Fe) = 8.972e-10 m^2/s | D_L(fcc SS) = 4.637e-16 m^2/s
+    Ratio D_L(bcc)/D_L(fcc) = 1.935e+06
+    1 wppm H = 7.809 mol/m^3 = 55.41 appm -> theta_L = 9.235e-06
+
+[1] THEOREM 1 (MULTI-TRAP SCREENING) & BENCHMARK B (DAS ET AL. 2020)
+    Theorem 1 exact screening derivative: -1.639450e-26 m^3 (FD rel_err = 1.60e-10)
+    Benchmark B (Das et al. 2020 rapid 4-pt bend, C0=36.305 mol/m^3, T=293 K):
+      4340  (sigY=1500, NFS=43.3%, Cr+Mn=1.58%): CT(55s)=0.13 [Fig15 ~0.15], CT(fail)=0.16 [Fig10 ~0.20] mol/m^3 | Closed scav= 0.4% (0.15 mol/m^3), Pe_load=0.022
+      4340L (sigY=1270, NFS=49.6%, Cr+Mn=1.55%): CT(55s)=0.15 [Fig15 ~0.16], CT(fail)=0.16 [Fig10 ~0.20] mol/m^3 | Closed scav= 0.4% (0.16 mol/m^3), Pe_load=0.031
+      4140  (sigY=1220, NFS=74.1%, Cr+Mn=2.00%): CT(55s)=2.50 [Fig15 ~2.50], CT(fail)=6.78 [Fig10 ~6.70] mol/m^3 | Closed scav=18.8% (6.82 mol/m^3), Pe_load=0.100
+    4140 / 4340L closed-system dislocation scavenging ratio = 42.8x
+    Published audit (Das 2020 Eq. 18 @ 4340, K_I=40): verbatim chi=(3/pi)sqrt(2/pi) gives K_tip=0.516 MPa*sqrt(m) vs Fig. 17 ~1.35 (ratio 2.61x; factor-of-pi chi=(3/pi)sqrt(2*pi) gives 1.622)
+
+[2] THEOREM 2 (GRAND-CANONICAL VH_n HESIV), BENCHMARKS C & D
+    Hayward+ZPE     : C_L(f_stab=0.5)=7.85e-07 wppm | @0.5wppm: dEv=0.816 eV, <n>=3.77, f_stab=1.00000, B_gen=1.68x, cv_eq=4.51e-21 (s0_impl=0.36) | @3GPa: B_gen=2.13x, cv_eq=8.99e-17
+    Kholtobina+ZPE  : C_L(f_stab=0.5)=2.68e-08 wppm | @0.5wppm: dEv=1.036 eV, <n>=3.80, f_stab=1.00000, B_gen=2.05x, cv_eq=2.33e-17 (s0_impl=0.44) | @3GPa: B_gen=2.77x, cv_eq=4.71e-13
+    DFT-0K (no ZPE) : C_L(f_stab=0.5)=6.43e-05 wppm | @0.5wppm: dEv=0.524 eV, <n>=3.10, f_stab=0.99999, B_gen=1.35x, cv_eq=5.17e-26 (s0_impl=0.29) | @3GPa: B_gen=1.59x, cv_eq=3.88e-22
+    Kinetic capture gate @ 0.5 wppm (rho=1e15 m^-2): k_ann=3.88e-03 s^-1
+      bcc Fe: k_cap=1.52e+07 s^-1 -> Da_VH=3.91e+09 >> 1 (instantaneous VH_n capture)
+      fcc SS: k_cap=7.85e+00 s^-1 -> Da_VH(sink)=2.02e+03, Da_VH(sweep @1e-2/s)=3.93e+02
+    Benchmark D (API X70 PMC10343252, sigY~560 MPa < HEDE cutoff):
+      @0.36 wppm (R2, eta=1.15): B_gen = 1.70-2.09x -> predicted eps_N = 0.277-0.339 (FE-calibrated: 0.310)
+      R1.2 vs R_inf: hydrostatic H boost=1.69x, Rice-Tracey void-growth boost=4.83x
+      Observed Delta_eps @0.36 wppm: [0.02, 0.17, 0.18, 0.1] | @1.09 wppm: [0.35, 0.4, 0.28, 0.28]
+
+[3] THEOREM 3 (GB-HEDE CUTOFF & SYNERGY S_syn), ISFANDBOD PARADOX & BENCHMARK A
+    Sigma5 GB-HEDE lower yield-strength cutoff (8.2 GPa / M_yy): 683-820 MPa (central M_yy=11: 745.5 MPa)
+    Stress-solubility GB binding reconciliation: -40.5 + 13.4 = -27.2 kJ/mol (cf. Isfandbod -24.7 kJ/mol, Das/X70 -30.0 kJ/mol)
+    Isfandbod & Martinez-Paneda (2021) Sec. 4.2 AISI 4135 Paradox (C_L=0.4 wppm, W_B=-24.7 kJ/mol):
+      Bulk (0 stress)             : hyd=   1.0x, theta_GB=0.073, sigma_coh=20.23 GPa (- 1.8%)
+      Notch J2 (2.5 sigY)         : hyd=  12.1x, theta_GB=0.487, sigma_coh=16.83 GPa (-18.3%)
+      Crack J2 (3.0 sigY)         : hyd=  19.9x, theta_GB=0.609, sigma_coh=14.76 GPa (-28.3%)
+      MSG micro-crack (4.5 sigY)  : hyd=  88.6x, theta_GB=0.874, sigma_coh=10.31 GPa (-49.9%)
+      MSG sharp tip (5.5 sigY)    : hyd= 239.9x, theta_GB=0.950, sigma_coh= 9.05 GPa (-56.1%)
+    Exact synergy factorization @ 1235 MPa (M_yy:10->12, M_H:2.5->4.5): S_hyd=7.34x * S_logit=1.98x = S_syn=14.5x (identity err <1e-12)
+    Benchmark A (17 steels, PMC7475878; zero-free-param bracket [C_L(MSG,30), C_tot(J2,24.7)]):
+      API X60 (HIC)              | sigY= 414 | C_exp= 0.26 | [    inf,     inf] | HEDE-EXCLUDED
+      2.25Cr-1Mo (PV)            | sigY= 475 | C_exp= 1.60 | [    inf,     inf] | HEDE-EXCLUDED
+      API X65 (Kittel)           | sigY= 530 | C_exp= 0.90 | [    inf,     inf] | HEDE-EXCLUDED
+      2.25Cr-1Mo (bainitic)      | sigY= 530 | C_exp= 1.40 | [    inf,     inf] | HEDE-EXCLUDED
+      API X70 (Wang)             | sigY= 583 | C_exp= 1.00 | [    inf,     inf] | HEDE-EXCLUDED
+      L80 (PMC7475878 CLT)       | sigY= 607 | C_exp= 5.58 | [    inf,     inf] | HEDE-EXCLUDED
+      3.5NiCrMoV (Venezuela)     | sigY= 661 | C_exp= 1.93 | [    inf,     inf] | HEDE-EXCLUDED
+      42CrMo4 (Asahi/CLT)        | sigY= 765 | C_exp= 8.20 | [ 2.8831,  94.856] | IN-BRACKET
+      P110 (Asahi/CLT)           | sigY= 921 | C_exp= 1.30 | [ 0.1633,  12.795] | IN-BRACKET
+      42CrMo4 low-T (Peral)      | sigY=1086 | C_exp= 1.90 | [ 0.0406,   5.743] | IN-BRACKET
+      Martensitic 1205 (Lovicu)  | sigY=1205 | C_exp= 4.00 | [ 0.0176,   3.492] | ABOVE-UPPER(smooth/carbide)
+      AISI 4135 (Wang low)       | sigY=1235 | C_exp= 0.20 | [ 0.0144,   3.093] | IN-BRACKET
+      AISI 4340 (Das BDT)        | sigY=1270 | C_exp= 0.02 | [ 0.0114,   2.689] | IN-BRACKET
+      AISI 4135 (Wang high)      | sigY=1320 | C_exp= 0.06 | [ 0.0083,   2.205] | IN-BRACKET
+      Martensitic 1410 (Lovicu)  | sigY=1410 | C_exp= 1.00 | [ 0.0047,   1.548] | IN-BRACKET
+      Martensitic 1600UTS (Kim)  | sigY=1450 | C_exp= 0.13 | [ 0.0036,   1.323] | IN-BRACKET
+      AerMet100 (Thomas)         | sigY=1765 | C_exp= 0.30 | [ 0.0003,   0.226] | ABOVE-UPPER(smooth/carbide)
+    Summary Benchmark A: 7/7 low-sigY steels excluded from pure GB-HEDE; 8/10 high-sigY steels strictly inside zero-param bracket; Spearman rho=0.648 (p=0.0425)
+
+[4] BENCHMARKS E1 (PNAS 2025 / KIM 2025), E2 (DP HIFF), & F (EGOROV / YIN)
+    PNAS 2025 C-HELP: screw-core H enhancement K_C/K_easy = 10.33x at 298.15 K
+      Geometric C threshold (1 C / 20b core): 0.117 wt% (r_c=1.5b) to 0.264 wt% (r_c=1.0b)
+      Brackets M900 (0.08 wt%, marginal) vs M1300 (0.19 wt%) & M1700 (0.29 wt%, severe C-HELP)!
+    Kim et al. (2025): S2 kink speedup = 1.34e+09x; Pe_disl(bcc @1e-4/s)=3.30e-08, Pe_disl(fcc @1e-2/s)=6.39
+    Varanasi et al. (2025) DP 1.5 GPa (a=35 um, D_mart=3.8e-11 m^2/s):
+      Initiation Pe_load: @1e-4 s^-1 -> 0.57 (<1, PAGB HEDE); @1e-3 s^-1 -> 2.85 (>1, partially starved)
+      Propagation HIFF (v_crit=5.4 m/s, l_tip=1 um): Pe_crack = 6.0e+03 (ferrite) to 1.4e+05 (martensite) >> 1
+    Egorov et al. (2025) 500 K ACE competition: K_Ie/K_Ic = [0.951, 1.208, 1.349, 1.526] (4/4 regimes matched)
+    Yin et al. (2019) dislocation-starvation ratio L_starv = d*sqrt(rho) for d=71 nm:
+      vs annealed (1e10): 0.007 << 1 | vs deformed ferrite (1e13): 0.225 < 1 | vs martensite (1e15): 2.25 > 1
+
+[5] THEOREM 4: FULL-RANK ORTHOGONAL 7x5 DIAGNOSTIC INVERSION MATRIX
+    Shape=(7, 5), exact rank=5/5, singular values=[2.7047 2.3791 1.7966 1.1641 0.6646]
+    Condition number = 4.070, ||M^+||_2 = 1.505, min pairwise diff = 2 rows (L2=1.414)
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED (exit 0) in 0.002 s.
+==============================================================================

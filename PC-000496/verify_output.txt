@@ -1,0 +1,134 @@
+============================================================================
+PILLAR 1: EXACT FREE-SURFACE PLANE-STRESS ELASTO-PLASTICITY OF BETA-SN
+============================================================================
+Cu6Sn5 volumetric checks: total = -4.75% (Lin 2025: -4.75%), local GB = +46.77% (Lin 2025: +46.77%)
+Anisotropy invariants: A_basal = 3.7209 (eta_1 = -35.10 GPa), A_tet = 0.9877 (eta_2 = +1.10 GPa)
+Theorem 1 (basal plane): max |M_exact - rational closed form| = 7.11e-14 GPa, max |dM_W - closed form| = 4.09e-14 GPa
+Max relative error of Weinberger Eq.(3.8): +18.41% (+11.828 GPa: 64.235 vs 76.063 GPa) at phi=90 deg, psi=23.729 deg (spurious |tau_z|/M_ex = 0.279, |tau_z|/M_W = 0.235)
+Max absolute error of Weinberger Eq.(3.8): +12.020 GPa (+18.10%) at phi=90 deg, psi=25.624 deg
+Mirror-plane max errors: psi=0 deg (<001>-<100>): +4.41% (+3.171 GPa) at phi=50.72 deg; psi=45 deg (<001>-<110>): +0.95% (+0.898 GPa) at phi=25.75 deg
+Global sphere check: min(M_W - M_exact) = 1.13e-05 GPa (>=0), min(principal stress/eps) = 29.89 GPa (>0 everywhere)
+Orientation averages: <M_exact> = 77.822 GPa vs <M_Wein> = 81.276 GPa (bias +4.44%)
+
+Key <uvw> directions parallel to film normal:
+     Dir    phi    psi    M_ex     M_W   Err%  Aniso   E_ax
+   <001>   0.00   0.00  102.70  102.70  -0.00  0.000  68.94
+   <100>  90.00   0.00   53.47   53.47   0.00  0.882  22.92
+   <110>  90.00  45.00   91.37   91.37   0.00  0.041  65.42
+   <101>  61.36   0.00   63.83   66.23   3.76  0.630  30.03
+   <111>  68.89  45.00   89.02   89.14   0.13  0.010  62.26
+   <102>  42.48   0.00   79.00   82.21   4.06  0.336  44.08
+   <201>  74.73   0.00   56.53   57.43   1.59  0.802  24.83
+   <211>  76.28  26.57   69.92   79.64  13.91  0.440  40.42
+   <221>  79.07  45.00   90.58   90.66   0.09  0.025  64.41
+   <311>  80.20  18.43   60.82   69.70  14.59  0.654  30.69
+   <321>  81.39  33.69   78.91   86.45   9.55  0.244  51.43
+
+Universal biaxial Schmid bound check (all orientations, 30 CP systems):
+  max |M*_iso| (Frobenius) = 0.3536 <= 0.3536
+  max |M*_iso| (spectral)  = 0.5000 <= 0.5000
+  max |M*_aniso| (spectral)= 0.5000 <= 0.5000  (vs Weinberger Fig. 3.2 peaking at 0.75!)
+
+Coupled anisotropic elasto-plastic yield stress sigma_y/tau_0 and yield strain eps_y/(tau_0/GPa):
+     Dir   M_ex | CP sig_y CP eps_y | DFT sig_y | ShB sig_y ShB eps_y
+   <001> 102.70 |    2.377    23.15 |     2.377 |     3.163     30.80
+   <100>  53.47 |    1.650    30.85 |     1.650 |     2.191     40.97
+   <110>  91.37 |    2.042    22.35 |     2.042 |     3.099     33.92
+   <101>  63.83 |    1.672    26.20 |     1.672 |     1.808     28.33
+   <111>  89.02 |    2.009    22.57 |     2.283 |     2.147     24.12
+   <102>  79.00 |    1.719    21.76 |     1.958 |     1.719     21.76
+   <201>  56.53 |    1.428    25.27 |     1.428 |     1.901     33.62
+   <211>  69.92 |    1.873    26.80 |     1.789 |     1.917     27.43
+   <221>  90.58 |    2.078    22.94 |     2.103 |     2.334     25.77
+   <311>  60.82 |    1.618    26.60 |     1.618 |     1.872     30.78
+   <321>  78.91 |    2.307    29.23 |     1.876 |     2.128     26.97
+
+============================================================================
+PILLAR 2: CHEVRON OBLIQUE-GB MECHANICS, ZERO-PARAM ANGLE LAW & <110> GAP
+============================================================================
+Chevron static equilibrium (divergence theorem check): F_A - F_B = 0 identically!
+Zero-parameter law p(th) = 3*sin^2(th)*cos(th), CDF F(th) = sin^3(th):
+  Exact mode = 54.74 deg, mean = 51.80 deg, median = 52.53 deg, IQR = [39.05, 65.31] deg
+SAND2012-0519 Fig. 2.10 (N=153 exact vector bars): empirical mean = 53.87 deg, median = 55.60 deg
+
+Goodness-of-fit on SAND2012-0519 Fig. 2.10 (N=153):
+  Isotropic 3D solid angle: sin(th)                    | chi2= 43.46/14 (p=0.0001) | dAIC=+28.90
+  Projected surface flux: 2*sin(th)*cos(th)            | chi2= 43.58/13 (p=0.0000) | dAIC=+31.70
+  Chevron shear-weighted: 3*sin^2(th)*cos(th)          | chi2= 15.98/13 (p=0.2505) | dAIC= +0.00
+  Normal-stress weighted: (3/2)*sin^3(th)              | chi2= 97.39/10 (p=0.0000) | dAIC=+88.86
+  Shear*Normal (chevron power): 12*sin^3(th)*cos^2(th) | chi2= 30.98/11 (p=0.0011) | dAIC=+24.09
+  1-param MLE sin(th)*sin(2th)^0.843                   | chi2= 15.41/12 (p=0.2195) | dAIC= +1.38
+  Robustness (+2 counts in any bin -> N=155): p-value in [0.1530, 0.3824]
+
+Goodness-of-fit on SAND2012-0519 Fig. 4.9 (N=97, 3-sample subset):
+  Isotropic 3D solid angle: sin(th)                    | chi2= 30.91/12 (p=0.0020) | dAIC=+18.09
+  Projected surface flux: 2*sin(th)*cos(th)            | chi2= 23.07/11 (p=0.0173) | dAIC=+12.53
+  Chevron shear-weighted: 3*sin^2(th)*cos(th)          | chi2= 12.15/10 (p=0.2753) | dAIC= +0.00
+
+Resolution of <110> absence (SAND2012-0519 Fig. 4.5, N=134 exact vector bars):
+    Axis    N   m    N/m T_prim(A) E_ax(GPa) E_line(eV/nm)
+   <001>   53   1  53.00     3.173     68.94         3.447
+   <100>   31   2  15.50     5.811     22.92         3.844
+   <101>   27   4   6.75     6.621     30.03         6.538
+   <111>   16   4   4.00     4.405     62.26         5.999
+   <102>    4   4   1.00     8.605     44.08        16.210
+   <110>    2   2   1.00     8.218     65.42        21.945
+   <321>    1   8   0.12    21.191     51.43       114.701
+  4 dominant axes (<001>,<100>,<101>,<111>): 127/134 (94.8%), E_line <= 6.54 eV/nm
+  <110> axial line-energy scale: 21.95 eV/nm = 3.36x to 6.37x above all 4 dominant axes!
+  Spearman rank correlation (SAND N=134, 7 families): rho = -0.9550 (p = 0.0008)
+  Spearman rank correlation (Michael 2014 3-sample subset N=102, 8 families): rho = -0.9524 (p = 0.0003)
+
+============================================================================
+PILLAR 3: CORRECTED DIFFUSION-PLASTICITY ODE, PINNING HIERARCHY & VIANCO TEST
+============================================================================
+Validation 3A (Hektor 2019: h=7 um, D=5 um, R-r0=4 um -> rho=2.60):
+  Lambda = 3.579, inferred e_dot_V = 7.61e-07 s^-1, L_dot = 2.65 um/day (Tu ratio = 1.538), |dsigma/dr|_r0 = 6.44 MPa/um
+
+Validation 3B (SAND2012-0519: h=1.5 um, d_g=1.0 um, Woodrow D_gb=1.3e-12 m^2/s, obs 2.7-4.0 um/day):
+  Delta_sig= 5.0 MPa, e_dot_V=1e-07 s^-1: R=12.51 um, L_dot(full 2pi)= 8.10 um/day, L_dot(half-perim)=4.05 um/day (ratio=1.182)
+  Delta_sig=10.0 MPa, e_dot_V=1e-07 s^-1: R=16.81 um, L_dot(full 2pi)=14.63 um/day, L_dot(half-perim)=7.31 um/day (ratio=1.165)
+  Delta_sig= 5.0 MPa, e_dot_V=3e-07 s^-1: R= 7.92 um, L_dot(full 2pi)= 9.71 um/day, L_dot(half-perim)=4.86 um/day (ratio=1.215)
+
+Pinning & Driving Pressure Scale Hierarchy (sigma_0 = 10 MPa):
+  Anisotropic elastic SED contrast (<110> vs <100>): 0.626 kPa (iso-strain), 1.417 kPa (iso-stress)
+  DRX stored plastic energy (5-10% of sigma_y*0.002): 1.10 - 2.20 kPa (total 22.0 kPa)
+  Mullins groove pinning P_groove(h=1.0 um):          0.90 - 10.00 kPa (h=0.5 um: up to 20.0 kPa; h=4.9 um: up to 2.04 kPa)
+  Shear-coupled GB migration P_SCGBM (beta=0.3):      1.50 MPa = 150x - 1667x P_groove(1 um)!
+  Capillary minimum whisker diameter D_min=4*gamma/sig: 0.20 um (10 MPa) to 0.40 um (5 MPa)
+
+Vianco et al. (2015) Tables 1 & 2 morphology separation (contiguous films):
+  0.5 um (d>h pinned): 12/15 long whiskers, 0/15 hillocks
+  1.0 um (mixed d~h):   9/14 long whiskers, 7/14 hillocks (T>=100C: 5/8 W, 7/8 H)
+  4.9 um (d<h unpinned):0/15 long whiskers, 2/15 hillocks (150C: 0/3 W, 2/3 H)
+  Fisher exact p (hillock rate 0.5 um active vs 1.0 um T>=100C): 1.0320e-04
+  Fisher exact p (hillock rate 0.5 um active vs 4.9 um 150C):    0.0286
+
+Multi-facet lateral pinning survival budget (survival ratio S = 10^-3 = p_pin^k):
+  k = 3 lateral boundaries -> required p_pin/facet = 0.100
+  k = 4 lateral boundaries -> required p_pin/facet = 0.178
+  k = 5 lateral boundaries -> required p_pin/facet = 0.251
+
+============================================================================
+PILLAR 4: OUDAT ET AL. (2018) TABLE 1 AUDIT & DIAMETER SELECTION PROOF
+============================================================================
+Table 1 WEP6 error audit (Panashchenko 2012 p. 53, N=187):
+  Published mu_ln = 1.1685, sigma_ln = 0.6728 => true median = exp(mu_ln) = 3.217 um
+  Oudat Table 1 reports 'mu, um' = 1.17 um, 'Delta' = 0.67 => 2.750x understatement!
+
+Evaporated film GEV (h=0.25 um, d_m=0.59 um, sig=0.47) -> WEV (D_m=0.71 um, sig=0.38):
+  d_c = 0.250 um (z_c=-1.83): P(d>d_c)=0.9661, cond median=0.602 um, cond sig_ln=0.434
+  d_c = 0.350 um (z_c=-1.11): P(d>d_c)=0.8667, cond median=0.638 um, cond sig_ln=0.383
+  d_c = 0.400 um (z_c=-0.83): P(d>d_c)=0.7959, cond median=0.666 um, cond sig_ln=0.358
+  d_c = 0.465 um (z_c=-0.51): P(d>d_c)=0.6938, cond median=0.710 um, cond sig_ln=0.328
+
+Electroplated film GEP (d_m=0.27 um, sig=0.39) -> WEP (D_m=1.27 um, sig=0.38):
+  Raw tail exceedance P_GEP(d >= 1.27 um) = 1 - Phi(3.970) = 3.592e-05
+  Static hard truncation matching D_m=1.27 um requires d_c = 1.189 um (z_c=3.802):
+    P(d > d_c) = 7.183e-05, BUT cond sig_ln = 0.088 (strict upper bound sig0/z_c = 0.103) vs obs 0.38 (4.34x too narrow!)
+  Extreme tail at D = 3.0 um: P_GEP(d >= 3.0) = 3.32e-10 (6.17 sigma) vs P_WEP(D >= 3.0) = 0.0118 (2.26 sigma)
+  Variance-preserving power-law selection w(d)~d^alpha requires unphysical alpha = 10.18
+
+============================================================================
+ALL VERIFICATION CHECKS & ASSERTIONS PASSED (EXIT 0).
+============================================================================

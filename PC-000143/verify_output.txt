@@ -1,0 +1,92 @@
+==============================================================================
+THEOREM 1: EXACT DISPERSIVE SUM RULES IN FINITE CS QFT & MEASURE AUDIT
+==============================================================================
+  1.1(a) Type-I seesaw: err(disp)=2.87e-13, err(Feyn)=2.85e-13, UV Q^0 rem(1e8)=0.00e+00
+  1.1(b) Broken trilinear: err(disp)=4.55e-13, UV Q^0 rem(1e8)=1.94e-07
+  1.1(c) 2-loop sunset (x=1e8): M^2_num=-85.33036846 vs exact=-85.33036977 (diff=+1.31e-06)
+         Exact integrals: I_Z=-1.056852819440 (-7/4+ln2), I_M=0.342014019506 (pi^2/12-ln^2 2); pi^2 & ln2 cancel identically!
+  1.2    Shaposhnikov benchmark (M=1e10 GeV, m_nu=0.05 eV):
+         |F|^2=1.6495e-05, Delta_th=2.6655e+09, Delta_disp(M_Pl)=1.1154e+11
+         D_KL=25.438 nats (36.699 bits), Fisher lambda_max=1.2441e+22
+  1.3    Audit of 2603.01411v2:
+         Eqs.(33-36) kap=l2=1: Exact eigs = (4.000000, 1/2e + 2.000000) vs Printed = (2.500000, 1/2e + 0.500000)
+         Eqs.(39-41) y_e:      Exact F(y_e)=0.451521 vs Flipped^2=2.214736 vs Printed=1.488199
+
+==============================================================================
+THEOREM 2: 2026 FINITE-NATURALNESS AUDIT
+==============================================================================
+  2.1    Gravity (2504.17846v2 audit):
+         Jordan contraction=-31209.6800 == -2(3 xi q^2 + m_H^2)=-31209.6800 (both vanish at Lambda_0+rho_vac=0)
+         Einstein d-dim covariant dm_h^2 = -0.0e+00; Non-cov Presc. I Weyl = 2.135423e+02 == 2.135423e+02 (err 1.45e-08)
+         Claimed 1-loop ceiling (xi=1): 4.377e+10 GeV -> 2-loop covariant estimate: 4.895e+13 GeV
+  2.2    Universal O(3,C) Type-I seesaw (NuFIT 6.0: sum_NO=58.78 meV, sum_IO=98.92 meV):
+         NO: B1(Pl)=1.754e+06, B1(th)=6.833e+06, B2_min(Pl)=3.346e+06 GeV
+         IO: B1(Pl)=1.472e+06, B1(th)=5.745e+06, B2_min(Pl)=1.864e+06 GeV
+         Thermal LG (M1>=5e8 GeV): NO Delta_tot>=1.874e+07 (max_j>=6.246e+06), IO>=3.153e+07
+         Zero-init  (M1>=2e9 GeV): NO Delta_tot>=1.130e+09, IO>=1.901e+09; Spalding (1e4 GeV)=2.177e-07
+  2.3(a) Clarke & Cox (1607.07446v2) Eq.(18) & Table 1 audit (missing -10 Bbar_ab^Y = 6x C2):
+         Dirac (1,1,+-1)   : Table1=22.0 TeV | Repro(bug)=21.58 TeV | Exact(6x) Delta_CC=10: 8.84 TeV (Delta_RG=10: 13.56 TeV) | ratio=2.440
+         Dirac (1,2,+-1/2) : Table1=10.0 TeV | Repro(bug)= 9.80 TeV | Exact(6x) Delta_CC=10: 4.01 TeV (Delta_RG=10:  6.18 TeV) | ratio=2.443
+         Dirac (1,3,0)     : Table1= 6.0 TeV | Repro(bug)= 5.60 TeV | Exact(6x) Delta_CC=10: 2.31 TeV (Delta_RG=10:  3.55 TeV) | ratio=2.429
+  2.3(b) 2026 Type-II/III Seesaw & Minimal Dark Matter (2-loop RGE, Lambda_h = M_Pl):
+         Type-II ATLAS 2211.07505 (1080 GeV)  : Delta_RG=   7.29, Delta_FPS=  25.18, g2(Pl)=0.528
+         Type-II Reanalysis 2608.03988 (950)  : Delta_RG=   5.66, Delta_FPS=  19.69, g2(Pl)=0.529
+         Type-III ATLAS 2202.02039 (910 GeV)  : Delta_RG=   0.30, Delta_FPS=   0.95, g2(Pl)=0.554
+         Type-III CMS 2202.08676 (1065 GeV)   : Delta_RG=   0.41, Delta_FPS=   1.29, g2(Pl)=0.554
+         MDM Inert Doublet (2,1/2,0) 540 GeV  : Delta_RG=   0.81, Delta_FPS=   1.64, g2(Pl)=0.511 | LZ25=1.64e-47 (ratio=0.00)
+         MDM Pure Higgsino (2,1/2,1/2) 1.1T   : Delta_RG=   0.33, Delta_FPS=   0.71, g2(Pl)=0.528 | LZ25=3.31e-47 (ratio=0.00)
+         MDM Real Triplet (3,0,0) 2.5 TeV     : Delta_RG=  20.12, Delta_FPS=  59.63, g2(Pl)=0.516 | LZ25=7.18e-47 (ratio=0.17)
+         MDM Pure Wino (3,0,1/2) 2.7 TeV      : Delta_RG=   2.60, Delta_FPS=   7.83, g2(Pl)=0.552 | LZ25=7.76e-47 (ratio=0.15)
+         MDM Real 5-plet (5,0,0) 9.4 TeV      : Delta_RG= 434.94, Delta_FPS=3751.67, g2(Pl)=0.572 | LZ25=2.75e-46 (ratio=0.36)
+         MDM Maj 5-plet (5,0,1/2) 10.0 TeV    : Delta_RG=  88.88, Delta_FPS= 496.68, g2(Pl)=2.258 | LZ25=2.93e-46 (ratio=0.34)
+         Real-scalar c_s=1/2 check (3,0,0): M(Delta_RG=1) = 544.3 GeV vs c_s=1 379.4 GeV (ratio 1.434)
+  2.4    Minimal Real Scalar-Singlet Higgs-Portal DM (fixing 1303.7244 Eq. 25 lam^2 -> lam):
+         Delta_FN(M_Pl)=1 thermal ceiling: M_S=484 GeV (exact linear) vs 932 GeV (Eq. 25 typo)
+         [f_N=0.295] Funnel (LZ25 obs): [59.10, 62.60] GeV (width 3.50 GeV)
+         [f_N=0.295] High-M reopen (LZ25 obs): M_S=29368 GeV (lam=4.66, LP=1.39e+08 GeV, Delta_FN(LP)=58274, Delta_FN(Pl)=222077)
+         [f_N=0.295] High-M reopen (LZ25 exp): M_S=12479 GeV (lam=1.95, LP=7.63e+12 GeV, Delta_FN(LP)=10180, Delta_FN(Pl)=17195)
+         [f_N=0.308] Funnel (LZ25 obs): [59.20, 62.60] GeV (width 3.40 GeV)
+         [f_N=0.308] High-M reopen (LZ25 obs): M_S=32117 GeV (lam=5.11, LP=7.29e+07 GeV, Delta_FN(LP)=70062, Delta_FN(Pl)=290146)
+         [f_N=0.308] High-M reopen (LZ25 exp): M_S=13648 GeV (lam=2.14, LP=1.43e+12 GeV, Delta_FN(LP)=12205, Delta_FN(Pl)=22475)
+
+==============================================================================
+THEOREM 3: 2026 MSSM NATURALNESS FLOORS & FIRST EXACT MSSM FISHER MATRIX
+==============================================================================
+  3.1    2-loop SM-EFT m_h=125.20 GeV (tanb=10): M_S(X_t=0)=17190.3 GeV, M_S(X_t=sqrt(6)M_S)=1174.5 GeV
+  A1: 2026 LHC min (L=20 TeV, |mu|=199)   : mst1= 1250, mst2= 1597, mg=2252, mh=125.20
+         Delta_EW=  64.32 | Delta_BG=  270.8 [At_0  ] | D_KL= 5.60 nats ( 8.08 bits) | sqrt(l1)=  336.4, sqrt(l2)=0.0863, gap=1.52e+07
+  A2: 2026 LHC min (L=100 TeV, |mu|=199)  : mst1= 1250, mst2= 1597, mg=2252, mh=125.20
+         Delta_EW=  64.32 | Delta_BG=  391.6 [At_0  ] | D_KL= 5.97 nats ( 8.61 bits) | sqrt(l1)=  496.2, sqrt(l2)=0.0895, gap=3.08e+07
+  A3: 2026 LHC min (M_GUT, |mu|=199)      : mst1= 1250, mst2= 1597, mg=2252, mh=125.20
+         Delta_EW=  64.43 | Delta_BG=  979.3 [mHu2_0] | D_KL= 6.89 nats ( 9.94 bits) | sqrt(l1)= 1575.7, sqrt(l2)=0.0950, gap=2.75e+08
+  B1: RNS split-stop (M_GUT, |mu|=199)    : mst1= 1797, mst2= 4505, mg=2356, mh=125.20
+         Delta_EW=  12.04 | Delta_BG= 7545.0 [mHu2_0] | D_KL= 8.93 nats (12.88 bits) | sqrt(l1)= 9540.2, sqrt(l2)=0.2348, gap=1.65e+09
+  B2: RNS LEP-floor (M_GUT, |mu|=103.5)   : mst1= 1344, mst2= 3508, mg=2317, mh=125.20
+         Delta_EW=   8.76 | Delta_BG= 4448.8 [mHu2_0] | D_KL= 8.40 nats (12.12 bits) | sqrt(l1)= 5652.9, sqrt(l2)=0.2571, gap=4.84e+08
+  C:  Zero-mixing (M_GUT, |mu|=199)       : mst1=17191, mst2=17191, mg=2570, mh=125.20
+         Delta_EW=1395.06 | Delta_BG=67572.0 [mHu2_0] | D_KL=11.12 nats (16.04 bits) | sqrt(l1)=82335.4, sqrt(l2)=0.0153, gap=2.88e+13
+
+==============================================================================
+THEOREM 4: 2026 NEUTRAL NATURALNESS (COLLIDER + ACT DR6 + KITCHEN-SINK UV)
+==============================================================================
+  4.1    2026 Collider Bounds (ATLAS 2608.07332 + CMS 2602.18611 + ATLAS H->inv 2301.10731):
+         MTH ATLAS H->inv < 0.107 alone: f/v>=2.67 (f>= 658 GeV, k=0.9273, B_inv=0.1070, mu=0.7679) -> Delta_m2=2.31, f^2/2v^2=3.57
+         MTH Joint (95% 2-sided)       : f/v>=4.32 (f>=1064 GeV, k=0.9729, B_inv=0.0376, mu=0.9109) -> Delta_m2=6.19, f^2/2v^2=9.34
+         MTH Joint (95% 1-sided)       : f/v>=4.63 (f>=1141 GeV, k=0.9764, B_inv=0.0321, mu=0.9228) -> Delta_m2=6.97, f^2/2v^2=10.74
+         FTH Joint (95% 2-sided)       : f/v>=3.84 (f>= 945 GeV, k=0.9655, B_inv=0.0059, mu=0.9266) -> Delta_m2=5.00, f^2/2v^2=7.37
+         FTH Joint (95% 1-sided)       : f/v>=4.18 (f>=1030 GeV, k=0.9710, B_inv=0.0049, mu=0.9382) -> Delta_m2=5.84, f^2/2v^2=8.75
+  4.2    ACT DR6 + Planck + BBN (arXiv:2503.14454) N_eff Constraints on MTH:
+         P-ACT-LB        (2.86+-0.13): dN_eff<0.162 (95% Bay) | excl sym=58.7sig, Z2=45.0sig | T_B/T_A<=0.3838 => D>=17.7 (extra>=14.4)
+         P-ACT-LB + BBN  (2.89+-0.11): dN_eff<0.137 (95% Bay) | excl sym=69.1sig, Z2=53.0sig | T_B/T_A<=0.3685 => D>=20.0 (extra>=16.3)
+  4.3    Kitchen-Sink SUSY Gegenbauer's Twin (2505.06052, n=6, M=100 TeV, tan(beta)=1):
+         2505.06052 old 'Now' (f=670, mS=1200): |dhVV|=7.00%, Delta_IR=0.4939 (T_IR=  2.02), T_UV(1.5/1.0)=1.69/3.81 -> T_tot=  3.43/  7.71
+         2026 FTH/univ-k   (f=1030, mS=1250)  : |dhVV|=2.90%, Delta_IR=0.1997 (T_IR=  5.01), T_UV(1.5/1.0)=0.77/1.73 -> T_tot=  5.01/  8.68
+         2026 MTH Joint    (f=1141, mS=1250)  : |dhVV|=2.36%, Delta_IR=0.1617 (T_IR=  6.18), T_UV(1.5/1.0)=0.63/1.41 -> T_tot=  6.18/  8.74
+         2026 Heavy stop   (f=1141, mS=2000)  : |dhVV|=2.36%, Delta_IR=0.1165 (T_IR=  8.58), T_UV(1.5/1.0)=1.43/3.23 -> T_tot= 12.31/ 27.71
+         HL-LHC proj.      (f=1750, mS=1800)  : |dhVV|=0.99%, Delta_IR=0.0598 (T_IR= 16.71), T_UV(1.5/1.0)=0.51/1.14 -> T_tot= 16.71/ 19.08
+         FCC-ee proj.      (f=3000, mS=1800)  : |dhVV|=0.34%, Delta_IR=0.0285 (T_IR= 35.12), T_UV(1.5/1.0)=0.17/0.39 -> T_tot= 35.12/ 35.12
+         FCC-hh proj.      (f=3900, mS=5000)  : |dhVV|=0.20%, Delta_IR=0.0097 (T_IR=103.30), T_UV(1.5/1.0)=0.59/1.32 -> T_tot=103.30/136.62
+
+==============================================================================
+ALL ASSERTIONS PASSED CLEANLY (elapsed: 7.79s)
+==============================================================================

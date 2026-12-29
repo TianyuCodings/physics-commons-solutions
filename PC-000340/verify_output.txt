@@ -1,0 +1,122 @@
+=========================================================================
+MODULE 1: HERGLOTZ-NEVANLINNA SUM RULES I & II & PROPAGATING LOWER BOUND
+=========================================================================
+  Au Drude (kp=2e6, xi=0)           : D_ev=0.91391218, R_pr=0.08608782, rel_err=1.09e-12 | SR-II err=4.21e-13
+  Au Drude (kp=2e6, xi=2.4e14)      : D_ev=0.00631786, R_pr=0.08568468, rel_err=9.57e-12
+  Au Plasma (kp=2e6, xi=0)          : D_ev=0.00000000, R_pr=0.08393944, rel_err=1.05e-11 | SR-II err=3.94e-13
+  Au Drude+Lorentz (kp=2e6, xi=0)   : D_ev=0.91394073, R_pr=0.08605927, rel_err=1.09e-12 | SR-II err=4.21e-13
+  Cu slab D=2.5cm (kp=20, xi=0)     : D_ev=0.99994529, R_pr=0.00005469, rel_err=2.66e-08
+  Ni Drude+Debye mu (kp=2e6, xi=0)  : D_ev=1.82871730, R_pr=0.15326468, rel_err=5.62e-13 | SR-II err=1.30e-11
+  Ni Plasma+Debye mu (kp=2e6, xi=0) : D_ev=0.76791097, R_pr=0.14891777, rel_err=4.09e-12 | SR-II err=5.78e-12
+  BM Au nonlocal (300K, kp=2e6)     : D_ev=0.91390887, R_pr=0.08609113, rel_err=5.07e-09
+  BM Au nonlocal (gam=0, Landau)    : D_ev=0.91606171, R_pr=0.08393805, rel_err=2.41e-07
+
+Propagating-only causal lower bound (Au Drude optical data, D_evan = 0):
+  Au plasma penetration depth lambda_p = c/wp = 21.93 nm
+  a=0.2 um (kp=2.50e+06 m^-1, c*kp/gam= 14.09): R_prop=0.10585 > 1+Rs_pl=0.10378 | lam_prop=22.38 nm > lam_p=21.93 nm
+  a=0.5 um (kp=1.00e+06 m^-1, c*kp/gam=  5.64): R_prop=0.04521 > 1+Rs_pl=0.04290 | lam_prop=23.15 nm > lam_p=21.93 nm
+  a=1.0 um (kp=5.00e+05 m^-1, c*kp/gam=  2.82): R_prop=0.02407 > 1+Rs_pl=0.02169 | lam_prop=24.39 nm > lam_p=21.93 nm
+  a=2.2 um (kp=2.27e+05 m^-1, c*kp/gam=  1.28): R_prop=0.01230 > 1+Rs_pl=0.00992 | lam_prop=27.25 nm > lam_p=21.93 nm
+  a=3.0 um (kp=1.67e+05 m^-1, c*kp/gam=  0.94): R_prop=0.00964 > 1+Rs_pl=0.00728 | lam_prop=29.07 nm > lam_p=21.93 nm
+  a=4.8 um (kp=1.04e+05 m^-1, c*kp/gam=  0.59): R_prop=0.00683 > 1+Rs_pl=0.00456 | lam_prop=32.91 nm > lam_p=21.93 nm
+
+=========================================================================
+MODULE 2: UNIFIED SPECTRAL NERNST CRITERION S_TE(a=500nm, T) (Au)
+=========================================================================
+Exact spectral-jump formula S_Cas(500nm, 0+) = -1.116422 pJ/(m^2 K) (-0.254036 * kB/(4*pi*a^2))
+      T(K) |   Drude_ideal     Drude_imp        Plasma      BM_ideal
+  100.0000 |     -1.160785     -1.160664     +0.007283     -1.146544
+   10.0000 |     -1.127550     -1.126384     +0.000076     -1.014565
+    1.0000 |     -1.118137     -1.106879     +0.000001     -0.782105
+    0.1000 |     -1.116654     -1.026855     +0.000000     -0.474486
+    0.0100 |     -1.116452     -0.733610     +0.000000     -0.210003
+    0.0010 |     -1.116426     -0.308745     +0.000000     -0.069428
+    0.0001 |     -1.116423     -0.068236     -0.000000     -0.018773
+
+=========================================================================
+MODULE 3: PASSIVITY NO-GO & 150-POINT AUDIT OF arXiv:2611.25856 (Cu)
+=========================================================================
+Internal consistency (150 pts): max||B|-hypot(Re,Im)| = 0.0017 nT, max|phi-atan2| = 0.0007 deg
+Single-point passivity ceiling (0 <= Im R_s <= 1):
+  (h=42,x=42 mm): max Im B_x <= +3.0196 nT | 12Hz: +108.73±2.13 nT (49.6 sigma) | 50Hz: +84.52±0.20 nT (405.5 sigma!)
+  (h=62,x=42 mm): max Im B_x <= +0.0376 nT | 12Hz: +24.40±1.03 nT (649.2x ceiling) | 50Hz: +19.95±0.16 nT (530.8x ceiling!)
+  Even WITHOUT |R_s|<=1: (62,42 mm) band [12,50]Hz forces <sup_k Im R_s> >= 530.8..650.4 => D_evan >= 550.1 >> 2 (violates Sum Rule I by >275x!)
+Joint 30-point L_inf LP under 0 <= Im R_s(k) <= 1 (RAW vs SIGN-FLIPPED):
+  f=12Hz: min L_inf violation RAW =  55.33 sigma vs SIGN-FLIPPED =  1.86 sigma
+  f=15Hz: min L_inf violation RAW =  71.55 sigma vs SIGN-FLIPPED =  1.59 sigma
+  f=20Hz: min L_inf violation RAW =  97.35 sigma vs SIGN-FLIPPED =  1.81 sigma
+  f=25Hz: min L_inf violation RAW = 138.97 sigma vs SIGN-FLIPPED =  2.69 sigma
+  f=50Hz: min L_inf violation RAW = 405.48 sigma vs SIGN-FLIPPED =  3.29 sigma
+
+All 150 points vs Drude slab:
+  Magnitude deficit delta = (|B_D|-|B_e|)/|B_e|: min=8.92%, max=41.32%, mean=15.67%
+  Sign-corrected phase diff phi_e - (-phi_D):    mean=-1.29 deg, std=1.09 deg (at 25-50 Hz: mean=-0.61 deg, std=0.45 deg)
+  Global emf regression (150 pts): V_expt = 0.9101 * V_Drude -19.19 nV (relative RMS = 2.75%)
+Audit of published h=x=42 mm emf values (2611.25856 Sec. IV) vs figDKMM-4.ps:
+  f=50Hz: fig4=278.00 nT | from E_raw=2173.0 nV -> 277.79 nT | from E_sub=2152.0 nV -> 275.10 nT
+  f=25Hz: fig4=241.68 nT | from E_raw= 945.0 nV -> 241.61 nT | from E_sub= 924.0 nV -> 236.24 nT
+  f=20Hz: fig4=226.16 nT | from E_raw= 707.0 nV -> 225.95 nT | from E_sub= 686.0 nV -> 219.24 nT
+  f=15Hz: fig4=210.74 nT | from E_raw= 487.0 nV -> 207.52 nT | from E_sub= 466.0 nV -> 198.57 nT
+  f=12Hz: fig4=202.93 nT | from E_raw= 381.0 nV -> 202.94 nT | from E_sub= 360.0 nV -> 191.75 nT
+
+=========================================================================
+MODULE 4: EXACT 3D AXISYMMETRIC FINITE-PLATE VIE EDDY-CURRENT AUDIT
+=========================================================================
+  Benchmark Rp=0.80m (f=12Hz, h=42mm): rel diff vs inf slab = 0.416%, 0.413%
+  Benchmark Rp=0.80m (f=50Hz, h=62mm): rel diff vs inf slab = 0.743%, 0.722%
+  Mesh convergence (45x16 vs 60x20, 12Hz, h=x=62mm): diff = 0.0082%
+  f=12Hz h=42mm: Rp=15.0cm shift=[+0.60%, +0.97%] dphi=[+0.36,+0.40]deg | Rp=16.93cm shift=[+0.33%, +0.52%] dphi=[+0.25,+0.31]deg
+  f=12Hz h=62mm: Rp=15.0cm shift=[+1.65%, +1.96%] dphi=[+0.28,+0.10]deg | Rp=16.93cm shift=[+1.04%, +1.32%] dphi=[+0.34,+0.31]deg
+  f=25Hz h=42mm: Rp=15.0cm shift=[+0.41%, +0.66%] dphi=[+0.18,+0.22]deg | Rp=16.93cm shift=[+0.25%, +0.39%] dphi=[+0.14,+0.16]deg
+  f=25Hz h=62mm: Rp=15.0cm shift=[+1.07%, +1.29%] dphi=[+0.20,+0.15]deg | Rp=16.93cm shift=[+0.74%, +0.93%] dphi=[+0.20,+0.20]deg
+  f=50Hz h=42mm: Rp=15.0cm shift=[+0.35%, +0.57%] dphi=[+0.11,+0.13]deg | Rp=16.93cm shift=[+0.21%, +0.35%] dphi=[+0.09,+0.10]deg
+  f=50Hz h=62mm: Rp=15.0cm shift=[+0.91%, +1.10%] dphi=[+0.13,+0.11]deg | Rp=16.93cm shift=[+0.64%, +0.82%] dphi=[+0.13,+0.13]deg
+
+=========================================================================
+MODULE 5: QUANTITATIVE MESOSCOPIC CROSSOVER OBSTRUCTION
+=========================================================================
+Part A: 95% CL upper bounds on D_evan(k_perp) from Bimonte et al. (2021) (PEC l>0 upper bound):
+   a(um)     k_eff |   F_lo  F_mid | TM0_PFA Fl>0_PEC | D_max(PFA) |Rs|_min |  TM0_ex D_max(EX,PECsph)
+   1.500  3.33e+05 | 117.08 132.25 |   40.75    48.77 |     0.1212   0.8519 |   40.61           0.2246
+   2.000  2.50e+05 |  55.01  64.54 |   22.92    13.70 |     0.0637   0.9162 |   22.81           0.1041
+   2.199  2.27e+05 |  44.42  51.67 |   18.96     8.65 |     0.0276   0.9545 |   18.85           0.0257
+   2.300  2.17e+05 |  38.71  45.64 |   17.33     6.89 |     0.0505   0.9319 |   17.23           0.0703
+   2.500  2.00e+05 |  32.01  37.82 |   14.67     4.45 |     0.0330   0.9509 |   14.57           0.0293
+   3.000  1.67e+05 |  19.90  24.14 |   10.19     1.56 |     0.0707   0.9150 |   10.10           0.0952
+   3.500  1.43e+05 |  12.67  16.05 |    7.49     0.58 |     0.1695   0.8173 |    7.41           0.2711
+   4.000  1.25e+05 |   8.51  11.62 |    5.73     0.22 |     0.2804   0.7073 |    5.66           0.4449
+   4.800  1.04e+05 |   4.51   6.61 |    3.98     0.05 |     0.6102   0.3786 |    3.92           0.8184
+
+Part B: Model-independent lower bound on <D_evan^[12,50Hz]> from 2611.25856 Fig. 7 (sign-corrected):
+  h=42mm x=42mm (k~23.8 m^-1): B_PEC=431.71 nT (neg_lobe=0.69%) | <D_ev^[12,50Hz]> >= 0.2039±0.0009 (Drude: 0.2296)
+  h=50mm x=42mm (k~20.0 m^-1): B_PEC=250.15 nT (neg_lobe=0.20%) | <D_ev^[12,50Hz]> >= 0.1951±0.0012 (Drude: 0.2205)
+  h=62mm x=42mm (k~16.1 m^-1): B_PEC=121.05 nT (neg_lobe=0.03%) | <D_ev^[12,50Hz]> >= 0.1708±0.0023 (Drude: 0.2062)
+  h=62mm x=62mm (k~16.1 m^-1): B_PEC=134.20 nT (neg_lobe=0.69%) | <D_ev^[12,50Hz]> >= 0.1485±0.0016 (Drude: 0.1946)
+  DC magnetostatic Cu (kp=20 m^-1, chi_Cu=-9.63e-6): R_prop=0.000055 => D_evan^Cu = 0.999940
+
+=========================================================================
+MODULE 6: DOUBLE-POLE CLASSIFICATION, GRAPHENE & KM (2112.07283) AUDIT
+=========================================================================
+Alpha = 2 double poles:
+  3D Lindhard Au: chi_Landau = -3.556e-06 => r_TE(0, kp) = -1.778e-06
+  2D Graphene (vF=c/300): r_TE^gr(0, q) = -3.8207e-05 (r_TE^2 = 1.460e-09) vs r_TM^gr(0, 5e5/m, 300K) = 0.99896 (eps_L = 958.7)
+
+KM Nonlocal Model (2112.07283 Eqs. 6-7) Au audit (k_crit = gam/vTr = 2.043e+07 m^-1, wp/c = 4.510e+07 m^-1):
+  Analytic passivity threshold: v_crit = (pi/2)*c*gam/wp = 1.889e+06 m/s < vTr = 2.655e+06 m/s (asymptotic IR Re Zs = -0.3064 Ohm)
+  NORMAL INCIDENCE (kp = 0, ON-SHELL PROPAGATING — exact closed form verified to <1e-10 vs quad):
+    Passivity violation onset: w_0 = 6.3453e+13 rad/s (0.04177 eV, lambda = 29.69 um)
+    Peak sub-plasma gain (eps_c=1): Re(Zs) = -0.3031 Ohm, |Rs|^2 - 1 = +3.200664e-03 at w = 1.1436e+15 rad/s (0.7527 eV, lambda = 1.65 um)
+    Same with core eps_c=9:         Re(Zs) = -0.2973 Ohm, |Rs|^2 - 1 = +3.137375e-03
+    Above plasma (w=2e16 rad/s):    Re(Zs) = -510.39 Ohm, |Rs|^2 = 44.0522 (active amplification 44.1x!)
+  EVANESCENT violation at kp=1.0e+06 (0.049*k_crit), w=1.30e+14: Im(Rs_KM) = -1.7197e-03 < 0
+  EVANESCENT violation at kp=2.0e+06 (0.098*k_crit), w=1.37e+14: Im(Rs_KM) = -3.7149e-03 < 0
+  EVANESCENT violation at kp=5.0e+06 (0.245*k_crit), w=1.30e+14: Im(Rs_KM) = -9.8938e-03 < 0
+  EVANESCENT violation at kp=2.0e+07 (0.979*k_crit), w=1.00e+10: Im(Rs_KM) = -1.5436e-05 < 0
+
+KM Model on 2611.25856 Cu plate (B_n = 1.747e+08 m^-1):
+  Rs_KM(12Hz, 20/m) = -0.99999756 +3.524e-13i vs Rs_Plasma = -0.99999893
+  B_x(50Hz, 42, 42): KM = 431.711 -6.460e-10i nT vs Plasma = 431.712 nT vs Expt = 278.00 nT
+
+=========================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 21.41 s.
+=========================================================================

@@ -1,0 +1,195 @@
+
+==============================================================================
+PART 1: Crystallographic Stoichiometry, Eigenstrain & HAADF Z-Contrast
+==============================================================================
+Elemental mass balance verified exactly: Li=6.6, La=3.0, Zr=1.6, Ta=0.4, O=12.0
+Unit-cell volumes per formula unit [A^3/f.u.]:
+  c-LLZTO (a=12.93 A, PMC8986853):         270.213
+  c-LLZTO (a=12.945 A, mid-range):         271.154
+  t-LLZO  (Awaka, PMC10454846):            273.049
+  t-LLZTO (Kim, PMC8986853):               274.621
+  Li6Zr2O7 (XRD, PMC8618877):              156.916  (OQMD #7462: 156.752, diff=0.10%)
+  LiLa2TaO6 (OQMD #1289015, P21/c):        127.602  (OQMD #1216124: 126.271)
+  Li2O (COD 1514086):                       24.493  (OQMD #4179: 24.209)
+
+  Case: Ref (PMC8986853 c-LLZTO 12.93 + Awaka t-LLZO + PMC8618877 LZO + OQMD #1289015 LLT)
+    V_wall = 261.738 A^3 -> eps_T^wall = -3.14%  (with Li2O: -0.11%)
+    O-normalized LiLa2TaO6 contraction = -5.55%; cathodic Li+0.4->t-LLZO = -2.08%
+
+  Case: Mid c-LLZTO (12.945 A) + Awaka t-LLZO + XRD LZO + OQMD #1289015 LLT
+    V_wall = 261.738 A^3 -> eps_T^wall = -3.47%  (with Li2O: -0.46%)
+    O-normalized LiLa2TaO6 contraction = -5.88%; cathodic Li+0.4->t-LLZO = -2.41%
+
+  Case: PMC8986853 c-LLZTO (12.93) + PMC8986853 t-LLZTO + XRD LZO + OQMD #1289015 LLT
+    V_wall = 262.890 A^3 -> eps_T^wall = -2.71%  (with Li2O: +0.31%)
+    O-normalized LiLa2TaO6 contraction = -5.55%; cathodic Li+0.4->t-LLZO = -1.52%
+
+  Case: Mid c-LLZTO (12.945 A) + Awaka t-LLZO + OQMD LZO + OQMD #1216124 LLT
+    V_wall = 261.194 A^3 -> eps_T^wall = -3.67%  (with Li2O: -0.70%)
+    O-normalized LiLa2TaO6 contraction = -6.86%; cathodic Li+0.4->t-LLZO = -2.41%
+
+  HAADF-STEM Z^1.7 scattering density relative to c-LLZTO (1.000):
+    Corroded ceramic wall assemblage: 1.0290 (+2.90%, brighter!)
+    LiLa2TaO6 phase:                  1.5993 (+59.93%, bright peak)
+    Li2O interfacial byproduct:       0.1089 (low-Z dark, indistinguishable from Li side)
+
+==============================================================================
+PART 2: 2D LEFM Eigenstrain Anti-Shielding, Kinetic Wake & Channeling Cap
+==============================================================================
+Benchmark 1 (McMeeking-Evans 1982 stationary hydrostatic zone): C = 0.000e+00 (target 0)
+Benchmark 2 (BHL 1983 steady-state wake): polar=-0.2143456895, contour=-0.2143456895, diff=8.33e-17
+
+Faradaic flank-sheath coefficient C_corr(r_f/h) (2D polar vs closed form):
+  r_f/h = 0.00: C_num=0.3761263890, C_ana=0.3761263890, diff=5.55e-17, C/C_BHL=1.755x
+  r_f/h = 0.25: C_num=0.3134386575, C_ana=0.3134386575, diff=5.55e-17, C/C_BHL=1.462x
+  r_f/h = 0.50: C_num=0.2874725489, C_ana=0.2874725489, diff=1.11e-16, C/C_BHL=1.341x
+  r_f/h = 0.75: C_num=0.2675480531, C_ana=0.2675480531, diff=5.55e-17, C/C_BHL=1.248x
+  r_f/h = 1.00: C_num=0.2507509260, C_ana=0.2507509260, diff=0.00e+00, C/C_BHL=1.170x
+
+Moving-tip kinetic wake factor Phi_kin(m) (2D polar vs closed form):
+  m =  0.05: Phi_num=0.0078933658, Phi_ana=0.0078933658, diff=4.86e-17
+  m =  0.10: Phi_num=0.0222220168, Phi_ana=0.0222220168, diff=1.56e-16
+  m =  0.25: Phi_num=0.0850970469, Phi_ana=0.0850970469, diff=1.11e-16
+  m =  0.50: Phi_num=0.2172868968, Phi_ana=0.2172868968, diff=5.55e-17
+  m =  1.00: Phi_num=0.4550898606, Phi_ana=0.4550898606, diff=0.00e+00
+  m =  2.00: Phi_num=0.7031551685, Phi_ana=0.7031551685, diff=3.33e-16
+  m =  5.00: Phi_num=0.8878473874, Phi_ana=0.8878473874, diff=0.00e+00
+  m = 20.00: Phi_num=0.9741031912, Phi_ana=0.9741031912, diff=3.33e-16
+
+Diffusion-limited parabolic wake factor Phi_parab(a_p) (contour vs 2D polar):
+  a_p =  0.01: contour=0.11071853, polar=0.11071853, diff=6.38e-14
+  a_p =  0.05: contour=0.24441392, polar=0.24441392, diff=5.33e-13
+  a_p =  0.10: contour=0.34008358, polar=0.34008358, diff=1.09e-13
+  a_p =  0.25: contour=0.51172526, polar=0.51172526, diff=7.02e-14
+  a_p =  0.50: contour=0.66623943, polar=0.66623943, diff=7.66e-15
+  a_p =  1.00: contour=0.80873057, polar=0.80873057, diff=1.11e-16
+  a_p =  2.00: contour=0.90455689, polar=0.90455689, diff=2.11e-15
+  a_p = 10.00: contour=0.98263077, polar=0.98263077, diff=2.09e-14
+  Small-a_p asymptotic prefactor: num=1.110685, pi/(2*sqrt(2))=1.110721
+
+Finite wake length L_w/h convergence (pure flank wake, r_f=0):
+  L_w/h =   2.0: Delta_K(L_w)/Delta_K(inf) = 0.94183
+  L_w/h =   5.0: Delta_K(L_w)/Delta_K(inf) = 0.98438
+  L_w/h =  10.0: Delta_K(L_w)/Delta_K(inf) = 0.99443
+  L_w/h =  50.0: Delta_K(L_w)/Delta_K(inf) = 0.99950
+  L_w/h = 100.0: Delta_K(L_w)/Delta_K(inf) = 0.99982
+
+Zero-free-parameter LLZTO anti-shielding & channeling-crack self-limiting thickness h_ch:
+  Channeling coefficient Z_ch = pi*Y^2/2 = 1.9757 (Y = 1.1215)
+  Universal material-independent ceiling (Delta_K_tip / K_Ic)_max:
+    r_f/h = 0.00 (pure flank wake):    80.28%  -> K_app/K_Ic >= 0.197
+    r_f/h = 0.25 (partial tip cap):    66.90%  -> K_app/K_Ic >= 0.331
+    r_f/h = 1.00 (uniform tip shell):  53.52%  -> K_app/K_Ic >= 0.465
+  Poly Ta-LLZO (E=150, nu=0.257, Kic=0.95, |eT|=3.14%):
+    sigma_f=2.11 GPa, h_ch=102.5 nm | dK(50nm)=0.36-0.53, dK(100nm)=0.50-0.75 MPa m^1/2
+  Poly LLZO    (E=144, nu=0.200, Kic=0.95, |eT|=3.14%):
+    sigma_f=1.88 GPa, h_ch=129.0 nm | dK(50nm)=0.32-0.47, dK(100nm)=0.45-0.67 MPa m^1/2
+  Single-cryst (E=150, nu=0.257, Kic=0.60, |eT|=3.14%):
+    sigma_f=2.11 GPa, h_ch= 40.9 nm | dK(50nm)=0.36-0.53, dK(100nm)=0.50-0.75 MPa m^1/2
+  Poly Ta-LLZO (E=150, nu=0.257, Kic=0.98, |eT|=3.67%):
+    sigma_f=2.47 GPa, h_ch= 79.7 nm | dK(50nm)=0.42-0.62, dK(100nm)=0.59-0.88 MPa m^1/2
+  Flank-pressure Poisson correction (p_tip=300 MPa): sigma_f 2.11->2.01 GPa, h_ch 102.5->113.4 nm (+10.6%)
+
+Modulus-softening sensitivity E_corr = lambda_E * E (h=75 nm, E=150 GPa, nu=0.257, |eT|=3.14%, K_Ic=0.95):
+  lambda_E = 1.0: linear-stress bound dK/K_Ic =  68.7%, energy-scaling bound =  68.7%
+  lambda_E = 0.8: linear-stress bound dK/K_Ic =  54.9%, energy-scaling bound =  61.4%
+  lambda_E = 0.7: linear-stress bound dK/K_Ic =  48.1%, energy-scaling bound =  57.4%
+  lambda_E = 0.6: linear-stress bound dK/K_Ic =  41.2%, energy-scaling bound =  53.2%
+
+==============================================================================
+PART 3: Overpotential Partitioning, Coherency Floor & Rate Inversion
+==============================================================================
+Electro-mechanical coupling ratio Omega_Li/F = 0.13474 mV/MPa (7.42 MPa/mV)
+  p =  100.0 MPa  <-->  eta_mech =  13.47 mV
+  p =  300.0 MPa  <-->  eta_mech =  40.42 mV
+  p =  371.1 MPa  <-->  eta_mech =  50.00 mV
+  p =  450.0 MPa  <-->  eta_mech =  60.63 mV
+  p =  600.0 MPa  <-->  eta_mech =  80.84 mV
+  p = 1000.0 MPa  <-->  eta_mech = 134.74 mV
+
+Eshelby / Bitter-Crum elastic coherency strain energy (|eps_T|=3.14%):
+  u_el (E=150, nu=0.257) = 22.06 MJ/m^3 (3.59 kJ/mol LLZTO)
+  u_el (E=144, nu=0.200) = 19.67 MJ/m^3
+  nu_e = 0.4 e-/f.u.: eta_el* =  93.0 mV; flank-pressure boost (450 MPa) =  59.5 mV
+  nu_e = 1.0 e-/f.u.: eta_el* =  37.2 mV; flank-pressure boost (450 MPa) =  23.8 mV
+  nu_e = 2.0 e-/f.u.: eta_el* =  18.6 mV; flank-pressure boost (450 MPa) =  11.9 mV
+
+Rate-inversion overpotential threshold DeltaPhi_inv = RT/(alpha*F) = 51.39 mV (alpha=0.5, T=298.15 K)
+  DeltaPhi_tip=  20.6 mV (u=0.40): m/m_min=   1.37, d(ln m)/d(ln I)=-0.6000 (CLASSICAL SCC)
+  DeltaPhi_tip=  49.8 mV (u=0.97): m/m_min=   1.00, d(ln m)/d(ln I)=-0.0300 (CLASSICAL SCC)
+  DeltaPhi_tip=  51.4 mV (u=1.00): m/m_min=   1.00, d(ln m)/d(ln I)=+0.0000 (CLASSICAL SCC)
+  DeltaPhi_tip=  77.1 mV (u=1.50): m/m_min=   1.10, d(ln m)/d(ln I)=+0.5000 (INVERTED)
+  DeltaPhi_tip= 154.2 mV (u=3.00): m/m_min=   2.46, d(ln m)/d(ln I)=+2.0000 (INVERTED)
+  DeltaPhi_tip= 308.3 mV (u=6.00): m/m_min=  24.74, d(ln m)/d(ln I)=+5.0000 (INVERTED)
+
+Critical flaw size c_corr* separating mechanical-initiation vs corrosion-at-initiation:
+  Single-crystal (0.60): c_corr* = 0.63 um (edge-crack) / 2.48 um (Lowack Eq.12; J_crit = 143.3 mA/cm^2)
+  Poly Ta-LLZO (0.95): c_corr* = 1.57 um (edge-crack) / 6.20 um (Lowack Eq.12; J_crit = 57.1 mA/cm^2)
+  Poly LLZO (0.98): c_corr* = 1.67 um (edge-crack) / 6.60 um (Lowack Eq.12; J_crit = 53.7 mA/cm^2)
+
+Sensitivity of K_app/K_Ic(DeltaPhi_tip) across 3 decades of unmeasured kinetic ratio m_min (ceiling = 0.75):
+  m_0=0.01: 20mV:1.00, 50mV:1.00, 100mV:1.00, 150mV:1.00, 200mV:0.99, 300mV:0.92, 400mV:0.54
+  m_0=0.05: 20mV:0.99, 50mV:0.99, 100mV:0.99, 150mV:0.97, 200mV:0.91, 300mV:0.55, 400mV:0.30
+  m_0=0.20: 20mV:0.95, 50mV:0.94, 100mV:0.90, 150mV:0.78, 200mV:0.59, 300mV:0.32, 400mV:0.26
+
+==============================================================================
+PART 4: Buffon-Weighted Mixed-Mode + Chemo-Mechanical IG/TG Phase Boundary
+==============================================================================
+Validation vs. Zhang, Dehm et al. (Nature 2026 Fig. 1e-g):
+  At f_TG = 20.0% (obs: 20 +/- 1%) -> theta_c = 78.46 deg (B. Zhang 2025 R3 GB: >78 deg)
+  f_IG(>40 deg)  = 70.8%  (obs: ~75%; uniform model fails at 44.4%)
+  <theta>_IG     = 50.6 deg (obs Fig. 1g blue dot: ~52-54 deg)
+  <theta>_TG     = 84.3 deg (obs Fig. 1g red dot:  ~84-85 deg)
+  Implied R0 = Gamma_bulk/Gamma_gb: 2.78 (isotropic LEFM) to 4.63 (Mode-I split) vs. obs 3-5!
+
+Validation vs. Bistri & Di Leo (JMPS 2023 Fig. 8, hexagonal GBs theta=60 deg):
+  Transition R_crit(60 deg): 1.78 (iso LEFM) to 2.37 (Mode-I split) -> straddles simulated [2.0, 3.0]!
+
+Validation vs. B. Zhang et al. (Nat. Commun. 2025 Fig. 7d):
+  Minimum omega = K_IIc^GB/K_Ic^bulk for any TG propagation at R0=2.78: omega_min = 0.438 (paper reports omega > 0.43!)
+
+Hyperbolic corrosion amplification (uniform corrosion delta_gb = delta_bulk = delta):
+  Critical corrosion for 100% intergranular lock-in (f_TG -> 0%):
+    Isotropic LEFM (R0=2.78 -> R_crit=4): delta_IG* = 20.00%
+    Mode-I split   (R0=4.63 -> R_crit=8): delta_IG* = 17.20%
+  With 1.5x preferential GB corrosion (Zhu 2023 GB electron trapping):
+    Isotropic LEFM: delta_bulk* = 10.00% | Mode-I split: delta_bulk* = 9.70%
+  Li-depletion O-bridging toughening (+36.4% Gamma_bulk, B. Zhang 2025): f_TG shifts 20.0% -> 2.7% (iso) / 8.2% (Mode-I)
+
+==============================================================================
+PART 5: Electronic-Leakage Ahead-of-Tip Isolated-Nucleation Boundary
+==============================================================================
+GB fracture toughness K_Ic^gb = 0.475 MPa m^(1/2) (for R0=4)
+Thermodynamic nucleation overpotential floor eta_nuc(r0) (capillary + Griffith penny-crack):
+  r0 =   1.0 nm: p_cap= 1240.0 MPa, p_grif=13311.9 MPa -> eta_nuc =  1960.7 mV
+  r0 =   5.0 nm: p_cap=  248.0 MPa, p_grif= 5953.2 MPa -> eta_nuc =   835.5 mV
+  r0 =  20.0 nm: p_cap=   62.0 MPa, p_grif= 2976.6 MPa -> eta_nuc =   409.4 mV
+  r0 =  50.0 nm: p_cap=   24.8 MPa, p_grif= 1882.6 MPa -> eta_nuc =   257.0 mV
+  r0 = 100.0 nm: p_cap=   12.4 MPa, p_grif= 1331.2 MPa -> eta_nuc =   181.0 mV
+  r0 = 500.0 nm: p_cap=    2.5 MPa, p_grif=  595.3 MPa -> eta_nuc =    80.5 mV
+  Dense flaw-free GB/bulk cleavage floor: 0.67 - 2.17 V
+
+Electronic transference number t_e = sigma_e/kappa: 1.20e-04 (pristine) to 2.39e-03 (reduced)
+Zhang, Dehm et al. (2026) (50 mV, v=1.25 um/s) maximum ahead-of-tip Li deposition before tip arrival:
+  Pristine sigma_e: delta_Li = 0.0296 nm -> Pi_e,kin = 0.0296 << 1
+  Reduced  sigma_e: delta_Li = 0.5928 nm -> Pi_e,kin = 0.5928 < 1
+Thermodynamic ratio Pi_e,therm:
+  Zhang/Dehm 2026 (50 mV, even for a 100 nm pore): Pi_e,therm = 0.276 < 1 (suppressed)
+  Liu et al. 2021 (10 V, even in dense flaw-free LLZO): Pi_e,therm = 4.61 > 1 (nucleation active)
+  Han et al. 2019 (0.5 V/mm, reduced sigma_e, 1 h): delta_Li = 26.7 nm >> 1 nm (bulk deposition active)
+
+==============================================================================
+PART 6: Quantitative Placement of 2019-2026 Experiments Across Phase Boundaries
+==============================================================================
+Reference rate-inversion voltage DeltaPhi_inv = 51.39 mV:
+  Y. Zhang & Dehm et al. (Nature 2026, in-plane Fig. 1b)     | V_cell=   50.0 mV | u=  0.97 | I: Mechanical Griffith wedging (DeltaPhi_tip < 50 mV < 51.4 mV; clean tip, 20% TG)
+  Fincher et al. (Nature 2026, lowest I; Lin & Wu 2026)      | V_cell= [payw.] | u=  pred | I: Mechanical Griffith (K_app ~ K_Ic; theory predicts DeltaPhi_tip <= 51.4 mV)
+  Fincher et al. (Nature 2026, high I; Lin & Wu / Xu 2026)   | V_cell= [payw.] | u=  pred | II: Rate-inverted corrosion (up to 75% K_I drop, h~50-100 nm; theory predicts u >> 1)
+  Zhu et al. (Nat. Commun. 2023, 0.1-0.5 mA/cm^2 KPFM)       | V_cell=  300.0 mV | u=  5.84 | II: GB electron trapping (+80-100 mV GB drop) -> IG lock-in
+  Y. Zhang & Dehm et al. (Nature 2026, symm. 0.6 mA/cm^2)    | V_cell=  350.0 mV | u=  6.81 | II/I transition: High-bias symmetric-cell short
+  Gao et al. (Nat. Commun. 2022, 0.2 V TEM creep)            | V_cell=  200.0 mV | u=  3.89 | Sub-fracture Li lateral creep (p ~ 10 MPa, weak lateral constraint)
+  Gao et al. (Nat. Commun. 2022, 3 V TEM eruption)           | V_cell= 3000.0 mV | u= 58.38 | IIIa: Ballistic cleavage (v >= 0.4 mm/s outruns diffusion, GPa)
+  Liu et al. (Nat. Mater. 2021, 2-5 V TEM; cited Dehm 2026)  | V_cell= 5000.0 mV | u= 97.30 | Below dense-GB breakdown/leakage threshold (no isolated nuclei)
+  Liu et al. (Nat. Mater. 2021, 10 V TEM; cited Dehm 2026)   | V_cell=10000.0 mV | u=194.61 | IIIb: Electronic-leakage triple-junction nucleation (Pi_e,therm > 1)
+
+ALL ASSERTIONS AND NUMERICAL CHECKS PASSED (exit 0).

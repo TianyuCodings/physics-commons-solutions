@@ -1,0 +1,142 @@
+================================================================================
+PART 1: VECTOR EXTRACTION CALIBRATION & SOOS ET AL. (2026) AUDIT
+================================================================================
+1A. Vector-PDF extraction vs printed Table 4 of Friedland et al. (2508.02055, GR 18 Msun):
+    f(Mo94)/f(Mo92): Table4=1.7142, PDF-vector=1.7077, rel_err=0.38%
+    f(Ru96)/f(Mo92): Table4=2.2331, PDF-vector=2.2320, rel_err=0.05%
+    f(Ru98)/f(Mo92): Table4=5.0772, PDF-vector=5.0830, rel_err=0.11%
+    f(Pd102)/f(Mo92): Table4=0.9843, PDF-vector=0.9858, rel_err=0.15%
+    f(Nb92)/f(Mo92):  Table4=1.1212, PDF-vector=1.1285, rel_err=0.65%
+    PASS: Maximum PDF vector extraction discrepancy vs printed Table 4 = 0.65% (< 0.7%).
+
+1B. Audit of Soos et al. (2026, arXiv:2604.00719) Table 3 L281 (92Nb/93Nb -> 92Nb/92Mo):
+    Plotted y=(Z_R/Z_ref)/(P_R/P_ref): erroneous=9.9367e-03 (~1e-2 in Fig. 1), corrected(Haba21)=2.0886e-02
+    Erroneous Soos26 (1.57e-5) | K=1.6: t_iso= -2.6, t_mix= -2.6 Myr | K=2.3: t_iso=+15.6, t_mix=+18.3 Myr | K=5.7: t_iso=+61.0, t_mix=+119.3 Myr
+    Lugaro18 L338    (3.20e-5) | K=1.6: t_iso=-38.3, t_mix=-26.8 Myr | K=2.3: t_iso=-20.1, t_mix=-16.6 Myr | K=5.7: t_iso=+25.4, t_mix=+33.0 Myr
+    Haba21 NC        (3.30e-5) | K=1.6: t_iso=-39.8, t_mix=-27.5 Myr | K=2.3: t_iso=-21.7, t_mix=-17.6 Myr | K=5.7: t_iso=+23.8, t_mix=+30.5 Myr
+    Hibiya23 CC      (5.88e-5) | K=1.6: t_iso=-68.8, t_mix=-37.4 Myr | K=2.3: t_iso=-50.6, t_mix=-31.9 Myr | K=5.7: t_iso= -5.2, t_mix= -4.9 Myr
+
+1C. Required Galactic P_req(92Nb/92Mo) across independent s/explosive SLR timescales:
+    Free-decay K=1.6, t_iso=10 Myr: P_req(NC)=4.27e-03 (2sig min 3.70e-03) | P_req(CC)=7.62e-03
+    Free-decay K=2.3, t_iso=12 Myr: P_req(NC)=3.09e-03 (2sig min 2.67e-03) | P_req(CC)=5.52e-03
+    Mixing     K=1.6, t_mix=12 Myr: P_req(NC)=4.34e-03 (2sig min 3.76e-03) | P_req(CC)=7.73e-03
+    Mixing     K=2.3, t_mix=14 Myr: P_req(NC)=3.11e-03 (2sig min 2.70e-03) | P_req(CC)=5.55e-03
+    Mixing     K=5.7, t_mix=38 Myr: P_req(NC)=1.73e-03 (2sig min 1.47e-03) | P_req(CC)=3.08e-03
+    Zero-delay K=5.7, t=0 Myr     : P_req(NC)=9.82e-04 (2sig min 8.62e-04) | P_req(CC)=1.75e-03
+
+================================================================================
+PART 2: AUDIT OF COLLECTIVE-OSCILLATION nu-p MODELS & CCSN nu-PROCESS 92Nb
+================================================================================
+2A. Exact 84Sr-98Ru vise and true P(92Nb/92Mo) in Friedland et al. (2026, arXiv:2607.15392):
+    20Msun dr=20km: Sr84/Mo92=25.24, Ru98/Mo92=2.58, max_92Mo(all)= 4.0%, max_92Mo(no84Sr)=10.3%, P(92Nb/92Mo)=2.29e-04
+    20Msun dr=10km: Sr84/Mo92=20.90, Ru98/Mo92=3.38, max_92Mo(all)= 4.8%, max_92Mo(no84Sr)=14.4%, P(92Nb/92Mo)=2.67e-04
+    20Msun dr=5km : Sr84/Mo92=14.56, Ru98/Mo92=5.37, max_92Mo(all)= 6.9%, max_92Mo(no84Sr)=18.6%, P(92Nb/92Mo)=4.30e-04
+    20Msun dr=1km : Sr84/Mo92=11.45, Ru98/Mo92=8.32, max_92Mo(all)= 8.7%, max_92Mo(no84Sr)=12.0%, P(92Nb/92Mo)=7.63e-04
+    18.6Msun unmix: Sr84/Mo92=92.04, Ru98/Mo92=0.53, max_92Mo(all)= 1.1%, max_92Mo(no84Sr)= 1.3%, P(92Nb/92Mo)=3.09e-04
+    18.6Msun 1km  : Sr84/Mo92=25.70, Ru98/Mo92=3.32, max_92Mo(all)= 3.9%, max_92Mo(no84Sr)=12.0%, P(92Nb/92Mo)=1.70e-03
+
+2B. CCSN nu-process 92Nb ceiling from solar 138La (Ko et al. 2022, 15 SN1987A-type models):
+    N_sol(138La)/N_sol(92Mo) = 9.792e-04
+    N(92Nb)/N(138La) range = [0.162, 0.219]
+    Max effective P_nu(92Nb/92Mo) at <=100% solar 138La = [1.59e-04, 2.14e-04] (<= 6.9% of K=2.3 required P_req)
+
+================================================================================
+PART 3: COUPLED-CHRONOMETER & MOMENT-SPACE LP BOUNDS FOR nu-r PROCESS
+================================================================================
+3A. Exact Arbitrary-History Support Bound (lam129 - lam92 = 0.024288 Myr^-1):
+    dt0 >=  80.0 Myr: f_nur * P_nur <= 0.0449 (NC), 0.0801 (CC)
+    dt0 >= 100.0 Myr: f_nur * P_nur <= 0.0276 (NC), 0.0493 (CC)
+    dt0 >= 120.0 Myr: f_nur * P_nur <= 0.0170 (NC), 0.0303 (CC)
+    dt0 >= 150.0 Myr: f_nur * P_nur <= 0.0082 (NC), 0.0146 (CC)
+    dt0 >= 175.0 Myr: f_nur * P_nur <= 0.0045 (NC), 0.0080 (CC)
+
+3B. Exact History-Free Log-Convexity Bound (Lugaro22 P244=0.19, exp=2.3189):
+    Uniform 238U (T=8.5 Gyr): Phi92 >= 2.6310e-04 => f_nur*P_nur <= 0.1254 (NC)
+    Absolute min (t<=9.2 Gyr): Phi92 >= 1.1366e-04 => f_nur*P_nur <= 0.2904 (NC)
+
+3C. Exact Moment-Space LP over ALL nonnegative measures dmu(t) >= 0 on [dt0, 8500 Myr]:
+    dt0=0 Myr,   129I + 244Pu(P=0.19)          : Phi92_min=4.9993e-04 => f_nur*P_nur <= 0.0660 (NC), 0.1177 (CC)
+    dt0=0 Myr,   129I + 244Pu(P=0.19) + 235U/238U: Phi92_min=7.4507e-04 => f_nur*P_nur <= 0.0443 (NC), 0.0790 (CC)
+    dt0=10 Myr,  129I + 244Pu(P=0.19) + 235U/238U: Phi92_min=7.6903e-04 => f_nur*P_nur <= 0.0429 (NC), 0.0765 (CC)
+    dt0=0 Myr,   129I + 244Pu(P=0.53) + 235U/238U: Phi92_min=1.5690e-04 => f_nur*P_nur <= 0.2103 (NC), 0.3750 (CC)
+    dt0=80 Myr,  129I + 244Pu(P=0.53) + 235U/238U: Phi92_min=7.5404e-04 => f_nur*P_nur <= 0.0438 (NC), 0.0780 (CC)
+    dt0=100 Myr, 129I ONLY (any 244Pu)         : Phi92_min=1.1942e-03 => f_nur*P_nur <= 0.0276 (NC), 0.0493 (CC)
+
+3D. Cote (2019, 2021) Periodic/Discrete-Event GCE Sweep (K in [1.6,5.7], delta in [1,300] Myr, P129 in [1.0,1.6]):
+    NC bound: f_nur * P_nur <= 0.0205 (worst-case), down to 0.0044 (tightest)
+    CC bound: f_nur * P_nur <= 0.0366 (worst-case)
+
+3E. Decoupled nu-r process minimal delay dt_nur (matching NC 92Nb/92Mo = 3.3e-5):
+    f_nur=0.50, P_nur=0.5: dt_nur = [213.9, 232.1, 277.5] Myr (K=1.6, 2.3, 5.7)
+    f_nur=0.50, P_nur=1.0: dt_nur = [248.6, 266.8, 312.2] Myr (K=1.6, 2.3, 5.7)
+    f_nur=0.75, P_nur=0.5: dt_nur = [234.2, 252.4, 297.8] Myr (K=1.6, 2.3, 5.7)
+    f_nur=0.75, P_nur=1.0: dt_nur = [268.9, 287.1, 332.6] Myr (K=1.6, 2.3, 5.7)
+    f_nur=1.00, P_nur=1.0: dt_nur = [283.3, 301.5, 347.0] Myr (K=1.6, 2.3, 5.7)
+
+================================================================================
+PART 4: GLOBAL MULTI-SITE LP FEASIBILITY POLYTOPE & DUAL FARKAS CERTIFICATES
+================================================================================
+R1:  No nu-r (16 models incl HN100), nom, ALL 13           | M*=5.0916 (min=19.64%, tau*=2.256x)
+    Farkas: 0.6762*Mo92 + 0.3238*Mo94 <= 0.0165*Se74 + 0.0835*Sr84 + 0.0662*Ru98 + 0.0256*Pd102 + 0.0045*Sm144
+R1c: No nu-r (15 complete models),   nom, ALL 13           | M*=5.8676 (min=17.04%, tau*=2.422x)
+    Farkas: 0.6247*Mo92 + 0.3753*Mo94 <= 0.0118*Se74 + 0.1187*Sr84 + 0.0399*Pd102
+R1p: No nu-r (16 models), nom +10% vec-perturb, ALL 13     | M*=4.6169 (min=21.66%, tau*=2.149x)
+    Farkas: 0.7955*Mo92 + 0.2045*Mo94 <= 0.0193*Se74 + 0.0999*Sr84 + 0.0650*Ru98 + 0.0325*Pd102
+R2:  No nu-r (16 models), BFMC self-cons, ALL 13           | M*=3.4312 (min=29.14%, tau*=1.852x)
+    Farkas: 1.0000*Mo94 <= 0.0042*Se74 + 0.1610*Sr84 + 0.0732*Ru98 + 0.0530*Sm144
+R2c: No nu-r (15 complete), BFMC self-cons, ALL 13         | M*=3.9957 (min=25.03%, tau*=1.999x)
+    Farkas: 0.0686*Mo92 + 0.9314*Mo94 <= 0.1843*Sr84 + 0.0659*Sm144
+R3:  No nu-r (16 models), nom, DROPPING 84Sr (12)          | M*=2.8298 (min=35.34%, tau*=1.682x)
+    Farkas: 0.4530*Mo92 + 0.5470*Mo94 <= 0.0489*Se74 + 0.0746*Kr78 + 0.2299*Ru98
+R4:  No nu-r (16 models), BFMC self-cons, DROPPING 84Sr    | M*=1.8804 (min=53.18%, tau*=1.371x)
+    Farkas: 0.2552*Mo92 + 0.7448*Mo94 <= 0.1269*Se74 + 0.0701*Kr78 + 0.2312*Ru98 + 0.1036*Pd102
+R5:  BNM nu-r (f<=0.0205, P=1), 18 models, nom, ALL 13     | M*=4.8370 (min=20.67%, tau*=2.199x)
+    Farkas: 0.2437*Mo92 + 0.7563*Mo94 <= 0.1131*Sr84 + 0.0707*Ru98 + 0.0137*Pd102 + 0.4513*cap
+R5c: BNM nu-r (f<=0.0205, P=1), 17 complete, nom, ALL 13   | M*=5.4380 (min=18.39%, tau*=2.332x)
+    Farkas: 0.6247*Mo92 + 0.3753*Mo94 <= 0.0118*Se74 + 0.1187*Sr84 + 0.0399*Pd102 + 0.6568*cap
+R6:  BNM nu-r (f<=0.068, P=0.3), 18 models, nom, ALL 13    | M*=4.3831 (min=22.82%, tau*=2.094x)
+    Farkas: 0.2225*Mo92 + 0.7775*Mo94 <= 0.1146*Sr84 + 0.0709*Ru98 + 0.0128*Pd102 + 0.4395*cap
+R6c: BNM nu-r (f<=0.068, P=0.3), 17 complete, nom, ALL 13  | M*=4.6953 (min=21.30%, tau*=2.167x)
+    Farkas: 0.3329*Mo92 + 0.6671*Mo94 <= 0.1519*Sr84 + 0.0278*Pd102 + 0.4897*cap
+R7:  Decoupled nu-r, 18 models, nom, ALL 13                | M*=2.9738 (min=33.63%, tau*=1.724x)
+    Farkas: 0.2075*Mo94 + 0.7925*Ru96 <= 0.1651*Sr84 + 0.1640*Ru98 + 0.0072*Pd102
+R7c: Decoupled nu-r, 17 complete, nom, ALL 13              | M*=3.7852 (min=26.42%, tau*=1.946x)
+    Farkas: 0.0894*Mo94 + 0.9106*Ru96 <= 0.2231*Sr84 + 0.0411*Pd102
+R8:  Decoupled nu-r, 18 models, BFMC self-cons, ALL 13     | M*=2.0307 (min=49.24%, tau*=1.425x)
+    Farkas: 1.0000*Mo94 <= 0.3764*Sr84 + 0.0732*Ru98 + 0.0140*Pd102 + 0.0288*Sm144
+R8c: Decoupled nu-r, 17 complete, BFMC self-cons, ALL 13   | M*=2.1971 (min=45.51%, tau*=1.482x)
+    Farkas: 0.2636*Mo94 + 0.7364*Ru96 <= 0.2302*Sr84 + 0.0810*Pd102 + 0.1439*Sm144
+R9c: Decoupled nu-r + SD-SNIa cap<=6%, 17c, nom, ALL 13    | M*=4.0440 (min=24.73%, tau*=2.011x)
+    Farkas: 1.0000*Ru96 <= 0.2329*Sr84 + 0.6546*cap
+
+================================================================================
+PART 5: EXACT FEASIBLE SITE-CLASS SOLAR 92Mo CONTRIBUTIONS AT TOLERANCE tau
+================================================================================
+
+  [Nominal (18 models)]
+    tau=1.50x: INFEASIBLE
+    tau=1.75x: gamma:[0.0%,2.9%], rot:[0.0%,1.2%], snia:[8.3%,16.5%], alpha:[0.0%,4.6%], nup:[3.9%,8.9%], nur:[75.9%,104.8%]
+    tau=2.00x: gamma:[0.0%,17.6%], rot:[0.0%,11.6%], snia:[0.0%,25.0%], alpha:[0.0%,6.8%], nup:[0.0%,22.3%], nur:[23.6%,158.0%]
+    tau=2.50x: gamma:[0.0%,27.2%], rot:[0.0%,25.2%], snia:[0.0%,40.1%], alpha:[0.0%,8.6%], nup:[0.0%,31.2%], nur:[0.0%,197.6%]
+
+  [Nominal (17 complete models)]
+    tau=1.50x: INFEASIBLE
+    tau=1.75x: INFEASIBLE
+    tau=2.00x: gamma:[0.0%,3.0%], rot:[0.0%,1.6%], snia:[6.2%,22.0%], alpha:[0.0%,5.6%], nup:[0.0%,12.8%], nur:[35.9%,139.5%]
+    tau=2.50x: gamma:[0.0%,24.6%], rot:[0.0%,14.8%], snia:[0.0%,36.2%], alpha:[0.0%,8.4%], nup:[0.0%,22.1%], nur:[0.0%,197.6%]
+
+  [BFMC self-cons (18 models)]
+    tau=1.50x: gamma:[0.0%,11.7%], rot:[0.0%,5.8%], snia:[11.2%,21.4%], alpha:[0.0%,14.1%], nup:[0.0%,6.7%], nur:[80.2%,111.7%]
+    tau=1.75x: gamma:[0.0%,46.2%], rot:[0.0%,23.2%], snia:[0.0%,29.4%], alpha:[0.0%,17.0%], nup:[0.0%,15.6%], nur:[21.4%,136.8%]
+    tau=2.00x: gamma:[0.0%,63.2%], rot:[0.0%,34.6%], snia:[0.0%,37.0%], alpha:[0.0%,19.8%], nup:[0.0%,23.0%], nur:[0.0%,158.0%]
+    tau=2.50x: gamma:[0.0%,79.1%], rot:[0.0%,44.2%], snia:[0.0%,50.4%], alpha:[0.0%,25.0%], nup:[0.0%,31.8%], nur:[0.0%,197.6%]
+
+  [BFMC self-cons (17 complete)]
+    tau=1.50x: gamma:[0.0%,6.5%], rot:[0.0%,3.1%], snia:[17.5%,20.4%], alpha:[0.0%,9.2%], nup:[0.0%,1.7%], nur:[91.4%,107.2%]
+    tau=1.75x: gamma:[0.0%,35.4%], rot:[0.0%,18.6%], snia:[4.4%,28.3%], alpha:[0.0%,16.6%], nup:[0.0%,9.5%], nur:[40.4%,131.7%]
+    tau=2.00x: gamma:[0.0%,60.8%], rot:[0.0%,32.0%], snia:[0.0%,35.5%], alpha:[0.0%,19.3%], nup:[0.0%,16.4%], nur:[0.0%,154.8%]
+    tau=2.50x: gamma:[0.0%,79.1%], rot:[0.0%,44.2%], snia:[0.0%,49.0%], alpha:[0.0%,24.5%], nup:[0.0%,23.3%], nur:[0.0%,197.6%]
+
+================================================================================
+ALL VERIFICATION CHECKS AND EXACT DUALITY ASSERTIONS PASSED (EXIT 0).
+================================================================================

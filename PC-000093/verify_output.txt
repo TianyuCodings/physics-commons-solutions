@@ -1,0 +1,173 @@
+==============================================================================
+PART 1: EXACT 2-EPOCH LAMBERT MANIFOLD, PARALLAX & SED AUDIT (arXiv:2504.17288)
+==============================================================================
+IRAS  F02211-4844:         ecliptic (lam, bet) = (6.0562, -57.2678) deg | gal b = -62.22 deg
+AKARI J0220440-491247:     ecliptic (lam, bet) = (4.7286, -57.6070) deg | gal b = -62.01 deg
+Exact angular separation:  47.4586' (published: 47.4586')
+Lambert+Kepler round-trip check: |dr|=1.95e-12 AU (PASS)
+
+[1A] Exact Bound-Orbit Ceilings, Retrograde Thresholds & DES Y6 Sky Corridors:
+  1983-06-26 (earliest) : r_max=699.98 AU (e<=0.6: 655.98 AU), r_retro=168.60 AU, i(r>=200) in [100.69, 117.36] deg
+    DES Y6 corridor: RA [34.989, 35.995], Dec [-49.514, -49.232] | 2026: RA [34.866, 35.300], Dec [-49.721, -49.470]
+  1983-07-30 (mid-IRAS) : r_max=678.28 AU (e<=0.6: 634.28 AU), r_retro=157.80 AU, i(r>=200) in [100.33, 116.55] deg
+    DES Y6 corridor: RA [35.004, 36.018], Dec [-49.534, -49.267] | 2026: RA [34.891, 35.370], Dec [-49.755, -49.571]
+  1983-09-01 (latest)   : r_max=650.48 AU (e<=0.6: 606.48 AU), r_retro=129.20 AU, i(r>=200) in [104.10, 116.34] deg
+    DES Y6 corridor: RA [34.997, 35.999], Dec [-49.557, -49.305] | 2026: RA [34.880, 35.310], Dec [-49.823, -49.681]
+  Astrometric MC (IRAS 30 arcsec, AKARI 15 arcsec, mid-IRAS): r_max = 679.43 +- 5.74 AU, i(500 AU) = 115.24 +- 0.30 deg
+
+[1B] Representative Minimum-Energy Bound Lambert Orbits & 67-Day IRAS Parallax Contradiction:
+  D1=300.0 AU: a=  159.4, e=0.8834, q= 18.6, i=110.56deg | 67d IRAS=669.8 arcsec (11.16 arcmin), 6m AKARI=23.39 arcmin
+  D1=400.0 AU: a=  239.1, e=0.6739, q= 78.0, i=113.73deg | 67d IRAS=507.3 arcsec (8.45 arcmin), 6m AKARI=17.77 arcmin
+  D1=500.0 AU: a=  387.6, e=0.2911, q=274.8, i=115.24deg | 67d IRAS=409.8 arcsec (6.83 arcmin), 6m AKARI=14.41 arcmin
+  D1=550.0 AU: a=  540.7, e=0.0219, q=528.8, i=115.72deg | 67d IRAS=374.3 arcsec (6.24 arcmin), 6m AKARI=13.18 arcmin
+  D1=600.0 AU: a=  880.8, e=0.3187, q=600.1, i=116.10deg | 67d IRAS=344.7 arcsec (5.75 arcmin), 6m AKARI=12.16 arcmin
+  D1=650.0 AU: a= 2360.1, e=0.7245, q=650.2, i=116.40deg | 67d IRAS=319.7 arcsec (5.33 arcmin), 6m AKARI=11.30 arcmin
+  D1=670.0 AU: a= 7277.9, e=0.9079, q=670.2, i=116.51deg | 67d IRAS=310.8 arcsec (5.18 arcmin), 6m AKARI=10.99 arcmin
+
+[1C] Profiled 3-Band & 4-Band Far-IR Blackbody SED Audit (Table 2 of arXiv:2504.17288):
+  Observed S100/S90 = 0.52/0.27 = 1.926 requires T = 16.46 K (predicting S100/S60 = 73.4 vs obs 2.17)
+  For any T in [28, 53] K: B_nu(100)/B_nu(90) in [1.004, 1.294]
+  3-band (60, 90, 100 um)     : best T=51.72 K, mod=[0.229 0.33  0.334], chi2(15%)= 8.01, chi2(20%)= 4.51
+  4-band (60, 65, 90, 100 um) : best T=30.19 K, mod=[0.074 0.107 0.311 0.386], chi2(15%)=26.86, chi2(20%)=15.11
+
+==============================================================================
+PART 2: THERMAL-OPTICAL COUPLING & ARCHIVAL DES Y6 / PS1 / ZTF EXCLUSION
+==============================================================================
+Closed-form thermal-optical flux coupling identity verified to <1e-12 mag (PASS)
+
+[2A] Official DES Y6 Footprint (des-round19-poly.txt, 553 vertices) Inclusion Check:
+  Phan+25 IRAS 1983 (F02211-4844)         : INSIDE DES Y6 = True (margin = 17.84 deg, gal b = -62.22 deg)
+  Phan+25 AKARI 2006 (J0220440-491247)    : INSIDE DES Y6 = True (margin = 17.11 deg, gal b = -62.01 deg)
+  Phan+25 DES-Y6 corridor center (2016)   : INSIDE DES Y6 = True (margin = 16.85 deg, gal b = -61.79 deg)
+  Chen+25 Cand 1 2007 (J0250422-150114)   : INSIDE DES Y6 = True (margin =  6.44 deg, gal b = -59.77 deg)
+  Chen+25 Cand 2 2006 (J0301112-164240)   : INSIDE DES Y6 = True (margin =  7.63 deg, gal b = -58.27 deg)
+  Max 12.5-yr bound displacement (v<=v_esc + 2 AU parallax) at d=115.0 AU: 6.16 deg (vs 6.44 deg DES margin)
+  Max 12.5-yr bound displacement (v<=v_esc + 2 AU parallax) at d=200.0 AU: 2.82 deg (vs 6.44 deg DES margin)
+  Max 12.5-yr bound displacement (v<=v_esc + 2 AU parallax) at d=300.0 AU: 1.61 deg (vs 6.44 deg DES margin)
+  Max 12.5-yr bound displacement (v<=v_esc + 2 AU parallax) at d=500.0 AU: 0.80 deg (vs 6.44 deg DES margin)
+
+[2B] Phan et al. (2025) DES Y6 r-band Brightness & Max Permitted Albedo (r > 23.8):
+  Russell25 6.6Me (2.60 Re)  at d=545.0 AU: r(p=0.3)=21.52, r(p=0.1)=22.71 | DES r>23.8 => p_max=0.0367
+  Russell25 6.6Me (2.60 Re)  at d=679.3 AU: r(p=0.3)=22.48, r(p=0.1)=23.67 | DES r>23.8 => p_max=0.0887
+  Phan min 7Me (2.94 Re)     at d=545.0 AU: r(p=0.3)=21.25, r(p=0.1)=22.45 | DES r>23.8 => p_max=0.0287
+  Phan min 7Me (2.94 Re)     at d=679.3 AU: r(p=0.3)=22.21, r(p=0.1)=23.40 | DES r>23.8 => p_max=0.0693
+  12Me (3.55 Re)             at d=545.0 AU: r(p=0.3)=20.84, r(p=0.1)=22.04 | DES r>23.8 => p_max=0.0197
+  12Me (3.55 Re)             at d=679.3 AU: r(p=0.3)=21.80, r(p=0.1)=22.99 | DES r>23.8 => p_max=0.0476
+  Phan max 17Me (3.95 Re)    at d=545.0 AU: r(p=0.3)=20.61, r(p=0.1)=21.80 | DES r>23.8 => p_max=0.0159
+  Phan max 17Me (3.95 Re)    at d=679.3 AU: r(p=0.3)=21.57, r(p=0.1)=22.76 | DES r>23.8 => p_max=0.0384
+
+[2C] Chen et al. (2025, arXiv:2506.12854) Both Candidates (emiss=1.0 conservative upper-d bound):
+  -- Cand 1 (J0250422-150114: 0.61/1.62 Jy) --
+    Fortney16 5 Me (3+2, 2:1)               | d_mean=247.9 r_mean(.3)=17.10 | d_min=335.1 r_min(.3)=18.41 r_min(.1)=19.60 | p_max(DES)=0.0021
+    Fortney16 5 Me (4.5+0.5, 2:1)           | d_mean=236.1 r_mean(.3)=17.62 | d_min=319.2 r_min(.3)=18.93 r_min(.1)=20.12 | p_max(DES)=0.0034
+    Fortney16 5 Me (4.5+0.5, 1:4)           | d_mean=184.7 r_mean(.3)=16.73 | d_min=249.8 r_min(.3)=18.04 r_min(.1)=19.23 | p_max(DES)=0.0015
+    Fortney16 8 Me (5+3, 2:1)               | d_mean=312.5 r_mean(.3)=17.94 | d_min=422.4 r_min(.3)=19.25 r_min(.1)=20.44 | p_max(DES)=0.0045
+    Fortney16 8 Me (7+1, 2:1)               | d_mean=327.0 r_mean(.3)=18.69 | d_min=442.1 r_min(.3)=20.00 r_min(.1)=21.20 | p_max(DES)=0.0091
+    Fortney16 8 Me (7+1, 1:4)               | d_mean=259.3 r_mean(.3)=17.86 | d_min=350.5 r_min(.3)=19.17 r_min(.1)=20.37 | p_max(DES)=0.0042
+    Fortney16 10 Me (max T~47K)             | d_mean=362.6 r_mean(.3)=18.98 | d_min=490.2 r_min(.3)=20.29 r_min(.1)=21.49 | p_max(DES)=0.0119
+    Fortney16 20 Me (max T~50K)             | d_mean=490.2 r_mean(.3)=19.87 | d_min=662.8 r_min(.3)=21.18 r_min(.1)=22.37 | p_max(DES)=0.0268
+    Russell25 mini-Neptune (2.6 Re, 47K)    | d_mean=254.8 r_mean(.3)=18.22 | d_min=344.4 r_min(.3)=19.53 r_min(.1)=20.72 | p_max(DES)=0.0059
+    Phan/Chen max (12 Me, 3.55 Re, 53K)     | d_mean=425.2 r_mean(.3)=19.77 | d_min=574.8 r_min(.3)=21.07 r_min(.1)=22.27 | p_max(DES)=0.0244
+    Phan/Chen extreme (17 Me, 3.95 Re,53K)  | d_mean=473.1 r_mean(.3)=20.00 | d_min=639.6 r_min(.3)=21.31 r_min(.1)=22.50 | p_max(DES)=0.0302
+  -- Cand 2 (J0301112-164240: 1.27/0.51 Jy) --
+    Fortney16 5 Me (3+2, 2:1)               | d_mean=277.4 r_mean(.3)=17.59 | d_min=366.5 r_min(.3)=18.80 r_min(.1)=19.99 | p_max(DES)=0.0030
+    Fortney16 5 Me (4.5+0.5, 2:1)           | d_mean=264.3 r_mean(.3)=18.11 | d_min=349.1 r_min(.3)=19.32 r_min(.1)=20.51 | p_max(DES)=0.0048
+    Fortney16 5 Me (4.5+0.5, 1:4)           | d_mean=206.8 r_mean(.3)=17.22 | d_min=273.2 r_min(.3)=18.43 r_min(.1)=19.62 | p_max(DES)=0.0021
+    Fortney16 8 Me (5+3, 2:1)               | d_mean=349.7 r_mean(.3)=18.43 | d_min=462.0 r_min(.3)=19.64 r_min(.1)=20.83 | p_max(DES)=0.0065
+    Fortney16 8 Me (7+1, 2:1)               | d_mean=366.0 r_mean(.3)=19.18 | d_min=483.5 r_min(.3)=20.39 r_min(.1)=21.58 | p_max(DES)=0.0130
+    Fortney16 8 Me (7+1, 1:4)               | d_mean=290.2 r_mean(.3)=18.35 | d_min=383.3 r_min(.3)=19.56 r_min(.1)=20.75 | p_max(DES)=0.0060
+    Fortney16 10 Me (max T~47K)             | d_mean=405.8 r_mean(.3)=19.47 | d_min=536.1 r_min(.3)=20.68 r_min(.1)=21.87 | p_max(DES)=0.0170
+    Fortney16 20 Me (max T~50K)             | d_mean=548.7 r_mean(.3)=20.36 | d_min=724.9 r_min(.3)=21.57 r_min(.1)=22.76 | p_max(DES)=0.0384
+    Russell25 mini-Neptune (2.6 Re, 47K)    | d_mean=285.2 r_mean(.3)=18.71 | d_min=376.7 r_min(.3)=19.92 r_min(.1)=21.11 | p_max(DES)=0.0084
+    Phan/Chen max (12 Me, 3.55 Re, 53K)     | d_mean=475.9 r_mean(.3)=20.25 | d_min=628.7 r_min(.3)=21.46 r_min(.1)=22.66 | p_max(DES)=0.0349
+    Phan/Chen extreme (17 Me, 3.95 Re,53K)  | d_mean=529.5 r_mean(.3)=20.49 | d_min=699.5 r_min(.3)=21.70 r_min(.1)=22.89 | p_max(DES)=0.0432
+
+==============================================================================
+PART 3: POST-2025 ETNO APSIDAL CLUSTERING & LOOK-ELSEWHERE AUDIT
+==============================================================================
+
+[SCT 2025 original (N=51, a<1000)] (N_in=31, N_out=20)
+  Kuiper (170 AU): V=0.6097, p_asymp=0.00140 (3.20sig), p_perm=0.00110 (3.26sig)
+  Watson U^2:      U2=0.3249, p_perm=0.00180 (3.12sig)
+  LEE (28 splits): a_best=168.2 AU, p_min=0.00140 -> p_GLOBAL_LEE=0.01040 (2.56sig) [TF=7.4x]
+  Rayleigh/3D<e>:  Rbar=0.5370 (<w>=61.6deg, p=0.00227, 3.05sig) | |<e>|=0.4453 (p=0.00221, 3.06sig)
+
+[SCT + 2023 KQ14 + 2017 OF201 (N=53, a<1000)] (N_in=31, N_out=22)
+  Kuiper (170 AU): V=0.5279, p_asymp=0.00934 (2.60sig), p_perm=0.00720 (2.69sig)
+  Watson U^2:      U2=0.2326, p_perm=0.01760 (2.37sig)
+  LEE (29 splits): a_best=162.8 AU, p_min=0.00908 -> p_GLOBAL_LEE=0.06399 (1.85sig) [TF=7.0x]
+  Rayleigh/3D<e>:  Rbar=0.4337 (<w>=53.2deg, p=0.01427, 2.45sig) | |<e>|=0.3640 (p=0.01242, 2.50sig)
+
+[SCT + KQ14 + OF201 + Leleakuhonua (N=54, all-a)] (N_in=31, N_out=23)
+  Kuiper (170 AU): V=0.5358, p_asymp=0.00634 (2.73sig), p_perm=0.00600 (2.75sig)
+  Watson U^2:      U2=0.2536, p_perm=0.01150 (2.53sig)
+  LEE (29 splits): a_best=168.2 AU, p_min=0.00634 -> p_GLOBAL_LEE=0.04340 (2.02sig) [TF=6.8x]
+  Rayleigh/3D<e>:  Rbar=0.4582 (<w>=53.8deg, p=0.00678, 2.71sig) | |<e>|=0.3841 (p=0.00610, 2.74sig)
+
+[Strict STABLE only a<1000 (SCT+KQ14, no metastable)] (N_in=29, N_out=14)
+  Kuiper (170 AU): V=0.5468, p_asymp=0.03504 (2.11sig), p_perm=0.03120 (2.15sig)
+  Watson U^2:      U2=0.2181, p_perm=0.02550 (2.23sig)
+  LEE (21 splits): a_best=165.2 AU, p_min=0.03504 -> p_GLOBAL_LEE=0.16888 (1.38sig) [TF=4.8x]
+  Rayleigh/3D<e>:  Rbar=0.4505 (<w>=62.3deg, p=0.05573, 1.91sig) | |<e>|=0.3751 (p=0.04021, 2.05sig)
+  Pre-2025 3 sednoids                 : Rbar=0.8760, p_exact_Rayleigh=0.1054 (1.62sig)
+  Post-2025 4 sednoids (+2023 KQ14)   : Rbar=0.4613, p_exact_Rayleigh=0.4568 (0.74sig)
+
+==============================================================================
+PART 4: EXACT 3D DOUBLE-AVERAGED SECULAR DYNAMICS (4.0 GYR) & TWO-SIDED VISE
+==============================================================================
+[4A] 4-Giant-Planet Secular Precession Benchmark vs Chen et al. (2025) N-body:
+  2023 KQ14     :  591.8 deg/Gyr vs Chen+25 610.0 deg/Gyr (-3.0%) [PASS]
+  2012 VP113    :  269.1 deg/Gyr vs Chen+25 284.0 deg/Gyr (-5.3%) [PASS]
+  90377 Sedna   :  132.4 deg/Gyr vs Chen+25 136.0 deg/Gyr (-2.6%) [PASS]
+  541132 Lele   :   53.3 deg/Gyr vs Chen+25  51.0 deg/Gyr (+4.6%) [PASS]
+  2017 OF201    :  164.9 deg/Gyr
+
+[4B] Mutual Inclinations with Phan et al. Near-Circular Retrograde Orbit (a=540.7 AU, e=0.0219, i=115.72 deg, Om=234.32 deg):
+  2023 KQ14     : I_mut = 126.12 deg (inside vZLK band 39.23-140.77 deg)
+  2012 VP113    : I_mut = 133.78 deg (inside vZLK band 39.23-140.77 deg)
+  90377 Sedna   : I_mut = 115.11 deg (inside vZLK band 39.23-140.77 deg)
+  541132 Lele   : I_mut = 110.65 deg (inside vZLK band 39.23-140.77 deg)
+  2017 OF201    : I_mut = 115.82 deg (inside vZLK band 39.23-140.77 deg)
+
+[4C] 4.0-Gyr Double-Averaged Secular Evolution (Nq=64, eps=3.0 AU; exact non-crossing for KQ14 & VP113):
+  [Control (No P9 + Galactic Tide)]
+    2023 KQ14   : 4.0 Gyr SURV (q in [65.8,65.9] AU)   | i in [ 10.9,  11.0] deg
+    2012 VP113  : 4.0 Gyr SURV (q in [80.4,80.8] AU)   | i in [ 24.1,  24.3] deg
+    90377 Sedna : 4.0 Gyr SURV (q in [75.2,76.3] AU)   | i in [ 11.7,  12.2] deg
+    541132 Lele : 4.0 Gyr SURV (q in [58.1,68.3] AU)   | i in [  7.5,  11.8] deg
+    2017 OF201  : 4.0 Gyr SURV (q in [43.8,45.9] AU)   | i in [ 15.2,  16.7] deg
+  [Phan25 Retro 7Me  (541AU, q_p=529, i=115.7)]
+    2023 KQ14   : NEPTUNE-CROSS at t=1.845 Gyr         | i in [  0.0,  56.8] deg
+    2012 VP113  : NEPTUNE-CROSS at t=0.330 Gyr         | i in [ 24.1,  59.4] deg
+    90377 Sedna : 4.0 Gyr SURV (q in [31.5,199.6] AU)  | i in [  7.0, 127.5] deg
+    541132 Lele : 4.0 Gyr SURV (q in [65.0,202.6] AU)  | i in [  6.1,  54.7] deg
+    2017 OF201  : NEPTUNE-CROSS at t=1.476 Gyr         | i in [  7.8,  49.8] deg
+  [Phan25 Retro 10Me (541AU, q_p=529, i=115.7)]
+    2023 KQ14   : NEPTUNE-CROSS at t=0.556 Gyr         | i in [  3.6,  74.4] deg
+    2012 VP113  : NEPTUNE-CROSS at t=0.305 Gyr         | i in [ 24.1,  79.4] deg
+    90377 Sedna : NEPTUNE-CROSS at t=0.600 Gyr         | i in [ 11.9, 127.0] deg
+    541132 Lele : 4.0 Gyr SURV (q in [65.0,217.3] AU)  | i in [  5.3, 106.0] deg
+    2017 OF201  : NEPTUNE-CROSS at t=1.057 Gyr         | i in [  5.1,  54.2] deg
+  [Phan25 Retro 17Me (541AU, q_p=529, i=115.7)]
+    2023 KQ14   : NEPTUNE-CROSS at t=0.294 Gyr         | i in [ 11.0,  97.6] deg
+    2012 VP113  : NEPTUNE-CROSS at t=0.371 Gyr         | i in [ 23.7,  95.4] deg
+    90377 Sedna : NEPTUNE-CROSS at t=0.054 Gyr         | i in [ 11.9,  28.3] deg
+    541132 Lele : NEPTUNE-CROSS at t=3.119 Gyr         | i in [  4.4, 127.7] deg
+    2017 OF201  : NEPTUNE-CROSS at t=0.085 Gyr         | i in [  3.7,  16.2] deg
+  [Wide650 Prograde 6.6Me (650AU, q_p=488)]
+    2023 KQ14   : 4.0 Gyr SURV (q in [63.3,84.3] AU)   | i in [  0.9,  22.3] deg
+    2012 VP113  : 4.0 Gyr SURV (q in [61.6,94.8] AU)   | i in [  1.2,  29.0] deg
+    90377 Sedna : 4.0 Gyr SURV (q in [40.2,155.3] AU)  | i in [  0.6,  27.8] deg
+    541132 Lele : NEPTUNE-CROSS at t=2.649 Gyr         | i in [ 11.7,  37.0] deg
+    2017 OF201  : NEPTUNE-CROSS at t=0.066 Gyr         | i in [ 16.2,  20.2] deg
+
+[4D] Post-2025 Two-Sided Secular Vise (2023 KQ14 vs 2017 OF201, 8 Omega_p phases, varpi_p=247.6 deg):
+  SCT25 (4.1Me, 296AU, e=.339)  : MOID_KQ14= 14.8AU ( 3.1R_H) | med dq/dt: KQ14=-138.65, OF201=-11.55 AU/100Myr | dvarpi_P9/GP@250=0.343 | V_aph=20.62
+  BB21  (6.2Me, 382AU, e=.200)  : MOID_KQ14= 37.4AU ( 5.3R_H) | med dq/dt: KQ14=  -2.59, OF201= -8.84 AU/100Myr | dvarpi_P9/GP@250=0.213 | V_aph=20.96
+  Brown24 (6.6Me, 500AU, e=.26) : MOID_KQ14=171.7AU (18.3R_H) | med dq/dt: KQ14=  +5.38, OF201=-17.07 AU/100Myr | dvarpi_P9/GP@250=0.106 | V_aph=22.29
+  Wide650 (6.6Me, 650AU, e=.25) : MOID_KQ14=339.4AU (27.8R_H) | med dq/dt: KQ14=  +1.69, OF201=-18.30 AU/100Myr | dvarpi_P9/GP@250=0.048 | V_aph=23.40
+  Wide800 (6.6Me, 800AU, e=.25) : MOID_KQ14=504.4AU (33.6R_H) | med dq/dt: KQ14=  +0.66, OF201=-19.96 AU/100Myr | dvarpi_P9/GP@250=0.026 | V_aph=24.30
+
+==============================================================================
+ALL ASSERTIONS PASSED. Total offline verification runtime: 46.80 s
+==============================================================================

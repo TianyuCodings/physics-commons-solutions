@@ -1,0 +1,124 @@
+==============================================================================
+CHECK 1: BENCHMARK REPRODUCTION (NB96 FIG. 6, RODINA FIG. 1a, GUPTA TABLE 1)
+==============================================================================
+NB96 Fig. 6 (N=36, a=14.54-40.44 A):
+  Quadratic fit: E(x) = 1.7755 + 2.9564*x -2.7322*x^2  (RMS = 6.59 meV)
+  Relative curvature |c2|/c1 = 0.9242 nm^2; c0 - Eg(10K) = -63.5 meV
+  Agreement with Dijksman Table 1 (a): RMS = 4.28 meV, R^2 = 0.99949
+Rodina (2003) Fig. 1(a) at 10000/a^2 = 70 A^-2 (a = 11.952 A):
+  E_1Se(Ta0=-0.6) = 0.8577 eV, E_1Se(Ta0=0) = 1.2652 eV, E_1Se(Ta0=+0.6) = 1.5828 eV
+Gupta et al. (2002) Table 1 g_e vs Rodina (2003) Eq. (45)-(46):
+  Ta0 = +0.00 A: g_s = [1.681, 1.625, 1.368, 1.157, 0.982] | RMS = 0.0494
+  Ta0 = -0.60 A: g_s = [1.607, 1.553, 1.324, 1.143, 0.99] | RMS = 0.0193
+  Ta0 = -1.20 A: g_s = [1.657, 1.613, 1.42, 1.253, 1.094] | RMS = 0.0862
+
+==============================================================================
+CHECK 2: RODINA (2003) ZERO-FIT vs NB96 BASELINE & BOUNDARY-LENGTH EQUIVALENCE
+==============================================================================
+  Experiment NB96 Fig. 6          : c0=1.7755, c1=2.9564, c2=-2.7322, |c2|/c1=0.9242, RMS=  0.00 meV, max=  0.00 meV
+  NB96 EMA (Ve=8.9, eps=9.58)     : c0=1.8414, c1=2.0948, c2=-0.7838, |c2|/c1=0.3742, RMS= 28.08 meV, max= 87.05 meV
+  NB96 EMA (Ve=8.9, eps=9.837)    : c0=1.8426, c1=2.1066, c2=-0.7924, |c2|/c1=0.3761, RMS= 28.13 meV, max= 91.91 meV
+  Rodina03 (Ta0=-0.60, eps=9.58)  : c0=1.8386, c1=2.0736, c2=-0.7664, |c2|/c1=0.3696, RMS= 29.23 meV, max= 77.93 meV
+  Rodina03 (Ta0=-0.60, eps=9.837) : c0=1.8398, c1=2.0854, c2=-0.7749, |c2|/c1=0.3716, RMS= 28.53 meV, max= 82.79 meV
+  InfBarrier (Ta0=0, eps=9.58)    : c0=1.8258, c1=2.8775, c2=-1.0735, |c2|/c1=0.3731, RMS=158.76 meV, max=376.73 meV
+Exact NB96->GBC boundary-length mapping |Ta0|_eff = (km(Ee)+1/a)^-1 for Ve=8.9 eV:
+  Range over a in [14.54, 40.44] A: [0.6488, 0.6501] A (variation = 0.20%)
+  Compare k_m(0)^-1 = 0.6543 A vs Rodina |Ta0| = 0.6000 A
+
+==============================================================================
+CHECK 3: ASYMPTOTIC EXPANSION, IMPLICIT DERIVATIVES & GLOBAL CURVATURE CEILING
+==============================================================================
+Exact asymptotic coefficients (Rodina params: E0=3.2416 eV*nm^2, eta=0.5784 eV^-1, lam0=0.5172 nm):
+  c_1=+3.2416, c_3/2=-3.3534, c_2=-5.2110 (Robin +0.8673, Kane -6.0783)
+  c_5/2=+21.8153 (Kane-Robin +6*eta*E0^2*lam0=+18.8637, Robin s^3=+2.9516)
+  Asymptotic residual check: (E_exact - E_asymp)/x^3 = -1.015 -127.50*sqrt(x) (lin err = 0.0227)
+Exact implicit derivatives of E_1Se(x) at x = 0.25 nm^-2 (a = 20 A):
+  |Ta0|=0.0 A: E=0.596710 eV, E'=1.873913 eV*nm^2, E''=-2.626272 eV*nm^4 (FD match <1e-5)
+  |Ta0|=0.3 A: E=0.507732 eV, E'=1.532049 eV*nm^2, E''=-2.252055 eV*nm^4 (FD match <1e-5)
+  |Ta0|=0.6 A: E=0.427625 eV, E'=1.224649 eV*nm^2, E''=-1.950651 eV*nm^4 (FD match <1e-5)
+  |Ta0|=1.0 A: E=0.343791 eV, E'=0.922173 eV*nm^2, E''=-1.600572 eV*nm^4 (FD match <1e-5)
+Global ceiling over ALL Ta0 in [-5, 0] A (101 pts, eps=9.58):
+  max(|c2|/c1) = 0.3731 nm^2, max(|c2|) = 1.0735 eV*nm^4 (at Ta0=0), min RMS = 29.23 meV
+Global ceiling over ALL Ve in [1.5, 1000] eV (101 pts, eps=9.58):
+  max(|c2|/c1) = 0.3755 nm^2, max(|c2|) = 1.0237 eV*nm^4, min RMS = 28.05 meV
+Free (Ta0, eps) optimum: Ta0=-0.897 A, eps=20.79 -> RMS=25.37 meV, c2=-0.8137, |c2|/c1=0.4039
+
+==============================================================================
+CHECK 4: PURE-HOLE SPLITTING (2S_{3/2}-1S_{3/2}) & COMMON EFFECTIVE RADIUS
+==============================================================================
+Pure-hole splitting dE_ba = E(2S3/2 1Se) - E(1S3/2 1Se) vs x = 1/a^2:
+  Exp (Norris / Dijksman Tab.1): c0=+0.0120, c1=+0.6218, c2=-0.3775, |c2|/c1=0.6070
+  6-band LK EMA                : c0=-0.0002, c1=+0.5906, c2=-0.0479, |c2|/c1=0.0811 (ratio = 7.88x)
+  8-band Kane hole             : c0=+0.0003, c1=+0.5779, c2=+0.1039 (WRONG SIGN!)
+4-band Luttinger-Kohn roots (j0(phi)j2(sqrt(beta)phi)+j2(phi)j0(sqrt(beta)phi)=0):
+  beta=0.275: phi_1=4.6158, phi_2=6.2294, phi_2^2 - phi_1^2 = 17.4996
+  beta=0.500: phi_1=3.8202, phi_2=6.0491, phi_2^2 - phi_1^2 = 21.9979
+  beta=0.700: phi_1=3.4559, phi_2=5.9822, phi_2^2 - phi_1^2 = 23.8440
+Radius-independent Fig. 7 RMS (eliminating a):
+  NB96 + 6b hole     : RMS(2S-1S)=11.59 meV, RMS(1P-1S)=23.27 meV
+  NB96 + 8b hole     : RMS(2S-1S)=28.17 meV, RMS(1P-1S)=45.31 meV
+  Rodina03 + 6b hole : RMS(2S-1S)=12.60 meV, RMS(1P-1S)=29.45 meV
+  Rodina03 + 8b hole : RMS(2S-1S)=30.58 meV, RMS(1P-1S)=30.81 meV
+Common effective-radius inversion (NB96 EMA):
+   a_NB96  a_EMA(a)  a_EMA(b-a)  a_EMA(d-a) | dEba_exp dEba_EMA
+    40.44     47.94       35.50       37.50 |   46.4mV   35.8mV
+    33.61     34.13       30.17       30.52 |   64.1mV   51.7mV
+    28.33     27.34       26.21       25.91 |   84.7mV   72.6mV
+    20.25     19.71       20.24       19.75 |  141.1mV  141.0mV
+    17.61     17.64       18.29       17.92 |  172.1mV  185.2mV
+    14.54     15.40       15.98       15.88 |  223.9mV  268.2mV
+
+==============================================================================
+CHECK 5: MULTI-MECHANISM CURVATURE BUDGET (ALL PUBLISHED MECHANISMS)
+==============================================================================
+  a=40.44A: C(1S,inf)=1.8600, C(1S,GBC)=1.7398, C(2S,inf)=1.5459 | dE_coul(2S-1S)=+11.68meV | E_pol(inf)=+18.1meV
+  a=23.22A: C(1S,inf)=1.8642, C(1S,GBC)=1.6863, C(2S,inf)=1.5434 | dE_coul(2S-1S)=+20.77meV | E_pol(inf)=+31.2meV
+  a=14.54A: C(1S,inf)=1.8700, C(1S,GBC)=1.6434, C(2S,inf)=1.5362 | dE_coul(2S-1S)=+34.49meV | E_pol(inf)=+49.4meV
+  Large-dot (40.44 A) 2S-1S gap discrepancy: observed = +10.59 meV vs diff-Coulomb = +11.68 meV
+
+Term-by-term curvature decomposition on the 36-point NB96 grid:
+  Kane e (Ta0=0)                  : c0=+0.0297, c1=+2.6183, c2=-1.3923
+  Kane e + Rodina GBC (Ta0=-0.6)  : c0=+0.0425, c1=+1.8144, c2=-1.0852
+  6-band LK hole (1S3/2)          : c0=+0.0001, c1=+0.7113, c2=-0.0083
+  8-band Kane hole (1S3/2)        : c0=+0.0015, c1=+0.6872, c2=-0.2214
+  Coulomb -1.8e^2/(9.58 a)        : c0=-0.0430, c1=-0.4521, c2=+0.3271
+  Haken Coulomb (9.58->6.20)      : c0=-0.0477, c1=-0.6511, c2=+0.4519
+  Brus self-pol (+C_pol/a)        : c0=+0.0115, c1=+0.1212, c2=-0.0877
+
+Complete curvature-budget summary (all evaluated on the 36-point NB96 grid):
+  0. Experiment (NB96 Fig. 6)         : c0=1.7755, c1=2.9564, c2=-2.7322, |c2|/c1=0.9242, RMS=  0.00 meV
+  1. Inf-barrier Kane + 6b + Coul9.58 : c0=1.8258, c1=2.8775, c2=-1.0735, |c2|/c1=0.3731, RMS=158.76 meV
+  2. NB96 baseline (Ve=8.9 eV)        : c0=1.8414, c1=2.0948, c2=-0.7838, |c2|/c1=0.3742, RMS= 28.08 meV
+  3. Rodina03 GBC (Ta0=-0.60 A)       : c0=1.8386, c1=2.0736, c2=-0.7664, |c2|/c1=0.3696, RMS= 29.23 meV
+  4. Rodina03 + 8b Kane hole          : c0=1.8400, c1=2.0495, c2=-0.9794, |c2|/c1=0.4779, RMS= 35.55 meV
+  5. Rodina03 + Haken screening       : c0=1.8339, c1=1.8746, c2=-0.6416, |c2|/c1=0.3423, RMS= 57.38 meV
+  6. Rodina03 + Brus self-pol         : c0=1.8502, c1=2.1947, c2=-0.8540, |c2|/c1=0.3891, RMS= 38.31 meV
+  7. Best 2-carrier (Ta0,da_h,eps)    : c0=1.8479, c1=2.2009, c2=-1.2023, |c2|/c1=0.5463, RMS= 20.43 meV
+  Best 2-carrier parameters: Ta0=-0.229 A, da_h=12.02 A, eps=11.31
+  Elward & Chakraborty (2013, arXiv:1306.2110 Table 1) Wang-Zunger vs bulk eps_6.2:
+    D=2.71 nm (a=13.55 A): E_BE(WZ)=0.429 eV, E_BE(6.2)=0.394 eV, diff=+35.0 meV
+    D=2.96 nm (a=14.80 A): E_BE(WZ)=0.391 eV, E_BE(6.2)=0.365 eV, diff=+26.0 meV
+    D=3.23 nm (a=16.15 A): E_BE(WZ)=0.347 eV, E_BE(6.2)=0.333 eV, diff=+14.0 meV
+    D=3.76 nm (a=18.80 A): E_BE(WZ)=0.290 eV, E_BE(6.2)=0.289 eV, diff=+1.0 meV
+  Kayanuma correlation (m_e=0.11, m_h=0.45, eps=9.58): E_corr = -3.25 meV (a_B*=57.4 A)
+  Kayanuma correlation (m_e=0.11, m_hh=1.14, eps=9.58): E_corr = -3.69 meV (a_B*=50.5 A)
+  Prolate (1+mu=1.3) minor-axis->equiv-sphere shift at a=40.44 A (a_eq=44.13 A): -21.3 meV
+  Atomistic benchmark Korkusinski (2010, D=3.8nm): E_X^inf=2.100 eV vs NB96=2.374 eV, Rodina03=2.353 eV
+  Atomistic TB hole Perez-Conde (2001, D=30.3-54.8 A): c1=0.8160, c2=+0.1085 eV*nm^4 (|c2|/c1=0.133)
+
+==============================================================================
+CHECK 6: CROSS-CALIBRATION AUDIT (NB96 vs PENG 1998 vs YU 2003 vs JASIENIAK 2009)
+==============================================================================
+  Norris & Bawendi (1996, 10K)          : c0=1.7755, c1=2.9564, c2=-2.7322, |c2|/c1=0.9242 (2.46x EMA ceil), RMS_Rod03= 29.23 meV
+  Peng (1998) / Dijksman Fig.7 (+99mV)  : c0=1.8171, c1=1.9052, c2=-1.4901, |c2|/c1=0.7821 (2.08x EMA ceil), RMS_Rod03=118.15 meV
+  Yu et al. (2003, +99mV)               : c0=1.9264, c1=1.4336, c2=-1.0494, |c2|/c1=0.7320 (1.95x EMA ceil), RMS_Rod03=112.30 meV
+  Jasieniak et al. (2009, +99mV)        : c0=1.9028, c1=1.5897, c2=-1.1053, |c2|/c1=0.6952 (1.85x EMA ceil), RMS_Rod03= 96.46 meV
+Gupta et al. (2002, cond-mat/0204235, T=5K) optical 1S energies vs Rodina (2003):
+  D=  80 A (a=40.0 A): Gupta_5K=2.000 eV vs Rodina03=1.962 eV (diff=-38 meV)
+  D=  57 A (a=28.5 A): Gupta_5K=2.060 eV vs Rodina03=2.084 eV (diff=+24 meV)
+  D=  40 A (a=20.0 A): Gupta_5K=2.140 eV vs Rodina03=2.309 eV (diff=+169 meV)
+  D=  25 A (a=12.5 A): Gupta_5K=2.480 eV vs Rodina03=2.885 eV (diff=+405 meV)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 8.68 s.
+==============================================================================

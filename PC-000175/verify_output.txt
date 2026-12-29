@@ -1,0 +1,83 @@
+
+============================================================================
+  MODULE 1: Theorem 1 — Scale-Invariant 4D Kallen-Lehmann Unitarity Bounds
+============================================================================
+  V(M^2)/M^2 = pi*(2*sqrt(3) - ln(2+sqrt(3))) = 6.745450931339 (quad err 8.88e-16)
+  V(0)/M^2   = 3*pi                           = 9.424777960769 (quad err 0.00e+00)
+  Testing 27 irreducible SL(2,C) representations with 0 < j1+j2 <= 3:
+  All 27 reps verified: max algebra err = 2.74e-15, max boost-wt err = 1.78e-15, max CG err = 2.22e-16
+  Min relative boosted-trace excess (Tr Pi^(s) - LB)/LB = 3.354626e-04 (>= 0)
+  Key representation summary:
+    (0.5, 0) dim= 2  Delta_min=1.5  c_(j1,j2,s)=[s=0.5:1.000000]
+    (0.5, 0.5) dim= 4  Delta_min=2  c_(j1,j2,s)=[s=0:0.500000, s=1:0.500000]
+    (0.5, 1.5) dim= 8  Delta_min=3  c_(j1,j2,s)=[s=1:0.750000, s=2:0.250000]
+    (1, 0) dim= 3  Delta_min=2  c_(j1,j2,s)=[s=1:1.000000]
+    (1, 1) dim= 9  Delta_min=3  c_(j1,j2,s)=[s=0:0.333333, s=1:0.500000, s=2:0.166667]
+    (1.5, 1.5) dim=16  Delta_min=4  c_(j1,j2,s)=[s=0:0.250000, s=1:0.450000, s=2:0.250000, s=3:0.050000]
+  Massless (1,0) Maxwell null-state identity p^(a ad) M_(ab,gd dd) = 0: max err = 7.94e-15
+  Dilatation Jordan-block quadratic obstruction at saturation (Z_vv = 0): VERIFIED.
+
+============================================================================
+  MODULE 2: Theorem 2 — Maxwell Null-Cone Polynomial Isomorphism & T^(1) Positivity
+============================================================================
+  Identity T^(1) - Ttilde^(1) = p^2 T^(2): max err = 1.33e-15
+  Min 6x6 eigenvalues over 50 momenta in Vbar_+: T^(1)=-5.22e-15, Ttilde^(1)=-3.69e-15 (>= 0)
+  Degree d | dim(poly mod p^2) | dim(P_d^Max) | 2(d-1)(d+1) | dim(span [F, d^k F]) | subspace residual
+     0     |          1        |       0      |       0     |           0          |  0.00e+00
+     1     |          4        |       0      |       0     |           0          |  0.00e+00
+     2     |          9        |       6      |       6     |           6          |  3.79e-15
+     3     |         16        |      16      |      16     |          16          |  4.97e-15
+     4     |         25        |      30      |      30     |          30          |  7.53e-15
+     5     |         36        |      48      |      48     |          48          |  1.16e-14
+  Exact null-cone polynomial isomorphism VERIFIED for all d = 0..5.
+
+============================================================================
+  MODULE 3: Theorem 3 — Wick Leibniz, Poincare Factorization & Multi-Maxwell Jacobi
+============================================================================
+  Exact Wick Leibniz rule [F, :z^m:] = m*[F,z]*:z^(m-1): (m=1..4): max err = 6.69e-14
+  Algebraic Poincare-lemma reconstruction (4 vars, deg<=4, A_X=M_3(C)): Jacobi err = 0.00e+00, recon err = 4.44e-16
+  Multi-Maxwell Jacobi symmetry (r=3) & 6-point Wick factorization check: err = 2.51e-15
+  Scalar commutator threshold Delta_O >= 2k + 4:
+    k=0: C^(k) in (0, 1), dim= 3, Delta(C^(k)) >= 2 => Delta_O >= 4
+    k=1: C^(k) in (0.5, 1.5), dim= 8, Delta(C^(k)) >= 3 => Delta_O >= 6
+    k=2: C^(k) in (1, 2), dim=15, Delta(C^(k)) >= 4 => Delta_O >= 8
+    k=3: C^(k) in (1.5, 2.5), dim=24, Delta(C^(k)) >= 5 => Delta_O >= 10
+
+============================================================================
+  MODULE 4: Theorem 4 — Nonperturbative Spectral Upper Bounds & SM Diagnostics
+============================================================================
+  Single massive pole (g_*^2=2.5, M^2=1.7): exact logistic saturation err = 1.11e-16, 2-pt LB = 2.500000000000
+  Composite spectral measure (Z=0.12 + 2 poles + threshold): g_*^2 = 1.83415927, gamma_B in [0.042405, 0.477099], max 1-pt LB = 1.78539294 < g_*^2
+  1-loop SM hypercharge spectral ceiling (gamma_B = 1):
+    g_Y^2 = 96*pi^2/41 = 23.1093176221, alpha_Y = 1.8389810655, alpha_1/(4pi) = 10/41 = 0.2439024390
+    log10(mu_ceil/GeV) = 41.110145 vs log10(Lambda_L/GeV) = 41.327292 (gap = 1/(2 ln 10) = 0.21714724 decades)
+  2-loop pure-U(1)_Y spectral ceiling (gamma_B = 1):
+    g_Y^2 = 19.2949940306, alpha_Y = 1.5354468385, alpha_1/(4pi) = 0.2036449618
+    log10(mu_ceil/GeV) = 40.818713 vs log10(Lambda_L^2L/GeV) = 40.986169 (gap = 0.16745550 decades)
+  1-loop Landau ghost pole residue * Lambda_L^2 = -23.1093176221 (< 0, numerical check -23.1093164513)
+  Alanne-Blasi-Dondi (1905.08709) QED UV asymptote (2-loop slope check = 4.499992, exact 4.5):
+    N=5:   a_QED = 4.95096667 => gamma_A = a_QED/2 = 2.47548334 (exceeds gamma_A < 1 by 2.4755x)
+    N=100: a_QED = 4.99763123 => gamma_A = a_QED/2 = 2.49881561 (exceeds gamma_A < 1 by 2.4988x)
+  Truncated 3L/4L pure-alpha_1 SM beta_1 (1912.07624, c4_Davies = -482.66129935, c4 = -120.66532484):
+    3L: breaches gamma_B=1 at x=0.24332417, peaks at gamma_B=1.244422, spurious zero at x=0.64088730
+    4L: peaks at gamma_B=0.656689 (< 1), spurious zero at x=0.31441822 (turns < 0 beyond)
+  1-loop MSbar->GML finite shift: I_ferm=-1.6666666667 (-5/3), I_scal=-2.6666666667 (-8/3), c_GML=11.5555555556 (104/9)
+  Benchmark at alpha_1/(4pi)=0.1 (g_Y,MSbar^2=9.474820 -> gbar_Y^2=5.595366, gamma_B^2L(GML)=0.256006):
+    Logistic bound: g_(Y,*)^2 >= 7.520717 (g_(Y,*) >= 2.742393, alpha_(Y,*) >= 0.598480)
+
+============================================================================
+  MODULE 5: Chiral SM Anomaly Cancellation for Non-Anomalous GFERG WT Identity
+============================================================================
+  SM 15 Weyl/gen (N_g=3): A_Y=0, A_Y^3=0, A_[SU(2)^2 Y]=0, A_[SU(3)^2 Y]=0, A_[SU(3)^3]=0
+  Witten SU(2)_L doublets = 12 (even); non-Abelian gluons/W bosons carry Y = 0 => linear U(1)_Y gradient flow
+  Exact pure-U(1)_Y beta coeffs: b_Y = 41/6 (b_1 = 41/10), b_YY = 199/18 (C_11 = 199/50)
+
+============================================================================
+  MODULE 6: Finite-Difference Subtraction Elimination Check (Eq. 3.10)
+============================================================================
+  Partial-fraction identity (n=1..6): max rel err = 1.35e-15
+  Monotone convergence (n=3, s=1.5, D_T=0.3781395676): |Delta_h^3 - D_T| = ['1.24e-01', '1.72e-02', '1.82e-03', '1.83e-04']
+
+============================================================================
+  ALL 6 VERIFICATION MODULES PASSED (runtime: 2.571 s)
+============================================================================

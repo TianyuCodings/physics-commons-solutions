@@ -1,0 +1,83 @@
+==============================================================================
+PART 1: THEOREM 1 — PARITY LOCK, HELMHOLTZ TEST, & MANLEY-ROWE OBSTRUCTION
+==============================================================================
+[1A] Parity-frequency lock checked on 203688 parity-allowed 3-mode triads: min |+-w1 +-w2 +-w3| = 1 (exact odd integer >= 1).
+[1B] Helmholtz symmetry test |B(u,v)-B(v,u)|/(|B(u,v)|+|B(v,u)|):
+     Variational N_var = -1/2 (phi* phi_t^2 + |phi|^2 phi_tt): 1.64e-10  (self-adjoint!)
+     Kehle-Moschidis N_KM = |phi_t|^2 phi + |phi|^2 phi_tt:    1.0000    (NON-VARIATIONAL!)
+[1C] Type II nonlocal resonance (w0=10.0, w_-1=100.0, w_1=120.0, lambda=10):
+     KM non-Lagrangian max Re(eig)  = +2.510395  (>0: exponential nonlocal jump!)
+     Variational/Ham   max Re(eig)  = +0.00e+00  (0: purely oscillatory!)
+     Full nonlinear Hamiltonian Type II ODE over t in [0, 50]:
+       max |N_high(t) - N_high(0)|  = 4.99e-18  (exact Manley-Rowe conservation!)
+       max |H_2(t) - H_2(0)|        = 7.82e-14  (exact energy conservation!)
+[1D] Kerr-AdS_4 Hawking-Reall canonical frequency omega^K = omega^HHT - m Omega_h (ell=m=100):
+     Below HR (r_+=0.6, a=0.2, r_+^2=0.36>0.2, Omega_h=0.6800<1): omega^K = +33.0000 > 0
+     Above HR (r_+=0.4, a=0.3, r_+^2=0.16<0.3, Omega_h=1.3920>1): omega^K = -38.2000 < 0
+
+==============================================================================
+PART 2: THEOREM 2 — EXACT SAdS_4 & KERR-AdS_4 GRAVITATIONAL SPECTRUM
+==============================================================================
+[2A] Exact Chandrasekhar-Darboux potential identity & exact omega^2-Robin -> MP-Robin BC map: VERIFIED (<1e-12).
+[2B] Exact gravitational Hermite perturbation coefficients (SAdS_4):
+     k=0 (Polar R, n=0): f3*sqrt(pi)= 1.0000 (f3=0.5641895835), S2=0.74680924, d32=-2.04518724
+     k=1 (Axial D, n=0): f3*sqrt(pi)= 4.0000 (f3=2.2567583342), S2=3.91690597, d32=-3.66723229
+     k=2 (Polar R, n=1): f3*sqrt(pi)= 8.5000 (f3=4.7956114602), S2=10.27941726, d32=-3.70249414
+     k=3 (Axial D, n=1): f3*sqrt(pi)=14.0000 (f3=7.8986541697), S2=19.80360926, d32=-3.24409011
+     k=4 (Polar R, n=2): f3*sqrt(pi)=20.3750 (f3=11.4953627648), S2=32.51609593, d32=-1.96584808
+     k=5 (Axial D, n=2): f3*sqrt(pi)=27.5000 (f3=15.5152135476), S2=48.39761298, d32=-0.10578555
+     Ratio f3^D(0)/f3^R(0) = 4.000000000000 (exact 4.0; DHS12 WKB gives 5.1962, polar n=0 WKB err = -24.77%).
+[2C] Verification of 3-term SAdS_4 gravitational expansion against exact RW+Robin ODEs (M=0.1 and M=0.5):
+     R(n=0, M=0.1, ell=1000): om=1000.998201849573, err3=-9.08e-08, err3(500)/err3(1000)=3.32 (~2^1.5=2.83), S2_est=0.75589 (exact 0.74681)
+     R(n=0, M=0.5, ell=1000): om=1000.990851251008, err3=-9.09e-06, err3(500)/err3(1000)=2.97 (~2^1.5=2.83), S2_est=0.78316 (exact 0.74681)
+     Residual mass-scaling ratio err3(M=0.5)/err3(M=0.1) = 100.13 (O(M^3 l^-3/2) + O(M^2 l^-2), pure M^3 = 125.0).
+     D(n=0, M=0.1, ell=1000): om=1001.992812249890, err3=-4.88e-07, err3(500)/err3(1000)=2.93 (~2^1.5=2.83), S2_est=3.96568 (exact 3.91691)
+     D(n=0, M=0.5, ell=1000): om=1001.963219738442, err3=-6.06e-05, err3(500)/err3(1000)=2.95 (~2^1.5=2.83), S2_est=4.15918 (exact 3.91691)
+     Residual mass-scaling ratio err3(M=0.5)/err3(M=0.1) = 124.17 (O(M^3 l^-3/2) + O(M^2 l^-2), pure M^3 = 125.0).
+[2D] Verification of exact closed-form Kerr-AdS_4 gravitational law F(a,mu) = (1-a*mu)^2/[(1-a^2)(1-a^2*mu^2)]^(5/4)
+     against separated spin-2 Kerr-AdS_4 Teukolsky ODEs + Dias-Santos conformal Dirichlet BCs:
+     Below-HR Kerr-AdS_4 (r_+=0.6, a=0.2, M=0.453333, Omega_h=0.6800 < 1):
+       S (mu=+1): pred=0.399877 | num/pred(l=100)=1.105644 -> (l=200)=1.061017 (converging -> 1)
+       S (mu=-1): pred=0.899724 | num/pred(l=100)=1.147510 -> (l=200)=1.091617 (converging -> 1)
+       S (mu=0 ): pred=0.593726 | num/pred(l=100)=1.110183 -> (l=200)=1.067506 (converging -> 1)
+       V (mu=+1): pred=1.599510 | num/pred(l=100)=1.090516 -> (l=200)=1.056479 (converging -> 1)
+       V (mu=-1): pred=3.598897 | num/pred(l=100)=1.189335 -> (l=200)=1.115860 (converging -> 1)
+       V (mu=0 ): pred=2.374904 | num/pred(l=100)=1.117294 -> (l=200)=1.074868 (converging -> 1)
+     Strong-spin Kerr-AdS_4 (a=0.5, M=0.05, co/ctr-rot ratio ((1+a)/(1-a))^2 = 9.0):
+       S (mu=+1  , l=100): pred=0.289542, num=0.325572, num/pred=1.124439, |Im(om)|=1.5e-13
+       S (mu=-1  , l=100): pred=2.605880, num=2.715244, num/pred=1.041968, |Im(om)|=1.5e-15
+       S (mu=0   , l=100): pred=0.808348, num=0.838959, num/pred=1.037868, |Im(om)|=7.3e-15
+       S (mu=+0.5, l=100): pred=0.492898, num=0.522831, num/pred=1.060728, |Im(om)|=8.8e-14
+       V (mu=+1  , l=100): pred=1.158169, num=1.229805, num/pred=1.061853, |Im(om)|=2.6e-13
+       V (mu=-1  , l=100): pred=10.423520, num=10.928440, num/pred=1.048440, |Im(om)|=1.2e-14
+       V (mu=0   , l=100): pred=3.233393, num=3.305905, num/pred=1.022426, |Im(om)|=4.2e-14
+       V (mu=+0.5, l=100): pred=1.971591, num=2.034121, num/pred=1.031715, |Im(om)|=1.1e-13
+
+==============================================================================
+PART 3: THEOREM 3 — n=0 AXIAL-POLAR RESONANCES & FULL 4D VACUUM EINSTEIN COUPLING
+==============================================================================
+[3A] Type I classification verified (no single-sector equatorial 3-mode resonances; unique 2R(n0)<->D(n0)+D(n0-1)).
+     Exact n=0 equatorial axial-polar continuum g(x) = 4/sqrt(x) + 1/sqrt(1-x):
+       x_min = 2^(4/3)/(1+2^(4/3)) = 0.7158963466,  g(x_min) = 6.6036610242
+       x = 0.5  <-->  y = 0.8711019384  (per-step upward frequency jump ratio = 1.742204x < 2)
+     Non-equatorial n=0 channel 2 D(0) <-> R(0)+R(0): alpha_* = 0.9811808752 (jump = 1.981181x < 2).
+     Explicit SAdS_4 (M=0.1) n=0 resonant quartet D(0,200)+R(0,200) <-> D(0,342)+R(0,58):
+       Sign crossing: (341,59) diff=-5.048e-05 < 0 < (342,58) diff=+8.730e-06
+       |(w1+w2)-(w3+w4)| = 8.730e-06  vs  mass shift scale 2.039e-02  (suppression = 4.28e-04!)
+     Kerr-AdS_4 (a=0.5) single-polarization n=0 inclination-mixing resonance (mu=+1,-1 -> mu=0,0):
+       Exact root x_Kerr = 0.9385290544  (jump ratio 1.877058x < 2; impossible at a=0!)
+[3B] Direct full 10-component 4D vacuum Einstein-Hilbert 4-wave coupling T^Ein_can:
+     Quartet 1: D(0,2,2) + R(0,3,3) <--> D(0,3,3) + R(0,2,2):
+       T^Ein_can (fwd) = +0.0180593611, (rev) = +0.0180593627
+       Hermiticity err = 8.66e-08, Gauge inv err = 7.03e-10, max 2nd-ord 10-comp err = 5.86e-03
+     Quartet 2: D(0,2,2) + R(0,4,4) <--> D(0,3,3) + R(0,3,3):
+       T^Ein_can (fwd) = +0.8085208046, (rev) = +0.8085208048
+       Hermiticity err = 2.45e-10, Gauge inv err = 8.56e-12, max 2nd-ord 10-comp err = 5.53e-03
+[3C] Active Hamiltonian Type I gravitational quartet dynamics (T^Ein_can = +0.80852080):
+     Initial: |a3|^2=|a4|^2=1 (ell=3), |a1|^2=1e-6, |a2|^2=0 (ell=4)
+     Peak transfer into higher-frequency mode R(0,4,4): max |a2(t)|^2 = 1.000000 (O(1) conversion!)
+     Conservation: |dE|=6.31e-13, |dJ|=4.19e-13, |d(Manley-Rowe)|=7.06e-14
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED! (Total runtime: 66.5s)
+==============================================================================

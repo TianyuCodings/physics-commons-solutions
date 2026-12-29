@@ -1,0 +1,96 @@
+============================================================================================
+CHECK 1: BORISOV-GIBBS BRIDGE & COBLE CREEP AUDIT (9 FROST-ASHBY METALS + Pt)
+============================================================================================
+Metal T/Tm  gGB_B(J/m2) eC_10_nl   T_Coble(K) T_C/Tm dg_neq(J/m2)
+Ni     0.17       1.132   3.34e-08      394.7   0.23       +0.211
+Cu     0.22       0.589   8.37e-07      364.8   0.27       +0.148
+Ag     0.24       0.482   3.73e-04      309.0   0.25       +0.042
+Al     0.32       0.294   3.14e-02      270.6   0.29       -0.014
+Pb     0.50       0.147   2.44e+01      214.4   0.36       -0.066
+Pt     0.15       0.857   9.97e-15      530.7   0.26       +0.373
+a-Fe   0.17       0.780   2.44e-15      508.9   0.28       +0.733
+Cr     0.14       1.136   1.40e-17      589.8   0.27       +0.850
+Mo     0.10       1.186   7.28e-29      790.2   0.27       +1.254
+W      0.08       1.659   1.35e-45     1077.2   0.29       +2.042
+  [PASS] Borisov GB energies, universal T_Coble/Tm in [0.23, 0.29], and MD Coble kill-switch verified.
+
+============================================================================================
+CHECK 2: THEOREM 1 — IMPLICIT-FUNCTION IDENTITY & CRITICAL GB STABILIZATION THRESHOLDS
+============================================================================================
+  Theorem 1 max relative error across 30 states: 4.34e-06
+
+  Metal g_eq(J/m2) | QS dg_c  QS %    QS dH_seg(kJ/mol) | MD dg_c  MD %   
+  Ni         1.132 |   -0.379  -33.5%              56.7 |   -0.323  -28.6%
+  Cu         0.589 |   -0.120  -20.3%              18.9 |   -0.174  -29.6%
+  Ag         0.482 |   -0.073  -15.1%              14.3 |   -0.180  -37.4%
+  Al         0.294 |   -0.083  -28.3%              16.4 |   -0.112  -38.1%
+  Pt         0.857 |   -0.291  -34.0%              53.8 |   -0.265  -30.9%
+  a-Fe       0.780 |   -0.331  -42.5%              32.7 |   -0.385  -49.4%
+  Cr         1.136 |   -0.522  -45.9%              52.4 |   -0.550  -48.4%
+  Mo         1.186 |   -0.148  -12.5%              17.7 |   -0.019   -1.6%
+  W          1.659 |   -0.785  -47.3%              94.6 |   -0.784  -47.2%
+  [PASS] Theorem 1 identity (<1e-5) and universal stabilization thresholds verified.
+
+============================================================================================
+CHECK 3: THEOREM 2 — 10-METAL QS vs MD PHASE MAP, RATE-SHIFT LAW & SIGN INVERSION
+============================================================================================
+Metal | QS dc  QS spk drop%  QS@4  m4     Cg@10     | MD dc  MD spk drop%  MD@4  m4     Cg@10    
+Ni    |   10.3   3.16  -15.2 stz    0.015  1.21e-05 |    8.0   4.67  -13.7 stz    0.019  2.93e-17
+Cu    |   11.2   1.25  -17.2 stz    0.030  6.27e-04 |    8.0   2.43  -14.5 stz    0.028  1.86e-15
+Ag    |   10.7   0.58  -74.2 coble  0.864  1.07e-01 |    8.8   1.38  -16.7 stz    0.032  3.56e-13
+Al    |   25.3   0.55  -99.8 coble  1.000  4.33e+00 |    8.4   1.63  -16.1 stz    0.029  4.21e-11
+Pb    |  150.0   0.02 -100.0 coble  1.000  5.05e+03 |   39.6   0.42  -33.1 stz    0.057  3.15e-08
+Pt    |    9.6   3.08  -15.5 stz    0.011  2.87e-12 |    7.9   4.23  -14.4 stz    0.016  6.62e-24
+a-Fe  |   13.4   2.73  -16.7 stz    0.016  1.78e-13 |   10.1   4.13  -15.5 stz    0.020  5.00e-25
+Cr    |   11.2   7.78  -14.9 stz    0.007  1.50e-18 |    9.6   9.51  -14.3 stz    0.011  3.56e-30
+Mo    |    7.3   8.76  -12.6 stz    0.005  7.21e-30 |    6.6  10.17  -11.9 stz    0.008  1.55e-41
+W     |   10.6  10.45  -15.4 stz    0.004  3.71e-50 |    9.3  11.95  -14.8 stz    0.007  8.15e-62
+  Al quasi-static creep check (1e-4 s^-1, 300 K): dc = 46.8 nm (Coble)
+
+  Rate-shift theorem verification (including STZ-partial sign inversion in relaxed Ni-W):
+    Al (Coble-full)       : dc=25.29nm | num=-0.2632, thm=-0.2765 (m_GB=0.9466, m_dis=0.0343)
+    Ni (STZ-full)         : dc=10.16nm | num=-0.0073, thm=-0.0071 (m_GB=0.0146, m_dis=0.0085)
+    Cu (STZ-full)         : dc=10.91nm | num=-0.0114, thm=-0.0116 (m_GB=0.0278, m_dis=0.0180)
+    Ni-W rel (STZ-part)   : dc= 5.04nm | num=+0.0058, thm=+0.0044 (m_GB=0.0090, m_dis=0.0121)
+  [PASS] 10-metal phase map, QS->MD mechanism flips, and rate-shift sign inversion verified.
+
+============================================================================================
+CHECK 4: THEOREM 3 — GENERALIZED SCHOECK-CONRAD IDENTITY, Ni-W RELAXATION PEAK & U-SHAPED V*
+============================================================================================
+  Ni   full (50nm): dH=1.1255 eV, exact=1.1255 eV (err=1.20e-10) | STZ (4nm): dH=1.0795 eV, exact=1.0795 eV (beta_G=0.168, beta_th=0.162, err=2.57e-06)
+  Cu   full (50nm): dH=0.9660 eV, exact=0.9660 eV (err=5.03e-09) | STZ (4nm): dH=0.9634 eV, exact=0.9634 eV (beta_G=0.179, beta_th=0.172, err=3.00e-05)
+  W    full (50nm): dH=1.0205 eV, exact=1.0205 eV (err=3.00e-12) | STZ (4nm): dH=0.9460 eV, exact=0.9460 eV (beta_G=0.046, beta_th=0.042, err=1.60e-07)
+
+  Ni-W relaxation strengthening & activation volume across Hall-Petch breakdown (edot = 0.15 s^-1):
+  d(nm)  H_ad(GPa) H_rel(GPa) dH_rlx  V_ad/b3  V_rl/b3  dom_ad dom_rl
+    80.0      3.63       3.71   +0.08     53.9     53.9 full   full  
+    30.0      6.05       6.18   +0.13     32.4     32.4 full   full  
+    18.0      8.28       8.49   +0.21     19.6     19.6 part   part  
+    12.0      9.80      10.09   +0.29     14.2     14.3 part   part  
+    10.0     10.64      10.98   +0.34     12.3     12.4 part   part  
+     6.0     11.12      13.49   +2.38      8.4      9.9 stz    stz   
+     4.5     10.68      12.99   +2.31      8.3     10.3 stz    stz   
+     3.0      9.91      12.10   +2.19      7.8     11.1 stz    stz   
+  Cooperative shear-band correlation N_coop = V_exp/V_elem at 3 nm: as-dep=3.61, annealed(Rupert)=4.24, annealed(TS09)=9.52
+  Pt full->partial crossover (Shu et al. 2017 Eq. 3, gsf=0.27-0.373 J/m2): 6.6-9.1 nm
+  [PASS] Generalized Schoeck-Conrad identity, Ni-W relaxation peak (6 nm), V* jump, and Pt crossover verified.
+
+============================================================================================
+CHECK 5: THEOREM 4 — COARSENING CONFOUND Cg, GBD-ROTATION SUBDOMINANCE, TABOR BIAS & SENSITIVITY
+============================================================================================
+  Coarsening confound Cg (d=10 nm, 300 K, 1e-3 s^-1): Al(eq)=4.33, Cu(eq)=6.27e-04 -> Cu(unrel +0.15)=4.36, Ni(eq)=1.21e-05 -> Ni(seg -0.40)=4.48e-16
+  GBD-climb rotation / Coble ratio at d=10 nm (Al): num=0.002601, exact 2b/(7*pi*d)=0.002601
+  Drucker-Prager mu_MC=0.00: sig_C/sig_T=1.000, H/sig_T=3.00 (+0.0%), H/sig_C=3.00 (+0.0%)
+  Drucker-Prager mu_MC=0.10: sig_C/sig_T=1.123, H/sig_T=3.59 (+19.6%), H/sig_C=3.20 (+6.5%)
+  Drucker-Prager mu_MC=0.15: sig_C/sig_T=1.190, H/sig_T=3.94 (+31.4%), H/sig_C=3.31 (+10.5%)
+
+  Sensitivity audit on Ni (delta/b in [2.0, 3.5], N_STZ^eq in [150, 350]):
+    delta=2.0b, N_STZ=250: dc_QS=  9.9 nm, dc_MD=  7.7 nm, dg_crit/g_eq=-26.8%
+    delta=3.0b, N_STZ=250: dc_QS= 10.3 nm, dc_MD=  8.0 nm, dg_crit/g_eq=-33.5%
+    delta=3.5b, N_STZ=250: dc_QS= 10.5 nm, dc_MD=  8.2 nm, dg_crit/g_eq=-36.6%
+    delta=3.0b, N_STZ=150: dc_QS= 15.1 nm, dc_MD=  8.5 nm, dg_crit/g_eq=-44.5%
+    delta=3.0b, N_STZ=350: dc_QS=  8.9 nm, dc_MD=  7.9 nm, dg_crit/g_eq=-26.2%
+
+============================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 0.69 s.
+============================================================================================

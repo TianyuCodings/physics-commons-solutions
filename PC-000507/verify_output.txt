@@ -1,0 +1,78 @@
+==============================================================================
+THEOREM 1: EXACT 2D & 3D BIHARMONIC ESHELBY ARRAYS & INITIATION-VS-ARREST
+==============================================================================
+[1.1] 2D biharmonic disk theorem verified (max err = 2.22e-16, traction jump = 1.11e-15)
+      2D chain min at gamma=0: DHP point approx = -0.666667 (<0 unphysical!), EXACT disk = +0.166667 (>0!), contact x=1/2 = 0.166808
+      2D Gibbs work check: Delta_Pi_num = -0.05679060, exact (-1 factor) = -0.05679033
+[1.2] 3D biharmonic ball theorem verified (max formula err = 8.37e-10, 3D quad err = 7.13e-07)
+      Exact 2D lattice sums: S3_hex = 11.034109, S5_hex = 6.761899 | S3_sq = 9.033619, S5_sq = 5.090258
+      3D sheet arrest ratio gamma_arr / gamma_ini across metallic glasses:
+        Al88Y7Fe5                (nu=0.300): hex=0.2800 (pt_err=0.1071), RCP=0.3525, sq=0.3877, aged_hex(eta=0.204)=0.4021
+        Z2 (FeCuAlZr)            (nu=0.365): hex=0.2781 (pt_err=0.0943), RCP=0.3490, sq=0.3847, aged_hex(eta=0.204)=0.4006
+        Vit105 (Zr)              (nu=0.370): hex=0.2779 (pt_err=0.0933), RCP=0.3488, sq=0.3845, aged_hex(eta=0.204)=0.4004
+        Pd71Si29 (Glushko 2024)  (nu=0.400): hex=0.2769 (pt_err=0.0868), RCP=0.3470, sq=0.3830, aged_hex(eta=0.204)=0.3996
+        Pd40Ni40P20              (nu=0.410): hex=0.2766 (pt_err=0.0845), RCP=0.3464, sq=0.3824, aged_hex(eta=0.204)=0.3993
+      Glushko et al. (2024) Pd71Si29 conversion (nu=0.40, factor=1.6166):
+        gamma_max^arr = 0.0275 (range 0.0242-0.0307) vs Johnson-Samwer (2005) 0.0267 +/- 0.0020
+        gamma_max^ini = 0.0776 | (eps_arr/eps_ini)_exp = 0.3542 [0.294, 0.422] vs zero-param RCP theory = 0.3470
+
+==============================================================================
+THEOREM 2: 3D DILATANT INCLINATION ANGLES & 90-DEGREE INTERSECTION BRANCHING
+==============================================================================
+[2.1] Exact 3D dilatant sheet formula verified across nu, delta, theta (max err = 8.75e-08)
+      Vit105 / Zr-BMG  (nu=0.37, hex x=0.5): alpha_3D = 1.2796 (vs 2D dilute 0.500), tilt cancellation = 88.2% (kappa_eff = 0.1176)
+        Exact inversion of Zr-BMG angles (42/54 deg): delta_C = 0.082, delta_T = 0.242 (vs unphysical 2D dilute delta_T = 0.618)
+      Pd40Ni40P20      (nu=0.41, hex x=0.5): alpha_3D = 1.3169 (vs 2D dilute 0.500), tilt cancellation = 90.8% (kappa_eff = 0.0918)
+      Strict convexity check at incompressible limit nu=0.50: kappa_eff = 0.0338 > 0
+[2.2] 90-deg intersection branching (Glushko et al. 2024 Fig. 4, nu=0.40):
+      Straight-ahead assist Phi(0) = +0.4616; offset assist Phi(w_core) = -0.0964; min shadow Phi(1.25 w_core) = -0.1060
+      Zero-crossing (shadow onset): d_step / w_core = 0.696 (~10.4 nm for w=15 nm)
+      Critical branching offset for Pan et al. 36% mature softening: d_step / w_core = 0.549 (~8.2-11.0 nm)
+      Max mature softening beaten at d_step = w_core: s_soft < Phi(0) - Phi(1) = 0.558 (55.8%)
+
+==============================================================================
+THEOREM 3: DENSITY ASYMMETRY & ROUGH-BAND SAZ / DRIVEN LSW-MARTIN MODEL
+==============================================================================
+[3.1] 3D Eshelby div(u) identity verified (err = 7.63e-17)
+      Vit105 (RBZ 2024): drho_min = -0.577%, drho_max = +0.181%, asymmetry |min|/max = 3.19; exclusive-dilation threshold eps_dil-1 >= 0.00381
+      Al88Y7Fe5   : K= 82.0 GPa, G=38.0 GPa, nu=0.30, L=163.0 nm, 1/k=25.94 nm, (1-2nu)/(1-nu)=0.5714
+      Vitreloy105 : K=113.0 GPa, G=33.0 GPa, nu=0.37, L=150.0 nm, 1/k=23.87 nm, (1-2nu)/(1-nu)=0.4127
+      Pd40Ni40P20 : K=186.0 GPa, G=36.0 GPa, nu=0.41, L=135.0 nm, 1/k=21.49 nm, (1-2nu)/(1-nu)=0.3051
+[3.2] Exact Airy half-space z-invariance of tau_compat(y) and exp(-k y) decay verified to 1e-14
+[3.3] He et al. (2016) Z2 driven-alloy criteria:
+      K_LSW = 1.5950e-10 m, D_edge = 2.698e-18 m^2/s, eta_SE = 6.32e+05 Pa.s
+      Martin ballistic dissolution threshold: dot_gamma_crit = 9.22e+02 s^-1 (T_eff^M > T_c = 1410 K)
+      Geometric shear-thinning threshold: gamma_diss = d0/(2 a_at) = 6.45 < gamma_core = du/w = 6.67
+      Zero-fit SAZ coarsening profile (l_D = 150/(2pi) = 23.87 nm): RMSE = 0.157 nm vs Fig. 3b
+        |y|=  7.5 nm: d_Fig3b=9.20 nm, d_pred=9.20 nm
+        |y|= 25.0 nm: d_Fig3b=7.00 nm, d_pred=7.32 nm
+        |y|= 50.0 nm: d_Fig3b=5.20 nm, d_pred=5.44 nm
+        |y|= 75.0 nm: d_Fig3b=4.30 nm, d_pred=4.31 nm
+        |y|=100.0 nm: d_Fig3b=3.80 nm, d_pred=3.72 nm
+        |y|=150.0 nm: d_Fig3b=3.40 nm, d_pred=3.36 nm
+        |y|=200.0 nm: d_Fig3b=3.30 nm, d_pred=3.31 nm
+      Pan et al. (2011) enthalpy budget: naive 20 nm core = 6.8 MJ/mol -> SAZ peak = 2.16 kJ/mol (eff_frac = 0.787)
+
+==============================================================================
+THEOREMS 4 & 5: ELASTODYNAMIC-STZ MULTI-BAND DISPERSION & NANOPHASE MULTIPLICATION
+==============================================================================
+[4.1] Zr-BMG elastodynamic-STZ wavelength selection (c_s = 2236.1 m/s, chi_0 = 0.065):
+      dot_gamma = 1.0e-04 s^-1: lam*_exact = 23511.737 um, lam*_closed = 20217.113 um (ratio 1.1630)
+      dot_gamma = 1.0e-01 s^-1: lam*_exact =   640.058 um, lam*_closed =   639.321 um (ratio 1.0012)
+      dot_gamma = 1.0e+02 s^-1: lam*_exact =    20.240 um, lam*_closed =    20.217 um (ratio 1.0012)
+      dot_gamma = 1.0e+05 s^-1: lam*_exact =     0.640 um, lam*_closed =     0.639 um (ratio 1.0012)
+[4.2] Full nonlinear elastodynamic-STZ PDE onset multi-band nucleation:
+      Analytical n* = 2.0 (c_s_hat =  259.2): onset at gamma = 0.0740, bands nucleated = 3
+      Analytical n* = 4.0 (c_s_hat =   64.8): onset at gamma = 0.0758, bands nucleated = 4
+      Analytical n* = 6.0 (c_s_hat =   28.8): onset at gamma = 0.0785, bands nucleated = 5
+[5.1] Quasi-static STZ PDE sequential shear-band multiplication:
+      Monolithic (k_pin=0, homogeneous)        => eps=0.10: N_SB=0, max_gp=0.38, s=1.11 | eps=0.25: N_SB=1, max_gp=3.07, s=1.01 | eps=0.50: N_SB=1, max_gp=6.62, s=1.00
+      Weak pinning (k_pin=0.10, 6% het)        => eps=0.10: N_SB=3, max_gp=4.91, s=1.08 | eps=0.25: N_SB=3, max_gp=4.91, s=1.10 | eps=0.50: N_SB=4, max_gp=4.91, s=1.15
+      Phase-separated Z2 (k_pin=0.25, 6% het)  => eps=0.10: N_SB=3, max_gp=3.15, s=1.18 | eps=0.25: N_SB=4, max_gp=3.15, s=1.23 | eps=0.50: N_SB=8, max_gp=3.15, s=1.19
+[5.2] He et al. (2016) Z2 kinematic spacing check:
+      Minor serration offset (1-3 MPa, H=3 mm, E=86 GPa): 46.9-176.0 nm (paper Fig. 3b: ~100 nm)
+      Predicted spacing at eps_p = 110% for du_arr = 40-100 nm: 18.1-45.2 nm (observed TEM: 20-50 nm, interaction zones 15-30 nm)
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 7.25 s.
+==============================================================================

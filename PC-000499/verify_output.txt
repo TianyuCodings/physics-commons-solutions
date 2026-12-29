@@ -1,0 +1,129 @@
+==============================================================================
+BLOCK 1: DISCRETE HODGE THEORY & SOBARZO ET AL. (NATURE 2025) SCHEDULE CURL
+==============================================================================
+Published schedule pairs with nonzero contact lag (dn != 0): 6 / 28
+  step 11: D-F  (n_D=15, n_F=10, dn=+5)
+  step 12: E-G  (n_E=15, n_G=10, dn=+5)
+  step 13: F-H  (n_F=15, n_H=10, dn=+5)
+  step 14: G-A  (n_G=15, n_A=10, dn=+5)
+  step 20: E-H  (n_E=25, n_H=20, dn=+5)
+  step 21: F-A  (n_F=25, n_A=20, dn=+5)
+Triangle |lag-curl| distribution across 56 triplets: {0: 31, 5: 22, 10: 3}
+Maximal |L|=10 triangles (3/56 = 5.36%): [('A', 'D', 'F'), ('A', 'E', 'G'), ('D', 'F', 'H')]
+Fig. 1g cycle (A -> G -> E -> A): L = -10 contacts => positive C_lag = +10|phi'(N)|
+Circle-method 1-factorization of K_8 verified: max |dn_ij| = 0, max |L_ijk| = 0.
+
+Run-1 3-Cycle Orientation Bias across 5000 pristine ensembles:
+  |L|= 0 (31 tris): total= 4.69% | lag-aligned= 2.25% vs anti-aligned= 2.43%
+  |L|= 5 (22 tris): total= 4.17% | lag-aligned= 3.61% vs anti-aligned= 0.55%
+  |L|=10 ( 3 tris): total= 6.58% | lag-aligned= 6.57% vs anti-aligned= 0.01%
+  Exact Fig. 1g triangle (A,E,G): A->G->E->A = 7.60% vs opposite = 0.02%
+
+Multi-run comparison (Sobarzo staggered vs. 1-Factorization, 5000 ensembles):
+  Run | Sobarzo c3  P_perf  eta_curl | 1-Factor c3  P_perf  eta_curl | c3 ratio
+    1 |     2.567   26.9%   17.534% |      2.123   33.8%   15.550% |   1.21x
+    2 |     0.106   91.5%    1.794% |      0.052   95.6%    1.460% |   2.05x
+    3 |     0.028   97.6%    0.426% |      0.014   98.7%    0.340% |   2.00x
+    4 |     0.015   98.6%    0.159% |      0.009   99.2%    0.130% |   1.70x
+    5 |     0.008   99.3%    0.077% |      0.008   99.3%    0.066% |   1.05x
+    6 |     0.004   99.6%    0.043% |      0.006   99.5%    0.039% |   0.79x
+
+==============================================================================
+BLOCK 2: EXACT PAIRWISE CROSSING BOUND (<=2) & GUARANTEED ORDERING BOUND R*
+==============================================================================
+Tested 2500 ensembles (70000 pairs):
+  Max crossings observed       : 2 (proved upper bound: <= 2)
+  Crossing distribution (0,1,2): {0: 28851, 1: 34891, 2: 6258} (double-reversals: 8.94%)
+  Analytic criterion agreement : 70000/70000 (100.0000%)
+  Sign/cycle violations at R*  : 0 (proved: 0)
+
+Tabor parameter mu_T = (R * dgamma^2 * (1-nu^2)^2 / (Y^2 * z0^3))^(1/3) & JKR strain:
+  Mizzi 2019 polymer benchmark   : mu_T =   0.968 | (dgamma/(R*Y))^(1/3) = 0.1260
+  Mizzi 2019 ceramic benchmark   : mu_T =   0.525 | (dgamma/(R*Y))^(1/3) = 0.0928
+  PDMS (Sobarzo 2025, dg=0.06)   : mu_T =  67.521 | (dgamma/(R*Y))^(1/3) = 1.1174
+  PDMS (Sobarzo 2025, dg=0.044)  : mu_T =  54.909 | (dgamma/(R*Y))^(1/3) = 1.0077
+  Fused SiO2 (Grosjean 2026)     : mu_T =   0.228 | (dgamma/(R*Y))^(1/3) = 0.0598
+
+==============================================================================
+BLOCK 3: ZHANG ET AL. (2024) FIGSHARE AUDIT, 2-BODY HODGE CURL & SCREENING
+==============================================================================
+Figshare N66 vs PE F+ max abs diff across all 5 Nw: 0.000443 kcal/mol (identical to 5-6 sig figs!)
+  => Figshare F+(N66*) - F+(N66) at Nw=2000 = -0.357 kcal/mol (vs ~+7.1 kcal/mol in Fig. 3C!)
+Amorphous->crystalline PVC->PVC* shift at Nw=2000: Delta phi_ion = +11.33 kcal/mol
+
+Two-surface Hodge audit [Fig. 4C hybrid d=25A/40A]:
+  eta_curl (all 6 polymers) = 32.9% | without PVA (5 polymers) = 18.8% | 3-cycles = 0/20
+  Top curl triangle: ('PMMA', 'PVA', 'PE'): C = -0.921 +/- 0.033 kcal/mol (z = 27.7 sigma)
+
+Two-surface Hodge audit [Uniform d=25A]:
+  eta_curl (all 6 polymers) = 43.7% | without PVA (5 polymers) = 34.4% | 3-cycles = 4/20
+  Top curl triangle: ('PMMA', 'PVA', 'PE'): C = -0.921 +/- 0.033 kcal/mol (z = 27.7 sigma)
+  Directed equilibrium 3-cycles at uniform d=25A:
+    PMMA > PE > PTFE > PMMA: C = +0.453 +/- 0.037 kcal/mol (z = 12.3 sigma)
+    PMMA > PVC > PTFE > PMMA: C = +0.477 +/- 0.035 kcal/mol (z = 13.8 sigma)
+    N66 > PVA > PVC > N66: C = +0.875 +/- 0.037 kcal/mol (z = 23.7 sigma)
+    PVA > PVC > PTFE > PVA: C = +0.928 +/- 0.041 kcal/mol (z = 22.7 sigma)
+
+Single-surface (Nw=2000) vs Two-surface screening ratio W_1s / W_2s:
+  PMMA-PVA : W_1s=+14.61, W_2s=+0.195 kcal/mol -> ratio= 74.9  [continuous water bridge]
+  PMMA-PE  : W_1s=+12.98, W_2s=+0.294 kcal/mol -> ratio= 44.2  [continuous water bridge]
+  PMMA-PTFE: W_1s=+12.94, W_2s=+0.206 kcal/mol -> ratio= 62.8  [continuous water bridge]
+  PMMA-PVC : W_1s=+22.41, W_2s=+0.383 kcal/mol -> ratio= 58.5  [continuous water bridge]
+   PVA-PE  : W_1s= -1.63, W_2s=-0.822 kcal/mol -> ratio=  2.0  [asymmetric capillary recruitment]
+   PVA-PTFE: W_1s= -1.66, W_2s=-0.611 kcal/mol -> ratio=  2.7  [asymmetric capillary recruitment]
+   PVA-PVC : W_1s= +7.80, W_2s=+0.303 kcal/mol -> ratio= 25.8  [continuous water bridge]
+    PE-PVC : W_1s= +9.43, W_2s=+0.285 kcal/mol -> ratio= 33.1  [continuous water bridge]
+  PTFE-PVC : W_1s= +9.47, W_2s=+0.144 kcal/mol -> ratio= 66.0  [continuous water bridge]
+  Continuous-bridge mean ratio: 52.2 +/- 16.8 (Zhang Fig. 4C factor = 40)
+  Capillary-rupture ratios    : [1.98, 2.72]
+
+==============================================================================
+BLOCK 4: EXACT LAMBERT-W PASCHEN CEILING & DRY-VS-WET MULTI-PATHWAY SHARES
+==============================================================================
+Exact Lambert-W Paschen ceiling verified against numerical minimization (<1e-10 rel err).
+
+Zou et al. (2019) dry N2 TECD vs. zero-free-parameter Lambert-W N2 Paschen ceiling (d1=0.5 mm):
+  PTFE  | Zou=113.06 uC/m2 | sig_P(g=0.005)=109.27, (g=0.01)=104.40 | ratio=1.035 | d*=119.0 um
+  PVC   | Zou=117.53 uC/m2 | sig_P(g=0.005)=115.94, (g=0.01)=110.57 | ratio=1.014 | d*=106.0 um
+  PDMS  | Zou=102.05 uC/m2 | sig_P(g=0.005)=114.97, (g=0.01)=109.67 | ratio=0.888 | d*=107.7 um
+  PE    | Zou= 71.20 uC/m2 | sig_P(g=0.005)=108.40, (g=0.01)=103.59 | ratio=0.657 | d*=120.9 um
+  PMMA  | Zou= 48.73 uC/m2 | sig_P(g=0.005)=129.47, (g=0.01)=123.05 | ratio=0.376 | d*= 87.1 um
+  N66   | Zou= 26.09 uC/m2 | sig_P(g=0.005)=108.22, (g=0.01)=103.43 | ratio=0.241 | d*=121.3 um
+  PVC static er=3.20 check: sig_P(g=0.005)=126.60 uC/m2 (ratio=0.928)
+
+Planar air breakdown reference (E_b=3 MV/m): sigma_air = 26.56 uC/m^2
+Hoffman 2026 Nafion-Li+ ICP-OES/charge ratio: 268.0x (reported ~250x; >99.6% Paschen-discharged)
+
+Dry Electronic (Zou 2019) vs. Wet Water-Ion (Zhang 2024 2-surface) across all 10 shared pairs:
+  PMMA-N66  | dry dsigma= -22.64 uC/m2 | wet W_2s=+0.510 kcal/mol (dPsi=+11.06 mV) | FLIP!
+  PMMA-PE   | dry dsigma= +22.47 uC/m2 | wet W_2s=+0.294 kcal/mol (dPsi= +6.37 mV) | AGREE
+  PMMA-PTFE | dry dsigma= +64.33 uC/m2 | wet W_2s=+0.206 kcal/mol (dPsi= +4.47 mV) | AGREE
+  PMMA-PVC  | dry dsigma= +68.80 uC/m2 | wet W_2s=+0.383 kcal/mol (dPsi= +8.30 mV) | AGREE
+   N66-PE   | dry dsigma= +45.11 uC/m2 | wet W_2s=+0.121 kcal/mol (dPsi= +2.63 mV) | AGREE
+   N66-PTFE | dry dsigma= +86.97 uC/m2 | wet W_2s=+0.204 kcal/mol (dPsi= +4.43 mV) | AGREE
+   N66-PVC  | dry dsigma= +91.44 uC/m2 | wet W_2s=+0.528 kcal/mol (dPsi=+11.46 mV) | AGREE
+    PE-PTFE | dry dsigma= +41.86 uC/m2 | wet W_2s=+0.059 kcal/mol (dPsi= +1.28 mV) | AGREE
+    PE-PVC  | dry dsigma= +46.33 uC/m2 | wet W_2s=+0.285 kcal/mol (dPsi= +6.17 mV) | AGREE
+  PTFE-PVC  | dry dsigma=  +4.47 uC/m2 | wet W_2s=+0.144 kcal/mol (dPsi= +3.11 mV) | AGREE
+
+Water-ion autoprotolysis pair stabilization dF_pair = (F+_S - F+_vac) + (F-_S - F-_vac) [kcal/mol]:
+  PVC  : Nw=2000 ->  -7.80 kcal/mol | Nw=125 -> -19.14 kcal/mol
+  PMMA : Nw=2000 ->  -3.41 kcal/mol | Nw=125 -> -11.90 kcal/mol
+  PVA  : Nw=2000 ->  -3.95 kcal/mol | Nw=125 -> -14.36 kcal/mol
+  PE   : Nw=2000 ->  -0.09 kcal/mol | Nw=125 ->  +0.06 kcal/mol
+  PTFE : Nw=2000 ->  +0.44 kcal/mol | Nw=125 ->  -1.05 kcal/mol
+
+PMMA-N66 water-ion charge sigma_ion & reversal bridge fraction theta_w* (d_w=2.5 nm, eps_perp=2.1):
+  Pure water pH 7 (1e-7 M)      : sig_ion=  0.01 uC/m2 | theta_w*=1.000 | at theta=0.5: f_e=1.000, f_ion=0.000
+  Ambient CO2 water pH 5.6      : sig_ion=  0.27 uC/m2 | theta_w*=0.988 | at theta=0.5: f_e=0.988, f_ion=0.012
+  Interface-enhanced (1e-4 M)   : sig_ion=  9.37 uC/m2 | theta_w*=0.707 | at theta=0.5: f_e=0.707, f_ion=0.293
+  Interface-enhanced (1e-3 M)   : sig_ion= 45.90 uC/m2 | theta_w*=0.330 | at theta=0.5: f_e=0.330, f_ion=0.670
+  High-ion capacitive (1e-2 M)  : sig_ion= 76.20 uC/m2 | theta_w*=0.229 | at theta=0.5: f_e=0.229, f_ion=0.771
+  Capacitive upper limit sigma_cap = C_w * W_2s / (2e) = 82.27 uC/m2
+  Required pair stabilization for c_int=1e-04 M: dF_pair = -8.24 kcal/mol
+  Required pair stabilization for c_int=1e-03 M: dF_pair = -10.98 kcal/mol
+  Required pair stabilization for c_int=1e-02 M: dF_pair = -13.73 kcal/mol
+
+O'Hara (2025) granular self-charging fractions verified: Grimsvotn=27.0%, broad=29.4% > narrow=17.2%.
+
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY (EXIT 0).

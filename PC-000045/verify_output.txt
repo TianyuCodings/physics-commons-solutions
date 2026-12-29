@@ -1,0 +1,51 @@
+=== PC-000045 Verification Suite ===
+
+--- Suite 1: 3+1 ADM / Weyl / Maxwell-Bianchi Tensor Identities ---
+PASS: Hamiltonian constraint identity err = 0.00e+00
+PASS: Momentum constraint identity (G_0i = div K - d trK) err = 1.73e-18
+PASS: Codazzi identity err = 3.47e-18
+PASS: Electric Weyl E_ij = C_0i0j ADM formula err = 3.47e-17
+PASS: Magnetic Weyl B_ij = -(curl K)_sym formula err = 6.94e-18
+PASS: Maxwell-Bianchi d_t E + curl B = -4pi d_t T_tf + 4pi (dT_0)_sym_tf err = 3.47e-18
+PASS: Maxwell-Bianchi d_t B - curl E = -4pi curl T err = 6.94e-18
+
+--- Suite 2: Three-Tier Lightcone Weyl Defect Formulas (Theorems 1 & 2) ---
+PASS: Tier 1 (k=0, rotating/moving) Doppler & defect formulas max err = 2.84e-14
+PASS: Tier 2 (k=1, normal motion on non-umbilic S_0) defect formula max err = 4.26e-14
+PASS: Tier 3 (time-symmetric) k=0,1,2 cancellation max err = 8.44e-15
+PASS: Tier 3 (k=3, a_3^2 hat_chi physical-vacuum defect) max err = 5.24e-14
+
+--- Suite 3: Characteristic Maxwell-Bianchi Lightcone Evolution ---
+PASS: Conformally smooth ingoing lightcone jump: PDE=-48.33544, theory=-48.33219
+PASS: Conformally smooth outgoing lightcone jump: PDE=-23.27254, theory=-23.27106
+PASS: Timelike boundary forced jump: PDE=32.62423, theory=32.62423
+PASS: One-sided compatible ingoing lightcone jump eliminated: -1.95e-04
+PASS: One-sided compatible free outgoing wave preserved: PDE=-23.27254, theory=-23.27106
+PASS: Two-sided compatible lightcone jumps eliminated: in=-1.95e-04, out=-1.73e-05
+
+--- Suite 4: Theorem 3 — Multiplier Bounds, Fluid Map & 3D Nonlinear Constraint Solver ---
+PASS: Tangential Fourier multiplier contraction bound (n=1.0, M=4, theta=0.143): sup/delta^(theta(n+2)) = 0.121
+PASS: Tangential Fourier multiplier contraction bound (n=1.5, M=4, theta=0.167): sup/delta^(theta(n+2)) = 0.041
+PASS: Tangential Fourier multiplier contraction bound (n=2.3, M=4, theta=0.199): sup/delta^(theta(n+2)) = 0.008
+PASS: Fluid reconstruction (n=1.0, v=0.62c): inv_err=1.42e-16, cs^2/d slope err=9.92e-08
+PASS: Fluid reconstruction (n=1.5, v=0.62c): inv_err=2.18e-16, cs^2/d slope err=1.58e-07
+PASS: Fluid reconstruction (n=2.3, v=0.62c): inv_err=4.39e-16, cs^2/d slope err=1.88e-07
+PASS: 3D axisymmetric azimuthal momentum constraint (Delta_L W)_phi = 8pi J_phi residual = 1.47e-14
+PASS: Nonlinear 3D TT Ricci scalar identity R = R_2D/r^2 - 2/r^2 - 1/2 f_r^2 err = 1.18e-10
+  delta=0.40: psi(S_0) in [1.01873, 1.01956], Lich_err=8.75e-14, Banach_step=2.90e-14, rate=1.013e-03, compat_err=1.11e-16
+  delta=0.25: psi(S_0) in [1.01896, 1.01975], Lich_err=8.48e-14, Banach_step=5.79e-14, rate=1.280e-04, compat_err=1.04e-16
+  delta=0.12: psi(S_0) in [1.01899, 1.01978], Lich_err=8.45e-14, Banach_step=5.20e-17, rate=1.231e-05, compat_err=2.78e-17
+PASS: 3D non-spherical rotating star nonlinear Lichnerowicz + k=0 compatibility solved to < 1e-12
+PASS: Banach contraction rate decreases strictly with collar width delta: ['1.01e-03', '1.28e-04', '1.23e-05']
+
+--- Suite 5: Theorem 4 — Coupled Linearized Weighted Energy & n >= 1 Threshold ---
+PASS: n=0.40 < 1: boundary-localized wave source / E^0_fluid diverges as eps^(n-1) = 2.63e+03
+PASS: n=0.75 < 1: boundary-localized wave source / E^0_fluid diverges as eps^(n-1) = 2.66e+01
+PASS: n=1.00 >= 1: wave source / E^0_fluid ratio bounded <= 1 (1.0000)
+PASS: n=1.50 >= 1: wave source / E^0_fluid ratio bounded <= 1 (0.7500)
+PASS: n=2.50 >= 1: wave source / E^0_fluid ratio bounded <= 1 (0.6250)
+PASS: Coupled linearized energy bound (n=1.0): E(0.4)=0.28415 <= E(0)e^(Ct)=0.54626 (Ef=0.2217, Ew=0.0625)
+PASS: Coupled linearized energy bound (n=1.5): E(0.4)=0.15273 <= E(0)e^(Ct)=0.25745 (Ef=0.0925, Ew=0.0603)
+PASS: Coupled linearized energy bound (n=2.0): E(0.4)=0.10495 <= E(0)e^(Ct)=0.15509 (Ef=0.0404, Ew=0.0646)
+
+ALL CHECKS PASSED in 2.38s.
