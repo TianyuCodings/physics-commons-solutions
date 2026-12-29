@@ -12,91 +12,122 @@ SUITE 1: EXTERNAL BENCHMARK CALIBRATIONS & EXACT MATHEMATICAL IDENTITIES
   [1G] KLN FSR=1.0017640 (exact 1.0017421) | Greljo Table 7 (125 ab^-1): ll=34.6 (32), ee=33.1 (30), le=28.7 (28) TeV
   [1H] Jadach-Yost O(a^1) vs CEEX1 dA_FB (v=0.05): 87.9=+0.01034 (+0.00778), 91.19=+0.00215 (+0.00173), 94.3=-0.00258 (-0.00277)
 
-  [Precomputation of 7E x 4ch SM observables, Jacobians & TNP templates: 22.61s]
+  [Precomputation of 7E x 5ch SM observables, Jacobians & TNP templates: 32.52s]
 
 ==============================================================================
 SUITE 2: STRICT QUADRATURE CONVERGENCE, ISR LADDER & MC CONSISTENCY AUDIT
 ==============================================================================
-  [2A] Grid convergence (PROD vs FINE across 7E x 4ch): max rel diff = 5.65e-05 | max extracted bias = 0.017 sigma_stat
-       dM_Z(grid) = +0.04 eV, dGamma_Z(grid) = +0.02 eV
-  [2B] ISR-O0    : dM_Z =  -9.6505 MeV, dGamma_Z = -17.5023 MeV, ds2_l =  -0.785e-5, chi2 = 17798613.58
-  [2B] ISR-O1    : dM_Z =  +3.3428 MeV, dGamma_Z =  +5.4575 MeV, ds2_l =  +0.065e-5, chi2 = 1449715.43
-  [2B] ISR-O2    : dM_Z =  -0.3260 MeV, dGamma_Z =  -0.4122 MeV, ds2_l =  +0.071e-5, chi2 = 4744.89
-  [2B] ISR-O3_LL : dM_Z =  +0.0556 MeV, dGamma_Z =  +0.0854 MeV, ds2_l =  -0.003e-5, chi2 = 295.20
+  [2A] Grid convergence (PROD vs FINE across 7E x 4ch): max rel diff = 4.69e-05 | max extracted bias = 0.023 sigma_stat
+       dM_Z(grid) = +0.03 keV (+27.9 eV), dGamma_Z(grid) = +0.08 keV (+80.8 eV)
+  [2B] ISR-O0    : dM_Z =  -9.6460 MeV, dGamma_Z = -17.4963 MeV, ds2_l =  -0.786e-5, chi2 = 17794501.03
+  [2B] ISR-O1    : dM_Z =  +3.3426 MeV, dGamma_Z =  +5.4577 MeV, ds2_l =  +0.065e-5, chi2 = 1450144.44
+  [2B] ISR-O2    : dM_Z =  -0.3261 MeV, dGamma_Z =  -0.4123 MeV, ds2_l =  +0.071e-5, chi2 = 4747.23
+  [2B] ISR-O3_LL : dM_Z =  +0.0556 MeV, dGamma_Z =  +0.0854 MeV, ds2_l =  -0.003e-5, chi2 = 295.29
   [2B] ISR-O3_NLL: dM_Z =  +0.0000 MeV, dGamma_Z =  +0.0000 MeV, ds2_l =  +0.000e-5, chi2 = 0.00
   [2C] MC vs Quad (89.4000 GeV): sig pull=-0.19s (-0.09%), A_FB pull=-0.22s
   [2C] MC vs Quad (91.1876 GeV): sig pull=-0.24s (-0.11%), A_FB pull=-0.02s
-  [2C] MC vs Quad (93.0000 GeV): sig pull=-0.82s (-0.39%), A_FB pull=-0.27s
+  [2C] MC vs Quad (93.0000 GeV): sig pull=-0.75s (-0.35%), A_FB pull=-0.28s
        k0 invariance (1e-4 vs 3e-4): 1.23497 vs 1.23750 nb (pull=-0.31s)
-  [Suite 2 elapsed: 19.4s]
+  [Suite 2 elapsed: 22.7s]
 
 ==============================================================================
-SUITE 3A: FAIR LEP-PO LADDER, HPUP-EXACTQED & FULL PHYSICS/BHABHA ABLATIONS
+SUITE 3A: ASYMPTOTIC ABLATIONS, HPUP-EXACTQED & BHABHA ANALYSIS (2501.05508)
 ==============================================================================
   FCC-ee Tera-Z (150 ab^-1) 6-PO Baseline Uncertainties:
     M_Z       : stat =    2.201 keV | stat+exp =  103.912 keV
-    Gamma_Z   : stat =    3.577 keV | stat+exp =   90.251 keV
+    Gamma_Z   : stat =    3.577 keV | stat+exp =   90.250 keV
     s2_l      : stat =    0.026 1e-5 | stat+exp =    0.103 1e-5
     rho_l     : stat =    0.161 1e-5 | stat+exp =    3.227 1e-5
     rho_q     : stat =    0.184 1e-5 | stat+exp =    7.000 1e-5
     s2_b      : stat =    0.186 1e-5 | stat+exp =    7.201 1e-5
 
-  --- [3A-1] Genuinely Fair LEP/ZFITTER-PO Ladder vs #8165 Norm-Bug Diagnostic ---
-  Diag: #8165 missing 1/(1+iG/M) | dMZ=+17701.19 keV (+170.3s) | dGZ=+15000.98 keV (+166.2s) | ds2l= +39.27e-5 (+381.8s) | chi2=512163.7
-  LEP-Fair-NoIFI               | dMZ= -1283.16 keV ( -12.3s) | dGZ=  -441.72 keV (  -4.9s) | ds2l=  -0.19e-5 (  -1.9s) | chi2= 76426.5
-  LEP-Fair-AddO1IFI            | dMZ=  +429.18 keV (  +4.1s) | dGZ=  -585.27 keV (  -6.5s) | ds2l=  +0.02e-5 (  +0.2s) | chi2= 32413.1
-  LEP-Fair-FixedRemnants (SM)  | dMZ=    -0.02 keV (  -0.0s) | dGZ=    +0.26 keV (  +0.0s) | ds2l=  +0.00e-5 (  +0.0s) | chi2=     0.0
-  APEX-Z Full (SM closure)     | dMZ=    +0.00 keV (  +0.0s) | dGZ=    +0.00 keV (  +0.0s) | ds2l=  +0.00e-5 (  +0.0s) | chi2=     0.0
+  --- [3A-1] Fair LEP/ZFITTER-PO Model Ladder vs #8165 Norm-Bug Diagnostic ---
+  Diag: #8165 missing 1/(1+iG/M) | dMZ=+17701.19 keV (+170.3s) | dGZ=+15008.50 keV (+166.3s) | ds2l= +39.27e-5 (+381.8s) | chi2=512151.2
+  LEP-Fair-NoIFI                 | dMZ= -1300.43 keV ( -12.5s) | dGZ=  -408.78 keV (  -4.5s) | ds2l=  -0.26e-5 (  -2.5s) | chi2= 65859.3
+  LEP-Fair-AddO1IFI              | dMZ=  +409.21 keV (  +3.9s) | dGZ=  -563.16 keV (  -6.2s) | ds2l=  -0.04e-5 (  -0.4s) | chi2= 28844.9
+  LEP-Fair-FixedRemnants (SM)    | dMZ=    -0.02 keV (  -0.0s) | dGZ=    +0.26 keV (  +0.0s) | ds2l=  +0.00e-5 (  +0.0s) | chi2=     0.0
+  APEX-Z Full (self-consistency) | dMZ=    +0.00 keV (  +0.0s) | dGZ=    +0.00 keV (  +0.0s) | ds2l=  +0.00e-5 (  +0.0s) | chi2=     0.0
 
   --- [3A-2] Pure Complex-Pole Laurent (gamma-Z branch point!) vs HPUP-ExactQED ---
   [Amp c=0.5, 87.9..94.3 GeV] Pure-Laurent      : N=1: 1.60e-02 | N=2: 1.33e-02 | N=3: 3.41e-02
   [Amp c=0.5, 87.9..94.3 GeV] HPUP-ExactPhoton  : N=1: 5.72e-03 | N=2: 1.33e-02 | N=3: 3.41e-02
   [Amp c=0.5, 87.9..94.3 GeV] HPUP-ExactQED     : N=1: 8.70e-06 | N=2: 4.58e-07 | N=3: 4.41e-07
-  Pure-Laurent N=1             | dMZ=+11204.10 keV (+107.8s) | dGZ=-45431.59 keV (-503.4s) | ds2l= +66.40e-5 (+645.7s) | chi2=15136130.1
-  Pure-Laurent N=2             | dMZ= -4405.22 keV ( -42.4s) | dGZ=+50222.99 keV (+556.5s) | ds2l= -67.24e-5 (-653.8s) | chi2=14940005.6
-  Pure-Laurent N=3 (diverges!) | dMZ= -2307.28 keV ( -22.2s) | dGZ= -1492.84 keV ( -16.5s) | ds2l=  -4.31e-5 ( -41.9s) | chi2=468282.0
-  HPUP-ExactPhoton N=1         | dMZ=  +767.15 keV (  +7.4s) | dGZ= +2343.74 keV ( +26.0s) | ds2l=  +2.26e-5 ( +22.0s) | chi2= 43943.5
-  HPUP-ExactQED N=1            | dMZ=    +0.49 keV (  +0.0s) | dGZ=   +25.18 keV (  +0.3s) | ds2l=  -0.00e-5 (  -0.0s) | chi2=     0.7
-  HPUP-ExactQED N=2            | dMZ=    +0.27 keV (  +0.0s) | dGZ=    +0.29 keV (  +0.0s) | ds2l=  -0.00e-5 (  -0.0s) | chi2=     0.0
+  Pure-Laurent N=1               | dMZ=+11208.87 keV (+107.9s) | dGZ=-45447.33 keV (-503.6s) | ds2l= +66.40e-5 (+645.6s) | chi2=15135039.5
+  Pure-Laurent N=2               | dMZ= -4414.31 keV ( -42.5s) | dGZ=+50232.17 keV (+556.6s) | ds2l= -67.25e-5 (-653.9s) | chi2=14943939.6
+  Pure-Laurent N=3 (diverges!)   | dMZ= -2304.50 keV ( -22.2s) | dGZ= -1472.09 keV ( -16.3s) | ds2l=  -4.31e-5 ( -41.9s) | chi2=469930.1
+  HPUP-ExactPhoton N=1           | dMZ=  +766.17 keV (  +7.4s) | dGZ= +2327.84 keV ( +25.8s) | ds2l=  +2.26e-5 ( +22.0s) | chi2= 43906.4
+  HPUP-ExactQED N=1              | dMZ=    +0.49 keV (  +0.0s) | dGZ=   +25.15 keV (  +0.3s) | ds2l=  -0.00e-5 (  -0.0s) | chi2=     0.7
+  HPUP-ExactQED N=2              | dMZ=    +0.27 keV (  +0.0s) | dGZ=    +0.29 keV (  +0.0s) | ds2l=  -0.00e-5 (  -0.0s) | chi2=     0.0
 
-  --- [3A-3] Complete Single-Run Physics Ablation Table (Bias at Tera-Z) ---
-  No light pairs (pair=0)      | dMZ= +1044.47 keV ( +10.1s) | dGZ= +1761.48 keV ( +19.5s) | ds2l=  -0.16e-5 (  -1.5s) | chi2=  2988.4
-  O(a^2) pairs only (pair=2)   | dMZ= -1921.29 keV ( -18.5s) | dGZ= -1787.08 keV ( -19.8s) | ds2l=  +0.19e-5 (  +1.8s) | chi2=  2130.7
-  No FCC-ee BES (85.1 MeV)     | dMZ=   +86.40 keV (  +0.8s) | dGZ= +7851.64 keV ( +87.0s) | ds2l=  +0.02e-5 (  +0.2s) | chi2=  4996.8
-  BES mis-cal (+0.1% width)    | dMZ=    -0.16 keV (  -0.0s) | dGZ=   -15.68 keV (  -0.2s) | ds2l=  -0.00e-5 (  -0.0s) | chi2=     0.0
-  No O(a^3) ISR (order=O2)     | dMZ=  -277.47 keV (  -2.7s) | dGZ=  -225.53 keV (  -2.5s) | ds2l=  +0.16e-5 (  +1.5s) | chi2=    48.2
-  No O(a^3 L^2) ISR (O3_LL)    | dMZ=   +57.98 keV (  +0.6s) | dGZ=   +60.37 keV (  +0.7s) | ds2l=  +0.01e-5 (  +0.1s) | chi2=     3.6
-  No 1-loop WW/ZZ weak boxes   | dMZ=  -295.77 keV (  -2.8s) | dGZ=  +501.56 keV (  +5.6s) | ds2l=  +1.32e-5 ( +12.9s) | chi2=  2705.2
-  No Im(alpha(s))              | dMZ=-10774.89 keV (-103.7s) | dGZ= -9466.74 keV (-104.9s) | ds2l= -27.42e-5 (-266.6s) | chi2=196923.3
-  No Im(Pi_{gamma Z}(s))       | dMZ=  -325.01 keV (  -3.1s) | dGZ=  -337.95 keV (  -3.7s) | ds2l=  +2.49e-5 ( +24.3s) | chi2=  4733.2
-  No Re(Pi_{gZ}) s-running     | dMZ=  +224.95 keV (  +2.2s) | dGZ=   -96.92 keV (  -1.1s) | ds2l=  -1.61e-5 ( -15.7s) | chi2=  1167.9
-  No s-dep EW form factors     | dMZ=   -81.46 keV (  -0.8s) | dGZ=  +147.12 keV (  +1.6s) | ds2l=  +0.35e-5 (  +3.4s) | chi2=    31.8
-  No fermion masses (m_f=0)    | dMZ=  +332.96 keV (  +3.2s) | dGZ=  +157.92 keV (  +1.7s) | ds2l=  -2.60e-5 ( -25.3s) | chi2=  3297.0
+  --- [3A-3] Complete Single-Run Physics Ablation Table (Asymptotic Bias at Tera-Z) ---
+  No light pairs (pair=0)        | dMZ= +1044.26 keV ( +10.0s) | dGZ= +1764.57 keV ( +19.6s) | ds2l=  -0.16e-5 (  -1.5s) | chi2=  2986.7
+  O(a^2) pairs only (pair=2)     | dMZ= -1921.20 keV ( -18.5s) | dGZ= -1788.78 keV ( -19.8s) | ds2l=  +0.19e-5 (  +1.9s) | chi2=  2131.1
+  No FCC-ee BES (85.1 MeV)       | dMZ=  +125.59 keV (  +1.2s) | dGZ= +7851.92 keV ( +87.0s) | ds2l=  +0.02e-5 (  +0.2s) | chi2=  4996.9
+  1D sqrt(s) BES (omits -r^2/4)  | dMZ=   +39.30 keV (  +0.4s) | dGZ=    +0.40 keV (  +0.0s) | ds2l=  -0.00e-5 (  -0.0s) | chi2=     0.0
+  BES mis-cal (+0.1% width)      | dMZ=    -0.24 keV (  -0.0s) | dGZ=   -15.67 keV (  -0.2s) | ds2l=  -0.00e-5 (  -0.0s) | chi2=     0.0
+  No O(a^3) ISR (order=O2)       | dMZ=  -277.56 keV (  -2.7s) | dGZ=  -225.44 keV (  -2.5s) | ds2l=  +0.16e-5 (  +1.5s) | chi2=    48.2
+  No O(a^3 L^2) ISR (O3_LL)      | dMZ=   +57.98 keV (  +0.6s) | dGZ=   +60.44 keV (  +0.7s) | ds2l=  +0.01e-5 (  +0.1s) | chi2=     3.6
+  No 1-loop WW/ZZ weak boxes     | dMZ=  -296.45 keV (  -2.9s) | dGZ=  +504.54 keV (  +5.6s) | ds2l=  +1.33e-5 ( +12.9s) | chi2=  2701.8
+  No Im(alpha(s))                | dMZ=-10774.94 keV (-103.7s) | dGZ= -9471.16 keV (-104.9s) | ds2l= -27.41e-5 (-266.5s) | chi2=196924.4
+  No Im(Pi_{gamma Z}(s))         | dMZ=  -326.61 keV (  -3.1s) | dGZ=  -340.01 keV (  -3.8s) | ds2l=  +2.51e-5 ( +24.4s) | chi2=  4726.4
+  No Re(Pi_{gZ}) s-running       | dMZ=  +224.12 keV (  +2.2s) | dGZ=   -98.19 keV (  -1.1s) | ds2l=  -1.61e-5 ( -15.6s) | chi2=  1168.9
+  No s-dep EW form factors       | dMZ=   -81.49 keV (  -0.8s) | dGZ=  +147.21 keV (  +1.6s) | ds2l=  +0.35e-5 (  +3.4s) | chi2=    31.8
+  No fermion masses (m_f=0)      | dMZ=  +329.95 keV (  +3.2s) | dGZ=  +154.94 keV (  +1.7s) | ds2l=  -2.57e-5 ( -25.0s) | chi2=  3303.7
 
-  --- [3A-4] Riembau Large-Angle Bhabha alpha_em(M_Z^2) Extraction Biases ---
-  Riembau alpha_em(M_Z^2) sensitivity (100 ab^-1, 1-param fixed-PO): stat = 2.96e-06 | stat+ang = 4.83e-06 (cf. profiled 4C & 2501.05508 ~3e-5)
-    Omit Bhabha IFI              | d(alpha)/alpha =  -8.16e-03 ( -1686.8 sigma) | chi2/19 = 36098534.8
-    Omit space-like alpha(t)     | d(alpha)/alpha =  -1.27e-02 ( -2626.5 sigma) | chi2/19 =  553987.4
-    Omit t-channel Z exchange    | d(alpha)/alpha =  -1.22e-03 (  -253.0 sigma) | chi2/19 = 1250273.4
-    Omit t-channel weak boxes    | d(alpha)/alpha =  +4.04e-04 (   +83.6 sigma) | chi2/19 =    7103.7
-    Omit FCC-ee BES (85 MeV)     | d(alpha)/alpha =  +1.93e-03 (  +398.7 sigma) | chi2/19 =     205.6
-    Beam offset eps = +14 keV    | d(alpha)/alpha =  +4.98e-06 (    +1.0 sigma) | chi2/19 =       0.4
-  [Suite 3A elapsed: 93.7s]
-
-==============================================================================
-SUITE 3B: NON-CIRCULAR INDEPENDENT-SEED EXCLUSIVE-CUT CEEX MC CLOSURE
-==============================================================================
-  Exclusive cuts: xi < 0.05 rad, E_mu > 0.25*sqrt(s), |cos theta_1,2| < 0.90 (N=100000/E x 2 indep seeds)
-  Peak-matched naive v_max^eff = 0.27773 (vs nominal v_max = 0.56706); T_excl(87.9..94.3) = [0.9439, 0.9619, 0.9715, 0.9289, 0.8005]
-    M_Z        [MeV   ] | True= +2.000 | APEX-Z(Seed B)= +2.483+-1.413 (pull=+0.34s) | Naive v_max bias= -25.648
-    Gamma_Z    [MeV   ] | True= +3.000 | APEX-Z(Seed B)= +2.868+-2.045 (pull=-0.06s) | Naive v_max bias= -82.450
-    dg_L_mu    [1e-4  ] | True= +5.000 | APEX-Z(Seed B)= +3.950+-2.844 (pull=-0.37s) | Naive v_max bias=+151.667
-    c4f_mu_LL  [TeV^-2] | True= +0.004 | APEX-Z(Seed B)= -0.042+-0.105 (pull=-0.44s) | Naive v_max bias=  -3.143
-  Fit chi2/dof (dof=6): APEX-Z = 3.48 | Naive v_max = 1733.1
-  [Suite 3B elapsed: 28.1s]
+  --- [3A-4] Riembau Bhabha Comparison (arXiv:2501.05508) & 1p vs 7-PO Profiled Biases ---
+  [Like-for-like vs arXiv:2501.05508 (Bhabha-ratio <1e-5 [0.6e-5] vs cited off-peak A_FB^mu 3e-5)]:
+    Riembau-like 2p (alpha,s2_l) 20-bin 125 ab^-1 STAT : comb=2.81e-06 (R_ee+AFB=4.20e-06, R_emu+AFB=4.63e-06) [Ref 2501.05508: 0.6e-5]
+    APEX-Z 1p fixed-PO 10-bin 100 ab^-1 (exact F_e cov): STAT=3.15e-06 | STAT+ang=5.22e-06
+    Janot-like off-peak A_FB^mu STAT (87.9/91.2/94.3)  : 40/100/40 ab^-1=3.82e-05 | 10/100/10 ab^-1=7.63e-05 [Ref 1512.05544/2501.05508: 3e-5]
+    APEX-Z full 7-PO profiled EXP (150 ab^-1, free POs): 5.44e-05 (driven by free dGamma_Z/Gamma_Z & drho_l)
+    Omit Bhabha IFI            | 1p: -5.96e-03 ( -1142.1s_1p, -109.6s_p) | 7-PO prof: -2.21e-03 ( -40.7s_p, dMZ=-16378.2 keV) | chi2/19=37084466.7
+    Omit space-like alpha(t)   | 1p: -1.30e-02 ( -2492.2s_1p, -239.1s_p) | 7-PO prof: -1.15e-02 (-211.4s_p, dMZ=+8268.9 keV) | chi2/19= 453914.7
+    Omit t-channel Z exchange  | 1p: -1.19e-03 (  -229.0s_1p,  -22.0s_p) | 7-PO prof: +2.39e-03 ( +43.9s_p, dMZ=-12801.2 keV) | chi2/19=1468052.4
+    Omit t-channel weak boxes  | 1p: +3.76e-04 (   +72.1s_1p,   +6.9s_p) | 7-PO prof: +6.05e-05 (  +1.1s_p, dMZ= +923.7 keV) | chi2/19=   5421.5
+    Omit FCC-ee BES (85 MeV)   | 1p: +1.94e-03 (  +372.8s_1p,  +35.8s_p) | 7-PO prof: +1.45e-03 ( +26.6s_p, dMZ=  -65.3 keV) | chi2/19=    166.5
+    Beam offset eps = +14 keV  | 1p: +4.84e-06 (    +0.9s_1p,   +0.1s_p) | 7-PO prof: +1.45e-06 (  +0.0s_p, dMZ=   +8.3 keV) | chi2/19=      0.4
+  [Suite 3A elapsed: 82.9s]
 
 ==============================================================================
-SUITE 4: MONOTONE FISHER, TNP PROFILING, FULL SMEFT & SVD IDENTIFIABILITY
+SUITE 3B: INDEPENDENT-SIMULATOR CLOSURE TESTS (DIRECT FITS OF RAW SIMULATED DATA)
+==============================================================================
+
+  --- [3B-1] Full 7E x 5ch (83-obs) Independent Event-Level RQMC Closure ---
+  Simulator: 2-beam Gaussian (E1,E2) BES + LEP running-width propagators + 6D scrambled
+             Sobol phase space (8 indep seeds, O(a^3 L^2) + coherent IFI + pairs + Bhabha)
+  Extractor: APEX-Z complex-pole Gauss-Legendre/Gauss-Hermite quadrature fitting RAW O_sim
+  [Simulated shifted-SM 83-obs RQMC dataset (8 indep replicates) in 25.1s]
+  Shifted-SM 7-PO Direct Closure on RAW Simulated 83-Observable Distribution:
+    M_Z          [keV ] | True=+2000.00 | Bias= +24.47 +-  9.75 (MC) | pull=+2.51s | Proj(EXP)=101.78 | bias/Proj=+0.240
+    Gamma_Z      [keV ] | True=+3000.00 | Bias= +55.77 +- 39.26 (MC) | pull=+1.42s | Proj(EXP)= 69.47 | bias/Proj=+0.803
+    s2_l         [1e-5] | True=  +10.00 | Bias=  +0.04 +-  0.06 (MC) | pull=+0.72s | Proj(EXP)=  0.09 | bias/Proj=+0.480
+    rho_l        [1e-5] | True=  +20.00 | Bias=  +2.81 +-  1.09 (MC) | pull=+2.57s | Proj(EXP)=  5.40 | bias/Proj=+0.519
+    rho_q        [1e-5] | True=  -20.00 | Bias=  -1.35 +-  2.50 (MC) | pull=-0.54s | Proj(EXP)=  7.66 | bias/Proj=-0.176
+    s2_b         [1e-5] | True=  +30.00 | Bias=  +0.04 +-  3.52 (MC) | pull=+0.01s | Proj(EXP)=  6.21 | bias/Proj=+0.007
+    dalpha_had5  [1e-5] | True=  +20.00 | Bias=  -1.76 +-  0.55 (MC) | pull=-3.21s | Proj(EXP)=  5.12 | bias/Proj=-0.343
+
+  BSM SMEFT Direct Closure on RAW Simulated 83-Observable Distributions (Fresh Seeds):
+    4l: C_{ll}^{1221} (10 TeV)       | PO-only max|z|= 2.67s | APEX-Z: C=+0.00948+-0.00182 (inj=+0.01000, pull=-0.29s, dC/Proj=-0.424, PO max|b|/Proj=1.511, pull_MC=1.70s)
+    4e Bhabha: C_{ll}^{1111} (15 TeV) | PO-only max|z|= 2.38s | APEX-Z: C=+0.00418+-0.00156 (inj=+0.00444, pull=-0.17s, dC/Proj=-0.233, PO max|b|/Proj=1.481, pull_MC=2.02s)
+    2l2q: C_{lq}^{(1),1133} (10 TeV) | PO-only max|z|= 3.30s | APEX-Z: C=+0.01010+-0.00149 (inj=+0.01000, pull=+0.07s, dC/Proj=+0.113, PO max|b|/Proj=1.720, pull_MC=3.32s)
+    Dipole: C_b^Z (5 TeV)            | PO-only max|z|= 9.88s | APEX-Z: C=+0.03951+-0.00542 (inj=+0.04000, pull=-0.09s, dC/Proj=-0.129, PO max|b|/Proj=1.403, pull_MC=2.43s)
+  [Suite 3B-1 BSM simulation & direct fits elapsed: 52.8s]
+
+  --- [3B-2] Direct Fit to RAW Exclusive-Cut Multi-Photon CEEX Data O_data_A ---
+  Scope: e+e- -> mu+mu- + n gamma, O(alpha^1) CEEX (no pairs/BES), exact lab-frame cuts
+         (xi < 0.05 rad, E_mu > 0.25*sqrt(s), |cos theta_{1,2}| < 0.90), fitting RAW O_data_A
+  Peak-matched naive v_max^eff = 0.28189 (vs nominal 0.56706); T_excl(87.9..94.3) = [0.9432, 0.9609, 0.9721, 0.9261, 0.7987]
+    M_Z        [MeV   ] | True= +2.000 | Direct-B on RAW O_data_A= +1.251+-1.324 (pull=-0.57s) | Naive v_max bias= -76.917
+    Gamma_Z    [MeV   ] | True= +3.000 | Direct-B on RAW O_data_A= +0.988+-2.272 (pull=-0.89s) | Naive v_max bias=  +7.769
+    dg_L_mu    [1e-4  ] | True= +5.000 | Direct-B on RAW O_data_A= +6.367+-2.539 (pull=+0.54s) | Naive v_max bias= +58.304
+    c4f_mu_LL  [TeV^-2] | True= +0.004 | Direct-B on RAW O_data_A= -0.017+-0.034 (pull=-0.63s) | Naive v_max bias=  -0.621
+  Fit chi2/dof (dof=6): Direct-B = 2.88 | Naive v_max = 21225.9 (elapsed 10.0s)
+  [Note: 3B-2 raw MC error on M_Z (1.32 MeV) exceeds Tera-Z 104 keV projection;
+         sub-projection bias bounds across all 5 channels are established by 3B-1 above.]
+  [Suite 3B elapsed: 90.8s]
+
+==============================================================================
+SUITE 4: MONOTONE FISHER, TNP PROFILING, SMEFT & WHITENED-SVD IDENTIFIABILITY
 ==============================================================================
 
   --- [4A] Monotone Fisher Information Theorem Check (C_ll^mu, C_ee^mu, C_le^mu) ---
@@ -104,36 +135,36 @@ SUITE 4: MONOTONE FISHER, TNP PROFILING, FULL SMEFT & SVD IDENTIFIABILITY
     4-bin angular mu, no tau-pol     | Lambda_95 [TeV]: LL=  6.54, RR=  5.55, LR= 17.48
     8-bin angular mu, no tau-pol     | Lambda_95 [TeV]: LL=  6.57, RR=  5.58, LR= 17.53
     8-bin mu + tau-pol (<P_tau>)     | Lambda_95 [TeV]: LL=  6.58, RR=  5.59, LR= 17.53
-    8-bin mu + tau-pol + Bhabha      | Lambda_95 [TeV]: LL=  6.95, RR=  5.90, LR= 18.44
+    8-bin mu + tau-pol + Bhabha      | Lambda_95 [TeV]: LL=  7.03, RR=  5.97, LR= 18.48
 
   --- [4B] TNP Profiling Across 2026 ESPPU Theory Scenarios (2609.18607 + 2610.28283) ---
-    STAT  | s(MZ)=   2.2 keV | s(GZ)=   3.6 keV | s(s2l)= 0.03e-5 | s(rhol)= 0.16e-5 | Lambda95(LL)=20.73 TeV
+    STAT  | s(MZ)=   2.2 keV | s(GZ)=   3.6 keV | s(s2l)= 0.03e-5 | s(rhol)= 0.16e-5 | Lambda95(LL)=20.74 TeV
     EXP   | s(MZ)= 103.9 keV | s(GZ)=  90.3 keV | s(s2l)= 0.10e-5 | s(rhol)= 3.23e-5 | Lambda95(LL)=20.06 TeV
     AGGR  | s(MZ)= 103.9 keV | s(GZ)= 103.4 keV | s(s2l)= 0.51e-5 | s(rhol)= 3.25e-5 | Lambda95(LL)=20.05 TeV
     CONS  | s(MZ)= 103.9 keV | s(GZ)= 176.0 keV | s(s2l)= 1.49e-5 | s(rhol)= 3.36e-5 | Lambda95(LL)=20.00 TeV
     CURR  | s(MZ)= 103.9 keV | s(GZ)= 410.6 keV | s(s2l)= 4.50e-5 | s(rhol)= 3.53e-5 | Lambda95(LL)=19.90 TeV
 
-  --- [4C] Full SMEFT Warsaw-Basis 'New Physics in Disguise' vs APEX-Z Simultaneous Recovery ---
-  Profiled 7-PO+Bhabha alpha_em(M_Z^2) rel. precision: 5.43e-05 (Ref 2501.05508: ~3e-5)
-    4l: C_{ll}^{1221} (10 TeV)         | PO-only: max|z|=   2.2s, dMZ=   -2.9 keV, chi2=    65.3 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 20.3 TeV
-    4l: C_{ee}^{1122} (10 TeV)         | PO-only: max|z|=   1.6s, dMZ=   -9.9 keV, chi2=    34.4 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 17.3 TeV
-    4l: C_{le}^{1122} (10 TeV)         | PO-only: max|z|=   1.9s, dMZ=   -4.8 keV, chi2=    49.2 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 18.9 TeV
-    4e Bhabha: C_{ll}^{1111} (15 TeV)  | PO-only: max|z|=   2.7s, dMZ=  -77.2 keV, chi2=    17.1 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 21.8 TeV
-    4e Bhabha: C_{ee}^{1111} (15 TeV)  | PO-only: max|z|=   2.2s, dMZ=  -62.5 keV, chi2=    11.3 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 19.6 TeV
-    4e Bhabha: C_{le}^{1111} (15 TeV)  | PO-only: max|z|=   1.9s, dMZ=  -45.4 keV, chi2=     8.5 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 18.3 TeV
-    2l2q: C_{lq}^{(1),1133} (10 TeV)   | PO-only: max|z|=   3.5s, dMZ=  +18.6 keV, chi2=   122.1 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 23.7 TeV
-    2l2q: C_{ed}^{1133} (10 TeV)       | PO-only: max|z|=   0.4s, dMZ=   +3.2 keV, chi2=     2.7 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95=  9.2 TeV
-    Dipole: C_tau^Z (5 TeV)            | PO-only: max|z|=   0.3s, dMZ=   -0.6 keV, chi2=     1.2 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95=  4.7 TeV
-    Dipole: C_b^Z (5 TeV)              | PO-only: max|z|=   9.7s, dMZ=  +59.9 keV, chi2=   119.4 | APEX-Z: max|z|=0.000s, rec=1.0000x, L95= 12.0 TeV
+  --- [4C] Asymptotic SMEFT 'New Physics in Disguise' PO-Bias & Identifiability Audit ---
+  Profiled 7-PO+Bhabha alpha_em(M_Z^2) rel. precision: 5.44e-05 (cf. 2501.05508 fixed-PO Bhabha-ratio <1e-5 [0.6e-5] & cited off-peak A_FB^mu 3e-5)
+    4l: C_{ll}^{1221} (10 TeV)         | PO-only: max|z|=   2.2s, dMZ=   -3.5 keV, chi2=    65.3 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 20.3 TeV
+    4l: C_{ee}^{1122} (10 TeV)         | PO-only: max|z|=   1.6s, dMZ=  -10.8 keV, chi2=    34.3 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 17.3 TeV
+    4l: C_{le}^{1122} (10 TeV)         | PO-only: max|z|=   1.9s, dMZ=   -6.4 keV, chi2=    49.5 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 18.9 TeV
+    4e Bhabha: C_{ll}^{1111} (15 TeV)  | PO-only: max|z|=   2.3s, dMZ=  -66.5 keV, chi2=    15.0 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 21.1 TeV
+    4e Bhabha: C_{ee}^{1111} (15 TeV)  | PO-only: max|z|=   1.9s, dMZ=  -53.7 keV, chi2=    10.0 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 19.1 TeV
+    4e Bhabha: C_{le}^{1111} (15 TeV)  | PO-only: max|z|=   1.8s, dMZ=  -37.3 keV, chi2=     7.6 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 17.8 TeV
+    2l2q: C_{lq}^{(1),1133} (10 TeV)   | PO-only: max|z|=   3.5s, dMZ=  +23.6 keV, chi2=   121.8 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 23.7 TeV
+    2l2q: C_{ed}^{1133} (10 TeV)       | PO-only: max|z|=   0.4s, dMZ=   +4.1 keV, chi2=     2.7 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95=  9.2 TeV
+    Dipole: C_tau^Z (5 TeV)            | PO-only: max|z|=   0.3s, dMZ=   -0.5 keV, chi2=     1.2 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95=  4.7 TeV
+    Dipole: C_b^Z (5 TeV)              | PO-only: max|z|=   9.7s, dMZ=  +79.3 keV, chi2=   118.4 | APEX-Z(self): max|z|=0.000s, rec=1.0000x, L95= 12.0 TeV
 
-  --- [4D] Full Joint Fisher SVD Identifiability Audit (Lifting Flat Directions) ---
-    8p on-peak chiral (no tau-pol!)          | dim= 8 | cond=  1.84e+17 | lam_min= 0.00e+00 | flat=1 | weakest: -0.98*dg_R_b, -0.17*dg_L_b, -0.04*dg_R_tau
-    8p on-peak chiral (+ tau-pol)            | dim= 8 | cond=  3.34e+02 | lam_min= 3.43e-01 | flat=0 | weakest: +0.98*dg_R_b, +0.17*dg_L_b, -0.04*dg_R_e
-    13p 7E s-ch + 4l SMEFT (+ tau-pol)       | dim=13 | cond=  7.45e+03 | lam_min= 8.49e-04 | flat=1 | weakest: +0.81*c4f_mu_RR, -0.59*c4f_mu_LL, -0.01*c4f_mu_LR
-    17p full space (no Bhabha!)              | dim=17 | cond=  2.17e+17 | lam_min= 0.00e+00 | flat=4 | weakest: +1.00*c4e_ee, +0.00*dalpha_had5, +0.00*c4e_le
-    17p FULL APEX-Z (+ tau-pol + Bhabha)     | dim=17 | cond=  1.35e+04 | lam_min= 2.79e-04 | flat=3 | weakest: -0.72*c4e_ll, +0.64*c4e_ee, +0.27*c4e_le
-  [Suite 4 elapsed: 61.7s]
+  --- [4D] Whitened-Jacobian SVD Identifiability Audit (M = L^-1 J_s, rtol = 1e-10) ---
+    8p on-peak chiral (no tau-pol)         |  7/ 8 (null=1, soft=0) | k_full=       inf | k_eff=6.67e+01 | s_min/s_max=0.00e+00 | weakest: +0.98*dg_R_b, +0.17*dg_L_b, +0.04*dg_R_tau
+    8p on-peak chiral (+ tau-pol)          |  8/ 8 (null=0, soft=0) | k_full=  3.34e+02 | k_eff=3.34e+02 | s_min/s_max=2.99e-03 | weakest: +0.98*dg_R_b, +0.17*dg_L_b, -0.04*dg_R_e
+    13p 7E s-ch + 4l SMEFT (+ tau-pol)     | 13/13 (null=0, soft=1) | k_full=  7.45e+03 | k_eff=7.45e+03 | s_min/s_max=1.34e-04 | weakest: +0.81*c4f_mu_RR, -0.59*c4f_mu_LL, -0.01*c4f_mu_LR
+    17p full space (no Bhabha)             | 14/17 (null=3, soft=1) | k_full=       inf | k_eff=7.45e+03 | s_min/s_max=0.00e+00 | weakest: +1.00*c4e_ee, +0.00*dalpha_had5, +0.00*c4e_le
+    17p FULL APEX-Z (+ tau-pol + Bhabha)   | 17/17 (null=0, soft=3) | k_full=  1.31e+04 | k_eff=1.31e+04 | s_min/s_max=7.64e-05 | weakest: -0.71*c4e_ll, +0.66*c4e_ee, +0.25*c4e_le
+  [Suite 4 elapsed: 61.8s]
 
 ==============================================================================
-ALL 4 APEX-Z SUITES PASSED ALL ASSERTIONS IN 231.68s!
+ALL 4 APEX-Z SUITES PASSED ALL ASSERTIONS IN 296.80s!
 ==============================================================================

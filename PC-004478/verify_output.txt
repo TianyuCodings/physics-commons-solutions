@@ -1,4 +1,4 @@
-PC-004478 Verification Suite (Pure Python + NumPy + SciPy, 20 workers)
+PC-004478 Verification Suite (Pure Python + NumPy + SciPy ONLY, 20 workers)
 
 ==============================================================================
 SUITE 1 (THEOREM 1): NON-REVERSIBLE CONDUCTANCE / DIAMETER-ORACLE CEILING
@@ -9,7 +9,7 @@ SUITE 1 (THEOREM 1): NON-REVERSIBLE CONDUCTANCE / DIAMETER-ORACLE CEILING
   Lifted forward kSwap       | GB=3.8e-17 | |Q_mix-(1-p)Q_Tr|=0.0e+00 | |Q_alt-Q_Tr|=1.4e-20 | t_mix=11716 >= LB= 3543.8
   Infinite-speed S_4 Oracle  | GB=1.4e-16 | |Q_mix-(1-p)Q_Tr|=0.0e+00 | |Q_alt-Q_Tr|=0.0e+00 | t_mix=11703 >= LB= 3543.8
   2-Temp Tempered + Swap     | GB=1.2e-16 | BREAKS CEILING: t_mix=  313 (37.4x faster than S_4 Oracle!)
-  [PASS Suite 1 in 1.13s]
+  [PASS Suite 1 in 1.17s]
 
 ==============================================================================
 SUITE 2 (THEOREM 2): GAUGE OPTIMALITY, STOPPING-TIME BIAS & iso-kSwap GB
@@ -22,10 +22,10 @@ SUITE 2 (THEOREM 2): GAUGE OPTIMALITY, STOPPING-TIME BIAS & iso-kSwap GB
   iso-kSwap exact GB chain=[0, 2, 3]   : ||pi P - pi||_1 = 5.463e-20
   iso-kSwap exact GB chain=[0, 1, 2, 3]: ||pi P - pi||_1 = 2.684e-18
   gcSwap-Thin MC check (N=4, beta=0.5, 40k blocks): ||p_emp - pi_B||_1 = 0.0060
-  3D SSV3D (N=128, T=0.065): <p>/MAD(p) across 6 bins = [3.76x, 6.09x]
-  Random-pair acc: Full-Met=0.0927 | Nishikawa fMet=0.0173 | Gauged gfMet=0.0747 (4.31x over fMet, 80.5% of Full-Met!)
+  Live 3D SSV3D (N=128, T=0.065): <p>/MAD(p) across 6 bins = [3.76x, 6.09x]
+  Random-pair acc: Full-Met=0.0927 | Nishikawa fMet=0.0173 | Gauged gfMet=0.0747 (4.31x over fMet, 80.5% of Full-Met)
   Stress-metric exponent gamma=-0.411 -> d(psi)/dr large/small anisotropy = 7.75x
-  [PASS Suite 2 in 9.99s]
+  [PASS Suite 2 in 9.67s]
 
 ==============================================================================
 SUITE 3 (THEOREM 3): COUPLED bSwap / Local-aSwap & ESHELBY ELASTIC FLOOR
@@ -35,45 +35,87 @@ SUITE 3 (THEOREM 3): COUPLED bSwap / Local-aSwap & ESHELBY ELASTIC FLOOR
   Local-aSwap billiard reversibility (31 mobile particles, K=12):
     pos_err=6.00e-15, mom_err=1.30e-13, |dH_fwd+dH_bwd|=2.27e-13
   Boltzmann invariance swap         (8 ind. chains): <e> = 0.55559 +/- 0.00246 (z vs swap = +0.00)
-  Boltzmann invariance bSwap        (8 ind. chains): <e> = 0.56524 +/- 0.00446 (z vs swap = +1.90)
+  Boltzmann invariance bSwap        (8 ind. chains): <e> = 0.56670 +/- 0.00386 (z vs swap = +2.43)
   Boltzmann invariance Local-aSwap  (8 ind. chains): <e> = 0.56051 +/- 0.00320 (z vs swap = +1.22)
   Eshelby floor (3D SSV3D N=128, T=0.065, |dsig|>0.45, n=42):
-    Rigid <dE>=64.93 (999T) -> bSwap=33.17 (1.96x cut) -> Local-aSwap=18.56 (3.50x cut, still 286T >> T!)
-  [PASS Suite 3 in 15.86s]
+    Rigid <dE>=64.93 (999T) -> bSwap=33.17 (1.96x cut) -> Local-aSwap=18.56 (3.50x cut, still 286T >> T)
+  [PASS Suite 3 in 14.07s]
 
 ==============================================================================
-SUITE 4: 3D SSV3D COLLECTIVE SWAP DYNAMICS (N=256, T=0.072, EQUAL EVALS)
+SUITE 4: COLLECTIVE SWAP DYNAMICS (LIVE N=256 + AUDIT OF N=512 & N=1024 DATA)
 ==============================================================================
-  Swap       | Q_end=0.366 | C_sig=0.874 | C_sig(large)=2.985 | <n_c>=  ---
-  cSwap      | Q_end=0.434 | C_sig=0.944 | C_sig(large)=3.171 | <n_c>= 2.29
-  gcSwap     | Q_end=0.402 | C_sig=0.885 | C_sig(large)=2.915 | <n_c>= 8.29
-  kSwap      | Q_end=0.305 | C_sig=0.798 | C_sig(large)=2.730 | <n_c>=  ---
-  iso-kSwap  | Q_end=0.309 | C_sig=0.786 | C_sig(large)=2.622 | <n_c>=  ---
-  [PASS Suite 4 in 65.36s]
+  Live pure-NumPy N=256, T=0.072 (6 runs, 650k neighbor-evals):
+    Swap       | Q_end=0.366 | C_sig=0.874 | C_sig(large)=2.985 | <n_c>=  ---
+    cSwap      | Q_end=0.434 | C_sig=0.944 | C_sig(large)=3.171 | <n_c>= 2.29
+    gcSwap     | Q_end=0.402 | C_sig=0.885 | C_sig(large)=2.915 | <n_c>= 8.29
+    kSwap      | Q_end=0.305 | C_sig=0.798 | C_sig(large)=2.730 | <n_c>=  ---
+    iso-kSwap  | Q_end=0.309 | C_sig=0.786 | C_sig(large)=2.622 | <n_c>=  ---
+
+  Auditing scaling_benchmark.json (from run_scaling_benchmark.py):
+    N=256 gauge (T=0.065): <p>/MAD in [3.32x, 4.74x], gfMet=0.0842 (2.91x fMet, 80.2% Full), gamma=-0.550, aniso=7.02x
+    HS3D (N=128, phi=0.58): rigid Swap acc=0.0375 -> bSwap acc=0.0100 (ratio=0.27x)
+    Production bulk_n512_T0072 (N=512, T=0.072, n_runs=8):
+      Swap          : tau_Q=(11.01 +/- 0.96)e6 evals | wall= 44.18s | ---
+      cSwap-Gallop  : tau_Q=(16.70 +/- 1.02)e6 evals | wall= 59.58s | <n_c>=5.65, ev/cl=7.6
+      gcSwap-0.75   : tau_Q=(13.58 +/- 0.93)e6 evals | wall= 46.85s | <n_c>=17.00, ev/cl=25.8
+      kSwap         : tau_Q=( 5.71 +/- 0.40)e6 evals | wall= 19.23s | ---
+      iso-kSwap     : tau_Q=( 6.79 +/- 0.83)e6 evals | wall= 18.80s | ---
+    Production bulk_n512_T0062 (N=512, T=0.062, n_runs=8):
+      Swap          : tau_Q=(23.72 +/- 2.23)e6 evals | wall= 69.89s | ---
+      kSwap         : tau_Q=(16.46 +/- 2.15)e6 evals | wall= 30.50s | ---
+      iso-kSwap     : tau_Q=(15.89 +/- 1.97)e6 evals | wall= 23.31s | ---
+    Production bulk_n1024_T0072 (N=1024, T=0.072, n_runs=6):
+      Swap          : tau_Q=(16.86 +/- 1.55)e6 evals | wall= 45.60s | ---
+      cSwap-Gallop  : tau_Q=(42.64 +/- 2.16)e6 evals | wall=201.06s | <n_c>=11.53, ev/cl=9.9
+      gcSwap-0.50   : tau_Q=(32.52 +/- 0.78)e6 evals | wall=140.55s | <n_c>=21.95, ev/cl=19.1
+      gcSwap-0.75   : tau_Q=(29.33 +/- 1.41)e6 evals | wall=166.18s | <n_c>=33.93, ev/cl=33.0
+      gcSwap-0.95   : tau_Q=(30.36 +/- 2.96)e6 evals | wall=135.68s | <n_c>=40.77, ev/cl=45.2
+      gcSwap-1.05   : tau_Q=(29.31 +/- 3.35)e6 evals | wall= 95.00s | <n_c>=40.09, ev/cl=47.4
+      kSwap         : tau_Q=(12.12 +/- 1.12)e6 evals | wall= 30.35s | ---
+      iso-kSwap     : tau_Q=(12.11 +/- 0.62)e6 evals | wall= 23.40s | ---
+  [PASS Suite 4 in 59.22s]
 
 ==============================================================================
-SUITE 5: DIRECT 3D SSV3D (N=72, eps=0.2) EQUILIBRATION DOWN TO T_K = 0.0386
+SUITE 5: LIVE PURE-NUMPY CROSS-CHECK & RAW PRODUCTION PT/PA DATA AUDIT
 ==============================================================================
-  Stage 1: Generated 2 x R=160 independent equilibrated configs at T0=0.1300: <e>_A=0.47067, <e>_B=0.47050
-  Stage 2 iso-kSwap + PA (2 independent runs x R=160, T=0.1300 -> 0.0380):
-          T    <e>_A    <e>_B     diff   cV_A   cV_B   cVdE  ReffA  ReffB    Q6   <e_IS>
-     0.1173  0.43179  0.42515 +0.00665   2.08   2.85   2.55   39.6   13.7 0.359  0.25045
-     0.1059  0.40440  0.39436 +0.01004   2.14   2.24   2.39   20.3    4.4 0.355      ---
-     0.0956  0.37930  0.37318 +0.00613   1.97   1.90   2.14   12.6    3.0 0.353      ---
-     0.0863  0.35840  0.35601 +0.00239   2.16   2.34   2.26    9.8    2.6 0.356      ---
-     0.0779  0.33921  0.33406 +0.00515   2.29   2.73   2.47    6.6    1.7 0.353      ---
-     0.0703  0.32160  0.31394 +0.00766   2.35   2.70   2.59    4.6    1.2 0.354  0.21382
-     0.0634  0.30364  0.29528 +0.00836   2.73   2.44   2.74    3.2    1.0 0.352      ---
-     0.0573  0.28479  0.27955 +0.00524   2.07   2.18   2.61    2.3    1.0 0.350      ---
-     0.0517  0.27090  0.26613 +0.00477   2.73   2.18   2.33    1.9    1.0 0.353      ---
-     0.0466  0.26078  0.25378 +0.00699   2.50   1.88   2.17    1.9    1.0 0.355      ---
-     0.0421  0.25157  0.24372 +0.00785   2.45   1.89   2.06    1.8    1.0 0.354      ---
-     0.0380  0.24271  0.23618 +0.00653   2.06   2.19   2.00    1.4    1.0 0.353  0.18267
-  Stage 3 PT stationarity check (M=13, T in [0.0380, 0.1300]):
-    Per-pair PT acc = [0.283 0.317 0.342 0.467 0.275 0.35  0.325 0.367 0.125 0.367 0.492 0.358] (mean=0.339), PT <e(0.0380)>=0.24298
-  Single-T standard SMC arrest control at T=0.0380 (3000 sweeps, 8 runs): Q_self = 0.944 (arrested!)
-  [PASS Suite 5 in 54.94s]
+  Audited pt_n72.json & pt_n72_snaps.npz (N=72, M=17, 3 Hot + 3 Cold, 1,500,000 sw/rep):
+    Strict full RT sum=226 ([31, 33, 37, 36, 53, 36]), Q_return=0.0071 (n=82), PT acc=[0.365, 0.410]
+    Strict converged T_eq (|z_HC|<=2.5, Qsl_h<0.20, Qwk_f<0.25) = 0.0459 | Strict half-lag (Qwk_h<0.20) = 0.0504
+    At T_min=0.0380: <e>_Hot=0.21406, <e>_Cold=0.21447, z_HC=-0.15, drift=-0.00270, Qsl_h=0.056, Qwk_h=0.265, Qwk_f=0.062
+    Raw .npz check at T_min: mean <e>=0.21094, max Q6=0.352, max S_cc(k)=30.36, L-BFGS <e_IS>=0.15733 (saved=0.15833)
+  Audited pt_n96.json & pt_n96_snaps.npz (N=96, M=19, 2 Hot + 2 Cold, 1,000,000 sw/rep):
+    Strict full RT sum=81 ([28, 19, 22, 12]), Q_return=0.0038 (n=30), PT acc=[0.353, 0.397]
+    Strict converged T_eq (|z_HC|<=2.5, Qsl_h<0.20, Qwk_f<0.25) = 0.0746 | Strict half-lag (Qwk_h<0.20) = 0.0746
+    At T_min=0.0380: <e>_Hot=0.21679, <e>_Cold=0.21616, z_HC=+1.13, drift=-0.00183, Qsl_h=0.107, Qwk_h=0.465, Qwk_f=0.445
+    Raw .npz check at T_min: mean <e>=0.21227, max Q6=0.362, max S_cc(k)=17.77, L-BFGS <e_IS>=0.15992 (saved=0.16082)
+  Audited pa_n72.json (2 x R=1000, 30 steps x 800 sw):
+    Healthy diversity (R_eff >= 20) down to T=0.0658; max |<e>_PA - <e>_PT| over healthy range = 0.00285
+    At T_min=0.0380: <e>_A=0.21796, <e>_B=0.21607, R_eff=(1.8, 2.5), R_ent=(3.3, 4.0)
+
+  Stage 5A: Live pure-NumPy from-scratch iso-kSwap-PT cross-check (N=72, M=8, 8 runs, T=0.180 -> 0.095):
+    PT pair acc in [0.406, 0.465] (mean=0.439)
+          T   live_PT   +/-SEM   prod_PT     diff cV_live    Q6
+     0.1800   0.52191  0.00183   0.51964 +0.00228    1.69 0.358
+     0.1643   0.49366  0.00158   0.49102 +0.00264    1.84 0.357
+     0.1500   0.46495  0.00087   0.46406 +0.00089    1.90 0.350
+     0.1369   0.43924  0.00105   0.43868 +0.00057    1.97 0.354
+     0.1249   0.41641  0.00089   0.41467 +0.00174    1.99 0.354
+     0.1140   0.39476  0.00154   0.39189 +0.00287    2.00 0.352
+     0.1041   0.37336  0.00160   0.37036 +0.00300    2.17 0.351
+     0.0950   0.35285  0.00141   0.35004 +0.00280    2.33 0.349
+
+  Stage 5A-PA: Live pure-NumPy gentle iso-kSwap-PA diversity check (N=72, 2 x R=80, T=0.180 -> 0.147):
+          T   live_A   live_B  prod_PT      err  ReffA  ReffB
+     0.1711  0.51188  0.50632  0.50345 +0.00565   52.5   56.1
+     0.1627  0.48794  0.48736  0.48806 -0.00040   28.6   45.7
+     0.1546  0.47677  0.47764  0.47289 +0.00432   26.4   34.8
+     0.1470  0.46049  0.46279  0.45847 +0.00317   19.9   23.5
+
+  Stage 5B: Live pure-NumPy PT stationarity & SMC arrest check on saved raw N=72 T=0.0380 snapshots:
+    Live PT from saved ladder (M=17, 480 sw): mean pair acc=0.393, live <e(0.0380)>=0.21050 vs prod PT=0.21427 (diff=-0.00376)
+    Live single-T standard SMC at T=0.0380 (3000 sw, 8 saved configs): Q_self=0.977 (arrested!)
+  [PASS Suite 5 in 65.17s]
 
 ==============================================================================
-ALL 5 SUITES PASSED CLEANLY IN 147.3s (< 300s limit)! EXIT 0.
+ALL 5 SUITES PASSED CLEANLY IN 149.4s (< 300s limit)! EXIT 0.
 ==============================================================================

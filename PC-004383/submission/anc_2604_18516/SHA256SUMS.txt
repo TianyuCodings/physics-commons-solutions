@@ -1,0 +1,12 @@
+0b2a36408c0590d39f62f73da18e1835317189a285314cfa60bc101591d488fb  deltagW-tb-mu-N3LO.m
+c0f1e2698abc057f43a2170d6ac841dccdc4ebad41e05091a4392ce074824db5  deltagW-tb-mu-NLO.m
+12011387f340b0c18241d9d6b3dcdaedacff41597ce3b18de67ee79fc2ce2924  deltagW-tb-mu-NNLO.m
+890b625a76667b7a5262d22cf83d32b281a65cc840f10f153e15631e7b0a2d3b  deltagW-ud-mu-N3LO.m
+548fd554b955e5b2221ff3946aa18f21fe1af2ceedf96eb4a7de9f69cfcfd420  deltagW-ud-mu-NLO.m
+d7f4581b83c00dcc588a963a094faa54c38176333d22f5eaee62707c558cb0a7  deltagW-ud-mu-NNLO.m
+58c622178aecebbf8cff41fdaeb11bc4bcdc1d9ed225ae5a0382a225faa4bd2d  deltar-tb-mu-N3LO.m
+d9cce16bfddff126568d1fe55322575f0b4143fdc653583646d20159970310e5  deltar-tb-mu-NLO.m
+5d69e694f18365c8f8311ef70539b9a406da89f4f757cb69608f596e5a92a975  deltar-tb-mu-NNLO.m
+2c290b11bb91aba2c33c5acc51ea57881299b3d5629cca98aacd36ee464c0a78  deltar-ud-mu-N3LO.m
+03b7580fe0f734dfbc3e0fe7d00c7f5526f413e0c89a07ae5b62ec94c8e6ab08  deltar-ud-mu-NLO.m
+12ac3d13e4c8bf6e14ce2a6c85e21cab74850cba78a3c8afcd5fea1a5254faac  deltar-ud-mu-NNLO.m

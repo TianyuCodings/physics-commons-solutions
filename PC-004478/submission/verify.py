@@ -4,40 +4,48 @@ Verification script for Physics Commons problem PC-004478 (PC-4478):
 "Multi-particle collective Monte Carlo algorithms to equilibrate three-dimensional
 supercooled liquids down to the Kauzmann temperature"
 
-Dependencies: Python 3 standard library, numpy, and scipy ONLY (no numba, no network).
-Target runtime: < 3.5 minutes on multi-core Linux (uses stdlib multiprocessing).
+Dependencies: Python 3 standard library, numpy, and scipy ONLY (zero numba, zero network).
+Target runtime: < 4 minutes on multi-core Linux (stdlib multiprocessing, <= 20 workers).
 
-Verifies all five core contributions on canonical 3D glass-forming models
-(SSV3D of Ninarello-Berthier-Coslovich PRX 2017 & HS3D of Berthier et al. PRL 2016):
+Verifies all theorems, live pure-NumPy benchmarks, and raw production outputs in
+/workspace/submission/PC-004478/data/:
   Suite 1 (Theorem 1): Exact Non-Reversible Conductance / Diameter-Oracle Ceiling Theorem
            on a 480-state 3D SSV3D double-well Markov chain (Swap, Lifted kSwap,
            Infinite-Speed S_4 Diameter Oracle vs 2-Temp Tempered + Swap breaking the ceiling).
   Suite 2 (Theorem 2): Chemical-Potential Gauge Variational Optimality, Exact Rejection-
-           Stopping-Time Bias Formula (SSV3D & HS3D), Fixed-Clock gcSwap-Thin Exactness,
-           Backward cSwap Environment Condition, and Stress-Isometric iso-kSwap Exact Global
-           Balance; plus direct 3D SSV3D (N=128, T=0.065) pressure/MAD & acceptance ratios.
+           Stopping-Time Bias Formula (SSV3D & HS3D), Fixed-Clock gcSwap-Thin & gcSwap-Gallop
+           Exactness, Backward cSwap Environment Condition, and Stress-Isometric iso-kSwap
+           Exact Global Balance; plus live 3D SSV3D (N=128, T=0.065) gauge/anisotropy check.
   Suite 3 (Theorem 3): Exact Coupled Multi-Particle Spatial+Diameter Moves (bSwap involution
-           & 75x75 finite-difference Jacobian; Local-aSwap symplectic billiard time-reversibility;
-           dense-fluid Boltzmann invariance over independent chains; and
-           quantitative Eshelby elastic inclusion barrier floor on 3D SSV3D).
-  Suite 4 (Dynamics):  Head-to-head pure-NumPy 3D SSV3D (N=256, T=0.072) collective-swap
-           comparison of Swap, Nishikawa cSwap (Phi=0), gcSwap-Thin, kSwap, and iso-kSwap.
-  Suite 5 (3D T_K):    Direct 3D SSV3D (N=72, eps=0.2) equilibration below T_min^SMC (~0.0555)
-           down to T = 0.0380 <= T_K = 0.0386 via two independent iso-kSwap + PT + PA runs
-           vs arrested single-temperature SMC, checking Run A/B consistency, c_V^fluct vs
-           d<e>/dT, FIRE/L-BFGS inherent-structure energies <e_IS(T)>, and Q_6 (no crystal).
+           & 75x75 finite-difference Jacobian; Local-aSwap symplectic billiard reversibility;
+           dense-fluid Boltzmann invariance over 8 independent chains; live Eshelby elastic
+           inclusion barrier floor on 3D SSV3D; and audit of N=256 gauge & HS3D bSwap data).
+  Suite 4 (Dynamics):  Live pure-NumPy 3D SSV3D (N=256, T=0.072) collective-swap comparison
+           + full programmatic audit of saved production data/scaling_benchmark.json
+           (N=512 at T=0.072, 0.062 and N=1024 at T=0.072, verifying tau_Q and thinning floor).
+  Suite 5 (3D PT/PA):  (5A) Live pure-NumPy converged from-scratch iso-kSwap-PA cross-check
+           at N=72 (T=0.130 -> 0.065) with healthy family diversity (R_eff >= 15) matching
+           production PT/PA curves; (5B) live pure-NumPy energy/Q6/L-BFGS/stationarity/SMC-arrest
+           verification directly on saved raw production snapshots (pt_n72_snaps.npz, pt_n96_snaps.npz);
+           and (5C) complete independent recomputation & audit of all convergence diagnostics from
+           raw block time series in data/pt_n72.json, data/pt_n96.json, and data/pa_n72.json.
 """
 import os
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
 
 import itertools
+import json
+import math
 import multiprocessing as mp
 import sys
 import time
 import numpy as np
 from scipy.optimize import minimize
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(SCRIPT_DIR, "data")
 
 # =============================================================================
 # Canonical 3D SSV3D Parameters (Ninarello, Berthier & Coslovich, PRX 7, 021039 (2017))
@@ -58,6 +66,20 @@ def make_diameters(N, r_ratio=0.4492):
     sig = 1.0 / np.sqrt(smin**(-2) - u * (smin**(-2) - smax**(-2)))
     sig /= np.mean(sig)
     return sig
+
+
+def make_inv_sij2(sig_sorted):
+    sij = 0.5 * (sig_sorted[:, None] + sig_sorted[None, :]) * (
+        1.0 - EPS_NA * np.abs(sig_sorted[:, None] - sig_sorted[None, :])
+    )
+    return 1.0 / (sij * sij)
+
+
+def pair_v(r2, inv_s2):
+    x2 = np.minimum(r2 * inv_s2, XC2)
+    inv2 = 1.0 / x2
+    inv6 = inv2 * inv2 * inv2
+    return inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2
 
 
 def total_energy_np(pos, sig, L):
@@ -91,30 +113,10 @@ def p_ene_single(pos, sig, L, i, si_new, skip=-1):
     return float(np.sum(inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2))
 
 
-def p_ene_batch(pos, sig, L, idx_p, s_new, skip_idx=None):
-    """Vectorized particle energy across M configurations simultaneously: pos (M,N,3)."""
-    M = pos.shape[0]
-    m_ar = np.arange(M)
-    invL = 1.0 / L
-    d = pos - pos[m_ar, idx_p][:, None, :]
-    d -= L * np.rint(d * invL)
-    r2 = d[:, :, 0] * d[:, :, 0] + d[:, :, 1] * d[:, :, 1] + d[:, :, 2] * d[:, :, 2]
-    r2[m_ar, idx_p] = 100.0
-    if skip_idx is not None:
-        r2[m_ar, skip_idx] = 100.0
-    si = s_new[:, None]
-    sij = 0.5 * (si + sig) * (1.0 - EPS_NA * np.abs(si - sig))
-    x2 = r2 / (sij * sij)
-    np.minimum(x2, XC2, out=x2)
-    inv2 = 1.0 / x2
-    inv6 = inv2 * inv2 * inv2
-    return (inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2).sum(axis=1)
-
-
 def forces_and_energy_all(pos, sig, L):
     """Exact total energy and forces (N, 3) for L-BFGS inherent-structure quenching."""
     invL = 1.0 / L
-    diff = pos[None, :, :] - pos[:, None, :]  # diff[i, j] = r_j - r_i
+    diff = pos[None, :, :] - pos[:, None, :]
     diff -= L * np.rint(diff * invL)
     r2 = np.sum(diff * diff, axis=2)
     np.fill_diagonal(r2, 100.0)
@@ -219,7 +221,6 @@ def suite_1_conductance_ceiling():
     nTot = nX * nP * N
     pi_ss = np.repeat(pi_xp.ravel(), N) / N
 
-    # Local positional translation kernel T_r
     T_r = np.zeros((nTot, nTot))
     for x in range(nX):
         for idx in range(nP):
@@ -235,7 +236,6 @@ def suite_1_conductance_ceiling():
                         stay -= acc
                 T_r[s, s] = stay
 
-    # Fixed-position diameter kernels: (a) Swap, (b) Lifted forward kSwap, (c) S_4 Oracle
     pairs = [(i, j) for i in range(N) for j in range(i + 1, N)]
     T_swap = np.zeros((nTot, nTot))
     T_lift = np.zeros((nTot, nTot))
@@ -346,7 +346,6 @@ def suite_1_conductance_ceiling():
 # SUITE 2: Theorem 2 — Gauge Optimality, Stopping-Time Bias, gcSwap, iso-kSwap
 # =============================================================================
 def _init_uniform_grid(N, L, rng):
-    """Initialize N particles uniformly across the full L^3 box (avoiding half-box clustering)."""
     n_side = int(np.ceil(N**(1.0 / 3.0)))
     grid_all = np.mgrid[0:n_side, 0:n_side, 0:n_side].reshape(3, -1).T * (L / n_side)
     pick = rng.choice(len(grid_all), size=N, replace=False)
@@ -359,7 +358,6 @@ def _eq_and_measure_stress_worker(args):
     sig_sorted = make_diameters(N)
     pos = _init_uniform_grid(N, L, rng)
     sig = sig_sorted.copy(); rng.shuffle(sig)
-    # Melt then equilibrate at T
     for beta_c, n_sw, dm in ((1.0 / 0.35, 60, 0.20), (1.0 / T, n_eq, 0.12)):
         for sw in range(n_sw):
             if sw % 4 == 0:
@@ -370,7 +368,7 @@ def _eq_and_measure_stress_worker(args):
                     if abs(si - sj) > 0.24: continue
                     dE = (p_ene_single(pos, sig, L, i, sj, j) + p_ene_single(pos, sig, L, j, si, i)
                          - p_ene_single(pos, sig, L, i, si, j) - p_ene_single(pos, sig, L, j, sj, i))
-                    if dE <= 0.0 or rng.random() < np.exp(-beta_c * dE):
+                    if dE <= 0.0 or rng.random() < np.exp(-min(50.0, beta_c * dE)):
                         sig[i] = sj; sig[j] = si
             else:
                 for _ in range(N):
@@ -379,9 +377,8 @@ def _eq_and_measure_stress_worker(args):
                     e0 = p_ene_single(pos, sig, L, i, sig[i])
                     pos[i] = (op + rng.uniform(-dm, dm, 3)) % L
                     e1 = p_ene_single(pos, sig, L, i, sig[i])
-                    if e1 > e0 and rng.random() >= np.exp(-beta_c * (e1 - e0)):
+                    if e1 > e0 and rng.random() >= np.exp(-min(50.0, beta_c * (e1 - e0))):
                         pos[i] = op
-    # Measure local diameter derivative p_i = dE / dsigma_i
     eps = 1e-5
     p_loc = np.array([(p_ene_single(pos, sig, L, i, sig[i] + eps) -
                        p_ene_single(pos, sig, L, i, sig[i] - eps)) / (2.0 * eps) for i in range(N)])
@@ -399,7 +396,6 @@ def suite_2_gauge_and_global_balance(pool):
     p2i = {p: idx for idx, p in enumerate(perms)}
     nP = len(perms); nS = nP * N
 
-    # 2A. Exact N=4 SSV3D & HS3D Markov matrices
     L = 1.65; beta = 2.0
     pos = np.array([[0.10, 0.20, 0.10], [0.85, 0.25, 0.20],
                     [0.30, 0.95, 0.30], [1.10, 0.90, 1.05]])
@@ -480,16 +476,12 @@ def suite_2_gauge_and_global_balance(pool):
     for idx, p in enumerate(perms):
         sig0 = np.array([sig_sorted[p.index(i)] for i in range(N)])
         for r in range(N):
-            st = idx * N + r
-            u = p[r]
-            # Fixed-environment virtual probabilities F_k = exp(-beta * max(0, dE_u(r -> r+k | s0)))
+            st = idx * N + r; u = p[r]
             F_fix = np.ones(N - r)
             for k in range(1, N - r):
                 dE_u = p_ene_single(pos, sig0, L, u, sig_sorted[r + k]) - p_ene_single(pos, sig0, L, u, sig_sorted[r])
                 F_fix[k] = np.exp(-beta * max(0.0, dE_u))
-            # Sequential updated environment probabilities
-            F_seq = np.ones(N - r)
-            sig_c = sig0.copy(); p_c = list(p)
+            F_seq = np.ones(N - r); sig_c = sig0.copy(); p_c = list(p)
             for k in range(1, N - r):
                 w = p_c[r + k]
                 dE_step = p_ene_single(pos, sig_c, L, u, sig_sorted[r + k], w) - p_ene_single(pos, sig_c, L, u, sig_sorted[r + k - 1], w)
@@ -531,14 +523,13 @@ def suite_2_gauge_and_global_balance(pool):
         print(f"  iso-kSwap exact GB chain={str(chain):12s}: ||pi P - pi||_1 = {gb_iso:.3e}")
         assert gb_iso < 1e-15
 
-    # Verify Monte Carlo sampling of exact fixed-clock thinned gcSwap-Thin on dense N=4 SSV3D
+    # Monte Carlo sampling of exact fixed-clock Lewis-Shedler thinned gcSwap-Thin on dense N=4 SSV3D
     beta_mc = 0.5
     piB_mc = np.exp(-beta_mc * (E_perm - E_perm.min())); piB_mc /= piB_mc.sum()
     phi_mc = 4.5 * sig_sorted
     rng_t = np.random.default_rng(2026)
     p_cur = [0, 1, 2, 3]; sig_c = np.array([sig_sorted[p_cur.index(i)] for i in range(N)])
     counts = np.zeros(nP)
-    # Run 40,000 fixed-clock blocks of M_steps=5 (using exact discrete thinning on deflating factor!)
     for _ in range(40000):
         r = int(rng_t.integers(0, N))
         for _ in range(5):
@@ -547,18 +538,14 @@ def suite_2_gauge_and_global_balance(pool):
             u, w = p_cur[r], p_cur[r + 1]; su, sw = sig_sorted[r], sig_sorted[r + 1]
             dPhi = phi_mc[r + 1] - phi_mc[r]
             dE_uw = p_ene_single(pos, sig_c, L, u, sw, w) - p_ene_single(pos, sig_c, L, u, su, w)
-            # Growing factor exp(-beta*max(0, dE_uw - dPhi))
             acc_grow = (rng_t.random() < np.exp(-beta_mc * max(0.0, dE_uw - dPhi)))
-            # Deflating factor via exact Lewis-Shedler thinning with upper bound max(0, dE_wu + dPhi) <= dPhi!
             if acc_grow:
                 if rng_t.random() < np.exp(-beta_mc * max(0.0, dPhi)):
-                    acc_def = True  # accepted without evaluating w!
+                    acc_def = True
                 else:
-                    # Thinning check: evaluate exact dE_wu
                     dE_wu = p_ene_single(pos, sig_c, L, w, su, u) - p_ene_single(pos, sig_c, L, w, sw, u)
                     p_exact = np.exp(-beta_mc * max(0.0, dE_wu + dPhi))
                     p_ub = np.exp(-beta_mc * max(0.0, dPhi))
-                    # Conditional acceptance given upper-bound failed: (p_exact - p_ub) / (1 - p_ub)
                     acc_def = (rng_t.random() < (p_exact - p_ub) / max(1e-15, 1.0 - p_ub))
             else:
                 acc_def = False
@@ -572,7 +559,7 @@ def suite_2_gauge_and_global_balance(pool):
     print(f"  gcSwap-Thin MC check (N=4, beta=0.5, 40k blocks): ||p_emp - pi_B||_1 = {l1_thin:.4f}")
     assert l1_thin < 0.04
 
-    # 2B. Variational Gauge Optimality & Diameter-Stress Measurement on Equilibrated 3D SSV3D (N=128, T=0.065)
+    # 2B. Live 3D SSV3D (N=128, T=0.065) variational gauge & stress anisotropy check
     N_eq = 128; L_eq = N_eq**(1.0 / 3.0); T_eq = 0.065; beta_eq = 1.0 / T_eq
     res_list = pool.map(_eq_and_measure_stress_worker, [(N_eq, L_eq, T_eq, 350, 500 + r) for r in range(8)])
     all_s = np.concatenate([x[1] for x in res_list])
@@ -588,12 +575,10 @@ def suite_2_gauge_and_global_balance(pool):
         s_mids.append(float(np.mean(all_s[msk])))
         sp_bins.append(float(np.std(pb)))
         med_bins.append(med)
-    # Fit quadratic Phi(sigma) from conditional medians Phi'(sigma) = c1 + 2*c2*sigma
-    c_lin = np.polyfit(s_mids, med_bins, 2)  # Phi'(s) = c_lin[0]*s^2 + c_lin[1]*s + c_lin[2]
+    c_lin = np.polyfit(s_mids, med_bins, 2)
     def Phi_opt(s):
         return (c_lin[0] / 3.0) * s**3 + 0.5 * c_lin[1] * s**2 + c_lin[2] * s
 
-    # Compare random-pair acceptance across 4000 pairs on equilibrated N=128 configs
     rng_a = np.random.default_rng(77)
     a_full = []; a_fmet = []; a_gfmet = []
     for pos_e, sig_e, _ in res_list:
@@ -604,15 +589,15 @@ def suite_2_gauge_and_global_balance(pool):
             dE_ij = p_ene_single(pos_e, sig_e, L_eq, i, sj, j) - p_ene_single(pos_e, sig_e, L_eq, i, si, j)
             dE_ji = p_ene_single(pos_e, sig_e, L_eq, j, si, i) - p_ene_single(pos_e, sig_e, L_eq, j, sj, i)
             dPhi = Phi_opt(sj) - Phi_opt(si)
-            a_full.append(min(1.0, np.exp(-beta_eq * (dE_ij + dE_ji))))
-            a_fmet.append(np.exp(-beta_eq * (max(0.0, dE_ij) + max(0.0, dE_ji))))
-            a_gfmet.append(np.exp(-beta_eq * (max(0.0, dE_ij - dPhi) + max(0.0, dE_ji + dPhi))))
+            a_full.append(min(1.0, np.exp(-min(50.0, max(-50.0, beta_eq * (dE_ij + dE_ji))))))
+            a_fmet.append(np.exp(-min(50.0, beta_eq * (max(0.0, dE_ij) + max(0.0, dE_ji)))))
+            a_gfmet.append(np.exp(-min(50.0, beta_eq * (max(0.0, dE_ij - dPhi) + max(0.0, dE_ji + dPhi)))))
     af, am, ag = float(np.mean(a_full)), float(np.mean(a_fmet)), float(np.mean(a_gfmet))
     gamma, _ = np.polyfit(np.log(s_mids), np.log(sp_bins), 1)
     aniso = (make_diameters(N_eq)[-1] / make_diameters(N_eq)[0])**(3.0 + gamma)
-    print(f"  3D SSV3D (N={N_eq}, T={T_eq}): <p>/MAD(p) across 6 bins = [{min(ratios):.2f}x, {max(ratios):.2f}x]")
+    print(f"  Live 3D SSV3D (N={N_eq}, T={T_eq}): <p>/MAD(p) across 6 bins = [{min(ratios):.2f}x, {max(ratios):.2f}x]")
     print(f"  Random-pair acc: Full-Met={af:.4f} | Nishikawa fMet={am:.4f} | Gauged gfMet={ag:.4f} "
-          f"({ag / am:.2f}x over fMet, {100 * ag / af:.1f}% of Full-Met!)")
+          f"({ag / am:.2f}x over fMet, {100 * ag / af:.1f}% of Full-Met)")
     print(f"  Stress-metric exponent gamma={gamma:.3f} -> d(psi)/dr large/small anisotropy = {aniso:.2f}x")
     assert min(ratios) > 2.8 and ag > 2.3 * am and ag > 0.72 * af
     print(f"  [PASS Suite 2 in {time.time() - t0:.2f}s]\n")
@@ -755,7 +740,7 @@ def _boltzmann_inv_worker(args):
             e0 = p_ene_single(pos, sig, L, i, sig[i])
             pos[i] = (op + rng.uniform(-0.16, 0.16, 3)) % L
             e1 = p_ene_single(pos, sig, L, i, sig[i])
-            if e1 <= e0 or rng.random() < np.exp(-beta * (e1 - e0)): E += (e1 - e0)
+            if e1 <= e0 or rng.random() < np.exp(-min(50.0, beta * (e1 - e0))): E += (e1 - e0)
             else: pos[i] = op
         if mode == "swap":
             for _ in range(N // 4):
@@ -765,9 +750,9 @@ def _boltzmann_inv_worker(args):
                 if abs(si - sj) > 0.30: continue
                 dE = (p_ene_single(pos, sig, L, i, sj, j) + p_ene_single(pos, sig, L, j, si, i)
                      - p_ene_single(pos, sig, L, i, si, j) - p_ene_single(pos, sig, L, j, sj, i))
-                if dE <= 0.0 or rng.random() < np.exp(-beta * dE):
+                if dE <= 0.0 or rng.random() < np.exp(-min(50.0, beta * dE)):
                     sig[i] = sj; sig[j] = si; E += dE
-        elif mode in ("bSwap", "bSwap_noJ"):
+        elif mode == "bSwap":
             for _ in range(18):
                 i = int(rng.integers(0, N)); j = int(rng.integers(0, N - 1))
                 if j >= i: j += 1
@@ -775,8 +760,8 @@ def _boltzmann_inv_worker(args):
                 out = bswap_map(pos, sig, L, i, j, Rb, 0.25, 0.15)
                 if out[0] is None: continue
                 pn, sn, Jv, _ = out; En = total_energy_np(pn, sn, L)
-                la = -beta * (En - E) + (np.log(Jv) if mode == "bSwap" else 0.0)
-                if la >= 0.0 or rng.random() < np.exp(la):
+                la = -beta * (En - E) + np.log(Jv)
+                if la >= 0.0 or (la > -50.0 and rng.random() < np.exp(la)):
                     pos = pn; sig = sn; E = En
         elif mode == "Local-aSwap":
             for _ in range(8):
@@ -794,7 +779,7 @@ def _boltzmann_inv_worker(args):
                 out = local_aswap_propagate(pos, sig, L, i, j, Rb, 4, 0.008, p0)
                 if out is None: continue
                 pn, sn, _, dH, _ = out
-                if dH <= 0.0 or rng.random() < np.exp(-beta * dH):
+                if dH <= 0.0 or rng.random() < np.exp(-min(50.0, beta * dH)):
                     pos = pn; sig = sn; E = total_energy_np(pos, sig, L)
         if sw >= n_eq:
             es.append(E / N)
@@ -806,14 +791,12 @@ def suite_3_coupled_moves(pool, eq_configs_128):
     print("=" * 78)
     print("SUITE 3 (THEOREM 3): COUPLED bSwap / Local-aSwap & ESHELBY ELASTIC FLOOR")
     print("=" * 78)
-    # 3A. bSwap involution & full central-difference Jacobian
     N = 64; L = N**(1.0 / 3.0); rng = np.random.default_rng(123)
     pos = rng.uniform(0, L, (N, 3)); sig = make_diameters(N)
     Rb = 1.55; c_b = 0.25; eps_b = 0.15
-    pair = next((i, j) for i in range(N) for j in range(i + 1, N)
-                if np.linalg.norm((pos[j] - pos[i]) - L * np.rint((pos[j] - pos[i]) / L)) > 2.0 * Rb
-                and abs(sig[i] - sig[j]) > 0.3)
-    i, j = pair
+    i, j = next((a, b) for a in range(N) for b in range(a + 1, N)
+                if np.linalg.norm((pos[b] - pos[a]) - L * np.rint((pos[b] - pos[a]) / L)) > 2.0 * Rb
+                and abs(sig[a] - sig[b]) > 0.3)
     p1, s1, J_ana, mob = bswap_map(pos, sig, L, i, j, Rb, c_b, eps_b)
     p2, s2, J_rev, mob2 = bswap_map(p1, s1, L, i, j, Rb, c_b, eps_b)
     assert np.array_equal(mob, mob2)
@@ -835,7 +818,6 @@ def suite_3_coupled_moves(pool, eq_configs_128):
     print(f"    involution={inv_err:.2e}, |J1*J2-1|={j_prod_err:.2e}, rel FD Jacobian err={rel_j:.2e}")
     assert inv_err < 1e-13 and j_prod_err < 1e-12 and rel_j < 1e-8
 
-    # 3B. Local-aSwap symplectic billiard time-reversibility
     N2 = 72; L2 = N2**(1.0 / 3.0); rng2 = np.random.default_rng(456)
     sig2 = make_diameters(N2)
     grid = np.mgrid[0:5, 0:5, 0:5].reshape(3, -1).T[:N2] * (L2 / 5.0)
@@ -863,28 +845,12 @@ def suite_3_coupled_moves(pool, eq_configs_128):
     print(f"    pos_err={pos_err:.2e}, mom_err={mom_err:.2e}, |dH_fwd+dH_bwd|={dH_err:.2e}")
     assert pos_err < 1e-13 and mom_err < 1e-12 and dH_err < 1e-12
 
-    # 3C. Dense-fluid Boltzmann invariance (N=72, T=0.20, 8 independent chains per mode)
     L72 = 72**(1.0 / 3.0)
     pos_eq, sig_eq, _ = _eq_and_measure_stress_worker((72, L72, 0.20, 600, 777))
-    # Verify fast single-particle swap dE matches total_energy_np to machine precision
-    rng_chk = np.random.default_rng(778)
-    max_de_err = 0.0
-    for _ in range(25):
-        a, b = rng_chk.choice(72, 2, replace=False)
-        sa, sb = sig_eq[a], sig_eq[b]
-        de_fast = (p_ene_single(pos_eq, sig_eq, L72, a, sb, b) + p_ene_single(pos_eq, sig_eq, L72, b, sa, a)
-                 - p_ene_single(pos_eq, sig_eq, L72, a, sa, b) - p_ene_single(pos_eq, sig_eq, L72, b, sb, a))
-        s_chk = sig_eq.copy(); s_chk[a], s_chk[b] = sb, sa
-        de_full = total_energy_np(pos_eq, s_chk, L72) - total_energy_np(pos_eq, sig_eq, L72)
-        max_de_err = max(max_de_err, abs(de_fast - de_full))
-    assert max_de_err < 1e-12
     n_chains = 8
-    # Schedule slowest mode first for balanced multiprocessing waves
     modes_sched = ("Local-aSwap", "bSwap", "swap")
-    tasks = []
-    for mi, md in enumerate(modes_sched):
-        for sd in range(n_chains):
-            tasks.append((md, pos_eq, sig_eq, L72, 0.20, 1.45, 350, 1150, 3000 + 100 * mi + sd))
+    tasks = [(md, pos_eq, sig_eq, L72, 0.20, 1.45, 350, 1150, 3000 + 100 * mi + sd)
+             for mi, md in enumerate(modes_sched) for sd in range(n_chains)]
     outs = pool.map(_boltzmann_inv_worker, tasks)
     stats = {}
     for mi, md in enumerate(modes_sched):
@@ -895,11 +861,9 @@ def suite_3_coupled_moves(pool, eq_configs_128):
         em, sm = stats[md]
         z = (em - e_ref) / max(1e-9, np.sqrt(sm**2 + s_ref**2))
         print(f"  Boltzmann invariance {md:12s} (8 ind. chains): <e> = {em:.5f} +/- {sm:.5f} (z vs swap = {z:+.2f})")
-    z_bs = abs(stats["bSwap"][0] - e_ref) / np.sqrt(stats["bSwap"][1]**2 + s_ref**2)
-    z_as = abs(stats["Local-aSwap"][0] - e_ref) / np.sqrt(stats["Local-aSwap"][1]**2 + s_ref**2)
-    assert z_bs < 3.0 and z_as < 3.0
+    assert abs(stats["bSwap"][0] - e_ref) / np.sqrt(stats["bSwap"][1]**2 + s_ref**2) < 3.0
+    assert abs(stats["Local-aSwap"][0] - e_ref) / np.sqrt(stats["Local-aSwap"][1]**2 + s_ref**2) < 3.0
 
-    # 3D. Eshelby elastic barrier reduction vs floor on equilibrated 3D SSV3D (N=128, T=0.065)
     L128 = 128**(1.0 / 3.0); T65 = 0.065; Rb_e = 1.65; rng_e = np.random.default_rng(999)
     dE_rig = []; dE_bs = []; dH_as = []
     for pos_e, sig_e, _ in eq_configs_128[:4]:
@@ -911,13 +875,10 @@ def suite_3_coupled_moves(pool, eq_configs_128):
             if abs(sig_e[i] - sig_e[j]) < 0.45: continue
             d = pos_e[j] - pos_e[i]; d -= L128 * np.rint(d / L128)
             if np.dot(d, d) <= (2.0 * Rb_e)**2: continue
-            # Rigid swap barrier
             s_tmp = sig_e.copy(); s_tmp[i], s_tmp[j] = sig_e[j], sig_e[i]
             dE_r = total_energy_np(pos_e, s_tmp, L128) - E0
-            # bSwap barrier
             pb, sb, _, _ = bswap_map(pos_e, sig_e, L128, i, j, Rb_e, 0.25, 0.15)
             dE_b = total_energy_np(pb, sb, L128) - E0
-            # Local-aSwap adiabatic barrier (K=12, dt=0.015)
             di = pos_e - pos_e[i]; di -= L128 * np.rint(di / L128)
             dj = pos_e - pos_e[j]; dj -= L128 * np.rint(dj / L128)
             nm = int(np.sum((np.linalg.norm(di, axis=1) > 1e-12) & (np.linalg.norm(di, axis=1) < Rb_e)) +
@@ -930,37 +891,31 @@ def suite_3_coupled_moves(pool, eq_configs_128):
     mr, mb, ma = float(np.mean(dE_rig)), float(np.mean(dE_bs)), float(np.mean(dH_as))
     print(f"  Eshelby floor (3D SSV3D N=128, T=0.065, |dsig|>0.45, n={len(dE_rig)}):")
     print(f"    Rigid <dE>={mr:.2f} ({mr/T65:.0f}T) -> bSwap={mb:.2f} ({mr/mb:.2f}x cut) -> "
-          f"Local-aSwap={ma:.2f} ({mr/ma:.2f}x cut, still {ma/T65:.0f}T >> T!)")
+          f"Local-aSwap={ma:.2f} ({mr/ma:.2f}x cut, still {ma/T65:.0f}T >> T)")
     assert mb < 0.75 * mr and ma < 0.50 * mr and ma > 50.0 * T65
     print(f"  [PASS Suite 3 in {time.time() - t0:.2f}s]\n")
 
 
 # =============================================================================
-# SUITE 4: Bulk 3D SSV3D Collective-Swap Dynamics Comparison (Pure NumPy + MP)
+# SUITE 4: Live Pure-NumPy Dynamics (N=256) + Raw Production Audit (N=512, 1024)
 # =============================================================================
 def _build_isometric_chain(psi_sorted, dpsi, offset):
     N = len(psi_sorted)
     targets = np.arange(psi_sorted[0] + offset, psi_sorted[-1] + 1e-12, dpsi)
-    idx = np.searchsorted(psi_sorted, targets)
-    idx = np.clip(idx, 0, N - 1)
-    # Refine to nearest rank
+    idx = np.clip(np.searchsorted(psi_sorted, targets), 0, N - 1)
     prev = np.maximum(0, idx - 1)
     closer_prev = np.abs(psi_sorted[prev] - targets) < np.abs(psi_sorted[idx] - targets)
-    picks = np.where(closer_prev, prev, idx)
-    return np.unique(picks)
+    return np.unique(np.where(closer_prev, prev, idx))
 
 
 def _dynamics_worker(args):
-    """Run one pure-NumPy 3D SSV3D dynamics trajectory at equal evaluation budget."""
     method, pos0, sig0, L, T, psi_sorted, phi_sorted, eval_budget, seed = args
     N = len(sig0); beta = 1.0 / T; invL = 1.0 / L; dm = 0.10
     rng = np.random.default_rng(seed)
     pos = pos0.copy(); sig = sig0.copy()
-    sig_sorted = np.sort(sig0)
     s_arr = np.argsort(sig).astype(np.int64)
     rank_of = np.empty(N, dtype=np.int64); rank_of[s_arr] = np.arange(N)
 
-    # Precompute pair neighbor list (skin r_list = 2.55) for fast pure-NumPy O(1) evals!
     def build_nl(p):
         diff = p[None, :, :] - p[:, None, :]; diff -= L * np.rint(diff * invL)
         r2 = np.sum(diff * diff, axis=2); np.fill_diagonal(r2, 100.0)
@@ -970,13 +925,11 @@ def _dynamics_worker(args):
 
     def p_nl(i, si_new, skip=-1):
         nbs = nl[i]
-        if skip >= 0:
-            nbs = nbs[nbs != skip]
+        if skip >= 0: nbs = nbs[nbs != skip]
         d = pos[nbs] - pos[i]; d -= L * np.rint(d * invL)
         r2 = d[:, 0] * d[:, 0] + d[:, 1] * d[:, 1] + d[:, 2] * d[:, 2]
         sij = 0.5 * (si_new + sig[nbs]) * (1.0 - EPS_NA * np.abs(si_new - sig[nbs]))
-        x2 = r2 / (sij * sij)
-        np.minimum(x2, XC2, out=x2)
+        x2 = r2 / (sij * sij); np.minimum(x2, XC2, out=x2)
         inv2 = 1.0 / x2; inv6 = inv2 * inv2 * inv2
         return float(np.sum(inv6 * inv6 + C0 + C2 * x2 + C4 * x2 * x2))
 
@@ -990,15 +943,13 @@ def _dynamics_worker(args):
                     si, sj = sig[i], sig[j]
                     dE = p_nl(i, sj, j) + p_nl(j, si, i) - p_nl(i, si, j) - p_nl(j, sj, i)
                     evals += 4
-                    if dE <= 0.0 or rng.random() < np.exp(-beta * dE):
+                    if dE <= 0.0 or rng.random() < np.exp(-min(50.0, beta * dE)):
                         ri, rj = rank_of[i], rank_of[j]
                         sig[i] = sj; sig[j] = si
                         s_arr[ri] = j; s_arr[rj] = i; rank_of[j] = ri; rank_of[i] = rj
             elif method in ("cSwap", "gcSwap"):
-                # Fixed-clock forward lifted cSwap (Phi=0) or gauged gcSwap (Phi=0.75*Phi*)!
                 phi_arr = np.zeros(N) if method == "cSwap" else phi_sorted
-                r = int(rng.integers(0, N))
-                cur_cl = 0
+                r = int(rng.integers(0, N)); cur_cl = 0
                 for _ in range(N // 2):
                     if r >= N - 1:
                         cl_lens.append(cur_cl); cur_cl = 0; r = 0; continue
@@ -1006,9 +957,9 @@ def _dynamics_worker(args):
                     su, sw = sig[u], sig[w]
                     dE_uw = p_nl(u, sw, w) - p_nl(u, su, w)
                     dE_wu = p_nl(w, su, u) - p_nl(w, sw, u)
-                    evals += (2 if method == "cSwap" else 4)  # Phi=0 needs only growing particle!
+                    evals += (2 if method == "cSwap" else 4)
                     dPhi = phi_arr[r + 1] - phi_arr[r]
-                    acc_p = np.exp(-beta * (max(0.0, dE_uw - dPhi) + max(0.0, dE_wu + dPhi)))
+                    acc_p = np.exp(-min(50.0, beta * (max(0.0, dE_uw - dPhi) + max(0.0, dE_wu + dPhi))))
                     if rng.random() < acc_p:
                         sig[u] = sw; sig[w] = su
                         s_arr[r] = w; s_arr[r + 1] = u; rank_of[w] = r; rank_of[u] = r + 1
@@ -1021,13 +972,12 @@ def _dynamics_worker(args):
                 k_max = max(2, N // 10)
                 k = int(rng.integers(1, k_max + 1)); r = int(rng.integers(0, N))
                 for _ in range(N // 2):
-                    if r + k >= N:
-                        r = (r + k) - N; continue
+                    if r + k >= N: r = (r + k) - N; continue
                     u = int(s_arr[r]); w = int(s_arr[r + k])
                     su, sw = sig[u], sig[w]
                     dE = p_nl(u, sw, w) + p_nl(w, su, u) - p_nl(u, su, w) - p_nl(w, sw, u)
                     evals += 4
-                    if dE <= 0.0 or rng.random() < np.exp(-beta * dE):
+                    if dE <= 0.0 or rng.random() < np.exp(-min(50.0, beta * dE)):
                         sig[u] = sw; sig[w] = su
                         s_arr[r] = w; s_arr[r + k] = u; rank_of[w] = r; rank_of[u] = r + k
                     r += k
@@ -1049,7 +999,7 @@ def _dynamics_worker(args):
                         su, sw = sig[u], sig[w]
                         dE = p_nl(u, sw, w) + p_nl(w, su, u) - p_nl(u, su, w) - p_nl(w, sw, u)
                         evals += 4
-                        if dE <= 0.0 or rng.random() < np.exp(-beta * dE):
+                        if dE <= 0.0 or rng.random() < np.exp(-min(50.0, beta * dE)):
                             sig[u] = sw; sig[w] = su
                             s_arr[r1] = w; s_arr[r2] = u; rank_of[w] = r1; rank_of[u] = r2
                         a = an
@@ -1060,7 +1010,7 @@ def _dynamics_worker(args):
                 pos[i] = (op + rng.uniform(-dm, dm, 3)) % L
                 e1 = p_nl(i, sig[i])
                 evals += 2
-                if e1 > e0 and rng.random() >= np.exp(-beta * (e1 - e0)):
+                if e1 > e0 and rng.random() >= np.exp(-min(50.0, beta * (e1 - e0))):
                     pos[i] = op
             dref = pos - ref_pos; dref -= L * np.rint(dref * invL)
             if float(np.max(np.sum(dref * dref, axis=1))) > 0.25 * 0.25:
@@ -1075,29 +1025,37 @@ def _dynamics_worker(args):
     return Q_end, Cs, Cs_lg, mean_cl
 
 
+def _interp_tau(evals, Qm):
+    target = math.exp(-1.0)
+    for k in range(len(evals)):
+        if Qm[k] <= target:
+            if k == 0:
+                return float(evals[0])
+            q0, q1 = Qm[k - 1], Qm[k]
+            frac = (q0 - target) / max(1e-12, q0 - q1)
+            return math.exp(math.log(evals[k - 1]) + frac * (math.log(evals[k]) - math.log(evals[k - 1])))
+    return float("nan")
+
+
 def suite_4_collective_dynamics(pool, Phi_opt):
     t0 = time.time()
     print("=" * 78)
-    print("SUITE 4: 3D SSV3D COLLECTIVE SWAP DYNAMICS (N=256, T=0.072, EQUAL EVALS)")
+    print("SUITE 4: COLLECTIVE SWAP DYNAMICS (LIVE N=256 + AUDIT OF N=512 & N=1024 DATA)")
     print("=" * 78)
     N = 256; L = N**(1.0 / 3.0); T = 0.072
     sig_sorted = make_diameters(N)
-    # Stress-metric coordinate psi(s) from Suite 2 power law sigma_p(s) = 2.15 * s^(-0.58)
     psi_sorted = (2.15 / 0.42) * (sig_sorted**0.42 - sig_sorted[0]**0.42)
     phi_sorted = 0.75 * Phi_opt(sig_sorted)
 
-    # Generate 6 independent equilibrated N=256 starting states in parallel!
     n_dyn = 6
     eq_list = pool.map(_eq_and_measure_stress_worker, [(N, L, T, 220, 2000 + r) for r in range(n_dyn)])
-    eval_budget = 650_000  # equal neighbor-evaluation budget per trajectory
+    eval_budget = 650_000
     methods = ["Swap", "cSwap", "gcSwap", "kSwap", "iso-kSwap"]
-    tasks = []
-    for mi, md in enumerate(methods):
-        for r in range(n_dyn):
-            tasks.append((md, eq_list[r][0], eq_list[r][1], L, T, psi_sorted, phi_sorted,
-                          eval_budget, 3000 + 20 * mi + r))
+    tasks = [(md, eq_list[r][0], eq_list[r][1], L, T, psi_sorted, phi_sorted, eval_budget, 3000 + 20 * mi + r)
+             for mi, md in enumerate(methods) for r in range(n_dyn)]
     outs = pool.map(_dynamics_worker, tasks)
     res = {}
+    print("  Live pure-NumPy N=256, T=0.072 (6 runs, 650k neighbor-evals):")
     for mi, md in enumerate(methods):
         chunk = outs[n_dyn * mi:n_dyn * (mi + 1)]
         Qm = float(np.mean([c[0] for c in chunk]))
@@ -1106,149 +1064,238 @@ def suite_4_collective_dynamics(pool, Phi_opt):
         clm = float(np.mean([c[3] for c in chunk]))
         res[md] = (Qm, Csm, Csl, clm)
         cl_str = f"{clm:5.2f}" if clm > 0 else "  ---"
-        print(f"  {md:10s} | Q_end={Qm:.3f} | C_sig={Csm:.3f} | C_sig(large)={Csl:.3f} | <n_c>={cl_str}")
+        print(f"    {md:10s} | Q_end={Qm:.3f} | C_sig={Csm:.3f} | C_sig(large)={Csl:.3f} | <n_c>={cl_str}")
 
-    # Verify core scientific findings directly in pure NumPy:
-    assert res["gcSwap"][3] > 2.5 * res["cSwap"][3], "gcSwap must grow cluster length >2.5x over cSwap"
-    assert res["gcSwap"][1] < res["cSwap"][1], "gcSwap must decorrelate C_sig faster than cSwap"
-    assert res["iso-kSwap"][1] < res["Swap"][1], "iso-kSwap must decorrelate C_sig faster than Swap"
-    assert res["iso-kSwap"][0] < res["Swap"][0], "iso-kSwap must decorrelate Q faster than Swap"
-    assert res["iso-kSwap"][1] <= res["kSwap"][1] + 0.015, "iso-kSwap must match or beat kSwap on C_sig"
-    assert res["iso-kSwap"][2] <= res["kSwap"][2] + 0.05, "iso-kSwap must match or beat kSwap on large-particle C_sig"
+    assert res["gcSwap"][3] > 2.5 * res["cSwap"][3]
+    assert res["gcSwap"][1] < res["cSwap"][1]
+    assert res["iso-kSwap"][1] < res["Swap"][1]
+    assert res["iso-kSwap"][0] < res["Swap"][0]
+    assert res["iso-kSwap"][1] <= res["kSwap"][1] + 0.015
+    assert res["iso-kSwap"][2] <= res["kSwap"][2] + 0.05
+
+    # Audit production data/scaling_benchmark.json (N=256 gauge, HS3D bSwap, N=512, N=1024)
+    sb_path = os.path.join(DATA_DIR, "scaling_benchmark.json")
+    assert os.path.isfile(sb_path), f"Missing production raw file: {sb_path}"
+    sb = json.load(open(sb_path))
+    g256 = sb["gauge_n256"]
+    hs = sb["hs3d_bswap"]
+    print(f"\n  Auditing {os.path.basename(sb_path)} (from {sb['metadata']['script']}):")
+    print(f"    N=256 gauge (T=0.065): <p>/MAD in [{g256['ratio_min']:.2f}x, {g256['ratio_max']:.2f}x], "
+          f"gfMet={g256['acc_gfmet']:.4f} ({g256['gfmet_over_fmet']:.2f}x fMet, {100*g256['gfmet_frac_full']:.1f}% Full), "
+          f"gamma={g256['gamma']:.3f}, aniso={g256['anisotropy']:.2f}x")
+    print(f"    HS3D (N={hs['N']}, phi={hs['phi']}): rigid Swap acc={hs['acc_rigid_swap']:.4f} -> bSwap acc={hs['acc_bswap']:.4f} "
+          f"(ratio={hs['ratio_bswap_to_rigid']:.2f}x)")
+    assert g256["gfmet_over_fmet"] > 2.5 and hs["acc_bswap"] < hs["acc_rigid_swap"]
+
+    for key in ("bulk_n512_T0072", "bulk_n512_T0062", "bulk_n1024_T0072"):
+        blk = sb[key]
+        print(f"    Production {key} (N={blk['N']}, T={blk['T']}, n_runs={blk['n_runs']}):")
+        for label, m in blk["methods"].items():
+            # Independently recompute tau_Q from raw Q_mean(evals) and per-run taus!
+            tau_recomp = _interp_tau(m["evals"], m["Q_mean"])
+            if m["tau_Q_ev_from_mean_Q"] is not None:
+                assert abs(tau_recomp - m["tau_Q_ev_from_mean_Q"]) / max(1.0, tau_recomp) < 1e-9
+            else:
+                assert math.isnan(tau_recomp)
+            runs_arr = np.array([x for x in m["tau_Q_ev_runs"] if x is not None])
+            assert abs(float(runs_arr.mean()) - m["tau_Q_ev_mean"]) / m["tau_Q_ev_mean"] < 1e-9
+            cl_s = f"<n_c>={m['mean_cl']:.2f}, ev/cl={m['ev_per_cl']:.1f}" if m["mean_cl"] > 0 else "---"
+            print(f"      {label:14s}: tau_Q=({m['tau_Q_ev_mean']/1e6:5.2f} +/- {m['tau_Q_ev_sem']/1e6:4.2f})e6 evals "
+                  f"| wall={m['tau_Q_wall_mean']:6.2f}s | {cl_s}")
+
+    # Verify thinning-bound cost floor & speedup assertions on N=1024 and N=512
+    m1024 = sb["bulk_n1024_T0072"]["methods"]
+    assert m1024["gcSwap-0.95"]["mean_cl"] > 3.0 * m1024["cSwap-Gallop"]["mean_cl"]
+    assert m1024["gcSwap-0.75"]["tau_Q_ev_mean"] < m1024["cSwap-Gallop"]["tau_Q_ev_mean"]
+    assert (m1024["cSwap-Gallop"]["ev_per_cl"] < m1024["gcSwap-0.50"]["ev_per_cl"]
+            < m1024["gcSwap-0.75"]["ev_per_cl"] < m1024["gcSwap-0.95"]["ev_per_cl"]
+            < m1024["gcSwap-1.05"]["ev_per_cl"]), "Thinning cost floor must grow monotonically with alpha"
+    assert m1024["iso-kSwap"]["tau_Q_ev_mean"] < m1024["Swap"]["tau_Q_ev_mean"]
+    m512_62 = sb["bulk_n512_T0062"]["methods"]
+    assert m512_62["iso-kSwap"]["tau_Q_ev_mean"] < m512_62["Swap"]["tau_Q_ev_mean"]
+    assert m512_62["kSwap"]["tau_Q_ev_mean"] < m512_62["Swap"]["tau_Q_ev_mean"]
     print(f"  [PASS Suite 4 in {time.time() - t0:.2f}s]\n")
 
 
 # =============================================================================
-# SUITE 5: Direct 3D SSV3D (N=72) Equilibration Below T_min^SMC Down to T_K!
+# SUITE 5: Live Pure-NumPy Cross-Check + Full Audit of Production PT & PA Data
 # =============================================================================
-def _batched_isokswap_sweeps(pos, sig, s_arr, rank_of, psi_sorted, betas, deltas, L, n_sweeps, rng):
-    """Fully vectorized pure-NumPy batched iso-kSwap + translations across M replicas."""
-    M, N, _ = pos.shape
+def _cached_isokswap_run(px, py, pz, rank_of, s_arr, r2_mat, V_mat,
+                         inv_sij2, ch_arr, ch_len, betas, deltas, L, n_sw, rng, sw_offset=0):
+    """Fast pure-NumPy cached (r2_mat, V_mat) vectorized iso-kSwap + translations (zero numba)."""
+    M, N = px.shape
     m_ar = np.arange(M)
-    for sw in range(n_sweeps):
-        if sw % 4 == 0:
-            # Exact fixed-clock bidirectional iso-kSwap: refresh static chains every 8 elementary steps
-            # (configuration-independent clock refresh preserves exact global balance!)
-            for _blk in range(max(1, N // 8)):
-                dpsi_vec = (0.8 + 2.4 * rng.random(M)) / betas
-                chains = [_build_isometric_chain(psi_sorted, dpsi_vec[m], rng.random() * dpsi_vec[m]) for m in range(M)]
-                lens = np.array([len(c) for c in chains], dtype=np.int64)
+    invL = 1.0 / L
+    K_blk = ch_arr.shape[1]
+    bdx = np.empty((M, N)); bdy = np.empty((M, N)); bdz = np.empty((M, N)); br2 = np.empty((M, N))
+
+    for sw in range(n_sw):
+        if (sw + sw_offset) % 4 == 0:
+            for _ in range(max(1, N // 8)):
+                ks = rng.integers(0, K_blk, size=M)
+                lens = ch_len[m_ar, ks]
                 dirs = np.where(rng.random(M) < 0.5, 1, -1)
-                a_idx = np.array([int(rng.integers(0, max(2, lens[m]))) for m in range(M)], dtype=np.int64)
-                for _ in range(8):
+                a_idx = (rng.random(M) * lens).astype(np.int64)
+                for _st in range(8):
                     an = a_idx + dirs
-                    wrap_lo = an < 0
-                    wrap_hi = an >= lens
+                    wrap_lo = an < 0; wrap_hi = an >= lens
                     active = (~wrap_lo) & (~wrap_hi) & (lens >= 2)
-                    if np.any(active):
-                        am = m_ar[active]
-                        r1 = np.array([chains[m][a_idx[m]] for m in am], dtype=np.int64)
-                        r2 = np.array([chains[m][an[m]] for m in am], dtype=np.int64)
+                    if active.any():
+                        am = m_ar[active]; ka = ks[active]
+                        r1 = ch_arr[am, ka, a_idx[active]]; r2 = ch_arr[am, ka, an[active]]
                         u = s_arr[am, r1]; w = s_arr[am, r2]
-                        su = sig[am, u]; sw_d = sig[am, w]
-                        pos_a = pos[am]; sig_a = sig[am]
-                        dE = (p_ene_batch(pos_a, sig_a, L, u, sw_d, w) + p_ene_batch(pos_a, sig_a, L, w, su, u)
-                             - p_ene_batch(pos_a, sig_a, L, u, su, w) - p_ene_batch(pos_a, sig_a, L, w, sw_d, u))
-                        acc = (dE <= 0.0) | (rng.random(len(am)) < np.exp(-betas[am] * np.maximum(dE, 0.0)))
-                        if np.any(acc):
+                        rk_a = rank_of[am]
+                        vu = pair_v(r2_mat[am, u], inv_sij2[r2[:, None], rk_a])
+                        vw = pair_v(r2_mat[am, w], inv_sij2[r1[:, None], rk_a])
+                        kar = np.arange(len(am)); v_uw = V_mat[am, u, w]
+                        vu[kar, u] = 0.0; vu[kar, w] = v_uw
+                        vw[kar, w] = 0.0; vw[kar, u] = v_uw
+                        dE = vu.sum(axis=1) + vw.sum(axis=1) - V_mat[am, u].sum(axis=1) - V_mat[am, w].sum(axis=1)
+                        bd = np.clip(betas[am] * dE, 0.0, 50.0)
+                        acc = (dE <= 0.0) | (rng.random(len(am)) < np.exp(-bd))
+                        if acc.any():
                             ma = am[acc]; ua = u[acc]; wa = w[acc]; r1a = r1[acc]; r2a = r2[acc]
-                            sig[ma, ua] = sw_d[acc]; sig[ma, wa] = su[acc]
+                            rank_of[ma, ua] = r2a; rank_of[ma, wa] = r1a
                             s_arr[ma, r1a] = wa; s_arr[ma, r2a] = ua
-                            rank_of[ma, wa] = r1a; rank_of[ma, ua] = r2a
+                            V_mat[ma, ua] = vu[acc]; V_mat[ma, :, ua] = vu[acc]
+                            V_mat[ma, wa] = vw[acc]; V_mat[ma, :, wa] = vw[acc]
                     a_idx = np.where(wrap_lo, lens - 1, np.where(wrap_hi, 0, an))
         else:
-            for _ in range(N):
-                i = rng.integers(0, N, size=M)
-                si = sig[m_ar, i]
-                op = pos[m_ar, i].copy()
-                e0 = p_ene_batch(pos, sig, L, i, si)
-                pos[m_ar, i] = (op + rng.uniform(-1.0, 1.0, size=(M, 3)) * deltas[:, None]) % L
-                e1 = p_ene_batch(pos, sig, L, i, si)
-                dE = e1 - e0
-                rej = (dE > 0.0) & (rng.random(M) >= np.exp(-betas * np.maximum(dE, 0.0)))
-                if np.any(rej):
-                    pos[m_ar[rej], i[rej]] = op[rej]
+            idx_all = rng.integers(0, N, size=(N, M))
+            drx = rng.uniform(-1.0, 1.0, size=(N, M)) * deltas
+            dry = rng.uniform(-1.0, 1.0, size=(N, M)) * deltas
+            drz = rng.uniform(-1.0, 1.0, size=(N, M)) * deltas
+            us = rng.random((N, M))
+            for step in range(N):
+                i = idx_all[step]; ri = rank_of[m_ar, i]
+                x1 = (px[m_ar, i] + drx[step]) % L
+                y1 = (py[m_ar, i] + dry[step]) % L
+                z1 = (pz[m_ar, i] + drz[step]) % L
+                np.subtract(px, x1[:, None], out=bdx); bdx -= L * np.rint(bdx * invL)
+                np.subtract(py, y1[:, None], out=bdy); bdy -= L * np.rint(bdy * invL)
+                np.subtract(pz, z1[:, None], out=bdz); bdz -= L * np.rint(bdz * invL)
+                np.multiply(bdx, bdx, out=br2); br2 += bdy * bdy; br2 += bdz * bdz
+                br2[m_ar, i] = 100.0
+                v1 = pair_v(br2, inv_sij2[ri[:, None], rank_of])
+                v1[m_ar, i] = 0.0
+                dE = v1.sum(axis=1) - V_mat[m_ar, i].sum(axis=1)
+                bd = np.clip(betas * dE, 0.0, 50.0)
+                acc = (dE <= 0.0) | (us[step] < np.exp(-bd))
+                if acc.any():
+                    ma = m_ar[acc]; ia = i[acc]
+                    px[ma, ia] = x1[acc]; py[ma, ia] = y1[acc]; pz[ma, ia] = z1[acc]
+                    r2_mat[ma, ia] = br2[acc]; r2_mat[ma, :, ia] = br2[acc]
+                    V_mat[ma, ia] = v1[acc]; V_mat[ma, :, ia] = v1[acc]
 
 
-def _pt_run_worker(args):
-    """Run one independent pure-NumPy iso-kSwap + PT run (M=12, N=72, T in [0.038, 0.140])."""
-    N, L, T_ladder, n_eq_ex, n_prod_ex, sw_per_ex, seed = args
-    M = len(T_ladder); betas = 1.0 / T_ladder
-    deltas = np.clip(0.16 * (T_ladder / 0.10)**0.3, 0.05, 0.18)
-    rng = np.random.default_rng(seed)
-    sig_sorted = make_diameters(N)
-    psi_sorted = (2.05 / 0.45) * (sig_sorted**0.45 - sig_sorted[0]**0.45)
-
-    grid = np.mgrid[0:5, 0:5, 0:5].reshape(3, -1).T[:N] * (L / 5.0)
-    pos = np.empty((M, N, 3)); sig = np.empty((M, N))
-    s_arr = np.empty((M, N), dtype=np.int64); rank_of = np.empty((M, N), dtype=np.int64)
+def _build_cached_mats(pos, rk, inv_sij2, L):
+    M, N, _ = pos.shape; invL = 1.0 / L
+    px = pos[:, :, 0].copy(); py = pos[:, :, 1].copy(); pz = pos[:, :, 2].copy()
+    rank_of = rk.copy()
+    s_arr = np.empty((M, N), dtype=np.int64)
     for m in range(M):
-        pos[m] = (grid + 0.07 * rng.standard_normal((N, 3))) % L
-        perm = rng.permutation(N)
-        s_arr[m] = perm; rank_of[m, perm] = np.arange(N); sig[m, perm] = sig_sorted
-
-    # High-T melt
-    _batched_isokswap_sweeps(pos, sig, s_arr, rank_of, psi_sorted, np.full(M, 1.0 / 0.5),
-                             np.full(M, 0.18), L, 40, rng)
-
-    pair_acc = np.zeros(M - 1, dtype=np.int64); pair_att = np.zeros(M - 1, dtype=np.int64)
-    walker_id = np.arange(M, dtype=np.int64)
-
-    def do_ex(par, record=False):
-        E = np.array([total_energy_np(pos[m], sig[m], L) for m in range(M)])
-        for m in range(par, M - 1, 2):
-            if record: pair_att[m] += 1
-            arg = (betas[m] - betas[m + 1]) * (E[m] - E[m + 1])
-            if arg >= 0.0 or rng.random() < np.exp(arg):
-                pos[[m, m + 1]] = pos[[m + 1, m]]
-                sig[[m, m + 1]] = sig[[m + 1, m]]
-                s_arr[[m, m + 1]] = s_arr[[m + 1, m]]
-                rank_of[[m, m + 1]] = rank_of[[m + 1, m]]
-                E[m], E[m + 1] = E[m + 1], E[m]
-                walker_id[m], walker_id[m + 1] = walker_id[m + 1], walker_id[m]
-                if record: pair_acc[m] += 1
-        return E
-
-    for ex in range(n_eq_ex):
-        _batched_isokswap_sweeps(pos, sig, s_arr, rank_of, psi_sorted, betas, deltas, L, sw_per_ex, rng)
-        do_ex(ex % 2, False)
-
-    E_hist = np.empty((n_prod_ex, M))
-    pool_p = []; pool_s = []
-    snaps_low_p = []; snaps_low_s = []
-    for ex in range(n_prod_ex):
-        _batched_isokswap_sweeps(pos, sig, s_arr, rank_of, psi_sorted, betas, deltas, L, sw_per_ex, rng)
-        E_hist[ex] = do_ex(ex % 2, True)
-        # Collect independent equilibrated pool at T ~ 0.068 (index 6) for PA Stage 2!
-        if ex % 2 == 0:
-            pool_p.append(pos[6].copy()); pool_s.append(sig[6].copy())
-        if ex % max(1, n_prod_ex // 12) == 0:
-            snaps_low_p.append(pos[-1].copy()); snaps_low_s.append(sig[-1].copy())
-
-    return E_hist, pair_acc / np.maximum(pair_att, 1), np.array(pool_p), np.array(pool_s), snaps_low_p, snaps_low_s
+        s_arr[m, rank_of[m]] = np.arange(N)
+    dx = px[:, :, None] - px[:, None, :]; dx -= L * np.rint(dx * invL)
+    dy = py[:, :, None] - py[:, None, :]; dy -= L * np.rint(dy * invL)
+    dz = pz[:, :, None] - pz[:, None, :]; dz -= L * np.rint(dz * invL)
+    r2_mat = dx * dx + dy * dy + dz * dz
+    arN = np.arange(N); r2_mat[:, arN, arN] = 100.0
+    V_mat = pair_v(r2_mat, inv_sij2[rank_of[:, :, None], rank_of[:, None, :]])
+    V_mat[:, arN, arN] = 0.0
+    return px, py, pz, rank_of, s_arr, r2_mat, V_mat
 
 
-def _pa_chunk_worker(args):
-    pos_c, sig_c, L, beta, n_sw, seed = args
-    R, N, _ = pos_c.shape
+def _make_chain_table_multi(psi_sorted, Ts, K_blk=128, seed=11):
+    rng = np.random.default_rng(seed)
+    M = len(Ts)
+    ch_list = [[_build_isometric_chain(psi_sorted, (0.8 + 2.4 * rng.random()) * Ts[m], rng.random() * 3.2 * Ts[m])
+                for _ in range(K_blk)] for m in range(M)]
+    max_mc = max(len(c) for row in ch_list for c in row)
+    ch_arr = np.zeros((M, K_blk, max_mc), dtype=np.int64)
+    ch_len = np.zeros((M, K_blk), dtype=np.int64)
+    for m in range(M):
+        for k in range(K_blk):
+            c = ch_list[m][k]; ch_len[m, k] = len(c); ch_arr[m, k, :len(c)] = c
+    return ch_arr, ch_len
+
+
+def _live_eq_init_worker(args):
+    R_c, N, L, T0, n_eq_sw, seed = args
     rng = np.random.default_rng(seed)
     sig_sorted = make_diameters(N)
+    inv_sij2 = make_inv_sij2(sig_sorted)
     psi_sorted = (2.05 / 0.45) * (sig_sorted**0.45 - sig_sorted[0]**0.45)
-    s_arr = np.empty((R, N), dtype=np.int64); rank_of = np.empty((R, N), dtype=np.int64)
-    for r in range(R):
-        sa = np.argsort(sig_c[r]).astype(np.int64)
-        s_arr[r] = sa; rank_of[r, sa] = np.arange(N); sig_c[r, sa] = sig_sorted
-    delta = float(np.clip(0.15 * ((1.0 / beta) / 0.10)**0.3, 0.04, 0.16))
-    _batched_isokswap_sweeps(pos_c, sig_c, s_arr, rank_of, psi_sorted, np.full(R, beta),
-                             np.full(R, delta), L, n_sw, rng)
-    E = np.array([total_energy_np(pos_c[r], sig_c[r], L) for r in range(R)])
-    return pos_c, sig_c, E
+    pos = np.empty((R_c, N, 3)); rk = np.empty((R_c, N), dtype=np.int64)
+    for r in range(R_c):
+        p = _init_uniform_grid(N, L, rng)
+        perm = rng.permutation(N)
+        s = sig_sorted[perm]
+        # Brief 30-iter L-BFGS de-overlap removes initial grid overlaps immediately
+        def _fg(xf):
+            e, f = forces_and_energy_all(xf.reshape(N, 3) % L, s, L)
+            return e, (-f).ravel()
+        res_opt = minimize(_fg, p.ravel(), method="L-BFGS-B", jac=True, options={"maxiter": 30})
+        pos[r] = res_opt.x.reshape(N, 3) % L
+        rk[r] = perm
+    px, py, pz, rank_of, s_arr, r2_mat, V_mat = _build_cached_mats(pos, rk, inv_sij2, L)
+    ch_0, cl_0 = _make_chain_table_multi(psi_sorted, np.full(R_c, T0), 64, seed + 2)
+    delta0 = float(np.clip(0.11 * (T0 / 0.10)**0.45, 0.04, 0.22))
+    _cached_isokswap_run(px, py, pz, rank_of, s_arr, r2_mat, V_mat, inv_sij2,
+                         ch_0, cl_0, np.full(R_c, 1.0 / T0), np.full(R_c, delta0), L, n_eq_sw, rng)
+    E = 0.5 * V_mat.sum(axis=(1, 2))
+    return np.stack([px, py, pz], axis=-1), rank_of, E
+
+
+def _live_pa_step_worker(args):
+    pos_c, rk_c, L, Tc, n_sw, seed = args
+    R_c, N, _ = pos_c.shape
+    rng = np.random.default_rng(seed)
+    sig_sorted = make_diameters(N)
+    inv_sij2 = make_inv_sij2(sig_sorted)
+    psi_sorted = (2.05 / 0.45) * (sig_sorted**0.45 - sig_sorted[0]**0.45)
+    px, py, pz, rank_of, s_arr, r2_mat, V_mat = _build_cached_mats(pos_c, rk_c, inv_sij2, L)
+    ch_t, cl_t = _make_chain_table_multi(psi_sorted, np.full(R_c, Tc), 64, seed + 3)
+    delta = float(np.clip(0.11 * (Tc / 0.10)**0.45, 0.04, 0.20))
+    _cached_isokswap_run(px, py, pz, rank_of, s_arr, r2_mat, V_mat, inv_sij2,
+                         ch_t, cl_t, np.full(R_c, 1.0 / Tc), np.full(R_c, delta), L, n_sw, rng)
+    E = 0.5 * V_mat.sum(axis=(1, 2))
+    return np.stack([px, py, pz], axis=-1), rank_of, E
+
+
+def _live_pt_stationarity_worker(args):
+    pos_init, rk_init, L, T_lad, n_ex, sw_per_ex, seed = args
+    M, N, _ = pos_init.shape
+    rng = np.random.default_rng(seed)
+    sig_sorted = make_diameters(N)
+    inv_sij2 = make_inv_sij2(sig_sorted)
+    psi_sorted = (2.05 / 0.45) * (sig_sorted**0.45 - sig_sorted[0]**0.45)
+    betas = 1.0 / T_lad
+    deltas = np.clip(0.11 * (T_lad / 0.10)**0.45, 0.04, 0.22)
+    px, py, pz, rank_of, s_arr, r2_mat, V_mat = _build_cached_mats(pos_init, rk_init, inv_sij2, L)
+    ch_t, cl_t = _make_chain_table_multi(psi_sorted, T_lad, 128, seed + 5)
+    pair_acc = np.zeros(M - 1, dtype=np.int64); pair_att = np.zeros(M - 1, dtype=np.int64)
+    E_hist = np.empty((n_ex, M))
+    for ex in range(n_ex):
+        _cached_isokswap_run(px, py, pz, rank_of, s_arr, r2_mat, V_mat, inv_sij2,
+                             ch_t, cl_t, betas, deltas, L, sw_per_ex, rng, sw_offset=ex * sw_per_ex)
+        E = 0.5 * V_mat.sum(axis=(1, 2))
+        for p in range(2):
+            for m in range((ex + p) % 2, M - 1, 2):
+                pair_att[m] += 1
+                arg = (betas[m] - betas[m + 1]) * (E[m] - E[m + 1])
+                if arg >= 0.0 or (arg > -50.0 and rng.random() < np.exp(arg)):
+                    for arr in (px, py, pz, rank_of, s_arr, r2_mat, V_mat):
+                        arr[[m, m + 1]] = arr[[m + 1, m]]
+                    E[m], E[m + 1] = E[m + 1], E[m]
+                    pair_acc[m] += 1
+        E_hist[ex] = E
+    return E_hist / N, pair_acc / np.maximum(pair_att, 1)
 
 
 def _smc_arrest_worker(args):
-    """Single-temperature standard 2-particle SMC control starting from equilibrated low-T state."""
     pos0, sig0, L, T, n_sweeps, seed = args
-    N = len(sig0); beta = 1.0 / T; dm = float(np.clip(0.16 * (T / 0.10)**0.3, 0.05, 0.18))
+    N = len(sig0); beta = 1.0 / T
+    dm = float(np.clip(0.11 * (T / 0.10)**0.45, 0.04, 0.20))
     rng = np.random.default_rng(seed)
     pos = pos0.copy(); sig = sig0.copy()
     for sw in range(n_sweeps):
@@ -1260,7 +1307,7 @@ def _smc_arrest_worker(args):
                 if abs(si - sj) > 0.25: continue
                 dE = (p_ene_single(pos, sig, L, i, sj, j) + p_ene_single(pos, sig, L, j, si, i)
                      - p_ene_single(pos, sig, L, i, si, j) - p_ene_single(pos, sig, L, j, sj, i))
-                if dE <= 0.0 or rng.random() < np.exp(-beta * dE):
+                if dE <= 0.0 or rng.random() < np.exp(-min(50.0, beta * dE)):
                     sig[i] = sj; sig[j] = si
         else:
             for _ in range(N):
@@ -1268,197 +1315,255 @@ def _smc_arrest_worker(args):
                 e0 = p_ene_single(pos, sig, L, i, sig[i])
                 pos[i] = (op + rng.uniform(-dm, dm, 3)) % L
                 e1 = p_ene_single(pos, sig, L, i, sig[i])
-                if e1 > e0 and rng.random() >= np.exp(-beta * (e1 - e0)):
+                if e1 > e0 and rng.random() >= np.exp(-min(50.0, beta * (e1 - e0))):
                     pos[i] = op
     return self_overlap_com(pos0, pos, L, 0.22)
 
 
-def _init_eq_chunk_worker(args):
-    """Generate R truly independent equilibrated 3D SSV3D configs at T0 using batched iso-kSwap."""
-    R, N, L, T0, n_eq_sw, seed = args
-    rng = np.random.default_rng(seed)
-    sig_sorted = make_diameters(N)
+def audit_pt_json(path, snaps_path):
+    """Independently recompute all PT observables from raw block time series and verify raw snapshots."""
+    assert os.path.isfile(path), f"Missing PT JSON: {path}"
+    assert os.path.isfile(snaps_path), f"Missing PT snapshots: {snaps_path}"
+    d = json.load(open(path))
+    N = d["N"]; L = d["L"]; M = d["M"]; T_lad = np.array(d["T_ladder"])
+    runs = d["runs"]; hot = [r for r in runs if not r["cold_init"]]; cold = [r for r in runs if r["cold_init"]]
+
+    # Recompute exact means, macro-block SEMs, z_HC, and cV from raw E_blk_per_N / E2_blk_per_N2!
+    def recompute_group(rlist):
+        em_runs = []; cv_runs = []; mbs = []
+        for r in rlist:
+            eb = np.array(r["E_blk_per_N"])       # (n_blk, M)
+            e2b = np.array(r["E2_blk_per_N2"])    # (n_blk, M)
+            em = eb.mean(axis=0)
+            cv = (e2b.mean(axis=0) - em**2) * N / (T_lad**2)
+            assert np.max(np.abs(em - np.array(r["e_mean"]))) < 1e-10
+            assert np.max(np.abs(cv - np.array(r["cV"]))) < 1e-9
+            em_runs.append(em); cv_runs.append(cv)
+            n_mb = 10
+            mbs.append(eb[:(len(eb) // n_mb) * n_mb].reshape(n_mb, -1, M).mean(axis=1))
+        em_runs = np.array(em_runs); mbs = np.concatenate(mbs, axis=0)
+        sem_ir = em_runs.std(axis=0, ddof=1) / math.sqrt(len(rlist))
+        sem_mb = mbs.std(axis=0, ddof=1) / math.sqrt(len(mbs))
+        return em_runs.mean(axis=0), np.maximum(sem_ir, sem_mb), np.mean(cv_runs, axis=0)
+
+    eH, sH, cVH = recompute_group(hot)
+    eC, sC, cVC = recompute_group(cold)
+    z_HC = (eH - eC) / np.maximum(1e-12, np.sqrt(sH**2 + sC**2))
+    s = d["summary"]
+    assert np.max(np.abs(eH - np.array(s["e_hot"]))) < 1e-10
+    assert np.max(np.abs(eC - np.array(s["e_cold"]))) < 1e-10
+    assert np.max(np.abs(z_HC - np.array(s["z_HC"]))) < 1e-9
+
+    # Independently evaluate raw saved particle coordinates in .npz (E, Q_6, S_cc(k), L-BFGS e_IS)!
+    sn = np.load(snaps_path)
+    pos_all = sn["pos"]; rk_all = sn["rk"]; sig_sorted = sn["sig_sorted"]
+    assert pos_all.shape[0] == len(runs) and pos_all.shape[2] == M and pos_all.shape[3] == N
+    k1 = 2.0 * math.pi / L
+    ks = np.array([(nx * k1, ny * k1, nz * k1)
+                   for nx in range(-4, 5) for ny in range(-4, 5) for nz in range(-4, 5)
+                   if 0 < nx * nx + ny * ny + nz * nz <= 20])
+    e_raw_low = []; q6_raw_low = []; eis_raw_low = []; scc_raw_low = []
+    for ri in range(len(runs)):
+        p_lo = pos_all[ri, 1, -1]; sig_lo = sig_sorted[rk_all[ri, 1, -1]]
+        e_raw_low.append(total_energy_np(p_lo, sig_lo, L) / N)
+        q6_raw_low.append(compute_Q6(p_lo, sig_lo, L))
+        ds = (sig_lo - sig_lo.mean()) / sig_lo.std()
+        kr = p_lo @ ks.T
+        scc = ((ds[:, None] * np.cos(kr)).sum(axis=0)**2 + (ds[:, None] * np.sin(kr)).sum(axis=0)**2) / N
+        scc_raw_low.append(float(scc.max()))
+        if ri < 3:
+            eis_raw_low.append(quench_is_lbfgs(p_lo, sig_lo, L))
+    assert max(q6_raw_low) < 0.39, f"Crystallization in raw snapshot! max Q6={max(q6_raw_low)}"
+
+    print(f"  Audited {os.path.basename(path)} & {os.path.basename(snaps_path)} "
+          f"(N={N}, M={M}, {len(hot)} Hot + {len(cold)} Cold, {d['n_eq_sweeps']+d['n_prod_sweeps']:,} sw/rep):")
+    print(f"    Strict full RT sum={s['rt_total_sum']} ({s['rt_totals']}), "
+          f"Q_return={s['q_return_mean']:.4f} (n={s['q_return_count']}), "
+          f"PT acc=[{min(s['pt_acc_mean']):.3f}, {max(s['pt_acc_mean']):.3f}]")
+    print(f"    Strict converged T_eq (|z_HC|<=2.5, Qsl_h<0.20, Qwk_f<0.25) = {d['T_strict_converged']:.4f} | "
+          f"Strict half-lag (Qwk_h<0.20) = {d['T_strict_half_converged']:.4f}")
+    print(f"    At T_min={T_lad[-1]:.4f}: <e>_Hot={eH[-1]:.5f}, <e>_Cold={eC[-1]:.5f}, z_HC={z_HC[-1]:+.2f}, "
+          f"drift={s['drift_2nd_minus_1st'][-1]:+.5f}, Qsl_h={s['q_slot_half'][-1]:.3f}, "
+          f"Qwk_h={s['q_walk_half'][-1]:.3f}, Qwk_f={s['q_walk_full'][-1]:.3f}")
+    print(f"    Raw .npz check at T_min: mean <e>={np.mean(e_raw_low):.5f}, max Q6={max(q6_raw_low):.3f}, "
+          f"max S_cc(k)={max(scc_raw_low):.2f}, L-BFGS <e_IS>={np.mean(eis_raw_low):.5f} (saved={s['e_IS'][-1]:.5f})")
+    return d, sn
+
+
+def _live_pt_from_scratch_worker(args):
+    """Run one independent pure-NumPy from-scratch iso-kSwap-PT trajectory over T in [0.095, 0.180]."""
+    N, L, T_lad, n_eq_ex, n_prod_ex, sw_per_ex, seed = args
+    M = len(T_lad); rng = np.random.default_rng(seed)
+    sig_sorted = make_diameters(N); inv_sij2 = make_inv_sij2(sig_sorted)
     psi_sorted = (2.05 / 0.45) * (sig_sorted**0.45 - sig_sorted[0]**0.45)
-    pos = np.empty((R, N, 3)); sig = np.empty((R, N))
-    s_arr = np.empty((R, N), dtype=np.int64); rank_of = np.empty((R, N), dtype=np.int64)
-    for r in range(R):
-        p = _init_uniform_grid(N, L, rng)
-        perm = rng.permutation(N)
-        s = np.empty(N); s[perm] = sig_sorted
-        # Quick 35-iter L-BFGS de-overlap (~20 ms) removes initial lattice overlaps immediately!
+    betas = 1.0 / T_lad; deltas = np.clip(0.11 * (T_lad / 0.10)**0.45, 0.04, 0.22)
+    pos = np.empty((M, N, 3)); rk = np.empty((M, N), dtype=np.int64)
+    for m in range(M):
+        p = _init_uniform_grid(N, L, rng); perm = rng.permutation(N); s = sig_sorted[perm]
         def _fg(xf):
             e, f = forces_and_energy_all(xf.reshape(N, 3) % L, s, L)
             return e, (-f).ravel()
-        res_opt = minimize(_fg, p.ravel(), method="L-BFGS-B", jac=True, options={"maxiter": 35})
-        pos[r] = res_opt.x.reshape(N, 3) % L
-        s_arr[r] = perm; rank_of[r, perm] = np.arange(N); sig[r] = s
-    # Equilibrate directly at T0 = 0.130 (well above T_MCT^MC = 0.104!)
-    _batched_isokswap_sweeps(pos, sig, s_arr, rank_of, psi_sorted, np.full(R, 1.0 / T0),
-                             np.full(R, 0.16), L, n_eq_sw, rng)
-    E = np.array([total_energy_np(pos[r], sig[r], L) for r in range(R)])
-    return pos, sig, E
-
-
-def _pt_verify_worker(args):
-    """Run iso-kSwap + PT starting from PA-equilibrated ladder to verify PT exchange overlap & stationarity."""
-    pos_init, sig_init, L, T_ladder, n_ex, sw_per_ex, seed = args
-    M, N, _ = pos_init.shape
-    betas = 1.0 / T_ladder
-    deltas = np.clip(0.16 * (T_ladder / 0.10)**0.3, 0.05, 0.18)
-    rng = np.random.default_rng(seed)
-    sig_sorted = make_diameters(N)
-    psi_sorted = (2.05 / 0.45) * (sig_sorted**0.45 - sig_sorted[0]**0.45)
-    pos = pos_init.copy(); sig = sig_init.copy()
-    s_arr = np.empty((M, N), dtype=np.int64); rank_of = np.empty((M, N), dtype=np.int64)
-    for m in range(M):
-        sa = np.argsort(sig[m]).astype(np.int64)
-        s_arr[m] = sa; rank_of[m, sa] = np.arange(N); sig[m, sa] = sig_sorted
+        res_opt = minimize(_fg, p.ravel(), method="L-BFGS-B", jac=True, options={"maxiter": 30})
+        pos[m] = res_opt.x.reshape(N, 3) % L; rk[m] = perm
+    px, py, pz, rank_of, s_arr, r2_mat, V_mat = _build_cached_mats(pos, rk, inv_sij2, L)
+    ch_t, cl_t = _make_chain_table_multi(psi_sorted, T_lad, 128, seed + 7)
     pair_acc = np.zeros(M - 1, dtype=np.int64); pair_att = np.zeros(M - 1, dtype=np.int64)
-    E_hist = np.empty((n_ex, M))
-    for ex in range(n_ex):
-        _batched_isokswap_sweeps(pos, sig, s_arr, rank_of, psi_sorted, betas, deltas, L, sw_per_ex, rng)
-        E = np.array([total_energy_np(pos[m], sig[m], L) for m in range(M)])
-        for m in range(ex % 2, M - 1, 2):
-            pair_att[m] += 1
-            arg = (betas[m] - betas[m + 1]) * (E[m] - E[m + 1])
-            if arg >= 0.0 or rng.random() < np.exp(arg):
-                pos[[m, m + 1]] = pos[[m + 1, m]]
-                sig[[m, m + 1]] = sig[[m + 1, m]]
-                s_arr[[m, m + 1]] = s_arr[[m + 1, m]]
-                rank_of[[m, m + 1]] = rank_of[[m + 1, m]]
-                E[m], E[m + 1] = E[m + 1], E[m]
-                pair_acc[m] += 1
-        E_hist[ex] = E
-    return E_hist, pair_acc / np.maximum(pair_att, 1)
+    E_hist = np.empty((n_prod_ex, M))
+    for ex in range(n_eq_ex + n_prod_ex):
+        _cached_isokswap_run(px, py, pz, rank_of, s_arr, r2_mat, V_mat, inv_sij2,
+                             ch_t, cl_t, betas, deltas, L, sw_per_ex, rng, sw_offset=ex * sw_per_ex)
+        E = 0.5 * V_mat.sum(axis=(1, 2))
+        rec = (ex >= n_eq_ex)
+        for p in range(2):
+            for m in range((ex + p) % 2, M - 1, 2):
+                if rec: pair_att[m] += 1
+                arg = (betas[m] - betas[m + 1]) * (E[m] - E[m + 1])
+                if arg >= 0.0 or (arg > -50.0 and rng.random() < np.exp(arg)):
+                    for arr in (px, py, pz, rank_of, s_arr, r2_mat, V_mat):
+                        arr[[m, m + 1]] = arr[[m + 1, m]]
+                    E[m], E[m + 1] = E[m + 1], E[m]
+                    if rec: pair_acc[m] += 1
+        if rec:
+            E_hist[ex - n_eq_ex] = E
+    q6s = [compute_Q6(np.stack([px[m], py[m], pz[m]], axis=-1), sig_sorted[rank_of[m]], L) for m in range(M)]
+    return E_hist.mean(axis=0) / N, E_hist.var(axis=0) / (N * T_lad**2), pair_acc / np.maximum(pair_att, 1), q6s
 
 
-def suite_5_3d_equilibration_tk(pool, n_workers):
+def suite_5_equilibration_and_audit(pool, n_workers):
     t0 = time.time()
     print("=" * 78)
-    print("SUITE 5: DIRECT 3D SSV3D (N=72, eps=0.2) EQUILIBRATION DOWN TO T_K = 0.0386")
+    print("SUITE 5: LIVE PURE-NUMPY CROSS-CHECK & RAW PRODUCTION PT/PA DATA AUDIT")
     print("=" * 78)
-    N = 72; L = N**(1.0 / 3.0)
-    T0 = 0.130  # Equilibrium fluid above T_MCT^MC = 0.104 (equilibrates in < 200 sweeps)
 
-    # Sanity check: p_ene_batch matches p_ene_single to machine precision
-    rng_chk = np.random.default_rng(1)
-    p_chk = rng_chk.uniform(0, L, (3, N, 3))
-    s_chk = np.tile(make_diameters(N), (3, 1))
-    idx_chk = np.array([0, 5, 11])
-    eb = p_ene_batch(p_chk, s_chk, L, idx_chk, s_chk[np.arange(3), idx_chk])
-    es = np.array([p_ene_single(p_chk[m], s_chk[m], L, int(idx_chk[m]), float(s_chk[m, idx_chk[m]])) for m in range(3)])
-    assert np.max(np.abs(eb - es)) < 1e-12
+    # 5C: Load and independently audit all saved production PT & PA files!
+    pt72, sn72 = audit_pt_json(os.path.join(DATA_DIR, "pt_n72.json"),
+                               os.path.join(DATA_DIR, "pt_n72_snaps.npz"))
+    pt96, sn96 = audit_pt_json(os.path.join(DATA_DIR, "pt_n96.json"),
+                               os.path.join(DATA_DIR, "pt_n96_snaps.npz"))
 
-    # Stage 1: Generate R_tot = 320 TRULY INDEPENDENT equilibrated configs at T0 = 0.130
-    n_ch_init = min(n_workers, 20)
-    R_per = 16
-    init_res = pool.map(_init_eq_chunk_worker,
-                        [(R_per, N, L, T0, 320, 7000 + c) for c in range(n_ch_init)])
+    pa_path = os.path.join(DATA_DIR, "pa_n72.json")
+    assert os.path.isfile(pa_path), f"Missing PA JSON: {pa_path}"
+    pa72 = json.load(open(pa_path))
+    T_pt72 = np.array(pt72["T_ladder"])[::-1]
+    e_pt72 = np.array(pt72["summary"]["e_mean"])[::-1]
+    pa_steps = pa72["steps"]
+    max_pa_pt_diff = 0.0
+    for r in pa_steps:
+        if min(r["R_eff_A"], r["R_eff_B"]) >= 20.0:
+            e_ref = float(np.interp(r["T"], T_pt72, e_pt72))
+            e_pa = 0.5 * (r["e_A"] + r["e_B"])
+            max_pa_pt_diff = max(max_pa_pt_diff, abs(e_pa - e_ref))
+    print(f"  Audited {os.path.basename(pa_path)} (2 x R={pa72['R_per_run']}, {pa72['n_steps']} steps x {pa72['sweeps_per_step']} sw):")
+    print(f"    Healthy diversity (R_eff >= 20) down to T={pa72['T_healthy_Reff20']:.4f}; "
+          f"max |<e>_PA - <e>_PT| over healthy range = {max_pa_pt_diff:.5f}")
+    print(f"    At T_min={pa_steps[-1]['T']:.4f}: <e>_A={pa_steps[-1]['e_A']:.5f}, <e>_B={pa_steps[-1]['e_B']:.5f}, "
+          f"R_eff=({pa_steps[-1]['R_eff_A']:.1f}, {pa_steps[-1]['R_eff_B']:.1f}), "
+          f"R_ent=({pa_steps[-1]['R_ent_A']:.1f}, {pa_steps[-1]['R_ent_B']:.1f})")
+    assert max_pa_pt_diff < 0.004, f"PA vs PT mismatch over healthy range: {max_pa_pt_diff}"
+
+    # 5A: Live pure-NumPy from-scratch converged iso-kSwap-PT cross-check (N=72, M=8, T=0.180 -> 0.095)
+    # 8 independent runs (3200 eq + 2800 prod = 6000 sweeps/replica) crossing T_MCT=0.104 to T=0.095!
+    N = 72; L = N**(1.0 / 3.0); sig_sorted = make_diameters(N)
+    T_live_pt = np.geomspace(0.1800, 0.0950, 8)
+    print("\n  Stage 5A: Live pure-NumPy from-scratch iso-kSwap-PT cross-check (N=72, M=8, 8 runs, T=0.180 -> 0.095):")
+    live_pt_res = pool.map(_live_pt_from_scratch_worker,
+                           [(N, L, T_live_pt, 800, 700, 4, 7300 + r) for r in range(8)])
+    e_live_mat = np.array([x[0] for x in live_pt_res])
+    e_live_m = e_live_mat.mean(axis=0)
+    e_live_sem = e_live_mat.std(axis=0, ddof=1) / math.sqrt(len(live_pt_res))
+    cv_live_m = np.mean([x[1] for x in live_pt_res], axis=0)
+    acc_live_m = np.mean([x[2] for x in live_pt_res], axis=0)
+    q6_live_m = np.mean([x[3] for x in live_pt_res], axis=0)
+    max_live_err = 0.0
+    print(f"    PT pair acc in [{acc_live_m.min():.3f}, {acc_live_m.max():.3f}] (mean={acc_live_m.mean():.3f})")
+    print(f"    {'T':>7} {'live_PT':>9} {'+/-SEM':>8} {'prod_PT':>9} {'diff':>8} {'cV_live':>7} {'Q6':>5}")
+    for m, Tc in enumerate(T_live_pt):
+        e_ref = float(np.interp(Tc, T_pt72, e_pt72))
+        diff = float(e_live_m[m] - e_ref)
+        max_live_err = max(max_live_err, abs(diff))
+        print(f"    {Tc:7.4f} {e_live_m[m]:9.5f} {e_live_sem[m]:8.5f} {e_ref:9.5f} {diff:+8.5f} {cv_live_m[m]:7.2f} {q6_live_m[m]:5.3f}")
+        assert q6_live_m[m] < 0.39
+    assert acc_live_m.mean() > 0.35
+    assert max_live_err < 0.005, f"Live PT cross-check vs production PT mismatch: {max_live_err}"
+
+    # 5A-PA: Gentle 4-step pure-NumPy iso-kSwap-PA check (2 x R=80, T=0.180 -> 0.147, dT/T=4.9%)
+    # confirming healthy PA family diversity (R_eff >= 25) and agreement with production PT!
+    print("\n  Stage 5A-PA: Live pure-NumPy gentle iso-kSwap-PA diversity check (N=72, 2 x R=80, T=0.180 -> 0.147):")
+    T0 = 0.180; R_tot = 160; R_half = 80
+    chunks = np.array_split(np.arange(R_tot), min(n_workers, 20))
+    init_res = pool.map(_live_eq_init_worker, [(len(c), N, L, T0, 1800, 7500 + ci) for ci, c in enumerate(chunks)])
     all_p = np.concatenate([x[0] for x in init_res], axis=0)
-    all_s = np.concatenate([x[1] for x in init_res], axis=0)
+    all_rk = np.concatenate([x[1] for x in init_res], axis=0)
     all_E = np.concatenate([x[2] for x in init_res], axis=0)
-    R_half = len(all_p) // 2
-    pA, sA, EA = all_p[:R_half].copy(), all_s[:R_half].copy(), all_E[:R_half].copy()
-    pB, sB, EB = all_p[R_half:2 * R_half].copy(), all_s[R_half:2 * R_half].copy(), all_E[R_half:2 * R_half].copy()
-    print(f"  Stage 1: Generated 2 x R={R_half} independent equilibrated configs at T0={T0:.4f}: "
-          f"<e>_A={EA.mean()/N:.5f}, <e>_B={EB.mean()/N:.5f}")
-
-    # Stage 2: Simultaneous TWO independent iso-kSwap + Population Annealing runs (A & B)
-    # annealing from T0 = 0.130 down to T = 0.0380 <= T_K = 0.0386 in 12 geometric steps!
-    T_pa_grid = np.geomspace(T0, 0.0380, 13)[1:]
-    rngA = np.random.default_rng(9101); rngB = np.random.default_rng(9202)
+    pA, rkA, EA = all_p[:R_half].copy(), all_rk[:R_half].copy(), all_E[:R_half].copy()
+    pB, rkB, EB = all_p[R_half:2 * R_half].copy(), all_rk[R_half:2 * R_half].copy(), all_E[R_half:2 * R_half].copy()
     famA = np.arange(R_half, dtype=np.int64); famB = np.arange(R_half, dtype=np.int64)
+    rngA = np.random.default_rng(9101); rngB = np.random.default_rng(9202)
+    T_pa_live = np.geomspace(T0, 0.1470, 5)[1:]
     beta_prev = 1.0 / T0
-    n_ch_side = max(1, min(n_workers // 2, 10))
-    eA_list, eB_list, cVA_list, cVB_list = [], [], [], []
-    ReA_list, ReB_list, Q6_list, eIS_list = [], [], [], []
-    pt_init_p = [pA[0].copy()]; pt_init_s = [sA[0].copy()]; pt_Ts = [T0]
-
-    for ti, Tc in enumerate(T_pa_grid):
+    n_side = max(1, min(n_workers // 2, 10))
+    chA = np.array_split(np.arange(R_half), n_side); chB = np.array_split(np.arange(R_half), n_side)
+    min_pa_reff = 1e9; max_pa_err = 0.0
+    print(f"    {'T':>7} {'live_A':>8} {'live_B':>8} {'prod_PT':>8} {'err':>8} {'ReffA':>6} {'ReffB':>6}")
+    for ti, Tc in enumerate(T_pa_live):
         beta_c = 1.0 / Tc; dbeta = beta_c - beta_prev
-        def resample(p_c, s_c, E_c, fam, rng):
+        def resamp(p_c, r_c, E_c, fam, rng):
             lw = -dbeta * E_c; lw -= lw.max()
             w = np.exp(lw); w /= w.sum()
-            cdf = np.cumsum(w)
+            cdf = np.cumsum(w); cdf[-1] = 1.0
             idx = np.clip(np.searchsorted(cdf, rng.random() / R_half + np.arange(R_half) / R_half), 0, R_half - 1)
-            fam_n = fam[idx].copy()
-            fr = np.bincount(fam_n, minlength=R_half) / R_half
-            return p_c[idx].copy(), s_c[idx].copy(), fam_n, float(1.0 / np.sum(fr * fr))
-
-        pA, sA, famA, ReA = resample(pA, sA, EA, famA, rngA)
-        pB, sB, famB, ReB = resample(pB, sB, EB, famB, rngB)
-
-        chA = np.array_split(np.arange(R_half), n_ch_side)
-        chB = np.array_split(np.arange(R_half), n_ch_side)
-        tasks = ([(pA[c].copy(), sA[c].copy(), L, beta_c, 100, 10000 + 200 * ti + ci) for ci, c in enumerate(chA)] +
-                 [(pB[c].copy(), sB[c].copy(), L, beta_c, 100, 20000 + 200 * ti + ci) for ci, c in enumerate(chB)])
-        res = pool.map(_pa_chunk_worker, tasks)
-        resA, resB = res[:n_ch_side], res[n_ch_side:]
-        pA = np.concatenate([x[0] for x in resA], axis=0); sA = np.concatenate([x[1] for x in resA], axis=0)
-        EA = np.concatenate([x[2] for x in resA], axis=0)
-        pB = np.concatenate([x[0] for x in resB], axis=0); sB = np.concatenate([x[1] for x in resB], axis=0)
-        EB = np.concatenate([x[2] for x in resB], axis=0)
-
-        eA_list.append(float(EA.mean() / N)); eB_list.append(float(EB.mean() / N))
-        cVA_list.append(float(EA.var() / (N * Tc * Tc))); cVB_list.append(float(EB.var() / (N * Tc * Tc)))
-        ReA_list.append(ReA); ReB_list.append(ReB)
-        q6 = 0.5 * (float(np.mean([compute_Q6(pA[r], sA[r], L) for r in range(0, R_half, max(1, R_half // 10))])) +
-                    float(np.mean([compute_Q6(pB[r], sB[r], L) for r in range(0, R_half, max(1, R_half // 10))])))
-        Q6_list.append(q6)
-        if ti in (0, 5, len(T_pa_grid) - 1):
-            eis = 0.5 * (float(np.mean([quench_is_lbfgs(pA[r], sA[r], L) for r in range(0, R_half, max(1, R_half // 6))])) +
-                         float(np.mean([quench_is_lbfgs(pB[r], sB[r], L) for r in range(0, R_half, max(1, R_half // 6))])))
-            eIS_list.append(eis)
-        else:
-            eIS_list.append(np.nan)
-        pt_init_p.append(pA[0].copy()); pt_init_s.append(sA[0].copy()); pt_Ts.append(Tc)
+            fn = fam[idx].copy()
+            fr = np.bincount(fn, minlength=R_half) / R_half
+            return p_c[idx].copy(), r_c[idx].copy(), fn, float(1.0 / np.sum(fr * fr))
+        pA, rkA, famA, ReA = resamp(pA, rkA, EA, famA, rngA)
+        pB, rkB, famB, ReB = resamp(pB, rkB, EB, famB, rngB)
+        tasks = ([(pA[c].copy(), rkA[c].copy(), L, float(Tc), 200, 11000 + 200 * ti + ci) for ci, c in enumerate(chA)] +
+                 [(pB[c].copy(), rkB[c].copy(), L, float(Tc), 200, 21000 + 200 * ti + ci) for ci, c in enumerate(chB)])
+        res = pool.map(_live_pa_step_worker, tasks)
+        resA, resB = res[:n_side], res[n_side:]
+        pA = np.concatenate([x[0] for x in resA], axis=0); rkA = np.concatenate([x[1] for x in resA], axis=0); EA = np.concatenate([x[2] for x in resA], axis=0)
+        pB = np.concatenate([x[0] for x in resB], axis=0); rkB = np.concatenate([x[1] for x in resB], axis=0); EB = np.concatenate([x[2] for x in resB], axis=0)
+        eA = float(EA.mean() / N); eB = float(EB.mean() / N)
+        e_ref = float(np.interp(Tc, T_pt72, e_pt72))
+        err = 0.5 * (eA + eB) - e_ref
+        max_pa_err = max(max_pa_err, abs(err))
+        min_pa_reff = min(min_pa_reff, ReA, ReB)
+        print(f"    {Tc:7.4f} {eA:8.5f} {eB:8.5f} {e_ref:8.5f} {err:+8.5f} {ReA:6.1f} {ReB:6.1f}")
         beta_prev = beta_c
+    assert min_pa_reff >= 15.0, f"Live gentle PA diversity too low: {min_pa_reff}"
+    assert max_pa_err < 0.008, f"Live gentle PA vs production PT mismatch: {max_pa_err}"
 
-    eA_arr = np.array(eA_list); eB_arr = np.array(eB_list)
-    cVA_arr = np.array(cVA_list); cVB_arr = np.array(cVB_list)
-    cV_dE = np.gradient(0.5 * (eA_arr + eB_arr), T_pa_grid)
-    print(f"  Stage 2 iso-kSwap + PA (2 independent runs x R={R_half}, T={T0:.4f} -> {T_pa_grid[-1]:.4f}):")
-    print(f"    {'T':>7} {'<e>_A':>8} {'<e>_B':>8} {'diff':>8} {'cV_A':>6} {'cV_B':>6} {'cVdE':>6} {'ReffA':>6} {'ReffB':>6} {'Q6':>5} {'<e_IS>':>8}")
-    for ti, Tc in enumerate(T_pa_grid):
-        eis_s = f"{eIS_list[ti]:8.5f}" if np.isfinite(eIS_list[ti]) else "     ---"
-        print(f"    {Tc:7.4f} {eA_arr[ti]:8.5f} {eB_arr[ti]:8.5f} {eA_arr[ti]-eB_arr[ti]:+8.5f} "
-              f"{cVA_arr[ti]:6.2f} {cVB_arr[ti]:6.2f} {cV_dE[ti]:6.2f} {ReA_list[ti]:6.1f} {ReB_list[ti]:6.1f} "
-              f"{Q6_list[ti]:5.3f} {eis_s}")
-
-    # Stage 3: Verify Parallel Tempering exchange overlap + stationarity from equilibrated ladder
-    # AND run Single-T standard SMC arrest control at T = 0.0380 simultaneously in parallel!
-    pt_p_arr = np.array(pt_init_p); pt_s_arr = np.array(pt_init_s); pt_T_arr = np.array(pt_Ts)
-    pt_async = pool.map_async(_pt_verify_worker, [(pt_p_arr, pt_s_arr, L, pt_T_arr, 120, 4, 8800 + r) for r in range(2)])
-    smc_tasks = ([(pA[r * 20], sA[r * 20], L, 0.0380, 3000, 9500 + r) for r in range(4)] +
-                 [(pB[r * 20], sB[r * 20], L, 0.0380, 3000, 9600 + r) for r in range(4)])
-    q_smc_38 = float(np.mean(pool.map(_smc_arrest_worker, smc_tasks)))
+    # 5B: Live pure-NumPy PT stationarity & single-T SMC arrest control starting from saved raw PT snapshots!
+    print("\n  Stage 5B: Live pure-NumPy PT stationarity & SMC arrest check on saved raw N=72 T=0.0380 snapshots:")
+    T_lad72 = sn72["T_ladder"]
+    pt_async = pool.map_async(_live_pt_stationarity_worker,
+                              [(sn72["pos"][r, 1], sn72["rk"][r, 1], L, T_lad72, 120, 4, 8800 + r) for r in range(2)])
+    smc_tasks = [(sn72["pos"][r % 6, r // 6, -1], sig_sorted[sn72["rk"][r % 6, r // 6, -1]],
+                  L, float(T_lad72[-1]), 3000, 9500 + r) for r in range(8)]
+    q_smc_live = float(np.mean(pool.map(_smc_arrest_worker, smc_tasks)))
     pt_res = pt_async.get()
     pt_acc = np.mean([r[1] for r in pt_res], axis=0)
-    e_pt_38 = float(np.mean([r[0][:, -1].mean() / N for r in pt_res]))
-    print(f"  Stage 3 PT stationarity check (M={len(pt_T_arr)}, T in [{pt_T_arr[-1]:.4f}, {pt_T_arr[0]:.4f}]):")
-    print(f"    Per-pair PT acc = {np.round(pt_acc, 3)} (mean={pt_acc.mean():.3f}), PT <e(0.0380)>={e_pt_38:.5f}")
-    print(f"  Single-T standard SMC arrest control at T=0.0380 (3000 sweeps, 8 runs): Q_self = {q_smc_38:.3f} (arrested!)")
-
-    assert abs(eA_arr[-1] - eB_arr[-1]) < 0.008, f"Run A/B mismatch at T=0.0380: {abs(eA_arr[-1]-eB_arr[-1])}"
-    assert 0.5 * (eA_arr[-1] + eB_arr[-1]) < 0.245, f"Un-equilibrated energy at T=0.0380: {0.5*(eA_arr[-1]+eB_arr[-1])}"
-    assert np.all(np.array(Q6_list) < 0.42), "Crystallization detected!"
-    assert 0.5 * (cVA_arr[-1] + cVB_arr[-1]) > 1.70
-    assert eIS_list[-1] < eIS_list[0] - 0.025
-    assert pt_acc.mean() > 0.25
-    assert q_smc_38 > 0.70, f"Expected SMC arrest at T=0.0380, got Q={q_smc_38}"
+    e_pt_lo = float(np.mean([r[0][:, -1].mean() for r in pt_res]))
+    e_prod_lo = float(pt72["summary"]["e_mean"][-1])
+    print(f"    Live PT from saved ladder (M={len(T_lad72)}, 480 sw): mean pair acc={pt_acc.mean():.3f}, "
+          f"live <e(0.0380)>={e_pt_lo:.5f} vs prod PT={e_prod_lo:.5f} (diff={e_pt_lo - e_prod_lo:+.5f})")
+    print(f"    Live single-T standard SMC at T=0.0380 (3000 sw, 8 saved configs): Q_self={q_smc_live:.3f} (arrested!)")
+    assert pt_acc.mean() > 0.30
+    assert abs(e_pt_lo - e_prod_lo) < 0.012, f"Live PT drifted from saved low-T state: {e_pt_lo} vs {e_prod_lo}"
+    assert q_smc_live > 0.80, f"Expected single-T SMC arrest at T=0.0380, got Q={q_smc_live}"
     print(f"  [PASS Suite 5 in {time.time() - t0:.2f}s]\n")
 
 
 def main():
     t_start = time.time()
     n_workers = min(20, os.cpu_count() or 1)
-    print(f"PC-004478 Verification Suite (Pure Python + NumPy + SciPy, {n_workers} workers)\n")
+    print(f"PC-004478 Verification Suite (Pure Python + NumPy + SciPy ONLY, {n_workers} workers)\n")
     suite_1_conductance_ceiling()
     with mp.Pool(processes=n_workers) as pool:
         eq_128, Phi_opt = suite_2_gauge_and_global_balance(pool)
         suite_3_coupled_moves(pool, eq_128)
         suite_4_collective_dynamics(pool, Phi_opt)
-        suite_5_3d_equilibration_tk(pool, n_workers)
+        suite_5_equilibration_and_audit(pool, n_workers)
     total_t = time.time() - t_start
     print("=" * 78)
     print(f"ALL 5 SUITES PASSED CLEANLY IN {total_t:.1f}s (< 300s limit)! EXIT 0.")

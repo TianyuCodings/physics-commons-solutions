@@ -9,65 +9,132 @@ SUITE 1: EXACT COVALENT sigma_g H2 X-RAY FORM FACTOR & QUADRATURE CONVERGENCE
   [PASS] Suite 1 verified to machine precision.
 
 ==============================================================================
-SUITE 2: PHASE II STERIC, EQQ, AND COVALENT/QUANTUM DIFFRACTION AUDIT
+SUITE 2: PHASE II AUDIT OF arXiv:2512.17703 & GONCHARENKO-LOUBEYRE (2005)
 ==============================================================================
   EQQ convergence (cmcm_xrd): Rcut=16 -> +19.5240, 22 -> +19.5271, 30 Bohr -> +19.5249 meV/H (|dE|=0.0022)
 
-  Structure   | V/H(A^3) | min_HH(A) | COM_12NN_std | E_EQQ(stat) | E_EQQ(lib)  | I100/I101(H2) | I(d>1.7A) | wRMS(A) | I100/I101(D2n)
-  cmcm_xrd    |   2.1541 |    0.9035 |       0.1657 |   +19.53    |   +11.05    |         0.029 |      66.4 |  0.1935 |          0.017
-  cmcm_dft    |   2.1227 |    1.1229 |       0.1347 |   -10.48    |    -7.02    |         0.054 |      23.4 |  0.1199 |          0.029
-  p21c24      |   2.1541 |    1.3973 |       0.0377 |   -52.30    |   -31.90    |         0.402 |       0.1 |  0.0607 |          0.224
-  p21c8       |   2.1541 |    1.4167 |       0.0344 |   -44.80    |   -26.61    |         0.376 |       0.0 |  0.0645 |          0.200
-  p63m        |   2.1541 |    1.4556 |       0.0390 |   -53.10    |   -32.79    |         0.427 |       0.1 |  0.0653 |          0.251
-  pca21       |   2.1541 |    1.5137 |       0.0191 |   -56.65    |   -34.53    |         0.427 |       0.1 |  0.0658 |          0.255
+  Structure | V/H(A3) | min_HH | 12NN_std | EQQ(st) | EQQ(lb) | 100/101(X) | I(d>1.7X) | wRMS(A) | 100/101(N) | nonHCP(X/N%) | theta_c(deg)
+  cmcm_xrd  |  2.1541 | 0.9035 |   0.1657 |  +19.53 |  +11.05 |      0.029 |      66.4 |  0.1935 |      0.017 |  74.1/28.2  | 90.0
+  cmcm_dft  |  2.1227 | 1.1229 |   0.1347 |  -10.48 |   -7.02 |      0.054 |      23.4 |  0.1199 |      0.029 |  37.1/27.2  | 90.0
+  p21c24    |  2.1541 | 1.3973 |   0.0377 |  -52.30 |  -31.90 |      0.402 |       0.1 |  0.0607 |      0.224 |   8.7/35.5  | 43.7-89.4
+  p21c8     |  2.1541 | 1.4167 |   0.0344 |  -44.80 |  -26.61 |      0.376 |       0.0 |  0.0645 |      0.200 |   3.0/11.7  | 72.5
+  p63m      |  2.1541 | 1.4556 |   0.0390 |  -53.10 |  -32.79 |      0.427 |       0.1 |  0.0653 |      0.251 |   4.7/21.3  | 0.0-90.0
+  pca21     |  2.1541 | 1.5137 |   0.0191 |  -56.65 |  -34.53 |      0.427 |       0.1 |  0.0658 |      0.255 |   4.1/20.0  | 60.1
+  p3bar16   |  2.1541 | 1.3585 |   0.0176 |  -46.59 |  -28.49 |      0.455 |       1.2 |  0.0794 |      0.287 |   3.7/16.8  | 0.0-70.5
 
   Unscaled NNVMC cmcm_discovered min_inter_HH = 0.8906 A (scaled = 0.9035 A)
-  cmcm_xrd unobserved (021) at d=1.9369 A: I_IAM = 41.89%, I_H2(cov+ZP) = 43.06%, I_D2(neutron) = 14.49%
+  cmcm_xrd low-Q (021) at d=1.9369 A: I_IAM = 41.89%, I_H2(cov+ZP) = 43.06%, I_D2(neutron) = 14.49%
   cmcm_xrd peak intensities (cov+ZP): (200)@2.2774A=13.50%, (021)@1.9369A=43.06%, (220)@1.7065A=9.78%, (130)@1.6074A=2.85%
   cmcm_xrd texture-invariant hk0 ratios (cov+ZP): I(200)/I(130) = 4.73, I(220)/I(130) = 3.43
-  cmcm_dft unobserved (021) at d=1.9145 A: I_IAM = 8.75%, I_H2(cov+ZP) = 9.83%, (220)=10.21%, (130)=5.41%, I(220)/I(130) = 1.89
-  [PASS] Suite 2 verified: Cmcm-32 fails XRD (texture-invariantly), neutron, steric, and EQQ tests.
+  cmcm_dft low-Q (021) at d=1.9145 A: I_IAM = 8.75%, I_H2(cov+ZP) = 9.83%, (220)=10.21%, (130)=5.41%, I(220)/I(130) = 1.89
+  Goncharenko & Loubeyre (2005) (1.07 0 0)_hcp: d/d_100 = 0.9346 (l=0, near d_002/d_100=0.9157)
+  cmcm_xrd low-Q peaks d/d_100: (200)=1.4259, (021)=1.2127 (l=1), (220)=1.0684
+  Orthorhombic aspect ratios: cmcm_xrd b/a=1.1315 (-34.7% vs sqrt(3)), cmcm_dft=1.1292 (-34.8%), pca21 strain=-0.635%, p21c8 strain=-0.801% (vs EDX precision 0.02%)
+  [PASS] Suite 2 verified: Cmcm-32 fails 130 GPa & <=63.4 GPa diffraction, steric, and EQQ tests; X-ray vs neutron contrast quantified.
 
 ==============================================================================
-SUITE 3: EXACT 3Nx3N FACTOR-GROUP ANALYSIS & CORRECTION OF arXiv:2512.17703
+SUITE 3: EXACT 3Nx3N FACTOR-GROUP ANALYSIS (SINGLE-SITE vs COLLECTIVE DAVYDOV)
 ==============================================================================
-  Cmcm-32     | Zp=16 ( 8H2) | sites=3 | Q0_site_max= 6 | Vib(R/IR)= 4/ 4 | Lib(R/IR)= 8/ 5 | OptPh(R/IR)=20/13
-  P21/c-8     | Zp= 8 ( 4H2) | sites=1 | Q0_site_max= 2 | Vib(R/IR)= 2/ 2 | Lib(R/IR)= 4/ 4 | OptPh(R/IR)=10/ 7
-  P21/c-24    | Zp=24 (12H2) | sites=3 | Q0_site_max= 6 | Vib(R/IR)= 6/ 6 | Lib(R/IR)=12/12 | OptPh(R/IR)=30/27
-  Pca21-8     | Zp= 8 ( 4H2) | sites=1 | Q0_site_max= 2 | Vib(R/IR)= 4/ 3 | Lib(R/IR)= 8/ 6 | OptPh(R/IR)=17/12
-  P63/m-16    | Zp=16 ( 8H2) | sites=2 | Q0_site_max= 3 | Vib(R/IR)= 3/ 1 | Lib(R/IR)= 4/ 2 | OptPh(R/IR)=10/ 5
-  Cmc21-4     | Zp= 4 ( 2H2) | sites=1 | Q0_site_max= 2 | Vib(R/IR)= 2/ 2 | Lib(R/IR)= 4/ 3 | OptPh(R/IR)= 7/ 5
-  P-1-24      | Zp=24 (12H2) | sites=6 | Q0_site_max=12 | Vib(R/IR)= 6/ 6 | Lib(R/IR)=12/12 | OptPh(R/IR)=30/27
-  [PASS] Suite 3 verified: exact Cmcm correction + cold-limit Q0 site bounds (<4 for Pca21, P21/c-8, Cmc21, P63/m).
+  Cmcm-32     | Zp=16 ( 8H2) | sites=3 | Q0_site_max= 6 | Q0_Dav_R= 8 | Vib(R/IR)= 4/ 4 | Lib(R/IR)= 8/ 5 | OptPh(R/IR)=20/13
+  P21/c-8     | Zp= 8 ( 4H2) | sites=1 | Q0_site_max= 2 | Q0_Dav_R= 4 | Vib(R/IR)= 2/ 2 | Lib(R/IR)= 4/ 4 | OptPh(R/IR)=10/ 7
+  P21/c-24    | Zp=24 (12H2) | sites=3 | Q0_site_max= 6 | Q0_Dav_R=12 | Vib(R/IR)= 6/ 6 | Lib(R/IR)=12/12 | OptPh(R/IR)=30/27
+  Pca21-8     | Zp= 8 ( 4H2) | sites=1 | Q0_site_max= 2 | Q0_Dav_R= 8 | Vib(R/IR)= 4/ 3 | Lib(R/IR)= 8/ 6 | OptPh(R/IR)=17/12
+  P63/m-16    | Zp=16 ( 8H2) | sites=2 | Q0_site_max= 3 | Q0_Dav_R= 4 | Vib(R/IR)= 3/ 1 | Lib(R/IR)= 4/ 2 | OptPh(R/IR)=10/ 5
+  Cmc21-4     | Zp= 4 ( 2H2) | sites=1 | Q0_site_max= 2 | Q0_Dav_R= 4 | Vib(R/IR)= 2/ 2 | Lib(R/IR)= 4/ 3 | OptPh(R/IR)= 7/ 5
+  P-1-24      | Zp=24 (12H2) | sites=6 | Q0_site_max=12 | Q0_Dav_R=12 | Vib(R/IR)= 6/ 6 | Lib(R/IR)=12/12 | OptPh(R/IR)=30/27
+  P-3-16      | Zp=16 ( 8H2) | sites=2 | Q0_site_max= 3 | Q0_Dav_R= 5 | Vib(R/IR)= 3/ 3 | Lib(R/IR)= 5/ 5 | OptPh(R/IR)=13/11
+  P63/mmc-4   | Zp= 4 ( 2H2) | sites=1 | Q0_site_max= 1 | Q0_Dav_R= 1 | Vib(R/IR)= 1/ 0 | Lib(R/IR)= 1/ 0 | OptPh(R/IR)= 2/ 0
+  [PASS] Suite 3 verified: exact Cmcm correction + conditional single-site vs collective Davydov Q0 counts.
 
 ==============================================================================
-SUITE 4: QUANTUM HINDERED ROTOR, Q0 MASS INDEPENDENCE & ISOTOPE UNIVERSALITY
+SUITE 4: QUANTUM HINDERED ROTOR, Q0 UNIVERSALITY & D2-II COUPLING AUDIT
 ==============================================================================
   Jmax convergence (D2, V20=200, V22=40): |E16-E12|=1.99e-13, |E20-E16|=3.18e-12 cm^-1
   Perturbative S0(0)_span / Q0(J=1) = 0.953283 (exact 1st-order 20/21 = 0.952381)
   At V20=+125 cm^-1 (~50 GPa): Q0(H2)=73.33, Q0(D2)=71.20 cm^-1 (diff=-2.13 cm^-1 = -2.90%)
-  H2 S0(0) triplet = [326.989, 379.375, 404.586] cm^-1 (span=77.60, spacing ratio=2.08 > 1 => V20 > 0 basal-plane preference)
+  H2 S0(0) triplet = [326.989, 379.375, 404.586] cm^-1 (span=77.60, spacing ratio=2.08 > 1 => V20 > 0)
   Exact MF quantum EQQ critical coupling: lambda_c / B = 13.30307, jump eta_c = +0.3537
   Isotope-universal ordering ratio Q0(Pc)/B_iso: D2=1.84, HD=1.86, H2=1.94
-  Boltzmann factor exp(-117 cm^-1 / k_B*10K) = 4.89e-08 (hot J=1 intra-multiplet lines strictly frozen out)
-  [PASS] Suite 4 verified.
+  Boltzmann factor exp(-117 cm^-1 / k_B*10K) = 4.89e-08 (hot J=1 intra-multiplet lines frozen out)
+
+  Quantitative D2-II single-site vs intermolecular EQQ coupling test (hcp z=12):
+    Normal D2 quenched (x_J1=1/3)         : P(nn=0)=  0.77%, P(nn=1)= 4.62%, P(nn>=2)= 94.60%, <nn>=4.00
+    Partially converted (x_J1=0.10)       : P(nn=0)= 28.24%, P(nn=1)=37.66%, P(nn>=2)= 34.10%, <nn>=1.20
+    Dilute H2 (arXiv:2511.16010, x=0.02)  : P(nn=0)= 78.47%, P(nn=1)=19.22%, P(nn>=2)=  2.31%, <nn>=0.24
+    Equilibrated D2 <5 K (x=0.001)        : P(nn=0)= 98.81%, P(nn=1)= 1.19%, P(nn>=2)=  0.01%, <nn>=0.01
+  Exact 9x9 J=1 EQQ pair spectrum / Gamma_EQQ = [-4.0, -4.0, -0.0, -0.0, -0.0, 0.0, 1.0, 1.0, 6.0] (span = 10.0000 Gamma_EQQ)
+  Intermolecular EQQ coupling Gamma_EQQ = (6/25) Q^2 / R_NN^5 across Phase II:
+    0 GPa ambient hcp (R=3.76 A)        : R_NN=3.7604 A, Gamma_EQQ= 0.68 cm^-1, 10*Gamma=  6.8 cm^-1
+    25 GPa (D2-II onset, Vinet EOS)     : R_NN=2.2519 A, Gamma_EQQ= 8.82 cm^-1, 10*Gamma= 88.2 cm^-1
+    38 GPa (Goncharenko neutron, EOS)   : R_NN=2.1396 A, Gamma_EQQ=11.39 cm^-1, 10*Gamma=113.9 cm^-1
+    60 GPa (Goncharenko XRD, EOS)       : R_NN=2.0174 A, Gamma_EQQ=15.28 cm^-1, 10*Gamma=152.8 cm^-1
+    125 GPa (Feng D2-II 4-peak, EOS)    : R_NN=1.8231 A, Gamma_EQQ=25.35 cm^-1, 10*Gamma=253.5 cm^-1
+    130 GPa (Ji 2019 V/H=2.1541 A^3)    : R_NN=1.8264 A, Gamma_EQQ=25.12 cm^-1, 10*Gamma=251.2 cm^-1
+  [PASS] Suite 4 verified: single-site regime cannot be assumed for normal D2-II (99.23% non-isolated; Gamma_EQQ ~ 9-25 cm^-1).
 
 ==============================================================================
-SUITE 5: PHASE III P6_122-36 (174 GPa) XRD INTENSITY CONUNDRUM & WYCKOFF AUDIT
+SUITE 5: PHASE III P6_122-36 (174 GPa) PLAUSIBILITY & SENSITIVITY MODEL
 ==============================================================================
   P6_122-36 (IT No. 178) Wyckoff orbits verified: 6a(6) + 6a(6) + 12c(12) + 12c(12) = 36 atoms (4 shieldings -> 2:3:1 NMR triplet)
+  Harmonic phonon-DOS anchors (arXiv:1609.07486 Fig. 3b; B=8.023 meV at R=0.719 A):
+    COM band 80-120 meV   -> u_1D = 0.0930-0.1138 A (100 meV: 0.1018 A)
+    Libron band 140-200 meV -> sigma_lib = 11.48-13.72 deg (170 meV: 12.45 deg)
   H2 -> D2 harmonic zero-point amplitude scaling (m_H/m_D)^(1/4) = 0.8411
-  dr_COM=0.000 A | IAM 100/002=0.39 -> Cov_stat=0.56 -> Cov+QP(H2)=0.93 (D2=0.81) -> +Tex30: 0.606:0.040:1.000
-  dr_COM=0.092 A | IAM 100/002=0.60 -> Cov_stat=0.72 -> Cov+QP(H2)=1.14 (D2=1.00) -> +Tex30: 0.756:0.041:1.000
-  dr_COM=0.153 A | IAM 100/002=0.68 -> Cov_stat=0.74 -> Cov+QP(H2)=1.16 (D2=1.02) -> +Tex30: 0.819:0.044:1.000
-  Sensitivity audit at dr_COM=0.092 A with full 2D (5x5) librations (18 deg):
-    Iso ZP (u_rms=0.14 A, u1D=0.081 A)       | 100/002= 0.879 | 100:002:101 = 0.503:0.573:1.000
-    Aniso ZP (u_rms=0.14 A: 0.070/0.100 A)   | 100/002= 0.970 | 100:002:101 = 0.511:0.526:1.000
-    Orig ZP (0.100/0.140 A) + 2D lib         | 100/002= 1.084 | 100:002:101 = 0.535:0.493:1.000
-    Iso ZP (0.14 A) + Tex30                  | 100/002=14.163 | 100:002:101 = 0.695:0.049:1.000
-    Aniso ZP (0.14 A) + Tex30                | 100/002=15.633 | 100:002:101 = 0.704:0.045:1.000
-    Aniso ZP (0.14 A) + Tex40                | 100/002= 4.123 | 100:002:101 = 0.610:0.148:1.000
-  [PASS] Suite 5 verified: covalent bonding + quantum ZP + DAC texture resolves the P6_122-36 XRD intensity inversion.
+
+  Factorized plausibility & sensitivity table (I100/I101 : I002/I101 : 1.000 | I100/I002):
+  --- dr_COM = -0.122 A (r_c = 0.373) ---
+    IAM(1.0) powder                            | 0.108 : 0.955 : 1.000 | 100/002 =   0.113
+    IAM(1.0) + Tex30 (texture alone)           | 0.157 : 0.087 : 1.000 | 100/002 =   1.819
+    IAM(1.197) powder (same-zeta ref)          | 0.098 : 0.931 : 1.000 | 100/002 =   0.105
+    Cov_stat(1.197) powder                     | 0.189 : 0.690 : 1.000 | 100/002 =   0.274
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) pw     | 0.232 : 0.631 : 1.000 | 100/002 =   0.368
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T30   | 0.340 : 0.057 : 1.000 | 100/002 =   5.934
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T20   | 0.524 : 0.001 : 1.000 | 100/002 = 381.156
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) H2 pw   | 0.240 : 0.489 : 1.000 | 100/002 =   0.490
+    Cov + AnisoZP(D2-scaled) pw                | 0.224 : 0.539 : 1.000 | 100/002 =   0.417
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) +T30    | 0.351 : 0.044 : 1.000 | 100/002 =   7.903
+  --- dr_COM = +0.000 A (r_c = 0.333) ---
+    IAM(1.0) powder                            | 0.349 : 0.889 : 1.000 | 100/002 =   0.392
+    IAM(1.0) + Tex30 (texture alone)           | 0.481 : 0.076 : 1.000 | 100/002 =   6.320
+    IAM(1.197) powder (same-zeta ref)          | 0.317 : 0.866 : 1.000 | 100/002 =   0.366
+    Cov_stat(1.197) powder                     | 0.365 : 0.646 : 1.000 | 100/002 =   0.564
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) pw     | 0.398 : 0.589 : 1.000 | 100/002 =   0.676
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T30   | 0.571 : 0.052 : 1.000 | 100/002 =  10.896
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T20   | 0.853 : 0.001 : 1.000 | 100/002 = 699.912
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) H2 pw   | 0.424 : 0.456 : 1.000 | 100/002 =   0.930
+    Cov + AnisoZP(D2-scaled) pw                | 0.406 : 0.502 : 1.000 | 100/002 =   0.807
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) +T30    | 0.606 : 0.040 : 1.000 | 100/002 =  14.981
+  --- dr_COM = +0.092 A (r_c = 0.303) ---
+    IAM(1.0) powder                            | 0.577 : 0.964 : 1.000 | 100/002 =   0.599
+    IAM(1.0) + Tex30 (texture alone)           | 0.740 : 0.077 : 1.000 | 100/002 =   9.654
+    IAM(1.197) powder (same-zeta ref)          | 0.524 : 0.938 : 1.000 | 100/002 =   0.559
+    Cov_stat(1.197) powder                     | 0.503 : 0.700 : 1.000 | 100/002 =   0.719
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) pw     | 0.519 : 0.633 : 1.000 | 100/002 =   0.820
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T30   | 0.710 : 0.054 : 1.000 | 100/002 =  13.207
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T20   | 0.988 : 0.001 : 1.000 | 100/002 = 848.332
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) H2 pw   | 0.556 : 0.487 : 1.000 | 100/002 =   1.143
+    Cov + AnisoZP(D2-scaled) pw                | 0.540 : 0.538 : 1.000 | 100/002 =   1.002
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) +T30    | 0.756 : 0.041 : 1.000 | 100/002 =  18.416
+  --- dr_COM = +0.153 A (r_c = 0.283) ---
+    IAM(1.0) powder                            | 0.732 : 1.083 : 1.000 | 100/002 =   0.676
+    IAM(1.0) + Tex30 (texture alone)           | 0.885 : 0.081 : 1.000 | 100/002 =  10.893
+    IAM(1.197) powder (same-zeta ref)          | 0.663 : 1.052 : 1.000 | 100/002 =   0.630
+    Cov_stat(1.197) powder                     | 0.586 : 0.790 : 1.000 | 100/002 =   0.742
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) pw     | 0.586 : 0.712 : 1.000 | 100/002 =   0.823
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T30   | 0.771 : 0.058 : 1.000 | 100/002 =  13.266
+    Cov + DOS-ZP(0.10,0.10) + 2DLib(13) +T20   | 1.016 : 0.001 : 1.000 | 100/002 = 852.168
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) H2 pw   | 0.629 : 0.544 : 1.000 | 100/002 =   1.157
+    Cov + AnisoZP(D2-scaled) pw                | 0.615 : 0.603 : 1.000 | 100/002 =   1.020
+    Cov + AnisoZP(0.10,0.14)+1DLib(18) +T30    | 0.819 : 0.044 : 1.000 | 100/002 =  18.642
+
+  Additional ZP/mosaic sensitivity checks at dr_COM = +0.092 A (2D 18-deg libration):
+    Iso ZP (u_rms=0.14 A, u1D=0.081 A) pw      | 0.503 : 0.573 : 1.000 | 100/002 =   0.879
+    Aniso ZP (u_rms=0.14 A: 0.070/0.100 A) pw  | 0.511 : 0.526 : 1.000 | 100/002 =   0.970
+    Soft ZP (0.100/0.140 A) + 2DLib(18) pw     | 0.535 : 0.493 : 1.000 | 100/002 =   1.084
+    Iso ZP (0.14 A) + Tex30                    | 0.695 : 0.049 : 1.000 | 100/002 =  14.163
+    Aniso ZP (0.14 A) + Tex30                  | 0.704 : 0.045 : 1.000 | 100/002 =  15.633
+    Aniso ZP (0.14 A) + Tex40                  | 0.610 : 0.148 : 1.000 | 100/002 =   4.123
+  [PASS] Suite 5 verified: factorized plausibility & parameter-sensitivity model completed.
 
 ==============================================================================
 SUITE 6: PHASE IV P-62c-24 SUBGROUP THEOREM, 72x72 VIBRONS & SUPERLATTICE INVERSION
@@ -89,5 +156,5 @@ SUITE 6: PHASE IV P-62c-24 SUBGROUP THEOREM, 72x72 VIBRONS & SUPERLATTICE INVERS
   [PASS] Suite 6 verified: exact group-subgroup chain, 72x72 vibrons, and orthogonal superlattice inversion.
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 15.59 s.
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 20.13 s.
 ==============================================================================

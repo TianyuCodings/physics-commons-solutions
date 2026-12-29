@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Standalone verification suite for PC-004205:
-Transrelativistic Kinetic Theory, Energy-Budget Bounds, Symplectic Boris Orbit
-Verification, Fokker-Planck Convergence, and Published 2D PIC Benchmarks for
-Downstream Proton Spectra in Semirelativistic Electron-Proton Reconnection.
+Standalone verification suite for PC-004205 (Revision 1):
+Transrelativistic Kinetic Theory, Energy-Budget Bounds, Lorentz Symmetry-Breaking
+Test, Symplectic Boris Orbit Verification, Fokker-Planck Admissibility & Convergence,
+and Published 2D PIC Benchmarks for Downstream Proton Spectra in Semirelativistic
+Electron-Proton Reconnection.
 
 Dependencies: Python 3 stdlib + numpy + scipy only (no network, no external files).
 """
@@ -106,9 +107,9 @@ def solve_fp_conservative(u_grid, A_func, D_func, inv_tau_func, S_vec, d_dim=3):
 
 
 def verify_section_1_energy_and_Lcrit():
-    print("=" * 78)
+    print("=" * 84)
     print("SECTION 1: EXACT ENERGY-CONSERVATION & DUAL-REGIME SHEET-LENGTH BOUNDS (THM 1)")
-    print("=" * 78)
+    print("=" * 84)
 
     # 1.1 Hard p_< = 1 injection shelf upper bound: (R - 1)/ln(R) <= eta_p / (phi_< * kap1)
     print("1.1 Hard p_< = 1 shelf break bound x_0 <= R_max * kap1 * sigma_i:")
@@ -117,31 +118,53 @@ def verify_section_1_energy_and_Lcrit():
         rhs = eta_p / (phi_lt * kap1)
         R_max = brentq(lambda R: (R - 1.0) / np.log(R) - rhs, 1.0001, 1e6)
         x0_over_sig = R_max * kap1
-        # Verify by direct numerical integration of x * f(x) / f(x)
         x_lo, x_hi = kap1, x0_over_sig
         num_avg = quad(lambda t: 1.0, x_lo, x_hi)[0] / quad(lambda t: 1.0 / t, x_lo, x_hi)[0]
         assert abs(phi_lt * num_avg - eta_p) < 1e-10
         print(
             f"  eta_p={eta_p:.2f}, phi_<={phi_lt:.2f}, kap1={kap1:.2f} -> "
-            f"RHS={rhs:5.2f}, R_max={R_max:6.2f}, x0_max/sigma_i={x0_over_sig:5.2f} (sigma_i-independent!)"
+            f"RHS={rhs:5.2f}, R_max={R_max:6.2f}, x0_max/sigma_i={x0_over_sig:5.2f} (sigma_i-independent)"
         )
 
-    # 1.2 Minimum nonrelativistic tail slope above x_inj = kap_inj * sigma_i (extending to x >> x_inj)
-    print("\n1.2 Minimum nonrelativistic tail slope p_NR,min = 2 + 1/(eta_p/(phi_nt*kap_inj) - 1):")
+    # 1.2 Proposition 1.2: Exact finite-span bound p_NR,min(R_NR) vs extended-tail limit (x_top >> x_inj)
+    def mean_x_over_xinj(p, R):
+        if abs(p - 2.0) < 1e-10:
+            return math.log(R) / (1.0 - 1.0 / R)
+        if abs(p - 1.0) < 1e-10:
+            return (R - 1.0) / math.log(R)
+        return ((p - 1.0) / (p - 2.0)) * (1.0 - R ** (-(p - 2.0))) / (1.0 - R ** (-(p - 1.0)))
+
+    print("\n1.2 Prop. 1.2 nonrelativistic tail bound (p_NR > 2 requires extended tail x_top >> x_inj):")
+    print("  Asymptotic (R_NR = x_top/x_inj -> inf) limit p_NR,min(inf) = 2 + 1/(eta_p/(phi_nt*kap_inj) - 1):")
     for eta_p, phi_nt, kap_inj in [(0.40, 0.20, 0.50), (0.50, 0.20, 0.50), (0.35, 0.25, 0.50)]:
         ratio = eta_p / (phi_nt * kap_inj)
-        p_min = 2.0 + 1.0 / (ratio - 1.0)
-        # Verify exact integral at p = p_min
-        mean_x = (p_min - 1.0) / (p_min - 2.0) * kap_inj
+        p_inf = 2.0 + 1.0 / (ratio - 1.0)
+        R_crit = brentq(lambda R: math.log(R) / (1.0 - 1.0 / R) - ratio, 1.01, 1e8)
+        mean_x = (p_inf - 1.0) / (p_inf - 2.0) * kap_inj
         assert abs(phi_nt * mean_x - eta_p) < 1e-12
         print(
-            f"  eta_p={eta_p:.2f}, phi_nt={phi_nt:.2f}, kap_inj={kap_inj:.2f} -> "
-            f"eta_p/(phi_nt*kap_inj)={ratio:4.2f}, p_NR,min={p_min:.3f}"
+            f"    eta_p={eta_p:.2f}, phi_nt={phi_nt:.2f}, kap_inj={kap_inj:.2f} -> "
+            f"ratio={ratio:4.2f}, R_crit(p_NR=2)={R_crit:6.2f}, p_NR,min(inf)={p_inf:.3f}"
+        )
+
+    print("  Finite-span p_NR,min(R_NR) at eta_p=0.40, phi_nt=0.20, kap_inj=0.50 (ratio=4.00, R_crit=50.44):")
+    for R_nr in [10.0, 20.0, 50.0, 100.0, 1000.0]:
+        p_min_R = brentq(lambda p: mean_x_over_xinj(p, R_nr) - 4.0, 0.01, 20.0)
+        # Verify by direct quadrature of x * x^(-p) / x^(-p) on [1, R_nr]
+        num = quad(lambda t: t ** (1.0 - p_min_R), 1.0, R_nr)[0]
+        den = quad(lambda t: t ** (-p_min_R), 1.0, R_nr)[0]
+        assert abs(num / den - 4.0) < 1e-9
+        admits_le2 = p_min_R <= 2.0
+        if R_nr <= 50.0:
+            assert admits_le2
+        else:
+            assert not admits_le2
+        print(
+            f"    R_NR = {R_nr:6.1f} -> p_NR,min(R_NR) = {p_min_R:.3f} "
+            f"({'p_NR <= 2 admissible' if admits_le2 else 'forces p_NR > 2'})"
         )
 
     # 1.3 Dual-decade resolvable sheet-length criterion L_crit(sigma_i)
-    # Needs D_NR >= 1 decade below x=1 (above x_inj = 0.5*sigma_i) => sigma_i <= 0.20
-    # AND D_UR >= 1 decade above x=1 (u_cut >= sqrt(10*12) = 10.9545) => L/d_i >= u_cut / (f_c * sqrt(sigma_i))
     u_1dec = math.sqrt(10.0 * 12.0)
     print(f"\n1.3 Dual-decade criterion (x_inj=0.5*sigma_i <= 0.1 => sigma_i <= 0.20; u_cut >= {u_1dec:.3f}):")
     for sig_i in [0.03, 0.10, 0.20, 0.30, 1.00]:
@@ -152,7 +175,6 @@ def verify_section_1_energy_and_Lcrit():
             f"  sigma_i={sig_i:4.2f}: NR span={dec_nr:+.2f} dec | "
             f"L_crit(f_c=0.045)={L_opt:6.0f} d_i | L_crit(f_c1=0.010)={L_str:7.0f} d_i"
         )
-    # Check published campaigns at sigma_i = 0.1:
     assert 38.0 < u_1dec / (0.045 * math.sqrt(0.10))    # Werner+2018 (37.9 d_i)
     assert 17.4 < u_1dec / (0.045 * math.sqrt(0.10))    # Bacchini+2025 (17.4 d_i)
     assert 233.0 < u_1dec / (0.045 * math.sqrt(0.10))   # Ball+2018 max low-beta (233 d_i)
@@ -161,22 +183,24 @@ def verify_section_1_energy_and_Lcrit():
 
 
 def verify_section_2_kinematics_and_symmetry():
-    print("=" * 78)
-    print("SECTION 2: EXACT CENSUS SLOPE IDENTITY, TRANSITION WIDTH, #4549 & SYMMETRY (THM 2)")
-    print("=" * 78)
+    print("=" * 84)
+    print("SECTION 2: EXACT CENSUS SLOPE IDENTITY, MONOTONICITY, #4549 & SYMMETRY BREAKING (THM 2)")
+    print("=" * 84)
 
-    # 2.1 Verify exact census identity, monotonicity criterion del_u >= 3, Phi(1), x_50, x_90, and #4549 shift
+    # 2.1 Verify exact census identity for BOTH 2 < del_u < 3 (non-monotonic, 0.5 < dp < 1)
+    #     and del_u >= 3 (strictly monotonic, dp >= 1), plus #4549 crossing-flux shift
     x_grid = np.geomspace(1e-3, 1e3, 4000)
-    print(f"  {'del_u':>6} {'p_NR':>6} {'p_UR':>6} {'dp':>6} | {'p(0.3)':>7} {'p(1.0)':>7} {'Phi(1)':>7} {'x_50':>7} {'x_90':>7} | {'max_err':>9}")
-    for del_u in [3.0, 3.5, 4.0, 4.5, 5.0, 6.0]:
+    print("2.1 Exact census slope p(x) = del_u*(x+1)/(x+2) + 1/[(x+1)(x+2)] (constant del_u):")
+    print("    Prop. 1.1 alone gives only del_u > 2 (dp > 1/2); monotonicity & dp >= 1 require del_u >= 3.")
+    print(f"  {'del_u':>5} {'p_NR':>5} {'p_UR':>5} {'dp':>6} | {'p(0.3)':>6} {'p(1.0)':>6} {'Phi(1)':>6} {'x_50':>6} {'x_90':>6} | {'Monotonic / dip':>24} | {'max_err':>8}")
+    for del_u in [2.10, 2.50, 2.80, 3.00, 3.50, 4.00, 4.50, 5.00, 6.00]:
         fE = (x_grid + 1.0) * (x_grid * (x_grid + 2.0)) ** (-0.5 * (del_u + 1.0))
         p_num = -np.gradient(np.log(fE), np.log(x_grid))
         p_ex = del_u * (x_grid + 1.0) / (x_grid + 2.0) + 1.0 / ((x_grid + 1.0) * (x_grid + 2.0))
         max_err = np.max(np.abs(p_num[5:-5] - p_ex[5:-5]))
         assert max_err < 1e-5
-        # Verify strict monotonicity dp/dx > 0 for del_u >= 3
         dp_dx = (del_u * (x_grid + 1.0) ** 2 - (2.0 * x_grid + 3.0)) / ((x_grid + 1.0) ** 2 * (x_grid + 2.0) ** 2)
-        assert np.all(dp_dx > 0.0)
+
         # Verify #4549 crossing-flux conversion j(E) = (1/4) v(E) f_E(E) -> p_flux = del_u*(x+1)/(x+2)
         beta = np.sqrt(x_grid * (x_grid + 2.0)) / (x_grid + 1.0)
         jE = 0.25 * beta * fE
@@ -195,28 +219,36 @@ def verify_section_2_kinematics_and_symmetry():
         x50_cf = ((del_u + 3.0) + math.sqrt((del_u + 3.0) ** 2 + 8.0 * (del_u - 1.0) ** 2)) / (2.0 * (del_u - 1.0))
         assert abs(x50 - x50_cf) < 1e-12
         x90 = brentq(lambda xv: phi_fn(xv) - 0.9, 1e-3, 200.0)
+
+        if del_u < 3.0:
+            assert np.any(dp_dx < 0.0)
+            xmin = (math.sqrt(1.0 + del_u) - (del_u - 1.0)) / del_u
+            pmin = p_fn(xmin)
+            assert pmin < pNR
+            mono_str = f"NO (x_min={xmin:.3f}, {pmin-pNR:+.4f})"
+        else:
+            assert np.all(dp_dx > 0.0)
+            mono_str = "YES (strictly rising)"
         print(
-            f"  {del_u:6.2f} {pNR:6.2f} {pUR:6.2f} {dp:+6.2f} | "
-            f"{p_fn(0.3):7.3f} {p_fn(1.0):7.3f} {phi1_ex:7.3f} {x50:7.3f} {x90:7.2f} | {max_err:9.2e}"
+            f"  {del_u:5.2f} {pNR:5.2f} {pUR:5.2f} {dp:+6.2f} | "
+            f"{p_fn(0.3):6.3f} {p_fn(1.0):6.3f} {phi1_ex:6.3f} {x50:6.3f} {x90:6.2f} | {mono_str:>24} | {max_err:8.2e}"
         )
 
-    # 2.2 Verify exact charge-conjugation / reflection symmetry (q, z, p_z) -> (-q, -z, -p_z)
-    # of the 3D relativistic Lorentz force in a 2D antiparallel reconnection field (Bx(x,y), By(x,y), 0; 0, 0, Ez(x,y))
-    # Compare a proton (q=+1, m=1) and an electron (q=-1, m=1/1836) at the SAME ultrarelativistic energy E = 20 m_p c^2!
-    def boris_2d_layer(q, mass, E0, dt=0.05, n_steps=400):
-        # Initial momentum magnitude p0 = sqrt(E0*(E0 + 2*mass)) in units where m_p=1, c=1, e=1, B0=1
+    # 2.2 Explicit Lorentz symmetry domain & symmetry-breaking test under nonzero E_x, E_y
+    # Transformation (q, z, p_z) -> (-q, -z, -p_z) is exact ONLY when E_x = E_y = B_z = 0.
+    # At nonzero E_x or E_y, the q*E_x and q*E_y forces flip sign -> O(1) mismatch!
+    def boris_2d_layer(q, mass, E0, Ex_const=0.0, Ey_const=0.0, dt=0.05, n_steps=400):
         p0 = math.sqrt(E0 * (E0 + 2.0 * mass))
-        # Start at (x0, y0, z0) = (2.0, 1.5, 0.0), with (px, py, pz) = (0.6*p0, -0.5*p0, q * sqrt(1-0.61)*p0)
         x, y, z = 2.0, 1.5, 0.0
         px, py, pz = 0.6 * p0, -0.5 * p0, q * math.sqrt(1.0 - 0.61) * p0
         for _ in range(n_steps):
-            # Generic 2D antiparallel plasmoid-chain field: Bx = tanh(y/5) + 0.3*sin(x/15)*sin(y/5),
-            # By = 0.1*x/15 + 0.4*cos(x/15), Ez = 0.05*(1 + 0.3*cos(x/15))
             Bx = math.tanh(y / 5.0) + 0.3 * math.sin(x / 15.0) * math.sin(y / 5.0)
             By = 0.1 * (x / 15.0) + 0.4 * math.cos(x / 15.0)
             Ez = 0.05 * (1.0 + 0.3 * math.cos(x / 15.0))
+            Ex, Ey = Ex_const, Ey_const
+            pxm = px + 0.5 * dt * q * Ex
+            pym = py + 0.5 * dt * q * Ey
             pzm = pz + 0.5 * dt * q * Ez
-            pxm, pym = px, py
             gam = math.sqrt(mass * mass + pxm * pxm + pym * pym + pzm * pzm)
             fac = 0.5 * dt * q / gam
             tx, ty = fac * Bx, fac * By
@@ -225,8 +257,8 @@ def verify_section_2_kinematics_and_symmetry():
             pxp = pxm - pzm * ty
             pyp = pym + pzm * tx
             pzp = pzm + pxm * ty - pym * tx
-            px = pxm - pzp * sy
-            py = pym + pzp * sx
+            px = pxm - pzp * sy + 0.5 * dt * q * Ex
+            py = pym + pzp * sx + 0.5 * dt * q * Ey
             pz = pzm + pxp * sy - pyp * sx + 0.5 * dt * q * Ez
             gn = math.sqrt(mass * mass + px * px + py * py + pz * pz)
             x += dt * px / gn
@@ -235,25 +267,47 @@ def verify_section_2_kinematics_and_symmetry():
         E_fin = math.sqrt(mass * mass + px * px + py * py + pz * pz) - mass
         return np.array([x, y, q * z, px, py, q * pz, E_fin])
 
-    # Exact symmetry test (equal mass, opposite charge): machine precision!
-    res_p = boris_2d_layer(+1.0, 1.0, 20.0)
-    res_pbar = boris_2d_layer(-1.0, 1.0, 20.0)
-    sym_err = np.max(np.abs(res_p - res_pbar))
-    assert sym_err < 1e-13
-    # Ultrarelativistic proton vs physical-mass electron (m_e = 1/1836) at E = 20 m_p c^2:
-    res_e = boris_2d_layer(-1.0, 1.0 / 1836.0, 20.0)
-    rel_E_diff = abs(res_p[6] - res_e[6]) / res_p[6]
-    assert rel_E_diff < 5e-3
-    print(f"\n2.2 Charge-conjugation symmetry check at E0 = 20 m_p c^2:")
-    print(f"  Exact (q, z, pz) -> (-q, -z, -pz) invariance (same mass): max diff = {sym_err:.3e}")
-    print(f"  Proton (m_p) vs electron (m_p/1836) final energy: E_p={res_p[6]:.5f}, E_e={res_e[6]:.5f}, rel diff={rel_E_diff:.3e} = O(x^-2)")
-    print("  [PASS] All Section 2 kinematic and symmetry assertions passed.\n")
+    print("\n2.2 Lorentz symmetry test under (q, z, p_z) -> (-q, -z, -p_z) at E0 = 20 m_p c^2:")
+    print("    (Holds ONLY when E_x = E_y = B_z = 0; broken at O(1) by nonzero E_x or E_y!)")
+    for label, Ex_val, Ey_val, expect_exact in [
+        ("Special case Ex=0.00, Ey=0.00 (no in-plane E)", 0.00, 0.00, True),
+        ("Broken case  Ex=0.05, Ey=0.00 (constant E_x) ", 0.05, 0.00, False),
+        ("Broken case  Ex=0.00, Ey=0.05 (constant E_y) ", 0.00, 0.05, False),
+    ]:
+        res_p = boris_2d_layer(+1.0, 1.0, 20.0, Ex_val, Ey_val)
+        res_pbar = boris_2d_layer(-1.0, 1.0, 20.0, Ex_val, Ey_val)
+        res_e = boris_2d_layer(-1.0, 1.0 / 1836.0, 20.0, Ex_val, Ey_val)
+        sym_err = float(np.max(np.abs(res_p - res_pbar)))
+        dEp = res_p[6] - 20.0
+        dEpb = res_pbar[6] - 20.0
+        dEe = res_e[6] - 20.0
+        dE_mismatch_same = abs(dEp - dEpb) / max(abs(dEp), abs(dEpb))
+        dE_mismatch_pe = abs(dEp - dEe) / max(abs(dEp), abs(dEe))
+        rel_E_pe = abs(res_p[6] - res_e[6]) / res_p[6]
+        if expect_exact:
+            assert sym_err < 1e-13
+            assert rel_E_pe < 1e-5
+        else:
+            # Order-one breakdown in state vector and in energy gain Delta E!
+            assert sym_err > 1.0, f"Expected O(1) breakdown, got {sym_err}"
+            assert dE_mismatch_same > 0.5, f"Expected O(1) dE mismatch, got {dE_mismatch_same}"
+            assert dE_mismatch_pe > 0.5, f"Expected O(1) p-e dE mismatch, got {dE_mismatch_pe}"
+        print(f"  {label}:")
+        print(
+            f"    same-mass max|diff|={sym_err:.3e} | E_+={res_p[6]:.5f} (dE={dEp:+.5f}), "
+            f"E_-={res_pbar[6]:.5f} (dE={dEpb:+.5f}), |dE_+-dE_-|/max={dE_mismatch_same:.3f}"
+        )
+        print(
+            f"    p vs e (m_p/1836): E_e={res_e[6]:.5f} (dE={dEe:+.5f}), "
+            f"|E_p-E_e|/E_p={rel_E_pe:.3e}, |dE_p-dE_e|/max={dE_mismatch_pe:.3f}"
+        )
+    print("  [PASS] All Section 2 kinematic, monotonicity, and symmetry-breaking assertions passed.\n")
 
 
 def verify_section_3_fokker_planck_classes():
-    print("=" * 78)
-    print("SECTION 3: CONSERVATIVE FV FOKKER-PLANCK PDE vs CLOSED-FORM SOLUTIONS (THM 3)")
-    print("=" * 78)
+    print("=" * 84)
+    print("SECTION 3: CONSERVATIVE FV FOKKER-PLANCK PDE, F1+F2 HARDENING & ADMISSIBILITY (THM 3)")
+    print("=" * 84)
 
     u = np.geomspace(1e-2, 1e3, 2000)
     x = np.sqrt(1.0 + u ** 2) - 1.0
@@ -297,8 +351,7 @@ def verify_section_3_fokker_planck_classes():
     err3 = np.max(np.abs((fE3[m3] / fE3[m3][0]) / (fE3_ex[m3] / fE3_ex[m3][0]) - 1.0))
     assert err3 < 5e-5
 
-    # 3.4 Master coupled advective + ballistic 1st-order Fermi:
-    # A(u) = u, inv_tau(u) = (del0 - 1) + lam_bal * (u / sqrt(1 + u^2))
+    # 3.4 Master coupled advective + ballistic 1st-order Fermi
     del0, lam_bal = 2.0, 0.7 / math.sqrt(0.1 * 1.1)
     fu4 = solve_fp_conservative(
         u,
@@ -318,25 +371,37 @@ def verify_section_3_fokker_planck_classes():
     print(f"  Class II-b (2nd-order Fermi alpha=2, sig=0.3):        max rel err = {err3:.3e}")
     print(f"  Master F1  (Advective + Ballistic escape, sig=0.1):   max rel err = {err4:.3e}")
 
-    # 3.5 Coupled F1 + F2 (macroscopic advective escape) exact UR Euler root & steepening threshold
-    print("\n3.5 Coupled 1st-order + 2nd-order Fermi (F1+F2, c_F1=0.25, c_F2=0.25, eta_adv=1.0):")
-    print("    Exact UR root: (p_UR - 1)[a + d0*(p_UR + 2)] = eps; steepening iff d0/a < 1/(p_NR + 2)")
+    # 3.5 Coupled F1 + F2 (c_F1 = c_F2 = 0.25, eta_adv = 1.0):
+    #     Explicitly mark steepening vs hardening AND Theorem 1 energetic admissibility (p_UR > 2)!
     u_big = np.geomspace(1e-3, 1e4, 2400)
     x_big = np.sqrt(1.0 + u_big ** 2) - 1.0
     b_big = u_big / (x_big + 1.0)
     c_F1, c_F2, eta_adv = 0.25, 0.25, 1.0
-    print(f"    {'sig_i':>6} {'d0/a':>7} {'1/(pNR+2)':>10} {'p_NR(th)':>9} {'p_UR(th)':>9} {'p_UR(PDE)':>10} {'err':>8}")
-    for sig_i in [0.01, 0.03, 0.10, 0.30, 1.00, 3.00]:
+
+    def f12_roots(sig_i):
         bA_i = math.sqrt(sig_i / (1.0 + sig_i))
         G2 = 1.0 + sig_i
         a = c_F1 * G2 * bA_i
         d0 = c_F2 * G2 * bA_i ** 2
         eps = eta_adv * bA_i
-        p_nr_th = 1.0 + eps / (2.0 * a)
-        p_ur_th = (-(a + d0) + math.sqrt((a + 3.0 * d0) ** 2 + 4.0 * d0 * eps)) / (2.0 * d0)
+        p_nr = 1.0 + eps / (2.0 * a)
+        p_ur = (-(a + d0) + math.sqrt((a + 3.0 * d0) ** 2 + 4.0 * d0 * eps)) / (2.0 * d0)
+        return a, d0, eps, p_nr, p_ur
+
+    sig_cross = brentq(lambda s: f12_roots(s)[4] - f12_roots(s)[3], 1e-4, 1.0)
+    sig_adm = brentq(lambda s: f12_roots(s)[4] - 2.0, 1e-4, 5.0)
+    assert abs(sig_adm - 1.0 / 3.0) < 1e-12
+
+    print("\n3.5 Coupled 1st-order + 2nd-order Fermi (F1+F2, c_F1=c_F2=0.25, eta_adv=1.0):")
+    print(f"    Steepen->Harden crossover: sigma_i = {sig_cross:.5f}; Thm 1 admissibility (p_UR>2): sigma_i < {sig_adm:.5f} (= 1/3 exact)")
+    print(f"    {'sig_i':>5} {'d0/a':>6} {'1/(pNR+2)':>9} {'p_NR':>6} {'p_UR':>6} {'pUR_PDE':>7} {'dp':>7} | {'Regime':>7} | {'Thm 1 Status (large-L)'}")
+    for sig_i in [0.01, 0.03, 0.10, 0.30, 1.00, 3.00]:
+        a, d0, eps, p_nr_th, p_ur_th = f12_roots(sig_i)
+        dp_th = p_ur_th - p_nr_th
         assert abs((p_ur_th - 1.0) * (a + d0 * (p_ur_th + 2.0)) - eps) < 1e-13
-        # Check exact steepening threshold
         assert (p_ur_th > p_nr_th) == (d0 / a < 1.0 / (p_nr_th + 2.0))
+        # Exact admissibility condition: p_UR > 2 iff eps > a + 4*d0
+        assert (p_ur_th > 2.0) == (eps > a + 4.0 * d0)
         u_inj = min(0.01, 0.2 * math.sqrt(sig_i))
         S_b = np.exp(-0.5 * ((np.log(u_big / u_inj)) / 0.1) ** 2)
         S_b /= np.trapezoid(S_b, u_big)
@@ -351,19 +416,26 @@ def verify_section_3_fokker_planck_classes():
         p_loc = -np.gradient(np.log(fu / b_big), np.log(x_big))
         p_ur_pde = p_loc[np.argmin(np.abs(x_big - 250.0))]
         assert abs(p_ur_pde - p_ur_th) < 0.025
+        if sig_i >= 0.10:
+            assert dp_th < 0.0  # explicitly hardens across sigma_i = 0.10..3.00
+        else:
+            assert dp_th > 0.0
+        if sig_i >= 1.00:
+            assert p_ur_th < 2.0  # energetically inadmissible under Theorem 1
+        regime = "STEEPEN" if dp_th > 0.0 else "HARDEN"
+        status = "ADMISSIBLE" if p_ur_th > 2.0 else "INADMISSIBLE (p_UR < 2)"
         print(
-            f"    {sig_i:6.2f} {d0/a:7.4f} {1/(p_nr_th+2):10.4f} {p_nr_th:9.3f} "
-            f"{p_ur_th:9.3f} {p_ur_pde:10.3f} {p_ur_pde-p_ur_th:+8.4f}"
+            f"    {sig_i:5.2f} {d0/a:6.4f} {1/(p_nr_th+2):9.4f} {p_nr_th:6.3f} "
+            f"{p_ur_th:6.3f} {p_ur_pde:7.3f} {dp_th:+7.3f} | {regime:>7} | {status}"
         )
-    print("  [PASS] All Section 3 Fokker-Planck PDE assertions passed.\n")
+    print("  [PASS] All Section 3 Fokker-Planck PDE, hardening, and admissibility assertions passed.\n")
 
 
 def verify_section_4_synge_eos_and_boris_plasmoid():
-    print("=" * 78)
+    print("=" * 84)
     print("SECTION 4: SEMIRELATIVISTIC PLASMOID EOS & SYMPLECTIC BORIS VERIFICATION (CLASS I-c)")
-    print("=" * 78)
+    print("=" * 84)
 
-    # 4.1 Exact Synge/Maxwell-Juttner two-species plasmoid EOS
     def synge_e(theta):
         z = 1.0 / theta
         if z > 400.0:
@@ -375,6 +447,7 @@ def verify_section_4_synge_eos_and_boris_plasmoid():
         return 1.0 + th / mean_x
 
     print("4.1 Exact Synge two-species EOS gamma_hat_eff(sigma_i) & Faraday betatron slopes:")
+    print("    (All rows have p_UR > 2; at chi_eq=1.0, sig_i>=1 gives 2 < del_u < 3 so non-monotonic at x<<1)")
     print(f"  {'sig_i':>6} {'q_e':>6} {'g_hat_i':>8} {'g_eff':>8} | {'b_sh(1.0)':>9} {'pNR(1.0)':>8} {'pUR(1.0)':>8} {'dp(1.0)':>7} | {'b_sh(1.5)':>9} {'pNR(1.5)':>8} {'pUR(1.5)':>8} {'dp(1.5)':>7}")
     prev_geff = 2.0
     for sig_i in [0.01, 0.03, 0.10, 0.30, 1.00, 3.00, 10.0, 100.0]:
@@ -382,19 +455,17 @@ def verify_section_4_synge_eos_and_boris_plasmoid():
         mean_xp = 0.5 * (1.0 - qe) * sig_i
         ghi = gamma_hat_i(mean_xp)
         g_eff = 1.0 + (1.0 / 3.0) * qe + (ghi - 1.0) * (1.0 - qe)
-        assert g_eff < prev_geff  # strictly softens with sigma_i from 19/12 -> 4/3
+        assert g_eff < prev_geff
         prev_geff = g_eff
         b10, b15 = (g_eff - 1.0) * 1.0, (g_eff - 1.0) * 1.5
+        assert 1.0 + 4.0 * b10 > 2.0 and 1.0 + 4.0 * b15 > 3.0
         print(
             f"  {sig_i:6.2f} {qe:6.3f} {ghi:8.4f} {g_eff:8.4f} | "
             f"{b10:9.4f} {1+2*b10:8.3f} {1+4*b10:8.3f} {2*b10:+7.3f} | "
             f"{b15:9.4f} {1+2*b15:8.3f} {1+4*b15:8.3f} {2*b15:+7.3f}"
         )
-    # Check exact analytical limits: 19/12 = 1.583333 (sigma_i -> 0), 4/3 = 1.333333 (sigma_i -> inf)
     assert abs(1.0 + (1.0 / 3.0) * 0.25 + (2.0 / 3.0) * 0.75 - 19.0 / 12.0) < 1e-15
 
-    # 4.2 Symplectic fixed-step relativistic Boris integration straight through x = 1!
-    # Also checks kappa-independence (kappa = 1.5 and kappa = 0.75)!
     def run_boris_plasmoid(beta_sh, r_growth, kappa, u0=0.45, R_scale=120.0, n_grid=24, n_steps=75000):
         zeta = 1.0 / (1.0 + beta_sh)
         t_end_over_ts = r_growth ** (1.0 / kappa)
@@ -440,7 +511,6 @@ def verify_section_4_synge_eos_and_boris_plasmoid():
             t += dt_arr
         r_fin = np.hypot(x, y)
         r0_fin = R_scale * r_growth
-        B_fin = (r_fin / r0_fin) ** (-zeta)
         vE_fin = -(kappa / beta_sh) * (r_fin / t_end)
         gam_fin = np.sqrt(1.0 + ux * ux + uy * uy + uz * uz)
         ur = (ux * x + uy * y) / r_fin
@@ -449,7 +519,6 @@ def verify_section_4_synge_eos_and_boris_plasmoid():
         B_pred = (r0_fin / r0_injs) ** (1.0 / beta_sh)
         u_pred = u0 * np.sqrt(B_pred)
         u_rel_err = np.max(np.abs(u_perp / u_pred - 1.0))
-        # Area-weighted spectrum N ~ r0_inj^2
         u_s = u_perp[::-1]
         N_s = (r0_injs ** 2)[::-1]
         x_s = np.sqrt(1.0 + u_s ** 2) - 1.0
@@ -459,7 +528,6 @@ def verify_section_4_synge_eos_and_boris_plasmoid():
         del_u_b = -np.gradient(np.log(fu_s), np.log(u_s))
         del_th = 1.0 + 4.0 * beta_sh
         p_E_th = del_th * (x_s + 1.0) / (x_s + 2.0) + 1.0 / ((x_s + 1.0) * (x_s + 2.0))
-        # Check interior points (avoiding 2nd-order finite-diff edge effects)
         sl = slice(2, -3)
         max_p_err = np.max(np.abs(p_E_b[sl] - p_E_th[sl]))
         max_d_err = np.max(np.abs(del_u_b[sl] - del_th))
@@ -480,16 +548,16 @@ def verify_section_4_synge_eos_and_boris_plasmoid():
             f"  {label}: x=[{xs.min():.3f}, {xs.max():.3f}], del_th={1+4*bsh:.3f}, "
             f"max|u/u_pred-1|={uerr:.2e}, max|del_u err|={derr:.4f}, max|p_E err|={perr:.4f}"
         )
-        print(f"    Sample x -> p_E(Boris) vs p_E(Exact): " + ", ".join(
+        print("    Sample x -> p_E(Boris) vs p_E(Exact): " + ", ".join(
             f"x={xs[k]:.2f}:{peb[k]:.3f}/{peth[k]:.3f}" for k in [3, 8, 13, 18]
         ))
     print("  [PASS] All Section 4 Synge EOS and symplectic Boris assertions passed.\n")
 
 
 def verify_section_5_discrete_fermi_ctmc():
-    print("=" * 78)
-    print("SECTION 5: DISCRETE RELATIVISTIC 1ST-ORDER FERMI GILLESPIE CTMC (CLASS I-b)")
-    print("=" * 78)
+    print("=" * 84)
+    print("SECTION 5: DISCRETE RELATIVISTIC 1ST-ORDER FERMI CTMC & ADMISSIBILITY (CLASS I-b)")
+    print("=" * 84)
 
     def run_ctmc(beta_out, eta_esc, n_part=180000, seed=4205):
         rng = np.random.default_rng(seed)
@@ -525,6 +593,7 @@ def verify_section_5_discrete_fermi_ctmc():
 
     def exact_jump_ur(beta_out, eta_esc):
         Gamma = 1.0 / math.sqrt(1.0 - beta_out ** 2)
+
         def eig(del_u):
             val, _ = quad(
                 lambda mu: (mu + beta_out)
@@ -537,15 +606,28 @@ def verify_section_5_discrete_fermi_ctmc():
                 1.0,
             )
             return val - eta_esc * beta_out
+
         return brentq(eig, 1.0001, 50.0)
 
-    eta_esc = 2.0
-    print(f"  Isotropic relativistic head-on reflections (eta_esc={eta_esc}, N=180,000; NR-outflow limit del_UR=1+1.5*eta_esc={1+1.5*eta_esc:.3f}):")
-    print(f"  {'sig_i':>6} {'beta_A':>7} | {'MC del_UR':>10} {'ExactJump':>10} {'err':>7} {'n_UR':>7}")
-    for sig_i in [0.03, 0.10, 0.30]:
+    def eta_esc_min_admissible(beta_out):
+        Gamma = 1.0 / math.sqrt(1.0 - beta_out ** 2)
+        val, _ = quad(
+            lambda mu: (mu + beta_out)
+            * (math.sqrt((Gamma ** 2 * ((1.0 + beta_out ** 2) * mu + 2.0 * beta_out)) ** 2 + (1.0 - mu ** 2)) - 1.0),
+            0.0,
+            1.0,
+        )
+        return val / beta_out
+
+    print("  Isotropic relativistic head-on reflections (N=180,000; Thm 1 requires p_UR = del_UR > 2 => eta_esc > eta_min):")
+    print(f"  {'sig_i':>5} {'beta_A':>6} {'eta_esc':>7} {'eta_min':>7} | {'MC del_UR':>9} {'ExactJump':>9} {'err':>7} {'n_UR':>6} | {'Thm 1 Status (large-L)'}")
+    test_cases = [(0.03, 2.0), (0.10, 2.0), (0.30, 2.0), (0.30, 4.0)]
+    for sig_i, eta_esc in test_cases:
         bA = math.sqrt(sig_i / (1.0 + sig_i))
+        eta_min = eta_esc_min_admissible(bA)
         x_mc, u_mc = run_ctmc(bA, eta_esc, n_part=180000, seed=4205)
         del_th = exact_jump_ur(bA, eta_esc)
+        assert (del_th > 2.0) == (eta_esc > eta_min)
         m = (u_mc >= 6.0) & (u_mc <= 90.0)
         bins = np.geomspace(6.0, 90.0, 14)
         hist, edges = np.histogram(u_mc[m], bins=bins)
@@ -554,14 +636,23 @@ def verify_section_5_discrete_fermi_ctmc():
         ok = hist >= 20
         del_mc = -np.polyfit(np.log(uc[ok]), np.log(hist[ok] / du[ok]), 1)[0]
         assert abs(del_mc - del_th) < 0.08
-        print(f"  {sig_i:6.2f} {bA:7.4f} | {del_mc:10.3f} {del_th:10.3f} {del_mc-del_th:+7.3f} {int(m.sum()):7d}")
-    print("  [PASS] All Section 5 relativistic Gillespie CTMC assertions passed.\n")
+        if sig_i == 0.30 and eta_esc == 2.0:
+            assert del_th < 2.0  # explicitly inadmissible under Theorem 1
+            status = "INADMISSIBLE (p_UR < 2)"
+        else:
+            assert del_th > 2.0
+            status = "ADMISSIBLE"
+        print(
+            f"  {sig_i:5.2f} {bA:6.4f} {eta_esc:7.2f} {eta_min:7.3f} | "
+            f"{del_mc:9.3f} {del_th:9.3f} {del_mc-del_th:+7.3f} {int(m.sum()):6d} | {status}"
+        )
+    print("  [PASS] All Section 5 relativistic Gillespie CTMC and admissibility assertions passed.\n")
 
 
 def verify_section_6_sheet_length_convergence():
-    print("=" * 78)
+    print("=" * 84)
     print("SECTION 6: SHEET-LENGTH (L/d_i -> inf) CONVERGENCE AT sigma_i = 0.1 (THM 4)")
-    print("=" * 78)
+    print("=" * 84)
 
     u = np.geomspace(1e-2, 5e3, 2500)
     x = np.sqrt(1.0 + u ** 2) - 1.0
@@ -575,8 +666,8 @@ def verify_section_6_sheet_length_convergence():
     probes = [0.15, 0.3, 1.0, 3.0, 10.0, 30.0]
 
     for label, del0, lbal in [
-        ("Case A: Class I pure advective (del_0=4.5, p_NR=2.75, p_UR=4.50)", 4.5, 0.0),
-        ("Case B: Master advective+ballistic (del_0=2.0, lam_bal=2.11, p_UR=4.11)", 2.0, 0.7 / math.sqrt(sig_i * (1.0 + sig_i))),
+        ("Case A: Class I pure advective (del_0=4.5, p_NR=2.75, p_UR=4.50 > 2)", 4.5, 0.0),
+        ("Case B: Master advective+ballistic (del_0=2.0, lam_bal=2.11, p_UR=4.11 > 2; finite x_inj=0.05)", 2.0, 0.7 / math.sqrt(sig_i * (1.0 + sig_i))),
     ]:
         print(f"  {label}")
         print(f"    {'L/d_i':>7} {'u_c(L)':>7} {'x_c(L)':>7} | " + " ".join(f"p({xp:>4.2f})" for xp in probes))
@@ -598,11 +689,9 @@ def verify_section_6_sheet_length_convergence():
                 p_10k = vals
             if Ldi > 1e8:
                 p_prev_inf = vals
-                # Check analytical convergence at L -> inf
                 for xp, v in zip(probes, vals):
                     p_an = del0 * (xp + 1.0) / (xp + 2.0) + 1.0 / ((xp + 1.0) * (xp + 2.0)) + lbal * math.sqrt(xp / (xp + 2.0))
                     assert abs(v - p_an) < 0.02, f"xp={xp}: {v} vs {p_an}"
-                # Check L=10000 converged within 0.10 of L=inf even at x=30
                 assert abs(p_10k[-1] - p_prev_inf[-1]) < 0.12
             Lstr = "inf" if Ldi > 1e8 else f"{Ldi:.0f}"
             ucstr = "inf" if Ldi > 1e8 else f"{uc:.2f}"
@@ -612,12 +701,11 @@ def verify_section_6_sheet_length_convergence():
 
 
 def verify_section_7_published_pic_benchmarks():
-    print("=" * 78)
+    print("=" * 84)
     print("SECTION 7: QUANTITATIVE BENCHMARK AGAINST 9 PUBLISHED 2D mu=1836 PIC SPECTRA")
-    print("=" * 78)
+    print("=" * 84)
 
     data = json.loads(PUBLISHED_PIC_JSON)
-    # 7.1 Verify Werner+2018 reference electron slope calibration (exact to 0.000)
     expected_refs = {
         "W18_s0.03": 5.2, "W18_s0.1": 4.0, "W18_s0.3": 3.3,
         "W18_s1.0": 2.8, "W18_s3.0": 2.4, "W18_s10": 2.0, "W18_s30": 2.0,
@@ -625,15 +713,21 @@ def verify_section_7_published_pic_benchmarks():
     for k, v_exp in expected_refs.items():
         assert abs(data[k][2] - v_exp) < 0.005, f"Calibration mismatch on {k}: {data[k][2]} vs {v_exp}"
 
-    # 7.2 3-parameter model fits with super-exponential confinement cutoff exp(-(u/u_c)^2)
-    #     plus 2-parameter relativistic Maxwell-Juttner thermal baseline (MJ).
     print("  Models (3p with exp(-(u/u_c)^2) confinement cutoff + 2p thermal MJ; plus nu=1 f_c1 check):")
-    print("    M0=Unbroken PL in E | M1=Class I (PL in u) | M2=Class II-a (Direct eta) | M3=Class II-b (F2 eta)")
-    print(f"  {'Run':10s} {'sig':>5} {'L/di':>5} {'u_rng':>12} {'n':>3} | {'RMSE_M0':>7} {'RMSE_M1':>7} {'RMSE_M2':>7} {'RMSE_M3':>7} {'RMSE_MJ':>7} | {'del1':>5} {'pNR1':>5} {'uc1':>6} {'fc(nu=2)':>8} {'fc1(nu=1)':>9}")
+    print("    M0=Unbroken PL in E | M1=Class I (PL in u) | M2=Class II-a (Direct eta) | M3=Class II-b (F2 eta, NO NR PL)")
+    print(
+        f"  {'Run':10s} {'sig':>5} {'L/di':>4} {'u_rng':>12} {'n':>2} | "
+        f"{'M0':>6} {'M1':>6} {'M2':>6} {'M3':>6} {'MJ':>6} {'Best':>4} {'MJ/B':>5} | "
+        f"{'del1':>4} {'uc1':>6} {'fc(n2)':>7} {'fc1(n1)':>7} {'nu3':>5}"
+    )
 
     fc_list = []
     fc1_list = []
+    mj_ratios = []
     m1_beats_m0_transrel = 0
+    m3_wins = 0
+    m1_wins = 0
+    m3_win_runs = []
     for name in ["W18_s0.03", "W18_s0.1", "W18_s0.3", "W18_s1.0", "W18_s3.0", "W18_s10", "W18_s30", "B18_s0.3", "P19_s1.0"]:
         sig, Ldi, pref, x_pk, y_pk_raw, x_lst, y_norm_lst = data[name]
         x = np.array(x_lst)
@@ -658,33 +752,48 @@ def verify_section_7_published_pic_benchmarks():
         r3, p3 = fit_mod(lambda p: p[0] + np.log(xt + 1.0) - p[1] * etat - (ut / p[2]) ** 2, [logf[0], 5.0, ut.max()], ([-1e3, 0.5, 0.05], [1e3, 40.0, 1e4]))
         rmj, _ = fit_mod(lambda p: p[0] + np.log((xt + 1.0) * ut) - xt / p[1], [logf[0], 0.3 * sig], ([-1e3, 1e-4], [1e3, 1e3]))
 
+        rmses = {"M0": r0, "M1": r1, "M2": r2, "M3": r3}
+        best_name = min(rmses, key=rmses.get)
+        best_rmse = rmses[best_name]
+        mj_ratio = rmj / best_rmse
+        mj_ratios.append(mj_ratio)
+
+        if best_name == "M3":
+            m3_wins += 1
+            m3_win_runs.append(name)
+        elif best_name == "M1":
+            m1_wins += 1
+
         fc = p1[2] / (Ldi * math.sqrt(sig))
         fc1 = p1_exp[2] / (Ldi * math.sqrt(sig))
         fc_list.append(fc)
         fc1_list.append(fc1)
-        # Every published t > t_A run is decisively nonthermal (beats MJ by >= 3x in log-RMSE)
-        assert rmj / min(r0, r1, r2, r3) > 3.0, f"{name}: rmj={rmj}, best={min(r0,r1,r2,r3)}"
-        # Universal confinement scaling f_c in [0.025, 0.080] (nu=2)
+        assert mj_ratio > 3.0, f"{name}: rmj={rmj}, best={best_rmse}"
         assert 0.025 <= fc <= 0.080, f"{name}: fc={fc}"
         if sig >= 0.3:
             assert r1 < r0, f"{name}: expected Class I M1 < M0, got {r1} vs {r0}"
             m1_beats_m0_transrel += 1
         if name == "B18_s0.3":
-            # Largest sigma_i=0.3 box: Class I M1 beats M0, M2, M3!
-            assert r1 < r0 and r1 < r2 and r1 < r3
+            assert best_name == "M1"
             assert abs(p1[1] - 4.88) < 0.05
+        else:
+            assert best_name == "M3", f"Expected M3 lowest on {name}, got {best_name}"
+
         print(
-            f"  {name:10s} {sig:5.2f} {Ldi:5.0f} [{ut.min():4.2f},{ut.max():5.2f}] {n:3d} | "
-            f"{r0:7.4f} {r1:7.4f} {r2:7.4f} {r3:7.4f} {rmj:7.4f} | "
-            f"{p1[1]:5.2f} {0.5*(p1[1]+1):5.2f} {p1[2]:6.2f} {fc:8.4f} {fc1:9.4f}"
+            f"  {name:10s} {sig:5.2f} {Ldi:4.0f} [{ut.min():4.2f},{ut.max():5.2f}] {n:2d} | "
+            f"{r0:6.4f} {r1:6.4f} {r2:6.4f} {r3:6.4f} {rmj:6.4f} {best_name:>4} {mj_ratio:4.1f}x | "
+            f"{p1[1]:4.2f} {p1[2]:6.2f} {fc:7.4f} {fc1:7.4f} {p3[1]:5.2f}"
         )
 
+    assert m3_wins == 8 and m1_wins == 1
     assert m1_beats_m0_transrel == 7
     print(
-        f"  Summary: 9/9 published runs decisively nonthermal (>3x better than MJ); "
-        f"7/7 runs with sig_i>=0.3 have Class I M1 < unbroken M0;\n"
-        f"           universal confinement scaling: f_c(nu=2) in [{min(fc_list):.4f}, {max(fc_list):.4f}] (median {np.median(fc_list):.4f}), "
-        f"f_c1(nu=1) in [{min(fc1_list):.4f}, {max(fc1_list):.4f}] (median {np.median(fc1_list):.4f})."
+        f"  Summary: Class II-b (M3, NO power law below m_p c^2) achieves lowest RMSE in {m3_wins}/9 runs "
+        f"(all except B18_s0.3, where M1 wins);\n"
+        f"           9/9 runs beat thermal MJ by {min(mj_ratios):.1f}x-{max(mj_ratios):.1f}x; "
+        f"7/7 runs with sig_i>=0.3 have M1 < M0;\n"
+        f"           universal confinement scaling (M1): f_c(nu=2) in [{min(fc_list):.4f}, {max(fc_list):.4f}] "
+        f"(median {np.median(fc_list):.4f}), f_c1(nu=1) in [{min(fc1_list):.4f}, {max(fc1_list):.4f}] (median {np.median(fc1_list):.4f})."
     )
     print("  [PASS] All Section 7 published PIC benchmark assertions passed.\n")
 
@@ -698,9 +807,9 @@ def main():
     verify_section_5_discrete_fermi_ctmc()
     verify_section_6_sheet_length_convergence()
     verify_section_7_published_pic_benchmarks()
-    print("=" * 78)
+    print("=" * 84)
     print(f"ALL VERIFICATION CHECKS PASSED (exit 0) in {time.time() - t0:.2f} s.")
-    print("=" * 78)
+    print("=" * 84)
 
 
 if __name__ == "__main__":

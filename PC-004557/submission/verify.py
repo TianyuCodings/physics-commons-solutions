@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-004557:
+Self-contained verification script for Physics Commons PC-004557 (Revision 1):
 "Residual high-pressure compression discrepancy on the principal deuterium Hugoniot"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no external data files).
-Reproduces every quantitative result, statistical test, adversarial covariance bound,
-cross-facility check, and numerical convergence check in SOLUTION.md.
+Reproduces every quantitative result, statistical test, model-discrimination power audit,
+adversarial covariance bound, cross-facility check, and numerical convergence check in
+SOLUTION.md and CHANGES.md.
 Exits with code 0 iff all assertions pass.
 """
 
@@ -303,6 +304,16 @@ pbe64_fn = interp1d(K19_PBE64_P, K19_PBE64_E, fill_value="extrapolate")
 kdt64_fn = interp1d(K19_KDT64_P, K19_KDT64_E, fill_value="extrapolate")
 kdt128_fn = interp1d(K19_KDT128_P, K19_KDT128_E, fill_value="extrapolate")
 
+
+def rho0_shift(P_val, r0_from, r0_to):
+    if abs(r0_to - r0_from) < 1e-9:
+        return 0.0
+    if P_val < 150.0:
+        # Below 150 GPa use physical T=31.25 kK FPEOS slope (-1.6 cm^3/g), avoiding T=15.6 kK FP-node artifact
+        return -1.6 * (r0_to - r0_from)
+    return solve_fpeos_at_P(P_val, rho0=r0_to)[2] - solve_fpeos_at_P(P_val, rho0=r0_from)[2]
+
+
 # ==============================================================================
 # TEST 2: EXACT RANKINE-HUGONIOT SENSITIVITY, MAXWELL CHECK, & INITIAL-STATE BUDGET
 # ==============================================================================
@@ -426,7 +437,6 @@ print("  Exact along-Hugoniot Fig. 4 vs Fig. 3 consistency at T=120, 140 kK (<0.
 
 # Exact 2025-2026 thermal-XC benchmark audits against FP-PIMC:
 # 1) Hilleke et al., PRM 9, L050801 (2025), Table I at Hugoniot-adjacent high density rs=1.6:
-#    (T_K, P_PIMC, P_PBE, P_KDT16, P_fTSCAN) [Mbar]
 HILLEKE25_RS16 = [
     (125000, 10.85, 11.385, 11.063, 11.057),
     (181825, 16.59, 17.069, 16.709, 16.729),
@@ -487,10 +497,10 @@ print("  Ramakrishna et al. (arXiv:2605.25270, 2026) Table I MARD vs PIMC (11 pt
       + ", ".join(f"{k}={v:.2f}%" for k, v in ram_mards.items()) + " [PASS]")
 
 # ==============================================================================
-# TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT & MANY-BODY FINITE-SIZE BUDGET
+# TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT (P >= 594 GPa) & FINITE-SIZE BUDGET
 # ==============================================================================
 print("\n" + "=" * 84)
-print("TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT (Filinov & Bonitz 2023) & FS BUDGET")
+print("TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT (P >= 594 GPa) & FINITE-SIZE BUDGET")
 print("=" * 84)
 # Filinov & Bonitz, PRE 108, 055212 (2023), Table I & II: (rs, P_Mbar, sP_Mbar, E_eV, sE_eV)
 FP_PIMC_DATA = {
@@ -538,9 +548,32 @@ for T, rows in FP_PIMC_DATA.items():
         print(f"  FP-PIMC T={T:6d} K, rho0={rho0:.3f}: P={np.mean(Ps_mc):7.2f}+/-{np.std(Ps_mc):4.2f} GPa, "
               f"eta={np.mean(etas_mc):.4f}+/-{np.std(etas_mc):.4f} (CS-PCHIP={abs(r_cs-r_pc)/rho0:.4f})")
 
-fppimc_ifpeos_diff = fp_pimc_results[(125000, 0.173)][2] - float(ifpeos_fn_0173(fp_pimc_results[(125000, 0.173)][0]))
-print(f"  FP-PIMC minus iFPEOS at P=594.4 GPa (rho0=0.173): {fppimc_ifpeos_diff:+.4f} ({100*fppimc_ifpeos_diff/4.244:+.2f}%)")
-assert abs(fppimc_ifpeos_diff) < 0.01
+# Direct 4-independent-benchmark comparison STRICTLY at P = 594.38 GPa (lowest FP-PIMC isotherm, > max shot 551.5 GPa):
+P594, sP594, eta_fppimc_594, s_fppimc_594 = fp_pimc_results[(125000, 0.173)]
+assert P594 > 551.50, "Lowest FP-PIMC Hugoniot point starts above highest FP2019 shot (551.5 GPa)"
+eta_kdt128_594 = float(kdt128_fn(P594)) + rho0_shift(P594, 0.172, 0.173)
+eta_ifp_594 = float(ifpeos_fn_0173(P594))
+eta_fpeos_594 = solve_fpeos_at_P(P594, rho0=0.173)[2]
+v594 = [eta_kdt128_594, eta_ifp_594, eta_fppimc_594, eta_fpeos_594]
+mid594 = 0.5 * (max(v594) + min(v594))
+half594 = 0.5 * (max(v594) - min(v594))
+assert half594 / mid594 < 0.0045
+print(f"\n  Direct 4-benchmark comparison at P = {P594:.2f} GPa (T=125 kK, rho0=0.173; above max shot 551.5 GPa):")
+print(f"    KDT16(128) = {eta_kdt128_594:.4f} | iFPEOS = {eta_ifp_594:.4f} | "
+      f"FP-PIMC = {eta_fppimc_594:.4f}+/-{s_fppimc_594:.4f} | FPEOS RPIMC = {eta_fpeos_594:.4f}")
+print(f"    4-benchmark half-spread = +/-{half594:.4f} (+/-{100*half594/mid594:.2f}%) | "
+      f"FP-PIMC - iFPEOS = {eta_fppimc_594-eta_ifp_594:+.4f} ({100*(eta_fppimc_594-eta_ifp_594)/eta_ifp_594:+.2f}%), "
+      f"FP-PIMC - KDT16(128) = {eta_fppimc_594-eta_kdt128_594:+.4f} ({100*(eta_fppimc_594-eta_kdt128_594)/eta_kdt128_594:+.2f}%), "
+      f"FP-PIMC - FPEOS = {eta_fppimc_594-eta_fpeos_594:+.4f} ({100*(eta_fppimc_594-eta_fpeos_594)/eta_fpeos_594:+.2f}%) [PASS]")
+
+# Direct comparison at P = 926.68 GPa (T=181.823 kK):
+P927, _, eta_fppimc_927, s_fppimc_927 = fp_pimc_results[(181823, 0.173)]
+eta_fpeos_927 = solve_fpeos_at_P(P927, rho0=0.173)[2]
+eta_ifp_927 = float(ifpeos_fn_0173(P927))
+print(f"  Direct comparison at P = {P927:.2f} GPa (T=181.8 kK, rho0=0.173):")
+print(f"    FP-PIMC = {eta_fppimc_927:.4f}+/-{s_fppimc_927:.4f} | FPEOS RPIMC = {eta_fpeos_927:.4f} "
+      f"(diff {eta_fppimc_927-eta_fpeos_927:+.4f}, {100*(eta_fppimc_927-eta_fpeos_927)/eta_fpeos_927:+.2f}%) | "
+      f"iFPEOS(920.1 node={IFPEOS_ETA[-1]:.4f}, spline={eta_ifp_927:.4f})")
 
 # Finite-size checks: FP-PIMC N=20->34->64 (direct at 250 kK & RH sensitivity at 125, 181.8 kK)
 rhos_250 = np.array([rho_from_rs(2.0), rho_from_rs(1.8), rho_from_rs(1.6)])
@@ -550,11 +583,8 @@ r34 = brentq(CubicSpline(rhos_250, E34 - E0_EXACT - 0.5 * P34 * (1 / 0.173 - 1 /
 r64 = brentq(CubicSpline(rhos_250, E64 - E0_EXACT - 0.5 * P64 * (1 / 0.173 - 1 / rhos_250) * GPA_CM3G_TO_EV), rhos_250[0], rhos_250[-1])
 deta_fp_250_fs = (r64 - r34) / 0.173
 assert abs(deta_fp_250_fs) < 0.003
-print(f"  FP-PIMC T=250 kK direct N=34->64 shift (rs=1.8): {deta_fp_250_fs:+.4f}")
+print(f"\n  FP-PIMC T=250 kK direct N=34->64 shift (rs=1.8): {deta_fp_250_fs:+.4f}")
 
-# Fractional-shift RH sensitivity for Filinov & Bonitz (2023) rs=2.2 finite-size pairs:
-# T=125 kK N=20->34: P=4.0810->4.0941 Mbar, E=12.823->12.937 eV/atom
-# T=181.823 kK N=34->64: P=6.4233->6.447 Mbar, E=28.556->28.747 eV/atom
 for label, P_ref, dP_rel, dE_eV in [
     ("FP-PIMC T=125 kK N=20->34 (rs=2.2 frac-scaled)", 594.5, (4.0941 - 4.0810) / 4.0810, 12.937 - 12.823),
     ("FP-PIMC T=181.8 kK N=34->64 (rs=2.2 frac-scaled)", 926.9, (6.447 - 6.4233) / 6.4233, 28.747 - 28.556),
@@ -593,7 +623,7 @@ assert abs(chiesa_shift) < 0.003
 print(f"  Deep VFE Chiesa Coulomb FSC Hugoniot shift: {chiesa_shift:+.4f} (virial cancellation >95%) [PASS]")
 
 # ==============================================================================
-# TEST 5: MGLR IMPEDANCE MATCHING, FULL 10-SHOT COVARIANCE & CONSISTENCY AUDIT
+# TEST 5: MGLR IMPEDANCE MATCHING, FULL 10-SHOT COVARIANCE & 3-REGIME AUDIT
 # ==============================================================================
 print("\n" + "=" * 84)
 print("TEST 5: MGLR SOLVER, FULL 10x10 COVARIANCE & 3-REGIME CONSISTENCY AUDIT")
@@ -648,7 +678,6 @@ def mglr_release_match(rho0Q, UsQ, rho0D, UsD, a, b, c, d, gam_eff, S=1.197, rto
 
 
 # All 10 Fernandez-Panella et al. (PRL 122, 255702, 2019) principal-Hugoniot shots
-# Raw observables & Gorman 2026 Table S3 (arXiv:2612.27431) + FP2019 published outputs (D'Souza 2025 Zenodo 14176730)
 SHOTS = [
     # shot, rQ, rD, UsQ, sUsQ, UsD, sUsD, FP_up, FP_P, FP_eta, FP_seta, G_up, G_P, G_eta, G_seta, G_gam
     ("80944",  2.65, 0.174, 40.50, 0.13, 60.80, 0.17, 46.82, 495.22, 4.350, 0.111, 46.60, 493.00, 4.282, 0.143, 0.470),
@@ -820,25 +849,19 @@ off_G26 = C4_G26[np.triu_indices(4, 1)]
 print(f"  High-P pairwise correlations: D17 r_ij in [{off_D17.min():.3f}, {off_D17.max():.3f}] | "
       f"G26 r_ij in [{off_G26.min():.3f}, {off_G26.max():.3f}]")
 
-# Build harmonized benchmark evaluations at shot pressures & exact shot rho0D:
+# Document raw free-particle RPIMC Table I breakdown at T=15.625 kK (P=95.45 GPa -> eta=4.804):
 fpeos_Ps = [solve_fpeos_hugoniot(T, rho0=0.173)[2] for T in TS_FP]
 fpeos_etas = [solve_fpeos_hugoniot(T, rho0=0.173)[1] for T in TS_FP]
-# Document raw free-particle RPIMC Table I breakdown at T=15.625 kK (P=95.45 GPa -> eta=4.804):
 assert 94.0 < fpeos_Ps[0] < 97.0 and fpeos_etas[0] > 4.75
 print(f"  FPEOS raw Table I low-T check: T=15.625 kK -> P={fpeos_Ps[0]:.2f} GPa, eta={fpeos_etas[0]:.4f} "
       f"(FP-node molecular bias; valid RPIMC domain T>=31.25 kK, P>={fpeos_Ps[1]:.1f} GPa)")
 
 
-def rho0_shift(P_val, r0_from, r0_to):
-    if abs(r0_to - r0_from) < 1e-9:
-        return 0.0
-    if P_val < 150.0:
-        # Below 150 GPa use physical T=31.25 kK FPEOS slope (-1.6 cm^3/g), avoiding T=15.6 kK FP-node artifact
-        return -1.6 * (r0_to - r0_from)
-    return solve_fpeos_at_P(P_val, rho0=r0_to)[2] - solve_fpeos_at_P(P_val, rho0=r0_from)[2]
-
-
 def eval_models(P_arr):
+    """Evaluate ONLY models that directly cover shot pressures (<= 551.5 GPa).
+    NOTE: Unrestricted FP-PIMC (Filinov & Bonitz 2023) starts at P = 594.38 GPa (> 551.5 GPa)
+    and is therefore NOT included at shot pressures (evaluated directly at P >= 594 GPa in Test 4).
+    """
     r0 = np.array([s[2] for s in SHOTS])
     m = {}
     m["PBE (64-atom, K19)"] = np.array([float(pbe64_fn(P_arr[i])) + rho0_shift(P_arr[i], 0.172, r0[i]) for i in range(N_S)])
@@ -858,7 +881,6 @@ def eval_models(P_arr):
         solve_fpeos_at_P(P_arr[i], rho0=r0[i])[2] if P_arr[i] >= 150.0 else m["PBE (64-atom, K19)"][i]
         for i in range(N_S)
     ])
-    m["FP-PIMC (FB23-anch)"] = m["iFPEOS (T-SCAN-L)"] + fppimc_ifpeos_diff
     return m
 
 
@@ -891,6 +913,20 @@ ETA_G = np.array([s[13] for s in SHOTS])
 models_D17 = eval_models(P_FP)
 models_G26 = eval_models(P_G)
 
+# Verify exact 3-independent-benchmark agreement spread at shot pressures (KDT16(128), iFPEOS, FPEOS RPIMC):
+INDEP3 = ["KDT16 (128-atom, K19)", "iFPEOS (T-SCAN-L)", "FPEOS (Hu11 hybrid)"]
+half_4 = max(0.5 * (max(models_D17[m][i] for m in INDEP3) - min(models_D17[m][i] for m in INDEP3)) for i in IDX_HI)
+rel_4 = max(100.0 * (max(models_D17[m][i] for m in INDEP3) - min(models_D17[m][i] for m in INDEP3)) /
+            (max(models_D17[m][i] for m in INDEP3) + min(models_D17[m][i] for m in INDEP3)) for i in IDX_HI)
+idx_top2 = [i for i in IDX_HI if P_FP[i] > 450.0]
+half_2 = max(0.5 * (max(models_D17[m][i] for m in INDEP3) - min(models_D17[m][i] for m in INDEP3)) for i in idx_top2)
+rel_2 = max(100.0 * (max(models_D17[m][i] for m in INDEP3) - min(models_D17[m][i] for m in INDEP3)) /
+            (max(models_D17[m][i] for m in INDEP3) + min(models_D17[m][i] for m in INDEP3)) for i in idx_top2)
+assert rel_4 < 0.60 and rel_2 < 0.40
+print(f"  3 independent converged benchmarks at shot pressures (KDT16(128), iFPEOS, FPEOS RPIMC):")
+print(f"    4-shot (341.5-551.5 GPa) max half-spread = +/-{half_4:.4f} (+/-{rel_4:.2f}%) | "
+      f"495-552 GPa max half-spread = +/-{half_2:.4f} (+/-{rel_2:.2f}%) [PASS]")
+
 print("\n  --- HIGH-P (>250 GPa, 4 shots) GLS TESTS: DESJARLAIS 2017 vs GORMAN 2026 ---")
 print(f"  {'Model':<22} | {'D17 r_GLS +/- s':>17} {'z_D17':>6} {'p_D17':>6} {'c2/4':>5} {'p_c2':>5} {'z_na':>6} | "
       f"{'G26 r_GLS +/- s':>17} {'z_G26':>6} {'p_G26':>6} {'c2/4':>5} {'p_c2':>5}")
@@ -899,9 +935,15 @@ for mname in models_D17:
     gG = gls_test(ETA_G, models_G26[mname], res_G26["S_tot"], IDX_HI)
     print(f"  {mname:<22} | {gD['r_g']:+8.4f}+/-{gD['s_g']:.4f} {gD['z_g']:+6.2f} {gD['p_g']:6.3f} {gD['chi2']/4:5.2f} {gD['p_chi2']:5.3f} {gD['z_n']:+6.2f} | "
           f"{gG['r_g']:+8.4f}+/-{gG['s_g']:.4f} {gG['z_g']:+6.2f} {gG['p_g']:6.3f} {gG['chi2']/4:5.2f} {gG['p_chi2']:5.3f}")
-    if mname in ("KDT16 (128-atom, K19)", "iFPEOS (T-SCAN-L)", "FPEOS (Hu11 hybrid)", "FP-PIMC (FB23-anch)"):
+    if mname in INDEP3:
         assert abs(gD["z_g"]) < 1.25 and gD["p_g"] > 0.20
         assert abs(gG["z_g"]) < 0.35 and gG["p_g"] > 0.70
+
+# Verify explicitly that even 64-atom ground-state PBE is NOT rejected at p < 0.05 under correlated D17 or G26:
+gD_pbe64_hi = gls_test(ETA_FP, models_D17["PBE (64-atom, K19)"], res_D17["S_tot"], IDX_HI)
+gG_pbe64_hi = gls_test(ETA_G, models_G26["PBE (64-atom, K19)"], res_G26["S_tot"], IDX_HI)
+assert gD_pbe64_hi["p_g"] > 0.05 and gD_pbe64_hi["p_chi2"] > 0.45
+assert gG_pbe64_hi["p_g"] > 0.50 and gG_pbe64_hi["p_chi2"] > 0.85
 
 g_ifp = gls_test(ETA_FP, models_D17["iFPEOS (T-SCAN-L)"], res_D17["S_tot"], IDX_HI)
 g_ifp_th = gls_test(ETA_FP, models_D17["iFPEOS (T-SCAN-L)"], res_D17["S_tot"], IDX_HI, sigma_th=0.015)
@@ -913,8 +955,7 @@ print(f"  With theory/init/FS uncertainty (sigma_th=0.015): D17 iFPEOS r_GLS={g_
 print(f"  Gorman COV_qz sensitivity (diag vs corr): iFPEOS r_GLS={g_ifp_G26_diag['r_g']:+.4f}+/-{g_ifp_G26_diag['s_g']:.4f} (z={g_ifp_G26_diag['z_g']:+.2f}, implied s_Gam={np.mean(implied_sg_diag):.4f})")
 
 # FULL 3-REGIME AUDIT: (a) LOW-P 6 shots, (b) ALL 10 shots, plus (c) FPEOS RPIMC >=150 GPa (7 shots) & G26 2-regime release
-FULL_MODELS = ["PBE (64-atom, K19)", "PBE (FS-corr est.)", "KDT16 (64-atom, K19)",
-               "KDT16 (128-atom, K19)", "iFPEOS (T-SCAN-L)", "FPEOS (Hu11 hybrid)"]
+FULL_MODELS = list(models_D17.keys())
 for reg_label, idx in [("LOW-P (6 shots, 87-241 GPa)", IDX_LO), ("ALL 10 SHOTS (87-552 GPa)", IDX_ALL)]:
     dof = len(idx)
     print(f"\n  --- {reg_label} CORRELATED GLS & CHI2/DOF TESTS ---")
@@ -975,7 +1016,6 @@ def _corr_from_angles(params):
     return L @ L.T
 
 
-# Pre-generate candidate PSD correlation matrices: D17, identity, all 8 rank-1 corners, + 4000 random ranks 1-4:
 rng_r = np.random.default_rng(202612)
 cand_Rs = [CORR_D17, np.eye(4)]
 for bits in range(8):
@@ -1000,11 +1040,8 @@ for label, idx in [("HIGH-P 4 SHOTS (339-549 GPa)", IDX_HI), ("ALL 10 SHOTS (87-
     r_kdt = (ETA_G - models_G26["KDT16 (128-atom, K19)"])[idx]
     r_pbe = (ETA_G - models_G26["PBE (64-atom, K19)"])[idx]
 
-    # Exact Loewner lower bound on s_GLS & upper bound on chi2 (Sigma(R_Q) >= S_base):
     r0_loew, s_lo_loew, z0_loew, c2_hi_loew = _gls_fast(r_ifp, S_base)
 
-    # Exact Sion minimax / Cauchy-Schwarz upper bound on s_GLS:
-    # max_{R in E_4} min_{1^T w=1} w^T (S_base + A R A^T) w = min_{1^T w=1} [w^T S_base w + ||A^T w||_1^2]
     def _sion_obj(w_free):
         w = np.append(w_free, 1.0 - np.sum(w_free))
         return float(w @ S_base @ w + np.sum(np.abs(A.T @ w)) ** 2)
@@ -1018,16 +1055,12 @@ for label, idx in [("HIGH-P 4 SHOTS (339-549 GPa)", IDX_HI), ("ALL 10 SHOTS (87-
     _, s_r1_check, z_r1_check, _ = _gls_fast(r_ifp, S_base + A @ R_r1_max @ A.T)
     assert abs(s_hi_sion - s_r1_check) < 1e-5
 
-    # Exact deterministic Cauchy-Schwarz certificate on |z_GLS(R_Q)| over all R_Q in E_4:
-    # dw = w(R_Q) - w_0 is S_base-orthogonal to w_0 => t = ||dw||_{S_base} <= sqrt(s_hi^2 - s_lo^2),
-    # |z(R_Q)| <= max_{0<=t<=t_max} (|r0| + sqrt(chi2_0 - z0^2) * t) / sqrt(s_lo^2 + t^2).
     nu0_ifp = float(np.sqrt(max(c2_hi_loew - z0_loew ** 2, 0.0)))
     t_max = float(np.sqrt(max(s_hi_sion ** 2 - s_lo_loew ** 2, 0.0)))
     t_star = min(t_max, nu0_ifp * s_lo_loew ** 2 / abs(r0_loew)) if abs(r0_loew) > 1e-12 else t_max
     z_cs_cert = float((abs(r0_loew) + nu0_ifp * t_star) / np.sqrt(s_lo_loew ** 2 + t_star ** 2))
     assert z_cs_cert < 0.85
 
-    # Sweep all 4010 PSD R_Q under (A) fixed sigma_Gamma and (B) Table-S3 variance-calibrated sigma_Gamma(R_Q):
     s_fix = []; z_fix_ifp = []; z_fix_kdt = []; z_fix_pbe = []; c2_fix = []
     s_cal = []; z_cal_ifp = []; z_cal_kdt = []; z_cal_pbe = []; sg_cal_list = []; c2_cal = []
     for R in cand_Rs:
@@ -1048,7 +1081,6 @@ for label, idx in [("HIGH-P 4 SHOTS (339-549 GPa)", IDX_HI), ("ALL 10 SHOTS (87-
         z_cal_kdt.append(_gls_fast(r_kdt, S_c)[2])
         z_cal_pbe.append(_gls_fast(r_pbe, S_c)[2])
 
-    # 6D Cholesky-angle Powell global check for min/max z_ifp under fixed s_Gam:
     z_opt_min, z_opt_max = min(z_fix_ifp), max(z_fix_ifp)
     for trial in range(8):
         x0 = rng_r.uniform(0.0, 2.0 * np.pi, size=6)
@@ -1120,13 +1152,11 @@ gam_ifp_307 = brentq(lambda g: mglr_release_match(2.65, 40.50, 0.174, 60.80, *P_
 assert 0.365 < gam_ideal_342 < 0.376
 assert 0.448 < gam_ifp_342 < 0.458
 print(f"  >2 TPa quartz release constraints (Gorman Hugoniot):")
-print(f"    Match iFPEOS/FP-PIMC (eta=4.247): Gamma_eff(3.07 TPa)={gam_ifp_307:.4f}, Gamma_eff(3.42 TPa)={gam_ifp_342:.4f}")
+print(f"    Match iFPEOS (eta=4.247): Gamma_eff(3.07 TPa)={gam_ifp_307:.4f}, Gamma_eff(3.42 TPa)={gam_ifp_342:.4f}")
 print(f"    Non-relativistic ideal-gas lower bound (eta>4.0): Gamma_eff(3.42 TPa) > {gam_ideal_342:.4f} [PASS]")
 
 # Cross-facility consistency check: Z-machine Knudson et al. (2004, Al standard) & Knudson & Desjarlais (2017, Qz standard)
-# Exact data from D'Souza et al. (2025) Zenodo 14176730 (Hugoniot.nb: ExperimentK2004, ExperimentK2017):
 K2004_HI = [
-    # eta, seta, P_GPa, up, Us (6 shots >= 80 GPa overlapping FP2019 low-P regime; Al standard, no quartz)
     (4.31, 0.22,  80.6, 19.30, 25.11),
     (4.37, 0.24,  88.3, 20.26, 26.27),
     (4.37, 0.19, 119.7, 23.51, 30.48),
@@ -1142,7 +1172,6 @@ c2_k04 = float(sum(r ** 2 * w for r, w in zip(res_k04, w_k04)))
 p_k04 = float(chi2.sf(c2_k04, len(K2004_HI)))
 assert abs(mean_k04 / se_k04) < 1.2 and p_k04 > 0.80
 
-# Knudson & Desjarlais (2017) highest-P Z-machine datum (142.2 GPa, eta=4.274+/-0.081, UsD=33.34, up=25.54, rho0=0.167):
 r0_k17 = 142.2 / (33.34 * 25.54)
 UsQ_k17 = brentq(lambda u: mglr_release_match(2.65, u, r0_k17, 33.34, *P_D17, gamma_eff_D17(u))[1] - 142.2, 20.0, 28.0)
 _, _, _, eta_k17_d17, P1Q_k17 = mglr_release_match(2.65, UsQ_k17, r0_k17, 33.34, *P_D17, gamma_eff_D17(UsQ_k17))
@@ -1154,6 +1183,55 @@ print(f"    Knudson 2004 (Al-std, 81-176 GPa, 6 pts vs iFPEOS): {mean_k04:+.4f}+
       f"(z={mean_k04/se_k04:+.2f}, chi2={c2_k04:.2f}/6, p={p_k04:.3f}) [PASS]")
 print(f"    Knudson 2017 max-P (142.2 GPa, rho0={r0_k17:.3f}): eta=4.274+/-0.081 vs iFPEOS {eta_ifp_k17:.3f} "
       f"(implied UsQ={UsQ_k17:.2f} km/s, P1Q={P1Q_k17:.0f} GPa < 1 TPa, deta_Qz={eta_k17_d17-eta_k17_g26:+.4f}) [PASS]")
+
+# ==============================================================================
+# TEST 8: MODEL-DISCRIMINATION POWER & PRECISION REQUIREMENTS (CORRELATED ERRORS)
+# ==============================================================================
+print("\n" + "=" * 84)
+print("TEST 8: MODEL-DISCRIMINATION POWER & 3-SIGMA PRECISION REQUIREMENTS")
+print("=" * 84)
+DISC_PAIRS = [
+    ("KDT16 (64-atom, K19)",  "PBE (64-atom, K19)"),
+    ("KDT16 (128-atom, K19)", "PBE (64-atom, K19)"),
+    ("KDT16 (128-atom, K19)", "PBE (FS-corr est.)"),
+    ("iFPEOS (T-SCAN-L)",     "PBE (64-atom, K19)"),
+    ("iFPEOS (T-SCAN-L)",     "PBE (FS-corr est.)"),
+    ("FPEOS (Hu11 hybrid)",   "PBE (64-atom, K19)"),
+    ("iFPEOS (T-SCAN-L)",     "KDT16 (128-atom, K19)"),
+]
+Z975 = float(norm.ppf(0.975))
+
+for std_name, y_obs_all, mods, res_std in [
+    ("D17", ETA_FP, models_D17, res_D17),
+    ("G26", ETA_G,  models_G26, res_G26),
+]:
+    for reg_name, idx in [("High-P 4 shots", IDX_HI), ("All 10 shots", IDX_ALL)]:
+        S = res_std["S_tot"][np.ix_(idx, idx)]
+        Sinv = np.linalg.inv(S)
+        S_stat = res_std["S_stat"][np.ix_(idx, idx)]
+        Sinv_stat = np.linalg.inv(S_stat)
+        ones = np.ones(len(idx))
+        w_gls = (Sinv @ ones) / (ones @ Sinv @ ones)
+        j_eff = float(w_gls @ res_std["J_gam"][idx])
+        print(f"\n  [{std_name} | {reg_name}] (w_GLS^T j_Gam = {j_eff:.3f})")
+        print(f"  {'Model A vs Model B':<44} | {'d_eta':>7} {'dChi2':>6} {'BF_AB':>5} {'d_Mah':>5} {'d_stat':>6} {'Pwr5%':>6} {'x3sig':>5} {'sGLS3':>6} {'sGam3':>6}")
+        for mA, mB in DISC_PAIRS:
+            yA, yB, y_sub = mods[mA][idx], mods[mB][idx], y_obs_all[idx]
+            rA, rB = y_sub - yA, y_sub - yB
+            dc2 = float(rB @ Sinv @ rB - rA @ Sinv @ rA)
+            bf = float(np.exp(0.5 * dc2))
+            dm = yA - yB
+            d_mah = float(np.sqrt(dm @ Sinv @ dm))
+            d_stat = float(np.sqrt(dm @ Sinv_stat @ dm))
+            pwr = float(norm.sf(Z975 - d_mah) + norm.cdf(-Z975 - d_mah))
+            dm_mean = float(np.mean(dm))
+            s_gls_3 = abs(dm_mean) / 3.0
+            s_gam_3 = s_gls_3 / abs(j_eff)
+            print(f"  {mA + ' vs ' + mB:<44} | {dm_mean:+7.4f} {dc2:+6.2f} {bf:5.2f} {d_mah:5.2f} {d_stat:6.2f} {100*pwr:5.1f}% {3.0/d_mah:5.1f} {s_gls_3:6.4f} {s_gam_3:6.4f}")
+            if mA == "KDT16 (64-atom, K19)" and mB == "PBE (64-atom, K19)":
+                assert d_mah < 0.45 and pwr < 0.08 and bf < 2.0
+            if mA == "iFPEOS (T-SCAN-L)" and mB == "PBE (64-atom, K19)":
+                assert d_mah < 0.85 and pwr < 0.15 and bf < 3.0
 
 print("\n" + "=" * 84)
 print(f"ALL VERIFICATION CHECKS PASSED (elapsed: {time.time() - T_START:.2f} s)")

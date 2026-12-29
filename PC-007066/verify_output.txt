@@ -1,58 +1,62 @@
 =================================================================
-PC-007066 Verification Suite
+PC-007066 Verification Suite (Revision 1 of issue #11983)
 =================================================================
 
-[CHECK 1] 2D Torus Spectrum, Frustration-Freeness, Gap & Commutators
-  (2x2, g=0.0): deg0=4, FG_gap=2.000000 (exact 2.000000, err=7.8e-15), orig_gap=2.000000, ||[Qo,Qo']||=0.000000 (Lx=2 exact 0.000000), ||[Qf,Qf']||=0.000000
-  (2x2, g=0.4): deg0=4, FG_gap=0.671926 (exact 0.671926, err=0.0e+00), orig_gap=0.898658, ||[Qo,Qo']||=0.888106 (Lx=2 exact 0.888106), ||[Qf,Qf']||=0.496500
-  (2x2, g=0.8): deg0=4, FG_gap=0.156663 (exact 0.156663, err=1.4e-16), orig_gap=0.403793, ||[Qo,Qo']||=2.375568 (Lx=2 exact 2.375568), ||[Qf,Qf']||=0.357587
-  (2x2, g=1.2): deg0=4, FG_gap=0.032650 (exact 0.032650, err=7.8e-16), orig_gap=0.181436, ||[Qo,Qo']||=5.466229 (Lx=2 exact 5.466229), ||[Qf,Qf']||=0.177017
-  (3x2, g=0.0): deg0=4, FG_gap=2.000000 (exact 2.000000, err=2.2e-15), orig_gap=2.000000, ||[Qo,Qo']||=0.000000 (exact 0.000000), ||[Qf,Qf']||=0.000000 (exact 0.000000)
-  (3x2, g=0.4): deg0=4, FG_gap=0.671926 (exact 0.671926, err=6.0e-15), orig_gap=0.795504, ||[Qo,Qo']||=0.475025 (exact 0.475025), ||[Qf,Qf']||=0.313184 (exact 0.313184)
-  (3x2, g=0.8): deg0=4, FG_gap=0.156663 (exact 0.156663, err=2.2e-15), orig_gap=0.260563, ||[Qo,Qo']||=1.425808 (exact 1.425808), ||[Qf,Qf']||=0.408984 (exact 0.408984)
-  (3x2, g=1.2): deg0=4, FG_gap=0.032650 (exact 0.032650, err=5.1e-16), orig_gap=0.071507, ||[Qo,Qo']||=3.558280 (exact 3.558280), ||[Qf,Qf']||=0.428236 (exact 0.428236)
-  (2x3, g=0.0): deg0=4, FG_gap=2.000000 (exact 2.000000, err=1.1e-15), orig_gap=2.000000, ||[Qo,Qo']||=0.000000 (Lx=2 exact 0.000000), ||[Qf,Qf']||=0.000000
-  (2x3, g=0.4): deg0=4, FG_gap=0.671926 (exact 0.671926, err=4.8e-15), orig_gap=0.898658, ||[Qo,Qo']||=0.888106 (Lx=2 exact 0.888106), ||[Qf,Qf']||=0.496500
-  (2x3, g=0.8): deg0=4, FG_gap=0.156663 (exact 0.156663, err=1.4e-16), orig_gap=0.403793, ||[Qo,Qo']||=2.375568 (Lx=2 exact 2.375568), ||[Qf,Qf']||=0.357587
-  (2x3, g=1.2): deg0=4, FG_gap=0.032650 (exact 0.032650, err=5.3e-16), orig_gap=0.181436, ||[Qo,Qo']||=5.466229 (Lx=2 exact 5.466229), ||[Qf,Qf']||=0.177017
+[CHECK 1] 2D Torus Spectrum, Frustration-Freeness, Gaps & Commutators (H_hop & H_dyon)
+  H_hop (2x2, lam=1.0, t=0.0): deg0=4, gap=2.000000 (exact 2.000000, err=5.8e-15), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_hop (2x2, lam=1.0, t=0.5): deg0=4, gap=2.000000 (exact 2.000000, err=6.9e-15), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_hop (2x2, lam=1.0, t=0.8): deg0=4, gap=0.800000 (exact 0.800000, err=3.3e-16), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_hop (2x2, lam=2.5, t=0.7): deg0=4, gap=2.000000 (exact 2.000000, err=1.2e-14), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_hop (3x2, lam=1.0, t=0.0): deg0=4, gap=2.000000 (exact 2.000000, err=4.9e-15), ||[he,he']||=0.000000 (exact 0.000000)
+  H_hop (3x2, lam=1.0, t=0.5): deg0=4, gap=2.000000 (exact 2.000000, err=2.0e-14), ||[he,he']||=0.750000 (exact 0.750000)
+  H_hop (3x2, lam=1.0, t=0.8): deg0=4, gap=0.800000 (exact 0.800000, err=3.4e-15), ||[he,he']||=1.299846 (exact 1.299846)
+  H_hop (3x2, lam=2.5, t=0.7): deg0=4, gap=2.000000 (exact 2.000000, err=1.5e-14), ||[he,he']||=6.903634 (exact 6.903634)
+  H_hop (2x3, lam=1.0, t=0.0): deg0=4, gap=2.000000 (exact 2.000000, err=7.1e-15), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_hop (2x3, lam=1.0, t=0.5): deg0=4, gap=2.000000 (exact 2.000000, err=3.1e-15), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_hop (2x3, lam=1.0, t=0.8): deg0=4, gap=0.800000 (exact 0.800000, err=5.6e-15), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_hop (2x3, lam=2.5, t=0.7): deg0=4, gap=2.000000 (exact 2.000000, err=1.9e-14), ||[he,he']||=0.000000 (Lx=2 identical endpoints)
+  H_dyon (3x2): deg0=4, gap=1.560000 (exact M=1 1.560000 >= uniform lb 1.120000)
+    ||[he,he']||=0.921737 (ex 0.921737), ||[gm,gm']||=0.451651 (ex 0.451651), ||[hv,gm]||=0.336000 (ex 0.336000), ||[H,B_even]||=1.187939 (ex 1.187939), max ||[strip,cut]||=0.0e+00
+  Multi-strip Theorem 1 compliance: 6x8 (M=4) (G1)-(G2),(C1)-(C3) verified; 2x4 (M=2, 16-qubit) H_dyon max ||[H_m,H_m']||_inf,||[H_m,C_m']||_inf = 0.0e+00
+  H_dyon 2x4 (M=2, pos_m, t=+0.6, t'=+0.5, s=+0.6): deg0=4, gap=1.120000 (exact 1.120000, err=3.6e-15)
+  H_dyon 2x4 (M=2, neg_m, t=-0.6, t'=-0.5, s=-0.6): deg0=4, gap=1.120000 (exact 1.120000, err=1.1e-15)
+  H_dyon 2x4 (M=2, neg_e, t=-0.6, t'=-0.5, s=-0.4): deg0=4, gap=1.200000 (exact 1.200000, err=1.3e-15)
+  H_dyon 2x4 (M=2, cut, t=+0.3, t'=-0.3, s=-0.3): deg0=4, gap=2.000000 (exact 2.000000, err=1.7e-14)
+  Odd-Ly H_hop Theorem 1 compliance: 6x7 (M=3, heights 2,2,3) & 7x9 (M=4, heights 2,2,2,3) verified; odd-Ly=5 (15-qubit, heights 2,3) max ||[H_m,H_m']||_inf,||[H_m,C_m']||_inf = 0.0e+00
 
-[CHECK 2] Periodic Winding Sectors (Wx = +1, -1) & Open-Chain Local Gaps (N up to 12)
-  Periodic g=0.4, Wx=+1 (Lx=4,8,12): exact E1 formula verified, max_err=3.16e-15, lim E1 = 0.335963 > 0
-  Periodic g=0.4, Wx=-1 (Lx=4,8,12): exact E1 formula verified, max_err=1.89e-15, lim E1 = 0.335963 > 0
-  Open BCs (+1,+1) & (+1,-1), g=0.4 (N=2,6,10): exact Dirichlet gap 1 - tanh(2g)cos(pi/(N+1)) verified, max_err=3.44e-15
-  Periodic g=0.8, Wx=+1 (Lx=4,8,12): exact E1 formula verified, max_err=1.19e-15, lim E1 = 0.078331 > 0
-  Periodic g=0.8, Wx=-1 (Lx=4,8,12): exact E1 formula verified, max_err=2.91e-15, lim E1 = 0.078331 > 0
-  Open BCs (+1,+1) & (+1,-1), g=0.8 (N=2,6,10): exact Dirichlet gap 1 - tanh(2g)cos(pi/(N+1)) verified, max_err=2.86e-15
-  Periodic g=1.2, Wx=+1 (Lx=4,8,12): exact E1 formula verified, max_err=1.17e-15, lim E1 = 0.016325 > 0
-  Periodic g=1.2, Wx=-1 (Lx=4,8,12): exact E1 formula verified, max_err=7.36e-16, lim E1 = 0.016325 > 0
-  Open BCs (+1,+1) & (+1,-1), g=1.2 (N=2,6,10): exact Dirichlet gap 1 - tanh(2g)cos(pi/(N+1)) verified, max_err=1.58e-15
+[CHECK 2] Exact Zero-Error Uniform Local-TQO (Hilbert Space + GF(2) Homology) & TEE
+  9-qubit H_hop ball: dim ker=32 (exact 32), local_gap=0.300000 (exact 0.300000), max ||rho_A(Phi)-I/2||_1=2.44e-15, max ||P_B O_A P_B - c(O_A)P_B||=2.64e-15
+  12-qubit H_dyon ball: dim ker=64 (exact 64), local_gap=0.280000 >= lb=0.280000, max ||rho_A(Phi)-I/4||_1=9.99e-16, max ||P_B O_A P_B - c(O_A)P_B||=3.54e-15
+  20x20 torus (800 qubits) GF(2) homology audit: 240/240 cases (H_hop & H_dyon; linf/l2/l1; unit_cell & both_endpoints; r0=1..5; ell=2,3) have EXACT 0 Local-TQO deficit
+  6x6 torus Kitaev-Preskill TEE for ker(H_hop)=ker(H_dyon): S_topo = -1 bit => gamma = 0.693147180560 (exact ln 2 = 0.693147180560)
 
-[CHECK 3] Ballistic Operator Spreading (No Finite-Range Commuting Re-Blocking)
-  Dense spin chain (Lx=8, g=0.6, t=4.0): ||[Z_0(t), Z_x]|| for x=1..4 = [0.8228, 1.4289, 1.6902, 1.221]
-  Exact BdG propagator (Lx=40, g=0.6, t=16.0, v_max=0.8337): |G(x=5)|=8.5760e-02, |G(x=10)|=2.0073e-01, |G(x=15)|=7.8469e-02
+[CHECK 3] Ballistic e-Anyon & m-Anyon Propagation (No Finite-Range Commuting Re-Blocking)
+  3x2 H_hop exact many-body evolution (tau=1.7): ||[Z_v(0,0)(tau), A_(1,0)]|Omega>|| = 1.30286130 (exact 2|g_1|=1.30286130, err=1.3e-15)
+  3x2 H_dyon exact many-body vison evolution (W_x^X=+1, tau=1.7): ||[X_h(0,0)(tau), B_(1,0)]|Omega>|| = 1.17024025 (exact 2|g_1^(m)|=1.17024025, err=1.6e-15)
+  4x2 (even Lx, 16-qubit) H_dyon vison evolution (W_x^X=+1, tau=1.7): ||[X_h(0,0)(tau), B_(1,0)]|Omega>|| = 0.98982192 (exact 2|g_1^(m)|=0.98982192, err=1.1e-14)
+  Lx=40 exact tight-binding lower bounds (tau=10.0): e-anyon (v_max=1.40): 2|g(10)|=0.1700, 2|g(14)|=0.3710; m-anyon (v_max=0.84): 2|g(8)|=0.5215
 
-[CHECK 4] Truncated-Ball Local-TQO, Cross-Term Vanishing & TEE
-  3x3 vertex ball (12 edges, g=0.6): dim ker(H_B)=128 (exact 128), gap=1.000000, ||H_B Phi||=2.66e-16, max off-diag cross-term=0.00e+00, superpos=mix err=1.41e-16
-  r0=1, w= 2: exact ||rho_A(tau)-rho_A^ref||_1 = 2.8584e-01 <= Z2-bound 2.0000e+00 <= linear-bound 2.0000e+00
-  r0=1, w= 4: exact ||rho_A(tau)-rho_A^ref||_1 = 2.5580e-02 <= Z2-bound 2.3344e-01 <= linear-bound 2.0000e+00
-  r0=1, w= 6: exact ||rho_A(tau)-rho_A^ref||_1 = 2.1409e-03 <= Z2-bound 1.7431e-02 <= linear-bound 8.6375e-01
-  r0=1, w= 8: exact ||rho_A(tau)-rho_A^ref||_1 = 1.7819e-04 <= Z2-bound 1.4378e-03 <= linear-bound 2.4913e-01
-  r0=1, w=10: exact ||rho_A(tau)-rho_A^ref||_1 = 1.4823e-05 <= Z2-bound 1.1952e-04 <= linear-bound 7.1853e-02
-  Macroscopic boundary-class entropy offset (L=20, g=0.6): gamma = 0.693147180552 (ln 2 = 0.693147180560, err=7.93e-12)
+[CHECK 4] Reviewer Point #1 Confirmation: Non-Uniform Local-TQO Breakdown in Withdrawn RK Model H_aniso(g)
+  H_aniso(g=0.8), fixed w=2, r0=  1 (  3 rows): exact O_y-marginal ||rho_A(tau+)-rho_A(tau-)||_1 >= 0.484209 (Fuchs-vdG 0.091328)
+  H_aniso(g=0.8), fixed w=2, r0=  5 ( 11 rows): exact O_y-marginal ||rho_A(tau+)-rho_A(tau-)||_1 >= 0.987881 (Fuchs-vdG 0.381902)
+  H_aniso(g=0.8), fixed w=2, r0= 20 ( 41 rows): exact O_y-marginal ||rho_A(tau+)-rho_A(tau-)||_1 >= 1.588042 (Fuchs-vdG 1.092319)
+  H_aniso(g=0.8), fixed w=2, r0= 50 (101 rows): exact O_y-marginal ||rho_A(tau+)-rho_A(tau-)||_1 >= 1.904093 (Fuchs-vdG 1.714346)
+  H_aniso(g=0.8), fixed w=2, r0=100 (201 rows): exact O_y-marginal ||rho_A(tau+)-rho_A(tau-)||_1 >= 1.989348 (Fuchs-vdG 1.958407)
 
-[CHECK 5] Theorem 1 End-to-End: Hole Expansion, Operator Inequality, 3-Way Wedderburn & Packing
-  8-qubit 2-strip model (beta=1.5): hole recon err=6.44e-16, Pr[not clean]=0.866884 <= 1-q0^2=0.950213
-  2x2 H_tilde_aniso(g=0.8, beta=1.5): Pr[cut row y=0 not clean]=0.886785 <= 1-q0^2=0.950213
-  3-Way Wedderburn exact decoupling err ||U_E rho_E U_E^dag - tau_1 x tau_2 x sigma_cut||_1 = 3.58e-16
+[CHECK 5] Theorem 1 End-to-End: Hole Expansion, Wedderburn, Qudit Projection, Alignment & Packing
+  8-qubit 2-strip model (beta=1.5): hole err=6.44e-16, Pr[not clean]=0.866884 <= 1-q0^2=0.950213
+  2x2 H_hop(lam=1.0, t=0.8, beta=1.5): Pr[cut row y=1 not clean]=0.887007 <= 1-q0^2=0.950213
+  3-Way Wedderburn exact decoupling err = 3.58e-16
+  Qudit-to-qubit projection identity err = 6.08e-14; odd-multiple cut alignment verified for all k=1..12
   Tight isometric packing (d1=3, d2=5 in 4 qubits=16): iso_err=3.85e-16, unitary_err=7.42e-15, state_err=7.84e-17
 
 [CHECK 6] Proposition 3: Exact Global Markovianity I(A:C|B) = 0 for 2D TC Ground Space rho0 = Pi0/4
-  4x4 2D Toric Code (32 qubits, separated cylinder tripartition): S(AB)=5, S(BC)=5, S(B)=8, S(ABC)=2 => I(A:C|B) = 0 bits (EXACT 0)
-  4x4 2D Toric Code (contractible disk tripartition): I(A:C|B) = 0 bits (EXACT 0)
+  4x4 2D TC (32 qubits, cylinder tripartition): S(AB)=5, S(BC)=5, S(B)=8, S(ABC)=2 => I(A:C|B) = 0 bits
+  4x4 2D TC (disk tripartition): I(A:C|B) = 0 bits; LRE trace-distance lower bound = 1 - 1/sqrt(2) = 0.292893
 
-[CHECK 7] Theorem 1 Explicit Circuit Range Scaling for H_tilde_aniso(g)
-  L=  100, beta=1.0, eps=0.001, ell0=4: p_bad <= 5.000e-04 <= 5.000e-04, Range/log(L/eps) = 6654361.5
-  L= 1000, beta=1.0, eps=0.001, ell0=4: p_bad <= 5.000e-04 <= 5.000e-04, Range/log(L/eps) = 7064344.9
-  L=10000, beta=1.0, eps=0.001, ell0=4: p_bad <= 5.000e-04 <= 5.000e-04, Range/log(L/eps) = 7357192.0
+[CHECK 7] Theorem 1 Explicit Circuit Range Scaling O_beta(log(L/eps)) for H_hop & H_dyon
+  L=  100, beta=1.0, eps=0.001, ell0=4: p_bad <= 5.000e-04 <= 5.000e-04, Range/log(L/eps) = 6654360.1
+  L= 1000, beta=1.0, eps=0.001, ell0=4: p_bad <= 5.000e-04 <= 5.000e-04, Range/log(L/eps) = 7064343.8
+  L=10000, beta=1.0, eps=0.001, ell0=4: p_bad <= 5.000e-04 <= 5.000e-04, Range/log(L/eps) = 7357191.0
 
-ALL 7 VERIFICATION CHECKS PASSED IN 48.29 s!
+ALL 7 VERIFICATION CHECKS PASSED IN 53.64 s!

@@ -1,5 +1,5 @@
 ==========================================================================
-PC-006827 VERIFICATION SUITE (OFFLINE, STDLIB + NUMPY + SCIPY ONLY)
+PC-006827 VERIFICATION SUITE (REVISION 1, OFFLINE STDLIB + NUMPY + SCIPY)
 ==========================================================================
 
 --- TRACK 1A: Alexandria VASP-PBE Cross-Metal Topotactic Table (Co-Pt) ---
@@ -20,6 +20,7 @@ PC-006827 VERIFICATION SUITE (OFFLINE, STDLIB + NUMPY + SCIPY ONLY)
   Hansen BM3 H5_C2m  : V0=72.0243 A^3, K0=75.81 GPa, Kp=4.008 (RMS=0.0204 A^3)
   Hansen BM3 H5_P4nmm: V0=72.1082 A^3, K0=74.80 GPa, Kp=4.048 (RMS=0.0196 A^3)
   Hansen BM3 H5_I4mm : V0=72.0807 A^3, K0=76.03 GPa, Kp=3.965 (RMS=0.0216 A^3)
+  Derived H5 ordering shifts (I4mm -> ground-state ordered): Ir(C2/m)=39.86 meV/f.u., Co(P4/nmm)=102.28 meV/f.u.
   P= 0.0 GPa: U_hull(C2m)=-0.2798, U_EOS(C2m)=-0.2798 eV/H (Ue-Uh=+0.0 meV)
   P=10.0 GPa: U_hull(C2m)=-0.2426, U_EOS(C2m)=-0.2396 eV/H (Ue-Uh=+3.0 meV)
   P=20.0 GPa: U_hull(C2m)=-0.1790, U_EOS(C2m)=-0.1823 eV/H (Ue-Uh=-3.3 meV)
@@ -39,44 +40,85 @@ PC-006827 VERIFICATION SUITE (OFFLINE, STDLIB + NUMPY + SCIPY ONLY)
   P_crit^Ir(T=1000 K): stat_corr= 65.1, stat_site= 74.4, QHA0_corr= 33.3, QHA0_site= 43.8 GPa
   P_crit^Ir(T=1500 K): stat_corr= 74.2, stat_site= 87.8, QHA0_corr= 30.9, QHA0_site= 46.6 GPa
 
---- TRACK 1D: Joubert (2010) H2 EOS Validation & Unified (P,T) Phase Boundaries ---
-  Verified Joubert (2010) H2 EOS (<1.2% vs Loubeyre 1996 to 100 GPa) & NIST-JANAF (<0.2%).
-  Ir H5<->H7 (T= 300 K): P_eq =  18.1 GPa [16.1..19.7]
-  Ir H5<->H7 (T=1000 K): P_eq =  29.7 GPa [27.3..31.7]
-  Ir H5<->H7 (T=1500 K): P_eq =  42.7 GPa [39.8..45.3]
-  Ir H5<->H7 (T=1700 K): P_eq =  49.2 GPa [46.0..52.0]
-  Rh window (T= 300 K): P_5->6 =  13.2 GPa, P_6->7 =  37.7 GPa (width = +24.5 GPa)
-  Rh window (T=1000 K): P_5->6 =  23.6 GPa, P_6->7 =  65.0 GPa (width = +41.4 GPa)
-  Rh window (T=1400 K): P_5->6 =  31.8 GPa, P_6->7 =   inf GPa (width = +inf GPa)
-  Rh window (T=1500 K): P_5->6 =  34.0 GPa, P_6->7 =   inf GPa (width = +inf GPa)
+--- TRACK 1D: Real-Gas H2 EOS, Optical-H Vibrational Audit & (P,T) Phase Boundaries ---
+  Verified Joubert (2010) H2 EOS (<1.2% vs Loubeyre 1996 to 100 GPa; Loubeyre Vinet stitched >100 GPa) & NIST-JANAF (<0.2%).
+  Alexandria H2 ref offset (agm011136793 - agm073370398): dE_H_ref = +0.0280 eV/H
+  Illustrative Raman-based optical-H ZPE (O_h T2g deg=3, vs 0.5*ZPE(H2)=0.1351 eV/H):
+    0 K: dZPE(5->6)=-0.0073, dZPE(6->7)=+0.0695, avg 5->7=+0.0311 eV/H | d2ZPE=+0.0767 eV/H (Dolui QHA: +0.1510)
+    Combined 0 K alignment (dE_H_ref + dZPE): 5->6=+0.0208, avg 5->7=+0.0591, 6->7=+0.0975 eV/H (in [0.020, 0.100])
+
+  [Ir H5 <-> H7 (Fm-3m) direct 2-H boundary (GPa)]:
+    T= 300 K: static_corr= 18.1 [16.1..19.7] (I4mm:17.2, site:18.6) | EinVib(0GPa/+20%): 17.8 / 19.4 GPa
+    T=1000 K: static_corr= 29.7 [27.3..31.7] (I4mm:28.6, site:31.9) | EinVib(0GPa/+20%): 25.5 / 28.3 GPa
+    T=1500 K: static_corr= 42.7 [39.7..45.2] (I4mm:41.3, site:46.9) | EinVib(0GPa/+20%): 30.4 / 34.7 GPa
+    T=1700 K: static_corr= 49.2 [46.0..52.0] (I4mm:47.7, site:54.5) | EinVib(0GPa/+20%): 32.2 / 37.1 GPa
+
+  [Rh H5 <-> H6 <-> H7 boundaries across Rh EOS models & delta_ref in [0.02, 0.10] eV/H (GPa)]:
+    Alam (2026) DFT B_H(Rh)/B_H(Ir) = 73.52/76.21 = 0.9647 -> K0=(73.13, 78.77, 91.87) GPa
+    Wu (2026) exp B0(H5-C, H6, ratio-H7) = (83.50, 96.13, 112.12) GPa (paired w/ DFT-consistent Alex V0)
+    Model: Alam-scaled DFT K0 (primary)
+      T= 300 K: P56= 13.2 [ 11.9.. 14.4] | P67= 38.1 [ 33.0.. 42.9] GPa
+      T=1000 K: P56= 23.6 [ 22.0.. 25.0] | P67= 66.1 [ 55.7.. 78.5] GPa
+      T=1400 K: P56= 31.8 [ 30.0.. 33.4] | P67= >150 [102.8.. >150] GPa
+      T=1500 K: P56= 34.1 [ 32.2.. 35.8] | P67= >150 [ >150.. >150] GPa
+    Model: Alam direct B0=73.52 GPa    
+      T= 300 K: P56= 13.3 [ 11.9.. 14.5] | P67= 38.8 [ 33.6.. 43.8] GPa
+      T=1000 K: P56= 23.7 [ 22.0.. 25.1] | P67= 68.2 [ 57.1.. 81.7] GPa
+      T=1400 K: P56= 32.0 [ 30.1.. 33.6] | P67= >150 [110.8.. >150] GPa
+      T=1500 K: P56= 34.3 [ 32.4.. 35.9] | P67= >150 [ >150.. >150] GPa
+    Model: Wu exp K0 + DFT-consist. V0 
+      T= 300 K: P56= 13.8 [ 12.3.. 15.1] | P67= 36.1 [ 31.6.. 40.5] GPa
+      T=1000 K: P56= 25.6 [ 23.6.. 27.2] | P67= 60.4 [ 51.9.. 69.9] GPa
+      T=1400 K: P56= 35.5 [ 33.2.. 37.5] | P67= >150 [ 86.4.. >150] GPa
+      T=1500 K: P56= 38.4 [ 36.0.. 40.5] | P67= >150 [ >150.. >150] GPa
+    Model: Ir-proxy K0 (prev. sub. ref)
+      T= 300 K: P56= 13.2 [ 11.8.. 14.4] | P67= 37.7 [ 32.8.. 42.5] GPa
+      T=1000 K: P56= 23.6 [ 21.9.. 25.0] | P67= 65.0 [ 55.0.. 76.9] GPa
+      T=1400 K: P56= 31.7 [ 29.9.. 33.3] | P67= >150 [ 99.3.. >150] GPa
+      T=1500 K: P56= 34.0 [ 32.1.. 35.7] | P67= >150 [ >150.. >150] GPa
+    Rh P56 ordering-shift bracket (dE_ord = 0 / Ir 0.040 / Co 0.102 eV/f.u., Alam-scaled K0, dref=0.064):
+      T= 300 K: ord=0 ->  12.0, ord=0.040 ->  13.2, ord=0.102 ->  15.3 GPa
+      T=1000 K: ord=0 ->  22.1, ord=0.040 ->  23.6, ord=0.102 ->  26.1 GPa
+      T=1400 K: ord=0 ->  30.1, ord=0.040 ->  31.8, ord=0.102 ->  34.6 GPa
+      T=1500 K: ord=0 ->  32.4, ord=0.040 ->  34.1, ord=0.102 ->  37.0 GPa
+    Rh illustrative optical-H Einstein check (O_h T2g=3 + dE_H_ref, Alam-scaled K0, ord=0.040):
+      T= 300 K: 0GPa-modes P56= 11.8, P67= 42.6 | +20%-modes P56= 12.7, P67= 49.2 GPa
+      T=1000 K: 0GPa-modes P56= 18.6, P67= 61.4 | +20%-modes P56= 20.3, P67= 80.3 GPa
+      T=1400 K: 0GPa-modes P56= 22.0, P67= 74.6 | +20%-modes P56= 24.5, P67= >150 GPa
 
 --- TRACK 1E: Electrochemical Potential Inversion (300 K, 1 bar) & Vegard Rh Alloying ---
   Ir (Alex PBE, I4mm, static)   : U_5->6=-0.896 V, U_5->7=-0.766 V, U_6->7=-0.637 V | Delta U_inv=+0.259 V
   Ir (Alex PBE, C2/m, static)   : U_5->6=-0.936 V, U_5->7=-0.786 V, U_6->7=-0.637 V | Delta U_inv=+0.299 V
-  Ir (Alex PBE, C2/m, +QHA)     : U_5->6=-0.860 V, U_5->7=-0.786 V, U_6->7=-0.712 V | Delta U_inv=+0.148 V
+  Ir (Alex PBE, C2/m, +QHA)     : U_5->6=-0.858 V, U_5->7=-0.786 V, U_6->7=-0.715 V | Delta U_inv=+0.143 V
   Ir (Dolui PBEsol, static)     : U_5->6=-0.755 V, U_5->7=-0.589 V, U_6->7=-0.423 V | Delta U_inv=+0.332 V
-  Ir (Dolui PBEsol, +QHA)       : U_5->6=-0.680 V, U_5->7=-0.589 V, U_6->7=-0.499 V | Delta U_inv=+0.181 V
+  Ir (Dolui PBEsol, +QHA)       : U_5->6=-0.677 V, U_5->7=-0.589 V, U_6->7=-0.501 V | Delta U_inv=+0.176 V
   Rh (Alex PBE, I4mm, static)   : U_5->6=-0.694 V, U_5->7=-0.801 V, U_6->7=-0.908 V | Delta U_inv=-0.214 V
   Vegard y_c(T=   0 K, P=0): corr=0.450, site=0.450
   Vegard y_c(T= 300 K, P=0): corr=0.548, site=0.598
   Vegard y_c(T=1000 K, P=0): corr=0.776, site=0.942
 
---- TRACK 2: Dolui (2024) Arrhenius Audit, Fickian SC Retention & VCNEB Collapse ---
+--- TRACK 2: Dolui (2024) Arrhenius Audit, Corrected Fickian (f=delta/6) Retention & VCNEB ---
   Mg2IrH6_Fm3m   : Fig.S2 OLS Ea=0.6614 eV (Table S1: 0.56 eV), D0=9.651e-02 cm^2/s, D(300K)=7.476e-13 cm^2/s
   Mg2IrH6_Amm2   : Fig.S2 OLS Ea=0.2645 eV (Table S1: 0.26 eV), D0=1.817e-03 cm^2/s, D(300K)=6.546e-08 cm^2/s
   Mg4Ir2H13_P4mm : Fig.S2 OLS Ea=0.1224 eV (Table S1: 0.11 eV), D0=4.970e-04 cm^2/s, D(300K)=4.360e-06 cm^2/s
   Mg2IrH7_Fm3m   : Fig.S2 OLS Ea=0.0681 eV (Table S1: 0.06 eV), D0=2.838e-04 cm^2/s, D(300K)=2.039e-05 cm^2/s
   Conservative Table S1 bracket (Ea=0.56 eV, 900K anchor): D0=3.4360e-02 cm^2/s, D(300K)=1.344e-11 cm^2/s
   Ratio D(H7)/D(H6) at 300 K: 1.52e+06 to 2.73e+07
-  L=100 nm: 300K tau_diff=[753.75 ms..13.55 s], tau_SC(0.05)=[3.65 ms..65.66 ms] | T_freeze(1d)=[168.2..193.5] K, (1y)=[145.9..168.4] K
-  L=1 um  : 300K tau_diff=[1.26 m..22.59 m], tau_SC(0.05)=[365.17 ms..6.57 s] | T_freeze(1d)=[190.9..218.9] K, (1y)=[162.7..187.3] K
-  L=10 um : 300K tau_diff=[2.09 h..1.6 d], tau_SC(0.05)=[36.52 s..10.94 m] | T_freeze(1d)=[220.8..251.9] K, (1y)=[183.9..211.1] K
+  Corrected Fickian fractional loss f = delta/6 = 0.008333 -> tau_SC/tau_diff = 1.3458e-04 (1/7431x)
+  [Two-sided free-standing slab: c(0,t)=c(L,t)=0, c0=6 H/f.u.]:
+    L=100 nm: 300K tau_diff=[753.75 ms..13.55 s], tau_SC(0.05)=[101.44 us..1.82 ms] | T_freeze(1d)=[153.9..177.4] K, (1y)=[135.0..156.1] K
+    L=1 um  : 300K tau_diff=[1.26 m..22.59 m], tau_SC(0.05)=[10.14 ms..182.39 ms] | T_freeze(1d)=[172.7..198.6] K, (1y)=[149.3..172.3] K
+    L=10 um : 300K tau_diff=[2.09 h..1.6 d], tau_SC(0.05)=[1.01 s..18.24 s] | T_freeze(1d)=[196.8..225.4] K, (1y)=[167.0..192.1] K
+  [One-sided substrate-backed film: dc/dx(0,t)=0, c(L,t)=0 -> L_eff=2L (4x longer tau_SC)]:
+    L=100 nm: 300K tau_SC(1-sided)=[405.75 us..7.30 ms] | T_freeze(1d)=[159.1..183.3] K, (1y)=[139.0..160.7] K
+    L=1 um  : 300K tau_SC(1-sided)=[40.57 ms..729.55 ms] | T_freeze(1d)=[179.4..206.0] K, (1y)=[154.2..177.8] K
+    L=10 um : 300K tau_SC(1-sided)=[4.06 s..1.22 m] | T_freeze(1d)=[205.5..235.0] K, (1y)=[173.2..199.0] K
   Nanoscale disproportionation (l=10 nm, 300 K): [12.40 ms..222.94 ms]
   Mg2IrH7 superionic grain (10 um, 300 K): tau_diff = 4.97 ms
   Hansen VCNEB Fm-3m->Amm2: dE_rev=21.24 meV/at -> 18-atom hop Eb=0.382 eV (tau(300K)=0.26 us, T_freeze(1d)=107.4 K)
-  1D WKB (Eb=0.37 eV, d=1.61 A): T0(H)=127.1 K, tau_q(H)=46.83 s, D/H lifetime boost=1.17e+06x
-  1D WKB (Eb=0.56 eV, d=1.61 A): T0(H)=156.4 K, tau_q(H)=1.3 d, D/H lifetime boost=2.92e+07x
-  1D WKB (Eb=0.66 eV, d=1.61 A): T0(H)=169.8 K, tau_q(H)=45.4 d, D/H lifetime boost=1.27e+08x
+  1D WKB (Eb=0.382 eV, d=1.61 A): T0(H)=129.2 K, tau_q(H)=1.36 m, D/H lifetime boost=1.47e+06x
+  1D WKB (Eb=0.560 eV, d=1.61 A): T0(H)=156.4 K, tau_q(H)=1.3 d, D/H lifetime boost=2.92e+07x
+  1D WKB (Eb=0.660 eV, d=1.61 A): T0(H)=169.8 K, tau_q(H)=45.4 d, D/H lifetime boost=1.27e+08x
 
 --- TRACK 3A: Sanna a2F, DOS & Cutoff-Invariant Matsubara ME Benchmarks ---
   Rh harm : lam=1.2734, w_log=66.41 meV (770.7 K)
@@ -84,28 +126,31 @@ PC-006827 VERIFICATION SUITE (OFFLINE, STDLIB + NUMPY + SCIPY ONLY)
   Ir SSCHA: lam=2.0785, w_log=51.76 meV (600.6 K)
   Allen-Dynes Einstein benchmark (lam=1, mu*=0.10): Tc/wE = 0.07214 (exact 0.0721)
   Mg2IrH6 (harm) : Tc(mu*=0.10/0.13/0.16) = 119.11 / 104.04 / 89.62 K | Sanna 77.0K => mu_RPA=0.4366
-  Mg2IrH6 (SSCHA): Tc(mu*=0.10/0.16)      = 123.88 / 92.60 K
+  Mg2IrH6 (SSCHA): Tc(mu*=0.10/0.13/0.16) = 123.88 / 107.98 / 92.60 K
 
---- TRACK 3B: VHS Asymmetry, Sanna Doping Validation & Ding-Shi ZP Transfer ---
+--- TRACK 3B: VHS Asymmetry, Sanna Doping Validation & Ding-Shi ZP Model Calibration ---
   VHS Ir: N(EF)=3.791, peak=4.290 at +0.0380 eV, FWHM=0.163 eV
   VHS Rh: N(EF)=2.731, peak=3.111 at +0.0380 eV, FWHM=0.288 eV (Ir 1.77x narrower)
   Sanna hole-doping check (dn=-0.0913): Sanna SCDFT=29.88 K (-54.7%) vs DOS-ratio ME=47.94 K (-27.2%) -> DOS-ratio is conservative upper bound!
   Ding & Shi (2026) Mg2RhH6 calibration: N/N0=0.7857, lam/lam0=0.7846 => sigma_ZP = 134.23 meV (w_log-scaled Ir: 153.26 meV)
+  77 K crossover width sigma_77K: harm(mu*=0.10)=125.65 meV, SSCHA(mu*=0.10)=131.27 meV, harm(mu*=0.13)=91.02 meV
+  Particle-number-conserving mu(sigma) check: sigma_ZP_nc=128.29 meV (mu_Rh=-16.31, mu_Ir=-19.27 meV)
+    Ir N(mu)/N0=0.6881 (vs fixed-EF 0.6872) -> Harm Tc(0.10/0.13/0.16)=74.19/62.36/51.48 K (dTc=+0.13 K), SSCHA(0.10)=76.07 K, sigma_77K_nc=119.87 meV
 
---- TRACK 3C: Quantum ZP VHS Broadening Sensitivity Sweep (delta = 0) ---
-  sigma(meV) | Rh N/N0 | Ir N/N0 | Ir Tc(mu*=0.10) | Ir Tc(0.13) | Ir Tc(0.16) | Ir Tc(Sanna RPA fix/scl)
-       0.0   |  1.0000 |  1.0000 |     119.11 K    |   104.04 K  |    89.62 K  |   77.00 K / 77.00 K
-      80.0   |  0.8962 |  0.8240 |      94.59 K    |    81.16 K  |    68.57 K  |   57.06 K / 63.26 K
-     100.0   |  0.8539 |  0.7693 |      86.52 K    |    73.70 K  |    61.77 K  |   50.99 K / 58.83 K
-     120.0   |  0.8130 |  0.7194 |      79.00 K    |    66.77 K  |    55.47 K  |   45.51 K / 54.89 K
-     134.2   |  0.7857 |  0.6872 |      74.06 K    |    62.23 K  |    51.37 K  |   41.63 K / 52.03 K
-     153.3   |  0.7517 |  0.6482 |      67.99 K    |    56.69 K  |    46.37 K  |   37.31 K / 48.63 K
-     201.3   |  0.6781 |  0.5676 |      55.22 K    |    45.10 K  |    35.98 K  |   28.07 K / 41.28 K
+--- TRACK 3C: Phenomenological ZP VHS Broadening Sensitivity Sweep (delta = 0, Harm & SSCHA) ---
+  sigma(meV) | Rh N/N0 | Ir N/N0 | Harm Tc(0.10/0.13/0.16) | SSCHA Tc(0.10/0.13/0.16) | Sanna RPA (fix/scl)
+       0.0   |  1.0000 |  1.0000 |   119.11 / 104.04 / 89.62 K |    123.88 / 107.98 / 92.60 K |  77.00 / 77.00 K
+      80.0   |  0.8962 |  0.8240 |   94.59 / 81.16 / 68.57 K |    97.86 / 83.53 / 70.00 K |  57.06 / 63.26 K
+     100.0   |  0.8539 |  0.7693 |   86.52 / 73.70 / 61.77 K |    89.25 / 75.53 / 62.72 K |  50.99 / 58.83 K
+     120.0   |  0.8130 |  0.7194 |   79.00 / 66.77 / 55.47 K |    81.21 / 68.11 / 55.99 K |  45.51 / 54.89 K
+     134.2   |  0.7857 |  0.6872 |   74.06 / 62.23 / 51.37 K |    75.93 / 63.26 / 51.62 K |  41.63 / 52.03 K
+     153.3   |  0.7517 |  0.6482 |   67.99 / 56.69 / 46.37 K |    69.45 / 57.35 / 46.31 K |  37.31 / 48.63 K
+     201.3   |  0.6781 |  0.5676 |   55.22 / 45.10 / 35.98 K |    55.83 / 45.04 / 35.37 K |  28.07 / 41.28 K
 
 --- TRACK 3D: Maximum H-Vacancy Tolerance delta_max in Mg2IrH_{6-delta} ---
-  mu*=0.10 (119K): delta_max(>77K) [sig=0: 0.1380, sig=ZP: 0.0000] | delta_max(>39K) [sig=0: 0.3122, sig=ZP: 0.3938]
-  mu*=0.13 (104K): delta_max(>77K) [sig=0: 0.1021, sig=ZP: 0.0000] | delta_max(>39K) [sig=0: 0.2544, sig=ZP: 0.3220]
-  mu*=0.16 ( 90K): delta_max(>77K) [sig=0: 0.0557, sig=ZP: 0.0000] | delta_max(>39K) [sig=0: 0.2071, sig=ZP: 0.2310]
-  Sanna RPA (77K): delta_max(>77K) [sig=0: 0.0000, sig=ZP: 0.0000] | delta_max(>39K) [sig=0: 0.1639, sig=ZP: 0.0881]
+  mu*=0.10 (119K): delta_max(>77K) [sig=0: 0.1380, 120meV: 0.0477, sigZP: 0.0000] | delta_max(>39K) [sig=0: 0.3122, sigZP: 0.3938]
+  mu*=0.13 (104K): delta_max(>77K) [sig=0: 0.1021, 120meV: 0.0000, sigZP: 0.0000] | delta_max(>39K) [sig=0: 0.2544, sigZP: 0.3220]
+  mu*=0.16 ( 90K): delta_max(>77K) [sig=0: 0.0557, 120meV: 0.0000, sigZP: 0.0000] | delta_max(>39K) [sig=0: 0.2071, sigZP: 0.2310]
+  Sanna RPA (77K): delta_max(>77K) [sig=0: 0.0000, 120meV: 0.0000, sigZP: 0.0000] | delta_max(>39K) [sig=0: 0.1639, sigZP: 0.0881]
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 31.06 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 55.64 s.

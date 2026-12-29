@@ -43,23 +43,23 @@ P0_MAGIC = BETA_MAGIC * E0_MAGIC   # 3.09435 GeV
 SIGMA_P_25C = 25.6896e-6
 ERR_SIGMA_P_25C = 11.0e-9  # 11 ppb (0.011 ppm)
 
-# Earth orbital & rotational parameters (GKV 1407.7748 Sec. VI.C)
+# Earth orbital & rotational parameters (GKV 1407.7748 Sec. III.D)
 BETA_EARTH = 9.935e-5              # v_Earth / c
 ETA_RAD = math.radians(23.44)      # Earth axial obliquity
 OMEGA_EARTH = 2.0 * math.pi / (365.25636 * 86400.0)  # sidereal year (rad/s)
 OMEGA_SID = 2.0 * math.pi / 86164.0905               # sidereal day (rad/s)
 
 # Laboratory colatitudes chi = 90 deg - latitude
-CHI_CERN = math.radians(43.7)      # 1407.7748 Sec. VI.A (CERN lat 46.3 deg N)
-CHI_BNL = math.radians(49.1)       # 1407.7748 Sec. VI.A / 0709.4670 (BNL lat 40.9 deg N)
+CHI_CERN = math.radians(43.7)      # 1407.7748 Sec. III.A (CERN lat 46.3 deg N)
+CHI_BNL = math.radians(49.1)       # 1407.7748 Sec. III.A / 0709.4670 (BNL lat 40.9 deg N)
 CHI_FNAL = math.radians(90.0 - 41.83)  # Fermilab lat 41.83 deg N -> chi = 48.17 deg
 
 # Proton Larmor frequencies (rad/s) & FNAL muon anomaly frequency
-WP_CERN_RAD_S = 2.0 * math.pi * 62.78302e6   # 1407.7748 / Bailey 1979 (1.474 T)
+WP_CERN_RAD_S = 2.0 * math.pi * 62.78302e6   # 1407.7748 Sec. III.B.2 / Bailey 1979 (1.474 T)
 WP_BNL_RAD_S = 2.0 * math.pi * 61.79140e6    # 0709.4670 / hep-ex/0602035 (1.451 T)
-WP_FNAL_PRIME_HZ = 61.79092e6                # 2606.17323 Table IV avg tilde_omega_p'/2pi
+WP_FNAL_PRIME_HZ = 61.79092e6                # 2606.17323 Table XXVIII avg tilde_omega_p'/2pi
 WP_FNAL_FREE_RAD_S = 2.0 * math.pi * WP_FNAL_PRIME_HZ / (1.0 - SIGMA_P_25C)
-WA_FNAL_RAD_S = 2.0 * math.pi * 229077.54    # 2606.17323 Table IV avg omega_a/2pi
+WA_FNAL_RAD_S = 2.0 * math.pi * 229077.54    # 2606.17323 Table XXVIII avg omega_a/2pi
 WA_FNAL_GEV = WA_FNAL_RAD_S * HBAR_GEV_S     # 9.47391e-19 GeV
 
 # Local dark matter benchmark density
@@ -187,7 +187,7 @@ alpha_osc = 0.7
 T_osc = 2.0 * math.pi / m_osc
 t_osc = np.linspace(0.0, T_osc, 25001)
 S_osc = solve_spin_ode(lambda t: np.array([0.0, eps * math.sin(m_osc * t + alpha_osc), om_sm]), t_osc, rtol=1e-10, atol=1e-12)
-# Check analytical IBP approximation for S_z(t) over first 10 SM cycles (where cumulative phase drift eps^2*t/4 is tiny):
+# Check analytical IBP approximation for S_z(t) over first 4 SM cycles (where cumulative phase drift eps^2*t/4 is tiny):
 mask_early = t_osc <= 4.0 * 2.0 * math.pi
 t_e = t_osc[mask_early]
 t_mid = 0.5 * t_e[-1]
@@ -222,7 +222,7 @@ print(f"[PASS] Static TANGENTIAL ODE (eps={eps}, boosted axion wind || beta_hat)
 print(f"       C={C_tan:+.10f}, C_a={Ca_tan:+.10f}, S_a={Sa_tan:+.2e} (IDENTICALLY ZERO!), d_om/om={d_om_tan:.8e}")
 print(f"[PASS] Oscillating TANGENTIAL ODE (m_a/om_sm={m_osc}, alpha={alpha_osc}):")
 print(f"       Early-time S_a = {Sa_osc_e:+.6e} vs IBP prediction eps*(m_a/om_sm)*cos(alpha) = {Sa_ibp_pred:+.6e}")
-print(f"       Max IBP residual over 20 cycles: {max_ibp_err:.2e}")
+print(f"       Max IBP residual over 4 cycles: {max_ibp_err:.2e}")
 print(f"       Quadratic DC shift = {dc_shift_num:.6e} (pred {dc_shift_pred:.6e}), 2m_a FM amp = {amp_2m_freq_num:.6e} (pred {amp_2m_freq_pred:.6e})")
 print("       => Refutes pink 'Stacked EDM' exclusion in 2006.10069 Fig. 3 (BNL 0811.1207 & FNAL 2608.11124 measure ONLY S_a!)")
 
@@ -246,19 +246,19 @@ def G_j0(j, chi):
     return math.sqrt(j * (j + 1.0)) * y1_j0 * float(special.eval_legendre(j, math.cos(chi)))
 
 
-# Verify G_j0 against ALL 12 CERN/BNL/FNAL entries in GKV 1407.7748 Table VII:
-gkv_tab7_checks = [
+# Verify G_j0 against ALL 12 CERN/BNL/FNAL entries in GKV 1407.7748 Table VI:
+gkv_tab6_checks = [
     (1, CHI_CERN, +0.353), (3, CHI_CERN, +0.156), (5, CHI_CERN, -0.694), (7, CHI_CERN, -0.170),
     (1, CHI_BNL,  +0.320), (3, CHI_BNL,  +0.314), (5, CHI_BNL,  -0.493), (7, CHI_BNL,  -0.634),
     (1, CHI_FNAL, +0.326), (3, CHI_FNAL, +0.291), (5, CHI_FNAL, -0.536), (7, CHI_FNAL, -0.576),
 ]
-for j_val, chi_val, ref_val in gkv_tab7_checks:
+for j_val, chi_val, ref_val in gkv_tab6_checks:
     got = G_j0(j_val, chi_val)
     assert abs(got - ref_val) < 0.004, f"G_{j_val}0 mismatch: got {got:.4f} vs {ref_val}"
-print("[PASS] Verified all 12 CERN/BNL/FNAL GKV (1407.7748) Table VII G_{j0}(chi) values")
+print("[PASS] Verified all 12 CERN/BNL/FNAL GKV (1407.7748) Table VI G_{j0}(chi) values")
 
 # Convert FNAL Final E989 R'_mu(25 C) to free-proton R_free = R'_mu * (1 - sigma_p'(25 C)):
-# 2606.17323 Suppl. Table II / Eq. (61): R'_mu(FNAL) = 0.003707300880(363)_stat(290)_syst
+# 2606.17323 Suppl. Table I / Sec. IX: R'_mu(FNAL) = 0.003707300880(363)_stat(290)_syst
 R_fnal_prime = 0.003707300880
 s_fnal_prime = math.hypot(363e-12, 290e-12)  # 464.6e-12
 R_fnal_free = R_fnal_prime * (1.0 - SIGMA_P_25C)
@@ -267,7 +267,7 @@ print(f"FNAL Final free-proton R_free = {R_fnal_free:.11f} +/- {s_fnal_free*1e11
 
 # Five independent storage-ring free-proton R measurements:
 # Sources:
-#   CERN III (Bailey et al. 1979, quoted in 1407.7748 Sec. VI.A / hep-ex/0602035):
+#   CERN III (Bailey et al. 1979, compiled in 1407.7748 Sec. III.B.2 / hep-ex/0602035):
 #     R(CERN mu+) = 3.707173(36)e-3, R(CERN mu-) = 3.707256(37)e-3
 #   BNL E821 (hep-ex/0602035 Table XV / 0709.4670):
 #     R(BNL mu+)  = 3.7072047(26)e-3, R(BNL mu-)  = 3.7072083(26)e-3
@@ -281,15 +281,15 @@ meas_5 = [
     ("FNAL mu+", +1, CHI_FNAL, WP_FNAL_FREE_RAD_S, R_fnal_free, s_fnal_free),
 ]
 
-# First reproduce BNL 0709.4670 benchmarks:
+# First reproduce BNL 0709.4670 & GKV 1407.7748 benchmarks:
 # 1) BNL mu+ - mu-: Delta R = -3.6(3.7)e-9 => b_Z = -(1.0 +/- 1.1)e-23 GeV
 dR_bnl = meas_5[2][4] - meas_5[3][4]
 sdR_bnl = math.hypot(meas_5[2][5], meas_5[3][5])
 bZ_bnl = dR_bnl * (WP_BNL_RAD_S * HBAR_GEV_S) * GAMMA_MAGIC / (4.0 * math.cos(CHI_BNL))
 sbZ_bnl = sdR_bnl * (WP_BNL_RAD_S * HBAR_GEV_S) * GAMMA_MAGIC / (4.0 * math.cos(CHI_BNL))
 assert abs(bZ_bnl / 1e-23 - (-1.0)) < 0.08 and abs(sbZ_bnl / 1e-23 - 1.1) < 0.08
-# 2) BNL-CERN CPT-even benchmark (0709.4670 Eq. 12: m_mu d_Z0 + H_XY = (1.8 +/- 6.0)e-23 GeV)
-#    Using BNL avg vs CERN avg:
+# 2) BNL-CERN CPT-even benchmark (0709.4670 Eq. 12 / Data Tables 0801.0287 Table D27:
+#    m_mu d_Z0 + H_XY = (1.8 +/- 6.0)e-23 GeV):
 R_bnl_avg = 0.5 * (meas_5[2][4] + meas_5[3][4])
 s_bnl_avg = 0.5 * math.hypot(meas_5[2][5], meas_5[3][5])
 R_cern_avg = (meas_5[0][4] / meas_5[0][5]**2 + meas_5[1][4] / meas_5[1][5]**2) / (1 / meas_5[0][5]**2 + 1 / meas_5[1][5]**2)
@@ -299,21 +299,37 @@ k_bnl = 2.0 * math.cos(CHI_BNL) / (WP_BNL_RAD_S * HBAR_GEV_S)
 k_cern = 2.0 * math.cos(CHI_CERN) / (WP_CERN_RAD_S * HBAR_GEV_S)
 d_H_bnl_cern = (R_cern_avg - R_bnl_avg) / (k_cern - k_bnl)
 sd_H_bnl_cern = math.hypot(s_cern_avg, s_bnl_avg) / abs(k_cern - k_bnl)
-# Also verify GKV 1407.7748 Table IX (CERN mu+ - BNL mu- -> H^(3)_010 = (-1.6 +/- 1.7)e-22 GeV):
+# Exact Cartesian-to-spherical conversion for d=3 (GKV 1407.7748 Sec. III.E: H_XY = sqrt(3/4pi) H^(3)_010):
+SQRT_4PI_OVER_3 = math.sqrt(4.0 * math.pi / 3.0)
+assert abs(G_j0(1, CHI_CERN) - math.cos(CHI_CERN) / SQRT_4PI_OVER_3) < 1e-15
+H_MIN_BNL08_VAL, H_MIN_BNL08_ERR = 1.8e-23, 6.0e-23  # 0709.4670 Eq. (12) / 0801.0287 Table D27
+H3_BNL08_VAL = SQRT_4PI_OVER_3 * H_MIN_BNL08_VAL
+H3_BNL08_ERR = SQRT_4PI_OVER_3 * H_MIN_BNL08_ERR  # 1.228e-22 GeV
+dR_BNL08_VAL = H_MIN_BNL08_VAL * (k_cern - k_bnl)
+dR_BNL08_ERR = H_MIN_BNL08_ERR * abs(k_cern - k_bnl)  # 2.668e-8
+assert abs(H3_BNL08_ERR / 1e-22 - 1.228) < 0.001
+# Also verify GKV 1407.7748 Table VIII (single-pair CERN mu+ - BNL mu- -> H^(3)_010 = (-1.6 +/- 1.7)e-22 GeV):
 c_H3_cern = 2.0 * G_j0(1, CHI_CERN) / (WP_CERN_RAD_S * HBAR_GEV_S)
 c_H3_bnl = 2.0 * G_j0(1, CHI_BNL) / (WP_BNL_RAD_S * HBAR_GEV_S)
-H3_gkv = (meas_5[0][4] - meas_5[3][4]) / (c_H3_cern - c_H3_bnl)
-sH3_gkv = math.hypot(meas_5[0][5], meas_5[3][5]) / abs(c_H3_cern - c_H3_bnl)
+dR_gkv_pair = meas_5[0][4] - meas_5[3][4]
+sdR_gkv_pair = math.hypot(meas_5[0][5], meas_5[3][5])  # 3.609e-8 (1.353x wider than BNL 0709.4670!)
+H3_gkv = dR_gkv_pair / (c_H3_cern - c_H3_bnl)
+sH3_gkv = sdR_gkv_pair / abs(c_H3_cern - c_H3_bnl)
 assert abs(H3_gkv / 1e-22 - (-1.6)) < 0.1 and abs(sH3_gkv / 1e-22 - 1.7) < 0.1
+assert abs(sdR_gkv_pair / dR_BNL08_ERR - 1.3529) < 0.001
 print(f"[PASS] Reproduced BNL 0709.4670 b_Z = ({bZ_bnl*1e23:+.2f} +/- {sbZ_bnl*1e23:.2f})e-23 GeV (pub: -1.0 +/- 1.1)")
-print(f"[PASS] Reproduced GKV 1407.7748 H^(3)_010 = ({H3_gkv*1e22:+.2f} +/- {sH3_gkv*1e22:.2f})e-22 GeV (pub: -1.6 +/- 1.7)")
+print(f"[PASS] Verified BNL 0709.4670 / 0801.0287 Table D27 m_mu d_Z0+H_XY = (1.8 +/- 6.0)e-23 GeV")
+print(f"       => exact H^(3)_010 = sqrt(4pi/3)*(1.8 +/- 6.0)e-23 = ({H3_BNL08_VAL*1e22:+.3f} +/- {H3_BNL08_ERR*1e22:.3f})e-22 GeV")
+print(f"       (implied CERN-BNL Delta R_avg = ({dR_BNL08_VAL*1e9:+.2f} +/- {dR_BNL08_ERR*1e9:.2f})e-9 vs 4-meas WLS ({(R_cern_avg-R_bnl_avg)*1e9:+.2f} +/- {math.hypot(s_cern_avg,s_bnl_avg)*1e9:.2f})e-9)")
+print(f"[PASS] Reproduced GKV 1407.7748 Table VIII single-pair H^(3)_010 = ({H3_gkv*1e22:+.2f} +/- {sH3_gkv*1e22:.2f})e-22 GeV (pub: -1.6 +/- 1.7;")
+print(f"       single-pair sigma_DeltaR = {sdR_gkv_pair*1e9:.2f}e-9 is {sdR_gkv_pair/dR_BNL08_ERR:.3f}x wider than combined BNL 0709.4670)")
 
 # Global 5-measurement weighted linear fit:
 #   R_i = R_0 + (2 / (hbar omega_{p,i})) * E_0^{d-3} * G_{j0}(chi_i) * [H^(d)_{nj0} + q_i * E_0 * g^(d+1)_{nj0}]
-# Note exact GKV 1407.7748 Eq. (52):
-#   delta omega_a^pm = 2 sum_{dnj} E_0^{d-3} G_{j0}(chi) [H_hacek^(d)_{nj0} +/- E_0 g_hacek^(d+1)_{nj0}]
-#   Check dimension: for d=3, H^(3) has dim GeV, E_0^0 = 1; for d_g = d+1 = 4, g^(4) is dimensionless, E_0^{4-3} = E_0^1 GeV.
-#   Check relation to Cartesian minimal SME (1407.7748 Eq. 57 / 60):
+# Note exact GKV 1407.7748 Eq. (42):
+#   delta omega_a^pm = 2 sum_{dnj} E_0^{d-3} G_{j0}(chi) [H_hacek^(d)_{nj0} +/- g_hacek^(d)_{nj0}] (odd d for H, even d for g)
+#   Check dimension: for d=3, H^(3) has dim GeV, E_0^0 = 1; for d_g = 4, g^(4) is dimensionless, E_0^{4-3} = E_0^1 GeV.
+#   Check relation to Cartesian minimal SME (1407.7748 Eq. (48) & Sec. III.E):
 #     g_hacek^(4)_{010} = (1 / (gamma E_0)) * sqrt(4 pi / 3) * (b_Z - m_mu g^(A)_Z + (1 + 1.5 beta^2 gamma^2) m_mu g^(M)_{XYT})
 #     H_hacek^(3)_{010} = sqrt(4 pi / 3) * (m_mu d_{Z0} + H_{XY})
 #   Check: 2 * E_0 * G_{10}(chi) * g_hacek^(4)_{010} = 2 * E_0 * [sqrt(3/4pi) cos chi] * [sqrt(4pi/3)/(gamma E_0)] * b_Z = (2/gamma) cos(chi) b_Z! EXACT!
@@ -321,6 +337,7 @@ print(f"[PASS] Reproduced GKV 1407.7748 H^(3)_010 = ({H3_gkv*1e22:+.2f} +/- {sH3
 R_vec5 = np.array([m[4] for m in meas_5])
 sig_vec5 = np.array([m[5] for m in meas_5])
 W5 = np.diag(1.0 / sig_vec5**2)
+W4 = np.diag(1.0 / sig_vec5[:4]**2)
 q_vec5 = np.array([m[1] for m in meas_5], dtype=float)
 chi_vec5 = np.array([m[2] for m in meas_5])
 wp_gev5 = np.array([m[3] * HBAR_GEV_S for m in meas_5])
@@ -334,6 +351,13 @@ def fit_1param_5(col):
     return float(b[1]), float(math.sqrt(cov[1, 1])), chi2
 
 
+def fit_1param_4(col4):
+    X = np.column_stack([np.ones(4), col4])
+    cov = linalg.inv(X.T @ W4 @ X)
+    b = cov @ (X.T @ W4 @ R_vec5[:4])
+    return float(b[1]), float(math.sqrt(cov[1, 1]))
+
+
 # Null (constant R_0) chi2:
 w0 = 1.0 / sig_vec5**2
 R0_5 = float(np.sum(w0 * R_vec5) / np.sum(w0))
@@ -341,7 +365,7 @@ chi2_null5 = float(np.sum(((R_vec5 - R0_5) / sig_vec5)**2))
 print(f"\n5-measurement null fit: R_0 = {R0_5:.11f}, chi2/dof = {chi2_null5:.2f}/4 (p = {stats.chi2.sf(chi2_null5, 4):.3f})")
 
 # A1. CPT-odd minimal & nonminimal g_hacek^(d)_{nj0} (d=4,6,8,10):
-print("\nResult A1 — CPT-odd m=0 bounds (5-measurement global fit vs GKV 1407.7748 Table VIII / BNL 0709.4670):")
+print("\nResult A1 — CPT-odd m=0 bounds (5-measurement global fit vs GKV 1407.7748 Table VII / BNL 0709.4670 / 0801.0287 Tables D27-D29):")
 # Minimal Cartesian CPT-odd:
 col_bZ = 2.0 * q_vec5 * np.cos(chi_vec5) / (GAMMA_MAGIC * wp_gev5)
 bZ_5, sbZ_5, c2_bZ = fit_1param_5(col_bZ)
@@ -363,18 +387,33 @@ g_specs = [
     (10, "g^(10)_670",       7, 1.4e-28),
 ]
 for d, name, j_idx, gkv_err in g_specs:
-    # Note: in GKV 1407.7748 Eq. (52), coefficient of g^(d)_{nj0} is 2 * q * E_0^{d-3} * G_{j0}(chi) / wp_gev
-    # Wait: verify E_0 power! d=4 -> E_0^{4-3} = E_0^1; d=6 -> E_0^3; d=8 -> E_0^5; d=10 -> E_0^7!
-    # Check against GKV Table VIII ratios: g^(6)_010 / g^(4)_010 = 1/E_0^2 = 1/9.586 = 0.1043 -> 2.4e-25 * 0.1043 = 2.50e-26! EXACT!
+    # In GKV 1407.7748 Eq. (42), coefficient of g^(d)_{nj0} is 2 * q * E_0^{d-3} * G_{j0}(chi) / wp_gev
+    # Check against GKV Table VII ratios: g^(6)_010 / g^(4)_010 = 1/E_0^2 = 1/9.586 = 0.1043 -> 2.4e-25 * 0.1043 = 2.50e-26!
     col = 2.0 * q_vec5 * (E0_MAGIC**(d - 3)) * np.array([G_j0(j_idx, c) for c in chi_vec5]) / wp_gev5
     val, err, _ = fit_1param_5(col)
     print(f"  {name:18s} = ({val:+.2e} +/- {err:.2e}) GeV^{4-d:+d}   [GKV err: {gkv_err:.1e}, {gkv_err/err:.2f}x tighter]")
 
 # A2. CPT-even minimal & nonminimal H_hacek^(d)_{nj0} (d=3,5,7,9):
-print("\nResult A2 — CPT-even m=0 bounds (5-measurement global fit vs BNL 0709.4670 / GKV 1407.7748 Table IX):")
+# Compare against BOTH (i) rescaled BNL 0709.4670 CERN/BNL-combined baseline (tighter physical benchmark!)
+# AND (ii) exact 4-measurement pre-FNAL WLS fit AND (iii) listed single-pair GKV Table VIII entries in 0801.0287 Tables D27/D29:
+print("\nResult A2 — CPT-even m=0 bounds (5-meas fit vs rescaled BNL 0709.4670, 4-meas pre-FNAL, and listed GKV Table VIII):")
 col_H_min = 2.0 * np.cos(chi_vec5) / wp_gev5
 Hmin_5, sHmin_5, c2_Hmin = fit_1param_5(col_H_min)
-print(f"  m_mu d_Z0 + H_XY   = ({Hmin_5:+.2e} +/- {sHmin_5:.2e}) GeV  [was (+1.8+/-6.0)e-23, {6.0e-23/sHmin_5:.2f}x tighter, chi2={c2_Hmin:.2f}/3]")
+_, sHmin_4 = fit_1param_4(col_H_min[:4])
+gain_Hmin_bnl08 = H_MIN_BNL08_ERR / sHmin_5
+assert abs(gain_Hmin_bnl08 - 3.123) < 0.01
+print(f"  m_mu d_Z0 + H_XY   = ({Hmin_5:+.2e} +/- {sHmin_5:.2e}) GeV  [BNL08: (+1.8+/-6.0)e-23 -> {gain_Hmin_bnl08:.2f}x tighter (vs 4-meas: {sHmin_4/sHmin_5:.2f}x), chi2={c2_Hmin:.2f}/3]")
+
+# Verify geometric FNAL-BNL vs CERN-BNL lever-arm ratios for j = 1, 3, 5, 7:
+print("  Geometric lever-arm ratios |Delta c_FB(j) / Delta c_CB(j)| (explains j-dependence of gain):")
+lever_ratios = {}
+for j_idx in (1, 3, 5, 7):
+    c_c = G_j0(j_idx, CHI_CERN) / wp_gev5[0]
+    c_b = G_j0(j_idx, CHI_BNL) / wp_gev5[2]
+    c_f = G_j0(j_idx, CHI_FNAL) / wp_gev5[4]
+    lever_ratios[j_idx] = abs(c_f - c_b) / abs(c_c - c_b)
+    print(f"    j={j_idx}: |Delta c_FB / Delta c_CB| = {lever_ratios[j_idx]:.4f}")
+assert lever_ratios[5] > lever_ratios[1] > lever_ratios[3] > lever_ratios[7]
 
 h_specs = [
     (3, "H^(3)_010",        1, 1.7e-22),
@@ -388,10 +427,29 @@ h_specs = [
     (9, "H^(9)_{450,650}",  5, 2.7e-26),
     (9, "H^(9)_670",        7, 1.1e-26),
 ]
+expected_bnl08_gains = {1: 3.123, 3: 2.307, 5: 3.380, 7: 2.029}
 for d, name, j_idx, gkv_err in h_specs:
     col = 2.0 * (E0_MAGIC**(d - 3)) * np.array([G_j0(j_idx, c) for c in chi_vec5]) / wp_gev5
     val, err, _ = fit_1param_5(col)
-    print(f"  {name:18s} = ({val:+.2e} +/- {err:.2e}) GeV^{4-d:+d}   [GKV err: {gkv_err:.1e}, {gkv_err/err:.2f}x tighter]")
+    _, err4 = fit_1param_4(col[:4])
+    # Exact rescaled BNL 0709.4670 via GKV 1407.7748 Eq. (50):
+    dc_cb = 2.0 * (E0_MAGIC**(d - 3)) * (G_j0(j_idx, CHI_CERN) / wp_gev5[0] - G_j0(j_idx, CHI_BNL) / wp_gev5[2])
+    val_bnl08 = dR_BNL08_VAL / dc_cb
+    err_bnl08 = dR_BNL08_ERR / abs(dc_cb)
+    gain_bnl08 = err_bnl08 / err
+    gain_4m = err4 / err
+    gain_gkv = gkv_err / err
+    assert abs(gain_bnl08 - expected_bnl08_gains[j_idx]) < 0.01, f"{name}: {gain_bnl08}"
+    print(f"  {name:18s} = ({val:+.2e} +/- {err:.2e}) GeV^{4-d:+d} | BNL08 resc: ({val_bnl08:+.2e} +/- {err_bnl08:.2e}) -> {gain_bnl08:.2f}x (4m: {gain_4m:.2f}x; listed GKV {gkv_err:.1e}: {gain_gkv:.2f}x)")
+
+# Robustness check for Result A: include BNL inter-period common systematic (< 0.15 ppm = 0.556e-9, hep-ex/0602035 Sec. IV.B):
+C5_bnlcorr = np.diag(sig_vec5**2)
+C5_bnlcorr[2, 3] = C5_bnlcorr[3, 2] = (0.15e-6 * 3.7072063e-3)**2
+W5_bnlcorr = linalg.inv(C5_bnlcorr)
+X_Hmin = np.column_stack([np.ones(5), col_H_min])
+sHmin_5_corr = math.sqrt(float(linalg.inv(X_Hmin.T @ W5_bnlcorr @ X_Hmin)[1, 1]))
+assert abs(sHmin_5_corr / sHmin_5 - 1.0) < 0.025
+print(f"  Robustness (BNL 0.15 ppm common syst): sigma(m_mu d_Z0+H_XY) = {sHmin_5_corr:.2e} GeV ({H_MIN_BNL08_ERR/sHmin_5_corr:.2f}x vs BNL08, {(sHmin_5_corr/sHmin_5-1)*100:+.1f}%)")
 
 # A3. Simultaneous 2-parameter joint fit (b_Z AND m_mu d_Z0 + H_XY free simultaneously, ZERO cancellation assumption!):
 X_joint = np.column_stack([np.ones(5), col_bZ, col_H_min])
@@ -445,7 +503,7 @@ corr_r23 = np.array([
 ])
 
 # Apply exact T_r (34.7 C -> 25 C) shielding shift (-100.34 ppb from 2606.17323 Suppl. Table I)
-# and per-dataset post-Run-3 ITDP + kicker + DD shifts (2606.17323 Table tab:ITDPcorrections & Sec. XI):
+# and per-dataset post-Run-3 ITDP + kicker + DD shifts (2606.17323 Table IV tab:ITDPcorrections & Sec. IX):
 dTr_frac = (0.003707301539 / 0.003707301911) - 1.0  # -100.3425e-9
 itdp_r1_frac = np.array([56.2, 60.3, 54.1, 40.3]) * 1e-9
 R1_vals = R_r1_347 * (1.0 + dTr_frac + itdp_r1_frac)
@@ -469,7 +527,7 @@ w23 = ic23.sum(axis=1) / ic23.sum()
 shift_r23_rem = 0.003707300868 - float(w23 @ R23_vals)  # -0.20 ppb tiny residual to exact 2606.17323 Suppl. Table I
 R23_vals = R23_vals + shift_r23_rem
 
-# 2. Run-4/5/6 directly at T_r = 25 C (2606.17323 Tables tab:Rmu-results & tab:Rmu-ds-corr):
+# 2. Run-4/5/6 directly at T_r = 25 C (2606.17323 Tables XXVII-XXVIII tab:Rmu-ds-corr & tab:Rmu-results):
 R456_vals = np.array([0.00370730043, 0.00370730126, 0.00370730090, 0.00370730148])
 R456_tot = np.array([730, 940, 960, 1070]) * 1e-12
 corr_R456 = np.array([
@@ -604,7 +662,7 @@ print(f"  Prefactor omega_a / (2 beta_E cos chi_FNAL) = {FAC_ANN_GEV:.4e} GeV")
 print(f"  C_ann = ({C_ann:+.3e} +/- {sC_ann:.3e}) GeV   (95% CI |C_ann| < {abs(C_ann)+Z95*sC_ann:.3e} GeV)")
 print(f"  S_ann = ({S_ann:+.3e} +/- {sS_ann:.3e}) GeV   (95% CI |S_ann| < {abs(S_ann)+Z95*sS_ann:.3e} GeV)")
 
-# Exact Cartesian single-coefficient bounds (1407.7748 Tables XI & XII with ALL cancellations!):
+# Exact Cartesian single-coefficient bounds (1407.7748 Tables X & XI with ALL cancellations!):
 c_eta, s_eta = math.cos(ETA_RAD), math.sin(ETA_RAD)
 x_bg = (BETA_MAGIC**2) * (GAMMA_MAGIC**2)
 # Verify algebraic cancellation of d_XZ in S_ann = d_ZX^hacek - 2 g_YX^hacek + H_TY^hacek:

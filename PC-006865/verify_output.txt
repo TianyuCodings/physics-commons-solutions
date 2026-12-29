@@ -1,5 +1,5 @@
 ==============================================================================
-MODULE 1: PFAFFIAN IDENTITY & CLEAN BFS SUM RULES (FeSe_{1-x}S_x)
+MODULE 1: PFAFFIAN IDENTITY, CLEAN BFS SUM RULES & STEP/CURVATURE ANALYSIS
 ==============================================================================
   [1a] 8x8 Setty BdG Pfaffian identity max |det(H) - Pf^2| over 20 draws = 8.88e-16
   [1b] s++ (D1=D2=0.3, D0=0.4, d=0.2): num_min(Pf) = -0.011200 == 4*SettyEq5 (-0.011200) < 0
@@ -16,81 +16,103 @@ MODULE 1: PFAFFIAN IDENTITY & CLEAN BFS SUM RULES (FeSe_{1-x}S_x)
   Odd-parity Eu [110] (2 nematic pockets on D4>0): onset h1 > 0.0500 meV, rho_s^||T > 0 for h1 < 0.5549 meV
     h1=0.195 meV (h1/D_avg=0.75): N1(0)/N_N=0.2826, rho_s^||T=0.4589, rho_s^perpT=0.9759, avg=0.7174
   [1e] Pocket counts at h1=0.20 meV: D4<0 T||[100] -> 2 | D4>0 (Nag) T||[100] -> 4 | D4>0 (Nag) T||[110] -> 2
-  [1f] Clean low-T Sommerfeld curvature test (N_th=2048):
-       Even BFS (Nag D_min=0.192, T=0.005->0.15): 0.50126 -> 0.51479 (+0.01353, ANOMALOUS d(lambda)/dT < 0!)
-       Even BFS (touching D_min=0, T=0.005->0.12): 0.51490 -> 0.51897 (+0.00407, ANOMALOUS d(lambda)/dT < 0!)
-       Odd Eu [100] (Nag D_min=0.192, T=0.005->0.15): 0.33370 -> 0.32818 (-0.00552, normal d(lambda)/dT > 0)
+
+  [1f] Exact 2D DOS step at Delta_min+ and curvature sign-change analysis (Point 1):
+    r=0.300000: step N(D_min+)=0.763763, N'=+1.000165, N''(D_min+)=+0.633222 (num +0.633221)
+    r=0.433013: step N(D_min+)=0.572145, N'=+0.795850, N''(D_min+)=+0.000000 (num +0.000000)
+    r=0.500000: step N(D_min+)=0.500000, N'=+0.750000, N''(D_min+)=-0.187500 (num -0.187500)
+    r=0.807692: step N(D_min+)=0.243975, N'=+0.830677, N''(D_min+)=-1.762869 (num -1.762867)
+    Nag gap inflection N''(h0)=0: h_infl = 0.19513 meV (E/D_avg=0.75051); normal N''>0 over 53.3% of stability window
+    Touching gap (r=1) inflection N''(E)=0: E_infl/D_avg = 0.80893 (stability limit 1.55031)
+    Even-parity BFS finite-T Delta rho_s across stability window (Nag gap, eff N_th=4096, w_cut=200):
+      h0=0.10 meV (N''=-0.5473): rho(0)=0.61833 | d[0->0.02]=+0.000380 | d[0.005->0.15]=+0.03137
+      h0=0.15 meV (N''=-0.1853): rho(0)=0.50301 | d[0->0.02]=+0.000123 | d[0.005->0.15]=+0.01379
+      h0=0.20 meV (N''=+0.0177): rho(0)=0.39499 | d[0->0.02]=-0.000012 | d[0.005->0.15]=+0.00093
+      h0=0.25 meV (N''=+0.2072): rho(0)=0.28635 | d[0->0.02]=-0.000137 | d[0.005->0.15]=-0.00978
+      h0=0.30 meV (N''=+0.4861): rho(0)=0.16979 | d[0->0.02]=-0.000322 | d[0.005->0.15]=-0.02326
+      h0=0.34 meV (N''=+0.9221): rho(0)=0.06376 | d[0->0.02]=-0.000614 | d[0.005->0.15]=-0.03800
 
 ==============================================================================
 MODULE 2: UNIVERSAL T-MATRIX THEOREM & NO-GO FOR h=0 ACCIDENTAL NODES
 ==============================================================================
-  [2a] Verifying universal Gamma_lift = (r-1)/2 * Delta_max & c-independent N_max(r):
-    r=1.05 (D_min/D_max=-0.02): Gamma_lift/D_max=0.0250 (exact) | max N1(0) = 0.0391 (spread across Born..Unitary = 0.0013)
-    r=1.25 (D_min/D_max=-0.11): Gamma_lift/D_max=0.1250 (exact) | max N1(0) = 0.1669 (spread across Born..Unitary = 0.0003)
-    r=1.50 (D_min/D_max=-0.20): Gamma_lift/D_max=0.2500 (exact) | max N1(0) = 0.2820 (spread across Born..Unitary = 0.0011)
-    r=2.00 (D_min/D_max=-0.33): Gamma_lift/D_max=0.5000 (exact) | max N1(0) = 0.4347 (spread across Born..Unitary = 0.0000)
-    r=3.00 (D_min/D_max=-0.50): Gamma_lift/D_max=1.0000 (exact) | max N1(0) = 0.5999 (spread across Born..Unitary = 0.0002)
-  [2b] Zero-T superfluid stiffness rho_s(0; G)/rho_N for h=0 accidental nodes (strictly monotonic!):
-    r=1.50 (lifts at G=0.625): 1.0000 -> 0.7865 -> 0.5770 -> 0.5495 -> 0.5061 -> 0.4606 -> 0.4212 -> 0.3778
-    r=2.00 (lifts at G=1.500): 1.0000 -> 0.8605 -> 0.7132 -> 0.5770 -> 0.4508 -> 0.3893 -> 0.3731 -> 0.3475
+  [2a] Verifying universal Gamma_lift = (r-1)/2 * Delta_max & c-independent N_max(r) (N_th=512):
+    r=1.05 (D_min/D_max=-0.02): Gamma_lift/D_max=0.0250 | max N1(0) = 0.0391 (c-spread = 0.0013)
+    r=1.25 (D_min/D_max=-0.11): Gamma_lift/D_max=0.1250 | max N1(0) = 0.1669 (c-spread = 0.0003)
+    r=1.50 (D_min/D_max=-0.20): Gamma_lift/D_max=0.2500 | max N1(0) = 0.2820 (c-spread = 0.0011)
+    r=2.00 (D_min/D_max=-0.33): Gamma_lift/D_max=0.5000 | max N1(0) = 0.4347 (c-spread = 0.0000)
+    r=3.00 (D_min/D_max=-0.50): Gamma_lift/D_max=1.0000 | max N1(0) = 0.5999 (c-spread = 0.0002)
+  [2b] Zero-T superfluid stiffness rho_s(0; G)/rho_N for h=0 accidental nodes (N_th=512, n_quad=96):
+    r=1.50 (lifts at G=0.625): 1.0000 -> 0.7848 -> 0.5789 -> 0.5495 -> 0.5061 -> 0.4606 -> 0.4212 -> 0.3778
+    r=2.00 (lifts at G=1.500): 1.0000 -> 0.8497 -> 0.6961 -> 0.5819 -> 0.4508 -> 0.3893 -> 0.3731 -> 0.3475
 
 ==============================================================================
-MODULE 3: WARD-EXACT SUPERFLUID STIFFNESS, SADDLE-NODE COLLAPSE & BFS REBOUND
+MODULE 3: WARD-CONSISTENT SUPERFLUID STIFFNESS, SADDLE-NODE COLLAPSE & REBOUND
 ==============================================================================
-  [3a] Thermodynamic Ward identity dJ_x/dh1 == rho_s^{xx,full} (Eu [100], h1=1.0, N_th=128):
-    G=0.3: dJx/dh1=0.26549145 | rhos_xx(full)=0.26549145 (err=7.5e-12) | bare=0.3391 (vertex shift=-21.7%)
-    G=0.5: dJx/dh1=0.25821806 | rhos_xx(full)=0.25821806 (err=1.0e-10) | bare=0.4167 (vertex shift=-38.0%)
-    G=0.8: dJx/dh1=0.37646078 | rhos_xx(full)=0.37646078 (err=2.2e-11) | bare=0.4787 (vertex shift=-21.4%)
-    G=1.5: dJx/dh1=0.35050456 | rhos_xx(full)=0.35050456 (err=1.4e-12) | bare=0.4040 (vertex shift=-13.2%)
-    G=3.0: dJx/dh1=0.26399344 | rhos_xx(full)=0.26399344 (err=4.4e-12) | bare=0.2880 (vertex shift=-8.3%)
+  [3a] Thermodynamic Ward identity dJ_x/dh1 == rho_s^{xx,full} (Eu [100], h1=1.0, N_th=256):
+    G=0.3: dJx/dh1=0.26551920 | rhos_xx(full)=0.26551920 (err=5.5e-12) | bare=0.3391 (vertex shift=-21.7%)
+    G=0.5: dJx/dh1=0.25821804 | rhos_xx(full)=0.25821804 (err=1.6e-10) | bare=0.4167 (vertex shift=-38.0%)
+    G=0.8: dJx/dh1=0.37646078 | rhos_xx(full)=0.37646078 (err=4.4e-12) | bare=0.4787 (vertex shift=-21.4%)
+    G=1.5: dJx/dh1=0.35050456 | rhos_xx(full)=0.35050456 (err=1.1e-12) | bare=0.4040 (vertex shift=-13.2%)
+    G=3.0: dJx/dh1=0.26399344 | rhos_xx(full)=0.26399344 (err=4.1e-12) | bare=0.2880 (vertex shift=-8.3%)
 
-  [3b] Even-parity BFS saddle-node collapse (h0=0.58): G_c1 = 1.3869
-       Hysteresis check at G_c1-0.05: |N_BFS - N_gapped| = 1.72e-12
-       Critical scaling exponent N(0) ~ (G_c1 - G)^beta: beta = 0.499 (exact saddle-node = 0.500)
+  [3b] Even-parity BFS saddle-node collapse (h0=0.58, N_th=256): G_c1 = 1.3869
+       Hysteresis check at G_c1-0.05: |N_BFS - N_gapped| = 1.20e-12
+       Critical scaling exponent N(0) ~ (G_c1 - G)^beta: beta = 0.499 (saddle-node = 0.500)
 
-  [3c] Disorder-induced superfluid density REBOUND (1-band pure intraband, eta=0, N_th=128):
-    Even-parity BFS (h0=0.58)       : rho_s^xx min=0.3295 (G=0.70) -> peak=0.4783 (G=1.30) [+45.1%] | avg [+45.1%]
+  [3c] Disorder-induced superfluid density REBOUND (1-band pure intraband, eta=0, N_th=256, n_quad=120):
+    Even-parity BFS (h0=0.58)       : rho_s^xx min=0.3295 (G=0.70) -> peak=0.4798 (G=1.40) [+45.6%] | avg [+45.6%]
     Odd-parity Eu [100] (h1=1.00)   : rho_s^xx min=0.2509 (G=0.40) -> peak=0.3790 (G=0.85) [+51.1%] | avg [+24.2%]
-    Odd-parity Eu [110] (h1=0.75)   : rho_s^xx min=0.3561 (G=0.40) -> peak=0.4704 (G=0.70) [+32.1%] | avg [+0.0%]
+    Odd-parity Eu [110] (h1=0.75)   : rho_s^xx min=0.3563 (G=0.40) -> peak=0.4704 (G=0.70) [+32.0%] | avg [+0.0%]
 
 ==============================================================================
-MODULE 4: SELF-CONSISTENT 2-BAND s+- SCBA PHASE BOUNDARY (eta_max) & NAGASHIMA (2405.06320)
+MODULE 4: CONVERGED 2-BAND s+- SCBA PHASE BOUNDARY (eta_max) & IRRADIATION AUDIT
 ==============================================================================
   [4a] Clean 2-band s+- parameters: Tc0/D10=0.727466, D20/D10=1.11986 (univ=1.15160), lambda=0.19879
 
-  [4b] Critical interband ratio eta_max = (Gamma_inter/Gamma_intra)_max for hard gap (N_tot(0)=0):
-    Even BFS (h0=0.58 fixed)      : eta_max = 0.0079 (bracket [0.0076, 0.0082])
-    Even BFS (h0=0.58*D1)         : eta_max = 0.0185 (bracket [0.0180, 0.0190])
-    Even BFS (h0=0.58*D1^2)       : eta_max = 0.0381 (bracket [0.0375, 0.0388])
-    Odd Eu [100] (h1=1.00 fixed)  : eta_max = 0.0988 (bracket [0.0975, 0.1000])
-    Odd Eu [110] (h1=0.75 fixed)  : eta_max = 0.1453 (bracket [0.1438, 0.1469])
-    Odd Eu [100] (h1=1.00*D1)     : eta_max = 0.2144 (bracket [0.2125, 0.2163])
-    Odd Eu [110] (h1=0.75*D1)     : eta_max = 0.2694 (bracket [0.2675, 0.2712])
-    -> Separation factor (Odd Eu fixed / Even fixed): 12.5x ([100]), 18.4x ([110])
+  [4b] Converged critical interband ratio eta_max (effective N_TH=256, N_Q=64, exact hybr gaps):
+    Even BFS (h0=0.58 fixed)      : eta_max = 0.00808 (bracket [0.00800, 0.00815], G* ~ 2.89)
+    Even BFS (h0=0.58*D1)         : eta_max = 0.01912 (bracket [0.01900, 0.01925], G* ~ 2.40)
+    Even BFS (h0=0.58*D1^2)       : eta_max = 0.03881 (bracket [0.03862, 0.03900], G* ~ 1.87)
+    Odd Eu [100] (h1=1.00 fixed)  : eta_max = 0.10047 (bracket [0.10025, 0.10069], G* ~ 1.03)
+    Odd Eu [110] (h1=0.75 fixed)  : eta_max = 0.14897 (bracket [0.14875, 0.14919], G* ~ 0.94)
+    Odd Eu [100] (h1=1.00*D1)     : eta_max = 0.21675 (bracket [0.21650, 0.21700], G* ~ 0.75)
+    Odd Eu [110] (h1=0.75*D1)     : eta_max = 0.26997 (bracket [0.26969, 0.27025], G* ~ 0.69)
+    -> Separation factor (Odd Eu fixed / Even fixed): 12.44x ([100]), 18.45x ([110])
 
-  [4c] Self-consistent 2-band irradiation sequence at eta = 0.08 (Odd Eu [110], h1=0.75 fixed):
-    G=0.25 (1-Tc/Tc0=0.07): D1=0.937, N1=0.316, N2=0.009 | r1xx=0.3790, r1yy=0.7478 | n=1.81
-    G=0.50 (1-Tc/Tc0=0.14): D1=0.889, N1=0.290, N2=0.017 | r1xx=0.2898, r1yy=0.6047 | n=nan
-    G=0.75 (1-Tc/Tc0=0.21): D1=0.843, N1=0.000, N2=0.000 | r1xx=0.3265, r1yy=0.5040 | n=0.98
-    G=1.30 (1-Tc/Tc0=0.35): D1=0.742, N1=0.000, N2=0.000 | r1xx=0.2590, r1yy=0.3430 | n=2.51
-    G=1.70 (1-Tc/Tc0=0.46): D1=0.662, N1=0.000, N2=0.000 | r1xx=0.1903, r1yy=0.2537 | n=2.53
-    G=2.80 (1-Tc/Tc0=0.77): D1=0.365, N1=0.764, N2=0.686 | r1xx=0.0369, r1yy=0.0564 | n=2.25
-    -> Hole-pocket rho_s^||T rebound across BFS collapse (G=0.50 -> 0.75): +12.7%
+  [4c] Converged 2-band irradiation sequence at eta = 0.08 (Odd Eu [110], h1=0.75 fixed, N_TH=256):
+       ALL 7 superconducting points reported + normal-state check at G=2.80 (T/Tc = [0.04, 0.07, 0.10, 0.14, 0.18]):
+    G=0.25 (1-Tc/Tc0=0.072): D1=0.9367, N1=0.3256, N2=0.0093 | r1xx=0.36246, r1yy=0.74647 | n= 3.30 | dls=[0.000172, 0.000736, 0.002805, 0.00991, 0.022197]
+    G=0.50 (1-Tc/Tc0=0.142): D1=0.8889, N1=0.2898, N2=0.0169 | r1xx=0.28869, r1yy=0.60469 | n=  neg | dls=[-0.002082, -0.003927, -0.004278, -0.000801, 0.007567]
+    G=0.75 (1-Tc/Tc0=0.209): D1=0.8435, N1=0.0000, N2=0.0000 | r1xx=0.32650, r1yy=0.50396 | n= 0.98 | dls=[0.004993, 0.007156, 0.009343, 0.014406, 0.022871]
+    G=1.30 (1-Tc/Tc0=0.354): D1=0.7415, N1=0.0000, N2=0.0000 | r1xx=0.25876, r1yy=0.34283 | n= 2.50 | dls=[0.000628, 0.004138, 0.009407, 0.017932, 0.028047]
+    G=1.70 (1-Tc/Tc0=0.457): D1=0.6605, N1=0.0000, N2=0.0000 | r1xx=0.18963, r1yy=0.25308 | n= 2.52 | dls=[0.000644, 0.004389, 0.010113, 0.019089, 0.029086]
+    G=2.40 (1-Tc/Tc0=0.646): D1=0.4566, N1=0.4066, N2=0.3380 | r1xx=0.06370, r1yy=0.10681 | n= 3.56 | dls=[5e-05, 0.001339, 0.003467, 0.007337, 0.012168]
+    G=2.60 (1-Tc/Tc0=0.705): D1=0.3301, N1=0.7954, N2=0.7182 | r1xx=0.03180, r1yy=0.05196 | n= 2.18 | dls=[0.00026, 0.000903, 0.001959, 0.004038, 0.006851]
+    G=2.80 (1-Tc/Tc0=0.770): D1=0.0000, D2=0.0000 -> NORMAL STATE (above finite-h1 G_c2 ~ 2.78)
+    -> Pre-collapse DOS dip at G=0.50: N1(0)=0.2898 > N1(0.10)=0.2861 < N1(0.30)=0.3726 (drives Delta lambda < 0!)
+    -> Self-consistent finite-T gap check at G=0.50 (T/Tc=0.04,0.07,0.10): dl_SC=[-0.00148, -0.002435, -0.001382] (< 0 persists!)
+    -> Generic downturn check (Eu [100], h1=1.00, eta=0.08, G=0.45, N1=0.5351): dl_tot(0.04)=-0.000098, dl_hole_avg(0.04,0.07)=[-0.00336, -0.00782]
+    -> Generic downturn check (Even BFS, h0=0.58, eta=0.005, G=1.40, N1=0.7166): dl_tot(0.04,0.07,0.10)=[-0.0429, -0.05472, -0.05595]
+    -> Grid convergence cross-check at G=0.25: n(N_TH=256)=3.30 vs n(N_TH=512)=3.29 (converged!)
+    -> Hole-pocket rho_s^||T rebound across BFS collapse (G=0.50 -> 0.75): +13.1%
 
 ==============================================================================
-MODULE 5: FeSe_{0.36}Te_{0.64} BULK-BFS NO-GO & SURFACE-VS-BULK EXCHANGE BOUNDS
+MODULE 5: FeSe_{1-x}Te_x BULK-BFS CONSTRAINTS & NEAREST-COMPOSITION BENCHMARKS
 ==============================================================================
-  Delta_bulk = 1.50 meV:
-    BFS Pfaffian threshold:      |m_z^bulk| > 1.500 meV
-    Chandrasekhar-Clogston bound: |m_z^bulk| < 1.061 meV (for stable gapped bulk)
-    If m_z^bulk = 4.0 meV (surface Dirac mass): N(0)/N_N = 1.079, rho_s/rho_N = -0.079 < 0 (UNSTABLE!)
-    Direct Zeeman energy of B_int=1.53 G: mu_B B_int = 8.856e-06 meV (5.90e-06 * Delta_bulk)
-  Delta_bulk = 2.25 meV:
-    BFS Pfaffian threshold:      |m_z^bulk| > 2.250 meV
-    Chandrasekhar-Clogston bound: |m_z^bulk| < 1.591 meV (for stable gapped bulk)
-    If m_z^bulk = 4.0 meV (surface Dirac mass): N(0)/N_N = 1.209, rho_s/rho_N = -0.209 < 0 (UNSTABLE!)
-    Direct Zeeman energy of B_int=1.53 G: mu_B B_int = 8.856e-06 meV (3.94e-06 * Delta_bulk)
-  Required bulk-to-surface suppression |m_z^bulk / m_z^surf| < 0.265 (Delta=1.50) to 0.398 (Delta=2.25)
+  [5a] Exact composition-verified dipole Zeeman energies at x=0.64 (arXiv:2501.02818):
+       B_int = 0.76 G (NSR) -> mu_B B_int = 4.399e-06 meV
+       B_int = 1.53 G (SR)  -> mu_B B_int = 8.856e-06 meV
+       Symbolic Pfaffian no-BFS condition at x=0.64 (no direct bulk gap fit in 2501.02818): |m_z^bulk| < Delta_min^bulk
+  [5b] Evaluated at actual measured optimal-Tc bulk-gap compositions x=0.594-0.60 (Tc=14.5-14.6 K; NOT claimed at exact x=0.64):
+       Okazaki et al. (1207.6571, FeSe_0.4Te_0.6, laser ARPES): D_min=1.2225 (1.22+/-0.2), D_avg=1.6300, D_max=2.0375 (2.04) meV
+         Pfaffian no-BFS bound (C_e/gamma T -> 0): |m_z^bulk| < 1.2225 meV (1-band BCS Clogston ref: 0.8644 meV)
+         Suppression vs Zaki (1907.11602): |m_z^bulk / m_z^surf| < 0.306 (vs 4.0 meV) or < 0.489 (vs 2.5 meV SC part)
+         Uniform m_z = 4.0 (2.5) meV on Okazaki pocket: N(0)/N_N = 1.101 (1.375) -> 1-band rho_s/rho_N = -0.101 (-0.375) < 0
+         Dipole ratio mu_B B_int(SR) / D_min = 7.24e-06
+       Bendele et al. (1004.0812, Fe_1.045Se_0.406Te_0.594, bulk TF-muSR): D_S=0.51, D_L=2.61 meV
+         Pfaffian no-BFS bound on small gap: |m_z^bulk| < 0.510 meV (1-band Clogston ref: 0.361 meV)
+         Suppression vs Zaki: |m_z^bulk / m_z^surf| < 0.128 (vs 4.0 meV) or < 0.204 (vs 2.5 meV SC part)
+         Dipole ratio mu_B B_int(SR) / D_S = 1.74e-05
 
 ==============================================================================
 MODULE 6: D_{4h} GRADIENT-TENSOR muSR INEQUALITY & 3-CORNER SQUID CLASSIFICATION
@@ -106,11 +128,11 @@ MODULE 6: D_{4h} GRADIENT-TENSOR muSR INEQUALITY & 3-CORNER SQUID CLASSIFICATION
     q*l_ab=5.0, gamma=3: s+is' -> Bz2/Bp2=0.0000 (La/Lc=0.7071) | s+id_{x2-y2}, s+id_{xy} -> Bz2/Bp2=3.7792 (La/Lc=2.0686)
     q*l_ab=5.0, gamma=5: s+is' -> Bz2/Bp2=0.0000 (La/Lc=0.7071) | s+id_{x2-y2}, s+id_{xy} -> Bz2/Bp2=3.9516 (La/Lc=2.1099)
   [6b] Asymptotic 2D limit (gamma=50, q*l_ab=20): Bz2/Bp2=3.99998 (exact 4.00000), La/Lc=2.12132 (exact 2.12132)
-  [6c] Full 3D Gaussian pancake-defect muSR ratio Lambda_a/Lambda_c for s+id_{xy} (kappa = ell_ab/ell_c):
-    ell_ab/lam_ab=0.2, gamma=1: k=1->1.581 | k=4->1.140 | k=10->1.048 | k=20->0.981
-    ell_ab/lam_ab=0.2, gamma=3: k=1->2.068 | k=4->1.377 | k=10->1.215 | k=20->1.112
-    ell_ab/lam_ab=1.0, gamma=1: k=1->1.581 | k=4->1.035 | k=10->0.942 | k=20->0.902
-    ell_ab/lam_ab=1.0, gamma=3: k=1->2.029 | k=4->1.202 | k=10->1.046 | k=20->0.982
+  [6c] Converged 3D Gaussian pancake-defect muSR ratio Lambda_a/Lambda_c for s+id_{xy} (nr=48, nu=128):
+    ell_ab/lam_ab=0.2, gamma=1: k=1->1.581 | k=4->1.141 | k=10->1.049 | k=20->1.018
+    ell_ab/lam_ab=0.2, gamma=3: k=1->2.068 | k=4->1.378 | k=10->1.217 | k=20->1.159
+    ell_ab/lam_ab=1.0, gamma=1: k=1->1.581 | k=4->1.035 | k=10->0.942 | k=20->0.912
+    ell_ab/lam_ab=1.0, gamma=3: k=1->2.029 | k=4->1.202 | k=10->1.046 | k=20->0.994
     ell_ab/lam_ab=5.0, gamma=1: k=1->1.581 | k=4->0.846 | k=10->0.767 | k=20->0.747
     ell_ab/lam_ab=5.0, gamma=3: k=1->1.783 | k=4->0.880 | k=10->0.778 | k=20->0.754
 
@@ -121,10 +143,10 @@ MODULE 6: D_{4h} GRADIENT-TENSOR muSR INEQUALITY & 3-CORNER SQUID CLASSIFICATION
     s + i d_{xy} (A1g+iB2g)      | 0             | frac(-0.670)  | frac(-0.543)  | No    | No 
     A1g + i A2g (s+ig)           | 0             | 0             | frac(-0.236)  | No    | Yes
     B1g + i B2g (d+id')          | pi            | pi            | frac(-1.349)  | No    | Yes
-    E_g (d_xz + i d_yz)          | frac(+1.571)  | frac(-1.571)  | frac(-0.927)  | No    | Yes
+    E_g (d_xz+id_yz, n_z!=0)     | frac(+1.571)  | frac(-1.571)  | frac(-0.927)  | No    | Yes
     E_u (toroidal / PDW)         | 0             | 0             | 0             | Yes   | No 
     -> Verified: all 7 D_{4h} TRSB states have strictly unique, symmetry-protected signatures!
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED in 71.33 s.
+ALL VERIFICATION CHECKS PASSED in 82.85 s.
 ==============================================================================

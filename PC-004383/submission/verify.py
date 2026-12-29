@@ -4,14 +4,25 @@ Standalone offline verification script for Physics Commons problem PC-004383 (PC
   Complete NNLO electroweak and three-loop mixed O(alpha alpha_s^2) corrections
   to W-boson partial decay widths.
 
-Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network access, no external files.
-Reproduces EVERY analytical identity, published benchmark cross-check, and numerical
-result reported in /workspace/submission/PC-004383/SOLUTION.md, and exits 0 on success.
+Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network access.
+Programmatically derives CW12_UD_TERMS, CW12_TB_TERMS, and Delta r_q^(1,2) from the
+unmodified ancillary files of Pati, Rana & Vicini (arXiv:2604.18516) via
+derive_cw12_from_anc.py (defaulting to ./anc_2604_18516/, or user-supplied --anc-dir),
+reproduces EVERY analytical identity, published benchmark cross-check, and numerical
+result reported in SOLUTION.md and CHANGES.md, and exits 0 on success.
 """
+import argparse
 import math
+import os
+import sys
 import time
 import numpy as np
 from scipy import integrate, special as sp
+
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+import derive_cw12_from_anc as dca
 
 PI = math.pi
 PI2 = PI * PI
@@ -1318,31 +1329,27 @@ def run_alpha_s(as0, mu0, mu1, nf, n_steps=400):
 
 def decouple_5_to_6(as5_mu, mu, mt_os):
     """
-    Exact 3-loop decoupling relation converting alpha_s^(5)(mu) -> alpha_s^(6)(mu)
-    for OS top mass mt_os (Chetyrkin, Kniehl & Steinhauser 1997, hep-ph/9706430):
-      a_5(mu) = a_6(mu) * [ 1 + c1 a_6 + c2 a_6^2 + c3 a_6^3 ],  a = alpha_s / pi
-    where at mu = mt_os (L = ln(mu^2/mt^2) = 0):
-      c1 = -(1/6)*L
-      c2 = (1/36)*L^2 - (11/24)*L + 7/24   [Wait: in OS mass, c2(L=0) = -11/72! Check sign!]
-    Let's use the exact CKS97 Eq. (20)/(23) for a_5 in terms of a_6 with OS mass M_t:
-      a_5(mu) = a_6(mu) * [ 1 - (1/6) L a_6 + ((1/36) L^2 - (11/24) L - 11/72) a_6^2 ]
-    Wait: check sign of -11/72 vs +11/72!
-    In CKS97 (PRL 79, 2184 (1997)):
-      zeta_g^2(mu = M_t^OS) = 1 - (11/72) * (as/pi)^2 + ...  (in OS mass, M_t!)
-      while in MSbar mass m_t(m_t): zeta_g^2(mu = m_t) = 1 + (11/72) * (as/pi)^2!
-    Check sign: a_5(M_t) = zeta_g^2 * a_6(M_t) < a_6(M_t) in OS mass by -11/72*(as/pi)^2 (~ -2e-4 relative)!
-    At L = ln(mu^2/M_t^2):
-      c1 = -(1/6)*L
-      c2 = (1/36)*L^2 - (11/24)*L - 11/72
-    Invert iteratively for a_6 given a_5!
+    Exact 3-loop on-shell top-quark decoupling relation converting alpha_s^(5)(mu) -> alpha_s^(6)(mu)
+    from Chetyrkin, Kniehl & Steinhauser (Phys. Rev. Lett. 79 (1997) 2184, hep-ph/9706430, Eq. oms):
+      a_5(mu) / a_6(mu) = 1 - (1/6) L a_6 + ((1/36) L^2 - (19/24) L + C_2) a_6^2
+                          + (-(1/216) L^3 - (131/576) L^2 + ((-8521 + 409 n_l)/1728) L + C_3) a_6^3,
+    where a = alpha_s / pi, L = ln(mu^2 / M_t^2), n_l = 5, C_2 = -7/24 (vs +11/72 in MSbar m_t),
+    and C_3 = -80507/27648 zeta_3 - 2/3 zeta_2 (1/3 ln 2 + 1) - 58933/124416 + (n_l/9)(zeta_2 + 2479/3456).
     """
     L = 2.0 * math.log(mu / mt_os)
+    nl = 5.0
     c1 = -(1.0 / 6.0) * L
-    c2 = (1.0 / 36.0) * L * L - (11.0 / 24.0) * L - 11.0 / 72.0
+    c2 = (1.0 / 36.0) * L * L - (19.0 / 24.0) * L - 7.0 / 24.0
+    C3 = (-80507.0 / 27648.0 * ZETA3
+          - (2.0 / 3.0) * ZETA2 * ((1.0 / 3.0) * math.log(2.0) + 1.0)
+          - 58933.0 / 124416.0
+          + (nl / 9.0) * (ZETA2 + 2479.0 / 3456.0))
+    c3 = (-(1.0 / 216.0) * (L ** 3) - (131.0 / 576.0) * (L ** 2)
+          + ((-8521.0 + 409.0 * nl) / 1728.0) * L + C3)
     a5 = as5_mu / PI
     a6 = a5
-    for _ in range(15):
-        a6 = a5 / (1.0 + c1 * a6 + c2 * a6 * a6)
+    for _ in range(30):
+        a6 = a5 / (1.0 + c1 * a6 + c2 * (a6 ** 2) + c3 * (a6 ** 3))
     return a6 * PI
 
 
@@ -1390,107 +1397,27 @@ def eval_adler_c3_nf5():
 
 # =============================================================================
 # PART 4: COMPACT EXACT 73-TERM z_W = MW^2/mt^2 SERIES FOR C_{W,q}^{(1,2)}
-#         Extracted from Pati, Rana & Vicini (2026, arXiv:2604.18516)
-#         (verified to 5.4e-15 [ud] & 4.5e-14 [tb] against full .m files)
+#         Programmatically derived on every run from arXiv:2604.18516 ancillary files
+#         via derive_cw12_from_anc.py (NO hard-coded coefficients!)
 # =============================================================================
-# Auto-extracted exact z_W = MW^2/mt^2 series for 4 sW^2 C_{W,q}^{(1,2)} / [(alpha/pi)(as^(6)/pi)^2]
-CW12_UD_TERMS = [
-    (0, 0, 0, 1.4092304091097763),
-    (0, 0, 1, 1.7499999999999998),
-    (0, 1, 0, -1.9166666666666665),
-    (1, 0, 0, -0.03469428838699239),
-    (1, 1, 0, 0.050370370370370385),
-    (1, 2, 0, -0.007407407407407403),
-    (2, 0, 0, -0.0011689932160677448),
-    (2, 1, 0, -0.002065381708238851),
-    (2, 2, 0, 0.0003968253968253968),
-    (3, 0, 0, 0.0001533526351972378),
-    (3, 1, 0, 0.00016046583242350444),
-    (3, 2, 0, -3.527336860670194e-05),
-    (4, 0, 0, -2.1690052489839424e-05),
-    (4, 1, 0, -1.6752883515750278e-05),
-    (4, 2, 0, 4.008337341670676e-06),
-    (5, 0, 0, 3.0975629751103174e-06),
-    (5, 1, 0, 2.0823529061323017e-06),
-    (5, 2, 0, -5.285719571433857e-07),
-    (6, 0, 0, -4.82684604032076e-07),
-    (6, 1, 0, -2.906456984786063e-07),
-    (6, 2, 0, 7.708341041674374e-08),
-    (7, 0, 0, 7.837044754525229e-08),
-    (7, 1, 0, 4.407016400533586e-08),
-    (7, 2, 0, -1.2091515359489216e-08),
-    (8, 0, 0, -1.3409227895067745e-08),
-    (8, 1, 0, -7.111096346741075e-09),
-    (8, 2, 0, 2.004645967494264e-09),
-    (9, 0, 0, 2.367029672859534e-09),
-    (9, 1, 0, 1.2043851209540052e-09),
-    (9, 2, 0, -3.471248428561498e-10),
-    (10, 0, 0, -4.3236536978523494e-10),
-    (10, 1, 0, -2.1205303880116228e-10),
-    (10, 2, 0, 6.225608594702686e-11),
-    (11, 0, 0, 8.080652944942443e-11),
-    (11, 1, 0, 3.8541164384352435e-11),
-    (11, 2, 0, -1.14934312517588e-11),
-    (12, 0, 0, -1.5468096283465037e-11),
-    (12, 1, 0, -7.1931040445047775e-12),
-    (12, 2, 0, 2.174022048943795e-12),
-    (13, 0, 0, 3.0124561790499374e-12),
-    (13, 1, 0, 1.3729514544155422e-12),
-    (13, 2, 0, -4.198111542788019e-13),
-    (14, 0, 0, -5.971377028613943e-13),
-    (14, 1, 0, -2.671491897080951e-13),
-    (14, 2, 0, 8.252336198020802e-14),
-]
 
-CW12_TB_TERMS = [
-    (1, 0, 0, -7.904977639281866),
-    (1, 0, 1, -2.350775641825532),
-    (2, 0, 0, -8.423577592403952),
-    (2, 0, 1, -1.7398581200847285),
-    (3, 0, 0, -7.39287241486265),
-    (3, 0, 1, -1.2948187324603626),
-    (4, 0, 0, -6.30442336428348),
-    (4, 0, 1, -0.9950979244807565),
-    (5, 0, 0, -5.379202182061409),
-    (5, 0, 1, -0.7879620282672191),
-    (6, 0, 0, -4.625785312617593),
-    (6, 0, 1, -0.6396950550466283),
-    (7, 0, 0, -4.015470989479658),
-    (7, 0, 1, -0.5301001336269978),
-    (8, 0, 0, -3.5180877780779154),
-    (8, 0, 1, -0.44682414197211273),
-    (9, 0, 0, -3.1088514560657603),
-    (9, 0, 1, -0.38204628567356996),
-    (10, 0, 0, -2.7686398517698945),
-    (10, 0, 1, -0.33064140915148454),
-    (11, 0, 0, -2.4829355963916937),
-    (11, 0, 1, -0.2891436896909563),
-    (12, 0, 0, -2.240714378552257),
-    (12, 0, 1, -0.255143180213739),
-    (13, 0, 0, -2.033547512406364),
-    (13, 0, 1, -0.22692246408628755),
-    (14, 0, 0, -1.854930084488089),
-    (14, 0, 1, -0.2032308370852275),
-]
+CW12_UD_TERMS = None
+CW12_TB_TERMS = None
 
+
+def init_cw12_from_anc(anc_dir=None):
+    """Derive CW12_UD_TERMS and CW12_TB_TERMS from arXiv:2604.18516 ancillary files."""
+    global CW12_UD_TERMS, CW12_TB_TERMS
+    res = dca.run_full_validation(anc_dir=anc_dir, verbose=False)
+    CW12_UD_TERMS = res["CW12_UD_TERMS"]
+    CW12_TB_TERMS = res["CW12_TB_TERMS"]
+    return res
 
 
 def eval_CW12_compact(MW, MZ, mt, alpha, as6, mu):
-    """Exact O(alpha alpha_s^2) oblique C_{W,q}^{(1,2)} from compact 73-term z_W series."""
-    cw2 = (MW / MZ) ** 2
-    sw2 = 1.0 - cw2
-    zw = (MW / mt) ** 2
-    lw = math.log(zw)
-    lmu = math.log((mu / mt) ** 2)
-    f_ud = sum(c * (zw ** k) * (lw ** p) * (lmu ** q) for k, p, q, c in CW12_UD_TERMS)
-    f_tb = sum(c * (zw ** k) * (lw ** p) * (lmu ** q) for k, p, q, c in CW12_TB_TERMS)
-    pref = (alpha / (4.0 * PI * sw2)) * (as6 / PI) ** 2
-    return {
-        "CW_lq": 2.0 * pref * f_ud,
-        "CW_tb": 1.0 * pref * f_tb,
-        "CW_tot": pref * (2.0 * f_ud + f_tb),
-        "f_ud": f_ud, "f_tb": f_tb,
-    }
+    """Exact O(alpha alpha_s^2) oblique C_{W,q}^{(1,2)} from derived 73-term z_W series."""
+    assert CW12_UD_TERMS is not None and CW12_TB_TERMS is not None, "Call init_cw12_from_anc() first"
+    return dca.eval_cw12_from_terms(CW12_UD_TERMS, CW12_TB_TERMS, MW, MZ, mt, alpha, as6, mu)
 
 
 def compute_W_a2asn_standalone(MW_bar, MZ_bar, mt, alpha, Delta_alpha, Gmu, alpha_s, mu,
@@ -1685,7 +1612,7 @@ def eval_qed_qcd_radiators(MW, MZ, mt, alpha0, dalpha_MZ, as5_MW):
     delta_21_run = (-0.25 * Qbar_q2) * (a_eMW - a_e0) * a_s5
 
     c_qed2_abel = -3.0 / 32.0
-    c_qed2_4f   = (-11.0 / 8.0 + ZETA3) * sum_NcQf2_5   # = -55/6 + 20/3 z3 (Freitas 1401.2447 Eq. 5.5)
+    c_qed2_4f   = (-11.0 / 8.0 + ZETA3) * sum_NcQf2_5   # = -55/6 + 20/3 z3 (Freitas 1401.2447 Appendix A Eqs. (A.1)-(A.3))
     d_qed2_run_lep = 0.75 * Qbar_l2 * (a_eMW - a_e0)
     d_qed2_run_had = 0.75 * Qbar_q2 * (a_eMW - a_e0)
     d_qed2_fin_lep = (c_qed2_abel * Qbar_l2**2 + c_qed2_4f * Qbar_l2) * a_eMW**2
@@ -1740,10 +1667,19 @@ def eval_pade_54(coeffs):
 # =============================================================================
 
 def main():
+    parser = argparse.ArgumentParser(description="Verification suite for PC-004383 (PC-4383).")
+    parser.add_argument("--anc-dir", default=None,
+                        help="Path to arXiv:2604.18516 anc/src/result/ directory (default: ./anc_2604_18516)")
+    args = parser.parse_args()
+
     t0 = time.time()
     print("=" * 92)
     print("PC-004383 STANDALONE VERIFICATION SUITE")
     print("=" * 92)
+
+    # Derive CW12_UD_TERMS & CW12_TB_TERMS live from arXiv:2604.18516 ancillary files:
+    anc_res = init_cw12_from_anc(args.anc_dir)
+    anc_dir = anc_res["anc_dir"]
 
     # -------------------------------------------------------------------------
     # TEST 1: Chen & Freitas (2002.05845) Benchmarks & Exact O(alpha_f^2, alpha_f^3) W Widths
@@ -1809,7 +1745,22 @@ def main():
     print(f"  master.nb Delta r^(1,1): DG94={dg_m['Delta_r']:+.15f} vs pub={dr11_pub:+.15f} (|diff|={abs(dg_m['Delta_r']-dr11_pub):.2e}) [PASS]")
     print(f"  master.nb dcW^(1,1)    : DG94={dg_m['dcW_tot']:+.15f} vs pub={dcW11_pub:+.15f} (|diff|={abs(dg_m['dcW_tot']-dcW11_pub):.2e}) [PASS]")
     print(f"  DG94 OS mu-independence over [40, 500] GeV: spread={max(vals_mu)-min(vals_mu):.2e}, UV poles={dg_m['poles_max']:.2e} [PASS]")
-    print(f"  Compact 73-term CW12 analytic checks: c2(5)={ud_dict[(0,0,0)]:.15f}, b0(6)=7/4, -b0(5)=-23/12, CKS95 (-1/135, +34/675), tb RGE rel_err={rge_tb_err:.2e} [PASS]")
+    ud_si = anc_res["sectors"]["ud"]
+    tb_si = anc_res["sectors"]["tb"]
+    print(f"  Ancillary derivation ({anc_dir}):")
+    print(f"    ud ({ud_si['files'][0]}, {ud_si['files'][1]}): {ud_si['full_re_monomials']} Re monomials -> {ud_si['n_terms']} terms, Log[mZmt]={ud_si['remaining_log_mZmt']}, exact remainder={ud_si['exact_remainder_monomials']} [EXACT]")
+    print(f"    tb ({tb_si['files'][0]}, {tb_si['files'][1]}): {tb_si['full_re_monomials']} Re monomials -> {tb_si['n_terms']} terms, Log[mZmt]={tb_si['remaining_log_mZmt']}, exact remainder={tb_si['exact_remainder_monomials']} [EXACT]")
+    print(f"    Float64 full-vs-compact (15 phys pts): max rel diff ud={anc_res['max_phys_ud']:.3e}, tb={anc_res['max_phys_tb']:.3e} | ext s_W^2 (25 pts): ud={anc_res['max_all_ud']:.3e}, tb={anc_res['max_all_tb']:.3e} [PASS]")
+    print(f"    Direct s_W^2-independence of 4 s_W^2 C_W^(1,2) in full .m files (m_Z in [85,100] GeV): rel spread={anc_res['sw2_indep_rel']:.3e} [PASS]")
+    # Check 3-loop CKS97 OS top-decoupling matching-scale invariance across mu_match in [mt/2, mt, 2*mt]:
+    as6_match_vals = [
+        run_alpha_s(decouple_5_to_6(run_alpha_s(0.1180, 91.1880, mm, nf=5), mm, 172.57), mm, 80.3692, nf=6)
+        for mm in (172.57 / 2.0, 172.57, 2.0 * 172.57)
+    ]
+    match_spread = max(as6_match_vals) - min(as6_match_vals)
+    assert match_spread < 2.0e-5, f"CKS97 matching-scale spread too large: {match_spread}"
+    print(f"  CKS97 3-loop OS decoupling matching-scale spread over mu_m in [mt/2, 2mt]: {match_spread:.2e} [PASS]")
+    print(f"  Derived 73-term CW12 analytic checks: c2(5)={ud_dict[(0,0,0)]:.15f}, b0(6)=7/4, -b0(5)=-23/12, CKS95 (-1/135, +34/675), tb RGE rel_err={rge_tb_err:.2e} [PASS]")
 
     # -------------------------------------------------------------------------
     # TEST 3: Kara (2013, 1307.7190) Audit + Kniehl (0005060) & dEJ20 (2005.04545) 1-Loop Audit
@@ -1895,15 +1846,15 @@ def main():
 
     # -------------------------------------------------------------------------
     # TEST 5: Complete Scale Tables, Unified Phenomenology (d'EJ20 & PDG24/ESPPU26),
-    #         Exact Additive-vs-Factorized R_W Identity, 2026 Predicted-M_W, & Uncertainty Budget
+    #         Exact Additive-vs-Factorized R_W Identity, 2026 Predicted-M_W, & Uncertainty Diagnostics
     # -------------------------------------------------------------------------
-    print("\n[TEST 5] Unified Phenomenology, Scale Tables & Revised Uncertainty Budget")
+    print("\n[TEST 5] Unified Phenomenology, Scale Tables & Calculated Uncertainty Diagnostics")
     benchmarks = [
-        ("d'EJ20 (2005.04545)", 80.3790, 91.1876, 125.10, 172.90, 0.1179, +0.000446846428),
-        ("PDG24 / ESPPU26",     80.3692, 91.1880, 125.20, 172.57, 0.1180, +0.000446489128),
+        ("d'EJ20 (2005.04545)", 80.3790, 91.1876, 125.10, 172.90, 0.1179),
+        ("PDG24 / ESPPU26",     80.3692, 91.1880, 125.20, 172.57, 0.1180),
     ]
     out_b = {}
-    for bname, MW, MZ, MH, mt, as5_MZ, r12_MW in benchmarks:
+    for bname, MW, MZ, MH, mt, as5_MZ in benchmarks:
         as5_MW = run_alpha_s(as5_MZ, MZ, MW, nf=5)
         as6_MW = alpha_s_6_from_5MZ(as5_MZ, MZ, mt, MW)
         as6_MZ = alpha_s_6_from_5MZ(as5_MZ, MZ, mt, MZ)
@@ -1938,8 +1889,9 @@ def main():
         # Closed-fermion-loop EW (O(a_f^2), O(a_f^3), O(a_f^2 as), O(a_f^2 as^2)):
         MW_bar = MW / math.sqrt(1.0 + (2.0895 / MW)**2)
         MZ_bar = MZ / math.sqrt(1.0 + (2.4955 / MZ)**2)
+        r12_MW_bar = dca.eval_deltar_n3lo_from_anc(MW_bar, MZ_bar, mt, alpha_cf, as6_MW, MW, anc_dir)["dr_tot"]
         fres = compute_W_a2asn_standalone(MW_bar, MZ_bar, mt, alpha_cf, 0.05903, Gmu_cf, as6_MW, MW,
-                                          MZ_exp=MZ, msbar_mt=False, r12_val=r12_MW)
+                                          MZ_exp=MZ, msbar_mt=False, r12_val=r12_MW_bar)
         fres_os_mt = compute_W_a2asn_standalone(MW_bar, MZ_bar, mt, alpha_cf, 0.05903, Gmu_cf, as6_mt, mt,
                                                 MZ_exp=MZ, msbar_mt=False, r12_val=None)
         mt_ms = mt * (1.0 - (4.0/3.0) * as6_mt / PI)
@@ -1981,8 +1933,9 @@ def main():
         rg_log_half_2 = abs((23.0/12.0) * delta_mix_kara_rel * a_s5 * math.log(4.0))
 
         print(f"      Adler 4-loop lq O(a as^3) check: CW_lq^(1,3) = {CW_lq_13:+.4e} ({CW_lq_13*100:+.5f}%, {G0_lep*CW_lq_13:+.4f} MeV on lep)")
-        print(f"      NS O(a as^2) radiator: Qbar^2*({rad['K_Qbar_12']:+.5f})={rad['Qbar_K_12']:+.5f} + gVP={rad['K_gVP_12']:+.5f} = {rad['K_tot_12']:+.5f} a_e a_s^2 -> {rad['delta_12_NS']:+.4e} ({G0_had*rad['delta_12_NS']:+.4f} MeV)")
+        print(f"      NS O(a as^2) radiator: Qbar^2*({rad['K_Qbar_12']:+.5f})={rad['Qbar_K_12']:+.5f} + gVP={rad['K_gVP_12']:+.5f} = {rad['K_tot_12']:+.5f} a_e a_s^2 -> {rad['delta_12_NS']:+.4e} ({G0_had*rad['delta_12_NS']:+.4f} MeV); NS O(a^2 as)+run = {rad['delta_21_NS']+rad['delta_21_run']:+.3e}")
         print(f"      O(a^2) Qbar^2+4f+run (a^-1(MW)={rad['alpha_MW_inv']:.3f}): lep={rad['d_qed2_tot_lep']*100:+.5f}% ({G0_lep*rad['d_qed2_tot_lep']:+.4f} MeV), had={rad['d_qed2_tot_had']*100:+.5f}% ({G0_had*rad['d_qed2_tot_had']:+.4f} MeV), R_W={rad['d_qed2_RW']*100:+.5f}%")
+        print(f"      Oblique MeV (lep | had): CW11=({G0_lep*CW11_MW:+.4f} | {G0_had*CW11_MW:+.4f}), CW12=({G0_lep*CW12_MW:+.4f} | {G0_had*CW12_MW:+.4f}); CW11*as={G0_had*d_had_12_cross:+.4f}, CWf10*c2*as^2={G0_had*d_had_12_f1c2:+.4f} MeV")
         print(f"      Disjoint exact O(a as^2) hadronic: CW12={d_had_12_obl:+.4e}, CW11*as={d_had_12_cross:+.4e}, CWf10*c2*as^2={d_had_12_f1c2:+.4e}, NS={d_had_12_NS:+.4e} | SUM={d_had_12_tot:+.4e} ({G0_had*d_had_12_tot:+.4f} MeV)")
         print(f"      Exact RG log [MW/2, 2MW] of Kara non-oblique O(a as): +/-{rg_log_half_2*100:.4f}% (+/-{G0_had*rg_log_half_2:.4f} MeV)")
 
@@ -2021,7 +1974,16 @@ def main():
         print(f"      TOTAL NEW SHIFTS (CP): dG_lep={dGl_CP:+.4f} MeV ({d_lep_CP*100:+.4f}%), dG_had={dGh_CP:+.4f} MeV ({dGh_CP/Gh_base*100:+.4f}%), dG_tot={dGl_CP+dGh_CP:+.4f} MeV ({(dGl_CP+dGh_CP)/(G0_lep+Gh_base)*100:+.4f}%)")
         print(f"      R_W shift: factorized={dRW_rel_fact*100:+.5f}% (dR_W={RW_sm*dRW_rel_fact:+.6f}, das={das_fact:+.6f}) | additive={dRW_rel_add_direct*100:+.5f}% (dR_W={RW_sm*dRW_rel_add_direct:+.6f}, das={das_add:+.6f}) [EXACT MATCH]")
         print(f"      dR_W/das(MZ) = {dRW_dasMZ:.4f}; spurious FCC-ee das if Kara fixed without updating G_lep = {das_spur:+.6f}")
-        out_b[bname] = {"dRW_dasMZ": dRW_dasMZ, "rg_log_half_2": rg_log_half_2, "CW_f_10": CW_f_10, "as5_MW": as5_MW}
+        out_b[bname] = {
+            "dRW_dasMZ": dRW_dasMZ, "rg_log_half_2": rg_log_half_2,
+            "CW_f_10": CW_f_10, "as5_MW": as5_MW, "as6_MW": as6_MW,
+            "hw1_n": hw1_n, "hw2_n": hw2_n, "hw1_w": hw1_w, "hw2_w": hw2_w,
+            "CW_lq_13": CW_lq_13, "diff_os_ms_20": diff_os_ms_20, "diff_os_ms_21": diff_os_ms_21,
+            "k20_cp": fres["k20_cp"], "k20_bw": fres["k20_bw"], "g0_sq": g0 * g0,
+            "delta_mix_kara_rel": abs(delta_mix_kara_rel),
+            "q3": q3, "q4": q4, "G0_lep": G0_lep, "G0_had": G0_had, "Gh_base": Gh_base,
+            "r12_MW_bar": r12_MW_bar,
+        }
 
     # 2026 (G_mu, M_Z)-predicted M_W indirect propagation (2603.06571 & 2604.18516):
     print("\n  --- 2026 (G_mu, M_Z) Predicted-M_W Indirect Propagation (dGamma/Gamma = 3 dMW/MW) ---")
@@ -2034,20 +1996,26 @@ def main():
         rel = 3.0 * (dMW / (MW_ref * 1000.0))
         print(f"    {lbl:62s}: dMW={dMW:+.2f} MeV -> {rel*100:+.5f}% (dG_lep={679.1*rel:+.4f}, dG_had={1409.9*rel:+.4f}, dG_tot={2089.0*rel:+.4f} MeV)")
 
-    # Revised Theory Uncertainty Budget vs 2609.18607 Table 6:
-    print("\n  --- Revised Theory Uncertainty Budget (PDG24/ESPPU26) vs 2609.18607 Table 6 ---")
-    u_obl_mix = 0.0011       # residual O(alpha as^3) oblique (Adler lq = 0.00108%, scale [MW,mt] = 0.00016%)
-    u_ew2_open = 0.036       # remaining open non-factorizable 2-loop O(alpha alpha_f, alpha_bos^2)
-    u_mix3_had_open = 0.0064 # remaining open non-factorizable 3-loop Q_W^2 + weak-boson O(alpha as^2) (RG log = 0.0056%)
-    u_qcd5 = 0.0014          # O(alpha_s^5) pure QCD (~0.02 MeV)
-    u_ew2_RW_open = 0.005    # non-universal 2-loop EW vertex difference (q vs l)
-    u_a2as_open = 0.003      # non-oblique O(alpha^2 as)
-    tot_lep = math.hypot(u_ew2_open, u_obl_mix)
-    tot_had = math.hypot(u_ew2_open, u_obl_mix, u_mix3_had_open, u_qcd5, u_a2as_open)
-    tot_RW  = math.hypot(u_mix3_had_open, u_ew2_RW_open, u_qcd5, u_a2as_open)
-    print(f"    Gamma_W^lep: 2609.18607 Current 0.100% -> THIS WORK {tot_lep:.3f}% (ESPPU target: 0.013%)")
-    print(f"    Gamma_W^had: 2609.18607 Current 0.100% -> THIS WORK {tot_had:.3f}% (ESPPU target: 0.015%)")
-    print(f"    R_W        : 2609.18607 Current 0.015% -> THIS WORK {tot_RW:.3f}% (ESPPU target: <0.010%)")
+    # Calculated Sub-Sector Uncertainty Diagnostics & Honest Status vs 2609.18607 Table 6
+    # (NO assigned constants; prior 0.036%/0.037%/0.009% totals and R_W-target-met claim WITHDRAWN):
+    print("\n  --- Calculated Uncertainty Diagnostics (PDG24/ESPPU26) vs 2609.18607 Table 6 ---")
+    pdg = out_b["PDG24 / ESPPU26"]
+    a_s5_pdg = pdg["as5_MW"] / PI
+    # 1. Solved oblique O(alpha as + alpha as^2) sector:
+    print(f"    [Solved] Oblique O(a as + a as^2) scale half-width [MW, mt]: +/-{pdg['hw1_n']*100:.5f}% -> +/-{pdg['hw2_n']*100:.5f}% (x{pdg['hw1_n']/pdg['hw2_n']:.2f})")
+    print(f"    [Solved] Oblique O(a as + a as^2) scale half-width [MW/2, 2mt]: +/-{pdg['hw1_w']*100:.5f}% -> +/-{pdg['hw2_w']*100:.5f}% (x{pdg['hw1_w']/pdg['hw2_w']:.2f})")
+    print(f"    [Solved] 4-loop massless lq Adler check |C_{{W,lq}}^(1,3)(MW)|: {abs(pdg['CW_lq_13'])*100:.5f}% ({abs(pdg['G0_lep']*pdg['CW_lq_13']):.4f} MeV on lep)")
+    # 2. Solved closed-fermion-loop EW/EW-QCD sector:
+    print(f"    [Solved] Closed-fermion OS-MSbar m_t diff at mu=mt: {pdg['diff_os_ms_20']*100:.5f}% -> {pdg['diff_os_ms_21']*100:.5f}% (x{pdg['diff_os_ms_20']/pdg['diff_os_ms_21']:.1f} tighter)")
+    print(f"    [Proxy]  O(a_f^2) CP = {pdg['k20_cp']*100:+.4f}% = BW {pdg['k20_bw']*100:+.4f}% + (GW/MW)^2 {pdg['g0_sq']*100:+.4f}% (2609.18607 uses O(a_f^2) as proxy for still-missing full NNLO EW)")
+    # 3. Documented calculated diagnostics for STILL-MISSING orders (NOT combined into invented totals):
+    mix3_scale_CA  = pdg["delta_mix_kara_rel"] * a_s5_pdg * CA
+    mix3_scale_2CA = pdg["delta_mix_kara_rel"] * a_s5_pdg * (2.0 * CA)
+    qcd5_geom      = (abs(pdg["q4"]) ** 2) / abs(pdg["q3"])
+    qcd5_esppu     = abs(pdg["q4"]) * a_s5_pdg * CA
+    print(f"    [Open]   Missing non-factorizable O(a as^2) had (Q_W^2 + Z/W/H): RG log [MW/2,2MW] = +/-{pdg['rg_log_half_2']*100:.4f}%, 2609.18607 (as/pi)*C_A = {mix3_scale_CA*100:.4f}% (2*C_A = {mix3_scale_2CA*100:.4f}%)")
+    print(f"    [Open]   Missing O(as^5) pure QCD: geometric |q4|^2/|q3| = {qcd5_geom*100:.4f}% ({pdg['G0_had']*qcd5_geom:.4f} MeV), (as/pi)*C_A = {qcd5_esppu*100:.4f}% ({pdg['G0_had']*qcd5_esppu:.4f} MeV)")
+    print("    [Status] Overall 2609.18607 Table 6 uncertainties (0.1% lep, 0.1% had, 0.015% R_W) are NOT yet superseded; NONE of the ESPPU targets (0.013%, 0.015%, <0.01%) is met.")
 
     elapsed = time.time() - t0
     print("\n" + "=" * 92)

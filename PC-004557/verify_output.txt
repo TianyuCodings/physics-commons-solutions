@@ -46,7 +46,7 @@ TEST 3: KARASIEV (2019) FIG. 4 vs FIG. 3 & 2025-2026 THERMAL-XC HIERARCHY BENCHM
   Ramakrishna et al. (arXiv:2605.25270, 2026) Table I MARD vs PIMC (11 pts): PBE=3.24%, tPBE=1.37%, KDT16=0.55% [PASS]
 
 ====================================================================================
-TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT (Filinov & Bonitz 2023) & FS BUDGET
+TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT (P >= 594 GPa) & FINITE-SIZE BUDGET
 ====================================================================================
   FP-PIMC T=125000 K, rho0=0.171: P= 587.98+/-0.40 GPa, eta=4.2569+/-0.0040 (CS-PCHIP=0.0001)
   FP-PIMC T=125000 K, rho0=0.173: P= 594.38+/-0.41 GPa, eta=4.2524+/-0.0042 (CS-PCHIP=0.0002)
@@ -54,7 +54,13 @@ TEST 4: DIRECT UNRESTRICTED FP-PIMC HUGONIOT (Filinov & Bonitz 2023) & FS BUDGET
   FP-PIMC T=181823 K, rho0=0.173: P= 926.68+/-0.55 GPa, eta=4.2475+/-0.0035 (CS-PCHIP=0.0002)
   FP-PIMC T=250000 K, rho0=0.171: P=1316.45+/-0.28 GPa, eta=4.2328+/-0.0013 (CS-PCHIP=0.0000)
   FP-PIMC T=250000 K, rho0=0.173: P=1330.80+/-0.29 GPa, eta=4.2307+/-0.0013 (CS-PCHIP=0.0001)
-  FP-PIMC minus iFPEOS at P=594.4 GPa (rho0=0.173): +0.0081 (+0.19%)
+
+  Direct 4-benchmark comparison at P = 594.38 GPa (T=125 kK, rho0=0.173; above max shot 551.5 GPa):
+    KDT16(128) = 4.2401 | iFPEOS = 4.2443 | FP-PIMC = 4.2524+/-0.0042 | FPEOS RPIMC = 4.2736
+    4-benchmark half-spread = +/-0.0168 (+/-0.39%) | FP-PIMC - iFPEOS = +0.0081 (+0.19%), FP-PIMC - KDT16(128) = +0.0124 (+0.29%), FP-PIMC - FPEOS = -0.0211 (-0.49%) [PASS]
+  Direct comparison at P = 926.68 GPa (T=181.8 kK, rho0=0.173):
+    FP-PIMC = 4.2475+/-0.0035 | FPEOS RPIMC = 4.2550 (diff -0.0074, -0.17%) | iFPEOS(920.1 node=4.2194, spline=4.2186)
+
   FP-PIMC T=250 kK direct N=34->64 shift (rs=1.8): +0.0012
   FP-PIMC T=125 kK N=20->34 (rs=2.2 frac-scaled): +0.0028
   FP-PIMC T=181.8 kK N=34->64 (rs=2.2 frac-scaled): +0.0025
@@ -76,6 +82,8 @@ TEST 5: MGLR SOLVER, FULL 10x10 COVARIANCE & 3-REGIME CONSISTENCY AUDIT
   sigma_rho0D sensitivity (0.0005 vs 0.001 g/cm^3): max |ds_eta|=0.0005 [PASS]
   High-P pairwise correlations: D17 r_ij in [0.374, 0.548] | G26 r_ij in [0.570, 0.743]
   FPEOS raw Table I low-T check: T=15.625 kK -> P=95.45 GPa, eta=4.8041 (FP-node molecular bias; valid RPIMC domain T>=31.25 kK, P>=149.9 GPa)
+  3 independent converged benchmarks at shot pressures (KDT16(128), iFPEOS, FPEOS RPIMC):
+    4-shot (341.5-551.5 GPa) max half-spread = +/-0.0246 (+/-0.58%) | 495-552 GPa max half-spread = +/-0.0168 (+/-0.39%) [PASS]
 
   --- HIGH-P (>250 GPa, 4 shots) GLS TESTS: DESJARLAIS 2017 vs GORMAN 2026 ---
   Model                  |   D17 r_GLS +/- s  z_D17  p_D17  c2/4  p_c2   z_na |   G26 r_GLS +/- s  z_G26  p_G26  c2/4  p_c2
@@ -85,7 +93,6 @@ TEST 5: MGLR SOLVER, FULL 10x10 COVARIANCE & 3-REGIME CONSISTENCY AUDIT
   KDT16 (128-atom, K19)  |  +0.1048+/-0.0903  +1.16  0.246  0.37 0.831  +1.80 |  +0.0083+/-0.1224  +0.07  0.946  0.16 0.960
   iFPEOS (T-SCAN-L)      |  +0.0918+/-0.0903  +1.02  0.309  0.32 0.866  +1.58 |  -0.0081+/-0.1224  -0.07  0.947  0.23 0.922
   FPEOS (Hu11 hybrid)    |  +0.0646+/-0.0903  +0.72  0.474  0.19 0.944  +1.11 |  -0.0354+/-0.1224  -0.29  0.772  0.25 0.908
-  FP-PIMC (FB23-anch)    |  +0.0837+/-0.0903  +0.93  0.354  0.27 0.894  +1.44 |  -0.0162+/-0.1224  -0.13  0.894  0.23 0.920
   Correlated/naive uncertainty inflation (D17, >250 GPa): 1.539x (+53.9%) [PASS]
   With theory/init/FS uncertainty (sigma_th=0.015): D17 iFPEOS r_GLS=+0.0918+/-0.0915 (z=+1.00, p=0.316)
   Gorman COV_qz sensitivity (diag vs corr): iFPEOS r_GLS=-0.0046+/-0.1227 (z=-0.04, implied s_Gam=0.0398)
@@ -150,7 +157,7 @@ TEST 7: PRESSURE DECOMPOSITION, >2 TPa RELEASE BOUNDS & CROSS-FACILITY AUDIT
     Thermal XC (KDT64-PBE64) = +0.0281 (17.6%) | K19 FS (128-64) = +0.0265 (16.5%) | Meta-GGA = +0.0137 (8.6%)
     Residual vs iFPEOS       = +0.0917 (57.3%) | Quartz revision (D17-G26) = +0.0845 (92.1% of residual)
   >2 TPa quartz release constraints (Gorman Hugoniot):
-    Match iFPEOS/FP-PIMC (eta=4.247): Gamma_eff(3.07 TPa)=0.4579, Gamma_eff(3.42 TPa)=0.4526
+    Match iFPEOS (eta=4.247): Gamma_eff(3.07 TPa)=0.4579, Gamma_eff(3.42 TPa)=0.4526
     Non-relativistic ideal-gas lower bound (eta>4.0): Gamma_eff(3.42 TPa) > 0.3709 [PASS]
 
   Cross-facility Z-machine consistency:
@@ -158,5 +165,49 @@ TEST 7: PRESSURE DECOMPOSITION, >2 TPa RELEASE BOUNDS & CROSS-FACILITY AUDIT
     Knudson 2017 max-P (142.2 GPa, rho0=0.167): eta=4.274+/-0.081 vs iFPEOS 4.366 (implied UsQ=24.12 km/s, P1Q=963 GPa < 1 TPa, deta_Qz=-0.0187) [PASS]
 
 ====================================================================================
-ALL VERIFICATION CHECKS PASSED (elapsed: 8.55 s)
+TEST 8: MODEL-DISCRIMINATION POWER & 3-SIGMA PRECISION REQUIREMENTS
+====================================================================================
+
+  [D17 | High-P 4 shots] (w_GLS^T j_Gam = 2.192)
+  Model A vs Model B                           |   d_eta  dChi2 BF_AB d_Mah d_stat  Pwr5% x3sig  sGLS3  sGam3
+  KDT16 (64-atom, K19) vs PBE (64-atom, K19)   | +0.0281  +1.09  1.73  0.34   0.71   6.3%   8.9 0.0094 0.0043
+  KDT16 (128-atom, K19) vs PBE (64-atom, K19)  | +0.0546  +1.87  2.54  0.62   1.34   9.5%   4.8 0.0182 0.0083
+  KDT16 (128-atom, K19) vs PBE (FS-corr est.)  | +0.0281  +0.91  1.57  0.34   0.71   6.3%   8.9 0.0094 0.0043
+  iFPEOS (T-SCAN-L) vs PBE (64-atom, K19)      | +0.0684  +2.07  2.81  0.76   1.61  11.8%   4.0 0.0228 0.0104
+  iFPEOS (T-SCAN-L) vs PBE (FS-corr est.)      | +0.0419  +1.11  1.74  0.46   0.98   7.5%   6.5 0.0140 0.0064
+  FPEOS (Hu11 hybrid) vs PBE (64-atom, K19)    | +0.0956  +2.59  3.64  1.06   2.26  18.5%   2.8 0.0319 0.0145
+  iFPEOS (T-SCAN-L) vs KDT16 (128-atom, K19)   | +0.0137  +0.20  1.11  0.22   0.33   5.6%  13.7 0.0046 0.0021
+
+  [D17 | All 10 shots] (w_GLS^T j_Gam = 2.031)
+  Model A vs Model B                           |   d_eta  dChi2 BF_AB d_Mah d_stat  Pwr5% x3sig  sGLS3  sGam3
+  KDT16 (64-atom, K19) vs PBE (64-atom, K19)   | +0.0127  +0.97  1.62  0.39   0.71   6.8%   7.6 0.0042 0.0021
+  KDT16 (128-atom, K19) vs PBE (64-atom, K19)  | +0.0251  +1.61  2.24  0.73   1.34  11.3%   4.1 0.0084 0.0041
+  KDT16 (128-atom, K19) vs PBE (FS-corr est.)  | +0.0127  +0.71  1.43  0.39   0.71   6.8%   7.6 0.0042 0.0021
+  iFPEOS (T-SCAN-L) vs PBE (64-atom, K19)      | +0.0664  +1.98  2.69  0.81   1.84  12.8%   3.7 0.0221 0.0109
+  iFPEOS (T-SCAN-L) vs PBE (FS-corr est.)      | +0.0541  +1.08  1.72  0.66   1.30  10.0%   4.6 0.0180 0.0089
+  FPEOS (Hu11 hybrid) vs PBE (64-atom, K19)    | +0.0621  +2.79  4.03  1.15   2.42  21.1%   2.6 0.0207 0.0102
+  iFPEOS (T-SCAN-L) vs KDT16 (128-atom, K19)   | +0.0414  +0.37  1.20  0.69   0.87  10.6%   4.3 0.0138 0.0068
+
+  [G26 | High-P 4 shots] (w_GLS^T j_Gam = 2.637)
+  Model A vs Model B                           |   d_eta  dChi2 BF_AB d_Mah d_stat  Pwr5% x3sig  sGLS3  sGam3
+  KDT16 (64-atom, K19) vs PBE (64-atom, K19)   | +0.0281  +0.35  1.19  0.24   0.73   5.7%  12.3 0.0094 0.0035
+  KDT16 (128-atom, K19) vs PBE (64-atom, K19)  | +0.0545  +0.44  1.25  0.45   1.38   7.3%   6.7 0.0182 0.0069
+  KDT16 (128-atom, K19) vs PBE (FS-corr est.)  | +0.0281  +0.26  1.14  0.24   0.73   5.7%  12.3 0.0094 0.0035
+  iFPEOS (T-SCAN-L) vs PBE (64-atom, K19)      | +0.0685  +0.15  1.08  0.57   1.68   8.8%   5.3 0.0228 0.0087
+  iFPEOS (T-SCAN-L) vs PBE (FS-corr est.)      | +0.0420  -0.03  0.99  0.36   1.02   6.5%   8.4 0.0140 0.0053
+  FPEOS (Hu11 hybrid) vs PBE (64-atom, K19)    | +0.0957  +0.06  1.03  0.79   2.35  12.4%   3.8 0.0319 0.0121
+  iFPEOS (T-SCAN-L) vs KDT16 (128-atom, K19)   | +0.0140  -0.29  0.87  0.22   0.35   5.6%  13.7 0.0047 0.0018
+
+  [G26 | All 10 shots] (w_GLS^T j_Gam = 2.063)
+  Model A vs Model B                           |   d_eta  dChi2 BF_AB d_Mah d_stat  Pwr5% x3sig  sGLS3  sGam3
+  KDT16 (64-atom, K19) vs PBE (64-atom, K19)   | +0.0127  +0.05  1.02  0.32   0.73   6.1%   9.5 0.0042 0.0021
+  KDT16 (128-atom, K19) vs PBE (64-atom, K19)  | +0.0250  -0.18  0.91  0.58   1.38   8.9%   5.2 0.0083 0.0040
+  KDT16 (128-atom, K19) vs PBE (FS-corr est.)  | +0.0127  -0.11  0.95  0.32   0.73   6.1%   9.5 0.0042 0.0021
+  iFPEOS (T-SCAN-L) vs PBE (64-atom, K19)      | +0.0665  +0.31  1.17  0.65   1.90   9.9%   4.6 0.0222 0.0107
+  iFPEOS (T-SCAN-L) vs PBE (FS-corr est.)      | +0.0542  +0.38  1.21  0.60   1.33   9.2%   5.0 0.0181 0.0088
+  FPEOS (Hu11 hybrid) vs PBE (64-atom, K19)    | +0.0621  +0.21  1.11  0.90   2.50  14.7%   3.3 0.0207 0.0100
+  iFPEOS (T-SCAN-L) vs KDT16 (128-atom, K19)   | +0.0415  +0.49  1.28  0.70   0.88  10.8%   4.3 0.0138 0.0067
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED (elapsed: 8.34 s)
 ====================================================================================

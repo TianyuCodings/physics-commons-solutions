@@ -1,0 +1,76 @@
+# Changes Made in Revision of PC-006826 (Issue #11976)
+
+This revision addresses every point raised in the review of Physics Commons issue `#11976` (`PC-6826` / `PC-006826`), expands the offline verification bundle (`data/pc6826_bundle.json.gz`) from 29 to all **47/47** Alexandria `a2F.dos5`/`a2F.dos10` spectra plus **12** decompression benchmarks, updates `verify.py` (tested cleanly from `/tmp` under `python3 -u -W error`), and corrects additional technical and wording details caught during our full re-audit.
+
+---
+
+## Response to Reviewer Request 1 (21 WS8-Flagged Entries & `PdH4`)
+
+> *Reviewer request:* "Please confirm the off-mesh instabilities with DFPT at the flagged wavevectors, or report those 21 entries as unresolved rather than failed, since the filter that removes them is interpolation only and, for PdH4, Li et al. (https://arxiv.org/abs/2511.04222), using a 6x6x6 q mesh that includes H, report a dynamically stable structure with a softened mode there."
+
+### Changes Implemented
+1. **Explicit Reclassification as Dynamically Unresolved (No QE DFPT Run):**
+   - Because Quantum ESPRESSO DFPT is not installed in this verification environment, explicit off-mesh DFPT recalculations at the 21 flagged wavevectors were **not** performed (stated plainly in `SOLUTION.md` Sections `Result`, `Derivation §1.1`, and `Verification`, and in `verify.py`).
+   - **Before:** The 21 entries with $\omega_{\min}^{\text{WS8}} < -15\text{ cm}^{-1}$ were treated as dynamically eliminated/failed ("Hidden Off-Grid Instabilities ... uncovers Fourier-interpolated off-grid dynamical instabilities in 21/47 candidates"), and `a2F` Matsubara Eliashberg calculations were performed only for the 26 WS8-clean entries (`29` `a2F` spectra bundled).
+   - **After:** All **21 / 47** WS8-flagged entries are explicitly reported everywhere as **dynamically unresolved by coarse-grid DFPT (flagged by WS8 Fourier interpolation; pending explicit off-mesh DFPT verification)** rather than dynamically failed.
+2. **Corrected `PdH4` (`arXiv:2511.04222`) Analysis:**
+   - **Before:** Claimed Alexandria's PBEsol WS8 dip at $H = (0.5, 0.5, 0.5)$ ($-362.5\text{ cm}^{-1}$) was "matching the PBE $H$-point Kohn anomaly and 300 K AIMD decomposition in `arXiv:2511.04222`", blurring an interpolated imaginary mode with a confirmed instability.
+   - **After:** Explicitly states that Li et al. (`arXiv:2511.04222`, *J. Mater. Chem. C* **14**, 20017, 2026) ran PBE DFPT on a $6\times 6\times 6$ $q$-mesh explicitly containing $H$ ($a = 4.0822\text{ \AA}$) and reported a **dynamically stable** structure with a softened *real-frequency* Kohn-anomaly mode at $H$ ($250\text{--}580\text{ cm}^{-1}$, $45\%$ of $\lambda = 2.21$), demonstrating directly why coarse-grid WS8 flags must be reported as unresolved rather than failed. Separately notes the independent diagnostics: Li et al.'s 300 K AIMD ($20\text{ ps}$, $270$ atoms) shows H diffusion and decomposition of `PdH4` (and `AuH4`), and our cutoff-invariant Eliashberg solve on Alexandria's PBEsol `a2F.dos5` gives $T_c^{\text{ME}}(\mu^*=0.16) = 71.0\text{ K} < 77\text{ K}$ (vs. $83\text{ K}$ at $\mu^*=0.15$ in Li et al.'s PBE $6^3$ table).
+3. **Complete Independent Audit of All 21 WS8-Unresolved Entries (`a2F` Expanded `29 -> 47/47`):**
+   - Extracted the remaining 18 `a2F.dos5` and `a2F.dos10` spectra directly from the public Alexandria 2025.08.11 archive (CC-BY-4.0) into `data/pc6826_bundle.json.gz` (now **47/47** complete; 2.6 MB).
+   - Added **Table 2** in `SOLUTION.md` and a matching verbatim 21-row printout + live assertions in `verify.py` evaluating all **21/21** WS8-unresolved entries independently of WS8 interpolation:
+     - **19 / 21** already drop below $77\text{ K}$ at cutoff-invariant $T_c^{\text{ME}}(\mu^*=0.16, \text{dos5})$ (including sole MatPES 50 GPa composition match `KZnH3` at $51.4\text{ K}$, Alexandria PBEsol `PdH4` at $71.0\text{ K}$, cubic Born-unstable `Zn2IrH6` [$C_{44} = -30.87\text{ GPa}$ `SIMPLE_ASR` / $-29.74\text{ GPa}$ `NO_ASR`] at $69.0\text{ K}$, and negative-$\lambda$ `Al2Pt2H8` at $0.0\text{ K}$).
+     - Only **2 / 21** exceed $77\text{ K}$ at `dos5` ($\mu^*=0.16$)—soft-mode-pole/PIMD-collapsed `Li2AgH6` ($84.9\text{ K}$ `dos5`, $72.7\text{ K}$ `dos10`) and soft-mode-inflated/WS8-flagged `Li2BH6` ($83.3\text{ K}$ `dos5`, $75.3\text{ K}$ `dos10`, $E_{\text{hull}}^{\text{raw}} = 432.4\text{ meV/at}$, $\Delta G_{\text{out}} = +4051.1\text{ meV/H}$ at $300\text{ K}$, and same-POTCAR MatPES 50 GPa $E_{\text{hull}}^{50} = +216.7 / +146.9\text{ meV/at}$ at $K_V / 0.7 K_V$ against insulating `LiBH4+LiH+H2`)—and **0 / 21** exceed $77\text{ K}$ at `dos10` ($\mu^*=0.16$) or at $\mu^*=0.25$ (**0 / 47** across all 47 entries combined at $\mu^*=0.25$).
+
+---
+
+## Response to Reviewer Request 2 (Equilibrium Synthesis vs. Metastable Phases)
+
+> *Reviewer request:* "Please restate the title, claim and '0 / 39,002 survivors' result so that the hull and synthesis-pressure filters are presented as limits on equilibrium synthesis, because the problem allows metastable phases and entries such as KPtH6 (125 K at mu* = 0.16 in your table) are removed only by that static model."
+
+### Changes Implemented
+1. **Restated Title:**
+   - **Before:** *Cross-Family Dynamical, Coulomb, Thermodynamic, and Decompression Obstructions to Ambient-Pressure Superconductivity Above 77 K in Conventional Hydrides* (issue title: *No ambient-pressure hydride with Tc>=77 K among 39,002 Alexandria entries survives checks...*).
+   - **After:** *Intrinsic Screening, Equilibrium-Synthesis Bounds, and Decompression Constraints for Ambient-Pressure Superconductivity Above 77 K in Conventional Hydrides*.
+2. **Withdrawn `'0 / 39,002 survivors'` Framing & Separated Two-Tier Reporting Everywhere (`Result`, `Claim`, `Derivation`, `Verification`, `verify.py`):**
+   - **Before:** Combined intrinsic ambient filters and static convex-hull/$P_{\text{syn}}$/MatPES-50 filters into a single headline `"0 / 39,002 Survivors"` and `"Refutation of Alexandria's Unreported Top-6 Stretched-H2 Kubas Perovskite Family"`.
+   - **After:** Completely removes `"0 / 39,002 survivors"` and explicitly separates:
+     - **Tier A — Intrinsic ambient-pressure physical filters** (`WS8-clean` + Born elasticity + cutoff-invariant $T_c^{\text{ME}}(\mu^*=0.16, \text{dos5}) \ge 77\text{ K}$): **6 / 26** WS8-clean entries survive—`KPtH6` ($125.0\text{ K}$), `RbNiH6` ($98.6\text{ K}$), `RbPtH6` ($96.5\text{ K}$), `CsNiH6` ($94.1\text{ K}$), `CsPtH6` ($93.6\text{ K}$), and `Li2CuH6` ($77.9\text{ K}$); **2 / 26** survive at `dos10` (`KPtH6` $78.1\text{ K}$, `RbNiH6` $79.4\text{ K}$); **0 / 47** survive the narrow-band RPA benchmark scale $\mu^* = 0.25$ ($\max 66.5\text{ K}$, $\max \mu^*_{77} = 0.232$, explicitly noting that material-specific RPA $\mu$ has not been computed for these 6 phases).
+     - **Tier B — Equilibrium (thermodynamic) $0\text{--}50\text{ GPa}$ synthesis limits** (static raw PBE 2025 convex hull + rigid-solid $P_{\text{syn}}$ + same-POTCAR MatPES 50 GPa interception across all 6 intrinsic survivors + `Li2BH6*`): **0 / 5 Kubas perovskites** are accessible at 50 GPa (`KPtH6` $+379.6/+223.9$, `RbPtH6` $+469.7/+309.6$, `CsPtH6` $+304.0/+138.3$, `CsNiH6` $+221.5/+78.5$, `RbNiH6` $+410.1/+275.4\text{ meV/at}$ at $K_V / 0.7 K_V$, with `CsPtH6` closed across $0\text{--}50\text{ GPa}$ at $1000\text{ K}$ under both stitched and pure-Joubert EOS), and WS8-unresolved `Li2BH6*` sits $+216.7 / +146.9\text{ meV/at}$ above MatPES 50 GPa (`LiBH4+LiH+H2`). For soft, borderline `Li2CuH6` ($K_V = 23.3\text{ GPa}$, `ME_d5(0.16)=77.9 K`, `dos10=62.9 K`), we added same-POTCAR MatPES 0 GPa `Li`/`Cu`/`B` references and explicitly showed via BM2 and BM3 ($K' = 3.5/4.0/4.5$: $-52.6 / -6.7 / +26.5\text{ meV/at}$; BM2 $0.7\text{--}1.3 K_V$: $-114.3\text{ to }+70.5\text{ meV/at}$) that rigid-solid $P_{\text{syn}} = \infty$ breaks down under finite compressibility, leaving 50 GPa stability unresolved pending direct DFT.
+3. **Explicit Metastability Caveat & Quantified Non-Equilibrium Obstacles:**
+   - Explicitly states in `Result`, `Claim`, and `Derivation §3` that because PC-6826 permits **metastable** phases, the static hull and synthesis-pressure filters bound **equilibrium synthesis only** and do **not** logically exclude hypothetical non-equilibrium or kinetically trapped pathways to the 6 intrinsic ambient survivors (such as `KPtH6`).
+   - Added complete ambient $\text{H}_2$-outgassing driving forces (`300 K` and `77 K`, unified to positive $\Delta G_{\text{out}} \equiv -\Delta G_{\text{rxn}} > 0$ matching Section 4) and lower-energy same-composition competing polymorphs for **all 6** intrinsic survivors in Table 1, Section 3.2, and `verify.py` (including `KPtH6`: $+554.1 / +420.8\text{ meV/H}$ and $+59.8\text{ meV/at}$ above $Pm$ `agm104864187`; `RbPtH6`: $+529.9 / +396.7\text{ meV/H}$ and $+25.7 / +8.8\text{ meV/at}$ above $C2/m$ / $2.53\text{ eV}$-gap insulator `agm007361898`; `Li2CuH6`: $+740.6 / +607.4\text{ meV/H}$).
+
+---
+
+## Response to Reviewer Request 3 (Scope of Published Ambient-Pressure Predictions & `RbPH3`)
+
+> *Reviewer request:* "Please withdraw the statement that all published ambient-pressure predictions above 77 K fail, or limit it to a named list, since for example RbPH3 (about 100 K, https://arxiv.org/abs/2411.03822) is not assessed."
+
+### Changes Implemented
+1. **Complete Withdrawal of Blanket Statements:**
+   - **Before:** Claimed coverage of `"all external 2024–2026 >77 K predictions"`, `"0 non-radioactive published ambient-pressure candidates through December 2026"`, and `"all non-radioactive published ambient-P >77 K predictions fail"`.
+   - **After:** Withdrawn everywhere (`Result`, `Claim`, `Which open part`, `Derivation §3.3`, `Comparison with known results`). All bottom-up statements are strictly scoped to (a) the **Alexandria 2025.08.11 archive** (`imag=False` harmonic entries) and (b) an **explicitly named, cited list** of external 2022–2026 predictions, explicitly naming additional literature candidates outside the audit (`Mg2IrH6`, carrier-doped `MgAlFeH6`, `SrAuH3`).
+2. **Fair Quantitative Assessment of $R3m$ $\text{RbPH}_3$ (`arXiv:2411.03822`, *Comput. Mater. Today* **8**, 100043, 2025):**
+   - Opened and verified the full LaTeX source, Supplementary Material, and figures of Dangić et al. (`arXiv:2411.03822`), plus Alexandria shard 41 (`agm002496340`, `imag=True`) and OPTIMADE (`agm011137465`).
+   - Classified `RbPH3` alongside `ThWH12` as an **unrefuted anharmonic-stabilization theoretical candidate** outside Alexandria's `imag=False` subset.
+   - Reported exact published metrics in `SOLUTION.md` (`Result`, `Derivation §3.3`, `Table 3`, `Sources`, `Comparison`) and bundled/verified them in `pc6826_bundle.json.gz` and `verify.py`: harmonic instability of $Pm\bar{3}m$ `agm002496340` (`imag=True`, $+403.3\text{ meV/at}$ DB hull); ZPE convex-hull stabilization at $30\text{ GPa}$ ($-3\text{ meV/at}$ at $0\text{ K}$, $-7\text{ meV/at}$ at $1000\text{ K}$ against solid-state $\frac{3}{5}\text{RbPH}_2 + \frac{1}{5}\text{P} + \frac{1}{5}\text{Rb}_2\text{PH}_9$); $Pm\bar{3}m \to R3m$ transition near $20\text{ GPa}$ ($17.5\text{--}23.9\text{ GPa}$); and **full *ab initio* RPA Coulomb + variable-DOS Eliashberg $T_c = 90\text{ K}$ (isotropic) / $94.3\text{ K}$ (3-band multiband) at $0\text{ GPa}$** ($\mu_{\text{RPA}} = 0.39$, vs. $126\text{ K}$ at $\mu^*=0.14$ and $101\text{ K}$ at $\mu^*=0.26$).
+   - Added `RbPH3` ($P_{\text{eq}} = 30.0\text{ GPa}$) to the Gibbs–Duhem decompression table (expanded from **11 to 12 benchmarks**): generic H-loss cliff $\Delta G_{\text{out}}(300\text{ K}) = +0.696\text{ to }+0.830\text{ eV/H}$ ($+0.585\text{ to }+0.719\text{ eV/H}$ at $77\text{ K}$), alongside four explicitly documented open hurdles (incomplete 4th-order SSCHA Hessian convergence on $3^3$ supercells from Dangić et al. SM Sec. C; competing ambient $2.37\text{ eV}$-gap insulating $P1$ polymorph `agm011137465` at $9.8\text{ meV/at}$ above the Alexandria hull; untested PIMD / H-diffusion barrier $E_a$; no experimental synthesis yet).
+
+---
+
+## Additional Technical & Quality Fixes (Audit Findings)
+
+1. **Section 5 Fickian Diffusion Formula Clarification:**
+   - Explicitly defined $f_{\text{SC}} \equiv M_t / M_\infty = \Delta x / x_0 = 0.05$ (**5% fractional hydrogen loss**) in Crank's short-time two-sided slab formula ($\tau_{\text{SC}} = \pi f_{\text{SC}}^2 L^2 / (16 D)$), replacing ambiguous notation $\delta_{\text{SC}} = 0.05$.
+   - Added explicit sensitivity assertions in `verify.py` and prose in `SOLUTION.md` §5: an *absolute* stoichiometry drop $\Delta x = 0.05\text{ H/f.u.}$ in $x_0 = 5.75$ ($f_{\text{SC}} = 0.0087$) raises the 1-day barrier floor from $0.202 \to 0.226\text{ eV}$ at $77\text{ K}$ ($0.788 \to 0.879\text{ eV}$ at $300\text{ K}$), whereas a one-sided substrate-backed film lowers the $77\text{ K}$ floor by $k_B T \ln 4 = 0.009\text{ eV}$.
+2. **Micro-Number & Live-Assertion Corrections:**
+   - Corrected `AuLiNa2H6` raw $\Gamma$ optical gap (`126.5 -> 122.8 cm^-1`) and QE `a2F.dos5` lower frequency (`-15.4 -> -15.24 cm^-1`, `-0.000139 Ry`), and added direct live assertions in `verify.py`.
+   - Corrected `Al2Pt2H8` negative-bin count (`480 -> 494` bins `<-1e-6`, down to `-8.95`) and added live assertions across all 47/47 entries for the `20/47` negative-bin count and `6/47` soft-mode-pole count (previously unasserted in `verify.py`).
+   - Added direct Born elastic stability verification for WS8-flagged cubic `Zn2IrH6` (`agm002216148`, $C_{44} = -29.74\text{ GPa}$ `NO_ASR`, $-30.87\text{ GPa}$ `SIMPLE_ASR`) alongside WS8-clean `AuLiNa2H6`, matched §1.3's $(K_V, G_V)$ formula directly to `verify.py`'s Christoffel longitudinal projection $\langle\hat{\mathbf{q}}\cdot\boldsymbol{\Gamma}(\hat{\mathbf{q}})\cdot\hat{\mathbf{q}}\rangle$, and noted $O(q^4)$ dispersion between $q$-windows in unstable branches.
+   - Asserted and documented exact Morel–Anderson Landau-pole statistics at $\omega_c = 2000\text{ meV}$: `0/47` clamp at $\mu^*=0.16$ ($\min = 0.704$); `32/47` clamp at $\mu^*=0.25$ while `0/6` WS8-clean top survivors clamp ($\min = 0.097$ for `Li2CuH6`).
+   - Explicitly noted that Loubeyre Vinet ($P > 10\text{ GPa}$) is a $300\text{ K}$ isotherm (explaining the uniform $0.111\text{ eV/H}$ $300 \to 77\text{ K}$ shift, asserted within $\le 0.030\text{ eV/H}$ of pure Joubert for $P_{\text{eq}} \le 100\text{ GPa}$, and confirming `CsPtH6` at $1000\text{ K}$ stays closed under pure Joubert as well: $+48.7\text{ to }+64.2\text{ meV/at}$).
+3. **Citation & Wording Hygiene:**
+   - Removed overstated qualifiers (`"exact"`, `"proves"`, `"definitive"`) from approximate DFT/DFPT/EOS/interpolation results.
+   - Updated `## Sources` to reflect issue `#11976` accurately (`1 prior issue`, of which this is the revision; `0 other submissions`), verified 100% (23/23) of listed sources are explicitly cited in the body text (including all 4 core sources, `Dangić et al. 2025`, `Lu et al. 2025`, and out-of-scope references `Dolui 2024`, `Sanna 2024`, `Xu 2026`, `Li 2024`), and removed any unverified entries.
+   - Verified `verify.py` passes from `/tmp` with `python3 -u -W error` (zero warnings, exit code `0`, runtime `48.69 s`).
