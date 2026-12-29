@@ -5,26 +5,30 @@ Forcing Conditions and Early-Warning Indicators for AMOC Collapse.
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no numba, no network).
 Reproduces every analytical identity, bifurcation threshold, Cramér-Rao bound,
-oblique MVDR deflation filter, 4-hypothesis Neyman-Pearson ROC-AUC / T_min,
-monostable Monte Carlo false-alarm rate, and rate-induced F_ovS lead-time
-reversal / storage-compensated buoyancy-budget warning claimed in SOLUTION.md.
+nested nuisance-parameter FIM decomposition, R_mean sensitivity curve, oblique
+MVDR deflation filter, 4-hypothesis Neyman-Pearson ROC-AUC / T_min, monostable
+Monte Carlo false-alarm rate, rate-induced F_ovS^min lead-time reversal, and
+threshold-calibrated forcing-budget monitoring diagnostics in SOLUTION.md and
+CHANGES.md.
 """
 
 import time
 import numpy as np
 from scipy.linalg import solve_continuous_lyapunov, expm, cho_factor, cho_solve
-from scipy.optimize import fsolve, brentq
+from scipy.optimize import fsolve, brentq, minimize_scalar
 from scipy.integrate import solve_ivp
 from scipy.stats import kendalltau
 
 t_start_all = time.perf_counter()
 
 # ============================================================================
-# 0. EXACT PUBLISHED MODEL PARAMETERS (ZERO INVENTED PARAMETERS)
-#    Source: Wood et al. (2019) Clim. Dyn. 53, 6815-6834 (FAMOUS_B, 1xCO2),
-#            Soons et al. (2024) JPO Table B1, Zimmerman et al. (2025) GRL,
-#            Lozier et al. (2019) Science & Li et al. (2021) Nat. Commun. (OSNAP),
-#            Cessi (1994) JPO 24, 1911-1920, Ditlevsen & Ditlevsen (2023) Nat. Commun.
+# 0. EXACT PUBLISHED MODEL PARAMETERS
+#    Sources: Wood et al. (2019) Clim. Dyn. 53, 6815-6834 (FAMOUS_B, 1xCO2);
+#             Soons et al. (2024) JPO 54, 2537-2552 (Table 2);
+#             Zimmerman et al. (2025) GRL 52, e2024GL112415;
+#             Li et al. (2021) Nat. Commun. 12, 3002 (OSNAP);
+#             Cessi (1994) JPO 24, 1911-1920;
+#             Ditlevsen & Ditlevsen (2023) Nat. Commun. 14, 4254.
 # ============================================================================
 YRS = 365.25 * 86400.0
 SV = 1.0e6
@@ -41,7 +45,7 @@ K_N_BI = 5.456 * SV
 K_S_BI = 5.447 * SV
 K_IP = 96.817 * SV
 ETA = 74.492 * SV
-K_MONO_ZIM = 27.0 * SV  # Zimmerman et al. (2025) GRL monostable benchmark
+K_MONO_ZIM = 27.0 * SV  # Strictly monostable parameterization (K > K_cusp)
 
 # Baseline freshwater fluxes (m^3/s) and hosing fractions
 F_N0 = 0.384 * SV
@@ -69,8 +73,8 @@ C_SALT = (V_N * S_INIT5[0] + V_T * S_INIT5[1] + V_S * S_INIT5[2]
 DENOM_T = 1.0 + LAM * ALPHA_T * MU
 G_S = LAM * BETA_S / DENOM_T
 
-# OSNAP observational transport partition (Lozier et al. 2019; Li et al. 2021):
-# OSNAP West (Labrador) = 2.6 Sv, OSNAP East (Irminger-Iceland-Nordic) = 16.8 Sv
+# OSNAP observational transport partition (Li et al. 2021, Nat. Commun. 12, 3002):
+# OSNAP West (Labrador) = 2.6 +/- 0.3 Sv, OSNAP East (Irminger-Iceland-Nordic) = 16.8 +/- 0.6 Sv
 W_W = 2.6 / (2.6 + 16.8)
 W_E = 1.0 - W_W
 V_W = W_W * V_N
@@ -145,6 +149,32 @@ def rhs_5box_vec(X, H_sv, K_val):
                     (1.0 - GAMMA) * qm * (S_T - S_IP))
            + K_IP * (S_S - S_IP) - F_IP * S_0) / V_IP
     return np.vstack([dN, dT, dS, dIP]) * YRS
+
+
+def solve_eq_given_q5(q_sv, K_N=K_N_BI, K_S=K_S_BI):
+    """Exact linear solution of 5-box steady state (S_N, S_T, S_S, S_IP, H) for fixed q >= 0."""
+    q = q_sv * SV
+    M = np.zeros((5, 5))
+    rhs = np.zeros(5)
+    M[0, 0] = -(q + K_N); M[0, 1] = q + K_N; M[0, 4] = -A_N * S_0 * SV
+    rhs[0] = F_N0 * S_0
+    M[1, 0] = K_N; M[1, 1] = -(q + K_S + K_N); M[1, 2] = GAMMA * q + K_S
+    M[1, 3] = (1.0 - GAMMA) * q; M[1, 4] = -A_T * S_0 * SV
+    rhs[1] = F_T0 * S_0
+    aS = GAMMA * q + ETA
+    M[2, 0] = -aS * V_N / V_B; M[2, 1] = K_S - aS * V_T / V_B
+    M[2, 2] = -aS * (1.0 + V_S / V_B) - K_IP - K_S; M[2, 3] = K_IP - aS * V_IP / V_B
+    M[2, 4] = -A_S * S_0 * SV
+    rhs[2] = F_S0 * S_0 - aS * C_SALT / V_B
+    aIP = (1.0 - GAMMA) * q
+    M[3, 0] = -aIP * V_N / V_B; M[3, 1] = -aIP * V_T / V_B
+    M[3, 2] = K_IP - aIP * V_S / V_B; M[3, 3] = -aIP * (1.0 + V_IP / V_B) - K_IP
+    M[3, 4] = -A_IP * S_0 * SV
+    rhs[3] = F_IP0 * S_0 - aIP * C_SALT / V_B
+    M[4, 0] = 1.0; M[4, 2] = -1.0
+    rhs[4] = (q * DENOM_T / LAM - ALPHA_T * (T_S - T_0)) / BETA_S
+    sol = np.linalg.solve(M, rhs)
+    return sol[:4], float(sol[4])
 
 
 def jac_5box(x, H_sv, K_N=K_N_BI, K_S=K_S_BI, dT_PA=0.0, eps=1e-9):
@@ -255,6 +285,26 @@ print("=" * 78)
 print("PC-000821 VERIFICATION: FORCING CONDITIONS & EARLY-WARNING INDICATORS FOR AMOC")
 print("=" * 78)
 
+# Compute exact baseline FAMOUS_B landmarks dynamically (zero hardcoded thresholds)
+x0_5 = fsolve(rhs_5box, S_INIT5[:4], args=(0.0, K_N_BI, K_S_BI, 0.0), xtol=1e-13)
+Q0_BI = q_5box(x0_5[0], x0_5[2]) / SV
+res_fold = minimize_scalar(lambda qv: -solve_eq_given_q5(qv)[1], bounds=(3.0, 11.0),
+                           method='bounded', options={'xatol': 1e-11})
+H_FOLD = float(-res_fold.fun)
+Q_FOLD = float(res_fold.x)
+
+def max_re_bi_at_q(qv):
+    xq, hq = solve_eq_given_q5(qv)
+    return float(np.max(np.linalg.eigvals(jac_5box(xq, hq)).real))
+
+Q_HOPF = brentq(max_re_bi_at_q, Q_FOLD + 0.05, Q0_BI, xtol=1e-10)
+x_hopf5, H_HOPF = solve_eq_given_q5(Q_HOPF)
+assert abs(Q0_BI - 15.544529) < 1e-4
+assert abs(H_HOPF - 0.218995) < 1e-5
+assert abs(H_FOLD - 0.221408) < 1e-5
+print(f"\n[BASELINE] FAMOUS_B (1xCO2): q0={Q0_BI:.4f} Sv, H_Hopf={H_HOPF:.5f} Sv (q={Q_HOPF:.3f} Sv), "
+      f"H_fold={H_FOLD:.5f} Sv (q={Q_FOLD:.3f} Sv)")
+
 # ============================================================================
 # PART 1: THEOREM 1 — ADVECTIVE SLOWING DOWN & MONOSTABLE FALSE ALARMS
 # ============================================================================
@@ -265,18 +315,16 @@ for mu2 in [1.0, 2.0, 2.5, 2.8]:
     lam_max = -(1.0 - mu2 / 3.0)
     F_star = (2.0 / 3.0) * (1.0 + mu2 / 9.0)
     vrat = lam0 / lam_max
-    # Verify exact derivative vanishes at y = 2/3
     y_star = 2.0 / 3.0
     dlam_dy = mu2 * (4.0 - 6.0 * y_star)
     assert abs(dlam_dy) < 1e-14
     print(f"    mu^2={mu2:4.2f}: F*={F_star:.4f}, lam(0)={lam0:.4f}, lam_max={lam_max:.4f}, Var_max/Var_0={vrat:6.2f}x")
 
-print("\n  1B. Wood et al. (2019) FAMOUS_B Bistable vs Zimmerman et al. (2025) Monostable (K=27 Sv):")
+print("\n  1B. Wood et al. (2019) FAMOUS_B Bistable vs Monostable Benchmark (K=27 Sv):")
 B_n5 = np.array([A_N / V_N, A_T / V_T, A_S / V_S, A_IP / V_IP]) * SV * S_0 * YRS * 0.05
 Q_n5 = np.outer(B_n5, B_n5)
 c_q5 = np.array([G_S / SV, 0.0, -G_S / SV, 0.0])
 
-# Scan monostable K = 27 Sv
 x_m = S_INIT5[:4].copy()
 Hs_m = np.linspace(0.0, 0.30, 121)
 lams_m, vars_m, ar1s_m, fovs_m, qs_m = [], [], [], [], []
@@ -300,7 +348,7 @@ print(f"    Monostable peak:    H={Hs_m[i_pk]:.4f} Sv (q={qs_m[i_pk]:.3f} Sv) ->
       f"(tau={-1/lams_m[i_pk]:.1f} yr), Var/Var0={vars_m[i_pk]/vars_m[0]:.3f}x, AR1={ar1s_m[0]:.5f}->{ar1s_m[i_pk]:.5f}")
 print(f"    FovS strictly increasing on [0, 0.30] Sv (ZERO interior min): {bool(np.all(np.diff(fovs_m) > 0))}")
 
-# Exact K_FovS and K_osc boundaries across K = K_N = K_S
+# Exact structural thresholds K_FovS < K_cusp < K_osc dynamically computed via root-finding
 def dFovS_dH0(K_sv):
     K = K_sv * SV
     x0 = fsolve(rhs_5box, S_INIT5[:4], args=(0.0, K, K), xtol=1e-13)
@@ -308,7 +356,12 @@ def dFovS_dH0(K_sv):
     xm = fsolve(rhs_5box, x0, args=(-1e-4, K, K), xtol=1e-13)
     return (FovS_5box(xp) - FovS_5box(xm)) / 2e-4
 
+def dH_dq0_plus(K_sv):
+    K = K_sv * SV
+    return (solve_eq_given_q5(1e-6, K, K)[1] - solve_eq_given_q5(0.0, K, K)[1]) / 1e-6
+
 K_FOVS = brentq(dFovS_dH0, 10.0, 20.0, xtol=1e-7)
+K_CUSP = brentq(dH_dq0_plus, 18.0, 24.0, xtol=1e-9)
 lo, hi = 21.0, 26.0
 for _ in range(45):
     mid = 0.5 * (lo + hi)
@@ -320,11 +373,11 @@ for _ in range(45):
     else:
         hi = mid
 K_OSC = 0.5 * (lo + hi)
-print(f"    Exact structural thresholds: K_FovS={K_FOVS:.4f} Sv < K_cusp=21.4560 Sv < K_osc={K_OSC:.4f} Sv < K_Zim=27.0 Sv")
+assert K_FOVS < K_CUSP < K_OSC < 27.0
+print(f"    Exact structural thresholds: K_FovS={K_FOVS:.4f} Sv < K_cusp={K_CUSP:.4f} Sv < K_osc={K_OSC:.4f} Sv < K_Zim=27.0 Sv")
 
 # Monte Carlo false-alarm rates (exact ensemble-mean detrending)
 rng1 = np.random.default_rng(202601)
-# 1C-i: Cessi (1994) strictly monostable mu^2 = 2.0 (M=500)
 M_c = 500; dt_c = 0.05; T_c = 100; mu2 = 2.0; sig_c = 0.02
 y = np.zeros(M_c)
 for _ in range(200):
@@ -351,7 +404,6 @@ print(f"    MC Cessi monostable (mu^2=2.0, M={M_c}, exact detrend): "
       f"Var FA(tau>0)={100*np.mean(tv_c>0):.1f}% (tau>0.3: {100*np.mean(tv_c>0.3):.1f}%, mean={np.mean(tv_c):+.3f}), "
       f"AR1/lam FA(tau>0)={100*np.mean(tl_c>0):.1f}% (tau>0.3: {100*np.mean(tl_c>0.3):.1f}%, mean={np.mean(tl_c):+.3f})")
 
-# 1C-ii: Wood FAMOUS_B monostable K=27 Sv (T=4000 yr, W=800 yr, M=300)
 M_w = 300; T_w = 4000; dt_w = 1.0
 x0_m = fsolve(rhs_5box, S_INIT5[:4], args=(0.0, K_MONO_ZIM, K_MONO_ZIM), xtol=1e-13)
 b_w = np.array([A_N / V_N, A_T / V_T, A_S / V_S, A_IP / V_IP]) * SV * S_0 * YRS * 0.08
@@ -383,21 +435,26 @@ print(f"    MC Wood monostable (K=27 Sv, T=4000yr, W=800yr, M={M_w}, exact detre
       f"FovS rising={100*np.mean(tf_w>0):.1f}% (mean tau={np.mean(tf_w):+.3f})")
 
 # ============================================================================
-# PART 2: THEOREM 2 — CLOSED-FORM GIRSANOV CRLB, KALMAN FIM & PROXY CONFOUNDING
+# PART 2: THEOREM 2 — GIRSANOV CRLB, EXACT DECOMPOSITION & R_mean SENSITIVITY
 # ============================================================================
-print("\n[PART 2] THEOREM 2: CLOSED-FORM GIRSANOV CRLB & PROXY/AMV CONFOUNDING")
+print("\n[PART 2] THEOREM 2: CLOSED-FORM GIRSANOV CRLB, FIM LADDER & R_mean SENSITIVITY")
 def G_f(u): return 2.0 / np.sqrt(1.0 - u) + 4.0 * np.sqrt(1.0 - u) - (2.0 / 3.0) * (1.0 - u) ** 1.5 - 16.0 / 3.0
 def H_f(u): return 4.0 / 3.0 - 2.0 * np.sqrt(1.0 - u) + (2.0 / 3.0) * (1.0 - u) ** 1.5
 def K_f(u): return (2.0 / 3.0) * (1.0 - (1.0 - u) ** 1.5)
 
-# Verify exact analytic integrals numerically to < 1e-12
-u_chk = 0.7218045112781955  # 96 / 133 (Ditlevsen & Ditlevsen 2023: 1924-2020, tc=2057)
+u_chk = 96.0 / 133.0  # Ditlevsen & Ditlevsen (2023) horizon: 1924-2020 (T=96 yr), Dtc=133 yr
 s_g = np.linspace(0.0, u_chk, 20001)
 assert abs(np.trapezoid(s_g ** 2 / (1.0 - s_g) ** 1.5, s_g) - G_f(u_chk)) < 1e-7
 assert abs(np.trapezoid(s_g / np.sqrt(1.0 - s_g), s_g) - H_f(u_chk)) < 1e-7
 assert abs(np.trapezoid(np.sqrt(1.0 - s_g), s_g) - K_f(u_chk)) < 1e-7
-print(f"  2A. Closed-form Girsanov integrals verified at u=96/133={u_chk:.6f}: "
-      f"G={G_f(u_chk):.6f}, H={H_f(u_chk):.6f}, K={K_f(u_chk):.6f}, Schur(G-H^2/K)={G_f(u_chk)-H_f(u_chk)**2/K_f(u_chk):.6f}")
+schur_u = G_f(u_chk) - H_f(u_chk) ** 2 / K_f(u_chk)
+schur_pen = np.sqrt(G_f(u_chk) / schur_u)
+# Verify small-u leading coefficient: (G - H^2/K) / u^3 -> 1/12
+u_sm = 1e-3
+assert abs((G_f(u_sm) - H_f(u_sm) ** 2 / K_f(u_sm)) / u_sm ** 3 - 1.0 / 12.0) < 1e-3
+print(f"  2A. Closed-form Girsanov integrals at u=96/133={u_chk:.6f}: "
+      f"G={G_f(u_chk):.6f}, H={H_f(u_chk):.6f}, K={K_f(u_chk):.6f}, "
+      f"Schur={schur_u:.6f}, sqrt(G/Schur)={schur_pen:.3f}x")
 
 T_DIT = 96.0
 DTC_DIT = 133.0
@@ -409,7 +466,6 @@ for tau0 in [0.25, 0.50, 1.0, 2.0, 5.0, 10.0]:
     I22 = (DTC_DIT / (2.0 * a0)) * K_f(u_chk) + 0.5 / (a0 ** 2)
     sd1 = 1.0 / np.sqrt(I11)
     sd2 = 1.0 / np.sqrt(I11 - I12 ** 2 / I22)
-    # Non-adiabatic exact ODE variance
     ts_od = np.linspace(0.0, T_DIT, 4001)
     dt_od = ts_od[1] - ts_od[0]
     a_od = a0 * np.sqrt(1.0 - ts_od / DTC_DIT)
@@ -427,9 +483,9 @@ for tau0 in [0.25, 0.50, 1.0, 2.0, 5.0, 10.0]:
     sd2_na = 1.0 / np.sqrt(J11 - J12 ** 2 / J22)
     print(f"    tau0={tau0:5.2f}yr: Adiabatic 1p={sd1:5.1f}yr, 2p={sd2:5.1f}yr | Non-Adiabatic 1p={sd1_na:5.1f}yr, 2p={sd2_na:5.1f}yr")
 
-# 2C. Joint Mean + Fluctuation Discrete Gaussian FIM (Ditlevsen 2023 vs Ben-Yami 2024 reconciliation)
-print("\n  2C. Mean-Pinning vs Free-Mean + Linear Trend + AMV/HadISST Noise FIM (T=96 yr, Dtc=133 yr, dt=0.25 yr):")
+# 2C. Exact Nested Nuisance-Parameter FIM Decomposition (Reviewer Request #1)
 dt_f = 0.25; N_f = int(round(T_DIT / dt_f)); ts_f = np.arange(N_f) * dt_f
+s_t = ts_f / DTC_DIT
 
 def cov_time_ou(Dtc, al0, sg, v_amv, v_obs, kap=1.0 / 15.0):
     a_t = al0 * np.sqrt(np.maximum(1.0 - ts_f / Dtc, 1e-8))
@@ -447,39 +503,128 @@ def cov_time_ou(Dtc, al0, sg, v_amv, v_obs, kap=1.0 / 15.0):
         C += v_obs * np.eye(N_f)
     return C
 
-for tau0_f in [0.5, 2.0]:
+def build_fim_blocks(tau0_f, famv, fobs):
     a0_f = 1.0 / tau0_f; sig_f = 1.0; vx0 = sig_f ** 2 / (2.0 * a0_f)
+    vamv = famv * vx0; vobs = fobs * vx0
+    S0 = cov_time_ou(DTC_DIT, a0_f, sig_f, vamv, vobs)
+    Si = np.linalg.inv(S0)
+    dS1 = (cov_time_ou(DTC_DIT + 0.1, a0_f, sig_f, vamv, vobs) - cov_time_ou(DTC_DIT - 0.1, a0_f, sig_f, vamv, vobs)) / 0.2
+    dS2 = (cov_time_ou(DTC_DIT, a0_f * 1.001, sig_f, vamv, vobs) - cov_time_ou(DTC_DIT, a0_f * 0.999, sig_f, vamv, vobs)) / (0.002 * a0_f)
+    dS3 = (cov_time_ou(DTC_DIT, a0_f, sig_f * 1.001, vamv, vobs) - cov_time_ou(DTC_DIT, a0_f, sig_f * 0.999, vamv, vobs)) / (0.002 * sig_f)
+    Ms = [Si @ dS for dS in (dS1, dS2, dS3)]
+    I_csd = np.array([[0.5 * np.sum(Ms[i] * Ms[j].T) for j in range(3)] for i in range(3)])
+    return vx0, Si, I_csd
+
+def fim_ladder_from_blocks(vx0, Si, I_csd, R_mean):
+    """Parameter order: [0: Dtc, 1: alpha0, 2: sigma, 3: m, 4: Dmu, 5: beta1]."""
+    Dmu = R_mean * np.sqrt(vx0)
+    dmu_dtc = Dmu * 0.5 * s_t / (DTC_DIT * np.sqrt(1.0 - s_t))
+    dmu_m = np.ones(N_f); dmu_Dmu = np.sqrt(1.0 - s_t); dmu_b1 = ts_f
+    F6 = np.zeros((6, 6))
+    F6[:3, :3] = I_csd
+    Jm6 = np.column_stack([dmu_dtc, np.zeros(N_f), np.zeros(N_f), dmu_m, dmu_Dmu, dmu_b1])
+    F6 += Jm6.T @ Si @ Jm6
+    def sd(idx):
+        return float(np.sqrt(np.linalg.inv(F6[np.ix_(idx, idx)])[0, 0]))
+    im_pin = float(dmu_dtc @ Si @ dmu_dtc)
+    Jm_md = np.column_stack([dmu_m, dmu_Dmu])
+    M_md = Jm_md.T @ Si @ Jm_md
+    c_md = Jm_md.T @ Si @ dmu_dtc
+    im_free = im_pin - float(c_md @ np.linalg.solve(M_md, c_md))
+    frac_lost = 1.0 - (im_free / im_pin) if im_pin > 0.0 else 0.0
+    return {
+        'pin': sd([0]),
+        'free_a0': sd([0, 1]),
+        'free_m_Dmu': sd([0, 3, 4]),
+        'free_m_Dmu_a0': sd([0, 1, 3, 4]),
+        'free_all5': sd([0, 1, 2, 3, 4]),
+        'free_lin6': sd([0, 1, 2, 3, 4, 5]),
+        'csd3': float(np.sqrt(np.linalg.inv(I_csd)[0, 0])),
+        'frac_mean_lost': frac_lost,
+    }
+
+print("\n  2C. Exact Nested Nuisance-Parameter FIM Decomposition (T=96 yr, Dtc=133 yr, dt=0.25 yr, illustrative R_mean=3.0):")
+blocks_cache = {}
+for tau0_f in [0.5, 2.0]:
     print(f"    [tau0 = {tau0_f:.1f} yr, R_mean = 3.0]:")
     for lbl, famv, fobs in [("Clean (no AMV, no obs err)", 0.0, 0.0),
                             ("HadISST obs err (0.3 v_x0)", 0.0, 0.3),
                             ("AMV red noise (0.5 v_x0, 15yr)", 0.5, 0.0),
                             ("AMV+obs (0.8 v_x0, 0.3 v_x0)", 0.8, 0.3)]:
-        vamv = famv * vx0; vobs = fobs * vx0
-        S0 = cov_time_ou(DTC_DIT, a0_f, sig_f, vamv, vobs)
-        Si = np.linalg.inv(S0)
-        dS1 = (cov_time_ou(DTC_DIT + 0.1, a0_f, sig_f, vamv, vobs) - cov_time_ou(DTC_DIT - 0.1, a0_f, sig_f, vamv, vobs)) / 0.2
-        dS2 = (cov_time_ou(DTC_DIT, a0_f * 1.001, sig_f, vamv, vobs) - cov_time_ou(DTC_DIT, a0_f * 0.999, sig_f, vamv, vobs)) / (0.002 * a0_f)
-        dS3 = (cov_time_ou(DTC_DIT, a0_f, sig_f * 1.001, vamv, vobs) - cov_time_ou(DTC_DIT, a0_f, sig_f * 0.999, vamv, vobs)) / (0.002 * sig_f)
-        Ms = [Si @ dS for dS in (dS1, dS2, dS3)]
-        I_csd = np.array([[0.5 * np.sum(Ms[i] * Ms[j].T) for j in range(3)] for i in range(3)])
-        Dmu = 3.0 * np.sqrt(vx0)
-        s_t = ts_f / DTC_DIT
-        dmu_dtc = Dmu * 0.5 * s_t / (DTC_DIT * np.sqrt(1.0 - s_t))
-        dmu_m = np.ones(N_f); dmu_Dmu = np.sqrt(1.0 - s_t); dmu_b1 = ts_f
-        sd_pin = 1.0 / np.sqrt(I_csd[0, 0] + float(dmu_dtc @ Si @ dmu_dtc))
-        F5 = np.zeros((5, 5)); F5[:3, :3] = I_csd
-        Jm5 = np.column_stack([dmu_dtc, np.zeros(N_f), np.zeros(N_f), dmu_m, dmu_Dmu])
-        F5 += Jm5.T @ Si @ Jm5
-        sd_f5 = np.sqrt(np.linalg.inv(F5)[0, 0])
-        F6 = np.zeros((6, 6)); F6[:3, :3] = I_csd
-        Jm6 = np.column_stack([dmu_dtc, np.zeros(N_f), np.zeros(N_f), dmu_m, dmu_Dmu, dmu_b1])
-        F6 += Jm6.T @ Si @ Jm6
-        sd_f6 = np.sqrt(np.linalg.inv(F6)[0, 0])
-        sd_c3 = np.sqrt(np.linalg.inv(I_csd)[0, 0])
-        print(f"      {lbl:32s}: pinned1p={sd_pin:5.1f} | free5={sd_f5:5.1f} | +lin={sd_f6:5.1f} | pureCSD3={sd_c3:5.1f} yr")
+        vx0, Si, I_csd = build_fim_blocks(tau0_f, famv, fobs)
+        blocks_cache[(tau0_f, lbl)] = (vx0, Si, I_csd)
+        r = fim_ladder_from_blocks(vx0, Si, I_csd, 3.0)
+        if tau0_f == 0.5 and famv == 0.0 and fobs == 0.0:
+            assert abs(r['pin'] - 18.2) < 0.1
+            assert abs(r['free_a0'] - 19.8) < 0.1
+            assert abs(r['free_m_Dmu'] - 34.1) < 0.1
+            assert abs(r['free_m_Dmu_a0'] - 49.4) < 0.1
+            assert abs(r['free_all5'] - 49.4) < 0.1
+            assert abs(r['free_lin6'] - 50.1) < 0.1
+            assert r['frac_mean_lost'] > 0.99
+        print(f"      {lbl:30s}: pin={r['pin']:5.1f} | +a0={r['free_a0']:5.1f} | "
+              f"+(m,Dm)={r['free_m_Dmu']:5.1f} ({r['free_m_Dmu']/r['pin']:.2f}x) | "
+              f"+(m,Dm,a0)={r['free_m_Dmu_a0']:5.1f} | +(m,Dm,a0,sig)={r['free_all5']:5.1f} ({r['free_all5']/r['pin']:.2f}x) | "
+              f"+lin={r['free_lin6']:5.1f} | CSD3={r['csd3']:5.1f} yr [mean lost={100*r['frac_mean_lost']:.1f}%]")
 
-# 2D. Non-Stationary HadISST Observation-Error False Alarm Formula (exact analytic + check)
-print("\n  2D. Non-Stationary Observation-Error False Alarm (Stationary AMOC alpha=0.50/yr, dt=1 yr):")
+# 2D. Exact Saddle-Node Derivation of R_mean, Sensitivity over R_mean in [0, 6], & DD23 Parameter Check (Reviewer Request #2)
+print("\n  2D. Derivation of R_mean & Sensitivity Across R_mean in {0, 1, 2, 3, 4, 5, 6}:")
+# Verify exact identity R_mean = Dmu/sig_stat = sqrt(4*|lam0|^(3/2)/(A^(1/2)*sig^2)) = sqrt(3*Delta(lam0)/sig^2)
+A_dd = 2.34 / 2.7  # From DD23: -A*lam0 = 2.34 yr^-2, lam0 = -2.7 (Fig. 4a), sig^2 = 0.3
+lam0_dd = -2.7; sig2_dd = 0.3
+a0_dd = 2.0 * np.sqrt(A_dd * abs(lam0_dd))
+tau0_dd = 1.0 / a0_dd
+Dmu_dd = np.sqrt(abs(lam0_dd) / A_dd)
+sig_stat_dd = np.sqrt(sig2_dd / (2.0 * a0_dd))
+R_dd = Dmu_dd / sig_stat_dd
+Delta_bar_dd = 4.0 * abs(lam0_dd) ** 1.5 / (3.0 * np.sqrt(A_dd))
+assert abs(R_dd - np.sqrt(3.0 * Delta_bar_dd / sig2_dd)) < 1e-12
+tn_m04 = (np.pi / np.sqrt(A_dd * 0.4)) * np.exp(8.0 * 0.4 ** 1.5 / (3.0 * np.sqrt(A_dd) * sig2_dd))
+print(f"    Saddle-node identity verified: R_mean = Dmu/sig_stat = sqrt(3*Delta(lam0)/sig^2)")
+print(f"    DD23 published HadISST params (-A*lam0=2.34 yr^-2, lam0=-2.7, sig^2=0.3 -> A={A_dd:.4f}):")
+print(f"      alpha0={a0_dd:.3f}/yr (tau0={tau0_dd:.3f} yr), Dmu={Dmu_dd:.3f}, sig_stat={sig_stat_dd:.4f}, "
+      f"R_mean={R_dd:.2f}, tau_n(lam=-0.4)={tn_m04:.1f} yr")
+
+vx_dd, Si_dd, Icsd_dd = build_fim_blocks(tau0_dd, 0.0, 0.0)
+r_dd = fim_ladder_from_blocks(vx_dd, Si_dd, Icsd_dd, R_dd)
+# Exact discrete-time 54-yr pre-1924 stationary OU FIM on (alpha0, sigma, mu0=m+Dmu)
+a0_d = 1.0 / tau0_dd; sig_d = 1.0
+Dmu_lin = R_dd * np.sqrt(vx_dd)
+dmu_dtc_d = Dmu_lin * 0.5 * s_t / (DTC_DIT * np.sqrt(1.0 - s_t))
+Jm_pre = np.column_stack([dmu_dtc_d, np.zeros(N_f), np.zeros(N_f), np.ones(N_f), -(1.0 - np.sqrt(1.0 - s_t))])
+F_dd_pre = np.zeros((5, 5)); F_dd_pre[:3, :3] = Icsd_dd; F_dd_pre += Jm_pre.T @ Si_dd @ Jm_pre
+T_pre = 54.0; N_pre = int(round(T_pre / dt_f)); ts_pre = np.arange(N_pre) * dt_f
+def stat_ou_cov(al, sg):
+    return (sg ** 2 / (2.0 * al)) * np.exp(-al * np.abs(ts_pre[:, None] - ts_pre[None, :]))
+S_pre = stat_ou_cov(a0_d, sig_d); Si_pre = np.linalg.inv(S_pre)
+dSa_p = (stat_ou_cov(a0_d * 1.001, sig_d) - stat_ou_cov(a0_d * 0.999, sig_d)) / (0.002 * a0_d)
+dSs_p = (stat_ou_cov(a0_d, sig_d * 1.001) - stat_ou_cov(a0_d, sig_d * 0.999)) / (0.002 * sig_d)
+Ms_p = [Si_pre @ dSa_p, Si_pre @ dSs_p]
+I_pre = np.zeros((3, 3))
+for i_p in range(2):
+    for j_p in range(2):
+        I_pre[i_p, j_p] = 0.5 * np.sum(Ms_p[i_p] * Ms_p[j_p].T)
+I_pre[2, 2] = float(np.ones(N_pre) @ Si_pre @ np.ones(N_pre))
+F_dd_pre[np.ix_([1, 2, 3], [1, 2, 3])] += I_pre
+sd_dd_pre5 = float(np.sqrt(np.linalg.inv(F_dd_pre)[0, 0]))
+print(f"      Linearized FIM at DD23 (tau0={tau0_dd:.3f}yr, R={R_dd:.2f}, clean): "
+      f"pin={r_dd['pin']:4.1f} | +(m,Dm)={r_dd['free_m_Dmu']:4.1f} | +(m,Dm,a0,sig)={r_dd['free_all5']:4.1f} "
+      f"| +54yr-baseline={sd_dd_pre5:4.1f} | CSD3={r_dd['csd3']:4.1f} yr")
+
+for lbl_s, tau0_s, key_lbl in [
+    ("tau0=0.5 yr, Clean",   0.5, "Clean (no AMV, no obs err)"),
+    ("tau0=0.5 yr, AMV+obs", 0.5, "AMV+obs (0.8 v_x0, 0.3 v_x0)"),
+    ("tau0=2.0 yr, Clean",   2.0, "Clean (no AMV, no obs err)"),
+]:
+    vx0, Si, I_csd = blocks_cache[(tau0_s, key_lbl)]
+    print(f"    Sensitivity [{lbl_s}]:")
+    for R_val in [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]:
+        r = fim_ladder_from_blocks(vx0, Si, I_csd, R_val)
+        print(f"      R_mean={R_val:3.1f}: pin={r['pin']:5.1f} | +(m,Dm)={r['free_m_Dmu']:5.1f} ({r['free_m_Dmu']/r['pin']:.2f}x) | "
+              f"+(m,Dm,a0)={r['free_m_Dmu_a0']:5.1f} ({r['free_m_Dmu_a0']/r['pin']:.2f}x) | +lin={r['free_lin6']:5.1f} yr")
+
+# 2E. Non-Stationary Observation-Error False Alarm Formula (v_eta = 0 illustration)
+print("\n  2E. Non-Stationary Observation-Error False Alarm (Stationary AMOC alpha=0.50/yr, v_eta=0, dt=1 yr):")
 a_st = 0.50
 for vr in [1.0, 0.4, 0.1]:
     rho_e = np.exp(-a_st) / (1.0 + vr)
@@ -495,39 +640,34 @@ print("\n[PART 3] THEOREM 3: OSNAP 6-BOX PARTIAL SPG vs FULL AMOC EIGENSTRUCTURE
 x0_6 = fsolve(rhs_6box, np.array([S_INIT5[0], S_INIT5[0], S_INIT5[1], S_INIT5[2], S_INIT5[3]]),
               args=(0.0, 0.0, 1.5), xtol=1e-13)
 qW0, qE0 = flows_6box(x0_6)
-assert abs((qW0 + qE0) / SV - 15.544529) < 1e-4
+assert abs((qW0 + qE0) / SV - Q0_BI) < 1e-4
 assert abs(x0_6[0] - x0_6[1]) < 1e-14
 
-# Exact analytic differential eigenvalue formula vs numerical 6-box Jacobian eigenvalue!
 def lam_diff_analytic(H_sv, KWE_sv=0.0):
     x5 = fsolve(rhs_5box, S_INIT5[:4], args=(H_sv, K_N_BI, K_S_BI), xtol=1e-13)
     q5 = q_5box(x5[0], x5[2])
     return ((G_S * (x5[1] - x5[0]) - (q5 + K_N_BI)) / V_N - (KWE_sv * SV) / (W_W * W_E * V_N)) * YRS
 
-# Verify exact identity at H = 0.10 Sv, K_WE = 0.5 Sv against full 5x5 numerical Jacobian!
 x_chk6 = fsolve(rhs_6box, x0_6, args=(0.0, 0.10, 0.5), xtol=1e-13)
 ev_chk6, vec_chk6 = np.linalg.eig(jac_6box(x_chk6, 0.0, 0.10, 0.5))
 ld_an = lam_diff_analytic(0.10, 0.5)
 i_match = np.argmin(np.abs(ev_chk6 - ld_an))
 assert abs(ev_chk6[i_match] - ld_an) < 1e-9, "Analytic differential eigenvalue mismatch!"
-# Check exact blindness of differential eigenvector on q_tot and F_ovS!
 v_diff = vec_chk6[:, i_match].real; v_diff /= np.linalg.norm(v_diff)
-proj_diff = C_6box(x_chk6) @ v_diff  # [qW, qE, qtot, FovS, T_W, T_E]
+proj_diff = C_6box(x_chk6) @ v_diff
 assert abs(proj_diff[2]) / abs(proj_diff[0]) < 1e-9, "q_tot must vanish on differential mode!"
 assert abs(proj_diff[3]) / abs(proj_diff[0]) < 1e-9, "F_ovS must vanish on differential mode!"
 amp_TW_TE = abs(proj_diff[4] / proj_diff[5])
 assert abs(amp_TW_TE - W_E / W_W) < 1e-6, "T_W/T_E amplification must equal w_E/w_W!"
 
-H_DIFF_0 = brentq(lam_diff_analytic, 0.0, 0.218, args=(0.0,))
-x_hopf5 = fsolve(rhs_5box, S_INIT5[:4], args=(0.21899, K_N_BI, K_S_BI), xtol=1e-13)
+H_DIFF_0 = brentq(lam_diff_analytic, 0.0, H_HOPF - 1e-3, args=(0.0,))
 K_WE_CRIT = W_W * W_E * (G_S * (x_hopf5[1] - x_hopf5[0]) - (q_5box(x_hopf5[0], x_hopf5[2]) + K_N_BI)) / SV
 print(f"  3A. Exact differential eigenvalue verified to {abs(ev_chk6[i_match]-ld_an):.2e}/yr against 5x5 Jacobian.")
 print(f"      Exact projection blindness on v_diff: |dq_tot/dq_W|={abs(proj_diff[2]/proj_diff[0]):.2e}, "
       f"|dF_ovS/dq_W|={abs(proj_diff[3]/proj_diff[0]):.2e}, |dT_W/dT_E|={amp_TW_TE:.4f} == w_E/w_W={W_E/W_W:.4f}")
-print(f"      Symmetric partial instability H_diff(K_WE=0) = {H_DIFF_0:.6f} Sv (precedes H_Hopf=0.21899 Sv by {0.21899-H_DIFF_0:.5f} Sv)")
+print(f"      Symmetric partial instability H_diff(K_WE=0) = {H_DIFF_0:.6f} Sv (precedes H_Hopf={H_HOPF:.5f} Sv by {H_HOPF-H_DIFF_0:.5f} Sv)")
 print(f"      Exact critical lateral exchange K_WE^crit    = {K_WE_CRIT:.4f} Sv")
 
-# 3B. Partial SPG fold sweep across K_WE in [0, 4] Sv (published Born-Stocker / OSNAP lateral exchange range)
 def find_partial_fold(KWE):
     xc = x0_6.copy()
     lo, hi = 0.0, 0.0
@@ -580,22 +720,28 @@ _, x_H2 = max_re_lam6(HW_H2, 0.0)
 Hb_H3a = brentq(lambda hb: max_re_lam6(0.0, hb)[0] - LAM_TARGET, 0.15, 0.218, xtol=1e-6)
 _, x_H3a = max_re_lam6(0.0, Hb_H3a)
 
-# Asymmetric Greenland-weighted full collapse (H_W = 0.003 Sv)
+# Asymmetric Greenland-weighted full collapse (H_W = 0.003 Sv), exact brentq match
 xg = fsolve(rhs_6box, x0_6, args=(0.003, 0.0, KWE_C), xtol=1e-13)
+hb_lo_3b = 0.0
 for hb in np.linspace(0.0, 0.215, 216):
     s = fsolve(rhs_6box, xg, args=(0.003, hb, KWE_C), xtol=1e-13)
     if np.max(np.linalg.eigvals(jac_6box(s, 0.003, hb, KWE_C)).real) >= LAM_TARGET:
-        Hb_H3b, x_H3b = hb, s; break
-    xg = s
+        hb_hi_3b = hb; x_seed_3b = xg.copy(); break
+    hb_lo_3b = hb; xg = s
+Hb_H3b = brentq(lambda hb: max_re_lam6(0.003, hb, None, x_seed_3b)[0] - LAM_TARGET, hb_lo_3b, hb_hi_3b, xtol=1e-7)
+_, x_H3b = max_re_lam6(0.003, Hb_H3b, None, x_seed_3b)
 
-# Post-SPG Stage-2 sequential full collapse (H_W = 0.025 Sv, q_W < 0 already collapsed!)
+# Post-SPG Stage-2 sequential full collapse (H_W = 0.025 Sv, q_W < 0 already collapsed), exact brentq match
 sol_st2 = solve_ivp(lambda t, y: rhs_6box(y, 0.025, 0.0, KWE_C), [0, 2000], x0_6, method='Radau', rtol=1e-9, atol=1e-12)
 xg = sol_st2.y[:, -1]
+hb_lo_3c = 0.0
 for hb in np.linspace(0.0, 0.22, 221):
     s = fsolve(rhs_6box, xg, args=(0.025, hb, KWE_C), xtol=1e-13)
     if np.max(np.linalg.eigvals(jac_6box(s, 0.025, hb, KWE_C)).real) >= LAM_TARGET:
-        Hb_H3c, x_H3c = hb, s; break
-    xg = s
+        hb_hi_3c = hb; x_seed_3c = xg.copy(); break
+    hb_lo_3c = hb; xg = s
+Hb_H3c = brentq(lambda hb: max_re_lam6(0.025, hb, None, x_seed_3c)[0] - LAM_TARGET, hb_lo_3c, hb_hi_3c, xtol=1e-7)
+_, x_H3c = max_re_lam6(0.025, Hb_H3c, None, x_seed_3c)
 
 # Calibrate stochastic forcing so H0 internal annual RAPID SD = 1.00 Sv
 B_reg6 = np.diag([SV * S_0 / V_W, SV * S_0 / V_E, SV * S_0 / V_T, SV * S_0 / V_S, SV * S_0 / V_IP]) * YRS * 0.05
@@ -622,8 +768,9 @@ for name, hw, hb, km, x in reg_specs:
     Sx = solve_continuous_lyapunov(J, -Q_CAL)
     Co = C @ Sx @ C.T
     reg_d[name] = (x, J, C, Sx, Co, ev[idx], vec[:, idx])
+    if name != 'H0':
+        assert abs(ev[idx].real - LAM_TARGET) < 1e-5, f"{name} eigenvalue match failed!"
 
-# Exact Oblique MVDR Deflation Filter on Y = [q_W, q_E, F_ovS] (indices [0, 1, 3])
 idx3 = [0, 1, 3]
 v_W = reg_d['H2'][6].real; v_W /= np.linalg.norm(v_W)
 a_W = reg_d['H2'][2][idx3, :] @ v_W
@@ -639,7 +786,7 @@ leakage = abs(np.dot(w_mvdr, a_W)) / (np.linalg.norm(w_mvdr) * np.linalg.norm(a_
 assert leakage < 1e-14, "MVDR leakage must vanish to machine precision!"
 
 print(f"  4A. Oblique MVDR Filter exact null-space leakage |w^T a_W|/(||w||||a_W||) = {leakage:.2e}")
-print("  4B. Matched Re(lam1) = -0.0025/yr Variance Amplification (relative to H0):")
+print("  4B. Matched Re(lam1) = -0.00250/yr Variance Amplification (relative to H0):")
 v0_W = reg_d['H0'][4][0, 0]; v0_R = reg_d['H0'][4][2, 2]
 v0_M = float(w_mvdr @ reg_d['H0'][4][np.ix_(idx3, idx3)] @ w_mvdr)
 for nm in ['H0', 'H1', 'H2', 'H3a', 'H3b', 'H3c']:
@@ -650,7 +797,6 @@ for nm in ['H0', 'H1', 'H2', 'H3a', 'H3b', 'H3c']:
     print(f"    {nm:4s} (lam1={l1.real:+.5f}{l1.imag:+.5f}j): Var(qW)={vW:6.2f}x | Var(RAPID)={vR:5.2f}x | "
           f"Var(MVDR)={vM:5.2f}x | Corr(qW,qE)={cWE:+.3f}")
 
-# 4C. Exact Head-to-Head ROC-AUC (Fluctuation-only & Demeaned-Trend+Fluctuation)
 rng4 = np.random.default_rng(202604)
 
 def build_mv_cov(J, C, N_yr, osd, avec, amv_tau=15.0):
@@ -727,7 +873,6 @@ for lbl, ch, osd, av in [
     else:
         print(f"    {lbl:20s}: NP-AUC=({a0:.3f},{a1:.3f},{a2:.3f}) | Power@5%=({p0:.2f},{p1:.2f},{p2:.2f})")
 
-# 4D. Joint Demeaned-Trend + Fluctuation Horizon T_min Curve (H1 evaluated at mid-weakening H_b=0.15 Sv)
 def eq_trend6(HW, Hb, rW, rB, K_mono=None):
     x = fsolve(rhs_6box, x0_6, args=(HW, Hb, KWE_C, K_mono), xtol=1e-13)
     eps = 1e-4
@@ -743,7 +888,7 @@ Cs_t = {'H0': reg_d['H0'][2][idx3, :], 'H1': C_6box(x_H1m)[idx3, :], 'H2': reg_d
 Tr_t = {'H0': np.zeros(3), 'H1': tr_H1m[idx3], 'H2': tr_H2[idx3], 'H3a': tr_H3a[idx3]}
 
 print("\n  4D. Joint [q_W, q_E, F_ovS] Demeaned-Trend + Fluctuation Horizon T_min (AUC & Power@5%):")
-for T_yr in [15, 20, 30, 50, 80]:
+for T_yr in [15, 20, 30, 50, 65, 80]:
     Sigs = {k: build_mv_cov(Js_t[k], Cs_t[k], T_yr, OSD3, AMV3) for k in Js_t}
     tc = np.arange(T_yr) - 0.5 * (T_yr - 1)
     mus = {k: np.outer(tc, Tr_t[k]).ravel() for k in Js_t}
@@ -753,12 +898,11 @@ for T_yr in [15, 20, 30, 50, 80]:
     print(f"    T={T_yr:2d} yr: AUC(vs H0, H1, H2)=({a0:.3f}, {a1:.3f}, {a2:.3f}) | Power@5%=({p0:.2f}, {p1:.2f}, {p2:.2f})")
 
 # ============================================================================
-# PART 5: THEOREM 5 — RATE-INDUCED F_ovS BREAKDOWN & STORAGE-COMPENSATED BUDGET EWS
+# PART 5: THEOREM 5 — RATE-INDUCED F_ovS^min BREAKDOWN & KNOWN-THRESHOLD
+#         STORAGE-COMPENSATED FORCING MONITORING
 # ============================================================================
-print("\n[PART 5] THEOREM 5: RATE-INDUCED F_ovS REVERSAL & STORAGE-COMPENSATED BUDGET EWS")
-x0_5 = fsolve(rhs_5box, S_INIT5[:4], args=(0.0, K_N_BI, K_S_BI, 0.0), xtol=1e-13)
+print("\n[PART 5] THEOREM 5: RATE-INDUCED F_ovS^min BREAKDOWN & KNOWN-THRESHOLD FORCING MONITORING")
 
-# 5A. Exact critical Clausius-Clapeyron ratio chi* = (dH/dT_PA)* for equilibrium F_ovS minimum
 def dFovS_dT_eq(chi):
     eps = 1e-3
     xp = fsolve(rhs_5box, x0_5, args=(chi * eps, K_N_BI, K_S_BI, eps), xtol=1e-13)
@@ -767,7 +911,6 @@ def dFovS_dT_eq(chi):
 
 CHI_STAR = brentq(dFovS_dT_eq, 0.0, 0.05, xtol=1e-8)
 
-# 5B. Exact equilibrium F_ovS minimum H_FovS_eq
 Hs_eq = np.linspace(0.0, 0.218, 220)
 xc = x0_5.copy(); fov_eq = []
 for h in Hs_eq:
@@ -775,7 +918,6 @@ for h in Hs_eq:
     fov_eq.append(FovS_5box(xc, 0.0))
 H_FOVS_EQ = Hs_eq[np.argmin(fov_eq)]
 
-# 5C. Exact step-collapse thresholds H_step and dT_step (bisected)
 def step_collapses(H_sv, dT_PA):
     s = solve_ivp(lambda t, y: rhs_5box(y, H_sv, K_N_BI, K_S_BI, dT_PA), [0, 3000], x0_5,
                   method='Radau', rtol=1e-9, atol=1e-12, max_step=10.0)
@@ -795,7 +937,6 @@ for _ in range(26):
     else: lo = m
 DT_STEP = 0.5 * (lo + hi)
 
-# 5D. Exact freshwater lead-time reversal threshold r_FovS*
 def fw_ramp_lead(r_msv, H_max=0.35):
     r = r_msv * 1e-3
     sol = solve_ivp(lambda t, y: rhs_5box(y, min(r * t, H_max)), [0, 2500], x0_5,
@@ -818,7 +959,7 @@ def fw_ramp_lead(r_msv, H_max=0.35):
     return 0.5 * (lo_t + hi_t) - t_fmin
 
 R_FOVS_STAR = brentq(fw_ramp_lead, 0.30, 0.60, xtol=1e-3)
-# 5B-ii. Exact transient disappearance rate r_T^no-min for combined Clausius-Clapeyron (chi = 0.03 Sv/C)
+
 f0_base = FovS_5box(x0_5, 0.0)
 def cc_fmin_depth(r_T_dec):
     rT = r_T_dec / 10.0; rH = 0.03 * rT
@@ -841,12 +982,11 @@ for _ in range(20):
 R_T_NOMIN_CC = 0.5 * (lo_r + hi_r)
 
 print(f"  5A. Equilibrium F_ovS min: H_FovS_eq={H_FOVS_EQ:.5f} Sv (F_ovS={min(fov_eq):.5f} Sv); "
-      f"Step thresholds: H_step={H_STEP:.5f} Sv, dT_step={DT_STEP:.4f} C")
+      f"Model step thresholds: H_step={H_STEP:.5f} Sv, dT_step={DT_STEP:.4f} C")
 print(f"  5B. Critical Clausius-Clapeyron ratio for F_ovS min existence: chi* = {CHI_STAR:.5f} Sv/C")
 print(f"      Transient C-C (chi=0.03) F_ovS-min disappearance rate:     r_T^no-min = {R_T_NOMIN_CC:.4f} C/dec")
 print(f"      EXACT Freshwater F_ovS-min Lead-Time Reversal Rate:        r_FovS* = {R_FOVS_STAR:.4f} mSv/yr")
 
-# 5B-iii. Active reversal (H -> 0) rescue window vs stabilization commitment for r_H = 0.3, 1.0, 5.0 mSv/yr
 print("  5B-ii. Stabilization commitment t_comm(hold) vs Active-reversal rescue t_comm(H->0):")
 for r_msv in [0.3, 1.0, 5.0]:
     r = r_msv * 1e-3
@@ -871,9 +1011,10 @@ for r_msv in [0.3, 1.0, 5.0]:
     print(f"      r_H={r_msv:4.1f} mSv/yr: t_q0={t_q0_r:6.1f}yr, t_Fmin={t_fm_r:5.1f}yr, "
           f"t_comm(H->0)={t_rev:5.1f}yr -> active-reversal rescue lead = {t_rev-t_fm_r:+6.1f} yr")
 
-# 5E. Comprehensive lead-time benchmark across FW, R-tipping, Thermal, and Combined C-C (chi=0.03)
-print("\n  5C. Pre-Commitment Lead Times: F_ovS^min vs Storage-Compensated Budget B_step(t) (alarm=0.80):")
-print(f"      {'Pathway':>26} {'t_comm':>7} {'t_Fmin':>7} {'lead_F':>8} {'t_B80':>7} {'lead_B':>8} {'t_B10y':>7} {'lead_10y':>9}")
+# 5C. F_ovS^min (threshold-free) vs Known-Threshold Storage-Compensated Forcing Monitoring B_step(t)
+print("\n  5C. F_ovS^min (threshold-free) vs Known-Threshold Forcing Monitoring B_step(t) (alarm=0.80):")
+print("      [Note: t_ramp80 = 0.80/(rH/H_step + rT/dT_step); exact-derivative t_B80 == ceil(t_ramp80)]")
+print(f"      {'Pathway':>26} {'t_comm':>7} {'t_Fmin':>7} {'lead_F':>8} {'t_r80':>6} {'t_B80':>6} {'lead_B':>7} {'t_B10y':>7} {'lead_10y':>9} {'B@comm':>7} {'lead10(+30%)':>13}")
 
 pathways = [
     ("FW r=0.3 mSv/yr (quasi-eq)", 0.3e-3, 0.35,  0.0,   0.0),
@@ -891,12 +1032,14 @@ pathways = [
 W_sm = 10
 tt_w = np.arange(W_sm) - 0.5 * (W_sm - 1)
 den_w = np.sum(tt_w ** 2)
+n_late_30 = 0
 
 for label, rH, Hmax, rT, dTmax in pathways:
     ts = np.arange(0.0, 1500.0, 1.0)
     sol = solve_ivp(lambda t, y: rhs_5box(y, min(rH * t, Hmax), K_N_BI, K_S_BI, min(rT * t, dTmax)),
                     [0.0, ts[-1]], x0_5, t_eval=ts, method='Radau', rtol=1e-9, atol=1e-12)
     S_N, S_T, S_S, S_IP = sol.y
+    H_tr = np.minimum(rH * ts, Hmax)
     dT_tr = np.minimum(rT * ts, dTmax)
     q = q_5box(S_N, S_S, dT_tr)
     fovs = np.array([FovS_5box(sol.y[:, i], dT_tr[i]) for i in range(len(ts))])
@@ -906,16 +1049,20 @@ for label, rH, Hmax, rT, dTmax in pathways:
     i_fm = np.argmin(fovs[mask])
     t_fmin = ts[mask][i_fm] if i_fm > 0 else np.nan
 
-    # Exact inverse conservation recovery
+    # Exact inverse conservation recovery (verifying B_ex == B_true identically up to 1-yr gradient error)
     dSN_ex = np.gradient(S_N, ts) / YRS
     dST_ex = np.gradient(S_T, ts) / YRS
     F_ex = (q * (GAMMA * S_S + (1.0 - GAMMA) * S_IP - S_N) + K_S_BI * (S_S - S_T) - (V_N * dSN_ex + V_T * dST_ex)) / S_0
     H_ex = (F_ex - (F_N0 + F_T0)) / ((A_N + A_T) * SV)
     dT_ex = (T_S - T_0) + (BETA_S / ALPHA_T) * (S_N - S_S) - (DENOM_T / (LAM * ALPHA_T)) * q
     B_ex = H_ex / H_STEP + dT_ex / DT_STEP
+    B_true = H_tr / H_STEP + dT_tr / DT_STEP
+    assert np.max(np.abs(B_ex[2:i0 - 2] - B_true[2:i0 - 2])) < 1e-2, "Exact inverse recovery error too large!"
+    t_r80 = 0.80 / (rH / H_STEP + rT / DT_STEP)
     t_b80 = ts[mask][np.argmax(B_ex[mask] >= 0.80)]
+    assert abs(t_b80 - np.ceil(t_r80)) <= 1.0, "Exact-derivative alarm must match known-threshold ramp 80% crossing!"
 
-    # Causal 10-year smoothed Argo filter (ZERO lookahead)
+    # Causal 10-year smoothed Argo filter (zero lookahead)
     B_sm = np.full(len(ts), -1.0)
     for k in range(W_sm, len(ts)):
         slN = np.dot(tt_w, S_N[k - W_sm + 1:k + 1]) / den_w / YRS
@@ -928,6 +1075,9 @@ for label, rH, Hmax, rT, dTmax in pathways:
         dT_sm = (T_S - T_0) + (BETA_S / ALPHA_T) * (SNm - SSm) - (DENOM_T / (LAM * ALPHA_T)) * qm
         B_sm[k] = H_sm / H_STEP + dT_sm / DT_STEP
     t_b10 = ts[mask][np.argmax(B_sm[mask] >= 0.80)]
+    # Sensitivity when assumed model thresholds overestimate true thresholds by +30% (alarm at B_sm >= 0.80*1.30 = 1.04)
+    hit_30 = np.any(B_sm[mask] >= 1.04)
+    t_b10_30 = ts[mask][np.argmax(B_sm[mask] >= 1.04)] if hit_30 else np.nan
 
     # Stabilization commitment t_comm(hold)
     def coll_hold_p(th):
@@ -940,12 +1090,19 @@ for label, rH, Hmax, rT, dTmax in pathways:
         if coll_hold_p(mid_t): hi_t = mid_t
         else: lo_t = mid_t
     t_ch = 0.5 * (lo_t + hi_t)
-    assert t_ch - t_b10 > 0.0, f"Causal 10-yr Budget EWS must preserve positive lead on {label}!"
+    B_comm = min(rH * t_ch, Hmax) / H_STEP + min(rT * t_ch, dTmax) / DT_STEP
+    assert B_comm > 1.0, "Linear step-threshold simplex must bound commitment conservatively!"
+    assert t_ch - t_b10 > 0.0, f"Known-threshold causal 10-yr monitor must retain positive margin on {label}!"
+    l30_str = f"{t_ch - t_b10_30:+13.1f}" if not np.isnan(t_b10_30) else "    NO-ALARM*"
+    if np.isnan(t_b10_30) or (t_ch - t_b10_30) < 0.0:
+        n_late_30 += 1
     fm_s = f"{t_fmin:7.1f}" if not np.isnan(t_fmin) else "   NONE"
     lf_s = f"{t_ch - t_fmin:+8.1f}" if not np.isnan(t_fmin) else "    NONE"
-    print(f"      {label:>26s} {t_ch:7.1f} {fm_s} {lf_s} {t_b80:7.1f} {t_ch - t_b80:+8.1f} {t_b10:7.1f} {t_ch - t_b10:+9.1f}")
+    print(f"      {label:>26s} {t_ch:7.1f} {fm_s} {lf_s} {t_r80:6.1f} {t_b80:6.1f} {t_ch - t_b80:+7.1f} "
+          f"{t_b10:7.1f} {t_ch - t_b10:+9.1f} {B_comm:7.4f} {l30_str}")
+print(f"      [Threshold-overestimation fragility: +30% threshold bias turns alarm LATE or missed on {n_late_30}/10 pathways]")
 
-# 5D. Exact Argo salinity & RAPID noise propagation on causal smoothed B_step(t)
+# 5D. Leading-order Argo salinity storage-tendency & RAPID noise propagation on causal smoothed B_step(t)
 print("\n  5D. Argo + RAPID Noise Propagation on Causal Smoothed B_step(t):")
 c_qT = DENOM_T / (LAM * ALPHA_T) * SV
 for W_n in [10, 15, 20]:

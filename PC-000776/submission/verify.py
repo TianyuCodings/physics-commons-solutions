@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000776:
+Verification script for PC-000776 (Revised Submission):
 Three-Dimensional Storage, Helicity-Constrained Release Bounds,
 Multi-Height Magnetometry Error Bounds, and Macroscopic Flare/CME
 Energy Partitioning in the Solar Corona.
 
 Requirements: Python 3 + standard library + numpy + scipy only.
-Zero network calls, zero external files, deterministic, runtime < 60 s.
+Zero network calls, zero external files, deterministic, runtime < 90 s.
 """
 
 import time
@@ -215,7 +215,8 @@ class BoxYeeSolver:
         """
         Construct discrete DeVore edge vector potential A_p (A_z = 0)
         satisfying C A_p = B_p on all 3D faces, then project onto H_sigma to obtain
-        the unique gauge-invariant Coulomb-tangential potential a_p = P_sigma(A_p).
+        the unique gauge-invariant Coulomb-tangential potential a_p = P_sigma(A_p)
+        (MacTaggart 2025, Eq. 17).
         """
         Nx, Ny, Nz = self.Nx, self.Ny, self.Nz
         hx, hy, hz = self.hx, self.hy, self.hz
@@ -454,11 +455,11 @@ def eval_lowlou_B(x, y, z, a_val, sp_P, sp_dP, l=0.3, Phi=np.pi / 4):
 
 
 # =============================================================================
-# MODULE 1: Spherical-Shell Bounds vs. Yeates & Hornig (2026, arXiv:2601.05720)
+# MODULE 1: Spherical-Shell Bounds vs. MacTaggart (2025) & Yeates & Hornig (2026)
 # =============================================================================
 def run_module1_spherical_shell():
     print("=" * 78)
-    print("MODULE 1: SPHERICAL-SHELL FREE-ENERGY BOUNDS vs. YEATES & HORNIG (2026)")
+    print("MODULE 1: SPHERICAL-SHELL BOUNDS — YEATES & HORNIG (2026) vs. MACTAGGART (2025) vs. W_sym")
     print("=" * 78)
 
     def shell_lambda1(r0, r1=1.0):
@@ -502,9 +503,11 @@ def run_module1_spherical_shell():
     _, E_p, H_p, _, _, _ = yh26_dipole_lfff(0.4, a_test + da)
     dEdH = (E_p - E_m) / (H_p - H_m)
     assert abs(dEdH - a_test) / a_test < 1e-6
-    print(f"Thermodynamic identity check at r0/r1=0.4, a=0.5*lam1: d(8pi Ef)/dHR = {dEdH:.6f} vs alpha = {a_test:.6f} (err={abs(dEdH-a_test)/a_test:.2e})")
+    print(f"Thermodynamic identity at r0/r1=0.4, a=0.5*lam1: d(8pi Ef)/dHR = {dEdH:.6f} vs alpha = {a_test:.6f} (err={abs(dEdH-a_test)/a_test:.2e})")
+    print("Note: W_MT25 is MacTaggart (2025, doi:10.1007/s11038-025-09578-8, Eqs. 18-19) inverted for free energy")
+    print("      (denoted W_opt in issue #11599). W_sym is our reflection-symmetric dual sharpening beyond MacTaggart (2025).")
 
-    print("\nr0/r1  lam1    L_AR/r1  a/lam1   W3/Ef    Wopt/Ef   Wsym/Ef   Wopt/W3   Wsym/W3   (pi*r1/2L_AR)^2")
+    print("\nr0/r1  lam1   L_AR/r1  a/lam1  W3/Ef   W_MT25/Ef  W_sym/Ef  MT25/W3  Wsym/MT25  GapClosed  (pi*r1/2L)^2  dlnE/dlnH")
     for r0 in [0.05, 0.10, 0.20, 0.40, 0.60, 0.80]:
         lam1 = shell_lambda1(r0)
         for frac in [0.20, 0.50, 0.80]:
@@ -512,16 +515,21 @@ def run_module1_spherical_shell():
             E8p, E8f, HR, HJ, HPJ, nap2 = yh26_dipole_lfff(r0, alpha)
             L_AR = np.sqrt(nap2 / E8p)
             W3 = E8p * (np.sqrt(1.0 + 2.0 * abs(HR) / (np.pi * E8p)) - 1.0)**2
-            W_opt = (lam1**2) * nap2 * (np.sqrt(1.0 + abs(HR) / (lam1 * nap2)) - 1.0)**2
+            W_MT25 = (lam1**2) * nap2 * (np.sqrt(1.0 + abs(HR) / (lam1 * nap2)) - 1.0)**2
             res_sym = minimize_scalar(
                 lambda a: -(a * abs(HR) - (a**2) * nap2 / (1.0 - (a / lam1)**2)),
                 bounds=(0.0, 0.9999 * lam1), method='bounded'
             )
             W_sym = -res_sym.fun
             asymp = (np.pi / (2.0 * L_AR))**2
-            assert 0 < W3 < W_opt < W_sym <= E8f * (1.0 + 1e-8)
-            print(f"{r0:5.2f}  {lam1:6.3f}  {L_AR:7.4f}   {frac:4.2f}   {100*W3/E8f:6.3f}%  {100*W_opt/E8f:6.2f}%  {100*W_sym/E8f:6.2f}%  {W_opt/W3:7.1f}x  {W_sym/W3:7.1f}x   {asymp:8.1f}x")
-    print("[PASS] Module 1: Strict ordering W3 < W_opt < W_sym <= 8pi E_free verified across all 18 cases.")
+            dlnE_dlnH = alpha * HR / E8f
+            # Reflection-symmetric dipole has even Phi_p (kappa_p = 0) => dlnE/dln|H| strictly in (1, 2)
+            assert 1.0 < dlnE_dlnH < 2.0
+            assert 0 < W3 < W_MT25 < W_sym <= E8f * (1.0 + 1e-8)
+            gap_closed = (W_sym - W_MT25) / (E8f - W_MT25)
+            print(f"{r0:5.2f}  {lam1:6.3f}  {L_AR:6.4f}   {frac:4.2f}  {100*W3/E8f:6.3f}%   {100*W_MT25/E8f:6.2f}%   {100*W_sym/E8f:6.2f}%  "
+                  f"{W_MT25/W3:7.1f}x   {W_sym/W_MT25:6.3f}x    {100*gap_closed:5.1f}%     {asymp:8.1f}x     {dlnE_dlnH:.4f}")
+    print("[PASS] Module 1: W3 (YH26) < W_MT25 (MacTaggart 2025) < W_sym (new) <= 8pi E_free verified across all 18 cases.")
 
 
 # =============================================================================
@@ -548,19 +556,16 @@ def run_module2_cartesian_box():
     k2 = op16.pack(*op16.apply_K(*u2))
     sym_op = np.linalg.norm(k1 - kt1) / np.linalg.norm(k1)
     sym_ip = abs(np.dot(k1, p2) - np.dot(p1, k2)) / abs(np.dot(k1, p2))
-    # Verify exact cyclic (x,y,z)->(y,z,x) symmetry of K_h
     ux_p, uy_p, uz_p = np.transpose(u1[2], (2, 0, 1)), np.transpose(u1[0], (2, 0, 1)), np.transpose(u1[1], (2, 0, 1))
     k_orig = op16.apply_K(*u1)
     k_perm = op16.apply_K(ux_p, uy_p, uz_p)
     cyc_err = max(np.max(np.abs(k_perm[0] - np.transpose(k_orig[2], (2, 0, 1)))),
                   np.max(np.abs(k_perm[1] - np.transpose(k_orig[0], (2, 0, 1)))),
                   np.max(np.abs(k_perm[2] - np.transpose(k_orig[1], (2, 0, 1))))) / np.max(np.abs(k1))
-    # Verify ground-state multiplicity 3 (T1 triplet) + Beltrami residual on Yee grid
     lin16 = LinearOperator((op16.n_tot, op16.n_tot), matvec=lambda v: op16.pack(*op16.apply_K(*op16.unpack(v))), dtype=float)
     ev16, vec16 = eigsh(lin16, k=7, which='LA', tol=1e-10)
     ev16_s = np.sort(ev16)[::-1]
     lams16 = 1.0 / ev16_s
-    # Ground state T1 triplet (mult 3), second state E doublet (mult 2)
     assert abs(lams16[0] - lams16[2]) < 1e-8 and lams16[3] - lams16[2] > 1.0
     assert abs(lams16[3] - lams16[4]) < 1e-8 and lams16[5] - lams16[4] > 0.3
     e_h = op16.unpack(vec16[:, np.argmax(ev16)])
@@ -574,7 +579,7 @@ def run_module2_cartesian_box():
     print(f"[2a] Mimetic Yee-grid (N=16): max|div|={max_div:.2e}, ||C A-u||/||u||={err_curl:.2e}, "
           f"||(K-K^T)u||/||Ku||={sym_op:.2e}, ip_sym={sym_ip:.2e}, cyc_sym={cyc_err:.2e}")
     print(f"     Beltrami eigenmode residual ||curl_h e_h - lam1 I_(f->e) e_h||/||curl_h e_h|| = {res_beltrami:.2e}")
-    print(f"     Yee N=16 positive curl spectrum: {np.round(lams16[:6], 6)} (T1 mult=3, E mult=2 confirmed!)")
+    print(f"     Yee N=16 positive curl spectrum: {np.round(lams16[:6], 6)} (T1 mult=3, E mult=2 confirmed)")
 
     # 2b. Solver 1: Staggered Yee-grid O(h^2) convergence on [0,1]^3 (N=12..40)
     print("\n[2b] Solver 1 — Staggered Yee-Grid O(h^2) Convergence of lambda_1([0,1]^3):")
@@ -600,15 +605,15 @@ def run_module2_cartesian_box():
     for M in [12, 16, 24, 32, 40, 50]:
         ev_t1 = spectral_box_curl_eigs(M, (0, 0, 1), 1.0, 1.0, 1.0, k_eigs=2)
         lams_spec[M] = ev_t1[0]
-        assert ev_t1[0] < prev_val  # guaranteed monotonic variational convergence from above!
+        assert ev_t1[0] < prev_val
         prev_val = ev_t1[0]
         print(f"  M={M:2d}: lambda_1(T1, mult=3) <= {ev_t1[0]:.7f} | lambda_3(T2, mult=3) <= {ev_t1[1]:.6f}")
     ev_e30 = spectral_box_curl_eigs(30, (0, 0, 0), 1.0, 1.0, 1.0, k_eigs=3)
-    assert abs(ev_e30[0] - ev_e30[1]) < 1e-9  # E doublet confirmed!
+    assert abs(ev_e30[0] - ev_e30[1]) < 1e-9
     lam_spec_32_40 = (40**3 * lams_spec[40] - 32**3 * lams_spec[32]) / (40**3 - 32**3)
     lam_spec_40_50 = (50**3 * lams_spec[50] - 40**3 * lams_spec[40]) / (50**3 - 40**3)
     diff_two_solvers = abs(lam_spec_40_50 - lam_yee_32_40)
-    assert diff_two_solvers < 2e-4  # two completely independent discretizations agree to < 1.5e-4!
+    assert diff_two_solvers < 2e-4
     lam_poinc = np.sqrt(2.0) * np.pi
     lam_sphere_eq = 4.4934094579 / ((3.0 / (4.0 * np.pi))**(1.0 / 3.0))
     assert lam_poinc < lam_sphere_eq < lam_spec_40_50 <= lams_spec[50]
@@ -644,7 +649,6 @@ def run_module2_cartesian_box():
         C_s = 0.5 / l_ext + np.sqrt(0.25 / l_ext**2 + 1.0 / mu_box)
         assert l_ext > sq_mu and C_s < C_a
         print(f"  ({Lx:4.2f},{Ly:4.2f},{Lz:4.2f})   {sq_mu:8.5f}    {l28:9.5f}    {l_ext:9.5f}     {mult:2d}   {C_a:.5f}  {C_s:.5f}")
-    # Independent Yee-grid cross-check on flattened AR box (1.0, 1.0, 0.5)
     op_flat = BoxYeeSolver(24, 24, 12, 1.0, 1.0, 0.5)
     lin_flat = LinearOperator((op_flat.n_tot, op_flat.n_tot), matvec=lambda v: op_flat.pack(*op_flat.apply_K(*op_flat.unpack(v))), dtype=float)
     lam_flat_yee = 1.0 / eigsh(lin_flat, k=1, which='LA', tol=1e-7)[0][0]
@@ -679,11 +683,12 @@ def run_module2_cartesian_box():
 
 
 # =============================================================================
-# MODULE 3: Low & Lou (1990) 3D Benchmark, WT Floor, Flux-Rope Family & Gupta+21
+# MODULE 3: Low & Lou 3D Benchmark, WT Floor, Flux-Rope Family, Gupta+21,
+#           AND Theorem 1.4 Counterexample & Symmetry Condition Verification
 # =============================================================================
 def run_module3_lowlou_and_ars(lam1_cube):
     print("\n" + "=" * 78)
-    print("MODULE 3: LOW & LOU 3D SANDWICH, WT FLOOR, FLUX-ROPE FAMILY & GUPTA (2021)")
+    print("MODULE 3: LOW & LOU 3D FLOOR, FLUX-ROPE FAMILY, GUPTA (2021) & THM 1.4 CHECK")
     print("=" * 78)
 
     a_val, a2_val, sp_P, sp_dP = solve_lowlou_P11(Pprime1=-10.0)
@@ -730,7 +735,7 @@ def run_module3_lowlou_and_ars(lam1_cube):
         gamma_p = norm_ap * np.sqrt(E8_pot) / Phi_half**2
         print(f"  N={N:2d}: E/2={E8_tot/2:6.2f} Ep/E={E8_pot/E8_tot:.4f} Ef/E={E8_free/E8_tot:.4f} | "
               f"curl_err={err_curl:.2e} gauge_diff={g_diff:.2e} pyth_err={pyth_err:.2e} | "
-              f"||a_p||={norm_ap:.5f} H_R={H_R:.3f} (|HJ/HR|={abs(H_J/H_R):.4f}) E_PJ/Ef={E8_PJ/E8_free:.4f} gamma_p={gamma_p:.5f}")
+              f"||a_p||={norm_ap:.5f} H_R={H_R:.3f} |HJ/HR|={abs(H_J/H_R):.4f} kappa_p={kappa_p:+.5f} E_PJ/Ef={E8_PJ/E8_free:.4f} gamma_p={gamma_p:.5f}")
         if N == 32:
             saved_32 = (solver, E8_pot, E8_free, norm_ap, H_R, kappa_p, sigma_p, ap)
         if N == 48:
@@ -747,7 +752,7 @@ def run_module3_lowlou_and_ars(lam1_cube):
     lam1_poinc = np.sqrt(2.0) * np.pi / 2.0
     ap_vec = solver.pack(*ap)
 
-    def eval_Wopt(H, nap, lam):
+    def eval_WMT25(H, nap, lam):
         return (lam**2) * (nap**2) * (np.sqrt(1.0 + abs(H) / (lam * nap**2)) - 1.0)**2
 
     def eval_Wspec2(H, nap, kp, sp, lam):
@@ -758,8 +763,8 @@ def run_module3_lowlou_and_ars(lam1_cube):
         return -res.fun
 
     W_poinc_only = E8_pot * (np.sqrt(1.0 + lam1_poinc * abs(H_R) / E8_pot) - 1.0)**2
-    W_opt_poinc = eval_Wopt(H_R, norm_ap, lam1_poinc)
-    W_opt_exact = eval_Wopt(H_R, norm_ap, lam1_box)
+    W_MT25_poinc = eval_WMT25(H_R, norm_ap, lam1_poinc)
+    W_MT25_exact = eval_WMT25(H_R, norm_ap, lam1_box)
     W_spec2_poinc = eval_Wspec2(H_R, norm_ap, kappa_p, sigma_p, lam1_poinc)
     W_spec2_exact = eval_Wspec2(H_R, norm_ap, kappa_p, sigma_p, lam1_box)
 
@@ -790,22 +795,23 @@ def run_module3_lowlou_and_ars(lam1_cube):
     a_WT0 = float(sp_aWT(H_R))
     HJ_WT0 = float(sp_HJWT(H_R))
     L_H0 = E8_WT0 / E8_free
-    assert W_poinc_only < W_opt_poinc < W_opt_exact < W_spec2_exact < E8_WT0 < E8_free
+    assert W_poinc_only < W_MT25_poinc < W_MT25_exact < W_spec2_exact < E8_WT0 < E8_free
+    gap_closed_ll = (W_spec2_exact - W_MT25_exact) / (E8_WT0 - W_MT25_exact)
     print("  Bound hierarchy (fraction of Low & Lou E_free | fraction of 3D WT floor, N=48):")
-    print(f"    Poincare-only (W3 box analogue): {W_poinc_only/E8_free:.5f} ({100*W_poinc_only/E8_WT0:5.2f}% of WT)")
-    print(f"    W_opt (Poincare lam1={lam1_poinc:.3f}):     {W_opt_poinc/E8_free:.5f} ({100*W_opt_poinc/E8_WT0:5.2f}% of WT, {W_opt_poinc/W_poinc_only:.2f}x over Poincare-only)")
-    print(f"    W_opt (cube     lam1={lam1_box:.3f}):     {W_opt_exact/E8_free:.5f} ({100*W_opt_exact/E8_WT0:5.2f}% of WT, {W_opt_exact/W_poinc_only:.2f}x over Poincare-only)")
-    print(f"    W_spec^(2) (Poincare lam1):      {W_spec2_poinc/E8_free:.5f} ({100*W_spec2_poinc/E8_WT0:5.2f}% of WT)")
-    print(f"    W_spec^(2) (cube     lam1):      {W_spec2_exact/E8_free:.5f} ({100*W_spec2_exact/E8_WT0:5.2f}% of WT, {W_spec2_exact/W_poinc_only:.2f}x over Poincare-only)")
-    print(f"    3D WT floor (a={a_WT0:.4f}):         {L_H0:.5f} (100.00% of WT | |HJ*/HR|={abs(HJ_WT0/H_R):.4f} vs actual {abs(H_J/H_R):.4f})")
+    print(f"    Poincare-only (W3 box analogue):            {W_poinc_only/E8_free:.5f} ({100*W_poinc_only/E8_WT0:5.2f}% of WT)")
+    print(f"    W_MT25 (MacTaggart 2025, Poincare lam1):    {W_MT25_poinc/E8_free:.5f} ({100*W_MT25_poinc/E8_WT0:5.2f}% of WT, {W_MT25_poinc/W_poinc_only:.2f}x over Poincare-only)")
+    print(f"    W_MT25 (MacTaggart 2025 + our cube lam1):   {W_MT25_exact/E8_free:.5f} ({100*W_MT25_exact/E8_WT0:5.2f}% of WT, {W_MT25_exact/W_poinc_only:.2f}x over Poincare-only)")
+    print(f"    W_spec^(2) (new, Poincare lam1):            {W_spec2_poinc/E8_free:.5f} ({100*W_spec2_poinc/E8_WT0:5.2f}% of WT, {W_spec2_poinc/W_MT25_poinc:.3f}x over W_MT25)")
+    print(f"    W_spec^(2) (new, cube lam1):                {W_spec2_exact/E8_free:.5f} ({100*W_spec2_exact/E8_WT0:5.2f}% of WT, {W_spec2_exact/W_MT25_exact:.3f}x over W_MT25, closes {100*gap_closed_ll:.2f}% of WT gap)")
+    print(f"    3D WT floor (a={a_WT0:.4f}):                    {L_H0:.5f} (100.00% of WT | |HJ*/HR|={abs(HJ_WT0/H_R):.4f} vs actual {abs(H_J/H_R):.4f})")
 
     # Grid convergence of L_H and W_spec^(2)/WT across N=32, 48, 64 via fast 2-point secant CG
     def quick_wt_at_H(s_obj, ap_f, H_target, E8_f, a_init):
         ap_v = s_obj.pack(*ap_f)
-        def solve_a(a_val, x0=None):
+        def solve_a(a_v, x0=None):
             opA = LinearOperator((s_obj.n_tot, s_obj.n_tot),
-                                 matvec=lambda v: v - a_val * s_obj.pack(*s_obj.apply_K(*s_obj.unpack(v))), dtype=float)
-            sol, inf = cg(opA, a_val * ap_v, x0=x0, rtol=1e-7, maxiter=80)
+                                 matvec=lambda v: v - a_v * s_obj.pack(*s_obj.apply_K(*s_obj.unpack(v))), dtype=float)
+            sol, inf = cg(opA, a_v * ap_v, x0=x0, rtol=1e-7, maxiter=80)
             assert inf == 0
             bj_u = s_obj.unpack(sol)
             kbj_u = s_obj.apply_K(*bj_u)
@@ -815,7 +821,6 @@ def run_module3_lowlou_and_ars(lam1_cube):
         H1, E1, x1 = solve_a(a_init - 0.03)
         H2, E2, _ = solve_a(a_init + 0.03, x0=x1)
         a_wt = (a_init - 0.03) + 0.06 * (H_target - H1) / (H2 - H1)
-        # Second-order Hermite/thermodynamic energy interpolation using dE/dH = alpha:
         dH = H_target - H2
         dE_dH_mid = 0.5 * (a_wt + (a_init + 0.03))
         E_wt = E2 + dE_dH_mid * dH
@@ -837,11 +842,15 @@ def run_module3_lowlou_and_ars(lam1_cube):
     print(f"    N=64: L_H={L_H64:.5f} (eta_max(0)={100*(1-L_H64):5.2f}%) | a_WT={aWT64:.4f} | W_spec2/WT={100*Ws64/EWT64:5.2f}%")
     print(f"    O(h^2) Richardson (48,64): L_H -> {L_H_rich:.5f} (eta_max(0) -> {100*(1-L_H_rich):5.2f}%) | W_spec2/WT -> {100*Ws_rich:5.2f}%")
 
-    print("\n  Release efficiency curve eta_rel^max(f_H) & linear-to-quadratic sandwich [L_H*f_H, L_H*(2f_H-f_H^2)] (N=48):")
-    print("    f_H     E_WT(H_rem)/Ef  DeltaE_WT/Ef   Sandwich [lin, quad]     eta_rel^max(WT)")
+    # Verify Low & Lou satisfies Theorem 1.4 sufficient condition H_R * kappa_p >= 0
+    assert H_R * kappa_p > 0
+    print(f"\n  Release efficiency curve eta_rel^max(f_H) (N=48; Low & Lou satisfies H_R*kappa_p = {H_R*kappa_p:+.4f} > 0, so quad UB holds):")
+    print("    f_H     E_WT(H_rem)/Ef  DeltaE_WT/Ef   Bounds [lin, quad*]      eta_rel^max(WT)")
+    ll_wt_drops = {}
     for f_H in [0.00, 0.02, 0.05, 0.10, 0.115, 0.130, 0.20, 0.30, 0.50]:
         E8_rem = float(sp_EWT((1.0 - f_H) * H_R))
         dE_wt = (E8_WT0 - E8_rem) / E8_free
+        ll_wt_drops[f_H] = dE_wt
         lin_b = L_H0 * f_H
         quad_b = L_H0 * (2.0 * f_H - f_H**2)
         assert lin_b - 1e-6 <= dE_wt <= quad_b + 1e-6
@@ -878,7 +887,7 @@ def run_module3_lowlou_and_ars(lam1_cube):
     assert abs(E8_dip_num / E8_dip_ex - 1.0) < 5e-4
     sat_frac = (E8_vir_HS - E8_pot_HS) / (E8_open_HS - E8_pot_HS)
     print(f"  Dipole calibration: 8pi E_pot num={E8_dip_num:.4f} vs analytical={E8_dip_ex:.4f} (rel err={abs(E8_dip_num/E8_dip_ex-1):.4e})")
-    print(f"  Low & Lou force-free check: Fx/F0={Fx_HS/F0_HS:+.2e}, Fy/F0={Fy_HS/F0_HS:+.2e}, Fz/F0={Fz_HS/F0_HS:+.2e}")
+    print(f"  Low & Lou half-space force-free check: Fx/F0={Fx_HS/F0_HS:+.2e}, Fy/F0={Fy_HS/F0_HS:+.2e}, Fz/F0={Fz_HS/F0_HS:+.2e}")
     print(f"  E_pot^HS/2={E8_pot_HS/2:.2f} | E_LL^HS/2={E8_vir_HS/2:.2f} (Ef/E={100*(E8_vir_HS-E8_pot_HS)/E8_vir_HS:.2f}%) | E_open^HS/2={E8_open_HS/2:.2f} (E_open/E_pot={E8_open_HS/E8_pot_HS:.4f})")
     print(f"  Aly-Sturrock saturation: E_free / (E_open - E_pot) = {100*sat_frac:.2f}%")
 
@@ -953,18 +962,130 @@ def run_module3_lowlou_and_ars(lam1_cube):
         print(f"  {noaa}  {typ:8s}  {cls:4s}   {hrat:5.2f}  {ef_e:4.2f}    {hv_n:5.2f}e-2   {lam_H:.5f}     {100*est_LH:5.1f}%")
     assert lam_by_ar["12192"] == max(lam_by_ar.values())
     print(f"  AR 12192 (confined X3.1) achieves maximum Lambda_H = {lam_by_ar['12192']:.5f} "
-          f"({lam_by_ar['12192']/lam_by_ar['11429']:.2f}x AR 11429, {lam_by_ar['12192']/lam_by_ar['12673']:.2f}x AR 12673)!")
-    print("[PASS] Module 3: Low & Lou 3D sandwich, N=32..64 WT convergence, flux-rope family & Gupta+2021 verified.")
-    return saved_64, L_H64
+          f"({lam_by_ar['12192']/lam_by_ar['11429']:.2f}x AR 11429, {lam_by_ar['12192']/lam_by_ar['12673']:.2f}x AR 12673)")
+
+    # 3f. Theorem 1.4 Exact Condition alpha*Phi_p'(alpha) >= 0, Unit-Cube Counterexample & Parity Symmetry Check
+    print("\n[3f] Theorem 1.4 Exact Condition alpha*Phi_p'(alpha) >= 0 & Unit-Cube Counterexample:")
+    ce_res = {}
+    for N_ce in [16, 24, 32]:
+        sc = BoxYeeSolver(N_ce, N_ce, N_ce, 1.0, 1.0, 1.0)
+        xc = (np.arange(N_ce) + 0.5) / N_ce
+        yc = (np.arange(N_ce) + 0.5) / N_ce
+        Xc, Yc = np.meshgrid(xc, yc, indexing='ij')
+        bz_ce = (-np.cos(3.0 * np.pi * Yc)
+                 - 0.37 * np.cos(np.pi * Xc)
+                 - 0.35 * np.cos(2.0 * np.pi * Xc) * np.cos(np.pi * Yc)
+                 + 0.57 * np.cos(2.0 * np.pi * Xc) * np.cos(3.0 * np.pi * Yc)
+                 + 0.39 * np.cos(3.0 * np.pi * Xc) * np.cos(2.0 * np.pi * Yc))
+        z0 = np.zeros((N_ce, N_ce))
+        Bpx_c, Bpy_c, Bpz_c, _ = sc.potential_field_from_boundary(z0, z0, z0, z0, bz_ce, z0)
+        ap_c, _ = sc.compute_ap_devore(Bpx_c, Bpy_c, Bpz_c, from_top=False)
+        nap2_c = sc.energy_int(*ap_c)
+        Kap_c = sc.apply_K(*ap_c)
+        kp_c = sc.inner_int(Kap_c, ap_c) / nap2_c
+        sp_c = np.sqrt(sc.energy_int(*Kap_c) / nap2_c)
+        ap_cv = sc.pack(*ap_c)
+
+        def solve_wt_ce(a_v, x0=None):
+            opA = LinearOperator((sc.n_tot, sc.n_tot),
+                                 matvec=lambda v: v - a_v * sc.pack(*sc.apply_K(*sc.unpack(v))), dtype=float)
+            sol, inf = cg(opA, a_v * ap_cv, x0=x0, rtol=1e-11, maxiter=120)
+            assert inf == 0
+            bj = sc.unpack(sol)
+            kbj = sc.apply_K(*bj)
+            e8 = sc.energy_int(*bj)
+            hj = sc.inner_int(kbj, bj)
+            hpj = 2.0 * sc.inner_int(ap_c, bj)
+            return hj + hpj, e8, hj, hpj, sol
+
+        def find_H_ce(H_target):
+            a0 = H_target / (2.0 * nap2_c)
+            h0, e0, hj0, hpj0, x0 = solve_wt_ce(a0)
+            a1 = a0 + (H_target - h0) / (2.0 * nap2_c)
+            h1, e1, hj1, hpj1, x1 = solve_wt_ce(a1, x0=x0 * (a1 / a0))
+            for _ in range(4):
+                if abs(h1 - H_target) < 1e-11:
+                    break
+                a2 = a1 + (H_target - h1) * (a1 - a0) / (h1 - h0)
+                h2, e2, hj2, hpj2, x2 = solve_wt_ce(a2, x0=x1 * (a2 / a1))
+                a0, h0 = a1, h1
+                a1, h1, e1, hj1, hpj1, x1 = a2, h2, e2, hj2, hpj2, x2
+            return a1, h1, e1, hj1, hpj1
+
+        # Verify asymptotic expansion at small negative alpha = -0.10
+        hr_sm, e_sm, hj_sm, hpj_sm, _ = solve_wt_ce(-0.10)
+        dln_sm = (-0.10) * hr_sm / e_sm
+        dln_sm_asymp2 = 2.0 - kp_c * (-0.10) - 2.0 * (sp_c**2 - kp_c**2) * (0.10**2)
+        assert abs(dln_sm - dln_sm_asymp2) < 1e-6
+
+        # Reviewer's exact point H_R = -0.001360 and f_H = 0.5
+        a_neg, hr_neg, e_neg, hj_neg, hpj_neg = find_H_ce(-0.001360)
+        _, _, e_neg_h, _, _ = find_H_ce(-0.000680)
+        dln_neg = a_neg * hr_neg / e_neg
+        phi_a = hpj_neg / (2.0 * a_neg)
+        phip_a = hj_neg / (a_neg**2)
+        dln_neg_id = 2.0 - (a_neg * phip_a) / (phi_a + a_neg * phip_a)
+        dln_neg_hj = 2.0 - (a_neg * hj_neg) / e_neg
+        ratio_neg = (e_neg - e_neg_h) / e_neg
+        assert abs(dln_neg - dln_neg_id) < 1e-9 and abs(dln_neg - dln_neg_hj) < 1e-9
+        assert hj_neg > 0 and hr_neg < 0 and a_neg * phip_a < 0 and dln_neg > 2.0 and ratio_neg > 0.7505
+
+        ce_res[N_ce] = (kp_c, dln_neg, ratio_neg, a_neg, hj_neg, a_neg * phip_a)
+        print(f"  N={N_ce:2d}: ||a_p||^2={nap2_c:.8f} kappa_p={kp_c:+.6f} | a=-0.10: dlnE/dln|H|={dln_sm:.7f} (2-kp*a-2(sp^2-kp^2)a^2={dln_sm_asymp2:.7f})")
+        print(f"        H_R={hr_neg:.6f}: a={a_neg:+.5f}, H_J*={hj_neg:+.3e} (>0 opposite to H_R!), a*Phi_p'={a_neg*phip_a:+.3e} < 0")
+        print(f"        dlnE/dln|H|={dln_neg:.6f} > 2 (id err={abs(dln_neg-dln_neg_id):.1e}) | f=0.5: dE_WT/E_WT={ratio_neg:.6f} > 0.750000")
+
+        if N_ce == 24:
+            # Verify opposite sign H_R = +0.001360 satisfies H_R*kappa_p > 0 => dlnE/dln|H| < 2 & dE_WT/E_WT < 0.75
+            a_pos, hr_pos, e_pos, hj_pos, _ = find_H_ce(+0.001360)
+            _, _, e_pos_h, _, _ = find_H_ce(+0.000680)
+            dln_pos = a_pos * hr_pos / e_pos
+            ratio_pos = (e_pos - e_pos_h) / e_pos
+            assert hj_pos > 0 and dln_pos < 2.0 and 0.5 < ratio_pos < 0.75
+            print(f"  N=24 positive-sign check (H_R=+0.001360, H_R*kappa_p > 0): dlnE/dln|H|={dln_pos:.6f} < 2, f=0.5: dE_WT/E_WT={ratio_pos:.6f} < 0.750000")
+
+    kp_rich = (32**2 * ce_res[32][0] - 24**2 * ce_res[24][0]) / (32**2 - 24**2)
+    dln_rich = (32**2 * ce_res[32][1] - 24**2 * ce_res[24][1]) / (32**2 - 24**2)
+    rat_rich = (32**2 * ce_res[32][2] - 24**2 * ce_res[24][2]) / (32**2 - 24**2)
+    assert dln_rich > 2.005 and rat_rich > 0.751
+    print(f"  O(h^2) Richardson (24,32): kappa_p -> {kp_rich:+.6f}, dlnE/dln|H| -> {dln_rich:.6f} > 2, f=0.5 dE_WT/E_WT -> {rat_rich:.6f} > 0.750000")
+
+    # Parity-symmetric unit-cube check: B_z = cos(pi*x)*cos(pi*y) is invariant under x->1-x (with sign -1) and y->1-y (-1)
+    s_sym = BoxYeeSolver(16, 16, 16, 1.0, 1.0, 1.0)
+    xc16 = (np.arange(16) + 0.5) / 16.0
+    X16, Y16 = np.meshgrid(xc16, xc16, indexing='ij')
+    bz_sym = np.cos(np.pi * X16) * np.cos(np.pi * Y16)
+    z16 = np.zeros((16, 16))
+    Bpx_s, Bpy_s, Bpz_s, _ = s_sym.potential_field_from_boundary(z16, z16, z16, z16, bz_sym, z16)
+    ap_s, _ = s_sym.compute_ap_devore(Bpx_s, Bpy_s, Bpz_s, from_top=False)
+    nap2_s = s_sym.energy_int(*ap_s)
+    kp_s = s_sym.inner_int(s_sym.apply_K(*ap_s), ap_s) / nap2_s
+    assert abs(kp_s) < 1e-13
+    ap_sv = s_sym.pack(*ap_s)
+    for sgn in (-1.0, +1.0):
+        a_s = sgn * 1.0
+        opS = LinearOperator((s_sym.n_tot, s_sym.n_tot),
+                             matvec=lambda v, av=a_s: v - av * s_sym.pack(*s_sym.apply_K(*s_sym.unpack(v))), dtype=float)
+        sol_s, inf = cg(opS, a_s * ap_sv, rtol=1e-11, maxiter=100)
+        assert inf == 0
+        bj_s = s_sym.unpack(sol_s)
+        e8_s = s_sym.energy_int(*bj_s)
+        hj_s = s_sym.inner_int(s_sym.apply_K(*bj_s), bj_s)
+        hr_s = hj_s + 2.0 * s_sym.inner_int(ap_s, bj_s)
+        dln_s = a_s * hr_s / e8_s
+        assert 1.0 < dln_s < 2.0 and hr_s * hj_s > 0
+    print(f"  Parity-symmetric check B_z=cos(pi*x)cos(pi*y) (N=16): |kappa_p|={abs(kp_s):.2e} (exact 0), dlnE/dln|H|={dln_s:.6f} < 2 for BOTH signs of H_R!")
+    print("[PASS] Module 3: Low & Lou 3D floor, flux-rope family, Gupta+21 & Theorem 1.4 condition/counterexample verified.")
+    return saved_64, L_H64, ll_wt_drops, (a_val, sp_P, sp_dP)
 
 
 # =============================================================================
-# MODULE 4: Pillar 2 — Vertical Storage, Toroidal Dominance, Virial Minkowski
-#           Bound (All 5 DeRosa Codes) & Multi-Height Spectral Stabilization
+# MODULE 4: Pillar 2 — Vertical Storage, Toroidal Dominance, Finite-Box
+#           Maxwell-Stress Identity & Minkowski Bound, DeRosa Caveats, Multi-Height
 # =============================================================================
-def run_module4_pillar2(saved_64):
+def run_module4_pillar2(saved_64, ll_params):
     print("\n" + "=" * 78)
-    print("MODULE 4: PILLAR 2 — VERTICAL STORAGE, TOROIDAL DOMINANCE, VIRIAL & MULTI-HEIGHT")
+    print("MODULE 4: PILLAR 2 — TOROIDAL DOMINANCE, FINITE-BOX MAXWELL STRESS & MULTI-HEIGHT")
     print("=" * 78)
 
     # 4a. Analytical LFFF toroidal-dominance & vertical scale-height identity check via quadrature
@@ -1025,52 +1146,98 @@ def run_module4_pillar2(saved_64):
     for pix in [4, 8, 16, 32, 48]:
         print(f"    z <= {zf[pix]:.3f} (Jarolim+24 pix {pix:2d}/64): E_pot = {100*cum_pot[pix-1]:5.2f}% | E_free = {100*cum_free[pix-1]:5.2f}%")
 
-    # 4c. Verbatim DeRosa et al. (2015, ApJ 811:107, Tables 1 & 3) Minkowski Bound across ALL 5 NLFFF Codes
-    # Fixed-Bz Grad-Rubin codes (CFIT, XTRAPOL, FEMQ: dz=0 identically) satisfy Dh >= d_min directly;
-    # Optimization & Magnetofrictional (which also modify Bz) satisfy joint Dh + Dz >= d_min!
-    print("\n[4c] Photospheric Non-Force-Free Minkowski Bound on DeRosa+2015 AR 10978 (All 5 Codes):")
-    # Columns: (Bin, nx, ny, scale_Mm, Fz/F0, F0_1e19N, Opt_dh, Opt_dz, MF_dh, MF_dz, CFIT_PP, XTRAPOL_PP, FEMQ_PP)
+    # 4c. Theorem 2.1: Exact Finite-Box Vertical Maxwell-Stress Balance & Minkowski Bound on Low & Lou Case I
+    print("\n[4c] Theorem 2.1 Exact Finite-Box Vertical Maxwell-Stress Balance (Low & Lou Case I, M=128):")
+    a_val, sp_P, sp_dP = ll_params
+    M_fb = 128
+    for L, H in [(1.0, 2.0), (0.5, 1.0), (0.3, 0.6)]:
+        hx = 2.0 * L / M_fb; hz = H / M_fb
+        A_bot = (2.0 * L)**2
+        xc_b = -L + (np.arange(M_fb) + 0.5) * hx
+        zc_b = (np.arange(M_fb) + 0.5) * hz
+        Xb, Yb = np.meshgrid(xc_b, xc_b, indexing='ij')
+        Bx_b, By_b, Bz_b = eval_lowlou_B(Xb, Yb, np.zeros_like(Xb), a_val, sp_P, sp_dP)
+        F0_b = np.sum(Bx_b**2 + By_b**2 + Bz_b**2) * hx * hx
+        Fz_bot = np.sum(Bx_b**2 + By_b**2 - Bz_b**2) * hx * hx
+        Bx_t, By_t, Bz_t = eval_lowlou_B(Xb, Yb, H * np.ones_like(Xb), a_val, sp_P, sp_dP)
+        Fz_top = np.sum(Bz_t**2 - Bx_t**2 - By_t**2) * hx * hx
+        Ys, Zs = np.meshgrid(xc_b, zc_b, indexing='ij')
+        Bx_p, _, Bz_p = eval_lowlou_B(L * np.ones_like(Ys), Ys, Zs, a_val, sp_P, sp_dP)
+        Bx_m, _, Bz_m = eval_lowlou_B(-L * np.ones_like(Ys), Ys, Zs, a_val, sp_P, sp_dP)
+        Xs, Zs2 = np.meshgrid(xc_b, zc_b, indexing='ij')
+        _, By_p, Bz_yp = eval_lowlou_B(Xs, L * np.ones_like(Xs), Zs2, a_val, sp_P, sp_dP)
+        _, By_m, Bz_ym = eval_lowlou_B(Xs, -L * np.ones_like(Xs), Zs2, a_val, sp_P, sp_dP)
+        Fz_sides = 2.0 * (np.sum(Bz_p * Bx_p) - np.sum(Bz_m * Bx_m)
+                          + np.sum(Bz_yp * By_p) - np.sum(Bz_ym * By_m)) * hx * hz
+        Fz_ext = Fz_top + Fz_sides
+        assert abs(Fz_bot + Fz_ext) / F0_b < 2e-5
+        Bz_rms = np.sqrt(np.mean(Bz_b**2))
+        Bh_rms = np.sqrt(np.mean(Bx_b**2 + By_b**2))
+        # Naive half-space formula (ignoring Fz_ext) wrongly predicts d_min^HS > 0 for an EXACT force-free field!
+        d_min_hs = Bz_rms - Bh_rms
+        # Exact finite-box fixed-Bz formula with 8pi*Fz_ext/A = Fz_ext / A_bot (since Fz_ext here is in 8pi units!)
+        d_min_box_exact = np.sqrt(max(Bz_rms**2 - Fz_ext / A_bot, 0.0)) - Bh_rms
+        assert abs(d_min_box_exact) / Bz_rms < 1e-4
+        print(f"  Box [-{L:.1f},{L:.1f}]^2x[0,{H:.1f}]: Fz_bot/F0={Fz_bot/F0_b:+.5f}, Fz_top/F0={Fz_top/F0_b:+.5f}, "
+              f"Fz_sides/F0={Fz_sides/F0_b:+.5f}, (Fz_bot+Fz_ext)/F0={(Fz_bot+Fz_ext)/F0_b:+.2e}")
+        print(f"    Exact FF field (Delta=0): naive HS d_min={d_min_hs:.4f} (FALSE if applied to box!) vs exact finite-box d_min={d_min_box_exact:+.2e}")
+
+        if abs(L - 0.3) < 1e-9:
+            # 1) Collinear scaling test (achieves equality in triangle inequality up to M=128 quadrature error < 1e-3)
+            Bx_obs, By_obs, Bz_obs = 0.65 * Bx_b, 0.65 * By_b, 1.10 * Bz_b
+            Bh_obs_rms = np.sqrt(np.mean(Bx_obs**2 + By_obs**2))
+            Bz_obs_rms = np.sqrt(np.mean(Bz_obs**2))
+            Dh_act = np.sqrt(np.mean((Bx_b - Bx_obs)**2 + (By_b - By_obs)**2))
+            Dz_act = np.sqrt(np.mean((Bz_b - Bz_obs)**2))
+            # Exact discrete balance uses -Fz_bot (= Fz_ext to 8e-6 * F0): check both!
+            rhs_tight = (Bz_obs_rms - Bh_obs_rms) - (Fz_ext / A_bot) / (Bz_rms + Bh_rms)
+            rhs_indep = (Bz_obs_rms - Bh_obs_rms) - np.sqrt(max(Fz_ext, 0.0) / A_bot)
+            assert abs((Dh_act + Dz_act) - rhs_tight) / (Dh_act + Dz_act) < 1e-4
+            assert Dh_act + Dz_act >= rhs_indep - 1e-10
+            # 2) Non-collinear perturbation (shear rotation + scaling): strict inequality holds!
+            Bx_rot = 0.65 * (np.cos(0.3) * Bx_b - np.sin(0.3) * By_b)
+            By_rot = 0.65 * (np.sin(0.3) * Bx_b + np.cos(0.3) * By_b)
+            Dh_rot = np.sqrt(np.mean((Bx_b - Bx_rot)**2 + (By_b - By_rot)**2))
+            assert Dh_rot + Dz_act > rhs_tight + 1.0 and rhs_tight > rhs_indep
+            print(f"    Perturbed non-FF test on [-0.3,0.3]^2 (collinear equality check): Dh+Dz={Dh_act+Dz_act:.4f} vs tight finite-box bound {rhs_tight:.4f} (rel diff={abs(Dh_act+Dz_act-rhs_tight)/(Dh_act+Dz_act):.2e}) >= FF-indep {rhs_indep:.4f}")
+            print(f"    Perturbed non-FF test (rotated Bh, 0.3 rad): Dh+Dz={Dh_rot+Dz_act:.4f} > tight bound {rhs_tight:.4f} > FF-indep bound {rhs_indep:.4f}")
+
+    # 4d. DeRosa et al. (2015, ApJ 811:107) Order-of-Magnitude Half-Space Scale & Explicit Caveats
+    # NOTE: Rigorous bounding percentages from issue #11599 are WITHDRAWN because:
+    #   (1) DeRosa+2015 does not report side/top boundary stress Fz_ext (or post-extrapolation Fz_bot), and
+    #   (2) Table 1 (F0, Fz/F0) uses the full magnetogram while Table 3 (Dh, Dz) uses the smaller analysis footprint V.
+    print("\n[4d] DeRosa et al. (2015) AR 10978 Half-Space Diagnostic Scale (Qualitative Comparison Only):")
+    # Columns: (Bin, full_nx, full_ny, V_nx, V_ny, scale_Mm, Fz/F0, F0_1e19N, Opt_dh, Opt_dz, MF_dh, MF_dz, CFIT_P, XTR_P, FEMQ_P)
     derosa_rows = [
-        ( 1, 1129, 837, 0.106, -0.37, 2.4,  None,  None, None, None, None, None, None),
-        ( 2,  564, 418, 0.212, -0.37, 2.4, 365.0,  33.4, 239., 84.9, 408., 382., 386.),
-        ( 3,  375, 278, 0.318, -0.36, 2.5, 301.0,  72.4, None, None, 401., 362., 375.),
-        ( 4,  282, 209, 0.424, -0.36, 2.4, 337.0,  80.9, 237., 83.9, 395., 349., 366.),
-        ( 6,  187, 138, 0.635, -0.36, 2.5, 289.0, 117.0, 234., 82.9, 384., 332., 352.),
-        ( 8,  141, 104, 0.847, -0.35, 2.7, 322.0, 117.0, 231., 82.4, 381., 323., 339.),
-        (10,  112,  82, 1.06,  -0.35, 2.6, 286.0, 103.0, 229., 82.2, 370., 317., 335.),
-        (12,   93,  68, 1.27,  -0.35, 2.8, 319.0, 134.0, 226., 80.6, 354., 308., 328.),
-        (14,   80,  58, 1.48,  -0.35, 2.8, 281.0, 117.0, 228., 81.2, 342., 306., 327.),
-        (16,   70,  52, 1.69,  -0.35, 2.9, 307.0, 161.0, 225., 80.0, 348., 304., 322.),
+        ( 2, 564, 418, 457, 265, 0.212, -0.37, 2.4, 365.0,  33.4, 239., 84.9, 408., 382., 386.),
+        ( 3, 375, 278, 305, 177, 0.318, -0.36, 2.5, 301.0,  72.4, None, None, 401., 362., 375.),
+        ( 4, 282, 209, 229, 133, 0.424, -0.36, 2.4, 337.0,  80.9, 237., 83.9, 395., 349., 366.),
+        ( 6, 187, 138, 152,  88, 0.635, -0.36, 2.5, 289.0, 117.0, 234., 82.9, 384., 332., 352.),
+        ( 8, 141, 104, 115,  67, 0.847, -0.35, 2.7, 322.0, 117.0, 231., 82.4, 381., 323., 339.),
+        (10, 112,  82,  91,  53, 1.06,  -0.35, 2.6, 286.0, 103.0, 229., 82.2, 370., 317., 335.),
+        (12,  93,  68,  77,  45, 1.27,  -0.35, 2.8, 319.0, 134.0, 226., 80.6, 354., 308., 328.),
+        (14,  80,  58,  65,  38, 1.48,  -0.35, 2.8, 281.0, 117.0, 228., 81.2, 342., 306., 327.),
+        (16,  70,  52,  58,  34, 1.69,  -0.35, 2.9, 307.0, 161.0, 225., 80.0, 348., 304., 322.),
     ]
-    f_opt, f_opt_j, f_mf_j, f_cfit, f_xtr, f_femq = [], [], [], [], [], []
-    for b, nx, ny, sc, fz_f0, F0_19, odh, odz, mdh, mdz, cfit, xtr, femq in derosa_rows:
-        A_cm2 = (nx * sc * 1e8) * (ny * sc * 1e8)
-        B_rms = np.sqrt(8.0 * np.pi * (F0_19 * 1e24) / A_cm2)
+    d_hs_list = []
+    area_fracs = []
+    for b, nx, ny, vnx, vny, sc, fz_f0, F0_19, odh, odz, mdh, mdz, cfit, xtr, femq in derosa_rows:
+        A_full_cm2 = (nx * sc * 1e8) * (ny * sc * 1e8)
+        area_frac = (vnx * vny) / (nx * ny)
+        area_fracs.append(area_frac)
+        B_rms = np.sqrt(8.0 * np.pi * (F0_19 * 1e24) / A_full_cm2)
         Bh_rms = B_rms * np.sqrt(0.5 * (1.0 + fz_f0))
         eps_F = np.sqrt((1.0 - fz_f0) / (1.0 + fz_f0)) - 1.0
-        d_min = Bh_rms * eps_F
-        if odh is not None:
-            assert d_min < cfit and d_min < xtr and d_min < femq
-            assert d_min < odh and d_min < (odh + odz)
-            f_opt.append(d_min / odh); f_opt_j.append(d_min / (odh + odz))
-            f_cfit.append(d_min / cfit); f_xtr.append(d_min / xtr); f_femq.append(d_min / femq)
-            mf_s = "---"
-            if mdh is not None:
-                assert d_min < mdh and d_min < (mdh + mdz)
-                f_mf_j.append(d_min / (mdh + mdz))
-                mf_s = f"{mdh+mdz:5.1f}({100*d_min/(mdh+mdz):4.1f}%)"
-            print(f"  Bin {b:2d}: d_min={d_min:5.1f} G (eps_F={100*eps_F:4.1f}%) | "
-                  f"Fixed-Bz: CFIT {100*d_min/cfit:4.1f}%, XTR {100*d_min/xtr:4.1f}%, FEMQ {100*d_min/femq:4.1f}% | "
-                  f"Opt Dh+Dz={odh+odz:5.1f}({100*d_min/(odh+odz):4.1f}%) | MF Dh+Dz={mf_s}")
-        else:
-            print(f"  Bin {b:2d}: d_min={d_min:5.1f} G (B_rms={B_rms:5.1f} G, Bh_rms={Bh_rms:5.1f} G, eps_F={100*eps_F:4.1f}%)")
-    print(f"  Fixed-Bz Grad-Rubin codes (strict Dh>=d_min): CFIT {100*min(f_cfit):.1f}%-{100*max(f_cfit):.1f}%, "
-          f"XTRAPOL {100*min(f_xtr):.1f}%-{100*max(f_xtr):.1f}%, FEMQ {100*min(f_femq):.1f}%-{100*max(f_femq):.1f}%")
-    print(f"  Joint (Dh+Dz>=d_min): Optimization {100*min(f_opt_j):.1f}%-{100*max(f_opt_j):.1f}% "
-          f"({100*min(f_opt):.1f}%-{100*max(f_opt):.1f}% of Dh alone), Magnetofrictional {100*min(f_mf_j):.1f}%-{100*max(f_mf_j):.1f}%")
+        d_hs = Bh_rms * eps_F
+        d_hs_list.append(d_hs)
+        if b in (2, 8, 16):
+            print(f"  Bin {b:2d}: A_V/A_full={100*area_frac:4.1f}% | full-FOV B_rms={B_rms:5.1f} G, eps_F={100*eps_F:4.1f}%, "
+                  f"HS ref scale d_min^HS(full)={d_hs:5.1f} G vs Table 3 Dh={min(xtr,cfit,femq,odh,mdh):.0f}-{max(xtr,cfit,femq,odh):.0f} G")
+    print(f"  Summary across Bins 2-16: full-FOV HS scale = {min(d_hs_list):.1f}-{max(d_hs_list):.1f} G (footprint ratio A_V/A_full = {100*min(area_fracs):.1f}%-{100*max(area_fracs):.1f}%);")
+    print("  NOT a rigorous lower bound on Table 3 changes due to unmeasured Fz_ext and Table 1 vs Table 3 area mismatch.")
 
-    # 4d. Multi-Height Spectral Stabilization & Direct Numerical Verification of Cauchy vs 2-Point BVP
-    print("\n[4d] Multi-Height Spectral Error Collapse (Cauchy vs 2-pt Vector BVP) & LOS-vs-Vector Fisher Ratio:")
+    # 4e. Multi-Height Spectral Stabilization & Direct Numerical Verification of Cauchy vs 2-Point BVP
+    print("\n[4e] Multi-Height Spectral Error Collapse (Cauchy vs 2-pt Vector BVP) & LOS-vs-Vector Fisher Ratio:")
     z_grid = np.linspace(0.0, 1.0, 2001)
     for kz1 in [0.25, 0.50, 1.00, 1.50, 2.00]:
         s = 0.45; gam = np.sqrt(1.0 - s**2); kap_z1 = gam * kz1
@@ -1083,20 +1250,18 @@ def run_module4_pillar2(saved_64):
         R_num = np.trapezoid(u_2pt**2, z_grid) / np.trapezoid(u_cauchy**2, z_grid)
         assert abs(R_cf - R_num) / R_cf < 1e-5
         print(f"  k*z1={kz1:4.2f} (s=0.45): I_vec/I_LOS = {1/I_ratio:5.1f}x | 2-pt/Cauchy noise var = {R_cf:.4f} ({1/R_cf:5.1f}x collapse, quad err={abs(R_cf-R_num)/R_cf:.1e})")
-    print("[PASS] Module 4: Pillar 2 vertical storage, toroidal dominance, 5-code Minkowski bound & spectral stabilization verified.")
+    print("[PASS] Module 4: Pillar 2 toroidal dominance, finite-box Maxwell stress, DeRosa caveats & spectral stabilization verified.")
 
 
 # =============================================================================
 # MODULE 5: Pillar 3 — Verbatim Emslie+2012 (38 SEEs, All 12 Table 3 Rows),
 #           Two-Channel Closure & Sensitivity, Reconciliation, Chen+2020b EOVSA
 # =============================================================================
-def run_module5_pillar3(L_H_64):
+def run_module5_pillar3(L_H_64, ll_wt_drops):
     print("\n" + "=" * 78)
     print("MODULE 5: PILLAR 3 — EMSLIE (2012) 38 SEEs, TWO-CHANNEL CLOSURE & RECONCILIATION")
     print("=" * 78)
 
-    # Verbatim 38 events from Emslie et al. (2012, ApJ 759:71, Table 1), units: 10^30 erg.
-    # Event 25 KE (15-79) and SW (7.8-61) are ranges; arithmetic midpoints (47.0, 34.4) used in primary table.
     emslie = [
         ( 1, "M5.1", 0.043,  1.2,  13.0, None, None, None,   17.0,   5.6,  6.3, 0.13, 1200.0),
         ( 2, "X1.5", 1.2,   38.0, 150.0, 13.0, 20.0, None,  230.0, 160.0,  5.0, 23.0,  660.0),
@@ -1167,11 +1332,9 @@ def run_module5_pillar3(L_H_64):
         n, X, Y, R, rho = centroid(pairs)
         assert n == n_pub and abs(R - R_pub) <= tol, f"Mismatch in {label}: N={n} ({n_pub}), R={R:.3f} ({R_pub})"
         print(f"  {label:18s}: N={n:2d} (pub {n_pub:2d}) | X={X:6.1f}, Y={Y:5.1f} | R={R:.3f} (pub {R_pub:.2f}) | rho={rho:.2f}")
-    # Event 25 geometric-midpoint check (KE=sqrt(15*79)=34.42, SW=sqrt(7.8*61)=21.81)
     _, _, _, R3a_geom, rho3a_geom = centroid([(e[12], (np.sqrt(15.0 * 79.0) if e[0] == 25 else e[8]) + (e[10] or 0.0)) for e in emslie if e[12] and e[8]])
     print(f"  Event 25 geometric-midpoint sensitivity (3a Mag vs CME): R={R3a_geom:.3f}, rho={rho3a_geom:.2f} (pub R=0.19, rho=0.68)")
 
-    # Complete 23-event SEE release fractions
     tot_f, cme_f, bol_f, cme_bol = [], [], [], []
     for e in emslie:
         if e[12] and e[8]:
@@ -1185,14 +1348,14 @@ def run_module5_pillar3(L_H_64):
     print(f"\n[5b] 23 Complete Emslie+2012 SEEs: (E_CME+E_bol)/E_free geom={gm_tot:.3f}, med={np.median(tot_f):.3f}, max={np.max(tot_f):.3f} < 1.0")
     print(f"     E_CME/E_free={gm_cme:.3f}, E_bol/E_free={gm_bol:.3f}, E_CME/E_bol={gm_ratio:.2f} (E_CME/(E_CME+E_bol)={10**np.mean(np.log10([c/(c+b) for c,b in zip(cme_f,bol_f)])):.3f})")
 
-    # 5c. Two-Channel Helicity-Ejection MHD Closure & Sensitivity (chi_mech in [0.65,0.85], dE_rec in [5.2%,6.5%])
-    # Calibrated to midpoint 5.45% of Thalmann+25 (5.2+-2.5%) & Moraitis+25 (5.7+-2.1%) confined major-flare means!
+    # 5c. Two-Channel Helicity-Ejection MHD Closure (leading-order quadratic scaling + exact Low & Lou 3D WT curve comparison)
     L_H = L_H_64
     dE_rec_base = 0.0545
     zeta_rec = dE_rec_base / (1.0 - L_H)
     chi_mech = 0.75
-    print(f"\n[5c] Two-Channel MHD Closure (N=64 L_H={L_H:.4f}, baseline dE_rec/Ef=5.45% => zeta_rec={zeta_rec:.4f}, chi_mech={chi_mech:.2f}):")
-    print("  f_H     dE_rec/Ef  dE_WT/Ef   dE_tot/Ef  E_CME/Ef [chi 0.65-0.85]  E_CME/E_bol [sens]  Benchmark")
+    print(f"\n[5c] Two-Channel MHD Closure (N=64 L_H={L_H:.4f}, dE_rec/Ef=5.45% => zeta_rec={zeta_rec:.4f}, chi_mech={chi_mech:.2f}):")
+    print("     (Quadratic scaling dE_WT^quad = L_H*(2f-f^2) is the small-H_R approximation; exact N=48 Low & Lou WT curve also shown.)")
+    print("  f_H     dE_rec/Ef  dE_WT^q/Ef  dE_WT^LL/Ef  dE_tot^q/Ef  E_CME^q/Ef [chi 0.65-0.85]  E_CME^q/E_bol [sens]  Benchmark")
     for f_H, desc in [
         (0.000, "Strictly confined (f_H=0)"),
         (0.014, "Thalmann+25 confined mean (f_H=1.4%, obs dEf=5.2+-2.5%)"),
@@ -1201,35 +1364,36 @@ def run_module5_pillar3(L_H_64):
         (0.200, "Emslie+12 major SEE (obs CME=19.7%, Bol=6.7%, R=2.95)"),
     ]:
         dE_WT = L_H * (2.0 * f_H - f_H**2)
+        dE_LL = ll_wt_drops.get(f_H, None)
+        dE_LL_s = f"{100*dE_LL:6.2f}%" if dE_LL is not None else "    ---"
         E_cme = chi_mech * dE_WT
         cme_lo, cme_hi = 0.65 * dE_WT, 0.85 * dE_WT
         r_mid = E_cme / dE_rec_base
-        r_lo = cme_lo / 0.065  # Moraitis+25 confined median 6.5% (zeta_rec = 0.205)
-        r_hi = cme_hi / 0.052  # Thalmann+25 confined mean 5.2% (zeta_rec = 0.164)
-        print(f"  {f_H:5.3f}     {100*dE_rec_base:5.2f}%     {100*dE_WT:5.2f}%     {100*(dE_rec_base+dE_WT):5.2f}%     "
+        r_lo = cme_lo / 0.065
+        r_hi = cme_hi / 0.052
+        print(f"  {f_H:5.3f}     {100*dE_rec_base:5.2f}%     {100*dE_WT:6.2f}%      {dE_LL_s}       {100*(dE_rec_base+dE_WT):5.2f}%     "
               f"{100*E_cme:5.2f}% [{100*cme_lo:4.1f}-{100*cme_hi:4.1f}%]      {r_mid:5.2f} [{r_lo:4.2f}-{r_hi:4.2f}]   {desc}")
 
-    # 5d. Quantitative Reconciliation (matched 26-event E_bol/E_peak identity!)
+    # 5d. Quantitative Reconciliation (matched 26-event E_bol/E_peak identity)
     print("\n[5d] Quantitative Reconciliation (Emslie+12 <-> Aschwanden+16/17 <-> Warmuth & Mann 2020):")
     e_co, e_wt = 21.0, 6.2
     delta_eff = 2.0 + np.log(41.0) / np.log(e_co / e_wt)
     assert abs(delta_eff - 5.04) < 0.02
     e_c_min = e_co * (0.12)**(1.0 / (delta_eff - 2.0))
-    # Matched 26-event sample (non-limit Peak & Bol): exact multiplicative identity
-    _, X_pk26, Y_tr26, R_tr_pk, _ = centroid([(e[5], e[3]) for e in emslie if e[5] and e[0] not in lim_peak])
-    _, X_tr26, Y_bol26, R_bol_tr, _ = centroid([(e[3], e[4]) for e in emslie if e[5] and e[0] not in lim_peak])
+    _, _, _, R_tr_pk, _ = centroid([(e[5], e[3]) for e in emslie if e[5] and e[0] not in lim_peak])
+    _, _, _, R_bol_tr, _ = centroid([(e[3], e[4]) for e in emslie if e[5] and e[0] not in lim_peak])
     _, _, _, R_bol_pk, _ = centroid([(e[5], e[4]) for e in emslie if e[5] and e[0] not in lim_peak])
     assert abs(R_tr_pk * R_bol_tr - R_bol_pk) / R_bol_pk < 1e-12
     print(f"  1) Denominator: Emslie normalizes to total E_free; Aschwanden to Delta E_free (~{gm_tot:.3f}*E_free => {1/gm_tot:.2f}x boost).")
     print(f"  2) Cutoff scaling: Aschwanden Paper III E_wt/E_co = 0.41/0.01 = 41 at e_co=21, e_wt=6.2 keV => delta={delta_eff:.2f} (gamma={delta_eff-1:.2f} vs Paper III gamma~4).")
-    print(f"     Warm-target T_e scaling (e_wt ~ T_e): raising T_e from 8.6 MK to 15-25 MK scales E_nt by {(8.6/15)**(delta_eff-2):.3f}x-{(8.6/25)**(delta_eff-2):.3f}x, resolving Paper III's 29% overshoot!")
+    print(f"     Warm-target T_e scaling (e_wt ~ T_e): raising T_e from 8.6 MK to 15-25 MK scales E_nt by {(8.6/15)**(delta_eff-2):.3f}x-{(8.6/25)**(delta_eff-2):.3f}x.")
     print(f"     Strict conservation E_nt(e_c) <= Delta E_rec sets hard lower bound e_c >= {e_c_min:.1f} keV (for E_nt(21 keV)/Delta E_rec = 0.12, delta=5.04).")
-    print(f"  3) Thermal/Bolometric (matched 26-event sample): E_bol/E_peak = {R_bol_pk:.2f} (= E_T-rad/E_peak [{R_tr_pk:.2f}] x E_bol/E_T-rad [{R_bol_tr:.2f}]) vs Aschwanden E_bol/E_th = 1.14 (AIA DEM ~10x RHESSI/GOES, Warmuth & Mann 2020).")
+    print(f"  3) Thermal/Bolometric (matched 26-event sample): E_bol/E_peak = {R_bol_pk:.2f} (= E_T-rad/E_peak [{R_tr_pk:.2f}] x E_bol/E_T-rad [{R_bol_tr:.2f}]) vs Aschwanden E_bol/E_th = 1.14.")
 
-    # 5e. Direct EOVSA Coronal Microwave RCS Benchmark (Chen et al. 2020b, arXiv:2005.12757, Methods verbatim l_y=40 Mm, l_z=10 Mm)
+    # 5e. Direct EOVSA Coronal Microwave RCS Benchmark (Chen et al. 2020b, arXiv:2005.12757)
     print("\n[5e] Direct Coronal Microwave RCS Poynting Flux (Chen+2020b, Nature Astron. 4, 1140, verbatim l_y=40 Mm, l_z=10 Mm):")
-    v_in = 1.0e7         # 100 km/s
-    A_two_sided = 2.0 * (4.0e9) * (1.0e9)  # 2 * l_y * l_z = 8.0e18 cm^2 (verbatim Methods!)
+    v_in = 1.0e7
+    A_two_sided = 2.0 * (4.0e9) * (1.0e9)
     for B_G in [300.0, 400.0, 500.0]:
         S_in = v_in * B_G**2 / (4.0 * np.pi)
         P_in = S_in * A_two_sided
@@ -1242,9 +1406,9 @@ def run_module5_pillar3(L_H_64):
 def main():
     run_module1_spherical_shell()
     lam1_cube = run_module2_cartesian_box()
-    saved_64, L_H64 = run_module3_lowlou_and_ars(lam1_cube)
-    run_module4_pillar2(saved_64)
-    run_module5_pillar3(L_H64)
+    saved_64, L_H64, ll_wt_drops, ll_params = run_module3_lowlou_and_ars(lam1_cube)
+    run_module4_pillar2(saved_64, ll_params)
+    run_module5_pillar3(L_H64, ll_wt_drops)
     elapsed = time.time() - T0_GLOBAL
     print("\n" + "=" * 78)
     print(f"ALL 5 VERIFICATION MODULES PASSED (exit 0) in {elapsed:.2f} s!")

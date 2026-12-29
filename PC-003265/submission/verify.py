@@ -8,14 +8,15 @@ Reproduces every statistic, random-effects meta-analysis, algebraic detrending-l
 empirical 481-member exceedance CDF, 9-model (224-member) + 4-model (33-member hist-stratO3)
 CMIP6 DAMIP single-forcing Butterworth-filtered attribution & additivity test, 9-model ETIN-MIP
 & 6-run Dong et al. (2026) CESM1-SOM causal Southern Ocean teleconnection sensitivities,
-Bretherton/Quenouille Neff autocorrelation audit, and 100,000-draw Monte Carlo attribution budget.
+Bretherton/Quenouille Neff autocorrelation audit, exact bivariate internal SO-IPO decomposition,
+and 100,000-draw Monte Carlo baseline vs. labeled conditional Southern Ocean what-if scenarios.
 """
 import base64
 import json
 import zlib
 import numpy as np
 from scipy.signal import butter, filtfilt
-from scipy.stats import linregress, t as student_t
+from scipy.stats import linregress, pearsonr, t as student_t
 
 DATA_B64 = """
 eNqUvVuPZNdxrftf+rm7Me8XvfnwaGsLx9o2TAP7QSAaLbEl84A3kLS2DcP/fc+I8cWqrK7MZosPnayqXJnrMi8RI8YY8V+v/vPD
@@ -6388,40 +6389,84 @@ def main():
     print(f"=== VERIFYING PC-003265 ({len(models)} CMIP LEs, {tot_le_members} members; 9 CMIP6 DAMIP models; 9 ETIN-MIP GCMs; 6 CESM1-SOM runs) ===\n")
 
     # ------------------------------------------------------------------
-    # 1. MULTI-DEFINITION 10-LE META-ANALYSIS & DETRENDING-LEAKAGE AUDIT
+    # 1. INDEX-BY-INDEX 10-LE META-ANALYSIS & DETRENDING/PATTERN AUDIT
     # ------------------------------------------------------------------
-    print("--- 1. 1979-2022 Forced IPO Trend Across Definitions (10 LEs, 481 Members) ---")
-    def_list = ["TPI_raw_C", "TPI_raw_norm", "TPI_dtlin", "EOF_LW26_lin", "EOF_GMSST",
-                "EOF_int_gmsub", "EOF_int_dtlin", "EOF_obs_pacsub", "EOF_obs_gmsub", "EOF_obs_dtlin"]
+    print("--- 1. 1979-2022 Forced IPO Trend Index-by-Index (10 LEs, 481 Members) ---")
+    def_list = [
+        "EOF_GMSST", "EOF_obs_pacsub", "EOF_obs_gmsub", "TPI_dtlin",
+        "EOF_int_gmsub", "TPI_raw_norm", "TPI_raw_C", "EOF_LW26_lin",
+        "EOF_int_dtlin", "EOF_obs_dtlin",
+    ]
     meta_map = {}
     for dk in def_list:
         means, ses, sds = [], [], []
+        c5_vals, c6_vals = [], []
         for m in models:
             arr = np.array(le10[m]["member_trends_44yr"][dk], dtype=float)
             assert len(arr) == le10[m]["N"]
-            means.append(float(arr.mean()))
+            mv = float(arr.mean())
             sd = float(arr.std(ddof=1))
+            means.append(mv)
             sds.append(sd)
             ses.append(sd / np.sqrt(len(arr)))
+            if le10[m]["gen"] == "CMIP5":
+                c5_vals.append(mv)
+            else:
+                c6_vals.append(mv)
         ma = meta_analysis(means, ses)
-        ma["pooled_int_sd"] = float(np.sqrt(np.mean(np.array(sds)**2)))
+        ma["pooled_int_sd"] = float(np.sqrt(np.mean(np.array(sds) ** 2)))
+        ma["cmip5"] = float(np.mean(c5_vals))
+        ma["cmip6"] = float(np.mean(c6_vals))
+        lo, hi = ma["ci95_mmm"]
+        if hi < 0:
+            cls = "SIG-NEG"
+        elif lo > 0:
+            cls = "SIG-POS"
+        else:
+            cls = "INDIST-0"
+        ma["class"] = cls
         meta_map[dk] = ma
-        print(f"  {dk:15s}: MMM={ma['mmm']:+.3f} ± {ma['se_mm']:.3f} (95% [{ma['ci95_mmm'][0]:+.3f},{ma['ci95_mmm'][1]:+.3f}], p={ma['p_mmm']:.4f}) "
-              f"| RE={ma['mu_re']:+.3f} (HK [{ma['ci95_hk'][0]:+.3f},{ma['ci95_hk'][1]:+.3f}]) | tau={ma['tau']:.3f} I2={ma['I2']:.1f}% | neg={ma['n_neg']}/10")
+        print(
+            f"  {dk:15s} [{cls:8s}]: MMM={ma['mmm']:+.3f} ± {ma['se_mm']:.3f} "
+            f"(95% [{lo:+.3f},{hi:+.3f}], p={ma['p_mmm']:.4f}) | "
+            f"RE={ma['mu_re']:+.3f} (HK [{ma['ci95_hk'][0]:+.3f},{ma['ci95_hk'][1]:+.3f}]) | "
+            f"tau={ma['tau']:.3f} I2={ma['I2']:.1f}% | neg={ma['n_neg']:2d}/10 | C5/C6={ma['cmip5']:+.3f}/{ma['cmip6']:+.3f}"
+        )
 
-    # Key assertions for Section 1
-    assert meta_map["EOF_GMSST"]["n_neg"] == 10 and -0.78 < meta_map["EOF_GMSST"]["mmm"] < -0.73
-    assert meta_map["EOF_obs_pacsub"]["n_neg"] == 9 and -0.77 < meta_map["EOF_obs_pacsub"]["mmm"] < -0.72
-    assert meta_map["EOF_obs_gmsub"]["n_neg"] == 9 and -0.77 < meta_map["EOF_obs_gmsub"]["mmm"] < -0.72
-    assert meta_map["EOF_obs_dtlin"]["n_pos"] == 10 and 0.55 < meta_map["EOF_obs_dtlin"]["mmm"] < 0.60
-    assert meta_map["TPI_dtlin"]["n_neg"] == 9 and meta_map["TPI_dtlin"]["p_mmm"] < 0.03
-    assert meta_map["TPI_raw_norm"]["n_neg"] == 6 and -0.26 < meta_map["TPI_raw_norm"]["mmm"] < -0.21
-    assert meta_map["EOF_LW26_lin"]["tau"] > 5.0 * meta_map["EOF_GMSST"]["tau"]
+    # Index-by-index assertions (matching Reviewer Request 2)
+    assert meta_map["EOF_GMSST"]["class"] == "SIG-NEG" and meta_map["EOF_GMSST"]["n_neg"] == 10
+    assert meta_map["EOF_obs_pacsub"]["class"] == "SIG-NEG" and meta_map["EOF_obs_pacsub"]["n_neg"] == 9
+    assert meta_map["EOF_obs_gmsub"]["class"] == "SIG-NEG" and meta_map["EOF_obs_gmsub"]["n_neg"] == 9
+    assert meta_map["TPI_dtlin"]["class"] == "SIG-NEG" and meta_map["TPI_dtlin"]["n_neg"] == 9 and abs(meta_map["TPI_dtlin"]["mmm"] - (-0.426)) < 0.005
+    assert meta_map["EOF_int_gmsub"]["class"] == "INDIST-0" and meta_map["EOF_int_gmsub"]["n_neg"] == 8 and abs(meta_map["EOF_int_gmsub"]["mmm"] - (-0.377)) < 0.005
+    assert meta_map["TPI_raw_norm"]["class"] == "INDIST-0" and meta_map["TPI_raw_norm"]["n_neg"] == 6 and abs(meta_map["TPI_raw_norm"]["mmm"] - (-0.235)) < 0.005
+    assert meta_map["TPI_raw_C"]["class"] == "INDIST-0" and meta_map["TPI_raw_C"]["n_neg"] == 6
+    assert meta_map["EOF_LW26_lin"]["class"] == "INDIST-0" and meta_map["EOF_LW26_lin"]["tau"] > 5.0 * meta_map["EOF_GMSST"]["tau"]
+    assert meta_map["EOF_int_dtlin"]["class"] == "INDIST-0" and meta_map["EOF_int_dtlin"]["n_pos"] == 8
+    assert meta_map["EOF_obs_dtlin"]["class"] == "SIG-POS" and meta_map["EOF_obs_dtlin"]["n_pos"] == 10
+
+    # Why TPI_dtlin is significantly negative while EOF_obs_dtlin flips positive, and why EOF_int_gmsub crosses zero
+    t_dt = np.array([np.mean(le10[m]["member_trends_44yr"]["TPI_dtlin"]) for m in models])
+    t_raw = np.array([np.mean(le10[m]["member_trends_44yr"]["TPI_raw_norm"]) for m in models])
+    sl104 = np.array([le10[m]["algebraic"]["tpi_104yr_slope_per_44yr"] for m in models])
+    e_int = np.array([np.mean(le10[m]["member_trends_44yr"]["EOF_int_gmsub"]) for m in models])
+    e_obs = np.array([np.mean(le10[m]["member_trends_44yr"]["EOF_obs_gmsub"]) for m in models])
+    diff_tpi_dt = t_dt - t_raw
+    diff_int_obs = e_int - e_obs
+    r_int_tpi = float(np.corrcoef(e_int, t_raw)[0, 1])
+    r_int_obs = float(np.corrcoef(e_int, e_obs)[0, 1])
+    assert int(np.sum(sl104 > 0)) == 8 and int(np.sum(diff_tpi_dt < 0)) == 8
+    assert int(np.sum(diff_int_obs > 0)) == 9 and r_int_tpi > 0.90
+    print(f"\n  TPI_dtlin vs TPI_raw_norm: mean shift={diff_tpi_dt.mean():+.3f} ± {diff_tpi_dt.std(ddof=1)/np.sqrt(10):.3f}s ({int(np.sum(diff_tpi_dt<0))}/10 neg), "
+          f"driven by 104-yr secular TPI slope={sl104.mean():+.3f} ± {sl104.std(ddof=1)/np.sqrt(10):.3f}s/44yr ({int(np.sum(sl104>0))}/10 pos; alpha_unif,TPI=0)")
+    print(f"  EOF_int_gmsub vs EOF_obs_gmsub: mean shift={diff_int_obs.mean():+.3f} ± {diff_int_obs.std(ddof=1)/np.sqrt(10):.3f}s ({int(np.sum(diff_int_obs>0))}/10 pos); "
+          f"r(EOF_int_gmsub, TPI_raw)={r_int_tpi:+.3f}, r(EOF_int_gmsub, EOF_obs_gmsub)={r_int_obs:+.3f}")
 
     # Algebraic linear-detrending leakage & mode-swap check
     shift_obs_dt = meta_map["EOF_obs_dtlin"]["mmm"] - meta_map["EOF_obs_gmsub"]["mmm"]
     tg_dt_mmm = float(np.mean([le10[m]["algebraic"]["Tglob_dtlin_C_44yr"] for m in models]))
     pure_unif_leak_lin = obs["alpha_unif_obs_lin"] * tg_dt_mmm
+    pac_glob_off = np.array([le10[m]["algebraic"]["term_alpha_Tpac_minus_Tglob"] for m in models])
     m1_lw = [np.mean(le10[m]["member_trends_44yr"]["EOF_LW26_lin"]) for m in models if le10[m]["eof_lin_ipo_mode"] == 1]
     m1_gm = [np.mean(le10[m]["member_trends_44yr"]["EOF_GMSST"])    for m in models if le10[m]["eof_lin_ipo_mode"] == 1]
     m2_lw = [np.mean(le10[m]["member_trends_44yr"]["EOF_LW26_lin"]) for m in models if le10[m]["eof_lin_ipo_mode"] == 2]
@@ -6431,8 +6476,8 @@ def main():
     assert abs(pure_unif_leak_lin - 1.046) < 0.01
     assert abs((np.mean(m1_lw) - np.mean(m1_gm)) - 1.374) < 0.01
     assert max_gmsub_closure < 0.005
-    print(f"\n  Algebraic leakage: alpha_lin={obs['alpha_unif_obs_lin']:+.4f} s/K * Tglob_dtlin={tg_dt_mmm:+.4f} K = {pure_unif_leak_lin:+.3f} s/44yr "
-          f"(total Obs_dtlin - Obs_gmsub shift = {shift_obs_dt:+.3f} s/44yr; closure err <= {max_gmsub_closure:.4f})")
+    print(f"  Algebraic leakage: alpha_lin={obs['alpha_unif_obs_lin']:+.4f} s/K * Tglob_dtlin={tg_dt_mmm:+.4f} K = {pure_unif_leak_lin:+.3f} s/44yr "
+          f"(total Obs_dtlin - Obs_gmsub shift={shift_obs_dt:+.3f} s/44yr; Pac-Glob offset={pac_glob_off.mean():+.4f}±{pac_glob_off.std(ddof=1)/np.sqrt(10):.4f}; closure err <= {max_gmsub_closure:.4f})")
     print(f"  LW26 non-swapped m=1 (n=3) shift vs GMreg: {np.mean(m1_lw):+.3f} vs {np.mean(m1_gm):+.3f} (delta={np.mean(m1_lw)-np.mean(m1_gm):+.3f} s/44yr)")
     print(f"  LW26 swapped     m=2 (n=7) mean  vs GMreg: {np.mean(m2_lw):+.3f} vs {np.mean(m2_gm):+.3f} (delta={np.mean(m2_lw)-np.mean(m2_gm):+.3f} s/44yr)")
 
@@ -6446,25 +6491,24 @@ def main():
         n_t = int(np.sum(all_tpiN <= ov["TPI_raw_norm"]))
         n_p = int(np.sum(all_proj <= ov["EOF_obs_pacsub"]))
         print(f"  vs {oname:10s}: TPI_raw={ov['TPI_raw_C']:+.3f}C ({ov['TPI_raw_norm']:+.2f}s) [{n_t:2d}/481={n_t/4.81:4.1f}%] | "
-              f"ObsProj_pac={ov['EOF_obs_pacsub']:+.2f}s [{n_p:2d}/481={n_p/4.81:4.1f}%]")
+              f"ObsProj_pac={ov['EOF_obs_pacsub']:+.2f}s [{n_p:2d}/481={n_p/4.81:4.1f}%] | SO_pac={ov['SO_pac']:+.3f}K")
     assert int(np.sum(all_proj <= obs["obs_4"]["ERSSTv5"]["EOF_obs_pacsub"])) == 3
     assert int(np.sum(all_tpiN <= obs["obs_4"]["ERSSTv5"]["TPI_raw_norm"])) == 6
 
-    # Bretherton/Quenouille Neff on ERSSTv5 10y-LP TPI (1979-2022)
     tpi_e44 = np.array(obs["ersst_lp_tpi_1920_2023"], dtype=float)[(years >= 1979) & (years <= 2022)]
     x44 = np.arange(44, dtype=float)
     sl_e, ic_e = np.polyfit(x44, tpi_e44, 1)
     res_e = tpi_e44 - (sl_e * x44 + ic_e)
     r1_e = float(np.corrcoef(res_e[:-1], res_e[1:])[0, 1])
     neff_e = 44.0 * (1.0 - r1_e) / (1.0 + r1_e)
-    se_naive = float(np.sqrt(np.sum(res_e**2) / 42.0 / np.sum((x44 - x44.mean())**2)) * 44.0)
+    se_naive = float(np.sqrt(np.sum(res_e ** 2) / 42.0 / np.sum((x44 - x44.mean()) ** 2)) * 44.0)
     se_neff = se_naive * np.sqrt(42.0 / max(neff_e - 2.0, 1.0))
     assert 3.4 < neff_e < 3.9 and 0.83 < r1_e < 0.87
     print(f"  ERSSTv5 10y-LP TPI Neff audit: r1={r1_e:.3f}, Neff={neff_e:.2f}, SE_naive={se_naive/obs_tpi_sd:.2f}s, "
           f"SE_Neff={se_neff/obs_tpi_sd:.2f}s vs empirical 481-member internal SD={meta_map['TPI_raw_norm']['pooled_int_sd']:.2f}s")
 
     # ------------------------------------------------------------------
-    # 3. CMIP6 DAMIP SINGLE-FORCING ATTRIBUTION (9 MODELS, 224 + 33 MEMBERS)
+    # 3. CMIP6 DAMIP SINGLE-FORCING ATTRIBUTION (9 MODELS, 222 + 33 MEMBERS)
     # ------------------------------------------------------------------
     print("\n--- 3. CMIP6 DAMIP Single-Forcing Attribution (Recomputed Live via 10y Butterworth LP) ---")
     damip_models = list(damip.keys())
@@ -6487,56 +6531,51 @@ def main():
             if trs:
                 a = np.array(trs)
                 per_m[m] = {"n": len(a), "mean": float(a.mean()), "se": float(a.std(ddof=1) / np.sqrt(len(a)))}
-                vals.append(per_m[m]["mean"]); ses.append(per_m[m]["se"])
+                vals.append(per_m[m]["mean"])
+                ses.append(per_m[m]["se"])
         return meta_analysis(vals, ses), per_m
 
-    # 1979-2020 (scaled /44yr)
-    ghg_tpi_20, ghg_tpi_pm = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, "tpi", 44.0, obs_tpi_sd)
-    aer_tpi_20, aer_tpi_pm = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1979, 2020, "tpi", 44.0, obs_tpi_sd)
-    nat_tpi_20, nat_tpi_pm = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-nat"], 1979, 2020, "tpi", 44.0, obs_tpi_sd)
-    ghg_prj_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, "proj_pac", 44.0, 1.0)
-    aer_prj_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1979, 2020, "proj_pac", 44.0, 1.0)
-    nat_prj_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-nat"], 1979, 2020, "proj_pac", 44.0, 1.0)
-    ghg_r1_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, "r1", 44.0, 1.0)
-    ghg_r2_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, "r2", 44.0, 1.0)
-    ghg_r3_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, "r3", 44.0, 1.0)
-    ghg_dx_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, "dsstx", 44.0, 1.0)
-    ghg_so_20, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, "so_pac", 44.0, 1.0)
-    # 1950-1979 (pre-shift aerosol surge)
-    aer_r1_50, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1950, 1979, "r1", 30.0, 1.0)
-    aer_r2_50, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1950, 1979, "r2", 30.0, 1.0)
-    aer_r3_50, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1950, 1979, "r3", 30.0, 1.0)
-    aer_prj_50, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1950, 1979, "proj_pac", 30.0, 1.0)
-    aer_tpi_50, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1950, 1979, "tpi", 30.0, obs_tpi_sd)
-    # 1979-2022 exact hist+ssp245 (3 models: CanESM5, MIROC6, GISS-E2-1-G)
-    ghg_prj_22, _ = damip_stats(["CanESM5", "MIROC6", "GISS-E2-1-G"], lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2022, "proj_pac", 44.0, 1.0)
-    aer_prj_22, _ = damip_stats(["CanESM5", "MIROC6", "GISS-E2-1-G"], lambda m: damip[m]["exps"]["hist-aer"], 1979, 2022, "proj_pac", 44.0, 1.0)
-    # hist-stratO3 (4 models, 33 members, 1979-2020)
-    o3_tpi_20, _ = damip_stats(list(strato3.keys()), lambda m: strato3[m]["members"], 1979, 2020, "tpi", 44.0, obs_tpi_sd)
-    o3_prj_20, _ = damip_stats(list(strato3.keys()), lambda m: strato3[m]["members"], 1979, 2020, "proj_pac", 44.0, 1.0)
-    o3_so_20, _  = damip_stats(list(strato3.keys()), lambda m: strato3[m]["members"], 1979, 2020, "so_pac", 44.0, 1.0)
+    damip_rows = [
+        ("hist-aer 50-79 (/30)", damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1950, 1979, 30.0, True),
+        ("hist-GHG 50-79 (/30)", damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1950, 1979, 30.0, True),
+        ("hist-GHG 79-14 (/44)", damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2014, 44.0, True),
+        ("hist-GHG 79-20 (/44)", damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2020, 44.0, True),
+        ("hist-aer 79-20 (/44)", damip_models, lambda m: damip[m]["exps"]["hist-aer"], 1979, 2020, 44.0, True),
+        ("hist-nat 79-20 (/44)", damip_models, lambda m: damip[m]["exps"]["hist-nat"], 1979, 2020, 44.0, True),
+        ("stratO3  79-20 (/44)", list(strato3.keys()), lambda m: strato3[m]["members"], 1979, 2020, 44.0, False),
+        ("GHG+ssp  79-22 (/44)", ["CanESM5", "MIROC6", "GISS-E2-1-G"], lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2022, 44.0, True),
+        ("AER+ssp  79-22 (/44)", ["CanESM5", "MIROC6", "GISS-E2-1-G"], lambda m: damip[m]["exps"]["hist-aer"], 1979, 2022, 44.0, True),
+    ]
+    d_res = {}
+    for label, ml, fn, y0, y1, sp, has_r in damip_rows:
+        tpi_s, tpi_pm = damip_stats(ml, fn, y0, y1, "tpi", sp, obs_tpi_sd)
+        prj_s, _ = damip_stats(ml, fn, y0, y1, "proj_pac", sp, 1.0)
+        dx_s, _  = damip_stats(ml, fn, y0, y1, "dsstx", sp, 1.0)
+        so_s, _  = damip_stats(ml, fn, y0, y1, "so_pac", sp, 1.0)
+        r_str = "R1/R2/R3=  —  "
+        if has_r:
+            r1_s, _ = damip_stats(ml, fn, y0, y1, "r1", sp, 1.0)
+            r2_s, _ = damip_stats(ml, fn, y0, y1, "r2", sp, 1.0)
+            r3_s, _ = damip_stats(ml, fn, y0, y1, "r3", sp, 1.0)
+            r_str = f"R1/2/3={r1_s['mmm']:+.3f}/{r2_s['mmm']:+.3f}/{r3_s['mmm']:+.3f}"
+        d_res[label] = (tpi_s, tpi_pm, prj_s, dx_s, so_s)
+        print(f"  {label:20s} (k={tpi_s['k']}): TPI={tpi_s['mmm']:+.3f}±{tpi_s['se_mm']:.3f} (p={tpi_s['p_mmm']:.4f}) | "
+              f"Proj={prj_s['mmm']:+.3f}±{prj_s['se_mm']:.3f} (p={prj_s['p_mmm']:.4f}, -{prj_s['n_neg']}/+{prj_s['n_pos']}) | "
+              f"{r_str} | dSSTx={dx_s['mmm']:+.3f}±{dx_s['se_mm']:.3f} | SO={so_s['mmm']:+.3f}±{so_s['se_mm']:.3f}")
 
-    print(f"  1950-1979 hist-aer (k=9): R1={aer_r1_50['mmm']:+.3f}C, R2={aer_r2_50['mmm']:+.3f}C, R3={aer_r3_50['mmm']:+.3f}C | "
-          f"ObsProj_pac={aer_prj_50['mmm']:+.3f}±{aer_prj_50['se_mm']:.3f}s (p={aer_prj_50['p_mmm']:.4f}, +:{aer_prj_50['n_pos']}/9) | TPI={aer_tpi_50['mmm']:+.3f}±{aer_tpi_50['se_mm']:.3f}s")
-    print(f"  1979-2020 hist-GHG (k=9): R1={ghg_r1_20['mmm']:+.3f}C, R2={ghg_r2_20['mmm']:+.3f}C, R3={ghg_r3_20['mmm']:+.3f}C | "
-          f"dSSTx={ghg_dx_20['mmm']:+.3f}±{ghg_dx_20['se_mm']:.3f}C (p={ghg_dx_20['p_mmm']:.4f}, neg:{ghg_dx_20['n_neg']}/9) | SO_pac={ghg_so_20['mmm']:+.3f}±{ghg_so_20['se_mm']:.3f}K")
-    print(f"  1979-2020 hist-GHG (k=9): TPI={ghg_tpi_20['mmm']:+.3f}±{ghg_tpi_20['se_mm']:.3f}s (p={ghg_tpi_20['p_mmm']:.4f}) | ObsProj_pac={ghg_prj_20['mmm']:+.3f}±{ghg_prj_20['se_mm']:.3f}s (neg:{ghg_prj_20['n_neg']}/9)")
-    print(f"  1979-2020 hist-aer (k=9): TPI={aer_tpi_20['mmm']:+.3f}±{aer_tpi_20['se_mm']:.3f}s (p={aer_tpi_20['p_mmm']:.4f}) | ObsProj_pac={aer_prj_20['mmm']:+.3f}±{aer_prj_20['se_mm']:.3f}s")
-    print(f"  1979-2020 hist-nat (k=8): TPI={nat_tpi_20['mmm']:+.3f}±{nat_tpi_20['se_mm']:.3f}s | ObsProj_pac={nat_prj_20['mmm']:+.3f}±{nat_prj_20['se_mm']:.3f}s")
-    print(f"  1979-2020 stratO3  (k=4): TPI={o3_tpi_20['mmm']:+.3f}±{o3_tpi_20['se_mm']:.3f}s | ObsProj_pac={o3_prj_20['mmm']:+.3f}±{o3_prj_20['se_mm']:.3f}s | SO_pac={o3_so_20['mmm']:+.3f}±{o3_so_20['se_mm']:.3f}K")
-    print(f"  1979-2022 hist+ssp245 (k=3): ObsProj_pac GHG={ghg_prj_22['mmm']:+.3f}±{ghg_prj_22['se_mm']:.3f}s (neg:{ghg_prj_22['n_neg']}/3) | AER={aer_prj_22['mmm']:+.3f}±{aer_prj_22['se_mm']:.3f}s")
-
-    # Inter-model variance share of AER vs GHG across the 9 DAMIP models + correlation with ALL across 5 overlapping LEs
+    ghg_tpi_pm = d_res["hist-GHG 79-20 (/44)"][1]
+    aer_tpi_pm = d_res["hist-aer 79-20 (/44)"][1]
+    nat_tpi_pm = d_res["hist-nat 79-20 (/44)"][1]
     g9 = np.array([ghg_tpi_pm[m]["mean"] for m in damip_models])
     a9 = np.array([aer_tpi_pm[m]["mean"] for m in damip_models])
     aer_var_share = float(a9.var(ddof=1) / (g9.var(ddof=1) + a9.var(ddof=1)) * 100.0)
+    r_ghg_aer = float(np.corrcoef(g9, a9)[0, 1])
     ov5 = ["CanESM5", "MIROC6", "IPSL-CM6A-LR", "GISS-E2-1-G", "ACCESS-ESM1-5"]
     wm20 = (years >= 1979) & (years <= 2020)
     all5 = np.array([float(trend_span(np.array(le10[m]["ensmean_tpi_C"])[wm20] / obs_tpi_sd, years[wm20], 44.0)) for m in ov5])
     ga5  = np.array([ghg_tpi_pm[m]["mean"] + aer_tpi_pm[m]["mean"] for m in ov5])
     r_all_ga5 = float(np.corrcoef(all5, ga5)[0, 1])
-    print(f"  Inter-model TPI variance: SD(AER)={a9.std(ddof=1):.3f}s vs SD(GHG)={g9.std(ddof=1):.3f}s -> AER share = {aer_var_share:.1f}% | 5-LE r(ALL, GHG+AER) = {r_all_ga5:+.3f}")
-    # Also print explicit 1979-2020 per-model additivity table for overlapping 5 models
+    print(f"  Inter-model TPI variance: SD(AER)={a9.std(ddof=1):.3f}s vs SD(GHG)={g9.std(ddof=1):.3f}s -> AER share={aer_var_share:.1f}%, r(GHG,AER)={r_ghg_aer:+.3f} | 5-LE r(ALL, GHG+AER)={r_all_ga5:+.3f}")
     print("  Explicit 1979-2020 Additivity (obs-sigma/44yr, TPI):")
     for m in ov5:
         g_v = ghg_tpi_pm[m]["mean"]; a_v = aer_tpi_pm[m]["mean"]
@@ -6544,43 +6583,50 @@ def main():
         a_all = float(trend_span(np.array(le10[m]["ensmean_tpi_C"])[wm20] / obs_tpi_sd, years[wm20], 44.0))
         o3_v = None
         if m in strato3:
-            o3_m = [float(trend_span(lowpass_10y(np.array(x["tpi"]))[(np.arange(x["y0"],x["y1"]+1)>=1979)&(np.arange(x["y0"],x["y1"]+1)<=2020)]/obs_tpi_sd, np.arange(1979,2021), 44.0)) for x in strato3[m]["members"]]
+            o3_m = [float(trend_span(lowpass_10y(np.array(x["tpi"]))[(np.arange(x["y0"], x["y1"] + 1) >= 1979) & (np.arange(x["y0"], x["y1"] + 1) <= 2020)] / obs_tpi_sd, np.arange(1979, 2021), 44.0)) for x in strato3[m]["members"]]
             o3_v = float(np.mean(o3_m))
         s3 = g_v + a_v + n_v
         s4_str = f", +O3={o3_v:+.2f} -> SUM4={s3+o3_v:+.2f}" if o3_v is not None else ""
         print(f"    {m:14s}: GHG={g_v:+.2f}, AER={a_v:+.2f}, NAT={n_v:+.2f} -> SUM3={s3:+.2f}{s4_str} | ALL={a_all:+.2f}")
-    ghg_dx_14, _ = damip_stats(damip_models, lambda m: damip[m]["exps"]["hist-GHG"], 1979, 2014, "dsstx", 44.0, 1.0)
-    assert aer_prj_50["n_pos"] == 8 and aer_prj_50["p_mmm"] < 0.01
-    assert ghg_dx_14["n_neg"] == 9 and ghg_dx_14["p_mmm"] < 0.005
-    assert ghg_dx_20["n_neg"] == 8 and ghg_dx_20["p_mmm"] < 0.015
-    assert ghg_so_20["n_pos"] == 9 and ghg_so_20["p_mmm"] < 0.001
+    assert d_res["hist-aer 50-79 (/30)"][2]["n_pos"] == 8 and d_res["hist-aer 50-79 (/30)"][2]["p_mmm"] < 0.01
+    assert d_res["hist-GHG 79-14 (/44)"][3]["n_neg"] == 9 and d_res["hist-GHG 79-14 (/44)"][3]["p_mmm"] < 0.005
+    assert d_res["hist-GHG 79-20 (/44)"][3]["n_neg"] == 8 and d_res["hist-GHG 79-20 (/44)"][3]["p_mmm"] < 0.015
+    assert d_res["hist-GHG 79-20 (/44)"][4]["n_pos"] == 9 and d_res["hist-GHG 79-20 (/44)"][4]["p_mmm"] < 0.001
     assert 70.0 < aer_var_share < 76.0 and r_all_ga5 > 0.80
     assert so_tele["ts_vs_sst_validation"]["CanESM5"]["annual_tpi_r"] > 0.9999
     assert so_tele["ts_vs_sst_validation"]["IPSL-CM6A-LR"]["annual_tpi_r"] > 0.9999
 
     # ------------------------------------------------------------------
-    # 4. REMOTE OCEAN TELECONNECTIONS (ETIN-MIP, DONG 2026 CESM1-SOM, 10-LE)
+    # 4. CAUSAL TELECONNECTIONS & EXACT BIVARIATE INTERNAL SO-IPO DECOMPOSITION
     # ------------------------------------------------------------------
-    print("\n--- 4. Causal SO/NH Teleconnections (ETIN-MIP & Dong 2026 CESM1-SOM) vs Internal/Forced 10-LE ---")
+    print("\n--- 4. Causal Teleconnections (ETIN-MIP & Dong 2026 CESM1-SOM) & Bivariate Internal SO-IPO Decomposition ---")
     etin = so_tele["etinmip"]
     m8 = [m for m in sorted(etin.keys()) if etin[m]["stoa_minus_ctl"]["so_pac_C"] < -0.5]
-    g8_tpi  = np.array([etin[m]["gamma_tpi_sig_per_K_sopac"] for m in m8])
-    g8_proj = np.array([etin[m]["gamma_proj_pac_sig_per_K_sopac"] for m in m8])
+    g8_tpi   = np.array([etin[m]["gamma_tpi_sig_per_K_sopac"] for m in m8])
+    g8_tpi_C = np.array([etin[m]["gamma_tpi_C_per_K_sopac"] for m in m8])
+    g8_proj  = np.array([etin[m]["gamma_proj_pac_sig_per_K_sopac"] for m in m8])
+    g9_proj_45 = np.array([etin[m]["stoa_minus_ctl"]["proj_obs_pacsub_sigma"] / etin[m]["stoa_minus_ctl"]["so_45_65_C"] for m in sorted(etin)])
+    g9_tpi_45  = np.array([etin[m]["stoa_minus_ctl"]["tpi_obs_sigma"] / etin[m]["stoa_minus_ctl"]["so_45_65_C"] for m in sorted(etin)])
     nh_tpi  = np.array([etin[m]["ntoa_minus_ctl"]["tpi_obs_sigma"] for m in sorted(etin.keys()) if etin[m]["ntoa_minus_ctl"] is not None])
-    assert len(m8) == 8 and int(np.sum(g8_proj > 0)) == 8 and len(nh_tpi) == 8 and int(np.sum(nh_tpi > 0)) == 8
-    print(f"  ETIN-MIP SO-cooling (n=8): gamma_TPI={g8_tpi.mean():+.3f}±{g8_tpi.std(ddof=1)/np.sqrt(8):.3f} s/K | "
-          f"gamma_Proj={g8_proj.mean():+.3f}±{g8_proj.std(ddof=1)/np.sqrt(8):.3f} s/K (8/8 pos)")
-    print(f"  ETIN-MIP NH-cooling (n=8): TPI={nh_tpi.mean():+.2f}±{nh_tpi.std(ddof=1)/np.sqrt(8):.2f}s (8/8 pos)")
+    nh_proj = np.array([etin[m]["ntoa_minus_ctl"]["proj_obs_pacsub_sigma"] for m in sorted(etin.keys()) if etin[m]["ntoa_minus_ctl"] is not None])
+    assert len(m8) == 8 and int(np.sum(g8_proj > 0)) == 8 and int(np.sum(g8_tpi > 0)) == 7 and len(nh_tpi) == 8 and int(np.sum(nh_tpi > 0)) == 8
+    print(f"  ETIN-MIP SO-cooling (n=8): gamma_TPI={g8_tpi.mean():+.3f}±{g8_tpi.std(ddof=1)/np.sqrt(8):.3f} s/K ({int(np.sum(g8_tpi>0))}/8 pos; {g8_tpi_C.mean():+.3f}±{g8_tpi_C.std(ddof=1)/np.sqrt(8):.3f} C/K) | "
+          f"gamma_Proj={g8_proj.mean():+.3f}±{g8_proj.std(ddof=1)/np.sqrt(8):.3f} s/K (8/8 pos, range [{g8_proj.min():+.3f},{g8_proj.max():+.3f}])")
+    print(f"  ETIN-MIP circumpolar 45-65S (n=9): gamma_Proj={g9_proj_45.mean():+.3f}±{g9_proj_45.std(ddof=1)/np.sqrt(9):.3f} s/K ({int(np.sum(g9_proj_45>0))}/9 pos) | "
+          f"gamma_TPI={g9_tpi_45.mean():+.3f}±{g9_tpi_45.std(ddof=1)/np.sqrt(9):.3f} s/K ({int(np.sum(g9_tpi_45>0))}/9 pos)")
+    print(f"  ETIN-MIP NH-cooling (n=8): TPI={nh_tpi.mean():+.2f}±{nh_tpi.std(ddof=1)/np.sqrt(8):.2f}s, Proj={nh_proj.mean():+.2f}±{nh_proj.std(ddof=1)/np.sqrt(8):.2f}s (8/8 pos)")
 
     dong = so_tele["dong2026_cesm1_som"]
     amp_flux_tpi  = dong["flux-adjust"]["response"]["tpi_obs_sigma"] / dong["base"]["response"]["tpi_obs_sigma"]
     amp_flux_proj = dong["flux-adjust"]["response"]["proj_obs_pacsub_sigma"] / dong["base"]["response"]["proj_obs_pacsub_sigma"]
     amp_cld_tpi   = dong["cloud-adjust"]["response"]["tpi_obs_sigma"] / dong["base"]["response"]["tpi_obs_sigma"]
     amp_cld_proj  = dong["cloud-adjust"]["response"]["proj_obs_pacsub_sigma"] / dong["base"]["response"]["proj_obs_pacsub_sigma"]
+    amp_flux_tpi_norm  = dong["flux-adjust"]["gamma_tpi_sig_per_K_sopac"] / dong["base"]["gamma_tpi_sig_per_K_sopac"]
+    amp_flux_proj_norm = dong["flux-adjust"]["gamma_proj_sig_per_K_sopac"] / dong["base"]["gamma_proj_sig_per_K_sopac"]
     assert 1.60 < amp_flux_proj < 1.70 and 2.50 < amp_flux_tpi < 2.56
     assert 2.30 < amp_cld_proj < 2.36 and 4.05 < amp_cld_tpi < 4.15
-    print(f"  Dong2026 CESM1-SOM amplifications vs base: flux(ITCZ)={amp_flux_tpi:.2f}x TPI / {amp_flux_proj:.2f}x Proj; "
-          f"cloud={amp_cld_tpi:.2f}x TPI / {amp_cld_proj:.2f}x Proj")
+    print(f"  Dong2026 CESM1-SOM raw amplifications vs base: flux(ITCZ)={amp_flux_tpi:.2f}x TPI / {amp_flux_proj:.2f}x Proj "
+          f"(SO_pac-normalized: {amp_flux_tpi_norm:.2f}x / {amp_flux_proj_norm:.2f}x); cloud={amp_cld_tpi:.2f}x TPI / {amp_cld_proj:.2f}x Proj")
 
     int_s_tpi = np.array([le10[m]["internal_slopes"]["tpi_norm_vs_sopac"] for m in models])
     int_s_prj = np.array([le10[m]["internal_slopes"]["proj_obs_vs_sopac"] for m in models])
@@ -6591,48 +6637,214 @@ def main():
     print(f"  Two-way internal confounding ratio (Internal 10-LE / Causal ETIN-MIP): {ratio_conf_tpi:.2f}x (TPI), {ratio_conf_proj:.2f}x (Proj)")
     print(f"  Within-LE internal AMV_rel -> TPI slope: {int_s_amv.mean():+.3f} ± {int_s_amv.std(ddof=1)/np.sqrt(10):.3f} s/K")
 
-    # ------------------------------------------------------------------
-    # 5. MONTE CARLO ATTRIBUTION BUDGET (100,000 DRAWS, 3-OBS FULL-SO)
-    # ------------------------------------------------------------------
-    print("\n--- 5. 100,000-Draw Monte Carlo Attribution Budget (3-Product Full-SO Obs: ERSSTv5, HadISST1, COBE-SST2) ---")
+    # Cross-model forced correlations across 10 LEs
+    f_tpi_10 = np.array([np.mean(le10[m]["member_trends_44yr"]["TPI_raw_norm"]) for m in models])
+    f_prj_10 = np.array([np.mean(le10[m]["member_trends_44yr"]["EOF_obs_pacsub"]) for m in models])
+    max_abs_r_remote = 0.0
+    for rk in ("so_pac_raw_C", "so_pac_rel_C", "amv_rel_C", "io_rel_C", "nh_minus_sh_C"):
+        rv = np.array([le10[m]["remote_forced_44yr"][rk] for m in models])
+        r_t, _ = pearsonr(rv, f_tpi_10)
+        r_p, _ = pearsonr(rv, f_prj_10)
+        max_abs_r_remote = max(max_abs_r_remote, abs(r_t), abs(r_p))
+    assert max_abs_r_remote < 0.24
+    print(f"  Cross-model forced remote correlations with forced IPO (SO/AMV/IO/NH-SH): max |r| = {max_abs_r_remote:.3f} (all p > 0.50)")
+
+    # Exact per-model bivariate internal SO-IPO recovery (Reviewer Request 1)
     so_obs_3 = np.array([obs["obs_4"][k]["SO_pac"] for k in ("ERSSTv5", "HadISST1", "COBE-SST2")])
     so_obs_3m, so_obs_3sd = float(so_obs_3.mean()), float(so_obs_3.std(ddof=1))
     so_mod_vals = np.array([le10[m]["remote_forced_44yr"]["so_pac_raw_C"] for m in models])
     so_mod_m, so_mod_se = float(so_mod_vals.mean()), float(so_mod_vals.std(ddof=1) / np.sqrt(10))
     so_int_sd = float(obs["so_int_sd_pooled"])
+    dSO_3_det = so_obs_3m - so_mod_m
+
+    sds_so_rec = []
+    biv = {}
+    for m in models:
+        d = le10[m]
+        sd_tpi_m = float(np.std(d["member_trends_44yr"]["TPI_raw_norm"], ddof=1))
+        sd_prj_m = float(np.std(d["member_trends_44yr"]["EOF_obs_pacsub"], ddof=1))
+        b_tpi_m = d["internal_slopes"]["tpi_norm_vs_sopac"]
+        r_tpi_m = d["internal_slopes"]["r_tpi_vs_sopac"]
+        b_prj_m = d["internal_slopes"]["proj_obs_vs_sopac"]
+        sd_so_m = (r_tpi_m * sd_tpi_m) / b_tpi_m
+        r_prj_m = b_prj_m * sd_so_m / sd_prj_m
+        sds_so_rec.append(sd_so_m)
+        biv[m] = {
+            "N": d["N"], "sd_so": sd_so_m, "sd_tpi": sd_tpi_m, "sd_prj": sd_prj_m,
+            "r_tpi": r_tpi_m, "r_prj": r_prj_m,
+            "brev_tpi": b_tpi_m * (sd_so_m ** 2) / (sd_tpi_m ** 2),
+            "brev_prj": b_prj_m * (sd_so_m ** 2) / (sd_prj_m ** 2),
+            "se_brev_tpi": (sd_so_m / sd_tpi_m) * np.sqrt(max(1e-9, 1.0 - r_tpi_m ** 2) / (d["N"] - 2)),
+            "se_brev_prj": (sd_so_m / sd_prj_m) * np.sqrt(max(1e-9, 1.0 - r_prj_m ** 2) / (d["N"] - 2)),
+            "cov_tpi": b_tpi_m * (sd_so_m ** 2),
+            "cov_prj": b_prj_m * (sd_so_m ** 2),
+        }
+    rms_so_rec = float(np.sqrt(np.mean(np.array(sds_so_rec) ** 2)))
+    assert abs(rms_so_rec - so_int_sd) < 1e-4, f"SO SD identity mismatch: {rms_so_rec} vs {so_int_sd}"
+    print(f"\n  Exact per-model internal SO SD recovery: 10-model RMS={rms_so_rec:.4f} K vs embedded so_int_sd_pooled={so_int_sd:.4f} K (diff={abs(rms_so_rec-so_int_sd):.6f} K)")
 
     obs3_proj = float(np.mean([obs["obs_4"][k]["EOF_obs_pacsub"] for k in ("ERSSTv5", "HadISST1", "COBE-SST2")]))
     obs4_proj = float(np.mean([obs["obs_4"][k]["EOF_obs_pacsub"] for k in obs["obs_4"]]))
     obs3_tpi  = float(np.mean([obs["obs_4"][k]["TPI_raw_norm"]   for k in ("ERSSTv5", "HadISST1", "COBE-SST2")]))
     obs4_tpi  = float(np.mean([obs["obs_4"][k]["TPI_raw_norm"]   for k in obs["obs_4"]]))
 
-    rng = np.random.default_rng(20260326)
-    NMC = 100000
-    for label, dk, g_m, g_se, obs3, obs4, obs_e in [
-        ("ObsProj_pacsub", "EOF_obs_pacsub", float(g8_proj.mean()), float(g8_proj.std(ddof=1)/np.sqrt(8)), obs3_proj, obs4_proj, obs["obs_4"]["ERSSTv5"]["EOF_obs_pacsub"]),
-        ("TPI_raw_norm",   "TPI_raw_norm",   float(g8_tpi.mean()),  float(g8_tpi.std(ddof=1)/np.sqrt(8)),  obs3_tpi,  obs4_tpi,  obs["obs_4"]["ERSSTv5"]["TPI_raw_norm"]),
+    Ns = np.array([biv[m]["N"] for m in models], dtype=float)
+    biv_summary = {}
+    for label, dk, bf_arr, g_arr, obs3_val, obs4_val, b_k, se_k, c_k, sd_k in [
+        ("ObsProj_pacsub", "EOF_obs_pacsub", int_s_prj, g8_proj, obs3_proj, obs4_proj, "brev_prj", "se_brev_prj", "cov_prj", "sd_prj"),
+        ("TPI_raw_norm",   "TPI_raw_norm",   int_s_tpi, g8_tpi,  obs3_tpi,  obs4_tpi,  "brev_tpi", "se_brev_tpi", "cov_tpi", "sd_tpi"),
     ]:
+        sd_i = meta_map[dk]["pooled_int_sd"]
+        bf_m, bf_se = float(bf_arr.mean()), float(bf_arr.std(ddof=1) / np.sqrt(10))
+        g_m = float(g_arr.mean())
+        geff_m = 1.70 * g_m
+        dI_det = obs3_val - meta_map[dk]["mmm"]
+
+        brev_glob = bf_m * (so_int_sd ** 2) / (sd_i ** 2)
+        brev_glob_se = bf_se * (so_int_sd ** 2) / (sd_i ** 2)
+        r_glob = bf_m * (so_int_sd / sd_i)
+        so_cond_sd = so_int_sd * np.sqrt(max(0.0, 1.0 - r_glob ** 2))
+        cov_glob = bf_m * (so_int_sd ** 2)
+        lam_glob = (cov_glob - g_m * (so_int_sd ** 2)) / (sd_i ** 2 - g_m * cov_glob)
+
+        brevs_10 = np.array([biv[m][b_k] for m in models])
+        ses_10   = np.array([biv[m][se_k] for m in models])
+        ma_brev  = meta_analysis(brevs_10, ses_10)
+        brev_med = float(np.median(brevs_10))
+        brev_no_ipsl = float(np.mean([biv[m][b_k] for m in models if m != "IPSL-CM6A-LR"]))
+        cov_481  = float(np.sum((Ns - 1.0) * np.array([biv[m][c_k] for m in models])) / np.sum(Ns - 1.0))
+        varI_481 = float(np.sum((Ns - 1.0) * np.array([biv[m][sd_k] ** 2 for m in models])) / np.sum(Ns - 1.0))
+        brev_481 = cov_481 / varI_481
+
+        # Deterministic 1-step & simultaneous internal-IPO share of -0.342 K SO gap (global-moment)
+        so_int_1s = brev_glob * dI_det
+        so_rem_1s = dSO_3_det - so_int_1s
+        so_rem_sim_itcz = (dSO_3_det - brev_glob * dI_det) / (1.0 - brev_glob * geff_m)
+        so_int_sim_itcz = dSO_3_det - so_rem_sim_itcz
+        # Also 10-model equal-wt mean
+        so_int_m10_1s = ma_brev["mmm"] * dI_det
+        so_int_m10_sim = dSO_3_det - (dSO_3_det - ma_brev["mmm"] * dI_det) / (1.0 - ma_brev["mmm"] * geff_m)
+        # Also structural pure one-way lambda
+        so_int_lam_1s = lam_glob * dI_det
+        so_int_lam_sim = dSO_3_det - (dSO_3_det - lam_glob * dI_det) / (1.0 - lam_glob * geff_m)
+
+        biv_summary[label] = dict(
+            brev_glob=brev_glob, brev_glob_se=brev_glob_se, r_glob=r_glob, so_cond_sd=so_cond_sd,
+            lam_glob=lam_glob, ma_brev=ma_brev, brev_med=brev_med, brev_no_ipsl=brev_no_ipsl, brev_481=brev_481,
+            so_int_1s=so_int_1s, so_rem_1s=so_rem_1s, so_int_sim_itcz=so_int_sim_itcz, so_rem_sim_itcz=so_rem_sim_itcz,
+        )
+        print(f"  [{label:14s}] Global-moment beta(SO|IPO)={brev_glob:+.4f}±{brev_glob_se:.4f} K/s (r={r_glob:.3f}, sd_SO|I={so_cond_sd:.4f} K) | "
+              f"10-mod MMM={ma_brev['mmm']:+.4f}±{ma_brev['se_mm']:.4f} | DL-RE={ma_brev['mu_re']:+.4f} | med={brev_med:+.4f} | excl-IPSL={brev_no_ipsl:+.4f} | 481-pool={brev_481:+.4f} | struct-lambda={lam_glob:+.4f}")
+        print(f"    Internal-IPO share of SO gap ({dSO_3_det:+.3f} K): global 1-step={so_int_1s:+.3f}K ({so_int_1s/dSO_3_det*100:.1f}%, rem={so_rem_1s:+.3f}K), "
+              f"simultaneous={so_int_sim_itcz:+.3f}K ({so_int_sim_itcz/dSO_3_det*100:.1f}%, rem={so_rem_sim_itcz:+.3f}K); "
+              f"10-mod MMM={so_int_m10_1s/dSO_3_det*100:.1f}%/{so_int_m10_sim/dSO_3_det*100:.1f}%; struct-lambda={so_int_lam_1s/dSO_3_det*100:.1f}%/{so_int_lam_sim/dSO_3_det*100:.1f}%")
+
+    # Assert reviewer's ~35-40% internal-IPO share of SO gap is reproduced!
+    assert 35.0 < biv_summary["ObsProj_pacsub"]["so_int_sim_itcz"] / dSO_3_det * 100.0 < 38.0
+    assert 40.0 < biv_summary["ObsProj_pacsub"]["so_int_1s"] / dSO_3_det * 100.0 < 43.0
+
+    # ------------------------------------------------------------------
+    # 5. 100,000-DRAW MONTE CARLO: BASELINE CMIP VS LABELED WHAT-IF SCENARIOS
+    # ------------------------------------------------------------------
+    print("\n--- 5. 100,000-Draw Monte Carlo: Baseline CMIP10 vs. Labeled Conditional Southern Ocean What-If Scenarios ---")
+    NMC = 100000
+    for seed_off, (label, dk, g_arr, bf_arr, obs3_val, obs4_val, obs_e) in enumerate([
+        ("ObsProj_pacsub", "EOF_obs_pacsub", g8_proj, int_s_prj, obs3_proj, obs4_proj, obs["obs_4"]["ERSSTv5"]["EOF_obs_pacsub"]),
+        ("TPI_raw_norm",   "TPI_raw_norm",   g8_tpi,  int_s_tpi, obs3_tpi,  obs4_tpi,  obs["obs_4"]["ERSSTv5"]["TPI_raw_norm"]),
+    ]):
+        rng = np.random.default_rng(20260326 + seed_off)
+        obs3_arr = np.array([obs["obs_4"][k][dk] for k in ("ERSSTv5", "HadISST1", "COBE-SST2")])
+        obs3_sd = float(obs3_arr.std(ddof=1))
         f_m, f_se, sd_int = meta_map[dk]["mmm"], meta_map[dk]["se_mm"], meta_map[dk]["pooled_int_sd"]
+        g_m, g_se = float(g_arr.mean()), float(g_arr.std(ddof=1) / np.sqrt(8))
+        bf_m, bf_se = float(bf_arr.mean()), float(bf_arr.std(ddof=1) / np.sqrt(10))
+        bs = biv_summary[label]
+
+        # Parameter & uncertainty draws
         f_d = f_m + f_se * rng.standard_t(df=9, size=NMC)
-        dso_3 = (so_obs_3m + rng.normal(0, np.hypot(so_obs_3sd / np.sqrt(3), so_int_sd), size=NMC)) - (so_mod_m + so_mod_se * rng.standard_t(df=9, size=NMC))
-        dso_e = (so_obs_3[0] + rng.normal(0, so_int_sd, size=NMC)) - (so_mod_m + so_mod_se * rng.standard_t(df=9, size=NMC))
         g_d = g_m + g_se * rng.standard_t(df=7, size=NMC)
         itcz_d = np.clip(rng.normal(1.70, 0.255, size=NMC), 1.0, 2.6)
-        tot_unadj = f_d + g_d * dso_3
-        tot_itcz3 = f_d + itcz_d * g_d * dso_3
-        tot_itcze = f_d + itcz_d * g_d * dso_e
-        int_d = rng.normal(0, sd_int, size=NMC)
-        p_raw4 = float(np.mean((f_d + int_d) <= obs4) * 100.0)
-        p_adj4 = float(np.mean((tot_itcz3 + int_d) <= obs4) * 100.0)
-        p_neg  = float(np.mean(tot_itcz3 < 0) * 100.0)
-        print(f"  [{label:14s}] Raw CMIP={f_m:+.3f} -> +SO(unadj)={tot_unadj.mean():+.3f} -> "
-              f"+SO(ITCZ,3-obs)={tot_itcz3.mean():+.3f} [{np.percentile(tot_itcz3,2.5):+.3f},{np.percentile(tot_itcz3,97.5):+.3f}] (P<0={p_neg:.1f}%) "
-              f"| +SO(ITCZ,ERSST)={tot_itcze.mean():+.3f} | Exc(4-obs): {p_raw4:.1f}%->{p_adj4:.1f}% | Share(3-obs): {f_m/obs3*100:.1f}%->{tot_itcz3.mean()/obs3*100:.1f}%")
+        geff_d = itcz_d * g_d
+        so_obs_d = so_obs_3m + rng.normal(0.0, so_obs_3sd / np.sqrt(3.0), size=NMC)
+        so_mod_d = so_mod_m + so_mod_se * rng.standard_t(df=9, size=NMC)
+        dSO_obs_d = so_obs_d - so_mod_d
+        ipo_obs_d = obs3_val + rng.normal(0.0, obs3_sd / np.sqrt(3.0), size=NMC)
+        dI_obs_d = ipo_obs_d - f_d
+
+        # Reverse slope uncertainty (global-moment scaling of forward internal slope)
+        brev_d = np.clip(bs["brev_glob"] + bs["brev_glob_se"] * rng.standard_t(df=9, size=NMC), -0.05, 0.25)
+        eps_so_cond = rng.normal(0.0, bs["so_cond_sd"], size=NMC)
+        eps_so_unc  = rng.normal(0.0, so_int_sd, size=NMC)
+        int_d = rng.normal(0.0, sd_int, size=NMC)
+
+        # Scenario 0: Baseline CMIP10 forced mean (unadjusted)
+        s0 = f_d
+
+        # Residual SO gap SNR (non-IPO internal SO variability + obs/model/slope uncertainty)
+        dSO_rem_1s_d = dSO_obs_d - brev_d * dI_obs_d + eps_so_cond
+        denom_unadj = np.clip(1.0 - brev_d * g_d, 0.3, 2.0)
+        denom_itcz  = np.clip(1.0 - brev_d * geff_d, 0.3, 2.0)
+        dSO_rem_sim_unadj_d = (dSO_obs_d - brev_d * dI_obs_d + eps_so_cond) / denom_unadj
+        dSO_rem_sim_itcz_d  = (dSO_obs_d - brev_d * dI_obs_d + eps_so_cond) / denom_itcz
+
+        # Scenario 1 (Labeled What-If: internal-IPO-removed residual SO gap treated as forced)
+        s1a_unadj = f_d + g_d * dSO_rem_1s_d
+        s1a_itcz  = f_d + geff_d * dSO_rem_1s_d
+        s1b_unadj = f_d + g_d * dSO_rem_sim_unadj_d
+        s1b_itcz  = f_d + geff_d * dSO_rem_sim_itcz_d
+
+        # Sensitivity: structural pure one-way lambda & ERSSTv5-only SO for Scenario 1b
+        cov_d = (bf_m + bf_se * rng.standard_t(df=9, size=NMC)) * (so_int_sd ** 2)
+        lam_d = np.clip((cov_d - g_d * (so_int_sd ** 2)) / (sd_int ** 2 - g_d * cov_d), -0.05, 0.25)
+        s1c_itcz = f_d + geff_d * ((dSO_obs_d - lam_d * dI_obs_d + eps_so_cond) / np.clip(1.0 - lam_d * geff_d, 0.3, 2.0))
+        dSO_e_obs_d = so_obs_3[0] - so_mod_d
+        dI_e_obs_d  = obs_e - f_d
+        s1b_itcz_e = f_d + geff_d * ((dSO_e_obs_d - brev_d * dI_e_obs_d + eps_so_cond) / denom_itcz)
+
+        # Scenario 2 (Labeled Upper-Bound What-If: 100% of observed-minus-CMIP SO gap treated as forced)
+        dSO_full_d = dSO_obs_d + eps_so_unc
+        s2_unadj = f_d + g_d * dSO_full_d
+        s2_itcz  = f_d + geff_d * dSO_full_d
+        s2_itcz_e = f_d + geff_d * (dSO_e_obs_d + eps_so_unc)
+
+        rem_lo, rem_hi = np.percentile(dSO_rem_sim_itcz_d, [2.5, 97.5])
+        rem_snr = abs(dSO_rem_sim_itcz_d.mean()) / dSO_rem_sim_itcz_d.std(ddof=1)
+        rem_pneg = float(np.mean(dSO_rem_sim_itcz_d < 0) * 100.0)
+        print(f"\n  [{label}] Obs3={obs3_val:+.3f}s, Obs4={obs4_val:+.3f}s, ERSST={obs_e:+.3f}s")
+        print(f"    Residual SO gap (simultaneous, after removing internal-IPO part): mean={dSO_rem_sim_itcz_d.mean():+.3f} K "
+              f"[95% {rem_lo:+.3f},{rem_hi:+.3f}], SD={dSO_rem_sim_itcz_d.std(ddof=1):.3f} K, |z|={rem_snr:.2f}, P(<0)={rem_pneg:.1f}%")
+        assert rem_lo < 0 < rem_hi and 1.0 < rem_snr < 1.5
+
+        scen_list = [
+            ("S0  Baseline CMIP10 (unadjusted forced)        ", s0),
+            ("S1a What-if: 1-step int-IPO rem, ETIN only     ", s1a_unadj),
+            ("S1a What-if: 1-step int-IPO rem, +1.70x ITCZ   ", s1a_itcz),
+            ("S1b What-if: Simult int-IPO rem, ETIN only     ", s1b_unadj),
+            ("S1b What-if: Simult int-IPO rem, +1.70x ITCZ   ", s1b_itcz),
+            ("S1b What-if: Simult (ERSSTv5 SO), +1.70x ITCZ  ", s1b_itcz_e),
+            ("S1c What-if: Struct-lambda rem, +1.70x ITCZ    ", s1c_itcz),
+            ("S2  Upper-bound what-if: 100% SO, ETIN only    ", s2_unadj),
+            ("S2  Upper-bound what-if: 100% SO, +1.70x ITCZ  ", s2_itcz),
+            ("S2  Upper-bound what-if: 100% SO (ERSST),+1.70x", s2_itcz_e),
+        ]
+        for sname, arr in scen_list:
+            lo, hi = np.percentile(arr, [2.5, 97.5])
+            pneg = float(np.mean(arr < 0) * 100.0)
+            sh3 = float(arr.mean() / obs3_val * 100.0)
+            sh4 = float(arr.mean() / obs4_val * 100.0)
+            exc4 = float(np.mean((arr + int_d) <= obs4_val) * 100.0)
+            print(f"    {sname}: {arr.mean():+.3f} [{lo:+.3f},{hi:+.3f}] (P<0={pneg:5.1f}%) | "
+                  f"Share 3-obs={sh3:4.1f}% (4-obs={sh4:4.1f}%) | Unexpl(3-obs)={100-sh3:4.1f}% | Exc(4-obs)={exc4:4.1f}%")
+
         if label == "ObsProj_pacsub":
-            assert -1.20 < tot_itcz3.mean() < -1.10 and p_neg > 99.5
-            assert -1.32 < tot_itcze.mean() < -1.22
+            assert -0.76 < s0.mean() < -0.73 and 24.5 < s0.mean() / obs3_val * 100 < 26.0
+            assert -1.03 < s1b_itcz.mean() < -0.98 and 33.0 < s1b_itcz.mean() / obs3_val * 100 < 35.0
+            assert -1.01 < s1a_itcz.mean() < -0.96 and 32.5 < s1a_itcz.mean() / obs3_val * 100 < 34.5
+            assert -1.18 < s2_itcz.mean() < -1.13 and 38.5 < s2_itcz.mean() / obs3_val * 100 < 40.0
         else:
-            assert -0.43 < tot_itcz3.mean() < -0.35 and p_neg > 94.0
+            assert -0.25 < s0.mean() < -0.22 and 8.0 < s0.mean() / obs3_val * 100 < 9.0
+            assert -0.37 < s1b_itcz.mean() < -0.32 and np.percentile(s1b_itcz, 97.5) > 0
+            assert -0.42 < s2_itcz.mean() < -0.37 and np.percentile(s2_itcz, 97.5) > 0
 
     print("\nALL PC-003265 ASSERTIONS PASSED CLEANLY (EXIT 0).")
 

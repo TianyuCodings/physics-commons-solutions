@@ -1,121 +1,149 @@
 ==============================================================================
-MODULE 1: Exact Coupled (2+3) Isospin, Landau/SNC Boundary & RFT<->FVU Proofs
+MODULE 1: Spin-1/2 Coupled (2+3) RFT Formalism (I=5/2,3/2,1/2; d^2=0,1,2,3)
 ==============================================================================
-  [PASS] 12x12 isospin block-diagonalization (I=5/2,3/2,1/2): off=7.67e-16, block=8.88e-16
-  [PASS] 2->3 orthogonal CGs U_S (3x3), U_A (2x2); I=5/2 leakage = 3.48e-16
-  [PASS] 2509.24778 (0.2)      : sqrt(sig_L(E_max))=   1.19, gap_sig/Mpi^2=0.4584, H(SNC)=H(Landau)=0, H(th)=1
-  [PASS] ETMC (2307.12846)     : sqrt(sig_L(E_max))=1080.23, gap_sig/Mpi^2=0.3561, H(SNC)=H(Landau)=0, H(th)=1
-  [PASS] Lang (1610.01422)     : sqrt(sig_L(E_max))=1128.62, gap_sig/Mpi^2=0.3999, H(SNC)=H(Landau)=0, H(th)=1
-  [PASS] CLS D200 (2208.03867) : sqrt(sig_L(E_max))=1172.07, gap_sig/Mpi^2=0.4661, H(SNC)=H(Landau)=0, H(th)=1
-  [PASS] RFT<->FVU determinant equivalence: aug=3.72e-14, Schur=2.71e-15; coupled 2+3 optical theorem=8.90e-16
+  [PASS] 10x10 charged->isospin block-diag (2509.24778 Table 1): off-block = 7.67e-16
+  [PASS] 2509.24778 Eq. (2.5) convention audit at M_Delta=1335 MeV: |K2^-1 + F_inf|=1.37e-05 (pole!) vs |K2^-1 - F_inf|=1.01e-02
+  [PASS] 2509.24778 App. C Wigner D(p), Dbar(p) vs 2D quad: err=1.46e-11, D=Db^dag err=1.12e-16
+  [PASS] F_pair_block Eq. (A.15) residue (l=0,1): rel err=1.35e-07; RGL Z_lm Lam-inv=5.68e-14; Landau/SNC cutoffs OK
+  [PASS] All 12 channels (I=5/2,3/2,1/2 x d^2=0,1,2,3): Herm(F3)=3.94e-15, cov(F3,F2)=4.04e-15, Herm(K_df)=2.15e-16, cov(K_df)=2.28e-15
+  [PASS] Rest-frame RS K23^(3/2+) pure P_33 selectivity (S_31/P_31 leakage): 6.77e-16
+  [PASS] arXiv:2509.24778 Sec. 5 Benchmark (I=5/2, G_1g(0), M_N=1100, M_pi=300, M_Delta=1335 MeV):
+         Fig. 3 (K_0=0)     : L=4->5.82598, L=5->5.74332, L=6->5.70949 (Npipi), L=7->5.86981 (Delta*pi)
+         Fig. 4 (K_0=+-500) : L=4 [-500/0/+500]=[5.86854, 5.82598, 5.79108] | L=5=[5.75288, 5.74332, 5.73513]
+  Module 1 elapsed: 6.77 s
 
 ==============================================================================
-MODULE 2: Doubled Cubic Groups, SU(2) Wigner Rotations & Spin-1/2 Box Matrix
+MODULE 2: Physical Coupled (2+3) RFT <-> FVU Spectrum Equivalence & Hybridization
 ==============================================================================
-  [PASS] Doubled groups (96,16,8,12) & Wigner D^(1/2): unit=1.44e-15, O^D=1.00e-15, O_h^D=1.22e-15
-  [PASS] Overall-CMF Canonical Spin Lemma (all 4 frames): max err = 7.77e-16
-  [PASS] Unequal-mass RGL Z_lm Lambda-invariance (l=0..3, u^2><0): max err = 5.68e-14
-  [PASS] Spin-1/2 box matrix B^(P) (all 4 frames): Hermiticity=8.67e-19, LG(P)^D cov=2.22e-16
+  --- 2a. Physical Spectrum Equivalence (RFT vs Hermitian FVU) across ALL 12 Channels ---
+    I=2.5 G1g(0): E_RFT=5.76610885, E_FVU=5.76610885, |dE|=8.88e-16, logdet=7.1e-15
+    I=2.5 G1 (1): E_RFT=5.88689712, E_FVU=5.88689712, |dE|=3.04e-13, logdet=3.0e-12
+    I=2.5 G  (2): E_RFT=6.07281852, E_FVU=6.07281852, |dE|=1.02e-12, logdet=2.3e-13
+    I=2.5 G  (3): E_RFT=6.05000929, E_FVU=6.05000929, |dE|=1.11e-13, logdet=3.4e-13
+    I=1.5 Hg (0): E_RFT=6.06988613, E_FVU=6.06988613, |dE|=2.31e-14, logdet=8.0e-13
+    I=1.5 G2 (1): E_RFT=6.01302753, E_FVU=6.01302753, |dE|=7.96e-13, logdet=3.4e-13
+    I=1.5 G  (2): E_RFT=5.72237704, E_FVU=5.72237704, |dE|=1.65e-13, logdet=1.0e-12
+    I=1.5 G  (3): E_RFT=5.74600128, E_FVU=5.74600128, |dE|=9.68e-14, logdet=1.1e-13
+    I=0.5 G1g(0): E_RFT=5.62543340, E_FVU=5.62543340, |dE|=1.68e-13, logdet=7.1e-14
+    I=0.5 G1 (1): E_RFT=5.67806809, E_FVU=5.67806809, |dE|=1.50e-12, logdet=4.5e-13
+    I=0.5 G  (2): E_RFT=5.70600715, E_FVU=5.70600715, |dE|=1.22e-12, logdet=1.0e-12
+    I=0.5 G  (3): E_RFT=5.58354070, E_FVU=5.58354070, |dE|=1.42e-12, logdet=2.3e-13
+  [PASS] All 12 channels RFT<->FVU physical spectrum match: max|dE|=1.50e-12 M_pi, max|logdet|=3.04e-12
+  --- 2b. Exact Npi <-> Npipi Decoupling (g_23=0) & Coupled Hybridization (g_23!=0) ---
+    I=0.5 G1g(0): QC3 (3b Npipi)=5.620342, decoupled=5.620342 (err=0.0e+00) -> coupled=5.625433 (shift=+0.00509 M_pi)
+    I=0.5 G1 (1): QC2 (2b Npi)=5.674485, decoupled=5.674485 (err=0.0e+00) -> coupled=5.678068 (shift=+0.00358 M_pi)
+    I=1.5 Hg (0): QC3 (3b Npipi)=6.070540, decoupled=6.070540 (err=3.1e-14) -> coupled=6.069886 (shift=-0.00065 M_pi)
+    I=1.5 G  (2): QC2 (2b Npi)=5.720382, decoupled=5.720382 (err=0.0e+00) -> coupled=5.722377 (shift=+0.00199 M_pi)
+  Module 2 elapsed: 25.97 s
 
 ==============================================================================
-MODULE 3: Application A — Real ETMC (2307.12846) Delta(1232) Coupled 2+3 Analysis
+MODULE 3: Application A — Real ETMC (2307.12846 Table X) Delta(1232) Analysis
 ==============================================================================
+  [PASS] Corrected 3D pi-Delta L->inf check (E*=1200 MeV): Sigma_H^IV=-0.15202
+         L=14 fm: d=(0,0,0)->-0.16422, d=(0,0,1)->-0.16262 | L=18 fm: d=(0,0,0)->-0.13832, d=(0,0,1)->-0.13997
+  [PASS] ETMC L=64 kinematic check: rest-frame max|Sigma_H^FV(1090..1360)|=2.34e-15 (exact kinematic zero);
+         moving frames at 1350 MeV: d=(0,0,1)->-1.224 (n=2), d=(1,1,1)->-2.149 (n=4)
   [PASS] PDG Delta(1232) BW sanity check: 1208.1-40.8i MeV, |r|=36.9 MeV, th=-57.9 deg
-  --- Real ETMC (2307.12846) Fits: 12-level (<Npipi), 14-level (ETMC main), 18-level (<Npipipi=1362 MeV) ---
+  --- Real ETMC (2307.12846 Table X) Fits: 12 (<Npipi), 14 (ETMC main), 18 (<Npipipi=1362 MeV) ---
     12_below3th  | tmin=1 | M1_BW           | chi2/dof=14.75/ 9 (1.64) | pole=1245.0  -7.5i | |r|= 7.5 ( -9.0 deg)
     12_below3th  | tmin=2 | M1_BW           | chi2/dof= 4.42/ 9 (0.49) | pole=1237.2  -8.9i | |r|= 8.8 (-11.1 deg)
     12_below3th  | tmin=3 | M1_BW           | chi2/dof= 1.22/ 9 (0.14) | pole=1228.6  -7.7i | |r|= 7.7 (-10.2 deg)
     14_ETMC_main | tmin=1 | M1_BW           | chi2/dof=22.86/11 (2.08) | pole=1278.6 -39.5i | |r|=37.8 (-38.0 deg)
     14_ETMC_main | tmin=2 | M1_BW           | chi2/dof= 8.15/11 (0.74) | pole=1268.2 -50.8i | |r|=47.1 (-50.3 deg)
     14_ETMC_main | tmin=2 | M2_ERE2         | chi2/dof= 8.12/11 (0.74) | pole=1267.8 -50.5i | |r|=46.5 (-50.8 deg)
-    14_ETMC_main | tmin=2 | M3_Coupled23    | chi2/dof= 8.15/10 (0.81) | pole=1268.2 -50.8i | |r|=47.1 (-50.3 deg)
+    14_ETMC_main | tmin=2 | M3_Coupled23    | chi2/dof= 8.15/10 (0.81) | pole=1268.2 -50.7i | |r|=47.1 (-50.2 deg)
     14_ETMC_main | tmin=2 | M4_Coupled23_r0 | chi2/dof= 8.15/ 9 (0.91) | pole=1268.2 -50.8i | |r|=47.1 (-50.3 deg)
     14_ETMC_main | tmin=3 | M1_BW           | chi2/dof= 3.27/11 (0.30) | pole=1251.2 -47.6i | |r|=44.0 (-51.6 deg)
     18_below4th  | tmin=1 | M1_BW           | chi2/dof=29.03/15 (1.94) | pole=1277.2 -39.6i | |r|=37.8 (-38.4 deg)
     18_below4th  | tmin=2 | M1_BW           | chi2/dof=10.73/15 (0.72) | pole=1274.8 -53.1i | |r|=49.1 (-50.7 deg)
     18_below4th  | tmin=2 | M2_ERE2         | chi2/dof=10.72/15 (0.71) | pole=1274.3 -52.8i | |r|=48.5 (-51.4 deg)
-    18_below4th  | tmin=2 | M3_Coupled23    | chi2/dof=10.73/14 (0.77) | pole=1274.8 -53.1i | |r|=49.2 (-50.8 deg)
-    18_below4th  | tmin=2 | M4_Coupled23_r0 | chi2/dof=10.72/13 (0.82) | pole=1274.8 -53.0i | |r|=49.1 (-50.7 deg)
+    18_below4th  | tmin=2 | M3_Coupled23    | chi2/dof=10.73/14 (0.77) | pole=1274.8 -53.1i | |r|=49.2 (-50.7 deg)
+    18_below4th  | tmin=2 | M4_Coupled23_r0 | chi2/dof=10.72/13 (0.82) | pole=1274.8 -53.1i | |r|=49.2 (-50.7 deg)
     18_below4th  | tmin=3 | M1_BW           | chi2/dof= 4.62/15 (0.31) | pole=1255.6 -49.5i | |r|=45.6 (-52.3 deg)
   [UQ] ETMC 14-level (ETMC main) (tmin=2, N_boot=40, AIC weights=[0.397 0.403 0.146 0.054]):
        Re(sqrt(s_Delta)) = 1268.0 +- 10.9_stat +- 0.2_mod +- 13.7_tmin MeV
-       Im(sqrt(s_Delta)) =  -50.7 +- 13.2_stat +- 0.1_mod +-  5.6_tmin MeV
-       |r_Npi|           =   46.8 +- 10.4_stat +- 0.3_mod MeV,  theta = -50.5 +- 11.4_stat +- 0.2_mod deg
+       Im(sqrt(s_Delta)) =  -50.6 +- 13.2_stat +- 0.1_mod +-  5.6_tmin MeV
+       |r_Npi|           =   46.8 +- 10.4_stat +- 0.3_mod MeV,  theta = -50.5 +- 11.4_stat +- 0.3_mod deg
   [UQ] ETMC 18-level (<Npipipi) (tmin=2, N_boot=40, AIC weights=[0.399 0.4   0.147 0.054]):
        Re(sqrt(s_Delta)) = 1274.6 +-  6.8_stat +- 0.2_mod +- 10.8_tmin MeV
-       Im(sqrt(s_Delta)) =  -53.0 +- 13.5_stat +- 0.1_mod +-  6.7_tmin MeV
-       |r_Npi|           =   48.9 +- 10.4_stat +- 0.3_mod MeV,  theta = -51.0 +- 12.0_stat +- 0.3_mod deg
-  --- Physical Chiral Profile Likelihood over f_{Delta Delta pi} (18-level, tmin=2) ---
-    f_DDpi=0.0: chi2=10.73 (dchi2=+0.00) | pole=1274.8-53.1i MeV | 1-eta_P33(1350)=0.0000
-    f_DDpi=1.0: chi2=10.76 (dchi2=+0.03) | pole=1275.2-53.4i MeV | 1-eta_P33(1350)=0.0004
-    f_DDpi=2.0: chi2=10.85 (dchi2=+0.12) | pole=1276.5-54.4i MeV | 1-eta_P33(1350)=0.0017
-    f_DDpi=4.0: chi2=11.21 (dchi2=+0.48) | pole=1281.9-58.7i MeV | 1-eta_P33(1350)=0.0007
-    f_DDpi=6.0: chi2=11.86 (dchi2=+1.13) | pole=1291.6-67.4i MeV | 1-eta_P33(1350)=0.0003
-    f_DDpi=8.0: chi2=13.06 (dchi2=+2.33) | pole=1304.8-68.1i MeV | 1-eta_P33(1350)=0.0002
-    f_DDpi=10.0: chi2=15.99 (dchi2=+5.26) | pole=1314.1-54.6i MeV | 1-eta_P33(1350)=0.0001
-    f_DDpi=12.0: chi2=25.45 (dchi2=+14.72) | pole=1306.0-30.2i MeV | 1-eta_P33(1350)=0.0001
-  Module 3 elapsed: 53.78 s
+       Im(sqrt(s_Delta)) =  -53.0 +- 13.6_stat +- 0.1_mod +-  6.7_tmin MeV
+       |r_Npi|           =   48.9 +- 10.4_stat +- 0.3_mod MeV,  theta = -51.0 +- 12.1_stat +- 0.3_mod deg
+  --- Corrected Unconstrained Profile Likelihood over f_{Delta Delta pi} (18-level, tmin=2) ---
+    f_DDpi= 0.0: MR=1301.0, GR= 138.3 | chi2=10.73 (dchi2=+0.00) | pole=1274.8-53.1i MeV | 1-eta(1350)=0.000%
+    f_DDpi= 1.0: MR=1301.2, GR= 138.9 | chi2=10.73 (dchi2=+0.00) | pole=1274.8-52.9i MeV | 1-eta(1350)=0.038%
+    f_DDpi= 2.0: MR=1301.7, GR= 140.8 | chi2=10.74 (dchi2=+0.01) | pole=1274.8-52.3i MeV | 1-eta(1350)=0.153%
+    f_DDpi= 4.0: MR=1303.9, GR= 148.6 | chi2=10.77 (dchi2=+0.04) | pole=1274.9-49.8i MeV | 1-eta(1350)=0.595%
+    f_DDpi= 6.0: MR=1307.8, GR= 163.5 | chi2=10.83 (dchi2=+0.10) | pole=1274.8-45.9i MeV | 1-eta(1350)=1.278%
+    f_DDpi= 8.0: MR=1314.3, GR= 189.6 | chi2=10.91 (dchi2=+0.18) | pole=1274.6-40.4i MeV | 1-eta(1350)=2.125%
+    f_DDpi=10.0: MR=1325.1, GR= 236.7 | chi2=11.01 (dchi2=+0.28) | pole=1274.0-33.7i MeV | 1-eta(1350)=3.038%
+    f_DDpi=12.0: MR=1343.8, GR= 331.6 | chi2=11.14 (dchi2=+0.41) | pole=1273.0-25.8i MeV | 1-eta(1350)=3.913%
+    f_DDpi=16.0: MR=1489.9, GR=1751.6 | chi2=11.47 (dchi2=+0.75) | pole=1269.7 -8.1i MeV | 1-eta(1350)=5.227%
+  [PASS] Flat corrected profile (dchi2(12)=+0.41 << 3.84): single-volume Delta+Npi yields NO 95% CL bound on f_DDpi.
+  Module 3 elapsed: 57.82 s
 
 ==============================================================================
-MODULE 4: Relativistic Dirac/RS Coupled 2+3 Roper IVU/FVU & Decoupling Checks
+MODULE 4: Rest-Frame J^P=1/2^+ Roper IVU/FVU (Pure SAID WI08 SES Calibration)
 ==============================================================================
-  [PASS] UCHPT sigma poles: Lam=900->466.20-215.95i, Lam=1300->467.21-175.94i (2611.17139 Table 1!)
+  [PASS] UCHPT sigma poles (2611.17139 Table 1): Lam=900->466.20-215.95i, Lam=1300->467.21-175.94i MeV
   [PASS] Relativistic Delta(1232): f_ND=2.8362, m_b=1390.48 -> exact pole 1209.0-50.0i MeV
   [PASS] Dirac completeness (2 m_N sum u ubar = p/+m_N): err=2.27e-13; OPE symmetry=1.04e-17
-  [PASS] Nucleon renorm: T11/T_phys=0.99987 (m_N^b=932.91 MeV); 2b-unitarity |1-|S||=1.32e-06, rel=1.73e-04
-  [PASS] Coupled 2+3 optical theorem at E=1300 MeV: rel err=2.75e-15 (2b=0.818, piD=0.019, sigN=0.113, OPE=0.050)
-  [PASS] Decoupling to 2-body RGL Luescher QC2 (L=4.4 fm): FVU=1277.922 vs Luescher=1277.970 MeV (diff=0.048 MeV)
-  [PASS] Decoupling to pure 3-body QC3 (Npi off, L=4.4 fm): [1204.87, 1292.97] MeV | Module 4: 2.81 s
+  [PASS] Pure SAID WI08 SES fit (26 pts, m_R=2000 MeV, ZERO pole constraint): chi2/dof=617.6/48
+         Params=[-0.3712, -3.1671, +1.3452, -3.3603] | Z_N=1.3779, m_N^b=932.75 MeV
+         Emergent physical Roper pole: 1351.75-97.72i MeV (|r_Npi|=35.89 MeV, th=-121.4 deg); 0 spurious subth poles
+  [PASS] Nucleon renorm: T11/T_phys=0.99987; 2b-unitarity |1-|S||=1.29e-06, rel=2.03e-04
+  [PASS] Coupled 2+3 optical theorem at E=1300 MeV: rel err=8.11e-15 (2b=0.798, piD=0.021, sigN=0.127, OPE=0.053)
+  [PASS] Decoupling to 2-body RGL Luescher QC2 (L=4.4 fm): FVU=1278.970 vs Luescher=1278.882 MeV (diff=0.088 MeV)
+  [PASS] Decoupling to pure 3-body QC3 (Npi off, L=4.4 fm): [1204.49, 1291.79] MeV | Module 4: 5.35 s
 
 ==============================================================================
-MODULE 5: App B1 (Real Lang et al. 1610.01422) & App B2 (Multi-Volume Closure/UQ)
+MODULE 5: App B1 (Real Lang 1610.01422) & App B2 (Synthetic CLS-D200 Closure)
 ==============================================================================
-  --- Application B1: Real Lang et al. (1610.01422) Confrontation (L=2.902 fm, Mpi=164.4, MN=969 MeV) ---
+  --- Application B1: Real Lang et al. (1610.01422 Table III) Confrontation (L=2.902 fm, Mpi=164.4, MN=969 MeV) ---
     Observed Table III (<1650 MeV)       : [963(12), 1348(58), 1495(42)] MeV
-    2-body Npi ONLY                      : [958.3, 1417.0, 1643.9]
-    Npi + sigma N (no pi Delta)          : [958.6, 1269.1, 1431.1, 1624.9, 1641.2]
-    FULL Coupled 2+3 (Npi+piDelta+sigmaN): [970.5, 1268.1, 1425.4, 1593.0, 1631.0]
-    ZERO-FREE-PARAMETER chi2 (3 levels)  : chi2 = 5.03 (chi2/3 = 1.68)
+    2-body Npi ONLY                      : [958.7, 1420.5, 1648.0]
+    Npi + sigma N (no pi Delta)          : [959.0, 1267.2, 1431.2, 1626.4, 1641.3]
+    FULL Coupled 2+3 (Npi+piDelta+sigmaN): [970.5, 1266.2, 1430.0, 1591.7, 1631.7]
+    ZERO-FREE-PARAMETER chi2 (3 levels)  : chi2 = 4.77 (chi2/3 = 1.59) [pure SAID WI08 input!]
 
   --- Application B2a: Physical-Point Fisher Bottleneck Diagnostic (Mpi=138.04, < Npipipi=1353 MeV) ---
-    6-vol (<1348 MeV, 16 excited levels) Jacobian singular values: [76.12   6.712  5.288  0.289] MeV/unit
-    -> Smallest s_4 = 0.289 MeV/unit quantifies the physical-point Npipipi=1353 MeV lever-arm cliff!
+    6-vol (<1348 MeV, 16 excited levels) Jacobian singular values: [63.614  6.496  5.157  0.291] MeV/unit
+    -> Smallest s_4 = 0.291 MeV/unit quantifies the physical-point Npipipi=1353 MeV lever-arm cliff!
 
-  --- Application B2b: CLS-D200 Multi-Volume Closure Benchmark (Mpi=200, MN=980, < Npipipi=1580 MeV) ---
-    TRUTH (CLS-D200, Sheet II_Npi,II_piD,II_sigN):
-      R (SMC)  = 1448.24-68.09i MeV (Cauchy contour inv = 0.0186 MeV!)
-      R (SPM)  = 1448.24-68.09i MeV (independent SMC-SPM diff = 0.0030 MeV!)
-      Residues = |r_Npi| = 40.70 MeV (th=-139.3 deg) | |g_piD(100)| = 5.42, |g_sigN(100)| = 3.97e-3
-    L=3.2 fm (Mpi*L=3.24): exc(2) = [1354.34, 1478.49]
-    L=3.8 fm (Mpi*L=3.85): exc(3) = [1362.61, 1415.81, 1526.44]
-    L=4.4 fm (Mpi*L=4.46): exc(5) = [1365.3, 1371.09, 1478.43, 1542.45, 1557.13]
-    L=5.0 fm (Mpi*L=5.07): exc(7) = [1333.52, 1371.48, 1439.88, 1508.76, 1520.46, 1530.15, 1544.92]
-    CLS-D200 Jacobian singular values (17 levels <1560 MeV): [69.623 15.486  9.932  3.948] (13.7x better conditioned!)
+  --- Application B2b: SYNTHETIC CLS-D200 Multi-Volume Closure Benchmark (Mpi=200, MN=980 MeV) ---
+    TRUTH (CLS-D200 synthetic benchmark, Sheet II_Npi,II_piD,II_sigN):
+      R (SMC)  = 1448.91-71.56i MeV (Cauchy contour inv = 0.0298 MeV)
+      R (SPM)  = 1448.91-71.56i MeV (independent SMC-SPM diff = 0.0040 MeV)
+      Residues = |r_Npi| = 39.64 MeV (th=-143.1 deg) | |g_piD(100)| = 5.48, |g_sigN(100)| = 3.91e-3
+    L=3.2 fm (Mpi*L=3.24): exc(2) = [1351.62, 1483.01]
+    L=3.8 fm (Mpi*L=3.85): exc(3) = [1360.7, 1417.25, 1530.6]
+    L=4.4 fm (Mpi*L=4.46): exc(5) = [1364.32, 1371.09, 1480.27, 1542.39, 1556.88]
+    L=5.0 fm (Mpi*L=5.07): exc(7) = [1333.67, 1370.73, 1441.48, 1509.45, 1521.21, 1530.15, 1546.24]
+    CLS-D200 Jacobian singular values (17 levels <1560 MeV): [47.374 19.082  6.557  3.674] (12.6x better conditioned!)
 
-    [Noiseless Closure Test Across All 5 Parametrizations P1..P5]
-      P1_Ref1778  : chi2= 0.00 | R_SMC=1448.2 -68.1i | R_SPM=1448.2 -68.1i | |r|= 40.7 (-139.3 deg) | g2=  5.4, g3=3.97
-      P2_Fit2_1620: chi2= 0.24 | R_SMC=1451.2 -73.0i | R_SPM=1451.2 -73.0i | |r|= 46.6 (-137.7 deg) | g2=  5.4, g3=3.83
-      P3_Heavy2000: chi2= 0.16 | R_SMC=1446.1 -64.4i | R_SPM=1446.1 -64.4i | |r|= 36.7 (-139.8 deg) | g2=  5.4, g3=4.11
-      P4_NoBareR  : chi2= 0.59 | R_SMC=1444.4 -61.3i | R_SPM=1444.4 -61.3i | |r|= 33.8 (-140.0 deg) | g2=  5.4, g3=4.25
-      P5_AltIsobar: chi2= 1.41 | R_SMC=1458.8 -71.3i | R_SPM=1458.8 -71.3i | |r|= 45.8 (-122.8 deg) | g2=  4.9, g3=3.93
+    [Noiseless Synthetic Closure Test Across All 5 Parametrizations P1..P5]
+      P1_Ref2000  : chi2= 0.00 | R_SMC=1448.9 -71.6i | R_SPM=1448.9 -71.6i | |r|= 39.6 (-143.1 deg) | g2=  5.5, g3=3.91
+      P2_Fit2_1778: chi2= 0.12 | R_SMC=1450.8 -76.0i | R_SPM=1450.8 -76.0i | |r|= 44.1 (-142.9 deg) | g2=  5.5, g3=3.79
+      P3_Heavy2200: chi2= 0.02 | R_SMC=1448.1 -69.8i | R_SPM=1448.1 -69.8i | |r|= 38.0 (-143.0 deg) | g2=  5.5, g3=3.98
+      P4_NoBareR  : chi2= 0.18 | R_SMC=1446.7 -66.8i | R_SPM=1446.7 -66.8i | |r|= 35.4 (-142.9 deg) | g2=  5.5, g3=4.10
+      P5_AltIsobar: chi2= 1.08 | R_SMC=1459.9 -75.4i | R_SPM=1459.8 -75.4i | |r|= 45.0 (-126.2 deg) | g2=  5.0, g3=3.92
 
-    [Correlated Benchmark Fit: sigma_E=4.0 MeV, rho=0.35, P1..P5 + AIC]
-      P1_Ref1778  : chi2= 7.85 (AIC=15.85) | R_SMC=1446.7 -63.1i | R_SPM=1446.7 -63.1i | |r|= 38.4 (-138.3 deg) | g2=  5.4, g3=4.01
-      P2_Fit2_1620: chi2= 7.86 (AIC=15.86) | R_SMC=1451.5 -73.6i | R_SPM=1451.5 -73.6i | |r|= 51.8 (-136.3 deg) | g2=  5.4, g3=3.72
-      P3_Heavy2000: chi2= 8.55 (AIC=16.55) | R_SMC=1444.0 -58.8i | R_SPM=1444.0 -58.8i | |r|= 33.7 (-138.9 deg) | g2=  5.4, g3=4.19
-      P4_NoBareR  : chi2= 9.44 (AIC=17.44) | R_SMC=1443.2 -54.7i | R_SPM=1443.2 -54.7i | |r|= 30.3 (-135.4 deg) | g2=  5.3, g3=4.38
-      P5_AltIsobar: chi2= 9.68 (AIC=17.68) | R_SMC=1453.8 -65.0i | R_SPM=1453.8 -65.0i | |r|= 41.9 (-126.6 deg) | g2=  5.0, g3=4.01
-    [PASS] 5x5 Sheet-II Chebyshev off-node accuracy (shift=1.0 MeV): dR=4.86e-04 MeV, d|r|=2.66e-02 MeV
+    [Correlated Synthetic Benchmark Fit: sigma_E=4.0 MeV, rho=0.35, P1..P5 + AIC]
+      P1_Ref2000  : chi2= 7.34 (AIC=15.34) | R_SMC=1446.0 -65.5i | R_SPM=1446.0 -65.5i | |r|= 37.1 (-142.2 deg) | g2=  5.5, g3=4.02
+      P2_Fit2_1778: chi2= 7.58 (AIC=15.58) | R_SMC=1448.0 -70.6i | R_SPM=1448.0 -70.6i | |r|= 42.7 (-142.0 deg) | g2=  5.5, g3=3.88
+      P3_Heavy2200: chi2= 7.46 (AIC=15.46) | R_SMC=1445.1 -63.7i | R_SPM=1445.1 -63.7i | |r|= 35.3 (-142.4 deg) | g2=  5.5, g3=4.09
+      P4_NoBareR  : chi2= 7.97 (AIC=15.97) | R_SMC=1443.5 -60.5i | R_SPM=1443.5 -60.5i | |r|= 32.2 (-142.8 deg) | g2=  5.5, g3=4.23
+      P5_AltIsobar: chi2= 9.24 (AIC=17.24) | R_SMC=1453.2 -68.9i | R_SPM=1453.2 -68.9i | |r|= 41.5 (-131.1 deg) | g2=  5.1, g3=4.03
+    [PASS] 5x5 Sheet-II Chebyshev off-node check (shift=0.9 MeV): dR=7.42e-04 MeV, d|r|=4.25e-02 MeV
 
-    [UQ] CLS-D200 Full Error Budget (N_boot=50/50, AIC weights=[0.281 0.28  0.198 0.128 0.113]):
-         Re(E_R)  = 1447.9 +-  5.8_stat +- 3.7_mod MeV  (TRUTH = 1448.2 MeV, pull=-0.05 sigma)
-         Im(E_R)  =  -64.3 +-  6.0_stat +- 6.5_mod MeV  (TRUTH = -68.1 MeV, pull=+0.42 sigma)
-         R_SPM    = 1447.9 -64.3i MeV                  (TRUTH = 1448.2-68.1i MeV)
-         |r_Npi|  =   40.6 +-  5.2_stat +- 7.7_mod MeV  (TRUTH = 40.7 MeV)
-         th_Npi   = -136.2 +- 10.2_stat +- 3.6_mod deg  (TRUTH = -139.3 deg)
-         3b coupl = |g_piD(100)|=5.3 (TRUTH 5.4), |g_sigN(100)|=4.01e-3 (TRUTH 3.97e-3)
-  Module 5 elapsed: 32.51 s
+    [UQ] SYNTHETIC CLS-D200 Error Budget (N_boot=50/50, AIC weights=[0.254 0.224 0.239 0.185 0.098]):
+         Re(E_R)  = 1446.5 +-  5.9_stat +- 2.7_mod MeV  (TRUTH = 1448.9 MeV, pull=-0.37 sigma)
+         Im(E_R)  =  -65.6 +-  5.3_stat +- 3.5_mod MeV  (TRUTH = -71.6 MeV, pull=+0.94 sigma)
+         R_SPM    = 1446.5 -65.6i MeV                  (TRUTH = 1448.9-71.6i MeV)
+         |r_Npi|  =   37.4 +-  4.0_stat +- 3.7_mod MeV  (TRUTH = 39.6 MeV)
+         th_Npi   = -141.2 +- 10.9_stat +- 3.3_mod deg  (TRUTH = -143.1 deg)
+         3b coupl = |g_piD(100)|=5.5 (TRUTH 5.5), |g_sigN(100)|=4.04e-3 (TRUTH 3.91e-3)
+  Module 5 elapsed: 32.94 s
 
 ==============================================================================
-ALL 5 MODULES PASSED! Total verification runtime: 89.23 s
+ALL 5 MODULES PASSED! Total verification runtime: 128.89 s
 ==============================================================================

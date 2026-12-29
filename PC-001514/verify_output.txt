@@ -1,8 +1,8 @@
-====================================================================================
+======================================================================================
 PC-1514 (PC-001514) STANDALONE VERIFICATION SUITE
-====================================================================================
+======================================================================================
 
-[SECTION 1] Coupled Radial Sternheimer ODE & Multi-Nucleus Covariance Sigma_R
+[SECTION 1] Coupled Radial Sternheimer ODE, Covariance Sigma_R & Nuclear Densities
   Eq.(10) width-identity max relative discrepancy : 1.11e-15  [PASS < 1e-12]
   16O SM (FG08 beta=0.90) : T_R = 0.5404e23 s^-1  (FG08 pub: 0.543, diff -0.48%)
   16O TI (FG08 beta=0.90) : T_R = 0.5028e23 s^-1  (FG08 pub: 0.517, diff -2.75%)
@@ -10,6 +10,8 @@ PC-1514 (PC-001514) STANDALONE VERIFICATION SUITE
   56Fe SM (FG08 beta=0.90): T_R = 0.6364e23 s^-1  (FG08 pub: 0.666, diff -4.44%)
   16O Zero-range (beta=0) : T_R = 0.6200e23 s^-1  (Barrow22 pub: 0.65)
   16O DGR-2 WS Eq.(5)     : T_R = 0.6841e23 s^-1  (Barrow22 pub: 0.65)
+  Core density <rho>_u     (16O_TI, 40Ar, 56Fe): (0.0842, 0.0997, 0.1096) fm^-3  [ratios Ar/O=1.184, Fe/O=1.302]
+  Core density <rho>_annih (16O_TI, 40Ar, 56Fe): (0.0815, 0.0845, 0.0913) fm^-3  [ratios Ar/O=1.037, Fe/O=1.120]
   Antiprotonic-atom parametric rel. std (16O_TI, 40Ar, 56Fe): (3.77%, 3.91%, 3.98%)
   Optical-potential correlation matrix rho_opt:
     16O_TI : [+1.0000, +0.9808, +0.9714]
@@ -37,23 +39,32 @@ PC-1514 (PC-001514) STANDALONE VERIFICATION SUITE
   7. ILL (1994) [free n, n=0, b=0]    : tau=0.86e8 s (pub 0.86; eps*N*<t^2>=1.703e+16 vs beam 1.711e+16 s^2)
   8. MicroBooNE (2023/24) [40Ar TRolke]: T_m=1.05e+26(UB)/8.97e+25(B) yr (pub 1.1e26 yr; global weight < 1e-7)
 
-[SECTION 3] Global 8-Experiment, 5-Target Combination & Sensitivity Studies
+[SECTION 3] Global Combination, Expected vs Observed Decomposition & In-Medium Suppression
   Exact n=0 factorization check |tau(b_true) - tau(b=0)| = 1.15e-14  [PASS < 1e-5]
   Global MLE (full 20% R): g_hat = 0.00276, TS_0 = 0.0295 (0.17 sigma)
   Rolke B (fixed FG08/HM20 R)        : SK=4.691 (4p:4.701) -> Global=5.340e8 s (4p+3p:5.354) | rate gain +29.6%
   Rolke B (parametric Sigma_R^param) : Global=5.335e8 s
   Rolke B (full 20% Sigma_R^full)    : SK=4.598 -> Global=5.240e8 s (UB:5.240, 4p+3p:5.255, LN:5.329) | rate gain +29.9% (vs SK fixed-R: +24.8%)
+  Observed subset decomposition (isolating Frejus 0/2.5 & Kamiokande 0/0.9 fluctuations):
+    Super-K alone (20% R / fix R)                : 4.598 / 4.691e8 s (baseline)
+    SK + SNO + Soudan2 (20% R)                   : 4.653e8 s (rate gain +2.4%)
+    Without Frejus, Kamiokande, IMB (20% / fix R): 4.729 / 4.816e8 s (rate gain +5.8% / +5.4%; keep IMB=4.729e8 s)
+    SK + Frejus + Kamiokande only (20% R)        : 5.131e8 s (rate gain +24.5%)
+    Full 8-exp Global (20% R / fix R)            : 5.240 / 5.340e8 s (rate gain +29.9% / +29.6%)
+    Zero-event Poisson probabilities             : Frejus P(0|2.5)=8.2%, Kamiokande P(0|0.9)=40.7%, joint=3.3%
   Nuclear-model check (fixed R)      : Sternheimer=5.417, Oosterhof R_d=5.413, old DGR Fe=5.193e8 s
   One-sided q_mu (fixed / 20% R)     : SK=5.436/5.354 -> Global=6.167/6.088e8 s
-  True-bkg Asimov sensitivity (fixed R) : SK=5.433 -> Global=5.600e8 s (rate gain +6.2%)
-  True-bkg Asimov sensitivity (20% R)   : SK=5.336 -> Global=5.504e8 s (rate gain +6.4%)
+  True-bkg Asimov sensitivity (fixed R) : SK=5.433 -> No-F/K=5.563 (+4.8%) -> Global=5.600e8 s (rate gain +6.2%)
+  True-bkg Asimov sensitivity (20% R)   : SK=5.336 -> No-F/K=5.468 (+5.0%) -> Global=5.504e8 s (rate gain +6.4%; F/K marginal +1.3%)
   True-bkg Profile-Construction Toy-MC FC & CL_s (full 20% Sigma_R^full, 1000 toys/pt, matched nuisances):
     SK alone (Gauss) @ tau=4.60e8 s: q_obs=2.706 | p_FC=0.077 (q90=2.37) | p_1s=0.048, CL_b=0.612, CL_s=0.078
+    No-F/K/I (Gauss) @ tau=4.73e8 s: q_obs=2.706 | p_FC=0.092 (q90=2.53) | p_1s=0.050, CL_b=0.591, CL_s=0.085
     Global   (Gauss) @ tau=5.24e8 s: q_obs=2.706 | p_FC=0.103 (q90=2.73) | p_1s=0.043, CL_b=0.563, CL_s=0.076
     Global   (Gauss) @ tau=5.50e8 s: q_obs=2.320 | p_FC=0.138 (q90=2.85) | p_1s=0.068, CL_b=0.566, CL_s=0.120
     Global   (LN)    @ tau=5.33e8 s: q_obs=2.706 | p_FC=0.104 (q90=2.75) | p_1s=0.070, CL_b=0.548, CL_s=0.128
+    Light(2H+n)      @ tau=1.57e8 s: q_obs=2.707 | p_FC=0.083 (q90=2.59) | p_1s=0.049, CL_b=0.229, CL_s=0.214
   Bayesian marginalization (prior & nuisance-shape sensitivity):
-    LogNorm, flat Gamma_free (fixed / param / 20% R) : SK=4.783/-/4.609 -> Global=5.288 / 5.286 / 5.129e8 s
+    LogNorm, flat Gamma_free (fixed / param / 20% R) : SK=4.783/-/4.609 | No-F/K/I(20% R)=4.723 (+5.0%) | Global=5.288 / 5.286 / 5.129e8 s
     LogNorm, flat delta_m    (fixed / 20% R)         : SK=-/5.555 -> Global=6.280 / 6.181e8 s
     Trunc-Gauss (r>0.05), flat Gamma_free            : SK(fix)=4.067 -> Global(20% R)=4.819e8 s
   Leave-one-out ablation (Rolke B, full 20% Sigma_R^full):
@@ -63,15 +74,27 @@ PC-1514 (PC-001514) STANDALONE VERIFICATION SUITE
     Drop Kamiokande  -> tau_90 = 5.008e8 s
     Drop Frejus      -> tau_90 = 4.966e8 s
     Drop Super-K     -> tau_90 = 3.478e8 s
-  Continuous 16O in-medium blind-spot envelope tau_90(F_O) [cf. Barrow et al. 2511.01829]:
-    F_O = 1.0: Rolke(fix)=5.340, Rolke(20% R)=5.240, Bayes-LN(20% R)=5.123e8 s
-    F_O = 0.8: Rolke(fix)=4.871, Rolke(20% R)=4.782, Bayes-LN(20% R)=4.664e8 s
-    F_O = 0.6: Rolke(fix)=4.359, Rolke(20% R)=4.283, Bayes-LN(20% R)=4.162e8 s
-    F_O = 0.5: Rolke(fix)=4.085, Rolke(20% R)=4.015, Bayes-LN(20% R)=3.873e8 s
-    F_O = 0.3: Rolke(fix)=3.500, Rolke(20% R)=3.446, Bayes-LN(20% R)=3.289e8 s
-    F_O = 0.1: Rolke(fix)=2.935, Rolke(20% R)=2.903, Bayes-LN(20% R)=2.621e8 s
-    F_O = 0.0: Rolke(fix)=2.914, Rolke(20% R)=2.887, Bayes-LN(20% R)=2.477e8 s
-  Light-only (2H + free n, NO heavy optical pot.): HM20=1.572e8 s | Oosterhof=2.058e8 s | ILL=0.860e8 s
+  Target-Consistent In-Medium Suppression Hierarchy (arXiv:2511.01829; 16O-only fallback withdrawn):
+    [ILL boundary check] Exact Poisson=0.860e8 s, Bayes-LN=0.860e8 s (asymptotic Rolke=1.121e8 s undercovers at n=0,b=0)
+    Case I — Universal suppression F_med across ALL bound targets (16O, 56Fe, 40Ar, 2H); free n (ILL) unaffected:
+      F_med = 1.00: Rolke(20% R) = 5.240e8 s | Bayes-LN(20% R) = 5.129e8 s
+      F_med = 0.50: Rolke(20% R) = 3.756e8 s | Bayes-LN(20% R) = 3.660e8 s
+      F_med = 0.25: Rolke(20% R) = 2.727e8 s | Bayes-LN(20% R) = 2.641e8 s
+      F_med = 0.10: Rolke(20% R) = 1.861e8 s | Bayes-LN(20% R) = 1.768e8 s
+      F_med = 0.05: Bayes-LN(20% R) = 1.357e8 s (Rolke=1.470 approaches n=0,b=0 boundary)
+      F_med = 0.02: Bayes-LN(20% R) = 1.043e8 s (Rolke=1.201 approaches n=0,b=0 boundary)
+      F_med = 0.01: Bayes-LN(20% R) = 0.921e8 s (Rolke=1.129 approaches n=0,b=0 boundary)
+      F_med = 0.00: Bayes-LN(20% R) = 0.860e8 s | Exact Poisson (ILL free n) = 0.860e8 s
+      Bound-vs-ILL parity crossover: F_med* = (0.860/5.129)^2 = 0.028 (R/R_std = 35.6)
+    Case II — Uniform heavy-nucleus (A>=16) suppression F_heavy across 16O, 56Fe, 40Ar; dilute 2H + free n kept:
+      F_heavy = 1.00: HM20 Rolke=5.240, Bayes-LN=5.129 | Oosterhof Rolke=5.318, Bayes-LN=5.196e8 s
+      F_heavy = 0.50: HM20 Rolke=3.796, Bayes-LN=3.706 | Oosterhof Rolke=3.913, Bayes-LN=3.811e8 s
+      F_heavy = 0.25: HM20 Rolke=2.816, Bayes-LN=2.722 | Oosterhof Rolke=2.995, Bayes-LN=2.911e8 s
+      F_heavy = 0.10: HM20 Rolke=2.036, Bayes-LN=1.935 | Oosterhof Rolke=2.324, Bayes-LN=2.230e8 s
+      F_heavy = 0.00: HM20 Rolke=1.572, Bayes-LN=1.366 | Oosterhof Rolke=2.058, Bayes-LN=1.845e8 s
+    Case III — Linear-response density scaling F_A = (1 - <rho>_A/<rho>_O)^2 if tuned to cancel at 16O:
+      Annihilation-weighted <rho>_annih: F_Fe=0.0145, F_Ar=0.0013 => eta_d/eta_O=0: Rolke=1.590/Bayes=1.377e8 s | eta_d/eta_O=0.2: Rolke=1.433/Bayes=1.200e8 s
+      Wavefunction-averaged <rho>_u    : F_Fe=0.0911, F_Ar=0.0337 => eta_d/eta_O=0: Rolke=1.693/Bayes=1.454e8 s | eta_d/eta_O=0.2: Rolke=1.554/Bayes=1.299e8 s
 
 [SECTION 4] 4-Loop alpha_s + 2-Loop MSbar RG, Joint UV Scales & Dinucleon Audit
   Exact 2-loop evanescent-Fierz identity gamma1(Q1t)-gamma1(Q1) = 14*beta_0 (Nf=4,5,6) [PASS]
@@ -81,11 +104,11 @@ PC-1514 (PC-001514) STANDALONE VERIFICATION SUITE
     Q3: U(700 TeV, 2 GeV) = 0.9455 => M(700 TeV) = -47.27e-5 GeV^6 (Rinaldi Table V: -47.00)
     Q5: U(700 TeV, 2 GeV) = 0.2213 => M(700 TeV) = -0.23e-5 GeV^6 (Rinaldi Table V: -0.23)
   Self-consistent 90% CL UV scale lower bounds Lambda_I (TeV) at mu = Lambda_I:
-    Q1 (dim-9)                 : central= 733.2 [686.2, 770.5] (fixR: 736.0, SK: 717.2) | JOINT Prof(G/LN)= 705.1/ 712.2 (SK-joint:687.1) | JOINT Bayes(G/dm)= 690.6/ 732.7
-    Q2 (dim-9)                 : central=1029.4 [989.4,1063.9] (fixR:1033.3, SK:1006.7) | JOINT Prof(G/LN)=1014.7/1016.4 (SK-joint:988.9) | JOINT Bayes(G/dm)=1001.4/1049.1
-    Q3 (dim-9)                 : central= 822.5 [778.5, 858.6] (fixR: 825.6, SK: 804.4) | JOINT Prof(G/LN)= 800.5/ 804.8 (SK-joint:780.2) | JOINT Bayes(G/dm)= 786.1/ 829.3
-    Q5^P (dim-11, eta=v^2/L^2) : central=  38.9 [ 35.7,  41.0] (fixR:  39.0, SK:  38.3) | JOINT Prof(G/LN)=  35.4/  37.1 (SK-joint: 34.6) | JOINT Bayes(G/dm)=  35.3/  37.6
-    AFW1 scalar diquark model  : central= 384.5 TeV (SK:376.1) | JOINT Prof(G)= 369.7 TeV (SK-joint:360.3 TeV)
+    Q1 (dim-9)                 : central= 733.2 [686.2, 770.5] (fixR: 736.0, SK: 717.2) | JOINT Prof(G/LN)= 705.1/ 712.2 (No-FKI:690.3, SK:687.1) | JOINT Bayes(G/dm)= 690.6/ 732.7
+    Q2 (dim-9)                 : central=1029.4 [989.4,1063.9] (fixR:1033.3, SK:1006.7) | JOINT Prof(G/LN)=1014.7/1016.4 (No-FKI:994.0, SK:988.9) | JOINT Bayes(G/dm)=1001.4/1049.1
+    Q3 (dim-9)                 : central= 822.5 [778.5, 858.6] (fixR: 825.6, SK: 804.4) | JOINT Prof(G/LN)= 800.5/ 804.8 (No-FKI:784.0, SK:780.2) | JOINT Bayes(G/dm)= 786.1/ 829.3
+    Q5^P (dim-11, eta=v^2/L^2) : central=  38.9 [ 35.7,  41.0] (fixR:  39.0, SK:  38.3) | JOINT Prof(G/LN)=  35.4/  37.1 (No-FKI: 34.7, SK: 34.6) | JOINT Bayes(G/dm)=  35.3/  37.6
+    AFW1 scalar diquark model  : central= 384.5 TeV (SK:376.1) | JOINT Prof(G)= 369.7 TeV (No-FKI:362.0, SK:360.3 TeV)
 
   BchiPT (arXiv:2604.25989) Dinucleon Cross-Channel Bounds & PDG 2026 Audit:
     |C_nn| = |delta_m|/2 < 6.280e-34 GeV (global 5.24e8 s) vs < 7.016e-34 GeV (SK 4.69e8 s)
@@ -97,6 +120,6 @@ PC-1514 (PC-001514) STANDALONE VERIFICATION SUITE
       With N_Fe/N_O = 30/8 = 3.75 pair-count scaling for 56Fe : <= 2.41e-62 GeV^2 (26.5x looser than 2604.25989 Tab. 6)
     Log-normal n=0 E[1/eps]/eps0^-1 = exp(sig^2/2) = 1.05596 < inf (strictly normalizable on Gamma in [0,inf))
 
-====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 43.70 s
-====================================================================================
+======================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 64.00 s
+======================================================================================

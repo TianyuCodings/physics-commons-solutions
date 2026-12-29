@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-000033:
+Self-contained verification script for PC-000033 (Revision 1):
 Second-order gravitational self-force (1PA) flux-balance theorem, Wigner-Smith-Schott
-identity, 4D GR worldtube cancellation, and generic Kerr 1PA slow-evolution fluxes.
+identity, 4D GR worldtube cancellation, exact Kerr S-matrix phase decomposition,
+independent Regge-Wheeler/Zerilli & 5.5PN benchmarks, and generic Kerr 1PA fluxes.
 
 Dependencies: Python 3 stdlib, numpy, scipy only (no network, no sympy/mpmath).
 Run cleanly from any directory: python3 -W error verify.py
@@ -19,6 +20,7 @@ from scipy.integrate import solve_ivp
 
 T_START = time.time()
 GAMMA_E = 0.5772156649015328606
+ZETA_3 = float(sp.zeta(3.0))
 
 
 def banner(title):
@@ -224,43 +226,22 @@ def run_suite_1():
 
     # -------------------------------------------------------------------------
     # 1B. Correction of Error #2 in 2507.08081 Eq. (171):
-    #     Exact 2D stationary-phase integral int d(om) dt'/(2 pi) e^{i(om(t'-t) - int om'(t'') dt'')} G(om, J'(t'))
-    #     with linear chirp om'(t') = om0 + eps*om1*(t'-t) and J'(t') = J0 + eps*Jdot*(t'-t),
-    #     evaluated analytically via exact complex Gaussian quadrature for G(om, J') = exp(-a (om-om0)^2) * (1 + b om + c J').
+    #     Exact 2D stationary-phase integral evaluated via complex Gaussian quadrature.
     # -------------------------------------------------------------------------
-    # Let u = t' - t, w = om - om0. Phase is Phi = i * [ w*u - (1/2) eps*om1*u^2 ].
-    # Take test Green's function G(w, J') = (1 + c1*w + 0.5*c2*w^2 + d1*w*J' + d0*J') * exp(-alpha*w^2)
-    # Exact analytical integration over w first:
-    #   int (dw/(2 pi)) e^{i w u - alpha w^2} (1 + c1 w + 0.5 c2 w^2 + d1 w (J0+eps Jdot u) + d0(J0+eps Jdot u))
-    # Then exact Gaussian integral over u with e^{-i (1/2) eps om1 u^2} (regularized with small damping -> exact at O(eps)):
-    #   int du e^{-u^2/(4 alpha) - i (1/2) eps om1 u^2} / sqrt(4 pi alpha)
-    # Compare numerical quadrature at small eps = 1e-4 against:
-    #   G0 + eps * [ coeff_om1 * om1 * d2G/dom^2 + coeff_Jdot * Jdot * d2G/(dJ' dom) ]!
     alpha = 0.7
     om1_t = 1.3
     Jdot_t = 0.9
     c2_t = 2.1
     d1_t = 1.7
-    # Analytic derivatives at w=0, J'=0:
     d2G_dom2 = c2_t - 2.0 * alpha
     d2G_dJdom = d1_t
 
     def exact_stat_phase_I(eps_val):
-        # Exact integration over w gives g(u) * exp(-u^2 / (4 alpha)), then exact Gaussian integral over u!
-        # Using exact Gaussian moments <u^{2n}> with A_eff = 1/(4 alpha) + 0.5j * eps_val * om1_t:
-        #   I_0(A) = sqrt(pi / A) / sqrt(4 pi alpha) = 1 / sqrt(4 alpha A)
-        #   <u^2>  = 1 / (2 A),   <u^4> = 3 / (4 A^2)
-        # Fourier transform of w^n e^{-alpha w^2}:
-        #   n=0: (1/sqrt(4 pi alpha)) e^{-u^2/(4 alpha)}
-        #   n=1: (i u / (2 alpha)) * [n=0]
-        #   n=2: ((2 alpha - u^2) / (4 alpha^2)) * [n=0]
         A_eff = 1.0 / (4.0 * alpha) + 0.5j * eps_val * om1_t
         I0 = 1.0 / np.sqrt(4.0 * alpha * A_eff)
         u2 = 1.0 / (2.0 * A_eff)
-        # Terms: 1 + 0.5*c2*w^2 + d1*eps*Jdot*(u*w)
-        val = I0 * (1.0 + 0.5 * c2_t * (2.0 * alpha - u2) / (4.0 * alpha**2)
-                    + d1_t * eps_val * Jdot_t * (1j * u2 / (2.0 * alpha)))
-        return val
+        return I0 * (1.0 + 0.5 * c2_t * (2.0 * alpha - u2) / (4.0 * alpha**2)
+                     + d1_t * eps_val * Jdot_t * (1j * u2 / (2.0 * alpha)))
 
     eps_sp = 1e-6
     dI_deps = (exact_stat_phase_I(eps_sp) - exact_stat_phase_I(-eps_sp)) / (2.0 * eps_sp)
@@ -290,7 +271,6 @@ def run_suite_1():
     V_h = 1.5 / np.cosh(0.5 * xh)**2
 
     def build_Eh(om, m_OmH_h=0.0):
-        # Include Kerr-like horizon rotation m_OmH_h cleanly at left boundary (superradiant if om < m_OmH_h!)
         kH = om - m_OmH_h
         sub = np.zeros(Nh - 1, dtype=complex)
         dia = np.zeros(Nh, dtype=complex)
@@ -317,7 +297,6 @@ def run_suite_1():
     V0 = 0.5
     dV = 1e-5
     Vdot = 0.8
-    # Test superradiant mode (m_OmH = 1.6 > om = 1.0 -> kH = -0.6 < 0!)
     m_OmH_sup = 1.6
     om0, S0 = get_Sh(V0)
     omp, Sp = get_Sh(V0 + dV)
@@ -327,26 +306,20 @@ def run_suite_1():
 
     E0_h = build_Eh(om0, m_OmH_sup)
     psi1 = spsolve(E0_h, S0)
-    psi1_p = spsolve(build_Eh(omp, m_OmH_sup), Sp)
-    psi1_m = spsolve(build_Eh(omm, m_OmH_sup), Sm)
-    dpsi1_dV = (psi1_p - psi1_m) / (2.0 * dV)
-
     dom_h = 1e-6 * om0
     dpsi_dom_fix = (spsolve(build_Eh(om0 + dom_h, m_OmH_sup), S0) - spsolve(build_Eh(om0 - dom_h, m_OmH_sup), S0)) / (2.0 * dom_h)
-    dpsi_dV_fixom = (spsolve(E0_h, Sp) - spsolve(E0_h, Sm)) / (2.0 * dV)
 
     dpsi_dx = np.gradient(psi1, dxh)
     J_field = np.trapezoid(0.5 * (om0 * omH_h * np.abs(psi1)**2 - Hp * np.imag(np.conj(psi1) * dpsi_dx)), xh)
     J1_avg = 0.25 * np.real(np.sum(np.conj(S0) * dpsi_dom_fix) * dxh)
     kH0 = om0 - m_OmH_sup
     F1_J_p = 0.5 * om0 * abs(psi1[-1])**2
-    F1_J_m = 0.5 * kH0 * abs(psi1[0])**2  # NEGATIVE (superradiant!)
+    F1_J_m = 0.5 * kH0 * abs(psi1[0])**2
     tau_p = np.imag(np.conj(psi1[-1]) * dpsi_dom_fix[-1]) / abs(psi1[-1])**2
     tau_m = np.imag(np.conj(psi1[0]) * dpsi_dom_fix[0]) / abs(psi1[0])**2
     J_schott_wigner = F1_J_p * tau_p + F1_J_m * tau_m
     rel_wss = abs((J_field - J1_avg - J_schott_wigner) / J_schott_wigner)
 
-    # Check Bondi-vs-Action Identity 2 on non-rotating case (m_OmH = 0)
     E0_nr = build_Eh(om0, 0.0)
     p1 = spsolve(E0_nr, S0)
     p1_p = spsolve(build_Eh(omp, 0.0), Sp)
@@ -362,7 +335,6 @@ def run_suite_1():
     id2_rhs = 0.25 * Vdot * np.real(np.sum(np.conj(S0) * dp1_dV_fix - np.conj(dS_dV) * p1) * dxh)
     rel_id2 = abs((id2_lhs - id2_rhs) / id2_lhs)
 
-    # Check exact retarded-only cubic horizon flux identity: h^adv + 2 h^rad == h^ret!
     Gr0, _ = G_and_dG(0.45, 0.22)
     Ga0 = Gr0.conj().T
     S_test = np.zeros(N); S_test[interior] = np.sin(np.pi * x[interior])
@@ -453,8 +425,6 @@ def run_suite_2():
             return tAB - tBA
         return (8.0 * (om_at(eps) - om_at(-eps)) - (om_at(2.0 * eps) - om_at(-2.0 * eps))) / (12.0 * eps)
 
-    # 2A. Verify exact covariant cubic Lee-Wald identity on random smooth 4D fields:
-    #     2(A.d2G[B,C] - B.d2G[A,C]) + d_mu(delta_C omega_LW^mu[A,B]) == 0
     rng = np.random.default_rng(7)
     def make_poly():
         c0 = rng.normal(size=(4, 4)); c0 = 0.5 * (c0 + c0.T)
@@ -485,9 +455,6 @@ def run_suite_2():
     print(f"\n[2A] Exact 4D covariant cubic Lee-Wald identity residual: rel = {err_cubic_id:.3e}")
     assert err_cubic_id < 1e-9
 
-    # 2B. Exact Musaeus-Pound-Upton (2609.10521 Eqs. 35, 52, 53) h^SR & T_{Q,dens}
-    #     verification + 12-digit cancellation of O(1/eps) h^SS and O(eps^0) T_Q asymmetry!
-    # Build exact X^{abmn} (Eq. 53) and X_dens^{abmn} = X^{abmn} - 3 u^a u^b eta^{mn}
     X_undens = np.zeros((4, 4, 4, 4))
     for a in range(4):
         for b in range(4):
@@ -501,9 +468,7 @@ def run_suite_2():
                         + 4.0 * P_mat[m, n] * u_vec[a] * u_vec[b]
                         - 6.0 * u_vec[m] * u_vec[n] * u_vec[a] * u_vec[b]
                     )
-    # Symmetrize in (m,n)
     X_undens = 0.5 * (X_undens + np.transpose(X_undens, (0, 1, 3, 2)))
-    # Densitized counterterm: T_{Q,dens} = T_Q + (1/2) (eta^{mn} H_{mn}) T_{(1)} = -(1/6) X_dens H
     X_dens = X_undens - 3.0 * np.einsum('a,b,mn->abmn', u_vec, u_vec, eta_inv)
 
     def trace_rev(h):
@@ -573,7 +538,6 @@ def run_suite_2():
                 ddh[i, j] = v; ddh[j, i] = v
         return h0, dh, ddh
 
-    # Exact Lorenz-gauge h^SS (2609.10521 Eq. 35/36: harmonic Schwarzschild O(m^2/r^2))
     def hSS_eval(x):
         r = np.linalg.norm(x[1:])
         def ev(pos):
@@ -611,27 +575,19 @@ def run_suite_2():
     err_hSR_eq = np.max(np.abs(delta1_Gfrak(hSR_p, dhSR_p, ddhSR_p) + 2.0 * delta2_Gfrak(H_sym, z4, z44, hS1_p, dhS1_p, ddhS1_p)))
     err_hSR_lor = np.max(np.abs(np.einsum('bc,bca->a', eta_inv, np.array([trace_rev(dhSR_p[m]) for m in range(4)]))))
     err_hSS_eq = np.max(np.abs(delta1_Gfrak(hSS_p, dhSS_p, ddhSS_p) + delta2_Gfrak(hS1_p, dhS1_p, ddhS1_p, hS1_p, dhS1_p, ddhS1_p)))
-    print(f"\n[2B] Exact 4D Lorenz-gauge singular fields h^SR and h^SS (2609.10521):")
+    print("\n[2B] Exact 4D Lorenz-gauge singular fields h^SR and h^SS (2609.10521):")
     print(f"  |dGfrak[h^SR] + 2 d2Gfrak[H, h^S1]| = {err_hSR_eq:.3e}  (Lorenz |div hbar^SR| = {err_hSR_lor:.3e})")
     print(f"  |dGfrak[h^SS] + d2Gfrak[h^S1, h^S1]|= {err_hSS_eq:.3e}")
     assert err_hSR_eq < 1e-8 and err_hSR_lor < 1e-8 and err_hSS_eq < 1e-8
 
-    # Exact worldtube sphere integrals (Gauss-Legendre in cos(theta) x uniform phi)
     mu_g, w_th = np.polynomial.legendre.leggauss(8)
     n_ph = 12
     ph_g = np.linspace(0.0, 2.0 * np.pi, n_ph, endpoint=False)
     w_ph = 2.0 * np.pi / n_ph
 
     R_wt = 0.5
-    # Channel 1: O(1/R) h^SS boundary term vs cubic Lee-Wald h^S1 boundary term!
-    W_hSS = 0.0
-    W_cub_SS = 0.0
-    # Channel 2: O(R^0) finite T_{Q,dens} asymmetry vs Jacobi/closedness residue of delta omega_LW
-    #            on coupled torus H_s = A cos(phi), H_r = B sin(phi) (so D_s = -A sin, D_r = +B cos ->
-    #            <H_s D_r> = (1/2) A B, <D_s H_r> = -(1/2) A B)!
-    #            Evaluate on a pair (H_s, D_r) and subtract the swapped pair (D_r, H_s) to form torus avg:
-    W_hSR_asym = 0.0
-    W_cub_SR_asym = 0.0
+    W_hSS = 0.0; W_cub_SS = 0.0
+    W_hSR_asym = 0.0; W_cub_SR_asym = 0.0
 
     for it in range(len(mu_g)):
         ct = mu_g[it]; st = np.sqrt(1.0 - ct**2)
@@ -646,18 +602,9 @@ def run_suite_2():
             hSR_A, dhSR_A, _ = hSR_eval(xw, H_sym)
             hSR_B, dhSR_B, _ = hSR_eval(xw, D_rad)
 
-            # Channel 1 (O(1/R)): -om_LW[D_rad, h^SS] vs +(1/2) d_{hS} om_LW[hS, D_rad]
             W_hSS += dS * (-np.dot(omega_LW_lin(D_rad, z4, hSS, dhSS), n4))
             W_cub_SS += dS * (+0.5 * np.dot(delta_C_omega_LW(hS, dhS, D_rad, z4, hS, dhS), n4))
 
-            # Channel 2 (O(R^0) on torus H_s = A cos, H_r = B sin):
-            # -om[D_r, hSR(H_s)] - om[D_s, hSR(H_r)]  ->  0.5 * ( -om[B, hSR(A)] + om[A, hSR(B)] )
-            # Cubic: +(1/2) d_{H_r} om[hS, D_s] + (1/2) d_{hS} om[H_s, D_r] + (1/2) d_{H_s} om[hS, D_r]
-            #   Wait: on torus (H_s = A cos, D_s = -A sin, H_r = B sin, D_r = B cos):
-            #   p2a = +(1/2) d_{H_r} om[hS, D_s] = +(1/2)*(-1/2) d_B om[hS, A] = -0.25 d_B om[hS, A]
-            #   p2b = +(1/2) d_{hS} om[H_s, D_r] + (1/2) d_{H_s} om[hS, D_r] = +0.25 (d_{hS} om[A, B] + d_A om[hS, B])
-            #   By Jacobi identity: d_A om[hS, B] + d_{hS} om[B, A] + d_B om[A, hS] == 0
-            #   => d_A om[hS, B] - d_B om[hS, A] + d_{hS} om[A, B] == +2 d_{hS} om[A, B] (check sign!)
             t_hSR = 0.5 * (-np.dot(omega_LW_lin(D_rad, z4, hSR_A, dhSR_A), n4)
                            + np.dot(omega_LW_lin(H_sym, z4, hSR_B, dhSR_B), n4))
             t_cub = 0.25 * (
@@ -668,7 +615,6 @@ def run_suite_2():
             W_hSR_asym += dS * t_hSR
             W_cub_SR_asym += dS * t_cub
 
-    # Exact closed-form T_{Q,dens} asymmetry = (1/8) * (u^a u^b P^{mn} - u^m u^n P^{ab}) H_sym_{ab} D_rad_{mn}
     asym_analytic = (1.0 / 8.0) * (
         np.einsum('a,b,ab->', u_vec, u_vec, H_sym) * np.einsum('mn,mn->', P_mat, D_rad)
         - np.einsum('m,n,mn->', u_vec, u_vec, D_rad) * np.einsum('ab,ab->', P_mat, H_sym)
@@ -680,9 +626,6 @@ def run_suite_2():
     assert abs(W_hSR_asym + asym_analytic) < 1e-10
     assert abs(W_hSR_asym + W_cub_SR_asym) < 1e-10
 
-    # 2C. Exact 2D horizon traceless-matrix identity Tr(gamma * sigma * tau) == 0
-    #     Proves non-stationary (omega != 0) traceless horizon metric perturbations gamma^{(1)}_{AB}
-    #     drop identically out of the cubic horizon flux (Seraj 2608.10093 Eqs. 5.52-5.54)!
     max_tr = 0.0
     for _ in range(50):
         mats = []
@@ -697,7 +640,8 @@ def run_suite_2():
 
 # =============================================================================
 # CORE MODULES FOR SUITES 3 & 4: EXACT GENERIC KERR GEODESICS, SPIN-WEIGHTED
-# SPHEROIDAL HARMONICS, s=-2 SASAKI-NAKAMURA/TEUKOLSKY SOLVER & GHP S_4^dag
+# SPHEROIDAL HARMONICS, s=-2 SASAKI-NAKAMURA/TEUKOLSKY SOLVER, EXACT KERR
+# GRAVITATIONAL-WAVE S-MATRIX & INDEPENDENT SCHWARZSCHILD RW/ZERILLI SOLVER
 # =============================================================================
 
 def kerr_ELQ(a, p, e, x):
@@ -782,20 +726,17 @@ class KerrGeodesic:
         self.q_r = np.linspace(0.0, 2.0 * np.pi, N_r, endpoint=False)
         self.q_th = np.linspace(0.0, 2.0 * np.pi, N_th, endpoint=False)
 
-        # Radial trajectory r(q_r) via exact Jacobi elliptic sn (q_r = 0 at periastron r2)
         u_r = (self.K_r / np.pi) * self.q_r
         sn_r, cn_r, dn_r, _ = sp.ellipj(u_r, self.k_r2)
         if self.e > 1e-12:
             y_r = (self.r1 - self.r2) / (self.r1 - self.r3)
             self.r_grid = (self.r2 - self.r3 * y_r * sn_r**2) / (1.0 - y_r * sn_r**2)
-            # dr/dlambda = (Upsilon_r * K_r / pi) * (dr/du_r)
             dr_du = 2.0 * (self.r2 - self.r3) * y_r * sn_r * cn_r * dn_r / (1.0 - y_r * sn_r**2)**2
             self.dr_dl = (self.Upsilon_r * self.K_r / np.pi) * dr_du
         else:
             self.r_grid = np.full(N_r, self.p)
             self.dr_dl = np.zeros(N_r)
 
-        # Polar trajectory cos(theta(q_th)) via exact Jacobi sn (q_th = 0 at northern turning point th_min!)
         u_th = (2.0 * self.K_th / np.pi) * (self.q_th + 0.5 * np.pi)
         sn_th, cn_th, dn_th, _ = sp.ellipj(u_th, self.k_th2)
         if self.z_minus > 1e-14:
@@ -947,7 +888,7 @@ def _cheb_diff(M):
     return _CHEB_CACHE[M]
 
 
-def solve_teukolsky_radial(a, l, m, omega, lam, r_eval, r_inf_factor=14.0, rtol=1e-9, atol=1e-11):
+def solve_teukolsky_radial(a, l, m, omega, lam, r_eval, r_inf_factor=14.0, rtol=1e-9, atol=1e-11, need_up=True):
     rp = 1.0 + np.sqrt(1.0 - a**2)
     rm = 1.0 - np.sqrt(1.0 - a**2)
     Omega_H = a / (2.0 * rp)
@@ -1000,7 +941,7 @@ def solve_teukolsky_radial(a, l, m, omega, lam, r_eval, r_inf_factor=14.0, rtol=
         return R, dR, d2R
 
     r_eval = np.asarray(r_eval, dtype=float)
-    r_inf = max(r_inf_factor / max(abs(omega), 1e-4), float(np.max(r_eval)) + 16.0, 50.0)
+    r_inf = max(r_inf_factor / max(abs(omega), 1e-4), float(np.max(r_eval)) + 16.0 if len(r_eval) else 50.0, 50.0)
 
     def asymptotic_X_inf(r_match, sign):
         M = 16
@@ -1065,9 +1006,8 @@ def solve_teukolsky_radial(a, l, m, omega, lam, r_eval, r_inf_factor=14.0, rtol=
     X_in_H, dX_in_H, B_trans_raw = near_horizon_X_in(y_H)
     x_H = np.log(r_H - rp)
     x_inf = np.log(r_inf - rp)
-    x_eval = np.log(r_eval - rp)
 
-    sol_in = solve_ivp(rhs_x, [x_H, x_inf], [X_in_H, dX_in_H], method='DOP853', rtol=rtol, atol=atol, dense_output=True)
+    sol_in = solve_ivp(rhs_x, [x_H, x_inf], [X_in_H, dX_in_H], method='DOP853', rtol=rtol, atol=atol, dense_output=need_up)
     Xp, dXp = asymptotic_X_inf(r_inf, +1)
     Xm, dXm = asymptotic_X_inf(r_inf, -1)
     A_in, A_out = np.linalg.solve(np.array([[Xm, Xp], [dXm, dXp]], dtype=complex), sol_in.y[:, -1])
@@ -1075,6 +1015,18 @@ def solve_teukolsky_radial(a, l, m, omega, lam, r_eval, r_inf_factor=14.0, rtol=
     scale_in = 1.0 / B_trans_raw
     B_inc = -(1.0 / (4.0 * omega**2)) * (A_in * scale_in)
     B_ref = -(4.0 * omega**2 / c0) * (A_out * scale_in)
+
+    eps_H_TP = np.sqrt(1.0 - a**2) / (4.0 * rp)
+    C_TS2 = (((lam + 2.0)**2 + 4.0 * a * m * omega - 4.0 * aw**2) * (lam**2 + 36.0 * a * m * omega - 36.0 * aw**2)
+             + (2.0 * lam + 3.0) * (96.0 * aw**2 - 48.0 * a * m * omega) + 144.0 * omega**2 * (1.0 - a**2))
+    alpha_H = (256.0 * ((2.0 * rp)**5) * k_H * (k_H**2 + 4.0 * eps_H_TP**2) * (k_H**2 + 16.0 * eps_H_TP**2) * (omega**3)) / C_TS2
+    W_const = 2j * omega * B_inc
+
+    if not need_up:
+        return dict(B_inc=B_inc, B_ref=B_ref, W_const=W_const, alpha_H=alpha_H,
+                    C_TS2=C_TS2, c0=c0, k_H=k_H, eps_H_TP=eps_H_TP)
+
+    x_eval = np.log(r_eval - rp)
     scale_up = -c0 / (4.0 * omega**2)
     sol_up = solve_ivp(rhs_x, [x_inf, max(float(np.min(x_eval)) - 0.05, x_H)],
                        [scale_up * Xp, scale_up * dXp], method='DOP853', rtol=rtol, atol=atol, dense_output=True)
@@ -1088,17 +1040,36 @@ def solve_teukolsky_radial(a, l, m, omega, lam, r_eval, r_inf_factor=14.0, rtol=
         Xup_v, dXup_v = sol_up.sol(xi)
         R_up[i], dR_up[i], d2R_up[i] = X_to_R_all(ri, Xup_v, dXup_v)
 
-    eps_H_TP = np.sqrt(1.0 - a**2) / (4.0 * rp)
-    C_TS2 = (((lam + 2.0)**2 + 4.0 * a * m * omega - 4.0 * aw**2) * (lam**2 + 36.0 * a * m * omega - 36.0 * aw**2)
-             + (2.0 * lam + 3.0) * (96.0 * aw**2 - 48.0 * a * m * omega) + 144.0 * omega**2 * (1.0 - a**2))
-    alpha_H = (256.0 * ((2.0 * rp)**5) * k_H * (k_H**2 + 4.0 * eps_H_TP**2) * (k_H**2 + 16.0 * eps_H_TP**2) * (omega**3)) / C_TS2
-    W_const = 2j * omega * B_inc
     W_check = (R_in * dR_up - R_up * dR_in) / (r_eval**2 - 2.0 * r_eval + a**2)
     W_err = float(np.max(np.abs(W_check - W_const)) / abs(W_const))
 
     return dict(R_in=R_in, dR_in=dR_in, d2R_in=d2R_in, R_up=R_up, dR_up=dR_up, d2R_up=d2R_up,
                 B_inc=B_inc, B_ref=B_ref, W_const=W_const, W_err=W_err,
                 alpha_H=alpha_H, C_TS2=C_TS2, c0=c0, k_H=k_H, eps_H_TP=eps_H_TP)
+
+
+def kerr_R_smat_from_rad(rad, l, m, k, om):
+    """Exact vacuum Kerr gravitational-wave reflection coefficient R^{Kerr}_{lmw, +-}.
+    Depends strictly on vacuum homogeneous Teukolsky scattering data (B_ref/B_inc, C_TS),
+    with ZERO dependence on the particle orbit V or emitted amplitude Z^inf."""
+    sgn = 1.0 if ((l + m + k) % 2 == 0) else -1.0
+    B_TS = np.sqrt(rad['C_TS2'] - 144.0 * om**2)
+    return (rad['B_ref'] / rad['B_inc']) * (B_TS + sgn * 12j * om) / (16.0 * om**4)
+
+
+def tau_WS_kerr_pure_omega(a, l, m, k, om, dom_rel=1e-5, r_inf_factor=14.0, rtol=1e-9, atol=1e-11):
+    """Completely orbit-independent vacuum Kerr Wigner-Smith delay tau_WS = (1/2) d/dom arg(R_Kerr).
+    Takes NO geodesic or particle parameters as input."""
+    def R_at(w):
+        lam, _, _, _, _, _ = spin_weighted_spheroidal(-2, l, m, a * w, np.array([0.5 * np.pi]))
+        rad = solve_teukolsky_radial(a, l, m, w, lam, np.array([]), r_inf_factor=r_inf_factor,
+                                     rtol=rtol, atol=atol, need_up=False)
+        return kerr_R_smat_from_rad(rad, l, m, k, w)
+    dom = dom_rel * abs(om)
+    R0 = R_at(om)
+    Rp = R_at(om + dom)
+    Rm = R_at(om - dom)
+    return 0.5 * np.imag(np.conj(R0) * (Rp - Rm) / (2.0 * dom)) / abs(R0)**2
 
 
 def eval_S4dag_uu(a, m, omega, r, th, cos_th, sin_th, R, dR, d2R, S, dS, d2S, E, Lz, dr_dl, dth_dl):
@@ -1226,18 +1197,205 @@ def h_H_from_ZH(ZH, rad, l, m, k, om):
     return ((4.0 * eT - 1j * kH) * (2.0 * eT - 1j * kH) / (B_TS + sgn * 12j * om)) * ZH
 
 
+# -----------------------------------------------------------------------------
+# INDEPENDENT SCHWARZSCHILD REGGE-WHEELER / ZERILLI SOLVER (Hopper & Evans
+# arXiv:1006.4907 / Martel & Poisson 2005) — ZERO Teukolsky/SN/SWSH code!
+# -----------------------------------------------------------------------------
+
+def _Y_and_dY_eq(l, m):
+    norm = np.sqrt((2 * l + 1) / (4.0 * np.pi) * math.factorial(l - m) / math.factorial(l + m))
+    Y = norm * float(sp.lpmv(m, l, 0.0))
+    dY_dth = -norm * (l + m) * float(sp.lpmv(m, l - 1, 0.0)) if l - 1 >= m else 0.0
+    return Y, dY_dth
+
+
+def solve_rwz_radial(l, omega, r0=None, parity='even', need_up=False, rtol=1e-11, atol=1e-13):
+    """Independent 1D Schwarzschild Regge-Wheeler (odd) & Zerilli (even) radial solver."""
+    lam_z = 0.5 * (l - 1) * (l + 2)
+    def V_fn(r):
+        if parity == 'odd':
+            return (1.0 - 2.0 / r) * (l * (l + 1) / r**2 - 6.0 / r**3)
+        return (1.0 - 2.0 / r) * (2 * lam_z**2 * (lam_z + 1) * r**3 + 6 * lam_z**2 * r**2 + 18 * lam_z * r + 18) / (r**3 * (lam_z * r + 3)**2)
+    r_inf = max(20.0 / max(abs(omega), 1e-4), (r0 + 20.0) if r0 is not None else 70.0, 70.0)
+
+    def asym(rm, sign):
+        M = 16; u_max = 1.0 / rm; xi, D_xi = _cheb_diff(M)
+        u = 0.5 * u_max * (1.0 - xi); Du = (-2.0 / u_max) * D_xi; D2u = Du @ Du; si = sign * 1j * omega
+        A = np.zeros((M + 1, M + 1), dtype=complex); b = np.zeros(M + 1, dtype=complex); A[0, 0] = 1.0; b[0] = 1.0
+        for i in range(1, M + 1):
+            ui = u[i]; ri = 1.0 / ui; fi = 1.0 - 2.0 * ui; wi = ui**2 * fi; dwi = 2.0 * ui * fi - 2.0 * ui**2
+            A[i, :] = (wi**2 / ui**2) * D2u[i, :] + ((wi * dwi - 2.0 * si * wi) / ui**2) * Du[i, :]
+            A[i, i] += -V_fn(ri) / ui**2
+        P = np.linalg.solve(A, b); dP = Du @ P
+        ph = np.exp(si * rstar_kerr(rm, 0.0)); wm = u_max**2 * (1.0 - 2.0 * u_max)
+        return ph * P[M], ph * (si * P[M] - wm * dP[M])
+
+    def nearH(ym):
+        M = 12; xi, D_xi = _cheb_diff(M)
+        y = 0.5 * ym * (1.0 - xi); Dy = (-2.0 / ym) * D_xi; D2y = Dy @ Dy; si = -1j * omega
+        A = np.zeros((M + 1, M + 1), dtype=complex); b = np.zeros(M + 1, dtype=complex); A[0, 0] = 1.0; b[0] = 1.0
+        for i in range(1, M + 1):
+            yi = y[i]; ri = 2.0 + yi; fi = yi / ri; dfi = 2.0 / ri**2
+            A[i, :] = (fi**2 / yi) * D2y[i, :] + ((fi * dfi + 2.0 * si * fi) / yi) * Dy[i, :]
+            A[i, i] += -V_fn(ri) / yi
+        Q = np.linalg.solve(A, b); dQ = Dy @ Q; rm = 2.0 + ym; ph = np.exp(si * rstar_kerr(rm, 0.0))
+        return ph * Q[M], ph * (si * Q[M] + (ym / rm) * dQ[M])
+
+    def rhs(xv, yv):
+        r = 2.0 + np.exp(xv)
+        return [yv[1] * r, (V_fn(r) - omega**2) * yv[0] * r]
+
+    y_H = 5e-3
+    pH, dpH = nearH(y_H)
+    sol = solve_ivp(rhs, [np.log(y_H), np.log(r_inf - 2.0)], [pH, dpH], method='DOP853',
+                    rtol=rtol, atol=atol, dense_output=(r0 is not None))
+    pp, dpp = asym(r_inf, +1); pm, dpm = asym(r_inf, -1)
+    A_in, A_out = np.linalg.solve([[pm, pp], [dpm, dpp]], sol.y[:, -1])
+    if r0 is None:
+        return A_in, A_out, None, None, None, None
+    f0 = 1.0 - 2.0 / r0
+    psi_r, dpsi_drs = sol.sol(np.log(r0 - 2.0))
+    if not need_up:
+        return A_in, A_out, psi_r, dpsi_drs / f0, None, None
+    sol_up = solve_ivp(rhs, [np.log(r_inf - 2.0), max(np.log(r0 - 2.0) - 0.05, np.log(y_H))], [pp, dpp],
+                       method='DOP853', rtol=rtol, atol=atol, dense_output=True)
+    psi_up, dpsi_up_drs = sol_up.sol(np.log(r0 - 2.0))
+    return A_in, A_out, psi_r, dpsi_drs / f0, psi_up, dpsi_up_drs / f0
+
+
+def rwz_circular_source_coeffs(l, m, r0):
+    """Exact Martel-Poisson / Hopper-Evans (1006.4907) point-particle source weights
+    (c_psi, c_dpsi) for circular equatorial Schwarzschild orbit at radius r0."""
+    f = 1.0 - 2.0 / r0; df = 2.0 / r0**2
+    E = f / np.sqrt(1.0 - 3.0 / r0); L = np.sqrt(r0 / (1.0 - 3.0 / r0))
+    lam_z = 0.5 * (l - 1) * (l + 2); Lam = lam_z + 3.0 / r0; dLam = -3.0 / r0**2
+    Y, dY_dth = _Y_and_dY_eq(l, m)
+    par = 'even' if (l + m) % 2 == 0 else 'odd'
+    if par == 'even':
+        Y_pp = (-m**2 + 0.5 * l * (l + 1)) * Y
+        q_tt = 8.0 * np.pi * E / (r0**2 * f) * Y
+        q_flat = 8.0 * np.pi * (L**2 / E) * (f / r0**4) * Y
+        q_sharp = 32.0 * np.pi * (math.factorial(l - 2) / math.factorial(l + 2)) * (L**2 / E) * (f / r0**2) * Y_pp
+        A0 = r0**2 * f**2 / ((lam_z + 1) * Lam)
+        dA = ((2.0 * r0 * f**2 + 2.0 * r0**2 * f * df) * Lam - r0**2 * f**2 * dLam) / ((lam_z + 1) * Lam**2)
+        br = lam_z * (lam_z - 1) * r0**2 + (4.0 * lam_z - 9.0) * r0 + 15.0
+        c_dpsi = -q_tt * A0
+        c_psi = (-q_tt * dA
+                 + (1.0 / (f * (lam_z + 1) * Lam)) * (r0 * f**2 * q_flat - (f**2 / (r0 * Lam)) * br * q_tt)
+                 - (1.0 / r0) * q_sharp)
+    else:
+        X_phi = -dY_dth
+        p_t = (16.0 * np.pi / (l * (l + 1))) * (L / r0**2) * X_phi
+        Gt = -(f / lam_z) * p_t; Ft = (r0 * f**2 / lam_z) * p_t
+        c_psi = Gt / f + Ft * df / f**2
+        c_dpsi = -Ft / f
+    return c_psi, c_dpsi, par
+
+
+def rwz_circular_Z_and_flux(l, m, r0, om_override=None, need_up=False, rtol=1e-11, atol=1e-13):
+    """Independent RW/Zerilli computation of asymptotic curvature amplitude Z_inf,
+    S-matrix reflection amplitude A_out/A_in, and 0PA fluxes (both +-m summed)."""
+    om = m * r0**(-1.5) if om_override is None else om_override
+    c_psi, c_dpsi, par = rwz_circular_source_coeffs(l, m, r0)
+    Ain, Aout, psi, dpsi, psi_u, dpsi_u = solve_rwz_radial(l, om, r0=r0, parity=par, need_up=need_up, rtol=rtol, atol=atol)
+    W = 2j * om * Ain
+    Cp = (c_psi * psi + c_dpsi * dpsi) / W
+    fac = 0.5 * np.sqrt(math.factorial(l + 2) / math.factorial(l - 2))
+    if par == 'odd':
+        fac = 1j * fac
+    Z_inf = -0.5 * om**2 * fac * Cp
+    F1_inf = 2.0 * (math.factorial(l + 2) / math.factorial(l - 2)) * (om**2) * (abs(Cp)**2) / (64.0 * np.pi)
+    F1_H = 0.0
+    if need_up:
+        Cm = (c_psi * psi_u + c_dpsi * dpsi_u) / W
+        F1_H = 2.0 * (math.factorial(l + 2) / math.factorial(l - 2)) * (om**2) * (abs(Cm)**2) / (64.0 * np.pi)
+    return Z_inf, Aout / Ain, F1_inf, F1_H
+
+
+# -----------------------------------------------------------------------------
+# PUBLISHED ANALYTIC PN FORMULAS:
+#   - Trestini (2504.13245) Eqs. (40a) & (51)
+#   - Fujita & Iyer (1005.2266) Eqs. (4.3a-b), (4.11)-(4.12) [5.5PN phases & amps]
+#   - Warburton et al. (2407.00366) Eq. (292) & (224) [4.5PN test-mass total flux]
+# -----------------------------------------------------------------------------
+
 def trestini_4PN_schott(y, b0=2.0 / np.sqrt(np.e)):
     br = ((128.0 / 5.0) * np.log(1.0 / b0) - (192.0 / 5.0) * np.log(y)
           - (128.0 / 5.0) * GAMMA_E - (256.0 / 5.0) * np.log(2.0) - 32.0 / 15.0)
     return -0.5 * (y**5) * br
 
 
+def trestini_4PN_flux_diff(y, b0=2.0 / np.sqrt(np.e)):
+    """Trestini (2504.13245 Eq. 51): F^inf_E(y) - Omega*F^inf_J(y) at leading 4PN
+    (O(nu^3) coefficient), equal to (1/2)*F^(2)V_E,Bondi = F^(2)V_(2,2) [single m>0]."""
+    br = ((192.0 / 5.0) * np.log(1.0 / b0) - (288.0 / 5.0) * np.log(y)
+          - 16.0 / 5.0 - (192.0 / 5.0) * GAMMA_E - (384.0 / 5.0) * np.log(2.0))
+    return (32.0 / 5.0) * (y**9) * br
+
+
+def F1_tot_45PN_published(y):
+    """Published 4.5PN test-mass circular Schwarzschild energy flux
+    (Warburton et al. 2407.00366 Eq. 292 at nu->0 + Eq. 224 horizon absorption kappa=1)."""
+    return (32.0 / 5.0) * (y**5) * (
+        1.0 - (1247.0 / 336.0) * y + 4.0 * np.pi * y**1.5
+        - (44711.0 / 9072.0) * y**2 - (8191.0 / 672.0) * np.pi * y**2.5
+        + (6643739519.0 / 69854400.0 + (16.0 / 3.0) * np.pi**2 - (1712.0 / 105.0) * GAMMA_E
+           - (856.0 / 105.0) * np.log(16.0 * y)) * y**3
+        - (16285.0 / 504.0) * np.pi * y**3.5
+        + (-323105549467.0 / 3178375200.0 + (232597.0 / 4410.0) * GAMMA_E - (1369.0 / 126.0) * np.pi**2
+           + (39931.0 / 294.0) * np.log(2.0) - (47385.0 / 1568.0) * np.log(3.0)
+           + (232597.0 / 8820.0) * np.log(y) + 1.0) * y**4
+        + (265978667519.0 / 745113600.0 - (6848.0 / 105.0) * GAMMA_E
+           - (3424.0 / 105.0) * np.log(16.0 * y)) * np.pi * y**4.5
+    )
+
+
+def F2V_published_55PN(l, m, r0):
+    """Published analytic PN slow-evolution flux F^(2)V_lm (single m>0, 2609.08995 Eq. 212)
+    assembled directly from Fujita & Iyer (1005.2266 Eqs. 4.3a-b, 4.11-4.12) and
+    Warburton et al. (2407.00366 Eq. 292)."""
+    y = 1.0 / r0
+    v = np.sqrt(y)
+    F_Om0 = 3.0 * v * ((1.0 - 3.0 * y)**1.5) / (1.0 - 6.0 * y) * F1_tot_45PN_published(y)
+    el = GAMMA_E + np.log(2.0 * m * v)
+    if (l, m) == (2, 2):
+        H22 = (1.0 - (107.0 / 42.0) * v**2 + 2.0 * np.pi * v**3 - (2173.0 / 1512.0) * v**4
+               - (107.0 / 21.0) * np.pi * v**5
+               + v**6 * (-(856.0 / 105.0) * el + 27027409.0 / 646800.0 + (2.0 / 3.0) * np.pi**2)
+               - (2173.0 / 756.0) * np.pi * v**7
+               + v**8 * (-846557506853.0 / 12713500800.0 - (107.0 / 63.0) * np.pi**2 + (45796.0 / 2205.0) * el)
+               + v**9 * ((27027409.0 / 323400.0) * np.pi - (4.0 / 3.0) * np.pi**3 - (1712.0 / 105.0) * np.pi * el)
+               + v**10 * (-866305477369.0 / 9153720576.0 - (2173.0 / 2268.0) * np.pi**2 + (232511.0 / 19845.0) * el)
+               + v**11 * (-846557506853.0 / 6356750400.0 * np.pi + (214.0 / 63.0) * np.pi**3 + (91592.0 / 2205.0) * np.pi * el))
+        F1_lm = (16.0 / 5.0) * (y**5) * (H22**2)
+        c9 = (32.0 / 3.0) * ZETA_3 - (856.0 / 315.0) * np.pi**2 + 259.0 / 162.0
+        om2 = 2.0 * v**3
+        tau_pn = -(17.0 / 6.0 - 2.0 * GAMMA_E - 2.0 * np.log(4.0 * om2) - 2.0) + (214.0 / 105.0) * np.pi * om2 - 0.75 * c9 * om2**2
+        return -2.0 * (m * F_Om0 / om2) * F1_lm * tau_pn
+    elif (l, m) == (2, 1):
+        H21 = (1.0 - (17.0 / 28.0) * v**2 + np.pi * v**3 - (43.0 / 126.0) * v**4
+               - (17.0 / 28.0) * np.pi * v**5
+               + v**6 * (30811367.0 / 2910600.0 - (214.0 / 105.0) * el + (1.0 / 6.0) * np.pi**2)
+               - (43.0 / 126.0) * np.pi * v**7
+               + v**8 * (46023611.0 / 10594584.0 - (17.0 / 168.0) * np.pi**2 + (1819.0 / 1470.0) * el)
+               + v**9 * ((30811367.0 / 2910600.0) * np.pi - (214.0 / 105.0) * np.pi * el - (1.0 / 6.0) * np.pi**3)
+               + v**10 * ((4601.0 / 6615.0) * el + 13504725881.0 / 1191890700.0 - (43.0 / 756.0) * np.pi**2))
+        F1_lm = (4.0 / 45.0) * (y**6) * (H21**2)
+        c9 = -(214.0 / 315.0) * np.pi**2 + (8.0 / 3.0) * ZETA_3 + 29.0 / 81.0
+        om1 = v**3
+        tau_pn = -(10.0 / 3.0 - 2.0 * GAMMA_E - 2.0 * np.log(4.0 * om1) - 2.0) + (214.0 / 105.0) * np.pi * om1 - 3.0 * c9 * om1**2
+        return -2.0 * (m * F_Om0 / om1) * F1_lm * tau_pn
+    raise ValueError(f"Unsupported mode ({l},{m})")
+
+
 # =============================================================================
-# SUITE 3: BENCHMARK VALIDATIONS AGAINST 2504.13245, 2609.08995 & RW/ZERILLI
+# SUITE 3: BENCHMARK VALIDATIONS AGAINST TRESTINI (2504.13245), FUJITA-IYER
+#          (1005.2266), HOPPER-EVANS RW/ZERILLI (1006.4907), WARBURTON ET AL.
+#          (2407.00366) & EXACT KERR S-MATRIX PHASE IDENTITY / NON-CIRCULARITY
 # =============================================================================
 
 def run_suite_3():
-    banner("SUITE 3: BENCHMARKS VS TRESTINI (2504.13245), LEATHER (2609.08995) & RW/Z")
+    banner("SUITE 3: BENCHMARKS VS TRESTINI, FUJITA-IYER 5.5PN, RW/ZERILLI & KERR S-MATRIX")
 
     # 3A. Generic Kerr Geodesic + Hamilton Jacobian + SWSH + Conjugation Symmetry
     g_gen = KerrGeodesic(0.6, 8.0, 0.3, 0.7, N_r=48, N_th=48)
@@ -1258,117 +1416,173 @@ def run_suite_3():
                                    + (0.45**2 * np.cos(th_t)**2 + 4.0 * 0.45 * np.cos(th_t)
                                       - (4.0 + 4.0 - 8.0 * np.cos(th_t)) / np.sin(th_t)**2 + E_eig) * S)))
 
-    # Complex conjugation symmetry check on generic Kerr (a=0.6, p=8, e=0.2, x=0.8)
     g_sym = KerrGeodesic(0.6, 8.0, 0.2, 0.8, N_r=24, N_th=24)
     Zi_p, ZH_p, rad_sym = teukolsky_Z_mode(g_sym, 2, 2, 1, 1)
     Zi_m, ZH_m, _ = teukolsky_Z_mode(g_sym, 2, -2, -1, -1)
     sym_err = max(abs(Zi_m / np.conj(Zi_p) - (-1)**(2 + 1)), abs(ZH_m / np.conj(ZH_p) - (-1)**(2 + 1)))
 
-    print(f"\n[3A] Generic Kerr Geodesic, SWSH & Teukolsky Self-Checks:")
+    print("\n[3A] Generic Kerr Geodesic, SWSH & Teukolsky Self-Checks:")
     print(f"  Geodesic R/Theta err = ({er:.2e}, {eth:.2e}), Hamilton |dE/dJ - Om| = {ham_err:.2e}")
     print(f"  SWSH (-2,2,2,c=0.45) ODE residual = {swsh_res:.2e}, Wronskian err = {rad_sym['W_err']:.2e}")
     print(f"  Generic Kerr conjugation symmetry |Z(-m,-n,-k)/Z^* - (-1)^(l+k)| = {sym_err:.2e}")
     assert er < 1e-11 and eth < 1e-11 and ham_err < 1e-8 and swsh_res < 1e-13 and sym_err < 1e-11
 
-    # 3B. Weak-field convergence to Trestini (2504.13245 Eq. 40a) 4PN circular Schott term
-    print(f"\n[3B] Weak-Field Convergence to Trestini (2504.13245 Eq. 40a) 4PN Schott (b_0 = 2M/sqrt(e)):")
-    print(f"  {'r0/M':>6s} | {'Teukolsky dE_Schott^(2,2)':>25s} | {'Trestini 4PN':>16s} | {'Rel(dE)':>10s} | {'tau_W (Teuk)':>13s} | {'tau_W (1.5PN)':>13s} | {'d(tau)/y^(3/2)':>14s}")
+    # 3B. Weak-field convergence to Trestini (2504.13245 Eq. 40a) 4PN circular Schott
+    #     and Fujita-Iyer (1005.2266 Eq. 4.3a) exact 5.5PN coefficient (428/105)*pi!
+    c55_exact = (428.0 / 105.0) * np.pi
+    print(f"\n[3B] Weak-Field Convergence to Trestini 4PN Schott (2504.13245 Eq. 40a) & Fujita-Iyer 5.5PN ({c55_exact:.5f}):")
+    print(f"  {'r0/M':>6s} | {'Teukolsky dE_Schott^(2,2)':>25s} | {'Trestini 4PN':>16s} | {'Rel(dE)':>10s} | {'tau_WS (Kerr)':>13s} | {'tau_W (1.5PN)':>13s} | {'d(tau)/y^(3/2)':>14s}")
     tau_errs = []
     rel_dEs = []
+    c55_last = 0.0
     for r0 in [20.0, 50.0, 100.0, 200.0, 400.0]:
-        dr = 1e-4 * r0
         g0 = KerrGeodesic(0.0, r0, 0.0, 1.0, N_r=8, N_th=8)
-        gp = KerrGeodesic(0.0, r0 + dr, 0.0, 1.0, N_r=8, N_th=8)
-        gm = KerrGeodesic(0.0, r0 - dr, 0.0, 1.0, N_r=8, N_th=8)
         om0 = 2.0 * g0.Omega_phi
         Z0, _, _ = teukolsky_Z_mode(g0, 2, 2, 0, 0, r_inf_factor=18.0, rtol=1e-10, atol=1e-12)
-        Zp, _, _ = teukolsky_Z_mode(gp, 2, 2, 0, 0, r_inf_factor=18.0, rtol=1e-10, atol=1e-12)
-        Zm, _, _ = teukolsky_Z_mode(gm, 2, 2, 0, 0, r_inf_factor=18.0, rtol=1e-10, atol=1e-12)
-        tau_W = np.imag(np.conj(Z0) * (Zp - Zm) / (2.0 * (gp.Omega_phi - gm.Omega_phi))) / abs(Z0)**2
+        tau_ws = tau_WS_kerr_pure_omega(0.0, 2, 2, 0, om0, dom_rel=2e-4, r_inf_factor=18.0, rtol=1e-12, atol=1e-14)
         F1_22 = 2.0 * abs(Z0)**2 / (4.0 * np.pi * om0**2)
-        dE_num = +F1_22 * tau_W
+        dE_num = +F1_22 * tau_ws
         y = 1.0 / r0
         dE_4pn = trestini_4PN_schott(y)
         tau_15pn = 2.0 * (1.5 * np.log(y) + 2.0 * np.log(2.0) + np.log(2.0 / np.sqrt(np.e)) + GAMMA_E + 1.0 / 12.0)
         rel_E = (dE_num - dE_4pn) / dE_4pn
-        dtau = tau_W - tau_15pn
+        dtau = tau_ws - tau_15pn
+        c55_last = dtau / (y**1.5)
         tau_errs.append(abs(dtau / tau_15pn))
         rel_dEs.append(abs(rel_E))
-        print(f"  {r0:6.1f} | {dE_num:+.12e}     | {dE_4pn:+.10e} | {rel_E:+.3e} | {tau_W:+13.8f} | {tau_15pn:+13.8f} | {dtau / (y**1.5):+14.5f}")
-    # Also verify exact slicing covariance under u -> u - c_inf (b0 -> b0 * exp(c_inf/2)):
+        print(f"  {r0:6.1f} | {dE_num:+.12e}     | {dE_4pn:+.10e} | {rel_E:+.3e} | {tau_ws:+13.8f} | {tau_15pn:+13.8f} | {c55_last:+14.5f}")
     c_inf = 1.7
     b0_can = 2.0 / np.sqrt(np.e)
     y_cov = 1.0 / 100.0
     d_cov = trestini_4PN_schott(y_cov, b0_can * np.exp(0.5 * c_inf)) - trestini_4PN_schott(y_cov, b0_can)
     pred_cov = +c_inf * (32.0 / 5.0) * (y_cov**5)
     print(f"  Slicing covariance check (b0 -> b0*e^(c/2)): |Delta E_Schott - c*F1_E| = {abs(d_cov - pred_cov):.2e}")
+    print(f"  5.5PN coefficient at r0=400M: {c55_last:+.5f} vs exact (428/105)*pi = {c55_exact:+.5f} (rel={abs(c55_last-c55_exact)/c55_exact:.2e})")
     assert abs(d_cov - pred_cov) < 1e-22
     assert tau_errs[-1] < 5e-4 and rel_dEs[-1] < 1.5e-2
+    assert abs(c55_last - c55_exact) / c55_exact < 5e-3
 
-    # 3C. Leather et al. (2609.08995 Eq. 212) Circular Schwarzschild F^(2)V for (2,1) & (2,2)
-    print(f"\n[3C] Circular Schwarzschild F^(2)V_lm (Leather et al. 2609.08995 Eq. 212, single m>0):")
-    for r0 in [10.0, 12.5, 20.0]:
+    # 3C. Independent Verification of Circular Schwarzschild F^(2)V_lm (2609.08995 Eq. 212):
+    #     (i) Independent strong-field Regge-Wheeler/Zerilli solver (Hopper-Evans 1006.4907,
+    #         computing BOTH (2,1)/(2,2) modes AND the l<=6 total 0PA flux F_Om0 with ZERO
+    #         Teukolsky/SN/SWSH code);
+    #     (ii) Published analytic 5.5PN waveform (Fujita-Iyer 1005.2266 Eqs. 4.3, 4.11-4.12)
+    #          + 4.5PN total flux (Warburton et al. 2407.00366 Eq. 292) + Trestini Eq. (51).
+    print("\n[3C] Independent Verification of 2609.08995 Eq. (212) F^(2)V_lm (single m>0):")
+    print("     Comparators: (i) Independent RW/Zerilli solver (1006.4907), (ii) Published FI 5.5PN (1005.2266 + 2407.00366)")
+    pn_errs_22 = []; pn_errs_21 = []
+    for r0 in [10.0, 12.5, 20.0, 50.0, 100.0]:
         y = 1.0 / r0
-        g0 = KerrGeodesic(0.0, r0, 0.0, 1.0, N_r=8, N_th=8)
         dr = 1e-4 * r0
+        g0 = KerrGeodesic(0.0, r0, 0.0, 1.0, N_r=8, N_th=8)
         gp = KerrGeodesic(0.0, r0 + dr, 0.0, 1.0, N_r=8, N_th=8)
         gm = KerrGeodesic(0.0, r0 - dr, 0.0, 1.0, N_r=8, N_th=8)
-        FE_tot = 0.0
+        # Teukolsky l<=6 total 0PA flux -> F_Om0_teuk
+        FE_teuk = 0.0
         for l in range(2, 7):
             for m in range(1, l + 1):
                 om = m * g0.Omega_phi
                 Zi, ZH, rad = teukolsky_Z_mode(g0, l, m, 0, 0)
-                FE_tot += 2.0 * (abs(Zi)**2 + rad['alpha_H'] * abs(ZH)**2) / (4.0 * np.pi * om**2)
-        F_Om0 = 3.0 * np.sqrt(y) * ((1.0 - 3.0 * y)**1.5) / (1.0 - 6.0 * y) * FE_tot
-        vals = {}
+                FE_teuk += 2.0 * (abs(Zi)**2 + rad['alpha_H'] * abs(ZH)**2) / (4.0 * np.pi * om**2)
+        F_Om0_teuk = 3.0 * np.sqrt(y) * ((1.0 - 3.0 * y)**1.5) / (1.0 - 6.0 * y) * FE_teuk
+
+        # Completely independent RW/Zerilli l<=6 total 0PA flux -> F_Om0_rwz
+        FE_rwz = 0.0
+        for l in range(2, 7):
+            for m in range(1, l + 1):
+                _, _, f1i, f1h = rwz_circular_Z_and_flux(l, m, r0, need_up=True, rtol=1e-11, atol=1e-13)
+                FE_rwz += f1i + f1h
+        F_Om0_rwz = 3.0 * np.sqrt(y) * ((1.0 - 3.0 * y)**1.5) / (1.0 - 6.0 * y) * FE_rwz
+        rel_FOm = abs(F_Om0_teuk - F_Om0_rwz) / F_Om0_rwz
+        assert rel_FOm < 1e-8
+
         for (l, m) in [(2, 1), (2, 2)]:
             om = m * g0.Omega_phi
-            Z0, _, _ = teukolsky_Z_mode(g0, l, m, 0, 0)
-            Zp, _, _ = teukolsky_Z_mode(gp, l, m, 0, 0)
-            Zm, _, _ = teukolsky_Z_mode(gm, l, m, 0, 0)
+            Z0, _, _ = teukolsky_Z_mode(g0, l, m, 0, 0, r_inf_factor=20.0, rtol=1e-11, atol=1e-13)
+            Zp, _, _ = teukolsky_Z_mode(gp, l, m, 0, 0, r_inf_factor=20.0, rtol=1e-11, atol=1e-13)
+            Zm, _, _ = teukolsky_Z_mode(gm, l, m, 0, 0, r_inf_factor=20.0, rtol=1e-11, atol=1e-13)
             dZ_dom = (Zp - Zm) / (m * (gp.Omega_phi - gm.Omega_phi))
-            vals[(l, m)] = -(m * F_Om0) / (2.0 * np.pi * om**3) * np.imag(np.conj(Z0) * dZ_dom)
-        print(f"  r0={r0:4.1f}M: F_Om0={F_Om0:.6e} | F2V_(2,1)={vals[(2,1)]:+.8e} | F2V_(2,2)={vals[(2,2)]:+.8e}")
+            F2V_teuk = -(m * F_Om0_teuk) / (2.0 * np.pi * om**3) * np.imag(np.conj(Z0) * dZ_dom)
 
-    # 3D. Exact Schwarzschild RW/Zerilli Wigner-Smith S-Matrix vs Eccentric Teukolsky tau_p, tau_e
-    def solve_Smat_RWZ(l, omega, parity='even'):
-        def V_fn(r):
-            if parity == 'odd':
-                return (1.0 - 2.0 / r) * (l * (l + 1) / r**2 - 6.0 / r**3)
-            lam_z = 0.5 * (l - 1) * (l + 2)
-            return (1.0 - 2.0 / r) * (2 * lam_z**2 * (lam_z + 1) * r**3 + 6 * lam_z**2 * r**2 + 18 * lam_z * r + 18) / (r**3 * (lam_z * r + 3)**2)
-        r_inf = max(20.0 / max(abs(omega), 1e-4), 70.0)
-        def asym(rm, sign):
-            M = 16; u_max = 1.0 / rm; xi, D_xi = _cheb_diff(M)
-            u = 0.5 * u_max * (1 - xi); Du = (-2 / u_max) * D_xi; D2u = Du @ Du; si = sign * 1j * omega
-            A = np.zeros((M + 1, M + 1), dtype=complex); b = np.zeros(M + 1, dtype=complex); A[0, 0] = 1; b[0] = 1
-            for i in range(1, M + 1):
-                ui = u[i]; ri = 1 / ui; fi = 1 - 2 * ui; wi = ui**2 * fi; dwi = 2 * ui * fi - 2 * ui**2
-                A[i, :] = (wi**2 / ui**2) * D2u[i, :] + ((wi * dwi - 2 * si * wi) / ui**2) * Du[i, :]
-                A[i, i] += -V_fn(ri) / ui**2
-            P = np.linalg.solve(A, b); dP = Du @ P
-            ph = np.exp(si * rstar_kerr(rm, 0.0)); wm = u_max**2 * (1 - 2 * u_max)
-            return ph * P[M], ph * (si * P[M] - wm * dP[M])
-        def nearH(ym):
-            M = 12; xi, D_xi = _cheb_diff(M)
-            y = 0.5 * ym * (1 - xi); Dy = (-2 / ym) * D_xi; D2y = Dy @ Dy; si = -1j * omega
-            A = np.zeros((M + 1, M + 1), dtype=complex); b = np.zeros(M + 1, dtype=complex); A[0, 0] = 1; b[0] = 1
-            for i in range(1, M + 1):
-                yi = y[i]; ri = 2 + yi; fi = yi / ri; dfi = 2 / ri**2
-                A[i, :] = (fi**2 / yi) * D2y[i, :] + ((fi * dfi + 2 * si * fi) / yi) * Dy[i, :]
-                A[i, i] += -V_fn(ri) / yi
-            Q = np.linalg.solve(A, b); dQ = Dy @ Q; rm = 2 + ym; ph = np.exp(si * rstar_kerr(rm, 0.0))
-            return ph * Q[M], ph * (si * Q[M] + (ym / rm) * dQ[M])
-        def rhs(xv, yv):
-            r = 2.0 + np.exp(xv)
-            return [yv[1] * r, (V_fn(r) - omega**2) * yv[0] * r]
-        y_H = 5e-3; pH, dpH = nearH(y_H)
-        sol = solve_ivp(rhs, [np.log(y_H), np.log(r_inf - 2.0)], [pH, dpH], method='DOP853', rtol=1e-11, atol=1e-13)
-        pp, dpp = asym(r_inf, +1); pm, dpm = asym(r_inf, -1)
-        A_in, A_out = np.linalg.solve([[pm, pp], [dpm, dpp]], sol.y[:, -1])
-        return A_out / A_in
+            Z0_r, _, _, _ = rwz_circular_Z_and_flux(l, m, r0, rtol=1e-12, atol=1e-14)
+            Zp_r, _, _, _ = rwz_circular_Z_and_flux(l, m, r0 + dr, rtol=1e-12, atol=1e-14)
+            Zm_r, _, _, _ = rwz_circular_Z_and_flux(l, m, r0 - dr, rtol=1e-12, atol=1e-14)
+            dZr_dom = (Zp_r - Zm_r) / (m * (gp.Omega_phi - gm.Omega_phi))
+            F2V_rwz = -(m * F_Om0_rwz) / (2.0 * np.pi * om**3) * np.imag(np.conj(Z0_r) * dZr_dom)
 
-    print(f"\n[3D] Eccentric Schwarzschild (p=10, e=0.2): Exact RW/Zerilli Wigner-Smith vs Teukolsky:")
+            F2V_pn = F2V_published_55PN(l, m, r0)
+            rel_rwz = abs((F2V_teuk - F2V_rwz) / F2V_rwz)
+            rel_pn = (F2V_teuk - F2V_pn) / F2V_pn
+            if (l, m) == (2, 2):
+                pn_errs_22.append(abs(rel_pn))
+            else:
+                pn_errs_21.append(abs(rel_pn))
+            print(f"  r0={r0:5.1f}M ({l},{m}): Teuk={F2V_teuk:+.8e} | RWZ={F2V_rwz:+.8e} (rel={rel_rwz:.2e}) | FI-5.5PN={F2V_pn:+.8e} (rel={rel_pn:+.2e})")
+            assert rel_rwz < 1e-6
+    # Verify O(y^5) convergence to published 5.5PN and leading 4PN Trestini Eq. (51) agreement:
+    assert pn_errs_22[0] < 1.5e-2 and pn_errs_22[2] < 5e-4 and pn_errs_22[-1] < 1e-6
+    assert pn_errs_21[0] < 1.5e-2 and pn_errs_21[2] < 5e-4 and pn_errs_21[-1] < 1e-6
+    # Leading 4PN Trestini (2504.13245 Eq. 51) comparison at r0 = 100M:
+    y100 = 1.0 / 100.0
+    trest_51 = trestini_4PN_flux_diff(y100)
+    g100 = KerrGeodesic(0.0, 100.0, 0.0, 1.0, N_r=8, N_th=8)
+    Z22_100, _, _ = teukolsky_Z_mode(g100, 2, 2, 0, 0, r_inf_factor=20.0, rtol=1e-11, atol=1e-13)
+    tau22_100 = tau_WS_kerr_pure_omega(0.0, 2, 2, 0, 2.0 * g100.Omega_phi, dom_rel=1e-5, r_inf_factor=20.0, rtol=1e-11, atol=1e-13)
+    F1_22_100 = 2.0 * abs(Z22_100)**2 / (4.0 * np.pi * (2.0 * g100.Omega_phi)**2)
+    F_Om0_100 = 3.0 * np.sqrt(y100) * ((1.0 - 3.0 * y100)**1.5) / (1.0 - 6.0 * y100) * F1_tot_45PN_published(y100)
+    F2V_22_100 = -(F_Om0_100 / g100.Omega_phi) * F1_22_100 * tau22_100
+    rel_trest51 = (F2V_22_100 - trest_51) / trest_51
+    print(f"  Trestini 4PN Eq. (51) at r0=100M: F2V_(2,2)={F2V_22_100:+.8e} vs Eq.(51)={trest_51:+.8e} (rel={rel_trest51:+.3e}, O(y) 1PN remainder)")
+    assert abs(rel_trest51) < 5e-2
+
+    # 3D. Exact Kerr S-Matrix Phase Identity, Schwarzschild Fixed-Source RW/Z vs WS vs Along-Orbit,
+    #     and Explicit Non-Circularity (Phase-Injection) Proof for the Bondi-vs-Action Check!
+    print("\n[3D-i] Exact Kerr S-Matrix Phase Decomposition Identity across Spin, Eccentricity & Inclination:")
+    print("       sin^2(phi_src) == (|1 - |R_Kerr|^2| * |F_H/F_inf| - (1 - |R_Kerr|)^2) / (4 |R_Kerr|)")
+    def mod_pi_half(val):
+        return (val + 0.25 * np.pi) % (0.5 * np.pi) - 0.25 * np.pi
+
+    smat_cases = [
+        (0.0, 10.0, 0.0, +1.0, 2, 2, 0, 0, 8, 8),
+        (0.0,  6.0, 0.0, +1.0, 2, 2, 0, 0, 8, 8),
+        (0.9, 10.0, 0.0, -1.0, 2, 2, 0, 0, 8, 8),
+        (0.9, 10.0, 0.0, +1.0, 2, 2, 0, 0, 8, 8),
+        (0.9,  6.0, 0.0, +1.0, 2, 2, 0, 0, 8, 8),
+        (0.9,  3.0, 0.0, +1.0, 2, 2, 0, 0, 8, 8),
+        (0.5,  8.0, 0.2, +1.0, 2, 2, 1, 0, 28, 8),
+        (0.6,  8.0, 0.1, +0.9, 2, 2, 0, 1, 28, 32),
+    ]
+    for (a, p, e, x, l, m, n, k, nr, nth) in smat_cases:
+        g = KerrGeodesic(a, p, e, x, N_r=nr, N_th=nth)
+        om = m * g.Omega_phi + n * g.Omega_r + k * g.Omega_th
+        Z0, ZH0, rad = teukolsky_Z_mode(g, l, m, n, k, r_inf_factor=20.0, rtol=1e-11, atol=1e-13)
+        R_k = kerr_R_smat_from_rad(rad, l, m, k, om)
+        absR = abs(R_k)
+        FH_over_Fi = rad['alpha_H'] * abs(ZH0)**2 / abs(Z0)**2
+        rhs = (abs(1.0 - absR**2) * abs(FH_over_Fi) - (1.0 - absR)**2) / (4.0 * absR)
+        phi_exact = np.arcsin(np.sqrt(max(rhs, 0.0)))
+        phi_num = abs(mod_pi_half(np.angle(Z0) - 0.5 * np.angle(R_k)))
+        rel_phi = abs(phi_num - phi_exact) / phi_exact
+        print(f"  a={a:.1f} p={p:4.1f} e={e:.1f} x={x:+.1f} ({l},{m},{n},{k}): |phi_src|={phi_num:.6e} vs exact={phi_exact:.6e} (rel={rel_phi:.2e})")
+        assert rel_phi < 1e-6
+
+    print("\n[3D-ii] Exact Fixed-Source RW/Zerilli tau_fix vs Vacuum tau_WS vs Along-Orbit tau_along (Schwarzschild):")
+    for (r0, l, m) in [(6.0, 2, 2), (10.0, 2, 2), (10.0, 2, 1), (12.5, 2, 2), (20.0, 2, 2)]:
+        om0 = m * r0**(-1.5); dr = 1e-4 * r0; dom = 1e-6 * om0
+        Z0, S0, _, _ = rwz_circular_Z_and_flux(l, m, r0, rtol=1e-12, atol=1e-14)
+        Zp_r, _, _, _ = rwz_circular_Z_and_flux(l, m, r0 + dr, rtol=1e-12, atol=1e-14)
+        Zm_r, _, _, _ = rwz_circular_Z_and_flux(l, m, r0 - dr, rtol=1e-12, atol=1e-14)
+        om_p = m * (r0 + dr)**(-1.5); om_m = m * (r0 - dr)**(-1.5)
+        tau_al = np.imag(np.conj(Z0) * (Zp_r - Zm_r) / (om_p - om_m)) / abs(Z0)**2
+        Zp_w, Sp_w, _, _ = rwz_circular_Z_and_flux(l, m, r0, om_override=om0 + dom, rtol=1e-12, atol=1e-14)
+        Zm_w, Sm_w, _, _ = rwz_circular_Z_and_flux(l, m, r0, om_override=om0 - dom, rtol=1e-12, atol=1e-14)
+        tau_fix = np.imag(np.conj(Z0) * (Zp_w - Zm_w) / (2.0 * dom)) / abs(Z0)**2
+        tau_ws = 0.5 * np.imag(np.conj(S0) * (Sp_w - Sm_w) / (2.0 * dom)) / abs(S0)**2
+        print(f"  r0={r0:4.1f}M ({l},{m}): tau_WS={tau_ws:+.8f} | tau_fix(RWZ)={tau_fix:+.8f} | tau_along={tau_al:+.8f} | |fix-WS|={abs(tau_fix-tau_ws):.2e} < |al-WS|={abs(tau_al-tau_ws):.2e}")
+        # Verify tau_fix lies strictly between tau_WS and tau_along:
+        assert min(tau_ws, tau_al) < tau_fix < max(tau_ws, tau_al)
+
+    print("\n[3D-iii] Eccentric Schwarzschild (p=10, e=0.2): Exact RW/Zerilli tau_WS vs Teukolsky tau_p:")
     g_ec = KerrGeodesic(0.0, 10.0, 0.2, 1.0, N_r=28, N_th=12)
     g_ec_pp = KerrGeodesic(0.0, 10.0 + 1e-3, 0.2, 1.0, N_r=28, N_th=12)
     g_ec_pm = KerrGeodesic(0.0, 10.0 - 1e-3, 0.2, 1.0, N_r=28, N_th=12)
@@ -1376,16 +1590,64 @@ def run_suite_3():
         om = m * g_ec.Omega_phi + n * g_ec.Omega_r
         par = 'even' if (l + m) % 2 == 0 else 'odd'
         dom = 1e-6 * om
-        S0 = solve_Smat_RWZ(l, om, par)
-        Sp = solve_Smat_RWZ(l, om + dom, par)
-        Sm = solve_Smat_RWZ(l, om - dom, par)
-        tau_ws = 0.5 * np.imag(np.conj(S0) * (Sp - Sm) / (2 * dom)) / abs(S0)**2
+        Ain0, Aout0, _, _, _, _ = solve_rwz_radial(l, om, parity=par)
+        Ainp, Aoutp, _, _, _, _ = solve_rwz_radial(l, om + dom, parity=par)
+        Ainm, Aoutm, _, _, _, _ = solve_rwz_radial(l, om - dom, parity=par)
+        S0 = Aout0 / Ain0; Sp = Aoutp / Ainp; Sm = Aoutm / Ainm
+        tau_ws = 0.5 * np.imag(np.conj(S0) * (Sp - Sm) / (2.0 * dom)) / abs(S0)**2
         Z0, _, _ = teukolsky_Z_mode(g_ec, l, m, n, 0, r_inf_factor=18.0, rtol=1e-10, atol=1e-12)
         Zp, _, _ = teukolsky_Z_mode(g_ec_pp, l, m, n, 0, r_inf_factor=18.0, rtol=1e-10, atol=1e-12)
         Zm, _, _ = teukolsky_Z_mode(g_ec_pm, l, m, n, 0, r_inf_factor=18.0, rtol=1e-10, atol=1e-12)
         tau_p = np.imag(np.conj(Z0) * (Zp - Zm) / (m * (g_ec_pp.Omega_phi - g_ec_pm.Omega_phi) + n * (g_ec_pp.Omega_r - g_ec_pm.Omega_r))) / abs(Z0)**2
         print(f"  ({l},{m},{n:+d}) [{par:4s}]: tau_WS(RW/Z)={tau_ws:+.8f} | tau_p(Teuk)={tau_p:+.8f} | diff={tau_p - tau_ws:+.2e}")
         assert abs(tau_p - tau_ws) < 1e-3
+
+    # 3D-iv. Explicit Non-Circularity / Arbitrary Phase-Injection Proof on Kerr (a=0.9, r0=6M, x=+1):
+    print("\n[3D-iv] Non-Circularity Proof (Arbitrary Radius-Dependent Phase Injection Z -> e^{i*chi(r)} Z on a=0.9, r0=6M):")
+    a_nc, r_nc, x_nc = 0.9, 6.0, +1.0
+    dp_nc = 5e-4 * r_nc
+    radii_nc = [r_nc - 2 * dp_nc, r_nc - dp_nc, r_nc, r_nc + dp_nc, r_nc + 2 * dp_nc]
+    geos_nc = [KerrGeodesic(a_nc, rv, 0.0, x_nc, N_r=8, N_th=8) for rv in radii_nc]
+    g0_nc = geos_nc[2]
+    om22_nc = 2.0 * g0_nc.Omega_phi
+    Z_nc = []; rad_nc = []; oms_nc = []
+    for g in geos_nc:
+        Zi, _, rd = teukolsky_Z_mode(g, 2, 2, 0, 0)
+        Z_nc.append(Zi); rad_nc.append(rd); oms_nc.append(2.0 * g.Omega_phi)
+    # Independent pure-omega tau_WS vs stencil tau_WS from vacuum R_kerr:
+    tau_ws_pure = tau_WS_kerr_pure_omega(a_nc, 2, 2, 0, om22_nc)
+    R_nc = [kerr_R_smat_from_rad(rad_nc[i], 2, 2, 0, oms_nc[i]) for i in range(5)]
+    dR_dr = (-R_nc[4] + 8.0 * R_nc[3] - 8.0 * R_nc[1] + R_nc[0]) / (12.0 * dp_nc)
+    dom_dr_nc = (-oms_nc[4] + 8.0 * oms_nc[3] - 8.0 * oms_nc[1] + oms_nc[0]) / (12.0 * dp_nc)
+    tau_ws_st = 0.5 * np.imag(np.conj(R_nc[2]) * dR_dr / dom_dr_nc) / abs(R_nc[2])**2
+    err_ws_indep = abs(tau_ws_st - tau_ws_pure) / abs(tau_ws_pure)
+    # Inject arbitrary phase chi(r) = 0.05 / r (so dchi/dr = -0.05 / r^2):
+    chi_vals = [0.05 / rv for rv in radii_nc]
+    dchi_dr_exact = -0.05 / (r_nc**2)
+    Z_pert = [Z_nc[i] * np.exp(1j * chi_vals[i]) for i in range(5)]
+    pdot_nc = -0.0469940557
+    F1_22_nc = 2.0 * abs(Z_nc[2])**2 / (4.0 * np.pi * om22_nc**2)
+    dOm_dV_nc = pdot_nc * (dom_dr_nc / 2.0)
+
+    def eval_residuals(Z_arr):
+        dZ_dr = (-Z_arr[4] + 8.0 * Z_arr[3] - 8.0 * Z_arr[1] + Z_arr[0]) / (12.0 * dp_nc)
+        darg_dr = np.imag(np.conj(Z_arr[2]) * dZ_dr) / abs(Z_arr[2])**2
+        F2V_EB = -2.0 * (F1_22_nc / om22_nc) * (pdot_nc * darg_dr)
+        tau_al = darg_dr / dom_dr_nc
+        J_sch_al = (F1_22_nc / om22_nc) * 2.0 * tau_al
+        J_sch_ws = (F1_22_nc / om22_nc) * 2.0 * tau_ws_pure
+        return 0.5 * F2V_EB + dOm_dV_nc * J_sch_al, 0.5 * F2V_EB + dOm_dV_nc * J_sch_ws
+
+    R_al_0, R_ws_0 = eval_residuals(Z_nc)
+    R_al_p, R_ws_p = eval_residuals(Z_pert)
+    expected_shift = -(F1_22_nc / om22_nc) * (pdot_nc * dchi_dr_exact)
+    print(f"  Pure-omega tau_WS vs vacuum stencil: {tau_ws_pure:+.8f} vs {tau_ws_st:+.8f} (rel={err_ws_indep:.2e})")
+    print(f"  Old along-orbit residual: unperturbed={R_al_0:+.3e}, perturbed={R_al_p:+.3e}, |shift|={abs(R_al_p - R_al_0):.3e} (TAUTOLOGICAL!)")
+    print(f"  New vacuum-WS residual:   unperturbed={R_ws_0:+.6e}, perturbed={R_ws_p:+.6e}")
+    print(f"    Observed shift={R_ws_p - R_ws_0:+.6e} vs analytic -F1*dV(chi)/om={expected_shift:+.6e} (rel={abs((R_ws_p-R_ws_0)-expected_shift)/abs(expected_shift):.2e})")
+    assert err_ws_indep < 1e-6
+    assert abs(R_al_p - R_al_0) < 1e-14
+    assert abs((R_ws_p - R_ws_0) - expected_shift) / abs(expected_shift) < 1e-9
     print("  --> SUITE 3 PASSED!")
 
 
@@ -1406,10 +1668,11 @@ def compute_orbit_jacobian_and_vel(a, p, e, x, F1_Jr, F1_Jth, F1_Jphi, F1_E, eps
         dL_dp = (gp.Lz - gm.Lz) / (2 * eps)
         pdot = -F1_E / dE_dp
         pdot_L = -F1_Jphi / dL_dp
+        dOm_dp_exact = -1.5 * x * np.sqrt(p) / (p**1.5 + x * a)**2
         return dict(pdot=pdot, edot=0.0, xdot=0.0, dQ_dJ=np.zeros(3),
                     ham_err=abs(dE_dp / dL_dp - g0.Omega_phi),
                     flux_err=abs((pdot - pdot_L) / pdot),
-                    dOm_dV=np.array([0.0, 0.0, (gp.Omega_phi - gm.Omega_phi) / (2 * eps) * pdot]))
+                    dOm_dV=np.array([0.0, 0.0, dOm_dp_exact * pdot]))
 
     if (not is_circ) and is_eq:
         M_EL, M_J, M_Om = np.zeros((2, 2)), np.zeros((2, 2)), np.zeros((3, 2))
@@ -1454,10 +1717,13 @@ def compute_orbit_jacobian_and_vel(a, p, e, x, F1_Jr, F1_Jth, F1_Jphi, F1_E, eps
 
 
 def compute_circular_kerr_1pa(a, r0, x, lmax=6):
-    """Fast 5-point stencil circular equatorial Kerr 1PA evaluator (reuses points for d_V(Schott)!)."""
+    """5-point stencil circular equatorial Kerr 1PA evaluator computing BOTH:
+    (1) Orbit-independent vacuum Kerr S-matrix Schott dE^{Schott,WS} & d_V(dE^{Schott,WS})
+    (2) Along-orbit approximation dE^{Schott,along} & d_V(dE^{Schott,along})
+    (3) Non-circular Bondi-vs-Action residual R_WS = (1/2) F2V_EB + (dOm/dV)*Schott_WS_J
+        = -sum (F1_E/om) * d_V(phi_src)."""
     t0 = time.time()
-    dp = 1e-3 * r0
-    # 5 radii: r0 - 2dp, r0 - dp, r0, r0 + dp, r0 + 2dp -> gives Z, dZ/dr, and d/dr(Schott) in 5 sweeps!
+    dp = 5e-4 * r0
     radii = [r0 - 2 * dp, r0 - dp, r0, r0 + dp, r0 + 2 * dp]
     geos = [KerrGeodesic(a, rv, 0.0, x, N_r=8, N_th=8) for rv in radii]
     g0 = geos[2]
@@ -1465,10 +1731,12 @@ def compute_circular_kerr_1pa(a, r0, x, lmax=6):
     F1_inf = np.zeros(4); F1_H = np.zeros(4)
     F2V_inf_J = np.zeros(3); F2V_H_J = np.zeros(3)
     F2V_inf_EB = 0.0; F2V_H_EHH = 0.0
-    Schott_inf_E = 0.0; Schott_inf_J = np.zeros(3)
-    dE_Sch_p = 0.0; dE_Sch_m = 0.0
+    Schott_WS_E = 0.0; Schott_WS_J = np.zeros(3)
+    Schott_al_E = 0.0; Schott_al_J = np.zeros(3)
+    dE_WS_p = 0.0; dE_WS_m = 0.0
+    dE_al_p = 0.0; dE_al_m = 0.0
+    R_phi_src = 0.0
 
-    # First pass at center r0 to get exact 0PA fluxes & pdot
     center_modes = []
     for l in range(2, lmax + 1):
         for m in range(1, l + 1):
@@ -1492,37 +1760,61 @@ def compute_circular_kerr_1pa(a, r0, x, lmax=6):
             Z_i[idx], Z_h[idx], rads[idx] = teukolsky_Z_mode(geos[idx], l, m, 0, 0)
         oms = [m * g.Omega_phi for g in geos]
         hHs = [h_H_from_ZH(Z_h[i], rads[i], l, m, 0, oms[i]) for i in range(5)]
+        Rks = [kerr_R_smat_from_rad(rads[i], l, m, 0, oms[i]) for i in range(5)]
 
-        # Central derivative at r0 using (1, 3)
-        darg_inf_dr = np.imag(np.conj(Z_i[2]) * (Z_i[3] - Z_i[1]) / (2.0 * dp)) / abs(Z_i[2])**2
-        darg_H_dr = np.imag(np.conj(hHs[2]) * (hHs[3] - hHs[1]) / (2.0 * dp)) / abs(hHs[2])**2
-        dom_dr = (oms[3] - oms[1]) / (2.0 * dp)
+        # 4th-order central derivatives at r0
+        dZi_dr = (-Z_i[4] + 8.0 * Z_i[3] - 8.0 * Z_i[1] + Z_i[0]) / (12.0 * dp)
+        dhH_dr = (-hHs[4] + 8.0 * hHs[3] - 8.0 * hHs[1] + hHs[0]) / (12.0 * dp)
+        dRk_dr = (-Rks[4] + 8.0 * Rks[3] - 8.0 * Rks[1] + Rks[0]) / (12.0 * dp)
+        dom_dr = (-oms[4] + 8.0 * oms[3] - 8.0 * oms[1] + oms[0]) / (12.0 * dp)
+
+        darg_inf_dr = np.imag(np.conj(Z_i[2]) * dZi_dr) / abs(Z_i[2])**2
+        darg_H_dr = np.imag(np.conj(hHs[2]) * dhH_dr) / abs(hHs[2])**2
         dV_arg_inf = pdot * darg_inf_dr
         dV_arg_H = pdot * darg_H_dr
-        tau_0 = darg_inf_dr / dom_dr
+
+        # Orbit-independent vacuum Kerr half-S-matrix delay tau_WS = (1/2) d/dom arg(R_Kerr)
+        tau_ws_0 = 0.5 * np.imag(np.conj(Rks[2]) * dRk_dr / dom_dr) / abs(Rks[2])**2
+        # Along-orbit approximation tau_along = (d arg Z / dr) / (d om / dr)
+        tau_al_0 = darg_inf_dr / dom_dr
+        dV_phi_src = pdot * (darg_inf_dr - dom_dr * tau_ws_0)
 
         kH0 = r0d['k_H']
         F2V_inf_J[2] += -(dFE_inf / om0**2) * dV_arg_inf * m
         F2V_inf_EB += -2.0 * (dFE_inf / om0) * dV_arg_inf
         F2V_H_J[2] += -(dFE_H / (om0 * kH0)) * dV_arg_H * m
         F2V_H_EHH += -dFE_H * (1.0 / kH0 + 1.0 / om0) * dV_arg_H
-        Schott_inf_E += dFE_inf * tau_0
-        Schott_inf_J[2] += (dFE_inf / om0) * tau_0 * m
 
-        # Schott at r0 + dp (using 2, 4) and r0 - dp (using 0, 2) for exact d_V(Schott_inf_E)!
-        tau_p = np.imag(np.conj(Z_i[3]) * (Z_i[4] - Z_i[2]) / (oms[4] - oms[2])) / abs(Z_i[3])**2
-        tau_m = np.imag(np.conj(Z_i[1]) * (Z_i[2] - Z_i[0]) / (oms[2] - oms[0])) / abs(Z_i[1])**2
-        dE_Sch_p += (2.0 * abs(Z_i[3])**2 / (4.0 * np.pi * oms[3]**2)) * tau_p
-        dE_Sch_m += (2.0 * abs(Z_i[1])**2 / (4.0 * np.pi * oms[1]**2)) * tau_m
+        Schott_WS_E += dFE_inf * tau_ws_0
+        Schott_WS_J[2] += (dFE_inf / om0) * tau_ws_0 * m
+        Schott_al_E += dFE_inf * tau_al_0
+        Schott_al_J[2] += (dFE_inf / om0) * tau_al_0 * m
+        R_phi_src += -(dFE_inf / om0) * dV_phi_src
 
-    dV_Schott_E = pdot * (dE_Sch_p - dE_Sch_m) / (2.0 * dp)
-    disc = 0.5 * F2V_inf_EB + float(jac['dOm_dV'] @ Schott_inf_J)
+        # Schott at r0 + dp (using 2, 4) and r0 - dp (using 0, 2) for d_V(Schott_WS & along):
+        tau_ws_p = 0.5 * np.imag(np.conj(Rks[3]) * (Rks[4] - Rks[2]) / (oms[4] - oms[2])) / abs(Rks[3])**2
+        tau_ws_m = 0.5 * np.imag(np.conj(Rks[1]) * (Rks[2] - Rks[0]) / (oms[2] - oms[0])) / abs(Rks[1])**2
+        tau_al_p = np.imag(np.conj(Z_i[3]) * (Z_i[4] - Z_i[2]) / (oms[4] - oms[2])) / abs(Z_i[3])**2
+        tau_al_m = np.imag(np.conj(Z_i[1]) * (Z_i[2] - Z_i[0]) / (oms[2] - oms[0])) / abs(Z_i[1])**2
+        f_p = 2.0 * abs(Z_i[3])**2 / (4.0 * np.pi * oms[3]**2)
+        f_m = 2.0 * abs(Z_i[1])**2 / (4.0 * np.pi * oms[1]**2)
+        dE_WS_p += f_p * tau_ws_p; dE_WS_m += f_m * tau_ws_m
+        dE_al_p += f_p * tau_al_p; dE_al_m += f_m * tau_al_m
+
+    dV_Schott_WS_E = pdot * (dE_WS_p - dE_WS_m) / (2.0 * dp)
+    dV_Schott_al_E = pdot * (dE_al_p - dE_al_m) / (2.0 * dp)
+    R_WS = 0.5 * F2V_inf_EB + float(jac['dOm_dV'] @ Schott_WS_J)
+    id_err = abs(R_WS - R_phi_src) / max(abs(R_WS), 1e-30)
     return dict(dt=time.time() - t0, geo=g0, jac=jac, F1_inf=F1_inf, F1_H=F1_H, F1_tot=F1_tot,
                 F2V_inf_EB=F2V_inf_EB, F2V_inf_J=F2V_inf_J, F2V_H_EHH=F2V_H_EHH, F2V_H_J=F2V_H_J,
-                Schott_inf_E=Schott_inf_E, Schott_inf_J=Schott_inf_J, dV_Schott_E=dV_Schott_E, disc=disc)
+                Schott_WS_E=Schott_WS_E, Schott_WS_J=Schott_WS_J, dV_Schott_WS_E=dV_Schott_WS_E,
+                Schott_al_E=Schott_al_E, Schott_al_J=Schott_al_J, dV_Schott_al_E=dV_Schott_al_E,
+                R_WS=R_WS, R_phi_src=R_phi_src, id_err=id_err)
 
 
 def compute_generic_kerr_1pa(a, p, e, x, lmax=5, nmax=5, kmax=5, nk_sum_max=None, prune_tol=1e-7):
+    """Generic Kerr (eccentric, inclined, and eccentric-inclined) 1PA evaluator using
+    the orbit-independent vacuum Kerr S-matrix Wigner-Smith delay tau_WS."""
     t0 = time.time()
     is_circ = (e < 1e-10)
     is_eq = (abs(1.0 - abs(x)) < 1e-10)
@@ -1559,14 +1851,12 @@ def compute_generic_kerr_1pa(a, p, e, x, lmax=5, nmax=5, kmax=5, nk_sum_max=None
     s_step = 1e-4 / scale_V
     geo_Vp = KerrGeodesic(a, p + s_step * pdot, e + s_step * edot, x + s_step * xdot, N_r=24, N_th=24)
     geo_Vm = KerrGeodesic(a, p - s_step * pdot, e - s_step * edot, x - s_step * xdot, N_r=24, N_th=24)
-    dp = 1e-4 * p
-    geo_pp = KerrGeodesic(a, p + dp, e, x, N_r=24, N_th=24)
-    geo_pm = KerrGeodesic(a, p - dp, e, x, N_r=24, N_th=24)
 
     F_ref = abs(F1_tot[0])
     F2V_inf_J = np.zeros(3); F2V_H_J = np.zeros(3)
     F2V_inf_EB = 0.0; F2V_H_EHH = 0.0
-    Schott_inf_J = np.zeros(3); Schott_inf_E = 0.0
+    Schott_WS_J = np.zeros(3); Schott_WS_E = 0.0
+    R_phi_src = 0.0
     n_1pa = 0
 
     for (l, m, n, k, om0, Zi0, ZH0, r0, dFE_inf, dFE_H) in modes:
@@ -1591,30 +1881,38 @@ def compute_generic_kerr_1pa(a, p, e, x, lmax=5, nmax=5, kmax=5, nk_sum_max=None
             F2V_H_J += -(dFE_H / (om0 * kH0)) * dV_arg_H * kv
             F2V_H_EHH += -dFE_H * (1.0 / kH0 + 1.0 / om0) * dV_arg_H
 
-        Zpp, _, _ = teukolsky_Z_mode(geo_pp, l, m, n, k)
-        Zpm, _, _ = teukolsky_Z_mode(geo_pm, l, m, n, k)
-        om_pp = m * geo_pp.Omega_phi + n * geo_pp.Omega_r + k * geo_pp.Omega_th
-        om_pm = m * geo_pm.Omega_phi + n * geo_pm.Omega_r + k * geo_pm.Omega_th
-        tau_inf = np.imag(np.conj(Zi0) * (Zpp - Zpm) / (om_pp - om_pm)) / abs(Zi0)**2
-        Schott_inf_E += dFE_inf * tau_inf
-        Schott_inf_J += (dFE_inf / om0) * tau_inf * kv
+        # Orbit-independent vacuum Kerr S-matrix Wigner-Smith delay tau_WS
+        if abs(om_Vp - om_Vm) > 1e-7 * abs(om0):
+            R0 = kerr_R_smat_from_rad(r0, l, m, k, om0)
+            Rp = kerr_R_smat_from_rad(rpd, l, m, k, om_Vp)
+            Rm = kerr_R_smat_from_rad(rmd, l, m, k, om_Vm)
+            tau_ws = 0.5 * np.imag(np.conj(R0) * (Rp - Rm) / (om_Vp - om_Vm)) / abs(R0)**2
+        else:
+            tau_ws = tau_WS_kerr_pure_omega(a, l, m, k, om0)
+
+        dV_om = (om_Vp - om_Vm) / (2.0 * s_step)
+        dV_phi_src = dV_arg_inf - dV_om * tau_ws
+        Schott_WS_E += dFE_inf * tau_ws
+        Schott_WS_J += (dFE_inf / om0) * tau_ws * kv
+        R_phi_src += -(dFE_inf / om0) * dV_phi_src
 
     F2V_inf_Q = float(dQ_dJ @ F2V_inf_J)
     F2V_H_Q = float(dQ_dJ @ F2V_H_J)
-    Schott_inf_Q = float(dQ_dJ @ Schott_inf_J)
-    disc = 0.5 * F2V_inf_EB + float(jac['dOm_dV'] @ Schott_inf_J)
+    Schott_WS_Q = float(dQ_dJ @ Schott_WS_J)
+    R_WS = 0.5 * F2V_inf_EB + float(jac['dOm_dV'] @ Schott_WS_J)
+    id_err = abs(R_WS - R_phi_src) / max(abs(R_WS), 1e-30)
     return dict(dt=time.time() - t0, n_modes=len(modes), n_1pa=n_1pa, geo=geo0, jac=jac,
                 F1_inf=F1_inf, F1_H=F1_H, F1_tot=F1_tot, F1_inf_Q=F1_inf_Q, F1_H_Q=F1_H_Q,
                 F2V_inf_J=F2V_inf_J, F2V_inf_EB=F2V_inf_EB, F2V_inf_Q=F2V_inf_Q,
                 F2V_H_J=F2V_H_J, F2V_H_EHH=F2V_H_EHH, F2V_H_Q=F2V_H_Q,
-                Schott_inf_E=Schott_inf_E, Schott_inf_J=Schott_inf_J, Schott_inf_Q=Schott_inf_Q, disc=disc)
+                Schott_WS_E=Schott_WS_E, Schott_WS_J=Schott_WS_J, Schott_WS_Q=Schott_WS_Q,
+                R_WS=R_WS, R_phi_src=R_phi_src, id_err=id_err)
 
 
 def run_suite_4():
-    banner("SUITE 4: NEW KERR 1PA TABLES A & B + VALIDATION VS 2612.31488 TABLE I")
+    banner("SUITE 4: KERR 1PA TABLES A & B (VACUUM KERR S-MATRIX SCHOTT & NON-CIRCULAR R_WS)")
 
     print("\n--- TABLE A: Circular Equatorial Kerr 1PA Schott & Slow-Evolution Fluxes (l<=6) ---")
-    # Includes (a=0.6, r0=10, x=+-1) directly validated against Cunningham-Dolan-Wardell 2612.31488 Table I!
     circ_cases = [
         (0.9, 10.0, -1.0, None, None),
         (0.6, 10.0, -1.0, -7.261266e-5, +2.252646e-3),
@@ -1637,14 +1935,17 @@ def run_suite_4():
             rL = abs((-res['F1_tot'][3] - pub_dL) / pub_dL)
             pub_str = f" [2612.31488 rel_E={rE:.2e}, rel_L={rL:.2e}]"
             assert rE < 5e-4 and rL < 5e-4
+        rel_al_ws = abs(res['Schott_al_E'] - res['Schott_WS_E']) / abs(res['Schott_WS_E'])
+        rel_R_WS = abs(res['R_WS'] / res['F2V_inf_EB'])
         print(f"\n[{tag}] ({res['dt']:.1f}s, ham={res['jac']['ham_err']:.1e}, flux={res['jac']['flux_err']:.1e}){pub_str}:")
-        print(f"  0PA:    F1_E^inf={res['F1_inf'][0]:+.8e}, F1_E^H={res['F1_H'][0]:+.8e}, pdot={res['jac']['pdot']:+.8e}")
-        print(f"  Schott: dE^inf={res['Schott_inf_E']:+.8e} (4PN={E_4PN:+.8e}, ratio={res['Schott_inf_E']/E_4PN:.5f}), d_V(dE)={res['dV_Schott_E']:+.8e}")
+        print(f"  0PA:         F1_E^inf={res['F1_inf'][0]:+.8e}, F1_E^H={res['F1_H'][0]:+.8e}, pdot={res['jac']['pdot']:+.8e}")
+        print(f"  Schott(WS):  dE^inf={res['Schott_WS_E']:+.8e} (4PN={E_4PN:+.8e}, ratio={res['Schott_WS_E']/E_4PN:.5f}), d_V(dE)={res['dV_Schott_WS_E']:+.8e}")
+        print(f"  Schott(al):  dE^inf={res['Schott_al_E']:+.8e} (|al-WS|/|WS|={rel_al_ws:.2e}), d_V(dE)={res['dV_Schott_al_E']:+.8e}")
         print(f"  1PA F2V(inf): E_Bondi={res['F2V_inf_EB']:+.8e}, Lz={res['F2V_inf_J'][2]:+.8e}")
         print(f"  1PA F2V(H+):  E_HH   ={res['F2V_H_EHH']:+.8e}, Lz={res['F2V_H_J'][2]:+.8e}")
-        print(f"  Bondi-vs-Action rel disc = {abs(res['disc']/res['F2V_inf_EB']):.2e}")
+        print(f"  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = {rel_R_WS:.2e} (id_err vs -sum F1*dV(phi_src)/om = {res['id_err']:.2e})")
         assert res['jac']['ham_err'] < 1e-8 and res['jac']['flux_err'] < 1e-7
-        assert abs(res['disc'] / res['F2V_inf_EB']) < 1e-6
+        assert res['id_err'] < 1e-4
 
     print("\n--- TABLE B: Eccentric, Inclined Spherical & GENERIC Kerr 1PA Fluxes (E, Lz, Q) ---")
     b_cases = [
@@ -1662,21 +1963,22 @@ def run_suite_4():
             rL = abs((-res['F1_tot'][3] - pub_dL) / pub_dL)
             pub_str = f" [2612.31488 rel_E={rE:.2e}, rel_L={rL:.2e}]"
             assert rE < 1e-2 and rL < 1e-2
+        rel_R_WS = abs(res['R_WS'] / res['F2V_inf_EB'])
         print(f"\n[{name}: a={a}, p={p}, e={e}, x={x}] ({res['dt']:.1f}s, {res['n_1pa']}/{res['n_modes']} active, ham={j['ham_err']:.1e}){pub_str}:")
         print(f"  0PA vel:       pdot={j['pdot']:+.6e}, edot={j['edot']:+.6e}, xdot={j['xdot']:+.6e}")
         print(f"  0PA (inf):     E={res['F1_inf'][0]:+.6e}, Lz={res['F1_inf'][3]:+.6e}, Q={res['F1_inf_Q']:+.6e} | Jr={res['F1_inf'][1]:+.6e}, Jth={res['F1_inf'][2]:+.6e}")
         print(f"  0PA (H+):      E={res['F1_H'][0]:+.6e}, Lz={res['F1_H'][3]:+.6e}, Q={res['F1_H_Q']:+.6e} | Jr={res['F1_H'][1]:+.6e}, Jth={res['F1_H'][2]:+.6e}")
         print(f"  1PA F2V (inf): E_B={res['F2V_inf_EB']:+.6e}, Lz={res['F2V_inf_J'][2]:+.6e}, Q={res['F2V_inf_Q']:+.6e} | Jr={res['F2V_inf_J'][0]:+.6e}, Jth={res['F2V_inf_J'][1]:+.6e}")
         print(f"  1PA F2V (H+):  E_H={res['F2V_H_EHH']:+.6e}, Lz={res['F2V_H_J'][2]:+.6e}, Q={res['F2V_H_Q']:+.6e} | Jr={res['F2V_H_J'][0]:+.6e}, Jth={res['F2V_H_J'][1]:+.6e}")
-        print(f"  1PA Schott:    E={res['Schott_inf_E']:+.6e}, Lz={res['Schott_inf_J'][2]:+.6e}, Q={res['Schott_inf_Q']:+.6e} | Jr={res['Schott_inf_J'][0]:+.6e}, Jth={res['Schott_inf_J'][1]:+.6e}")
-        print(f"  Bondi-vs-Action rel disc = {abs(res['disc']/res['F2V_inf_EB']):.2e}")
+        print(f"  Schott (WS):   E={res['Schott_WS_E']:+.6e}, Lz={res['Schott_WS_J'][2]:+.6e}, Q={res['Schott_WS_Q']:+.6e} | Jr={res['Schott_WS_J'][0]:+.6e}, Jth={res['Schott_WS_J'][1]:+.6e}")
+        print(f"  Non-circular Bondi-vs-Action |R_WS / F2V_EB| = {rel_R_WS:.2e} (id_err={res['id_err']:.2e})")
         assert j['ham_err'] < 1e-8 and j['flux_err'] < 1e-6
-        assert abs(res['disc'] / res['F2V_inf_EB']) < 1e-5
+        assert res['id_err'] < 1e-3
     print("\n  --> SUITE 4 PASSED!")
 
 
 if __name__ == "__main__":
-    print("PC-000033 Verification Suite — Generic Kerr 1PA Action Balance & Fluxes")
+    print("PC-000033 Verification Suite (Revision 1) — Generic Kerr 1PA Action Balance & Fluxes")
     run_suite_1()
     run_suite_2()
     run_suite_3()

@@ -4,11 +4,12 @@ MODULE 1: EXACT GEOMETRY, CORONAL INDUCTANCE & MINOR-RADIUS BENNETT LAW
 Max error in dL_arc/dZ == (1/R) dA_Sigma/dZ : 1.41e-09
 Max error in E(Z)|_(Bs=1) == dA_Sigma/dZ    : 2.06e-08
 Semicircle (zeta=1, a/R=0.05): L_exact=1.662587, L_num=1.662679, rel_err=5.53e-05
+Gauss-Legendre convergence (N=120 vs 240, zeta in {0.533,1,5}): max |dL|=4.66e-15, max |dn|=1.45e-07
 Max error in n_a(gamma_g) = 1/(1 + 2 gamma_g^2) : 1.01e-10
 MODULE 1 PASSED.
 
 ==============================================================================
-MODULE 2: MASTER CRITICAL DECAY INDEX n_bar_crit(zeta), U-MINIMUM & FOLD==TI
+MODULE 2: MASTER n_bar_crit(zeta), FOLD==TI & FILIPPOV (2021) COMPARISON
 ==============================================================================
   zeta | n_cr(na=0) n_cr(na=1) | n_loc(dip)  n_loc(PL) |    Kt/K  n_I(1)
   0.10 |     1.0717     1.0222 |     1.3033     1.0236 |  0.0063  0.1452
@@ -25,9 +26,12 @@ MODULE 2: MASTER CRITICAL DECAY INDEX n_bar_crit(zeta), U-MINIMUM & FOLD==TI
  10.00 |     1.4203     1.3833 |     2.1256        nan |  0.2391  0.5846
  20.00 |     1.4466     1.4019 |     2.1530        nan |  0.2399  0.5914
 
-Exact U-shaped minimum (a/Z=0.1, l_i=0.5, n_a=1): zeta* = 0.5327 (h/d = 0.2664), n_bar_crit,min = 0.6997
+Canonical variational minimum (a/Z=0.1, l_i=0.5, n_a=1):
+  Arc-averaged : zeta* = 0.5327 (h/d = 0.2664), n_bar_crit,min = 0.6997
+  Local PL     : zeta* = 0.5106, n_PL,crit,min  = 0.7167
+  Local dipole : zeta* = 0.5110, n_dip,crit,min = 0.9055
 
-Sensitivity of n_bar_crit(zeta) at zeta=0.56 and zeta=1.00:
+Sensitivity of n_bar_crit(zeta) at zeta=0.56, 1.00, 5.00:
   Canonical (a/Z=0.10, l_i=0.5, g_g=0)  : zeta=0.56 -> 0.7005 | zeta=1.0 -> 0.8199 | zeta=5.0 -> 1.3273
   Thin rope (a/Z=0.05, l_i=0.5, g_g=0)  : zeta=0.56 -> 0.5786 | zeta=1.0 -> 0.7349 | zeta=5.0 -> 1.3552
   Thick rope(a/Z=0.20, l_i=0.5, g_g=0)  : zeta=0.56 -> 0.8533 | zeta=1.0 -> 0.9436 | zeta=5.0 -> 1.2782
@@ -35,11 +39,11 @@ Sensitivity of n_bar_crit(zeta) at zeta=0.56 and zeta=1.00:
   Peaked J  (a/Z=0.10, l_i=1.0, g_g=0)  : zeta=0.56 -> 0.6534 | zeta=1.0 -> 0.7858 | zeta=5.0 -> 1.3389
   Guide fld (a/Z=0.10, l_i=0.5, g_g=1)  : zeta=0.56 -> 0.7255 | zeta=1.0 -> 0.8324 | zeta=5.0 -> 1.3399
 
-Exact Fold-TI Equivalence (dipole db=1.0, a=0.08):
-  Z_fold = 0.560628, Psi_fold = 0.505313, n_loc(Z_fold) = 1.077697
-  n_bar(Z_fold) = 0.826823, n_bar_crit_master = 0.826823, |diff| = 1.71e-07
+Exact Fold-TI Equivalence (dipole db=1.0):
+  Rigid (n_a=0, a=0.08): Z_fold=0.560628, n_bar=0.826823 vs n_bar_crit=0.826823, |diff|=3.44e-07
+  Deform(n_a=1, a_eq=0.0486): Z_fold=0.449814, n_bar=0.722514 vs n_bar_crit=0.722511, |diff|=2.17e-06
 
-Finite-(a/R)^2 Thick-Torus Inductance Audit (Maxwell-Wien-Rosa vs thin-wire cutoff):
+--- 2B: Finite-(a/R)^2 Thick-Torus Inductance Audit (Maxwell-Wien-Rosa) ---
   zeta=1, a/R=0.05: L_thin_cut=1.662679 vs L_Rosa=1.663432 (rel diff=+0.0453%)
   zeta=1, a/R=0.10: L_thin_cut=1.316379 vs L_Rosa=1.318960 (rel diff=+0.1957%)
   zeta=1, a/R=0.20: L_thin_cut=0.970890 vs L_Rosa=0.979495 (rel diff=+0.8785%)
@@ -47,6 +51,39 @@ Finite-(a/R)^2 Thick-Torus Inductance Audit (Maxwell-Wien-Rosa vs thin-wire cuto
   a/Z=0.05: thin(z*=0.5396, n_min=0.5780, n1=0.7349) vs thick(z*=0.5390, n_min=0.5781, n1=0.7360) | dn_min=+0.0000, dn1=+0.0011
   a/Z=0.10: thin(z*=0.5327, n_min=0.6997, n1=0.8199) vs thick(z*=0.5303, n_min=0.6997, n1=0.8244) | dn_min=+0.0000, dn1=+0.0045
   a/Z=0.20: thin(z*=0.4721, n_min=0.8474, n1=0.9436) vs thick(z*=0.4674, n_min=0.8462, n1=0.9619) | dn_min=-0.0013, dn1=+0.0183
+
+--- 2C: Quantitative Comparison with Filippov (2021) [arXiv:2103.07231] & Olmedo-Zhang (2010) ---
+Filippov (2021) Eq. (24) analytical vs numerical dL_e/dh max error: 5.27e-09
+ zeta | Fil_full  Fil_nR  Fil_nI  Fil_sh  OZ_ss | Var_mat  V_geom   V_ind   V_PL  V_dip | Var_can
+ 0.15 |   0.5674  0.7052 -0.1378  0.3806 -1.912 |  1.0683  0.7871  0.2812  1.072  1.366 |  0.9509
+ 0.25 |   0.2709  0.4537 -0.1828  0.1011 -1.765 |  0.9706  0.7117  0.2589  0.978  1.243 |  0.8270
+ 0.40 |  -0.0438  0.2210 -0.2648 -0.1253 -1.448 |  0.8474  0.5659  0.2814  0.862  1.092 |  0.7229
+ 0.50 |  -0.1623  0.1535 -0.3158 -0.1593 -1.200 |  0.7915  0.4822  0.3094  0.811  1.026 |  0.7009
+ 0.69 |  -0.2385  0.1358 -0.3743 -0.0669 -0.717 |  0.7450  0.3751  0.3699  0.773  0.978 |  0.7202
+ 0.80 |  -0.2163  0.1606 -0.3769  0.0429 -0.439 |  0.7469  0.3404  0.4065  0.782  0.988 |  0.7517
+ 1.00 |  -0.0908  0.2282 -0.3190  0.2724  0.000 |  0.7858  0.3200  0.4658  0.834  1.056 |  0.8199
+ 1.50 |   0.3986  0.3989 -0.0003  0.7618  0.769 |  0.9496  0.3779  0.5716  1.045  1.322 |  0.9812
+ 2.00 |   0.8400  0.5173  0.3227  1.0578  1.200 |  1.0929  0.4637  0.6293  1.249  1.567 |  1.0966
+ 3.00 |   1.3547  0.6451  0.7096  1.3393  1.600 |  1.2611  0.5859  0.6752    nan  1.885 |  1.2277
+ 5.00 |   1.6891  0.7413  0.9478  1.5116  1.846 |  1.3827  0.6949  0.6878    nan  2.146 |  1.3273
+10.00 |   1.8209  0.8040  1.0169  1.5881  1.960 |  1.4430  0.7720  0.6710    nan  2.274 |  1.3833
+20.00 |   1.8407  0.8346  1.0061  1.6073  1.990 |  1.4591  0.8107  0.6484    nan  2.296 |  1.4019
+
+Minima Comparison:
+  Filippov (2021) full Eq. (18)      : zeta_min=0.6871, n_c,min=-0.2385 (n_c<0 on [0.3730, 1.1019]; n_I<0 for zeta<1.5005; dLe/dh<0 for zeta<0.6165)
+  Filippov (2021) shortened Eq. (18) : zeta_min=0.4963, n_c,min=-0.1594
+  Variational matched (a/S0=0.1,li=1): zeta_min=0.7304, n_bar,min=+0.7435 | PL_min=+0.7733 (z=0.6965) | dip_min=+0.9775 (z=0.6962)
+  Variational (a/Z=0.1, li=1, na=1)  : zeta_min=0.5381, n_bar,min=+0.6529
+  Variational canonical (a/Z=0.1,0.5): zeta_min=0.5327, n_bar,min=+0.6997 | PL_min=+0.7167 | dip_min=+0.9055
+
+Exact Physical Decomposition at Filippov's minimum zeta = 0.6871 (matched a/S0=0.1, l_i=1, n_a=1):
+  Total gap (n_bar_var - n_c_Fil)          : +0.7450 - (-0.2385) = +0.9835
+  (1) Inductive n_I variational reversal   : +0.3699 - (-0.3743) = +0.7442 (75.7% of n_bar gap)
+  (2) Arc-integrated geometry (sigma_A')   : +0.3751 - (+0.1358) = +0.2393 (24.3% of n_bar gap; sigma_A'=0.3740)
+  (3) Arc-averaged -> local apex shift     : PL +0.0283 (n_PL=0.7733, total gap +1.0118) | Dip +0.2326 (n_dip=0.9776, total gap +1.2161)
+  Filippov (2021) zeta->0+ check (zeta=0.02): n_c=+0.8829 (n_R=+0.9903, n_I=-0.1074 < 0)
+  Variational positivity (canonical, zeta in [0.05, 20]): min(n_I)=+0.1386 > 0, min(n_bar_crit)=+0.6997 > 0
+  Variational positivity (matched,   zeta in [0.15, 20]): min(n_I)=+0.2308 > 0
 MODULE 2 PASSED.
 
 ==============================================================================
@@ -117,43 +154,31 @@ MODULES 3-5: FAILED TORUS, SADDLE ARREST, CS M_A_crit, RECONNECTION & DYNAMICS
 MODULES 3-5 PASSED.
 
 ==============================================================================
-MODULE 6: EMPIRICAL VALIDATION ACROSS 6 OPENED SOLAR ERUPTION CATALOGS
+MODULE 6: EMPIRICAL DIAGNOSTIC AUDIT & SURVIVING CROSS-CATALOG TESTS
 ==============================================================================
-6A. Jing et al. (2018) [N=38: 26 E, 12 C]:
-    Mean zeta = 2h/d: E=0.748, C=0.570
-    Zero-param n >= n_bar_crit(zeta): TP=12/26, FP=0/12 (Precision=100.0%, TSS=0.462)
-    Max margin (n - n_bar_crit) among all 12 Confined events: -0.0030
-    Margin n - n_bar_crit(zeta): AUC=0.7436, Mann-Whitney p=0.01774
+6A. Jing et al. (2018) [N=38: 26 E, 12 C] — LIKE-FOR-LIKE AUDIT (VALIDATION WITHDRAWN):
+    zeta = 2h/d distribution: E med=0.590 (IQR [0.51, 0.90]), C med=0.493 (IQR [0.47, 0.72])
+    Baseline flat n >= 0.75 (n alone)             : TP=12/26, FP= 0/12 | AUC=0.7420 (p=0.01848)
+    Baseline flat n >= 0.71 (n alone)             : TP=14/26, FP= 0/12 | AUC=0.7420 (p=0.01848)
+    Old apples-to-oranges n >= n_bar_crit [WITHDRAWN]: TP=12/26, FP= 0/12 | AUC=0.7436 (p=0.01774)
+    Like-for-like local power-law n >= n_PL,crit  : TP=11/26, FP= 0/12 | AUC=0.7404 (p=0.01931)
+    Like-for-like local dipole    n >= n_dip,crit : TP= 3/26, FP= 0/12 | AUC=0.7212 (p=0.03146)
+    Filippov (2021) full Eq. (18) n >= n_c^Fil    : TP=26/26, FP=12/12 | AUC=0.5801 (p=0.44166)
 
-6B. Jing (2018) ∩ Baumgartner (2018) Cross-Match [N=30: 22 E, 8 C]:
-    n_J alone                 : E med= 0.73, C med= 0.55 | AUC=0.7330, p=0.057461
-    h_crit alone (Mm)         : E med=23.40, C med=48.60 | AUC=0.8920, p=0.000569
-    dh = h_crit - h_apex (Mm) : E med= 8.85, C med=37.80 | AUC=0.9318, p=0.000088
-    h_crit / h_apex           : E med= 1.88, C med= 3.73 | AUC=0.9261, p=0.000119
-    Sub-critical (n_J < 0.72) subset [N=18: 10 E, 8 C]:
-      dh = h_crit - h_apex: E med=13.6 Mm, C med=37.8 Mm | AUC=0.8750, p=0.00622
+6B. Duan (2019) ∩ Baumgartner (2018) PIL Rotation Delta_phi vs. Twist |Tw| (NO h_crit used):
+    All matched with Delta_phi [N=21: 15 E, 6 C]: AUC=0.9556, p=0.00044
+    Kink-stable (|Tw| < 2.0)   [N=12: 8 E, 4 C]: E max=37.7 deg vs C min=44.1 deg | U=32.0, AUC=1.0000, p=0.00404
+    Duan Q3 (|Tw|<2, n_D<1.3)  [N=11: 7 E, 4 C]: E max=37.1 deg vs C min=44.1 deg | U=28.0, AUC=1.0000, p=0.00606
+    High-Delta_phi (>40 deg) eruptive kink-bypass audit (all have |Tw|>2.0): [(12205, 'X1.6', 3.55, 1.21, 55.3), (12297, 'X2.1', 2.04, 1.8, 48.2)]
+    High-|Tw| (>=2.0) confined failed-kink audit (deeply torus-stable n_D<=0.6): [(11884, 'M4.9', 3.0, 0.07, 59.2), (12222, 'M6.1', 2.6, 0.6, 60.2)]
 
-6C. Duan (2019) Q3 Sub-Critical [N_total=25: 11 E, 14 C] ∩ Baumgartner:
-    Matched h_crit [N=17: 10 E, 7 C]: E=24.8+/-8.0 Mm vs C=51.4+/-19.0 Mm | AUC=0.8429, p=0.01851
-    Matched dphi   [N=11: 7 E, 4 C]: E max=37.1 deg (mean 26.1) vs C min=44.1 deg (mean 50.4) | U=28.0, AUC=1.0000, p=0.00606
-    Outlier audit: AR 12205 (h_crit=45.5, dphi=55.3, E) has Duan |Tw|=3.55 (q_a=0.28, kink-bypassed)
-    Outlier audit: AR 11261 (h_crit=21.7, C) has dphi=59.0 deg (tan=1.66) & Duan |Tw|=0.88
-
-6D. Cheng et al. (2020) Early Kinematics & Timing [N=12: 6 Hot Channels, 6 Filaments]:
-    Spearman(-dt32 vs hc/v_sr)  [N=12]: r_s=0.9072, p=0.000046
-    Spearman(-dt42 vs hc/v_sr)  [N=12]: r_s=0.5825, p=0.046892
-    Spearman(-dt32 vs hc/v_CME) [N=11]: r_s=0.7545, p=0.007282
-    H5 smoking gun: dt32=+2m (unique >0), n0=0.21 (lowest of all 12), chi2_pl=1.8 < chi2_exp=2.8
-
-6E. Gupta et al. (2021, 2024) [N=10: 5 E, 5 C]:
-    h_crit(0.8)/h_center: E=[1.11, 2.12] (Z0/Zf in [0.47, 0.90])
-                          C=[4.65, 12.47] (Z0/Zf in [0.08, 0.21])
-    Exact 10/10 separation: AUC=1.0000, Mann-Whitney p=0.00794
-
-6F. Wang et al. (2017) [N=60: 35 E, 25 C]:
-    Monotonic I [N=51]: E med=37.3 Mm, C med=58.9 Mm | AUC=0.7817, p=0.00070
-    Saddle S    [N=9]: E med=15.3 Mm, C med=23.9 Mm (C vals=[16.9, 19.4, 28.4, 71.2])
-    Confined I vs Confined S: C_I med=58.9 vs C_S med=23.9 Mm (p=0.06931)
+6C. Cheng et al. (2020) Early Kinematics & Timing [N=12: 6 Hot Channels, 6 Filaments]:
+    Spearman(-dt32 vs hc/v_sr)  [All N=12]: r_s=0.9072, p=0.000046
+    Spearman(-dt32 vs hc/v_sr)  [Hot N=6 ]: r_s=0.8117, p=0.04986
+    Spearman(-dt32 vs hc/v_sr)  [Fil N=6 ]: r_s=0.4286, p=0.39650
+    Spearman(-dt42 vs hc/v_sr)  [All N=12]: r_s=0.5825, p=0.046892
+    Spearman(-dt32 vs hc/v_CME) [All N=11]: r_s=0.7545, p=0.007282
+    H5 outlier: dt32=+2m (unique >0), n0=0.21 (lowest of all 12), chi2_pl=1.8 < chi2_exp=2.8
 MODULE 6 PASSED.
 
-ALL VERIFICATION MODULES PASSED in 27.06 s.
+ALL VERIFICATION MODULES PASSED in 28.22 s.

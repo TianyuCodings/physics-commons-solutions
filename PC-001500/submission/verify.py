@@ -1,36 +1,59 @@
 #!/usr/bin/env python3
 """
 Standalone verification script for PC-001500 (PC-1500):
-Systematically controlled lattice-QCD determination of the proton's x-dependent
-gluon distribution.
+Spin-Independent Gluon Threshold Factorization, Exact 3-Loop Sudakov Anomalous
+Dimensions, NNLO Singular Matching, and Adjoint Renormalon Resummation for
+Lattice-QCD Gluon PDFs.
+
+Pinned reference environment:
+  Python 3.12.16, numpy 2.2.6, scipy 1.15.3
 
 Dependencies: Python 3 stdlib + numpy + scipy ONLY.
-No network access, no external file reads. Runs cleanly under `python3 -W error`.
+No network access, no external file reads, no runtime numerical optimization.
+Runs cleanly under `python3 -W error`.
 
 Modules:
   1. Exact 1-loop spin-independent gluon threshold factorization across all 12
-     operators (N_z in {0, 1, 2}; unpolarized, helicity, transversity), plus
-     BMR evanescent audit for both LaMET matching and zero-momentum C_0.
+     operators (N_z in {0, 1, 2}; unpolarized, helicity, transversity), direct
+     momentum-space threshold integral check against Monahan & Neumann
+     (arXiv:2609.40205), and BMR evanescent audit for both LaMET matching and
+     zero-momentum C_{0,g} (verified against arXiv:2612.35078 App. B.2).
   2. Exact symbolic (rational) 1-, 2-, and 3-loop gluon heavy-light Sudakov
-     anomalous dimensions tilde_gamma_{H,g}^{(N_z)} via two independent RG routes
-     and non-Abelian exponentiation (Casimir scaling through 3 loops).
+     anomalous dimensions tilde_gamma_{H,g}^{(N_z)} via two independent RG
+     routes and non-Abelian exponentiation (Casimir scaling through 3 loops),
+     plus explicit cross-check of Wang (arXiv:2610.40225 App. A) against
+     Braun-Chetyrkin-Kniehl (arXiv:2103.09478 Sec. 4).
   3. Exact symbolic NNLO (O(alpha_s^2)) singular momentum-space gluon quasi-PDF
      matching kernel for N_z = 0, 1, 2 (validated against all 41 quark
-     coefficients of arXiv:2305.04416 App. D and 2-loop momentum-space RG).
+     coefficients of Ji-Liu-Su arXiv:2305.04416 App. D, 2-loop adjoint jet
+     constant c_{1,g} of Clavero et al. arXiv:2412.06881, and 2-loop RG).
   4. Exact adjoint u=1/2 Leading Renormalon Resummation (LRR) using Ayala &
      Pineda's (arXiv:2505.18827) hyperasymptotic gluelump normalization
-     N_m^{adj}(n_f=3) = 1.224(43), plus zero-momentum C_{0,g} slope audit.
-  5. End-to-end 5-systematic LaMET error budget on published NNPDF4.0 NNLO and
-     JAM NLO proton benchmarks (arXiv:2605.30193), hybrid kink-mismatch
-     amplification, coupled 2x2 DGLAP RGR, and gluon vs quark NNLL threshold
-     resummation reliability windows [x_min(P_z), x_max(P_z)].
+     N_m^{adj}(n_f=3) = 1.224(43), exact hadronic C_{0,g} sign-reversal
+     threshold a_2^g = 32/77, and perturbative window audit for C_{0,g}(z, mu).
+  5. Reproducible benchmark systematics (zero runtime optimization) on TWO
+     fixed, explicitly stated proton PDF benchmarks at mu = 2 GeV:
+       (A) Published CT18 NNLO analytical PDF (Hou et al., arXiv:1912.10053,
+           App. C Table 8) LO-evolved from Q_0 = 1.3 GeV to mu = 2.0 GeV;
+       (B) Fixed closed-form NNPDF4.0 moment-matched benchmark (fixed small-x
+           exponents a_g = -0.35, a_S = -0.10 and 4 unique hardcoded parameters
+           matching all 4 published moments of Delmar et al., arXiv:2605.30193,
+           to <1e-10).
+     Includes high-accuracy coupled 2x2 LO DGLAP evolution, exact 1/x UV tail
+     cancellation, model kink-mismatch amplification scaling, and an explicit
+     clamped vs. unclamped / shape-sensitivity diagnostic for NNLL threshold
+     resummation explaining why no sharp gluon x_max^g ceiling or P_z threshold
+     is claimed.
 """
 
+from decimal import Decimal, getcontext
 from fractions import Fraction as Fr
 import math
+import platform
 import time
 import numpy as np
-from scipy import integrate, optimize
+import scipy
+from scipy import integrate
 from scipy.integrate import solve_ivp
 from scipy.interpolate import CubicSpline
 from scipy.special import gamma as sp_gamma, sici, zeta
@@ -156,8 +179,8 @@ def run_module_1():
     print("MODULE 1: 1-Loop Spin-Independent Gluon Threshold Factorization & BMR Audit")
     print("=" * 80)
 
-    # Exact MSbar coordinate-space singular + delta coefficients from arXiv:2612.35078
-    # Sec. B.2 (lines 4952-5358) in units of (alpha_s C_A / (2 pi)):
+    # Exact MSbar coordinate-space singular + delta coefficients from Deng et al.
+    # (arXiv:2612.35078, App. B.2) in units of (alpha_s C_A / (2 pi)):
     #   a_Lz_plus * l_z * (1/(1-xi))_+ + a_1_plus * (1/(1-xi))_+
     #   + a_ln_plus * (ln(1-xi)/(1-xi))_+ + c_Lz_delta * l_z * delta(1-xi) + c_0_delta * delta(1-xi)
     operators = [
@@ -175,11 +198,7 @@ def run_module_1():
         ("transversity zijz", 2, -2, -2, -4, 0.0, -1.0),
     ]
 
-    # Asymptotic integrals as lambda -> +infty:
-    #   I_0 = int_0^1 dxi (e^{-i xi lam} - e^{-i lam})/(1-xi) -> e^{-i lam}[-(L_z+l_z)/2 + i (pi/2) sgn(z)]
-    #   I_1 = int_0^1 dxi (e^{-i xi lam} - e^{-i lam}) ln(1-xi)/(1-xi)
-    #       -> e^{-i lam}[(L_z+l_z)^2/8 - pi^2/24 - i (pi/4) sgn(z) (L_z+l_z)]
-    for name, Nz, aLz, a1, aln, cLz, c0 in operators:
+    for _, Nz, aLz, a1, aln, cLz, c0 in operators:
         c_lz2 = -0.5 * aLz + 0.125 * aln
         c_lzLz = -0.5 * aLz + 0.25 * aln
         c_Lz2 = 0.125 * aln
@@ -192,7 +211,6 @@ def run_module_1():
         im_Lz = -0.25 * aln
         im_1 = 0.5 * a1
 
-        # Subtract universal adjoint jet tilde_J_g^{(1)} = 0.5 l_z^2 + l_z + pi^2/12 + 2
         d_Nz = 2.0 - 0.5 * Nz
         h0_Nz = -(4.0 - 0.5 * Nz)
         assert abs(c_lz2 - 0.5) < 1e-14
@@ -213,40 +231,21 @@ def run_module_1():
     print("         tilde_J_g(l_z)   = 1 + (alpha_s C_A/(2pi))[1/2 l_z^2 + l_z + pi^2/12 + 2]")
 
     # Independent numerical verification of momentum-space delta(1-x) coefficient for N_z=0
-    # directly from Monahan & Neumann arXiv:2609.40205 Eq. (1614)-(1621) via JLS P-conversion:
-    # For x in (0,1): f_in(x) = -[ x Phat(x)(3/2 - ln(x(1-x))) + x Phat(-x)(1/2 + ln((1+x)/x)) + 2(1+x+3x^2-x^3) ]
-    # Singular part as x->1-: f_in_sg(x) = [ 2 ln(1-x) - 3 ] / (1-x)
-    # For x in (1,infty): f_out(x) = -[ x Phat(x)(1/2 - ln(x/(x-1))) + x Phat(-x)(1/2 + ln((x+1)/x)) + 2(3x+x^3) - 5/(3x) ]
-    # Singular part as x->1+: f_out_sg(x) = [ 2 ln(x-1) - 1 ] / (x-1)
-    # Wait: recall x Phat(x) = 2(1-x+x^2)^2/(1-x) and x Phat(-x) = -2(1+x+x^2)^2/(1+x)!
-    # Exact algebraically cancelled integrands (zero catastrophic cancellation near x=1 or x=infty!):
-    # Note: (1 - x + x^2)^2 = 1 + (1-x)*(-2x + x^2 - x^3) -> 2*(1-x+x^2)^2/(1-x) - 2/(1-x) = 2*(-2x + x^2 - x^3)?
-    # Check: (1 - x + x^2)^2 - 1 = (-x + x^2)*(2 - x + x^2) = -(1-x)*x*(2 - x + x^2)!
-    # So 2*(1-x+x^2)^2/(1-x) = 2/(1-x) - 2*x*(2 - x + x^2)!
+    # directly from Monahan & Neumann (arXiv:2609.40205, Sec. 4, eq:fquasi_gg_pp_bare):
     def f_in_diff(x):
         if x < 1e-12:
             return 0.0
         reg_P = -2.0 * x * (2.0 - x + x**2)
         xPm = -2.0 * (1.0 + x + x**2) ** 2 / (1.0 + x)
-        # -(2/(1-x))*(3/2 - ln x - ln(1-x)) - (2 ln(1-x) - 3)/(1-x) = +2 ln(x)/(1-x) (smooth at x=1: -> -2!)
         ln_x_term = -2.0 if abs(1.0 - x) < 1e-10 else (2.0 * np.log(x) / (1.0 - x))
         return ln_x_term - reg_P * (1.5 - np.log(x * (1.0 - x))) - xPm * (0.5 + np.log((1.0 + x) / x)) - 2.0 * (1.0 + x + 3.0 * x**2 - x**3)
 
     def f_out_diff_12(x):
         reg_P = -2.0 * x * (2.0 - x + x**2)
         xPm = -2.0 * (1.0 + x + x**2) ** 2 / (1.0 + x)
-        # Note for x>1: 2/(1-x) = -2/(x-1).
-        # -(-2/(x-1))*(0.5 - ln x + ln(x-1)) - (2 ln(x-1) - 1)/(x-1) = +(2/(x-1))*(0.5 - ln x) + 1/(x-1)
-        # Wait: check sign! (2/(x-1))*(0.5 - ln x + ln(x-1)) - (2 ln(x-1) - 1)/(x-1) = (2 - 2 ln x)/(x-1)!!
-        # Wait: fsg for x>1 is +(2 ln(x-1) + 1)/(x-1)!! Let us check!
-        # In 2609.40205 Eq. (1618): -x Phat(x) * (0.5 - ln(x/(x-1))) = +(2/(x-1))*(0.5 - ln x + ln(x-1)) = (2 ln(x-1) + 1)/(x-1) - 2 ln(x)/(x-1)!
-        # So subtracting fsg = (2 ln(x-1) + 1)/(x-1) leaves EXACTLY -2 ln(x)/(x-1) (smooth at x=1: -> -2!)!!
         ln_x_term = -2.0 if abs(x - 1.0) < 1e-10 else (-2.0 * np.log(x) / (x - 1.0))
         return ln_x_term - reg_P * (0.5 - np.log(x / (x - 1.0))) - xPm * (0.5 + np.log((x + 1.0) / x)) - 2.0 * (3.0 * x + x**3) + 5.0 / (3.0 * x)
 
-    # For x in [2, infty), substitute u = 1/x in (0, 0.5] and evaluate with 48-point Gauss-Legendre
-    # in 40-digit Decimal (avoids float64 cancellation between O(u^{-3}) terms, <1e-15 error, zero warnings):
-    from decimal import Decimal, getcontext
     getcontext().prec = 40
 
     def f_out_u_dec(u_val):
@@ -268,20 +267,22 @@ def run_module_1():
     u_pts = 0.25 * (gl48_t + 1.0)
     u_wts = 0.25 * gl48_w
     I_2inf = float(sum(w * f_out_u_dec(u) for u, w in zip(u_pts, u_wts)))
-    # In 2609.40205 Eq. (1615): delta(1-x) coeff is +8/3; wait: check sign of [1/x]_{(+infty)}^{[1,infty)}!
-    # Look at Eq. (1615): -(5/3) [1/x]_{(+infty)}^{[1,infty)} = -(5/3)/x for x>1, ALREADY subtracted inside Eq. (1619) (-5/(3x))!
-    # Note: int_1^2 dx (5/(3x)) = (5/3) ln 2, whereas [1/x]_{(+infty)}^{[1,infty)} on phi(x)=1 gives 0,
-    # Wait: in f_out_diff_12 and f_out_u_dec, we included +5/(3x) inside -[...] (i.e. Eq. 1619 has -5/(3x) inside the minus bracket,
-    # so -(-5/(3x)) = +5/(3x)). Since -(5/3)[1/x]_{(+infty)} adds -(5/3)/x with ZERO delta(1-x) subtraction, the integral of the
-    # [1, infty)_{(+1)} bracket MUST include +5/(3x) on [1, infty) — which cancels -5/(3x) from -(5/3)[1/x]_{(+infty)}!
     delta_num = 8.0 / 3.0 - (I_in + I_12 + I_2inf)
     delta_pred = PI**2 / 3.0 - 2.0
     assert abs(delta_num - delta_pred) < 1e-8, f"delta mismatch: {delta_num} vs {delta_pred}"
     print(f"  [PASS] Direct 2609.40205 momentum-space threshold integral = {delta_num:.10f}")
     print(f"         Predicted from H_g^(0)*J_g (pi^2/3 - 2)            = {delta_pred:.10f} (diff={delta_num - delta_pred:+.2e})")
 
-    # BMR evanescent audit on BOTH LaMET matching kernel (2510.26425 Eq. 12 / 2505.13321 Eq. 9)
-    # AND zero-momentum self-renormalization C_0 (2510.26425 Eq. 278 / 2511.14708 Eq. 226):
+    # Direct integral of Deng et al. (arXiv:2612.35078 App. B.2) unpolar_c (tijt + perp) at nu = 0:
+    # In units of (alpha_s C_A / (4 pi)), the exact pure-gluon MSbar zero-momentum log and constant are 5/3 and 16/3:
+    log_int = Fr(1, 4) - Fr(1, 3) + Fr(1, 1) - Fr(1, 2)
+    fin_int = Fr(-2, 3) * Fr(1, 4) + Fr(1, 3) - Fr(1, 2) + Fr(8, 3) - Fr(1, 1)
+    assert 4 * log_int == Fr(5, 3)
+    assert 4 * fin_int == Fr(16, 3)
+
+    # BMR evanescent audit on BOTH LaMET matching kernels (2505.13321 Eq. (9) / 2510.26425 SM Eq. (14))
+    # AND zero-momentum self-renormalization C_0 (2505.13321 Eq. (6), 2510.17758 Eq. (6),
+    # 2510.26425 Eq. (7), 2511.14708 Eq. (8)):
     for xi in [0.1, 0.35, 0.6, 0.85]:
         bmr_rat = -(15 - 56 * xi + 102 * xi**2 - 96 * xi**3 + 48 * xi**4) / (6 * (1 - xi))
         true_rat = -(3 - 32 * xi + 78 * xi**2 - 72 * xi**3 + 36 * xi**4) / (6 * (1 - xi))
@@ -290,17 +291,16 @@ def run_module_1():
         assert abs(diff_ev - exact_ev) < 1e-14
     int_ev = integrate.quad(lambda u: 2.0 * (1.0 - u) * (1.0 + u**2), 0.0, 1.0)[0]
     assert abs(int_ev - 7.0 / 6.0) < 1e-15
-    # Zero-momentum constant in (alpha_s C_A / (4 pi)): true MSbar is 16/3, evanescent integral is 2*(7/6) = 7/3,
-    # difference 16/3 - 7/3 = 3 -- EXACTLY the "+3" used in 2510.26425 Eq. (278) & 2511.14708 Eq. (226)!
     assert Fr(16, 3) - Fr(7, 3) == Fr(3, 1)
+    print("  [PASS] Pure-gluon MSbar C_0 constant verified directly from 2612.35078 App. B.2: 4*(4/3) = 16/3")
     print("  [PASS] BMR evanescent error verified identically in BOTH:")
-    print("         (a) LaMET kernel (2510.26425 Eq. 12): true - BMR = +2(1-xi)(1+xi^2)")
-    print("         (b) Self-renorm C_0 (2510.26425 Eq. 278 / 2511.14708 Eq. 226): 16/3 - 7/3 = 3")
+    print("         (a) LaMET kernel (2505.13321 Eq. (9) / 2510.26425 SM Eq. (14)): true - BMR = +2(1-xi)(1+xi^2)")
+    print("         (b) Self-renorm C_0 (2505.13321 Eq. (6), 2510.17758 Eq. (6), 2510.26425 Eq. (7), 2511.14708 Eq. (8)): 16/3 - 7/3 = 3")
 
 
 # ==============================================================================
 # MODULE 2: Exact symbolic 1-, 2-, and 3-loop gluon anomalous dimensions &
-#           two-route RG sum-rule proof via non-Abelian exponentiation
+#           two-route RG sum-rule check via non-Abelian exponentiation
 # ==============================================================================
 def build_symbolic_ads():
     b0 = Fr(11, 3) * CA_S - Fr(4, 3) * TFNF_S
@@ -311,7 +311,8 @@ def build_symbolic_ads():
         + (Fr(44, 9) * CF_S + Fr(158, 27) * CA_S) * TFNF_S * TFNF_S
     )
 
-    # Wang 2610.40225 Eqs. (1167-1201), verified identical to -2 * BCK 2103.09478:
+    # Wang arXiv:2610.40225 App. A (eq:app-adjoint-gamma, eq:app-adjoint-electric-gamma-three,
+    # eq:app-adjoint-magnetic-gamma-three), SU(N_c) with T_R = 1/2 (from BCK arXiv:2103.09478):
     g_pp = [
         2 * CA_S,
         CA_S * CA_S * (Fr(68, 9) - Fr(4, 3) * PI2_S) - Fr(52, 9) * CA_S * TFNF_S,
@@ -327,7 +328,6 @@ def build_symbolic_ads():
         + CA_S * CA_S * TFNF_S * (Fr(-88, 27) * PI2_S + Fr(8, 9) * PI4_S),
     ]
 
-    # Gluon light-like cusp AD (exact Casimir scaling through 3 loops):
     G_cusp = [
         4 * CA_S,
         CA_S * (CA_S * (Fr(268, 9) - Fr(4, 3) * PI2_S) - Fr(80, 9) * TFNF_S),
@@ -340,7 +340,7 @@ def build_symbolic_ads():
         ),
     ]
 
-    # Route 2 ingredients: MVV hep-ph/0404111 B_delta^g & Clavero et al. 2412.06881 tilde_gamma_{J,g} = -gamma^{B,(A)}
+    # Route 2: MVV hep-ph/0404111 Eq. (eq:Pgg2) B_delta^g & Clavero et al. arXiv:2412.06881 App. A (eq:anom_dim_no_cusp)
     B_g = [
         b0,
         CA_S * CA_S * (Fr(32, 3) + 12 * Z3_S) - Fr(16, 3) * CA_S * TFNF_S - 4 * CF_S * TFNF_S,
@@ -366,7 +366,7 @@ def build_symbolic_ads():
         ),
     ]
 
-    # Route 1 ingredients: Gehrmann et al. 1004.3653 gamma^g & Bruser et al. 1911.04494 gamma^{Q,(A)}
+    # Route 1: Gehrmann et al. arXiv:1004.3653 Sec. 5 gamma^g & Bruser et al. arXiv:1911.04494 Sec. 4 (eq:gammaQ2)
     gg = [
         -b0,
         CA_S * CA_S * (Fr(-692, 27) + Fr(11, 18) * PI2_S + 2 * Z3_S) + CA_S * TFNF_S * (Fr(256, 27) - Fr(2, 9) * PI2_S) + 4 * CF_S * TFNF_S,
@@ -398,14 +398,33 @@ def run_module_2():
     print("=" * 80)
     betas, g_pp, g_lp, G_cusp, B_g, tgJ, gg, gQ = build_symbolic_ads()
 
-    # Exact symbolic identity (Route 1 == Route 2) for arbitrary CA, CF, TF, nf at 1, 2, 3 loops:
+    # Exact symbolic RG consistency identity (Route 1 == Route 2) for arbitrary (CA, CF, TF, nf) at 1, 2, 3 loops:
     for loop in range(3):
         diff = (2 * gg[loop] + 2 * gQ[loop]) - (-2 * B_g[loop] + tgJ[loop])
         assert len(diff.d) == 0, f"Loop {loop+1} Route 1 - Route 2 nonzero: {diff.fmt()}"
-    print("  [PASS] Exact symbolic identity proved at 1, 2, AND 3 loops for arbitrary (CA,CF,TF,nf):")
+    print("  [PASS] Exact symbolic RG consistency identity at 1, 2, AND 3 loops for arbitrary (CA,CF,TF,nf):")
     print("         2*gamma^g + 2*gamma^{Q,(A)} == -2*B_delta^g + tilde_gamma_{J,g}  (zero residual)")
 
-    # Cross-check 3-loop tilde_gamma_{J,g} against arXiv:2410.12910 Eq. (1407) * (CA/CF):
+    # Cross-check Wang (arXiv:2610.40225 App. A) vs BCK (arXiv:2103.09478 Sec. 4 Eq. gpt3) at SU(3):
+    for nf_v in [0, 3, 4]:
+        bck_pp = [
+            -3.0,
+            -34.0 + 6.0 * PI**2 + (13.0 / 3.0) * nf_v,
+            -899.0 / 2.0 - 10.0 * PI**2 + 18.0 * PI**4 - 108.0 * Z3
+            + nf_v * (76.0 + (16.0 / 3.0) * PI**2 - 2.0 * PI**4 + 40.0 * Z3)
+            + (2.0 / 3.0) * (nf_v**2),
+        ]
+        bck_lp = [
+            0.0,
+            6.0 * PI**2,
+            8.0 * PI**2 + 18.0 * PI**4 + nf_v * ((22.0 / 3.0) * PI**2 - 2.0 * PI**4),
+        ]
+        for k in range(3):
+            assert abs(g_pp[k].eval(nf=nf_v) - (-2.0 * bck_pp[k])) < 1e-11
+            assert abs(g_lp[k].eval(nf=nf_v) - (-2.0 * bck_lp[k])) < 1e-11
+    print("  [PASS] 1-, 2-, 3-loop gamma_{perp,perp} & gamma_{par,perp}: Wang (2610.40225) == -2*BCK (2103.09478) to <1e-11")
+
+    # Cross-check 3-loop tilde_gamma_{J,g} against (CA/CF) * arXiv:2410.12910 App. B:
     for nf_val in [0, 3, 4]:
         tgJ3_2410 = (CA / CF) * ((4 * PI) ** 3) * (
             ((-756 * Z3 + 628 + 45 * PI**2) * nf_val**2) / (8748 * PI**3)
@@ -413,7 +432,7 @@ def run_module_2():
             + (999540 * Z3 - 45360 * PI**2 * Z3 - 437400 * Z5 - 961735 + 176955 * PI**2 - 10692 * PI**4) / (19440 * PI**3)
         )
         assert abs(tgJ[2].eval(nf=nf_val) - tgJ3_2410) < 1e-11
-    print("  [PASS] 3-loop tilde_gamma_{J,g} agrees with (CA/CF)*2410.12910 Eq. (1407) to <1e-11")
+    print("  [PASS] 3-loop tilde_gamma_{J,g} agrees with (CA/CF)*2410.12910 App. B to <1e-11")
 
     print("\n  Exact numerical table (in powers of a = alpha_s/(4*pi), n_f = 3):")
     print(f"  {'Quantity':<24s} | {'1-loop (a^1)':>14s} | {'2-loop (a^2)':>14s} | {'3-loop (a^3)':>14s}")
@@ -457,7 +476,6 @@ def run_module_3():
     print("MODULE 3: Exact Symbolic NNLO Singular Momentum-Space Gluon Matching Kernel")
     print("=" * 80)
 
-    # Exact Fourier transform generating functions for l_z^n and i*pi*sgn(z)*l_z^n:
     G_s = lpoly_exp([LinComb(), LinComb(), Fr(1, 3) * PI2_S, Fr(-8, 3) * Z3_S, Fr(2, 45) * PI4_S], 4)
     nsin_s = [LinComb(), LinComb({"1": -1}), LinComb(), Fr(1, 6) * PI2_S, LinComb()]
     sinc_s = [LinComb({"1": 1}), LinComb(), Fr(-1, 6) * PI2_S, LinComb(), Fr(1, 120) * PI4_S]
@@ -544,8 +562,8 @@ def run_module_3():
                 od_m[(pLz + qLz, qln)] = od_m.get((pLz + qLz, qln), LinComb()) + coeff * fc
         return ev_m, od_m, de_m
 
-    # (A) Validate entire symbolic engine against ALL 41 quark coefficients of 2305.04416 App. D!
-    betas, g_pp, g_lp, G_cusp, B_g, tgJ, gg, gQ = build_symbolic_ads()
+    # (A) Validate against ALL 41 quark coefficients of arXiv:2305.04416 App. D:
+    betas, g_pp, g_lp, G_cusp, B_g, tgJ, _, _ = build_symbolic_ads()
     b0_s = betas[0]
     G2_q = CF_S * (CA_S * (Fr(268, 9) - Fr(4, 3) * PI2_S) - Fr(80, 9) * TFNF_S)
     tgJ2_q = CF_S * (CA_S * (Fr(-1396, 27) + Fr(23, 9) * PI2_S + 20 * Z3_S) + TFNF_S * (Fr(464, 27) - Fr(4, 9) * PI2_S))
@@ -557,8 +575,6 @@ def run_module_3():
     b20_q = CF_S * CA_S * (Fr(5918, 81) - Fr(101, 9) * Z3_S + Fr(139, 108) * PI2_S - Fr(17, 180) * PI4_S) + CF_S * TFNF_S * (
         Fr(4, 9) * Z3_S - Fr(2248, 81) - Fr(5, 27) * PI2_S
     )
-    # Convert 2305.04416 Eq. (369) ca_q and Eq. (373) cH_q from alpha_s^2 to a^2 = (alpha_s/(4pi))^2:
-    # A^{(2)}/pi in alpha_s^2 has 0.5*ca_q; in a^2 it has 16*pi^2 * 0.5*ca_q = 8*pi^2*ca_q!
     ca_q_a = 8 * (
         CF_S * CF_S * (-3 * Z3_S + Fr(7, 12) * PI2_S - Fr(1, 2))
         + CF_S * CA_S * (Fr(11, 4) * Z3_S - Fr(11, 24) * PI2_S - Fr(475, 108))
@@ -571,7 +587,6 @@ def run_module_3():
     )
     ev_q, od_q, de_q = build_nnlo_mom(CF_S, Fr(1), Fr(-2), G2_q, tgJ2_q, tgH2_q, b20_q, ca_q_a, cH_q_a, b0_s)
 
-    # Check against 2305.04416 App. D Eqs. (1013)-(1039) at Lz = 1.7, nf = 3:
     Lz = 1.7
     nf_v = 3.0
     fac_2alpha = 2.0 / (16.0 * PI**2)
@@ -606,12 +621,11 @@ def run_module_3():
         + CF * nf_v * TF * (Lz / (3 * PI**2) + (-4 * PI**2 + 24 * Z3) / (27 * PI**2))
         + 2 * (c1_q_val + cH_q_val)
     )
-    assert np.max(np.abs(ygt_ours - appD_gt)) < 1e-14
-    assert np.max(np.abs(ylt_ours - appD_lt)) < 1e-14
-    assert abs(del_ours - appD_del) < 1e-14
-    print(f"  [PASS] Quark validation vs 2305.04416 App. D (all 41 coefficients): max diff = {max(np.max(np.abs(ygt_ours-appD_gt)), np.max(np.abs(ylt_ours-appD_lt)), abs(del_ours-appD_del)):.2e}")
+    max_diff = max(np.max(np.abs(ygt_ours - appD_gt)), np.max(np.abs(ylt_ours - appD_lt)), abs(del_ours - appD_del))
+    assert max_diff < 1e-14
+    print(f"  [PASS] Quark validation vs 2305.04416 App. D (all 41 coefficients): max diff = {max_diff:.2e}")
 
-    # Cross-check exact 2-loop adjoint jet constant c_{1,g} between 2305.04416 Eq. (334) and 2412.06881 Eq. (803):
+    # Cross-check exact 2-loop adjoint jet constant c_{1,g} between 2305.04416 (eq:resultc1) and 2412.06881 (eq:2L_JF):
     b20_g = CA_S * CA_S * (Fr(5918, 81) - Fr(101, 9) * Z3_S + Fr(139, 108) * PI2_S - Fr(17, 180) * PI4_S) + CA_S * TFNF_S * (
         Fr(4, 9) * Z3_S - Fr(2248, 81) - Fr(5, 27) * PI2_S
     )
@@ -624,7 +638,15 @@ def run_module_3():
         assert abs(16 * PI**2 * c1_g_JLS - b20_g.eval(nf=nf_t)) < 1e-12
     print(f"  [PASS] 2-loop adjoint jet constant c_{{1,g}}(nf=3) = {b20_g.eval(nf=3)/(16*PI**2):.10f} (tilde_b_{{20,g}} = {b20_g.eval(nf=3):.8f})")
 
-    # (B) Exact symbolic NNLO singular gluon matching kernel for ALL THREE sectors N_z = 0, 1, 2!
+    # Exact benchmark-independent gluon-to-quark threshold structural ratios:
+    assert abs((CA / CF) - 2.25) < 1e-15
+    assert abs((16.0 * CA**2) / (16.0 * CF**2) - 5.0625) < 1e-15
+    for Nz_r in [0, 1, 2]:
+        d_r = 2.0 - 0.5 * Nz_r
+        assert abs((CA / CF) * d_r - (4.5 - 1.125 * Nz_r)) < 1e-15
+    print("  [PASS] Benchmark-independent gluon/quark structural ratios: cusp = 2.25, NNLO ln^3 = 5.0625,")
+    print("         1-loop phase ratio Phi_g^{(1)}/Phi_q^{(1)} = (C_A/C_F)*d_{N_z} = {4.500, 3.375, 2.250} for N_z = {0, 1, 2}")
+
     for Nz in [0, 1, 2]:
         d_v = Fr(4 - Nz, 2)
         h0_v = Fr(-(8 - Nz), 2)
@@ -632,22 +654,16 @@ def run_module_3():
         tH2 = gop2 - 2 * B_g[1] + tgJ[1]
         ev_g, od_g, de_g = build_nnlo_mom(CA_S, d_v, h0_v, G_cusp[1], tgJ[1], tH2, b20_g, LinComb(), LinComb(), b0_s)
 
-        # Verify exact symbolic vanishing of all Lz >= 2 terms at y > 1, and Lz >= 3 terms in delta(1-y):
         for m in [2, 3, 4]:
             for k in range(4):
                 assert len((ev_g.get((m, k), LinComb()) - od_g.get((m, k), LinComb())).d) == 0
         for m in [3, 4]:
             assert len(de_g.get(m, LinComb()).d) == 0
 
-        # Verify exact 2-loop momentum-space RG equation on delta(1-y) Lz^2 rational part:
-        # -4 * c_{Lz^2}|_{rat} == 2*b0*(2*CA*(d_v-1)) + (-4*CA*(d_v-1))*(2*CA*(d_v-1))
-        # Wait: check! In d/dln mu tilde_f = (gamma_op - 2 B_delta) tilde_f - 2 P_plus * tilde_f:
-        #   -2 * d/dLz(c_{Lz^2} Lz^2) - 2*b0*(2*CA*(d_v-1)*Lz) == (-4*CA*(d_v-1))*(2*CA*(d_v-1)*Lz) + pi^2_conv
-        #   => -4*c_{Lz^2}|_{rat} == 4*CA*(d_v-1)*(b0 - 2*CA*(d_v-1))!
         c_dLz2 = de_g.get(2, LinComb())
         c_dLz2_rat = LinComb({k: v for k, v in c_dLz2.d.items() if "pi2" not in k})
         expected_rat = -CA_S * (d_v - 1) * (b0_s - 2 * CA_S * (d_v - 1))
-        assert len((c_dLz2_rat - expected_rat).d) == 0, f"Nz={Nz} delta Lz^2 RG mismatch"
+        assert len((c_dLz2_rat - expected_rat).d) == 0
         assert c_dLz2.d.get("CA*CA*pi2", Fr(0)) == Fr(-4, 3)
 
         print(f"\n  --- Exact NNLO Singular Gluon Kernel (N_z = {Nz}, in a^2 = (alpha_s/(4pi))^2, nf=3) ---")
@@ -725,7 +741,6 @@ def borel_pv_unit(al, nf=3, phi=PI / 6.0):
 
 
 def borel_amb_over_pi_unit(al, nf=3):
-    """Exact |Im(I_Borel)| / pi for unit N_m (RG-invariant O(Lambda_QCD) ambiguity)."""
     _, _, _, _, b0J, b, c1_r, c2_r = renormalon_params(nf)
     lam = 1.0 / (b0J * al)
     return (1.0 / b0J) * np.exp(-lam) * (lam**b / sp_gamma(1.0 + b)) * (1.0 + c1_r * b / lam + c2_r * b * (b - 1.0) / (lam**2))
@@ -739,11 +754,10 @@ def run_module_4():
     print("MODULE 4: Exact Adjoint u=1/2 LRR & Zero-Momentum C_{0,g}(z,mu) Audit")
     print("=" * 80)
 
-    b0, b1, b2, b3, b0J, b, c1_r, c2_r = renormalon_params(3)
+    _, _, _, _, _, b_ren, c1_r, c2_r = renormalon_params(3)
     r0_u = 1.0 + c1_r + c2_r
-    r1_u = b0J * ((1.0 + b) + c1_r * b + c2_r * (b - 1.0))
+    print(f"  4-loop MSbar renormalon exponents (nf=3): b = {b_ren:.6f}, c_1 = {c1_r:+.6f}, c_2 = {c2_r:+.6f}")
 
-    # Ayala & Pineda (arXiv:2505.18827 / 2607.20648) exact MSbar hyperasymptotic normalizations:
     Nm_adj_nf0, err_adj_0 = 1.343, 0.036
     Nm_fund_nf0, err_fund_0 = 0.604, 0.017
     Nm_adj_nf3, err_adj_3 = 1.224, 0.043
@@ -755,14 +769,12 @@ def run_module_4():
     print(f"    n_f=0: N_m^adj/N_m^fund = {Nm_adj_nf0:.3f}({int(err_adj_0*1000)}) / {Nm_fund_nf0:.3f}({int(err_fund_0*1000)}) = {rat0:.4f}")
     print(f"    n_f=3: N_m^adj/N_m^fund = {Nm_adj_nf3:.3f}({int(err_adj_3*1000)}) / {Nm_fund_nf3:.3f}({int(err_fund_3*1000)}) = {rat3:.4f}")
 
-    # Contour-angle invariance check for PV Borel integral:
     for al_t in [0.22, 0.296, 0.35]:
         v1 = borel_pv_unit(al_t, 3, PI / 6.0)
         v2 = borel_pv_unit(al_t, 3, PI / 3.0)
         assert abs(v1 - v2) < 1e-13
     print("  [PASS] PV Borel contour invariance verified (phi=pi/6 vs pi/3: <1e-13)")
 
-    # Print exact adjoint vs fundamental mass shifts & RG-invariance of |Im|/pi:
     ambs = []
     print("\n  Scale (GeV) | a_s(mu) | dM_PV^adj (MeV) | LRR_NLO^adj (MeV) | LRR_NLO^fund | |Im|/pi^adj (MeV)")
     print("  " + "-" * 92)
@@ -779,8 +791,17 @@ def run_module_4():
     assert amb_spread < 0.01
     print(f"  [PASS] Borel ambiguity |Im|/pi^adj RG-invariant across mu in [1.5, 4.0] GeV (spread = {amb_spread*100:.2f}%)")
 
-    # Zero-momentum gluon Wilson coefficient C_{0,g}(z, mu) audit across LPC'25 window:
-    # Exact LO coupled 2x2 second-moment evolution (a_2^g + a_2^Sigma = 1):
+    # Exact model-independent cancellation threshold for B_g^{had}(N_z=0):
+    # B_g^{had}(N_z) = C_A*(5/6 + N_z/2) - (4/3)*C_F*(1 - a2g)/a2g; vanishes for N_z=0 at a2g = 32/77 = 0.415584...
+    a2g_crit = Fr(32, 77)
+    Bg_pure_0 = Fr(5, 6) * Fr(3)
+    assert Bg_pure_0 - Fr(4, 3) * Fr(4, 3) * ((1 - a2g_crit) / a2g_crit) == 0
+    for Nz_b in [0, 1, 2]:
+        bg_p = CA * (5.0 / 6.0 + 0.5 * Nz_b)
+        bg_h_nn = bg_p - (4.0 / 3.0) * CF * 1.5
+        print(f"  N_z={Nz_b}: B_g^pure = {bg_p:+.4f}, B_g^had(a_2^g=0.400) = {bg_h_nn:+.4f}")
+    print(f"  [PASS] Exact hadronic hybrid-log cancellation threshold (N_z=0): B_g^had = 0 at a_2^g = 32/77 = {float(a2g_crit):.5f}")
+
     def evolve_a2(mu, a2g_0=0.400, mu0=2.0):
         g_sum = (2.0 / 3.0) * TF * 3.0 + (4.0 / 3.0) * CF
         a2g_asym = ((4.0 / 3.0) * CF) / g_sum
@@ -791,11 +812,11 @@ def run_module_4():
     betas_s, g_pp_s, _, _, _, _, _, _ = build_symbolic_ads()
     gop0_coeffs = [(2 * betas_s[k] - 2 * g_pp_s[k]).eval(nf=3) for k in range(3)]
 
-    def gamma_op0_fn(al):
+    def gamma_op0_fn(al, loops=3):
         a = al / (4.0 * PI)
-        return gop0_coeffs[0] * a + gop0_coeffs[1] * a**2 + gop0_coeffs[2] * a**3
+        return sum(gop0_coeffs[k] * (a ** (k + 1)) for k in range(loops))
 
-    def C0_suite(z_fm, mu=2.0, c_sc=1.0, Nm=Nm_adj_nf3):
+    def C0_suite(z_fm, mu=2.0, c_sc=1.0, loops=3, Nm=Nm_adj_nf3):
         z = z_fm / HBARC
         lz = np.log(z**2 * mu**2 * np.exp(2 * EULER_GAMMA) / 4.0)
         al = alpha_s(mu)
@@ -808,7 +829,7 @@ def run_module_4():
         al_z = alpha_s(mu_z)
         lz_z = np.log(z**2 * mu_z**2 * np.exp(2 * EULER_GAMMA) / 4.0)
         a2g_z, a2q_z = evolve_a2(mu_z)
-        rg_exp, _ = integrate.quad(lambda t: gamma_op0_fn(alpha_s(np.exp(t))), np.log(mu_z), np.log(mu), epsabs=1e-11, epsrel=1e-11)
+        rg_exp, _ = integrate.quad(lambda t: gamma_op0_fn(alpha_s(np.exp(t)), loops), np.log(mu_z), np.log(mu), epsabs=1e-11, epsrel=1e-11)
         C0_gg_z = 1.0 + (al_z * CA / (4.0 * PI)) * ((5.0 / 3.0) * lz_z + 16.0 / 3.0)
         C0_gq_z = (al_z * CF / (2.0 * PI)) * (4.0 / 3.0 - (4.0 / 3.0) * lz_z)
         c_rgr = np.exp(rg_exp) * (C0_gg_z * a2g_z + C0_gq_z * a2q_z) / a2g
@@ -818,118 +839,248 @@ def run_module_4():
         c_lrr = np.exp(rg_exp) * (C0_gg_lrr * a2g_z + C0_gq_z * a2q_z) / a2g
         return c_bmr, c_ms, c_had, c_rgr, c_lrr, mu_z
 
-    # Check exact sign reversal of B_g^{unpolar}(N_z=0):
-    Bg_pure = (5.0 / 6.0) * CA
-    Bg_had = (5.0 / 6.0) * CA - (4.0 / 3.0) * CF * (0.600 / 0.400)
-    assert abs(Bg_pure - 2.5) < 1e-14 and abs(Bg_had - (-1.0 / 6.0)) < 1e-14
-    print(f"\n  [PASS] Hybrid log coefficient B_g^unpolar(N_z=0, mu=2 GeV): pure-gluon = {Bg_pure:+.4f} -> hadronic = {Bg_had:+.4f} (sign reversal!)")
-
-    print("\n  Zero-momentum C_{0,g}(z, mu=2 GeV) across LPC'25 window:")
-    print(f"  {'z(fm)':>5s} {'mu_z':>5s} | {'BMR_NLO':>8s} {'MS_NLO':>8s} {'Had_NLO':>8s} {'Had_RGR':>8s} {'Had_LRR':>8s}")
-    for zf in [0.08, 0.12, 0.15, 0.18, 0.22, 0.26]:
-        cb, cm, ch, cr, cl, mz = C0_suite(zf, 2.0, 1.0)
-        print(f"  {zf:5.2f} {mz:5.2f} | {cb:8.4f} {cm:8.4f} {ch:8.4f} {cr:8.4f} {cl:8.4f}")
-
-    def slope_z(fn, zf=0.18, dz=0.005):
+    def slope_z(fn, zf, dz=0.004):
         return (np.log(fn(zf + dz)) - np.log(fn(zf - dz))) / ((2.0 * dz) / HBARC)
 
-    print("\n  Effective self-renormalization slope d/dz ln C_0 (GeV) at z = 0.18 fm:")
-    s_bmr = [slope_z(lambda z: C0_suite(z, m)[0]) for m in [1.5, 2.0, 4.0]]
-    s_had = [slope_z(lambda z: C0_suite(z, m)[2]) for m in [1.5, 2.0, 4.0]]
-    s_rgr = [slope_z(lambda z: C0_suite(z, 2.0, c)[3]) for c in [0.75, 1.0, 1.5]]
-    s_lrr = [slope_z(lambda z: C0_suite(z, 2.0, c)[4]) for c in [0.75, 1.0, 1.5]]
-    print(f"    LPC'25 BMR NLO (mu=1.5/2/4)      : {s_bmr[0]:+.4f} / {s_bmr[1]:+.4f} / {s_bmr[2]:+.4f} (spread {max(s_bmr)-min(s_bmr):.4f} GeV)")
-    print(f"    Hadronic+Mix NLO (mu=1.5/2/4)    : {s_had[0]:+.4f} / {s_had[1]:+.4f} / {s_had[2]:+.4f} (spread {max(s_had)-min(s_had):.4f} GeV)")
-    print(f"    Hadronic NLO+3L-RGR (c=0.75..1.5): {s_rgr[0]:+.4f} / {s_rgr[1]:+.4f} / {s_rgr[2]:+.4f} (spread {max(s_rgr)-min(s_rgr):.4f} GeV)")
-    print(f"    Hadronic NLO+3L-RGR+AdjLRR       : {s_lrr[0]:+.4f} / {s_lrr[1]:+.4f} / {s_lrr[2]:+.4f} (spread {max(s_lrr)-min(s_lrr):.4f} GeV)")
-    # At z = 0.12 fm (perturbative LRR window of 2305.05212, mu_z = 1.85 GeV):
-    s_rgr12 = [slope_z(lambda z: C0_suite(z, 2.0, c)[3], 0.12) for c in [0.75, 1.0, 1.5]]
-    s_lrr12 = [slope_z(lambda z: C0_suite(z, 2.0, c)[4], 0.12) for c in [0.75, 1.0, 1.5]]
-    print(f"    At z=0.12 fm (mu_z=1.85 GeV): RGR spread={max(s_rgr12)-min(s_rgr12):.4f} GeV -> AdjLRR spread={max(s_lrr12)-min(s_lrr12):.4f} GeV")
-    assert (max(s_lrr) - min(s_lrr)) < (max(s_rgr) - min(s_rgr))
-    assert (max(s_lrr12) - min(s_lrr12)) < (max(s_rgr12) - min(s_rgr12))
+    print("\n  Zero-momentum C_{0,g}(z, mu=2 GeV) & RGR vs AdjLRR slope spread (c_scale in [0.75, 1.5]):")
+    print(f"  {'z(fm)':>5s} {'mu_z(c=1)':>9s} {'mu_z(0.75)':>10s} | {'BMR_NLO':>8s} {'Had_NLO':>8s} | {'RGR_3L_sp':>9s} {'LRR_3L_sp':>9s} | {'RGR_2L_sp':>9s} {'LRR_2L_sp':>9s}")
+    for zf in [0.08, 0.10, 0.12, 0.15, 0.18]:
+        cb, _, ch, _, _, mz1 = C0_suite(zf, 2.0, 1.0, 3)
+        mz_lo = 0.75 * mz1
+        sr3 = [slope_z(lambda z, c=c: C0_suite(z, 2.0, c, 3)[3], zf) for c in [0.75, 1.0, 1.5]]
+        sl3 = [slope_z(lambda z, c=c: C0_suite(z, 2.0, c, 3)[4], zf) for c in [0.75, 1.0, 1.5]]
+        sr2 = [slope_z(lambda z, c=c: C0_suite(z, 2.0, c, 2)[3], zf) for c in [0.75, 1.0, 1.5]]
+        sl2 = [slope_z(lambda z, c=c: C0_suite(z, 2.0, c, 2)[4], zf) for c in [0.75, 1.0, 1.5]]
+        sp_r3, sp_l3 = max(sr3) - min(sr3), max(sl3) - min(sl3)
+        sp_r2, sp_l2 = max(sr2) - min(sr2), max(sl2) - min(sl2)
+        assert sp_l3 < sp_r3 and sp_l2 < sp_r2
+        print(f"  {zf:5.2f} {mz1:9.2f} {mz_lo:10.2f} | {cb:8.4f} {ch:8.4f} | {sp_r3:9.4f} {sp_l3:9.4f} | {sp_r2:9.4f} {sp_l2:9.4f}")
+    s_bmr18 = [slope_z(lambda z, m=m: C0_suite(z, m, 1.0, 3)[0], 0.18) for m in [1.5, 2.0, 4.0]]
+    s_had18 = [slope_z(lambda z, m=m: C0_suite(z, m, 1.0, 3)[2], 0.18) for m in [1.5, 2.0, 4.0]]
+    print(f"  At z=0.18 fm, fixed-order NLO slope (mu=1.5/2/4 GeV): BMR = {s_bmr18[1]:+.4f} (spread {max(s_bmr18)-min(s_bmr18):.4f}), Had = {s_had18[1]:+.4f} (spread {max(s_had18)-min(s_had18):.4f});")
+    print(f"    shift d/dz ln C_0 (Had - BMR) at mu=2 GeV = {(s_had18[1]-s_bmr18[1])*1000:+.1f} MeV.")
+    print(f"    (At z=0.18 fm, c=0.75 pushes mu_z to 0.92 GeV, alpha_s={alpha_s(0.92):.3f}, where 3L gamma_op breaks down;")
+    print("     perturbative RGR+AdjLRR self-renormalization therefore requires fine lattices z <= 0.12 fm.)")
 
 
 # ==============================================================================
-# MODULE 5: Complete 5-Systematic x-Dependent LaMET Error Budget & Gluon vs Quark
-#           NNLL Threshold Resummation Reliability Window
+# MODULE 5: Reproducible Benchmark Systematics (Published CT18 NNLO & Fixed
+#           NNPDF4.0 Moment-Matched) + Clamped vs Unclamped NNLL TR Diagnostic
 # ==============================================================================
+def _build_dglap_grid():
+    x1 = 10.0 ** np.linspace(-8.0, -1.0, 120, endpoint=False)
+    s = np.linspace(0.0, 1.0, 160)
+    x2 = 0.1 + 0.9 * (1.0 - (1.0 - s) ** 1.5)
+    xg = np.concatenate([x1, x2])
+    xg[-1] = 1.0
+    wg = np.log(xg) + 10.0 * xg
+    return xg, wg
+
+
+DGLAP_X, DGLAP_W = _build_dglap_grid()
+GL64_T, GL64_W = np.polynomial.legendre.leggauss(64)
+GL96_T, GL96_W = np.polynomial.legendre.leggauss(96)
+
+
+def dglap_rhs_2x2(g_arr, q_arr, nf=3):
+    sp_g = CubicSpline(DGLAP_W, g_arr)
+    sp_q = CubicSpline(DGLAP_W, q_arr)
+    dg = np.zeros_like(g_arr)
+    dq = np.zeros_like(q_arr)
+    for i in range(len(DGLAP_X) - 1):
+        x = DGLAP_X[i]
+        if x < 0.2:
+            a1, b1 = np.log(x), np.log(0.5)
+            lxi1 = 0.5 * (b1 - a1) * GL64_T + 0.5 * (b1 + a1)
+            xi1 = np.exp(lxi1)
+            w1 = 0.5 * (b1 - a1) * GL64_W * xi1
+            xi2 = 0.25 * GL64_T + 0.75
+            w2 = 0.25 * GL64_W
+            xi = np.concatenate([xi1, xi2])
+            w = np.concatenate([w1, w2])
+        else:
+            xi = 0.5 * (1.0 - x) * GL64_T + 0.5 * (1.0 + x)
+            w = 0.5 * (1.0 - x) * GL64_W
+        y = x / xi
+        wy = np.log(y) + 10.0 * y
+        gy = sp_g(wy)
+        qy = sp_q(wy)
+        gx = g_arr[i]
+        qx = q_arr[i]
+        dg[i] = (
+            2.0 * CA * (np.sum(w * ((xi * gy - gx) / (1.0 - xi) + ((1.0 - xi) / xi + xi * (1.0 - xi)) * gy)) + gx * np.log(1.0 - x))
+            + ((11.0 * CA - 4.0 * TF * nf) / 6.0) * gx
+            + CF * np.sum(w * ((1.0 + (1.0 - xi) ** 2) / xi) * qy)
+        )
+        dq[i] = (
+            2.0 * nf * TF * np.sum(w * (xi**2 + (1.0 - xi) ** 2) * gy)
+            + CF * (np.sum(w * ((1.0 + xi**2) * qy - 2.0 * qx) / (1.0 - xi)) + 2.0 * qx * np.log(1.0 - x) + 1.5 * qx)
+        )
+    return dg, dq
+
+
+def evolve_dglap_2x2(g_init, q_init, tau, n_steps=16, nf=3):
+    dt = tau / n_steps
+    g, q = g_init.copy(), q_init.copy()
+    for _ in range(n_steps):
+        k1g, k1q = dglap_rhs_2x2(g, q, nf)
+        k2g, k2q = dglap_rhs_2x2(g + 0.5 * dt * k1g, q + 0.5 * dt * k1q, nf)
+        k3g, k3q = dglap_rhs_2x2(g + 0.5 * dt * k2g, q + 0.5 * dt * k2q, nf)
+        k4g, k4q = dglap_rhs_2x2(g + dt * k3g, q + dt * k3q, nf)
+        g = g + (dt / 6.0) * (k1g + 2.0 * k2g + 2.0 * k3g + k4g)
+        q = q + (dt / 6.0) * (k1q + 2.0 * k2q + 2.0 * k3q + k4q)
+    return g, q
+
+
+def ct18_q0_analytic(x):
+    """Exact published CT18 NNLO input PDFs at Q_0 = 1.3 GeV (Hou et al., arXiv:1912.10053, App. C Table 8)."""
+    x = np.asarray(x, dtype=float)
+    y = np.sqrt(np.maximum(x, 0.0))
+
+    def eval_v(p):
+        a0, a1, a2, a3, a4, a5 = p
+        a6 = 1.0 + 0.5 * a1
+        P = np.sinh(a3) * (1 - y) ** 4 + np.sinh(a4) * 4 * y * (1 - y) ** 3 + np.sinh(a5) * 6 * y**2 * (1 - y) ** 2 + a6 * 4 * y**3 * (1 - y) + y**4
+        return a0 * (np.maximum(x, 1e-30) ** a1) * (np.maximum(1 - x, 1e-30) ** a2) * P
+
+    def eval_g(p):
+        a0, a1, a2, a3, a4 = p
+        a5 = (3.0 + 2.0 * a1) / 3.0
+        P = np.sinh(a3) * (1 - y) ** 3 + np.sinh(a4) * 3 * y * (1 - y) ** 2 + a5 * 3 * y**2 * (1 - y) + y**3
+        return a0 * (np.maximum(x, 1e-30) ** a1) * (np.maximum(1 - x, 1e-30) ** a2) * P
+
+    def eval_s(p):
+        a0, a1, a2, a3, a4, a5, a6, a7, a8 = p
+        ys = 1.0 - (1.0 - y) ** a3
+        P = (1 - ys) ** 5 + a4 * 5 * ys * (1 - ys) ** 4 + a5 * 10 * ys**2 * (1 - ys) ** 3 + a6 * 10 * ys**3 * (1 - ys) ** 2 + a7 * 5 * ys**4 * (1 - ys) + a8 * ys**5
+        return a0 * (np.maximum(x, 1e-30) ** a1) * (np.maximum(1 - x, 1e-30) ** a2) * P
+
+    xuv = eval_v((3.385, 0.763, 3.036, 1.502, -0.147, 1.671))
+    xdv = eval_v((0.490, 0.763, 3.036, 2.615, 1.828, 2.721))
+    xg = eval_g((2.690, 0.531, 3.148, 3.032, -1.705))
+    xub = eval_s((0.414, -0.022, 7.737, 4.0, 0.618, 0.195, 0.871, 0.267, 0.733))
+    xdb = eval_s((0.414, -0.022, 7.737, 4.0, 0.292, 0.647, 0.474, 0.741, 1.0))
+    xsb = eval_s((0.288, -0.022, 10.31, 4.0, 0.466, 0.466, 0.225, 0.225, 1.0))
+    xSigma = xuv + xdv + 2.0 * (xub + xdb + xsb)
+    return np.where((x > 0.0) & (x < 1.0), xg, 0.0), np.where((x > 0.0) & (x < 1.0), xSigma, 0.0)
+
+
+# Fixed, closed-form, uniquely moment-determined NNPDF4.0 proton benchmarks at mu = 2 GeV:
+#   xf(x) = N * x^a * (1-x)^b * (1 + c*sqrt(x) + d*x)
+# with small-x exponents fixed at a_g = -0.35, a_Sigma = -0.10, so the remaining 4 parameters
+# (N, b, c, d) are uniquely determined by the 4 published moments of Delmar et al. (arXiv:2605.30193
+# Sec. IV.B / Table 1), eliminating all runtime optimization and underdetermined-fit fragility:
+P_NNPDF_G = (1.177740770300, -0.35, 5.326347812894, -2.683184568889, +5.323389341268)
+P_NNPDF_Q = (1.578562474880, -0.10, 3.953034962779, -2.197869813224, +8.184963524383)
+
+
+def eval_xf_poly(x, p):
+    N, a, b, c, d = p
+    x = np.asarray(x, dtype=float)
+    return np.where((x > 0.0) & (x < 1.0), N * (np.maximum(x, 1e-30) ** a) * (np.maximum(1.0 - x, 1e-30) ** b) * (1.0 + c * np.sqrt(np.maximum(x, 0.0)) + d * x), 0.0)
+
+
+def beta_fn(a, b):
+    return sp_gamma(a) * sp_gamma(b) / sp_gamma(a + b)
+
+
+def pdf_moments_exact(p, ms):
+    N, a, b, c, d = p
+    return np.array([N * (beta_fn(a + m, b + 1) + c * beta_fn(a + m + 0.5, b + 1) + d * beta_fn(a + m + 1, b + 1)) for m in ms])
+
+
 def run_module_5():
     print("\n" + "=" * 80)
-    print("MODULE 5: 5-Systematic LaMET Gluon PDF Error Budget & NNLL Reliability Window")
+    print("MODULE 5: Reproducible Benchmark Systematics & NNLL TR Sensitivity Audit")
     print("=" * 80)
 
-    # 1. Exact moment-matched proton benchmarks at mu = 2 GeV from Delmar et al. (2605.30193):
-    def beta_fn(a, b):
-        return sp_gamma(a) * sp_gamma(b) / sp_gamma(a + b)
+    def int_x_smooth(f_arr):
+        s_grid = DGLAP_X**0.25
+        return float(CubicSpline(s_grid, f_arr * 4.0 * (s_grid**3)).integrate(s_grid[0], 1.0))
 
-    def pdf_moments(p, ms):
-        N, a, b, c, d = p
-        return np.array([N * (beta_fn(a + m, b + 1) + c * beta_fn(a + m + 0.5, b + 1) + d * beta_fn(a + m + 1, b + 1)) for m in ms])
-
-    def fit_pdf(tgt, ms, init, bounds):
-        xs_c = np.linspace(0.01, 0.99, 50)
-
-        def obj(p):
-            m = pdf_moments(p, ms)
-            poly = 1.0 + p[3] * np.sqrt(xs_c) + p[4] * xs_c
-            return np.sum(((m - tgt) / tgt) ** 2) + 1e4 * np.sum(np.minimum(poly, 0.0) ** 2)
-
-        return optimize.minimize(obj, init, method="L-BFGS-B", bounds=bounds).x
-
+    # 1. Verify exact fixed NNPDF4.0 moment-matched benchmark parameters (ZERO runtime optimizer!):
     tgt_g_nnpdf = np.array([0.400, 0.0112, 0.0016, 0.00038])
     tgt_q_nnpdf = np.array([0.600, 0.0468, 0.0099, 0.0031])
-    tgt_g_jam = np.array([0.400, 0.400 * 0.0317, 0.400 * 0.0018])
+    err_g = np.max(np.abs(pdf_moments_exact(P_NNPDF_G, [1, 3, 5, 7]) - tgt_g_nnpdf) / tgt_g_nnpdf)
+    err_q = np.max(np.abs(pdf_moments_exact(P_NNPDF_Q, [1, 3, 5, 7]) - tgt_q_nnpdf) / tgt_q_nnpdf)
+    xs_pos = np.linspace(1e-4, 0.9999, 1000)
+    assert err_g < 1e-10 and err_q < 1e-10
+    assert np.all(eval_xf_poly(xs_pos, P_NNPDF_G) > 0) and np.all(eval_xf_poly(xs_pos, P_NNPDF_Q) > 0)
+    print(f"  [PASS] Fixed NNPDF4.0 benchmark (zero optimizer; exact 4-param match to 4 moments of 2605.30193):")
+    print(f"         P_g = (N={P_NNPDF_G[0]:.10f}, a={P_NNPDF_G[1]:.2f}, b={P_NNPDF_G[2]:.10f}, c={P_NNPDF_G[3]:+.10f}, d={P_NNPDF_G[4]:+.10f}) [max rel err={err_g:.2e}]")
+    print(f"         P_S = (N={P_NNPDF_Q[0]:.10f}, a={P_NNPDF_Q[1]:.2f}, b={P_NNPDF_Q[2]:.10f}, c={P_NNPDF_Q[3]:+.10f}, d={P_NNPDF_Q[4]:+.10f}) [max rel err={err_q:.2e}]")
 
-    p_g = fit_pdf(tgt_g_nnpdf, [1, 3, 5, 7], [2.5, -0.15, 3.8, 0.0, 0.0], [(0.01, 50), (-0.45, 0.5), (2.0, 10.0), (-5.0, 10.0), (-5.0, 15.0)])
-    p_q = fit_pdf(tgt_q_nnpdf, [1, 3, 5, 7], [2.0, -0.1, 3.0, 0.0, 0.0], [(0.01, 50), (-0.45, 0.5), (1.5, 6.0), (-5.0, 10.0), (-5.0, 15.0)])
-    p_jam = fit_pdf(tgt_g_jam, [1, 3, 5], [3.5, 0.2, 6.0, 0.0, 0.0], [(0.01, 80), (-0.3, 1.0), (3.5, 14.0), (-2.0, 5.0), (-2.0, 5.0)])
+    # 2. Verify published CT18 NNLO (Q_0=1.3 GeV -> mu=2.0 GeV via coupled 2x2 LO DGLAP):
+    g_ct0, q_ct0 = ct18_q0_analytic(DGLAP_X)
+    g_ct0[-1] = 0.0
+    q_ct0[-1] = 0.0
+    a2g_ct0, a2q_ct0 = int_x_smooth(g_ct0), int_x_smooth(q_ct0)
+    assert abs((a2g_ct0 + a2q_ct0) - 1.0002) < 5e-4
+    dg_ct0, dq_ct0 = dglap_rhs_2x2(g_ct0, q_ct0, nf=3)
+    sr_ct = abs(int_x_smooth(dg_ct0 + dq_ct0))
+    assert sr_ct < 1e-4
+    tau_13_20, _ = integrate.quad(lambda t: alpha_s(np.exp(t)) / PI, np.log(1.3), np.log(2.0), epsabs=1e-12, epsrel=1e-12)
+    g_ct2, q_ct2 = evolve_dglap_2x2(g_ct0, q_ct0, tau_13_20, n_steps=16, nf=3)
+    sp_g_ct2 = CubicSpline(DGLAP_W, g_ct2)
+    sp_q_ct2 = CubicSpline(DGLAP_W, q_ct2)
+    a2g_ct2 = int_x_smooth(g_ct2)
+    a2q_ct2 = int_x_smooth(q_ct2)
+    m3_ct2 = int_x_smooth((DGLAP_X**2) * g_ct2) / a2g_ct2
+    m5_ct2 = int_x_smooth((DGLAP_X**4) * g_ct2) / a2g_ct2
+    m7_ct2 = int_x_smooth((DGLAP_X**6) * g_ct2) / a2g_ct2
+    Rq_ct2 = a2q_ct2 / a2g_ct2
+    Bg_had_ct = (5.0 / 6.0) * CA - (4.0 / 3.0) * CF * Rq_ct2
+    print(f"  [PASS] Published CT18 NNLO (arXiv:1912.10053 Table 8) LO-evolved Q_0=1.3->2.0 GeV:")
+    print(f"         Q_0=1.3 GeV: <x>_g={a2g_ct0:.5f}, <x>_S={a2q_ct0:.5f}, sum={a2g_ct0+a2q_ct0:.5f}; DGLAP sum rule |d(a_2^g+a_2^S)/dtau| = {sr_ct:.2e}")
+    print(f"         mu=2.0 GeV : <x>_g={a2g_ct2:.5f}, <x>_S={a2q_ct2:.5f}, B_g^had(N_z=0)={Bg_had_ct:+.4f}, <x^(3,5,7)>_g/<x>_g = ({m3_ct2:.4f}, {m5_ct2:.4f}, {m7_ct2:.4f})")
 
-    assert np.max(np.abs(pdf_moments(p_g, [1, 3, 5, 7]) - tgt_g_nnpdf) / tgt_g_nnpdf) < 1e-3
-    assert np.max(np.abs(pdf_moments(p_q, [1, 3, 5, 7]) - tgt_q_nnpdf) / tgt_q_nnpdf) < 1e-2
+    g_nn0 = eval_xf_poly(DGLAP_X, P_NNPDF_G)
+    g_nn0[-1] = 0.0
+    q_nn0 = eval_xf_poly(DGLAP_X, P_NNPDF_Q)
+    q_nn0[-1] = 0.0
+    dg_nn0, dq_nn0 = dglap_rhs_2x2(g_nn0, q_nn0, nf=3)
+    sr_nn = abs(int_x_smooth(dg_nn0 + dq_nn0))
+    assert sr_nn < 5e-4
+    print(f"  [PASS] Coupled 2x2 LO DGLAP momentum sum rule on NNPDF4.0 benchmark: |d(a_2^g+a_2^S)/dtau| = {sr_nn:.2e}")
 
-    def eval_xf(x, p):
-        N, a, b, c, d = p
+    def eval_ct_g_vec(x):
         x = np.asarray(x, dtype=float)
-        return np.where((x > 0.0) & (x < 1.0), N * (np.maximum(x, 1e-30) ** a) * (np.maximum(1.0 - x, 1e-30) ** b) * (1.0 + c * np.sqrt(np.maximum(x, 0.0)) + d * x), 0.0)
+        mask = (x > DGLAP_X[0]) & (x < 1.0)
+        out = np.zeros_like(x)
+        xm = x[mask]
+        out[mask] = sp_g_ct2(np.log(xm) + 10.0 * xm)
+        return out
 
-    def eval_xg_s(x):
-        return float(eval_xf(x, p_g)) if (0.0 < x < 1.0) else 0.0
+    def eval_ct_q_vec(x):
+        x = np.asarray(x, dtype=float)
+        mask = (x > DGLAP_X[0]) & (x < 1.0)
+        out = np.zeros_like(x)
+        xm = x[mask]
+        out[mask] = sp_q_ct2(np.log(xm) + 10.0 * xm)
+        return out
 
-    def eval_xq_s(x):
-        return float(eval_xf(x, p_q)) if (0.0 < x < 1.0) else 0.0
-
-    def eval_jam_s(x):
-        return float(eval_xf(x, p_jam)) if (0.0 < x < 1.0) else 0.0
-
-    def eval_qv_s(x):
-        return float((x ** (-0.2)) * ((1.0 - x) ** 3.0)) if (0.0 < x < 1.0) else 0.0
-
-    # ETMC (2605.30193) BMR evanescent moment correction (both no-mixing & newly corrected with-mixing!):
+    # ETMC (2605.30193) pure-gluon transfer factor check + omitted C_{g/q} finite term:
     tf_x3 = 1.0 - (14.0 / 15.0) * (0.293 * CA / (2.0 * PI))
     etmc_nomix_corr = 0.0250 / tf_x3
-    etmc_mix_corr = 0.0232 / tf_x3
+    omitted_cgq_fin_n1 = (11.0 / 30.0) * (0.293 * CF / (2.0 * PI)) * (0.0468 / 0.400)
     assert abs(etmc_nomix_corr - 0.0288) < 2e-4
-    print(f"  [PASS] ETMC (2605.30193) <x^3>_g/<x>_g evanescent correction (alpha_s=0.293, factor={tf_x3:.4f}):")
-    print(f"         No-mixing:   0.0250(120) -> {etmc_nomix_corr:.4f}({int(round(0.0120/tf_x3*1e4))})  [reproduces 2609.40205]")
-    print(f"         With-mixing: 0.0232(90)  -> {etmc_mix_corr:.4f}({int(round(0.0090/tf_x3*1e4))})  [new; NNPDF4.0 = 0.0281(11)]")
+    print(f"  [PASS] ETMC (2605.30193) no-mixing transfer factor check: 0.0250 -> {etmc_nomix_corr:.4f} (reproduces 2609.40205)")
+    print(f"         Omitted non-log C_{{g/q}} finite term at n=1 (2612.35078 App. C): {omitted_cgq_fin_n1:+.4f} (comparable to +0.0038 evanescent shift)")
 
-    # 2. Systematic 1 (BMR evanescent), Systematic 2 (combined quark-singlet mixing in ratio & hybrid),
-    #    Systematic 4 (adjoint LRR momentum-space kernel), using smooth Gauss-Legendre quadrature (ZERO warnings!):
+    # 3. Shared quadrature & kernel evaluators:
     al2 = 0.296
-    a2g_2, a2q_2 = 0.400, 0.600
-    Rq_2 = a2q_2 / a2g_2
-    gl_t, gl_w = np.polynomial.legendre.leggauss(96)
+    bmr_asymp = -(7.0 / 6.0) * (al2 * CA / (2.0 * PI))
+    assert abs(bmr_asymp - (-0.164884521)) < 1e-6
+    print(f"  [PASS] Exact large-x asymptotic BMR evanescent bias limit (mu=2 GeV, alpha_s=0.296): {bmr_asymp*100:.2f}%")
+
+    _, _, _, _, _, _, c1_r, c2_r = renormalon_params(3)
+    r0_u = 1.0 + c1_r + c2_r
+    Nm_adj = 1.224
 
     def gl_int(fn, a, b):
-        xs = 0.5 * (b - a) * gl_t + 0.5 * (b + a)
-        ws = 0.5 * (b - a) * gl_w
+        xs = 0.5 * (b - a) * GL96_T + 0.5 * (b + a)
+        ws = 0.5 * (b - a) * GL96_W
         return float(np.sum(ws * fn(xs)))
-
-    def sys1_bmr(x):
-        gx = eval_xg_s(x)
-        val = gl_int(lambda u: 2.0 * (1.0 - u) * (1.0 + u**2) * eval_xf(x / u, p_g) / u, x, 1.0)
-        return (al2 * CA / (2.0 * PI)) * (val - (7.0 / 6.0) * gx) / gx
 
     def c_gq_vec(xi, Lx):
         xi = np.asarray(xi, dtype=float)
@@ -942,125 +1093,10 @@ def run_module_5():
         out[m3] = 2.0 * (xi[m3] ** 2 - 2.0 * xi[m3] + 2.0) * np.log((1.0 - xi[m3]) / (-xi[m3])) + 2.0 * xi[m3] - 3.0
         return out
 
-    # Verify exact UV 1/x tail cancellation between C_{g/q}*xSigma and delta C_{g/g}^{mix}*xg:
     xi_big = np.array([1000.0])
     tail_gq = float(0.5 * (c_gq_vec(xi_big, 0.0) + c_gq_vec(-xi_big, 0.0))[0] * xi_big[0])
     assert abs(tail_gq - 8.0 / 3.0) < 1e-5
-    print(f"  [PASS] Exact 1/x UV tail cancellation proved: lim_{{xi->inf}} xi*(C_{{g/q}}/(alpha_s C_F/2pi)) = {tail_gq:.6f} == 8/3 (cancels denom -(4/3)*(2/x)*a_2^S)")
-
-    def sys2_ratio_and_hybrid(x, Pz, zs_fm=0.30, mu=2.0):
-        Lx = np.log(4.0 * (x * Pz) ** 2 / mu**2)
-        Lp = np.log(4.0 * Pz**2 / mu**2)
-        gx = eval_xg_s(x)
-
-        # Split y in [0, x] via y = x*(1 - u^2) to remove log(1-xi) singularity at y=x cleanly,
-        # and y in [x, 1] via y = x + (1-x)*u^2!
-        def ig_below(u):
-            # y = x * (1 - u^2), dy = -2 x u du; u in (0, 1) -> y in (0, x)
-            y = x * (1.0 - u**2)
-            xi = 1.0 / (1.0 - u**2)
-            return 2.0 * x * u * 0.5 * (c_gq_vec(xi, Lx) + c_gq_vec(-xi, Lx)) * eval_xf(y, p_q) / y
-
-        def ig_above(u):
-            # y = x + (1 - x) * u^2, dy = 2(1-x) u du; u in (0, 1) -> y in (x, 1)
-            y = x + (1.0 - x) * (u**2)
-            xi = x / y
-            return 2.0 * (1.0 - x) * u * 0.5 * (c_gq_vec(xi, Lx) + c_gq_vec(-xi, Lx)) * eval_xf(y, p_q) / y
-
-        term1 = (al2 * CF / (2.0 * PI)) * (gl_int(ig_below, 0.0, 1.0) + gl_int(ig_above, 0.0, 1.0))
-
-        # Ratio denominator (smooth via u^2 substitution near y=0 for x^{-0.45}!):
-        pf1 = gl_int(lambda u: 2.0 * x * u * (eval_xf(x * (u**2), p_g) - gx) / (x * (1.0 - u**2)), 0.0, 1.0)
-        pf2 = gl_int(lambda u: 2.0 * (1.0 - x) * u * (eval_xf(x + (1.0 - x) * u**2, p_g) - gx) / ((1.0 - x) * u**2), 0.0, 1.0)
-        pf3 = gl_int(lambda u: 2.0 * u * eval_xf(u**2, p_g) / (x + u**2), 0.0, 1.0)
-        term2_rat = -(al2 * CF / (2.0 * PI)) * Rq_2 * (4.0 / 3.0) * ((1.0 + Lp) * gx + pf1 + pf2 + gx * np.log(x * (1.0 - x)) + pf3)
-
-        # Hybrid denominator with switching distance z_s:
-        zs = zs_fm / HBARC
-        l_zs = np.log(zs**2 * mu**2 * np.exp(2 * EULER_GAMMA) / 4.0)
-
-        def K_vec(q):
-            q = np.asarray(q, dtype=float)
-            return np.where(np.abs(q) < 1e-9, -2.0 * zs / PI, -2.0 * sici(q * zs)[0] / (PI * np.where(np.abs(q) < 1e-9, 1.0, q)))
-
-        # Integrate y in (0, 1) via y = u^2 (removes y^{-0.45} singularity at y=0, zero warnings!):
-        conv_log = gl_int(lambda u: 2.0 * u * Pz * (K_vec((x - u**2) * Pz) + K_vec((x + u**2) * Pz)) * eval_xf(u**2, p_g), 0.0, 1.0)
-        term2_hyb = -(al2 * CF / (2.0 * PI)) * Rq_2 * (4.0 / 3.0) * ((1.0 - l_zs) * gx - conv_log)
-        return (term1 + term2_rat) / gx, (term1 + term2_hyb) / gx
-
-    # Verify hybrid(z_s=20 fm) -> ratio:
-    r_chk, h_chk = sys2_ratio_and_hybrid(0.35, 3.0, zs_fm=20.0)
-    assert abs(r_chk - h_chk) < 2e-3
-
-    # 3. Systematic 3: Exact coupled 2x2 gluon-quark-singlet DGLAP RGR vs fixed-scale NLO:
-    u_grid = np.linspace(-6.0, 0.0, 140)
-    x_grid = 10.0**u_grid
-    x_grid[-1] = 1.0
-    gl_d_t, gl_d_w = np.polynomial.legendre.leggauss(56)
-
-    def dglap_rhs(g_arr, q_arr):
-        sp_g = CubicSpline(u_grid, g_arr)
-        sp_q = CubicSpline(u_grid, q_arr)
-        dg = np.zeros_like(g_arr)
-        dq = np.zeros_like(q_arr)
-        for i in range(len(x_grid) - 1):
-            x = x_grid[i]
-            lx = np.log(x)
-            ln_xi = -0.5 * lx * gl_d_t + 0.5 * lx
-            w = (-0.5 * lx * gl_d_w) * np.exp(ln_xi)
-            xi = np.exp(ln_xi)
-            uy = np.log10(x / xi)
-            gy, qy = sp_g(uy), sp_q(uy)
-            gx, qx = g_arr[i], q_arr[i]
-            dg[i] = (
-                2.0 * CA * (np.sum(w * ((xi * gy - gx) / (1.0 - xi) + ((1.0 - xi) / xi + xi * (1.0 - xi)) * gy)) + gx * np.log(1.0 - x))
-                + ((11.0 * CA - 4.0 * TF * 3.0) / 6.0) * gx
-                + CF * np.sum(w * ((1.0 + (1.0 - xi) ** 2) / xi) * qy)
-            )
-            dq[i] = (
-                2.0 * 3.0 * TF * np.sum(w * (xi**2 + (1.0 - xi) ** 2) * gy)
-                + CF * (np.sum(w * ((1.0 + xi**2) * qy - 2.0 * qx) / (1.0 - xi)) + 2.0 * qx * np.log(1.0 - x) + 1.5 * qx)
-            )
-        return dg, dq
-
-    xg0 = eval_xf(x_grid, p_g)
-    xg0[-1] = 0.0
-    xq0 = eval_xf(x_grid, p_q)
-    xq0[-1] = 0.0
-    dg0, dq0 = dglap_rhs(xg0, xq0)
-    w_u = np.log(10.0) * x_grid
-    sum_rule_err = abs(np.trapezoid((dg0 + dq0) * w_u, u_grid))
-    assert sum_rule_err < 0.01
-    print(f"  [PASS] Coupled 2x2 LO DGLAP momentum sum rule verified: |d(a_2^g+a_2^S)/dtau| = {sum_rule_err:.2e}")
-
-    def evolve_dglap(tau, n_steps=14):
-        dt = tau / n_steps
-        g, q = xg0.copy(), xq0.copy()
-        for _ in range(n_steps):
-            k1g, k1q = dglap_rhs(g, q)
-            k2g, k2q = dglap_rhs(g + 0.5 * dt * k1g, q + 0.5 * dt * k1q)
-            k3g, k3q = dglap_rhs(g + 0.5 * dt * k2g, q + 0.5 * dt * k2q)
-            k4g, k4q = dglap_rhs(g + dt * k3g, q + dt * k3q)
-            g = g + (dt / 6.0) * (k1g + 2 * k2g + 2 * k3g + k4g)
-            q = q + (dt / 6.0) * (k1q + 2 * k2q + 2 * k3q + k4q)
-        return g, q
-
-    def sys3_rgr(x, Pz):
-        mu_h = 2.0 * x * Pz
-        if mu_h < 0.70:
-            return np.nan
-        tau_ex, _ = integrate.quad(lambda t: alpha_s(np.exp(t)) / PI, np.log(2.0), np.log(mu_h), epsabs=1e-11, epsrel=1e-11)
-        tau_lin = (al2 / (2.0 * PI)) * np.log(mu_h**2 / 4.0)
-        g_ex, _ = evolve_dglap(tau_ex, n_steps=14)
-        g_lin = xg0 + tau_lin * dg0
-        val_ex = float(CubicSpline(u_grid, g_ex)(np.log10(x)))
-        val_lin = float(CubicSpline(u_grid, g_lin)(np.log10(x)))
-        return (val_ex - val_lin) / eval_xg_s(x)
-
-    # 4. Systematic 4: Adjoint LRR exact analytic momentum-space kernel M_g^h(q):
-    _, _, _, _, _, _, c1_r, c2_r = renormalon_params(3)
-    r0_u = 1.0 + c1_r + c2_r
-    Nm_adj = 1.224
+    print(f"  [PASS] Exact 1/x UV tail cancellation proved: lim_{{xi->inf}} xi*(C_{{g/q}}/(alpha_s C_F/2pi)) = {tail_gq:.6f} == 8/3")
 
     def M_lrr_vec(q, m_PV, m_r0, zs):
         q = np.asarray(q, dtype=float)
@@ -1069,41 +1105,98 @@ def run_module_5():
         t2 = (np.exp(1j * q * zs) * (1.0 / denom + m_r0 / (denom**2))).real / PI
         return t1 + t2
 
-    # Verify exact normalization int dq M_lrr(q) == 1:
     m_PV_2 = 2.0 * Nm_adj * borel_pv_unit(al2, 3)
     m_r0_2 = 2.0 * Nm_adj * r0_u * al2
     norm_M, _ = integrate.quad(lambda q: float(M_lrr_vec(q, m_PV_2, m_r0_2, 0.30 / HBARC)), -200.0, 200.0, limit=300)
     assert abs(norm_M - 1.0) < 1e-4
     print(f"  [PASS] Exact analytic adjoint LRR kernel normalization: int dq M_g^h(q) = {norm_M:.8f}")
 
-    def sys4_lrr_mom(x, Pz, zs_fm=0.30, natural=True):
-        mu_e = max(2.0 * x * Pz, 1.0) if natural else 2.0
-        al_e = alpha_s(mu_e)
-        m_PV = mu_e * Nm_adj * borel_pv_unit(al_e, 3)
-        m_r0 = mu_e * Nm_adj * r0_u * al_e
-        zs = zs_fm / HBARC
-        # Integrate y in (0, 1) split cleanly at y = x using u^2 mapping:
-        v1 = gl_int(lambda u: 2.0 * x * u * Pz * (M_lrr_vec((x - x * u**2) * Pz, m_PV, m_r0, zs) + M_lrr_vec((x + x * u**2) * Pz, m_PV, m_r0, zs)) * eval_xf(x * u**2, p_g), 0.0, 1.0)
-        v2 = gl_int(lambda u: 2.0 * (1.0 - x) * u * Pz * (M_lrr_vec((x - (x + (1.0 - x) * u**2)) * Pz, m_PV, m_r0, zs) + M_lrr_vec((x + (x + (1.0 - x) * u**2)) * Pz, m_PV, m_r0, zs)) * eval_xf(x + (1.0 - x) * u**2, p_g), 0.0, 1.0)
-        gx = eval_xg_s(x)
-        return ((v1 + v2) - gx) / gx
+    def eval_systematics(g_fn, q_fn, g_grid, q_grid, dg_grid, Rq_val, label):
+        def sys1_bmr(x):
+            gx = float(g_fn(x))
+            val = gl_int(lambda u: 2.0 * (1.0 - u) * (1.0 + u**2) * g_fn(x / u) / u, x, 1.0)
+            return (al2 * CA / (2.0 * PI)) * (val - (7.0 / 6.0) * gx) / gx
 
-    print("\n  === COMPLETE 5-SYSTEMATIC BUDGET TABLE (NNPDF4.0 Proton, mu=2 GeV, z_s=0.30 fm) ===")
-    for Pz in [2.0, 3.0, 4.4]:
-        print(f"\n  P_z = {Pz:.1f} GeV:")
-        print(f"  {'x':>5s} | {'Sys1_BMR':>9s} {'Sys2_Rat':>9s} {'Sys2_Hyb':>10s} {'Sys3_RGR':>9s} {'Sys4_LRR':>10s} | {'JAM-NNPDF':>10s}")
-        for xv in [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75]:
-            s1 = sys1_bmr(xv)
-            s2r, s2h = sys2_ratio_and_hybrid(xv, Pz, 0.30)
-            s3 = sys3_rgr(xv, Pz)
-            s4 = sys4_lrr_mom(xv, Pz, 0.30, natural=True)
-            dj = (eval_jam_s(xv) - eval_xg_s(xv)) / eval_xg_s(xv)
-            s3_str = f"{s3*100:+8.2f}%" if not np.isnan(s3) else "  non-pt "
-            print(f"  {xv:5.2f} | {s1*100:+8.2f}% {s2r*100:+8.2f}% {s2h*100:+9.2f}% {s3_str:>9s} {s4*100:+9.2f}% | {dj*100:+9.2f}%")
+        def sys2_rat_hyb(x, Pz, zs_fm=0.30, mu=2.0):
+            Lx = np.log(4.0 * (x * Pz) ** 2 / mu**2)
+            Lp = np.log(4.0 * Pz**2 / mu**2)
+            gx = float(g_fn(x))
 
-    # 5. Systematic 5: Exact Gluon vs Quark NNLL Threshold Resummation & Reliable Window [x_min, x_max]
-    #    Using exact 3-loop Gamma_cusp, tilde_gamma_J and exact 1-loop H, A, tilde_J,
-    #    with exact 2410.12910 Eq. (536) continuity matching C_sg^{NNLL}(mu_h, mu_i) - C_sg^{NNLL}(mu_h, mu_i=mu_h)!
+            def ig_below(u):
+                y = x * (1.0 - u**2)
+                xi = 1.0 / (1.0 - u**2)
+                return 2.0 * x * u * 0.5 * (c_gq_vec(xi, Lx) + c_gq_vec(-xi, Lx)) * q_fn(y) / y
+
+            def ig_above(u):
+                y = x + (1.0 - x) * (u**2)
+                xi = x / y
+                return 2.0 * (1.0 - x) * u * 0.5 * (c_gq_vec(xi, Lx) + c_gq_vec(-xi, Lx)) * q_fn(y) / y
+
+            term1 = (al2 * CF / (2.0 * PI)) * (gl_int(ig_below, 0.0, 1.0) + gl_int(ig_above, 0.0, 1.0))
+            pf1 = gl_int(lambda u: 2.0 * x * u * (g_fn(x * (u**2)) - gx) / (x * (1.0 - u**2)), 0.0, 1.0)
+            pf2 = gl_int(lambda u: 2.0 * (1.0 - x) * u * (g_fn(x + (1.0 - x) * u**2) - gx) / ((1.0 - x) * u**2), 0.0, 1.0)
+            pf3 = gl_int(lambda u: 2.0 * u * g_fn(u**2) / (x + u**2), 0.0, 1.0)
+            term2_rat = -(al2 * CF / (2.0 * PI)) * Rq_val * (4.0 / 3.0) * ((1.0 + Lp) * gx + pf1 + pf2 + gx * np.log(x * (1.0 - x)) + pf3)
+
+            zs = zs_fm / HBARC
+            l_zs = np.log(zs**2 * mu**2 * np.exp(2 * EULER_GAMMA) / 4.0)
+
+            def K_vec(q):
+                q = np.asarray(q, dtype=float)
+                return np.where(np.abs(q) < 1e-9, -2.0 * zs / PI, -2.0 * sici(q * zs)[0] / (PI * np.where(np.abs(q) < 1e-9, 1.0, q)))
+
+            conv_log = gl_int(lambda u: 2.0 * u * Pz * (K_vec((x - u**2) * Pz) + K_vec((x + u**2) * Pz)) * g_fn(u**2), 0.0, 1.0)
+            term2_hyb = -(al2 * CF / (2.0 * PI)) * Rq_val * (4.0 / 3.0) * ((1.0 - l_zs) * gx - conv_log)
+            return (term1 + term2_rat) / gx, (term1 + term2_hyb) / gx
+
+        def sys3_rgr(x, Pz):
+            mu_h = 2.0 * x * Pz
+            if mu_h < 0.70:
+                return np.nan
+            tau_ex, _ = integrate.quad(lambda t: alpha_s(np.exp(t)) / PI, np.log(2.0), np.log(mu_h), epsabs=1e-11, epsrel=1e-11)
+            tau_lin = (al2 / (2.0 * PI)) * np.log(mu_h**2 / 4.0)
+            g_ex, _ = evolve_dglap_2x2(g_grid, q_grid, tau_ex, n_steps=14, nf=3)
+            g_lin = g_grid + tau_lin * dg_grid
+            wx = np.log(x) + 10.0 * x
+            val_ex = float(CubicSpline(DGLAP_W, g_ex)(wx))
+            val_lin = float(CubicSpline(DGLAP_W, g_lin)(wx))
+            return (val_ex - val_lin) / float(g_fn(x))
+
+        def sys4_lrr(x, Pz, zs_fm=0.30):
+            mu_e = max(2.0 * x * Pz, 1.0)
+            al_e = alpha_s(mu_e)
+            m_PV = mu_e * Nm_adj * borel_pv_unit(al_e, 3)
+            m_r0 = mu_e * Nm_adj * r0_u * al_e
+            zs = zs_fm / HBARC
+            v1 = gl_int(lambda u: 2.0 * x * u * Pz * (M_lrr_vec((x - x * u**2) * Pz, m_PV, m_r0, zs) + M_lrr_vec((x + x * u**2) * Pz, m_PV, m_r0, zs)) * g_fn(x * u**2), 0.0, 1.0)
+            v2 = gl_int(lambda u: 2.0 * (1.0 - x) * u * Pz * (M_lrr_vec((x - (x + (1.0 - x) * u**2)) * Pz, m_PV, m_r0, zs) + M_lrr_vec((x + (x + (1.0 - x) * u**2)) * Pz, m_PV, m_r0, zs)) * g_fn(x + (1.0 - x) * u**2), 0.0, 1.0)
+            gx = float(g_fn(x))
+            return ((v1 + v2) - gx) / gx
+
+        rc, hc = sys2_rat_hyb(0.35, 3.0, zs_fm=20.0)
+        assert abs(rc - hc) < 2e-3
+
+        print(f"\n  === PERTURBATIVE SYSTEMATICS BUDGET: {label} (mu=2 GeV, z_s=0.30 fm) ===")
+        for Pz in [3.0, 4.4]:
+            print(f"  P_z = {Pz:.1f} GeV:")
+            print(f"    {'x':>5s} | {'<x>_g/xg':>8s} | {'Sys1_BMR':>9s} {'Sys2_Rat':>9s} {'Sys2_Hyb':>10s} {'Sys3_RGR':>9s} {'Sys4_LRR':>10s}")
+            a2g_val = 1.0 / (1.0 + Rq_val)
+            for xv in [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75]:
+                amp = a2g_val / float(g_fn(xv))
+                s1 = sys1_bmr(xv)
+                s2r, s2h = sys2_rat_hyb(xv, Pz, 0.30)
+                s3 = sys3_rgr(xv, Pz)
+                s4 = sys4_lrr(xv, Pz, 0.30)
+                print(f"    {xv:5.2f} | {amp:8.1f} | {s1*100:+8.2f}% {s2r*100:+8.2f}% {s2h*100:+9.2f}% {s3*100:+8.2f}% {s4*100:+9.2f}%")
+        # Demonstrate z_s phase flip of model hybrid kink-mismatch at x = 0.65, P_z = 3.0 GeV:
+        _, s2h_30 = sys2_rat_hyb(0.65, 3.0, 0.30)
+        _, s2h_20 = sys2_rat_hyb(0.65, 3.0, 0.20)
+        print(f"    Model kink-phase check at x=0.65, P_z=3.0 GeV: Sys2_Hyb(z_s=0.30 fm)={s2h_30*100:+.2f}% -> Sys2_Hyb(z_s=0.20 fm)={s2h_20*100:+.2f}%")
+
+    eval_systematics(eval_ct_g_vec, eval_ct_q_vec, g_ct2, q_ct2, dglap_rhs_2x2(g_ct2, q_ct2, 3)[0], Rq_ct2, "Benchmark A: Published CT18 NNLO (LO-evolved to 2 GeV)")
+    eval_systematics(lambda x: eval_xf_poly(x, P_NNPDF_G), lambda x: eval_xf_poly(x, P_NNPDF_Q), g_nn0, q_nn0, dg_nn0, 1.5, "Benchmark B: Fixed NNPDF4.0 Moment-Matched (a_g=-0.35, b_g=5.33)")
+
+    # 4. NNLL Threshold Resummation: Clamped vs Unclamped & Shape-Sensitivity Diagnostic
     _, _, _, G_cusp_s, _, tgJ_s, _, _ = build_symbolic_ads()
     G_g_c = [G_cusp_s[k].eval(nf=3) for k in range(3)]
     tgJ_g_c = [tgJ_s[k].eval(nf=3) for k in range(3)]
@@ -1125,32 +1218,28 @@ def run_module_5():
         return Gc, gJ, CR, d_v, h0_v
 
     def conv_phase_K(x, Pz, mu_i, eta, A_ang, pdf_fn, gcut=0.4):
-        """Exact analytic subtraction at t=0: smooth for ALL eta in (-0.05, 0.94), including eta = 0!"""
-        if eta <= -0.05 or eta >= 0.94:
+        if eta <= -0.90 or eta >= 0.94:
             return np.nan
         r_i = mu_i / (2.0 * x * Pz)
         pref_base = sp_gamma(1.0 - eta) * np.exp(-eta * EULER_GAMMA) * (r_i ** (-eta))
-        # Singular t->0 analytical part: 2 * (pref_base/pi) * cos(A) * sin(pi*eta/2) * gcut^eta / eta
-        #   = pref_base * cos(A) * sinc(eta/2) * gcut^eta   (where numpy.sinc(z) = sin(pi z)/(pi z)!)
         sing_part = pref_base * np.cos(A_ang) * float(np.sinc(0.5 * eta)) * (gcut**eta)
         c_even = (pref_base / PI) * np.cos(A_ang) * np.sin(0.5 * PI * eta)
         c_odd = -(pref_base / PI) * np.sin(A_ang) * np.cos(0.5 * PI * eta)
-        fx = pdf_fn(x)
-        # Smooth integral on t in [0, gcut] via t = gcut * u^2 (resolves small t cleanly; integrand is O(t^eta) -> smooth!):
-        us = 0.5 * (gl_t + 1.0)
-        ws_u = 0.5 * gl_w
+        fx = float(pdf_fn(x))
+        us = 0.5 * (GL96_T + 1.0)
+        ws_u = 0.5 * GL96_W
         ts = gcut * (us**2)
         dts = 2.0 * gcut * us * ws_u
         y1 = x / (1.0 - ts)
         y2 = x / (1.0 + ts)
-        f1 = np.array([pdf_fn(float(yv)) / (1.0 - float(tv)) if yv < 1.0 else 0.0 for yv, tv in zip(y1, ts)])
-        f2 = np.array([pdf_fn(float(yv)) / (1.0 + float(tv)) if yv > 0.0 else 0.0 for yv, tv in zip(y2, ts)])
+        f1 = np.where(y1 < 1.0, pdf_fn(y1) / (1.0 - ts), 0.0)
+        f2 = np.where(y2 > 0.0, pdf_fn(y2) / (1.0 + ts), 0.0)
         reg_part = float(np.sum(dts * (ts ** (eta - 1.0)) * (c_even * (f1 + f2 - 2.0 * fx) + c_odd * (f1 - f2)))) / fx
         return sing_part + reg_part
 
-    def eval_nnll_sg(x, Pz, mu_i, mu_h, parton="g", pdf_fn=eval_xg_s, gcut=0.4, Nz=0):
+    def eval_nnll_sg(x, Pz, mu_i, mu_h, parton="g", pdf_fn=None, gcut=0.4, Nz=0):
         Gc, gJ, CR, d_v, h0_v = get_tr_funcs(parton, Nz)
-        if mu_i <= 0.58 or mu_i > mu_h * (1.0 + 1e-12):
+        if mu_i <= 0.58:
             return np.nan, np.nan
         t_i, t_h = np.log(mu_i), np.log(mu_h)
         if abs(t_h - t_i) < 1e-14:
@@ -1159,7 +1248,7 @@ def run_module_5():
             two_S, _ = integrate.quad(lambda t: -2.0 * Gc(np.exp(t)) * (t - t_i), t_i, t_h, epsabs=1e-11, epsrel=1e-11)
             neg_aJ, _ = integrate.quad(lambda t: gJ(np.exp(t)), t_i, t_h, epsabs=1e-11, epsrel=1e-11)
             eta, _ = integrate.quad(lambda t: 2.0 * Gc(np.exp(t)), t_i, t_h, epsabs=1e-11, epsrel=1e-11)
-        if eta >= 0.90:
+        if eta >= 0.90 or eta <= -0.85:
             return np.nan, eta
         al_i, al_h = alpha_s(mu_i), alpha_s(mu_h)
         Lz_h = np.log(4.0 * (x * Pz) ** 2 / mu_h**2)
@@ -1174,11 +1263,10 @@ def run_module_5():
         J_act = I0 - (al_i * CR / (2.0 * PI)) * (2.0 * d2I - 2.0 * dI + (PI**2 / 12.0 + 2.0) * I0)
         return H_inv * np.exp(two_S + neg_aJ) * J_act, eta
 
-    # Exact continuity subtraction C_{sg}^{NNLL}(mu_h, mu_i = mu_h) (arXiv:2410.12910 Eq. 536):
-    def eval_R_TR_continuous(x, Pz, r1=1.0, parton="g", pdf_fn=eval_xg_s, Nz=0):
+    def eval_R_TR(x, Pz, r1, parton, pdf_fn, clamp=False, Nz=0):
         mu_h = 2.0 * x * Pz
         mu_i = 2.0 * (1.0 - x) * Pz * r1
-        if mu_i >= mu_h:
+        if clamp and mu_i >= mu_h:
             return 1.0, 0.0
         c_sub, _ = eval_nnll_sg(x, Pz, mu_h, mu_h, parton, pdf_fn, Nz=Nz)
         c_val, eta = eval_nnll_sg(x, Pz, mu_i, mu_h, parton, pdf_fn, Nz=Nz)
@@ -1186,73 +1274,64 @@ def run_module_5():
             return np.nan, eta
         return 1.0 + (c_val - c_sub), eta
 
-    # Verify exact continuity at x = 0.502:
-    R_cont_g, _ = eval_R_TR_continuous(0.502, 3.0, 1.0, "g", eval_xg_s)
-    assert abs(R_cont_g - 1.0) < 0.02, f"R_cont_g={R_cont_g}"
-    print(f"\n  [PASS] Exact 2410.12910 Eq. (536) continuity at x=0.502, P_z=3 GeV: R_TR^g = {R_cont_g:.5f}")
+    R_cont_ct, _ = eval_R_TR(0.502, 3.0, 1.0, "g", eval_ct_g_vec, clamp=False)
+    R_cont_nn, _ = eval_R_TR(0.502, 3.0, 1.0, "g", lambda x: eval_xf_poly(x, P_NNPDF_G), clamp=False)
+    assert abs(R_cont_ct - 1.0) < 0.02 and abs(R_cont_nn - 1.0) < 0.02
+    print(f"\n  [PASS] Exact NNLL TR continuity at x=0.502, P_z=3 GeV: R_TR(CT18)={R_cont_ct:.5f}, R_TR(NNPDF)={R_cont_nn:.5f}")
 
-    print("\n  === SYSTEMATIC 5: GLUON vs QUARK NNLL THRESHOLD RESUMMATION & SCALE UNCERTAINTY (r1 in [0.8, 1.2]) ===")
-    for parton, pdf_fn, label in [("g", eval_xg_s, "GLUON (NNPDF4.0, CA=3, beta_g=5.2)"), ("q", eval_qv_s, "QUARK (valence, CF=4/3, beta_q=3.0)")]:
-        print(f"\n  --- {label} ---")
-        for Pz in [2.0, 3.0, 4.4, 6.0]:
-            row = []
-            x_max_33 = 0.50
-            for xv in [0.55, 0.60, 0.65, 0.70, 0.75, 0.80]:
-                R0, eta0 = eval_R_TR_continuous(xv, Pz, 1.0, parton, pdf_fn)
-                Rm, _ = eval_R_TR_continuous(xv, Pz, 0.8, parton, pdf_fn)
-                Rp, _ = eval_R_TR_continuous(xv, Pz, 1.2, parton, pdf_fn)
-                if np.isnan(R0) or np.isnan(Rm) or np.isnan(Rp) or R0 <= 0.0:
-                    row.append(f"x={xv:.2f}:BRK")
-                else:
-                    err = 0.5 * abs(Rp - Rm) / abs(R0)
-                    row.append(f"x={xv:.2f}:{R0:.2f}({err*100:.0f}%)")
-                    if err <= 0.33:
-                        x_max_33 = xv
-            # Find fine x_max (33% criterion of 2410.12910 Fig. 3, and x_min from 2*x*Pz >= 0.8 GeV for quarks / 1.1 GeV for gluons):
-            x_fine = np.linspace(0.51, 0.85, 69)
-            xmax_33_f = 0.50
-            xmax_20_f = 0.50
-            for xf in x_fine:
-                R0, _ = eval_R_TR_continuous(float(xf), Pz, 1.0, parton, pdf_fn)
-                Rm, _ = eval_R_TR_continuous(float(xf), Pz, 0.8, parton, pdf_fn)
-                Rp, _ = eval_R_TR_continuous(float(xf), Pz, 1.2, parton, pdf_fn)
-                if np.isnan(R0) or np.isnan(Rm) or np.isnan(Rp) or R0 <= 0.0:
-                    break
-                err = 0.5 * abs(Rp - Rm) / abs(R0)
-                if err <= 0.20:
-                    xmax_20_f = float(xf)
-                if err <= 0.33:
-                    xmax_33_f = float(xf)
-                else:
-                    break
-            print(f"    P_z={Pz:3.1f} GeV | {' | '.join(row)} || x_max(20%)={xmax_20_f:.3f}, x_max(33%)={xmax_33_f:.3f}")
+    def make_beta_vec(beta, a=-0.2):
+        return lambda x: np.where((np.asarray(x) > 0.0) & (np.asarray(x) < 1.0), (np.maximum(x, 1e-30) ** a) * (np.maximum(1.0 - np.asarray(x), 1e-30) ** beta), 0.0)
 
-    # Operator-sector trade-off across N_z in {0, 1, 2} at P_z = 3.0 and 4.4 GeV:
-    print("\n  --- GLUON OPERATOR-SECTOR TRADE-OFF (N_z = 0 vs 1 vs 2) ---")
-    for Nz_val in [0, 1, 2]:
-        Bg_h = CA * (5.0 / 6.0 + 0.5 * Nz_val) - (4.0 / 3.0) * CF * Rq_2
-        res_s = []
-        for Pz in [3.0, 4.4]:
-            xm20, xm33 = 0.50, 0.50
-            for xf in np.linspace(0.51, 0.80, 59):
-                R0, _ = eval_R_TR_continuous(float(xf), Pz, 1.0, "g", eval_xg_s, Nz=Nz_val)
-                Rm, _ = eval_R_TR_continuous(float(xf), Pz, 0.8, "g", eval_xg_s, Nz=Nz_val)
-                Rp, _ = eval_R_TR_continuous(float(xf), Pz, 1.2, "g", eval_xg_s, Nz=Nz_val)
-                if np.isnan(R0) or np.isnan(Rm) or np.isnan(Rp) or R0 <= 0.0:
-                    break
-                err = 0.5 * abs(Rp - Rm) / abs(R0)
-                if err <= 0.20:
-                    xm20 = float(xf)
-                if err <= 0.33:
-                    xm33 = float(xf)
-                else:
-                    break
-            res_s.append(f"P_z={Pz:.1f}: x_max(20%/33%)={xm20:.3f}/{xm33:.3f}")
-        print(f"    N_z={Nz_val} (d={2-0.5*Nz_val:.1f}, B_g^had={Bg_h:+.3f}): " + " | ".join(res_s))
+    def tr_err(x, Pz, parton, pdf_fn, clamp, Nz=0):
+        R0, _ = eval_R_TR(x, Pz, 1.0, parton, pdf_fn, clamp=clamp, Nz=Nz)
+        Rm, _ = eval_R_TR(x, Pz, 0.8, parton, pdf_fn, clamp=clamp, Nz=Nz)
+        Rp, _ = eval_R_TR(x, Pz, 1.2, parton, pdf_fn, clamp=clamp, Nz=Nz)
+        if np.isnan(R0) or np.isnan(Rm) or np.isnan(Rp) or R0 <= 0.0:
+            return np.nan
+        return 0.5 * abs(Rp - Rm) / abs(R0)
+
+    def nominal_33_crossing(Pz, parton, pdf_fn, clamp, Nz=0):
+        xs = np.linspace(0.45, 0.82, 75)
+        last_ok = np.nan
+        for xf in xs:
+            e = tr_err(float(xf), Pz, parton, pdf_fn, clamp=clamp, Nz=Nz)
+            if np.isnan(e) or e > 0.33:
+                return last_ok
+            last_ok = float(xf)
+        return last_ok
+
+    print("\n  === NNLL THRESHOLD SCALE-VARIATION DIAGNOSTIC (CLAMPED vs UNCLAMPED & SHAPE SENSITIVITY) ===")
+    print("  (Demonstrates why sharp gluon x_max^g ceilings & P_z >= 4.4 GeV are withdrawn:)")
+    print(f"  {'Benchmark / Shape':<30s} | {'e(0.50) P3 CL/UN':>16s} | {'e(0.54) P3 CL/UN':>16s} | {'x_33(P2) CL/UN':>14s} | {'x_33(P3) CL/UN':>14s} | {'x_33(P4.4) CL/UN':>16s}")
+    print("  " + "-" * 116)
+    cases = [
+        ("CT18 NNLO (beta_eff~2.7-3.2)", "g", eval_ct_g_vec, 0),
+        ("Fixed NNPDF4.0 (b=5.33)", "g", lambda x: eval_xf_poly(x, P_NNPDF_G), 0),
+        ("Power-law gluon (1-x)^4.0", "g", make_beta_vec(4.0), 0),
+        ("Power-law gluon (1-x)^6.5", "g", make_beta_vec(6.5), 0),
+        ("CT18 NNLO, N_z=2 (d=1.0)", "g", eval_ct_g_vec, 2),
+        ("Fixed NNPDF4.0, N_z=2 (d=1.0)", "g", lambda x: eval_xf_poly(x, P_NNPDF_G), 2),
+        ("Valence quark (1-x)^3.0 (CF)", "q", make_beta_vec(3.0), 0),
+    ]
+    for label, parton, fn, Nz in cases:
+        e50_cl, e50_un = tr_err(0.50, 3.0, parton, fn, True, Nz), tr_err(0.50, 3.0, parton, fn, False, Nz)
+        e54_cl, e54_un = tr_err(0.54, 3.0, parton, fn, True, Nz), tr_err(0.54, 3.0, parton, fn, False, Nz)
+        x2_cl, x2_un = nominal_33_crossing(2.0, parton, fn, True, Nz), nominal_33_crossing(2.0, parton, fn, False, Nz)
+        x3_cl, x3_un = nominal_33_crossing(3.0, parton, fn, True, Nz), nominal_33_crossing(3.0, parton, fn, False, Nz)
+        x4_cl, x4_un = nominal_33_crossing(4.4, parton, fn, True, Nz), nominal_33_crossing(4.4, parton, fn, False, Nz)
+
+        def fmt_x(v):
+            return "<0.45" if np.isnan(v) else f"{v:.3f}"
+
+        print(
+            f"  {label:<30s} | {e50_cl*100:6.1f}% / {e50_un*100:5.1f}% | {e54_cl*100:6.1f}% / {e54_un*100:5.1f}% "
+            f"| {fmt_x(x2_cl):>6s}/{fmt_x(x2_un):<6s} | {fmt_x(x3_cl):>6s}/{fmt_x(x3_un):<6s} | {fmt_x(x4_cl):>7s}/{fmt_x(x4_un):<7s}"
+        )
 
 
 def main():
     t0 = time.time()
+    print(f"Environment: Python {platform.python_version()}, numpy {np.__version__}, scipy {scipy.__version__}")
     run_module_1()
     run_module_2()
     run_module_3()

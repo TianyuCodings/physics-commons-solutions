@@ -21,37 +21,46 @@ CHECK 1 (THEOREM 1): EXACT 4D LEFT-RIGHT SYMPLECTIC NON-COMMUTATIVITY,
   Kerr a=0.6 IW-commuting : |IW_RL|=1.15e-06, max|IW_loc|=0.0166, HW(-int dbeta)=-0.569009-0.089256j (ex -0.569008-0.089256j)  [PASS]
 
 ======================================================================
-CHECK 2 (THEOREM 2): EXACT 4D INTEGRABILITY CURLS, CHEN (2009.11273)
-         CONTRADICTION, AND FIXED-J MASS VARIATION OBSTRUCTION
+CHECK 2 (THEOREM 2): CHEN CONTRADICTION, BIFURCATION-SURFACE O(V^0)
+         OBSTRUCTIONS, O(V)->0 VANISHING OF GRAVITON SHEARS AT B,
+         AND FIXED-J MASS VARIATION OBSTRUCTION
 ======================================================================
   Lee-Wald current two independent evaluators: max diff = 4.80e-11  [PASS]
   Chen (2009.11273) eq. (4.26) violation p=1,2,3: |I_O - ex_O| < 1e-8 (nonzero O(p^2,p^3))  [PASS]
-  Pure Virasoro curl:                |I^IW|=8.5e-11, |I^HHPS|=9.3e-11  [PASS]
-  Virasoro + Affine ST curl:         |I^IW|=2.1e-10, |I^HHPS|=2.7e-10  [PASS]
-  Virasoro + Boost ST curl:          |I^IW|=0.7680 != 0, |I^HHPS|=5.4e-11  [PASS]
-  Virasoro + Conformal area curl:    |I^IW|=0.7781, |I^HHPS|=0.9163 != 0  [PASS]
-  2 Graviton shears curl:            |I^IW-ex|=2.9e-17, |I^X0|=0.0e+00  [PASS]
-  Virasoro + 1 Graviton shear (Kerr):|I^HHPS-spin2|=1.7e-11, |spin2|=0.0576  [PASS]
-  Virasoro + 1 Graviton shear (Schw):|I^IW-spin2|=1.3e-12, |I^X0|=1.5e-21  [PASS]
-  Mass-variation curl Schwarzschild al=bal=1      : |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
-  Mass-variation curl Schwarzschild al=1.3,bal=0.7: |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
-  Mass-variation curl Kerr CS-commuting           : |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
-  Mass-variation curl Kerr HHPS (fixed al,bal)    : |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]
+  Pure Virasoro curl:                 |I^IW|=8.5e-11, |I^HHPS|=9.3e-11  [PASS]
+  Virasoro + Affine ST curl:          |I^IW|=2.1e-10, |I^HHPS|=2.7e-10  [PASS]
+  Virasoro + Boost ST (O(V^0) at B):  |I^IW-ex|<1e-9 (|I^IW|=0.7680), |I^HHPS|<1e-9  [PASS]
+  Vir + Conformal area at B (a/M=0.0): max|err|_H+=2.93e-12, S_eps O(eps^2) rat=100.0, O(UV) diff=0  [PASS]
+  Vir + Conformal area at B (a/M=0.3): max|err|_H+=1.40e-10, S_eps O(eps^2) rat=100.0, O(UV) diff=0  [PASS]
+  Vir + Conformal area at B (a/M=0.6): max|err|_H+=1.02e-10, S_eps O(eps^2) rat=100.0, O(UV) diff=0  [PASS]
+  Vir + Conformal area at B (a/M=0.9): max|err|_H+=9.51e-12, S_eps O(eps^2) rat=100.2, O(UV) diff=0  [PASS]
+  2 Graviton shears (V=0.2,0.02,0.002): 0.1078 -> 0.01078 -> 0.001078 (exact O(V)->0 at B)  [PASS]
+  Vir + 1 Shear HHPS (V=0.2,0.02,2e-3): 0.0576 -> 0.00576 -> 0.000576 (exact O(V)->0 at B)  [PASS]
+  All smooth traceless/shear modes on S_eps (kV, kU, diag/offd): vanish as O(eps)->0 at B  [PASS]
+  Mass-variation curl at B (Schwarzschild al=bal=1      ): H+ & S_eps match exact O(V^0)  [PASS]
+  Mass-variation curl at B (Schwarzschild al=1.3,bal=0.7): H+ & S_eps match exact O(V^0)  [PASS]
+  Mass-variation curl at B (Kerr CS-commuting           ): H+ & S_eps match exact O(V^0)  [PASS]
+  Mass-variation curl at B (Kerr HHPS (fixed al,bal)    ): H+ & S_eps match exact O(V^0)  [PASS]
 
 ======================================================================
-CHECK 3 (THEOREM 3): SMOOTH-HORIZON ANOMALY VANISHING, 4D KERR OUTER
-         CURVATURE / REEB BIFURCATION AT a/M=2/3, C_2, & su(N,N)
+CHECK 3 (THEOREM 3): SMOOTH-HORIZON ANOMALY VANISHING, DIRECT KERR
+         VORTICITY MONOTONICITY THRESHOLD |a|/M = 1/sqrt(2), C_2, & su(N,N)
 ======================================================================
   Smooth B-preserving anomaly (V=1e-1,1e-2,1e-3): (-0.0480, -0.00480, -0.000480) = -0.48 V -> 0  [PASS]
-  a/M=0.0000 (x=0.00000): C2_riem=0.00000000, C2_ex=0.00000000, rel=0.0e+00, 1-7x^2+x^4=+1.00000  [PASS]
-  a/M=0.3000 (x=0.15354): C2_riem=0.91002114, C2_ex=0.91002119, rel=5.2e-08, 1-7x^2+x^4=+0.83554  [PASS]
-  a/M=0.6000 (x=0.33333): C2_riem=4.69508574, C2_ex=4.69508597, rel=5.0e-08, 1-7x^2+x^4=+0.23457  [PASS]
-  a/M=0.6667 (x=0.38197): C2_riem=6.39629642, C2_ex=6.39629673, rel=4.9e-08, 1-7x^2+x^4=+0.00000  [PASS]
-  a/M=0.9000 (x=0.62679): C2_riem=22.60685517, C2_ex=22.60685623, rel=4.7e-08, 1-7x^2+x^4=-1.59571  [PASS]
-  a/M=0.9900 (x=0.86761): C2_riem=65.26384720, C2_ex=65.26385075, rel=5.4e-08, 1-7x^2+x^4=-3.70259  [PASS]
-  su(2,2): sl(2,R)^2 in Z(J_z) exact; Mautner root-span dim = 15/15  [PASS]
-  su(3,3): sl(2,R)^3 in Z(J_z) exact; Mautner root-span dim = 35/35  [PASS]
-  su(4,4): sl(2,R)^4 in Z(J_z) exact; Mautner root-span dim = 63/63  [PASS]
-  su(5,5): sl(2,R)^5 in Z(J_z) exact (err < 1e-15)  [PASS]
+  Direct Kerr vorticity threshold (Riemann):  a_*/M = 0.7071067717 (exact 1/sqrt(2)=0.7071067812, err=9.51e-09)  [PASS]
+  Direct Kerr vorticity threshold (dP_phi):   a_*/M = 0.7071067672 (exact 1/sqrt(2)=0.7071067812, err=1.40e-08)  [PASS]
+  a/M=0.000000 (x=0.00000): C2=0.000000 (rel 0.0e+00), max|dw-ex|=0.0e+00, identically 0  [PASS]
+  a/M=0.300000 (x=0.15354): C2=0.910021 (rel 5.2e-08), max|dw-ex|=8.8e-09, monotone (dw/du|pole=+0.19330)  [PASS]
+  a/M=0.600000 (x=0.33333): C2=4.695086 (rel 5.0e-08), max|dw-ex|=3.5e-08, monotone (dw/du|pole=+0.15556)  [PASS]
+  a/M=0.666667 (x=0.38197): C2=6.396296 (rel 4.9e-08), max|dw-ex|=4.9e-08, monotone (dw/du|pole=+0.07295)  [PASS]
+  a/M=0.707107 (x=0.41421): C2=7.731397 (rel 4.8e-08), max|dw-ex|=5.9e-08, THRESHOLD (dw/du|pole=-1.94e-08)  [PASS]
+  a/M=0.800000 (x=0.50000): C2=12.268005 (rel 4.7e-08), max|dw-ex|=1.1e-07, NON-MONO th_*=0.59450 (ex 0.59450)  [PASS]
+  a/M=0.900000 (x=0.62679): C2=22.606855 (rel 4.7e-08), max|dw-ex|=2.5e-07, NON-MONO th_*=0.84885 (ex 0.84885)  [PASS]
+  a/M=0.990000 (x=0.86761): C2=65.263847 (rel 5.4e-08), max|dw-ex|=1.0e-06, NON-MONO th_*=1.07308 (ex 1.07308)  [PASS]
+  C2 asymptotics: Schw rel err (a=1e-4)=1.34e-09 (3 pi a^2/M^4), Extremal rel err=6.29e-08  [PASS]
+  su(2,2): sl(2,R)^2 in Z(J_z) & exp(4pi J_z)=I exact; Mautner root-span dim = 15/15  [PASS]
+  su(3,3): sl(2,R)^3 in Z(J_z) & exp(4pi J_z)=I exact; Mautner root-span dim = 35/35  [PASS]
+  su(4,4): sl(2,R)^4 in Z(J_z) & exp(4pi J_z)=I exact; Mautner root-span dim = 63/63  [PASS]
+  su(5,5): sl(2,R)^5 in Z(J_z) & exp(4pi J_z)=I exact (err < 1e-15)  [PASS]
 
-ALL CHECKS PASSED in 1.91 s.
+ALL CHECKS PASSED in 6.74 s.

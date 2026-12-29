@@ -1,28 +1,38 @@
 ==============================================================================
-PART 1: EXACT DIFFUSIVE BUDYKO-JORMUNGAND PDE THEORY (WALSH 2016)
+PART 1: DIFFUSIVE BUDYKO-JORMUNGAND PDE THEORY
+  (Extension of North 1975, JAS 32, 1301 & Cahalan-North 1979, JAS 36, 1178)
 ==============================================================================
 
-[1.1] Conical-function identities (mu = B/D = 7.60):
+[1.1] Hypergeometric/conical-function identities (North 1975a basis, mu = B/D = 7.60):
   W0 (series) = 46.006333913399402, W0 (Gamma) = 46.006333913399388, rel_err = 3.09e-16
   Max Wronskian invariance error on [0, 0.995] = 8.19e-14
-  4000-cell FV vs Exact at eta=0.15 (minus): FV=96.708379 K, Exact=96.708380 K, |diff|=1.01e-06 K
-  4000-cell FV vs Exact at eta=0.50 (plus): FV=85.036733 K, Exact=85.036735 K, |diff|=1.28e-06 K
-  Snow-line kink jump: LHS=-150.500617, RHS=-150.500617 K, |diff|=2.84e-14
+  4000-cell FV vs Closed-Form at eta=0.15 (minus): FV=96.708379 K, Exact=96.708380 K, |diff|=1.01e-06 K
+  4000-cell FV vs Closed-Form at eta=0.50 (plus): FV=85.036733 K, Exact=85.036735 K, |diff|=1.28e-06 K
+  Two-step snow-line kink jump: LHS=-150.500617, RHS=-150.500617 K, |diff|=2.84e-14
   Theorem 2 equatorial slope dT0^-/deta(0+): LHS=23.913919, RHS=23.913919 K (> 0!), |diff|=0.00e+00
 
-[1.2] Theorem 1 numerical spectral check (200-cell coupled (T, eta) FV Jacobian):
-  eta=0.20 (stable WB): max|Im(lambda)|=0.00e+00, max(Re(lambda))=-0.15987 (all R, eps purely real!)
-  eta=0.03 (unstable ): max|Im(lambda)|=0.00e+00, max(Re(lambda))=+0.21230 (all R, eps purely real!)
+[1.2] Theorem 1: Non-self-adjoint coupled (T, eta) spectrum & Walsh (eps->0) / Cahalan-North (eps->inf) limits:
+  eta*=0.20 (stable WB  , T0'= -50.815 K): eps=1e-3 -> lam/(eps*T0')=0.9941; eps=1 -> lam=-1.607019; eps=1e6 -> lam=-1.615418 vs CN79=-1.615418 (|diff|=8.21e-09)
+  eta*=0.03 (unstable WB, T0'= +12.060 K): eps=1e-3 -> lam/(eps*T0')=0.9933; eps=1 -> lam=+2.916239; eps=1e6 -> lam=+5.591751 vs CN79=+5.591758 (|diff|=7.18e-06)
+  eta*=0.60 (stable temp, T0'=  -9.956 K): eps=1e-3 -> lam/(eps*T0')=0.9542; eps=1 -> lam=-0.186203; eps=1e6 -> lam=-0.189427 vs CN79=-0.189427 (|diff|=3.27e-09)
+  200-cell FV Jacobian at eta=0.20 (stable WB): max|Im|=0.00e+00, (R=10,eps=0.05) maxRe=-0.15987, (R=1,eps=1e4) FV=-1.615819 vs CN79=-1.615418 (rel=2.48e-04)
+  200-cell FV Jacobian at eta=0.03 (unstable ): max|Im|=0.00e+00, (R=10,eps=0.05) maxRe=+0.21230, (R=1,eps=1e4) FV=+5.491488 vs CN79=+5.591758 (rel=1.79e-02)
 
-[1.3] Theorem 5: Audit of Walsh (2016) Eq. (40) Galerkin truncations vs exact N -> inf:
+[1.3] Audit of Walsh (2016) Eq. (40) Galerkin truncations vs N -> inf:
   N=  1: A_SN,WB=170.575 (phi_SN=5.44d), A(rho)=160.178, A_SN,temp=169.215, dA_WB=10.397 W/m2 (err=-65.23%)
   N=  2: A_SN,WB=183.443 (phi_SN=3.37d), A(rho)=159.459, A_SN,temp=161.414, dA_WB=23.984 W/m2 (err=-19.79%)
   N=  5: A_SN,WB=187.144 (phi_SN=3.12d), A(rho)=156.640, A_SN,temp=161.457, dA_WB=30.504 W/m2 (err= +2.01%)
   N= 20: A_SN,WB=186.447 (phi_SN=3.47d), A(rho)=156.563, A_SN,temp=161.641, dA_WB=29.884 W/m2 (err= -0.06%)
   EXACT: A_SN,WB=186.461 (phi_SN=3.54d), A(rho)=156.559, A_SN,temp=161.639, dA_WB=29.902 W/m2, dA_acc=+24.823 W/m2, A(0)=185.077
 
-[1.4] Theorem 3: Exact Cryogenian Existence vs. Accessibility Phase Diagram (SICI-exact):
+[1.4] Theorem 3: Cryogenian Existence vs. Accessibility Phase Diagram (SICI-exact):
   Abbot (2011)/ESD (2024): a2=0.79, ai=0.45 (Delta_a_sb=0.34), Q=321.25 (S0=1285), B=1.9, s2=-0.482
+
+  Exact accessibility diffusivity boundary D < D_acc(alpha_1) at phi_rho = 20 deg:
+    alpha_1 = 0.07: accessible at phi_rho=20 deg iff D < D_acc = 0.2126 W m^-2 K^-1
+    alpha_1 = 0.10: accessible at phi_rho=20 deg iff D < D_acc = 0.2214 W m^-2 K^-1
+    alpha_1 = 0.20: accessible at phi_rho=20 deg iff D < D_acc = 0.2539 W m^-2 K^-1
+    alpha_1 = 0.32: accessible at phi_rho=20 deg iff D < D_acc = 0.3213 W m^-2 K^-1
 
   [Ocean albedo a1 = 0.32]:
     D=0.2000 (SICI=False): phi_ex= 5.25d, phi_acc=14.91d (BASIR_min= 7.83d) | at 20d: ACC (dA_WB=18.50, dA_acc=+15.45 W/m2)
@@ -30,7 +40,6 @@ PART 1: EXACT DIFFUSIVE BUDYKO-JORMUNGAND PDE THEORY (WALSH 2016)
     D=0.3000 (SICI=True ): phi_ex= 6.51d, phi_acc=18.68d (BASIR_min= 9.82d) | at 20d: ACC (dA_WB=11.98, dA_acc= +3.57 W/m2)
     D=0.3500 (SICI=True ): phi_ex= 7.08d, phi_acc=21.76d (BASIR_min=11.78d) | at 20d: HID (dA_WB= 9.85, dA_acc= -4.42 W/m2)
     D=0.3800 (SICI=True ): phi_ex= 7.42d, phi_acc=23.56d (BASIR_min=12.92d) | at 20d: HID (dA_WB= 8.80, dA_acc= -8.60 W/m2)
-    D=0.4500 (SICI=True ): phi_ex= 8.18d, phi_acc=27.63d (BASIR_min=15.45d) | at 20d: HID (dA_WB= 6.82, dA_acc=-16.96 W/m2)
 
   [Ocean albedo a1 = 0.20]:
     D=0.2000 (SICI=False): phi_ex= 8.40d, phi_acc=17.41d (BASIR_min= 6.90d) | at 20d: ACC (dA_WB=12.55, dA_acc= +7.88 W/m2)
@@ -52,13 +61,13 @@ PART 1: EXACT DIFFUSIVE BUDYKO-JORMUNGAND PDE THEORY (WALSH 2016)
   Sturtian vs Marinoan exact Q-scaling (a1=0.32, D=0.25, phi_rho=20d):
     Sturtian dA_WB=14.757 (dA_acc=9.580, CO2_acc=5.99x), Marinoan dA_WB=14.918 W/m2 (ratio=1.010895 == 1299/1285)
 
-[1.5] Theorem 4: Exact Green's-function edge-flux amplification at lat = 15 deg:
+[1.5] Theorem 4: Green's-function edge-flux amplification at lat = 15 deg (applying North et al. 1981 Sect. 7):
   D=0.2500: G_0=0.9737 K/(W/m2), B*G_0=1.850 | 1 PW=+7.25, VA12(-52.5,4d)=-6.51, S26(-8.6,1.86d)=-0.51 W/m2
   D=0.3000: G_0=0.9214 K/(W/m2), B*G_0=1.751 | 1 PW=+6.86, VA12(-52.5,4d)=-6.16, S26(-8.6,1.86d)=-0.48 W/m2
   D=0.3355: G_0=0.8917 K/(W/m2), B*G_0=1.694 | 1 PW=+6.64, VA12(-52.5,4d)=-5.96, S26(-8.6,1.86d)=-0.47 W/m2
   D=0.3800: G_0=0.8607 K/(W/m2), B*G_0=1.635 | 1 PW=+6.41, VA12(-52.5,4d)=-5.75, S26(-8.6,1.86d)=-0.45 W/m2
   Direct 2000-cell FV cross-check (dy=0.002): FV=-0.19403, Green=-0.19425 W/m2 (rel_err=1.13e-03)
-[PART 1 PASSED in 14.73 s]
+[PART 1 PASSED in 13.59 s]
 
 ==============================================================================
 PART 2: CONTINUUM (N -> INF) SEA-ICE & SNOW DIURNAL MELT-RATCHET THEORY
@@ -69,53 +78,77 @@ PART 2: CONTINUUM (N -> INF) SEA-ICE & SNOW DIURNAL MELT-RATCHET THEORY
   ICON-A 3L (I=0.17, 0.10m): Qtop=36.88 (pub 37.3), Qbot=-4.57 (pub -4), 7d dh=-0.064 m
   Winton 0L (h_surf=0.10m): Qtop=57.64, Qbot=-1.02 | 3L (I=0.17): Qtop=36.46, Qbot=-4.24 W/m2
 
-[2.2] Exact analytical skin depths, two-layer admittance & Carslaw-Jaeger identity:
+[2.2] Analytical skin depths, two-layer admittance & Carslaw-Jaeger identity:
   Skin depths: delta_I = 0.1714 m, delta_S = 0.1109 m; brine boundary layers: S=1 -> 3.16 mm (C_max/C0=2946), S=5 -> 7.06 mm (590)
   Effusivities: e_I = 1964.2, e_S = 463.5 J m^-2 K^-1 s^-1/2 (e_I/e_S = 4.24)
-  Admittances |Y(omega)|: bare ice = 16.75, h_s=0.02m = 9.06, h_s=0.15m = 3.67, thick snow = 3.95 W m^-2 K^-1
-  ICON-A artificial 10cm ice slab: omega*C_surf = 14.04 W m^-2 K^-1 (3.55x thick snow!)
+  Admittances |Y(omega)|: bare=16.75, 0.5cm=14.03, 1cm=11.92, 2cm=9.06, 15cm=3.67, 25cm=3.94, inf=3.95 W m^-2 K^-1
+  Wave-interference min |Y_cont| = 3.64 W m^-2 K^-1 at h_s = 13.07 cm
+  Artificial 10cm ice slab: omega*C_surf = 13.82 (Winton const, 3.50x Y_S,inf) / 14.04 W m^-2 K^-1 (ICON-A const, 3.55x Y_S,inf); fresh-ice crossover h_s* = 0.54 cm
   Physical coarse conductances: K_0L = 0.507, K_1/2(3L) = 2.030 W m^-2 K^-1
   Carslaw-Jaeger night cooling: fresh ice beta=0.489 (Ts_min=-5.38 C, |theta_n|=3.92 K, quad_err=1.20e-14); snow beta=2.073 (Ts_min=-12.31 C, |theta_n|=10.32 K)
 
-[2.3] True Periodic-Steady-State (PSS) bare-ice convergence (h_i=4m, h_surf=0, I=0, Winton Table 1):
+[2.3] True Periodic-Steady-State (PSS) bare-ice convergence (h_i=4m, h_surf=0, I=0, Winton Table 1, |dE|<1e-3):
   [S = 0.0 psu, T_m = -0.000 C, exact zero-swing floor Qtop_min = 38.47 W/m2]:
-    0L         (dz1=    inf mm): Qtop= 73.91, LW=283.96, Qbot=-2.84, Ts_m=-7.39, Ts_min=-13.90, dE=+0.000, bal=-1.67e-02
-    3L(N=2)    (dz1=2000.00 mm): Qtop= 69.67, LW=287.69, Qbot=-2.38, Ts_m=-6.45, Ts_min=-12.05, dE=+0.048, bal=-1.67e-02
-    5L(N=4)    (dz1=1000.00 mm): Qtop= 65.51, LW=291.39, Qbot=-1.92, Ts_m=-5.55, Ts_min=-10.35, dE=+0.055, bal=-1.67e-02
-    N=16 unif  (dz1= 250.00 mm): Qtop= 55.35, LW=300.52, Qbot=-0.77, Ts_m=-3.38, Ts_min= -7.09, dE=-0.075, bal=-1.67e-02
-    N=64 str   (dz1=   2.34 mm): Qtop= 53.80, LW=301.87, Qbot=-0.64, Ts_m=-3.07, Ts_min= -6.75, dE=-0.001, bal=-1.67e-02
-    N=128 str  (dz1=   0.14 mm): Qtop= 53.79, LW=301.88, Qbot=-0.64, Ts_m=-3.07, Ts_min= -6.75, dE=-0.000, bal=-1.67e-02
+    0L         (dz1=    inf mm): Qtop= 73.91, LW=283.96, Qbot=-2.84, Ts_m=-7.39, Ts_min=-13.90, dE=+0.00000, bal_disc=+0.0e+00
+    3L(N=2)    (dz1=2000.00 mm): Qtop= 69.68, LW=287.71, Qbot=-2.36, Ts_m=-6.45, Ts_min=-12.04, dE=-0.00009, bal_disc=-7.4e-13
+    5L(N=4)    (dz1=1000.00 mm): Qtop= 65.52, LW=291.40, Qbot=-1.90, Ts_m=-5.54, Ts_min=-10.34, dE=-0.00008, bal_disc=-3.4e-13
+    N=16 unif  (dz1= 250.00 mm): Qtop= 55.32, LW=300.51, Qbot=-0.80, Ts_m=-3.39, Ts_min= -7.09, dE=-0.00002, bal_disc=-2.8e-13
+    N=64 str   (dz1=   2.34 mm): Qtop= 53.80, LW=301.87, Qbot=-0.65, Ts_m=-3.07, Ts_min= -6.75, dE=-0.00003, bal_disc=-3.4e-13
+    N=128 str  (dz1=   0.14 mm): Qtop= 53.79, LW=301.88, Qbot=-0.64, Ts_m=-3.07, Ts_min= -6.75, dE=-0.00003, bal_disc=-2.8e-13
   [S = 1.0 psu, T_m = -0.054 C, exact zero-swing floor Qtop_min = 38.75 W/m2]:
-    0L         (dz1=    inf mm): Qtop= 73.91, LW=283.96, Qbot=-2.84, Ts_m=-7.39, Ts_min=-13.90, dE=+0.000, bal=-1.67e-02
-    3L(N=2)    (dz1=2000.00 mm): Qtop= 69.81, LW=287.58, Qbot=-2.38, Ts_m=-6.48, Ts_min=-12.05, dE=+0.024, bal=-1.67e-02
-    5L(N=4)    (dz1=1000.00 mm): Qtop= 65.66, LW=291.26, Qbot=-1.93, Ts_m=-5.57, Ts_min=-10.33, dE=+0.031, bal=-1.67e-02
-    N=16 unif  (dz1= 250.00 mm): Qtop= 54.60, LW=301.11, Qbot=-0.76, Ts_m=-3.25, Ts_min= -6.50, dE=+0.080, bal=-1.67e-02
-    N=64 str   (dz1=   2.34 mm): Qtop= 42.70, LW=311.80, Qbot=+0.49, Ts_m=-0.84, Ts_min= -2.60, dE=+0.041, bal=-1.67e-02
-    N=128 str  (dz1=   0.14 mm): Qtop= 42.53, LW=311.89, Qbot=+0.49, Ts_m=-0.82, Ts_min= -2.55, dE=+0.117, bal=-1.67e-02
+    0L         (dz1=    inf mm): Qtop= 73.91, LW=283.96, Qbot=-2.84, Ts_m=-7.39, Ts_min=-13.90, dE=+0.00000, bal_disc=+0.0e+00
+    3L(N=2)    (dz1=2000.00 mm): Qtop= 69.81, LW=287.58, Qbot=-2.37, Ts_m=-6.48, Ts_min=-12.04, dE=-0.00002, bal_disc=+2.8e-13
+    5L(N=4)    (dz1=1000.00 mm): Qtop= 65.67, LW=291.27, Qbot=-1.91, Ts_m=-5.57, Ts_min=-10.33, dE=-0.00003, bal_disc=+5.7e-13
+    N=16 unif  (dz1= 250.00 mm): Qtop= 54.63, LW=301.12, Qbot=-0.73, Ts_m=-3.24, Ts_min= -6.49, dE=-0.00004, bal_disc=+2.3e-13
+    N=64 str   (dz1=   2.34 mm): Qtop= 42.73, LW=311.81, Qbot=+0.49, Ts_m=-0.84, Ts_min= -2.59, dE=+0.00008, bal_disc=-1.7e-13
+    N=128 str  (dz1=   0.14 mm): Qtop= 42.61, LW=311.92, Qbot=+0.50, Ts_m=-0.82, Ts_min= -2.53, dE=+0.00008, bal_disc=+2.8e-13
   [S = 5.0 psu, T_m = -0.270 C, exact zero-swing floor Qtop_min = 39.85 W/m2]:
-    0L         (dz1=    inf mm): Qtop= 73.91, LW=283.96, Qbot=-2.84, Ts_m=-7.39, Ts_min=-13.90, dE=+0.000, bal=-1.67e-02
-    3L(N=2)    (dz1=2000.00 mm): Qtop= 70.38, LW=287.13, Qbot=-2.40, Ts_m=-6.58, Ts_min=-12.05, dE=-0.092, bal=-1.67e-02
-    5L(N=4)    (dz1=1000.00 mm): Qtop= 66.31, LW=290.76, Qbot=-1.93, Ts_m=-5.69, Ts_min=-10.33, dE=-0.120, bal=-1.67e-02
-    N=16 unif  (dz1= 250.00 mm): Qtop= 54.99, LW=300.81, Qbot=-0.76, Ts_m=-3.31, Ts_min= -6.02, dE=-0.014, bal=-1.67e-02
-    N=64 str   (dz1=   2.34 mm): Qtop= 42.09, LW=312.38, Qbot=+0.55, Ts_m=-0.71, Ts_min= -1.44, dE=+0.002, bal=-1.67e-02
-    N=128 str  (dz1=   0.14 mm): Qtop= 42.06, LW=312.39, Qbot=+0.55, Ts_m=-0.71, Ts_min= -1.44, dE=+0.017, bal=-1.67e-02
-  => At S=1 psu (I=0 PSS): 0L=73.91 -> 3L=69.81 -> Continuum=42.53 W/m2 (3L captures only 13.1% of continuum suppression!)
+    0L         (dz1=    inf mm): Qtop= 73.91, LW=283.96, Qbot=-2.84, Ts_m=-7.39, Ts_min=-13.90, dE=+0.00000, bal_disc=+0.0e+00
+    3L(N=2)    (dz1=2000.00 mm): Qtop= 70.35, LW=287.10, Qbot=-2.43, Ts_m=-6.58, Ts_min=-12.06, dE=-0.00003, bal_disc=+2.3e-13
+    5L(N=4)    (dz1=1000.00 mm): Qtop= 66.27, LW=290.73, Qbot=-1.98, Ts_m=-5.69, Ts_min=-10.34, dE=-0.00003, bal_disc=-1.1e-13
+    N=16 unif  (dz1= 250.00 mm): Qtop= 54.98, LW=300.81, Qbot=-0.77, Ts_m=-3.31, Ts_min= -6.03, dE=-0.00006, bal_disc=+1.6e-12
+    N=64 str   (dz1=   2.34 mm): Qtop= 42.09, LW=312.38, Qbot=+0.55, Ts_m=-0.71, Ts_min= -1.44, dE=+0.00005, bal_disc=+1.7e-13
+    N=128 str  (dz1=   0.14 mm): Qtop= 42.08, LW=312.40, Qbot=+0.55, Ts_m=-0.71, Ts_min= -1.44, dE=+0.00004, bal_disc=+0.0e+00
+  => At S=1 psu (I=0 PSS): 0L=73.91 -> 3L=69.81 -> Continuum=42.61 W/m2 (3L captures only 13.1% of continuum suppression!)
   7-day transient with I=0.17 (h_surf=0, Winton): 3L=51.50 vs Continuum Beer-Lambert(k=1.5)=17.50 W/m2
 
-[2.4] Sub-freezing daily-mean BASIR snow survival (F_sw_amp=950, a_s=0.79 -> mean SW=63.5 W/m2, floor F_const=252.2):
+[2.4] Sub-freezing daily-mean BASIR snow survival at TRUE PERIODIC STEADY STATE (F_sw_amp=950, a_s=0.79, Winton const):
   Snow depth h_s = 0.02 m (|Y_cont| = 9.06 W/m2/K):
-    F_const=180.0 (F_net_bar= -72.2): 0L=10.79 | 3L= 9.23 | 5L= 5.01 | Cont= 0.00 | 3L-ICON= 0.00 W/m2
-    F_const=200.0 (F_net_bar= -52.2): 0L=16.41 | 3L=14.85 | 5L=10.70 | Cont= 0.80 | 3L-ICON= 0.00 W/m2
-    F_const=220.0 (F_net_bar= -32.2): 0L=22.83 | 3L=21.32 | 5L=17.57 | Cont= 7.20 | 3L-ICON= 4.49 W/m2
-    F_const=240.0 (F_net_bar= -12.2): 0L=29.96 | 3L=28.54 | 5L=25.37 | Cont=15.90 | 3L-ICON=14.12 W/m2
-    F_const=252.0 (F_net_bar=  -0.2): 0L=34.59 | 3L=33.19 | 5L=30.42 | Cont=21.81 | 3L-ICON=20.51 W/m2
+    F_const=180.0 (F_net_bar= -72.2): 0L=10.79 | 3L= 5.38 | 5L= 1.22 | Cont= 0.00 | 3L-ICON= 0.00 W/m2 (supp=  n/a , max|dE|=6.2e-05)
+    F_const=200.0 (F_net_bar= -52.2): 0L=16.41 | 3L=11.14 | 5L= 6.48 | Cont= 0.00 | 3L-ICON= 0.00 W/m2 (supp=  n/a , max|dE|=5.5e-05)
+    F_const=220.0 (F_net_bar= -32.2): 0L=22.83 | 3L=18.09 | 5L=13.66 | Cont= 4.35 | 3L-ICON= 1.98 W/m2 (supp= 54.6%, max|dE|=8.7e-05)
+    F_const=240.0 (F_net_bar= -12.2): 0L=29.96 | 3L=25.99 | 5L=22.16 | Cont=13.62 | 3L-ICON=12.28 W/m2 (supp=  9.9%, max|dE|=6.8e-05)
+    F_const=252.0 (F_net_bar=  -0.2): 0L=34.59 | 3L=31.14 | 5L=27.78 | Cont=20.09 | 3L-ICON=19.20 W/m2 (supp=  4.5%, max|dE|=4.5e-05)
   Snow depth h_s = 0.15 m (|Y_cont| = 3.67 W/m2/K):
-    F_const=180.0 (F_net_bar= -72.2): 0L=10.83 | 3L=10.20 | 5L= 3.51 | Cont= 3.48 | 3L-ICON= 0.00 W/m2
-    F_const=200.0 (F_net_bar= -52.2): 0L=16.46 | 3L=15.82 | 5L= 9.19 | Cont= 9.17 | 3L-ICON= 0.00 W/m2
-    F_const=220.0 (F_net_bar= -32.2): 0L=22.88 | 3L=22.24 | 5L=16.21 | Cont=16.15 | 3L-ICON= 3.37 W/m2
-    F_const=240.0 (F_net_bar= -12.2): 0L=30.01 | 3L=29.40 | 5L=24.26 | Cont=24.16 | 3L-ICON=13.41 W/m2
-    F_const=252.0 (F_net_bar=  -0.2): 0L=34.65 | 3L=34.03 | 5L=29.53 | Cont=29.40 | 3L-ICON=20.07 W/m2
-[PART 2 PASSED in 19.45 s]
+    F_const=180.0 (F_net_bar= -72.2): 0L=10.83 | 3L= 7.96 | 5L= 1.34 | Cont= 1.23 | 3L-ICON= 0.00 W/m2 (supp=100.0%, max|dE|=6.9e-05)
+    F_const=200.0 (F_net_bar= -52.2): 0L=16.46 | 3L=13.73 | 5L= 6.74 | Cont= 6.68 | 3L-ICON= 0.00 W/m2 (supp=100.0%, max|dE|=9.2e-05)
+    F_const=220.0 (F_net_bar= -32.2): 0L=22.88 | 3L=20.44 | 5L=13.98 | Cont=13.89 | 3L-ICON= 2.02 W/m2 (supp= 85.5%, max|dE|=4.2e-05)
+    F_const=240.0 (F_net_bar= -12.2): 0L=30.01 | 3L=27.99 | 5L=22.51 | Cont=22.35 | 3L-ICON=12.43 W/m2 (supp= 44.4%, max|dE|=4.4e-05)
+    F_const=252.0 (F_net_bar=  -0.2): 0L=34.65 | 3L=32.88 | 5L=28.12 | Cont=27.93 | 3L-ICON=19.37 W/m2 (supp= 30.7%, max|dE|=7.5e-05)
+
+[2.5] Snow-depth profile at true PSS (h_s = 0.005..0.25 m; F_const = 220 & 240 W/m^2):
+  F_const = 220.0 W/m^2:
+    h_s=0.005m: 3L=17.58 | Cont= 0.00 | 3L-ICON= 1.94 W/m2 (ICON-Cont= +1.94,    n/a )
+    h_s=0.010m: 3L=17.76 | Cont= 1.26 | 3L-ICON= 1.95 W/m2 (ICON-Cont= +0.70,  +55.5%)
+    h_s=0.020m: 3L=18.09 | Cont= 4.35 | 3L-ICON= 1.98 W/m2 (ICON-Cont= -2.38,  -54.6%)
+    h_s=0.050m: 3L=18.88 | Cont= 9.92 | 3L-ICON= 2.01 W/m2 (ICON-Cont= -7.90,  -79.7%)
+    h_s=0.100m: 3L=19.81 | Cont=13.33 | 3L-ICON= 2.03 W/m2 (ICON-Cont=-11.30,  -84.8%)
+    h_s=0.150m: 3L=20.44 | Cont=13.89 | 3L-ICON= 2.02 W/m2 (ICON-Cont=-11.87,  -85.5%)
+    h_s=0.250m: 3L=21.23 | Cont=13.32 | 3L-ICON= 1.97 W/m2 (ICON-Cont=-11.35,  -85.2%)
+  F_const = 240.0 W/m^2:
+    h_s=0.005m: 3L=25.56 | Cont= 7.53 | 3L-ICON=12.23 W/m2 (ICON-Cont= +4.70,  +62.4%)
+    h_s=0.010m: 3L=25.71 | Cont=10.21 | 3L-ICON=12.25 W/m2 (ICON-Cont= +2.04,  +20.0%)
+    h_s=0.020m: 3L=25.99 | Cont=13.62 | 3L-ICON=12.28 W/m2 (ICON-Cont= -1.34,   -9.9%)
+    h_s=0.050m: 3L=26.66 | Cont=18.85 | 3L-ICON=12.35 W/m2 (ICON-Cont= -6.51,  -34.5%)
+    h_s=0.100m: 3L=27.45 | Cont=21.85 | 3L-ICON=12.40 W/m2 (ICON-Cont= -9.44,  -43.2%)
+    h_s=0.150m: 3L=27.99 | Cont=22.35 | 3L-ICON=12.43 W/m2 (ICON-Cont= -9.93,  -44.4%)
+    h_s=0.250m: 3L=28.67 | Cont=21.88 | 3L-ICON=12.42 W/m2 (ICON-Cont= -9.46,  -43.2%)
+
+[2.6] Unperturbed 600-day brute-force cross-check & grid/dt convergence (h_s=0.15 m, F_const=200, Cont):
+  Brute-force trajectory from Ts_init=-2C: days 8-10 avg=9.17 (dE=-11.37), day 200=6.692 (dE=-0.0870), day 600=6.680 (dE=-0.00000) W/m2
+  Accelerated PSS = 6.680 vs 600d brute-force = 6.680 (|diff|=6.08e-06 W/m2)
+  Grid/dt refinement: (48,16,dt=600)=6.680, (96,32,dt=600)=6.681, (48,16,dt=300)=6.719 W/m2
+[PART 2 PASSED in 47.16 s]
 
 ==============================================================================
 PART 3: COUPLED SENGUPTA ET AL. (2026) SEA-GLACIER + JORMUNGAND TEST
@@ -145,8 +178,8 @@ PART 3: COUPLED SENGUPTA ET AL. (2026) SEA-GLACIER + JORMUNGAND TEST
   h0=200.0 m: init(To-Tf=+1.60 K, v0= 1213.3 m/yr, q0=  11.3 W/m2) -> final edge= 13.0d (To_eq=-0.39 C)
   h0=350.0 m: init(To-Tf=+1.62 K, v0= 6431.9 m/yr, q0= 104.9 W/m2) -> final edge=  0.0d (To_eq=-2.78 C)
   Quartic scaling ratios: q0(200)/q0(100)=15.42 (exact 2^4=16.0), q0(350)/q0(100)=143.0 (exact 3.5^4=150.1)
-[PART 3 PASSED in 48.81 s]
+[PART 3 PASSED in 48.68 s]
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (total runtime: 82.99 s)
+ALL VERIFICATION ASSERTIONS PASSED (total runtime: 109.43 s)
 ==============================================================================

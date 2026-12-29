@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000052:
+Self-contained verification script for Physics Commons PC-000052 (revised):
 "What sets the normalized rate of fast magnetic reconnection?"
 
 Dependencies: Python 3 stdlib, numpy, scipy only. Zero network access.
@@ -13,11 +13,14 @@ Verifies:
   4. Two-term matched asymptotic law: leading C1 = ((4-p)/(pi*alpha_v))*(1+1/kappa)
      (exact reduction to Petschek / Soward-Priest 8/pi at kappa=1, p=0, alpha_v=1)
      and exact curved-boundary subleading C2 = 2/(pi*kappa*alpha_v) vs flat Hilbert (C2=0).
-  5. Universal scale-dependent continuum upper bound R_max(Lambda) over Lambda in [1.5, 10^8],
-     exact arbitrary-sigma0 relativistic integral & ultrarelativistic limit,
-     and collisionless vs resistive-plasmoid crossover scale Lambda_cross.
-  6. Quantitative benchmark against Huang et al. (2026, PRL 137, 215201) Hall-MHD & PIC
-     data (exact vector-PDF digitized rates) and Liu et al. (2017, 2022) / Li & Liu (2021).
+  5. Envelope-dependence audit (reproducing Lorentzian cutoff counterexample R=0.185 at
+     Lambda=1.5 and R=0.100 at Lambda=10), exact outer-cutoff rescaling theorem
+     Delta(1/R) = C1 * Delta(I_out) + C2 * ln(R_ref/R), arbitrary-sigma0 relativistic
+     integral & BIE, and collisionless vs resistive-plasmoid crossover scale Lambda_cross.
+  6. Unified-microscale benchmark vs Huang et al. (2026, PRL 137, 215201) Hall-MHD & PIC
+     data (exact vector-PDF digitized rates): alpha_v-independent shape tests, uncalibrated
+     alpha_v=1 errors, literature PIC alpha_v (Li & Liu 2021), and explicitly fitted alpha_v
+     under BOTH unified lobe (sqrt(5)*d_i/S_m) and unified peak (d_i/S_m) conventions.
   7. Direct 2D time-dependent nonlinear MHD PDE experiment (localized resistivity, fixed S_loc)
      with ideal energy conservation test and 3-level grid convergence (N=96, 128, 192).
 """
@@ -29,9 +32,11 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import time
 import numpy as np
 from numpy.fft import rfft2, irfft2, fftfreq, rfftfreq
-from scipy.optimize import brentq
+from scipy.integrate import quad
+from scipy.optimize import brentq, minimize_scalar
 from scipy.sparse import lil_matrix
 from scipy.sparse.linalg import spsolve
+from scipy.special import erf
 
 
 # ==============================================================================
@@ -129,9 +134,30 @@ def dr_Ey(Bxm, S_m, p=0.0, alpha_v=1.0, sigma0=0.0):
     return alpha_v * S_m * Bxm * (vout_m / vA0)
 
 
+def make_open_envelope(x, Lambda, envelope="quartic_root"):
+    """Open-domain shock transition envelope w_env(x) = w_in(x) * w_out(x / Lambda)."""
+    w_in = x / np.sqrt(1.0 + x * x)
+    u = x / Lambda
+    if envelope == "quartic_root":
+        w = w_in / np.sqrt(1.0 + u ** 4)
+    elif envelope == "lorentzian":
+        w = w_in / (1.0 + u * u)
+    elif envelope == "gaussian":
+        w = w_in * np.exp(-np.minimum(u * u, 500.0))
+    elif envelope == "exponential":
+        w = w_in * np.exp(-np.minimum(u, 500.0))
+    elif envelope == "smooth_box":
+        w = (x ** 4 / (1.0 + x ** 4)) / (1.0 + u ** 8)
+    else:
+        raise ValueError(f"Unknown envelope: {envelope}")
+    w[0] = 0.0
+    return w
+
+
 def solve_open_fbp(Lambda, S_m=0.495, kappa=1.0, p=0.0, alpha_v=1.0, sigma0=0.0,
-                   N_half=250, tol=1e-10, max_iter=250, relax=0.35,
-                   mode="curved_exact", beta_inf=None, gamma=5.0 / 3.0):
+                   N_half=250, tol=1e-10, max_iter=300, relax=0.35,
+                   mode="curved_exact", envelope="quartic_root",
+                   beta_inf=None, gamma=5.0 / 3.0):
     """Symmetry-folded 2D open-domain curved-boundary Cauchy/Plemelj-Sokhotski BIE solver."""
     X_far = max(20.0 * Lambda, 80.0)
     x0_map = 0.5
@@ -145,7 +171,7 @@ def solve_open_fbp(Lambda, S_m=0.495, kappa=1.0, p=0.0, alpha_v=1.0, sigma0=0.0,
     dxdt = dxdt_full[N_half:]
     M_len = N_half + 1
 
-    w_env = (x / np.sqrt(1.0 + x * x)) / np.sqrt(1.0 + (x / Lambda) ** 4)
+    w_env = make_open_envelope(x, Lambda, envelope=envelope)
     R_m0 = dr_Ey(1.0, S_m, p=p, alpha_v=alpha_v, sigma0=sigma0)
     kap_est = kappa if beta_inf is None else (1.0 + beta_inf) / ((gamma - 1.0) / gamma + beta_inf)
     C_est = ((2.0 if sigma0 > 10 else (4.0 - p)) / (np.pi * alpha_v)) * (1.0 + 1.0 / kap_est)
@@ -160,6 +186,8 @@ def solve_open_fbp(Lambda, S_m=0.495, kappa=1.0, p=0.0, alpha_v=1.0, sigma0=0.0,
     odd_rs = ((r_idx[:, None] - r_idx[None, :]) % 2) == 1
     dx_trap = np.diff(x)
 
+    err = 1.0
+    it = 0
     for it in range(max_iter):
         Bxm = max(1e-4, Bt[0])
         Ey_new = dr_Ey(Bxm, S_m, p=p, alpha_v=alpha_v, sigma0=sigma0)
@@ -233,11 +261,9 @@ def solve_flat_hilbert(Lambda, S_m=0.495, kappa=1.0, p=0.0, alpha_v=1.0, N_half=
     x = x_full[N_half:]
     dxdt = dxdt_full[N_half:]
     M_len = N_half + 1
-    w_env = (x / np.sqrt(1.0 + x * x)) / np.sqrt(1.0 + (x / Lambda) ** 4)
+    w_env = make_open_envelope(x, Lambda, envelope="quartic_root")
     r_idx = np.arange(M_len)
     odd_rs = ((r_idx[:, None] - r_idx[None, :]) % 2) == 1
-    # Folded odd-Bz Hilbert kernel: -(2/pi) P.V. int_0^inf x' Bz(x') / (x'^2 - x^2) dx'
-    # Equivalently, -(1/pi) [ 1/(x'-x) + 1/(x'+x) ] on s >= 1 (s=0 has Bz=0!)
     dp = x[None, :] - x[:, None]
     dm = -x[None, :] - x[:, None]
     dp[~odd_rs] = 1.0
@@ -252,6 +278,7 @@ def solve_flat_hilbert(Lambda, S_m=0.495, kappa=1.0, p=0.0, alpha_v=1.0, N_half=
     b0 = (Ey / R_m) ** (1.0 / (2.0 - 0.5 * p))
     frac = np.clip(np.log(1.0 + x) / np.log(1.0 + Lambda), 0.0, 1.0)
     B = (b0 ** (2.0 - 0.5 * p) + (1.0 - b0 ** (2.0 - 0.5 * p)) * frac) ** (1.0 / (2.0 - 0.5 * p))
+    err = 1.0
     for _ in range(400):
         Ey = 0.75 * Ey + 0.25 * R_m * (B[0] ** (2.0 - 0.5 * p))
         Bz = (1.0 + 1.0 / kappa) * Ey * w_env / (alpha_v * np.maximum(B, 1e-4) ** (1.0 - 0.5 * p))
@@ -301,6 +328,8 @@ def solve_periodic_fbp(Lambda, S_m=0.495, kappa=2.0, p=0.0, alpha_v=1.0,
     odd_rs = ((r_idx[:, None] - r_idx[None, :]) % 2) == 1
     dx_trap = np.diff(x)
 
+    err = 1.0
+    it = 0
     for it in range(max_iter):
         Bxm = max(1e-4, Bt[0])
         Ey_new = dr_Ey(Bxm, S_m, p=p, alpha_v=alpha_v)
@@ -356,6 +385,21 @@ def solve_periodic_fbp(Lambda, S_m=0.495, kappa=2.0, p=0.0, alpha_v=1.0,
     km = int(np.argmin(np.abs(x - 0.25 * Lambda)))
     th_mac = float(np.degrees(np.arctan(z[km] / x[km])))
     return Ey_fin, Bxm, th_mac, it, err
+
+
+def li_liu_2021_vout(beta_i0, S=0.0, eps_m=1.0):
+    """Exact solution of Li & Liu (2021, ApJ 912, 152) Eq. (12) for V_out,m / V_A0."""
+    def res(V):
+        if beta_i0 < 1e-12:
+            e = 1.0
+            ex = 0.0
+        else:
+            x = V / np.sqrt(beta_i0)
+            e = erf(x)
+            ex = np.exp(-x * x)
+        dp = V * V + (V * V + 0.5 * beta_i0) * e + V * np.sqrt(beta_i0 / np.pi) * ex
+        return 0.25 * (2.0 + e) * V * V + dp + 0.5 * (S * S - eps_m)
+    return float(brentq(res, 1e-9, 2.0, xtol=1e-13))
 
 
 class MHD2DSolver:
@@ -477,7 +521,7 @@ def run_pde_loc_eta(l_eta, Nx=128, dt=0.015):
 def main():
     t_start = time.time()
     print("=" * 78)
-    print("PC-000052 VERIFICATION SUITE")
+    print("PC-000052 VERIFICATION SUITE (REVISED)")
     print("=" * 78)
 
     # --------------------------------------------------------------------------
@@ -492,18 +536,15 @@ def main():
             rhs = kappa * np.sin(chi) * np.cos(chi)
             q = (2.0 * rhs) / (1.0 + np.sqrt(1.0 - 4.0 * rhs * rhs))
             alpha_B = chi + np.arctan(q)
-            # Identity 1: sin(2*(alpha_B - chi)) = kappa * sin(2*chi)
             err1 = abs(np.sin(2.0 * (alpha_B - chi)) - kappa * np.sin(2.0 * chi))
-            # Direct conservation-law verification in (t, n) with rho1=1, Bt1=1:
             tchi = np.tan(chi)
             A1 = np.sqrt((1.0 - q * tchi) / (1.0 - (q / kappa) * tchi))
             Bn = q
             Bt2 = q * tchi
             vn1 = -A1 * Bn
-            vt1 = A1 * q * q  # pure E x B: v1 . B1 = vt1*1 + vn1*q = 0
+            vt1 = A1 * q * q
             vn2 = vn1 / kappa
             vt2 = vt1 + (1.0 - Bt2) / A1
-            # Check E_y continuity, v_z2 = 0, B_x2 = 0, and E_y = A1 * q * B1^2:
             Ey1 = vt1 * Bn - vn1 * 1.0
             Ey2 = vt2 * Bn - vn2 * Bt2
             vz2 = vt2 * np.sin(chi) + vn2 * np.cos(chi)
@@ -513,7 +554,6 @@ def main():
     print(f"  Max residual across all 16 (kappa, chi) RH jump laws: {max_rh_err:.3e}")
     assert max_rh_err < 1e-14
 
-    # Exact small-angle vs finite-angle RH compression ratio kappa(beta1, gamma=5/3, chi):
     def solve_kappa_exact(beta1, gamma, chi):
         k_max = min(4.0, 0.999 / np.sin(2.0 * chi))
         def res(kap):
@@ -538,7 +578,7 @@ def main():
     print(f"  Geometric slow-shock ceilings: chi_max(kappa=1)=45.00 deg, chi_max(2)={chi_max_k2:.2f} deg, chi_max(2.5)={chi_max_k25:.2f} deg")
     assert abs(kap_h0 - 2.0) < 1e-14
     assert abs(kap_h5 - 2.0211) < 1e-3
-    # Verify vertical-inflow (v_x1=0) vs pure-ExB small-angle invariance of (1 + 1/kappa):
+
     chi_s = 1e-4
     for kap in [1.0, 2.0, 2.5]:
         rhs_s = kap * np.sin(chi_s) * np.cos(chi_s)
@@ -601,7 +641,6 @@ def main():
     # CHECK 3: Exact Curved-Boundary BIE Accuracy & 3-Level Grid Convergence
     # --------------------------------------------------------------------------
     print("\n[CHECK 3] Curved-Boundary Cauchy/Plemelj-Sokhotski BIE Benchmark & Grid Convergence")
-    # 3a. Exact periodic curved-boundary holomorphic benchmark: g(w) = exp(2*pi*i*w/Lx)
     Lx_b = 20.0
     Nb = 120
     tb = np.linspace(-1.0, 1.0, Nb, endpoint=False)
@@ -625,7 +664,6 @@ def main():
     print(f"  Periodic curved-boundary exact holomorphic test (N={Nb}): fwd_err={per_fwd_err:.3e}, inv_err={per_inv_err:.3e}")
     assert per_fwd_err < 1e-13 and per_inv_err < 1e-13
 
-    # 3b. Open-domain BIE 3-level grid convergence (Lambda = 1e2, 1e4, 1e6; N_half = 150, 250, 400)
     print("  Open-domain BIE 3-level grid convergence (S_m=0.495, kappa=1, p=0, alpha_v=1):")
     for Lam in [1e2, 1e4, 1e6]:
         Rs = []
@@ -637,7 +675,6 @@ def main():
         print(f"    Lam={Lam:7.1e}: R(N=301)={Rs[0]:.8f}, R(N=501)={Rs[1]:.8f}, R(N=801)={Rs[2]:.8f} | rel_diff(501 vs 801)={rel_diff:.2e}")
         assert rel_diff < 5e-5
 
-    # 3c. Periodic-domain BIE 3-level grid convergence (Lambda=100)
     S_hmhd = 1.0 / np.sqrt(3.0)
     Rps = []
     for Nh in [100, 160, 240]:
@@ -653,7 +690,6 @@ def main():
     # --------------------------------------------------------------------------
     print("\n[CHECK 4] Leading C1 = ((4-p)/(pi*alpha_v))*(1+1/kappa) & Exact Curved Subleading C2 = 2/(pi*kappa*alpha_v)")
     R_m_ref = 0.495 * np.sqrt(1.0 - 0.495 ** 2)
-    # 4a. Flat Hilbert equation (kappa=1, p=0, alpha_v=1): C1 = 8/pi exactly, C2 = 0!
     C1_sp = 8.0 / np.pi
     flat_vals = []
     for Lam in [1e2, 1e4, 1e6, 1e8, 1e10]:
@@ -666,7 +702,6 @@ def main():
     print(f"  Flat Hilbert (kappa=1,p=0,av=1): slope(1e8->1e10)={flat_slope:.6f} vs 8/pi={C1_sp:.6f} | excess={flat_vals[-1][2]:+.4f} (drift across 8 decades={flat_drift:.2e} => C2=0)")
     assert abs(flat_slope - C1_sp) < 1e-4 and flat_drift < 5e-4
 
-    # 4b. Curved-boundary BIE verifying exact C2 = 2/(pi*kappa*alpha_v) across (kappa, p)!
     print("  Curved-boundary BIE (small-angle RH, verifying exact C2 = 2/(pi*kappa*alpha_v)):")
     for kap, pv in [(1.0, 0.0), (2.0, 0.0), (1.0, 1.0), (2.0, 1.0)]:
         C1_th = ((4.0 - pv) / np.pi) * (1.0 + 1.0 / kap)
@@ -679,11 +714,9 @@ def main():
             exs.append(invR - (1.0 / R_m_ref + C1_th * np.log(Lam)))
             assert errc < 1e-9
         c2_last = (exs[-1] - exs[-2]) / np.log(invRs[-1] / invRs[-2])
-        c1_last = (invRs[-1] - invRs[-2]) / np.log(100.0) - c2_last * np.log(invRs[-1] / invRs[-2]) / np.log(100.0)
         print(f"    (kap={kap:.1f}, p={pv:.1f}): C1_th={C1_th:.5f}, C2_th={C2_th:.5f} | C2_BIE(1e8->1e10)={c2_last:.5f} (rel err={abs(c2_last-C2_th)/C2_th:.2%})")
         assert abs(c2_last - C2_th) / C2_th < 0.025
 
-    # 4c. Full finite-angle curved-boundary BIE verifying both C1 & C2 approach theory
     print("  Full finite-angle curved-boundary BIE (N_half=320):")
     for kap, pv in [(1.0, 0.0), (2.0, 0.0), (1.0, 1.0)]:
         C1_th = ((4.0 - pv) / np.pi) * (1.0 + 1.0 / kap)
@@ -701,36 +734,94 @@ def main():
         assert abs(sl_est - C1_th) / C1_th < 0.03
 
     # --------------------------------------------------------------------------
-    # CHECK 5: Universal Bound R_max(Lambda), Arbitrary-sigma0 Relativistic Law & Lambda_cross
+    # CHECK 5: Envelope Dependence Audit (Reviewer Point 1), Exact Outer-Cutoff
+    #          Rescaling Law, Relativistic Extension & Crossover Scale Lambda_cross
     # --------------------------------------------------------------------------
-    print("\n[CHECK 5] Universal Bound R_max(Lambda), Relativistic Extension & Crossover Scale Lambda_cross")
-    # 5a. Liu et al. (2017) & Liu et al. (2022) exact published local numbers
+    print("\n[CHECK 5] Envelope Sensitivity Audit, Exact Outer-Cutoff Rescaling, Relativistic Law & Lambda_cross")
+    # 5a. Published local benchmarks (Liu et al. 2017 & 2022)
     R_liu17_nr = max(S * ((1 - S ** 2) / (1 + S ** 2)) ** 2 * np.sqrt(1 - S ** 2) for S in np.linspace(0.01, 0.99, 9900))
     S_liu17_rel = np.sqrt(np.sqrt(5.0) - 2.0)
     R_liu17_rel = S_liu17_rel * (1 - S_liu17_rel ** 2) / (1 + S_liu17_rel ** 2)
     S_liu22_1836 = np.sqrt((1.0 / 3.0) * (1.0 - 1836.0 ** (-0.25)) / (1.0 + 1836.0 ** (-0.25)))
     R_liu22_1836 = S_liu22_1836 * ((1 - S_liu22_1836 ** 2) / (1 + S_liu22_1836 ** 2)) ** 2 * np.sqrt(1 - S_liu22_1836 ** 2)
-    print(f"  Published local benchmarks: Liu17 R_max_NR={R_liu17_nr:.4f}, R_max_rel={R_liu17_rel:.4f}; Liu22(1836) S_m={S_liu22_1836:.4f}, R={R_liu22_1836:.4f} (paper text rounds to 0.157)")
+    print(f"  Published local benchmarks: Liu17 R_max_NR={R_liu17_nr:.4f}, R_max_rel={R_liu17_rel:.4f}; Liu22(1836) S_m={S_liu22_1836:.4f}, R={R_liu22_1836:.4f}")
     assert abs(R_liu17_nr - 0.2012) < 5e-4 and abs(R_liu17_rel - 0.3003) < 5e-4 and abs(R_liu22_1836 - 0.1582) < 5e-4
 
-    # 5b. Continuum scale-dependent universal upper bound R_max(Lambda) (maximized at S_m = 1/sqrt(2))
-    print("  Continuum scale-dependent upper bound R_max(Lambda) (kappa=1, p=0, alpha_v=1, S_m=1/sqrt(2)):")
+    # 5b. Multi-envelope sensitivity audit & reproduction of reviewer's Lorentzian counterexample
     S_opt = 1.0 / np.sqrt(2.0)
-    for Lam in [1.5, 2.0, 5.0, 10.0, 30.0, 100.0, 1e4, 1e8]:
-        Rm_l, Bm_l, _, err_l = solve_open_fbp(Lam, S_m=S_opt, kappa=1.0, p=0.0, alpha_v=1.0, N_half=200)
-        # Confirm S_m = 1/sqrt(2) exceeds neighbors 0.60 and 0.80:
-        if Lam in (2.0, 100.0):
-            R_lo = solve_open_fbp(Lam, S_m=0.60, kappa=1.0, p=0.0, alpha_v=1.0, N_half=160)[0]
-            R_hi = solve_open_fbp(Lam, S_m=0.80, kappa=1.0, p=0.0, alpha_v=1.0, N_half=160)[0]
-            assert Rm_l > R_lo and Rm_l > R_hi
-        print(f"    Lam={Lam:8.1e} | R_max={Rm_l:.5f} | 1/R_max={1/Rm_l:6.3f} | Bxm/Bx0={Bm_l:.4f} | err={err_l:.1e}")
-        assert err_l < 1e-9
+    gamma_E = 0.5772156649015329
+    I_out_exact = {
+        "quartic_root": 0.5 * np.log(2.0),
+        "lorentzian":   0.0,
+        "gaussian":     -0.5 * gamma_E,
+        "exponential":  -gamma_E,
+    }
+    outer_fns = {
+        "quartic_root": lambda u: 1.0 / np.sqrt(1.0 + u ** 4),
+        "lorentzian":   lambda u: 1.0 / (1.0 + u * u),
+        "gaussian":     lambda u: np.exp(-u * u),
+        "exponential":  lambda u: np.exp(-u),
+    }
+    print("  Exact outer-cutoff logarithmic shift I_out = int_1^inf w_out(u)/u du - int_0^1 (1-w_out(u))/u du:")
+    for ename, fn in outer_fns.items():
+        val = quad(lambda u: fn(u) / u, 1.0, np.inf, limit=200)[0] - quad(lambda u: (1.0 - fn(u)) / u, 0.0, 1.0, limit=200)[0]
+        assert abs(val - I_out_exact[ename]) < 1e-10
+        print(f"    {ename:13s}: I_out = {val:+.8f} (Lambda_eff / Lambda = exp(I_out) = {np.exp(val):.5f})")
 
-    # 5c. Arbitrary-sigma0 relativistic exact closed-form integral check + BIE at sigma0=1e6, 1e3
-    C1_rel = (2.0 / np.pi) * (1.0 + 1.0 / 4.0)  # kappa=4, alpha_v=1 => 5/(2*pi) = 0.79577
-    C2_rel = 2.0 / (np.pi * 4.0)                 # 1/(2*pi) = 0.15915
+    env_list = ["quartic_root", "lorentzian", "gaussian", "exponential", "smooth_box"]
+    lam_grid = [1.5, 10.0, 100.0, 1e4, 1e6]
+    env_table = {e: {} for e in env_list}
+    print("  Envelope-specific optimized rates R_opt(Lambda; w_env) at S_m=1/sqrt(2), kappa=1, p=0, alpha_v=1:")
+    print("    Lambda     | quartic_root | lorentzian   | gaussian     | exponential  | smooth_box")
+    for Lam in lam_grid:
+        row_vals = []
+        for ename in env_list:
+            R_e, Bxm_e, _, err_e = solve_open_fbp(Lam, S_m=S_opt, kappa=1.0, p=0.0, alpha_v=1.0,
+                                                  N_half=220, envelope=ename)
+            assert err_e < 1e-8 and R_e < 0.5  # strictly below microscale ceiling R_m* = 1/2
+            env_table[ename][Lam] = R_e
+            row_vals.append(f"{R_e:12.5f}")
+        print(f"    {Lam:10.1e} | " + " | ".join(row_vals))
+
+    # Explicitly assert reviewer's Lorentzian counterexample values:
+    R_q4_15, R_q4_10 = env_table["quartic_root"][1.5], env_table["quartic_root"][10.0]
+    R_lor_15, R_lor_10 = env_table["lorentzian"][1.5], env_table["lorentzian"][10.0]
+    print(f"  Reviewer counterexample verified: Lorentzian gives R(1.5)={R_lor_15:.5f} > {R_q4_15:.5f} and R(10)={R_lor_10:.5f} > {R_q4_10:.5f}")
+    assert abs(R_lor_15 - 0.18502) < 2e-4 and R_lor_15 > R_q4_15
+    assert abs(R_lor_10 - 0.10032) < 2e-4 and R_lor_10 > R_q4_10
+    # Confirm S_m = 1/sqrt(2) maximizes R for a FIXED envelope (tested on both quartic_root & lorentzian):
+    for ename in ("quartic_root", "lorentzian"):
+        R_lo = solve_open_fbp(10.0, S_m=0.60, kappa=1.0, p=0.0, alpha_v=1.0, N_half=160, envelope=ename)[0]
+        R_hi = solve_open_fbp(10.0, S_m=0.80, kappa=1.0, p=0.0, alpha_v=1.0, N_half=160, envelope=ename)[0]
+        assert env_table[ename][10.0] > R_lo and env_table[ename][10.0] > R_hi
+
+    # Verify exact asymptotic outer-cutoff shift law Delta(1/R) = C1 * Delta(I_out) + C2 * ln(R_ref/R) at Lambda=1e6:
+    print("  Asymptotic outer-cutoff shift theorem verification at Lambda=1e6 (S_m=1/sqrt(2)):")
+    for kap in [1.0, 2.0]:
+        C1_k = (4.0 / np.pi) * (1.0 + 1.0 / kap)
+        C2_k = 2.0 / (np.pi * kap)
+        R_ref_k = env_table["quartic_root"][1e6] if kap == 1.0 else solve_open_fbp(1e6, S_m=S_opt, kappa=kap, N_half=220, envelope="quartic_root")[0]
+        for ename in ("lorentzian", "gaussian", "exponential"):
+            R_e = env_table[ename][1e6] if kap == 1.0 else solve_open_fbp(1e6, S_m=S_opt, kappa=kap, N_half=220, envelope=ename)[0]
+            d_bie = 1.0 / R_e - 1.0 / R_ref_k
+            d_th = C1_k * (I_out_exact[ename] - I_out_exact["quartic_root"]) + C2_k * np.log(R_ref_k / R_e)
+            abs_err = abs(d_bie - d_th)
+            print(f"    kappa={kap:.1f} quartic_root->{ename:11s}: Delta(1/R)_BIE={d_bie:+.5f} vs theory={d_th:+.5f} (abs err={abs_err:.2e})")
+            assert abs_err < 1e-2
+
+    # Verify all 5 envelopes yield the exact same leading slope C1 = 8/pi between Lambda=1e4 and 1e6:
+    print("  Asymptotic slope invariance across all 5 envelopes (Lambda=1e4 -> 1e6, C1=8/pi=2.54648):")
+    for ename in env_list:
+        inv4, inv6 = 1.0 / env_table[ename][1e4], 1.0 / env_table[ename][1e6]
+        sl_raw = (inv6 - inv4) / np.log(100.0)
+        sl_corr = sl_raw - (2.0 / np.pi) * np.log(inv6 / inv4) / np.log(100.0)
+        print(f"    {ename:13s}: raw d(1/R)/dln={sl_raw:.5f}, C2-subtracted C1_eff={sl_corr:.5f} (rel err vs 8/pi={abs(sl_corr-C1_sp)/C1_sp:.2%})")
+        assert abs(sl_corr - C1_sp) / C1_sp < 0.015
+
+    # 5c. Arbitrary-sigma0 relativistic exact closed-form integral + BIE
+    C1_rel = (2.0 / np.pi) * (1.0 + 1.0 / 4.0)
+    C2_rel = 2.0 / (np.pi * 4.0)
     print(f"  Relativistic BIE (kappa=4.0, p=0, alpha_v=1, S_m=0.5): C1_rel={C1_rel:.5f}, C2_rel={C2_rel:.5f}")
-    # Verify exact closed-form integral int_{Bxm}^1 (V_A(B)/V_A0) dB numerically:
     for sig0, bxm_t in [(0.01, 0.3), (10.0, 0.3), (1000.0, 0.12)]:
         bgrid = np.linspace(bxm_t, 1.0, 20000)
         va_r = np.sqrt((sig0 * bgrid ** 2 / (1.0 + sig0 * bgrid ** 2)) / (sig0 / (1.0 + sig0)))
@@ -738,42 +829,43 @@ def main():
         ana_int = (1.0 + sig0 - np.sqrt((1.0 + sig0) * (1.0 + sig0 * bxm_t ** 2))) / sig0
         assert abs(num_int - ana_int) < 1e-9
     prev_rel = None
+    sl = 0.0
     for Lam in [10.0, 100.0, 1e4, 1e6, 1e8]:
         Rr, Bmr, _, errr = solve_open_fbp(Lam, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e6, N_half=200)
         sl = (1.0 / Rr - 1.0 / prev_rel[1]) / np.log(Lam / prev_rel[0]) if prev_rel else 0.0
         prev_rel = (Lam, Rr)
         print(f"    sigma0=1e6, Lam={Lam:7.1e}: R_rel={Rr:.6f}, 1/R={1/Rr:7.4f}, Bxm={Bmr:.4f}, slope={sl:.5f}")
         assert errr < 1e-9
-    assert abs(sl - C1_rel) < 0.015  # includes +C2_rel*d(ln(1/R))/d(ln Lam) ~ +0.008
+    assert abs(sl - C1_rel) < 0.015
 
-    # Check finite-sigma0=1000 demagnetization at Lam=1e8 (sigma_m = 1000 * Bxm^2 ~ 14):
     Rr3, Bmr3, _, _ = solve_open_fbp(1e8, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e3, N_half=200)
     Rr3_6, _, _, _ = solve_open_fbp(1e6, S_m=0.5, kappa=4.0, p=0.0, alpha_v=1.0, sigma0=1e3, N_half=200)
     sl_1e3 = (1.0 / Rr3 - 1.0 / Rr3_6) / np.log(100.0)
-    print(f"    sigma0=1e3, Lam=1e8: R_rel={Rr3:.6f}, Bxm={Bmr3:.4f}, sigma_m={1e3*Bmr3**2:.2f}, slope(1e6->1e8)={sl_1e3:.5f} (elevated above {C1_rel:.4f} due to local demagnetization)")
+    print(f"    sigma0=1e3, Lam=1e8: R_rel={Rr3:.6f}, Bxm={Bmr3:.4f}, sigma_m={1e3*Bmr3**2:.2f}, slope(1e6->1e8)={sl_1e3:.5f}")
 
-    # 5d. Crossover scale Lambda_cross = exp(1 / (C1 * R_local)), where R_local = R_m = alpha_v * S_m * sqrt(1 - S_m^2):
+    # 5d. Crossover scale Lambda_cross = exp(1 / (C1 * R_m))
     S_pic25 = np.sqrt((1.0 / 3.0) * (1.0 - 25.0 ** (-0.25)) / (1.0 + 25.0 ** (-0.25)))
-    av_pic_ref = np.sqrt(2.0 / 11.0)
-    Rm_pic1836 = av_pic_ref * S_liu22_1836 * np.sqrt(1.0 - S_liu22_1836 ** 2)
-    Rm_pic25 = av_pic_ref * S_pic25 * np.sqrt(1.0 - S_pic25 ** 2)
+    av_li21_0 = np.sqrt(2.0 / 11.0)
+    Rm_pic1836 = av_li21_0 * S_liu22_1836 * np.sqrt(1.0 - S_liu22_1836 ** 2)
+    Rm_pic25 = av_li21_0 * S_pic25 * np.sqrt(1.0 - S_pic25 ** 2)
     Rm_ideal_hall = 1.0 * S_liu22_1836 * np.sqrt(1.0 - S_liu22_1836 ** 2)
-    C1_pic_ref = (4.0 / (np.pi * av_pic_ref)) * 1.5  # kappa=2, p=0
+    C1_pic_ref = (4.0 / (np.pi * av_li21_0)) * 1.5
     lam_c_ideal = np.exp(1.0 / ((8.0 / np.pi) * Rm_ideal_hall))
     lam_c_pic1836 = np.exp(1.0 / (C1_pic_ref * Rm_pic1836))
     lam_c_pic25 = np.exp(1.0 / (C1_pic_ref * Rm_pic25))
     lam_c_res_01 = np.exp(1.0 / ((8.0 / np.pi) * 0.01))
     lam_c_res_008 = np.exp(1.0 / ((8.0 / np.pi) * 0.008))
-    print(f"  Crossover scale Lambda_cross = exp(1/(C1*R_m)):")
+    print("  Crossover scale Lambda_cross = exp(1/(C1*R_m)):")
     print(f"    Collisionless Hall ideal (R_m={Rm_ideal_hall:.4f}, C1=8/pi): Lambda_cross = {lam_c_ideal:.2f}")
     print(f"    Collisionless PIC m_i/m_e=1836 (R_m={Rm_pic1836:.4f}, C1={C1_pic_ref:.3f}): Lambda_cross = {lam_c_pic1836:.2f}")
     print(f"    Collisionless PIC m_i/m_e=25   (R_m={Rm_pic25:.4f}, C1={C1_pic_ref:.3f}): Lambda_cross = {lam_c_pic25:.2f}")
     print(f"    Resistive plasmoid (R_m=0.008-0.01, C1=8/pi): Lambda_cross = {lam_c_res_01:.2e} - {lam_c_res_008:.2e}")
 
     # --------------------------------------------------------------------------
-    # CHECK 6: Quantitative Benchmark vs Huang et al. (Nov 2026, PRL 137, 215201)
+    # CHECK 6: Unified-Microscale Benchmark vs Huang et al. (2026, PRL 137, 215201)
+    #          (Addresses Reviewer Point 2 completely & transparently)
     # --------------------------------------------------------------------------
-    print("\n[CHECK 6] Quantitative Benchmark vs Huang et al. (2026, PRL 137, 215201)")
+    print("\n[CHECK 6] Unified-Microscale Benchmark vs Huang et al. (2026, PRL 137, 215201)")
     sqrt5 = np.sqrt(5.0)
     # Exact digitized coordinates from Fig. 4 vector PDF (reconnection_rate_scaling.pdf):
     h_hmhd_ell = np.array([1.0, 3.0, 10.0, 30.0, 100.0])
@@ -783,64 +875,122 @@ def main():
     h_pic1_ER = np.array([0.17086, 0.09792, 0.07789, 0.06683])
     h_pic1_Rinf = h_pic1_ER / sqrt5
     h_pic2_ER = np.array([0.16295, 0.09710, 0.06828])
+    h_pic2_Rinf = h_pic2_ER / sqrt5
 
-    # Zero-parameter PIC slope & periodic BIE predictions:
-    S_pic = np.sqrt((1.0 / 3.0) * (1.0 - 25.0 ** (-0.25)) / (1.0 + 25.0 ** (-0.25)))
-    av_pic = np.sqrt(2.0 / 11.0)
-    C1_pic_k2 = (4.0 / (np.pi * av_pic)) * (1.0 + 1.0 / 2.0)
-    sim_pic_slope_3_30 = (1.0 / h_pic1_Rinf[3] - 1.0 / h_pic1_Rinf[1]) / np.log(10.0)
-    sim_pic_slope_10_30 = (1.0 / h_pic1_Rinf[3] - 1.0 / h_pic1_Rinf[2]) / np.log(3.0)
-    print(f"  PIC (ZERO free params: S_m={S_pic:.4f} [Liu22], alpha_v=sqrt(2/11)={av_pic:.4f} [Li&Liu21], beta_inf=0.2, gamma=5/3):")
-    pic_bie, pic_ths = [], []
-    for ell, rsim in zip(h_pic1_ell, h_pic1_Rinf):
-        Lam = (12.8 * ell) / (1.0 / S_pic)
-        Rp, Bxp, thp, _, errp = solve_periodic_fbp(Lam, S_m=S_pic, kappa=2.0, p=0.0, alpha_v=av_pic, beta_inf=0.2, N_half=140)
-        pic_bie.append(Rp)
-        pic_ths.append(thp)
-        assert errp < 1e-9
-        print(f"    ell/di={ell:4.0f} | Lam={Lam:6.2f} | R_inf(sim)={rsim:.5f} | R_inf(BIE)={Rp:.5f} | ratio={Rp/rsim:.3f} | th_mac={thp:.2f} deg")
-    bie_pic_slope_3_30 = (1.0 / pic_bie[3] - 1.0 / pic_bie[1]) / np.log(10.0)
-    pic_mre = float(np.mean(np.abs(np.array(pic_bie) - h_pic1_Rinf) / h_pic1_Rinf))
-    print(f"  PIC scale-invariant slope [3,30]: theory(kap=2)={C1_pic_k2:.3f}, BIE(local kap)={bie_pic_slope_3_30:.3f}, sim={sim_pic_slope_3_30:.3f} (sim [10,30]={sim_pic_slope_10_30:.3f}); mean rel err={100*pic_mre:.1f}%")
-    assert abs(bie_pic_slope_3_30 - sim_pic_slope_3_30) / sim_pic_slope_3_30 < 0.05
-    assert pic_mre < 0.20
+    # Li & Liu (2021) kinetic Fermi-reflection outflow factor:
+    # Low-beta limit Eq. (13): sqrt(2/11) = 0.42640; finite-beta Eq. (12) at beta_i0 = 1/6 (beta_inf=0.2, Te/Ti=0.2):
+    av_li21_bi = li_liu_2021_vout(1.0 / 6.0, S=0.0, eps_m=1.0)
+    assert abs(li_liu_2021_vout(0.0, S=0.0) - av_li21_0) < 1e-10
+    print(f"  Li & Liu (2021) PIC outflow factors: beta->0 Eq.(13)={av_li21_0:.5f}; beta_i0=1/6 Eq.(12)={av_li21_bi:.5f}")
 
-    # Hall MHD benchmark (S_m = 1/sqrt(3) [Liu22 Hall limit], local kappa(beta1), lobe d_{i,inf} = sqrt(5)*d_i, alpha_v = 0.45):
-    print(f"  Hall MHD (S_m=1/sqrt(3)={S_hmhd:.4f}, lobe d_i,inf=sqrt(5)*d_i, local kappa(beta1), alpha_v=0.45):")
-    hmhd_bie, hmhd_ths = [], []
-    for ell, rsim in zip(h_hmhd_ell, h_hmhd_Rinf):
-        Lam = (12.8 * ell) / (sqrt5 / S_hmhd)
-        Rh, Bxh, thh, _, errh = solve_periodic_fbp(Lam, S_m=S_hmhd, kappa=2.0, p=0.0, alpha_v=0.45, beta_inf=0.2, N_half=140)
-        hmhd_bie.append(Rh)
-        hmhd_ths.append(thh)
-        assert errh < 1e-9
-        print(f"    ell/di={ell:5.0f} | Lam={Lam:6.2f} | R_inf(sim)={rsim:.5f} | R_inf(BIE)={Rh:.5f} | ratio={Rh/rsim:.3f} | th_mac={thh:.2f} deg")
-    hmhd_mre = float(np.mean(np.abs(np.array(hmhd_bie) - h_hmhd_Rinf) / h_hmhd_Rinf))
-    # Apparent local log-log power-law exponents -d(ln R)/d(ln ell):
-    hmhd_sim_exp = -np.diff(np.log(h_hmhd_Rinf)) / np.diff(np.log(h_hmhd_ell))
-    hmhd_bie_exp = -np.diff(np.log(hmhd_bie)) / np.diff(np.log(h_hmhd_ell))
-    pic_sim_exp = -np.diff(np.log(h_pic1_Rinf)) / np.diff(np.log(h_pic1_ell))
-    # Verify monotonic angle narrowing for ell/d_i = 3 -> 10 -> 30 -> 100:
-    assert hmhd_ths[1] > hmhd_ths[2] > hmhd_ths[3] > hmhd_ths[4]
-    # Direct continuum BIE astrophysical extrapolation (m_i/m_e=1836, S_m=0.4950, beta_inf=0.2, gamma=5/3, kappa=2.0):
-    R_mms_pic, _, _, _ = solve_open_fbp(1e3, S_m=S_liu22_1836, kappa=2.0, p=0.0, alpha_v=av_pic, N_half=200)
-    R_flare_pic, _, _, _ = solve_open_fbp(1e8, S_m=S_liu22_1836, kappa=2.0, p=0.0, alpha_v=av_pic, N_half=200)
-    R_mms_ideal, _, _, _ = solve_open_fbp(1e3, S_m=S_liu22_1836, kappa=2.0, p=0.0, alpha_v=1.0, N_half=200)
-    R_flare_ideal, _, _, _ = solve_open_fbp(1e8, S_m=S_liu22_1836, kappa=2.0, p=0.0, alpha_v=1.0, N_half=200)
-    print(f"  Hall MHD mean rel err={100*hmhd_mre:.1f}%; angle narrows {hmhd_ths[1]:.2f} -> {hmhd_ths[4]:.2f} deg")
-    print(f"  Apparent log-log slopes (-d ln R / d ln(ell/d_i)):")
-    print(f"    Hall MHD sim: {[round(float(v), 3) for v in hmhd_sim_exp]} | BIE: {[round(float(v), 3) for v in hmhd_bie_exp]}")
-    print(f"    PIC sim     : {[round(float(v), 3) for v in pic_sim_exp]}")
-    print(f"  Direct open-domain BIE extrapolation (m_i/m_e=1836, kappa=2.0, p=0):")
-    print(f"    Magnetosphere (Lam=1e3): R_inf = {R_mms_pic:.4f} (alpha_v=0.4264) to {R_mms_ideal:.4f} (alpha_v=1)")
-    print(f"    Solar flare   (Lam=1e8): R_inf = {R_flare_pic:.4f} (alpha_v=0.4264) to {R_flare_ideal:.4f} (alpha_v=1)")
-    assert hmhd_mre < 0.10
+    # Evaluate BOTH unified microscale conventions cleanly:
+    #   Primary:     L_m = d_{i,inf}/S_m = sqrt(5)*d_i/S_m  (upstream lobe density n_inf = 0.2*n_0)
+    #   Sensitivity: L_m = d_i/S_m                          (peak Harris density n_0)
+    conv_results = {}
+    for conv_key, conv_label, scale_fac in [
+        ("lobe", "UNIFIED UPSTREAM LOBE SCALE: L_m = d_{i,inf}/S_m = sqrt(5)*d_i/S_m", sqrt5),
+        ("peak", "UNIFIED PEAK HARRIS SCALE:   L_m = d_i/S_m (sensitivity check)", 1.0),
+    ]:
+        print(f"\n  --- {conv_label} ---")
+        conv_results[conv_key] = {}
+        for code_key, code_label, ells, Rsim, S_m in [
+            ("PIC",  f"PIC (m_i/m_e=25, S_m={S_pic25:.4f})", h_pic1_ell, h_pic1_Rinf, S_pic25),
+            ("HMHD", f"Hall MHD (m_e=0, S_m={S_hmhd:.4f})",  h_hmhd_ell, h_hmhd_Rinf, S_hmhd),
+        ]:
+            Lams = (12.8 * ells) / (scale_fac / S_m)
+            base_R, base_th = [], []
+            for Lam in Lams:
+                Rb, _, thb, _, errb = solve_periodic_fbp(Lam, S_m=S_m, kappa=2.0, p=0.0, alpha_v=1.0, beta_inf=0.2, N_half=140)
+                assert errb < 1e-9
+                base_R.append(Rb)
+                base_th.append(thb)
+            base_R = np.array(base_R)
+            base_th = np.array(base_th)
+
+            # Verify exact linearity R(alpha_v) = alpha_v * R(1) for p=0:
+            R_half = solve_periodic_fbp(Lams[1], S_m=S_m, kappa=2.0, p=0.0, alpha_v=0.5, beta_inf=0.2, N_half=140)[0]
+            assert abs(R_half - 0.5 * base_R[1]) < 1e-9
+
+            # alpha_v-independent shape diagnostics:
+            drop_sim = float(Rsim[0] / Rsim[-1])
+            drop_bie = float(base_R[0] / base_R[-1])
+            exp_sim = -np.diff(np.log(Rsim)) / np.diff(np.log(ells))
+            exp_bie = -np.diff(np.log(base_R)) / np.diff(np.log(ells))
+            # Verify monotonic narrowing of macroscopic opening angle in the developed-exhaust regime (Lambda >= 9, i.e. 0.25*Lambda > 2):
+            dev_idx = [i for i, Lv in enumerate(Lams) if Lv >= 9.0]
+            assert len(dev_idx) >= 2 and all(base_th[dev_idx[k]] > base_th[dev_idx[k + 1]] for k in range(len(dev_idx) - 1))
+
+            # Errors across alpha_v choices:
+            mre_1 = float(np.mean(np.abs(base_R - Rsim) / Rsim))
+            mre_ll0 = float(np.mean(np.abs(av_li21_0 * base_R - Rsim) / Rsim))
+            mre_llbi = float(np.mean(np.abs(av_li21_bi * base_R - Rsim) / Rsim))
+            mre_045 = float(np.mean(np.abs(0.45 * base_R - Rsim) / Rsim))
+            fit_mre = minimize_scalar(lambda av: float(np.mean(np.abs(av * base_R - Rsim) / Rsim)),
+                                      bounds=(0.1, 1.0), method="bounded")
+            fit_rms = minimize_scalar(lambda av: float(np.sqrt(np.mean(((av * base_R - Rsim) / Rsim) ** 2))),
+                                      bounds=(0.1, 1.0), method="bounded")
+            av_fit = float(fit_mre.x)
+            mre_fit = float(fit_mre.fun)
+            av_rms = float(fit_rms.x)
+            mre_at_rms = float(np.mean(np.abs(av_rms * base_R - Rsim) / Rsim))
+
+            slope_sim = float((1.0 / Rsim[-1] - 1.0 / Rsim[1]) / np.log(ells[-1] / ells[1]))
+            slope_bie_1 = float((1.0 / base_R[-1] - 1.0 / base_R[1]) / np.log(ells[-1] / ells[1]))
+            slope_bie_ll0 = slope_bie_1 / av_li21_0
+            slope_bie_fit = slope_bie_1 / av_fit
+
+            conv_results[conv_key][code_key] = {
+                "Lams": Lams, "base_R": base_R, "base_th": base_th,
+                "drop_sim": drop_sim, "drop_bie": drop_bie,
+                "exp_sim": exp_sim, "exp_bie": exp_bie,
+                "mre_1": mre_1, "mre_ll0": mre_ll0, "mre_llbi": mre_llbi, "mre_045": mre_045,
+                "av_fit": av_fit, "mre_fit": mre_fit, "av_rms": av_rms, "mre_at_rms": mre_at_rms,
+                "slope_sim": slope_sim, "slope_bie_1": slope_bie_1,
+                "slope_bie_ll0": slope_bie_ll0, "slope_bie_fit": slope_bie_fit,
+            }
+
+            print(f"    {code_label}: Lambda = {[round(float(v), 2) for v in Lams]}")
+            print(f"      [alpha_v-independent] Drop factor: BIE={drop_bie:.3f}x vs sim={drop_sim:.3f}x (rel diff={abs(drop_bie-drop_sim)/drop_sim:.1%})")
+            print(f"      [alpha_v-independent] Apparent log-log slopes: BIE={[round(float(v),3) for v in exp_bie]} vs sim={[round(float(v),3) for v in exp_sim]}")
+            print(f"      [alpha_v-independent] Opening angle th_mac (Lam>=9): {base_th[dev_idx[0]]:.2f} -> {base_th[dev_idx[-1]]:.2f} deg (all: {[round(float(v),2) for v in base_th]})")
+            print(f"      [Uncalibrated alpha_v=1.000] MRE={100*mre_1:.1f}%, slope[{ells[1]:.0f}->{ells[-1]:.0f}]={slope_bie_1:.3f} vs sim={slope_sim:.3f}")
+            if code_key == "PIC":
+                print(f"      [Li&Liu21 beta->0 alpha_v=0.4264] MRE={100*mre_ll0:.1f}%, slope[3->30]={slope_bie_ll0:.3f} vs sim={slope_sim:.3f}")
+                print(f"      [Li&Liu21 bi=1/6  alpha_v={av_li21_bi:.4f}] MRE={100*mre_llbi:.1f}%, slope[3->30]={slope_bie_1/av_li21_bi:.3f} vs sim={slope_sim:.3f}")
+                print(f"      [Fitted 1-param   alpha_v={av_fit:.4f}] MRE={100*mre_fit:.1f}% (RMS-opt av={av_rms:.4f} -> MRE={100*mre_at_rms:.1f}%)")
+                for ell, rs, rb_ll, rb_fit, th in zip(ells, Rsim, av_li21_0 * base_R, av_fit * base_R, base_th):
+                    print(f"        ell/di={ell:4.0f} | sim={rs:.5f} | BIE(av=0.4264)={rb_ll:.5f} | BIE(fit av={av_fit:.3f})={rb_fit:.5f} | th={th:.2f} deg")
+            else:
+                print(f"      [Previous chosen  alpha_v=0.4500] MRE={100*mre_045:.1f}%, slope[3->100]={slope_bie_1/0.45:.3f} vs sim={slope_sim:.3f}")
+                print(f"      [Fitted 1-param   alpha_v={av_fit:.4f}] MRE={100*mre_fit:.1f}% (RMS-opt av={av_rms:.4f} -> MRE={100*mre_at_rms:.1f}%), slope[3->100]={slope_bie_fit:.3f}")
+                for ell, rs, rb_1, rb_fit, th in zip(ells, Rsim, base_R, av_fit * base_R, base_th):
+                    print(f"        ell/di={ell:4.0f} | sim={rs:.5f} | BIE(av=1.0)={rb_1:.5f} | BIE(fit av={av_fit:.3f})={rb_fit:.5f} | th={th:.2f} deg")
+
+    # Explicitly assert reviewer's swap-sensitivity & alpha_v=1 error figures:
+    assert abs(100.0 * conv_results["peak"]["PIC"]["mre_ll0"] - 16.0) < 0.2
+    assert abs(100.0 * conv_results["lobe"]["PIC"]["mre_ll0"] - 38.9) < 0.2
+    assert abs(100.0 * conv_results["lobe"]["HMHD"]["mre_045"] - 7.3) < 0.2
+    assert abs(100.0 * conv_results["peak"]["HMHD"]["mre_045"] - 12.1) < 0.2
+    assert abs(100.0 * conv_results["peak"]["HMHD"]["mre_1"] - 95.3) < 0.2
+    assert abs(100.0 * conv_results["lobe"]["HMHD"]["mre_1"] - 134.3) < 0.2
+    # Confirm unified lobe scale beats peak scale on alpha_v-independent drop factor for BOTH codes:
+    assert abs(conv_results["lobe"]["PIC"]["drop_bie"] - conv_results["lobe"]["PIC"]["drop_sim"]) < abs(conv_results["peak"]["PIC"]["drop_bie"] - conv_results["peak"]["PIC"]["drop_sim"])
+    assert abs(conv_results["lobe"]["HMHD"]["drop_bie"] - conv_results["lobe"]["HMHD"]["drop_sim"]) < abs(conv_results["peak"]["HMHD"]["drop_bie"] - conv_results["peak"]["HMHD"]["drop_sim"])
+
+    # Astrophysical extrapolation ranges (showing both alpha_v and envelope range at m_i/m_e=1836, kappa=2.0, p=0):
+    print("\n  Open-domain BIE astrophysical extrapolations (m_i/m_e=1836, S_m=0.4950, kappa=2.0, p=0):")
+    for reg_name, Lam_ast in [("Magnetosphere (Lam=1e3)", 1e3), ("Solar flare   (Lam=1e8)", 1e8)]:
+        R_q4_1 = solve_open_fbp(Lam_ast, S_m=S_liu22_1836, kappa=2.0, p=0.0, alpha_v=1.0, N_half=200, envelope="quartic_root")[0]
+        R_lor_1 = solve_open_fbp(Lam_ast, S_m=S_liu22_1836, kappa=2.0, p=0.0, alpha_v=1.0, N_half=200, envelope="lorentzian")[0]
+        R_exp_1 = solve_open_fbp(Lam_ast, S_m=S_liu22_1836, kappa=2.0, p=0.0, alpha_v=1.0, N_half=200, envelope="exponential")[0]
+        print(f"    {reg_name}: alpha_v=1.0 -> [{R_q4_1:.4f} (q4), {R_lor_1:.4f} (lor), {R_exp_1:.4f} (exp)]; "
+              f"alpha_v=0.4264 -> [{av_li21_0*R_q4_1:.4f}, {av_li21_0*R_lor_1:.4f}, {av_li21_0*R_exp_1:.4f}]; "
+              f"alpha_v=0.30 -> [{0.30*R_q4_1:.4f}, {0.30*R_exp_1:.4f}]")
 
     # --------------------------------------------------------------------------
     # CHECK 7: Direct 2D Time-Dependent Nonlinear MHD PDE Experiment & Grid Convergence
     # --------------------------------------------------------------------------
     print("\n[CHECK 7] Direct 2D Nonlinear MHD PDE Experiment (Localized Resistivity, Fixed S_loc=5.0)")
-    # 7a. Ideal 2D MHD energy conservation test
     s_id = MHD2DSolver(64, 64, 2.0 * np.pi, 2.0 * np.pi, nu=0.0, eta_H=0.0, nu_H=0.0)
     A0_id = np.cos(s_id.X) + 0.3 * np.sin(s_id.Z) * np.cos(2.0 * s_id.X)
     Phi0_id = 0.2 * np.sin(s_id.X) * np.cos(s_id.Z)
@@ -855,7 +1005,6 @@ def main():
     print(f"  Ideal 2D MHD energy conservation (150 RK4 steps): E0={E0:.12f}, E1={E1:.12f}, rel_err={e_rel:.3e}")
     assert e_rel < 1e-12
 
-    # 7b. 4-point scale-separation scan (fixed S_loc = l_eta / eta_peak = 5.0)
     pde_res = {}
     prev_pde = None
     for l_eta, N, dt in [(0.80, 128, 0.015), (0.50, 128, 0.015), (0.35, 128, 0.015), (0.25, 128, 0.012)]:
@@ -866,16 +1015,14 @@ def main():
         sl_p = (1.0 / R_p - 1.0 / prev_pde[1]) / np.log(Lam_p / prev_pde[0]) if prev_pde else 0.0
         prev_pde = (Lam_p, R_p)
         print(f"  l_eta={l_eta:.2f} (Lam={Lam_p:4.1f}, N={N}, {time.time()-ts0:4.1f}s): R={R_p:.5f} (1/R={1/R_p:5.2f}), Bxm={Bxm_p:.4f}, R_loc={R_p/Bxm_p**2:.4f}, Vout={Vout_p:.3f}, av={Vout_p/Bxfar_p:.3f}, d(1/R)/dln={sl_p:.2f}")
-    # Verify global rate strictly decreases while local rate stays tightly invariant!
     Rs_pde = [pde_res[l][0] for l in (0.80, 0.50, 0.35, 0.25)]
     Rlocs_pde = [pde_res[l][0] / (pde_res[l][1] ** 2) for l in (0.80, 0.50, 0.35, 0.25)]
     assert Rs_pde[0] > Rs_pde[1] > Rs_pde[2] > Rs_pde[3]
     assert (max(Rlocs_pde) - min(Rlocs_pde)) / np.mean(Rlocs_pde) < 0.10
 
-    # 7c. 3-level PDE grid convergence at l_eta = 0.35 (reusing N=128 above)
-    R_96, B_96, _, V_96 = run_pde_loc_eta(0.35, Nx=96, dt=0.015)
-    R_128, B_128, _, V_128 = pde_res[0.35]
-    R_192, B_192, _, V_192 = run_pde_loc_eta(0.35, Nx=192, dt=0.012)
+    R_96, _, _, _ = run_pde_loc_eta(0.35, Nx=96, dt=0.015)
+    R_128, _, _, _ = pde_res[0.35]
+    R_192, _, _, _ = run_pde_loc_eta(0.35, Nx=192, dt=0.012)
     pde_grid_err = abs(R_128 - R_192) / R_192
     print(f"  PDE 3-level grid convergence (l_eta=0.35): R(96)={R_96:.6f}, R(128)={R_128:.6f}, R(192)={R_192:.6f} | rel_diff(128 vs 192)={pde_grid_err:.2e}")
     assert pde_grid_err < 1e-3

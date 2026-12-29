@@ -917,7 +917,7 @@ def fit_lo_gp(model_dict, mass_obs, qa_obs, target_nodes):
     beta = np.linalg.solve(XtKiX, X_obs.T @ Ki_y)
     r = y - X_obs @ beta; alpha = cho_solve((c, low), r)
 
-    # Exact Dubrule (1983) Universal-Kriging Leave-One-Out predictions
+    # Analytic Dubrule (1983) Universal-Kriging Leave-One-Out predictions
     K_yy_inv = cho_solve((c, low), np.eye(n_obs))
     Q_mat = K_yy_inv - Ki_X @ np.linalg.solve(XtKiX, Ki_X.T)
     loo_resid = (Q_mat @ y) / np.diag(Q_mat); loo_var = 1.0 / np.diag(Q_mat)
@@ -1017,13 +1017,13 @@ def main():
     bf_ws4db = unpack_pairs(data['bf_ws4db'])
     bf_hfb14 = unpack_pairs(data['bf_hfb14'])
 
-    print("="*96)
+    print("="*100)
     print("PC-000202 (PC-202) STANDALONE VERIFICATION — AME2026 + NUBASE2026 MULTI-FAMILY BAYESIAN ANALYSIS")
     print(f"Embedded payload verified (SHA-256 = {actual_sha[:16]}...)")
-    print("="*96)
+    print("="*100)
 
     # ------------------------------------------------------------------------
-    # SECTION 1: RAW 13-MODEL AME2026 BENCHMARK & 208Pb MEM BENCHMARK
+    # SECTION 1: RAW 13-MODEL AME2026 BENCHMARK, FRDM12 BIAS & 208Pb BENCHMARK
     # ------------------------------------------------------------------------
     exp_qa_104 = {k:v for k,v in ame26_qa.items() if k[0] >= 104}
     exp_qa_112 = {k:v for k,v in exp_qa_104.items() if k[0] >= 112}
@@ -1049,10 +1049,24 @@ def main():
         rnew = math.sqrt(np.mean([(md[(z-2,n-2)]+B_ALPHA-md[(z,n)]-exp_qa_104[(z,n)][0])**2 for (z,n) in blind_qa_keys]))
         print(f"      {m:8s} ({MODEL_FAMILY[m]:10s}): RMS104={r104:.3f} (n={len(e104):2d}), RMS112={r112:.3f}, RMS_new26={rnew:.3f}")
 
+    # FRDM12 bias audit on measured Z=112..114 (context for Karpov et al. 2012 FRDM95 comparison)
+    md_f = models['FRDM12']
+    f_bias112 = float(np.mean([md_f[(z-2,n-2)]+B_ALPHA-md_f[(z,n)]-v[0] for (z,n),v in exp_qa_112.items()]))
+    f_fl_errs = [md_f[(z-2,n-2)]+B_ALPHA-md_f[(z,n)]-v[0] for (z,n),v in sorted(exp_qa_112.items()) if z==114]
+    f_287cn_err = md_f[(110,173)] + B_ALPHA - md_f[(112,175)] - ame26_qa[(112,175)][0]
+    f_291fl_err = md_f[(112,175)] + B_ALPHA - md_f[(114,177)] - ame26_qa[(114,177)][0]
+    f_291cn_q = md_f[(110,177)] + B_ALPHA - md_f[(112,179)]
+    f_293cn_q = md_f[(110,179)] + B_ALPHA - md_f[(112,181)]
+    karp_vs_291cn = vs_sob89_ee(112, f_291cn_q) + 1.066
+    karp_vs_293cn = vs_sob89_ee(112, f_293cn_q) + 1.066
+    print(f"    FRDM12 AME2026 Q_alpha bias audit (Karpov et al. 2012 FRDM95 context):")
+    print(f"      Z>=112 mean bias={f_bias112:+.3f} MeV; Fl(Z=114, n={len(f_fl_errs)}) mean={np.mean(f_fl_errs):+.3f} MeV (291Fl={f_291fl_err:+.2f}, 287Cn={f_287cn_err:+.2f} MeV)")
+    print(f"      FRDM12 raw Qa: 291Cn={f_291cn_q:.2f} MeV (Karpov-VS log10 T_a={karp_vs_291cn:+.2f}, {10**karp_vs_291cn/SEC_PER_YR:.1f} yr); 293Cn={f_293cn_q:.2f} MeV (log10 T_a={karp_vs_293cn:+.2f}, {10**karp_vs_293cn/SEC_PER_YR:.0f} yr)")
+    assert f_bias112 < -0.35 and np.mean(f_fl_errs) < -0.90 and f_287cn_err < -0.55
+
     # ------------------------------------------------------------------------
-    # SECTION 2: NUBASE2026 ERRATA AUDIT + ALPHA / WEAK / SF CALIBRATION
+    # SECTION 2: NUBASE2026 ERRATA AUDIT + ALPHA / WEAK / SF CALIBRATION + BSkG3 EDGE AUDIT
     # ------------------------------------------------------------------------
-    # Verify the two documented 1000x (s vs ms) unit errata in official NUBASE2026:
     raw_264hs_excess = nub26_raw[(108,156)][0] - udl_qi09(108, 264, ame26_qa[(108,156)][0])
     raw_286mc_excess = nub26_raw[(115,171)][0] - udl_qi09(115, 286, ame26_qa[(115,171)][0])
     print(f"\n[2] NUBASE2026 Primary-Data Audit (UDL residuals):")
@@ -1060,7 +1074,6 @@ def main():
     print(f"    286Mc raw NUBASE2026 log10(T_a)={nub26_raw[(115,171)][0]:+.2f} -> excess over UDL = {raw_286mc_excess:+.2f} dex (1000x s/ms typo; Oganessian2022=20 ms)")
     assert raw_264hs_excess > 3.0 and raw_286mc_excess > 3.5
 
-    # Apply documented corrections (and verify exclusion sensitivity)
     nub26 = {k: list(v) for k, v in nub26_raw.items()}
     nub20 = {k: list(v) for k, v in nub20_raw.items()}
     nub26[(108,156)] = [math.log10(0.7e-3/0.70), math.log10(0.7e-3/0.30)]
@@ -1072,17 +1085,14 @@ def main():
         diffs = [v[0] - udl_qi09(z, z+n, ame26_qa[(z,n)][0])
                  for (z,n), v in nub26.items() if (z%2,n%2)==p and v[0] is not None and (z,n) in ame26_qa]
         alpha_h[p] = float(np.mean(diffs)); alpha_sd[p] = float(np.std(diffs, ddof=1))
-    # Exclusion sensitivity check
     ee_ex = [v[0] - udl_qi09(z, z+n, ame26_qa[(z,n)][0]) for (z,n), v in nub26_raw.items()
              if (z%2,n%2)==(0,0) and (z,n)!=(108,156) and v[0] is not None and (z,n) in ame26_qa]
     oo_ex = [v[0] - udl_qi09(z, z+n, ame26_qa[(z,n)][0]) for (z,n), v in nub26_raw.items()
              if (z%2,n%2)==(1,1) and (z,n)!=(115,171) and v[0] is not None and (z,n) in ame26_qa]
     dh_ee_ex = abs(alpha_h[(0,0)] - float(np.mean(ee_ex)))
     dh_oo_ex = abs(alpha_h[(1,1)] - float(np.mean(oo_ex)))
-    assert dh_ee_ex < 0.03 and dh_oo_ex < 0.08
-    assert alpha_sd[(0,0)] < 0.35
+    assert dh_ee_ex < 0.03 and dh_oo_ex < 0.08 and alpha_sd[(0,0)] < 0.35
 
-    # Temporal blind test on NEW NUBASE2026 Z>=104 alpha emitters
     alpha_h20 = {p: float(np.mean([v[0] - udl_qi09(z, z+n, ame20_qa[(z,n)][0])
                   for (z,n), v in nub20.items() if (z%2,n%2)==p and v[0] is not None and (z,n) in ame20_qa]))
                  for p in [(0,0),(0,1),(1,0),(1,1)]}
@@ -1093,7 +1103,6 @@ def main():
     print(f"    Errata exclusion vs correction sensitivity: |dh_ee|={dh_ee_ex:.3f} dex, |dh_oo|={dh_oo_ex:.3f} dex")
     print(f"    Alpha temporal blind test (n={len(new_a_errs)} new NUBASE2026 emitters): RMS = {rms_alpha_blind:.3f} dex")
 
-    # Heavy-nuclei beta- (Z>=82, n=108) and EC/beta+ (Z>=90, n=60) Sargent-law fits
     bm_arr = np.array(data['bm_pairs']); ec_arr = np.array(data['ec_pairs'])
     bm_X = np.column_stack([np.ones(len(bm_arr)), np.log10(bm_arr[:,2]),
                             (bm_arr[:,0]%2==0)&(bm_arr[:,1]%2==0), (bm_arr[:,0]%2==1)&(bm_arr[:,1]%2==1)])
@@ -1106,7 +1115,6 @@ def main():
     print(f"    Beta- Sargent (Z>=82, n={len(bm_arr)}): {bm_coef[0]:.2f} {bm_coef[1]:+.2f}*logQ {bm_coef[2]:+.2f}*I_ee {bm_coef[3]:+.2f}*I_oo (sd={bm_sd:.2f})")
     print(f"    EC/b+ Sargent (Z>=90, n={len(ec_arr)}): {ec_coef[0]:.2f} {ec_coef[1]:+.2f}*logQ {ec_coef[2]:+.2f}*I_ee {ec_coef[3]:+.2f}*I_oo + {EC_DHF_SHIFT:.2f} DHF (sd={ec_sd:.2f})")
 
-    # SF benchmark on all 54 NUBASE2026 Z>=104 SF nuclides
     sf104 = {k: v[1] for k, v in nub26.items() if v[1] is not None}
     assert len(sf104) == 54
     keys_b = sorted(k for k in sf104 if k in bskg3_fis)
@@ -1119,7 +1127,6 @@ def main():
     rms_bsk_raw = float(np.sqrt(np.mean([(tsf_bskg3_raw[k]-sf104[k])**2 for k in keys_b])))
     rms_bsk_cal = float(np.sqrt(np.mean([(tsf_bskg3_cal[k]-sf104[k])**2 for k in keys_b])))
 
-    # ETFSI high-barrier HW calibration (hw=1.0 MeV -> 2.72875/MeV) + Z>=110 inertia shift
     keys_e = sorted(k for k in sf104 if k in bf_etfsi)
     Xe = np.array([[1.0, k[0]**2/(k[0]+k[1])-43.0, 1.0 if (k[0]%2,k[1]%2)==(0,1) else 0.0,
                     1.0 if (k[0]%2,k[1]%2)==(1,0) else 0.0, 1.0 if (k[0]%2,k[1]%2)==(1,1) else 0.0] for k in keys_e])
@@ -1137,21 +1144,30 @@ def main():
     print(f"    SF Z>=104 (n=54): ETB-2026 RMS={rms_etb:.2f}, MAA-2025(n={n_maa}) RMS={rms_maa:.2f}, BSkG3_raw RMS={rms_bsk_raw:.2f}, BSkG3_cal(alpha={alpha_in:.3f}) RMS={rms_bsk_cal:.2f}")
     print(f"    ETFSI-HW (n=54, hw=1.0 MeV): h_eo={ce[2]:+.2f}, h_oe={ce[3]:+.2f}, h_oo={ce[4]:+.2f}, Z>=110_shift={etfsi_shift:+.2f}, RMS(Z>=110)={rms_etfsi_110:.2f} dex")
     print(f"    Benchmark 284Cn (exp={sf104[(112,172)]:+.2f}): ETB={tsf_etb[(112,172)]:+.2f}, MAA={tsf_maa[(112,172)]:+.2f}, ETFSI_HW={tsf_etfsi_hw[(112,172)]:+.2f}, BSkG3_cal={tsf_bskg3_cal[(112,172)]:+.2f} (raw={tsf_bskg3_raw[(112,172)]:+.2f})")
-    # Audit BSkG3 spherical-vs-superdeformed PES-minimum switching (.mass vs .fis) near N=184!
+
+    # Complete BSkG3 search-window edge (beta20<=0.50) & shape-coexistence audit across 143-cell island box
+    ISLAND_CELLS = [(z, n) for z in range(106, 119) for n in range(178, 189)]
     def bsk_be_nuc(z, n):
         return models['BSkG3'][(z,n)] - (14.4381e-6*(z**2.39) + 1.55468e-12*(z**5.35))
-    s294, b294, in294, e294 = bskg3_fis[(112,182)]
-    s295, b295, in295, e295 = bskg3_fis[(112,183)]
-    s296, b296, in296, e296 = bskg3_fis[(112,184)]
-    s298, b298, in298, e298 = bskg3_fis[(114,184)]
-    s299, b299, in299, e299 = bskg3_fis[(115,184)]
-    dE_295 = bsk_be_nuc(112,183) - (-e295)
-    dE_296 = bsk_be_nuc(112,184) - (-e296)
-    dE_299 = bsk_be_nuc(115,184) - (-e299)
-    print(f"    BSkG3 shape-coexistence (.fis vs .mass) audit at N=182..184:")
-    print(f"      294Cn: fis_b20={in294:.2f}, Bf={b294:.2f}, S={s294:.2f} | 296Cn: fis_b20={in296:.2f}, Bf={b296:.2f}, S={s296:.2f}, dE(mass-fis)={dE_296:+.3f} MeV")
-    print(f"      295Cn: fis_b20={in295:.2f}, Bf={b295:.2f}, S={s295:.2f}, dE(mass-fis)={dE_295:+.3f} MeV (mass b2=+0.49 SD lies 2.29 MeV below sph .fis!)")
-    print(f"      298Fl: fis_b20={in298:.2f}, Bf={b298:.2f}, S={s298:.2f} | 299Mc: fis_b20={in299:.2f}, Bf={b299:.2f}, S={s299:.2f}, dE(mass-fis)={dE_299:+.3f} MeV")
+    bsk_in_box = [k for k in ISLAND_CELLS if k in bskg3_fis]
+    n_sph   = sum(1 for k in bsk_in_box if abs(bskg3_fis[k][2]) <= 0.10)
+    n_obl   = sum(1 for k in bsk_in_box if bskg3_fis[k][2] < -0.10)
+    n_mid   = sum(1 for k in bsk_in_box if 0.10 < bskg3_fis[k][2] < 0.44)
+    sd_box  = [k for k in bsk_in_box if bskg3_fis[k][2] >= 0.44]
+    e50_box = [k for k in bsk_in_box if bskg3_fis[k][2] >= 0.495]
+    sd_cal_rng  = (min(tsf_bskg3_cal[k] for k in sd_box),  max(tsf_bskg3_cal[k] for k in sd_box))
+    e50_cal_rng = (min(tsf_bskg3_cal[k] for k in e50_box), max(tsf_bskg3_cal[k] for k in e50_box))
+    anom_fis_mass = [(nucl_name(*k), round(bsk_be_nuc(*k) - (-bskg3_fis[k][3]), 3))
+                     for k in bsk_in_box if abs(bsk_be_nuc(*k) - (-bskg3_fis[k][3])) > 0.05]
+    assert len(bsk_in_box) == 119 and n_sph == 66 and n_obl == 1 and n_mid == 0 and len(sd_box) == 52 and len(e50_box) == 25
+    print(f"    BSkG3 search-window (beta20<=0.50) & shape-coexistence audit over 143-cell box (Z=106..118, N=178..188):")
+    print(f"      Present={len(bsk_in_box)}/143 (missing=24): near-sph(|b20|<=0.072)={n_sph}, oblate={n_obl}, gap(0.072<b20<0.44)={n_mid}, SD(b20>=0.44)={len(sd_box)} [49 in N>=182], strict-edge(b20>=0.495)={len(e50_box)} [22 in N>=182]")
+    print(f"      SD log10(T_SF_cal) range: [{sd_cal_rng[0]:+.2f}, {sd_cal_rng[1]:+.2f}] (strict-edge >=0.495: [{e50_cal_rng[0]:+.2f}, {e50_cal_rng[1]:+.2f}])")
+    print(f"      .fis vs .mass energy-branch jumps (>0.05 MeV): {anom_fis_mass}")
+    for k in [(110,179),(110,181),(110,184),(111,182),(112,179),(112,181),(112,182),(112,183),(112,184),(113,184),(114,183),(114,184),(115,184),(116,184)]:
+        s_v, bf_v, b20_v, e_v = bskg3_fis[k]
+        dE_v = bsk_be_nuc(*k) - (-e_v)
+        print(f"      {nucl_name(*k):6s} ({k[0]:3d},{k[1]:3d}): fis_b20={b20_v:+5.3f}, Bf={bf_v:4.2f}, S={s_v:5.2f}, logT_raw={tsf_bskg3_raw[k]:+6.2f}, logT_cal={tsf_bskg3_cal[k]:+6.2f}, ETB={tsf_etb[k]:+5.2f}, dE(mass-fis)={dE_v:+.3f}")
     print(f"    Published N=184 barriers Bf [MeV] (WS4+DB / ETFSI / HFB-14 / BSkG3) & ETB log10(T_SF):")
     for z in [108,110,112,113,114,115,116,118]:
         k = (z, 184)
@@ -1160,7 +1176,9 @@ def main():
         sh = f"{bf_hfb14[k]:5.2f}" if k in bf_hfb14 else "  -- "
         sb = f"{bskg3_fis[k][1]:5.2f}" if k in bskg3_fis else "  -- "
         print(f"      {nucl_name(*k):6s}: WS4+DB={sw}, ETFSI={se}, HFB14={sh}, BSkG3={sb} | ETB_SF={tsf_etb[k]:+6.2f}")
-    assert in294 > 0.45 and in296 > 0.45 and abs(in295) < 0.05 and abs(dE_295 - 2.29) < 0.05 and (tsf_bskg3_cal[(112,183)] - tsf_bskg3_cal[(112,184)]) > 20.0
+    assert bskg3_fis[(112,182)][2] > 0.495 and bskg3_fis[(112,184)][2] > 0.495 and abs(bskg3_fis[(112,183)][2]) < 0.05
+    assert abs((bsk_be_nuc(112,183) - (-bskg3_fis[(112,183)][3])) - 2.29) < 0.05
+    assert (tsf_bskg3_cal[(112,183)] - tsf_bskg3_cal[(112,184)]) > 20.0
 
     # ------------------------------------------------------------------------
     # SECTION 3: TRUE TEMPORAL BLIND VALIDATION (AME2020 -> 13 NEW AME2026 Q_alpha)
@@ -1224,7 +1242,6 @@ def main():
         vs = cho_solve((cs,ls), kv); Rs = xv - Xs.T @ vs
         vp = float(Kyy_c[ix,ix] - kv @ vs + Rs @ np.linalg.solve(XkXs, Rs))
         max_de = max(max_de, abs((yc[ix]-pr) - de_dub[ix])); max_dv = max(max_dv, abs(vp - dv_dub[ix]))
-    # Non-circular KKT global optimality check for LOO-Stacking & exact Q_beta-/Q_EC sign identity
     P_stk = np.column_stack([np.exp([gp_res[m]['loo_qa_map'][k] for k in common_loo]) for m in MODEL_NAMES])
     kkt_g = np.sum(P_stk / (P_stk @ w_stack)[:,None], axis=0) - len(common_loo)
     assert max_de < 1e-12 and max_dv < 1e-12 and np.max(kkt_g) < 1e-4
@@ -1235,7 +1252,6 @@ def main():
     print("    AME2026 Tempered-BMA weights:", [(MODEL_NAMES[i], round(float(w_temp[i]),4)) for i in np.argsort(-w_temp)])
     print("    AME2026 Equal-Family weights:", [(MODEL_NAMES[i], round(float(w_efam[i]),4)) for i in np.argsort(-w_efam)])
 
-    # Per-model raw shell diagnostics at 298Fl (Z=114, N=184): checking ALL 11 microscopic EDFs lack 208Pb-like MEM (both Z-dip and N-dip)!
     print("    Per-model raw 298Fl (Z=114, N=184) shell gaps & Delta_pn MEM dip [MeV]:")
     edf_d2p_vals, edf_dip_vals, edf_ndip_vals = [], [], []
     for m in MODEL_NAMES:
@@ -1254,7 +1270,6 @@ def main():
         print(f"      {m:8s} ({MODEL_FAMILY[m]:10s}): d2n={dn14:4.2f}, d2p={dp14:4.2f}, Dpn={p14:+5.2f}, Zdip={dip14:+5.2f}, Ndip={ndip14:+5.2f}, b2={str(b2_n184[m].get('114','-')):>6s}{extra}")
     assert len(edf_d2p_vals) == 11 and max(edf_d2p_vals) < 2.30 and min(edf_dip_vals) > -0.05 and min(edf_ndip_vals) > -0.05
 
-    # Verify N=184 shell gap over non-magic background N=180, 186 at Z=114
     d2n_180 = lin_post(gp_res, w_stack, {(114,180):2.0, (114,182):-1.0, (114,178):-1.0})
     d2n_184 = lin_post(gp_res, w_stack, {(114,184):2.0, (114,186):-1.0, (114,182):-1.0})
     d2n_186 = lin_post(gp_res, w_stack, {(114,186):2.0, (114,188):-1.0, (114,184):-1.0})
@@ -1276,16 +1291,17 @@ def main():
         else:
             sp, spn = "  (Z=120)  ", "  (Z=120)  "
         print(f"    Z={Z:3d} A={Z+N:3d} | {qs[3]:5.2f} [{qs[2]:5.2f}, {qs[4]:5.2f}] | {qt[3]:5.2f} [{qt[2]:5.2f}, {qt[4]:5.2f}] | {dn[0]:5.2f}+/-{dn[1]:4.2f} | {sp:>11s} | {spn:>11s}")
-    # Verify monotonic weakening of d2n(Z, 184) with Z!
     assert all(d2n_list[i] >= d2n_list[i+1] - 0.02 for i in range(len(d2n_list)-1))
-    # Verify absence of 208Pb-like MEM dip at 298Fl
     dpn_114 = lin_post(gp_res, w_stack, {(114,184):-2.0,(116,186):-1.0,(112,182):-1.0,(114,186):1.0,(114,182):1.0,(116,184):1.0,(112,184):1.0})[0]
     assert dpn_114 > -1.6 and abs(dpn_114 - (-1.31)) < 0.15
 
     # ------------------------------------------------------------------------
     # SECTION 5: JOINT MULTI-CHANNEL MONTE CARLO POSTERIOR (M = 15000 DRAWS)
+    # Full reporting over BOTH N=182..188 AND N=178..188, and ALL BSkG3 treatments:
+    #   (a) Raw BSkG3 (as published in TALYS/arXiv:2611.34413)
+    #   (b) BSkG3 edge-replaced (b20_in >= 0.495 [25 cells] and >= 0.44 [52 SD cells] -> ETB-2026)
+    #   (c) BSkG3 excluded (2-regime ETB-2026 56.25% + ETFSI-HW 43.75%)
     # ------------------------------------------------------------------------
-    ISLAND_CELLS = [(z, n) for z in range(106, 119) for n in range(178, 189)]
     n_cells = len(ISLAND_CELLS)
     N_arr = np.array([k[1] for k in ISLAND_CELLS], dtype=float)
     Z_arr = np.array([k[0] for k in ISLAND_CELLS], dtype=float)
@@ -1294,6 +1310,9 @@ def main():
     sf_etb_v   = np.array([tsf_etb.get(k, np.nan) for k in ISLAND_CELLS])
     sf_etfsi_v = np.array([tsf_etfsi_hw.get(k, np.nan) for k in ISLAND_CELLS])
     sf_bsk_v   = np.array([tsf_bskg3_cal.get(k, np.nan) for k in ISLAND_CELLS])
+    b20_bsk_v  = np.array([bskg3_fis[k][2] if k in bskg3_fis else np.nan for k in ISLAND_CELLS])
+    mask_e50   = (~np.isnan(b20_bsk_v)) & (b20_bsk_v >= 0.495)
+    mask_sd44  = (~np.isnan(b20_bsk_v)) & (b20_bsk_v >= 0.440)
     sig_etb    = np.sqrt(rms_etb**2 + (0.30*np.maximum(0.0, N_arr - 173.0))**2)
     sig_etfsi  = np.sqrt(2.50**2    + (0.30*np.maximum(0.0, N_arr - 173.0))**2)
     sig_bsk    = np.sqrt(rms_bsk_cal**2 + (0.30*np.maximum(0.0, N_arr - 173.0))**2)
@@ -1308,13 +1327,17 @@ def main():
 
     def run_mc(weights, label, M=15000, seed=2026, bsk_295cn_sd_override=False):
         rng = np.random.default_rng(seed)
+        rng_no = np.random.default_rng(seed + 10000)  # independent stream so primary raw RNG is bit-identical
         sf_bsk_use = sf_bsk_v.copy()
         if bsk_295cn_sd_override:
             sf_bsk_use[ISLAND_CELLS.index((112,183))] = sf_bsk_use[ISLAND_CELLS.index((112,184))]
+        qa_s_all = np.zeros((M, n_cells))
         lt_a = np.zeros((M, n_cells)); lt_ab = np.zeros((M, n_cells))
         lt_etb = np.zeros((M, n_cells)); lt_etfsi = np.zeros((M, n_cells))
         lt_bsk = np.zeros((M, n_cells)); lt_mix = np.zeros((M, n_cells))
+        lt_mix_e50 = np.zeros((M, n_cells)); lt_mix_sd44 = np.zeros((M, n_cells)); lt_mix_no = np.zeros((M, n_cells))
         mode_mix = np.zeros((M, n_cells), dtype=int)
+        mode_sd44 = np.zeros((M, n_cells), dtype=int)
         bstab = np.zeros((M, n_cells), dtype=bool)
         counts = rng.multinomial(M, weights)
         row = 0
@@ -1349,13 +1372,23 @@ def main():
             sf2 = sf_etfsi_v[None,:] + sig_etfsi[None,:]*(math.sqrt(0.70)*z_sys + math.sqrt(0.30)*z_loc)
             sf3 = sf_bsk_use[None,:] + sig_bsk[None,:]*(math.sqrt(0.70)*z_sys + math.sqrt(0.30)*z_loc)
             sf3 = np.where(np.isnan(sf3), sf1, sf3)
+            sf3_e50  = np.where(mask_e50[None,:], sf1, sf3)
+            sf3_sd44 = np.where(mask_sd44[None,:], sf1, sf3)
             sf_ch = rng.choice(3, size=cnt, p=[0.45, 0.35, 0.20])
-            sf_m = np.where(sf_ch[:,None]==0, sf1, np.where(sf_ch[:,None]==1, sf2, sf3))
+            sf_m      = np.where(sf_ch[:,None]==0, sf1, np.where(sf_ch[:,None]==1, sf2, sf3))
+            sf_m_e50  = np.where(sf_ch[:,None]==0, sf1, np.where(sf_ch[:,None]==1, sf2, sf3_e50))
+            sf_m_sd44 = np.where(sf_ch[:,None]==0, sf1, np.where(sf_ch[:,None]==1, sf2, sf3_sd44))
+            # 2-regime (no BSkG3): keep ETB/ETFSI draws, reallocate the 20% BSkG3 draws proportionally (45/80 ETB, 35/80 ETFSI)
+            re_etb = rng_no.random(cnt) < (0.45 / 0.80)
+            sf_m_no = np.where(sf_ch[:,None]==0, sf1, np.where(sf_ch[:,None]==1, sf2, np.where(re_etb[:,None], sf1, sf2)))
             sl = slice(row, row+cnt)
-            lt_a[sl] = lta; lt_ab[sl] = ltab
+            qa_s_all[sl] = Qa_s; lt_a[sl] = lta; lt_ab[sl] = ltab
             lt_etb[sl] = comb_lt(ltab, sf1); lt_etfsi[sl] = comb_lt(ltab, sf2)
             lt_bsk[sl] = comb_lt(ltab, sf3); lt_mix[sl] = comb_lt(ltab, sf_m)
-            mode_mix[sl] = np.argmin(np.stack([lta, sf_m, ltbm, ltec], axis=-1), axis=-1)
+            lt_mix_e50[sl] = comb_lt(ltab, sf_m_e50); lt_mix_sd44[sl] = comb_lt(ltab, sf_m_sd44)
+            lt_mix_no[sl]  = comb_lt(ltab, sf_m_no)
+            mode_mix[sl]  = np.argmin(np.stack([lta, sf_m, ltbm, ltec], axis=-1), axis=-1)
+            mode_sd44[sl] = np.argmin(np.stack([lta, sf_m_sd44, ltbm, ltec], axis=-1), axis=-1)
             bstab[sl] = (Qbm_s <= 0.0) & (Qec_s <= 0.0)
             row += cnt
 
@@ -1367,58 +1400,93 @@ def main():
         print(f"\n[5] MULTI-CHANNEL ISLAND POSTERIOR — {label} (M={M})")
         ee_mask = np.array([p==(0,0) for p in par_arr])
         summary = {}
+        def topk(mat, idx_set, k=6):
+            bi = idx_set[np.argmax(mat[:, idx_set], axis=1)]
+            v, c = np.unique(bi, return_counts=True); o = np.argsort(-c)
+            return [(nucl_name(*ISLAND_CELLS[v[j]]), float(round(100*c[j]/M, 1))) for j in o[:k]]
+        def n_bands(mat, idx_set):
+            bi = idx_set[np.argmax(mat[:, idx_set], axis=1)]
+            ns = N_arr[bi]
+            return (round(100*float(np.mean(ns<=181)),1),
+                    round(100*float(np.mean((ns>=182)&(ns<=184))),1),
+                    round(100*float(np.mean(ns>=185)),1))
         for sub_lbl, mask in [('EVEN-EVEN', ee_mask), ('ALL-PARITIES', np.ones(n_cells, dtype=bool))]:
             idxs = np.where(mask)[0]
             core = np.array([i for i in idxs if ISLAND_CELLS[i][1] >= 182])
-            def top5(mat, idx_set):
-                bi = idx_set[np.argmax(mat[:, idx_set], axis=1)]
-                v, c = np.unique(bi, return_counts=True); o = np.argsort(-c)
-                return [(nucl_name(*ISLAND_CELLS[v[j]]), float(round(100*c[j]/M, 1))) for j in o[:5]]
-            c_ab = np.max(lt_ab[:, core], axis=1); c_etb = np.max(lt_etb[:, core], axis=1); c_mix = np.max(lt_mix[:, core], axis=1)
-            f_ab = np.max(lt_ab[:, idxs], axis=1); f_mix = np.max(lt_mix[:, idxs], axis=1)
-            print(f"  -- {sub_lbl} (N>=182 Core vs Full N=178..188 Box) --")
-            print(f"     Core(N>=182) MAX log10(T_ab):  med={np.median(c_ab):+.2f}, 90%CI=[{np.percentile(c_ab,5):+.2f}, {np.percentile(c_ab,95):+.2f}], 99%={np.percentile(c_ab,99):+.2f} ({10**np.percentile(c_ab,99)/SEC_PER_YR:.2e} yr)")
-            print(f"     Core(N>=182) MAX log10(T_ETB): med={np.median(c_etb):+.2f}, 90%CI=[{np.percentile(c_etb,5):+.2f}, {np.percentile(c_etb,95):+.2f}]")
-            print(f"     Core(N>=182) MAX log10(T_Mix): med={np.median(c_mix):+.2f}, 90%CI=[{np.percentile(c_mix,5):+.2f}, {np.percentile(c_mix,95):+.2f}]")
-            print(f"     Full(N>=178) MAX log10(T_Mix): med={np.median(f_mix):+.2f}, 90%CI=[{np.percentile(f_mix,5):+.2f}, {np.percentile(f_mix,95):+.2f}]")
-            print(f"     Core(N>=182) P(Z*,N*) T_ab:    {top5(lt_ab, core)}")
-            print(f"     Core(N>=182) P(Z*,N*) T_ETB:   {top5(lt_etb, core)}")
-            print(f"     Core(N>=182) P(Z*,N*) T_ETFSI: {top5(lt_etfsi, core)}")
-            print(f"     Core(N>=182) P(Z*,N*) T_BSkG3: {top5(lt_bsk, core)}")
-            print(f"     Core(N>=182) P(Z*,N*) T_Mix:   {top5(lt_mix, core)}")
-            summary[sub_lbl] = (float(np.median(c_ab)), float(np.percentile(c_ab,95)), float(np.percentile(c_ab,99)), float(np.median(c_mix)), float(np.percentile(c_mix,95)))
+            print(f"  -- {sub_lbl}: CORE N=182..188 vs FULL N=178..188 (Raw BSkG3 / Edge>=0.50->ETB / SD>=0.44->ETB / No-BSkG3) --")
+            for rng_lbl, iset in [('Core(N>=182)', core), ('Full(178..188)', idxs)]:
+                ab_v = np.max(lt_ab[:, iset], axis=1)
+                e_v  = np.max(lt_etb[:, iset], axis=1)
+                ef_v = np.max(lt_etfsi[:, iset], axis=1)
+                bk_v = np.max(lt_bsk[:, iset], axis=1)
+                rw_v = np.max(lt_mix[:, iset], axis=1)
+                e5_v = np.max(lt_mix_e50[:, iset], axis=1)
+                sd_v = np.max(lt_mix_sd44[:, iset], axis=1)
+                no_v = np.max(lt_mix_no[:, iset], axis=1)
+                print(f"     {rng_lbl:14s} T_ab       : med={np.median(ab_v):+5.2f} [{np.percentile(ab_v,5):+5.2f}, {np.percentile(ab_v,95):+5.2f}], 99%={np.percentile(ab_v,99):+5.2f} ({10**np.percentile(ab_v,99)/SEC_PER_YR:.2e} yr) | {topk(lt_ab, iset, 5)}")
+                print(f"     {rng_lbl:14s} T_ETB      : med={np.median(e_v):+5.2f} [{np.percentile(e_v,5):+5.2f}, {np.percentile(e_v,95):+5.2f}] | {topk(lt_etb, iset, 5)}")
+                print(f"     {rng_lbl:14s} T_ETFSI    : med={np.median(ef_v):+5.2f} [{np.percentile(ef_v,5):+5.2f}, {np.percentile(ef_v,95):+5.2f}] | {topk(lt_etfsi, iset, 5)}")
+                print(f"     {rng_lbl:14s} T_BSkG3raw : med={np.median(bk_v):+5.2f} [{np.percentile(bk_v,5):+5.2f}, {np.percentile(bk_v,95):+5.2f}] | {topk(lt_bsk, iset, 5)}")
+                print(f"     {rng_lbl:14s} T_Mix(raw) : med={np.median(rw_v):+5.2f} [{np.percentile(rw_v,5):+5.2f}, {np.percentile(rw_v,95):+5.2f}] | {topk(lt_mix, iset, 6)}")
+                print(f"     {rng_lbl:14s} T_Mix(e50) : med={np.median(e5_v):+5.2f} [{np.percentile(e5_v,5):+5.2f}, {np.percentile(e5_v,95):+5.2f}] | {topk(lt_mix_e50, iset, 6)}")
+                print(f"     {rng_lbl:14s} T_Mix(sd44): med={np.median(sd_v):+5.2f} [{np.percentile(sd_v,5):+5.2f}, {np.percentile(sd_v,95):+5.2f}] | {topk(lt_mix_sd44, iset, 6)}")
+                print(f"     {rng_lbl:14s} T_Mix(noB) : med={np.median(no_v):+5.2f} [{np.percentile(no_v,5):+5.2f}, {np.percentile(no_v,95):+5.2f}] | {topk(lt_mix_no, iset, 6)}")
+                if rng_lbl.startswith('Full'):
+                    print(f"     {rng_lbl:14s} N-bands (178-181 / 182-184 / 185-188): raw={n_bands(lt_mix, iset)}, sd44={n_bands(lt_mix_sd44, iset)}, noB={n_bands(lt_mix_no, iset)}")
+            c_ab = np.max(lt_ab[:, core], axis=1); c_mix = np.max(lt_mix[:, core], axis=1)
+            c_e50 = np.max(lt_mix_e50[:, core], axis=1); c_sd44 = np.max(lt_mix_sd44[:, core], axis=1); c_no = np.max(lt_mix_no[:, core], axis=1)
+            summary[sub_lbl] = dict(
+                c_ab_med=float(np.median(c_ab)), c_ab_95=float(np.percentile(c_ab,95)), c_ab_99=float(np.percentile(c_ab,99)),
+                c_raw_med=float(np.median(c_mix)), c_raw_95=float(np.percentile(c_mix,95)),
+                c_e50_top=topk(lt_mix_e50, core, 6), c_sd44_top=topk(lt_mix_sd44, core, 6), c_no_top=topk(lt_mix_no, core, 6),
+                f_raw_top=topk(lt_mix, idxs, 6), f_sd44_top=topk(lt_mix_sd44, idxs, 6), f_no_top=topk(lt_mix_no, idxs, 6),
+            )
 
-        key_nucl = [(108,184),(110,182),(110,184),(111,182),(112,182),(112,183),(112,184),
+        # Nuclide-level table covering BOTH N=179..181 (including Karpov 291Cn/293Cn and 289Ds/291Ds) AND N=182..184
+        key_nucl = [(108,180),(108,181),(108,184),(110,179),(110,180),(110,181),(110,182),(110,183),(110,184),
+                    (111,182),(112,179),(112,181),(112,182),(112,183),(112,184),
                     (113,182),(113,184),(114,182),(114,183),(114,184),(115,184),(116,184),(118,184)]
-        print(f"  {'Nucl':6s} {'(Z,N)':9s} {'P(b-st)':>7s} | {'T_a+b UP [5,50,95]':>19s} | {'T_ETB [5,50,95]':>19s} | {'T_Mix [5,50,95]':>19s} | {'P(a/SF/b-/EC)':>15s}")
+        all_idx = np.arange(n_cells)
+        win_raw_178 = all_idx[np.argmax(lt_mix, axis=1)]
+        win_sd44_178 = all_idx[np.argmax(lt_mix_sd44, axis=1)]
+        print(f"  {'Nucl':6s} {'(Z,N)':9s} {'Qa':>5s} {'P(bst)':>6s} | {'T_a+b [5,50,95]':>19s} | {'T_raw [5,50,95]':>19s} | {'T_sd44 [5,50,95]':>19s} | {'T_noB [5,50,95]':>19s} | {'Mode_sd44(a/S/b/E)':>18s} | {'P178(r/sd)':>10s}")
         for k in key_nucl:
             ci = ISLAND_CELLS.index(k)
+            qm_a = float(np.median(qa_s_all[:,ci]))
             qab = np.percentile(lt_ab[:,ci], [5,50,95])
-            qe  = np.percentile(lt_etb[:,ci], [5,50,95])
-            qm  = np.percentile(lt_mix[:,ci], [5,50,95])
-            pm  = [100*np.mean(mode_mix[:,ci]==m) for m in range(4)]
+            qrw = np.percentile(lt_mix[:,ci], [5,50,95])
+            qsd = np.percentile(lt_mix_sd44[:,ci], [5,50,95])
+            qno = np.percentile(lt_mix_no[:,ci], [5,50,95])
+            pm  = [100*np.mean(mode_sd44[:,ci]==m) for m in range(4)]
             pb  = 100*np.mean(bstab[:,ci])
-            print(f"  {nucl_name(*k):6s} ({k[0]:3d},{k[1]:3d}) {pb:6.1f}% | [{qab[0]:+5.1f},{qab[1]:+5.1f},{qab[2]:+5.1f}] | [{qe[0]:+5.1f},{qe[1]:+5.1f},{qe[2]:+5.1f}] | [{qm[0]:+5.1f},{qm[1]:+5.1f},{qm[2]:+5.1f}] | {pm[0]:3.0f}/{pm[1]:3.0f}/{pm[2]:3.0f}/{pm[3]:3.0f}")
+            prw = 100*np.mean(win_raw_178==ci)
+            psd = 100*np.mean(win_sd44_178==ci)
+            print(f"  {nucl_name(*k):6s} ({k[0]:3d},{k[1]:3d}) {qm_a:5.2f} {pb:5.1f}% | [{qab[0]:+5.1f},{qab[1]:+5.1f},{qab[2]:+5.1f}] | [{qrw[0]:+5.1f},{qrw[1]:+5.1f},{qrw[2]:+5.1f}] | [{qsd[0]:+5.1f},{qsd[1]:+5.1f},{qsd[2]:+5.1f}] | [{qno[0]:+5.1f},{qno[1]:+5.1f},{qno[2]:+5.1f}] | {pm[0]:3.0f}/{pm[1]:3.0f}/{pm[2]:3.0f}/{pm[3]:3.0f}    | {prw:4.1f}/{psd:4.1f}%")
         return summary
 
     s_stack = run_mc(w_stack, "LOO-Stacking (AME2026)", M=15000, seed=2026)
     s_temp  = run_mc(w_temp,  "Tempered-BMA (AME2026)", M=15000, seed=2027)
     s_efam  = run_mc(w_efam,  "Equal-Family (AME2026)", M=15000, seed=2028)
     bsk_sens = run_mc(w_stack, "sens", M=15000, seed=2026, bsk_295cn_sd_override=True)
-    print(f"\n    BSkG3 295Cn SD-branch sensitivity (LOO-Stacking ALL-PARITIES Core T_Mix): med={bsk_sens[0]:+.2f}, 90%CI=[{bsk_sens[1]:+.2f}, {bsk_sens[2]:+.2f}] (shift vs default = {bsk_sens[0]-s_stack['ALL-PARITIES'][3]:+.2f} dex)")
-    assert abs(bsk_sens[0] - s_stack['ALL-PARITIES'][3]) < 0.25
+    print(f"\n    BSkG3 295Cn SD-branch sensitivity (LOO-Stacking ALL-PARITIES Core T_Mix raw): med={bsk_sens[0]:+.2f}, 90%CI=[{bsk_sens[1]:+.2f}, {bsk_sens[2]:+.2f}] (shift vs default = {bsk_sens[0]-s_stack['ALL-PARITIES']['c_raw_med']:+.2f} dex)")
+    assert abs(bsk_sens[0] - s_stack['ALL-PARITIES']['c_raw_med']) < 0.25
 
-    # Assertions on key core bounds and odd-nucleon enhancement!
-    # 1. SF-independent 95% upper bound on N>=182 core rules out primordial survival (< 10^8 yr = 10^15.5 s) under primary LOO-Stacking!
-    assert s_stack['EVEN-EVEN'][1] < 13.8 and s_stack['ALL-PARITIES'][1] < 13.8
-    assert s_stack['EVEN-EVEN'][2] < 15.5 and s_stack['ALL-PARITIES'][2] < 15.5
-    # 2. Across ALL THREE weighting schemes, SF-indep median is < 11.5 (~10^4 yr) and full 3-channel 95% upper bound is < 12.5 (~10^5 yr)!
+    # Assertions on key core bounds, odd-nucleon enhancement, and Reviewer Points 1 & 3!
+    assert s_stack['EVEN-EVEN']['c_ab_95'] < 13.8 and s_stack['ALL-PARITIES']['c_ab_95'] < 13.8
+    assert s_stack['EVEN-EVEN']['c_ab_99'] < 15.5 and s_stack['ALL-PARITIES']['c_ab_99'] < 15.5
     for s_obj in (s_stack, s_temp, s_efam):
-        assert s_obj['EVEN-EVEN'][0] < 11.5 and s_obj['ALL-PARITIES'][0] < 11.5
-        assert s_obj['EVEN-EVEN'][4] < 11.5 and s_obj['ALL-PARITIES'][4] < 12.5
-    # 3. Including odd-A/odd-odd boosts full 3-channel median max half-life by >= 0.7 decades over even-even across ALL THREE schemes!
+        assert s_obj['EVEN-EVEN']['c_ab_med'] < 11.5 and s_obj['ALL-PARITIES']['c_ab_med'] < 11.5
+        assert s_obj['EVEN-EVEN']['c_raw_95'] < 11.5 and s_obj['ALL-PARITIES']['c_raw_95'] < 12.5
+        assert s_obj['ALL-PARITIES']['c_raw_med'] > s_obj['EVEN-EVEN']['c_raw_med'] + 0.7
+    # Verify Reviewer Point 1 shifts when BSkG3 edge nuclei are replaced by ETB:
+    p_298fl_e50 = dict(s_stack['EVEN-EVEN']['c_e50_top'])['298Fl']
+    assert p_298fl_e50 > 17.5 and p_298fl_e50 < 20.0
+    assert s_temp['EVEN-EVEN']['c_e50_top'][0][0] == '296Cn'
+    assert s_efam['EVEN-EVEN']['c_e50_top'][0][0] == '296Cn'
+    # Verify Reviewer Point 3: 289Ds or 291Ds ranks 1st or 2nd in ALL-PARITIES Full(N=178..188) under raw T_Mix for all 3 schemes:
     for s_obj in (s_stack, s_temp, s_efam):
-        assert s_obj['ALL-PARITIES'][3] > s_obj['EVEN-EVEN'][3] + 0.7
+        top2_names = {x[0] for x in s_obj['ALL-PARITIES']['f_raw_top'][:2]}
+        assert '289Ds' in top2_names or '291Ds' in top2_names
 
     # ------------------------------------------------------------------------
     # SECTION 6: HIGH-Z EXTENSION (Z=118..126, N=184) & ALPHA UPPER BOUNDS
@@ -1447,9 +1515,8 @@ def main():
                 qp = np.percentile(np.concatenate(dq), [5,50,95]); lp = np.percentile(np.concatenate(dl), [5,50,95])
                 print(f"    Z={Z:3d} ({nucl_name(Z,N):6s}, {tag:12s}): Qa={qp[1]:5.2f} [{qp[0]:5.2f},{qp[2]:5.2f}] -> log10 T_a={lp[1]:+5.2f} [{lp[0]:+5.2f},{lp[2]:+5.2f}] (95% <= {10**lp[2]:.2e} s)")
                 if Z == 120 and 'Stack' in tag:
-                    assert lp[2] < 0.0  # 304_120 95% upper bound < 1 s under LOO-Stacking!
+                    assert lp[2] < 0.0
         else:
-            # For Z=122,124,126: only WS4 and FRDM12 extend beyond Z=120; WS4 stays spherical (b2~0), whereas FRDM12 jumps to b2=+0.426 at Z=126!
             r = gp_res['WS4']; ip, idau = r['t_idx'][(Z,N)], r['t_idx'][(Z-2,N-2)]
             qm = r['mean_be'][idau] + B_ALPHA - r['mean_be'][ip]
             vq = r['cov_be'][idau,idau] + r['cov_be'][ip,ip] - 2*r['cov_be'][idau,ip]
@@ -1459,9 +1526,8 @@ def main():
             qp = np.percentile(qs, [5,50,95]); lp = np.percentile(lts, [5,50,95])
             qa_frdm = models['FRDM12'][(Z-2,N-2)] + B_ALPHA - models['FRDM12'][(Z,N)]
             print(f"    Z={Z:3d} ({nucl_name(Z,N):6s}, WS4 sph LO-GP): Qa={qp[1]:5.2f} [{qp[0]:5.2f},{qp[2]:5.2f}] -> log10 T_a={lp[1]:+5.2f} [{lp[0]:+5.2f},{lp[2]:+5.2f}] (FRDM12 raw Qa={qa_frdm:.2f}, b2={b2_n184['FRDM12'].get(str(Z))})")
-            assert lp[2] < -4.5  # Sub-0.03 ms at Z=122..126 spherical branch!
+            assert lp[2] < -4.5
 
-    # Sensitivity check: Qi(2009) UDL+h_ee vs Viola-Seaborg(1989) along N=184
     diffs_vs = [abs((udl_qi09(Z, Z+184, Q) + alpha_h[(0,0)]) - vs_sob89_ee(Z, Q))
                 for Z, Q in [(110,7.07),(112,7.81),(114,8.60),(116,9.81),(118,10.81),(120,11.72)]]
     print(f"    Alpha-law sensitivity (Qi09 UDL+h_ee vs Sobiczewski-Viola-Seaborg 1989, Z=110..120, N=184): max |d log10 T_a| = {max(diffs_vs):.3f} dex")

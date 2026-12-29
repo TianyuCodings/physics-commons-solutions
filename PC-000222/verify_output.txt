@@ -1,13 +1,22 @@
-=== SECTION 1: EXACT QUANTUM BROADENING THEOREMS ===
+=== SECTION 1: QUANTUM BROADENING THEOREMS & ANHARMONIC AUDIT ===
 [PASS] Theorem 1B convexity identity max rel err = 5.44e-12; min d2v/du2 = 6.667e-13 > 0
-  [Harmonic     T=0.5] LB=0.65652 <= <p^2>=0.65654 <= UB=0.65652
+[PASS] Theorem 1B lower bound at crossover u=1: x*=1.19968, v(1)=1.43923 (+43.92% in <p^2>, +19.97% in sigma_E over max(1,1/u))
+[PASS] Falk-Bruch (1969) / DLS (1978) equivalence to Theorem 1B upper bound verified (max rel err = 8.56e-16)
+  [Harmonic     T=0.5] LB=0.65652 <= <p^2>=0.65652 <= UB=0.65652
   [Quartic      T=0.5] LB=0.79779 <= <p^2>=0.82442 <= UB=0.84484
   [DoubleWell   T=0.5] LB=0.55903 <= <p^2>=1.07504 <= UB=1.16919
   [Morse        T=0.5] LB=1.21295 <= <p^2>=1.27094 <= UB=1.30960
   [Box[-2,2]    T=0.5] LB=0.67057 <= <p^2>=0.89666 <= UB=n/a
 [PASS] Exact Morse <T_z> = (alpha hbar / 2 sqrt(2M)) sqrt(eps_b) verified across lambda_M in [0.75, 10] (max rel err = 3.60e-04)
-[PASS] 20-mode T-on-C phonon bath (T->0): LB=1.59602 <= p2_exact=1.79379 < p2_rigid(UB)=1.86145 < p2_PTOLEMY_uncorr=2.31464
-       Exact softening ratio p2_exact/p2_rigid = 0.96365 (-3.64%); sigma_E ratio = 0.98166
+[PASS] 20-mode HARMONIC-bond T-on-C chain (T->0): LB=1.59602 <= p2_exact=1.79379 < p2_rigid(UB)=1.86145 < p2_uncorr=2.31464
+       Harmonic-bond softening ratio p2_exact/p2_rigid = 0.96365 (-3.64%); Var_nu(w^2)=0.59290 == k0^2/(m M_s)
+[PASS] Harmonic local bond (k0=4) + anharmonic double-well U_sub(R): <p^2>_dyn=0.78034 < <p^2>_rigid=0.79595 (-1.96%)
+[PASS] Anharmonic counterexample V=(((r-R)/0.6)^2-1)^2 (m=0.5, M=0.75, K=0.5, T=1):
+       Rigid (R fixed):    LB=1.0292 <= <p^2>_rigid=1.14166 <= UB=1.2976 (<V''>=13.155, <u^2>=0.2621)
+       Dynamical (R free): LB=0.5396 <= <p^2>_dyn=1.15356 <= UB=1.3961 (<V''>=15.349, <u^2>=0.2858, <r^2>=2.2328)
+       <p^2>_dyn / <p^2>_rigid = 1.01043 (+1.04% hardening; convergence |diff(36->48)|=1.18e-07)
+[PASS] Asymmetric Morse graphene-T chemisorption (De=0.8 eV, a=2/A, K=20 eV/A^2, T=10 K):
+       <p^2>_dyn=31.7189 < <p^2>_rigid=32.8864 (-3.55% softening; <V''> shifts -0.29%)
 
 === SECTION 2: SOLID-STATE BROADENING, CNT, DEBYE FOILS, MOSSBAUER ZPL & ATOMIC 3H ===
 163Ho EC (Q_EC=2833 eV, t1/2=4570 yr): bar_sigma = 1.779e-47 cm^2
@@ -21,7 +30,7 @@ Iso    | Q(keV) | pe(keV) | Erec(meV) | dr_10(A) | dr_1.5(A) | DebyeFWHM(meV) | 
 187Re  |  2.470 |   50.30 |     7.265 |   0.0285 |    0.1900 |          32.91 |   0.30 |  7.38e-01 |  7.35e-01
 163Ho  |  2.833 |  0 (EC) |        ~0 |        0 |         0 |    0 (calorim) |      0 |  1.00e+00 |  1.00e+00
 
-PTOLEMY CNT (2203.11228) exact radial Bessel & polar-cap penalty:
+PTOLEMY CNT (2203.11228) Dirichlet radial Bessel & polar-cap penalty:
   R_eff=0.8 A: sig_perp=207.7 meV (FWHM=489.0 meV), f_Omega(sig<=10meV)=1.16e-03, f_Omega(sig<=1.5meV)=2.61e-05
   R_eff=1.0 A: sig_perp=166.1 meV (FWHM=391.2 meV), f_Omega(sig<=10meV)=1.81e-03, f_Omega(sig<=1.5meV)=4.08e-05
   R_eff=1.5 A: sig_perp=110.7 meV (FWHM=260.8 meV), f_Omega(sig<=10meV)=4.08e-03, f_Omega(sig<=1.5meV)=9.17e-05
@@ -37,6 +46,12 @@ Morse desorption-stability FWHM floor (eps_b = 45 k_B T, alpha = 1/1.5 A^-1):
   T=4.00 K: 3H:288.9(th 114.7) | 241Pu:11.4(th 13.6) | 171Tm:33.0(th 36.0) | 151Sm:32.0(th 33.8)
 
 === SECTION 3: DEC 2026 3-NEUTRINO ASIMOV POISSON PLR PHASE DIAGRAM ===
+CnuB baseline: T_nu0=1.9454 K (0.16764 meV), n0=56.008 cm^-3
+NuFIT 7.0 NO (m1=0): m=(0.000, 8.631, 50.060) meV, sum=58.69 meV
+                     |U_ei|^2=(0.6806, 0.2970, 0.02237), |U_e1|^2+|U_e2|^2=0.9776
+                     Gamma_M/Gamma_D per eigenstate = (1.000, 1.885, 1.979); f_c = (1.0000, 1.0025, 1.1003)
+Relativistic 171Tm p_e^2 enhancement: 1 + Q/(2 m_e c^2) = 1.094 (p_e boost +4.6%)
+Atomic 3H thermal FWHM floor at 1 K: 57.36 meV
 [PASS] Long et al. (2014) benchmark: Gamma_D=4.056/yr, Gamma_M=8.113/yr, Table-1 r_SN=74.2 (pub: 74)
 
 Phase Diagram (t=3 yr, b_ext=1e-2 yr^-1 eV^-1, S_res>=10):
@@ -64,8 +79,8 @@ Isotope           | NO15 M (kg) | NO15 D (kg) | NO3 M (kg) | IO15 M (kg) | Act N
 3H (atomic)       |   1.816e+00 |   3.599e+00 |  1.383e-01 |   4.161e-02 |     6.46e+17 | trap/calor
 241Pu (impulse)   |   3.618e+02 |   7.170e+02 |  2.754e+01 |   8.289e+00 |     1.38e+18 |   4.52e+06
 241Pu (ZPL 9.8%)  |   3.680e+03 |   7.294e+03 |  2.802e+02 |   8.432e+01 |     1.40e+19 |   4.60e+07
-171Tm             |   5.259e+03 |   1.042e+04 |  4.004e+02 |   1.205e+02 |     2.12e+20 |   9.26e+07
-151Sm             |   6.786e+04 |   1.345e+05 |  5.166e+03 |   1.555e+03 |     6.70e+19 |   1.35e+09
+171Tm             |   5.306e+03 |   1.052e+04 |  4.040e+02 |   1.216e+02 |     2.14e+20 |   9.35e+07
+151Sm             |   6.800e+04 |   1.348e+05 |  5.177e+03 |   1.558e+03 |     6.71e+19 |   1.36e+09
 106Ru             |   1.790e+02 |   3.548e+02 |  1.363e+01 |   4.101e+00 |     2.19e+19 |   5.09e+06
 63Ni              |   1.957e+04 |   3.879e+04 |  1.490e+03 |   4.485e+02 |     4.11e+19 |   9.37e+08
 187Re             |   1.839e+09 |   3.644e+09 |  1.400e+08 |   4.212e+07 |     3.00e+15 |   2.96e+13
@@ -79,9 +94,11 @@ External background sensitivity M_spec (M_PLR) in g of 3H (NO m1=0, Maj, t=3 yr)
   FWHM=20.0 meV: b=1e-04:2042(369)g | b=1e-02:2042(486)g | b=1e+00:2044(927)g | b=1e+01:2077(1647)g | b=1e+02:3631(3631)g
 
 === SECTION 4: DEC 2026 NON-CAPTURE BENCHMARK AUDIT (NuFIT 7.0 minimal NO, m1=0) ===
-Stodolsky torque (208Pb, a0=1e-15 cm/s^2): Dirac eta_min = 1.90e+09 (Majorana: infinity / identically 0)
-Coherent NC scattering (208Pb spin-0 Q_A=0, a0=1e-15 cm/s^2): Dirac eta_min = 8.87e+13, Majorana eta_min = 1.37e+17 (with BS22 Q_A=A-2Z: 5.48e+13)
-Ion storage ring (157Gd RBb on nu_3, gamma=2.19e+05, 204 TeV/u): Dirac eta_min = 2.61e+10, Majorana = 1.31e+10
+[PASS] Weyl 4x4 Dirac algebra confirms nu_L + nubar_R Stodolsky cancellation (me_nuL=+1.3714, me_nubarR=-1.3714)
+Stodolsky torque (208Pb A/Z, a0=1e-15 cm/s^2): standard symmetric CnuB -> infinity (0) for BOTH Dirac & Majorana;
+                 maximally asymmetric 100% nu_L-only (BS22 Sec. 7, beta_E=1.23e-3): Dirac eta_min = 3.28e+09, Majorana = 1.67e+09
+Coherent NC scattering (208Pb spin-0 Q_A=0, eps=0, a0=1e-15 cm/s^2): Dirac eta_min = 6.62e+13, Majorana eta_min = 1.13e+17 (with BS22 Q_A=A-2Z: 4.14e+13)
+Ion storage ring (157Gd^64+ RBb on nu_3, gamma=2.19e+05, 204 TeV/u, I=64, delta_nu=5.81e-03): Dirac eta_min = 5.44e+15, Majorana = 2.72e+15
 Kalia (2404.11664) spherical-Earth tunneling parameter delta^(3/2) k R_earth = 0.017 (<< 1; >> 1 required for flat-Earth limit -> asymmetry O(delta) ~ 1e-8)
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 1.17 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 9.72 s.

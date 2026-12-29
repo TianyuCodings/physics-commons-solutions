@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Standalone verification suite for PC-000083 (Seed fields for magnetism in
-galaxies and galaxy clusters).
+galaxies and galaxy clusters) — Revised submission addressing Issue #11483
+reviewer requests 1 and 2.
 
-Verifies all analytical identities, numerical bounds, convergence checks,
-robustness sweeps, and observational benchmark tables for Theorems 1-3 and the
-unified synthesis (Theorem 4) reported in SOLUTION.md.
+Verifies all analytical identities, numerical bounds, counterexamples,
+convergence checks, full parameter-grid robustness sweeps, and observational
+benchmark tables for Theorems 1-3 and the unified synthesis (Theorem 4)
+reported in SOLUTION.md.
 
 Dependencies: Python 3 standard library + numpy + scipy only. No network or
 external file I/O.
@@ -66,13 +68,24 @@ assert abs(ages[0.0] - 13.796) < 0.01
 assert abs(ages[1.72] - 3.775) < 0.01
 assert abs(ages[2.553] - 2.553) < 0.01
 assert abs(ages[5.565] - 1.023) < 0.01
+
+# Verify Braginskii dynamic viscosity coefficient vs Spitzer 2.21e-15 T_K^(5/2)/lnL
+_T_K = 1.0e8
+_kT = K_B * _T_K
+_nu_ii = (4.0 * math.sqrt(math.pi) / 3.0) * (1.0e-3 / 1.158) * (E_CHG ** 4) * 40.0 / (math.sqrt(M_P) * _kT ** 1.5)
+_mu_par = 0.96 * (1.0e-3 / 1.158) * _kT / _nu_ii
+_mu_Sp = 2.21e-15 * (_T_K ** 2.5) / 40.0
+assert abs(_mu_par - _mu_Sp) / _mu_Sp < 5e-4
+
 print(f"K_RM = {K_RM_KPC:.6f} rad m^-2 cm^3 uG^-1 kpc^-1")
 print(f"n_e0 = {N_E0:.4e} cm^-3")
+print(f"Braginskii vs Spitzer dynamic viscosity rel diff = {100*abs(_mu_par-_mu_Sp)/_mu_Sp:.3f}%")
 for z, age in ages.items():
     print(f"  z = {z:5.3f} -> t(z) = {age:6.3f} Gyr")
 
 # ==============================================================================
-# 1. THEOREM 1: EXACT CAUCHY-LAGRANGIAN NON-STRETCHING FIELD & FARADAY-RM BOUNDS
+# 1. THEOREM 1: CAUCHY-LAGRANGIAN FIELD & SOLENOIDAL FARADAY-RM BOUNDS
+#    (NON-STRETCHING CEILINGS, SIGMA-BOUNDED EXTENSION, & STRETCHING COUNTEREXAMPLE)
 # ==============================================================================
 print("\n" + "=" * 78)
 print("1. THEOREM 1: CAUCHY-LAGRANGIAN FIELD & SOLENOIDAL FARADAY-RM BOUNDS")
@@ -135,18 +148,72 @@ def G_bar_gl(s1: float, s2: float, s3: float, n: int = 80):
     return float(np.sum(W * G)), vol_term
 
 
-# 1(a) Verify singular-value convexity bounds on 2,000 random non-stretching deformations
+def sigma_min_from_A(A_req: float, Delta: float) -> float:
+    """Exact minimum largest singular value Sigma_min >= Delta^(-1/3) required
+    to achieve A_rms(F) >= A_req at fixed overdensity Delta, solving
+    sqrt((2 * Sigma^2 * Delta^2 + Sigma^(-4)) / 3) = A_req.
+    """
+    if A_req <= Delta ** (2.0 / 3.0):
+        return Delta ** (-1.0 / 3.0)
+    lo = Delta ** (-1.0 / 3.0)
+    hi = max(2.0, math.sqrt(1.5) * A_req / Delta + 1.0)
+    return optimize.brentq(
+        lambda S: math.sqrt((2.0 * (S ** 2) * (Delta ** 2) + S ** (-4)) / 3.0) - A_req,
+        lo, hi, xtol=1e-13
+    )
+
+
+# 1(a) Verify singular-value convexity bounds for non-stretching (Sigma=1)
+#      AND general Sigma-bounded deformations (sigma_max(F) <= Sigma)
 rng = np.random.default_rng(20260083)
 for Delta in (10.0, 215.0, 1565.0, 14515.0):
     A_iso = Delta ** (2.0 / 3.0)
     A_1D = math.sqrt((2.0 * Delta ** 2 + 1.0) / 3.0)
     A_2D = math.sqrt((Delta ** 2 + 2.0 * Delta) / 3.0)
     assert A_iso < A_2D < A_1D
-    w = rng.exponential(size=(500, 3))
-    w /= np.sum(w, axis=1, keepdims=True)
-    u = -2.0 * math.log(Delta) * w
-    A_rand = Delta * np.sqrt(np.mean(np.exp(u), axis=1))
-    assert np.all(A_rand >= A_iso - 1e-12) and np.all(A_rand <= A_1D + 1e-12)
+    for Sigma in (1.0, 2.0, 5.0, 10.0):
+        A_ceil = math.sqrt((2.0 * (Sigma ** 2) * (Delta ** 2) + Sigma ** (-4)) / 3.0)
+        G_ceil = (Sigma ** 3) * (Delta ** 2)
+        w = rng.exponential(size=(500, 3))
+        w /= np.sum(w, axis=1, keepdims=True)
+        u = -2.0 * math.log((Sigma ** 3) * Delta) * w
+        sig = Sigma * np.exp(0.5 * u)
+        A_rand = Delta * np.sqrt(np.mean(sig ** 2, axis=1))
+        assert np.all(A_rand >= A_iso - 1e-11) and np.all(A_rand <= A_ceil + 1e-11)
+        vecs = rng.normal(size=(500, 3))
+        vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+        finv2 = np.sum((vecs / sig) ** 2, axis=1)
+        ft2 = np.sum((vecs * sig) ** 2, axis=1)
+        G_vals = 0.5 * (Delta ** 2) * (ft2 / np.sqrt(finv2) + finv2 ** (-1.5))
+        assert np.all(G_vals <= G_ceil * (1.0 + 1e-12))
+print("1(a) Singular-value convexity bounds verified for Sigma=1 (non-stretching) and Sigma in {2,5,10}.")
+
+# 1(a-ce) Explicit stretching/shear counterexample at fixed Delta: F_N = diag(N, 1/(N*Delta), 1)
+print("1(a-ce) Stretching/shear counterexample F_N = diag(N, 1/(N*Delta), 1) at fixed Delta:")
+for Delta in (10.0, 215.0, 14515.0):
+    A_nonstretch = math.sqrt((2.0 * Delta ** 2 + 1.0) / 3.0)
+    for N in (1.0, 2.0, 10.0, 100.0, 1000.0, 1.0e5):
+        s1, s2, s3 = N, 1.0 / (N * Delta), 1.0
+        F_N = np.diag([s1, s2, s3])
+        assert abs(float(np.linalg.det(F_N)) - 1.0 / Delta) / (1.0 / Delta) < 1e-13
+        A_N = Delta * math.sqrt((s1 ** 2 + s2 ** 2 + s3 ** 2) / 3.0)
+        G_e1 = G_exact(F_N, np.array([1.0, 0.0, 0.0]))
+        G_bar = G_bar_RF(s1, s2, s3)
+        assert abs(G_e1 - (N ** 3) * (Delta ** 2)) / ((N ** 3) * (Delta ** 2)) < 1e-13
+        if N >= 2.0:
+            assert A_N > A_nonstretch
+            assert G_e1 > Delta ** 2
+        if N >= 1000.0:
+            assert abs(A_N / (N * Delta / math.sqrt(3.0)) - 1.0) < 1e-5
+            G_bar_asymp = 0.25 * N * Delta * math.log(4.0 * N * Delta)
+            assert abs(G_bar / G_bar_asymp - 1.0) < 2e-5
+    # Print concise summary at N=2, 100, 1000
+    A2 = Delta * math.sqrt((4.0 + 1.0 + (2.0 * Delta) ** -2) / 3.0)
+    A100 = Delta * math.sqrt((1.0e4 + 1.0 + (100.0 * Delta) ** -2) / 3.0)
+    gb100 = G_bar_RF(100.0, 1.0 / (100.0 * Delta), 1.0)
+    print(f"  Delta={Delta:7.1f}: Sigma<=1 ceil A_1D={A_nonstretch:8.2f}; "
+          f"F_N(N=2) -> A={A2:9.2f} (> A_1D!), F_N(N=100) -> A={A100:10.2f}, "
+          f"G(e1)={1e6*Delta**2:.2e}, G_bar={gb100:.2e}")
 
 # 1(b) Verify 3D solenoidal Fourier angular contraction (including helical cancellation)
 U_mat, _ = np.linalg.qr(rng.normal(size=(3, 3)))
@@ -177,7 +244,7 @@ print(f"1(b) 3D solenoidal Fourier contraction verified: |num - ana| = {abs(ang_
 
 # 1(c) Verify exact triaxial Carlson R_F identity, ellipsoid volume identity, global lower bound, 1D/2D limits & Delta*
 max_rf_err = 0.0
-for s in [(1.0, 1.0, 1.0), (1.0, 1.0, 0.01), (1.0, 0.1, 0.1), (0.8, 0.5, 0.25), (1.0, 0.4, 0.05), (1.5, 0.8, 0.2)]:
+for s in [(1.0, 1.0, 1.0), (1.0, 1.0, 0.01), (1.0, 0.1, 0.1), (0.8, 0.5, 0.25), (1.0, 0.4, 0.05), (1.5, 0.8, 0.2), (5.0, 1.0, 0.02)]:
     gb_gl, vt = G_bar_gl(*s, n=100)
     gb_rf = G_bar_RF(*s)
     detF = s[0] * s[1] * s[2]
@@ -205,7 +272,7 @@ assert abs(Delta_star - 29.32249144) < 1e-6
 print(f"1(c) Exact 1D-to-2D sky-averaged RM crossover: Delta_b* = {Delta_star:.6f}, "
       f"G_bar(Delta_b*) = {G_bar_1D(Delta_star):.4f}")
 
-# Dense 61x61 simplex global maximization certification via exact Carlson R_F
+# Dense 61x61 non-stretching simplex global maximization certification via exact Carlson R_F
 for Delta in (2.0, 10.0, 29.32249144, 50.0, 215.0, 1565.0, 14515.0):
     lD = math.log(Delta)
     bound = max(G_bar_1D(Delta), G_bar_2D(Delta))
@@ -217,13 +284,20 @@ for Delta in (2.0, 10.0, 29.32249144, 50.0, 215.0, 1565.0, 14515.0):
             if gb > max_seen:
                 max_seen = gb
     assert max_seen <= bound * (1.0 + 1e-12), (Delta, max_seen, bound)
-print("1(c) Dense 61x61 simplex maximization certified to 1e-12: max_{s_i<=1} G_bar(F) = max(G_bar_1D, G_bar_2D).")
+print("1(c) Dense 61x61 non-stretching simplex maximization certified to 1e-12: max_{s_i<=1} G_bar(F) = max(G_bar_1D, G_bar_2D).")
 
-# 1(d) Quantitative refutation of 2503.09599 no-dynamo claim across 4 benchmarks
-# Fiducial 2503.09599 models (conservative upper edge of Run A Table tab:scales as L_par,0):
-#   Model I    (PL+DESI):         b_pmf(z=10)=4.2 pG,  b_pmf(0)=0.83*4.2=3.486 pG,  L_par,0=4.0 kpc
-#   Model II   (PL+DESI+PP+Mb):   b_pmf(z=10)=9.6 pG,  b_pmf(0)=0.83*9.6=7.968 pG,  L_par,0=8.0 kpc
-#   Model III  (95% CL upper):    b_pmf(z=10)=16.0 pG, b_pmf(0)=0.83*16=13.280 pG,  L_par,0=16.0 kpc
+# Cross-check Issue #9631 Theorem 5(1) isotropic compression-only benchmark (5-10 pG)
+b_9631_gal_lo = 5.0e-3 * (1.0e6 ** (2.0 / 3.0))   # nG
+b_9631_gal_hi = 10.0e-3 * (1.0e6 ** (2.0 / 3.0))  # nG
+b_9631_cl_lo = 5.0e-3 * (200.0 ** (2.0 / 3.0))    # nG
+b_9631_cl_hi = 10.0e-3 * (1000.0 ** (2.0 / 3.0))  # nG
+assert abs(b_9631_gal_lo - 50.0) < 0.1 and abs(b_9631_gal_hi - 100.0) < 0.1
+assert abs(b_9631_cl_lo - 0.171) < 0.01 and abs(b_9631_cl_hi - 1.0) < 0.01
+print(f"1(d-ref) Issue #9631 Theorem 5(1) isotropic benchmarks reproduced: "
+      f"galaxies={b_9631_gal_lo:.1f}-{b_9631_gal_hi:.1f} nG, clusters={b_9631_cl_lo:.2f}-{b_9631_cl_hi:.2f} nG.")
+
+# 1(d) Non-stretching (Sigma<=1) compression ceilings & minimum required stretch Sigma_min
+#      for 2503.09599 Batchelor PMF across 4 benchmarks
 n0_coma, rc_coma, beta_coma, z_coma = 3.44e-3, 291.0, 0.75, 0.023
 ne_bar_coma = N_E0 * (1.0 + z_coma) ** 3
 Delta0_coma = n0_coma / ne_bar_coma
@@ -257,7 +331,7 @@ def coma_sigma_rm(r_perp_kpc: float, b0_uG: float, Lpar0_kpc: float, half_path: 
     return out
 
 
-print("\n1(d) Quantitative Refutation Table (2503.09599 Batchelor PMF vs Observations):")
+print("\n1(d) Non-Stretching (Sigma<=1) Ceilings & Minimum Stretching Factors Sigma_min (2503.09599 PMF):")
 # Coma
 for lbl, b0_pG, Lpar0 in [("PL+DESI (3.49 pG, L=4 kpc)", 3.486, 4.0),
                           ("PL+DESI+PP+Mb (7.97 pG, L=8 kpc)", 7.968, 8.0),
@@ -266,17 +340,20 @@ for lbl, b0_pG, Lpar0 in [("PL+DESI (3.49 pG, L=4 kpc)", 3.486, 4.0),
     B_iso = (1 + z_coma) ** 2 * b0_uG * Delta0_coma ** (2.0 / 3.0)
     B_2D = (1 + z_coma) ** 2 * b0_uG * math.sqrt((Delta0_coma ** 2 + 2.0 * Delta0_coma) / 3.0)
     B_1D = (1 + z_coma) ** 2 * b0_uG * math.sqrt((2.0 * Delta0_coma ** 2 + 1.0) / 3.0)
+    Smin_B = sigma_min_from_A(4.7 / ((1 + z_coma) ** 2 * b0_uG), Delta0_coma)
     rm_51 = coma_sigma_rm(51.0, b0_uG, Lpar0, half_path=True)
     rm_1250 = coma_sigma_rm(1250.0, b0_uG, Lpar0, half_path=False)
+    Smin_51 = (299.0 / rm_51["max1D"]) ** (2.0 / 3.0)
+    Smin_1250 = (36.0 / rm_1250["max1D"]) ** (2.0 / 3.0)
     print(f"  Coma [{lbl}]: Delta_0={Delta0_coma:.1f}")
-    print(f"    Core B [uG]: iso={B_iso:.4e}, 2D={B_2D:.4f}, max1D={B_1D:.4f} (obs 4.7 uG -> shortfall {4.7/B_1D:.1f}x max1D, {4.7/B_iso:.0f}x iso)")
-    print(f"    5C4.85 (51 kpc, obs 299 rad/m^2):   iso={rm_51['iso']:.4f}, bar1D={rm_51['bar1D']:.4f}, bar2D={rm_51['bar2D']:.4f}, max1D={rm_51['max1D']:.3f} (shortfall {299/rm_51['max1D']:.1f}x max1D, {299/rm_51['bar2D']:.0f}x bar2D)")
-    print(f"    5C4.42 (1250 kpc, obs 36 rad/m^2):  iso={rm_1250['iso']:.5f}, bar1D={rm_1250['bar1D']:.5f}, bar2D={rm_1250['bar2D']:.5f}, max1D={rm_1250['max1D']:.4f} (shortfall {36/rm_1250['max1D']:.0f}x max1D)")
+    print(f"    Core B [uG]: iso={B_iso:.4e}, 2D={B_2D:.4f}, max1D={B_1D:.4f} (obs 4.7 uG -> non-stretch shortfall {4.7/B_1D:.1f}x, Sigma_min^(B)={Smin_B:.1f})")
+    print(f"    5C4.85 (51 kpc, obs 299 rad/m^2):   iso={rm_51['iso']:.4f}, bar1D={rm_51['bar1D']:.4f}, bar2D={rm_51['bar2D']:.4f}, max1D={rm_51['max1D']:.3f} ({299/rm_51['max1D']:.1f}x short, Limber Sigma_min^(RM)={Smin_51:.2f})")
+    print(f"    5C4.42 (1250 kpc, obs 36 rad/m^2):  iso={rm_1250['iso']:.5f}, bar1D={rm_1250['bar1D']:.5f}, bar2D={rm_1250['bar2D']:.5f}, max1D={rm_1250['max1D']:.4f} ({36/rm_1250['max1D']:.0f}x short, Limber Sigma_min^(RM)={Smin_1250:.1f})")
     assert rm_51["max1D"] < 299.0 / 15.0
     assert rm_1250["max1D"] < 36.0 / 450.0
+    assert abs(Smin_B - 4.7 / B_1D) / Smin_B < 1e-6
 
 # CARLA J1510+5958 (z=1.72, obs sigma_RM > 155 rad/m^2, B_phys >= 0.4 uG)
-# Conservatively retains z=10 amplitude (4.2, 9.6, 16.0 pG) without z=10->0 decay
 z_carla = 1.72
 ne_bar_carla = N_E0 * (1.0 + z_carla) ** 3
 print(f"  CARLA J1510+5958 (z=1.72, n_e,bar={ne_bar_carla:.3e} cm^-3, obs sigma_RM > 155 rad/m^2, B_phys >= 0.4 uG):")
@@ -288,20 +365,21 @@ for L_kpc, ne_c in [(170.0, 1.052e-2), (340.0, 6.973e-3), (600.0, 4.716e-3)]:
         b0_uG = b0_pG * 1e-6
         B_iso = (1 + z_carla) ** 2 * b0_uG * D_c ** (2.0 / 3.0)
         B_1D = (1 + z_carla) ** 2 * b0_uG * math.sqrt((2.0 * D_c ** 2 + 1.0) / 3.0)
+        Smin_B = sigma_min_from_A(0.4 / ((1 + z_carla) ** 2 * b0_uG), D_c)
         s_base = K_RM_KPC * ne_c * ((1 + z_carla) ** 1.5) * b0_uG * math.sqrt((2.0 / 3.0) * L_kpc * Lpar0)
         s_iso = s_base * math.sqrt(D_c)
         s_b2d = s_base * math.sqrt(G_bar_2D(D_c))
         s_m1d = s_base * D_c
-        print(f"    L={L_kpc:3.0f} kpc (D={D_c:4.0f}) [{lbl}]: B_iso={B_iso:.4f}, B_1D={B_1D:.4f} uG | "
-              f"s_iso={s_iso:.3f}, s_bar2D={s_b2d:.3f}, s_max1D={s_m1d:.2f} rad/m^2 (shortfall {155/s_m1d:.2f}x max1D)")
+        Smin_RM = (155.0 / s_m1d) ** (2.0 / 3.0)
+        print(f"    L={L_kpc:3.0f} kpc (D={D_c:4.0f}) [{lbl}]: B_iso={B_iso:.4f}, B_1D={B_1D:.4f} uG (Sigma_min^B={Smin_B:.2f}) | "
+              f"s_iso={s_iso:.3f}, s_bar2D={s_b2d:.3f}, s_max1D={s_m1d:.2f} rad/m^2 ({155/s_m1d:.2f}x short, Sigma_min^RM={Smin_RM:.2f})")
         assert s_m1d < 155.0 / 2.5
         assert B_1D < 0.4 / 1.7
 
-# A3667-A3651 filament (z=0.058, Stuardi+26 / Dietl+24: central ne=5.5e-5, Delta=215, L=4000 kpc;
-# inclined ~60 deg TO THE SKY PLANE => angle between filament axis and LOS is theta = 90 - 60 = 30 deg!)
+# A3667-A3651 filament (z=0.058, central ne=5.5e-5, Delta=215, L=4000 kpc; inc=60 deg to sky => theta=30 deg to axis)
 z_fil, ne_fil, D_fil, L_fil = 0.058, 5.5e-5, 215.0, 4000.0
 F_fil_215 = np.diag([1.0, 1.0 / math.sqrt(D_fil), 1.0 / math.sqrt(D_fil)])
-n_fil_obs = np.array([math.cos(math.radians(30.0)), math.sin(math.radians(30.0)), 0.0])  # 60 deg to sky plane
+n_fil_obs = np.array([math.cos(math.radians(30.0)), math.sin(math.radians(30.0)), 0.0])
 print(f"  A3667-A3651 Filament (z=0.058, ne=5.5e-5, Delta={D_fil:.0f}, L=4 Mpc, inc=60° to sky -> theta=30° to axis):")
 for lbl, b0_pG, Lpar0 in [("PL+DESI (3.49 pG, L=4 kpc)", 3.486, 4.0),
                           ("PL+DESI+PP+Mb (7.97 pG, L=8 kpc)", 7.968, 8.0),
@@ -310,14 +388,16 @@ for lbl, b0_pG, Lpar0 in [("PL+DESI (3.49 pG, L=4 kpc)", 3.486, 4.0),
     B_iso = (1 + z_fil) ** 2 * b0_uG * D_fil ** (2.0 / 3.0)
     B_2D = (1 + z_fil) ** 2 * b0_uG * math.sqrt((D_fil ** 2 + 2.0 * D_fil) / 3.0)
     B_1D = (1 + z_fil) ** 2 * b0_uG * math.sqrt((2.0 * D_fil ** 2 + 1.0) / 3.0)
+    Smin_B = sigma_min_from_A(0.1 / ((1 + z_fil) ** 2 * b0_uG), D_fil)
     s_base = K_RM_KPC * ne_fil * ((1 + z_fil) ** 1.5) * b0_uG * math.sqrt((2.0 / 3.0) * L_fil * Lpar0)
     s_iso = s_base * math.sqrt(D_fil)
     s_2d_90 = s_base * math.sqrt(G_exact(F_fil_215, np.array([0.0, 1.0, 0.0])))
     s_2d_obs = s_base * math.sqrt(G_exact(F_fil_215, n_fil_obs))
     s_2d_bar = s_base * math.sqrt(G_bar_2D(D_fil))
     s_m1d = s_base * D_fil
-    print(f"    [{lbl}]: B_iso={B_iso*1e3:.3f}, B_2D={B_2D*1e3:.3f}, B_1D={B_1D*1e3:.3f} nG (obs >100 nG -> {100/(B_1D*1e3):.1f}x short)")
-    print(f"      sigma_RM: iso={s_iso:.5f}, 2D(90°axis)={s_2d_90:.5f}, 2D(30°axis/60°sky)={s_2d_obs:.5f}, 2D(bar)={s_2d_bar:.5f}, max1D={s_m1d:.4f} rad/m^2 (shortfall {6.9/s_m1d:.0f}x max1D, {6.9/s_2d_obs:.0f}x at 60°sky)")
+    Smin_RM = (6.9 / s_m1d) ** (2.0 / 3.0)
+    print(f"    [{lbl}]: B_iso={B_iso*1e3:.3f}, B_2D={B_2D*1e3:.3f}, B_1D={B_1D*1e3:.3f} nG (obs >100 nG -> {100/(B_1D*1e3):.1f}x short, Sigma_min^B={Smin_B:.1f})")
+    print(f"      sigma_RM: iso={s_iso:.5f}, 2D(90°axis)={s_2d_90:.5f}, 2D(30°axis/60°sky)={s_2d_obs:.5f}, 2D(bar)={s_2d_bar:.5f}, max1D={s_m1d:.4f} rad/m^2 ({6.9/s_m1d:.0f}x short, {6.9/s_2d_obs:.0f}x at 60°sky, Limber Sigma_min^RM={Smin_RM:.1f})")
     assert s_m1d < 6.9 / 240.0
     assert B_1D < 0.1 / 38.0
 
@@ -331,13 +411,18 @@ for lbl, b0_pG in [("PL+DESI (3.49 pG)", 3.486),
     B_iso = b0_nG * D_lof ** (2.0 / 3.0)
     B_2D = b0_nG * math.sqrt((D_lof ** 2 + 2.0 * D_lof) / 3.0)
     B_1D = b0_nG * math.sqrt((2.0 * D_lof ** 2 + 1.0) / 3.0)
-    print(f"    [{lbl}]: B_iso={B_iso:.4f}, B_2D={B_2D:.4f}, max1D={B_1D:.4f} nG (shortfall vs 4-10 nG: {4/B_1D:.1f}x-{10/B_1D:.1f}x max1D)")
+    Smin_lo = sigma_min_from_A(4.0 / b0_nG, D_lof)
+    Smin_hi = sigma_min_from_A(10.0 / b0_nG, D_lof)
+    print(f"    [{lbl}]: B_iso={B_iso:.4f}, B_2D={B_2D:.4f}, max1D={B_1D:.4f} nG "
+          f"(non-stretch shortfall {4/B_1D:.1f}x-{10/B_1D:.1f}x; Sigma_min^B={Smin_lo:.1f}-{Smin_hi:.1f})")
     assert B_1D < 4.0 / 36.0
 
 # Scale-invariant PMF benchmark (Carretti+24: B_1Mpc = 0.37 nG)
 B_si_lof_2D = 0.37 * math.sqrt((10.0 ** 2 + 20.0) / 3.0)
 B_si_coma_iso = (1 + z_coma) ** 2 * 0.37e-3 * Delta0_coma ** (2.0 / 3.0)
-print(f"  Scale-invariant PMF (0.37 nG): LOFAR 2D-fil = {B_si_lof_2D:.2f} nG; Coma core iso = {B_si_coma_iso:.3f} uG ({4.7/B_si_coma_iso:.1f}x below 4.7 uG)")
+B_si_coma_1D = (1 + z_coma) ** 2 * 0.37e-3 * math.sqrt((2.0 * Delta0_coma ** 2 + 1.0) / 3.0)
+print(f"  Scale-invariant PMF (0.37 nG): LOFAR 2D-fil = {B_si_lof_2D:.2f} nG; "
+      f"Coma core iso = {B_si_coma_iso:.3f} uG ({4.7/B_si_coma_iso:.1f}x below 4.7 uG; 1D pancake = {B_si_coma_1D:.2f} uG)")
 assert abs(B_si_lof_2D - 2.340) < 0.01
 
 # ==============================================================================
@@ -419,7 +504,6 @@ def icm_state(ne: float, T_keV: float, u0_kms: float, l0_kpc: float,
     # Drift-kinetic gyroradius floor: l_{mu_par,eff}(B_kin) = rho_i(B_kin)
     B_kin_G = B_eq_G * ((rho_i_eq / l0) * (6.0 / C_lim) ** (1.0 / (2.0 * theta))) ** (theta / (1.0 + theta))
     # General-theta ultra-high-beta hard-wall breakdown floor: nu_eff(B_uhb) = Omega_i(B_uhb)
-    # where nu_eff = (3*0.96/C_lim)*beta_i*S = (2.88/C_lim)*beta_i*S
     pref_uhb = ((2.88 / C_lim) * (2.0 * n_p * kT / (rho * (u0 ** 2))) * (u0 / v_ti)
                 * (rho_i_eq / l0) * ((6.0 / C_lim) ** ((1.0 - theta) / (2.0 * theta))))
     B_uhb_G = B_eq_G * (pref_uhb ** (theta / (2.0 * theta + 1.0)))
@@ -485,25 +569,116 @@ for m in ("2A", "2B", "2B_acc"):
     if m == "2B_acc":
         assert 0.50 < eta_in < 0.56 and 0.85 < eta_out < 0.92
 
-# Sensitivity to Vazza+18 Eq. (5) CE_eff=0.04 and exact lnLambda(n_e, T)
+# Sensitivity to Vazza+18 CE_eff=0.04, exact lnL(n_e, T), and M_t=0.30 whole-cluster check
 pts_v18 = [coma_point(r, model="2B", CE_eff=0.04) for r in (50.0, 500.0, 1000.0, 2500.0)]
 eta_in_v18 = math.log(pts_v18[1]["B_fin_uG"] / pts_v18[0]["B_fin_uG"]) / math.log(pts_v18[1]["ne"] / pts_v18[0]["ne"])
 eta_out_v18 = math.log(pts_v18[3]["B_fin_uG"] / pts_v18[2]["B_fin_uG"]) / math.log(pts_v18[3]["ne"] / pts_v18[2]["ne"])
-pts_lnl = [coma_point(r, model="2B", exact_lnL=True) for r in (50.0, 500.0, 1000.0, 2500.0)]
-print(f"  Model 2B sensitivity: CE_eff=0.04 (Vazza+18) -> B(50)={pts_v18[0]['B_fin_uG']:.2f} uG, "
-      f"eta_in={eta_in_v18:.3f}, eta_out={eta_out_v18:.3f} | exact lnL -> Re_par(50)={pts_lnl[0]['Re_par']:.2f}")
-assert eta_out_v18 > 0.80 and pts_lnl[0]["Re_par"] < Re_whole_13
+re50_2a_lnl = coma_point(50.0, model="2A", M_t=0.25, exact_lnL=True)["Re_par"]
+re50_2b_lnl = coma_point(50.0, model="2B", M_t=0.25, exact_lnL=True)["Re_par"]
+re50_2a_m30 = coma_point(50.0, model="2A", M_t=0.30, exact_lnL=False)["Re_par"]
+re50_2a_m30_lnl = coma_point(50.0, model="2A", M_t=0.30, exact_lnL=True)["Re_par"]
+re50_2b_m30 = coma_point(50.0, model="2B", M_t=0.30, exact_lnL=False)["Re_par"]
+print(f"  Sensitivity: CE_eff=0.04 (2B) -> B(50)={pts_v18[0]['B_fin_uG']:.2f} uG, eta_in={eta_in_v18:.3f}, eta_out={eta_out_v18:.3f}")
+print(f"  Exact lnL (M_t=0.25): Re_par(50 kpc) = {re50_2a_lnl:.2f} (2A), {re50_2b_lnl:.2f} (2B) [both < 36]")
+print(f"  M_t=0.30 core check: Re_par(50 kpc) = {re50_2a_m30:.2f} (2A lnL=40, slightly >36), "
+      f"{re50_2a_m30_lnl:.2f} (2A exact lnL, <36), {re50_2b_m30:.2f} (2B lnL=40, <36)")
+assert eta_out_v18 > 0.80 and re50_2a_lnl < Re_whole_13 and re50_2b_lnl < Re_whole_13
+assert re50_2a_m30 > Re_whole_13 and re50_2a_m30_lnl < Re_whole_13 and re50_2b_m30 < Re_whole_13
 
-# Exact Stokes extinction radii r_ext in Coma (unlimited Braginskii)
-# St-Onge+20 Table 1 (reduced scale l0^SKSS = L/(2 pi)): USd (0.7) decays, USc (0.9) grows -> Re_par^full = 4.40-6.28
-for m, crits in [("2A", [(2.0, "full=2.0"), (2.0 * math.pi * 0.7, "SKSS=0.7/full=4.40"),
-                         (5.0, "full=5.0"), (2.0 * math.pi, "SKSS=1.0/full=6.28"), (10.0, "full=10.0")]),
-                 ("2B", [(5.0, "full=5.0"), (2.0 * math.pi, "SKSS=1.0/full=6.28"), (10.0, "full=10.0")])]:
-    for rc_c, tag in crits:
-        r_ext = optimize.brentq(lambda r: coma_point(r, model=m)["Re_par"] - rc_c, 10.0, 5000.0)
-        print(f"  Coma Stokes extinction (Model {m}, {tag:18s}): r_ext = {r_ext:6.1f} kpc ({r_ext/R500_C:.2f} R_500)")
-        if (m == "2A" and rc_c >= 2.0) or (m == "2B" and rc_c >= 2.0 * math.pi):
-            assert r_ext < 1250.0  # strictly inside 5C4.42 (1250 kpc) & 5C4.152 (1489 kpc)!
+# 2(b-ext) COMPLETE Coma Stokes-extinction phase boundary across ENTIRE quoted range
+#          Re_crit in [2*pi*0.7=4.398, 2*pi*1.0=6.283] and M_t in [0.15, 0.35] for Models 2A & 2B
+print("\n2(b-ext) COMPLETE Coma Stokes-Extinction Audit (Models 2A & 2B, Full Re_crit & M_t Grid):")
+
+# Exact Model 2B shallow minimum (because l_0(r) ~ r nearly cancels T^2/n_e ~ r^0.97 => Re_par ~ r^(+0.03))
+min_2b = {}
+for ex in (False, True):
+    res = optimize.minimize_scalar(lambda r: coma_point(r, "2B", 0.25, exact_lnL=ex)["Re_par"],
+                                   bounds=(1000.0, 20000.0), method="bounded")
+    min_2b[ex] = (res.x, res.fun / 0.25)  # (r_min, Re_min / M_t)
+    print(f"  Model 2B shallow minimum (exact_lnL={str(ex):5s}): Re_par/M_t = {res.fun/0.25:.4f} "
+          f"(Re_par={res.fun:.4f} at M_t=0.25) at r_min = {res.x:.1f} kpc")
+
+# Exact analytic phase boundary K_1250 = Re_par(1250 kpc; M_t=1) and K_1489 = Re_par(1489 kpc; M_t=1):
+# Because Re_par is strictly linear in M_t, r_ext < r_obs iff Re_crit / M_t > K_{r_obs}!
+K_bounds = {}
+for m in ("2A", "2B"):
+    for ex in (False, True):
+        K1250 = coma_point(1250.0, m, 1.0, exact_lnL=ex)["Re_par"]
+        K1489 = coma_point(1489.0, m, 1.0, exact_lnL=ex)["Re_par"]
+        K_bounds[(m, ex)] = (K1250, K1489)
+        print(f"  Model {m} (exact_lnL={str(ex):5s}): r_ext < 1250 kpc iff Re_crit/M_t > {K1250:7.4f} "
+              f"(at M_t=0.25: Re_crit > {0.25*K1250:.4f}; at Re_crit=4.40/6.28: M_t < {2*math.pi*0.7/K1250:.4f}/{2*math.pi/K1250:.4f})")
+        print(f"    r_ext < 1489 kpc iff Re_crit/M_t > {K1489:7.4f} "
+              f"(at M_t=0.25: Re_crit > {0.25*K1489:.4f}; at Re_crit=4.40/6.28: M_t < {2*math.pi*0.7/K1489:.4f}/{2*math.pi/K1489:.4f})")
+
+# Full 2 x 2 x 5 x 6 = 120-point grid test & assertion
+Re_grid = [
+    (2.0 * math.pi * 0.7, "2pi*0.7"),
+    (4.40,                "4.400"),
+    (5.00,                "5.000"),
+    (5.65,                "5.650"),
+    (2.0 * math.pi * 0.9, "2pi*0.9"),
+    (2.0 * math.pi * 1.0, "2pi*1.0"),
+]
+Mt_grid = (0.15, 0.20, 0.25, 0.30, 0.35)
+grid_count = 0
+for m in ("2A", "2B"):
+    for ex in (False, True):
+        K1250, K1489 = K_bounds[(m, ex)]
+        r_hi = 50000.0 if m == "2A" else min_2b[ex][0]
+        if not ex:
+            print(f"\n  Full (M_t, Re_crit) extinction radius grid [kpc] — Model {m} (lnL=40):")
+            print("    M_t   | " + " | ".join(f"{tag:>11s}" for _, tag in Re_grid))
+        for Mt in Mt_grid:
+            row_strs = []
+            re_lo = coma_point(10.0, m, Mt, exact_lnL=ex)["Re_par"]
+            re_hi = coma_point(r_hi, m, Mt, exact_lnL=ex)["Re_par"]
+            for rc_c, tag in Re_grid:
+                grid_count += 1
+                if re_lo > rc_c > re_hi:
+                    r_ext = optimize.brentq(
+                        lambda r: coma_point(r, m, Mt, exact_lnL=ex)["Re_par"] - rc_c,
+                        10.0, r_hi, xtol=1e-9
+                    )
+                    inside_1250 = r_ext < 1250.0
+                    inside_1489 = r_ext < 1489.0
+                    row_strs.append(f"{r_ext:10.1f}{'*' if inside_1250 else ' '}")
+                else:
+                    # Never drops below rc_c (for 2B when rc_c <= Re_min)
+                    assert m == "2B" and rc_c <= re_hi
+                    r_ext = math.inf
+                    inside_1250 = False
+                    inside_1489 = False
+                    row_strs.append(f"{'NONE':>10s} ")
+                # Exact analytic boundary assertions across ALL 120 grid points!
+                assert inside_1250 == (rc_c / Mt > K1250), (m, ex, Mt, rc_c, r_ext, K1250)
+                assert inside_1489 == (rc_c / Mt > K1489), (m, ex, Mt, rc_c, r_ext, K1489)
+                # Explicit Model 2A robustness assertion across entire quoted range & M_t<=0.35
+                if m == "2A":
+                    assert r_ext < 1250.0
+            if not ex:
+                print(f"    {Mt:.2f}  | " + " | ".join(row_strs))
+
+assert grid_count == 120
+# Explicit assertions for reviewer-highlighted Model 2B numbers (M_t=0.25 & M_t=0.30, lnL=40):
+r2b_440_skss = optimize.brentq(lambda r: coma_point(r, "2B", 0.25)["Re_par"] - 2.0 * math.pi * 0.7, 10.0, min_2b[False][0])
+r2b_440_lit = optimize.brentq(lambda r: coma_point(r, "2B", 0.25)["Re_par"] - 4.40, 10.0, min_2b[False][0])
+r2b_500 = optimize.brentq(lambda r: coma_point(r, "2B", 0.25)["Re_par"] - 5.00, 10.0, min_2b[False][0])
+r2b_565 = optimize.brentq(lambda r: coma_point(r, "2B", 0.25)["Re_par"] - 5.65, 10.0, min_2b[False][0])
+r2b_628 = optimize.brentq(lambda r: coma_point(r, "2B", 0.25)["Re_par"] - 2.0 * math.pi, 10.0, min_2b[False][0])
+r2b_628_m30 = optimize.brentq(lambda r: coma_point(r, "2B", 0.30)["Re_par"] - 2.0 * math.pi, 10.0, min_2b[False][0])
+r2b_628_m30_lnl = optimize.brentq(lambda r: coma_point(r, "2B", 0.30, exact_lnL=True)["Re_par"] - 2.0 * math.pi, 10.0, min_2b[True][0])
+assert abs(r2b_440_skss - 5293.1) < 1.0 and r2b_440_skss > 1250.0
+assert abs(r2b_440_lit - 5158.6) < 1.0 and r2b_440_lit > 1250.0
+assert abs(r2b_500 - 1718.4) < 1.0 and r2b_500 > 1250.0
+assert abs(r2b_565 - 1225.3) < 1.0 and r2b_565 < 1250.0
+assert abs(r2b_628 - 989.3) < 1.0 and r2b_628 < 1250.0
+assert abs(r2b_628_m30 - 1484.6) < 1.0 and r2b_628_m30 > 1250.0
+assert abs(r2b_628_m30_lnl - 1346.6) < 1.0 and r2b_628_m30_lnl > 1250.0
+print(f"  Verified all {grid_count} (model, exact_lnL, M_t, Re_crit) grid points (* denotes r_ext < 1250 kpc).")
+print(f"  Model 2B (M_t=0.25, lnL=40): r_ext = {r2b_440_skss:.1f} (2pi*0.7) / {r2b_440_lit:.1f} (4.40) / "
+      f"{r2b_500:.1f} (5.00) / {r2b_565:.1f} (5.65) / {r2b_628:.1f} kpc (2pi); "
+      f"at M_t=0.30 & 2pi: {r2b_628_m30:.1f} kpc (lnL=40), {r2b_628_m30_lnl:.1f} kpc (exact lnL) [both > 1250 kpc].")
 
 # 2(c) CARLA J1510+5958, A3667-A3651, and LOFAR filaments
 print("\n2(c) Proto-Cluster & Cosmic-Filament Dynamo Benchmarks:")
@@ -517,13 +692,16 @@ for name, st, t_av in [("CARLA J1510 (z=1.72)", carla_st, 2.0),
     print(f"  {name:22s}: Re_par={st['Re_par']:6.2f}, t0={st['t0_gyr']:.2f} Gyr, "
           f"N_eddy={t_av/st['t0_gyr']:4.2f}, B_kin={st['B_kin_G']*1e9:.3f} nG, "
           f"B_uhb={st['B_uhb_G']*1e9:.3f} nG, B_eq={st['B_eq_uG']:.3f} uG, B_reg(t)={B_sec:.3f} uG")
-# In LOFAR filaments, even the 1D-compressed 2503.09599 PL+DESI+PP+Mb field (65.2 pG) lies strictly below B_uhb (217 pG)!
-assert 65.2e-12 < lofar_st["B_uhb_G"]
+# In LOFAR filaments, even the non-stretching 1D-compressed 2503.09599 PL+DESI+PP+Mb field (65.2 pG) lies below B_uhb (217 pG)
+B_1D_lofar_G = 7.968e-12 * math.sqrt((2.0 * 10.0 ** 2 + 1.0) / 3.0)
+assert B_1D_lofar_G < lofar_st["B_uhb_G"]
 
 # CARLA Spitzer-Braginskii kinematic vs Biermann & 2503.09599 seeds (including T=2-5 keV sensitivity)
-B_bier_comp_uG = 1.0e-18 * (2.72 ** 2) * ((6.973e-3 / ne_bar_carla) ** (2.0 / 3.0)) * 1.0e6
+D_carla_340 = 6.973e-3 / ne_bar_carla
+B_bier_comp_uG = 1.0e-18 * ((1.0 + z_carla) ** 2) * (D_carla_340 ** (2.0 / 3.0)) * 1.0e6
+B_pmf_comp_uG = 9.6e-12 * ((1.0 + z_carla) ** 2) * (D_carla_340 ** (2.0 / 3.0)) * 1.0e6
 efold_bier = math.log(0.4 / B_bier_comp_uG)
-efold_pmf = math.log(0.4 / 0.0096)
+efold_pmf = math.log(0.4 / B_pmf_comp_uG)
 for cK in (0.03, 0.05, 0.10):
     gamma_sp = cK * math.sqrt(carla_st["Re_par"]) / carla_st["t0_gyr"]
     t_bier = efold_bier / gamma_sp
@@ -574,7 +752,6 @@ def dynamo_bvp_eigs(D_val: float, R_U: float, bc: str = "vacuum", profile: str =
         M = np.block([[L_ad[1:-1, 1:-1], L_al[1:-1, 1:-1]],
                       [D_val * np.eye(N - 1), L_ad[1:-1, 1:-1]]])
     elif bc == "mixed":
-        # Open-radial / vacuum-azimuthal: dBr/dz(+-1)=0, Bp(+-1)=0
         B_bb = D1[np.ix_([0, N], [0, N])]
         B_bi = D1[np.ix_([0, N], range(1, N))]
         E_br = np.zeros((N + 1, N - 1))
@@ -585,7 +762,6 @@ def dynamo_bvp_eigs(D_val: float, R_U: float, bc: str = "vacuum", profile: str =
         M = np.block([[L_ad[1:-1, :] @ E_br, L_al[1:-1, :] @ E_bp],
                       [D_val * np.eye(N - 1), L_ad[1:-1, :] @ E_bp]])
     elif bc == "conducting":
-        # Zero tangential E-field (no-flux): (d/dz - R_U z) Br(+-1) = (d/dz - R_U z) Bp(+-1) = 0
         Op = D1 - R_U * np.diag(z)
         B_bb = Op[np.ix_([0, N], [0, N])]
         B_bi = Op[np.ix_([0, N], range(1, N))]
@@ -634,7 +810,7 @@ print(f"  MW (Chamandy+14 Table 1/2): r=8 kpc (RU=1.36/1.4)={g_mw8_t1:+.4f}/{g_m
       f"r=4 kpc (RU=1.14/1.1)={g_mw4_t1:+.4f}/{g_mw4:+.4f} "
       f"(gamma={g_mw4_t1/0.425:.2f} Gyr^-1, blowout RU_max={ru_max_mw4:.4f})")
 
-# BC-independence check: mixed and conducting BCs (excluding trivial conserved-flux gamma=0 modes at R_U=0)
+# BC-independence check: mixed and conducting BCs
 ev_9_mix0 = dynamo_bvp_eigs(-3.2, 0.0, "mixed")
 ev_9_mix1 = dynamo_bvp_eigs(-3.2, 1.0, "mixed")
 ev_s_mix0 = dynamo_bvp_eigs(-2.3, 0.0, "mixed")
@@ -692,9 +868,7 @@ assert np.max(np.abs(M_c - M_mc)) < 2.5e-3
 print(f"\n3(b) Carlson R_D tensor verified: |Tr-1|={abs(np.trace(M_c)-1):.1e}, "
       f"max|Carlson-Quad|={np.max(np.abs(M_c-M_q)):.2e}, max|Carlson-MC|={np.max(np.abs(M_c-M_mc)):.2e}")
 
-# Verify exact face-on small-Sh dust/sync ratio = 2/5 and quadratic global laws:
-#   Continuous OU:       (1 - 3 m_z)/Sh^2 -> 1/14
-#   1-step renovation:   (1 - 3 m_z)/Sh^2 -> 3/35 (Nazareth, Santhosh & Chamandy 2025)
+# Verify exact face-on small-Sh dust/sync ratio = 2/5 and quadratic global laws
 C_small = np.array([[1.0, -0.005, 0.0], [-0.005, 1.0 + 0.5e-4, 0.0], [0.0, 0.0, 1.0]])
 M_sm = M_carlson(C_small)
 P_dust_sm = math.hypot(M_sm[0, 0] - M_sm[1, 1], 2.0 * M_sm[0, 1])
@@ -763,10 +937,13 @@ for cl, cname in [("OU", "Continuous OU"), ("ren", "1-step renovation (Nazareth+
 for p0 in (0.15, 0.20):
     ez_0 = optimize.brentq(lambda ez: disk_pol_observables(0.0, ez, 50.0, p0, "OU")[0] - 0.006, 0.05, 1.0)
     P_glob_mid, P_res_mid, _ = disk_pol_observables(0.30, 0.68, 50.0, p0, "OU")
-    P_kep, _, _ = disk_pol_observables(1.5 * Sh_max_9io9, 1.0, 50.0, p0, "OU")
+    # Holding observed h*Omega/sigma_v = sqrt(3.2)/3 fixed, Keplerian q=1.5 gives Sh_max = 1.5 * Sh_max_9io9 = 0.8944
+    P_kep_ou, _, _ = disk_pol_observables(1.5 * Sh_max_9io9, 1.0, 50.0, p0, "OU")
+    P_kep_ren, _, _ = disk_pol_observables(1.5 * Sh_max_9io9, 1.0, 50.0, p0, "ren")
     print(f"    OU fiducial (p0={p0:.2f}): eps_z(Sh=0)={ez_0:.4f}; at (Sh=0.30, eps_z=0.68): "
-          f"P_glob={100*P_glob_mid:.2f}%, P_res={100*P_res_mid:.2f}%; Keplerian q=1.5 iso P_glob={100*P_kep:.3f}%")
-    assert 0.006 / P_kep > 1.9
+          f"P_glob={100*P_glob_mid:.2f}%, P_res={100*P_res_mid:.2f}%; "
+          f"Keplerian q=1.5 iso P_glob={100*P_kep_ou:.3f}% (OU) / {100*P_kep_ren:.3f}% (ren)")
+    assert 0.006 / P_kep_ou > 1.9 and 0.006 / P_kep_ren > 1.65
 
 # SPT0346-52: pure 1D merger shock compression ratio Delta_c needed for P_dust = 0.9%
 for p0 in (0.15, 0.20):

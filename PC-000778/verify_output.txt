@@ -1,37 +1,90 @@
 
 ==============================================================================
-THEOREM 1: Stage 1-2 Punctuated Symmetry Breaking & Sign-Selection Thresholds
+THEOREM 1: Stage 1-2 Punctuated Symmetry Breaking, Exact CME & Sign-Flipping
 ==============================================================================
-[1A] Algebraic reduction verified: max|dC|=9.02e-13, max|de|=2.63e-13
+[1A] Algebraic reduction (with photolysis channel) verified: max|dC|=9.36e-13, max|de|=2.60e-13
 [1A-Sens] Unconstrained open reactor C(t) >= C_rac (0.8151 -> 1.8800): e_var(t) >= e_Bernoulli(t) everywhere (final 0.9416 vs 0.8082).
-[1B] Full-reset PDMP density, 2F1 moments, kappa=1/2 arccosh & kappa=1 harmonic mean, & MC verified!
 
-Table 1B: Full-reset punctuated survival P(e > 0.90) and <e>_ss at e_* = 1.0:
-  Electroweak PVED (1e-17)   | sig*t_90= 39.87 | lam/s=0.2: P=3.444e-04, <e>=4.740e-04 | lam/s=0.5: P=2.201e-09, <e>=5.863e-09 | lam/s=1.0: P=4.843e-18, <e>=3.984e-16 | lam/s=2.0: P=2.346e-35, <e>=2.000e-17
-  Electroweak PVED (1e-15)   | sig*t_90= 35.26 | lam/s=0.2: P=8.650e-04, <e>=1.191e-03 | lam/s=0.5: P=2.201e-08, <e>=5.863e-08 | lam/s=1.0: P=4.843e-16, <e>=3.523e-14 | lam/s=2.0: P=2.346e-31, <e>=2.000e-15
-  UV CPL leucine (0.020)     | sig*t_90=  4.64 | lam/s=0.2: P=3.956e-01, <e>=0.5395 | lam/s=0.5: P=9.843e-02, <e>=0.2422 | lam/s=1.0: P=9.688e-03, <e>=0.0921 | lam/s=2.0: P=9.386e-05, <e>=0.0392
-  UV CPL leucine (0.025)     | sig*t_90=  4.41 | lam/s=0.2: P=4.137e-01, <e>=0.5631 | lam/s=0.5: P=1.101e-01, <e>=0.2682 | lam/s=1.0: P=1.211e-02, <e>=0.1096 | lam/s=2.0: P=1.467e-04, <e>=0.0488
-  Magnetite CISS RAO (0.60)  | sig*t_90=  1.01 | lam/s=0.2: P=8.167e-01, <e>=0.9488 | lam/s=0.5: P=6.027e-01, <e>=0.8903 | lam/s=1.0: P=3.632e-01, <e>=0.8240 | lam/s=2.0: P=1.319e-01, <e>=0.7500
-  Asymptotic check (e0=1e-17, lam/s=0.2): quad=4.739784e-04, Gamma-formula=4.739784e-04
-  Critical   check (e0=1e-17, lam/s=1.0): quad=3.983709e-16, arccosh-formula=3.983709e-16
+[1A-CPL] Exact Balavoine-Kagan photolysis inversion (Flores, Bonner & Massey 1977):
+  r-CPL -> D-Leu (59% photolysis): e_prod=0.0198, xi=0.59 => g_ph=0.02221, |g_CD|=0.04441
+  l-CPL -> L-Leu (75% photolysis): e_prod=0.0250, xi=0.75 => g_ph=0.01803, |g_CD|=0.03607
 
-[1C] Partial resets (rho=0.5, sigma=1.0): lam_c1=1.0000, lam_c2=1.4427, rho_*=1-e^(-1/2)=0.39347
+[1B] Sign-preserving full-reset PDMP density, 2F1 moments, kappa=1/2 & kappa=1 laws, & MC verified!
+
+[1B-Drift] Continuous-drift equivalence lemma (e(0)=0, e*=1, sigma=1, e_th=0.90):
+  h/sigma=5.0e-18: t_exact(0->0.9)=40.562099, t_Bernoulli(e0_eff=h/sigma)=40.562099, diff=+0.00e+00
+  h/sigma=1.0e-17: t_exact(0->0.9)=39.868952, t_Bernoulli(e0_eff=h/sigma)=39.868952, diff=+0.00e+00
+  h/sigma=1.0e-12: t_exact(0->0.9)=28.356026, t_Bernoulli(e0_eff=h/sigma)=28.356026, diff=-3.59e-13
+  h/sigma=1.0e-08: t_exact(0->0.9)=19.145686, t_Bernoulli(e0_eff=h/sigma)=19.145686, diff=-3.61e-09
+  h/sigma=1.0e-05: t_exact(0->0.9)=12.237927, t_Bernoulli(e0_eff=h/sigma)=12.237931, diff=-3.61e-06
+
+Table 1B-I (Two-stage measured product/seed excesses e0, unbiased amplifier h=0, e*=1, e_th=0.90):
+  UV CPL D-Leu (e0=0.0198, Flores 1977)      | sig*t_90= 4.65 | lam/s=0.2: P=3.948e-01, <e>=0.5384 | lam/s=0.5: P=9.794e-02, <e>=0.2411 | lam/s=1.0: P=9.591e-03, <e>=0.0914 | lam/s=2.0: P=9.200e-05, <e>=0.0388
+  UV CPL L-Leu (e0=0.0250, Flores 1977)      | sig*t_90= 4.41 | lam/s=0.2: P=4.137e-01, <e>=0.5631 | lam/s=0.5: P=1.101e-01, <e>=0.2682 | lam/s=1.0: P=1.211e-02, <e>=0.1096 | lam/s=2.0: P=1.467e-04, <e>=0.0488
+  Magnetite-RAO mean (e0=0.35, Ozturk 2023)  | sig*t_90= 1.71 | lam/s=0.2: P=7.104e-01, <e>=0.8861 | lam/s=0.5: P=4.254e-01, <e>=0.7646 | lam/s=1.0: P=1.810e-01, <e>=0.6392 | lam/s=2.0: P=3.275e-02, <e>=0.5185
+  Magnetite-RAO peak (e0=0.60, Ozturk 2023)  | sig*t_90= 1.01 | lam/s=0.2: P=8.167e-01, <e>=0.9488 | lam/s=0.5: P=6.027e-01, <e>=0.8903 | lam/s=1.0: P=3.632e-01, <e>=0.8240 | lam/s=2.0: P=1.319e-01, <e>=0.7500
+
+Table 1B-II (Hypothetical/derived continuous-drift effective seed e0_eff = h/sigma, N->inf limit):
+  Derived PVED-scale (e0_eff=5e-18)          | sig*t_90=40.56 | lam/s=0.2: P=2.998e-04, <e>=4.126e-04 | lam/s=0.5: P=1.556e-09, <e>=4.146e-09 | lam/s=1.0: P=2.422e-18, <e>=2.027e-16 | lam/s=2.0: P=5.864e-36, <e>=1.000e-17
+  Illustrative ultra-weak (e0_eff=1e-17)     | sig*t_90=39.87 | lam/s=0.2: P=3.444e-04, <e>=4.740e-04 | lam/s=0.5: P=2.201e-09, <e>=5.863e-09 | lam/s=1.0: P=4.843e-18, <e>=3.984e-16 | lam/s=2.0: P=2.346e-35, <e>=2.000e-17
+  Illustrative ultra-weak (e0_eff=1e-15)     | sig*t_90=35.26 | lam/s=0.2: P=8.650e-04, <e>=1.191e-03 | lam/s=0.5: P=2.201e-08, <e>=5.863e-08 | lam/s=1.0: P=4.843e-16, <e>=3.523e-14 | lam/s=2.0: P=2.346e-31, <e>=2.000e-15
+  Asymptotic/critical check (e0=5e-18): lam/s=0.2 -> 4.126221e-04; lam/s=1.0 -> 2.026512e-16
+  Asymptotic/critical check (e0=1e-17): lam/s=0.2 -> 4.739784e-04; lam/s=1.0 -> 3.983709e-16
+
+[1C] Sign-preserving partial resets (rho=0.5, sigma=1.0): lam_c1=1.0000, lam_c2=1.4427, rho_*=1-e^(-1/2)=0.39347
   Phase I (lam=0.5): alpha*_W=2.6599, <e>=0.7719, P(e>0.5)=0.8458, P(e<0.01)=0.0000
   Phase II (lam=1.2): alpha*_W=0.5161, <e>=0.2981, P(e>0.5)=0.2364, P(e<0.01)=0.1044, emp_alpha=0.5239
   Phase III (lam=1.8): alpha*_W=0.0000, <e>=0.0000, P(e>0.5)=0.0000, P(e<0.01)=1.0000
 
-[1D] Gillespie SSA vs. Fokker-Planck (Omega=200, N0=168, sigma=0.8802, Gamma_fluct=1.6237, e*=0.9345):
-  ga=0.00: Gillespie=0.4915 | FP-quad=0.5000 | Saddle-erf=0.5000
-  ga=0.02: Gillespie=0.6697 | FP-quad=0.6683 | Saddle-erf=0.6677
-  ga=0.04: Gillespie=0.8083 | FP-quad=0.8078 | Saddle-erf=0.8071
-  ga=0.08: Gillespie=0.9623 | FP-quad=0.9588 | Saddle-erf=0.9586
-  Strong-bias discrete check (ga=0.60, N0=16): Gillespie P+(0)=0.9968 (> 0.99)
+[1D] Weak-bias verification (N0=168, C_rac=0.839831, sigma=0.8802, Gamma_fluct=1.6237, Phi_kin=1.672978, e*=0.9345):
+  ga=0.00 (g_tilde=0.0000): Gillespie=0.5050 | FP-quad=0.5000 | Saddle-erf=0.5000
+  ga=0.02 (g_tilde=0.0335): Gillespie=0.6698 | FP-quad=0.6683 | Saddle-erf=0.6677
+  ga=0.04 (g_tilde=0.0669): Gillespie=0.8066 | FP-quad=0.8079 | Saddle-erf=0.8071
+  ga=0.08 (g_tilde=0.1338): Gillespie=0.9568 | FP-quad=0.9588 | Saddle-erf=0.9586
 
-  Minimum pool size N_c(99%) = 5.4119 / g_tilde^2  [g_tilde = h / sqrt(sigma * Gamma_fluct)]:
-    PVED (1e-17)            : N_c >= 5.412e+34 molecules
-    PVED (1e-15)            : N_c >= 5.412e+30 molecules
-    UV CPL (0.020)          : N_c >= 1.353e+04 molecules
-    Magnetite CISS (0.60)   : N_c >= 1.503e+01 molecules
+[1D-SN] Saddle-node disappearance of negative branch: ga_SN=0.31557 (g_tilde_SN=0.52794)
+
+[1D-ExactCME] Corrected discrete check at g_tilde=0.60 (ga=0.358642, h/sigma=0.8149):
+  e_hit=0.65 | N0=14:0.94675 | N0=16:0.96244 | N0=18:0.97346 | N0=20:0.98120 | N0=22:0.98665 | N0=24:0.99049  => N_c^CME(99%)=24 (P+=0.99049)
+  e_hit=0.80 | N0=14:0.96055 | N0=16:0.97282 | N0=18:0.98135 | N0=20:0.98724 | N0=22:0.99128 | N0=24:0.99402  => N_c^CME(99%)=22 (P+=0.99128)
+  e_hit=0.90 | N0=14:0.96746 | N0=16:0.97869 | N0=18:0.98587 | N0=20:0.99052 | N0=22:0.99358 | N0=24:0.99562  => N_c^CME(99%)=20 (P+=0.99052)
+  At g_tilde=0.60, e_hit=0.65: N0=16 => CME=0.962441, Gillespie(20k)=0.9638, FP-quad=0.971006, Saddle-erf=0.991802
+                               N0=24 => CME=0.990486, Gillespie(20k)=0.9892, FP-quad=0.992586
+  [Prev-bug diagnostic] ga=0.60 => g_tilde=1.0038, N0=16 exact CME P+(0)=0.995164
+
+Table 1D-I: Weak-bias Saddle-erf N_c = 5.4119/g_tilde^2 vs Nonlinear FP vs Exact 2D CME (e_hit=0.65):
+  g_tilde=0.15 (ga=0.0897) | Nc_erf=240.53 | N_FP=242
+  g_tilde=0.20 (ga=0.1195) | Nc_erf=135.30 | N_FP=136
+  g_tilde=0.30 (ga=0.1793) | Nc_erf= 60.13 | N_FP= 64 | N_CME=64 (P+=0.99019)
+  g_tilde=0.40 (ga=0.2391) | Nc_erf= 33.82 | N_FP= 40 | N_CME=42 (P+=0.99143)
+  g_tilde=0.60 (ga=0.3586) | Nc_erf= 15.03 | N_FP= 24 | N_CME=24 (P+=0.99049)
+
+Table 1D-II: Hypothetical/illustrative dimensionless rate-bias benchmarks (weak-bias N_c^erf = 5.4119/g_tilde^2):
+  Hypothetical ultra-weak (g_tilde=1e-17)     : N_c^erf >= 5.412e+34  [weak-bias asymptotic]
+  Hypothetical ultra-weak (g_tilde=1e-15)     : N_c^erf >= 5.412e+30  [weak-bias asymptotic]
+  Hypothetical weak (g_tilde=1e-2)            : N_c^erf >= 5.412e+04  [weak-bias asymptotic]
+  Hypothetical moderate (g_tilde=0.10)        : N_c^erf >= 5.412e+02  [weak-bias asymptotic]
+  Hypothetical moderate-strong (g_tilde=0.30) : N_c^erf >= 6.013e+01  [asymptotic=60.13; exact CME N0=64]
+  Hypothetical strong (g_tilde=0.60)          : N_c^erf >= 1.503e+01  [asymptotic=15.03; exact CME N0=20-24]
+
+[1D-Map] Model-dependent kinetic-to-g_tilde mapping (g_tilde = Phi_kin * g_elem):
+  PVED (dE_PV^ddagger/kT=1e-17): g_elem=5.0e-18 => N_c >= 2.165e+35 / Phi_kin^2
+  PVED (dE_PV^ddagger/kT=1e-15): g_elem=5.0e-16 => N_c >= 2.165e+31 / Phi_kin^2
+  UV CPL l-CPL Leu (|g_CD|=0.0361): g_ph=0.01803 => N_c >= 1.664e+04 / Phi_ph^2
+  UV CPL r-CPL Leu (|g_CD|=0.0444): g_ph=0.02221 => N_c >= 1.098e+04 / Phi_ph^2
+  CISS interfacial Arrhenius (298.15 K, kBT=25.69 meV, dE in [0.1, 150] meV): tanh(dE/2kBT) in [0.0019, 0.9942]; P_eff and Phi_kin unmeasured in Frank kinetics
+
+[1E] Sign-flipping full-reset PDMP (e0=0.35, lam=1.0, sigma=1.0, <|e|>_ss=0.63922):
+  p+=0.50: Gamma_rev MC=0.4910 (Th=0.5000) | <e>_ss MC=-0.0022 (Th=+0.0000) | P_no_rev(T=5) MC=0.0813 (Th=0.0821)
+  p+=0.80: Gamma_rev MC=0.3170 (Th=0.3200) | <e>_ss MC=+0.3869 (Th=+0.3835) | P_no_rev(T=5) MC=0.3688 (Th=0.3679)
+  p+=0.95: Gamma_rev MC=0.0958 (Th=0.0950) | <e>_ss MC=+0.5753 (Th=+0.5753) | P_no_rev(T=5) MC=0.7797 (Th=0.7788)
+  p+=0.99: Gamma_rev MC=0.0205 (Th=0.0198) | <e>_ss MC=+0.6259 (Th=+0.6264) | P_no_rev(T=5) MC=0.9519 (Th=0.9512)
+  Multi-reset zero-reversal prefactor 2*[erfc^-1(2*delta/(lam*T))]^2 (delta=0.01, single=5.4119):
+    lam*T=      1: prefactor= 5.4119 (1.00x single-event N_c)
+    lam*T=     10: prefactor= 9.5495 (1.76x single-event N_c)
+    lam*T=    100: prefactor=13.8311 (2.56x single-event N_c)
+    lam*T=  10000: prefactor=22.5950 (4.18x single-event N_c)
+    lam*T=1000000: prefactor=31.4946 (5.82x single-event N_c)
 
 ==============================================================================
 THEOREM 2: Non-Equilibrium Hydrolysis Proofreading & Chiral Transfer Law
@@ -79,22 +132,56 @@ Table 3B: Arrhenius thermal-stability & racemization window (Ea_rib=107.35, Ea_A
   T=100.0 C | ribose t1/2=   0.0507 d | free Asp t1/2=     15.3 d | free Ala t1/2=      189 d | 30-mer Asp 1st-epim=     1.02 d (sens     2.16 d)
 
 ==============================================================================
-THEOREM 4: Coupled Two-Sector Network (4A No-Go, 4B Symbiogenesis, 4C Buffering)
+THEOREM 4: Coupled Two-Sector Network (4A No-Go, 4B Symbiogenesis, 4C & 4C-flip)
 ==============================================================================
 [4A] Open-feed Lyapunov no-go (up to |Sigma|=1) & racemic-inflow kinetic-resolution no-go PASSED!
 [4B] 4-species kinetic-resolution reduction, mismatched->matched locking, Jacobian stability, & closed-form equilibrium PASSED!
      C_coop=4.7868, aR=1.5429, aP=3.1026, r*=0.850267, (eR*, eP*)=(0.670001, 0.787989)
 
-[4C] Solid-phase chiral buffering (both sectors subcritical alone: A11=-0.50, A22=-0.60; mu_+=0.64939, mu_-=-1.74939, c_-=0.47916):
-     Critical reset rate lam_c(rho_R=0.2, rho_P=1.0) = 0.98548
-     lam= 0.1: 2F1=+0.564904 | Quad=+0.564904 (diff=0.0e+00) | MC=+0.564974
-     lam= 0.5: 2F1=+0.276655 | Quad=+0.276655 (diff=0.0e+00) | MC=+0.276083
-     lam= 1.0: 2F1=-0.007396 | Quad=-0.007396 (diff=2.5e-16) | MC=-0.008336
-     lam= 2.0: 2F1=-0.439878 | Quad=-0.439878 (diff=0.0e+00) | MC=-0.440242
-     lam=10.0: 2F1=-2.592856 | Quad=-2.592856 (diff=1.8e-15) | MC=-2.595766
-     u>1 Pfaff check (c_-=0.6257, u=1.672) PASSED; lower-bound check at lam=1.0: Lambda(rho_P=0.5)=+0.2510 > Lambda(rho_P=1.0)=-0.0074
-     Nonlinear 2D PDMP (rho_R=0.2, rho_P=1.0): lam=0.5 (<lam_c): <eR>=0.3949, <eP>=0.4133 (SURVIVES); lam=1.5 (>lam_c): <eR>=1.30e-08, <eP>=8.80e-09 (COLLAPSES)
+[4C] Solid-phase chiral buffering — persistence of partial excess (sign-preserving reset):
+     A11=-0.50, A22=-0.60; mu_+=0.64939, mu_-=-1.74939, c_-=0.47916
+     Critical collapse rate lam_c(rho_R=0.2, rho_P=1.0) = 0.98548
+     lam= 0.1: 2F1=+0.564904 | Quad=+0.564904 (diff=0.0e+00) | MC=+0.564978
+     lam= 0.5: 2F1=+0.276655 | Quad=+0.276655 (diff=0.0e+00) | MC=+0.276239
+     lam= 1.0: 2F1=-0.007396 | Quad=-0.007396 (diff=2.5e-16) | MC=-0.007099
+     lam= 2.0: 2F1=-0.439878 | Quad=-0.439878 (diff=0.0e+00) | MC=-0.440573
+     lam=10.0: 2F1=-2.592856 | Quad=-2.592856 (diff=1.8e-15) | MC=-2.588029
+     u>1 Pfaff check (c_-=0.6257, u=1.672) PASSED; lower-bound check at lam=1.0: Lambda(rho_P=0.5)=+0.2484 > Lambda(rho_P=1.0)=-0.0074
+
+Table 4C-I: Stationary partial excess (<eR>_ss, <eP>_ss) vs lambda (rho_R=0.2, rho_P=1.0; lam=0 eq: (0.6700, 0.7880), lam_c=0.98548):
+  lam=0.05: Time-avg (<eR>,<eP>)=(0.6503, 0.7576) | PASTA=(0.6517, 0.7617)
+  lam=0.10: Time-avg (<eR>,<eP>)=(0.6309, 0.7285) | PASTA=(0.6306, 0.7274)
+  lam=0.25: Time-avg (<eR>,<eP>)=(0.5660, 0.6361) | PASTA=(0.5698, 0.6426)
+  lam=0.50: Time-avg (<eR>,<eP>)=(0.4356, 0.4702) | PASTA=(0.4371, 0.4726)
+  lam=0.75: Time-avg (<eR>,<eP>)=(0.2683, 0.2797) | PASTA=(0.2700, 0.2806)
+  lam=0.90: Time-avg (<eR>,<eP>)=(0.1035, 0.1053) | PASTA=(0.1084, 0.1096)
+  lam=1.20: Time-avg (<eR>,<eP>)=(0.0000, 0.0000) | PASTA=(0.0000, 0.0000)
+
+[4C-flip] Basin separatrix for opposite-sign aqueous shock eP = -sP (linear slope vL_P/vL_R = 0.61744):
+  sP=0.2: nonlinear eR_sep=0.12406 (linear approx=0.12349)
+  sP=0.5: nonlinear eR_sep=0.31839 (linear approx=0.30872)
+  sP=0.8: nonlinear eR_sep=0.54157 (linear approx=0.49395)
+  sP=1.0: nonlinear eR_sep=0.73749 (linear approx=0.61744)
+
+Table 4C-II: Unbiased symmetric sign-flipping aqueous shocks (e_surf=0, hR=0, rho_R=0.2):
+  sP=0.5, lam= 0.2: flips= 324/4000, Gamma_rev=0.0164, P(eR>0)=0.4838, <eR>=-0.0216, <|eR|>=0.5474
+  sP=0.5, lam= 0.5: flips= 661/4000, Gamma_rev=0.0847, P(eR>0)=0.5118, <eR>=+0.0096, <|eR|>=0.4032
+  sP=0.5, lam= 1.0: flips= 908/4000, Gamma_rev=0.2245, P(eR>0)=0.4765, <eR>=-0.0222, <|eR|>=0.2844
+  sP=0.5, lam= 1.5: flips= 939/4000, Gamma_rev=0.3644, P(eR>0)=0.4973, <eR>=-0.0056, <|eR|>=0.2237
+  sP=1.0, lam= 0.2: flips=1731/4000, Gamma_rev=0.0868, P(eR>0)=0.4888, <eR>=-0.0166, <|eR|>=0.5588
+  sP=1.0, lam= 0.5: flips=1454/4000, Gamma_rev=0.1774, P(eR>0)=0.5040, <eR>=+0.0070, <|eR|>=0.4791
+  sP=1.0, lam= 1.0: flips=1263/4000, Gamma_rev=0.3198, P(eR>0)=0.5055, <eR>=+0.0020, <|eR|>=0.3885
+  sP=1.0, lam= 1.5: flips=1197/4000, Gamma_rev=0.4666, P(eR>0)=0.5160, <eR>=+0.0147, <|eR|>=0.3327
+
+Table 4C-III: Persistent surface re-seeding e_surf > 0 under symmetric shocks (sP=0.5, lam=0.5, rho_R=0.2):
+  e_surf=0.00: flips= 661/4000, Gamma_rev=0.08466, P(eR>0)=0.5118, <eR>=+0.0096, <eP>=+0.0147
+  e_surf=0.20: flips= 607/4000, Gamma_rev=0.07338, P(eR>0)=0.6803, <eR>=+0.1814, <eP>=+0.1743
+  e_surf=0.35: flips= 555/4000, Gamma_rev=0.06841, P(eR>0)=0.7408, <eR>=+0.2462, <eP>=+0.2372
+  e_surf=0.60: flips= 202/4000, Gamma_rev=0.02503, P(eR>0)=0.9220, <eR>=+0.4516, <eP>=+0.4321
+
+[4C-Invariant] Continuous directional surface bias hR=0.45 > gRP*SRP*sP=0.3857 (sP=0.5, lam=0.5, rho_R=0.2):
+     flips=0/4000 (strictly 0), min(eR)=0.2243 > 0, P(eR>0)=1.0000, <eR>=+0.6960, <eP>=+0.5772
 
 ==============================================================================
-ALL THEOREMS 1-4 VERIFIED SUCCESSFULLY in 5.55 s!
+ALL THEOREMS 1-4 (REVISED) VERIFIED SUCCESSFULLY in 15.58 s!
 ==============================================================================

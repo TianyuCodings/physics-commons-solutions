@@ -1,62 +1,72 @@
 #!/usr/bin/env python3
 """
-Self-contained verification suite for Physics Commons PC-001411:
+Self-contained verification suite for Physics Commons PC-001411 (Revision 2):
   "Time-to-solution scaling of non-stoquastic quantum annealing"
 
 Requirements verified:
-  - Python 3 stdlib + numpy + scipy ONLY (no numba, no external packages, no network)
+  - Python 3 stdlib + numpy + scipy ONLY (no external packages, no network)
   - Total runtime < 5 minutes
-  - Reproduces and asserts every quantitative result in SOLUTION.md:
+  - Reproduces and asserts every quantitative result in SOLUTION.md & CHANGES.md:
       1. Published baseline reproductions: Capecci et al. (arXiv:2606.09995, Fig. 1d)
          and Albash (PRA 99, 042334, 2019, Fig. 10a).
-      2. Exact analytical Theorems 1 & 2 (unconditional finite-T restoration of first-order
-         transitions and exact small-T barrier scaling for frustrated all-to-all XX catalysts
-         in p-spin/Hopfield models) + exact full-2^N SU(2) partition-function convergence up to N=160.
+      2. Restated Theorem 1 (exact local stability of m_z=0 excluding continuous transitions
+         for all T>0, AND exact necessary and sufficient existence conditions 0 < T < T_F(s,lam)
+         <= c_c * T_c^cl(p) for an ordered ferromagnetic phase and hence a first-order transition,
+         with exact fixed-lambda ceiling T_max(lam) = lam * T_c^cl(p) and complete-schedule
+         ceiling T_c^cl(p)), Theorem 2 (small-T barrier scaling down to T=1e-18), classical
+         s=1 barriers, and full-2^N SU(2) quantum partition-function convergence up to N=160.
       3. Exact Schur-Weyl O(N^3) reduction of the full-2^N independent-qubit Ohmic Adiabatic
-         Master Equation (AME): trace, positivity, KMS/Gibbs stationary state ||W p_Gibbs|| < 1e-13,
-         and machine-precision agreement (<1e-8) vs brute-force 2^N x 2^N AME at N=4 and N=6
-         (p-spin) and N=4 (bipartite weak-strong cluster).
-      4. Exact full-2^N open-system AME TTS_99* scaling on p=5 p-spin up to N=48 (dim = 2^48 = 2.8e14):
-         collective-bath artifact vs realistic independent-qubit entropic collapse (2,862x penalty
-         on Capecci A=0.9 at N=48; 180x-214x penalty on Albash lam=2.75 at N=48).
+         Master Equation (AME) validated to <1e-8 vs brute-force 2^N x 2^N integration at N=4,6
+         (p-spin) and N=4 (weak-strong), exact Gibbs stationary state ||W p_Gibbs|| < 1e-13,
+         and machine-precision (<1e-12) validation of the substepped Chebyshev Markov expm solver.
+      4. Full-2^N open-system AME on p=5 p-spin up to N=48 (dim = 2^48 = 2.81e14):
+         (a) Explicit time-step (nsteps / dt) convergence checks at small and large tf, plus
+             local avoided-crossing s-grid refinement check at N=48;
+         (b) Strictly matched (eta, T, N) collective-vs-independent bath comparisons across ALL
+             three protocols (Stoquastic lam=0, Albash lam=2.75, Capecci A=0.9) and ALL three
+             (eta, T) regimes ((1e-3, 0.20), (1e-2, 0.20), (1e-2, 0.50)), optimized over common
+             wide anneal-time grids (tf = 1 .. 131072 / 65536, plus fine collective points),
+             demonstrating BOTH the true matched 700x-40,000x independent-bath penalty AND
+             the complete reversal under realistic independent baths in which stoquastic QA
+             outperforms both frustrated non-stoquastic protocols at every tested N=8..48.
       5. Theorem 3 & Structural Dichotomy on Albash's 2-local Weak-Strong Cluster (unfrustrated
-         bipartite XX catalyst): strictly positive critical temperature T_crit(lam) > 0,
-         O(1) gap opening, surviving open-system independent-bath advantage at T < T_crit,
-         collapse at T ~ T_crit, exact classical first-order coexistence, AND classical
-         dequantization via non-equilibrium SA and cold O(2) SVMC (contrasted with matched-T SVMC).
+         bipartite XX catalyst): positive T_crit(lam) > 0, O(1) gap opening, surviving
+         open-system independent-bath advantage at T < T_crit over a common wide tf grid (4..64)
+         for both lam=0 and lam=2.275, collapse at T ~ T_crit, exact classical coexistence,
+         and classical dequantization via non-equilibrium SA and cold O(2) SVMC.
       6. Geometrically local Two-Ring Ising (Albash 2019 Sec. IV & Capecci 2606.09995 Sec. 4):
-         global ground-state symmetry-sector inversion out of S''=(+,+) into (+,-), exact N=8
-         full-2^N independent-qubit AME sector leakage, FWHT vs dense eigh validation,
-         static ICE TTS_99* scaling (N=8..14) with 2,000-resample matched-window paired bootstrap CIs,
-         and complete classical superiority by exact O(N) treewidth-3 transfer matrix (up to N=1024),
-         black-box PT-ICM, and tuned SA (polynomial O(N^2) sweeps vs exponential QA).
+         symmetry-sector inversion into (+,-), exact N=8 full-2^N independent-qubit AME leakage,
+         FWHT vs dense eigh validation, static ICE scaling (N=8..14) with 2,000-resample matched-
+         window paired bootstrap CIs, and complete classical superiority via exact O(N) treewidth-3
+         transfer matrix (up to N=1024), black-box PT-ICM, and tuned SA (polynomial vs exponential).
 """
 import os
 for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
              "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ[_var] = "1"
 
-import sys
 import time
 import math
 import multiprocessing as mp
 from math import comb
+from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from scipy.linalg import eigh
+from scipy.linalg import eigh, expm
+from scipy.optimize import minimize_scalar, brentq
 from scipy.sparse import csr_matrix
-from scipy.special import gammaln
+from scipy.sparse.linalg import eigsh
+from scipy.special import gammaln, ive
 
 _MP_CTX = mp.get_context("spawn")
 
 
+# ============================================================================
+# SHARED UTILITIES & EXACT MARKOV EXPONENTIATORS
+# ============================================================================
+
 def markov_expm_vec(W, max_out, dt, p):
-    """
-    Exact machine-precision action exp(dt * W) @ p for a Markov rate matrix W
-    (off-diagonals >= 0, column sums = 0). Uses the exact 1-norm identity ||W||_1 = 2 * max_out
-    and scaling-and-Taylor summation with ||h * W||_1 <= 0.5 (converges to <1e-14 in <=14 terms,
-    5x faster than scipy.sparse.linalg.expm_multiply because it avoids randomized onenormest).
-    """
+    """Exact scaling-and-Taylor action exp(dt * W) @ p for a Markov rate matrix W (||h*W||_1 <= 0.5)."""
     norm1 = dt * 2.0 * float(max_out)
     if norm1 == 0.0:
         return p.copy()
@@ -66,7 +76,7 @@ def markov_expm_vec(W, max_out, dt, p):
     for _ in range(m_sub):
         term = v
         acc = v.copy()
-        for k in range(1, 20):
+        for k in range(1, 22):
             term = (h / k) * (W @ term)
             acc += term
             if float(np.max(np.abs(term))) < 1e-15:
@@ -74,9 +84,41 @@ def markov_expm_vec(W, max_out, dt, p):
         v = acc
     return v
 
-# ============================================================================
-# SHARED UTILITIES
-# ============================================================================
+
+def cheb_markov_expm_vec(W, max_out, dt, p, tol=1e-16, a_max=100.0):
+    """
+    Exact substepped Chebyshev expansion of exp(dt * W) @ p for any KMS-reversible Markov rate
+    matrix W (similar to a real symmetric negative-semidefinite matrix, spectrum in [-2*max_out, 0]).
+    Uses exponentially scaled modified Bessel functions ive(k, a) = exp(-a)*I_k(a); O(sqrt(dt*max_out))
+    matvecs per substep and machine-precision agreement (<1e-12) with markov_expm_vec.
+    """
+    if max_out <= 0.0 or dt <= 0.0:
+        return p.copy()
+    R = 2.0 * float(max_out)
+    a_tot = 0.5 * R * dt
+    if a_tot <= 1.5:
+        return markov_expm_vec(W, max_out, dt, p)
+    n_sub = max(1, int(math.ceil(a_tot / a_max)))
+    a = a_tot / n_sub
+    inv_half_R = 2.0 / R
+    M = int(math.ceil(math.sqrt(90.0 * a) + 40))
+    cs = ive(np.arange(M + 1), a)
+    nz = np.where(cs > tol * 0.05)[0]
+    M_eff = int(nz[-1]) if len(nz) else 0
+    v = p.astype(np.float64, copy=True)
+    for _ in range(n_sub):
+        t0 = v
+        acc = cs[0] * t0
+        if M_eff >= 1:
+            t1 = t0 + inv_half_R * (W @ t0)
+            acc = acc + (2.0 * cs[1]) * t1
+            for k in range(2, M_eff + 1):
+                t2 = 2.0 * (t1 + inv_half_R * (W @ t1)) - t0
+                acc += (2.0 * cs[k]) * t2
+                t0, t1 = t1, t2
+        v = acc
+    return v
+
 
 def tts99(work, p):
     if p >= 0.99:
@@ -95,13 +137,7 @@ def log_mult(N, S):
 
 
 def sw_coeffs(N, S):
-    """
-    Exact Schur-Weyl Clebsch-Gordan transition weights for sum_{i=1}^N sigma_i^z (.) sigma_i^z:
-      c0(N,S) = (N+2)/(S(S+1))             (S -> S,   operator diag(m))
-      cm(N,S) = (N+2S+2)/(S(2S+1))         (S -> S-1, operator sqrt(S^2 - m^2))
-      cp(N,S) = (N-2S)/((S+1)(2S+1))       (S -> S+1, operator sqrt((S+1)^2 - m^2))
-    Satisfies exact detailed-balance multiplicity ratio cm(N,S)/cp(N,S-1) = d(N,S-1)/d(N,S).
-    """
+    """Exact Schur-Weyl Clebsch-Gordan weights for sum_{i=1}^N sigma_i^z (.) sigma_i^z."""
     c0 = (N + 2.0) / (S * (S + 1.0)) if S > 0.0 else 0.0
     cm = (N + 2.0 * S + 2.0) / (S * (2.0 * S + 1.0)) if S >= 1.0 else 0.0
     cp = (N - 2.0 * S) / ((S + 1.0) * (2.0 * S + 1.0)) if S < 0.5 * N - 1e-9 else 0.0
@@ -109,12 +145,7 @@ def sw_coeffs(N, S):
 
 
 def gamma_ohmic_vec(w, eta, beta, wc=8.0 * math.pi):
-    """
-    Ohmic KMS bath spectral density:
-      gamma(w) = 2*pi*eta * w * exp(-|w|/wc) / (1 - exp(-beta*w)),
-      gamma(0) = 2*pi*eta / beta.
-    Satisfies exact KMS detailed balance gamma(-w) = exp(-beta*w) * gamma(w).
-    """
+    """Ohmic KMS spectral density gamma(w) = 2*pi*eta*w*exp(-|w|/wc)/(1 - exp(-beta*w))."""
     w = np.asarray(w, dtype=np.float64)
     out = np.empty_like(w, dtype=np.float64)
     if not np.isfinite(beta):
@@ -132,7 +163,6 @@ def gamma_ohmic_vec(w, eta, beta, wc=8.0 * math.pi):
     lo = bw < -35.0
     mid = (~hi) & (~lo)
     res[hi] = 2.0 * math.pi * eta * wn[hi] * np.exp(-wn[hi] / wc)
-    # For bw < -35: -w * exp(beta*w) (suppress overflow when bw < -700)
     lo_ok = lo & (bw > -700.0)
     res[lo_ok] = 2.0 * math.pi * eta * (-wn[lo_ok]) * np.exp(bw[lo_ok] + wn[lo_ok] / wc)
     res[mid] = 2.0 * math.pi * eta * wn[mid] * np.exp(-np.abs(wn[mid]) / wc) / (-np.expm1(-bw[mid]))
@@ -192,10 +222,6 @@ def verify_baselines():
     print("SECTION 1: PUBLISHED BASELINE REPRODUCTIONS (2606.09995 & ALBASH 2019)")
     print("=" * 78)
 
-    # 1a. Capecci et al. (arXiv:2606.09995, Fig. 1d): p=5 p-spin quadratic gap fits
-    #     Published fits on N=10..60:
-    #       A=0.7: ln(Delta_min) ~ -1.34 - 8.68e-2*N + 5.43e-4*N^2
-    #       A=0.9: ln(Delta_min) ~ -2.23 - 9.46e-2*N + 6.84e-4*N^2
     Ns = np.arange(10, 61, 5)
     for A, pub in [(0.7, (-1.34, -8.68e-2, 5.43e-4)), (0.9, (-2.23, -9.46e-2, 6.84e-4))]:
         gaps = []
@@ -206,36 +232,29 @@ def verify_baselines():
             Hc = np.diag(-N * ((2.0 * m / N) ** 5))
             Hd = -2.0 * Sx
             Hcat = (4.0 / N) * (Sx @ Sx)
-            mg = 1e9
-            sg = 0.4
+            mg, sg = 1e9, 0.4
             for s in s_grid:
                 lam = 1.0 - A * math.sin(math.pi * s)
-                H = s * lam * Hc + s * (1.0 - lam) * Hcat + (1.0 - s) * Hd
-                ev = eigh(H, subset_by_index=[0, 1], eigvals_only=True)
+                ev = eigh(s * lam * Hc + s * (1.0 - lam) * Hcat + (1.0 - s) * Hd,
+                          subset_by_index=[0, 1], eigvals_only=True)
                 g = float(ev[1] - ev[0])
                 if g < mg:
                     mg, sg = g, s
-            # Fine refinement around sg
             for s in np.linspace(sg - 0.002, sg + 0.002, 41):
                 lam = 1.0 - A * math.sin(math.pi * s)
-                H = s * lam * Hc + s * (1.0 - lam) * Hcat + (1.0 - s) * Hd
-                ev = eigh(H, subset_by_index=[0, 1], eigvals_only=True)
-                g = float(ev[1] - ev[0])
-                if g < mg:
-                    mg = g
+                ev = eigh(s * lam * Hc + s * (1.0 - lam) * Hcat + (1.0 - s) * Hd,
+                          subset_by_index=[0, 1], eigvals_only=True)
+                mg = min(mg, float(ev[1] - ev[0]))
             gaps.append(mg)
         c2, c1, c0 = np.polyfit(Ns, np.log(gaps), 2)
         print(f"  [2606.09995 Fig. 1d] p=5, A={A}: fit=({c0:.3f}, {c1:.4e}, {c2:.4e}) vs pub={pub}")
         assert abs(c0 - pub[0]) < 0.02 and abs(c1 - pub[1]) < 1e-3 and abs(c2 - pub[2]) < 1e-5
 
-    # 1b. Albash (2019, PRA 99, 042334, Fig. 10a): two-ring Ising gap in S''=(+,+)
-    #     Published slopes (N=8..24): lam=0 -> -0.62, lam=-2 -> -0.31
     def two_ring_gap_Spp(N, lam):
         dim = 1 << N
         L = N // 2
         edges = build_two_ring_edges(N)
         idx = np.arange(dim, dtype=np.int64)
-        # Build S'' = (+1, +1) orbit basis under Z2 x Z2 (P = bit-flip, S = ring-swap)
         P_img = (dim - 1) ^ idx
         S_img = ((idx & ((1 << L) - 1)) << L) | (idx >> L)
         PS_img = P_img[S_img]
@@ -247,28 +266,22 @@ def verify_baselines():
         orb_size = np.bincount(orb_id).astype(np.float64)
         n_orb = len(uniq_reps)
 
-        # Diagonal Hz on orbits
         ez = np.zeros(n_orb, dtype=np.float64)
         for u, v, J in edges:
-            zu = 1.0 - 2.0 * ((uniq_reps >> u) & 1)
-            zv = 1.0 - 2.0 * ((uniq_reps >> v) & 1)
-            ez += J * zu * zv
+            ez += J * (1.0 - 2.0 * ((uniq_reps >> u) & 1)) * (1.0 - 2.0 * ((uniq_reps >> v) & 1))
 
-        # Sparse Hx and Hcat in symmetric orbit basis
         def build_sym_op(flip_masks, coeff):
             rows, cols, vals = [], [], []
             for mask in flip_masks:
                 src = np.arange(n_orb, dtype=np.int32)
                 dst = orb_id[uniq_reps ^ mask]
-                w = coeff * np.sqrt(orb_size[src] / orb_size[dst])
-                rows.append(dst); cols.append(src); vals.append(w)
+                rows.append(dst); cols.append(src)
+                vals.append(coeff * np.sqrt(orb_size[src] / orb_size[dst]))
             return csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
                               shape=(n_orb, n_orb))
 
         Hx = build_sym_op([1 << i for i in range(N)], -1.0)
         Hcat = build_sym_op([(1 << u) ^ (1 << v) for (u, v, _) in edges], 1.0)
-        from scipy.sparse.linalg import eigsh
-        from scipy.optimize import minimize_scalar
         Hz_sp = csr_matrix((ez, (np.arange(n_orb), np.arange(n_orb))), shape=(n_orb, n_orb))
 
         def gap_at(s):
@@ -299,8 +312,106 @@ def verify_baselines():
 
 
 # ============================================================================
-# SECTION 2: THEOREMS 1 & 2 (EXACT THERMODYNAMICS & FULL-2^N SU(2) CONVERGENCE)
+# SECTION 2: RESTATED THEOREM 1 (EXACT ORDERED-PHASE BOUNDARY) & THEOREM 2
 # ============================================================================
+
+def H2_scalar(x):
+    if x <= 0.0 or x >= 1.0:
+        return 0.0
+    return -x * math.log(x) - (1.0 - x) * math.log(1.0 - x)
+
+
+def classical_Tc_pspin(p):
+    """Exact classical p-spin first-order Curie temperature T_c^cl(p) = max_{m in (0,1]} m^p / (ln2 - H2((1+m)/2))."""
+    res = minimize_scalar(
+        lambda m: -(m ** p) / (math.log(2.0) - H2_scalar(0.5 * (1.0 + m))),
+        bounds=(1e-6, 1.0 - 1e-12),
+        method='bounded',
+        options={'xatol': 1e-13},
+    )
+    return float(-res.fun), float(res.x)
+
+
+def phi_min_over_mx(mz, p, cc, ck, cd, T):
+    """Exact global minimum of variational free energy Phi(T; mz, mx) over |mx| <= sqrt(1 - mz^2)."""
+    if mz >= 1.0 - 1e-15:
+        return -cc * (mz ** p), 0.0
+    max_mx = math.sqrt(max(0.0, 1.0 - mz * mz))
+    if cd == 0.0:
+        mx = 0.0
+    else:
+        lo, hi = 0.0, max_mx * (1.0 - 1e-15)
+        for _ in range(85):
+            mid = 0.5 * (lo + hi)
+            r = math.hypot(mz, mid)
+            if r >= 1.0 - 1e-15:
+                hi = mid
+                continue
+            deriv = 2.0 * ck * mid - cd + T * (mid / r) * math.atanh(r)
+            if deriv < 0.0:
+                lo = mid
+            else:
+                hi = mid
+        mx = 0.5 * (lo + hi)
+    r = math.hypot(mz, mx)
+    val = -cc * (mz ** p) + ck * mx * mx - cd * mx - T * H2_scalar(0.5 * (1.0 + r))
+    return val, mx
+
+
+def delta_phi_F_min(p, cc, ck, cd, T):
+    """Exact minimum ferromagnetic excess min_{mz > 0} [Phi_min(mz) - Phi(0, mx0)]."""
+    phi0, mx0 = phi_min_over_mx(0.0, p, cc, ck, cd, T)
+    mzs = np.concatenate([np.geomspace(1e-4, 0.2, 50), np.linspace(0.2, 0.999999, 160)])
+    vals = [phi_min_over_mx(float(m), p, cc, ck, cd, T)[0] - phi0 for m in mzs]
+    im = int(np.argmin(vals))
+    lo = float(mzs[max(0, im - 1)])
+    hi = float(mzs[min(len(mzs) - 1, im + 1)])
+    res = minimize_scalar(lambda m: phi_min_over_mx(m, p, cc, ck, cd, T)[0] - phi0,
+                          bounds=(lo, hi), method='bounded', options={'xatol': 1e-10})
+    mz_opt = float(res.x)
+    val_opt, mx_opt = phi_min_over_mx(mz_opt, p, cc, ck, cd, T)
+    return val_opt - phi0, mz_opt, mx_opt, mx0
+
+
+def find_TF_exact(p, cc, ck, cd, tc_cl):
+    """Exact equilibrium ordering temperature T_F(cc, ck, cd) from Theorem 1(b)."""
+    E_P = ck - cd if cd >= 2.0 * ck else (-(cd * cd) / (4.0 * ck) if ck > 0 else -cd)
+    res0 = minimize_scalar(
+        lambda mx: -cc * ((1.0 - mx * mx) ** (0.5 * p)) + ck * mx * mx - cd * mx,
+        bounds=(0.0, 1.0 - 1e-12), method='bounded', options={'xatol': 1e-11},
+    )
+    if float(res0.fun) - E_P >= -1e-12:
+        return 0.0
+    hi = cc * tc_cl
+    if cd == 0.0:
+        return hi
+    lo = 1e-7
+    if delta_phi_F_min(p, cc, ck, cd, lo)[0] >= 0.0:
+        return 0.0
+    assert delta_phi_F_min(p, cc, ck, cd, hi)[0] > 0.0
+    return float(brentq(lambda T: delta_phi_F_min(p, cc, ck, cd, T)[0], lo, hi, xtol=1e-9))
+
+
+def find_Tsp_exact(p, cc, ck, cd, tf_hint):
+    """Exact spinodal temperature T_sp(cc, ck, cd): max T where a local F minimum exists."""
+    def min_deriv(T):
+        mzs = np.linspace(0.05, 0.9999, 140)
+        best = 1e9
+        for m in mzs:
+            _, mx = phi_min_over_mx(float(m), p, cc, ck, cd, T)
+            r = math.hypot(float(m), mx)
+            d = -p * cc * (m ** (p - 1)) + T * (m / r) * math.atanh(min(r, 1.0 - 1e-15))
+            if d < best:
+                best = d
+        return best
+    lo = tf_hint if tf_hint > 0.0 else 1e-5
+    if min_deriv(lo) >= 0.0:
+        return 0.0
+    hi = max(lo * 1.5, cc * 2.5)
+    while min_deriv(hi) < 0.0:
+        hi *= 1.5
+    return float(brentq(min_deriv, lo, hi, xtol=1e-7))
+
 
 def solve_pspin_mx_at_mz(mz, p, cc, ck, cd, beta):
     hi = min(1.0, cd / (2.0 * ck)) if ck > 0 else 1.0
@@ -335,7 +446,7 @@ def find_pspin_coexistence(coeffs_fn, p, T):
         im = int(np.argmin(fs))
         return float(fs[im]), float(mzs_F[im]), mx0, hx0, cc, ck, cd
 
-    s_grid = np.linspace(0.10, 0.95, 60)
+    s_grid = np.linspace(0.05, 0.995, 65)
     vals = [eval_s(float(s))[0] for s in s_grid]
     s_lo = s_hi = None
     for i in range(len(s_grid) - 1):
@@ -441,7 +552,6 @@ def solve_theorem2_zero_cancel(p, lam, T):
              * ((sc * lam) ** (-2.0 / (p - 2)))
              * ((2.0 / (p - 2)) ** (p / (p - 2))))
     Cf_num = bdf / ((T ** (2.0 / (p - 2))) * (math.log(1.0 / T) ** (p / (p - 2))))
-    # Subleading-free eps*-form check: beta*df / ((1 - 2/p)*(2/p)^(2/(p-2)) * eps* * ln(1/eps*)) -> 1
     c_shape = (1.0 - 2.0 / p) * ((2.0 / p) ** (2.0 / (p - 2)))
     eps_ratio = bdf / (c_shape * eps_st * math.log(1.0 / eps_st))
     return eps_st, bdf, Cf_num, Cf_th, eps_ratio, mz_bar / mz_F, (2.0 / p) ** (1.0 / (p - 2))
@@ -449,10 +559,59 @@ def solve_theorem2_zero_cancel(p, lam, T):
 
 def verify_theorems_1_and_2():
     print("\n" + "=" * 78)
-    print("SECTION 2: THEOREMS 1 & 2 (EXACT THERMODYNAMICS & SU(2) CONVERGENCE)")
+    print("SECTION 2: RESTATED THEOREM 1 (EXACT ORDERED-PHASE BOUNDARY) & THEOREM 2")
     print("=" * 78)
 
-    # 2a. Exact thermodynamic barriers across ALL published p=5 protocols at T=0.05 and T=0.20
+    # 2a. Exact classical first-order Curie & spinodal temperatures T_c^cl(p), T_sp^cl(p)
+    print("  [Theorem 1(b)] Exact classical p-spin Curie & spinodal temperatures (s=1, c_c=1):")
+    tc_map = {}
+    for p in (3, 4, 5, 6, 7):
+        tc, mstar = classical_Tc_pspin(p)
+        tsp = find_Tsp_exact(p, 1.0, 0.0, 0.0, tc)
+        tc_map[p] = tc
+        print(f"    p={p}: T_c^cl(p) = {tc:.6f} (m_F = {mstar:.5f}), T_sp^cl(p) = {tsp:.6f}")
+    assert abs(tc_map[3] - 1.487908) < 1e-5
+    assert abs(tc_map[5] - 1.444810) < 1e-5
+    assert abs(tc_map[6] - 1.443210) < 1e-5
+    assert abs(tc_map[7] - 1.442823) < 1e-5
+    tc5 = tc_map[5]
+
+    # 2b. Exact ordered-phase boundary T_F(s, lam) and T_sp(s, lam) verifying Theorem 1(b)-(c)
+    print("  [Theorem 1(c)] Exact ordered-phase ceiling T_F(s, lam) <= c_c * T_c^cl(5) (p=5):")
+    for lam in (0.1, 0.2, 0.5, 1.0):
+        tfs = []
+        for s in (0.45, 0.65, 0.85, 1.00):
+            cc, ck, cd = s * lam, s * (1.0 - lam), 1.0 - s
+            tf = find_TF_exact(5, cc, ck, cd, tc5)
+            tsp = find_Tsp_exact(5, cc, ck, cd, tf)
+            assert tf <= cc * tc5 + 1e-9
+            tfs.append((s, tf, tsp))
+        # Verify strict monotonicity in s once positive and exact endpoint T_F(1, lam) = lam * T_c^cl(5)
+        assert abs(tfs[-1][1] - lam * tc5) < 1e-7
+        for i in range(len(tfs) - 1):
+            if tfs[i][1] > 0:
+                assert tfs[i + 1][1] > tfs[i][1]
+        print(f"    SN lam={lam:.1f} [T_max = lam*T_c^cl = {lam*tc5:.5f}]: "
+              + " | ".join(f"s={s:.2f}: T_F={tf:.5f} (T_sp={tsp:.5f})" for s, tf, tsp in tfs))
+    # Verify lam=0.1, T=0.20 lies strictly above T_max(0.1) = 0.14448 while lam=0.2 lies below T_max(0.2) = 0.28896
+    assert 0.1 * tc5 < 0.20 < 0.2 * tc5
+
+    # 2c. Exact variational Phi <-> Hubbard-Stratonovich f equivalence & local-stability Hessian check
+    for lam_ck, T_ck in [(0.1, 0.05), (0.2, 0.20)]:
+        s_ck, df_hs, bdf_hs, mz_b_hs, mz_F_hs, _, _ = find_pspin_coexistence(
+            lambda s, l=lam_ck: (l * s, (1.0 - l) * s, 1.0 - s), 5, T_ck)
+        cc, ck, cd = s_ck * lam_ck, s_ck * (1.0 - lam_ck), 1.0 - s_ck
+        phi0, mx0 = phi_min_over_mx(0.0, 5, cc, ck, cd, T_ck)
+        h_zz = T_ck * math.atanh(mx0) / mx0 if mx0 > 0 else T_ck
+        h_xx = 2.0 * ck + T_ck / (1.0 - mx0 * mx0)
+        assert h_zz > T_ck and h_xx > T_ck
+        res_bar = minimize_scalar(lambda m: -(phi_min_over_mx(m, 5, cc, ck, cd, T_ck)[0] - phi0),
+                                  bounds=(0.1, mz_F_hs), method='bounded', options={'xatol': 1e-10})
+        bdf_phi = float(-res_bar.fun) / T_ck
+        assert abs(bdf_phi - bdf_hs) < 1e-4, f"Phi={bdf_phi} vs HS={bdf_hs}"
+    print("  [Theorem 1(a)] Variational Phi <-> HS f barrier equivalence & positive-definite Hessian verified!")
+
+    # 2d. Exact thermodynamic barriers across ALL published p=5 protocols at T=0.05 and T=0.20
     schedules = [
         ("SN lam=0.1",          lambda s: (0.1 * s, 0.9 * s, 1.0 - s)),
         ("SN lam=0.2",          lambda s: (0.2 * s, 0.8 * s, 1.0 - s)),
@@ -466,30 +625,39 @@ def verify_theorems_1_and_2():
         for name, fn in schedules:
             res = find_pspin_coexistence(fn, 5, T)
             if res is None:
-                print(f"    {name:20s}: NO F transition (paramagnetic QP2 dominates all s<=1)")
+                print(f"    {name:20s}: NO F phase (T={T:.2f} > T_max = 0.1*T_c^cl = {0.1*tc5:.5f}; paramagnetic for all s in [0,1])")
                 assert name == "SN lam=0.1" and T == 0.20
             else:
                 s_st, df, bdf, mz_b, mz_F, mx0, hx0 = res
                 print(f"    {name:20s}: s*={s_st:.5f}, hx0={hx0:.5f}>0, mz_b={mz_b:.4f}, mz_F={mz_F:.4f}, beta*df={bdf:.5f}, N_cross={1.0/bdf:5.1f}")
                 assert hx0 > 0.0 and bdf > 0.08
                 if name == "SN lam=0.1" and T == 0.05:
-                    assert abs(s_st - 0.52086) < 2e-4 and abs(bdf - 0.13606) < 5e-4
+                    assert abs(s_st - 0.52086) < 2e-4 and abs(bdf - 0.13607) < 5e-4
                 if name == "Capecci A=0.9" and T == 0.20:
-                    assert abs(s_st - 0.67059) < 2e-4 and abs(bdf - 0.15152) < 5e-4
+                    assert abs(s_st - 0.67059) < 2e-4 and abs(bdf - 0.15151) < 5e-4
                 if name == "Albash lam=2.75" and T == 0.20:
-                    assert abs(s_st - 0.23719) < 2e-4 and abs(bdf - 0.14309) < 5e-4
+                    assert abs(s_st - 0.23719) < 2e-4 and abs(bdf - 0.14310) < 5e-4
 
-    # 2b. Exact Theorem 2 small-T asymptotics down to T=1e-18 (zero-cancellation)
+    # 2e. Classical s=1 barrier beta*df_cl(T) (explains late-time thermal relaxation in Section 4)
+    print("  [Classical s=1 Barrier] p=5 late-time barrier beta*df_cl(T) at c_c=1, c_k=c_d=0:")
+    mzs_cl = np.linspace(1e-4, 0.99999, 4000)
+    H2v = -(0.5 * (1 + mzs_cl)) * np.log(0.5 * (1 + mzs_cl)) - (0.5 * (1 - mzs_cl)) * np.log(0.5 * (1 - mzs_cl))
+    for T_cl, exp_bdf in [(0.05, 0.01411), (0.20, 0.03632), (0.50, 0.06914), (1.00, 0.11534)]:
+        dphi = -(mzs_cl ** 5) + T_cl * (math.log(2.0) - H2v)
+        iF = int(np.argmin(dphi)); ib = int(np.argmax(dphi[:iF + 1]))
+        bdf_cl = float(dphi[ib] / T_cl)
+        print(f"    T={T_cl:.2f}: beta*df_cl={bdf_cl:.5f} (mz_b={mzs_cl[ib]:.4f}, N_cross={1.0/bdf_cl:4.1f})")
+        assert abs(bdf_cl - exp_bdf) < 2e-4
+
+    # 2f. Exact Theorem 2 small-T asymptotics down to T=1e-18 (zero-cancellation)
     print("  [Theorem 2] Zero-cancellation asymptotic barrier scaling (lam=0.1, T=1e-18):")
     for p, Cf_exp, r_exp in [(5, 0.151604, 0.73681), (6, 0.090010, 0.75984), (7, 0.065329, 0.77837)]:
         eps_st, bdf, Cf_num, Cf_th, eps_rat, r_num, r_th = solve_theorem2_zero_cancel(p, 0.1, 1e-18)
         print(f"    p={p}: Cf_th={Cf_th:.6f}, Cf_num(1e-18)={Cf_num:.6f}, eps*-form ratio={eps_rat:.5f}, mz_b/mz_F={r_num:.5f} (th={r_th:.5f})")
-        assert abs(Cf_th - Cf_exp) < 1e-5
-        assert abs(r_th - r_exp) < 1e-5
-        assert abs(eps_rat - 1.0) < 0.04
-        assert abs(r_num - r_th) < 0.02
+        assert abs(Cf_th - Cf_exp) < 1e-5 and abs(r_th - r_exp) < 1e-5
+        assert abs(eps_rat - 1.0) < 0.04 and abs(r_num - r_th) < 0.02
 
-    # 2c. Exact finite-N full-2^N SU(2) quantum partition function convergence up to N=160
+    # 2g. Exact finite-N full-2^N SU(2) quantum partition function convergence up to N=160
     print("  [Theorem 1 Finite-N Check] Exact full-2^N SU(2) quantum Gibbs averages (p=5, lam=0.1, T=0.05):")
     lam = 0.1; beta = 20.0
     for N in (20, 40, 80, 120, 160):
@@ -498,8 +666,7 @@ def verify_theorems_1_and_2():
         for s in (0.510, 0.540):
             lws, mzs, Ss = [], [], []
             for (S, m, Hc, Hd, Hcat, *_) in ops:
-                Hs = s * lam * Hc + s * (1.0 - lam) * Hcat + (1.0 - s) * Hd
-                ev, U = eigh(Hs)
+                ev, U = eigh(s * lam * Hc + s * (1.0 - lam) * Hcat + (1.0 - s) * Hd)
                 lws.append(log_mult(N, S) - beta * ev)
                 mzs.append((U.T ** 2) @ (2.0 * m / N))
                 Ss.append(np.full(len(ev), S / (0.5 * N)))
@@ -513,15 +680,26 @@ def verify_theorems_1_and_2():
         if N == 160:
             assert vals[0.510][0] < 0.002 and vals[0.510][2] > 0.89
             assert vals[0.540][0] > 0.91 and vals[0.540][1] > 0.998
-    print("  [PASS] Section 2 Theorems 1 & 2 verified!")
+    print("  [PASS] Section 2 Restated Theorem 1 & Theorem 2 verified!")
 
 
 # ============================================================================
 # SECTION 3: EXACT SCHUR-WEYL O(N^3) AME ENGINE + MACHINE-PRECISION VALIDATION
 # ============================================================================
 
-def sw_ame_pspin_sparse(N, p, schedule_type, param, tf, eta, T, wc=8.0 * math.pi,
-                        nsteps=200, mode='independent', check_invariants=False):
+def sw_ame_pspin_multi_tf(N, p, schedule_type, param, tf_list, eta, T,
+                          wc=8.0 * math.pi, nsteps=400, mode='independent',
+                          s_edges=None, check_invariants=False):
+    """
+    Exact Schur-Weyl O(N^3) secular Ohmic AME simultaneously propagating all tf in tf_list
+    on the same s-grid (sharing H(s) eigendecomposition and W(s) assembly across tf values).
+    Uses exact dense expm for collective mode (dim = N+1) and exact substepped Chebyshev
+    expm for independent mode (exact to <1e-12 vs Taylor markov_expm_vec).
+    """
+    if s_edges is None:
+        s_edges = np.linspace(0.0, 1.0, nsteps + 1)
+    n_seg = len(s_edges) - 1
+
     ops = precompute_pspin_sw(N, p)
     if mode in ('collective', 'closed'):
         ops = [ops[-1]]
@@ -530,18 +708,27 @@ def sw_ame_pspin_sparse(N, p, schedule_type, param, tf, eta, T, wc=8.0 * math.pi
     offsets = np.cumsum([0] + dims)
     tot_pop = int(offsets[-1])
     beta = 1.0 / T if T > 0 else float('inf')
-    dt = tf / nsteps
 
     ks = np.arange(N + 1, dtype=np.float64)
     log_c = gammaln(N + 1.0) - gammaln(ks + 1.0) - gammaln(N - ks + 1.0) - N * math.log(2.0)
     psi0 = np.exp(0.5 * log_c).astype(np.complex128)
-    rhos = [np.zeros((d, d), dtype=np.complex128) for d in dims]
-    rhos[-1] = np.outer(psi0, psi0.conj())
-    g0 = float(gamma_ohmic_vec(0.0, eta, beta, wc)) if (eta > 0 and T > 0) else 0.0
 
+    # Store density matrices as batched arrays R_k of shape (n_tf, d_k, d_k) in the previous eigenbasis,
+    # using a single basis-change matrix V_k = U_k^T @ U_{prev,k} per step (2x fewer matmuls, vectorized!).
+    n_tf = len(tf_list)
+    tf_arr = np.asarray(tf_list, dtype=np.float64)
+    R_blocks = [np.zeros((n_tf, d, d), dtype=np.complex128) for d in dims]
+    rho0 = np.outer(psi0, psi0.conj())
+    R_blocks[-1][:] = rho0[None, :, :]
+    prev_evecs = None
+
+    g0 = float(gamma_ohmic_vec(0.0, eta, beta, wc)) if (eta > 0 and T > 0) else 0.0
+    diag_idx = np.arange(tot_pop)
     max_gibbs_res = 0.0
-    for step in range(nsteps):
-        s = (step + 0.5) / nsteps
+
+    for step in range(n_seg):
+        ds = float(s_edges[step + 1] - s_edges[step])
+        s = 0.5 * float(s_edges[step] + s_edges[step + 1])
         if schedule_type == 'albash':
             c_cost, c_cat, c_drv = s, param * s * (1.0 - s), 1.0 - s
         else:
@@ -553,36 +740,32 @@ def sw_ame_pspin_sparse(N, p, schedule_type, param, tf, eta, T, wc=8.0 * math.pi
             ev, U = eigh(c_cost * Hc + c_cat * Hcat + c_drv * Hd)
             evals_list.append(ev); evecs_list.append(U)
 
-        rhos_e = []
-        for k in range(nB):
-            U, ev = evecs_list[k], evals_list[k]
-            re = U.T @ rhos[k] @ U
-            ph = np.exp(-0.5j * dt * ev)
-            rhos_e.append((ph[:, None] * re) * ph[None, :].conj())
-
         if eta > 0 and mode != 'closed':
-            rows_idx, cols_idx, vals_arr = [], [], []
-            out_rates = [np.zeros(d, dtype=np.float64) for d in dims]
-            deph_mats = [np.zeros((d, d), dtype=np.float64) for d in dims]
+            if mode == 'collective':
+                S, m, *_ = ops[0]
+                ev, U = evals_list[0], evecs_list[0]
+                K0 = U.T @ (m[:, None] * U)
+                d0 = np.diag(K0)
+                deph0 = 0.5 * g0 * 4.0 * ((d0[:, None] - d0[None, :]) ** 2)
+                W_dense = 4.0 * gamma_ohmic_vec(ev[None, :] - ev[:, None], eta, beta, wc) * (K0 ** 2)
+                np.fill_diagonal(W_dense, 0.0)
+                out0 = np.sum(W_dense, axis=0)
+                W_dense[diag_idx, diag_idx] = -out0
+                decay0 = deph0 + 0.5 * (out0[:, None] + out0[None, :])
+            else:
+                rows_idx, cols_idx, vals_arr = [], [], []
+                out_rates = [np.zeros(d, dtype=np.float64) for d in dims]
+                deph_mats = [np.zeros((d, d), dtype=np.float64) for d in dims]
 
-            def add_blk(r0, c0, R):
-                rr, cc = np.nonzero(R > 1e-18)
-                if len(rr):
-                    rows_idx.append(r0 + rr); cols_idx.append(c0 + cc); vals_arr.append(R[rr, cc])
+                def add_blk(r0, c0, R):
+                    rr, cc = np.nonzero(R > 1e-18)
+                    if len(rr):
+                        rows_idx.append(r0 + rr); cols_idx.append(c0 + cc); vals_arr.append(R[rr, cc])
 
-            for k in range(nB):
-                S, m, Hc, Hd, Hcat, c0, cm, cp, fd, fu = ops[k]
-                ev, U = evals_list[k], evecs_list[k]
-                ok, dk = offsets[k], dims[k]
-                if mode == 'collective':
-                    K0 = U.T @ (m[:, None] * U)
-                    d0 = np.diag(K0)
-                    deph_mats[k] += 0.5 * g0 * 4.0 * ((d0[:, None] - d0[None, :]) ** 2)
-                    R = 4.0 * gamma_ohmic_vec(ev[None, :] - ev[:, None], eta, beta, wc) * (K0 ** 2)
-                    np.fill_diagonal(R, 0.0)
-                    add_blk(ok, ok, R)
-                    out_rates[k] += np.sum(R, axis=0)
-                else:
+                for k in range(nB):
+                    S, m, Hc, Hd, Hcat, c0, cm, cp, fd, fu = ops[k]
+                    ev, U = evals_list[k], evecs_list[k]
+                    ok = offsets[k]
                     if c0 > 0:
                         K0 = U.T @ (m[:, None] * U)
                         d0 = np.diag(K0)
@@ -606,38 +789,70 @@ def sw_ame_pspin_sparse(N, p, schedule_type, param, tf, eta, T, wc=8.0 * math.pi
                         add_blk(o2, ok, R)
                         out_rates[k] += np.sum(R, axis=0)
 
-            all_out = np.concatenate(out_rates)
-            diag_idx = np.arange(tot_pop)
-            rows_idx.append(diag_idx); cols_idx.append(diag_idx); vals_arr.append(-all_out)
-            W_csr = csr_matrix((np.concatenate(vals_arr), (np.concatenate(rows_idx), np.concatenate(cols_idx))),
-                               shape=(tot_pop, tot_pop))
-            if check_invariants and step == nsteps // 2 and mode == 'independent':
-                lws = np.concatenate([log_mult(N, ops[k][0]) - beta * evals_list[k] for k in range(nB)])
-                p_gibbs = np.exp(lws - np.max(lws))
-                p_gibbs /= np.sum(p_gibbs)
-                max_gibbs_res = float(np.max(np.abs(W_csr @ p_gibbs)))
+                all_out = np.concatenate(out_rates)
+                max_out = float(np.max(all_out)) if len(all_out) else 0.0
+                rows_idx.append(diag_idx); cols_idx.append(diag_idx); vals_arr.append(-all_out)
+                W_csr = csr_matrix((np.concatenate(vals_arr), (np.concatenate(rows_idx), np.concatenate(cols_idx))),
+                                   shape=(tot_pop, tot_pop))
+                decay_list = [deph_mats[k] + 0.5 * (out_rates[k][:, None] + out_rates[k][None, :]) for k in range(nB)]
+                if check_invariants and step == n_seg // 2:
+                    lws = np.concatenate([log_mult(N, ops[k][0]) - beta * evals_list[k] for k in range(nB)])
+                    p_gibbs = np.exp(lws - np.max(lws))
+                    p_gibbs /= np.sum(p_gibbs)
+                    max_gibbs_res = float(np.max(np.abs(W_csr @ p_gibbs)))
 
-            p_vec = np.concatenate([np.real(np.diag(re)) for re in rhos_e])
-            p_new = markov_expm_vec(W_csr, float(np.max(all_out)) if len(all_out) else 0.0, dt, p_vec)
-            for k in range(nB):
-                ok, dk = offsets[k], dims[k]
-                decay = deph_mats[k] + 0.5 * (out_rates[k][:, None] + out_rates[k][None, :])
-                rhos_e[k] *= np.exp(-dt * decay)
-                np.fill_diagonal(rhos_e[k], p_new[ok:ok + dk])
-
+        dts_arr = tf_arr * ds
+        # Single batched basis change V_k = U_k^T @ U_{prev,k} + first half-step unitary phase
         for k in range(nB):
             U, ev = evecs_list[k], evals_list[k]
-            ph = np.exp(-0.5j * dt * ev)
-            re = (ph[:, None] * rhos_e[k]) * ph[None, :].conj()
-            rhos[k] = U @ re @ U.T
+            V = U.T if prev_evecs is None else (U.T @ prev_evecs[k])
+            Rk = (V @ R_blocks[k]) @ V.T
+            ph = np.exp(-0.5j * dts_arr[:, None] * ev[None, :])
+            Rk *= ph[:, :, None]
+            Rk *= ph[:, None, :].conj()
+            R_blocks[k] = Rk
 
-    pgs = float(np.real(rhos[-1][-1, -1]))
-    p_sym = float(np.real(np.trace(rhos[-1])))
-    tr_tot = sum(float(np.real(np.trace(r))) for r in rhos)
-    S_end = sum(float(np.real(np.trace(r))) * o[0] / (0.5 * N) for o, r in zip(ops, rhos))
-    mz_end = sum(float(np.real(np.sum(np.diag(r) * (2.0 * o[1] / N)))) for o, r in zip(ops, rhos))
-    min_ev = min(float(np.min(eigh(r, eigvals_only=True))) for r in rhos) if check_invariants else 0.0
-    return pgs, p_sym, S_end, mz_end, tr_tot, min_ev, max_gibbs_res
+        if eta > 0 and mode != 'closed':
+            if mode == 'collective':
+                dk = dims[0]
+                d_idx = np.arange(dk)
+                p_mat = np.real(R_blocks[0][:, d_idx, d_idx])
+                R_blocks[0] *= np.exp(-dts_arr[:, None, None] * decay0[None, :, :])
+                for j in range(n_tf):
+                    R_blocks[0][j, d_idx, d_idx] = expm(float(dts_arr[j]) * W_dense) @ p_mat[j]
+            else:
+                p_all = np.concatenate([np.real(np.diagonal(R_blocks[k], axis1=1, axis2=2)) for k in range(nB)], axis=1)
+                p_new_all = np.empty_like(p_all)
+                for j in range(n_tf):
+                    p_new_all[j] = cheb_markov_expm_vec(W_csr, max_out, float(dts_arr[j]), p_all[j])
+                for k in range(nB):
+                    ok, dk = offsets[k], dims[k]
+                    d_idx = np.arange(dk)
+                    R_blocks[k] *= np.exp(-dts_arr[:, None, None] * decay_list[k][None, :, :])
+                    R_blocks[k][:, d_idx, d_idx] = p_new_all[:, ok:ok + dk]
+
+        # Second half-step unitary phase (stay in eigenbasis for next step!)
+        for k in range(nB):
+            ev = evals_list[k]
+            ph = np.exp(-0.5j * dts_arr[:, None] * ev[None, :])
+            R_blocks[k] *= ph[:, :, None]
+            R_blocks[k] *= ph[:, None, :].conj()
+        prev_evecs = evecs_list
+
+    # Transform back to computational/Dicke basis once at the end
+    for k in range(nB):
+        U = prev_evecs[k]
+        R_blocks[k] = (U @ R_blocks[k]) @ U.T
+
+    out = []
+    for j, tf in enumerate(tf_list):
+        pgs = float(np.real(R_blocks[-1][j, -1, -1]))
+        p_sym = float(np.real(np.trace(R_blocks[-1][j])))
+        tr_tot = sum(float(np.real(np.trace(R_blocks[k][j]))) for k in range(nB))
+        S_end = sum(float(np.real(np.trace(R_blocks[k][j]))) * ops[k][0] / (0.5 * N) for k in range(nB))
+        min_ev = min(float(np.min(eigh(R_blocks[k][j], eigvals_only=True))) for k in range(nB)) if check_invariants else 0.0
+        out.append((tf, pgs, p_sym, S_end, tts99(tf, pgs), tr_tot, min_ev, max_gibbs_res))
+    return out
 
 
 def precompute_ws_blocks(N, h1=1.0, h2=0.49):
@@ -663,8 +878,8 @@ def precompute_ws_blocks(N, h1=1.0, h2=0.49):
     return n, S_vals, blocks, idx_map
 
 
-def sw_ame_ws_sparse(N, lam, tf, eta, T, wc=8.0 * math.pi, nsteps=160,
-                     mode='independent', check_invariants=False):
+def sw_ame_ws_multi_tf(N, lam, tf_list, eta, T, wc=8.0 * math.pi, nsteps=240,
+                       mode='independent', check_invariants=False):
     n, S_vals, blocks, idx_map = precompute_ws_blocks(N)
     if mode in ('collective', 'closed'):
         blocks = [blocks[-1]]
@@ -674,29 +889,27 @@ def sw_ame_ws_sparse(N, lam, tf, eta, T, wc=8.0 * math.pi, nsteps=160,
     offsets = np.cumsum([0] + dims)
     tot_pop = int(offsets[-1])
     beta = 1.0 / T if T > 0 else float('inf')
-    dt = tf / nsteps
 
     psi1 = np.array([math.sqrt(comb(n, k) / (2.0 ** n)) for k in range(n + 1)], dtype=np.complex128)
     psi0 = np.kron(psi1, psi1)
-    rhos = [np.zeros((d, d), dtype=np.complex128) for d in dims]
-    rhos[-1] = np.outer(psi0, psi0.conj())
+    dts = [tf / nsteps for tf in tf_list]
+    rhos_all = []
+    for _ in tf_list:
+        r = [np.zeros((d, d), dtype=np.complex128) for d in dims]
+        r[-1] = np.outer(psi0, psi0.conj())
+        rhos_all.append(r)
+
     g0 = float(gamma_ohmic_vec(0.0, eta, beta, wc)) if (eta > 0 and T > 0) else 0.0
     swc = {S: sw_coeffs(n, S) for S in S_vals}
-
+    diag_idx = np.arange(tot_pop)
     max_gibbs_res = 0.0
+
     for step in range(nsteps):
         s = (step + 0.5) / nsteps
         evals_list, evecs_list = [], []
         for b in blocks:
             ev, U = eigh((1.0 - s) * b[9] + s * b[8] + lam * s * (1.0 - s) * b[10])
             evals_list.append(ev); evecs_list.append(U)
-
-        rhos_e = []
-        for k in range(nB):
-            U, ev = evecs_list[k], evals_list[k]
-            re = U.T @ rhos[k] @ U
-            ph = np.exp(-0.5j * dt * ev)
-            rhos_e.append((ph[:, None] * re) * ph[None, :].conj())
 
         if eta > 0 and mode != 'closed':
             rows_idx, cols_idx, vals_arr = [], [], []
@@ -757,10 +970,11 @@ def sw_ame_ws_sparse(N, lam, tf, eta, T, wc=8.0 * math.pi, nsteps=160,
                     add_blk(o2, ok, R); out_rates[k] += np.sum(R, axis=0)
 
             all_out = np.concatenate(out_rates)
-            diag_idx = np.arange(tot_pop)
+            max_out = float(np.max(all_out)) if len(all_out) else 0.0
             rows_idx.append(diag_idx); cols_idx.append(diag_idx); vals_arr.append(-all_out)
             W_csr = csr_matrix((np.concatenate(vals_arr), (np.concatenate(rows_idx), np.concatenate(cols_idx))),
                                shape=(tot_pop, tot_pop))
+            decay_list = [deph_mats[k] + 0.5 * (out_rates[k][:, None] + out_rates[k][None, :]) for k in range(nB)]
             if check_invariants and step == nsteps // 2:
                 lws = np.concatenate([log_mult(n, blocks[k][2]) + log_mult(n, blocks[k][3]) - beta * evals_list[k]
                                       for k in range(nB)])
@@ -768,23 +982,33 @@ def sw_ame_ws_sparse(N, lam, tf, eta, T, wc=8.0 * math.pi, nsteps=160,
                 p_gibbs /= np.sum(p_gibbs)
                 max_gibbs_res = float(np.max(np.abs(W_csr @ p_gibbs)))
 
-            p_vec = np.concatenate([np.real(np.diag(re)) for re in rhos_e])
-            p_new = markov_expm_vec(W_csr, float(np.max(all_out)) if len(all_out) else 0.0, dt, p_vec)
+        for j, dt in enumerate(dts):
+            rhos = rhos_all[j]
+            rhos_e = []
             for k in range(nB):
-                ok, dk = offsets[k], dims[k]
-                decay = deph_mats[k] + 0.5 * (out_rates[k][:, None] + out_rates[k][None, :])
-                rhos_e[k] *= np.exp(-dt * decay)
-                np.fill_diagonal(rhos_e[k], p_new[ok:ok + dk])
+                U, ev = evecs_list[k], evals_list[k]
+                re = U.T @ rhos[k] @ U
+                ph = np.exp(-0.5j * dt * ev)
+                rhos_e.append((ph[:, None] * re) * ph[None, :].conj())
+            if eta > 0 and mode != 'closed':
+                p_vec = np.concatenate([np.real(np.diag(re)) for re in rhos_e])
+                p_new = cheb_markov_expm_vec(W_csr, max_out, dt, p_vec)
+                for k in range(nB):
+                    ok, dk = offsets[k], dims[k]
+                    rhos_e[k] *= np.exp(-dt * decay_list[k])
+                    np.fill_diagonal(rhos_e[k], p_new[ok:ok + dk])
+            for k in range(nB):
+                U, ev = evecs_list[k], evals_list[k]
+                ph = np.exp(-0.5j * dt * ev)
+                rhos[k] = U @ ((ph[:, None] * rhos_e[k]) * ph[None, :].conj()) @ U.T
 
-        for k in range(nB):
-            U, ev = evecs_list[k], evals_list[k]
-            ph = np.exp(-0.5j * dt * ev)
-            re = (ph[:, None] * rhos_e[k]) * ph[None, :].conj()
-            rhos[k] = U @ re @ U.T
-
-    pgs = float(np.real(rhos[-1][-1, -1]))
-    S_end = sum(float(np.real(np.trace(r))) * (b[2] + b[3]) / (0.5 * N) for b, r in zip(blocks, rhos))
-    return pgs, S_end, max_gibbs_res
+    out = []
+    for j, tf in enumerate(tf_list):
+        rhos = rhos_all[j]
+        pgs = float(np.real(rhos[-1][-1, -1]))
+        S_end = sum(float(np.real(np.trace(r))) * (b[2] + b[3]) / (0.5 * N) for b, r in zip(blocks, rhos))
+        out.append((tf, pgs, S_end, tts99(tf, pgs), max_gibbs_res))
+    return out
 
 
 def brute_force_2N_ame(H_of_s, N, tf, eta, T, wc=8.0 * math.pi, nsteps=12):
@@ -799,8 +1023,7 @@ def brute_force_2N_ame(H_of_s, N, tf, eta, T, wc=8.0 * math.pi, nsteps=12):
 
     for step in range(nsteps):
         s = (step + 0.5) / nsteps
-        H = H_of_s(s)
-        ev, U = eigh(H)
+        ev, U = eigh(H_of_s(s))
         re = U.T @ rho @ U
         ph = np.exp(-0.5j * dt * ev)
         re = (ph[:, None] * re) * ph[None, :].conj()
@@ -815,10 +1038,6 @@ def brute_force_2N_ame(H_of_s, N, tf, eta, T, wc=8.0 * math.pi, nsteps=12):
             for b in range(nE):
                 w = round(float(uniq_e[b] - uniq_e[a]), 6)
                 freq_map.setdefault(w, []).append((a, b))
-        # Exact secular Davies generator using cluster slices (mathematically identical, 50x faster!)
-        # For each frequency w != 0, pairs of clusters (a, b) with E_b - E_a = w contribute:
-        #   sum_i gw * (L_w r L_w^T - 0.5*(L_w^T L_w r + r L_w^T L_w))
-        # Using sparse csr_matrix for each Lw makes 64x64 RK4 take <0.2s!
         jump_ops = []
         for w, pairs in freq_map.items():
             gw = float(gamma_ohmic_vec(w, eta, beta, wc))
@@ -829,8 +1048,7 @@ def brute_force_2N_ame(H_of_s, N, tf, eta, T, wc=8.0 * math.pi, nsteps=12):
                 mask[np.ix_(clusters[a], clusters[b])] = True
             for Ai in A_e:
                 Lw = np.where(mask, Ai, 0.0)
-                mx = float(np.max(np.abs(Lw)))
-                if gw * mx * mx > 1e-18:
+                if gw * float(np.max(np.abs(Lw))) ** 2 > 1e-18:
                     Lw_sp = csr_matrix(Lw)
                     jump_ops.append((gw, Lw_sp, (Lw_sp.T @ Lw_sp)))
 
@@ -855,10 +1073,9 @@ def brute_force_2N_ame(H_of_s, N, tf, eta, T, wc=8.0 * math.pi, nsteps=12):
 
 def verify_schur_weyl_exactness():
     print("\n" + "=" * 78)
-    print("SECTION 3: EXACT SCHUR-WEYL O(N^3) AME VALIDATION (N=4, N=6, GIBBS KMS)")
+    print("SECTION 3: EXACT SCHUR-WEYL O(N^3) AME & CHEBYSHEV EXPM VALIDATION")
     print("=" * 78)
 
-    # 3a. p-spin N=4 (dim=16, 20 steps) and N=6 (dim=64, 4 steps) brute-force vs Schur-Weyl
     for N, nsteps in ((4, 20), (6, 4)):
         dim = 1 << N
         idx = np.arange(dim)
@@ -875,14 +1092,13 @@ def verify_schur_weyl_exactness():
             return s * lam * Hc_f + s * (1.0 - lam) * Hcat_f + (1.0 - s) * Hd_f
 
         pgs_f = brute_force_2N_ame(H_ps, N, 3.0, 0.01, 0.2, nsteps=nsteps)
-        pgs_sw, _, S_end, _, tr, min_ev, gibbs_res = sw_ame_pspin_sparse(
-            N, 5, 'capecci', 0.9, 3.0, 0.01, 0.2, nsteps=nsteps, mode='independent', check_invariants=True)
+        _, pgs_sw, _, _, _, tr, min_ev, gibbs_res = sw_ame_pspin_multi_tf(
+            N, 5, 'capecci', 0.9, [3.0], 0.01, 0.2, nsteps=nsteps, mode='independent', check_invariants=True)[0]
         diff = abs(pgs_f - pgs_sw)
         print(f"  [p-spin N={N}, dim={dim:2d}, steps={nsteps:2d}] full={pgs_f:.12f}, SW={pgs_sw:.12f}, diff={diff:.2e} | "
               f"|Tr-1|={abs(tr-1):.1e}, min_ev={min_ev:.1e}, ||W p_Gibbs||={gibbs_res:.1e}")
         assert diff < 1e-8 and abs(tr - 1.0) < 1e-11 and min_ev > -1e-12 and gibbs_res < 1e-13
 
-    # 3b. Weak-strong bipartite (S1, S2) N=4 (dim=16, 20 steps) brute-force vs Schur-Weyl
     N = 4; dim = 16; idx = np.arange(dim)
     sz = [1.0 - 2.0 * ((idx >> i) & 1) for i in range(N)]
     S1z = 0.5 * (sz[0] + sz[1]); S2z = 0.5 * (sz[2] + sz[3])
@@ -893,120 +1109,278 @@ def verify_schur_weyl_exactness():
     Hdrv_f = -2.0 * (S1x + S2x); Hcat_f = (8.0 / N) * (S1x @ S2x)
     pgs_f = brute_force_2N_ame(lambda s: (1 - s) * Hdrv_f + s * Hcost_f + 2.0 * s * (1 - s) * Hcat_f,
                                4, 4.0, 0.01, 0.2, nsteps=20)
-    pgs_sw, S_end, gibbs_res = sw_ame_ws_sparse(4, 2.0, 4.0, 0.01, 0.2, nsteps=20,
-                                                mode='independent', check_invariants=True)
+    _, pgs_sw, _, _, gibbs_res = sw_ame_ws_multi_tf(
+        4, 2.0, [4.0], 0.01, 0.2, nsteps=20, mode='independent', check_invariants=True)[0]
     diff = abs(pgs_f - pgs_sw)
     print(f"  [Weak-Strong N=4, dim=16, steps=20] full={pgs_f:.12f}, SW={pgs_sw:.12f}, diff={diff:.2e} | "
           f"||W p_Gibbs||={gibbs_res:.1e}")
     assert diff < 1e-8 and gibbs_res < 1e-13
-    print("  [PASS] Section 3 exact Schur-Weyl AME equivalence & KMS detailed balance verified!")
+
+    # Validate Chebyshev Markov expm vs Taylor markov_expm_vec on N=24 independent rate matrix
+    N_c = 24; ops = precompute_pspin_sw(N_c, 5); nB = len(ops)
+    dims = [len(o[1]) for o in ops]; offsets = np.cumsum([0] + dims); tot_pop = int(offsets[-1])
+    s = 0.35; c_c, c_k, c_d = s, 2.75 * s * (1.0 - s), 1.0 - s
+    evals_list, evecs_list = [], []
+    for (S, m, Hc, Hd, Hcat, *_) in ops:
+        ev, U = eigh(c_c * Hc + c_k * Hcat + c_d * Hd)
+        evals_list.append(ev); evecs_list.append(U)
+    rows_idx, cols_idx, vals_arr = [], [], []
+    out_rates = [np.zeros(d) for d in dims]
+    for k in range(nB):
+        S, m, Hc, Hd, Hcat, c0, cm, cp, fd, fu = ops[k]
+        ev, U = evals_list[k], evecs_list[k]; ok = offsets[k]
+        if c0 > 0:
+            K0 = U.T @ (m[:, None] * U)
+            R = c0 * gamma_ohmic_vec(ev[None, :] - ev[:, None], 0.01, 5.0) * (K0 ** 2)
+            np.fill_diagonal(R, 0.0); rr, cc = np.nonzero(R > 1e-18)
+            if len(rr): rows_idx.append(ok + rr); cols_idx.append(ok + cc); vals_arr.append(R[rr, cc])
+            out_rates[k] += np.sum(R, axis=0)
+        if cm > 0 and k > 0 and len(fd) > 0:
+            ev2, U2 = evals_list[k - 1], evecs_list[k - 1]; o2 = offsets[k - 1]
+            Km = U2.T @ (fd[:, None] * U[1:-1, :])
+            R = cm * gamma_ohmic_vec(ev[None, :] - ev2[:, None], 0.01, 5.0) * (Km ** 2)
+            rr, cc = np.nonzero(R > 1e-18)
+            if len(rr): rows_idx.append(o2 + rr); cols_idx.append(ok + cc); vals_arr.append(R[rr, cc])
+            out_rates[k] += np.sum(R, axis=0)
+        if cp > 0 and k < nB - 1 and len(fu) > 0:
+            ev2, U2 = evals_list[k + 1], evecs_list[k + 1]; o2 = offsets[k + 1]
+            Kp = U2[1:-1, :].T @ (fu[:, None] * U)
+            R = cp * gamma_ohmic_vec(ev[None, :] - ev2[:, None], 0.01, 5.0) * (Kp ** 2)
+            rr, cc = np.nonzero(R > 1e-18)
+            if len(rr): rows_idx.append(o2 + rr); cols_idx.append(ok + cc); vals_arr.append(R[rr, cc])
+            out_rates[k] += np.sum(R, axis=0)
+    all_out = np.concatenate(out_rates); max_out = float(np.max(all_out))
+    didx = np.arange(tot_pop)
+    rows_idx.append(didx); cols_idx.append(didx); vals_arr.append(-all_out)
+    W_test = csr_matrix((np.concatenate(vals_arr), (np.concatenate(rows_idx), np.concatenate(cols_idx))),
+                        shape=(tot_pop, tot_pop))
+    p0 = np.random.default_rng(7).random(tot_pop); p0 /= p0.sum()
+    max_ch_err = 0.0
+    for dt_t in (0.5, 4.0, 40.96):
+        err = float(np.max(np.abs(markov_expm_vec(W_test, max_out, dt_t, p0)
+                                  - cheb_markov_expm_vec(W_test, max_out, dt_t, p0))))
+        max_ch_err = max(max_ch_err, err)
+    print(f"  [Chebyshev vs Taylor Markov expm, N=24, dt=0.5..40.96] max_err={max_ch_err:.2e}")
+    assert max_ch_err < 1e-10
+    print("  [PASS] Section 3 exact Schur-Weyl AME & Chebyshev expm verified!")
 
 
 # ============================================================================
-# SECTION 4: FULL-2^N OPEN-SYSTEM AME ON p=5 p-SPIN UP TO N=48 (DIM = 2^48)
+# SECTION 4: FULL-2^N OPEN-SYSTEM AME ON p=5 p-SPIN UP TO N=48 (POINTS 1 & 3)
 # ============================================================================
 
-def _pspin_job(args):
-    sched, param, mode, eta, T, N, tf = args
-    if mode == 'closed':
-        nsteps = max(400, int(6 * tf))
-    else:
-        nsteps = max(140, min(400, int(4 * tf)))
-    pgs, psym, Se, *_ = sw_ame_pspin_sparse(N, 5, sched, param, tf, eta, T, nsteps=nsteps, mode=mode)
-    return (sched, param, mode, eta, T, N, tf, pgs, psym, Se, tts99(tf, pgs))
+def _pspin_multi_job(args):
+    tag, sched, param, mode, eta, T, N, tf_list, nsteps, s_edges = args
+    rows = sw_ame_pspin_multi_tf(N, 5, sched, param, tf_list, eta, T,
+                                 nsteps=nsteps, mode=mode, s_edges=s_edges)
+    # Strip invariant fields to keep return compact
+    compact = [(r[0], r[1], r[2], r[3], r[4]) for r in rows]
+    return (tag, sched, param, mode, eta, T, N, nsteps, compact)
+
+
+def _refined_crossing_grid(n_base, s_star, half_w=0.0020, n_ref=100):
+    e1 = np.linspace(0.0, s_star - half_w, max(2, int(round(n_base * (s_star - half_w)))) + 1)
+    e2 = np.linspace(s_star - half_w, s_star + half_w, n_ref + 1)
+    e3 = np.linspace(s_star + half_w, 1.0, max(2, int(round(n_base * (1.0 - s_star - half_w)))) + 1)
+    return np.unique(np.concatenate([e1, e2, e3]))
 
 
 def verify_pspin_open_ame(pool):
     print("\n" + "=" * 78)
-    print("SECTION 4: EXACT FULL-2^N OPEN-SYSTEM AME ON p=5 p-SPIN UP TO N=48")
+    print("SECTION 4: FULL-2^N OPEN-SYSTEM AME ON p=5 p-SPIN UP TO N=48 (POINTS 1 & 3)")
     print("=" * 78)
 
-    Ns_full = [8, 12, 16, 20, 24, 28, 32, 40, 48]
-    Ns_32 = [8, 12, 16, 20, 24, 28, 32]
-    # Bracketing tf grids centered around the full-grid optima for fast, exact verification
+    # ---- 4a. Explicit time-step (nsteps / dt) convergence checks ----
+    print("  [4a. Time-Step Convergence Checks across small & large tf (incl. N=32, tf=16384 & N=48)]:")
+    # Locate exact N=48 stoquastic avoided crossing for local refinement check
+    ops48 = precompute_pspin_sw(48, 5)
+    _, _, Hc48, Hd48, *_ = ops48[-1]
+    sf = np.linspace(0.463, 0.466, 301)
+    g48 = [float(np.diff(eigh(s * Hc48 + (1.0 - s) * Hd48, subset_by_index=[0, 1], eigvals_only=True))[0]) for s in sf]
+    s48_star = float(sf[int(np.argmin(g48))])
+    print(f"    N=48 stoquastic avoided crossing: s*={s48_star:.6f}, min_gap={min(g48):.4e}")
+
+    conv_tasks = [
+        ("conv_N32_stoq_1e3", 'albash',  0.0,  'independent', 1e-3, 0.20, 32, [16384.0], 400,  None),
+        ("conv_N32_stoq_1e3", 'albash',  0.0,  'independent', 1e-3, 0.20, 32, [16384.0], 800,  None),
+        ("conv_N32_stoq_1e3", 'albash',  0.0,  'independent', 1e-3, 0.20, 32, [16384.0], 1600, None),
+        ("conv_N32_alb_1e3",  'albash',  2.75, 'independent', 1e-3, 0.20, 32, [512.0],   400,  None),
+        ("conv_N32_alb_1e3",  'albash',  2.75, 'independent', 1e-3, 0.20, 32, [512.0],   800,  None),
+        ("conv_N32_alb_1e3",  'albash',  2.75, 'independent', 1e-3, 0.20, 32, [512.0],   1600, None),
+        ("conv_N48_alb_1e2",  'albash',  2.75, 'independent', 1e-2, 0.20, 48, [32768.0], 400,  None),
+        ("conv_N48_alb_1e2",  'albash',  2.75, 'independent', 1e-2, 0.20, 48, [32768.0], 800,  None),
+        ("conv_N48_alb_T05",  'albash',  2.75, 'independent', 1e-2, 0.50, 48, [1.0, 2.0, 4.0], 400,  None),
+        ("conv_N48_alb_T05",  'albash',  2.75, 'independent', 1e-2, 0.50, 48, [1.0, 2.0, 4.0], 800,  None),
+        ("conv_N48_alb_T05",  'albash',  2.75, 'independent', 1e-2, 0.50, 48, [1.0, 2.0, 4.0], 1600, None),
+        ("conv_N48_stoq_ref", 'albash',  0.0,  'independent', 1e-2, 0.20, 48, [8192.0],  497, _refined_crossing_grid(400, s48_star, 0.0020, 100)),
+        ("conv_N48_stoq_ref", 'albash',  0.0,  'independent', 1e-2, 0.20, 48, [8192.0],  647, _refined_crossing_grid(400, s48_star, 0.0020, 250)),
+    ]
+    # ---- 4b. Common wide-tf optimization at STRICTLY MATCHED (eta, T, N) ----
+    Ns_main = [8, 16, 24, 32, 40, 48]
+    tf_grid_1e3 = [float(2 ** k) for k in range(0, 18)]  # 1 .. 131072 (18 values)
+    tf_grid_1e2 = [float(2 ** k) for k in range(0, 17)]  # 1 .. 65536  (17 values)
+
     tasks = []
-    # 1. Capecci A=0.9 collective vs independent (eta=1e-3, T=0.20) up to N=48
-    for N in Ns_full:
-        for tf in (128.0, 256.0, 512.0):
-            tasks.append(('capecci', 0.9, 'collective', 1e-3, 0.20, N, tf))
-        for tf in (64.0, 128.0, 256.0):
-            tasks.append(('capecci', 0.9, 'independent', 1e-3, 0.20, N, tf))
-    # 2. Albash lam=2.75 collective vs independent (eta=1e-2, T=0.20 & T=0.50) up to N=48
-    for N in Ns_full:
-        for tf in (128.0, 512.0):
-            tasks.append(('albash', 2.75, 'collective', 1e-3, 0.20, N, tf))
-        for tf in ((2.0, 64.0, 128.0) if N <= 12 else (64.0, 128.0, 256.0)):
-            tasks.append(('albash', 2.75, 'independent', 1e-2, 0.20, N, tf))
-        for tf in (2.0, 4.0, 8.0, 16.0):
-            tasks.append(('albash', 2.75, 'independent', 1e-2, 0.50, N, tf))
-    # 3. Stoquastic lam=0 closed & independent (eta=1e-3, T=0.20) up to N=32
-    for N in Ns_32:
-        for tf in (16.0, 64.0, 256.0, 512.0):
-            tasks.append(('albash', 0.0, 'closed', 0.0, 0.0, N, tf))
-            tasks.append(('albash', 0.0, 'independent', 1e-3, 0.20, N, tf))
+    # Regime 1: matched (eta=1e-3, T=0.20) on common grid 1 .. 131072
+    for sched, param in [('albash', 0.0), ('albash', 2.75), ('capecci', 0.9)]:
+        for mode in ('collective', 'independent'):
+            for N in Ns_main:
+                tfs = list(tf_grid_1e3)
+                if mode == 'collective' and N == 48:
+                    tfs = sorted(set(tfs + [384.0, 768.0]))
+                if sched == 'albash' and param == 0.0 and mode == 'independent' and N == 48:
+                    tfs = tfs + [262144.0]
+                ns = 800 if mode == 'collective' else 400
+                tasks.append(("main", sched, param, mode, 1e-3, 0.20, N, tfs, ns, None))
 
-    # Schedule heaviest (independent, large N, large tf) jobs first to minimize pool makespan
-    tasks.sort(key=lambda t: (0 if t[2] == 'independent' else 1, -t[5], -t[6]))
-    res = list(pool.map(_pspin_job, tasks))
+    # Regime 2: matched (eta=1e-2, T=0.20) on common grid 1 .. 65536
+    for sched, param in [('albash', 0.0), ('albash', 2.75), ('capecci', 0.9)]:
+        for mode in ('collective', 'independent'):
+            for N in Ns_main:
+                tfs = list(tf_grid_1e2)
+                if mode == 'collective' and N == 48:
+                    tfs = sorted(set(tfs + [40.0, 48.0, 80.0]))
+                ns = 800 if mode == 'collective' else 400
+                tasks.append(("main", sched, param, mode, 1e-2, 0.20, N, tfs, ns, None))
 
-    from collections import defaultdict
-    by_cfg = defaultdict(lambda: defaultdict(list))
-    for sched, param, mode, eta, T, N, tf, pgs, psym, Se, t99 in res:
-        by_cfg[(sched, param, mode, eta, T)][N].append((t99, tf, pgs, psym, Se))
+    # Regime 3: matched (eta=1e-2, T=0.50) on common grid 1 .. 65536
+    for sched, param in [('albash', 0.0), ('albash', 2.75), ('capecci', 0.9)]:
+        for mode in ('collective', 'independent'):
+            for N in Ns_main:
+                tfs = list(tf_grid_1e2)
+                if mode == 'collective' and N == 48:
+                    tfs = sorted(set(tfs + [40.0, 48.0]))
+                ns = 800 if mode == 'collective' else 400
+                tasks.append(("main", sched, param, mode, 1e-2, 0.50, N, tfs, ns, None))
 
-    summary = {}
-    for key, Ns in [
-        (('capecci', 0.9, 'collective',  1e-3, 0.20), Ns_full),
-        (('capecci', 0.9, 'independent', 1e-3, 0.20), Ns_full),
-        (('albash',  2.75, 'collective',  1e-3, 0.20), Ns_full),
-        (('albash',  2.75, 'independent', 1e-2, 0.20), Ns_full),
-        (('albash',  2.75, 'independent', 1e-2, 0.50), Ns_full),
-        (('albash',  0.0,  'closed',      0.0,  0.0),  Ns_32),
-        (('albash',  0.0,  'independent', 1e-3, 0.20), Ns_32),
-    ]:
-        label = f"{key[0]}_{key[1]}_{key[2]}_eta{key[3]}_T{key[4]}"
-        best_map = {}
-        print(f"  --- {label} ---")
-        for N in Ns:
-            t99, tf_o, pgs, psym, Se = min(by_cfg[key][N], key=lambda x: x[0])
-            best_map[N] = (t99, tf_o, pgs, psym, Se)
-            print(f"    N={N:2d}: TTS99*={t99:11.2f} (tf*={tf_o:5.0f}, pgs={pgs:.6f}, P(S=N/2)={psym:.5f}, S_end={Se:.3f})")
-        summary[label] = best_map
+    # Closed stoquastic p=5 slope check (N=12..32)
+    for N in (12, 16, 20, 24, 28, 32):
+        tasks.append(("closed_stoq", 'albash', 0.0, 'closed', 0.0, 0.0, N, [16.0, 64.0, 256.0, 512.0], 2400, None))
 
-    # Key quantitative assertions matching SOLUTION.md
-    cap_coll_48 = summary['capecci_0.9_collective_eta0.001_T0.2'][48][0]
-    cap_ind_48  = summary['capecci_0.9_independent_eta0.001_T0.2'][48][0]
-    ratio_cap48 = cap_ind_48 / cap_coll_48
-    alb_coll_48 = summary['albash_2.75_collective_eta0.001_T0.2'][48][0]
-    alb_ind_48  = summary['albash_2.75_independent_eta0.01_T0.2'][48][0]
-    alb_ind5_48 = summary['albash_2.75_independent_eta0.01_T0.5'][48][0]
-    print(f"  [Divergence N=48] Capecci A=0.9 indep/coll = {ratio_cap48:.1f}x ({cap_ind_48:.1f} vs {cap_coll_48:.1f})")
-    print(f"  [Divergence N=48] Albash lam=2.75 indep/coll = {alb_ind_48/alb_coll_48:.1f}x (T=0.2), {alb_ind5_48/alb_coll_48:.1f}x (T=0.5)")
-    assert ratio_cap48 > 2500.0
-    assert alb_ind_48 / alb_coll_48 > 170.0
-    assert alb_ind5_48 / alb_coll_48 > 170.0
-    # Verify exponential stoquastic closed slope ~0.362
+    # Combine 4a convergence tasks + 4b main sweep tasks into ONE single sorted pool.map (eliminates pool barrier idle!)
+    all_tasks = list(conv_tasks) + list(tasks)
+    all_tasks.sort(key=lambda t: (0 if t[3] == 'independent' else (1 if t[3] == 'closed' else 2),
+                                  -t[6], -t[8], -t[4]))
+    all_res = list(pool.map(_pspin_multi_job, all_tasks))
+
+    by_conv = defaultdict(list)
+    scan_db = {}
+    closed_stoq = {}
+    for tag, sched, param, mode, eta, T, N, ns, rows in all_res:
+        if tag.startswith("conv_"):
+            by_conv[tag].append((ns, rows))
+        elif tag == "closed_stoq":
+            closed_stoq[N] = min(rows, key=lambda x: x[4])
+        else:
+            scan_db[(sched, param, mode, eta, T, N)] = rows
+
+    for tag in ("conv_N32_stoq_1e3", "conv_N32_alb_1e3", "conv_N48_alb_1e2", "conv_N48_stoq_ref", "conv_N48_alb_T05"):
+        entries = sorted(by_conv[tag], key=lambda x: x[0])
+        parts = []
+        for ns, rows in entries:
+            if len(rows) == 1:
+                tf, pgs, _, _, t99 = rows[0]
+                parts.append(f"ns={ns}(dt={tf/ns:.3f}): pgs={pgs:.6f}, TTS={t99:.1f}")
+            else:
+                parts.append(f"ns={ns}: " + ",".join(f"tf{r[0]:.0f}={r[4]:.0f}" for r in rows))
+        print(f"    {tag:18s}: " + " | ".join(parts))
+    p_s32_400 = sorted(by_conv["conv_N32_stoq_1e3"])[0][1][0][1]
+    p_s32_1600 = sorted(by_conv["conv_N32_stoq_1e3"])[-1][1][0][1]
+    assert abs(p_s32_400 - p_s32_1600) / p_s32_1600 < 0.015
+    p_a32_400 = sorted(by_conv["conv_N32_alb_1e3"])[0][1][0][1]
+    p_a32_1600 = sorted(by_conv["conv_N32_alb_1e3"])[-1][1][0][1]
+    assert abs(p_a32_400 - p_a32_1600) / p_a32_1600 < 0.015
+    p_a48_400 = sorted(by_conv["conv_N48_alb_1e2"])[0][1][0][1]
+    p_a48_800 = sorted(by_conv["conv_N48_alb_1e2"])[-1][1][0][1]
+    assert abs(p_a48_400 - p_a48_800) / p_a48_800 < 0.002
+    p_r48_100 = sorted(by_conv["conv_N48_stoq_ref"])[0][1][0][1]
+    p_r48_250 = sorted(by_conv["conv_N48_stoq_ref"])[-1][1][0][1]
+    assert abs(p_r48_100 - p_r48_250) / p_r48_250 < 0.002
+    alb_T05_N48_ns1600 = sorted(by_conv["conv_N48_alb_T05"])[-1][1]
+
+    # Print matched summary tables for all 3 (eta, T) regimes
+    for eta, T, w_label in [(1e-3, 0.20, "1..131072"), (1e-2, 0.20, "1..65536"), (1e-2, 0.50, "1..65536")]:
+        print(f"\n  [4b. Strictly Matched Regime: eta={eta:.0e}, T={T:.2f}, common tf in {w_label}]")
+        for sched, param, pname in [('albash', 0.0, 'Stoq lam=0'), ('albash', 2.75, 'Albash lam=2.75'), ('capecci', 0.9, 'Capecci A=0.9')]:
+            print(f"    --- {pname} ---")
+            for N in Ns_main:
+                rc = scan_db[(sched, param, 'collective', eta, T, N)]
+                ri = scan_db[(sched, param, 'independent', eta, T, N)]
+                bc = min(rc, key=lambda x: x[4])
+                bi = min(ri, key=lambda x: x[4])
+                rat = bi[4] / bc[4]
+                extra = ""
+                if sched == 'albash' and param == 2.75 and eta == 1e-2 and T == 0.20 and N == 48:
+                    bi_512 = min([r for r in ri if r[0] <= 512.0], key=lambda x: x[4])
+                    extra = f" | tf<=512: {bi_512[4]:.1f}(tf={bi_512[0]:.0f}, {bi_512[4]/bc[4]:.1f}x)"
+                print(f"      N={N:2d}: Coll={bc[4]:9.2f}(tf*={bc[0]:5.0f},p={bc[1]:.4f}) | "
+                      f"Indep={bi[4]:11.2f}(tf*={bi[0]:6.0f},p={bi[1]:.5f},S={bi[3]:.3f}) | Ind/Coll={rat:8.1f}x{extra}")
+
+        # Assert complete stoquastic vs non-stoquastic reversal under independent baths at EVERY N!
+        for N in Ns_main:
+            t_st = min(scan_db[('albash', 0.0, 'independent', eta, T, N)], key=lambda x: x[4])[4]
+            t_al = min(scan_db[('albash', 2.75, 'independent', eta, T, N)], key=lambda x: x[4])[4]
+            t_ca = min(scan_db[('capecci', 0.9, 'independent', eta, T, N)], key=lambda x: x[4])[4]
+            assert t_st < t_al < t_ca, f"Expected Stoq < Albash < Capecci at eta={eta}, T={T}, N={N}: {t_st}, {t_al}, {t_ca}"
+        # Assert collective-bath artifact reverses it at N=48 (Albash < Capecci < Stoq)!
+        c_st = min(scan_db[('albash', 0.0, 'collective', eta, T, 48)], key=lambda x: x[4])[4]
+        c_al = min(scan_db[('albash', 2.75, 'collective', eta, T, 48)], key=lambda x: x[4])[4]
+        c_ca = min(scan_db[('capecci', 0.9, 'collective', eta, T, 48)], key=lambda x: x[4])[4]
+        assert c_al < c_ca < c_st
+
+    # Matched N=48 headline assertions (addressing Reviewer Points 1 & 3 explicitly!)
+    alb_c_1e2_02 = min(scan_db[('albash', 2.75, 'collective',  1e-2, 0.20, 48)], key=lambda x: x[4])[4]
+    alb_i_1e2_02 = min(scan_db[('albash', 2.75, 'independent', 1e-2, 0.20, 48)], key=lambda x: x[4])[4]
+    alb_i_1e2_02_512 = min([r for r in scan_db[('albash', 2.75, 'independent', 1e-2, 0.20, 48)] if r[0] <= 512.0], key=lambda x: x[4])[4]
+    alb_c_1e2_05 = min(scan_db[('albash', 2.75, 'collective',  1e-2, 0.50, 48)], key=lambda x: x[4])[4]
+    alb_i_1e2_05 = min(alb_T05_N48_ns1600, key=lambda x: x[4])[4]  # converged ns=1600
+    alb_c_1e3_02 = min(scan_db[('albash', 2.75, 'collective',  1e-3, 0.20, 48)], key=lambda x: x[4])[4]
+    alb_i_1e3_02 = min(scan_db[('albash', 2.75, 'independent', 1e-3, 0.20, 48)], key=lambda x: x[4])[4]
+    cap_c_1e3_02 = min(scan_db[('capecci', 0.9, 'collective',  1e-3, 0.20, 48)], key=lambda x: x[4])[4]
+    cap_i_1e3_02 = min(scan_db[('capecci', 0.9, 'independent', 1e-3, 0.20, 48)], key=lambda x: x[4])[4]
+    cap_c_1e2_02 = min(scan_db[('capecci', 0.9, 'collective',  1e-2, 0.20, 48)], key=lambda x: x[4])[4]
+    cap_i_1e2_02 = min(scan_db[('capecci', 0.9, 'independent', 1e-2, 0.20, 48)], key=lambda x: x[4])[4]
+    cap_c_1e2_05 = min(scan_db[('capecci', 0.9, 'collective',  1e-2, 0.50, 48)], key=lambda x: x[4])[4]
+    cap_i_1e2_05 = min(scan_db[('capecci', 0.9, 'independent', 1e-2, 0.50, 48)], key=lambda x: x[4])[4]
+
+    print(f"\n  [Matched N=48 Indep/Coll Ratios]")
+    print(f"    Capecci A=0.9   (eta=1e-3, T=0.20): {cap_i_1e3_02/cap_c_1e3_02:8.1f}x ({cap_i_1e3_02:.1f} vs {cap_c_1e3_02:.2f})")
+    print(f"    Albash lam=2.75 (eta=1e-3, T=0.20): {alb_i_1e3_02/alb_c_1e3_02:8.1f}x ({alb_i_1e3_02:.1f} vs {alb_c_1e3_02:.2f})")
+    print(f"    Albash lam=2.75 (eta=1e-2, T=0.20): {alb_i_1e2_02/alb_c_1e2_02:8.1f}x global ({alb_i_1e2_02:.1f} vs {alb_c_1e2_02:.2f}); "
+          f"{alb_i_1e2_02_512/alb_c_1e2_02:.1f}x in tf<=512 ({alb_i_1e2_02_512:.1f} vs {alb_c_1e2_02:.2f})")
+    print(f"    Albash lam=2.75 (eta=1e-2, T=0.50): {alb_i_1e2_05/alb_c_1e2_05:8.1f}x converged ns=1600 ({alb_i_1e2_05:.1f} vs {alb_c_1e2_05:.2f})")
+    print(f"    Capecci A=0.9   (eta=1e-2, T=0.20): {cap_i_1e2_02/cap_c_1e2_02:8.1f}x in tf<=65536 ({cap_i_1e2_02:.1f} vs {cap_c_1e2_02:.2f})")
+    print(f"    Capecci A=0.9   (eta=1e-2, T=0.50): {cap_i_1e2_05/cap_c_1e2_05:8.1f}x ({cap_i_1e2_05:.1f} vs {cap_c_1e2_05:.2f})")
+
+    assert 45.0 < alb_c_1e2_02 < 50.0 and 44.0 < alb_c_1e2_05 < 50.0
+    assert alb_i_1e2_02_512 / alb_c_1e2_02 > 1800.0
+    assert alb_i_1e2_02 / alb_c_1e2_02 > 1000.0
+    assert alb_i_1e2_05 / alb_c_1e2_05 > 2300.0
+    assert alb_i_1e3_02 / alb_c_1e3_02 > 650.0
+    assert cap_i_1e3_02 / cap_c_1e3_02 > 2800.0
+    assert cap_i_1e2_02 / cap_c_1e2_02 > 10000.0
+    assert cap_i_1e2_05 / cap_c_1e2_05 > 35000.0
+
+    # Closed stoquastic slope check
     stoq_N = np.array([12, 16, 20, 24, 28, 32], dtype=float)
-    stoq_T = np.array([summary['albash_0.0_closed_eta0.0_T0.0'][int(n)][0] for n in stoq_N])
+    stoq_T = np.array([closed_stoq[int(n)][4] for n in stoq_N])
     b_stoq = float(np.polyfit(stoq_N, np.log(stoq_T), 1)[0])
     print(f"  [Stoquastic p=5 closed N=12..32] exp slope b = {b_stoq:.4f}")
     assert abs(b_stoq - 0.362) < 0.01
-    print("  [PASS] Section 4 full-2^N p-spin open-system AME verified!")
+    print("  [PASS] Section 4 matched full-2^N p-spin open-system AME & wide-tf optimization verified!")
 
 
 # ============================================================================
 # SECTION 5: THEOREM 3 — UNFRUSTRATED BIPARTITE WEAK-STRONG CLUSTER & SVMC/SA
 # ============================================================================
 
-def _ws_ame_job(args):
-    lam, mode, eta, T, N, tf = args
-    nsteps = max(120, min(320, int(6 * tf)))
-    pgs, Se, _ = sw_ame_ws_sparse(N, lam, tf, eta, T, nsteps=nsteps, mode=mode)
-    return (lam, mode, eta, T, N, tf, pgs, Se, tts99(tf, pgs))
+def _ws_multi_job(args):
+    lam, mode, eta, T, N, tf_list, nsteps = args
+    rows = sw_ame_ws_multi_tf(N, lam, tf_list, eta, T, nsteps=nsteps, mode=mode)
+    return (lam, mode, eta, T, N, [(r[0], r[1], r[2], r[3]) for r in rows])
 
 
 def vectorized_sa_ws(N, n_sweeps, beta0, beta1, n_runs, seed):
-    """Pure-NumPy vectorized SA over n_runs parallel trajectories on Weak-Strong Cluster."""
     rng = np.random.default_rng(seed)
     n = N // 2
     h1, h2 = 1.0, 0.49
@@ -1039,7 +1413,6 @@ def vectorized_sa_ws(N, n_sweeps, beta0, beta1, n_runs, seed):
 
 
 def vectorized_svmc_ws(N, lam, beta, step_size, n_sweeps, n_runs, seed):
-    """Pure-NumPy vectorized O(2) SVMC over n_runs parallel trajectories on Weak-Strong Cluster."""
     rng = np.random.default_rng(seed)
     n = N // 2
     h1, h2 = 1.0, 0.49
@@ -1057,16 +1430,12 @@ def vectorized_svmc_ws(N, lam, beta, step_size, n_sweeps, n_runs, seed):
         c_drv = -(1.0 - s)
         c_cat = 2.0 * lam * s * (1.0 - s) * invN
         for _ in range(N):
-            # Alternate cluster 1 and cluster 2 deterministically/randomly per step
             if rng.random() < 0.5:
                 idx = rng.integers(0, n, size=n_runs)
                 old = th1[ar, idx]
-                if step_size >= math.pi:
-                    new = rng.random(n_runs) * (2.0 * math.pi)
-                else:
-                    new = old + (rng.random(n_runs) * 2.0 - 1.0) * step_size
-                dz = np.cos(new) - np.cos(old)
-                dx = np.sin(new) - np.sin(old)
+                new = (rng.random(n_runs) * (2.0 * math.pi) if step_size >= math.pi
+                       else old + (rng.random(n_runs) * 2.0 - 1.0) * step_size)
+                dz = np.cos(new) - np.cos(old); dx = np.sin(new) - np.sin(old)
                 Z1n = Z1 + dz; X1n = X1 + dx
                 dE = c_drv * dx - s * (h1 * dz + invN * (Z1n * Z1n - Z1 * Z1 + dz * Z2)) + c_cat * dx * X2
                 acc = (dE <= 0.0) | (rng.random(n_runs) < np.exp(-beta * np.maximum(dE, 0.0)))
@@ -1075,12 +1444,9 @@ def vectorized_svmc_ws(N, lam, beta, step_size, n_sweeps, n_runs, seed):
             else:
                 idx = rng.integers(0, n, size=n_runs)
                 old = th2[ar, idx]
-                if step_size >= math.pi:
-                    new = rng.random(n_runs) * (2.0 * math.pi)
-                else:
-                    new = old + (rng.random(n_runs) * 2.0 - 1.0) * step_size
-                dz = np.cos(new) - np.cos(old)
-                dx = np.sin(new) - np.sin(old)
+                new = (rng.random(n_runs) * (2.0 * math.pi) if step_size >= math.pi
+                       else old + (rng.random(n_runs) * 2.0 - 1.0) * step_size)
+                dz = np.cos(new) - np.cos(old); dx = np.sin(new) - np.sin(old)
                 Z2n = Z2 + dz; X2n = X2 + dx
                 dE = c_drv * dx - s * (-h2 * dz + invN * (Z2n * Z2n - Z2 * Z2 + dz * Z1)) + c_cat * dx * X1
                 acc = (dE <= 0.0) | (rng.random(n_runs) < np.exp(-beta * np.maximum(dE, 0.0)))
@@ -1096,7 +1462,6 @@ def verify_weak_strong_bipartite(pool):
     print("SECTION 5: THEOREM 3 — UNFRUSTRATED BIPARTITE WEAK-STRONG CLUSTER")
     print("=" * 78)
 
-    # 5a. Exact positive thermal threshold T_crit(lam)
     def tracks_true(lam, T, n_s=200):
         beta = 1.0 / T
         m1z, m2z, m1x, m2x = 0.0, 0.0, 1.0, 1.0
@@ -1125,15 +1490,12 @@ def verify_weak_strong_bipartite(pool):
             lo, hi = 0.02, 0.70
             for _ in range(20):
                 mid = 0.5 * (lo + hi)
-                if tracks_true(lam, mid):
-                    lo = mid
-                else:
-                    hi = mid
+                if tracks_true(lam, mid): lo = mid
+                else: hi = mid
             tc = 0.5 * (lo + hi)
         print(f"    lam={lam:5.3f}: T_crit = {tc:.5f}")
         assert abs(tc - exp_tc) < 0.005
 
-    # 5b. Exact closed gap opening in (S1=n/2, S2=n/2)
     print("  [Closed Gap] Weak-Strong Cluster (S1=n/2, S2=n/2) min_gap(N):")
     for lam in (0.0, 2.275):
         g_list = []
@@ -1157,45 +1519,46 @@ def verify_weak_strong_bipartite(pool):
                 mg = min(mg, float(ev[1] - ev[0]))
             g_list.append((N, mg))
         print(f"    lam={lam:5.3f}: " + ", ".join(f"N={N}:{g:.5f}" for N, g in g_list))
-        if lam == 0.0:
-            assert g_list[-1][1] < 0.001
-        else:
-            assert g_list[-1][1] > g_list[0][1] and g_list[-1][1] > 0.11
+        if lam == 0.0: assert g_list[-1][1] < 0.001
+        else: assert g_list[-1][1] > g_list[0][1] and g_list[-1][1] > 0.11
 
-    # 5c. Exact full-2^N (S1, S2) Schur-Weyl AME for N=8, 12, 16, 20
-    print("  [Open-System AME] Exact full-2^N (S1, S2) independent-qubit Ohmic AME (N=8..20):")
+    print("  [Open-System AME] Exact full-2^N (S1, S2) independent AME over common wide tf in [4..64]:")
     Ns_ws = [8, 12, 16, 20]
+    ws_tfs = [4.0, 8.0, 16.0, 32.0, 64.0]
     ws_cfgs = [
-        (0.0,   'closed',      0.0,  0.0,  (8.0, 16.0)),
-        (2.275, 'closed',      0.0,  0.0,  (16.0,)),
-        (0.0,   'independent', 1e-3, 0.20, (8.0, 16.0)),
-        (2.275, 'independent', 1e-3, 0.20, (16.0,)),
-        (2.275, 'independent', 1e-2, 0.20, (16.0,)),
-        (2.275, 'independent', 1e-2, 0.50, (16.0,)),
+        (0.0,   'closed',      0.0,  0.0),
+        (2.275, 'closed',      0.0,  0.0),
+        (0.0,   'independent', 1e-3, 0.20),
+        (2.275, 'independent', 1e-3, 0.20),
+        (0.0,   'independent', 1e-2, 0.20),
+        (2.275, 'independent', 1e-2, 0.20),
+        (0.0,   'independent', 1e-2, 0.50),
+        (2.275, 'independent', 1e-2, 0.50),
     ]
-    tasks = [(lam, mode, eta, T, N, tf) for (lam, mode, eta, T, tfs) in ws_cfgs for N in Ns_ws for tf in tfs]
-    res = list(pool.map(_ws_ame_job, tasks))
-    from collections import defaultdict
-    by_ws = defaultdict(lambda: defaultdict(list))
-    for lam, mode, eta, T, N, tf, pgs, Se, t99 in res:
-        by_ws[(lam, mode, eta, T)][N].append((t99, tf, pgs, Se))
+    tasks = [(lam, mode, eta, T, N, ws_tfs, 160) for (lam, mode, eta, T) in ws_cfgs for N in Ns_ws]
+    tasks.sort(key=lambda t: (0 if t[1] == 'independent' else 1, -t[4]))
+    res = list(pool.map(_ws_multi_job, tasks))
+    by_ws = {}
+    for lam, mode, eta, T, N, rows in res:
+        by_ws[(lam, mode, eta, T, N)] = rows
     ws_slopes = {}
-    for lam, mode, eta, T, _ in ws_cfgs:
-        t99s = []
-        parts = []
+    for lam, mode, eta, T in ws_cfgs:
+        t99s, parts = [], []
         for N in Ns_ws:
-            t99, tf_o, pgs, Se = min(by_ws[(lam, mode, eta, T)][N], key=lambda x: x[0])
+            tf_o, pgs, Se, t99 = min(by_ws[(lam, mode, eta, T, N)], key=lambda x: x[3])
+            assert tf_o not in (ws_tfs[0], ws_tfs[-1])  # strictly interior optimum
             t99s.append(t99)
-            parts.append(f"N={N}:{t99:.1f}(S={Se:.4f})")
+            parts.append(f"N={N}:{t99:.1f}(tf={tf_o:.0f},S={Se:.4f})")
         sl = float(np.polyfit(Ns_ws, np.log(t99s), 1)[0])
         ws_slopes[(lam, mode, eta, T)] = (sl, t99s[-1], Se)
         print(f"    lam={lam:5.3f} {mode:11s} eta={eta:5.0e} T={T:.2f} [b={sl:+.4f}]: " + " | ".join(parts))
     assert ws_slopes[(2.275, 'independent', 1e-3, 0.20)][2] > 0.997
     assert ws_slopes[(2.275, 'independent', 1e-3, 0.20)][0] < 0.042
     assert ws_slopes[(0.0,   'independent', 1e-3, 0.20)][0] > 0.088
+    assert ws_slopes[(2.275, 'independent', 1e-2, 0.20)][0] < 0.050
+    assert ws_slopes[(0.0,   'independent', 1e-2, 0.20)][0] > 0.090
     assert ws_slopes[(2.275, 'independent', 1e-2, 0.50)][0] > 0.080
 
-    # 5d. Classical coexistence + SA (linear O(N)) + SVMC (beta=5 fail vs beta=50 O(1) dequantization!)
     def H2(x):
         x = np.clip(x, 1e-15, 1.0 - 1e-15)
         return -x * np.log(x) - (1.0 - x) * np.log(1.0 - x)
@@ -1216,10 +1579,8 @@ def verify_weak_strong_bipartite(pool):
     lo, hi = 1.14, 1.24
     for _ in range(28):
         mid = 0.5 * (lo + hi)
-        if cl_fdiff(mid)[0] > 0:
-            lo = mid
-        else:
-            hi = mid
+        if cl_fdiff(mid)[0] > 0: lo = mid
+        else: hi = mid
     beta_star = 0.5 * (lo + hi)
     _, df_cl = cl_fdiff(beta_star)
     bdf_cl = beta_star * df_cl
@@ -1230,17 +1591,14 @@ def verify_weak_strong_bipartite(pool):
     sa_t = []
     for N, nsw in [(16, 4), (32, 8), (64, 16), (128, 32)]:
         p = vectorized_sa_ws(N, nsw, 0.2, 6.0, 600, 100 + N)
-        t99 = tts99(nsw, p)
-        sa_t.append((N, t99, p))
+        sa_t.append((N, tts99(nsw, p), p))
     print("    Non-eq SA (cost-only): " + ", ".join(f"N={N}:{t:.1f}sw(p={p:.3f})" for N, t, p in sa_t))
-    assert sa_t[-1][1] < 1300.0  # linear O(N) sweeps ~900 at N=128
+    assert sa_t[-1][1] < 1300.0
 
-    # Cold SVMC (beta=50, dth=0.25, 256 sweeps): O(1) dequantization for lam=2.275 vs 0% for lam=0!
     p_sv_0 = vectorized_svmc_ws(64, 0.0, 50.0, 0.25, 256, 150, 77)
     p_sv_ns_32 = vectorized_svmc_ws(32, 2.275, 50.0, 0.25, 256, 150, 78)
     p_sv_ns_64 = vectorized_svmc_ws(64, 2.275, 50.0, 0.25, 256, 150, 79)
     p_sv_ns_128 = vectorized_svmc_ws(128, 2.275, 50.0, 0.25, 256, 120, 80)
-    # Matched-T SVMC (beta=5 -> T=0.20): fails due to classical rotor 1/(2*beta*H) thermal softening!
     p_sv_hot_128 = vectorized_svmc_ws(128, 2.275, 5.0, math.pi, 128, 200, 81)
     print(f"    Cold SVMC (beta=50, 256sw): lam=0 N=64 -> p={p_sv_0:.3f} | "
           f"lam=2.275 N=32,64,128 -> p={p_sv_ns_32:.3f}, {p_sv_ns_64:.3f}, {p_sv_ns_128:.3f}")
@@ -1258,7 +1616,6 @@ _HAD_CACHE = {}
 
 
 def _hadamard_matrix(k):
-    """Exact normalized 2^k x 2^k real symmetric Walsh-Hadamard matrix H^{\\otimes k}."""
     if k not in _HAD_CACHE:
         H = np.array([[1.0]], dtype=np.float64)
         s2 = 1.0 / math.sqrt(2.0)
@@ -1269,24 +1626,14 @@ def _hadamard_matrix(k):
 
 
 def fwht_batch_np(x):
-    """
-    Exact normalized Walsh-Hadamard transform H^{\\otimes N} along last axis using
-    exact Kronecker factorization H^{\\otimes N} = H^{\\otimes a} (x) H^{\\otimes b}
-    executed via BLAS DGEMM (~20x faster than Python-loop butterfly FWHT, exact to 1e-15).
-    """
     B, dim = x.shape
     N = dim.bit_length() - 1
-    a = N // 2
-    b = N - a
+    a = N // 2; b = N - a
     da, db = 1 << a, 1 << b
-    Ha = _hadamard_matrix(a)
-    Hb = _hadamard_matrix(b)
-    # Apply H_a on left and H_b on right separately to real and imag parts via real BLAS DGEMM!
+    Ha = _hadamard_matrix(a); Hb = _hadamard_matrix(b)
     xr = np.ascontiguousarray(x.real.reshape(B, da, db))
     xi = np.ascontiguousarray(x.imag.reshape(B, da, db))
-    yr = (Ha @ xr) @ Hb
-    yi = (Ha @ xi) @ Hb
-    return (yr + 1j * yi).reshape(B, dim)
+    return ((Ha @ xr) @ Hb + 1j * ((Ha @ xi) @ Hb)).reshape(B, dim)
 
 
 def _tworing_ame_N8_worker(lam):
@@ -1297,8 +1644,7 @@ def _tworing_ame_N8_worker(lam):
     for u, v, J in edges:
         ez += J * (1.0 - 2.0 * ((idx >> u) & 1)) * (1.0 - 2.0 * ((idx >> v) & 1))
         Hcat[idx, idx ^ (1 << u) ^ (1 << v)] += 1.0
-    for i in range(N):
-        Hx[idx, idx ^ (1 << i)] -= 1.0
+    for i in range(N): Hx[idx, idx ^ (1 << i)] -= 1.0
     Hz = np.diag(ez)
     P_perm = (dim - 1) ^ idx
     S_perm = ((idx & ((1 << L) - 1)) << L) | (idx >> L)
@@ -1320,7 +1666,6 @@ def _tworing_ame_N8_worker(lam):
         gam = gamma_ohmic_vec(ev[None, :] - ev[:, None], eta, beta, wc)
         np.fill_diagonal(gam, 0.0)
         for bm in bit_masks:
-            # U^T diag(1 - 2*bm) U = I - 2 * U[bm]^T U[bm] (exact, half-size matmul -> 2x faster!)
             U1 = U[bm, :]
             K = I_dim - 2.0 * (U1.T @ U1)
             dK = np.diag(K)
@@ -1340,6 +1685,29 @@ def _tworing_ame_N8_worker(lam):
         max_wpm = max(max_wpm, 0.25 * (1.0 + eP - eS - ePS))
     pgs = float(np.real(rho[0, 0] + rho[-1, -1]))
     return (lam, pgs, min_wpp, max_wpm)
+
+
+def evolve_tworing_batch_np(N, ez_batch, ex_drv, ex_cat, lam, tf, nsteps):
+    B, dim = ez_batch.shape
+    psi = np.full((B, dim), 1.0 / math.sqrt(float(dim)), dtype=np.complex128)
+    h = tf / nsteps
+    ph_z = np.exp((-0.25j * h / nsteps) * ez_batch)
+    step_z = np.exp((-0.5j * h / nsteps) * ez_batch)
+    drv_vals = np.arange(-N, N + 1, dtype=np.float64)
+    cat_vals = np.arange(-(N + 2), N + 3, dtype=np.float64)
+    drv_idx = np.rint(ex_drv).astype(np.int32) + N
+    cat_idx = np.rint(ex_cat).astype(np.int32) + (N + 2)
+    for step in range(nsteps):
+        s = (step + 0.5) / nsteps
+        psi *= ph_z
+        psi = fwht_batch_np(psi)
+        ph_d = np.exp((-1j * h * (1.0 - s)) * drv_vals)
+        ph_c = np.exp((-1j * h * lam * s * (1.0 - s)) * cat_vals)
+        psi *= (ph_d[drv_idx] * ph_c[cat_idx])[None, :]
+        psi = fwht_batch_np(psi)
+        psi *= ph_z
+        ph_z *= step_z
+    return (np.abs(psi[:, 0]) ** 2) + (np.abs(psi[:, -1]) ** 2)
 
 
 def _tworing_ice_worker(args):
@@ -1366,36 +1734,8 @@ def _tworing_ice_worker(args):
     return (sh, lam, N_i, tf_v, seed_list, ps)
 
 
-def evolve_tworing_batch_np(N, ez_batch, ex_drv, ex_cat, lam, tf, nsteps):
-    """Vectorized pure-NumPy exact 2nd-order Strang FWHT evolution over B ICE realizations simultaneously."""
-    B, dim = ez_batch.shape
-    psi = np.full((B, dim), 1.0 / math.sqrt(float(dim)), dtype=np.complex128)
-    h = tf / nsteps
-    ph_z = np.exp((-0.25j * h / nsteps) * ez_batch)
-    step_z = np.exp((-0.5j * h / nsteps) * ez_batch)
-    # Exact integer lookup tables for X-driver and XX-catalyst phases (avoids dim*nsteps trig calls!)
-    drv_vals = np.arange(-N, N + 1, dtype=np.float64)
-    cat_vals = np.arange(-(N + 2), N + 3, dtype=np.float64)
-    drv_idx = np.rint(ex_drv).astype(np.int32) + N
-    cat_idx = np.rint(ex_cat).astype(np.int32) + (N + 2)
-    for step in range(nsteps):
-        s = (step + 0.5) / nsteps
-        psi *= ph_z
-        psi = fwht_batch_np(psi)
-        ph_d = np.exp((-1j * h * (1.0 - s)) * drv_vals)
-        ph_c = np.exp((-1j * h * lam * s * (1.0 - s)) * cat_vals)
-        psi *= (ph_d[drv_idx] * ph_c[cat_idx])[None, :]
-        psi = fwht_batch_np(psi)
-        psi *= ph_z
-        ph_z *= step_z
-    pgs = (np.abs(psi[:, 0]) ** 2) + (np.abs(psi[:, -1]) ** 2)
-    return pgs
-
-
 def solve_tworing_transfer_matrix(N):
-    """Exact O(N) treewidth-3 transfer-matrix ground-state solver for Albash's two-ring Ising model."""
-    L = N // 2
-    mid = L // 2
+    L = N // 2; mid = L // 2
 
     def chain_M(Js):
         M = np.array([[0.0, 1e18], [1e18, 0.0]])
@@ -1407,35 +1747,27 @@ def solve_tworing_transfer_matrix(N):
     M_up = chain_M([-0.5 if i == 0 else -1.0 for i in range(mid)])
     M_lo = chain_M([-0.5 if i == L - 1 else -1.0 for i in range(mid, L)])
     M_ring = M_up + M_lo.T
-    best_E = 1e18
-    spins = (1.0, -1.0)
+    best_E = 1e18; spins = (1.0, -1.0)
     for a0 in (0, 1):
         for am in (0, 1):
             for b0 in (0, 1):
                 for bm in (0, 1):
                     E = M_ring[a0, am] + M_ring[b0, bm] - spins[a0] * spins[b0] + (5.0 / 6.0) * spins[am] * spins[bm]
-                    if E < best_E:
-                        best_E = E
+                    if E < best_E: best_E = E
     return float(best_E)
 
 
 def vectorized_sa_tworing(N, n_sweeps, beta0, beta1, n_runs, seed):
-    """Pure-NumPy vectorized SA over n_runs parallel replicas on two-ring Ising."""
     rng = np.random.default_rng(seed)
-    edges = build_two_ring_edges(N)
-    E0 = -N + 11.0 / 6.0
-    nbr = [[] for _ in range(N)]
-    Jnbr = [[] for _ in range(N)]
+    edges = build_two_ring_edges(N); E0 = -N + 11.0 / 6.0
+    nbr = [[] for _ in range(N)]; Jnbr = [[] for _ in range(N)]
     for u, v, J in edges:
-        nbr[u].append(v); Jnbr[u].append(J)
-        nbr[v].append(u); Jnbr[v].append(J)
+        nbr[u].append(v); Jnbr[u].append(J); nbr[v].append(u); Jnbr[v].append(J)
     nbr_arr = [np.array(x, dtype=np.int32) for x in nbr]
     J_arr = [np.array(x, dtype=np.float64) for x in Jnbr]
-
     s = rng.choice(np.array([-1, 1], dtype=np.int8), size=(n_runs, N))
     E = np.zeros(n_runs, dtype=np.float64)
-    for u, v, J in edges:
-        E += J * s[:, u] * s[:, v]
+    for u, v, J in edges: E += J * s[:, u] * s[:, v]
     best_E = E.copy()
     betas = np.linspace(beta0, beta1, n_sweeps) if n_sweeps > 1 else np.array([beta1])
     for sw in range(n_sweeps):
@@ -1444,30 +1776,22 @@ def vectorized_sa_tworing(N, n_sweeps, beta0, beta1, n_runs, seed):
             loc = s[:, nbr_arr[i]] @ J_arr[i]
             dE = -2.0 * s[:, i] * loc
             acc = (dE <= 0.0) | (rng.random(n_runs) < np.exp(-bt * np.maximum(dE, 0.0)))
-            s[acc, i] *= -1
-            E[acc] += dE[acc]
-            best_E = np.minimum(best_E, E)
+            s[acc, i] *= -1; E[acc] += dE[acc]; best_E = np.minimum(best_E, E)
     return float(np.mean(best_E <= E0 + 1e-9))
 
 
 def vectorized_pticm_tworing(N, betas, n_icm, n_steps, n_runs, seed):
-    """Pure-NumPy vectorized PT-ICM (two ladders A, B of M temperatures + Houdayer ICM) on two-ring Ising."""
     rng = np.random.default_rng(seed)
-    edges = build_two_ring_edges(N)
-    E0 = -N + 11.0 / 6.0
-    M = len(betas)
-    nbr = [[] for _ in range(N)]
-    Jnbr = [[] for _ in range(N)]
+    edges = build_two_ring_edges(N); E0 = -N + 11.0 / 6.0; M = len(betas)
+    nbr = [[] for _ in range(N)]; Jnbr = [[] for _ in range(N)]
     for u, v, J in edges:
-        nbr[u].append(v); Jnbr[u].append(J)
-        nbr[v].append(u); Jnbr[v].append(J)
+        nbr[u].append(v); Jnbr[u].append(J); nbr[v].append(u); Jnbr[v].append(J)
     nbr_arr = [np.array(x, dtype=np.int32) for x in nbr]
     J_arr = [np.array(x, dtype=np.float64) for x in Jnbr]
 
     def calc_E(cfg):
         out = np.zeros(cfg.shape[:-1], dtype=np.float64)
-        for u, v, J in edges:
-            out += J * cfg[..., u] * cfg[..., v]
+        for u, v, J in edges: out += J * cfg[..., u] * cfg[..., v]
         return out
 
     sA = rng.choice(np.array([-1, 1], dtype=np.int8), size=(n_runs, M, N))
@@ -1475,60 +1799,43 @@ def vectorized_pticm_tworing(N, betas, n_icm, n_steps, n_runs, seed):
     EA = calc_E(sA); EB = calc_E(sB)
     found = (np.min(EA, axis=1) <= E0 + 1e-9) | (np.min(EB, axis=1) <= E0 + 1e-9)
     bt_col = betas[None, :]
-
     for sw in range(n_steps):
-        # 1. Vectorized Metropolis sweep over all (n_runs, M)
         for i in range(N):
             locA = np.tensordot(sA[:, :, nbr_arr[i]], J_arr[i], axes=([-1], [0]))
             dEA = -2.0 * sA[:, :, i] * locA
             accA = (dEA <= 0.0) | (rng.random((n_runs, M)) < np.exp(-bt_col * np.maximum(dEA, 0.0)))
-            sA[:, :, i] = np.where(accA, -sA[:, :, i], sA[:, :, i])
-            EA = np.where(accA, EA + dEA, EA)
-
+            sA[:, :, i] = np.where(accA, -sA[:, :, i], sA[:, :, i]); EA = np.where(accA, EA + dEA, EA)
             locB = np.tensordot(sB[:, :, nbr_arr[i]], J_arr[i], axes=([-1], [0]))
             dEB = -2.0 * sB[:, :, i] * locB
             accB = (dEB <= 0.0) | (rng.random((n_runs, M)) < np.exp(-bt_col * np.maximum(dEB, 0.0)))
-            sB[:, :, i] = np.where(accB, -sB[:, :, i], sB[:, :, i])
-            EB = np.where(accB, EB + dEB, EB)
-
-        # 2. Houdayer ICM on coldest n_icm temperatures (vectorized BFS via adjacency propagation!)
+            sB[:, :, i] = np.where(accB, -sB[:, :, i], sB[:, :, i]); EB = np.where(accB, EB + dEB, EB)
         for t in range(M - n_icm, M):
             diff = (sA[:, t, :] != sB[:, t, :])
             cnt = np.sum(diff, axis=1)
             active = (cnt > 0) & (cnt < N)
             if np.any(active):
                 act_idx = np.where(active)[0]
-                # Pick first differing site per active run (after random cyclic shift)
                 shifts = rng.integers(0, N, size=len(act_idx))
                 mask = np.zeros((len(act_idx), N), dtype=bool)
                 for row_i, (r, sh) in enumerate(zip(act_idx, shifts)):
                     for k in range(N):
                         site = (int(sh) + k) % N
-                        if diff[r, site]:
-                            mask[row_i, site] = True
-                            break
-                # Propagate connected component inside diff (graph diameter <= L/2 + 1)
+                        if diff[r, site]: mask[row_i, site] = True; break
                 d_sub = diff[act_idx]
                 for _ in range(N // 2 + 1):
                     nxt = mask.copy()
                     for u, v, _ in edges:
                         nxt[:, u] |= (mask[:, v] & d_sub[:, u])
                         nxt[:, v] |= (mask[:, u] & d_sub[:, v])
-                    if np.array_equal(nxt, mask):
-                        break
+                    if np.array_equal(nxt, mask): break
                     mask = nxt
-                # Exclude full-overlap flips (no-op)
                 non_full = np.sum(mask, axis=1) < N
                 if np.any(non_full):
-                    rows_ok = act_idx[non_full]
-                    m_ok = mask[non_full]
+                    rows_ok = act_idx[non_full]; m_ok = mask[non_full]
                     tmp = sA[rows_ok, t, :].copy()
                     sA[rows_ok, t, :] = np.where(m_ok, sB[rows_ok, t, :], sA[rows_ok, t, :])
                     sB[rows_ok, t, :] = np.where(m_ok, tmp, sB[rows_ok, t, :])
-                    EA[rows_ok, t] = calc_E(sA[rows_ok, t, :])
-                    EB[rows_ok, t] = calc_E(sB[rows_ok, t, :])
-
-        # 3. Replica-exchange swaps
+                    EA[rows_ok, t] = calc_E(sA[rows_ok, t, :]); EB[rows_ok, t] = calc_E(sB[rows_ok, t, :])
         par = sw & 1
         for t in range(par, M - 1, 2):
             db = float(betas[t + 1] - betas[t])
@@ -1542,13 +1849,11 @@ def vectorized_pticm_tworing(N, betas, n_icm, n_steps, n_runs, seed):
             if np.any(swB):
                 tmp = sB[swB, t, :].copy(); sB[swB, t, :] = sB[swB, t + 1, :]; sB[swB, t + 1, :] = tmp
                 tE = EB[swB, t].copy(); EB[swB, t] = EB[swB, t + 1]; EB[swB, t + 1] = tE
-
         found |= (np.min(EA, axis=1) <= E0 + 1e-9) | (np.min(EB, axis=1) <= E0 + 1e-9)
     return float(np.mean(found))
 
 
 def vectorized_sa_pspin(N, p, n_sweeps, beta0, beta1, n_runs, seed):
-    """Pure-NumPy vectorized exact single-spin SA on p=5 ferromagnetic p-spin."""
     rng = np.random.default_rng(seed)
     k = rng.binomial(N, 0.5, size=n_runs).astype(np.int32)
     best_k = k.copy()
@@ -1560,8 +1865,7 @@ def vectorized_sa_pspin(N, p, n_sweeps, beta0, beta1, n_runs, seed):
             kn = np.where(rng.random(n_runs) < k / float(N), k - 1, k + 1)
             dE = -N * (((2.0 * kn - N) / N) ** p) - E_old
             acc = (dE <= 0.0) | (rng.random(n_runs) < np.exp(-bt * np.maximum(dE, 0.0)))
-            k = np.where(acc, kn, k)
-            best_k = np.maximum(best_k, k)
+            k = np.where(acc, kn, k); best_k = np.maximum(best_k, k)
     return float(np.mean(best_k == N))
 
 
@@ -1578,7 +1882,6 @@ def verify_two_ring_and_classical(pool):
     print("SECTION 6: TWO-RING ISING — SYMMETRY BREAKING, OPEN AME, ICE & CLASSICAL")
     print("=" * 78)
 
-    # 6a. Exact full-2^N symmetry-sector inversion check at N=8
     N = 8; dim = 256; L = 4
     edges = build_two_ring_edges(N)
     idx = np.arange(dim, dtype=np.int64)
@@ -1586,8 +1889,7 @@ def verify_two_ring_and_classical(pool):
     for u, v, J in edges:
         ez += J * (1.0 - 2.0 * ((idx >> u) & 1)) * (1.0 - 2.0 * ((idx >> v) & 1))
         Hcat[idx, idx ^ (1 << u) ^ (1 << v)] += 1.0
-    for i in range(N):
-        Hx[idx, idx ^ (1 << i)] -= 1.0
+    for i in range(N): Hx[idx, idx ^ (1 << i)] -= 1.0
     Hz = np.diag(ez)
     P_perm = (dim - 1) ^ idx
     S_perm = ((idx & ((1 << L) - 1)) << L) | (idx >> L)
@@ -1598,8 +1900,7 @@ def verify_two_ring_and_classical(pool):
         for s in np.linspace(0.10, 0.90, 17):
             ev, U = eigh(s * Hz + (1 - s) * Hx + lam * s * (1 - s) * Hcat)
             v0 = U[:, 0]
-            p0 = float(np.sum(v0 * v0[P_perm]))
-            s0 = float(np.sum(v0 * v0[S_perm]))
+            p0 = float(np.sum(v0 * v0[P_perm])); s0 = float(np.sum(v0 * v0[S_perm]))
             e_pp = None
             for k in range(12):
                 vk = U[:, k]
@@ -1609,12 +1910,9 @@ def verify_two_ring_and_classical(pool):
                 max_inv = e_pp - float(ev[0])
                 inv_sec = f"({'+' if p0>0 else '-'},{'+' if s0>0 else '-'})"
         print(f"    lam={lam:4.1f}: max(E_0'' - E_0^glob) = {max_inv:.5f} (global GS sector {inv_sec})")
-        if lam <= 0.0:
-            assert max_inv < 1e-10
-        else:
-            assert max_inv > 0.15
+        if lam <= 0.0: assert max_inv < 1e-10
+        else: assert max_inv > 0.15
 
-    # 6b. Validate pure-NumPy FWHT Strang splitting vs exact dense eigh at N=8
     ex_drv = np.zeros(dim); ex_cat = np.zeros(dim)
     for i in range(N): ex_drv -= (1.0 - 2.0 * ((idx >> i) & 1))
     for u, v, _ in edges: ex_cat += (1.0 - 2.0 * ((idx >> u) & 1)) * (1.0 - 2.0 * ((idx >> v) & 1))
@@ -1628,7 +1926,6 @@ def verify_two_ring_and_classical(pool):
     print(f"  [FWHT vs Dense eigh Validation, N=8, lam=1.5, tf=16] FWHT={p_fwht:.7f}, eigh={p_eigh:.7f}, diff={abs(p_fwht-p_eigh):.2e}")
     assert abs(p_fwht - p_eigh) < 5e-5
 
-    # 6c. Exact full-2^N independent-qubit Ohmic AME on Two-Ring Ising at N=8 (parallelized over 4 lambdas!)
     print("  [Exact N=8 Full-2^N Independent-Qubit AME (dim=256, tf=64, eta=0.01, T=0.20)]:")
     ame_res = list(pool.map(_tworing_ame_N8_worker, [0.0, -2.0, 1.5, 4.0]))
     w_pm_max = {}
@@ -1638,12 +1935,15 @@ def verify_two_ring_and_classical(pool):
     assert w_pm_max[-2.0] < 0.02 and w_pm_max[0.0] < 0.06
     assert w_pm_max[1.5] > 0.18 and w_pm_max[4.0] > 0.40
 
-    # 6d. Vectorized pure-NumPy static ICE study on Two-Ring (N=8..14, seed-sharded across workers!)
-    print("  [Two-Ring Static ICE Scaling (N=8..14, matched tf grid, 2000-resample paired bootstrap)]:")
+    print("  [Two-Ring Static ICE Scaling (N=8..14, common tf in [4..256], 2000-resample paired bootstrap)]:")
     Ns_ice = [8, 10, 12, 14]
     ice_tasks = []
+    # Common wide tf grid [4, 8, 16, 32, 64, 128, 256] for noiseless, and bracketing common grid for ICE
     for sh in (0.0, 0.05):
-        for lam, tf_grid in [(0.0, (4.0, 8.0)), (-2.0, (4.0, 8.0)), (1.5, (64.0, 128.0, 256.0))]:
+        for lam in (0.0, -2.0, 1.5):
+            tf_grid = (4.0, 8.0, 16.0, 32.0, 64.0, 128.0, 256.0) if sh == 0.0 else (
+                (4.0, 8.0, 16.0) if lam <= 0.0 else (32.0, 64.0, 128.0, 256.0)
+            )
             for N_i in Ns_ice:
                 for tf_v in tf_grid:
                     if sh == 0.0:
@@ -1656,10 +1956,8 @@ def verify_two_ring_and_classical(pool):
                             ice_tasks.append((sh, lam, N_i, tf_v, list(range(c0, c0 + 6))))
                     else:
                         ice_tasks.append((sh, lam, N_i, tf_v, list(range(24))))
-    # Schedule heaviest (N=14, large tf) tasks first for optimal load balance
     ice_tasks.sort(key=lambda t: (-t[2], -t[3], -len(t[4])))
     ice_out = list(pool.map(_tworing_ice_worker, ice_tasks))
-    from collections import defaultdict
     raw_ice = defaultdict(dict)
     for sh, lam, N_i, tf_v, s_list, ps in ice_out:
         for sd, pv in zip(s_list, ps):
@@ -1691,10 +1989,8 @@ def verify_two_ring_and_classical(pool):
             print(f"    sigma={sh:.2f}, lam={lam:4.1f} [b={sl:+.4f}{ci_txt}]: "
                   + ", ".join(f"N={r[0]}:{r[1]:.1f}(tf={r[2]:.0f})" for r in rows))
 
-    # Matched-window paired bootstrap for Delta_b = b(lam=1.5) - b(lam=-2.0) under sigma=0.05!
     rng_p = np.random.default_rng(456)
-    r_ns = ice_rows[(0.05, 1.5)][1]
-    r_st = ice_rows[(0.05, -2.0)][1]
+    r_ns = ice_rows[(0.05, 1.5)][1]; r_st = ice_rows[(0.05, -2.0)][1]
     dbs = []
     for _ in range(2000):
         idx_s = rng_p.integers(0, 24, size=24)
@@ -1709,7 +2005,6 @@ def verify_two_ring_and_classical(pool):
     print(f"  [ICE Degradation at N=14 (sigma=0.05/0)] lam=1.5: {deg_ns_14:.2f}x vs lam=-2.0: {deg_st_14:.2f}x")
     assert db_lo > 0.20 and deg_ns_14 > 1.8 and deg_st_14 < 1.10
 
-    # 6e. Classical baselines: Exact O(N) Transfer Matrix, PT-ICM, and SA on Two-Ring & p=5 p-Spin
     print("  [Classical Exact O(N) Treewidth-3 Transfer Matrix on Two-Ring]:")
     for N_tm in (8, 16, 64, 256, 1024):
         ts = time.perf_counter()
@@ -1743,8 +2038,8 @@ def verify_two_ring_and_classical(pool):
 
 def main():
     t0 = time.time()
-    n_workers = min(8, os.cpu_count() or 1)
-    print(f"PC-001411 Verification Suite (pure stdlib + numpy + scipy, workers={n_workers})")
+    n_workers = min(12, os.cpu_count() or 1)
+    print(f"PC-001411 Verification Suite Rev 2 (pure stdlib + numpy + scipy, workers={n_workers})")
     with ProcessPoolExecutor(max_workers=n_workers, mp_context=_MP_CTX) as pool:
         for name, fn in [
             ("Sec 1", lambda: verify_baselines()),

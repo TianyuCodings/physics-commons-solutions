@@ -1,7 +1,7 @@
 ================================================================================
 1. BENCHMARK REPRODUCTION OF NOVARIO ET AL. (arXiv:2611.18843)
 ================================================================================
-Table 12 (Pbar*t) max |calc - tab| across 12 nuclei: 0.31 s (< 0.01% rounding)
+Table 15 (tab:phase4, Pbar*t) max |calc - tab| across 12 nuclei: 0.31 s (< 0.01% rounding)
   EFT (0C) EM : calc=0.97413( 12)  pub=0.97413( 13)  diff=-0.2e-5  chi2/dof=0.63
   EFT (0C) SAT: calc=0.97404( 12)  pub=0.97405( 13)  diff=-0.8e-5  chi2/dof=0.22
   EFT (1C) EM : calc=0.97386( 18)  pub=0.97387( 18)  diff=-0.6e-5  chi2/dof=0.23
@@ -38,12 +38,14 @@ Table 12 (Pbar*t) max |calc - tab| across 12 nuclei: 0.31 s (< 0.01% rounding)
     +Crosas26 + Lat gV    : EM=0.97436( 47) gp=+0.37 gn=-0.88 | SAT=0.97414( 41) gp=+0.12 gn=-0.30
     +Crosas26+XSN25+Lat   : EM=0.97426( 55) gp=+0.08 gn=-0.88 | SAT=0.97402( 47) gp=-0.01 gn=-0.41
 
-(b) Full EFT (2D) EM/SAT-averaged error budgets (following 2611.18843 Eq. 68):
-  Novario26 baseline (check) : Vud=0.97420(44)st(12)gV(1)mu(4)CC(9)U(11)chi => TOT=48x10^-5
-  EFT2D+Crosas26+HT20 [disp] : Vud=0.97418(44)st(12)gV(1)mu(4)CC(9)U(11)chi => TOT=48x10^-5
-  EFT2D+Crosas26+XSN25[disp] : Vud=0.97407(51)st(12)gV(1)mu(3)CC(17)U(12)chi => TOT=57x10^-5
-  EFT2D+Crosas26+HT20 [lat]  : Vud=0.97425(44)st( 8)gV(1)mu(4)CC(9)U(11)chi => TOT=47x10^-5
-  EFT2D+Crosas26+XSN25[lat]  : Vud=0.97414(51)st( 8)gV(1)mu(3)CC(17)U(12)chi => TOT=56x10^-5
+(b) Full EFT (2D) EM/SAT-averaged error budgets (following 2611.18843 Eq. 56):
+  Novario26 baseline (Eq. 56) : Vud=0.97420(44)st(12)gV(1)mu(4)CC(9)U(11)chi => TOT=48x10^-5
+  EFT2D+Crosas26+HT20 [disp]  : Vud=0.97418(44)st(12)gV(1)mu(4)CC(9)U(11)chi => TOT=48x10^-5
+  EFT2D+Crosas26+XSN25[disp]  : Vud=0.97407(51)st(12)gV(1)mu(3)CC(17)U(12)chi => TOT=57x10^-5
+  EFT2D+Crosas26+HT20 [lat]   : Vud=0.97425(44)st( 8)gV(1)mu(4)CC(9)U(11)chi => TOT=47x10^-5
+  EFT2D+Crosas26+XSN25[lat]   : Vud=0.97414(51)st( 8)gV(1)mu(3)CC(17)U(12)chi => TOT=56x10^-5
+  Shift from Novario26 Eq. (56) baseline: +Crosas26 [disp] = -2.2x10^-5 (+Lat gV = +5.0x10^-5)
+  Note: Novario26 Eq. (57) / 2611.18830 Eq. (8) conservative published value = 0.97390(60).
 
 (c) Exact Fisher/SVD eigenstructure of 11-transition EFT (2C, +Crosas26, HT20, disp):
   EM : s = [9.0981, 1.2367, 0.3292], kappa = 27.64
@@ -72,36 +74,95 @@ Table 12 (Pbar*t) max |calc - tab| across 12 nuclei: 0.31 s (< 0.01% rounding)
     Isospin cT*(1+2Tz)    : c=-0.00002, mean_shift=-0.007e-3, chi2=36.64 (dchi2=+34.41, p=0.0001)
 
 ================================================================================
-3. QUANTITATIVE AUDIT: WU ET AL. (2612.03502) VS NOVARIO ET AL. (2611.18843)
+3. COMPLETE AUDIT & ZENODO REFIT: WU ET AL. (2612.03502) VS NOVARIO ET AL. (2611.18843)
 ================================================================================
-Exact Lambda-invariance verification (54Co, Z=26):
+
+(a) Exact Lambda-invariance verification (54Co, Z=26):
   True EFT d(ln Gamma)/d(ln Lambda) = 5.20e-14 (exact zero)
   Wu et al. d(ln Gamma)/d(ln Lambda) = +34.6601e-3 (analytic: +34.6601e-3)
 
-Transition-by-transition exact omissions (EFT_Novario - Wu26) [units of 10^-3]:
-Nucl   Z dlnG/dlnL  3b+match   O(a2Z)   1/gV_E    RW-Rc   Recoil   Sum(5)
-10C    5    +1.074    -0.531   +0.677   +0.015   -0.021   -0.226   -0.085
-14O    7    +2.249    -0.827   +0.946   +0.031   -0.088   -0.268   -0.205
-26Si  13    +8.330    -2.561   +1.770   +0.111   -0.354   -0.273   -1.307
-34Ar  17   +14.515    -4.101   +2.305   +0.201   -0.681   -0.264   -2.539
-38Ca  19   +18.246    -4.963   +2.573   +0.251   -0.812   -0.255   -3.206
-26mAl 12    +7.050    -2.051   +1.638   +0.091   -0.289   -0.222   -0.834
-34Cl  16   +12.809    -3.404   +2.172   +0.169   -0.599   -0.238   -1.899
-38mK  18   +16.327    -4.244   +2.442   +0.219   -0.731   -0.235   -2.550
-42Sc  20   +20.271    -5.279   +2.716   +0.270   -0.975   -0.217   -3.485
-46V   22   +24.642    -6.358   +2.985   +0.333   -1.135   -0.229   -4.404
-50Mn  24   +29.438    -7.029   +3.251   +0.398   -1.167   -0.226   -4.774
-54Co  26   +34.660    -7.367   +3.524   +0.460   -1.265   -0.229   -4.877
-Geometric extrapolation to Wu et al.'s heaviest nuclei (using <r_ijk> = 1.50*sqrt(5/3)*Rch_d):
-  54Co (benchmark): dlnG/dlnL = +34.61e-3 (2x Lambda shift = +2.40%), missing M_F^3b = -15.71e-3, net(3b+match) = -6.89e-3, 1/gV_E = +0.46e-3
-  62Ga            : dlnG/dlnL = +46.33e-3 (2x Lambda shift = +3.21%), missing M_F^3b = -21.25e-3, net(3b+match) = -9.47e-3, 1/gV_E = +0.62e-3
-  74Rb            : dlnG/dlnL = +67.10e-3 (2x Lambda shift = +4.65%), missing M_F^3b = -32.04e-3, net(3b+match) = -15.03e-3, 1/gV_E = +0.87e-3
+(b) Complete 6-correction decomposition (EFT_Novario - Wu26) across all 11 Wu transitions [10^-3]:
+Nucl   Z  P_ex-1   P_mod  L0sub   3b_EM   3b_ad   1/gV |  Sum5_ad  Net6_EM  Net6_ad | dVud6_EM dVud6_ad
+10C    5  +0.679  +0.602 +0.057  -0.783  -0.828 +0.013 |   -0.089   -0.091   -0.136 |   +0.44e-4   +0.66e-4
+22Mg  11  +2.822  +2.822 +0.496  -3.134  -3.379 +0.076 |   -0.796   -0.236   -0.481 |   +1.15e-4   +2.34e-4
+26mAl 12  +3.310  +3.371 +0.595  -3.645  -3.886 +0.088 |   -0.841   -0.247   -0.488 |   +1.20e-4   +2.37e-4
+26Si  13  +3.810  +3.848 +0.736  -4.345  -4.722 +0.110 |   -1.319   -0.425   -0.802 |   +2.07e-4   +3.90e-4
+34Cl  16  +5.601  +5.623 +1.168  -6.236  -6.702 +0.167 |   -1.899   -0.468   -0.935 |   +2.28e-4   +4.55e-4
+34Ar  17  +6.235  +6.259 +1.362  -7.124  -7.832 +0.197 |   -2.558   -0.692   -1.400 |   +3.37e-4   +6.82e-4
+46V   22 +10.072 +10.098 +2.367 -11.635 -12.652 +0.317 |   -4.423   -1.246   -2.263 |   +6.07e-4  +11.01e-4
+50Mn  24 +12.024 +12.029 +2.860 -13.277 -14.535 +0.380 |   -4.805   -0.873   -2.131 |   +4.25e-4  +10.37e-4
+54Co  26 +14.062 +14.088 +3.402 -14.663 -16.191 +0.448 |   -4.875   -0.152   -1.681 |   +0.74e-4   +8.18e-4
+62Ga  30 +18.292 +18.292 +4.643 -21.209 -23.149 +0.606 |   -8.713   -2.311   -4.251 |  +11.25e-4  +20.69e-4
+74Rb  36 +25.909 +25.909 +6.842 -31.470 -34.280 +0.883 |  -14.149   -4.678   -7.488 |  +22.77e-4  +36.45e-4
+
+(c) Complete refits of Wu et al. Zenodo data (11, 10, 8, and 7 transitions) with ALL 6 corrections:
+  Wu EM  11-nuc baseline (unconst 2A)        : Vud=0.97305( 80.3)  gp=+0.34(1.23)  gn=+0.56(0.87)  chi2= 5.76/8
+  Wu EM  11-nuc baseline (prior=1 2D)        : Vud=0.97330( 52.7)  gp=+0.09(0.77)  gn=+0.30(0.64)  chi2= 5.96/10
+  Wu EM  11-nuc baseline (g=0 0A)            : Vud=0.97352(  7.9)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 6.18/10
+  Wu EM  11-nuc + 6 corr EM-3b (unconst)     : Vud=0.97250(122.6)  gp=+1.46(1.92)  gn=+1.08(1.17)  chi2= 1.49/8
+  Wu EM  11-nuc + 6 corr EM-3b (prior=1)     : Vud=0.97338( 58.9)  gp=+0.22(0.87)  gn=+0.34(0.71)  chi2= 2.18/10
+  Wu EM  11-nuc + 6 corr EM-3b (g=0)         : Vud=0.97366( 12.4)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 2.43/10
+  Wu EM  11-nuc + 6 corr Ad-3b (unconst)     : Vud=0.97171(122.4)  gp=+2.99(1.92)  gn=+1.83(1.17)  chi2= 4.41/8
+  Wu EM  11-nuc + 6 corr Ad-3b (prior=1)     : Vud=0.97338( 58.8)  gp=+0.50(0.86)  gn=+0.50(0.71)  chi2= 6.83/10
+  Wu EM  11-nuc + 6 corr Ad-3b (g=0)         : Vud=0.97386( 12.4)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 7.52/10
+  Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2C) : Vud=0.97298(151.0)  gp=+1.15(2.00)  gn=+0.49(1.59)  chi2= 1.20/7
+  Wu EM  10-nuc (no 10C) + 6 corr EM-3b (2D) : Vud=0.97359( 64.0)  gp=+0.22(0.87)  gn=+0.02(0.80)  chi2= 1.46/9
+  Wu EM   8-ov baseline (unconst)            : Vud=0.97314( 82.0)  gp=+0.25(1.28)  gn=+0.48(0.89)  chi2= 4.89/5
+  Wu EM   8-ov + 6 corr EM-3b (unconst)      : Vud=0.97262(128.5)  gp=+1.41(2.08)  gn=+0.91(1.20)  chi2= 0.94/5
+  Wu EM   8-ov + 6 corr EM-3b (prior=1)      : Vud=0.97343( 59.2)  gp=+0.20(0.88)  gn=+0.26(0.72)  chi2= 1.46/7
+  Wu EM   8-ov + 6 corr Ad-3b (prior=1)      : Vud=0.97345( 59.2)  gp=+0.47(0.88)  gn=+0.37(0.72)  chi2= 4.63/7
+  Wu EM   7-ov (no 10C) baseline (2C)        : Vud=0.97341( 93.2)  gp=+0.21(1.29)  gn=+0.08(1.10)  chi2= 4.51/4
+  Wu EM   7-ov (no 10C) + 6 corr EM-3b (2C)  : Vud=0.97328(158.2)  gp=+1.00(2.15)  gn=+0.08(1.67)  chi2= 0.43/4
+  Wu EM   7-ov (no 10C) + 6 corr EM-3b (2D)  : Vud=0.97366( 64.5)  gp=+0.21(0.88)  gn=-0.09(0.82)  chi2= 0.64/6
+  Wu EM   7-ov (no 10C) + 6 corr Ad-3b (2D)  : Vud=0.97374( 64.5)  gp=+0.49(0.88)  gn=-0.07(0.82)  chi2= 3.32/6
+  Wu EM   7-ov (no 10C) + 6 corr EM-3b (0C)  : Vud=0.97368( 12.8)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 0.72/6
+  Wu EM   7-ov (no 10C) + 6 corr Ad-3b (0C)  : Vud=0.97387( 12.8)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 3.67/6
+  Wu GO  11-nuc baseline (unconst 2A)        : Vud=0.97350( 92.0)  gp=-1.00(1.43)  gn=+0.55(1.06)  chi2= 7.65/8
+  Wu GO  11-nuc + 6 corr EM-3b (unconst)     : Vud=0.97262(136.6)  gp=+0.72(2.19)  gn=+1.39(1.42)  chi2= 1.16/8
+  Wu GO  11-nuc + 6 corr EM-3b (prior=1)     : Vud=0.97337( 57.4)  gp=-0.03(0.88)  gn=+0.48(0.76)  chi2= 1.80/10
+  Wu GO  11-nuc + 6 corr Ad-3b (prior=1)     : Vud=0.97344( 57.4)  gp=+0.17(0.88)  gn=+0.59(0.76)  chi2= 3.73/10
+
+(d) Apples-to-apples Novario et al. (CCSDT-1) fits on identical 8-ov / 7-ov subsets & 14O bridge:
+  Nov EM  8-overlap                  (0C): Vud=0.97378( 18.0)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 4.23/7
+  Nov EM  8-overlap                  (2C): Vud=0.97117(172.5)  gp=+3.04(3.03)  gn=+3.05(2.01)  chi2= 1.65/5
+  Nov EM  8-overlap                  (2D): Vud=0.97345( 59.9)  gp=+0.19(0.95)  gn=+0.53(0.89)  chi2= 3.85/5
+  Nov SAT 8-overlap                  (0C): Vud=0.97382( 18.0)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 5.12/7
+  Nov SAT 8-overlap                  (2C): Vud=0.97075(231.2)  gp=+2.93(5.27)  gn=+5.95(3.28)  chi2= 1.82/5
+  Nov SAT 8-overlap                  (2D): Vud=0.97364( 49.9)  gp=-0.01(0.98)  gn=+0.51(0.95)  chi2= 4.83/5
+  Nov EM  7-overlap (no 10C)         (0C): Vud=0.97386( 18.7)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 1.81/6
+  Nov EM  7-overlap (no 10C)         (2C): Vud=0.97230(230.2)  gp=+2.61(3.09)  gn=+1.16(3.23)  chi2= 1.09/4
+  Nov EM  7-overlap (no 10C)         (2D): Vud=0.97376( 63.5)  gp=+0.24(0.95)  gn=+0.03(0.95)  chi2= 1.74/4
+  Nov SAT 7-overlap (no 10C)         (0C): Vud=0.97392( 18.7)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 1.21/6
+  Nov SAT 7-overlap (no 10C)         (2C): Vud=0.97237(288.9)  gp=+2.24(5.31)  gn=+2.31(5.06)  chi2= 0.93/4
+  Nov SAT 7-overlap (no 10C)         (2D): Vud=0.97388( 51.5)  gp=+0.06(0.98)  gn=+0.07(0.98)  chi2= 1.21/4
+  Nov EM  7-ov + 38mK + 42Sc + 38Ca  (0C): Vud=0.97389( 17.0)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 2.10/9
+  Nov EM  7-ov + 38mK + 42Sc + 38Ca  (2D): Vud=0.97374( 62.7)  gp=+0.29(0.94)  gn=+0.08(0.93)  chi2= 2.00/7
+  Nov EM  7-ov + 14O                 (0C): Vud=0.97414( 12.8)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 6.00/7
+  Nov EM  7-ov + 14O                 (2D): Vud=0.97434( 47.7)  gp=+0.33(0.94)  gn=-0.93(0.65)  chi2= 3.64/5
+  Nov SAT 7-ov + 14O                 (0C): Vud=0.97404( 12.8)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 1.95/7
+  Nov SAT 7-ov + 14O                 (2D): Vud=0.97411( 41.0)  gp=+0.10(0.98)  gn=-0.35(0.79)  chi2= 1.74/5
+  Nov EM  Full 11 (Novario baseline) (0C): Vud=0.97413( 12.2)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 6.26/10
+  Nov EM  Full 11 (Novario baseline) (2D): Vud=0.97431( 47.2)  gp=+0.37(0.94)  gn=-0.88(0.62)  chi2= 3.91/8
+  Nov SAT Full 11 (Novario baseline) (0C): Vud=0.97404( 12.2)  gp=+0.00(0.00)  gn=+0.00(0.00)  chi2= 2.25/10
+  Nov SAT Full 11 (Novario baseline) (2D): Vud=0.97409( 40.9)  gp=+0.12(0.98)  gn=-0.30(0.78)  chi2= 2.08/8
+  14O-only leverage on 7-ov (2D): EM = +5.80x10^-4, SAT = +2.28x10^-4 (avg = +4.04x10^-4)
+
+(e) Term-by-term NME comparison: VS-IMSRG (Wu, 1/gV fixed) vs CCSDT-1 (Novario) [both 1.8/2.0 EM, 10^-3]:
+Nucl  |   GT+T+LS (Wu / CC / CC-Wu) |   dE (Wu / CC_ad / diff) |   dp (Wu / CC / diff) |   dn (Wu / CC / diff)
+10C   |  -3.359 /  -2.801 /  +0.558 | +1.023 / +1.018 / -0.005 | +0.893 / +0.833 / -0.060 | +0.302 / +0.457 / +0.155
+26mAl |  +0.577 /  +0.612 /  +0.035 | +6.077 / +6.158 / +0.082 | +0.666 / +0.690 / +0.024 | +1.330 / +1.076 / -0.254
+26Si  |  -2.780 /  -2.380 /  +0.400 | +7.581 / +7.564 / -0.017 | +1.279 / +1.056 / -0.224 | +0.647 / +0.680 / +0.033
+34Cl  |  +0.135 /  -0.492 /  -0.627 | +11.458 / +11.495 / +0.037 | +0.571 / +0.721 / +0.149 | +1.178 / +1.025 / -0.153
+34Ar  |  -2.502 /  -2.223 /  +0.278 | +13.500 / +13.685 / +0.184 | +1.125 / +1.015 / -0.110 | +0.552 / +0.720 / +0.168
+46V   |  +0.045 /  -0.423 /  -0.468 | +21.612 / +22.631 / +1.018 | +0.963 / +0.964 / +0.001 | +1.469 / +1.187 / -0.282
+50Mn  |  +0.024 /  -0.464 /  -0.488 | +25.817 / +27.019 / +1.202 | +0.913 / +1.025 / +0.112 | +1.461 / +1.238 / -0.223
+54Co  |  +0.020 /  -0.485 /  -0.505 | +30.447 / +31.281 / +0.834 | +0.846 / +1.065 / +0.220 | +1.422 / +1.289 / -0.134
 
 ================================================================================
-4. END-2026 FREE NEUTRON |Vud| & FIRST JOINT SUPERALLOWED-EFT (2C) + NEUTRON FIT
+4. END-2026 FREE NEUTRON |Vud| & PRIOR-FREE JOINT SUPERALLOWED (2C) + NEUTRON FIT
 ================================================================================
 
-(a) End-2026 Free Neutron |Vud^n| (CHPV26 O(a^2) QED + MGJ26 NLL_s g_V):
+(a) End-2026 Free Neutron |Vud^n| (CHPV26 Eq. 41 O(a^2) QED + MGJ26 NLL_s g_V):
   [g_V = disp]:
     PDG26 UCN avg + PDG26 lam avg   : 0.97439( 86) [tau: 22, lam: 82, gV:12, QED:0]
     PDG26 all(UCN+beam) + PDG26 lam : 0.97423( 90) [tau: 33, lam: 82, gV:12, QED:0]
@@ -120,7 +181,7 @@ Geometric extrapolation to Wu et al.'s heaviest nuclei (using <r_ijk> = 1.50*sqr
     Beam (Yue 13) + PERKEO-III      : 0.96859(125) [tau:120, lam: 35, gV: 8, QED:0]
 
 (b) Joint Correlated Fit: Unconstrained Superallowed EFT (2C, ZERO LEC prior) + Free Neutron:
-  [disp g_V | UCNtau25+PERKEO-III]:
+  [disp g_V | UCNtau25+PERKEO-III] (Neutron-only = 0.97396(41); neutron Fisher weight on Vud: EM=91.1%, SAT=95.0%, avg=93.1%):
     EM  HT20 : Vud=0.97393(37)st(12)gV(1)mu( 2)CC( 3)U => TOT=39e-5 [c2/9=0.23]
                gp=+1.67(1.05)st(0.0002)gV(0.47)CC(0.19)U => TOT=1.16 | gn=-1.29(0.89)
     SAT HT20 : Vud=0.97394(38)st(12)gV(1)mu( 4)CC( 2)U => TOT=40e-5 [c2/9=0.19]
@@ -128,7 +189,7 @@ Geometric extrapolation to Wu et al.'s heaviest nuclei (using <r_ijk> = 1.50*sqr
     EM  XSN25: Vud=0.97401(38)st(12)gV(1)mu( 1)CC( 2)U => TOT=40e-5 [c2/9=0.16]
                gp=+1.67(1.45)st(0.0002)gV(0.13)CC(0.21)U => TOT=1.47 | gn=-1.98(1.22)
     EM/SAT avg (HT20): Vud = 0.97393(40)  (chi spread = 0.4e-5)
-  [disp g_V | PDG26 UCN+lam avg]:
+  [disp g_V | PDG26 UCN+lam avg] (Neutron-only = 0.97439(86); neutron Fisher weight on Vud: EM=68.2%, SAT=79.7%, avg=73.9%):
     EM  HT20 : Vud=0.97415(71)st(12)gV(3)mu(15)CC(11)U => TOT=74e-5 [c2/9=0.25]
                gp=+1.19(1.65)st(0.0001)gV(0.76)CC(0.35)U => TOT=1.85 | gn=-1.39(0.96)
     SAT HT20 : Vud=0.97422(76)st(12)gV(3)mu(21)CC(10)U => TOT=81e-5 [c2/9=0.21]
@@ -136,7 +197,7 @@ Geometric extrapolation to Wu et al.'s heaviest nuclei (using <r_ijk> = 1.50*sqr
     EM  XSN25: Vud=0.97450(75)st(12)gV(2)mu( 0)CC( 7)U => TOT=76e-5 [c2/9=0.14]
                gp=+0.71(1.94)st(0.0000)gV(0.22)CC(0.31)U => TOT=1.98 | gn=-2.21(1.29)
     EM/SAT avg (HT20): Vud = 0.97419(77)  (chi spread = 3.6e-5)
-  [lat g_V | UCNtau25+PERKEO-III]:
+  [lat g_V | UCNtau25+PERKEO-III] (Neutron-only = 0.97403(40); neutron Fisher weight on Vud: EM=91.1%, SAT=95.0%, avg=93.1%):
     EM  HT20 : Vud=0.97400(37)st( 8)gV(1)mu( 2)CC( 3)U => TOT=38e-5 [c2/9=0.23]
                gp=+1.67(1.05)st(0.0002)gV(0.47)CC(0.19)U => TOT=1.16 | gn=-1.29(0.89)
     SAT HT20 : Vud=0.97401(38)st( 8)gV(1)mu( 4)CC( 2)U => TOT=39e-5 [c2/9=0.19]
@@ -144,7 +205,7 @@ Geometric extrapolation to Wu et al.'s heaviest nuclei (using <r_ijk> = 1.50*sqr
     EM  XSN25: Vud=0.97408(38)st( 8)gV(1)mu( 1)CC( 2)U => TOT=39e-5 [c2/9=0.16]
                gp=+1.68(1.45)st(0.0001)gV(0.13)CC(0.21)U => TOT=1.47 | gn=-1.98(1.22)
     EM/SAT avg (HT20): Vud = 0.97400(39)  (chi spread = 0.4e-5)
-  [lat g_V | PDG26 UCN+lam avg]:
+  [lat g_V | PDG26 UCN+lam avg] (Neutron-only = 0.97447(86); neutron Fisher weight on Vud: EM=68.2%, SAT=79.7%, avg=73.9%):
     EM  HT20 : Vud=0.97422(71)st( 8)gV(3)mu(15)CC(11)U => TOT=73e-5 [c2/9=0.25]
                gp=+1.19(1.65)st(0.0001)gV(0.76)CC(0.35)U => TOT=1.85 | gn=-1.39(0.96)
     SAT HT20 : Vud=0.97430(76)st( 8)gV(3)mu(21)CC(10)U => TOT=80e-5 [c2/9=0.21]
@@ -159,91 +220,196 @@ Geometric extrapolation to Wu et al.'s heaviest nuclei (using <r_ijk> = 1.50*sqr
 
 (a) Exact Schur-complement decomposition chi2_SM = chi2_meson(rho_lat) + chi2_beta-K:
   [FLAG 2024 lat-IB (Nf=2+1+1)]
-    rho=-0.50: Vud_m=0.97446( 6) | chi2_meson= 7.25(2.69s, p=0.0071) | chi2_bK: PDG=5.86 EFT2D=0.34 Joint=1.36 NeutPDG=0.01
-    rho=+0.00: Vud_m=0.97445( 8) | chi2_meson= 9.27(3.04s, p=0.0023) | chi2_bK: PDG=5.59 EFT2D=0.31 Joint=1.27 NeutPDG=0.00
-    rho=+0.25: Vud_m=0.97444( 8) | chi2_meson=10.76(3.28s, p=0.0010) | chi2_bK: PDG=5.42 EFT2D=0.29 Joint=1.21 NeutPDG=0.00
-    rho=+0.50: Vud_m=0.97442( 9) | chi2_meson=12.84(3.58s, p=0.0003) | chi2_bK: PDG=5.20 EFT2D=0.26 Joint=1.14 NeutPDG=0.00
-    rho=+0.75: Vud_m=0.97441( 9) | chi2_meson=15.91(3.99s, p=0.0001) | chi2_bK: PDG=4.90 EFT2D=0.22 Joint=1.03 NeutPDG=0.00
+    rho=-0.50: Vud_m=0.97446( 6) | chi2_m= 7.25(2.69s, p=0.0071) | chi2_bK: PDG=5.86 Nov57=0.86 Nov56=0.29 EFTd=0.34 EFTl=0.19 Jntd=1.73 Jntl=1.36 nPDG=0.01
+    rho=+0.00: Vud_m=0.97445( 8) | chi2_m= 9.27(3.04s, p=0.0023) | chi2_bK: PDG=5.59 Nov57=0.82 Nov56=0.26 EFTd=0.31 EFTl=0.17 Jntd=1.63 Jntl=1.27 nPDG=0.00
+    rho=+0.25: Vud_m=0.97444( 8) | chi2_m=10.76(3.28s, p=0.0010) | chi2_bK: PDG=5.42 Nov57=0.79 Nov56=0.24 EFTd=0.29 EFTl=0.15 Jntd=1.57 Jntl=1.21 nPDG=0.00
+    rho=+0.50: Vud_m=0.97442( 9) | chi2_m=12.84(3.58s, p=0.0003) | chi2_bK: PDG=5.20 Nov57=0.75 Nov56=0.21 EFTd=0.26 EFTl=0.13 Jntd=1.48 Jntl=1.14 nPDG=0.00
+    rho=+0.75: Vud_m=0.97441( 9) | chi2_m=15.91(3.99s, p=0.0001) | chi2_bK: PDG=4.90 Nov57=0.70 Nov56=0.18 EFTd=0.22 EFTl=0.10 Jntd=1.36 Jntl=1.03 nPDG=0.00
   [FLAG 2024 ChPT-IB (Nf=2+1+1)]
-    rho=-0.50: Vud_m=0.97447( 7) | chi2_meson= 6.03(2.46s, p=0.0140) | chi2_bK: PDG=6.00 EFT2D=0.37 Joint=1.43 NeutPDG=0.01
-    rho=+0.00: Vud_m=0.97446( 8) | chi2_meson= 7.51(2.74s, p=0.0061) | chi2_bK: PDG=5.76 EFT2D=0.34 Joint=1.36 NeutPDG=0.01
-    rho=+0.25: Vud_m=0.97446( 9) | chi2_meson= 8.56(2.92s, p=0.0034) | chi2_bK: PDG=5.62 EFT2D=0.33 Joint=1.31 NeutPDG=0.01
-    rho=+0.50: Vud_m=0.97445( 9) | chi2_meson= 9.94(3.15s, p=0.0016) | chi2_bK: PDG=5.45 EFT2D=0.31 Joint=1.25 NeutPDG=0.00
-    rho=+0.75: Vud_m=0.97444(10) | chi2_meson=11.86(3.44s, p=0.0006) | chi2_bK: PDG=5.23 EFT2D=0.28 Joint=1.17 NeutPDG=0.00
+    rho=-0.50: Vud_m=0.97447( 7) | chi2_m= 6.03(2.46s, p=0.0140) | chi2_bK: PDG=6.00 Nov57=0.90 Nov56=0.32 EFTd=0.37 EFTl=0.22 Jntd=1.81 Jntl=1.43 nPDG=0.01
+    rho=+0.00: Vud_m=0.97446( 8) | chi2_m= 7.51(2.74s, p=0.0061) | chi2_bK: PDG=5.76 Nov57=0.87 Nov56=0.29 EFTd=0.34 EFTl=0.20 Jntd=1.73 Jntl=1.36 nPDG=0.01
+    rho=+0.25: Vud_m=0.97446( 9) | chi2_m= 8.56(2.92s, p=0.0034) | chi2_bK: PDG=5.62 Nov57=0.84 Nov56=0.28 EFTd=0.33 EFTl=0.19 Jntd=1.67 Jntl=1.31 nPDG=0.01
+    rho=+0.50: Vud_m=0.97445( 9) | chi2_m= 9.94(3.15s, p=0.0016) | chi2_bK: PDG=5.45 Nov57=0.81 Nov56=0.26 EFTd=0.31 EFTl=0.17 Jntd=1.61 Jntl=1.25 nPDG=0.00
+    rho=+0.75: Vud_m=0.97444(10) | chi2_m=11.86(3.44s, p=0.0006) | chi2_bK: PDG=5.23 Nov57=0.77 Nov56=0.23 EFTd=0.28 EFTl=0.15 Jntd=1.52 Jntl=1.17 nPDG=0.00
   [PDG 2026 Sec. 67 (Nf=2+1+1)]
-    rho=-0.50: Vud_m=0.97451( 7) | chi2_meson= 5.15(2.27s, p=0.0233) | chi2_bK: PDG=6.60 EFT2D=0.47 Joint=1.67 NeutPDG=0.02
-    rho=+0.00: Vud_m=0.97450( 8) | chi2_meson= 6.70(2.59s, p=0.0097) | chi2_bK: PDG=6.39 EFT2D=0.45 Joint=1.61 NeutPDG=0.02
-    rho=+0.25: Vud_m=0.97450( 9) | chi2_meson= 7.88(2.81s, p=0.0050) | chi2_bK: PDG=6.26 EFT2D=0.44 Joint=1.57 NeutPDG=0.01
-    rho=+0.50: Vud_m=0.97449( 9) | chi2_meson= 9.57(3.09s, p=0.0020) | chi2_bK: PDG=6.11 EFT2D=0.42 Joint=1.52 NeutPDG=0.01
-    rho=+0.75: Vud_m=0.97448(10) | chi2_meson=12.19(3.49s, p=0.0005) | chi2_bK: PDG=5.91 EFT2D=0.39 Joint=1.45 NeutPDG=0.01
+    rho=-0.50: Vud_m=0.97451( 7) | chi2_m= 5.15(2.27s, p=0.0233) | chi2_bK: PDG=6.60 Nov57=1.02 Nov56=0.41 EFTd=0.47 EFTl=0.30 Jntd=2.07 Jntl=1.67 nPDG=0.02
+    rho=+0.00: Vud_m=0.97450( 8) | chi2_m= 6.70(2.59s, p=0.0097) | chi2_bK: PDG=6.39 Nov57=1.00 Nov56=0.39 EFTd=0.45 EFTl=0.28 Jntd=2.01 Jntl=1.61 nPDG=0.02
+    rho=+0.25: Vud_m=0.97450( 9) | chi2_m= 7.88(2.81s, p=0.0050) | chi2_bK: PDG=6.26 Nov57=0.98 Nov56=0.38 EFTd=0.44 EFTl=0.27 Jntd=1.96 Jntl=1.57 nPDG=0.01
+    rho=+0.50: Vud_m=0.97449( 9) | chi2_m= 9.57(3.09s, p=0.0020) | chi2_bK: PDG=6.11 Nov57=0.96 Nov56=0.36 EFTd=0.42 EFTl=0.26 Jntd=1.91 Jntl=1.52 nPDG=0.01
+    rho=+0.75: Vud_m=0.97448(10) | chi2_m=12.19(3.49s, p=0.0005) | chi2_bK: PDG=5.91 Nov57=0.92 Nov56=0.34 EFTd=0.39 EFTl=0.24 Jntd=1.83 Jntl=1.45 nPDG=0.01
   [FLAG 2024 (Nf=2+1)]
-    rho=-0.50: Vud_m=0.97441( 9) | chi2_meson= 2.45(1.57s, p=0.1172) | chi2_bK: PDG=4.86 EFT2D=0.22 Joint=1.02 NeutPDG=0.00
-    rho=+0.00: Vud_m=0.97440(12) | chi2_meson= 3.35(1.83s, p=0.0672) | chi2_bK: PDG=4.59 EFT2D=0.20 Joint=0.97 NeutPDG=0.00
-    rho=+0.25: Vud_m=0.97440(13) | chi2_meson= 4.10(2.02s, p=0.0429) | chi2_bK: PDG=4.44 EFT2D=0.19 Joint=0.93 NeutPDG=0.00
-    rho=+0.50: Vud_m=0.97439(14) | chi2_meson= 5.28(2.30s, p=0.0216) | chi2_bK: PDG=4.26 EFT2D=0.18 Joint=0.88 NeutPDG=0.00
-    rho=+0.75: Vud_m=0.97438(15) | chi2_meson= 7.42(2.72s, p=0.0065) | chi2_bK: PDG=4.03 EFT2D=0.16 Joint=0.82 NeutPDG=0.00
+    rho=-0.50: Vud_m=0.97441( 9) | chi2_m= 2.45(1.57s, p=0.1172) | chi2_bK: PDG=4.86 Nov57=0.69 Nov56=0.18 EFTd=0.22 EFTl=0.10 Jntd=1.35 Jntl=1.02 nPDG=0.00
+    rho=+0.00: Vud_m=0.97440(12) | chi2_m= 3.35(1.83s, p=0.0672) | chi2_bK: PDG=4.59 Nov57=0.67 Nov56=0.16 EFTd=0.20 EFTl=0.09 Jntd=1.28 Jntl=0.97 nPDG=0.00
+    rho=+0.25: Vud_m=0.97440(13) | chi2_m= 4.10(2.02s, p=0.0429) | chi2_bK: PDG=4.44 Nov57=0.65 Nov56=0.16 EFTd=0.19 EFTl=0.09 Jntd=1.24 Jntl=0.93 nPDG=0.00
+    rho=+0.50: Vud_m=0.97439(14) | chi2_m= 5.28(2.30s, p=0.0216) | chi2_bK: PDG=4.26 Nov57=0.63 Nov56=0.14 EFTd=0.18 EFTl=0.08 Jntd=1.19 Jntl=0.88 nPDG=0.00
+    rho=+0.75: Vud_m=0.97438(15) | chi2_m= 7.42(2.72s, p=0.0065) | chi2_bK: PDG=4.03 Nov57=0.60 Nov56=0.12 EFTd=0.16 EFTl=0.07 Jntd=1.11 Jntl=0.82 nPDG=0.00
 
-(b) Unitarity invariants Delta_CKM^(1,2,3) & exact 2-param (eR_d, eR_s) extraction (FLAG24 lat-IB, rho_lat=0):
-  Pure-meson Delta_CKM^(3) (rho=-0.50): -18.147(6.684)x10^-3 (2.72 sigma)
-  Pure-meson Delta_CKM^(3) (rho=+0.00): -18.147(5.913)x10^-3 (3.07 sigma)
-  Pure-meson Delta_CKM^(3) (rho=+0.25): -18.147(5.487)x10^-3 (3.31 sigma)
-  Pure-meson Delta_CKM^(3) (rho=+0.50): -18.147(5.026)x10^-3 (3.61 sigma)
-  Pure-meson Delta_CKM^(3) (rho=+0.75): -18.147(4.517)x10^-3 (4.02 sigma)
+(b) Unitarity invariants Delta_CKM^(1,2,3) & exact 2-param (eR_d, eR_s, DeR) extraction (rho_lat=0):
+    Benchmark Cirigliano et al. (2208.11707 Eq. 11): eR = -6.9(2.7)e-4, DeR = -39(16)e-4 => eR_s = eR + DeR = -45.9e-4
 
-Scenario                          |         Vud |   D_CKM^(1)[1e-3] |   D_CKM^(2)[1e-3] |  eR_d[1e-4] |   eR_s[1e-4] |    DeR[1e-4]
-PDG 2026 Sec. 67 (HT20)           | 0.97367(32) | -2.09(0.67) [3.1s] | -1.23(0.69) [1.8s] |  -8.3(3.3) | -50.7(15.4) | -42.4(15.2)
-Novario26 EFT final (conserv.)    | 0.97390(60) | -1.64(1.19) [1.4s] | -0.76(1.25) [0.6s] |  -6.0(6.1) | -49.5(15.6) | -43.5(15.4)
-EFT 2D+Crosas26+HT20 [disp]       | 0.97418(48) | -1.10(0.96) [1.1s] | -0.18(1.00) [0.2s] |  -3.2(4.9) | -48.2(15.5) | -44.9(15.3)
-EFT 2D+Crosas26+HT20 [lat]        | 0.97425(47) | -0.96(0.95) [1.0s] | -0.04(0.99) [0.0s] |  -2.5(4.8) | -47.8(15.4) | -45.3(15.3)
-Joint 2C+best n [disp, 0prior]    | 0.97393(40) | -1.58(0.81) [2.0s] | -0.69(0.84) [0.8s] |  -5.7(4.0) | -49.4(15.4) | -43.7(15.2)
-Joint 2C+best n [lat, 0prior]     | 0.97400(39) | -1.44(0.79) [1.8s] | -0.54(0.82) [0.7s] |  -5.0(3.9) | -49.0(15.4) | -44.0(15.2)
-Joint 2C+PDG26 n [disp, 0prior]   | 0.97419(77) | -1.08(1.52) [0.7s] | -0.16(1.60) [0.1s] |  -3.1(7.8) | -48.1(15.7) | -45.0(15.6)
-Neutron PDG26 UCN+lam [disp]      | 0.97439(86) | -0.68(1.70) [0.4s] | +0.26(1.78) [0.1s] |  -1.1(8.7) | -47.1(15.8) | -46.0(15.7)
+  [FLAG 2024 lat-IB (Nf=2+1+1)]:
+    Pure-meson Delta_CKM^(3) (rho=-0.50): -18.147(6.684)x10^-3 (2.72 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.00): -18.147(5.913)x10^-3 (3.07 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.25): -18.147(5.487)x10^-3 (3.31 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.50): -18.147(5.026)x10^-3 (3.61 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.75): -18.147(4.517)x10^-3 (4.02 sigma)
+  Scenario                          |         Vud |   D_CKM^(1)[1e-3] |   D_CKM^(2)[1e-3] |  eR_d[1e-4] |   eR_s[1e-4] |    DeR[1e-4]
+  PDG 2026 Sec. 67 (HT20)           | 0.97367(32) | -2.09(0.67) [3.1s] | -1.23(0.69) [1.8s] |  -8.3(3.3) | -50.7(15.4) | -42.4(15.2)
+  Novario26 Eq. (57) (conserv.)     | 0.97390(60) | -1.64(1.19) [1.4s] | -0.76(1.25) [0.6s] |  -6.0(6.1) | -49.5(15.6) | -43.5(15.4)
+  Novario26 Eq. (56) (2D pub.)      | 0.97420(48) | -1.05(0.96) [1.1s] | -0.14(1.00) [0.1s] |  -3.0(4.9) | -48.1(15.5) | -45.0(15.3)
+  EFT 2D+Crosas26+HT20 [disp]       | 0.97418(48) | -1.10(0.96) [1.1s] | -0.18(1.00) [0.2s] |  -3.2(4.9) | -48.2(15.5) | -44.9(15.3)
+  EFT 2D+Crosas26+HT20 [lat]        | 0.97425(47) | -0.96(0.95) [1.0s] | -0.04(0.99) [0.0s] |  -2.5(4.8) | -47.8(15.4) | -45.3(15.3)
+  Neutron-only best n [disp]        | 0.97396(41) | -1.53(0.83) [1.8s] | -0.64(0.86) [0.7s] |  -5.5(4.1) | -49.3(15.4) | -43.8(15.2)
+  Joint 2C+best n [disp, 0prior]    | 0.97393(40) | -1.58(0.81) [2.0s] | -0.69(0.84) [0.8s] |  -5.7(4.0) | -49.4(15.4) | -43.7(15.2)
+  Joint 2C+best n [lat, 0prior]     | 0.97400(39) | -1.44(0.79) [1.8s] | -0.54(0.82) [0.7s] |  -5.0(3.9) | -49.0(15.4) | -44.0(15.2)
+  Joint 2C+PDG26 n [disp, 0prior]   | 0.97419(77) | -1.08(1.52) [0.7s] | -0.16(1.60) [0.1s] |  -3.1(7.8) | -48.1(15.7) | -45.0(15.6)
+  Neutron PDG26 UCN+lam [disp]      | 0.97439(86) | -0.68(1.70) [0.4s] | +0.26(1.78) [0.1s] |  -1.1(8.7) | -47.1(15.8) | -46.0(15.7)
 
-(c) 1-Parameter LEFT/SMEFT Model Selection (FLAG24 lat-IB, rho_lat = 0.00 and +0.50):
+  [FLAG 2024 (Nf=2+1)]:
+    Pure-meson Delta_CKM^(3) (rho=-0.50): -16.510(10.454)x10^-3 (1.58 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.00): -16.510(8.947)x10^-3 (1.85 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.25): -16.510(8.089)x10^-3 (2.04 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.50): -16.510(7.129)x10^-3 (2.32 sigma)
+    Pure-meson Delta_CKM^(3) (rho=+0.75): -16.510(6.017)x10^-3 (2.74 sigma)
+  Scenario                          |         Vud |   D_CKM^(1)[1e-3] |   D_CKM^(2)[1e-3] |  eR_d[1e-4] |   eR_s[1e-4] |    DeR[1e-4]
+  PDG 2026 Sec. 67 (HT20)           | 0.97367(32) | -1.88(0.71) [2.7s] | -1.09(0.73) [1.5s] |  -7.5(3.4) | -46.1(23.1) | -38.6(23.0)
+  Novario26 Eq. (57) (conserv.)     | 0.97390(60) | -1.43(1.22) [1.2s] | -0.62(1.27) [0.5s] |  -5.2(6.1) | -44.9(23.2) | -39.7(23.1)
+  Novario26 Eq. (56) (2D pub.)      | 0.97420(48) | -0.85(0.99) [0.9s] | -0.01(1.04) [0.0s] |  -2.2(4.9) | -43.4(23.1) | -41.3(23.0)
+  EFT 2D+Crosas26+HT20 [disp]       | 0.97418(48) | -0.89(0.99) [0.9s] | -0.05(1.04) [0.0s] |  -2.4(4.9) | -43.5(23.1) | -41.1(23.0)
+  EFT 2D+Crosas26+HT20 [lat]        | 0.97425(47) | -0.75(0.98) [0.8s] | +0.10(1.02) [0.1s] |  -1.7(4.9) | -43.2(23.1) | -41.5(23.0)
+  Neutron-only best n [disp]        | 0.97396(41) | -1.32(0.86) [1.5s] | -0.51(0.90) [0.6s] |  -4.6(4.2) | -44.6(23.1) | -40.0(23.0)
+  Joint 2C+best n [disp, 0prior]    | 0.97393(40) | -1.37(0.84) [1.6s] | -0.56(0.88) [0.6s] |  -4.9(4.1) | -44.8(23.1) | -39.9(23.0)
+  Joint 2C+best n [lat, 0prior]     | 0.97400(39) | -1.23(0.82) [1.5s] | -0.41(0.86) [0.5s] |  -4.1(4.0) | -44.4(23.1) | -40.3(23.0)
+  Joint 2C+PDG26 n [disp, 0prior]   | 0.97419(77) | -0.87(1.54) [0.6s] | -0.03(1.62) [0.0s] |  -2.3(7.8) | -43.5(23.3) | -41.2(23.3)
+  Neutron PDG26 UCN+lam [disp]      | 0.97439(86) | -0.47(1.71) [0.3s] | +0.39(1.80) [0.2s] |  -0.2(8.7) | -42.5(23.4) | -42.2(23.3)
+
+(c) 1-Parameter LEFT/SMEFT Model Selection (BOTH FLAG24 Nf=2+1+1 lat-IB AND FLAG24 Nf=2+1):
+
+  === [FLAG 2024 lat-IB (Nf=2+1+1)] ===
   [rho_lat = +0.00]:
-    PDG26 HT20            | SM: chi2=14.86 (p=0.0006)
+    PDG26 HT20             | SM: chi2=14.86 (p=0.0006)
       Univ_eL/eR   : chi2= 7.66, dchi2= 7.20, dAIC= -5.20, param=-0.882(0.329)x10^-3 (2.68s)
       Strange_eRs  : chi2= 6.34, dchi2= 8.51, dAIC= -6.51, param=-4.492(1.541)x10^-3 (2.92s)
       Pseudo_DeP   : chi2= 9.78, dchi2= 5.08, dAIC= -3.08, param=-6.867(3.060)x10^-3 (2.24s)
-    EFT2D+Crosas [disp]   | SM: chi2= 9.57 (p=0.0083)
+    Novario26 conserv.     | SM: chi2=10.09 (p=0.0065)
+      Univ_eL/eR   : chi2= 7.86, dchi2= 2.22, dAIC= -0.22, param=-0.889(0.596)x10^-3 (1.49s)
+      Strange_eRs  : chi2= 0.98, dchi2= 9.10, dAIC= -7.10, param=-4.653(1.544)x10^-3 (3.01s)
+      Pseudo_DeP   : chi2= 1.89, dchi2= 8.20, dAIC= -6.20, param=-8.996(3.158)x10^-3 (2.85s)
+    EFT2D+Crosas [disp]    | SM: chi2= 9.57 (p=0.0083)
       Univ_eL/eR   : chi2= 8.50, dchi2= 1.07, dAIC= +0.93, param=-0.499(0.481)x10^-3 (1.04s)
       Strange_eRs  : chi2= 0.44, dchi2= 9.14, dAIC= -7.14, param=-4.660(1.543)x10^-3 (3.02s)
       Pseudo_DeP   : chi2= 1.30, dchi2= 8.28, dAIC= -6.28, param=-8.977(3.137)x10^-3 (2.86s)
-    Joint 2C+bestn [lat]  | SM: chi2=10.54 (p=0.0051)
+    Joint 2C+bestn [disp]  | SM: chi2=10.90 (p=0.0043)
+      Univ_eL/eR   : chi2= 8.10, dchi2= 2.80, dAIC= -0.80, param=-0.672(0.401)x10^-3 (1.67s)
+      Strange_eRs  : chi2= 1.98, dchi2= 8.92, dAIC= -6.92, param=-4.604(1.543)x10^-3 (2.98s)
+      Pseudo_DeP   : chi2= 3.82, dchi2= 7.09, dAIC= -5.09, param=-8.231(3.107)x10^-3 (2.65s)
+    Joint 2C+bestn [lat]   | SM: chi2=10.54 (p=0.0051)
       Univ_eL/eR   : chi2= 8.24, dchi2= 2.30, dAIC= -0.30, param=-0.594(0.392)x10^-3 (1.52s)
       Strange_eRs  : chi2= 1.58, dchi2= 8.95, dAIC= -6.95, param=-4.611(1.542)x10^-3 (2.99s)
       Pseudo_DeP   : chi2= 3.32, dchi2= 7.22, dAIC= -5.22, param=-8.297(3.103)x10^-3 (2.67s)
-    Neutron PDG26 [disp]  | SM: chi2= 9.27 (p=0.0097)
+    Neutron PDG26 [disp]   | SM: chi2= 9.27 (p=0.0097)
       Univ_eL/eR   : chi2= 8.45, dchi2= 0.82, dAIC= +1.18, param=-0.758(0.836)x10^-3 (0.91s)
       Strange_eRs  : chi2= 0.01, dchi2= 9.26, dAIC= -7.26, param=-4.693(1.544)x10^-3 (3.04s)
       Pseudo_DeP   : chi2= 0.16, dchi2= 9.11, dAIC= -7.11, param=-9.548(3.181)x10^-3 (3.00s)
   [rho_lat = +0.50]:
-    PDG26 HT20            | SM: chi2=18.04 (p=0.0001)
+    PDG26 HT20             | SM: chi2=18.04 (p=0.0001)
       Univ_eL/eR   : chi2=10.61, dchi2= 7.43, dAIC= -5.43, param=-0.902(0.331)x10^-3 (2.73s)
       Strange_eRs  : chi2= 6.25, dchi2=11.79, dAIC= -9.79, param=-4.488(1.309)x10^-3 (3.43s)
       Pseudo_DeP   : chi2= 9.78, dchi2= 8.26, dAIC= -6.26, param=-7.493(2.619)x10^-3 (2.86s)
-    EFT2D+Crosas [disp]   | SM: chi2=13.10 (p=0.0014)
+    Novario26 conserv.     | SM: chi2=13.59 (p=0.0011)
+      Univ_eL/eR   : chi2=10.78, dchi2= 2.81, dAIC= -0.81, param=-0.997(0.594)x10^-3 (1.68s)
+      Strange_eRs  : chi2= 0.98, dchi2=12.61, dAIC=-10.61, param=-4.652(1.312)x10^-3 (3.55s)
+      Pseudo_DeP   : chi2= 1.89, dchi2=11.70, dAIC= -9.70, param=-9.149(2.690)x10^-3 (3.40s)
+    EFT2D+Crosas [disp]    | SM: chi2=13.10 (p=0.0014)
       Univ_eL/eR   : chi2=11.72, dchi2= 1.38, dAIC= +0.62, param=-0.566(0.482)x10^-3 (1.17s)
       Strange_eRs  : chi2= 0.43, dchi2=12.66, dAIC=-10.66, param=-4.659(1.311)x10^-3 (3.55s)
       Pseudo_DeP   : chi2= 1.30, dchi2=11.80, dAIC= -9.80, param=-9.135(2.674)x10^-3 (3.42s)
-    Joint 2C+bestn [lat]  | SM: chi2=13.98 (p=0.0009)
+    Joint 2C+bestn [disp]  | SM: chi2=14.32 (p=0.0008)
+      Univ_eL/eR   : chi2=11.20, dchi2= 3.13, dAIC= -1.13, param=-0.712(0.403)x10^-3 (1.77s)
+      Strange_eRs  : chi2= 1.96, dchi2=12.37, dAIC=-10.37, param=-4.601(1.310)x10^-3 (3.51s)
+      Pseudo_DeP   : chi2= 3.82, dchi2=10.51, dAIC= -8.51, param=-8.554(2.653)x10^-3 (3.22s)
+    Joint 2C+bestn [lat]   | SM: chi2=13.98 (p=0.0009)
       Univ_eL/eR   : chi2=11.40, dchi2= 2.58, dAIC= -0.58, param=-0.632(0.393)x10^-3 (1.61s)
       Strange_eRs  : chi2= 1.57, dchi2=12.41, dAIC=-10.41, param=-4.609(1.310)x10^-3 (3.52s)
       Pseudo_DeP   : chi2= 3.32, dchi2=10.66, dAIC= -8.66, param=-8.605(2.650)x10^-3 (3.25s)
-    Neutron PDG26 [disp]  | SM: chi2=12.84 (p=0.0016)
+    Neutron PDG26 [disp]   | SM: chi2=12.84 (p=0.0016)
       Univ_eL/eR   : chi2=11.41, dchi2= 1.43, dAIC= +0.57, param=-0.987(0.827)x10^-3 (1.19s)
       Strange_eRs  : chi2= 0.01, dchi2=12.83, dAIC=-10.83, param=-4.693(1.312)x10^-3 (3.58s)
       Pseudo_DeP   : chi2= 0.16, dchi2=12.68, dAIC=-10.68, param=-9.579(2.706)x10^-3 (3.54s)
 
-(d) All End-2026 |Vus| channels vs Unitarity (from Joint 2C+best n [lat]: Vud = 0.97400(39)):
-  Unitarity target |Vus|_unit = 0.22650(166); Pion beta |Vud^pi| = 0.97346(283) [2602.11253]
-  K_l3 (FLAG24 Nf=2+1+1)        : 0.22330( 53) | vs unitarity: -1.83s | vs K_l3: +0.00s
-  K_l2/pi_l2 (FLAG24 lat-IB)    : 0.22530( 45) | vs unitarity: -0.70s | vs K_l3: +2.87s
-  K_l2/pi_l2 (Conigli26 Nf=2+1) : 0.22694(205) | vs unitarity: +0.17s | vs K_l3: +1.72s
-  Excl. K+tau (Kirk-vanDyk 26)  : 0.22490( 50) | vs unitarity: -0.92s | vs K_l3: +2.19s
-  Lattice incl. tau (ETMC 24)   : 0.21890(193) | vs unitarity: -2.98s | vs K_l3: -2.20s
-  HFLAV/PDG26 incl. tau         : 0.22080(140) | vs unitarity: -2.63s | vs K_l3: -1.67s
-  BESIII Nature26 Lambda+LQCD   : 0.23390(410) | vs unitarity: +1.67s | vs K_l3: +2.56s
+  === [FLAG 2024 (Nf=2+1)] ===
+  [rho_lat = +0.00]:
+    PDG26 HT20             | SM: chi2= 7.94 (p=0.0189)
+      Univ_eL/eR   : chi2= 2.77, dchi2= 5.17, dAIC= -3.17, param=-0.774(0.341)x10^-3 (2.27s)
+      Strange_eRs  : chi2= 4.76, dchi2= 3.18, dAIC= -1.18, param=-4.149(2.329)x10^-3 (1.78s)
+      Pseudo_DeP   : chi2= 7.02, dchi2= 0.92, dAIC= +1.08, param=-4.291(4.495)x10^-3 (0.95s)
+    Novario26 conserv.     | SM: chi2= 4.02 (p=0.1340)
+      Univ_eL/eR   : chi2= 2.91, dchi2= 1.11, dAIC= +0.89, param=-0.641(0.607)x10^-3 (1.06s)
+      Strange_eRs  : chi2= 0.71, dchi2= 3.31, dAIC= -1.31, param=-4.244(2.332)x10^-3 (1.82s)
+      Pseudo_DeP   : chi2= 1.38, dchi2= 2.64, dAIC= -0.64, param=-7.637(4.723)x10^-3 (1.62s)
+    EFT2D+Crosas [disp]    | SM: chi2= 3.55 (p=0.1692)
+      Univ_eL/eR   : chi2= 3.14, dchi2= 0.42, dAIC= +1.58, param=-0.317(0.491)x10^-3 (0.65s)
+      Strange_eRs  : chi2= 0.23, dchi2= 3.32, dAIC= -1.32, param=-4.252(2.333)x10^-3 (1.82s)
+      Pseudo_DeP   : chi2= 0.80, dchi2= 2.75, dAIC= -0.75, param=-7.714(4.670)x10^-3 (1.65s)
+    Joint 2C+bestn [disp]  | SM: chi2= 4.63 (p=0.0985)
+      Univ_eL/eR   : chi2= 2.96, dchi2= 1.68, dAIC= +0.32, param=-0.533(0.412)x10^-3 (1.29s)
+      Strange_eRs  : chi2= 1.36, dchi2= 3.27, dAIC= -1.27, param=-4.217(2.331)x10^-3 (1.81s)
+      Pseudo_DeP   : chi2= 2.64, dchi2= 1.99, dAIC= +0.01, param=-6.470(4.600)x10^-3 (1.41s)
+    Joint 2C+bestn [lat]   | SM: chi2= 4.32 (p=0.1156)
+      Univ_eL/eR   : chi2= 3.01, dchi2= 1.30, dAIC= +0.70, param=-0.459(0.402)x10^-3 (1.14s)
+      Strange_eRs  : chi2= 1.03, dchi2= 3.28, dAIC= -1.28, param=-4.223(2.331)x10^-3 (1.81s)
+      Pseudo_DeP   : chi2= 2.23, dchi2= 2.09, dAIC= -0.09, param=-6.617(4.591)x10^-3 (1.44s)
+    Neutron PDG26 [disp]   | SM: chi2= 3.35 (p=0.1873)
+      Univ_eL/eR   : chi2= 3.23, dchi2= 0.12, dAIC= +1.88, param=-0.301(0.856)x10^-3 (0.35s)
+      Strange_eRs  : chi2= 0.00, dchi2= 3.35, dAIC= -1.35, param=-4.270(2.333)x10^-3 (1.83s)
+      Pseudo_DeP   : chi2= 0.07, dchi2= 3.28, dAIC= -1.28, param=-8.612(4.780)x10^-3 (1.80s)
+  [rho_lat = +0.50]:
+    PDG26 HT20             | SM: chi2= 9.54 (p=0.0085)
+      Univ_eL/eR   : chi2= 4.36, dchi2= 5.18, dAIC= -3.18, param=-0.791(0.348)x10^-3 (2.28s)
+      Strange_eRs  : chi2= 4.56, dchi2= 4.98, dAIC= -2.98, param=-4.136(1.854)x10^-3 (2.23s)
+      Pseudo_DeP   : chi2= 7.02, dchi2= 2.52, dAIC= -0.52, param=-5.792(3.659)x10^-3 (1.58s)
+    Novario26 conserv.     | SM: chi2= 5.91 (p=0.0520)
+      Univ_eL/eR   : chi2= 4.54, dchi2= 1.37, dAIC= +0.63, param=-0.712(0.609)x10^-3 (1.17s)
+      Strange_eRs  : chi2= 0.70, dchi2= 5.21, dAIC= -3.21, param=-4.240(1.858)x10^-3 (2.28s)
+      Pseudo_DeP   : chi2= 1.38, dchi2= 4.53, dAIC= -2.53, param=-8.025(3.788)x10^-3 (2.12s)
+    EFT2D+Crosas [disp]    | SM: chi2= 5.46 (p=0.0652)
+      Univ_eL/eR   : chi2= 4.92, dchi2= 0.54, dAIC= +1.46, param=-0.363(0.495)x10^-3 (0.73s)
+      Strange_eRs  : chi2= 0.22, dchi2= 5.24, dAIC= -3.24, param=-4.249(1.858)x10^-3 (2.29s)
+      Pseudo_DeP   : chi2= 0.80, dchi2= 4.66, dAIC= -2.66, param=-8.077(3.759)x10^-3 (2.15s)
+    Joint 2C+bestn [disp]  | SM: chi2= 6.47 (p=0.0394)
+      Univ_eL/eR   : chi2= 4.65, dchi2= 1.82, dAIC= +0.18, param=-0.562(0.417)x10^-3 (1.35s)
+      Strange_eRs  : chi2= 1.32, dchi2= 5.15, dAIC= -3.15, param=-4.210(1.857)x10^-3 (2.27s)
+      Pseudo_DeP   : chi2= 2.64, dchi2= 3.82, dAIC= -1.82, param=-7.247(3.719)x10^-3 (1.95s)
+    Joint 2C+bestn [lat]   | SM: chi2= 6.16 (p=0.0459)
+      Univ_eL/eR   : chi2= 4.74, dchi2= 1.42, dAIC= +0.58, param=-0.487(0.408)x10^-3 (1.19s)
+      Strange_eRs  : chi2= 1.00, dchi2= 5.16, dAIC= -3.16, param=-4.217(1.857)x10^-3 (2.27s)
+      Pseudo_DeP   : chi2= 2.23, dchi2= 3.94, dAIC= -1.94, param=-7.345(3.714)x10^-3 (1.98s)
+    Neutron PDG26 [disp]   | SM: chi2= 5.28 (p=0.0713)
+      Univ_eL/eR   : chi2= 4.99, dchi2= 0.29, dAIC= +1.71, param=-0.455(0.851)x10^-3 (0.53s)
+      Strange_eRs  : chi2= 0.00, dchi2= 5.28, dAIC= -3.28, param=-4.269(1.859)x10^-3 (2.30s)
+      Pseudo_DeP   : chi2= 0.07, dchi2= 5.21, dAIC= -3.21, param=-8.676(3.821)x10^-3 (2.27s)
 
-ALL ASSERTIONS PASSED. Runtime: 7.81 s.
+(d) End-2026 |Vus| channels vs Unitarity across Vud benchmarks:
+  [Novario26 Eq. (57) conserv. 0.97390(60)] -> |Vus|_unit = 0.22694(257)
+    K_l3 (FLAG24 Nf=2+1+1)        : 0.22330( 53) | vs unitarity: -1.38s | vs K_l3(2+1+1): +0.00s
+    K_l3 (FLAG24 Nf=2+1)          : 0.22377( 75) | vs unitarity: -1.18s | vs K_l3(2+1+1): +0.50s
+    K_l2/pi_l2 (FLAG24 2+1+1 IB)  : 0.22527( 46) | vs unitarity: -0.64s | vs K_l3(2+1+1): +2.80s
+    K_l2/pi_l2 (FLAG24 2+1)       : 0.22557( 74) | vs unitarity: -0.51s | vs K_l3(2+1+1): +2.49s
+    HFLAV/PDG26 hadronic tau      : 0.22080(140) | vs unitarity: -2.10s | vs K_l3(2+1+1): -1.67s
+    BESIII Nature26 Lambda+LQCD   : 0.23390(410) | vs unitarity: +1.44s | vs K_l3(2+1+1): +2.56s
+  [Joint 2C+best n [disp]      0.97393(40)] -> |Vus|_unit = 0.22680(170)
+    K_l3 (FLAG24 Nf=2+1+1)        : 0.22330( 53) | vs unitarity: -1.97s | vs K_l3(2+1+1): +0.00s
+    K_l3 (FLAG24 Nf=2+1)          : 0.22377( 75) | vs unitarity: -1.63s | vs K_l3(2+1+1): +0.50s
+    K_l2/pi_l2 (FLAG24 2+1+1 IB)  : 0.22528( 45) | vs unitarity: -0.87s | vs K_l3(2+1+1): +2.85s
+    K_l2/pi_l2 (FLAG24 2+1)       : 0.22558( 73) | vs unitarity: -0.66s | vs K_l3(2+1+1): +2.51s
+    HFLAV/PDG26 hadronic tau      : 0.22080(140) | vs unitarity: -2.73s | vs K_l3(2+1+1): -1.67s
+    BESIII Nature26 Lambda+LQCD   : 0.23390(410) | vs unitarity: +1.60s | vs K_l3(2+1+1): +2.56s
+  [EFT 2D+Crosas26 [disp]      0.97418(48)] -> |Vus|_unit = 0.22575(207)
+    K_l3 (FLAG24 Nf=2+1+1)        : 0.22330( 53) | vs unitarity: -1.14s | vs K_l3(2+1+1): +0.00s
+    K_l3 (FLAG24 Nf=2+1)          : 0.22377( 75) | vs unitarity: -0.90s | vs K_l3(2+1+1): +0.50s
+    K_l2/pi_l2 (FLAG24 2+1+1 IB)  : 0.22534( 45) | vs unitarity: -0.19s | vs K_l3(2+1+1): +2.92s
+    K_l2/pi_l2 (FLAG24 2+1)       : 0.22563( 73) | vs unitarity: -0.05s | vs K_l3(2+1+1): +2.57s
+    HFLAV/PDG26 hadronic tau      : 0.22080(140) | vs unitarity: -1.98s | vs K_l3(2+1+1): -1.67s
+    BESIII Nature26 Lambda+LQCD   : 0.23390(410) | vs unitarity: +1.78s | vs K_l3(2+1+1): +2.56s
+
+ALL ASSERTIONS PASSED. Runtime: 9.41 s.

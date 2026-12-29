@@ -94,25 +94,75 @@ Isospin-limit kaon rank in R^6_q: 3 K->pipiX channels have exact rank 3 (kernel 
 Exact 1-loop (g-2)_e @16.9 MeV: cV=+7.6148e-06, cA=-3.8482e-05 (cA/cV=-5.054)
 
 --- Global 18-Parameter Profiled chi^2_min ---
-  S1a: ALL 4 ATOMKI + MEG II + Kaons (LO) + APV + g-2 + NA64    : chi2_min = 115.37  (fHeA=1.67, gsA=+3.33e-4, geV=-3.28e-4)
-  S1b: ALL 4 ATOMKI + MEG II + Kaons (NLO 50%) + 100% He/C err  : chi2_min = 108.60  (fHeA=1.90, gsA=+2.85e-4, geV=-3.30e-4)
-  S1c: ALL 4 ATOMKI (NO kaons, Fieg setup + g-2 + MEG II)       : chi2_min =  33.74  (fHeA=0.59, gsA=+1.05e-4, geV=+2.40e-4)
-  S2a: NO-12C (Fieg check: NO kaons, NO MEG II, NO g-2)         : chi2_min =   1.65  (fHeA=1.39, gsA=-2.67e-4, geV=-2.06e-4)
-  S2b: NO-12C + Kaons (LO) + APV + g-2 + NA64 + MEG II (50% He) : chi2_min =   6.75  (fHeA=1.68, gsA=-3.42e-4, geV=-2.06e-4)
-  S2c: NO-12C + Kaons (NLO 50%) + APV + g-2 + MEG II (100% He)  : chi2_min =   3.69  (fHeA=2.14, gsA=-2.65e-4, geV=-2.06e-4)
-  S2e: NO-12C + PADME (|g_e|=5.1+-0.5e-4) + Kaons + APV + g-2   : chi2_min =  28.92  (fHeA=1.68, gsA=-3.44e-4, geV=-3.14e-4)
-  S3 : 8Be(18.15) ALONE + MEG II + Kaons + APV + g-2 + NA64     : chi2_min =   0.71  (fHeA=1.00, gsA=-1.56e-4, geV=+2.06e-4)
+  S1a: ALL 4 ATOMKI + MEG II + Kaons (LO) + APV + g-2 + NA64    : chi2_min = 115.37  (fHeA=1.67, gsA=+3.33e-4, geV=-3.28e-4, BR_KpiX=5.45e-06)
+  S1b: ALL 4 ATOMKI + MEG II + Kaons (NLO 50%) + 100% He/C err  : chi2_min = 108.60  (fHeA=1.90, gsA=+2.85e-4, geV=-3.30e-4, BR_KpiX=7.93e-06)
+  S1c: ALL 4 ATOMKI (NO kaons, Fieg setup + g-2 + MEG II)       : chi2_min =  33.74  (fHeA=0.59, gsA=+1.05e-4, geV=+2.40e-4, BR_KpiX=1.96e-05)
+  S2a: NO-12C (Fieg check: NO kaons, NO MEG II, NO g-2)         : chi2_min =   1.65  (fHeA=1.39, gsA=-2.67e-4, geV=-2.06e-4, BR_KpiX=6.41e-05)
+  S2b: NO-12C + Kaons (LO) + APV + g-2 + NA64 + MEG II (50% He) : chi2_min =   6.75  (fHeA=1.68, gsA=-3.42e-4, geV=-2.06e-4, BR_KpiX=3.61e-06)
+  S2c: NO-12C + Kaons (NLO 50%) + APV + g-2 + MEG II (100% He)  : chi2_min =   3.69  (fHeA=2.14, gsA=-2.65e-4, geV=-2.06e-4, BR_KpiX=3.63e-06)
+  S2e: NO-12C + PADME (|g_e|=5.1+-0.5e-4) + Kaons + APV + g-2   : chi2_min =  28.92  (fHeA=1.68, gsA=-3.44e-4, geV=-3.14e-4, BR_KpiX=3.60e-06)
+  S3 : 8Be(18.15) ALONE + MEG II + Kaons + APV + g-2 + NA64     : chi2_min =   0.71  (fHeA=1.00, gsA=-1.56e-4, geV=+2.06e-4, BR_KpiX=2.38e-07)
+  S3p: 8Be(18.15) ALONE + PADME + MEG II + Kaons + APV + g-2    : chi2_min =  22.83  (fHeA=1.00, gsA=-1.52e-4, geV=+3.14e-4, BR_KpiX=2.07e-07)
 
 ================================================================================
-PART 3: CUT-INDEPENDENT REFUTATION OF BARDUCCI ET AL. (2501.05507) 0^+ SCALAR
+PART 2b: QUANTITATIVE AUDIT OF J^P = 0^- PSEUDOSCALAR (QCD AXION vs GENERIC ALP)
 ================================================================================
+  Parity rule 8Be(18.15, 1+ -> 0+)   (L=1): 0^- ALLOWED   | 0^+ FORBIDDEN
+  Parity rule 8Be(17.64, 1+ -> 0+)   (L=1): 0^- ALLOWED   | 0^+ FORBIDDEN
+  Parity rule 4He(20.21, 0+ -> 0+)   (L=0): 0^- FORBIDDEN | 0^+ ALLOWED  
+  Parity rule 4He(21.01, 0- -> 0+)   (L=0): 0^- ALLOWED   | 0^+ FORBIDDEN
+  Parity rule 12C(17.23, 1- -> 0+)   (L=1): 0^- FORBIDDEN | 0^+ ALLOWED  
+  QCD axion (f_a~1 GeV): BR(K+->pi+aa)=1.7e-5 vs NA62 <2.1e-9 (ratio 8095x; excluded for prompt B_ee > 0.0111)
+  Exact 0^- 4He(21.01) width check @omega=20.49, m_a=17.0, h_p+h_n=1e-2: 9.773e-06 eV (matches 2212.06453 Sec. 5.1 '9.7e-6 eV' with denom 288)
+  SINDRUM-I 0^- bound: |h_p - h_n|*sqrt(B_ee) <= 2.5912e-03
+  Generic 0^-: 8Be(18.15) ALONE + SINDRUM + MEG II                : chi2_min =  0.66 (hp=+1.55e-2, hn=+1.55e-2, fHe=1.00)
+  Generic 0^-: No-12C (8Be+4He, om=21.01, 50% He err) + SINDRUM   : chi2_min =  2.04 (hp=-1.76e-2, hn=-1.71e-2, fHe=1.24)
+  Generic 0^-: No-12C (8Be+4He, om=21.01, 100% He err) + SINDRUM  : chi2_min =  1.79 (hp=-1.64e-2, hn=-1.60e-2, fHe=1.34)
+  Generic 0^-: No-12C (8Be+4He, om=20.49, 50% He err) + SINDRUM   : chi2_min =  2.64 (hp=-1.92e-2, hn=-1.86e-2, fHe=1.37)
+  Generic 0^-: No-12C (8Be+4He, om=20.49, 100% He err) + SINDRUM  : chi2_min =  2.03 (hp=-1.70e-2, hn=-1.65e-2, fHe=1.55)
+
+================================================================================
+PART 3: INDEPENDENT UNCONSTRAINED-ETA BOUNDS ON BARDUCCI ET AL. (2501.05507) 0^+ SCALAR
+================================================================================
+Independent Bound A [Abegg96 + PDG-unconstrained ratios, 4 modes, rho=1]:
+  R4 = 2.5259 +- 0.0179 => Sum_4 B = (99.75 +- 1.12%)
+  => B(eta -> pi0 S) < 2.37% (95% CL; < 2.01% at 90% CL; < 1.94% incl. e+e-g)
+  Cross-check [Abegg96 + BESIII Tab. V ratios]: Sum_4 B = (98.33 +- 1.08%) => < 3.47% (100% corr: < 3.86%)
+Independent Bound B [BESIII 2021 standalone, arXiv:2109.12812, 4 modes]:
+  Sum_4 B = (99.24 +- 2.31%) | MC tag ratio rho: e+e-=0.989, inv=1.042, gg=1.041
+  Non-feedthrough into pi+pi-pi0: M_fake >= 621.00 MeV lab (669.74 MeV rest; MC min=621.03, med=745.8 MeV) vs [520,580] MeV fit window!
+  => B(eta -> pi0 S) < 5.11% (95% CL; < 4.34% at 90% CL; < 4.64% incl. e+e-g)
+
 3x3 U(3) diagonalization: theta_P=-19.85 deg, M0=838.2 MeV, eps_pieta=-0.02328
   g_{eta pi0 S} = (+2160.8 z_u -2191.0 z_d +30.3 z_s) MeV | pref_BR = 2.6007e-02 MeV^-2
   SINDRUM max|z_u+z_d| (f_pi=92.4, |z_e|<=1e-4) = 1.5182e-03 | ATOMKI 12C req |z_p-z_n| = 8.5127e-03
-  FLAG 2024 (g_S=1.02)  : 2f |z_p-z_n|<=3.014e-04 (797.5x) | 3f <=6.275e-04 (184.0x) | 3f+c_G(|z+|<=0.01) <=6.027e-04 (199.5x) | (|z+|<=0.05) <=6.347e-04 (179.9x)
-  FLAG +2sig (g_S=1.24) : 2f |z_p-z_n|<=3.665e-04 (539.6x) | 3f <=7.629e-04 (124.5x) | 3f+c_G(|z+|<=0.01) <=7.326e-04 (135.0x) | (|z+|<=0.05) <=7.715e-04 (121.7x)
-  Ellis 2000 central    : 2f |z_p-z_n|<=1.144e-03 ( 55.4x) | 3f <=9.534e-04 ( 79.7x) | 3f+c_G(|z+|<=0.01) <=8.973e-04 ( 90.0x) | (|z+|<=0.05) <=9.695e-04 ( 77.1x)
-  Sensitivity scan worst-case: FLAG R_C<=5.856e-09 (614.8x below), Ellis R_C<=1.168e-07 (30.8x below)
+
+  [Bound A (Abegg96+PDG unconst <2.37%), LO U(3)]
+    FLAG 2024 (g_S=1.02)  : 2f |z-|<= 4.584e-04 (344.8x) | 3f <= 7.856e-04 (117.4x) | 5p(.01) <= 7.607e-04 (125.2x) | 5p(.05) <= 7.927e-04 (115.3x)
+    FLAG +2sig (g_S=1.24) : 2f |z-|<= 5.573e-04 (233.3x) | 3f <= 9.551e-04 ( 79.4x) | 5p(.01) <= 9.248e-04 ( 84.7x) | 5p(.05) <= 9.637e-04 ( 78.0x)
+    Ellis 2000 central    : 2f |z-|<= 1.498e-03 ( 32.3x) | 3f <= 1.310e-03 ( 42.2x) | 5p(.01) <= 1.254e-03 ( 46.1x) | 5p(.05) <= 1.326e-03 ( 41.2x)
+
+  [Bound A (Abegg96+PDG unconst <2.37%), NLO low (0.6,B0=2.39)]
+    FLAG 2024 (g_S=1.02)  : 2f |z-|<= 6.877e-04 (153.2x) | 3f <= 1.017e-03 ( 70.1x) | 5p(.01) <= 9.915e-04 ( 73.7x) | 5p(.05) <= 1.024e-03 ( 69.2x)
+    FLAG +2sig (g_S=1.24) : 2f |z-|<= 8.361e-04 (103.7x) | 3f <= 1.236e-03 ( 47.5x) | 5p(.01) <= 1.205e-03 ( 49.9x) | 5p(.05) <= 1.244e-03 ( 46.8x)
+    Ellis 2000 central    : 2f |z-|<= 2.016e-03 ( 17.8x) | 3f <= 1.832e-03 ( 21.6x) | 5p(.01) <= 1.775e-03 ( 23.0x) | 5p(.05) <= 1.847e-03 ( 21.2x)
+
+  [Bound B (BESIII 2021 alone <5.11%), LO U(3)]
+    FLAG 2024 (g_S=1.02)  : 2f |z-|<= 6.680e-04 (162.4x) | 3f <= 9.966e-04 ( 73.0x) | 5p(.01) <= 9.716e-04 ( 76.8x) | 5p(.05) <= 1.004e-03 ( 71.9x)
+    FLAG +2sig (g_S=1.24) : 2f |z-|<= 8.121e-04 (109.9x) | 3f <= 1.212e-03 ( 49.4x) | 5p(.01) <= 1.181e-03 ( 51.9x) | 5p(.05) <= 1.220e-03 ( 48.7x)
+    Ellis 2000 central    : 2f |z-|<= 1.971e-03 ( 18.6x) | 3f <= 1.787e-03 ( 22.7x) | 5p(.01) <= 1.730e-03 ( 24.2x) | 5p(.05) <= 1.803e-03 ( 22.3x)
+
+  [Bound B (BESIII 2021 alone <5.11%), NLO low (0.6,B0=2.39)]
+    FLAG 2024 (g_S=1.02)  : 2f |z-|<= 1.005e-03 ( 71.8x) | 3f <= 1.336e-03 ( 40.6x) | 5p(.01) <= 1.310e-03 ( 42.2x) | 5p(.05) <= 1.342e-03 ( 40.2x)
+    FLAG +2sig (g_S=1.24) : 2f |z-|<= 1.221e-03 ( 48.6x) | 3f <= 1.624e-03 ( 27.5x) | 5p(.01) <= 1.593e-03 ( 28.6x) | 5p(.05) <= 1.632e-03 ( 27.2x)
+    Ellis 2000 central    : 2f |z-|<= 2.731e-03 (  9.7x) | 3f <= 2.552e-03 ( 11.1x) | 5p(.01) <= 2.495e-03 ( 11.6x) | 5p(.05) <= 2.568e-03 ( 11.0x)
+
+  [Bound B (<5.11%), NLO low + Gamma_eta +2sig (1.41 keV)]
+    FLAG 2024 (g_S=1.02)  : 2f |z-|<= 1.042e-03 ( 66.8x) | 3f <= 1.373e-03 ( 38.4x) | 5p(.01) <= 1.348e-03 ( 39.9x) | 5p(.05) <= 1.380e-03 ( 38.1x)
+    FLAG +2sig (g_S=1.24) : 2f |z-|<= 1.267e-03 ( 45.2x) | 3f <= 1.669e-03 ( 26.0x) | 5p(.01) <= 1.639e-03 ( 27.0x) | 5p(.05) <= 1.678e-03 ( 25.7x)
+    Ellis 2000 central    : 2f |z-|<= 2.816e-03 (  9.1x) | 3f <= 2.637e-03 ( 10.4x) | 5p(.01) <= 2.580e-03 ( 10.9x) | 5p(.05) <= 2.652e-03 ( 10.3x)
+  Sensitivity scan [Bound A (<2.37%)]: worst FLAG R_C<=1.342e-08 (268.3x below), Ellis R_C<=1.885e-07 (19.1x below)
+  Sensitivity scan [Bound B (<5.11%)]: worst FLAG R_C<=2.833e-08 (127.1x below), Ellis R_C<=3.106e-07 (11.6x below)
 
 ================================================================================
 PART 4: ALL-SPIN-PARITY AUDIT OF ATOMKI tau_X = 4.9 +- 1.2 ps (arXiv:2612.11335)
@@ -130,4 +180,4 @@ PART 4: ALL-SPIN-PARITY AUDIT OF ATOMKI tau_X = 4.9 +- 1.2 ps (arXiv:2612.11335)
     12C(17.23)  : beta*gamma=0.199, lambda=0.292+-0.071 mm, Delta_theta=-0.66 deg, Delta_mX=-0.019 MeV
   MEG II 10 mm vertex miss probability at tau=4.9 ps: 2.83e-08 (acceptance > 99.99999%)
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 77.9s!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 89.0s!

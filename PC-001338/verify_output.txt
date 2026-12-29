@@ -1,31 +1,37 @@
 ==============================================================================
-PART 1: 15-Digit Certified Computation of 3rd-Order Correlation Constants
+PART 1: 22-Decimal-Place High-Precision Evaluation of 3rd-Order Constants
 ==============================================================================
-Analytical C_2 = 4(11 - 2 ln 2)/(35 pi^2) = 0.1113225182308971
+Legacy float64 leggauss(448) diagnostic: sum(w*x^2) - 2/3 = -6.362e-14
+  (This float64 Golub-Welsch drift caused the ~5e-15 15th-digit error in v1.)
 
-  GL N= 48 | err(C2)=4.58e-16 | C3_pp=0.064062656513591 | C3_hh=0.011510605750816 | N1=0.075573262264407 | N2=0.057387912498986 | c3s=0.030308916275703
-  GL N= 96 | err(C2)=1.94e-16 | C3_pp=0.064062656513591 | C3_hh=0.011510605751903 | N1=0.075573262265495 | N2=0.057387912498986 | c3s=0.030308916277514
-  GL N=192 | err(C2)=1.58e-15 | C3_pp=0.064062656513591 | C3_hh=0.011510605751909 | N1=0.075573262265499 | N2=0.057387912498985 | c3s=0.030308916277524
-  GL N=320 | err(C2)=2.91e-15 | C3_pp=0.064062656513590 | C3_hh=0.011510605751909 | N1=0.075573262265498 | N2=0.057387912498984 | c3s=0.030308916277525
-  GL N=448 | err(C2)=5.81e-15 | C3_pp=0.064062656513595 | C3_hh=0.011510605751909 | N1=0.075573262265504 | N2=0.057387912498991 | c3s=0.030308916277521
+  Tanh-Sinh h=0.07 (prec=60, n=129,  7.31s) | |C2-ex| = 9.93e-29
+  Tanh-Sinh h=0.05 (prec=68, n=185, 19.09s) | |C2-ex| = 2.11e-34
+  Dec-GL   N=96    (prec=55, n= 96,  4.38s) | |C2-ex| = 1.14e-28
+  Kaiser11 quarter-disc N_1 (h=0.07,  3.65s) | |C2-ex| = 8.33e-29 | |N1_dir-k11| = 5.33e-28
+  Kaiser17 polar Q_0^3  N_2 (h=0.07,  3.19s) | |N2_dir-k17| = 4.46e-20
 
-Cross-method certification (GL N=320 vs GL N=448 vs Adaptive Gauss-Kronrod):
-  C_2                   : 0.1113225182309029 | |GL448-GL320|=8.73e-15 | |GL448-GK|=5.81e-15
-  C_{3,pp}              : 0.0640626565135946 | |GL448-GL320|=4.82e-15 | |GL448-GK|=3.23e-15
-  C_{3,hh}              : 0.0115106057519090 | |GL448-GL320|=4.41e-16 | |GL448-GK|=2.39e-16
-  C_{3,ph} (N_2)        : 0.0573879124989910 | |GL448-GL320|=7.43e-15 | |GL448-GK|=5.00e-15
-  N_1 = pp+hh           : 0.0755732622655036 | |GL448-GL320|=5.26e-15 | |GL448-GK|=3.47e-15
-  c_{3,s}=(5/3)(N1-N2)  : 0.0303089162775211 | |GL448-GL320|=3.62e-15 | |GL448-GK|=2.56e-15
+High-precision numerical values (22 decimal places; NOT interval-certified):
+  C_2 (benchmark)       : 0.1113225182308971123503 | |TS05-TS07|=9.93e-29 | |TS05-GL96|=1.14e-28
+  C_{3,pp}              : 0.0640626565135914467974 | |TS05-TS07|=1.62e-28 | |TS05-GL96|=3.33e-28
+  C_{3,hh}              : 0.0115106057519087053516 | |TS05-TS07|=1.62e-28 | |TS05-GL96|=5.57e-28
+  N_1 = pp+hh           : 0.0755732622655001521490 | |TS05-TS07|=3.23e-28 | |TS05-GL96|=8.90e-28
+  N_2 = C_{3,ph}        : 0.0573879124989859782385 | |TS05-TS07|=1.21e-28 | |TS05-GL96|=1.35e-28
+  c_{3,s}=(5/3)(N1-N2)  : 0.0303089162775236231841 | |TS05-TS07|=3.36e-28 | |TS05-GL96|=1.26e-27
 
-Order rho^{8/3} energy-density coefficients (kinetic operator -Delta):
-  a^3 rho^{8/3}     : (9 pi^2/5)(3 pi^2)^(2/3) c_{3,s} = 5.153354182995090
-  a^2 r_s rho^{8/3} : (3 pi/10)(3 pi^2)^(2/3)          = 9.020247641728457
-  a_p^3 rho^{8/3}   : (9 pi/5)(3 pi^2)^(2/3)           = 54.121485850370732
+Derived constants & published-record comparisons (22 decimal places):
+  a^3 rho^{8/3} coeff   : 5.1533541829955230065920
+  a^2 r_s rho^{8/3}     : 9.0202476417284584256747
+  a_p^3 rho^{8/3}       : 54.1214858503707505540483
+  Hard-sphere x_3       : 0.3839865675928465915594  (WDS 2021 Eq.(147): 0.383987(0))
+  Kaiser 2011 c_3       : 0.8787170547888598968251  (Kaiser 2011: 0.8787170548)
+  Kaiser 2011 delta c_3 : 2.1364746678588869e-8  (Kaiser 2011: 2.1365e-8)
+  Kaiser 2017 cal_N1    : 4.1925782946488185911257  (Kaiser 2017: 4.1925784, diff +1.05e-7)
+  Kaiser 2017 (2/3)N1   : 2.7950521964325457274171  (Kaiser 2017: 2.7950523, diff +1.04e-7)
 
 Raw unreduced momentum-space Monte Carlo cross-check (seed=42):
   <|h1-h2|^2/4> : MC = 0.299994 (exact 3/10 = 0.300000)
-  C_{3,ph}      : MC = 0.057427 +/- 0.000027 (15-digit = 0.057388, z = +1.42)
-  C_{3,hh}      : MC = 0.011539 +/- 0.000013 (15-digit = 0.011511, z = +2.17)
+  C_{3,ph}      : MC = 0.057427 +/- 0.000027 (22-dec = 0.057388, z = +1.42)
+  C_{3,hh}      : MC = 0.011539 +/- 0.000013 (22-dec = 0.011511, z = +2.17)
 [PASS] Part 1 verified.
 
 ==============================================================================
@@ -82,7 +88,7 @@ PART 3: Nonzero-P (P = 1.2 k_F) Mixed-Shell Audit & Smooth Relative Cutoff
 [PASS] Part 3 verified.
 
 ==============================================================================
-PART 4: Exact 161-Dim Spin-1/2 Fock-Space Verification (g = 50, g/g_eff = 71.3)
+PART 4: Exact 161-Dim Spin-1/2 Fock-Space Verification (g = 50, g/g_eff = 71.32)
 ==============================================================================
   Momentum-conserving spin-1/2 Fock space dimension = 161
   Bare coupling g = 50.0, UV-renormalized g_eff = 0.701054, ratio g/g_eff = 71.32
@@ -96,34 +102,34 @@ PART 4: Exact 161-Dim Spin-1/2 Fock-Space Verification (g = 50, g/g_eff = 71.3)
 [PASS] Part 4 verified.
 
 ==============================================================================
-PART 5: Proved Cutoff/Truncation Budget & Theorem 3 L^1 Obstruction Audit
+PART 5: Lemma 1 Dyadic-Sum Audit (Delta < k_F -> k_F^4.80) & Theorem 3 L^1 Audit
 ==============================================================================
-  [5A] Proved 2-body / UV / perturbative truncation remainders (Lambda=k_F^0.8, Delta=k_F^1.1):
-    2-body IR-UV cutoff mismatch (O(k_F^6 Lambda^3))                 : k_F^ 8.40 = rho^(8/3 + 0.1333)
-    2-body k^2-truncation residual (O(k_F^{14} / Lambda^7))          : k_F^ 8.40 = rho^(8/3 + 0.1333)
-    2-body disjoint-smooth transition (O(k_F^6 Delta^2))             : k_F^ 8.20 = rho^(8/3 + 0.0667)
-    2-body p-wave & higher-l (O(k_F^{10}))                           : k_F^10.00 = rho^(8/3 + 0.6667)
-    Unitary-norm Pauli-hole residual (O(k_F^9 / Lambda))             : k_F^ 8.20 = rho^(8/3 + 0.0667)
-    Schwinger IR cutoff tail (O(k_F^7 delta + k_F^8 sqrt(delta)))    : k_F^ 9.00 = rho^(8/3 + 0.3333)
-    IR cutoff tails of C_{3,hh}, C_{3,ph} (O(k_F^9 / Lambda))        : k_F^ 8.20 = rho^(8/3 + 0.0667)
-    UV 3-body commutator T_3 on thin shell (O(k_F^{10} / Lambda^2))  : k_F^ 8.40 = rho^(8/3 + 0.1333)
-    UV 3-body Hartree/exchange at 2nd order (O(k_F^9 / Lambda))      : k_F^ 8.20 = rho^(8/3 + 0.0667)
-    2-body 4th-order UV rotation (O(k_F^6 Lambda^4))                 : k_F^ 9.20 = rho^(8/3 + 0.4000)
-    Minimum proved truncation exponent: k_F^8.20 = O(rho^(8/3 + 1/15))
+  [5A] Lemma 1 radial shell L^1 norm ||check(delta w_j)||_{L^1(R^3)} ~ c * (Lambda / Delta_j):
+    Delta_j/Lambda = 0.1600 | ||check(delta w_j)||_{L^1} =  15.7009 | (Delta_j/Lambda)*L1 = 2.51214
+    Delta_j/Lambda = 0.0800 | ||check(delta w_j)||_{L^1} =  33.1716 | (Delta_j/Lambda)*L1 = 2.65373
+    Delta_j/Lambda = 0.0400 | ||check(delta w_j)||_{L^1} =  68.1416 | (Delta_j/Lambda)*L1 = 2.72566
+    Delta_j/Lambda = 0.0200 | ||check(delta w_j)||_{L^1} = 138.1177 | (Delta_j/Lambda)*L1 = 2.76235
 
-  [5B] Direct numerical verification of ||K_{ball,eps}||_{L^1(R^3)} ~ c / eps:
-    eps = 0.2000 | ||K_{ball,eps}||_{L^1(R^3)} =   15.0018 | eps * ||K||_{L^1} = 3.00036
-    eps = 0.1000 | ||K_{ball,eps}||_{L^1(R^3)} =   28.7362 | eps * ||K||_{L^1} = 2.87362
-    eps = 0.0500 | ||K_{ball,eps}||_{L^1(R^3)} =   56.1832 | eps * ||K||_{L^1} = 2.80916
-    eps = 0.0250 | ||K_{ball,eps}||_{L^1(R^3)} =  111.0879 | eps * ||K||_{L^1} = 2.77720
-    eps = 0.0125 | ||K_{ball,eps}||_{L^1(R^3)} =  220.8898 | eps * ||K||_{L^1} = 2.76112
+  [5B] Direct evaluation of Lemma 1 dyadic sum for Delta = k_F^1.1 < k_F (Lambda = k_F^0.8):
+    k_F=1e-02 | sum=2.4772e-05 | sum/k_F^2.40 = 1.5630 (bounded) | sum/k_F^2.45 = 1.9677 (diverges ~ k_F^-0.05)
+    k_F=1e-03 | sum=1.1728e-07 | sum/k_F^2.40 = 1.8588 (bounded) | sum/k_F^2.45 = 2.6256 (diverges ~ k_F^-0.05)
+    k_F=1e-04 | sum=5.1390e-10 | sum/k_F^2.40 = 2.0459 (bounded) | sum/k_F^2.45 = 3.2425 (diverges ~ k_F^-0.05)
+    k_F=1e-05 | sum=2.1302e-12 | sum/k_F^2.40 = 2.1302 (bounded) | sum/k_F^2.45 = 3.7881 (diverges ~ k_F^-0.05)
+    => Squaring yields N_>(s) <= C s^2 L^3 a^{9/5} k_F^{4.80} (correcting 4.90).
 
-  [5C] Non-perturbative Duhamel-CAR obstruction comparison (Theorem 3):
-    At Huang-Yang rho^{7/3} (alpha=0.50, eps=k_F^0.10): [Z,B_IR] bound = k_F^8.10 << k_F^7 [CLOSES]
-    At 4th order  rho^{8/3} (alpha=0.80, eps=k_F^1.15): [Z,B_IR] bound = k_F^7.50 >> k_F^8 [OBSTRUCTED]
-    Higher-order IR Duhamel expansion parameter a*Lambda/eps = k_F^-0.35 -> infinity [OBSTRUCTED]
+  [5C] Theorem 3 ||K_{ball,eps}||_{L^1(R^3)} ~ c / eps (exact stationary-phase limit c = 3.05677):
+    eps = 0.2000 | ||K_{ball,eps}||_{L^1(R^3)} =   16.7332 | eps * ||K||_{L^1} = 3.34664
+    eps = 0.1000 | ||K_{ball,eps}||_{L^1(R^3)} =   31.9981 | eps * ||K||_{L^1} = 3.19981
+    eps = 0.0500 | ||K_{ball,eps}||_{L^1(R^3)} =   62.5428 | eps * ||K||_{L^1} = 3.12714
+    eps = 0.0250 | ||K_{ball,eps}||_{L^1(R^3)} =  123.6412 | eps * ||K||_{L^1} = 3.09103
+
+  Theorem 3 Duhamel-CAR obstruction exponents (using corrected Lemma 1):
+    Huang-Yang rho^{7/3} (Delta~Lambda, alpha=0.50, eps=k_F^0.10): k_F^8.15 << k_F^7 [CLOSES]
+    4th order  rho^{8/3} (Lemma 1 k_F^4.80, alpha=0.80, eps=k_F^1.15): k_F^7.45 >> k_F^8 [OBSTRUCTED]
+    4th order  rho^{8/3} (even ideal k_F^5, alpha=0.80, eps=k_F^1.15): k_F^7.55 >> k_F^8 [OBSTRUCTED]
+    4th order  rho^{8/3} (supremum over all alpha<6/7, eps<=k_F)   : k_F^7.7857 >> k_F^8 [OBSTRUCTED]
 [PASS] Part 5 verified.
 
 ==============================================================================
-ALL VERIFICATION CHECKS PASSED in 13.68 s.
+ALL VERIFICATION CHECKS PASSED in 41.70 s.
 ==============================================================================

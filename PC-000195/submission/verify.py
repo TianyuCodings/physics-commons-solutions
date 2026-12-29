@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000195:
-Exact Continuum Spectral Theory, Phase Diagram, Moment Populations,
-Attractor Deviation Time, and Conformal Hydrodynamic Windows for
-Boost-Invariant RTA Kinetic Theory with Transverse Spatial Gradients
+Verification script for PC-000195 (Revision 1):
+Exact Continuum Spectral Theory (across Unweighted L^2, Physical L^1,
+Appendix A.7 / Weighted Odd Hilbert Spaces, and Smooth-Data Hydrodynamic
+Green's Functions), Complete (w, k*tau_R) Phase Diagram (including both
+k_{c,gap}^{(z)}(w) and k_{c,cut}^{(z)}(w)), Late-Time Moment Populations,
+Attractor Deviation Time tau_D(k, m), and Conformal Hydrodynamic Windows
+for Boost-Invariant RTA Kinetic Theory with Transverse Spatial Gradients
 (extending Sharell, Brewer, and Ke, arXiv:2609.20705).
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network calls.
-Exits with status 0 iff all analytical identities, limiting cases, matrix
-cross-checks, and numerical assertions pass.
+Exits with status 0 iff all analytical identities, Weyl sequences, limiting
+cases, matrix cross-checks, and numerical assertions pass.
 """
 
 import math
 import time
 import numpy as np
 from scipy import integrate, linalg, optimize
-from scipy.special import j0, j1, jv, lpmv
+from scipy.special import digamma, j0, j1, jv, lpmv
 
 # High-precision Catalan's constant G = sum_{n=0}^inf (-1)^n / (2n+1)^2
 CATALAN_G = 0.91596559417721901505460351493238411
+EULER_GAMMA = 0.57721566490153286060651209008240243
 
 
 # ==============================================================================
@@ -47,9 +51,13 @@ def _D_coeff(l, m):
     return 0.5 * math.sqrt(val / ((2 * l + 1) * (2 * l - 1)))
 
 
+def _t_coeff(l, m):
+    """Appendix A.7 similarity-transformed off-diagonal t_l = sqrt((l-1)/(l+4)) B_{l+2}^m."""
+    return math.sqrt((l - 1.0) / (l + 4.0)) * _B_coeff(l + 2, m)
+
+
 def build_decoupled_matrices(lmax):
     """Build exact even-x (sound, shear) and odd-x (longitudinal shear) blocks of 2609.20705 Eqs. (2.10)-(2.11)."""
-    # Even-x parity: (l + m) even
     even_full = [(l, m) for l in range(lmax + 1) for m in range(-l, l + 1) if (l + m) % 2 == 0]
     eidx = {st: i for i, st in enumerate(even_full)}
     Ne = len(even_full)
@@ -73,7 +81,6 @@ def build_decoupled_matrices(lmax):
         if l > 1:
             C_e[i, i] = 1.0
 
-    # Orthogonal phi-reflection basis (sound: phi-even, shear: phi-odd)
     Us_cols, Ush_cols = [], []
     for l in range(lmax + 1):
         for m in range(0, l + 1):
@@ -97,7 +104,6 @@ def build_decoupled_matrices(lmax):
     cross_err = np.max(np.abs(Us.T @ (Hf_e + Hg_e + C_e) @ Ush))
     assert cross_err < 1e-14, f"Sound/shear cross coupling nonzero: {cross_err}"
 
-    # Odd-x parity, phi-even (contains T^{0z} = L_{10}/sqrt(3))
     odd_full = [(l, m) for l in range(1, lmax + 1) for m in range(-l, l + 1) if (l + m) % 2 == 1]
     oidx = {st: i for i, st in enumerate(odd_full)}
     No = len(odd_full)
@@ -144,6 +150,26 @@ def build_decoupled_matrices(lmax):
     )
 
 
+def build_Htilde_sector(m, N, parity=+1):
+    """Build Appendix A.6/A.7 similarity-transformed Htilde^(m) = P^{1/2} H^(m) P^{-1/2} (m >= 2)."""
+    l0 = m if parity == +1 else m + 1
+    H = np.zeros((N, N))
+    p = np.ones(N)
+    for n in range(N - 1):
+        l = l0 + 2 * n
+        p[n + 1] = p[n] * (l - 1.0) / (l + 4.0)
+    for n in range(N):
+        l = l0 + 2 * n
+        H[n, n] = _A_coeff(l, m)
+        if n > 0:
+            H[n, n - 1] = _B_coeff(l, m)
+        if n + 1 < N:
+            H[n, n + 1] = _C_coeff(l, m)
+    sqp = np.sqrt(p)
+    Htilde = (sqp[:, None] * H) / sqp[None, :]
+    return Htilde
+
+
 # ==============================================================================
 # SECTION 2: EXACT CONTINUUM SECULAR MATRICES M_sound, M_yy, M_zz
 # ==============================================================================
@@ -152,7 +178,7 @@ def M_even_exact(lam, w, k, ny=None, nd_per_panel=24):
     Exact continuum secular matrices M_sound (2x2) and M_yy (scalar) for tau/tau_R = w,
     k*tau_R = k, eigenvalue lam*tau_R = lam, valid for Re(sigma) <= 1 (Re(lam) <= 1 + 1/w).
     Uses analytic asymptotic subtraction M = M^asymp + M^rem, quadratic node clustering
-    near y = 1 (y = cos((pi/2) u^2)), cancellation-free 1 - q^2 y^2 evaluation, and
+    near y = 1 (y = cos((pi/2) u^2)), overflow-free (1-y^2)/(1-q^2 y^2) evaluation, and
     geometrically graded d-panels near d = 0.
     """
     sigma = w * (lam - 1.0)
@@ -170,9 +196,11 @@ def M_even_exact(lam, w, k, ny=None, nd_per_panel=24):
     opy2 = 1.0 + y2
     wy = s_a * (math.pi * u * wu)
 
+    pref0 = 2.0 * wy / (opy2 ** 3)
     pow_0 = np.exp((3.0 - sigma) * np.log(omy2))
-    c0 = 2.0 * np.sum(wy * pow_0 / (opy2 ** 3))
-    c1 = 2.0 * np.sum(wy * pow_0 * omy2 / (opy2 ** 4))
+    tanh_UP = omy2 / opy2
+    c0 = np.sum(pref0 * pow_0)
+    c1 = np.sum(pref0 * pow_0 * tanh_UP)
 
     if k == 0.0:
         inv = w / (1.0 - sigma)
@@ -193,7 +221,7 @@ def M_even_exact(lam, w, k, ny=None, nd_per_panel=24):
     d_max = min(20.0, 36.0 / max(1.0, 3.0 - sigma.real))
     h_max = min(0.8, 8.0 / max(1.0, kappa))
     d_split = min(0.2, h_max)
-    graded = [0.0, d_split * 1e-4, d_split * 1e-3, d_split * 1e-2, d_split * 0.1, d_split]
+    graded = [0.0, d_split * 1e-5, d_split * 1e-4, d_split * 1e-3, d_split * 1e-2, d_split * 0.1, d_split]
     n_unif = max(8, int(math.ceil((d_max - d_split) / h_max)))
     edges = np.concatenate([graded[:-1], np.linspace(d_split, d_max, n_unif + 1)])
 
@@ -203,8 +231,6 @@ def M_even_exact(lam, w, k, ny=None, nd_per_panel=24):
 
     q2 = np.exp(-2.0 * d)
     om_q2 = -np.expm1(-2.0 * d)
-    base_y = 2.0 * wy * pow_0 / (opy2 ** 3)
-    tanh_UP = omy2 / opy2
     chunk = 256
     M00_r = M0x_r = Mx0_r = Mxx_r = Myy_r = 0.0j
     for s0 in range(0, len(d), chunk):
@@ -215,8 +241,8 @@ def M_even_exact(lam, w, k, ny=None, nd_per_panel=24):
         om = omy2[:, None] + om_q2s[None, :] * y2[:, None]
         op = 1.0 + y2[:, None] * q2s[None, :]
         tanh_U = om / op
-        q_fac = (op ** 2) * np.exp(-(3.0 - sigma) * np.log(om))
-        W_mat = base_y[:, None] * q_fac
+        ratio_pow = np.exp((3.0 - sigma) * np.log(omy2[:, None] / om))
+        W_mat = pref0[:, None] * (op ** 2) * ratio_pow
         g00 = np.sum(W_mat, axis=0) - c0
         g0x = math.sqrt(3.0) * (np.sum(W_mat * tanh_UP[:, None], axis=0) - c1)
         gx0 = math.sqrt(3.0) * (np.sum(W_mat * tanh_U, axis=0) - c0)
@@ -237,18 +263,29 @@ def M_even_exact(lam, w, k, ny=None, nd_per_panel=24):
     )
 
 
-def M_zz_exact(lam, w, k, ny=72, nd_per_panel=28):
-    """Exact continuum secular function M_zz for longitudinal shear (odd-x parity, T^{0z})."""
+def M_zz_exact(lam, w, k, ny=96, nd_per_panel=28):
+    """
+    Exact continuum secular function M_zz for longitudinal shear (odd-x parity, T^{0z}),
+    valid for Re(sigma) <= 2 (Re(lam) <= 1 + 2/w). Uses quadratic clustering near y = 1
+    (handling non-integer 3 - sigma = 5/4 at sigma = 7/4 to machine precision), overflow-free
+    (1-y^2)/(1-q^2 y^2) ratios, and geometrically graded d-panels near d = 0.
+    """
     sigma = w * (lam - 1.0)
     kappa = k * w
-    xi_y, w_y = np.polynomial.legendre.leggauss(ny)
-    y = 0.5 * (xi_y + 1.0)
-    wy = 0.5 * w_y
+    xi_u, w_u = np.polynomial.legendre.leggauss(ny)
+    u = 0.5 * (xi_u + 1.0)
+    wu = 0.5 * w_u
+    alpha = (0.5 * math.pi) * (u * u)
+    y = np.cos(alpha)
+    s_a = np.sin(alpha)
     y2 = y * y
-    omy2 = 1.0 - y2
+    omy2 = s_a * s_a
     opy2 = 1.0 + y2
+    wy = s_a * (math.pi * u * wu)
+
+    pref_y = 24.0 * wy * y2 / (opy2 ** 4)
     pow_0 = np.exp((3.0 - sigma) * np.log(omy2))
-    cz = 24.0 * np.sum(wy * y2 * pow_0 / (opy2 ** 4))
+    cz = np.sum(pref_y * pow_0)
 
     if k == 0.0:
         Mzz_a = w * cz / (2.0 - sigma)
@@ -256,26 +293,29 @@ def M_zz_exact(lam, w, k, ny=72, nd_per_panel=28):
         z = (2.0 - sigma) / kappa
         Mzz_a = (cz / k) / np.sqrt(z * z + 1.0)
 
-    d_max = min(20.0, 36.0 / max(1.0, 4.0 - sigma.real))
-    h_max = min(0.9, 10.0 / max(1.0, kappa))
-    n_pan = max(12, int(math.ceil(d_max / h_max)))
-    edges = np.linspace(0.0, d_max, n_pan + 1)
+    d_max = min(24.0, 40.0 / max(0.5, 4.0 - sigma.real))
+    h_max = min(0.8, 8.0 / max(1.0, kappa))
+    d_split = min(0.2, h_max)
+    graded = [0.0, d_split * 1e-6, d_split * 1e-5, d_split * 1e-4, d_split * 1e-3, d_split * 1e-2, d_split * 0.1, d_split]
+    n_unif = max(10, int(math.ceil((d_max - d_split) / h_max)))
+    edges = np.concatenate([graded[:-1], np.linspace(d_split, d_max, n_unif + 1)])
     xi_d, w_d = np.polynomial.legendre.leggauss(nd_per_panel)
     d = np.concatenate([0.5 * (b - a) * xi_d + 0.5 * (a + b) for a, b in zip(edges[:-1], edges[1:])])
     wd = np.concatenate([0.5 * (b - a) * w_d for a, b in zip(edges[:-1], edges[1:])])
 
     q2 = np.exp(-2.0 * d)
-    base_y = 24.0 * wy * y2 * pow_0 / (opy2 ** 4)
+    om_q2 = -np.expm1(-2.0 * d)
     chunk = 256
     Mzz_r = 0.0j
     for s0 in range(0, len(d), chunk):
         ds = d[s0 : s0 + chunk]
         wds = wd[s0 : s0 + chunk]
         q2s = q2[s0 : s0 + chunk]
-        q2y2 = y2[:, None] * q2s[None, :]
-        om = 1.0 - q2y2
-        op = 1.0 + q2y2
-        gz_rem = np.sum(base_y[:, None] * op * np.exp(-(3.0 - sigma) * np.log(om)), axis=0) - cz
+        om_q2s = om_q2[s0 : s0 + chunk]
+        om = omy2[:, None] + om_q2s[None, :] * y2[:, None]
+        op = 1.0 + y2[:, None] * q2s[None, :]
+        ratio_pow = np.exp((3.0 - sigma) * np.log(omy2[:, None] / om))
+        gz_rem = np.sum(pref_y[:, None] * op * ratio_pow, axis=0) - cz
         Mzz_r += np.sum(w * wds * np.exp(-(2.0 - sigma) * ds) * gz_rem * j0(kappa * ds))
     return Mzz_a + Mzz_r
 
@@ -296,29 +336,31 @@ def F_z_closed(eps):
     return (1.0 / 3.0) * a + b * b * (-math.pi / 4.0 + a + 0.5 * math.pi * b * b) - a * (b ** 3) * L
 
 
-def M_yy_at_cut(w, k):
-    """Fast 1D exact evaluation of M_yy(1 + 1/w; w, k) via closed-form F_sh(eps)."""
-    kappa = k * w
-    emax = 14.0
-    n_pan = max(14, int(math.ceil(emax * max(1.0, kappa) / 10.0)))
-    edges = np.linspace(0.0, emax, n_pan + 1)
-    xi, wt = np.polynomial.legendre.leggauss(24)
+def _graded_eps_grid(kappa, emax=16.0, nd=24):
+    h_max = min(1.0, 10.0 / max(1.0, kappa))
+    e_split = min(0.2, h_max)
+    graded = [0.0, e_split * 1e-6, e_split * 1e-5, e_split * 1e-4, e_split * 1e-3, e_split * 1e-2, e_split * 0.1, e_split]
+    n_unif = max(12, int(math.ceil((emax - e_split) / h_max)))
+    edges = np.concatenate([graded[:-1], np.linspace(e_split, emax, n_unif + 1)])
+    xi, wt = np.polynomial.legendre.leggauss(nd)
     eps = np.concatenate([0.5 * (b - a) * xi + 0.5 * (a + b) for a, b in zip(edges[:-1], edges[1:])])
     we = np.concatenate([0.5 * (b - a) * wt for a, b in zip(edges[:-1], edges[1:])])
+    return eps, we
+
+
+def M_yy_at_cut(w, k):
+    """Fast 1D exact evaluation of M_yy(1 + 1/w; w, k) via closed-form F_sh(eps) with graded panels."""
+    kappa = k * w
+    eps, we = _graded_eps_grid(kappa, emax=16.0, nd=24)
     A = kappa * eps
     J1A = np.where(A < 1e-8, 0.5 - A * A / 16.0, j1(A) / np.where(A < 1e-8, 1.0, A))
     return 2.0 / k + 3.0 * w * np.sum(we * J1A * (F_sh_closed(eps) - 2.0 / 3.0))
 
 
 def M_zz_at_cut(w, k):
-    """Fast 1D exact evaluation of M_zz(1 + 2/w; w, k) via closed-form F_z(eps)."""
+    """Fast 1D exact evaluation of M_zz(1 + 2/w; w, k) via closed-form F_z(eps) with graded panels."""
     kappa = k * w
-    emax = 14.0
-    n_pan = max(14, int(math.ceil(emax * max(1.0, kappa) / 10.0)))
-    edges = np.linspace(0.0, emax, n_pan + 1)
-    xi, wt = np.polynomial.legendre.leggauss(24)
-    eps = np.concatenate([0.5 * (b - a) * xi + 0.5 * (a + b) for a, b in zip(edges[:-1], edges[1:])])
-    we = np.concatenate([0.5 * (b - a) * wt for a, b in zip(edges[:-1], edges[1:])])
+    eps, we = _graded_eps_grid(kappa, emax=16.0, nd=24)
     return 1.0 / k + 3.0 * w * np.sum(we * j0(kappa * eps) * (F_z_closed(eps) - 1.0 / 3.0))
 
 
@@ -450,11 +492,113 @@ def main():
     print("=" * 78)
 
     # --------------------------------------------------------------------------
-    # VERIFICATION 1: Exact continuum secular equations vs truncated 2609.20705 matrices
+    # VERIFICATION 1: Function-space spectra, Weyl sequences, & continuum reduction
     # --------------------------------------------------------------------------
-    print("\n[1] Exact continuum secular reduction vs 2609.20705 matrix (l_max = 26)")
+    print("\n[1] Function-space spectra, Weyl sequences, & continuum secular reduction")
+
+    # 1a. Direct Weyl sequence checks in L^2(S^2), L^1(S^2), and H_{5/4}^{(-)}
+    w_w, k_w, gamma_w, phi0_w = 1.0, 2.0, 1.5, 0.7
+    omega_w = w_w * (gamma_w - k_w * math.cos(phi0_w))
+    xi_q, wt_q = np.polynomial.legendre.leggauss(64)
+    u_q, wu_q = xi_q, wt_q
+    v_q, wv_q = xi_q, wt_q
+    psi_L2 = math.sqrt(4.0 / 3.0) * (np.sin(0.5 * math.pi * (u_q + 1.0)) ** 2)
+    dpsi_L2 = math.sqrt(4.0 / 3.0) * (0.5 * math.pi) * np.sin(math.pi * (u_q + 1.0))
+    # Positive L^1-normalized u-bump and zero-mean L^1-normalized phi-bump (so <e_0, F_n> = 0 identically and <e_{x,y}, F_n> = O(delta) for ALL omega!)
+    psi_L1 = np.sin(0.5 * math.pi * (u_q + 1.0)) ** 2  # int_{-1}^1 psi_L1 = 1
+    dpsi_L1 = 0.5 * math.pi * np.sin(math.pi * (u_q + 1.0))
+    raw_eta_L1 = np.sin(math.pi * v_q) * (np.sin(0.5 * math.pi * (v_q + 1.0)) ** 2)
+    eta_L1_v = raw_eta_L1 / float(np.sum(wv_q * np.abs(raw_eta_L1)))  # int eta_L1_v = 0, int |eta_L1_v| = 1
+
+    print("    1a. Weyl sequence residual ||(H(tau) - lam) F_n|| / ||F_n|| (w=1, k=2, gamma=1.5):")
+    l2_res_prev = l1_res_prev = hw_res_prev = 1e9
+    for L in [5.0, 10.0, 20.0, 40.0, 80.0]:
+        c = 2.0 * L
+        delta = 1.0 / L
+        t = c + L * u_q
+        x = np.exp(-t)
+        sq = np.sqrt(1.0 - x * x)
+        phi = phi0_w + delta * v_q
+
+        # Unweighted L^2(S^2) at Re(lam) = 1 + 1/(2w)
+        res_l2 = (
+            ((1.0 / w_w) * (x * x * (3.5 - 1j * omega_w) * psi_L2 + (1.0 - x * x) * dpsi_L2 / L))[:, None] * psi_L2[None, :]
+            + 1j * k_w * (sq[:, None] * np.cos(phi)[None, :] - math.cos(phi0_w)) * psi_L2[:, None] * psi_L2[None, :]
+        )
+        n_nh_l2 = math.sqrt(float(np.sum((wu_q[:, None] * wv_q[None, :]) * (np.abs(res_l2) ** 2))))
+        fx_l2 = math.sqrt(L) * (x ** (0.5 - 1j * omega_w)) * psi_L2
+        fp_l2 = math.sqrt(delta / (2.0 * math.pi)) * psi_L2
+        c0_l2 = np.sum(wu_q * fx_l2) * np.sum(wv_q * fp_l2)
+        cx_l2 = math.sqrt(3.0) * np.sum(wu_q * sq * fx_l2) * np.sum(wv_q * np.cos(phi) * fp_l2)
+        cy_l2 = math.sqrt(3.0) * np.sum(wu_q * sq * fx_l2) * np.sum(wv_q * np.sin(phi) * fp_l2)
+        n_ph_l2 = math.sqrt(abs(c0_l2) ** 2 + abs(cx_l2) ** 2 + abs(cy_l2) ** 2)
+        b_l2 = n_nh_l2 + n_ph_l2
+
+        # Physical L^1(S^2) at Re(lam) = 1 + 1/w (zero-mean phi-bump => P_H = O(delta) = O(1/L) uniformly in omega)
+        res_l1 = (
+            ((1.0 / w_w) * (x * x * (3.0 - 1j * omega_w) * psi_L1 + (1.0 - x * x) * dpsi_L1 / L))[:, None] * eta_L1_v[None, :]
+            + 1j * k_w * (sq[:, None] * np.cos(phi)[None, :] - math.cos(phi0_w)) * psi_L1[:, None] * eta_L1_v[None, :]
+        )
+        n_nh_l1 = float(np.sum((wu_q[:, None] * wv_q[None, :]) * np.abs(res_l1)))
+        fx_l1 = np.exp(1j * omega_w * t) * psi_L1
+        c0_l1 = np.sum(wu_q * fx_l1) * np.sum(wv_q * eta_L1_v)
+        cx_l1 = math.sqrt(3.0) * np.sum(wu_q * sq * fx_l1) * np.sum(wv_q * np.cos(phi) * eta_L1_v)
+        cy_l1 = math.sqrt(3.0) * np.sum(wu_q * sq * fx_l1) * np.sum(wv_q * np.sin(phi) * eta_L1_v)
+        # ||e_0||_{L^1} = 1, ||e_x||_{L^1} = ||e_y||_{L^1} = sqrt(3)/2
+        n_ph_l1 = abs(c0_l1) + 0.5 * math.sqrt(3.0) * (abs(cx_l1) + abs(cy_l1))
+        b_l1 = n_nh_l1 + n_ph_l1
+
+        # Weighted odd Hilbert space H_{5/4}^{(-)} = L^2_odd(|x|^{5/2} dx dphi/(2pi)) at Re(lam) = 1 + 7/(4w)
+        res_hw = (
+            ((1.0 / w_w) * (x * x * (2.25 - 1j * omega_w) * psi_L2 + (1.0 - x * x) * dpsi_L2 / L))[:, None] * psi_L2[None, :]
+            + 1j * k_w * (sq[:, None] * np.cos(phi)[None, :] - math.cos(phi0_w)) * psi_L2[:, None] * psi_L2[None, :]
+        )
+        n_nh_hw = math.sqrt(float(np.sum((wu_q[:, None] * wv_q[None, :]) * (np.abs(res_hw) ** 2))))
+        cz_hw = math.sqrt(3.0) * np.sum(wu_q * math.sqrt(L) * (x ** (0.25 - 1j * omega_w)) * psi_L2) * np.sum(wv_q * fp_l2)
+        n_pz_hw = abs(cz_hw) * math.sqrt(6.0 / 11.0)
+        b_hw = n_nh_hw + n_pz_hw
+
+        assert b_l2 < l2_res_prev and b_l1 < l1_res_prev and b_hw < hw_res_prev
+        l2_res_prev, l1_res_prev, hw_res_prev = b_l2, b_l1, b_hw
+        print(
+            f"        L={L:4.1f}: L^2(1+1/2w) <= {b_l2:.4e} (P_H={n_ph_l2:.2e}) | "
+            f"L^1(1+1/w) <= {b_l1:.4e} (P_H={n_ph_l1:.2e}) | "
+            f"H_{{5/4}}^{{(-)}} (1+7/4w) <= {b_hw:.4e} (P_z={n_pz_hw:.2e})"
+        )
+    assert l2_res_prev < 3e-2 and l1_res_prev < 5e-2 and hw_res_prev < 3e-2
+
+    # 1b. Appendix A.7 fixed-m weighted space H_P^{(m,s)} & isotropic H^{-5/4}(S^2) high-m check
+    Ht_e = build_Htilde_sector(m=2, N=120, parity=+1)
+    Ht_o = build_Htilde_sector(m=2, N=120, parity=-1)
+    skew_err_e = float(np.max(np.abs((Ht_e + Ht_e.T) - 2.0 * np.diag(np.diag(Ht_e)))))
+    skew_err_o = float(np.max(np.abs((Ht_o + Ht_o.T) - 2.0 * np.diag(np.diag(Ht_o)))))
+    assert skew_err_e < 1e-13 and skew_err_o < 1e-13
+    ev_e = np.sort(linalg.eigvals(Ht_e).real)
+    ev_o = np.sort(linalg.eigvals(Ht_o).real)
+    assert abs(ev_e[0] - 1.0) < 1e-3 and abs(ev_e[1] - 1.75) < 0.25 and ev_o[0] > 1.55
+    # Verify high-m limit in isotropic H^{-5/4}(S^2): A_{m+2n}^m -> 1/2, t_{m+2n}^m -> (1/2)sqrt((2n+1)(2n+2))
+    m_big = 1000000
+    a_big_err = abs(_A_coeff(m_big + 6, m_big) - 0.5)
+    t_big_err = abs(_t_coeff(m_big + 6, m_big) - 0.5 * math.sqrt(7.0 * 8.0))
+    assert a_big_err < 2e-5 and t_big_err < 2e-4
+    print(
+        f"    1b. App. A.7 H_P^(m=2, N=120): skew-sym err = {max(skew_err_e, skew_err_o):.2e}, "
+        f"even Re(lam_0, lam_1) = ({ev_e[0]:.6f}, {ev_e[1]:.6f}), odd min Re(lam) = {ev_o[0]:.6f}"
+    )
+    print(
+        f"        High-m isotropic H^(-5/4) check (m=10^6, n=3): "
+        f"|A_{{m+6}}^m - 1/2| = {a_big_err:.2e}, |t_{{m+6}}^m - sqrt(14)| = {t_big_err:.2e}"
+    )
+
+    # Exact k=0 L^2 exit threshold w_*^{(0)} for energy mode lam_{m=0}(w, 0) = 1 + 1/(2w)
+    w_star_L2 = optimize.brentq(lambda ww: M_even_exact(1.0 + 0.5 / ww, ww, 0.0)[0][0, 0].real - 1.0, 0.1, 2.0, xtol=1e-13)
+    assert abs(w_star_L2 - 0.598579617144) < 1e-10
+    print(f"        k=0 L^2 exit thresholds: w_*^(0) = {w_star_L2:.8f} (m=0), w = 0.5 (m=+-1), w = 1.5 (z-shear; w=1 in L^1, w=0.25 in H_{{5/4}}^{{(-)}})")
+
+    # 1c. Exact continuum secular equations vs truncated 2609.20705 matrices (l_max = 26)
+    print("    1c. Exact continuum secular reduction vs 2609.20705 matrix (l_max = 26):")
     (Hfs, Hgs, Cs), (Hfsh, Hgsh, Csh), (Hfz, Hgz, Cz), cross_err = build_decoupled_matrices(26)
-    print(f"    Sound/shear exact decoupling max cross entry: {cross_err:.2e}")
+    print(f"        Sound/shear exact decoupling max cross entry: {cross_err:.2e}")
 
     for w_t, k_t in [(2.0, 1.0), (5.0, 2.0)]:
         ev_s = linalg.eigvals(Hfs / w_t + 1j * k_t * Hgs + Cs)
@@ -464,59 +608,64 @@ def main():
         Ms, _ = M_even_exact(lam_s, w_t, k_t)
         det_s = abs((1.0 - Ms[0, 0]) * (1.0 - Ms[1, 1]) - Ms[0, 1] * Ms[1, 0])
         assert det_s < 1e-5, f"Sound secular mismatch: {det_s}"
-        print(f"    w={w_t:3.1f}, k={k_t:3.1f} sound  matrix lam = {lam_s.real:.8f} + {lam_s.imag:.8f}j | |det(I-Ms)| = {det_s:.2e}")
+        print(f"        w={w_t:3.1f}, k={k_t:3.1f} sound  matrix lam = {lam_s.real:.8f} + {lam_s.imag:.8f}j | |det(I-Ms)| = {det_s:.2e}")
 
     ev_sh = linalg.eigvals(Hfsh / 2.0 + 1j * 1.0 * Hgsh + Csh)
     lam_sh = ev_sh[np.argmin(ev_sh.real)].real
     _, Myy = M_even_exact(lam_sh, 2.0, 1.0)
     assert abs(1.0 - Myy) < 1e-5
-    print(f"    w=2.0, k=1.0 shear  matrix lam = {lam_sh:.8f}              | |1-M_yy|    = {abs(1.0 - Myy):.2e}")
+    print(f"        w=2.0, k=1.0 shear  matrix lam = {lam_sh:.8f}              | |1-M_yy|    = {abs(1.0 - Myy):.2e}")
 
     ev_z = linalg.eigvals(Hfz / 2.0 + 1j * 0.8 * Hgz + Cz)
     lam_z = ev_z[np.argmin(ev_z.real)].real
     Mzz = M_zz_exact(lam_z, 2.0, 0.8)
     assert abs(1.0 - Mzz) < 5e-4
-    print(f"    w=2.0, k=0.8 z-sh   matrix lam = {lam_z:.8f}              | |1-M_zz|    = {abs(1.0 - Mzz):.2e}")
+    print(f"        w=2.0, k=0.8 z-sh   matrix lam = {lam_z:.8f}              | |1-M_zz|    = {abs(1.0 - Mzz):.2e}")
 
-    # Verify k=0 exact early-time shift lambda_{m=0}(w->0+, 0) - 1/w = 1 - pi/4
+    # k=0 exact early-time shift & exact odd-sector identities M_zz(2/w; w, 0) = 1 and M_zz(1 + 7/(4w); w, 0) = 4w
     lam_m0_small = optimize.brentq(lambda lam: (1.0 - M_even_exact(lam, 0.005, 0.0)[0][0, 0]).real, 200.0, 200.99)
     shift_m0 = lam_m0_small - 200.0
     exact_shift_m0 = 1.0 - math.pi / 4.0
     assert abs(shift_m0 - exact_shift_m0) < 2e-3
-    print(f"    k=0, w=0.005: lam_{{m=0}} - 1/w = {shift_m0:.8f} (exact 1 - pi/4 = {exact_shift_m0:.8f})")
+    print(f"        k=0, w=0.005: lam_{{m=0}} - 1/w = {shift_m0:.8f} (exact 1 - pi/4 = {exact_shift_m0:.8f})")
 
-    # Verify k=0 exact odd-sector identity M_zz(2/w; w, 0) = 1 for all w (even w < 1/4)
+    max_mzz_id_err = 0.0
     for w_z in [0.1, 0.25, 1.0, 5.0]:
         mz0 = M_zz_exact(2.0 / w_z, w_z, 0.0).real
-        assert abs(mz0 - 1.0) < 1e-5, f"M_zz(2/w; w, 0) failed at w={w_z}: {mz0}"
-    print("    k=0 odd-sector identity M_zz(2/w; w, 0) = 1 verified for w in {0.1, 0.25, 1, 5}.")
+        mz74 = M_zz_exact(1.0 + 7.0 / (4.0 * w_z), w_z, 0.0).real
+        max_mzz_id_err = max(max_mzz_id_err, abs(mz0 - 1.0), abs(mz74 - 4.0 * w_z) / (4.0 * w_z))
+    assert max_mzz_id_err < 1e-12, f"Odd k=0 identity error too large: {max_mzz_id_err}"
+    print(f"        k=0 odd identities M_zz(2/w; w, 0) = 1 and M_zz(1+7/(4w); w, 0) = 4w verified (max rel err = {max_mzz_id_err:.2e}).")
 
-    # Verify spurious finite-l_max truncation artifact: high-m boundary mode sits at 1 + A_{lmax}^{lmax}/w -> 1 + 1/(2w)
+    # High-m boundary mode in global l <= l_max truncation reflects unweighted L^2 left edge 1 + 1/(2w)
     ev_trunc = linalg.eigvals(Hfs + Cs)
     min_nonhydro_l26 = min(ev_trunc.real[ev_trunc.real > 1.3])
-    assert abs(min_nonhydro_l26 - (1.0 + _A_coeff(26, 26))) < 1e-12 and min_nonhydro_l26 < 1.6
+    assert abs(min_nonhydro_l26 - (1.0 + _A_coeff(26, 26))) < 1e-12
     print(
-        f"    Finite-l_max spurious mode at w=1, k=0 (true cut = 2.0): "
-        f"lmax=26 min nonhydro Re(lam) = {min_nonhydro_l26:.8f} (lmax=50: {1.0 + _A_coeff(50, 50):.8f})"
+        f"        Global l<=lmax boundary mode (w=1, k=0, L^2 edge = 1.5, smooth cut = 2.0): "
+        f"lmax=26 -> {min_nonhydro_l26:.8f}, lmax=50 -> {1.0 + _A_coeff(50, 50):.8f}"
     )
 
-    # Verify exact early-time dispersion laws at w = 0.002
+    # Exact early-time dispersion laws at w = 0.002
     lam_sh_e = optimize.brentq(lambda lam: M_even_exact(lam, 0.002, 1.0, ny=56, nd_per_panel=20)[1].real - 1.0, 500.0, 500.99)
     lam_z_e = optimize.brentq(lambda lam: M_zz_exact(lam, 0.002, 0.6, ny=56, nd_per_panel=20).real - 1.0, 1000.0, 1000.99)
     assert abs((lam_sh_e - 500.0) - 0.25) < 5e-3 and abs((lam_z_e - 1000.0) - 0.20) < 5e-3
     print(
-        f"    Early-time dispersion (w=0.002): shear(k=1) lam-1/w = {lam_sh_e - 500.0:.6f} (exact 0.25), "
+        f"        Early-time dispersion (w=0.002): shear(k=1) lam-1/w = {lam_sh_e - 500.0:.6f} (exact 0.25), "
         f"z-shear(k=0.6) lam-2/w = {lam_z_e - 1000.0:.6f} (exact 0.20)"
     )
 
-    # Verify quadrature convergence of M_even_exact at w=10, k=4.67
+    # Quadrature refinement checks (even sound and odd weighted-continuum)
     M_c1, _ = M_even_exact(1.1 + 3.831j, 10.0, 4.6691, ny=160, nd_per_panel=24)
     M_c2, _ = M_even_exact(1.1 + 3.831j, 10.0, 4.6691, ny=220, nd_per_panel=32)
     q_err = float(np.max(np.abs(M_c1 - M_c2)))
-    assert q_err < 1e-6, f"Quadrature convergence error too large: {q_err}"
-    print(f"    Quadrature refinement check at w=10, k=4.6691: max|M(160,24) - M(220,32)| = {q_err:.2e}")
+    Mz_c1 = M_zz_exact(2.75, 1.0, 1.3253, ny=96, nd_per_panel=28)
+    Mz_c2 = M_zz_exact(2.75, 1.0, 1.3253, ny=144, nd_per_panel=40)
+    qz_err = abs(Mz_c1 - Mz_c2)
+    assert q_err < 1e-6 and qz_err < 1e-12
+    print(f"        Quadrature refinement: even sound max diff = {q_err:.2e}, odd M_zz(2.75,1,1.3253) diff = {qz_err:.2e}")
 
-    # Verify closed-form boundary kernels F_sh(eps) and F_z(eps) against direct quadrature
+    # Closed-form boundary kernels F_sh(eps), F_z(eps) and small-eps expansion of G_z(eps; 7/4)
     max_fsh_err = max(
         abs(integrate.quad(lambda u: (math.sinh(u) ** 3 / math.cosh(u) ** 4) / math.tanh(u + e), 0, 30)[0] - F_sh_closed(e))
         for e in [0.05, 0.5, 2.0]
@@ -526,14 +675,29 @@ def main():
         for e in [0.05, 0.5, 2.0]
     )
     assert max_fsh_err < 1e-11 and max_fz_err < 1e-13
-    print(f"    Closed-form F_sh(eps), F_z(eps) max quadrature error: {max_fsh_err:.2e}, {max_fz_err:.2e}")
+    # Check G_z(eps; 7/4) = pi/4 - (5/4)*eps*ln(2/eps) + (4/3 + (5/4)*(psi(5/4)+gamma_E))*eps + O(eps^2)
+    eps_t = 1e-4
+    gz_num, _ = integrate.quad(
+        lambda u: (math.sinh(u) ** 1.25 / math.cosh(u) ** 4) * (math.cosh(u + eps_t) / math.sinh(u + eps_t) ** 1.25),
+        0.0,
+        30.0,
+        epsabs=1e-14,
+        epsrel=1e-14,
+    )
+    c1_gz = 4.0 / 3.0 + 1.25 * (float(digamma(1.25)) + EULER_GAMMA)
+    gz_asy = 0.25 * math.pi - 1.25 * eps_t * math.log(2.0 / eps_t) + c1_gz * eps_t
+    gz_asy_err = abs(gz_num - gz_asy)
+    assert gz_asy_err < 1e-6
+    print(
+        f"        Boundary kernels: max err F_sh = {max_fsh_err:.2e}, F_z = {max_fz_err:.2e}, "
+        f"G_z(1e-4; 7/4) asymp err = {gz_asy_err:.2e}"
+    )
 
     # --------------------------------------------------------------------------
     # VERIFICATION 2: Complete Exact (w, k*tau_R) Phase Diagram & Asymptotics
     # --------------------------------------------------------------------------
     print("\n[2] Complete exact phase diagram in (w = tau/tau_R, k*tau_R)")
 
-    # Exact closed-form analytical constants (verified against direct quadrature)
     c0p_exact = CATALAN_G + 0.5 - math.pi / 4.0 - (math.pi / 4.0) * math.log(2.0)
     c1p_exact = (5.0 / 12.0) * math.pi - 1.0 / 3.0 - (4.0 / 3.0) * math.log(2.0)
     czp_exact = 1.0 + math.pi / 4.0 - 2.0 * math.log(2.0)
@@ -545,9 +709,70 @@ def main():
     assert abs(denom_C - (c0p_exact + 3.0 * c1p_exact)) < 1e-15
     C_sound_exact = math.sqrt((4.0 + math.pi) / denom_C)
     s_coeff_sound = ((2.0 + math.pi / 4.0) ** 2) / (2.0 * C_sound_exact ** 2)
-    slope_sh_small_w = 3.0 * c1p_exact  # (5/4)pi - 1 - 4 ln 2
+    slope_sh_small_w = 3.0 * c1p_exact
     slope_sh_large_w = 4.0 / (3.0 * math.pi)
-    slope_z_large_w = 4.0 / math.pi
+    slope_zcut_large_w = 4.0 / math.pi
+    slope_zgap_large_w = 5.0 / math.pi
+
+    # Exact threshold coefficient C_z^gap = 32 / sqrt(I_2(7/4)) = 2 / sqrt(D_z(1/4)) for w -> 1/4+
+    xi_i, w_i = np.polynomial.legendre.leggauss(128)
+    u_i = 0.5 * (xi_i + 1.0)
+    wu_i = 0.5 * w_i
+    al_i = (0.5 * math.pi) * (u_i * u_i)
+    y_i = np.cos(al_i)
+    sa_i = np.sin(al_i)
+    y2_i, omy2_i, opy2_i = y_i * y_i, sa_i * sa_i, 1.0 + y_i * y_i
+    wy_i = sa_i * (math.pi * u_i * wu_i)
+    pref_i = 24.0 * wy_i * y2_i / (opy2_i ** 4)
+    cz_74 = float(np.sum(pref_i * (omy2_i ** 1.25)))
+
+    def _gz_rem_74(eps):
+        q2 = math.exp(-2.0 * eps)
+        om_q2 = -math.expm1(-2.0 * eps)
+        om = omy2_i + om_q2 * y2_i
+        op = 1.0 + q2 * y2_i
+        return float(np.sum(pref_i * op * ((omy2_i / om) ** 1.25))) - cz_74
+
+    rem_I2, _ = integrate.quad(lambda e: (e * e) * math.exp(-0.25 * e) * _gz_rem_74(e), 0.0, 60.0, epsabs=1e-14, epsrel=1e-14)
+    I2_74 = 128.0 * cz_74 + rem_I2
+    Dz_quarter = I2_74 / 256.0
+    Cz_gap_exact = 2.0 / math.sqrt(Dz_quarter)
+
+    # Cross-check continuum D_z(w) vs (0,-) + (1,-) matrix Schur complement at w = 2, 10
+    def _Dz_matrix(w_val, N=200):
+        ls0 = [2 * n + 1 for n in range(N)]
+        ls1 = [2 * n + 2 for n in range(N)]
+        H0 = np.zeros((N, N))
+        H1 = np.zeros((N, N))
+        for i, l in enumerate(ls0):
+            H0[i, i] = _A_coeff(l, 0) / w_val + (0.0 if l == 1 else 1.0)
+            if i > 0:
+                H0[i, i - 1] = _B_coeff(l, 0) / w_val
+            if i + 1 < N:
+                H0[i, i + 1] = _C_coeff(l, 0) / w_val
+        for i, l in enumerate(ls1):
+            H1[i, i] = _A_coeff(l, 1) / w_val + 1.0
+            if i > 0:
+                H1[i, i - 1] = _B_coeff(l, 1) / w_val
+            if i + 1 < N:
+                H1[i, i + 1] = _C_coeff(l, 1) / w_val
+        lam0 = 2.0 / w_val
+        r0 = np.zeros(N)
+        r0[0] = 1.0
+        r0[1:] = linalg.solve(H0[1:, 1:] - lam0 * np.eye(N - 1), -H0[1:, 0])
+        V = np.zeros((N, N))
+        for i, l1 in enumerate(ls1):
+            for j, l0 in enumerate(ls0):
+                if l0 == l1 + 1:
+                    V[i, j] = math.sqrt(2.0) * _D_coeff(l0, 0)
+                elif l0 == l1 - 1:
+                    V[i, j] = -math.sqrt(2.0) * _D_coeff(l1, 1)
+        sol = linalg.solve(H1 - lam0 * np.eye(N), V @ r0)
+        return float(V[:, 0] @ sol)
+
+    dz_cont_2 = (1.0 - M_zz_exact(1.0, 2.0, 1e-3).real) / 1e-6
+    dz_mat_2 = _Dz_matrix(2.0, N=200)
+    assert abs(dz_cont_2 - dz_mat_2) < 1e-6
 
     # Static Romatschke sound critical point
     def rom_sound_cut(v):
@@ -578,17 +803,19 @@ def main():
     z_ep0, k_ep0 = optimize.root(ep0_eqs, [6.0, 0.15], tol=1e-14).x
     lam_ep0_shift = 1.0 - k_ep0 * z_ep0
 
-    print(f"    Exact closed-form constants:")
-    print(f"      k_c^sound(inf)*tau_R          = {kc_snd_inf:.12f}  (omega_c/k_c = {sc_snd_inf:.12f})")
-    print(f"      k_c^shear(inf)*tau_R = 3pi/4  = {kc_sh_inf:.12f}")
-    print(f"      k_c^shear(0+)*tau_R           = 2.000000000000  (small-w slope = {slope_sh_small_w:.12f}, -{(1-2/kc_sh_inf)*100:.2f}% vs static)")
-    print(f"      k_c^(z)(0+)*tau_R             = 1.000000000000  (small-w slope = {czp_exact:.12f}, -{(1-1/kc_sh_inf)*100:.2f}% vs static)")
-    print(f"      c_0'(1) + 3 c_1'(1)           = {denom_C:.12f}  (Catalan G = {CATALAN_G:.12f})")
-    print(f"      C_sound = lim k_c^snd*sqrt(w) = {C_sound_exact:.12f}  ((1-omega_c/k_c)/w -> {s_coeff_sound:.7f})")
-    print(f"      k_EP(0+)*tau_R                = {k_ep0:.12f}  (z_EP = {z_ep0:.12f}, lam_EP - 1/w = {lam_ep0_shift:.12f})")
-    print(f"      Large-w slopes: shear -4/(3pi)= -{slope_sh_large_w:.10f}, z-shear -4/pi = -{slope_z_large_w:.10f}")
+    print("    Exact closed-form & threshold constants:")
+    print(f"      k_c^sound(inf)*tau_R            = {kc_snd_inf:.12f}  (omega_c/k_c = {sc_snd_inf:.12f})")
+    print(f"      k_c^shear(inf)*tau_R = 3pi/4    = {kc_sh_inf:.12f}")
+    print(f"      k_c^shear(0+)*tau_R             = 2.000000000000  (small-w slope = {slope_sh_small_w:.12f}, -{(1-2/kc_sh_inf)*100:.2f}% vs static)")
+    print(f"      k_{{c,gap}}^(z)(w) threshold       : w_c^(z) = 1/4, I_2(7/4) = {I2_74:.12f}, D_z(1/4) = {Dz_quarter:.12f}")
+    print(f"        C_z^gap = 2/sqrt(D_z(1/4))    = {Cz_gap_exact:.12f}  (k_{{c,gap}}^(z) ~ C_z^gap * sqrt(w - 1/4) as w -> 1/4+)")
+    print(f"        Large-w slope: -5/pi          = -{slope_zgap_large_w:.10f}  (vs D_z(2) cont={dz_cont_2:.8f}, mat={dz_mat_2:.8f})")
+    print(f"      k_{{c,cut}}^(z)(0+)*tau_R          = 1.000000000000  (small-w slope = {czp_exact:.12f}, -{(1-1/kc_sh_inf)*100:.2f}% vs static)")
+    print(f"        Large-w slopes: shear -4/(3pi)= -{slope_sh_large_w:.10f}, z-cut -4/pi = -{slope_zcut_large_w:.10f}")
+    print(f"      c_0'(1) + 3 c_1'(1)             = {denom_C:.12f}  (Catalan G = {CATALAN_G:.12f})")
+    print(f"      C_sound = lim k_c^snd*sqrt(w)   = {C_sound_exact:.12f}  ((1-omega_c/k_c)/w -> {s_coeff_sound:.7f})")
+    print(f"      k_EP(0+)*tau_R                  = {k_ep0:.12f}  (z_EP = {z_ep0:.12f}, lam_EP - 1/w = {lam_ep0_shift:.12f})")
 
-    # Compute full phase-boundary table across w
     def find_kc_sound(w, guess):
         def eqs(v):
             k, s = v
@@ -617,42 +844,66 @@ def main():
         k_est = min(0.1475, 1.0 / (2.0 * math.sqrt(3.0) * w))
         return optimize.brentq(min_det, 0.2 * k_est, min(0.3, 2.5 * k_est), xtol=1e-8)
 
-    w_table = [10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01]
+    w_table = [10.0, 5.0, 2.0, 1.0, 0.5, 0.3, 0.26, 0.25, 0.2, 0.1, 0.05, 0.02, 0.01]
     print("\n    Phase boundary table (tau_R = 1):")
-    print("       w        k_EP(w)      k_c^(z)(w)    k_c^shear(w)   k_c^sound(w)    omega_c/k_c    k_c^snd*sqrt(w)")
+    print("       w        k_EP(w)     k_{c,gap}^(z)  k_{c,cut}^(z)   k_c^shear(w)   k_c^sound(w)   omega_c/k_c   k_c^snd*sqrt(w)")
     snd_guess = [4.67, 0.82]
     w_prev = None
-    kc_snd_001 = None
-    s_snd_001 = None
+    kc_snd_001 = s_snd_001 = None
+    kz_gap_1 = kz_cut_1 = None
     for w in w_table:
         k_ep = find_k_EP(w)
-        k_z = optimize.brentq(lambda k: M_zz_at_cut(w, k) - 1.0, 0.9, 2.4, xtol=1e-12)
-        k_sh = optimize.brentq(lambda k: M_yy_at_cut(w, k) - 1.0, 1.9, 2.4, xtol=1e-12)
+        k_zcut = optimize.brentq(lambda k: M_zz_at_cut(w, k) - 1.0, 0.9, 2.4, xtol=1e-13)
+        k_sh = optimize.brentq(lambda k: M_yy_at_cut(w, k) - 1.0, 1.9, 2.4, xtol=1e-13)
+        if w > 0.25:
+            k_zgap = optimize.brentq(lambda k: M_zz_exact(1.0 + 7.0 / (4.0 * w), w, k).real - 1.0, 1e-6, k_zcut, xtol=1e-13)
+            zgap_str = f"{k_zgap:12.8f}"
+            assert k_zgap < k_zcut
+        else:
+            k_zgap = None
+            zgap_str = "   --- (0)  "
+        if w == 1.0:
+            kz_gap_1, kz_cut_1 = k_zgap, k_zcut
         if w_prev is not None and w < 0.5:
             snd_guess = [snd_guess[0] * math.sqrt(w_prev / w), 1.0 - (1.0 - snd_guess[1]) * (w / w_prev)]
         k_snd, s_snd = find_kc_sound(w, snd_guess)
         snd_guess = [k_snd, s_snd]
         w_prev = w
         if w == 0.01:
-            kc_snd_001 = k_snd
-            s_snd_001 = s_snd
+            kc_snd_001, s_snd_001 = k_snd, s_snd
         print(
-            f"    {w:6.2f}   {k_ep:11.8f}   {k_z:11.8f}   {k_sh:12.8f}   {k_snd:12.8f}   {s_snd:11.8f}   {k_snd*math.sqrt(w):12.8f}"
+            f"    {w:6.2f}   {k_ep:11.8f}   {zgap_str}   {k_zcut:12.8f}   {k_sh:12.8f}   {k_snd:12.8f}   {s_snd:11.8f}   {k_snd*math.sqrt(w):12.8f}"
         )
 
-    # Check small-w and large-w asymptotic laws quantitatively
+    assert abs(kz_gap_1 - 1.32529792) < 1e-7 and abs(kz_cut_1 - 1.50666359) < 1e-7
+
+    # Verify w = 1 longitudinal-shear root crosses 1 + 7/(4w) = 2.75 at k = kz_gap_1 and 1 + 2/w = 3.0 at k = kz_cut_1
+    assert abs(M_zz_exact(2.75, 1.0, kz_gap_1).real - 1.0) < 1e-11
+    assert abs(M_zz_exact(3.00, 1.0, kz_cut_1).real - 1.0) < 1e-11
+
+    # Check ALL small-w, threshold w -> 1/4+, and large-w asymptotic laws quantitatively
     assert abs(kc_snd_001 * math.sqrt(0.01) - C_sound_exact) < 0.015
     assert abs((1.0 - s_snd_001) / 0.01 - s_coeff_sound) < 2e-3
     k_sh_0001 = optimize.brentq(lambda k: M_yy_at_cut(0.001, k) - 1.0, 1.99, 2.02, xtol=1e-13)
-    k_z_0001 = optimize.brentq(lambda k: M_zz_at_cut(0.001, k) - 1.0, 0.99, 1.02, xtol=1e-13)
+    k_zcut_0001 = optimize.brentq(lambda k: M_zz_at_cut(0.001, k) - 1.0, 0.99, 1.02, xtol=1e-13)
+    k_zgap_thresh = optimize.brentq(lambda k: M_zz_exact(1.0 + 7.0 / (4.0 * 0.25001), 0.25001, k).real - 1.0, 1e-6, 0.1, xtol=1e-13)
     k_sh_500 = optimize.brentq(lambda k: M_yy_at_cut(500.0, k) - 1.0, 2.34, 2.36, xtol=1e-13)
-    k_z_500 = optimize.brentq(lambda k: M_zz_at_cut(500.0, k) - 1.0, 2.34, 2.36, xtol=1e-13)
+    k_zcut_500 = optimize.brentq(lambda k: M_zz_at_cut(500.0, k) - 1.0, 2.34, 2.36, xtol=1e-13)
+    k_zgap_500 = optimize.brentq(lambda k: M_zz_exact(1.0 + 7.0 / (4.0 * 500.0), 500.0, k).real - 1.0, 2.34, 2.36, xtol=1e-13)
     assert abs((k_sh_0001 - 2.0) / 0.001 - slope_sh_small_w) < 2e-4
-    assert abs((k_z_0001 - 1.0) / 0.001 - czp_exact) < 5e-4
+    assert abs((k_zcut_0001 - 1.0) / 0.001 - czp_exact) < 5e-4
+    assert abs(k_zgap_thresh / math.sqrt(1e-5) - Cz_gap_exact) < 2e-4
     assert abs((kc_sh_inf - k_sh_500) * 500.0 - slope_sh_large_w) < 1e-3
-    assert abs((kc_sh_inf - k_z_500) * 500.0 - slope_z_large_w) < 2e-3
-    print(f"    Asymptotic check w=0.001: (k_c^sh-2)/w = {(k_sh_0001-2)/0.001:.8f}, (k_c^z-1)/w = {(k_z_0001-1)/0.001:.8f}")
-    print(f"    Asymptotic check w=500.0: (3pi/4-k_c^sh)*w = {(kc_sh_inf-k_sh_500)*500:.8f}, (3pi/4-k_c^z)*w = {(kc_sh_inf-k_z_500)*500:.8f}")
+    assert abs((kc_sh_inf - k_zcut_500) * 500.0 - slope_zcut_large_w) < 2e-3
+    assert abs((kc_sh_inf - k_zgap_500) * 500.0 - slope_zgap_large_w) < 2e-3
+    print(
+        f"    Asymptotic checks:\n"
+        f"      w=0.001    : (k_c^sh-2)/w = {(k_sh_0001-2)/0.001:.8f}, (k_{{c,cut}}^(z)-1)/w = {(k_zcut_0001-1)/0.001:.8f}\n"
+        f"      w=1/4+1e-5 : k_{{c,gap}}^(z)/sqrt(w-1/4) = {k_zgap_thresh/math.sqrt(1e-5):.8f} (exact {Cz_gap_exact:.8f})\n"
+        f"      w=500.0    : (3pi/4-k_c^sh)*w = {(kc_sh_inf-k_sh_500)*500:.8f}, "
+        f"(3pi/4-k_{{c,cut}}^(z))*w = {(kc_sh_inf-k_zcut_500)*500:.8f}, "
+        f"(3pi/4-k_{{c,gap}}^(z))*w = {(kc_sh_inf-k_zgap_500)*500:.8f}"
+    )
 
     # --------------------------------------------------------------------------
     # VERIFICATION 3: Exact Spectral-Gap Identity & Late-Time Moment Populations
@@ -690,10 +941,8 @@ def main():
         )
         p_l1 = (1.0 + abs(c1) ** 2) / norm2
         p_l2 = (1.0 + abs(c1) ** 2 + abs(c2) ** 2) / norm2
-        # Exact identity check: p_l1 == 1 - Re(eps)
         gap = 1.0 - eps.real
         assert abs(p_l1 - gap) < 1e-11, f"Spectral-gap identity failed at k={k}: {p_l1} vs {gap}"
-        # Sector populations r_{|m|<=1}, r_{|m|<=2} via exact residue formula
         A0 = 3.0 * v / (1j * k)
         B0 = 1.0 - a * A0
 
@@ -721,7 +970,6 @@ def main():
         eps, pl1, pl2, rm1, rm2 = exact_late_pops(k)
         print(f"    {k:5.2f}   {eps.real:9.6f}   {pl1:9.6f}   {1-eps.real:9.6f}   {pl2:9.6f}   {rm1:9.6f}   {rm2:9.6f}")
 
-    # Verify exact small-k rational coefficients: 2/15, 1/10, 6/175, 3/140
     _, pl1_s, _, rm1_s, _ = exact_late_pops(0.01)
     _, _, pl2_s, _, rm2_s = exact_late_pops(0.02)
     assert abs((1.0 - pl1_s) / (0.01 ** 2) - 2.0 / 15.0) < 1e-4
@@ -741,20 +989,17 @@ def main():
     print("\n[4] Exact continuum Volterra solution & analytical tau_D(k, m) theorem")
     tau_grid = np.concatenate([np.geomspace(0.001, 1.0, 120, endpoint=False), np.linspace(1.0, 35.0, 450)])
 
-    # Check k=0 exact conservation and universal Bjorken energy constant E_inf / E_0
     E_k0, Jx_k0, Jy_k0 = solve_volterra(0.0, tau_grid, (1.0, 1.0, 1.0, {}, {}))
     assert abs(Jy_k0[-1].real - 1.0) < 1e-13 and abs(Jx_k0[-1].real - 1.0) < 1e-13
     E_inf = E_k0[-1].real * (tau_grid[-1] ** (1.0 / 3.0)) / (1.0 - 16.0 / (45.0 * tau_grid[-1]))
     print(f"    k=0 conservation at tau=35: Jy={Jy_k0[-1].real:.15f}, Jx={Jx_k0[-1].real:.15f}, E_inf/E_0={E_inf:.8f}")
 
-    # Check exact conformal pre-flow identity at k = 1e-4, E0 = 1, Jx0 = Jy0 = 0
     E_pf, Jx_pf, _ = solve_volterra(1e-4, tau_grid, (1.0, 0.0, 0.0, {}, {}))
     jx_exact_id = -0.5j * 1e-4 * (tau_grid[-1] * E_pf[-1] - tau_grid[0] * 1.0)
     pf_rel_err = abs(Jx_pf[-1] - jx_exact_id) / abs(jx_exact_id)
     assert pf_rel_err < 1e-5, f"Pre-flow identity error: {pf_rel_err}"
     print(f"    Exact conformal pre-flow identity at tau=35, k=1e-4: rel_err = {pf_rel_err:.2e}")
 
-    # Exact k=0 continuum attractor ratios R_0 = P_{l'}^m(0) / P_m^m(0)
     def exact_R0(lp, m):
         n_lp = math.sqrt(math.factorial(lp + m) / ((2 * lp + 1) * math.factorial(lp - m)))
         n_m = math.sqrt(math.factorial(2 * m) / (2 * m + 1))
@@ -793,7 +1038,6 @@ def main():
             r_prev_f = rat
         raise RuntimeError(f"Crossing not found for m={m}, k={k}")
 
-    # Class 1: Generic nonzero initial transverse momentum (shear channel, Jy0 = 1)
     Am_sin = {2: (-1j) ** 1, 3: (-1j) ** 2, 4: (-1j) ** 3}
     F0_c1 = (0.0, 0.0, 1.0, {}, Am_sin)
     print("\n    Class 1 (nonzero initial transverse momentum, Jy0 = 1; slope = m - 1):")
@@ -821,12 +1065,9 @@ def main():
                 assert abs(t_ex - t_sub) < 0.04, f"Class 1 mismatch m={m}: {t_ex} vs {t_sub}"
             print(f"      {m}   {k:6.4f}     {t_ex:10.5f}     {t_lead:9.5f}     {t_sub:10.5f}     {t_ex-t_lead:+8.5f}    {t_ex-t_sub:+8.5f}")
 
-    # Class 2: Zero initial transverse flow (pure energy perturbation E0 = 1, Jx0 = Jy0 = 0)
-    # Test single-sector initial perturbation for each m=2, 3 (and show exact pre-flow law!)
     print("\n    Class 2 (zero initial transverse flow, E0 = 1, Jx0 = Jy0 = 0; slope = m with -(2/3)ln(tau_D)):")
     print("      m     k      tau_D(Volterra)  tau_D(asymp)  tau_D(sublead)   err(asymp)  err(sublead)")
     for m in [2, 3]:
-        # Only initialize sector m (so for m=3, Delta Jx^{(m=2)} = 0 identically!)
         F0_c2 = (1.0, 0.0, 0.0, {m: (-1j) ** m}, {})
         n_mm = math.sqrt(math.factorial(2 * m) / (2 * m + 1))
         P_mm_0 = lpmv(m, m, 0.0) / n_mm
@@ -842,11 +1083,9 @@ def main():
         )
         for k in [1e-4, 1e-3, 1e-2]:
             t_ex = find_tau_D_volterra(m, k, F0_c2, "sound", attr_exact)
-            # Asymptotic leading equation: t = m ln(1/k) - (2/3) ln(t) - ln(R_m_E)
             t_asy = m * math.log(1.0 / k) - math.log(R_m_E)
             for _ in range(25):
                 t_asy = m * math.log(1.0 / k) - (2.0 / 3.0) * math.log(t_asy) - math.log(R_m_E)
-            # Subleading equation for m=3 (zero m=2 initial quadrupole -> no Delta Jx^{(m=2)}!)
             t_sub = t_asy
             for _ in range(25):
                 arg_n = max(0.05, 1.0 - 2.0 * (alpha_m2 / attr_exact) / (t_sub * t_sub))
@@ -952,25 +1191,30 @@ def main():
     K1_snd = optimize.brentq(lambda K: Gamma_sound(K)[0] - 1.0, 3.5, 5.0, xtol=1e-5)
     _, wep_snd_K1, wd_snd_K1 = Gamma_sound(K1_snd)
 
-    # Compare with static Romatschke estimate at K = K1_snd
     wd_snd_static = (kc_snd_inf / K1_snd) ** 2
     ratio_sound_shear = K1_snd / K1_sh
     static_ratio = kc_snd_inf / kc_sh_inf
     lifetime_boost = (wd_snd_K1 / wd_snd_static - 1.0) * 100.0
     tau_boost = ((wd_snd_K1 / wd_snd_static) ** 1.5 - 1.0) * 100.0
 
-    # Values at KoMPoST hydrodynamization scale w_hyd = 4*pi/5
     w_hyd = 4.0 * math.pi / 5.0
     kc_sh_whyd = optimize.brentq(lambda k: M_yy_at_cut(w_hyd, k) - 1.0, 2.0, 2.4, xtol=1e-12)
     kc_snd_whyd, _ = find_kc_sound(w_hyd, [5.15, 0.87])
+    kc_zgap_whyd = optimize.brentq(lambda k: M_zz_exact(1.0 + 7.0 / (4.0 * w_hyd), w_hyd, k).real - 1.0, 1.0, 2.4, xtol=1e-12)
+    kc_zcut_whyd = optimize.brentq(lambda k: M_zz_at_cut(w_hyd, k) - 1.0, 1.0, 2.4, xtol=1e-12)
 
     print(f"    1-e-fold transverse shear cutoff: K_1^shear = {K1_sh:.8f} (w_dehydro = {wd_sh_K1:.8f}, tau_d/tau_* = {wd_sh_K1**1.5:.8f})")
     print(f"    1-e-fold sound cutoff:            K_1^sound = {K1_snd:.8f} (w_EP = {wep_snd_K1:.8f}, w_dehydro = {wd_snd_K1:.8f}, tau_d/tau_* = {wd_snd_K1**1.5:.8f})")
     print(f"    Sound/shear survival ratio K_1^sound/K_1^shear = {ratio_sound_shear:.6f} (vs static {static_ratio:.6f})")
     print(f"    At K = K_1^sound: static w_dehydro = {wd_snd_static:.6f} vs expanding {wd_snd_K1:.6f} (+{lifetime_boost:.2f}% in w, +{tau_boost:.2f}% in proper time tau!)")
-    print(f"    At KoMPoST w_hyd = 4pi/5 = {w_hyd:.6f}: k_c^shear*tau_R = {kc_sh_whyd:.8f} (-{(1-kc_sh_whyd/kc_sh_inf)*100:.2f}%), k_c^sound*tau_R = {kc_snd_whyd:.8f} (+{(kc_snd_whyd/kc_snd_inf-1)*100:.2f}%)")
+    print(
+        f"    At KoMPoST w_hyd = 4pi/5 = {w_hyd:.6f}: "
+        f"k_c^shear*tau_R = {kc_sh_whyd:.8f} (-{(1-kc_sh_whyd/kc_sh_inf)*100:.2f}%), "
+        f"k_c^sound*tau_R = {kc_snd_whyd:.8f} (+{(kc_snd_whyd/kc_snd_inf-1)*100:.2f}%), "
+        f"k_{{c,gap}}^(z)*tau_R = {kc_zgap_whyd:.8f} (-{(1-kc_zgap_whyd/kc_sh_inf)*100:.2f}%), "
+        f"k_{{c,cut}}^(z)*tau_R = {kc_zcut_whyd:.8f} (-{(1-kc_zcut_whyd/kc_sh_inf)*100:.2f}%)"
+    )
 
-    # Sanity assertions
     assert 1.823 < K1_sh < 1.824
     assert 4.154 < K1_snd < 4.156
     assert ratio_sound_shear > 2.27

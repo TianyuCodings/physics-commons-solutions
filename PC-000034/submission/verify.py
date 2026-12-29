@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000034:
-Exact 4D covariant phase space, integrability, corner-symmetry vorticity/enstrophy,
-and noncompact representation-theoretic checks on exact Ricci-flat 4D Kerr and
-Schwarzschild black holes (without dimensional reduction).
+Verification script for Physics Commons PC-000034 (Revised):
+Exact 4D covariant phase space, bifurcation-surface vs finite-V integrability,
+direct metric-computed Kerr vorticity monotonicity threshold (|a|/M = 1/sqrt(2)),
+enstrophy Casimir C_2(M,J), and noncompact su(N,N) representation-theoretic checks
+on exact Ricci-flat 4D Kerr and Schwarzschild black holes (without dimensional reduction).
 
-Dependencies: Python 3 standard library + numpy only.
-Run with: python3 -W error verify.py
+Dependencies: Python 3 standard library + numpy + scipy only.
+Run with: python3 -W error /workspace/submission/PC-000034/verify.py
 """
 
 import time
 import numpy as np
 from numpy.polynomial.legendre import leggauss
+from scipy.optimize import brentq, minimize_scalar
 
 # ==============================================================================
 # 1. EXACT RICCI-FLAT 4D KERR METRIC IN SMOOTH KRUSKAL-COMOVING COORDINATES
@@ -118,7 +120,6 @@ def riemann_and_ricci(g, dg, ddg):
         + np.einsum('mad,cbd->mabc', dginv, dg) + np.einsum('ad,mcbd->mabc', ginv, ddg)
         - np.einsum('mad,dbc->mabc', dginv, dg) - np.einsum('ad,mdbc->mabc', ginv, ddg)
     )
-    # R^a_{bcd} = d_c Gam^a_{bd} - d_d Gam^a_{bc} + Gam^a_{ce} Gam^e_{bd} - Gam^a_{de} Gam^e_{bc}
     R_up = (np.einsum('cabd->abcd', dGam) - np.einsum('dabc->abcd', dGam)
             + np.einsum('ace,ebd->abcd', Gam, Gam) - np.einsum('ade,ebc->abcd', Gam, Gam))
     R_dn = np.einsum('ae,ebcd->abcd', g, R_up)
@@ -351,6 +352,59 @@ def dbeta_exact_analytic(g, h1, h2, frame='H+'):
 
 
 # ==============================================================================
+# 3. DIRECT METRIC-COMPUTED KERR VORTICITY EVALUATORS (NO HARDCODED POLYNOMIAL)
+# ==============================================================================
+
+def kerr_Pphi_from_metric(th, M=1.0, a=0.6, h=1e-4):
+    """Hajicek twist 1-form P_phi(theta) = (d_V g_{U phi} - d_U g_{V phi})/(-g_{UV})|_B
+    computed directly from the exact 4D Kerr metric."""
+    g, dg, _ = exact_kerr_jet(0.0, 0.0, th, M, a, h=h)
+    return float(((dg[1, 0, 3] - dg[0, 1, 3]) / (-g[0, 1])).real)
+
+
+def kerr_vorticity_from_Pphi(th, M=1.0, a=0.6, hth=1e-5):
+    """Dressed vorticity w_bar(theta) = (1 / mu_th) dP_phi/dtheta differentiated directly
+    from the exact 4D Kerr metric's Hajicek 1-form P_phi(theta) at B."""
+    g0 = kerr_exact_metric(0.0, 0.0, th, M, a)
+    mu = float(np.sqrt(g0[2, 2] * g0[3, 3]).real)
+    dP = (-kerr_Pphi_from_metric(th + 2*hth, M, a)
+          + 8.0 * kerr_Pphi_from_metric(th + hth, M, a)
+          - 8.0 * kerr_Pphi_from_metric(th - hth, M, a)
+          + kerr_Pphi_from_metric(th - 2*hth, M, a)) / (12.0 * hth)
+    return dP / mu
+
+
+def kerr_vorticity_from_riemann(th, M=1.0, a=0.6, h=2e-4):
+    """Dressed vorticity w_bar(theta) = -(2 / g_{UV}) R^{MTW}_{0123} / mu
+    computed directly from the exact 4D Kerr Riemann tensor at B."""
+    g, dg, ddg = exact_kerr_jet(0.0, 0.0, th, M, a, h=h)
+    R_dn, _ = riemann_and_ricci(g, dg, ddg)
+    mu = float(np.sqrt(g[2, 2] * g[3, 3]).real)
+    return float((-(2.0 / g[0, 1]) * R_dn[0, 1, 2, 3]).real) / mu
+
+
+def kerr_dw_du_direct(th, M=1.0, a=0.6, hth=2e-4, source='riemann'):
+    """Direct numerical derivative dw_bar/du = -(1/sin th) dw_bar/dtheta of the
+    metric-computed Kerr vorticity w_bar(theta)."""
+    fn = kerr_vorticity_from_riemann if source == 'riemann' else kerr_vorticity_from_Pphi
+    dw_dth = (fn(th + hth, M, a) - fn(th - hth, M, a)) / (2.0 * hth)
+    return -dw_dth / np.sin(th)
+
+
+def kerr_dw_du_pole_direct(a, M=1.0, source='riemann'):
+    """Extract dw_bar/du at the north pole u = cos(theta) -> 1 directly from the
+    metric-computed Kerr vorticity w_bar(theta) by quadratic interpolation in (u - 1)
+    at three small polar angles (no hardcoded polynomial)."""
+    fn = kerr_vorticity_from_riemann if source == 'riemann' else kerr_vorticity_from_Pphi
+    angles = (0.01, 0.02, 0.03)
+    us = np.cos(angles)
+    ws = np.array([fn(t, M, a) for t in angles])
+    V_mat = np.column_stack([np.ones(3), us - 1.0, (us - 1.0)**2])
+    coeffs = np.linalg.solve(V_mat, ws)
+    return float(coeffs[1])
+
+
+# ==============================================================================
 # MAIN VERIFICATION SUITE
 # ==============================================================================
 
@@ -367,14 +421,12 @@ def main():
         M_val = 1.0
         rp = M_val + np.sqrt(M_val**2 - a_val**2)
         rm = M_val - np.sqrt(M_val**2 - a_val**2)
-        # Check Ricci-flatness off horizon (U=-0.05, V=0.07) and at bifurcation sphere B (U=V=0):
         max_ric = 0.0
         for (U_pt, V_pt, th_pt) in [(-0.05, 0.07, 0.7), (0.0, 0.0, 1.1), (0.0, 0.2, 0.9)]:
             g, dg, ddg = exact_kerr_jet(U_pt, V_pt, th_pt, M_val, a_val, h=2e-4)
             _, Ric = riemann_and_ricci(g, dg, ddg)
             max_ric = max(max_ric, float(np.max(np.abs(Ric))))
         assert max_ric < 1e-6, f"Ricci-flatness failed: {max_ric}"
-        # Check exact closed-form Hajicek 1-form P_phi(th), area A, and Komar J:
         A_num = 0.0
         J_num = 0.0
         max_P_err = 0.0
@@ -395,22 +447,18 @@ def main():
         print(f"  a/M={a_val:.2f}: max|R_ab|={max_ric:.2e}, |A-A_ex|={abs(A_num-A_ex):.1e}, "
               f"|J-J_ex|={abs(J_num-J_ex):.1e}, max|P_phi-P_ex|={max_P_err:.1e}  [PASS]")
 
-    # Verify Witt algebra closure [xi_m, xi_n] = i(n-m) xi_{m+n}, [xi_m, bar_xi_n] = 0
     al_t, bal_t = 1.3, 1.7
     U_t, V_t, ph_t = -0.04, 0.05, 0.3
     for m, n in [(1, 2), (2, -1), (1, -1)]:
         v1, dv1, _ = vec_jet_R(m, U_t, V_t, ph_t, al_t, bal_t)
         v2, dv2, _ = vec_jet_R(n, U_t, V_t, ph_t, al_t, bal_t)
         v12, _, _ = vec_jet_R(m + n, U_t, V_t, ph_t, al_t, bal_t)
-        commR = v1 @ dv2 - v2 @ dv1
-        assert np.max(np.abs(commR - 1j*(n - m)*v12)) < 1e-13
+        assert np.max(np.abs((v1 @ dv2 - v2 @ dv1) - 1j*(n - m)*v12)) < 1e-13
         b1, db1, _ = vec_jet_L(m, U_t, V_t, ph_t, al_t, bal_t)
         b2, db2, _ = vec_jet_L(n, U_t, V_t, ph_t, al_t, bal_t)
         b12, _, _ = vec_jet_L(m + n, U_t, V_t, ph_t, al_t, bal_t)
-        commL = b1 @ db2 - b2 @ db1
-        assert np.max(np.abs(commL - 1j*(n - m)*b12)) < 1e-13
-        commRL = v1 @ db2 - b2 @ dv1
-        assert np.max(np.abs(commRL)) < 1e-13
+        assert np.max(np.abs((b1 @ db2 - b2 @ db1) - 1j*(n - m)*b12)) < 1e-13
+        assert np.max(np.abs(v1 @ db2 - b2 @ dv1)) < 1e-13
     print("  Witt x Witt Lie algebra closure & [xi_m, bar_xi_n]=0: max err < 1e-13  [PASS]")
 
     print("\n======================================================================")
@@ -465,21 +513,18 @@ def main():
             if eps == 1e-3:
                 assert abs(IW - RL1_ex) < 5e-6
                 assert abs(XRL - X1_ex) < 5e-6
-                assert abs(XRL - XLR) < 5e-6          # Exact single-frame cancellation!
-                assert abs(XLR_sw + XRL) < 5e-6       # Frame-swapped flips sign!
+                assert abs(XRL - XLR) < 5e-6
+                assert abs(XLR_sw + XRL) < 5e-6
                 assert abs(dBp - dBp1_ex) < 1e-5
                 assert abs(dBp + dBm) < 1e-5
                 if a_val > 0.0:
-                    # HHPS Kerr: IW + X_RL = 2*IW (doubled), IW + X_RL - X_LR_swap = 3*IW (tripled)!
                     assert abs((IW + XRL) - 2.0 * RL1_ex) < 1e-5
                     assert abs((IW + XRL - XLR_sw) - 3.0 * RL1_ex) < 1e-5
-        # Verify exact O(eps^2) convergence: ratio err(1e-2)/err(1e-3) == 100 within 1%!
         conv_ratio = errs_IW[0] / errs_IW[2]
         assert abs(conv_ratio - 100.0) < 1.0, f"O(eps^2) scaling failed: {conv_ratio}"
         print(f"  {label:32s}: err(1e-3)={errs_IW[2]:.2e}, err(1e-2)/err(1e-3)={conv_ratio:.2f} (exact 100), "
               f"|XRL-XLR|={abs(XRL-XLR):.2e}, |dBp-ex|={abs(dBp-dBp1_ex):.2e}  [PASS]")
 
-    # Verify c_R^IW, c_L^IW, and HHPS c_R^HHPS = 12 J on exact Kerr (a=0.6) + IW-commuting point:
     a_val = 0.6; rp = 1.8; rm = 0.2; A_bh = 4.0*np.pi*(rp**2 + a_val**2); J_bh = 0.6
     al_hhps, bal_hhps = (rp - rm)/(2*a_val), (rp + rm)/(2*a_val)
     U0, V0 = -1e-3, 1e-3
@@ -493,8 +538,7 @@ def main():
             hRm, dhRm = lie_metric_jet(g, dg, ddg, vRm, dvRm, ddvRm)
             iw_v = k_IW_exact(g, dg, vR, dvR, hRm, dhRm)[2]
             x_v = alpha_X0_exact(g, dg, vR, hRm, 'H+')
-            r_a.append(iw_v)
-            rx_a.append(iw_v + x_v)
+            r_a.append(iw_v); rx_a.append(iw_v + x_v)
             vL, dvL, _ = vec_jet_L(m, U0, V0, 0.0, al_hhps, bal_hhps)
             vLm, dvLm, ddvLm = vec_jet_L(-m, U0, V0, 0.0, al_hhps, bal_hhps)
             hLm, dhLm = lie_metric_jet(g, dg, ddg, vLm, dvLm, ddvLm)
@@ -508,7 +552,7 @@ def main():
     assert abs(cR_num - 24.0 * J_bh * al_hhps / (al_hhps + bal_hhps)) < 1e-3
     assert abs(cL_num - 24.0 * J_bh * bal_hhps / (al_hhps + bal_hhps)) < 1e-3
     assert abs(cR_hhps_num - 12.0 * J_bh) < 1e-3
-    # Verify m=2 scaling of RL cross-bracket, X^(0), and Harlow-Wu -int d(beta) on exact Kerr HHPS:
+
     ph2 = (V0**(2j / al_hhps)) * ((-U0)**(-2j / bal_hhps))
     iw2_a, x2_a, x2l_a, db2_a = [], [], [], []
     for th in ths:
@@ -535,8 +579,6 @@ def main():
     print(f"  Exact Kerr a=0.6 m=2 RL scaling:  |IW2-ex|={abs(IW2-RL2_ex):.2e}, |X2-ex|={abs(X2-X2_ex):.2e}, "
           f"|dB2-ex|={abs(dB2-dB2_ex):.2e}  [PASS]")
 
-    # Verify at IW-commuting point (bal - al = 16 pi J / A) on exact Schwarzschild (al=bal=1) and Kerr (a=0.6):
-    # IW RL vanishes to O(eps^2), local integrand != 0 on Kerr, AND Harlow-Wu -int d(beta) != 0 on BOTH!
     for M_val, a_val, al_c, bal_c, tag in [
         (1.0, 0.0, 1.0, 1.0, "Schwarzschild al=bal=1"),
         (1.0, 0.6, 1.5, 1.5 + 16.0*np.pi*0.6/(4.0*np.pi*(1.8**2 + 0.6**2)), "Kerr a=0.6 IW-commuting"),
@@ -556,21 +598,18 @@ def main():
         IW_comm = 2.0 * np.pi * np.sum(wts * np.array(iw_loc))
         HW_comm = 2.0 * np.pi * np.sum(wts * np.array(dbp_loc))
         HW_ex = -(A_bh / (8.0 * np.pi)) * 1 * (1 - 1j*al_c) * (1 + 1j*bal_c) / ((al_c + bal_c)**2)
-        assert abs(IW_comm) < 5e-6
-        assert abs(HW_comm - HW_ex) < 1e-5
-        assert abs(HW_comm) > 0.5
+        assert abs(IW_comm) < 5e-6 and abs(HW_comm - HW_ex) < 1e-5 and abs(HW_comm) > 0.5
         if a_val > 0.0:
-            # Local integrand changes sign across theta and is strictly nonzero pointwise on Kerr!
             assert np.max(np.abs(iw_loc)) > 1e-2
             assert np.min(np.imag(iw_loc)) < -1e-2 and np.max(np.imag(iw_loc)) > 5e-3
         print(f"  {tag:24s}: |IW_RL|={abs(IW_comm):.2e}, max|IW_loc|={np.max(np.abs(iw_loc)):.4f}, "
               f"HW(-int dbeta)={HW_comm:+.6f} (ex {HW_ex:+.6f})  [PASS]")
 
     print("\n======================================================================")
-    print("CHECK 2 (THEOREM 2): EXACT 4D INTEGRABILITY CURLS, CHEN (2009.11273)")
-    print("         CONTRADICTION, AND FIXED-J MASS VARIATION OBSTRUCTION")
+    print("CHECK 2 (THEOREM 2): CHEN CONTRADICTION, BIFURCATION-SURFACE O(V^0)")
+    print("         OBSTRUCTIONS, O(V)->0 VANISHING OF GRAVITON SHEARS AT B,")
+    print("         AND FIXED-J MASS VARIATION OBSTRUCTION")
     print("======================================================================")
-    # First verify two independent formulas for 4D Lee-Wald symplectic current W agree to < 1e-12:
     g0, dg0, ddg0 = exact_kerr_jet(0.0, 0.2, 0.8, 1.0, 0.6)
     v1, dv1, ddv1 = vec_jet_R(1, 0.0, 0.2, 0.0, 1.5, 1.5 + 2.0/3.0)
     v2, dv2, ddv2 = vec_jet_R(-2, 0.0, 0.2, 0.0, 1.5, 1.5 + 2.0/3.0)
@@ -581,7 +620,7 @@ def main():
     assert W_err < 1e-10
     print(f"  Lee-Wald current two independent evaluators: max diff = {W_err:.2e}  [PASS]")
 
-    # Chen (2009.11273) Sec. 4, eq. (4.26) self-contradiction on Chen's own Virasoro sector:
+    # Chen (2009.11273) eq. (4.26) violation within Virasoro sector:
     M_val, a_val = 1.0, 0.6; rp = 1.8; rm = 0.2
     kap = (rp - rm) / (2.0 * (rp**2 + a_val**2))
     A_bh = 4.0 * np.pi * (rp**2 + a_val**2); J_bh = 0.6
@@ -616,46 +655,61 @@ def main():
         I_O = np.sum(wts * np.array(O_arr)) / (V0**(1j * p / al_c))
         ex_O = (kap * (p**2) * (al_c + 1j * p) / (2.0 * al_c * (al_c + bal_c))) * (A_bh / (2.0 * np.pi))
         assert abs(I_O - ex_O) < 1e-8 and abs(I_O) > 0.2
-    print(f"  Chen (2009.11273) eq. (4.26) violation p=1,2,3: |I_O - ex_O| < 1e-8 (nonzero O(p^2,p^3))  [PASS]")
+    print("  Chen (2009.11273) eq. (4.26) violation p=1,2,3: |I_O - ex_O| < 1e-8 (nonzero O(p^2,p^3))  [PASS]")
 
-    # All 6 fixed-(M,J) perturbation classes on exact Kerr H^+ at unique IW-commuting point:
+    # Perturbation builders parameterized by (U_pt, V_pt):
     def p_vir(p_m, al_u, bal_u):
-        def fn(g, dg, ddg, th):
-            v, dv, ddv = vec_jet_R(p_m, 0.0, V0, 0.0, al_u, bal_u)
+        def fn(g, dg, ddg, U_pt, V_pt, th):
+            v, dv, ddv = vec_jet_R(p_m, U_pt, V_pt, 0.0, al_u, bal_u)
             return lie_metric_jet(g, dg, ddg, v, dv, ddv)
         return fn
 
-    def p_shear(kV, nph):
-        def fn(g, dg, ddg, th):
+    def p_shear(kV, nph, off_diag=False, kU=0.0):
+        def fn(g, dg, ddg, U_pt, V_pt, th):
             s2 = np.sin(th)**2; ds2 = 2.0 * np.sin(th) * np.cos(th)
-            amp = s2 * np.exp(1j * kV * V0)
+            ex = np.exp(1j * kV * V_pt + 1j * kU * U_pt)
+            amp = s2 * ex
             h = np.zeros((4, 4), dtype=np.complex128); dh = np.zeros((4, 4, 4), dtype=np.complex128)
-            h[2, 2], h[3, 3] = +g[2, 2] * amp, -g[3, 3] * amp
-            dh[1, 2, 2], dh[1, 3, 3] = +g[2, 2] * (1j*kV) * amp, -g[3, 3] * (1j*kV) * amp
-            dh[2, 2, 2] = +(dg[2, 2, 2]*s2 + g[2, 2]*ds2) * np.exp(1j*kV*V0)
-            dh[2, 3, 3] = -(dg[2, 3, 3]*s2 + g[3, 3]*ds2) * np.exp(1j*kV*V0)
-            dh[3, 2, 2], dh[3, 3, 3] = +g[2, 2] * (1j*nph) * amp, -g[3, 3] * (1j*nph) * amp
+            if not off_diag:
+                h[2, 2], h[3, 3] = +g[2, 2] * amp, -g[3, 3] * amp
+                dh[0, 2, 2], dh[0, 3, 3] = +g[2, 2] * (1j*kU) * amp, -g[3, 3] * (1j*kU) * amp
+                dh[1, 2, 2], dh[1, 3, 3] = +g[2, 2] * (1j*kV) * amp, -g[3, 3] * (1j*kV) * amp
+                dh[2, 2, 2] = +(dg[2, 2, 2]*s2 + g[2, 2]*ds2) * ex
+                dh[2, 3, 3] = -(dg[2, 3, 3]*s2 + g[3, 3]*ds2) * ex
+                dh[3, 2, 2], dh[3, 3, 3] = +g[2, 2] * (1j*nph) * amp, -g[3, 3] * (1j*nph) * amp
+            else:
+                sq = np.sqrt(g[2, 2] * g[3, 3])
+                dsq = 0.5 * (dg[2, 2, 2]*g[3, 3] + g[2, 2]*dg[2, 3, 3]) / sq
+                h[2, 3] = h[3, 2] = sq * amp
+                dh[0, 2, 3] = dh[0, 3, 2] = sq * (1j*kU) * amp
+                dh[1, 2, 3] = dh[1, 3, 2] = sq * (1j*kV) * amp
+                dh[2, 2, 3] = dh[2, 3, 2] = (dsq*s2 + sq*ds2) * ex
+                dh[3, 2, 3] = dh[3, 3, 2] = sq * (1j*nph) * amp
             return h, dh
         return fn
 
     def p_boost_ST(nph):
-        def fn(g, dg, ddg, th):
+        def fn(g, dg, ddg, U_pt, V_pt, th):
             s2 = np.sin(th)**2; ds2 = 2.0*np.sin(th)*np.cos(th); dds2 = 2.0*(np.cos(th)**2 - np.sin(th)**2)
             v = np.zeros(4, dtype=np.complex128); dv = np.zeros((4, 4), dtype=np.complex128); ddv = np.zeros((4, 4, 4), dtype=np.complex128)
-            v[1] = V0 * s2
-            dv[0, 0], dv[1, 1], dv[2, 1], dv[3, 1] = -s2, s2, V0 * ds2, 1j*nph*V0*s2
+            v[0] = -U_pt * s2; v[1] = V_pt * s2
+            dv[0, 0], dv[2, 0], dv[3, 0] = -s2, -U_pt * ds2, -1j*nph*U_pt*s2
+            dv[1, 1], dv[2, 1], dv[3, 1] = s2, V_pt * ds2, 1j*nph*V_pt*s2
             ddv[0, 2, 0] = ddv[2, 0, 0] = -ds2
             ddv[0, 3, 0] = ddv[3, 0, 0] = -1j*nph*s2
+            ddv[2, 2, 0] = -U_pt * dds2
+            ddv[2, 3, 0] = ddv[3, 2, 0] = -1j*nph*U_pt*ds2
+            ddv[3, 3, 0] = +(nph**2) * U_pt * s2
             ddv[1, 2, 1] = ddv[2, 1, 1] = ds2
             ddv[1, 3, 1] = ddv[3, 1, 1] = 1j*nph*s2
-            ddv[2, 2, 1] = V0 * dds2
-            ddv[2, 3, 1] = ddv[3, 2, 1] = 1j*nph*V0*ds2
-            ddv[3, 3, 1] = -(nph**2) * V0 * s2
+            ddv[2, 2, 1] = V_pt * dds2
+            ddv[2, 3, 1] = ddv[3, 2, 1] = 1j*nph*V_pt*ds2
+            ddv[3, 3, 1] = -(nph**2) * V_pt * s2
             return lie_metric_jet(g, dg, ddg, v, dv, ddv)
         return fn
 
     def p_affine_ST(nph):
-        def fn(g, dg, ddg, th):
+        def fn(g, dg, ddg, U_pt, V_pt, th):
             s2 = np.sin(th)**2; ds2 = 2.0*np.sin(th)*np.cos(th); dds2 = 2.0*(np.cos(th)**2 - np.sin(th)**2)
             v = np.zeros(4, dtype=np.complex128); dv = np.zeros((4, 4), dtype=np.complex128); ddv = np.zeros((4, 4, 4), dtype=np.complex128)
             v[1] = s2; dv[2, 1] = ds2; dv[3, 1] = 1j*nph*s2
@@ -663,65 +717,144 @@ def main():
             return lie_metric_jet(g, dg, ddg, v, dv, ddv)
         return fn
 
-    def p_area(nph):
-        def fn(g, dg, ddg, th):
+    def p_area(nph, add_UV_onshell=False):
+        def fn(g, dg, ddg, U_pt, V_pt, th):
             s2 = np.sin(th)**2; ds2 = 2.0*np.sin(th)*np.cos(th)
             h = np.zeros((4, 4), dtype=np.complex128); dh = np.zeros((4, 4, 4), dtype=np.complex128)
             h[2, 2], h[3, 3] = g[2, 2]*s2, g[3, 3]*s2
             dh[2, 2, 2], dh[2, 3, 3] = dg[2, 2, 2]*s2 + g[2, 2]*ds2, dg[2, 3, 3]*s2 + g[3, 3]*ds2
             dh[3, 2, 2], dh[3, 3, 3] = 1j*nph*g[2, 2]*s2, 1j*nph*g[3, 3]*s2
+            if add_UV_onshell:
+                # Arbitrary O(UV) on-shell completion terms at U=0: h_ex = 0, d_U h_ex = V_pt * C_{ab}
+                dh[0, 0, 1] = dh[0, 1, 0] = V_pt * 3.7 * g[0, 1]
+                dh[0, 2, 2] = V_pt * (-2.1) * g[2, 2]
+                dh[0, 3, 3] = V_pt * 1.9 * g[3, 3]
+                dh[0, 2, 3] = dh[0, 3, 2] = V_pt * 0.8j * np.sqrt(g[2, 2]*g[3, 3])
             return h, dh
         return fn
 
-    def eval_curls(fn1, fn2, M_u=1.0, a_u=0.6, al_u=al_c, bal_u=bal_c, m_u=1):
+    def eval_curls(fn1, fn2, U_pt=0.0, V_pt=0.2, M_u=1.0, a_u=0.6, al_u=al_c, bal_u=bal_c, m_u=1):
         iw_a, x0_a = [], []
         for th in ths:
-            g, dg, ddg = exact_kerr_jet(0.0, V0, th, M_u, a_u)
-            vm, _, _ = vec_jet_R(m_u, 0.0, V0, 0.0, al_u, bal_u)
-            h1, dh1 = fn1(g, dg, ddg, th)
-            h2, dh2 = fn2(g, dg, ddg, th)
+            g, dg, ddg = exact_kerr_jet(U_pt, V_pt, th, M_u, a_u)
+            vm, _, _ = vec_jet_R(m_u, U_pt, V_pt, 0.0, al_u, bal_u)
+            h1, dh1 = fn1(g, dg, ddg, U_pt, V_pt, th)
+            h2, dh2 = fn2(g, dg, ddg, U_pt, V_pt, th)
             W = symplectic_W(g, dg, h1, dh1, h2, dh2)
             iw_a.append(-(W[0]*vm[1] - W[1]*vm[0]))
             x0_a.append(dX0_4th(g, dg, vm, h1, dh1, h2, dh2, 'H+'))
         return 2.0*np.pi*np.sum(wts*np.array(iw_a)), 2.0*np.pi*np.sum(wts*np.array(x0_a))
 
-    cIW_vv, cX_vv = eval_curls(p_vir(1, al_c, bal_c), p_vir(-2, al_c, bal_c))
+    # Vanishing curls: pure Virasoro & Virasoro + affine ST
+    cIW_vv, cX_vv = eval_curls(p_vir(1, al_c, bal_c), p_vir(-2, al_c, bal_c), 0.0, V0)
     assert abs(cIW_vv) < 1e-8 and abs(cX_vv) < 1e-8
-    cIW_aff, cX_aff = eval_curls(p_vir(1, al_c, bal_c), p_affine_ST(-2))
+    cIW_aff, cX_aff = eval_curls(p_vir(1, al_c, bal_c), p_affine_ST(-2), 0.0, V0)
     assert abs(cIW_aff) < 1e-8 and abs(cX_aff) < 1e-8
-    cIW_bst, cX_bst = eval_curls(p_vir(1, al_c, bal_c), p_boost_ST(-2))
-    assert abs(cIW_bst) > 0.5 and abs(cIW_bst + cX_bst) < 1e-8
-    cIW_ar, cX_ar = eval_curls(p_vir(1, al_c, bal_c), p_area(-2))
-    assert abs(cIW_ar) > 0.5 and abs(cIW_ar + cX_ar) > 0.5
+    print(f"  Pure Virasoro curl:                 |I^IW|={abs(cIW_vv):.1e}, |I^HHPS|={abs(cIW_vv+cX_vv):.1e}  [PASS]")
+    print(f"  Virasoro + Affine ST curl:          |I^IW|={abs(cIW_aff):.1e}, |I^HHPS|={abs(cIW_aff+cX_aff):.1e}  [PASS]")
 
-    # Two 4D graviton shears (exact closed form):
+    # --- BIFURCATION-SURFACE O(V^0) = O(eps^0) OBSTRUCTION 1: Virasoro + Boost ST ---
+    # Exact closed form: I^IW = -I^X0 = p(m+p)(al+ip)(bal-im)/(8 pi (al+bal)^2) * V^{i(m+p)/al} * int(s mu)
+    int_s_mu_06 = 2.0 * np.pi * (rp**2 + a_val**2) * (4.0 / 3.0)
+    for V_test in (0.2, 0.02, 0.002):
+        cIW_b, cX_b = eval_curls(p_vir(1, al_c, bal_c), p_boost_ST(-2), 0.0, V_test)
+        ex_b = (1 * 2 * (al_c + 1j) * (bal_c - 1j) / (8.0*np.pi*(al_c + bal_c)**2)) * (V_test**(2j/al_c)) * int_s_mu_06
+        assert abs(cIW_b - ex_b) < 1e-9 and abs(cIW_b + cX_b) < 1e-9
+    cIW_be, cX_be = eval_curls(p_vir(1, al_c, bal_c), p_boost_ST(-2), -2e-3, 2e-3)
+    ex_be = (1 * 2 * (al_c + 1j) * (bal_c - 1j) / (8.0*np.pi*(al_c + bal_c)**2)) * ((2e-3)**(2j/al_c)) * int_s_mu_06
+    assert abs(cIW_be - ex_be) < 5e-4 and abs(cIW_be + cX_be) < 5e-4
+    print(f"  Virasoro + Boost ST (O(V^0) at B):  |I^IW-ex|<1e-9 (|I^IW|={abs(ex_b):.4f}), |I^HHPS|<1e-9  [PASS]")
+
+    # --- BIFURCATION-SURFACE O(V^0) = O(eps^0) OBSTRUCTION 2: Virasoro + Conformal Area (Master Formula) ---
+    # Exact closed form surviving at B (both V->0 on H^+ and eps->0 on S_eps):
+    #   I^HHPS_{xi_m}(xi_p, delta_psi) = p(p-ial)(m+ibal)(m+p+2ibal)/(al+bal)^2 * V^{i(m+p)/al} * (1/(16 pi)) int s mu
+    #   I^X0_{xi_m}(xi_p, delta_psi)   = +(ip/al) A1(m) A3(p) * V^{i(m+p)/al} * (1/(16 pi)) int s P_phi mu
+    for a_u in (0.0, 0.3, 0.6, 0.9):
+        rp_u = 1.0 + np.sqrt(1.0 - a_u**2); rm_u = 1.0 - np.sqrt(1.0 - a_u**2)
+        al_u, bal_u = (1.3, 0.7) if a_u == 0.0 else ((rp_u - rm_u)/(2*a_u), (rp_u + rm_u)/(2*a_u))
+        int_s_mu = 2.0 * np.pi * (rp_u**2 + a_u**2) * (4.0 / 3.0)
+        int_s_P = 0.0
+        for th, w in zip(ths, wts):
+            gB, dgB, _ = exact_kerr_jet(0.0, 0.0, th, 1.0, a_u)
+            muB = float(np.sqrt(gB[2, 2]*gB[3, 3]).real)
+            P_ph = float(((dgB[1, 0, 3] - dgB[0, 1, 3]) / (-gB[0, 1])).real)
+            int_s_P += 2.0 * np.pi * w * (np.sin(th)**2) * P_ph * muB
+        max_e_H = 0.0
+        for m_u, p_u in [(1, 1), (1, 2), (2, -1)]:
+            n_u = -(m_u + p_u)
+            for V_test in (0.2, 0.002):
+                cIW_a, cX_a = eval_curls(p_vir(p_u, al_u, bal_u), p_area(n_u), 0.0, V_test, 1.0, a_u, al_u, bal_u, m_u)
+                ph = V_test**(1j*(m_u + p_u)/al_u)
+                A1_m = al_u*(bal_u - 1j*m_u)/(al_u + bal_u)
+                A3_p = (al_u + 1j*p_u)/(al_u + bal_u)
+                ex_X0 = +(1j*p_u/al_u) * A1_m * A3_p * ph * (int_s_P / (16.0*np.pi))
+                ex_HHPS = (p_u*(p_u - 1j*al_u)*(m_u + 1j*bal_u)*(m_u + p_u + 2j*bal_u) / ((al_u + bal_u)**2)) * ph * (int_s_mu / (16.0*np.pi))
+                max_e_H = max(max_e_H, abs((cIW_a + cX_a) - ex_HHPS), abs(cX_a - ex_X0))
+                assert abs(ex_HHPS) > 0.1
+        # Verify on S_eps convergence as eps -> 0 (ratio err(2e-2)/err(2e-3) ~ 100) AND on-shell O(UV) invariance:
+        e_eps = []
+        for ep in (2e-2, 2e-3):
+            cIW_e, cX_e = eval_curls(p_vir(1, al_u, bal_u), p_area(-2), -ep, ep, 1.0, a_u, al_u, bal_u, 1)
+            ph = ep**(2j/al_u)
+            ex_HHPS = (1*(1 - 1j*al_u)*(1 + 1j*bal_u)*(2 + 2j*bal_u) / ((al_u + bal_u)**2)) * ph * (int_s_mu / (16.0*np.pi))
+            e_eps.append(abs((cIW_e + cX_e) - ex_HHPS))
+        assert max_e_H < 1e-9 and abs(e_eps[0]/e_eps[1] - 100.0) < 1.0
+        # Verify O(UV) on-shell completion changes H^+ curl by identically 0:
+        cIW_0, cX_0 = eval_curls(p_vir(1, al_u, bal_u), p_area(-2, False), 0.0, 2e-3, 1.0, a_u, al_u, bal_u, 1)
+        cIW_uv, cX_uv = eval_curls(p_vir(1, al_u, bal_u), p_area(-2, True), 0.0, 2e-3, 1.0, a_u, al_u, bal_u, 1)
+        assert abs(cIW_0 - cIW_uv) < 1e-15 and abs(cX_0 - cX_uv) < 1e-15
+        print(f"  Vir + Conformal area at B (a/M={a_u:.1f}): max|err|_H+={max_e_H:.2e}, "
+              f"S_eps O(eps^2) rat={e_eps[0]/e_eps[1]:.1f}, O(UV) diff=0  [PASS]")
+
+    # --- GRAVITON-SHEAR CURLS: NONZERO AT FINITE V > 0, EXACTLY O(V) -> 0 AT BIFURCATION SURFACE B ---
     k1, k2 = 1.0, -0.3
-    cIW_rr, cX_rr = eval_curls(p_shear(k1, 1), p_shear(k2, -2))
-    A1_m = al_c * (bal_c - 1j) / (al_c + bal_c)
-    vm1 = A1_m * V0 * (V0**(1j / al_c))
-    ex_rr = -(1.0/(16*np.pi)) * vm1 * 1j*(k1 - k2) * np.exp(1j*(k1+k2)*V0) * (2*np.pi*(rp**2+a_val**2)) * (16.0/15.0)
-    assert abs(cIW_rr - ex_rr) < 1e-9 and abs(cX_rr) < 1e-12
+    A1_m_c = al_c * (bal_c - 1j) / (al_c + bal_c)
+    A3_p_c = (al_c + 1j) / (al_c + bal_c)
+    A1_m_h = al_hhps * (bal_hhps - 1j) / (al_hhps + bal_hhps)
+    A3_p_h = (al_hhps + 1j) / (al_hhps + bal_hhps)
 
-    # Virasoro + 1 graviton shear: HHPS X^(0) cancels spin-1 twist piece ONLY, leaving exact 4D spin-2 obstruction!
-    cIW_vr, cX_vr = eval_curls(p_vir(1, al_c, bal_c), p_shear(1.0, -2))
-    A3_p = (al_c + 1j) / (al_c + bal_c)
-    ex_spin2 = +(1.0/(16*np.pi)) * vm1 * (1.0 * 1 * A3_p * (V0**(1j/al_c)) * np.exp(1j*1.0*V0)) * (2*np.pi*(rp**2+a_val**2)) * (4.0/3.0)
-    assert abs((cIW_vr + cX_vr) - ex_spin2) < 1e-8 and abs(ex_spin2) > 0.05
-    # Same on Schwarzschild (a=0, where X^(0)=0 identically!):
-    cIW_vrs, cX_vrs = eval_curls(p_vir(1, 1.0, 1.0), p_shear(1.0, -2), M_u=1.0, a_u=0.0, al_u=1.0, bal_u=1.0)
-    vm1_s = (0.5*(1.0 - 1j)) * V0 * (V0**1j)
-    ex_spin2_s = +(1.0/(16*np.pi)) * vm1_s * (0.5*(1.0 + 1j) * (V0**1j) * np.exp(1j*V0)) * (8.0*np.pi) * (4.0/3.0)
-    assert abs(cIW_vrs - ex_spin2_s) < 1e-8 and abs(cX_vrs) < 1e-14
+    rr_mags, vr_hhps_mags, vr_iw_mags = [], [], []
+    for V_test in (0.2, 0.02, 0.002):
+        # 2 smooth radiative graviton shears on Kerr HHPS:
+        cIW_rr, cX_rr = eval_curls(p_shear(k1, 1), p_shear(k2, -2), 0.0, V_test, 1.0, a_val, al_hhps, bal_hhps, 1)
+        vm1_h = A1_m_h * V_test * (V_test**(1j / al_hhps))
+        ex_rr = -(1.0/(16*np.pi)) * vm1_h * 1j*(k1 - k2) * np.exp(1j*(k1+k2)*V_test) * (2*np.pi*(rp**2+a_val**2)) * (16.0/15.0)
+        assert abs(cIW_rr - ex_rr) < 1e-9 and abs(cX_rr) < 1e-12
+        rr_mags.append(abs(cIW_rr))
+        # Virasoro + 1 smooth radiative graviton shear on Kerr HHPS:
+        cIW_vr, cX_vr = eval_curls(p_vir(1, al_hhps, bal_hhps), p_shear(1.0, -2), 0.0, V_test, 1.0, a_val, al_hhps, bal_hhps, 1)
+        ex_spin2 = +(1.0/(16*np.pi)) * vm1_h * (1.0 * 1 * A3_p_h * (V_test**(1j/al_hhps)) * np.exp(1j*V_test)) * (2*np.pi*(rp**2+a_val**2)) * (4.0/3.0)
+        assert abs((cIW_vr + cX_vr) - ex_spin2) < 1e-9
+        vr_iw_mags.append(abs(cIW_vr))
+        vr_hhps_mags.append(abs(cIW_vr + cX_vr))
+    # Verify exact linear O(V) -> 0 vanishing at B (factor of 10.000 per decade of V):
+    assert abs(rr_mags[0]/rr_mags[1] - 10.0) < 1e-6 and abs(rr_mags[1]/rr_mags[2] - 10.0) < 1e-6
+    assert abs(vr_hhps_mags[0]/vr_hhps_mags[1] - 10.0) < 1e-6 and abs(vr_hhps_mags[1]/vr_hhps_mags[2] - 10.0) < 1e-6
+    assert abs(vr_iw_mags[0]/vr_iw_mags[1] - 10.0) < 1e-6 and abs(vr_iw_mags[1]/vr_iw_mags[2] - 10.0) < 1e-6
+    # Verify same O(eps) -> 0 vanishing on S_eps = {-eps, +eps} for both diagonal and off-diagonal, kV and kU shears:
+    for tag_sh, f_sh in [
+        ("diag kV=1,kU=0", p_shear(1.0, -2, False, 0.0)),
+        ("diag kV=0,kU=0 (static traceless)", p_shear(0.0, -2, False, 0.0)),
+        ("offd kV=1,kU=0.7", p_shear(1.0, -2, True, 0.7)),
+        ("diag kV=1,kU=0.7", p_shear(1.0, -2, False, 0.7)),
+    ]:
+        iw1, x1 = eval_curls(p_vir(1, al_hhps, bal_hhps), f_sh, -2e-2, 2e-2, 1.0, a_val, al_hhps, bal_hhps, 1)
+        iw2, x2 = eval_curls(p_vir(1, al_hhps, bal_hhps), f_sh, -2e-3, 2e-3, 1.0, a_val, al_hhps, bal_hhps, 1)
+        assert abs(iw2 + x2) < 1e-3 and abs(iw2) < 1e-3
+        if abs(iw2 + x2) > 1e-7:
+            assert abs(iw1 + x1) / abs(iw2 + x2) > 9.0  # at least O(eps) decay to 0!
+    # Also verify Virasoro + 1 shear at finite V=0.2 on CS-commuting Kerr and Schwarzschild:
+    cIW_vrc, cX_vrc = eval_curls(p_vir(1, al_c, bal_c), p_shear(1.0, -2), 0.0, V0, 1.0, a_val, al_c, bal_c, 1)
+    ex_spin2_c = +(1.0/(16*np.pi)) * (A1_m_c*V0*(V0**(1j/al_c))) * (A3_p_c*(V0**(1j/al_c))*np.exp(1j*V0)) * (2*np.pi*(rp**2+a_val**2)) * (4.0/3.0)
+    assert abs((cIW_vrc + cX_vrc) - ex_spin2_c) < 1e-9
+    cIW_vrs, cX_vrs = eval_curls(p_vir(1, 1.0, 1.0), p_shear(1.0, -2), 0.0, V0, 1.0, 0.0, 1.0, 1.0, 1)
+    ex_spin2_s = +(1.0/(16*np.pi)) * (0.5*(1-1j)*V0*(V0**1j)) * (0.5*(1+1j)*(V0**1j)*np.exp(1j*V0)) * (8.0*np.pi) * (4.0/3.0)
+    assert abs(cIW_vrs - ex_spin2_s) < 1e-9 and abs(cX_vrs) < 1e-14
+    print(f"  2 Graviton shears (V=0.2,0.02,0.002): {rr_mags[0]:.4f} -> {rr_mags[1]:.5f} -> {rr_mags[2]:.6f} (exact O(V)->0 at B)  [PASS]")
+    print(f"  Vir + 1 Shear HHPS (V=0.2,0.02,2e-3): {vr_hhps_mags[0]:.4f} -> {vr_hhps_mags[1]:.5f} -> {vr_hhps_mags[2]:.6f} (exact O(V)->0 at B)  [PASS]")
+    print("  All smooth traceless/shear modes on S_eps (kV, kU, diag/offd): vanish as O(eps)->0 at B  [PASS]")
 
-    print(f"  Pure Virasoro curl:                |I^IW|={abs(cIW_vv):.1e}, |I^HHPS|={abs(cIW_vv+cX_vv):.1e}  [PASS]")
-    print(f"  Virasoro + Affine ST curl:         |I^IW|={abs(cIW_aff):.1e}, |I^HHPS|={abs(cIW_aff+cX_aff):.1e}  [PASS]")
-    print(f"  Virasoro + Boost ST curl:          |I^IW|={abs(cIW_bst):.4f} != 0, |I^HHPS|={abs(cIW_bst+cX_bst):.1e}  [PASS]")
-    print(f"  Virasoro + Conformal area curl:    |I^IW|={abs(cIW_ar):.4f}, |I^HHPS|={abs(cIW_ar+cX_ar):.4f} != 0  [PASS]")
-    print(f"  2 Graviton shears curl:            |I^IW-ex|={abs(cIW_rr-ex_rr):.1e}, |I^X0|={abs(cX_rr):.1e}  [PASS]")
-    print(f"  Virasoro + 1 Graviton shear (Kerr):|I^HHPS-spin2|={abs(cIW_vr+cX_vr-ex_spin2):.1e}, |spin2|={abs(ex_spin2):.4f}  [PASS]")
-    print(f"  Virasoro + 1 Graviton shear (Schw):|I^IW-spin2|={abs(cIW_vrs-ex_spin2_s):.1e}, |I^X0|={abs(cX_vrs):.1e}  [PASS]")
-
-    # Fixed-J mass variation curl I^IW(delta_M g, xi_{-m}) = I^HHPS = -i m(m+i al)(m+i bal)/24 * (d c_R^IW / dM)_J:
+    # --- BIFURCATION-SURFACE O(V^0) OBSTRUCTION 3: Fixed-J Mass Variation ---
     hM = 1e-5
     for M0, J0, al_m, bal_m, tag in [
         (1.0, 0.0, 1.0, 1.0, "Schwarzschild al=bal=1"),
@@ -736,32 +869,29 @@ def main():
         dA_dM = (A_J(M0 + hM) - A_J(M0 - hM)) / (2.0 * hM)
         dcR_dM = (24.0 * bal_m / ((al_m + bal_m)**2)) * (dA_dM / (8.0 * np.pi))
         for m_u in (1, 2):
-            iw_m, x0_m = [], []
-            for th in ths:
-                g, dg, ddg = exact_kerr_jet(0.0, V0, th, M0, a0)
-                gp, dgp, _ = exact_kerr_jet(0.0, V0, th, M0 + hM, J0 / (M0 + hM))
-                gm, dgm, _ = exact_kerr_jet(0.0, V0, th, M0 - hM, J0 / (M0 - hM))
-                hM_mat, dhM_mat = (gp - gm) / (2.0 * hM), (dgp - dgm) / (2.0 * hM)
-                vm, _, _ = vec_jet_R(m_u, 0.0, V0, 0.0, al_m, bal_m)
-                vmm, dvmm, ddvmm = vec_jet_R(-m_u, 0.0, V0, 0.0, al_m, bal_m)
-                hmm, dhmm = lie_metric_jet(g, dg, ddg, vmm, dvmm, ddvmm)
-                W = symplectic_W(g, dg, hM_mat, dhM_mat, hmm, dhmm)
-                iw_m.append(-(W[0]*vm[1] - W[1]*vm[0]))
-                x0_m.append(dX0_4th(g, dg, vm, hM_mat, dhM_mat, hmm, dhmm, 'H+'))
-            cIW_m = 2.0 * np.pi * np.sum(wts * np.array(iw_m))
-            cX0_m = 2.0 * np.pi * np.sum(wts * np.array(x0_m))
-            ex_m = -1j * m_u * (m_u + 1j*al_m) * (m_u + 1j*bal_m) / 24.0 * dcR_dM
-            assert abs(cIW_m - ex_m) < 1e-6 and abs(cX0_m) < 1e-6
-        print(f"  Mass-variation curl {tag:28s}: |I^IW-exact|<1e-6, |I^X0|<1e-6  [PASS]")
+            for U_t2, V_t2, tol_m in [(0.0, 0.002, 1e-6), (-0.002, 0.002, 3e-4)]:
+                iw_m, x0_m = [], []
+                for th in ths:
+                    g, dg, ddg = exact_kerr_jet(U_t2, V_t2, th, M0, a0)
+                    gp, dgp, _ = exact_kerr_jet(U_t2, V_t2, th, M0 + hM, J0 / (M0 + hM))
+                    gm, dgm, _ = exact_kerr_jet(U_t2, V_t2, th, M0 - hM, J0 / (M0 - hM))
+                    hM_mat, dhM_mat = (gp - gm) / (2.0 * hM), (dgp - dgm) / (2.0 * hM)
+                    vm, _, _ = vec_jet_R(m_u, U_t2, V_t2, 0.0, al_m, bal_m)
+                    vmm, dvmm, ddvmm = vec_jet_R(-m_u, U_t2, V_t2, 0.0, al_m, bal_m)
+                    hmm, dhmm = lie_metric_jet(g, dg, ddg, vmm, dvmm, ddvmm)
+                    W = symplectic_W(g, dg, hM_mat, dhM_mat, hmm, dhmm)
+                    iw_m.append(-(W[0]*vm[1] - W[1]*vm[0]))
+                    x0_m.append(dX0_4th(g, dg, vm, hM_mat, dhM_mat, hmm, dhmm, 'H+'))
+                cIW_m = 2.0 * np.pi * np.sum(wts * np.array(iw_m))
+                cX0_m = 2.0 * np.pi * np.sum(wts * np.array(x0_m))
+                ex_m = -1j * m_u * (m_u + 1j*al_m) * (m_u + 1j*bal_m) / 24.0 * dcR_dM
+                assert abs(cIW_m - ex_m) < tol_m and abs(cX0_m) < tol_m
+        print(f"  Mass-variation curl at B ({tag:28s}): H+ & S_eps match exact O(V^0)  [PASS]")
 
     print("\n======================================================================")
-    print("CHECK 3 (THEOREM 3): SMOOTH-HORIZON ANOMALY VANISHING, 4D KERR OUTER")
-    print("         CURVATURE / REEB BIFURCATION AT a/M=2/3, C_2, & su(N,N)")
+    print("CHECK 3 (THEOREM 3): SMOOTH-HORIZON ANOMALY VANISHING, DIRECT KERR")
+    print("         VORTICITY MONOTONICITY THRESHOLD |a|/M = 1/sqrt(2), C_2, & su(N,N)")
     print("======================================================================")
-    # Verify that for smooth B-preserving vector fields xi_1, xi_2 extending smoothly to B
-    # (carrying smooth dilatation w_xi = 2(1 + c_v V) sin^2(th) e^{i m ph}, boost, and angular flow),
-    # the exact 4D anomaly Omega_IW(L_{xi_1} g, L_{xi_2} g) - Q_{[xi_1, xi_2]} on cut S_V matches
-    # -(1/(16 pi G)) int_{S_V} (xi_1^V d_V w_2 - xi_2^V d_V w_1) mu = -0.48 V -> 0 as O(V) at B:
     def smooth_B_preserving(c_v, m_ph, V_pt, th_pt):
         s2 = np.sin(th_pt)**2; ds2 = 2.0*np.sin(th_pt)*np.cos(th_pt); dds2 = 2.0*(np.cos(th_pt)**2 - np.sin(th_pt)**2)
         fv = 1.0 + c_v * V_pt
@@ -809,6 +939,7 @@ def main():
         assert abs(val - ex_val) < 1e-10
         K_vals.append(val.real)
     print(f"  Smooth B-preserving anomaly (V=1e-1,1e-2,1e-3): ({K_vals[0]:+.4f}, {K_vals[1]:+.5f}, {K_vals[2]:+.6f}) = -0.48 V -> 0  [PASS]")
+
     def C2_exact(M_u, a_u):
         if abs(a_u) < 1e-15:
             return 0.0
@@ -819,50 +950,97 @@ def main():
                               - np.sin(6*al0) - 0.5*np.sin(8*al0) - 0.1*np.sin(10*al0))
         return (16.0 * np.pi * ((1.0 + x**2)**3) / (rp_u**2 * x)) * I_t
 
-    for a_val in (0.0, 0.3, 0.6, 2.0/3.0, 0.9, 0.99):
+    # 3A: Direct root-finding for monotonicity threshold from metric-computed vorticity (BOTH Riemann and P_phi):
+    a_star_ex = 1.0 / np.sqrt(2.0)
+    a_star_riem = brentq(lambda a_t: kerr_dw_du_pole_direct(a_t, 1.0, 'riemann'), 0.5, 0.85, xtol=1e-10)
+    a_star_Pphi = brentq(lambda a_t: kerr_dw_du_pole_direct(a_t, 1.0, 'Pphi'), 0.5, 0.85, xtol=1e-10)
+    assert abs(a_star_riem - a_star_ex) < 1e-7
+    assert abs(a_star_Pphi - a_star_ex) < 1e-7
+    print(f"  Direct Kerr vorticity threshold (Riemann):  a_*/M = {a_star_riem:.10f} (exact 1/sqrt(2)={a_star_ex:.10f}, err={abs(a_star_riem-a_star_ex):.2e})  [PASS]")
+    print(f"  Direct Kerr vorticity threshold (dP_phi):   a_*/M = {a_star_Pphi:.10f} (exact 1/sqrt(2)={a_star_ex:.10f}, err={abs(a_star_Pphi-a_star_ex):.2e})  [PASS]")
+
+    # 3B: Direct verification of w_bar(th), dw_bar/du vs (1 - 6t^2 + t^4)/(1+t^2)^4, monotonicity,
+    #     interior extremum location cos(th_*) = (sqrt(2)-1)*rp/a, and C_2(M, J) across spins!
+    for a_val in (0.0, 0.3, 0.6, 2.0/3.0, a_star_ex, 0.8, 0.9, 0.99):
         M_val = 1.0
         rp = M_val + np.sqrt(M_val**2 - a_val**2)
         x = a_val / rp
-        # Verify w_bar(th) from BOTH d_th P_phi / mu AND direct 4D Kerr Riemann tensor -2 N^{ij} R_{ij 23} / mu
-        # against exact closed-form -4 Im(Psi_2) = +4 M a cos(th) (3 rp^2 - a^2 cos^2 th) / Sig^3!
-        w_ricci_arr, w_exact_arr = [], []
+        w_riem_arr, w_P_arr, w_ex_arr = [], [], []
+        max_dw_err = 0.0
         for th in ths:
-            g, dg, ddg = exact_kerr_jet(0.0, 0.0, th, M_val, a_val, h=2e-4)
-            R_dn, _ = riemann_and_ricci(g, dg, ddg)
-            # In our MTW/Carroll Riemann convention R^a_{bcd} = d_c Gam^a_{bd} - d_d Gam^a_{bc} + ...,
-            # R^{Wald}_{ij23} = -R^{MTW}_{ij23}, so DFMS (2012.10367) eq. (5.22) gives
-            # W_{23} = -2 N^{ij} R^{Wald}_{ij23} = +2 N^{ij} R^{MTW}_{ij23} = -(2 / g_{01}) R^{MTW}_{0123}.
-            mu = float(np.sqrt(g[2, 2]*g[3, 3]).real)
-            w_riem = float((-(2.0 / g[0, 1]) * R_dn[0, 1, 2, 3]).real) / mu
+            w_riem = kerr_vorticity_from_riemann(th, M_val, a_val)
+            w_P = kerr_vorticity_from_Pphi(th, M_val, a_val)
             Sig = rp**2 + (a_val * np.cos(th))**2
             w_ex = 4.0 * M_val * a_val * np.cos(th) * (3.0*rp**2 - (a_val*np.cos(th))**2) / (Sig**3)
             Psi2 = -M_val / ((rp - 1j * a_val * np.cos(th))**3)
             assert abs(w_ex - (-4.0 * Psi2.imag)) < 1e-14
             assert abs(w_riem - w_ex) < 1e-6
-            w_ricci_arr.append(w_riem)
-            w_exact_arr.append(w_ex)
-        w_ricci_arr = np.array(w_ricci_arr)
-        w_exact_arr = np.array(w_exact_arr)
-        C1_num = 2.0 * np.pi * (rp**2 + a_val**2) * np.sum(wts * np.sin(ths) * w_exact_arr)
-        C2_num = 2.0 * np.pi * (rp**2 + a_val**2) * np.sum(wts * np.sin(ths) * (w_ricci_arr**2))
-        C3_num = 2.0 * np.pi * (rp**2 + a_val**2) * np.sum(wts * np.sin(ths) * (w_exact_arr**3))
+            assert abs(w_P - w_ex) < 1e-7
+            # Directly differentiate the Riemann-computed vorticity w_bar(th) and check against 1 - 6 t^2 + t^4:
+            if th > 0.05 and th < np.pi - 0.05:
+                dw_num = kerr_dw_du_direct(th, M_val, a_val, hth=2e-4, source='riemann')
+                t = x * np.cos(th)
+                dw_ex = (12.0 * M_val * x / (rp**3)) * (1.0 - 6.0*t**2 + t**4) / ((1.0 + t**2)**4)
+                max_dw_err = max(max_dw_err, abs(dw_num - dw_ex))
+            w_riem_arr.append(w_riem); w_P_arr.append(w_P); w_ex_arr.append(w_ex)
+        assert max_dw_err < 1e-4, f"Direct dw_bar/du error too large: {max_dw_err}"
+
+        w_riem_arr = np.array(w_riem_arr); w_ex_arr = np.array(w_ex_arr)
+        C1_num = 2.0 * np.pi * (rp**2 + a_val**2) * np.sum(wts * np.sin(ths) * w_ex_arr)
+        C2_num = 2.0 * np.pi * (rp**2 + a_val**2) * np.sum(wts * np.sin(ths) * (w_riem_arr**2))
+        C3_num = 2.0 * np.pi * (rp**2 + a_val**2) * np.sum(wts * np.sin(ths) * (w_ex_arr**3))
         C2_ex = C2_exact(M_val, a_val)
         assert abs(C1_num) < 1e-13 and abs(C3_num) < 1e-13
         rel_err = abs(C2_num - C2_ex) / max(1e-12, C2_ex)
         assert rel_err < 1e-6
-        poly_pole = 1.0 - 7.0*x**2 + x**4
-        if abs(a_val - 2.0/3.0) < 1e-12:
-            assert abs(poly_pole) < 1e-14
-            assert abs(x - 0.5*(3.0 - np.sqrt(5.0))) < 1e-14
-        print(f"  a/M={a_val:.4f} (x={x:.5f}): C2_riem={C2_num:.8f}, C2_ex={C2_ex:.8f}, "
-              f"rel={rel_err:.1e}, 1-7x^2+x^4={poly_pole:+.5f}  [PASS]")
 
-    # Explicit su(N, N) noncompact centralizer sl(2,R)^N and Mautner root-space generation:
+        # Direct monotonicity test on w_bar_riemann(th) over theta in [0.01, pi/2 - 0.01]:
+        if a_val == 0.0:
+            mono_str = "identically 0"
+        else:
+            dw_pole = kerr_dw_du_pole_direct(a_val, M_val, 'riemann')
+            grid = np.linspace(0.01, 0.5*np.pi - 0.01, 80)
+            ws_grid = np.array([kerr_vorticity_from_riemann(t, M_val, a_val) for t in grid])
+            is_mono = bool(np.all(np.diff(ws_grid) < 0.0))
+            if a_val < a_star_ex - 1e-6:
+                assert dw_pole > 0.0 and is_mono, f"Expected monotone at a/M={a_val}"
+                mono_str = f"monotone (dw/du|pole={dw_pole:+.5f})"
+            elif abs(a_val - a_star_ex) < 1e-12:
+                assert abs(dw_pole) < 1e-7 and is_mono
+                mono_str = f"THRESHOLD (dw/du|pole={dw_pole:+.2e})"
+            else:
+                assert dw_pole < 0.0 and not is_mono, f"Expected non-monotone at a/M={a_val}"
+                # Locate interior maximum directly by maximizing Riemann-computed vorticity:
+                res = minimize_scalar(lambda t: -kerr_vorticity_from_riemann(t, M_val, a_val),
+                                      bounds=(0.01, 0.5*np.pi - 0.01), method='bounded',
+                                      options={'xatol': 1e-9})
+                th_star_num = float(res.x)
+                th_star_ex = float(np.arccos((np.sqrt(2.0) - 1.0) / x))
+                assert abs(th_star_num - th_star_ex) < 1e-6
+                mono_str = f"NON-MONO th_*={th_star_num:.5f} (ex {th_star_ex:.5f})"
+        print(f"  a/M={a_val:.6f} (x={x:.5f}): C2={C2_num:.6f} (rel {rel_err:.1e}), "
+              f"max|dw-ex|={max_dw_err:.1e}, {mono_str}  [PASS]")
+
+    # 3C: Verify Schwarzschild (3 pi a^2 / M^4) and extremal (4 pi (3 pi/2 + 22/5) / M^2) asymptotics of C_2:
+    c2_small = C2_exact(1.0, 1e-4)
+    c2_schw_asym = 3.0 * np.pi * (1e-4)**2
+    assert abs(c2_small - c2_schw_asym) / c2_schw_asym < 1e-7
+    # Extremal limit x -> 1^- (take a = sqrt(1 - delta^2) so rp = 1 + delta, x = 1 - O(delta)):
+    c2_ext_ex = 4.0 * np.pi * (1.5 * np.pi + 22.0 / 5.0)
+    c2_ext_num = C2_exact(1.0, np.sqrt(1.0 - 1e-16))
+    assert abs(c2_ext_num - c2_ext_ex) / c2_ext_ex < 1e-7
+    print(f"  C2 asymptotics: Schw rel err (a=1e-4)={abs(c2_small-c2_schw_asym)/c2_schw_asym:.2e} (3 pi a^2/M^4), "
+          f"Extremal rel err={abs(c2_ext_num-c2_ext_ex)/c2_ext_ex:.2e}  [PASS]")
+
+    # 3D: Explicit su(N, N) noncompact centralizer sl(2,R)^N, compact U(1) J_z, and Mautner root-space generation:
     for N in (2, 3, 4, 5):
         Eta = np.diag(np.concatenate([np.ones(N), -np.ones(N)])).astype(np.complex128)
         D = np.diag(np.arange(N) - 0.5*(N - 1))
         Jz = np.block([[1j * D, np.zeros((N, N))], [np.zeros((N, N)), 1j * D]])
         assert np.max(np.abs(Jz.conj().T @ Eta + Eta @ Jz)) < 1e-15
+        # Verify J_z generates compact U(1): exp(4 pi J_z) = I_{2N}
+        exp_4pi_Jz = np.diag(np.exp(4.0 * np.pi * np.diag(Jz)))
+        assert np.max(np.abs(exp_4pi_Jz - np.eye(2*N))) < 1e-13
         gens = []
         for k in range(N):
             K0 = np.zeros((2*N, 2*N), dtype=np.complex128); K0[k, k] = 0.5j; K0[N+k, N+k] = -0.5j
@@ -884,7 +1062,6 @@ def main():
                 for X in gens[k]:
                     for Y in gens[l]:
                         assert np.max(np.abs(X@Y - Y@X)) < 1e-15
-        # Verify Mautner root-space generation of full (4N^2 - 1)-dim su(N,N) for N <= 4:
         if N <= 4:
             U_b = np.zeros((2*N, 2*N), dtype=np.complex128)
             for k in range(N):
@@ -921,9 +1098,9 @@ def main():
                     vecs.append(np.concatenate([Cm.real.ravel(), Cm.imag.ravel()]))
             rk = int(np.linalg.matrix_rank(np.array(vecs), tol=1e-10))
             assert rk == 4*N**2 - 1
-            print(f"  su({N},{N}): sl(2,R)^{N} in Z(J_z) exact; Mautner root-span dim = {rk}/{4*N**2-1}  [PASS]")
+            print(f"  su({N},{N}): sl(2,R)^{N} in Z(J_z) & exp(4pi J_z)=I exact; Mautner root-span dim = {rk}/{4*N**2-1}  [PASS]")
         else:
-            print(f"  su({N},{N}): sl(2,R)^{N} in Z(J_z) exact (err < 1e-15)  [PASS]")
+            print(f"  su({N},{N}): sl(2,R)^{N} in Z(J_z) & exp(4pi J_z)=I exact (err < 1e-15)  [PASS]")
 
     print(f"\nALL CHECKS PASSED in {time.time() - t0:.2f} s.")
 

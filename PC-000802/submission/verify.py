@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000802:
+Verification script for PC-000802 (Revision 1):
 Role of ATP Binding and Hydrolysis in Hsp90 Client Maturation —
 Nonequilibrium Markov-Network Reconciliation of Structural Tether-Severing,
 Leakage-Capped Cycle Directionality, and External Energy Outsourcing.
 
 Uses ONLY Python standard library and numpy. Deterministic RNG seeds.
-Reproduces every quantitative number and asserts every theorem and sensitivity check in SOLUTION.md.
+Reproduces every quantitative number and asserts every theorem, scope check,
+and literature comparison in SOLUTION.md and CHANGES.md.
 """
 
 import time
@@ -78,28 +79,24 @@ def verify_theorem_1A():
 
     # Test 1: 12-state (4 conformational states x 3 nucleotide states {apo, ATP, ADP})
     # pure-exchange prism with k_hyd = 0, arbitrary strong tether (dG_tether = 6 kBT),
-    # and extreme [ATP]/[ADP] ratios (10 and 1e6!).
+    # and extreme [ATP]/[ADP] ratios (10 and 1e6).
     max_A_obs = 0.0
     max_J_conf = 0.0
     rng = np.random.default_rng(101)
     for ratio_conc in [10.0, 1e6]:
         rho_T = ratio_conc * 0.5   # [ATP]/Kd_O^T
         rho_D = 1.0                # [ADP]/Kd_O^D
-        # Grand potentials Omega(I, n) = G^0(I, n) - n_T mu_T - n_D mu_D
-        # Layers: 0..3 = apo, 4..7 = ATP, 8..11 = ADP
         Om = np.zeros(12)
-        Om[0:4] = [0.0, 1.0, 3.0, 4.0]                                 # apo prefers open
-        Om[4:8] = [0.0, 0.5, -1.5, -3.0] - np.log(rho_T)               # ATP stabilizes closed clamp
-        Om[8:12] = [0.0, 1.2, 2.5, 3.5] - np.log(rho_D)                # ADP prefers open
+        Om[0:4] = [0.0, 1.0, 3.0, 4.0]
+        Om[4:8] = [0.0, 0.5, -1.5, -3.0] - np.log(rho_T)
+        Om[8:12] = [0.0, 1.2, 2.5, 3.5] - np.log(rho_D)
         edges = []
-        # Arbitrary positive prefactors on every conformational and binding edge
         for layer in range(3):
             off = 4 * layer
             for (i, j) in [(0, 1), (1, 2), (2, 3), (3, 0)]:
                 k_fwd = 10.0 ** rng.uniform(-1.0, 1.0)
                 k_rev = k_fwd * np.exp(Om[off + j] - Om[off + i])
                 edges += [(off + i, off + j, k_fwd), (off + j, off + i, k_rev)]
-        # Nucleotide association/dissociation in ALL conformational states (no hydrolysis!)
         for s in range(4):
             for layer_nuc in [1, 2]:
                 u = s
@@ -109,11 +106,9 @@ def verify_theorem_1A():
                 edges += [(u, v, k_on), (v, u, k_off)]
         Q = build_Q(12, edges)
         pi = steady_state(Q)
-        # Check exact grand-canonical Boltzmann distribution pi(x) propto exp(-Om(x))
         pi_eq = np.exp(-(Om - np.min(Om)))
         pi_eq /= np.sum(pi_eq)
         assert np.max(np.abs(pi - pi_eq)) < 1e-13, "Failed grand-canonical equilibrium!"
-        # Coarse-grain onto 4 conformational states
         N = np.zeros((4, 4))
         for i in range(4):
             for j in range(4):
@@ -187,8 +182,8 @@ def verify_theorem_1B():
 
     dGs = np.linspace(0.0, 16.0, 1601)
     max_err = 0.0
-    # Published yeast Hsp82 ATPase benchmarks (Vollmar 2024: basal 1.3, full 2.6 min^-1;
-    # Lorenz 2014: GR-inhibited 0.2 min^-1; E33A: 0.0 min^-1)
+    # Published yeast Hsp82 ATPase benchmarks (Vollmar 2024: basal 1.3,
+    # full Aha1+Cdc37+Sba1+Ste11 2.6 min^-1; Lorenz 2014: GR-inhibited 0.2 min^-1; E33A: 0.0 min^-1)
     results = {}
     for k_hyd in [0.0, 0.2, 1.3, 2.6]:
         vs = np.zeros_like(dGs)
@@ -219,10 +214,10 @@ def verify_theorem_1B():
     # O(1) min^-1 rate-limiting closing timescale per Hessling 2009 / Schulze 2016)
     v_wt_base = sabatier_turnover(5.0, k_hyd=1.3)[1]
     v_e33a_base = sabatier_turnover(5.0, k_hyd=0.0)[1]
-    v_r380a = sabatier_turnover(0.0, k_hyd=0.0)[1]         # loses gamma-Pi-R380 tether
-    v_e33a_p23 = sabatier_turnover(5.0 + 4.5, k_hyd=0.0)[1]  # +4.5 kBT p23/client stabilization -> stalled!
-    v_wt_p23 = sabatier_turnover(5.0 + 4.5, k_hyd=1.3)[1]    # WT hydroyzes tether -> immune to stall!
-    v_e33a_supp = sabatier_turnover(5.0 + 4.5 - 3.5, k_hyd=0.0)[1]  # suppressor reduces excess trap -> rescued!
+    v_r380a = sabatier_turnover(0.0, k_hyd=0.0)[1]
+    v_e33a_p23 = sabatier_turnover(5.0 + 4.5, k_hyd=0.0)[1]
+    v_wt_p23 = sabatier_turnover(5.0 + 4.5, k_hyd=1.3)[1]
+    v_e33a_supp = sabatier_turnover(5.0 + 4.5 - 3.5, k_hyd=0.0)[1]
     print("Benchmark mutant turnover rates (min^-1):")
     print(f"  D79N / R380A (dG=0.0, k_hyd=0):              v = {v_r380a:.4f} (lethal: under-clamped)")
     print(f"  E33A basal (dG=5.0, k_hyd=0):                v = {v_e33a_base:.4f} (viable at 30C!)")
@@ -235,14 +230,19 @@ def verify_theorem_1B():
 
 
 # ============================================================================
-# SECTION 3: THEOREM 2 — 8-STATE smFRET PRISM & VOLLMAR 2024 / RATZKE 2014
+# SECTION 3: THEOREM 2 — 8-STATE smFRET PRISM, SCOPE CAVEATS & BENCHMARKS
 # ============================================================================
 def solve_8state_prism(
     dmu, rho_TD, dG_tether,
     k01_T, k10_T, k12_T, k21_T, k23_T, k32_T, k30_T,
     k01_D, k10_D, k12_D, k23_D, k32_D, k30_D,
-    k_hyd, k_ex0, k_ex1=0.0
+    k_hyd, k_ex0, k_ex1=0.0, k_hyd2=0.0
 ):
+    """Solve 8-state mechanochemical prism:
+    States 0..3 = ATP-bound (0_T..3_T), states 4..7 = ADP/apo (0_D..3_D).
+    Supports exchange at state 0 (k_ex0) and optionally state 1 (k_ex1),
+    and hydrolysis at closed state 3 (k_hyd) and/or closed state 2 (k_hyd2).
+    """
     k03_T = (k01_T * k12_T * k23_T * k30_T) / (k10_T * k21_T * k32_T)
     G_T = np.array([
         0.0,
@@ -257,7 +257,8 @@ def solve_8state_prism(
     G_D[2] = G_D[3] + np.log(k23_D / k32_D)
     k21_D = k12_D * np.exp(G_D[2] - G_D[1])
     k03_D = k30_D * np.exp(-(G_D[3] - G_D[0]))
-    k_syn = k_hyd * np.exp(-(G_T[3] - G_D[3] + dmu))
+    k_syn3 = k_hyd * np.exp(-(G_T[3] - G_D[3] + dmu))
+    k_syn2 = k_hyd2 * np.exp(-(G_T[2] - G_D[2] + dmu))
 
     edges = [
         (0, 1, k01_T), (1, 0, k10_T),
@@ -269,8 +270,11 @@ def solve_8state_prism(
         (6, 7, k23_D), (7, 6, k32_D),
         (7, 4, k30_D), (4, 7, k03_D),
         (4, 0, k_ex0), (0, 4, k_ex0 / rho_TD),
-        (3, 7, k_hyd), (7, 3, k_syn),
     ]
+    if k_hyd > 0.0:
+        edges += [(3, 7, k_hyd), (7, 3, k_syn3)]
+    if k_hyd2 > 0.0:
+        edges += [(2, 6, k_hyd2), (6, 2, k_syn2)]
     if k_ex1 > 0.0:
         edges += [(5, 1, k_ex1), (1, 5, k_ex1 * np.exp(G_T[1] - G_D[1]))]
 
@@ -284,18 +288,34 @@ def solve_8state_prism(
     A_obs = np.log((N[0, 1] * N[1, 2] * N[2, 3] * N[3, 0]) /
                    (N[1, 0] * N[2, 1] * N[3, 2] * N[0, 3]))
     J_conf = N[0, 1] - N[1, 0]
-    J_hyd = pi[3] * k_hyd - pi[7] * k_syn
+    J_hyd3 = pi[3] * k_hyd - pi[7] * k_syn3
+    J_hyd2 = pi[2] * k_hyd2 - pi[6] * k_syn2
+    J_hyd = J_hyd3 + J_hyd2
 
+    # State-3-only Kirchhoff conductances (branches A = 0-1-2-3, B = 3-0):
     G_A_T = 1.0 / (1.0 / (np.exp(-G_T[0]) * k01_T) + 1.0 / (np.exp(-G_T[1]) * k12_T) + 1.0 / (np.exp(-G_T[2]) * k23_T))
     G_B_T = np.exp(-G_T[3]) * k30_T
     G_A_D = 1.0 / (1.0 / (np.exp(-G_D[0]) * k01_D) + 1.0 / (np.exp(-G_D[1]) * k12_D) + 1.0 / (np.exp(-G_D[2]) * k23_D))
     G_B_D = np.exp(-G_D[3]) * k30_D
     eta_ana = G_A_T / (G_A_T + G_B_T) - G_A_D / (G_A_D + G_B_D)
-    B_fwd = np.log(min(np.exp(dmu), 1.0 + (k_hyd / k30_T) * (1.0 - np.exp(-dmu))))
+
+    # State-2-only Kirchhoff conductances (branches A' = 0-1-2, B' = 2-3-0):
+    G_Ap_T = 1.0 / (1.0 / (np.exp(-G_T[0]) * k01_T) + 1.0 / (np.exp(-G_T[1]) * k12_T))
+    G_Bp_T = 1.0 / (1.0 / (np.exp(-G_T[2]) * k23_T) + 1.0 / (np.exp(-G_T[3]) * k30_T))
+    G_Ap_D = 1.0 / (1.0 / (np.exp(-G_D[0]) * k01_D) + 1.0 / (np.exp(-G_D[1]) * k12_D))
+    G_Bp_D = 1.0 / (1.0 / (np.exp(-G_D[2]) * k23_D) + 1.0 / (np.exp(-G_D[3]) * k30_D))
+    eta2_ana = G_Ap_T / (G_Ap_T + G_Bp_T) - G_Ap_D / (G_Ap_D + G_Bp_D)
+
+    # Single-edge state-3-only forward/reverse bounds (using k_hyd + k_hyd2 for comparison):
+    k_hyd_tot = k_hyd + k_hyd2
+    B_fwd = np.log(min(np.exp(dmu), 1.0 + (k_hyd_tot / k30_T) * (1.0 - np.exp(-dmu))))
     B_rev = Phi(G_B_T / G_B_D, dmu)
-    return dict(Q=Q, pi=pi, N=N, A_obs=A_obs, J_conf=J_conf, J_hyd=J_hyd,
-                eta_ana=eta_ana, B_fwd=B_fwd, B_rev=B_rev,
-                p_AT=G_A_T / (G_A_T + G_B_T), p_AD=G_A_D / (G_A_D + G_B_D))
+    return dict(
+        Q=Q, pi=pi, N=N, A_obs=A_obs, J_conf=J_conf, J_hyd=J_hyd,
+        eta_ana=eta_ana, eta2_ana=eta2_ana, B_fwd=B_fwd, B_rev=B_rev,
+        p_AT=G_A_T / (G_A_T + G_B_T), p_AD=G_A_D / (G_A_D + G_B_D),
+        p_Ap_T=G_Ap_T / (G_Ap_T + G_Bp_T), p_Ap_D=G_Ap_D / (G_Ap_D + G_Bp_D),
+    )
 
 
 def exact_cycle_ratio_8state(Q):
@@ -307,7 +327,7 @@ def exact_cycle_ratio_8state(Q):
     P /= er[:, None]
     idx = lambda s, w: (w + 3) * 8 + s
     A = np.eye(56)
-    B_rhs = np.zeros((56, 4))  # cols: (cw->0T, cw->0D, ccw->0T, ccw->0D)
+    B_rhs = np.zeros((56, 4))
     for w in range(-3, 4):
         for s in range(8):
             row = idx(s, w)
@@ -326,9 +346,8 @@ def exact_cycle_ratio_8state(Q):
                     A[row, idx(sp, wn)] -= p
     H = np.linalg.solve(A, B_rhs)
     r0T, r0D = idx(0, 0), idx(4, 0)
-    # 2x2 renewal transition matrix on {0_T, 0_D} at cycle completions:
-    M01 = H[r0T, 1] + H[r0T, 3]  # P(finish at 0_D | start at 0_T)
-    M10 = H[r0D, 0] + H[r0D, 2]  # P(finish at 0_T | start at 0_D)
+    M01 = H[r0T, 1] + H[r0T, 3]
+    M10 = H[r0D, 0] + H[r0D, 2]
     nu0 = M10 / (M01 + M10)
     nu1 = M01 / (M01 + M10)
     p_cw = nu0 * (H[r0T, 0] + H[r0T, 1]) + nu1 * (H[r0D, 0] + H[r0D, 1])
@@ -337,13 +356,12 @@ def exact_cycle_ratio_8state(Q):
 
 def verify_theorem_2():
     print("=" * 76)
-    print("SECTION 3: THEOREM 2 — 8-STATE smFRET PRISM & EXPERIMENTAL INVERSION")
+    print("SECTION 3: THEOREM 2 — 8-STATE smFRET PRISM, SCOPE CAVEATS & INVERSION")
     print("=" * 76)
 
-    # Part A: Microscopic-rate-independent lower bounds within the localized-exchange
-    # 8-state prism topology (Vollmar 2024 and Ratzke 2014) + sensitivity to dmu in [15, 25] kBT
+    # Part A: Conditional lower bounds under localized state-0 exchange AND state-3-only hydrolysis
     dmu_phys = 20.0
-    print(f"Localized-exchange 8-state prism lower bounds from Theorem 2B (Delta mu_ATP = {dmu_phys:.0f} kBT):")
+    print(f"Conditional lower bounds under state-0-only exchange & state-3-only hydrolysis (dmu = {dmu_phys:.0f} kBT):")
     for label, dG_meas in [
         ("Vollmar 2024 noise floor threshold (|Delta G_obs| = 1.0 kBT)", 1.0),
         ("Vollmar 2024 Ste11+Cdc37+Aha1+Sba1+ATP (|Delta G_obs| = 2.1 kBT)", 2.1),
@@ -352,7 +370,6 @@ def verify_theorem_2():
         Gamma_min = (np.exp(dG_meas) - 1.0) / (1.0 - np.exp(-dmu_phys))
         phi_min = Gamma_min / (1.0 + Gamma_min)
         frac_dmu = dG_meas / dmu_phys
-        # Sensitivity across dmu in [15, 25] kBT:
         G_15 = (np.exp(dG_meas) - 1.0) / (1.0 - np.exp(-15.0))
         G_25 = (np.exp(dG_meas) - 1.0) / (1.0 - np.exp(-25.0))
         rel_shift = abs(G_15 - G_25) / Gamma_min
@@ -361,30 +378,47 @@ def verify_theorem_2():
         print(f"    Gamma_sev > {Gamma_min:7.3f} | phi_hyd > {100*phi_min:6.2f}% | |Delta G_obs|/dmu = {100*frac_dmu:5.2f}% "
               f"(dmu in [15,25]: {100*dG_meas/25.0:5.2f}%-{100*dG_meas/15.0:5.2f}%, rel shift in Gamma_sev = {rel_shift:.2e})")
 
-    # Maximum shift from 2x ATPase boost alone (1.3 -> 2.6 min^-1, Vollmar 2024):
-    max_shift_2x = np.log(2.0)
-    print(f"  Max shift in ln(1+Gamma_sev) from 2x ATPase boost (1.3->2.6 min^-1) alone: <= ln(2) = {max_shift_2x:.4f} kBT")
+    # Explicit twofold-increase threshold-crossing check (addressing Reviewer Request #1):
+    # A shift of <= ln 2 = 0.6931 kBT in B_fwd does NOT prevent crossing 1.0 kBT!
+    B_G1 = np.log(1.0 + 1.0 * (1.0 - np.exp(-dmu_phys)))
+    B_G2 = np.log(1.0 + 2.0 * (1.0 - np.exp(-dmu_phys)))
+    r_kh04 = solve_8state_prism(
+        dmu=20.0, rho_TD=3.33, dG_tether=5.5,
+        k01_T=9.0, k10_T=2.5, k12_T=11.0, k21_T=1.2, k23_T=11.0, k32_T=1.2, k30_T=0.22,
+        k01_D=6.0, k10_D=3.0, k12_D=0.05, k23_D=0.4, k32_D=0.25, k30_D=30.0,
+        k_hyd=0.4, k_ex0=120.0
+    )
+    r_kh08 = solve_8state_prism(
+        dmu=20.0, rho_TD=3.33, dG_tether=5.5,
+        k01_T=9.0, k10_T=2.5, k12_T=11.0, k21_T=1.2, k23_T=11.0, k32_T=1.2, k30_T=0.22,
+        k01_D=6.0, k10_D=3.0, k12_D=0.05, k23_D=0.4, k32_D=0.25, k30_D=30.0,
+        k_hyd=0.8, k_ex0=120.0
+    )
+    print(f"Twofold-increase 1.0 kBT crossing check (max shift in B_fwd <= ln 2 = {np.log(2.0):.4f} kBT):")
+    print(f"  Upper bound B_fwd: Gamma_sev 1.0 -> 2.0 lifts B_fwd from {B_G1:.4f} to {B_G2:.4f} kBT (crosses 1.0 kBT)")
+    print(f"  Full-complex benchmark: k_hyd 0.4 -> 0.8 min^-1 lifts A_obs from {r_kh04['A_obs']:.4f} to {r_kh08['A_obs']:.4f} kBT (crosses 1.0 kBT)")
+    assert B_G1 < 1.0 < B_G2
+    assert r_kh04["A_obs"] < 1.0 < r_kh08["A_obs"]
 
-    # Part B: Monte Carlo verification over 10,000 random 8-state prisms (localized ex0)
+    # Part B: Monte Carlo verification over 10,000 random localized-exchange, state-3-only prisms
     rng = np.random.default_rng(202604)
     tested = 0
     tested_nm = 0
     viol_fwd = viol_rev = viol_dmu = viol_ep = viol_stoich = viol_nm_bfwd = 0
     max_eta_err = 0.0
     max_nm_minus_bfwd = -1e9
-    for trial_idx in range(10000):
+    for _ in range(10000):
         dmu = rng.uniform(0.5, 16.0)
         rho_TD = 10.0 ** rng.uniform(-1.5, 1.5)
         dG_tether = rng.uniform(-3.0, 7.0)
         ks = 10.0 ** rng.uniform(-1.5, 1.5, 13)
         k_hyd = 10.0 ** rng.uniform(-1.5, 1.5)
         k_ex0 = 10.0 ** rng.uniform(-1.0, 2.0)
-        # Check rate range before solving
         k01_T, k10_T, k12_T, k21_T, k23_T, k32_T, k30_T, k01_D, k10_D, k12_D, k23_D, k32_D, k30_D = ks
         k03_T = (k01_T * k12_T * k23_T * k30_T) / (k10_T * k21_T * k32_T)
         if k03_T > 1e7 or k03_T < 1e-7:
             continue
-        res = solve_8state_prism(dmu, rho_TD, dG_tether, *ks, k_hyd, k_ex0, k_ex1=0.0)
+        res = solve_8state_prism(dmu, rho_TD, dG_tether, *ks, k_hyd, k_ex0, k_ex1=0.0, k_hyd2=0.0)
         if np.linalg.norm(res["Q"].T @ res["pi"]) > 1e-10 or res["J_hyd"] < 1e-9:
             continue
         tested += 1
@@ -400,7 +434,6 @@ def verify_theorem_2():
             viol_ep += 1
         if abs(res["J_conf"]) > res["J_hyd"] * (1.0 + 1e-8):
             viol_stoich += 1
-        # Exact non-Markovian cycle-completion ratio check on first 1,000 trials:
         if tested_nm < 1000 and res["J_hyd"] >= 1e-8 and dmu <= 14.0:
             try:
                 A_cyc = exact_cycle_ratio_8state(res["Q"])
@@ -412,15 +445,14 @@ def verify_theorem_2():
             except np.linalg.LinAlgError:
                 pass
 
-    print(f"Monte Carlo audit on 8-state prism (ex0 localized, {tested} well-conditioned trials):")
+    print(f"Monte Carlo audit on 8-state prism (ex0 only, state-3 hyd only, {tested} trials):")
     print(f"  Max |eta_mech - (p_A^T - p_A^D)| = {max_eta_err:.2e}")
     print(f"  Violations: fwd={viol_fwd}, rev={viol_rev}, |A_obs|>dmu={viol_dmu}, EP={viol_ep}, |J_conf|>J_hyd={viol_stoich}")
     print(f"  Non-Markovian cycle-completion check ({tested_nm} trials): viol(A_cyc > B_fwd)={viol_nm_bfwd} (max A_cyc - B_fwd = {max_nm_minus_bfwd:+.5f})")
     assert max_eta_err < 1e-6 and viol_fwd == 0 and viol_rev == 0 and viol_dmu == 0 and viol_ep == 0 and viol_stoich == 0
     assert viol_nm_bfwd == 0
 
-    # Part C: General Markov-network thermodynamic bounds & topological sensitivity with
-    # multi-site open exchange (ex0+ex1, 5,000 trials)
+    # Part C: Topological sensitivity 1 — multi-site open exchange (ex0+ex1, state-3 hyd only)
     rng2 = np.random.default_rng(202605)
     tested2 = 0
     v2_dmu = v2_ep = v2_stoich = n2_exceed_B_fwd = 0
@@ -436,7 +468,7 @@ def verify_theorem_2():
         k03_T = (ks[0] * ks[2] * ks[4] * ks[6]) / (ks[1] * ks[3] * ks[5])
         if k03_T > 1e7 or k03_T < 1e-7:
             continue
-        res = solve_8state_prism(dmu, rho_TD, dG_tether, *ks, k_hyd, k_ex0, k_ex1=k_ex1)
+        res = solve_8state_prism(dmu, rho_TD, dG_tether, *ks, k_hyd, k_ex0, k_ex1=k_ex1, k_hyd2=0.0)
         if np.linalg.norm(res["Q"].T @ res["pi"]) > 1e-10 or res["J_hyd"] < 1e-9:
             continue
         tested2 += 1
@@ -450,29 +482,112 @@ def verify_theorem_2():
         max2_exceed = max(max2_exceed, ex)
         if ex > 1e-9:
             n2_exceed_B_fwd += 1
-    print(f"Monte Carlo audit with multi-site exchange (ex0+ex1, {tested2} trials):")
+    print(f"Topological sensitivity 1 — multi-site open exchange (ex0+ex1, state-3 hyd, {tested2} trials):")
     print(f"  General thermodynamic bound violations: |A_obs|>dmu={v2_dmu}, EP={v2_ep}, |J_conf|>J_hyd={v2_stoich}")
-    print(f"  Topological sensitivity: {n2_exceed_B_fwd}/{tested2} ({100*n2_exceed_B_fwd/tested2:.2f}%) trials exceed single-edge B_fwd (max +{max2_exceed:.3f} kBT)")
+    print(f"  Exceed single-edge B_fwd(k_hyd/k30_T):  {n2_exceed_B_fwd}/{tested2} ({100*n2_exceed_B_fwd/tested2:.2f}%, max +{max2_exceed:.3f} kBT)")
     assert v2_dmu == 0 and v2_ep == 0 and v2_stoich == 0 and n2_exceed_B_fwd > 0
 
-    # Part D: Parameter-anchored 8-state benchmark matching Vollmar 2024
-    # (basal yeast Hsp82: J_hyd ~ 1.3 min^-1, |A_obs| < 1 kBT;
-    #  full Ste11+Cdc37+Aha1+Sba1+ATP: J_hyd ~ 2.6 min^-1, A_obs ~ 2.1 kBT;
-    #  ATPgammaS / E33A: k_hyd = 0 => A_obs = 0)
-    # Rates in min^-1:
-    # Full complex: Aha1 boosts closing & hydrolysis (k_hyd=6.0), Sba1 cuts k30_T to 0.30 (Gamma_sev = 20),
-    # Cdc37+Ste11 suppresses ADP closing slip (k12_D = 0.05) and post-hydrolysis unwinding (k32_D = 0.4, k30_D = 30.0)
+    # Part D: Topological sensitivity 2 — state-2 hydrolysis with exchange ONLY at state 0 (Reviewer Request #2)
+    # D1: State-2-only hydrolysis (k_hyd2 > 0, k_hyd3 = 0, k_ex1 = 0)
+    rng3 = np.random.default_rng(202606)
+    tested3 = 0
+    v3_dmu = v3_ep = v3_stoich = n3_exceed = n3_gt21_lt717 = 0
+    max3_exceed = -1e9
+    max3_eta_err = 0.0
+    for _ in range(5000):
+        dmu = rng3.uniform(5.0, 20.0)
+        rho_TD = 10.0 ** rng3.uniform(-1.5, 1.5)
+        dG_tether = rng3.uniform(-2.0, 7.0)
+        ks = 10.0 ** rng3.uniform(-1.5, 1.5, 13)
+        k_hyd2 = 10.0 ** rng3.uniform(-1.5, 1.5)
+        k_ex0 = 10.0 ** rng3.uniform(-1.0, 2.0)
+        k03_T = (ks[0] * ks[2] * ks[4] * ks[6]) / (ks[1] * ks[3] * ks[5])
+        if k03_T > 1e7 or k03_T < 1e-7:
+            continue
+        res = solve_8state_prism(dmu, rho_TD, dG_tether, *ks, k_hyd=0.0, k_ex0=k_ex0, k_ex1=0.0, k_hyd2=k_hyd2)
+        if np.linalg.norm(res["Q"].T @ res["pi"]) > 1e-10 or res["J_hyd"] < 1e-9:
+            continue
+        tested3 += 1
+        if res["J_hyd"] >= 1e-5:
+            max3_eta_err = max(max3_eta_err, abs(res["J_conf"] / res["J_hyd"] - res["eta2_ana"]))
+        if abs(res["A_obs"]) > dmu + 1e-9:
+            v3_dmu += 1
+        if res["J_conf"] * res["A_obs"] > res["J_hyd"] * dmu + 1e-9:
+            v3_ep += 1
+        if abs(res["J_conf"]) > res["J_hyd"] * (1.0 + 1e-8):
+            v3_stoich += 1
+        ex = res["A_obs"] - res["B_fwd"]
+        max3_exceed = max(max3_exceed, ex)
+        if ex > 1e-9:
+            n3_exceed += 1
+        if res["A_obs"] > 2.1 and (k_hyd2 / ks[6]) < 7.17:
+            n3_gt21_lt717 += 1
+
+    print(f"Topological sensitivity 2a — state-2-only hydrolysis (ex0 only, {tested3} trials):")
+    print(f"  General thermodynamic violations: |A_obs|>dmu={v3_dmu}, EP={v3_ep}, |J_conf|>J_hyd={v3_stoich}")
+    print(f"  Exact (0,2)-split Kirchhoff stoichiometry max |eta_mech - (p_A'^T - p_A'^D)| = {max3_eta_err:.2e}")
+    print(f"  Exceed state-3 bound B_fwd(k_hyd2/k30_T): {n3_exceed}/{tested3} ({100*n3_exceed/tested3:.2f}%, max +{max3_exceed:.3f} kBT)")
+    print(f"  A_obs > 2.1 kBT with k_hyd2/k30_T < 7.17: {n3_gt21_lt717}/{tested3}")
+    assert v3_dmu == 0 and v3_ep == 0 and v3_stoich == 0 and max3_eta_err < 1e-6
+    assert n3_exceed > 0 and n3_gt21_lt717 > 0
+
+    # D2: Joint state-2 + state-3 hydrolysis (k_hyd2 > 0, k_hyd3 > 0, k_ex1 = 0)
+    rng4 = np.random.default_rng(202607)
+    tested4 = 0
+    v4_dmu = v4_ep = v4_stoich = n4_exceed = n4_gt21_lt717 = 0
+    max4_exceed = -1e9
+    for _ in range(5000):
+        dmu = rng4.uniform(5.0, 20.0)
+        rho_TD = 10.0 ** rng4.uniform(-1.5, 1.5)
+        dG_tether = rng4.uniform(-2.0, 7.0)
+        ks = 10.0 ** rng4.uniform(-1.5, 1.5, 13)
+        k_hyd2 = 10.0 ** rng4.uniform(-1.5, 1.5)
+        k_hyd3 = 10.0 ** rng4.uniform(-1.5, 1.5)
+        k_ex0 = 10.0 ** rng4.uniform(-1.0, 2.0)
+        k03_T = (ks[0] * ks[2] * ks[4] * ks[6]) / (ks[1] * ks[3] * ks[5])
+        if k03_T > 1e7 or k03_T < 1e-7:
+            continue
+        res = solve_8state_prism(dmu, rho_TD, dG_tether, *ks, k_hyd=k_hyd3, k_ex0=k_ex0, k_ex1=0.0, k_hyd2=k_hyd2)
+        if np.linalg.norm(res["Q"].T @ res["pi"]) > 1e-10 or res["J_hyd"] < 1e-9:
+            continue
+        tested4 += 1
+        if abs(res["A_obs"]) > dmu + 1e-9:
+            v4_dmu += 1
+        if res["J_conf"] * res["A_obs"] > res["J_hyd"] * dmu + 1e-9:
+            v4_ep += 1
+        if abs(res["J_conf"]) > res["J_hyd"] * (1.0 + 1e-8):
+            v4_stoich += 1
+        ex = res["A_obs"] - res["B_fwd"]
+        max4_exceed = max(max4_exceed, ex)
+        if ex > 1e-9:
+            n4_exceed += 1
+        if res["A_obs"] > 2.1 and ((k_hyd2 + k_hyd3) / ks[6]) < 7.17:
+            n4_gt21_lt717 += 1
+
+    print(f"Topological sensitivity 2b — joint state-2+3 hydrolysis (ex0 only, {tested4} trials):")
+    print(f"  General thermodynamic violations: |A_obs|>dmu={v4_dmu}, EP={v4_ep}, |J_conf|>J_hyd={v4_stoich}")
+    print(f"  Exceed B_fwd((k_hyd2+k_hyd3)/k30_T):      {n4_exceed}/{tested4} ({100*n4_exceed/tested4:.2f}%, max +{max4_exceed:.3f} kBT)")
+    print(f"  A_obs > 2.1 kBT with k_hyd_tot/k30 < 7.17:{n4_gt21_lt717}/{tested4}")
+    assert v4_dmu == 0 and v4_ep == 0 and v4_stoich == 0 and n4_exceed > 0 and n4_gt21_lt717 > 0
+
+    # Part E: Parameter-anchored 8-state benchmarks matching Vollmar et al. (2024) Fig. 3g & Fig. 4:
+    #   - Bare yeast Hsp90 + ATP: exp 1.3 +- 0.3 ATP/min, |Delta G_obs| < 1 kBT
+    #   - Hsp90 + Cdc37 + Ste11 + Aha1 + ATP (no Sba1): exp 2.2 +- 0.2 ATP/min, |Delta G_obs| < 1 kBT
+    #   - Full Hsp90 + Cdc37 + Ste11 + Aha1 + Sba1 + ATP: exp 2.6 +- 0.3 ATP/min, |Delta G_obs| = 2.1 kBT
+    #   - Full + ATPgammaS / E33A: k_hyd = 0 => Delta G_obs = 0
+    #   - Alternative topology (state-2-only hydrolysis, ex0 only): J_hyd = 2.60 ATP/min,
+    #     Delta G_obs = 2.257 kBT > 2.1 kBT with k_hyd2/k30_T = 1.80 << 7.17!
     bm_bare = solve_8state_prism(
         dmu=20.0, rho_TD=3.33, dG_tether=4.5,
         k01_T=6.0, k10_T=3.0, k12_T=4.5, k21_T=1.5, k23_T=4.5, k32_T=1.5, k30_T=1.8,
         k01_D=6.0, k10_D=3.0, k12_D=0.6, k23_D=1.0, k32_D=2.5, k30_D=20.0,
         k_hyd=2.8, k_ex0=120.0
     )
-    bm_aha1 = solve_8state_prism(
+    bm_no_sba1 = solve_8state_prism(
         dmu=20.0, rho_TD=3.33, dG_tether=4.5,
         k01_T=6.0, k10_T=3.0, k12_T=10.0, k21_T=1.5, k23_T=10.0, k32_T=1.5, k30_T=1.8,
         k01_D=6.0, k10_D=3.0, k12_D=0.6, k23_D=1.0, k32_D=2.5, k30_D=20.0,
-        k_hyd=5.6, k_ex0=120.0
+        k_hyd=5.2, k_ex0=120.0
     )
     bm_full = solve_8state_prism(
         dmu=20.0, rho_TD=3.33, dG_tether=5.5,
@@ -486,24 +601,37 @@ def verify_theorem_2():
         k01_D=6.0, k10_D=3.0, k12_D=0.05, k23_D=0.4, k32_D=0.25, k30_D=30.0,
         k_hyd=0.0, k_ex0=120.0
     )
-    print("Vollmar 2024 parameter-anchored 8-state benchmark (rates in min^-1):")
-    for name, r in [("Bare Hsp90 + ATP", bm_bare),
-                    ("Hsp90 + Aha1 only + ATP", bm_aha1),
-                    ("Full Ste11+Cdc37+Aha1+Sba1+ATP", bm_full),
-                    ("Full + ATPgammaS / E33A (k_hyd=0)", bm_atpgs)]:
+    bm_hyd2 = solve_8state_prism(
+        dmu=20.0, rho_TD=3.33, dG_tether=2.5,
+        k01_T=45.0, k10_T=9.0, k12_T=54.0, k21_T=6.75, k23_T=1.125, k32_T=2.25, k30_T=13.5,
+        k01_D=27.0, k10_D=13.5, k12_D=0.225, k23_D=36.0, k32_D=4.5, k30_D=90.0,
+        k_hyd=0.0, k_ex0=540.0, k_ex1=0.0, k_hyd2=24.3
+    )
+    print("Vollmar 2024 parameter-anchored 8-state benchmarks (rates in min^-1):")
+    for name, r in [
+        ("Bare Hsp90 + ATP (state-3 hyd)", bm_bare),
+        ("Cdc37+Ste11+Aha1+ATP (no Sba1)", bm_no_sba1),
+        ("Full +Sba1+ATP (state-3 hyd)", bm_full),
+        ("Full + ATPgammaS / E33A (k_hyd=0)", bm_atpgs),
+        ("State-2-only hyd (ex0, k/k30=1.80)", bm_hyd2),
+    ]:
         eta_str = f"{r['J_conf']/r['J_hyd']:+.3f}" if r["J_hyd"] > 1e-12 else "  n/a (J=0)"
-        print(f"  {name:34s}: J_hyd={r['J_hyd']:5.2f} ATP/min | A_obs={r['A_obs']:5.2f} kBT | B_fwd={r['B_fwd']:5.2f} kBT | eta_mech={eta_str}")
+        print(f"  {name:35s}: J_hyd={r['J_hyd']:5.2f} ATP/min | A_obs={r['A_obs']:6.3f} kBT | B_fwd={r['B_fwd']:5.3f} kBT | eta={eta_str}")
     A_cyc_full = exact_cycle_ratio_8state(bm_full["Q"])
-    print(f"  Full benchmark non-Markovian cycle ratio: A_cyc = {A_cyc_full:.3f} kBT (Markov A_obs = {bm_full['A_obs']:.3f} kBT < B_fwd = {bm_full['B_fwd']:.3f} kBT)")
-    assert 1.0 <= bm_bare["J_hyd"] <= 1.6 and bm_bare["A_obs"] < 1.0
-    assert bm_aha1["A_obs"] < 1.0
+    A_cyc_hyd2 = exact_cycle_ratio_8state(bm_hyd2["Q"])
+    print(f"  Full (state-3 hyd) non-Markovian cycle ratio:  A_cyc = {A_cyc_full:.3f} kBT (A_obs = {bm_full['A_obs']:.3f} < B_fwd = {bm_full['B_fwd']:.3f} kBT)")
+    print(f"  State-2-only hyd non-Markovian cycle ratio:    A_cyc = {A_cyc_hyd2:.3f} kBT (A_obs = {bm_hyd2['A_obs']:.3f} > 2.1 kBT > B_fwd(1.80) = {bm_hyd2['B_fwd']:.3f} kBT)")
+    assert 1.0 <= bm_bare["J_hyd"] <= 1.6 and abs(bm_bare["A_obs"]) < 1.0
+    assert 2.0 <= bm_no_sba1["J_hyd"] <= 2.4 and abs(bm_no_sba1["A_obs"]) < 1.0
     assert 2.3 <= bm_full["J_hyd"] <= 2.9 and 1.9 <= bm_full["A_obs"] <= 2.3 and A_cyc_full < bm_full["B_fwd"]
     assert abs(bm_atpgs["A_obs"]) < 1e-12
+    assert 2.3 <= bm_hyd2["J_hyd"] <= 2.9 and bm_hyd2["A_obs"] > 2.1 and bm_hyd2["A_obs"] > bm_hyd2["B_fwd"] and A_cyc_hyd2 > 2.1
+    assert abs(bm_hyd2["J_conf"] / bm_hyd2["J_hyd"] - bm_hyd2["eta2_ana"]) < 1e-10
     print("  [PASS] Theorem 2 verified.\n")
 
 
 # ============================================================================
-# SECTION 4: THEOREM 3 — CLIENT ENRICHMENT DUALITY (C_T vs C_D) & SYMMETRY
+# SECTION 4: THEOREM 3 — CLIENT ENRICHMENT DUALITY (C_T vs C_D) & XU (2020)
 # ============================================================================
 def solve_10state_client(
     dmu, dG_UM, rho_TD, r_free, dG_tether,
@@ -554,7 +682,6 @@ def solve_10state_client(
     K_eq = np.exp(-dG_UM)
     E_num = (pi[1] / pi[0]) / K_eq
 
-    # Exact analytical CT & CD parameters:
     k_hyd_eff_U = k_hyd_U / (1.0 + (k_syn_U / k_op_DU) * (1.0 + k_cl_DU / k_off_UD))
     k_hyd_eff_M = k_hyd_M / (1.0 + (k_syn_M / k_op_DM) * (1.0 + k_cl_DM / k_off_MD))
     k_esc_TU = k_op_TU * k_off_UT / (k_off_UT + k_cl_TU)
@@ -578,11 +705,10 @@ def solve_10state_client(
 
 def verify_theorem_3():
     print("=" * 76)
-    print("SECTION 4: THEOREM 3 — SYMMETRIC TETHER-SEVERING vs CLIENT DIRECTIONALITY")
+    print("SECTION 4: THEOREM 3 — SYMMETRIC TETHER-SEVERING, DUALITY & XU (2020)")
     print("=" * 76)
 
     # Part A: Exact Symmetric Tether-Severing No-Enrichment test
-    # Vigorous ATPase (dmu=20 kBT, k_hyd=2.6 min^-1), 10^6x closed-clamp folding catalysis!
     res_sym = solve_10state_client(
         dmu=20.0, dG_UM=3.0, rho_TD=3.33, r_free=3.33, dG_tether=5.0,
         dGb_UT=-2.0, dGb_MT=-2.0, dGb_UD=2.0, dGb_MD=2.0,
@@ -626,7 +752,7 @@ def verify_theorem_3():
     assert abs(r_tight_wt["E_num"] - 1.0) < 1e-11 and speedup > 4000.0
 
     # Part B: 500-trial random machine-precision verification of CT & CD master formulas
-    # + 1,000-trial verification of CT+CD+sol and 5-rung convex hull!
+    # + 1,000-trial verification of CT+CD+sol and 5-rung convex hull
     rng = np.random.default_rng(30303)
     max_err_CT = 0.0
     max_err_CD = 0.0
@@ -657,13 +783,11 @@ def verify_theorem_3():
         if trial < 500:
             max_err_CT = max(max_err_CT, abs(rCT["lnE_num"] - rCT["lnE_CT"]))
             max_err_CD = max(max_err_CD, abs(rCD["lnE_num"] - rCD["lnE_CD"]))
-        # Finite solution rate monotonicity for CT:
         k_s = 10.0 ** rng.uniform(-3.0, 0.5)
         rCTs = solve_10state_client(**kw, k_sol=k_s, k_fold_CT=2.0)
         lo_s, hi_s = min(0.0, rCT["lnE_CT"]), max(0.0, rCT["lnE_CT"])
         if rCTs["lnE_num"] < lo_s - 1e-8 or rCTs["lnE_num"] > hi_s + 1e-8:
             viol_sol += 1
-        # Full 5-rung convex hull:
         rOT = solve_10state_client(**kw, k_fold_OT=2.0)
         rOD = solve_10state_client(**kw, k_fold_OD=2.0)
         kr5 = 10.0 ** rng.uniform(-2.0, 1.5, 5)
@@ -679,10 +803,7 @@ def verify_theorem_3():
     print(f"  Monotonicity & 5-rung convex hull (1,000 trials): viol_sol={viol_sol}, viol_5rung={viol_5rung}")
     assert max_err_CT < 1e-9 and max_err_CD < 1e-9 and viol_sol == 0 and viol_5rung == 0
 
-    # Part C: Published-parameter client-class benchmarks!
-    # 1) Pre-hydrolysis CT remodeling with pure published ATPase gating ONLY:
-    #    Lorenz 2014 GR-inhibited k_hyd^U = 0.2 min^-1 vs Vollmar 2024 full-complex k_hyd^M = 2.6 min^-1 (13x!)
-    #    (identical affinities & closing/opening for U and M)
+    # Part C: Published-parameter client-class benchmarks
     r_gate_only = solve_10state_client(
         dmu=20.0, dG_UM=3.0, rho_TD=3.33, r_free=3.33, dG_tether=4.5,
         dGb_UT=-2.0, dGb_MT=-2.0, dGb_UD=2.0, dGb_MD=2.0,
@@ -691,7 +812,6 @@ def verify_theorem_3():
         k_cl_TU=2.0, k_cl_TM=2.0, k_cl_DU=0.05, k_cl_DM=0.05,
         k_hyd_U=0.2, k_hyd_M=2.6, k_fold_CT=5.0
     )
-    # 2) Pre-hydrolysis CT remodeling with p23/maturation-clamp locking (Noddings 2022) + ATPase gating (Lorenz/Vollmar):
     r_CT_full = solve_10state_client(
         dmu=20.0, dG_UM=3.0, rho_TD=3.33, r_free=3.33, dG_tether=4.5,
         dGb_UT=-3.0, dGb_MT=1.0, dGb_UD=1.0, dGb_MD=3.0,
@@ -700,8 +820,6 @@ def verify_theorem_3():
         k_cl_TU=2.0, k_cl_TM=2.0, k_cl_DU=0.05, k_cl_DM=0.05,
         k_hyd_U=0.2, k_hyd_M=2.6, k_fold_CT=5.0
     )
-    # 3) Post-hydrolysis CD remodeling (Tian et al. 2025 ADP-bound Hsp90-Cdc37/FKBP51-PINK1!):
-    #    Client-BLIND hydrolysis (k_hyd_U = k_hyd_M = 2.6 min^-1!), ONLY Cdc37 preferential capture of U in O_T!
     r_CD_pink1 = solve_10state_client(
         dmu=20.0, dG_UM=3.0, rho_TD=3.33, r_free=3.33, dG_tether=5.0,
         dGb_UT=-3.5, dGb_MT=1.5, dGb_UD=1.0, dGb_MD=2.5,
@@ -710,7 +828,6 @@ def verify_theorem_3():
         k_cl_TU=2.0, k_cl_TM=2.0, k_cl_DU=0.05, k_cl_DM=0.05,
         k_hyd_U=2.6, k_hyd_M=2.6, k_fold_CD=5.0
     )
-    # 4) Active-unfolding regime (Hsp70-like: tight U capture in CT, fast hydrolysis on U, E < 1!):
     r_unfold = solve_10state_client(
         dmu=20.0, dG_UM=3.0, rho_TD=3.33, r_free=3.33, dG_tether=4.5,
         dGb_UT=-3.5, dGb_MT=1.0, dGb_UD=1.0, dGb_MD=2.5,
@@ -725,6 +842,27 @@ def verify_theorem_3():
     print(f"  CD post-hyd (Tian 2025 PINK1, k_hyd blind): Lam_U={r_CD_pink1['Lam_U']:6.1f}, Lam_M={r_CD_pink1['Lam_M']:5.2f} => E={r_CD_pink1['E_num']:7.2f} (ln E={r_CD_pink1['lnE_num']:+.3f} kBT)")
     print(f"  CT active unfolding (Hsp70-like):           G_U={r_unfold['G_U']:6.1f}, G_M={r_unfold['G_M']:6.2f} => E={r_unfold['E_num']:7.4f} (ln E={r_unfold['lnE_num']:+.3f} kBT)")
     assert r_gate_only["E_num"] > 1.0 and r_CT_full["E_num"] > 10.0 and r_CD_pink1["E_num"] > 10.0 and r_unfold["E_num"] < 0.1
+
+    # Part D: Quantitative comparison with H. Xu (2020, Biophys. J. 119, 1538, Table 1, v-Src):
+    # At [ATP]=250 uM, [ADP]=[Pi]=1 uM, client-blind hydrolysis k_hyd^d = k_hyd^m = 0.33 s^-1:
+    # Open binding affinity bias (k_off_d = 5.6e-3 s^-1 vs k_off_m = 0.62 s^-1, 110.7x) forces
+    # non-hydrolytic reopening asymmetry via cycle closure (k_op_Td = 5.4e-3 vs k_op_Tm = 5e-5 s^-1, 108x).
+    kf1_xu, kr1_xu = 6.7e-4 * 250.0, 0.145
+    k_cl_xu, k_hyd_xu = 0.33, 0.33
+    k_off_d_xu, k_off_m_xu = 5.6e-3, 0.62
+    k_op_Td_xu, k_op_Tm_xu = 5.4e-3, 5.0e-5
+    k_unb_d_xu = k_off_d_xu + kr1_xu * k_off_d_xu / (k_off_d_xu + kf1_xu)
+    k_unb_m_xu = k_off_m_xu + kr1_xu * k_off_m_xu / (k_off_m_xu + kf1_xu)
+    k_esc_Td_xu = k_op_Td_xu * k_unb_d_xu / (k_unb_d_xu + k_cl_xu)
+    k_esc_Tm_xu = k_op_Tm_xu * k_unb_m_xu / (k_unb_m_xu + k_cl_xu)
+    gamma_ratio_xu = (k_hyd_xu / k_esc_Tm_xu) / (k_hyd_xu / k_esc_Td_xu)
+    p_rel_d_xu = k_off_d_xu / (k_off_d_xu + kf1_xu)
+    p_rel_m_xu = k_off_m_xu / (k_off_m_xu + kf1_xu)
+    print(f"Comparison with H. Xu (2020, Biophys. J. 119, 1538, Table 1 v-Src, client-blind k_hyd=0.33 s^-1):")
+    print(f"  Cycle-closure-forced T-arm escape asymmetry: k_esc_Td={k_esc_Td_xu:.3e} vs k_esc_Tm={k_esc_Tm_xu:.3e} s^-1")
+    print(f"  => Gamma_tilde^m / Gamma_tilde^d = {gamma_ratio_xu:.2f} (Delta Phi = +{np.log(gamma_ratio_xu):.3f} kBT)")
+    print(f"  Plus post-hydrolysis open-apo release/re-capture bias: p_rel(m)/p_rel(d) = {p_rel_m_xu:.4f}/{p_rel_d_xu:.4f} = {p_rel_m_xu/p_rel_d_xu:.2f}x")
+    assert gamma_ratio_xu > 4.0 and (p_rel_m_xu / p_rel_d_xu) > 20.0
     print("  [PASS] Theorem 3 verified.\n")
 
 
@@ -739,10 +877,10 @@ def verify_theorem_4A():
     dmu_PTM = 20.0
     dG_UM = 3.0
     rho_P0_eq = 1.0
-    c_P, c_0 = 0.9, 0.1  # constitutive CK2 phosphorylation (Vaughan 2008)
+    c_P, c_0 = 0.9, 0.1
     dmu_eff = dmu_PTM + np.log((c_P / c_0) / rho_P0_eq)
 
-    dG_tether = 4.0       # E33A structural ATP tether (NO Hsp90 hydrolysis!)
+    dG_tether = 4.0
     dGb_UP, dGb_MP = -3.0, 0.0
     dGb_U0, dGb_M0 = 1.0, 3.0
     ddG_cl_U, ddG_cl_M = 0.0, -3.0
@@ -761,7 +899,6 @@ def verify_theorem_4A():
     k_op_PU, k_op_PM = k_cl_PU * np.exp(Om[4] - Om[2]), k_cl_PM * np.exp(Om[5] - Om[3])
     k_op_0U, k_op_0M = k_cl_0U * np.exp(Om[6] - Om[8]), k_cl_0M * np.exp(Om[7] - Om[9])
 
-    # Steric occlusion of Cdc37-pS13 while unfolded kinase sits in clamp (Oberoi 2022; Jaime-Garza 2023):
     k_PP5_U, k_PP5_M = 0.05, 5.0
     k_rev_U = k_PP5_U * np.exp(-(Om[4] - Om[6] + dmu_PTM))
     k_rev_M = k_PP5_M * np.exp(-(Om[5] - Om[7] + dmu_PTM))
@@ -794,8 +931,6 @@ def verify_theorem_4A():
     E_pp5_ana = np.exp(Phi(G_PP5_M, dmu_eff) - Phi(G_PP5_U, dmu_eff))
     rel_err = abs(E_pp5_num - E_pp5_ana) / E_pp5_ana
 
-    # Open-state PP5 locus (pS13 fully occluded in closed clamp, unmasked upon reopening/maturation;
-    # Oberoi 2022 / Jaime-Garza 2023): O_P X <-> O_0 X
     k_PP5_open_U, k_PP5_open_M = 0.05, 5.0
     k_rev_open_U = k_PP5_open_U * np.exp(-(Om[2] - Om[8] + dmu_PTM))
     k_rev_open_M = k_PP5_open_M * np.exp(-(Om[3] - Om[9] + dmu_PTM))
@@ -824,8 +959,6 @@ def verify_theorem_4B():
 
     dmu_70 = 20.0
     dmu_90 = 20.0
-    # Purified apo-GR is native & ligand-competent at equilibrium (Kirschke 2014):
-    # G(M) - G(U) = -2.0 kBT => K_eq = e^2 = 7.389 (88.08% active at equilibrium)
     dG_UM = -2.0
     K_eq = np.exp(-dG_UM)
     k_sol = 0.01
@@ -873,14 +1006,11 @@ def verify_theorem_4B():
         Om[11] = Om[13] + ddG_cl_M + (4.0 if mode != "E33A_supp" else 1.0)
 
         if mode == "D93N":
-            # Cannot bind ATP (Kirschke 2014): no ATP-occupied O_T/C_T states; only weak open-apo interaction
             cT, cD = 0.0, 1.0
             k_cl_TU, k_cl_TM, k_hyd_U, k_hyd_M = 0.0, 0.0, 0.0, 0.0
         elif mode == "E47A":
-            # Binds ATP, closes into tight clamp/loading trap, k_hyd = 0 (Kirschke 2014)
             k_cl_TU, k_cl_TM, k_hyd_U, k_hyd_M = 2.0, 2.0, 0.0, 0.0
         elif mode == "WT":
-            # Binds ATP, closes, remodels GR in C_T, hydrolyzes ATP (Lorenz 2014 / Vollmar 2024)
             k_cl_TU, k_cl_TM, k_hyd_U, k_hyd_M = 2.0, 2.0, 0.2, 2.6
         elif mode == "E33A_supp":
             k_cl_TU, k_cl_TM, k_hyd_U, k_hyd_M = 10.0, 10.0, 0.0, 0.0
@@ -967,8 +1097,10 @@ def verify_theorem_4B():
     assert summary["WT"][0] > 1.0 and summary["WT"][3] > 1.0
     assert abs(summary["E33A_supp"][3] - 1.0) < 1e-12 and summary["E33A_supp"][2] > 50.0 * summary["E47A"][2]
     print(f"Max Schur-complement counter-pumping formula error = {max_schur_err:.2e}")
+    print(f"Exact free-M rescue ratios vs E47A ({summary['E47A'][2]:.2e}): "
+          f"WT = {summary['WT'][2]/summary['E47A'][2]:.1f}x, "
+          f"E33A+suppressor = {summary['E33A_supp'][2]/summary['E47A'][2]:.1f}x")
 
-    # Robustness check: direct thermodynamically consistent passive Hop handoff (Hsp70·D·U <-> Hsp90·O_T·U, edge 4<->6)
     rho70, rho90 = 3.0, 3.33
     cD70, cT90 = 1.0 / (1.0 + rho70), rho90 / (1.0 + rho90)
     ratio_6_over_4 = (cT90 * np.exp(-(-2.0))) / (cD70 * np.exp(-(-4.0)))

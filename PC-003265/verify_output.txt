@@ -1,38 +1,42 @@
 === VERIFYING PC-003265 (10 CMIP LEs, 481 members; 9 CMIP6 DAMIP models; 9 ETIN-MIP GCMs; 6 CESM1-SOM runs) ===
 
---- 1. 1979-2022 Forced IPO Trend Across Definitions (10 LEs, 481 Members) ---
-  TPI_raw_C      : MMM=-0.077 ± 0.057 (95% [-0.205,+0.051], p=0.2062) | RE=-0.076 (HK [-0.205,+0.052]) | tau=0.164 I2=94.4% | neg=6/10
-  TPI_raw_norm   : MMM=-0.235 ± 0.191 (95% [-0.668,+0.198], p=0.2511) | RE=-0.233 (HK [-0.668,+0.202]) | tau=0.526 I2=93.8% | neg=6/10
-  TPI_dtlin      : MMM=-0.426 ± 0.160 (95% [-0.787,-0.065], p=0.0257) | RE=-0.419 (HK [-0.777,-0.061]) | tau=0.397 I2=88.7% | neg=9/10
-  EOF_LW26_lin   : MMM=-0.357 ± 0.366 (95% [-1.185,+0.471], p=0.3545) | RE=-0.376 (HK [-1.219,+0.466]) | tau=1.158 I2=98.3% | neg=7/10
-  EOF_GMSST      : MMM=-0.755 ± 0.082 (95% [-0.941,-0.570], p=0.0000) | RE=-0.758 (HK [-0.944,-0.572]) | tau=0.207 I2=70.1% | neg=10/10
-  EOF_int_gmsub  : MMM=-0.377 ± 0.218 (95% [-0.870,+0.116], p=0.1180) | RE=-0.347 (HK [-0.832,+0.138]) | tau=0.601 I2=94.3% | neg=8/10
-  EOF_int_dtlin  : MMM=+0.687 ± 0.335 (95% [-0.070,+1.443], p=0.0704) | RE=+0.715 (HK [-0.015,+1.445]) | tau=0.791 I2=96.4% | neg=2/10
-  EOF_obs_pacsub : MMM=-0.747 ± 0.145 (95% [-1.075,-0.419], p=0.0006) | RE=-0.738 (HK [-1.064,-0.412]) | tau=0.411 I2=91.5% | neg=9/10
-  EOF_obs_gmsub  : MMM=-0.746 ± 0.144 (95% [-1.071,-0.421], p=0.0006) | RE=-0.737 (HK [-1.060,-0.414]) | tau=0.404 I2=91.1% | neg=9/10
-  EOF_obs_dtlin  : MMM=+0.574 ± 0.128 (95% [+0.285,+0.864], p=0.0015) | RE=+0.579 (HK [+0.290,+0.868]) | tau=0.360 I2=88.3% | neg=0/10
+--- 1. 1979-2022 Forced IPO Trend Index-by-Index (10 LEs, 481 Members) ---
+  EOF_GMSST       [SIG-NEG ]: MMM=-0.755 ± 0.082 (95% [-0.941,-0.570], p=0.0000) | RE=-0.758 (HK [-0.944,-0.572]) | tau=0.207 I2=70.1% | neg=10/10 | C5/C6=-0.607/-0.819
+  EOF_obs_pacsub  [SIG-NEG ]: MMM=-0.747 ± 0.145 (95% [-1.075,-0.419], p=0.0006) | RE=-0.738 (HK [-1.064,-0.412]) | tau=0.411 I2=91.5% | neg= 9/10 | C5/C6=-0.654/-0.787
+  EOF_obs_gmsub   [SIG-NEG ]: MMM=-0.746 ± 0.144 (95% [-1.071,-0.421], p=0.0006) | RE=-0.737 (HK [-1.060,-0.414]) | tau=0.404 I2=91.1% | neg= 9/10 | C5/C6=-0.655/-0.785
+  TPI_dtlin       [SIG-NEG ]: MMM=-0.426 ± 0.160 (95% [-0.787,-0.065], p=0.0257) | RE=-0.419 (HK [-0.777,-0.061]) | tau=0.397 I2=88.7% | neg= 9/10 | C5/C6=-0.293/-0.483
+  EOF_int_gmsub   [INDIST-0]: MMM=-0.377 ± 0.218 (95% [-0.870,+0.116], p=0.1180) | RE=-0.347 (HK [-0.832,+0.138]) | tau=0.601 I2=94.3% | neg= 8/10 | C5/C6=-0.376/-0.377
+  TPI_raw_norm    [INDIST-0]: MMM=-0.235 ± 0.191 (95% [-0.668,+0.198], p=0.2511) | RE=-0.233 (HK [-0.668,+0.202]) | tau=0.526 I2=93.8% | neg= 6/10 | C5/C6=-0.173/-0.261
+  TPI_raw_C       [INDIST-0]: MMM=-0.077 ± 0.057 (95% [-0.205,+0.051], p=0.2062) | RE=-0.076 (HK [-0.205,+0.052]) | tau=0.164 I2=94.4% | neg= 6/10 | C5/C6=-0.064/-0.083
+  EOF_LW26_lin    [INDIST-0]: MMM=-0.357 ± 0.366 (95% [-1.185,+0.471], p=0.3545) | RE=-0.376 (HK [-1.219,+0.466]) | tau=1.158 I2=98.3% | neg= 7/10 | C5/C6=-0.487/-0.302
+  EOF_int_dtlin   [INDIST-0]: MMM=+0.687 ± 0.335 (95% [-0.070,+1.443], p=0.0704) | RE=+0.715 (HK [-0.015,+1.445]) | tau=0.791 I2=96.4% | neg= 2/10 | C5/C6=+0.483/+0.774
+  EOF_obs_dtlin   [SIG-POS ]: MMM=+0.574 ± 0.128 (95% [+0.285,+0.864], p=0.0015) | RE=+0.579 (HK [+0.290,+0.868]) | tau=0.360 I2=88.3% | neg= 0/10 | C5/C6=+0.513/+0.600
 
-  Algebraic leakage: alpha_lin=+2.5328 s/K * Tglob_dtlin=+0.4132 K = +1.046 s/44yr (total Obs_dtlin - Obs_gmsub shift = +1.320 s/44yr; closure err <= 0.0027)
+  TPI_dtlin vs TPI_raw_norm: mean shift=-0.191 ± 0.055s (8/10 neg), driven by 104-yr secular TPI slope=+0.160 ± 0.064s/44yr (8/10 pos; alpha_unif,TPI=0)
+  EOF_int_gmsub vs EOF_obs_gmsub: mean shift=+0.369 ± 0.097s (9/10 pos); r(EOF_int_gmsub, TPI_raw)=+0.906, r(EOF_int_gmsub, EOF_obs_gmsub)=+0.939
+  Algebraic leakage: alpha_lin=+2.5328 s/K * Tglob_dtlin=+0.4132 K = +1.046 s/44yr (total Obs_dtlin - Obs_gmsub shift=+1.320 s/44yr; Pac-Glob offset=+0.0080±0.0024; closure err <= 0.0027)
   LW26 non-swapped m=1 (n=3) shift vs GMreg: +0.687 vs -0.686 (delta=+1.374 s/44yr)
   LW26 swapped     m=2 (n=7) mean  vs GMreg: -0.805 vs -0.785 (delta=-0.020 s/44yr)
 
 --- 2. Empirical 481-Member Exceedance vs 4 Obs SSTs & Neff Audit ---
-  vs ERSSTv5   : TPI_raw=-0.844C (-2.95s) [ 6/481= 1.2%] | ObsProj_pac=-3.26s [ 3/481= 0.6%]
-  vs HadISST1  : TPI_raw=-0.726C (-2.47s) [12/481= 2.5%] | ObsProj_pac=-2.67s [15/481= 3.1%]
-  vs COBE-SST2 : TPI_raw=-0.786C (-2.87s) [ 7/481= 1.5%] | ObsProj_pac=-2.92s [ 9/481= 1.9%]
-  vs Kaplan-v3 : TPI_raw=-0.629C (-2.45s) [12/481= 2.5%] | ObsProj_pac=-1.96s [57/481=11.9%]
+  vs ERSSTv5   : TPI_raw=-0.844C (-2.95s) [ 6/481= 1.2%] | ObsProj_pac=-3.26s [ 3/481= 0.6%] | SO_pac=-0.159K
+  vs HadISST1  : TPI_raw=-0.726C (-2.47s) [12/481= 2.5%] | ObsProj_pac=-2.67s [15/481= 3.1%] | SO_pac=-0.059K
+  vs COBE-SST2 : TPI_raw=-0.786C (-2.87s) [ 7/481= 1.5%] | ObsProj_pac=-2.92s [ 9/481= 1.9%] | SO_pac=+0.041K
+  vs Kaplan-v3 : TPI_raw=-0.629C (-2.45s) [12/481= 2.5%] | ObsProj_pac=-1.96s [57/481=11.9%] | SO_pac=+0.530K
   ERSSTv5 10y-LP TPI Neff audit: r1=0.848, Neff=3.62, SE_naive=0.38s, SE_Neff=1.96s vs empirical 481-member internal SD=0.97s
 
 --- 3. CMIP6 DAMIP Single-Forcing Attribution (Recomputed Live via 10y Butterworth LP) ---
   Total DAMIP single-forcing realizations verified: 222 (GHG/AER/NAT across 9 models) + 33 (stratO3 across 4 models) = 255
-  1950-1979 hist-aer (k=9): R1=-0.492C, R2=-0.242C, R3=-0.157C | ObsProj_pac=+0.442±0.122s (p=0.0068, +:8/9) | TPI=+0.289±0.134s
-  1979-2020 hist-GHG (k=9): R1=+0.866C, R2=+0.841C, R3=+0.721C | dSSTx=-0.107±0.032C (p=0.0101, neg:8/9) | SO_pac=+0.629±0.093K
-  1979-2020 hist-GHG (k=9): TPI=+0.165±0.159s (p=0.3285) | ObsProj_pac=-0.192±0.152s (neg:7/9)
-  1979-2020 hist-aer (k=9): TPI=+0.105±0.263s (p=0.7008) | ObsProj_pac=+0.081±0.218s
-  1979-2020 hist-nat (k=8): TPI=-0.064±0.139s | ObsProj_pac=-0.092±0.108s
-  1979-2020 stratO3  (k=4): TPI=-0.291±0.256s | ObsProj_pac=-0.309±0.204s | SO_pac=-0.080±0.036K
-  1979-2022 hist+ssp245 (k=3): ObsProj_pac GHG=-0.479±0.324s (neg:3/3) | AER=-0.311±0.390s
-  Inter-model TPI variance: SD(AER)=0.789s vs SD(GHG)=0.476s -> AER share = 73.3% | 5-LE r(ALL, GHG+AER) = +0.865
+  hist-aer 50-79 (/30) (k=9): TPI=+0.289±0.134 (p=0.0641) | Proj=+0.442±0.122 (p=0.0068, -1/+8) | R1/2/3=-0.492/-0.242/-0.157 | dSSTx=-0.001±0.019 | SO=-0.062±0.039
+  hist-GHG 50-79 (/30) (k=9): TPI=+0.138±0.150 (p=0.3847) | Proj=-0.086±0.128 (p=0.5223, -4/+5) | R1/2/3=+0.310/+0.319/+0.249 | dSSTx=-0.016±0.025 | SO=+0.109±0.047
+  hist-GHG 79-14 (/44) (k=9): TPI=+0.122±0.184 (p=0.5270) | Proj=-0.174±0.192 (p=0.3912, -5/+4) | R1/2/3=+0.868/+0.829/+0.720 | dSSTx=-0.118±0.030 | SO=+0.620±0.097
+  hist-GHG 79-20 (/44) (k=9): TPI=+0.165±0.159 (p=0.3285) | Proj=-0.192±0.152 (p=0.2417, -7/+2) | R1/2/3=+0.866/+0.841/+0.721 | dSSTx=-0.107±0.032 | SO=+0.629±0.093
+  hist-aer 79-20 (/44) (k=9): TPI=+0.105±0.263 (p=0.7008) | Proj=+0.081±0.218 (p=0.7186, -4/+5) | R1/2/3=-0.026/-0.031/-0.095 | dSSTx=-0.021±0.028 | SO=+0.014±0.102
+  hist-nat 79-20 (/44) (k=8): TPI=-0.064±0.139 (p=0.6596) | Proj=-0.092±0.108 (p=0.4230, -5/+3) | R1/2/3=+0.125/+0.053/+0.017 | dSSTx=+0.042±0.013 | SO=+0.147±0.059
+  stratO3  79-20 (/44) (k=4): TPI=-0.291±0.256 (p=0.3378) | Proj=-0.309±0.204 (p=0.2280, -3/+1) | R1/R2/R3=  —   | dSSTx=-0.041±0.024 | SO=-0.080±0.036
+  GHG+ssp  79-22 (/44) (k=3): TPI=-0.190±0.338 (p=0.6305) | Proj=-0.479±0.324 (p=0.2775, -3/+0) | R1/2/3=+0.921/+0.764/+0.716 | dSSTx=-0.095±0.090 | SO=+0.455±0.219
+  AER+ssp  79-22 (/44) (k=3): TPI=-0.362±0.503 (p=0.5463) | Proj=-0.311±0.390 (p=0.5093, -2/+1) | R1/2/3=-0.012/-0.153/-0.086 | dSSTx=+0.014±0.048 | SO=-0.059±0.074
+  Inter-model TPI variance: SD(AER)=0.789s vs SD(GHG)=0.476s -> AER share=73.3%, r(GHG,AER)=-0.120 | 5-LE r(ALL, GHG+AER)=+0.865
   Explicit 1979-2020 Additivity (obs-sigma/44yr, TPI):
     CanESM5       : GHG=-0.62, AER=-0.22, NAT=-0.17 -> SUM3=-1.01, +O3=-0.55 -> SUM4=-1.55 | ALL=-0.87
     MIROC6        : GHG=+0.29, AER=-1.19, NAT=-0.32 -> SUM3=-1.22, +O3=+0.03 -> SUM4=-1.19 | ALL=-0.30
@@ -40,15 +44,47 @@
     GISS-E2-1-G   : GHG=-0.21, AER=+0.31, NAT=+0.00 -> SUM3=+0.10 | ALL=-0.61
     ACCESS-ESM1-5 : GHG=+0.45, AER=+1.00, NAT=+0.40 -> SUM3=+1.85 | ALL=+1.10
 
---- 4. Causal SO/NH Teleconnections (ETIN-MIP & Dong 2026 CESM1-SOM) vs Internal/Forced 10-LE ---
-  ETIN-MIP SO-cooling (n=8): gamma_TPI=+0.270±0.090 s/K | gamma_Proj=+0.700±0.068 s/K (8/8 pos)
-  ETIN-MIP NH-cooling (n=8): TPI=+1.06±0.14s (8/8 pos)
-  Dong2026 CESM1-SOM amplifications vs base: flux(ITCZ)=2.53x TPI / 1.64x Proj; cloud=4.10x TPI / 2.33x Proj
+--- 4. Causal Teleconnections (ETIN-MIP & Dong 2026 CESM1-SOM) & Bivariate Internal SO-IPO Decomposition ---
+  ETIN-MIP SO-cooling (n=8): gamma_TPI=+0.270±0.090 s/K (7/8 pos; +0.078±0.026 C/K) | gamma_Proj=+0.700±0.068 s/K (8/8 pos, range [+0.460,+0.934])
+  ETIN-MIP circumpolar 45-65S (n=9): gamma_Proj=+0.610±0.121 s/K (8/9 pos) | gamma_TPI=+0.169±0.126 s/K (7/9 pos)
+  ETIN-MIP NH-cooling (n=8): TPI=+1.06±0.14s, Proj=+1.07±0.15s (8/8 pos)
+  Dong2026 CESM1-SOM raw amplifications vs base: flux(ITCZ)=2.53x TPI / 1.64x Proj (SO_pac-normalized: 1.81x / 1.18x); cloud=4.10x TPI / 2.33x Proj
   Two-way internal confounding ratio (Internal 10-LE / Causal ETIN-MIP): 5.66x (TPI), 2.78x (Proj)
   Within-LE internal AMV_rel -> TPI slope: -1.093 ± 0.395 s/K
+  Cross-model forced remote correlations with forced IPO (SO/AMV/IO/NH-SH): max |r| = 0.229 (all p > 0.50)
 
---- 5. 100,000-Draw Monte Carlo Attribution Budget (3-Product Full-SO Obs: ERSSTv5, HadISST1, COBE-SST2) ---
-  [ObsProj_pacsub] Raw CMIP=-0.747 -> +SO(unadj)=-0.987 -> +SO(ITCZ,3-obs)=-1.155 [-1.744,-0.621] (P<0=100.0%) | +SO(ITCZ,ERSST)=-1.273 | Exc(4-obs): 1.6%->4.9% | Share(3-obs): 25.3%->39.2%
-  [TPI_raw_norm  ] Raw CMIP=-0.235 -> +SO(unadj)=-0.327 -> +SO(ITCZ,3-obs)=-0.392 [-0.891,+0.079] (P<0=95.1%) | +SO(ITCZ,ERSST)=-0.437 | Exc(4-obs): 0.6%->1.0% | Share(3-obs): 8.5%->14.2%
+  Exact per-model internal SO SD recovery: 10-model RMS=0.1623 K vs embedded so_int_sd_pooled=0.1623 K (diff=0.000006 K)
+  [ObsProj_pacsub] Global-moment beta(SO|IPO)=+0.0640±0.0186 K/s (r=0.353, sd_SO|I=0.1519 K) | 10-mod MMM=+0.0641±0.0346 | DL-RE=+0.0481 | med=+0.0347 | excl-IPSL=+0.0314 | 481-pool=+0.0199 | struct-lambda=+0.0429
+    Internal-IPO share of SO gap (-0.342 K): global 1-step=-0.141K (41.3%, rem=-0.201K), simultaneous=-0.124K (36.4%, rem=-0.217K); 10-mod MMM=41.3%/36.4%; struct-lambda=27.6%/23.8%
+  [TPI_raw_norm  ] Global-moment beta(SO|IPO)=+0.0431±0.0166 K/s (r=0.257, sd_SO|I=0.1569 K) | 10-mod MMM=+0.0497±0.0362 | DL-RE=+0.0159 | med=+0.0263 | excl-IPSL=+0.0149 | 481-pool=+0.0087 | struct-lambda=+0.0359
+    Internal-IPO share of SO gap (-0.342 K): global 1-step=-0.109K (31.8%, rem=-0.233K), simultaneous=-0.104K (30.5%, rem=-0.238K); 10-mod MMM=36.8%/35.3%; struct-lambda=26.5%/25.3%
+
+--- 5. 100,000-Draw Monte Carlo: Baseline CMIP10 vs. Labeled Conditional Southern Ocean What-If Scenarios ---
+
+  [ObsProj_pacsub] Obs3=-2.949s, Obs4=-2.703s, ERSST=-3.260s
+    Residual SO gap (simultaneous, after removing internal-IPO part): mean=-0.216 K [95% -0.589,+0.162], SD=0.192 K, |z|=1.13, P(<0)=87.0%
+    S0  Baseline CMIP10 (unadjusted forced)        : -0.747 [-1.074,-0.418] (P<0=100.0%) | Share 3-obs=25.3% (4-obs=27.6%) | Unexpl(3-obs)=74.7% | Exc(4-obs)= 1.6%
+    S1a What-if: 1-step int-IPO rem, ETIN only     : -0.888 [-1.310,-0.466] (P<0=100.0%) | Share 3-obs=30.1% (4-obs=32.8%) | Unexpl(3-obs)=69.9% | Exc(4-obs)= 2.5%
+    S1a What-if: 1-step int-IPO rem, +1.70x ITCZ   : -0.986 [-1.557,-0.440] (P<0=100.0%) | Share 3-obs=33.4% (4-obs=36.5%) | Unexpl(3-obs)=66.6% | Exc(4-obs)= 3.4%
+    S1b What-if: Simult int-IPO rem, ETIN only     : -0.894 [-1.322,-0.465] (P<0=100.0%) | Share 3-obs=30.3% (4-obs=33.1%) | Unexpl(3-obs)=69.7% | Exc(4-obs)= 2.5%
+    S1b What-if: Simult int-IPO rem, +1.70x ITCZ   : -1.005 [-1.610,-0.430] (P<0= 99.9%) | Share 3-obs=34.1% (4-obs=37.2%) | Unexpl(3-obs)=65.9% | Exc(4-obs)= 3.6%
+    S1b What-if: Simult (ERSSTv5 SO), +1.70x ITCZ  : -1.109 [-1.712,-0.549] (P<0=100.0%) | Share 3-obs=37.6% (4-obs=41.0%) | Unexpl(3-obs)=62.4% | Exc(4-obs)= 4.5%
+    S1c What-if: Struct-lambda rem, +1.70x ITCZ    : -1.056 [-1.654,-0.497] (P<0=100.0%) | Share 3-obs=35.8% (4-obs=39.1%) | Unexpl(3-obs)=64.2% | Exc(4-obs)= 4.0%
+    S2  Upper-bound what-if: 100% SO, ETIN only    : -0.987 [-1.407,-0.573] (P<0=100.0%) | Share 3-obs=33.5% (4-obs=36.5%) | Unexpl(3-obs)=66.5% | Exc(4-obs)= 3.1%
+    S2  Upper-bound what-if: 100% SO, +1.70x ITCZ  : -1.154 [-1.742,-0.617] (P<0=100.0%) | Share 3-obs=39.1% (4-obs=42.7%) | Unexpl(3-obs)=60.9% | Exc(4-obs)= 5.0%
+    S2  Upper-bound what-if: 100% SO (ERSST),+1.70x: -1.273 [-1.860,-0.744] (P<0=100.0%) | Share 3-obs=43.2% (4-obs=47.1%) | Unexpl(3-obs)=56.8% | Exc(4-obs)= 6.4%
+
+  [TPI_raw_norm] Obs3=-2.762s, Obs4=-2.685s, ERSST=-2.953s
+    Residual SO gap (simultaneous, after removing internal-IPO part): mean=-0.238 K [95% -0.601,+0.129], SD=0.186 K, |z|=1.28, P(<0)=89.9%
+    S0  Baseline CMIP10 (unadjusted forced)        : -0.235 [-0.667,+0.199] (P<0= 87.4%) | Share 3-obs= 8.5% (4-obs= 8.7%) | Unexpl(3-obs)=91.5% | Exc(4-obs)= 0.7%
+    S1a What-if: 1-step int-IPO rem, ETIN only     : -0.298 [-0.753,+0.154] (P<0= 91.4%) | Share 3-obs=10.8% (4-obs=11.1%) | Unexpl(3-obs)=89.2% | Exc(4-obs)= 0.8%
+    S1a What-if: 1-step int-IPO rem, +1.70x ITCZ   : -0.342 [-0.836,+0.136] (P<0= 92.8%) | Share 3-obs=12.4% (4-obs=12.7%) | Unexpl(3-obs)=87.6% | Exc(4-obs)= 0.9%
+    S1b What-if: Simult int-IPO rem, ETIN only     : -0.299 [-0.755,+0.154] (P<0= 91.4%) | Share 3-obs=10.8% (4-obs=11.1%) | Unexpl(3-obs)=89.2% | Exc(4-obs)= 0.8%
+    S1b What-if: Simult int-IPO rem, +1.70x ITCZ   : -0.345 [-0.841,+0.136] (P<0= 92.8%) | Share 3-obs=12.5% (4-obs=12.8%) | Unexpl(3-obs)=87.5% | Exc(4-obs)= 0.9%
+    S1b What-if: Simult (ERSSTv5 SO), +1.70x ITCZ  : -0.388 [-0.897,+0.094] (P<0= 94.7%) | Share 3-obs=14.0% (4-obs=14.4%) | Unexpl(3-obs)=86.0% | Exc(4-obs)= 1.1%
+    S1c What-if: Struct-lambda rem, +1.70x ITCZ    : -0.354 [-0.853,+0.127] (P<0= 93.3%) | Share 3-obs=12.8% (4-obs=13.2%) | Unexpl(3-obs)=87.2% | Exc(4-obs)= 1.0%
+    S2  Upper-bound what-if: 100% SO, ETIN only    : -0.327 [-0.777,+0.122] (P<0= 93.2%) | Share 3-obs=11.8% (4-obs=12.2%) | Unexpl(3-obs)=88.2% | Exc(4-obs)= 0.9%
+    S2  Upper-bound what-if: 100% SO, +1.70x ITCZ  : -0.392 [-0.887,+0.086] (P<0= 95.0%) | Share 3-obs=14.2% (4-obs=14.6%) | Unexpl(3-obs)=85.8% | Exc(4-obs)= 1.1%
+    S2  Upper-bound what-if: 100% SO (ERSST),+1.70x: -0.438 [-0.945,+0.046] (P<0= 96.4%) | Share 3-obs=15.8% (4-obs=16.3%) | Unexpl(3-obs)=84.2% | Exc(4-obs)= 1.2%
 
 ALL PC-003265 ASSERTIONS PASSED CLEANLY (EXIT 0).

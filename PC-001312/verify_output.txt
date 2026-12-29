@@ -3,29 +3,37 @@ PC-001312 VERIFICATION SUITE (All-Order Bubble-Chain QRR in Finite Pulses)
 ==============================================================================
 
 ==============================================================================
-SECTION 1: Kallen-Lehmann Spectral Positivity, Z=1 Failure & Sum-of-Squares
+SECTION 1: Positivity, Complex l^2-Plane Analyticity & All-Order Cut Proof
 ==============================================================================
-  [Witness Z=1 positivity failure at chi_l=10, l2=50 m^2]:
+  [1A. Witness Z=1 positivity failure at chi_l=10, l2=50 m^2]:
     Im(Pi_1)    = +5.085159e-03 m^2  (> 0 -> VIOLATES Kallen-Lehmann positivity!)
     Im(Pi_0)    = -1.261176e-01 m^2
     Im(Sigma_1) = -1.210324e-01 m^2  (< 0 -> STRICTLY NEGATIVE!)
   [Exact crossing identity Im(Pi_0)+Im(Pi_i) == Im(Sigma_i)^SoS]: max rel_err = 2.12e-08
-  [Spin-resolved -R_{1,2}(s=+/-1) sum-of-squares vs Airy tau-quad]: max rel_err = 9.87e-09
+  [1B. Spin-resolved -R_{1,2}(s=+/-1) sum-of-squares vs Airy tau-quad]: max rel_err = 9.87e-09
   [Airy Cauchy-Schwarz bound max |Ai(x)|/sqrt(P0*P2/2) on [-20,10]]: 0.999951 (<= 1)
+  [1C. Complex upper-half l^2-plane (C_+) dispersion relations & Argument Principle]:
+    Poisson-Herglotz Im Pi_hat(-10+15i, chi_l=10): rel_err = 1.10e-05 (Im(1-Pi_hat) > 0 -> 0 zeros in C_+)
+    Once-subtracted Cauchy Pi_hat(z)-Pi_hat(z_ref): rel_err = 2.33e-05
+    Unsubtracted Cauchy Pi_1(-10+15i, chi_l=100):   rel_err = 2.71e-04
+    Unique Landau ghost pole in C_+ (test alpha=2, chi_l=1000): z_* = -547.6578+32.5222i (|res|=5.74e-11)
+      Residue R_* = -5.1571-1.0002i (< 0 -> negative-residue ghost; physical Q_L^2/m^2 = 10^561.63)
+  [1D. Exact r-bubble Veltman cut telescoping (r=0..10)]: max rel_err = 1.57e-16
+    Non-perturbative eps=1e-12: photon-line cut sum = 2.23e-13 -> 0, bubble cut vs 2pi*rho rel_err = 5.76e-11
 
 ==============================================================================
 SECTION 2: Ritus (1972) 2-Loop Benchmark, Vacuum Cherenkov & C_exact^{(III)}
 ==============================================================================
-  [2-loop Ritus (1972) Eq. (76) check at alpha=1e-7, verifying necessity of W_L]:
+  [2A. 2-loop Ritus (1972) Eq. (76) check at alpha=1e-7, verifying necessity of W_L]:
     chi=   2000.0: Ritus=0.28406 | Full=0.39928 (diff=+0.11521) | No-W_L=0.35451 (diff=+0.07044) | W_L/(a^2 chi)=0.04477
     chi=  10000.0: Ritus=0.49768 | Full=0.57473 (diff=+0.07705) | No-W_L=0.52326 (diff=+0.02558) | W_L/(a^2 chi)=0.05148
     chi= 100000.0: Ritus=0.80330 | Full=0.84248 (diff=+0.03919) | No-W_L=0.78595 (diff=-0.01734) | W_L/(a^2 chi)=0.05653
     chi=1000000.0: Ritus=1.10891 | Full=1.12609 (diff=+0.01718) | No-W_L=1.06697 (diff=-0.04194) | W_L/(a^2 chi)=0.05912
-  [Exact Ritus log coefficient int dchi_l/chi_l^2 (-Im Pi_1+Pi_2)/(2pi alpha)]:
-    computed = 0.1990910, exact 13/(12 pi sqrt(3)) = 0.1990910 (rel_err=1.07e-12)
+  [2B. Exact Ritus log coefficient int dchi_l/chi_l^2 (-Im Pi_1+Pi_2)/(2pi alpha)]:
+    computed = 0.1990910, exact 13/(12 pi sqrt(3)) = 0.1990910 (rel_err=6.03e-11)
   [MMF (2020) Eq. (47) single-pole cutoff]:
     -Im C1_MMF = 0.472062, -Im C2_MMF = 0.702674, -Im C_MMF = 1.174736 (paper printed 1.18), Re C_MMF = -0.103903
-  [Vacuum-Cherenkov Euler-Heisenberg limit at chi_l=0.05]:
+  [2C. Vacuum-Cherenkov Euler-Heisenberg limit at chi_l=0.05]:
     J1 = 0.000708 vs 2/(45pi)*0.05 = 0.000707; J2 = 0.001239 vs 7/(90pi)*0.05 = 0.001238
   [EXACT cutoff-free C_exact^(III)(alpha) breakdown]:
     C_1 (mode 1, <=1e11) = 0.518052
@@ -35,25 +43,47 @@ SECTION 2: Ritus (1972) 2-Loop Benchmark, Vacuum Cherenkov & C_exact^{(III)}
     C_exact^(III) TOTAL  = 1.368813  (+16.52% above MMF Eq. (47) = 1.174736)
 
 ==============================================================================
-SECTION 3: Kinematic Infrared Shielding Theorem (Moments & Spin Asymmetries)
+SECTION 3: Kinematic Infrared Shielding (<Z(q chi)>_m + alpha c_m & Spin)
 ==============================================================================
-  [Exact chi -> inf scale invariance at q=0.5, y=-1.0]:
+  [3A. Exact chi -> inf scale invariance at q=0.5, y=-1.0]:
     chi=1e+03: Pi_hat_sub=+0.0005311-0.0002481j | Pi_1/chi^(2/3)=-0.0001884-0.0009320j | RePi_hat(0)=+0.0017918
     chi=1e+05: Pi_hat_sub=+0.0005277-0.0002658j | Pi_1/chi^(2/3)=-0.0000925-0.0010260j | RePi_hat(0)=+0.0041444
     chi=1e+07: Pi_hat_sub=+0.0005275-0.0002666j | Pi_1/chi^(2/3)=-0.0000819-0.0010314j | RePi_hat(0)=+0.0065203
     chi=1e+09: Pi_hat_sub=+0.0005275-0.0002667j | Pi_1/chi^(2/3)=-0.0000812-0.0010317j | RePi_hat(0)=+0.0088974
 
-  [FULL EXACT BUBBLE-CHAIN (full Z + longitudinal W_L) vs BARE 1-LOOP]:
-        chi       g |    dW/W_0  dI1/I1_0  dI2/I2_0  dI3/I3_0 |  Z(chi)-1 W_L/(a2 c)
-        1.0    0.01 |  +0.00004  +0.00008  +0.00010  +0.00012 |  +0.00000   0.000004
-       10.0    0.03 |  +0.00043  +0.00045  +0.00037  +0.00034 |  +0.00119   0.004377
-      100.0    0.16 |  +0.00346  +0.00175  +0.00135  +0.00131 |  +0.00238   0.023055
-     1600.0    1.00 |  +0.02231  +0.00383  +0.00288  +0.00282 |  +0.00381   0.043806
-     5000.0    2.13 |  +0.04263  +0.00461  +0.00350  +0.00344 |  +0.00440   0.049035
-    20000.0    5.38 |  +0.08844  +0.00549  +0.00424  +0.00418 |  +0.00511   0.053674
-   100000.0   15.72 |  +0.19391  +0.00643  +0.00509  +0.00503 |  +0.00594   0.056792
-  1000000.0   72.97 |  +0.54032  +0.00770  +0.00630  +0.00624 |  +0.00713   0.059314
-  100000000.0 1572.17 |  +3.03219  +0.01014  +0.00872  +0.00865 |  +0.00951   0.061016
+  [3B. Exact Z(chi)-1 = [1 - Re Pi_hat(0, chi)]^{-1} - 1 vs Asymptotic & Leading Log]:
+    Closed-form constant C_Z = 5/3 + gamma_E + (1/2)ln(3) = 2.79318848
+    chi=  1e+02: Z(chi)-1 = +0.001014 | asymp = +0.000936 (err=7.76e-05) | leading-log = +0.002377
+    chi=  1e+04: Z(chi)-1 = +0.003327 | asymp = +0.003323 (err=3.45e-06) | leading-log = +0.004754
+    chi=  1e+06: Z(chi)-1 = +0.005722 | asymp = +0.005722 (err=1.60e-07) | leading-log = +0.007131
+    chi=  1e+08: Z(chi)-1 = +0.008132 | asymp = +0.008132 (err=7.48e-09) | leading-log = +0.009508
+    chi=  1e+10: Z(chi)-1 = +0.010554 | asymp = +0.010554 (err=3.49e-10) | leading-log = +0.011886
+
+  [Exact large-chi bare recoil log-averages <ln q>_m]:
+    m=1: <ln q>_1 = -0.685026, (2a/9pi)<ln q>_1 = -0.000354
+    m=2: <ln q>_2 = -0.354253, (2a/9pi)<ln q>_2 = -0.000183
+    m=3: <ln q>_3 = -0.233264, (2a/9pi)<ln q>_3 = -0.000120
+
+  [3C. FULL EXACT BUBBLE-CHAIN vs RECOIL-AVERAGED SHIELDING FORMULA <Z(q chi)>_m + alpha c_m^(bc)]:
+        chi       g |    dW/W_0 |  dI1/I1_0    <Z>1-1  c1^(bc)      err1 |  dI2/I2_0    <Z>2-1  c2^(bc)      err2 |  Z(chi)-1 regime
+        1.0    0.01 |  +0.00004 |  +0.00008  -0.00000  +0.0122 +3.40e-07 |  +0.00010  -0.00001  +0.0153 +1.38e-07 |  -0.00002 controlled
+       10.0    0.03 |  +0.00043 |  +0.00045  +0.00002  +0.0573 -9.18e-06 |  +0.00037  +0.00005  +0.0439 -2.49e-07 |  +0.00013 controlled
+      100.0    0.16 |  +0.00346 |  +0.00175  +0.00072  +0.1422 -4.81e-07 |  +0.00135  +0.00084  +0.0697 -7.06e-07 |  +0.00101 controlled
+     1600.0    1.00 |  +0.02231 |  +0.00383  +0.00204  +0.2449 -5.05e-06 |  +0.00288  +0.00220  +0.0931 -2.72e-06 |  +0.00238 controlled
+     5000.0    2.13 |  +0.04263 |  +0.00461  +0.00262  +0.2726 -6.78e-06 |  +0.00350  +0.00279  +0.0977 -3.68e-06 |  +0.00297 controlled
+    20000.0    5.38 |  +0.08844 |  +0.00549  +0.00333  +0.2941 -9.72e-06 |  +0.00424  +0.00350  +0.1009 -4.85e-06 |  +0.00369 controlled
+   100000.0   15.72 |  +0.19391 |  +0.00643  +0.00417  +0.3086 -1.35e-05 |  +0.00509  +0.00434  +0.1027 -6.20e-06 |  +0.00452 controlled
+  1000000.0   72.97 |  +0.54032 |  +0.00770  +0.00536  +0.3172 -1.91e-05 |  +0.00630  +0.00554  +0.1036 -8.07e-06 |  +0.00572 extrap/large-Nf
+  100000000.0 1572.17 |  +3.03219 |  +0.01014  +0.00777  +0.3206 -3.05e-05 |  +0.00872  +0.00795  +0.1039 -1.18e-05 |  +0.00813 extrap/large-Nf
+
+  [m=3 shielding check & frozen-Re(Pi_0) c_m^(fz) comparison + RG-improved residual]:
+        chi |  dI3/I3_0    <Z>3-1  c3^(bc)  err3_add   err3_RG |  c1^(fz)  c2^(fz)  c3^(fz) |   err1_RG   err2_RG
+      100.0 |  +0.00131  +0.00090  +0.0561 -7.02e-07 +3.13e-08 |  +0.1420  +0.0696  +0.0560 | +1.01e-06 +1.52e-07
+     1600.0 |  +0.00282  +0.00226  +0.0766 -2.50e-06 +3.49e-08 |  +0.2446  +0.0929  +0.0765 | +2.24e-06 +2.77e-07
+    20000.0 |  +0.00418  +0.00356  +0.0837 -4.33e-06 +3.38e-08 |  +0.2936  +0.1007  +0.0836 | +4.60e-06 +3.10e-07
+   100000.0 |  +0.00503  +0.00440  +0.0854 -5.46e-06 +3.34e-08 |  +0.3082  +0.1025  +0.0853 | +5.28e-06 +3.17e-07
+  1000000.0 |  +0.00624  +0.00560  +0.0862 -7.04e-06 +3.33e-08 |  +0.3167  +0.1034  +0.0861 | +5.76e-06 +3.21e-07
+  100000000.0 |  +0.00865  +0.00801  +0.0865 -1.01e-05 +3.35e-08 |  +0.3201  +0.1037  +0.0864 | +6.04e-06 +3.23e-07
 
   [Exact 1-loop large-chi rational moment ratios (checked at chi=1e8)]:
     A_0   = 1.46034097 vs exact 14 Gamma(2/3)/3^(7/3) = 1.46050013
@@ -61,15 +91,7 @@ SECTION 3: Kinematic Infrared Shielding Theorem (Moments & Spin Asymmetries)
     A2/A0 = 0.15609973 vs exact 59/378 = 0.15608466
     A3/A0 = 0.11729488 vs exact 19/162 = 0.11728395
 
-  [FROZEN-Z (Re Pi_0 = 0): pure non-perturbative bubble-chain shift c_m^(bc) = (dI_m/I_m)/alpha]:
-        chi       g |    dW/W_0 |  dI1/I1_0   c1^(bc) |  dI2/I2_0   c2^(bc) |   c3^(bc)
-      100.0    0.16 |  +0.00321 |  +0.00104   +0.1420 |  +0.00051   +0.0696 |   +0.0560
-     1600.0    1.00 |  +0.01863 |  +0.00178   +0.2446 |  +0.00068   +0.0929 |   +0.0765
-    20000.0    5.38 |  +0.08498 |  +0.00214   +0.2936 |  +0.00073   +0.1007 |   +0.0836
-  1000000.0   72.97 |  +0.53474 |  +0.00231   +0.3167 |  +0.00075   +0.1034 |   +0.0861
-  100000000.0 1572.17 |  +3.01689 |  +0.00234   +0.3201 |  +0.00076   +0.1037 |   +0.0864
-
-  [SPIN-RESOLVED (s = +/-1) SHIELDING OF ASYMMETRIES dW_s = W_+ - W_-, dI_{1,s}]:
+  [3D. SPIN-RESOLVED (s = +/-1) SHIELDING OF ASYMMETRIES dW_s = W_+ - W_-, dI_{1,s}]:
         chi       g |  dW_+/W+0  dW_-/W-0 | d(dWs)/dWs0 d(dI1s)/dI1s0
       100.0    0.16 |  +0.00340  +0.00353 |    +0.00021      +0.00058
      1600.0    1.00 |  +0.02213  +0.02249 |    +0.00084      +0.00167
@@ -79,29 +101,38 @@ SECTION 3: Kinematic Infrared Shielding Theorem (Moments & Spin Asymmetries)
 ==============================================================================
 SECTION 4: Unitarity-Preserving Finite-Pulse Master Equation (Sauter Pulse)
 ==============================================================================
-  [2D bubble-chain ratio spline built in 13.5s; max off-grid rel_err = 7.74e-03]
+  [2D bubble-chain ratio spline built in 4.4s; max off-grid rel_err = 7.74e-03]
+  [Small-chi (<0.05) EH dressing vs dW_bc_du_exact]: max rel_err on (ratio-1) = 9.76e-05
 
-  [BENCHMARK 4A: Classical LL + Torgrimsson (2024) NLO on Sauter pulse, rho = 1.0]:
-    Exact LL:                   <y> = 0.428571
-    Torgrimsson (2024) NLO:     <y> = 0.435112, std_LO = 0.026724
-    Solver bare (N=300):        <y> = 0.434345, std = 0.029462, unit=6.66e-16, min_p=5.57e-199
-    Solver bare (N=500):        <y> = 0.434646, std = 0.028078, unit=1.22e-15, min_p=5.57e-199
-    Richardson (1/N -> 0):      <y> = 0.435096 (diff vs NLO = -0.000015)
-    LCFA limit |bc - bare|:     0.00e+00
+  [BENCHMARK 4A: Classical LL + Torgrimsson (2024) NLO on Sauter pulse, rho = 1.0 (DRESSING ON!)]:
+    Exact LL:                        <y> = 0.428571
+    Torgrimsson (2024) NLO:          <y> = 0.435112, std_LO = 0.026724
+    Solver bare (N=300):             <y> = 0.434345, std = 0.029462, unit=2.89e-15, min_p=5.57e-199
+    Solver bare (N=500):             <y> = 0.434646, std = 0.028078, unit=3.33e-15, min_p=5.57e-199
+    Richardson (1/N -> 0):           <y> = 0.435096 (diff vs NLO = -0.000015)
+    Genuine LCFA shift (chi_0=0.01): <y>_bc - <y>_bare = -3.0305e-09 (rel = -6.9772e-09)
+      Cross-check direct dW_bc_du:   <y>_bc - <y>_bare = -3.0297e-09 (rel_diff = 2.86e-04)
+    Asymptotic LCFA reduction scaling across chi_0 (rho = 1.0, N=200, dressing ON):
+      chi_0=0.005: <y>_bc - <y>_bare = -7.5537e-10 | (d<y>)/chi_0^2 = -3.0215e-05
+      chi_0=0.010: <y>_bc - <y>_bare = -3.0222e-09 | (d<y>)/chi_0^2 = -3.0222e-05
+      chi_0=0.020: <y>_bc - <y>_bare = -1.2107e-08 | (d<y>)/chi_0^2 = -3.0266e-05
 
   [BENCHMARK 4B: Ritus-Narozhny Finite Sauter Pulse F(sigma)=sech^2(sigma), T = 0.5*chi_0^(1/3)]:
-      chi_0    g_0      T |     Ps_0    Ps_bc   dPs/Ps0 |    <y>_0   <y>_bc  d<y>/<y>    <y>_Z |   std_0  std_bc |    sh_0   sh_bc  unit_err
-       10.0   0.03   1.08 |  0.21212  0.21204   -0.0004 |  0.76001  0.75994  -0.00009  0.75991 | 0.28644 0.28646 | 0.20876 0.20870  4.44e-16
-      100.0   0.16   2.32 |  0.16980  0.16916   -0.0038 |  0.66239  0.66205  -0.00053  0.66196 | 0.34608 0.34608 | 0.17145 0.17132  3.33e-16
-     1600.0   1.00   5.85 |  0.15519  0.15098   -0.0271 |  0.61845  0.61749  -0.00155  0.61755 | 0.36836 0.36832 | 0.08957 0.09087  4.44e-16
-     5000.0   2.13   8.55 |  0.15325  0.14512   -0.0531 |  0.61194  0.61072  -0.00199  0.61084 | 0.37152 0.37147 | 0.05755 0.06034  6.66e-16
-    20000.0   5.38  13.57 |  0.15207  0.13544   -0.1094 |  0.60782  0.60630  -0.00249  0.60649 | 0.37353 0.37348 | 0.03258 0.03811  2.22e-16
-  1000000.0  72.97  50.00 |  0.15126  0.07175   -0.5257 |  0.60483  0.60257  -0.00373  0.60285 | 0.37505 0.37504 | 0.00838 0.03040  2.22e-16
+  (Using EXACT Z(chi_l) = [1 - Re Pi_hat(0, chi_l)]^{-1} for <y>_Z; chi_0 <= 1e5 controlled in N_f=1, chi_0 = 1e6 extrapolation/large-N_f)
+      chi_0    g_0  a*g0      T |     Ps_0    Ps_bc   dPs/Ps0 |    <y>_0   <y>_bc  d<y>/<y>    <y>_Z |   std_0  std_bc |    sh_0   sh_bc  unit_err regime
+       10.0   0.03 0.000   1.08 |  0.21212  0.21204   -0.0004 |  0.76001  0.75994  -0.00009  0.76001 | 0.28644 0.28646 | 0.20876 0.20870  4.44e-16 controlled
+      100.0   0.16 0.001   2.32 |  0.16980  0.16916   -0.0038 |  0.66239  0.66205  -0.00053  0.66227 | 0.34608 0.34608 | 0.17145 0.17132  6.66e-16 controlled
+     1600.0   1.00 0.007   5.85 |  0.15519  0.15098   -0.0271 |  0.61845  0.61749  -0.00155  0.61797 | 0.36836 0.36832 | 0.08957 0.09087  0.00e+00 controlled
+     5000.0   2.13 0.016   8.55 |  0.15325  0.14512   -0.0531 |  0.61194  0.61072  -0.00199  0.61129 | 0.37152 0.37147 | 0.05755 0.06034  1.33e-15 controlled
+    20000.0   5.38 0.039  13.57 |  0.15207  0.13544   -0.1094 |  0.60782  0.60630  -0.00249  0.60695 | 0.37353 0.37348 | 0.03258 0.03811  8.88e-16 controlled
+   100000.0  15.72 0.115  23.21 |  0.15150  0.11686   -0.2287 |  0.60572  0.60389  -0.00303  0.60459 | 0.37459 0.37455 | 0.01856 0.03013  4.44e-16 controlled
+  1000000.0  72.97 0.533  50.00 |  0.15126  0.07175   -0.5257 |  0.60483  0.60257  -0.00373  0.60331 | 0.37505 0.37504 | 0.00838 0.03040  8.88e-16 extrap/large-Nf
 
   [BENCHMARK 4C: Discretization convergence check (N=180,n=80 vs N=260,n=120)]:
     chi_0=  1600.0: P_surv coarse=0.150979 fine=0.151065 (rel=5.68e-04) | <y> coarse=0.617491 fine=0.617494 (rel=3.77e-06)
+    chi_0=100000.0: P_surv coarse=0.116857 fine=0.116960 (rel=8.82e-04) | <y> coarse=0.603888 fine=0.603888 (rel=9.17e-07)
     chi_0=1000000.0: P_surv coarse=0.071750 fine=0.071877 (rel=1.77e-03) | <y> coarse=0.602570 fine=0.602546 (rel=4.02e-05)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 217.8s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 95.6s.
 ==============================================================================

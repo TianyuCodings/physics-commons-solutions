@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Verification & Reproducibility Suite for PC-000767:
+Verification & Reproducibility Suite for PC-000767 (Revised):
 Origin of Repeating Wave Packets in Pc1 Geomagnetic Pearls.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
 Reproduces every analytical, numerical, and observational benchmark quantity reported in
-SOLUTION.md and asserts all key quantitative claims and convergence checks.
+SOLUTION.md and CHANGES.md and asserts all key quantitative claims and convergence checks.
 """
 import time
 import numpy as np
@@ -183,7 +183,6 @@ def budden_tunneling_integral(omega, L, n_eq, fracs, alpha=0.0, B_eq=None, band=
             return 0.0
         return (omega / C_LIGHT) * np.sqrt(-L_s) * dipole_ds_dlam(lam, L) * half * np.sin(th)
 
-    # Smooth Gauss-Legendre / adaptive quad (epsrel=1e-9 gives clean convergence with zero warnings)
     I_tun, _ = quad(integrand_th, 0.0, np.pi, epsabs=1e-9, epsrel=1e-9, limit=100)
     delta_s, _ = quad(lambda l: dipole_ds_dlam(l, L), lam_co, lam_up, epsabs=1e-6, epsrel=1e-9)
 
@@ -370,11 +369,11 @@ def run_test1_budden_fullwave():
 
 
 # =============================================================================
-# TEST 2: Universal BWP Opacity-to-Period Invariant, Benchmarks, Warm Plasma, L->R
+# TEST 2: Universal BWP Opacity-to-Period Invariant, Threshold Scaling, Benchmarks, Warm & Oblique
 # =============================================================================
 def run_test2_multiion_propagation():
     print("\n" + "=" * 78)
-    print("TEST 2: MULTI-ION DIPOLAR OPACITY INVARIANT, BENCHMARKS, WARM PLASMA & L->R")
+    print("TEST 2: MULTI-ION DIPOLAR OPACITY INVARIANT, SCALING, BENCHMARKS, WARM & L->R")
     print("=" * 78)
 
     # 2A. Universal Invariant I_tun / (tau_BWP * f) across (L, n_e)
@@ -407,8 +406,8 @@ def run_test2_multiion_propagation():
         assert spread_Ni < 5e-4
         assert spread_tf < 2e-3
 
-    # 2B. Critical Heavy-Ion Transparency Threshold eta_crit * L * sqrt(n_e)
-    print("\n  [2B] Exact Critical Heavy-Ion Fraction eta_crit (T_B = 1/e; T_B^4 = 0.1):")
+    # 2B. Critical Heavy-Ion Transparency Threshold eta_crit & Scaling Across Composition
+    print("\n  [2B] Critical Heavy-Ion Fraction eta_crit (I_tun = 0.5, T_B = 1/e; T_B^4 = 0.1):")
     consts_He, consts_O = [], []
     for L in [4.0, 5.0, 6.0]:
         for ne_cm3 in [5.0, 50.0, 200.0]:
@@ -428,39 +427,66 @@ def run_test2_multiion_propagation():
                 etaB = 10.0 ** brentq(lambda le: obj(le, np.log(10.0) / 4.0), -7.0, np.log10(eta_max), xtol=1e-6)
                 store.append(eta1 * L * np.sqrt(ne_cm3))
                 if L == 5.0:
-                    print(f"    L=5, n_e={ne_cm3:5.1f} cm^-3, {band:2s}+(x={x_eq:.2f}): eta_crit(T=1/e)={eta1*100:.4f}%, "
-                          f"eta_BWP(T^4=0.1)={etaB*100:.4f}%")
+                    print(f"    L=5, n_e={ne_cm3:5.1f} cm^-3, {band:2s}+(x={x_eq:.2f}): eta_crit(I=0.5, T=1/e)={eta1*100:.4f}%, "
+                          f"eta_BWP(I=0.288, T^4=0.1)={etaB*100:.4f}%")
     print(f"    -> Universal scaling constants: He+ eta_crit*L*sqrt(n_cm3) = {np.mean(consts_He):.5f} (+/-{np.std(consts_He):.1e}), "
           f"O+ = {np.mean(consts_O):.5f} (+/-{np.std(consts_O):.1e})")
     assert np.std(consts_He) / np.mean(consts_He) < 5e-3
     assert np.std(consts_O) / np.mean(consts_O) < 5e-3
 
-    # 2C. Published Benchmark Events Table (Stop-band, Budden I_tun, L->R angles, tau*f)
-    print("\n  [2C] Published Spacecraft & Ground Benchmarks:")
+    # Explicit scaling sweep of I_tun(eta_h) from threshold to multi-percent compositions at L=5, n=100 cm^-3
+    print("\n  [2B-ii] Tunneling Exponent Scaling I_tun(eta_h) at L=5, n_eq=100 cm^-3 (Threshold -> Benchmark Range):")
+    B5 = B_EQ_SURFACE / (5.0 ** 3)
+    WH5 = E_CHARGE * B5 / M_P
+    he_sweep = {}
+    for band, x_eq, etas_pct in [
+        ('He', 0.45, [0.07301, 0.15, 0.50, 1.0, 2.0, 5.0, 7.0, 10.0]),
+        ('O',  0.15, [0.07674, 0.15, 0.50, 1.0, 2.0, 5.0]),
+    ]:
+        w5 = x_eq * WH5
+        print(f"    -- {band:2s}+ barrier (x_eq={x_eq:.2f}, f={w5/(2*np.pi):.3f} Hz) --")
+        for ep in etas_pct:
+            et = ep / 100.0
+            fr5 = [1.0 - et, et, 0.0] if band == 'He' else [1.0 - et, 0.0, et]
+            bt5 = budden_tunneling_integral(w5, 5.0, 100e6, fr5, 0.0, B5, band)
+            T1 = bt5['T_B']
+            T4 = T1 ** 4
+            print(f"      eta_{band}+={ep:6.4f}% | I_tun={bt5['I_tun']:6.3f} | T_B=e^(-2I)={T1:9.3e} | T_B^4=e^(-8I)={T4:9.3e}")
+            if band == 'He':
+                he_sweep[ep] = bt5['I_tun']
+    # Verify threshold gives I_tun ~ 0.5, 0.15% He+ gives ~1.03, and 0.5% He+ gives ~3.43
+    assert abs(he_sweep[0.07301] - 0.500) < 0.005
+    assert abs(he_sweep[0.15] - 1.028) < 0.01
+    assert abs(he_sweep[0.50] - 3.434) < 0.01
+
+    # 2C. Published Benchmark Events Table (7 plasmapause benchmarks + 1 trough comparison)
+    print("\n  [2C] Published Spacecraft & Ground Benchmarks (7 Plasmapause Cases + 1 Trough Comparison):")
     benchmarks = [
-        ("Cluster 30 Mar 2002 H+ 1.5Hz (Omura 2010)", 4.27, 243.0, 178.0, [0.81, 0.095, 0.095], 1.50, 'He'),
-        ("Cluster 30 Mar 2002 H+ 2.2Hz (Omura 2010)", 4.27, 243.0, 178.0, [0.81, 0.095, 0.095], 2.20, 'He'),
-        ("Athabasca 12 Nov 2015 He+ 0.6Hz (Ozaki 16)", 4.60, 320.0, 111.0, [0.85, 0.10, 0.05], 0.60, 'O'),
-        ("Athabasca 12 Nov 2015 He+ 0.8Hz (Ozaki 16)", 4.60, 320.0, 111.0, [0.85, 0.10, 0.05], 0.80, 'O'),
-        ("CRRES 12 Aug 1991 He+ 0.48Hz (Loto'aniu 09)", 5.70, 168.0, 20.0, [0.85, 0.10, 0.05], 0.48, 'O'),
-        ("VAP plasmapause He+ 0.35Hz (Rodger 2015)", 5.40, 198.0, 100.0, [0.88, 0.10, 0.02], 0.35, 'O'),
-        ("Finnish L=5.1 He+ 0.54Hz (Feygin 2000)", 5.10, 235.0, 80.0, [0.90, 0.07, 0.03], 0.54, 'O'),
-        ("Guglielmi 2026b Fig3 Trough L=6 0.22Hz", 6.00, 144.4, 3.12, [0.96, 0.02, 0.02], 0.22, 'O'),
+        ("Cluster 30 Mar 2002 H+ 1.5Hz (Omura 2010)", 4.27, 243.0, 178.0, [0.81, 0.095, 0.095], 1.50, 'He', True),
+        ("Cluster 30 Mar 2002 H+ 2.2Hz (Omura 2010)", 4.27, 243.0, 178.0, [0.81, 0.095, 0.095], 2.20, 'He', True),
+        ("Athabasca 12 Nov 2015 He+ 0.6Hz (Ozaki 16)", 4.60, 320.0, 111.0, [0.85, 0.10, 0.05], 0.60, 'O', True),
+        ("Athabasca 12 Nov 2015 He+ 0.8Hz (Ozaki 16)", 4.60, 320.0, 111.0, [0.85, 0.10, 0.05], 0.80, 'O', True),
+        ("CRRES 12 Aug 1991 He+ 0.48Hz (Loto'aniu 09)", 5.70, 168.0, 20.0, [0.85, 0.10, 0.05], 0.48, 'O', True),
+        ("VAP plasmapause He+ 0.35Hz (Rodger 2015)", 5.40, 198.0, 100.0, [0.88, 0.10, 0.02], 0.35, 'O', True),
+        ("Finnish L=5.1 He+ 0.54Hz (Feygin 2000)", 5.10, 235.0, 80.0, [0.90, 0.07, 0.03], 0.54, 'O', True),
+        ("Guglielmi 2026b Fig3 Trough L=6 0.22Hz", 6.00, 144.4, 3.12, [0.96, 0.02, 0.02], 0.22, 'O', False),
     ]
-    for name, L, Beq_nT, ne_cm3, fr, f_Hz, band in benchmarks:
+    pp_Ituns = []
+    for name, L, Beq_nT, ne_cm3, fr, f_Hz, band, is_pp in benchmarks:
         Beq = Beq_nT * 1e-9
         ne = ne_cm3 * 1e6
         w = 2.0 * np.pi * f_Hz
         x_eq = w / (E_CHARGE * Beq / M_P)
         cf = characteristic_freqs_norm(fr)
         bt = budden_tunneling_integral(w, L, ne, fr, 0.0, Beq, band)
+        if is_pp:
+            pp_Ituns.append(bt['I_tun'])
         gd_b = group_delay_and_dispersion(f_Hz, L, ne, fr, 0.0, Beq, 'BWP_MC')
         gd_i = group_delay_and_dispersion(f_Hz, L, ne, fr, 0.0, Beq, 'ICR')
         T_flr, _, _ = toroidal_FLR_period(L, ne, fr, 0.0, Beq)
         x_bi = cf['w_bi_He'] if band == 'He' else cf['w_bi_O']
         x_cr = cf['w_cr_He'] if band == 'He' else cf['w_cr_O']
         lam_bi = np.degrees(find_latitude_for_B_ratio(x_eq / x_bi)) if x_eq > x_bi else 0.0
-        # Landau-Zener L->R critical angle at crossover (if x_eq > x_cr)
         th50_str = "  n/a"
         lam_cr = 0.0
         if x_eq > x_cr:
@@ -478,7 +504,10 @@ def run_test2_multiion_propagation():
         print(f"    {name:44s} | lam(cr,co,bi,inf)=({lam_cr:4.1f},{bt['lam_co_deg']:4.1f},{lam_bi:4.1f},{bt['lam_inf_deg']:4.1f})d | "
               f"I={bt['I_tun']:6.2f} (x{bt['ratio_exact_to_gug']:.2f} Gug) T={bt['T_B']:.1e} | th50={th50_str} | "
               f"tau*f(BWP,ICR,FLR)=({gd_b['tau_full']*f_Hz:5.1f},{gd_i['tau_full']*f_Hz:5.1f},{T_flr*f_Hz:5.1f})")
-        assert bt['ratio_exact_to_gug'] > 1.05  # Exact dipole integral always exceeds local Guglielmi approx
+        assert bt['ratio_exact_to_gug'] > 1.05
+    print(f"    -> Range over 7 plasmapause benchmark cases (assumed 7-10% He+, 2-9.5% O+): "
+          f"I_tun = {min(pp_Ituns):.2f} to {max(pp_Ituns):.2f}")
+    assert len(pp_Ituns) == 7 and abs(min(pp_Ituns) - 13.17) < 0.05 and abs(max(pp_Ituns) - 112.73) < 0.05
 
     # 2D. Sensitivity to density exponent alpha (0 -> 2) and warm-plasma kinetic Z-function (erfcx)
     print("\n  [2D] Sensitivity to Density Exponent alpha and Warm-Plasma Thermal Correction:")
@@ -610,15 +639,15 @@ def run_test2_multiion_propagation():
                 q_str = "below x_cr (no crossover)"
             print(f"      th={th:4.1f}d | (fL,fR,fp)=({ro['fL']:.3f},{ro['fR']:.3f},{ro['fp']:.1e}) | "
                   f"Psi2(th)/Psi2(0)={rat:+.3f} (Ep:{ro['ep_frac']:.1e}) | {q_str}")
-    print("  [PASS] Universal invariant, critical eta_crit, alpha/warm/oblique robustness, and L->R bypass verified.")
+    print("  [PASS] Universal invariant, eta_crit & composition scaling, benchmarks, warm/oblique robustness verified.")
 
 
 # =============================================================================
-# TEST 3: Linear Dispersive-Amplifier No-Go Theorem & Multi-Ion Inflection f_ZD
+# TEST 3: Linear Dispersive-Amplifier Bounds (Slope Flattening vs Overlap) & f_ZD
 # =============================================================================
 def run_test3_dispersion_nogo():
     print("\n" + "=" * 78)
-    print("TEST 3: LINEAR DISPERSIVE-AMPLIFIER NO-GO THEOREM & ANOMALOUS INFLECTION f_ZD")
+    print("TEST 3: LINEAR DISPERSIVE-AMPLIFIER BOUNDS (CHIRP vs OVERLAP) & f_ZD")
     print("=" * 78)
 
     # 3A. Zero-dispersion inflection frequency f_ZD
@@ -648,22 +677,25 @@ def run_test3_dispersion_nogo():
         frac_anom = (x_zd - x_co) / (x_top - x_co) * 100.0
         print(f"    {name:41s} | {bname:2s}+ | f_co={x_co*f_H:.3f}, f_ZD={x_zd*f_H:.3f} Hz (f_cr={x_cr*f_H:.3f}) | Anom lower {frac_anom:4.1f}%")
 
-    # 3B. Exact FFT Verification of Dispersive-Amplifier No-Go Theorem
-    print("\n  [3B] Closed-Form Dispersive-Amplifier No-Go Theorem vs Direct FFT:")
+    # 3B. Exact FFT Verification of Dispersive-Amplifier Bounds (Explicitly Separating Overlap vs Slope Decay)
+    print("\n  [3B] Closed-Form Dispersive-Amplifier Bounds vs Direct FFT:")
     nogo_cases = [
         ("Athabasca He+ 0.80Hz (BWP_MC)", 4.60, 320e-9, 111e6, [0.85, 0.10, 0.05], 0.80, 0.08, 'BWP_MC'),
         ("Cluster H+ 2.20Hz (BWP_MC)", 4.27, 243e-9, 178e6, [0.81, 0.095, 0.095], 2.20, 0.20, 'BWP_MC'),
         ("Finnish O+ 0.20Hz (pure BWP_O)", 5.10, 235e-9, 80e6, [0.90, 0.07, 0.03], 0.20, 0.02, 'BWP_O'),
     ]
     Nt = 32768
+    merge_opt = {}
     for name, L, Beq, ne, fr, f0, df_init, path in nogo_cases:
         gd = group_delay_and_dispersion(f0, L, ne, fr, 0.0, Beq, path)
         D1, tau_g = gd['D1_full'], gd['tau_full']
         dw0 = 2.0 * np.pi * df_init
         N_m0 = np.sqrt((tau_g / (2.0 * np.sqrt(np.log(2.0)))) ** 2 - 1.0 / dw0 ** 2) / (abs(D1) * dw0)
         N_m_opt = (tau_g ** 2) / (8.0 * np.log(2.0) * abs(D1))
+        merge_opt[name] = N_m_opt
+        excl_note = "DOES NOT exclude 20-60 pearls" if N_m_opt > 60.0 else "excludes 20-60 pearls"
         print(f"    [{name}] tau={tau_g:.1f}s, D1={D1:.2f} s^2/rad ({D1*2*np.pi:.1f} s/Hz), "
-              f"N_merge(no gain)={N_m0:.1f}, N_merge(opt gain)={N_m_opt:.1f}")
+              f"N_merge(no gain)={N_m0:.1f}, N_merge(opt gain)={N_m_opt:.1f} ({excl_note})")
         for lbl, Gamma2 in [("Gamma2=0", 0.0), ("Gamma2=|D1|", abs(D1))]:
             max_err = 0.0
             dfdt_1, dfdt_20 = None, None
@@ -677,7 +709,6 @@ def run_test3_dispersion_nogo():
                     dfdt_1 = dfdt_ana
                 if N == 20:
                     dfdt_20 = dfdt_ana
-                # Adaptive FFT window capturing >=16*sigma_t in time AND >=12*Delta_w in frequency
                 T_win = max(16.0 * sig_ana, 40.0 / df_init)
                 dt = T_win / Nt
                 t_grid = (np.arange(Nt) - Nt // 2) * dt
@@ -695,8 +726,12 @@ def run_test3_dispersion_nogo():
                 if N in (1, 20):
                     print(f"      {lbl:11s} N={N:2d}: FWHM={fwhm_ana:6.1f}s (FWHM/tau={fwhm_ana/tau_g:5.2f}), df/dt={dfdt_ana*1e3:7.3f} mHz/s")
             assert max_err < 1e-10, f"FFT discrepancy {max_err}"
-            assert dfdt_20 < 0.06 * dfdt_1  # >16x slope collapse by N=20
-    print("  [PASS] Linear Dispersive-Amplifier No-Go Theorem verified against FFT to < 1e-10.")
+            assert dfdt_20 < 0.06 * dfdt_1  # >16x slope collapse by N=20 regardless of Gamma2
+    # Explicitly assert narrowed scope: optimal-gain overlap exceeds 60 bounces in He+ and H+ bands
+    assert merge_opt["Athabasca He+ 0.80Hz (BWP_MC)"] > 75.0
+    assert merge_opt["Cluster H+ 2.20Hz (BWP_MC)"] > 330.0
+    assert merge_opt["Finnish O+ 0.20Hz (pure BWP_O)"] < 20.0
+    print("  [PASS] Dispersive-amplifier FFT agreement (< 1e-10), >16x slope collapse, and narrowed overlap scope verified.")
 
 
 # =============================================================================
@@ -951,7 +986,6 @@ def hydro_valve_test(L, B_eq, n_eq, fracs_0, f_Hz, B_w_nT, T_i_eV, band='O', N_g
             dL_ds = abs(L_slope[min(ic + 1, N_grid - 1)] - L_slope[max(ic - 1, 0)]) / (2.0 * ds)
             n_airy = max(((C_LIGHT / omega) * dL_ds) ** (1.0 / 3.0), 0.08 * nL0)
             if standing_wave:
-                # Uniform Langer-Airy standing wave (identical spatial-average WKB energy density)
                 k_re = (omega / C_LIGHT) * np.sqrt(np.maximum(L_a[:ic + 1], 0.0))
                 phi = np.zeros(ic + 1)
                 if ic > 0:
@@ -976,7 +1010,6 @@ def hydro_valve_test(L, B_eq, n_eq, fracs_0, f_Hz, B_w_nT, T_i_eV, band='O', N_g
         P1 = 0.5 * M_P * (E2 / (B_grid ** 2)) * W_1 / (omega - W_1)
         return I_t, P2 - 0.5 * P1, False, I_bragg
 
-    # Stage 1: Breach time
     eta2, u2 = eta2_init.copy(), np.zeros(N_grid)
     t, t_breach, I_min, I_max = 0.0, np.inf, I0, I0
     I_tgt = 0.5 * np.log(10.0)  # T_B = 0.1
@@ -1048,7 +1081,6 @@ def run_test5_hydro_valve():
         ("Cluster L=4.27 1.50Hz He+", 4.27, 243.0e-9, 178.00e6, [0.81, 0.095, 0.095], 1.50, 'He', [(1.0, 1.0), (1.0, 2.5), (5.0, 2.5), (5.0, 5.0)]),
     ]
     for title, L, Beq, ne, fr, f_Hz, band, pairs in grid_cases:
-        # Check pole-aware I0 against exact quad to < 0.5%
         I_exact = budden_tunneling_integral(2 * np.pi * f_Hz, L, ne, fr, 0.0, Beq, band)['I_tun']
         print(f"    -- {title} (I_exact={I_exact:.2f}) --")
         for Ti, Bw in pairs:
@@ -1056,14 +1088,11 @@ def run_test5_hydro_valve():
             assert abs(r['I0'] - I_exact) / I_exact < 0.015
             tb = f"{r['t_breach']:6.0f}s" if np.isfinite(r['t_breach']) else " >2000s"
             print(f"      Ti={Ti:5.1f} eV, Bw={Bw:3.1f} nT | t_breach={tb} | I0={r['I0']:6.2f} -> I:[{r['I_min']:6.2f}, {r['I_max']:6.2f}] (+{(r['I_max']/r['I0']-1)*100:4.1f}%)")
-            # Verify plasmapause cannot breach at realistic Bw <= 2.5 nT in < 500 s!
             if ne >= 20e6 and Bw <= 2.5:
                 assert r['t_breach'] > 500.0
-            # Verify initial snowplow thickening I_max > I0 in plasmapause
             if ne >= 20e6 and Bw >= 1.0:
                 assert r['I_max'] > r['I0']
 
-    # Grid-convergence verification (N=181 vs N=301) on Trough & Athabasca:
     r_tr_181 = hydro_valve_test(6.00, 144.4e-9, 3.12e6, [0.96, 0.02, 0.02], 0.22, 1.0, 5.0, 'O', N_grid=181, t_max=1000.0)
     r_tr_301 = hydro_valve_test(6.00, 144.4e-9, 3.12e6, [0.96, 0.02, 0.02], 0.22, 1.0, 5.0, 'O', N_grid=301, t_max=1000.0)
     r_at_181 = hydro_valve_test(4.60, 320.0e-9, 111.0e6, [0.85, 0.10, 0.05], 0.60, 2.5, 1.0, 'O', N_grid=181, t_max=2000.0)
@@ -1094,8 +1123,8 @@ def run_test5_hydro_valve():
     # 5C. Standing-Wave Langer-Airy Grating vs Smooth Envelope, Mass Conservation & nu_art Audit
     print("\n  [5C] Standing-Wave Langer-Airy Grating (N=301), Mass Conservation & nu_art Audit:")
     sw_cases = [
-        ("Trough L=6 0.22Hz (Ti=5, Bw=1.0)",     6.00, 144.4e-9, 3.12e6, [0.96, 0.02, 0.02], 0.22, 1.0, 5.0, 'O', 1000.0),
-        ("CRRES L=5.7 0.48Hz (Ti=1, Bw=2.5)",    5.70, 168.0e-9, 20.0e6, [0.85, 0.10, 0.05], 0.48, 2.5, 1.0, 'O', 1200.0),
+        ("Trough L=6 0.22Hz (Ti=5, Bw=1.0)",      6.00, 144.4e-9, 3.12e6, [0.96, 0.02, 0.02], 0.22, 1.0, 5.0, 'O', 1000.0),
+        ("CRRES L=5.7 0.48Hz (Ti=1, Bw=2.5)",     5.70, 168.0e-9, 20.0e6, [0.85, 0.10, 0.05], 0.48, 2.5, 1.0, 'O', 1200.0),
         ("Athabasca L=4.6 0.60Hz (Ti=1, Bw=2.5)", 4.60, 320.0e-9, 111.0e6, [0.85, 0.10, 0.05], 0.60, 2.5, 1.0, 'O', 1500.0),
         ("Athabasca L=4.6 0.60Hz (Ti=5, Bw=2.5)", 4.60, 320.0e-9, 111.0e6, [0.85, 0.10, 0.05], 0.60, 2.5, 5.0, 'O', 1000.0),
     ]
@@ -1106,14 +1135,12 @@ def run_test5_hydro_valve():
         tb_sw = f"{r_sw['t_breach']:6.1f}s" if np.isfinite(r_sw['t_breach']) else f">{tm_s:5.0f}s"
         print(f"    {lbl:39s} | smooth: t={tb_sm} (+{(r_sm['I_max']/r_sm['I0']-1)*100:4.1f}%) | "
               f"Airy grating: t={tb_sw} (+{(r_sw['I_max']/r_sw['I0']-1)*100:4.1f}%, I_Bragg={r_sw['I_bragg_max']:.2f}, mod={r_sw['grating_mod']:.2f}x)")
-        # Standing-wave grating thickens the barrier MORE and breaches SLOWER (or fails) vs smooth envelope!
         assert r_sw['I_max'] > r_sm['I_max']
         if np.isfinite(r_sm['t_breach']):
             assert r_sw['t_breach'] >= r_sm['t_breach']
         else:
             assert not np.isfinite(r_sw['t_breach'])
 
-    # Discrete closed-wall flux-tube mass conservation & nu_art sensitivity
     m_errs = []
     for L_c, Beq_c, ne_c, fr_c, f_c, Bw_c, Ti_c in [
         (6.00, 144.4e-9, 3.12e6, [0.96, 0.02, 0.02], 0.22, 1.0, 5.0),
@@ -1133,7 +1160,7 @@ def run_test5_hydro_valve():
 
 
 # =============================================================================
-# TEST 6: Omura 3-Band Threshold, Single-Pass Chirp Bridge, Conjugate & Loop Gain
+# TEST 6: Omura 3-Band Threshold, Single-Pass Chirp Bridge, Loop Gain & L=3.6 Conjugate Audit
 # =============================================================================
 def omura_params(w_tilde, L, B_eq, n_eq, fracs, nh_nH=0.05, Vt_c=0.002, Vp0_c=0.00267, Q=0.5):
     W_H0 = E_CHARGE * B_eq / M_P
@@ -1168,7 +1195,7 @@ def omura_params(w_tilde, L, B_eq, n_eq, fracs, nh_nH=0.05, Vt_c=0.002, Vp0_c=0.
 
 def run_test6_synthesis():
     print("\n" + "=" * 78)
-    print("TEST 6: OMURA 3-BAND THRESHOLD, SINGLE-PASS BRIDGE, LOOP GAIN & CONJUGATE PHASE")
+    print("TEST 6: OMURA 3-BAND THRESHOLD, SINGLE-PASS BRIDGE, LOOP GAIN & L=3.6 AUDIT")
     print("=" * 78)
 
     # 6A. Omura et al. (2010) Cluster benchmark + 3-band Sigsbee (2023) dichotomy
@@ -1185,7 +1212,6 @@ def run_test6_synthesis():
     print(f"    3-band min B_th (Cluster RC): H+={bth_H:.4f} nT, He+={bth_He:.3f} nT, O+ min={bth_O_min:.1f} nT (mid-band={bth_O_mid:.2e} nT)")
     assert bth_H < 0.05 and bth_He < 0.5 and bth_O_min > 10.0 and bth_O_mid > 1e20
 
-    # Warm-plasma / hot-ring-current kinetic bi-Maxwellian dispersion check on Omura 3-band B_th
     W_H0 = E_CHARGE * B_cl / M_P
     fr_cl = [0.81, 0.095, 0.095]
     ne_cl = 178e6
@@ -1303,31 +1329,71 @@ def run_test6_synthesis():
               f"(df/dt={1e3/g_hi:.2f}-{1e3/g_lo:.2f} mHz/s)")
         assert 150.0 < g_lo < 500.0
 
-    # 6C. Grison (2016) bi-ion cavity loop-gain budget & Sogra-Kerguelen 1965 conjugate asymmetry
+    # 6C. Bi-ion cavity loop gain & Conjugate Reciprocity + Honest L=3.60 Sogra-Kerguelen Sensitivity Audit
     R_loop = 2.0e-2
     G_loop = 0.5 * np.log(1.0 / R_loop)
     gamma_req = (0.5 * G_loop) / 33.0
-    print(f"\n  [6C] Grison (2016) bi-ion loop power factor = {R_loop:.2e} -> G_loop={G_loop:.3f} ({0.5*G_loop:.3f}/pass), gamma_lin >= {gamma_req:.4f} s^-1")
+    print(f"\n  [6C] Bi-ion loop power factor (Horne & Thorne 1993 / Grison 2016) = {R_loop:.2e} -> "
+          f"G_loop={G_loop:.3f} ({0.5*G_loop:.3f}/pass), gamma_lin >= {gamma_req:.4f} s^-1")
     assert 0.9 < 0.5 * G_loop < 1.05
 
-    # Sogra-Kerguelen 5 Mar 1965: tau_SK=46s, tau_KS=57s -> tau=103s, delta_tau=5.5s, phase=199.2 deg
-    tau_SK, tau_KS = 46.0, 57.0
-    tau_tot = tau_SK + tau_KS
-    phi_obs = 360.0 * tau_KS / tau_tot
-    L, B_eq, w, fr = 4.60, B_EQ_SURFACE / (4.60 ** 3), 2.0 * np.pi * 0.60, [0.88, 0.08, 0.04]
-    t1_N = tau_g_one_way(w, L, 55e6, fr, 0.0, B_eq, 'BWP_MC')
-    t1_S = tau_g_one_way(w, L, 95e6, fr, 0.0, B_eq, 'BWP_MC')
-    dt_1p = t1_S - t1_N
-    phi_mod = 180.0 * (1.0 + 2.0 * dt_1p / tau_tot)
-    print(f"    Sogra-Kerguelen 1965: obs ({tau_SK:.0f}s, {tau_KS:.0f}s, phi={phi_obs:.1f} deg); "
-          f"equatorial emitter with n_N=55, n_S=95 cm^-3 gives dt_1pass={dt_1p:.1f}s -> phi={phi_mod:.1f} deg (vs BWP 180.0 deg)")
-    assert abs(phi_obs - 199.22) < 0.1 and 195.0 < phi_mod < 200.0
-    print("  [PASS] Omura 3-band dichotomy, single-pass chirp bridge, loop gain, and conjugate phase verified.")
+    # Exact BWP time-reversal reciprocity check on an asymmetric N-S field line (L=3.60)
+    L_sk = 3.60
+    Beq_sk = B_EQ_SURFACE / (L_sk ** 3)
+    fH_sk = (E_CHARGE * Beq_sk / M_P) / (2.0 * np.pi)
+    fr_sk = [0.88, 0.08, 0.04]
+    tau_obs_sk = 46.0 + 57.0  # 103.0 s (Guglielmi et al. 2026a, p. 34, 5 Mar 1965)
+    tN_rec = tau_g_one_way(2.0 * np.pi * 1.50, L_sk, 55e6, fr_sk, 0.0, Beq_sk, 'BWP_MC')
+    tS_rec = tau_g_one_way(2.0 * np.pi * 1.50, L_sk, 95e6, fr_sk, 0.0, Beq_sk, 'BWP_MC')
+    tau_N_to_S = tN_rec + tS_rec
+    tau_S_to_N = tS_rec + tN_rec
+    phi_bwp_asym = 360.0 * tau_S_to_N / (tau_N_to_S + tau_S_to_N)
+    assert abs(phi_bwp_asym - 180.0) < 1e-12
+    print(f"    BWP Reciprocity check (L=3.60, n_N=55 != n_S=95 cm^-3): tau_N->S = tau_S->N = {tau_N_to_S:.2f}s -> phi_BWP = {phi_bwp_asym:.3f} deg")
+
+    # Honest L=3.60 sensitivity audit (Sogra-Kerguelen match WITHDRAWN; no measured event density/composition)
+    cf_sk = characteristic_freqs_norm(fr_sk)
+    print(f"    Sogra-Kerguelen station-shell audit (L={L_sk:.2f}, B_eq={Beq_sk*1e9:.1f} nT, f_O+={fH_sk/16:.3f} Hz, "
+          f"f_co_O={cf_sk['w_co_O']*fH_sk:.3f} Hz, f_cr_O={cf_sk['w_cr_O']*fH_sk:.3f} Hz, f_He+={fH_sk/4:.3f} Hz):")
+    phi_old_1to2 = []
+    phi_old_06 = None
+    for lbl_d, nN_cm3, nS_cm3 in [
+        ("Previous unverified (55 vs 95 cm^-3)", 55.0, 95.0),
+        ("Plasmapause/depleted (100 vs 170 cm^-3)", 100.0, 170.0),
+        ("Quiet plasmasphere (300 vs 500 cm^-3)", 300.0, 500.0),
+    ]:
+        print(f"      -- {lbl_d}, fracs=88:8:4% --")
+        for f_Hz in [0.60, 1.00, 1.20, 1.50, 1.80, 2.00]:
+            w = 2.0 * np.pi * f_Hz
+            tN = tau_g_one_way(w, L_sk, nN_cm3 * 1e6, fr_sk, 0.0, Beq_sk, 'BWP_MC')
+            tS = tau_g_one_way(w, L_sk, nS_cm3 * 1e6, fr_sk, 0.0, Beq_sk, 'BWP_MC')
+            dt = tS - tN
+            phi_103 = 180.0 * (1.0 + 2.0 * dt / tau_obs_sk)
+            tau_4p = 2.0 * (tN + tS)
+            print(f"        f={f_Hz:4.2f} Hz: t_1N={tN:5.2f}s, t_1S={tS:5.2f}s, dt={dt:5.2f}s, tau_4pass={tau_4p:5.1f}s -> phi(tau=103s)={phi_103:6.2f} deg")
+            if nN_cm3 == 55.0:
+                if f_Hz == 0.60:
+                    phi_old_06 = phi_103
+                else:
+                    phi_old_1to2.append(phi_103)
+    # Confirm exact reviewer diagnostic numbers at L=3.60: ~186-192 deg at 1-2 Hz, ~226 deg at 0.60 Hz
+    assert 186.0 < min(phi_old_1to2) < 186.5 and 191.5 < max(phi_old_1to2) < 192.5
+    assert 225.0 < phi_old_06 < 226.5
+    # Show discontinuous jump across f_O+ between L=3.60 and L=3.70 at f=0.60 Hz
+    Beq_37 = B_EQ_SURFACE / (3.70 ** 3)
+    fH_37 = (E_CHARGE * Beq_37 / M_P) / (2.0 * np.pi)
+    dt_37 = (tau_g_one_way(2.0 * np.pi * 0.60, 3.70, 95e6, fr_sk, 0.0, Beq_37, 'BWP_MC')
+             - tau_g_one_way(2.0 * np.pi * 0.60, 3.70, 55e6, fr_sk, 0.0, Beq_37, 'BWP_MC'))
+    phi_37_06 = 180.0 * (1.0 + 2.0 * dt_37 / tau_obs_sk)
+    print(f"      Sensitivity to L at f=0.60 Hz (55 vs 95 cm^-3): L=3.60 (f_O+={fH_sk/16:.3f} Hz) -> {phi_old_06:.2f} deg vs "
+          f"L=3.70 (f_O+={fH_37/16:.3f} Hz) -> {phi_37_06:.2f} deg (crosses f_O+)")
+    assert abs(phi_old_06 - phi_37_06) > 35.0
+    print("  [PASS] Omura 3-band dichotomy, single-pass chirp bridge, loop gain, and L=3.60 conjugate audit verified.")
 
 
 if __name__ == "__main__":
     t0 = time.time()
-    print("PC-000767 VERIFICATION SUITE (Origin of Repeating Wave Packets in Pc1 Pearls)")
+    print("PC-000767 VERIFICATION SUITE (Revised — Origin of Repeating Wave Packets in Pc1 Pearls)")
     run_test1_budden_fullwave()
     run_test2_multiion_propagation()
     run_test3_dispersion_nogo()

@@ -1,8 +1,8 @@
-==============================================================================
-PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE)
-==============================================================================
+====================================================================================
+PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE; ISSUE #11677 REVISION)
+====================================================================================
 
-[SECTION A] EXACT REPRODUCTION OF KING ET AL. (2012) TABLE 2 (N=293)
+[SECTION A] REPRODUCTION OF KING ET AL. (2012) TABLE 2 (N=293)
   LTS check (VLT WM, sr=9.05 ppm): chi2_nu(k)=0.52061 vs target=0.52053
   Model 4 (Combined WM): m = -2.160 +/- 0.858 ppm (raw 0.845), z_eff = 1.50 (King: -2.16 +/- 0.86)
   M7 (Ang + mono)       : A=9.679 [7.73,11.89], RA=17.33+/-0.98h, Dec=-61.1+/-9.9d (l=330.2,b=-13.4), m=-1.784+/-0.845
@@ -15,90 +15,259 @@ PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE)
     chi2=289.03 (nu=0.997), null=315.53, dchi2=26.50 | chi2_3=4.48s, F=4.37s, perm(200k)=6 (4.17s vs King 4.22s)
   M10 (Planck 2018 check): B=1.088 ppm/GLyr (vs WMAP5 1.108), dchi2=26.51
 
-[SECTION B] REPRODUCTION & METHODOLOGICAL AUDIT OF MARTINS ET AL. (2022)
+[SECTION B] REPRODUCTION & CONVENTION AUDIT OF MARTINS ET AL. (2022)
   Archival Pure (flat RA,Dec): 9.38 +/- 2.14 ppm (Martins 2022: 9.4 +/- 2.2)
   Archival Log  (flat RA,Dec): 9.91 +/- 2.29 ppm (Martins 2022: 9.9 +/- 2.3)
   Archival Pure (iso cosDec) : 9.48 +/- 2.12 ppm
-  Dedicated Martins22 [Pure angular]: flat(-2lnL=4) < 2.93 ppm (encloses 91.8% CDF! ref 2.9) | flat(95.45% CDF) < 3.54 | iso(95.45% CDF) < 3.62 ppm
-  Dedicated Martins22 [Log ln(1+z) ]: flat(-2lnL=4) < 3.33 ppm (encloses 93.0% CDF! ref 3.3) | flat(95.45% CDF) < 3.76 | iso(95.45% CDF) < 3.84 ppm
+  Martins22 N=33 [Pure angular]: flat(RA,Dec) LR4 < 2.93 ppm (91.9% CDF; ref 2.9) | flat(RA,Dec) 95.45% < 3.54 | iso flat-A 95.45% < 3.62 | flat-c 95.45% < 6.38 ppm
+  Martins22 N=33 [Log ln(1+z) ]: flat(RA,Dec) LR4 < 3.34 ppm (93.2% CDF; ref 3.3) | flat(RA,Dec) 95.45% < 3.76 | iso flat-A 95.45% < 3.84 | flat-c 95.45% < 6.47 ppm
   Strict Optical (N=29) weighted mean: -0.43 +/- 0.63 ppm (Murphy 2022 Eq. 4: -0.51 +/- 0.48_stat +/- 0.42_sys)
 
-[SECTION C] MODEL-MATCHED 5-MODEL x 9-TIER MATRIX (ISOTROPIC 95.45% CDF, 3D/4D WALD, EXACT BAYES FACTOR)
-  ALMA 2026 derived (da/a) [ppm]:
+[SECTION C1] 5-MODEL PRIOR & DIRECTIONAL-ANISOTROPY AUDIT (ISSUE #11677 REVISION)
+  ALMA 2026 derived (da/a) [ppm] & Sightline Geometry:
     Tier 2  (dmu=0):      PKS1830-211 = -0.1001 +/- 0.0584, B0218+357 = -0.2710 +/- 0.2919
     Tier 3a (Gauss dmu):  PKS1830-211 = -0.0101 +/- 0.0837, B0218+357 = -0.0960 +/- 0.2980
     Tier 3b (Cons 3s/3):  PKS1830-211 = -0.0101 +/- 0.1833, B0218+357 = -0.0960 +/- 0.5000
-    Angle to King M8 pole: PKS1830-211 = 39.1 deg (cos=+0.776), B0218+357 = 143.1 deg (cos=-0.799, 36.9 deg from anti-pole)
+    PKS1830-211 vs B0218+357 separation = 123.52 deg; to King M8 pole: PKS=39.1d (cos=+0.776), B02=143.1d (cos=-0.799, 36.9d from anti-pole)
+    ALMA great-circle normal n_gc    = (14.69h, +54.0d) [dot(PKS)=0, dot(B02)=0, dot(HE0515)=-0.8918]
+    3-sightline affine normal n_plane= (11.67h, +23.0d) [common dot = -0.3392 on PKS, B02, HE0515]
 
-  === M8: Ang (no mono) [ppm] ===
-    D1: Martins22 (N=33)       | 68%<1.54, 95.4%< 3.62 | T3=15.24 (3.15s) | lnB01= +8.49 | axis:-1.70+/-2.53 vs 10.16+/-2.04 (3.65s)
-    D2: Strict Opt (N=29)      | 68%<4.37, 95.4%< 9.79 | T3=20.40 (3.81s) | lnB01= +8.88 | axis:-7.36+/-3.40 vs 10.16+/-2.04 (4.42s)
-    D2: Strict noKotus (N=28)  | 68%<4.42, 95.4%< 9.35 | T3=17.08 (3.40s) | lnB01= +7.00 | axis:-6.38+/-3.46 vs 10.16+/-2.04 (4.12s)
-    D2: Strict 13-sightline    | 68%<4.50, 95.4%<10.01 | T3=20.32 (3.80s) | lnB01= +8.81 | axis:-7.53+/-3.46 vs 10.16+/-2.04 (4.40s)
-    D2+: Strict+Lee24 (N=30)   | 68%<4.06, 95.4%< 9.41 | T3=20.30 (3.80s) | lnB01= +8.94 | axis:-7.06+/-3.32 vs 10.16+/-2.04 (4.42s)
-    D3a: Opt+ALMA (dmu=0)      | 68%<0.43, 95.4%< 1.15 | T3=26.96 (4.53s) | lnB01=+16.92 | axis:-0.25+/-0.36 vs 10.16+/-2.04 (5.02s)
-    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.28, 95.4%< 0.88 | T3=26.41 (4.47s) | lnB01=+18.13 | axis:-0.26+/-0.36 vs 10.16+/-2.04 (5.02s)
-    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.46, 95.4%< 1.18 | T3=26.30 (4.46s) | lnB01=+16.91 | axis:-0.28+/-0.41 vs 10.16+/-2.04 (5.01s)
-    D3d: noKot+ALMA (Cons)     | 68%<0.50, 95.4%< 1.41 | T3=21.83 (3.97s) | lnB01=+14.42 | axis:+0.42+/-0.60 vs 10.16+/-2.04 (4.58s)
+  === M8: Ang (no mono) [ppm] (worst-dir dchi2 benchmark A0=2.0) ===
+    D1: Martins22 (N=33)       | LR4< 2.93 | flatA< 3.62 | flatC< 6.38 [MC  6.38] | prof4< 6.94 | ell3D< 9.07
+      sig=(0.68,1.27,2.59) [ratio=3.8x, e_max=(5.2h,+46d), d_gc=75.2d, d_pl=78.1d] | min_dc2(2.0)=0.00 @(8.4h,+43d)
+      T3=15.24 (3.15s) | lnB01= +8.49 | 3D-proj:-1.70+/-2.53 vs 10.16+/-2.04 (3.65s)
+    D1+ALMA (Gauss, N=35)      | LR4< 0.51 | flatA< 0.82 | flatC< 1.80 [MC  1.80] | prof4< 1.98 | ell3D< 2.59
+      sig=(0.08,0.35,0.74) [ratio=9.0x, e_max=(14.5h,+52d), d_gc=2.5d, d_pl=43.5d] | min_dc2(2.0)=4.13 @(14.2h,+48d)
+      T3=25.82 (4.41s) | lnB01=+17.97 | 3D-proj:-0.15+/-0.36 vs 10.16+/-2.04 (4.97s)
+    D1+ALMA (Cons, N=35)       | LR4< 0.87 | flatA< 1.10 | flatC< 1.94            | prof4< 2.05 | ell3D< 2.67
+      sig=(0.18,0.54,0.75) [ratio=4.2x, e_max=(13.9h,+46d), d_gc=10.8d, d_pl=35.8d] | min_dc2(2.0)=3.75 @(13.6h,+40d)
+      T3=25.71 (4.40s) | lnB01=+16.76 | 3D-proj:-0.13+/-0.41 vs 10.16+/-2.04 (4.94s)
+    D2: Strict Opt (N=29)      | LR4< 8.15 | flatA< 9.79 | flatC<13.66 [MC 13.65] | prof4<14.55 | ell3D<17.46
+      sig=(0.67,2.06,3.49) [ratio=5.2x, e_max=(6.3h,+46d), d_gc=70.1d, d_pl=67.5d] | min_dc2(2.0)=2.59 @(7.1h,+56d)
+      T3=20.40 (3.81s) | lnB01= +8.88 | 3D-proj:-7.36+/-3.40 vs 10.16+/-2.04 (4.42s)
+    D2: Strict noKotus (N=28)  | LR4< 8.66 | flatA< 9.35 | flatC<13.04            | prof4<13.90 | ell3D<16.83
+      sig=(1.09,2.07,3.52) [ratio=3.2x, e_max=(6.3h,+48d), d_gc=68.3d, d_pl=67.1d] | min_dc2(2.0)=2.10 @(6.4h,+21d)
+      T3=17.08 (3.40s) | lnB01= +7.00 | 3D-proj:-6.38+/-3.46 vs 10.16+/-2.04 (4.12s)
+    D2: Strict 13-sightline    | LR4< 8.35 | flatA<10.01 | flatC<13.92            | prof4<14.82 | ell3D<17.77
+      sig=(0.67,2.12,3.55) [ratio=5.3x, e_max=(6.1h,+46d), d_gc=70.8d, d_pl=69.5d] | min_dc2(2.0)=2.67 @(7.1h,+56d)
+      T3=20.32 (3.80s) | lnB01= +8.81 | 3D-proj:-7.53+/-3.46 vs 10.16+/-2.04 (4.40s)
+    D2+: Strict+Lee24 (N=30)   | LR4< 7.60 | flatA< 9.41 | flatC<13.31            | prof4<14.20 | ell3D<17.06
+      sig=(0.67,1.94,3.44) [ratio=5.1x, e_max=(6.6h,+45d), d_gc=69.1d, d_pl=64.7d] | min_dc2(2.0)=2.44 @(7.3h,+56d)
+      T3=20.30 (3.80s) | lnB01= +8.94 | 3D-proj:-7.06+/-3.32 vs 10.16+/-2.04 (4.42s)
+    D3a: Opt+ALMA (dmu=0)      | LR4< 0.80 | flatA< 1.15 | flatC< 2.12 [MC  2.12] | prof4< 2.32 | ell3D< 2.94
+      sig=(0.06,0.34,0.75) [ratio=13.0x, e_max=(14.4h,+51d), d_gc=3.5d, d_pl=42.7d] | min_dc2(2.0)=2.48 @(13.7h,+43d)
+      T3=26.96 (4.53s) | lnB01=+16.92 | 3D-proj:-0.25+/-0.36 vs 10.16+/-2.04 (5.02s)
+    D3b: Opt+ALMA (Gauss dmu)  | LR4< 0.52 | flatA< 0.88 | flatC< 1.99 [MC  1.99] | prof4< 2.18 | ell3D< 2.81
+      sig=(0.08,0.35,0.75) [ratio=9.1x, e_max=(14.4h,+51d), d_gc=3.8d, d_pl=42.2d] | min_dc2(2.0)=3.10 @(14.3h,+49d)
+      T3=26.41 (4.47s) | lnB01=+18.13 | 3D-proj:-0.26+/-0.36 vs 10.16+/-2.04 (5.02s)
+    D3c: Opt+ALMA (Cons 3s/3)  | LR4< 0.93 | flatA< 1.18 | flatC< 2.11 [MC  2.10] | prof4< 2.24 | ell3D< 2.89
+      sig=(0.18,0.56,0.78) [ratio=4.4x, e_max=(13.6h,+40d), d_gc=17.4d, d_pl=29.9d] | min_dc2(2.0)=2.88 @(13.8h,+44d)
+      T3=26.30 (4.46s) | lnB01=+16.91 | 3D-proj:-0.28+/-0.41 vs 10.16+/-2.04 (5.01s)
+    D3d: noKot+ALMA (Cons)     | LR4< 0.99 | flatA< 1.41 | flatC< 2.97 [MC  2.97] | prof4< 3.26 | ell3D< 4.27
+      sig=(0.18,0.58,1.21) [ratio=6.8x, e_max=(14.4h,+52d), d_gc=2.8d, d_pl=43.1d] | min_dc2(2.0)=0.90 @(3.0h,-56d)
+      T3=21.83 (3.97s) | lnB01=+14.42 | 3D-proj:+0.42+/-0.60 vs 10.16+/-2.04 (4.58s)
 
-  === M7: Ang (+ mono) [ppm] ===
-    D1: Martins22 (N=33)       | 68%<1.83, 95.4%< 3.93 | T3=13.30 (2.88s, 4D=2.67s) | lnB01= +7.23 | axis:-1.63+/-2.53 vs  9.68+/-2.06 (3.47s)
-    D2: Strict Opt (N=29)      | 68%<5.61, 95.4%<11.03 | T3=19.86 (3.74s, 4D=3.57s) | lnB01= +8.06 | axis:-7.76+/-3.42 vs  9.68+/-2.06 (4.37s)
-    D2: Strict noKotus (N=28)  | 68%<4.75, 95.4%<10.00 | T3=16.04 (3.26s, 4D=3.34s) | lnB01= +6.53 | axis:-6.56+/-3.51 vs  9.68+/-2.06 (3.99s)
-    D2: Strict 13-sightline    | 68%<5.79, 95.4%<11.26 | T3=19.70 (3.72s, 4D=3.53s) | lnB01= +7.92 | axis:-7.90+/-3.46 vs  9.68+/-2.06 (4.36s)
-    D2+: Strict+Lee24 (N=30)   | 68%<5.36, 95.4%<10.76 | T3=19.86 (3.74s, 4D=3.58s) | lnB01= +8.14 | axis:-7.55+/-3.36 vs  9.68+/-2.06 (4.37s)
-    D3a: Opt+ALMA (dmu=0)      | 68%<0.55, 95.4%< 1.74 | T3=21.59 (3.95s, 4D=4.00s) | lnB01=+14.19 | axis:-0.41+/-0.68 vs  9.68+/-2.06 (4.65s)
-    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.56, 95.4%< 1.77 | T3=21.90 (3.98s, 4D=4.07s) | lnB01=+14.33 | axis:-0.48+/-0.68 vs  9.68+/-2.06 (4.68s)
-    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.69, 95.4%< 1.97 | T3=21.71 (3.96s, 4D=4.02s) | lnB01=+13.72 | axis:-0.51+/-0.73 vs  9.68+/-2.06 (4.66s)
-    D3d: noKot+ALMA (Cons)     | 68%<0.95, 95.4%< 2.46 | T3=19.32 (3.68s, 4D=3.97s) | lnB01=+11.92 | axis:+0.09+/-0.81 vs  9.68+/-2.06 (4.33s)
+  === M7: Ang (+ mono) [ppm] (worst-dir dchi2 benchmark A0=2.0) ===
+    D1: Martins22 (N=33)       | LR4< 3.62 | flatA< 3.93 | flatC< 6.46 [MC  6.46] | prof4< 6.93 | ell3D< 9.06
+      sig=(1.16,1.30,2.59) [ratio=2.2x, e_max=(5.3h,+47d), d_gc=73.9d, d_pl=77.3d] | min_dc2(2.0)=0.00 @(8.2h,+41d)
+      T3=13.30 (2.88s, 4D=2.67s) | lnB01= +7.23 | 3D-proj:-1.63+/-2.53 vs  9.68+/-2.06 (3.47s)
+    D1+ALMA (Gauss, N=35)      | LR4< 0.87 | flatA< 1.50 | flatC< 3.40 [MC  3.40] | prof4< 3.75 | ell3D< 4.86
+      sig=(0.17,0.56,1.33) [ratio=7.9x, e_max=(11.8h,+27d), d_gc=41.6d, d_pl=4.2d] | min_dc2(2.0)=0.46 @(12.1h,+28d)
+      T3=22.60 (4.06s, 4D=4.26s) | lnB01=+14.83 | 3D-proj:-0.35+/-0.52 vs  9.68+/-2.06 (4.71s)
+    D1+ALMA (Cons, N=35)       | LR4< 1.16 | flatA< 1.66 | flatC< 3.42            | prof4< 3.75 | ell3D< 4.86
+      sig=(0.27,0.61,1.33) [ratio=4.9x, e_max=(11.8h,+27d), d_gc=41.3d, d_pl=4.5d] | min_dc2(2.0)=0.46 @(12.1h,+28d)
+      T3=22.23 (4.02s, 4D=4.17s) | lnB01=+14.13 | 3D-proj:-0.35+/-0.60 vs  9.68+/-2.06 (4.67s)
+    D2: Strict Opt (N=29)      | LR4<10.52 | flatA<11.03 | flatC<14.63 [MC 14.63] | prof4<15.53 | ell3D<18.55
+      sig=(1.33,2.07,3.63) [ratio=2.7x, e_max=(6.1h,+41d), d_gc=75.9d, d_pl=70.7d] | min_dc2(2.0)=3.01 @(6.6h,+47d)
+      T3=19.86 (3.74s, 4D=3.57s) | lnB01= +8.06 | 3D-proj:-7.76+/-3.42 vs  9.68+/-2.06 (4.37s)
+    D2: Strict noKotus (N=28)  | LR4< 8.98 | flatA<10.00 | flatC<13.85            | prof4<14.74 | ell3D<17.80
+      sig=(1.49,2.07,3.69) [ratio=2.5x, e_max=(6.1h,+43d), d_gc=74.0d, d_pl=70.3d] | min_dc2(2.0)=2.23 @(6.5h,+24d)
+      T3=16.04 (3.26s, 4D=3.34s) | lnB01= +6.53 | 3D-proj:-6.56+/-3.51 vs  9.68+/-2.06 (3.99s)
+    D2: Strict 13-sightline    | LR4<10.79 | flatA<11.26 | flatC<14.84            | prof4<15.75 | ell3D<18.79
+      sig=(1.34,2.12,3.66) [ratio=2.7x, e_max=(6.0h,+41d), d_gc=75.7d, d_pl=71.9d] | min_dc2(2.0)=3.12 @(6.6h,+44d)
+      T3=19.70 (3.72s, 4D=3.53s) | lnB01= +7.92 | 3D-proj:-7.90+/-3.46 vs  9.68+/-2.06 (4.36s)
+    D2+: Strict+Lee24 (N=30)   | LR4<10.05 | flatA<10.76 | flatC<14.40            | prof4<15.30 | ell3D<18.29
+      sig=(1.31,1.97,3.59) [ratio=2.7x, e_max=(6.3h,+40d), d_gc=75.6d, d_pl=69.0d] | min_dc2(2.0)=2.91 @(6.7h,+46d)
+      T3=19.86 (3.74s, 4D=3.58s) | lnB01= +8.14 | 3D-proj:-7.55+/-3.36 vs  9.68+/-2.06 (4.37s)
+    D3a: Opt+ALMA (dmu=0)      | LR4< 0.93 | flatA< 1.74 | flatC< 4.66 [MC  4.67] | prof4< 5.20 | ell3D< 6.85
+      sig=(0.16,0.57,1.97) [ratio=12.2x, e_max=(11.7h,+24d), d_gc=44.6d, d_pl=1.2d] | min_dc2(2.0)=0.14 @(12.2h,+28d)
+      T3=21.59 (3.95s, 4D=4.00s) | lnB01=+14.19 | 3D-proj:-0.41+/-0.68 vs  9.68+/-2.06 (4.65s)
+    D3b: Opt+ALMA (Gauss dmu)  | LR4< 0.94 | flatA< 1.77 | flatC< 4.63 [MC  4.63] | prof4< 5.17 | ell3D< 6.81
+      sig=(0.17,0.57,1.97) [ratio=11.7x, e_max=(11.7h,+24d), d_gc=44.6d, d_pl=1.2d] | min_dc2(2.0)=0.15 @(12.3h,+32d)
+      T3=21.90 (3.98s, 4D=4.07s) | lnB01=+14.33 | 3D-proj:-0.48+/-0.68 vs  9.68+/-2.06 (4.68s)
+    D3c: Opt+ALMA (Cons 3s/3)  | LR4< 1.28 | flatA< 1.97 | flatC< 4.65 [MC  4.65] | prof4< 5.17 | ell3D< 6.81
+      sig=(0.27,0.61,1.98) [ratio=7.2x, e_max=(11.7h,+24d), d_gc=44.7d, d_pl=1.1d] | min_dc2(2.0)=0.15 @(12.2h,+33d)
+      T3=21.71 (3.96s, 4D=4.02s) | lnB01=+13.72 | 3D-proj:-0.51+/-0.73 vs  9.68+/-2.06 (4.66s)
+    D3d: noKot+ALMA (Cons)     | LR4< 1.70 | flatA< 2.46 | flatC< 4.53 [MC  4.53] | prof4< 4.88 | ell3D< 6.51
+      sig=(0.29,0.94,1.99) [ratio=6.9x, e_max=(11.8h,+26d), d_gc=41.9d, d_pl=3.9d] | min_dc2(2.0)=0.23 @(10.6h,-1d)
+      T3=19.32 (3.68s, 4D=3.97s) | lnB01=+11.92 | 3D-proj:+0.09+/-0.81 vs  9.68+/-2.06 (4.33s)
 
-  === M10: r(z) (no mono) [ppm/GLyr] ===
-    D1: Martins22 (N=33)       | 68%<0.17, 95.4%< 0.38 | T3=15.34 (3.17s) | lnB01= +8.53 | axis:-0.15+/-0.27 vs  1.11+/-0.22 (3.60s)
-    D2: Strict Opt (N=29)      | 68%<0.50, 95.4%< 1.09 | T3=20.64 (3.84s) | lnB01= +8.87 | axis:-0.82+/-0.38 vs  1.11+/-0.22 (4.42s)
-    D2: Strict noKotus (N=28)  | 68%<0.51, 95.4%< 1.05 | T3=17.21 (3.41s) | lnB01= +6.99 | axis:-0.71+/-0.38 vs  1.11+/-0.22 (4.13s)
-    D2: Strict 13-sightline    | 68%<0.51, 95.4%< 1.11 | T3=20.53 (3.82s) | lnB01= +8.82 | axis:-0.83+/-0.38 vs  1.11+/-0.22 (4.40s)
-    D2+: Strict+Lee24 (N=30)   | 68%<0.46, 95.4%< 1.04 | T3=20.51 (3.82s) | lnB01= +8.94 | axis:-0.78+/-0.37 vs  1.11+/-0.22 (4.42s)
-    D3a: Opt+ALMA (dmu=0)      | 68%<0.06, 95.4%< 0.16 | T3=27.78 (4.61s) | lnB01=+16.68 | axis:-0.03+/-0.04 vs  1.11+/-0.22 (5.05s)
-    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.04, 95.4%< 0.12 | T3=27.02 (4.53s) | lnB01=+17.78 | axis:-0.03+/-0.05 vs  1.11+/-0.22 (5.06s)
-    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.06, 95.4%< 0.16 | T3=26.84 (4.51s) | lnB01=+16.58 | axis:-0.04+/-0.05 vs  1.11+/-0.22 (5.03s)
-    D3d: noKot+ALMA (Cons)     | 68%<0.07, 95.4%< 0.18 | T3=21.78 (3.97s) | lnB01=+13.89 | axis:+0.05+/-0.08 vs  1.11+/-0.22 (4.55s)
+  === M10: r(z) (no mono) [ppm/GLyr] (worst-dir dchi2 benchmark A0=0.25) ===
+    D1: Martins22 (N=33)       | LR4< 0.32 | flatA< 0.38 | flatC< 0.66 [MC  0.66] | prof4< 0.71 | ell3D< 0.94
+      sig=(0.08,0.13,0.28) [ratio=3.4x, e_max=(5.2h,+45d), d_gc=76.0d, d_pl=78.9d] | min_dc2(0.25)=0.07 @(8.2h,+44d)
+      T3=15.34 (3.17s) | lnB01= +8.53 | 3D-proj:-0.15+/-0.27 vs  1.11+/-0.22 (3.60s)
+    D1+ALMA (Gauss, N=35)      | LR4< 0.07 | flatA< 0.11 | flatC< 0.22 [MC  0.22] | prof4< 0.24 | ell3D< 0.31
+      sig=(0.01,0.05,0.09) [ratio=7.7x, e_max=(14.4h,+51d), d_gc=4.2d, d_pl=41.9d] | min_dc2(0.25)=4.68 @(13.9h,+44d)
+      T3=26.29 (4.46s) | lnB01=+17.55 | 3D-proj:-0.01+/-0.05 vs  1.11+/-0.22 (4.98s)
+    D1+ALMA (Cons, N=35)       | LR4< 0.12 | flatA< 0.15 | flatC< 0.25            | prof4< 0.25 | ell3D< 0.33
+      sig=(0.02,0.08,0.09) [ratio=3.7x, e_max=(13.4h,+34d), d_gc=24.8d, d_pl=24.6d] | min_dc2(0.25)=3.86 @(13.1h,+27d)
+      T3=26.11 (4.44s) | lnB01=+16.38 | 3D-proj:-0.01+/-0.05 vs  1.11+/-0.22 (4.93s)
+    D2: Strict Opt (N=29)      | LR4< 0.95 | flatA< 1.09 | flatC< 1.51 [MC  1.51] | prof4< 1.61 | ell3D< 1.93
+      sig=(0.08,0.23,0.39) [ratio=4.8x, e_max=(6.1h,+46d), d_gc=70.8d, d_pl=69.5d] | min_dc2(0.25)=2.40 @(7.1h,+56d)
+      T3=20.64 (3.84s) | lnB01= +8.87 | 3D-proj:-0.82+/-0.38 vs  1.11+/-0.22 (4.42s)
+    D2: Strict noKotus (N=28)  | LR4< 0.99 | flatA< 1.05 | flatC< 1.45            | prof4< 1.54 | ell3D< 1.86
+      sig=(0.13,0.23,0.39) [ratio=3.0x, e_max=(6.1h,+49d), d_gc=68.9d, d_pl=68.9d] | min_dc2(0.25)=1.94 @(6.4h,+23d)
+      T3=17.21 (3.41s) | lnB01= +6.99 | 3D-proj:-0.71+/-0.38 vs  1.11+/-0.22 (4.13s)
+    D2: Strict 13-sightline    | LR4< 0.96 | flatA< 1.11 | flatC< 1.53            | prof4< 1.63 | ell3D< 1.95
+      sig=(0.08,0.23,0.39) [ratio=4.9x, e_max=(5.9h,+47d), d_gc=71.3d, d_pl=70.9d] | min_dc2(0.25)=2.43 @(7.1h,+55d)
+      T3=20.53 (3.82s) | lnB01= +8.82 | 3D-proj:-0.83+/-0.38 vs  1.11+/-0.22 (4.40s)
+    D2+: Strict+Lee24 (N=30)   | LR4< 0.88 | flatA< 1.04 | flatC< 1.46            | prof4< 1.56 | ell3D< 1.87
+      sig=(0.08,0.21,0.38) [ratio=4.7x, e_max=(6.5h,+46d), d_gc=69.4d, d_pl=65.7d] | min_dc2(0.25)=2.22 @(7.3h,+55d)
+      T3=20.51 (3.82s) | lnB01= +8.94 | 3D-proj:-0.78+/-0.37 vs  1.11+/-0.22 (4.42s)
+    D3a: Opt+ALMA (dmu=0)      | LR4< 0.11 | flatA< 0.16 | flatC< 0.27 [MC  0.27] | prof4< 0.29 | ell3D< 0.36
+      sig=(0.01,0.05,0.09) [ratio=11.3x, e_max=(14.2h,+48d), d_gc=7.2d, d_pl=39.4d] | min_dc2(0.25)=2.50 @(13.4h,+38d)
+      T3=27.78 (4.61s) | lnB01=+16.68 | 3D-proj:-0.03+/-0.04 vs  1.11+/-0.22 (5.05s)
+    D3b: Opt+ALMA (Gauss dmu)  | LR4< 0.07 | flatA< 0.12 | flatC< 0.24 [MC  0.24] | prof4< 0.27 | ell3D< 0.34
+      sig=(0.01,0.06,0.09) [ratio=7.9x, e_max=(14.2h,+48d), d_gc=7.9d, d_pl=38.7d] | min_dc2(0.25)=3.36 @(14.1h,+47d)
+      T3=27.02 (4.53s) | lnB01=+17.78 | 3D-proj:-0.03+/-0.05 vs  1.11+/-0.22 (5.06s)
+    D3c: Opt+ALMA (Cons 3s/3)  | LR4< 0.13 | flatA< 0.16 | flatC< 0.27 [MC  0.27] | prof4< 0.28 | ell3D< 0.36
+      sig=(0.02,0.08,0.10) [ratio=4.1x, e_max=(12.8h,+18d), d_gc=41.8d, d_pl=17.0d] | min_dc2(0.25)=2.92 @(13.4h,+36d)
+      T3=26.84 (4.51s) | lnB01=+16.58 | 3D-proj:-0.04+/-0.05 vs  1.11+/-0.22 (5.03s)
+    D3d: noKot+ALMA (Cons)     | LR4< 0.14 | flatA< 0.18 | flatC< 0.35 [MC  0.35] | prof4< 0.37 | ell3D< 0.49
+      sig=(0.02,0.09,0.14) [ratio=5.8x, e_max=(14.3h,+50d), d_gc=5.3d, d_pl=40.8d] | min_dc2(0.25)=1.31 @(3.1h,-57d)
+      T3=21.78 (3.97s) | lnB01=+13.89 | 3D-proj:+0.05+/-0.08 vs  1.11+/-0.22 (4.55s)
 
-  === M9: r(z) (+ mono) [ppm/GLyr] ===
-    D1: Martins22 (N=33)       | 68%<0.20, 95.4%< 0.42 | T3=13.77 (2.94s, 4D=2.73s) | lnB01= +7.46 | axis:-0.14+/-0.27 vs  1.07+/-0.22 (3.48s)
-    D2: Strict Opt (N=29)      | 68%<0.63, 95.4%< 1.22 | T3=20.52 (3.82s, 4D=3.64s) | lnB01= +8.33 | axis:-0.86+/-0.38 vs  1.07+/-0.22 (4.42s)
-    D2: Strict noKotus (N=28)  | 68%<0.53, 95.4%< 1.10 | T3=16.51 (3.32s, 4D=3.42s) | lnB01= +6.75 | axis:-0.72+/-0.39 vs  1.07+/-0.22 (4.03s)
-    D2: Strict 13-sightline    | 68%<0.64, 95.4%< 1.23 | T3=20.31 (3.80s, 4D=3.60s) | lnB01= +8.20 | axis:-0.86+/-0.38 vs  1.07+/-0.22 (4.41s)
-    D2+: Strict+Lee24 (N=30)   | 68%<0.59, 95.4%< 1.18 | T3=20.50 (3.82s, 4D=3.65s) | lnB01= +8.43 | axis:-0.82+/-0.37 vs  1.07+/-0.22 (4.43s)
-    D3a: Opt+ALMA (dmu=0)      | 68%<0.07, 95.4%< 0.22 | T3=22.99 (4.10s, 4D=4.16s) | lnB01=+14.42 | axis:-0.04+/-0.07 vs  1.07+/-0.22 (4.79s)
-    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.07, 95.4%< 0.22 | T3=23.44 (4.15s, 4D=4.25s) | lnB01=+14.62 | axis:-0.06+/-0.08 vs  1.07+/-0.22 (4.84s)
-    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.09, 95.4%< 0.25 | T3=23.05 (4.11s, 4D=4.16s) | lnB01=+13.92 | axis:-0.06+/-0.09 vs  1.07+/-0.22 (4.80s)
-    D3d: noKot+ALMA (Cons)     | 68%<0.12, 95.4%< 0.30 | T3=20.14 (3.78s, 4D=4.05s) | lnB01=+11.93 | axis:+0.01+/-0.10 vs  1.07+/-0.22 (4.41s)
+  === M9: r(z) (+ mono) [ppm/GLyr] (worst-dir dchi2 benchmark A0=0.25) ===
+    D1: Martins22 (N=33)       | LR4< 0.40 | flatA< 0.42 | flatC< 0.67 [MC  0.67] | prof4< 0.71 | ell3D< 0.93
+      sig=(0.13,0.14,0.28) [ratio=2.1x, e_max=(5.2h,+46d), d_gc=74.8d, d_pl=78.3d] | min_dc2(0.25)=0.08 @(8.0h,+41d)
+      T3=13.77 (2.94s, 4D=2.73s) | lnB01= +7.46 | 3D-proj:-0.14+/-0.27 vs  1.07+/-0.22 (3.48s)
+    D1+ALMA (Gauss, N=35)      | LR4< 0.12 | flatA< 0.18 | flatC< 0.37 [MC  0.37] | prof4< 0.40 | ell3D< 0.52
+      sig=(0.02,0.07,0.14) [ratio=5.7x, e_max=(11.8h,+24d), d_gc=44.3d, d_pl=1.9d] | min_dc2(0.25)=0.83 @(12.0h,+24d)
+      T3=24.17 (4.23s, 4D=4.42s) | lnB01=+15.15 | 3D-proj:-0.03+/-0.06 vs  1.07+/-0.22 (4.84s)
+    D1+ALMA (Cons, N=35)       | LR4< 0.16 | flatA< 0.20 | flatC< 0.37            | prof4< 0.40 | ell3D< 0.52
+      sig=(0.04,0.08,0.14) [ratio=3.6x, e_max=(11.8h,+25d), d_gc=43.4d, d_pl=2.4d] | min_dc2(0.25)=0.83 @(12.0h,+25d)
+      T3=23.45 (4.15s, 4D=4.27s) | lnB01=+14.29 | 3D-proj:-0.04+/-0.07 vs  1.07+/-0.22 (4.77s)
+    D2: Strict Opt (N=29)      | LR4< 1.18 | flatA< 1.22 | flatC< 1.61 [MC  1.61] | prof4< 1.71 | ell3D< 2.04
+      sig=(0.15,0.23,0.40) [ratio=2.6x, e_max=(5.9h,+41d), d_gc=76.5d, d_pl=72.6d] | min_dc2(0.25)=2.76 @(6.7h,+47d)
+      T3=20.52 (3.82s, 4D=3.64s) | lnB01= +8.33 | 3D-proj:-0.86+/-0.38 vs  1.07+/-0.22 (4.42s)
+    D2: Strict noKotus (N=28)  | LR4< 1.00 | flatA< 1.10 | flatC< 1.52            | prof4< 1.62 | ell3D< 1.96
+      sig=(0.17,0.23,0.41) [ratio=2.4x, e_max=(5.9h,+43d), d_gc=74.5d, d_pl=72.0d] | min_dc2(0.25)=2.00 @(6.5h,+27d)
+      T3=16.51 (3.32s, 4D=3.42s) | lnB01= +6.75 | 3D-proj:-0.72+/-0.39 vs  1.07+/-0.22 (4.03s)
+    D2: Strict 13-sightline    | LR4< 1.19 | flatA< 1.23 | flatC< 1.62            | prof4< 1.72 | ell3D< 2.05
+      sig=(0.15,0.23,0.40) [ratio=2.6x, e_max=(5.8h,+42d), d_gc=76.2d, d_pl=73.2d] | min_dc2(0.25)=2.82 @(6.7h,+45d)
+      T3=20.31 (3.80s, 4D=3.60s) | lnB01= +8.20 | 3D-proj:-0.86+/-0.38 vs  1.07+/-0.22 (4.41s)
+    D2+: Strict+Lee24 (N=30)   | LR4< 1.12 | flatA< 1.18 | flatC< 1.57            | prof4< 1.67 | ell3D< 1.99
+      sig=(0.15,0.22,0.39) [ratio=2.6x, e_max=(6.2h,+40d), d_gc=76.0d, d_pl=69.9d] | min_dc2(0.25)=2.62 @(6.8h,+47d)
+      T3=20.50 (3.82s, 4D=3.65s) | lnB01= +8.43 | 3D-proj:-0.82+/-0.37 vs  1.07+/-0.22 (4.43s)
+    D3a: Opt+ALMA (dmu=0)      | LR4< 0.13 | flatA< 0.22 | flatC< 0.53 [MC  0.53] | prof4< 0.59 | ell3D< 0.78
+      sig=(0.02,0.07,0.22) [ratio=9.5x, e_max=(11.7h,+20d), d_gc=48.4d, d_pl=3.2d] | min_dc2(0.25)=0.21 @(12.1h,+25d)
+      T3=22.99 (4.10s, 4D=4.16s) | lnB01=+14.42 | 3D-proj:-0.04+/-0.07 vs  1.07+/-0.22 (4.79s)
+    D3b: Opt+ALMA (Gauss dmu)  | LR4< 0.13 | flatA< 0.22 | flatC< 0.53 [MC  0.53] | prof4< 0.59 | ell3D< 0.78
+      sig=(0.02,0.07,0.22) [ratio=9.1x, e_max=(11.7h,+20d), d_gc=48.4d, d_pl=3.2d] | min_dc2(0.25)=0.22 @(12.2h,+29d)
+      T3=23.44 (4.15s, 4D=4.25s) | lnB01=+14.62 | 3D-proj:-0.06+/-0.08 vs  1.07+/-0.22 (4.84s)
+    D3c: Opt+ALMA (Cons 3s/3)  | LR4< 0.18 | flatA< 0.25 | flatC< 0.53 [MC  0.53] | prof4< 0.59 | ell3D< 0.78
+      sig=(0.04,0.08,0.22) [ratio=5.8x, e_max=(11.7h,+20d), d_gc=48.6d, d_pl=3.3d] | min_dc2(0.25)=0.21 @(12.1h,+30d)
+      T3=23.05 (4.11s, 4D=4.16s) | lnB01=+13.92 | 3D-proj:-0.06+/-0.09 vs  1.07+/-0.22 (4.80s)
+    D3d: noKot+ALMA (Cons)     | LR4< 0.22 | flatA< 0.30 | flatC< 0.53 [MC  0.53] | prof4< 0.57 | ell3D< 0.75
+      sig=(0.04,0.12,0.22) [ratio=5.4x, e_max=(11.8h,+22d), d_gc=46.3d, d_pl=1.8d] | min_dc2(0.25)=0.25 @(10.6h,-3d)
+      T3=20.14 (3.78s, 4D=4.05s) | lnB01=+11.93 | 3D-proj:+0.01+/-0.10 vs  1.07+/-0.22 (4.41s)
 
-  === Log: ln(1+z) (no mono) [ppm] ===
-    D1: Martins22 (N=33)       | 68%<1.74, 95.4%< 3.84 | T3=14.24 (3.01s) | lnB01= +7.92 | axis:-1.31+/-2.72 vs 10.77+/-2.18 (3.46s)
-    D2: Strict Opt (N=29)      | 68%<5.18, 95.4%<11.21 | T3=19.74 (3.73s) | lnB01= +8.35 | axis:-8.37+/-3.86 vs 10.77+/-2.18 (4.32s)
-    D2: Strict noKotus (N=28)  | 68%<5.24, 95.4%<10.79 | T3=16.49 (3.32s) | lnB01= +6.59 | axis:-7.35+/-3.92 vs 10.77+/-2.18 (4.04s)
-    D2: Strict 13-sightline    | 68%<5.24, 95.4%<11.34 | T3=19.60 (3.71s) | lnB01= +8.28 | axis:-8.47+/-3.91 vs 10.77+/-2.18 (4.29s)
-    D2+: Strict+Lee24 (N=30)   | 68%<4.74, 95.4%<10.64 | T3=19.63 (3.72s) | lnB01= +8.43 | axis:-7.92+/-3.73 vs 10.77+/-2.18 (4.32s)
-    D3a: Opt+ALMA (dmu=0)      | 68%<0.69, 95.4%< 1.77 | T3=26.81 (4.51s) | lnB01=+15.83 | axis:-0.31+/-0.49 vs 10.77+/-2.18 (4.95s)
-    D3b: Opt+ALMA (Gauss dmu)  | 68%<0.46, 95.4%< 1.38 | T3=26.00 (4.43s) | lnB01=+16.90 | axis:-0.34+/-0.50 vs 10.77+/-2.18 (4.96s)
-    D3c: Opt+ALMA (Cons 3s/3)  | 68%<0.72, 95.4%< 1.80 | T3=25.78 (4.40s) | lnB01=+15.73 | axis:-0.39+/-0.61 vs 10.77+/-2.18 (4.92s)
-    D3d: noKot+ALMA (Cons)     | 68%<0.77, 95.4%< 2.02 | T3=20.67 (3.84s) | lnB01=+13.08 | axis:+0.45+/-0.82 vs 10.77+/-2.18 (4.42s)
+  === Log: ln(1+z) (no mono) [ppm] (worst-dir dchi2 benchmark A0=2.0) ===
+    D1: Martins22 (N=33)       | LR4< 3.34 | flatA< 3.84 | flatC< 6.47 [MC  6.48] | prof4< 6.95 | ell3D< 9.24
+      sig=(0.87,1.32,2.79) [ratio=3.2x, e_max=(5.2h,+45d), d_gc=76.3d, d_pl=78.8d] | min_dc2(2.0)=0.01 @(9.0h,+40d)
+      T3=14.24 (3.01s) | lnB01= +7.92 | 3D-proj:-1.31+/-2.72 vs 10.77+/-2.18 (3.46s)
+    D1+ALMA (Gauss, N=35)      | LR4< 0.83 | flatA< 1.27 | flatC< 2.38 [MC  2.38] | prof4< 2.54 | ell3D< 3.31
+      sig=(0.13,0.61,0.93) [ratio=7.1x, e_max=(14.4h,+50d), d_gc=4.6d, d_pl=41.6d] | min_dc2(2.0)=1.98 @(13.7h,+39d)
+      T3=25.16 (4.34s) | lnB01=+16.63 | 3D-proj:-0.13+/-0.49 vs 10.77+/-2.18 (4.87s)
+    D1+ALMA (Cons, N=35)       | LR4< 1.34 | flatA< 1.63 | flatC< 2.71            | prof4< 2.76 | ell3D< 3.56
+      sig=(0.28,0.86,0.96) [ratio=3.4x, e_max=(13.2h,+28d), d_gc=31.1d, d_pl=20.7d] | min_dc2(2.0)=1.45 @(12.9h,+21d)
+      T3=24.91 (4.31s) | lnB01=+15.46 | 3D-proj:-0.09+/-0.59 vs 10.77+/-2.18 (4.80s)
+    D2: Strict Opt (N=29)      | LR4< 9.95 | flatA<11.22 | flatC<15.47 [MC 15.50] | prof4<16.47 | ell3D<19.76
+      sig=(0.86,2.34,3.95) [ratio=4.6x, e_max=(6.1h,+46d), d_gc=70.8d, d_pl=69.5d] | min_dc2(2.0)=2.86 @(7.3h,+59d)
+      T3=19.74 (3.73s) | lnB01= +8.35 | 3D-proj:-8.37+/-3.86 vs 10.77+/-2.18 (4.32s)
+    D2: Strict noKotus (N=28)  | LR4<10.20 | flatA<10.80 | flatC<14.87            | prof4<15.82 | ell3D<19.12
+      sig=(1.37,2.34,3.98) [ratio=2.9x, e_max=(6.1h,+48d), d_gc=68.9d, d_pl=69.0d] | min_dc2(2.0)=2.42 @(6.4h,+19d)
+      T3=16.49 (3.32s) | lnB01= +6.59 | 3D-proj:-7.35+/-3.92 vs 10.77+/-2.18 (4.04s)
+    D2: Strict 13-sightline    | LR4<10.01 | flatA<11.35 | flatC<15.65            | prof4<16.66 | ell3D<19.98
+      sig=(0.86,2.39,4.00) [ratio=4.6x, e_max=(5.9h,+47d), d_gc=71.4d, d_pl=71.1d] | min_dc2(2.0)=2.88 @(7.4h,+58d)
+      T3=19.60 (3.71s) | lnB01= +8.28 | 3D-proj:-8.47+/-3.91 vs 10.77+/-2.18 (4.29s)
+    D2+: Strict+Lee24 (N=30)   | LR4< 9.15 | flatA<10.64 | flatC<14.92            | prof4<15.91 | ell3D<19.12
+      sig=(0.86,2.16,3.85) [ratio=4.5x, e_max=(6.5h,+46d), d_gc=69.3d, d_pl=65.4d] | min_dc2(2.0)=2.66 @(7.6h,+58d)
+      T3=19.63 (3.72s) | lnB01= +8.43 | 3D-proj:-7.92+/-3.73 vs 10.77+/-2.18 (4.32s)
+    D3a: Opt+ALMA (dmu=0)      | LR4< 1.28 | flatA< 1.77 | flatC< 2.95 [MC  2.96] | prof4< 3.16 | ell3D< 3.97
+      sig=(0.09,0.64,0.98) [ratio=10.7x, e_max=(14.1h,+46d), d_gc=9.3d, d_pl=37.6d] | min_dc2(2.0)=0.62 @(13.1h,+34d)
+      T3=26.81 (4.51s) | lnB01=+15.83 | 3D-proj:-0.31+/-0.49 vs 10.77+/-2.18 (4.95s)
+    D3b: Opt+ALMA (Gauss dmu)  | LR4< 0.86 | flatA< 1.38 | flatC< 2.69 [MC  2.70] | prof4< 2.90 | ell3D< 3.71
+      sig=(0.13,0.65,0.98) [ratio=7.5x, e_max=(14.0h,+46d), d_gc=10.2d, d_pl=36.7d] | min_dc2(2.0)=1.18 @(14.0h,+45d)
+      T3=26.00 (4.43s) | lnB01=+16.90 | 3D-proj:-0.34+/-0.50 vs 10.77+/-2.18 (4.96s)
+    D3c: Opt+ALMA (Cons 3s/3)  | LR4< 1.50 | flatA< 1.80 | flatC< 3.00 [MC  3.00] | prof4< 3.08 | ell3D< 4.00
+      sig=(0.28,0.89,1.13) [ratio=4.0x, e_max=(12.6h,+10d), d_gc=50.6d, d_pl=18.9d] | min_dc2(2.0)=1.02 @(13.4h,+37d)
+      T3=25.78 (4.40s) | lnB01=+15.73 | 3D-proj:-0.39+/-0.61 vs 10.77+/-2.18 (4.92s)
+    D3d: noKot+ALMA (Cons)     | LR4< 1.56 | flatA< 2.02 | flatC< 3.67 [MC  3.68] | prof4< 3.87 | ell3D< 5.13
+      sig=(0.28,1.04,1.52) [ratio=5.4x, e_max=(14.2h,+49d), d_gc=6.4d, d_pl=39.8d] | min_dc2(2.0)=0.57 @(3.6h,-59d)
+      T3=20.67 (3.84s) | lnB01=+13.08 | 3D-proj:+0.45+/-0.82 vs 10.77+/-2.18 (4.42s)
 
-  [Cross-checks: 3D Gauss-Hermite BF, Planck18 cosmology, exact dK=(1.58,0.79), scaled Ca]
-    BF 3D-GH check [M8: Ang (no mo / D2: Strict Opt (N=]: analytic=+8.88455025, GH=+8.88455025, diff=3.55e-15
-    BF 3D-GH check [M7: Ang (+ mon / D3b: Opt+ALMA (Gau]: analytic=+14.33176490, GH=+14.33176490, diff=0.00e+00
-    BF 3D-GH check [M10: r(z) (no  / D3b: Opt+ALMA (Gau]: analytic=+17.78031747, GH=+17.78031747, diff=3.55e-15
-    BF 3D-GH check [M9: r(z) (+ mo / D3c: Opt+ALMA (Con]: analytic=+13.91749096, GH=+13.91749096, diff=0.00e+00
-    M10 D3b Planck18 check     : 95.4%<0.12, T3=27.03 (4.53s), lnB01=+17.81
-    M10 D3b dK=(1.58,0.79) chk : 95.4%<0.12, T3=27.03 (4.53s), lnB01=+17.76
-    M10 D3b scaled-Ca check    : 95.4%<0.12, T3=27.10 (4.54s), lnB01=+17.82
+[SECTION C2] ARCHIVAL-AXIS DECOMPOSITION VS MULLER ET AL. (2026) & ALMA-ONLY SUBSPACE CHECK
+  Muller+2026 |x|+3s arithmetic: PKS1830 < 0.545 (pub 0.55), B0218 < 1.502 (pub 1.50), quad diff = 1.60 ppm (pub 1.6 -> D <= 1.0 ppm at 3s)
 
-  [Referee check C2: Redshift-growing dipole sensitivity f(z)=z, z^2 & matched z-slice split]
-    Lin-z: f(z)=z (no mono)      | Opt29: 95%<6.78, T3=18.10(3.53s), lnB=+7.40 | Opt+ALMA(G): 95%<0.97, T3=24.52(4.27s), lnB=+15.57 | Cons: T3=24.19(4.24s)
-    Lin-z+m: f(z)=z (+mono)      | Opt29: 95%<7.45, T3=18.16(3.53s), lnB=+7.09 | Opt+ALMA(G): 95%<1.59, T3=21.86(3.98s), lnB=+13.10 | Cons: T3=21.01(3.88s)
-    Quad-z: f(z)=z^2 (no mono)   | Opt29: 95%<4.05, T3=12.50(2.76s), lnB=+4.40 | Opt+ALMA(G): 95%<0.96, T3=17.06(3.39s), lnB=+10.13 | Cons: T3=15.96(3.25s)
-    Quad-z+m: f(z)=z^2 (+mono)   | Opt29: 95%<4.35, T3=12.52(2.76s), lnB=+4.32 | Opt+ALMA(G): 95%<1.25, T3=14.39(3.03s), lnB=+8.00 | Cons: T3=12.60(2.77s)
+  === Archival-Axis & Subspace Predictive Decomposition: M8: Ang (no mono) [ppm] ===
+    ALMA-only (dmu=0)      | Fixed-axis: -0.110+/-0.074 (|A|95%<0.23, 99.7%<0.31, |x|+3s<0.33, z=5.02s) | Pred T_2=20.24(4.11s), lnB01=+13.20
+    ALMA-only (Gauss dmu)  | Fixed-axis: -0.003+/-0.104 (|A|95%<0.21, 99.7%<0.31, |x|+3s<0.31, z=4.97s) | Pred T_2=20.41(4.13s), lnB01=+14.75
+    ALMA-only (Cons 3s/3)  | Fixed-axis: +0.004+/-0.221 (|A|95%<0.44, 99.7%<0.66, |x|+3s<0.67, z=4.94s) | Pred T_2=20.12(4.09s), lnB01=+13.40
+    Opt-only (N=29)        | Fixed-axis: -4.792+/-2.475 (|A|95%<8.98, 99.7%<11.68, |x|+3s<12.22, z=4.66s) | Pred T_3=20.40(3.81s), lnB01= +8.88
+    Opt+ALMA (dmu=0)       | Fixed-axis: -0.114+/-0.074 (|A|95%<0.24, 99.7%<0.32, |x|+3s<0.33, z=5.03s) | Pred T_3=26.96(4.53s), lnB01=+16.92
+    Opt+ALMA (Gauss dmu)   | Fixed-axis: -0.011+/-0.104 (|A|95%<0.21, 99.7%<0.31, |x|+3s<0.32, z=4.97s) | Pred T_3=26.41(4.47s), lnB01=+18.13
+    Opt+ALMA (Cons 3s/3)   | Fixed-axis: -0.034+/-0.220 (|A|95%<0.45, 99.7%<0.67, |x|+3s<0.69, z=4.96s) | Pred T_3=26.30(4.46s), lnB01=+16.91
+
+  === Archival-Axis & Subspace Predictive Decomposition: M7: Ang (+ mono) [ppm] ===
+    ALMA-only (dmu=0)      | Fixed-axis: +0.111+/-0.194 (|A|95%<0.44, 99.7%<0.65, |x|+3s<0.69, z=4.62s) | Pred T_1=16.81(4.10s), lnB01=+10.73
+    ALMA-only (Gauss dmu)  | Fixed-axis: +0.056+/-0.202 (|A|95%<0.42, 99.7%<0.63, |x|+3s<0.66, z=4.64s) | Pred T_1=17.00(4.12s), lnB01=+10.91
+    ALMA-only (Cons 3s/3)  | Fixed-axis: +0.056+/-0.347 (|A|95%<0.70, 99.7%<1.05, |x|+3s<1.10, z=4.60s) | Pred T_1=16.76(4.09s), lnB01=+10.28
+    Opt-only (N=29)        | Fixed-axis: -4.690+/-2.705 (|A|95%<9.26, 99.7%<12.21, |x|+3s<12.80, z=4.22s) | Pred T_3=19.86(3.74s), lnB01= +8.06
+    Opt+ALMA (dmu=0)       | Fixed-axis: +0.100+/-0.191 (|A|95%<0.43, 99.7%<0.63, |x|+3s<0.67, z=4.62s) | Pred T_3=21.59(3.95s), lnB01=+14.19
+    Opt+ALMA (Gauss dmu)   | Fixed-axis: +0.048+/-0.199 (|A|95%<0.41, 99.7%<0.61, |x|+3s<0.64, z=4.65s) | Pred T_3=21.90(3.98s), lnB01=+14.33
+    Opt+ALMA (Cons 3s/3)   | Fixed-axis: +0.022+/-0.337 (|A|95%<0.68, 99.7%<1.01, |x|+3s<1.03, z=4.62s) | Pred T_3=21.71(3.96s), lnB01=+13.72
+
+  === Archival-Axis & Subspace Predictive Decomposition: M10: r(z) (no mono) [ppm/GLyr] ===
+    ALMA-only (dmu=0)      | Fixed-axis: -0.016+/-0.010 (|A|95%<0.03, 99.7%<0.04, |x|+3s<0.05, z=5.08s) | Pred T_2=19.84(4.06s), lnB01=+12.41
+    ALMA-only (Gauss dmu)  | Fixed-axis: -0.001+/-0.014 (|A|95%<0.03, 99.7%<0.04, |x|+3s<0.04, z=5.01s) | Pred T_2=20.05(4.08s), lnB01=+13.98
+    ALMA-only (Cons 3s/3)  | Fixed-axis: +0.000+/-0.031 (|A|95%<0.06, 99.7%<0.09, |x|+3s<0.09, z=4.97s) | Pred T_2=19.55(4.03s), lnB01=+12.57
+    Opt-only (N=29)        | Fixed-axis: -0.561+/-0.281 (|A|95%<1.04, 99.7%<1.34, |x|+3s<1.41, z=4.66s) | Pred T_3=20.64(3.84s), lnB01= +8.87
+    Opt+ALMA (dmu=0)       | Fixed-axis: -0.016+/-0.010 (|A|95%<0.03, 99.7%<0.04, |x|+3s<0.05, z=5.09s) | Pred T_3=27.78(4.61s), lnB01=+16.68
+    Opt+ALMA (Gauss dmu)   | Fixed-axis: -0.002+/-0.014 (|A|95%<0.03, 99.7%<0.04, |x|+3s<0.05, z=5.02s) | Pred T_3=27.02(4.53s), lnB01=+17.78
+    Opt+ALMA (Cons 3s/3)   | Fixed-axis: -0.006+/-0.031 (|A|95%<0.06, 99.7%<0.09, |x|+3s<0.10, z=5.00s) | Pred T_3=26.84(4.51s), lnB01=+16.58
+
+  === Archival-Axis & Subspace Predictive Decomposition: M9: r(z) (+ mono) [ppm/GLyr] ===
+    ALMA-only (dmu=0)      | Fixed-axis: +0.017+/-0.029 (|A|95%<0.07, 99.7%<0.10, |x|+3s<0.10, z=4.74s) | Pred T_1=17.03(4.13s), lnB01=+10.52
+    ALMA-only (Gauss dmu)  | Fixed-axis: +0.008+/-0.030 (|A|95%<0.06, 99.7%<0.09, |x|+3s<0.10, z=4.78s) | Pred T_1=17.28(4.16s), lnB01=+10.74
+    ALMA-only (Cons 3s/3)  | Fixed-axis: +0.008+/-0.052 (|A|95%<0.11, 99.7%<0.16, |x|+3s<0.16, z=4.69s) | Pred T_1=16.82(4.10s), lnB01=+10.00
+    Opt-only (N=29)        | Fixed-axis: -0.538+/-0.302 (|A|95%<1.05, 99.7%<1.38, |x|+3s<1.44, z=4.31s) | Pred T_3=20.52(3.82s), lnB01= +8.33
+    Opt+ALMA (dmu=0)       | Fixed-axis: +0.014+/-0.029 (|A|95%<0.06, 99.7%<0.09, |x|+3s<0.10, z=4.76s) | Pred T_3=22.99(4.10s), lnB01=+14.42
+    Opt+ALMA (Gauss dmu)   | Fixed-axis: +0.006+/-0.030 (|A|95%<0.06, 99.7%<0.09, |x|+3s<0.09, z=4.79s) | Pred T_3=23.44(4.15s), lnB01=+14.62
+    Opt+ALMA (Cons 3s/3)   | Fixed-axis: -0.001+/-0.050 (|A|95%<0.10, 99.7%<0.15, |x|+3s<0.15, z=4.74s) | Pred T_3=23.05(4.11s), lnB01=+13.92
+
+  === Archival-Axis & Subspace Predictive Decomposition: Log: ln(1+z) (no mono) [ppm] ===
+    ALMA-only (dmu=0)      | Fixed-axis: -0.179+/-0.117 (|A|95%<0.38, 99.7%<0.50, |x|+3s<0.53, z=5.00s) | Pred T_2=18.90(3.95s), lnB01=+11.64
+    ALMA-only (Gauss dmu)  | Fixed-axis: -0.007+/-0.165 (|A|95%<0.33, 99.7%<0.50, |x|+3s<0.50, z=4.92s) | Pred T_2=19.12(3.97s), lnB01=+13.22
+    ALMA-only (Cons 3s/3)  | Fixed-axis: +0.002+/-0.355 (|A|95%<0.71, 99.7%<1.07, |x|+3s<1.07, z=4.86s) | Pred T_2=18.49(3.90s), lnB01=+11.77
+    Opt-only (N=29)        | Fixed-axis: -6.065+/-2.997 (|A|95%<11.13, 99.7%<14.40, |x|+3s<15.06, z=4.54s) | Pred T_3=19.74(3.73s), lnB01= +8.35
+    Opt+ALMA (dmu=0)       | Fixed-axis: -0.188+/-0.117 (|A|95%<0.39, 99.7%<0.51, |x|+3s<0.54, z=5.01s) | Pred T_3=26.81(4.51s), lnB01=+15.83
+    Opt+ALMA (Gauss dmu)   | Fixed-axis: -0.025+/-0.165 (|A|95%<0.33, 99.7%<0.50, |x|+3s<0.52, z=4.93s) | Pred T_3=26.00(4.43s), lnB01=+16.90
+    Opt+ALMA (Cons 3s/3)   | Fixed-axis: -0.083+/-0.353 (|A|95%<0.72, 99.7%<1.09, |x|+3s<1.14, z=4.90s) | Pred T_3=25.78(4.40s), lnB01=+15.73
+
+[SECTION C3] CROSS-CHECKS (3D-GH BF, PLANCK18, dK, SCALED Ca, REDSHIFT SCALING)
+  BF 3D-GH check [M8: Ang (no mo / D2: Strict Opt (N=]: analytic=+8.88455025, GH=+8.88455025, diff=3.55e-15
+  BF 3D-GH check [M7: Ang (+ mon / D3b: Opt+ALMA (Gau]: analytic=+14.33176490, GH=+14.33176490, diff=0.00e+00
+  BF 3D-GH check [M10: r(z) (no  / D3b: Opt+ALMA (Gau]: analytic=+17.78031747, GH=+17.78031747, diff=3.55e-15
+  BF 3D-GH check [M9: r(z) (+ mo / D3c: Opt+ALMA (Con]: analytic=+13.91749096, GH=+13.91749096, diff=0.00e+00
+  M10 D3b Planck18 check     : flatA<0.12, flatC<0.24, T3=27.03 (4.53s), lnB01=+17.81
+  M10 D3b dK=(1.58,0.79) chk : flatA<0.12, flatC<0.25, T3=27.03 (4.53s), lnB01=+17.76
+  M10 D3b scaled-Ca check    : flatA<0.12, flatC<0.24, T3=27.10 (4.54s), lnB01=+17.82
+  Redshift-growing dipole sensitivity f(z)=z, z^2 & matched z-slice split:
+    Lin-z: f(z)=z (no mono)      | Opt29: T3=18.10(3.53s), lnB=+7.40 | Opt+ALMA(G): flatA<0.97/flatC<1.82, T3=24.52(4.27s), lnB=+15.57 | Cons: T3=24.19(4.24s)
+    Lin-z+m: f(z)=z (+mono)      | Opt29: T3=18.16(3.53s), lnB=+7.09 | Opt+ALMA(G): flatA<1.59/flatC<3.40, T3=21.86(3.98s), lnB=+13.10 | Cons: T3=21.01(3.88s)
+    Quad-z: f(z)=z^2 (no mono)   | Opt29: T3=12.50(2.76s), lnB=+4.40 | Opt+ALMA(G): flatA<0.96/flatC<1.61, T3=17.06(3.39s), lnB=+10.13 | Cons: T3=15.96(3.25s)
+    Quad-z+m: f(z)=z^2 (+mono)   | Opt29: T3=12.52(2.76s), lnB=+4.32 | Opt+ALMA(G): flatA<1.25/flatC<2.10, T3=14.39(3.03s), lnB=+8.00 | Cons: T3=12.60(2.77s)
     Matched Low-z (z<1.5)   (N_arch=137, N_opt=20, N_opt+ALMA=22): Opt T3=11.81(2.65s), Opt+ALMA(G) T3=12.76(2.80s)
     Matched High-z (z>=1.5) (N_arch=156, N_opt= 9, N_opt+ALMA= 9): Opt T3= 7.74(1.95s), Opt+ALMA(G) T3= 7.74(1.95s)
 
@@ -142,7 +311,7 @@ PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE)
     Residual r-dipole (M10 wt) on top of I1 (2 tel mono)       : chi2 287.49->280.33, dchi2=7.16 (1.83s, p=0.067), B_res=0.72
     Residual r-dipole (M10 wt) on top of I3 (LRD + 2 tel mono) : chi2 278.12->272.33, dchi2=5.79 (1.54s, p=0.122), B_res=0.68
 
-  [Referee check D4: Profile-MLE AIC/BIC optimizing (sig_rand_VLT, sig_rand_KeckHC) per model]:
+  [Section D4: Profile-MLE AIC/BIC optimizing (sig_rand_VLT, sig_rand_KeckHC) per model]:
     Null 0: da/a = 0                             | k=0+2 | -2lnL=2036.01 | AIC=2040.01 | BIC=2047.37 | sr=(8.26,17.89)
     Null 1: shared monopole m                    | k=1+2 | -2lnL=2029.84 | AIC=2035.84 | BIC=2046.89 | sr=(9.17,16.98)
     Inst I1: 2 tel monopoles (Keck, VLT)         | k=2+2 | -2lnL=2007.89 | AIC=2015.89 | BIC=2030.61 | sr=(7.89,16.19)
@@ -157,12 +326,12 @@ PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE)
     Joint: M10 r-dip + I3 (LRD + 2 tel mono)     | k=7+2 | -2lnL=1990.40 | AIC=2008.40 | BIC=2041.52 | sr=(6.44,17.26)
     Profile-MLE residual M7  dipole on top of I3: d(-2lnL)=6.54 (1.71s, p=0.088), dBIC=+10.50
     Profile-MLE residual M10 dipole on top of I3: d(-2lnL)=7.48 (1.90s, p=0.058), dBIC=+9.56
-  [Referee check D4b: Fixed sigma_rand scale sweep (I3 vs M7 & I3+M7)]:
+  [Section D4b: Fixed sigma_rand scale sweep (I3 vs M7 & I3+M7)]:
     scale=0.0x LTS: chi2(I3)=434.73 vs chi2(M7)=449.68 (d=-14.95) | I3+M7 dchi2=12.95 (chi2_3=2.82s, F-test=2.12s, p_F=0.034)
     scale=0.5x LTS: chi2(I3)=351.46 vs chi2(M7)=359.84 (d= -8.38) | I3+M7 dchi2= 8.74 (chi2_3=2.13s, F-test=1.84s, p_F=0.065)
     scale=1.0x LTS: chi2(I3)=273.47 vs chi2(M7)=280.56 (d= -7.09) | I3+M7 dchi2= 4.92 (chi2_3=1.35s, F-test=1.41s, p_F=0.158)
     scale=1.5x LTS: chi2(I3)=227.33 vs chi2(M7)=233.83 (d= -6.49) | I3+M7 dchi2= 3.31 (chi2_3=0.94s, F-test=1.17s, p_F=0.240)
 
-==============================================================================
-ALL ASSERTIONS AND CROSS-CHECKS PASSED in 42.7s.
-==============================================================================
+====================================================================================
+ALL ASSERTIONS AND CROSS-CHECKS PASSED in 78.7s.
+====================================================================================

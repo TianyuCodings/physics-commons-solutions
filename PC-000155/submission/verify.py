@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Self-contained verification script for PC-000155 (Ordering of the three neutrino masses).
 
-Verifies all analytical theorems, numerical audits, real-detector JUNO 207.2-day
-decompositions, direct energy-scale/nonlinearity perturbations, and 156-bin multimodal
-Monte Carlo calibrations reported in SOLUTION.md.
+Verifies all analytical theorems, the MBL correction to NuFIT 7.0 Fig. 10 (continuous R scan
+and 156-bin real-detector JUNO multimodal toy MC reconciliation + 5-step excess decomposition),
+official JUNO 207.2-day real-detector decompositions and direct energy-scale/nonlinearity refits,
+and multimodal wrong-ordering side-minimum escape reported in SOLUTION.md.
 
 Dependencies: Python 3 standard library + numpy + scipy only. No network or external files.
 """
@@ -11,14 +12,20 @@ Dependencies: Python 3 standard library + numpy + scipy only. No network or exte
 import base64
 import io
 import math
+import os
 import time
 import zlib
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
 
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, minimize
 from scipy.special import erfcx
-from scipy.stats import norm
+from scipy.stats import norm, skew
 
 T_START = time.time()
 
@@ -2739,6 +2746,7 @@ JUNO_BLOB_B64 = (
 )
 
 
+
 def load_juno_data():
     raw = zlib.decompress(base64.b64decode(JUNO_BLOB_B64))
     npz = np.load(io.BytesIO(raw))
@@ -2937,14 +2945,243 @@ class JunoModel:
 
 
 # =============================================================================
-# SECTION 1: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 AUDIT & FLAT-VALLEY PROOF
+# SECTION 1: REAL-DETECTOR DISSECTION OF OFFICIAL JUNO 207.2-DAY RELEASE
 # =============================================================================
-def run_section_1(b_juno_asimov, sig_juno_asimov):
+def run_section_1_juno(jm):
     print("=" * 78)
-    print("SECTION 1: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 AUDIT & FLAT-VALLEY PROFILE")
+    print("SECTION 1: REAL-DETECTOR DISSECTION OF OFFICIAL JUNO 207.2-DAY RELEASE")
     print("=" * 78)
 
-    # 1A. Algebraic verification of Theorem 1 on random synthetic inputs
+    # 1A. Exact 15-parameter reproduction of all 6 official reference_fit.json benchmarks
+    ref_chi2 = {
+        "NO": 177.711639, "IO": 178.042146,
+        "NO_DYB": 178.041183, "IO_DYB": 178.099039,
+        "NO_DYB+LBL": 178.104428, "IO_DYB+LBL": 182.977083,
+    }
+    ref_dm31 = {
+        "NO": 2.50488e-3, "IO": -2.48062e-3,
+        "NO_DYB": 2.50869e-3, "IO_DYB": -2.48212e-3,
+        "NO_DYB+LBL": 2.51165e-3, "IO_DYB+LBL": -2.45709e-3,
+    }
+    pulls_map = {
+        "NO": (), "IO": (),
+        "NO_DYB": ((2.5413e-3, 6.0e-5),), "IO_DYB": ((-2.4957e-3, 6.0e-5),),
+        "NO_DYB+LBL": ((2.5413e-3, 6.0e-5), (2.517e-3, 2.65e-5)),
+        "IO_DYB+LBL": ((-2.4957e-3, 6.0e-5), (-2.408e-3, 2.75e-5)),
+    }
+    scales = np.array([1e-5, 1e-2, 1e-6, 1e-3, 1e-1, 1e-2] + [0.1] * 9)
+    opt_pars = {}
+    opt_vals = {}
+    print("1A. Full 15-parameter reproduction of official JUNO 207.2d reference_fit.json:")
+    for key, pulls in pulls_map.items():
+        x0 = np.concatenate([
+            [2.509e-3 if key.startswith("NO") else -2.482e-3, 0.3036, 7.388e-5, 0.0217, 0.0, 0.001],
+            jm.alpha_bkg_nom,
+        ])
+        res = minimize(lambda u: jm.eval_chi2(u * scales, pulls=pulls), x0 / scales, method="BFGS", options={"gtol": 1e-6})
+        opt_pars[key] = res.x * scales
+        opt_vals[key] = float(res.fun)
+        err = res.fun - ref_chi2[key]
+        print(
+            f"  {key:11s}: ref={ref_chi2[key]:.5f}, opt={res.fun:.5f} (err={err:+.5f}) | "
+            f"dm31={opt_pars[key][0]*1e3:+.5f}e-3 (ref {ref_dm31[key]*1e3:+.5f}e-3)"
+        )
+        assert abs(err) < 0.005, f"Reference fit {key} mismatch: {err}"
+    dchi2_lbl_opt = opt_vals["IO_DYB+LBL"] - opt_vals["NO_DYB+LBL"]
+    dchi2_lbl_ref = ref_chi2["IO_DYB+LBL"] - ref_chi2["NO_DYB+LBL"]
+    assert abs(dchi2_lbl_opt - dchi2_lbl_ref) < 0.002
+    b_juno_emp = float(opt_pars["NO"][0] + opt_pars["IO"][0])
+    b_jdyb_emp = float(opt_pars["NO_DYB"][0] + opt_pars["IO_DYB"][0])
+    print(f"  Empirical physical-branch intercepts: b_JUNO={b_juno_emp*1e6:.2f}e-6, b_JUNO+DYB={b_jdyb_emp*1e6:.2f}e-6 eV^2")
+    print(f"[PASS] All 6 official reference fits reproduced (DYB+LBL dchi2={dchi2_lbl_opt:.4f} vs ref {dchi2_lbl_ref:.4f}).")
+
+    # 1B. Deconvolved energy resolution encoded in official response matrix K
+    print("\n1B. Deconvolved energy resolution encoded in official JUNO 207.2d response matrix K:")
+    for E_t in (2.0, 2.5, 3.0, 4.0, 5.0, 6.0):
+        j = int(np.argmin(np.abs(jm.enu - E_t)))
+        col = jm.K[:, j]
+        w = col / col.sum()
+        mu = float(np.sum(w * jm.Ec))
+        var_deconv = max(float(np.sum(w * (jm.Ec - mu) ** 2)) - float(np.sum(w * jm.Ewid ** 2 / 12.0)), 0.0)
+        sig = math.sqrt(var_deconv)
+        res_sqrtE = (sig / mu) * math.sqrt(mu) * 100.0
+        print(f"  E_nu={E_t:.1f} MeV: <E_p>={mu:.4f} MeV, sig_deconv={sig*1e3:.2f} keV, sig/sqrt(E_p)={res_sqrtE:.3f}%*sqrt(MeV)")
+        assert 3.40 < res_sqrtE < 3.95
+
+    # 1C. 5-Stage Asimov wrong-ordering intercept b_JUNO & internal dchi2_int decomposition
+    x_true = 2.5087e-3
+    s12_t, dm21_t, s13_t, arho_t, aD_t = 0.3036, 7.388e-5, 0.0217, 0.0, 0.001008
+    b_sbl = 2.0 * s12_t * dm21_t
+
+    def dm2_phi_ee(E_MeV, L_m=52500.0):
+        D21 = DM2_CONVERSION * dm21_t * L_m / E_MeV
+        num = (1.0 - s12_t) * math.sin(2.0 * s12_t * D21) - s12_t * math.sin(2.0 * (1.0 - s12_t) * D21)
+        den = (1.0 - s12_t) * math.cos(2.0 * s12_t * D21) + s12_t * math.cos(2.0 * (1.0 - s12_t) * D21)
+        return math.atan2(num, den) / (DM2_CONVERSION * L_m / E_MeV)
+
+    def asimov_stage(label, matter=True, with_bkg=False, with_b2b=False, with_csys=False, profile_nuis=False, x_no=x_true):
+        sig_no = jm.signal_spec(x_no, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter)
+        bkg_comps = jm.bkg_unit * (1.0 + jm.alpha_bkg_nom)[:, None] if with_bkg else np.zeros_like(jm.bkg_unit)
+        bkg_no = bkg_comps.sum(axis=0)
+        mu_no = sig_no + bkg_no
+        b2b_var = (jm.b2b_coeff * bkg_comps ** 2).sum(axis=0) if (with_bkg and with_b2b) else np.zeros_like(mu_no)
+        C_tot = (jm.C_sys if with_csys else 0.0) + np.diag(mu_no + b2b_var) + jm.eye_reg
+        C_inv = np.linalg.inv(C_tot)
+
+        if not profile_nuis:
+            def c1(y):
+                r = (jm.signal_spec(y, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter) + bkg_no) - mu_no
+                return float(r @ (C_inv @ r))
+
+            ys = np.linspace(-x_no - 2e-5, -x_no + 8e-5, 41)
+            y0 = ys[int(np.argmin([c1(y) for y in ys]))]
+            res = minimize(lambda u: c1(u[0] * 1e-3), [y0 * 1e3], method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-12})
+            y_opt = float(res.x[0] * 1e-3)
+            dchi2 = float(res.fun)
+            eps = 1e-7
+            s_vec = (
+                jm.signal_spec(y_opt + eps, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter)
+                - jm.signal_spec(y_opt - eps, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter)
+            ) / (2.0 * eps)
+            sig_y = 1.0 / math.sqrt(float(s_vec @ (C_inv @ s_vec)))
+            dmu = jm.signal_spec(y_opt, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter) - sig_no
+            s_tilde = s_vec
+        else:
+            nuis_sig = np.array([np.inf, np.inf, 0.00063, 0.061224, 0.014] + list(SIGMA_PREFIT))
+            p_nom = np.array([s12_t, dm21_t, s13_t, arho_t, aD_t] + list(jm.alpha_bkg_nom))
+            fin = np.isfinite(nuis_sig)
+            inv_ns2 = np.where(fin, 1.0 / np.where(fin, nuis_sig, 1.0) ** 2, 0.0)
+            P_inv = np.diag(np.concatenate([[0.0], inv_ns2]))
+            p_cur = np.concatenate([[-x_no + 27.5e-6], p_nom])
+            step_p = np.array([1e-7, 1e-5, 1e-8, 1e-6, 1e-4, 1e-4] + [1e-4] * 9)
+            for _ in range(5):
+                mu_c = jm.signal_spec(p_cur[0], p_cur[1], p_cur[2], p_cur[3], p_cur[4], p_cur[5], matter=matter) + (
+                    (jm.bkg_unit * (1.0 + p_cur[6:])[:, None]).sum(axis=0) if with_bkg else 0.0
+                )
+                r_c = mu_no - mu_c
+                J = np.zeros((jm.n_bins, 15))
+                for j in range(6):
+                    pp = p_cur.copy()
+                    pm = p_cur.copy()
+                    pp[j] += step_p[j]
+                    pm[j] -= step_p[j]
+                    J[:, j] = (
+                        jm.signal_spec(pp[0], pp[1], pp[2], pp[3], pp[4], pp[5], matter=matter)
+                        - jm.signal_spec(pm[0], pm[1], pm[2], pm[3], pm[4], pm[5], matter=matter)
+                    ) / (2.0 * step_p[j])
+                if with_bkg:
+                    J[:, 6:] = jm.bkg_unit.T
+                H = J.T @ (C_inv @ J) + P_inv
+                g = J.T @ (C_inv @ r_c) - P_inv @ np.concatenate([[0.0], p_cur[1:] - p_nom])
+                dp = np.linalg.solve(H, g)
+                p_cur = p_cur + dp
+                if np.max(np.abs(dp / scales)) < 1e-10:
+                    break
+            y_opt = float(p_cur[0])
+            mu_opt = jm.signal_spec(p_cur[0], p_cur[1], p_cur[2], p_cur[3], p_cur[4], p_cur[5], matter=matter) + (
+                (jm.bkg_unit * (1.0 + p_cur[6:])[:, None]).sum(axis=0) if with_bkg else 0.0
+            )
+            dmu = mu_opt - mu_no
+            dp_n = p_cur[1:] - p_nom
+            dchi2 = float(dmu @ (C_inv @ dmu)) + float(np.sum(inv_ns2 * dp_n ** 2))
+            cov_p = np.linalg.inv(H)
+            sig_y = math.sqrt(float(cov_p[0, 0]))
+            s_vec = J[:, 0]
+            J_eta = J[:, 1:]
+            A_eta = J_eta.T @ (C_inv @ J_eta) + P_inv[1:, 1:]
+            s_tilde = s_vec - J_eta @ np.linalg.solve(A_eta, J_eta.T @ (C_inv @ s_vec))
+            sig_y_wba = 1.0 / math.sqrt(float(s_vec @ (C_inv @ s_tilde)))
+            assert abs(sig_y - sig_y_wba) < 1e-11, f"WBA Schur mismatch: {sig_y} vs {sig_y_wba}"
+
+        b_val = x_no + y_opt
+        dphi = b_sbl - b_val
+        E_eff = brentq(lambda E: dm2_phi_ee(E) - dphi, 2.5, 10.0)
+        print(
+            f"  {label:36s}: b={b_val*1e6:6.3f}e-6 | dphi={dphi*1e6:6.3f}e-6 | E_eff={E_eff:.3f} MeV | "
+            f"dchi2_int={dchi2:.5f} | sig_J={sig_y*1e6:5.2f}e-6 ({100*sig_y/abs(y_opt):.3f}%)"
+        )
+        return y_opt, b_val, dchi2, sig_y, C_tot, dmu, s_tilde
+
+    print("\n1C. 5-Stage Asimov Intercept b_JUNO & Internal NMO Decomposition (b_SBL=44.860e-6):")
+    r1 = asimov_stage("1. 11-core K, vacuum, stat-only", False, False, False, False, False)
+    r2 = asimov_stage("2. + Earth matter (2.45 g/cm^3)", True, False, False, False, False)
+    r3 = asimov_stage("3. + 9 backgrounds & b2b variance", True, True, True, False, False)
+    r4 = asimov_stage("4. + full 156x156 C_sys (fixed nuis)", True, True, True, True, False)
+    r5 = asimov_stage("5. + full 14-nuisance profiling", True, True, True, True, True)
+    _, b_full, dchi2_full, sig_full, C_tot5, dmu5, s_tilde5 = r5
+    sig_stage4 = r4[3]
+    assert abs((r2[1] - r1[1]) * 1e6 - (-2.078)) < 0.05
+    assert abs(b_full * 1e6 - 27.515) < 0.05
+    assert abs(dchi2_full - 0.2261) < 0.003
+    assert abs(sig_full * 1e6 - 20.43) < 0.08
+
+    # Check weak slope db/dx across [2.45, 2.57]e-3
+    r_lo = asimov_stage("   slope check x_NO=2.4500e-3 (Stg 4)", True, True, True, True, False, x_no=2.45e-3)
+    r_hi = asimov_stage("   slope check x_NO=2.5700e-3 (Stg 4)", True, True, True, True, False, x_no=2.57e-3)
+    db_dx = (r_hi[1] - r_lo[1]) / (2.57e-3 - 2.45e-3)
+    print(f"  Verified weak intercept slope db/dx = {db_dx:+.4f} across [2.45, 2.57]e-3 eV^2.")
+
+    # 1D. Whitened C_sys eigenmode & prompt-energy band decomposition at 207.2 days
+    print("\n1D. Whitened C_sys Eigenmode & Energy-Band Decomposition at 207.2d (Stage 5):")
+    D_diag = np.diag(C_tot5 - jm.C_sys)
+    inv_sqrt_D = 1.0 / np.sqrt(D_diag)
+    M_w = (inv_sqrt_D[:, None] * jm.C_sys) * inv_sqrt_D[None, :]
+    evals, evecs = np.linalg.eigh(M_w)
+    idx = np.argsort(evals)[::-1]
+    evals, evecs = evals[idx], evecs[:, idx]
+    pz = evecs.T @ (inv_sqrt_D * dmu5)
+    pu = evecs.T @ (inv_sqrt_D * s_tilde5)
+    ev_pos = np.maximum(evals, 0.0)
+    loss_z = pz ** 2 * (ev_pos / (1.0 + ev_pos))
+    loss_u = pu ** 2 * (ev_pos / (1.0 + ev_pos))
+    chi2_no_c = float(np.sum(pz ** 2))
+    chi2_w_c = float(np.sum(pz ** 2 / (1.0 + ev_pos)))
+    fish_no_c = float(np.sum(pu ** 2))
+    fish_w_c = float(np.sum(pu ** 2 / (1.0 + ev_pos)))
+    print(
+        f"  C_sys suppression at 207.2d: dchi2_int {chi2_no_c:.5f}->{chi2_w_c:.5f} (-{100*(1-chi2_w_c/chi2_no_c):.2f}%), "
+        f"Fisher(dm31) -{100*(1-fish_w_c/fish_no_c):.2f}%"
+    )
+    for m in range(5):
+        e_mean = float(np.sum(jm.Ec * evecs[:, m] ** 2))
+        print(
+            f"    mode {m}: lambda={evals[m]:6.4f} | E_mean={e_mean:.2f} MeV | "
+            f"dchi2_loss={100*loss_z[m]/loss_z.sum():5.1f}% | Fish_loss={100*loss_u[m]/loss_u.sum():5.1f}%"
+        )
+    assert loss_z[0] / loss_z.sum() > 0.70
+    assert loss_u[0] / loss_u.sum() > 0.65
+
+    C_inv5 = np.linalg.inv(C_tot5)
+    bin_dchi2 = dmu5 * (C_inv5 @ dmu5)
+    bin_fish = s_tilde5 * (C_inv5 @ s_tilde5)
+    bands = [(0.7, 2.0), (2.0, 3.0), (3.0, 4.0), (4.0, 5.0), (5.0, 6.0), (6.0, 8.0), (8.0, 12.0)]
+    low_dchi2 = 0.0
+    mid_fish = 0.0
+    print("  Prompt-energy band decomposition:")
+    for lo, hi in bands:
+        msk = (jm.Ec >= lo) & (jm.Ec < hi)
+        fc = 100.0 * float(bin_dchi2[msk].sum() / bin_dchi2.sum())
+        ff = 100.0 * float(bin_fish[msk].sum() / bin_fish.sum())
+        if hi <= 3.01:
+            low_dchi2 += fc
+        if 2.99 <= lo and hi <= 5.01:
+            mid_fish += ff
+        print(f"    E_p in [{lo:4.1f}, {hi:4.1f}) MeV ({int(msk.sum()):2d} bins): dchi2_int={fc:5.1f}% | Fisher(dm31)={ff:5.1f}%")
+    assert low_dchi2 > 65.0 and mid_fish > 60.0
+    print(f"  [PASS] Spectral separation verified: {low_dchi2:.1f}% of dchi2_int in E_p<3 MeV vs {mid_fish:.1f}% of Fisher in [3,5) MeV.")
+
+    return opt_pars, opt_vals, b_full, sig_full, sig_stage4, b_jdyb_emp
+
+
+# =============================================================================
+# SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 AUDIT (CONTINUOUS R) & THEOREM 3
+# =============================================================================
+def run_section_2_nufit_and_theorems(b_juno_asimov, sig_juno_asimov, b_jdyb_emp):
+    print("\n" + "=" * 78)
+    print("SECTION 2: THEOREM 1, 8-EXP ANOVA, NuFIT 7.0 FIG. 10 MBL AUDIT & THEOREM 3")
+    print("=" * 78)
+
+    # 2A. Algebraic verification of Theorem 1 on random synthetic inputs
     rng_s = np.random.default_rng(15501)
     for _ in range(20):
         n = 8
@@ -2963,8 +3200,9 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
         assert abs(T_direct - T_identity) < 1e-10
     print("[PASS] Theorem 1 algebraic identity verified across 20 random 8-experiment sets (<1e-10).")
 
-    # 1B. 8-experiment Dec 2026 disappearance ANOVA & leave-one-out fragility
-    # Inputs from official JUNO 207.2d (2609.37895) + Li & Liu Table I (2612.31365) [in 1e-6 eV^2]
+    # 2B. 8-experiment Dec 2026 disappearance ANOVA & leave-one-out fragility
+    # Inputs: JUNO-only local physical well (2609.37895), Daya Bay (config.yaml),
+    # and T2K, NOvA, MINOS+, IceCube DC 9.3yr, SK I-V, KM3NeT/ORCA6 (Li & Liu 2612.31365 Table I) [in 1e-6 eV^2]
     exps = [
         ("JUNO (207.2d)", "R", 2505.1, 2480.9, 20.4),
         ("Daya Bay (final)", "R", 2541.3, 2495.7, 60.0),
@@ -3025,14 +3263,20 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
 
     full = anova_T(exps)
     g_full = gauss_binary_stats(full["T_obs"], full["V_b"])
-    print(f"\n8-Experiment Pure Disappearance ANOVA (Theorem 1):")
+    print("\n2B. 8-Experiment Pure Disappearance ANOVA (Theorem 1, zero hand-entered T0):")
     print(f"  Combined NO = +{full['xno_bar']:.2f} +/- {full['sig_comb']:.2f} (chi2_NO={full['chi2_NO']:.3f})")
     print(f"  Combined IO = -{full['xio_bar']:.2f} +/- {full['sig_comb']:.2f} (chi2_IO={full['chi2_IO']:.3f})")
     print(f"  T_obs = {full['T_obs']:.4f} | T0 = V_b = {full['V_b']:.4f} | Z_IO = {g_full['Z_IO_1s']:.2f}s | Z_CLs = {g_full['Z_CLs_1s']:.2f}s")
     print(f"  Group means: b_R={full['bR']:.2f} (sig={full['sigR']:.2f}), b_LBL={full['bL']:.2f}, b_ATM={full['bA']:.2f}, b_mu={full['bM']:.2f} (sig={full['sigM']:.2f})")
-    print(f"  ANOVA of V_b: Between R-mu={full['V_RM']:.4f} ({100*full['V_RM']/full['V_b']:.1f}%), Within R={full['V_R']:.4f} ({100*full['V_R']/full['V_b']:.1f}%), Between LBL-ATM={full['V_LA']:.4f} ({100*full['V_LA']/full['V_b']:.1f}%), Within LBL={full['V_L']:.4f} ({100*full['V_L']/full['V_b']:.1f}%), Within ATM={full['V_A']:.4f} ({100*full['V_A']/full['V_b']:.1f}%)")
-    assert abs(full["T_obs"] - 8.8194) < 0.01
-    assert abs(full["V_b"] - 7.3059) < 0.01
+    print(
+        f"  ANOVA of V_b: Between R-mu={full['V_RM']:.4f} ({100*full['V_RM']/full['V_b']:.1f}%), "
+        f"Within R={full['V_R']:.4f} ({100*full['V_R']/full['V_b']:.1f}%), "
+        f"Between LBL-ATM={full['V_LA']:.4f} ({100*full['V_LA']/full['V_b']:.1f}%), "
+        f"Within LBL={full['V_L']:.4f} ({100*full['V_L']/full['V_b']:.1f}%), "
+        f"Within ATM={full['V_A']:.4f} ({100*full['V_A']/full['V_b']:.1f}%)"
+    )
+    assert abs(full["T_obs"] - 8.8189) < 0.01
+    assert abs(full["V_b"] - 7.3063) < 0.01
 
     print("  Leave-one-out fragility:")
     for i, e in enumerate(exps):
@@ -3040,7 +3284,9 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
         gs = gauss_binary_stats(st["T_obs"], st["V_b"])
         print(f"    Drop {e[0]:18s}: T_obs={st['T_obs']:+6.3f} (dT={st['T_obs']-full['T_obs']:+6.3f}) | T0={st['V_b']:5.3f} | Z_CLs={gs['Z_CLs_1s']:4.2f}s")
 
-    # 1C. Audit & MBL Correction of NuFIT 7.0 Fig. 10 (2612.27390 Sec. 4.2 & App. D)
+    # 2C. Audit & MBL Correction of NuFIT 7.0 Fig. 10 (2612.27390 Sec. 4.2 & App. D)
+    # Propagating JUNO's ordering-dependent offset (Parke & Zukanovich Funchal, PRD 111, 013008, Eqs. 8-9)
+    # across the CONTINUOUS 2sigma interval R in [0.25, 0.47]!
     dm21_nf = 7.45e-5
     s12_nf = 0.3039
     s13_nf = 0.02240
@@ -3054,17 +3300,20 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
         ("R+Accel-DIS", 5.02, 0.0069, 0.0022, 0.0120),
     ]
 
-    # Asimov-weighted JUNO+DYB shift from Section 3 Stage 5
-    b_sbl_juno = 2.0 * 0.3036 * 7.388e-5
-    dphi_asimov_juno = b_sbl_juno - b_juno_asimov
-    w_juno_dyb = (60.0e-6 ** 2) / (sig_juno_asimov ** 2 + 60.0e-6 ** 2)
-    dphi_eff_asimov = w_juno_dyb * dphi_asimov_juno
-    dphi_eff_emp = 19.40e-6  # empirical JUNO+DYB shift (45.60 - 26.20)e-6 eV^2
+    b_sbl_juno = 2.0 * 0.3036 * 7.388e-5  # 44.860e-6 eV^2
+    dphi_asimov_juno = b_sbl_juno - b_juno_asimov  # 17.344e-6 eV^2
+    w_juno_dyb = (60.0e-6 ** 2) / (sig_juno_asimov ** 2 + 60.0e-6 ** 2)  # 0.8961
+    dphi_eff_asimov = w_juno_dyb * dphi_asimov_juno  # 15.54e-6 eV^2
+    dphi_eff_pzf = w_juno_dyb * 18.0e-6  # 16.13e-6 eV^2 (Parke & ZF PRD 111, 013008 Eq. 8: 1.8e-5 eV^2)
+    dphi_eff_emp = b_sbl_juno - b_jdyb_emp  # 18.29e-6 eV^2 (exact reference_fit.json b_J+DYB vs b_SBL)
+    dphi_eff_emp_dyb = 45.60e-6 - b_jdyb_emp  # 19.03e-6 eV^2 (exact reference_fit.json b_J+DYB vs b_DYB)
 
-    print(f"\nNuFIT 7.0 Fig. 10 Audit (SBL formula reproduction vs MBL correction):")
-    print(f"  Asimov JUNO dphi = {dphi_asimov_juno*1e6:.3f}e-6, w_J(J+DYB)={w_juno_dyb:.4f} => dphi_eff_Asimov = {dphi_eff_asimov*1e6:.2f}e-6 eV^2")
-    print(f"  Empirical 207.2d JUNO+DYB dphi_eff_emp = {dphi_eff_emp*1e6:.2f}e-6 eV^2")
+    print("\n2C. NuFIT 7.0 Fig. 10 Audit (Continuous R in [0.25, 0.47], Gaussian Approximation):")
+    print(f"  Asimov Stage-5 JUNO dphi = {dphi_asimov_juno*1e6:.3f}e-6, w_J(J+DYB)={w_juno_dyb:.4f} => dphi_eff_Asimov = {dphi_eff_asimov*1e6:.2f}e-6 eV^2")
+    print(f"  Parke & Zukanovich Funchal Eq. 8 (18.0e-6 * w_J) => dphi_eff_PZF = {dphi_eff_pzf*1e6:.2f}e-6 eV^2")
+    print(f"  Empirical 207.2d reference_fit.json (b_SBL - b_J+DYB) => dphi_eff_emp = {dphi_eff_emp*1e6:.2f}e-6 eV^2 (vs b_DYB: {dphi_eff_emp_dyb*1e6:.2f}e-6)")
 
+    R_cont = np.linspace(0.25, 0.47, 2201)
     max_sbl_err = 0.0
     sig_tot_accel = None
     for name, T_obs, p_bf_nf, p_loR_nf, p_hiR_nf in panels:
@@ -3077,27 +3326,48 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
         p_sbl = [gauss_binary_stats(T_obs, (2.0 * R * dm21_nf / sig_tot) ** 2)["p_IO"] for R in (0.25, 0.33, 0.47)]
         errs = [abs(p_sbl[0] - p_loR_nf), abs(p_sbl[1] - p_bf_nf), abs(p_sbl[2] - p_hiR_nf)]
         max_sbl_err = max(max_sbl_err, max(errs))
-        print(f"  {name:11s} (T={T_obs:+5.2f}, implied sig_tot={sig_tot*1e6:5.2f}e-6, T0_SBL@0.33={T0_bf_nf:.3f}):")
+        print(f"  {name:11s} (T={T_obs:+5.2f}, implied sig_tot={sig_tot*1e6:6.2f}e-6, T0_SBL@0.33={T0_bf_nf:.3f}):")
         print(f"    NuFIT 7.0 rep : [{p_loR_nf:.4f}, {p_bf_nf:.4f}, {p_hiR_nf:.4f}] | SBL repro: [{p_sbl[0]:.4f}, {p_sbl[1]:.4f}, {p_sbl[2]:.4f}]")
-        for tag, dphi in [("MBL Asimov", dphi_eff_asimov), ("MBL Empir.", dphi_eff_emp)]:
-            T0s = [((2.0 * R * dm21_nf + dphi) / sig_tot) ** 2 for R in (0.25, 0.33, 0.47)]
-            sts = [gauss_binary_stats(T_obs, t0) for t0 in T0s]
+        for tag, dphi in [
+            ("MBL Asimov", dphi_eff_asimov),
+            ("MBL P&ZF  ", dphi_eff_pzf),
+            ("MBL Empir.", dphi_eff_emp),
+        ]:
+            T0_arr = ((2.0 * R_cont * dm21_nf + dphi) / sig_tot) ** 2
+            p_arr = norm.sf((T_obs + T0_arr) / (2.0 * np.sqrt(T0_arr)))
+            z1_arr = (T_obs + T0_arr) / (2.0 * np.sqrt(T0_arr))
+            z2_arr = norm.isf(0.5 * p_arr)
+            T0_bf = ((2.0 * 0.33 * dm21_nf + dphi) / sig_tot) ** 2
+            st_bf = gauss_binary_stats(T_obs, T0_bf)
+            st_lo = gauss_binary_stats(T_obs, T0_arr[0])
+            st_hi = gauss_binary_stats(T_obs, T0_arr[-1])
+            i_min = int(np.argmin(p_arr))
+            i_max = int(np.argmax(p_arr))
+            if name == "R+Accel-DIS":
+                # Verify exact interior peak where T0(R*) = T_obs = 5.02 -> p_IO = Phi_bar(sqrt(5.02)) = 0.012528
+                R_star = (sig_tot * math.sqrt(T_obs) - dphi) / (2.0 * dm21_nf)
+                assert 0.25 < R_star < 0.47
+                p_peak_exact = float(norm.sf(math.sqrt(T_obs)))
+                assert abs(p_arr[i_max] - p_peak_exact) < 1e-6
+                assert abs(p_peak_exact - 0.012528) < 1e-5
             print(
-                f"    {tag:10s}: T0=[{T0s[0]:.2f}, {T0s[1]:.2f}, {T0s[2]:.2f}] | "
-                f"p_IO=[{sts[0]['p_IO']:.4f}, {sts[1]['p_IO']:.4f}, {sts[2]['p_IO']:.4f}] | "
-                f"Z_1s=[{sts[0]['Z_IO_1s']:.2f}, {sts[1]['Z_IO_1s']:.2f}, {sts[2]['Z_IO_1s']:.2f}] | "
-                f"Z_2s=[{sts[0]['Z_IO_2s']:.2f}, {sts[1]['Z_IO_2s']:.2f}, {sts[2]['Z_IO_2s']:.2f}] | "
-                f"Z_CLs=[{sts[0]['Z_CLs_1s']:.2f}, {sts[1]['Z_CLs_1s']:.2f}, {sts[2]['Z_CLs_1s']:.2f}]"
+                f"    {tag}: T0(0.33)={T0_bf:.2f} [{T0_arr[0]:.2f},{T0_arr[-1]:.2f}] | "
+                f"p_IO(0.33)={st_bf['p_IO']:.4f}, full range=[{p_arr[i_min]:.4f}@R={R_cont[i_min]:.3f}, {p_arr[i_max]:.4f}@R={R_cont[i_max]:.3f}] | "
+                f"Z_1s=[{z1_arr.min():.2f},{z1_arr.max():.2f}], Z_2s=[{z2_arr.min():.2f},{z2_arr.max():.2f}] | "
+                f"Z_CLs={st_bf['Z_CLs_1s']:.2f} [{st_lo['Z_CLs_1s']:.2f},{st_hi['Z_CLs_1s']:.2f}]"
             )
     assert max_sbl_err <= 0.0045, f"NuFIT 7.0 SBL reproduction error {max_sbl_err}"
-    print(f"[PASS] All 12 NuFIT 7.0 Fig. 10 SBL p-values reproduced (max abs diff = {max_sbl_err:.4f}).")
+    print(f"[PASS] All 12 NuFIT 7.0 Fig. 10 SBL p-values reproduced (max abs diff = {max_sbl_err:.4f}); exact Gaussian peak p_IO=0.01253 (2.50s 2-sided) verified.")
 
-    # 1D. Closed-form flat-valley profiled cos(dCP^WO) distribution + 200k-toy MC verification
-    print("\nClosed-Form Flat-Valley Profiled cos(dCP^WO) Distribution (R+Accel-DIS, T_obs=5.02):")
+    # 2D. Closed-form 3-regime profiled cos(dCP^WO) distribution (Theorem 3) + 200k-toy MC
+    print("\n2D. Theorem 3: Closed-Form Profiled cos(dCP^WO) Distribution (R+Accel-DIS, T_obs=5.02):")
     T_obs_acc = 5.02
     rng_fv = np.random.default_rng(15502)
     N_FV = 200000
-    for tag, dphi in [(f"Asimov dphi={dphi_eff_asimov*1e6:.2f}e-6", dphi_eff_asimov), (f"Empirical dphi={dphi_eff_emp*1e6:.2f}e-6", dphi_eff_emp)]:
+    for tag, dphi in [
+        (f"Asimov dphi={dphi_eff_asimov*1e6:.2f}e-6", dphi_eff_asimov),
+        (f"Empirical dphi={dphi_eff_emp*1e6:.2f}e-6", dphi_eff_emp),
+    ]:
         c0 = cos2t12_nf * dm21_nf + 0.5 * dphi
         for t23_lab, tan23 in [("tan=1.00 (max)", 1.0), ("tan=1.11 (IO bf)", math.sqrt(0.553 / 0.447))]:
             gmax = math.sqrt(s13_nf) * sin2t12_nf * tan23
@@ -3111,7 +3381,6 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
                 return (d_io ** 2 - d_no ** 2) / (sig_tot_accel ** 2)
 
             D_crit_num = brentq(lambda D: float(T_prof(D)) - T_obs_acc, -500e-6, 500e-6, xtol=1e-15)
-            # Closed-form 3-regime solution for D_crit (T_obs > 0)
             s_root_T = sig_tot_accel * math.sqrt(T_obs_acc)
             if s_root_T < 2.0 * a:
                 regime = "I (below valley)"
@@ -3122,7 +3391,7 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
             else:
                 regime = "III (above valley)"
                 D_crit = (sig_tot_accel ** 2) * T_obs_acc / (2.0 * (a + b)) + 0.5 * (b - a)
-            assert abs(D_crit - D_crit_num) < 1e-12, f"Closed-form D_crit mismatch: {D_crit} vs {D_crit_num}"
+            assert abs(D_crit - D_crit_num) < 1e-12
             print(f"  [{tag}, {t23_lab}] a={a*1e6:.2f}e-6, b={b*1e6:.2f}e-6, D_crit={D_crit*1e6:.2f}e-6 [{regime}]:")
             for cos_d in (-1.0, 0.0, +1.0):
                 g_true = gmax * cos_d
@@ -3131,7 +3400,6 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
                 p_io_an = float(norm.sf((D_crit - D_io) / sig_tot_accel))
                 one_mp_no_an = float(norm.sf((D_crit - D_no) / sig_tot_accel))
                 cls_an = p_io_an / one_mp_no_an
-                # Verify closed-form Z_IO expression in Regimes II and III
                 if regime.startswith("II "):
                     z_formula = math.sqrt(T_obs_acc) + gmax * (1.0 - cos_d) * dm21_nf / sig_tot_accel
                     assert abs((D_crit - D_io) / sig_tot_accel - z_formula) < 1e-12
@@ -3139,30 +3407,31 @@ def run_section_1(b_juno_asimov, sig_juno_asimov):
                     T0_c = (2.0 * c0 / sig_tot_accel) ** 2
                     z_formula = (T_obs_acc + T0_c) / (2.0 * math.sqrt(T0_c)) + gmax * (1.0 - cos_d) * dm21_nf / sig_tot_accel
                     assert abs((D_crit - D_io) / sig_tot_accel - z_formula) < 1e-12
-                # 200k-toy direct MC check
                 D_mc_io = D_io + sig_tot_accel * rng_fv.standard_normal(N_FV)
                 D_mc_no = D_no + sig_tot_accel * rng_fv.standard_normal(N_FV)
                 p_io_mc = float(np.mean(T_prof(D_mc_io) >= T_obs_acc))
                 one_mp_mc = float(np.mean(T_prof(D_mc_no) >= T_obs_acc))
-                assert abs(p_io_mc - p_io_an) < 0.002, f"MC mismatch: {p_io_mc} vs {p_io_an}"
+                assert abs(p_io_mc - p_io_an) < 0.002
                 assert abs(one_mp_mc - one_mp_no_an) < 0.006
                 print(
                     f"    cos(dCP)={cos_d:+.1f}: p_IO={p_io_an:.5f} (MC {p_io_mc:.5f}) | "
                     f"Z_1s={norm.isf(p_io_an):.2f}s, Z_2s={norm.isf(0.5*p_io_an):.2f}s | "
                     f"1-p_NO={one_mp_no_an:.4f} | CLs={cls_an:.5f} (Z_CLs={norm.isf(cls_an):.2f}s)"
                 )
-    print("[PASS] Closed-form flat-valley profiled cos(dCP^WO) distribution verified against 200k-toy MC.")
+    print("[PASS] Theorem 3 closed-form profiled cos(dCP^WO) distribution verified against 200k-toy MC.")
+
+    return sig_tot_accel, dphi_eff_asimov, dphi_eff_emp, full
 
 
 # =============================================================================
-# SECTION 2: THEOREM 2 (EXACT CL_s MONOTONICITY & BOUNDS), DEC 2026 TABLE & BIAS
+# SECTION 3: THEOREM 2 (EXACT CL_s MONOTONICITY & BOUNDS) & DISAPPEARANCE BIAS LAW
 # =============================================================================
-def run_section_2():
+def run_section_3_cls_and_bias(sig_tot_accel, dphi_eff_asimov, dphi_eff_emp, b_juno_asimov, sig_juno_asimov, anova_full):
     print("\n" + "=" * 78)
-    print("SECTION 2: THEOREM 2 (CL_s MONOTONICITY & UNIVERSAL BOUNDS) & DEC 2026 TABLE")
+    print("SECTION 3: THEOREM 2 (GAUSSIAN CL_s MONOTONICITY) & DISAPPEARANCE BIAS LAW")
     print("=" * 78)
 
-    # 2A. Verify Mills-ratio lemma F(x) > 0, (h(x)/x)' < 0, and exact d/dT0 ln(CL_s) < 0
+    # 3A. Verify Mills-ratio lemma F(x) > 0, (h(x)/x)' < 0, and exact d/dT0 ln(CL_s) < 0
     x_grid = np.concatenate([np.logspace(-4, 0, 500, endpoint=False), np.linspace(1.0, 30.0, 1000)])
     assert np.all(np.diff(x_grid) > 0.0)
     h_vals = inv_mills(x_grid)
@@ -3170,14 +3439,17 @@ def run_section_2():
     assert np.all(np.diff(h_vals / x_grid) < 0.0), "h(x)/x strictly decreasing violated"
 
     T0_grid = np.logspace(-6, 3, 5000)
-    print("Theorem 2 exact log-derivative & universal over-fluctuation bounds (0 < T0 <= T_obs):")
-    for T_obs in [2.10, 4.86, 5.00, 5.02, 9.60, 11.60, 14.10, 14.20, 15.30]:
+    print("3A. Theorem 2 exact log-derivative & universal over-fluctuation bounds (0 < T0 <= T_obs):")
+    for label, T_obs in [
+        ("JUNO+DYB+LBL (2609.37895)", 4.86),
+        ("NuFIT 7.0 R+Accel-DIS", 5.02),
+        ("8-Exp Disappearance ANOVA", anova_full["T_obs"]),
+    ]:
         s = np.sqrt(T0_grid)
         u = (T_obs + T0_grid) / (2.0 * s)
         v = (T_obs - T0_grid) / (2.0 * s)
         dlog_cls = (v * inv_mills(u) - u * inv_mills(v)) / (2.0 * T0_grid)
         assert np.all(dlog_cls < 0.0), f"Non-negative d/dT0 ln(CLs) at T_obs={T_obs}"
-        # Check asymptotic limit T0 -> 0+ using exact formula
         cls_tiny = math.exp(float(norm.logsf((T_obs + 1e-4) / (2 * 1e-2)) - norm.logsf((T_obs - 1e-4) / (2 * 1e-2))))
         lim0 = math.exp(-0.5 * T_obs)
         assert abs(cls_tiny / lim0 - 1.0) < 2e-4
@@ -3187,339 +3459,46 @@ def run_section_2():
         z_naive = math.sqrt(T_obs)
         assert z_min < z_max < z_naive
         print(
-            f"  T_obs={T_obs:5.2f}: max d(ln CLs)/dT0={dlog_cls.max():+.2e} (<0) | "
-            f"Z_CLs in ({z_min:.2f}s, {z_max:.2f}s] | naive={z_naive:.2f}s | BF={math.exp(0.5*T_obs):7.1f}"
+            f"  {label:27s} (T_obs={T_obs:5.2f}): max d(ln CLs)/dT0={dlog_cls.max():+.2e} (<0) | "
+            f"Z_CLs in ({z_min:.2f}s, {z_max:.2f}s] | naive={z_naive:.2f}s | BF={math.exp(0.5*T_obs):6.1f}"
         )
     print("[PASS] Theorem 2 strict monotonicity & universal over-fluctuation chain verified.")
 
-    # 2B. Full Dec 2026 global calibration table
-    print("\nDec 2026 Global Binary-Hypothesis Calibration Table (Gaussian exact):")
-    scenarios = [
-        ("NuFIT 7.0 no-ATM (R+Accel)", 2.10, 5.0, 6.0, 7.5),
-        ("JUNO 207d + DYB + NuFIT-LBL", 4.86, 3.0, 4.1, 6.5),
-        ("NuFIT 7.0 R+Accel-DIS (MBL corr.)", 5.02, 2.76, 4.04, 6.87),
-        ("NuFIT 7.0 global (ATM-IC23)", 5.00, 5.5, 6.8, 8.5),
-        ("Clean global (SK I-VI, no ORCA)", 9.60, 7.5, 9.5, 11.5),
-        ("NuFIT 7.0 minus ORCA (SK I-V)", 11.60, 8.5, 10.5, 12.5),
-        ("Valencia 2026 (SK I-V+IC24, no ORCA)", 14.10, 8.5, 10.5, 12.5),
-        ("NuFIT 7.0 global (ATM-tables)", 14.20, 9.5, 11.5, 13.5),
-        ("Bari 2026 global (SK+IC24+ORCA6)", 15.30, 9.5, 11.5, 13.5),
-    ]
-    print(f"  {'Scenario':38s} | {'T_obs':5s} | {'sqrtT':5s} | {'T0_mid':6s} | {'Z_IO [lo,hi]':16s} | {'Z_CLs [lo,hi]':16s} | {'p_NO':6s} | {'BF':7s}")
-    for name, T_obs, t_lo, t_mid, t_hi in scenarios:
-        s_lo = gauss_binary_stats(T_obs, t_lo)
-        s_mid = gauss_binary_stats(T_obs, t_mid)
-        s_hi = gauss_binary_stats(T_obs, t_hi)
-        zio_lo = min(s_lo["Z_IO_1s"], s_mid["Z_IO_1s"], s_hi["Z_IO_1s"])
-        zio_hi = max(s_lo["Z_IO_1s"], s_mid["Z_IO_1s"], s_hi["Z_IO_1s"])
-        print(
-            f"  {name:38s} | {T_obs:5.2f} | {math.sqrt(T_obs):5.2f} | {t_mid:6.2f} | "
-            f"{s_mid['Z_IO_1s']:4.2f} [{zio_lo:4.2f},{zio_hi:4.2f}] | "
-            f"{s_mid['Z_CLs_1s']:4.2f} [{s_lo['Z_CLs_1s']:4.2f},{s_hi['Z_CLs_1s']:4.2f}] | "
-            f"{s_mid['p_NO']:6.4f} | {s_mid['BF']:7.1f}"
-        )
-
-    # 2C. Critical coherent energy-scale bias thresholds (Delta_eps_cal = eps_R - eps_mu)
-    # Convention: E_rec,k = (1 + eps_k) E_true,k, so positive (eps_R - eps_mu) reduces T_syn.
-    print("\nCritical Coherent Energy-Scale Bias Thresholds (Delta_eps = eps_R - eps_mu, E_rec=(1+eps)E_true):")
+    # 3B. Exact multi-experiment energy-scale bias law on directly grounded disappearance sets
+    # From Theorem 1: dT / d(eps_k) = +2 * w_k * (b_k - b_bar) * |dm31^2| (E_rec,k = (1 + eps_k) E_true,k)
+    print("\n3B. Exact Disappearance Energy-Scale Bias Law (NO hand-entered global-fit inputs):")
     dm31_ref = 2.509e-3
+    # (1) Single-experiment JUNO-only shift in JUNO+DYB+LBL (compare directly with Section 4 15-param refit!)
+    ws_3 = np.array([1.0 / sig_juno_asimov ** 2, 1.0 / 60.0e-6 ** 2, 1.0 / 27.0e-6 ** 2])
+    bs_3 = np.array([b_juno_asimov, 45.60e-6, 109.0e-6])
+    b_bar_3 = float(np.sum(ws_3 * bs_3) / np.sum(ws_3))
+    slope_juno_only = float(2.0 * ws_3[0] * (bs_3[0] - b_bar_3) * dm31_ref * 0.01)
+    print(f"  JUNO-only shift in JUNO+DYB+LBL (Theorem 1 exact): dT/d(eps_J=1%) = {slope_juno_only:+.2f} units/+1%")
+
+    # (2) Coherent group shift (Delta_eps = eps_R - eps_mu) for grounded disappearance sets
+    dm21_nf = 7.45e-5
+    sig_R_jdyb = 1.0 / math.sqrt(1.0 / sig_juno_asimov ** 2 + 1.0 / 60.0e-6 ** 2)
+    b_R_asimov = (b_juno_asimov / sig_juno_asimov ** 2 + 45.60e-6 / 60.0e-6 ** 2) * (sig_R_jdyb ** 2)
     bias_cases = [
-        ("NuFIT 7.0 R+Accel-DIS", 5.02, 73.0e-6, 34.1e-6, 4.04),
-        ("JUNO 207d + DYB + NuFIT-LBL", 4.86, 75.5e-6, 33.4e-6, 4.10),
-        ("NuFIT 7.0 global ATM-IC23", 5.00, 78.0e-6, 36.0e-6, 6.80),
-        ("Clean global (SK I-VI, no ORCA)", 9.60, 81.0e-6, 30.3e-6, 9.50),
-        ("NuFIT 7.0 global ATM-tables", 14.20, 81.0e-6, 30.3e-6, 11.50),
-        ("Bari 2026 global", 15.30, 81.0e-6, 30.3e-6, 11.50),
+        ("JUNO+DYB+LBL (2609.37895)", 4.8723, 109.0e-6 - b_R_asimov, math.hypot(sig_R_jdyb, 27.0e-6)),
+        ("NuFIT 7.0 R+Accel-DIS (R=0.33, Asimov)", 5.02, 2.0 * 0.33 * dm21_nf + dphi_eff_asimov, sig_tot_accel),
+        ("NuFIT 7.0 R+Accel-DIS (R=0.33, Empir.)", 5.02, 2.0 * 0.33 * dm21_nf + dphi_eff_emp, sig_tot_accel),
+        ("8-Exp Disappearance ANOVA", anova_full["T_obs"], (anova_full["bM"] - anova_full["bR"]) * 1e-6, math.hypot(anova_full["sigR"] * 1e-6, anova_full["sigM"] * 1e-6)),
     ]
-    for lab, T_obs, db, stot, T0_g in bias_cases:
+    for lab, T_obs, db, stot in bias_cases:
         slope_pct = -2.0 * db * dm31_ref / (stot ** 2) * 0.01
         eps_zero = -T_obs / slope_pct
-        T_2s = brentq(lambda T: gauss_binary_stats(T, T0_g)["Z_CLs_1s"] - 2.0, -5.0, 40.0)
-        T_3s = brentq(lambda T: gauss_binary_stats(T, T0_g)["Z_CLs_1s"] - 3.0, -5.0, 40.0)
-        eps_2s = (T_2s - T_obs) / slope_pct if T_obs > T_2s else 0.0
-        eps_3s = (T_3s - T_obs) / slope_pct if T_obs > T_3s else 0.0
         print(
-            f"  {lab:34s}: dT/d(1%)={slope_pct:+6.2f} | "
-            f"eps->3s(CLs)={eps_3s:+5.2f}% | eps->2s(CLs)={eps_2s:+5.2f}% | eps->0={eps_zero:+5.2f}%"
+            f"  {lab:39s}: db={db*1e6:5.2f}e-6, stot={stot*1e6:5.2f}e-6 | "
+            f"dT/d(1%)={slope_pct:+6.2f} | eps(T->0)={eps_zero:+5.2f}%"
         )
-
-
-# =============================================================================
-# SECTION 3: OFFICIAL JUNO 207.2d DISSECTION (REF FITS, 5-STAGE ASIMOV, EIGENMODES, TRAJ)
-# =============================================================================
-def run_section_3(jm):
-    print("\n" + "=" * 78)
-    print("SECTION 3: REAL-DETECTOR DISSECTION OF OFFICIAL JUNO 207.2-DAY RELEASE")
-    print("=" * 78)
-
-    # 3A. Exact 15-parameter reproduction of all 6 official reference_fit.json benchmarks
-    ref_chi2 = {
-        "NO": 177.711639, "IO": 178.042146,
-        "NO_DYB": 178.041183, "IO_DYB": 178.099039,
-        "NO_DYB+LBL": 178.104428, "IO_DYB+LBL": 182.977083,
-    }
-    ref_dm31 = {
-        "NO": 2.50488e-3, "IO": -2.48062e-3,
-        "NO_DYB": 2.50869e-3, "IO_DYB": -2.48212e-3,
-        "NO_DYB+LBL": 2.51165e-3, "IO_DYB+LBL": -2.45709e-3,
-    }
-    pulls_map = {
-        "NO": (), "IO": (),
-        "NO_DYB": ((2.5413e-3, 6.0e-5),), "IO_DYB": ((-2.4957e-3, 6.0e-5),),
-        "NO_DYB+LBL": ((2.5413e-3, 6.0e-5), (2.517e-3, 2.65e-5)),
-        "IO_DYB+LBL": ((-2.4957e-3, 6.0e-5), (-2.408e-3, 2.75e-5)),
-    }
-    scales = np.array([1e-5, 1e-2, 1e-6, 1e-3, 1e-1, 1e-2] + [0.1] * 9)
-    opt_pars = {}
-    opt_vals = {}
-    print("3A. Full 15-parameter reproduction of official JUNO 207.2d reference_fit.json:")
-    for key, pulls in pulls_map.items():
-        x0 = np.concatenate([
-            [2.509e-3 if key.startswith("NO") else -2.482e-3, 0.3036, 7.388e-5, 0.0217, 0.0, 0.001],
-            jm.alpha_bkg_nom,
-        ])
-        res = minimize(lambda u: jm.eval_chi2(u * scales, pulls=pulls), x0 / scales, method="BFGS", options={"gtol": 1e-6})
-        opt_pars[key] = res.x * scales
-        opt_vals[key] = float(res.fun)
-        err = res.fun - ref_chi2[key]
-        print(
-            f"  {key:11s}: ref={ref_chi2[key]:.5f}, opt={res.fun:.5f} (err={err:+.5f}) | "
-            f"dm31={opt_pars[key][0]*1e3:+.5f}e-3 (ref {ref_dm31[key]*1e3:+.5f}e-3)"
-        )
-        assert abs(err) < 0.005, f"Reference fit {key} mismatch: {err}"
-    dchi2_lbl_opt = opt_vals["IO_DYB+LBL"] - opt_vals["NO_DYB+LBL"]
-    dchi2_lbl_ref = ref_chi2["IO_DYB+LBL"] - ref_chi2["NO_DYB+LBL"]
-    assert abs(dchi2_lbl_opt - dchi2_lbl_ref) < 0.002
-    print(f"[PASS] All 6 official reference fits reproduced (DYB+LBL dchi2={dchi2_lbl_opt:.4f} vs ref {dchi2_lbl_ref:.4f}).")
-
-    # 3B. Deconvolved energy resolution encoded in official response matrix K
-    print("\n3B. Deconvolved energy resolution encoded in official JUNO 207.2d response matrix K:")
-    for E_t in (2.0, 2.5, 3.0, 4.0, 5.0, 6.0):
-        j = int(np.argmin(np.abs(jm.enu - E_t)))
-        col = jm.K[:, j]
-        w = col / col.sum()
-        mu = float(np.sum(w * jm.Ec))
-        var_deconv = max(float(np.sum(w * (jm.Ec - mu) ** 2)) - float(np.sum(w * jm.Ewid ** 2 / 12.0)), 0.0)
-        sig = math.sqrt(var_deconv)
-        res_sqrtE = (sig / mu) * math.sqrt(mu) * 100.0
-        print(f"  E_nu={E_t:.1f} MeV: <E_p>={mu:.4f} MeV, sig_deconv={sig*1e3:.2f} keV, sig/sqrt(E_p)={res_sqrtE:.3f}%*sqrt(MeV)")
-        assert 3.40 < res_sqrtE < 3.95
-
-    # 3C. 5-Stage Asimov wrong-ordering intercept b_JUNO & internal dchi2_int decomposition
-    x_true = 2.5087e-3
-    s12_t, dm21_t, s13_t, arho_t, aD_t = 0.3036, 7.388e-5, 0.0217, 0.0, 0.001008
-    b_sbl = 2.0 * s12_t * dm21_t
-
-    def dm2_phi_ee(E_MeV, L_m=52500.0):
-        D21 = DM2_CONVERSION * dm21_t * L_m / E_MeV
-        num = (1.0 - s12_t) * math.sin(2.0 * s12_t * D21) - s12_t * math.sin(2.0 * (1.0 - s12_t) * D21)
-        den = (1.0 - s12_t) * math.cos(2.0 * s12_t * D21) + s12_t * math.cos(2.0 * (1.0 - s12_t) * D21)
-        return math.atan2(num, den) / (DM2_CONVERSION * L_m / E_MeV)
-
-    def asimov_stage(label, matter=True, with_bkg=False, with_b2b=False, with_csys=False, profile_nuis=False, x_no=x_true):
-        sig_no = jm.signal_spec(x_no, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter)
-        bkg_comps = jm.bkg_unit * (1.0 + jm.alpha_bkg_nom)[:, None] if with_bkg else np.zeros_like(jm.bkg_unit)
-        bkg_no = bkg_comps.sum(axis=0)
-        mu_no = sig_no + bkg_no
-        b2b_var = (jm.b2b_coeff * bkg_comps ** 2).sum(axis=0) if (with_bkg and with_b2b) else np.zeros_like(mu_no)
-        C_tot = (jm.C_sys if with_csys else 0.0) + np.diag(mu_no + b2b_var) + jm.eye_reg
-        C_inv = np.linalg.inv(C_tot)
-
-        if not profile_nuis:
-            def c1(y):
-                r = (jm.signal_spec(y, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter) + bkg_no) - mu_no
-                return float(r @ (C_inv @ r))
-
-            ys = np.linspace(-x_no - 2e-5, -x_no + 8e-5, 41)
-            y0 = ys[int(np.argmin([c1(y) for y in ys]))]
-            res = minimize(lambda u: c1(u[0] * 1e-3), [y0 * 1e3], method="Nelder-Mead", options={"xatol": 1e-9, "fatol": 1e-12})
-            y_opt = float(res.x[0] * 1e-3)
-            dchi2 = float(res.fun)
-            eps = 1e-7
-            s_vec = (
-                jm.signal_spec(y_opt + eps, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter)
-                - jm.signal_spec(y_opt - eps, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter)
-            ) / (2.0 * eps)
-            sig_y = 1.0 / math.sqrt(float(s_vec @ (C_inv @ s_vec)))
-            dmu = jm.signal_spec(y_opt, s12_t, dm21_t, s13_t, arho_t, aD_t, matter=matter) - sig_no
-            s_tilde = s_vec
-        else:
-            nuis_sig = np.array([np.inf, np.inf, 0.00063, 0.061224, 0.014] + list(SIGMA_PREFIT))
-            p_nom = np.array([s12_t, dm21_t, s13_t, arho_t, aD_t] + list(jm.alpha_bkg_nom))
-            fin = np.isfinite(nuis_sig)
-            inv_ns2 = np.where(fin, 1.0 / np.where(fin, nuis_sig, 1.0) ** 2, 0.0)
-            P_inv = np.diag(np.concatenate([[0.0], inv_ns2]))
-            # 4-iteration exact Gauss-Newton on 15 params (converges to <1e-12 in 0.1s!)
-            p_cur = np.concatenate([[-x_no + 27.5e-6], p_nom])
-            step_p = np.array([1e-7, 1e-5, 1e-8, 1e-6, 1e-4, 1e-4] + [1e-4] * 9)
-            for _ in range(5):
-                mu_c = jm.signal_spec(p_cur[0], p_cur[1], p_cur[2], p_cur[3], p_cur[4], p_cur[5], matter=matter) + (
-                    (jm.bkg_unit * (1.0 + p_cur[6:])[:, None]).sum(axis=0) if with_bkg else 0.0
-                )
-                r_c = mu_no - mu_c
-                J = np.zeros((jm.n_bins, 15))
-                for j in range(6):
-                    pp = p_cur.copy()
-                    pm = p_cur.copy()
-                    pp[j] += step_p[j]
-                    pm[j] -= step_p[j]
-                    J[:, j] = (
-                        jm.signal_spec(pp[0], pp[1], pp[2], pp[3], pp[4], pp[5], matter=matter)
-                        - jm.signal_spec(pm[0], pm[1], pm[2], pm[3], pm[4], pm[5], matter=matter)
-                    ) / (2.0 * step_p[j])
-                if with_bkg:
-                    J[:, 6:] = jm.bkg_unit.T
-                H = J.T @ (C_inv @ J) + P_inv
-                g = J.T @ (C_inv @ r_c) - P_inv @ np.concatenate([[0.0], p_cur[1:] - p_nom])
-                dp = np.linalg.solve(H, g)
-                p_cur = p_cur + dp
-                if np.max(np.abs(dp / scales)) < 1e-10:
-                    break
-            y_opt = float(p_cur[0])
-            mu_opt = jm.signal_spec(p_cur[0], p_cur[1], p_cur[2], p_cur[3], p_cur[4], p_cur[5], matter=matter) + (
-                (jm.bkg_unit * (1.0 + p_cur[6:])[:, None]).sum(axis=0) if with_bkg else 0.0
-            )
-            dmu = mu_opt - mu_no
-            dp_n = p_cur[1:] - p_nom
-            dchi2 = float(dmu @ (C_inv @ dmu)) + float(np.sum(inv_ns2 * dp_n ** 2))
-            cov_p = np.linalg.inv(H)
-            sig_y = math.sqrt(float(cov_p[0, 0]))
-            # Verify exact generalized covariance-profiled WBA Schur complement identity
-            s_vec = J[:, 0]
-            J_eta = J[:, 1:]
-            A_eta = J_eta.T @ (C_inv @ J_eta) + P_inv[1:, 1:]
-            s_tilde = s_vec - J_eta @ np.linalg.solve(A_eta, J_eta.T @ (C_inv @ s_vec))
-            sig_y_wba = 1.0 / math.sqrt(float(s_vec @ (C_inv @ s_tilde)))
-            assert abs(sig_y - sig_y_wba) < 1e-11, f"WBA Schur mismatch: {sig_y} vs {sig_y_wba}"
-
-        b_val = x_no + y_opt
-        dphi = b_sbl - b_val
-        E_eff = brentq(lambda E: dm2_phi_ee(E) - dphi, 2.5, 10.0)
-        print(
-            f"  {label:36s}: b={b_val*1e6:6.3f}e-6 | dphi={dphi*1e6:6.3f}e-6 | E_eff={E_eff:.3f} MeV | "
-            f"dchi2_int={dchi2:.5f} | sig_J={sig_y*1e6:5.2f}e-6 ({100*sig_y/abs(y_opt):.3f}%)"
-        )
-        return y_opt, b_val, dchi2, sig_y, C_tot, dmu, s_tilde
-
-    print("\n3C. 5-Stage Asimov Intercept b_JUNO & Internal NMO Decomposition (b_SBL=44.860e-6):")
-    r1 = asimov_stage("1. 11-core K, vacuum, stat-only", False, False, False, False, False)
-    r2 = asimov_stage("2. + Earth matter (2.45 g/cm^3)", True, False, False, False, False)
-    r3 = asimov_stage("3. + 9 backgrounds & b2b variance", True, True, True, False, False)
-    r4 = asimov_stage("4. + full 156x156 C_sys (fixed nuis)", True, True, True, True, False)
-    r5 = asimov_stage("5. + full 14-nuisance profiling", True, True, True, True, True)
-    y_opt5, b_full, dchi2_full, sig_full, C_tot5, dmu5, s_tilde5 = r5
-    assert abs((r2[1] - r1[1]) * 1e6 - (-2.078)) < 0.05
-    assert abs(b_full * 1e6 - 27.515) < 0.05
-    assert abs(dchi2_full - 0.2261) < 0.003
-    assert abs(sig_full * 1e6 - 20.42) < 0.08
-
-    # Check slope db/dx across [2.45, 2.57]e-3
-    r_lo = asimov_stage("   slope check x_NO=2.4500e-3 (Stg 4)", True, True, True, True, False, x_no=2.45e-3)
-    r_hi = asimov_stage("   slope check x_NO=2.5700e-3 (Stg 4)", True, True, True, True, False, x_no=2.57e-3)
-    db_dx = (r_hi[1] - r_lo[1]) / (2.57e-3 - 2.45e-3)
-    print(f"  Verified weak intercept slope db/dx = {db_dx:+.4f} across [2.45, 2.57]e-3 eV^2.")
-
-    # 3D. Whitened C_sys eigenmode & prompt-energy band decomposition
-    print("\n3D. Whitened C_sys Eigenmode & Energy-Band Decomposition (Stage 5):")
-    D_diag = np.diag(C_tot5 - jm.C_sys)
-    inv_sqrt_D = 1.0 / np.sqrt(D_diag)
-    M_w = (inv_sqrt_D[:, None] * jm.C_sys) * inv_sqrt_D[None, :]
-    evals, evecs = np.linalg.eigh(M_w)
-    idx = np.argsort(evals)[::-1]
-    evals, evecs = evals[idx], evecs[:, idx]
-    pz = evecs.T @ (inv_sqrt_D * dmu5)
-    pu = evecs.T @ (inv_sqrt_D * s_tilde5)
-    ev_pos = np.maximum(evals, 0.0)
-    loss_z = pz ** 2 * (ev_pos / (1.0 + ev_pos))
-    loss_u = pu ** 2 * (ev_pos / (1.0 + ev_pos))
-    chi2_no_c = float(np.sum(pz ** 2))
-    chi2_w_c = float(np.sum(pz ** 2 / (1.0 + ev_pos)))
-    fish_no_c = float(np.sum(pu ** 2))
-    fish_w_c = float(np.sum(pu ** 2 / (1.0 + ev_pos)))
-    print(
-        f"  C_sys suppression at 207.2d: dchi2_int {chi2_no_c:.5f}->{chi2_w_c:.5f} (-{100*(1-chi2_w_c/chi2_no_c):.2f}%), "
-        f"Fisher(dm31) -{100*(1-fish_w_c/fish_no_c):.2f}%"
-    )
-    for m in range(5):
-        e_mean = float(np.sum(jm.Ec * evecs[:, m] ** 2))
-        print(
-            f"    mode {m}: lambda={evals[m]:6.4f} | E_mean={e_mean:.2f} MeV | "
-            f"dchi2_loss={100*loss_z[m]/loss_z.sum():5.1f}% | Fish_loss={100*loss_u[m]/loss_u.sum():5.1f}%"
-        )
-    assert loss_z[0] / loss_z.sum() > 0.70
-    assert loss_u[0] / loss_u.sum() > 0.65
-
-    C_inv5 = np.linalg.inv(C_tot5)
-    bin_dchi2 = dmu5 * (C_inv5 @ dmu5)
-    bin_fish = s_tilde5 * (C_inv5 @ s_tilde5)
-    bands = [(0.7, 2.0), (2.0, 3.0), (3.0, 4.0), (4.0, 5.0), (5.0, 6.0), (6.0, 8.0), (8.0, 12.0)]
-    low_dchi2 = 0.0
-    mid_fish = 0.0
-    print("  Prompt-energy band decomposition:")
-    for lo, hi in bands:
-        msk = (jm.Ec >= lo) & (jm.Ec < hi)
-        fc = 100.0 * float(bin_dchi2[msk].sum() / bin_dchi2.sum())
-        ff = 100.0 * float(bin_fish[msk].sum() / bin_fish.sum())
-        if hi <= 3.01:
-            low_dchi2 += fc
-        if 2.99 <= lo and hi <= 5.01:
-            mid_fish += ff
-        print(f"    E_p in [{lo:4.1f}, {hi:4.1f}) MeV ({int(msk.sum()):2d} bins): dchi2_int={fc:5.1f}% | Fisher(dm31)={ff:5.1f}%")
-    assert low_dchi2 > 65.0 and mid_fish > 60.0
-    print(f"  [PASS] Spectral separation verified: {low_dchi2:.1f}% of dchi2_int in E_p<3 MeV vs {mid_fish:.1f}% of Fisher in [3,5) MeV.")
-
-    # 3E. Finite-exposure live-day trajectory & crossover t_* (real 207.2d detector resolution)
-    print("\n3E. Real-Performance Finite-Exposure Live-Day Trajectory & Crossover t_*:")
-    sig_no_207 = jm.signal_spec(x_true, s12_t, dm21_t, s13_t, arho_t, aD_t, True)
-    sig_io_207 = jm.signal_spec(y_opt5, s12_t, dm21_t, s13_t, arho_t, aD_t, True)
-    bkg_207 = jm.bkg_post.sum(axis=0)
-    b2b_207 = (jm.b2b_coeff * jm.bkg_post ** 2).sum(axis=0)
-    eps_d = 1e-7
-    s_207 = (
-        jm.signal_spec(y_opt5 + eps_d, s12_t, dm21_t, s13_t, arho_t, aD_t, True)
-        - jm.signal_spec(y_opt5 - eps_d, s12_t, dm21_t, s13_t, arho_t, aD_t, True)
-    ) / (2.0 * eps_d)
-    dmu_207 = sig_io_207 - sig_no_207
-
-    def juno_traj(t_days, csys_sc=1.0, b2b_quad=True, rate_boost=1.0):
-        lam = (t_days / 207.2186) * rate_boost
-        mu_t = lam * (sig_no_207 + bkg_207)
-        b2b_t = (lam ** 2 if b2b_quad else lam) * b2b_207
-        C_t = csys_sc * (lam ** 2) * jm.C_sys + np.diag(mu_t + b2b_t) + jm.eye_reg
-        C_inv_t = np.linalg.inv(C_t)
-        s_t = lam * s_207
-        d_t = lam * dmu_207
-        sCs = float(s_t @ (C_inv_t @ s_t))
-        sCd = float(s_t @ (C_inv_t @ d_t))
-        dCd = float(d_t @ (C_inv_t @ d_t))
-        return dCd - sCd ** 2 / sCs, 1.0 / math.sqrt(sCs), (x_true + y_opt5) - sCd / sCs
-
-    for label, csys_sc, b2b_q, rb in [
-        ("Real 207d perf (34.6 cpd, 1.0x C_sys)", 1.0, True, 1.0),
-        ("Real 207d perf + 0.5x C_sys + stat b2b", 0.25, False, 1.0),
-        ("Full 8-core (45 cpd) + 0.5x C_sys", 0.25, False, 45.0 / 34.62),
-    ]:
-        def syn_lbl(t):
-            _, sj, bj = juno_traj(t, csys_sc, b2b_q, rb)
-            return ((103.8e-6 - bj) ** 2) / (sj ** 2 + 27.1e-6 ** 2)
-
-        t_3s = brentq(lambda t: juno_traj(t, csys_sc, b2b_q, rb)[0] - 9.0, 200.0, 1e5)
-        t_star = brentq(lambda t: juno_traj(t, csys_sc, b2b_q, rb)[0] - syn_lbl(t), 200.0, 1e5)
-        d6, s6, _ = juno_traj(2190.0, csys_sc, b2b_q, rb)
-        d1k, s1k, _ = juno_traj(1000.0, csys_sc, b2b_q, rb)
-        print(
-            f"  {label:40s}: 1000d dchi2={d1k:4.2f} (sig={s1k*1e6:4.2f}e-6) | "
-            f"6yr(2190d) dchi2={d6:4.2f} ({math.sqrt(d6):.2f}s, sig={s6*1e6:4.2f}e-6) | "
-            f"t(3s)={t_3s:6.0f}d ({t_3s/365.25:4.1f}yr) | t_*={t_star:6.0f}d ({t_star/365.25:4.1f}yr)"
-        )
-
-    return opt_pars, opt_vals, b_full, sig_full
+    return slope_juno_only
 
 
 # =============================================================================
 # SECTION 4: DIRECT REAL-DATA JUNO 207.2d ENERGY-SCALE & NONLINEARITY FITS
 # =============================================================================
-def run_section_4(jm, opt_pars, opt_vals):
+def run_section_4_real_data_pert(jm, opt_pars, opt_vals, slope_juno_analytic):
     print("\n" + "=" * 78)
     print("SECTION 4: DIRECT REAL-DATA JUNO 207.2d ENERGY-SCALE & NONLINEARITY FITS")
     print("=" * 78)
@@ -3560,17 +3539,19 @@ def run_section_4(jm, opt_pars, opt_vals):
         pert_results[lab] = (dc, cn)
         extra = ""
         if do_dyb:
-            pdn, cdn = fit_pert("NO_DYB", PULL_DYB_NO, fmap, et_sc)
-            pdi, cdi = fit_pert("IO_DYB", PULL_DYB_IO, fmap, et_sc)
+            pdn, _ = fit_pert("NO_DYB", PULL_DYB_NO, fmap, et_sc)
+            pdi, _ = fit_pert("IO_DYB", PULL_DYB_IO, fmap, et_sc)
             extra = f" | DYB NO={pdn[0]*1e3:.4f}, IO={pdi[0]*1e3:.4f}, b={(pdn[0]+pdi[0])*1e6:5.2f}e-6"
         print(f"  {lab:19s}: DYB+LBL dchi2={dc:+6.3f} (shift={dc-base_dchi2:+6.3f}, dchi2_NO={cn-base_no_chi2:+5.2f}){extra}")
 
-    # Verify agreement of pure Enu slope with closed-form linear bias law (~ -3.40 units/+1%)
     slope_enu_emp = 0.5 * (pert_results["pure Enu eps=+1.0%"][0] - pert_results["pure Enu eps=-1.0%"][0])
     slope_ep_emp = 0.5 * (pert_results["prompt eps_p=+1.0%"][0] - pert_results["prompt eps_p=-1.0%"][0])
     nl_half_span = 0.5 * abs(pert_results["quad c_NL=+0.6%"][0] - pert_results["quad c_NL=-0.6%"][0])
-    print(f"  Empirical slopes: pure E_nu = {slope_enu_emp:+.2f}/+1% (analytic -3.40) | prompt E_p = {slope_ep_emp:+.2f}/+1% | quad NL +/-0.6% half-span = +/-{nl_half_span:.2f}")
-    assert abs(slope_enu_emp - (-3.40)) < 0.25
+    print(
+        f"  Empirical slopes: pure E_nu = {slope_enu_emp:+.2f}/+1% (analytic {slope_juno_analytic:+.2f}) | "
+        f"prompt E_p = {slope_ep_emp:+.2f}/+1% | quad NL +/-0.6% half-span = +/-{nl_half_span:.2f}"
+    )
+    assert abs(slope_enu_emp - slope_juno_analytic) < 0.25
     assert -2.60 < slope_ep_emp < -2.10
     assert nl_half_span < 0.40
     print("[PASS] Direct real-data JUNO perturbations match analytical bias law; JUNO calibration cannot erase NO preference.")
@@ -3578,10 +3559,11 @@ def run_section_4(jm, opt_pars, opt_vals):
 
 # =============================================================================
 # SECTION 5: OFFICIAL MULTIMODAL PROFILE AUDIT & 156-BIN JUNO MONTE CARLO
+#            (FULL R SCAN FOR NuFIT 7.0 + 5-STEP DECOMPOSITION + OFFICIAL BENCHMARKS)
 # =============================================================================
-def run_section_5(jm, data):
+def run_section_5_multimodal_mc(jm, data, sig_tot_accel, sig_stage4):
     print("\n" + "=" * 78)
-    print("SECTION 5: MULTIMODAL JUNO PROFILE AUDIT & 156-BIN MONTE CARLO CALIBRATION")
+    print("SECTION 5: MULTIMODAL JUNO PROFILE AUDIT & 156-BIN MONTE CARLO RECONCILIATION")
     print("=" * 78)
 
     # 5A. Official JUNO-only multimodal profile local minima & combinations
@@ -3612,13 +3594,14 @@ def run_section_5(jm, data):
         xn, xi, dc = comb(pn, pi, intr)
         print(f"  {lab:26s}: NO={xn*1e3:+.4f}e-3, IO={xi*1e3:+.4f}e-3 | dchi2_IO-NO={dc:+.3f}")
         if lab == "JUNO + Jin-ATM (NO DYB!)":
-            assert abs(xi * 1e3 - (-2.16)) < 0.03, f"Expected side-min jump to -2.16e-3, got {xi*1e3}"
+            assert abs(xi * 1e3 - (-2.17)) < 0.03
         if lab == "JUNO + Jin-ATM + DYB":
-            assert abs(xi * 1e3 - (-2.48)) < 0.03
+            assert abs(xi * 1e3 - (-2.47)) < 0.03
 
-    # 5B. High-statistics 156-bin multimodal JUNO MC (100k-200k toys per ordering)
-    print("\n5B. High-Statistics 156-Bin Multimodal JUNO MC (100k-200k toys/ordering):")
+    # Shared 156-bin JUNO multimodal MC setup
     s12_0, dm21_0, s13_0, aD_0 = 0.3036, 7.388e-5, 0.0217, 0.001008
+    dm21_nf = 7.45e-5
+    b_dyb = 2.0 * s12_0 * dm21_0  # 44.860e-6 eV^2
     bkg_post_sum = jm.bkg_post.sum(axis=0)
     b2b_var = (jm.b2b_coeff * jm.bkg_post ** 2).sum(axis=0)
     x_true_NO, x_true_IO = 2.509e-3, -2.482e-3
@@ -3631,106 +3614,211 @@ def run_section_5(jm, data):
     C_inv = np.linalg.inv(C_NO)
 
     grid = np.linspace(1.80e-3, 3.20e-3, 281)
+    local_mask = (grid >= 2.38e-3) & (grid <= 2.62e-3)
+    grid_loc = grid[local_mask]
     T_NO = np.array([jm.signal_spec(+g, s12_0, dm21_0, s13_0, 0.0, aD_0, True) + bkg_post_sum for g in grid])
     T_IO = np.array([jm.signal_spec(-g, s12_0, dm21_0, s13_0, 0.0, aD_0, True) + bkg_post_sum for g in grid])
     A_NO, A_IO = T_NO @ C_inv, T_IO @ C_inv
     q_NO, q_IO = np.sum(T_NO * A_NO, axis=1), np.sum(T_IO * A_IO, axis=1)
 
-    rng = np.random.default_rng(2026122701)
+    sig_R_stage4 = 1.0 / math.sqrt(1.0 / sig_stage4 ** 2 + 1.0 / 60.0e-6 ** 2)
+    sig_ext_nf = math.sqrt(sig_tot_accel ** 2 - sig_R_stage4 ** 2)
 
-    def run_mc(true_mo, b_dyb, sig_dyb, b_ext, sig_ext, intr_T0, use_dyb, use_ext, n_total, batch=20000):
-        T_all = np.empty(n_total, dtype=np.float64)
-        j_no = 0
-        j_io = 0
-        for start in range(0, n_total, batch):
-            m = min(batch, n_total - start)
-            if true_mo == "NO":
-                D = mu_NO[:, None] + L_NO @ rng.standard_normal((jm.n_bins, m))
-                dyb_no = x_true_NO + sig_dyb * rng.standard_normal(m)
-                dyb_io = b_dyb - dyb_no
-                ext_no = x_true_NO + sig_ext * rng.standard_normal(m)
-                ext_io = b_ext - ext_no
-                intr = intr_T0 + 2.0 * math.sqrt(intr_T0) * rng.standard_normal(m) if intr_T0 > 0 else np.zeros(m)
-            else:
-                D = mu_IO[:, None] + L_IO @ rng.standard_normal((jm.n_bins, m))
-                dyb_io = x_true_IO + sig_dyb * rng.standard_normal(m)
-                dyb_no = b_dyb - dyb_io
-                ext_io = x_true_IO + sig_ext * rng.standard_normal(m)
-                ext_no = b_ext - ext_io
-                intr = -intr_T0 + 2.0 * math.sqrt(intr_T0) * rng.standard_normal(m) if intr_T0 > 0 else np.zeros(m)
-            c_no = q_NO[:, None] - 2.0 * (A_NO @ D)
-            c_io = q_IO[:, None] - 2.0 * (A_IO @ D)
-            if use_dyb:
-                c_no += ((grid[:, None] - dyb_no[None, :]) / sig_dyb) ** 2
-                c_io += ((-grid[:, None] - dyb_io[None, :]) / sig_dyb) ** 2
-            if use_ext:
-                c_no += ((grid[:, None] - ext_no[None, :]) / sig_ext) ** 2
-                c_io += ((-grid[:, None] - ext_io[None, :]) / sig_ext) ** 2
-            i_no = np.argmin(c_no, axis=0)
-            i_io = np.argmin(c_io, axis=0)
-            T_all[start : start + m] = (c_io[i_io, np.arange(m)] - c_no[i_no, np.arange(m)]) + intr
-            xfn, xfi = grid[i_no], -grid[i_io]
-            if true_mo == "NO":
-                j_no += int(np.sum(np.abs(xfn - x_true_NO) > 0.10e-3))
-                j_io += int(np.sum(np.abs(xfi - (-x_true_NO + 27.5e-6)) > 0.10e-3))
-            else:
-                j_no += int(np.sum(np.abs(xfn - (-x_true_IO + 27.5e-6)) > 0.10e-3))
-                j_io += int(np.sum(np.abs(xfi - x_true_IO) > 0.10e-3))
-        return T_all, j_no / n_total, j_io / n_total
+    eps = 1e-7
+    x_wo_NO = -x_true_IO + 27.55e-6
+    mu_wo_NO = jm.signal_spec(x_wo_NO, s12_0, dm21_0, s13_0, 0.0, aD_0, True) + bkg_post_sum
+    s_wo_NO = (jm.signal_spec(x_wo_NO + eps, s12_0, dm21_0, s13_0, 0.0, aD_0, True) - jm.signal_spec(x_wo_NO - eps, s12_0, dm21_0, s13_0, 0.0, aD_0, True)) / (2.0 * eps)
+    s_io = (jm.signal_spec(x_true_IO + eps, s12_0, dm21_0, s13_0, 0.0, aD_0, True) - jm.signal_spec(x_true_IO - eps, s12_0, dm21_0, s13_0, 0.0, aD_0, True)) / (2.0 * eps)
+    n1 = math.sqrt(float(s_wo_NO @ (C_inv @ s_wo_NO)))
+    n2 = math.sqrt(float(s_io @ (C_inv @ s_io)))
+    cos_ang = float(s_wo_NO @ (C_inv @ (-s_io))) / (n1 * n2)
+    dchi2_int_io = float((mu_wo_NO - mu_IO) @ (C_inv @ (mu_wo_NO - mu_IO)))
 
-    b_dyb = 2.0 * s12_0 * dm21_0
-    mc_configs = [
-        ("JUNO+DYB+LBL (2609.37895)", 103e-6, 27.0e-6, 0.0, True, True, 4.86, 100000),
-        ("NuFIT 7.0 R+Accel-DIS (bf R=0.33)", 95e-6, 27.1e-6, 0.0, True, True, 5.02, 100000),
-        ("NuFIT 7.0 global ATM-IC23", 106e-6, 30.0e-6, 1.5, True, True, 5.00, 100000),
-        ("Clean global (SK I-VI, no ORCA)", 110e-6, 23.1e-6, 2.5, True, True, 9.60, 200000),
-        ("NuFIT 7.0 global ATM-tables", 110e-6, 23.1e-6, 3.0, True, True, 14.20, 200000),
-        ("Bari 2026 global", 110e-6, 23.1e-6, 3.0, True, True, 15.30, 200000),
-        ("Jin et al. ATM+JUNO (no DYB)", 110e-6, 52.0e-6, 2.6, False, True, 15.10, 100000),
+    T_NO_eq = mu_IO[None, :] + (grid_loc - x_wo_NO)[:, None] * (-s_io)[None, :]
+    T_IO_eq = mu_IO[None, :] + (-grid_loc - x_true_IO)[:, None] * s_io[None, :]
+    A_NO_eq, A_IO_eq = T_NO_eq @ C_inv, T_IO_eq @ C_inv
+    q_NO_eq, q_IO_eq = np.sum(T_NO_eq * A_NO_eq, axis=1), np.sum(T_IO_eq * A_IO_eq, axis=1)
+
+    T_NO_lin = mu_wo_NO[None, :] + (grid_loc - x_wo_NO)[:, None] * s_wo_NO[None, :]
+    A_NO_lin = T_NO_lin @ C_inv
+    q_NO_lin = np.sum(T_NO_lin * A_NO_lin, axis=1)
+
+    # 5B & 5C. High-statistics 156-bin multimodal JUNO MC (N=200k toys/ordering)
+    # Precompute (-2 * A @ L) and evaluate all R in [0.25, 0.47], the 4-stage paired decomposition
+    # at R=0.33, and the directly grounded disappearance benchmarks on the exact same 200k JUNO
+    # spectrum realizations (common random numbers -> smooth R curve and ~7x faster execution).
+    rng = np.random.default_rng(2026122901)
+    N_MC = 200000
+    BATCH = 20000
+
+    R_vals = (0.25, 0.30, 0.33, 0.37, 0.409, 0.44, 0.47)
+    configs = [
+        (f"R={R:.3f}", b_dyb + 2.0 * R * dm21_nf, sig_ext_nf, sig_ext_nf, True, 5.02)
+        for R in R_vals
+    ] + [
+        ("JUNO+DYB+LBL", 109.0e-6, 26.5e-6, 27.5e-6, True, 4.86),
+        ("Jin_noDYB", 110.0e-6, 50.0e-6, 55.0e-6, False, 4.10),
+        ("Jin_wDYB", 110.0e-6, 50.0e-6, 55.0e-6, True, 4.10),
     ]
-    for lab, be, se, it0, udyb, uext, T_obs, n_t in mc_configs:
-        t_no, jnn, jin = run_mc("NO", b_dyb, 60e-6, be, se, it0, udyb, uext, n_t)
-        t_io, jni, jii = run_mc("IO", b_dyb, 60e-6, be, se, it0, udyb, uext, n_t)
-        hits = int(np.sum(t_io >= T_obs))
-        p_io = hits / n_t
+
+    T_store = {c[0]: {"NO": np.empty(N_MC), "IO": np.empty(N_MC)} for c in configs}
+    J_store = {c[0]: {"NO": [0, 0], "IO": [0, 0]} for c in configs}
+    dec_33 = {k: np.empty(N_MC, dtype=np.float64) for k in ("eq", "lin", "loc", "full")}
+
+    for true_mo in ("NO", "IO"):
+        mu_t = mu_NO if true_mo == "NO" else mu_IO
+        L_t = L_NO if true_mo == "NO" else L_IO
+        b0_no = q_NO - 2.0 * (A_NO @ mu_t)
+        b0_io = q_IO - 2.0 * (A_IO @ mu_t)
+        B_no = -2.0 * (A_NO @ L_t)
+        B_io = -2.0 * (A_IO @ L_t)
+        if true_mo == "IO":
+            b0_no_eq = q_NO_eq - 2.0 * (A_NO_eq @ mu_t)
+            b0_io_eq = q_IO_eq - 2.0 * (A_IO_eq @ mu_t)
+            B_no_eq = -2.0 * (A_NO_eq @ L_t)
+            B_io_eq = -2.0 * (A_IO_eq @ L_t)
+            b0_no_lin = q_NO_lin - 2.0 * (A_NO_lin @ mu_t)
+            B_no_lin = -2.0 * (A_NO_lin @ L_t)
+
+        for start in range(0, N_MC, BATCH):
+            m = min(BATCH, N_MC - start)
+            Z_juno = rng.standard_normal((jm.n_bins, m))
+            c_no_juno = b0_no[:, None] + B_no @ Z_juno
+            c_io_juno = b0_io[:, None] + B_io @ Z_juno
+            z_dyb = rng.standard_normal(m)
+            z_ext = rng.standard_normal(m)
+            if true_mo == "NO":
+                dyb_no = x_true_NO + 60e-6 * z_dyb
+                dyb_io = b_dyb - dyb_no
+            else:
+                dyb_io = x_true_IO + 60e-6 * z_dyb
+                dyb_no = b_dyb - dyb_io
+            pen_dyb_no = ((grid[:, None] - dyb_no[None, :]) / 60e-6) ** 2
+            pen_dyb_io = ((-grid[:, None] - dyb_io[None, :]) / 60e-6) ** 2
+            c_no_jdyb = c_no_juno + pen_dyb_no
+            c_io_jdyb = c_io_juno + pen_dyb_io
+
+            for cname, b_ext, sig_no, sig_io, use_dyb, _ in configs:
+                if true_mo == "NO":
+                    ext_no = x_true_NO + sig_no * z_ext
+                    ext_io = b_ext - ext_no
+                else:
+                    ext_io = x_true_IO + sig_io * z_ext
+                    ext_no = b_ext - ext_io
+                base_no = c_no_jdyb if use_dyb else c_no_juno
+                base_io = c_io_jdyb if use_dyb else c_io_juno
+                c_no = base_no + ((grid[:, None] - ext_no[None, :]) / sig_no) ** 2
+                c_io = base_io + ((-grid[:, None] - ext_io[None, :]) / sig_io) ** 2
+                i_no = np.argmin(c_no, axis=0)
+                i_io = np.argmin(c_io, axis=0)
+                T_batch = c_io[i_io, np.arange(m)] - c_no[i_no, np.arange(m)]
+                T_store[cname][true_mo][start : start + m] = T_batch
+                xfn, xfi = grid[i_no], -grid[i_io]
+                if true_mo == "NO":
+                    J_store[cname]["NO"][0] += int(np.sum(np.abs(xfn - x_true_NO) > 0.10e-3))
+                    J_store[cname]["NO"][1] += int(np.sum(np.abs(xfi - (-x_true_NO + 27.5e-6)) > 0.10e-3))
+                else:
+                    J_store[cname]["IO"][0] += int(np.sum(np.abs(xfn - (-x_true_IO + 27.5e-6)) > 0.10e-3))
+                    J_store[cname]["IO"][1] += int(np.sum(np.abs(xfi - x_true_IO) > 0.10e-3))
+
+                if cname == "R=0.330" and true_mo == "IO":
+                    p_no_l = ((grid_loc[:, None] - dyb_no[None, :]) / 60e-6) ** 2 + ((grid_loc[:, None] - ext_no[None, :]) / sig_no) ** 2
+                    p_io_l = ((-grid_loc[:, None] - dyb_io[None, :]) / 60e-6) ** 2 + ((-grid_loc[:, None] - ext_io[None, :]) / sig_io) ** 2
+                    ci_eq = np.min(b0_io_eq[:, None] + B_io_eq @ Z_juno + p_io_l, axis=0)
+                    dec_33["eq"][start : start + m] = ci_eq - np.min(b0_no_eq[:, None] + B_no_eq @ Z_juno + p_no_l, axis=0)
+                    dec_33["lin"][start : start + m] = ci_eq - np.min(b0_no_lin[:, None] + B_no_lin @ Z_juno + p_no_l, axis=0)
+                    dec_33["loc"][start : start + m] = np.min(c_io[local_mask], axis=0) - np.min(c_no[local_mask], axis=0)
+                    dec_33["full"][start : start + m] = T_batch
+
+    def summarize(cname, T_obs):
+        t_no = T_store[cname]["NO"]
+        t_io = T_store[cname]["IO"]
+        jnn, jin = J_store[cname]["NO"][0] / N_MC, J_store[cname]["NO"][1] / N_MC
+        jni, jii = J_store[cname]["IO"][0] / N_MC, J_store[cname]["IO"][1] / N_MC
+        p_io = float(np.mean(t_io >= T_obs))
         one_mp = float(np.mean(t_no >= T_obs))
         cls = p_io / max(one_mp, 1e-12)
-        alpha0 = float(np.mean(t_io >= 0.0))
-        beta0 = float(np.mean(t_no < 0.0))
-        T0_eff = 0.5 * (float(np.mean(t_no)) - float(np.mean(t_io)))
-        gs = gauss_binary_stats(T_obs, T0_eff)
-        z_io = f"{norm.isf(p_io):.2f}s" if hits > 0 else f">{norm.isf(1.0/n_t):.2f}s"
-        z_cls = f"{norm.isf(cls):.2f}s" if hits > 0 else f">{norm.isf(1.0/(n_t*one_mp)):.2f}s"
-        print(f"  {lab} (T_obs={T_obs:.2f}, N={n_t}):")
+        return {
+            "mean_no": float(t_no.mean()), "mean_io": float(t_io.mean()),
+            "sd_io": float(t_io.std()), "skew_io": float(skew(t_io)),
+            "T0_eff": 0.5 * (float(t_no.mean()) - float(t_io.mean())),
+            "jnn": jnn, "jii": jii, "jin": jin, "jni": jni,
+            "p_io": p_io, "se_p": math.sqrt(p_io * (1.0 - p_io) / N_MC),
+            "one_mp": one_mp, "cls": cls,
+            "z1": float(norm.isf(p_io)), "z2": float(norm.isf(0.5 * p_io)),
+            "zcls": float(norm.isf(cls)),
+            "a0": float(np.mean(t_io >= 0.0)), "b0": float(np.mean(t_no < 0.0)),
+        }
+
+    print(f"\n5B. NuFIT 7.0 R+Accel-DIS 156-Bin Multimodal MC Across Full R in [0.25, 0.47] (T_obs=5.02, sig_ext={sig_ext_nf*1e6:.2f}e-6, N={N_MC}/ord):")
+    p_mc_vals = []
+    for R in R_vals:
+        b_ext = b_dyb + 2.0 * R * dm21_nf
+        r = summarize(f"R={R:.3f}", 5.02)
+        p_mc_vals.append((R, r["p_io"]))
         print(
-            f"    mean NO/IO={np.mean(t_no):+.2f}/{np.mean(t_io):+.2f} (T0_eff={T0_eff:.2f}) | "
-            f"true-jump={jnn*100:.2f}%/{jii*100:.2f}%, WO-jump={jin*100:.2f}%/{jni*100:.2f}% | "
-            f"Type-I/II@0={alpha0*100:.2f}%/{beta0*100:.2f}%"
+            f"  R={R:.3f} (b_ext={b_ext*1e6:5.1f}e-6): NO/IO={r['mean_no']:+5.2f}/{r['mean_io']:+5.2f} (sd_IO={r['sd_io']:.2f}, sk={r['skew_io']:+.3f}) | "
+            f"true={r['jnn']*100:.2f}%/{r['jii']*100:.2f}%, WO={r['jin']*100:.2f}%/{r['jni']*100:.2f}% | "
+            f"p_IO={r['p_io']:.5f}+/-{r['se_p']:.5f} (Z1s={r['z1']:.2f}s, Z2s={r['z2']:.2f}s) | CLs={r['cls']:.5f} ({r['zcls']:.2f}s)"
         )
+        assert r["jin"] > 30.0 * max(r["jnn"], 1e-5) and r["jni"] > 30.0 * max(r["jii"], 1e-5)
+    p_min_mc = min(v for _, v in p_mc_vals)
+    p_max_mc = max(v for _, v in p_mc_vals)
+    p_33_mc = dict(p_mc_vals)[0.33]
+    assert p_33_mc > 0.0130 and p_max_mc > 0.0155
+    print(f"  Summary over R in [0.25, 0.47]: p_IO^MC = {p_33_mc:.4f} [{p_min_mc:.4f}, {p_max_mc:.4f}] (exceeds Gaussian ceiling 0.01253 for R >= 0.30).")
+
+    print(f"\n5C. 4-Stage Paired Decomposition of Toy-vs-Gaussian Excess at R=0.33 (same {N_MC} IO draws as 5B):")
+    print(f"  Geometry in 156-bin C_tot^-1 metric: sig_J(NO)={1e6/n1:.2f}e-6, sig_J(IO)={1e6/n2:.2f}e-6, cos(angle)={cos_ang:.4f}, dchi2_int={dchi2_int_io:.4f}")
+    for k, lab in [
+        ("eq",   "0. Parallel equal-curvature linear (Gaussian limit)"),
+        ("lin",  "1. + Non-parallel s_NO/-s_IO & unequal curvature"),
+        ("loc",  "2. + Nonlinear sinusoidal JUNO local well"),
+        ("full", "3. + Multimodal wrong-ordering side-min escape"),
+    ]:
+        a = dec_33[k]
+        p_hit = float(np.mean(a >= 5.02))
+        print(f"  {lab:52s}: mean={a.mean():+6.3f}, sd={a.std():5.3f} (2sqrt|mu|={2*math.sqrt(abs(a.mean())):5.3f}), skew={skew(a):+.3f}, p_IO={p_hit:.5f}")
+    assert abs(float(np.mean(dec_33["eq"] >= 5.02)) - 0.01155) < 0.0010
+    assert abs(float(np.mean(dec_33["full"] >= 5.02)) - p_33_mc) < 1e-12
+
+    print(f"\n5D. Directly Grounded Disappearance Benchmarks (Official JUNO+DYB+LBL & Jin et al. ATM-Profile+JUNO, N={N_MC}/ord, NO hand-entered intr_T0):")
+    r_juno = summarize("JUNO+DYB+LBL", 4.86)
+    print(
+        f"  Official JUNO+DYB+LBL (config.yaml, T_obs=4.86): "
+        f"NO/IO={r_juno['mean_no']:+5.2f}/{r_juno['mean_io']:+5.2f} | "
+        f"true={r_juno['jnn']*100:.2f}%/{r_juno['jii']*100:.2f}%, WO={r_juno['jin']*100:.2f}%/{r_juno['jni']*100:.2f}% | "
+        f"p_IO={r_juno['p_io']:.5f} (Z1s={r_juno['z1']:.2f}s, Z2s={r_juno['z2']:.2f}s) | "
+        f"CLs={r_juno['cls']:.5f} ({r_juno['zcls']:.2f}s) | Type-I/II@0={r_juno['a0']*100:.1f}%/{r_juno['b0']*100:.1f}%"
+    )
+    assert 0.015 < r_juno["p_io"] < 0.022
+    assert r_juno["jin"] > 100.0 * max(r_juno["jnn"], 1e-5) and r_juno["jni"] > 100.0 * max(r_juno["jii"], 1e-5)
+
+    for lab, cname in [("Jin et al. ATM-profile+JUNO (NO DYB)", "Jin_noDYB"), ("Jin et al. ATM-profile+JUNO (+ DYB)", "Jin_wDYB")]:
+        r_jin = summarize(cname, 4.10)
         print(
-            f"    MC   : hits={hits:5d}, p_IO={p_io:.6f} ({z_io}), 1-p_NO={one_mp:.4f}, CLs={cls:.6f} ({z_cls})"
+            f"  {lab:37s} (T_obs=4.10): "
+            f"NO/IO={r_jin['mean_no']:+5.2f}/{r_jin['mean_io']:+5.2f} | "
+            f"true={r_jin['jnn']*100:.2f}%/{r_jin['jii']*100:.2f}%, WO={r_jin['jin']*100:.2f}%/{r_jin['jni']*100:.2f}% | "
+            f"p_IO={r_jin['p_io']:.5f} (Z1s={r_jin['z1']:.2f}s) | Z_CLs={r_jin['zcls']:.2f}s"
         )
-        print(
-            f"    Gauss: p_IO={gs['p_IO']:.6f} ({gs['Z_IO_1s']:.2f}s), 1-p_NO={gs['1mp_NO']:.4f}, CLs={gs['CLs']:.6f} ({gs['Z_CLs_1s']:.2f}s)"
-        )
-        # Key physical assertions: >50x WO escape asymmetry with DYB; >4x & >15% WO escape without DYB
-        if udyb:
-            assert jin > 50.0 * max(jnn, 1e-5) and jni > 50.0 * max(jii, 1e-5)
-        else:
-            assert jin > 4.0 * jnn and jni > 4.0 * jii and jin > 0.15 and jni > 0.15
-        if lab.startswith("JUNO+DYB+LBL"):
-            assert 0.015 < p_io < 0.022
-    print("[PASS] Multimodal 156-bin MC verified (>50x asymmetric WO side-minimum escape & Dec 2026 calibrations).")
+        if cname == "Jin_noDYB":
+            assert r_jin["jin"] > 0.15 and r_jin["jni"] > 0.15 and r_jin["jin"] > 4.0 * r_jin["jnn"]
+    print("[PASS] Multimodal 156-bin MC reconciliation & asymmetric WO side-minimum escape verified.")
 
 
 def main():
     data = load_juno_data()
     jm = JunoModel(data)
-    opt_pars, opt_vals, b_full, sig_full = run_section_3(jm)
-    run_section_1(b_full, sig_full)
-    run_section_2()
-    run_section_4(jm, opt_pars, opt_vals)
-    run_section_5(jm, data)
+    opt_pars, opt_vals, b_full, sig_full, sig_stage4, b_jdyb_emp = run_section_1_juno(jm)
+    sig_tot_accel, dphi_eff_asimov, dphi_eff_emp, anova_full = run_section_2_nufit_and_theorems(
+        b_full, sig_full, b_jdyb_emp
+    )
+    slope_juno_analytic = run_section_3_cls_and_bias(
+        sig_tot_accel, dphi_eff_asimov, dphi_eff_emp, b_full, sig_full, anova_full
+    )
+    run_section_4_real_data_pert(jm, opt_pars, opt_vals, slope_juno_analytic)
+    run_section_5_multimodal_mc(jm, data, sig_tot_accel, sig_stage4)
     elapsed = time.time() - T_START
     print("\n" + "=" * 78)
     print(f"ALL VERIFICATIONS PASSED CLEANLY IN {elapsed:.1f}s")

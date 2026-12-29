@@ -23,19 +23,21 @@ def banner(title):
 
 
 # =============================================================================
-# PILLAR 1: COUPLED (psi, m) LANDAU CEP IDENTITY & 40-IRREP SELECTION RULES
+# PILLAR 1: COUPLED (psi, m) LANDAU CEP BOUND (BUILDING ON MINEEV-ZHITOMIRSKY
+#           2005 EQS. 4 & 6) & 40-IRREP SYMMETRY SELECTION RULES
 # =============================================================================
 def verify_pillar_1():
-    banner("PILLAR 1: Coupled (psi, m) Landau CEP Identity & 40-Irrep Refutation")
+    banner("PILLAR 1: Coupled (psi, m) Landau CEP Bound & 40-Irrep Selection Rules")
 
-    # 1A. First-order slope dT_x/dP = (rho*s2 - s1)/(rho - 1) & INS-gap extraction of u
-    # Published P-T slopes and INS gaps (Hassinger 2008/2010, Niklowitz 2010, Butch 2010, Bourdarot 2010/2011):
+    # 1A. Phase-diagram inversion for rho^2 = Delta(C/T)_AF/Delta(C/T)_HO and
+    #     u = tilde_beta_i / beta_1 = beta_i / sqrt(beta1*beta2) - 1
+    #     (mapping directly onto Mineev & Zhitomirsky, PRB 72, 014432, 2005, Eq. (4)).
     E0_0 = 1.68   # meV at P=0 (Bourdarot 2010, 2011)
     E0_x = 1.20   # +/- 0.10 meV at P=P_x (Bourdarot 2010, 2011)
     R_E2 = (E0_x / E0_0) ** 2
     T1_0 = 17.5   # K
 
-    print("[1A] Phase-diagram inversion (rho^2 = Delta(C/T)_AF / Delta(C/T)_HO and u = beta_i/sqrt(beta1*beta2) - 1):")
+    print("[1A] Phase-diagram inversion (rho^2 and u = tilde_beta_i/beta_1 in Mineev-Zhitomirsky Eq. 4):")
     u_vals = []
     for label, s1, s2, Px, sx in [
         ("Hassinger/Niklowitz (Px=0.50, sx=25)", 1.2, 4.3, 0.50, 25.0),
@@ -43,20 +45,20 @@ def verify_pillar_1():
         ("Butch (2010)        (Px=0.70, sx=58)", 1.3, 4.5, 0.70, 58.0),
     ]:
         rho = (sx - s1) / (sx - s2)
-        da_0 = (rho * s2 - s1) * Px  # alpha2(0) - alpha1(0) in K (units a1=1)
+        da_0 = (rho * s2 - s1) * Px  # [tilde_alpha_2(0) - alpha_1(0)] / a1 in K
         T1_x = T1_0 + s1 * Px
         u = R_E2 * da_0 / (T1_x - R_E2 * T1_0)
         u_lo = ((1.10 / E0_0) ** 2) * da_0 / (T1_x - ((1.10 / E0_0) ** 2) * T1_0)
         u_hi = ((1.30 / E0_0) ** 2) * da_0 / (T1_x - ((1.30 / E0_0) ** 2) * T1_0)
         u_vals.append(u)
-        # Verify exact slope recovery
         sx_chk = (rho * s2 - s1) / (rho - 1.0)
         assert abs(sx_chk - sx) < 1e-12
-        print(f"  {label}: rho={rho:.4f}, rho^2={rho**2:.4f}, da_0={da_0:.3f} K, u={u:.4f} [{u_lo:.4f}, {u_hi:.4f}]")
+        print(f"  {label}: rho={rho:.4f}, rho^2={rho**2:.4f}, da_0/a1={da_0:.3f} K, u={u:.4f} [{u_lo:.4f}, {u_hi:.4f}]")
     assert all(0.09 < u < 0.14 for u in u_vals)
 
-    # 1B. Exact polar reduction & Critical Endpoint Theorem: r_CEP = 2*|g|/u (exact to all orders!)
-    print("\n[1B] Exact Critical Endpoint Theorem r_CEP = 2*|g|/u numerical verification:")
+    # 1B. Numerical verification of Mineev & Zhitomirsky (2005) Eq. (6):
+    #     alpha(T_CEP) = -2*|tilde_gamma|*beta_1/tilde_beta_i  <=>  r_CEP = 2*|tilde_gamma|/u
+    print("\n[1B] Verification of Mineev & Zhitomirsky (2005) Eq. (6) [r_CEP = 2|g|/u, u = tilde_beta_i/beta_1]:")
     max_s_err = 0.0
     for u in [0.10, 0.1307, 0.25, 0.50]:
         for g in [0.005, 0.05, 0.20]:
@@ -70,9 +72,7 @@ def verify_pillar_1():
                     -2.0 * r * p + 2.0 * g * m + 4.0 * p**3 + 4.0 * (1.0 + u) * p * m**2,
                     -2.0 * r * m + 2.0 * g * p + 4.0 * m**3 + 4.0 * (1.0 + u) * m * p**2,
                 ])
-            # 5% below CEP (r > r_cep): broken symmetry double well (|p| != |m|) with exact s* = -2g/(u*r)
             res_lo = minimize(F2D, [math.sqrt(r_cep / 2.0), -0.05], jac=gradF, args=(1.05 * r_cep,), method="BFGS", tol=1e-14)
-            # 5% above CEP (r < r_cep): single symmetric minimum (|p| == |m|, s = -1)
             res_hi = minimize(F2D, [math.sqrt(r_cep / 2.0), -0.05], jac=gradF, args=(0.95 * r_cep,), method="BFGS", tol=1e-14)
             p_lo, m_lo = res_lo.x
             p_hi, m_hi = res_hi.x
@@ -82,11 +82,20 @@ def verify_pillar_1():
             assert abs(abs(p_hi) - abs(m_hi)) < 1e-6, "Failed single-minimum check above CEP"
             assert abs(abs(p_lo) - abs(m_lo)) > 1e-2, "Failed double-well check below CEP"
             assert abs(s_num - s_exact) < 1e-6, f"s* mismatch: {s_num} vs {s_exact}"
-    print(f"  Verified exact r_CEP = 2|g|/u and s* = -2g/(u*r) across 12 (u, g) pairs: max |s_num - s_exact| = {max_s_err:.2e}")
+            # Also verify exact equivalence with Mineev-Zhitomirsky Eq. (8) (eta1, eta2) solution:
+            # With beta_1 = 1, tilde_beta_i = u, alpha = -1.05*r_cep, g > 0 => flip sign of m:
+            # eta1^2 = (-u*alpha + 2*g)/(8*u), eta2^2 = (-u*alpha - 2*g)/(8*u)
+            r_test = 1.05 * r_cep
+            eta1_sq = (u * r_test + 2.0 * g) / (8.0 * u)
+            eta2_sq = (u * r_test - 2.0 * g) / (8.0 * u)
+            # |p| = eta1 + eta2, |m| = eta1 - eta2 => s = -2*|p|*|m|/(p^2+m^2) = -(eta1^2 - eta2^2)/(eta1^2 + eta2^2)
+            s_mz = -(eta1_sq - eta2_sq) / (eta1_sq + eta2_sq)
+            assert abs(s_mz - s_exact) < 1e-14
+    print(f"  Verified Mineev-Zhitomirsky Eq. (6) & Eq. (8) equivalence across 12 (u, g) pairs: max |s_num - s_exact| = {max_s_err:.2e}")
 
-    # 1C. Parameter-free CEP identity (u, beta1, beta2, beta_i cancel identically!) + exact nonlinear check + saturation sensitivity
-    print("\n[1C] Parameter-free CEP identity r_CEP = 2*T_HO(Px)*(E0(0)/E0(Px))^2*sqrt(T_HO(Px)/T_HO(0))*(m0/m_LMAF):")
-    # Benchmark model (Butch 2010 slopes: s1=1.3, s2=4.5, Px=0.70, sx=58 -> rho=1.0598, u=0.1307)
+    # 1C. Quartic-parameter elimination combining Mineev-Zhitomirsky Eq. (6) with INS stiffness E0^2(P) propto chi_m^{-1}(P):
+    #     r_CEP / a1 = 2 * (|alpha_1(Px,0)|/a1) * (E0(0)/E0(Px))^2 * sqrt(|alpha_1(Px,0)|/|alpha_1(0,0)|) * (m0/m_LMAF)
+    print("\n[1C] Quartic-parameter elimination combining Mineev-Zhitomirsky Eq. (6) with INS gap ratio E0(0)/E0(Px):")
     s1, s2, Px, sx = 1.3, 4.5, 0.70, 58.0
     rho = (sx - s1) / (sx - s2)
     T1_x = T1_0 + s1 * Px
@@ -121,9 +130,7 @@ def verify_pillar_1():
         ("Typical SMAF (Ross 2014)", 0.022),
         ("Older SMAF (Broholm 1991)", 0.030),
     ]:
-        # Analytic parameter-free formula:
         r_cep_ana = 2.0 * T1_x * E_ratio2 * math.sqrt(T1_x / T1_0) * (m0 / m_LMAF)
-        # Exact nonlinear root for g:
         g_ex = solve_exact_g(m0 / m_LMAF, a1_0, a2_0, a2_x, u_ref)
         r_cep_ex = 2.0 * g_ex / u_ref
         T_CEP = Tc - r_cep_ex * (rho * s2 - s1) / (rho * (s2 - s1))
@@ -131,24 +138,23 @@ def verify_pillar_1():
         t1c, t2c = T1_0 + s1 * P_CEP, T2_0 + s2 * P_CEP
         T0_CEP = 0.5 * (t1c + t2c) + math.sqrt(0.25 * (t1c - t2c)**2 + g_ex**2 / rho)
         dT_gap = T0_CEP - T_CEP
-        # Exact moment just below P_x (T=0):
         res_x = minimize(
             lambda x: a1_x * x[0]**2 + a2_x * x[1]**2 + 2.0 * g_ex * x[0] * x[1] + x[0]**4 + x[1]**4 + 2.0 * (1.0 + u_ref) * x[0]**2 * x[1]**2,
             [math.sqrt(abs(a1_x) / 2.0), -0.05], method="BFGS", tol=1e-14
         )
         m_Px_minus = abs(res_x.x[1]) / math.sqrt(abs(a2_x) / 2.0) * m_LMAF
-        # Conservative sensitivity (BCS saturation T_sat = 0.5*T_HO, m_LMAF = 0.52 muB, E0_x = 1.30 meV):
+        # Conservative sensitivity: 2x BCS saturation (|alpha_1|/a1 = 0.5*T_HO), m_LMAF=0.52 muB (Butch 2010), E0(Px)=1.30 meV (+1 sigma):
         r_cep_cons = 2.0 * (0.5 * T1_x) * ((E0_0 / 1.30) ** 2) * math.sqrt(T1_x / T1_0) * (m0 / 0.52)
-        print(f"  {label:32s}: m0={m0:.4f} -> r_CEP(ana)={r_cep_ana:.3f} K, r_CEP(exact)={r_cep_ex:.3f} K, "
+        print(f"  {label:32s}: m0={m0:.4f} -> r_CEP/a1(ana)={r_cep_ana:.3f} K, (exact)={r_cep_ex:.3f} K, "
               f"dT_gap={dT_gap:.3f} K (T_CEP={T_CEP:.2f} K), |g|/a1={g_ex:.4f} K, m(Px-)={m_Px_minus:.4f} muB "
-              f"[cons min r_CEP={r_cep_cons:.3f} K]")
+              f"[cons min={r_cep_cons:.3f} K]")
         if m0 == 2.0e-4:
             assert g_ex < 0.0025 and dT_gap < 0.04
         if m0 == 0.022:
             assert 4.0 < dT_gap < 4.5 and r_cep_cons > 1.3
 
-    # 1D. Exact 40-irrep matrix character proof refuting Mineev & Zhitomirsky (PRB 72, 014432, 2005, Sec. III)
-    print("\n[1D] Exact 40-irrep character proof for psi^(2k+1)*m_z(Q0) and (H^p)*psi*m_z(Q0):")
+    # 1D. Exact 40-irrep character proof for commensurate Q in {0, Q0} refuting Mineev & Zhitomirsky (PRB 2005 Sec. III)
+    print("\n[1D] Exact 40-irrep character proof (commensurate Q in {0, Q0}) for psi^(2k+1)*m_z(Q0) and (H^p)*psi*m_z(Q0):")
     d4_1d = {"A1": (1, 1), "A2": (1, -1), "B1": (-1, 1), "B2": (-1, -1)}
     E_C4z = np.array([[0.0, -1.0], [1.0, 0.0]])
     E_C2x = np.array([[1.0, 0.0], [0.0, -1.0]])
@@ -174,8 +180,7 @@ def verify_pillar_1():
     assert len(G) == 64
 
     target = "A2_g-(Q0)"
-    odd_hits = []
-    even_hits = []
+    odd_hits, even_hits = [], []
     for ir in irreps:
         m_odd = {n: round(sum(sym_pow_char(rep_mat(ir, *g), n) * rep_mat(target, *g)[0, 0] for g in G) / len(G)) for n in [1, 3, 5, 7]}
         m_even = {n: round(sum(sym_pow_char(rep_mat(ir, *g), n) * rep_mat(target, *g)[0, 0] for g in G) / len(G)) for n in [2, 4]}
@@ -183,12 +188,11 @@ def verify_pillar_1():
             odd_hits.append((ir, m_odd))
         if any(v > 0 for v in m_even.values()):
             even_hits.append((ir, m_even))
-    assert odd_hits == [("A2_g-(Q0)", {1: 1, 3: 1, 5: 1, 7: 1})], f"Unexpected odd hits: {odd_hits}"
-    assert even_hits == [], f"Unexpected even hits: {even_hits}"
-    print(f"  VERIFIED across all 40 irreps: psi^(2k+1)*m_z(Q0) (2k+1=1,3,5,7) allowed ONLY for {odd_hits[0][0]}!")
-    print("  => Mineev & Zhitomirsky (PRB 2005 Sec. III) claim of inter-irrep psi^3*m is STRICTLY REFUTED.")
+    assert odd_hits == [("A2_g-(Q0)", {1: 1, 3: 1, 5: 1, 7: 1})]
+    assert even_hits == []
+    print(f"  VERIFIED across all 40 commensurate irreps: psi^(2k+1)*m_z(Q0) (2k+1=1,3,5,7) allowed ONLY for {odd_hits[0][0]}!")
+    print("  => Mineev & Zhitomirsky (PRB 2005 Sec. III) claim of inter-irrep psi^3*m is REFUTED for all Q in {0, Q0}.")
 
-    # Exact H^p * psi * m_z(Q0) selection rules:
     expected_H = [
         ("H^0 (zero field)", "A1_g+(0)", "A2_g-(Q0)"),
         ("H_z (linear)", "A2_g-(0)", "A1_g+(Q0)"),
@@ -200,17 +204,15 @@ def verify_pillar_1():
     ]
     for lbl, f_ir, exp_ir in expected_H:
         hits = [ir for ir in irreps if round(sum(np.trace(rep_mat(f_ir, *g)) * np.trace(rep_mat(ir, *g)) * rep_mat(target, *g)[0, 0] for g in G) / len(G)) > 0]
-        assert hits == [exp_ir], f"Mismatch for {lbl}: {hits} vs {exp_ir}"
+        assert hits == [exp_ir]
         print(f"  {lbl:34s} * psi * m_z(Q0)  ==>  unique psi = {hits[0]}")
 
-    # Quantitative bound on T-even A1g+(Q0) linear-in-Hz mixing from Bourdarot (2003) 17 T:
-    # At 17 T, I(17)/I(0) = 7.269 / 42.349 = 0.1716 -> m(17 T) <= 0.4143 * 0.022 = 0.00911 muB -> |dm_z/dH_z| < 5.36e-4 muB/T
     slope_Hz_bound = 0.022 * math.sqrt(7.269 / 42.349) / 17.0
     print(f"  Bourdarot (2003) 17 T bound on T-even A1g+(Q0) linear mixing: |dm_z^hom(Q0)/dH_z| < {slope_Hz_bound:.2e} muB/T")
 
 
 # =============================================================================
-# PILLAR 2: ANISOTROPIC TETRAGONAL STROH DISLOCATION RESOLUTION (gamma = 0)
+# PILLAR 2: ANISOTROPIC TETRAGONAL STROH-GROMA-BAKO DISLOCATION STRAIN AUDIT
 # =============================================================================
 def voigt_C(c11, c12, c13, c33, c44, c66):
     return np.array([
@@ -254,7 +256,6 @@ def stroh_dislocation_strain(C, R_basis, b_local, thetas):
         norm = np.sqrt(2.0 * np.dot(A[:, a], L[:, a]))
         A[:, a] /= norm
         L[:, a] /= norm
-    # Exact Stroh completeness identities (Ting 1996 Eq. 5.5.4), dimensionally scaled:
     c_scale = float(np.max(np.abs(C)))
     assert np.allclose(2.0 * np.real(A @ L.T), np.eye(3), atol=1e-9)
     assert np.allclose(2.0 * np.real(A @ A.T), 0.0, atol=1e-9 / c_scale)
@@ -271,14 +272,22 @@ def stroh_dislocation_strain(C, R_basis, b_local, thetas):
     return eps_cryst
 
 
+def exact_groma_lnP(phi, rho_d, b_cm, R_cm, g_vals, dth):
+    """Exact Krivoglaz-Groma Larmor depolarization ln P(phi) = -rho_d * int r dr dth [1 - cos(phi*(b/r)*g(th))]."""
+    r = np.geomspace(b_cm, R_cm, 2500)
+    dr_r = np.gradient(r) * r
+    arg = np.outer(g_vals, (phi * b_cm) / r)
+    return float(-rho_d * np.sum((1.0 - np.cos(arg)) * dr_r[None, :]) * dth)
+
+
 def verify_pillar_2():
-    banner("PILLAR 2: Anisotropic Tetragonal Stroh-Groma-Bako Dislocation Resolution")
+    banner("PILLAR 2: Anisotropic Stroh-Groma Dislocation Strain Model & Honest Audit")
 
     # 2A. Verify Stroh solver against exact Hirth-Lothe isotropic edge dislocation
     lam, mu = 100.0, 80.0
     nu = lam / (2.0 * (lam + mu))
     C_iso = voigt_C(lam + 2 * mu, lam, lam, lam + 2 * mu, mu, mu * (1.0 + 1e-4))
-    ths = np.linspace(0.0, 2.0 * np.pi, 720, endpoint=False)
+    ths = np.linspace(0.0, 2.0 * np.pi, 360, endpoint=False)
     dth = 2.0 * np.pi / len(ths)
     eps_iso = stroh_dislocation_strain(C_iso, np.eye(3), np.array([1.0, 0.0, 0.0]), ths)
     sxx = -mu / (2.0 * np.pi * (1.0 - nu)) * np.sin(ths) * (2.0 + np.cos(2.0 * ths))
@@ -290,101 +299,174 @@ def verify_pillar_2():
     assert err_xx < 1e-5 and err_yy < 1e-5
     print(f"[2A] Stroh solver benchmarked vs Hirth-Lothe isotropic limit: max|d_exx|={err_xx:.2e}, max|d_eyy|={err_yy:.2e}")
 
-    # 2B. Exact URu2Si2 Stroh dislocation fields (Ghosh 2020 low-T RUS & Wolf 1994 ultrasound)
-    print("\n[2B] Exact URu2Si2 anisotropic Stroh dislocation puddle diameter D_p & Larmor FWHM invariant:")
+    # 2B. Honest single-axis FWHM_a audit: core-variance vs exact Krivoglaz-Groma Larmor P(phi0=8650 rad),
+    #     comparing both Niklowitz (m0=0.012, obs FWHM_a=4.05e-4) and Bourdarot (m0=0.020, obs FWHM_a=4.5(3)e-4),
+    #     AND auditing Bourdarot (2011) Table II shortest-axis a_v vs hydrostatic in-plane average eps_inpl!
+    print("\n[2B] Exact Stroh dislocation single-axis FWHM_a audit (core-variance vs exact Larmor phi0=8650 rad):")
     a_lat = 4.1291
+    phi0_b11 = 8650.0  # Bourdarot (2011) Larmor phase (rad)
     for ename, (c11, c12, c13, c33, c44, c66) in [
         ("Ghosh (2020) low-T RUS", (290.9, 145.1, 113.5, 307.4, 133.2, 133.6)),
         ("Wolf (1994) ultrasound", (255.0, 48.0, 86.0, 313.0, 133.0, 188.0)),
     ]:
         C = voigt_C(c11, c12, c13, c33, c44, c66)
         S = np.linalg.inv(C)
-        ka = S[0, 0] + S[0, 1] + S[0, 2]
-        kc = 2.0 * S[0, 2] + S[2, 2]
+        eps_P = S @ np.array([-1.0, -1.0, -1.0, 0.0, 0.0, 0.0])
+        eps_sig = S @ np.array([0.0, -1.0, 0.0, 0.0, 0.0, 0.0])
+        r_av = eps_sig[1] / eps_P[1]
+        r_inpl = (0.5 * (eps_sig[0] + eps_sig[1])) / (0.5 * (eps_P[0] + eps_P[1]))
+        ka = -eps_P[0]
+        kc = -eps_P[2]
         B_bulk = 1.0 / (2.0 * ka + kc)
-        e_x = ka * 0.55  # critical in-plane compression at P_x = 0.55 GPa
-        # Show Gaussian catastrophe for Bourdarot (2011) FWHM = 4.5e-4:
+        e_x = ka * 0.55
         sig_a = 4.5e-4 / 2.35482
         f_gauss = 0.5 * erfc(e_x / (math.sqrt(2.0) * sig_a))
-        print(f"  {ename}: B={B_bulk:.1f} GPa, ka={ka*1e3:.3f}e-3/GPa, eps_x(0.55 GPa)={e_x*1e3:.3f}e-3 "
-              f"[Gaussian f_AF = {f_gauss:.2e}!]")
+        print(f"  {ename}: B={B_bulk:.1f} GPa, ka={ka*1e3:.3f}e-3/GPa, eps_x(0.55)={e_x*1e3:.3f}e-3, "
+              f"(d/dsig_a)/(d/dP): a_v={r_av:.2f}, inpl_avg={r_inpl:.2f} [Gaussian f_AF={f_gauss:.2e}]")
         for slip, R, b_loc, b_mag in [
-            ("Prismatic edge b=[100], t=[001]", np.eye(3), np.array([1.0, 0.0, 0.0]), a_lat),
-            ("Basal edge     b=[100], t=[010]", np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]]), np.array([1.0, 0.0, 0.0]), a_lat),
-            ("Prismatic diag b=[110], t=[001]", np.array([[1/math.sqrt(2), 1/math.sqrt(2), 0.0], [-1/math.sqrt(2), 1/math.sqrt(2), 0.0], [0.0, 0.0, 1.0]]), np.array([1.0, 0.0, 0.0]), a_lat * math.sqrt(2.0)),
+            ("Prismatic [100]/[001]", np.eye(3), np.array([1.0, 0.0, 0.0]), a_lat),
+            ("Basal     [100]/[010]", np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]]), np.array([1.0, 0.0, 0.0]), a_lat),
+            ("Diag      [110]/[001]", np.array([[1/math.sqrt(2), 1/math.sqrt(2), 0.0], [-1/math.sqrt(2), 1/math.sqrt(2), 0.0], [0.0, 0.0, 1.0]]), np.array([1.0, 0.0, 0.0]), a_lat * math.sqrt(2.0)),
         ]:
             ec = stroh_dislocation_strain(C, R, b_loc, ths)
             g_inpl = -0.5 * (ec[:, 0, 0] + ec[:, 1, 1])
-            g_a = -ec[:, 0, 0]
+            g_xx = -ec[:, 0, 0]
+            g_yy = -ec[:, 1, 1]
+            g_zz = -ec[:, 2, 2]
+            g_av = np.maximum(g_xx, g_yy)
             Cp_inpl = float(np.sum(g_inpl[g_inpl > 0]**2) * dth)
             Cm_inpl = float(np.sum(g_inpl[g_inpl < 0]**2) * dth)
-            Cp_a = float(np.sum(g_a[g_a > 0]**2) * dth)
-            assert abs(Cp_inpl - Cm_inpl) < 1e-10, "Parity C_+ == C_- violated"
-            D_p = 2.0 * math.sqrt(Cp_inpl / (2.0 * np.pi)) * b_mag / e_x
-            # At m0 = 0.012 muB (Niklowitz 2010) and m0 = 0.020 muB (Bourdarot 2011 / Ross 2014):
-            f_nik = (0.012 / 0.40) ** 2
-            f_typ = (0.020 / 0.40) ** 2
-            rho_nik = 2.0 * f_nik * e_x**2 / (Cp_inpl * (b_mag * 1e-8)**2)
-            rho_typ = 2.0 * f_typ * e_x**2 / (Cp_inpl * (b_mag * 1e-8)**2)
-            ln_nik = math.log(1.0 / (math.sqrt(rho_nik) * b_mag * 1e-8))
-            ln_typ = math.log(1.0 / (math.sqrt(rho_typ) * b_mag * 1e-8))
-            fwhm_inpl_nik = 4.0 * math.sqrt(2.0 * math.log(2.0) * ln_nik) * e_x * math.sqrt(f_nik)
-            fwhm_a_nik = fwhm_inpl_nik * math.sqrt(Cp_a / Cp_inpl)
-            fwhm_a_typ_M03 = 4.0 * math.sqrt(2.0 * math.log(2.0) * max(ln_typ + math.log(0.3), 1.0)) * e_x * math.sqrt(f_typ) * math.sqrt(Cp_a / Cp_inpl)
-            print(f"    {slip}: C_+^inpl={Cp_inpl:.4f}, C_+^a={Cp_a:.4f}, D_p={D_p:.0f} A | "
-                  f"m0=0.012: rho={rho_nik:.2e} cm^-2, FWHM_inpl={fwhm_inpl_nik*1e4:.2f}e-4, FWHM_a={fwhm_a_nik*1e4:.2f}e-4 "
-                  f"[m0=0.020 Wilkens M=0.3: FWHM_a={fwhm_a_typ_M03*1e4:.2f}e-4]")
-            if "Ghosh" in ename:
-                assert 200.0 <= D_p <= 300.0
+            Cp_xx = float(np.sum(g_xx[g_xx > 0]**2) * dth)
+            Cp_yy = float(np.sum(g_yy[g_yy > 0]**2) * dth)
+            Cp_a_tet = 0.5 * (Cp_xx + Cp_yy)
+            Cp_av = float(np.sum(g_av[g_av > 0]**2) * dth)
+            assert abs(Cp_inpl - Cm_inpl) < 1e-10
+            D_p_inpl = 2.0 * math.sqrt(Cp_inpl / (2.0 * np.pi)) * b_mag / e_x
+            D_p_av = 2.0 * math.sqrt(Cp_av / (2.0 * np.pi)) * b_mag / e_x
+            b_cm = b_mag * 1e-8
+            # Compute both core-variance FWHM_a (single & tet-avg) AND exact Krivoglaz-Groma Larmor FWHM_a(phi0=8650):
+            res_strs = []
+            for m0 in (0.012, 0.020):
+                f = (m0 / 0.40) ** 2
+                # Under inpl-avg criterion:
+                rho_in = 2.0 * f * e_x**2 / (Cp_inpl * b_cm**2)
+                R_in = 1.0 / math.sqrt(rho_in)
+                ln_in = math.log(R_in / b_cm)
+                fw_inpl_core = 4.0 * math.sqrt(2.0 * math.log(2.0) * ln_in) * e_x * math.sqrt(f)
+                fw_a_single = fw_inpl_core * math.sqrt(Cp_xx / Cp_inpl)
+                fw_a_tet = fw_inpl_core * math.sqrt(Cp_a_tet / Cp_inpl)
+                lnP_tet = 0.5 * (exact_groma_lnP(phi0_b11, rho_in, b_cm, R_in, g_xx, dth)
+                                 + exact_groma_lnP(phi0_b11, rho_in, b_cm, R_in, g_yy, dth))
+                fw_a_larm = math.sqrt(-lnP_tet * 16.0 * math.log(2.0)) / phi0_b11
+                # Under shortest-axis a_v = max(-exx, -eyy) criterion:
+                rho_av = 2.0 * f * e_x**2 / (Cp_av * b_cm**2)
+                R_av = 1.0 / math.sqrt(rho_av)
+                ln_av = math.log(R_av / b_cm)
+                fw_a_tet_av = 4.0 * math.sqrt(2.0 * math.log(2.0) * ln_av) * e_x * math.sqrt(f) * math.sqrt(Cp_a_tet / Cp_av)
+                lnP_av = 0.5 * (exact_groma_lnP(phi0_b11, rho_av, b_cm, R_av, g_xx, dth)
+                                + exact_groma_lnP(phi0_b11, rho_av, b_cm, R_av, g_yy, dth))
+                fw_a_larm_av = math.sqrt(-lnP_av * 16.0 * math.log(2.0)) / phi0_b11
+                res_strs.append(
+                    f"m0={m0:.3f}: core_a(1/tet)={fw_a_single*1e4:.2f}/{fw_a_tet*1e4:.2f}e-4, "
+                    f"Larm_a(inpl/av)={fw_a_larm*1e4:.2f}/{fw_a_larm_av*1e4:.2f}e-4"
+                )
+                if m0 == 0.012:
+                    assert 7.5e-4 < fw_a_single < 12.0e-4
+                if m0 == 0.020:
+                    assert fw_a_single > 12.0e-4
+            print(f"    {slip}: D_p(inpl/av)={D_p_inpl:.0f}/{D_p_av:.0f} A | " + " || ".join(res_strs))
 
-    # 2C. Zero-parameter test: Aoki (2009) Fig. 5(b) P_x(H) -> Bourdarot (2003) Fig. 2 I(H) (gamma = 0!)
-    print("\n[2C] Zero-parameter prediction of Bourdarot (2003) Fig. 2 I(H) from Aoki (2009) Fig. 5(b) P_x(H):")
-    # Vector-extracted Aoki (2009) Fig. 5(b) H_AF(0) vs P (from H_AF.eps):
+    # Also print Wilkens M sensitivity for Ghosh prismatic (inpl-avg) at phi0=3000 & 8650 rad:
+    C_g = voigt_C(290.9, 145.1, 113.5, 307.4, 133.2, 133.6)
+    S_g = np.linalg.inv(C_g)
+    e_xg = (S_g[0, 0] + S_g[0, 1] + S_g[0, 2]) * 0.55
+    ec_p = stroh_dislocation_strain(C_g, np.eye(3), np.array([1.0, 0.0, 0.0]), ths)
+    g_inpl_p = -0.5 * (ec_p[:, 0, 0] + ec_p[:, 1, 1])
+    Cp_inpl_p = float(np.sum(g_inpl_p[g_inpl_p > 0]**2) * dth)
+    b_cm = a_lat * 1e-8
+    print("  Wilkens M = R_out*sqrt(rho) & Larmor phase phi0 sensitivity (Ghosh prismatic, inpl-avg, tet-avg FWHM_a):")
+    for m0 in (0.012, 0.020):
+        f = (m0 / 0.40) ** 2
+        rho = 2.0 * f * e_xg**2 / (Cp_inpl_p * b_cm**2)
+        parts = []
+        for M in (0.5, 1.0, 2.0, 3.0):
+            R_out = M / math.sqrt(rho)
+            lnP8 = 0.5 * (exact_groma_lnP(8650.0, rho, b_cm, R_out, -ec_p[:, 0, 0], dth)
+                          + exact_groma_lnP(8650.0, rho, b_cm, R_out, -ec_p[:, 1, 1], dth))
+            fw8 = math.sqrt(-lnP8 * 16.0 * math.log(2.0)) / 8650.0
+            parts.append(f"M={M:.1f}:{fw8*1e4:.2f}e-4")
+        print(f"    m0={m0:.3f} (phi0=8650 rad): " + ", ".join(parts))
+
+    # 2C. Un-cherry-picked Aoki (2009) Fig. 5(b) -> Bourdarot (2003) Fig. 2 I(H) sensitivity audit
+    print("\n[2C] Aoki (2009) Fig. 5(b) P_x(H) -> Bourdarot (2003) Fig. 2 I(H) full range sensitivity audit (gamma = 0):")
     P_aoki = np.array([0.7600, 0.9198, 1.0602, 1.1497, 1.2600, 1.3896, 1.6999, 1.9398])
     H_aoki = np.array([5.898, 8.965, 12.203, 12.797, 14.000, 16.203, 23.492, 24.407])
-    mask_low = H_aoki <= 15.0  # Bourdarot (2003) field window (0-17 T)
-    c_H, P0_aoki = np.polyfit(H_aoki[mask_low]**2, P_aoki[mask_low], 1)
-    Hs_aoki = math.sqrt(P0_aoki / c_H)
-    print(f"  Aoki (2009) Fig. 5(b) low-H fit (H<=15 T): P0 = {P0_aoki:.3f} GPa, c_H = {c_H:.5f} GPa/T^2 -> H*_pred = {Hs_aoki:.2f} T")
-
-    # Vector-extracted Bourdarot (2003) Fig. 2 I(H) at Q=(100), T=2 K (from fig2.eps, 12T circles + 17T squares):
     H_b03 = np.array([0.0, 1.499, 2.999, 5.997, 8.006, 9.995, 11.994, 0.0, 8.006, 13.201, 14.503, 17.001])
     I_b03 = np.array([41.778, 41.426, 39.838, 30.381, 24.806, 20.113, 14.538, 42.449, 24.418, 12.350, 9.068, 7.269])
     dI_b03 = np.array([0.706, 0.776, 0.794, 0.794, 0.829, 0.706, 0.618, 2.735, 1.994, 1.641, 1.200, 0.900])
 
-    # Model 1: Zero-parameter dislocation (alpha=2, H* fixed at Aoki 14.96 T, only overall vertical scale I0 free)
-    p_zp, _ = curve_fit(lambda h, I0: I0 / (1.0 + (h / Hs_aoki)**2)**2, H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0])
-    chi2_zp = float(np.sum(((I_b03 - p_zp[0] / (1.0 + (H_b03 / Hs_aoki)**2)**2) / dI_b03)**2))
-    # Model 2: Dislocation alpha=2 with free H*
+    Hs_map = {}
+    for sname, npts in [
+        ("H <= 15 T (5 pts, P <= 1.26 GPa)", 5),
+        ("H <= 17 T (6 pts, incl. 16.2 T inside Bourdarot 0-17 T)", 6),
+        ("All 8 pts (H <= 24.4 T, extending above Pc ~ 1.3-1.4 GPa)", 8),
+    ]:
+        p_fit, cov = np.polyfit(H_aoki[:npts]**2, P_aoki[:npts], 1, cov=True)
+        c_H, P0 = float(p_fit[0]), float(p_fit[1])
+        dc, dP0 = math.sqrt(cov[0, 0]), math.sqrt(cov[1, 1])
+        Hs = math.sqrt(P0 / c_H)
+        # Error propagation with full covariance: d(ln H*) = 0.5*(dP0/P0 - dc/c_H)
+        grad = np.array([-0.5 * Hs / c_H, 0.5 * Hs / P0])
+        dHs = math.sqrt(float(grad @ cov @ grad))
+        p_zp, _ = curve_fit(lambda h, I0: I0 / (1.0 + (h / Hs)**2)**2, H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0])
+        chi2_zp = float(np.sum(((I_b03 - p_zp[0] / (1.0 + (H_b03 / Hs)**2)**2) / dI_b03)**2))
+        Hs_map[npts] = (Hs, chi2_zp)
+        print(f"  {sname}:")
+        print(f"    P0={P0:.3f}+/-{dP0:.3f} GPa, c_H={c_H:.5f}+/-{dc:.5f} GPa/T^2 -> H*={Hs:.2f}+/-{dHs:.2f} T, Bourdarot chi2/11 = {chi2_zp:.2f}/11 = {chi2_zp/11:.2f}")
+    assert abs(Hs_map[5][0] - 14.96) < 0.05 and abs(Hs_map[5][1] - 9.95) < 0.1
+    assert abs(Hs_map[6][0] - 15.58) < 0.05 and abs(Hs_map[6][1] - 25.98) < 0.1
+
+    # Also test fixing P0 to hydrostatic P_x = 0.50-0.60 GPa on the 6-point H <= 17 T range:
+    print("  Fixed-P0 sensitivity on Aoki H <= 17 T (6 pts):")
+    for P0_fix in (0.50, 0.55, 0.60):
+        c_H = float(np.sum(H_aoki[:6]**2 * (P_aoki[:6] - P0_fix)) / np.sum(H_aoki[:6]**4))
+        Hs = math.sqrt(P0_fix / c_H)
+        p_f, _ = curve_fit(lambda h, I0: I0 / (1.0 + (h / Hs)**2)**2, H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0])
+        c2 = float(np.sum(((I_b03 - p_f[0] / (1.0 + (H_b03 / Hs)**2)**2) / dI_b03)**2))
+        print(f"    P0_fix={P0_fix:.2f} GPa -> c_H={c_H:.5f} GPa/T^2, H*={Hs:.2f} T, Bourdarot chi2/11 = {c2:.2f}/11")
+
+    # Compare functional forms on Bourdarot (2003) Fig. 2:
     p_a2, cov_a2 = curve_fit(lambda h, I0, Hs: I0 / (1.0 + (h / Hs)**2)**2, H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0, 14.5])
     chi2_a2 = float(np.sum(((I_b03 - p_a2[0] / (1.0 + (H_b03 / p_a2[1])**2)**2) / dI_b03)**2))
     H_inf = p_a2[1] / math.sqrt(5.0)
-    # Model 3: Free exponent alpha
     p_fr, cov_fr = curve_fit(lambda h, I0, Hs, a: I0 / (1.0 + (h / Hs)**2)**a, H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0, 14.5, 2.0])
     chi2_fr = float(np.sum(((I_b03 - p_fr[0] / (1.0 + (H_b03 / p_fr[1])**2)**p_fr[2]) / dI_b03)**2))
-    # Model 4: Point-defect 1/r^3 Cauchy tail (alpha=1)
     p_a1, cov_a1 = curve_fit(lambda h, I0, Hs: I0 / (1.0 + (h / Hs)**2), H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0, 10.0])
     chi2_a1 = float(np.sum(((I_b03 - p_a1[0] / (1.0 + (H_b03 / p_a1[1])**2)) / dI_b03)**2))
-    # Model 5: Gaussian strain tail (Niklowitz 3.1 sigma & Bourdarot 5.2 sigma)
+
     def f_gauss(h, I0, Hs, z0):
         return I0 * erfc(z0 * (1.0 + (h / Hs)**2)) / erfc(z0)
-    p_gn, _ = curve_fit(lambda h, I0: f_gauss(h, I0, Hs_aoki, 3.1 / math.sqrt(2.0)), H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0])
-    chi2_gn = float(np.sum(((I_b03 - f_gauss(H_b03, p_gn[0], Hs_aoki, 3.1 / math.sqrt(2.0))) / dI_b03)**2))
-    p_gb, _ = curve_fit(lambda h, I0: f_gauss(h, I0, Hs_aoki, 5.2 / math.sqrt(2.0)), H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0])
-    chi2_gb = float(np.sum(((I_b03 - f_gauss(H_b03, p_gb[0], Hs_aoki, 5.2 / math.sqrt(2.0))) / dI_b03)**2))
 
-    print(f"  Zero-param dislocation (Aoki H*={Hs_aoki:.2f} T, alpha=2): I0={p_zp[0]:.3f}, chi2/dof = {chi2_zp:.2f}/11 = {chi2_zp/11:.2f}")
-    print(f"  Free-H* dislocation    (alpha=2):                        I0={p_a2[0]:.3f}, H*={p_a2[1]:.3f}+/-{math.sqrt(cov_a2[1,1]):.3f} T (H_inf={H_inf:.2f} T), chi2/dof = {chi2_a2:.2f}/10 = {chi2_a2/10:.2f}")
-    print(f"  Free-exponent fit:                                       alpha={p_fr[2]:.3f}+/-{math.sqrt(cov_fr[2,2]):.3f}, H*={p_fr[1]:.2f}+/-{math.sqrt(cov_fr[1,1]):.2f} T, chi2/dof = {chi2_fr:.2f}/9")
-    print(f"  Point-defect Cauchy    (alpha=1):                        H*={p_a1[1]:.3f}+/-{math.sqrt(cov_a1[1,1]):.3f} T, chi2/dof = {chi2_a1:.2f}/10")
-    print(f"  Gaussian tail (Niklowitz 3.1s, Aoki H*):                 chi2/dof = {chi2_gn:.1f}/11  [REFUTED]")
-    print(f"  Gaussian tail (Bourdarot 5.2s, Aoki H*):                 chi2/dof = {chi2_gb:.1f}/11  [REFUTED]")
-    assert chi2_zp < 11.0 and chi2_a2 < 6.0 and chi2_gn > 3000.0 and chi2_gb > 5000.0
+    Hs_17 = Hs_map[6][0]  # 15.58 T (consistent 0-17 T Aoki range)
+    p_gn, _ = curve_fit(lambda h, I0: f_gauss(h, I0, Hs_17, 3.1 / math.sqrt(2.0)), H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0])
+    chi2_gn = float(np.sum(((I_b03 - f_gauss(H_b03, p_gn[0], Hs_17, 3.1 / math.sqrt(2.0))) / dI_b03)**2))
+    p_gb, _ = curve_fit(lambda h, I0: f_gauss(h, I0, Hs_17, 5.2 / math.sqrt(2.0)), H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0])
+    chi2_gb = float(np.sum(((I_b03 - f_gauss(H_b03, p_gb[0], Hs_17, 5.2 / math.sqrt(2.0))) / dI_b03)**2))
+    p_gn_f, cov_gn_f = curve_fit(lambda h, I0, Hs: f_gauss(h, I0, Hs, 3.1 / math.sqrt(2.0)), H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0, 35.0])
+    chi2_gn_f = float(np.sum(((I_b03 - f_gauss(H_b03, p_gn_f[0], p_gn_f[1], 3.1 / math.sqrt(2.0))) / dI_b03)**2))
+    p_gb_f, cov_gb_f = curve_fit(lambda h, I0, Hs: f_gauss(h, I0, Hs, 5.2 / math.sqrt(2.0)), H_b03, I_b03, sigma=dI_b03, absolute_sigma=True, p0=[42.0, 60.0])
+    chi2_gb_f = float(np.sum(((I_b03 - f_gauss(H_b03, p_gb_f[0], p_gb_f[1], 5.2 / math.sqrt(2.0))) / dI_b03)**2))
+
+    print("  Bourdarot (2003) Fig. 2 functional-form comparison:")
+    print(f"    Free-H* dislocation (alpha=2): I0={p_a2[0]:.3f}, H*={p_a2[1]:.3f}+/-{math.sqrt(cov_a2[1,1]):.3f} T (H_inf={H_inf:.2f} T), chi2/10={chi2_a2:.2f}/10 = {chi2_a2/10:.2f}")
+    print(f"    Free-exponent fit:             alpha={p_fr[2]:.3f}+/-{math.sqrt(cov_fr[2,2]):.3f}, H*={p_fr[1]:.2f}+/-{math.sqrt(cov_fr[1,1]):.2f} T, chi2/9={chi2_fr:.2f}/9")
+    print(f"    Point-defect Cauchy (alpha=1): H*={p_a1[1]:.3f}+/-{math.sqrt(cov_a1[1,1]):.3f} T, chi2/10={chi2_a1:.2f}/10")
+    print(f"    Gaussian (3.1s, H*=15.58 T):   chi2/11={chi2_gn:.1f}/11  | free H*={p_gn_f[1]:.2f}+/-{math.sqrt(cov_gn_f[1,1]):.2f} T (unphysical), chi2/10={chi2_gn_f:.2f}/10")
+    print(f"    Gaussian (5.2s, H*=15.58 T):   chi2/11={chi2_gb:.1f}/11  | free H*={p_gb_f[1]:.2f}+/-{math.sqrt(cov_gb_f[1,1]):.2f} T (unphysical), chi2/10={chi2_gb_f:.2f}/10")
+    assert chi2_a2 < 6.0 and chi2_gn > 3000.0 and chi2_gb > 4800.0
 
     # 2D. Bourdarot (2003) Fig. 1 rocking-curve FWHM audit (0 T, 8 T, 14.5 T)
     print("\n[2D] Bourdarot (2003) Fig. 1 rocking-curve width audit (resolution-broadened FLEX scans):")
-    # Measured free-Gaussian FWHMs extracted from fig1.eps: 0T: 0.394(41) deg, 8T: 0.427(82) deg, 14.5T: 0.362(168) deg
-    # Compare with shrinking puddle xi(H) = xi_0 / (1 + (H/14.41)^2) (xi_0 = 400 A, Q100 = 1.5217 A^-1) convolved with FLEX res FWHM = 0.345 deg:
     Q100 = 1.5217
     fwhm_res_deg = 0.345
     dq_res = Q100 * math.radians(fwhm_res_deg)
@@ -396,7 +478,7 @@ def verify_pillar_2():
         print(f"  H={H_v:4.1f} T: xi_pred={xi_H:5.1f} A -> FWHM_pred={fwhm_pred:.3f} deg vs obs={fwhm_obs:.3f}+/-{dfwhm_obs:.3f} deg ({z_dev:.2f} sigma)")
         assert z_dev < 1.0
 
-    # 2E. Bourdarot (2011) Fig. 9 m(E0) collapse: dislocation 1/(E0^2 - Ec^2) vs Bourdarot's empirical exponential
+    # 2E. Bourdarot (2011) Fig. 9 m(E0) collapse
     print("\n[2E] Bourdarot (2011) Fig. 9 m(E0) collapse (17 exact digitized points across sigma^a and H):")
     E_b11 = np.array([1.6814, 1.6161, 1.5682, 1.4934, 1.4039, 1.3587, 1.2649,
                       1.5700, 1.6400, 1.6300, 1.7490, 1.8330, 1.8330, 1.9580, 2.0910, 2.4980, 2.4980])
@@ -424,7 +506,7 @@ def verify_pillar_2():
     print(f"  chi2 reduction factor = {c2_e1 / c2_d1:.1f}x")
     assert c2_e1 / c2_d1 > 12.0
 
-    # 2F. Bourdarot (2011) Fig. 4 V_AF vs xi scaling & Butch (2010) TEM dislocation-density audit
+    # 2F. Bourdarot (2011) Fig. 4 percolation scaling & Butch (2010) TEM dislocation-density audit
     xi_LS = np.array([82.0, 67.6, 73.0, 109.9, 138.9, 793.7, 2500.0])
     V_LS = np.array([0.0057, 0.0067, 0.0077, 0.0079, 0.0142, 0.0951, 0.2936])
     xi_sS = np.array([134.0, 87.0, 126.0, 141.0, 304.0, 505.0, 851.0, 1161.0, 2141.0])
@@ -432,17 +514,18 @@ def verify_pillar_2():
     d_LS = float(np.polyfit(np.log(xi_LS), np.log(V_LS), 1)[0])
     d_sS = float(np.polyfit(np.log(xi_sS), np.log(V_sS), 1)[0])
     f_butch = (0.011 / 0.52) ** 2
-    print(f"\n[2F] Bourdarot (2011) Fig. 4 percolation scaling: d_eff(LS)={d_LS:.3f}, d_eff(sS)={d_sS:.3f} (dilute V/xi^2 const; drops at V>=0.05 coalescence)")
+    print(f"\n[2F] Bourdarot (2011) Fig. 4 percolation scaling: d_eff(LS)={d_LS:.3f}, d_eff(sS)={d_sS:.3f}")
     print(f"  Butch (2010) TEM audit: m0=0.011, m_LMAF=0.52 -> f_AF(0)={f_butch:.2e}; TEM rho_d=10^3 cm^-2 gives bulk f_dis~10^-8 -> requires saw-cut surface/subgrain strain")
 
 
 # =============================================================================
-# PILLAR 3: BULK + (001)-SURFACE POLAR KERR NO-GO & SCHEMM (2015) ANALYSIS
+# PILLAR 3: POLAR KERR NO-GO, SCHEMM (2015) AUDIT, AND 29Si NMR BROADENING
+#           AUDIT (BERNAL 2001 / CHANDRA 2002 / TAKAGI 2007, 2012 / KAMBE 2018)
 # =============================================================================
 def verify_pillar_3():
-    banner("PILLAR 3: Bulk + (001)-Surface Polar Kerr No-Go & Schemm (2015) Audit")
+    banner("PILLAR 3: Polar Kerr No-Go, Schemm (2015) Audit & 29Si NMR Audit")
 
-    # 3A. Exact 40-irrep Bulk & (001)-Surface Polar Kerr No-Go Theorem
+    # 3A. Exact 40-irrep Bulk & (001)-Surface Polar Kerr + Si (4e) Local Field Theorem
     C4z = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     C2x = np.array([[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]])
     Inv = -np.eye(3)
@@ -459,10 +542,12 @@ def verify_pillar_3():
                 Rzz = int(round(R[2, 2]))
                 for tr in (0, 1):
                     tau = -1 if tr else 1
+                    M_B = detR * tau * R  # transformation matrix of axial magnetic field B
                     for body in (0, 1):
                         kerr_sign = detR * Rzz * tau
-                        is_surf = (Rzz == 1 and body == 0)
-                        G.append((k, j, inv, tr, body, kerr_sign, is_surf))
+                        is_surf_and_Si = (Rzz == 1 and body == 0)  # identical 16-element group C4v x {1, T}!
+                        G.append((k, j, inv, tr, body, kerr_sign, is_surf_and_Si, M_B))
+    assert sum(1 for x in G if x[6]) == 16
 
     def rep_mat(ir, k, j, inv, tr, body):
         base, rest = ir.split("_")
@@ -473,7 +558,10 @@ def verify_pillar_3():
             return np.array([[float(pref * (c4**k) * (c2**j))]])
         return pref * (np.linalg.matrix_power(E_C4z, k) @ np.linalg.matrix_power(E_C2x, j))
 
-    bulk_1d, surf_1d, bulk_2d, surf_2d = [], [], [], []
+    bulk_1d, surf_1d = [], []
+    si_Bz_1d, si_Bperp_1d = [], []
+    real_2d_kerr, real_2d_si_Bz, real_2d_si_Bxy = [], [], []
+
     for q in ["(0)", "(Q0)"]:
         for s in ["+", "-"]:
             for p in ["g", "u"]:
@@ -481,40 +569,72 @@ def verify_pillar_3():
                     ir = f"{b}_{p}{s}{q}"
                     if b != "E":
                         bk, sk = True, True
-                        for k, j, inv, tr, body, ks, is_s in G:
-                            if abs(rep_mat(ir, k, j, inv, tr, body)[0, 0] - 1.0) < 1e-9 and ks == -1:
-                                bk = False
-                                if is_s:
-                                    sk = False
-                        if bk: bulk_1d.append(ir)
-                        if sk: surf_1d.append(ir)
-                    else:
-                        for dname, vec in [("real-100", np.array([1.0, 0.0])), ("real-110", np.array([1.0, 1.0])/math.sqrt(2)), ("chiral-1i", np.array([1.0, 1.0j])/math.sqrt(2))]:
-                            bk, sk = True, True
-                            for k, j, inv, tr, body, ks, is_s in G:
-                                M = rep_mat(ir, k, j, inv, tr, body)
-                                v_out = M @ (np.conj(vec) if tr else vec)
-                                if np.linalg.norm(v_out - vec) < 1e-9 and ks == -1:
+                        P_B = np.zeros((3, 3))
+                        cnt = 0
+                        for k, j, inv, tr, body, ks, is_s, M_B in G:
+                            if abs(rep_mat(ir, k, j, inv, tr, body)[0, 0] - 1.0) < 1e-9:
+                                if ks == -1:
                                     bk = False
                                     if is_s:
                                         sk = False
-                            if bk: bulk_2d.append((ir, dname))
-                            if sk: surf_2d.append((ir, dname))
+                                if is_s:
+                                    P_B += M_B
+                                    cnt += 1
+                        P_B /= cnt
+                        if bk: bulk_1d.append(ir)
+                        if sk: surf_1d.append(ir)
+                        if abs(P_B[2, 2]) > 0.5: si_Bz_1d.append(ir)
+                        if np.linalg.norm(P_B[:2, :2]) > 0.5: si_Bperp_1d.append(ir)
+                    else:
+                        # Check ALL real particle-hole domains: [100], [110], and generic angle phi=0.37 rad
+                        for dname, phi in [("[100]", 0.0), ("[110]", math.pi / 4.0), ("generic", 0.37)]:
+                            vec = np.array([math.cos(phi), math.sin(phi)])
+                            bk, sk = True, True
+                            P_B = np.zeros((3, 3))
+                            cnt = 0
+                            for k, j, inv, tr, body, ks, is_s, M_B in G:
+                                M = rep_mat(ir, k, j, inv, tr, body)
+                                if np.linalg.norm(M @ vec - vec) < 1e-9:
+                                    if ks == -1:
+                                        bk = False
+                                        if is_s:
+                                            sk = False
+                                    if is_s:
+                                        P_B += M_B
+                                        cnt += 1
+                            P_B /= cnt
+                            if bk or sk: real_2d_kerr.append((ir, dname))
+                            if abs(P_B[2, 2]) > 0.5: real_2d_si_Bz.append((ir, dname))
+                            if np.linalg.norm(P_B[:2, :2]) > 0.5: real_2d_si_Bxy.append((ir, dname))
 
     assert bulk_1d == ["A2_g-(0)"]
     assert set(surf_1d) == {"A2_g-(0)", "A1_u-(0)", "A2_g-(Q0)", "A1_u-(Q0)"}
-    assert all(d == "chiral-1i" for _, d in bulk_2d) and all(d == "chiral-1i" for _, d in surf_2d)
-    assert "A1_g-(Q0)" not in bulk_1d and "A1_g-(Q0)" not in surf_1d
-    print("[3A] Exact 40-irrep Bulk & (001)-Surface Polar Kerr No-Go Theorem verified:")
-    print(f"  1D irreps allowing BULK Kerr (out of 32):        {bulk_1d}")
-    print(f"  1D irreps allowing (001)-SURFACE Kerr (of 32):   {surf_1d}")
-    print(f"  2D E irreps: ONLY complex chiral (1, +/-i) allows bulk/surface Kerr (all real nematic domains strictly forbidden).")
-    print("  => A1g-(Q0) (P_I 4/mmm dotriacontapole) STRICTLY FORBIDS both bulk AND (001)-surface Kerr (4mm vertical mirrors).")
-    print("  => A2g-(Q0) (LMAFM puddles) has bulk theta_K=0 but (001)-surface group 4m'm' ALLOWING surface Kerr!")
+    assert set(si_Bz_1d) == set(surf_1d)
+    assert si_Bperp_1d == []
+    assert real_2d_kerr == [] and real_2d_si_Bz == []
+    assert set(ir for ir, _ in real_2d_si_Bxy) == {"E_g-(0)", "E_u-(0)", "E_g-(Q0)", "E_u-(Q0)"}
+    # Also verify complex chiral bilinear chi_chiral = i*(psi_x^* psi_y - psi_y^* psi_x) transforms as A2g-(0) for all 8 E irreps:
+    for q in ["(0)", "(Q0)"]:
+        for s in ["+", "-"]:
+            for p in ["g", "u"]:
+                ir = f"E_{p}{s}{q}"
+                vec = np.array([1.0, 1.0j]) / math.sqrt(2.0)
+                for k, j, inv, tr, body, ks, is_s, M_B in G:
+                    M = rep_mat(ir, k, j, inv, tr, body)
+                    v_out = M @ (np.conj(vec) if tr else vec)
+                    bilin = float(np.real(1j * (np.conj(v_out[0]) * v_out[1] - np.conj(v_out[1]) * v_out[0])))
+                    assert abs(bilin - (-ks)) < 1e-9  # i(v0^* v1 - v1^* v0) = -1 for (1,i)/sqrt(2), flips sign whenever ks == -1!
 
-    # 3B. Quantitative audit of Schemm et al. (PRB 2015) Fig. 4 (vector-extracted RRR=318, all 7 training fields!)
-    # Weighted bin means (dTheta_K in urad, 1-sigma err) extracted directly from HO_consolidated.pdf vector stream:
-    # Columns: (H_train [T], K_[3-6.5K], e_[3-6.5K], K_[17-18.6K], e_[17-18.6K], K_[18.6-22K], e_[18.6-22K], K_[22-26K], e_[22-26K])
+    print("[3A] Exact 40-irrep Bulk & (001)-Surface Kerr + 29Si (4e) Local-Field Selection Rules verified:")
+    print(f"  1D irreps allowing BULK Kerr (of 32):            {bulk_1d}")
+    print(f"  1D irreps allowing (001)-SURFACE Kerr (of 32):   {surf_1d}")
+    print(f"  1D irreps allowing Si (4e) B_z (of 32):          {si_Bz_1d}")
+    print(f"  1D irreps allowing Si (4e) B_perp (of 32):       {si_Bperp_1d}  (ZERO!)")
+    print(f"  2D E real domains ([100], [110], generic):       Kerr=FORBIDDEN, Si B_z=FORBIDDEN; Si B_perp allowed ONLY for E_g/u-(0, Q0)")
+    print("  => NO commensurate Q in {0, Q0} irrep allows isotropic static local fields at 29Si (4e)!")
+    print("  => A1g-(Q0) (P_I 4/mmm D4) strictly forbids bulk Kerr, (001)-surface Kerr, AND all static 29Si internal fields.")
+
+    # 3B. Quantitative audit of Schemm et al. (PRB 2015) Fig. 4 (vector-extracted RRR=318, all 7 training fields)
     schemm_bins = [
         (+2.00, +1.812, 0.008, +0.558, 0.019, +0.303, 0.018, +0.122, 0.012),
         (+1.00, +1.580, 0.013, +0.578, 0.042, +0.340, 0.011, +0.184, 0.016),
@@ -524,7 +644,6 @@ def verify_pillar_3():
         (-1.00, -1.502, 0.032, -0.373, 0.016, -0.211, 0.012, -0.029, 0.008),
         (-2.00, -2.075, 0.012, -0.550, 0.023, -0.343, 0.010, +0.001, 0.009),
     ]
-    # Compute field-odd antisymmetrized signal at +-2 T and +-1 T:
     p2, m2 = schemm_bins[0], schemm_bins[6]
     p1, m1 = schemm_bins[1], schemm_bins[5]
     odd2_4K = (0.5 * (p2[1] - m2[1]), 0.5 * math.hypot(p2[2], m2[2]))
@@ -533,38 +652,83 @@ def verify_pillar_3():
     odd2_24 = (0.5 * (p2[7] - m2[7]), 0.5 * math.hypot(p2[8], m2[8]))
     odd1_20 = (0.5 * (p1[5] - m1[5]), 0.5 * math.hypot(p1[6], m1[6]))
     print("\n[3B] Schemm (2015) Fig. 4 (RRR=318) field-odd Kerr signal above T_HO = 17.5 K (falsifies Boyer-Yakovenko 2018):")
-    print(f"  +-2 T odd: [3-6.5 K]={odd2_4K[0]:.3f}+/-{odd2_4K[1]:.3f}, [17-18.6 K]={odd2_17[0]:.3f}+/-{odd2_17[1]:.3f} ({odd2_17[0]/odd2_17[1]:.1f} sigma, {100*odd2_17[0]/odd2_4K[0]:.1f}% of low-T!)")
+    print(f"  +-2 T odd: [3-6.5 K]={odd2_4K[0]:.3f}+/-{odd2_4K[1]:.3f}, [17-18.6 K]={odd2_17[0]:.3f}+/-{odd2_17[1]:.3f} ({odd2_17[0]/odd2_17[1]:.1f} sigma, {100*odd2_17[0]/odd2_4K[0]:.1f}% of low-T)")
     print(f"  +-2 T odd: [18.6-22 K]={odd2_20[0]:.3f}+/-{odd2_20[1]:.3f} ({odd2_20[0]/odd2_20[1]:.1f} sigma), [22-26 K]={odd2_24[0]:.3f}+/-{odd2_24[1]:.3f} ({odd2_24[0]/odd2_24[1]:.1f} sigma)")
     print(f"  +-1 T odd: [18.6-22 K]={odd1_20[0]:.3f}+/-{odd1_20[1]:.3f} ({odd1_20[0]/odd1_20[1]:.1f} sigma)")
     assert odd2_20[0] / odd2_20[1] > 30.0 and odd1_20[0] / odd1_20[1] > 30.0
 
-    # 3C. Zero-parameter dislocation-core (001)-terrace tail above T_HO vs Schemm (+2 T) & (-2 T) exact individual points!
-    # Individual points extracted from HO_consolidated.pdf for +2 T (17.34..27.29 K) and -2 T (17.86..22.91 K):
+    # 3C. Phenomenological dislocation-core (001)-terrace tail & 2.3-decade training-field curve
     T_p2 = np.array([17.34, 18.30, 19.34, 20.31, 21.35, 22.31, 23.35, 24.32, 25.36, 26.32, 27.29])
     K_p2 = np.array([0.5826, 0.5459, 0.3991, 0.3349, 0.1835, 0.1743, 0.1193, 0.0826, 0.0688, 0.0551, 0.0826])
-    dK_p2 = np.array([0.0321, 0.0229, 0.0596, 0.0229, 0.0367, 0.0183, 0.0275, 0.0275, 0.0229, 0.0275, 0.0092])
-    Pc_kerr, s2_kerr = 1.30, 4.4  # Hassinger 2008 / Butch 2010 bicritical P_c=1.3 GPa and dT_N/dP=4.4 K/GPa
+    Pc_kerr, s2_kerr = 1.30, 4.4
     K_pred_p2 = 0.564 * (Pc_kerr / (Pc_kerr + np.maximum(0.0, T_p2 - 17.5) / s2_kerr)) ** 2
     rms_tail = float(np.sqrt(np.mean((K_p2 - K_pred_p2) ** 2)))
-    print(f"\n[3C] Zero-parameter dislocation-core (001)-terrace tail [Pc/(Pc+(T-17.5)/s2)]^2 (Pc={Pc_kerr} GPa, s2={s2_kerr} K/GPa):")
-    print(f"  RMS residual vs +2 T (17.3-27.3 K, 11 points) = {rms_tail:.4f} urad (max |diff| = {np.max(np.abs(K_p2-K_pred_p2)):.4f} urad)")
-    assert rms_tail < 0.06
-
-    # 3D. Broad 2.3-decade training-field saturation (0.01 -> 2 T): single-size tanh FAILS vs Stroh puddle size distribution!
     H_tr = np.array([0.01, 0.05, 0.25, 1.00, 2.00])
     K_tr = np.array([0.170, 0.472, 1.023, 1.541, 1.944])
     dK_tr = np.array([0.012, 0.012, 0.014, 0.017, 0.007])
     p_tanh, _ = curve_fit(lambda h, Ksat, H0: Ksat * np.tanh(h / H0), H_tr, K_tr, sigma=dK_tr, absolute_sigma=True, p0=[2.0, 0.3])
     chi2_tanh = float(np.sum(((K_tr - p_tanh[0] * np.tanh(H_tr / p_tanh[1])) / dK_tr)**2))
-    # Random-interface uncompensated moment for Stroh puddle D_p = 230 A:
     D_p, a_lat, c_lat = 230.0, 4.1291, 9.5729
     N_surf = (math.pi * D_p * D_p) * (2.0 / (a_lat * c_lat))
     mu_u = math.sqrt(N_surf) * 0.40
     H_sat_typ = 20.0 / (mu_u * 0.67171)
-    print(f"[3D] 2.3-decade field training (0.01..2.0 T): single-size tanh FAILS (chi2/dof={chi2_tanh:.1f}/3),")
-    print(f"  proving broad puddle-size distribution; typical Stroh D_p=230 A puddle gives mu_uncomp={mu_u:.1f} muB (H_sat={H_sat_typ:.2f} T),")
-    print(f"  and high-T fraction K(17.5)/K(4) rises from {100*0.025/0.170:.1f}% (0.01 T) to {100*odd2_17[0]/odd2_4K[0]:.1f}% (2 T) as higher H aligns smaller high-P core puddles!")
-    assert chi2_tanh > 100.0 and 0.6 < H_sat_typ < 1.1
+    print(f"\n[3C] Phenomenological dislocation-core (001)-terrace tail & training curve:")
+    print(f"  Tail RMS residual vs +2 T (17.3-27.3 K, 11 pts) = {rms_tail:.4f} urad (max |diff| = {np.max(np.abs(K_p2-K_pred_p2)):.4f} urad)")
+    print(f"  2.3-decade training (0.01..2 T): single-size tanh FAILS (chi2/dof={chi2_tanh:.1f}/3); Stroh D_p=230 A -> mu_uncomp={mu_u:.1f} muB (H_sat={H_sat_typ:.2f} T)")
+    print(f"  High-T fraction K(17.5)/K(4): {100*0.025/0.170:.1f}% (0.01 T) -> {100*odd2_17[0]/odd2_4K[0]:.1f}% (2 T)")
+    assert rms_tail < 0.06 and chi2_tanh > 100.0 and 0.6 < H_sat_typ < 1.1
+
+    # 3D. Quantitative Audit of Bernal et al. (2001) & Chandra et al. (2002) 29Si NMR Broadening
+    #     1) Exact lattice dipolar sum at Si (4e, z_Si = 0.371) inside a Type-I c-axis LMAFM puddle (m_LMAF = 0.40 muB)
+    #     2) Exact Kittel-Abrahams / Walstedt-Walker dilute-dipole Lorentzian HWHM outside LMAFM puddles in HO matrix
+    print("\n[3D] Quantitative audit of Bernal et al. (2001) 29Si NMR broadening (lambda(4.2 K) = 11.5 +/- 1.5 G):")
+    a_cm, c_cm = a_lat * 1e-8, c_lat * 1e-8
+    V_U = 0.5 * a_cm * a_cm * c_cm
+    mu_B_cgs = 9.27401e-21  # erg/G
+    m_LMAF = 0.40
+    z_Si = 0.371
+    r_Si = np.array([0.0, 0.0, z_Si * c_cm])
+    B_dip_stagg = np.zeros(3)
+    R_cut = 10.0 * a_cm
+    for nx in range(-12, 13):
+        for ny in range(-12, 13):
+            for nz in range(-8, 9):
+                for sub, sgn in [(np.array([0.0, 0.0, 0.0]), +1.0), (np.array([0.5, 0.5, 0.5]), -1.0)]:
+                    r_U = np.array([(nx + sub[0]) * a_cm, (ny + sub[1]) * a_cm, (nz + sub[2]) * c_cm])
+                    dr = r_Si - r_U
+                    R = float(np.linalg.norm(dr))
+                    if R < 1e-12 or R > R_cut:
+                        continue
+                    m_vec = np.array([0.0, 0.0, m_LMAF * mu_B_cgs])
+                    B_dip_stagg += sgn * (3.0 * dr * np.dot(m_vec, dr) / R**5 - m_vec / R**3)
+    assert abs(B_dip_stagg[0]) < 1e-10 and abs(B_dip_stagg[1]) < 1e-10 and 540.0 < B_dip_stagg[2] < 560.0
+    print(f"  Inside Type-I LMAFM puddle (0.40 muB c-axis): B_dip(Si 4e, z=0.371) = (0, 0, {B_dip_stagg[2]:.1f}) G")
+    print("    (strictly along c; plus ~360 G transferred hyperfine -> Matsuda 2001 910 Oe satellites, NOT central isotropic broadening)")
+
+    pref_KA = 8.0 * math.pi**2 / (9.0 * math.sqrt(3.0))  # Kittel-Abrahams / Walstedt-Walker dilute-dipole Lorentzian prefactor
+    print(f"  Dipolar stray-field Lorentzian HWHM in HO matrix from LMAFM puddles (pref = {pref_KA:.3f}):")
+    for lbl, f_AF, D_A in [
+        ("Clean crystal (m0=0.012, D=230 A)", (0.012 / 0.40)**2, 230.0),
+        ("Typical crystal (m0=0.022, D=230 A)", (0.022 / 0.40)**2, 230.0),
+        ("Strained powder (f=1%, D=230 A)", 0.01, 230.0),
+        ("Heavy powder (f=3%, D=230 A)", 0.03, 230.0),
+        ("Ultra-small puddles (f=3%, D=50 A)", 0.03, 50.0),
+    ]:
+        D_cm = D_A * 1e-8
+        V_p = (math.pi / 6.0) * D_cm**3
+        n_p = f_AF / V_p
+        N_s = (math.pi * D_cm**2) * (2.0 / (a_cm * c_cm))
+        N_pl = (math.pi / 4.0) * (D_cm / a_cm)**2
+        hw_rand = pref_KA * n_p * math.sqrt(N_s) * m_LMAF * mu_B_cgs
+        hw_mono = pref_KA * n_p * N_pl * m_LMAF * mu_B_cgs
+        hw_atom = pref_KA * (f_AF / V_U) * m_LMAF * mu_B_cgs
+        print(f"    {lbl:36s}: rand-surf={hw_rand:.4f} G, coherent-monolayer={hw_mono:.4f} G [atomic-scale dip={hw_atom:.2f} G]")
+        assert hw_mono < 1.0  # all puddle stray fields < 1 G, far below Bernal's 11.5 G!
+    # Compare with Takagi (2007) single-crystal c-axis bound (m_hom < 2e-4 muB):
+    B_takagi_stagg = (2.0e-4 / 0.40) * 910.0  # scaled from Matsuda 2001 910 Oe at 0.40 muB
+    B_takagi_hf = 2.0e-4 * 3600.0             # using A_hf = 3.6 kOe/muB
+    print(f"  Takagi (2007) single-crystal H||c bound (m_hom < 2e-4 muB): B_int^c < {B_takagi_stagg:.2f}-{B_takagi_hf:.2f} G (>15-25x below Bernal 2001 11.5 G)")
+    print("  => LMAFM puddles DO NOT explain Bernal (2001) 11.5 G isotropic powder broadening (50-10^4x too small); verdict restricted accordingly.")
 
 
 # =============================================================================
@@ -573,7 +737,6 @@ def verify_pillar_3():
 def verify_pillar_4():
     banner("PILLAR 4: Exact 5f^2 (^3H_4) & 5f^1 (j=5/2) Lovesey-Balcar Polarized Neutron Bijection")
 
-    # Brown (2006) International Tables Vol. C Sec. 4.4.5 analytic coefficients for U4+ (5f2) and U5+ (5f1):
     U4 = {
         0: (0.329100, 23.547501, 1.083600, 8.454000, -0.434000, 4.119600, 0.021400),
         2: (3.7449, 13.894, 2.6453, 4.863, -0.5218, 3.192, 0.0009),
@@ -601,7 +764,6 @@ def verify_pillar_4():
     def eval_hK(tbl, K, Q, mask=None):
         return sum(2.0 * a * w * eval_jK(tbl, K, a * Q, mask) for a, w in zip(al, aw))
 
-    # Build exact 14x14 (l=3, s=1/2) single-particle operator M_perp(Q)
     ms = np.arange(-3, 4)
     Lx = np.zeros((7, 7), dtype=complex)
     Ly = np.zeros((7, 7), dtype=complex)
@@ -648,10 +810,9 @@ def verify_pillar_4():
             for a in range(3)
         ]
 
-    # 4A. Dipole Q->0 and finite-Q sanity checks (Referee check #1!)
+    # 4A. Dipole Q->0 and finite-Q sanity checks
     Q_tiny = np.array([1e-5, 0.0, 0.0])
     M_tiny = M_perp_14(Q_tiny)
-    # At Q -> 0 along x, M_perp = (0, L_y + 2 S_y, L_z + 2 S_z) (up to U4 j0(0) = 1.0001 -> exact sum of A+B+C+D!)
     j0_0 = eval_jK(U4, 0, 0.0)
     err_q0_y = float(np.max(np.abs(M_tiny[1] - j0_0 * (L_vec[1] + 2.0 * S_vec[1]))))
     err_q0_z = float(np.max(np.abs(M_tiny[2] - j0_0 * (L_vec[2] + 2.0 * S_vec[2]))))
@@ -741,7 +902,6 @@ def verify_pillar_4():
         g1_4 = g1s[1] - np.vdot(g1_0, g1s[1]) * g1_0
     g1_4 = make_T_even(g1_4)
 
-    # Verify EXACT CEF-angle alpha independence of |psi_D4> = (|Gamma_1^(1)> + i|Gamma_1^(2)>)/sqrt(2) across all alpha!
     psi_D4 = (g1_0 + 1j * g1_4) / math.sqrt(2.0)
     for alpha in np.linspace(0.0, 2.0 * np.pi, 17):
         G1a = math.cos(alpha) * g1_0 + math.sin(alpha) * g1_4
@@ -754,7 +914,7 @@ def verify_pillar_4():
         assert max(abs(np.vdot(st, A @ st)) for A in (Jx4, Jy4, Jz4)) < 1e-12
     print(f"[4B] 5f^2 ^3H_4 (J=4) isolated (g_L={g_L:.6f}); CEF-angle alpha-independence of A1g- D4 verified to <1e-13!")
 
-    # Also build pure A1g- 5f^1 (j=5/2) zero-dipole density matrix (pure K=5 since 2j=5!)
+    # Pure A1g- 5f^1 (j=5/2) zero-dipole density matrix (pure K=5 since 2j=5)
     J2_14 = Jx @ Jx + Jy @ Jy + Jz @ Jz
     P52 = (J2_14 - 63.0 / 4.0 * np.eye(14)) / (35.0 / 4.0 - 63.0 / 4.0)
     U1_C4z = expm(-1j * (np.pi / 2.0) * Jz)
@@ -774,19 +934,18 @@ def verify_pillar_4():
     rho_52 = (pos52 @ pos52.conj().T) / pos52.shape[1]
     assert abs(np.trace(rho_52) - 1.0) < 1e-12 and max(abs(np.trace(rho_52 @ A)) for A in (Jx, Jy, Jz)) < 1e-12
 
-    # 4C. Exact 3-bit (sig_y, sig_d, sig_z) bijection for ALL 8 1D T-odd Q0 irreps
+    # 4C. Exact 3-bit (sig_y, sig_d, sig_z) bijection across all 8 1D T-odd Q0 irreps
     d4_1d = {"A1": (1, 1), "A2": (1, -1), "B1": (-1, 1), "B2": (-1, -1)}
     sigs = set()
     for p in ["g", "u"]:
         inv = 1 if p == "g" else -1
         for b in ["A1", "A2", "B1", "B2"]:
             c4, c2x = d4_1d[b]
-            sy_c, sd_c, sz_c = inv * c2x, inv * c4 * c2x, inv
-            sigs.add((sy_c, sd_c, sz_c))
-    assert len(sigs) == 8, "Not a bijection!"
+            sigs.add((inv * c2x, inv * c4 * c2x, inv))
+    assert len(sigs) == 8
     print("[4C] Exact 3-bit (sig_y, sig_d, sig_z) polarized-neutron bijection verified across all 8 1D T-odd Q0 irreps!")
 
-    # 4D. Evaluate exact (H0L) and (HHL) NSF/SF amplitudes + Ross (2014) (102) bounds + U Debye-Waller check
+    # 4D. Exact (H0L) and (HHL) NSF/SF amplitudes + Ross (2014) (102) bounds + U Debye-Waller check
     a_lat, c_lat = 4.1291, 9.5729
     print("\n[4D] Polarized (P_n perp plane) exact amplitudes (muB) for 5f^2 (J=4) and 5f^1 (j=5/2):")
     print("  Refl    |Q|   SMAF(SF) | A1g- D4(f2) NSF/SF  | A1g- D4(f1,U5+) | B1g- Txyz NSF/SF    | B2g- Tzb NSF/SF")
@@ -816,14 +975,12 @@ def verify_pillar_4():
             nsf = abs(float(np.dot(mv, n_hat)))
             sf = float(np.linalg.norm(mv - np.dot(mv, n_hat) * n_hat))
             row.append((nsf, sf))
-        # Verify exact <j0>+<j2> == 0 for A1g- D4 at (102) and (405):
         if name in ("(102)", "(405)", "(335)"):
             M14_02 = M_perp_14(Qv, U4, mask={0, 2})
             M4_02 = [V4.conj().T @ lift_1b(M14_02[a]) @ V4 for a in range(3)]
             mv_02 = np.array([float(np.real(np.vdot(psi_D4, M4_02[a] @ psi_D4))) for a in range(3)])
-            assert np.linalg.norm(mv_02) < 1e-14, f"Nonzero j0+j2 for D4 at {name}: {mv_02}"
-        # Verify exact NSF/SF zeros!
-        assert row[0][1] < 1e-13  # A1g- D4 always 100% NSF in both (H0L) and (HHL)!
+            assert np.linalg.norm(mv_02) < 1e-14
+        assert row[0][1] < 1e-13
         if K == 0:
             assert row[1][1] < 1e-13 and row[2][0] < 1e-13
         else:
@@ -832,7 +989,6 @@ def verify_pillar_4():
         print(f"  {name:6s} {Q:5.2f}   {m_smaf:7.5f}  | {row[0][0]:.5f} / {row[0][1]:.5f}  |     {nsf_f1:.5f}     | "
               f"{row[1][0]:.5f} / {row[1][1]:.5f}  | {row[2][0]:.5f} / {row[2][1]:.5f}")
 
-    # Exact Ross (2014) (102) vs (100) 95% CL upper bound on |M_y^HO(102)|:
     mu100, d100 = 0.0215, 0.0008
     mu102, d102 = 0.0201, 0.0009
     diff = mu102**2 - mu100**2
@@ -842,7 +998,6 @@ def verify_pillar_4():
     f2_102 = (eval_jK(U4, 0, Q102) + 1.5 * eval_jK(U4, 2, Q102)) ** 2
     My_cons = math.sqrt(2.0 * sdiff * sin2_102 * f2_102)
     My_strict = math.sqrt(max(0.0, diff + 2.0 * sdiff) * sin2_102 * f2_102)
-    # Low-T zero-point Debye-Waller factor for heavy Uranium (M_U = 238.03 amu, Theta_D = 294 K):
     hbar_J = 1.054571817e-34
     kB_J = 1.380649e-23
     mU_kg = 238.0289 * 1.66053906660e-27

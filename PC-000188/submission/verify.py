@@ -256,10 +256,10 @@ def main() -> None:
     print(f"  Perturbative 1S shift at Z_in = 2 (relative to Z_in = 1): {dE_Z2_shift_MHz:.3f} MHz")
 
     # =========================================================================
-    # PART 2: BEAM SYSTEMATICS AUDIT (J-PARC / DESAI 2026 & NIST BL1 / CAYLOR 2025)
+    # PART 2: BEAM SYSTEMATICS AUDIT (J-PARC / FUWA 2024 & NIST BL1 / CAYLOR 2025)
     # =========================================================================
     print("\n" + "=" * 80)
-    print("PART 2: BEAM SYSTEMATICS AUDIT (J-PARC / DESAI 2026 & NIST BL1)")
+    print("PART 2: BEAM SYSTEMATICS AUDIT (J-PARC & NIST BL1)")
     print("=" * 80)
 
     # 2.1 J-PARC (Fuwa et al., arXiv:2412.19519 Table II)
@@ -296,6 +296,8 @@ def main() -> None:
     print(f"  Delta_P (new SFC): {dP_new:+.2f} +/- {sP_new_st:.2f} (stat, {dP_new/sP_new_st:+.2f}s) / {sP_new_sc:.2f} (stat+cut, {dP_new/sP_new_sc:+.2f}s)")
     print(f"  2x2 Interaction  : {d_int:+.2f} +/- {s_int_st:.2f} (stat, {d_int/s_int_st:.2f}s) / {s_int_sc:.2f} (stat+cut, {d_int/s_int_sc:.2f}s)")
 
+    # Empirical comparison of 1- to 3-parameter models on Fuwa et al. Table II
+    # (M1 is our own empirical linear-in-pressure test, not attributed to Desai 2026)
     models = [
         ("M0: Constant [1]",           np.ones((4, 1))),
         ("M1: Linear P [1, P]",        np.column_stack([np.ones(4), P])),
@@ -354,19 +356,46 @@ def main() -> None:
             f"M5(50/new)={x5@b_M5:.1f}+/-{math.sqrt(x5@cov_M5@x5):.1f} s"
         )
 
-    # Background decomposition B(P) = B0 + b1*P
-    B100, sB100 = 5.15, 0.25
-    B50, sB50 = 3.20, 0.10
-    b1_bg = (B100 - B50) / 50.0
-    sb1_bg = math.hypot(sB100, sB50) / 50.0
-    B0_bg = 2.0 * B50 - B100
-    sB0_bg = math.hypot(2.0 * sB50, sB100)
-    print(f"\n  J-PARC Background Decomposition: B(100)/B(50) = {B100/B50:.3f} (MC: {1.25/0.66:.3f})")
-    print(f"    b1 = {b1_bg:.4f} +/- {sb1_bg:.4f} %/kPa ({100*b1_bg:.2f}% at 100 kPa, {50*b1_bg:.2f}% at 50 kPa)")
-    print(f"    B0 = {B0_bg:.2f} +/- {sB0_bg:.2f} % of S_beta ({B0_bg/sB0_bg:.2f} sigma above zero)")
+    # Background decomposition under two-point linear extrapolation B(P) = B0 + b1*P
+    # arXiv:2412.19519 (p. 3) quotes ranges (NOT Gaussian standard errors):
+    #   Observed: 4.9-5.4% of S_beta at 100 kPa, 3.1-3.3% at 50 kPa
+    #   MC pred.: 1.2-1.3% of S_beta at 100 kPa, 0.65-0.67% at 50 kPa
+    B100_lo, B100_hi = 4.9, 5.4
+    B50_lo, B50_hi = 3.1, 3.3
+    MC100_lo, MC100_hi = 1.2, 1.3
+    MC50_lo, MC50_hi = 0.65, 0.67
 
-    # 2.2 NIST BL1 13-Series Joint Backscatter + H2+ Audit (Nico 2005 Table V/IX + Caylor 2025)
-    print("\n--- 2.2 NIST BL1 13-Series Audit (Nico 2005 Table V/IX + Caylor 2025) ---")
+    rat_obs_lo, rat_obs_hi = B100_lo / B50_hi, B100_hi / B50_lo
+    rat_obs_mid = (0.5 * (B100_lo + B100_hi)) / (0.5 * (B50_lo + B50_hi))
+    rat_mc_lo, rat_mc_hi = MC100_lo / MC50_hi, MC100_hi / MC50_lo
+    rat_mc_mid = (0.5 * (MC100_lo + MC100_hi)) / (0.5 * (MC50_lo + MC50_hi))
+
+    b1_obs_lo, b1_obs_hi = (B100_lo - B50_hi) / 50.0, (B100_hi - B50_lo) / 50.0
+    b1_obs_mid = 0.5 * (b1_obs_lo + b1_obs_hi)
+    B0_obs_lo, B0_obs_hi = 2.0 * B50_lo - B100_hi, 2.0 * B50_hi - B100_lo
+    B0_obs_mid = 0.5 * (B0_obs_lo + B0_obs_hi)
+
+    b1_mc_lo, b1_mc_hi = (MC100_lo - MC50_hi) / 50.0, (MC100_hi - MC50_lo) / 50.0
+    B0_mc_lo, B0_mc_hi = 2.0 * MC50_lo - MC100_hi, 2.0 * MC50_hi - MC100_lo
+
+    assert abs(B0_obs_lo - 0.80) < 1e-12 and abs(B0_obs_hi - 1.70) < 1e-12
+    assert abs(B0_mc_lo - 0.00) < 1e-12 and abs(B0_mc_hi - 0.14) < 1e-12
+    print("\n  J-PARC Background Ranges (two-point linear extrapolation B(P) = B0 + b1*P; no Gaussian sigma):")
+    print(
+        f"    Observed B(100)/B(50) in [{rat_obs_lo:.3f}, {rat_obs_hi:.3f}] (midpoint {rat_obs_mid:.3f}) | "
+        f"MC in [{rat_mc_lo:.3f}, {rat_mc_hi:.3f}] (midpoint {rat_mc_mid:.3f})"
+    )
+    print(
+        f"    Observed linear slope b1 in [{b1_obs_lo:.4f}, {b1_obs_hi:.4f}] %/kPa (midpoint {b1_obs_mid:.4f}; "
+        f"MC [{b1_mc_lo:.4f}, {b1_mc_hi:.4f}])"
+    )
+    print(
+        f"    Observed linear intercept B0 in [{B0_obs_lo:.2f}%, {B0_obs_hi:.2f}%] of S_beta "
+        f"(midpoint {B0_obs_mid:.2f}%; MC [{B0_mc_lo:.2f}%, {B0_mc_hi:.2f}%])"
+    )
+
+    # 2.2 NIST BL1 13-Series Joint Backscatter + H2+ Audit (Nico 2005 Table V/IX + Caylor 2025 Table IV)
+    print("\n--- 2.2 NIST BL1 13-Series Audit (Nico 2005 Table V/IX + Caylor 2025 Table IV) ---")
     Au = np.array([20, 20, 20, 20, 20, 20, 20, 60, 60, 0, 0, 40, 0], dtype=float)
     f_Bsc = np.array([0.664, 0.664, 0.578, 0.578, 0.477, 0.477, 0.477, 2.374, 1.819, 0.194, 0.183, 1.490, 0.242]) / 100.0
     tau_L = np.array([892.3, 884.1, 885.8, 889.0, 889.3, 891.8, 892.2, 902.7, 897.4, 886.2, 889.4, 897.7, 886.2])
@@ -441,7 +470,7 @@ def main() -> None:
 
     Delta_R_UV = 45.37e-3    # +/- 0.27e-3 (2501.17916)
     sig_DR_UV = 0.27e-3
-    delta_R_26 = (29.199 - 2.06 - 0.08) * 1e-3  # 27.059e-3 (2611.34804 Dec 5, 2026)
+    delta_R_26 = (29.199 - 2.06 - 0.08) * 1e-3  # 27.059e-3 (2611.34804 [25 Nov 2026], 2612.02397 [1 Dec 2026])
     sig_dR_26 = 0.02e-3
     C_eff = K_n / ((1.0 + Delta_R_UV) * (1.0 + delta_R_26))
     sig_C_eff = C_eff * math.sqrt((sig_Kn / K_n)**2 + (sig_DR_UV / (1.0 + Delta_R_UV))**2 + (sig_dR_26 / (1.0 + delta_R_26))**2)
@@ -453,7 +482,7 @@ def main() -> None:
     prefac_Ft = 2.0 / (math.log(2.0) * f_n0 * R_RC)
 
     print(f"K_n (CODATA 2022) = {K_n:.4f} +/- {sig_Kn:.4f} s | f_static = {f_static:.10f} | f_n^0 = {f_n0:.8f}")
-    print(f"C_eff (Dec 2026 QED)      = {C_eff:.2f} +/- {sig_C_eff:.2f} s  (Czarnecki18: 4908.60 +/- 1.90 s; PDG26 Eq.67.5: 4904.00 +/- 1.27 s)")
+    print(f"C_eff (Nov-Dec 2026 QED)  = {C_eff:.2f} +/- {sig_C_eff:.2f} s  (Czarnecki18: 4908.60 +/- 1.90 s; PDG26 Eq.67.5: 4904.00 +/- 1.27 s)")
     print(f"C_eff (+2606.05643 bFAL)  = {C_eff_bFAL:.2f} +/- {sig_C_eff:.2f} s")
     print(f"R_RC (Delta_R^V cancelled)= {R_RC:.6f} +/- {sig_R_RC:.6f}")
 
@@ -464,8 +493,9 @@ def main() -> None:
     M_HT20 = prefac_Ft * Ft_HT20
     sig_M_HT20 = M_HT20 * math.hypot(sig_Ft_HT20_noDR / Ft_HT20, sig_R_RC / R_RC)
 
+    # Novario et al. (2611.18830): Eq. (8) V_ud^{0+} = 0.9739(6), Table I universal single-nucleon (12)_{g_V}
     Ft_EFT = K_ft / (2.0 * G_F**2 * (1.0 + Delta_R_V_sup) * 0.9739**2)
-    sig_Ft_EFT_noDR = Ft_EFT * 2.0 * math.sqrt(0.00060**2 - 0.00013**2) / 0.9739
+    sig_Ft_EFT_noDR = Ft_EFT * 2.0 * math.sqrt(0.00060**2 - 0.00012**2) / 0.9739
     M_EFT = prefac_Ft * Ft_EFT
     sig_M_EFT = M_EFT * math.hypot(sig_Ft_EFT_noDR / Ft_EFT, sig_R_RC / R_RC)
 
@@ -486,7 +516,7 @@ def main() -> None:
     M_glob = C_eff / Vud_glob**2
     sig_M_glob = M_glob * math.hypot(sig_C_eff / C_eff, 2.0 * sVud_glob / Vud_glob)
 
-    print(f"M = tau_beta*(1+3 lam^2) [Delta_R^V cancelled]:")
+    print("M = tau_beta*(1+3 lam^2) [Delta_R^V cancelled]:")
     print(f"  PDG 2026 / HT20 superallowed: {M_HT20:.2f} +/- {sig_M_HT20:.2f} s")
     print(f"  Nov 2026 EFT superallowed   : {M_EFT:.2f} +/- {sig_M_EFT:.2f} s")
     print(f"  May 2026 26mAl ab-initio    : {M_He26:.2f} +/- {sig_M_He26:.2f} s")
@@ -494,34 +524,41 @@ def main() -> None:
     print(f"  PDG 2026 CKM Global Fit     : {M_glob:.2f} +/- {sig_M_glob:.2f} s")
 
     # Axial coupling subsets (PDG 2026)
+    # 4-entry post-2002 polarized-neutron asymmetries: MAERKISCH 19 (A), BROWN 18 (A), MUND 13 (A), SCHUMANN 08 (C)
     lam_A_vals = np.array([1.27641, 1.2772, 1.2748, 1.275])
     lam_A_errs = np.array([math.hypot(0.00045, 0.00033), 0.0020, math.hypot(0.0008, 0.00105), math.hypot(0.006, 0.015)])
     w_A = 1.0 / lam_A_errs**2
     lam_A_avg = float(np.sum(w_A * lam_A_vals) / np.sum(w_A))
     sig_lam_A = float(1.0 / math.sqrt(np.sum(w_A)))
     c2_lam_A = float(np.sum(w_A * (lam_A_vals - lam_A_avg)**2))
+    # Cross-check: 3-entry pure electron asymmetry A (omitting SCHUMANN 08 C)
+    w_A3 = 1.0 / lam_A_errs[:3]**2
+    lam_A3_avg = float(np.sum(w_A3 * lam_A_vals[:3]) / np.sum(w_A3))
+    sig_lam_A3 = float(1.0 / math.sqrt(np.sum(w_A3)))
+    c2_lam_A3 = float(np.sum(w_A3 * (lam_A_vals[:3] - lam_A3_avg)**2))
+    assert abs(lam_A_avg - lam_A3_avg) < 2e-6 and abs(sig_lam_A - sig_lam_A3) < 2e-6
 
     lam_a_vals = np.array([1.2677, 1.2712])
     lam_a_errs = np.array([0.0028, 0.0061])
     w_a = 1.0 / lam_a_errs**2
     lam_a_avg = float(np.sum(w_a * lam_a_vals) / np.sum(w_a))
     sig_lam_a = float(1.0 / math.sqrt(np.sum(w_a)))
-    print(f"\nAxial coupling subsets:")
-    print(f"  Post-2002 A-avg : {lam_A_avg:.5f} +/- {sig_lam_A:.5f} (chi2/dof={c2_lam_A:.2f}/3)")
-    print(f"  PERKEO III      : 1.27641 +/- 0.00056")
-    print(f"  PDG 2026 avg    : 1.27530 +/- 0.00130 (S=2.7)")
-    print(f"  a-corr avg      : {lam_a_avg:.5f} +/- {sig_lam_a:.5f} ({(lam_A_avg-lam_a_avg)/math.hypot(sig_lam_A,sig_lam_a):.2f} sigma vs post-02 A)")
+    print("\nAxial coupling subsets:")
+    print(f"  Post-02 pol-n   : {lam_A_avg:.5f} +/- {sig_lam_A:.5f} (chi2/dof={c2_lam_A:.2f}/3; pure-A 3-entry: {lam_A3_avg:.5f} +/- {sig_lam_A3:.5f}, chi2/dof={c2_lam_A3:.2f}/2)")
+    print("  PERKEO III      : 1.27641 +/- 0.00056")
+    print("  PDG 2026 avg    : 1.27530 +/- 0.00130 (S=2.7)")
+    print(f"  a-corr avg      : {lam_a_avg:.5f} +/- {sig_lam_a:.5f} ({(lam_A_avg-lam_a_avg)/math.hypot(sig_lam_A,sig_lam_a):.2f} sigma vs post-02 pol-n)")
 
     tau_ucntau, s_ucntau = 877.82, math.hypot(0.22, 0.185)  # 0.2874 s
     tau_pdg26, s_pdg26 = 878.30, 0.40
     tau_beam_p, s_beam_p = 888.00, 2.00
     tau_jparc, s_jparc = 877.20, math.hypot(1.7, 3.8)       # 4.163 s
 
-    # |V_ud| extracted from neutron decay (Dec 2026 QED):
+    # |V_ud| extracted from neutron decay (Nov-Dec 2026 QED):
     for lbl_n, tn, stn, lv, slv in [
-        ("UCNtau + PERKEO III", tau_ucntau, s_ucntau, 1.27641, 0.00056),
-        ("UCNtau + Post-02 A ", tau_ucntau, s_ucntau, lam_A_avg, sig_lam_A),
-        ("Beam(p) + PERKEO III", tau_beam_p, s_beam_p, 1.27641, 0.00056),
+        ("UCNtau + PERKEO III  ", tau_ucntau, s_ucntau, 1.27641, 0.00056),
+        ("UCNtau + Post-02 pol ", tau_ucntau, s_ucntau, lam_A_avg, sig_lam_A),
+        ("Beam(p) + PERKEO III ", tau_beam_p, s_beam_p, 1.27641, 0.00056),
     ]:
         Vud_n = math.sqrt(C_eff / (tn * (1.0 + 3.0 * lv**2)))
         e_t = 0.5 * Vud_n * stn / tn
@@ -558,7 +595,7 @@ def main() -> None:
         ("PDG26 CKM Global Fit        ", M_glob, sig_M_glob),
     ]
     lam_sets = [
-        ("Post-02 A-avg", lam_A_avg, sig_lam_A),
+        ("Post-02 pol-n", lam_A_avg, sig_lam_A),
         ("PERKEO III   ", 1.27641,   0.00056),
         ("PDG 2026 avg ", 1.27530,   0.00130),
     ]
@@ -586,14 +623,14 @@ def main() -> None:
         stau_sm = tau_sm * math.hypot(sMv / Mv, 6.0 * lam_A_avg * sig_lam_A / denom)
         br_p = 1.0 - tau_pdg26 / tau_sm
         sbr_p = (tau_pdg26 / tau_sm) * math.hypot(s_pdg26 / tau_pdg26, stau_sm / tau_sm)
-        print(f"  vs PDG26 bottle [{m_lbl.strip()} + Post-02 A]: BR={100*br_p:+.2f}+/-{100*sbr_p:.2f}%, 95% Bay<{100*bayes_upper_95(br_p,sbr_p):.2f}%, FC<{100*fc_upper_95(br_p,sbr_p):.2f}%")
+        print(f"  vs PDG26 bottle [{m_lbl.strip()} + Post-02 pol-n]: BR={100*br_p:+.2f}+/-{100*sbr_p:.2f}%, 95% Bay<{100*bayes_upper_95(br_p,sbr_p):.2f}%, FC<{100*fc_upper_95(br_p,sbr_p):.2f}%")
 
-    # bFAL shift on CKM unitarity + Post-02 A:
+    # bFAL shift on CKM unitarity + Post-02 pol-n:
     tau_sm_bFAL = M_unit_bFAL / (1.0 + 3.0 * lam_A_avg**2)
     stau_sm_bFAL = tau_sm_bFAL * math.hypot(sig_M_unit / M_unit, 6.0 * lam_A_avg * sig_lam_A / (1.0 + 3.0 * lam_A_avg**2))
     br_bf = 1.0 - tau_ucntau / tau_sm_bFAL
     sbr_bf = (tau_ucntau / tau_sm_bFAL) * math.hypot(s_ucntau / tau_ucntau, stau_sm_bFAL / tau_sm_bFAL)
-    print(f"  CKM Unitarity + bFAL + Post-02 A: tau_SM={tau_sm_bFAL:.2f}+/-{stau_sm_bFAL:.2f} s, BR={100*br_bf:+.2f}+/-{100*sbr_bf:.2f}%, 95% Bay<{100*bayes_upper_95(br_bf,sbr_bf):.2f}%, FC<{100*fc_upper_95(br_bf,sbr_bf):.2f}%")
+    print(f"  CKM Unitarity + bFAL + Post-02 pol-n: tau_SM={tau_sm_bFAL:.2f}+/-{stau_sm_bFAL:.2f} s, BR={100*br_bf:+.2f}+/-{100*sbr_bf:.2f}%, 95% Bay<{100*bayes_upper_95(br_bf,sbr_bf):.2f}%, FC<{100*fc_upper_95(br_bf,sbr_bf):.2f}%")
 
     for m_lbl, Mv, sMv in [M_sets[0], M_sets[3]]:
         denom_a = 1.0 + 3.0 * lam_a_avg**2
@@ -609,7 +646,7 @@ def main() -> None:
         srat = rat * math.hypot(sMv / Mv, s_beam_p / tau_beam_p)
         slam_req = srat / (6.0 * lam_req)
         pull_A = (lam_A_avg - lam_req) / math.hypot(sig_lam_A, slam_req)
-        print(f"  Required |lambda| for 888.0(2.0) s [{m_lbl.strip()}]: {lam_req:.5f} +/- {slam_req:.5f} ({pull_A:.2f} sigma below post-02 A)")
+        print(f"  Required |lambda| for 888.0(2.0) s [{m_lbl.strip()}]: {lam_req:.5f} +/- {slam_req:.5f} ({pull_A:.2f} sigma below post-02 pol-n)")
 
     # Beam-bottle required BR:
     br_bb = 1.0 - tau_ucntau / tau_beam_p
@@ -618,20 +655,20 @@ def main() -> None:
 
     # 4-Observable Hypothesis Matrix
     print("\n=== 4-OBSERVABLE CHANNEL DIAGNOSTIC (tau_UCNtau, tau_beam^(p), tau_JPARC, tau_SM) ===")
-    jparc_p0, sjparc_p0 = 896.60, math.hypot(5.85, 3.8)  # 6.98 s conservative
+    jparc_p0, sjparc_p0 = 896.60, math.hypot(5.85, 3.8)  # 6.98 s conservative (our empirical M1 P->0 fit)
     for lbl_sm, Mv, sMv, lv, slv in [
-        ("PDG26 Superall + Post-02 A", M_HT20, sig_M_HT20, lam_A_avg, sig_lam_A),
-        ("PDG26 Superall + PDG26 lam", M_HT20, sig_M_HT20, 1.27530, 0.00130),
-        ("CKM Unitarity  + Post-02 A", M_unit, sig_M_unit, lam_A_avg, sig_lam_A),
+        ("PDG26 Superall + Post-02 pol-n", M_HT20, sig_M_HT20, lam_A_avg, sig_lam_A),
+        ("PDG26 Superall + PDG26 lam    ", M_HT20, sig_M_HT20, 1.27530, 0.00130),
+        ("CKM Unitarity  + Post-02 pol-n", M_unit, sig_M_unit, lam_A_avg, sig_lam_A),
     ]:
         denom = 1.0 + 3.0 * lv**2
         t_sm = Mv / denom
         st_sm = t_sm * math.hypot(sMv / Mv, 6.0 * lv * slv / denom)
-        print(f"\n  [{lbl_sm} -> tau_SM = {t_sm:.2f} +/- {st_sm:.2f} s]")
+        print(f"\n  [{lbl_sm.strip()} -> tau_SM = {t_sm:.2f} +/- {st_sm:.2f} s]")
         for h_lbl, y, s in [
             ("H1 (proton-beam syst)       ", np.array([tau_ucntau, tau_jparc, t_sm]), np.array([s_ucntau, s_jparc, st_sm])),
             ("H2/H3 (bottle loss / dark)  ", np.array([tau_beam_p, tau_jparc, t_sm]), np.array([s_beam_p, s_jparc, st_sm])),
-            ("H2/H3 w/ JPARC P->0 (896.6s)", np.array([tau_beam_p, jparc_p0, t_sm]),  np.array([s_beam_p, sjparc_p0, st_sm])),
+            ("H2/H3 w/ M1 P->0 (896.6s)   ", np.array([tau_beam_p, jparc_p0, t_sm]),  np.array([s_beam_p, sjparc_p0, st_sm])),
         ]:
             w = 1.0 / s**2
             mu = float(np.sum(w * y) / np.sum(w))

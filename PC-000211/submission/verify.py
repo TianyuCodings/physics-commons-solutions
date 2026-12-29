@@ -5511,9 +5511,13 @@ def main():
     print(f"  NLO GLR-MQ Au197 (2->10 GeV, x=1e-5): dSigma={dq_glr:+.1f}%, dg={dg_glr:+.1f}% (2211.14094 ref: -10%, -14% to -15%)")
 
     # -------------------------------------------------------------------------
-    # SECTION 2: Exact Woods-Saxon KLP Unitarity & NLO DGLAP / Convex-LP Bounds
+    # SECTION 2: Conditional Woods-Saxon KLP Unitarity & NLO DGLAP / Convex-LP Bounds
     # -------------------------------------------------------------------------
-    print("\n[2] MODEL-INDEPENDENT KLP UNITARITY & NLO-DGLAP / CONVEX-LP LOWER BOUNDS (A = 12..208)")
+    print("\n[2] CONDITIONAL KLP UNITARITY & NLO-DGLAP / CONVEX-LP LOWER BOUNDS (x = 9.30e-4, A = 12..208)")
+    print("  Conditionality: evaluated at grid node x=9.30e-04, Q0^2=2.4 GeV^2, linear 2-loop MS-bar DGLAP,")
+    print("  CT18ANLO proton baseline, EPPS21 central quark singlet (Xe131 A^(1/3)-interpolated), Woods-Saxon")
+    print("  KLP model & slope (soft alpha'=0.25 / hard alpha'=0.116 GeV^-2), assumed large-x upper caps (LP),")
+    print("  and EPPS21 central gluon at x >= 0.05 (evolved KLP values).")
     geoms = {k: NuclearGeometry(v["A"], v["Z"], v["R"], v["d"], v["w"]) for k, v in NUCLEI_WS.items()}
     U_4   = solver.evolution_matrix(Q0, 2.0, as_ct18)
     U_22  = solver.evolution_matrix(Q0, np.sqrt(22.4), as_ct18)
@@ -5586,6 +5590,24 @@ def main():
     qf_m10 = float((U_22[nx:, :nx][idx_1e3] @ (0.90 * Om_pb0)) / gp1_22[idx_1e3])
     es_m10 = float((U_22[nx:, nx:][idx_1e3] @ G_ks_pb + U_22[nx:, :nx][idx_1e3] @ (0.90 * Om_pb0)) / gp1_22[idx_1e3])
     print(f"  Quark-singlet -10% sensitivity (Pb208, Q^2=22.4): q-only {qf_nom:.4f}->{qf_m10:.4f}, ev(KLPs) {pb_ev_klps_22:.4f}->{es_m10:.4f}")
+    # Dependence on x>=0.05 gluon matching, x-interpolation (9.30e-4 vs 1.00e-3 vs CMS x_LO=1.88e-3), and CMS Table 2 comparison
+    rg_ks_vec22 = (U_22[nx:, nx:] @ G_ks_pb + U_22[nx:, :nx] @ Om_pb0) / gp1_22
+    sp_ks_22 = CubicSpline(np.log(xf), rg_ks_vec22)
+    es_1e3 = float(sp_ks_22(np.log(1.0e-3)))
+    es_xlo = float(sp_ks_22(np.log(M_UPS**2 / 217.92**2)))
+    g_m15 = np.where(xf < 0.05, ub_s_pb * G_p0, 0.85 * G_pb0)
+    g_p15 = np.where(xf < 0.05, ub_s_pb * G_p0, 1.15 * G_pb0)
+    g_fpt = np.where(xf < 0.05, ub_s_pb * G_p0, G_p0)
+    es_g_m15 = float((U_22[nx:, nx:][idx_1e3] @ g_m15 + U_22[nx:, :nx][idx_1e3] @ Om_pb0) / gp1_22[idx_1e3])
+    es_g_p15 = float((U_22[nx:, nx:][idx_1e3] @ g_p15 + U_22[nx:, :nx][idx_1e3] @ Om_pb0) / gp1_22[idx_1e3])
+    es_g_fpt = float((U_22[nx:, nx:][idx_1e3] @ g_fpt + U_22[nx:, :nx][idx_1e3] @ Om_pb0) / gp1_22[idx_1e3])
+    print(f"  x>=0.05 gluon sensitivity of ev(KLPs) (Pb208, x=9.30e-4, Q^2=22.4): EPPS21={pb_ev_klps_22:.4f} | 0.85*EPPS21={es_g_m15:.4f} | 1.15*EPPS21={es_g_p15:.4f} | free-p G_p={es_g_fpt:.4f} | zero={float((U_22[nx:,nx:][idx_1e3]@np.where(xf<0.05,ub_s_pb*G_p0,0.0)+U_22[nx:,:nx][idx_1e3]@Om_pb0)/gp1_22[idx_1e3]):.4f}")
+    print(f"  x-grid check for Pb208 ev(KLPs) (Q^2=22.4): x=9.30e-4 -> {pb_ev_klps_22:.4f} | interp x=1.00e-3 -> {es_1e3:.4f} | x_LO(W=217.9)=1.88e-3 -> {es_xlo:.4f}")
+    cms_rg = HEPDATA["CMS2026_Upsilon_Table2"]["Rg_Pb"]
+    cms_rg_err = float(np.hypot(HEPDATA["CMS2026_Upsilon_Table2"]["Rg_stat"], HEPDATA["CMS2026_Upsilon_Table2"]["Rg_syst"]))
+    pull_cms_klps = (cms_rg - pb_ev_klps_22) / cms_rg_err
+    print(f"  CMS PRL 2026 Table 2 comparison: R_g^Pb = {cms_rg:.2f} ± {HEPDATA['CMS2026_Upsilon_Table2']['Rg_stat']:.2f} (stat) ± {HEPDATA['CMS2026_Upsilon_Table2']['Rg_syst']:.2f} (syst) [tot ±{cms_rg_err:.3f}] lies {cms_rg - pb_ev_klps_22:+.4f} ({pull_cms_klps:+.2f}σ) just below conditional ev(KLPs)={pb_ev_klps_22:.4f}")
+    assert abs(pull_cms_klps) < 0.15 and es_g_m15 < cms_rg < pb_ev_klps_22
 
     # -------------------------------------------------------------------------
     # SECTION 3: Complex-Contour NLO Photoproduction & J/psi vs. Upsilon Stability
@@ -5629,6 +5651,32 @@ def main():
             jpsi_qshare_125 = qsh
         print(f"  {Wv:7.2f} | {x_lo:8.2e} | {Sexp:7.4f} | {rg_lo:10.4f} | {vals_j[0]:7.4f} | {vals_j[1]:7.4f} | {vals_j[2]:7.4f} | {vals_j[3]:7.4f} | {qsh*100:11.1f}%")
     assert jpsi_scale_ratio_125 > 2.5 and jpsi_qshare_125 > 0.65
+
+    # Also evaluate exact NLO coherent J/psi for the conditional KLP-soft floor (Q0^2=2.4 -> mu) across ALICE 2023 energies
+    print("  Coherent J/psi exact NLO sqrt(R'R) for conditional KLP-soft floor vs ALICE 2023:")
+    print(f"  {'W [GeV]':7s} | {'ALICE23':7s} | {'KLP mu=1.55':11s} | {'KLP mu=2.00':11s} | {'KLP mu=2.39':11s} | {'KLP mu=3.10':11s}")
+    ev_p_j = {}; ev_k_j = {}
+    for mu_j in [1.55, 2.00, 2.39, 3.10]:
+        if mu_j <= Q0 + 1e-3:
+            ev_p_j[mu_j] = (Om_p0, G_p0); ev_k_j[mu_j] = (Om_pb0, G_ks_pb)
+        else:
+            ev_p_j[mu_j] = solver.evolve(Om_p0, G_p0, Q0, mu_j, as_ct18, order=1)
+            ev_k_j[mu_j] = solver.evolve(Om_pb0, G_ks_pb, Q0, mu_j, as_ct18, order=1)
+    klp_jpsi_125 = []
+    for Wv, Sexp in zip(W_al23, R_al23):
+        xi = M_JPSI**2 / (2.0 * Wv**2 - M_JPSI**2)
+        vals_k = []
+        for mu_j in [1.55, 2.00, 2.39, 3.10]:
+            qj = NLOPhotoprodQuadrature(xi, m_c, mu_j, mu_j, as_ct18(mu_j), nf=4, n_gl=32)
+            op, gp = ev_p_j[mu_j]; oA, gA = ev_k_j[mu_j]
+            sp_gp, sp_op = CubicSpline(np.log(xf), gp), CubicSpline(np.log(xf), op)
+            sp_gA, sp_oA = CubicSpline(np.log(xf), gA), CubicSpline(np.log(xf), oA)
+            igp, iqp = qj.eval_amplitude(lambda x: sp_gp(np.log(np.clip(x, xf[0], 1.0))), lambda x: sp_op(np.log(np.clip(x, xf[0], 1.0))))
+            igA, iqA = qj.eval_amplitude(lambda x: sp_gA(np.log(np.clip(x, xf[0], 1.0))), lambda x: sp_oA(np.log(np.clip(x, xf[0], 1.0))))
+            vals_k.append(abs(igA + iqA) / abs(igp + iqp))
+        if abs(Wv - 124.69) < 0.5: klp_jpsi_125 = vals_k
+        print(f"  {Wv:7.2f} | {Sexp:7.4f} | {vals_k[0]:11.4f} | {vals_k[1]:11.4f} | {vals_k[2]:11.4f} | {vals_k[3]:11.4f}")
+    assert 0.68 < min(klp_jpsi_125) < 0.72 and 0.75 < max(klp_jpsi_125) < 0.79
 
     # Upsilon(1S) at W = 217.92 GeV across mu in {m_b/2, m_b, 2m_b}
     ups_rpr_scales = []
@@ -5685,12 +5733,15 @@ def main():
     print(f"  IA Baseline Discrepancy (W=217.92 GeV): Kryshen={sig_ia_218_kr:.1f} nb vs CMS implied={sig_ia_218_cms:.1f} nb (ratio={sig_ia_218_kr/sig_ia_218_cms:.3f})")
     assert 1.20 < ia_ratio < 1.28
 
-    # Check Eskola 2303.03007 Fig. 6 y=0 cross-section benchmark
+    # Check Eskola 2303.03007 Fig. 7 data-driven y=0 cross-section benchmark
     k0_y = 0.5 * M_UPS; W0_y = np.sqrt(M_UPS * sqrt_s)
     ia_y0 = 2.0 * pb_geom_ups.ww_photon_flux(k0_y, sqrt_s) * dsdt_gp_kryshen(W0_y) * pb_geom_ups.int_FA2_dt(M_N**2 * (M_UPS / W0_y)**4) * 1e-3
     dd_y0 = [ia_y0 * r for r in ups_rpr_scales]
-    print(f"  Eskola (2303.03007) Fig. 6 y=0 benchmark: m_b/2={dd_y0[0]:.2f}, m_b={dd_y0[1]:.2f}, 2m_b={dd_y0[2]:.2f} ub (ref: ~17.2, ~14.7, ~13.1)")
+    print(f"  Eskola (2303.03007) Fig. 7 data-driven y=0 benchmark: m_b/2={dd_y0[0]:.2f}, m_b={dd_y0[1]:.2f}, 2m_b={dd_y0[2]:.2f} ub (ref: ~17.2, ~14.7, ~13.1)")
     assert 16.5 < dd_y0[0] < 17.6 and 14.0 < dd_y0[1] < 15.1 and 12.4 < dd_y0[2] < 13.5
+    rg_cms_kr = float(np.sqrt(HEPDATA["CMS2026_Upsilon_Table2"]["sig_gammaPb_nb"] / sig_ia_218_kr))
+    rg_cms_kr_err = 0.5 * rg_cms_kr * float(np.hypot(HEPDATA["CMS2026_Upsilon_Table2"]["sig_stat"], HEPDATA["CMS2026_Upsilon_Table2"]["sig_syst"]) / HEPDATA["CMS2026_Upsilon_Table2"]["sig_gammaPb_nb"])
+    print(f"  CMS Table 2 R_g^Pb rescaled to Kryshen IA ({sig_ia_218_kr:.1f} nb): {rg_cms_kr:.3f} ± {rg_cms_kr_err:.3f} (vs CMS published 0.55 ± 0.12)")
 
     def eval_ups_S_array(nuc_arr, p_arr, as_val, mult=1.0, paired_p=False):
         mu_v = mult * m_b
@@ -5821,17 +5872,16 @@ def main():
     print(f"  EPPS21 90% CL lower tail audit: quad-min S_bin1={res_q.fun:.4f} -> Rg(1e-3,2.4)={rg_quad_1e3:+.4f}; asym-lower S_bin1={s0_e-np.linalg.norm(g_neg):.4f} -> Rg(1e-3,2.4)={rg_asym[3]:+.4f} (NEGATIVE!)")
 
     # -------------------------------------------------------------------------
-    # SECTION 5: J/psi (2.4 GeV^2) -> Upsilon(1S) (22.4 GeV^2) Linear vs GLR-MQ Test
+    # SECTION 5: Scheme-Consistent NLO Upsilon(1S) Evolution Benchmark (Linear DGLAP vs GLR-MQ)
     # -------------------------------------------------------------------------
-    print("\n[5] J/psi -> Upsilon(1S) Q^2-EVOLUTION TEST (LINEAR NLO DGLAP VS NONLINEAR GLR-MQ)")
+    print("\n[5] SCHEME-CONSISTENT NLO Upsilon(1S) EVOLUTION BENCHMARK (LINEAR DGLAP VS NONLINEAR GLR-MQ; NO DISCRIMINATION)")
+    print("  Note: LO-IA J/psi initial-condition evolution runs are withdrawn (LO-IA J/psi is biased upward by +0.25..+0.45 at NLO).")
     klp_fs = klp_unitarity_bound(geoms["Pb208"], xf, 4.0, 0.25)
     klp_fh = klp_unitarity_bound(geoms["Pb208"], xf, 4.15, 0.116)
-    x_kj = np.array([1e-6, 1.5e-5, 4e-5, 8.4e-5, 6.17e-4, 3.55e-3, 5.85e-3, 1.6e-2, 5e-2, 0.1, 0.3, 0.8, 1.0])
-    R_ac = np.array([0.45, 0.467, 0.504, 0.449, 0.643, 0.826, 0.879, 0.960, 1.05, 1.16, 1.00, 1.00, 1.00])
-    R_lo = np.array([0.36, 0.369, 0.451, 0.402, 0.616, 0.777, 0.840, 0.914, 1.00, 1.10, 1.00, 1.00, 1.00])
-    R_at = np.array([0.45, 0.467, 0.504, 0.449, 0.755, 0.826, 0.879, 0.960, 1.05, 1.16, 1.00, 1.00, 1.00])
 
-    s_jpsi_lin_mb = s_klp_lin_mb = s_epps_glr_mb = 0.0
+    s_klp_lin_mb = s_klph_lin_mb = s_epps_lin_mb = s_epps_glr125_mb = s_epps_glr112_mb = 0.0
+    sqrt_rpr_mid = {}
+    q_mid_mb = NLOPhotoprodQuadrature(xi_mid, m_b, m_b, m_b, as_ct18(m_b), nf=4, n_gl=32)
     for mult, mtag in [(0.5, "m_b/2"), (1.0, "m_b"), (2.0, "2m_b")]:
         mu_e = mult * m_b; as_e = as_ct18(mu_e)
         q_e = [[NLOPhotoprodQuadrature(xi_n, m_b, mu_e, mu_e, as_e, nf=4, n_gl=32) for _, xi_n, _ in bn[0]] for bn in ups_bins]
@@ -5853,27 +5903,45 @@ def main():
         print(f"  --- Scale mu = {mtag} ({mu_e:.2f} GeV) ---")
         for cname, g_i, r0 in [
             ("Zero gluon (x<0.05) + DGLAP",     np.where(xf < 0.05, 0.0, G_pb0), 0.0),
-            ("KLP soft unitarity  + DGLAP",     np.where(xf < 0.05, klp_fs * G_p0, G_pb0), 0.0),
-            ("KLP hard unitarity  + DGLAP",     np.where(xf < 0.05, klp_fh * G_p0, G_pb0), 0.0),
-            ("ALICE+CMS J/psi     + DGLAP",     np.interp(np.log(xf), np.log(x_kj), R_ac) * G_p0, 0.0),
-            ("ALICE+CMS -1sigma   + DGLAP",     np.interp(np.log(xf), np.log(x_kj), R_lo) * G_p0, 0.0),
-            ("ATLAS 2025 midrap   + DGLAP",     np.interp(np.log(xf), np.log(x_kj), R_at) * G_p0, 0.0),
-            ("ALICE+CMS J/psi     + GLR(1.25)", np.interp(np.log(xf), np.log(x_kj), R_ac) * G_p0, 1.25),
+            ("KLP soft floor      + DGLAP",     np.where(xf < 0.05, klp_fs * G_p0, G_pb0), 0.0),
+            ("KLP hard floor      + DGLAP",     np.where(xf < 0.05, klp_fh * G_p0, G_pb0), 0.0),
+            ("EPPS21 central      + DGLAP",     G_pb0, 0.0),
             ("EPPS21 central      + GLR(1.25)", G_pb0, 1.25),
             ("EPPS21 central      + GLR(1.12)", G_pb0, 1.12),
         ]:
             if r0 > 0:
                 oA, gA = solver.evolve(Om_pb0, g_i, Q0, mu_e, as_ct18, order=1, glr_A=208, glr_R_fm=r0 * 208**(1/3))
-                s1, s2 = ev_S(oA, gA, Om_pg125 if r0 == 1.25 else Om_pg112, G_pg125 if r0 == 1.25 else G_pg112)
+                oP_u, gP_u = (Om_pg125, G_pg125) if r0 == 1.25 else (Om_pg112, G_pg112)
             else:
                 oA, gA = solver.evolve(Om_pb0, g_i, Q0, mu_e, as_ct18, order=1)
-                s1, s2 = ev_S(oA, gA, Om_pe, G_pe)
+                oP_u, gP_u = Om_pe, G_pe
+            s1, s2 = ev_S(oA, gA, oP_u, gP_u)
             if mult == 1.0:
-                if cname.startswith("ALICE+CMS J/psi     + DGLAP"): s_jpsi_lin_mb = s1
+                spgA, spoA = CubicSpline(np.log(xf), gA), CubicSpline(np.log(xf), oA)
+                spgP, spoP = CubicSpline(np.log(xf), gP_u), CubicSpline(np.log(xf), oP_u)
+                gp_m, qp_m = q_mid_mb.eval_amplitude(lambda x: spgP(np.log(np.clip(x, xf[0], 1.0))), lambda x: spoP(np.log(np.clip(x, xf[0], 1.0))))
+                gA_m, qA_m = q_mid_mb.eval_amplitude(lambda x: spgA(np.log(np.clip(x, xf[0], 1.0))), lambda x: spoA(np.log(np.clip(x, xf[0], 1.0))))
+                sqrt_rpr_mid[cname] = (abs(gA_m + qA_m) / abs(gp_m + qp_m), float(gA[idx_1e3] / gP_u[idx_1e3]))
                 if cname.startswith("KLP soft"): s_klp_lin_mb = s1
-                if cname.startswith("EPPS21 central      + GLR(1.25)"): s_epps_glr_mb = s1
+                if cname.startswith("KLP hard"): s_klph_lin_mb = s1
+                if cname.startswith("EPPS21 central      + DGLAP"): s_epps_lin_mb = s1
+                if cname.startswith("EPPS21 central      + GLR(1.25)"): s_epps_glr125_mb = s1
+                if cname.startswith("EPPS21 central      + GLR(1.12)"): s_epps_glr112_mb = s1
             print(f"    {cname:32s}: S_bin1={s1:.4f}, S_bin2={s2:.4f}")
-    assert s_jpsi_lin_mb > 0.74 and 0.25 < s_klp_lin_mb < 0.30 and 0.37 < s_epps_glr_mb < 0.42
+    print("  Comparison with CMS PRL 2026 at mu = m_b (demonstrating NO linear vs nonlinear discrimination):")
+    for cname, sval in [
+        ("KLP soft floor      + DGLAP",     s_klp_lin_mb),
+        ("KLP hard floor      + DGLAP",     s_klph_lin_mb),
+        ("EPPS21 central      + GLR(1.25)", s_epps_glr125_mb),
+        ("EPPS21 central      + GLR(1.12)", s_epps_glr112_mb),
+    ]:
+        p_raw = (sval - 0.25) / 0.07
+        p_ln  = logn_ia_pull(sval, 0.0, 0.25, 0.07, 0.20)
+        sr, rg_v = sqrt_rpr_mid[cname]
+        print(f"    {cname:32s}: S_bin1={sval:.4f} (pull={p_raw:+.2f}σ, logN 20% IA={p_ln:.2f}σ) | W=217.92 NLO sqrt(R'R)={sr:.4f} vs Rg(9.30e-4)={rg_v:.4f}")
+    assert abs(s_epps_lin_mb - S_epps_mb[0, 0]) < 0.005
+    assert 0.25 < s_klp_lin_mb < 0.30 and abs(s_klp_lin_mb - 0.25) / 0.07 < 0.6
+    assert 0.37 < s_epps_glr125_mb < 0.42 and sqrt_rpr_mid["KLP soft floor      + DGLAP"][0] < 0.55
 
     # -------------------------------------------------------------------------
     # SECTION 6: Paukkunen-Zurita Hessian Profiling & nNNPDF3.0 Reweighting
@@ -5949,13 +6017,32 @@ def main():
         p0 = asym_hessian_90(arr_rg); p1 = pz_eval_obs(arr_rg, wm, Bm, Tv, True)
         print(f"    {tag}: chi2 {c0:5.2f}->{c1:5.2f} (P/T={Pp/Tv:.3f}) | Rg(1e-3,22.4): {p0[0]:.3f}+{p0[1]:.3f}-{p0[2]:.3f} -> {p1[0]:.3f}+{p1[1]:.3f}-{p1[2]:.3f}")
     rg_nn_22 = arrs["Rg_nuc__Pb208__nn"][1:, 1, 2]
-    n0 = wstats_90(rg_nn_22, np.ones(200)/200.0)
+    w_unif_all = np.ones(200) / 200.0
+    w_unif_pos = np.where(pos_mask, 1.0, 0.0); w_unif_pos /= np.sum(w_unif_pos)
+    w_unif_klp = np.where(klp_mask, 1.0, 0.0); w_unif_klp /= np.sum(w_unif_klp)
+    n0 = wstats_90(rg_nn_22, w_unif_all)
+    n0_pos = wstats_90(rg_nn_22, w_unif_pos)
+    n0_klp = wstats_90(rg_nn_22, w_unif_klp)
     ng = wstats_90(rg_nn_22, wp_nn_I); nb = wstats_90(rg_nn_22, wp_nn_bf)
     np_s = wstats_90(rg_nn_22, wp_nn_pos); nk_s = wstats_90(rg_nn_22, wp_nn_klp)
     print(f"    nNNPDF3.0 (GK all): chi2 {c0_nn:5.2f}->{c1_nn:5.2f} (Neff={neff_gk:5.1f}/200) | Rg(1e-3,22.4): {n0[0]:.3f}+{n0[1]:.3f}-{n0[2]:.3f} -> {ng[0]:.3f}+{ng[1]:.3f}-{ng[2]:.3f}")
     print(f"    nNNPDF3.0 (BF all): chi2      ->{c1_bf:5.2f} (Neff={neff_bf:5.1f}/200) | -> {nb[0]:.3f}+{nb[1]:.3f}-{nb[2]:.3f}")
-    print(f"    nNNPDF3.0 (GK pos): chi2      ->{c1_pos:5.2f} (Neff={neff_pos:5.1f}/155) | -> {np_s[0]:.3f}+{np_s[1]:.3f}-{np_s[2]:.3f}")
-    print(f"    nNNPDF3.0 (GK KLP): chi2      ->{c1_klp:5.2f} (Neff={neff_klp:5.1f}/120) | -> {nk_s[0]:.3f}+{nk_s[1]:.3f}-{nk_s[2]:.3f}")
+    print(f"    nNNPDF3.0 (GK pos): chi2      ->{c1_pos:5.2f} (Neff={neff_pos:5.1f}/155) | pos-prior {n0_pos[0]:.3f}+{n0_pos[1]:.3f}-{n0_pos[2]:.3f} -> {np_s[0]:.3f}+{np_s[1]:.3f}-{np_s[2]:.3f}")
+    print(f"    nNNPDF3.0 (GK KLP): chi2      ->{c1_klp:5.2f} (Neff={neff_klp:5.1f}/120) | KLP-prior {n0_klp[0]:.3f}+{n0_klp[1]:.3f}-{n0_klp[2]:.3f} -> {nk_s[0]:.3f}+{nk_s[1]:.3f}-{nk_s[2]:.3f}")
+    # Explicit 90% CL width decomposition separating positivity/KLP filtering from CMS data-driven narrowing
+    print("    nNNPDF3.0 90% CL width decomposition at Pb208, x=1e-3 (filtering vs. CMS data):")
+    for q_idx_w, q2_w in [(0, 2.4), (1, 22.4), (2, 100.0)]:
+        rv = arrs["Rg_nuc__Pb208__nn"][1:, q_idx_w, 2]
+        s_raw = wstats_90(rv, w_unif_all); w_raw = s_raw[1] + s_raw[2]
+        s_all = wstats_90(rv, wp_nn_I);    w_all = s_all[1] + s_all[2]
+        s_p0  = wstats_90(rv, w_unif_pos); w_p0  = s_p0[1]  + s_p0[2]
+        s_p1  = wstats_90(rv, wp_nn_pos);  w_p1  = s_p1[1]  + s_p1[2]
+        s_k0  = wstats_90(rv, w_unif_klp); w_k0  = s_k0[1]  + s_k0[2]
+        s_k1  = wstats_90(rv, wp_nn_klp);  w_k1  = s_k1[1]  + s_k1[2]
+        print(f"      Q^2={q2_w:5.1f}: raw={w_raw:.4f} -> pos-prior={w_p0:.4f} ({(w_p0/w_raw-1)*100:+.1f}% filter) -> pos+CMS={w_p1:.4f} ({(w_p1/w_p0-1)*100:+.1f}% data; {(w_p1/w_raw-1)*100:+.1f}% combined) | all+CMS={w_all:.4f} ({(w_all/w_raw-1)*100:+.1f}% data) | KLP-prior={w_k0:.4f} -> KLP+CMS={w_k1:.4f} ({(w_k1/w_k0-1)*100:+.1f}% data)")
+        if q_idx_w == 1:
+            assert 0.134 < w_raw < 0.137 and 0.110 < w_p0 < 0.114 and 0.099 < w_p1 < 0.102
+            assert 0.08 < (1.0 - w_p1 / w_p0) < 0.12
     assert neff_gk > 130.0 and neff_bf > 150.0 and neff_pos > 110.0 and P_e / 33.0 < 0.03
     # Cross-check exact log-normal IA nuisance (marginalized for nNNPDF3.0, profiled for EPPS21) & naive D'Agostini data-cov!
     Cinv_noia_d = np.linalg.inv(build_ups_cov(0.00, None))
@@ -6020,8 +6107,8 @@ def main():
     e_T1_24 = pz_eval_obs(arrs["Rg_nuc__Pb208__epps"][:, 0, 2], w_ep_T1, B_ep_T1,  1.0, True)
     e_33_22 = pz_eval_obs(rge_22, w_ep_II, B_ep_II, 33.0, True)
     e_T1_22 = pz_eval_obs(rge_22, w_ep_T1, B_ep_T1,  1.0, True)
-    print(f"    EPPS21 Fit II (T=33): chi2/17 {c0_II:.1f}->{c1_II:.1f}, P/T={P_II/33:.3f} | ATLAS-mid P/T={P_at/33:.3f}")
-    print(f"    nNNPDF3.0 Fit II    : chi2/17 -> {c1_nn_II:.1f}, Neff={neff_nn_II:.1f}/200 (SEVERE WEIGHT COLLAPSE!)")
+    print(f"    EPPS21 Fit II (T=33): chi2(17 pts) {c0_II:.1f}->{c1_II:.1f} (chi2/17={c1_II/17:.2f}), P/T={P_II/33:.3f} | ATLAS-mid P/T={P_at/33:.3f}")
+    print(f"    nNNPDF3.0 Fit II    : chi2(17 pts) -> {c1_nn_II:.1f} (chi2/17={c1_nn_II/17:.2f}), Neff={neff_nn_II:.1f}/200 (SEVERE WEIGHT COLLAPSE!)")
     print(f"    Rg(1e-3, 2.4): Prior={e_pr_24[0]:.3f}+{e_pr_24[1]:.3f}-{e_pr_24[2]:.3f} | FitII(T=33)={e_33_24[0]:.3f}+{e_33_24[1]:.3f}-{e_33_24[2]:.3f} (x{(e_33_24[1]+e_33_24[2])/(e_pr_24[1]+e_pr_24[2]):.2f}) | ATLAS={e_at_24[0]:.3f} | Buggy(T=1)={e_T1_24[0]:.3f}+{e_T1_24[1]:.3f}-{e_T1_24[2]:.3f} (x{(e_T1_24[1]+e_T1_24[2])/(e_pr_24[1]+e_pr_24[2]):.2f})")
     print(f"    Rg(1e-3,22.4): FitII(T=33)={e_33_22[0]:.3f}+{e_33_22[1]:.3f}-{e_33_22[2]:.3f} vs Buggy(T=1)={e_T1_22[0]:.3f}+{e_T1_22[1]:.3f}-{e_T1_22[2]:.3f}")
     assert P_II / 33.0 > 1.0 and neff_nn_II < 3.0 and (e_T1_24[1]+e_T1_24[2]) < 0.55 * (e_33_24[1]+e_33_24[2])
@@ -6029,10 +6116,10 @@ def main():
     # -------------------------------------------------------------------------
     # SECTION 7: Correlated A-Dependence Propagation (Clean Fit I) Across A = 12..208
     # -------------------------------------------------------------------------
-    print("\n[7] CORRELATED A-DEPENDENCE PROPAGATION (CLEAN FIT I, A = 12..208) & MASTER BOUNDS")
+    print("\n[7] CORRELATED A-DEPENDENCE PROPAGATION (CLEAN FIT I, A = 12..208) & 90% CL POSTERIORS")
     for q_idx, Q2_v in [(1, 22.4), (2, 100.0)]:
         print(f"  --- x = 1e-3, Q^2 = {Q2_v} GeV^2 (90% CL) ---")
-        print(f"  {'Nuc':5s} | {'EPPS21 prior -> FitI':31s} | {'nNNPDF3.0 prior -> FitI (all)':31s} | {'nNNPDF3.0 pos+FitI':24s}")
+        print(f"  {'Nuc':5s} | {'EPPS21 prior -> FitI':31s} | {'nNNPDF3.0 raw -> FitI (all)':31s} | {'nNNPDF3.0 pos-prior -> pos+FitI':35s}")
         for nname in ["C12", "O16", "Fe56", "Xe131", "Au197", "Pb208"]:
             if f"Rg_nuc__{nname}__epps" in arrs:
                 re_a = arrs[f"Rg_nuc__{nname}__epps"][:, q_idx, 2]
@@ -6041,11 +6128,12 @@ def main():
             else:
                 se = "(not in EPPS21)"
             rn_a = arrs[f"Rg_nuc__{nname}__nn"][1:, q_idx, 2]
-            n0 = wstats_90(rn_a, np.ones(200)/200.0)
-            n1 = wstats_90(rn_a, wp_nn_I); np1 = wstats_90(rn_a, wp_nn_pos)
+            n0 = wstats_90(rn_a, w_unif_all)
+            n1 = wstats_90(rn_a, wp_nn_I)
+            np0 = wstats_90(rn_a, w_unif_pos); np1 = wstats_90(rn_a, wp_nn_pos)
             sn = f"{n0[0]:.3f}±{(n0[1]+n0[2])/2:.3f} -> {n1[0]:.3f}+{n1[1]:.3f}-{n1[2]:.3f}"
-            sp = f"{np1[0]:.3f}+{np1[1]:.3f}-{np1[2]:.3f}"
-            print(f"  {nname:5s} | {se:31s} | {sn:31s} | {sp:24s}")
+            sp = f"{np0[0]:.3f}±{(np0[1]+np0[2])/2:.3f} -> {np1[0]:.3f}+{np1[1]:.3f}-{np1[2]:.3f}"
+            print(f"  {nname:5s} | {se:31s} | {sn:31s} | {sp:35s}")
 
     # Print Pb208 Clean Fit I posterior across x in {1e-5, 1e-4, 1e-3, 1e-2} at Q^2 = 2.4, 22.4, 100.0
     print("\n  Pb208 Clean Fit I Posterior across (x, Q^2) [90% CL]:")

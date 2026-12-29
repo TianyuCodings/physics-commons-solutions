@@ -26,7 +26,7 @@ SECTION 1: COVARIANT FINITE-RANGE PERTURBATIONS & SYNCHRONOUS-GAUGE PROOF
 SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS
 ==============================================================================
   Planck 2018 flat LCDM+rad: Om0=0.313772, fd0=0.842874, f0=0.525924, H0*t0=0.951647
-  First-integral drag/static = f0*(H0*t0) = 0.500494 (enhancement factor 1+ratio = 1.500494)
+  First-integral drag/static = f0*(H0*t0) = 0.500494 (infinite-range linear 1+ratio = 1.500494)
   Slow-roll (DF26 Sec. 6)    = 0.207929 (~21%); first-integral/slow-roll = 2.4070x
     Full KG ODE beta=0.0001: (-phip1/beta)=0.755048 (ana 0.755048), drag/static=0.500494
     Full KG ODE beta=0.0100: (-phip1/beta)=0.754535 (ana 0.755048), drag/static=0.500622
@@ -34,19 +34,25 @@ SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS
     Full KG ODE beta=0.0500: (-phip1/beta)=0.742310 (ana 0.755048), drag/static=0.503684
   Om0 insensitivity of f0*H0*t0: 0.280->0.4847, 0.296->0.4923, 0.303->0.4956, 0.311->0.4995, 0.315->0.5013, 0.330->0.5078
 
-  Fourier velocity-force projection kappa_proj at lambda_C = 8.0 Mpc:
-    R_s=1.0 Mpc/h, k_v=0.20 h/Mpc: lin=1.907, NL(8Mpc)=0.320, NL(massless)=0.584
-    R_s=1.0 Mpc/h, k_v=0.30 h/Mpc: lin=1.907, NL(8Mpc)=0.450, NL(massless)=0.644
-    R_s=1.0 Mpc/h, k_v=0.50 h/Mpc: lin=1.907, NL(8Mpc)=0.597, NL(massless)=0.697
-    R_s=2.7 Mpc/h, k_v=0.20 h/Mpc: lin=2.445, NL(8Mpc)=0.722, NL(massless)=0.695
-    R_s=2.7 Mpc/h, k_v=0.30 h/Mpc: lin=2.445, NL(8Mpc)=0.956, NL(massless)=0.754
-    R_s=2.7 Mpc/h, k_v=0.50 h/Mpc: lin=2.445, NL(8Mpc)=1.168, NL(massless)=0.798
+  Fourier velocity-force projection kappa_proj (Eq. 14) at lambda_C = 8.0 Mpc vs massless (lambda_C -> inf):
+    R_s=1.0 Mpc/h, k_v=0.20 h/Mpc: lin(8Mpc)=1.907, lin(inf)=1.000, NL(8Mpc)=0.320, NL(inf)=0.584
+    R_s=1.0 Mpc/h, k_v=0.30 h/Mpc: lin(8Mpc)=1.907, lin(inf)=1.000, NL(8Mpc)=0.450, NL(inf)=0.644
+    R_s=1.0 Mpc/h, k_v=0.50 h/Mpc: lin(8Mpc)=1.907, lin(inf)=1.000, NL(8Mpc)=0.597, NL(inf)=0.697
+    R_s=2.7 Mpc/h, k_v=0.20 h/Mpc: lin(8Mpc)=2.445, lin(inf)=1.000, NL(8Mpc)=0.722, NL(inf)=0.695
+    R_s=2.7 Mpc/h, k_v=0.30 h/Mpc: lin(8Mpc)=2.445, lin(inf)=1.000, NL(8Mpc)=0.956, NL(inf)=0.754
+    R_s=2.7 Mpc/h, k_v=0.50 h/Mpc: lin(8Mpc)=2.445, lin(inf)=1.000, NL(8Mpc)=1.168, NL(inf)=0.798
 
-  Tightened flat-potential warp bounds (lambda_C >= 8 Mpc):
-    Static only (DF26)         (eta=1.0000): fid_unm=0.000765, fid_mask=0.000729, cons=0.001646 (|b|<0.0287)
-    Pessimistic NL (kp=0.32)   (eta=1.1602): fid_unm=0.000659, fid_mask=0.000628, cons=0.001418 (|b|<0.0266)
-    Conservative NL (kp=0.45)  (eta=1.2252): fid_unm=0.000624, fid_mask=0.000595, cons=0.001343 (|b|<0.0259)
-    Linear drag (kp=1.00)      (eta=1.5005): fid_unm=0.000510, fid_mask=0.000486, cons=0.001097 (|b|<0.0234)
+  Model-dependent flat-potential drag-rescaled sensitivity estimates (rescaling DF26 static 8 Mpc limits; NOT data-level bounds):
+  Projection Regime                    kappa_proj  eta_drag |   fid_unm   fid_msk  cons_est  |b|_est
+  Published static baseline (DF26)          0.000    1.0000 |  0.000765  0.000729  0.001645   0.0287
+  NL 8 Mpc min (Rs=1.0, kv=0.20)            0.320    1.1604 |  0.000659  0.000628  0.001418   0.0266
+  NL 8 Mpc mid (Rs=1.0, kv=0.30)            0.450    1.2252 |  0.000624  0.000595  0.001343   0.0259
+  NL inf-range min (Rs=1.0, kv=0.20)        0.584    1.2923 |  0.000592  0.000564  0.001273   0.0252
+  NL inf-range max (Rs=2.7, kv=0.50)        0.798    1.3994 |  0.000546  0.000521  0.001176   0.0242
+  Linear inf-range benchmark                1.000    1.5005 |  0.000510  0.000486  0.001097   0.0234
+  NL 8 Mpc max (Rs=2.7, kv=0.50)            1.168    1.5846 |  0.000483  0.000460  0.001038   0.0228
+  Linear 8 Mpc (Rs=1.0 Mpc/h)               1.907    1.9542 |  0.000391  0.000373  0.000842   0.0205
+  Linear 8 Mpc (Rs=2.7 Mpc/h)               2.445    2.2236 |  0.000344  0.000328  0.000740   0.0192
 
   Massive oscillating scalar (V=0.5*m^2*phi^2+Lambda, phi_i=0, dphi_i=0):
     m/H0=  0.0 (lam=    inf Mpc, T=   inf Gyr): drag/stat(t0)= +0.500, env= 0.500, R_dyn=1.000
@@ -62,17 +68,41 @@ SECTION 2: CONFORMAL VELOCITY DRAG, FOURIER PROJECTION & MASSIVE SCALARS
     lam=44.5Mpc(T=0.912Gyr)->1.0060, lam=14.8Mpc(T=0.303Gyr)->1.0523, lam= 8.0Mpc(T=0.164Gyr)->1.1423, lam= 4.5Mpc(T=0.091Gyr)->0.8966, lam= 2.0Mpc(T=0.041Gyr)->0.1811, lam= 0.4Mpc(T=0.008Gyr)->0.0067
 
 ==============================================================================
-SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT (2026) BEST-FITS
+SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT (2026) ANALYSIS
 ==============================================================================
-  Model                     wt0(pub)   w_phi0    theta0     2b^2  a_eff(lin)   z_lin  z_NL45  z_NL32
-  PP: CDE_const       -1.002(-1.002)  -0.9996  -0.00104 +0.00289    +0.00431  +14.5s  +12.0s  +11.4s
-  PP: CDE_PR (b>0)    -0.960(-0.960)  -0.9574  -0.01167 +0.00304    +0.01894  +61.8s  +33.5s  +26.9s
-  PP: CDE_PR (b<0)    -0.934(-0.934)  -0.9381  +0.01827 +0.00520    -0.01917  -61.4s  -18.1s   -7.8s
-  DES: CDE_const      -1.001(-1.001)  -0.9997  -0.00094 +0.00259    +0.00387  +13.1s  +10.8s  +10.3s
-  DES: CDE_PR (b>0)   -0.947(-0.943)  -0.9418  -0.01955 +0.00627    +0.03286 +106.9s  +59.6s  +48.4s
-  DES: CDE_PR (b<0)   -0.943(-0.942)  -0.9414  +0.01014 +0.00168    -0.01197  -38.1s  -13.9s   -8.1s
+  Best-fit points (Tables 5-6 of 2604.12032) vs. conservative 95% static warp limit (1.6455e-03):
+  Model                     wt0(pub)   w_phi0     2b^2(ratio)    a_eff[NL8:0.32..1.17]   a_eff(kp=1.0)
+  PP: CDE_const       -1.002(-1.002)  -0.9996  0.00289(1.76x) [+0.00334, +0.00455] +0.00431( 2.62x)
+  PP: CDE_PR (b>0)    -0.960(-0.960)  -0.9574  0.00304(1.85x) [+0.00814, +0.02161] +0.01894(11.51x)
+  PP: CDE_PR (b<0)    -0.934(-0.934)  -0.9381  0.00520(3.16x) [-0.00261, -0.02326] -0.01917(11.65x)
+  DES: CDE_const      -1.001(-1.001)  -0.9997  0.00259(1.58x) [+0.00300, +0.00409] +0.00387( 2.35x)
+  DES: CDE_PR (b>0)   -0.947(-0.943)  -0.9418  0.00627(3.81x) [+0.01479, +0.03733] +0.03286(19.97x)
+  DES: CDE_PR (b<0)   -0.943(-0.942)  -0.9414  0.00168(1.02x) [-0.00269, -0.01426] -0.01197( 7.27x)
 
-  Two-branch exclusion & Branch II blind spot (C_drag = 1.90205, conservative threshold 1.6455e-3):
+  Comparison over published 68% fitted beta range (Tables 1-2 of 2604.12032) vs. conservative limit 1.6455e-03:
+  PP: CDE_const       beta=+0.033(+0.017/-0.009) | E_LCDM=1.06s | lower |b|=0.024: stat=1.1520e-03(0.70x), NL8=[1.3334e-03,1.8131e-03] (0.81..1.10x), lin1=1.7180e-03(1.04x), kp_crit=0.87
+  PP: CDE_PR (b>0)    beta=+0.035(+0.016/-0.009) | E_LCDM=0.92s | lower |b|=0.026: stat=1.3520e-03(0.82x); fixed bf w_phi0: a_eff(0.32)=+4.7476e-03(2.89x), a_eff(1.0)=+1.1949e-02..+2.5989e-02
+  PP: CDE_PR (b<0)    beta=-0.030(+0.012/-0.018) | E_LCDM=0.89s | lower |b|=0.018: stat=6.4800e-04(0.39x); fixed bf w_phi0: a_eff(0.32)=-2.1077e-03(1.28x), a_eff(1.0)=-7.9522e-03..-1.8326e-02
+  DES: CDE_const      beta=+0.031(+0.017/-0.010) | E_LCDM=1.84s | lower |b|=0.021: stat=8.8200e-04(0.54x), NL8=[1.0213e-03,1.3898e-03] (0.62..0.84x), lin1=1.3167e-03(0.80x), kp_crit=1.76
+  DES: CDE_PR (b>0)   beta=+0.034(+0.016/-0.009) | E_LCDM=1.42s | lower |b|=0.025: stat=1.2500e-03(0.76x); fixed bf w_phi0: a_eff(0.32)=+5.0534e-03(3.07x), a_eff(1.0)=+1.3120e-02..+2.8740e-02
+  DES: CDE_PR (b<0)   beta=-0.036(+0.010/-0.019) | E_LCDM=1.94s | lower |b|=0.026: stat=1.3520e-03(0.82x); fixed bf w_phi0: a_eff(0.32)=-2.5689e-03(1.56x), a_eff(1.0)=-1.0885e-02..-1.9836e-02
+
+  CDE_PR (b<0) sweep over cosmologically allowed alpha_PR at posterior-mean beta (Branch II blind-spot crossing):
+    PP  mean beta=-0.030 (a_PR<0.86) (2*beta^2 = 1.8000e-03 = 1.09x cons):
+      alpha_PR=0.00: w_phi0=-0.99976, th0=-0.00067, a_eff(0.32)=+2.0866e-03, a_eff(0.45)=+2.2025e-03, a_eff(1.0)=+2.6945e-03
+      alpha_PR=0.03: w_phi0=-0.99952, th0=+0.00094, a_eff(0.32)=+1.3943e-03, a_eff(0.45)=+1.2302e-03, a_eff(1.0)=+5.3382e-04
+      alpha_PR=0.05: w_phi0=-0.99802, th0=+0.00193, a_eff(0.32)=+9.7306e-04, a_eff(0.45)=+6.3864e-04, a_eff(1.0)=-7.8080e-04
+      alpha_PR=0.08: w_phi0=-0.99423, th0=+0.00328, a_eff(0.32)=+3.9037e-04, a_eff(0.45)=-1.7969e-04, a_eff(1.0)=-2.5993e-03
+      alpha_PR=0.17: w_phi0=-0.97565, th0=+0.00674, a_eff(0.32)=-1.0926e-03, a_eff(0.45)=-2.2623e-03, a_eff(1.0)=-7.2274e-03
+    DES mean beta=-0.036 (a_PR<1.46) (2*beta^2 = 2.5920e-03 = 1.58x cons):
+      alpha_PR=0.00: w_phi0=-0.99967, th0=-0.00095, a_eff(0.32)=+3.0034e-03, a_eff(0.45)=+3.1698e-03, a_eff(1.0)=+3.8760e-03
+      alpha_PR=0.25: w_phi0=-0.99934, th0=+0.00134, a_eff(0.32)=+2.0144e-03, a_eff(0.45)=+1.7808e-03, a_eff(1.0)=+7.8922e-04
+      alpha_PR=0.45: w_phi0=-0.99637, th0=+0.00313, a_eff(0.32)=+1.2364e-03, a_eff(0.45)=+6.8818e-04, a_eff(1.0)=-1.6387e-03
+      alpha_PR=0.60: w_phi0=-0.99262, th0=+0.00447, a_eff(0.32)=+6.6031e-04, a_eff(0.45)=-1.2087e-04, a_eff(1.0)=-3.4366e-03
+      alpha_PR=0.80: w_phi0=-0.98567, th0=+0.00622, a_eff(0.32)=-9.8300e-05, a_eff(0.45)=-1.1863e-03, a_eff(1.0)=-5.8041e-03
+      alpha_PR=1.58: w_phi0=-0.93876, th0=+0.01287, a_eff(0.32)=-2.9579e-03, a_eff(0.45)=-5.2023e-03, a_eff(1.0)=-1.4729e-02
+
+  Two-branch sensitivity threshold & Branch II blind spot (C_drag = 1.90205, conservative threshold 1.6455e-3):
     kappa_proj = 1.00:
       w_phi0=-0.999: Branch I |b|<=0.0173 (2b^2<=6.02e-04) | Branch II [0, 0.0474] (2b^2<=4.50e-03, cancel=0.0301)
       w_phi0=-0.990: Branch I |b|<=0.0080 (2b^2<=1.27e-04) | Branch II [0, 0.0096] U [0.0855, 0.1031] (cancel=0.0951)
@@ -85,34 +115,91 @@ SECTION 3: TWO-BRANCH COUPLED QUINTESSENCE & GOMEZ-VALENT (2026) BEST-FITS
       w_phi0=-0.900: Branch I |b|<=0.0058 (2b^2<=6.79e-05) | Branch II [0, 0.0064] U [0.1290, 0.1412] (cancel=0.1353)
 
 ==============================================================================
-SECTION 4: JOINT LIKELIHOOD (PLANCK COMPRESSED CMB + DESI DR2 BAO + SDSS WARPS)
+SECTION 4: JOINT LIKELIHOOD (CMB + DESI DR2 BAO + PUBLISHED SDSS WARP POSTERIOR)
 ==============================================================================
   Calibration (Planck18 CAMB): cal_rs=1.001134, cal_rd=0.975749; RK4 vs DOP853 |dchi2|=5.86e-06
   Cosmo-only (CMB+DESI DR2 BAO): alpha_best=0.00424, mean=0.00424+/-0.00181, dchi2=-4.57 (2.14s), H0=69.10, Om0=0.2932
   [Clini et al. 2026 Table 1 published: 0.0037 +/- 0.0015, dchi2=-4.7 (2.2s), H0=68.92 +/- 0.41, Om=0.2956 +/- 0.0045]
+  Published 8 Mpc warp posterior check: fid q95=0.000765 (pub 0.000765), cons q95=0.001646 (pub 0.001645)
 
-  Joint Upper Bounds (68% & 95% CL) and Joint Delta chi2 vs LCDM:
-  Cosmo + Warp Setup                           Drag         |   Warp95  Joint68  Joint95  dchi2_j
-  CMB+DR2 BAO (ODE) + Fiducial                 static 1.00  |  0.00078  0.00038  0.00118   +0.000
-  CMB+DR2 BAO (ODE) + Fiducial                 NL 1.225     |  0.00064  0.00030  0.00090   +0.000
-  CMB+DR2 BAO (ODE) + Fiducial                 lin 1.5005   |  0.00052  0.00023  0.00069   +0.000
-  CMB+DR2 BAO (ODE) + Conservative             static 1.00  |  0.00172  0.00110  0.00301   +0.000
-  CMB+DR2 BAO (ODE) + Conservative             NL 1.225     |  0.00140  0.00084  0.00244   +0.000
-  CMB+DR2 BAO (ODE) + Conservative             lin 1.5005   |  0.00114  0.00064  0.00193   +0.000
-  Clini26 DR2 BAO + Fiducial                   static 1.00  |  0.00078  0.00046  0.00143   +0.000
-  Clini26 DR2 BAO + Fiducial                   NL 1.225     |  0.00064  0.00035  0.00109   +0.000
-  Clini26 DR2 BAO + Fiducial                   lin 1.5005   |  0.00052  0.00026  0.00082   +0.000
-  Clini26 DR2 BAO + Conservative               static 1.00  |  0.00172  0.00141  0.00326   +0.000
-  Clini26 DR2 BAO + Conservative               NL 1.225     |  0.00140  0.00109  0.00275   +0.000
-  Clini26 DR2 BAO + Conservative               lin 1.5005   |  0.00114  0.00081  0.00225   +0.000
-  Clini26 FS+DR2 + Fiducial                    static 1.00  |  0.00078  0.00060  0.00176   +0.000
-  Clini26 FS+DR2 + Fiducial                    NL 1.225     |  0.00064  0.00042  0.00131   +0.000
-  Clini26 FS+DR2 + Fiducial                    lin 1.5005   |  0.00052  0.00030  0.00098   +0.000
-  Clini26 FS+DR2 + Conservative                static 1.00  |  0.00172  0.00220  0.00395   -0.137
-  Clini26 FS+DR2 + Conservative                NL 1.225     |  0.00140  0.00172  0.00340   +0.000
-  Clini26 FS+DR2 + Conservative                lin 1.5005   |  0.00114  0.00123  0.00282   +0.000
-  CMB+DR2 BAO (ODE) + Fiducial t-tail          lin 1.5005   |      ---  0.00023  0.00084   +0.000
-  CMB+DR2 BAO (ODE) + Conservative t-tail      lin 1.5005   |      ---  0.00064  0.00231   +0.000
+  Diagnostic: non-Gaussian warp likelihood sqrt(dchi2) at fixed best-fit |a_eff(kp=1.0)| (before beta/alpha_PR/kappa_proj unc.):
+    PP: CDE_const       |a_eff|=0.00431: sgpub19(fid/cons)= 6.24s /  3.97s | Student-t(fid/cons)=4.27s / 3.55s
+    PP: CDE_PR (b>0)    |a_eff|=0.01894: sgpub19(fid/cons)=15.06s /  9.79s | Student-t(fid/cons)=5.45s / 4.87s
+    PP: CDE_PR (b<0)    |a_eff|=0.01917: sgpub19(fid/cons)=15.15s /  9.85s | Student-t(fid/cons)=5.46s / 4.88s
+    DES: CDE_const      |a_eff|=0.00387: sgpub19(fid/cons)= 5.92s /  3.66s | Student-t(fid/cons)=4.18s / 3.44s
+    DES: CDE_PR (b>0)   |a_eff|=0.03286: sgpub19(fid/cons)=20.03s / 13.45s | Student-t(fid/cons)=5.84s / 5.30s
+    DES: CDE_PR (b<0)   |a_eff|=0.01197: sgpub19(fid/cons)=11.68s /  7.29s | Student-t(fid/cons)=5.11s / 4.50s
+
+  A. STATIC-ONLY JOINT LIKELIHOOD (eta_drag=1.0; published static 8 Mpc warp posterior, no drag rescaling):
+  Cosmo + Static Warp Setup                    |   Warp95  Joint68  Joint95  dchi2_j
+  CMB+DR2 BAO (ODE) + Fiducial                 |  0.00077  0.00038  0.00109   +0.000
+  CMB+DR2 BAO (ODE) + Conservative             |  0.00165  0.00105  0.00278   +0.000
+  Clini26 DR2 BAO + Fiducial                   |  0.00077  0.00045  0.00129   +0.000
+  Clini26 DR2 BAO + Conservative               |  0.00165  0.00134  0.00305   -0.004
+  Clini26 FS+DR2 + Fiducial                    |  0.00077  0.00056  0.00149   +0.000
+  Clini26 FS+DR2 + Conservative                |  0.00165  0.00202  0.00349   -0.093
+
+  B. MODEL-DEPENDENT DRAG-RESCALED JOINT SENSITIVITY ESTIMATES (full kappa_proj range; NOT data-level bounds):
+  Cosmo + Warp Setup                 Regime (kp)           eta |  Warp95* Joint68* Joint95*  dchi2_j
+  CMB+DR2 BAO (ODE) + Fiducial       NL8 min (0.320)     1.160 |  0.00066  0.00031  0.00090   +0.000
+  CMB+DR2 BAO (ODE) + Fiducial       NL8 mid (0.450)     1.225 |  0.00062  0.00029  0.00084   +0.000
+  CMB+DR2 BAO (ODE) + Fiducial       NLinf min (0.584)   1.292 |  0.00059  0.00027  0.00079   +0.000
+  CMB+DR2 BAO (ODE) + Fiducial       NLinf max (0.798)   1.399 |  0.00055  0.00025  0.00071   +0.000
+  CMB+DR2 BAO (ODE) + Fiducial       lin inf (1.000)     1.500 |  0.00051  0.00023  0.00065   +0.000
+  CMB+DR2 BAO (ODE) + Fiducial       NL8 max (1.168)     1.585 |  0.00048  0.00021  0.00061   +0.000
+  CMB+DR2 BAO (ODE) + Fiducial       lin 8Mpc (1.907)    1.954 |  0.00039  0.00017  0.00047   +0.000
+  CMB+DR2 BAO (ODE) + Fiducial       lin 8Mpc (2.445)    2.224 |  0.00034  0.00014  0.00041   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   NL8 min (0.320)     1.160 |  0.00142  0.00086  0.00236   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   NL8 mid (0.450)     1.225 |  0.00134  0.00080  0.00222   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   NLinf min (0.584)   1.292 |  0.00127  0.00074  0.00208   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   NLinf max (0.798)   1.399 |  0.00118  0.00066  0.00189   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   lin inf (1.000)     1.500 |  0.00110  0.00060  0.00174   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   NL8 max (1.168)     1.585 |  0.00104  0.00056  0.00162   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   lin 8Mpc (1.907)    1.954 |  0.00084  0.00043  0.00124   +0.000
+  CMB+DR2 BAO (ODE) + Conservative   lin 8Mpc (2.445)    2.224 |  0.00074  0.00036  0.00105   +0.000
+  Clini26 DR2 BAO + Fiducial         NL8 min (0.320)     1.160 |  0.00066  0.00036  0.00106   +0.000
+  Clini26 DR2 BAO + Fiducial         NL8 mid (0.450)     1.225 |  0.00062  0.00034  0.00099   +0.000
+  Clini26 DR2 BAO + Fiducial         NLinf min (0.584)   1.292 |  0.00059  0.00031  0.00092   +0.000
+  Clini26 DR2 BAO + Fiducial         NLinf max (0.798)   1.399 |  0.00055  0.00028  0.00083   +0.000
+  Clini26 DR2 BAO + Fiducial         lin inf (1.000)     1.500 |  0.00051  0.00026  0.00075   +0.000
+  Clini26 DR2 BAO + Fiducial         NL8 max (1.168)     1.585 |  0.00048  0.00024  0.00070   +0.000
+  Clini26 DR2 BAO + Fiducial         lin 8Mpc (1.907)    1.954 |  0.00039  0.00018  0.00053   +0.000
+  Clini26 DR2 BAO + Fiducial         lin 8Mpc (2.445)    2.224 |  0.00034  0.00016  0.00045   +0.000
+  Clini26 DR2 BAO + Conservative     NL8 min (0.320)     1.160 |  0.00142  0.00110  0.00265   +0.000
+  Clini26 DR2 BAO + Conservative     NL8 mid (0.450)     1.225 |  0.00134  0.00102  0.00251   +0.000
+  Clini26 DR2 BAO + Conservative     NLinf min (0.584)   1.292 |  0.00127  0.00095  0.00237   +0.000
+  Clini26 DR2 BAO + Conservative     NLinf max (0.798)   1.399 |  0.00118  0.00084  0.00217   +0.000
+  Clini26 DR2 BAO + Conservative     lin inf (1.000)     1.500 |  0.00110  0.00076  0.00201   +0.000
+  Clini26 DR2 BAO + Conservative     NL8 max (1.168)     1.585 |  0.00104  0.00070  0.00189   +0.000
+  Clini26 DR2 BAO + Conservative     lin 8Mpc (1.907)    1.954 |  0.00084  0.00051  0.00146   +0.000
+  Clini26 DR2 BAO + Conservative     lin 8Mpc (2.445)    2.224 |  0.00074  0.00043  0.00124   +0.000
+  Clini26 FS+DR2 + Fiducial          NL8 min (0.320)     1.160 |  0.00066  0.00044  0.00123   +0.000
+  Clini26 FS+DR2 + Fiducial          NL8 mid (0.450)     1.225 |  0.00062  0.00040  0.00114   +0.000
+  Clini26 FS+DR2 + Fiducial          NLinf min (0.584)   1.292 |  0.00059  0.00037  0.00107   +0.000
+  Clini26 FS+DR2 + Fiducial          NLinf max (0.798)   1.399 |  0.00055  0.00032  0.00096   +0.000
+  Clini26 FS+DR2 + Fiducial          lin inf (1.000)     1.500 |  0.00051  0.00029  0.00087   +0.000
+  Clini26 FS+DR2 + Fiducial          NL8 max (1.168)     1.585 |  0.00048  0.00027  0.00081   +0.000
+  Clini26 FS+DR2 + Fiducial          lin 8Mpc (1.907)    1.954 |  0.00039  0.00020  0.00060   +0.000
+  Clini26 FS+DR2 + Fiducial          lin 8Mpc (2.445)    2.224 |  0.00034  0.00017  0.00050   +0.000
+  Clini26 FS+DR2 + Conservative      NL8 min (0.320)     1.160 |  0.00142  0.00164  0.00303   -0.045
+  Clini26 FS+DR2 + Conservative      NL8 mid (0.450)     1.225 |  0.00134  0.00151  0.00287   -0.027
+  Clini26 FS+DR2 + Conservative      NLinf min (0.584)   1.292 |  0.00127  0.00138  0.00272   -0.012
+  Clini26 FS+DR2 + Conservative      NLinf max (0.798)   1.399 |  0.00118  0.00121  0.00249   +0.000
+  Clini26 FS+DR2 + Conservative      lin inf (1.000)     1.500 |  0.00110  0.00107  0.00230   +0.000
+  Clini26 FS+DR2 + Conservative      NL8 max (1.168)     1.585 |  0.00104  0.00097  0.00216   +0.000
+  Clini26 FS+DR2 + Conservative      lin 8Mpc (1.907)    1.954 |  0.00084  0.00066  0.00168   +0.000
+  Clini26 FS+DR2 + Conservative      lin 8Mpc (2.445)    2.224 |  0.00074  0.00053  0.00143   +0.000
+  Student-t tail cross-check (CMB+DR2 BAO):
+    Fiducial t-tail        static (0.00)    (eta=1.000): Joint68*=0.00038, Joint95*=0.00147, dchi2_j=+0.000
+    Fiducial t-tail        NL8 min (0.320)  (eta=1.160): Joint68*=0.00031, Joint95*=0.00120, dchi2_j=+0.000
+    Fiducial t-tail        NL8 mid (0.450)  (eta=1.225): Joint68*=0.00029, Joint95*=0.00111, dchi2_j=+0.000
+    Fiducial t-tail        lin inf (1.000)  (eta=1.500): Joint68*=0.00023, Joint95*=0.00084, dchi2_j=+0.000
+    Fiducial t-tail        NL8 max (1.168)  (eta=1.585): Joint68*=0.00021, Joint95*=0.00078, dchi2_j=+0.000
+    Conservative t-tail    static (0.00)    (eta=1.000): Joint68*=0.00107, Joint95*=0.00322, dchi2_j=+0.000
+    Conservative t-tail    NL8 min (0.320)  (eta=1.160): Joint68*=0.00088, Joint95*=0.00287, dchi2_j=+0.000
+    Conservative t-tail    NL8 mid (0.450)  (eta=1.225): Joint68*=0.00082, Joint95*=0.00274, dchi2_j=+0.000
+    Conservative t-tail    lin inf (1.000)  (eta=1.500): Joint68*=0.00062, Joint95*=0.00226, dchi2_j=+0.000
+    Conservative t-tail    NL8 max (1.168)  (eta=1.585): Joint68*=0.00058, Joint95*=0.00213, dchi2_j=+0.000
 
 ==============================================================================
 SECTION 5: DERIVATIVE-FREE INTEGRAL EULER TEST & DESI DR1/DR2 UPGRADE
@@ -127,8 +214,8 @@ SECTION 5: DERIVATIVE-FREE INTEGRAL EULER TEST & DESI DR1/DR2 UPGRADE
   Non-SDSS + DESI DR1 SF+BAO (DR2+PP w0wa)     | Diff=-0.0688+/-0.1457 (w2=-0.474) | IntFull=+0.1466+/-0.2113 | Int3Sub=+0.0727+/-0.1684
   Background shift (Planck LCDM -> DESI DR2+CMB w0wa): |dGamma_diff|=0.0418 vs |dGamma_int3|=0.0117 (3.58x more stable)
   Euler-Warp coefficients at z_bar=0.54 (Om(z)=0.6225, f(z)=0.7709): Gamma_dm = 0.843*alpha - 0.826*theta(z_bar)
-  Pure mass-drift (alpha=0) 95% bound from Int3Sub (+0.023+/-0.157): theta(z_bar) in [-0.399, +0.344]
+  Pure mass-drift (alpha=0) 95% bound from Int3Sub (+0.023+/-0.156): theta(z_bar) in [-0.399, +0.344]
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 28.07 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 18.05 s
 ==============================================================================

@@ -2,8 +2,10 @@
 """
 Verification suite for PC-000222 (Direct Detection of the Cosmic Neutrino Background).
 Self-contained (Python 3 stdlib + numpy + scipy only; no network calls).
-Reproduces every theorem check, numerical bound, phase-diagram table, isotope matrix,
-and non-capture benchmark reported in SOLUTION.md.
+Reproduces every theorem check, Falk-Bruch/DLS equivalence check, anharmonic
+counterexample to general phonon softening, restricted harmonic-bond softening check,
+numerical bound, phase-diagram table, isotope matrix, and non-capture benchmark
+reported in SOLUTION.md and CHANGES.md.
 """
 import time
 import numpy as np
@@ -11,6 +13,7 @@ from scipy.optimize import brentq, minimize_scalar
 from scipy.integrate import quad
 from scipy.special import roots_legendre, jn_zeros
 from scipy.linalg import eigh, eigh_tridiagonal
+from numpy.polynomial.hermite import hermgauss
 
 t_start = time.time()
 
@@ -54,13 +57,14 @@ def get_nu_masses_and_U(ordering, m0_eV):
 
 def clustering_factor(m_eV):
     # Calibrated to de Salas et al. (1706.09850), Mertsch et al. (1910.13388),
-    # Zimmer et al. (2306.16444), and Elbers (2410.08267)
+    # Zimmer, Correa & Ando (2306.16444), and Worku, Sabti & Kamionkowski (2410.08267)
     return 1.0 + 0.10 * (m_eV / 0.05)**2.1
 
 # ==============================================================================
-# 1. VERIFICATION OF THEOREMS 1A, 1B (FINITE-T MANY-BODY BRACKET) & MORSE IDENTITY
+# 1. VERIFICATION OF THEOREMS 1A, 1B (FINITE-T BRACKET), FALK-BRUCH/DLS
+#    EQUIVALENCE, HARMONIC-BOND SOFTENING, ANHARMONIC COUNTEREXAMPLE & MORSE
 # ==============================================================================
-print("=== SECTION 1: EXACT QUANTUM BROADENING THEOREMS ===")
+print("=== SECTION 1: QUANTUM BROADENING THEOREMS & ANHARMONIC AUDIT ===")
 
 # 1a. Verify algebraic convexity identity for v(x)=x coth x vs u(x)=coth x / x
 xs = np.logspace(-2, 1.3, 10000)
@@ -92,6 +96,38 @@ def exact_finiteT_lower_bound(var_x, M, kBT, hbar=1.0):
         hi *= 2.0
     x_star = brentq(lambda x: 1.0 / (np.tanh(x) * x) - target, lo, hi, xtol=1e-14)
     return M * kBT * x_star / np.tanh(x_star)
+
+# Verify quantum-thermal crossover improvement of v(u) over max(1, 1/u) at u = 1:
+x_u1 = brentq(lambda x: 1.0 / (x * np.tanh(x)) - 1.0, 0.1, 10.0, xtol=1e-15)
+v_u1 = x_u1 / np.tanh(x_u1)
+assert abs(x_u1 - 1.199678640257734) < 1e-12
+assert abs(v_u1 - 1.4392288399) < 1e-9
+print(f"[PASS] Theorem 1B lower bound at crossover u=1: x*={x_u1:.5f}, v(1)={v_u1:.5f} (+{(v_u1-1)*100:.2f}% in <p^2>, +{(np.sqrt(v_u1)-1)*100:.2f}% in sigma_E over max(1,1/u))")
+
+# Verify exact algebraic equivalence between the classical Falk-Bruch (1969) /
+# Roepstorff (1977) / Dyson-Lieb-Simon (1978) inequality b_A >= g_A Phi_FB(beta c_A / (4 g_A))
+# (where Phi_FB(x tanh x) = tanh(x)/x) and the upper bound g_A <= b_A g(beta c_A / (4 b_A))
+# (where g(y) = sqrt(y) coth(sqrt(y))).
+def Phi_FB(z):
+    if z < 1e-14:
+        return 1.0
+    r = brentq(lambda x: x * np.tanh(x) - z, 1e-12, max(10.0, z + 5.0), xtol=1e-14)
+    return np.tanh(r) / r
+
+max_fb_equiv_err = 0.0
+for y in np.logspace(-3, 2.5, 40):
+    # Fix b_A = 1, beta*c_A/4 = y => g_star = sqrt(y)*coth(sqrt(y))
+    g_star = np.sqrt(y) / np.tanh(np.sqrt(y))
+    # At g_A = g_star, check 1/g_star == Phi_FB(y / g_star)
+    rhs_fb = Phi_FB(y / g_star)
+    err_fb = abs((1.0 / g_star) - rhs_fb) / rhs_fb
+    max_fb_equiv_err = max(max_fb_equiv_err, err_fb)
+    # Also check strict monotonicity: g_A > g_star violates b_A >= g_A Phi_FB(y/g_A)
+    g_hi = g_star * 1.01
+    g_lo = g_star * 0.99
+    assert g_hi * Phi_FB(y / g_hi) > 1.0 and g_lo * Phi_FB(y / g_lo) < 1.0
+assert max_fb_equiv_err < 1e-12
+print(f"[PASS] Falk-Bruch (1969) / DLS (1978) equivalence to Theorem 1B upper bound verified (max rel err = {max_fb_equiv_err:.2e})")
 
 # 1b. Verify two-sided bracket on 5 single-particle potentials (hbar = M = 1)
 def check_1d_potential(name, Vfunc, xmin, xmax, N=1200, Ts=(0.05, 0.5, 2.0), has_curv=True):
@@ -126,7 +162,7 @@ def check_1d_potential(name, Vfunc, xmin, xmax, N=1200, Ts=(0.05, 0.5, 2.0), has
         if T == 0.5:
             print(f"  [{name:12s} T=0.5] LB={lb:.5f} <= <p^2>={p2:.5f} <= UB={ub_str}")
 
-check_1d_potential("Harmonic",   lambda x: 0.5 * x**2, -12, 12)
+check_1d_potential("Harmonic",   lambda x: 0.5 * x**2, -10, 10, N=2000)
 check_1d_potential("Quartic",    lambda x: 0.5 * x**4, -8, 8)
 check_1d_potential("DoubleWell", lambda x: 0.5 * (x**2 - 2.0)**2, -6, 6)
 check_1d_potential("Morse",      lambda x: 10.0 * (np.exp(-1.2 * x) - 2.0 * np.exp(-0.6 * x)), -4, 15, Ts=(0.05, 0.5, 1.0))
@@ -134,7 +170,6 @@ check_1d_potential("Box[-2,2]",  lambda x: np.zeros_like(x), -2, 2, has_curv=Fal
 
 # 1c. Verify exact closed-form Morse ground-state kinetic energy identity:
 # <T_z>_Morse = (alpha * hbar / (2 * sqrt(2 * M))) * sqrt(eps_b)
-# Test across anharmonicity lambda_M = sqrt(2 M D_e)/(alpha hbar) in [0.7, 1.0, 2.0, 5.0, 10.0]
 alpha_m = 0.6
 max_morse_err = 0.0
 for lam_M in [0.75, 1.2, 2.5, 5.0, 10.0]:
@@ -142,7 +177,6 @@ for lam_M in [0.75, 1.2, 2.5, 5.0, 10.0]:
     E0_exact = -De * (1.0 - 0.5 / lam_M)**2
     eps_b = -E0_exact
     T_formula = (alpha_m / (2.0 * np.sqrt(2.0))) * np.sqrt(eps_b)
-    # Numerical ground state on fine grid
     x = np.linspace(-4.0, 30.0 / max(lam_M - 0.5, 0.25), 1200)
     dx = x[1] - x[0]
     V = De * (np.exp(-2.0 * alpha_m * x) - 2.0 * np.exp(-alpha_m * x))
@@ -153,7 +187,9 @@ for lam_M in [0.75, 1.2, 2.5, 5.0, 10.0]:
 assert max_morse_err < 1e-3, f"Morse identity error {max_morse_err}"
 print(f"[PASS] Exact Morse <T_z> = (alpha hbar / 2 sqrt(2M)) sqrt(eps_b) verified across lambda_M in [0.75, 10] (max rel err = {max_morse_err:.2e})")
 
-# 1d. Verify 20-mode coupled impurity + substrate phonon chain (Theorem 1B + phonon-softening sign theorem)
+# 1d. Verify 20-mode harmonic local-bond impurity + substrate phonon chain
+#     AND harmonic local bond + anharmonic double-well substrate U_sub(R)
+#     (Restricted Corollary 3: strictly valid for harmonic local bond V_bond = 1/2 k0 (r - R0)^2)
 N_chain = 20
 M_imp, M_sub, k0, k_s, k_pin = 3.0, 12.0, 4.62, 20.0, 2.0
 masses = np.array([M_imp] + [M_sub] * (N_chain - 1))
@@ -169,7 +205,10 @@ om_ph = np.sqrt(evals_ph)
 w0_sq = evecs_ph[0, :]**2
 assert abs(np.sum(w0_sq) - 1.0) < 1e-12
 assert abs(np.sum(w0_sq * evals_ph) - k0 / M_imp) < 1e-12
-# Bare substrate for PTOLEMY 2203.11228 Eq. (8) uncorrelated comparison:
+# Verify exact 4th-moment variance identity Var_nu(omega^2) = k0^2 / (M_imp * M_sub) > 0:
+var_om2 = np.sum(w0_sq * (evals_ph**2)) - (np.sum(w0_sq * evals_ph))**2
+assert abs(var_om2 - (k0**2) / (M_imp * M_sub)) < 1e-12
+# Bare substrate for comparison against uncorrelated harmonic Born-Oppenheimer addition (2203.11228 Eq. 8):
 K_sub = K[1:, 1:].copy()
 K_sub[0, 0] -= k0
 ev_sub, vec_sub = eigh(K_sub / M_sub)
@@ -183,12 +222,195 @@ for T_ph in [1e-4, 0.05, 0.2]:
     p2_lb = exact_finiteT_lower_bound(r2_ex, M_imp, T_ph, 1.0)
     p2_ub = M_imp * 0.5 * w_rigid / np.tanh(w_rigid / (2.0 * T_ph))
     v2_C = (1.0 / M_sub) * np.sum(w1_sub * 0.5 * om_sub / np.tanh(om_sub / (2.0 * T_ph)))
-    p2_ptol = p2_ub + (M_imp**2) * v2_C
+    p2_uncorr = p2_ub + (M_imp**2) * v2_C
     assert p2_lb <= p2_ex <= p2_ub + 1e-12
-    assert p2_ex < p2_ub < p2_ptol  # Strict phonon softening vs rigid wall AND vs PTOLEMY uncorrelated!
+    assert p2_ex < p2_ub < p2_uncorr  # Strict softening within the harmonic local-bond class
     if T_ph == 1e-4:
-        print(f"[PASS] 20-mode T-on-C phonon bath (T->0): LB={p2_lb:.5f} <= p2_exact={p2_ex:.5f} < p2_rigid(UB)={p2_ub:.5f} < p2_PTOLEMY_uncorr={p2_ptol:.5f}")
-        print(f"       Exact softening ratio p2_exact/p2_rigid = {p2_ex/p2_ub:.5f} ({(p2_ex/p2_ub - 1)*100:+.2f}%); sigma_E ratio = {np.sqrt(p2_ex/p2_ub):.5f}")
+        print(f"[PASS] 20-mode HARMONIC-bond T-on-C chain (T->0): LB={p2_lb:.5f} <= p2_exact={p2_ex:.5f} < p2_rigid(UB)={p2_ub:.5f} < p2_uncorr={p2_uncorr:.5f}")
+        print(f"       Harmonic-bond softening ratio p2_exact/p2_rigid = {p2_ex/p2_ub:.5f} ({(p2_ex/p2_ub - 1)*100:+.2f}%); Var_nu(w^2)={var_om2:.5f} == k0^2/(m M_s)")
+
+# Verify Corollary 3 also holds with an ANHARMONIC substrate U_sub(R) = ((R/0.6)^2 - 1)^2 and harmonic bond k0=4.0:
+def check_harmonic_bond_anharmonic_sub(nu=28, nR=28, n_ho_R=100):
+    m_c, M_c, k0_c, T_c, a_c = 0.5, 0.75, 4.0, 1.0, 0.6
+    mu_c = m_c * M_c / (m_c + M_c)
+    wu = np.sqrt(k0_c / mu_c)
+    Eu = wu * (np.arange(nu) + 0.5)
+    A_u = np.zeros((nu, nu)); p2_u = np.zeros((nu, nu))
+    for j in range(nu - 1):
+        A_u[j + 1, j] =  np.sqrt((j + 1) * mu_c * wu / 2.0)
+        A_u[j, j + 1] = -np.sqrt((j + 1) * mu_c * wu / 2.0)
+    for j in range(nu):
+        p2_u[j, j] = mu_c * wu * (j + 0.5)
+        if j + 2 < nu:
+            p2_u[j, j + 2] = p2_u[j + 2, j] = -0.5 * mu_c * wu * np.sqrt((j + 1) * (j + 2))
+    # Exact spectral Gauss-Hermite basis for anharmonic U_sub(R) = ((R/0.6)^2 - 1)^2
+    pts, wts = hermgauss(n_ho_R + 10)
+    psi = np.zeros((n_ho_R, len(pts)))
+    psi[0] = np.pi**(-0.25)
+    psi[1] = np.sqrt(2.0) * pts * psi[0]
+    for k in range(1, n_ho_R - 1):
+        psi[k + 1] = np.sqrt(2.0 / (k + 1)) * pts * psi[k] - np.sqrt(k / (k + 1)) * psi[k - 1]
+    wR_b = 8.0
+    R_pts = pts / np.sqrt(M_c * wR_b)
+    U_pts = ((R_pts / a_c)**2 - 1.0)**2
+    U_mat = (psi * (wts * U_pts)[None, :]) @ psi.T
+    R_b = (psi * (wts * R_pts)[None, :]) @ psi.T
+    P2_b = np.zeros((n_ho_R, n_ho_R))
+    for j in range(n_ho_R):
+        P2_b[j, j] = M_c * wR_b * (j + 0.5)
+        if j + 2 < n_ho_R:
+            P2_b[j, j + 2] = P2_b[j + 2, j] = -0.5 * M_c * wR_b * np.sqrt((j + 1) * (j + 2))
+    ER_all, CR_all = eigh(P2_b / (2.0 * M_c) + U_mat)
+    ER = ER_all[:nR]; CR = CR_all[:, :nR]
+    R_mat = CR.T @ R_b @ CR
+    B_R = M_c * (ER[:, None] - ER[None, :]) * R_mat
+    H_dyn = np.kron(np.diag(Eu), np.eye(nR)) + np.kron(np.eye(nu), np.diag(ER)) + (1.0 / M_c) * np.kron(A_u, B_R)
+    Ed, Vd = eigh(H_dyn)
+    wd = np.exp(-(Ed - Ed[0]) / T_c); wd /= np.sum(wd)
+    Vw = Vd.reshape(nu, nR, -1) * np.sqrt(wd)[None, None, :]
+    rho_u = np.einsum("abk,cbk->ac", Vw, Vw, optimize=True)
+    p2_dyn_ah = float(np.trace(rho_u @ p2_u))
+    w_rig = np.sqrt(k0_c / m_c)
+    p2_rig_ah = m_c * 0.5 * w_rig / np.tanh(w_rig / (2.0 * T_c))
+    assert p2_dyn_ah < p2_rig_ah
+    return p2_dyn_ah, p2_rig_ah
+
+p2_dah, p2_rah = check_harmonic_bond_anharmonic_sub()
+print(f"[PASS] Harmonic local bond (k0=4) + anharmonic double-well U_sub(R): <p^2>_dyn={p2_dah:.5f} < <p^2>_rigid={p2_rah:.5f} ({(p2_dah/p2_rah-1)*100:+.2f}%)")
+
+# 1e. Converged spectral diagonalization of the anharmonic counterexample to general phonon softening:
+#     hbar = k_B = 1, V(r - R) = (((r - R)/0.6)^2 - 1)^2, m = 0.5, M = 0.75,
+#     substrate spring U_sub(R) = (1/2) K R^2 with K = 0.5, T = 1.
+#     Uses exact Gauss-Hermite polynomial projection for the 1D u-eigenbasis (machine-precision
+#     for quartic V(u), eliminating finite-difference grid bias) and tests 36x36 vs 48x48 convergence.
+def solve_anharmonic_counterexample(nu=36, nR=36, n_ho_u=120, wu_basis=10.0):
+    m_c, M_c, K_c, T_c, a_c = 0.5, 0.75, 0.5, 1.0, 0.6
+    mu_c = m_c * M_c / (m_c + M_c)
+
+    def build_1d_quartic_ho(m_ref):
+        pts, wts = hermgauss(n_ho_u + 10)
+        psi = np.zeros((n_ho_u, len(pts)))
+        psi[0] = np.pi**(-0.25)
+        psi[1] = np.sqrt(2.0) * pts * psi[0]
+        for k in range(1, n_ho_u - 1):
+            psi[k + 1] = np.sqrt(2.0 / (k + 1)) * pts * psi[k] - np.sqrt(k / (k + 1)) * psi[k - 1]
+        u = pts / np.sqrt(m_ref * wu_basis)
+        V = ((u / a_c)**2 - 1.0)**2
+        Vpp = 12.0 * (u**2) / (a_c**4) - 4.0 / (a_c**2)
+        V_m = (psi * (wts * V)[None, :]) @ psi.T
+        Vpp_m = (psi * (wts * Vpp)[None, :]) @ psi.T
+        u_m = (psi * (wts * u)[None, :]) @ psi.T
+        u2_m = (psi * (wts * u**2)[None, :]) @ psi.T
+        p2_m = np.zeros((n_ho_u, n_ho_u))
+        for j in range(n_ho_u):
+            p2_m[j, j] = m_ref * wu_basis * (j + 0.5)
+            if j + 2 < n_ho_u:
+                p2_m[j, j + 2] = p2_m[j + 2, j] = -0.5 * m_ref * wu_basis * np.sqrt((j + 1) * (j + 2))
+        E, C = eigh(p2_m / (2.0 * m_ref) + V_m)
+        return E, C, u_m, u2_m, p2_m, Vpp_m
+
+    # (i) Rigid substrate (R = 0 fixed): H_rigid = p^2/(2m) + V_int(r)
+    E1, C1, _, u2r_b, p2r_b, vppr_b = build_1d_quartic_ho(m_c)
+    w1 = np.exp(-(E1 - E1[0]) / T_c); w1 /= np.sum(w1)
+    assert w1[-1] < 1e-30
+    p2_rig = float(np.sum(w1 * np.diag(C1.T @ p2r_b @ C1)))
+    vpp_rig = float(np.sum(w1 * np.diag(C1.T @ vppr_b @ C1)))
+    r2_rig = float(np.sum(w1 * np.diag(C1.T @ u2r_b @ C1)))
+    lb_rig = exact_finiteT_lower_bound(r2_rig, m_c, T_c, 1.0)
+    y_rig = vpp_rig / (4.0 * m_c * T_c**2)
+    ub_rig = m_c * T_c * np.sqrt(y_rig) / np.tanh(np.sqrt(y_rig))
+
+    # (ii) Dynamical substrate in relative-substrate coordinates (u = r - R, R):
+    #      H_dyn = H_u(u, p_u) + H_R(R, P_R) - (1/M) p_u P_R
+    Eu_all, Cu_all, uu_b, u2u_b, p2u_b, vppu_b = build_1d_quartic_ho(mu_c)
+    Eu = Eu_all[:nu]; Cu = Cu_all[:, :nu]
+    u_mat = Cu.T @ uu_b @ Cu
+    u2_mat = Cu.T @ u2u_b @ Cu
+    vpp_u = Cu.T @ vppu_b @ Cu
+    p2_u = Cu.T @ p2u_b @ Cu
+    A_u = mu_c * (Eu[:, None] - Eu[None, :]) * u_mat  # p_u = i * A_u (real antisymmetric)
+
+    wR = np.sqrt(K_c / M_c)
+    ER = wR * (np.arange(nR) + 0.5)
+    R_mat = np.zeros((nR, nR)); B_R = np.zeros((nR, nR))
+    for j in range(nR - 1):
+        R_mat[j, j + 1] = R_mat[j + 1, j] = np.sqrt((j + 1) / (2.0 * M_c * wR))
+        B_R[j + 1, j] =  np.sqrt((j + 1) * M_c * wR / 2.0)
+        B_R[j, j + 1] = -np.sqrt((j + 1) * M_c * wR / 2.0)
+
+    H_dyn = np.kron(np.diag(Eu), np.eye(nR)) + np.kron(np.eye(nu), np.diag(ER)) + (1.0 / M_c) * np.kron(A_u, B_R)
+    Edyn, Vdyn = eigh(H_dyn)
+    wdyn = np.exp(-(Edyn - Edyn[0]) / T_c); wdyn /= np.sum(wdyn)
+    assert wdyn[-1] < 1e-30
+    Vw = Vdyn.reshape(nu, nR, -1) * np.sqrt(wdyn)[None, None, :]
+    rho_u = np.einsum("abk,cbk->ac", Vw, Vw, optimize=True)
+    rho_R = np.einsum("abk,adk->bd", Vw, Vw, optimize=True)
+    p2_dyn = float(np.trace(rho_u @ p2_u))
+    vpp_dyn = float(np.trace(rho_u @ vpp_u))
+    u2_dyn = float(np.trace(rho_u @ u2_mat))
+    R2_dyn = float(np.trace(rho_R @ (R_mat @ R_mat)))
+    uR_dyn = float(np.sum(np.einsum("abk,bd->adk", Vw, R_mat) * np.einsum("ac,cdk->adk", u_mat, Vw)))
+    r2_dyn = u2_dyn + R2_dyn + 2.0 * uR_dyn
+    lb_dyn = exact_finiteT_lower_bound(r2_dyn, m_c, T_c, 1.0)
+    y_dyn = vpp_dyn / (4.0 * m_c * T_c**2)
+    ub_dyn = m_c * T_c * np.sqrt(y_dyn) / np.tanh(np.sqrt(y_dyn))
+    return (p2_rig, vpp_rig, r2_rig, lb_rig, ub_rig), (p2_dyn, vpp_dyn, r2_dyn, u2_dyn, lb_dyn, ub_dyn)
+
+rig_ce_36, dyn_ce_36 = solve_anharmonic_counterexample(nu=36, nR=36)
+rig_ce,    dyn_ce    = solve_anharmonic_counterexample(nu=48, nR=48)
+p2_rig_ce, vpp_rig_ce, r2_rig_ce, lb_rig_ce, ub_rig_ce = rig_ce
+p2_dyn_ce, vpp_dyn_ce, r2_dyn_ce, u2_dyn_ce, lb_dyn_ce, ub_dyn_ce = dyn_ce
+
+assert abs(p2_dyn_ce - dyn_ce_36[0]) < 1e-6, "Anharmonic counterexample basis not converged to 6 digits!"
+assert 1.1535 < p2_dyn_ce < 1.1536, f"Unexpected <p^2>_dyn = {p2_dyn_ce}"
+assert 1.1416 < p2_rig_ce < 1.1417, f"Unexpected <p^2>_rig = {p2_rig_ce}"
+assert p2_dyn_ce > p2_rig_ce  # Refutes general (anharmonic) phonon softening!
+assert vpp_dyn_ce > vpp_rig_ce  # Reduced-mass spreading pushes wave function onto steeper quartic walls
+assert p2_rig_ce < ub_rig_ce  # Falk-Bruch upper bound strictly exceeds rigid value for anharmonic V
+assert lb_rig_ce <= p2_rig_ce <= ub_rig_ce  # Theorem 1B bracket holds for rigid anharmonic H
+assert lb_dyn_ce <= p2_dyn_ce <= ub_dyn_ce  # Theorem 1B bracket holds for dynamical anharmonic H
+print(f"[PASS] Anharmonic counterexample V=(((r-R)/0.6)^2-1)^2 (m=0.5, M=0.75, K=0.5, T=1):")
+print(f"       Rigid (R fixed):    LB={lb_rig_ce:.4f} <= <p^2>_rigid={p2_rig_ce:.5f} <= UB={ub_rig_ce:.4f} (<V''>={vpp_rig_ce:.3f}, <u^2>={r2_rig_ce:.4f})")
+print(f"       Dynamical (R free): LB={lb_dyn_ce:.4f} <= <p^2>_dyn={p2_dyn_ce:.5f} <= UB={ub_dyn_ce:.4f} (<V''>={vpp_dyn_ce:.3f}, <u^2>={u2_dyn_ce:.4f}, <r^2>={r2_dyn_ce:.4f})")
+print(f"       <p^2>_dyn / <p^2>_rigid = {p2_dyn_ce/p2_rig_ce:.5f} ({(p2_dyn_ce/p2_rig_ce - 1)*100:+.2f}% hardening; convergence |diff(36->48)|={abs(p2_dyn_ce-dyn_ce_36[0]):.2e})")
+
+# 1f. Contrast with physically realistic asymmetric softening anharmonic potential (graphene-T Morse chemisorption):
+#     m=3 u (T), M=12 u (C), K=20 eV/A^2, D_e=0.8 eV, alpha=2.0 A^-1, T=10 K
+def check_morse_graphene_T(nu=28, nR=28, N1=1200):
+    E0_au = (HBAR_C_EV_A**2) / U_EV  # hbar^2 / (1 u * A^2) = 4.18016 meV
+    m_t, M_c = 3.0, 12.0
+    mu_tc = m_t * M_c / (m_t + M_c)
+    K_d = 20.0 / E0_au; De_d = 0.8 / E0_au; alpha_d = 2.0; T_d = (K_B_EV_K * 10.0) / E0_au
+    V_m = lambda u: De_d * (np.exp(-2.0 * alpha_d * u) - 2.0 * np.exp(-alpha_d * u))
+    Vpp_m = lambda u: De_d * (4.0 * alpha_d**2 * np.exp(-2.0 * alpha_d * u) - 2.0 * alpha_d**2 * np.exp(-alpha_d * u))
+    grid = np.linspace(-1.0, 4.0, N1); dg = grid[1] - grid[0]
+    E1, psi1 = eigh_tridiagonal(1.0 / (m_t * dg**2) + V_m(grid), -0.5 / (m_t * dg**2) * np.ones(N1 - 1), select="i", select_range=(0, 30))
+    w1 = np.exp(-(E1 - E1[0]) / T_d); w1 /= np.sum(w1)
+    p2_r = float(np.sum(w1 * 2.0 * m_t * (E1 - np.sum(V_m(grid)[:, None] * (psi1**2), axis=0))))
+    vpp_r = float(np.sum(w1 * np.sum(Vpp_m(grid)[:, None] * (psi1**2), axis=0)))
+    Eu, psiu = eigh_tridiagonal(1.0 / (mu_tc * dg**2) + V_m(grid), -0.5 / (mu_tc * dg**2) * np.ones(N1 - 1), select="i", select_range=(0, nu - 1))
+    u_mat = psiu.T @ (grid[:, None] * psiu)
+    vpp_u = psiu.T @ (Vpp_m(grid)[:, None] * psiu)
+    p2_u = 2.0 * mu_tc * (np.diag(Eu) - psiu.T @ (V_m(grid)[:, None] * psiu))
+    A_u = mu_tc * (Eu[:, None] - Eu[None, :]) * u_mat
+    wR = np.sqrt(K_d / M_c); ER = wR * (np.arange(nR) + 0.5)
+    B_R = np.zeros((nR, nR))
+    for j in range(nR - 1):
+        B_R[j + 1, j] =  np.sqrt((j + 1) * M_c * wR / 2.0)
+        B_R[j, j + 1] = -np.sqrt((j + 1) * M_c * wR / 2.0)
+    H_dyn = np.kron(np.diag(Eu), np.eye(nR)) + np.kron(np.eye(nu), np.diag(ER)) + (1.0 / M_c) * np.kron(A_u, B_R)
+    Ed, Vd = eigh(H_dyn)
+    wd = np.exp(-(Ed - Ed[0]) / T_d); wd /= np.sum(wd)
+    Vw = Vd.reshape(nu, nR, -1) * np.sqrt(wd)[None, None, :]
+    rho_u = np.einsum("abk,cbk->ac", Vw, Vw, optimize=True)
+    p2_d = float(np.trace(rho_u @ p2_u))
+    vpp_d = float(np.trace(rho_u @ vpp_u))
+    assert p2_d < p2_r and vpp_d < vpp_r
+    return p2_r, p2_d, vpp_r, vpp_d
+
+p2_mr, p2_md, vpp_mr, vpp_md = check_morse_graphene_T()
+print(f"[PASS] Asymmetric Morse graphene-T chemisorption (De=0.8 eV, a=2/A, K=20 eV/A^2, T=10 K):")
+print(f"       <p^2>_dyn={p2_md:.4f} < <p^2>_rigid={p2_mr:.4f} ({(p2_md/p2_mr - 1)*100:+.2f}% softening; <V''> shifts {(vpp_md/vpp_mr - 1)*100:+.2f}%)")
 
 # ==============================================================================
 # 2. SOLID-STATE AUDIT, CNT COLLIMATION, DEBYE FOILS, MOSSBAUER ZPL, ATOMIC 3H
@@ -196,7 +418,7 @@ for T_ph in [1e-4, 0.05, 0.2]:
 print("\n=== SECTION 2: SOLID-STATE BROADENING, CNT, DEBYE FOILS, MOSSBAUER ZPL & ATOMIC 3H ===")
 
 # Exact 163Ho EC spin-averaged capture cross section at Q_EC = 2833 eV (Eliseev et al. 2015)
-# Atomic levels of 163Dy from Lusignoli & Vignati (PLB 697, 11, 2011) / Li & Xing (1102.2686, 1104.4000)
+# Atomic levels of 163Dy from Lusignoli & Vignati (1012.0760, PLB 697, 11, 2011) / Li & Xing (1102.2686, 1104.4000)
 def compute_163Ho_barsigma(Q_EC=2833.0, t_half_yr=4570.0):
     levels = [
         ("M1", 2047.0, 13.2, 1.000),
@@ -219,8 +441,8 @@ print(f"163Ho EC (Q_EC=2833 eV, t1/2=4570 yr): bar_sigma = {BAR_SIGMA_163HO:.3e}
 ISOTOPES = [
     dict(name="3H",    A=3.016049,   Z=1,  Q_keV=18.591, t_half_yr=12.32,   bar_sigma=3.834e-45, Theta_D=None,  type="beta-"),
     dict(name="241Pu", A=241.05685,  Z=94, Q_keV=20.8,   t_half_yr=14.4,    bar_sigma=1.52e-45,  Theta_D=180.0, type="beta-"),
-    dict(name="171Tm", A=170.93643,  Z=69, Q_keV=96.5,   t_half_yr=1.9216,  bar_sigma=1.13e-46,  Theta_D=200.0, type="beta-"),
-    dict(name="151Sm", A=150.91993,  Z=62, Q_keV=76.6,   t_half_yr=88.8,    bar_sigma=4.78e-48,  Theta_D=169.0, type="beta-"),
+    dict(name="171Tm", A=170.93643,  Z=69, Q_keV=96.5,   t_half_yr=1.9216,  bar_sigma=1.12e-46,  Theta_D=200.0, type="beta-"),
+    dict(name="151Sm", A=150.91993,  Z=62, Q_keV=76.6,   t_half_yr=88.8,    bar_sigma=4.77e-48,  Theta_D=169.0, type="beta-"),
     dict(name="106Ru", A=105.90733,  Z=44, Q_keV=39.4,   t_half_yr=1.0228,  bar_sigma=2.94e-45,  Theta_D=600.0, type="beta-"),
     dict(name="63Ni",  A=62.92967,   Z=28, Q_keV=66.945, t_half_yr=100.1,   bar_sigma=6.90e-48,  Theta_D=450.0, type="beta-"),
     dict(name="187Re", A=186.95575,  Z=75, Q_keV=2.47,   t_half_yr=4.33e10, bar_sigma=2.16e-52,  Theta_D=416.0, type="beta-"),
@@ -250,7 +472,7 @@ for iso in ISOTOPES:
     fM25 = np.exp(-Erec_eV / hw25)
     print(f"{iso['name']:6s} | {iso['Q_keV']:6.3f} | {pe_eV/1e3:7.2f} | {Erec_eV*1e3:9.3f} | {dr10:8.4f} | {dr15:9.4f} | {fwhm_D:14.2f} | {twoW_D:6.2f} | {fM_D:9.2e} | {fM25:9.2e}")
 
-# Verify metallic 171Tm and 151Sm Debye FWHM > 130 meV (rules out bulk metallic foils for m3=50.1 meV!)
+# Verify metallic 171Tm and 151Sm Debye FWHM > 130 meV
 Q_Tm = 96.5e3; M_Tm = 170.93643 * U_EV; Erec_Tm = Q_Tm * (Q_Tm + 2 * M_E_EV) / (2 * M_Tm)
 fwhm_Tm_D = FWHM_FACTOR * np.sqrt(0.75 * Erec_Tm * K_B_EV_K * 200.0) * 1e3
 Q_Sm = 76.6e3; M_Sm = 150.91993 * U_EV; Erec_Sm = Q_Sm * (Q_Sm + 2 * M_E_EV) / (2 * M_Sm)
@@ -262,7 +484,7 @@ j01 = jn_zeros(0, 1)[0]
 Q_T = 18591.0; M_T = 3.016049 * U_EV
 pe_T = np.sqrt(Q_T * (Q_T + 2.0 * M_E_EV))
 Erec_T = pe_T**2 / (2.0 * M_T)
-print("\nPTOLEMY CNT (2203.11228) exact radial Bessel & polar-cap penalty:")
+print("\nPTOLEMY CNT (2203.11228) Dirichlet radial Bessel & polar-cap penalty:")
 for Reff in [0.8, 1.0, 1.5]:
     sig_p = (j01 / np.sqrt(2.0)) * (HBAR_C_EV_A * pe_T / (M_T * Reff))
     f_om_10 = 1.0 - np.sqrt(1.0 - (0.010 / sig_p)**2)
@@ -319,17 +541,32 @@ def convolved_beta_unit(x_arr, ms, Usq, sigma):
     x = np.asarray(x_arr, dtype=float)
     total = np.zeros_like(x)
     pref = BETA_OVER_CAP / np.sqrt(2.0 * np.pi)
+    u = GL_U[None, :]
+    wu = GL_WU[None, :]
     for mj, u2 in zip(ms, Usq):
         z = (x + mj) / sigma
-        tmax = np.where(z < 3.0, np.maximum(0.0, -z) + 12.0, np.minimum(12.0, 40.0 / np.maximum(z, 3.0)))
-        u = GL_U[None, :]
-        t = tmax[:, None] * (u**2)
-        dt_w = 2.0 * tmax[:, None] * u * GL_WU[None, :]
-        st = sigma * t
-        val = (mj + st) * np.sqrt(sigma * tmax[:, None]) * u * np.sqrt(2.0 * mj + st)
-        expo = -0.5 * (z[:, None] + t)**2
-        integrand = np.where(expo > -700.0, val * np.exp(np.maximum(expo, -700.0)), 0.0)
-        total += u2 * pref * np.sum(integrand * dt_w, axis=1)
+        deep = z < -12.0
+        res = np.zeros_like(x)
+        if np.any(~deep):
+            zd = z[~deep]
+            tmax = np.where(zd < 3.0, np.maximum(0.0, -zd) + 12.0, np.minimum(12.0, 40.0 / np.maximum(zd, 3.0)))
+            t = tmax[:, None] * (u**2)
+            dt_w = 2.0 * tmax[:, None] * u * wu
+            st = sigma * t
+            val = (mj + st) * np.sqrt(sigma * tmax[:, None]) * u * np.sqrt(2.0 * mj + st)
+            expo = -0.5 * (zd[:, None] + t)**2
+            integrand = np.where(expo > -700.0, val * np.exp(np.maximum(expo, -700.0)), 0.0)
+            res[~deep] = np.sum(integrand * dt_w, axis=1)
+        if np.any(deep):
+            zd = z[deep]
+            t = -zd[:, None] + 12.0 * GL_X[None, :]
+            dt_w = 12.0 * GL_W[None, :]
+            st = sigma * t
+            val = (mj + st) * np.sqrt(st * (2.0 * mj + st))
+            expo = -0.5 * (zd[:, None] + t)**2
+            integrand = np.where(expo > -700.0, val * np.exp(np.maximum(expo, -700.0)), 0.0)
+            res[deep] = np.sum(integrand * dt_w, axis=1)
+        total += u2 * pref * res
     return total
 
 def convolved_cnb_unit(x_arr, ms, Usq, sigma, nature="Majorana", clustering=True):
@@ -349,6 +586,32 @@ def convolved_cnb_unit(x_arr, ms, Usq, sigma, nature="Majorana", clustering=True
     return total
 
 # Benchmark check against Long, Lunardini, Sabancilar (1405.7654) Table 1
+# Plus quadrature accuracy cross-check of convolved_beta_unit deep inside spectrum (z << -12)
+ms_no0, Usq_no0 = get_nu_masses_and_U("NO", 0.0)
+_sig_chk = 0.001 / FWHM_FACTOR
+_x_chk = -0.1
+_gl_chk = convolved_beta_unit(np.array([_x_chk]), ms_no0, Usq_no0, _sig_chk)[0]
+_q_chk = 0.0
+for _mj, _u2 in zip(ms_no0, Usq_no0):
+    _lo = max(0.0, -_x_chk - _mj - 15.0 * _sig_chk)
+    _hi = max(0.0, -_x_chk - _mj + 15.0 * _sig_chk)
+    _v, _ = quad(lambda s: 2.0 * s * (_mj + s*s) * np.sqrt(s*s * (2.0 * _mj + s*s))
+                 * np.exp(-0.5 * ((_x_chk + _mj + s*s) / _sig_chk)**2),
+                 np.sqrt(_lo), np.sqrt(_hi), epsabs=0.0, epsrel=1e-12, limit=200)
+    _q_chk += _u2 * (BETA_OVER_CAP / (np.sqrt(2.0 * np.pi) * _sig_chk)) * _v
+assert abs(_gl_chk - _q_chk) / _q_chk < 1e-12, f"Beta quadrature error: {abs(_gl_chk-_q_chk)/_q_chk}"
+print(f"CnuB baseline: T_nu0={T_NU_K:.4f} K ({T_NU_EV*1e3:.5f} meV), n0={N0_CM3:.3f} cm^-3")
+print(f"NuFIT 7.0 NO (m1=0): m=({ms_no0[0]*1e3:.3f}, {ms_no0[1]*1e3:.3f}, {ms_no0[2]*1e3:.3f}) meV, sum={np.sum(ms_no0)*1e3:.2f} meV")
+print(f"                     |U_ei|^2=({Usq_no0[0]:.4f}, {Usq_no0[1]:.4f}, {Usq_no0[2]:.5f}), |U_e1|^2+|U_e2|^2={Usq_no0[0]+Usq_no0[1]:.4f}")
+hel_ratios = []
+for mj in ms_no0:
+    p_fd = FD_U * T_NU_EV
+    E_fd = np.sqrt(p_fd**2 + mj**2)
+    v_fd = np.where(E_fd > 0, p_fd / E_fd, 1.0)
+    hel_ratios.append(2.0 / np.sum(FD_W * (1.0 + v_fd)))
+print(f"                     Gamma_M/Gamma_D per eigenstate = ({hel_ratios[0]:.3f}, {hel_ratios[1]:.3f}, {hel_ratios[2]:.3f}); f_c = ({clustering_factor(ms_no0[0]):.4f}, {clustering_factor(ms_no0[1]):.4f}, {clustering_factor(ms_no0[2]):.4f})")
+print(f"Relativistic 171Tm p_e^2 enhancement: 1 + Q/(2 m_e c^2) = {1.0 + 96.5e3/(2.0*M_E_EV):.3f} (p_e boost {(np.sqrt(1.0 + 96.5e3/(2.0*M_E_EV))-1)*100:+.1f}%)")
+print(f"Atomic 3H thermal FWHM floor at 1 K: {FWHM_FACTOR * np.sqrt(2.0 * Erec_T * K_B_EV_K * 1.0) * 1e3:.2f} meV")
 assert abs(R_UNIT_100g_3H - 4.0564) < 0.01
 ms_L14 = np.array([0.15, 0.15, 0.15]); Usq_L14 = np.array([0.68, 0.30, 0.02])
 xg_L14 = np.linspace(0.10, 0.20, 400)
@@ -462,8 +725,8 @@ for fw in [1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0, 20.0, 22.0, 25.0, 30.0]:
 assert 135.0 < phase_rows[3.0][1] < 142.0   # nu_2 unlock (~138 g Maj)
 assert 1780.0 < phase_rows[15.0][1] < 1850.0 # nu_3 window (~1816 g Maj)
 assert 40.0 < phase_rows[15.0][5] < 43.0    # IO (~41.6 g Maj)
-assert phase_rows[15.0][1] / phase_rows[15.0][5] > 43.0  # >43x penalty of minimal NO vs IO!
-assert phase_rows[15.0][1] / phase_rows[3.0][1] > 13.0   # >13x mass drop across nu_2 unlock cliff!
+assert phase_rows[15.0][1] / phase_rows[15.0][5] > 43.0  # >43x penalty of minimal NO vs IO
+assert phase_rows[15.0][1] / phase_rows[3.0][1] > 13.0   # >13x mass drop across nu_2 unlock cliff
 
 # 3-sigma Dirac-vs-Majorana discrimination with 0% and 10% clustering/XS systematic
 def solve_DM_3sigma(ordering, m0_eV, fwhm_eV, sigma_sys=0.10, b_ext=1e-2, t_yr=3.0):
@@ -507,8 +770,8 @@ ISOS_MATRIX = [
     ("3H (atomic)",      3.016049,   12.32,   3.834e-45,       1.0,    None),
     ("241Pu (impulse)",  241.05685,  14.4,    1.52e-45,        1.0,    2e20),
     ("241Pu (ZPL 9.8%)", 241.05685,  14.4,    1.52e-45,        0.0983, 2e20),
-    ("171Tm",            170.93643,  1.9216,  1.13e-46,        1.0,    2e20),
-    ("151Sm",            150.91993,  88.8,    4.78e-48,        1.0,    2e20),
+    ("171Tm",            170.93643,  1.9216,  1.12e-46,        1.0,    2e20),
+    ("151Sm",            150.91993,  88.8,    4.77e-48,        1.0,    2e20),
     ("106Ru",            105.90733,  1.0228,  2.94e-45,        1.0,    2e20),
     ("63Ni",             62.92967,   100.1,   6.90e-48,        1.0,    2e20),
     ("187Re",            186.95575,  4.33e10, 2.16e-52,        1.0,    2e20),
@@ -534,7 +797,6 @@ for name, A, thalf, bsig, feff, n2d in ISOS_MATRIX:
 act_Pu_NO15 = iso_out["241Pu (impulse)"][4]
 b_237U_eV_yr = (2.45e-5 * act_Pu_NO15 * SEC_PER_YR) / 2.48e5
 print(f"241Pu (362 kg) secular-equilibrium 237U beta background at 20.8 keV: ~{b_237U_eV_yr:.2e} yr^-1 eV^-1")
-# 163Ho calorimeter pixels at 300 Bq/pixel for NO 15 meV (19.5 t) and NO 3 meV (1.48 t):
 pix_Ho_15 = iso_out["163Ho (EC)"][4] / 300.0
 pix_Ho_03 = (iso_out["163Ho (EC)"][4] * (iso_out["163Ho (EC)"][2] / iso_out["163Ho (EC)"][0])) / 300.0
 print(f"163Ho calorimeter pixel count at 300 Bq/pixel: {pix_Ho_15:.2e} (NO 15 meV), {pix_Ho_03:.2e} (NO 3 meV)")
@@ -557,41 +819,94 @@ p_typ = 3.1514 * T_NU_EV  # 0.5283 meV
 E_no = np.sqrt(p_typ**2 + ms_no**2)
 beta_no = p_typ / E_no
 beta_earth = 1.23e-3
+G_F_EV2 = 1.1663788e-5 * 1e-18  # eV^-2 (CODATA/PDG)
+EV_PER_G = 1.0 / 1.78266192162e-33
 
-# 4a. Stodolsky spin-torque (Bauer & Shergold 2207.12413 Eq. (56)-(57), 208Pb, R=1 cm, N_m=2, a0=1e-15 cm s^-2)
+# 4a. Stodolsky spin-torque (Bauer & Shergold 2207.12413 Eqs. (5.38)-(5.39), (5.42)-(5.43)):
+# First verify by explicit 4x4 Weyl-basis Dirac algebra that nu_L and nubar_R have EXACTLY
+# OPPOSITE matrix elements of :nubar gamma^3 (1 - gamma^5) nu:, so a standard CP/helicity-symmetric
+# CnuB (n(nu_L^D)=n(nubar_R^D) for Dirac; n(nu_L^M)=n(nu_R^M) for Majorana) gives ZERO Stodolsky torque!
+I2 = np.eye(2, dtype=complex); Z2 = np.zeros((2, 2), dtype=complex)
+s2 = np.array([[0, -1j], [1j, 0]], dtype=complex)
+s3 = np.array([[1, 0], [0, -1]], dtype=complex)
+g0 = np.block([[Z2, I2], [I2, Z2]])
+g2 = np.block([[Z2, s2], [-s2, Z2]])
+g3 = np.block([[Z2, s3], [-s3, Z2]])
+g5 = np.block([[-I2, Z2], [Z2, I2]])
+m_chk, p_chk = 0.05, 0.02
+E_chk = np.sqrt(m_chk**2 + p_chk**2); b_chk = p_chk / E_chk
+uL_chk = np.concatenate([np.sqrt(E_chk + p_chk) * np.array([0, 1]), np.sqrt(E_chk - p_chk) * np.array([0, 1])])
+uR_chk = np.concatenate([np.sqrt(E_chk - p_chk) * np.array([1, 0]), np.sqrt(E_chk + p_chk) * np.array([1, 0])])
+vR_chk = 1j * g2 @ uR_chk.conj()
+me_nuL    =  ((uL_chk.conj() @ g0) @ g3 @ (np.eye(4) - g5) @ uL_chk).real / (2.0 * E_chk)
+me_nubarR = -((vR_chk.conj() @ g0) @ g3 @ (np.eye(4) - g5) @ vR_chk).real / (2.0 * E_chk)
+assert abs(me_nuL - (1.0 + b_chk)) < 1e-12 and abs(me_nubarR + (1.0 + b_chk)) < 1e-12
+assert abs(me_nuL + me_nubarR) < 1e-12  # Exact CP cancellation of nu_L + nubar_R!
+
+# Benchmark under Bauer & Shergold (2207.12413 Sec. 7, Eqs. (5.38)-(5.39), (5.42)-(5.43)):
+# maximally asymmetric 100% nu_L-only background (zero nubar_R / nu_R), 208Pb A/Z = 208/82,
+# R = 1 cm, N_m = 2, a_0 = 1e-15 cm s^-2, Planck beta_earth = 1.23e-3, including lab-frame
+# helicity-flip suppression (1 - 2 P_F(beta_earth)) with P_F = arcsin(beta_earth/beta_i)/pi.
 A_ii = Usq_no - 0.5  # g_A^e = -1/2
-stod_RHS_D = 2.18e11 * (208.0 / 82.0)  # 5.53e11
-# Standard Dirac CnuB: nu_L + nubar_R add with factor 2 in helicity term
-stod_LHS_D = abs(np.sum(A_ii * (3.0 - beta_no**2) / np.maximum(beta_no, beta_earth) * 2.0))
-eta_stod_D = stod_RHS_D / stod_LHS_D
-print(f"Stodolsky torque (208Pb, a0=1e-15 cm/s^2): Dirac eta_min = {eta_stod_D:.2e} (Majorana: infinity / identically 0)")
-assert 1.5e9 < eta_stod_D < 2.5e9
+R_nat = 1.0 / HBAR_C_EV_CM
+a0_nat = 1e-15 * HBAR_C_EV_CM / (C_CM_S**2)
+mA_nat = 1.0 * EV_PER_G
+pref_stod_exact = (2.0 * np.sqrt(2.0) * np.pi**2 / (ZETA3 * (T_NU_EV**3) * G_F_EV2)) * (mA_nat / N_A) * (R_nat / 2.0) * (a0_nat / beta_earth)
+# Cross-check BS22 Eq. (5.42) prefactor at beta_earth^CMB = 1e-3 (published: 2.18e11):
+assert abs(pref_stod_exact * (beta_earth / 1e-3) - 2.18e11) / 2.18e11 < 0.01
+PF_no = np.where(beta_earth < beta_no, np.arcsin(beta_earth / beta_no) / np.pi, 0.5)
+stod_RHS_D = pref_stod_exact * (208.0 / 82.0)
+stod_RHS_M = 0.5 * stod_RHS_D
+# For 100% nu_L-only: Dirac has helicity term (1 - 2 P_F)(3 - beta^2)/beta + vector term 2(2 - beta^2);
+# Majorana has only helicity term (1 - 2 P_F)(3 - beta^2)/beta (with half RHS).
+stod_LHS_D_asym = abs(np.sum(A_ii * ((1.0 - 2.0 * PF_no) * (3.0 - beta_no**2) / beta_no + 2.0 * (2.0 - beta_no**2))))
+stod_LHS_M_asym = abs(np.sum(A_ii * ((1.0 - 2.0 * PF_no) * (3.0 - beta_no**2) / beta_no)))
+eta_stod_D_asym = stod_RHS_D / stod_LHS_D_asym
+eta_stod_M_asym = stod_RHS_M / stod_LHS_M_asym
+print(f"[PASS] Weyl 4x4 Dirac algebra confirms nu_L + nubar_R Stodolsky cancellation (me_nuL={me_nuL:+.4f}, me_nubarR={me_nubarR:+.4f})")
+print(f"Stodolsky torque (208Pb A/Z, a0=1e-15 cm/s^2): standard symmetric CnuB -> infinity (0) for BOTH Dirac & Majorana;")
+print(f"                 maximally asymmetric 100% nu_L-only (BS22 Sec. 7, beta_E=1.23e-3): Dirac eta_min = {eta_stod_D_asym:.2e}, Majorana = {eta_stod_M_asym:.2e}")
+assert 3.0e9 < eta_stod_D_asym < 3.6e9 and 1.5e9 < eta_stod_M_asym < 1.9e9
 
-# 4b. Coherent elastic NC scattering (Bauer & Shergold 2207.12413 Eq. (62)-(63), 208Pb, rho=11.34 g/cm^3, a0=1e-15 cm/s^2)
-QV_A = (208.0 - 2.0 * 82.0 * (1.0 - 2.0 * 0.2312)) / 208.0  # ~0.576
-QA_A_BS = (208.0 - 2.0 * 82.0) / 208.0                       # BS22 proxy (nonzero); true spin-0 208Pb has Q_A = 0!
-dp_no = E_no * beta_earth
-coh_LHS_D_true = np.sum((dp_no / p_typ**2) * (QV_A**2) * E_no * 2.0)
+# 4b. Coherent elastic NC scattering (Bauer & Shergold 2207.12413 Eqs. (2.8), (5.45), (5.59)-(5.60)):
+#     208Pb (spin-0 J^pi=0^+ => Q_A = 0; nuclear-only eps=0, as paired atomic electrons also have zero
+#     coherent axial coupling and contribute <0.5% via g_V^e), rho=11.34 g/cm^3, a0=1e-15 cm s^-2.
+QV_A = (208.0 - 2.0 * 82.0 * (1.0 - 2.0 * 0.2312)) / 208.0  # 0.5761
+QA_A_BS = (208.0 - 2.0 * 82.0) / 208.0                       # 0.2115 (BS22 Eq. 5.45 proxy; true spin-0 208Pb has Q_A = 0)
+dp_no = (beta_earth / 3.0) * E_no * (4.0 - beta_no**2)       # BS22 Eq. (2.8) exact flux-averaged momentum transfer
+rho_nat = 11.34 * EV_PER_G * (HBAR_C_EV_CM**3)
+pref_coh_D = (4.0 / (3.0 * ZETA3)) * ((mA_nat / N_A)**2) * (a0_nat / ((T_NU_EV**3) * (G_F_EV2**2) * rho_nat))
+pref_coh_M = 0.5 * pref_coh_D
+assert abs(pref_coh_D - 6.70e14) / 6.70e14 < 0.01  # Cross-check BS22 Eq. (5.59) prefactor 6.70e14
+# Dirac: nu_L (A_- = 1+beta) + nubar_R (A_+ = 1+beta) => 2*(1 + beta_i)
+coh_LHS_D_true = np.sum((dp_no / p_typ**2) * (QV_A**2) * E_no * 2.0 * (1.0 + beta_no))
+# Majorana: nu_L + nu_R => factor 2
 coh_LHS_M_true = np.sum((dp_no / p_typ**2) * (beta_no**2 * QV_A**2) * E_no * 2.0)
 coh_LHS_M_BS   = np.sum((dp_no / p_typ**2) * (beta_no**2 * QV_A**2 + 3.0 * (2.0 - beta_no**2) * QA_A_BS**2) * E_no * 2.0)
-eta_coh_D = 6.70e14 / coh_LHS_D_true
-eta_coh_M_true = 3.35e14 / coh_LHS_M_true
-eta_coh_M_BS   = 3.35e14 / coh_LHS_M_BS
-print(f"Coherent NC scattering (208Pb spin-0 Q_A=0, a0=1e-15 cm/s^2): Dirac eta_min = {eta_coh_D:.2e}, Majorana eta_min = {eta_coh_M_true:.2e} (with BS22 Q_A=A-2Z: {eta_coh_M_BS:.2e})")
+eta_coh_D = pref_coh_D / coh_LHS_D_true
+eta_coh_M_true = pref_coh_M / coh_LHS_M_true
+eta_coh_M_BS   = pref_coh_M / coh_LHS_M_BS
+print(f"Coherent NC scattering (208Pb spin-0 Q_A=0, eps=0, a0=1e-15 cm/s^2): Dirac eta_min = {eta_coh_D:.2e}, Majorana eta_min = {eta_coh_M_true:.2e} (with BS22 Q_A=A-2Z: {eta_coh_M_BS:.2e})")
+assert 6.0e13 < eta_coh_D < 7.2e13 and 1.0e17 < eta_coh_M_true < 1.3e17
 
-# 4c. Ion storage ring resonant bound-beta capture (Bauer & Shergold 2207.12413 Eq. (76), 157Gd on nu_3=50.06 meV)
+# 4c. Ion storage ring resonant bound-beta capture (Bauer & Shergold 2207.12413 Eq. (5.84), Sec. 7):
+#     Fully ionized 157Gd^{64+} (I = Z = 64, Q = 10.95 keV, (2J_P+1)/(2J_D+1) = 1, B_DP ~ 1)
+#     on nu_3 = 50.06 meV, N = 25 (5-sigma), x = 8.91e-8 (t = 1 yr), delta_b = 1e-4,
+#     boosted-frame neutrino Doppler width delta_nu3 = 0.291 meV / E_nu3 (2207.12413 L795-797).
 Q_Gd = 10.95e3  # eV
 E_nu3 = E_no[2]  # 50.064 meV
 gamma_b_Gd = Q_Gd / E_nu3
 E_beam_TeV_u = gamma_b_Gd * U_EV / 1e12
-x_Gd = 8.91e-8  # t = 1 yr
+I_Gd = 64.0     # fully ionized 157Gd^{64+} (BS22 L772 & Eq. 5.84)
+x_Gd = 8.91e-8  # BS22 Sec. 7 value at t = 1 yr
 delta_b = 1e-4
-delta_nu3 = (p_typ**2 / (2.0 * E_nu3**2))
-RHS_acc = 9.58e6 * 25.0 * (10.95 / 10.0)**7 * (0.010 / E_nu3)**4 * ((1.0 - np.exp(-1.0)) / x_Gd)
+delta_nu3 = 0.291e-3 / E_nu3  # 5.81e-3 (BS22 Eq. 5.73, boosted rest-frame Doppler spread)
+RHS_acc = 9.58e6 * 25.0 * (I_Gd**2) * (10.95 / 10.0)**7 * (0.010 / E_nu3)**4 * ((1.0 - np.exp(-1.0)) / x_Gd)
 LHS_acc_D = Usq_no[2] / np.sqrt(delta_nu3**2 + delta_b**2)
 eta_acc_D = RHS_acc / LHS_acc_D
 eta_acc_M = 0.5 * eta_acc_D
-print(f"Ion storage ring (157Gd RBb on nu_3, gamma={gamma_b_Gd:.2e}, {E_beam_TeV_u:.0f} TeV/u): Dirac eta_min = {eta_acc_D:.2e}, Majorana = {eta_acc_M:.2e}")
+print(f"Ion storage ring (157Gd^64+ RBb on nu_3, gamma={gamma_b_Gd:.2e}, {E_beam_TeV_u:.0f} TeV/u, I=64, delta_nu={delta_nu3:.2e}): Dirac eta_min = {eta_acc_D:.2e}, Majorana = {eta_acc_M:.2e}")
+assert 4.5e15 < eta_acc_D < 6.5e15 and 2.2e15 < eta_acc_M < 3.3e15
 
 # 4d. Spherical Earth refractive asymmetry tunneling parameter (Kalia 2404.11664: delta^(3/2) k R_earth >> 1 required)
 delta_ref = 1e-8

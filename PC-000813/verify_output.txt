@@ -1,27 +1,40 @@
 ==============================================================================
 PILLAR 1: OVERBURDEN JOULE-DISSIPATION THEOREM & BORTNIK (2010) SOMMERFELD
 ==============================================================================
-Theorem 1A (surface E_z bound): C_E = 16*pi/(7*zeta(3)) = 5.973746
+Theorem 1A (planar layered overburden E_z bound): C_E = 16*pi/(7*zeta(3)) = 5.973746
   Horizontal field constant:    C_H = 32*pi/(7*zeta(3)) = 11.947493
   Extremal tightness rel error: 1.49e-16
   Buried VED P_ob / P_bound:    h/d=0.25: 1.9546x, h/d=0.50: 1.0128x, h/d=0.75: 2.4859x, h/d=0.90: 22.5404x
 
-Minimum overburden Joule power P_ob to reach E_st+ = 4.675e+05 V/m:
-  10 m topsoil (sigma=1e-2 S/m)             : P >= 1.306e+13 W  (7.55e-05 x Earth solar)
-  100 m sedimentary cap (sigma=1e-2 S/m)    : P >= 1.306e+16 W  (7.55e-02 x Earth solar)
-  1 km shallow fault (sigma=1e-3 S/m)       : P >= 1.306e+18 W  (7.55e+00 x Earth solar)
-  5 km hypocenter (sigma=2.5e-3 S/m)        : P >= 4.080e+20 W  (2.36e+03 x Earth solar)
-  10 km hypocenter (sigma=1e-4 S/m)         : P >= 1.306e+20 W  (7.55e+02 x Earth solar)
+--- Layered Conductivity Lemma (C^{1,1} Lyapunov/HJB Proof Verification) ---
+  Dirichlet infimum vs PDE weight at kh=2: k*tanh(2)=1.9281 vs (k/2)*sinh(4)=27.2899 (14.15x gap)
+  Modal identity W_sigma(k) = int sigma(|u'|^2+k^2|u|^2)dz = u(h)(sigma u')(h-): max rel err = 4.52e-16
+  Lyapunov F'(z) >= 0 across 8 profiles x 3 wavenumbers (20 seam-crossing trajectories): max dF/dz rel err = 6.01e-10
+  500 random multi-layer stress tests (sigma/sigma_min in [1, 1e6]): min W_sigma/W_min = 1.000000000000 (>= 1)
+  3D 3-layer slab [5,1,20]*sigma_min (V0_hat=e^(-2kh)): P_3lay/P_unif = 19.726x, P_3lay/P_bound_1A = 19.979x, P_3lay/P_bound_1B = 84.339x
 
-Theorem 1B (topographic-immune voltage-difference bound at R = 10 h):
+Overburden Joule power lower bounds P_ob >= C_E * sigma_min * h^3 * E^2:
+  Corona reduction vs E_st+ (4.675e+05 V/m): 21.86x at 100 kV/m, 2185.6x at 10 kV/m
+  Near-surface resistive (h=1 m, sig=1e-4)  : E_st+=1.306e+08 W | 100kV/m=5.974e+06 W | 10kV/m=5.974e+04 W
+  Shallow lab-dry rock (h=10 m, sig=1e-6)   : E_st+=1.306e+09 W | 100kV/m=5.974e+07 W | 10kV/m=5.974e+05 W
+  Shallow wet topsoil (h=10 m, sig=1e-2)    : E_st+=1.306e+13 W | 100kV/m=5.974e+11 W | 10kV/m=5.974e+09 W
+  Resistive cap (h=100 m, sig=1e-4)         : E_st+=1.306e+14 W | 100kV/m=5.974e+12 W | 10kV/m=5.974e+10 W
+  Sedimentary cap (h=100 m, sig=1e-2)       : E_st+=1.306e+16 W | 100kV/m=5.974e+14 W | 10kV/m=5.974e+12 W
+  Shallow fault zone (h=1 km, sig=1e-3)     : E_st+=1.306e+18 W | 100kV/m=5.974e+16 W | 10kV/m=5.974e+14 W
+  Moderate hypocenter (h=5 km, sig=2.5e-3)  : E_st+=4.080e+20 W | 100kV/m=1.867e+19 W | 10kV/m=1.867e+17 W
+  Deep resistive crust (h=10 km, sig=1e-4)  : E_st+=1.306e+20 W | 100kV/m=5.974e+18 W | 10kV/m=5.974e+16 W
+  Seismic benchmarks: M5.4=7.94e+12 J (~4.0e+12 W over 2s), M6.4=2.51e+14 J, M7.2=3.98e+15 J (~4.0e+14 W over 10s), M8.0=6.31e+16 J
+  Exclusion threshold sigma_min*h^3 (P_avail=1 PW): >7.66e+02 (E_st+), >1.67e+04 (100 kV/m), >1.67e+06 (10 kV/m) S*m^2
+
+Theorem 1B (planar-overburden voltage-difference bound at R = 10 h):
   g(10) = 2.18665, C_V(10) = pi/g(10) = 1.43671
   Buried VED check (d=2h, R=10h): P_ob / P_bound = 4.276x (>= 1)
-  Delta V = 1 MV (2.1 m streamer, h=100 m, sig=1e-2):   P >= 1.437e+12 W
-  Delta V = 100 MV (214 m discharge, h=100 m, sig=1e-2): P >= 1.437e+16 W
-  Matsushiro total swarm seismic energy (M 6.4 equiv):   E_s = 2.512e+14 J (exhausted in 0.0175 s)
+  Delta V = 5 kV (streamer incep):  P >= 359.2 W (h=10m,1e-6), 3591.8 W (h=1m,1e-4)
+  Delta V = 1 MV (2.1 m streamer):  P >= 1.437e+07 W (h=10m,1e-6), 1.437e+12 W (h=100m,1e-2)
+  Delta V = 100 MV (214 m disch):   P >= 1.437e+16 W (h=100m,1e-2; exhausts M6.4 in 0.0175 s)
 
 Bortnik et al. (2010) Eqs. (A14)-(A19) algebraic Maxwell check:
-  Max relative residual (Faraday, Ampere, div E, div B, D_z cont. at well-cond. freq): 3.84e-15
+  Max relative residual (Faraday, Ampere, div E, div B, D_z cont.): 3.84e-15
 
 Exact Sommerfeld surface fields (d=10 km, y=2 km, f=1 Hz, unit Idl=1 A*m) & 200 nT scaling:
   sig=1.0e-06 S/m: |By|=4.573e-16 T, |Ex|=1.501e-07 V/m, |Ex/By|=3.281e+08 m/s -> E(200 nT)=6.563e+01 V/m, B(E_st+)=1.425e-03 T
@@ -59,11 +72,21 @@ Audit of Scoville, Heraud & Freund (2015, NHESS 15, 1873-1880):
   Recombination time tau_rec = (1e22 * 1e-5)^-1 = 1.0e-17 s
   Einstein relation mismatch at T=673.15 K: (kT/e)/(D_p/mu_p) = 4.30x
 
-Audit of Scoville, Sornette & Freund (2015, arXiv:1502.02300) L^3 extrapolation:
+Strictly Closed-Circuit Audit of Scoville, Sornette & Freund (2015, arXiv:1502.02300):
   Elastic strain energy (1 km^3): 1.667e+12 J (10 MPa) to 6.000e+13 J (60 MPa)
-  Electrostatic energy (1e6 C, R=1 km): 2.683e+17 J (rock, 4471x U_el60), 4.494e+18 J (air, 74896x U_el60)
-  Magnetic energy (1e9 A, L=1 km):      3.142e+14 J (5.24x U_el60); B(1 km)=0.20 T, B(10 km)=0.020 T
-  Ohm's-law conductance scaling (EMF=5 V, L=1 km): I <= 0.0125 A (dry), 50.0 A (wet)
+  Slow closed-circuit work (1e6 C @ 5 V): 5.00e+06 J (benign; uncompensated-sphere bound removed)
+  Closed-circuit Ohm's law (G ~ sigma*L, L=1 km):
+    At 5 V ceiling: I <= 0.0125 A (dry), 50.0 A (wet) [at 20 mV: 5.0e-05 A dry, 0.20 A wet]
+    Min time to circulate 1e6 C at 5 V: 5.56 hr (wet) to 2.54 yr (dry)
+  Closed-circuit Ohmic dissipation for I=1e9 A (5 ms pulse):
+    Wet (1e-2 S/m): V_req=1.00e+08 V, P_ohm=1.00e+17 W, E_ohm=5.00e+14 J (8.33x U_el60)
+    Dry (2.5e-6):   V_req=4.00e+11 V, P_ohm=4.00e+20 W, E_ohm=2.00e+18 J (3.33e+04x U_el60)
+  Closed-loop compact torus inside 1 km^3 (R=300 m, a=200 m, OD=1 km):
+    L=0.3363 mH => U_mag=1.682e+14 J (2.80x U_el60), V_L(1.5ms)=2.242e+08 V, I_lim(R=0,5V)=22.3 A
+    Dipole B(10 km): B_eq=31416 nT (126x 250 nT), B_ax=62832 nT (251x 250 nT)
+  Closed-loop mean-1 km torus (R=500 m, a=250 m):
+    L=0.7039 mH => U_mag=3.519e+14 J (5.87x U_el60), V_L(1.5ms)=4.692e+08 V, I_lim(R=0,5V)=10.7 A
+    Dipole B(10 km): B_eq=83449 nT (334x 250 nT), B_ax=166897 nT (668x 250 nT)
 
 ==============================================================================
 PILLAR 3: 3D HELMHOLTZ PIEZOELECTRICITY & PECH-PEREZ / YAMANAKA AUDITS
@@ -80,7 +103,7 @@ Granite (30% quartz, eps_r=8) longitudinal peak field |E_|| = w*P_eff/sqrt(sig^2
   Sheared mylonite (f_tex=1e-2)        (E_lossless=9.78e+02 V/m): sig=1e-10:9.78e+02, sig=1e-06:4.35e+00, sig=1e-04:4.35e-02, sig=3e-03:1.74e-03, sig=1e-01:4.35e-05
   Polycrystalline granite (3e-5)       (E_lossless=3.09e+00 V/m): sig=1e-10:3.09e+00, sig=1e-06:1.38e-02, sig=1e-04:1.38e-04, sig=3e-03:5.51e-06, sig=1e-01:1.38e-07
 
-Theorem 3B (Strict dispersive field reduction auditing Yamanaka et al. 2016 Table 1):
+Theorem 3B (Strict dispersive field reduction auditing Yamanaka et al. 2016 Table 1 & Lockner & Byerlee 1985):
   Debye (10^3 Ohm*m)        : |H_CC/H_inf|(1Hz)=62476.3x, YET |E_CC/E_inf| = 0.01Hz:1.000, 0.1Hz:0.999, 1Hz:0.973, 10Hz:0.948
   Granite 0.5 MPa (Table 1) : |H_CC/H_inf|(1Hz)= 3976.1x, YET |E_CC/E_inf| = 0.01Hz:0.979, 0.1Hz:0.970, 1Hz:0.959, 10Hz:0.945
   Granite 200 MPa (Table 1) : |H_CC/H_inf|(1Hz)=  492.8x, YET |E_CC/E_inf| = 0.01Hz:0.928, 0.1Hz:0.911, 1Hz:0.890, 10Hz:0.866
@@ -127,5 +150,5 @@ Theriault et al. (2014) Electronic Supplement (N=65: 27 Americas, 38 Europe, 146
   Multi-sensor timing benchmark (150 km): t_EM = 0.50 ms vs t_S = 42.9 s (Nyquist >= 500 fps for 100/120 Hz arc modulation)
 
 ==============================================================================
-ALL VERIFICATIONS AND ASSERTIONS PASSED CLEANLY IN 0.23 s.
+ALL VERIFICATIONS AND ASSERTIONS PASSED CLEANLY IN 0.58 s.
 ==============================================================================

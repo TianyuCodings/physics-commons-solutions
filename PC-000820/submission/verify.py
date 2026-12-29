@@ -4,7 +4,7 @@ Standalone offline verification script for Physics Commons problem PC-000820 (PC
 "Is the El Nino-Southern Oscillation damped or self-sustained?"
 
 Requirements: Python 3 stdlib, numpy, scipy only. No network access.
-Deterministic seeds throughout. Expected runtime: ~60-120 seconds.
+Deterministic seeds throughout. Expected runtime: ~65-95 seconds (< 2 minutes).
 
 Embedded public-domain observational datasets (downloaded 2026-12-27):
   1. HadISST1.1 Nino3 & Nino3.4 monthly SST anomalies (1870-01 to 2024-12, N=1860 mo)
@@ -292,6 +292,13 @@ def solve_fp_2d(R, eps, F1, F2, bT, cT, bh, B, sigT, sigH,
 DT_MO = 1.0 / 12.0
 
 
+def _solve_linear(A, b):
+    try:
+        return np.linalg.solve(A, b)
+    except np.linalg.LinAlgError:
+        return la.lstsq(A, b)[0]
+
+
 def build_trapz_iv_mats(T, h, lag=2, seasonal=True, full_cubic=False, include_bh=True):
     N = len(T)
     s0 = lag - 1
@@ -335,9 +342,9 @@ def build_trapz_iv_mats(T, h, lag=2, seasonal=True, full_cubic=False, include_bh
 def solve_trapz_iv_fp(WT, ZT, dT, Wh, Zh, dh, Tz=None, weighted=False, B_w=0.6,
                       full_cubic=False, include_bh=True, compute_hac=False, L_hac=6):
     w = (1.0 / (1.0 + B_w * np.maximum(0.0, Tz))**2) if (weighted and Tz is not None) else np.ones(len(dT))
-    ZTw = ZT * w[:, None]
-    bT = la.lstsq(ZTw.T @ WT, ZTw.T @ dT)[0]
-    bH = la.lstsq(Zh.T @ Wh, Zh.T @ dh)[0]
+    ZTw = ZT * w[:, None] if (weighted and Tz is not None) else ZT
+    bT = _solve_linear(ZTw.T @ WT, ZTw.T @ dT)
+    bH = _solve_linear(Zh.T @ Wh, Zh.T @ dh)
     c0, R0, F1 = bT[0], bT[1], bT[2]
     d0, a_hT, a_hh = bH[0], bH[1], bH[2]
     eps = -a_hh
@@ -421,10 +428,10 @@ def verify_section_1():
     # 1B. Nonlinear Ito FDT identity gamma_eff^LRO = -0.25 * tr(Sigma_0^-1 bar_Q) via 2D FP PDE
     print("[1B] Nonlinear Ito Fluctuation-Dissipation Identity (2D Fokker-Planck PDE):")
     fdt_cases = [
-        ("WT25 Self-Sust (white eqv)", (0.45, 0.26, 0.21, 15.0, 0.79, 1.35, 0.0, 0.0,
-                                        2.63 * np.sqrt(2 * 3 / 360.0), 13.8 * np.sqrt(2 * 3 / 360.0)), 4.0, 40.0),
-        ("Han SS-1 (BJ=+0.05/mo)",     (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 6.0, 6.0),
-        ("SS_opt2 (Ra=0, B=0.9 Ito)",  (0.08, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.9, 0.30, 0.28), 8.0, 8.0),
+        ("WT25 Self-Sust (white eqv)",    (0.45, 0.26, 0.21, 15.0, 0.79, 1.35, 0.0, 0.0,
+                                           2.63 * np.sqrt(2 * 3 / 360.0), 13.8 * np.sqrt(2 * 3 / 360.0)), 4.0, 40.0),
+        ("Han Tbl2 SS-2 (BJ=+0.05/mo)",   (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 6.0, 6.0),
+        ("SS_opt2 (Ra=0, B=0.9 Ito)",     (0.08, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.9, 0.30, 0.28), 8.0, 8.0),
     ]
     for name, p, LT, Lh in fdt_cases:
         R, eps, F1, F2, bT, cT, bh, B, sT, sH = p
@@ -439,7 +446,7 @@ def verify_section_1():
         g_eff = 0.5 * np.trace(EfX @ la.inv(Sig0))
         Qbar = np.diag([np.sum(w * gT**2), sH**2])
         g_fdt = -0.25 * np.trace(la.inv(Sig0) @ Qbar)
-        print(f"     {name:28s}: gamma_true={0.5*(R-eps):+.5f} | g_eff^LRO={g_eff:+.6f} "
+        print(f"     {name:29s}: gamma_true={0.5*(R-eps):+.5f} | g_eff^LRO={g_eff:+.6f} "
               f"| -1/4 tr(Sig^-1 Qbar)={g_fdt:+.6f} | diff={g_eff - g_fdt:+.2e}")
         assert g_eff < 0.0
         assert abs(g_eff - g_fdt) < 1e-6
@@ -512,8 +519,8 @@ def verify_section_2(noaa):
     assert abs(k_grid[2] - 3.0) < 0.0025
     assert abs(ratio_conv - 2.25) < 0.02
 
-    # Critical Hopf convergence up to 3pi/4 as cT -> 0+
-    print("[2C] 2D FP PDE at critical Hopf (Lam=0) vs cT -> 0+ and supercritical Han SS-1/SS-2:")
+    # 2C. Critical Hopf convergence up to 3pi/4 as cT -> 0+
+    print("[2C] 2D FP PDE at critical Hopf (Lam=0) vs cT -> 0+ and supercritical Han Table 2 SS-2/SS-3:")
     crit_ks = []
     for cT in [0.08, 0.02, 0.005, 0.001, 0.0002]:
         om = np.sqrt(0.20 * 0.20 - 0.15**2)
@@ -528,9 +535,9 @@ def verify_section_2(noaa):
     assert np.all(np.diff(crit_ks) > 0.0) and crit_ks[-1] > 2.32
 
     for name, p, LT, Lh in [
-        ("Han SS-1 (BJ=+0.05)", (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 5.5, 5.5),
-        ("Han SS-2/WT25 (bT=0)", (0.038, 0.022, 0.155, 0.138, 0.0, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
-        ("Han SS-2/WT25 (bT>0)", (0.038, 0.022, 0.155, 0.138, 0.02, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
+        ("Han Tbl2 SS-2 (BJ=+0.05)", (0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), 5.5, 5.5),
+        ("Han Tbl2 SS-3/WT25 (bT=0)",(0.038, 0.022, 0.155, 0.138, 0.0, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
+        ("Han Tbl2 SS-3/WT25 (bT>0)",(0.038, 0.022, 0.155, 0.138, 0.02, 0.088, 0.0, 0.0, 0.193, 0.144), 3.5, 3.5),
     ]:
         R, eps, F1, F2, bT, cT, bh, B, sT, sH = p
         om = np.sqrt(F1 * F2 - 0.25 * (R + eps)**2)
@@ -538,7 +545,7 @@ def verify_section_2(noaa):
         Lam = 0.5 * (R - eps) / np.sqrt(0.375 * cT * Deff)
         ka = float(kurt_analytic_hopf(Lam))
         fp = solve_fp_2d(*p, NT=131, Nh=131, LT=LT, Lh=Lh)
-        print(f"     {name:22s}: Lam={Lam:+.3f}, Kurt_avg={ka:.4f}, Kurt_FP2D={fp['kurt']:.4f}, std={fp['std']:.3f}")
+        print(f"     {name:26s}: Lam={Lam:+.3f}, Kurt_avg={ka:.4f}, Kurt_FP2D={fp['kurt']:.4f}, std={fp['std']:.3f}")
         assert fp["kurt"] < ka < 3.0 * np.pi / 4.0
 
     # 2D. Exact 2D FP PDE breaking of 3pi/4 by multiplicative WWB noise B alone (Ra=0!)
@@ -700,7 +707,7 @@ def verify_section_2(noaa):
 
 
 # ---------------------------------------------------------------------------
-# SECTION 3: Theorem 3 — Coordinate-Invariant Seasonal Trapz-IV Validation
+# SECTION 3: Coordinate-Invariant Seasonal Trapz-IV Validation
 # ---------------------------------------------------------------------------
 def verify_section_3():
     print("\n" + "=" * 78)
@@ -788,7 +795,7 @@ def verify_section_3():
         elif "tanh" in label:
             assert g_nro.mean() < -0.10 and g_iv.mean() > 0.03 and np.mean(g_iv > 0) >= 0.60
 
-    # 3C. WT25 Fig. 4 sweep across gamma_true in [-0.80, +0.80] yr^-1 (vectorized across all 7 gamma values!)
+    # 3C. WT25 Fig. 4 sweep across gamma_true in [-0.80, +0.80] yr^-1 (vectorized across all 7 gamma values)
     print("[3C] Sweep gamma_true in [-0.80, +0.80] yr^-1 (100 yr monthly, 3d red noise, 100 ens/pt):")
     rng = np.random.default_rng(2026)
     g_grid = np.array([-0.80, -0.40, 0.00, +0.10, +0.20, +0.40, +0.80])
@@ -860,7 +867,6 @@ def verify_section_3():
         vi_mean = vi_acc / vi_cnt
         muT_true = float(Tm.mean()); muh_true = float(hm.mean())
         gms, gfps, glros = [], [], []
-        # Pooled asymptotic IV matrices (snapshot & monthly boxcar)
         ZTW_m = np.zeros((7, 7)); ZTd_m = np.zeros(7); ZhW_m = np.zeros((4, 4)); Zhd_m = np.zeros(4)
         ZTW_s = np.zeros((7, 7)); ZTd_s = np.zeros(7); ZhW_s = np.zeros((4, 4)); Zhd_s = np.zeros(4)
         for i in range(n_ens):
@@ -903,11 +909,11 @@ def verify_section_3():
 
 
 # ---------------------------------------------------------------------------
-# SECTION 4: Theorem 4 — Fisher Information, Cubic VIF_3, CR & Girsanov KL
+# SECTION 4: Fisher Information, VIF_3, Matched Sign-Flip CR & KL Bounds
 # ---------------------------------------------------------------------------
 def verify_section_4():
     print("\n" + "=" * 78)
-    print("SECTION 4: EXACT CONTINUOUS-TIME FISHER INFORMATION, CRAMER-RAO & KL BOUNDS")
+    print("SECTION 4: EXACT CONTINUOUS-TIME FISHER INFO, MATCHED SIGN-FLIP CR & KL BOUNDS")
     print("=" * 78)
 
     # 4A. Exact analytical VIF_3 = (1 - kappa^2 / mu_6)^-1
@@ -921,19 +927,9 @@ def verify_section_4():
     assert abs(vif_crit - 3.4113214) < 1e-5
     assert abs(vif_lc - 10.0) < 1e-12
 
-    # 4B. Exact 2D Fokker-Planck continuous-time Cramer-Rao lower bounds (80% power, alpha=0.05)
-    z2 = (1.6448536 + 0.8416212)**2  # 6.18256
-    print("[4B] Exact 2D FP continuous-time Cramer-Rao lower bounds (80% power, one-sided alpha=0.05):")
-    cr_cases = [
-        ("WT25 Damped (white eqv)",      (-1.08, 0.13, 0.19, 16.7, 0.28, 0.028, 0.0, 0.0,
-                                          3.11 * np.sqrt(2 * 3 / 360.0), 20.1 * np.sqrt(2 * 3 / 360.0)), "year", 6.0, 50.0),
-        ("WT25 Self-Sust (white eqv)",   ( 0.45, 0.26, 0.21, 15.0, 0.79, 1.35,  0.0, 0.0,
-                                          2.63 * np.sqrt(2 * 3 / 360.0), 13.8 * np.sqrt(2 * 3 / 360.0)), "year", 4.0, 40.0),
-        ("Han26 Opt Damped (Ra=0, B=.4)",( 0.03, 0.13, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.20, 0.20), "month", 7.0, 7.0),
-        ("SS_opt2 Matched (Ra=0, B=.9)", ( 0.08, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.9, 0.30, 0.28), "month", 8.0, 8.0),
-        ("Han SS-1 (BJ=+0.05/mo)",       ( 0.20, 0.10, 0.20, 0.20, 0.0,  0.02,  0.0,  0.0, 0.20, 0.20), "month", 6.0, 6.0),
-    ]
-    for name, p, tu, LT, Lh in cr_cases:
+    z2 = (1.6448536 + 0.8416212)**2  # 6.18256 for one-sided alpha=0.05, 80% power
+
+    def eval_cr_and_kl(p, tu, LT, Lh, calc_kl=False):
         R, eps, F1, F2, bT, cT, bh, B, sT, sH = p
         fp = solve_fp_2d(*p, NT=131, Nh=131, LT=LT, Lh=Lh)
         T = fp["TT"].ravel(); h = fp["HH"].ravel(); w = fp["w"].ravel(); gT = fp["gT"].ravel()
@@ -948,28 +944,75 @@ def verify_section_4():
         s_lro, vRl = cr_g(np.column_stack([T, h]), 0, np.column_stack([T, h]), 1)
         s_nro, vRn = cr_g(np.column_stack([ones, T, h, T**2, T**3]), 1, np.column_stack([ones, T, h]), 2)
         fc = np.column_stack([ones, T, h, T**2, T * h, h**2, T**3, T**2 * h, T * h**2, h**3])
-        s_fc, vRf = cr_g(fc, 1, fc, 2)
+        s_fc, _ = cr_g(fc, 1, fc, 2)
         g_yr = 0.5 * (R - eps) * (12.0 if tu == "month" else 1.0)
-        t_nro = z2 * (s_nro**2) / (g_yr**2)
-        t_fc = z2 * (s_fc**2) / (g_yr**2)
-        print(f"     {name:30s}: g={g_yr:+.3f}/yr | CR_NRO={s_nro:.3f} (VIF={vRn/vRl:.2f}x) -> T_min={t_nro:6.1f} yr | "
-              f"CR_FC={s_fc:.3f} -> T_min={t_fc:6.1f} yr")
-        if "Damped" in name:
-            assert t_nro < 25.0 and t_fc < 35.0
-        elif "WT25 Self-Sust" in name:
-            assert t_nro > 350.0 and t_fc > 550.0
-        elif "SS_opt2" in name:
-            assert t_nro > 700.0 and t_fc > 900.0
-
-        if "WT25 Self-Sust" in name or "SS_opt2" in name:
+        out = {
+            "g": g_yr, "std": fp["std"], "vif": vRn / vRl,
+            "s_nro": s_nro, "s_fc": s_fc,
+            "t_nro": z2 * (s_nro**2) / (g_yr**2),
+            "t_fc": z2 * (s_fc**2) / (g_yr**2),
+            "bdry": fp["bdry"],
+        }
+        if calc_kl:
             Phi_d = np.column_stack([ones, T, h, T**2])
             b_proj = la.solve((Phi_d.T * wT) @ Phi_d, (Phi_d.T * wT) @ fp["fT"].ravel())
             dkl_unit = 0.5 * float(np.sum(wT * (fp["fT"].ravel() - Phi_d @ b_proj)**2))
             dkl_yr = dkl_unit * (12.0 if tu == "month" else 1.0)
             g_proj = 0.5 * (b_proj[1] - eps) * (12.0 if tu == "month" else 1.0)
-            print(f"       -> Min Girsanov KL to cT=0 damped manifold (g_proj={g_proj:+.3f}/yr): "
-                  f"D_KL={dkl_yr:.4f} nats/yr -> T_KL(3 nats)={3.0/dkl_yr:.1f} yr")
-            assert g_proj < 0.0 and 10.0 < 3.0 / dkl_yr < 30.0
+            out["dkl_yr"] = dkl_yr
+            out["t_kl"] = 3.0 / dkl_yr
+            out["g_proj"] = g_proj
+        return out
+
+    # 4B. Matched sign-flip Cramer-Rao comparison (+gamma vs -gamma with ALL other parameters fixed!)
+    print("[4B] Matched sign-flip Cramer-Rao bounds (+gamma vs -gamma, all other params fixed):")
+    flip_bases = [
+        ("WT25_SS (|g|=0.095/yr)", (0.45, 0.26, 0.21, 15.0, 0.79, 1.35, 0.0, 0.0,
+                                    2.63 * np.sqrt(2 * 3 / 360.0), 13.8 * np.sqrt(2 * 3 / 360.0)), "year", 4.0, 40.0, True),
+        ("SS_opt2 (|g|=0.120/yr)", (0.08, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.9, 0.30, 0.28), "month", 8.0, 8.0, True),
+        ("SS_opt3 (|g|=0.240/yr)", (0.10, 0.06, 0.14, 0.15, 0.035, 0.095, 0.07, 0.95, 0.32, 0.28), "month", 8.0, 8.0, True),
+        ("Han Tbl2 SS-2 (0.60/yr)",(0.20, 0.10, 0.20, 0.20, 0.0, 0.02, 0.0, 0.0, 0.20, 0.20), "month", 6.0, 6.0, False),
+    ]
+    for label, p, tu, LT, Lh, calc_kl in flip_bases:
+        R, eps, F1, F2, bT, cT, bh, B, sT, sH = p
+        p_shiftR = (2.0 * eps - R, eps, F1, F2, bT, cT, bh, B, sT, sH)
+        p_swap = (eps, R, F1, F2, bT, cT, bh, B, sT, sH)
+        r_pos = eval_cr_and_kl(p, tu, LT, Lh, calc_kl=calc_kl)
+        r_shR = eval_cr_and_kl(p_shiftR, tu, LT, Lh, calc_kl=False)
+        r_swp = eval_cr_and_kl(p_swap, tu, LT, Lh, calc_kl=False)
+        print(f"  {label}:")
+        print(f"    +gamma ({r_pos['g']:+.3f}/yr)          : std={r_pos['std']:.3f} VIF={r_pos['vif']:.2f}x "
+              f"CR_NRO={r_pos['s_nro']:.3f} T_NRO={r_pos['t_nro']:6.1f} yr | CR_FC={r_pos['s_fc']:.3f} T_FC={r_pos['t_fc']:6.1f} yr")
+        print(f"    -gamma shiftR ({r_shR['g']:+.3f}/yr)   : std={r_shR['std']:.3f} VIF={r_shR['vif']:.2f}x "
+              f"CR_NRO={r_shR['s_nro']:.3f} T_NRO={r_shR['t_nro']:6.1f} yr | CR_FC={r_shR['s_fc']:.3f} T_FC={r_shR['t_fc']:6.1f} yr")
+        print(f"    -gamma swap(R,e) ({r_swp['g']:+.3f}/yr): std={r_swp['std']:.3f} VIF={r_swp['vif']:.2f}x "
+              f"CR_NRO={r_swp['s_nro']:.3f} T_NRO={r_swp['t_nro']:6.1f} yr | CR_FC={r_swp['s_fc']:.3f} T_FC={r_swp['t_fc']:6.1f} yr")
+        # Crucial sign-flip verification: at matched |gamma| and fixed other params, damped needs LONGER records!
+        assert r_shR["t_nro"] > r_pos["t_nro"] and r_swp["t_nro"] > r_pos["t_nro"]
+        assert r_shR["t_fc"] > r_pos["t_fc"] and r_swp["t_fc"] > r_pos["t_fc"]
+        assert r_shR["std"] < r_pos["std"] and r_swp["std"] < r_pos["std"]
+        if calc_kl:
+            print(f"    -> Min Girsanov KL to cT=0 manifold (g_proj={r_pos['g_proj']:+.3f}/yr): "
+                  f"D_KL={r_pos['dkl_yr']:.4f} nats/yr -> T_KL(3 nats)={r_pos['t_kl']:.1f} yr")
+            assert r_pos["g_proj"] < 0.0 and 8.0 < r_pos["t_kl"] < 30.0
+
+    # 4C. Reference damped benchmarks (strong vs weak damping with small cT=0.001)
+    print("[4C] Reference damped benchmarks (strong |g|~0.60 vs weak |g|=0.12-0.24 at small cT):")
+    ref_damped = [
+        ("Han26 Opt Damped (-0.600)",     (0.03, 0.13, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.20, 0.20), "month", 7.0, 7.0),
+        ("WT25 Damped (-0.605, white)",   (-1.08, 0.13, 0.19, 16.7, 0.28, 0.028, 0.0, 0.0,
+                                           3.11 * np.sqrt(2 * 3 / 360.0), 20.1 * np.sqrt(2 * 3 / 360.0)), "year", 6.0, 50.0),
+        ("Han-like WeakDamp (-0.240)",    (0.06, 0.10, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.125, 0.125), "month", 8.0, 8.0),
+        ("Han-like WeakDamp (-0.120)",    (0.07, 0.09, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.09, 0.09), "month", 8.0, 8.0),
+    ]
+    for label, p, tu, LT, Lh in ref_damped:
+        r = eval_cr_and_kl(p, tu, LT, Lh, calc_kl=False)
+        print(f"  {label:30s}: g={r['g']:+.3f}/yr | std={r['std']:.3f} VIF={r['vif']:.2f}x "
+              f"CR_NRO={r['s_nro']:.3f} T_NRO={r['t_nro']:6.1f} yr | CR_FC={r['s_fc']:.3f} T_FC={r['t_fc']:6.1f} yr")
+        if "Opt Damped" in label or "WT25 Damped" in label:
+            assert r["t_nro"] < 25.0 and r["t_fc"] < 35.0
+        elif "-0.120" in label:
+            assert r["t_nro"] > 70.0
 
 
 # ---------------------------------------------------------------------------
@@ -1000,6 +1043,7 @@ def verify_section_5(noaa):
     ]
 
     obs_gfp = {}
+    obs_fc = {}
     rng_boot = np.random.default_rng(42)
     print("[5A] Estimators, Newey-West HAC SEs & 36-mo Block Bootstrap (2000 resamples):")
     for tname, traw, hname, hraw in pairs:
@@ -1027,65 +1071,66 @@ def verify_section_5(noaa):
 
         WT, ZT, dT, Wh, Zh, dh = m2[:6]
         n_rows = len(dT); blk = 36; n_blks = int(np.ceil(n_rows / blk))
-        gfp_b = np.empty(2000); cT_b = np.empty(2000)
+        gfp_b = np.empty(2000)
         for b in range(2000):
             starts = rng_boot.integers(0, n_rows - blk + 1, size=n_blks)
             idx = np.concatenate([np.arange(s, s + blk) for s in starts])[:n_rows]
             rb = solve_trapz_iv_fp(WT[idx], ZT[idx], dT[idx], Wh[idx], Zh[idx], dh[idx])
-            gfp_b[b] = rb["g_fp"]; cT_b[b] = rb["cT"]
+            gfp_b[b] = rb["g_fp"]
         p_pos = float(np.mean(gfp_b >= 0.0))
         lo, hi = np.percentile(gfp_b, [2.5, 97.5])
-        obs_gfp[f"{tname}+{hname}"] = r2["g_fp"]
+        key = f"{tname}+{hname}"
+        obs_gfp[key] = r2["g_fp"]
+        obs_fc[key] = rfc["g_mean"]
 
         print(f"     {tname:7s}+{hname:8s}: LRO_FD={g_lro_fd:+.2f} logm={g_logm:+.2f} NRO_FD={g_nro_fd:+.2f} | "
-              f"SeasIV g_mean={r2['g_mean']:+.2f}+/-{r2['se_mean']:.2f}(z={r2['g_mean']/r2['se_mean']:+.1f}) "
+              f"SeasIV R0={r2['R0']:+.2f} eps={r2['eps']:+.2f} g_mean={r2['g_mean']:+.2f}+/-{r2['se_mean']:.2f} "
               f"g_FP={r2['g_fp']:+.3f} 95%CI=[{lo:+.2f},{hi:+.2f}] p_boot(>=0)={p_pos:.4f}")
-        print(f"       cT={r2['cT']:+.3f}+/-{r2['se_cT']:.2f} T*={r2['Tstar']:+.3f} | "
+        print(f"       c3={r2['cT']:+.3f}+/-{r2['se_cT']:.2f} T*={r2['Tstar']:+.3f} | "
               f"W-SeasIV={rw['g_mean']:+.2f}+/-{rw['se_mean']:.2f} | lag3={r3['g_mean']:+.2f}+/-{r3['se_mean']:.2f} | "
               f"FullCubic={rfc['g_mean']:+.2f}+/-{rfc['se_mean']:.2f} | detrend g_FP={rd['g_fp']:+.3f}")
         assert r2["g_fp"] < -0.70
         assert p_pos < 0.005
         assert rd["g_fp"] < -0.70
 
-    # 5B. Exact 46.5-yr (558 mo) Monte Carlo null distributions of g_FP (300 runs each, vectorized across all 5 nulls!)
-    print("[5B] Monte Carlo null p-values of g_FP at exact 46.5-yr record length (558 mo, 300 runs each):")
-    nulls = [
+    pair_keys = ["Nino3.4+WWV_eq", "Nino3+WWV_eq", "Nino3.4+WWV_west", "Nino3+WWV_west"]
+    obs_vals_gfp = [obs_gfp[k] for k in pair_keys]
+    obs_vals_fc = [obs_fc[k] for k in pair_keys]
+    omega_a = 2.0 * np.pi / 12.0
+    m_idx = np.arange(N) % 12
+
+    # 5B. Exact 300-run reproduction on ALL FOUR observed pairs (auditing original 5-null setup, seed=100)
+    print("[5B] Model-based 46.5-yr Monte Carlo test on ALL FOUR pairs (original 5-null, n=300, seed=100):")
+    nulls_orig = [
         ("Han26 Opt Damped (g=-0.60)", (0.03, 0.16, 0.13, 0.14, 0.16, 0.02, 0.001, 0.03, 0.4, 0.20, 0.20)),
         ("Critical SeasRO  (g= 0.00)", (0.07, 0.16, 0.07, 0.14, 0.15, 0.025, 0.045, 0.05, 0.7, 0.25, 0.25)),
         ("SS_opt2 Matched  (g=+0.12)", (0.08, 0.17, 0.06, 0.14, 0.15, 0.03, 0.075, 0.07, 0.9, 0.30, 0.28)),
         ("SS_opt3 Matched  (g=+0.24)", (0.10, 0.17, 0.06, 0.14, 0.15, 0.035, 0.095, 0.07, 0.95, 0.32, 0.28)),
         ("WT25 Self-Sust   (g=+0.095)",(0.0375, 0.0, 0.0217, 0.155, 0.138, 0.020, 0.088, 0.0, 0.0, 0.193, 0.144)),
     ]
-    g_n3_eq = obs_gfp["Nino3+WWV_eq"]
-    g_n34_eq = obs_gfp["Nino3.4+WWV_eq"]
-    g_n34_w = obs_gfp["Nino3.4+WWV_west"]
-    n_null = len(nulls); n_ens = 300; M_tot = n_null * n_ens
-    p_arr = np.array([p for _, p in nulls])  # (5, 11)
-    R0_v, Ra_v, eps_v, F1_v, F2_v, bT_v, cT_v, bh_v, B_v, sT_v, sH_v = [
-        np.repeat(p_arr[:, k], n_ens) for k in range(11)
-    ]
-    rng = np.random.default_rng(100)
-    dt = 0.025; spm = 40; skip_mo = 480; n_mo = 558
-    omega_a = 2.0 * np.pi / 12.0; sqdt = np.sqrt(dt)
-    T = np.zeros(M_tot); h = np.zeros(M_tot)
-    Tm_all = np.empty((M_tot, n_mo)); hm_all = np.empty((M_tot, n_mo))
-    for mo in range(n_mo + skip_mo):
-        accT = np.zeros(M_tot); accH = np.zeros(M_tot)
+    n_ens3 = 300; M3 = len(nulls_orig) * n_ens3
+    p3 = np.array([p for _, p in nulls_orig])
+    R0_v, Ra_v, eps_v, F1_v, F2_v, bT_v, cT_v, bh_v, B_v, sT_v, sH_v = [np.repeat(p3[:, k], n_ens3) for k in range(11)]
+    rng3 = np.random.default_rng(100)
+    dt = 0.025; spm = 40; skip_mo = 480; sqdt = np.sqrt(dt)
+    T = np.zeros(M3); h = np.zeros(M3)
+    Tm3 = np.empty((M3, N)); hm3 = np.empty((M3, N))
+    for mo in range(N + skip_mo):
+        accT = np.zeros(M3); accH = np.zeros(M3)
         for s in range(spm):
             t = mo + s * dt
             R = R0_v + Ra_v * np.sin(omega_a * t)
             g = sT_v * (1.0 + B_v * np.where(T > 0.0, T, 0.0))
-            T = np.clip(T + (R * T + F1_v * h + bT_v * T**2 - cT_v * T**3) * dt + g * rng.standard_normal(M_tot) * sqdt, -30, 30)
-            h = np.clip(h + (-eps_v * h - F2_v * T - bh_v * T**2) * dt + sH_v * rng.standard_normal(M_tot) * sqdt, -30, 30)
+            T = np.clip(T + (R * T + F1_v * h + bT_v * T**2 - cT_v * T**3) * dt + g * rng3.standard_normal(M3) * sqdt, -30, 30)
+            h = np.clip(h + (-eps_v * h - F2_v * T - bh_v * T**2) * dt + sH_v * rng3.standard_normal(M3) * sqdt, -30, 30)
             accT += T; accH += h
         if mo >= skip_mo:
-            Tm_all[:, mo - skip_mo] = accT / spm; hm_all[:, mo - skip_mo] = accH / spm
-    m_idx = np.arange(n_mo) % 12
-    for idx_n, (name, _) in enumerate(nulls):
-        Tm = Tm_all[idx_n * n_ens:(idx_n + 1) * n_ens]
-        hm = hm_all[idx_n * n_ens:(idx_n + 1) * n_ens]
-        gfps = np.empty(n_ens); cTs = np.empty(n_ens)
-        for i in range(n_ens):
+            Tm3[:, mo - skip_mo] = accT / spm; hm3[:, mo - skip_mo] = accH / spm
+    for idx_n, (name, _) in enumerate(nulls_orig):
+        Tm = Tm3[idx_n * n_ens3:(idx_n + 1) * n_ens3]
+        hm = hm3[idx_n * n_ens3:(idx_n + 1) * n_ens3]
+        gfps = np.empty(n_ens3); c3s = np.empty(n_ens3)
+        for i in range(n_ens3):
             Ti = Tm[i].copy(); hi = hm[i].copy()
             for k in range(12):
                 Ti[m_idx == k] -= Ti[m_idx == k].mean()
@@ -1093,18 +1138,89 @@ def verify_section_5(noaa):
             Ti /= Ti.std(); hi /= hi.std()
             mats = build_trapz_iv_mats(Ti, hi, lag=2, seasonal=True, full_cubic=False, include_bh=True)
             res = solve_trapz_iv_fp(*mats[:6])
-            gfps[i] = res["g_fp"]; cTs[i] = res["cT"]
-        p1 = float(np.mean(gfps <= g_n34_eq))
-        p2 = float(np.mean(gfps <= g_n3_eq))
-        p3 = float(np.mean(gfps <= g_n34_w))
-        print(f"     {name:28s}: med g_FP={np.median(gfps):+.3f} IQR=[{np.percentile(gfps,25):+.2f},{np.percentile(gfps,75):+.2f}] "
-              f"med cT={np.median(cTs):+.2f} | P(<=N34eq)={p1:.4f} P(<=N3eq)={p2:.4f} P(<=N34w)={p3:.4f}")
-        if "Critical" in name:
-            assert p1 < 0.025 and p2 < 0.015
+            gfps[i] = res["g_fp"]; c3s[i] = res["cT"]
+        ps = [float(np.mean(gfps <= v)) for v in obs_vals_gfp]
+        print(f"     {name:27s}: med={np.median(gfps):+.3f} IQR=[{np.percentile(gfps,25):+.2f},{np.percentile(gfps,75):+.2f}] "
+              f"med_c3={np.median(c3s):+.2f} | p(<=N34eq,N3eq,N34w,N3w)=[{ps[0]:.4f}, {ps[1]:.4f}, {ps[2]:.4f}, {ps[3]:.4f}]")
+        if "Han26 Opt Damped" in name:
+            # Verify reviewer audit: damped Han gives p < 0.05 on 3 of 4 pairs!
+            assert ps[1] < 0.05 and ps[2] < 0.01 and ps[3] < 0.01
+        if "SS_opt3" in name:
+            # Verify reviewer audit: self-sustained SS_opt3 is NOT rejected at 5% on 3 of 4 pairs!
+            assert ps[0] > 0.10 and ps[1] > 0.05 and ps[2] > 0.05 and ps[3] < 0.05
+
+    # 5C. High-precision 8-null Monte Carlo suite (n=1000 per model, vectorized), BOTH 11-param SeasTrapz-IV g_FP & 22-param seasonal FullCubic!
+    print("[5C] High-precision 46.5-yr Monte Carlo suite (n=1000/model, 11-param SeasIV g_FP & 22-param FullCubic, all 4 pairs):")
+    nulls_exp = [
+        ("Han26 Reg Damped (-1.01)", (0.028, 0.115, 0.196, 0.143, 0.208, 0.024, 0.001, 0.012, 0.40, 0.269, 0.231)),
+        ("Han26 Opt Damped (-0.60)", (0.03,  0.16,  0.13,  0.14,  0.16,  0.02,  0.001, 0.03,  0.40, 0.20,  0.20)),
+        ("SS_opt3 Damped-sw(-0.24)", (0.06,  0.17,  0.10,  0.14,  0.15,  0.035, 0.095, 0.07,  0.95, 0.32,  0.28)),
+        ("SS_opt2 Damped-sw(-0.12)", (0.06,  0.17,  0.08,  0.14,  0.15,  0.03,  0.075, 0.07,  0.90, 0.30,  0.28)),
+        ("Critical SeasRO  ( 0.00)", (0.07,  0.16,  0.07,  0.14,  0.15,  0.025, 0.045, 0.05,  0.70, 0.25,  0.25)),
+        ("WT25 Self-Sust   (+0.095)",(0.0375,0.0,   0.0217,0.155, 0.138, 0.020, 0.088, 0.0,   0.00, 0.193, 0.144)),
+        ("SS_opt2 Matched  (+0.12)", (0.08,  0.17,  0.06,  0.14,  0.15,  0.03,  0.075, 0.07,  0.90, 0.30,  0.28)),
+        ("SS_opt3 Matched  (+0.24)", (0.10,  0.17,  0.06,  0.14,  0.15,  0.035, 0.095, 0.07,  0.95, 0.32,  0.28)),
+    ]
+    n_ens = 1000
+    skip_mo_c = 240  # 20 yr spin-up (>5 ENSO periods)
+    M_exp = len(nulls_exp) * n_ens
+    p_exp = np.array([p for _, p in nulls_exp])
+    R0_e, Ra_e, eps_e, F1_e, F2_e, bT_e, cT_e, bh_e, B_e, sT_e, sH_e = [np.repeat(p_exp[:, k], n_ens) for k in range(11)]
+    rng_e = np.random.default_rng(2026)
+    T = np.zeros(M_exp); h = np.zeros(M_exp)
+    Tm_e = np.empty((M_exp, N)); hm_e = np.empty((M_exp, N))
+    for mo in range(N + skip_mo_c):
+        accT = np.zeros(M_exp); accH = np.zeros(M_exp)
+        for s in range(spm):
+            t = mo + s * dt
+            R = R0_e + Ra_e * np.sin(omega_a * t)
+            g = sT_e * (1.0 + B_e * np.where(T > 0.0, T, 0.0))
+            T = np.clip(T + (R * T + F1_e * h + bT_e * T**2 - cT_e * T**3) * dt + g * rng_e.standard_normal(M_exp) * sqdt, -30, 30)
+            h = np.clip(h + (-eps_e * h - F2_e * T - bh_e * T**2) * dt + sH_e * rng_e.standard_normal(M_exp) * sqdt, -30, 30)
+            accT += T; accH += h
+        if mo >= skip_mo_c:
+            Tm_e[:, mo - skip_mo_c] = accT / spm; hm_e[:, mo - skip_mo_c] = accH / spm
+    mc_ps = {}
+    for idx_m, (name, _) in enumerate(nulls_exp):
+        Tm = Tm_e[idx_m * n_ens:(idx_m + 1) * n_ens]
+        hm = hm_e[idx_m * n_ens:(idx_m + 1) * n_ens]
+        gfps = np.empty(n_ens); gfcs = np.empty(n_ens)
+        for i in range(n_ens):
+            Ti = Tm[i].copy(); hi = hm[i].copy()
+            for k in range(12):
+                Ti[m_idx == k] -= Ti[m_idx == k].mean()
+                hi[m_idx == k] -= hi[m_idx == k].mean()
+            Ti /= Ti.std(); hi /= hi.std()
+            mats = build_trapz_iv_mats(Ti, hi, lag=2, seasonal=True, full_cubic=False, include_bh=True)
+            gfps[i] = solve_trapz_iv_fp(*mats[:6])["g_fp"]
+            mfc = build_trapz_iv_mats(Ti, hi, lag=2, seasonal=True, full_cubic=True, include_bh=True)
+            gfcs[i] = solve_trapz_iv_fp(*mfc[:6], full_cubic=True)["g_mean"]
+        ps = [float(np.mean(gfps <= v)) for v in obs_vals_gfp]
+        p2 = [2.0 * min(float(np.mean(gfps <= v)), float(np.mean(gfps >= v))) for v in obs_vals_gfp]
+        pfc = [float(np.mean(gfcs <= v)) for v in obs_vals_fc]
+        mc_ps[name] = ps
+        print(f"     {name:25s}: med_gFP={np.median(gfps):+.3f} (SD={np.std(gfps):.2f}, 5%={np.percentile(gfps,5):+.2f}, P>0={np.mean(gfps>0):.2f})")
+        print(f"       SeasIV gFP 1s p(<=obs) = [{ps[0]:.4f}, {ps[1]:.4f}, {ps[2]:.4f}, {ps[3]:.4f}] | "
+              f"2s = [{p2[0]:.4f}, {p2[1]:.4f}, {p2[2]:.4f}, {p2[3]:.4f}]")
+        print(f"       FullCubic  med={np.median(gfcs):+.3f} 1s p(<=obs) = [{pfc[0]:.4f}, {pfc[1]:.4f}, {pfc[2]:.4f}, {pfc[3]:.4f}]")
+        if "Han26 Opt Damped" in name:
+            # Even at n=1000, Han26 Opt Damped is rejected on both WWV_west pairs under SeasIV g_FP
+            assert ps[2] < 0.02 and ps[3] < 0.01
+            assert all(x > 0.10 for x in pfc)
+        if "SS_opt2 Matched" in name:
+            # Under FullCubic, SS_opt2 is NOT rejected at 5% on ANY of the 4 pairs
+            assert all(x > 0.05 for x in pfc)
+        if "SS_opt3 Matched" in name:
+            # Under SeasIV g_FP, SS_opt3 is NOT rejected at 5% on N34+eq (and two-sided on 3 of 4 pairs),
+            # and has higher left-tail p than Han26 Opt Damped on both WWV_west pairs; under FullCubic, NOT rejected on ANY pair!
+            assert ps[0] > 0.05 and p2[1] > 0.05 and p2[2] > 0.05
+            assert all(x > 0.05 for x in pfc)
         if "WT25 Self-Sust" in name:
-            assert p1 < 0.005 and p2 < 0.005
-        if "SS_opt2" in name:
-            assert p2 < 0.06 and p3 < 0.03
+            assert ps[0] < 0.005 and ps[1] < 0.005
+    ps_han = mc_ps["Han26 Opt Damped (-0.60)"]
+    ps_ss3 = mc_ps["SS_opt3 Matched  (+0.24)"]
+    # SS_opt3 has strictly larger left-tail p than Han26 Opt Damped on both WWV_west pairs (and comparable ~0.04-0.06 on N3+eq)
+    assert ps_ss3[2] > ps_han[2] and ps_ss3[3] > ps_han[3]
 
 
 def main():

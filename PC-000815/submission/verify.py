@@ -1,26 +1,38 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons PC-000815 (PC-815):
+Self-contained verification script for Physics Commons PC-000815 (PC-815) Revision 1:
 Shortwave optical-depth feedback of low clouds in a warming climate.
 
-Dependencies: Python 3 stdlib, numpy, scipy only (no network, no external file I/O).
-Reproduces every theorem check, regression, latitude profile, LW-compensation
-correction, and harmonized bound reported in SOLUTION.md.
+Scope:
+  - Main result: Inter-model regression and leave-one-out cross-validation (LOOCV)
+    diagnostic of Zhou et al. (2026) on Zelinka et al. (2022)'s official CMIP5/CMIP6
+    ISCCP radiative-kernel archive, using Zhou et al. (2026) Table S3 R_CI2W directly.
+  - Supporting checks: Machine-precision verification and 17-model quantification of
+    (A) dynamic obscuration invariance & finite-amplitude scaling (Zelinka et al., 2025;
+    Scott et al., 2020), (B) unsplit cross-layer amount-into-tau aliasing (Zelinka et al.,
+    2016), and (C) standard two-stream static multilayer overlap shielding with full
+    sweep distribution (median, 10th-90th percentile, min-max, and Delta-Eddington
+    direct-beam SZA / non-conservative absorption checks).
+  - Common-basis comparison: Separate side-by-side comparison of IPCC AR6 (2021),
+    Sherwood et al. (2020), unscreened CMIP5/CMIP6 ensembles (with Tan et al., 2025
+    phase-partitioning caveat), Chao et al. (2024) short-term observations (including
+    the 30-40/70-90 bands +0.06 +/- 0.02), Myers et al. (2021) parametric optical-depth
+    share sensitivity test (explicitly not a bound), and illustrative all-sky scaling
+    at median (x1.37), 90th-percentile (x1.50), and sweep-maximum (x1.63) overlap.
+
+Dependencies: Python 3 standard library, numpy, scipy only. Zero network or external file I/O.
 """
+
 import math
 import time
 import numpy as np
 from scipy import stats
 
 # ============================================================================
-# EMBEDDED OFFICIAL PUBLISHED DATA:
-# Exact values (8-decimal precision) from Zelinka et al. (2022, JGR-Atmos,
-# doi:10.1029/2021JD035198) official repository:
-#   https://github.com/mzelinka/assessed-cloud-fbks
-#   (cmip5_amip4K_cld[_obsc]_fbks.json, N=7; cmip6_amip-p4K_cld[_obsc]_fbks.json, N=10)
-# Units: W m^-2 K^-1, global-area-weighted.
-# b10_* lists store the 9 disjoint 10-degree latitude bands (both hemispheres summed):
-#   [0-10, 10-20, 20-30, 30-40, 40-50, 50-60, 60-70, 70-80, 80-90].
+# EMBEDDED OFFICIAL DATA: Zelinka et al. (2022) `assessed-cloud-fbks` archive
+# 7 CMIP5 (amip4K) + 10 CMIP6 (amip-p4K) models (1,105 values; 0 mismatches vs
+# cmip5_amip4K_cld_fbks.json, cmip5_amip4K_cld_obsc_fbks.json,
+# cmip6_amip-p4K_cld_fbks.json, cmip6_amip-p4K_cld_obsc_fbks.json).
 # ============================================================================
 ZELINKA_DATA = {
   "CMIP5": {
@@ -1355,34 +1367,48 @@ ZELINKA_DATA = {
   }
 }
 
-ZHOU8_MODELS = [
-    'BCC-CSM2-MR', 'CESM2', 'CanESM5', 'E3SM-1-0',
-    'GFDL-CM4', 'IPSL-CM6A-LR', 'MIROC6', 'MRI-ESM2-0',
-]
 
-# Published observational & process assessment inputs (all directly opened sources)
+# Zhou et al. (2026), Science Advances 12(23), eaea0731, Supplementary Materials
+# Table S3 (p. 15): per-model global cloud ice-to-water ratio (R_CI2W) and
+# unpartitioned SW optical-depth feedback (W m^-2 K^-1) for the 8 CMIP6 models.
+ZHOU26_TABLE_S3 = {
+    'BCC-CSM2-MR':  {'R_CI2W': 0.213, 'Zhou_SW_tau': -0.140},
+    'CanESM5':      {'R_CI2W': 0.335, 'Zhou_SW_tau': -0.244},
+    'CESM2':        {'R_CI2W': 0.195, 'Zhou_SW_tau': -0.082},
+    'E3SM-1-0':     {'R_CI2W': 0.175, 'Zhou_SW_tau': -0.021},
+    'GFDL-CM4':     {'R_CI2W': 0.432, 'Zhou_SW_tau': -0.469},
+    'IPSL-CM6A-LR': {'R_CI2W': 0.226, 'Zhou_SW_tau': -0.249},
+    'MIROC6':       {'R_CI2W': 0.253, 'Zhou_SW_tau': -0.228},
+    'MRI-ESM2-0':   {'R_CI2W': 0.164, 'Zhou_SW_tau': -0.009},
+}
+ZHOU8_MODELS = list(ZHOU26_TABLE_S3.keys())
+
+# Published reference values (all directly opened primary sources)
 PUBLISHED = {
-    'AR6_4070_NET_mu': -0.03,   # IPCC AR6 WGI Ch. 7 (2021), Sec. 7.4.2.4.2, p. 974 (1-sigma)
+    'AR6_4070_NET_mu': -0.03,   # IPCC AR6 WGI Ch. 7 (2021), Sec. 7.4.2.4, p. 974 (1-sigma)
     'AR6_4070_NET_sd': 0.05,
+    'AR6_TOT_NET_mu': +0.42,    # IPCC AR6 WGI Ch. 7 (2021), total net cloud feedback
     'S20_4070_NET_mu': 0.00,    # Sherwood et al. (2020), Rev. Geophys., Sec. 3.3.6 (1-sigma)
     'S20_4070_NET_sd': 0.10,
     'S20_Terai_loc': +0.24,     # Terai et al. (2016) MODIS 40-70 N/S local SW tau
     'S20_Ceppi_loc': -0.20,     # Ceppi et al. (2016b) global-dT & NH/SH adjusted local SW tau
+    'Zhou26_RCI2W_obs': 0.41,   # Zhou et al. (2026) DARDAR-MODIS R_CI2W (0.41 +/- 0.20)
     'Zhou26_unconst_SW_mu': -0.18, 'Zhou26_unconst_SW_sd': 0.14,   # Zhou et al. (2026) Sci. Adv.
     'Zhou26_DARDAR_SW_mu': -0.43,  'Zhou26_DARDAR_SW_sd': 0.12,
     'Zhou26_unconst_TOT_mu': 0.54, 'Zhou26_unconst_TOT_sd': 0.29,
     'Zhou26_revised_TOT_mu': 0.30, 'Zhou26_revised_TOT_sd': 0.37,
-    'Myers21_60S60N_mu': +0.19, 'Myers21_60S60N_90ci': 0.12,       # Myers et al. (2021) NCC
-    'Wall25_phase_SW_tau': -0.15, 'Wall25_phase_SW_tau_sd': 0.08,  # Wall et al. (2025) J. Clim.
-    'Wall25_phase_LW_tau': +0.04, 'Wall25_phase_LW_tau_sd': 0.02,
-    'Wall25_phase_SW_ss':  +0.03, 'Wall25_phase_SW_ss_sd':  0.01,
-    'Wall25_phase_NET':    -0.08, 'Wall25_phase_tot_NET':  -0.10,
+    'Myers21_60S60N_mu': +0.19, 'Myers21_60S60N_90ci': 0.12,       # Myers et al. (2021) NCC (amt+tau)
     'Mulm21_opt_ref': -0.025, 'Mulm21_opt_ref_sd': 0.005,          # Mulmenstadt et al. (2021) NCC
     'Mulm21_life_ref': -0.059, 'Mulm21_life_ref_sd': 0.015,
     'Mulm21_opt_corr': -0.041, 'Mulm21_opt_corr_sd': 0.004,
     'Mulm21_life_corr': -0.171, 'Mulm21_life_corr_sd': 0.018,
-    'Chao24_4070_st_mu': +0.05, 'Chao24_4070_st_90ci': 0.04,       # Chao et al. (2024) JGR-Atmos
-    'Chao24_3040_7090_st_mu': +0.06, 'Chao24_3040_7090_st_90ci': 0.02,
+    'Chao24_4070_2022_mu': +0.05, 'Chao24_4070_2022_90ci': 0.04,   # Chao et al. (2024) Table 2 (2002-2022)
+    'Chao24_4070_2014_mu': +0.09, 'Chao24_4070_2014_90ci': 0.08,   # Chao et al. (2024) Table 2 (2002-2014)
+    'Chao24_3040_7090_2022_mu': +0.06, 'Chao24_3040_7090_2022_90ci': 0.02,  # Table 2 (2002-2022)
+    'Chao24_3040_7090_2014_mu': +0.09, 'Chao24_3040_7090_2014_90ci': 0.05,  # Table 2 (2002-2014)
+    'Tan25_T50_GOCCP': -19.7,   # Tan et al. (2025) npj Clim. Atmos. Sci., poleward of 60 deg
+    'Tan25_T50_CMIP5': -15.8,   # 26 CMIP5 GCMs (21/26 too icy)
+    'Tan25_T50_CMIP6': -21.0,   # 35 CMIP6 GCMs (18 too liquid, 17 too icy)
 }
 
 
@@ -1419,7 +1445,7 @@ def kt_decomposition_general(c1, c2, K):
 def obscuration_terms3_verbatim(c1_7x7, c2_7x7):
     """
     Exact 2-state implementation of obscuration_terms3() in cal_CloudRadKernel_xr.py
-    (lines 318-395), mirroring Scott et al. (2020) Eq. 4.
+    (lines 318-395), mirroring Scott et al. (2020) Eq. 4 and Zelinka et al. (2025) Eq. 6.
     Inputs c1_7x7, c2_7x7 are in percent, shape (7, 7) with rows 0:2 = LO680, 2:7 = HI680.
     """
     U1 = np.sum(c1_7x7[2:, :]) / 100.0
@@ -1428,7 +1454,6 @@ def obscuration_terms3_verbatim(c1_7x7, c2_7x7):
     L1, L2 = c1_7x7[:2, :] / 100.0, c2_7x7[:2, :] / 100.0
     LR1, LR2 = L1 / F1, L2 / F2
 
-    # Two-state midpoint averages & anomalies (spliced c12 with rescaling by 2)
     LR_bar = 0.5 * (LR1 + LR2)
     F_bar = 0.5 * (F1 + F2)
     LR_p1, LR_p2 = LR1 - LR_bar, LR2 - LR_bar
@@ -1440,44 +1465,266 @@ def obscuration_terms3_verbatim(c1_7x7, c2_7x7):
     pp_bar = 0.5 * (pp1 + pp2)
     dobsc_cov = 2.0 * (pp2 - pp_bar)
 
-    # Convert back to percent as in obscuration_feedback_terms_general()
     return 100.0 * LR_bar, 100.0 * dobsc, 100.0 * dunobsc, 100.0 * dobsc_cov, F1, F2, F_bar, LR1 * 100.0
 
 
 def ols_summary(x, y):
+    """OLS regression with Student-t 90%/95% CIs, Spearman rank, LOO slopes, and LOOCV."""
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     n = len(x)
     res = stats.linregress(x, y)
     rho_s, p_s = stats.spearmanr(x, y)
     t90 = stats.t.ppf(0.95, n - 2)
     t95 = stats.t.ppf(0.975, n - 2)
-    loo = [stats.linregress(x[np.arange(n) != i], y[np.arange(n) != i]).slope for i in range(n)]
+    loo_slopes = []
+    loocv_preds = []
+    for i in range(n):
+        mask = np.arange(n) != i
+        ri = stats.linregress(x[mask], y[mask])
+        loo_slopes.append(float(ri.slope))
+        loocv_preds.append(float(ri.intercept + ri.slope * x[i]))
+    loocv_preds = np.array(loocv_preds)
+    r_cv, p_cv = stats.pearsonr(y, loocv_preds)
+    rmse_cv = float(np.sqrt(np.mean((y - loocv_preds) ** 2)))
     resid = y - (res.intercept + res.slope * x)
-    s_e = float(np.sqrt(np.sum(resid**2) / (n - 2)))
+    s_e = float(np.sqrt(np.sum(resid ** 2) / (n - 2)))
     return {
-        'n': n, 'r': float(res.rvalue), 'p': float(res.pvalue),
+        'n': n, 'r': float(res.rvalue), 'r2': float(res.rvalue ** 2), 'p': float(res.pvalue),
         'rho_s': float(rho_s), 'p_s': float(p_s),
         'slope': float(res.slope), 'se': float(res.stderr),
         'intercept': float(res.intercept), 's_e': s_e,
         'ci90': (float(res.slope - t90 * res.stderr), float(res.slope + t90 * res.stderr)),
         'ci95': (float(res.slope - t95 * res.stderr), float(res.slope + t95 * res.stderr)),
-        'loo': (float(min(loo)), float(max(loo))),
+        'loo': (float(min(loo_slopes)), float(max(loo_slopes))),
+        'loocv_r': float(r_cv), 'loocv_p': float(p_cv), 'loocv_rmse': rmse_cv,
     }
 
 
 def main():
     t0 = time.perf_counter()
-    print("=" * 84)
-    print("VERIFICATION SUITE — PHYSICS COMMONS PC-000815 (PC-815)")
-    print("Shortwave Optical-Depth Feedback of Low Clouds in a Warming Climate")
-    print("=" * 84)
+    print("=" * 88)
+    print("VERIFICATION SUITE — PHYSICS COMMONS PC-000815 (PC-815), REVISION 1")
+    print("Inter-Model Diagnostic of Zhou et al. (2026) & Supporting Radiative-Kernel Checks")
+    print("=" * 88)
 
-    # ------------------------------------------------------------------------
-    # SECTION 1: MACHINE-PRECISION PROOFS OF THEOREMS 1, 2, AND 3
-    # ------------------------------------------------------------------------
+    # Build structured model rows and verify 10-degree band closure
+    def build_rows(era):
+        rows = []
+        for m, v in ZELINKA_DATA[era].items():
+            assert abs(sum(v['b10_LO_u']) - v['LO_SW_tau_unob']) < 1e-6
+            assert abs(sum(v['b10_LO_o']) - v['LO_SW_tau_orig']) < 1e-6
+            assert abs(sum(v['b10_HI_s']) - v['HI_SW_tau']) < 1e-6
+            assert abs(sum(v['b10_HI_l']) - v['HI_LW_tau']) < 1e-6
+            assert abs(sum(v['b10_ALL_s']) - v['ALL_SW_tau']) < 1e-6
+            rec = dict(v)
+            rec['era'] = era
+            rec['model'] = m
+            rec['ALL_NET_tau'] = v['ALL_SW_tau'] + v['ALL_LW_tau']
+            rec['HI_NET_tau'] = v['HI_SW_tau'] + v['HI_LW_tau']
+            rec['LO_NET_tau_unob'] = v['LO_SW_tau_unob'] + v['LO_LW_tau_unob']
+            rec['dObsc_SW_tau'] = v['LO_SW_tau_unob'] - v['LO_SW_tau_orig']
+            rec['Alias_SW_tau'] = v['ALL_SW_tau'] - (v['HI_SW_tau'] + v['LO_SW_tau_orig'])
+            rec['LO_0030_SW'] = sum(v['b10_LO_u'][0:3])
+            rec['LO_3040_SW'] = v['b10_LO_u'][3]
+            rec['LO_4050_SW'] = v['b10_LO_u'][4]
+            rec['LO_5070_SW'] = sum(v['b10_LO_u'][5:7])
+            rec['LO_4070_SW'] = sum(v['b10_LO_u'][4:7])
+            rec['LO_4070_SW_orig'] = sum(v['b10_LO_o'][4:7])
+            rec['dObsc_4070_SW'] = rec['LO_4070_SW'] - rec['LO_4070_SW_orig']
+            rec['LO_7090_SW'] = sum(v['b10_LO_u'][7:9])
+            rec['LO_3040_7090_SW'] = rec['LO_3040_SW'] + rec['LO_7090_SW']
+            rec['LO_3040_7090_LW'] = v['LO_3090_LW_tau'] - v['LO_4070_LW_tau']
+            rec['LO_3040_7090_NET'] = rec['LO_3040_7090_SW'] + rec['LO_3040_7090_LW']
+            rec['LO_5090_SW'] = sum(v['b10_LO_u'][5:9])
+            rec['LO_6090_SW'] = sum(v['b10_LO_u'][6:9])
+            rec['LO_3090_SW'] = sum(v['b10_LO_u'][3:9])
+            rec['LO_3090_NET'] = rec['LO_3090_SW'] + v['LO_3090_LW_tau']
+            rec['LO_4070_NET'] = rec['LO_4070_SW'] + v['LO_4070_LW_tau']
+            rec['HI_0030_SW'] = sum(v['b10_HI_s'][0:3])
+            rec['HI_0030_LW'] = sum(v['b10_HI_l'][0:3])
+            rec['HI_0030_NET'] = rec['HI_0030_SW'] + rec['HI_0030_LW']
+            rec['HI_3090_SW'] = sum(v['b10_HI_s'][3:9])
+            rec['HI_3090_LW'] = sum(v['b10_HI_l'][3:9])
+            rec['HI_3090_NET'] = rec['HI_3090_SW'] + rec['HI_3090_LW']
+            rec['HI_4070_SW'] = sum(v['b10_HI_s'][4:7])
+            rec['HI_4070_LW'] = sum(v['b10_HI_l'][4:7])
+            rec['ALL_0030_SW'] = sum(v['b10_ALL_s'][0:3])
+            rec['ALL_3090_SW'] = sum(v['b10_ALL_s'][3:9])
+            rec['Alias_0040_SW'] = sum(v['b10_ALL_s'][0:4]) - sum(v['b10_HI_s'][0:4]) - sum(v['b10_LO_o'][0:4])
+            rec['LO_comp_myers_SW'] = v['LO_SW_tau_unob'] - v['LO_0060_ocn_SW_tau']
+            if m in ZHOU26_TABLE_S3:
+                rec['R_CI2W'] = ZHOU26_TABLE_S3[m]['R_CI2W']
+                rec['Zhou_SW_tau'] = ZHOU26_TABLE_S3[m]['Zhou_SW_tau']
+            rows.append(rec)
+        return rows
+
+    R5 = build_rows('CMIP5')
+    R6 = build_rows('CMIP6')
+    RZ = [next(r for r in R6 if r['model'] == m) for m in ZHOU8_MODELS]
+    R17 = R5 + R6
+    assert len(R5) == 7 and len(R6) == 10 and len(RZ) == 8
+
+    # ========================================================================
+    # [1] MAIN RESULT: INTER-MODEL REGRESSION & LOOCV DIAGNOSTIC OF ZHOU 2026
+    # ========================================================================
+    print("\n[1] MAIN RESULT: DIRECT R_CI2W REGRESSION & LOOCV DIAGNOSTIC OF ZHOU ET AL. (2026) (N=8)")
+    rci = np.array([r['R_CI2W'] for r in RZ])
+    z_sw_t3 = np.array([r['Zhou_SW_tau'] for r in RZ])
+    z_all_sw = np.array([r['ALL_SW_tau'] for r in RZ])
+    z_net_tot = np.array([r['ALL_NET_tot'] for r in RZ])
+    idx_gfdl = ZHOU8_MODELS.index('GFDL-CM4')
+    mask_nogfdl = np.arange(len(RZ)) != idx_gfdl
+
+    # Verify exact reproduction of Zhou et al. (2026) baseline & Table S3 regression
+    s_t3 = ols_summary(rci, z_sw_t3)
+    assert abs(z_sw_t3.mean() - (-0.18025)) < 1e-4 and abs(z_sw_t3.std(ddof=0) - 0.1416) < 1e-3
+    assert abs(z_all_sw.mean() - (-0.1768)) < 1e-3 and abs(z_all_sw.std(ddof=0) - 0.1428) < 1e-3
+    assert abs(z_net_tot.mean() - 0.5426) < 1e-3 and abs(z_net_tot.std(ddof=1) - 0.2822) < 1e-3
+    assert abs(s_t3['r'] - (-0.9306)) < 1e-3 and abs(s_t3['r2'] - 0.8661) < 1e-3
+    assert abs((s_t3['intercept'] + s_t3['slope'] * 0.41) - (-0.4285)) < 1e-3
+    assert abs(s_t3['loocv_r'] - 0.8931) < 1e-3 and abs(s_t3['loocv_rmse'] - 0.0638) < 1e-3
+
+    print(f"  Table S3 SW tau baseline : {z_sw_t3.mean():+.4f} +/- {z_sw_t3.std(ddof=0):.4f} pop SD (sample {z_sw_t3.std(ddof=1):.4f}) [Zhou26: -0.18 +/- 0.14]")
+    print(f"  Zelinka ALL SW tau base  : {z_all_sw.mean():+.4f} +/- {z_all_sw.std(ddof=0):.4f} pop SD (sample {z_all_sw.std(ddof=1):.4f}); ALL NET tot = {z_net_tot.mean():+.4f} +/- {z_net_tot.std(ddof=1):.4f} [Zhou26: +0.54 +/- 0.29]")
+    print(f"  Model-by-model (Zhou-8 Table S3 vs Zelinka official JSONs):")
+    for r in RZ:
+        print(f"    {r['model']:<13s}: R_CI2W={r['R_CI2W']:.3f}, Zhou_SW={r['Zhou_SW_tau']:+.3f}, ALL_SW={r['ALL_SW_tau']:+.4f}, "
+              f"ALL_LW={r['ALL_LW_tau']:+.4f}, ALL_NET={r['ALL_NET_tau']:+.4f}, HI_SW={r['HI_SW_tau']:+.4f}, "
+              f"HI_LW={r['HI_LW_tau']:+.4f}, LO_u={r['LO_SW_tau_unob']:+.4f}, LO_4070={r['LO_4070_SW']:+.4f}, Alias={r['Alias_SW_tau']:+.4f}")
+    def _ms(k):
+        a = np.array([r[k] for r in RZ])
+        return f"{a.mean():+.3f}±{a.std(ddof=1):.3f}"
+    print(f"    Zhou-8 Mean±SD: R_CI2W={_ms('R_CI2W')}, Zhou_SW={_ms('Zhou_SW_tau')}, ALL_SW={_ms('ALL_SW_tau')}, "
+          f"ALL_LW={_ms('ALL_LW_tau')}, ALL_NET={_ms('ALL_NET_tau')}, HI_SW={_ms('HI_SW_tau')}, "
+          f"HI_LW={_ms('HI_LW_tau')}, LO_u={_ms('LO_SW_tau_unob')}, LO_4070={_ms('LO_4070_SW')}, Alias={_ms('Alias_SW_tau')}")
+    print("  Direct OLS + LOOCV + Leave-GFDL-CM4-out regressions on Zhou et al. (2026) R_CI2W:")
+
+    rci_targets = [
+        ("Zhou_SW (Tab.S3)", 'Zhou_SW_tau'),
+        ("ALL_SW_tau",       'ALL_SW_tau'),
+        ("ALL_LW_tau",       'ALL_LW_tau'),
+        ("ALL_NET_tau",      'ALL_NET_tau'),
+        ("HI680_SW_tau",     'HI_SW_tau'),
+        ("HI680_LW_tau",     'HI_LW_tau'),
+        ("HI680_NET_tau",    'HI_NET_tau'),
+        ("HI_0030_SW",       'HI_0030_SW'),
+        ("HI_0030_LW",       'HI_0030_LW'),
+        ("HI_0030_NET",      'HI_0030_NET'),
+        ("HI_3090_SW",       'HI_3090_SW'),
+        ("HI_3090_LW",       'HI_3090_LW'),
+        ("HI_3090_NET",      'HI_3090_NET'),
+        ("LO680_SW (unob)",  'LO_SW_tau_unob'),
+        ("LO680_LW (unob)",  'LO_LW_tau_unob'),
+        ("LO_4070_SW",       'LO_4070_SW'),
+        ("LO_5090_SW",       'LO_5090_SW'),
+        ("LO_3090_SW",       'LO_3090_SW'),
+        ("Alias_SW_tau",     'Alias_SW_tau'),
+        ("ALL_NET_tot",      'ALL_NET_tot'),
+    ]
+    rci_stats = {}
+    for lbl, key in rci_targets:
+        y = np.array([r[key] for r in RZ])
+        s = ols_summary(rci, y)
+        sg = ols_summary(rci[mask_nogfdl], y[mask_nogfdl])
+        y41 = s['intercept'] + s['slope'] * PUBLISHED['Zhou26_RCI2W_obs']
+        dy41 = y41 - float(y.mean())
+        rci_stats[key] = (s, sg, y41, dy41, float(y.mean()))
+        print(f"    {lbl:<16s}: r={s['r']:+.4f} (R2={s['r2']:.3f}, p={s['p']:.2e}), rho_S={s['rho_s']:+.3f}, "
+              f"sl={s['slope']:+.3f}±{s['se']:.3f}, @0.41={y41:+.3f} (d={dy41:+.3f}) | "
+              f"LOOCV r={s['loocv_r']:+.3f} (p={s['loocv_p']:.2e}, RMSE={s['loocv_rmse']:.3f}) | "
+              f"noGFDL r={sg['r']:+.3f} (p={sg['p']:.2e})")
+
+    # Key direct-R_CI2W assertions
+    assert rci_stats['HI_SW_tau'][0]['r'] < -0.959 and rci_stats['HI_SW_tau'][0]['loocv_r'] > 0.938
+    assert rci_stats['ALL_LW_tau'][0]['r'] > 0.828 and rci_stats['ALL_LW_tau'][0]['p'] < 0.012
+    assert rci_stats['ALL_NET_tau'][0]['p'] > 0.05 and rci_stats['ALL_NET_tau'][0]['loocv_r'] < 0.35
+    assert abs(rci_stats['ALL_NET_tau'][1]['r']) < 0.30 and rci_stats['ALL_NET_tau'][1]['p'] > 0.50
+    assert rci_stats['LO_SW_tau_unob'][0]['r'] > 0.30 and rci_stats['LO_SW_tau_unob'][0]['p'] > 0.45
+    assert rci_stats['LO_4070_SW'][0]['r'] > 0.19 and rci_stats['LO_5090_SW'][0]['p'] > 0.90
+
+    # Direct R_CI2W LW-cancellation fractions & tropical/extratropical HI680 shares
+    canc_all_rci = -rci_stats['ALL_LW_tau'][0]['slope'] / rci_stats['ALL_SW_tau'][0]['slope']
+    canc_hi_rci = -rci_stats['HI_LW_tau'][0]['slope'] / rci_stats['HI_SW_tau'][0]['slope']
+    canc_hi0030_rci = -rci_stats['HI_0030_LW'][0]['slope'] / rci_stats['HI_0030_SW'][0]['slope']
+    canc_hi3090_rci = -rci_stats['HI_3090_LW'][0]['slope'] / rci_stats['HI_3090_SW'][0]['slope']
+    trop_share_hi_rci = rci_stats['HI_0030_SW'][0]['slope'] / rci_stats['HI_SW_tau'][0]['slope']
+    ext_share_hi_rci = rci_stats['HI_3090_SW'][0]['slope'] / rci_stats['HI_SW_tau'][0]['slope']
+    rev_tot_direct_rci = float(z_net_tot.mean()) + rci_stats['ALL_NET_tau'][3]
+    print(f"  Direct R_CI2W slope cancellation: ALL LW/SW = {100*canc_all_rci:.1f}%, HI680 = {100*canc_hi_rci:.1f}% "
+          f"(tropical HI 0-30 = {100*canc_hi0030_rci:.1f}%, extratropical HI 30-90 = {100*canc_hi3090_rci:.1f}%)")
+    print(f"  HI680 SW vs R_CI2W latitudinal shares: tropical 0-30 = {100*trop_share_hi_rci:.1f}%, extratropical 30-90 = {100*ext_share_hi_rci:.1f}%")
+    print(f"  Direct R_CI2W @ 0.41 propagation: dSW={rci_stats['ALL_SW_tau'][3]:+.4f}, dLW={rci_stats['ALL_LW_tau'][3]:+.4f}, "
+          f"dNET={rci_stats['ALL_NET_tau'][3]:+.4f} -> revised total net cloud fbk = {rev_tot_direct_rci:+.3f} [Zhou26: +0.30, AR6: +0.42]")
+    assert abs(100 * canc_all_rci - 58.8) < 0.2 and abs(rev_tot_direct_rci - 0.440) < 0.002
+
+    # Cross-feedback inter-model regressions across CMIP5, CMIP6-10, Zhou-8, All-17
+    print("\n[2] CROSS-FEEDBACK VERTICAL DECOUPLING & LW-EMISSIVITY CANCELLATION (CMIP5/CMIP6)")
+    for ename, rows in [("CMIP5 (N=7)", R5), ("CMIP6 (N=10)", R6), ("Zhou-8 (N=8)", RZ), ("CMIP5+6 (N=17)", R17)]:
+        print(f"  --- {ename} ---")
+        for lbl, xk, yk in [
+            ("HI680_SW vs ALL_SW",       'ALL_SW_tau',  'HI_SW_tau'),
+            ("HI_0030_SW vs ALL_SW",     'ALL_SW_tau',  'HI_0030_SW'),
+            ("HI_3090_SW vs ALL_SW",     'ALL_SW_tau',  'HI_3090_SW'),
+            ("LO680_SW(unob) vs ALL_SW", 'ALL_SW_tau',  'LO_SW_tau_unob'),
+            ("LO_4070_SW vs ALL_SW",     'ALL_SW_tau',  'LO_4070_SW'),
+            ("ALL_LW vs ALL_SW",         'ALL_SW_tau',  'ALL_LW_tau'),
+            ("HI680_LW vs HI680_SW",     'HI_SW_tau',   'HI_LW_tau'),
+            ("HI_0030_LW vs HI_0030_SW", 'HI_0030_SW',  'HI_0030_LW'),
+            ("HI_3090_LW vs HI_3090_SW", 'HI_3090_SW',  'HI_3090_LW'),
+            ("LO680_LW vs LO680_SW",     'LO_SW_tau_unob', 'LO_LW_tau_unob'),
+        ]:
+            s = ols_summary([r[xk] for r in rows], [r[yk] for r in rows])
+            print(f"    {lbl:<25s}: r={s['r']:+.4f} (p={s['p']:.2e}), rho_S={s['rho_s']:+.3f}, "
+                  f"slope={s['slope']:+.4f}±{s['se']:.4f} 90%CI[{s['ci90'][0]:+.3f},{s['ci90'][1]:+.3f}] LOO[{s['loo'][0]:+.3f},{s['loo'][1]:+.3f}]")
+
+    s_z_hi = ols_summary([r['ALL_SW_tau'] for r in RZ], [r['HI_SW_tau'] for r in RZ])
+    s_z_lo = ols_summary([r['ALL_SW_tau'] for r in RZ], [r['LO_SW_tau_unob'] for r in RZ])
+    s_6_hi = ols_summary([r['ALL_SW_tau'] for r in R6], [r['HI_SW_tau'] for r in R6])
+    s_6_lo = ols_summary([r['ALL_SW_tau'] for r in R6], [r['LO_SW_tau_unob'] for r in R6])
+    assert s_z_hi['r'] > 0.96 and s_6_hi['r'] > 0.97
+    assert s_z_lo['r'] < 0.0 and abs(s_6_lo['r']) < 0.05
+
+    # Cross-feedback LW-compensated diagnostic propagation
+    print("\n  Diagnostic LW-compensated propagation (ALL_LW vs ALL_SW regression; NOT a new obs constraint):")
+    for ename, rows in [("Zhou-8 (N=8)", RZ), ("CMIP6-10 (N=10)", R6)]:
+        sw_all = np.array([r['ALL_SW_tau'] for r in rows])
+        lw_all = np.array([r['ALL_LW_tau'] for r in rows])
+        net_all = np.array([r['ALL_NET_tau'] for r in rows])
+        s_lw = ols_summary(sw_all, lw_all)
+        s_net = ols_summary(sw_all, net_all)
+        x0, sx0 = PUBLISHED['Zhou26_DARDAR_SW_mu'], PUBLISHED['Zhou26_DARDAR_SW_sd']
+        dSW = x0 - float(sw_all.mean())
+        t90 = stats.t.ppf(0.95, len(rows) - 2)
+        dLW = s_lw['slope'] * dSW
+        dLW_se = s_lw['se'] * abs(dSW)
+        dNET = (1.0 + s_lw['slope']) * dSW
+        Sxx = float(np.sum((sw_all - sw_all.mean()) ** 2))
+        net_pred = s_net['intercept'] + s_net['slope'] * x0
+        net_pred_sd = math.sqrt(
+            (s_net['slope'] ** 2) * (sx0 ** 2)
+            + (s_lw['s_e'] ** 2) * (1.0 + 1.0 / len(rows) + ((x0 - float(sw_all.mean())) ** 2 + sx0 ** 2) / Sxx)
+        )
+        dNET_pub = (1.0 + s_lw['slope']) * (-0.25)
+        ens_tot_net = float(np.mean([r['ALL_NET_tot'] for r in rows]))
+        rev_tot = ens_tot_net + dNET
+        rev_tot_z8base = float(z_net_tot.mean()) + (1.0 + s_lw['slope']) * (x0 - float(z_all_sw.mean()))
+        print(f"    {ename}: slope_LW={s_lw['slope']:+.4f}±{s_lw['se']:.4f} (s_e={s_lw['s_e']:.4f}, cancels {-100*s_lw['slope']:.1f}% of dSW)")
+        print(f"      dSW={dSW:+.4f} -> dLW={dLW:+.4f}±{dLW_se:.4f} (90%CI [{dLW-t90*dLW_se:+.3f},{dLW+t90*dLW_se:+.3f}]), "
+              f"dNET={dNET:+.4f}±{dLW_se:.4f} (for dSW=-0.25: {dNET_pub:+.4f})")
+        print(f"      Implied ALL_NET_tau = {net_pred:+.4f} ± {net_pred_sd:.4f} (unconstrained {net_all.mean():+.4f} ± {net_all.std(ddof=1):.4f})")
+        print(f"      Implied total net cloud fbk (own base {ens_tot_net:+.3f}): {rev_tot:+.3f} (on Zhou-8 base +0.543: {rev_tot_z8base:+.3f}) [Zhou26: +0.30, AR6: +0.42]")
+        if ename.startswith("Zhou-8"):
+            assert abs(-100 * s_lw['slope'] - 56.5) < 0.2
+            assert abs(dNET - (-0.1101)) < 0.001
+            assert abs(rev_tot - 0.4325) < 0.002
+
+    # ========================================================================
+    # [3] SUPPORTING CHECKS A, B, C (VERIFYING ESTABLISHED THEORY AT MACHINE
+    #     PRECISION & QUANTIFYING ON THE 17-MODEL CMIP5/CMIP6 ARCHIVE)
+    # ========================================================================
     rng = np.random.default_rng(20260815)
-    err_t1a = err_t1b = err_t1c_star = err_t1c_dR = err_t1c_mult = 0.0
-    err_t2_star = err_t2_dR = 0.0
+    err_a_cov = err_a_obsc = err_a_star = err_a_dR = err_a_mult = 0.0
+    err_b_star = err_b_dR = 0.0
 
     for _ in range(1000):
         U1 = rng.uniform(0.10, 0.55)
@@ -1501,32 +1748,28 @@ def main():
         C2 = np.vstack([L2, H2])
 
         LR_bar, dobsc, dunobsc, dobsc_cov, F1_v, F2_v, F_bar, LR1_v = obscuration_terms3_verbatim(C1, C2)
-        err_t1a = max(err_t1a, float(np.max(np.abs(dobsc_cov))),
-                      float(np.max(np.abs((L2 - L1) - (dunobsc + dobsc)))))
+        err_a_cov = max(err_a_cov, float(np.max(np.abs(dobsc_cov))),
+                        float(np.max(np.abs((L2 - L1) - (dunobsc + dobsc)))))
 
         K_gen = rng.uniform(-1.5, 0.8, (7, 7))
         K_pind = np.tile(rng.uniform(-1.5, -0.05, (1, 7)), (7, 1))
         K_lo, K_hi = K_gen[:2, :], K_gen[2:, :]
 
-        # Theorem 1b: pure dynamic obscuration has identically zero tau/alt/err projection
         res_obsc = kt_decomposition_general(LR_bar, LR_bar + dobsc, K_lo)
-        err_t1b = max(err_t1b, abs(res_obsc['tau']), abs(res_obsc['alt']), abs(res_obsc['err']))
+        err_a_obsc = max(err_a_obsc, abs(res_obsc['tau']), abs(res_obsc['alt']), abs(res_obsc['err']))
 
-        # Theorem 1c: exact finite-amplitude scaling gamma_LO
         res_orig = kt_decomposition_general(L1, L2, K_lo)
         res_unob = kt_decomposition_general(LR_bar, LR_bar + dunobsc, K_lo)
         gamma_LO = (F_bar / F2_v) * (LR1_v.sum() / LR_bar.sum())
-        err_t1c_star = max(err_t1c_star, float(np.max(np.abs(res_unob['dc_star'] - gamma_LO * res_orig['dc_star']))))
+        err_a_star = max(err_a_star, float(np.max(np.abs(res_unob['dc_star'] - gamma_LO * res_orig['dc_star']))))
         rhs_dR = ((gamma_LO - 1.0) * res_orig['tau']
                   + gamma_LO * float(np.sum((res_unob['Kp_t'] - res_orig['Kp_t']) * np.sum(res_orig['dc_star'], axis=0))))
-        err_t1c_dR = max(err_t1c_dR, abs((res_unob['tau'] - res_orig['tau']) - rhs_dR))
+        err_a_dR = max(err_a_dR, abs((res_unob['tau'] - res_orig['tau']) - rhs_dR))
 
-        # p-independent SW kernel exact multiplicative identity
         res_orig_p = kt_decomposition_general(L1, L2, K_pind[:2, :])
         res_unob_p = kt_decomposition_general(LR_bar, LR_bar + dunobsc, K_pind[:2, :])
-        err_t1c_mult = max(err_t1c_mult, abs(res_unob_p['tau'] - gamma_LO * res_orig_p['tau']))
+        err_a_mult = max(err_a_mult, abs(res_unob_p['tau'] - gamma_LO * res_orig_p['tau']))
 
-        # Theorem 2: cross-layer amount-into-tau aliasing identity
         res_all = kt_decomposition_general(C1, C2, K_gen)
         res_hi = kt_decomposition_general(H1, H2, K_hi)
         C_H, C_L = H1.sum(), L1.sum()
@@ -1536,20 +1779,20 @@ def main():
         dcs_all = np.sum(res_all['dc_star'], axis=0)
         dcs_hi = np.sum(res_hi['dc_star'], axis=0)
         dcs_lo = np.sum(res_orig['dc_star'], axis=0)
-        rhs_t2 = (res_hi['c_t'] - res_orig['c_t']) * (f_L * dC_H - f_H * dC_L)
-        err_t2_star = max(err_t2_star, float(np.max(np.abs((dcs_all - dcs_hi - dcs_lo) - rhs_t2))))
+        rhs_b = (res_hi['c_t'] - res_orig['c_t']) * (f_L * dC_H - f_H * dC_L)
+        err_b_star = max(err_b_star, float(np.max(np.abs((dcs_all - dcs_hi - dcs_lo) - rhs_b))))
 
         A_amt2tau = float(np.sum(res_all['Kp_t'] * (res_hi['c_t'] - res_orig['c_t']))) * (f_L * dC_H - f_H * dC_L)
         A_K = (float(np.sum((res_all['Kp_t'] - res_hi['Kp_t']) * dcs_hi))
                + float(np.sum((res_all['Kp_t'] - res_orig['Kp_t']) * dcs_lo)))
-        err_t2_dR = max(err_t2_dR, abs((res_all['tau'] - res_hi['tau'] - res_orig['tau']) - (A_amt2tau + A_K)))
+        err_b_dR = max(err_b_dR, abs((res_all['tau'] - res_hi['tau'] - res_orig['tau']) - (A_amt2tau + A_K)))
 
-    assert err_t1a < 1e-13 and err_t1b < 1e-13
-    assert err_t1c_star < 1e-13 and err_t1c_dR < 1e-13 and err_t1c_mult < 1e-13
-    assert err_t2_star < 1e-13 and err_t2_dR < 1e-13
+    assert err_a_cov < 1e-13 and err_a_obsc < 1e-13
+    assert err_a_star < 1e-13 and err_a_dR < 1e-13 and err_a_mult < 1e-13
+    assert err_b_star < 1e-13 and err_b_dR < 1e-13
 
-    # Theorem 3: exact two-stream adding-doubling & complex-step derivative check
-    err_t3_add = err_t3_deriv = 0.0
+    # Supporting Check C: Standard two-stream adding-doubling check
+    err_c_add = err_c_deriv = 0.0
     h_cs = 1e-30
     for _ in range(1000):
         gH, gL = rng.uniform(0.65, 0.90, 2)
@@ -1559,39 +1802,65 @@ def main():
         def R_add(th, tl):
             RH, TH = (bH * th) / (1.0 + bH * th), 1.0 / (1.0 + bH * th)
             RL, TL = (bL * tl) / (1.0 + bL * tl), 1.0 / (1.0 + bL * tl)
-            RLs = RL + (TL**2 * As) / (1.0 - RL * As)
-            return RH + (TH**2 * RLs) / (1.0 - RH * RLs)
+            RLs = RL + (TL ** 2 * As) / (1.0 - RL * As)
+            return RH + (TH ** 2 * RLs) / (1.0 - RH * RLs)
         ts = As / (1.0 - As)
         R_closed = (bH * tH + bL * tL + ts) / (1.0 + bH * tH + bL * tL + ts)
-        err_t3_add = max(err_t3_add, abs(R_add(tH, tL) - R_closed))
+        err_c_add = max(err_c_add, abs(R_add(tH, tL) - R_closed))
         dR_HL = R_add(tH, tL + 1j * h_cs).imag / h_cs
         dR_L = R_add(0.0, tL + 1j * h_cs).imag / h_cs
-        S_closed = (1.0 + (bH * tH) / (1.0 + bL * tL + ts))**(-2)
-        err_t3_deriv = max(err_t3_deriv, abs(dR_HL / dR_L - S_closed))
-    assert err_t3_add < 1e-14 and err_t3_deriv < 1e-13
+        S_closed = (1.0 + (bH * tH) / (1.0 + bL * tL + ts)) ** (-2)
+        err_c_deriv = max(err_c_deriv, abs(dR_HL / dR_L - S_closed))
+    assert err_c_add < 1e-14 and err_c_deriv < 1e-13
 
-    print("\n[1] EXACT THEOREMS 1-3 MACHINE-PRECISION CHECKS (1000 random configs each)")
-    print(f"  Theorem 1a max |2-state cov|            = {err_t1a:.3e}")
-    print(f"  Theorem 1b max |dR_obsc(tau,alt,err)|   = {err_t1b:.3e}")
-    print(f"  Theorem 1c max |dc*_unob - gamma*dc*|   = {err_t1c_star:.3e}")
-    print(f"  Theorem 1c max |dR_tau exact diff err|  = {err_t1c_dR:.3e}")
-    print(f"  Theorem 1c max |p-indep mult err|       = {err_t1c_mult:.3e}")
-    print(f"  Theorem 2  max |dc*_tau alias err|      = {err_t2_star:.3e}")
-    print(f"  Theorem 2  max |dR_tau alias err|       = {err_t2_dR:.3e}")
-    print(f"  Theorem 3  max |adding - closed-form|   = {err_t3_add:.3e}")
-    print(f"  Theorem 3  max |S_cs - S_closed|        = {err_t3_deriv:.3e}")
+    print("\n[3] SUPPORTING CHECKS A, B, C — MACHINE-PRECISION & 17-MODEL VERIFICATION")
+    print(f"  Check A (Zelinka 2025 obscuration=amount & finite-amp gamma_LO): cov={err_a_cov:.2e}, obsc_tau={err_a_obsc:.2e}, gamma_star={err_a_star:.2e}, dR={err_a_dR:.2e}, p_ind={err_a_mult:.2e}")
+    print(f"  Check B (Zelinka 2016 unsplit aliasing identity)               : dc*_tau={err_b_star:.2e}, dR_tau={err_b_dR:.2e}")
+    print(f"  Check C (standard two-stream layer adding shielding)           : adding={err_c_add:.2e}, S_deriv={err_c_deriv:.2e}")
 
-    # ------------------------------------------------------------------------
-    # SECTION 2: THEOREM 3 STATIC MULTILAYER OVERLAP SWEEP (+ DELTA-EDDINGTON SZA & w0<1)
-    # ------------------------------------------------------------------------
+    max_sw_cov = max(abs(r['LO_SW_cov']) for r in R17)
+    max_lw_cov = max(abs(r['LO_LW_cov']) for r in R17)
+    assert max_sw_cov < 1e-18 and max_lw_cov < 1e-19
+    dObsc_17 = np.array([r['dObsc_SW_tau'] for r in R17])
+    dObsc_6 = np.array([r['dObsc_SW_tau'] for r in R6])
+    dObsc_4070_6 = np.array([r['dObsc_4070_SW'] for r in R6])
+    dobsc_amt_17 = np.array([r['LO_SW_dobsc'] for r in R17])
+    proxy_a_6 = np.array([(r['LO_SW_dobsc'] + r['LO_SW_amt_unob']) * r['LO_SW_tau_orig'] for r in R6])
+    r_a_6, p_a_6 = stats.pearsonr(proxy_a_6, dObsc_6)
+    assert np.max(np.abs(dObsc_17)) < 0.012 and np.max(np.abs(dObsc_6)) < 0.0075 and r_a_6 > 0.88
+
+    alias_17 = np.array([r['Alias_SW_tau'] for r in R17])
+    alias_6 = np.array([r['Alias_SW_tau'] for r in R6])
+    alias_z = np.array([r['Alias_SW_tau'] for r in RZ])
+    alias_0040_6 = np.array([r['Alias_0040_SW'] for r in R6])
+    reg_alias_6 = ols_summary([r['LO_SW_amt_orig'] - r['HI_SW_amt'] for r in R6], alias_6)
+    reg_alias_17 = ols_summary([r['LO_SW_amt_orig'] - r['HI_SW_amt'] for r in R17], alias_17)
+    assert reg_alias_6['r'] > 0.88 and reg_alias_6['rho_s'] > 0.91 and reg_alias_17['r'] > 0.82
+
+    print(f"  Check A JSON (17 models): max|SWdobsc_cov|={max_sw_cov:.2e}, max|LWdobsc_cov|={max_lw_cov:.2e}")
+    print(f"    Global dObsc_SW_tau: CMIP6={dObsc_6.mean():+.4f}±{dObsc_6.std(ddof=1):.4f} (max={np.max(np.abs(dObsc_6)):.4f}); All-17 max={np.max(np.abs(dObsc_17)):.4f}")
+    print(f"    40-70  dObsc_SW_tau: CMIP6={dObsc_4070_6.mean():+.4f}±{dObsc_4070_6.std(ddof=1):.4f} (max={np.max(np.abs(dObsc_4070_6)):.4f}) vs max|SWdobsc_amt|={np.max(np.abs(dobsc_amt_17)):.4f}")
+    print(f"    Finite-amplitude sign predictor (CMIP6-10): r={r_a_6:+.4f} (p={p_a_6:.4f})")
+    print(f"  Check B JSON (17 models): Alias_SW_tau: All-17={alias_17.mean():+.4f}±{alias_17.std(ddof=1):.4f} [{alias_17.min():+.4f}, {alias_17.max():+.4f}], "
+          f"CMIP6={alias_6.mean():+.4f}±{alias_6.std(ddof=1):.4f}, Zhou-8={alias_z.mean():+.4f}±{alias_z.std(ddof=1):.4f}")
+    print(f"    CMIP6 0-40 share = {alias_0040_6.mean():+.4f}/{alias_6.mean():+.4f} = {100*alias_0040_6.mean()/alias_6.mean():.1f}%; "
+          f"vs (LO_amt - HI_amt): CMIP6 r={reg_alias_6['r']:+.4f} (rho_S={reg_alias_6['rho_s']:+.4f}), All-17 r={reg_alias_17['r']:+.4f}")
+    m17 = {r['model']: r for r in R17}
+    for km in ['MPI-ESM-LR', 'CESM2', 'E3SM-1-0', 'HadGEM3-GC31-LL']:
+        rk = m17[km]
+        print(f"    Key aliasing model {km:<15s}: Alias={rk['Alias_SW_tau']:+.4f}, SWdobsc={rk['LO_SW_dobsc']:+.4f}, dObsc_tau={rk['dObsc_SW_tau']:+.4f}")
+
+    # ========================================================================
+    # [4] SUPPORTING CHECK C: FULL TWO-STREAM STATIC MULTILAYER OVERLAP SWEEP
+    #     (MEDIAN, 10TH-90TH, FULL MIN-MAX, AND DELTA-EDDINGTON CHECK)
+    # ========================================================================
     taus_H = np.array([0.8, 2.45, 6.5, 16.2, 41.5])
     weights_list = [
         [0.35, 0.25, 0.20, 0.15, 0.05],
         [0.20, 0.20, 0.20, 0.20, 0.20],
         [0.15, 0.20, 0.30, 0.25, 0.10],
     ]
-    etas = []
-    S_bars = []
+    etas, S_bars = [], []
     for U in [0.35, 0.40, 0.45]:
         for coeff in [0.50, 0.75]:
             for tL in [5.0, 10.0, 20.0]:
@@ -1599,7 +1868,7 @@ def main():
                     bL = coeff * (1.0 - 0.85)
                     bH = coeff * (1.0 - gH)
                     ts = 0.06 / 0.94
-                    S_v = (1.0 + (bH * taus_H) / (1.0 + bL * tL + ts))**(-2)
+                    S_v = (1.0 + (bH * taus_H) / (1.0 + bL * tL + ts)) ** (-2)
                     for w in weights_list:
                         S_b = float(np.dot(w, S_v))
                         S_bars.append(S_b)
@@ -1608,13 +1877,19 @@ def main():
     S_bars = np.array(S_bars)
     eta_med = float(np.median(etas))
     eta_p10, eta_p90 = float(np.percentile(etas, 10)), float(np.percentile(etas, 90))
-    print(f"\n[2] THEOREM 3 STATIC MULTILAYER OVERLAP SENSITIVITY SWEEP (N={len(etas)} configs)")
-    print(f"  S_bar range: [{S_bars.min():.3f}, {S_bars.max():.3f}] (median {np.median(S_bars):.3f})")
-    print(f"  eta_ov = (U/(1-U))*S_bar: median = {eta_med:.3f}, 10th-90th = [{eta_p10:.3f}, {eta_p90:.3f}], full = [{etas.min():.3f}, {etas.max():.3f}]")
-    print(f"  Strict transparent-upper-cloud ceiling (S=1, U=0.45): U/(1-U) = {0.45/0.55:.3f}")
-    assert abs(eta_med - 0.366) < 0.002 and abs(eta_p10 - 0.262) < 0.002 and abs(eta_p90 - 0.501) < 0.002
+    eta_min, eta_max = float(etas.min()), float(etas.max())
+    eta_ceil = 0.45 / 0.55
 
-    # Delta-Eddington direct-beam SZA (mu0) & non-conservative absorption (omega0 < 1) check (Meador & Weaver 1980)
+    assert abs(eta_med - 0.366) < 0.002 and abs(eta_p10 - 0.262) < 0.002
+    assert abs(eta_p90 - 0.501) < 0.002 and abs(eta_min - 0.204) < 0.002 and abs(eta_max - 0.632) < 0.002
+
+    print(f"\n[4] SUPPORTING CHECK C: TWO-STREAM STATIC MULTILAYER OVERLAP SWEEP (N={len(etas)} conservative configs)")
+    print(f"  S_bar : median={np.median(S_bars):.3f}, range=[{S_bars.min():.3f}, {S_bars.max():.3f}]")
+    print(f"  eta_ov: median={eta_med:.3f} (x{1+eta_med:.3f}), 10th-90th=[{eta_p10:.3f}, {eta_p90:.3f}] (x{1+eta_p10:.3f}-x{1+eta_p90:.3f}), "
+          f"min-max=[{eta_min:.3f}, {eta_max:.3f}] (x{1+eta_min:.3f}-x{1+eta_max:.3f})")
+    print(f"  Strict transparent-upper-cloud ceiling (S=1, U=0.45): eta_ov <= {eta_ceil:.3f} (x{1+eta_ceil:.3f})")
+
+    # Delta-Eddington direct-beam SZA & absorption check (Meador & Weaver 1980)
     def _de_layer(tau, w0, g, mu0):
         f = g * g
         t = (1.0 - w0 * f) * tau
@@ -1650,7 +1925,8 @@ def main():
         RLs_dir = RdirL + ((TbL + TdfL) * As * TdL) / (1.0 - RdL * As)
         return RdirH + ((TbH * RLs_dir + TdfH * RLs_d) * TdH) / (1.0 - RdH * RLs_d)
 
-    print("  Delta-Eddington direct-beam SZA (mu0 in {0.35,0.50,0.65}) & absorption (w0<=1) check:")
+    print("  Delta-Eddington direct-beam SZA (mu0 in {0.35,0.50,0.65}) & absorption (w0<=1) distribution:")
+    prev_de = None
     for w0 in [1.000, 0.995, 0.990, 0.980]:
         de_etas = []
         for mu0 in [0.35, 0.50, 0.65]:
@@ -1666,190 +1942,23 @@ def main():
                         for w in weights_list:
                             de_etas.append((U / (1.0 - U)) * float(np.dot(w, Sv)))
         de_etas = np.array(de_etas)
-        print(f"    w0={w0:.3f}: eta_ov median={np.median(de_etas):.3f}, 10th-90th=[{np.percentile(de_etas,10):.3f}, {np.percentile(de_etas,90):.3f}], full=[{de_etas.min():.3f}, {de_etas.max():.3f}]")
-        assert np.median(de_etas) <= eta_med + 1e-3, "Absorption/SZA must not exceed conservative upper-magnitude eta_ov!"
+        print(f"    w0={w0:.3f}: median={np.median(de_etas):.3f}, 10th-90th=[{np.percentile(de_etas,10):.3f}, {np.percentile(de_etas,90):.3f}], min-max=[{de_etas.min():.3f}, {de_etas.max():.3f}]")
+        if prev_de is not None:
+            assert np.all(de_etas <= prev_de + 1e-12), "Lower omega0 strictly reduces eta_ov at every fixed configuration"
+        prev_de = de_etas
 
-    # ------------------------------------------------------------------------
-    # SECTION 3: 17-MODEL CMIP5/CMIP6 ARCHIVE DIAGNOSTICS & EMPIRICAL CHECKS
-    # ------------------------------------------------------------------------
-    def build_rows(era):
-        rows = []
-        for m, v in ZELINKA_DATA[era].items():
-            # Verify 10-degree band sums match global totals
-            assert abs(sum(v['b10_LO_u']) - v['LO_SW_tau_unob']) < 1e-6
-            assert abs(sum(v['b10_LO_o']) - v['LO_SW_tau_orig']) < 1e-6
-            assert abs(sum(v['b10_HI_s']) - v['HI_SW_tau']) < 1e-6
-            assert abs(sum(v['b10_HI_l']) - v['HI_LW_tau']) < 1e-6
-            assert abs(sum(v['b10_ALL_s']) - v['ALL_SW_tau']) < 1e-6
-            rec = dict(v)
-            rec['era'] = era
-            rec['model'] = m
-            rec['ALL_NET_tau'] = v['ALL_SW_tau'] + v['ALL_LW_tau']
-            rec['HI_NET_tau'] = v['HI_SW_tau'] + v['HI_LW_tau']
-            rec['LO_NET_tau_unob'] = v['LO_SW_tau_unob'] + v['LO_LW_tau_unob']
-            rec['dObsc_SW_tau'] = v['LO_SW_tau_unob'] - v['LO_SW_tau_orig']
-            rec['Alias_SW_tau'] = v['ALL_SW_tau'] - (v['HI_SW_tau'] + v['LO_SW_tau_orig'])
-            rec['LO_0030_SW'] = sum(v['b10_LO_u'][0:3])
-            rec['LO_3040_SW'] = v['b10_LO_u'][3]
-            rec['LO_4050_SW'] = v['b10_LO_u'][4]
-            rec['LO_5070_SW'] = sum(v['b10_LO_u'][5:7])
-            rec['LO_4070_SW'] = sum(v['b10_LO_u'][4:7])
-            rec['LO_4070_SW_orig'] = sum(v['b10_LO_o'][4:7])
-            rec['dObsc_4070_SW'] = rec['LO_4070_SW'] - rec['LO_4070_SW_orig']
-            rec['LO_7090_SW'] = sum(v['b10_LO_u'][7:9])
-            rec['LO_5090_SW'] = sum(v['b10_LO_u'][5:9])
-            rec['LO_6090_SW'] = sum(v['b10_LO_u'][6:9])
-            rec['LO_3090_SW'] = sum(v['b10_LO_u'][3:9])
-            rec['LO_4070_NET'] = rec['LO_4070_SW'] + v['LO_4070_LW_tau']
-            rec['HI_0030_SW'] = sum(v['b10_HI_s'][0:3])
-            rec['HI_0030_LW'] = sum(v['b10_HI_l'][0:3])
-            rec['HI_3090_SW'] = sum(v['b10_HI_s'][3:9])
-            rec['HI_3090_LW'] = sum(v['b10_HI_l'][3:9])
-            rec['HI_4070_SW'] = sum(v['b10_HI_s'][4:7])
-            rec['HI_4070_LW'] = sum(v['b10_HI_l'][4:7])
-            rec['HI_5090_SW'] = sum(v['b10_HI_s'][5:9])
-            rec['ALL_0030_SW'] = sum(v['b10_ALL_s'][0:3])
-            rec['ALL_3090_SW'] = sum(v['b10_ALL_s'][3:9])
-            rec['Alias_0040_SW'] = sum(v['b10_ALL_s'][0:4]) - sum(v['b10_HI_s'][0:4]) - sum(v['b10_LO_o'][0:4])
-            rec['Alias_4090_SW'] = sum(v['b10_ALL_s'][4:9]) - sum(v['b10_HI_s'][4:9]) - sum(v['b10_LO_o'][4:9])
-            rec['LO_comp_myers_SW'] = v['LO_SW_tau_unob'] - v['LO_0060_ocn_SW_tau']
-            rows.append(rec)
-        return rows
-
-    R5 = build_rows('CMIP5')
-    R6 = build_rows('CMIP6')
-    RZ = [r for r in R6 if r['model'] in ZHOU8_MODELS]
-    R17 = R5 + R6
-    assert len(R5) == 7 and len(R6) == 10 and len(RZ) == 8
-
-    # Check exact reproduction of Zhou et al. (2026) unconstrained baseline
-    z8_all_sw = np.array([r['ALL_SW_tau'] for r in RZ])
-    z8_net_tot = np.array([r['ALL_NET_tot'] for r in RZ])
-    assert abs(z8_all_sw.mean() - (-0.1768)) < 1e-3 and abs(z8_all_sw.std(ddof=0) - 0.1428) < 1e-3
-    assert abs(z8_net_tot.mean() - 0.5426) < 1e-3 and abs(z8_net_tot.std(ddof=1) - 0.2822) < 1e-3
-
-    # Empirical verification of Theorem 1a/1c and Theorem 2
-    max_sw_cov = max(abs(r['LO_SW_cov']) for r in R17)
-    max_lw_cov = max(abs(r['LO_LW_cov']) for r in R17)
-    assert max_sw_cov < 1e-18 and max_lw_cov < 1e-19
-
-    dObsc_17 = np.array([r['dObsc_SW_tau'] for r in R17])
-    dObsc_6 = np.array([r['dObsc_SW_tau'] for r in R6])
-    dObsc_4070_6 = np.array([r['dObsc_4070_SW'] for r in R6])
-    dobsc_amt_17 = np.array([r['LO_SW_dobsc'] for r in R17])
-    proxy_t1c_6 = np.array([(r['LO_SW_dobsc'] + r['LO_SW_amt_unob']) * r['LO_SW_tau_orig'] for r in R6])
-    r_t1c_6, p_t1c_6 = stats.pearsonr(proxy_t1c_6, dObsc_6)
-    assert np.max(np.abs(dObsc_17)) < 0.012 and np.max(np.abs(dObsc_6)) < 0.0075
-    assert r_t1c_6 > 0.88 and p_t1c_6 < 0.001
-
-    alias_17 = np.array([r['Alias_SW_tau'] for r in R17])
-    alias_6 = np.array([r['Alias_SW_tau'] for r in R6])
-    alias_z = np.array([r['Alias_SW_tau'] for r in RZ])
-    alias_0040_6 = np.array([r['Alias_0040_SW'] for r in R6])
-    reg_alias_6 = ols_summary([r['LO_SW_amt_orig'] - r['HI_SW_amt'] for r in R6], alias_6)
-    reg_alias_17 = ols_summary([r['LO_SW_amt_orig'] - r['HI_SW_amt'] for r in R17], alias_17)
-    assert reg_alias_6['r'] > 0.88 and reg_alias_6['rho_s'] > 0.91 and reg_alias_17['r'] > 0.82
-
-    print("\n[3] EMPIRICAL VERIFICATION ON 17 CMIP5/CMIP6 MODELS (Zelinka et al., 2022)")
-    for lbl, rows in [("CMIP5 (N=7)", R5), ("CMIP6 (N=10)", R6), ("Zhou-8 (N=8)", RZ)]:
-        def ms(k):
-            a = np.array([r[k] for r in rows])
-            return f"{a.mean():+.4f}±{a.std(ddof=1):.4f}"
-        print(f"  {lbl:<12s}: ALL_SW={ms('ALL_SW_tau')} HI_SW={ms('HI_SW_tau')} HI_LW={ms('HI_LW_tau')} "
-              f"LO_orig={ms('LO_SW_tau_orig')} LO_unob={ms('LO_SW_tau_unob')} LO_4070={ms('LO_4070_SW')} "
-              f"LO_3090={ms('LO_3090_SW')} LO_0030={ms('LO_0030_SW')} SWdobsc={ms('LO_SW_dobsc')}")
-    print(f"  Key models: MPI-ESM-LR Alias={R5[5]['Alias_SW_tau']:+.4f} (HI={R5[5]['HI_SW_tau']:+.4f}, LO={R5[5]['LO_SW_tau_orig']:+.4f}, ALL={R5[5]['ALL_SW_tau']:+.4f}, dobsc={R5[5]['LO_SW_dobsc']:+.4f}, dObsc_t={R5[5]['dObsc_SW_tau']:+.4f})")
-    m6 = {r['model']: r for r in R6}
-    for km in ['CESM2', 'E3SM-1-0', 'HadGEM3-GC31-LL', 'GFDL-CM4', 'MRI-ESM2-0']:
-        rk = m6[km]
-        print(f"              {km:<15s} Alias={rk['Alias_SW_tau']:+.4f} (HI={rk['HI_SW_tau']:+.4f}, LO_u={rk['LO_SW_tau_unob']:+.4f}, ALL={rk['ALL_SW_tau']:+.4f}, dobsc={rk['LO_SW_dobsc']:+.4f}, dObsc_t={rk['dObsc_SW_tau']:+.4f})")
-    print(f"  Zhou-8 unconstrained ALL SW tau = {z8_all_sw.mean():+.4f} +/- {z8_all_sw.std(ddof=0):.4f} (pop SD; sample SD {z8_all_sw.std(ddof=1):.4f}) [Zhou26: -0.18 +/- 0.14]")
-    print(f"  Zhou-8 unconstrained ALL NET tot= {z8_net_tot.mean():+.4f} +/- {z8_net_tot.std(ddof=1):.4f} (sample SD; pop SD {z8_net_tot.std(ddof=0):.4f}) [Zhou26: +0.54 +/- 0.29]")
-    print(f"  Theorem 1a JSON check: max|SWdobsc_cov| = {max_sw_cov:.2e}, max|LWdobsc_cov| = {max_lw_cov:.2e}")
-    print(f"  Theorem 1c global dObsc_SW_tau: CMIP6 = {dObsc_6.mean():+.4f} +/- {dObsc_6.std(ddof=1):.4f} (max|.|={np.max(np.abs(dObsc_6)):.4f}); All-17 max|.|={np.max(np.abs(dObsc_17)):.4f}")
-    print(f"             40-70  dObsc_SW_tau: CMIP6 = {dObsc_4070_6.mean():+.4f} +/- {dObsc_4070_6.std(ddof=1):.4f} (max|.|={np.max(np.abs(dObsc_4070_6)):.4f}) vs SWdobsc_amt max|.|={np.max(np.abs(dobsc_amt_17)):.4f}")
-    print(f"             Theorem 1c nonlinear sign corr (CMIP6-10): r = {r_t1c_6:+.4f} (p = {p_t1c_6:.4f})")
-    print(f"  Theorem 2  Alias_SW_tau: CMIP6 = {alias_6.mean():+.4f} +/- {alias_6.std(ddof=1):.4f}, Zhou-8 = {alias_z.mean():+.4f} +/- {alias_z.std(ddof=1):.4f}, All-17 = {alias_17.mean():+.4f} +/- {alias_17.std(ddof=1):.4f} [{alias_17.min():+.4f}, {alias_17.max():+.4f}]")
-    print(f"             CMIP6 0-40 share of Alias: {alias_0040_6.mean():+.4f} / {alias_6.mean():+.4f} = {100.0*alias_0040_6.mean()/alias_6.mean():.1f}%")
-    print(f"             Alias vs (LO_amt - HI_amt): CMIP6 r = {reg_alias_6['r']:+.4f} (p={reg_alias_6['p']:.2e}, rho_S={reg_alias_6['rho_s']:+.4f}); All-17 r = {reg_alias_17['r']:+.4f} (p={reg_alias_17['p']:.2e})")
-
-    # ------------------------------------------------------------------------
-    # SECTION 4: VERTICAL DECOUPLING & SPECTRAL LW CANCELLATION (ZHOU 2026)
-    # ------------------------------------------------------------------------
-    print("\n[4] VERTICAL DECOUPLING & LW-EMISSIVITY CANCELLATION (REGRESSIONS + LOO + SPEARMAN)")
-    for ename, rows in [("CMIP5 (N=7)", R5), ("CMIP6 (N=10)", R6), ("Zhou-8 (N=8)", RZ), ("CMIP5+6 (N=17)", R17)]:
-        print(f"  --- {ename} ---")
-        for lbl, xk, yk in [
-            ("HI680_SW vs ALL_SW",      'ALL_SW_tau',  'HI_SW_tau'),
-            ("HI_0030_SW vs ALL_SW",    'ALL_SW_tau',  'HI_0030_SW'),
-            ("HI_3090_SW vs ALL_SW",    'ALL_SW_tau',  'HI_3090_SW'),
-            ("LO680_SW(unob) vs ALL_SW",'ALL_SW_tau',  'LO_SW_tau_unob'),
-            ("LO_4070_SW vs ALL_SW",    'ALL_SW_tau',  'LO_4070_SW'),
-            ("HI680_LW vs HI680_SW",    'HI_SW_tau',   'HI_LW_tau'),
-            ("HI_0030_LW vs HI_0030_SW",'HI_0030_SW',  'HI_0030_LW'),
-            ("HI_3090_LW vs HI_3090_SW",'HI_3090_SW',  'HI_3090_LW'),
-            ("ALL_LW vs ALL_SW",        'ALL_SW_tau',  'ALL_LW_tau'),
-            ("LO680_LW vs LO680_SW",    'LO_SW_tau_unob', 'LO_LW_tau_unob'),
-        ]:
-            s = ols_summary([r[xk] for r in rows], [r[yk] for r in rows])
-            print(f"    {lbl:<25s}: r={s['r']:+.4f} (p={s['p']:.2e}), rho_S={s['rho_s']:+.3f}, "
-                  f"slope={s['slope']:+.4f}±{s['se']:.4f} 90%CI[{s['ci90'][0]:+.3f},{s['ci90'][1]:+.3f}] LOO[{s['loo'][0]:+.3f},{s['loo'][1]:+.3f}]")
-
-    # Key decoupling & cancellation assertions
-    s_z_hi = ols_summary([r['ALL_SW_tau'] for r in RZ], [r['HI_SW_tau'] for r in RZ])
-    s_z_lo = ols_summary([r['ALL_SW_tau'] for r in RZ], [r['LO_SW_tau_unob'] for r in RZ])
-    s_6_hi = ols_summary([r['ALL_SW_tau'] for r in R6], [r['HI_SW_tau'] for r in R6])
-    s_6_lo = ols_summary([r['ALL_SW_tau'] for r in R6], [r['LO_SW_tau_unob'] for r in R6])
-    assert s_z_hi['r'] > 0.96 and s_6_hi['r'] > 0.97
-    assert s_z_lo['r'] < 0.0 and abs(s_6_lo['r']) < 0.05
-
-    # LW-compensated Zhou et al. (2026) propagation
-    print("\n[5] ZHOU ET AL. (2026) LW-COMPENSATED NET OPTICAL-DEPTH PROPAGATION")
-    for ename, rows in [("Zhou-8 (N=8)", RZ), ("CMIP6-10 (N=10)", R6)]:
-        sw_all = np.array([r['ALL_SW_tau'] for r in rows])
-        lw_all = np.array([r['ALL_LW_tau'] for r in rows])
-        net_all = np.array([r['ALL_NET_tau'] for r in rows])
-        s_lw = ols_summary(sw_all, lw_all)
-        s_net = ols_summary(sw_all, net_all)
-        x0, sx0 = PUBLISHED['Zhou26_DARDAR_SW_mu'], PUBLISHED['Zhou26_DARDAR_SW_sd']
-        dSW = x0 - float(sw_all.mean())
-        t90 = stats.t.ppf(0.95, len(rows) - 2)
-        dLW = s_lw['slope'] * dSW
-        dLW_se = s_lw['se'] * abs(dSW)
-        dNET = (1.0 + s_lw['slope']) * dSW
-        Sxx = float(np.sum((sw_all - sw_all.mean())**2))
-        net_pred = s_net['intercept'] + s_net['slope'] * x0
-        net_pred_sd = math.sqrt(
-            (s_net['slope']**2) * (sx0**2)
-            + (s_lw['s_e']**2) * (1.0 + 1.0 / len(rows) + ((x0 - float(sw_all.mean()))**2 + sx0**2) / Sxx)
-        )
-        # Also evaluate using Zhou's published rounded delta_SW = -0.25 (from -0.18 to -0.43)
-        dNET_pub = (1.0 + s_lw['slope']) * (-0.25)
-        ens_tot_net = float(np.mean([r['ALL_NET_tot'] for r in rows]))
-        rev_tot = ens_tot_net + dNET
-        rev_tot_z8base = float(z8_net_tot.mean()) + (1.0 + s_lw['slope']) * (x0 - float(z8_all_sw.mean()))
-        print(f"  {ename}: slope_LW={s_lw['slope']:+.4f}±{s_lw['se']:.4f} (s_e={s_lw['s_e']:.4f}, cancels {-100*s_lw['slope']:.1f}% of dSW)")
-        print(f"    dSW={dSW:+.4f} -> dLW={dLW:+.4f}±{dLW_se:.4f} (90%CI [{dLW-t90*dLW_se:+.3f},{dLW+t90*dLW_se:+.3f}]), dNET={dNET:+.4f}±{dLW_se:.4f} (for dSW=-0.25: dNET={dNET_pub:+.4f})")
-        print(f"    Constrained ALL_NET_tau = {net_pred:+.4f} ± {net_pred_sd:.4f} (unconstrained {net_all.mean():+.4f} ± {net_all.std(ddof=1):.4f})")
-        print(f"    Revised total net cloud feedback (own base {ens_tot_net:+.3f}): {rev_tot:+.3f} (on Zhou-8 base +0.543: {rev_tot_z8base:+.3f}) W m^-2 K^-1 [Zhou26: +0.30, AR6: +0.42]")
-        if ename.startswith("Zhou-8"):
-            assert abs(-100 * s_lw['slope'] - 56.5) < 0.2
-            assert abs(dNET - (-0.1101)) < 0.001
-            assert abs(rev_tot - 0.4325) < 0.002
-
-    # ------------------------------------------------------------------------
-    # SECTION 6: 10-DEGREE LATITUDE PROFILE & WALL (2025) / MYERS (2021) RECONCILIATION
-    # ------------------------------------------------------------------------
-    print("\n[6] CMIP6 (N=10) 10-DEGREE LATITUDE-BY-ALTITUDE PROFILE & AREA WEIGHTS")
+    # ========================================================================
+    # [5] COMMON-BASIS SIDE-BY-SIDE COMPARISON (NO AR6+CMIP6 COMBINATION),
+    #     CHAO (2024) SHORT-TERM DISCUSSION, MYERS (2021) SENSITIVITY TEST,
+    #     AND ILLUSTRATIVE ALL-SKY OVERLAP SCALINGS (MEDIAN / P90 / MAX)
+    # ========================================================================
+    print("\n[5] COMMON-BASIS COMPARISON, UNSCREENED CMIP5/CMIP6 PROFILES & SENSITIVITY TESTS")
     edges = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
-    w10 = [math.sin(math.radians(edges[i+1])) - math.sin(math.radians(edges[i])) for i in range(9)]
+    w10 = [math.sin(math.radians(edges[i + 1])) - math.sin(math.radians(edges[i])) for i in range(9)]
     assert abs(sum(w10) - 1.0) < 1e-15
-    w_4070 = sum(w10[4:7])
-    w_5070 = sum(w10[5:7])
-    w_5090 = sum(w10[5:9])
-    w_3090 = sum(w10[3:9])
-    w_6090 = sum(w10[6:9])
+    w_4070, w_5070, w_5090, w_3090, w_6090 = sum(w10[4:7]), sum(w10[5:7]), sum(w10[5:9]), sum(w10[3:9]), sum(w10[6:9])
     print(f"  Area fractions: 40-70={w_4070:.5f}, 50-70={w_5070:.5f}, 50-90={w_5090:.5f}, 30-90={w_3090:.5f}, 60-90={w_6090:.5f}")
+
     for i in range(9):
         lo_v = np.array([r['b10_LO_u'][i] for r in R6])
         hi_v = np.array([r['b10_HI_s'][i] for r in R6])
@@ -1858,176 +1967,110 @@ def main():
         print(f"  {edges[i]:2d}-{edges[i+1]:2d} (w={w10[i]:.4f}): LO_SW={lo_v.mean():+.4f}±{lo_v.std(ddof=1):.4f} (loc {lo_v.mean()/w10[i]:+.3f}), "
               f"HI_SW={hi_v.mean():+.4f}±{hi_v.std(ddof=1):.4f}, HI_LW={hl_v.mean():+.4f}±{hl_v.std(ddof=1):.4f}, Alias={al_v.mean():+.4f}")
 
-    lo5070_6 = np.array([r['LO_5070_SW'] for r in R6])
+    # CMIP6-10 & CMIP5-7 unscreened ensembles (explicitly unscreened for T50 phase partitioning)
     lo4070_6 = np.array([r['LO_4070_SW'] for r in R6])
+    lo4070_lw_6 = np.array([r['LO_4070_LW_tau'] for r in R6])
+    lo4070_net_6 = np.array([r['LO_4070_NET'] for r in R6])
+    lo5070_6 = np.array([r['LO_5070_SW'] for r in R6])
     lo5090_6 = np.array([r['LO_5090_SW'] for r in R6])
     lo3090_6 = np.array([r['LO_3090_SW'] for r in R6])
+    lo3090_net_6 = np.array([r['LO_3090_NET'] for r in R6])
+    lo3479_sw_6 = np.array([r['LO_3040_7090_SW'] for r in R6])
+    lo3479_lw_6 = np.array([r['LO_3040_7090_LW'] for r in R6])
+    lo3479_net_6 = np.array([r['LO_3040_7090_NET'] for r in R6])
     lo_glob_6 = np.array([r['LO_SW_tau_unob'] for r in R6])
-    hi3090_6 = np.array([r['HI_3090_SW'] for r in R6])
-    hi3090_lw_6 = np.array([r['HI_3090_LW'] for r in R6])
-    lo3090_lw_6 = np.array([r['LO_3090_LW_tau'] for r in R6])
-    ext_all_sw_6 = lo3090_6 + hi3090_6
-    ext_all_lw_6 = lo3090_lw_6 + hi3090_lw_6
-    ext_all_net_6 = ext_all_sw_6 + ext_all_lw_6
-    ext_all_sw_z = np.array([r['LO_3090_SW'] + r['HI_3090_SW'] for r in RZ])
-    lo4070_hi4070_lw_6 = np.array([r['LO_4070_LW_tau'] + r['HI_4070_LW'] for r in R6])
+    lo4070_5 = np.array([r['LO_4070_SW'] for r in R5])
+    lo5090_5 = np.array([r['LO_5090_SW'] for r in R5])
+    lo3090_5 = np.array([r['LO_3090_SW'] for r in R5])
+    lo_glob_5 = np.array([r['LO_SW_tau_unob'] for r in R5])
 
-    assert np.all(lo5090_6 < 0.0) and np.all(lo4070_6 < 0.0)
-    assert np.all(np.array([r['LO_5090_SW'] for r in R5]) < 0.0)
-    lo7090_6 = np.array([r['LO_7090_SW'] for r in R6])
-    print(f"  50-70 LO680 share of 40-70 = {100.0*lo5070_6.mean()/lo4070_6.mean():.1f}%, of global = {100.0*lo5070_6.mean()/lo_glob_6.mean():.1f}%")
-    print(f"  50-90 LO680 SW tau (17/17 models < 0): CMIP6 = {lo5090_6.mean():+.4f}±{lo5090_6.std(ddof=1):.4f} (pred SD {lo5090_6.std(ddof=1)*math.sqrt(1.1):.4f}; median {np.median(lo5090_6):+.4f}, range [{lo5090_6.min():+.4f}, {lo5090_6.max():+.4f}])")
-    print(f"  30-90 LO7090={lo7090_6.mean():+.4f}±{lo7090_6.std(ddof=1):.4f}; HI_3090_SW={hi3090_6.mean():+.4f}±{hi3090_6.std(ddof=1):.4f}")
-    print(f"  30-90 All-level (LO+HI) CMIP6: SW={ext_all_sw_6.mean():+.4f}±{ext_all_sw_6.std(ddof=1):.4f} (Zhou-8 {ext_all_sw_z.mean():+.4f}±{ext_all_sw_z.std(ddof=1):.4f}), "
-          f"LW={ext_all_lw_6.mean():+.4f} (40-70 LW={lo4070_hi4070_lw_6.mean():+.4f}), NET={ext_all_net_6.mean():+.4f}±{ext_all_net_6.std(ddof=1):.4f} [cf. Wall25: SW -0.15±0.08, LW +0.04±0.02, NET -0.08]")
-
-    # Myers (2021) exact complement in CMIP6
-    m_in = np.array([r['LO_0060_ocn_SW_tau'] for r in R6])
-    m_comp = np.array([r['LO_comp_myers_SW'] for r in R6])
-    m_6090 = np.array([r['LO_6090_SW'] for r in R6])
-    m_lnd = np.array([r['LO_0060_lnd_SW_tau'] for r in R6])
-    m_net = np.array([r['LO_0060_ocn_NET_tot'] for r in R6])
-    assert abs((m_in.mean() + m_comp.mean()) - lo_glob_6.mean()) < 1e-7
-    print(f"  Myers (2021) 60S-60N ocean CMIP6 NET(amt+tau)={m_net.mean():+.4f}±{m_net.std(ddof=1):.4f} [obs +0.19±0.073 1σ]; "
-          f"SW_tau={m_in.mean():+.4f}±{m_in.std(ddof=1):.4f}; excluded complement (60-90 all {m_6090.mean():+.4f}±{m_6090.std(ddof=1):.4f} + 0-60 lnd {m_lnd.mean():+.4f}±{m_lnd.std(ddof=1):.4f}) = {m_comp.mean():+.4f}±{m_comp.std(ddof=1):.4f}")
-
-    # ------------------------------------------------------------------------
-    # SECTION 7: COMMON-BASIS HARMONIZED BOUNDS & SENSITIVITY TABLE
-    # ------------------------------------------------------------------------
-    print("\n[7] COMMON-BASIS HARMONIZED BOUNDS FOR PC-000815 (W m^-2 K^-1)")
-    # CMIP6-calibrated Net -> SW conversion for LO680 40-70
-    lw4070_6 = np.array([r['LO_4070_LW_tau'] for r in R6])
-    net4070_6 = np.array([r['LO_4070_NET'] for r in R6])
-    reg_lo4070 = ols_summary(lo4070_6, lw4070_6)
-    ratio_net_sw = float(net4070_6.mean() / lo4070_6.mean())
+    assert np.all(lo5090_6 < 0.0) and np.all(lo5090_5 < 0.0) and np.all(lo4070_6 < 0.0)
+    reg_lo4070 = ols_summary(lo4070_6, lo4070_lw_6)
+    ratio_net_sw = float(lo4070_net_6.mean() / lo4070_6.mean())
     assert abs(ratio_net_sw - 0.8910) < 0.001 and reg_lo4070['r'] < -0.979
 
     mu_ar6_sw = PUBLISHED['AR6_4070_NET_mu'] / ratio_net_sw
     sd_ar6_sw = PUBLISHED['AR6_4070_NET_sd'] / ratio_net_sw
     mu_s20_sw = PUBLISHED['S20_4070_NET_mu'] / ratio_net_sw
     sd_s20_sw = PUBLISHED['S20_4070_NET_sd'] / ratio_net_sw
-    mu_c6_4070 = float(lo4070_6.mean())
-    sd_c6_4070_pred = float(lo4070_6.std(ddof=1) * math.sqrt(1.0 + 1.0 / len(lo4070_6)))
 
-    print(f"  LO680 40-70 LW={lw4070_6.mean():+.4f}±{lw4070_6.std(ddof=1):.4f}, NET/SW ratio = {ratio_net_sw:.4f} (OLS LW vs SW: r={reg_lo4070['r']:+.4f}, p={reg_lo4070['p']:.2e}, slope={reg_lo4070['slope']:+.4f}±{reg_lo4070['se']:.4f})")
-    print(f"  Line 1 (AR6 obs-constrained, SW basis):  {mu_ar6_sw:+.4f} ± {sd_ar6_sw:.4f} (90% CI [{mu_ar6_sw-1.64485*sd_ar6_sw:+.3f}, {mu_ar6_sw+1.64485*sd_ar6_sw:+.3f}])")
-    print(f"  Line 2 (CMIP6-10 T50-validated pred.):   {mu_c6_4070:+.4f} ± {sd_c6_4070_pred:.4f} (90% CI [{mu_c6_4070-1.64485*sd_c6_4070_pred:+.3f}, {mu_c6_4070+1.64485*sd_c6_4070_pred:+.3f}])")
-    print(f"         (CMIP6-10 median = {np.median(lo4070_6):+.4f}; excl. CESM2 = {np.mean([r['LO_4070_SW'] for r in R6 if r['model']!='CESM2']):+.4f}±{np.std([r['LO_4070_SW'] for r in R6 if r['model']!='CESM2'],ddof=1):.4f})")
+    print(f"\n  CMIP6-10 LO680 40-70 NET/SW conversion ratio = {ratio_net_sw:.4f} (OLS LW vs SW: r={reg_lo4070['r']:+.4f}, slope={reg_lo4070['slope']:+.4f}±{reg_lo4070['se']:.4f})")
+    print(f"  Published assessments placed on SW basis (NOT combined with CMIP6):")
+    print(f"    IPCC AR6 (2021) 40-70 Net -0.03±0.05 -> SW basis: {mu_ar6_sw:+.4f} ± {sd_ar6_sw:.4f} (90% CI [{mu_ar6_sw-1.64485*sd_ar6_sw:+.3f}, {mu_ar6_sw+1.64485*sd_ar6_sw:+.3f}])")
+    print(f"    Sherwood (2020) 40-70 Net  0.00±0.10 -> SW basis: {mu_s20_sw:+.4f} ± {sd_s20_sw:.4f} (Terai +0.0713, Ceppi -0.0594)")
+    print(f"  Unscreened model ensembles (NOT phase-screened; Tan et al. 2025: CMIP6 mean T50=-21.0 C averages 18 too-liquid & 17 too-icy GCMs vs GOCCP -19.7 C):")
+    print(f"    CMIP5-7  LO680 SW tau: 40-70={lo4070_5.mean():+.4f}±{lo4070_5.std(ddof=1):.4f}, 50-90={lo5090_5.mean():+.4f}±{lo5090_5.std(ddof=1):.4f}, 30-90={lo3090_5.mean():+.4f}±{lo3090_5.std(ddof=1):.4f}, global={lo_glob_5.mean():+.4f}±{lo_glob_5.std(ddof=1):.4f}")
+    print(f"    CMIP6-10 LO680 SW tau: 40-70={lo4070_6.mean():+.4f}±{lo4070_6.std(ddof=1):.4f} (med {np.median(lo4070_6):+.4f}, [{lo4070_6.min():+.4f}, {lo4070_6.max():+.4f}]), "
+          f"50-90={lo5090_6.mean():+.4f}±{lo5090_6.std(ddof=1):.4f} (med {np.median(lo5090_6):+.4f}, [{lo5090_6.min():+.4f}, {lo5090_6.max():+.4f}]; 17/17 < 0)")
+    print(f"                           30-90={lo3090_6.mean():+.4f}±{lo3090_6.std(ddof=1):.4f} (Net {lo3090_net_6.mean():+.4f}±{lo3090_net_6.std(ddof=1):.4f}), "
+          f"global={lo_glob_6.mean():+.4f}±{lo_glob_6.std(ddof=1):.4f} (med {np.median(lo_glob_6):+.4f}, [{lo_glob_6.min():+.4f}, {lo_glob_6.max():+.4f}])")
+    print(f"    50-70 LO680 share of CMIP6-10: {100*lo5070_6.mean()/lo4070_6.mean():.1f}% of 40-70, {100*lo5070_6.mean()/lo_glob_6.mean():.1f}% of global")
 
-    # GLS across cross-line correlation rho in {0.0, 0.25, 0.50}
-    gls = {}
-    for rho in [0.0, 0.25, 0.50]:
-        C = np.array([[sd_ar6_sw**2, rho * sd_ar6_sw * sd_c6_4070_pred],
-                      [rho * sd_ar6_sw * sd_c6_4070_pred, sd_c6_4070_pred**2]])
-        Ci = np.linalg.inv(C)
-        ones = np.ones(2)
-        w = Ci @ ones / (ones @ Ci @ ones)
-        mu_g = float(w @ np.array([mu_ar6_sw, mu_c6_4070]))
-        sd_g = float(math.sqrt(1.0 / (ones @ Ci @ ones)))
-        gls[rho] = (mu_g, sd_g, w)
-        print(f"  40-70 GLS (rho={rho:.2f}, w={w[0]:.2f}/{w[1]:.2f}): {mu_g:+.4f} ± {sd_g:.4f} (66% [{mu_g-sd_g:+.3f},{mu_g+sd_g:+.3f}], 90% [{mu_g-1.64485*sd_g:+.3f},{mu_g+1.64485*sd_g:+.3f}])")
+    # Chao et al. (2024) direct comparison for 30-40/70-90 and 40-70
+    chao_3090_2022 = PUBLISHED['Chao24_4070_2022_mu'] + PUBLISHED['Chao24_3040_7090_2022_mu']
+    chao_3090_2014 = PUBLISHED['Chao24_4070_2014_mu'] + PUBLISHED['Chao24_3040_7090_2014_mu']
+    print(f"\n  Chao et al. (2024) short-term (interannual) observed Net LO680 tau vs CMIP6-10 long-term (amip-p4K):")
+    print(f"    30-40 / 70-90 bands: Chao24 obs = +0.06 ± 0.02 (2002-2022, 90% CI) / +0.09 ± 0.05 (2002-2014; 15/17 AMIP models biased low at 90% CI)")
+    print(f"                         CMIP6-10 long-term = {lo3479_net_6.mean():+.4f} ± {lo3479_net_6.std(ddof=1):.4f} Net (SW {lo3479_sw_6.mean():+.4f} ± {lo3479_sw_6.std(ddof=1):.4f}, LW {lo3479_lw_6.mean():+.4f})")
+    print(f"    40-70 bands        : Chao24 obs = +0.05 ± 0.04 (2002-2022, 90% CI) / +0.09 ± 0.08 (2002-2014; 11/17 AMIP models biased low at 90% CI)")
+    print(f"                         CMIP6-10 long-term = {lo4070_net_6.mean():+.4f} ± {lo4070_net_6.std(ddof=1):.4f} Net (AR6: -0.03 ± 0.05 Net)")
+    print(f"    30-90 sum (short-term obs): +{chao_3090_2022:.2f} (2002-2022) / +{chao_3090_2014:.2f} (2002-2014) vs CMIP6-10 long-term {lo3090_net_6.mean():+.4f} Net")
 
-    # Conservative equal-weight Gaussian mixture (includes between-line variance)
-    mu_4070_mix = 0.5 * (mu_ar6_sw + mu_c6_4070)
-    sd_4070_mix = math.sqrt(0.5 * (sd_ar6_sw**2 + sd_c6_4070_pred**2) + 0.25 * (mu_ar6_sw - mu_c6_4070)**2)
-    print(f"  40-70 Equal-weight mixture (cons.):      {mu_4070_mix:+.4f} ± {sd_4070_mix:.4f} (66% [{mu_4070_mix-sd_4070_mix:+.3f},{mu_4070_mix+sd_4070_mix:+.3f}], 90% [{mu_4070_mix-1.64485*sd_4070_mix:+.3f},{mu_4070_mix+1.64485*sd_4070_mix:+.3f}])")
-
-    # Target B: 30-90 N/S unobscured LO680 SW tau
-    ext_comp = np.array([r['LO_3040_SW'] + r['LO_7090_SW'] for r in R6])
-    sd_ext_comp = float(ext_comp.std(ddof=1) * math.sqrt(1.0 + 1.0 / len(ext_comp)))
-    r_ext = float(stats.pearsonr(lo4070_6, ext_comp)[0])
-    mu_4070_ref, sd_4070_ref, _ = gls[0.25]
-    mu_3090_gls = mu_4070_ref + float(ext_comp.mean())
-    sd_3090_gls = math.sqrt(sd_4070_ref**2 + sd_ext_comp**2 + 2.0 * r_ext * sd_4070_ref * sd_ext_comp)
-    mu_3090_mix = mu_4070_mix + float(ext_comp.mean())
-    sd_3090_mix = math.sqrt(sd_4070_mix**2 + sd_ext_comp**2 + 2.0 * r_ext * sd_4070_mix * sd_ext_comp)
-    print(f"  30-90 unobscured LO680 SW tau:")
-    print(f"    GLS (rho=0.25): {mu_3090_gls:+.4f} ± {sd_3090_gls:.4f} (90% CI [{mu_3090_gls-1.64485*sd_3090_gls:+.3f}, {mu_3090_gls+1.64485*sd_3090_gls:+.3f}])")
-    print(f"    Mixture (cons): {mu_3090_mix:+.4f} ± {sd_3090_mix:.4f} (90% CI [{mu_3090_mix-1.64485*sd_3090_mix:+.3f}, {mu_3090_mix+1.64485*sd_3090_mix:+.3f}])")
-
-    # Target C: Global 90S-90N unobscured LO680 SW tau
-    trop_6 = np.array([r['LO_0030_SW'] for r in R6])
-    sd_trop_pred = float(trop_6.std(ddof=1) * math.sqrt(1.0 + 1.0 / len(trop_6)))
-    r_trop_ext = float(stats.pearsonr(trop_6, lo3090_6)[0])
-    mu_glob_gls = mu_3090_gls + float(trop_6.mean())
-    sd_glob_gls = math.sqrt(sd_3090_gls**2 + sd_trop_pred**2 + 2.0 * r_trop_ext * sd_3090_gls * sd_trop_pred)
-    mu_glob_mix = mu_3090_mix + float(trop_6.mean())
-    sd_glob_mix = math.sqrt(sd_3090_mix**2 + sd_trop_pred**2 + 2.0 * r_trop_ext * sd_3090_mix * sd_trop_pred)
-    print(f"  Global 90S-90N unobscured LO680 SW tau:")
-    print(f"    Case C1 (AR6+CMIP6 40-70 + CMIP6 bands) GLS: {mu_glob_gls:+.4f} ± {sd_glob_gls:.4f} (90% CI [{mu_glob_gls-1.64485*sd_glob_gls:+.3f}, {mu_glob_gls+1.64485*sd_glob_gls:+.3f}])")
-    print(f"    Case C1 (AR6+CMIP6 40-70 + CMIP6 bands) Mix: {mu_glob_mix:+.4f} ± {sd_glob_mix:.4f} (90% CI [{mu_glob_mix-1.64485*sd_glob_mix:+.3f}, {mu_glob_mix+1.64485*sd_glob_mix:+.3f}])")
-
-    # Case C2: Myers (2021) CCF warm-cloud thinning parametric sensitivity (60S-60N marine low + CMIP6 complement)
-    # Exact independent product variance: Var(X * f_tau) = f_tau^2*sX^2 + (muX^2 + sX^2)*sf^2 with sigma_f = 0.10
+    # Myers et al. (2021) PARAMETRIC SENSITIVITY TEST (explicitly NOT a bound!)
+    m_in = np.array([r['LO_0060_ocn_SW_tau'] for r in R6])
+    m_comp = np.array([r['LO_comp_myers_SW'] for r in R6])
+    m_6090 = np.array([r['LO_6090_SW'] for r in R6])
+    m_lnd = np.array([r['LO_0060_lnd_SW_tau'] for r in R6])
+    m_net = np.array([r['LO_0060_ocn_NET_tot'] for r in R6])
+    assert abs((m_in.mean() + m_comp.mean()) - lo_glob_6.mean()) < 1e-7
     sd_m_comp = float(m_comp.std(ddof=1) * math.sqrt(1.0 + 1.0 / len(m_comp)))
     myers_mu = PUBLISHED['Myers21_60S60N_mu']
     myers_1sd = PUBLISHED['Myers21_60S60N_90ci'] / 1.6448536
     sigma_f_tau = 0.10
-    c2_results = {}
+    print(f"\n  Myers et al. (2021) PARAMETRIC SENSITIVITY TEST (NOT a bound; assumed f_tau in [0.35, 0.50]):")
+    print(f"    60S-60N ocean (w=0.644) obs NET(amt+tau) = +0.19 ± 0.12 (90% CI; 1s={myers_1sd:.3f}) [CMIP6-10: {m_net.mean():+.4f}±{m_net.std(ddof=1):.4f}]")
+    print(f"    Excluded CMIP6-10 complement (60-90 all {m_6090.mean():+.4f}±{m_6090.std(ddof=1):.4f} + 0-60 lnd {m_lnd.mean():+.4f}±{m_lnd.std(ddof=1):.4f}) = {m_comp.mean():+.4f}±{m_comp.std(ddof=1):.4f} (pred SD {sd_m_comp:.4f}; 10/10 < 0)")
     for f_tau in [0.35, 0.50]:
         mt_mu = myers_mu * f_tau
-        mt_sd = math.sqrt((f_tau * myers_1sd)**2 + (myers_mu**2 + myers_1sd**2) * (sigma_f_tau**2))
+        mt_sd = math.sqrt((f_tau * myers_1sd) ** 2 + (myers_mu ** 2 + myers_1sd ** 2) * (sigma_f_tau ** 2))
         gl_mu = mt_mu + float(m_comp.mean())
-        gl_sd = math.sqrt(mt_sd**2 + sd_m_comp**2)
-        c2_results[f_tau] = (gl_mu, gl_sd)
-        print(f"    Case C2 (Myers f_tau={f_tau:.2f}±{sigma_f_tau:.2f} -> {mt_mu:+.3f} + CMIP6 comp {m_comp.mean():+.3f}): {gl_mu:+.4f} ± {gl_sd:.4f} (90% CI [{gl_mu-1.64485*gl_sd:+.3f}, {gl_mu+1.64485*gl_sd:+.3f}])")
+        gl_sd = math.sqrt(mt_sd ** 2 + sd_m_comp ** 2)
+        print(f"    Assumed f_tau={f_tau:.2f}±{sigma_f_tau:.2f} -> in-domain {mt_mu:+.3f} + comp {m_comp.mean():+.3f} = {gl_mu:+.4f} ± {gl_sd:.4f} (90% sensitivity range [{gl_mu-1.64485*gl_sd:+.3f}, {gl_mu+1.64485*gl_sd:+.3f}])")
 
-    # Unified 90% structural envelope across C1 (Mixture) and C2 (f_tau=0.50)
-    env_lo = mu_glob_mix - 1.64485 * sd_glob_mix
-    env_hi = c2_results[0.50][0] + 1.64485 * c2_results[0.50][1]
-    z_vs_zhou_mix = (mu_glob_mix - PUBLISHED['Zhou26_DARDAR_SW_mu']) / math.sqrt(sd_glob_mix**2 + PUBLISHED['Zhou26_DARDAR_SW_sd']**2)
-    z_vs_zhou_gls = (mu_glob_gls - PUBLISHED['Zhou26_DARDAR_SW_mu']) / math.sqrt(sd_glob_gls**2 + PUBLISHED['Zhou26_DARDAR_SW_sd']**2)
-    z_vs_zhou_c2  = (c2_results[0.35][0] - PUBLISHED['Zhou26_DARDAR_SW_mu']) / math.sqrt(c2_results[0.35][1]**2 + PUBLISHED['Zhou26_DARDAR_SW_sd']**2)
-    print(f"    Unified unobscured global LO680 SW tau 90% structural envelope: [{env_lo:+.3f}, {env_hi:+.3f}] W m^-2 K^-1")
-    print(f"    Tension if Zhou26 (-0.43±0.12) is misapplied to LO680: {z_vs_zhou_mix:.2f} sigma (C1 Mix), {z_vs_zhou_gls:.2f} sigma (C1 GLS), {z_vs_zhou_c2:.2f} sigma (C2 Myers)")
-    assert z_vs_zhou_mix > 2.6 and z_vs_zhou_gls > 2.7 and z_vs_zhou_c2 > 3.6
-
-    # All-sky overlap-adjusted (Theorem 3: 1 + eta_ov = 1.366, p10-p90 [1.262, 1.501])
-    # Exact independent product variance: Var((1+eta)*X) = f_ov^2*sd^2 + (mu^2 + sd^2)*sd_eta^2
+    # Illustrative All-Sky Static-Overlap Scalings (median x1.366, 90th-pct x1.501, max x1.632, strict ceiling x1.818)
+    print(f"\n[6] ILLUSTRATIVE ALL-SKY OVERLAP SCALINGS (Supporting Check C: median x{1+eta_med:.3f}, 90th x{1+eta_p90:.3f}, max x{1+eta_max:.3f}, S=1 ceil x{1+eta_ceil:.3f})")
     sd_eta = (eta_p90 - eta_p10) / (2.0 * 1.28155)
-    f_ov = 1.0 + eta_med
-    def scale_ov(mu, sd):
-        mu_s = f_ov * mu
-        sd_s = math.sqrt((f_ov * sd)**2 + (mu**2 + sd**2) * (sd_eta**2))
-        return mu_s, sd_s
+    f_med, f_p90, f_max, f_ceil = 1.0 + eta_med, 1.0 + eta_p90, 1.0 + eta_max, 1.0 + eta_ceil
 
-    m4070_all, s4070_all = scale_ov(mu_4070_ref, sd_4070_ref)
-    m4070_mix_all, s4070_mix_all = scale_ov(mu_4070_mix, sd_4070_mix)
-    m3090_all, s3090_all = scale_ov(mu_3090_gls, sd_3090_gls)
-    m3090_mix_all, s3090_mix_all = scale_ov(mu_3090_mix, sd_3090_mix)
-    m5090_all, s5090_all = scale_ov(float(lo5090_6.mean()), float(lo5090_6.std(ddof=1) * math.sqrt(1.1)))
-    mglob_all, sglob_all = scale_ov(mu_glob_gls, sd_glob_gls)
-    mglob_mix_all, sglob_mix_all = scale_ov(mu_glob_mix, sd_glob_mix)
+    def print_allsky(label, mu, sd):
+        # Median with sweep-spread propagated + fixed-factor evaluations at median, p90, max
+        m_med = f_med * mu
+        s_med_prop = math.sqrt((f_med * sd) ** 2 + (mu ** 2 + sd ** 2) * (sd_eta ** 2))
+        m_p90, s_p90 = f_p90 * mu, f_p90 * sd
+        m_max, s_max = f_max * mu, f_max * sd
+        m_ceil = f_ceil * mu
+        print(f"  {label:<32s} (unobsc {mu:+.3f}±{sd:.3f}):")
+        print(f"    median (x{f_med:.2f}, sweep-prop): {m_med:+.3f} ± {s_med_prop:.3f} (90% [{m_med-1.64485*s_med_prop:+.3f}, {m_med+1.64485*s_med_prop:+.3f}])")
+        print(f"    90th-pct (x{f_p90:.2f}, fixed)  : {m_p90:+.3f} ± {s_p90:.3f} (90% [{m_p90-1.64485*s_p90:+.3f}, {m_p90+1.64485*s_p90:+.3f}])")
+        print(f"    sweep-max (x{f_max:.2f}, fixed) : {m_max:+.3f} ± {s_max:.3f} (90% [{m_max-1.64485*s_max:+.3f}, {m_max+1.64485*s_max:+.3f}]); S=1 ceiling (x{f_ceil:.2f}): {m_ceil:+.3f}")
 
-    print(f"\n[8] ALL-SKY LOW-CLOUD SW TAU (THEOREM 3 STATIC OVERLAP: x{f_ov:.3f}, 10-90% [{1+eta_p10:.3f}, {1+eta_p90:.3f}])")
-    print(f"  40-70 all-sky LO SW tau (GLS): {m4070_all:+.4f} ± {s4070_all:.4f} (90% CI [{m4070_all-1.64485*s4070_all:+.3f}, {m4070_all+1.64485*s4070_all:+.3f}])")
-    print(f"  40-70 all-sky LO SW tau (Mix): {m4070_mix_all:+.4f} ± {s4070_mix_all:.4f} (90% CI [{m4070_mix_all-1.64485*s4070_mix_all:+.3f}, {m4070_mix_all+1.64485*s4070_mix_all:+.3f}])")
-    print(f"  30-90 all-sky LO SW tau (GLS): {m3090_all:+.4f} ± {s3090_all:.4f} (90% CI [{m3090_all-1.64485*s3090_all:+.3f}, {m3090_all+1.64485*s3090_all:+.3f}])")
-    print(f"  30-90 all-sky LO SW tau (Mix): {m3090_mix_all:+.4f} ± {s3090_mix_all:.4f} (90% CI [{m3090_mix_all-1.64485*s3090_mix_all:+.3f}, {m3090_mix_all+1.64485*s3090_mix_all:+.3f}])")
-    print(f"  50-90 subfreezing LO SW tau:   unobsc = {lo5090_6.mean():+.4f} ± {lo5090_6.std(ddof=1):.4f}; all-sky = {m5090_all:+.4f} ± {s5090_all:.4f} (90% CI [{m5090_all-1.64485*s5090_all:+.3f}, {m5090_all+1.64485*s5090_all:+.3f}])")
-    print(f"  Global C1 all-sky LO SW tau:   GLS = {mglob_all:+.4f} ± {sglob_all:.4f} (90% [{mglob_all-1.64485*sglob_all:+.3f}, {mglob_all+1.64485*sglob_all:+.3f}]); Mix = {mglob_mix_all:+.4f} ± {sglob_mix_all:.4f} (90% [{mglob_mix_all-1.64485*sglob_mix_all:+.3f}, {mglob_mix_all+1.64485*sglob_mix_all:+.3f}])")
-    print(f"  Sherwood20 area checks (w_4070={w_4070:.5f}): Terai MODIS {PUBLISHED['S20_Terai_loc']*w_4070:+.4f}, Ceppi {PUBLISHED['S20_Ceppi_loc']*w_4070:+.4f}; Sherwood SW={mu_s20_sw:+.3f}±{sd_s20_sw:.3f}")
-    print(f"  Cross-band correlations (CMIP6-10): r(40-70, 30-40+70-90)={r_ext:+.3f}, r(0-30, 30-90)={r_trop_ext:+.3f}; ext_comp={ext_comp.mean():+.4f}±{ext_comp.std(ddof=1):.4f} (pred SD {sd_ext_comp:.4f}); trop_0030={trop_6.mean():+.4f}±{trop_6.std(ddof=1):.4f} (pred SD {sd_trop_pred:.4f})")
+    print_allsky("IPCC AR6 SW-conv (40-70)", mu_ar6_sw, sd_ar6_sw)
+    print_allsky("Sherwood (2020) SW-conv (40-70)", mu_s20_sw, sd_s20_sw)
+    print_allsky("CMIP6-10 unscreened (40-70)", float(lo4070_6.mean()), float(lo4070_6.std(ddof=1)))
+    print_allsky("CMIP6-10 unscreened (50-90)", float(lo5090_6.mean()), float(lo5090_6.std(ddof=1)))
+    print_allsky("CMIP6-10 unscreened (30-90)", float(lo3090_6.mean()), float(lo3090_6.std(ddof=1)))
+    print_allsky("CMIP6-10 unscreened (Global)", float(lo_glob_6.mean()), float(lo_glob_6.std(ddof=1)))
 
-    # Structural warm-rain lifetime sensitivity (Mulmenstadt et al., 2021)
-    d_life_min = (1.3 - 1.0) * PUBLISHED['Mulm21_life_ref']   # -0.0177
-    d_life_med = PUBLISHED['Mulm21_life_corr'] - PUBLISHED['Mulm21_life_ref']  # -0.1120
-    d_life_max = (2.9 - 1.0) * PUBLISHED['Mulm21_life_ref']   # -0.1121
-    print(f"  Mulmenstadt (2021) warm-rain lifetime structural tail: delta_lambda_l = {d_life_med:+.3f} W m^-2 K^-1 (95% ratio 1.3-2.9 -> [{d_life_max:+.3f}, {d_life_min:+.3f}])")
-    print(f"  Wall (2025) SW single-scattering (g,omega) offset (all levels): +{PUBLISHED['Wall25_phase_SW_ss']:.2f} ± {PUBLISHED['Wall25_phase_SW_ss_sd']:.2f} (~+0.01 to +0.02 in LO680)")
-
-    # Final numerical assertions for key headline numbers
-    assert abs(mu_4070_ref - (-0.0491)) < 0.001 and abs(sd_4070_ref - 0.0419) < 0.001
-    assert abs(mu_4070_mix - (-0.0472)) < 0.001 and abs(sd_4070_mix - 0.0551) < 0.001
-    assert abs(mu_3090_gls - (-0.0551)) < 0.001 and abs(sd_3090_gls - 0.0559) < 0.001
-    assert abs(mu_glob_gls - (-0.0498)) < 0.001 and abs(sd_glob_gls - 0.0673) < 0.001
-    assert abs(mu_glob_mix - (-0.0480)) < 0.001 and abs(sd_glob_mix - 0.0785) < 0.001
-    assert abs(m4070_all - (-0.0671)) < 0.001 and abs(m5090_all - (-0.0783)) < 0.001
+    # Mulmenstadt (2021) single-GCM structural sensitivity
+    d_life_min = (1.3 - 1.0) * PUBLISHED['Mulm21_life_ref']
+    d_life_max = PUBLISHED['Mulm21_life_corr'] - PUBLISHED['Mulm21_life_ref']
+    assert abs(d_life_min - (-0.0177)) < 1e-3 and abs(d_life_max - (-0.112)) < 1e-3
+    print(f"\n  Mulmenstadt et al. (2021) single-GCM warm-rain lifetime sensitivity: d_lambda_l = {d_life_max:+.3f} (ratio 1.3-2.9 -> [{d_life_max:+.3f}, {d_life_min:+.3f}])")
 
     dt = time.perf_counter() - t0
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 88)
     print(f"ALL CHECKS PASSED in {dt:.2f} s")
-    print("=" * 84)
+    print("=" * 88)
 
 
 if __name__ == '__main__':

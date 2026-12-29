@@ -1,0 +1,63 @@
+# Revision Summary for PC-000082 (Issue #11482)
+
+This document summarizes every change made in response to the three review points on issue `#11482`, along with two additional technical consistency fixes uncovered during the audit.
+
+---
+
+## Response to Reviewer Request 1: Withdrawal & Unclipped Audit of the Thin-Disk Wind-Locked MAD Branch
+
+**Reviewer request:** Withdraw or recompute the wind-locked MAD branch and the conclusions that rest on it, because rerunning the previous operators at $\beta_{\rm visc} = 200, 300, 500$ showed that the remainder in Eq. (22) was negative and clipped in all 100 cells ($\beta_z = 1, \alpha = 2.02$), so LHS exceeded RHS by factors of $\sim 1.04$ to $5.4\times 10^4$ and the reported small residual did not test Eq. (22).
+
+**Changes made:**
+1. **Complete withdrawal of the wind-locked MAD branch and all hysteresis claims:** Removed the previously claimed thin-disk wind-locked MAD branch, machine-precision bistability claim, and all thin-disk hysteresis conclusions from `## Result`, `## Which open part`, `## Derivation` (Section 4), `## Verification` (Block 3), `## Comparison with known results`, and the GX 339-4 soft-state / luminous-quasar verdicts.
+2. **Exact reproduction of the previous clipping bug in `verify.py` Block 3a:** Explicitly verifies and asserts that the previous clipped operator at $\beta_{\rm visc} = 200, 300, 500$ ($N=100$) clipped `raw < 0` in $100/100$ cells, pinned $\beta_z = 1.000$ and $\alpha = 2.020$, and violated Eq. (22) with ${\rm LHS}_{22}/{\rm RHS}_{22} \in [2.609, 5.434\times 10^4]$ ($\beta_{\rm visc}=200$), $[1.739, 3.622\times 10^4]$ ($\beta_{\rm visc}=300$), and $[1.044, 2.173\times 10^4]$ ($\beta_{\rm visc}=500$).
+3. **Genuine unclipped $2N$ solve and analytical obstruction in Section 4 & Block 3b:** Solved Eqs. (8, 20, 22) directly in $(\ln\mathcal{R}, \ln\beta_z)$ with zero clipping and no $\beta_z \ge 1$ floor, asserting $\max|{\rm LHS}_{22}-{\rm RHS}_{22}|/{\rm RHS}_{22} < 10^{-7}$:
+   - The weak-field SANE branch is valid ($\phi_{\rm BH} = 0.00443, 0.00627, 0.00810$; $\beta_{z,\min} = 96.58, 25.87, 9.39$; $\max|v_r|/v_K \le 9.69\times 10^{-4}$ at $\beta_{\rm visc} = 1000, 500, 300$).
+   - Analytically, Eq. (22) enforces $B_z(R) < \sqrt{\dot{M} v_K/(2\kappa_{\phi,\rm eff} R^2)} \propto R^{-5/4}$ (Eq. 22a), whereas a high-flux split-monopole bundle gives $B_{R,s} \propto R^{-2}$, forcing $\tan i$ and $\mathcal{R}$ to blow up inward as $R^{-3/4}$.
+   - Numerically, the formal unclipped upper branch satisfies Eq. (22) only at unphysical, grid-non-converged values ($\beta_{\rm visc} = 300, 500, 1000$: $\beta_{z,\min} = 6.68\times 10^{-6}, 1.72\times 10^{-5}, 1.12\times 10^{-4}$; $\alpha_{\max} = 774.1, 482.3, 189.1$; $\max|v_r|/v_K = 1.80\times 10^4, 6.98\times 10^3, 1.07\times 10^3$; and $\mathcal{R}_{\max}$ jumps from $2322.2$ at $N=100$ to $2862.9$ at $N=140$ at $\beta_{\rm visc}=300$). Hence no physically valid ($\beta_z \ge 1, |v_r| < v_K$) wind-locked MAD branch exists in Eqs. (8, 20, 22).
+
+---
+
+## Response to Reviewer Request 2: Including $h/r = 0.2$ of `arXiv:2610.37758`, Revising Invariance/Agreement Claims, and Clarifying Extrapolated $t_{\rm MAD}$
+
+**Reviewer request:** Include the $h/r = 0.2$ run of `arXiv:2610.37758` ($\beta_p \sim 7\times 10^3$, $\alpha = 0.02$ in Sec. 3.3 and $0.03$ in Sec. 6.1, giving $C_{\rm dyn} \approx 0.24$ / $0.20$ rather than $0.31\text{--}0.32$ and causing the closure to predict $\beta_p$ $3\text{--}4\times$ too low); state explicitly that $C_{\rm dyn}$ and $c_\alpha$ were fitted to the other two runs; and state explicitly that $t_{\rm MAD} \sim 10^8\,r_g/c$ at $h/r = 0.1$ is an extrapolated estimate (using $\phi_{\rm MAD} = 20$), not a simulation measurement.
+
+**Changes made:**
+1. **Included all three runs of `arXiv:2610.37758` (`h/r = 0.3, 0.2, 0.1`) in Section 5.1 & Block 4:**
+   - $h/r \sim 0.3$ ($\alpha_\nu = 0.13, \beta_p = 300$): $C_{\rm dyn} = 0.3082$.
+   - $h/r = 0.2$ (Sec. 3.2/3.3: $\alpha_\nu = 0.02, \beta_p = 7\times 10^3$): $C_{\rm dyn} = 0.2440$; (Sec. 6.1 $\alpha_\nu = 0.03$ with $\beta_p = 7\times 10^3$): $C_{\rm dyn} = 0.1992$; (Sec. 6.1 rounded $\beta_p^{-1} = 10^{-4}$ with $\alpha_\nu = 0.03$): $C_{\rm dyn} = 0.1667$.
+   - $h/r = 0.1$ ($\alpha_\nu = 0.008, \beta_p = 4\times 10^4$): $C_{\rm dyn} = 0.3227$.
+2. **Withdrawn invariance and tight-agreement claims; disclosed fitting and out-of-sample error:**
+   - Removed the "$4.62\%$ invariance" claim and reframed Eq. (24)–(25) honestly as an **order-of-magnitude** analytical closure.
+   - Explicitly stated and verified in `verify.py` Block 4 that when $(C_{\rm dyn}, c_\alpha)$ are fitted solely to the $h=0.3$ and $h=0.1$ runs ($C_{\rm dyn} = 0.3155, c_\alpha = 1.9258$), the out-of-sample prediction at $h=0.2$ is $\beta_p = 1890.8$ ($\gamma_\alpha=0.50$, **$3.70\times$ too low**) or $2126.5$ ($\gamma_\alpha=0.53$, **$3.29\times$ too low**) relative to $\beta_p \sim 7\times 10^3$.
+   - Adopted the 3-run log-mean calibration on the Sec. 3.2/3.3 dataset ($C_{\rm dyn} = 0.2895$, peak-to-peak spread $27.0\%$ for $\alpha_{0.2}=0.02$ / $44.6\%$ for $\alpha_{0.2}=0.03$; $c_\alpha = 1.8200$ for $\gamma_\alpha=0.50$, $2.3405$ for $\gamma_\alpha=0.53$), while explicitly documenting its remaining factor-of-$2.0\text{--}2.3\times$ residuals in $\beta_p$ ($589.5, 2984.3, 47748.7$ vs $300, 7000, 40000$) and the physical reasons in `arXiv:2610.37758` (adiabatic torus vs cooled disk ICs, vertical stratification into magnetically elevated layers for $h \le 0.2$, $h$-dependent loop scale, and marginal $Q_\theta^{\rm Jann} \sim 1.2$ at $h=0.1$).
+   - Also tested both $\alpha_\nu = 0.02$ and $\alpha_\nu = 0.03$ at $h=0.2$ in the cyclic dynamo-wave BVP (AC/DC $= 0.74\%$ vs $0.64\%$ at $f_{\rm vert}=1$).
+3. **Explicitly distinguished direct simulation measurement vs extrapolated estimates for $t_{\rm MAD}$:**
+   - Clearly stated throughout `SOLUTION.md` and `verify.py` that only $h/r \sim 0.3$ reached MAD ($\phi_{\rm BH} = 50$) in `arXiv:2610.37758` ($t \simeq 2\times 10^4\,r_g/c$), whereas $h/r = 0.2$ ($\phi_{\rm BH} \sim 5$ over $t \le 4\times 10^4\,r_g/c$; extrapolated $t_{\rm MAD} \sim 7\times 10^5\,r_g/c$ with $\phi_{\rm MAD}=50$) and $h/r = 0.1$ ($\phi_{\rm BH} \sim 0.02\text{--}0.03$; extrapolated $t_{\rm MAD} \sim 10^8\,r_g/c$ **using $\phi_{\rm MAD} = 20$**) are advection-only radial-reservoir extrapolations, not simulation measurements.
+
+---
+
+## Response to Reviewer Request 3: Single Consistent $f_{\rm vert}$ Choice and Strict Self-Consistency of All Verdicts & Timescales
+
+**Reviewer request:** Make all benchmark verdicts and timescale comparisons follow strictly from our own numbers with one stated choice of $f_{\rm vert}$ (specifically fixing the GX 339-4 hard-state dynamo ceiling $\sim 4 \ll 50$ on $[2, 50]\,r_g$ at $f_{\rm vert}=1, s=0.3$, M87* external advection needing $236\,\mu\text{G} > 100\,\mu\text{G}$ at $f_{\rm vert}=1$, and the cherry-picking of $f_{\rm vert}=2$ at $h=0.3$ vs $f_{\rm vert}=1$ at $h=0.1$ for $t_{\rm MAD}$).
+
+**Changes made:**
+1. **Unified $f_{\rm vert}$ convention:** Adopted **$f_{\rm vert} = 1$** uniformly as the single stated baseline across ALL formulas, timescales, cyclic-wave checks, PR battery bounds, and astrophysical benchmarks (eliminating the separate symbol $f_{\rm adv}$ by enforcing $f_{\rm adv} = f_{\rm vert}$ everywhere), while presenting uniform **$f_{\rm vert} = 2$** sensitivity in parallel across every single benchmark and run—never mixing $f_{\rm vert}$ across cases.
+2. **Revised timescale comparison against `arXiv:2610.37758` (Section 5.2 & Block 4):**
+   - Uniformly at **baseline $f_{\rm vert} = 1$** (3-run log-fit, $\gamma_\alpha=0.50$, $R_0 = 20\,r_g$): $t_{\rm MAD}^{\rm dyn} = 2.19\times 10^5$ ($h=0.3, \phi_{\rm MAD}=50$; $11\times$ above measured $2\times 10^4$), $2.36\times 10^6$ ($h=0.2, \phi_{\rm MAD}=50$; $3.4\times$ above extrapolated $7\times 10^5$), and $4.74\times 10^7\,r_g/c$ ($h=0.1, \phi_{\rm MAD}=20$; $2.1\times$ below extrapolated $10^8$; $1.19\times 10^8$ at $\phi_{\rm MAD}=50$).
+   - Uniformly at **sensitivity $f_{\rm vert} = 2$**: $3.60\times 10^4$ ($h=0.3$), $3.65\times 10^5$ ($h=0.2$), and $9.22\times 10^6\,r_g/c$ ($h=0.1, \phi_{\rm MAD}=20$; $11\times$ below extrapolated $10^8$; $2.30\times 10^7$ at $\phi_{\rm MAD}=50$).
+   - Explained honestly why a fixed-$R_0=20\,r_g$ formula spans $\sim 220\text{--}260\times$ ($\phi_{\rm MAD} = 50 \to 20$) rather than the paper's $\sim 5000\times$ jump (the paper moves $r_{\rm MAD}^{\rm min}$ from $110\,r_g$ to $1200\,r_g$ without diffusive loss, whereas our steady ceiling caps $h=0.1$ at $\phi_{\rm BH}^{\rm dyn, max} \le 1.4\text{--}5.7 \ll 20$).
+3. **Revised M87* verdict at baseline $f_{\rm vert} = 1$ (Result 5 & Block 6):**
+   - At $f_{\rm vert} = 1$, tangled ($\ell_\Phi = 0.3\,r_B$) external Bondi advection requires **$B_{\rm crit} = 236\,\mu\text{G} > 100\,\mu\text{G}$** and therefore **fails** for the adopted $100\,\mu\text{G}$ ambient field (uniform field $B_{\rm crit} = 38.8\,\mu\text{G} < 100\,\mu\text{G}$). Explicitly derived and verified the thresholds required for external advection from $100\,\mu\text{G}$: either $f_{\rm vert} \ge 1.092$ (giving $B_{\rm crit} = 0.788\,\mu\text{G}$ at $f_{\rm vert}=2$), higher coherence $\ell_\Phi \ge 0.532\,r_B$, or stronger ambient field $B_{\rm obs} \ge 236\,\mu\text{G}$.
+   - Meanwhile, the **in-situ MRI dynamo passes** at baseline $f_{\rm vert}=1$ on $[2, 5.5\times 10^5]\,r_g$ ($\phi_{\rm BH}^{\rm dyn, max} = 70.6$ open / $139.2$ upwind-FV $> 50$, $t_{\rm MAD}^{\rm dyn} = 23.3\,\text{yr}$, $\Gamma_{\rm wave} = 1.74$).
+4. **Revised GX 339-4 hard-state verdict at baseline $f_{\rm vert} = 1$ and $f_{\rm vert} = 2$ (Result 5 & Block 6):**
+   - Explicitly computed and asserted the steady-state dynamo ceiling on the benchmark's own compact domain $[2, 50]\,r_g$ ($h=0.35, s=0.3$): **$\phi_{\rm BH}^{\rm dyn, max} = 3.86$** (centered open-boundary) / **$7.54$** (strictly positive upwind-FV) at baseline $f_{\rm vert} = 1$, and still only **$6.97$ / $13.73$** at sensitivity $f_{\rm vert} = 2$—all far below $\phi_{\rm MAD} = 50$—while external advection from $50\,r_g$ requires $\beta_{\rm crit}^{\rm unif} = 0.39 < 1$ at $f_{\rm vert}=1$.
+   - Revised the verdict accordingly: on a compact $[2, 50]\,r_g$ hot flow, **neither** steady-state in-situ dynamo **nor** weak-field external advection reaches $\phi_{\rm MAD} = 50$ in our model; reaching full MAD requires a much larger truncation radius ($r_{\rm tr} \ge 1764\,r_g$ open / $575\,r_g$ FV at $f_{\rm vert}=2$; at $f_{\rm vert}=1$ even $5\times 10^5\,r_g$ gives only $18.7/33.6 < 50$), a thicker flow ($h \gtrsim 0.40$), a sub-MAD jet ($\phi_{\rm BH} \sim 4\text{--}14$), or nonlinear stagnation-point loop trapping beyond the linear ceiling.
+5. **Revised Sgr A*, GX 339-4 soft-state, and quasar verdicts** to include their full-domain dynamo ceilings at both $f_{\rm vert} = 1$ and $f_{\rm vert} = 2$ (Sgr A* passes both at $f_{\rm vert}=1$: $B_{\rm crit}^{\rm tang} = 1.52\,\text{mG} < 2.0\,\text{mG}$ and $\phi_{\rm BH}^{\rm dyn, max} = 64.6/126.6 > 50$; GX 339-4 soft state and luminous quasar fail all three mechanisms at both $f_{\rm vert}=1$ and $2$).
+
+---
+
+## Additional Technical & Citation Corrections Found During Audit
+
+1. **Green's function operator consistency (Section 5.2 & Block 4):** In the previous submission, strict positivity $\mathcal{G}_\psi(r_{\rm in}; R_0) > 0$ was verified for the conservative upwind finite-volume operator (`D1_up`, `L_rd`), whereas $\phi_{\rm BH}^{\rm dyn, max}$ was evaluated using the centered open-boundary operator (`D1_c`, `D2_c`), whose 4-point one-sided boundary stencils introduce two negative boundary-adjacent entries. We now evaluate and report **both** the strictly positive zero-leakage upwind-FV upper bound and the centered open-boundary value throughout Blocks 4 and 6, and note the exact algebraic cancellation of $\alpha_\nu$ and $c_\alpha$ in Eq. (26a).
+2. **Corrected arXiv ID & literature attributions (`## Sources`):** Corrected the erroneous arXiv identifier for Russell et al. (2015) from `arXiv:1505.03754` (which is an unrelated NGC 1275 paper) to the true `arXiv:1504.07633`; removed unopened secondary references so every entry in `## Sources` was directly opened; explicitly credited Okuzumi et al. (2014, Eq. A7) and Guilet & Ogilvie (2014, Eq. 31) for the $h\to 0$ power-law limit of Eq. (5); noted the inverse Prandtl-number convention ($P_{\rm m}=\eta/\nu$ vs $\mathcal{P}_m=\nu/\eta$) relative to Cao & Spruit (2013) and Ma et al. (2026); and added a direct $10\,M_\odot$ cross-check against Vyas & Pe'er (2026, `arXiv:2602.01097`).

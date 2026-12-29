@@ -1,14 +1,15 @@
 ==============================================================================
-PC-000082 VERIFICATION SUITE
+PC-000082 VERIFICATION SUITE (REVISED)
 ==============================================================================
 
 [BLOCK 1] HANKEL DUALITY, FINITE-THICKNESS DISPERSION & LINEAR BIOT-SAVART BVP
   Duality K(q)*K(2-q) = 1 verified to < 1e-14 on q in [0.25, 1.50].
   K(1) = 1.00000000, K(5/4) = 1.42812529
   h_crit(Pm=3.0, f_vert=1.0, s=0.0) = 0.4394 (q=1.250000)
+  h_crit(Pm=3.0, f_vert=1.0, s=0.3) = 0.3381 (q=1.100000)
   h_crit(Pm=3.0, f_vert=1.0, s=0.5) = 0.2857 (q=1.000000)
   h_crit(Pm=3.0, f_vert=2.0, s=0.0) = 0.1843 (q=1.250000)
-  h_crit(Pm=3.0, f_vert=2.0, s=0.4) = 0.1348 (q=1.050000)
+  h_crit(Pm=3.0, f_vert=2.0, s=0.3) = 0.1455 (q=1.100000)
   h_crit(Pm=3.0, f_vert=2.0, s=0.5) = 0.1250 (q=1.000000)
   Finite-thickness Prandtl floor verified: h_crit = inf when Pm*f_vert <= (5-2s)/6.
   BVP(R_eff=0.30, h=0.0): q_ex=0.3249, q_BVP=0.3249 (err=0.0000), Brs/Bz=0.2999 (K=0.3000), C_BVP=1.171
@@ -29,63 +30,104 @@ PC-000082 VERIFICATION SUITE
   Kolmogorov k0*R= 20.0: f_coh=8.25019e-03, (ell_Phi/R)^(3/2)=8.25723e-03, ratio=0.9991
   Kolmogorov k0*R=100.0: f_coh=7.38549e-04, (ell_Phi/R)^(3/2)=7.38549e-04, ratio=1.0000
 
-[BLOCK 3] NONLINEAR BLANDFORD-PAYNE WIND-COUPLED THIN-DISK BVP BISTABILITY
-  Analytical wind-ignition barrier beta_(z,crit)^wind = 17.65
-  beta_visc=  200: SANE phi=0.0100 (Rmax=0.17, res=2.8e-17) | WIND-MAD phi_uncapped= 2556.5 [>=50] (Rmax=6.08, res=1.8e-15)
-  beta_visc=  300: SANE phi=0.0081 (Rmax=0.15, res=2.4e-15) | WIND-MAD phi_uncapped= 2087.4 [>=50] (Rmax=6.08, res=0.0e+00)
-  beta_visc=  400: SANE phi=0.0070 (Rmax=0.14, res=1.1e-16) | WIND-MAD phi_uncapped= 1807.7 [>=50] (Rmax=6.08, res=0.0e+00)
-  beta_visc=  500: SANE phi=0.0063 (Rmax=0.14, res=2.8e-17) | WIND-MAD phi_uncapped= 1616.9 [>=50] (Rmax=6.08, res=0.0e+00)
-  Grid-robustness check (N=140, beta_visc=300): SANE res=2.2e-16 (Rmax=0.15), WIND-MAD res=1.8e-15 (Rmax=6.08)
+[BLOCK 3] UNCLIPPED AUDIT OF WIND-COUPLED THIN-DISK BVP (EQ. 22 BREAKDOWN)
+  Local wind-ignition scale beta_(z,crit)^wind = 17.65 (local scaling only)
+  [3a] Audit of previously clipped upper-branch operator (N=100):
+    beta_visc= 200: clipped in 100/100 cells, bz=1.000, alpha=2.020, LHS_22/RHS_22 in [2.609, 5.434e+04] (INVALID)
+    beta_visc= 300: clipped in 100/100 cells, bz=1.000, alpha=2.020, LHS_22/RHS_22 in [1.739, 3.622e+04] (INVALID)
+    beta_visc= 500: clipped in 100/100 cells, bz=1.000, alpha=2.020, LHS_22/RHS_22 in [1.044, 2.173e+04] (INVALID)
+  [3b] Genuine UNCLIPPED 2N solve (max |LHS_22 - RHS_22|/RHS_22 < 1e-7):
+    SANE  beta_visc=1000: phi=0.00443, bz_min=96.58, max(vr/vk)=3.04e-04, eq22_err=1.5e-09 [VALID]
+    SANE  beta_visc= 500: phi=0.00627, bz_min=25.87, max(vr/vk)=5.66e-04, eq22_err=2.6e-08 [VALID]
+    SANE  beta_visc= 300: phi=0.00810, bz_min= 9.39, max(vr/vk)=9.69e-04, eq22_err=2.5e-10 [VALID]
+    UPPER beta_visc= 300: phi= 3365.8, bz_min=6.68e-06, alpha_max= 774.1, max(vr/vk)=1.80e+04, eq22_err=3.9e-08 [UNPHYSICAL]
+    UPPER beta_visc= 500: phi= 2098.3, bz_min=1.72e-05, alpha_max= 482.3, max(vr/vk)=6.98e+03, eq22_err=1.9e-10 [UNPHYSICAL]
+    UPPER beta_visc=1000: phi=  824.5, bz_min=1.12e-04, alpha_max= 189.1, max(vr/vk)=1.07e+03, eq22_err=2.1e-10 [UNPHYSICAL]
+    Grid sensitivity (beta_visc=300): N=100 R_max=2322.2 (vr/vk=1.80e+04) vs N=140 R_max=2862.9 (vr/vk=2.73e+04) -> non-converged; wind-locked MAD WITHDRAWN.
 
-[BLOCK 4] IN-SITU MRI DYNAMO SCALING (vs arXiv:2610.37758), GREEN'S FUNCTION & WAVE DAMPING
-  C_dyn(h=0.3) = 0.3082, C_dyn(h=0.1) = 0.3227 (mean=0.3155, spread=4.62%)
-  c_alpha = alpha*beta_p^(1/2): 2.2517 (h=0.3), 1.6000 (h=0.1), mean=1.9258
-  Self-consistent dynamo scaling [gamma_alpha=0.50]:
-    h=0.3: alpha=0.0997 (sim=0.13), beta_p=   373.5 (sim=300.0), t_MAD(f=1)=1.51e+05, t_MAD(f=2)=2.48e+04 (sim=20000.0), Gamma_wave=5.5
-    h=0.2: alpha=0.0443 (sim=0.02), beta_p=  1890.8 (sim=None), t_MAD(f=1)=1.63e+06, t_MAD(f=2)=2.52e+05 (sim=None), Gamma_wave=41.8
-    h=0.1: alpha=0.0111 (sim=0.008), beta_p= 30252.1 (sim=40000.0), t_MAD(f=1)=8.18e+07, t_MAD(f=2)=1.59e+07 (sim=100000000.0), Gamma_wave=1338.0
-  Self-consistent dynamo scaling [gamma_alpha=0.53 (Salvesen+16)]:
-    h=0.3: alpha=0.0983 (sim=0.13), beta_p=   378.7 (sim=300.0), t_MAD(f=1)=1.54e+05, t_MAD(f=2)=2.52e+04 (sim=20000.0), Gamma_wave=5.6
-    h=0.2: alpha=0.0394 (sim=0.02), beta_p=  2126.5 (sim=None), t_MAD(f=1)=1.83e+06, t_MAD(f=2)=2.83e+05 (sim=None), Gamma_wave=47.0
-    h=0.1: alpha=0.0082 (sim=0.008), beta_p= 40611.3 (sim=40000.0), t_MAD(f=1)=1.10e+08, t_MAD(f=2)=2.14e+07 (sim=100000000.0), Gamma_wave=1796.2
-  Strict positivity of discrete Green's function G_psi(r_in; R_0) > 0 verified for all tested (R_eff, h).
+[BLOCK 4] IN-SITU MRI DYNAMO (ALL 3 RUNS OF arXiv:2610.37758), GREEN'S FUNCTION & WAVE DAMPING
+  C_dyn(h=0.3, a=0.13,  bp=300)   = 0.3082
+  C_dyn(h=0.2, a=0.02,  bp=7e3)   = 0.2440  [Sec 3.2/3.3]
+  C_dyn(h=0.2, a=0.03,  bp=7e3)   = 0.1992  [Sec 6.1 alpha=0.03, Sec 3.2 bp=7e3]
+  C_dyn(h=0.2, a=0.03,  bp=1e4)   = 0.1667  [Sec 6.1 rounded bp^-1=1e-4]
+  C_dyn(h=0.1, a=0.008, bp=4e4)   = 0.3227
+  2-run fit (h=0.3, 0.1; C_dyn=0.3155, c_alpha=1.9258) out-of-sample test at h=0.2:
+    gamma_alpha=0.50: pred beta_p=1890.8 vs sim 7000 (factor 3.70x too low)
+    gamma_alpha=0.53: pred beta_p=2126.5 vs sim 7000 (factor 3.29x too low)
+  3-run calibration (Sec 3.2/3.3): C_dyn_geom=0.2895 (mean=0.2916, peak-to-peak spread=27.0% [a02=0.02] / 44.6% [a02=0.03])
+    c_alpha_geom(gamma=0.50)=1.8200, c_alpha_geom(gamma=0.53)=2.3405
+  3-run closure [gamma_alpha=0.50 [3-run log-fit]]:
+    h=0.3: alpha=0.0750 (sim=0.130), beta_p=  589.5 (sim=  300.0, ratio=1.96) | t_MAD(f=1)=2.19e+05, t_MAD(f=2)=3.60e+04 vs 2.0e+04 [measured MAD (phi=50)] | Gamma_w(f=1/2)=7.3/1.8
+    h=0.2: alpha=0.0333 (sim=0.020), beta_p= 2984.3 (sim= 7000.0, ratio=0.43) | t_MAD(f=1)=2.36e+06, t_MAD(f=2)=3.65e+05 vs 7.0e+05 [extrapolated (phi=50)] | Gamma_w(f=1/2)=55.6/13.9
+    h=0.1: alpha=0.0083 (sim=0.008), beta_p=47748.7 (sim=40000.0, ratio=1.19) | t_MAD(f=1)=4.74e+07, t_MAD(f=2)=9.22e+06 vs 1.0e+08 [extrapolated (phi=20)] [phi=50: f1=1.19e+08, f2=2.30e+07] | Gamma_w(f=1/2)=1778.7/444.7
+  3-run closure [gamma_alpha=0.53 [3-run log-fit]]:
+    h=0.3: alpha=0.0852 (sim=0.130), beta_p=  518.7 (sim=  300.0, ratio=1.73) | t_MAD(f=1)=1.93e+05, t_MAD(f=2)=3.17e+04 vs 2.0e+04 [measured MAD (phi=50)] | Gamma_w(f=1/2)=6.4/1.6
+    h=0.2: alpha=0.0341 (sim=0.020), beta_p= 2912.1 (sim= 7000.0, ratio=0.42) | t_MAD(f=1)=2.31e+06, t_MAD(f=2)=3.56e+05 vs 7.0e+05 [extrapolated (phi=50)] | Gamma_w(f=1/2)=54.2/13.6
+    h=0.1: alpha=0.0072 (sim=0.008), beta_p=55614.4 (sim=40000.0, ratio=1.39) | t_MAD(f=1)=5.52e+07, t_MAD(f=2)=1.07e+07 vs 1.0e+08 [extrapolated (phi=20)] [phi=50: f1=1.38e+08, f2=2.68e+07] | Gamma_w(f=1/2)=2071.7/517.9
+  Strict positivity of conservative upwind-FV Green's function G_psi(r_in; R_0) > 0 verified.
   Ring capture (R_eff=0.45, h=0.1, q=0.443): psi(r_in)/psi(R0)=3.8460e-03, (r_in/R0)^(2-q)=5.2903e-03, ratio=0.727
   Ring capture (R_eff=1.35, h=0.3, q=1.029): psi(r_in)/psi(R0)=2.5415e-02, (r_in/R0)^(2-q)=3.8031e-02, ratio=0.668
   Ring capture (R_eff=2.00, h=0.3, q=1.324): psi(r_in)/psi(R0)=7.0682e-02, (r_in/R0)^(2-q)=1.0277e-01, ratio=0.688
-  Distributed coherent dynamo BVP upper bound phi_BH^dyn,max(h) on [2, 2000] r_g:
-    (f_vert=1.0, s=0.0, h_crit=0.4394): h=0.03: 0.70, h=0.10: 1.51, h=0.20: 2.90, h=0.30: 4.96, h=0.35: 6.31
-    (f_vert=2.0, s=0.0, h_crit=0.1843): h=0.03: 0.81, h=0.10: 2.67, h=0.20: 9.42, h=0.30:21.33, h=0.35:28.15
-    (f_vert=2.0, s=0.4, h_crit=0.1348): h=0.03: 0.99, h=0.10: 4.24, h=0.20:21.30, h=0.30:56.33, h=0.35:77.43
-  Cyclic wave BVP (h=0.3, alpha=0.130): DC=7.228e-02, AC=5.133e-02, AC/DC=7.102e-01
-  Cyclic wave BVP (h=0.2, alpha=0.020): DC=4.465e-02, AC=3.314e-04, AC/DC=7.421e-03
-  Cyclic wave BVP (h=0.1, alpha=0.008): DC=2.099e-02, AC=1.185e-04, AC/DC=5.644e-03
+  Distributed coherent dynamo ceiling phi_BH^dyn,max(h) on [2, 2000] r_g (3-run C_dyn=0.2895):
+    (f_vert=1, s=0.0, h_crit=0.4394) open: h=0.03: 0.64, h=0.10: 1.39, h=0.20: 2.66, h=0.30: 4.55, h=0.35: 5.79
+    (f_vert=1, s=0.0, h_crit=0.4394) FV>0: h=0.03: 0.72, h=0.10: 1.82, h=0.20: 3.97, h=0.30: 7.48, h=0.35: 9.93
+    (f_vert=1, s=0.3, h_crit=0.3381) open: h=0.03: 0.73, h=0.10: 1.67, h=0.20: 3.61, h=0.30: 7.00, h=0.35: 9.39
+    (f_vert=1, s=0.3, h_crit=0.3381) FV>0: h=0.03: 0.81, h=0.10: 2.19, h=0.20: 5.43, h=0.30:11.72, h=0.35:16.51
+    (f_vert=1, s=0.5, h_crit=0.2857) open: h=0.03: 0.80, h=0.10: 1.94, h=0.20: 4.61, h=0.30: 9.79, h=0.35:13.62
+    (f_vert=1, s=0.5, h_crit=0.2857) FV>0: h=0.03: 0.89, h=0.10: 2.53, h=0.20: 6.98, h=0.30:16.65, h=0.35:24.43
+    (f_vert=2, s=0.0, h_crit=0.1843) open: h=0.03: 0.74, h=0.10: 2.45, h=0.20: 8.65, h=0.30:19.58, h=0.35:25.83
+    (f_vert=2, s=0.0, h_crit=0.1843) FV>0: h=0.03: 0.82, h=0.10: 3.06, h=0.20:11.97, h=0.30:30.12, h=0.35:41.94
+    (f_vert=2, s=0.4, h_crit=0.1348) open: h=0.03: 0.91, h=0.10: 3.89, h=0.20:19.55, h=0.30:51.69, h=0.35:71.06
+    (f_vert=2, s=0.4, h_crit=0.1348) FV>0: h=0.03: 1.01, h=0.10: 4.92, h=0.20:28.17, h=0.30:84.52, h=0.35:123.60
+    (f_vert=2, s=0.5, h_crit=0.1250) open: h=0.03: 0.96, h=0.10: 4.47, h=0.20:24.53, h=0.30:67.04, h=0.35:92.93
+    (f_vert=2, s=0.5, h_crit=0.1250) FV>0: h=0.03: 1.07, h=0.10: 5.67, h=0.20:35.73, h=0.30:111.25, h=0.35:164.30
+  Cyclic dynamo-wave BVP (R0=20 r_g, P_dyn=10 P_orb [omega=0.1 Omega_K]; plus 1.6 P_orb note at h=0.3):
+    f_vert=1 [h=0.3,a=0.13,10Porb ]: DC=7.228e-02, AC=5.133e-02, AC/DC=7.102e-01
+    f_vert=1 [h=0.3,a=0.13,1.6Porb]: DC=7.228e-02, AC=1.118e-03, AC/DC=1.546e-02
+    f_vert=1 [h=0.2,a=0.02,10Porb ]: DC=4.465e-02, AC=3.314e-04, AC/DC=7.421e-03
+    f_vert=1 [h=0.2,a=0.03,10Porb ]: DC=4.465e-02, AC=2.879e-04, AC/DC=6.448e-03
+    f_vert=1 [h=0.1,a=0.008,10Porb]: DC=2.099e-02, AC=1.185e-04, AC/DC=5.644e-03
+    f_vert=2 [h=0.3,a=0.13,10Porb ]: DC=2.403e-01, AC=2.038e-01, AC/DC=8.481e-01
+    f_vert=2 [h=0.3,a=0.13,1.6Porb]: DC=2.403e-01, AC=1.481e-02, AC/DC=6.164e-02
+    f_vert=2 [h=0.2,a=0.02,10Porb ]: DC=1.475e-01, AC=6.219e-04, AC/DC=4.218e-03
+    f_vert=2 [h=0.2,a=0.03,10Porb ]: DC=1.475e-01, AC=2.042e-03, AC/DC=1.385e-02
+    f_vert=2 [h=0.1,a=0.008,10Porb]: DC=5.443e-02, AC=1.086e-04, AC/DC=1.996e-03
 
 [BLOCK 5] RADIATION-DRIVEN (POYNTING-ROBERTSON) BATTERY POLOIDAL MAD BOUNDS
   Universal PR flux rate Phi_dot_0 = 2*pi*m_p*c^3/e = 5.8953e+17 G cm^2 s^-1
   Ideal zero-diffusion Eddington mass cutoffs (r_bat=6 r_g):
     Salpeter time (45 Myr): M_crit = 1.124e+07 M_sun
     Hubble time (13.8 Gyr): M_crit = 5.111e+08 M_sun
-  BHXRB (10 Msun, Edd thin) : psi_tilde(2rg)=0.387, phi_eq_PR/phi_MAD=2.82e-07, t_min_ideal=3.78e-02 yr
-  GX 339-4 Soft (8 Msun)    : psi_tilde(2rg)=0.389, phi_eq_PR/phi_MAD=3.94e-07, t_min_ideal=6.04e-02 yr
-  GX 339-4 Hard (8 Msun)    : psi_tilde(2rg)=0.390, phi_eq_PR/phi_MAD=3.21e-09, t_min_ideal=1.91e-01 yr
-  Quasar (1e8 Msun, 0.3Edd) : psi_tilde(2rg)=0.389, phi_eq_PR/phi_MAD=1.37e-10, t_min_ideal=2.18e+09 yr
-  Quasar (1e8 Msun, Edd)    : psi_tilde(2rg)=0.389, phi_eq_PR/phi_MAD=1.50e-10, t_min_ideal=1.19e+09 yr
-  Sgr A* (4e6 Msun)         : psi_tilde(2rg)=0.391, phi_eq_PR/phi_MAD=1.53e-16, t_min_ideal=1.76e+12 yr
-  M87* (6.5e9 Msun)         : psi_tilde(2rg)=0.391, phi_eq_PR/phi_MAD=3.74e-16, t_min_ideal=1.17e+15 yr
+  Vyas & Pe'er (2026) check (10 Msun, l_Edd=1, r=3 r_g, t=1 s): <B_p>=1.84e+03 G, Phi(1s)/Phi_MAD(mdot=0.1)=7.50e-06
+  BHXRB (10 Msun, Edd thin) : psi(2rg)[f1/f2]=0.387/0.437, phi_eq/phi_MAD[f1/f2]=2.82e-07/3.18e-07, t_min_ideal=3.78e-02 yr
+  GX 339-4 Soft (8 Msun)    : psi(2rg)[f1/f2]=0.389/0.421, phi_eq/phi_MAD[f1/f2]=3.94e-07/4.26e-07, t_min_ideal=6.04e-02 yr
+  GX 339-4 Hard (8 Msun)    : psi(2rg)[f1/f2]=0.390/0.559, phi_eq/phi_MAD[f1/f2]=3.21e-09/4.60e-09, t_min_ideal=1.91e-01 yr
+  Quasar (1e8 Msun, 0.3Edd) : psi(2rg)[f1/f2]=0.389/0.421, phi_eq/phi_MAD[f1/f2]=1.37e-10/1.47e-10, t_min_ideal=2.18e+09 yr
+  Quasar (1e8 Msun, Edd)    : psi(2rg)[f1/f2]=0.389/0.421, phi_eq/phi_MAD[f1/f2]=1.50e-10/1.62e-10, t_min_ideal=1.19e+09 yr
+  Sgr A* (4e6 Msun)         : psi(2rg)[f1/f2]=0.391/0.558, phi_eq/phi_MAD[f1/f2]=1.53e-16/2.18e-16, t_min_ideal=1.76e+12 yr
+  M87* (6.5e9 Msun)         : psi(2rg)[f1/f2]=0.391/0.558, phi_eq/phi_MAD[f1/f2]=3.74e-16/5.33e-16, t_min_ideal=1.17e+15 yr
 
-[BLOCK 6] FULL-RANGE ASTROPHYSICAL BENCHMARKS & UNIFIED REGIME CLASSIFICATION
-  M87* (Phi_MAD=1.47e+33 G cm^2, Delta(f=1)=+0.197, t_MAD^dyn=1.61e+01 yr, Gamma_wave=1.31):
-    f_vert=1.0: q=1.197, C_BVP=1.006, B_crit(uniform)=3.88e-05 G, B_crit(ell=0.3 r_B)=2.36e-04 G (obs=1.0e-04 G)
-    f_vert=1.5: q=1.481, C_BVP=1.152, B_crit(uniform)=9.74e-07 G, B_crit(ell=0.3 r_B)=5.93e-06 G (obs=1.0e-04 G)
-    f_vert=2.0: q=1.631, C_BVP=1.324, B_crit(uniform)=1.29e-07 G, B_crit(ell=0.3 r_B)=7.88e-07 G (obs=1.0e-04 G)
-  Sgr A* (Phi_MAD=2.22e+27 G cm^2, Delta(f=1)=+0.197, t_MAD^dyn=9.89e-03 yr, Gamma_wave=1.31):
-    f_vert=1.0: q=1.197, C_BVP=1.001, B_crit(uniform)=2.50e-04 G, B_crit(ell=0.3 r_B)=1.52e-03 G (obs=2.0e-03 G)
-    f_vert=1.5: q=1.481, C_BVP=1.145, B_crit(uniform)=7.02e-06 G, B_crit(ell=0.3 r_B)=4.27e-05 G (obs=2.0e-03 G)
-    f_vert=2.0: q=1.631, C_BVP=1.316, B_crit(uniform)=9.90e-07 G, B_crit(ell=0.3 r_B)=6.03e-06 G (obs=2.0e-03 G)
-  GX 339-4 Hard (inner) : Phi_MAD=4.84e+21 G cm^2, q=1.120, Delta=+0.020, B_crit(u)=8.33e+06 G (beta_crit=3.92e-01), f_vert_crit=0.97, t_MAD^dyn=1.71e+00 s, Gamma_wave=2.55e+00
-  GX 339-4 Soft (thin)  : Phi_MAD=1.53e+22 G cm^2, q=0.137, Delta=-1.113, B_crit(u)=1.79e+08 G (beta_crit=7.01e-10), f_vert_crit=10.86, t_MAD^dyn=1.47e+06 s, Gamma_wave=5.51e+05
-  Luminous Quasar       : Phi_MAD=8.28e+32 G cm^2, q=0.137, Delta=-1.113, B_crit(u)=8.64e+04 G (beta_crit=1.15e-07), f_vert_crit=10.86, t_MAD^dyn=1.84e+13 s, Gamma_wave=5.51e+05
+[BLOCK 6] UNIFIED ASTROPHYSICAL BENCHMARKS (BASELINE f_vert=1.0; SENSITIVITY f_vert=2.0)
+  M87* (Phi_MAD=1.47e+33 G cm^2, B_obs=1.0e-04 G, ell_Phi=0.3*r_B, r_B=5.5e+05 r_g):
+    [BASELINE f_vert=1.0]: q=1.197, Delta=+0.197, C_BVP=1.006 | B_crit(unif)=3.88e-05 G, B_crit(tang)=2.36e-04 G | phi_dyn(open/FV)=70.6/139.2, t_dyn=2.33e+01 yr, Gamma_w=1.74
+    [SENSITIV f_vert=2.0]: q=1.631, Delta=+0.631, C_BVP=1.324 | B_crit(unif)=1.29e-07 G, B_crit(tang)=7.88e-07 G | phi_dyn(open/FV)=4357.1/8022.6, t_dyn=4.29e+00 yr, Gamma_w=0.43
+    M87* external advection threshold at B_obs=100 uG: needs f_vert >= 1.092 (at ell=0.3 r_B) or ell_Phi >= 0.532 r_B (at f_vert=1.0).
+  Sgr A* (Phi_MAD=2.22e+27 G cm^2, B_obs=2.0e-03 G, ell_Phi=0.3*r_B, r_B=3.7e+05 r_g):
+    [BASELINE f_vert=1.0]: q=1.197, Delta=+0.197, C_BVP=1.001 | B_crit(unif)=2.50e-04 G, B_crit(tang)=1.52e-03 G | phi_dyn(open/FV)=64.6/126.6, t_dyn=1.43e-02 yr, Gamma_w=1.74
+    [SENSITIV f_vert=2.0]: q=1.631, Delta=+0.631, C_BVP=1.316 | B_crit(unif)=9.90e-07 G, B_crit(tang)=6.03e-06 G | phi_dyn(open/FV)=3377.4/6231.5, t_dyn=2.64e-03 yr, Gamma_w=0.43
+  GX 339-4 Hard (inner) (Phi_MAD=4.84e+21 G cm^2, h=0.35, s=0.3, r_out=5.0e+01 r_g, f_vert_crit=0.97):
+    [BASELINE f_vert=1.0]: q=1.120, Delta=+0.020, B_crit(u)=8.33e+06 G (beta_crit=3.92e-01) | phi_dyn(open/FV)=3.86/7.54, t_dyn=2.48e+00 s, Gamma_w=3.39e+00
+    [SENSITIV f_vert=2.0]: q=1.580, Delta=+0.480, B_crit(u)=1.57e+06 G (beta_crit=1.10e+01) | phi_dyn(open/FV)=6.97/13.73, t_dyn=4.30e-01 s, Gamma_w=8.47e-01
+  GX 339-4 Soft (thin) (Phi_MAD=1.53e+22 G cm^2, h=0.03, s=0.0, r_out=1.0e+05 r_g, f_vert_crit=10.86):
+    [BASELINE f_vert=1.0]: q=0.137, Delta=-1.113, B_crit(u)=1.79e+08 G (beta_crit=7.01e-10) | phi_dyn(open/FV)=0.66/0.73, t_dyn=2.13e+06 s, Gamma_w=7.32e+05
+    [SENSITIV f_vert=2.0]: q=0.282, Delta=-0.968, B_crit(u)=3.61e+07 G (beta_crit=1.73e-08) | phi_dyn(open/FV)=0.76/0.84, t_dyn=7.64e+05 s, Gamma_w=1.83e+05
+  Luminous Quasar (Phi_MAD=8.28e+32 G cm^2, h=0.03, s=0.0, r_out=1.0e+04 r_g, f_vert_crit=10.86):
+    [BASELINE f_vert=1.0]: q=0.137, Delta=-1.113, B_crit(u)=8.64e+04 G (beta_crit=1.15e-07) | phi_dyn(open/FV)=0.64/0.72, t_dyn=2.67e+13 s, Gamma_w=7.32e+05
+    [SENSITIV f_vert=2.0]: q=0.282, Delta=-0.968, B_crit(u)=2.43e+04 G (beta_crit=1.44e-06) | phi_dyn(open/FV)=0.74/0.82, t_dyn=9.55e+12 s, Gamma_w=1.83e+05
+  GX 339-4 Hard radial-extent requirement for phi_dyn=50 (h=0.35, s=0.3):
+    f_vert=1.0: even r_tr=5e5 r_g gives only phi_dyn(open/FV)=18.7/33.6 < 50.
+    f_vert=2.0: requires r_tr >= 1764 r_g (open) or 575 r_g (upwind-FV).
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 2.63 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 5.98 s.
 ==============================================================================

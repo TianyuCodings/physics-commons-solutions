@@ -21,31 +21,31 @@ PART A1: CALIBRATION VS FIREFLY (SCHROEDER+25) & AFTERGLOWPY (O'DWYER+25)
 ==============================================================================
 PART A1: 5-SURVEY OFF-AXIS HIDDEN-JET BOUNDS (49 Ic-BL, 61 Ib/c)
 ==============================================================================
-  ISM canon (E=1e51, n=1,    eB=0.1)    | Neff=38.5/49 | k=0 < 7.3% (95%), <15.5% (3s) | k=1(tqv) med= 4.2%, <11.5% (95%)
-  ISM canon (E=1e51, n=1,    eB=0.01)   | Neff=34.4/49 | k=0 < 8.1% (95%), <17.2% (3s) | k=1(tqv) med= 4.6%, <12.5% (95%)
-  ISM canon (E=1e51, n=1,    eB=1e-3)   | Neff=22.9/49 | k=0 <12.0% (95%), <25.1% (3s) | k=1(tqv) med= 6.8%, <18.3% (95%)
-  ISM canon (E=1e51, n=1,    eB=1e-4)   | Neff=11.9/49 | k=0 <22.3% (95%), <45.1% (3s) | k=1(tqv) med=12.6%, <33.2% (95%)
-  ISM low-n (E=1e51, n=0.01, eB=0.1)    | Neff=18.4/49 | k=0 <14.9% (95%), <31.0% (3s) | k=1(tqv) med= 8.4%, <22.6% (95%)
-  ISM low-n (E=1e51, n=0.01, eB=0.01)   | Neff=11.7/49 | k=0 <23.2% (95%), <47.4% (3s) | k=1(tqv) med=13.1%, <34.8% (95%)
-  Wind      (E=1e51, A*=0.1, eB=0.01)   | Neff= 7.9/49 | k=0 <34.1% (95%), <69.1% (3s) | k=1(tqv) med=19.3%, <50.9% (95%)
-  Wind      (E=1e51, A*=1.0, eB=0.01)   | Neff=28.4/49 | k=0 < 9.8% (95%), <20.6% (3s) | k=1(tqv) med= 5.5%, <15.0% (95%)
+  ISM canon (E=1e51, n=1,    eB=0.1)    | Neff=38.6/49 | k=0 < 7.3% (95%), <15.5% (3s) | k=1(tqv) med= 4.2%, <11.5% (95%)
+  ISM canon (E=1e51, n=1,    eB=0.01)   | Neff=35.4/49 | k=0 < 7.9% (95%), <16.8% (3s) | k=1(tqv) med= 4.5%, <12.2% (95%)
+  ISM canon (E=1e51, n=1,    eB=1e-3)   | Neff=23.4/49 | k=0 <11.8% (95%), <24.7% (3s) | k=1(tqv) med= 6.7%, <18.0% (95%)
+  ISM canon (E=1e51, n=1,    eB=1e-4)   | Neff=12.5/49 | k=0 <21.5% (95%), <43.7% (3s) | k=1(tqv) med=12.1%, <32.1% (95%)
+  ISM low-n (E=1e51, n=0.01, eB=0.1)    | Neff=18.6/49 | k=0 <14.8% (95%), <30.7% (3s) | k=1(tqv) med= 8.3%, <22.4% (95%)
+  ISM low-n (E=1e51, n=0.01, eB=0.01)   | Neff=12.0/49 | k=0 <22.6% (95%), <46.4% (3s) | k=1(tqv) med=12.8%, <34.0% (95%)
+  Wind      (E=1e51, A*=0.1, eB=0.01)   | Neff= 8.1/49 | k=0 <33.5% (95%), <68.1% (3s) | k=1(tqv) med=18.9%, <50.1% (95%)
+  Wind      (E=1e51, A*=1.0, eB=0.01)   | Neff=29.2/49 | k=0 < 9.6% (95%), <20.2% (3s) | k=1(tqv) med= 5.4%, <14.7% (95%)
 
   --- Population-Marginalized ISM (k=0) Bounds (Empirical On-Axis LGRB Prior) ---
-  ISM emp-marg eB=1e-01: Neff=31.7/49, blind=35.2% | k=0 < 8.9% (95%U)/< 5.2% (95%J)/<18.9% (3s) | k=1(tqv) med= 5.1%, <13.9% (95%)
-    -> Ib/c (61 SNe, eB=1e-01): Neff=49.5/61, blind=18.9% | k=0 < 5.8% (95%), <12.4% (3s)
-  ISM emp-marg eB=1e-02: Neff=25.9/49, blind=47.2% | k=0 <10.9% (95%U)/< 6.5% (95%J)/<23.1% (3s) | k=1(tqv) med= 6.2%, <16.9% (95%)
-    -> Ib/c (61 SNe, eB=1e-02): Neff=44.0/61, blind=27.8% | k=0 < 6.5% (95%), <13.9% (3s)
-  ISM emp-marg eB=1e-03: Neff=18.9/49, blind=61.4% | k=0 <14.8% (95%U)/< 9.1% (95%J)/<31.3% (3s) | k=1(tqv) med= 8.4%, <22.8% (95%)
-  ISM emp-marg eB=1e-04: Neff=12.2/49, blind=75.0% | k=0 <22.7% (95%U)/<14.4% (95%J)/<47.3% (3s) | k=1(tqv) med=12.8%, <34.5% (95%)
+  ISM emp-marg eB=1e-01: Neff=31.5/49 (31.51), blind=35.7% | k=0 < 8.9% [8.95%] (95%U)/< 5.3% (95%J)/<19.0% (3s) | k=1(tqv) med= 5.1%, <14.0% (95%)
+    -> Ib/c (61 SNe, eB=1e-01): Neff=49.5/61, blind=18.8% | k=0 < 5.8% (95%), <12.4% (3s)
+  ISM emp-marg eB=1e-02: Neff=26.2/49 (26.22), blind=46.5% | k=0 <10.8% [10.75%] (95%U)/< 6.4% (95%J)/<22.8% (3s) | k=1(tqv) med= 6.1%, <16.7% (95%)
+    -> Ib/c (61 SNe, eB=1e-02): Neff=44.1/61, blind=27.8% | k=0 < 6.5% (95%), <13.9% (3s)
+  ISM emp-marg eB=1e-03: Neff=19.4/49 (19.42), blind=60.4% | k=0 <14.5% [14.47%] (95%U)/< 8.8% (95%J)/<30.6% (3s) | k=1(tqv) med= 8.2%, <22.2% (95%)
+  ISM emp-marg eB=1e-04: Neff=12.6/49 (12.58), blind=74.3% | k=0 <22.1% [22.12%] (95%U)/<14.0% (95%J)/<46.3% (3s) | k=1(tqv) med=12.5%, <33.7% (95%)
   --- Flux Calibration Systematic Envelope (+/- 0.3 dex at eB=0.01) ---
-    Flux shift -0.3 dex: Neff=23.0/49, blind=53.2% | k=0 <12.2% | k=1 <18.9%
-    Flux shift +0.0 dex: Neff=25.9/49, blind=47.2% | k=0 <10.9% | k=1 <16.9%
-    Flux shift +0.3 dex: Neff=28.5/49, blind=41.8% | k=0 < 9.9% | k=1 <15.4%
+    Flux shift -0.3 dex: Neff=23.5/49, blind=52.1% | k=0 <12.0% | k=1 <18.5%
+    Flux shift +0.0 dex: Neff=26.2/49, blind=46.5% | k=0 <10.8% | k=1 <16.7%
+    Flux shift +0.3 dex: Neff=28.7/49, blind=41.4% | k=0 < 9.8% | k=1 <15.3%
   --- Population-Marginalized Wind (k=2) Bounds (log10 A* ~ N(-0.5, 1.0^2)) ---
-    Wind emp-marg eB=1e-01: Neff=25.9/49, blind=47.1% | k=0 <10.9% (95%), <23.2% (3s) | k=1 <17.0%
-    Wind emp-marg eB=1e-02: Neff=20.6/49, blind=58.0% | k=0 <13.7% (95%), <29.1% (3s) | k=1 <21.2%
-    Wind emp-marg eB=1e-03: Neff=15.5/49, blind=68.4% | k=0 <18.1% (95%), <38.3% (3s) | k=1 <27.9%
-  [Part A1 verified in 12.71 s]
+    Wind emp-marg eB=1e-01: Neff=25.9/49, blind=47.2% | k=0 <10.9% (95%), <23.3% (3s) | k=1 <17.0%
+    Wind emp-marg eB=1e-02: Neff=20.8/49, blind=57.6% | k=0 <13.6% (95%), <28.8% (3s) | k=1 <21.1%
+    Wind emp-marg eB=1e-03: Neff=15.6/49, blind=68.1% | k=0 <18.0% (95%), <38.0% (3s) | k=1 <27.7%
+  [Part A1 verified in 12.84 s]
 
 ==============================================================================
 PART A2: HGN18 BREAKOUT BOUNDARY, CSM CHOKING & DURATION PLATEAU
@@ -191,8 +191,8 @@ PART B2: MUTUAL INFORMATION I(C; X_k) [BITS], LOO ROC-AUC & DEPTH THRESHOLDS
    0.66  0.0 |              25.4              25.4          25.4 | 27.6 (1sig:28.6)
    0.66  1.5 |              27.8              25.8          25.5 | 27.9 (1sig:28.9)
    0.66  5.0 |              33.4              26.7          25.8 | 28.8 (1sig:29.8)
-  [Parts B1+B2 verified in 0.75 s]
+  [Parts B1+B2 verified in 0.78 s]
 
 ==============================================================================
-ALL PC-003191 ASSERTIONS PASSED CLEANLY (total wall time: 13.47 s)
+ALL PC-003191 ASSERTIONS PASSED CLEANLY (total wall time: 13.62 s)
 ==============================================================================

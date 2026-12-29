@@ -1,33 +1,53 @@
 ==============================================================================
-PILLAR 1: KERR-NT + BZ6 SPIN BOUNDS, LOWELL+25 THIN MAD & LI+24 3CRR
+PILLAR 1: CONDITIONAL KERR-NT + BZ6 SPIN MAPPING, LOWELL+25 & LI+24
 ==============================================================================
-Kerr benchmarks: eps_NT(-1)=0.03775, eps_NT(0)=0.05719, eps_NT(0.67)=0.09942, eps_NT(0.89)=0.15104, eps_NT(0.998)=0.32099, eps_NT(1)=0.42265
+Kerr benchmarks: eps_NT(-1)=0.03775, eps_NT(0)=0.05719, eps_NT(0.20)=0.06463, eps_NT(0.65)=0.09688, eps_NT(0.67)=0.09942, eps_NT(0.89)=0.15104, eps_NT(0.998)=0.32099, eps_NT(1)=0.42265
 
-Schulze+17 Constrained Spin-Alone Bounds (sup over a_RQ in [a_min, a_cap], a_RL <= 0.998):
+Schulze+17 (1710.01440, Sec. 4.3) Explicit Illustrative Spin Pairs:
+  Soltan fiducial (0.67 -> 0.89): F=1.5192 | G_BZ6=2.552x (0.407 dex), G_BZ2=2.527x, N22-MAD=2.101x, L25-thin=2.503x | dlogR_lobe=0.475, dlogR_core=0.576
+  Chaotic alternative (0.20 -> 0.65): F=1.4988 | G_BZ6=13.805x (1.140 dex), G_BZ2=13.366x, N22-MAD=15.860x, L25-thin=20.378x | dlogR_lobe=1.330, dlogR_core=1.615
+
+Conditional Spin-Alone Upper Bounds (sup over a_RQ in [a_min, a_cap], a_RL <= 0.998, fixed phi_BH):
   [R>10 mean (0.164 dex), F=1.4588, a_cap=0.9731]
-    a_min=0.67 -> a_RL=0.8757: G_BZ=  2.39x (0.38 dex) | dlogR_lobe<=0.44, dlogR_core<=0.54 | fixed-Lbol<= 1.64x (0.21 dex) | N22-MAD<= 2.00x | L25-thin<= 2.37x | Oh4<=  5.56x
-    a_min=0.50 -> a_RL=0.7897: G_BZ=  3.43x (0.54 dex) | dlogR_lobe<=0.62, dlogR_core<=0.76 | fixed-Lbol<= 2.35x (0.37 dex) | N22-MAD<= 3.10x | L25-thin<= 3.99x | Oh4<= 11.14x
-    a_min=0.30 -> a_RL=0.6830: G_BZ=  6.82x (0.83 dex) | dlogR_lobe<=0.97, dlogR_core<=1.18 | fixed-Lbol<= 4.67x (0.67 dex) | N22-MAD<= 7.16x | L25-thin<= 9.41x | Oh4<= 43.69x
-    a_min=0.20 -> a_RL=0.6282: G_BZ= 12.60x (1.10 dex) | dlogR_lobe<=1.28, dlogR_core<=1.56 | fixed-Lbol<= 8.64x (0.94 dex) | N22-MAD<=14.58x | L25-thin<=18.36x | Oh4<=149.56x
-    a_min=0.10 -> a_RL=0.5725: G_BZ= 40.48x (1.61 dex) | dlogR_lobe<=1.88, dlogR_core<=2.28 | fixed-Lbol<=27.75x (1.44 dex) | N22-MAD<=52.18x | L25-thin<=60.07x | Oh4<=1551.34x
+    a_min=0.67 -> a_RL=0.8757: G_BZ6=  2.39x (0.38 dex) | dlogR_lobe<=0.44, dlogR_core<=0.54 | fixed-Lbol<= 1.64x | N22-MAD<= 2.00x | L25-thin<= 2.37x | Oik26=1.57x
+    a_min=0.50 -> a_RL=0.7897: G_BZ6=  3.43x (0.54 dex) | dlogR_lobe<=0.62, dlogR_core<=0.76 | fixed-Lbol<= 2.35x | N22-MAD<= 3.10x | L25-thin<= 3.99x | Oik26=1.50x
+    a_min=0.30 -> a_RL=0.6830: G_BZ6=  6.82x (0.83 dex) | dlogR_lobe<=0.97, dlogR_core<=1.18 | fixed-Lbol<= 4.67x | N22-MAD<= 7.16x | L25-thin<= 9.41x | Oik26=1.41x
+    a_min=0.20 -> a_RL=0.6282: G_BZ6= 12.60x (1.10 dex) | dlogR_lobe<=1.28, dlogR_core<=1.56 | fixed-Lbol<= 8.64x | N22-MAD<=14.58x | L25-thin<=18.36x | Oik26=1.35x
+    a_min=0.10 -> a_RL=0.5725: G_BZ6= 40.48x (1.61 dex) | dlogR_lobe<=1.88, dlogR_core<=2.28 | fixed-Lbol<=27.75x | N22-MAD<=52.18x | L25-thin<=60.07x | Oik26=1.29x
+  [Schulze text F=1.500, F=1.5000, a_cap=0.9694]
+    a_min=0.67 -> a_RL=0.8857: G_BZ6=  2.50x (0.40 dex) | dlogR_lobe<=0.46, dlogR_core<=0.56 | fixed-Lbol<= 1.67x | N22-MAD<= 2.07x | L25-thin<= 2.46x | Oik26=1.63x
+    a_min=0.50 -> a_RL=0.8044: G_BZ6=  3.65x (0.56 dex) | dlogR_lobe<=0.66, dlogR_core<=0.80 | fixed-Lbol<= 2.43x | N22-MAD<= 3.25x | L25-thin<= 4.24x | Oik26=1.55x
+    a_min=0.30 -> a_RL=0.7029: G_BZ6=  7.40x (0.87 dex) | dlogR_lobe<=1.01, dlogR_core<=1.23 | fixed-Lbol<= 4.93x | N22-MAD<= 7.70x | L25-thin<=10.30x | Oik26=1.45x
+    a_min=0.20 -> a_RL=0.6506: G_BZ6= 13.84x (1.14 dex) | dlogR_lobe<=1.33, dlogR_core<=1.62 | fixed-Lbol<= 9.23x | N22-MAD<=15.90x | L25-thin<=20.44x | Oik26=1.39x
+    a_min=0.10 -> a_RL=0.5975: G_BZ6= 45.08x (1.65 dex) | dlogR_lobe<=1.93, dlogR_core<=2.34 | fixed-Lbol<=30.05x | N22-MAD<=57.92x | L25-thin<=68.16x | Oik26=1.33x
   [R>80 mean (0.216 dex), F=1.6444, a_cap=0.9549]
-    a_min=0.67 -> a_RL=0.9144: G_BZ=  2.88x (0.46 dex) | dlogR_lobe<=0.54, dlogR_core<=0.65 | fixed-Lbol<= 1.75x (0.24 dex) | N22-MAD<= 2.28x | L25-thin<= 2.74x | Oh4<=  8.21x
-    a_min=0.50 -> a_RL=0.8474: G_BZ=  4.39x (0.64 dex) | dlogR_lobe<=0.75, dlogR_core<=0.91 | fixed-Lbol<= 2.67x (0.43 dex) | N22-MAD<= 3.73x | L25-thin<= 5.03x | Oh4<= 18.20x
-    a_min=0.30 -> a_RL=0.7620: G_BZ=  9.43x (0.97 dex) | dlogR_lobe<=1.14, dlogR_core<=1.38 | fixed-Lbol<= 5.74x (0.76 dex) | N22-MAD<= 9.43x | L25-thin<=13.31x | Oh4<= 82.33x
-    a_min=0.20 -> a_RL=0.7175: G_BZ= 18.22x (1.26 dex) | dlogR_lobe<=1.47, dlogR_core<=1.79 | fixed-Lbol<=11.08x (1.04 dex) | N22-MAD<=20.28x | L25-thin<=27.72x | Oh4<=307.22x
-    a_min=0.10 -> a_RL=0.6721: G_BZ= 61.60x (1.79 dex) | dlogR_lobe<=2.09, dlogR_core<=2.54 | fixed-Lbol<=37.46x (1.57 dex) | N22-MAD<=77.41x | L25-thin<=97.48x | Oh4<=3523.63x
+    a_min=0.67 -> a_RL=0.9144: G_BZ6=  2.88x (0.46 dex) | dlogR_lobe<=0.54, dlogR_core<=0.65 | fixed-Lbol<= 1.75x | N22-MAD<= 2.28x | L25-thin<= 2.74x | Oik26=1.83x
+    a_min=0.50 -> a_RL=0.8474: G_BZ6=  4.39x (0.64 dex) | dlogR_lobe<=0.75, dlogR_core<=0.91 | fixed-Lbol<= 2.67x | N22-MAD<= 3.73x | L25-thin<= 5.03x | Oik26=1.74x
+    a_min=0.30 -> a_RL=0.7620: G_BZ6=  9.43x (0.97 dex) | dlogR_lobe<=1.14, dlogR_core<=1.38 | fixed-Lbol<= 5.74x | N22-MAD<= 9.43x | L25-thin<=13.31x | Oik26=1.61x
+    a_min=0.20 -> a_RL=0.7175: G_BZ6= 18.22x (1.26 dex) | dlogR_lobe<=1.47, dlogR_core<=1.79 | fixed-Lbol<=11.08x | N22-MAD<=20.28x | L25-thin<=27.72x | Oik26=1.54x
+    a_min=0.10 -> a_RL=0.6721: G_BZ6= 61.60x (1.79 dex) | dlogR_lobe<=2.09, dlogR_core<=2.54 | fixed-Lbol<=37.46x | N22-MAD<=77.41x | L25-thin<=97.48x | Oik26=1.47x
   [R>80 95%hi/med (0.258 dex), F=1.8113, a_cap=0.9351]
-    a_min=0.67 -> a_RL=0.9387: G_BZ=  3.27x (0.52 dex) | dlogR_lobe<=0.60, dlogR_core<=0.73 | fixed-Lbol<= 1.81x (0.26 dex) | N22-MAD<= 2.50x | L25-thin<= 3.00x | Oh4<= 10.86x
-    a_min=0.50 -> a_RL=0.8847: G_BZ=  5.21x (0.72 dex) | dlogR_lobe<=0.84, dlogR_core<=1.02 | fixed-Lbol<= 2.88x (0.46 dex) | N22-MAD<= 4.22x | L25-thin<= 5.81x | Oh4<= 25.73x
-    a_min=0.30 -> a_RL=0.8143: G_BZ= 11.74x (1.07 dex) | dlogR_lobe<=1.25, dlogR_core<=1.52 | fixed-Lbol<= 6.48x (0.81 dex) | N22-MAD<=11.20x | L25-thin<=16.51x | Oh4<=126.78x
-    a_min=0.20 -> a_RL=0.7771: G_BZ= 23.29x (1.37 dex) | dlogR_lobe<=1.60, dlogR_core<=1.94 | fixed-Lbol<=12.86x (1.11 dex) | N22-MAD<=24.83x | L25-thin<=35.78x | Oh4<=496.76x
-    a_min=0.10 -> a_RL=0.7389: G_BZ= 81.02x (1.91 dex) | dlogR_lobe<=2.23, dlogR_core<=2.70 | fixed-Lbol<=44.73x (1.65 dex) | N22-MAD<=98.11x | L25-thin<=131.30x | Oh4<=6016.63x
+    a_min=0.67 -> a_RL=0.9387: G_BZ6=  3.27x (0.52 dex) | dlogR_lobe<=0.60, dlogR_core<=0.73 | fixed-Lbol<= 1.81x | N22-MAD<= 2.50x | L25-thin<= 3.00x | Oik26=2.07x
+    a_min=0.50 -> a_RL=0.8847: G_BZ6=  5.21x (0.72 dex) | dlogR_lobe<=0.84, dlogR_core<=1.02 | fixed-Lbol<= 2.88x | N22-MAD<= 4.22x | L25-thin<= 5.81x | Oik26=1.96x
+    a_min=0.30 -> a_RL=0.8143: G_BZ6= 11.74x (1.07 dex) | dlogR_lobe<=1.25, dlogR_core<=1.52 | fixed-Lbol<= 6.48x | N22-MAD<=11.20x | L25-thin<=16.51x | Oik26=1.81x
+    a_min=0.20 -> a_RL=0.7771: G_BZ6= 23.29x (1.37 dex) | dlogR_lobe<=1.60, dlogR_core<=1.94 | fixed-Lbol<=12.86x | N22-MAD<=24.83x | L25-thin<=35.78x | Oik26=1.73x
+    a_min=0.10 -> a_RL=0.7389: G_BZ6= 81.02x (1.91 dex) | dlogR_lobe<=2.23, dlogR_core<=2.70 | fixed-Lbol<=44.73x | N22-MAD<=98.11x | L25-thin<=131.30x | Oik26=1.63x
   [Stress F=2.0 (0.301 dex), F=2.0000, a_cap=0.9091]
-    a_min=0.67 -> a_RL=0.9581: G_BZ=  3.67x (0.56 dex) | dlogR_lobe<=0.66, dlogR_core<=0.80 | fixed-Lbol<= 1.83x (0.26 dex) | N22-MAD<= 2.70x | L25-thin<= 3.21x | Oh4<= 14.08x
-    a_min=0.50 -> a_RL=0.9157: G_BZ=  6.06x (0.78 dex) | dlogR_lobe<=0.91, dlogR_core<=1.11 | fixed-Lbol<= 3.03x (0.48 dex) | N22-MAD<= 4.69x | L25-thin<= 6.53x | Oh4<= 35.32x
-    a_min=0.30 -> a_RL=0.8585: G_BZ= 14.26x (1.15 dex) | dlogR_lobe<=1.35, dlogR_core<=1.63 | fixed-Lbol<= 7.13x (0.85 dex) | N22-MAD<=12.94x | L25-thin<=19.67x | Oh4<=186.70x
-    a_min=0.20 -> a_RL=0.8279: G_BZ= 28.89x (1.46 dex) | dlogR_lobe<=1.70, dlogR_core<=2.07 | fixed-Lbol<=14.45x (1.16 dex) | N22-MAD<=29.32x | L25-thin<=44.01x | Oh4<=760.15x
-    a_min=0.10 -> a_RL=0.7963: G_BZ=102.78x (2.01 dex) | dlogR_lobe<=2.35, dlogR_core<=2.85 | fixed-Lbol<=51.39x (1.71 dex) | N22-MAD<=118.81x | L25-thin<=167.09x | Oh4<=9596.89x
+    a_min=0.67 -> a_RL=0.9581: G_BZ6=  3.67x (0.56 dex) | dlogR_lobe<=0.66, dlogR_core<=0.80 | fixed-Lbol<= 1.83x | N22-MAD<= 2.70x | L25-thin<= 3.21x | Oik26=2.34x
+    a_min=0.50 -> a_RL=0.9157: G_BZ6=  6.06x (0.78 dex) | dlogR_lobe<=0.91, dlogR_core<=1.11 | fixed-Lbol<= 3.03x | N22-MAD<= 4.69x | L25-thin<= 6.53x | Oik26=2.23x
+    a_min=0.30 -> a_RL=0.8585: G_BZ6= 14.26x (1.15 dex) | dlogR_lobe<=1.35, dlogR_core<=1.63 | fixed-Lbol<= 7.13x | N22-MAD<=12.94x | L25-thin<=19.67x | Oik26=2.05x
+    a_min=0.20 -> a_RL=0.8279: G_BZ6= 28.89x (1.46 dex) | dlogR_lobe<=1.70, dlogR_core<=2.07 | fixed-Lbol<=14.45x | N22-MAD<=29.32x | L25-thin<=44.01x | Oik26=1.95x
+    a_min=0.10 -> a_RL=0.7963: G_BZ6=102.78x (2.01 dex) | dlogR_lobe<=2.35, dlogR_core<=2.85 | fixed-Lbol<=51.39x | N22-MAD<=118.81x | L25-thin<=167.09x | Oik26=1.84x
+
+Unbounded Divergence as a_RQ -> 0+ (G_BZ6 ~ C(F) / a_RQ^2):
+  R>10 mean (0.164 dex)     : a_RL(0+)=0.5162, C(F)=0.3165 | G_BZ6=10^2 at a_RQ=0.0607, 10^3 at 0.0182, 10^4 at 0.0057
+  Schulze text F=1.500      : a_RL(0+)=0.5437, C(F)=0.3585 | G_BZ6=10^2 at a_RQ=0.0646, 10^3 at 0.0194, 10^4 at 0.0060
+  R>80 mean (0.216 dex)     : a_RL(0+)=0.6260, C(F)=0.5116 | G_BZ6=10^2 at a_RQ=0.0769, 10^3 at 0.0231, 10^4 at 0.0072
+  R>80 95%hi/med (0.258 dex): a_RL(0+)=0.6999, C(F)=0.6945 | G_BZ6=10^2 at a_RQ=0.0893, 10^3 at 0.0269, 10^4 at 0.0084
+
+Sample-Average vs. Individual-Pair Counterexample:
+  RQ = 50% a=0.05 + 50% a=0.85 -> <eps_RQ>=0.0974; RL a=0.89 -> <eps_RL>/<eps_RQ>=1.551
+  Mean BZ6 ratio=2.40x, YET individual RL(0.89)/RQ(0.05)=626.0x (2.80 dex)
 
 Retrograde-to-prograde check (F = 1.6444 and 1.8113):
   a_RQ=-0.998, F=1.644 -> a_RL=+0.1388: G_BZ(fixed phi)=0.006x, G_N22_MAD=0.037x
@@ -39,16 +59,19 @@ Retrograde-to-prograde check (F = 1.6444 and 1.8113):
   a_RQ=-0.200, F=1.644 -> a_RL=+0.5318: G_BZ(fixed phi)=8.295x, G_N22_MAD=16.217x
   a_RQ=-0.200, F=1.811 -> a_RL=+0.6198: G_BZ(fixed phi)=12.169x, G_N22_MAD=23.572x
 
-Required Horizon Magnetic Flux Contrast phi_RL / phi_RQ:
-  dlogR=3.0, Soltan a_RQ=0.67, F=1.64 (0.46 dex): lobe>= 11.4x, core>= 6.7x, Oikawa+26>= 3.5x
-  dlogR=3.0, Soltan a_RQ=0.67, F=1.81 (0.52 dex): lobe>= 10.7x, core>= 6.3x, Oikawa+26>= 3.5x
-  dlogR=3.0, Chaotic a_RQ=0.20, F=1.81 (1.37 dex): lobe>=  4.0x, core>= 2.4x, Oikawa+26>= 3.4x
-  dlogR=4.0, Soltan a_RQ=0.67, F=1.64 (0.46 dex): lobe>= 30.5x, core>=15.2x, Oikawa+26>= 5.6x
-  dlogR=4.0, Soltan a_RQ=0.67, F=1.81 (0.52 dex): lobe>= 28.6x, core>=14.3x, Oikawa+26>= 5.5x
-  dlogR=4.0, Chaotic a_RQ=0.20, F=1.81 (1.37 dex): lobe>= 10.7x, core>= 5.3x, Oikawa+26>= 5.4x
-  dlogR=5.0, Soltan a_RQ=0.67, F=1.64 (0.46 dex): lobe>= 81.9x, core>=34.3x, Oikawa+26>= 8.9x
-  dlogR=5.0, Soltan a_RQ=0.67, F=1.81 (0.52 dex): lobe>= 76.8x, core>=32.1x, Oikawa+26>= 8.7x
-  dlogR=5.0, Chaotic a_RQ=0.20, F=1.81 (1.37 dex): lobe>= 28.8x, core>=12.1x, Oikawa+26>= 8.6x
+Conditional Horizon Magnetic Flux Contrast phi_RL / phi_RQ (given assumed floor a_RQ >= a_min):
+  dlogR=3.0, Cond. a_RQ>=0.67, F=1.644: lobe>= 11.4x, core>= 6.7x, Oikawa+26>= 3.5x
+  dlogR=3.0, Cond. a_RQ>=0.67, F=1.811: lobe>= 10.7x, core>= 6.3x, Oikawa+26>= 3.4x
+  dlogR=3.0, Cond. a_RQ>=0.20, F=1.500: lobe>=  5.2x, core>= 3.1x, Oikawa+26>= 3.7x
+  dlogR=3.0, Cond. a_RQ>=0.20, F=1.811: lobe>=  4.0x, core>= 2.4x, Oikawa+26>= 3.6x
+  dlogR=4.0, Cond. a_RQ>=0.67, F=1.644: lobe>= 30.5x, core>=15.2x, Oikawa+26>= 5.6x
+  dlogR=4.0, Cond. a_RQ>=0.67, F=1.811: lobe>= 28.6x, core>=14.3x, Oikawa+26>= 5.5x
+  dlogR=4.0, Cond. a_RQ>=0.20, F=1.500: lobe>= 13.9x, core>= 6.9x, Oikawa+26>= 5.9x
+  dlogR=4.0, Cond. a_RQ>=0.20, F=1.811: lobe>= 10.7x, core>= 5.3x, Oikawa+26>= 5.7x
+  dlogR=5.0, Cond. a_RQ>=0.67, F=1.644: lobe>= 81.9x, core>=34.3x, Oikawa+26>= 8.9x
+  dlogR=5.0, Cond. a_RQ>=0.67, F=1.811: lobe>= 76.8x, core>=32.1x, Oikawa+26>= 8.6x
+  dlogR=5.0, Cond. a_RQ>=0.20, F=1.500: lobe>= 37.4x, core>=15.6x, Oikawa+26>= 9.4x
+  dlogR=5.0, Cond. a_RQ>=0.20, F=1.811: lobe>= 28.8x, core>=12.1x, Oikawa+26>= 9.0x
 
 Lowell+25 Thin MAD ODE: a_eq=0.294919, eta(0.998)/eta(a_eq)=34.15x (1.53 dex)
   a=0.998->0.50: m/M_0=0.2259, M/M_0=1.1100, t_sd=10.17/lam_0 Myr (const Mdot), 9.77/lam Myr (const lam)
@@ -58,30 +81,36 @@ Lowell+25 Thin MAD ODE: a_eq=0.294919, eta(0.998)/eta(a_eq)=34.15x (1.53 dex)
 Li+24 3CRR Quasars (N=35): median log(M_BH/Msun)=9.30 (IQR 9.10-9.60), median log(lam)=-1.01 (lam=0.098, frac<0.2=80.0%), mean dlogLx=0.643 dex (4.39x, 100.0% positive)
 
 ==============================================================================
-PILLAR 2: SHAKURA-SUNYAEV h/r, TOOMRE Q=1 R_SG & JACQUEMIN-IDE+26 BOTTLENECK
+PILLAR 2: SHAKURA-SUNYAEV + TOOMRE Q=1 IN-SITU MAD CHOKING DIAGNOSTIC
 ==============================================================================
-Coupled (P_gas + P_rad) Shakura-Sunyaev h/r at r=20 r_g (M=10^9 Msun, eps=0.1, alpha=0.03):
-  lam=0.03: exact SS (f=1)=0.0113 | with f_in(a=0)=0.0102 | with f_in(a=0.9)=0.0148
-  lam=0.05: exact SS (f=1)=0.0188 | with f_in(a=0)=0.0170 | with f_in(a=0.9)=0.0247
-  lam=0.10: exact SS (f=1)=0.0375 | with f_in(a=0)=0.0339 | with f_in(a=0.9)=0.0495
-  lam=0.20: exact SS (f=1)=0.0750 | with f_in(a=0)=0.0678 | with f_in(a=0.9)=0.0989
-  lam=0.30: exact SS (f=1)=0.1125 | with f_in(a=0)=0.1018 | with f_in(a=0.9)=0.1484
-  lam=0.50: exact SS (f=1)=0.1875 | with f_in(a=0)=0.1696 | with f_in(a=0.9)=0.2473
-  lam=0.80: exact SS (f=1)=0.3000 | with f_in(a=0)=0.2714 | with f_in(a=0.9)=0.3500
-  lam=1.00: exact SS (f=1)=0.3750 | with f_in(a=0)=0.3392 | with f_in(a=0.9)=0.3500
-
-Jacquemin-Ide+26 (2610.37758) Directly Simulated GRMHD Points (r_g/c=1.561e-04 yr at 10^9 Msun):
+Jacquemin-Ide+26 (2610.37758) Directly Simulated Constant-h/r GRMHD Points (r_g/c=1.561e-04 yr at 10^9 Msun):
   h/r=0.3: r_MAD^min =   114.8 r_g | t_MAD = 4.10e+04 r_g/c = 6.40e+00 yr
   h/r=0.2: r_MAD^min =   126.6 r_g | t_MAD = 7.12e+05 r_g/c = 1.11e+02 yr
   h/r=0.1: r_MAD^min =  1193.8 r_g | t_MAD = 1.03e+08 r_g/c = 1.61e+04 yr
-  Power-law scaling across h/r in [0.1, 0.3]: t_MAD ~ 10^0.88 (h/r)^-7.13, r_MAD^min ~ 10^0.75 (h/r)^-2.25
 
-Exact Toomre Q=1 Self-Gravity Radius R_SG / r_g [alpha=0.03 (alpha=0.10)]:
-  logM= 8.0:  lam=0.05:  1740 ( 3283) r_g |  lam=0.10:  1504 ( 2701) r_g |  lam=0.30:  1403 ( 2289) r_g |  lam=1.00:  1671 ( 2454) r_g |
-  logM= 8.5:  lam=0.05:   661 ( 1142) r_g |  lam=0.10:   653 ( 1059) r_g |  lam=0.30:   766 ( 1129) r_g |  lam=1.00:  1102 ( 1517) r_g |
-  logM= 9.0:  lam=0.05:   316 (  491) r_g |  lam=0.10:   360 (  529) r_g |  lam=0.30:   502 (  692) r_g |  lam=1.00:   797 ( 1064) r_g |
-  logM= 9.5:  lam=0.05:   189 (  269) r_g |  lam=0.10:   237 (  327) r_g |  lam=0.30:   362 (  484) r_g |  lam=1.00:   601 (  792) r_g |
-  logM=10.0:  lam=0.05:   130 (  177) r_g |  lam=0.10:   172 (  229) r_g |  lam=0.30:   273 (  359) r_g |  lam=1.00:   460 (  604) r_g |
+Shakura-Sunyaev h/r(r) Radial Thinning & R_SG at M_BH = 10^9 Msun (eps=0.1):
+  lam=0.03: h/r(20,50,100)=0.0113,0.0047,0.0028 | R_SG=  302 (  493) r_g | r_MAD(h/r@20)= >1194  r_g
+  lam=0.05: h/r(20,50,100)=0.0188,0.0077,0.0042 | R_SG=  316 (  491) r_g | r_MAD(h/r@20)= >1194  r_g
+  lam=0.10: h/r(20,50,100)=0.0375,0.0151,0.0077 | R_SG=  360 (  529) r_g | r_MAD(h/r@20)= >1194  r_g
+  lam=0.20: h/r(20,50,100)=0.0750,0.0300,0.0151 | R_SG=  438 (  616) r_g | r_MAD(h/r@20)= >1194  r_g
+  lam=0.30: h/r(20,50,100)=0.1125,0.0450,0.0226 | R_SG=  502 (  692) r_g | r_MAD(h/r@20)=  815.2 r_g
+  lam=0.40: h/r(20,50,100)=0.1500,0.0600,0.0301 | R_SG=  557 (  760) r_g | r_MAD(h/r@20)=  321.2 r_g
+  lam=0.50: h/r(20,50,100)=0.1875,0.0750,0.0375 | R_SG=  606 (  821) r_g | r_MAD(h/r@20)=  156.0 r_g
+  lam=0.80: h/r(20,50,100)=0.3000,0.1200,0.0600 | R_SG=  728 (  976) r_g | r_MAD(h/r@20)=  114.8 r_g
+  lam=1.00: h/r(20,50,100)=0.3750,0.1500,0.0750 | R_SG=  797 ( 1064) r_g | r_MAD(h/r@20)=  114.8 r_g
+
+Toomre Q=1 Self-Gravity Radius R_SG [r_g] across M_BH for alpha=0.03 (0.10):
+  logM= 8.0: lam=0.10: 1504 (2701) | lam=0.30: 1403 (2289) | lam=1.00: 1671 (2454)
+  logM= 8.5: lam=0.10:  653 (1059) | lam=0.30:  766 (1129) | lam=1.00: 1102 (1517)
+  logM= 9.0: lam=0.10:  360 ( 529) | lam=0.30:  502 ( 692) | lam=1.00:  797 (1064)
+  logM= 9.5: lam=0.10:  237 ( 327) | lam=0.30:  362 ( 484) | lam=1.00:  601 ( 792)
+  logM=10.0: lam=0.10:  172 ( 229) | lam=0.30:  273 ( 359) | lam=1.00:  460 ( 604)
+
+Optimistic Inner-Radius (r=20 r_g) Unchoking Thresholds lambda_Edd^unchoke (R_SG = r_MAD^min):
+  logM= 8.5:  alpha=0.03: lam=0.305 (h/r=0.115, R_SG=769 r_g) |  alpha=0.10: lam=0.272 (h/r=0.102, R_SG=1113 r_g) |
+  logM= 9.0:  alpha=0.03: lam=0.343 (h/r=0.129, R_SG=527 r_g) |  alpha=0.10: lam=0.314 (h/r=0.118, R_SG=703 r_g) |
+  logM= 9.5:  alpha=0.03: lam=0.375 (h/r=0.141, R_SG=397 r_g) |  alpha=0.10: lam=0.346 (h/r=0.130, R_SG=512 r_g) |
+  logM=10.0:  alpha=0.03: lam=0.404 (h/r=0.152, R_SG=310 r_g) |  alpha=0.10: lam=0.375 (h/r=0.141, R_SG=395 r_g) |
 
 ==============================================================================
 PILLAR 3: LOGIT CONVOLUTION, IDENTIFIABILITY BOUNDS & KELLERMANN+16 (N=178)
@@ -161,7 +190,7 @@ Kellermann+16 (N=178) Table 1 log L discrepancies (>0.05 dex): 2 rows:
   Parametric Bootstrap (B=150): obs LRT=1.771, p_boot=0.153 (95th pct null=3.87)
 
 ==============================================================================
-PILLAR 4: RESOLUTION OF MACFARLANE+21 vs YUE+24 (ALL 22 OVERLAPPING BINS)
+PILLAR 4: MACFARLANE+21 vs YUE+24 FORWARD MODEL (ALL 22 OVERLAPPING BINS)
 ==============================================================================
 3x3 Beam-Correlated Max-Pixel Bias (6'' FWHM, 1.5'' px, sigma_b=1.6986 px, rms=83 uJy):
   SNR=0.0: nat bias=+0.8333sig (+69.2 uJy, std=0.864) | unif bias=+0.6251sig (+51.9 uJy, std=0.918)
@@ -177,18 +206,43 @@ Spurious 3x3 Noise-Peak Floor (SFR_true = 0, WMAP9, alpha=0.73, Smith+21 calibra
   z=2.6: log L_floor=[24.32, 24.45] -> SFR_floor=[113.8, 150.1] Msun/yr
   z=3.8: log L_floor=[24.69, 24.81] -> SFR_floor=[254.1, 334.9] Msun/yr
 
-22-Bin Forward-Model Summary (including exact WMAP9 + alpha=0.73 conversion):
-  Delta log L_mu: Observed med=+0.420 (mean +0.406) | Piecewise-only med=+0.089 | Full 3x3+pw nat=+0.399 (r_S=+0.950, p=1.35e-11) | unif=+0.315 (r_S=+0.954, p=6.75e-12)
-  Delta sigma_mu: Observed med=-0.241 (mean -0.257) | Piecewise-only med=-0.175 | Full 3x3+pw nat=-0.287 | unif=-0.243
+Yue+24 smooth 2-panel GL convolution verified vs scipy.quad: max_rel_err=7.99e-09 (<1e-5, zero sawtooth)
+Confirmed: (z=2.6, M_i=-23.5) has NO Macfarlane+21 entry and is excluded from the 22-bin benchmark.
 
-Induced SFR - L_bol Slope Flattening (d log Psi / d log L_bol):
-  z=1.0 (n=3): M21=0.66 | Y24_obs=0.34 | Pred_nat=0.30 | Pred_unif=0.28
-  z=1.4 (n=4): M21=0.40 | Y24_obs=0.27 | Pred_nat=0.06 | Pred_unif=-0.04
-  z=1.8 (n=3): M21=0.37 | Y24_obs=0.26 | Pred_nat=0.13 | Pred_unif=0.13
-  z=2.2 (n=4): M21=0.48 | Y24_obs=0.25 | Pred_nat=0.26 | Pred_unif=0.17
-  z=2.6 (n=3): M21=0.74 | Y24_obs=0.28 | Pred_nat=0.43 | Pred_unif=0.41
-  Extreme z=2.6, M_i=-23.5 bin: Y24 obs (logLmu=24.54, sig=0.07) vs Pred nat (24.58, 0.05), unif (24.48, 0.05)
+--- 22-Bin Forward Model: M21_FREE (4-param Table B1) ---
+  Observed                  : med_dL=+0.420 (mean +0.406), RMSE=0.000 | r_S=+1.000 (p=0.00e+00) | med_dsig=-0.230
+  Pw-only (hom 83uJy)       : med_dL=+0.073 (mean +0.101), RMSE=0.328 | r_S=+0.884 (p=5.02e-08) | med_dsig=-0.021
+  Pw+het+persrc (0.18dex)   : med_dL=+0.056 (mean +0.098), RMSE=0.334 | r_S=+0.773 (p=2.47e-05) | med_dsig=-0.008
+  Pw+het+meanRMS (0.18dex)  : med_dL=+0.052 (mean +0.083), RMSE=0.351 | r_S=+0.637 (p=1.42e-03) | med_dsig=+0.012
+  3x3+pw nat (hom 83uJy)    : med_dL=+0.411 (mean +0.410), RMSE=0.046 | r_S=+0.956 (p=4.13e-12) | med_dsig=-0.321
+  3x3+pw unif (hom 83uJy)   : med_dL=+0.349 (mean +0.337), RMSE=0.079 | r_S=+0.960 (p=1.43e-12) | med_dsig=-0.226
+  3x3+pw nat+persrc         : med_dL=+0.389 (mean +0.380), RMSE=0.044 | r_S=+0.977 (p=5.68e-15) | med_dsig=-0.228
+  Per-source vs single-mean-RMS delta (same het sky): med_dL=+0.0082 (max 0.0802), med_dsig=-0.0210
+  All 6 fixed-z SFR slopes (d log Psi / d log L_bol):
+    z=0.6 (n=3): M21=1.20 | Y24_obs=0.51 | Pw=1.12 | Pw+ps=1.15 | Nat=0.53 | Uni=0.63 | Nat+ps=0.63
+    z=1.0 (n=3): M21=0.66 | Y24_obs=0.34 | Pw=0.59 | Pw+ps=0.60 | Nat=0.27 | Uni=0.33 | Nat+ps=0.33
+    z=1.4 (n=4): M21=0.40 | Y24_obs=0.27 | Pw=0.38 | Pw+ps=0.38 | Nat=0.12 | Uni=0.17 | Nat+ps=0.19
+    z=1.8 (n=3): M21=0.37 | Y24_obs=0.26 | Pw=0.45 | Pw+ps=0.42 | Nat=0.13 | Uni=0.18 | Nat+ps=0.20
+    z=2.2 (n=4): M21=0.48 | Y24_obs=0.25 | Pw=0.48 | Pw+ps=0.52 | Nat=0.17 | Uni=0.21 | Nat+ps=0.25
+    z=2.6 (n=3): M21=0.74 | Y24_obs=0.28 | Pw=0.73 | Pw+ps=0.78 | Nat=0.27 | Uni=0.37 | Nat+ps=0.37
+
+--- 22-Bin Forward Model: M21_FIXED (sig=0.45, gam=1.4; Y24 Fig. 6 baseline) ---
+  Observed                  : med_dL=+0.383 (mean +0.375), RMSE=0.000 | r_S=+1.000 (p=0.00e+00) | med_dsig=-0.190
+  Pw-only (hom 83uJy)       : med_dL=+0.073 (mean +0.070), RMSE=0.329 | r_S=+0.024 (p=9.15e-01) | med_dsig=-0.016
+  Pw+het+persrc (0.18dex)   : med_dL=+0.061 (mean +0.066), RMSE=0.335 | r_S=-0.381 (p=8.01e-02) | med_dsig=-0.007
+  Pw+het+meanRMS (0.18dex)  : med_dL=+0.050 (mean +0.042), RMSE=0.367 | r_S=-0.761 (p=3.98e-05) | med_dsig=+0.014
+  3x3+pw nat (hom 83uJy)    : med_dL=+0.369 (mean +0.383), RMSE=0.041 | r_S=+0.988 (p=1.50e-17) | med_dsig=-0.282
+  3x3+pw unif (hom 83uJy)   : med_dL=+0.291 (mean +0.310), RMSE=0.071 | r_S=+0.984 (p=1.65e-16) | med_dsig=-0.210
+  3x3+pw nat+persrc         : med_dL=+0.336 (mean +0.350), RMSE=0.038 | r_S=+0.990 (p=2.04e-18) | med_dsig=-0.209
+  Per-source vs single-mean-RMS delta (same het sky): med_dL=+0.0093 (max 0.1473), med_dsig=-0.0167
+  All 6 fixed-z SFR slopes (d log Psi / d log L_bol):
+    z=0.6 (n=3): M21=1.05 | Y24_obs=0.51 | Pw=1.10 | Pw+ps=1.11 | Nat=0.49 | Uni=0.56 | Nat+ps=0.58
+    z=1.0 (n=3): M21=0.56 | Y24_obs=0.34 | Pw=0.61 | Pw+ps=0.62 | Nat=0.26 | Uni=0.33 | Nat+ps=0.32
+    z=1.4 (n=4): M21=0.38 | Y24_obs=0.27 | Pw=0.43 | Pw+ps=0.44 | Nat=0.15 | Uni=0.20 | Nat+ps=0.21
+    z=1.8 (n=3): M21=0.43 | Y24_obs=0.26 | Pw=0.51 | Pw+ps=0.50 | Nat=0.17 | Uni=0.23 | Nat+ps=0.23
+    z=2.2 (n=4): M21=0.46 | Y24_obs=0.25 | Pw=0.47 | Pw+ps=0.50 | Nat=0.18 | Uni=0.22 | Nat+ps=0.24
+    z=2.6 (n=3): M21=0.70 | Y24_obs=0.28 | Pw=0.72 | Pw+ps=0.76 | Nat=0.27 | Uni=0.35 | Nat+ps=0.37
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 57.6 s (exit 0).
+ALL VERIFICATION ASSERTIONS PASSED in 110.3 s (exit 0).
 ==============================================================================

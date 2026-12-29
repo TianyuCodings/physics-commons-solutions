@@ -2,44 +2,62 @@
 PC-000195 VERIFICATION SUITE (boost-invariant RTA with transverse gradients)
 ==============================================================================
 
-[1] Exact continuum secular reduction vs 2609.20705 matrix (l_max = 26)
-    Sound/shear exact decoupling max cross entry: 2.14e-16
-    w=2.0, k=1.0 sound  matrix lam = 0.64462406 + 0.68908448j | |det(I-Ms)| = 3.23e-06
-    w=5.0, k=2.0 sound  matrix lam = 0.52593369 + 1.42431715j | |det(I-Ms)| = 1.30e-06
-    w=2.0, k=1.0 shear  matrix lam = 0.72031917              | |1-M_yy|    = 3.60e-06
-    w=2.0, k=0.8 z-sh   matrix lam = 1.19828166              | |1-M_zz|    = 1.60e-04
-    k=0, w=0.005: lam_{m=0} - 1/w = 0.21409829 (exact 1 - pi/4 = 0.21460184)
-    k=0 odd-sector identity M_zz(2/w; w, 0) = 1 verified for w in {0.1, 0.25, 1, 5}.
-    Finite-l_max spurious mode at w=1, k=0 (true cut = 2.0): lmax=26 min nonhydro Re(lam) = 1.54545455 (lmax=50: 1.52427184)
-    Early-time dispersion (w=0.002): shear(k=1) lam-1/w = 0.249952 (exact 0.25), z-shear(k=0.6) lam-2/w = 0.199801 (exact 0.20)
-    Quadrature refinement check at w=10, k=4.6691: max|M(160,24) - M(220,32)| = 3.45e-07
-    Closed-form F_sh(eps), F_z(eps) max quadrature error: 1.97e-13, 6.66e-16
+[1] Function-space spectra, Weyl sequences, & continuum secular reduction
+    1a. Weyl sequence residual ||(H(tau) - lam) F_n|| / ||F_n|| (w=1, k=2, gamma=1.5):
+        L= 5.0: L^2(1+1/2w) <= 3.8060e-01 (P_H=1.06e-02) | L^1(1+1/w) <= 5.8486e-01 (P_H=1.58e-01) | H_{5/4}^{(-)} (1+7/4w) <= 4.3173e-01 (P_z=6.17e-02)
+        L=10.0: L^2(1+1/2w) <= 1.8521e-01 (P_H=2.02e-04) | L^1(1+1/w) <= 2.9220e-01 (P_H=7.87e-02) | H_{5/4}^{(-)} (1+7/4w) <= 1.9177e-01 (P_z=6.76e-03)
+        L=20.0: L^2(1+1/2w) <= 9.2503e-02 (P_H=2.16e-07) | L^1(1+1/w) <= 1.4544e-01 (P_H=3.87e-02) | H_{5/4}^{(-)} (1+7/4w) <= 9.2631e-02 (P_z=1.28e-04)
+        L=40.0: L^2(1+1/2w) <= 4.6252e-02 (P_H=1.31e-12) | L^1(1+1/w) <= 7.1414e-02 (P_H=1.80e-02) | H_{5/4}^{(-)} (1+7/4w) <= 4.6252e-02 (P_z=1.36e-07)
+        L=80.0: L^2(1+1/2w) <= 2.3126e-02 (P_H=3.45e-22) | L^1(1+1/w) <= 3.3436e-02 (P_H=6.75e-03) | H_{5/4}^{(-)} (1+7/4w) <= 2.3126e-02 (P_z=8.28e-13)
+    1b. App. A.7 H_P^(m=2, N=120): skew-sym err = 2.84e-14, even Re(lam_0, lam_1) = (1.000639, 1.619637), odd min Re(lam) = 1.601904
+        High-m isotropic H^(-5/4) check (m=10^6, n=3): |A_{m+6}^m - 1/2| = 1.62e-05, |t_{m+6}^m - sqrt(14)| = 1.40e-05
+        k=0 L^2 exit thresholds: w_*^(0) = 0.59857962 (m=0), w = 0.5 (m=+-1), w = 1.5 (z-shear; w=1 in L^1, w=0.25 in H_{5/4}^{(-)})
+    1c. Exact continuum secular reduction vs 2609.20705 matrix (l_max = 26):
+        Sound/shear exact decoupling max cross entry: 2.14e-16
+        w=2.0, k=1.0 sound  matrix lam = 0.64462406 + 0.68908448j | |det(I-Ms)| = 3.23e-06
+        w=5.0, k=2.0 sound  matrix lam = 0.52593369 + 1.42431715j | |det(I-Ms)| = 1.30e-06
+        w=2.0, k=1.0 shear  matrix lam = 0.72031917              | |1-M_yy|    = 3.60e-06
+        w=2.0, k=0.8 z-sh   matrix lam = 1.19828166              | |1-M_zz|    = 1.56e-04
+        k=0, w=0.005: lam_{m=0} - 1/w = 0.21409829 (exact 1 - pi/4 = 0.21460184)
+        k=0 odd identities M_zz(2/w; w, 0) = 1 and M_zz(1+7/(4w); w, 0) = 4w verified (max rel err = 1.07e-15).
+        Global l<=lmax boundary mode (w=1, k=0, L^2 edge = 1.5, smooth cut = 2.0): lmax=26 -> 1.54545455, lmax=50 -> 1.52427184
+        Early-time dispersion (w=0.002): shear(k=1) lam-1/w = 0.249952 (exact 0.25), z-shear(k=0.6) lam-2/w = 0.199801 (exact 0.20)
+        Quadrature refinement: even sound max diff = 3.45e-07, odd M_zz(2.75,1,1.3253) diff = 3.77e-15
+        Boundary kernels: max err F_sh = 1.97e-13, F_z = 6.66e-16, G_z(1e-4; 7/4) asymp err = 3.29e-08
 
 [2] Complete exact phase diagram in (w = tau/tau_R, k*tau_R)
-    Exact closed-form constants:
-      k_c^sound(inf)*tau_R          = 4.531391201677  (omega_c/k_c = 0.802544865833)
-      k_c^shear(inf)*tau_R = 3pi/4  = 2.356194490192
-      k_c^shear(0+)*tau_R           = 2.000000000000  (small-w slope = 0.154402094747, -15.12% vs static)
-      k_c^(z)(0+)*tau_R             = 1.000000000000  (small-w slope = 0.399103802278, -57.56% vs static)
-      c_0'(1) + 3 c_1'(1)           = 0.240573002951  (Catalan G = 0.915965594177)
-      C_sound = lim k_c^snd*sqrt(w) = 5.448464089754  ((1-omega_c/k_c)/w -> 0.1306762)
-      k_EP(0+)*tau_R                = 0.147456121630  (z_EP = 6.035813974757, lam_EP - 1/w = 0.109982280400)
-      Large-w slopes: shear -4/(3pi)= -0.4244131816, z-shear -4/pi = -1.2732395447
+    Exact closed-form & threshold constants:
+      k_c^sound(inf)*tau_R            = 4.531391201677  (omega_c/k_c = 0.802544865833)
+      k_c^shear(inf)*tau_R = 3pi/4    = 2.356194490192
+      k_c^shear(0+)*tau_R             = 2.000000000000  (small-w slope = 0.154402094747, -15.12% vs static)
+      k_{c,gap}^(z)(w) threshold       : w_c^(z) = 1/4, I_2(7/4) = 116.474901332381, D_z(1/4) = 0.454980083330
+        C_z^gap = 2/sqrt(D_z(1/4))    = 2.965062162042  (k_{c,gap}^(z) ~ C_z^gap * sqrt(w - 1/4) as w -> 1/4+)
+        Large-w slope: -5/pi          = -1.5915494309  (vs D_z(2) cont=0.30880398, mat=0.30880416)
+      k_{c,cut}^(z)(0+)*tau_R          = 1.000000000000  (small-w slope = 0.399103802278, -57.56% vs static)
+        Large-w slopes: shear -4/(3pi)= -0.4244131816, z-cut -4/pi = -1.2732395447
+      c_0'(1) + 3 c_1'(1)             = 0.240573002951  (Catalan G = 0.915965594177)
+      C_sound = lim k_c^snd*sqrt(w)   = 5.448464089754  ((1-omega_c/k_c)/w -> 0.1306762)
+      k_EP(0+)*tau_R                  = 0.147456121630  (z_EP = 6.035813974757, lam_EP - 1/w = 0.109982280400)
 
     Phase boundary table (tau_R = 1):
-       w        k_EP(w)      k_c^(z)(w)    k_c^shear(w)   k_c^sound(w)    omega_c/k_c    k_c^snd*sqrt(w)
-     10.00    0.02503404    2.23439092     2.31699811     4.66910931    0.82056919    14.76502005
-      5.00    0.04384509    2.12259610     2.28349260     4.81684377    0.83710112    10.77079011
-      2.00    0.07823815    1.83717682     2.20843680     5.36980327    0.87889523     7.59404861
-      1.00    0.10390925    1.50665942     2.13638468     6.50174783    0.91998215     6.50174783
-      0.50    0.12281849    1.23864670     2.07576236     8.48902817    0.95201982     6.00264939
-      0.20    0.13685527    1.08632072     2.03107095    12.72245826    0.97755220     5.68965630
-      0.10    0.14203057    1.04152419     2.01552420    17.62691742    0.98797289     5.57412072
-      0.05    0.14471232    1.02035621     2.00774556    24.65364314    0.99374430     5.51272220
-      0.02    0.14635121    1.00804594     2.00309253    38.71083933    0.99743291     5.47453940
-      0.01    0.14690244    1.00400697     2.00154518    54.61573356    0.99870502     5.46157336
-    Asymptotic check w=0.001: (k_c^sh-2)/w = 0.15441398, (k_c^z-1)/w = 0.39926101
-    Asymptotic check w=500.0: (3pi/4-k_c^sh)*w = 0.42371828, (3pi/4-k_c^z)*w = 1.27215961
+       w        k_EP(w)     k_{c,gap}^(z)  k_{c,cut}^(z)   k_c^shear(w)   k_c^sound(w)   omega_c/k_c   k_c^snd*sqrt(w)
+     10.00    0.02503404     2.20373999     2.23440035     2.31699811     4.66910931    0.82056919    14.76502005
+      5.00    0.04384509     2.06367302     2.12261742     2.28349260     4.81684377    0.83710112    10.77079011
+      2.00    0.07823815     1.70914173     1.83718627     2.20843680     5.36980327    0.87889523     7.59404861
+      1.00    0.10390925     1.32529792     1.50666359     2.13638468     6.50174783    0.91998215     6.50174783
+      0.50    0.12281849     0.98746008     1.23864829     2.07576236     8.48902817    0.95201982     6.00264939
+      0.30    0.13193104     0.58838038     1.13433544     2.04642175    10.58569587    0.96825886     5.79802441
+      0.26    0.13387075     0.28879338     1.11475544     2.04031847    11.28718836    0.97186219     5.75535937
+      0.25    0.13436191      --- (0)       1.10993729     2.03878409    11.48912272    0.97278564     5.74456136
+      0.20    0.13685527      --- (0)       1.08632122     2.03107095    12.72245826    0.97755220     5.68965630
+      0.10    0.14203057      --- (0)       1.04152442     2.01552420    17.62691742    0.98797289     5.57412072
+      0.05    0.14471232      --- (0)       1.02035632     2.00774556    24.65364314    0.99374430     5.51272220
+      0.02    0.14635121      --- (0)       1.00804599     2.00309253    38.71083933    0.99743291     5.47453940
+      0.01    0.14690244      --- (0)       1.00400699     2.00154518    54.61573356    0.99870502     5.46157336
+    Asymptotic checks:
+      w=0.001    : (k_c^sh-2)/w = 0.15441398, (k_{c,cut}^(z)-1)/w = 0.39926311
+      w=1/4+1e-5 : k_{c,gap}^(z)/sqrt(w-1/4) = 2.96498193 (exact 2.96506216)
+      w=500.0    : (3pi/4-k_c^sh)*w = 0.42371828, (3pi/4-k_{c,cut}^(z))*w = 1.27207057, (3pi/4-k_{c,gap}^(z))*w = 1.59014653
 
 [3] Exact late-time (w -> inf) moment & sector populations and spectral-gap identity
       k      Re(eps)    ||l<=1||^2   1-Re(eps)    ||l<=2||^2   r_{|m|<=1}   r_{|m|<=2}
@@ -84,8 +102,8 @@ PC-000195 VERIFICATION SUITE (boost-invariant RTA with transverse gradients)
     1-e-fold sound cutoff:            K_1^sound = 4.15510438 (w_EP = 0.00125820, w_dehydro = 1.76278910, tau_d/tau_* = 2.34045628)
     Sound/shear survival ratio K_1^sound/K_1^shear = 2.278404 (vs static 1.923182)
     At K = K_1^sound: static w_dehydro = 1.189321 vs expanding 1.762789 (+48.22% in w, +80.45% in proper time tau!)
-    At KoMPoST w_hyd = 4pi/5 = 2.513274: k_c^shear*tau_R = 2.23038180 (-5.34%), k_c^sound*tau_R = 5.16042812 (+13.88%)
+    At KoMPoST w_hyd = 4pi/5 = 2.513274: k_c^shear*tau_R = 2.23038180 (-5.34%), k_c^sound*tau_R = 5.16042812 (+13.88%), k_{c,gap}^(z)*tau_R = 1.81922030 (-22.79%), k_{c,cut}^(z)*tau_R = 1.92662734 (-18.23%)
 
 ==============================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 16.72 s.
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 18.50 s.
 ==============================================================================

@@ -1,20 +1,20 @@
-========================================================================================
-PC-000209 (PC-209) COMPLETE ANALYTICAL & NUMERICAL VERIFICATION SUITE
-========================================================================================
+==============================================================================================
+PC-000209 (PC-209) COMPLETE ANALYTICAL & NUMERICAL VERIFICATION SUITE (REVISED)
+==============================================================================================
 
 [SECTION 1] Bikai Gao (2026), arXiv:2602.12503 — Beta-Eq, Omega-Gap & Causal TOV Audit
-----------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------------
 m0=500 MeV: BUG onsets={'L': 1.85, 'X-': 3.1, 'X0': 3.95} | TRUE onsets={'L': 1.05, 'X-': 2.35, 'X0': 3.85, 'L*': 3.9}
    NUC Mmax=1.371 (no-crust:1.352) Msun, TRUE-HYP Mmax=0.635 Msun | Euler err: true=3.6e-12, bug=9.06e-02
    Causal UB (cs2=1)   @(2,3,4,5 n0): [2.92, 2.425, None, None] | n_tr^max(2.01,2.08)=(3.90,3.90) n0
    Causal UB (cs2=1/3) @(2,3,4,5 n0): [1.891, 1.692, None, None] | n_tr^max(2.01,2.08)=(1.71,1.57) n0
 m0=600 MeV: BUG onsets={'L': 3.15, 'X-': 3.6, 'X0': 4.7} | TRUE onsets={'L': 1.25, 'X-': 2.4, 'X0': 4.3, 'L*': 4.55}
-   NUC Mmax=1.491 (no-crust:1.479) Msun, TRUE-HYP Mmax=0.829 Msun | Euler err: true=1.1e-12, bug=5.09e-01
+   NUC Mmax=1.492 (no-crust:1.479) Msun, TRUE-HYP Mmax=0.829 Msun | Euler err: true=1.1e-12, bug=5.09e-01
    Causal UB (cs2=1)   @(2,3,4,5 n0): [2.917, 2.417, 2.142, None] | n_tr^max(2.01,2.08)=(4.74,4.32) n0
    Causal UB (cs2=1/3) @(2,3,4,5 n0): [1.886, 1.674, 1.629, None] | n_tr^max(2.01,2.08)=(1.70,1.56) n0
    [Fig. 5 forensic @m0=600 BUG]: L vanishes by 4.85n0 (Y_L=0.0004); @5.35n0 p=0.251, n=0.260, X-=0.251, X0=0.238, e=2.3e-07
 m0=700 MeV: BUG onsets={'X-': 4.45, 'L': 5.55, 'X0': 6.0} | TRUE onsets={'L': 1.7, 'X-': 2.5, 'X0': 5.15, 'L*': 5.8}
-   NUC Mmax=1.537 (no-crust:1.531) Msun, TRUE-HYP Mmax=1.082 Msun | Euler err: true=1.3e-12, bug=2.34e-01
+   NUC Mmax=1.537 (no-crust:1.530) Msun, TRUE-HYP Mmax=1.082 Msun | Euler err: true=1.3e-12, bug=2.34e-01
    Causal UB (cs2=1)   @(2,3,4,5 n0): [2.917, 2.409, 2.122, 1.938] | n_tr^max(2.01,2.08)=(4.56,4.19) n0
    Causal UB (cs2=1/3) @(2,3,4,5 n0): [1.883, 1.649, 1.569, 1.559] | n_tr^max(2.01,2.08)=(1.70,1.57) n0
 m0=800 MeV: BUG onsets={'X-': 6.0, 'L': 7.35} | TRUE onsets={'L': 2.75, 'X-': 2.85, 'X0': 7.15}
@@ -26,37 +26,77 @@ m0=900 MeV: BUG onsets={} | TRUE onsets={'X-': 3.7, 'L': 4.35, 'S-': 6.8}
    Causal UB (cs2=1)   @(2,3,4,5 n0): [2.907, 2.375, 2.057, 1.839] | n_tr^max(2.01,2.08)=(4.19,3.91) n0
    Causal UB (cs2=1/3) @(2,3,4,5 n0): [1.862, 1.562, 1.385, 1.266] | n_tr^max(2.01,2.08)=(1.68,1.56) n0
 
-Gao Table VIII hyperon potentials at saturation (n0=0.16 fm^-3) & required g_wH/g_wN for U_L=-30, U_Xi=-18 MeV:
-   m0=500: VwN=120.13 MeV | U_L=-140.91 (req x_wL=1.59), U_Xi=-139.58 (req x_wXi=1.35)
-   m0=600: VwN= 96.30 MeV | U_L=-119.18 (req x_wL=1.59), U_Xi=-122.17 (req x_wXi=1.42)
-   m0=700: VwN= 73.40 MeV | U_L= -98.75 (req x_wL=1.60), U_Xi=-106.11 (req x_wXi=1.53)
-   m0=800: VwN= 49.33 MeV | U_L= -76.52 (req x_wL=1.61), U_Xi= -88.74 (req x_wXi=1.77)
-   m0=900: VwN= 20.92 MeV | U_L= -48.91 (req x_wL=1.57), U_Xi= -68.64 (req x_wXi=2.75)
+Gao Table VIII (printed in arXiv:2602.12503) vs. our recomputed Eq. (65) values at saturation (n0=0.16 fm^-3):
+   m0=500: VwN=120.13 | Gao Tab.VIII: U_L=-141.87, U_S=80.00, U_Xi=-133.81 (req x_wL=1.60, x_wXi=1.28[-20]/1.30[-18])
+          Recomp Tab.VII gap (Eq.65): U_L=-140.91, U_S=80.08, U_Xi=-139.58 (req x_wL=1.59, x_wXi=1.35[-18])
+          HVH diag (m_Xi_vac-1318=+6.64): U_L=-141.83, U_Xi(vac)=-140.40, U_Xi(sub 1318)=-133.75 (err vs Tab.VIII: dL=+0.04, dXi=+0.06)
+   m0=600: VwN= 96.30 | Gao Tab.VIII: U_L=-120.19, U_S=64.15, U_Xi=-118.73 (req x_wL=1.60, x_wXi=1.36[-20]/1.38[-18])
+          Recomp Tab.VII gap (Eq.65): U_L=-119.18, U_S=64.20, U_Xi=-122.17 (req x_wL=1.59, x_wXi=1.42[-18])
+          HVH diag (m_Xi_vac-1318=+4.38): U_L=-120.23, U_Xi(vac)=-123.16, U_Xi(sub 1318)=-118.78 (err vs Tab.VIII: dL=-0.04, dXi=-0.05)
+   m0=700: VwN= 73.40 | Gao Tab.VIII: U_L= -99.31, U_S=48.98, U_Xi=-104.41 (req x_wL=1.61, x_wXi=1.48[-20]/1.51[-18])
+          Recomp Tab.VII gap (Eq.65): U_L= -98.75, U_S=48.93, U_Xi=-106.11 (req x_wL=1.60, x_wXi=1.53[-18])
+          HVH diag (m_Xi_vac-1318=+2.33): U_L= -99.28, U_Xi(vac)=-106.67, U_Xi(sub 1318)=-104.34 (err vs Tab.VIII: dL=+0.03, dXi=+0.07)
+   m0=800: VwN= 49.33 | Gao Tab.VIII: U_L= -77.03, U_S=32.88, U_Xi= -88.61 (req x_wL=1.62, x_wXi=1.72[-20]/1.76[-18])
+          Recomp Tab.VII gap (Eq.65): U_L= -76.52, U_S=32.89, U_Xi= -88.74 (req x_wL=1.61, x_wXi=1.77[-18])
+          HVH diag (m_Xi_vac-1318=+0.82): U_L= -77.04, U_Xi(vac)= -89.43, U_Xi(sub 1318)= -88.61 (err vs Tab.VIII: dL=-0.01, dXi=-0.00)
+   m0=900: VwN= 20.92 | Gao Tab.VIII: U_L= -48.94, U_S=13.98, U_Xi= -68.93 (req x_wL=1.57, x_wXi=2.67[-20]/2.77[-18])
+          Recomp Tab.VII gap (Eq.65): U_L= -48.91, U_S=13.95, U_Xi= -68.64 (req x_wL=1.57, x_wXi=2.75[-18])
+          HVH diag (m_Xi_vac-1318=+0.25): U_L= -48.97, U_Xi(vac)= -69.15, U_Xi(sub 1318)= -68.89 (err vs Tab.VIII: dL=-0.03, dXi=+0.04)
 
-Exact saturation refit sensitivity at m0=800 MeV (ss0=127.9 MeV):
+Saturation refit sensitivity at m0=800 MeV (ss0=127.9 MeV):
    (K0=240, L0=70, S0=31): gw=4.951, NUC Mmax=1.398, Causal(cs2=1) @4n0=2.097, @5n0=1.895 Msun
    (K0=260, L0=70, S0=31): gw=5.121, NUC Mmax=1.447, Causal(cs2=1) @4n0=2.104, @5n0=1.905 Msun
    (K0=240, L0=75, S0=31): gw=4.951, NUC Mmax=1.425, Causal(cs2=1) @4n0=2.103, @5n0=1.900 Msun
    (K0=260, L0=75, S0=34): gw=5.121, NUC Mmax=1.435, Causal(cs2=1) @4n0=2.099, @5n0=1.900 Msun
-   (K0=240, L0=50, S0=31): gw=4.951, NUC Mmax=1.393, Causal(cs2=1) @4n0=2.098, @5n0=1.902 Msun
+   (K0=240, L0=50, S0=31): gw=4.951, NUC Mmax=1.394, Causal(cs2=1) @4n0=2.098, @5n0=1.902 Msun
 
-[SECTION 2] General Scalar-Potential-Independent Parity-Doublet Obstruction Theorem
-----------------------------------------------------------------------------------------
+[SECTION 2] General Scalar-Potential-Independent PDM Bound (m0-dependent & Low-Density Audit)
+----------------------------------------------------------------------------------------------
 Hard saturation cutoff (Vw_max = 0): m_N,min = 884.73 MeV => m0_max = 956.41 MeV
-   m0=750: m_min=714.76, Vw_max=161.38 (gw_max=8.971) | Mmax_UB(crust@0.5n0)=3.430, (chiEFT@n0)=3.046 Msun | max(cs2)=0.762
-   m0=800: m_min=759.05, Vw_max=119.67 (gw_max=7.725) | Mmax_UB(crust@0.5n0)=2.964, (chiEFT@n0)=2.703 Msun | max(cs2)=0.716 | min(P_env - P_Gao)=+6.91 MeV/fm^3
-   m0=850: m_min=801.91, Vw_max= 79.05 (gw_max=6.279) | Mmax_UB(crust@0.5n0)=2.462, (chiEFT@n0)=2.297 Msun | max(cs2)=0.625
-   m0=880: m_min=826.68, Vw_max= 55.48 (gw_max=5.260) | Mmax_UB(crust@0.5n0)=2.139, (chiEFT@n0)=2.017 Msun | max(cs2)=0.547
-   m0=890: m_min=834.74, Vw_max= 47.79 (gw_max=4.882) | Mmax_UB(crust@0.5n0)=2.027, (chiEFT@n0)=1.916 Msun | max(cs2)=0.515
-   m0=900: m_min=842.69, Vw_max= 40.21 (gw_max=4.478) | Mmax_UB(crust@0.5n0)=1.912, (chiEFT@n0)=1.811 Msun | max(cs2)=0.479 | min(P_env - P_Gao)=+4.27 MeV/fm^3
-   Verify m_N=m_min dominance at m0=900 over [m_min, 939] x u>=0: max excess = 0.00e+00
-   Critical m0 (crust@0.5n0):  2.01 Msun -> 891.5 MeV, 2.08 Msun -> 885.3 MeV
-   Critical m0 (chiEFT@1.0n0): 2.01 Msun -> 880.7 MeV, 2.08 Msun -> 873.5 MeV
+Analytical sub-causality check (incl. 64 x_p=0 pts): max(cs2)=0.9408 <= max(Schur UB)=0.9409 < 1.0
+Closed-form Hessian derivative check: max[(dP_ref/dm_N)_{eps,u} / n_s] = -1.431e-04 < 0
+Sub-saturation crust check (eps <= 76.86 MeV/fm^3, P_free_n(0.5n0)=1.147 MeV/fm^3):
+   Gao m0=700: P(0.5n0)=0.425 MeV/fm^3 | max(P_Gao - P_crust) below 0.5n0 = -0.127 MeV/fm^3
+   Gao m0=800: P(0.5n0)=0.336 MeV/fm^3 | max(P_Gao - P_crust) below 0.5n0 = -0.126 MeV/fm^3
+   Gao m0=900: P(0.5n0)=0.093 MeV/fm^3 | max(P_Gao - P_crust) below 0.5n0 = -0.081 MeV/fm^3
+
+m0-dependent upper-envelope ceiling M_max^{PDM,UB}(m0) [M_sun] across five low-density treatments:
+  m0  | m_min  Vw_max | chiEFT@n0 | SLy4@0.5n0 | FreeN@0.5n0 | NoCr_u<=1.55e-4 | PureEnv(e>=1) [R, Pc] | cs2_max
+  750 | 714.76 161.38 |   3.045   |    3.420   |    3.429    |  3.740 (R=29.1) | 4.053 [R=40.2, Pc=16.1] | 0.761
+  800 | 759.05 119.67 |   2.702   |    2.957   |    2.964    |  3.122 (R=25.1) | 3.373 [R=36.0, Pc=18.9] | 0.715 (min P_env-P_Gao=+6.92)
+  850 | 801.91  79.05 |   2.296   |    2.457   |    2.463    |  2.528 (R=21.4) | 2.737 [R=33.2, Pc=18.5] | 0.626
+  880 | 826.68  55.48 |   2.017   |    2.135   |    2.140    |  2.170 (R=19.4) | 2.377 [R=34.3, Pc=11.9] | 0.549
+  890 | 834.74  47.79 |   1.917   |    2.023   |    2.028    |  2.049 (R=18.7) | 2.264 [R=36.0, Pc= 8.1] | 0.516
+  900 | 842.69  40.21 |   1.812   |    1.908   |    1.913    |  1.926 (R=18.1) | 2.160 [R=38.0, Pc= 5.4] | 0.482 (min P_env-P_Gao=+4.26)
+  910 | 850.50  32.75 |   1.703   |    1.790   |    1.796    |  1.801 (R=17.5) | 2.064 [R=39.5, Pc= 3.8] | 0.442
+  920 | 858.18  25.41 |   1.588   |    1.669   |    1.675    |  1.674 (R=17.0) | 1.976 [R=40.5, Pc= 3.0] | 0.398
+
+Low-density pure-envelope diagnostics at m0=900 MeV:
+   P_env(eps_cc=76.86) = 4.00 MeV/fm^3 vs P_free_n(0.5n0) = 1.15 MeV/fm^3
+   Reviewer-grid rerun (rn>=0.01, e_surf=1.0): Mmax=2.128 Msun (R=33.9 km, Pc=8.6 MeV/fm^3)
+   Extended pure env   (rn>=1e-5, e_surf=0.01): Mmax=2.316 Msun (R=79.8 km, Pc=0.88 MeV/fm^3)
+
+Finite-grid m_N = m_min dominance across m0 in [750,900], m_N in [m_min,939], eps>=1, u>=0: max excess = 0.00e+00
+TOV monotonicity stress test at m0=900 (delta M_max vs FreeN@0.5n0): dust_crust=-0.0086, plat_77_200=-0.1727, plat_150_400=-0.2794, soft_hi_500=-0.0058
+Composition check — adding N*(1535) at minimum possible mass m_{N-} = m0 (sigma=0):
+   m0=750: max[P_env(N+N*) - P_env(N)] = +27.943 MeV/fm^3 (at eps=6000.0), min =  -4.010
+   m0=800: max[P_env(N+N*) - P_env(N)] = +17.338 MeV/fm^3 (at eps=5870.4), min = -10.761
+   m0=850: max[P_env(N+N*) - P_env(N)] =  +0.000 MeV/fm^3 (at eps=  76.9), min = -85.246
+   m0=880: max[P_env(N+N*) - P_env(N)] =  +0.000 MeV/fm^3 (at eps= 138.6), min = -83.060
+   m0=890: max[P_env(N+N*) - P_env(N)] =  +0.000 MeV/fm^3 (at eps= 122.9), min = -82.276
+   m0=900: max[P_env(N+N*) - P_env(N)] =  +0.000 MeV/fm^3 (at eps=  86.7), min = -81.458
+
+Numerical crossover thresholds m0* [MeV] where M_max^{PDM,UB}(m0) crosses 2.08, 2.01, and 2.00 M_sun:
+   chiEFT@1.0n0    : 2.08 Msun -> 873.5 MeV | 2.01 Msun -> 880.7 MeV | 2.00 Msun -> 881.7 MeV
+   SLy4@0.5n0      : 2.08 Msun -> 885.0 MeV | 2.01 Msun -> 891.2 MeV | 2.00 Msun -> 892.0 MeV
+   FreeN@0.5n0     : 2.08 Msun -> 885.4 MeV | 2.01 Msun -> 891.6 MeV | 2.00 Msun -> 892.5 MeV
+   NoCr_u<=1.55e-4 : 2.08 Msun -> 887.5 MeV | 2.01 Msun -> 893.2 MeV | 2.00 Msun -> 894.0 MeV
+   PureEnv(e>=1)   : 2.08 Msun -> 908.3 MeV | 2.01 Msun -> 916.1 MeV | 2.00 Msun -> 917.2 MeV
 
 [SECTION 3] Zhu et al. (2026), arXiv:2602.07939 — Thermodynamic & Beta-Eq Audit
-----------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------------
 3a. DSE check at SNM saturation kF0=262.88 MeV: Abar=(1.00121, 1.00519, 0.98142), A2(eps=0)=0.98045 (Zhu24 Fig.5: 0.98041)
-    Exact analytical vs numerical thermodynamic deficit in SNM (central FD dr=1e-4):
+    Analytical vs numerical thermodynamic deficit in SNM (central FD dr=1e-4):
       r=1.0: P_Eq47= -0.0695, P_thermo= -2.5106 | dP_num= -2.4412, dP_ana= -2.4412 MeV/fm^3 (rel_err=4.15e-09)
       r=1.5: P_Eq47= +6.2818, P_thermo= +1.5179 | dP_num= -4.7640, dP_ana= -4.7640 MeV/fm^3 (rel_err=3.63e-09)
       r=2.0: P_Eq47=+26.3721, P_thermo=+19.4084 | dP_num= -6.9637, dP_ana= -6.9637 MeV/fm^3 (rel_err=6.39e-10)
@@ -69,7 +109,7 @@ Hard saturation cutoff (Vw_max = 0): m_N,min = 884.73 MeV => m0_max = 956.41 MeV
     Eq. (52) residuals: mu_n-mu_p-mu_e=-6.86 MeV | mu_L-mu_n=-188.45 MeV | mu_X--(mu_n+mu_e)=-347.43 MeV | mu_S--(mu_n+mu_e)=-172.62 MeV
 
 3c. Faithful self-consistent solutions of Zhu et al. (2026) Eqs. (13)-(56):
-   L60   NUC DSE       : Mmax(P47)=2.672 (nc:2.662), Mmax(Pth)=2.587 Msun | @4nB0 Yp=0.101, YL=0.000, YX-=0.000 | nDU@nann0(nanMsun)
+   L60   NUC DSE       : Mmax(P47)=2.672 (nc:2.662), Mmax(Pth)=2.587 Msun | @4nB0 Yp=0.101, YL=0.000, YX-=0.000 | nDU:none (<=7nB0)
    L80   NUC DSE       : Mmax(P47)=2.661 (nc:2.651), Mmax(Pth)=2.575 Msun | @4nB0 Yp=0.153, YL=0.000, YX-=0.000 | nDU@3.40n0(2.54Msun)
    L87.6 NUC DSE       : Mmax(P47)=2.669 (nc:2.659), Mmax(Pth)=2.591 Msun | @4nB0 Yp=0.203, YL=0.000, YX-=0.000 | nDU@2.60n0(2.22Msun)
    hL60  HYP DSE       : Mmax(P47)=2.295 (nc:2.276), Mmax(Pth)=2.138 Msun | @4nB0 Yp=0.175, YL=0.155, YX-=0.167 | hDU@2.60n0(2.13Msun), nDU@5.60n0(2.26Msun)
@@ -87,4 +127,4 @@ Hard saturation cutoff (Vw_max = 0): m_N,min = 884.73 MeV => m0_max = 956.41 MeV
       r=4.0: P47= 145.22, Pth= 140.67 (  -3.1%) | dP_num= -4.55, dP_ana= -4.59 MeV/fm^3 (diff=+3.90e-02)
 
 [SECTION 4] Running Strict Assertions...
-ALL ASSERTIONS PASSED in 84.19 s.
+ALL ASSERTIONS PASSED in 112.86 s.

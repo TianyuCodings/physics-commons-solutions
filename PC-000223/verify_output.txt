@@ -1,5 +1,5 @@
 ========================================================================
-MODULE 1: Relativistic Spreading Criticality, QSVT Filter & 3+1D Dilution
+MODULE 1: Relativistic Spreading Criticality, 3+1D Dilution & Filters
 ========================================================================
   [I=2 pi+pi+ (400 MeV)] k0=144.76 MeV, vg=0.7238, sig_crit=1.280 fm, sig_opt=1.811 fm, d0_min=20.20 fm
     Exact rel. Fourier vs quad width: 17.0875 vs 17.0872 fm (rel_err=1.71e-05, cubic_param=3.95e-04)
@@ -9,17 +9,21 @@ MODULE 1: Relativistic Spreading Criticality, QSVT Filter & 3+1D Dilution
   [QSVT Gaussian Filter] gamma=10.0, eps=1e-04: D_pred= 47, max_uniform_err=1.89e-06 < 1e-04 [PASS]
   [QSVT Gaussian Filter] gamma=30.0, eps=1e-06: D_pred=166, max_uniform_err=2.08e-08 < 1e-06 [PASS]
   [QSVT Gaussian Filter] gamma=80.0, eps=1e-08: D_pred=504, max_uniform_err=2.43e-10 < 1e-08 [PASS]
+  [Fourier-LCU IP Filter] tau=1.0, lam_H= 20.0, eps=1e-04: B= 7 bits, l1=0.99999705, T_bin/t_max=1.07, max_err=2.95e-06 < 1e-04 [PASS]
+  [Fourier-LCU IP Filter] tau=2.0, lam_H= 50.0, eps=1e-06: B=10 bits, l1=0.99999997, T_bin/t_max=1.46, max_err=3.07e-08 < 1e-06 [PASS]
+  [Fourier-LCU IP Filter] tau=3.0, lam_H=100.0, eps=1e-08: B=12 bits, l1=1.00000000, T_bin/t_max=1.70, max_err=2.95e-10 < 1e-08 [PASS]
 
 ========================================================================
-MODULE 2: Exact SU(3) Gauge-Covariant Tree-Givens Haag-Ruelle Operator
+MODULE 2: Exact SU(3) Tree-Givens Smeared Haag-Ruelle & W_sm Identity
 ========================================================================
   Exact operator identity error      : 5.51e-15
   Canonical anticommutation error    : 1.13e-14
   Unitarity error ||gamma^2 - I||    : 1.21e-14
   Exact SU(3) local gauge invariance : 6.89e-14 (covariance: 4.86e-14)
-  Continuum a=0.08 fm: point-LCU 2pi suppression (a/r_s)^12 = 1.21e-11 vs Tree-Givens O(1)!
-  Continuum a=0.04 fm: point-LCU 2pi suppression (a/r_s)^12 = 2.95e-15 vs Tree-Givens O(1)!
-  Continuum a=0.02 fm: point-LCU 2pi suppression (a/r_s)^12 = 7.20e-19 vs Tree-Givens O(1)!
+  Disjoint-ball W_sm (dim=4096)      : ||[K01, K23]||=0.00e+00, factorization err=5.01e-16
+  Continuum a=0.08 fm: point-LCU 2pi suppression (a/r_s)^12 = 1.21e-11 vs Tree-Givens O(1)
+  Continuum a=0.04 fm: point-LCU 2pi suppression (a/r_s)^12 = 2.95e-15 vs Tree-Givens O(1)
+  Continuum a=0.02 fm: point-LCU 2pi suppression (a/r_s)^12 = 7.20e-19 vs Tree-Givens O(1)
 
 ========================================================================
 MODULE 3: Non-Abelian SU(2) Pauli-Split Trotter vs Qubitization Leakage
@@ -41,59 +45,92 @@ MODULE 4: Exact SU(3) Single-Plaquette Electric-Casimir Truncation Bounds
   Verified super-exponential SU(3) electric-Casimir decay & weak-coupling 1/g growth [PASS]
 
 ========================================================================
-MODULE 5: 1+1D Periodic Kogut-Susskind Schwinger Meson-Meson Scattering
-========================================================================
-  N=14 staggered sites (dim=10296), E0=-1.939493, M_V=1.602239, |<vac|J_n|vac>|=8.03e-17
-  Lüscher q=1 (k=0.4488): E2=3.254339 (res=5.42e-02), k*=0.32872, delta_L=+0.8405 rad (+48.16 deg)
-  Lüscher q=2 (k=0.8976): E2=3.514688 (res=2.27e-02), k*=0.87878, delta_L=+0.1317 rad (+7.55 deg)
-  Lüscher q=3 (k=1.3464): E2=3.821404 (res=4.47e-03), k*=1.38929, delta_L=-0.3003 rad (-17.20 deg)
-  [RT vs Lüscher q=2, k0=0.8976, 2T=20.03]:
-    Real-time S_hat = +0.8057+0.2778j (|S|=0.8522), delta_RT=+0.1660 rad (+9.51 deg), P_el=0.02874
-    Lüscher wp S_L  = +0.7956+0.2199j (|S|=0.8254), delta_Lavg=+0.1348 rad (+7.73 deg), pt=+6.41 deg
-  [RT vs Lüscher q=3, k0=1.3464, 2T=21.01]:
-    Real-time S_hat = +0.8406-0.5409j (|S|=0.9996), delta_RT=-0.2859 rad (-16.38 deg), P_el=0.07951
-    Lüscher wp S_L  = +0.8156-0.4274j (|S|=0.9208), delta_Lavg=-0.2414 rad (-13.83 deg), pt=-15.60 deg
-  Verified real-time Haag-Ruelle phase shift & unitarity vs independent Lüscher [PASS]
-
-========================================================================
-MODULE 6: 3+1D Physical SU(3) Lattice QCD Resource Optimization & Scaling
+MODULE 5: 1+1D Periodic Schwinger Exact-ED Multi-Volume Luescher vs RT
 ========================================================================
 
---- I=2 pi+pi+ (400 MeV) ---
-  [Bare Gaussian O(sig_k^2)]
-    eps=1e-01: a=0.1247 fm (g^2=1.47), L=  51.6 fm (N=  414), 2T= 35.7 fm, Q_sc=7/Q_prov=14, Qub(sc)=1.23e+10, T(PW,sc)=7.84e+22, T(PW,prov)=2.32e+23, T(G,QAE)=1.35e+23
-    eps=1e-02: a=0.0394 fm (g^2=1.20), L= 187.4 fm (N= 4753), 2T=129.5 fm, Q_sc=7/Q_prov=18, Qub(sc)=1.87e+13, T(PW,sc)=1.69e+28, T(PW,prov)=7.13e+28, T(G,QAE)=5.19e+28
-    eps=1e-03: a=0.0125 fm (g^2=1.02), L= 671.2 fm (N=53818), 2T=463.6 fm, Q_sc=8/Q_prov=21, Qub(sc)=3.09e+16, T(PW,sc)=3.91e+33, T(PW,prov)=1.72e+34, T(G,QAE)=3.79e+34
+--- 5A. Original Coupling (m=0.5, g=0.9): Exact Shift-Invert ED (N=10,12,14) ---
+    N=10 resonance : E2=3.433715 (res=2.3e-15, ov=0.066), k*=0.73806, delta_L=-31.44 deg
+  N=14 (dim=10296): E0=-1.939493, M_V=1.602239, |<vac|J_n|vac>|=9.77e-17
+    N=14 q=1 exact ED: E2=3.241430 (res=2.6e-14, dom_wt_in_tau7=94.4%), k*=0.28211, delta_L=+66.85 deg
+    N=14 q=2 exact ED: E2=3.520648 (res=1.9e-14, dom_wt_in_tau7=86.8%), k*=0.88877, delta_L= +3.54 deg
+    N=14 q=3 exact ED: E2=3.821400 (res=1.0e-14, dom_wt_in_tau7=99.9%), k*=1.38929, delta_L=-17.20 deg
+    N=14 resonance : E2=3.431909 (res=3.1e-15, ov=0.057), k*=0.73473, delta_L=+65.32 deg
+  N=16 (dim=38610): E0=-2.216564, M_V=1.602238 (out-of-sample RT test)
+  Real-time scattering vs exact N=10,12,14 ED Luescher (k_rel weight exp(-4*sig_eff^2*dk^2)):
+    N=14 q=2 (k0=0.8976, 2T=20.0): d_RT= +9.51 deg (|S|=0.8522) vs d_Lavg= +5.40 deg (|S_L|=0.6410, pt= +3.52) | diff=0.0718 rad [RESONANCE-STRADDLING BIAS (>0.05 rad, withdrawn)]
+    N=14 q=3 (k0=1.3464, 2T=21.0): d_RT=-16.38 deg (|S|=0.9997) vs d_Lavg=-15.16 deg (|S_L|=0.9348, pt=-15.55) | diff=0.0213 rad [PASS (<0.05 rad)]
+    N=16 q=3 (k0=1.1781, 2T=23.0): d_RT= -7.53 deg (|S|=0.9726) vs d_Lavg= -7.44 deg (|S_L|=0.9432, pt= -6.35) | diff=0.0015 rad [PASS (<0.05 rad)]
+
+--- 5B. Resonance-Free Elastic Benchmark (m=0.5, g=1.2): Exact ED (N=10,12,14) & RT (N=14,16) ---
+    N=14 q=1 exact ED: E2=3.868629 (res=1.1e-14, ov=0.621), k*=0.31303, delta_L=+54.45 deg
+    N=14 q=2 exact ED: E2=4.084344 (res=4.7e-15, ov=0.920), k*=0.90717, delta_L= -3.84 deg
+    N=14 q=3 exact ED: E2=4.343161 (res=8.3e-15, ov=0.816), k*=1.43683, delta_L=-36.27 deg
+    N=14 q=4 exact ED: E2=4.547688 (res=4.3e-14, ov=0.652), k*=1.94040, delta_L=-58.24 deg
+  N=16 (g=1.2, dim=38610): E0=-1.930722, M_V=1.917402
+    N=14 (g=1.2) q=2 (k0=0.8976, 2T=25.6): d_RT= -3.28 deg (|S|=0.9496) vs L_pchip= -2.16 / L_cubic= -2.18 (pt= -3.02) | diff=0.0195 rad [PASS]
+    N=14 (g=1.2) q=3 (k0=1.3464, 2T=24.7): d_RT=-32.35 deg (|S|=0.9996) vs L_pchip=-31.05 / L_cubic=-31.11 (pt=-33.01) | diff=0.0227 rad [PASS]
+    N=16 (g=1.2) q=2 (k0=0.7854, 2T=31.8): d_RT= +6.61 deg (|S|=0.9295) vs L_pchip= +7.48 / L_cubic= +7.44 (pt= +6.92) | diff=0.0152 rad [PASS]
+    N=16 (g=1.2) q=3 (k0=1.1781, 2T=28.2): d_RT=-23.68 deg (|S|=0.9828) vs L_pchip=-22.54 / L_cubic=-22.61 (pt=-24.00) | diff=0.0198 rad [PASS]
+    N=16 (g=1.2) q=4 (k0=1.5708, 2T=31.7): d_RT=-41.57 deg (|S|=1.0105) vs L_pchip=-40.24 / L_cubic=-40.22 (pt=-39.69) | diff=0.0230 rad [PASS]
+  Verified exact-ED multi-volume Luescher vs real-time scattering (including clean sign reversal) [PASS]
+
+========================================================================
+MODULE 6: End-to-End 3+1D Physical SU(3) Lattice QCD Resource Budget
+========================================================================
+
+--- 6A. Audit of Naive Global Chebyshev-QSVT-Inside-AA [rho(770), Richardson] ---
+  eps=1e-01: naive prep/ev (no H_E)=  7.3x | H_E penalty (lam_H/lam_int): sc=366.2x, prov=2.07e+06x
+  eps=1e-02: naive prep/ev (no H_E)= 18.4x | H_E penalty (lam_H/lam_int): sc=496.8x, prov=8.84e+07x
+  eps=1e-03: naive prep/ev (no H_E)= 43.8x | H_E penalty (lam_H/lam_int): sc=615.6x, prov=3.51e+09x
+
+--- 6B. I=2 pi+pi+ (400 MeV) (End-to-End: Evolution + Factorized Prep + Readout) ---
+  [Bare O(sig_k^2)]
+    eps=1e-01: a=0.1247 fm (g^2=1.47), L= 79.2 fm (N=  636), 2T= 53.8 fm, Q=7/15, B=49/65, Qub(sc)=4.48e+10
+             T_ev(PW,sc)=4.39e+23 | T_tot(PW,sc/prov)=6.66e+26/1.40e+27 (p/e=1514.4: stat=1511.7, filt=2.7) | T_tot(G,QAE,sc)=1.65e+26 (p/e=197.9) | N_Uvac(PW)=3.32e+13
+    eps=1e-02: a=0.0394 fm (g^2=1.20), L=224.9 fm (N= 5704), 2T=155.2 fm, Q=7/18, B=61/83, Qub(sc)=3.23e+13
+             T_ev(PW,sc)=3.54e+28 | T_tot(PW,sc/prov)=1.85e+32/4.67e+32 (p/e=5229.4: stat=5228.1, filt=1.3) | T_tot(G,QAE,sc)=2.44e+31 (p/e=213.9) | N_Uvac(PW)=9.58e+15
+    eps=1e-03: a=0.0125 fm (g^2=1.02), L=719.5 fm (N=57695), 2T=497.0 fm, Q=8/21, B=74/101, Qub(sc)=3.80e+16
+             T_ev(PW,sc)=5.18e+33 | T_tot(PW,sc/prov)=8.85e+37/2.28e+38 (p/e=17096.1: stat=17095.6, filt=0.5) | T_tot(G,QAE,sc)=3.15e+37 (p/e=627.8) | N_Uvac(PW)=3.07e+18
   [1-step Richardson O(sig_k^4)]
-    eps=1e-01: a=0.1247 fm (g^2=1.47), L=  29.5 fm (N=  237), 2T= 20.4 fm, Q_sc=7/Q_prov=13, Qub(sc)=2.32e+09, T(PW,sc)=3.11e+22, T(PW,prov)=8.25e+22, T(G,QAE)=6.42e+22
-    eps=1e-02: a=0.0394 fm (g^2=1.20), L=  54.3 fm (N= 1376), 2T= 37.5 fm, Q_sc=7/Q_prov=16, Qub(sc)=4.53e+11, T(PW,sc)=4.27e+26, T(PW,prov)=1.53e+27, T(G,QAE)=9.61e+26
-    eps=1e-03: a=0.0125 fm (g^2=1.02), L= 103.9 fm (N= 8331), 2T= 71.8 fm, Q_sc=7/Q_prov=19, Qub(sc)=1.01e+14, T(PW,sc)=6.81e+30, T(PW,prov)=3.09e+31, T(G,QAE)=1.55e+31
+    eps=1e-01: a=0.1247 fm (g^2=1.47), L= 61.6 fm (N=  494), 2T= 38.5 fm, Q=7/15, B=48/63, Qub(sc)=2.10e+10
+             T_ev(PW,sc)=5.56e+23 | T_tot(PW,sc/prov)=1.86e+26/3.94e+26 (p/e=333.3: stat=329.5, filt=3.8) | T_tot(G,QAE,sc)=8.42e+25 (p/e=93.7) | N_Uvac(PW)=2.03e+13
+    eps=1e-02: a=0.0394 fm (g^2=1.20), L= 95.4 fm (N= 2420), 2T= 63.2 fm, Q=7/17, B=57/77, Qub(sc)=2.47e+12
+             T_ev(PW,sc)=4.04e+27 | T_tot(PW,sc/prov)=1.42e+30/3.41e+30 (p/e=351.3: stat=348.0, filt=3.3) | T_tot(G,QAE,sc)=4.77e+29 (p/e=56.7) | N_Uvac(PW)=1.06e+15
+    eps=1e-03: a=0.0125 fm (g^2=1.02), L=154.2 fm (N=12364), 2T=105.1 fm, Q=7/20, B=67/91, Qub(sc)=3.29e+14
+             T_ev(PW,sc)=3.32e+31 | T_tot(PW,sc/prov)=1.20e+34/3.39e+34 (p/e=361.0: stat=358.4, filt=2.5) | T_tot(G,QAE,sc)=3.03e+33 (p/e=33.5) | N_Uvac(PW)=5.55e+16
 
---- I=1 rho(770) (775 MeV) ---
-  [Bare Gaussian O(sig_k^2)]
-    eps=1e-01: a=0.0819 fm (g^2=1.35), L=  44.9 fm (N=  549), 2T= 24.0 fm, Q_sc=7/Q_prov=14, Qub(sc)=2.88e+10, T(PW,sc)=1.89e+22, T(PW,prov)=5.53e+22, T(G,QAE)=2.47e+22
-    eps=1e-02: a=0.0259 fm (g^2=1.12), L= 169.1 fm (N= 6533), 2T= 90.5 fm, Q_sc=7/Q_prov=18, Qub(sc)=4.85e+13, T(PW,sc)=4.70e+27, T(PW,prov)=1.95e+28, T(G,QAE)=1.89e+28
-    eps=1e-03: a=0.0082 fm (g^2=0.96), L= 608.9 fm (N=74363), 2T=325.8 fm, Q_sc=8/Q_prov=21, Qub(sc)=8.14e+16, T(PW,sc)=1.10e+33, T(PW,prov)=4.79e+33, T(G,QAE)=1.40e+34
+--- 6B. I=1 rho(770) (775 MeV) (End-to-End: Evolution + Factorized Prep + Readout) ---
+  [Bare O(sig_k^2)]
+    eps=1e-01: a=0.0819 fm (g^2=1.35), L= 94.7 fm (N= 1157), 2T= 50.6 fm, Q=7/16, B=53/70, Qub(sc)=2.69e+11
+             T_ev(PW,sc)=3.88e+23 | T_tot(PW,sc/prov)=3.65e+26/8.22e+26 (p/e=939.9: stat=935.7, filt=4.2) | T_tot(G,QAE,sc)=2.03e+25 (p/e=26.5) | N_Uvac(PW)=2.76e+12
+    eps=1e-02: a=0.0259 fm (g^2=1.12), L=239.8 fm (N= 9262), 2T=128.3 fm, Q=7/19, B=64/87, Qub(sc)=1.38e+14
+             T_ev(PW,sc)=1.93e+28 | T_tot(PW,sc/prov)=6.12e+31/1.63e+32 (p/e=3168.5: stat=3166.1, filt=2.4) | T_tot(G,QAE,sc)=5.12e+30 (p/e=65.1) | N_Uvac(PW)=6.99e+14
+    eps=1e-03: a=0.0082 fm (g^2=0.96), L=700.4 fm (N=85545), 2T=374.8 fm, Q=8/22, B=76/105, Qub(sc)=1.24e+17
+             T_ev(PW,sc)=1.94e+33 | T_tot(PW,sc/prov)=1.99e+37/5.37e+37 (p/e=10272.2: stat=10271.1, filt=1.0) | T_tot(G,QAE,sc)=1.00e+37 (p/e=406.8) | N_Uvac(PW)=2.04e+17
   [1-step Richardson O(sig_k^4)]
-    eps=1e-01: a=0.0819 fm (g^2=1.35), L=  21.3 fm (N=  260), 2T= 11.4 fm, Q_sc=7/Q_prov=13, Qub(sc)=3.06e+09, T(PW,sc)=3.48e+21, T(PW,prov)=9.21e+21, T(G,QAE)=3.82e+21
-    eps=1e-02: a=0.0259 fm (g^2=1.12), L=  45.0 fm (N= 1740), 2T= 24.1 fm, Q_sc=7/Q_prov=16, Qub(sc)=9.17e+11, T(PW,sc)=8.45e+25, T(PW,prov)=3.00e+26, T(G,QAE)=1.11e+26
-    eps=1e-03: a=0.0082 fm (g^2=0.96), L=  91.1 fm (N=11125), 2T= 48.7 fm, Q_sc=7/Q_prov=19, Qub(sc)=2.40e+14, T(PW,sc)=1.68e+30, T(PW,prov)=7.53e+30, T(G,QAE)=3.18e+30
+    eps=1e-01: a=0.0819 fm (g^2=1.35), L= 71.3 fm (N=  871), 2T= 38.0 fm, Q=7/15, B=51/68, Qub(sc)=1.15e+11
+             T_ev(PW,sc)=4.69e+23 | T_tot(PW,sc/prov)=9.87e+25/2.11e+26 (p/e=209.6: stat=204.0, filt=5.6) | T_tot(G,QAE,sc)=1.17e+25 (p/e=14.2) | N_Uvac(PW)=1.77e+12
+    eps=1e-02: a=0.0259 fm (g^2=1.12), L=115.8 fm (N= 4474), 2T= 61.9 fm, Q=7/18, B=61/82, Qub(sc)=1.56e+13
+             T_ev(PW,sc)=3.88e+27 | T_tot(PW,sc/prov)=8.51e+29/2.18e+30 (p/e=218.5: stat=213.6, filt=4.9) | T_tot(G,QAE,sc)=9.63e+28 (p/e=10.8) | N_Uvac(PW)=9.13e+13
+    eps=1e-03: a=0.0082 fm (g^2=0.96), L=182.7 fm (N=22315), 2T= 97.7 fm, Q=8/20, B=70/96, Qub(sc)=2.20e+15
+             T_ev(PW,sc)=3.26e+31 | T_tot(PW,sc/prov)=7.12e+33/1.77e+34 (p/e=217.5: stat=213.5, filt=4.0) | T_tot(G,QAE,sc)=7.83e+32 (p/e=8.1) | N_Uvac(PW)=4.56e+15
 
-  Cross-Encoding Logical Qubit Comparison [rho(770), eps=1e-2, Richardson, N=1740]:
-    KS electric irrep (semiclassical Q=7) : 9.17e+11
-    KS electric irrep (provable Q=16)     : 2.05e+12
-    Orbifold lattice QCD (54*Q*V+6V)       : 2.02e+12
-    Axial-gauge field basis (n_A=59)     : 5.10e+12
+  Cross-Encoding Logical Qubit Comparison [rho(770), eps=1e-2, Richardson, N=4474]:
+    KS electric irrep (semiclassical Q=7) : 1.56e+13
+    KS electric irrep (provable Q=18)     : 3.92e+13
+    Orbifold lattice QCD (54*Q*V+6V)       : 3.44e+13
+    Axial-gauge field basis (n_A=64)     : 9.39e+13
 
-  Asymptotic Continuum Scaling Exponents (1/eps)^alpha (incl. log factors):
-    Logical Qubits (bare O(sig_k^2))      : alpha = 3.113 (theory 3.00 + log)
-    Logical Qubits (1-step Richardson)    : alpha = 2.380 (theory 2.25 + log)
-    T-gates PW + IQAE (bare)              : alpha = 5.214 (theory 5.00 + log)
-    T-gates PW + IQAE (1-step Richardson) : alpha = 4.229 (theory 4.00 + log)
-    T-gates Gauss + IQAE (bare)           : alpha = 5.714 (theory 5.50 + log)
-    T-gates Gauss + Hadamard (bare)       : alpha = 7.214 (theory 7.00 + log)
-  All asymptotic resource exponents verified [PASS]
+--- 6C. Asymptotic Continuum Scaling Exponents (1/eps)^alpha over [1e-5, 1e-8] ---
+  Logical Qubits (bare / 1-step Rich.)        : 3.096 (3.00+log) / 2.227 (2.25+log)
+  Evol+Readout ONLY [G+Had, G+IQAE, PW]       : 7.174 (7.00), 5.674 (5.50), 5.174 (5.00)
+  Evol+Readout ONLY [Rich G+IQAE, Rich PW]    : 4.269 (4.25), 4.019 (4.00)
+  END-TO-END Total  [G+Had, G+IQAE, PW] (sc)  : 7.649 (7.50), 6.149 (6.00), 5.675 (5.50)
+  END-TO-END Total  [Rich G+IQAE] (sc)        : 4.274 (4.25)
+  END-TO-END Total  [Rich PW+IQAE] (sc / prov): 4.016 (4.00) / 4.052 (4.00)
+  Vacuum Oracle Calls [Rich PW / Rich G+IQAE] : 1.742 (1.75) / 2.000 (2.00)
+  All evolution-only, end-to-end (sc & prov), and vacuum-oracle exponents verified [PASS]
 
 ========================================================================
-ALL 6 VERIFICATION MODULES PASSED in 24.11 s
+ALL 6 VERIFICATION MODULES PASSED in 94.61 s
 ========================================================================

@@ -4,216 +4,234 @@ Post-AME2026 Two-Sided Censored BMA + Exact-Identity Parity-Structured 2D GP
 ================================================================================
 
 === 1. EMBEDDED REAL DATA AUDIT, RAW 10-MODEL BENCHMARKS & GP GRADIENT CHECK ===
-  Epoch 2016: measured masses (Z=8..38,N>=Z-2)=597 | train S1n(N>=Z+2)=476 | obs_bound(Z=8..30)=442, obs_unb= 8
-  Epoch 2020: measured masses (Z=8..38,N>=Z-2)=608 | train S1n(N>=Z+2)=487 | obs_bound(Z=8..30)=459, obs_unb=13
-  Epoch 2026: measured masses (Z=8..38,N>=Z-2)=637 | train S1n(N>=Z+2)=508 | obs_bound(Z=8..30)=473, obs_unb=14
+  Epoch 2016: measured masses (Z=8..38,N>=Z-2)=597 | train S1n(N>=Z+2)=476 | obs_bound(Z=8..30)=442, obs_unb= 8, holes=0
+  Epoch 2020: measured masses (Z=8..38,N>=Z-2)=608 | train S1n(N>=Z+2)=487 | obs_bound(Z=8..30)=459, obs_unb=13, holes=0
+  Epoch 2026: measured masses (Z=8..38,N>=Z-2)=637 | train S1n(N>=Z+2)=508 | obs_bound(Z=8..30)=476, obs_unb=14, holes=0
 
-  Raw 10-Model Benchmarks (Full-Chart AME2026 RMS & Exact Raw N_max = argmax_N B(Z,N)):
-  Model   |  N_tab RMS_BE RMS_S1 RMS_S2 | Raw N_max: O   F  Ne  Na  Mg  Al  Si  Ca  Ni
-  --------------------------------------------------------------------------------------
-  UNEDF2  |  11305  2.035  0.539  0.750 |           18  20  24  26  32  32  34  56  60
-  BCPM    |  11073  2.159  0.581  0.797 |           18  20  24  28  28  32  32  48  68
-  D1M     |  10554  5.361  0.623  0.877 |           18  20  20  24  26  30  32  46  58
-  HFB24   |   8392  0.580  0.485  0.432 |           20  20  24  26  30  32  32  48  64
-  HFB26   |   9511  0.598  0.470  0.442 |           20  20  24  26  30  32  34  50  64
-  DRHBc   |  10720  1.448  0.696  0.938 |           20  24  28  30  32  36  38  60  70
-  FRDM12  |   9318  0.607  0.344  0.450 |           18  22  24  28  28  28  32  48  64
-  WS4     |  10237  0.305  0.258  0.270 |           16  20  24  26  28  30  32  44  58
-  KTUY05  |   9436  1.102  0.886  0.938 |           18  20  24  26  28  30  32  50  58
-  DZ28    |   9210  0.445  0.295  0.340 |           18  20  28  28  28  30  32  50  60
+  Raw 10-Model Benchmarks (Full-Chart AME2026 RMS, Raw N_max = argmax_N B, & Published Chain End N_contig):
+  Model   |  N_tab RMS_BE RMS_S1 RMS_S2 | Raw N_max: O   F  Ne  Na  Mg  Al  Si  Ca  Ni | N_contig(Ar/K/Ca/Sc/Ni)
+  ----------------------------------------------------------------------------------------------------------------
+  UNEDF2  |  11305  2.035  0.539  0.750 |           18  20  24  26  32  32  34  56  60 | 60/58/58/58/80
+  BCPM    |  11073  2.159  0.581  0.797 |           18  20  24  28  28  32  32  48  68 | 51/54/54/57/72
+  D1M     |  10554  5.361  0.623  0.877 |           18  20  20  24  26  30  32  46  58 | 48/52/52/54/65
+  HFB24   |   8392  0.580  0.485  0.432 |           20  20  24  26  30  32  32  48  64 | 48/49/50/59/66
+  HFB26   |   9511  0.598  0.470  0.442 |           20  20  24  26  30  32  34  50  64 | 48/49/50/59/66
+  DRHBc   |  10720  1.448  0.696  0.938 |           20  24  28  30  32  36  38  60  70 | 54/58/62/62/72
+  FRDM12  |   9318  0.607  0.344  0.450 |           18  22  24  28  28  28  32  48  64 | 65/68/72/74/83
+  WS4     |  10237  0.305  0.258  0.270 |           16  20  24  26  28  30  32  44  58 | 52/55/57/59/75
+  KTUY05  |   9436  1.102  0.886  0.938 |           18  20  24  26  28  30  32  50  58 | 52/53/57/57/79
+  DZ28    |   9210  0.445  0.295  0.340 |           18  20  28  28  28  30  32  50  60 | 56/56/60/60/84
 
   Analytical GP log-marginal-likelihood gradient vs central FD rel_err = 2.27e-08
 
-=== 2. PRODUCTION POST-AME2026 + POST-NUBASE2026 CENSORED BMA (P=4000) ===
-  Completed 10-model parallel SMC (P=4000) in 31.5s:
+=== 2. PRODUCTION POST-AME2026 + POST-NUBASE2026 CENSORED BMA (P=4000, Full Published Chains) ===
+  Completed 10-model parallel SMC (P=4000) in 20.4s:
   Model   | #C1  logZ_1s    w_1s | #C2  logZ_2s    w_2s | dLogZ_unb | gamma_A
   ------------------------------------------------------------------------------
-  UNEDF2  | 107    -4.74  0.1379 | 120    -6.65  0.4820 |     -1.90 |   0.626
-  BCPM    | 107    -4.94  0.1134 | 120   -21.50  0.0000 |    -16.56 |   0.661
-  D1M     | 107    -9.71  0.0010 | 120   -12.38  0.0016 |     -2.67 |   0.845
-  HFB24   | 107    -5.14  0.0931 | 120    -8.83  0.0543 |     -3.69 |   1.003
-  HFB26   | 107    -4.81  0.1290 | 120    -8.83  0.0543 |     -4.02 |   0.953
-  DRHBc   | 107   -11.48  0.0002 | 120   -19.50  0.0000 |     -8.02 |   0.438
-  FRDM12  | 107   -11.19  0.0002 | 120   -15.71  0.0001 |     -4.52 |   0.763
-  WS4     | 107   -17.01  0.0000 | 120   -16.98  0.0000 |     +0.03 |   0.478
-  KTUY05  | 107    -5.69  0.0534 | 120    -7.12  0.3010 |     -1.43 |   0.651
-  DZ28    | 107    -3.51  0.4718 | 120    -8.16  0.1068 |     -4.64 |   0.453
+  UNEDF2  | 110    -4.92  0.3431 | 123    -6.78  0.6935 |     -1.86 |   0.626
+  BCPM    | 110    -5.76  0.1487 | 123   -22.32  0.0000 |    -16.56 |   0.661
+  D1M     | 110   -10.15  0.0018 | 123   -13.13  0.0012 |     -2.98 |   0.845
+  HFB24   | 110    -5.82  0.1400 | 123    -9.58  0.0420 |     -3.76 |   1.003
+  HFB26   | 110    -5.47  0.1978 | 123    -9.47  0.0469 |     -4.00 |   0.953
+  DRHBc   | 110   -11.86  0.0003 | 123   -19.69  0.0000 |     -7.83 |   0.438
+  FRDM12  | 110   -12.98  0.0001 | 123   -17.49  0.0000 |     -4.52 |   0.763
+  WS4     | 110   -17.79  0.0000 | 123   -17.91  0.0000 |     -0.13 |   0.478
+  KTUY05  | 110    -6.46  0.0736 | 123    -8.00  0.2052 |     -1.53 |   0.651
+  DZ28    | 110    -6.21  0.0945 | 123   -10.91  0.0111 |     -4.70 |   0.453
 
-  Exact thermodynamic identity max|S2n - (S1n(N)+S1n(N-1))| = 8.44e-15 MeV
+  Exact thermodynamic identity max|S2n - (S1n(N)+S1n(N-1))| = 1.18e-14 MeV
   Multi-neutron-unstable local (S1n>0 & S2n>0) pocket probability P_pocket(Z) [Z=11..30]:
-    Na:0.061, Mg:0.046, Al:0.008, Si:0.007, P:0.000, S:0.019, Cl:0.141, Ar:0.244, K:0.252, Ca:0.210
-    Sc:0.088, Ti:0.034, V:0.013, Cr:0.004, Mn:0.021, Fe:0.011, Co:0.025, Ni:0.256, Cu:0.274, Zn:0.096
+    Na:0.099, Mg:0.056, Al:0.006, Si:0.005, P:0.001, S:0.025, Cl:0.135, Ar:0.239, K:0.399, Ca:0.295
+    Sc:0.119, Ti:0.035, V:0.011, Cr:0.004, Mn:0.017, Fe:0.009, Co:0.019, Ni:0.325, Cu:0.353, Zn:0.112
 
-  Table-edge boundary audit (active models w_2s > 0.01, fraction hitting N_end > 2%):
-    UNEDF2  (w=0.482): K(N_end=52):0.07, Ca(N_end=58):0.11, Sc(N_end=58):0.31
-    HFB24   (w=0.054): Mg(N_end=34):0.05, Si(N_end=36):0.06, S(N_end=38):0.03, Ca(N_end=50):0.47
-    HFB26   (w=0.054): Mg(N_end=34):0.14, Al(N_end=35):0.04, Si(N_end=36):0.06, S(N_end=38):0.10, K(N_end=49):0.15, Ca(N_end=50):0.64, Ni(N_end=66):0.08
-    KTUY05  (w=0.301): NONE >2%
-    DZ28    (w=0.107): Ar(N_end=50):0.24
+  Published table-edge boundary audit (full contiguous chains; active models w_2s > 0.01, frac > 0.01):
+    UNEDF2  (w=0.6935): Ca(N_end=58):0.122, Sc(N_end=58):0.305
+    HFB24   (w=0.0420): Mg(N_end=34):0.085, Si(N_end=36):0.086, S(N_end=38):0.024, Ca(N_end=50):0.478, Co(N_end=65):0.014
+    HFB26   (w=0.0469): Mg(N_end=34):0.211, Al(N_end=35):0.038, Si(N_end=36):0.056, S(N_end=38):0.109, K(N_end=49):0.150, Ca(N_end=50):0.618, Mn(N_end=63):0.018, Ni(N_end=66):0.069
+    KTUY05  (w=0.2052): NONE >1%
+    DZ28    (w=0.0111): NONE >1%
+  Ensemble-averaged P_edge(Z) = sum_m w_m P(N_max^(m) == N_end^(m)) [Z=11..30]:
+    Na:0.000, Mg:0.014, Al:0.002, Si:0.006, P:0.000, S:0.006, Cl:0.000, Ar:0.000, K:0.009, Ca:0.134
+    Sc:0.211, Ti:0.000, V:0.000, Cr:0.000, Mn:0.001, Fe:0.000, Co:0.001, Ni:0.004, Cu:0.000, Zn:0.000
+  Truncation-limited breakdown (Ca, Sc):
+    Ca (Z=20): total P_edge=0.134 [UNEDF2(N_end=58: 0.122 -> ens 0.085), HFB24(N_end=50: 0.478 -> ens 0.020), HFB26(N_end=50: 0.618 -> ens 0.029)]
+    Sc (Z=21): total P_edge=0.211 [UNEDF2(N_end=58: 0.305 -> ens 0.211)]
 
-  FULL POST-AME2026 N_max(Z) POSTERIOR TABLE (Z=8..30):
-   Z El | Nobs |  Unif  1Sid | 2Sid Mean+-SD | Mode  Med |  68% CI |  90% CI | d(2S-1S) | P_odd | Top-3 PMF
-  --------------------------------------------------------------------------------------------------------------------
-   8 O  |   16 |  18.1  18.0 |  16.11 +- 0.64 |   16   16 | [16,16] | [16,16] |    -1.89 |  0.00 | 16:0.97, 18:0.02, 20:0.01
-   9 F  |   22 |  21.4  22.6 |  21.98 +- 0.26 |   22   22 | [22,22] | [22,22] |    -0.59 |  0.00 | 22:0.98, 20:0.01, 24:0.00
-  10 Ne |   24 |  24.0  25.9 |  24.30 +- 1.14 |   24   24 | [24,24] | [24,28] |    -1.58 |  0.00 | 24:0.91, 28:0.07, 22:0.01
-  11 Na |   28 |  26.3  28.2 |  28.56 +- 1.45 |   28   28 | [28,30] | [28,32] |    +0.35 |  0.04 | 28:0.73, 30:0.10, 32:0.07
-  12 Mg |   28 |  28.6  29.6 |  30.35 +- 1.89 |   30   30 | [28,32] | [28,34] |    +0.80 |  0.00 | 30:0.39, 28:0.27, 32:0.23
-  13 Al |   30 |  31.0  31.3 |  31.97 +- 1.50 |   32   32 | [30,34] | [30,34] |    +0.63 |  0.12 | 32:0.35, 30:0.27, 34:0.26
-  14 Si |   32 |  32.5  32.7 |  33.01 +- 1.03 |   32   33 | [32,34] | [32,34] |    +0.36 |  0.01 | 32:0.50, 34:0.49, 33:0.01
-  15 P  |   32 |  33.9  33.8 |  33.88 +- 0.50 |   34   34 | [34,34] | [33,34] |    +0.07 |  0.08 | 34:0.87, 33:0.07, 32:0.04
-  16 S  |   33 |  35.2  35.1 |  34.72 +- 1.06 |   34   34 | [34,36] | [34,36] |    -0.41 |  0.00 | 34:0.67, 36:0.31, 38:0.02
-  17 Cl |   35 |  38.0  38.2 |  37.87 +- 1.86 |   36   38 | [36,40] | [36,41] |    -0.32 |  0.11 | 36:0.34, 38:0.32, 40:0.19
-  18 Ar |   36 |  41.7  42.7 |  41.33 +- 2.37 |   40   40 | [40,44] | [40,46] |    -1.40 |  0.00 | 40:0.56, 42:0.20, 44:0.13
-  19 K  |   40 |  45.4  47.4 |  45.50 +- 3.42 |   46   46 | [42,50] | [40,50] |    -1.89 |  0.11 | 46:0.18, 50:0.16, 42:0.14
-  20 Ca |   40 |  49.2  49.9 |  51.10 +- 3.57 |   50   50 | [48,56] | [46,58] |    +1.18 |  0.00 | 50:0.44, 56:0.17, 48:0.14
-  21 Sc |   42 |  51.4  51.2 |  53.27 +- 2.98 |   50   52 | [50,56] | [50,58] |    +2.06 |  0.08 | 50:0.25, 52:0.25, 56:0.21
-  22 Ti |   44 |  52.7  51.8 |  54.17 +- 3.09 |   52   54 | [50,58] | [50,58] |    +2.33 |  0.00 | 52:0.30, 58:0.28, 56:0.19
-  23 V  |   45 |  53.8  52.9 |  55.06 +- 2.87 |   58   56 | [52,58] | [50,58] |    +2.18 |  0.06 | 58:0.37, 52:0.19, 54:0.17
-  24 Cr |   48 |  55.4  54.2 |  56.06 +- 2.34 |   58   56 | [54,58] | [52,58] |    +1.82 |  0.00 | 58:0.44, 54:0.26, 56:0.14
-  25 Mn |   50 |  56.6  55.6 |  57.08 +- 1.83 |   58   58 | [55,58] | [54,60] |    +1.47 |  0.06 | 58:0.49, 56:0.23, 54:0.12
-  26 Fe |   51 |  58.4  57.4 |  58.28 +- 1.41 |   58   58 | [58,60] | [56,60] |    +0.92 |  0.00 | 58:0.59, 60:0.27, 56:0.10
-  27 Co |   53 |  59.8  59.0 |  58.95 +- 1.38 |   58   58 | [58,60] | [58,62] |    -0.05 |  0.04 | 58:0.55, 60:0.32, 62:0.07
-  28 Ni |   54 |  62.0  61.3 |  60.11 +- 2.04 |   60   60 | [58,62] | [58,64] |    -1.21 |  0.00 | 60:0.37, 58:0.34, 62:0.19
-  29 Cu |   56 |  66.2  65.2 |  66.14 +- 3.37 |   68   66 | [62,70] | [60,71] |    +0.96 |  0.06 | 68:0.27, 66:0.19, 64:0.12
-  30 Zn |   55 |  69.6  68.4 |  69.87 +- 2.47 |   70   70 | [68,72] | [66,74] |    +1.48 |  0.03 | 70:0.35, 68:0.23, 72:0.19
+  FULL POST-AME2026 N_max(Z) POSTERIOR TABLE (Z=8..30; * = truncation-limited upper bound):
+   Z El | Nobs |  Unif  1Sid | 2Sid Mean+-SD | Mode  Med |   68% CI |   90% CI | d(2S-1S) | P_odd | P_edg | Top-3 PMF
+  ------------------------------------------------------------------------------------------------------------------------------
+   8 O  |   16 |  18.1  18.4 |  16.11 +- 0.66 |   16   16 | [16,16]  | [16,16]  |    -2.30 |  0.00 |   -   | 16:0.97, 18:0.02, 20:0.01
+   9 F  |   22 |  21.4  22.2 |  21.98 +- 0.23 |   22   22 | [22,22]  | [22,22]  |    -0.17 |  0.00 |   -   | 22:0.99, 20:0.01, 24:0.00
+  10 Ne |   24 |  24.0  24.7 |  24.10 +- 0.78 |   24   24 | [24,24]  | [24,24]  |    -0.62 |  0.00 |   -   | 24:0.97, 28:0.02, 22:0.01
+  11 Na |   28 |  26.3  28.5 |  28.82 +- 1.64 |   28   28 | [28,30]  | [28,32]  |    +0.36 |  0.05 | 0.000 | 28:0.66, 30:0.13, 32:0.10
+  12 Mg |   28 |  28.6  30.4 |  31.06 +- 1.91 |   32   32 | [28,34]  | [28,34]  |    +0.66 |  0.01 | 0.014 | 32:0.35, 30:0.32, 34:0.17
+  13 Al |   30 |  31.0  32.3 |  32.60 +- 1.28 |   32   32 | [32,34]  | [30,34]  |    +0.32 |  0.12 | 0.002 | 32:0.41, 34:0.38, 30:0.09
+  14 Si |   32 |  32.5  33.1 |  33.36 +- 0.96 |   34   34 | [32,34]  | [32,34]  |    +0.25 |  0.01 | 0.006 | 34:0.66, 32:0.32, 33:0.01
+  15 P  |   32 |  33.9  33.9 |  33.94 +- 0.39 |   34   34 | [34,34]  | [33,34]  |    -0.00 |  0.03 | 0.000 | 34:0.94, 33:0.03, 32:0.02
+  16 S  |   33 |  35.2  35.0 |  34.60 +- 1.03 |   34   34 | [34,36]  | [34,36]  |    -0.44 |  0.00 | 0.006 | 34:0.73, 36:0.25, 38:0.02
+  17 Cl |   35 |  38.0  38.3 |  37.73 +- 1.85 |   36   38 | [36,40]  | [36,41]  |    -0.56 |  0.09 | 0.000 | 36:0.37, 38:0.32, 40:0.19
+  18 Ar |   36 |  41.7  41.6 |  40.85 +- 1.93 |   40   40 | [40,42]  | [38,44]  |    -0.73 |  0.00 | 0.000 | 40:0.66, 42:0.16, 44:0.10
+  19 K  |   40 |  45.4  45.5 |  44.79 +- 3.70 |   40   44 | [40,48]  | [40,52]  |    -0.76 |  0.09 | 0.009 | 40:0.19, 42:0.19, 46:0.17
+  20 Ca |   40 |  49.2  50.3 |  51.83 +- 4.05 |   50   50 | [48,56]  | [44,58]* |    +1.53 |  0.00 | 0.134 | 50:0.28, 56:0.24, 48:0.12
+  21 Sc |   42 |  51.4  52.6 |  54.34 +- 2.93 |   56   56 | [51,58]* | [50,58]* |    +1.77 |  0.06 | 0.211 | 56:0.31, 58:0.21, 52:0.20
+  22 Ti |   44 |  52.7  53.7 |  55.46 +- 2.74 |   58   56 | [52,58]  | [50,58]  |    +1.76 |  0.00 | 0.000 | 58:0.40, 56:0.27, 52:0.22
+  23 V  |   45 |  53.8  54.9 |  56.30 +- 2.38 |   58   58 | [54,58]  | [52,58]  |    +1.37 |  0.03 | 0.000 | 58:0.54, 56:0.14, 54:0.13
+  24 Cr |   48 |  55.4  56.0 |  57.05 +- 1.87 |   58   58 | [54,58]  | [54,60]  |    +1.02 |  0.00 | 0.000 | 58:0.61, 54:0.17, 56:0.12
+  25 Mn |   50 |  56.7  57.0 |  57.78 +- 1.44 |   58   58 | [56,58]  | [55,60]  |    +0.74 |  0.03 | 0.001 | 58:0.63, 56:0.16, 60:0.14
+  26 Fe |   51 |  58.4  58.5 |  58.68 +- 1.16 |   58   58 | [58,60]  | [58,60]  |    +0.16 |  0.00 | 0.000 | 58:0.62, 60:0.34, 56:0.03
+  27 Co |   53 |  59.8  59.7 |  59.24 +- 1.31 |   58   60 | [58,60]  | [58,62]  |    -0.48 |  0.02 | 0.001 | 58:0.46, 60:0.44, 62:0.08
+  28 Ni |   54 |  62.0  61.8 |  60.25 +- 1.96 |   60   60 | [58,62]  | [58,64]  |    -1.55 |  0.00 | 0.004 | 60:0.43, 58:0.28, 62:0.21
+  29 Cu |   56 |  66.2  66.7 |  66.43 +- 3.66 |   68   68 | [62,70]  | [60,72]  |    -0.24 |  0.04 | 0.000 | 68:0.28, 70:0.16, 66:0.14
+  30 Zn |   57 |  69.5  70.1 |  70.42 +- 2.30 |   70   70 | [68,72]  | [68,74]  |    +0.35 |  0.03 | 0.000 | 70:0.35, 68:0.23, 72:0.22
+
+  Nickel (Z=28) tail detail: P(N=58)=0.276, P(N=60/88Ni)=0.432, P(N=62)=0.208, P(N=64/92Ni)=0.071, P(N>=64)=0.084 (92Ni inside 90% CI [58,64])
 
 === 3. KEY FRONTIER p_bound, RE-ENTRANT JUMPS, DEFORMATION & FRIB EXPERIMENTAL DESIGN ===
-  Key frontier isotope p_bound(Z,N):
-    40Na:0.070, 41Na:0.165, 42Na:0.036, 43Na:0.086, 41Mg:0.070, 42Mg:0.693, 43Mg:0.061, 44Mg:0.322
-    44Al:0.489, 45Al:0.650, 46Al:0.156, 47Al:0.261, 45Si:0.611, 46Si:1.000, 47Si:0.142, 48Si:0.493
-    48P:0.832, 49P:0.890, 50S:1.000, 52S:0.329, 61Ca:0.304, 62Ca:0.995, 64Ca:0.877, 66Ca:0.867
-    68Ca:0.828, 70Ca:0.699, 72Ca:0.273, 74Ca:0.234, 76Ca:0.216
+  Key frontier isotope p_bound(Z,N) (* = conditioned observed bound in b26):
+    40Na:0.093, 41Na:0.229, 42Na:0.058, 43Na:0.122, 41Mg:0.111, 42Mg:0.780, 43Mg:0.097, 44Mg:0.499
+    44Al:0.700, 45Al:0.853, 46Al:0.237, 47Al:0.378, 45Si*:0.978, 46Si*:1.000, 47Si:0.207, 48Si:0.666
+    48P:0.871, 49P:0.946, 50S:1.000, 52S:0.268, 61Ca:0.270, 62Ca:0.994, 64Ca:0.820, 66Ca:0.815
+    68Ca:0.766, 70Ca:0.646, 72Ca:0.380, 74Ca:0.345, 76Ca:0.313
 
   Top odd-N unbound -> even-(N+1) bound re-entrant jumps (Z=11..22, P_reent >= 0.45):
-    39Mg(N=27) unb -> 40Mg(N=28) bnd: P_reent=0.988 (p_b(odd)=0.012, p_b(even)=1.000)
-    36Na(N=25) unb -> 37Na(N=26) bnd: P_reent=0.980 (p_b(odd)=0.014, p_b(even)=0.993)
-    38Na(N=27) unb -> 39Na(N=28) bnd: P_reent=0.947 (p_b(odd)=0.004, p_b(even)=0.951)
-    57Ar(N=39) unb -> 58Ar(N=40) bnd: P_reent=0.887 (p_b(odd)=0.062, p_b(even)=0.949)
-    65Ca(N=45) unb -> 66Ca(N=46) bnd: P_reent=0.799 (p_b(odd)=0.069, p_b(even)=0.867)
-    55Ar(N=37) unb -> 56Ar(N=38) bnd: P_reent=0.752 (p_b(odd)=0.243, p_b(even)=0.995)
-    67Ca(N=47) unb -> 68Ca(N=48) bnd: P_reent=0.709 (p_b(odd)=0.118, p_b(even)=0.828)
-    61Ca(N=41) unb -> 62Ca(N=42) bnd: P_reent=0.691 (p_b(odd)=0.304, p_b(even)=0.995)
-    63Ca(N=43) unb -> 64Ca(N=44) bnd: P_reent=0.682 (p_b(odd)=0.195, p_b(even)=0.877)
-    73Ti(N=51) unb -> 74Ti(N=52) bnd: P_reent=0.655 (p_b(odd)=0.149, p_b(even)=0.803)
-    41Mg(N=29) unb -> 42Mg(N=30) bnd: P_reent=0.623 (p_b(odd)=0.070, p_b(even)=0.693)
-    69Ca(N=49) unb -> 70Ca(N=50) bnd: P_reent=0.604 (p_b(odd)=0.095, p_b(even)=0.699)
-    60K (N=41) unb -> 61K (N=42) bnd: P_reent=0.565 (p_b(odd)=0.237, p_b(even)=0.798)
-    70Sc(N=49) unb -> 71Sc(N=50) bnd: P_reent=0.532 (p_b(odd)=0.419, p_b(even)=0.950)
-    71Ti(N=49) unb -> 72Ti(N=50) bnd: P_reent=0.514 (p_b(odd)=0.482, p_b(even)=0.997)
+    39Mg(N=27) unb -> 40Mg(N=28) bnd: P_reent=0.994 (p_b(odd)=0.006, p_b(even)=1.000)
+    36Na(N=25) unb -> 37Na(N=26) bnd: P_reent=0.982 (p_b(odd)=0.011, p_b(even)=0.993)
+    38Na(N=27) unb -> 39Na(N=28) bnd: P_reent=0.946 (p_b(odd)=0.004, p_b(even)=0.950)
+    57Ar(N=39) unb -> 58Ar(N=40) bnd: P_reent=0.870 (p_b(odd)=0.074, p_b(even)=0.944)
+    65Ca(N=45) unb -> 66Ca(N=46) bnd: P_reent=0.768 (p_b(odd)=0.048, p_b(even)=0.815)
+    55Ar(N=37) unb -> 56Ar(N=38) bnd: P_reent=0.741 (p_b(odd)=0.252, p_b(even)=0.993)
+    73Ti(N=51) unb -> 74Ti(N=52) bnd: P_reent=0.731 (p_b(odd)=0.187, p_b(even)=0.917)
+    67Ca(N=47) unb -> 68Ca(N=48) bnd: P_reent=0.729 (p_b(odd)=0.037, p_b(even)=0.766)
+    61Ca(N=41) unb -> 62Ca(N=42) bnd: P_reent=0.724 (p_b(odd)=0.270, p_b(even)=0.994)
+    63Ca(N=43) unb -> 64Ca(N=44) bnd: P_reent=0.685 (p_b(odd)=0.136, p_b(even)=0.820)
+    41Mg(N=29) unb -> 42Mg(N=30) bnd: P_reent=0.671 (p_b(odd)=0.111, p_b(even)=0.780)
+    71Ti(N=49) unb -> 72Ti(N=50) bnd: P_reent=0.627 (p_b(odd)=0.370, p_b(even)=0.997)
+    69Ca(N=49) unb -> 70Ca(N=50) bnd: P_reent=0.621 (p_b(odd)=0.026, p_b(even)=0.646)
+    70Sc(N=49) unb -> 71Sc(N=50) bnd: P_reent=0.596 (p_b(odd)=0.333, p_b(even)=0.929)
+    60K (N=41) unb -> 61K (N=42) bnd: P_reent=0.583 (p_b(odd)=0.150, p_b(even)=0.731)
+    75Ti(N=53) unb -> 76Ti(N=54) bnd: P_reent=0.574 (p_b(odd)=0.072, p_b(even)=0.646)
 
   Published Ground-State Quadrupole Deformations beta_2 along N=28 and N=40 Isotones:
     N=28 (IoI): 39Na(DRHBc=+0.43,FRDM=+0.40,HFB24=+0.44,WS4=+0.30) | 40Mg(DRHBc=+0.44,FRDM=-0.31,HFB24=+0.36,WS4=+0.29) | 41Al(DRHBc=-0.36,FRDM=-0.31,HFB24=-0.33,WS4=-0.23) | 42Si(DRHBc=-0.37,FRDM=-0.31,HFB24=-0.33,WS4=-0.21) | 44S(DRHBc=+0.32,FRDM=-0.25,HFB24=-0.27,WS4=+0.10) | 48Ca(DRHBc=+0.00,FRDM=+0.00,HFB24=+0.12,WS4=-0.01)
     N=40 (IoI): 58Ar(DRHBc=+0.00,FRDM=-0.22,HFB24=+0.09,WS4=-0.19) | 59K(DRHBc=-0.03,FRDM=-0.02,HFB24=-0.08,WS4=-0.03) | 60Ca(DRHBc=+0.00,FRDM=+0.00,HFB24=+0.00,WS4=-0.01) | 62Ti(DRHBc=+0.00,FRDM=+0.00,HFB24=+0.11,WS4=-0.04) | 64Cr(DRHBc=+0.00,FRDM=+0.00,HFB24=+0.19,WS4=+0.23)
 
   Bayesian Experimental Design (A1): Top 10 Discovery/Non-Observation Targets in Na-Ca (Z=11..20):
-    # 1 48Si (Z=14,N=34) | p_bound=0.49 | I_tot=5.093 bits (self=0.991, cross-Z=4.102, model=0.536)
-    # 2 45Al (Z=13,N=32) | p_bound=0.65 | I_tot=3.907 bits (self=0.865, cross-Z=3.043, model=0.358)
-    # 3 44Mg (Z=12,N=32) | p_bound=0.32 | I_tot=3.659 bits (self=0.829, cross-Z=2.830, model=0.320)
-    # 4 47Al (Z=13,N=34) | p_bound=0.26 | I_tot=3.446 bits (self=0.821, cross-Z=2.624, model=0.318)
-    # 5 76Ca (Z=20,N=56) | p_bound=0.21 | I_tot=3.070 bits (self=0.723, cross-Z=2.347, model=0.271)
-    # 6 74Ca (Z=20,N=54) | p_bound=0.23 | I_tot=3.023 bits (self=0.607, cross-Z=2.416, model=0.297)
-    # 7 72Ca (Z=20,N=52) | p_bound=0.27 | I_tot=2.828 bits (self=0.611, cross-Z=2.217, model=0.280)
-    # 8 68K  (Z=19,N=49) | p_bound=0.11 | I_tot=2.699 bits (self=0.332, cross-Z=2.368, model=0.359)
-    # 9 60Ar (Z=18,N=42) | p_bound=0.35 | I_tot=2.631 bits (self=0.780, cross-Z=1.851, model=0.260)
-    #10 66K  (Z=19,N=47) | p_bound=0.17 | I_tot=2.571 bits (self=0.419, cross-Z=2.152, model=0.379)
+    # 1 48Si (Z=14,N=34) | p_bound=0.66 | I_tot=4.015 bits (self=0.913, cross-Z=3.102, model=0.423)
+    # 2 47Al (Z=13,N=34) | p_bound=0.38 | I_tot=2.993 bits (self=0.956, cross-Z=2.037, model=0.246)
+    # 3 44Mg (Z=12,N=32) | p_bound=0.50 | I_tot=2.845 bits (self=0.903, cross-Z=1.942, model=0.236)
+    # 4 60Ar (Z=18,N=42) | p_bound=0.25 | I_tot=2.747 bits (self=0.705, cross-Z=2.042, model=0.283)
+    # 5 76Ca (Z=20,N=56) | p_bound=0.32 | I_tot=2.674 bits (self=0.866, cross-Z=1.808, model=0.211)
+    # 6 74Ca (Z=20,N=54) | p_bound=0.35 | I_tot=2.538 bits (self=0.687, cross-Z=1.851, model=0.239)
+    # 7 72Ca (Z=20,N=52) | p_bound=0.38 | I_tot=2.243 bits (self=0.611, cross-Z=1.632, model=0.214)
+    # 8 63K  (Z=19,N=44) | p_bound=0.47 | I_tot=2.146 bits (self=0.599, cross-Z=1.547, model=0.211)
+    # 9 45Al (Z=13,N=32) | p_bound=0.86 | I_tot=1.917 bits (self=0.520, cross-Z=1.397, model=0.164)
+    #10 44Al (Z=13,N=31) | p_bound=0.70 | I_tot=1.730 bits (self=0.228, cross-Z=1.503, model=0.196)
 
   Bayesian Experimental Design (A2): Top 8 Discovery/Non-Observation Targets across Na-Cr (Z=11..24):
-    # 1 79V  (Z=23,N=56) | p_bound=0.51 | I_tot=6.773 bits (self=0.958, cross-Z=5.815, model=0.809)
-    # 2 82Cr (Z=24,N=58) | p_bound=0.48 | I_tot=6.697 bits (self=0.998, cross-Z=5.699, model=0.766)
-    # 3 78Ti (Z=22,N=56) | p_bound=0.47 | I_tot=6.478 bits (self=0.950, cross-Z=5.528, model=0.732)
-    # 4 80Cr (Z=24,N=56) | p_bound=0.62 | I_tot=5.876 bits (self=0.933, cross-Z=4.943, model=0.665)
-    # 5 81V  (Z=23,N=58) | p_bound=0.39 | I_tot=5.857 bits (self=0.962, cross-Z=4.895, model=0.613)
-    # 6 76Ti (Z=22,N=54) | p_bound=0.46 | I_tot=5.289 bits (self=0.746, cross-Z=4.543, model=0.565)
-    # 7 77Sc (Z=21,N=56) | p_bound=0.35 | I_tot=5.108 bits (self=0.883, cross-Z=4.225, model=0.517)
-    # 8 48Si (Z=14,N=34) | p_bound=0.49 | I_tot=5.093 bits (self=0.991, cross-Z=4.102, model=0.536)
+    # 1 82Cr (Z=24,N=58) | p_bound=0.68 | I_tot=5.406 bits (self=0.903, cross-Z=4.503, model=0.617)
+    # 2 79V  (Z=23,N=56) | p_bound=0.71 | I_tot=5.378 bits (self=0.805, cross-Z=4.573, model=0.661)
+    # 3 78Ti (Z=22,N=56) | p_bound=0.66 | I_tot=5.254 bits (self=0.854, cross-Z=4.399, model=0.601)
+    # 4 81V  (Z=23,N=58) | p_bound=0.56 | I_tot=4.834 bits (self=0.986, cross-Z=3.848, model=0.490)
+    # 5 80Cr (Z=24,N=56) | p_bound=0.80 | I_tot=4.268 bits (self=0.703, cross-Z=3.565, model=0.500)
+    # 6 77Sc (Z=21,N=56) | p_bound=0.52 | I_tot=4.240 bits (self=0.928, cross-Z=3.312, model=0.428)
+    # 7 76Ti (Z=22,N=54) | p_bound=0.65 | I_tot=4.173 bits (self=0.636, cross-Z=3.538, model=0.470)
+    # 8 48Si (Z=14,N=34) | p_bound=0.66 | I_tot=4.015 bits (self=0.913, cross-Z=3.102, model=0.423)
 
   Bayesian Experimental Design (B): Top 10 Observed-but-Unmeasured Precision Mass Targets (Z=11..24):
-    # 1 64Ti (Z=22,N=42) | sd(dB)=0.84 MeV | I_tot=4.100 bits (self=0.293, cross-Z=3.807, model=0.579)
-    # 2 66Ti (Z=22,N=44) | sd(dB)=1.18 MeV | I_tot=3.943 bits (self=0.282, cross-Z=3.660, model=0.525)
-    # 3 65Ti (Z=22,N=43) | sd(dB)=0.94 MeV | I_tot=3.806 bits (self=0.285, cross-Z=3.521, model=0.496)
-    # 4 64V  (Z=23,N=41) | sd(dB)=0.32 MeV | I_tot=3.164 bits (self=0.301, cross-Z=2.862, model=0.421)
-    # 5 66V  (Z=23,N=43) | sd(dB)=0.68 MeV | I_tot=3.074 bits (self=0.246, cross-Z=2.827, model=0.504)
-    # 6 68V  (Z=23,N=45) | sd(dB)=1.02 MeV | I_tot=2.977 bits (self=0.233, cross-Z=2.744, model=0.471)
-    # 7 72Cr (Z=24,N=48) | sd(dB)=1.35 MeV | I_tot=2.841 bits (self=0.254, cross-Z=2.587, model=0.426)
-    # 8 63Sc (Z=21,N=42) | sd(dB)=0.93 MeV | I_tot=2.841 bits (self=0.196, cross-Z=2.644, model=0.357)
-    # 9 65V  (Z=23,N=42) | sd(dB)=0.49 MeV | I_tot=2.804 bits (self=0.228, cross-Z=2.577, model=0.431)
-    #10 47P  (Z=15,N=32) | sd(dB)=1.07 MeV | I_tot=2.787 bits (self=0.055, cross-Z=2.732, model=0.299)
+    # 1 65Ti (Z=22,N=43) | sd(dB)=0.85 MeV | I_tot=2.759 bits (self=0.191, cross-Z=2.567, model=0.352)
+    # 2 64Ti (Z=22,N=42) | sd(dB)=0.72 MeV | I_tot=2.758 bits (self=0.186, cross-Z=2.572, model=0.374)
+    # 3 66Ti (Z=22,N=44) | sd(dB)=1.02 MeV | I_tot=2.535 bits (self=0.152, cross-Z=2.383, model=0.323)
+    # 4 65V  (Z=23,N=42) | sd(dB)=0.45 MeV | I_tot=2.190 bits (self=0.160, cross-Z=2.030, model=0.320)
+    # 5 63Sc (Z=21,N=42) | sd(dB)=0.87 MeV | I_tot=2.121 bits (self=0.136, cross-Z=1.985, model=0.265)
+    # 6 66V  (Z=23,N=43) | sd(dB)=0.60 MeV | I_tot=1.974 bits (self=0.135, cross-Z=1.839, model=0.307)
+    # 7 68V  (Z=23,N=45) | sd(dB)=0.92 MeV | I_tot=1.850 bits (self=0.119, cross-Z=1.732, model=0.283)
+    # 8 59K  (Z=19,N=40) | sd(dB)=0.96 MeV | I_tot=1.760 bits (self=0.123, cross-Z=1.638, model=0.168)
+    # 9 67V  (Z=23,N=44) | sd(dB)=0.75 MeV | I_tot=1.745 bits (self=0.108, cross-Z=1.637, model=0.276)
+    #10 55K  (Z=19,N=36) | sd(dB)=0.36 MeV | I_tot=1.716 bits (self=0.185, cross-Z=1.532, model=0.236)
 
 === 4. KERNEL ABLATION & STRICT 3-EPOCH TEMPORAL OUT-OF-SAMPLE VALIDATION ===
   Kernel Ablation on 10-yr Temporal Split 2016->2026 (Z=8..38, N>=Z+2, GP Uniform):
     rbf+homo       | S1n(n= 36): RMSE=0.191 NLPD=+0.164 chi2=0.11 c90=1.00 MACE=0.313 || S2n(n= 34): RMSE=0.284 NLPD=+0.340 chi2=0.19 c90=1.00 MACE=0.251
     matern32+homo  | S1n(n= 36): RMSE=0.191 NLPD=+0.165 chi2=0.11 c90=1.00 MACE=0.310 || S2n(n= 34): RMSE=0.277 NLPD=+0.332 chi2=0.19 c90=1.00 MACE=0.265
     matern32+hetA  | S1n(n= 36): RMSE=0.197 NLPD=+0.008 chi2=0.14 c90=1.00 MACE=0.281 || S2n(n= 34): RMSE=0.289 NLPD=+0.187 chi2=0.24 c90=1.00 MACE=0.217
-  Completed 2016 & 2020 historical epoch fits (P=2000 each) in 12.7s
+  Completed 2016 & 2020 historical epoch fits (P=2000 each) in 13.1s
 
 --- Temporal Split 2016 -> 2020 | new_S1n=8, new_S2n=4, new_Bin=22 (+17 bound, -5 unb) ---
   M0: Raw Unweighted 10-Model | S1n RMSE=0.631 MeV | S2n RMSE=0.810 MeV
-  M1: GP Uniform (prior)      | S1n: RMSE=0.431 NLPD=+0.579 chi2=0.62 c90=0.88 MACE=0.105 | S2n: RMSE=0.535 NLPD=+0.776 chi2=0.48 c90=1.00 MACE=0.092 | Bin: Br=0.0368 NLL=0.125 Acc=21/22 (95.5%)
-  M2: 1-Sided BMA (cond)      | S1n: RMSE=0.397 NLPD=+0.518 chi2=0.66 c90=0.88 MACE=0.076 | S2n: RMSE=0.474 NLPD=+0.736 chi2=0.54 c90=1.00 MACE=0.100 | Bin: Br=0.0281 NLL=0.106 Acc=21/22 (95.5%)
-  M3: 2-Sided BMA (cond)      | S1n: RMSE=0.366 NLPD=+0.434 chi2=0.63 c90=1.00 MACE=0.092 | S2n: RMSE=0.438 NLPD=+0.674 chi2=0.55 c90=1.00 MACE=0.124 | Bin: Br=0.0356 NLL=0.114 Acc=21/22 (95.5%)
+  M1: GP Uniform (prior)      | S1n: RMSE=0.429 NLPD=+0.576 chi2=0.61 c90=0.88 MACE=0.107 | S2n: RMSE=0.533 NLPD=+0.774 chi2=0.47 c90=1.00 MACE=0.092 | Bin: Br=0.0365 NLL=0.124 Acc=21/22 (95.5%)
+  M2: 1-Sided BMA (cond)      | S1n: RMSE=0.397 NLPD=+0.518 chi2=0.66 c90=0.88 MACE=0.076 | S2n: RMSE=0.476 NLPD=+0.740 chi2=0.54 c90=1.00 MACE=0.092 | Bin: Br=0.0283 NLL=0.106 Acc=21/22 (95.5%)
+  M3: 2-Sided BMA (cond)      | S1n: RMSE=0.365 NLPD=+0.441 chi2=0.63 c90=1.00 MACE=0.086 | S2n: RMSE=0.438 NLPD=+0.676 chi2=0.53 c90=1.00 MACE=0.124 | Bin: Br=0.0354 NLL=0.114 Acc=21/22 (95.5%)
 
---- Temporal Split 2020 -> 2026 | new_S1n=13, new_S2n=5, new_Bin=15 (+14 bound, -1 unb) ---
+--- Temporal Split 2020 -> 2026 | new_S1n=13, new_S2n=5, new_Bin=18 (+17 bound, -1 unb) ---
   M0: Raw Unweighted 10-Model | S1n RMSE=0.190 MeV | S2n RMSE=0.144 MeV
-  M1: GP Uniform (prior)      | S1n: RMSE=0.157 NLPD=-0.027 chi2=0.13 c90=1.00 MACE=0.239 | S2n: RMSE=0.284 NLPD=+0.257 chi2=0.27 c90=1.00 MACE=0.163 | Bin: Br=0.0088 NLL=0.042 Acc=15/15 (100.0%)
-  M2: 1-Sided BMA (cond)      | S1n: RMSE=0.184 NLPD=+0.003 chi2=0.34 c90=1.00 MACE=0.137 | S2n: RMSE=0.212 NLPD=+0.198 chi2=0.26 c90=1.00 MACE=0.174 | Bin: Br=0.0064 NLL=0.030 Acc=15/15 (100.0%)
-  M3: 2-Sided BMA (cond)      | S1n: RMSE=0.175 NLPD=-0.014 chi2=0.34 c90=1.00 MACE=0.162 | S2n: RMSE=0.268 NLPD=+0.370 chi2=0.40 c90=1.00 MACE=0.121 | Bin: Br=0.0086 NLL=0.031 Acc=15/15 (100.0%)
+  M1: GP Uniform (prior)      | S1n: RMSE=0.156 NLPD=-0.027 chi2=0.13 c90=1.00 MACE=0.239 | S2n: RMSE=0.283 NLPD=+0.253 chi2=0.27 c90=1.00 MACE=0.174 | Bin: Br=0.0249 NLL=0.083 Acc=17/18 (94.4%)
+  M2: 1-Sided BMA (cond)      | S1n: RMSE=0.179 NLPD=-0.004 chi2=0.32 c90=1.00 MACE=0.153 | S2n: RMSE=0.205 NLPD=+0.197 chi2=0.24 c90=1.00 MACE=0.205 | Bin: Br=0.0205 NLL=0.066 Acc=17/18 (94.4%)
+  M3: 2-Sided BMA (cond)      | S1n: RMSE=0.177 NLPD=-0.005 chi2=0.34 c90=1.00 MACE=0.164 | S2n: RMSE=0.265 NLPD=+0.362 chi2=0.40 c90=1.00 MACE=0.116 | Bin: Br=0.0121 NLL=0.046 Acc=18/18 (100.0%)
 
---- Temporal Split 2016 -> 2026 | new_S1n=20, new_S2n=8, new_Bin=37 (+31 bound, -6 unb) ---
+--- Temporal Split 2016 -> 2026 | new_S1n=20, new_S2n=8, new_Bin=40 (+34 bound, -6 unb) ---
   M0: Raw Unweighted 10-Model | S1n RMSE=0.372 MeV | S2n RMSE=0.649 MeV
-  M1: GP Uniform (prior)      | S1n: RMSE=0.247 NLPD=+0.172 chi2=0.20 c90=1.00 MACE=0.234 | S2n: RMSE=0.501 NLPD=+0.595 chi2=0.49 c90=1.00 MACE=0.099 | Bin: Br=0.0253 NLL=0.091 Acc=36/37 (97.3%)
-  M2: 1-Sided BMA (cond)      | S1n: RMSE=0.237 NLPD=+0.138 chi2=0.32 c90=1.00 MACE=0.176 | S2n: RMSE=0.438 NLPD=+0.538 chi2=0.60 c90=1.00 MACE=0.089 | Bin: Br=0.0214 NLL=0.079 Acc=36/37 (97.3%)
-  M3: 2-Sided BMA (cond)      | S1n: RMSE=0.217 NLPD=+0.049 chi2=0.30 c90=1.00 MACE=0.203 | S2n: RMSE=0.407 NLPD=+0.469 chi2=0.58 c90=1.00 MACE=0.117 | Bin: Br=0.0237 NLL=0.078 Acc=36/37 (97.3%)
+  M1: GP Uniform (prior)      | S1n: RMSE=0.246 NLPD=+0.172 chi2=0.20 c90=1.00 MACE=0.234 | S2n: RMSE=0.499 NLPD=+0.593 chi2=0.49 c90=1.00 MACE=0.099 | Bin: Br=0.0304 NLL=0.104 Acc=38/40 (95.0%)
+  M2: 1-Sided BMA (cond)      | S1n: RMSE=0.238 NLPD=+0.140 chi2=0.32 c90=1.00 MACE=0.179 | S2n: RMSE=0.440 NLPD=+0.542 chi2=0.59 c90=1.00 MACE=0.089 | Bin: Br=0.0243 NLL=0.087 Acc=39/40 (97.5%)
+  M3: 2-Sided BMA (cond)      | S1n: RMSE=0.217 NLPD=+0.056 chi2=0.31 c90=1.00 MACE=0.197 | S2n: RMSE=0.409 NLPD=+0.465 chi2=0.57 c90=1.00 MACE=0.124 | Bin: Br=0.0248 NLL=0.083 Acc=39/40 (97.5%)
 
-  Exact Epoch Shift 2020 -> 2026 (AME2020+NUBASE2020 -> AME2026+NUBASE2026+FRIB2025/26):
-    Weight shift: UNEDF2:0.347->0.482, HFB24:0.097->0.054, HFB26:0.218->0.054, KTUY05:0.282->0.301, DZ28:0.053->0.107
-    E[N_max] Z=11..20: Na:28.60->28.56(-0.04), Mg:30.64->30.35(-0.29), Al:32.14->31.97(-0.17), Si:33.14->33.01(-0.13), P:33.93->33.88(-0.05), S:35.11->34.72(-0.39), Cl:38.61->37.87(-0.74), Ar:42.20->41.33(-0.87), K:46.38->45.50(-0.87), Ca:50.96->51.10(+0.15)
-    E[N_max] Z=21..30: Sc:53.02->53.27(+0.24), Ti:54.09->54.17(+0.08), V:55.11->55.06(-0.05), Cr:56.21->56.06(-0.16), Mn:57.34->57.08(-0.26), Fe:58.81->58.28(-0.53), Co:59.53->58.95(-0.58), Ni:61.04->60.11(-0.93), Cu:67.25->66.14(-1.11), Zn:70.32->69.87(-0.45)
+  Exact Epoch Shift 2020 -> 2026 (AME2020+NUBASE2020 -> AME2026+NUBASE2026+2024-2026 RIKEN/FRIB):
+    Weight shift: UNEDF2:0.354->0.694, HFB24:0.094->0.042, HFB26:0.221->0.047, KTUY05:0.272->0.205, DZ28:0.056->0.011
+    E[N_max] Z=11..20: Na:28.57->28.82(+0.25), Mg:30.61->31.06(+0.45), Al:32.15->32.60(+0.46), Si:33.14->33.36(+0.22), P:33.94->33.94(+0.00), S:35.11->34.60(-0.52), Cl:38.56->37.73(-0.84), Ar:42.25->40.85(-1.40), K:46.51->44.79(-1.72), Ca:50.90->51.83(+0.93)
+    E[N_max] Z=21..30: Sc:53.02->54.34(+1.32), Ti:54.09->55.46(+1.37), V:55.14->56.30(+1.16), Cr:56.21->57.05(+0.84), Mn:57.31->57.78(+0.47), Fe:58.80->58.68(-0.12), Co:59.52->59.24(-0.28), Ni:61.00->60.25(-0.75), Cu:67.18->66.43(-0.75), Zn:70.29->70.42(+0.13)
 
-=== 5. BLIND LIGHT DRIP-LINE HOLDOUT VALIDATION (Z=8, 9, 10 Excluded from Censored Evidence) ===
-  M1: Blind Uniform GP:
-    Z= 8 (O , true=16): mode=16 med=18 mean=18.12 90%CI=[16,21] in90=True P(true)=0.332
-    Z= 9 (F , true=22): mode=22 med=22 mean=21.42 90%CI=[20,24] in90=True P(true)=0.517
-    Z=10 (Ne, true=24): mode=24 med=24 mean=24.02 90%CI=[22,28] in90=True P(true)=0.552
+=== 5. LIGHT DRIP-LINE LEAVE-CHAINS-OUT CHECK (Z=8, 9, 10 Excluded; Non-Blind Development Diagnostic) ===
+  M1: Uniform GP (Z=8..10 held out):
+    Z= 8 (O , true=16): mode=16 med=18 mean=18.11 90%CI=[16,21] in90=True P(true)=0.332
+    Z= 9 (F , true=22): mode=22 med=22 mean=21.42 90%CI=[20,24] in90=True P(true)=0.516
+    Z=10 (Ne, true=24): mode=24 med=24 mean=24.03 90%CI=[22,28] in90=True P(true)=0.553
     Average P(true N_max) across O, F, Ne = 0.467
-  M2: Blind 1-Sided BMA:
-    Z= 8 (O , true=16): mode=18 med=18 mean=18.18 90%CI=[16,20] in90=True P(true)=0.212
-    Z= 9 (F , true=22): mode=22 med=22 mean=21.78 90%CI=[20,24] in90=True P(true)=0.560
-    Z=10 (Ne, true=24): mode=24 med=24 mean=24.61 90%CI=[22,28] in90=True P(true)=0.403
-    Average P(true N_max) across O, F, Ne = 0.392
-  M3: Blind 2-Sided BMA:
-    Z= 8 (O , true=16): mode=18 med=18 mean=18.14 90%CI=[16,20] in90=True P(true)=0.258
-    Z= 9 (F , true=22): mode=22 med=22 mean=21.66 90%CI=[20,24] in90=True P(true)=0.628
-    Z=10 (Ne, true=24): mode=24 med=24 mean=24.11 90%CI=[22,28] in90=True P(true)=0.554
-    Average P(true N_max) across O, F, Ne = 0.480
+  M2: 1-Sided BMA (Z=8..10 held out):
+    Z= 8 (O , true=16): mode=18 med=18 mean=18.43 90%CI=[16,20] in90=True P(true)=0.182
+    Z= 9 (F , true=22): mode=22 med=22 mean=21.48 90%CI=[20,22] in90=True P(true)=0.638
+    Z=10 (Ne, true=24): mode=24 med=24 mean=23.78 90%CI=[22,28] in90=True P(true)=0.497
+    Average P(true N_max) across O, F, Ne = 0.439
+  M3: 2-Sided BMA (Z=8..10 held out):
+    Z= 8 (O , true=16): mode=18 med=18 mean=18.22 90%CI=[16,20] in90=True P(true)=0.282
+    Z= 9 (F , true=22): mode=22 med=22 mean=21.61 90%CI=[20,22] in90=True P(true)=0.705
+    Z=10 (Ne, true=24): mode=24 med=24 mean=23.80 90%CI=[22,26] in90=True P(true)=0.614
+    Average P(true N_max) across O, F, Ne = 0.534
 
-=== 6. 39Na DISCOVERY ABLATION & SENSITIVITY / CONVERGENCE CHECKS (batched in 21.9s) ===
+=== 6. 39Na & 45Si DISCOVERY ABLATIONS AND SENSITIVITY / CONVERGENCE CHECKS (batched in 23.5s) ===
   Impact of 39Na (Ahn et al. PRL 2022) alone — Weight shift (without -> with 39Na):
-    UNEDF2 : 0.2015 -> 0.4820 (dLogZ_39Na = -1.47)
-    HFB24  : 0.0372 -> 0.0543 (dLogZ_39Na = -1.96)
-    HFB26  : 0.0314 -> 0.0543 (dLogZ_39Na = -1.79)
-    KTUY05 : 0.7160 -> 0.3010 (dLogZ_39Na = -3.21)
-    DZ28   : 0.0127 -> 0.1068 (dLogZ_39Na = -0.21)
+    UNEDF2 : 0.2725 -> 0.6935 (dLogZ_39Na = -1.32)
+    HFB24  : 0.0334 -> 0.0420 (dLogZ_39Na = -2.03)
+    HFB26  : 0.0266 -> 0.0469 (dLogZ_39Na = -1.69)
+    KTUY05 : 0.6648 -> 0.2052 (dLogZ_39Na = -3.43)
+    DZ28   : 0.0014 -> 0.0111 (dLogZ_39Na = -0.17)
   Impact of 39Na alone — E[N_max(Z)] shift (without -> with 39Na):
-    Na:26.35->28.56(+2.21), Mg:29.35->30.35(+1.00), Al:31.30->31.97(+0.67), Si:32.46->33.01(+0.55), P:33.75->33.88(+0.13), S:34.79->34.72(-0.07)
+    Na:26.42->28.82(+2.40), Mg:29.61->31.06(+1.44), Al:31.73->32.60(+0.87), Si:32.58->33.36(+0.78), P:33.81->33.94(+0.13), S:34.75->34.60(-0.15), Ca:50.46->51.83(+1.37), Sc:52.43->54.34(+1.90), Ti:53.09->55.46(+2.37)
+
+  Impact of 45Si (Yoshimoto et al. PTEP 2024) alone — Weight shift (without -> with 45Si):
+    UNEDF2 : 0.5112 -> 0.6935 (dLogZ_45Si = -0.19)
+    HFB24  : 0.0590 -> 0.0420 (dLogZ_45Si = -0.83)
+    HFB26  : 0.0468 -> 0.0469 (dLogZ_45Si = -0.49)
+    KTUY05 : 0.2801 -> 0.2052 (dLogZ_45Si = -0.80)
+    DZ28   : 0.1016 -> 0.0111 (dLogZ_45Si = -2.70)
+  Impact of 45Si alone — E[N_max(Z)] shift (without -> with 45Si):
+    Na:28.56->28.82(+0.26), Mg:30.44->31.06(+0.61), Al:32.04->32.60(+0.56), Si:33.07->33.36(+0.29), P:33.91->33.94(+0.03), S:34.74->34.60(-0.14), Ca:51.26->51.83(+0.57), Sc:53.41->54.34(+0.93), Ti:54.29->55.46(+1.16)
 
   Likelihood Width tau & Independent Seed Convergence Check (P=2000):
-    tau=0.025      | w(UNEDF2)=0.488 w(KTUY)=0.272 w(DZ28)=0.119 w(HFB24+26)=0.120 | Na=28.59 Mg=30.39 Al=32.00 Si=33.03 Ca=51.22 | max|dE|=0.13
-    tau=0.050(s2)  | w(UNEDF2)=0.505 w(KTUY)=0.256 w(DZ28)=0.121 w(HFB24+26)=0.116 | Na=28.54 Mg=30.38 Al=31.98 Si=33.06 Ca=51.25 | max|dE|=0.15
-    tau=0.100      | w(UNEDF2)=0.464 w(KTUY)=0.304 w(DZ28)=0.116 w(HFB24+26)=0.115 | Na=28.43 Mg=30.35 Al=31.94 Si=32.99 Ca=51.07 | max|dE|=0.14
+    tau=0.025      | w(UNEDF2)=0.681 w(KTUY)=0.217 w(DZ28)=0.011 w(HFB24+26)=0.089 | Na=28.89 Mg=31.00 Al=32.60 Si=33.35 Ca=51.92 | max|dE|=0.09
+    tau=0.050(s2)  | w(UNEDF2)=0.667 w(KTUY)=0.213 w(DZ28)=0.013 w(HFB24+26)=0.106 | Na=28.85 Mg=31.04 Al=32.60 Si=33.33 Ca=51.54 | max|dE|=0.29
+    tau=0.100      | w(UNEDF2)=0.658 w(KTUY)=0.243 w(DZ28)=0.011 w(HFB24+26)=0.086 | Na=28.76 Mg=30.96 Al=32.51 Si=33.28 Ca=51.86 | max|dE|=0.17
 
-=== 7. LEAVE-ONE-MODEL-OUT (LOMO) DEEP-EXTRAPOLATION STRESS TEST (6 Surrogates x 20 Chains = 120 Tests, 17.2s) ===
+=== 7. LEAVE-ONE-MODEL-OUT (LOMO) DEEP-EXTRAPOLATION STRESS TEST (6 Surrogates x 20 Chains = 120 Tests, 15.6s) ===
 Surrogate |  M1_Unif RMSE/c90 |  M2_1Sid RMSE/c90 |  M3_2Sid RMSE/c90 | M3_Brier
 ----------------------------------------------------------------------------------
-UNEDF2    |   2.98 /  1.00    |   3.39 /  0.80    |   3.08 /  0.75    |   0.1197
-HFB24     |   1.18 /  1.00    |   1.38 /  1.00    |   1.03 /  1.00    |   0.0504
-HFB26     |   1.10 /  1.00    |   0.90 /  1.00    |   1.04 /  1.00    |   0.0546
-FRDM12    |   2.00 /  1.00    |   2.24 /  0.95    |   2.61 /  1.00    |   0.1416
-KTUY05    |   1.65 /  1.00    |   1.48 /  1.00    |   1.70 /  1.00    |   0.0960
-DZ28      |   2.61 /  1.00    |   2.63 /  0.95    |   2.54 /  0.95    |   0.1220
+UNEDF2    |   2.98 /  1.00    |   3.20 /  0.80    |   3.09 /  0.80    |   0.1159
+HFB24     |   1.19 /  1.00    |   1.38 /  1.00    |   0.97 /  1.00    |   0.0500
+HFB26     |   1.10 /  1.00    |   0.87 /  1.00    |   1.05 /  1.00    |   0.0535
+FRDM12    |   2.00 /  1.00    |   2.24 /  0.95    |   2.66 /  0.95    |   0.1485
+KTUY05    |   1.64 /  1.00    |   1.47 /  1.00    |   2.15 /  1.00    |   0.1106
+DZ28      |   2.60 /  1.00    |   2.58 /  0.90    |   2.47 /  0.90    |   0.1182
 ----------------------------------------------------------------------------------
-AGGREGATE |   2.04 /  1.00    |   2.17 /  0.95    |   2.15 /  0.95    |   0.0959 (M1=0.0956, M2=0.0920)
+AGGREGATE |   2.04 /  1.00    |   2.11 /  0.94    |   2.21 /  0.94    |   0.0978 (M1=0.0957, M2=0.0900)
 
 ================================================================================
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (Total elapsed: 137.8s)
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (Total elapsed: 83.6s)
 ================================================================================

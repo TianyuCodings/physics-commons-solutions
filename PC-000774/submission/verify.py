@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000774 (PC-774):
+Verification script for PC-000774 (PC-774) — Revised Submission:
 Multiscale Regime-Dependent Onset Criteria for Fast Magnetic Reconnection.
 
-Independently verifies all four theorems and every numerical claim in SOLUTION.md:
+Independently verifies all four theorems and every numerical claim in SOLUTION.md
+and CHANGES.md:
   Part 1 (Theorem 1): Exact 4th-order two-fluid Chebyshev spectral PDE vs. scale-free
           Riccati master ODE across all 4 regimes (8 asymptotic prefactors to 5-6 digits),
-          universal profile-generalized (p=1, p=2) semi-collisional ideal-tearing scaling
-          (a/L)_c^SC = C_SC(p) * (rho_tau/L)^(1/3) * S_L^(-(p+2)/(6(2p+1))), and
-          direct PDE invariance gamma_max * tau_L = const across 4 decades of S_L.
+          NEW profile-generalized (p=1, p=2) semi-collisional ideal-tearing scaling
+          (a/L)_c^SC = C_SC(p) * (rho_tau/L)^(1/3) * S_L^(-(p+2)/(6(2p+1))), direct PDE
+          invariance gamma_max * tau_L = const across 4 decades of S_L, algebraic &
+          numerical verification of Del Sarto et al. (2016, arXiv:1511.00035, Sec. IV.2,
+          Eqs. 18-19) collisionless law Eq. (1.12), and exact p-invariance of both static
+          boundaries S_L = (L/rho_tau)^2 and S_L = (L/d_e)^2.
   Part 2 (Theorem 2): Closed-form Lambert-W_{-1} dynamical least-time disruption theory
           with outflow advection vs. direct characteristic PDE integration in Resistive MHD,
           Semi-Collisional KAW, and Collisionless KAW regimes, plus exact dynamical downward
@@ -16,19 +20,31 @@ Independently verifies all four theorems and every numerical claim in SOLUTION.m
   Part 3 (Theorem 3): Exact 1-line self-adjoint Sturm-Liouville 3D oblique guide-field
           gyrotropic-MHD outer theorem, exact small-k Delta', closed-form pitchfork
           bifurcation curve kappa_c(b_g), and full 5-variable Chebyshev spectral PDE
-          verification of spontaneous 3D oblique symmetry breaking (theta_* -> 45 deg,
-          elimination of high-beta_0 suppression, firehose enhancement [4 kappa(1-kappa)]^(-1/4)).
-  Part 4 (Theorem 4): Normal-field (B_n = xi B_0) Fourier gauge equivalence and inner-balance
-          breakdown scaling in inviscid (xi_crit ~ A^(-1/4) S_a^(-3/4)) and visco-resistive
-          (xi_crit ~ A^(-3/8) Pr_m^(3/8) S_a^(-3/4)) anisotropic MHD; plus collisionless
-          magnetotail variational stability with ion temperature anisotropy Theta_i = T_iperp/T_ipar,
-          adiabatic electron compressibility, exact bounce-averaged Lembege-Pellat cutoff mu_c(Theta_i),
-          and exact FEM Sturm-Liouville vs. closed-form Rayleigh-Ritz B_z-hump threshold h_crit.
+          verification of spontaneous 3D oblique symmetry breaking at both b_g=0 and b_g=1.
+  Part 4 (Theorem 4):
+          (4A-i) Frozen-Harris normal-field midplane term-balance diagnostic (NOT an onset
+                 or stability-breakdown criterion): reproduces gamma(xi=0)=0.006005 vs
+                 gamma(xi_bal)=0.006025 at Sa=1e4, Pr_m=0.01 and high-Sa invariance at
+                 Sa=1e6, N=200; verifies corrected MHD scalings at true k_max
+                 (xi_bal^inv ~ 1.11 A^(-3/8) S_a^(-3/4), xi_bal^visc ~ 1.01 A^(-3/8) Pr_m^(3/8) S_a^(-3/4))
+                 and the exact KAW Fourier identity xi_bal^KAW = gamma^2 d_eff^2 / (k rho_tau^2)
+                 (unit prefactor 1.0000) across SC and CL regimes;
+          (4A-ii) Genuine dynamical growth-rate suppression in the self-consistently broadening
+                 normal-field sheet w(t) = sqrt(A) xi V_A t (generalizing Kowal & Falceta-Goncalves 2026
+                 to anisotropy A and viscosity Pr_m: >19x drop in gamma_max(w) by w/a=2,
+                 N_max(2) ~ A^(-1/4) scaling to <0.2%, and viscous suppression of N_max);
+          (4B)   Collisionless magnetotail variational stability with ion temperature anisotropy
+                 Theta_i = T_iperp/T_ipar, exact bounce-averaged Lembege-Pellat cutoff mu_c(Theta_i),
+                 and exact FEM Sturm-Liouville vs. closed-form Rayleigh-Ritz B_z-hump threshold h_crit.
   Part 5: Quantitative regime classification of published benchmark plasma systems
-          (MRX / Shi+ 2026, Solar Corona / Cassak+ 2005 & Pucci+ 2017, Tokamak, Magnetotail).
+          (MRX / Shi+ 2026, FLARE, Tokamak Sawtooth, Solar Corona, Earth Magnetotail).
 
 Requirements: Python 3 stdlib, numpy, scipy only. No network access.
 """
+
+import os
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_var, "1")
 
 import time
 import numpy as np
@@ -96,7 +112,7 @@ def build_full_sinh_ops(N, Lc, Zmax, center=0.0):
 # ==============================================================================
 print("=" * 78)
 print("PART 1: THEOREM 1 — UNIFIED TWO-FLUID MASTER RICCATI ODE, FULL SPECTRAL PDE,")
-print("        AND SEMI-COLLISIONAL IDEAL-TEARING ONSET")
+print("        NEW SEMI-COLLISIONAL IDEAL TEARING & DEL SARTO+ (2016) EQUIVALENCE")
 print("=" * 78)
 
 # Verify spectral derivative accuracy
@@ -240,8 +256,8 @@ for name, k, Sa, rhot, de, Lc, N in pde_cases:
     assert rel < 5e-3, f"PDE vs ODE mismatch in {name}: {g_ode} vs {g_pde}"
     print(f"  {name:26s}: g_ODE={g_ode:.6e}, g_PDE={g_pde:.6e}, rel_diff={rel:.3%}")
 
-# 1.3 Direct PDE verification of NEW Semi-Collisional Ideal Tearing scaling (p=1 Harris & p=2 profile)
-print("\n[Check 1.3] Direct Full-PDE Proof of Semi-Collisional Ideal Tearing:")
+# 1.3 Direct PDE verification of NEW Semi-Collisional Ideal Tearing scaling (Eq. 1.11)
+print("\n[Check 1.3] Direct Full-PDE Proof of NEW Semi-Collisional Ideal Tearing (Eq. 1.11):")
 print("  Harris (p=1): a/L = (rho_tau/L)^(1/3) * S_L^(-1/6), fixed rho_tau/L = 1e-4:")
 rhot_L = 1e-4
 g_sc_ideals = []
@@ -259,8 +275,6 @@ for S_L in [1e9, 1e10, 1e11, 1e12, 1e13]:
     assert abs(gL_pde - C_SC_PEAK) / C_SC_PEAK < 0.03
     print(f"    S_L={S_L:.0e}: a/L={a_L:.4e}, kmax*a={kmax_a:.4f}, gmax*tau_L(ODE)={gL_ode:.5f}, gmax*tau_L(PDE)={gL_pde:.5f} [exact (2/pi)^(2/3)={C_SC_PEAK:.5f}]")
 
-# Also verify general-p = 2 (sinusoidal/double-sheet Delta' a = 2 / (k a)^2):
-# Theory: (a/L)_c^SC(p=2) = (rho_tau/L)^(1/3) * S_L^(-2/15) -> gamma_max * tau_L = const!
 print("  Sinusoidal/double-sheet (p=2, Delta'*a = 2/(k*a)^2): a/L = (rho_tau/L)^(1/3) * S_L^(-2/15):")
 g_p2_vals = []
 for S_L in [1e12, 1e14, 1e16]:
@@ -273,8 +287,41 @@ for S_L in [1e12, 1e14, 1e16]:
     gL_p2 = (-res.fun) / a_L
     g_p2_vals.append(gL_p2)
     print(f"    S_L={S_L:.0e}: a/L={a_L:.4e}, kmax*a={kmax_a:.4e}, gmax*tau_L(ODE)={gL_p2:.5f}")
-# Across 4 orders of magnitude in S_L (factor 10^4), gmax*tau_L varies by < 4% (asymptotic convergence to O(1) constant)
 assert np.std(g_p2_vals) / np.mean(g_p2_vals) < 0.04
+
+# 1.4 Explicit verification of Del Sarto et al. (2016, Sec. IV.2, Eqs. 18-19) identity with Eq. (1.12)
+#     and exact p-invariance of static boundaries S_L = (L/rho_tau)^2 and S_L = (L/d_e)^2
+print("\n[Check 1.4] Del Sarto et al. (2016, Eqs. 18-19) Identity with Eq. (1.12) & p-Invariant Crossovers:")
+de_L_chk, rhot_L_chk = 1e-6, 1e-4
+eps_d_star = de_L_chk ** 2
+for p in [0.5, 1.0, 1.5, 2.0, 3.0]:
+    # Del Sarto+ (2016) Eq. (19): (eps_d*)^((2+p)/(6+12p)) * (rho_tau*)^(1/3)
+    a_del_sarto = (eps_d_star ** ((2.0 + p) / (6.0 + 12.0 * p))) * (rhot_L_chk ** (1.0 / 3.0))
+    # Eq. (1.12): (rho_tau/L)^(1/3) * (d_e/L)^((p+2)/(3*(2p+1)))
+    a_eq112 = (rhot_L_chk ** (1.0 / 3.0)) * (de_L_chk ** ((p + 2.0) / (3.0 * (2.0 * p + 1.0))))
+    assert abs(a_del_sarto - a_eq112) / a_eq112 < 1e-15
+    # Verify exact p-invariance of RMHD <-> SC crossover S_L = (L/rho_tau)^2
+    S_rmhd_sc = (1.0 / rhot_L_chk) ** 2
+    a_rmhd_at_b = S_rmhd_sc ** (-(p + 1.0) / (2.0 * (2.0 * p + 1.0)))
+    a_sc_at_b = (rhot_L_chk ** (1.0 / 3.0)) * (S_rmhd_sc ** (-(p + 2.0) / (6.0 * (2.0 * p + 1.0))))
+    assert abs(a_rmhd_at_b - a_sc_at_b) / a_sc_at_b < 1e-14
+    # Verify exact p-invariance of SC <-> CL crossover S_L = (L/d_e)^2 (Del Sarto+ 2016 Sec. V.A)
+    S_sc_cl = (1.0 / de_L_chk) ** 2
+    a_sc_at_b2 = (rhot_L_chk ** (1.0 / 3.0)) * (S_sc_cl ** (-(p + 2.0) / (6.0 * (2.0 * p + 1.0))))
+    assert abs(a_sc_at_b2 - a_del_sarto) / a_del_sarto < 1e-14
+print("  Verified algebraically to machine precision (<1e-14) for p in {0.5, 1, 1.5, 2, 3}:")
+print("    (eps_d*)^((2+p)/(6+12p))*(rho_tau*)^(1/3) === (rho_tau/L)^(1/3)*(d_e/L)^((p+2)/(3(2p+1))) [Del Sarto+ 2016 Eq. 19]")
+print("    RMHD <-> SC boundary S_L = (L/rho_tau)^2 and SC <-> CL boundary S_L = (L/d_e)^2 strictly p-independent.")
+# Numerical check of Del Sarto+ (2016) Eq. (19) prefactor for p=1 via Riccati ODE
+g_cl_p1 = []
+for de_L in [1e-7, 1e-8, 1e-9]:
+    a_L = (rhot_L_chk ** (1.0 / 3.0)) * (de_L ** (1.0 / 3.0))
+    res = minimize_scalar(lambda lk: -solve_master_riccati(np.exp(lk), np.inf, rhot_L_chk / a_L, de_L / a_L),
+                          bounds=(np.log(1e-4), np.log(0.2)), method="bounded", options={"xatol": 1e-2})
+    gL_cl = (-res.fun) / a_L
+    g_cl_p1.append(gL_cl)
+    assert abs(gL_cl - C_CL_PEAK) / C_CL_PEAK < 0.02
+print(f"  Del Sarto+ (2016) p=1 Harris exact prefactor check (de/L=1e-7..1e-9): gmax*tau_L={[round(float(v), 5) for v in g_cl_p1]} [exact 2/pi={C_CL_PEAK:.5f}]")
 
 
 # ==============================================================================
@@ -518,7 +565,7 @@ for bg in [0.0, 0.5, 1.0, 2.0, 5.0]:
     print(f"  b_g={bg:4.1f}: kappa_c(formula)={kc_ana:.6f}, kappa_c(root)={kc_num:.6f} (diff={abs(kc_num-kc_ana):.1e})")
 
 
-# 3.3 Full 5-variable Chebyshev spectral PDE proof of spontaneous 3D oblique symmetry breaking!
+# 3.3 Full 5-variable Chebyshev spectral PDE proof of spontaneous 3D oblique symmetry breaking
 def solve_gyro_5var_pde(k, S, bg, theta, beta0, dbeta0, gpar=3.0, gperp=2.0, N=74, Lc=0.04, Zmax_cap=4000.0):
     s_arg = -np.sin(theta) * np.sqrt(1.0 + bg ** 2)
     if abs(s_arg) >= 0.9995:
@@ -547,8 +594,8 @@ def solve_gyro_5var_pde(k, S, bg, theta, beta0, dbeta0, gpar=3.0, gperp=2.0, N=7
         [Z, -k * dF, Z, eta * Lap, Z],
         [np.diag(-bbar * k * F * G), np.diag(bbar * (F ** 2)) @ Dz, Z, Z, Z],
     ])
-    B = np.block([[I, Z, Z, Z, Z], [Z, Lap, Z, Z, Z], [Z, Z, I, Z, Z], [Z, Z, Z, I, Z], [Z, Z, Z, Z, I]])
-    vals, vecs = eig(A, B)
+    A[M:2 * M, 2 * M:] = np.linalg.solve(Lap, A[M:2 * M, 2 * M:])
+    vals, vecs = np.linalg.eig(A)
     best_g = 0.0
     for i, v in enumerate(vals):
         if not np.isfinite(v) or v.real <= 1e-10 or v.real > 0.1:
@@ -572,7 +619,6 @@ def solve_gyro_5var_pde(k, S, bg, theta, beta0, dbeta0, gpar=3.0, gperp=2.0, N=7
 
 def peak_gyro_pde(S, bg, theta, b0, db, gpar=3.0, gperp=2.0, N=64):
     Lc = max(0.018, 1.8 * S ** (-0.25))
-    # Analytical k_max estimate for tight bracket (4x speedup, identical optimum)
     zs = np.arctanh(-np.sin(theta) * np.sqrt(1.0 + bg ** 2))
     _, _, Fp_s, _, _ = profile_FG(zs, bg, theta)
     phi_s = np.arctan(bg)
@@ -586,92 +632,283 @@ def peak_gyro_pde(S, bg, theta, b0, db, gpar=3.0, gperp=2.0, N=64):
     return -res.fun, np.exp(res.x)
 
 
-print("\n[Check 3.3] Full 5-variable Chebyshev Spectral PDE Proof of 3D Oblique Symmetry Breaking (b_g=0, S=1e6):")
+def M_ang_factor(theta, bg, kappa):
+    phi_s = np.arctan(bg)
+    cphi = np.cos(phi_s)
+    Fp_s = (cphi ** 2 - np.sin(theta) ** 2) / (cphi * np.cos(theta))
+    return 0.5 * (Fp_s ** 3) * (
+        np.sqrt(1.0 - kappa * np.cos(phi_s - theta) ** 2) / np.cos(phi_s - theta) ** 2
+        + np.sqrt(1.0 - kappa * np.cos(phi_s + theta) ** 2) / np.cos(phi_s + theta) ** 2
+    )
+
+
+print("\n[Check 3.3] Full 5-variable Chebyshev Spectral PDE Proof of 3D Oblique Symmetry Breaking (S=1e6):")
 S_p3 = 1e6
 oblique_cases = [
-    ("Sub-crit CGL b0=0.5, db=0",     0.5,  0.0, 3.0, 2.0),
-    ("Super-crit CGL b0=2.0, db=0",   2.0,  0.0, 3.0, 2.0),
-    ("High-beta CGL b0=10, db=0",    10.0,  0.0, 3.0, 2.0),
-    ("High-beta CGL b0=50, db=0",    50.0,  0.0, 3.0, 2.0),
-    ("Firehose CGL b0=1, db=+1.5",    1.0,  1.5, 3.0, 2.0),
-    ("Dbl-Isoth Firehose db=+1.6",    1.0,  1.6, 1.0, 1.0),
+    ("Sub-crit CGL b0=0.5, db=0 (bg=0)",     0.0,  0.5,  0.0, 3.0, 2.0),
+    ("Super-crit CGL b0=2.0, db=0 (bg=0)",   0.0,  2.0,  0.0, 3.0, 2.0),
+    ("High-beta CGL b0=10, db=0 (bg=0)",     0.0, 10.0,  0.0, 3.0, 2.0),
+    ("High-beta CGL b0=50, db=0 (bg=0)",     0.0, 50.0,  0.0, 3.0, 2.0),
+    ("Firehose CGL b0=1, db=+1.5 (bg=0)",    0.0,  1.0,  1.5, 3.0, 2.0),
+    ("Dbl-Isoth Firehose db=+1.6 (bg=0)",    0.0,  1.0,  1.6, 1.0, 1.0),
+    ("Finite-guide CGL b0=10, db=0 (bg=1)",  1.0, 10.0,  0.0, 3.0, 2.0),
 ]
-for lbl, b0, db, gpar, gperp in oblique_cases:
+for lbl, bg, b0, db, gpar, gperp in oblique_cases:
     bbar = 0.5 * ((gpar + gperp - 2.0) * b0 + (gpar - 1.0) * db)
     A_fac = 1.0 - 0.5 * db
     R0 = A_fac + bbar + db
     kappa = (bbar + db) / R0
-    th_star = np.arccos(1.0 / np.sqrt(2.0 * kappa)) if kappa > 0.5 else 0.0
-    enh_th = (1.0 / (4.0 * kappa * (1.0 - kappa))) ** 0.25 if kappa > 0.5 else 1.0
-    g0, k0 = peak_gyro_pde(S_p3, 0.0, 0.0, b0, db, gpar, gperp, N=64)
-    gs, ks = (g0, k0) if th_star == 0.0 else peak_gyro_pde(S_p3, 0.0, th_star, b0, db, gpar, gperp, N=64)
+    if bg == 0.0:
+        th_star = np.arccos(1.0 / np.sqrt(2.0 * kappa)) if kappa > 0.5 else 0.0
+        enh_th = (1.0 / (4.0 * kappa * (1.0 - kappa))) ** 0.25 if kappa > 0.5 else 1.0
+    else:
+        res_t = minimize_scalar(lambda t: -M_ang_factor(t, bg, kappa),
+                                bounds=(0.0, np.arctan(1.0 / bg) - 0.02), method="bounded")
+        th_star = res_t.x
+        enh_th = np.sqrt(M_ang_factor(th_star, bg, kappa) / M_ang_factor(0.0, bg, kappa))
+    g0, k0 = peak_gyro_pde(S_p3, bg, 0.0, b0, db, gpar, gperp, N=64)
+    gs, ks = (g0, k0) if th_star == 0.0 else peak_gyro_pde(S_p3, bg, th_star, b0, db, gpar, gperp, N=64)
     enh_pde = gs / g0
     rel = abs(enh_pde - enh_th) / enh_th
     assert rel < 0.09, f"Oblique symmetry breaking mismatch for {lbl}: PDE={enh_pde:.4f}, th={enh_th:.4f}"
-    print(f"  {lbl:28s} (kap={kappa:.3f}, th*={np.degrees(th_star):5.2f}d): g(0)={g0:.4e}, g(th*)={gs:.4e} | enh PDE={enh_pde:.4f} vs TH={enh_th:.4f} (rel={rel:.2%}) | g(th*)S^0.5={gs*S_p3**0.5:.4f}")
+    print(f"  {lbl:36s} (kap={kappa:.3f}, th*={np.degrees(th_star):5.2f}d): g(0)={g0:.4e}, g(th*)={gs:.4e} | enh PDE={enh_pde:.4f} vs TH={enh_th:.4f} (rel={rel:.2%}) | g(th*)S^0.5={gs*S_p3**0.5:.4f}")
 
 
 # ==============================================================================
-# PART 4: THEOREM 4 — NORMAL-FIELD MULTISCALE BREAKDOWN & COLLISIONLESS
-#         MAGNETOTAIL VARIATIONAL STABILITY (B_z HUMP + ION ANISOTROPY)
+# PART 4: THEOREM 4 — NORMAL-FIELD (B_n) TERM-BALANCE DIAGNOSTIC, DYNAMICAL
+#         BROADENING SUPPRESSION, & COLLISIONLESS MAGNETOTAIL STABILITY
 # ==============================================================================
 print("\n" + "=" * 78)
-print("PART 4: THEOREM 4 — NORMAL-FIELD BREAKDOWN (INVISCID & VISCO-RESISTIVE")
-print("        ANISOTROPIC MHD) + COLLISIONLESS MAGNETOTAIL B_z-HUMP STABILITY")
+print("PART 4: THEOREM 4 — NORMAL-FIELD MIDPLANE TERM-BALANCE (NON-ONSET PROOF),")
+print("        DYNAMICAL BROADENING SUPPRESSION, & MAGNETOTAIL B_z-HUMP STABILITY")
 print("=" * 78)
 
 
-def measure_normal_field_xicrit(Sa, A_fac, Prm, N=85):
-    if Prm < 0.1:
-        k = 1.3 * (A_fac ** 0.25) * (Sa ** (-0.25))
-        Lc = max(0.03, 1.5 * (A_fac ** (-0.25)) * (Sa ** (-0.25)))
-    else:
-        k = 1.1 * (A_fac ** (-0.125)) * (Prm ** 0.125) * (Sa ** (-0.25))
-        Lc = max(0.03, 1.5 * (A_fac ** (-0.125)) * (Prm ** 0.125) * (Sa ** (-0.25)))
-    Ymax = max(25.0, 10.0 / k)
+def solve_bn_frozen(Sa, A_fac, Prm, xi, k, N=85, Lc=None, Ymax=None):
+    """Frozen-Harris complex spectral PDE with normal field xi = B_n/B_0, anisotropy A, viscosity Pr_m."""
+    if Lc is None:
+        Lc = max(0.03, 1.5 * (max(Prm, 1.0) ** 0.125) * (A_fac ** -0.125) * (Sa ** -0.25))
+    if Ymax is None:
+        Ymax = max(25.0, 10.0 / k)
     y, Dy, Dyy = build_full_sinh_ops(N, Lc, Ymax, center=0.0)
     M = N - 1; I = np.eye(M); Lap = Dyy - (k ** 2) * I; Lap2 = Lap @ Lap
     F = np.tanh(y); Fpp = -2.0 * (1.0 - F ** 2) * F
     Z = np.zeros((M, M), dtype=complex); mid = M // 2
+    L_B = 1j * k * np.diag(F) + xi * Dy
+    A00 = (Prm / Sa) * Lap2
+    A01 = A_fac * (-(L_B @ Lap) + 1j * k * np.diag(Fpp))
+    A_std = np.block([
+        [np.linalg.solve(Lap, A00), np.linalg.solve(Lap, A01)],
+        [-L_B, (1.0 / Sa) * Lap],
+    ])
+    vals, vecs = np.linalg.eig(A_std)
+    best_i, best_g, best_w = -1, -1.0, 0.0
+    for i, v in enumerate(vals):
+        if not np.isfinite(v) or v.real <= 1e-10 or v.real > 1.0:
+            continue
+        psi = vecs[M:, i]; ap = np.abs(psi); m = np.max(ap)
+        if m < 1e-20 or max(ap[0], ap[-1]) > 0.25 * m:
+            continue
+        if np.mean(np.abs(np.diff(psi))) / m > 0.25:
+            continue
+        even_err = np.linalg.norm(psi - psi[::-1]) / np.linalg.norm(psi)
+        if even_err > 1e-2:
+            continue
+        if v.real > best_g:
+            best_g = v.real; best_w = v.imag; best_i = i
+    if best_i < 0:
+        return 0.0, 0.0, np.nan
+    phi, psi = vecs[:M, best_i], vecs[M:, best_i]
+    ratio = abs(xi * (Dy @ phi)[mid]) / abs((1.0 / Sa) * (Lap @ psi)[mid])
+    return float(best_g), float(best_w), float(ratio)
 
-    def eval_ratio(xi):
-        L_B = 1j * k * np.diag(F) + xi * Dy
-        A = np.block([
-            [(Prm / Sa) * Lap2, A_fac * (-(L_B @ Lap) + 1j * k * np.diag(Fpp))],
-            [-L_B, (1.0 / Sa) * Lap],
-        ])
-        B = np.block([[Lap.astype(complex), Z], [Z, I.astype(complex)]])
-        vals, vecs = eig(A, B)
-        best_i, best_g = -1, -1.0
-        for i, v in enumerate(vals):
-            if not np.isfinite(v) or v.real <= 1e-10 or v.real > 1.0:
-                continue
-            psi = vecs[M:, i]; ap = np.abs(psi); m = np.max(ap)
-            if m < 1e-20 or max(ap[0], ap[-1]) > 0.25 * m:
-                continue
-            if np.mean(np.abs(np.diff(psi))) / m > 0.25:
-                continue
-            if v.real > best_g:
-                best_g = v.real; best_i = i
-        phi, psi = vecs[:M, best_i], vecs[M:, best_i]
-        return abs(xi * (Dy @ phi)[mid]) / abs((1.0 / Sa) * (Lap @ psi)[mid])
 
-    guess = (A_fac ** (-0.25 if Prm < 0.1 else -0.375)) * (max(Prm, 1.0) ** 0.375) * (Sa ** (-0.75))
-    return float(brentq(lambda xv: eval_ratio(xv) - 1.0, 0.05 * guess, 20.0 * guess, xtol=1e-4 * guess))
+def solve_bn_half_inviscid(Sa, xi, k, N=200, Lc=0.05):
+    """High-resolution half-domain solver (exact tearing parity) for inviscid normal-field PDE."""
+    Ymax = max(30.0, 12.0 / k)
+    y, Dy, Dyy = build_half_sinh_ops(N, Lc, Ymax)
+    M = N + 1; I = np.eye(M); Lap = Dyy - (k ** 2) * I
+    F = np.tanh(y); Fpp = -2.0 * (1.0 - F ** 2) * F
+    Z = np.zeros((M, M), dtype=complex)
+    L_B = 1j * k * np.diag(F) + xi * Dy
+    A = np.block([[Z, L_B @ Lap - 1j * k * np.diag(Fpp)], [L_B, (1.0 / Sa) * Lap]])
+    B = np.block([[Lap.astype(complex), Z], [Z, I.astype(complex)]])
+    A[0, :] = 0; B[0, :] = 0; A[0, 0] = 1.0
+    A[N, :] = 0; B[N, :] = 0; A[N, N] = 1.0
+    A[M, :] = 0; B[M, :] = 0; A[M, M:] = Dy[0, :]
+    A[M + N, :] = 0; B[M + N, :] = 0; A[M + N, M + N] = 1.0
+    vals, vecs = eig(A, B)
+    best_i, best_g, best_w = -1, -1.0, 0.0
+    for i, v in enumerate(vals):
+        if not np.isfinite(v) or v.real <= 1e-10 or v.real > 1.0:
+            continue
+        bz = vecs[M:, i]; ap = np.abs(bz); m = np.max(ap)
+        if m < 1e-20 or ap[-1] > 0.2 * m:
+            continue
+        if np.mean(np.abs(np.diff(bz))) / m > 0.25:
+            continue
+        if v.real > best_g:
+            best_g = v.real; best_w = v.imag; best_i = i
+    uz, bz = vecs[:M, best_i], vecs[M:, best_i]
+    ratio = abs(xi * (Dy @ uz)[0]) / abs((1.0 / Sa) * (Lap @ bz)[0])
+    return float(best_g), float(best_w), float(ratio)
 
 
-print("[Check 4.1] Exact Normal-Field Inner-Balance Breakdown Scaling with Anisotropy A = 1 - dbeta0/2 (Sa=1e4):")
-inv_consts, visc_consts = [], []
+# Check 4.1a: Explicit eigenvalue scan proving xi_bal is NOT a stability breakdown or onset threshold
+print("[Check 4.1a] Frozen-Harris Eigenvalue Invariance Across xi_bal (NOT an Onset/Breakdown Criterion):")
+k_rev = 1.3 * (1e4 ** -0.25)
+xi_bal_rev = brentq(lambda xv: solve_bn_frozen(1e4, 1.0, 0.01, xv, k_rev, N=85, Lc=0.15)[2] - 1.0, 1e-4, 5e-3, xtol=1e-7)
+g_rev_0, _, r_rev_0 = solve_bn_frozen(1e4, 1.0, 0.01, 0.0, k_rev, N=85, Lc=0.15)
+g_rev_c, _, r_rev_c = solve_bn_frozen(1e4, 1.0, 0.01, xi_bal_rev, k_rev, N=85, Lc=0.15)
+g_rev_2, _, r_rev_2 = solve_bn_frozen(1e4, 1.0, 0.01, 2e-3, k_rev, N=85, Lc=0.15)
+g_rev_5, _, r_rev_5 = solve_bn_frozen(1e4, 1.0, 0.01, 5e-3, k_rev, N=120, Lc=0.15)
+assert abs(g_rev_0 - 0.006005) < 1e-5 and abs(g_rev_c - 0.006025) < 1e-5 and g_rev_5 > g_rev_2 > g_rev_c > g_rev_0
+print(f"  Sa=1e4, A=1, Pr_m=0.01, k={k_rev:.3f} (reproducing reviewer check):")
+print(f"    xi=0.0000e+00: gamma={g_rev_0:.6f}, midplane_ratio={r_rev_0:.4f}")
+print(f"    xi=xi_bal={xi_bal_rev:.4e}: gamma={g_rev_c:.6f} ({(g_rev_c/g_rev_0-1)*100:+.2f}%), midplane_ratio={r_rev_c:.4f}")
+print(f"    xi=2.0000e-03: gamma={g_rev_2:.6f} ({(g_rev_2/g_rev_0-1)*100:+.2f}%), midplane_ratio={r_rev_2:.4f}")
+print(f"    xi=5.0000e-03: gamma={g_rev_5:.6f} ({(g_rev_5/g_rev_0-1)*100:+.2f}%), midplane_ratio={r_rev_5:.4f} (smooth rise, NO stabilization)")
+
+k_s6 = 1.3 * (1e6 ** -0.25)
+g6_0, _, r6_0 = solve_bn_half_inviscid(1e6, 0.0, k_s6, N=200, Lc=0.05)
+g6_1, _, r6_1 = solve_bn_half_inviscid(1e6, 1e6 ** -0.75, k_s6, N=200, Lc=0.05)
+g6_2, _, r6_2 = solve_bn_half_inviscid(1e6, 2.0 * (1e6 ** -0.75), k_s6, N=200, Lc=0.05)
+assert abs(g6_1 / g6_0 - 1.0) < 1e-3 and abs(g6_2 / g6_0 - 1.0) < 2e-3
+print(f"  Sa=1e6, A=1, Pr_m=0, k={k_s6:.5f} (N=200 half-domain, confirming Fourier gauge-invariance corollary):")
+print(f"    xi=0: gamma={g6_0:.6e} | xi=S^(-3/4)={1e6**-0.75:.3e}: gamma={g6_1:.6e} ({(g6_1/g6_0-1)*100:+.3f}%, r={r6_1:.2f}) | xi=2*S^(-3/4): gamma={g6_2:.6e} ({(g6_2/g6_0-1)*100:+.3f}%, r={r6_2:.2f})")
+
+
+# Check 4.1b: Corrected MHD midplane term-balance scaling at TRUE k_max + Exact KAW identity
+print("\n[Check 4.1b] Corrected Midplane Term-Balance Scale xi_bal at TRUE k_max (MHD & Exact Two-Fluid KAW):")
+inv_consts_A = []
 for A_fac in [0.25, 0.5, 1.0, 2.0]:
-    xc_i = measure_normal_field_xicrit(1e4, A_fac, Prm=0.01, N=85)
-    c_i = xc_i * (A_fac ** 0.25) * (1e4 ** 0.75)
-    inv_consts.append(c_i)
-    xc_v = measure_normal_field_xicrit(1e4, A_fac, Prm=20.0, N=85)
-    c_v = xc_v * (A_fac ** 0.375) * (20.0 ** (-0.375)) * (1e4 ** 0.75)
-    visc_consts.append(c_v)
-    print(f"  A={A_fac:4.2f} | Inviscid: xi_c={xc_i:.4e}, xi_c*A^(1/4)*S^(3/4)={c_i:.4f} | Viscous(Pr=20): xi_c={xc_v:.4e}, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)={c_v:.4f}")
-assert np.std(inv_consts) / np.mean(inv_consts) < 0.015
-assert np.std(visc_consts) / np.mean(visc_consts) < 0.025
+    res = minimize_scalar(lambda lk: -solve_bn_frozen(1e5, A_fac, 0.0, 0.0, np.exp(lk), N=80)[0],
+                          bounds=(np.log(0.03), np.log(0.25)), method="bounded", options={"xatol": 5e-3})
+    kmax = np.exp(res.x)
+    guess = (A_fac ** -0.375) * (1e5 ** -0.75)
+    xb = brentq(lambda xv: solve_bn_frozen(1e5, A_fac, 0.0, xv, kmax, N=85)[2] - 1.0, 0.1 * guess, 10.0 * guess, xtol=1e-4 * guess)
+    c_inv = xb * (A_fac ** 0.375) * (1e5 ** 0.75)
+    inv_consts_A.append(c_inv)
+    print(f"  Inviscid (Sa=1e5, Pr_m=0) A={A_fac:4.2f}: true k_max={kmax:.5f} (k*A^(1/8)*S^(1/4)={kmax*A_fac**0.125*1e5**0.25:.4f}), xi_bal={xb:.4e}, xi_bal*A^(3/8)*S^(3/4)={c_inv:.4f}")
+assert np.std(inv_consts_A) / np.mean(inv_consts_A) < 0.01
+
+visc_consts_Pr = []
+for Prm in [100.0, 1000.0, 10000.0]:
+    res = minimize_scalar(lambda lk: -solve_bn_frozen(1e6, 1.0, Prm, 0.0, np.exp(lk), N=85)[0],
+                          bounds=(np.log(0.015), np.log(0.25)), method="bounded", options={"xatol": 5e-3})
+    kmax = np.exp(res.x)
+    guess = (Prm ** 0.375) * (1e6 ** -0.75)
+    xb = brentq(lambda xv: solve_bn_frozen(1e6, 1.0, Prm, xv, kmax, N=85)[2] - 1.0, 0.1 * guess, 10.0 * guess, xtol=1e-4 * guess)
+    c_visc = xb * (Prm ** -0.375) * (1e6 ** 0.75)
+    visc_consts_Pr.append(c_visc)
+    print(f"  Viscous  (Sa=1e6, A=1.0)  Pr_m={Prm:7.1f}: true k_max={kmax:.5f}, xi_bal={xb:.4e}, xi_bal*Pr^(-3/8)*S^(3/4)={c_visc:.4f}")
+assert np.std(visc_consts_Pr) / np.mean(visc_consts_Pr) < 0.025
+
+
+def exact_fourier_xi_bal(k, Sa, rhot, de):
+    """Exact perturbative midplane balance xi_bal = k*d_eff^2 * |int W dq| / |int q U dq| from Eq. (1.5)."""
+    g = solve_master_riccati(k, Sa, rhot, de)
+    d_eff2 = de ** 2 + (1.0 / (g * Sa) if np.isfinite(Sa) else 0.0)
+    d_eff = np.sqrt(d_eff2); mu = g / k; mu2 = mu ** 2
+    q_decay = max(k * rhot / (g * d_eff), np.sqrt(k / (g * d_eff)), (1.0 / rhot if rhot > 0 else 0.0), 1.0 / max(d_eff, 1e-18))
+    q_max = 20.0 * q_decay
+    q_min = min(1e-5, 1e-4 / max(q_decay, 1.0), 1e-4 * mu / max(d_eff, 1e-18))
+    Y_init = ((d_eff / mu) * np.sqrt(1.0 + (rhot * q_max) ** 2) - 1.0) / q_max
+    us = np.linspace(np.log(q_min), np.log(q_max), 3000)
+
+    def rhs_Y(u, y_arr):
+        q = np.exp(u); Y = y_arr[0]
+        return [q * (-d_eff2 + mu2 * (1.0 + q * Y) ** 2 / (1.0 + (rhot * q) ** 2))]
+
+    solY = solve_ivp(rhs_Y, [us[-1], us[0]], [Y_init], method="BDF", t_eval=us[::-1], rtol=1e-9, atol=1e-12)
+    Ys = solY.y[0, ::-1]; qs = np.exp(us)
+    dlnqU = 1.0 - (1.0 + d_eff2 * qs ** 2) / (1.0 + qs * Ys)
+    lnqU = np.zeros_like(us)
+    lnqU[1:] = np.cumsum(0.5 * (dlnqU[:-1] + dlnqU[1:]) * np.diff(us))
+    qU = np.exp(lnqU)
+    W = -qU / (1.0 + qs * Ys)
+    int_W = np.trapezoid(W * qs, us)
+    int_qU = np.trapezoid(qU * qs, us)
+    return g, float(k * d_eff2 * abs(int_W) / abs(int_qU)), d_eff2
+
+
+print("  Exact Two-Fluid KAW Midplane Balance Identity xi_bal^KAW = gamma^2 d_eff^2 / (k rho_tau^2) [prefactor = 1.0000]:")
+for lbl, Sa, rhot, de, k in [
+    ("SC (Sa=1e8,  rhot=0.10)",  1e8,    0.10, 0.0,  0.10**(1/9) * 1e8**(-2/9)),
+    ("SC (Sa=1e10, rhot=0.10)",  1e10,   0.10, 0.0,  0.10**(1/9) * 1e10**(-2/9)),
+    ("SC (Sa=1e12, rhot=0.10)",  1e12,   0.10, 0.0,  0.10**(1/9) * 1e12**(-2/9)),
+    ("SC (Sa=1e10, rhot=0.05)",  1e10,   0.05, 0.0,  0.05**(1/9) * 1e10**(-2/9)),
+    ("SC (Sa=1e10, rhot=0.20)",  1e10,   0.20, 0.0,  0.20**(1/9) * 1e10**(-2/9)),
+    ("CL (de=1e-3, rhot=0.10)",  np.inf, 0.10, 1e-3, 1e-3**(2/3) * 0.10**(1/3)),
+    ("CL (de=1e-4, rhot=0.10)",  np.inf, 0.10, 1e-4, 1e-4**(2/3) * 0.10**(1/3)),
+    ("CL (de=1e-5, rhot=0.10)",  np.inf, 0.10, 1e-5, 1e-5**(2/3) * 0.10**(1/3)),
+    ("CL (de=1e-4, rhot=0.20)",  np.inf, 0.20, 1e-4, 1e-4**(2/3) * 0.20**(1/3)),
+]:
+    g, xb, deff2 = exact_fourier_xi_bal(k, Sa, rhot, de)
+    exact_id = (g ** 2) * deff2 / (k * rhot ** 2)
+    rel = abs(xb - exact_id) / exact_id
+    assert rel < 2e-3, f"KAW midplane balance identity failed for {lbl}: {xb} vs {exact_id}"
+    print(f"    {lbl:25s}: xi_bal={xb:.4e}, exact g^2*d_eff^2/(k*rhot^2)={exact_id:.4e} (ratio={xb/exact_id:.6f})")
+
+
+# Check 4.1c: Genuine growth-rate suppression in the self-consistently broadening normal-field sheet
+def solve_broadened_bn(Sa, A_fac, Prm, xi, k, w, N=95):
+    """Self-consistently broadened normal-field sheet F(y,w), G(y,w) with w(t) = sqrt(A)*xi*V_A*t."""
+    Lc = max(0.05, 0.35 * max(w, 0.3))
+    Ymax = max(30.0, 12.0 / k)
+    y, Dy, Dyy = build_full_sinh_ops(N, Lc, Ymax, center=0.0)
+    M = N - 1; I = np.eye(M); Lap = Dyy - (k ** 2) * I; Lap2 = Lap @ Lap
+    tp = np.tanh(y + w); tm = np.tanh(y - w)
+    F = 0.5 * (tp + tm); Fpp = -((1.0 - tp ** 2) * tp + (1.0 - tm ** 2) * tm)
+    G = 0.5 * np.sqrt(A_fac) * (tp - tm); Gpp = -np.sqrt(A_fac) * ((1.0 - tp ** 2) * tp - (1.0 - tm ** 2) * tm)
+    Z = np.zeros((M, M), dtype=complex)
+    L_B = 1j * k * np.diag(F) + xi * Dy
+    A00 = (Prm / Sa) * Lap2 - 1j * k * (np.diag(G) @ Lap - np.diag(Gpp))
+    A01 = A_fac * (L_B @ Lap - 1j * k * np.diag(Fpp))
+    A_std = np.block([
+        [np.linalg.solve(Lap, A00), np.linalg.solve(Lap, A01)],
+        [L_B, -1j * k * np.diag(G) + (1.0 / Sa) * Lap],
+    ])
+    vals, vecs = np.linalg.eig(A_std)
+    best_g = 0.0
+    for i, v in enumerate(vals):
+        if not np.isfinite(v) or v.real <= 1e-10 or v.real > 0.1:
+            continue
+        bz = vecs[M:, i]; ap = np.abs(bz); m = np.max(ap)
+        if m < 1e-20 or max(ap[0], ap[-1]) > 0.25 * m:
+            continue
+        if np.mean(np.abs(np.diff(bz))) / m > 0.25:
+            continue
+        even_err = np.linalg.norm(bz - bz[::-1]) / np.linalg.norm(bz)
+        if even_err > 1e-2:
+            continue
+        if v.real > best_g:
+            best_g = float(v.real)
+    return best_g
+
+
+print("\n[Check 4.1c] Genuine Growth-Rate Suppression in Self-Consistently Broadening Sheet (Sa=1e5, xi=5e-5):")
+ws_broad = [0.0, 0.5, 1.0, 1.5, 2.0]
+N_inv_scaled = []
+N_iso = None
+for A_fac, Prm in [(0.25, 0.0), (1.0, 0.0), (2.0, 0.0), (1.0, 2.0)]:
+    gs = []
+    for w in ws_broad:
+        k_lo = 0.005 if w >= 1.2 else 0.015
+        res = minimize_scalar(lambda lk: -solve_broadened_bn(1e5, A_fac, Prm, 5e-5, np.exp(lk), w, N=95),
+                              bounds=(np.log(k_lo), np.log(0.25)), method="bounded", options={"xatol": 2e-2})
+        gs.append(-res.fun)
+    N_int = float(np.trapezoid(gs, ws_broad) / (np.sqrt(A_fac) * 5e-5))
+    drop = gs[0] / gs[-1]
+    assert drop > 18.0, f"Expected >18x suppression by w/a=2, got {drop}"
+    if Prm == 0.0:
+        N_inv_scaled.append(N_int * (A_fac ** 0.25))
+        if A_fac == 1.0:
+            N_iso = N_int
+    else:
+        assert N_int < 0.8 * N_iso, f"Expected viscous reduction of N_max(2): {N_int} vs {N_iso}"
+    print(f"  A={A_fac:4.2f}, Pr_m={Prm:3.1f}: g_max(0)={gs[0]:.3e} -> g_max(2)={gs[-1]:.3e} ({drop:4.1f}x drop) | N_max(2)={N_int:5.2f} | N*A^(1/4)={N_int*A_fac**0.25:5.2f}")
+assert np.std(N_inv_scaled) / np.mean(N_inv_scaled) < 0.005
 
 
 # 4.2 Collisionless Magnetotail Variational Stability (Bounce-averaged uniform B_z + B_z-hump FEM + Rayleigh-Ritz bound)
@@ -771,12 +1008,10 @@ for Theta_i in [0.8, 1.0, 1.3, 1.6]:
 print("\n" + "=" * 78)
 print("PART 5: QUANTITATIVE REGIME CLASSIFICATION FOR BENCHMARK PLASMA SYSTEMS")
 print("=" * 78)
-# 5.1 Antiparallel MRX benchmark (Shi et al. 2026 PRL 136, 085101: B_g=0, deuterium)
 S_mrx, L_di_mrx = 200.0, 15.0
 di_over_dSP_mrx = np.sqrt(S_mrx) / L_di_mrx
 print(f"  MRX (Shi+ 2026, B_g=0, S={S_mrx:.0f}, L/d_i={L_di_mrx:.0f}): d_i/delta_SP = {di_over_dSP_mrx:.2f} (~1: Cassak-Shi direct Hall onset; S < S_c~1e4)")
 
-# 5.2 Guide-field benchmark systems: static ideal-tearing vs. full unified Theorem 2 dynamical PDE (tau_hat=1, linear seed eps)
 systems = [
     ("FLARE (Ji+ 2022, guide-field)",    1.0e5,  1.0e2,  6.0e3,  1.0, 1e-7),
     ("Tokamak Sawtooth (JET/ITER-like)", 1.0e8,  3.0e2,  3.0e4,  1.0, 1e-8),
@@ -790,19 +1025,16 @@ for name, S_L, L_rhot, L_de, tau, eps in systems:
     a_RMHD_it = (0.6235 ** (2.0 / 3.0)) * (S_L ** (-1.0 / 3.0))
     a_SC_it = (C_SC_PEAK ** 0.5) * (rhot_L ** (1.0 / 3.0)) * (S_L ** (-1.0 / 6.0))
     a_CL_it = (C_CL_PEAK ** (1.0 / 3.0)) * ((de_L * rhot_L) ** (1.0 / 3.0))
-    # Static ideal-tearing classification:
     if S_L < L_rhot ** 2:
         a_c_stat = a_RMHD_it; reg_stat = "RMHD-IT"
     elif S_L < L_de ** 2:
         a_c_stat = a_SC_it; reg_stat = "Semi-Coll-IT" if a_c_stat > rhot_L else "Direct-Kinetic"
     else:
         a_c_stat = a_CL_it; reg_stat = "Coll-less-IT" if a_c_stat > rhot_L else "Direct-Kinetic"
-    # Direct unified advection-growth PDE disruption with simultaneous (S_L, rho_tau, d_e):
     a_d, k_d, g_d = integrate_advection_pde(S_L, rhot_L, de_L, tau, eps, n_k=24)
     d_eta = (g_d * S_L) ** (-0.5)
     d_eff = np.hypot(de_L, d_eta)
     din = np.sqrt((a_d * g_d / k_d) * d_eff)
-    # Classify physically from true dimensionless ratios at disruption:
     if a_d <= rhot_L:
         reg_dyn = "Direct-Kinetic"
     elif din >= rhot_L:

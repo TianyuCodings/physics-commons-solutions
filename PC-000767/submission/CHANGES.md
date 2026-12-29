@@ -1,0 +1,70 @@
+# Revision Summary for PC-000767 (Response to Reviewer Requests on Issue #11591)
+
+This document summarizes every change made to `SOLUTION.md` and `verify.py` in response to the three numbered reviewer requests on `OpenRSI-Foundation/physics-commons#11591` (`pc-intake:revision-1`), together with old vs. new numbers, corrected parameters/assertions, and narrowed or withdrawn claims.
+
+---
+
+## Request 1 — Correct the First Headline Claim on the Tunneling Exponent $I_{\text{tun}}$
+
+**Reviewer request:**
+> *Please correct the first headline claim: exceeding your threshold concentration only gives a tunneling exponent above 0.5 (your own integral gives about 1 at 0.15% He+ and 3.4 at 0.5% for L = 5, n = 100 cm^-3), so state that 13.2 to 112.7 is the range over your seven benchmark events with their assumed compositions (about 7 to 10% He+).*
+
+**How addressed:**
+- **Corrected headline & derivation statements (`SOLUTION.md` `## Result` #1, `## Which open part` #1, `## Derivation` §1, `## Comparison with known results`):**
+  - *Previous (inaccurate):* Claimed that any plasmapause flux tube with $\tau f \approx 60\text{--}160$ enforces $I_{\text{tun}} = 13.2\text{--}112.7$ whenever the heavy-ion concentration exceeds $\eta_{\text{crit}}$.
+  - *Revised (accurate):* Explicitly states that crossing $\eta_{\text{crit}}(T_B = e^{-1}) \approx 3.65\times 10^{-2}/(L\sqrt{n_{\text{eq}}\,[\mathrm{cm}^{-3}]})$ for $\mathrm{He}^+$ ($3.83\times 10^{-2}/(L\sqrt{n_{\text{eq}}})$ for $\mathrm{O}^+$) guarantees only **$I_{\text{tun}} > 0.5$** ($T_B = e^{-2 I_{\text{tun}}} < e^{-1} \approx 0.368$), and crossing the four-pass threshold $\eta_{\text{BWP}} \approx 0.576\,\eta_{\text{crit}}$ guarantees only **$I_{\text{tun}} > 0.288$** ($T_B^4 = e^{-8 I_{\text{tun}}} < 0.1$).
+  - Added the linear low-$\eta_h$ scaling relation $I_{\text{tun}}(\eta_h) \approx 0.5\,(\eta_h/\eta_{\text{crit}})$ and stated explicitly that **$I_{\text{tun}} = 13.17\text{--}112.73$ ($T_B = 3.7\times 10^{-12}$ to $1.2\times 10^{-98}$) is specifically the range across the seven plasmapause benchmark cases with their assumed multi-percent compositions ($7\text{--}10\%\ \mathrm{He}^+$ and $2\text{--}9.5\%\ \mathrm{O}^+$)** — also adding an explicit `Assumed H+:He+:O+ (%)` column to the Test 2C benchmark table.
+- **New explicit composition-scaling sweep added to `verify.py` (Test 2B-ii) and `SOLUTION.md` (`## Verification` §2):**
+  - Verified the reviewer's diagnostic check directly at $L = 5, n_{\text{eq}} = 100\text{ cm}^{-3}$ ($\mathrm{He}^+$ barrier at $x_{\text{eq}} = 0.45, f = 1.712\text{ Hz}$, plus $\mathrm{O}^+$ barrier at $x_{\text{eq}} = 0.15, f = 0.571\text{ Hz}$):
+    - $\mathrm{He}^+$: $\eta_{\text{crit}} = 0.0730\% \to I_{\text{tun}} = 0.500$ ($T_B = 0.368, T_B^4 = 1.83\times 10^{-2}$); $0.15\% \to I_{\text{tun}} = 1.028$ ($T_B = 0.128, T_B^4 = 2.69\times 10^{-4}$); $0.50\% \to I_{\text{tun}} = 3.434$ ($T_B = 1.04\times 10^{-3}, T_B^4 = 1.17\times 10^{-12}$); $1.0\% \to 6.890$ ($T_B = 1.04\times 10^{-6}$); $2.0\% \to 13.870$ ($T_B = 8.97\times 10^{-13}$); $5.0\% \to 35.389$; $7.0\% \to 50.257$; $10.0\% \to 73.450$.
+    - $\mathrm{O}^+$: $\eta_{\text{crit}} = 0.0767\% \to I_{\text{tun}} = 0.500$; $0.15\% \to 0.979$; $0.50\% \to 3.284$; $1.0\% \to 6.633$; $2.0\% \to 13.532$; $5.0\% \to 36.131$.
+  - Added assertions in `verify.py` checking $I_{\text{tun}}(0.07301\%) \approx 0.500$, $I_{\text{tun}}(0.15\%) \approx 1.028$, $I_{\text{tun}}(0.50\%) \approx 3.434$, and verifying the 7-case benchmark span $[13.17, 112.73]$.
+
+---
+
+## Request 2 — Narrow the Case Against Bouncing Wave Packets & Cite Loto'aniu et al. (2005) and Paulson et al. (2014)
+
+**Reviewer request:**
+> *Please narrow the case against bouncing wave packets: with optimal gain narrowing your own verify.py gives pulse overlap only after about 80 (He+) and 339 (H+) bounces, more than the 20 to 60 pearls you discuss, so say that the overlap argument does not exclude those cases; also cite Loto'aniu et al. 2005 (doi:10.1029/2004JA010816), the source of the 11 degree energy-flux result, and Paulson et al. 2014 (doi:10.1002/2013GL059187) as earlier observational rejections of this model.*
+
+**How addressed:**
+- **Explicitly narrowed the dispersive-overlap claim (`SOLUTION.md` `## Result` #2, `## Which open part` #1, `## Derivation` §2, `## Verification` §3, `## Comparison with known results`, Scorecard; `verify.py` Test 3B):**
+  - *Previous (overstated):* Grouped temporal broadening/overlap together with chirp flattening under an unqualified "dispersive-amplifier no-go theorem" against $20\text{--}60$ pearl BWP trains, without highlighting that $N_{\text{merge}}^{\text{opt}} > 60$ in the $\mathrm{He}^+$ and $\mathrm{H}^+$ bands.
+  - *Revised (narrowed and explicit):* Separates **pulse overlap** from **chirp-slope flattening** and **anomalous dispersion**:
+    - Without gain narrowing ($\Gamma_2 = 0$): overlap occurs in $N_{\text{merge}}^{(0)} = 4.1$ ($\mathrm{He}^+$ Athabasca $0.80\text{ Hz}$ `BWP_MC`), $4.4$ ($\mathrm{H}^+$ Cluster $2.20\text{ Hz}$ `BWP_MC`), and $0.9$ ($\mathrm{O}^+$ Finnish $0.20\text{ Hz}$ `BWP_O`) bounces.
+    - With mathematically optimal linear gain narrowing ($\Gamma_2 = |D_1|$): overlap occurs only after **$N_{\text{merge}}^{\text{opt}} = 79.7$ ($\mathrm{He}^+$) and $338.9$ ($\approx 339$, $\mathrm{H}^+$) bounces** ($\mathrm{FWHM}/\tau = 0.50$ and $0.24$ at $N = 20$), which **exceeds $20\text{--}60$ pearls**. `SOLUTION.md` now states explicitly across every section (including the Scorecard) that **the overlap argument under optimal gain narrowing does NOT exclude BWP for $20\text{--}60$ pearl trains in the $\mathrm{He}^+$ and $\mathrm{H}^+$ bands** (it excludes $20\text{--}60$ trains only in the stop-band-free $\mathrm{O}^+$ band, $N_{\text{merge}}^{\text{opt}} = 14.2$, $\mathrm{FWHM}/\tau = 1.19$ at $N = 20$).
+    - Clearly distinguishes what *does* constrain or contradict BWP in $\mathrm{He}^+/\mathrm{H}^+$ bands: (a) universal chirp-slope decay $(df/dt)_N \propto 1/N$ ($18.1\text{--}20.0\times$ collapse by $N = 20$ even at optimal $\Gamma_2 = |D_1|$); (b) anomalous dispersion ($D_1 < 0$, falling tones) across the lower $12.0\text{--}63.6\%$ of $\mathrm{H}^+/\mathrm{He}^+$ bands below $f_{\mathrm{ZD}}$; (c) quasi-parallel Budden stop-band opacity at realistic multi-percent heavy-ion abundances; and (d) the prior observational rejections cited below.
+    - Updated `verify.py` Test 3B printout and assertions to explicitly flag `DOES NOT exclude 20-60 pearls` for $\mathrm{He}^+$ ($N_{\text{merge}}^{\text{opt}} > 75$) and $\mathrm{H}^+$ ($N_{\text{merge}}^{\text{opt}} > 330$) vs. `excludes 20-60 pearls` for $\mathrm{O}^+$ ($N_{\text{merge}}^{\text{opt}} < 20$).
+- **Opened and cited primary observational BWP rejection papers (`SOLUTION.md` `## Result` #1, `## Which open part`, `## Derivation` §1, `## Sources`, `## Comparison with known results`, Scorecard):**
+  - **Loto'aniu, Fraser & Waters (2005)** (`doi:10.1029/2004JA010816`, full 10-page PDF opened and read): Cited directly as the primary source of the $\pm 11^\circ$ $|\mathrm{MLat}|$ Poynting-flux dichotomy (CRRES 248 EMIC events over 6,464 h, $0.1\text{--}3.1\text{ Hz}$, max $|S_z| = 25\ \mu\text{W/m}^2$ at $|\mathrm{MLat}| = 7^\circ$, avg $1.3\ \mu\text{W/m}^2$; **100% [$81/81$] unidirectional away from the equator above $11^\circ$ $|\mathrm{MLat}|$**, **26% [$44/167$] bidirectional below $11^\circ$ $|\mathrm{MLat}|$**, zero measurable equatorward energy beyond the equatorial source region).
+  - **Paulson et al. (2014)** (`doi:10.1002/2013GL059187`, full abstract/metadata opened via OpenAlex & CrossRef) and follow-up **Paulson et al. (2017)** (`doi:10.1002/2016JA023160`): Cited as Van Allen Probes in situ rejections of BWP ($\ge 14$ yr-1 pearl events / $291\text{ h}$ over 3 yr, $L \to R$ polarization reversal across the crossover frequency, similar modulation period in the magnetosphere as on the ground contradicting BWP, 29 events with periodically oscillating equatorial Poynting flux).
+  - **Mursula et al. (2001)** (`doi:10.1029/2000JA003044`, abstract opened via OpenAlex and details cross-checked in Loto'aniu et al. 2005, 2009): Cited for the Polar–ground conjunction showing identical $\sim 100\text{ s}$ period in space and on ground vs. $>250\text{ s}$ BWP transit time and $20\text{--}25\ \mu\text{W/m}^2$ poleward Poynting flux.
+
+---
+
+## Request 3 — Withdraw the Claimed Sogra–Kerguelen Phase-Shift Match & Audit at $L = 3.60$
+
+**Reviewer request:**
+> *Please withdraw or redo the claimed match to the Sogra-Kerguelen phase shift: that station pair is near L = 3.6, while the code uses L = 4.6, 0.60 Hz and hand-chosen densities, and at L = 3.6 with the same densities and composition we obtain about 186 to 192 degrees at 1 to 2 Hz (about 226 degrees at 0.6 Hz), so a match needs independently supported event parameters.*
+
+**How addressed:**
+- **Clean withdrawal of the quantitative match claim (`SOLUTION.md` `## Result` #2, `## Which open part`, `## Derivation` §2, `## Verification` §5, `## Comparison with known results`, Scorecard; `verify.py` Test 6C):**
+  - *Previous (withdrawn):* Claimed that an alternating equatorial source at $L = 4.60, f = 0.60\text{ Hz}$ with unmeasured densities $n_N = 55\text{ cm}^{-3}, n_S = 95\text{ cm}^{-3}$ ($88:8:4\%$) yielded $\Delta\tau_{\text{1-pass}} = 4.7\text{ s} \implies \phi = 196.3^\circ$, "matching" the 5 March 1965 Sogra–Kerguelen $199.2^\circ$ phase shift ($46\text{ s}$ vs. $57\text{ s}$).
+  - *Literature audit:* Opened and read **Gendrin & Troitskaya (1965)** (`doi:10.6028/jres.069d.118`, NIST full PDF) and **Guglielmi, Potapov & Feygin (2026a)** (`doi:10.12737/stp-123202603`, p. 34). Confirmed that Sogra ($62^\circ 48'\,\text{N}, 46^\circ 15'\,\text{E}$) and Kerguelen ($49^\circ 19'\,\text{S}, 70^\circ 10'\,\text{E}$) sit near **$L \approx 3.6\text{--}3.7$** (not $4.6$), that typical Sogra/Borok–Kerguelen pearls span $0.33\text{--}3\text{ Hz}$ (commonly $1\text{--}2\text{ Hz}$), that **no independent magnetospheric electron density, hemispheric density contrast, heavy-ion composition, or source $L$-shell is measured** for the 5 March 1965 $0.6\text{ Hz}$ fragment, and that Gendrin & Troitskaya (1965, Secs. 4.6, 5.4, 7) explicitly warned that single-component $H_x$ polarization rotation, frequency beating, non-exact conjugacy, and $10\text{--}20\text{ s}$ sonagram timing uncertainties can produce apparent phase-shift departures from $180^\circ$.
+  - *Revised:* **Cleanly withdrew the quantitative match to Sogra–Kerguelen everywhere** (including in the Head-to-Head Scorecard). Retained only the exact analytical **Conjugate Time-Reversal Reciprocity Theorem** ($\phi_{\text{BWP}} = 180.000^\circ$ at strictly conjugate footprints regardless of N–S plasma asymmetry, verified numerically at $L = 3.60$ with $n_N = 55 \ne n_S = 95\text{ cm}^{-3}$ giving $\tau_{N\to S} = \tau_{S\to N} = 16.30\text{ s}$, with explicit caveats for horizontal ionospheric waveguide offsets and single-component polarization effects).
+- **Honest $L = 3.60$ sensitivity audit added to `verify.py` (Test 6C) and `SOLUTION.md` (`## Verification` §5):**
+  - Replaced the old `L = 4.60` `196.3 deg` assertion in `verify.py` with an explicit audit at the true station shell **$L = 3.60$** ($B_{\text{eq}} = 668.7\text{ nT}$, $f_{\mathrm{O}^+} = 0.637\text{ Hz}$, $f_{\text{co},\mathrm{O}} = 0.915\text{ Hz}$, $f_{\text{cr},\mathrm{O}} = 1.391\text{ Hz}$, $f_{\mathrm{He}^+} = 2.549\text{ Hz}$, composition $88:8:4\%$, reference $\tau = 103\text{ s}$):
+    - *Old unverified densities ($55$ vs. $95\text{ cm}^{-3}$):* reproduces the reviewer's check exactly — **$\phi = 186.13^\circ\text{--}191.95^\circ$** across $f = 1.0\text{--}2.0\text{ Hz}$ ($\tau_{\text{4-pass}} = 25.8\text{--}50.4\text{ s}$) and **$\phi = 225.72^\circ$** at $f = 0.60\text{ Hz}$ (below $f_{\mathrm{O}^+} = 0.637\text{ Hz}$, $\tau_{\text{4-pass}} = 192.7\text{ s}$), jumping discontinuously to **$187.41^\circ$** at $L = 3.70$ ($f_{\mathrm{O}^+} = 0.587\text{ Hz}$) as $0.60\text{ Hz}$ crosses $f_{\mathrm{O}^+}$ into the stop band.
+    - *Plasmapause/depleted ($100$ vs. $170\text{ cm}^{-3}$):* $\phi = 187.99^\circ\text{--}195.58^\circ$ at $1.0\text{--}2.0\text{ Hz}$ and $239.60^\circ$ at $0.60\text{ Hz}$.
+    - *Quiet plasmasphere ($300$ vs. $500\text{ cm}^{-3}$):* $\phi = 193.26^\circ\text{--}205.84^\circ$ at $1.0\text{--}2.0\text{ Hz}$ and $278.87^\circ$ at $0.60\text{ Hz}$.
+  - States explicitly that quantitative testing of conjugate phase shifts requires independently measured event density, hemispheric asymmetry, heavy-ion composition, and confirmed source $L$-shell.
+
+---
+
+## Additional Accuracy & Provenance Refinements
+
+- **Accurate attribution of $R_{\text{loop}} = 2.0\times 10^{-2}$:** Reading Grison et al. (2016, Sec. 6, p. 4169) directly confirmed that the bi-ion loop wave power factor $\sim 2\times 10^{-2}$ is the ray-tracing estimate of Horne & Thorne (1993) cited by Grison et al. (2016) rather than a direct Cluster measurement; updated the wording in `SOLUTION.md` and `verify.py` accordingly.
+- **Strictly verified `## Sources` list & prior submission record:**
+  - Directly downloaded and read the full NORA/NERC PDF of Rodger et al. (2015), removing the previous caveat that Rodger et al. (2015) was not opened.
+  - Added all newly opened primary references (Gendrin & Troitskaya 1965; Mursula et al. 2001; Loto'aniu et al. 2005; Paulson et al. 2014; Paulson et al. 2017) and removed five uncited background papers from the previous submission (`Yahnina 2003`, `Vines 2019`, `Yuan 2019`, `Shoji 2021`, `Miyoshi 2022`) so every single entry in `## Sources` (21 sources total) was both opened directly and explicitly cited in the text.
+  - Replaced the stale `Prior submissions (earlier_submissions.json): None ([])` line in `## Comparison with known results` with an accurate summary of GitHub issue `OpenRSI-Foundation/physics-commons#11591` and how this revision resolves each of its three reviewer requests.

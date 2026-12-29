@@ -3,20 +3,27 @@
 Self-contained verification script for PC-000209 (PC-209: The hyperon puzzle in massive neutron stars).
 Dependencies: Python 3 stdlib, numpy, scipy only. No network calls or external files required.
 
-Reproduces and verifies every theorem, bound, forensic check, and numerical table in SOLUTION.md:
+Reproduces and verifies every theorem, bound, forensic check, and numerical table in SOLUTION.md & CHANGES.md:
   1. Bikai Gao (2026), Phys. Rev. D 113, 083012 (arXiv:2602.12503):
-     - Exact Gell-Mann-Nishijima beta-equilibrium error (Eqs. 47-49) and omega-gap error (Eqs. 55-56),
+     - Algebraic Gell-Mann-Nishijima beta-equilibrium error (Eqs. 47-49) and omega-gap error (Eqs. 55-56),
        reproducing published Figs. 5 & 6 and contrasting with true beta-equilibrium.
      - Hyperon-potential-independent causal TOV upper bounds (cs^2 = 1 and 1/3) and saturation-refit robustness.
-     - Hyperon potential depths (Table VIII) and vector-coupling tension.
-  2. General Scalar-Potential-Independent Parity-Doublet Obstruction Theorem:
-     - Exact nucleon mass floor m_{N,+}^{min}(m_0), Hugenholtz-Van Hove vector ceiling V_{omega N}^{max}(m_0),
+     - Direct comparison of Gao's verbatim Table VIII hyperon potentials vs. our recomputed Eq. (65) values,
+       diagnosing both causes of the discrepancy (m_Xi(f_pi) vs. 1318 MeV subtraction and Table VII rounding).
+  2. General Scalar-Potential-Independent Parity-Doublet Obstruction Bound (m_0-dependent):
+     - Analytical nucleon mass floor m_{N,+}^{min}(m_0), Hugenholtz-Van Hove vector ceiling V_{omega N}^{max}(m_0),
        and hard saturation cutoff m_0^{max} = 956.41 MeV.
-     - Unconditional pointwise upper envelope P_env(eps; m_0) = sup_{u>=0} P_beta(eps; m_min, C_w^max, u)
-       and TOV mass upper bounds M_max^{PDM,UB}(m_0), yielding critical m_0 cutoffs for 2.01 and 2.08 M_sun.
+     - Analytical sub-causality proof (0 < c_s^2 < 1 for every (m_N, C_w, u) via Schur complement, including
+       the x_p=0 boundary and muon threshold, hence 1-Lipschitz monotonicity of P_env) verified numerically;
+       finite-grid verification of m_N = m_min dominance across m_0 in [750, 900] MeV (both eps>=76.86 and
+       eps>=1 MeV/fm^3) and negative (dP_ref/dm_N)_{eps,u}; N*(1535) composition test; TOV monotonicity stress test.
+     - Explicit comparison across five low-density treatments: chiEFT@1.0n0, SLy4-like crust@0.5n0,
+       free-neutron crust@0.5n0, uncrusted bounded-u (u <= 1.55e-4 MeV^-2), and pure uncrusted unbounded-u
+       envelope down to eps_surf = 1 MeV/fm^3 (and 0.01 MeV/fm^3), plus numerical crossover m_0^* thresholds
+       for 2.08, 2.01, and 2.00 M_sun.
   3. Hao-Fu Zhu, Guo-Zhu Liu, Xufen Wu, Ye-Fei Yuan (2026), Phys. Rev. D 113, 043050 (arXiv:2602.07939)
      (and related hybrid DSE-RMFT works arXiv:2312.12289, arXiv:2612.02134):
-     - Exact closed-form analytical thermodynamic inconsistency formula P_thermo - P_Eq47 verified to < 1e-8
+     - Closed-form analytical thermodynamic inconsistency formula P_thermo - P_Eq47 verified to < 1e-8
        in SNM and < 1e-3 (grid finite-difference) in beta-equilibrium; true SNM saturation shift to 1.410 n_B0.
      - Secondary hyperon-sigma coupling bug in Eqs. (21)-(24).
      - Direct forensic proof of 173-347 MeV hyperon beta-equilibrium violation in published Figs. 2(b) & 5.
@@ -51,12 +58,11 @@ def fermi_gas(mu, m):
 
 def build_analytic_crust(n0_mev3=0.16 * HBARC**3, m_nuc=939.0, m_e=0.511):
     """
-    First-principles analytic low-density crust benchmark (zero hard-coded tables):
+    Analytic low-density crust benchmark (no external tabulated EoS files):
       - Outer crust (n_B <= 2.6e-4 fm^-3): degenerate relativistic e^- gas (Z/A = 26/56, Fe-56) + m_N n_B.
       - Inner crust (up to 0.5 n_0 = 0.08 fm^-3): free degenerate neutron Fermi gas.
     Because attractive nuclear interactions in the inner crust are omitted, P_free_n(0.5 n_0) = 1.15 MeV/fm^3
-    is strictly stiffer than realistic SLy4/BPS crusts (~0.38 MeV/fm^3), providing a conservative upper bound
-    for TOV upper-bound theorems while affecting M_max of ~2 M_sun stars by < 0.015 M_sun.
+    is stiffer than realistic SLy4/BPS crusts (~0.38 MeV/fm^3) and exceeds Gao's Table VII EoSs below 0.5 n_0.
     """
     ec, pc = [], []
     n_drip_ratio = 2.6e-4 / (n0_mev3 / HBARC**3)
@@ -80,7 +86,7 @@ def build_analytic_crust(n0_mev3=0.16 * HBARC**3, m_nuc=939.0, m_e=0.511):
 CRUST_E, CRUST_P = build_analytic_crust()
 
 
-def tov_star_rk4(Pc, p_arr, e_arr, dr=0.025):
+def tov_star_rk4(Pc, p_arr, e_arr, dr=0.025, max_steps=6000):
     """Integrate TOV equations with 4th-order Runge-Kutta from r=1e-4 km to surface p=p_arr[0]."""
     p0 = p_arr[0]
     if Pc <= p0:
@@ -102,7 +108,7 @@ def tov_star_rk4(Pc, p_arr, e_arr, dr=0.025):
         dm = 4.0 * np.pi * rv**2 * eg
         return dp, dm
 
-    for _ in range(2500):
+    for _ in range(max_steps):
         dp1, dm1 = deriv(r, p, m)
         dp2, dm2 = deriv(r + 0.5 * dr, p + 0.5 * dr * dp1, m + 0.5 * dr * dm1)
         dp3, dm3 = deriv(r + 0.5 * dr, p + 0.5 * dr * dp2, m + 0.5 * dr * dm2)
@@ -118,7 +124,77 @@ def tov_star_rk4(Pc, p_arr, e_arr, dr=0.025):
     return 0.0, 0.0
 
 
-def attach_crust_and_tov_max(eps_arr, P_arr, use_crust=True, p_min_core=0.30, dr=0.025):
+def tov_scan_rk4_vec(Pcs, p_arr, e_arr, dr=0.02, max_steps=10000):
+    """Vectorized 4th-order Runge-Kutta TOV scan across an array of central pressures Pcs."""
+    p0 = p_arr[0]
+    p = np.array(Pcs, dtype=float)
+    r = np.full_like(p, 1e-4)
+    e0 = np.interp(p, p_arr, e_arr)
+    m = (4.0 / 3.0) * np.pi * r**3 * e0 * CONV_TOV
+    alive = p > p0
+    M_out = np.zeros_like(p)
+    R_out = np.zeros_like(p)
+
+    def deriv(rv, pv, mv):
+        ev = np.interp(pv, p_arr, e_arr)
+        pg, eg = pv * CONV_TOV, ev * CONV_TOV
+        den = rv * (rv - 2.0 * mv)
+        ok = (pv > 0.0) & (den > 0.0)
+        safe_den = np.where(ok, den, 1.0)
+        dp = np.where(ok, -(eg + pg) * (mv + 4.0 * np.pi * rv**3 * pg) / (safe_den * CONV_TOV), 0.0)
+        dm = np.where(ok, 4.0 * np.pi * rv**2 * eg, 0.0)
+        return dp, dm
+
+    for _ in range(max_steps):
+        if not np.any(alive):
+            break
+        ia = np.where(alive)[0]
+        ra, pa, ma = r[ia], p[ia], m[ia]
+        dp1, dm1 = deriv(ra, pa, ma)
+        dp2, dm2 = deriv(ra + 0.5 * dr, pa + 0.5 * dr * dp1, ma + 0.5 * dr * dm1)
+        dp3, dm3 = deriv(ra + 0.5 * dr, pa + 0.5 * dr * dp2, ma + 0.5 * dr * dm2)
+        dp4, dm4 = deriv(ra + dr, pa + dr * dp3, ma + dr * dm3)
+        p_new = pa + (dr / 6.0) * (dp1 + 2.0 * dp2 + 2.0 * dp3 + dp4)
+        m_new = ma + (dr / 6.0) * (dm1 + 2.0 * dm2 + 2.0 * dm3 + dm4)
+        done = p_new <= p0
+        if np.any(done):
+            idn = ia[done]
+            pd, pnd, md, mnd, rd = pa[done], p_new[done], ma[done], m_new[done], ra[done]
+            pos_d = pd > pnd
+            frac = np.where(pos_d, (pd - p0) / np.where(pos_d, pd - pnd, 1.0), 0.0)
+            M_out[idn] = (md + frac * (mnd - md)) / MSUN_KM
+            R_out[idn] = rd + frac * dr
+            alive[idn] = False
+        keep = ~done
+        if np.any(keep):
+            ik = ia[keep]
+            r[ik] = ra[keep] + dr
+            p[ik] = p_new[keep]
+            m[ik] = m_new[keep]
+    return M_out, R_out
+
+
+def tov_max_direct(e_arr, p_arr, pc_min=None, dr=0.02, n_scan=30, max_steps=12000):
+    """Find (M_max [M_sun], R_max [km], Pc_max [MeV/fm^3]) directly on (e_arr, p_arr)."""
+    if pc_min is None:
+        pc_min = max(p_arr[0] * 2.0, 0.2)
+    Pcs = np.geomspace(pc_min, p_arr[-1] * 0.999, n_scan)
+    Ms, _ = tov_scan_rk4_vec(Pcs, p_arr, e_arr, dr=max(dr, 0.025), max_steps=max_steps)
+    im = int(np.argmax(Ms))
+    lo = Pcs[max(0, im - 1)]
+    hi = Pcs[min(len(Pcs) - 1, im + 1)]
+    res = minimize_scalar(
+        lambda lnp: -tov_star_rk4(np.exp(lnp), p_arr, e_arr, dr=dr, max_steps=max_steps)[0],
+        bounds=(np.log(lo), np.log(hi)),
+        method="bounded",
+        options={"xatol": 3e-4},
+    )
+    Pc_opt = float(np.exp(res.x))
+    Mm, Rm = tov_star_rk4(Pc_opt, p_arr, e_arr, dr=dr, max_steps=max_steps)
+    return float(Mm), float(Rm), Pc_opt
+
+
+def attach_crust_and_tov_max(eps_arr, P_arr, use_crust=True, p_min_core=0.30, dr=0.02):
     """Attach analytic crust smoothly below core and return (M_max [M_sun], R_max [km], Pc_max [MeV/fm^3])."""
     mask = (P_arr > p_min_core) & (eps_arr > 40.0)
     ec, pc = eps_arr[mask], P_arr[mask]
@@ -130,25 +206,12 @@ def attach_crust_and_tov_max(eps_arr, P_arr, use_crust=True, p_min_core=0.30, dr
         p = np.concatenate([CRUST_P[cm], pc])
     else:
         e, p = ec, pc
-    Pcs = np.geomspace(max(p[0] * 5.0, 4.0), p[-1] * 0.999, 26)
-    Ms = np.array([tov_star_rk4(Pc, p, e, dr=dr)[0] for Pc in Pcs])
-    im = int(np.argmax(Ms))
-    lo = Pcs[max(0, im - 1)]
-    hi = Pcs[min(len(Pcs) - 1, im + 1)]
-    res = minimize_scalar(
-        lambda lnp: -tov_star_rk4(np.exp(lnp), p, e, dr=dr)[0],
-        bounds=(np.log(lo), np.log(hi)),
-        method="bounded",
-        options={"xatol": 1e-3},
-    )
-    Pc_opt = float(np.exp(res.x))
-    Mm, Rm = tov_star_rk4(Pc_opt, p, e, dr=dr)
-    return float(Mm), float(Rm), Pc_opt
+    return tov_max_direct(e, p, pc_min=max(p[0] * 5.0, 4.0), dr=dr, n_scan=28)
 
 
 # =============================================================================
 # PART 1 & 2: Bikai Gao (2026), Phys. Rev. D 113, 083012 (arXiv:2602.12503)
-#             and General Scalar-Potential-Independent PDM Obstruction Theorem
+#             and General Scalar-Potential-Independent PDM Obstruction Bound
 # =============================================================================
 GAO_FPI = 92.1
 GAO_MPI = 140.0
@@ -160,11 +223,12 @@ GAO_MNP = 939.0
 GAO_MNM = 1535.0
 GAO_MLP = 1116.0
 GAO_MSP = 1193.0
+GAO_MXP_PDG = 1318.0
 GAO_ME = 0.511
 GAO_MMU = 105.658
 GAO_N0 = 0.16 * HBARC**3
 
-# Published Table VII parameters (arXiv:2602.12503v1, p. 13):
+# Published Table VII parameters (arXiv:2602.12503v1, Sec. IV.A):
 # (mu_bar^2/f_pi^2, lambda_4, lambda_6*f_pi^2, lambda_8*f_pi^4, g_wNN, g_rNN, lambda_wr)
 GAO_TAB7 = {
     500: (75.17, 186.21, 157.36, 3.03, 7.74, 9.19, 0.07),
@@ -172,6 +236,15 @@ GAO_TAB7 = {
     700: (51.28, 137.37, 125.89, 2.63, 6.05, 9.25, 0.16),
     800: (33.17,  97.92,  98.36, 2.24, 4.96, 9.29, 0.34),
     900: (12.23,  49.19,  61.79, 1.69, 3.23, 9.34, 1.74),
+}
+
+# Verbatim printed Table VIII hyperon potentials in arXiv:2602.12503v1 (MeV): (U_Lambda, U_Sigma, U_Xi)
+GAO_TAB8_PRINTED = {
+    500: (-141.87, 80.00, -133.81),
+    600: (-120.19, 64.15, -118.73),
+    700: ( -99.31, 48.98, -104.41),
+    800: ( -77.03, 32.88,  -88.61),
+    900: ( -48.94, 13.98,  -68.93),
 }
 
 GAO_SP_NUC = [
@@ -392,7 +465,6 @@ def solve_pdm_eos(p, include_hyperons=True, bug_gmn=False, bug_omega=False, incl
 
 def maxwell_high_density(eps, P, muB, rn):
     """Apply Maxwell construction only above sub-saturation liquid-gas region (keep stable core from P > 0.30)."""
-    # Find first index above sub-saturation where P > 0.25 and dP/dn > 0
     dp_all = np.diff(P)
     i0 = 0
     for i in range(len(P) - 2):
@@ -430,7 +502,6 @@ def maxwell_high_density(eps, P, muB, rn):
 
 
 def causal_ub_gao(eps_c, P_c, rn_c, n_tr, cs2_hi=1.0, use_crust=True):
-    # Keep core above sub-saturation liquid-gas region
     dp_all = np.diff(P_c)
     i0 = 0
     for i in range(len(P_c) - 2):
@@ -459,46 +530,154 @@ def pdm_m_min(m0):
     return 2.0 * m0 * np.sqrt((GAO_MNP * GAO_MNM - m0**2) / ((GAO_MNP + GAO_MNM)**2 - 4.0 * m0**2))
 
 
+N_MU_THR = (GAO_MMU**2 - GAO_ME**2)**1.5 / (3.0 * np.pi**2)
+
+
 def mu_lep_gao(nQ):
+    """Lepton chemical potential (e^- + mu^-) solving n_e(mu) + n_mu(mu) = nQ to machine precision."""
     if nQ <= 0.0:
         return GAO_ME
-    hi = (3.0 * np.pi**2 * nQ)**(1.0 / 3.0) + GAO_MMU + 1.0
-    return brentq(lambda mu: fermi_gas(mu, GAO_ME)[0] + fermi_gas(mu, GAO_MMU)[0] - nQ, GAO_ME, hi)
+    if nQ <= N_MU_THR:
+        return float(np.sqrt((3.0 * np.pi**2 * nQ)**(2.0 / 3.0) + GAO_ME**2))
+    mu = float(np.sqrt((1.5 * np.pi**2 * nQ)**(2.0 / 3.0) + GAO_MMU**2))
+    t3 = 3.0 * np.pi**2 * nQ
+    me2, mmu2 = GAO_ME**2, GAO_MMU**2
+    for _ in range(8):
+        ke = np.sqrt(mu * mu - me2)
+        kmu = np.sqrt(mu * mu - mmu2)
+        dmu = (ke**3 + kmu**3 - t3) / (3.0 * mu * (ke + kmu))
+        mu -= dmu
+        if abs(dmu) < 1e-13 * mu:
+            break
+    return float(mu)
+
+
+def mu_lep_gao_vec(nQ):
+    """Vectorized lepton chemical potential solving n_e(mu) + n_mu(mu) = nQ to machine precision."""
+    nQ = np.asarray(nQ, dtype=float)
+    me2, mmu2 = GAO_ME**2, GAO_MMU**2
+    mu = np.full_like(nQ, GAO_ME)
+    lo = (nQ > 0.0) & (nQ <= N_MU_THR)
+    hi = nQ > N_MU_THR
+    if np.any(lo):
+        mu[lo] = np.sqrt((3.0 * np.pi**2 * nQ[lo])**(2.0 / 3.0) + me2)
+    if np.any(hi):
+        m = np.sqrt((1.5 * np.pi**2 * nQ[hi])**(2.0 / 3.0) + mmu2)
+        t3 = 3.0 * np.pi**2 * nQ[hi]
+        for _ in range(8):
+            ke = np.sqrt(m * m - me2)
+            kmu = np.sqrt(m * m - mmu2)
+            m = m - (ke**3 + kmu**3 - t3) / (3.0 * m * (ke + kmu))
+        mu[hi] = m
+    return mu
+
+
+def fermi_gas_vec(mu, m):
+    """Vectorized spin-1/2 Fermi gas returning (n, eps, P) in MeV^3 / MeV^4."""
+    mu = np.asarray(mu, dtype=float)
+    act = mu > m
+    n = np.zeros_like(mu)
+    eps = np.zeros_like(mu)
+    P = np.zeros_like(mu)
+    if np.any(act):
+        ma = mu[act]
+        k = np.sqrt(ma * ma - m * m)
+        na = k**3 / (3.0 * np.pi**2)
+        lt = np.log((k + ma) / m)
+        Pa = (1.0 / (24.0 * np.pi**2)) * (ma * k * (2.0 * k * k - 3.0 * m * m) + 3.0 * m**4 * lt)
+        n[act] = na
+        P[act] = Pa
+        eps[act] = ma * na - Pa
+    return n, eps, P
 
 
 def eos_beta_const_u(mN, Cw, u, rns):
+    """Vectorized positive-parity nucleons (p, n) + leptons (e^-, mu^-) in beta-equilibrium at fixed (mN, Cw, u)."""
+    nB = np.asarray(rns, dtype=float) * GAO_N0
+    c3 = 3.0 * np.pi**2
+
+    def eq(xp_arr):
+        np1, nn1 = xp_arr * nB, (1.0 - xp_arr) * nB
+        return (np.sqrt((c3 * nn1)**(2.0 / 3.0) + mN**2)
+                - np.sqrt((c3 * np1)**(2.0 / 3.0) + mN**2)
+                + 0.5 * u * nB * (1.0 - 2.0 * xp_arr) - mu_lep_gao_vec(np1))
+
+    lo = np.zeros_like(nB)
+    hi = np.full_like(nB, 0.5)
+    f0 = eq(lo)
+    f1 = eq(hi)
+    xp = np.zeros_like(nB)
+    xp[f1 >= 0.0] = 0.5
+    mid_mask = (f0 > 0.0) & (f1 < 0.0)
+    if np.any(mid_mask):
+        a, b, nBm = lo[mid_mask], hi[mid_mask], nB[mid_mask]
+        for _ in range(46):
+            mid = 0.5 * (a + b)
+            np1, nn1 = mid * nBm, (1.0 - mid) * nBm
+            fm = (np.sqrt((c3 * nn1)**(2.0 / 3.0) + mN**2)
+                  - np.sqrt((c3 * np1)**(2.0 / 3.0) + mN**2)
+                  + 0.5 * u * nBm * (1.0 - 2.0 * mid) - mu_lep_gao_vec(np1))
+            a = np.where(fm > 0.0, mid, a)
+            b = np.where(fm > 0.0, b, mid)
+        xp[mid_mask] = 0.5 * (a + b)
+
+    np1, nn1 = xp * nB, (1.0 - xp) * nB
+    EFp = np.sqrt((c3 * np1)**(2.0 / 3.0) + mN**2)
+    EFn = np.sqrt((c3 * nn1)**(2.0 / 3.0) + mN**2)
+    mue = mu_lep_gao_vec(np1)
+    _, ep, Pp = fermi_gas_vec(EFp, mN)
+    _, en, Pn = fermi_gas_vec(EFn, mN)
+    _, ee, Pe = fermi_gas_vec(mue, GAO_ME)
+    _, emu, Pmu = fermi_gas_vec(mue, GAO_MMU)
+    nI = 0.5 * (np1 - nn1)
+    ev = 0.5 * Cw * nB**2 + 0.5 * u * nI**2
+    return (ep + en + ee + emu + ev) / HBARC**3, (Pp + Pn + Pe + Pmu + ev) / HBARC**3
+
+
+def eos_beta_with_Nstar(m_plus, m_minus, Cw, u, rns):
+    """Test extension adding negative-parity N*(1535) doublet (p*, n*) at mass m_minus >= m0."""
     es, Ps = [], []
+    xg = None
     for rn in rns:
         nB = rn * GAO_N0
 
-        def eq(xp):
-            np1, nn1 = xp * nB, (1.0 - xp) * nB
-            kFp = (3.0 * np.pi**2 * np1)**(1.0 / 3.0)
-            kFn = (3.0 * np.pi**2 * nn1)**(1.0 / 3.0)
-            return np.sqrt(kFn**2 + mN**2) - np.sqrt(kFp**2 + mN**2) + 0.5 * u * nB * (1.0 - 2.0 * xp) - mu_lep_gao(np1)
+        def eqs(z):
+            mhn, mhp = z
+            np_t = fermi_gas(mhp, m_plus)[0] + fermi_gas(mhp, m_minus)[0]
+            nn_t = fermi_gas(mhn, m_plus)[0] + fermi_gas(mhn, m_minus)[0]
+            mue = mhn - mhp + 0.5 * u * (nn_t - np_t)
+            ne = fermi_gas(mue, GAO_ME)[0]
+            nmu = fermi_gas(mue, GAO_MMU)[0]
+            return [(np_t + nn_t - nB) / nB, (np_t - ne - nmu) / nB]
 
-        if eq(0.0) <= 0.0:
-            xp = 0.0
-        elif eq(0.499999) >= 0.0:
-            xp = 0.499999
-        else:
-            xp = brentq(eq, 0.0, 0.499999)
-        np1, nn1 = xp * nB, (1.0 - xp) * nB
-        EFp = np.sqrt((3.0 * np.pi**2 * np1)**(2.0 / 3.0) + mN**2)
-        EFn = np.sqrt((3.0 * np.pi**2 * nn1)**(2.0 / 3.0) + mN**2)
-        mue = mu_lep_gao(np1)
-        _, _, ep, Pp = fermi_gas(EFp, mN)
-        _, _, en, Pn = fermi_gas(EFn, mN)
+        if xg is None:
+            kF = (3.0 * np.pi**2 * nB)**(1.0 / 3.0)
+            xg = [np.sqrt(kF**2 + m_plus**2), m_plus + 5.0]
+        sol = root(eqs, xg, tol=1e-11)
+        xg = sol.x
+        mhn, mhp = xg
+        np_p, _, epp, Ppp = fermi_gas(mhp, m_plus)
+        nn_p, _, enp, Pnp = fermi_gas(mhn, m_plus)
+        np_m, _, epm, Ppm = fermi_gas(mhp, m_minus)
+        nn_m, _, enm, Pnm = fermi_gas(mhn, m_minus)
+        np_t, nn_t = np_p + np_m, nn_p + nn_m
+        mue = mhn - mhp + 0.5 * u * (nn_t - np_t)
         _, _, ee, Pe = fermi_gas(mue, GAO_ME)
         _, _, emu, Pmu = fermi_gas(mue, GAO_MMU)
-        nI = 0.5 * (np1 - nn1)
+        nI = 0.5 * (np_t - nn_t)
         ev = 0.5 * Cw * nB**2 + 0.5 * u * nI**2
-        es.append((ep + en + ee + emu + ev) / HBARC**3)
-        Ps.append((Pp + Pn + Pe + Pmu + ev) / HBARC**3)
+        es.append((epp + enp + epm + enm + ee + emu + ev) / HBARC**3)
+        Ps.append((Ppp + Pnp + Ppm + Pnm + Pe + Pmu + ev) / HBARC**3)
     return np.array(es), np.array(Ps)
 
 
+_ENV_CACHE = {}
+
+
 def compute_pdm_envelope(m0, e_grid, rns, u_grid):
+    key = (round(float(m0), 6), id(e_grid), id(rns), id(u_grid))
+    if key in _ENV_CACHE:
+        return _ENV_CACHE[key]
     kF0 = (1.5 * np.pi**2 * GAO_N0)**(1.0 / 3.0)
     m_min = pdm_m_min(m0)
     Vw_max = (GAO_MNP - 16.0) - np.sqrt(kF0**2 + m_min**2)
@@ -507,35 +686,115 @@ def compute_pdm_envelope(m0, e_grid, rns, u_grid):
     for u in u_grid:
         es, Ps = eos_beta_const_u(m_min, Cw_max, u, rns)
         P_env = np.maximum(P_env, np.interp(e_grid, es, Ps))
-    return m_min, Vw_max, Cw_max, P_env
+    res = (m_min, Vw_max, Cw_max, P_env)
+    _ENV_CACHE[key] = res
+    return res
 
 
-def pdm_ub_tov_mass(m0, e_grid, rns, u_grid, match_at_n0=False, P_n0_max=3.8):
+def pdm_ub_tov_mass(m0, e_grid, rns, u_grid, mode="free_n_crust", P_n0_max=3.8, p_sly4_cc=0.38):
+    """
+    Compute TOV M_max for P_env(eps; m_0) under explicit low-density treatments:
+      - 'free_n_crust': match at 0.5 n_0 (eps_cc=76.86 MeV/fm^3) to analytic Fe-56 + free-neutron crust (P=1.15)
+      - 'sly4_crust':   match at 0.5 n_0 to realistic crust ceiling P(0.5 n_0) = 0.38 MeV/fm^3
+      - 'chiEFT_n0':    match at 1.0 n_0 (eps=150 MeV/fm^3) to chiEFT upper bound P(n_0) <= 3.8 MeV/fm^3
+      - 'pure_env':     no crust replacement; integrate P_env directly down to surface e_grid[0]
+    """
     m_min, Vw_max, Cw_max, P_env = compute_pdm_envelope(m0, e_grid, rns, u_grid)
-    if not match_at_n0:
+    if mode == "pure_env":
+        Mm, Rm, Pc = tov_max_direct(e_grid, P_env, pc_min=max(P_env[0] * 2.0, 0.5), dr=0.02, n_scan=32)
+        return Mm, Rm, Pc, m_min, Vw_max, P_env
+    if mode == "free_n_crust":
         e_all = np.concatenate([CRUST_E, e_grid[1:]])
         P_all = np.concatenate([CRUST_P, P_env[1:]])
         i0 = len(CRUST_E)
-    else:
+    elif mode == "sly4_crust":
+        cm = CRUST_P < p_sly4_cc
+        e_all = np.concatenate([CRUST_E[cm], [CRUST_E[-1]], e_grid[1:]])
+        P_all = np.concatenate([CRUST_P[cm], [p_sly4_cc], P_env[1:]])
+        i0 = int(np.sum(cm)) + 1
+    elif mode == "chiEFT_n0":
         mhi = e_grid > 150.0
         e_all = np.concatenate([CRUST_E, [150.0], e_grid[mhi]])
         P_all = np.concatenate([CRUST_P, [P_n0_max], P_env[mhi]])
         i0 = len(CRUST_E) + 1
+    else:
+        raise ValueError(f"Unknown mode: {mode}")
     for i in range(i0, len(P_all)):
         P_all[i] = min(P_all[i], P_all[i - 1] + (e_all[i] - e_all[i - 1]))
-    # Already has full crust from 1e-9 n0 -> call tov directly
-    Pcs = np.geomspace(5.0, P_all[-1] * 0.999, 24)
-    Ms = [tov_star_rk4(Pc, P_all, e_all, dr=0.025)[0] for Pc in Pcs]
-    im = int(np.argmax(Ms))
-    lo, hi = Pcs[max(0, im - 1)], Pcs[min(len(Pcs) - 1, im + 1)]
-    res = minimize_scalar(
-        lambda lnp: -tov_star_rk4(np.exp(lnp), P_all, e_all, dr=0.025)[0],
-        bounds=(np.log(lo), np.log(hi)),
-        method="bounded",
-        options={"xatol": 1e-3},
-    )
-    Mm, Rm = tov_star_rk4(float(np.exp(res.x)), P_all, e_all, dr=0.025)
-    return float(Mm), float(Rm), m_min, Vw_max, P_env
+    Mm, Rm, Pc = tov_max_direct(e_all, P_all, pc_min=5.0, dr=0.02, n_scan=28)
+    return Mm, Rm, Pc, m_min, Vw_max, P_env
+
+
+def verify_analytical_subcausality_and_dPdm():
+    """
+    Check on a wide grid (including x_p = 0 pure-neutron boundary and high u):
+      (a) Schur-complement sub-causality bound 0 < c_s^2 <= n_B f_nn / f_n < 1
+      (b) Closed-form Hessian derivative (dP_ref/dm_N)_{eps,u} < 0
+    """
+    max_cs2 = 0.0
+    max_schur_ub = 0.0
+    max_dPdm_over_ns = -1e9
+    n_xp0 = 0
+    for Cw in [0.0, 2e-5, 1e-4, 4e-4]:
+        for u in [0.0, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 10.0, 1e2]:
+            for m in [500.0, 750.0, 842.7, 939.0]:
+                for rn in [1e-4, 1e-3, 0.01, 0.2, 0.5, 1.0, 3.0, 10.0, 25.0]:
+                    nB = rn * GAO_N0
+
+                    def eq(xp):
+                        np1, nn1 = xp * nB, (1.0 - xp) * nB
+                        kFp = (3.0 * np.pi**2 * np1)**(1.0 / 3.0)
+                        kFn = (3.0 * np.pi**2 * nn1)**(1.0 / 3.0)
+                        return np.sqrt(kFn**2 + m**2) - np.sqrt(kFp**2 + m**2) + 0.5 * u * nB * (1.0 - 2.0 * xp) - mu_lep_gao(np1)
+
+                    if eq(0.0) <= 0.0:
+                        n_xp0 += 1
+                        kFn = (3.0 * np.pi**2 * nB)**(1.0 / 3.0)
+                        EFn = np.sqrt(kFn**2 + m**2)
+                        C_eff = Cw + 0.25 * u
+                        fn = EFn + C_eff * nB
+                        cs2 = float((kFn**2 / (3.0 * EFn) + C_eff * nB) / fn)
+                        schur_ub = cs2
+                        assert 0.0 < cs2 < 1.0
+                        ns = fermi_gas(EFn, m)[1]
+                        dPdm = nB * (m / EFn) - (1.0 + cs2) * ns
+                        max_cs2 = max(max_cs2, cs2)
+                        max_schur_ub = max(max_schur_ub, schur_ub)
+                        max_dPdm_over_ns = max(max_dPdm_over_ns, float(dPdm / ns))
+                        continue
+                    xp = 0.499999 if eq(0.499999) >= 0.0 else brentq(eq, 0.0, 0.499999, xtol=1e-12)
+                    if xp <= 1e-12:
+                        continue
+                    np1, nn1 = xp * nB, (1.0 - xp) * nB
+                    kFp, kFn = (3.0 * np.pi**2 * np1)**(1.0 / 3.0), (3.0 * np.pi**2 * nn1)**(1.0 / 3.0)
+                    EFp, EFn = np.sqrt(kFp**2 + m**2), np.sqrt(kFn**2 + m**2)
+                    mue = mu_lep_gao(np1)
+                    kFe = np.sqrt(max(mue**2 - GAO_ME**2, 0.0))
+                    kFmu = np.sqrt(max(mue**2 - GAO_MMU**2, 0.0))
+                    alep = np.pi**2 / (mue * (kFe + kFmu))
+                    ap = np.pi**2 / (kFp * EFp) + alep
+                    an = np.pi**2 / (kFn * EFn)
+                    H = np.array([[ap + Cw + 0.25 * u, Cw - 0.25 * u],
+                                  [Cw - 0.25 * u, an + Cw + 0.25 * u]])
+                    invH1 = np.linalg.solve(H, np.array([1.0, 1.0]))
+                    fn = xp * (EFp + mue) + (1.0 - xp) * EFn + (Cw + 0.25 * u * (1.0 - 2.0 * xp)**2) * nB
+                    nB_fnn = (xp * (kFp**2 / (3.0 * EFp) + np1 * alep)
+                              + (1.0 - xp) * (kFn**2 / (3.0 * EFn))
+                              + (Cw + 0.25 * u * (1.0 - 2.0 * xp)**2) * nB)
+                    cs2 = float(nB / (fn * np.sum(invH1)))
+                    schur_ub = float(nB_fnn / fn)
+                    assert 0.0 < cs2 <= schur_ub + 1e-12 and schur_ub < 1.0
+                    max_cs2 = max(max_cs2, cs2)
+                    max_schur_ub = max(max_schur_ub, schur_ub)
+
+                    wp = (an + 0.5 * u) / (ap + an + u)
+                    wn = 1.0 - wp
+                    nsp = fermi_gas(EFp, m)[1]
+                    nsn = fermi_gas(EFn, m)[1]
+                    ns = nsp + nsn
+                    dPdm = nB * (wp * (m / EFp) + wn * (m / EFn)) - (1.0 + cs2) * ns
+                    max_dPdm_over_ns = max(max_dPdm_over_ns, float(dPdm / ns))
+    return max_cs2, max_schur_ub, max_dPdm_over_ns, n_xp0
 
 
 # =============================================================================
@@ -614,7 +873,6 @@ def solve_dse_zhu(kF, mB, gs, gw, gr, I3, Nw=16, Nq=12, return_zero_val=False):
     b1 = float(np.sum(A1 * wt) / ZHU_OC)
     b2 = float(np.sum(A2 * wt) / ZHU_OC)
     if return_zero_val:
-        # Evaluate A2(eps=0) directly from converged A0, A1, A2 on quadrature grid:
         I0s0, _ = ang(wp[None, :, None]**2, ZHU_MS_STAR**2)
         I0w0, _ = ang(wp[None, :, None]**2, ZHU_MW**2)
         I0r0, _ = ang(wp[None, :, None]**2, ZHU_MR**2)
@@ -626,7 +884,7 @@ def solve_dse_zhu(kF, mB, gs, gw, gr, I3, Nw=16, Nq=12, return_zero_val=False):
 
 
 def zhu_kin(kF, ms, b0, b1):
-    """Exact closed-form integrals of Eqs. (29), (42), (46), (47) of arXiv:2602.07939v2."""
+    """Closed-form integrals of Eqs. (29), (42), (46), (47) of arXiv:2602.07939v2."""
     if kF <= 0.0:
         return 0.0, 0.0, 0.0, 0.0
     v = b1 / b0
@@ -642,13 +900,13 @@ def zhu_kin(kF, ms, b0, b1):
 
 
 def zhu_snm_point(r, Nw=24, Nq=18):
-    """Exact SNM state (n_p^* = n_n^* = r n_B0 / 2, a_rho = 0) for arXiv:2602.07939v2."""
+    """SNM state (n_p^* = n_n^* = r n_B0 / 2, a_rho = 0) for arXiv:2602.07939v2."""
     nF = r * ZHU_NB0
     b0 = 1.0
     for _ in range(15):
         kF = (1.5 * np.pi**2 * b0 * nF)**(1.0 / 3.0)
         b0, b1, b2 = solve_dse_zhu(kF, ZHU_MN, ZHU_GSN, ZHU_GWN, ZHU_GRN, 0.5, Nw=Nw, Nq=Nq)
-    # Solve sigma self-consistently: sigma = (g_sN / m_s*^2) * 2 * ns_1
+
     def f_sig(sig):
         ms = (b2 * ZHU_MN - ZHU_GSN * sig) / b0
         _, ns1, _, _ = zhu_kin(kF, ms, b0, b1)
@@ -777,15 +1035,15 @@ def solve_zhu_beta_eos(a_rho, species, mode="zhu", use_dse=True, r_grid=None):
 # =============================================================================
 def main():
     t_start = time.time()
-    print("=" * 88)
-    print("PC-000209 (PC-209) COMPLETE ANALYTICAL & NUMERICAL VERIFICATION SUITE")
-    print("=" * 88)
+    print("=" * 94)
+    print("PC-000209 (PC-209) COMPLETE ANALYTICAL & NUMERICAL VERIFICATION SUITE (REVISED)")
+    print("=" * 94)
 
     # -------------------------------------------------------------------------
     # SECTION 1: Bikai Gao (2026), Phys. Rev. D 113, 083012 (arXiv:2602.12503)
     # -------------------------------------------------------------------------
     print("\n[SECTION 1] Bikai Gao (2026), arXiv:2602.12503 — Beta-Eq, Omega-Gap & Causal TOV Audit")
-    print("-" * 88)
+    print("-" * 94)
     gao_results = {}
     gao_nuc_eos = {}
     for m0 in [500, 600, 700, 800, 900]:
@@ -840,39 +1098,62 @@ def main():
         print(f"   Causal UB (cs2=1)   @(2,3,4,5 n0): {[round(x,3) if not np.isnan(x) else None for x in c1]} | n_tr^max(2.01,2.08)=({nt201_1:.2f},{nt208_1:.2f}) n0")
         print(f"   Causal UB (cs2=1/3) @(2,3,4,5 n0): {[round(x,3) if not np.isnan(x) else None for x in c3]} | n_tr^max(2.01,2.08)=({nt201_3:.2f},{nt208_3:.2f}) n0")
         if m0 == 600:
-            # Verify Fig. 5 exact forensic markers at m0=600:
             r485 = [r for r in rows_bug if abs(r["rn"] - 4.85) < 0.03][0]
             r535 = [r for r in rows_bug if abs(r["rn"] - 5.35) < 0.03][0]
             print(f"   [Fig. 5 forensic @m0=600 BUG]: L vanishes by 4.85n0 (Y_L={r485['fracs']['L']:.4f}); "
                   f"@5.35n0 p={r535['fracs']['p']:.3f}, n={r535['fracs']['n']:.3f}, X-={r535['fracs']['X-']:.3f}, "
                   f"X0={r535['fracs']['X0']:.3f}, e={r535['fracs']['e']:.1e}")
 
-    # Hyperon potentials (Table VIII) & unphysical SU(6)-breaking vector ratios needed to fix them:
-    print("\nGao Table VIII hyperon potentials at saturation (n0=0.16 fm^-3) & required g_wH/g_wN for U_L=-30, U_Xi=-18 MeV:")
+    # Hyperon potentials: Gao's verbatim Table VIII vs. our recomputed Eq. (65) values & HVH diagnostic
+    print("\nGao Table VIII (printed in arXiv:2602.12503) vs. our recomputed Eq. (65) values at saturation (n0=0.16 fm^-3):")
     kF0_g = (1.5 * np.pi**2 * GAO_N0)**(1.0 / 3.0)
+    tab8_max_repro_err = 0.0
     for m0 in [500, 600, 700, 800, 900]:
         p = gao_params_from_tab7(m0, ss0=127.0)
         g1, g2, m1, m2, gw = p["g1"], p["g2"], p["m1"], p["m2"], p["gw"]
         VwN = gw**2 * GAO_N0 / GAO_MW**2
-        # Saturation sigma from gap equation in SNM:
+
+        # (a) Recomputed from 2-decimal rounded Table VII gap equation (Eq. 65 literal: subtract model m_H(f_pi)):
         def gap_sat(sv):
             mm, dmm = gao_baryon_masses(sv, m0, g1, g2, m1, m2, 127.0)
             ef = np.sqrt(kF0_g**2 + mm[("N", "+")]**2)
             return (-p["mu2"] * sv + p["l4"] * sv**3 - p["l6"] * sv**5 + 16.0 * p["l8"] * sv**7
                     - GAO_MPI**2 * GAO_FPI + 2.0 * fermi_gas(ef, mm[("N", "+")])[1] * dmm[("N", "+")])
-        s_sat = brentq(gap_sat, 10.0, GAO_FPI)
-        ms_sat, _ = gao_baryon_masses(s_sat, m0, g1, g2, m1, m2, 127.0)
+        s_t7 = brentq(gap_sat, 10.0, GAO_FPI)
+        ms_t7, _ = gao_baryon_masses(s_t7, m0, g1, g2, m1, m2, 127.0)
         ms_vac, _ = gao_baryon_masses(GAO_FPI, m0, g1, g2, m1, m2, 127.0)
-        dmL = ms_sat[("Lambda", "+")] - ms_vac[("Lambda", "+")]
-        dmX = ms_sat[("Xi", "+")] - ms_vac[("Xi", "+")]
-        UL = dmL + (2.0 / 3.0) * VwN
-        UX = dmX + (1.0 / 3.0) * VwN
-        xwL_req = (-30.0 - dmL) / VwN
-        xwX_req = (-18.0 - dmX) / VwN
-        print(f"   m0={m0}: VwN={VwN:6.2f} MeV | U_L={UL:+7.2f} (req x_wL={xwL_req:.2f}), U_Xi={UX:+7.2f} (req x_wXi={xwX_req:.2f})")
+        UL_t7 = ms_t7[("Lambda", "+")] - ms_vac[("Lambda", "+")] + (2.0 / 3.0) * VwN
+        US_t7 = (2.0 / 3.0) * VwN
+        UX_t7 = ms_t7[("Xi", "+")] - ms_vac[("Xi", "+")] + (1.0 / 3.0) * VwN
 
-    # Exact saturation refit sensitivity at m0 = 800 MeV:
-    print("\nExact saturation refit sensitivity at m0=800 MeV (ss0=127.9 MeV):")
+        # (b) HVH saturation condition (sqrt(kF0^2 + m_N(s_sat)^2) + VwN = 923 MeV):
+        mN_hvh = np.sqrt((GAO_MNP - 16.0 - VwN)**2 - kF0_g**2)
+        s_min = (2.0 * m0 / (g1 + g2)) * (g1 - g2) / np.sqrt(4.0 * g1 * g2)
+        s_hvh = brentq(lambda sv: gao_baryon_masses(sv, m0, g1, g2, m1, m2, 127.0)[0][("N", "+")] - mN_hvh, s_min, GAO_FPI)
+        ms_hvh, _ = gao_baryon_masses(s_hvh, m0, g1, g2, m1, m2, 127.0)
+        UL_hvh = ms_hvh[("Lambda", "+")] - ms_vac[("Lambda", "+")] + (2.0 / 3.0) * VwN
+        UX_hvh_vac = ms_hvh[("Xi", "+")] - ms_vac[("Xi", "+")] + (1.0 / 3.0) * VwN
+        UX_hvh_1318 = ms_hvh[("Xi", "+")] - GAO_MXP_PDG + (1.0 / 3.0) * VwN
+        dmXi_vac = ms_vac[("Xi", "+")] - GAO_MXP_PDG
+
+        gUL, gUS, gUX = GAO_TAB8_PRINTED[m0]
+        tab8_max_repro_err = max(tab8_max_repro_err, abs(UL_hvh - gUL), abs(UX_hvh_1318 - gUX))
+
+        # Required x_wH from Gao's printed Table VIII (for empirical targets U_L=-30, U_Xi=-20 and -18 MeV):
+        xwL_tab8 = (2.0 / 3.0) + (-30.0 - gUL) / VwN
+        xwX_tab8_20 = (1.0 / 3.0) + (-20.0 - gUX) / VwN
+        xwX_tab8_18 = (1.0 / 3.0) + (-18.0 - gUX) / VwN
+        xwL_t7 = (2.0 / 3.0) + (-30.0 - UL_t7) / VwN
+        xwX_t7_18 = (1.0 / 3.0) + (-18.0 - UX_t7) / VwN
+        print(f"   m0={m0}: VwN={VwN:6.2f} | Gao Tab.VIII: U_L={gUL:+7.2f}, U_S={gUS:5.2f}, U_Xi={gUX:+7.2f} "
+              f"(req x_wL={xwL_tab8:.2f}, x_wXi={xwX_tab8_20:.2f}[-20]/{xwX_tab8_18:.2f}[-18])")
+        print(f"          Recomp Tab.VII gap (Eq.65): U_L={UL_t7:+7.2f}, U_S={US_t7:5.2f}, U_Xi={UX_t7:+7.2f} "
+              f"(req x_wL={xwL_t7:.2f}, x_wXi={xwX_t7_18:.2f}[-18])")
+        print(f"          HVH diag (m_Xi_vac-1318={dmXi_vac:+.2f}): U_L={UL_hvh:+7.2f}, U_Xi(vac)={UX_hvh_vac:+7.2f}, "
+              f"U_Xi(sub 1318)={UX_hvh_1318:+7.2f} (err vs Tab.VIII: dL={UL_hvh-gUL:+.2f}, dXi={UX_hvh_1318-gUX:+.2f})")
+
+    # Saturation refit sensitivity at m0 = 800 MeV:
+    print("\nSaturation refit sensitivity at m0=800 MeV (ss0=127.9 MeV):")
     refit_c5 = []
     for K0_t, L0_t, S0_t in [(240, 70, 31), (260, 70, 31), (240, 75, 31), (260, 75, 34), (240, 50, 31)]:
         pf = gao_fit_exact(800, K0_t=K0_t, S0_t=S0_t, L0_t=L0_t, ss0=127.9)
@@ -889,65 +1170,151 @@ def main():
         print(f"   (K0={K0_t}, L0={L0_t}, S0={S0_t}): gw={pf['gw']:.3f}, NUC Mmax={MmN:.3f}, Causal(cs2=1) @4n0={c4:.3f}, @5n0={c5:.3f} Msun")
 
     # -------------------------------------------------------------------------
-    # SECTION 2: General Scalar-Potential-Independent PDM Obstruction Theorem
+    # SECTION 2: General Scalar-Potential-Independent PDM Obstruction Bound
     # -------------------------------------------------------------------------
-    print("\n[SECTION 2] General Scalar-Potential-Independent Parity-Doublet Obstruction Theorem")
-    print("-" * 88)
+    print("\n[SECTION 2] General Scalar-Potential-Independent PDM Bound (m0-dependent & Low-Density Audit)")
+    print("-" * 94)
     m_cut = np.sqrt((GAO_MNP - 16.0)**2 - kF0_g**2)
     m0_hard = float(brentq(lambda m0: pdm_m_min(m0) - m_cut, 900.0, 960.0))
     print(f"Hard saturation cutoff (Vw_max = 0): m_N,min = {m_cut:.2f} MeV => m0_max = {m0_hard:.2f} MeV")
 
-    rns_env = np.concatenate([np.linspace(0.30, 1.0, 10), np.linspace(1.15, 18.0, 68)])
-    e_grid_env = np.geomspace(CRUST_E[-1], 6000.0, 260)
-    u_grid_env = np.concatenate([[0.0], np.geomspace(2e-6, 8e-3, 13)])
+    # Analytical sub-causality & closed-form (dP_ref/dm_N)_{eps,u} < 0 grid check (incl. x_p=0 boundary):
+    max_cs2_grid, max_schur_ub, max_dPdm_ns, n_xp0 = verify_analytical_subcausality_and_dPdm()
+    print(f"Analytical sub-causality check (incl. {n_xp0} x_p=0 pts): max(cs2)={max_cs2_grid:.4f} <= max(Schur UB)={max_schur_ub:.4f} < 1.0")
+    print(f"Closed-form Hessian derivative check: max[(dP_ref/dm_N)_{{eps,u}} / n_s] = {max_dPdm_ns:.3e} < 0")
 
-    # Verify pointwise domination of Gao Table VII nucleonic EOSs AND m_N = m_min dominance over [m_min, m_+]:
+    # Verify Gao Table VII EoSs lie strictly below analytic free-neutron crust for eps <= eps_cc = 76.86 MeV/fm^3:
+    print(f"Sub-saturation crust check (eps <= {CRUST_E[-1]:.2f} MeV/fm^3, P_free_n(0.5n0)={CRUST_P[-1]:.3f} MeV/fm^3):")
+    for m0 in [700, 800, 900]:
+        eG, PG, rnG = gao_nuc_eos[m0]
+        mk_lo = eG <= CRUST_E[-1]
+        max_crust_exc = float(np.max(PG[mk_lo] - np.interp(eG[mk_lo], CRUST_E, CRUST_P)))
+        P_05 = float(np.interp(0.5, rnG, PG))
+        assert max_crust_exc < 0.0, f"Gao m0={m0} exceeded free-n crust below 0.5n0"
+        print(f"   Gao m0={m0}: P(0.5n0)={P_05:.3f} MeV/fm^3 | max(P_Gao - P_crust) below 0.5n0 = {max_crust_exc:+.3f} MeV/fm^3")
+
+    # Converged grids for m0-dependent upper-envelope table across all 5 low-density treatments
+    # (benchmarked to < 5e-4 M_sun against continuous-u optimization + adaptive DOP853 TOV):
+    rns_core = np.concatenate([np.geomspace(0.20, 1.0, 30), np.geomspace(1.02, 18.0, 160)])
+    rns_full = np.concatenate([np.geomspace(1e-4, 0.20, 50), rns_core[1:]])
+    e_grid_cc = np.geomspace(CRUST_E[-1], 6000.0, 400)
+    e_grid_1 = np.geomspace(1.0, 6000.0, 400)
+    u_grid_core = np.concatenate([[0.0], np.geomspace(1e-6, 1.0, 75)])
+    u_grid_wide = np.concatenate([[0.0], np.geomspace(1e-6, 10.0, 130)])
+    u_grid_s36 = np.concatenate([[0.0], np.geomspace(1e-6, 1.55e-4, 35)])
+
+    print("\nm0-dependent upper-envelope ceiling M_max^{PDM,UB}(m0) [M_sun] across five low-density treatments:")
+    print("  m0  | m_min  Vw_max | chiEFT@n0 | SLy4@0.5n0 | FreeN@0.5n0 | NoCr_u<=1.55e-4 | PureEnv(e>=1) [R, Pc] | cs2_max")
     pdm_ub_table = {}
-    for m0 in [750, 800, 850, 880, 890, 900]:
-        Mm_cc, Rm_cc, m_min, Vw_max, P_env = pdm_ub_tov_mass(m0, e_grid_env, rns_env, u_grid_env, match_at_n0=False)
-        Mm_n0, _, _, _, _ = pdm_ub_tov_mass(m0, e_grid_env, rns_env, u_grid_env, match_at_n0=True, P_n0_max=3.8)
-        cs2_max = float(np.max(np.gradient(P_env, e_grid_env)))
-        gw_max = np.sqrt(Vw_max * GAO_MW**2 / GAO_N0)
+    for m0 in [750, 800, 850, 880, 890, 900, 910, 920]:
+        M_n0, _, _, m_min, Vw_max, P_env_cc = pdm_ub_tov_mass(m0, e_grid_cc, rns_core, u_grid_core, mode="chiEFT_n0", P_n0_max=3.8)
+        M_sly, _, _, _, _, _ = pdm_ub_tov_mass(m0, e_grid_cc, rns_core, u_grid_core, mode="sly4_crust", p_sly4_cc=0.38)
+        M_fn, R_fn, _, _, _, _ = pdm_ub_tov_mass(m0, e_grid_cc, rns_core, u_grid_core, mode="free_n_crust")
+        M_s36, R_s36, _, _, _, _ = pdm_ub_tov_mass(m0, e_grid_1, rns_full, u_grid_s36, mode="pure_env")
+        M_pu, R_pu, Pc_pu, _, _, _ = pdm_ub_tov_mass(m0, e_grid_1, rns_full, u_grid_wide, mode="pure_env")
+        cs2_max = float(np.max(np.gradient(P_env_cc, e_grid_cc)))
         dom_str = ""
         if m0 in gao_nuc_eos:
-            eG, PG, rnG = gao_nuc_eos[m0]
-            mk = (eG >= e_grid_env[0]) & (eG <= e_grid_env[-1])
-            margin = float(np.min(np.interp(eG[mk], e_grid_env, P_env) - PG[mk]))
-            dom_str = f" | min(P_env - P_Gao)={margin:+.2f} MeV/fm^3"
+            eG, PG, _ = gao_nuc_eos[m0]
+            mk = (eG >= e_grid_cc[0]) & (eG <= e_grid_cc[-1])
+            margin = float(np.min(np.interp(eG[mk], e_grid_cc, P_env_cc) - PG[mk]))
             assert margin >= 0.0, f"Pointwise dominance failed for m0={m0}"
-        pdm_ub_table[m0] = (Mm_cc, Mm_n0, cs2_max, m_min, Vw_max, gw_max)
-        print(f"   m0={m0}: m_min={m_min:6.2f}, Vw_max={Vw_max:6.2f} (gw_max={gw_max:.3f}) | "
-              f"Mmax_UB(crust@0.5n0)={Mm_cc:.3f}, (chiEFT@n0)={Mm_n0:.3f} Msun | max(cs2)={cs2_max:.3f}{dom_str}")
+            dom_str = f" (min P_env-P_Gao={margin:+.2f})"
+        pdm_ub_table[m0] = dict(M_n0=M_n0, M_sly=M_sly, M_fn=M_fn, M_s36=M_s36, M_pu=M_pu,
+                                R_pu=R_pu, Pc_pu=Pc_pu, cs2_max=cs2_max, m_min=m_min, Vw_max=Vw_max)
+        print(f"  {m0} | {m_min:6.2f} {Vw_max:6.2f} |   {M_n0:.3f}   |    {M_sly:.3f}   |    {M_fn:.3f}    |  {M_s36:.3f} (R={R_s36:4.1f}) | "
+              f"{M_pu:.3f} [R={R_pu:4.1f}, Pc={Pc_pu:4.1f}] | {cs2_max:.3f}{dom_str}")
 
-    # Verify m_N = m_min dominance at m0 = 900 MeV across m_N in [m_min, 939]:
-    m_min_900, Vw_900, Cw_900, P_env_900 = compute_pdm_envelope(900.0, e_grid_env, rns_env, u_grid_env)
+    # Reviewer rerun diagnostics at m0 = 900 MeV: (a) rn_min = 0.01 (e_surf=1.0), (b) e_surf = 0.01 MeV/fm^3
+    rns_rev = np.concatenate([np.geomspace(1e-2, 0.25, 25), np.linspace(0.28, 1.0, 16), np.linspace(1.10, 18.0, 75)])
+    u_orig = np.concatenate([[0.0], np.geomspace(2e-6, 8e-3, 13)])
+    M_rev_rn01, R_rev_rn01, Pc_rev_rn01, _, _, _ = pdm_ub_tov_mass(900.0, e_grid_1, rns_rev, u_orig, mode="pure_env")
+    e_grid_001 = np.geomspace(0.01, 6000.0, 420)
+    rns_lo001 = np.concatenate([np.geomspace(1e-5, 0.20, 60), rns_core[1:]])
+    M_pu_001, R_pu_001, Pc_pu_001, _, _, P_env_001 = pdm_ub_tov_mass(900.0, e_grid_001, rns_lo001, u_grid_wide, mode="pure_env")
+    P_env_cc900 = float(np.interp(CRUST_E[-1], e_grid_001, P_env_001))
+    print(f"\nLow-density pure-envelope diagnostics at m0=900 MeV:")
+    print(f"   P_env(eps_cc={CRUST_E[-1]:.2f}) = {P_env_cc900:.2f} MeV/fm^3 vs P_free_n(0.5n0) = {CRUST_P[-1]:.2f} MeV/fm^3")
+    print(f"   Reviewer-grid rerun (rn>=0.01, e_surf=1.0): Mmax={M_rev_rn01:.3f} Msun (R={R_rev_rn01:.1f} km, Pc={Pc_rev_rn01:.1f} MeV/fm^3)")
+    print(f"   Extended pure env   (rn>=1e-5, e_surf=0.01): Mmax={M_pu_001:.3f} Msun (R={R_pu_001:.1f} km, Pc={Pc_pu_001:.2f} MeV/fm^3)")
+
+    # Expanded finite-grid check of m_N = m_min dominance across m0 in [750, 900] MeV (both eps>=76.86 and eps>=1 MeV/fm^3):
     max_excess_2d = 0.0
-    for mN_test in [870.0, 900.0, 939.0]:
-        for u in u_grid_env:
-            es_t, Ps_t = eos_beta_const_u(mN_test, Cw_900, u, rns_env)
-            max_excess_2d = max(max_excess_2d, float(np.max(np.interp(e_grid_env, es_t, Ps_t) - P_env_900)))
-    print(f"   Verify m_N=m_min dominance at m0=900 over [m_min, 939] x u>=0: max excess = {max_excess_2d:.2e}")
+    for m0 in [750.0, 800.0, 850.0, 880.0, 890.0, 900.0]:
+        m_min_v, _, Cw_v, P_env_v = compute_pdm_envelope(m0, e_grid_1, rns_full, u_grid_wide)
+        for mN_test in np.linspace(m_min_v + 5.0, GAO_MNP, 5):
+            for u in u_grid_wide[::12]:
+                es_t, Ps_t = eos_beta_const_u(mN_test, Cw_v, u, rns_full)
+                max_excess_2d = max(max_excess_2d, float(np.max(np.interp(e_grid_1, es_t, Ps_t) - P_env_v)))
+    print(f"\nFinite-grid m_N = m_min dominance across m0 in [750,900], m_N in [m_min,939], eps>=1, u>=0: max excess = {max_excess_2d:.2e}")
 
-    # Critical m0 values for 2.01 and 2.08 Msun:
-    m0_201_cc = float(brentq(lambda x: pdm_ub_tov_mass(x, e_grid_env, rns_env, u_grid_env, False)[0] - 2.01, 882.0, 900.0, xtol=0.25))
-    m0_208_cc = float(brentq(lambda x: pdm_ub_tov_mass(x, e_grid_env, rns_env, u_grid_env, False)[0] - 2.08, 875.0, 895.0, xtol=0.25))
-    m0_201_n0 = float(brentq(lambda x: pdm_ub_tov_mass(x, e_grid_env, rns_env, u_grid_env, True, 3.8)[0] - 2.01, 870.0, 892.0, xtol=0.25))
-    m0_208_n0 = float(brentq(lambda x: pdm_ub_tov_mass(x, e_grid_env, rns_env, u_grid_env, True, 3.8)[0] - 2.08, 865.0, 885.0, xtol=0.25))
-    print(f"   Critical m0 (crust@0.5n0):  2.01 Msun -> {m0_201_cc:.1f} MeV, 2.08 Msun -> {m0_208_cc:.1f} MeV")
-    print(f"   Critical m0 (chiEFT@1.0n0): 2.01 Msun -> {m0_201_n0:.1f} MeV, 2.08 Msun -> {m0_208_n0:.1f} MeV")
+    # TOV monotonicity stress test at m0=900 MeV (FreeN@0.5n0): softening crust, plateaus, or core below P_env
+    _, _, _, P_env900 = compute_pdm_envelope(900.0, e_grid_cc, rns_core, u_grid_core)
+    e_m900 = np.concatenate([CRUST_E, e_grid_cc[1:]])
+    P_m900 = np.concatenate([CRUST_P, P_env900[1:]])
+    for i in range(len(CRUST_E), len(P_m900)):
+        P_m900[i] = min(P_m900[i], P_m900[i - 1] + (e_m900[i] - e_m900[i - 1]))
+    M_ref900 = pdm_ub_table[900]["M_fn"]
+    tov_mono_diffs = []
+    for tag_p, mod_fn in [
+        ("dust_crust", lambda P: np.where(e_m900 <= CRUST_E[-1], 1e-4 * P, P)),
+        ("plat_77_200", lambda P: np.where((e_m900 > 76.86) & (e_m900 < 200.0), np.interp(76.86, e_m900, P) + 1e-4 * (e_m900 - 76.86), P)),
+        ("plat_150_400", lambda P: np.where((e_m900 > 150.0) & (e_m900 < 400.0), np.interp(150.0, e_m900, P) + 1e-4 * (e_m900 - 150.0), P)),
+        ("soft_hi_500", lambda P: np.where(e_m900 > 500.0, np.interp(500.0, e_m900, P) + 0.01 * (e_m900 - 500.0), P)),
+    ]:
+        Pm = mod_fn(P_m900.copy())
+        for i in range(1, len(Pm)):
+            Pm[i] = min(Pm[i], Pm[i - 1] + (e_m900[i] - e_m900[i - 1]), P_m900[i])
+        Mt, _, _ = tov_max_direct(e_m900, Pm, pc_min=5.0, dr=0.02, n_scan=26)
+        tov_mono_diffs.append((tag_p, Mt - M_ref900))
+    print("TOV monotonicity stress test at m0=900 (delta M_max vs FreeN@0.5n0): "
+          + ", ".join(f"{k}={d:+.4f}" for k, d in tov_mono_diffs))
+
+    # N*(1535) composition sensitivity check (adding N- doublet at chiral-restored lower mass m_{N-} = m0):
+    print("Composition check — adding N*(1535) at minimum possible mass m_{N-} = m0 (sigma=0):")
+    u_nstar = np.concatenate([[0.0], np.geomspace(1e-5, 8e-3, 10)])
+    rns_ns = np.concatenate([np.linspace(0.25, 1.0, 14), np.linspace(1.10, 18.0, 75)])
+    nstar_max_hi_m0 = -1e9
+    for m0 in [750.0, 800.0, 850.0, 880.0, 890.0, 900.0]:
+        m_min_v, _, Cw_v, P_N = compute_pdm_envelope(m0, e_grid_cc, rns_ns, u_nstar)
+        P_NNs = np.zeros_like(e_grid_cc)
+        for u in u_nstar:
+            e2, P2 = eos_beta_with_Nstar(m_min_v, m0, Cw_v, u, rns_ns)
+            P_NNs = np.maximum(P_NNs, np.interp(e_grid_cc, e2, P2))
+        diff = P_NNs - P_N
+        im_d = int(np.argmax(diff))
+        if m0 >= 850.0:
+            nstar_max_hi_m0 = max(nstar_max_hi_m0, float(diff[im_d]))
+        print(f"   m0={m0:.0f}: max[P_env(N+N*) - P_env(N)] = {diff[im_d]:+7.3f} MeV/fm^3 (at eps={e_grid_cc[im_d]:6.1f}), min = {np.min(diff):+7.3f}")
+
+    # Numerical crossover m0^* thresholds for 2.08, 2.01, and 2.00 Msun across all five treatments:
+    print("\nNumerical crossover thresholds m0* [MeV] where M_max^{PDM,UB}(m0) crosses 2.08, 2.01, and 2.00 M_sun:")
+    crossovers = {}
+    specs = [
+        ("chiEFT@1.0n0",    "chiEFT_n0",    e_grid_cc, rns_core, u_grid_core, (868.0, 892.0)),
+        ("SLy4@0.5n0",      "sly4_crust",   e_grid_cc, rns_core, u_grid_core, (878.0, 902.0)),
+        ("FreeN@0.5n0",     "free_n_crust", e_grid_cc, rns_core, u_grid_core, (878.0, 902.0)),
+        ("NoCr_u<=1.55e-4", "pure_env",     e_grid_1,  rns_full, u_grid_s36,  (880.0, 905.0)),
+        ("PureEnv(e>=1)",   "pure_env",     e_grid_1,  rns_full, u_grid_wide, (900.0, 926.0)),
+    ]
+    for label, mode, eg, rn_g, ug, (lo, hi) in specs:
+        res_m = {}
+        for Mt in [2.08, 2.01, 2.00]:
+            res_m[Mt] = float(brentq(lambda x: pdm_ub_tov_mass(x, eg, rn_g, ug, mode=mode)[0] - Mt, lo, hi, xtol=0.1))
+        crossovers[label] = res_m
+        print(f"   {label:16s}: 2.08 Msun -> {res_m[2.08]:.1f} MeV | 2.01 Msun -> {res_m[2.01]:.1f} MeV | 2.00 Msun -> {res_m[2.00]:.1f} MeV")
 
     # -------------------------------------------------------------------------
     # SECTION 3: Zhu, Liu, Wu, Yuan (2026), Phys. Rev. D 113, 043050 (arXiv:2602.07939)
     # -------------------------------------------------------------------------
     print("\n[SECTION 3] Zhu et al. (2026), arXiv:2602.07939 — Thermodynamic & Beta-Eq Audit")
-    print("-" * 88)
+    print("-" * 94)
 
-    # 3a. DSE benchmark against Zhu24 Fig. 5 (r=1.0: A2(0) = 0.98041 in EPS) & SNM analytical deficit proof:
     kF_sat = (1.5 * np.pi**2 * ZHU_NB0)**(1.0 / 3.0)
     b0_s, b1_s, b2_s, A2_0_s = solve_dse_zhu(kF_sat, ZHU_MN, ZHU_GSN, ZHU_GWN, ZHU_GRN, 0.5, Nw=24, Nq=18, return_zero_val=True)
     print(f"3a. DSE check at SNM saturation kF0={kF_sat:.2f} MeV: Abar=({b0_s:.5f}, {b1_s:.5f}, {b2_s:.5f}), A2(eps=0)={A2_0_s:.5f} (Zhu24 Fig.5: 0.98041)")
 
-    print("    Exact analytical vs numerical thermodynamic deficit in SNM (central FD dr=1e-4):")
+    print("    Analytical vs numerical thermodynamic deficit in SNM (central FD dr=1e-4):")
     snm_max_rel_err = 0.0
     snm_r1 = None
     for r in [1.0, 1.5, 2.0]:
@@ -960,7 +1327,6 @@ def main():
         dlnA0 = (np.log(sp["b0"]) - np.log(sm["b0"])) / dn
         dlnA1 = (np.log(sp["b1"]) - np.log(sm["b1"])) / dn
         dA2 = (sp["b2"] - sm["b2"]) / dn
-        # Note: in SNM, n_p* = n_n* = nF/2 so nF * d(n_B*)/dnF - n_B* = 0 identically!
         dP_ana = s0["nF"] * (s0["Pk"] * (dlnA0 + 3.0 * dlnA1) + ZHU_MN * s0["ns"] * dA2)
         dP_num = P_th_num - s0["P47"]
         rel_err = abs(dP_num - dP_ana) / abs(dP_ana)
@@ -970,7 +1336,6 @@ def main():
         print(f"      r={r:.1f}: P_Eq47={s0['P47']/HBARC**3:+8.4f}, P_thermo={P_th_num/HBARC**3:+8.4f} | "
               f"dP_num={dP_num/HBARC**3:+8.4f}, dP_ana={dP_ana/HBARC**3:+8.4f} MeV/fm^3 (rel_err={rel_err:.2e})")
 
-    # Find exact shifted SNM thermodynamic saturation point (P_thermo = 0):
     def P_th_snm_fn(r):
         dr = 1e-3
         sm = zhu_snm_point(r - dr, Nw=16, Nq=12)
@@ -984,22 +1349,17 @@ def main():
     print(f"    True SNM thermodynamic minimum (P_thermo=0): r_sat={r_sat_th:.4f} (n={r_sat_th*ZHU_NB0_FM3:.4f} fm^-3), "
           f"Eb={Eb_sat_th:.2f} MeV, m*/mN={s_sat_th['ms']/ZHU_MN:.3f}, P_Eq47={s_sat_th['P47']/HBARC**3:+.3f} MeV/fm^3")
 
-    # Secondary parameter bug in Eqs. (21)-(24):
-    # From Table I: m*_N / m_N = 0.6462 => m_N - m*_N = 332.22 MeV vs true g_sN*sig = 317.1 MeV!
-    # Invert Eqs. (21)-(23) using published (x_sL, x_sS, x_sX) = (0.5969, 0.4223, 0.3105):
     V_sN_inv = (30.0 - (-28.0)) / (0.5969 - 0.4223)
     V_wN_inv = 1.5 * (-28.0 + 0.5969 * V_sN_inv)
     V_Xi_check = (1.0 / 3.0) * V_wN_inv - 0.3105 * V_sN_inv
     print(f"    Eqs. (21)-(24) inversion: V_sN={V_sN_inv:.2f} MeV (= m_N - m_N*={ZHU_MN*(1-0.6462):.2f} MeV, RMFT!), "
           f"V_wN={V_wN_inv:.2f} MeV, check V_Xi={V_Xi_check:.2f} MeV (true DSE g_sN*sig={snm_r1[2]:.2f}, g_wN*w0={snm_r1[3]:.2f} MeV)")
 
-    # 3b. Direct forensic check on published Figs. 2(b) & 5 of arXiv:2602.07939v2 (hL80 at r = 4.0 n_B0):
     print("\n3b. Forensic beta-equilibrium check on published Figs. 2(b) & 5 (hL80 at r = 4.0 n_B0):")
     r_for = 4.0
     nF_for = r_for * ZHU_NB0
     a_rho_80 = 0.1123
     gr_for = ZHU_GRN * np.exp(-a_rho_80 * (r_for - 1.0))
-    # Exact EPS-calibrated coordinates from LParticlefrac.eps (Fig. 2b) and MassCompare.eps (Fig. 5) at r=4.0:
     Y_fig2 = {"n": 0.8352, "p": 0.1544, "e": 0.0877, "mu": 0.0622, "L": 0.0059, "X-": 0.0023, "S-": 0.0022}
     m_rat_fig5 = {"n": 0.1985, "p": 0.2846, "L": 0.6545, "S-": 0.7714, "X-": 0.8480}
     m_vac_map = {"n": ZHU_MN, "p": ZHU_MN, "L": ZHU_ML, "S-": ZHU_MS, "X-": ZHU_MX}
@@ -1041,9 +1401,7 @@ def main():
     print(f"    Eq. (52) residuals: mu_n-mu_p-mu_e={dmu_np:+.2f} MeV | mu_L-mu_n={dmu_L:+.2f} MeV | "
           f"mu_X--(mu_n+mu_e)={dmu_X:+.2f} MeV | mu_S--(mu_n+mu_e)={dmu_S:+.2f} MeV")
 
-    # 3c. Faithful self-consistent solutions of Eqs. (13)-(56) across all models & variants:
     print("\n3c. Faithful self-consistent solutions of Zhu et al. (2026) Eqs. (13)-(56):")
-    # Retuned x_sigma_Y using true DSE g_sN*sig = 317.1 MeV, g_wN*w0 = 255.43 MeV:
     xsL_rt = ((2.0 / 3.0) * snm_r1[3] + 28.0) / snm_r1[2]
     xsS_rt = ((2.0 / 3.0) * snm_r1[3] - 30.0) / snm_r1[2]
     xsX_rt = ((1.0 / 3.0) * snm_r1[3] + 18.0) / snm_r1[2]
@@ -1081,12 +1439,10 @@ def main():
         Yp4 = r4["sp"]["p"]["Y"]
         YL4 = r4["sp"]["L"]["Y"] if "L" in r4["sp"] else 0.0
         YX4 = r4["sp"]["X-"]["Y"] if "X-" in r4["sp"] else 0.0
-        # Onset densities & stellar masses for hyperonic DU (kFp+kFe>=kFL) and nucleonic DU (kFp+kFe>=kFn):
         i_ndu = [i for i, x in enumerate(out) if x["nDU"]]
         i_hdu = [i for i, x in enumerate(out) if x["hDU_L"]]
         r_ndu = out[i_ndu[0]]["r"] if i_ndu else np.nan
         r_hdu = out[i_hdu[0]]["r"] if i_hdu else np.nan
-        # Compute M at onset pressure using crusted P47 curve:
         mk = (p47 > 0.30) & (es > 40.0)
         ec, pc = es[mk], p47[mk]
         cm = (CRUST_E < ec[0] * 0.98) & (CRUST_P < pc[0] * 0.98)
@@ -1095,11 +1451,15 @@ def main():
         M_hdu = tov_star_rk4(out[i_hdu[0]]["P47"], p_full, e_full)[0] if i_hdu else np.nan
         zhu_summary[label] = dict(Mm47=Mm47_cr, Mm47_nc=Mm47_nc, Mmth=Mmth_cr,
                                   Yp4=Yp4, YL4=YL4, YX4=YX4, r_ndu=r_ndu, M_ndu=M_ndu, r_hdu=r_hdu, M_hdu=M_hdu)
-        du_str = f"hDU@{r_hdu:.2f}n0({M_hdu:.2f}Msun), nDU@{r_ndu:.2f}n0({M_ndu:.2f}Msun)" if not np.isnan(r_hdu) else f"nDU@{r_ndu:.2f}n0({M_ndu:.2f}Msun)"
+        if not np.isnan(r_hdu):
+            du_str = f"hDU@{r_hdu:.2f}n0({M_hdu:.2f}Msun), nDU@{r_ndu:.2f}n0({M_ndu:.2f}Msun)"
+        elif not np.isnan(r_ndu):
+            du_str = f"nDU@{r_ndu:.2f}n0({M_ndu:.2f}Msun)"
+        else:
+            du_str = "nDU:none (<=7nB0)"
         print(f"   {label:20s}: Mmax(P47)={Mm47_cr:.3f} (nc:{Mm47_nc:.3f}), Mmax(Pth)={Mmth_cr:.3f} Msun | "
               f"@4nB0 Yp={Yp4:.3f}, YL={YL4:.3f}, YX-={YX4:.3f} | {du_str}")
 
-    # Verify exact analytical deficit formula in beta-equilibrium (hL80):
     print("\n    Beta-equilibrium analytical thermodynamic deficit verification (hL80):")
     ns_a = np.array([x["nF"] for x in h80_out])
     dP_ana_a = np.zeros(len(h80_out))
@@ -1151,13 +1511,27 @@ def main():
         assert gao_results[m0]["nt201_1"] < 4.70
         assert gao_results[m0]["nt201_3"] < 1.80
     assert all(c5 < 1.95 for c5 in refit_c5)
+    assert tab8_max_repro_err < 0.10, f"Table VIII HVH+1318 reproduction error too large: {tab8_max_repro_err}"
 
-    # Pillar 2 assertions (General Potential-Independent PDM Obstruction Theorem):
+    # Pillar 2 assertions (General m0-dependent PDM Obstruction Bound):
     assert 955.0 < m0_hard < 958.0
+    assert 0.0 < max_cs2_grid <= max_schur_ub < 1.0
+    assert max_dPdm_ns < 0.0
     assert max_excess_2d < 1e-12
-    assert pdm_ub_table[900][0] < 1.95 and pdm_ub_table[900][1] < 1.85
-    assert pdm_ub_table[900][2] < 0.55
-    assert 888.0 < m0_201_cc < 895.0 and 877.0 < m0_201_n0 < 884.0
+    assert all(d <= 1e-4 for _, d in tov_mono_diffs), f"TOV monotonicity violated: {tov_mono_diffs}"
+    assert nstar_max_hi_m0 <= 1e-12
+    assert pdm_ub_table[750]["M_fn"] > 3.40 and pdm_ub_table[800]["M_fn"] > 2.90
+    assert pdm_ub_table[850]["M_fn"] > 2.40 and pdm_ub_table[890]["M_fn"] > 2.01
+    assert pdm_ub_table[900]["M_fn"] < 1.95 and pdm_ub_table[900]["M_n0"] < 1.85
+    assert pdm_ub_table[900]["M_sly"] < pdm_ub_table[900]["M_fn"]
+    assert pdm_ub_table[900]["M_s36"] < 1.95
+    assert 2.11 < M_rev_rn01 < 2.15 and 2.14 < pdm_ub_table[900]["M_pu"] < 2.18
+    assert 2.30 < M_pu_001 < 2.34
+    assert pdm_ub_table[900]["cs2_max"] < 0.55
+    assert 888.0 < crossovers["FreeN@0.5n0"][2.01] < 895.0
+    assert 877.0 < crossovers["chiEFT@1.0n0"][2.01] < 884.0
+    assert 890.0 < crossovers["NoCr_u<=1.55e-4"][2.01] < 897.0
+    assert 912.0 < crossovers["PureEnv(e>=1)"][2.01] < 919.0
 
     # Pillar 3 assertions (Zhu et al. 2026):
     assert abs(A2_0_s - 0.98041) < 2e-4

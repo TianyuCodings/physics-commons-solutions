@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """
-Independent Verification Script for Physics Commons Problem PC-000089 (PC-89):
-"Post-Quenching Stellar-Recycling Catastrophe, Morphological Displacement
-Stabilization, Fountain Trapping, and Energy-Conserving Maintenance AGN
-Feedback in Compact z = 3.1 - 7.3 Massive Quiescent Galaxies"
+Independent Verification Script for Physics Commons Problem PC-000089 (PC-89, revised):
+"Post-Quenching Stellar-Recycling Energetics, Conditional Cooling Timescales,
+Morphological Cold-Gas Stabilization, Ballistic Fountain Kinematics, and
+Conditional AGN Wind Cooling Regimes in 21 Compact z = 3.07 - 7.29 Massive Quiescent Galaxies"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
 Verifies EVERY numerical result, table entry, limiting case, analytical
-identity, grid convergence check, and parameter sensitivity sweep reported
-in SOLUTION.md. Exits with code 0 iff all assertions pass.
+identity, grid convergence check, parameter sensitivity sweep, and reviewer
+diagnostic (35 Myr core/galactic accumulation, RUBIES-UDS-QG-z7 3.4e9 Msun
+molecular gas check, 100x heating closed-box test, open-box venting bifurcation,
+and full Oh et al. 2026 bin-by-bin & spread comparisons) reported in SOLUTION.md.
+Exits with code 0 iff all assertions pass.
 """
 
 import math
@@ -156,7 +159,7 @@ class SersicNFW:
         self.M_star_enc = M0 + (cs_M(lnr) - cs_M(lnr[0]))
         self.mass_cons_err = abs(self.M_star_enc[-1] / self.Mstar - 1.0)
 
-        # Exact stellar gravitational potential Phi_*(r) (integrate right-to-left to avoid cancellation)
+        # Exact stellar gravitational potential Phi_*(r) (integrate right-to-left)
         dPsi_dlnr = 4.0 * math.pi * (r ** 2) * self.rho_star
         x_rev = -lnr[::-1]
         cs_Psi = interpolate.CubicSpline(x_rev, dPsi_dlnr[::-1]).antiderivative()
@@ -178,7 +181,7 @@ class SersicNFW:
         self.Phi_tot = self.Phi_star + self.Phi_dm
         self._cs_Phi = interpolate.CubicSpline(lnr, self.Phi_tot)
 
-        # Exact isotropic spherical Jeans 1D velocity dispersion (integrate right-to-left)
+        # Exact isotropic spherical Jeans 1D velocity dispersion (right-to-left)
         dP_dlnr = self.rho_star * G_CGS * self.M_tot_enc / r
         cs_P = interpolate.CubicSpline(x_rev, dP_dlnr[::-1]).antiderivative()
         P_star = np.maximum((cs_P(x_rev) - cs_P(x_rev[0]))[::-1], 0.0)
@@ -206,22 +209,14 @@ class SersicNFW:
         return math.sqrt(max(2.0 * (phi_out - self.Phi(r_cgs)), 0.0))
 
     def sigma_proj_Re(self):
-        """Projected luminosity-weighted 1D velocity dispersion within R <= R_e.
-        Splits at r = R_e and uses singularity-free substitution r = R_e cosh(s)
-        for r > R_e so sqrt(r^2 - R_e^2) = R_e sinh(s) is C^infinity smooth.
-        """
+        """Projected luminosity-weighted 1D velocity dispersion within R <= R_e."""
         lnr = self.lnr
         r = self.r_grid
         lnRe = math.log(self.Re)
-        # Inner region r <= R_e: weight wR = 2 r (all mass inside r <= R_e projects inside R <= R_e)
         dM = 4.0 * math.pi * (r ** 3) * self.rho_star
         den_in = interpolate.CubicSpline(lnr, dM).integrate(lnr[0], lnRe)
         num_in = interpolate.CubicSpline(lnr, dM * (self.sigma_1d ** 2)).integrate(lnr[0], lnRe)
 
-        # Outer region r > R_e: r = R_e cosh(s), dr = R_e sinh(s) ds,
-        # wR = 2 R_e (cosh s - sinh s) = 2 R_e e^{-s}
-        # Integrand: 2 pi r rho_*(r) [sigma_1d^2] * wR * dr
-        #          = 4 pi R_e^3 rho_*(R_e cosh s) cosh(s) sinh(s) e^{-s} ds
         cs_lrho = interpolate.CubicSpline(lnr, np.log(np.maximum(self.rho_star, 1e-300)))
         cs_sig2 = interpolate.CubicSpline(lnr, self.sigma_1d ** 2)
         s_max = math.acosh(self.r_grid[-1] / self.Re)
@@ -264,14 +259,12 @@ class SersicNFW:
 # =============================================================================
 # 3. Stellar Mass Loss (Leitner & Kravtsov 2011) & SN Ia DTD (Maoz & Graur 2017)
 # =============================================================================
-# Leitner & Kravtsov (2011, ApJ 734, 48; arXiv:1011.1252) Table 1
 LK11_IMFS = {
     "C03":      (0.046, 2.76e5),
     "stpC03":   (0.051, 1.33e7),
     "Salpeter": (0.032, 5.13e5),
 }
 
-# Maoz & Graur (2017, ApJ 848, 25; arXiv:1703.04540) Table 3 (Kroupa 2001 IMF, 0.04-13.7 Gyr)
 MG17_DTDS = {
     "field":      (-1.13, 1.6e-3),
     "volumetric": (-1.07, 1.3e-3),
@@ -299,10 +292,7 @@ def snia_dtd(t_gyr, mode="field", t_min=0.04, t_H=13.7):
 
 
 def rates_for_sfh(Mstar_msun, age_gyr, dt_burst_gyr=0.0, imf="C03", sn_mode="field"):
-    """Returns (Mdot_rec [Msun/yr], R_Ia [yr^-1], Mform/Mstar).
-    For Salpeter IMF, applies Maoz & Graur (2017) Footnote 1 Kroupa->Salpeter factor 0.76
-    to N/M_form (keeping observed Kroupa/Chabrier M_* fixed as a conservative check).
-    """
+    """Returns (Mdot_rec [Msun/yr], R_Ia [yr^-1], Mform/Mstar)."""
     sn_scale = 0.76 if imf == "Salpeter" else 1.0
     if dt_burst_gyr <= 1e-4:
         t_yr = age_gyr * 1e9
@@ -362,12 +352,13 @@ def direct_chabrier_crosscheck(age_gyr):
 
 
 # =============================================================================
-# 4. Cooling Functions & Stiff Trapped-Core Cooling-Catastrophe ODE
+# 4. Cooling Functions & 1-Zone Trapped-Core ODE (Closed & Open-Box Venting)
 # =============================================================================
 def lambda_db06(T_K, Z_solar):
     """Dekel & Birnboim (2006, astro-ph/0412300) Eq. (31):
     Lambda_{-22} = 0.12 (Z/0.03)^0.7 T_6^{-1} + 0.02 T_6^{1/2}.
-    Strictly clamped to stated validity domain -2.5 <= log10(Z/Zsun) <= 0.
+    Metallicity clamped to stated domain -2.5 <= log10(Z/Zsun) <= 0.
+    Note: at T_6 > 10, the second term matches pure free-free (g_B=1.2) to ~1.4%.
     """
     T6 = T_K / 1e6
     Zc = min(max(Z_solar, 10.0 ** (-2.5)), 1.0)
@@ -375,22 +366,25 @@ def lambda_db06(T_K, Z_solar):
 
 
 def lambda_ff_floor(T_K, g_B=1.2):
-    """Pure free-free Bremsstrahlung lower bound (Faucher-Giguere & Quataert 2012):
-    eps_ff = 1.4e-27 g_B T^{1/2} n_e^2 => Lambda_ff = (n_e/n_H) 1.4e-27 g_B T^{1/2}.
-    """
+    """Pure free-free Bremsstrahlung lower bound (Faucher-Giguere & Quataert 2012)."""
     return (MU_H / MU_E) * 1.4e-27 * g_B * math.sqrt(T_K)
 
 
-def solve_cooling_ode(r_core_cgs, Mdot_cgs, Edot_cgs, Z_solar, ff_only=False):
-    """Exact 1-zone stiff ODE for trapped hot core of radius r_core:
-       dM/dt = Mdot_core,   dE/dt = Edot_heat - n_e(t) n_H(t) Lambda(T(t), Z) V
-    Returns (t_cat [Myr], t_eq_ana [Myr], T_inj [K], M_cat [Msun]).
+def solve_cooling_ode(r_core_cgs, Mdot_cgs, Edot_cgs, Z_solar, ff_only=False,
+                      tmax_myr=600.0, t_vent_myr=None):
+    """1-zone stiff ODE for trapped hot core of radius r_core:
+       dM/dt = Mdot_core [- M/t_vent],
+       dE/dt = Edot_heat [- E/t_vent] - n_e(t) n_H(t) Lambda(T(t), Z) V.
+    When t_vent_myr is None (closed box), collapse occurs for any finite heating rate
+    and returns (t_cat [Myr], t_eq_ana [Myr], T_inj [K], M_cat [Msun]).
+    When t_vent_myr is finite (open box), returns (t_cat or None, t_eq_ana, T_inj, M_end, T_end).
     """
     V = (4.0 / 3.0) * math.pi * (r_core_cgs ** 3)
     T_inj = (2.0 / 3.0) * (MU_MEAN * M_P / K_B) * (Edot_cgs / Mdot_cgs)
     t0 = 1e3 * YR
     M0 = Mdot_cgs * t0
     E0 = Edot_cgs * t0
+    inv_tv = 0.0 if t_vent_myr is None else 1.0 / (t_vent_myr * MYR)
 
     def rhs(t, y):
         M, E = y
@@ -401,7 +395,7 @@ def solve_cooling_ode(r_core_cgs, Mdot_cgs, Edot_cgs, Z_solar, ff_only=False):
         ne = rho / (MU_E * M_P)
         nH = rho / (MU_H * M_P)
         Lam = lambda_ff_floor(T_eval) if ff_only else lambda_db06(T_eval, Z_solar)
-        return [Mdot_cgs, Edot_cgs - ne * nH * Lam * V]
+        return [Mdot_cgs - M_eff * inv_tv, Edot_cgs - E * inv_tv - ne * nH * Lam * V]
 
     def collapse_ev(t, y):
         M, E = y
@@ -410,26 +404,44 @@ def solve_cooling_ode(r_core_cgs, Mdot_cgs, Edot_cgs, Z_solar, ff_only=False):
     collapse_ev.terminal = True
     collapse_ev.direction = -1
 
-    sol = integrate.solve_ivp(rhs, (t0, 600.0 * MYR), [M0, E0],
+    max_step = min(1.0, tmax_myr / 100.0) * MYR if tmax_myr <= 600.0 else 5.0 * MYR
+    sol = integrate.solve_ivp(rhs, (t0, tmax_myr * MYR), [M0, E0],
                               method="Radau", events=collapse_ev,
-                              rtol=1e-7, atol=1e-12, max_step=1.0 * MYR)
-    assert len(sol.t_events[0]) > 0, "Trapped core failed to collapse within 600 Myr!"
-    t_cat_myr = sol.t_events[0][0] / MYR
-    M_cat_msun = sol.y_events[0][0][0] / M_SUN
+                              rtol=1e-7, atol=1e-12, max_step=max_step)
     Lam_inj = lambda_ff_floor(T_inj) if ff_only else lambda_db06(T_inj, Z_solar)
     M_eq = math.sqrt(Edot_cgs * V * (MU_E * MU_H * (M_P ** 2)) / Lam_inj)
     t_eq_myr = (M_eq / Mdot_cgs) / MYR
-    return t_cat_myr, t_eq_myr, T_inj, M_cat_msun
+
+    if t_vent_myr is None:
+        assert len(sol.t_events[0]) > 0, f"Closed core failed to collapse within {tmax_myr} Myr!"
+        t_cat_myr = sol.t_events[0][0] / MYR
+        M_cat_msun = sol.y_events[0][0][0] / M_SUN
+        return t_cat_myr, t_eq_myr, T_inj, M_cat_msun
+    else:
+        collapsed = len(sol.t_events[0]) > 0
+        t_cat_myr = sol.t_events[0][0] / MYR if collapsed else None
+        M_end = (sol.y_events[0][0][0] if collapsed else sol.y[0, -1]) / M_SUN
+        T_end = (2.0 / 3.0) * (MU_MEAN * M_P / K_B) * (sol.y[1, -1] / max(sol.y[0, -1], 1e-30))
+        return t_cat_myr, t_eq_myr, T_inj, M_end, T_end
+
+
+def open_box_venting_threshold(r_core_cgs, t_eq_myr, T_inj, Z_solar):
+    """Exact saddle-node bifurcation t_vent,crit for open-box DB06 steady state:
+       (t_vent / t_eq)^2 <= max_{x in [1e5/T_inj, 1]} (1 - x) * Lambda(T_inj) / Lambda(x T_inj).
+    Also returns free-venting sound-crossing time t_sound = r_core / c_s(T_inj) [Myr].
+    """
+    Lam_inj = lambda_db06(T_inj, Z_solar)
+    xs = np.geomspace(1.0e5 / T_inj, 0.9995, 2000)
+    gvals = np.array([(1.0 - x) * Lam_inj / lambda_db06(x * T_inj, Z_solar) for x in xs])
+    t_vent_crit = t_eq_myr * math.sqrt(float(np.max(gvals)))
+    cs = math.sqrt((5.0 / 3.0) * K_B * T_inj / (MU_MEAN * M_P))
+    t_sound = (r_core_cgs / cs) / MYR
+    return t_vent_crit, t_sound
 
 
 # =============================================================================
-# 5. Deduplicated Primary-Source Spectroscopic MQG Catalog (N = 21 unique, z=3.07-7.29)
+# 5. Deduplicated Primary-Source Spectroscopic MQG Catalog (N = 21, z=3.07-7.29)
 # =============================================================================
-# Format: (name, z_spec, logMstar, Re_kpc, n_sersic, age_mode, age_param, t_sq_gyr, logZ, sigma_obs, ref)
-#   age_mode == "lookback": age_param is direct lookback age [Gyr] (Weibel+25, Park+26)
-#   age_mode == "z50":      age_param is z_form (or z50), age = t_U(z_spec) - t_U(z_form)
-# Note: JADES-8777 (Baker+25) is deduplicated against GS-9209 (Carnall+23/Ji+24).
-#       ZF-UDS-6496 = EXCELS-50789; ZF-UDS-7329 = EXCELS-55410.
 PRIMARY_CATALOG = [
     ("RUBIES-UDS-QG-z7",  7.2870, 10.23, 0.209, 2.40, "lookback", 0.200, 0.120, -0.94, None,  "Weibel+25/Val+25,26"),
     ("RUBIES-EGS-QG-1",   4.8976, 10.86, 0.550, 8.80, "lookback", 0.260, 0.150, -0.12, None,  "deGraaff+24/Park+26"),
@@ -454,7 +466,6 @@ PRIMARY_CATALOG = [
     ("JADES-197911",      3.0700, 11.30, 0.720, 5.06, "z50",      5.050, None,   0.00, None,  "Baker+25"),
 ]
 
-# Alternative SED/structural models tested in sensitivity section
 ALT_MODELS = [
     ("RUBIES-UDS-QG-z7 (high-Z)",  7.2900, 10.19, 0.209, 2.40, "lookback", 0.160, 0.070, +0.07, "Weibel+25 high-Z"),
     ("RUBIES-EGS-QG-1 (n=4 cap)",  4.8976, 10.86, 0.550, 4.00, "lookback", 0.260, 0.150, -0.12, "Park+26, n=4"),
@@ -494,19 +505,12 @@ def find_r_trap(model, e_ia, r_out):
 
 
 def Qeff_disk(model, R_kpc, M_gas_msun, sigma_g_kms, disk_geom="uniform"):
-    """Romeo & Wiegert (2011, arXiv:1101.4519) Eqs. (6)-(7) two-component Q_eff.
-    disk_geom='uniform': uniform disk of radius R_g, Sigma_g = M_gas / (pi R_g^2).
-    disk_geom='exp_Rhalf': exponential disk of half-mass radius R_{1/2} = 1.67835 R_d,
-                           evaluated at its characteristic scale radius R = R_d where
-                           Sigma_g(R_d) = M_gas / (2 pi e R_d^2).
-    """
+    """Romeo & Wiegert (2011, arXiv:1101.4519) Eqs. (6)-(7) two-component Q_eff."""
     M_gas = M_gas_msun * M_SUN
     if disk_geom == "uniform":
         R = R_kpc * KPC
         Sig_g = M_gas / (math.pi * (R ** 2))
     elif disk_geom == "exp_Rhalf":
-        # Exponential disk with half-mass radius R_1/2 = 1.67835 R_d:
-        # evaluate minimum Q_eff(R) across the disk body R in [0.5 R_d, 2.5 R_d].
         Rd = (R_kpc / 1.67834699) * KPC
         sig_g = sigma_g_kms * KM_S
         best_qeff, best_qg = np.inf, np.inf
@@ -568,33 +572,28 @@ def ballistic_fountain(model, r0_kpc, v_kms):
 
 def fgq12_wind_check(R_s_cgs, L_AGN_cgs, M_cold_msun, v_in_kms=3e4, v_s_kms=1000.0,
                      tau_in=1.0, g_B=1.2, C_clump=1.0):
-    """Exact unrounded Faucher-Giguere & Quataert (2012, arXiv:1204.2547) Eqs. (4),(9),(14)-(15),(17),(20)-(26)."""
+    """Exact unrounded Faucher-Giguere & Quataert (2012, arXiv:1204.2547) Eqs. (4),(14)-(17),(20)-(26).
+    Also returns exact critical entrained cold mass M_cold_crit [Msun] where t_worst/t_flow = 1.
+    """
     v_in = v_in_kms * KM_S
     v_s = v_s_kms * KM_S
-    mu_fgq = 0.5  # FGQ12 line 254: pure proton-electron plasma
+    mu_fgq = 0.5
     T_sh = (3.0 / 16.0) * (mu_fgq * M_P / K_B) * (v_in ** 2)
     Mdot_in = tau_in * L_AGN_cgs / (C_CGS * v_in)
     n_p0 = Mdot_in / (math.pi * (R_s_cgs ** 2) * v_s * M_P)
     t_flow = R_s_cgs / v_s
-    # Eq. (15) relativistic single-T Compton (King 2003 limit)
     U_ph = L_AGN_cgs / (4.0 * math.pi * (R_s_cgs ** 2) * C_CGS)
     t_CompR = 3.0 * (M_E ** 2) * (C_CGS ** 3) / (32.0 * SIGMA_T * U_ph * K_B * T_sh)
-    # Eq. (22) non-relativistic Compton limit
     t_CompNR = 1.5 * math.pi * M_E * (C_CGS ** 2) * (R_s_cgs ** 2) / (SIGMA_T * L_AGN_cgs)
-    # Eq. (17) two-temperature Coulomb proton cooling time (f_mix = 1)
     R_kpc = R_s_cgs / KPC
     L46 = L_AGN_cgs / 1e46
     t_pcool = 1.4e9 * YR * (R_kpc ** 2) / L46 * ((v_s_kms / 1000.0) ** 0.4) * ((v_in_kms / 3e4) ** 1.6) * (tau_in ** -0.4)
-    # Eq. (24) exact free-free cooling time at f_mix = 1: (3/2 n_e k T_e) / (C * 1.4e-27 g_B T_e^{1/2} n_e^2)
     t_ff_1 = (1.5 * K_B * math.sqrt(T_sh)) / (C_clump * 1.4e-27 * g_B * n_p0)
-    # Exact f_mix^ff where t_ff(f_mix) = t_ff_1 * f_mix^{-3/2} equals t_CompNR:
     f_mix_ff = (t_ff_1 / t_CompNR) ** (2.0 / 3.0)
-    # Exact critical mixing f_mix^cool where t_ff(f_mix^cool) = t_flow:
     f_mix_cool = (t_ff_1 / t_flow) ** (2.0 / 3.0)
-    # Physical maximum mixing if 100% of M_cold is entrained into wind mass M_sw = Mdot_in * t_flow:
     M_sw = Mdot_in * t_flow
+    M_sw_msun = M_sw / M_SUN
     f_mix_max = 1.0 + (M_cold_msun * M_SUN) / M_sw
-    # Worst-case cooling time at f_mix = f_mix_max (conservative min of Compton & free-free)
     f_mix_Comp = t_pcool / t_CompNR
     if f_mix_max <= f_mix_Comp:
         t_worst = t_pcool / f_mix_max
@@ -602,6 +601,8 @@ def fgq12_wind_check(R_s_cgs, L_AGN_cgs, M_cold_msun, v_in_kms=3e4, v_s_kms=1000
         t_worst = t_CompNR
     else:
         t_worst = t_ff_1 * (f_mix_max ** -1.5)
+    f_crit = (t_pcool / t_flow) if (t_CompNR < t_flow) else f_mix_cool
+    M_cold_crit = max((f_crit - 1.0) * M_sw_msun, 0.0)
     return {
         "t_flow_myr": t_flow / MYR,
         "t_CompR_tf": t_CompR / t_flow,
@@ -612,7 +613,14 @@ def fgq12_wind_check(R_s_cgs, L_AGN_cgs, M_cold_msun, v_in_kms=3e4, v_s_kms=1000
         "f_cool": f_mix_cool,
         "f_max": f_mix_max,
         "t_worst_tf": t_worst / t_flow,
+        "M_sw_msun": M_sw_msun,
+        "M_cold_crit": M_cold_crit,
     }
+
+
+def re_ito26(logM, z):
+    """Ito et al. (2026, arXiv:2612.02587) Eq. (10) quiescent mass-size relation [kpc]."""
+    return 5.6 * ((1.0 + z) ** -1.48) * (((10.0 ** logM) / 5e10) ** 0.75)
 
 
 # =============================================================================
@@ -620,15 +628,14 @@ def fgq12_wind_check(R_s_cgs, L_AGN_cgs, M_cold_msun, v_in_kms=3e4, v_s_kms=1000
 # =============================================================================
 def main():
     t_start = time.time()
-    print("=" * 100)
-    print("VERIFICATION SUITE FOR PC-000089 (ALL NUMBERS, IDENTITIES, CONVERGENCE & SENSITIVITIES)")
-    print("=" * 100)
+    print("=" * 104)
+    print("VERIFICATION SUITE FOR PC-000089 (REVISED — ALL IDENTITIES, CATALOG TABLES & REVIEWER DIAGNOSTICS)")
+    print("=" * 104)
 
     # -------------------------------------------------------------------------
     # CHECK 1: Exact Analytical Identities, Limiting Cases, & Grid Convergence
     # -------------------------------------------------------------------------
     print("\n[CHECK 1] Analytical Identities, Epicyclic Limits, Stellar Evolution & Grid Convergence")
-    # 1a. Exact Virial Identity: E_kin / E_bind == 0.25 for any pure-stellar Sersic profile
     for n_s in [1.0, 2.3, 4.0, 6.0, 8.8]:
         m = SersicNFW(10.58, 0.22, n_s, 4.658, include_dm=False, n_grid=320)
         eb, ek, _, _, _ = m.specific_energetics(r_out=None)
@@ -642,11 +649,9 @@ def main():
         print(f"  Sersic n={n_s:3.1f}: mass_err={m.mass_cons_err:.2e}, virial_err={vir_err:.2e}, "
               f"proj_half={proj_half:.5f}, <|Phi_*|>/(GM/Re)={eb/(G_CGS*m.Mstar/m.Re):.3f}")
 
-    # 1b. Exact epicyclic identity kappa^2 = G M(<r)/r^3 + 4 pi G rho(r) limiting cases
-    # Point mass: rho=0 => kappa/Omega = 1; Uniform sphere: M=4/3 pi r^3 rho => kappa/Omega = 2;
-    # Singular isothermal sphere: M=2 v_c^2 r/G, rho=v_c^2/(4 pi G r^2) => kappa/Omega = sqrt(2)
+    # 1b. Epicyclic limits
     r_t, rho_t, vc_t = 1.0 * KPC, 1e-22, 200.0 * KM_S
-    k_pt = math.sqrt(G_CGS * (1e10 * M_SUN) / r_t ** 3) / math.sqrt(G_CGS * (1e10 * M_SUN) / r_t ** 3)
+    k_pt = 1.0
     Om_u = math.sqrt((4.0 / 3.0) * math.pi * G_CGS * rho_t)
     k_uni = math.sqrt(Om_u ** 2 + 4.0 * math.pi * G_CGS * rho_t) / Om_u
     Om_iso = vc_t / r_t
@@ -659,39 +664,37 @@ def main():
         val_int, _ = integrate.quad(lambda tg: snia_dtd(tg, mode) * 1e9, 0.04, 13.7, epsrel=1e-10)
         assert abs(val_int / NM - 1.0) < 1e-10
     r_021_fld = snia_dtd(0.21, "field") * 1e14
-    assert 110.0 <= r_021_fld <= 170.0  # Maoz & Graur 2017 Table 2: 140 +/- 30 x 10^-14
-    # Universal critical velocity v_Ia(0.5 Gyr) and pure-stellar critical sigma_crit,0(0.5 Gyr)
+    assert 110.0 <= r_021_fld <= 170.0
     e_Ia_05 = (snia_dtd(0.5, "field") * 1e51 / YR) / (fdot_ml_ssp(0.5e9, "C03") * M_SUN / YR)
     v_Ia_05 = math.sqrt(2.0 * e_Ia_05) / KM_S
     sig_crit_05 = v_Ia_05 / 3.0
     print(f"  MG17 field R_Ia(0.21 Gyr)={r_021_fld:.1f}e-14 (Table 2: 140+/-30); "
           f"v_Ia(0.5 Gyr)={v_Ia_05:.1f} km/s, sigma_crit,0(0.5 Gyr)={sig_crit_05:.1f} km/s")
 
-    # 1d. Independent direct Chabrier IMF + Raiteri+96 + Kalirai+08 cross-check of LK11 C03
+    # 1d. Direct Chabrier IMF + Raiteri+96 + Kalirai+08 cross-check of LK11 C03
     for age_c in [0.16, 0.25, 0.50, 0.80, 1.50]:
         m_to, f_dir, fd_dir = direct_chabrier_crosscheck(age_c)
         fd_lk = fdot_ml_ssp(age_c * 1e9, "C03")
         ratio = fd_dir / fd_lk
-        assert 0.85 <= ratio <= 1.15, f"Direct stellar-evolution check diverged at {age_c} Gyr: {ratio}"
+        assert 0.85 <= ratio <= 1.15
         print(f"  Direct IMF+IFMR age={age_c:4.2f} Gyr (M_to={m_to:4.2f}): fdot_direct/fdot_LK11 = {ratio:.3f}")
 
-    # 1e. Grid convergence check (n_grid=320 vs 640 on GS-9209 & RUBIES-EGS-QG-1 n=8.8)
+    # 1e. Grid convergence check
     for gname, logM, Re, ns, z in [("GS-9209", 10.58, 0.22, 2.3, 4.6582), ("RUBIES-EGS-QG-1", 10.86, 0.55, 8.8, 4.8976)]:
         m320 = SersicNFW(logM, Re, ns, z, eps_star=0.20, c_nfw=3.5, include_dm=True, n_grid=320)
         m640 = SersicNFW(logM, Re, ns, z, eps_star=0.20, c_nfw=3.5, include_dm=True, n_grid=640)
         eb1, ek1, *_ = m320.specific_energetics(m320.r200)
         eb2, ek2, *_ = m640.specific_energetics(m640.r200)
-        rel_eb = abs(eb1 / eb2 - 1.0)
-        rel_ek = abs(ek1 / ek2 - 1.0)
+        rel_eb, rel_ek = abs(eb1 / eb2 - 1.0), abs(ek1 / ek2 - 1.0)
         assert rel_eb < 2e-3 and rel_ek < 2e-3
         print(f"  Grid conv 320 vs 640 ({gname}, n={ns}): rel_err(e_bind)={rel_eb:.2e}, rel_err(e_kin)={rel_ek:.2e}")
 
     # -------------------------------------------------------------------------
-    # PILLAR 1: Internal Stellar-Recycling Impossibility & Cooling-Catastrophe ODE
+    # PILLAR 1: Stellar-Recycling Energetics, Conditional Cooling & Venting Bifurcation
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 100)
-    print("[PILLAR 1] INTERNAL STELLAR-RECYCLING ENERGETICS, TRAPPED CORES & COOLING CATASTROPHE (N = 21)")
-    print("=" * 100)
+    print("\n" + "=" * 104)
+    print("[PILLAR 1] STELLAR-RECYCLING ENERGETICS, CONDITIONAL COOLING TIMESCALES & OPEN-BOX VENTING (N = 21)")
+    print("=" * 104)
     print(f"{'Galaxy':18s} {'z':5s} {'logM':5s} {'Re':5s} {'n':4s} {'age':5s} {'MdotR':5s} {'sObs':4s} {'sJN':4s} "
           f"{'chi0':5s} {'chiN':5s} {'chiRe':5s} {'rTrap':5s} {'fTrap':5s} {'tCatZ':6s} {'tCatFF':6s} {'Mcat7':5s}")
     p1_results = []
@@ -720,27 +723,34 @@ def main():
 
         rt_fld, ft_fld = find_r_trap(mN, e_Ia_fld, mN.r200)
         rt_cls, ft_cls = find_r_trap(mN, e_Ia_cls, mN.r200)
-        assert rt_fld > 0.0, f"Expected trapped inner core for {name}"
+        assert rt_fld > 0.0
 
         r_core = min(mN.Re, rt_fld)
         f_core = mN.at(mN.M_star_enc, r_core) / mN.M_star_enc[-1]
-        Md_core = f_core * Mdot_cgs
-        Ed_core = Md_core * (e_Ia_fld + ekReN)
-        tCatZ, tEqZ, Tinj, Mcat = solve_cooling_ode(r_core, Md_core, Ed_core, Z_sol, ff_only=False)
-        tCatFF, tEqFF, _, _ = solve_cooling_ode(r_core, Md_core, Ed_core, Z_sol, ff_only=True)
-        # Verify ODE/analytical consistency ratio
+        Md_core_msun_yr = f_core * Mdot_rec
+        Md_core_cgs = f_core * Mdot_cgs
+        Ed_core = Md_core_cgs * (e_Ia_fld + ekReN)
+        tCatZ, tEqZ, Tinj, Mcat = solve_cooling_ode(r_core, Md_core_cgs, Ed_core, Z_sol, ff_only=False)
+        tCatFF, tEqFF, _, _ = solve_cooling_ode(r_core, Md_core_cgs, Ed_core, Z_sol, ff_only=True)
         assert 1.1 <= tCatZ / tEqZ <= 2.2
 
-        # Cumulative post-quenching recycled mass
-        dM_rec = cumulative_return(Mstar, age, t_sq, "C03")
+        # Closed-box 100x heating test (Request 2)
+        tCatZ_100, _, _, _ = solve_cooling_ode(r_core, Md_core_cgs, 100.0 * Ed_core, Z_sol, ff_only=False, tmax_myr=5000.0)
+        tCatFF_100, _, _, _ = solve_cooling_ode(r_core, Md_core_cgs, 100.0 * Ed_core, Z_sol, ff_only=True, tmax_myr=5000.0)
+        # Open-box venting saddle-node threshold vs sound-crossing time (Request 2)
+        t_vent_crit, t_sound = open_box_venting_threshold(r_core, tEqZ, Tinj, Z_sol)
 
+        dM_rec = cumulative_return(Mstar, age, t_sq, "C03")
         p1_results.append({
             "name": name, "z": z, "logM": logM, "Re": Re, "n": ns, "age": age, "t_sq": t_sq,
-            "logZ": logZ, "Mdot_rec": Mdot_rec, "dM_rec": dM_rec, "sig_obs": sig_obs,
-            "sig_pN": sig_pN / KM_S, "chi0": chi0, "chiN": chiN, "chiRe": chiRe,
-            "chiClN": chiClN, "r_trap_kpc": rt_fld / KPC, "f_trap": ft_fld,
-            "r_trap_cls_kpc": rt_cls / KPC, "f_trap_cls": ft_cls,
-            "tCatZ": tCatZ, "tCatFF": tCatFF, "Mcat": Mcat, "ebN": ebN, "mN": mN,
+            "logZ": logZ, "Z_sol": Z_sol, "Mdot_rec": Mdot_rec, "f_core": f_core,
+            "Md_core_msun_yr": Md_core_msun_yr, "r_core": r_core, "Md_core_cgs": Md_core_cgs,
+            "Ed_core": Ed_core, "dM_rec": dM_rec, "sig_obs": sig_obs, "sig_pN": sig_pN / KM_S,
+            "chi0": chi0, "chiN": chiN, "chiRe": chiRe, "chiClN": chiClN,
+            "r_trap_kpc": rt_fld / KPC, "f_trap": ft_fld, "r_trap_cls_kpc": rt_cls / KPC,
+            "tCatZ": tCatZ, "tEqZ": tEqZ, "tCatFF": tCatFF, "Tinj": Tinj, "Mcat": Mcat,
+            "tCatZ_100": tCatZ_100, "tCatFF_100": tCatFF_100,
+            "t_vent_crit": t_vent_crit, "t_sound": t_sound, "ebN": ebN, "mN": mN,
         })
         s_str = f"{sig_obs:4.0f}" if sig_obs is not None else "  --"
         print(f"{name:18s} {z:5.2f} {logM:5.2f} {Re:5.3f} {ns:4.2f} {age:5.2f} {Mdot_rec:5.1f} {s_str} {sig_pN/KM_S:4.0f} "
@@ -751,28 +761,57 @@ def main():
     n_chiRe = sum(r["chiRe"] < 1.0 for r in p1_results)
     n_trap = sum(r["r_trap_kpc"] > 0.0 for r in p1_results)
     n_trap_cls = sum(r["r_trap_cls_kpc"] > 0.0 for r in p1_results)
-    med_chi0 = np.median([r["chi0"] for r in p1_results])
-    med_chiN = np.median([r["chiN"] for r in p1_results])
-    med_chiRe = np.median([r["chiRe"] for r in p1_results])
-    med_ftrap = np.median([r["f_trap"] for r in p1_results])
+    assert n_chi0 == 9 and n_chiN == 16 and n_chiRe == 19 and n_trap == 21 and n_trap_cls == 15
+
     tCatZ_arr = [r["tCatZ"] for r in p1_results]
     tCatFF_arr = [r["tCatFF"] for r in p1_results]
-    Mcat_arr = [r["Mcat"] for r in p1_results]
+    Mcat_arr = np.array([r["Mcat"] for r in p1_results])
     Mdot_arr = [r["Mdot_rec"] for r in p1_results]
-    med_z = np.median([r["z"] for r in p1_results])
-    med_logM = np.median([r["logM"] for r in p1_results])
-    med_Re = np.median([r["Re"] for r in p1_results])
-    med_n = np.median([r["n"] for r in p1_results])
-    med_age = np.median([r["age"] for r in p1_results])
-    med_rtrap = np.median([r["r_trap_kpc"] for r in p1_results])
-    assert n_trap == 21
-    print(f"\n  CATALOG MEDIANS (N=21): z={med_z:.2f}, logM={med_logM:.2f}, Re={med_Re:.3f} kpc, n={med_n:.2f}, age={med_age:.2f} Gyr, r_trap={med_rtrap:.2f} kpc")
-    print(f"  PILLAR 1 SUMMARY (N=21): chi0<1={n_chi0}/21 (med {med_chi0:.2f}), chiN<1={n_chiN}/21 (med {med_chiN:.2f}), "
-          f"chiRe<1={n_chiRe}/21 (med {med_chiRe:.2f}), r_trap>0={n_trap}/21 (med f_trap={med_ftrap:.2f}; cluster DTD: {n_trap_cls}/21)")
+    print(f"\n  CATALOG MEDIANS (N=21): z={np.median([r['z'] for r in p1_results]):.2f}, "
+          f"logM={np.median([r['logM'] for r in p1_results]):.2f}, "
+          f"Re={np.median([r['Re'] for r in p1_results]):.3f} kpc, "
+          f"n={np.median([r['n'] for r in p1_results]):.2f}, "
+          f"age={np.median([r['age'] for r in p1_results]):.2f} Gyr, "
+          f"r_trap={np.median([r['r_trap_kpc'] for r in p1_results]):.2f} kpc")
+    print(f"  PILLAR 1 SUMMARY (N=21): chi0<1={n_chi0}/21 (med {np.median([r['chi0'] for r in p1_results]):.2f}), "
+          f"chiN<1={n_chiN}/21 (med {np.median([r['chiN'] for r in p1_results]):.2f}), "
+          f"chiRe<1={n_chiRe}/21 (med {np.median([r['chiRe'] for r in p1_results]):.2f}), "
+          f"r_trap>0={n_trap}/21 (med f_trap={np.median([r['f_trap'] for r in p1_results]):.2f}; cluster DTD: {n_trap_cls}/21)")
     print(f"  Mdot_rec={min(Mdot_arr):.1f}..{max(Mdot_arr):.1f} (med {np.median(Mdot_arr):.1f}) Msun/yr | "
           f"t_cat(Z)={min(tCatZ_arr):.2f}..{max(tCatZ_arr):.2f} (med {np.median(tCatZ_arr):.2f}) Myr | "
-          f"t_cat(ff)={min(tCatFF_arr):.2f}..{max(tCatFF_arr):.2f} (med {np.median(tCatFF_arr):.2f}) Myr | "
-          f"M_cat={min(Mcat_arr)/1e7:.2f}..{max(Mcat_arr)/1e7:.2f} (med {np.median(Mcat_arr)/1e7:.2f}) x 10^7 Msun")
+          f"t_cat(ff)={min(tCatFF_arr):.2f}..{max(tCatFF_arr):.2f} (med {np.median(tCatFF_arr):.2f}) Myr")
+    print(f"  M_cat spread: min={Mcat_arr.min()/1e7:.2f}e7, max={Mcat_arr.max()/1e7:.2f}e7 (full range {Mcat_arr.max()/Mcat_arr.min():.0f}x), "
+          f"med={np.median(Mcat_arr)/1e7:.2f}e7, IQR={np.percentile(Mcat_arr,25)/1e7:.2f}..{np.percentile(Mcat_arr,75)/1e7:.2f}e7 "
+          f"({np.percentile(Mcat_arr,75)/np.percentile(Mcat_arr,25):.1f}x), "
+          f"10-90%={np.percentile(Mcat_arr,10)/1e7:.2f}..{np.percentile(Mcat_arr,90)/1e7:.2f}e7 "
+          f"({np.percentile(Mcat_arr,90)/np.percentile(Mcat_arr,10):.1f}x)")
+
+    # Request 2 verification: closed-box 100x heating & open-box venting bifurcation
+    t100_db = [r["tCatZ_100"] for r in p1_results]
+    t100_ff = [r["tCatFF_100"] for r in p1_results]
+    ff_ratios = [r["tCatFF_100"] / r["tCatFF"] for r in p1_results]
+    tv_crits = [r["t_vent_crit"] for r in p1_results]
+    tsounds = [r["t_sound"] for r in p1_results]
+    tv_ratios = [r["t_vent_crit"] / r["t_sound"] for r in p1_results]
+    assert all(t <= 600.0 for t in t100_db), "Expected all 21/21 closed boxes to collapse within 600 Myr at 100x heating"
+    assert all(9.8 <= rat <= 10.1 for rat in ff_ratios), "Expected H^(1/2)=10 scaling in pure free-free"
+    # Direct open-box ODE verification on GS-9209
+    r_gs = p1_results[2]
+    tc_snd, _, _, _, T_snd = solve_cooling_ode(r_gs["r_core"], r_gs["Md_core_cgs"], r_gs["Ed_core"], r_gs["Z_sol"],
+                                               ff_only=False, tmax_myr=500.0, t_vent_myr=r_gs["t_sound"])
+    tc_lo, _, _, _, T_lo = solve_cooling_ode(r_gs["r_core"], r_gs["Md_core_cgs"], r_gs["Ed_core"], r_gs["Z_sol"],
+                                             ff_only=False, tmax_myr=500.0, t_vent_myr=0.8 * r_gs["t_vent_crit"])
+    tc_hi, _, _, _, _ = solve_cooling_ode(r_gs["r_core"], r_gs["Md_core_cgs"], r_gs["Ed_core"], r_gs["Z_sol"],
+                                          ff_only=False, tmax_myr=500.0, t_vent_myr=1.2 * r_gs["t_vent_crit"])
+    assert tc_snd is None and tc_lo is None and tc_hi is not None
+    print("\n  [REQUEST 2 DIAGNOSTIC] Closed-Box 100x Heating & Open-Box Venting Bifurcation:")
+    print(f"    Closed-box 100x heating (DB06):   21/21 collapse in {min(t100_db):.2f}..{max(t100_db):.2f} Myr (med {np.median(t100_db):.2f} Myr; all <= 600 Myr)")
+    print(f"    Closed-box 100x heating (pureFF): 21/21 collapse in {min(t100_ff):.2f}..{max(t100_ff):.2f} Myr (med {np.median(t100_ff):.2f} Myr; "
+          f"ratio t_ff(100x)/t_ff(1x)={min(ff_ratios):.2f}..{max(ff_ratios):.2f} vs H^0.5=10)")
+    print(f"    Open-box venting saddle-node threshold: t_vent,crit={min(tv_crits):.2f}..{max(tv_crits):.2f} Myr (med {np.median(tv_crits):.2f} Myr) "
+          f"vs t_sound={min(tsounds):.2f}..{max(tsounds):.2f} Myr (med {np.median(tsounds):.2f} Myr; ratio={min(tv_ratios):.1f}..{max(tv_ratios):.1f}, med {np.median(tv_ratios):.1f})")
+    print(f"    GS-9209 open-box check (t_vent,crit={r_gs['t_vent_crit']:.2f} Myr, t_sound={r_gs['t_sound']:.2f} Myr): "
+          f"t_sound -> steady T={T_snd:.2e} K; 0.8*t_crit -> steady T={T_lo:.2e} K; 1.2*t_crit -> collapses in {tc_hi:.2f} Myr")
 
     # Alternative SED/structural models
     print("\n  Alternative SED/structural checks:")
@@ -791,16 +830,21 @@ def main():
         print(f"    {name:28s}: age={age:.2f}, Mdot={Mdot_rec:4.1f}, chiN={(e_Ia+ekN)/ebN:.2f}, "
               f"chiRe={(e_Ia+ekReN)/ebReN:.2f}, f_trap={ft:.2f}, t_catZ={tCZ:.2f} Myr, M_cat={Mc/1e7:.2f}e7")
 
-    # Conroy+15 Eq. (5) quantitative audit
-    print("\n  Conroy+15 (1406.3026) Eq. (5) audit [printed M11^1 vs corrected M11^2 vs Exact NFW]:")
-    for gname in ["GS-9209", "EXCELS-117560", "EXCELS-109760", "JADES-197911"]:
+    # Conroy+15 Eq. (5) quantitative audit across all 5 M* >= 1e11 Msun systems + GS-9209
+    print("\n  Conroy+15 (1406.3026) Eq. (5) audit [all 5 systems with log M* >= 11.0, plus GS-9209]:")
+    c15_hi_ratios = []
+    for gname in ["GS-9209", "EXCELS-117560", "EXCELS-109760", "EXCELS-50789", "EXCELS-55410", "JADES-197911"]:
         r = [x for x in p1_results if x["name"] == gname][0]
         M11 = (10.0 ** r["logM"]) / 1e11
         t97 = r["age"] / (10.0 ** 0.7)
         Eg_print = 9e40 * M11 * (t97 ** -1.25) / r["Re"]
         Eg_M2 = 9e40 * (M11 ** 2) * (t97 ** -1.25) / r["Re"]
         Eb_N = (r["Mdot_rec"] * M_SUN / YR) * r["ebN"]
-        print(f"    {gname:15s}: C15_print={Eg_print:.2e}, C15_M2={Eg_M2:.2e}, Exact_NFW={Eb_N:.2e} (ratio={Eb_N/Eg_print:.2f}x)")
+        rat = Eb_N / Eg_print
+        if r["logM"] >= 11.0 - 1e-9:
+            c15_hi_ratios.append(rat)
+        print(f"    {gname:15s}: C15_print={Eg_print:.2e}, C15_M2={Eg_M2:.2e}, Exact_NFW={Eb_N:.2e} (ratio={rat:.2f}x)")
+    assert 2.90 <= min(c15_hi_ratios) <= 2.92 and 6.62 <= max(c15_hi_ratios) <= 6.64
 
     # Pillar 1 sensitivity sweep
     print("\n  Pillar 1 sensitivity sweep (N=21):")
@@ -845,24 +889,43 @@ def main():
         print(f"    {label:42s}: chi<1={sum(x<1 for x in c_g):2d}/21 (med {np.median(c_g):.2f}), "
               f"chiRe<1={sum(x<1 for x in c_r):2d}/21 (med {np.median(c_r):.2f}), trap={ntr:2d}/21{extra}")
 
-    # Oh+26 stacked neutral outflow comparison
-    print("\n  Comparison with Oh+26 (2609.09459) stacked quiescent neutral outflows:")
-    oh_stacks = [
-        ("z=2-3 (N=22)", 2.5, 10.75, 573.5, 29.5, 5.01e7, [0.3, 0.5, 1.0]),
-        ("z=3-4 (N=17)", 3.5, 11.05, 504.9, 22.9, 4.37e7, [0.3, 0.5, 0.8]),
-        ("z=4-5 (N=10)", 4.5, 10.62, 312.8,  8.7, 2.69e7, [0.2, 0.4, 0.6]),
+    # Request 3 diagnostic: Full Oh+26 bin-by-bin & spread comparison (sSFR & t90)
+    print("\n  [REQUEST 3 DIAGNOSTIC] Quantitative Comparison with Oh+26 (2609.09459) Stacked Neutral Outflows:")
+    oh_bins = [
+        ("sSFR z=2-3 (N=22)", 2.5, 10.75, 573.5, 10**1.47, 10**(1.47-0.13), 10**(1.47+0.15), 10**7.70, 10**(7.70-0.14), 10**(7.70+0.16), [0.3, 0.5, 1.0]),
+        ("sSFR z=3-4 (N=17)", 3.5, 11.05, 504.9, 10**1.36, 10**(1.36-0.09), 10**(1.36+0.10), 10**7.64, 10**(7.64-0.09), 10**(7.64+0.12), [0.3, 0.5, 0.8]),
+        ("sSFR z=4-5 (N=10)", 4.5, 10.62, 312.8, 10**0.94, 10**(0.94-0.15), 10**(0.94+0.16), 10**7.43, 10**(7.43-0.11), 10**(7.43+0.13), [0.2, 0.4, 0.6]),
+        ("t90  z=2-3 (N=42)", 2.5, 10.75, 478.0, 10**1.26, 10**(1.26-0.14), 10**(1.26+0.13), 10**7.56, 10**(7.56-0.12), 10**(7.56+0.14), [0.3, 0.5, 1.0]),
+        ("t90  z=3-4 (N=22)", 3.5, 10.89, 495.0, 10**1.34, 10**(1.34-0.10), 10**(1.34+0.10), 10**7.62, 10**(7.62-0.09), 10**(7.62+0.12), [0.3, 0.5, 0.8]),
+        ("t90  z=4-5 (N=17)", 4.5, 10.40, 408.0, 10**0.85, 10**(0.85-0.16), 10**(0.85+0.18), 10**7.24, 10**(7.24-0.14), 10**(7.24+0.13), [0.2, 0.4, 0.6]),
     ]
-    for lbl, zm, logM, vout, md_obs, mout_obs, ages in oh_stacks:
-        recs = [rates_for_sfh(10.0 ** logM, a, 0.0, "C03", "field")[0] for a in ages]
-        print(f"    {lbl}: obs Mdot={md_obs:4.1f} Msun/yr, M_out={mout_obs/1e7:.2f}e7 Msun | "
-              f"pred Mdot_rec(age={ages})={[round(x, 1) for x in recs]} Msun/yr")
+    for lbl, zm, logM, vout, md, md_lo, md_hi, mo, mo_lo, mo_hi, ages in oh_bins:
+        Re = re_ito26(logM, zm)
+        mN = SersicNFW(logM, Re, 3.5, zm, eps_star=0.20, c_nfw=3.5, include_dm=True, n_grid=240)
+        ebN, ekN, _, ebReN, ekReN = mN.specific_energetics(mN.r200)
+        recs, mcats = [], []
+        for a in ages:
+            Mdr, R_Ia, _ = rates_for_sfh(10.0 ** logM, a, 0.0, "C03", "field")
+            recs.append(Mdr)
+            e_Ia = (R_Ia * 1e51 / YR) / (Mdr * M_SUN / YR)
+            rt, _ = find_r_trap(mN, e_Ia, mN.r200)
+            rc = min(mN.Re, rt)
+            fc = mN.at(mN.M_star_enc, rc) / mN.M_star_enc[-1]
+            Md_c = fc * Mdr * M_SUN / YR
+            _, _, _, Mc = solve_cooling_ode(rc, Md_c, Md_c * (e_Ia + ekReN), 1.0, False)
+            mcats.append(float(Mc / 1e7))
+        print(f"    {lbl:18s} (Re={Re:.2f} kpc): obs Mdot={md:4.1f} [{md_lo:4.1f}..{md_hi:4.1f}], M_out={mo/1e7:.2f} [{mo_lo/1e7:.2f}..{mo_hi/1e7:.2f}]e7 | "
+              f"pred Mdot_rec({ages})={[round(x,1) for x in recs]}, obs/pred={[round(md/x,2) for x in recs]}, pred M_cat={[round(x,2) for x in mcats]}e7")
+        if lbl.startswith("sSFR z=2-3"):
+            assert 29.4 <= md <= 29.6 and 12.6 <= recs[0] <= 12.8 and 7.8 <= recs[1] <= 8.0 and 4.1 <= recs[2] <= 4.3
+    assert (Mcat_arr.max() / Mcat_arr.min()) > 900.0  # 990x spread vs 1.86x across Oh+26 fiducial bins
 
     # -------------------------------------------------------------------------
     # PILLAR 2: Cold-Gas Radial-Displacement & Morphological Stabilization
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 100)
-    print("[PILLAR 2] COLD-GAS RADIAL DISPLACEMENT & MORPHOLOGICAL STABILIZATION THEOREM")
-    print("=" * 100)
+    print("\n" + "=" * 104)
+    print("[PILLAR 2] COLD-GAS RADIAL DISPLACEMENT & MORPHOLOGICAL STABILIZATION")
+    print("=" * 104)
     p2_cases = [
         ("RUBIES-UDS-QG-z7 (central)", 7.2870, 10.23, 0.209, 2.40, 3.40e9,  1.08),
         ("RUBIES-UDS-QG-z7 (total)",   7.2870, 10.23, 0.209, 2.40, 1.05e10, 1.08),
@@ -871,16 +934,14 @@ def main():
     ]
     for lbl, z, logM, Re, ns, Mgas, sfr_obs in p2_cases:
         mN = SersicNFW(logM, Re, ns, z, eps_star=0.20, c_nfw=3.5, include_dm=True, n_grid=320)
-        # Check strict monotonicity of Q_g(R) for R > Re
         Rs_mono = np.geomspace(Re, mN.r200 / KPC, 40)
         Qgs = [Qeff_disk(mN, r, Mgas, 30.0, "uniform")[1] for r in Rs_mono]
         assert all(Qgs[i + 1] > Qgs[i] for i in range(len(Qgs) - 1)), f"Q_g not monotonic for {lbl}!"
 
-        # SFR_ff at Re (vertical hydrostatic balance at sigma_g = 50 km/s, eps_ff = 0.015)
         def sfr_metrics(R_kpc, sig_kms=50.0):
             R = R_kpc * KPC
             Sig_g = (Mgas * M_SUN) / (math.pi * (R ** 2))
-            Om = mN.at(model.Omega if False else mN.Omega, R)
+            Om = mN.at(mN.Omega, R)
             sig = sig_kms * KM_S
             h_g = (-math.pi * G_CGS * Sig_g + math.sqrt((math.pi * G_CGS * Sig_g) ** 2 + 4.0 * (Om ** 2) * (sig ** 2))) / (2.0 * (Om ** 2))
             rho_mid = Sig_g / (2.0 * h_g)
@@ -893,28 +954,22 @@ def main():
               f"at Re -> SFR_ff(.015)={sfr_ff_Re:.1f}, SFR_orb(.015)={sfr_orb_Re:.1f} Msun/yr")
         for sig_kms in [20.0, 30.0, 50.0, 80.0]:
             q_re, _ = Qeff_disk(mN, Re, Mgas, sig_kms, "uniform")
-            if q_re >= 1.0:
-                Rc_u = Re
-            else:
-                Rc_u = optimize.brentq(lambda r: Qeff_disk(mN, r, Mgas, sig_kms, "uniform")[0] - 1.0, Re, mN.r200 / KPC)
+            Rc_u = Re if q_re >= 1.0 else optimize.brentq(lambda r: Qeff_disk(mN, r, Mgas, sig_kms, "uniform")[0] - 1.0, Re, mN.r200 / KPC)
             q_re_e, _ = Qeff_disk(mN, Re, Mgas, sig_kms, "exp_Rhalf")
-            if q_re_e >= 1.0:
-                Rc_e = Re
-            else:
-                Rc_e = optimize.brentq(lambda r: Qeff_disk(mN, r, Mgas, sig_kms, "exp_Rhalf")[0] - 1.0, Re, mN.r200 / KPC)
+            Rc_e = Re if q_re_e >= 1.0 else optimize.brentq(lambda r: Qeff_disk(mN, r, Mgas, sig_kms, "exp_Rhalf")[0] - 1.0, Re, mN.r200 / KPC)
             dPhi_d = mN.Phi(Rc_u * KPC) - mN.Phi(Re * KPC)
             dPhi_e = mN.Phi(mN.r200) - mN.Phi(Re * KPC)
             E_rat = dPhi_d / dPhi_e
             v_disp = math.sqrt(max(2.0 * dPhi_d, 0.0)) / KM_S
             v_esc = math.sqrt(max(2.0 * dPhi_e, 0.0)) / KM_S
-            print(f"    sig_g={sig_kms:4.0f}: Q_eff(Re)={q_re:4.2f}, R_cav(unif)={Rc_u:4.2f} kpc ({Rc_u/Re:4.1f} Re), "
-                  f"R_1/2(exp)={Rc_e:4.2f} kpc | v_disp={v_disp:4.0f}/{v_esc:4.0f} km/s, E_disp/E_esc={E_rat:.2f}")
+            print(f"    sig_g={sig_kms:4.0f}: Q_eff(Re,unif)={q_re:4.2f}, R_cav(unif)={Rc_u:4.2f} kpc ({Rc_u/Re:4.1f} Re), "
+                  f"Q_eff(Re,exp)={q_re_e:4.2f}, R_1/2(exp)={Rc_e:4.2f} kpc | v_disp={v_disp:4.0f}/{v_esc:4.0f} km/s, E_disp/E_esc={E_rat:.2f}")
         if "RUBIES-UDS-QG-z7 (central)" in lbl:
             q30_2, _ = Qeff_disk(mN, 2.0, Mgas, 30.0, "uniform")
             q50_2, _ = Qeff_disk(mN, 2.0, Mgas, 50.0, "uniform")
             q50_3, _ = Qeff_disk(mN, 3.0, Mgas, 50.0, "uniform")
             sff3, sorb3 = sfr_metrics(3.0)
-            print(f"    At R=2-3 kpc (inside ALMA central beam): Q_eff(50)={q50_2:.2f}-{q50_3:.2f}, Q_eff(30,2kpc)={q30_2:.2f}, "
+            print(f"    At R=2-3 kpc (within 3.0 kpc ALMA half-beam): Q_eff(50)={q50_2:.2f}-{q50_3:.2f}, Q_eff(30,2kpc)={q30_2:.2f}, "
                   f"SFR_orb(3kpc)={sorb3:.2f}, SFR_ff(3kpc)={sff3:.2f} Msun/yr")
         if "RUBIES-UDS-QG-z7 (total)" in lbl:
             q30_8, _ = Qeff_disk(mN, 8.0, Mgas, 30.0, "uniform")
@@ -926,13 +981,9 @@ def main():
     # -------------------------------------------------------------------------
     # PILLAR 3: Gravitational Fountain Trapping, Turnaround & Fallback Kinetics
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 100)
+    print("\n" + "=" * 104)
     print("[PILLAR 3] SUB-ESCAPE GRAVITATIONAL FOUNTAIN TRAPPING, TURNAROUND & FALLBACK KINEMATICS")
-    print("=" * 100)
-    # Ito+26 (2612.02587) mass-size relation for Oh+26 stacks: Re = 5.6 * (1+z)^-1.48 * (M*/5e10)^0.75
-    def re_ito26(logM, z):
-        return 5.6 * ((1.0 + z) ** -1.48) * (((10.0 ** logM) / 5e10) ** 0.75)
-
+    print("=" * 104)
     outflow_cases = [
         ("RUBIES-UDS-QG-z7(MgII)", 7.2870, 10.23, 0.209, 2.40, 169.0, 0.209),
         ("RUBIES-UDS-QG-z7(1kpc)", 7.2870, 10.23, 0.209, 2.40, 230.0, 1.000),
@@ -948,7 +999,7 @@ def main():
     for lbl, z, logM, Re, ns, vout, r0 in outflow_cases:
         m0 = SersicNFW(logM, Re, ns, z, include_dm=False, n_grid=240)
         mN = SersicNFW(logM, Re, ns, z, eps_star=0.20, c_nfw=3.5, include_dm=True, n_grid=240)
-        v_pt = math.sqrt(2.0 * G_CGS * m0.Mstar / (Re * KPC)) / KM_S  # Taylor+26 Eq. (9) point-mass proxy
+        v_pt = math.sqrt(2.0 * G_CGS * m0.Mstar / (Re * KPC)) / KM_S
         v0 = m0.v_esc(r0 * KPC) / KM_S
         vN200 = mN.v_esc(r0 * KPC, mN.r200) / KM_S
         vNinf = mN.v_esc(r0 * KPC, None) / KM_S
@@ -956,10 +1007,9 @@ def main():
         if rt < mN.r200 / KPC:
             n_bound += 1
         print(f"  {lbl:24s} {vout:6.1f} {r0:5.2f} {v_pt:6.0f} {v0:6.0f} {vN200:6.0f} {vNinf:6.0f} {rt:7.2f} {tfb:7.1f} {mN.r200/KPC:6.1f}")
-    assert n_bound == 7  # 7 of 8 cases (all except EXCELS-50789) are bound within r_200!
+    assert n_bound == 7
     print(f"  Bound inside r_200: {n_bound}/{len(outflow_cases)} (all except EXCELS-50789 at 1290 km/s)")
 
-    # Sensitivity of Oh+26 z=2-3 & EXCELS-109760 to eps_* in {0.10, 0.20, 0.50}
     print("\n  Fountain sensitivity to halo baryon conversion eps_* in {0.10, 0.20, 0.50}:")
     for lbl, z, logM, Re, ns, vout, r0 in [
         ("Oh+26 z=2-3 (574 km/s)", 2.5, 10.75, re_ito26(10.75, 2.5), 3.5, 573.5, 1.0),
@@ -973,7 +1023,6 @@ def main():
             parts.append(f"eps={es:.2f}: v200={v200:.0f}, rt={rt:.1f} kpc, tfb={tfb:.1f} Myr")
         print(f"    {lbl}: " + " | ".join(parts))
 
-    # RUBIES-UDS-QG-z7 ballistic deceleration trajectory to observed 8 +- 3 kpc [CII] halo
     print("\n  RUBIES-UDS-QG-z7 ballistic launch & deceleration to observed R_eff,[CII] = 8 +/- 3 kpc:")
     m_z7 = p1_results[0]["mN"]
     r0_z7 = m_z7.Re
@@ -989,20 +1038,18 @@ def main():
         print(f"    r_turn={r_ap_kpc:4.1f} kpc: v_launch(Re)={v_l:5.0f} km/s (< v_esc={m_z7.v_esc(r0_z7, m_z7.r200)/KM_S:.0f}), "
               f"v(0.7rt)={v_07:4.0f}, v(0.9rt)={v_09:4.0f}, <v>_t={v_mean:4.0f} km/s, t_up={t_up:4.1f} Myr, t_fb={tfb:4.1f} Myr")
 
-    # Taylor+26 neutral inflows free-fall check
-    print("\n  Taylor+26 observed neutral inflows vs pure gravitational free-fall to r = 1 kpc:")
+    print("\n  Taylor+26 observed neutral inflows vs pure radial gravitational free-fall to r = 1 kpc:")
     for gname, v_obs in [("EXCELS-45981", 550.0), ("EXCELS-117560", 320.0)]:
         mN = [x["mN"] for x in p1_results if x["name"] == gname][0]
         vfalls = [math.sqrt(max(2.0 * (mN.Phi(rs * KPC) - mN.Phi(1.0 * KPC)), 0.0)) / KM_S for rs in [2.0, 3.0, 5.0, 10.0]]
         print(f"    {gname} (obs -{v_obs:.0f} km/s): v_fall from [2, 3, 5, 10] kpc -> {[round(x) for x in vfalls]} km/s")
 
     # -------------------------------------------------------------------------
-    # PILLAR 4: FGQ12 Two-Temperature Wind Mixing Closure & Maintenance Budget
+    # PILLAR 4: Conditional FGQ12 Wind Cooling Regimes & Maintenance Budget
     # -------------------------------------------------------------------------
-    print("\n" + "=" * 100)
-    print("[PILLAR 4] TWO-TEMPERATURE AGN WIND MIXING CLOSURE & MAINTENANCE AGN BUDGET (N = 21)")
-    print("=" * 100)
-    # GS-9209 observed AGN bolometric luminosity (Carnall+23 broad Ha) & XUDS X-ray limit (Taylor+26)
+    print("\n" + "=" * 104)
+    print("[PILLAR 4] CONDITIONAL FGQ12 WIND COOLING REGIME MAP (REQUEST 1) & MAINTENANCE AGN BUDGET (N = 21)")
+    print("=" * 104)
     dL_gs = lum_distance_cgs(4.6582)
     L_Ha_gs = 4.0 * math.pi * (dL_gs ** 2) * 1.26e-17
     L_bol_gs = 130.0 * L_Ha_gs
@@ -1011,32 +1058,21 @@ def main():
     print(f"  Observational benchmarks: GS-9209 log L_bol(Ha)={math.log10(L_bol_gs):.2f} (L/L_Edd={L_bol_gs/L_Edd_gs:.4f}, log M_BH=8.7); "
           f"XUDS Chandra X-ray limit (z=3, BC=18) log L_bol,lim={logL_xuds:.2f}")
 
-    # Starburst vs Maintenance FGQ12 check
-    sb_z7 = fgq12_wind_check(0.209 * KPC, 10.0 ** 46.2, 1.0e10)
-    sb_ex = fgq12_wind_check(0.550 * KPC, 10.0 ** 46.5, 5.0e10)
-    print(f"  Starburst benchmarks (M_gas=1-5e10 Msun, logL=46.2-46.5):")
-    print(f"    z7/GS9209 (Re=0.21): t_CR/tf={sb_z7['t_CompR_tf']:.2f}, t_pc/tf={sb_z7['t_pcool_tf']:.0f}, "
-          f"f_cool={sb_z7['f_cool']:.0f}, f_max={sb_z7['f_max']:.0f}, t_worst/tf={sb_z7['t_worst_tf']:.3f}")
-    print(f"    EXCELS    (Re=0.55): t_CR/tf={sb_ex['t_CompR_tf']:.2f}, t_pc/tf={sb_ex['t_pcool_tf']:.0f}, "
-          f"f_cool={sb_ex['f_cool']:.0f}, f_max={sb_ex['f_max']:.0f}, t_worst/tf={sb_ex['t_worst_tf']:.3f}")
-
-    # Maintenance budget across all 21 MQGs (Energy-conserving eps=0.05 vs Momentum-driven eps=v_s/(2c))
     eps_E = 0.05
     eps_M = 0.5 * (1000.0 * KM_S) / C_CGS  # 1.6678e-3
     eps_r = 0.10
-    f_duty = 0.125  # Taylor+26: t_AGN = 5 Myr / t_cycle = 40 Myr
+    f_duty = 0.125  # 5 Myr active / 40 Myr cycle (35 Myr quiet interval)
 
     Lflr_E, Lpk_E, Lext_E, Lflr_M, Lext_M = [], [], [], [], []
     dMflr_E, dMext_E, dMflr_M, dMext_M = [], [], [], []
-    ec_fid, ec_v500, ec_C3, ec_cont = 0, 0, 0, 0
-    tworst_fid = []
+    ec_cat, ec_35c, ec_35c_gB1, ec_35post, ec_35tot, ec_v500, ec_C3, ec_cont = 0, 0, 0, 0, 0, 0, 0, 0
+    tworst_cat, tworst_35c, M35c_list, Mcrits, tmax_cores, failing_35_names = [], [], [], [], [], []
 
-    print(f"\n  {'Galaxy':18s} {'logLflrE':8s} {'logLpkE':8s} {'logLextE':8s} {'dMBHflr':8s} {'dMBHext':8s} "
-          f"{'f_cool':7s} {'f_max':7s} {'tw/tf':7s}")
+    print(f"\n  {'Galaxy':18s} {'logLflr':7s} {'logLpk':7s} {'logLext':7s} {'Mcat7':6s} {'M35c7':6s} {'Mcrit7':7s} "
+          f"{'tw_cat':7s} {'tw_35c':7s} {'tw_35t':7s} {'tMaxC':6s}")
     for r in p1_results:
         mN = r["mN"]
         Lb_flr = (r["Mdot_rec"] * M_SUN / YR) * r["ebN"]
-        # Dekel+25 (2506.11664) Eq. (2) with s10 = 9.5 Gyr^-1, beta = 0
         Mdot_ext = F_B * (mN.Mh / M_SUN) * (9.5e-9) * (((1.0 + r["z"]) / 10.0) ** 2.5)
         Lb_ext = (Mdot_ext * M_SUN / YR) * (0.5 * (mN.V200 ** 2))
 
@@ -1056,28 +1092,95 @@ def main():
         Lflr_M.append(math.log10(L_fM)); Lext_M.append(math.log10(L_eM))
         dMflr_E.append(dm_fE); dMext_E.append(dm_eE); dMflr_M.append(dm_fM); dMext_M.append(dm_eM)
 
-        # FGQ12 mixing closure using actual ODE M_cat and episodic peak luminosity L_pE
-        w_fid = fgq12_wind_check(mN.Re, L_pE, r["Mcat"], v_in_kms=3e4, v_s_kms=1000.0, C_clump=1.0)
-        w_500 = fgq12_wind_check(mN.Re, L_pE, r["Mcat"], v_in_kms=3e4, v_s_kms=500.0,  C_clump=1.0)
-        w_C3  = fgq12_wind_check(mN.Re, L_pE, r["Mcat"], v_in_kms=3e4, v_s_kms=1000.0, C_clump=3.0)
-        w_con = fgq12_wind_check(mN.Re, L_fE, r["Mcat"], v_in_kms=3e4, v_s_kms=1000.0, C_clump=1.0)
-        if w_fid["t_worst_tf"] > 1.0: ec_fid += 1
+        # Conditional cold-gas regimes at R_s = R_e and L = L_pk:
+        M35_core = r["Md_core_msun_yr"] * 35e6
+        M35_post = r["Mcat"] + M35_core
+        M35_tot = r["Mdot_rec"] * 35e6
+
+        w_cat = fgq12_wind_check(mN.Re, L_pE, r["Mcat"], v_in_kms=3e4, v_s_kms=1000.0, g_B=1.2, C_clump=1.0)
+        w_35c = fgq12_wind_check(mN.Re, L_pE, M35_core,  v_in_kms=3e4, v_s_kms=1000.0, g_B=1.2, C_clump=1.0)
+        w_35c1 = fgq12_wind_check(mN.Re, L_pE, M35_core, v_in_kms=3e4, v_s_kms=1000.0, g_B=1.0, C_clump=1.0)
+        w_35p = fgq12_wind_check(mN.Re, L_pE, M35_post,  v_in_kms=3e4, v_s_kms=1000.0, g_B=1.2, C_clump=1.0)
+        w_35t = fgq12_wind_check(mN.Re, L_pE, M35_tot,   v_in_kms=3e4, v_s_kms=1000.0, g_B=1.2, C_clump=1.0)
+        w_500 = fgq12_wind_check(mN.Re, L_pE, r["Mcat"], v_in_kms=3e4, v_s_kms=500.0,  g_B=1.2, C_clump=1.0)
+        w_C3  = fgq12_wind_check(mN.Re, L_pE, r["Mcat"], v_in_kms=3e4, v_s_kms=1000.0, g_B=1.2, C_clump=3.0)
+        w_con = fgq12_wind_check(mN.Re, L_fE, r["Mcat"], v_in_kms=3e4, v_s_kms=1000.0, g_B=1.2, C_clump=1.0)
+
+        M_crit = w_cat["M_cold_crit"]
+        t_max_c = (M_crit / r["Md_core_msun_yr"]) / 1e6
+        # Verify M_crit yields t_worst/t_flow == 1.0
+        w_chk = fgq12_wind_check(mN.Re, L_pE, M_crit, v_in_kms=3e4, v_s_kms=1000.0, g_B=1.2, C_clump=1.0)
+        assert abs(w_chk["t_worst_tf"] - 1.0) < 1e-6
+
+        if w_cat["t_worst_tf"] > 1.0: ec_cat += 1
+        if w_35c["t_worst_tf"] > 1.0: ec_35c += 1
+        else: failing_35_names.append(r["name"])
+        if w_35c1["t_worst_tf"] > 1.0: ec_35c_gB1 += 1
+        if w_35p["t_worst_tf"] > 1.0: ec_35post += 1
+        if w_35t["t_worst_tf"] > 1.0: ec_35tot += 1
         if w_500["t_worst_tf"] > 1.0: ec_v500 += 1
         if w_C3["t_worst_tf"]  > 1.0: ec_C3 += 1
         if w_con["t_worst_tf"] > 1.0: ec_cont += 1
-        tworst_fid.append(w_fid["t_worst_tf"])
 
-        print(f"  {r['name']:18s} {math.log10(L_fE):8.2f} {math.log10(L_pE):8.2f} {math.log10(L_eE):8.2f} "
-              f"{dm_fE:8.2e} {dm_eE:8.2e} {w_fid['f_cool']:7.0f} {w_fid['f_max']:7.0f} {w_fid['t_worst_tf']:7.2f}")
+        tworst_cat.append(w_cat["t_worst_tf"])
+        tworst_35c.append(w_35c["t_worst_tf"])
+        M35c_list.append(M35_core)
+        Mcrits.append(M_crit)
+        tmax_cores.append(t_max_c)
+        r["L_pE"] = L_pE
+        r["L_eE"] = L_eE
 
-    assert ec_fid == 21, f"Expected 21/21 guaranteed energy-conserving at fiducial peak L, got {ec_fid}"
+        print(f"  {r['name']:18s} {math.log10(L_fE):7.2f} {math.log10(L_pE):7.2f} {math.log10(L_eE):7.2f} "
+              f"{r['Mcat']/1e7:6.2f} {M35_core/1e7:6.2f} {M_crit/1e7:7.2f} "
+              f"{w_cat['t_worst_tf']:7.2f} {w_35c['t_worst_tf']:7.2f} {w_35t['t_worst_tf']:7.2f} {t_max_c:6.1f}")
+
+    # Assert exact Request 1 conditional counts
+    assert ec_cat == 21
+    assert ec_35c == 14, f"Expected 14/21 at 35 Myr core accumulation, got {ec_35c}"
+    assert ec_35c_gB1 == 15
+    assert ec_35post == 13
+    assert ec_35tot == 6
+    assert set(failing_35_names) == {
+        "RUBIES-UDS-QG-z7", "RUBIES-EGS-QG-1", "GS-9209",
+        "EXCELS-109760", "EXCELS-39063", "JADES-8290", "JADES-1397"
+    }
+
+    print(f"\n  [REQUEST 1 DIAGNOSTIC] CONDITIONAL FGQ12 ENERGY-CONSERVING PASS COUNTS (t_worst/t_flow > 1):")
+    print(f"    Critical cold-gas mass M_cold,crit(Re, L_pk): {min(Mcrits):.2e}..{max(Mcrits):.2e} Msun (med {np.median(Mcrits):.2e} Msun)")
+    print(f"    Max core accumulation time t_max,EC = M_crit/Md_core: {min(tmax_cores):.1f}..{max(tmax_cores):.1f} Myr (med {np.median(tmax_cores):.1f} Myr)")
+    print(f"    Regime A (immediate trigger at first collapse, M_cold=M_cat):          {ec_cat}/21 (tw/tf={min(tworst_cat):.2f}..{max(tworst_cat):.2f}, med {np.median(tworst_cat):.2f})")
+    print(f"      [M_cat sensitivity: v_s=500 -> {ec_v500}/21 | C=3 -> {ec_C3}/21 | continuous f_duty=1 -> {ec_cont}/21]")
+    print(f"    Regime B (35 Myr quiet-phase core accumulation, Md_core*35 Myr):       {ec_35c}/21 (g_B=1.2; {ec_35c_gB1}/21 at g_B=1.0; med M35c={np.median(M35c_list)/1e7:.2f}e7, med tw/tf={np.median(tworst_35c):.2f})")
+    print(f"      7 failing compact cores: {', '.join(failing_35_names)}")
+    print(f"    Regime B' (M_cat + Md_core*35 Myr):                                    {ec_35post}/21")
+    print(f"    Regime B'' (full-galaxy 35 Myr accumulation, Mdot_rec*35 Myr):         {ec_35tot}/21")
+
+    # Regime C: Observed massive cold reservoirs (RUBIES-UDS-QG-z7 & GS-9209)
+    r_z7 = p1_results[0]
+    w_z7_34_Re = fgq12_wind_check(r_z7["mN"].Re, r_z7["L_pE"], 3.40e9)
+    w_z7_tot_Re = fgq12_wind_check(r_z7["mN"].Re, r_z7["L_pE"], 1.05e10)
+    w_z7_34_Rcav50 = fgq12_wind_check(0.86 * KPC, r_z7["L_pE"], 3.40e9)
+    w_z7_34_Rcav20 = fgq12_wind_check(2.07 * KPC, r_z7["L_pE"], 3.40e9)
+    w_z7_34_3kpc = fgq12_wind_check(3.00 * KPC, r_z7["L_pE"], 3.40e9)
+    w_z7_34_8kpc = fgq12_wind_check(8.00 * KPC, r_z7["L_pE"], 3.40e9)
+    w_z7_34_Lext = fgq12_wind_check(r_z7["mN"].Re, r_z7["L_eE"] / f_duty, 3.40e9)
+    w_gs_21_Re = fgq12_wind_check(r_gs["mN"].Re, r_gs["L_pE"], 2.10e9)
+    assert 6.0e-4 <= w_z7_34_Re["t_worst_tf"] <= 6.8e-4
+    print(f"    Regime C (meeting observed massive cold reservoirs):")
+    print(f"      RUBIES-UDS-QG-z7 (M_mol=3.40e9 Msun) at R_s=Re (0.209 kpc): tw/tf={w_z7_34_Re['t_worst_tf']:.3e} "
+          f"(f_cool={w_z7_34_Re['f_cool']:.0f}, f_max={w_z7_34_Re['f_max']:.0f}, max entrained frac f_ent={w_z7_34_Re['M_cold_crit']/3.40e9*100:.2f}%)")
+    print(f"      RUBIES-UDS-QG-z7 (M_mol=1.05e10 Msun) at R_s=Re:            tw/tf={w_z7_tot_Re['t_worst_tf']:.3e}")
+    print(f"      RUBIES-UDS-QG-z7 (3.40e9 Msun) at R_s=Re, L=L_ext/f_duty:   tw/tf={w_z7_34_Lext['t_worst_tf']:.3e}")
+    print(f"      RUBIES-UDS-QG-z7 (3.40e9 Msun) vs R_s = [0.86, 2.07, 3.00, 8.00] kpc: "
+          f"tw/tf = [{w_z7_34_Rcav50['t_worst_tf']:.3e}, {w_z7_34_Rcav20['t_worst_tf']:.3e}, "
+          f"{w_z7_34_3kpc['t_worst_tf']:.3e}, {w_z7_34_8kpc['t_worst_tf']:.2f}]")
+    print(f"      GS-9209 (ALMA 3sig lim 2.10e9 Msun) at R_s=Re (0.220 kpc):  tw/tf={w_gs_21_Re['t_worst_tf']:.3e} "
+          f"(f_ent={w_gs_21_Re['M_cold_crit']/2.10e9*100:.2f}%)")
+
     n_below_xuds_flr = sum(x < logL_xuds for x in Lflr_E)
     n_above_xuds_pk = sum(x >= logL_xuds for x in Lpk_E)
     n_above_xuds_mom = sum(x >= logL_xuds for x in Lflr_M)
-    assert n_below_xuds_flr == 21
-    print(f"\n  FGQ12 MAINTENANCE CLOSURE (t_worst/t_flow > 1 even at 100% cold-core mixing):")
-    print(f"    Fiducial (v_s=1000, C=1, f_duty=0.125): {ec_fid}/21 (min tw/tf={min(tworst_fid):.2f}, med={np.median(tworst_fid):.2f})")
-    print(f"    Slower shock (v_s=500, C=1):            {ec_v500}/21 | Clumped (C=3, v_s=1000): {ec_C3}/21 | Continuous (f_duty=1): {ec_cont}/21")
+    assert n_below_xuds_flr == 21 and n_above_xuds_pk == 5 and n_above_xuds_mom == 16
     print(f"\n  MAINTENANCE LUMINOSITY & BH-GROWTH BRACKET (N=21):")
     print(f"    Energy-conserving (eps=0.05):  logL_flr={min(Lflr_E):.2f}..{max(Lflr_E):.2f} (med {np.median(Lflr_E):.2f}; {n_below_xuds_flr}/21 < XUDS 44.76)")
     print(f"                                   logL_pk ={min(Lpk_E):.2f}..{max(Lpk_E):.2f} (med {np.median(Lpk_E):.2f}; {n_above_xuds_pk}/21 >= XUDS 44.76)")
@@ -1089,9 +1192,9 @@ def main():
     print(f"                                   dMBH_flr={min(dMflr_M):.2e}..{max(dMflr_M):.2e} (med {np.median(dMflr_M):.2e} Msun)")
     print(f"                                   dMBH_ext={min(dMext_M):.2e}..{max(dMext_M):.2e} (med {np.median(dMext_M):.2e} Msun)")
 
-    print("\n" + "=" * 100)
+    print("\n" + "=" * 104)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t_start:.2f} s.")
-    print("=" * 100)
+    print("=" * 104)
 
 
 if __name__ == "__main__":

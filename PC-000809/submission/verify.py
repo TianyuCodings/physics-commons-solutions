@@ -146,23 +146,18 @@ print(f"  Mean rate lam_bar = {lam_bar:.4f} Myr^-1; min={durs.min()*1e3:.1f} kyr
 durs_int_nocns = np.delete(durs_int, np.argmax(durs_int))
 for lbl, arr in [("All interior (n=297, incl CNS)", durs_int), ("Interior excl CNS (n=296)", durs_int_nocns)]:
     print(f"\n  Marginal fits [{lbl}]:")
-    # Exponential
     lam_e = 1.0 / arr.mean()
     ll_e = np.sum(stats.expon.logpdf(arr, scale=1.0 / lam_e))
     ks_e = stats.kstest(arr, 'expon', args=(0.0, 1.0 / lam_e))
-    # Gamma
     ag, _, sg = stats.gamma.fit(arr, floc=0.0)
     ll_g = np.sum(stats.gamma.logpdf(arr, ag, scale=sg))
     ks_g = stats.kstest(arr, 'gamma', args=(ag, 0.0, sg))
-    # Weibull
     bw, _, sw = stats.weibull_min.fit(arr, floc=0.0)
     ll_w = np.sum(stats.weibull_min.logpdf(arr, bw, scale=sw))
     ks_w = stats.kstest(arr, 'weibull_min', args=(bw, 0.0, sw))
-    # Lognormal (Ryan & Sarson 2007)
     sl, _, scl = stats.lognorm.fit(arr, floc=0.0)
     ll_l = np.sum(stats.lognorm.logpdf(arr, sl, scale=scl))
     ks_l = stats.kstest(arr, 'lognorm', args=(sl, 0.0, scl))
-    # Lomax / Pareto Type II
     al, _, slx = stats.lomax.fit(arr, floc=0.0)
     ll_p = np.sum(stats.lomax.logpdf(arr, al, scale=slx))
     ks_p = stats.kstest(arr, 'lomax', args=(al, 0.0, slx))
@@ -184,29 +179,27 @@ def rank_stats(x, max_lag=10):
     n = len(x)
     r = stats.rankdata(x)
     z = (r - r.mean()) / r.std(ddof=0)
-    # Autocorrelations
     ac = np.array([np.dot(z[:-k], z[k:]) / n for k in range(1, max_lag + 1)])
-    # Ljung-Box Q(max_lag)
     ks = np.arange(1, max_lag + 1)
     Q = n * (n + 2) * np.sum((ac ** 2) / (n - ks))
-    # Max CUSUM of normalized ranks
     cusum = np.max(np.abs(np.cumsum(z))) / math.sqrt(n)
-    # Monotonic Spearman trend with chron index
-    idx = np.arange(n)
-    rho_tr = np.corrcoef(idx, r)[0, 1]
+    idx = np.arange(n, dtype=float)
+    z_idx = (idx - idx.mean()) / idx.std(ddof=0)
+    rho_tr = float(np.dot(z_idx, z) / n)
     return ac[0], Q, cusum, rho_tr
 
 def exact_perm_test(x, n_perm=50000, max_lag=10):
+    """Exact finite-sample distribution-free permutation test (Phipson & Smyth)
+    alongside clearly separated asymptotic approximations (chi2_10 for Q, t for rho)."""
     n = len(x)
     r = stats.rankdata(x)
     z = (r - r.mean()) / r.std(ddof=0)
+    idx_vec = np.arange(n, dtype=float)
+    z_idx = (idx_vec - idx_vec.mean()) / idx_vec.std(ddof=0)
     r1_obs, Q_obs, C_obs, rho_obs = rank_stats(x, max_lag)
-    ks = np.arange(1, max_lag + 1)
-    # Vectorized batch permutation (batches of 2500 for low memory & high speed)
-    cnt_r1 = cnt_Q = cnt_C = 0
+    cnt_r1 = cnt_Q = cnt_C = cnt_rho = 0
     batch = 2500
     for _ in range(n_perm // batch):
-        # Random permutations of z
         idx = np.argsort(rng.random((batch, n)), axis=1)
         Z = z[idx]
         ac1 = np.sum(Z[:, :-1] * Z[:, 1:], axis=1) / n
@@ -216,15 +209,20 @@ def exact_perm_test(x, n_perm=50000, max_lag=10):
             Q_p += (ack ** 2) / (n - k)
         Q_p *= n * (n + 2)
         C_p = np.max(np.abs(np.cumsum(Z, axis=1)), axis=1) / math.sqrt(n)
+        rho_p = (Z @ z_idx) / n
         cnt_r1 += int(np.sum(np.abs(ac1) >= abs(r1_obs)))
         cnt_Q += int(np.sum(Q_p >= Q_obs))
         cnt_C += int(np.sum(C_p >= C_obs))
+        cnt_rho += int(np.sum(np.abs(rho_p) >= abs(rho_obs)))
+    # Strictly finite-sample exact distribution-free Monte Carlo permutation p-values:
     p_r1 = (cnt_r1 + 1) / (n_perm + 1)
     p_Q = (cnt_Q + 1) / (n_perm + 1)
     p_C = (cnt_C + 1) / (n_perm + 1)
-    p_Q_asy = stats.chi2.sf(Q_obs, max_lag)
-    p_rho = stats.spearmanr(np.arange(n), x).pvalue
-    return r1_obs, p_r1, Q_obs, p_Q, p_Q_asy, C_obs, p_C, rho_obs, p_rho
+    p_rho_perm = (cnt_rho + 1) / (n_perm + 1)
+    # Asymptotic reference p-values (NOT finite-sample distribution-free):
+    p_Q_asy = float(stats.chi2.sf(Q_obs, max_lag))
+    p_rho_asy = float(stats.spearmanr(np.arange(n), x).pvalue)
+    return r1_obs, p_r1, Q_obs, p_Q, p_Q_asy, C_obs, p_C, rho_obs, p_rho_perm, p_rho_asy
 
 # Define exact sub-sequences (all complete uncensored interior chrons!)
 durs_c_int = durs[1:idx_cns]            # C1r.1r .. C33r (n=187, 0.773-83.650 Ma)
@@ -236,8 +234,25 @@ durs_gts12_int = np.diff(GTS12_BOUNDS)[1:-1]
 assert len(durs_c_int) == 187 and len(durs_c_no33) == 185 and len(durs_m_int) == 109
 assert len(durs_ck95_int) == 182 and len(durs_gts12_int) == 186
 
+# Comparison of raw (Pearson, cf. Naidu 1975) vs rank (Spearman) lag-1..5 autocorrelations:
+print("1A. Raw (Pearson, cf. Naidu 1975) vs Rank Autocorrelations (lags 1-5):")
+for lbl, arr in [
+    ("GPTS2020 full interior (incl CNS, n=297)", durs_int),
+    ("GPTS2020 interior (CNS deleted,   n=296)", durs_int_nocns),
+    ("GPTS2020 C-seq (0.77-83.65 Ma,    n=187)", durs_c_int),
+    ("GPTS2020 M-seq (120.96-156.83 Ma, n=109)", durs_m_int),
+]:
+    xc = arr - arr.mean()
+    ac_raw = [float(np.dot(xc[:-k], xc[k:]) / np.dot(xc, xc)) for k in range(1, 6)]
+    r = stats.rankdata(arr); z = (r - r.mean()) / r.std(ddof=0)
+    ac_rk = [float(np.dot(z[:-k], z[k:]) / len(arr)) for k in range(1, 6)]
+    print(f"  {lbl}:")
+    print(f"    raw  lags 1-5 = {[round(v, 4) for v in ac_raw]}")
+    print(f"    rank lags 1-5 = {[round(v, 4) for v in ac_rk]}")
+
 N_PERM = 50000
-print(f"Running exact permutation tests ({N_PERM:,} permutations each):")
+print(f"\n1B. Exact Distribution-Free Permutation Tests ({N_PERM:,} perms; floor=1/{N_PERM+1}={1/(N_PERM+1):.2e})")
+print("    Note: chi2_10 and t p-values are ASYMPTOTIC approximations, NOT finite-sample distribution-free.")
 th1_results = {}
 for name, arr in [
     ("GPTS2020 full interior (incl CNS)", durs_int),
@@ -250,28 +265,56 @@ for name, arr in [
 ]:
     res = exact_perm_test(arr, n_perm=N_PERM)
     th1_results[name] = res
-    r1, pr1, Q, pQ, pQa, C, pC, rho, prho = res
+    r1, pr1, Q, pQ, pQa, C, pC, rho, prho_p, prho_a = res
     print(f"  {name:34s} (n={len(arr):3d}): r1={r1:+.4f} (p_perm={pr1:.2e}) | "
-          f"Q(10)={Q:6.2f} (p_perm={pQ:.2e}, chi2={pQa:.2e}) | "
-          f"CUSUM={C:.3f} (p={pC:.2e}) | trend rho={rho:+.4f} (p={prho:.2e})")
+          f"Q(10)={Q:6.2f} (p_perm={pQ:.2e}, asy_chi2={pQa:.2e}) | "
+          f"CUSUM={C:.3f} (p_perm={pC:.2e}) | rho={rho:+.4f} (p_perm={prho_p:.2e}, asy_t={prho_a:.2e})")
 
-# Assert Theorem 1 claims:
 assert th1_results["GPTS2020 full interior (incl CNS)"][2] > 100.0
+assert th1_results["GPTS2020 full interior (incl CNS)"][3] <= 1.0 / (N_PERM + 1) + 1e-12
 assert th1_results["GPTS2020 full interior (incl CNS)"][4] < 1e-16
-assert th1_results["GPTS2020 full interior (incl CNS)"][3] <= 1.0 / (N_PERM + 1) + 1e-9
+assert th1_results["GPTS2020 interior (CNS deleted)"][3] <= 1.0 / (N_PERM + 1) + 1e-12
 assert th1_results["GPTS2020 interior (CNS deleted)"][4] < 1e-15
-assert th1_results["GPTS2020 C-seq (0.77-83.65 Ma)"][4] < 1e-7
-assert th1_results["GPTS2020 C-seq (0.77-83.65 Ma)"][7] > 0.40  # positive trend (rates rise toward present)
-assert th1_results["GPTS2020 M-seq (120.96-156.83 Ma)"][4] < 1e-4
-assert th1_results["GPTS2020 M-seq (120.96-156.83 Ma)"][7] < -0.40  # opposite-sign trend (rates rise toward Jurassic)
-assert th1_results["CK95 C-seq interior (0.78-79.08)"][4] < 1e-9
-assert th1_results["GTS12 C-seq interior (0.78-79.90)"][4] < 1e-11
+assert th1_results["GPTS2020 C-seq (0.77-83.65 Ma)"][3] <= 1.0 / (N_PERM + 1) + 1e-12
+assert th1_results["GPTS2020 C-seq (0.77-83.65 Ma)"][7] > 0.40
+assert th1_results["GPTS2020 M-seq (120.96-156.83 Ma)"][3] < 1e-3
+assert th1_results["GPTS2020 M-seq (120.96-156.83 Ma)"][7] < -0.40
+assert th1_results["CK95 C-seq interior (0.78-79.08)"][3] <= 1.0 / (N_PERM + 1) + 1e-12
+assert th1_results["GTS12 C-seq interior (0.78-79.90)"][3] <= 1.0 / (N_PERM + 1) + 1e-12
+
+# 1C. Numerical check: Stationary 1D bistable Fokker-Planck barrier-crossing process
+# produces i.i.d. asymptotically exponential waiting times (renewal process -> excluded by Theorem 1,
+# NOT a Cox process covered by Theorem 2):
+print("\n1C. Bistable 1D Fokker-Planck Barrier-Crossing Check (Renewal, NOT Cox):")
+rng_fp = np.random.default_rng(20260810)
+sigma_fp = 0.45
+dt_fp = 0.01
+sqrt_dt_fp = math.sqrt(dt_fp)
+x_fp = 1.0; pol_fp = 1; t_fp = 0.0; rev_fp = []
+while len(rev_fp) < 600:
+    dw = rng_fp.normal(0.0, sqrt_dt_fp, size=100000)
+    for w in dw:
+        x_fp = x_fp + (x_fp - x_fp * x_fp * x_fp) * dt_fp + sigma_fp * w
+        t_fp += dt_fp
+        if pol_fp == 1 and x_fp < -0.8:
+            pol_fp = -1; rev_fp.append(t_fp)
+            if len(rev_fp) >= 600: break
+        elif pol_fp == -1 and x_fp > 0.8:
+            pol_fp = 1; rev_fp.append(t_fp)
+            if len(rev_fp) >= 600: break
+dts_fp = np.diff(rev_fp)
+r1_fp, Q_fp, _, _ = rank_stats(dts_fp, max_lag=10)
+ks_fp = stats.kstest(dts_fp, 'expon', args=(0.0, dts_fp.mean()))
+p_fp_r1 = stats.spearmanr(dts_fp[:-1], dts_fp[1:]).pvalue
+print(f"  1D double-well Langevin SDE (n={len(dts_fp)} crossings): CV={dts_fp.std(ddof=1)/dts_fp.mean():.3f}, "
+      f"KS vs Exp p={ks_fp.pvalue:.3f}, lag-1 rank r1={r1_fp:+.4f} (p={p_fp_r1:.3f}), Q(10)={Q_fp:.2f} (asy_chi2 p={stats.chi2.sf(Q_fp,10):.3f})")
+assert ks_fp.pvalue > 0.05 and p_fp_r1 > 0.05
 
 # ==============================================================================
-# SECTION 2: THEOREM 2 — DIRICHLET-FORM / FEYNMAN-KAC MIXING BOUNDS & CT-MMPP
+# SECTION 2: THEOREM 2 — DIRICHLET-FORM / FEYNMAN-KAC COX BOUNDS & CT-MMPP
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 2: THEOREM 2 — DIRICHLET-FORM BOUNDS, FANO CEILING & CT-MMPP")
+print("SECTION 2: THEOREM 2 — COX-PROCESS DIRICHLET BOUNDS, COUNTEREXAMPLE & CT-MMPP")
 print("=" * 78)
 
 def mu_min_closed(gamma_s, l_bar, l_upper):
@@ -280,14 +323,15 @@ def mu_min_closed(gamma_s, l_bar, l_upper):
     return (2.0 * gamma_s * l_bar) / (gamma_s + l_upper + math.sqrt(max(0.0, disc)))
 
 def look_elsewhere_bound(mu, T_total, L):
-    """Exact non-asymptotic look-elsewhere upper bound on P(exists empty window of length L in [0, T_total])."""
+    """Exact non-asymptotic look-elsewhere upper bound on P(exists empty window of length L in [0, T_total])
+    using mesh delta = 1 / mu (valid whenever mu * L > 1)."""
     if mu * L <= 1.0:
         return 1.0
     M = math.ceil(mu * (T_total - L))
     return min(1.0, M * math.exp(1.0 - mu * L))
 
-# 2A. Verify Corollary 2B algebraic majorant identity & test Dirichlet bound on 100 random (rev & non-rev) CTMCs!
-print("2A. Algebraic & Numerical Proof Checks for Theorem 2:")
+# 2A. Algebraic & Numerical Proof Checks for Theorem 2:
+print("2A. Algebraic & Numerical Proof Checks for Theorem 2 (Cox processes):")
 lam_grid = np.linspace(0.0, 50.0, 1000)
 for c_val in [0.1, 1.0, 5.0]:
     for leff in [2.0, 6.0, 15.0]:
@@ -298,7 +342,6 @@ for c_val in [0.1, 1.0, 5.0]:
         assert np.max(np.abs(lhs - rhs) / (1.0 + np.abs(rhs))) < 1e-13
         assert np.all(lhs >= -1e-12)
 
-# Random 5-state non-reversible CTMCs: verify P_pi(N([0, L]) = 0) <= exp(-mu_min(gamma_s; lbar, leff) * L) <= exp(-mu_min(gamma_s; lbar, lmax) * L)
 max_ratio_eff = 0.0
 max_ratio_max = 0.0
 for _ in range(100):
@@ -324,7 +367,6 @@ for _ in range(100):
     max_ratio_eff = max(max_ratio_eff, surv_exact / b_eff)
     max_ratio_max = max(max_ratio_max, surv_exact / b_max)
 
-# Verify sharp attainment by 2-state Bernoulli {0, l_max} chain:
 g_chk = 2.0; lb_chk = 1.9; lm_chk = 15.0; p1_chk = lb_chk / lm_chk; p0_chk = 1.0 - p1_chk
 Q2_chk = np.array([[-g_chk * p1_chk, g_chk * p1_chk], [g_chk * p0_chk, -g_chk * p0_chk]])
 M2_chk = Q2_chk - np.diag([0.0, lm_chk])
@@ -334,38 +376,71 @@ assert abs(mu_exact_2 - mu_closed_2) < 1e-13
 print(f"  100 random 5-state non-reversible CTMCs: 0 violations (max surv/bound_eff={max_ratio_eff:.4f}, "
       f"max surv/bound_max={max_ratio_max:.4f}); Bernoulli sharpness diff={abs(mu_exact_2 - mu_closed_2):.2e}")
 
-# 2B. Empirical Inversion on GPTS2020 (T_obs=156.905 Ma, L_CNS=37.314 Myr, lam_bar=1.8992/Myr)
-print("\n2B. Non-Asymptotic Dirichlet-Form Superchron Bounds on GPTS2020:")
+# 2B. Empirical Inversion on GPTS2020 & Necessity of a Rate Ceiling (Counterexample!)
+print("\n2B. Non-Asymptotic Dirichlet-Form Superchron Bounds (Conditional on Rate Ceiling lambda_up):")
 tau_d = 0.056  # Myr (56 kyr, Meduri & Wicht 2016)
 tau_c = 1.5e-4 # Myr (150 yr, Olson & Amit 2015)
 th2_bounds = {}
-for l_up in [4.0, 6.0, 10.0, 15.0, 30.0]:
+for l_up in [4.0, 6.0, 10.0, 15.0, 30.0, 100.0, 1000.0, 10000.0]:
     p0_max = 1.0 - lam_bar / l_up
     mu_td = mu_min_closed(1.0 / tau_d, lam_bar, l_up)
+    P_td_fix = math.exp(-mu_td * L_cns)
     P_td = look_elsewhere_bound(mu_td, T_obs, L_cns)
     P_td_earth = look_elsewhere_bound(mu_td, 4500.0, L_cns)
     mu_tc = mu_min_closed(1.0 / tau_c, lam_bar, l_up)
     P_tc = look_elsewhere_bound(mu_tc, T_obs, L_cns)
-    # Solve exact tau_P_min where look_elsewhere_bound = 0.05 and 0.01:
-    tp_05 = optimize.brentq(lambda tp: look_elsewhere_bound(mu_min_closed(1.0 / tp, lam_bar, l_up), T_obs, L_cns) - 0.05, 0.01, 50.0)
-    tp_01 = optimize.brentq(lambda tp: look_elsewhere_bound(mu_min_closed(1.0 / tp, lam_bar, l_up), T_obs, L_cns) - 0.01, 0.01, 50.0)
-    th2_bounds[l_up] = (P_td, P_td_earth, tp_05, tp_01)
-    print(f"  l_up={l_up:4.1f}/Myr (p0<={p0_max*100:4.1f}%): P(tau_c=150yr)<={P_tc:.2e} | "
-          f"P(tau_d=56kyr)<={P_td:.2e} (4.5Gyr: {P_td_earth:.2e}) | "
-          f"tau_P_min(p=0.05)={tp_05:.3f} Myr, (p=0.01)={tp_01:.3f} Myr")
+    tp_05 = optimize.brentq(lambda tp: look_elsewhere_bound(mu_min_closed(1.0 / tp, lam_bar, l_up), T_obs, L_cns) - 0.05, 1e-4, 50.0)
+    tp_01 = optimize.brentq(lambda tp: look_elsewhere_bound(mu_min_closed(1.0 / tp, lam_bar, l_up), T_obs, L_cns) - 0.01, 1e-4, 50.0)
+    th2_bounds[l_up] = (P_td_fix, P_td, P_td_earth, tp_05, tp_01)
+    print(f"  l_up={l_up:7.1f}/Myr (p0<={p0_max*100:6.3f}%): P_LE(tau_c)<={P_tc:.2e} | "
+          f"P_fix(tau_d)<={P_td_fix:.2e}, P_LE(tau_d)<={P_td:.2e} (4.5Gyr:{P_td_earth:.2e}) | "
+          f"tau_P_min(0.05)={tp_05:.4f}, (0.01)={tp_01:.4f} Myr")
 
-assert th2_bounds[15.0][0] < 2.0e-15
-assert th2_bounds[15.0][1] < 1.0e-13
-assert th2_bounds[30.0][0] < 1.0e-9
-assert th2_bounds[4.0][2] > 2.3 and th2_bounds[6.0][2] > 1.5 and th2_bounds[15.0][2] > 0.6
+assert th2_bounds[4.0][3] > 2.34 and th2_bounds[30.0][3] < 0.301 and th2_bounds[30.0][3] > 0.299
+assert th2_bounds[15.0][1] < 2.0e-15 and th2_bounds[30.0][1] < 1.0e-9
+
+# Explicit verification of the unbounded-rate counterexample (2-state chain: lambda in {0, 10000}/Myr, tau_P = 56 kyr):
+lam_ce = 10000.0
+gam_ce = 1.0 / tau_d
+p1_ce = lam_bar / lam_ce
+p0_ce = 1.0 - p1_ce
+Q_ce = np.array([[-gam_ce * p1_ce, gam_ce * p1_ce], [gam_ce * p0_ce, -gam_ce * p0_ce]])
+pi_ce = np.array([p0_ce, p1_ce])
+surv_ce_exact = float(pi_ce @ linalg.expm((Q_ce - np.diag([0.0, lam_ce])) * L_cns) @ np.ones(2))
+mu_ce = mu_min_closed(gam_ce, lam_bar, lam_ce)
+surv_ce_bound = math.exp(-mu_ce * L_cns)
+stay0_ce = 1.0 / (gam_ce * p1_ce)
+stay1_ce_kyr = 1e3 / (gam_ce * p0_ce)
+burst_ce = lam_ce / (gam_ce * p0_ce)
+# Monte Carlo look-elsewhere probability for the counterexample (2,000 runs):
+rng_ce = np.random.default_rng(20260811)
+n_ce_mc = 2000
+hits_ce = 0
+for _ in range(n_ce_mc):
+    st_ce = 1 if rng_ce.random() < p1_ce else 0
+    t_ce = 0.0; evs_ce = [0.0]
+    while t_ce < T_obs:
+        dt_sw = rng_ce.exponential(1.0 / (gam_ce * p0_ce if st_ce == 1 else gam_ce * p1_ce))
+        t_nx = min(t_ce + dt_sw, T_obs)
+        if st_ce == 1:
+            n_ev = rng_ce.poisson(lam_ce * (t_nx - t_ce))
+            if n_ev > 0:
+                evs_ce.extend(np.sort(rng_ce.uniform(t_ce, t_nx, size=n_ev)).tolist())
+        t_ce = t_nx; st_ce = 1 - st_ce
+    evs_ce.append(T_obs)
+    if np.max(np.diff(evs_ce)) >= L_cns:
+        hits_ce += 1
+F5_ce = 1.0 + 2.0 * (lam_ce - lam_bar) * tau_d * (1.0 - (tau_d / 5.0) * (1.0 - math.exp(-5.0 / tau_d)))
+F30_ce = 1.0 + 2.0 * (lam_ce - lam_bar) * tau_d * (1.0 - (tau_d / 30.0) * (1.0 - math.exp(-30.0 / tau_d)))
+print("\n  Explicit Counterexample Without Rate Ceiling (2-state chain, lambda={0, 10000}/Myr, tau_P=56 kyr):")
+print(f"    p0={p0_ce:.6f}, p1={p1_ce:.6e}; mean quiet stay={stay0_ce:.2f} Myr, mean burst={stay1_ce_kyr:.2f} kyr ({burst_ce:.1f} revs/burst)")
+print(f"    Exact P_pi(N([0, {L_cns:.3f} Myr]) = 0) = {surv_ce_exact:.4f} (bound exp(-mu_min*L) = {surv_ce_bound:.4f})")
+print(f"    MC look-elsewhere P(gap >= {L_cns:.3f} Myr in [0, {T_obs:.3f} Ma]) = {hits_ce/n_ce_mc:.4f} ({hits_ce}/{n_ce_mc})")
+print(f"    Population Fano: F(5)={F5_ce:.2f}, F(30)={F30_ce:.2f}, rate-free ratio (F(30)-1)/(F(5)-1)={(F30_ce-1)/(F5_ce-1):.4f}")
+assert abs(surv_ce_exact - 0.8812) < 0.001
 
 # 2C. Multiscale Fano-Factor Ceiling, Exact Analytic Elasticity Proof, & Finite-Sample MC
 print("\n2C. Multiscale Fano-Factor Ceiling & Exact Analytic Elasticity Check:")
-xs = np.logspace(-4, 2.5, 5000)
-# Analytic check: d/dx [x h'(x)/h(x)] = -2 e^x (cosh(x) - 1 - x^2/2) / ((x-1)e^x + 1)^2 < 0
-h_x = 1.0 - (1.0 - np.exp(-xs)) / xs
-E_h = (np.exp(xs) - 1.0 - xs) / ((xs - 1.0) * np.exp(xs) + 1.0)
-# Compare finite-difference derivative with exact closed form on moderate xs in [0.05, 20]
 xm = np.linspace(0.05, 20.0, 2000)
 Em = (np.exp(xm) - 1.0 - xm) / ((xm - 1.0) * np.exp(xm) + 1.0)
 dEm_num = np.gradient(Em, xm)
@@ -381,13 +456,12 @@ for W in Ws:
     cnt, _ = np.histogram(rev_times, bins=np.arange(nb + 1) * W)
     F_obs[W] = cnt.var(ddof=1) / cnt.mean()
 
-# Two-scale ratio comparison W1=5 Myr vs W2=30 Myr:
 ratio_obs_30_5 = (F_obs[30.0] - 1.0) / (F_obs[5.0] - 1.0)
 def two_scale_bound(W1, W2, tau_P):
     return (1.0 - (tau_P / W2) * (1.0 - math.exp(-W2 / tau_P))) / (1.0 - (tau_P / W1) * (1.0 - math.exp(-W1 / tau_P)))
 
 print(f"  Observed F(W): " + ", ".join(f"F({int(W)})={F_obs[W]:.2f}" for W in Ws))
-print(f"  Observed (F(30)-1)/(F(5)-1) = {ratio_obs_30_5:.3f} | Reversible ceiling: "
+print(f"  Observed sample (F(30)-1)/(F(5)-1) = {ratio_obs_30_5:.3f} | Reversible population ceiling: "
       f"tau_d={two_scale_bound(5,30,tau_d):.4f}, tau_P=1Myr={two_scale_bound(5,30,1.0):.3f}, tau_P=5Myr={two_scale_bound(5,30,5.0):.3f}")
 
 def sim_bernoulli_mmpp_F(tau_P, lam_max, n_sim=2000):
@@ -422,7 +496,7 @@ def sim_bernoulli_mmpp_F(tau_P, lam_max, n_sim=2000):
 
 for tau_P in [tau_d, 0.5]:
     Fs = sim_bernoulli_mmpp_F(tau_P, 15.0, n_sim=2000)
-    print(f"  Finite-sample MC (worst-case Bernoulli lam_max=15, tau_P={tau_P:.3f} Myr, 2000 runs):")
+    print(f"  Finite-sample MC (2-state Bernoulli model, ASSUMED lam_max=15/Myr, tau_P={tau_P:.3f} Myr, 2000 runs):")
     for W in Ws:
         arr = Fs[W]
         ceil = 1.0 + 2.0 * (15.0 - lam_bar) * tau_P * (1.0 - (tau_P / W) * (1.0 - math.exp(-W / tau_P)))
@@ -433,8 +507,8 @@ for tau_P in [tau_d, 0.5]:
         if tau_P == 0.5 and W == 30.0:
             assert pmc < 0.02
 
-# 2D. Exact Continuous-Time MMPP (K=1, 2, 3, 4 rev; K=3 non-rev; C-seq K=2) & Profile Bounds
-print("\n2D. Exact Continuous-Time MMPP Likelihoods & Profile Bounds on tau_P:")
+# 2D. Parametric Finite-State Continuous-Time MMPP Fits & Profile-LRT Bounds
+print("\n2D. Parametric Finite-State CT-MMPP Fits & Profile-LRT Bounds (Model-Specific, NOT General Dynamo Bounds):")
 
 def mmpp_loglik_rev_fast(pi, Q, lams, dts):
     sp = np.sqrt(pi); inv_sp = 1.0 / sp
@@ -529,13 +603,10 @@ def mmpp_loglik_gen_fast(Q, lams, dts):
         ll += math.log(s); v /= s
     return ll
 
-# Cross-verify fast eigendecomposition against scipy.linalg.expm to < 1e-11:
 p_chk = np.array([0.2, 0.4, 0.4])
 Q_chk = np.array([[-0.05, 0.04, 0.01], [0.02, -0.05, 0.03], [0.005, 0.03, -0.035]])
 l_chk = np.array([0.05, 1.4, 4.4])
-ll_expm_chk = mmpp_loglik_expm(p_chk, Q_chk, l_chk, durs)
-ll_fast_chk = mmpp_loglik_rev_fast(p_chk, Q_chk, l_chk, durs)
-assert abs(ll_expm_chk - ll_fast_chk) < 1e-11
+assert abs(mmpp_loglik_expm(p_chk, Q_chk, l_chk, durs) - mmpp_loglik_rev_fast(p_chk, Q_chk, l_chk, durs)) < 1e-11
 
 def make_Q_rev(p_raw, c_raw, K, gamma_target=None):
     p = np.exp(p_raw - np.max(p_raw)); p = np.append(p, 1.0); p /= p.sum()
@@ -614,10 +685,8 @@ def fit_rev_K(K, dts, n_starts=3, gamma_fixed=None, x_init=None):
     order = np.argsort(lams)
     return best[0], lams[order], p[order], Q[np.ix_(order, order)], 1.0 / gap, x
 
-# K=1 Poisson on full GPTS2020:
 ll1 = len(rev_times) * math.log(lam_bar) - lam_bar * T_obs
 bic1 = 1 * math.log(len(durs)) - 2 * ll1
-# K=2 (lam0=0) and K=2 (free) on full GPTS2020:
 ll2z, l2z, p2z, t2z = fit_K2(durs, lam0_zero=True)
 bic2z = 3 * math.log(len(durs)) - 2 * ll2z
 ll2, l2, p2, t2 = fit_K2(durs, lam0_zero=False)
@@ -626,15 +695,13 @@ t2_95 = optimize.brentq(lambda tp: 2.0 * (ll2 - fit_K2(durs, False, 1.0 / tp)[0]
 t2_99 = optimize.brentq(lambda tp: 2.0 * (ll2 - fit_K2(durs, False, 1.0 / tp)[0]) - 6.634897, 0.5, 8.0, xtol=0.02)
 ll2_td = fit_K2(durs, False, 1.0 / tau_d)[0]
 
-# K=3 reversible on full GPTS2020:
 ll3, l3, p3, Q3_opt, t3, x3_opt = fit_rev_K(3, durs, n_starts=3)
 bic3 = 8 * math.log(len(durs)) - 2 * ll3
 x3_prof_init = np.concatenate([x3_opt[:5], np.clip(x3_opt[5:7] - x3_opt[7], -6, 3)])
-ll3_td = fit_rev_K(3, durs, n_starts=1, gamma_fixed=1.0 / tau_d, x_init=x3_prof_init)[0]
+ll3_td = fit_rev_K(3, durs, n_starts=3, gamma_fixed=1.0 / tau_d, x_init=x3_prof_init)[0]
 t3_95 = optimize.brentq(lambda tp: 2.0 * (ll3 - fit_rev_K(3, durs, n_starts=1, gamma_fixed=1.0 / tp, x_init=x3_prof_init)[0]) - 3.841459, 8.0, 14.0, xtol=0.05)
 t3_99 = optimize.brentq(lambda tp: 2.0 * (ll3 - fit_rev_K(3, durs, n_starts=1, gamma_fixed=1.0 / tp, x_init=x3_prof_init)[0]) - 6.634897, 5.0, 10.0, xtol=0.05)
 
-# K=3 non-reversible on full GPTS2020 (warm-started from reversible K=3 MLE + perturbations):
 bnds_nr = [(-8, 4)] * 3 + [(-10, 3)] * 6
 best_nr = (-1e18, None)
 r3_init = np.log(np.maximum([Q3_opt[0,1], Q3_opt[0,2], Q3_opt[1,0], Q3_opt[1,2], Q3_opt[2,0], Q3_opt[2,1]], 1e-4))
@@ -654,26 +721,24 @@ pinr = np.linalg.solve(np.vstack([Qnr.T[:-1], np.ones((1, 3))]), np.array([0., 0
 sp = np.sqrt(pinr); M0 = (sp[:, None] * Qnr) / sp[None, :]; tau3_nr = -1.0 / np.linalg.eigvalsh(0.5 * (M0 + M0.T))[-2]
 bic3_nr = 9 * math.log(len(durs)) - 2 * ll3_nr
 
-# K=4 reversible on full GPTS2020:
 ll4, l4, p4, _, t4, _ = fit_rev_K(4, durs, n_starts=2)
 bic4 = 13 * math.log(len(durs)) - 2 * ll4
 
-# C-sequence ALONE (0-83.650 Ma, ZERO superchron!):
-durs_c_full = durs[:idx_cns]  # 188 chrons (C1n..C33r), 187 reversals, T=83.650 Ma
+durs_c_full = durs[:idx_cns]
 T_c = GPTS2020_BOUNDS[idx_cns]
 ll1_c = (len(durs_c_full) - 1) * math.log((len(durs_c_full) - 1) / T_c) - (len(durs_c_full) - 1)
 ll2_c, l2_c, p2_c, t2_c = fit_K2(durs_c_full, lam0_zero=False)
 ll2_c_td = fit_K2(durs_c_full, False, 1.0 / tau_d)[0]
 t2c_95 = optimize.brentq(lambda tp: 2.0 * (ll2_c - fit_K2(durs_c_full, False, 1.0 / tp)[0]) - 3.841459, 0.5, 10.0, xtol=0.02)
-t2c_99 = optimize.brentq(lambda tp: 2.0 * (ll2_c - fit_K2(durs_c_full, False, 1.0 / tp)[0]) - 6.634897, 0.5, 10.0, xtol=0.02)
+t2c_99 = optimize.brentq(lambda tp: 2.0 * (ll2_c - fit_K2(durs_c_full, False, 1.0 / tp)[0]) - 6.634897, 0.5, 8.0, xtol=0.02)
 
 print(f"  K=1 Poisson        : logL={ll1:8.3f}, BIC={bic1:6.2f}, lam={lam_bar:.4f}")
 print(f"  K=2 (lam0=0)       : logL={ll2z:8.3f}, BIC={bic2z:6.2f}, lams={np.round(l2z,3)}, tau_P={t2z:.2f} Myr")
-print(f"  K=2 (free)         : logL={ll2:8.3f}, BIC={bic2:6.2f}, lams={np.round(l2,3)}, tau_P={t2:.2f} Myr | 95% LB={t2_95:.2f}, 99% LB={t2_99:.2f} Myr | LRT(tau_d)={2*(ll2-ll2_td):.2f}")
-print(f"  K=3 (rev, BEST BIC): logL={ll3:8.3f}, BIC={bic3:6.2f}, lams={np.round(l3,3)}, pi={np.round(p3,3)}, tau_P={t3:.2f} Myr | 95% LB={t3_95:.2f}, 99% LB={t3_99:.2f} Myr | LRT(tau_d)={2*(ll3-ll3_td):.2f}")
+print(f"  K=2 (free)         : logL={ll2:8.3f}, BIC={bic2:6.2f}, lams={np.round(l2,3)}, tau_P={t2:.2f} Myr | 95% LB={t2_95:.2f}, 99% LB={t2_99:.2f} Myr | LRT(tau_d)={2*(ll2-ll2_td):.2f} (p_asy={stats.chi2.sf(2*(ll2-ll2_td),1):.2e})")
+print(f"  K=3 (rev, BEST BIC): logL={ll3:8.3f}, BIC={bic3:6.2f}, lams={np.round(l3,3)}, pi={np.round(p3,3)}, tau_P={t3:.2f} Myr | 95% LB={t3_95:.2f}, 99% LB={t3_99:.2f} Myr | LRT(tau_d)={2*(ll3-ll3_td):.2f} (p_asy={stats.chi2.sf(2*(ll3-ll3_td),1):.2e})")
 print(f"  K=3 (non-rev)      : logL={ll3_nr:8.3f}, BIC={bic3_nr:6.2f}, 2*(NR-Rev)={2*(ll3_nr-ll3):.3f} (p={stats.chi2.sf(max(0,2*(ll3_nr-ll3)),1):.3f}), tau_P(sym)={tau3_nr:.2f} Myr")
 print(f"  K=4 (rev)          : logL={ll4:8.3f}, BIC={bic4:6.2f}, lams={np.round(l4,3)}, tau_P={t4:.2f} Myr")
-print(f"  C-seq ONLY (0-83.65 Ma, NO CNS): K=1 logL={ll1_c:.3f}; K=2 logL={ll2_c:.3f}, lams={np.round(l2_c,3)}, tau_P={t2_c:.2f} Myr | 95% LB={t2c_95:.2f}, 99% LB={t2c_99:.2f} Myr | LRT(tau_d)={2*(ll2_c-ll2_c_td):.2f}")
+print(f"  C-seq ONLY (0-83.65 Ma, NO CNS): K=1 logL={ll1_c:.3f}; K=2 logL={ll2_c:.3f}, lams={np.round(l2_c,3)}, tau_P={t2_c:.2f} Myr | 95% LB={t2c_95:.2f}, 99% LB={t2c_99:.2f} Myr | LRT(tau_d)={2*(ll2_c-ll2_c_td):.2f} (p_asy={stats.chi2.sf(2*(ll2_c-ll2_c_td),1):.2e})")
 
 assert bic3 < bic2 - 20.0 and bic3 < bic4 - 20.0
 assert 2.0 * (ll3 - ll2) > 40.0
@@ -699,7 +764,6 @@ def carbone_H(t_ev):
     mask = denom > 0.0
     return (2.0 * d_min[mask]) / denom[mask]
 
-# Cross-verify vectorized carbone_H bit-for-bit against loop definition on rev_times:
 _dt_chk = np.diff(rev_times)
 _H_loop = np.array([
     2.0 * _dt_chk[i-1] / (2.0 * _dt_chk[i-1] + _dt_chk[i-2]) if (_dt_chk[i-1] <= _dt_chk[i])
@@ -714,7 +778,6 @@ def E_H_shifted_exp(a):
     if a == 0.0: return 0.5
     return 0.5 + 0.5 * a * (1.0 - 3.0 * a * math.exp(3.0 * a) * float(special.exp1(3.0 * a)))
 
-# 3A. Verify exact closed form & NBU/NWU sign theorem!
 print("3A. Theorem 3 Verification (Shifted-Exp Closed Form + NWU/NBU/Hawkes MC):")
 for a in [0.05, 0.10, 0.20, 0.50]:
     ex = E_H_shifted_exp(a)
@@ -722,7 +785,6 @@ for a in [0.05, 0.10, 0.20, 0.50]:
     print(f"  Shifted-Exp (NBU) a={a:.2f}: exact E[H]={ex:.5f}, MC={mc:.5f} (diff={abs(ex-mc):.5f})")
     assert abs(ex - mc) < 0.003 and ex > 0.5
 
-# NWU vs NBU distributions:
 nwu_nbu_cases = [
     ("Gamma(k=0.5, NWU)",   rng.gamma(0.5, 1.0, 120000), "<"),
     ("Weibull(b=0.6, NWU)", rng.weibull(0.6, 120000),    "<"),
@@ -738,7 +800,6 @@ for lbl, dts_sim, sign in nwu_nbu_cases:
     elif sign == ">": assert eh > 0.51
     else: assert abs(eh - 0.5) < 0.004
 
-# Exact analytic scale-mixture of exponentials check (2-point hyperexponential):
 def h_ratio(z):
     return 0.5 if abs(z - 1.0) < 1e-8 else (1.0 - z + z * math.log(z)) / ((z - 1.0) ** 2)
 
@@ -752,7 +813,6 @@ max_eh_mix = max(
 print(f"  Max exact E[H] over 2-point scale mixtures of exponentials (NWU): {max_eh_mix:.6f} (< 0.500)")
 assert max_eh_mix < 0.5
 
-# Self-exciting Hawkes process (Ogata thinning, alpha/beta = 0.60, genuinely clustered!):
 mu_h, alpha_h, beta_h = 1.0, 6.0, 10.0
 t_hk = []; t_cur = 0.0; lam_s = mu_h
 while len(t_hk) < 30000:
@@ -766,7 +826,6 @@ eh_hk = carbone_H(np.array(t_hk)).mean()
 print(f"  Self-exciting Hawkes (branching ratio=0.60, CV={np.diff(t_hk).std()/np.diff(t_hk).mean():.2f}): MC E[H]={eh_hk:.5f} (< 0.500!)")
 assert eh_hk < 0.502
 
-# 3B. Smooth-NHPP Time-Rescaling & Refractory Dead-Time Audit on GPTS2020 C-seq, M-seq & CK95!
 print("\n3B. Time-Rescaling & Refractory NHPP Carbone H-Test Audit:")
 
 def fit_poly_nhpp(t_ev, Ts, Te, deg):
@@ -804,8 +863,8 @@ for label, tev, Ts, Te, deg, tau_list in [
     D_obs = stats.kstest(H_obs, 'uniform').statistic
     print(f"  [{label}] deg={deg}: rescaled Gamma k={ag:.3f} (LRT vs Exp p={stats.chi2.sf(lrt_g,1):.2e}), "
           f"lag-1 Spearman r1={r1_u:+.4f} (p={p1_u:.3f}) | obs mean(H)={H_obs.mean():.4f}, D={D_obs:.4f}")
-    assert ag > 1.25  # strictly NBU refractory!
-    assert p1_u > 0.05  # zero significant residual lag-1 clustering!
+    assert ag > 1.25
+    assert p1_u > 0.05
     for tau0 in tau_list:
         n_lut = 20000
         t_lut = np.linspace(Ts, Te, n_lut)
@@ -816,7 +875,6 @@ for label, tev, Ts, Te, deg, tau_list in [
         scale_lut = (n_lut - 1) / (Te - Ts)
         Ds = []; ms = []
         if tau0 == 0.0:
-            # Exact vectorized Lewis-Shedler thinning for memoryless NHPP:
             n_prop = int(rmax * (Te - Ts) * 1.35) + 50
             for _ in range(1500):
                 ts = Ts + np.cumsum(rng.exponential(1.0 / rmax, size=n_prop))
@@ -848,10 +906,10 @@ for label, tev, Ts, Te, deg, tau_list in [
             assert pm > 0.10 and pD > 0.10
 
 # ==============================================================================
-# SECTION 4: CMB HEAT-FLUX SCALING & PSV-TO-REVERSAL-RATE ELASTICITY BOUNDS
+# SECTION 4: CMB HEAT-FLUX SCALING & HEURISTIC PSV-ELASTICITY DIAGNOSTIC
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 4: CMB HEAT-FLUX SCALINGS & PSV-ELASTICITY DISCRIMINATION")
+print("SECTION 4: CMB HEAT-FLUX SCALINGS & HEURISTIC PSV-ELASTICITY DIAGNOSTIC")
 print("=" * 78)
 
 # 4A. Olson & Amit (2015) Eq. (3) on GPTS2020 5-Myr sliding rates:
@@ -874,22 +932,51 @@ for Np in [4.0, r_0_5]:
     print(f"  Olson-Amit (N_p={Np:.2f}/Myr): CNS onset q_s/q_p={qs_qp:.3f}; peak Jurassic q_max/q_p={q_max_lin:.3f} (linear), {q_max_sqrt:.3f} (q^1/2)")
 assert abs(r_peak_5 - 6.80) < 0.01
 
-# 4B. PSV-to-Reversal-Rate Elasticity: Lhuillier (2025) vs Meduri & Wicht (2016) vs Petrelis (2009)
-print("\n4B. PSV-to-Reversal-Rate Elasticity (d ln(PSV) / d ln(lambda)):")
-# Lhuillier et al. (2025) Table 2 (66-73 Ma Valunistoye vs 0-10 Ma Erebus+Jan Mayen; CNS 84-95 Ma = 21.1 deg):
+# 4B. Quantitative Spherical-Harmonic VGP Mapping Analysis (Why Proxy Comparison is Heuristic Only!)
+print("\n4B. Spherical-Harmonic VGP Mapping Check (Why S_B Does NOT Rigorously Equal sigma_theta, S_V, or CMB R_ND):")
+
+def vgp_colat_from_gauss(lat_deg, g10, g11=0.0, h11=0.0, g20=0.0, phi_deg=0.0):
+    lam = math.radians(lat_deg)
+    th = math.pi / 2.0 - lam
+    phi = math.radians(phi_deg)
+    B_r = 2.0 * (g10 * math.cos(th) + (g11 * math.cos(phi) + h11 * math.sin(phi)) * math.sin(th)) + 1.5 * g20 * (3.0 * math.cos(th) ** 2 - 1.0)
+    B_th = g10 * math.sin(th) - (g11 * math.cos(phi) + h11 * math.sin(phi)) * math.cos(th) + 3.0 * g20 * math.cos(th) * math.sin(th)
+    B_phi = g11 * math.sin(phi) - h11 * math.cos(phi)
+    B_N = -B_th; B_E = B_phi; B_Z = -B_r
+    B_H = math.hypot(B_N, B_E)
+    D = math.atan2(B_E, B_N)
+    p = math.atan2(2.0 * B_H, B_Z)
+    sin_lamp = max(-1.0, min(1.0, math.sin(lam) * math.cos(p) + math.cos(lam) * math.sin(p) * math.cos(D)))
+    return math.degrees(math.pi / 2.0 - math.asin(sin_lamp))
+
+eps_sh = 1e-4
+for lat in [0.0, 30.0, 73.0, 80.0, 89.0]:
+    sens_g20_num = vgp_colat_from_gauss(lat, g10=-1.0, g20=-eps_sh) / math.degrees(eps_sh)
+    sens_g20_ana = 0.75 * math.cos(math.radians(lat)) * (1.0 + math.sin(math.radians(lat)) ** 2)
+    sens_g11_num = vgp_colat_from_gauss(lat, g10=-1.0, g11=eps_sh, phi_deg=0.0) / math.degrees(eps_sh)
+    assert abs(sens_g20_num - sens_g20_ana) < 2e-4
+    assert abs(sens_g11_num - 1.0) < 2e-4
+    print(f"  lat={lat:4.1f} deg: |dDelta/d(g20/g10)|={sens_g20_num:.4f} (exact 3/4*cos(lat)*(1+sin^2(lat))={sens_g20_ana:.4f}) | |dDelta/d(g11/g10)|={sens_g11_num:.4f}")
+
+r_cmb_surf = 3480.0 / 6371.0
+print(f"  CMB-to-surface relative amplitude (r_o/R_E)^(l-1) (r_o/R_E={r_cmb_surf:.4f}): "
+      f"l=2: {r_cmb_surf:.4f}, l=3: {r_cmb_surf**2:.4f}, l=11: {r_cmb_surf**10:.2e}")
+
+# 4C. Heuristic Comparison of PSV-to-Reversal-Rate Elasticities (NO formal >95% exclusion claimed!)
+print("\n4C. Heuristic PSV-to-Reversal-Rate Elasticity Comparison (Suggestion Only; No Formal >95% Exclusion):")
 lhu_bounds = {}
 for cut, s66, lo66, hi66, s0, lo0, hi0 in [
-    ("Vandamme", 25.3, 23.2, 27.6, 25.1, 23.2, 27.1),
-    ("45 deg  ", 24.2, 22.3, 26.2, 23.4, 21.6, 25.1),
+    ("Vandamme ", 25.3, 23.2, 27.6, 25.1, 23.2, 27.1),
+    ("45 deg   ", 24.2, 22.3, 26.2, 23.4, 21.6, 25.1),
+    ("No cutoff", 32.9, 28.7, 38.2, 31.4, 28.2, 35.4),
 ]:
     se_diff = math.hypot((math.log(hi66) - math.log(lo66)) / (2 * 1.96), (math.log(hi0) - math.log(lo0)) / (2 * 1.96))
     dlnS = math.log(s0 / s66)
     for rlbl, rrat in [("regime 3.25x", r_0_31 / r_31_74), ("local 4.80x", r_0_10 / r_66_73)]:
         el = dlnS / math.log(rrat); ci_hi = el + 1.96 * (se_diff / math.log(rrat)); ci_lo = el - 1.96 * (se_diff / math.log(rrat))
         lhu_bounds[(cut.strip(), rlbl)] = (el, ci_lo, ci_hi)
-        print(f"  Lhuillier (2025) {cut} ({rlbl}): {el:+.4f}, 95% CI [{ci_lo:+.4f}, {ci_hi:+.4f}]")
+        print(f"  Lhuillier (2025) {cut} ({rlbl}): dln(S_B)/dln(lam) = {el:+.4f}, 95% CI [{ci_lo:+.4f}, {ci_hi:+.4f}]")
 
-# Meduri & Wicht (2016) Tables 1-3:
 for lbl, sv1, sv2, dg1, dg2, te1, te2 in [
     ("E3R7 -> E3R9 (E=1e-3, Temp)",     0.24, 0.48, 0.44, 0.31, 183.0, 12.8),
     ("E4R78C -> E4R106C (E=3e-4, Chem)",0.26, 0.60, 0.59, 0.40, 437.0, 5.7),
@@ -898,11 +985,8 @@ for lbl, sv1, sv2, dg1, dg2, te1, te2 in [
     rnd1 = math.sqrt(1 - dg1 ** 2) / dg1; rnd2 = math.sqrt(1 - dg2 ** 2) / dg2
     el_sv = math.log(sv2 / sv1) / math.log(rr)
     el_rnd = math.log(rnd2 / rnd1) / math.log(rr)
-    print(f"  Meduri & Wicht (2016) {lbl:32s}: dln(S_V)/dln(lam)={el_sv:+.4f}, dln(R_ND)/dln(lam)={el_rnd:+.4f}")
-    assert el_sv > lhu_bounds[("Vandamme", "regime 3.25x")][2]
-    assert el_rnd > lhu_bounds[("Vandamme", "regime 3.25x")][2]
+    print(f"  Meduri & Wicht (2016) {lbl:32s}: dln(S_V)/dln(lam)={el_sv:+.4f}, dln(R_ND,CMB)/dln(lam)={el_rnd:+.4f}")
 
-# Petrelis et al. (2009) Eqs. (4) & (6):
 alpha1_abs = 185.0; Delta_sq = (0.2 ** 2) * alpha1_abs
 def pet_eq6(eps, Dsq=Delta_sq):
     B = 2.0 * alpha1_abs * ((2.0 * eps) ** 1.5) / (3.0 * Dsq)
@@ -920,7 +1004,6 @@ def pet_sig_well(eps, Dsq=Delta_sq):
     mu = np.trapezoid(th * w, th)
     return math.sqrt(np.trapezoid(((th - mu) ** 2) * w, th))
 
-# Benchmark Petrelis Fig. 2 (<T> ~ 170 kyr at eps=0.1):
 r_bm, B_bm = pet_eq6(0.1)
 assert 170.0 <= 1000.0 / r_bm <= 176.0
 eps_g = np.linspace(0.001, 0.5, 4000)
@@ -937,16 +1020,18 @@ D_hi = optimize.brentq(lambda D: pet_eq6(e_lo, D)[0] - r_0_31, 1e-3, 1000.0)
 el_pet_D_h = math.log(pet_sig_harm(e_lo, D_hi) / sh_lo) / math.log(r_0_31 / r_31_74)
 el_pet_D_w = math.log(pet_sig_well(e_lo, D_hi) / sw_lo) / math.log(r_0_31 / r_31_74)
 
-print(f"  Petrelis (2009) benchmark (eps=0.1): <T>={1000/r_bm:.1f} kyr (published ~170 kyr)")
-print(f"  Petrelis (2009) CNS->31-74 Ma (eps {e_cns:.4f}->{e_lo:.4f}): exact-well sig_th jumps {(sw_lo/sw_cns-1)*100:+.1f}% (Lhuillier Vandamme: {(25.3/21.1-1)*100:+.1f}%)")
-print(f"  Petrelis (2009) 31-74->0-31 Ma (3.25x jump):")
-print(f"    Varying eps only ({e_lo:.4f}->{e_hi:.4f}, delta={abs(e_hi-e_lo)*100:.2f}%): elast = {el_pet_eps_h:+.4f} (harm), {el_pet_eps_w:+.4f} (exact-well) [INSIDE 95% CI!]")
-print(f"    Varying Delta only (x{math.sqrt(D_hi/Delta_sq):.3f}):                elast = {el_pet_D_h:+.4f} (harm), {el_pet_D_w:+.4f} (exact-well) [OUTSIDE 95% CI!]")
+# Verify internal ~3x asymptotic ratio between Delta-modulation and eps-modulation in Petrelis (2009):
+_, B_lo = pet_eq6(e_lo)
+_, B_hi = pet_eq6(e_hi)
+B_mid = 0.5 * (B_lo + B_hi)
+assert el_pet_D_h / el_pet_eps_h > 2.5 and el_pet_D_w / el_pet_eps_w > 3.0
 
-assert el_pet_eps_h < lhu_bounds[("Vandamme", "regime 3.25x")][2]
-assert el_pet_eps_w < lhu_bounds[("45 deg", "regime 3.25x")][2]
-assert el_pet_D_h > lhu_bounds[("Vandamme", "regime 3.25x")][2]
-assert el_pet_D_w > lhu_bounds[("Vandamme", "regime 3.25x")][2]
+print(f"  Petrelis (2009) benchmark (eps=0.1): <T>={1000/r_bm:.1f} kyr (published ~170 kyr)")
+print(f"  Petrelis (2009) CNS->31-74 Ma (eps {e_cns:.4f}->{e_lo:.4f}): exact-well sig_th jumps {(sw_lo/sw_cns-1)*100:+.1f}% (Lhuillier Vandamme: {(25.3/21.1-1)*100:+.1f}%, 45deg: {(24.2/21.1-1)*100:+.1f}%)")
+print(f"  Petrelis (2009) internal phase-spread elasticity across 31-74->0-31 Ma (3.25x jump; B_lo={B_lo:.2f}, B_hi={B_hi:.2f}):")
+print(f"    Varying eps only ({e_lo:.4f}->{e_hi:.4f}, delta={abs(e_hi-e_lo)*100:.2f}%): dln(sig_th)/dln(lam) = {el_pet_eps_h:+.4f} (harm), {el_pet_eps_w:+.4f} (exact-well)")
+print(f"    Varying Delta only (x{math.sqrt(D_hi/Delta_sq):.3f}):                dln(sig_th)/dln(lam) = {el_pet_D_h:+.4f} (harm), {el_pet_D_w:+.4f} (exact-well)")
+print(f"    Internal contrast ratio (Delta vs eps): {el_pet_D_h/el_pet_eps_h:.2f}x (harm), {el_pet_D_w/el_pet_eps_w:.2f}x (exact-well) [heuristic diagnostic only]")
 
 print("\n" + "=" * 78)
 print(f"ALL ASSERTIONS PASSED CLEANLY! Total runtime: {time.time() - T_START_ALL:.2f} s")

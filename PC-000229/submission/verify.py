@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-000229:
+Standalone verification script for PC-000229 (Issue #11539 revision):
 Isolating the Chiral Magnetic Effect in Heavy-Ion Collisions.
 
-Verifies all five theorems, primary-source audits, Monte Carlo closures,
-correlated global likelihoods, Feldman-Cousins 95% CL intervals, and
-Cramer-Rao / Fisher systematic variance floors reported in SOLUTION.md.
+Verifies all five theorems, primary-source audits, two-component toy-model
+Monte Carlo closures and parametric sensitivity sweeps, correlated global
+likelihoods, Feldman-Cousins 95% CL intervals, and Cramer-Rao / Fisher
+systematic variance floors reported in SOLUTION.md.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 """
@@ -46,7 +47,7 @@ def fc_interval_95(x_obs: float, sigma: float):
 
 
 def exact_f_pp(R_star, a_star, enf, xi3, lam_b=1.0, rho=1.0):
-    """Theorem 1 exact nonlinear SP/PP inversion for f_CME^PP."""
+    """Theorem 1 exact algebraic nonlinear SP/PP inversion for f_CME^PP."""
     num = R_star * (1.0 + xi3) - (1.0 + enf) * rho
     den = 1.0 / (lam_b * a_star**2) - (1.0 + enf) * rho + R_star * xi3
     return num / den
@@ -54,7 +55,7 @@ def exact_f_pp(R_star, a_star, enf, xi3, lam_b=1.0, rho=1.0):
 
 def verify_theorem1():
     print("=" * 72)
-    print("THEOREM 1: EXACT NONLINEAR SP/PP INVERSION & STAR Au+Au 200 GeV AUDIT")
+    print("THEOREM 1: NONLINEAR SP/PP INVERSION & STAR Au+Au 200 GeV RE-ANALYSIS")
     print("=" * 72)
 
     # 1A. Random algebraic identity verification (both xi3 form and observable eta3 form)
@@ -95,24 +96,12 @@ def verify_theorem1():
     print(f"Identity 1a (xi3 form, 10,000 random trials)  max |err| = {max_err_xi3:.3e}  [PASS]")
     print(f"Identity 1b (eta3 form, 10,000 random trials) max |err| = {max_err_eta3:.3e}  [PASS]")
 
-    # 1B. Audit of missing [1 + enf*(1 - eta3)] denominator factor in arXiv:2511.07358 L749-754
-    print("\nAudit of linearized eta3 formula (arXiv:2511.07358 L749-754) vs Exact Theorem 1b:")
-    for enf, eta3, a_star, f_true in [(0.15, 2.0, 0.80, 0.10), (0.20, 2.5, 0.80, 0.15), (0.10, 3.0, 0.82, 0.10)]:
-        a2 = a_star**2 * (1.0 + enf)
-        fac = 1.0 + enf * (1.0 - eta3)
-        R_star = (1.0 + (1.0 / a2 - 1.0) * f_true) * fac
-        f_lin = (R_star - fac) / (1.0 / a2 - 1.0)
-        f_ex = (R_star - fac) / ((1.0 / a2 - 1.0) * fac)
-        rel_bias = (f_lin / f_true - 1.0) * 100.0
-        assert abs(f_ex - f_true) < 1e-14
-        print(f"  enf={enf:.2f}, eta3={eta3:.1f}, f_true={f_true:.2f} -> f_L751={f_lin:.4f} (bias {rel_bias:+.1f}%), f_exact={f_ex:.4f}")
-
-    # 1C. Re-analysis of STAR Au+Au 200 GeV SP/PP (2106.09243 Table I + 2106.15595 + 2501.02794)
+    # 1B. Re-analysis of STAR Au+Au 200 GeV SP/PP (2106.09243 Table I + 2106.15595 + 2501.02794)
     a_ampt = 0.770
     L_ampt = 1.0 / a_ampt**2 - 1.0  # 0.686625
     lam_b_val, lam_b_err = 0.88, 0.08  # Chen, Zhao, Ma 2501.02794
 
-    # Inputs from 2106.09243 Table I & Fig. 1c/2a-b and 2106.15595 Table I & Fig. 6
+    # Inputs from 2106.09243 Table I & Fig. 1c/2a and 2106.15595 Table I & Fig. 6
     cases = [
         ("FE 0.2-2.0",   0.147, 0.043, 0.026, 0.855, 0.165, 0.042, -0.121, 0.024, +0.041, np.hypot(0.014, 0.046)),
         ("SE deta=0.1",  0.088, 0.045, 0.024, 0.870, 0.047, 0.017, -0.090, 0.018, -0.040, np.hypot(0.017, 0.021)),
@@ -138,13 +127,13 @@ def verify_theorem1():
         f_add_ampt = f_obs - fsum
         sig_add_ampt = np.hypot(sig_obs, ssum)
 
-        def eval_with_err(lam_c, lam_s):
-            val = exact_f_pp(R_star, a_s, enf, xi3, lam_b=lam_c, rho=1.0)
-            dR = (exact_f_pp(R_star + eps, a_s, enf, xi3, lam_c) - exact_f_pp(R_star - eps, a_s, enf, xi3, lam_c)) / (2 * eps)
-            de = (exact_f_pp(R_star, a_s, enf + eps, xi3, lam_c) - exact_f_pp(R_star, a_s, enf - eps, xi3, lam_c)) / (2 * eps)
-            dx = (exact_f_pp(R_star, a_s, enf, xi3 + eps, lam_c) - exact_f_pp(R_star, a_s, enf, xi3 - eps, lam_c)) / (2 * eps)
-            dl = (exact_f_pp(R_star, a_s, enf, xi3, lam_c + eps) - exact_f_pp(R_star, a_s, enf, xi3, lam_c - eps)) / (2 * eps)
-            sig = np.sqrt((dR * sig_R)**2 + (de * sig_enf)**2 + (dx * sig_xi3)**2 + (dl * lam_s)**2)
+        def eval_with_err(lam_c, lam_s, xi3_val=xi3, sig_xi3_val=sig_xi3):
+            val = exact_f_pp(R_star, a_s, enf, xi3_val, lam_b=lam_c, rho=1.0)
+            dR = (exact_f_pp(R_star + eps, a_s, enf, xi3_val, lam_c) - exact_f_pp(R_star - eps, a_s, enf, xi3_val, lam_c)) / (2 * eps)
+            de = (exact_f_pp(R_star, a_s, enf + eps, xi3_val, lam_c) - exact_f_pp(R_star, a_s, enf - eps, xi3_val, lam_c)) / (2 * eps)
+            dx = (exact_f_pp(R_star, a_s, enf, xi3_val + eps, lam_c) - exact_f_pp(R_star, a_s, enf, xi3_val - eps, lam_c)) / (2 * eps)
+            dl = (exact_f_pp(R_star, a_s, enf, xi3_val, lam_c + eps) - exact_f_pp(R_star, a_s, enf, xi3_val, lam_c - eps)) / (2 * eps)
+            sig = np.sqrt((dR * sig_R)**2 + (de * sig_enf)**2 + (dx * sig_xi3_val)**2 + (dl * lam_s)**2)
             return val, sig
 
         f1, s1 = eval_with_err(1.0, 0.0)
@@ -153,14 +142,18 @@ def verify_theorem1():
         lob, hib = fc_interval_95(fb, sb)
         results_sppp[name] = (f1, s1, fb, sb)
 
+        # Also check sensitivity when 3p nonflow xi3 = 0 (showing role of HIJING 3p input)
+        f_no3_b, s_no3_b = eval_with_err(lam_b_val, lam_b_err, xi3_val=0.0, sig_xi3_val=0.0)
+
         print(f"  [{name}] a*_data={a_s:.3f} (L_data={L_data:.4f}, L_AMPT/L_data={L_ampt/L_data:.2f}x), enf={enf:.3f}+/-{sig_enf:.3f}, xi3={xi3:.3f}+/-{sig_xi3:.3f}")
         print(f"    Naive STAR         : {100*f_obs:+6.2f} +/- {100*sig_obs:5.2f}% ({f_obs/sig_obs:+.2f} sigma)")
         print(f"    f_nf0 (AMPT vs dat): {100*f_nf0_ampt:+6.2f}% (pub {100*fsum:+.1f}%) vs {100*f_nf0_data:+6.2f}%")
         print(f"    Additive (AMPT a*) : {100*f_add_ampt:+6.2f} +/- {100*sig_add_ampt:5.2f}% ({f_add_ampt/sig_add_ampt:+.2f} sigma)")
-        print(f"    Exact Thm1 lam=1.00: {100*f1:+6.2f} +/- {100*s1:5.2f}% ({f1/s1:+.2f} sigma), FC95=[{100*lo1:4.1f}, {100*hi1:4.1f}]%")
-        print(f"    Exact Thm1 lam=0.88: {100*fb:+6.2f} +/- {100*sb:5.2f}% ({fb/sb:+.2f} sigma), FC95=[{100*lob:4.1f}, {100*hib:4.1f}]%")
+        print(f"    Thm1 (lam=1.00)    : {100*f1:+6.2f} +/- {100*s1:5.2f}% ({f1/s1:+.2f} sigma), FC95=[{100*lo1:4.1f}, {100*hi1:4.1f}]%")
+        print(f"    Thm1 (lam=0.88)    : {100*fb:+6.2f} +/- {100*sb:5.2f}% ({fb/sb:+.2f} sigma), FC95=[{100*lob:4.1f}, {100*hib:4.1f}]%")
+        print(f"    Thm1 (lam=0.88,xi3=0): {100*f_no3_b:+6.2f} +/- {100*s_no3_b:5.2f}% ({f_no3_b/s_no3_b:+.2f} sigma)")
 
-    # 1D. Sensitivity check across a*_data in [0.84, 0.88] for FE
+    # 1C. Sensitivity sweeps over a*_data for both FE and SE (lam_b = 0.88)
     fe_z_vals = []
     for a_test in [0.840, 0.855, 0.870]:
         Lt = 1.0 / a_test**2 - 1.0
@@ -176,13 +169,31 @@ def verify_theorem1():
         sv = np.sqrt((dR * sRt)**2 + (de * senf_fe)**2 + (dx * sxi3_fe)**2 + (dl * 0.08)**2)
         fe_z_vals.append(fv / sv)
     assert all(z < 1.1 for z in fe_z_vals)
-    print(f"  FE significance sweep over a*_data in [0.84, 0.855, 0.87] (lam=0.88): {[round(float(z), 2) for z in fe_z_vals]} sigma (all < 1.1 sigma) [PASS]")
+    print(f"  FE significance sweep over a*_data in [0.840, 0.855, 0.870] (lam=0.88): {[round(float(z), 2) for z in fe_z_vals]} sigma (all < 1.1 sigma) [PASS]")
+
+    se1_z_vals = []
+    for a_test in [0.855, 0.870, 0.885]:
+        Lt = 1.0 / a_test**2 - 1.0
+        Rt = 1.0 + 0.088 * Lt
+        sRt = np.hypot(0.045, 0.024) * Lt
+        enf_se, senf_se = 0.047 * L_ampt, 0.017 * L_ampt
+        xi3_se, sxi3_se = 0.090 * L_ampt, 0.018 * L_ampt
+        fv = exact_f_pp(Rt, a_test, enf_se, xi3_se, 0.88)
+        dR = (exact_f_pp(Rt + eps, a_test, enf_se, xi3_se, 0.88) - exact_f_pp(Rt - eps, a_test, enf_se, xi3_se, 0.88)) / (2 * eps)
+        de = (exact_f_pp(Rt, a_test, enf_se + eps, xi3_se, 0.88) - exact_f_pp(Rt, a_test, enf_se - eps, xi3_se, 0.88)) / (2 * eps)
+        dx = (exact_f_pp(Rt, a_test, enf_se, xi3_se + eps, 0.88) - exact_f_pp(Rt, a_test, enf_se, xi3_se - eps, 0.88)) / (2 * eps)
+        dl = (exact_f_pp(Rt, a_test, enf_se, xi3_se, 0.88 + eps) - exact_f_pp(Rt, a_test, enf_se, xi3_se, 0.88 - eps)) / (2 * eps)
+        sv = np.sqrt((dR * sRt)**2 + (de * senf_se)**2 + (dx * sxi3_se)**2 + (dl * 0.08)**2)
+        se1_z_vals.append(fv / sv)
+    assert all(z > 2.0 for z in se1_z_vals)
+    print(f"  SE(deta=0.1) significance sweep over a*_data in [0.855, 0.870, 0.885] (lam=0.88): {[round(float(z), 2) for z in se1_z_vals]} sigma (all > 2.0 sigma) [PASS]")
     return results_sppp
 
 
 def verify_theorem2():
     print("\n" + "=" * 72)
-    print("THEOREM 2: EXACT CAUCHY-RESIDUE / HOEFFDING & IV THEORY OF ESS vs ESE")
+    print("THEOREM 2: CAUCHY-RESIDUE / HOEFFDING & IV COVARIANCE-LEAKAGE THEORY")
+    print("           (PLUS TWO-COMPONENT TOY-MODEL ILLUSTRATION)")
     print("=" * 72)
 
     # 2A. Verify both exact Cauchy-residue contour integrals to machine precision
@@ -190,8 +201,6 @@ def verify_theorem2():
     max_err_c1 = 0.0
     max_err_c2 = 0.0
     for r in [0.1, 0.25, 0.5, 0.8, 0.99, 1.0, 1.01, 1.5, 2.5]:
-        z = 1.0 + r * np.exp(1j * d_grid)
-        # Handle exact r=1, d=pi singularity cleanly (avoid 0/0 by shifting grid slightly if r==1)
         if r == 1.0:
             dg = d_grid + np.pi / 16384.0
             z = 1.0 + np.exp(1j * dg)
@@ -199,6 +208,7 @@ def verify_theorem2():
             val1 = np.mean(e2psi)
             val2 = np.mean(np.exp(1j * dg) * np.conj(e2psi))
         else:
+            z = 1.0 + r * np.exp(1j * d_grid)
             e2psi = (z / np.abs(z))**2
             val1 = np.mean(e2psi)
             val2 = np.mean(np.exp(1j * d_grid) * np.conj(e2psi))
@@ -231,7 +241,7 @@ def verify_theorem2():
             rem[idx[0][acc], idx[1][acc]] = False
         return out
 
-    # Test ALL-PAIRS exact O(N^2) vs Hoeffding O(N) at N=60 and N=100 (10,000 events)
+    # Test ALL-PAIRS exact O(N^2) vs Hoeffding O(N) at N=60 and N=100 (8,000 events)
     for N_test in [60, 100]:
         E_p = 8000
         Ns_p = int(2 * N_test // 3)
@@ -244,14 +254,12 @@ def verify_theorem2():
         phi_a_all = np.concatenate([ps[:, :Ns_p//2], pa, ps[:, Ns_p//2:], pb], axis=1)
         pt_a_all = np.clip(0.2 + rng.exponential(0.38, (E_p, N_test)), 0.2, 2.0)
 
-        # Exact Hoeffding w1(pT)
         ref_s = np.sort(pt_a_all[:2000].ravel())
         ref_cs = np.concatenate([[0.0], np.cumsum(ref_s**2)])
         ix = np.searchsorted(ref_s, pt_a_all)
         w1 = (ix - ref_cs[ix] / (pt_a_all**2)) / len(ref_s)
         q2_h = (np.sum(w1 * np.cos(2 * phi_a_all), axis=1)**2 + np.sum(w1 * np.sin(2 * phi_a_all), axis=1)**2) / N_test
 
-        # Exact ALL-PAIRS q2_PPOI^2
         px = pt_a_all * np.cos(phi_a_all)
         py = pt_a_all * np.sin(phi_a_all)
         iu, ju = np.triu_indices(N_test, k=1)
@@ -269,12 +277,15 @@ def verify_theorem2():
         assert corr_hp > 0.93
         print(f"Hoeffding Collapse Check (ALL-pairs q2_PPOI^2 vs q2_hoeff^2, N={N_test:3d}): corr = {corr_hp:.4f} [PASS]")
 
-    # 2C. High-precision 200,000-event MC verification of exact zero-CME ESS & ESE intercepts
-    print("\nZero-CME Multi-Cluster MC Verification (200,000 events each; IV and 10-quantile-bin OLS vs Exact Theory):")
+    # 2C. Two-Component Flowing-Cluster Toy MC Verification (200,000 zero-CME events each)
+    # NOTE: These are synthetic two-component toy-MC parameter sets verifying the exact
+    # algebraic IV covariance-leakage formulas across negative-, positive-, and attenuated-
+    # intercept regimes (NOT outputs of AMPT, EBE-AVFD, or fits to STAR BES-II data).
+    print("\nZero-CME Two-Component Toy-MC Closure (200,000 events each; IV and 10-quantile-bin OLS vs Exact IV Formula):")
     scenarios = [
-        ("AMPT-like (k112~1.47)",     80, 20, 0.050, 0.055, 0.25, 0.70, 0.35, 0.45),
-        ("STAR BES-II-like (k~2.56)", 80, 20, 0.040, 0.100, 0.30, 0.75, 0.35, 0.42),
-        ("STAR 200GeV-like (high N)", 200, 50, 0.055, 0.125, 0.45, 0.75, 0.35, 0.55),
+        ("Toy Regime A (low-kappa, neg bias)",       80, 20, 0.050, 0.055, 0.25, 0.70, 0.35, 0.45),
+        ("Toy Regime B (high-kappa, low-N, pos)",    80, 20, 0.040, 0.100, 0.30, 0.75, 0.35, 0.42),
+        ("Toy Regime C (high-kappa, high-N, atten)", 200, 50, 0.055, 0.125, 0.45, 0.75, 0.35, 0.55),
     ]
     N_ev = 200000
     for label, N_s, M_res, v2_s, v2_res, sig_dyn, open_sig, pt_s_sc, pt_d_sc in scenarios:
@@ -305,14 +316,13 @@ def verify_theorem2():
         w1_all = (ix - ref_cs[ix] / (pt_all**2)) / len(ref_s)
         q2_h = (np.sum(w1_all * np.cos(2.0 * phi_all), axis=1)**2 + np.sum(w1_all * np.sin(2.0 * phi_all), axis=1)**2) / N
 
-        # Disjoint forward calorimeter ESE sample (N_fwd = 400, e.g. V0C/EPD, shared dynamical scale)
-        # Fast exact CLT sampling for N_fwd=400 forward tracks (zero autocorrelation with midrapidity):
+        # Disjoint forward calorimeter ESE sample (N_fwd = 400, shared dynamical scale, zero midrapidity autocorrelation)
         v2_fwd = v2_s * scale
         Qfx = rng.normal(400.0 * v2_fwd, np.sqrt(400.0 * (0.5 - v2_fwd**2)))
         Qfy = rng.normal(0.0, np.sqrt(400.0 * 0.5))
         q2_ese = (Qfx**2 + Qfy**2) / 400.0
 
-        # Exact analytical predictions (including exact O(v2^2) and O(1/N) terms)
+        # Exact analytical predictions within this two-component model (including O(v2^2) and O(1/N) terms)
         d1 = np.exp(-0.5 * open_sig**2)
         d2 = np.exp(-2.0 * open_sig**2)
         d3 = np.exp(-4.5 * open_sig**2)
@@ -327,7 +337,6 @@ def verify_theorem2():
         k112 = E_112 / (E_v2 * E_dd1)
         k132 = E_132 / (E_v2 * E_dd1)
 
-        # Exact v2_hat (ES)
         var_v2_stat = (N_s * (0.5 - v2_s**2 * E_sc2) + M_res * (1.0 + d2 - 4.0 * d1**2 * v2_res**2 * E_sc2)) / (N**2)
         var_v2_tot = var_sc * v2_0**2 + var_v2_stat
         cov112_v2 = var_sc * (M_res * v2_res / (Np * Np)) * v2_0 + (M_res / (N * Np * Np)) * (d1 - 2.0 * d1 * v2_res**2 * E_sc2)
@@ -335,7 +344,6 @@ def verify_theorem2():
         I1_v2_ex = (E_112 - (cov112_v2 / var_v2_tot) * E_v2) / E_112
         I3_v2_ex = (E_132 - (cov132_v2 / var_v2_tot) * E_v2) / E_132
 
-        # Exact q2_w^2 formula for BOTH unit weights (q2_1p) and Hoeffding weights (q2_h)
         def exact_q2w_theory(w_s, w_s2, w_d, w_d2):
             mu_w = (N_s * w_s * v2_s + 2 * M_res * w_d * d1 * v2_res) / N
             c_sc2 = N * mu_w**2 - (N_s * w_s2 * v2_s**2 + 4.0 * M_res * w_d**2 * d1**2 * v2_res**2) / N
@@ -347,7 +355,6 @@ def verify_theorem2():
             c1_l = (2.0 * mu_w / (Np * Np)) * M_res * w_d * (d1 * mu_sc - 2.0 * d1 * v2_res**2 * E_sc3)
             c3_l = (2.0 * mu_w / (Np * Np)) * M_res * w_d * (0.5 * (d1 + d3) * mu_sc - 2.0 * d2 * d1 * v2_res**2 * E_sc3)
 
-            # Exact O(1/N) quadratic self-covariance (distinguishing self-daughter w_d2 vs cross-daughter w_d^2)
             cv_q = (1.0 / N**2) * (
                 N_s * (-w_s2 * v2_s * (mu_sc - 2.0 * v2_s**2 * E_sc3))
                 + M_res * (
@@ -378,7 +385,6 @@ def verify_theorem2():
             ("q2^2 (1p-ESS)",         q2_1p,  I1_1p_ex, I3_1p_ex),
             ("q2_hoeff^2 (pair-ESS)", q2_h,   I1_h_ex,  I3_h_ex),
         ]:
-            # Full-sample IV estimator + 10-block standard error
             b1 = np.cov(dg112_c, S)[0, 1] / np.cov(v2_hat, S)[0, 1]
             b3 = np.cov(dg132_c, S)[0, 1] / np.cov(v2_hat, S)[0, 1]
             mc1 = (np.mean(dg112_c) - b1 * np.mean(v2_hat)) / E_112
@@ -409,10 +415,18 @@ def verify_theorem2():
             assert abs(mc3 - th3) < max(0.020, 3.5 * se3), f"Mismatch {label} {sname}: mc3={mc3}+/-{se3} vs th3={th3}"
             print(f"    {sname:22s} | I112: IV={mc1:+.4f}+/-{se1:.4f}, 10bin={bin1:+.4f}, Th={th1:+.4f} | I132: IV={mc3:+.4f}+/-{se3:.4f}, 10bin={bin3:+.4f}, Th={th3:+.4f}")
 
+    # 2D. Parametric sensitivity grid of leading analytical zero-CME pair-ESS bias
+    # Illustrates dependence on unmeasured (kappa_bg^112, w_d/w_eff, R_dyn_w)
+    print("\nParametric Sensitivity of Leading Zero-CME Pair-ESS Intercept I_112/Dg_bkgd = (1 - 2*(w_d/w_eff)/k112)/(1 + R_dyn_w):")
+    print(f"  {'k112_bg':>7s} | {'w_d/w_eff':>9s} | {'R_dyn_w=0.1':>11s} | {'R_dyn_w=0.5':>11s} | {'R_dyn_w=1.5':>11s}")
+    for k_bg, wrat in [(1.3, 1.0), (1.3, 1.2), (2.4, 1.0), (2.4, 1.2), (2.4, 1.4), (3.0, 1.0), (3.0, 1.2), (3.0, 1.5)]:
+        vals = [(1.0 - 2.0 * wrat / k_bg) / (1.0 + Rd) for Rd in [0.1, 0.5, 1.5]]
+        print(f"  {k_bg:7.1f} | {wrat:9.1f} | {100*vals[0]:+10.1f}% | {100*vals[1]:+10.1f}% | {100*vals[2]:+10.1f}%")
+
 
 def verify_theorem3():
     print("\n" + "=" * 72)
-    print("THEOREM 3: EXACT NONLINEAR SELF-CONSISTENT STAR ISOBAR RE-ANALYSIS")
+    print("THEOREM 3: NONLINEAR SELF-CONSISTENT STAR ISOBAR RE-ANALYSIS")
     print("=" * 72)
 
     # Inputs verbatim from STAR PRC 110, 014905 (2024), arXiv:2310.13096 Table II & Table I
@@ -440,7 +454,7 @@ def verify_theorem3():
 
     # 3B. Exact 3PC signal factor & N^{-p} multiplicity dilution
     N_rat = 1.044
-    v2_true_rat = 1.0215  # 2310.13096 L539
+    v2_true_rat = 1.0215  # 2310.13096 L548
     print("\n95% CL Feldman-Cousins Upper Limits on f_CME^Ru (exact 3PC signal factor):")
     print(f"  {'Method':11s} | {'Pub':>6s} | {'p=0 (dB2=15%)':>13s} | {'p=0.5 (15%)':>11s} | {'p=1 (15%)':>9s} | {'p=1 (13%)':>9s}")
     iso_fits = {}
@@ -458,9 +472,7 @@ def verify_theorem3():
                 iso_fits[(iso_names[i], p_dil)] = (f_ru, s_ru)
         print(f"  {iso_names[i]:11s} | {ul_pub[i]:5.1f}% | {row[0]:12.2f}% | {row[1]:10.2f}% | {row[2]:8.2f}% | {row[3]:8.2f}%")
 
-    # 3C. Exact self-consistent ZDC-C2p CME feedback elimination across all 4 measurements
-    # In 2310.13096 Table II, third term t3 = prefac * bracket where
-    # bracket = delta(C3p)/C3p - (dr/r + dN/N) - dN/N - delta(v2^2)/v2^2
+    # 3C. Self-consistent ZDC-C2p CME feedback elimination across all 4 measurements
     dC3_C3 = np.array([-0.0054, -0.0054, -0.0035, -0.0180])
     dv2sq = 1.0215**2 - 1.0  # +0.04346
     dN_N = 0.044
@@ -471,11 +483,9 @@ def verify_theorem3():
         pref0 = t3[i] / bracket
         r_nv2 = 1.0 / pref0 - 1.0
         nf_rat = 1.0 / (1.0 - t2[i])
-        # Remove ad-hoc ZDC-CME systematic (Table I) so we don't double-count
         sig_Yb_noZ = np.hypot(Yb_st[i], np.sqrt(max(0.0, Yb_sy[i]**2 - zdc_sys_pub[i]**2)))
         sig_noZ = np.hypot(np.hypot(Y_st[i], Y_sy[i]), sig_Yb_noZ)
 
-        # Shift in Y_bkgd at f_Ru = 10%
         f_zdc_10 = 0.10 / (lam_a2_iso + (1.0 - lam_a2_iso) * 0.10)
         dYb_10 = (1.0 / (1.0 + r_nv2 * (1.0 - f_zdc_10)) - pref0) * bracket
 
@@ -538,30 +548,24 @@ def verify_theorem4(results_sppp, iso_fits):
     assert abs(100 * ul_al_sp - 32.91) < 0.10
     print(f"\nALICE Feb 2026 (2602.22900) FC95 verification: Glauber={100*ul_al_gl:.2f}% (pub 7%), TRENTo={100*ul_al_tr:.2f}% (pub 6%), SP/PP={100*ul_al_sp:.2f}% (pub 33%) [PASS]")
 
+    # Clean 3-dataset LHC 5.02 TeV joint likelihood (ALICE26 ESE + ALICE26 SP/PP + CMS p1-corr ESE)
+    # Note: ALICE 2020 mixed-harmonics (2005.14640) is excluded from this GLS fit because its
+    # reported +/-0.029 is statistical-only (plus ~7% correlated systematic giving 15-18% 95% CL
+    # and excluding kappa_2 ~ kappa_3 model systematic).
     print("\nPost-Feb-2026 Combined LHC 5.02 TeV Joint Likelihood (ALICE26 ESE + ALICE26 SP/PP + CMS p1-corr ESE):")
     for lbl, f_al, s_al, p1_c in [
-        ("TRENTo (p1=0.20)", 0.025, 0.018, 0.20),
+        ("TRENTo (p1=0.20)",  0.025, 0.018, 0.20),
         ("Glauber (p1=0.30)", 0.028, 0.021, 0.30),
     ]:
         f_c, s_c = f_cms0 / (1.0 - p1_c), s_cms0 / (1.0 - p1_c)
-        # 3-dataset model-independent (ESE + SP/PP)
         vals3 = np.array([f_al, -0.096, f_c])
         errs3 = np.array([s_al, 0.214, s_c])
         w3 = 1.0 / errs3**2
         fj3 = np.sum(w3 * vals3) / np.sum(w3)
         sj3 = 1.0 / np.sqrt(np.sum(w3))
         c2_3 = np.sum(w3 * (vals3 - fj3)**2)
-        lo3, hi3 = fc_interval_95(fj3, sj3)
-        # 4-dataset (+ ALICE 2005.14640 mixed-harmonics +0.003 +/- 0.029)
-        vals4 = np.append(vals3, 0.003)
-        errs4 = np.append(errs3, 0.029)
-        w4 = 1.0 / errs4**2
-        fj4 = np.sum(w4 * vals4) / np.sum(w4)
-        sj4 = 1.0 / np.sqrt(np.sum(w4))
-        c2_4 = np.sum(w4 * (vals4 - fj4)**2)
-        lo4, hi4 = fc_interval_95(fj4, sj4)
+        _, hi3 = fc_interval_95(fj3, sj3)
         print(f"  {lbl:18s} | 3-data: {100*fj3:+.2f}+/-{100*sj3:.2f}% (chi2/2={c2_3:.2f}, p={chi2.sf(c2_3,2):.2f}), FC95<{100*hi3:.2f}%")
-        print(f"  {'':18s} | 4-data: {100*fj4:+.2f}+/-{100*sj4:.2f}% (chi2/3={c2_4:.2f}, p={chi2.sf(c2_4,3):.2f}), FC95<{100*hi4:.2f}%")
 
     # 4B. RHIC 200 GeV cross-system global fit (Au+Au + Isobars)
     f_se1, s_se1, f_seb, s_seb = results_sppp["SE deta=0.1"]
@@ -582,7 +586,7 @@ def verify_theorem4(results_sppp, iso_fits):
             s = np.array([s_sp, 0.064, s_is, 0.125])
             k = np.array([1.0, 1.0, 1.0 / R_ar, 1.0 / R_ar])
             C = np.diag(s**2)
-            C[0, 1] = C[1, 0] = 0.30 * 0.045 * 0.040  # stat overlap between STAR Au+Au analyses
+            C[0, 1] = C[1, 0] = 0.30 * 0.045 * 0.040  # stat overlap between STAR 2011/14/16 Au+Au analyses
             Ci = np.linalg.inv(C)
             vf = 1.0 / (k @ Ci @ k)
             fh = (k @ Ci @ y) * vf
@@ -592,10 +596,9 @@ def verify_theorem4(results_sppp, iso_fits):
             print(f"    R_Au/Ru={R_ar:.1f}: f_Au={100*fh:+5.2f}+/-{100*sf:4.2f}% ({fh/sf:+.2f} sig), FC95=[{100*lo:4.1f}, {100*hi:4.1f}]%, chi2/3={c2:.2f} (p={chi2.sf(c2,3):.2f})")
 
     # 4C. STAR Au+Au 27 GeV SP/PP (2209.03467) conversion to f_CME bounds
-    print("\nSTAR Au+Au 27 GeV SP/PP (2209.03467, 10-50%) exact conversion of D = A/a - 1 to f_CME:")
+    print("\nSTAR Au+Au 27 GeV SP/PP (2209.03467, 10-50%) conversion of D = A/a - 1 to f_CME:")
     for plane, D_val, D_err in [("Forward EPD Psi_2", 0.011, 0.046), ("Midrapidity TPC Psi_2", 0.069, 0.043)]:
         _, ul_D = fc_interval_95(D_val, D_err)
-        # Convert using representative a_27 = 0.85, lam_b = 0.88 -> denom = 1/(0.88*0.85^2) - 1 = 0.573
         denom_27 = 1.0 / (0.88 * 0.85**2) - 1.0
         _, ul_f = fc_interval_95(D_val / denom_27, D_err / denom_27)
         print(f"  {plane:22s}: D={100*D_val:+5.1f}+/-{100*D_err:4.1f}% (FC95 D<{100*ul_D:4.1f}%) -> f_CME(a=0.85,lam=0.88)={100*D_val/denom_27:+5.1f}+/-{100*D_err/denom_27:4.1f}% (FC95<{100*ul_f:4.1f}%)")
@@ -606,17 +609,25 @@ def verify_theorem5():
     print("THEOREM 5: CRAMER-RAO / FISHER SYSTEMATIC FLOOR & 5-SIGMA DISCOVERY")
     print("=" * 72)
 
-    # 5A. Null-hypothesis decoupling check: at f_CME = 0, dR*/d(lam_b) == 0 identically!
     a_s = 0.870
     L_d = 1.0 / a_s**2 - 1.0
     sig_R_run25 = (0.045 * L_d) / np.sqrt(10.0)
 
-    # Verify dR*/d(lam_b) = 0 at f_true = 0
+    # Exact null-hypothesis decoupling check via forward models: at f_CME = 0,
+    # dR*/d(lam_b) == 0 and dp1_data/dp1_MC == 0 (while both are nonzero for f > 0)
     enf0, xi30 = 0.032, 0.062
-    R_at_0_lam1 = (1.0 + enf0) / (1.0 + xi30)
-    R_at_0_lam08 = (1.0 + enf0) / (1.0 + xi30)
-    assert abs(R_at_0_lam1 - R_at_0_lam08) == 0.0
-    print("Null-hypothesis decoupling check (dR*/dlam_b = 0 and dp1_data/dp1_MC = 0 at H0) [PASS]")
+    def R_star_fwd(ft, lam_val, a_val=a_s, enf_val=enf0, xi3_val=xi30, rho_val=1.0):
+        return (1.0 + enf_val) * (rho_val * (1.0 - ft) + ft / (lam_val * a_val**2 * (1.0 + enf_val))) / ((1.0 + xi3_val) * (1.0 - ft) + ft)
+    def p1_data_fwd(ft, p1_mc):
+        return 1.0 - ft * (1.0 - p1_mc)
+    eps_d = 1e-6
+    dR_dlam_0 = (R_star_fwd(0.0, 0.88 + eps_d) - R_star_fwd(0.0, 0.88 - eps_d)) / (2.0 * eps_d)
+    dR_dlam_10 = (R_star_fwd(0.10, 0.88 + eps_d) - R_star_fwd(0.10, 0.88 - eps_d)) / (2.0 * eps_d)
+    dp1_dmc_0 = (p1_data_fwd(0.0, 0.25 + eps_d) - p1_data_fwd(0.0, 0.25 - eps_d)) / (2.0 * eps_d)
+    dp1_dmc_10 = (p1_data_fwd(0.10, 0.25 + eps_d) - p1_data_fwd(0.10, 0.25 - eps_d)) / (2.0 * eps_d)
+    assert abs(dR_dlam_0) < 1e-14 and abs(dR_dlam_10) > 0.1
+    assert abs(dp1_dmc_0) < 1e-14 and abs(dp1_dmc_10 - 0.10) < 1e-10
+    print(f"Null-hypothesis decoupling check (|dR*/dlam_b|_0={abs(dR_dlam_0):.1e}, |dp1/dp1_MC|_0={abs(dp1_dmc_0):.1e}; nonzero at f=10%) [PASS]")
 
     # 5B. STAR Run 23-25 (10x Au+Au 200 GeV, 20-50% SE)
     print("\nSTAR Run 23-25 (10x Au+Au 200 GeV, 20-50% SE) Discovery Z_disc & Total Uncertainty:")
@@ -637,7 +648,6 @@ def verify_theorem5():
             + ((1.0 + enf) * sxi3 / (1.0 + xi3)**2)**2
             + ((1.0 + enf) * srho / (1.0 + xi3))**2
         )
-        # Exact minimum f_CME reachable at 5 sigma in this regime:
         def Z_of_f(ft):
             Rs = (1.0 + enf) * ((1.0 - ft) + ft / (lam * a_true2)) / ((1.0 + xi3) * (1.0 - ft) + ft)
             return (Rs - R0) / sig_null_R
@@ -655,7 +665,7 @@ def verify_theorem5():
             s_ex = abs(dR) * sexp_R
             s_tot = np.sqrt(s_st**2 + s_nf**2 + s_lm**2 + s_ex**2)
             print(f"    f_true={100*ft:4.1f}%: Z_disc={Z_of_f(ft):5.2f} sig | stat={100*s_st:.2f}%, nf_floor={100*s_nf:.2f}%, lam_b={100*s_lm:.2f}%, tot={100*s_tot:.2f}%")
-        print(f"    -> Exact 5-sigma discovery threshold: f_CME >= {100*f_5sig:.2f}%")
+        print(f"    -> 5-sigma discovery threshold: f_CME >= {100*f_5sig:.2f}%")
 
     # 5C. ALICE Run 3/4 (20x Pb-Pb 5.36 TeV)
     print("\nALICE Run 3/4 (20x Pb-Pb 5.36 TeV) Discovery Thresholds:")

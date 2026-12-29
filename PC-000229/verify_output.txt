@@ -1,65 +1,76 @@
 ========================================================================
-THEOREM 1: EXACT NONLINEAR SP/PP INVERSION & STAR Au+Au 200 GeV AUDIT
+THEOREM 1: NONLINEAR SP/PP INVERSION & STAR Au+Au 200 GeV RE-ANALYSIS
 ========================================================================
 Identity 1a (xi3 form, 10,000 random trials)  max |err| = 1.282e-13  [PASS]
 Identity 1b (eta3 form, 10,000 random trials) max |err| = 3.937e-13  [PASS]
-
-Audit of linearized eta3 formula (arXiv:2511.07358 L749-754) vs Exact Theorem 1b:
-  enf=0.15, eta3=2.0, f_true=0.10 -> f_L751=0.0850 (bias -15.0%), f_exact=0.1000
-  enf=0.20, eta3=2.5, f_true=0.15 -> f_L751=0.1050 (bias -30.0%), f_exact=0.1500
-  enf=0.10, eta3=3.0, f_true=0.10 -> f_L751=0.0800 (bias -20.0%), f_exact=0.1000
 
 STAR Au+Au 200 GeV (20-50%) SP/PP Re-Analysis (L_AMPT=0.6866 vs L_data):
   [FE 0.2-2.0] a*_data=0.855 (L_data=0.3679, L_AMPT/L_data=1.87x), enf=0.113+/-0.029, xi3=0.083+/-0.016
     Naive STAR         : +14.70 +/-  5.02% (+2.93 sigma)
     f_nf0 (AMPT vs dat):  +4.06% (pub +4.1%) vs  +7.58%
     Additive (AMPT a*) : +10.60 +/-  6.95% (+1.52 sigma)
-    Exact Thm1 lam=1.00:  +8.29 +/- 10.73% (+0.77 sigma), FC95=[ 0.0, 29.3]%
-    Exact Thm1 lam=0.88:  +5.37 +/-  7.25% (+0.74 sigma), FC95=[ 0.0, 19.6]%
+    Thm1 (lam=1.00)    :  +8.29 +/- 10.73% (+0.77 sigma), FC95=[ 0.0, 29.3]%
+    Thm1 (lam=0.88)    :  +5.37 +/-  7.25% (+0.74 sigma), FC95=[ 0.0, 19.6]%
+    Thm1 (lam=0.88,xi3=0): -13.42 +/-  9.54% (-1.41 sigma)
   [SE deta=0.1] a*_data=0.870 (L_data=0.3212, L_AMPT/L_data=2.14x), enf=0.032+/-0.012, xi3=0.062+/-0.012
     Naive STAR         :  +8.80 +/-  5.10% (+1.73 sigma)
     f_nf0 (AMPT vs dat):  -4.05% (pub -4.0%) vs  -8.66%
     Additive (AMPT a*) : +12.80 +/-  5.77% (+2.22 sigma)
-    Exact Thm1 lam=1.00: +16.89 +/-  6.36% (+2.66 sigma), FC95=[ 5.6, 29.4]%
-    Exact Thm1 lam=0.88: +11.18 +/-  5.20% (+2.15 sigma), FC95=[ 2.6, 21.4]%
+    Thm1 (lam=1.00)    : +16.89 +/-  6.36% (+2.66 sigma), FC95=[ 5.6, 29.4]%
+    Thm1 (lam=0.88)    : +11.18 +/-  5.20% (+2.15 sigma), FC95=[ 2.6, 21.4]%
+    Thm1 (lam=0.88,xi3=0):  -0.85 +/-  4.31% (-0.20 sigma)
   [SE deta=0.3] a*_data=0.875 (L_data=0.3061, L_AMPT/L_data=2.24x), enf=0.022+/-0.012, xi3=0.058+/-0.012
     Naive STAR         :  +6.30 +/-  5.59% (+1.13 sigma)
     f_nf0 (AMPT vs dat):  -4.92% (pub -5.0%) vs -11.03%
     Additive (AMPT a*) : +11.30 +/-  6.17% (+1.83 sigma)
-    Exact Thm1 lam=1.00: +16.36 +/-  6.70% (+2.44 sigma), FC95=[ 4.8, 29.5]%
-    Exact Thm1 lam=0.88: +10.77 +/-  5.32% (+2.02 sigma), FC95=[ 2.0, 21.2]%
-  FE significance sweep over a*_data in [0.84, 0.855, 0.87] (lam=0.88): [0.91, 0.74, 0.56] sigma (all < 1.1 sigma) [PASS]
+    Thm1 (lam=1.00)    : +16.36 +/-  6.70% (+2.44 sigma), FC95=[ 4.8, 29.5]%
+    Thm1 (lam=0.88)    : +10.77 +/-  5.32% (+2.02 sigma), FC95=[ 2.0, 21.2]%
+    Thm1 (lam=0.88,xi3=0):  -0.58 +/-  4.58% (-0.13 sigma)
+  FE significance sweep over a*_data in [0.840, 0.855, 0.870] (lam=0.88): [0.91, 0.74, 0.56] sigma (all < 1.1 sigma) [PASS]
+  SE(deta=0.1) significance sweep over a*_data in [0.855, 0.870, 0.885] (lam=0.88): [2.17, 2.15, 2.12] sigma (all > 2.0 sigma) [PASS]
 
 ========================================================================
-THEOREM 2: EXACT CAUCHY-RESIDUE / HOEFFDING & IV THEORY OF ESS vs ESE
+THEOREM 2: CAUCHY-RESIDUE / HOEFFDING & IV COVARIANCE-LEAKAGE THEORY
+           (PLUS TWO-COMPONENT TOY-MODEL ILLUSTRATION)
 ========================================================================
 Cauchy-Residue Lemma 1 (E[e^(2i phi_ij)] = max(0,1-r^2) e^(2i phi_i)): max |err| = 1.388e-16 [PASS]
 Cauchy-Residue Lemma 2 (E[e^(i(a+b-2phi_ab))] = min(r, 1/r))         : max |err| = 1.241e-16 [PASS]
 Hoeffding Collapse Check (ALL-pairs q2_PPOI^2 vs q2_hoeff^2, N= 60): corr = 0.9419 [PASS]
 Hoeffding Collapse Check (ALL-pairs q2_PPOI^2 vs q2_hoeff^2, N=100): corr = 0.9651 [PASS]
 
-Zero-CME Multi-Cluster MC Verification (200,000 events each; IV and 10-quantile-bin OLS vs Exact Theory):
+Zero-CME Two-Component Toy-MC Closure (200,000 events each; IV and 10-quantile-bin OLS vs Exact IV Formula):
 
-  [AMPT-like (k112~1.47)] N=120, M=20, k112=1.474, k132=0.553, w_d/w_avg=1.129
+  [Toy Regime A (low-kappa, neg bias)] N=120, M=20, k112=1.474, k132=0.553, w_d/w_avg=1.129
     ESE (disjoint q2_fwd)  | I112: IV=+0.0672+/-0.1172, 10bin=+0.0655, Th=+0.0000 | I132: IV=+0.3406+/-0.1493, 10bin=+0.2906, Th=+0.0000
     v2_hat (ES)            | I112: IV=-0.2001+/-0.0044, 10bin=-0.2009, Th=-0.1990 | I132: IV=-0.8301+/-0.0108, 10bin=-0.8298, Th=-0.8108
     q2^2 (1p-ESS)          | I112: IV=-0.1881+/-0.0061, 10bin=-0.1924, Th=-0.1934 | I132: IV=-0.8203+/-0.0140, 10bin=-0.8239, Th=-0.8171
     q2_hoeff^2 (pair-ESS)  | I112: IV=-0.3135+/-0.0077, 10bin=-0.3141, Th=-0.3249 | I132: IV=-1.0164+/-0.0207, 10bin=-1.0116, Th=-1.0218
 
-  [STAR BES-II-like (k~2.56)] N=120, M=20, k112=2.556, k132=0.830, w_d/w_avg=1.094
+  [Toy Regime B (high-kappa, low-N, pos)] N=120, M=20, k112=2.556, k132=0.830, w_d/w_avg=1.094
     ESE (disjoint q2_fwd)  | I112: IV=-0.0005+/-0.0373, 10bin=+0.0047, Th=+0.0000 | I132: IV=-0.0136+/-0.1103, 10bin=-0.0257, Th=+0.0000
     v2_hat (ES)            | I112: IV=+0.2863+/-0.0024, 10bin=+0.2857, Th=+0.2875 | I132: IV=-0.1978+/-0.0097, 10bin=-0.1983, Th=-0.1881
     q2^2 (1p-ESS)          | I112: IV=+0.2970+/-0.0027, 10bin=+0.2948, Th=+0.2972 | I132: IV=-0.1967+/-0.0100, 10bin=-0.1988, Th=-0.1911
     q2_hoeff^2 (pair-ESS)  | I112: IV=+0.2375+/-0.0036, 10bin=+0.2373, Th=+0.2431 | I132: IV=-0.2830+/-0.0150, 10bin=-0.2886, Th=-0.2869
 
-  [STAR 200GeV-like (high N)] N=300, M=50, k112=2.431, k132=0.789, w_d/w_avg=1.227
+  [Toy Regime C (high-kappa, high-N, atten)] N=300, M=50, k112=2.431, k132=0.789, w_d/w_avg=1.227
     ESE (disjoint q2_fwd)  | I112: IV=+0.0098+/-0.0088, 10bin=+0.0093, Th=+0.0000 | I132: IV=+0.0004+/-0.0162, 10bin=-0.0016, Th=+0.0000
     v2_hat (ES)            | I112: IV=+0.1835+/-0.0018, 10bin=+0.1826, Th=+0.1822 | I132: IV=-0.1718+/-0.0081, 10bin=-0.1736, Th=-0.1720
     q2^2 (1p-ESS)          | I112: IV=+0.1854+/-0.0021, 10bin=+0.1826, Th=+0.1859 | I132: IV=-0.1700+/-0.0077, 10bin=-0.1726, Th=-0.1699
     q2_hoeff^2 (pair-ESS)  | I112: IV=+0.0852+/-0.0027, 10bin=+0.0805, Th=+0.0891 | I132: IV=-0.3392+/-0.0075, 10bin=-0.3426, Th=-0.3362
 
+Parametric Sensitivity of Leading Zero-CME Pair-ESS Intercept I_112/Dg_bkgd = (1 - 2*(w_d/w_eff)/k112)/(1 + R_dyn_w):
+  k112_bg | w_d/w_eff | R_dyn_w=0.1 | R_dyn_w=0.5 | R_dyn_w=1.5
+      1.3 |       1.0 |      -49.0% |      -35.9% |      -21.5%
+      1.3 |       1.2 |      -76.9% |      -56.4% |      -33.8%
+      2.4 |       1.0 |      +15.2% |      +11.1% |       +6.7%
+      2.4 |       1.2 |       +0.0% |       +0.0% |       +0.0%
+      2.4 |       1.4 |      -15.2% |      -11.1% |       -6.7%
+      3.0 |       1.0 |      +30.3% |      +22.2% |      +13.3%
+      3.0 |       1.2 |      +18.2% |      +13.3% |       +8.0%
+      3.0 |       1.5 |       +0.0% |       +0.0% |       +0.0%
+
 ========================================================================
-THEOREM 3: EXACT NONLINEAR SELF-CONSISTENT STAR ISOBAR RE-ANALYSIS
+THEOREM 3: NONLINEAR SELF-CONSISTENT STAR ISOBAR RE-ANALYSIS
 ========================================================================
 Exact nonlinear product Y_bkgd vs Table II linear sum: max |diff| = 0.00006 [PASS]
 
@@ -88,9 +99,7 @@ ALICE Feb 2026 (2602.22900) FC95 verification: Glauber=6.92% (pub 7%), TRENTo=6.
 
 Post-Feb-2026 Combined LHC 5.02 TeV Joint Likelihood (ALICE26 ESE + ALICE26 SP/PP + CMS p1-corr ESE):
   TRENTo (p1=0.20)   | 3-data: +2.23+/-1.60% (chi2/2=0.37, p=0.83), FC95<5.37%
-                     | 4-data: +1.77+/-1.40% (chi2/3=0.71, p=0.87), FC95<4.53%
   Glauber (p1=0.30)  | 3-data: +2.48+/-1.86% (chi2/2=0.38, p=0.83), FC95<6.13%
-                     | 4-data: +1.84+/-1.57% (chi2/3=0.78, p=0.85), FC95<4.91%
 
 RHIC 200 GeV Cross-System Global Fit (Au+Au SP/PP SE + Au+Au InvMass + Isobar + Isobar ZDC):
   [lam_b=0.88, p=1, G3 FE]
@@ -114,14 +123,14 @@ RHIC 200 GeV Cross-System Global Fit (Au+Au SP/PP SE + Au+Au InvMass + Isobar + 
     R_Au/Ru=4.0: f_Au=+7.70+/-4.25% (+1.81 sig), FC95=[ 0.0, 16.0]%, chi2/3=2.00 (p=0.57)
     R_Au/Ru=5.0: f_Au=+7.75+/-4.28% (+1.81 sig), FC95=[ 0.0, 16.1]%, chi2/3=2.01 (p=0.57)
 
-STAR Au+Au 27 GeV SP/PP (2209.03467, 10-50%) exact conversion of D = A/a - 1 to f_CME:
+STAR Au+Au 27 GeV SP/PP (2209.03467, 10-50%) conversion of D = A/a - 1 to f_CME:
   Forward EPD Psi_2     : D= +1.1+/- 4.6% (FC95 D<10.1%) -> f_CME(a=0.85,lam=0.88)= +1.9+/- 8.0% (FC95<17.7%)
   Midrapidity TPC Psi_2 : D= +6.9+/- 4.3% (FC95 D<15.3%) -> f_CME(a=0.85,lam=0.88)=+12.0+/- 7.5% (FC95<26.8%)
 
 ========================================================================
 THEOREM 5: CRAMER-RAO / FISHER SYSTEMATIC FLOOR & 5-SIGMA DISCOVERY
 ========================================================================
-Null-hypothesis decoupling check (dR*/dlam_b = 0 and dp1_data/dp1_MC = 0 at H0) [PASS]
+Null-hypothesis decoupling check (|dR*/dlam_b|_0=0.0e+00, |dp1/dp1_MC|_0=0.0e+00; nonzero at f=10%) [PASS]
 
 STAR Run 23-25 (10x Au+Au 200 GeV, 20-50% SE) Discovery Z_disc & Total Uncertainty:
   [A: Current TPC-SE nonflow (2106.15595)]
@@ -129,19 +138,19 @@ STAR Run 23-25 (10x Au+Au 200 GeV, 20-50% SE) Discovery Z_disc & Total Uncertain
     f_true= 5.0%: Z_disc= 1.43 sig | stat=0.91%, nf_floor=3.17%, lam_b=1.28%, tot=3.62%
     f_true= 8.0%: Z_disc= 2.29 sig | stat=0.91%, nf_floor=3.08%, lam_b=2.05%, tot=3.89%
     f_true=10.0%: Z_disc= 2.86 sig | stat=0.91%, nf_floor=3.03%, lam_b=2.56%, tot=4.14%
-    -> Exact 5-sigma discovery threshold: f_CME >= 17.41%
+    -> 5-sigma discovery threshold: f_CME >= 17.41%
   [B: 4x nonflow suppression (iTPC+EPD)  ]
     f_true= 3.0%: Z_disc= 2.11 sig | stat=0.91%, nf_floor=1.00%, lam_b=0.40%, tot=1.46%
     f_true= 5.0%: Z_disc= 3.51 sig | stat=0.91%, nf_floor=0.98%, lam_b=0.67%, tot=1.54%
     f_true= 8.0%: Z_disc= 5.63 sig | stat=0.91%, nf_floor=0.95%, lam_b=1.07%, tot=1.74%
     f_true=10.0%: Z_disc= 7.03 sig | stat=0.91%, nf_floor=0.93%, lam_b=1.34%, tot=1.91%
-    -> Exact 5-sigma discovery threshold: f_CME >= 7.11%
+    -> 5-sigma discovery threshold: f_CME >= 7.11%
   [C: 10x nonflow suppression (ultimate) ]
     f_true= 3.0%: Z_disc= 2.85 sig | stat=0.91%, nf_floor=0.47%, lam_b=0.20%, tot=1.06%
     f_true= 5.0%: Z_disc= 4.76 sig | stat=0.91%, nf_floor=0.46%, lam_b=0.34%, tot=1.09%
     f_true= 8.0%: Z_disc= 7.61 sig | stat=0.91%, nf_floor=0.45%, lam_b=0.54%, tot=1.17%
     f_true=10.0%: Z_disc= 9.52 sig | stat=0.91%, nf_floor=0.44%, lam_b=0.68%, tot=1.23%
-    -> Exact 5-sigma discovery threshold: f_CME >= 5.25%
+    -> 5-sigma discovery threshold: f_CME >= 5.25%
 
 ALICE Run 3/4 (20x Pb-Pb 5.36 TeV) Discovery Thresholds:
   ESE (TRENTo, 5-60%, sys_floor=0.50%)      : stat= 0.40%, sys= 0.50%, tot= 0.64%, 5sig>= 3.21%, 95%UL(0)= 1.26%
@@ -150,5 +159,5 @@ ALICE Run 3/4 (20x Pb-Pb 5.36 TeV) Discovery Thresholds:
   SP/PP (ZDC 10-50%, calibrated sys=1.0%)   : stat= 3.38%, sys= 1.00%, tot= 3.52%, 5sig>=17.61%, 95%UL(0)= 6.90%
 
 ========================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 45.04 s.
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 45.23 s.
 ========================================================================

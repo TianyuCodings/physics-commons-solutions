@@ -1,12 +1,14 @@
 ========================================================================
-SUITE 1: Theorem 1 — Decoupling & 4D Anisotropic Rotating Reconstruction
+SUITE 1: Theorem 1 — Decoupling, 4D Reconstruction & Iff Conditions
 ========================================================================
 [1a] Schur-complement decoupling max rel err (d=3,4; 50 trials): 1.443e-15
 [1b] Pure AdS_3 exact Hamilton-Jacobi & Abel normalization check: PASS (<1e-14)
 [1c] u=0.15: max rel err across (F,G,H11,H12,H22,V1,V2) = 7.39e-05 | Gt/Ft spread = 1.61e-05 | shift lin err = 8.62e-07
 [1c] u=0.25: max rel err across (F,G,H11,H12,H22,V1,V2) = 1.12e-04 | Gt/Ft spread = 1.00e-05 | shift lin err = 2.38e-06
 [1c] u=0.35: max rel err across (F,G,H11,H12,H22,V1,V2) = 3.17e-04 | Gt/Ft spread = 4.58e-04 | shift lin err = 6.52e-06
-[1d] Characteristic PDE check |D_k^2 B| / |D_k B| = 1.144e-10
+[1d] Characteristic PDEs: |D_k^2 B|/|D_k B| = 4.240e-10 | |D_k(rho/du_dw)|/(rho/du_dw) = 1.889e-08
+[1e] Converse necessity checks: (i) perturbed rho keeps D_k^2 B=0 but |D_k(rho/du_dw)|/sig = 1.210e-01, Gt(k=0.2) vs Gt(k=0) mismatch = 4.721e-02;
+     (ii) positive basis Ft=(2,2,4.5) yields non-positive M with lambda_min(M) = -0.500 < 0
 SUITE 1 PASSED.
 
 ========================================================================
@@ -34,21 +36,26 @@ SUITE 3: Theorem 3 — Covariant vs Equal-Time Entanglement Shadows
      rm/rp=0.99: r_stat=1.662594, r_cov=1.644917, dt_opt=+1.03621, (r_cov-rp)/(r_stat-rp)=0.89128
      rm/rp=1.00: r_stat=1.670227, r_cov=1.652316, dt_opt=+1.04155, (r_cov-rp)/(r_stat-rp)=0.89478
 [3c] Tangent-derivative hyperbolic identity max rel err: 8.801e-16
-[3d] Perturbation-invisibility inside shadow (r_+, r_cov): bump(r_mid)=0.0920 > 0, |L_pert - L_0| = 0.0e+00 (exact)
+[3d] Perturbation-invisibility inside shadow (r_+, r_cov): bump(r_mid)=0.0920 > 0, bump(r_+)=0, |L_pert - L_0| = 0.0e+00 (exact)
 SUITE 3 PASSED.
 
 ========================================================================
-SUITE 4: Theorem 4 — Radial Null Curvature R_kk(u) & Momentum Flux G_0a(u)
+SUITE 4: Theorem 4 — Full Null Curvature, NEC & Observable Separation
 ========================================================================
-[4a] d=2 (D=3): R_kk=0.16251054 (err=1.51e-10, V-indep=7.11e-13) | G_0a max err=2.17e-11
-[4a] d=3 (D=4): R_kk=0.63164293 (err=5.90e-09, V-indep=3.44e-13) | G_0a max err=4.30e-11
-[4a] d=4 (D=5): R_kk=1.17193748 (err=2.76e-08, V-indep=1.05e-11) | G_0a max err=3.23e-10
-[4b] Rotating BTZ exact vacuum check: R_kk=0 (<1e-7), Pi_phi=-5.600000 (exact to 1e-13)
-[4c] NEC-satisfying: R_kk=+0.631643, (-d ln Q/du - Tr(Sigma^2)/u)=+0.575546
-[4c] NEC-violating : R_kk=-2.288214, (-d ln Q/du - Tr(Sigma^2)/u)=-2.662633
-[4d] End-to-end boundary->bulk 8*pi*G_N T_kk(u=0.30): rec=0.232981, true=0.232871, rel_err=4.70e-04
+[4a] d=2 (D=3): R_kk err=1.51e-10 (V-indep=7.11e-13) | G_0a err=2.17e-11 | R_perp err=8.79e-11 | oblique err=1.52e-10
+[4a] d=3 (D=4): R_kk err=5.90e-09 (V-indep=3.44e-13) | G_0a err=4.30e-11 | R_perp err=3.09e-09 | oblique err=5.83e-09
+[4a] d=4 (D=5): R_kk err=2.76e-08 (V-indep=1.05e-11) | G_0a err=3.23e-10 | R_perp err=8.42e-10 | oblique err=2.75e-08
+[4b] Rotating BTZ exact vacuum check: R_kk=0, R_perp=0 (<1e-7), Pi_phi=-5.600000 (exact to 1e-13)
+[4c-i] Point 2 static bump counterexample (A''<0, f=1+eps*bump): min R_kk=+0.022872 (>0 everywhere), min R_perp=-0.316746 (<0!), R_perp(r0)=-0.112886 (ana=-0.112886), int(e^{2A}sqrt(f)R_perp)=8.65e-09
+[4c-ii] Oblique NEC test (G_0x!=0): R_kk=+0.018683>0, R(l+)=+0.530205>0, R(l-)=+1.301718>0, yet oblique R(n_*,n_*)=-0.022778<0 (err=3.09e-16)
+[4c-iii] Radial-NEC-ok  : R_kk=+0.631643, (-d ln Q/du - Tr(Sigma^2)/u)=+0.575546
+[4c-iii] Radial-NEC-viol: R_kk=-2.288214, (-d ln Q/du - Tr(Sigma^2)/u)=-2.662633
+[4d] Point 1 counterexample (J=1.5): V=0 gives dx=1.60943791 (blind to F: err=0.0);
+     V=+u/2 forces E_eq=-0.249540!=0, dx=1.63136941 (delta=+0.021931), F-shift delta_dx=+0.001988, same-dx delta_L=+0.006697;
+     V=-u/2 identical (err=0.0e+00); static mimic (V=0, any F_eff) matches dx/L to 6.83e-09
+[4e] End-to-end boundary->bulk at u=0.30: T_kk rec=0.232871 vs true=0.232871 (rel_err=3.74e-08) | T^perp_ab Frobenius rel_err=2.53e-06
 SUITE 4 PASSED.
 
 ========================================================================
-ALL 4 VERIFICATION SUITES PASSED IN 2.04 s.
+ALL 4 VERIFICATION SUITES PASSED IN 2.59 s.
 ========================================================================

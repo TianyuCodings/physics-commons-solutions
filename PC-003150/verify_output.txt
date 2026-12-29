@@ -1,9 +1,10 @@
 ========================================================================
-PC-003150 STANDALONE VERIFICATION SUITE
+PC-003150 STANDALONE VERIFICATION SUITE (REVISED)
 ========================================================================
-TC-26 Database verified: N=689 (SEL=482, LOW=207), SHA256=b900e13fcb7973ae...
-  AUG=252, C-Mod=77, JET=360
-  Mixtures: D=540, H=77, HT=6, DT=25, T=41
+TC-26 Database verified: N=689 (SEL482=482, SEL481=481, LOW=207), SHA256=b900e13fcb7973ae...
+  Devices (3): AUG=252, C-Mod=77, JET=360
+  Mixtures (inferred from PGASA): D=540, H=77, HT=6, DT=25, T=41
+  q95 range=[2.747, 7.340] (med=3.793); (1+2q95^2)/(2q95^2) in [1.0093, 1.0663], std(ln)=0.0109
 
 [1] Braginskii constants check: kappa_0(Z=1,Lam=15)=2042.6 W/(m*eV^3.5), sigma_par(50eV)=4.479e+05 S/m
 
@@ -12,113 +13,183 @@ TC-26 Database verified: N=689 (SEL=482, LOW=207), SHA256=b900e13fcb7973ae...
   TC-26(Bpol): a=0.1657, Bpol^0.633, n^1.069, M^-1.009, D=1.67, rel-RMSE=0.1876 (pub: 0.189)
 
 [3] Analytical vs numerical asymptotic power-law exponents (exact check):
-  High-n RDW cond  : S=+0.5000, R=+1.1002, B=+0.0994, q=-0.3696, Bpol=+0.5000, n=+1.0505, Mp=-0.5497, Mh=-0.5004, Z=+0.6002, Rdiv=+0.6002
+  M_5p High-n cond : S=+0.5000, R=+1.1002, B=+0.0994, q=-0.4485, Bpol=+0.5000, n=+1.0505, Mp=-0.5497, Mh=-0.4485, Z=+0.6002, Rdiv=+0.6002
+  M_3p High-n (q-2): S=+0.5000, R=+1.1002, B=+0.0994, q=-0.3998, Bpol=+0.5000, n=+1.0505, Mp=-0.5497, Mh=-0.5004, Z=+0.6002, Rdiv=+0.6002
   Low-n IDW gB-sh  : S=+0.3333, R=+0.6667, B=+2.3333, q=-0.0000, Bpol=+0.6667, n=-0.8333, Mp=-1.5000, Mh=-0.5000, Z=-0.0000, Rdiv=-0.0000
 
-[4] Step-by-step Physics Ablation Study (ALL 689 pts + Zero-Shot Table 1):
-  Step                                           | k | ALL log    R2      BIC | SEL log LOW log | T1 nmin T1 Pmin
-  A0. De Lucca (2026) 2-br asymptotic Pd+PI      | 2 |  0.2951 0.811  -1668.8 |  0.2999  0.2836 |   0.208   0.324
-  A1. Unified quad + Bohm + cond SOL             | 2 |  0.2993 0.805  -1649.1 |  0.2936  0.3122 |   0.210   0.282
-  A2. + Two-point SOL & Gyro-Bohm IDW            | 2 |  0.2787 0.831  -1747.6 |  0.2824  0.2698 |   0.198   0.282
-  A3. + Multi-species M_harm transport           | 2 |  0.2721 0.839  -1780.3 |  0.2747  0.2661 |   0.200   0.268
-  A4. + Pfirsch-Schluter ZF (1+2q^2)^-1          | 2 |  0.2392 0.876  -1958.4 |  0.2289  0.2615 |   0.192   0.273
-  A5. + Divertor R_vtc [M_3p strict]             | 3 |  0.2120 0.902  -2118.1 |  0.1846  0.2649 |   0.130   0.272
-  A6. + Open inner-HT R_v5l [M_4p 3-class]       | 4 |  0.2079 0.906  -2138.6 |  0.1780  0.2646 |   0.137   0.250
+[4] Derived-vs-Empirical Closure Ablation & Free-Exponent Study (ALL 689 pts):
+  Model / Ablation Step                        | k | ALL log    R2     BIC* | SEL log LOW log  HT(6) |   T1n   T1p
+  A0. De Lucca (2026) 2-br Pd+PI               | 2 |  0.2951 0.811  -1668.8 |  0.2999  0.2836 0.2700 | 0.208 0.324
+  A1. Quad + Bohm + cond SOL (no emp q/M)      | 2 |  0.2993 0.805  -1649.1 |  0.2936  0.3122 0.2492 | 0.210 0.282
+  A2. + Two-pt SOL & gB IDW (no emp q/M)       | 2 |  0.2787 0.831  -1747.6 |  0.2824  0.2698 0.2568 | 0.198 0.282
+  A2R. M_noemp: A2 + R_vtc (no emp q/M)        | 3 |  0.2375 0.877  -1961.4 |  0.2203  0.2733 0.2859 | 0.111 0.280
+  A3. + Emp M_harm^-1 only (+R_vtc)            | 3 |  0.2309 0.884  -2000.3 |  0.2110  0.2717 0.1426 | 0.120 0.262
+  A4. + Emp q95^-2 only (+R_vtc)               | 3 |  0.2203 0.895  -2065.2 |  0.1958  0.2688 0.1550 | 0.122 0.288
+  A5a. M_3p(A_eff): (1+2q^2)^-1, M_perp^-1     | 3 |  0.2122 0.902  -2116.5 |  0.1852  0.2646 0.1236 | 0.133 0.273
+  A5b. M_3p(1+2q^2): (1+2q^2)^-1, M_harm^-1    | 3 |  0.2120 0.902  -2118.1 |  0.1846  0.2649 0.0564 | 0.130 0.272
+  A5c. M_3p(q^-2): q95^-2, M_harm^-1           | 3 |  0.2119 0.902  -2118.3 |  0.1847  0.2647 0.0572 | 0.130 0.273
+  A5d. M_qfree: q95^-aq, M_harm^-1             | 4 |  0.2119 0.902  -2112.0 |  0.1849  0.2643 0.0586 | 0.131 0.273
+  A5e. M_mfree: (1+2q^2)^-1, M_harm^-bh        | 4 |  0.2118 0.902  -2112.4 |  0.1842  0.2652 0.0472 | 0.131 0.273
+  A5f. M_5p: q95^-aq, M_harm^-bh (free exp)    | 5 |  0.2118 0.903  -2106.3 |  0.1845  0.2647 0.0468 | 0.129 0.274
+  A5g. M_qmpfree: q95^-aq, M_perp^-bp          | 5 |  0.2118 0.902  -2106.3 |  0.1849  0.2640 0.1117 | 0.132 0.276
+  A5h. M_6p: q95^-aq, M_harm^-bh, M_perp^-bp   | 6 |  0.2118 0.903  -2099.8 |  0.1845  0.2647 0.0469 | 0.129 0.274
+  A5i. M_bpol: (Bpol/Bt)^abp, M_harm^-bh       | 5 |  0.2098 0.904  -2119.4 |  0.1818  0.2637 0.0475 | 0.146 0.279
+  A6.  M_4p(q^-2): + V5L 3-class divertor      | 4 |  0.2078 0.906  -2138.9 |  0.1781  0.2643 0.0625 | 0.137 0.250
+  (*Note: nominal BIC counts continuous fitted parameters k only and does NOT penalize post-selection model choice.)
+  Free-exponent checks: M_qfree alpha_q=2.0847 | M_mfree beta_h=0.9025
+    M_5p  : c_coll=23.602, c_gB=39.961, R_vtc=1.992, alpha_q=2.0973, beta_h=0.8962
+    M_6p  : alpha_q=2.0967, beta_h=+0.9048, beta_p=-0.0086
+    M_cq  : (1+c_q*q^2)^-1 pushes c_q=5.6e+05 (degenerate with c_coll), ALL logRMSE=0.2119
+    M_bpol: alpha_bp=2.0451, beta_h=0.9003, ALL logRMSE=0.2098
+  Within-device free-exponent fits:
+    AUG  (N=252): alpha_q=+2.742, beta_h=-0.977 (26 H pts near min), logRMSE=0.1794
+    CMOD (N= 77, pure D): alpha_q=+2.202, logRMSE=0.2458
+    JET  (N=360): alpha_q=+1.250, beta_h=+1.127, R_vtc=2.081, logRMSE=0.2047
 
-[5] Head-to-Head Comparison Against Published Scalings (TC-26 N=689, SEL=482, LOW=207):
-  Model                            | ALL log ALL rel ALL R2      AIC      BIC | SEL log SEL rel | LOW log
-  ITPA 2008 (Martin, 2/M)          |  0.3696  0.4191  0.717  -1363.6  -1345.5 |  0.3557  0.3124 |  0.4001
-  Delabie 2026 TC-26(Bt) [hi-n]    |  0.4365  0.8616  0.692  -1132.2  -1109.5 |  0.2073  0.2407 |  0.7309
-  Delabie 2026 TC-26(Bpol)[hi-n]   |  0.4090  0.8010  0.718  -1222.1  -1199.5 |  0.1722  0.1873 |  0.6983
-  De Lucca 2026 Eq.(Pd) pub        |  0.4315  0.6269  0.595  -1156.2  -1151.7 |  0.3749  0.3882 |  0.5408
-  De Lucca 2026 2-br (Pd+PI)       |  0.2951  0.3254  0.811  -1677.9  -1668.8 |  0.2999  0.3313 |  0.2836
-  De Lucca 2026 2-br (Pd+Pmu_sh)   |  0.3216  0.3614  0.775  -1559.2  -1550.1 |  0.3293  0.3531 |  0.3030
-  This work M_3p (3-param)         |  0.2120  0.2216  0.902  -2131.7  -2118.1 |  0.1846  0.1822 |  0.2649
-  This work M_4p (+V5L 4-param)    |  0.2079  0.2185  0.906  -2156.7  -2138.6 |  0.1780  0.1770 |  0.2646
+[5a] Full Two-Branch Comparison (ALL N=689, LOW N=207; two-branch models ONLY):
+  Two-Branch Model                   | k | ALL log ALL rel ALL R2     BIC* | LOW log
+  De Lucca 2026 2-br (Pd+PI)         | 2 |  0.2951  0.3254  0.811  -1668.8 |  0.2836
+  De Lucca 2026 2-br (Pd+Pmu_sh)     | 2 |  0.3216  0.3614  0.775  -1550.1 |  0.3030
+  Empirical 2-br power law (Bt)      | 9 |  0.2616  0.3200  0.851  -1789.0 |  0.3530
+  Empirical 2-br power law (Bp+Bt)   | 9 |  0.2424  0.2872  0.872  -1894.1 |  0.3306
+  M_noemp (no emp q/M in chi_coll)   | 3 |  0.2375  0.2559  0.877  -1961.4 |  0.2733
+  M_3p (q95^-2, M_harm^-1)           | 3 |  0.2119  0.2213  0.902  -2118.3 |  0.2647
+  M_3p (1+2q^2)^-1, M_harm^-1        | 3 |  0.2120  0.2216  0.902  -2118.1 |  0.2649
+  M_5p (free alpha_q, beta_h)        | 5 |  0.2118  0.2206  0.903  -2106.3 |  0.2647
+  M_4p (q95^-2 + V5L)                | 4 |  0.2078  0.2182  0.906  -2138.9 |  0.2643
+  Effective-complexity BIC sensitivity vs De Lucca 2-br (BIC=-1668.8):
+    M_3p(q^-2) nominal k=3                  : BIC= -2118.3 (Delta= -449.5)
+    M_5p free exponents k=5                 : BIC= -2106.3 (Delta= -437.6)
+    k_eff=7 (+2 closure-form choices)       : BIC= -2093.3 (Delta= -424.5)
+    k_eff=10 (+5 structural/fixed choices)  : BIC= -2073.7 (Delta= -404.9)
+
+[5b] High-Density Branch Apples-to-Apples ONLY (SEL482 and SEL481):
+  --- SEL482 (N=482) ---
+  Model                              | k | log-RMSE rel-RMSE     R2
+  ITPA 2008 (Martin, 2/M)            | 4 |   0.3557   0.3124  0.801
+  De Lucca Eq.(Pd) pub (Kn=0.325)    | 1 |   0.3749   0.3882  0.758
+  De Lucca Eq.(Pd) TC-26 refit       | 1 |   0.3446   0.4459  0.758
+  Delabie TC-26(Bt) [Table 4]        | 5 |   0.2073   0.2407  0.920
+  Delabie TC-26(Bpol) [Table 4]      | 5 |   0.1722   0.1873  0.943
+  M_3p (q95^-2, fit ALL689)          | 3 |   0.1847   0.1822  0.932
+  M_3p (1+2q^2)^-1 (fit ALL689)      | 3 |   0.1846   0.1822  0.932
+  M_5p (free exp, fit ALL689)        | 5 |   0.1845   0.1813  0.932
+  M_3p (q95^-2, fit SEL only)        | 3 |   0.1769   0.1825  0.936
+  M_4p (q95^-2 + V5L, fit ALL689)    | 4 |   0.1781   0.1770  0.937
+  --- SEL481 (N=481) ---
+  Model                              | k | log-RMSE rel-RMSE     R2
+  ITPA 2008 (Martin, 2/M)            | 4 |   0.3560   0.3127  0.801
+  De Lucca Eq.(Pd) pub (Kn=0.325)    | 1 |   0.3753   0.3886  0.758
+  De Lucca Eq.(Pd) TC-26 refit       | 1 |   0.3449   0.4465  0.758
+  Delabie TC-26(Bt) [Table 4]        | 5 |   0.2071   0.2405  0.920
+  Delabie TC-26(Bpol) [Table 4]      | 5 |   0.1713   0.1860  0.943
+  M_3p (q95^-2, fit ALL689)          | 3 |   0.1840   0.1810  0.933
+  M_3p (1+2q^2)^-1 (fit ALL689)      | 3 |   0.1839   0.1810  0.933
+  M_5p (free exp, fit ALL689)        | 5 |   0.1837   0.1800  0.933
+  M_3p (q95^-2, fit SEL only)        | 3 |   0.1756   0.1806  0.937
+  M_4p (q95^-2 + V5L, fit ALL689)    | 4 |   0.1773   0.1758  0.937
 
 [6] Core-Radiation-Subtracted Power Balance P_sep = P_Lth - P_rad,core (N=620):
-  M_3p(P_sep) [c_coll=29.81, c_gB=19.27, R_vtc=2.35]:
-    ALL620 logRMSE=0.2377 (R2=0.891) | SEL450 logRMSE=0.2113, relRMSE=0.2111 | LOW170 logRMSE=0.2888
-  M_4p(P_sep) [R_v5l=0.55]: ALL620 logRMSE=0.2342 | SEL450 logRMSE=0.2059, relRMSE=0.2063
-  (Compare Delabie 2026 Eq. 6 TC-26(Bt, P_sep) on SEL only: relRMSE = 0.280)
+  M_5p(P_sep) params: c_coll=14.89, c_gB=19.33, R_vtc=2.32, alpha_q=1.973, beta_h=1.112
+  M_3p(q^-2, P_sep) : c_coll=14.37, c_gB=19.37, R_vtc=2.33
+  Model (P_sep)                      |  ALL620 log | SEL450 log SEL450 rel |  LOW170 log
+  De Lucca 2-br (P_sep refit)        |      0.3345 |     0.3401     0.3943 |      0.3216
+  M_noemp (P_sep)                    |      0.2655 |     0.2473     0.2665 |      0.3028
+  M_3p (q95^-2, P_sep)               |      0.2377 |     0.2114     0.2112 |      0.2886
+  M_3p ((1+2q^2)^-1, P_sep)          |      0.2377 |     0.2113     0.2111 |      0.2888
+  M_5p (free exp, P_sep)             |      0.2376 |     0.2116     0.2115 |      0.2877
+  Delabie Eq.(6) TC-26(Bt,Psep)[hi]  | (hi-n only) |     0.2389     0.2773 | (hi-n only)
+  Refit TC-26(Bpol,Psep) [hi-only]   | (hi-n only) |     0.2005     0.2199 | (hi-n only)
 
-[7] Strict Out-of-Sample Cross-Validations (M_3p):
-  (a) Leave-One-Device-Out (LODO) CV on ALL transitions (both branches):
-      Hold out AUG  (N=252, both branches): log-RMSE=0.1979, bias=-0.006
-      Hold out CMOD (N= 77, both branches): log-RMSE=0.2960, bias=+0.119
-      Hold out JET  (N=258, both branches): log-RMSE=0.2209, bias=-0.030
-      Mean LODO log-RMSE = 0.2382
-  (b) Blind Isotope Generalization: trained on Pure D ONLY (N=540) -> predict unseen H, H-T, D-T, T (N=149):
-      D  (N=540): Multi-species (M_perp,M_harm) RMSE=0.2104 (bias=-0.000) | Single-species A_eff RMSE=0.2099 (bias=-0.000)
-      H  (N= 77): Multi-species (M_perp,M_harm) RMSE=0.2374 (bias=-0.055) | Single-species A_eff RMSE=0.2378 (bias=-0.054)
-      HT (N=  6): Multi-species (M_perp,M_harm) RMSE=0.0592 (bias=+0.020) | Single-species A_eff RMSE=0.1581 (bias=+0.141)
-      DT (N= 25): Multi-species (M_perp,M_harm) RMSE=0.1654 (bias=-0.034) | Single-species A_eff RMSE=0.1634 (bias=-0.016)
-      T  (N= 41): Multi-species (M_perp,M_harm) RMSE=0.2434 (bias=+0.042) | Single-species A_eff RMSE=0.2513 (bias=+0.061)
-  (c) Blind High-Density-Trained Divertor R_vtc -> Out-of-Sample Low-n, Table 1, and T_sep:
-      R_vtc (calibrated on SEL482 only) = 2.063
-      OOS JET LOW VTC (N=16): logRMSE=0.300 (vs naive Delabie D=1.93x -> bias ~ -0.66)
-      OOS JET LOW HT  (N=83): logRMSE=0.245
-      OOS Predicted T_sep(VT/CC) / T_sep(HT) in JET D hi-n = 1.27x (Silva 2022 qualitative match)
+[7] Conditional Parameter-Transfer Diagnostics (functional forms chosen on same 689 pts):
+  (a) Leave-One-Device-Out (LODO) CV (both branches; nested-fold refits for free-exponent models):
+    DeLucca_2br   : mean=0.3039 | AUG=0.2854(-0.15), CMOD=0.3430(+0.06), JET=0.2834(+0.03)
+    M_noemp       : mean=0.2747 | AUG=0.2433(-0.11), CMOD=0.3160(+0.09), JET=0.2648(+0.07)
+    M_3p(q^-2)    : mean=0.2379 | AUG=0.1968(-0.00), CMOD=0.2959(+0.12), JET=0.2210(-0.03)
+    M_3p(1+2q^2)  : mean=0.2382 | AUG=0.1979(-0.01), CMOD=0.2960(+0.12), JET=0.2209(-0.03)
+    M_qfree       : mean=0.2537 | AUG=0.2178(-0.04)[aq=1.16], CMOD=0.2959(+0.12)[aq=2.10], JET=0.2473(-0.12)[aq=3.67]
+    M_5p(qmfree)  : mean=0.2710 | AUG=0.2213(-0.05)[aq=1.11,bh=+1.11], CMOD=0.2955(+0.12)[aq=2.11,bh=+0.93], JET=0.2962(-0.11)[aq=3.47,bh=-0.92]
+    Emp2br(Bp+Bt) : mean=0.3710 | AUG=0.3279(+0.06), CMOD=0.3716(+0.07), JET=0.4137(-0.27)
+  (b) Pure-D-Calibrated Parameter Transfer (N=540 -> unseen H, H-T, D-T, T, N=149):
+    (Fixed q^-2: M_harm^-1 vs M_perp^-1 vs no-M^-1; also free alpha_q=1.722 fit on D only):
+      D  (N=540): M_harm^-1=0.2105(-0.000) | M_perp^-1=0.2100(-0.000) | no-M^-1=0.2101(-0.000) | qfree(Mh/Mp)=0.2103/0.2098
+      H  (N= 77): M_harm^-1=0.2367(-0.057) | M_perp^-1=0.2371(-0.056) | no-M^-1=0.2952(+0.088) | qfree(Mh/Mp)=0.2400/0.2402
+      HT (N=  6): M_harm^-1=0.0579(+0.016) | M_perp^-1=0.1543(+0.137) | no-M^-1=0.1717(+0.169) | qfree(Mh/Mp)=0.0657/0.1692
+      DT (N= 25): M_harm^-1=0.1666(-0.036) | M_perp^-1=0.1644(-0.018) | no-M^-1=0.1907(-0.098) | qfree(Mh/Mp)=0.1623/0.1614
+      T  (N= 41): M_harm^-1=0.2419(+0.039) | M_perp^-1=0.2496(+0.059) | no-M^-1=0.2248(-0.063) | qfree(Mh/Mp)=0.2484/0.2563
+  (c) Zero-Leakage Held-Out JET LOW VTC (N=16) & T_sep Ratio Check:
+    Trained on N=673 (zero JET LOW VTC leakage): R_vtc=1.999
+    Held-out JET LOW VTC (N=16): logRMSE=0.3138 (bias=-0.215) vs naive 1.67x D: logRMSE=0.7779 (bias=-0.737)
+    JET D hi-n T_sep(VT/CC) / T_sep(HT) = 1.26x (Silva 2022 qualitative trend: higher edge T_e in VT)
 
-[8] Zero-Shot Multi-Device Minimum-Density Benchmarks:
-  Delabie (2026) Table 1 (16 pts, ZERO fitting to Table 1):
-    De Lucca (2026) [fitted Kn=1.21]: n_min logRMSE=0.199, P_min logRMSE=0.244
-    Ryter n_min [quoted Delabie 2026]: n_min logRMSE=0.199
-    This work M_3p  [ZERO-SHOT]     : n_min logRMSE=0.130, P_min logRMSE=0.272
-    This work M_4p  [ZERO-SHOT]     : n_min logRMSE=0.137, P_min logRMSE=0.250
-  Solano (2023) Table 4 (8 JET H/D/DT/T pts, ZERO-SHOT M_3p): n_min logRMSE=0.223, P_loss@nb logRMSE=0.201
+[8] Minimum-Density Benchmarks (same 3 devices as TC-26; Table 1 not directly fitted):
+  Delabie (2026) Table 1 (16 pts):
+    De Lucca (2026) [fitted Kn=1.21, Kp=0.0213]: n_min logRMSE=0.199, P_min logRMSE=0.244
+    Ryter n_min [quoted Delabie 2026]          : n_min logRMSE=0.199
+    Empirical 2-br (Bp+Bt)                     : n_min logRMSE=0.319, P_min logRMSE=0.398
+    M_3p (q95^-2, M_harm^-1)                   : n_min logRMSE=0.130, P_min logRMSE=0.273
+    M_3p ((1+2q^2)^-1, M_harm^-1)              : n_min logRMSE=0.130, P_min logRMSE=0.272
+    M_5p (free alpha_q, beta_h)                : n_min logRMSE=0.129, P_min logRMSE=0.274
+    M_4p (q95^-2 + V5L)                        : n_min logRMSE=0.137, P_min logRMSE=0.250
+  Solano (2023) Table 4 (8 JET HT H/D/DT/T pts, M_5p): n_min logRMSE=0.226, P_loss@nb logRMSE=0.206
 
-[9] Inferred Effective Divertor SOL Impedance R_par,div Across All 14 Configurations (SEL482):
-  JET  MkII-HD  V5L        (n= 13): inferred R_par,div=0.53, within-cfg logRMSE=0.260
+[9] Inferred Effective Divertor Factor R_par,div Across All 14 Configurations (SEL482, M_3p q^-2):
+  JET  MkII-HD  V5L        (n= 13): inferred R_par,div=0.53, within-cfg logRMSE=0.261
   AUG  DIV-IId  Xpthigh    (n=  9): inferred R_par,div=0.80, within-cfg logRMSE=0.110
   JET  MkII-HD  V5E        (n=  4): inferred R_par,div=0.83, within-cfg logRMSE=0.106
-  AUG  DIV-IId  Xptin      (n=  4): inferred R_par,div=0.85, within-cfg logRMSE=0.093
-  AUG  DIV-IId  STANDARD   (n= 74): inferred R_par,div=0.90, within-cfg logRMSE=0.109
-  JET  MkII-HD  HT3R       (n=  3): inferred R_par,div=0.92, within-cfg logRMSE=0.066
+  AUG  DIV-IId  Xptin      (n=  4): inferred R_par,div=0.86, within-cfg logRMSE=0.093
+  AUG  DIV-IId  STANDARD   (n= 74): inferred R_par,div=0.91, within-cfg logRMSE=0.109
+  JET  MkII-HD  HT3R       (n=  3): inferred R_par,div=0.91, within-cfg logRMSE=0.066
+  JET  MkII-HD  V5         (n=153): inferred R_par,div=0.97, within-cfg logRMSE=0.185
   AUG  DIV-IIc  STANDARD   (n= 15): inferred R_par,div=0.94, within-cfg logRMSE=0.112
-  JET  MkII-HD  V5         (n=153): inferred R_par,div=0.98, within-cfg logRMSE=0.185
   AUG  DIV-III  STANDARD   (n= 52): inferred R_par,div=0.95, within-cfg logRMSE=0.118
-  AUG  DIV-IId  Xptref     (n=  8): inferred R_par,div=0.98, within-cfg logRMSE=0.122
+  AUG  DIV-IId  Xptref     (n=  8): inferred R_par,div=0.99, within-cfg logRMSE=0.122
   CMOD DIVNOSE  VERTPLT    (n= 59): inferred R_par,div=1.33, within-cfg logRMSE=0.249
-  JET  MkII-HD  V5C        (n=  2): inferred R_par,div=1.31, within-cfg logRMSE=0.032
-  JET  MkII-HD  CORNER     (n= 65): inferred R_par,div=1.92, within-cfg logRMSE=0.148
-  JET  MkII-HD  VT         (n= 21): inferred R_par,div=2.31, within-cfg logRMSE=0.070
+  JET  MkII-HD  V5C        (n=  2): inferred R_par,div=1.30, within-cfg logRMSE=0.032
+  JET  MkII-HD  CORNER     (n= 65): inferred R_par,div=1.91, within-cfg logRMSE=0.151
+  JET  MkII-HD  VT         (n= 21): inferred R_par,div=2.30, within-cfg logRMSE=0.071
 
-[10] Calibrated Parameters (with 200-Bootstrap 95% CIs) & WEST / ITER / SPARC Projections:
-  M_3p c_coll   = 46.117  (95% CI: [42.674, 49.475])
-  M_3p c_gB     = 39.472  (95% CI: [34.793, 44.581])
-  M_3p R_vtc    =  2.013  (95% CI: [ 1.884,  2.148])
-  M_4p params   : c_coll=47.629, c_gB=39.049, R_vtc=1.973, R_v5l=0.521
-  Projections (M_3p):
-    WEST D (3.7T, 0.5MA, ne=0.5e20, HT-like)  : P_LH=  2.5 MW (T_sep= 92.9 eV) | n_min=0.45e20 m^-3, P_min=  2.5 MW
-    ITER H (2.65T, 7.5MA, ne=0.3e20, HT-like) : P_LH= 54.8 MW (T_sep=119.1 eV) | n_min=0.31e20 m^-3, P_min= 54.5 MW
-    ITER D (5.3T, 15MA, ne=0.5e20, HT-like)   : P_LH= 72.4 MW (T_sep=144.7 eV) | n_min=0.54e20 m^-3, P_min= 71.4 MW
-    ITER D (5.3T, 15MA, ne=0.5e20, VT-like)   : P_LH= 89.8 MW (T_sep=159.6 eV) | n_min=0.43e20 m^-3, P_min= 86.2 MW
-    ITER D (5.3T, 15MA, ne=1.0e20, HT-like)   : P_LH=119.7 MW (T_sep=115.8 eV) | n_min=0.54e20 m^-3, P_min= 71.4 MW
-    ITER D (5.3T, 15MA, ne=1.0e20, VT-like)   : P_LH=189.1 MW (T_sep=147.6 eV) | n_min=0.43e20 m^-3, P_min= 86.2 MW
-    ITER DT (5.3T, 15MA, ne=0.5e20, HT-like)  : P_LH= 52.0 MW (T_sep=122.3 eV) | n_min=0.48e20 m^-3, P_min= 51.9 MW
-    ITER DT (5.3T, 15MA, ne=0.5e20, VT-like)  : P_LH= 70.6 MW (T_sep=140.9 eV) | n_min=0.38e20 m^-3, P_min= 62.6 MW
-    ITER DT (5.3T, 15MA, ne=1.0e20, HT-like)  : P_LH= 98.0 MW (T_sep=107.9 eV) | n_min=0.48e20 m^-3, P_min= 51.9 MW
-    ITER DT (5.3T, 15MA, ne=1.0e20, VT-like)  : P_LH=154.2 MW (T_sep=139.1 eV) | n_min=0.38e20 m^-3, P_min= 62.6 MW
-    SPARC DT (12.2T, 8.7MA, ne=2.0e20, HT)    : P_LH= 32.3 MW (T_sep=156.4 eV) | n_min=2.24e20 m^-3, P_min= 31.6 MW
-    SPARC DT (12.2T, 8.7MA, ne=2.0e20, VT)    : P_LH= 39.0 MW (T_sep=175.6 eV) | n_min=1.79e20 m^-3, P_min= 38.1 MW
+[10] Calibrated Parameters (200-Bootstrap 95% CIs) & Unvalidated ITER/SPARC Extrapolations:
+  M_3p(q^-2) c_coll   =  22.228 (95% CI: [ 20.573,  23.862])
+  M_3p(q^-2) c_gB     =  39.647 (95% CI: [ 34.971,  44.765])
+  M_3p(q^-2) R_vtc    =   1.998 (95% CI: [  1.870,   2.132])
+  M_3p(1+2q^2) params : c_coll=46.117, c_gB=39.472, R_vtc=2.013
+  M_4p(q^-2) params   : c_coll=22.963, c_gB=39.217, R_vtc=1.958, R_v5l=0.520
+  M_5p       c_coll   =  23.602 (95% CI: [ 14.824,  39.545])
+  M_5p       c_gB     =  39.961 (95% CI: [ 35.248,  45.452])
+  M_5p       R_vtc    =   1.992 (95% CI: [  1.820,   2.138])
+  M_5p       alpha_q  =   2.097 (95% CI: [  1.735,   2.454])
+  M_5p       beta_h   =   0.896 (95% CI: [  0.679,   1.075])
+  M_6p joint mass CI  : beta_h=+0.905 [-0.251, +1.829], beta_p=-0.009 [-0.938, +1.178], P(beta_h>beta_p)=0.825
+  Unvalidated illustrative extrapolations (M_5p, nominal inputs; NOT validation):
+    ITER H (2.65T, 7.5MA, ne=0.3e20, HT-like) : P_LH= 54.6 MW (T_sep=119.1 eV) | n_min=0.32e20 m^-3, P_min= 54.3 MW
+    ITER D (5.3T, 15MA, ne=0.5e20, HT-like)   : P_LH= 73.0 MW (T_sep=144.7 eV) | n_min=0.54e20 m^-3, P_min= 72.2 MW
+    ITER D (5.3T, 15MA, ne=0.5e20, VT-like)   : P_LH= 90.7 MW (T_sep=159.3 eV) | n_min=0.43e20 m^-3, P_min= 86.8 MW
+    ITER D (5.3T, 15MA, ne=1.0e20, HT-like)   : P_LH=122.1 MW (T_sep=115.8 eV) | n_min=0.54e20 m^-3, P_min= 72.2 MW
+    ITER D (5.3T, 15MA, ne=1.0e20, VT-like)   : P_LH=191.8 MW (T_sep=147.1 eV) | n_min=0.43e20 m^-3, P_min= 86.8 MW
+    ITER DT (5.3T, 15MA, ne=0.5e20, HT-like)  : P_LH= 52.7 MW (T_sep=122.3 eV) | n_min=0.48e20 m^-3, P_min= 52.5 MW
+    ITER DT (5.3T, 15MA, ne=0.5e20, VT-like)  : P_LH= 71.8 MW (T_sep=140.5 eV) | n_min=0.38e20 m^-3, P_min= 63.2 MW
+    ITER DT (5.3T, 15MA, ne=1.0e20, HT-like)  : P_LH=100.8 MW (T_sep=107.9 eV) | n_min=0.48e20 m^-3, P_min= 52.5 MW
+    ITER DT (5.3T, 15MA, ne=1.0e20, VT-like)  : P_LH=157.9 MW (T_sep=138.6 eV) | n_min=0.38e20 m^-3, P_min= 63.2 MW
+    SPARC DT (12.2T, 8.7MA, ne=2.0e20, HT)    : P_LH= 32.5 MW (T_sep=156.4 eV) | n_min=2.22e20 m^-3, P_min= 31.9 MW
+    SPARC DT (12.2T, 8.7MA, ne=2.0e20, VT)    : P_LH= 39.3 MW (T_sep=175.3 eV) | n_min=1.77e20 m^-3, P_min= 38.4 MW
 
-[11] Latent Edge-Physics Diagnostics (M_3p) & Birkenmeier (2023) Matched-A_eff Check:
-  SEL482  : med T_sep= 58.1 eV, med Delta= 75.3 mm (lam_q=21.5 mm), med chi_eff=10.33 m^2/s
-  LOW207  : med T_sep= 65.8 eV, med Delta= 59.0 mm (lam_q=16.9 mm), med chi_eff= 9.92 m^2/s
-  AUG     : med T_sep= 52.7 eV, med Delta= 63.4 mm (lam_q=18.1 mm), med chi_eff= 8.85 m^2/s
-  CMOD    : med T_sep= 70.8 eV, med Delta= 27.3 mm (lam_q= 7.8 mm), med chi_eff= 5.25 m^2/s
-  JET_HT  : med T_sep= 59.4 eV, med Delta= 82.0 mm (lam_q=23.4 mm), med chi_eff=10.79 m^2/s
-  JET_VTC : med T_sep= 75.9 eV, med Delta= 90.4 mm (lam_q=25.8 mm), med chi_eff=17.08 m^2/s
-  Blind Pure-D -> JET 1.8T V5 H-T (100094/95/102) vs matched-A_eff D (100601/100842) & DT (99773):
-    JPN  99773 DT (M_p=2.50, M_h=2.40, ne=2.98): PLTH=2.27 MW | M_3p=2.33 MW ( -2.5%) | A_eff=2.28 MW ( -0.5%) | T_sep=42.4 eV, chi=13.8
-    JPN 100094 HT (M_p=1.24, M_h=1.09, ne=3.36): PLTH=5.63 MW | M_3p=5.73 MW ( -1.6%) | A_eff=5.34 MW ( +5.4%) | T_sep=54.0 eV, chi=24.5
-    JPN 100094 HT (M_p=1.39, M_h=1.15, ne=3.56): PLTH=5.35 MW | M_3p=5.60 MW ( -4.4%) | A_eff=5.06 MW ( +5.8%) | T_sep=51.4 eV, chi=26.3
-    JPN 100095 HT (M_p=1.52, M_h=1.21, ne=3.39): PLTH=4.99 MW | M_3p=4.95 MW ( +0.9%) | A_eff=4.37 MW (+14.1%) | T_sep=49.9 eV, chi=24.9
-    JPN 100095 HT (M_p=1.84, M_h=1.39, ne=3.48): PLTH=4.30 MW | M_3p=4.32 MW ( -0.4%) | A_eff=3.70 MW (+16.1%) | T_sep=46.8 eV, chi=23.9
-    JPN 100102 HT (M_p=1.96, M_h=1.47, ne=3.12): PLTH=3.80 MW | M_3p=3.60 MW ( +5.6%) | A_eff=3.09 MW (+23.2%) | T_sep=45.7 eV, chi=21.3
-    JPN 100102 HT (M_p=2.50, M_h=2.01, ne=3.25): PLTH=3.19 MW | M_3p=2.81 MW (+13.4%) | A_eff=2.49 MW (+27.9%) | T_sep=42.6 eV, chi=17.1
-    JPN 100601 D  (M_p=1.99, M_h=1.99, ne=3.05): PLTH=2.90 MW | M_3p=2.96 MW ( -2.1%) | A_eff=2.96 MW ( -2.1%) | T_sep=45.5 eV, chi=16.0
-    JPN 100842 D  (M_p=2.00, M_h=2.00, ne=2.99): PLTH=2.97 MW | M_3p=2.97 MW ( -0.1%) | A_eff=2.98 MW ( -0.2%) | T_sep=44.6 eV, chi=16.5
+[11] Latent Diagnostics (M_5p; effective calibration variables) & Birkenmeier (2023) H-T Check:
+  SEL482  : med T_sep= 58.1 eV, med Delta= 75.3 mm, med chi_eff=10.36 m^2/s
+  LOW207  : med T_sep= 65.8 eV, med Delta= 59.3 mm, med chi_eff= 9.99 m^2/s
+  AUG     : med T_sep= 52.7 eV, med Delta= 63.1 mm, med chi_eff= 8.79 m^2/s
+  CMOD    : med T_sep= 70.8 eV, med Delta= 27.4 mm, med chi_eff= 5.16 m^2/s
+  JET_HT  : med T_sep= 59.4 eV, med Delta= 82.2 mm, med chi_eff=10.95 m^2/s
+  JET_VTC : med T_sep= 75.7 eV, med Delta= 89.9 mm, med chi_eff=17.20 m^2/s
+  Pure-D-calibrated M_3p(q^-2) -> JET 1.8T V5 H-T (100094/95/102) vs D (100601/100842) & DT (99773):
+    JPN  99773 DT (M_p=2.50, M_h=2.40, ne=2.98): PLTH=2.27 MW | M_h^-1=2.34 MW ( -2.9%) | M_p^-1=2.29 MW ( -0.9%) | T_sep=42.4 eV, chi=13.9
+    JPN 100094 HT (M_p=1.24, M_h=1.09, ne=3.36): PLTH=5.63 MW | M_h^-1=5.75 MW ( -2.1%) | M_p^-1=5.36 MW ( +5.0%) | T_sep=54.0 eV, chi=24.7
+    JPN 100094 HT (M_p=1.39, M_h=1.15, ne=3.56): PLTH=5.35 MW | M_h^-1=5.62 MW ( -4.8%) | M_p^-1=5.08 MW ( +5.4%) | T_sep=51.4 eV, chi=26.6
+    JPN 100095 HT (M_p=1.52, M_h=1.21, ne=3.39): PLTH=4.99 MW | M_h^-1=4.97 MW ( +0.5%) | M_p^-1=4.39 MW (+13.7%) | T_sep=49.9 eV, chi=25.1
+    JPN 100095 HT (M_p=1.84, M_h=1.39, ne=3.48): PLTH=4.30 MW | M_h^-1=4.34 MW ( -0.9%) | M_p^-1=3.72 MW (+15.6%) | T_sep=46.8 eV, chi=24.1
+    JPN 100102 HT (M_p=1.96, M_h=1.47, ne=3.12): PLTH=3.80 MW | M_h^-1=3.62 MW ( +5.1%) | M_p^-1=3.10 MW (+22.7%) | T_sep=45.7 eV, chi=21.5
+    JPN 100102 HT (M_p=2.50, M_h=2.01, ne=3.25): PLTH=3.19 MW | M_h^-1=2.82 MW (+12.9%) | M_p^-1=2.50 MW (+27.4%) | T_sep=42.6 eV, chi=17.2
+    JPN 100601 D  (M_p=1.99, M_h=1.99, ne=3.05): PLTH=2.90 MW | M_h^-1=2.97 MW ( -2.5%) | M_p^-1=2.97 MW ( -2.5%) | T_sep=45.5 eV, chi=16.1
+    JPN 100842 D  (M_p=2.00, M_h=2.00, ne=2.99): PLTH=2.97 MW | M_h^-1=2.99 MW ( -0.7%) | M_p^-1=2.99 MW ( -0.9%) | T_sep=44.6 eV, chi=16.7
 
-ALL ASSERTIONS PASSED SUCCESSFULLY in 1.93 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 8.78 s.

@@ -5,6 +5,7 @@ SUITE 1: ANALYTICAL IDENTITIES, WISHART/JOHN OPACITIES, RAY-TRACER & MAXWELL CHE
   [1B] John (1988) Table 1 H- (bf + ff, 5040 & 10080 K, 0.2-1.8 um): max rel err = 0.454%
   [1C] Exact Saha-Kirchhoff balance: H-=0.0e+00, O-=1.1e-16, OH-=1.1e-16, charge=5.5e-11
   [1D] Ray-tracer vs Brenner RMP 2002 Eq. (68) (tau=1e-4..30): max rel err = 8.08e-05, split err = 1.11e-16
+  [1D+] Piecewise two-zone ray-tracer (f_R=0.03 thin limit): max rel err = 3.44e-05
   [1E] Maxwell identity (species_b): rel err = 0.233%
   [1E] Maxwell identity (mean_b   ): rel err = 0.249%
   [1F] Ar I 763.51 nm Lorentzian FWHM = 0.956 nm (Flannigan PRL06: 0.94 nm); Kirchhoff ArI=0.9980, ArII=1.0040
@@ -12,15 +13,15 @@ SUITE 1: ANALYTICAL IDENTITIES, WISHART/JOHN OPACITIES, RAY-TRACER & MAXWELL CHE
 ====================================================================================================
 SUITE 2: STOREY-SZERI BENCHMARK & VERIFIED <1% SPATIAL / TEMPORAL / ANGULAR CONVERGENCE
 ====================================================================================================
-  Storey-Szeri Case I  (pure Ar)  : Rmax=25.33 Rmin=0.886 um Tcore= 15971 K
-  Storey-Szeri Case II (vap,nch)  : Rmax=28.79 Rmin=0.733 um Tcore= 11943 K Xv=15.5% (SS00: 28.8, 0.73, 14%)
-  Storey-Szeri Case III(vap+chem) : Rmax=28.79 Rmin=0.696 um Tcore=  7782 K (SS00: ~7000 K; Yuan05: 7500-7900 K)
-  Spatial N=16 | Tcore=9532.72 K Rmin=0.6167 um | Nphot=5.0219e+02 FWHM=85.13 ps | H-=62.0% O-=18.7%
-  Spatial N=20 | Tcore=9541.10 K Rmin=0.6168 um | Nphot=4.9047e+02 FWHM=85.42 ps | H-=62.1% O-=18.7%
-  Spatial N=48 | Tcore=9562.43 K Rmin=0.6169 um | Nphot=4.6595e+02 FWHM=86.49 ps | H-=62.2% O-=18.6%
-  Spatial N=64 | Tcore=9566.69 K Rmin=0.6169 um | Nphot=4.6381e+02 FWHM=86.54 ps | H-=62.2% O-=18.6%
-  -> Shell convergence N=48->64: |dN|=0.46% (<1%!), |dT|=0.045% (N=20 vs 64: |dT|=0.27%)
-  -> Temporal rtol=1e-7->1e-8: |dN|=0.0003% | 2-stage vs full-cycle: 0.50% | n_rays 32->64: 0.0168% | Nlam 49->121: 0.0477%  [t=7.7s]
+  Storey-Szeri Case I  (pure Ar)  : Rmax=25.33 Rmin=0.886 um Tcore= 15971 K (Yuan05: 25.4/0.88, 17900 K; SS00: 28.0/0.80, 20900 K)
+  Storey-Szeri Case II (vap,nch)  : Rmax=28.79 Rmin=0.733 um Tcore= 11943 K Xv=15.5% (Yuan05: 28.7/0.76, 7.7%; SS00: 31.3/0.70, 14%)
+  Storey-Szeri Case III(vap+chem) : Rmax=28.79 Rmin=0.696 um Tcore=  7782 K (Yuan05: 28.9/0.70, 8900 K; SS00: 31.7/0.65, 7000 K)
+  Spatial N=16 | Tcore=9532.69 K Rmin=0.6167 um | Nphot=5.0217e+02 FWHM=85.13 ps | H-=62.0% O-=18.7%
+  Spatial N=20 | Tcore=9541.08 K Rmin=0.6168 um | Nphot=4.9046e+02 FWHM=85.42 ps | H-=62.1% O-=18.7%
+  Spatial N=48 | Tcore=9562.35 K Rmin=0.6169 um | Nphot=4.6592e+02 FWHM=86.50 ps | H-=62.2% O-=18.6%
+  Spatial N=64 | Tcore=9566.60 K Rmin=0.6169 um | Nphot=4.6378e+02 FWHM=86.54 ps | H-=62.2% O-=18.6%
+  -> Shell convergence N=48->64: |dN|=0.46% (<1%!), |dT|=0.044% (N=20 vs 64: |dT|=0.27%)
+  -> Temporal rtol=1e-7->1e-8: |dN|=0.0024% (1e-8->1e-9: 0.0001%) | 2-stage vs full-cycle: 0.50% | n_rays 32->64: 0.0168% | Nlam 49->121: 0.0477%  [t=7.5s]
 
 ====================================================================================================
 SUITE 3: WATER SBSL (R0=4.5 um, Pa=1.35 atm, 26.5 kHz, N=20, ION-ENTHALPY EOS)
@@ -96,47 +97,99 @@ SUITE 3: WATER SBSL (R0=4.5 um, Pa=1.35 atm, 26.5 kHz, N=20, ION-ENTHALPY EOS)
 
   Finite-rate 8-reaction kinetics check at warm Ar peak (T=9541 K):
     EQ(ideal-conc): H=0.7726 O=0.4158 OH=0.3538 H2O=0.1300
-    FINITE-RATE   : H=0.7720 O=0.4154 OH=0.3539 H2O=0.1301 (max |df|=5.46e-04)
-  [Suite 3 elapsed: 15.1s]
+    FINITE-RATE   : H=0.7720 O=0.4154 OH=0.3539 H2O=0.1301 (max |df|=5.45e-04)
+  [Suite 3 elapsed: 14.5s]
 
 ====================================================================================================
 SUITE 4: FIVE MATCHED NIST-CALIBRATED WATER SBSL EXPERIMENTS (N=20, ION-ENTHALPY EOS)
 ====================================================================================================
-  Didenko02 [species_b] 22C: Rmax=28.9 T= 11982K Nph=4.10e+02 (meas 8.1e3, 0.05x) FWHM=30.7ps (UV=30.3/R=32.9) | ffi= 0.6% ff0=15.0% fbi=10.0% H-=55.7% O-=18.8% OH-= 0.0%
+  Didenko02 [species_b] 22C: Rmax=28.9 T= 11982K Nph=4.10e+02 (meas 8.1e3, 0.05x) FWHM=30.7ps (UV=30.3/R=32.9) | ffi= 0.6% ff0=15.0% fbi=10.0% H-=55.7% O-=18.8% OH-= 0.0% [att=74.5%]
   Didenko02 [species_b]  3C: Rmax=30.5 T= 20178K Nph=5.00e+05 (meas 7.5e4, 6.67x) FWHM=110.2ps (UV=106.7/R=122.4) | 3C/22C=1220.5x (meas 9.3x)
-  Didenko02 [mean_b   ] 22C: Rmax=28.9 T= 16559K Nph=1.37e+04 (meas 8.1e3, 1.69x) FWHM=27.2ps (UV=27.6/R=27.1) | ffi= 8.1% ff0=41.7% fbi=45.3% H-= 3.3% O-= 1.6% OH-= 0.0%
+  Didenko02 [none     ] 22C: Rmax=28.9 T= 13946K Nph=1.67e+03 (meas 8.1e3, 0.21x) FWHM=22.0ps (UV=22.2/R=22.7) | ffi= 2.2% ff0=27.4% fbi=23.8% H-=32.2% O-=14.4% OH-= 0.0% [att=46.6%]
+  Didenko02 [none     ]  3C: Rmax=30.5 T= 20202K Nph=5.10e+05 (meas 7.5e4, 6.79x) FWHM=110.2ps (UV=106.6/R=122.4) | 3C/22C=304.6x (meas 9.3x)
+  Didenko02 [mean_b   ] 22C: Rmax=28.9 T= 16559K Nph=1.37e+04 (meas 8.1e3, 1.69x) FWHM=27.2ps (UV=27.6/R=27.1) | ffi= 8.1% ff0=41.7% fbi=45.3% H-= 3.3% O-= 1.6% OH-= 0.0% [att= 4.9%]
   Didenko02 [mean_b   ]  3C: Rmax=30.5 T= 20273K Nph=5.51e+05 (meas 7.5e4, 7.34x) FWHM=113.3ps (UV=109.7/R=124.0) | 3C/22C=40.1x (meas 9.3x)
   Vazquez01 Xe Pa=1.35atm | Rc=0.899um Xv=30.3% T=  7038K | Nph=1.37e+02 S200=4.10e-04 S400=3.86e-03pW/nm FWHM=184.6ps (UV=176.3/R=190.3) tau400=8.46e-04
   Vazquez01 Xe Pa=1.45atm | Rc=0.896um Xv=41.9% T=  6965K | Nph=1.22e+02 S200=3.18e-04 S400=3.34e-03pW/nm FWHM=138.7ps (UV=133.2/R=142.1) tau400=1.02e-03
   Vazquez01 He Pa=1.50atm | Rc=0.526um Xv= 9.9% T= 18285K | Nph=2.12e+04 S200=1.13e+00 S400=9.55e-01pW/nm FWHM= 37.8ps (UV=38.4/R=31.4) tau400=1.45e-01
   Vazquez01 He Pa=1.60atm | Rc=0.520um Xv=12.6% T= 19212K | Nph=3.70e+04 S200=2.07e+00 S400=1.62e+00pW/nm FWHM= 28.5ps (UV=29.2/R=28.0) tau400=2.97e-01
   Hopkins05 1C 4torr Xe | Rmax/R0=9.56 (meas 9.3) Rc=0.966um T= 15848K | S300=118.9 (meas ~150) S500=74.6 (meas ~70) pW/nm FWHM=131.5ps tau300=1.36 | ffi= 8.2% ff0=18.0% fbi=46.1% H-=19.6% O-= 8.1% OH-= 0.0%
-  [Suite 4 elapsed: 20.0s]
+  [Suite 4 elapsed: 19.5s]
 
 ====================================================================================================
-SUITE 5: 85 wt% H2SO4 — 1D COMPRESSIBLE NS + SAHA EOS, NIST Ar I/II, LTE vs NON-LTE Ar+ BOUNDS
+SUITE 5: 85 wt% H2SO4 — 1D COMPRESSIBLE NS + SAHA EOS, NIST Ar I/II, HOPKINS Xe, TWO-ZONE & NON-LTE
 ====================================================================================================
-  CNS 1.35 bar (R0=13, N=40)     | Rmax=46.6 Rc=3.22um T= 10027K Pc= 1362bar nAr=9.33e+20 M=0.28 E=6.5e-08 | Nph=1.04e+04 FWHM= 5.1ns | C_NIR=157.23 w763=1.00nm C_vArI=1.171 C_ArII=1.83e-05 S450=1.28e-01pW tau300=6.35e-05
-  CNS Mie DIM 1.40 bar (N=48)    | Rmax=49.4 Rc=3.02um T= 12191K Pc= 2087bar nAr=1.16e+21 M=0.33 E=8.3e-08 | Nph=2.63e+05 FWHM= 4.4ns | C_NIR= 55.51 w763=2.46nm C_vArI=0.331 C_ArII=9.87e-05 S450=4.11e+00pW tau300=1.02e-03
-  CNS Mie DIM 1.40 bar (N=64)    | Rmax=49.4 Rc=3.02um T= 12177K Pc= 2083bar nAr=1.16e+21 M=0.34 E=8.7e-08 | Nph=2.64e+05 FWHM= 4.6ns | C_NIR= 55.39 w763=2.47nm C_vArI=0.330 C_ArII=9.87e-05 S450=4.13e+00pW tau300=1.01e-03
-  CNS 1.50 bar (R0=13, N=40)     | Rmax=55.0 Rc=2.71um T= 15735K Pc= 4305bar nAr=1.75e+21 M=0.41 E=4.2e-08 | Nph=1.33e+07 FWHM= 3.5ns | C_NIR=  5.52 w763=15.00nm C_vArI=0.034 C_ArII=2.79e-04 S450=2.81e+02pW tau300=2.51e-02
-  CNS Mie HIGH 1.70 bar (R0=17)  | Rmax=73.1 Rc=3.36um T= 18227K Pc= 6687bar nAr=2.21e+21 M=0.46 E=4.9e-08 | Nph=3.04e+08 FWHM= 4.5ns | C_NIR=  1.45 w763=15.00nm C_vArI=0.008 C_ArII=5.22e-04 S450=7.68e+03pW tau300=1.60e-01
-  CNS Raw HYD 2.20 bar (R0=13)   | Rmax=92.0 Rc=1.78um T= 27843K Pc=99528bar nAr=8.71e+21 M=0.95 E=2.9e-07 | Nph=7.34e+08 FWHM= 2.1ns | C_NIR=  0.33 w763=15.00nm C_vArI=-0.015 C_ArII=4.00e-04 S450=1.81e+04pW tau300=4.99e+00
-  Hopkins05 H2SO4 4 torr Xe (R0=5.5, 1.65atm)    | Rc=1.13um T= 35142K Nph=2.00e+08 FWHM=1.45ns tau300=2.297
-  Hopkins05 H2SO4 50 torr Xe (R0=15.5, 1.55atm)  | Rc=4.64um T= 13822K Nph=1.58e+08 FWHM=9.15ns tau300=0.056
+  CNS 1.35 bar (R0=13, N=40)     | Rmax=46.6 Rc=3.22um T= 10027K Pc= 1362bar nAr=9.33e+20 ne=6.16e+17 M=0.28 E=6.5e-08 | Nph=1.04e+04 FWHM= 5.1ns | C_NIR=157.23 w763=1.00nm C_vArI=1.171 C_ArII=1.83e-05 S450=1.28e-01pW tau300=6.35e-05
+  CNS Mie DIM 1.40 bar (N=48)    | Rmax=49.4 Rc=3.02um T= 12191K Pc= 2087bar nAr=1.16e+21 ne=4.41e+18 M=0.33 E=8.3e-08 | Nph=2.63e+05 FWHM= 4.4ns | C_NIR= 55.51 w763=2.46nm C_vArI=0.331 C_ArII=9.87e-05 S450=4.11e+00pW tau300=1.02e-03
+  CNS Mie DIM 1.40 bar (N=64)    | Rmax=49.4 Rc=3.02um T= 12177K Pc= 2083bar nAr=1.16e+21 ne=4.37e+18 M=0.34 E=8.7e-08 | Nph=2.64e+05 FWHM= 4.6ns | C_NIR= 55.39 w763=2.47nm C_vArI=0.330 C_ArII=9.87e-05 S450=4.13e+00pW tau300=1.01e-03
+  CNS 1.50 bar (R0=13, N=40)     | Rmax=55.0 Rc=2.71um T= 15735K Pc= 4305bar nAr=1.75e+21 ne=4.17e+19 M=0.41 E=4.2e-08 | Nph=1.33e+07 FWHM= 3.5ns | C_NIR=  5.52 w763=15.00nm C_vArI=0.034 C_ArII=2.79e-04 S450=2.81e+02pW tau300=2.51e-02
+  CNS Mie HIGH 1.70 bar (R0=17)  | Rmax=73.1 Rc=3.36um T= 18227K Pc= 6687bar nAr=2.21e+21 ne=1.27e+20 M=0.46 E=4.9e-08 | Nph=3.04e+08 FWHM= 4.5ns | C_NIR=  1.45 w763=15.00nm C_vArI=0.008 C_ArII=5.22e-04 S450=7.68e+03pW tau300=1.60e-01
+  CNS Raw HYD 2.20 bar (R0=13)   | Rmax=92.0 Rc=1.78um T= 27843K Pc=99528bar nAr=8.71e+21 ne=2.38e+21 M=0.95 E=2.9e-07 | Nph=7.34e+08 FWHM= 2.1ns | C_NIR=  0.33 w763=15.00nm C_vArI=-0.015 C_ArII=4.00e-04 S450=1.81e+04pW tau300=4.99e+00
 
-  --- LTE Two-Zone Isobaric Core-Shell Bound (T_shell=9500 K, n_Ar=1e21 cm^-3, Rc=3.1 um) ---
-    f_R=0.05 T_core= 25000K (vol=0.0125%) | C_NIR= 51.05 C_vArI=0.219 C_ArII=0.0298 I300/I500=1.48
-    f_R=0.05 T_core= 32000K (vol=0.0125%) | C_NIR= 49.77 C_vArI=0.206 C_ArII=0.2152 I300/I500=1.73
-    f_R=0.06 T_core= 32000K (vol=0.0216%) | C_NIR= 18.76 C_vArI=0.070 C_ArII=0.2526 I300/I500=1.81
-    f_R=0.10 T_core= 32000K (vol=0.1000%) | C_NIR=  8.24 C_vArI=0.031 C_ArII=0.2617 I300/I500=1.84
-    f_R=0.20 T_core= 32000K (vol=0.8000%) | C_NIR=  0.92 C_vArI=0.005 C_ArII=0.2665 I300/I500=1.86
-    f_R=0.35 T_core= 32000K (vol=4.2875%) | C_NIR=  0.27 C_vArI=0.003 C_ArII=0.2624 I300/I500=1.88
+  --- Hopkins et al. (PRL 2005) Xe in 85 wt% H2SO4 (disagreement with experiment documented) ---
+  Hopkins05 H2SO4 4 torr Xe [no-ion]  (R0=5.5, 1.65atm)  | Rc=1.13um T= 35142K Nph=2.00e+08 S400=8281.7pW/nm FWHM= 1.45ns tau300=2.297
+  Hopkins05 H2SO4 50 torr Xe [no-ion] (R0=15.5, 1.55atm) | Rc=4.64um T= 13822K Nph=1.58e+08 S400=7061.8pW/nm FWHM= 9.15ns tau300=0.056
+  Hopkins05 H2SO4 4 torr Xe [ionEOS]  (R0=5.5, 1.65atm)  | Rc=1.00um T= 14138K Nph=6.68e+06 S400= 246.7pW/nm FWHM= 1.24ns tau300=0.164
+  Hopkins05 H2SO4 50 torr Xe [ionEOS] (R0=15.5, 1.55atm) | Rc=4.55um T= 10368K Nph=8.31e+06 S400= 365.6pW/nm FWHM=12.11ns tau300=0.006
+  -> 50/4 torr photon ratio: no-ion = 0.79x (more photons at 4 torr!), ionEOS = 1.24x (Hopkins05 meas: ~100x increase, 4 torr <0.5 ns & 10 kK BB, 50 torr ~10 ns & 7 kK BB)
 
-  --- Non-LTE Electron Excitation Root on Converged 1.40 bar CNS (N=64) ---
+  --- Exploratory Static Two-Zone Isobaric LTE Grid (T_shell=9500 K, n_Ar=1e21 cm^-3, Rc=3.1 um; piecewise GL rays) ---
+    f_R=0.05 T_core= 25000K (vol=0.0125%) | C_NIR= 41.04 C_vArI=0.169 C_ArII=0.0316 I300/I500=1.49
+    f_R=0.07 T_core= 25000K (vol=0.0343%) | C_NIR= 18.50 C_vArI=0.072 C_ArII=0.0352 I300/I500=1.50
+    f_R=0.10 T_core= 25000K (vol=0.1000%) | C_NIR=  7.14 C_vArI=0.029 C_ArII=0.0367 I300/I500=1.52
+    f_R=0.20 T_core= 25000K (vol=0.8000%) | C_NIR=  1.17 C_vArI=0.008 C_ArII=0.0370 I300/I500=1.53
+    f_R=0.05 T_core= 28000K (vol=0.0125%) | C_NIR= 38.03 C_vArI=0.154 C_ArII=0.0805 I300/I500=1.58
+    f_R=0.07 T_core= 28000K (vol=0.0343%) | C_NIR= 16.83 C_vArI=0.065 C_ArII=0.0888 I300/I500=1.61
+    f_R=0.10 T_core= 28000K (vol=0.1000%) | C_NIR=  6.40 C_vArI=0.026 C_ArII=0.0922 I300/I500=1.63
+    f_R=0.20 T_core= 28000K (vol=0.8000%) | C_NIR=  0.99 C_vArI=0.007 C_ArII=0.0928 I300/I500=1.65
+    f_R=0.03 T_core= 30000K (vol=0.0027%) | C_NIR= 90.05 C_vArI=0.455 C_ArII=0.0902 I300/I500=1.56
+    f_R=0.05 T_core= 30000K (vol=0.0125%) | C_NIR= 38.55 C_vArI=0.154 C_ArII=0.1402 I300/I500=1.67
+    f_R=0.06 T_core= 30000K (vol=0.0216%) | C_NIR= 25.25 C_vArI=0.097 C_ArII=0.1498 I300/I500=1.69
+    f_R=0.07 T_core= 30000K (vol=0.0343%) | C_NIR= 17.08 C_vArI=0.064 C_ArII=0.1551 I300/I500=1.70
+    f_R=0.08 T_core= 30000K (vol=0.0512%) | C_NIR= 11.98 C_vArI=0.045 C_ArII=0.1582 I300/I500=1.71
+    f_R=0.10 T_core= 30000K (vol=0.1000%) | C_NIR=  6.48 C_vArI=0.025 C_ArII=0.1611 I300/I500=1.72
+    f_R=0.20 T_core= 30000K (vol=0.8000%) | C_NIR=  0.97 C_vArI=0.006 C_ArII=0.1625 I300/I500=1.75
+    f_R=0.35 T_core= 30000K (vol=4.2875%) | C_NIR=  0.29 C_vArI=0.004 C_ArII=0.1601 I300/I500=1.77
+    f_R=0.03 T_core= 31000K (vol=0.0027%) | C_NIR= 90.76 C_vArI=0.459 C_ArII=0.1153 I300/I500=1.59
+    f_R=0.05 T_core= 31000K (vol=0.0125%) | C_NIR= 39.13 C_vArI=0.156 C_ArII=0.1804 I300/I500=1.71
+    f_R=0.06 T_core= 31000K (vol=0.0216%) | C_NIR= 25.67 C_vArI=0.098 C_ArII=0.1930 I300/I500=1.74
+    f_R=0.07 T_core= 31000K (vol=0.0343%) | C_NIR= 17.38 C_vArI=0.065 C_ArII=0.2000 I300/I500=1.76
+    f_R=0.08 T_core= 31000K (vol=0.0512%) | C_NIR= 12.19 C_vArI=0.045 C_ArII=0.2041 I300/I500=1.77
+    f_R=0.10 T_core= 31000K (vol=0.1000%) | C_NIR=  6.59 C_vArI=0.025 C_ArII=0.2080 I300/I500=1.78
+    f_R=0.20 T_core= 31000K (vol=0.8000%) | C_NIR=  0.97 C_vArI=0.006 C_ArII=0.2099 I300/I500=1.80
+    f_R=0.35 T_core= 31000K (vol=4.2875%) | C_NIR=  0.28 C_vArI=0.003 C_ArII=0.2070 I300/I500=1.82
+    f_R=0.03 T_core= 32000K (vol=0.0027%) | C_NIR= 91.55 C_vArI=0.463 C_ArII=0.1444 I300/I500=1.61
+    f_R=0.05 T_core= 32000K (vol=0.0125%) | C_NIR= 39.80 C_vArI=0.158 C_ArII=0.2278 I300/I500=1.76
+    f_R=0.06 T_core= 32000K (vol=0.0216%) | C_NIR= 26.16 C_vArI=0.099 C_ArII=0.2441 I300/I500=1.79
+    f_R=0.07 T_core= 32000K (vol=0.0343%) | C_NIR= 17.73 C_vArI=0.066 C_ArII=0.2531 I300/I500=1.81
+    f_R=0.08 T_core= 32000K (vol=0.0512%) | C_NIR= 12.43 C_vArI=0.046 C_ArII=0.2584 I300/I500=1.82
+    f_R=0.10 T_core= 32000K (vol=0.1000%) | C_NIR=  6.72 C_vArI=0.025 C_ArII=0.2636 I300/I500=1.84
+    f_R=0.20 T_core= 32000K (vol=0.8000%) | C_NIR=  0.98 C_vArI=0.006 C_ArII=0.2662 I300/I500=1.86
+    f_R=0.35 T_core= 32000K (vol=4.2875%) | C_NIR=  0.27 C_vArI=0.003 C_ArII=0.2626 I300/I500=1.88
+    f_R=0.03 T_core= 33000K (vol=0.0027%) | C_NIR= 92.33 C_vArI=0.468 C_ArII=0.1771 I300/I500=1.64
+    f_R=0.05 T_core= 33000K (vol=0.0125%) | C_NIR= 40.47 C_vArI=0.160 C_ArII=0.2818 I300/I500=1.81
+    f_R=0.06 T_core= 33000K (vol=0.0216%) | C_NIR= 26.65 C_vArI=0.100 C_ArII=0.3024 I300/I500=1.85
+    f_R=0.07 T_core= 33000K (vol=0.0343%) | C_NIR= 18.08 C_vArI=0.066 C_ArII=0.3139 I300/I500=1.87
+    f_R=0.08 T_core= 33000K (vol=0.0512%) | C_NIR= 12.68 C_vArI=0.046 C_ArII=0.3207 I300/I500=1.88
+    f_R=0.10 T_core= 33000K (vol=0.1000%) | C_NIR=  6.85 C_vArI=0.025 C_ArII=0.3273 I300/I500=1.90
+    f_R=0.20 T_core= 33000K (vol=0.8000%) | C_NIR=  0.98 C_vArI=0.005 C_ArII=0.3308 I300/I500=1.92
+    f_R=0.35 T_core= 33000K (vol=4.2875%) | C_NIR=  0.26 C_vArI=0.003 C_ArII=0.3265 I300/I500=1.94
+    f_R=0.05 T_core= 35000K (vol=0.0125%) | C_NIR= 41.58 C_vArI=0.164 C_ArII=0.4041 I300/I500=1.92
+    f_R=0.07 T_core= 35000K (vol=0.0343%) | C_NIR= 18.67 C_vArI=0.068 C_ArII=0.4522 I300/I500=1.99
+    f_R=0.10 T_core= 35000K (vol=0.1000%) | C_NIR=  7.07 C_vArI=0.026 C_ArII=0.4725 I300/I500=2.03
+    f_R=0.20 T_core= 35000K (vol=0.8000%) | C_NIR=  0.99 C_vArI=0.005 C_ArII=0.4782 I300/I500=2.06
+    f_R=0.05 T_core= 40000K (vol=0.0125%) | C_NIR= 42.40 C_vArI=0.167 C_ArII=0.6873 I300/I500=2.17
+    f_R=0.07 T_core= 40000K (vol=0.0343%) | C_NIR= 19.09 C_vArI=0.069 C_ArII=0.7736 I300/I500=2.29
+    f_R=0.10 T_core= 40000K (vol=0.1000%) | C_NIR=  7.21 C_vArI=0.025 C_ArII=0.8104 I300/I500=2.34
+    f_R=0.20 T_core= 40000K (vol=0.8000%) | C_NIR=  0.97 C_vArI=0.004 C_ArII=0.8215 I300/I500=2.38
+    Grid points (out of 72) with C_NIR in [10,30], C_vArI in [0.04,0.15], C_ArII in [0.12,0.30]: (f_R=0.06, 30kK), (f_R=0.06, 31kK), (f_R=0.06, 32kK), (f_R=0.07, 30kK), (f_R=0.07, 31kK), (f_R=0.07, 32kK), (f_R=0.08, 30kK), (f_R=0.08, 31kK), (f_R=0.08, 32kK)
+    Shell sensitivity (f_R=0.07, T_core=31kK, T_shell=9000K): C_NIR=  9.77 C_vArI=0.036 C_ArII=0.2238 I300/I500=1.79
+    Shell sensitivity (f_R=0.07, T_core=31kK, T_shell=10000K): C_NIR= 25.43 C_vArI=0.097 C_ArII=0.1722 I300/I500=1.73
+
+  --- Non-LTE Electron Excitation Numerical Estimate on Converged 1.40 bar CNS (N=64) ---
     Exact non-LTE root for C_ArII = 0.200: T_exc*(Ar II) = 17159 K (kT = 1.48 eV)
     Equivalent suprathermal tail fraction: f_hot(5 eV) = 8.42e-05, f_hot(4 eV) = 2.25e-04
 
 ====================================================================================================
-ALL PC-000332 VERIFICATION ASSERTIONS PASSED! Total runtime: 30.57 s (< 300 s limit)
+ALL PC-000332 VERIFICATION ASSERTIONS PASSED! Total runtime: 29.63 s (< 300 s limit)
 ====================================================================================================

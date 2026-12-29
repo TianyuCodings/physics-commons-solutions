@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 Independent verification script for Physics Commons problem PC-000057 (PC-57):
-Seeds and growth of the earliest supermassive black holes.
+Seeds and growth of the earliest supermassive black holes (Revision 1).
 
 Uses ONLY Python standard library, numpy, and scipy; NO network access.
-Recomputes every quantitative result, analytical theorem bound, LOP02 Kerr warp
-BVP profile, 2D self-consistent Monte Carlo growth timescale, limiting case,
-numerical convergence test, and observational uncertainty propagation reported
-in SOLUTION.md.
+Recomputes every quantitative result, analytical bound, thin-disc & linear-warp
+validity diagnostic, R_sg/R_bw whole-disc restriction diagnostic, LOP02 Kerr warp
+BVP profile, 2D self-consistent chaotic accretion Monte Carlo distribution
+(means, percentiles, and survival fractions), numerical convergence test, and
+observational uncertainty propagation reported in SOLUTION.md.
 """
 
 import math
@@ -44,7 +45,7 @@ t_Edd_pureH = kappa_pureH * c / (4.0 * np.pi * G) / Myr  # 450.490 Myr
 kappa_ZT26 = 0.34                                        # cm^2 g^-1 (Zubovas & Tartenas 2026)
 t_Edd_ZT26 = kappa_ZT26 * c / (4.0 * np.pi * G) / Myr    # 385.106 Myr
 
-# Planck 2018+BAO flat LCDM (fiducial) and Planck 2018 TT,TE,EE+lowE+lensing (ZT26)
+# Planck 2018+BAO flat LCDM (fiducial) and Planck 2018 TT,TE,EE+lowE+lensing
 H0_P18BAO = 67.66; Om_P18BAO = 0.3111; Or_P18BAO = 9.2e-5
 H0_P18TT  = 67.40; Om_P18TT  = 0.3150; Or_P18TT  = 9.2e-5
 
@@ -139,9 +140,9 @@ def coherent_min_seed(M_obs, dt_avail, a0=0.0, a_max=0.998, eps_cap=None, t_E=t_
 # =============================================================================
 def solve_ss_disc_vec(M_bh_msun, r_over_rs, l_E, eps, alpha, stress_mode, r_in_rs, gas_only=False):
     """
-    Solve local vertical hydrostatic + radiative-diffusion equilibrium for a steady
-    Keplerian thin disc with total pressure P = P_gas + P_rad and opacity
-    kappa = kappa_es + kappa_K (Kramers: 6.4e22 rho T^-3.5 cm^2 g^-1).
+    Solve local vertical hydrostatic + radiative-diffusion equilibrium for a steady,
+    radiatively cooled, wind-free Keplerian thin disc with total pressure P = P_gas + P_rad
+    and opacity kappa = kappa_es + kappa_K (Kramers: 6.4e22 rho T^-3.5 cm^2 g^-1).
     stress_mode='alpha': t_{r phi} = -alpha P_tot
     stress_mode='beta':  t_{r phi} = -alpha P_gas (Sakimoto & Coroniti 1981)
     """
@@ -234,7 +235,7 @@ def find_r_sg(M_msun, l_E, eps, alpha1, stress_mode, r_in_rs, gas_only=False):
 
 
 # =============================================================================
-# 3. LINEARIZED KERR WARP BVP SOLVER (LUBOW, OGILVIE & PRINGLE 2002 EQ. 14)
+# 3. LINEARIZED KERR WARP BVP SOLVER (LUBOW, OGILVIE & PRINGLE 2002 EQ. 17)
 # =============================================================================
 def solve_lop02_tridiag(x, C_tilde, D_tilde, adv_tilde=None):
     """Conservative 2nd-order finite-volume tridiagonal solver for
@@ -289,7 +290,6 @@ def solve_disc_warp_bvp(M_msun, a_s, l_E=1.0, alpha1=0.03, alpha_damp=0.03,
 
     C_tilde = (P_int * R**3 / (dkap + 2j * alpha_damp)) / R
     D_tilde = R * Sig * R**3 * Om**2 * dz
-    # Exact steady radial advection term in x = ln R: -i (Mdot / pi) R^2 Omega dW/dx
     adv = (-1j * (Mdot / np.pi) * (R**2) * Om_K) if include_adv else None
 
     W, Gamma_gm = solve_lop02_tridiag(x_rs, C_tilde, D_tilde, adv_tilde=adv)
@@ -299,29 +299,45 @@ def solve_disc_warp_bvp(M_msun, a_s, l_E=1.0, alpha1=0.03, alpha_damp=0.03,
     r_tq = float(np.exp(np.trapezoid(x_rs * w_abs, x_rs) / max(np.trapezoid(w_abs, x_rs), 1e-30)))
 
     idx_post = np.where((r_rs >= (9.0 / 4.0) * r_in_rs) & (hrs < alpha1))[0]
-    r_bw = float(r_rs[idx_post[0]]) if len(idx_post) > 0 else float(r_sg)
+    whole_bw = (len(idx_post) == 0)
+    r_bw = float(r_rs[idx_post[0]]) if not whole_bw else float(r_sg)
 
     M_sg_g = float(np.trapezoid(2.0 * np.pi * R * Sig, R))
     J_d_sg = float(np.trapezoid(2.0 * np.pi * R * Sig * np.sqrt(G * M * R), R))
+    mask_bw = r_rs <= r_bw
+    M_bw_g = float(np.trapezoid(2.0 * np.pi * R[mask_bw] * Sig[mask_bw], R[mask_bw])) if np.sum(mask_bw) > 1 else 0.0
+
+    # Local-warp KPH08 angular-momentum flux strictly bounded above by true total disc J_d(R_sg)
+    J_bw_flux = min(M_sg_g * math.sqrt(G * M * min(r_bw, r_sg) * R_s), J_d_sg)
+    J_tq_flux = min(M_sg_g * math.sqrt(G * M * min(r_tq, r_sg) * R_s), J_d_sg)
+
     J_h = aa * G * M**2 / c
     tau_sg_s = M_sg_g / Mdot
     J_red = (J_h * J_d_sg) / (J_h + J_d_sg)
     t_bh_s = J_h / Gamma_align if abs(Gamma_align) > 0 else np.inf
     t_mut_s = J_red / Gamma_align if abs(Gamma_align) > 0 else np.inf
-    psi_max = float(np.max(np.abs(np.gradient(W, x_rs))))
+
+    # Nonlinearity diagnostics at unit outer tilt |W_inf| = 1
+    psi_arr = np.abs(np.gradient(W, x_rs))
+    psi_max = float(np.max(psi_arr))
+    nl_ratio_max = float(np.max(psi_arr / np.sqrt(np.maximum(np.abs(dkap), 1e-12))))
+    H_over_R_max = float(np.max(hrs))
 
     return dict(
-        r_sg=r_sg, r_bw=r_bw, r_tq=r_tq, M_sg=M_sg_g / M,
-        W_in=float(abs(W[0])), psi_max=psi_max,
+        r_sg=r_sg, r_bw=r_bw, r_tq=r_tq, whole_bw=whole_bw,
+        M_sg=M_sg_g / M, M_bw_frac=M_bw_g / max(M_sg_g, 1e-30),
+        H_over_R_max=H_over_R_max,
+        W_in=float(abs(W[0])), W_max=float(np.max(np.abs(W))),
+        psi_max=psi_max, nl_ratio_max=nl_ratio_max,
         t_bh_tsg=t_bh_s / tau_sg_s, t_mut_tsg=t_mut_s / tau_sg_s,
         xi=max(0.0, tau_sg_s / t_mut_s) if t_mut_s > 0 else 0.0,
         Gamma_align=Gamma_align,
         Jd_sg_2Jh=J_d_sg / (2.0 * J_h),
-        Jd_bw_2Jh=(M_sg_g / M) * math.sqrt(min(r_bw, r_sg)) / (math.sqrt(2.0) * aa),
-        Jd_tq_2Jh=(M_sg_g / M) * math.sqrt(min(r_tq, r_sg)) / (math.sqrt(2.0) * aa),
+        Jd_bw_2Jh=J_bw_flux / (2.0 * J_h),
+        Jd_tq_2Jh=J_tq_flux / (2.0 * J_h),
         Jd_sg_a1=J_d_sg / (2.0 * G * M**2 / c),
-        Jd_bw_a1=(M_sg_g / M) * math.sqrt(min(r_bw, r_sg)) / math.sqrt(2.0),
-        Jd_tq_a1=(M_sg_g / M) * math.sqrt(min(r_tq, r_sg)) / math.sqrt(2.0),
+        Jd_bw_a1=J_bw_flux / (2.0 * G * M**2 / c),
+        Jd_tq_a1=J_tq_flux / (2.0 * G * M**2 / c),
     )
 
 
@@ -527,11 +543,11 @@ def main():
     t0_wall = time.time()
 
     # =========================================================================
-    # SECTION 1: COSMOLOGY & COHERENT RELATIVISTIC NO-GO BOUNDS
+    # SECTION 1: COSMOLOGY, 2026 z > 7.5 CATALOG & COHERENT BARDEEN-THORNE BOUNDS
     # =========================================================================
-    print("=" * 100)
+    print("=" * 106)
     print("SECTION 1: COSMOLOGY, 2026 z > 7.5 BENCHMARK CATALOG & COHERENT BARDEEN-THORNE BOUNDS")
-    print("=" * 100)
+    print("=" * 106)
 
     t_z30 = cosmic_age_myr(30.0)
     t_z215 = cosmic_age_myr(21.5)
@@ -542,11 +558,16 @@ def main():
     t_DA_noRad = cosmic_age_myr(8.129, Or=0.0)
     t_J0313 = cosmic_age_myr(7.6423)
 
+    dt_DA30  = t_DA - t_z30
+    dt_DA215 = t_DA - t_z215
+    dt_DA20  = t_DA - t_z20
+    dt_DA14  = t_DA - t_z14
+
     print(f"Primordial X={X_prim}: kappa_es={kappa_es:.5f} cm^2/g, t_Edd={t_Edd:.3f} Myr "
           f"(pure H: {t_Edd_pureH:.3f} Myr; ZT26 kappa=0.34: {t_Edd_ZT26:.3f} Myr)")
     print(f"Planck 2018+BAO ages: z=30: {t_z30:.2f} Myr | z=21.5: {t_z215:.2f} Myr | z=20: {t_z20:.2f} Myr | z=14: {t_z14:.2f} Myr")
-    print(f"Dun Aonghasa (z=8.129): {t_DA:.2f} Myr (P18TT: {t_DA_P18TT:.2f} Myr, Or=0: {t_DA_noRad:.2f} Myr; "
-          f"dt from z=30: {t_DA-t_z30:.2f} Myr, from z=20: {t_DA-t_z20:.2f} Myr)")
+    print(f"Dun Aonghasa (z=8.129): {t_DA:.2f} Myr (P18TT: {t_DA_P18TT:.2f} Myr, Or=0: {t_DA_noRad:.2f} Myr)")
+    print(f"  Budgets to Dun Aonghasa: z=30: {dt_DA30:.2f} Myr | z=21.5: {dt_DA215:.2f} Myr | z=20: {dt_DA20:.2f} Myr | z=14: {dt_DA14:.2f} Myr")
     print(f"J0313-1806 (z=7.6423): {t_J0313:.2f} Myr (Dun Aonghasa is {t_J0313-t_DA:.2f} Myr earlier than J0313-1806, "
           f"{cosmic_age_myr(7.5)-t_DA:.2f} Myr earlier than z=7.5)")
 
@@ -574,62 +595,90 @@ def main():
           f"dt/t={err_t1:.2e}->{err_t2:.2e} ({err_t1/err_t2:.2f}x)")
     assert err_M2 < 1e-4 and err_t2 < 2.5e-4 and (err_M1 / err_M2) > 3.5
 
-    # Complete 2026 z > 7.5 observational catalog (all entries verified verbatim against opened primary sources)
-    # (name, z, logM, sig_minus, sig_plus, source_tag)
+    # Complete 2026 z > 7.5 observational catalog (verified verbatim against primary arXiv LaTeX sources)
+    # Note: Fabian+26 UV disc-fit masses are lower bounds m_Edd (for l_E <= 1, a=0, i=30 deg) with no +- sigma_M.
+    # (name, z, logM, sig_minus_or_None, sig_plus_or_None, category, source_tag)
     CATALOG = [
-        ("J1504+6252 (VP06 Hb)",   8.129,  8.56, 0.43, 0.43, "Wolf+26 2611.31385"),
-        ("J1504+6252 (W26 Hb)",    8.129,  8.33, 0.38, 0.38, "Wolf+26 2611.31385"),
-        ("J1504+6252 (DB20 Hb)",   8.129,  8.89, 0.40, 0.40, "Wolf+26 2611.31385"),
-        ("J1504+6252 (W26 MgII)",  8.129,  8.50, 0.39, 0.39, "Wolf+26 2611.31385"),
-        ("J1504+6252 (VO09 MgII)", 8.129,  8.76, 0.55, 0.55, "Wolf+26 2611.31385"),
-        ("J0313-1806 (SG24 Hb)",   7.6423, 9.21, 0.45, 0.45, "Wolf+26 2512.15881"),
-        ("J0313-1806 (SG24 MgII)", 7.6423, 9.50, 0.47, 0.47, "Wolf+26 2512.15881"),
-        ("Poniua'ena (VO09 MgII)", 7.515,  9.18, 0.06, 0.05, "ZT26 2610.07947 / ZK21"),
-        ("ULAS J1342+0928 (MgII)", 7.5413, 8.89, 0.12, 0.15, "ZT26 2610.07947 / ZK21"),
-        ("CANUCS-LRD-z8.6 (Hb)",   8.63,   8.00, 0.22, 0.20, "ZT26 2610.07947"),
-        ("CAPERS-LRD-z9 (Hb)",     9.288,  7.58, 0.15, 0.15, "Taylor+25 2505.04609"),
-        ("GN-z11 (virial MgII)",   10.60,  6.20, 0.30, 0.30, "Maiolino+24 2305.12492"),
-        ("GN-z11 (UV disc fit)",   10.60,  7.05, 0.30, 0.30, "Fabian+26 2509.05459"),
-        ("UHZ1 (X-ray)",           10.30,  7.60, 0.30, 0.30, "Bogdan+24 2305.15458"),
-        ("GHZ9 (X-ray G=1.8)",     10.145, 7.68, 0.09, 0.07, "Napolitano+25 2410.18763"),
-        ("GHZ9 (X-ray G=2.3)",     10.145, 8.20, 0.09, 0.08, "Napolitano+25 2410.18763"),
-        ("MoM-z14 (UV disc fit)",  14.44,  6.90, 0.30, 0.30, "Fabian+26 2509.05459"),
+        ("J1504+6252 (VP06 Hb)",   8.129,  8.56, 0.43, 0.43, "quasar",    "Wolf+26 2611.31385"),
+        ("J1504+6252 (W26 Hb)",    8.129,  8.33, 0.38, 0.38, "quasar",    "Wolf+26 2611.31385"),
+        ("J1504+6252 (DB20 Hb)",   8.129,  8.89, 0.40, 0.40, "quasar",    "Wolf+26 2611.31385"),
+        ("J1504+6252 (W26 MgII)",  8.129,  8.50, 0.39, 0.39, "quasar",    "Wolf+26 2611.31385"),
+        ("J1504+6252 (VO09 MgII)", 8.129,  8.76, 0.55, 0.55, "quasar",    "Wolf+26 2611.31385"),
+        ("J0313-1806 (SG24 Hb)",   7.6423, 9.21, 0.45, 0.45, "quasar",    "Wolf+26 2512.15881"),
+        ("J0313-1806 (SG24 MgII)", 7.6423, 9.50, 0.47, 0.47, "quasar",    "Wolf+26 2512.15881"),
+        ("Poniua'ena (VO09 MgII)", 7.515,  9.18, 0.06, 0.05, "quasar",    "ZT26 2610.07947"),
+        ("ULAS J1342+0928 (MgII)", 7.5413, 8.89, 0.12, 0.15, "quasar",    "ZT26 2610.07947"),
+        ("CANUCS-LRD-z8.6 (Hb)",   8.63,   8.00, 0.22, 0.20, "massive_lrd","ZT26 2610.07947"),
+        ("CAPERS-LRD-z9 (Hb)",     9.288,  7.58, 0.15, 0.15, "massive_lrd","Taylor+25 2505.04609"),
+        ("CEERS_1019 (Hb)",        8.68,   6.95, 0.37, 0.37, "lowmass_agn","ZT26 2610.07947"),
+        ("GN-z11 (virial MgII)",   10.60,  6.20, 0.30, 0.30, "lowmass_agn","Maiolino+24 2305.12492"),
+        ("GN-z11 (UV m_Edd min)",  10.60,  7.05, None, None, "uv_min",    "Fabian+26 2509.05459"),
+        ("UHZ1 (X-ray z_phot)",    10.30,  7.60, 0.30, 0.30, "xray_agn",  "Bogdan+24 2305.15458"),
+        ("UHZ1 (X-ray z_spec)",    10.073, 7.60, 0.30, 0.30, "xray_agn",  "Goulding+23 / Bogdan+24"),
+        ("GHZ9 (X-ray G=1.8)",     10.145, 7.68, 0.09, 0.07, "xray_agn",  "Napolitano+25 2410.18763"),
+        ("GHZ9 (X-ray G=2.3)",     10.145, 8.20, 0.09, 0.08, "xray_agn",  "Napolitano+25 2410.18763"),
+        ("MoM-z14 (UV m_Edd min)", 14.44,  6.90, None, None, "uv_min",    "Fabian+26 2509.05459"),
     ]
 
     print(f"\n{'Object':>24s} {'z':>6s} {'t_obs':>6s} {'logM':>5s} | {'tau_max(z30,100)':>16s} {'tau_max(z20,100)':>16s} | "
           f"{'M_seed^coh(z30,a0=0)':>20s} {'M_seed^coh(z20,a0=0)':>20s} {'coh(-1sig,z30)':>14s}")
-    for name, z, lm, sm, sp, src in CATALOG:
+    quasar_lrd_xray_min_coh = []
+    lowmass_agn_coh = []
+    for name, z, lm, sm, sp, cat, src in CATALOG:
         t_obs = cosmic_age_myr(z)
         M_obs = 10.0**lm
-        M_lo  = 10.0**(lm - sm)
         dt30 = t_obs - t_z30
         dt20 = t_obs - t_z20
         tau30 = dt30 / math.log(M_obs / 100.0)
         tau20 = dt20 / math.log(M_obs / 100.0)
         ms30 = coherent_min_seed(M_obs, dt30, a0=0.0)
         ms20 = coherent_min_seed(M_obs, dt20, a0=0.0)
-        ms30_lo = coherent_min_seed(M_lo, dt30, a0=0.0)
+        if sm is not None:
+            ms30_lo = coherent_min_seed(10.0**(lm - sm), dt30, a0=0.0)
+            lo_str = f"{ms30_lo:14.2e}"
+        else:
+            ms30_lo = None
+            lo_str = f"{'--- (m_Edd)':>14s}"
         print(f"{name:>24s} {z:6.3f} {t_obs:6.1f} {lm:5.2f} | {tau30:16.2f} {tau20:16.2f} | "
-              f"{ms30:20.2e} {ms20:20.2e} {ms30_lo:14.2e}")
+              f"{ms30:20.2e} {ms20:20.2e} {lo_str}")
+        if cat in ("quasar", "massive_lrd", "xray_agn"):
+            quasar_lrd_xray_min_coh.append((name, ms30, ms30_lo))
+        elif cat == "lowmass_agn":
+            lowmass_agn_coh.append((name, ms30, ms20, ms30_lo))
+
+    # Assert exact catalog consistency (Reviewer Point 3b):
+    # Every M >= 3.8e7 Msun quasar / massive LRD / X-ray AGN exceeds 1e6 Msun even at -1sigma;
+    # Lower-mass virial AGN (GN-z11 virial, CEERS_1019) lie INSIDE [1e5, 1e6] Msun!
+    assert all(m30 > 1e6 and mlo > 1e6 for _, m30, mlo in quasar_lrd_xray_min_coh)
+    assert all(1e5 < m30 < 1e6 and 1e5 < m20 < 1e6 for _, m30, m20, _ in lowmass_agn_coh)
+    print("\nCatalog consistency verified:")
+    print(f"  All {len(quasar_lrd_xray_min_coh)} massive z>7.5 quasars/LRDs/X-ray AGN (M >= 3.8e7 Msun): "
+          f"M_seed^coh(z=30) = {min(x[1] for x in quasar_lrd_xray_min_coh):.2e} - {max(x[1] for x in quasar_lrd_xray_min_coh):.2e} Msun "
+          f"(-1sig: >= {min(x[2] for x in quasar_lrd_xray_min_coh):.2e} Msun > 1e6 Msun)")
+    print("  Lower-mass virial z>7.5 AGN compatible with 1e5-1e6 Msun seeds under coherent thin-disc growth:")
+    for nm, m30, m20, mlo in lowmass_agn_coh:
+        print(f"    {nm}: M_seed^coh = {m30:.2e} Msun (z=30), {m20:.2e} Msun (z=20), {mlo:.2e} Msun (-1sig, z=30)")
 
     M_DA = 10.0**8.56
-    dt_DA30 = t_DA - t_z30; dt_DA20 = t_DA - t_z20
     print("\nDun Aonghasa (VP06, 3.63e8 Msun) Coherent Thin-Disc Sensitivity:")
-    print(f"  z=30, a0=0, eps_NT=0.3210:    M_seed >= {coherent_min_seed(M_DA, dt_DA30, 0.0):.3e} Msun")
+    m_da_z30_0 = coherent_min_seed(M_DA, dt_DA30, 0.0)
+    m_da_z20_0 = coherent_min_seed(M_DA, dt_DA20, 0.0)
+    m_da_z20_w26 = M_DA * math.exp(-dt_DA20 / (t_Edd_pureH * 0.1 / 0.9))
+    print(f"  z=30, a0=0, eps_NT=0.3210:    M_seed >= {m_da_z30_0:.3e} Msun")
     print(f"  z=30, a0=0, eps_cap=0.300:    M_seed >= {coherent_min_seed(M_DA, dt_DA30, 0.0, eps_cap=0.300):.3e} Msun")
     print(f"  z=30, a0=-0.998, eps_cap=0.3: M_seed >= {coherent_min_seed(M_DA, dt_DA30, -0.998, eps_cap=0.300):.3e} Msun")
-    print(f"  z=20, a0=0, eps_NT=0.3210:    M_seed >= {coherent_min_seed(M_DA, dt_DA20, 0.0):.3e} Msun")
+    print(f"  z=20, a0=0, eps_NT=0.3210:    M_seed >= {m_da_z20_0:.3e} Msun ({m_da_z20_0/m_da_z20_w26:.1f}x Wolf+26 fixed eps=0.10 pure-H)")
     print(f"  z=20, a0=0, eps_cap=0.300:    M_seed >= {coherent_min_seed(M_DA, dt_DA20, 0.0, eps_cap=0.300):.3e} Msun")
-    print(f"  z=20, fixed eps=0.10 (Wolf+26 ref, pure H t_Edd=450.5): M_seed = {M_DA * math.exp(-dt_DA20 / (t_Edd_pureH*0.1/0.9)):.3e} Msun")
+    print(f"  z=20, fixed eps=0.10 (Wolf+26 ref, pure H t_Edd=450.5): M_seed = {m_da_z20_w26:.3e} Msun")
     print(f"  z=20, fixed eps=0.10 (primordial t_Edd=394.85):         M_seed = {M_DA * math.exp(-dt_DA20 / tau_e010):.3e} Msun")
 
-    M_chon_coh = 9.0e5 * Mrat_0 * math.exp(((t_DA - t_z14) - dt_0) / tau_998)
-    M_mehta_coh = 13923.0 * math.exp((t_DA - t_z215) / tau_998)
-    M_mehta_coh_a0 = 13923.0 * Mrat_0 * math.exp(((t_DA - t_z215) - dt_0) / tau_998)
+    M_chon_coh = 9.0e5 * Mrat_0 * math.exp((dt_DA14 - dt_0) / tau_998)
+    M_mehta_coh = 13923.0 * math.exp(dt_DA215 / tau_998)
+    M_mehta_coh_a0 = 13923.0 * Mrat_0 * math.exp((dt_DA215 - dt_0) / tau_998)
     print(f"\nCoherent thin-disc fate of 2026 simulation seeds by z=8.129 (Dun Aonghasa):")
-    print(f"  Chon+26 (9e5 Msun at z=14, a0=0):          reaches {M_chon_coh:.3e} Msun ({M_DA/M_chon_coh:.1f}x below Dun Aonghasa VP06)")
-    print(f"  Mehta+26 (13923 Msun at z=21.5, a0=0.998): reaches {M_mehta_coh:.3e} Msun ({M_DA/M_mehta_coh:.0f}x below Dun Aonghasa VP06)")
-    print(f"  Mehta+26 (13923 Msun at z=21.5, a0=0):     reaches {M_mehta_coh_a0:.3e} Msun ({M_DA/M_mehta_coh_a0:.0f}x below Dun Aonghasa VP06)")
+    print(f"  Chon+26 (9e5 Msun at z=14, dt={dt_DA14:.2f} Myr, a0=0):      reaches {M_chon_coh:.3e} Msun ({M_DA/M_chon_coh:.1f}x below DA VP06)")
+    print(f"  Mehta+26 (13923 Msun at z=21.5, dt={dt_DA215:.2f} Myr, a=0.998): reaches {M_mehta_coh:.3e} Msun ({M_DA/M_mehta_coh:.0f}x below DA VP06)")
+    print(f"  Mehta+26 (13923 Msun at z=21.5, dt={dt_DA215:.2f} Myr, a=0):     reaches {M_mehta_coh_a0:.3e} Msun ({M_DA/M_mehta_coh_a0:.0f}x below DA VP06)")
 
     print("\nDun Aonghasa Sub-Eddington Shutdown Constraint (if lambda_Edd=0.26 persisted for dt_sub before z=8.129):")
     print(f"{'dt_sub (Myr)':>12s} | {'tau_max(z30,100)':>16s} {'tau_max(z20,100)':>16s} | {'M_seed(ZT26 tau=31.9,z30)':>25s} {'M_seed(ZT26 tau=26.9,z20)':>25s}")
@@ -643,56 +692,89 @@ def main():
         print(f"{dt_sub:12.1f} | {t30:16.2f} {t20:16.2f} | {ms_319:25.2e} {ms_269:25.2e}")
 
     # =========================================================================
-    # SECTION 2: THEOREM 1 (HYDROSTATIC RADIATION-PRESSURE DIFFUSIVE BREAKDOWN)
+    # SECTION 2: RANGE OF VALIDITY & THEOREM 1 (CONDITIONAL THIN-DISC DIFFUSIVE BREAKDOWN)
     # =========================================================================
-    print("\n" + "=" * 100)
-    print("SECTION 2: THEOREM 1 -- HYDROSTATIC RADIATION-PRESSURE BREAKDOWN OF DIFFUSIVE BP ALIGNMENT")
-    print("=" * 100)
+    print("\n" + "=" * 106)
+    print("SECTION 2: THIN-DISC VALIDITY DIAGNOSTIC & THEOREM 1 (CONDITIONAL RADIATIVE BREAKDOWN OF DIFFUSIVE BP)")
+    print("=" * 106)
 
-    for a_s in [-0.998, 0.0, +0.998]:
+    print("Exact bending-wave onset l_E,bw = 9 * alpha1 * eps * r_in and max radiative thickness H_rad^max/R = l_E / (9*eps*r_in):")
+    for a_s in [-0.998, -0.4, 0.0, +0.4, +0.998]:
         e_s = eps_NT(a_s); r_in = 0.5 * r_isco(a_s)
-        l_bw_03 = 9.0 * 0.03 * e_s * r_in
-        l_bw_10 = 9.0 * 0.10 * e_s * r_in
-        print(f"a_s={a_s:+6.3f} (eps={e_s:.5f}, r_in={r_in:.4f} R_s): l_E,bw(a1=0.03)={l_bw_03:.4f}, l_E,bw(a1=0.10)={l_bw_10:.4f}")
+        denom = 9.0 * e_s * r_in
+        l_bw_03 = 0.03 * denom
+        l_bw_10 = 0.10 * denom
+        l_thin_02 = 0.20 * denom   # H_rad^max / R = 0.20 => (H/R)^2 = 0.04
+        hr_at_1 = 1.0 / denom
+        print(f"  a_s={a_s:+6.3f} (eps={e_s:.5f}, r_in={r_in:.4f} R_s): "
+              f"l_E,bw(0.03)={l_bw_03:.4f}, l_E,bw(0.10)={l_bw_10:.4f} | "
+              f"l_E(H_rad/R=0.20)={l_thin_02:.3f} | H_rad^max/R(l_E=1)={hr_at_1:.4f}")
 
-    # Check exact hydrostatic floor H >= H_rad everywhere at l_E = 1 across alpha and beta discs
+    # Check exact conditional hydrostatic floor H >= H_rad everywhere in advection-free, wind-free thin disc
     r_chk = np.geomspace(6.75, 1e6, 200)
     for mode in ("alpha", "beta"):
-        s_chk = solve_ss_disc_vec(1e6, r_chk, 1.0, eps_NT(0.0), 0.03, mode, 3.0)
+        s_chk = solve_ss_disc_vec(1e6, r_chk, 0.20, eps_NT(0.0), 0.03, mode, 3.0)
         assert np.all(s_chk["H"] >= s_chk["H_rad"] * (1.0 - 1e-9)), f"Hydrostatic floor violated in {mode}"
-    # Check gas-only asymptotic limit (low l_E = 1e-4, r = 100 R_s where P_rad << P_gas and kappa_K << kappa_es)
-    s_go = solve_ss_disc_vec(1e6, np.array([100.0]), 1e-4, 0.06, 0.03, "alpha", 3.0, gas_only=True)
     s_tp = solve_ss_disc_vec(1e6, np.array([100.0]), 1e-4, 0.06, 0.03, "alpha", 3.0, gas_only=False)
-    print(f"Verified: H(r) >= H_rad(r) everywhere in alpha- and beta-discs; low-l_E gas limit beta={s_tp['beta'][0]:.5f}")
+    print(f"Verified: H(r) >= H_rad(r) everywhere in radiatively cooled alpha- & beta-discs; low-l_E gas limit beta={s_tp['beta'][0]:.5f}")
 
-    print("\nGlobal max R_diff(r >= r_bw) at l_E = 1.0, alpha1 = 0.03, alpha2 = 1.0 (alpha-disc vs beta-disc):")
-    print(f"{'logM':>4s} | {'a=-0.998 (a/b)':>16s} {'a=-0.4 (a/b)':>16s} {'a=+0.2 (a/b)':>16s} {'a=+0.998 (a/b)':>16s} | {'l_E,BP^max(a=+0.2,a/b)':>24s}")
+    print("\nThin-disc validity profile vs l_E (M = 1e6 Msun, a_s = -0.4, alpha1 = 0.03, alpha2 = 1.0):")
+    print(f"{'l_E':>6s} | {'H_rad^max/R':>11s} {'H_max/R(a/b)':>15s} {'(H_max/R)^2':>11s} | {'r_bw(b03)':>9s} {'Rdiff^max(a/b)':>16s} | {'Thin-disc regime'}")
+    eps_m4 = eps_NT(-0.4); rin_m4 = 0.5 * r_isco(-0.4)
+    rg_m4 = np.geomspace(rin_m4 * 1.02, 1e5, 350)
+    for lE in [0.03, 0.05, 0.10, 0.15, 0.20, 0.30, 0.50, 1.00]:
+        hr_rad = lE / (9.0 * eps_m4 * rin_m4)
+        ha = float(np.max(solve_ss_disc_vec(1e6, rg_m4, lE, eps_m4, 0.03, "alpha", rin_m4)["H_over_R"]))
+        hb = float(np.max(solve_ss_disc_vec(1e6, rg_m4, lE, eps_m4, 0.03, "beta",  rin_m4)["H_over_R"]))
+        rda, _, _ = compute_Rdiff_max(1e6, -0.4, lE, 0.03, 1.0, "alpha")
+        rdb, rbw_b, _ = compute_Rdiff_max(1e6, -0.4, lE, 0.03, 1.0, "beta")
+        regime = "Controlled thin (H/R<=0.20)" if hb <= 0.205 else "Extrapolated (advection/winds O(1))"
+        print(f"{lE:6.2f} | {hr_rad:11.4f} {ha:7.4f}/{hb:7.4f} {hb**2:11.4f} | {rbw_b:9.1f} {rda:7.4f}/{rdb:7.4f} | {regime}")
+
+    print("\nTheorem 1 INSIDE controlled thin-disc domain (l_E = 0.30, H_max/R <= 0.20, alpha1 = 0.03, alpha2 = 1.0):")
+    print(f"{'logM':>4s} | {'Rdiff(lE=0.3,a=-0.998)':>22s} {'Rdiff(lE=0.3,a=-0.4)':>20s} {'Rdiff(lE=0.3,a=+0.2)':>20s} | "
+          f"{'lE_BP^max(a=-0.998)':>19s} {'lE_BP^max(a=-0.4)':>17s} {'lE_BP^max(a=+0.2)':>17s}")
     for lm in [2, 4, 6, 8, 9]:
         M_m = 10.0**lm
-        vals_a = [compute_Rdiff_max(M_m, a_s, 1.0, 0.03, 1.0, "alpha")[0] for a_s in (-0.998, -0.4, 0.2, 0.998)]
-        vals_b = [compute_Rdiff_max(M_m, a_s, 1.0, 0.03, 1.0, "beta")[0]  for a_s in (-0.998, -0.4, 0.2, 0.998)]
-        lE_a = brentq(lambda le: compute_Rdiff_max(M_m, 0.2, le, 0.03, 1.0, "alpha")[0] - 1.0, 0.01, 0.99, xtol=1e-4)
-        lE_b = brentq(lambda le: compute_Rdiff_max(M_m, 0.2, le, 0.03, 1.0, "beta")[0]  - 1.0, 0.01, 0.99, xtol=1e-4)
-        assert vals_a[0] < 0.07 and vals_b[0] < 0.07
-        print(f"{lm:4d} | {vals_a[0]:7.4f}/{vals_b[0]:7.4f} {vals_a[1]:7.4f}/{vals_b[1]:7.4f} "
-              f"{vals_a[2]:7.4f}/{vals_b[2]:7.4f} {vals_a[3]:7.4f}/{vals_b[3]:7.4f} | {lE_a:10.4f} / {lE_b:10.4f}")
+        va = [compute_Rdiff_max(M_m, a_s, 0.30, 0.03, 1.0, "alpha")[0] for a_s in (-0.998, -0.4, 0.2)]
+        vb = [compute_Rdiff_max(M_m, a_s, 0.30, 0.03, 1.0, "beta")[0]  for a_s in (-0.998, -0.4, 0.2)]
+        le998_a = brentq(lambda le: compute_Rdiff_max(M_m, -0.998, le, 0.03, 1.0, "alpha")[0] - 1.0, 0.01, 0.99, xtol=1e-4)
+        le998_b = brentq(lambda le: compute_Rdiff_max(M_m, -0.998, le, 0.03, 1.0, "beta")[0]  - 1.0, 0.01, 0.99, xtol=1e-4)
+        le4_a   = brentq(lambda le: compute_Rdiff_max(M_m, -0.4,   le, 0.03, 1.0, "alpha")[0] - 1.0, 0.01, 0.99, xtol=1e-4)
+        le4_b   = brentq(lambda le: compute_Rdiff_max(M_m, -0.4,   le, 0.03, 1.0, "beta")[0]  - 1.0, 0.01, 0.99, xtol=1e-4)
+        le2_a   = brentq(lambda le: compute_Rdiff_max(M_m, +0.2,   le, 0.03, 1.0, "alpha")[0] - 1.0, 0.01, 0.99, xtol=1e-4)
+        le2_b   = brentq(lambda le: compute_Rdiff_max(M_m, +0.2,   le, 0.03, 1.0, "beta")[0]  - 1.0, 0.01, 0.99, xtol=1e-4)
+        # Assert diffusive BP breaks down strictly inside l_E <= 0.20 (H_max/R <= 0.13) for ALL retrograde spins & a=+0.2!
+        assert va[0] < 0.55 and vb[0] < 0.50 and le998_a < 0.21 and le998_b < 0.20 and le2_a < 0.14
+        print(f"{lm:4d} | {va[0]:10.4f}/{vb[0]:10.4f} {va[1]:9.4f}/{vb[1]:9.4f} {va[2]:9.4f}/{vb[2]:9.4f} | "
+              f"{le998_a:9.4f}/{le998_b:9.4f} {le4_a:8.4f}/{le4_b:8.4f} {le2_a:8.4f}/{le2_b:8.4f}")
+
+    # Extrapolated l_E = 1.0 comparison (H_max/R ~ 0.56-0.65; shown explicitly as thin-disc extrapolation)
+    print("\nExtrapolated thin-disc R_diff^max at l_E = 1.0 (H_max/R = 0.56-0.65, advection/winds neglected):")
+    print(f"{'logM':>4s} | {'a=-0.998 (a/b)':>16s} {'a=-0.4 (a/b)':>16s} {'a=+0.2 (a/b)':>16s} {'a=+0.998 (a/b)':>16s}")
+    for lm in [2, 4, 6, 8, 9]:
+        M_m = 10.0**lm
+        va = [compute_Rdiff_max(M_m, a_s, 1.0, 0.03, 1.0, "alpha")[0] for a_s in (-0.998, -0.4, 0.2, 0.998)]
+        vb = [compute_Rdiff_max(M_m, a_s, 1.0, 0.03, 1.0, "beta")[0]  for a_s in (-0.998, -0.4, 0.2, 0.998)]
+        assert va[0] < 0.07 and vb[0] < 0.07
+        print(f"{lm:4d} | {va[0]:7.4f}/{vb[0]:7.4f} {va[1]:7.4f}/{vb[1]:7.4f} {va[2]:7.4f}/{vb[2]:7.4f} {va[3]:7.4f}/{vb[3]:7.4f}")
 
     lE_m2 = brentq(lambda le: compute_Rdiff_max(1e2, 0.2, le, 0.03, 1.0, "alpha")[0] - 1.0, 0.01, 0.99, xtol=1e-4)
     lE_m9 = brentq(lambda le: compute_Rdiff_max(1e9, 0.2, le, 0.03, 1.0, "alpha")[0] - 1.0, 0.01, 0.99, xtol=1e-4)
     tau_BP_m2 = t_Edd * (eps_NT(0.2) / (1.0 - eps_NT(0.2))) / lE_m2
     tau_BP_m9 = t_Edd * (eps_NT(0.2) / (1.0 - eps_NT(0.2))) / lE_m9
-    R_pro_m6 = compute_Rdiff_max(1e6, +0.998, 1.0, 0.03, 1.0, "alpha")[0]
-    R_ret_m6 = compute_Rdiff_max(1e6, -0.998, 1.0, 0.03, 1.0, "alpha")[0]
-    print(f"Analytical scaling checks: l_E,BP^max(1e9)/l_E,BP^max(1e2) = {lE_m9/lE_m2:.3f} vs Zone-B M^(1/34) = {(1e7)**(1/34):.3f}")
-    print(f"Prograde/retrograde R_diff^max ratio at |a|=0.998, M=1e6: {R_pro_m6/R_ret_m6:.1f}x vs (eps_+/eps_-)^(34/21) = {(eps_NT(0.998)/eps_NT(-0.998))**(34/21):.1f}x")
-    print(f"Diffusive-BP growth time ceiling at a=0.2, alpha2=1: tau_BP >= {tau_BP_m9:.1f} Myr (1e9 Msun) to {tau_BP_m2:.1f} Myr (1e2 Msun)")
+    R_pro_m6 = compute_Rdiff_max(1e6, +0.998, 0.30, 0.03, 1.0, "alpha")[0]
+    R_ret_m6 = compute_Rdiff_max(1e6, -0.998, 0.30, 0.03, 1.0, "alpha")[0]
+    print(f"Scaling checks (within controlled l_E <= 0.30): l_E,BP^max(1e9)/l_E,BP^max(1e2) = {lE_m9/lE_m2:.3f} vs M^(1/34) = {(1e7)**(1/34):.3f}")
+    print(f"Prograde/retrograde R_diff^max ratio at l_E=0.30, |a|=0.998, M=1e6: {R_pro_m6/R_ret_m6:.1f}x vs (eps_+/eps_-)^(34/21) = {(eps_NT(0.998)/eps_NT(-0.998))**(34/21):.1f}x")
+    print(f"Controlled diffusive-BP growth-time ceiling (a=+0.2, alpha2=1): tau_BP >= {tau_BP_m9:.1f} Myr (1e9 Msun) to {tau_BP_m2:.1f} Myr (1e2 Msun)")
 
     # =========================================================================
-    # SECTION 3: THEOREM 2 (EXACT LOP02 KERR WARP BVP + UNIT TESTS + CONVERGENCE)
+    # SECTION 3: EXPLORATORY LOP02 KERR WARP BVP, R_sg/R_bw RESTRICTION & NONLINEARITY
     # =========================================================================
-    print("\n" + "=" * 100)
-    print("SECTION 3: THEOREM 2 -- LOP02 KERR WARP BVP, UNIT TESTS, CONVERGENCE & ALPHA/BETA BIFURCATION")
-    print("=" * 100)
+    print("\n" + "=" * 106)
+    print("SECTION 3: LOP02 KERR WARP BVP, UNIT TESTS, R_sg/R_bw WHOLE-DISC RESTRICTION & NONLINEARITY DIAGNOSTICS")
+    print("=" * 106)
 
     # Unit test 1: Exact Scheuer & Feiler (1996) constant-nu2*Sigma diffusive limit
     R_sf = np.geomspace(1e-2, 1e6, 2000); x_sf = np.log(R_sf)
@@ -714,7 +796,7 @@ def main():
     err_lop = float(np.max(np.abs(W_t - W_t_ex)))
     assert err_lop < 1e-4
 
-    # Unit test 3: Grid convergence & exact radial advection check (-i (Mdot/pi) R^2 Omega dW/dx)
+    # Unit test 3: Grid convergence & exact radial advection check
     bvp_200 = solve_disc_warp_bvp(1e6, -0.4, 1.0, 0.10, 0.10, "alpha", N=200)
     bvp_400 = solve_disc_warp_bvp(1e6, -0.4, 1.0, 0.10, 0.10, "alpha", N=400)
     bvp_800 = solve_disc_warp_bvp(1e6, -0.4, 1.0, 0.10, 0.10, "alpha", N=800)
@@ -736,36 +818,77 @@ def main():
         r1 = solve_disc_warp_bvp(1e6, -0.4, 1.0, a1, ad, mode, include_adv=True,  N=300)
         print(f"  {tag:>18s}: Re[Gamma] ratio = {r1['Gamma_align']/r0['Gamma_align']:.4f}, |W_in|: {r0['W_in']:.3f} -> {r1['W_in']:.3f}")
 
-    print("\nLOP02 BVP Bifurcation Table (l_E = 1.0):")
-    print(f"{'Disc Model':>20s} {'logM':>4s} {'a_s':>6s} | {'|W_in|':>8s} {'t_mut/tsg':>10s} {'r_tq':>7s} {'r_bw':>7s} {'M_sg/M':>7s} {'Jsg/2Jh':>9s} {'Jbw/2Jh':>8s} {'Jtq/2Jh':>8s}")
+    # Reviewer Point 1 diagnostic: exact R_sg / R_bw and M(<R_bw)/M_sg + exact whole-disc crossover M_whole
+    print("\nWhole-Disc (W1) Invalidity Diagnostic at l_E = 1.0 (KPH08 requires R_sg <= R_bw for whole-disc J_d):")
+    print(f"{'Model':>12s} {'logM':>4s} {'a_s':>5s} | {'r_tq':>6s} {'r_bw':>7s} {'r_sg':>10s} {'r_sg/r_bw':>10s} {'M(<rbw)/Msg':>11s} | {'Jsg/2Jh':>9s} {'Jbw/2Jh':>8s} {'Jtq/2Jh':>8s}")
+    for lbl, mode, a1 in [("Beta(0.03)", "beta", 0.03), ("Beta(0.10)", "beta", 0.10)]:
+        for lm in [2, 3, 4, 5, 6, 8, 9]:
+            for a_s in (-0.4, +0.4):
+                r = solve_disc_warp_bvp(10.0**lm, a_s, 1.0, a1, a1, mode, N=250)
+                ratio = r["r_sg"] / r["r_bw"]
+                if lm <= 5:
+                    assert ratio > 500.0, f"Expected r_sg/r_bw >> 1 for M <= 1e5, got {ratio}"
+                print(f"{lbl:>12s} {lm:4d} {a_s:+5.1f} | {r['r_tq']:6.1f} {r['r_bw']:7.1f} {r['r_sg']:10.2e} {ratio:10.2e} {r['M_bw_frac']:11.2e} | "
+                      f"{r['Jd_sg_2Jh']:9.2e} {r['Jd_bw_2Jh']:8.3f} {r['Jd_tq_2Jh']:8.3f}")
+        print("-" * 106)
+
+    print("Exact whole-disc wave-coupling threshold M_whole (min_{r in [r_in, r_sg]} H/R >= alpha1 at l_E = 1.0):")
+    for lbl, mode, a1 in [("Beta(0.03)", "beta", 0.03), ("Beta(0.10)", "beta", 0.10), ("Alpha(0.03)", "alpha", 0.03), ("Alpha(0.10)", "alpha", 0.10)]:
+        for a_s in (-0.4, +0.4):
+            eps_c = eps_NT(a_s); rin_c = 0.5 * r_isco(a_s)
+            def min_hr_diff(lm_val):
+                M_v = 10.0**lm_val
+                rsg_v = find_r_sg(M_v, 1.0, eps_c, a1, mode, rin_c)
+                rg_v = np.geomspace(max(rin_c * 1.02, 1.0), rsg_v, 250)
+                return float(np.min(solve_ss_disc_vec(M_v, rg_v, 1.0, eps_c, a1, mode, rin_c)["H_over_R"])) - a1
+            v6 = min_hr_diff(6.0); v10 = min_hr_diff(10.0)
+            if v6 * v10 <= 0.0:
+                lm_w = brentq(min_hr_diff, 6.0, 10.0, xtol=1e-4)
+                rsg_w = find_r_sg(10.0**lm_w, 1.0, eps_c, a1, mode, rin_c)
+                print(f"  {lbl:12s} a_s={a_s:+.1f}: r_sg <= r_bw ONLY for M >= {10.0**lm_w:.2e} Msun (logM >= {lm_w:.3f}, r_sg={rsg_w:.1f} R_s)")
+            else:
+                print(f"  {lbl:12s} a_s={a_s:+.1f}: diffusive zone persists across all M <= 1e10 Msun (whole-disc W1 never valid)")
+
+    # Reviewer Point 3 diagnostic: Linear small-tilt warp breakdown for random O(1) misalignments
+    print("\nLinear Small-Tilt Warp Validity Diagnostic at Unit Outer Tilt |W_inf| = 1 (M = 1e6 Msun):")
+    print(f"{'Model':>16s} {'l_E':>5s} {'a_s':>5s} | {'H_max/R':>7s} {'max|W|':>6s} {'psi_max':>7s} {'psi_max/a1':>10s} {'max(psi/sqrt|dkap|)':>19s}")
+    for lbl, mode, a1, ad in [("Alpha(0.10,0.10)", "alpha", 0.10, 0.10), ("Beta(0.03,0.03)", "beta", 0.03, 0.03), ("Beta(0.10,0.10)", "beta", 0.10, 0.10)]:
+        for lE in (0.10, 0.30, 1.00):
+            for a_s in (-0.4, +0.4):
+                r = solve_disc_warp_bvp(1e6, a_s, lE, a1, ad, mode, N=300)
+                print(f"{lbl:>16s} {lE:5.2f} {a_s:+5.1f} | {r['H_over_R_max']:7.4f} {r['W_max']:6.2f} {r['psi_max']:7.2f} "
+                      f"{r['psi_max']/a1:10.1f} {r['nl_ratio_max']:19.2f}")
+
+    print("\nLOP02 BVP Bifurcation Table (l_E = 1.0; extrapolated thin-disc + linear-warp closure):")
+    print(f"{'Disc Model':>18s} {'logM':>4s} {'a_s':>6s} | {'|W_in|':>8s} {'t_mut/tsg':>10s} {'r_tq':>6s} {'r_bw':>6s} {'r_sg/r_bw':>9s} {'M_sg/M':>7s} {'Jbw/2Jh':>8s} {'Jtq/2Jh':>8s}")
     for lbl, mode, a1, ad, go in [
-        ("GasOnly(0.03)",      "alpha", 0.03, 0.03, True),
-        ("Alpha(0.03,0.03)",   "alpha", 0.03, 0.03, False),
-        ("Alpha(0.10,0.10)",   "alpha", 0.10, 0.10, False),
-        ("Alpha(0.10,0.50)",   "alpha", 0.10, 0.50, False),
-        ("Beta(0.03,0.03)",    "beta",  0.03, 0.03, False),
-        ("Beta(0.10,0.10)",    "beta",  0.10, 0.10, False),
+        ("GasOnly(0.03)",    "alpha", 0.03, 0.03, True),
+        ("Alpha(0.03,0.03)", "alpha", 0.03, 0.03, False),
+        ("Alpha(0.10,0.10)", "alpha", 0.10, 0.10, False),
+        ("Alpha(0.10,0.50)", "alpha", 0.10, 0.50, False),
+        ("Beta(0.03,0.03)",  "beta",  0.03, 0.03, False),
+        ("Beta(0.10,0.10)",  "beta",  0.10, 0.10, False),
     ]:
         for lm in [2, 4, 6, 8, 9]:
             for a_s in [-0.4, +0.4, +0.998]:
                 r = solve_disc_warp_bvp(10.0**lm, a_s, 1.0, a1, ad, mode, gas_only=go, N=250)
-                print(f"{lbl:>20s} {lm:4d} {a_s:+6.3f} | {r['W_in']:8.3e} {r['t_mut_tsg']:10.2e} {r['r_tq']:7.1f} {r['r_bw']:7.1f} "
-                      f"{r['M_sg']:7.4f} {r['Jd_sg_2Jh']:9.2e} {r['Jd_bw_2Jh']:8.3f} {r['Jd_tq_2Jh']:8.3f}")
-        print("-" * 112)
+                print(f"{lbl:>18s} {lm:4d} {a_s:+6.3f} | {r['W_in']:8.3e} {r['t_mut_tsg']:10.2e} {r['r_tq']:6.1f} {r['r_bw']:6.1f} "
+                      f"{r['r_sg']/r['r_bw']:9.2e} {r['M_sg']:7.4f} {r['Jd_bw_2Jh']:8.3f} {r['Jd_tq_2Jh']:8.3f}")
+        print("-" * 106)
 
     print("Eddington-ratio transition scan (M = 1e6 Msun, Alpha(0.10, 0.10)):")
-    print(f"{'l_E':>6s} | {'a=-0.4: |W_in|, t_mut/tsg':>28s} | {'a=+0.4: |W_in|, t_mut/tsg':>28s}")
+    print(f"{'l_E':>6s} {'Hmax/R':>7s} | {'a=-0.4: |W_in|, t_mut/tsg':>28s} | {'a=+0.4: |W_in|, t_mut/tsg':>28s}")
     for lE in [0.01, 0.03, 0.05, 0.10, 0.20, 0.30, 0.50, 1.00]:
         rm = solve_disc_warp_bvp(1e6, -0.4, lE, 0.10, 0.10, "alpha", N=250)
         rp = solve_disc_warp_bvp(1e6, +0.4, lE, 0.10, 0.10, "alpha", N=250)
-        print(f"{lE:6.2f} | {rm['W_in']:10.3e}, {rm['t_mut_tsg']:12.3e}   | {rp['W_in']:10.3e}, {rp['t_mut_tsg']:12.3e}")
+        print(f"{lE:6.2f} {rm['H_over_R_max']:7.4f} | {rm['W_in']:10.3e}, {rm['t_mut_tsg']:12.3e}   | {rp['W_in']:10.3e}, {rp['t_mut_tsg']:12.3e}")
 
     # =========================================================================
-    # SECTION 4: THEOREM 3 (SELF-CONSISTENT 2D CHAOTIC ACCRETION MONTE CARLO)
+    # SECTION 4: EXPLORATORY 2D CHAOTIC ACCRETION MONTE CARLO (W1 WITHDRAWN; FULL SURVIVAL FRACTIONS)
     # =========================================================================
-    print("\n" + "=" * 100)
-    print("SECTION 4: THEOREM 3 -- SELF-CONSISTENT 2D TWO-PRESSURE + LOP02 CHAOTIC ACCRETION MONTE CARLO")
-    print("=" * 100)
+    print("\n" + "=" * 106)
+    print("SECTION 4: EXPLORATORY 2D TWO-PRESSURE + LOP02 CHAOTIC MONTE CARLO (W1 WITHDRAWN; SURVIVAL FRACTIONS)")
+    print("=" * 106)
 
     t_isso0 = time.time()
     a_g = np.linspace(0.0, 0.998, 41)
@@ -793,21 +916,18 @@ def main():
         logMs = np.linspace(1.0, 10.0, 10)
         a_s_grid = np.array([-0.998, -0.7, -0.4, -0.15, -0.02, 0.02, 0.15, 0.4, 0.7, 0.9, 0.998])
         nM, na = len(logMs), len(a_s_grid)
-        Msg_t = np.zeros((nM, na)); Jsg_t = np.zeros((nM, na))
-        Jbw_t = np.zeros((nM, na)); Jtq_t = np.zeros((nM, na))
-        xi_t  = np.zeros((nM, na)); Win_t = np.zeros((nM, na))
+        Msg_t = np.zeros((nM, na)); Jbw_t = np.zeros((nM, na))
+        Jtq_t = np.zeros((nM, na)); xi_t  = np.zeros((nM, na)); Win_t = np.zeros((nM, na))
         for i, lm in enumerate(logMs):
             for j, a_s in enumerate(a_s_grid):
                 r = solve_disc_warp_bvp(10.0**lm, a_s, l_E, alpha1, alpha_damp, stress_mode, N=N)
                 Msg_t[i, j] = r["M_sg"]
-                Jsg_t[i, j] = r["Jd_sg_a1"]
                 Jbw_t[i, j] = r["Jd_bw_a1"]
                 Jtq_t[i, j] = r["Jd_tq_a1"]
                 xi_t[i, j]  = max(r["xi"], 1e-12)
                 Win_t[i, j] = r["W_in"]
         return dict(
             Msg=FastBilinear2D(logMs, a_s_grid, np.log10(Msg_t)),
-            Jsg=FastBilinear2D(logMs, a_s_grid, np.log10(Jsg_t)),
             Jbw=FastBilinear2D(logMs, a_s_grid, np.log10(Jbw_t)),
             Jtq=FastBilinear2D(logMs, a_s_grid, np.log10(Jtq_t)),
             xi=FastBilinear2D(logMs, a_s_grid, np.log10(xi_t)),
@@ -823,19 +943,28 @@ def main():
     print(f"5 self-consistent 2D (M, a_s) two-pressure+LOP02 tables built in {time.time()-t_tab0:.2f}s")
 
     def dynamic_lop02_step(M, a_vec, dM0, j_d, Jd_over_2Jh, xi_ep, W_in, precess_avg=True, a_max=0.998, sub_mult=16.0):
-        a_mag0 = math.sqrt(a_vec[0]**2 + a_vec[1]**2 + a_vec[2]**2)
-        j_h0 = (a_vec / a_mag0) if a_mag0 > 1e-9 else j_d.copy()
-        cos_t0 = float(j_h0[0]*j_d[0] + j_h0[1]*j_d[1] + j_h0[2]*j_d[2])
+        ax, ay, az = a_vec
+        jdx, jdy, jdz = j_d
+        a_mag0 = math.sqrt(ax*ax + ay*ay + az*az)
+        if a_mag0 > 1e-9:
+            inv_a0 = 1.0 / a_mag0
+            jhx, jhy, jhz = ax * inv_a0, ay * inv_a0, az * inv_a0
+        else:
+            jhx, jhy, jhz = jdx, jdy, jdz
+        cos_t0 = jhx*jdx + jhy*jdy + jhz*jdz
         if cos_t0 > 1.0: cos_t0 = 1.0
         elif cos_t0 < -1.0: cos_t0 = -1.0
         theta0 = math.acos(cos_t0)
         theta_eq = math.pi if (cos_t0 < -Jd_over_2Jh) else 0.0
-        e_perp = j_d - cos_t0 * j_h0
-        np_norm = math.sqrt(e_perp[0]**2 + e_perp[1]**2 + e_perp[2]**2)
+        epx = jdx - cos_t0 * jhx
+        epy = jdy - cos_t0 * jhy
+        epz = jdz - cos_t0 * jhz
+        np_norm = math.sqrt(epx*epx + epy*epy + epz*epz)
         if np_norm > 1e-12:
-            e_perp /= np_norm
+            inv_np = 1.0 / np_norm
+            epx *= inv_np; epy *= inv_np; epz *= inv_np
         else:
-            e_perp = np.zeros(3)
+            epx = 0.0; epy = 0.0; epz = 0.0
 
         n = max(1, int(math.ceil(sub_mult * dM0 / M)))
         dm0 = dM0 / n
@@ -847,40 +976,56 @@ def main():
             theta = theta_eq + (theta0 - theta_eq) * decay
             theta_in = (win_cl * theta) if (theta <= 0.5 * math.pi) else (math.pi - win_cl * (math.pi - theta))
             cos_i = math.cos(theta_in)
-            a_mag = math.sqrt(a_vec[0]**2 + a_vec[1]**2 + a_vec[2]**2)
+            a_mag = math.sqrt(ax*ax + ay*ay + az*az)
             a_cl = a_max if a_mag > a_max else a_mag
             E = E_isso_fast(a_cl, cos_i)
             L = L_isso_fast(a_cl, cos_i)
             e = 1.0 - E
             dM = E * dm0
             dt_acc += (e / E) * (dM / M) * t_Edd
-            j_h = (a_vec / a_mag) if a_mag > 1e-9 else j_d
+            if a_mag > 1e-9:
+                inv_a = 1.0 / a_mag
+                jx, jy, jz = ax * inv_a, ay * inv_a, az * inv_a
+            else:
+                jx, jy, jz = jdx, jdy, jdz
             if precess_avg:
                 s_new = a_mag + (L * cos_i / E - 2.0 * a_mag) * (dM / M)
-                a_vec = s_new * j_h
+                ax, ay, az = s_new * jx, s_new * jy, s_new * jz
             else:
-                l_in = cos_i * j_h + math.sin(theta_in) * e_perp
-                a_vec = a_vec + (L * l_in / E - 2.0 * a_vec) * (dM / M)
+                sin_i = math.sin(theta_in)
+                lix = cos_i * jx + sin_i * epx
+                liy = cos_i * jy + sin_i * epy
+                liz = cos_i * jz + sin_i * epz
+                fac = dM / M
+                ax += (L * lix / E - 2.0 * ax) * fac
+                ay += (L * liy / E - 2.0 * ay) * fac
+                az += (L * liz / E - 2.0 * az) * fac
             M += dM
-            am = math.sqrt(a_vec[0]**2 + a_vec[1]**2 + a_vec[2]**2)
+            am = math.sqrt(ax*ax + ay*ay + az*az)
             if am > a_max:
-                a_vec *= (a_max / am)
+                sc = a_max / am
+                ax *= sc; ay *= sc; az *= sc
 
-        a_mag = math.sqrt(a_vec[0]**2 + a_vec[1]**2 + a_vec[2]**2)
+        a_mag = math.sqrt(ax*ax + ay*ay + az*az)
         if a_mag > 1e-9 and xi_ep > 1e-6:
-            j_h = a_vec / a_mag
-            j_t = j_h + 2.0 * Jd_over_2Jh * j_d
-            jt_n = math.sqrt(j_t[0]**2 + j_t[1]**2 + j_t[2]**2)
+            inv_a = 1.0 / a_mag
+            jx, jy, jz = ax * inv_a, ay * inv_a, az * inv_a
+            tw = 2.0 * Jd_over_2Jh
+            jtx = jx + tw * jdx; jty = jy + tw * jdy; jtz = jz + tw * jdz
+            jt_n = math.sqrt(jtx*jtx + jty*jty + jtz*jtz)
             if jt_n > 1e-12:
-                j_t /= jt_n
+                inv_jt = 1.0 / jt_n
+                jtx *= inv_jt; jty *= inv_jt; jtz *= inv_jt
                 w = 1.0 - (math.exp(-xi_ep) if xi_ep < 50.0 else 0.0)
-                j_new = (1.0 - w) * j_h + w * j_t
-                jn = math.sqrt(j_new[0]**2 + j_new[1]**2 + j_new[2]**2)
+                omw = 1.0 - w
+                jnx = omw * jx + w * jtx; jny = omw * jy + w * jty; jnz = omw * jz + w * jtz
+                jn = math.sqrt(jnx*jnx + jny*jny + jnz*jnz)
                 if jn > 1e-12:
-                    a_vec = a_mag * (j_new / jn)
-        return M, a_vec, dt_acc
+                    sc = a_mag / jn
+                    ax, ay, az = jnx * sc, jny * sc, jnz * sc
+        return M, (ax, ay, az), dt_acc
 
-    def run_mc(mode, tab, M0, M_targets, p_al=0.0, n_trials=60, seed=42, a0=0.2,
+    def run_mc(mode, tab, M0, M_targets, p_al=0.0, n_trials=100, seed=42, a0=0.2,
                kph_a1=0.03, kph_a2=1.0, sub_mult=12.0):
         rng = np.random.default_rng(seed)
         M_targs = np.asarray(M_targets, dtype=np.float64)
@@ -888,27 +1033,40 @@ def main():
         M_max = float(np.max(M_targs))
         t_cross = np.full((n_trials, n_t), np.nan)
         a_cross = np.full((n_trials, n_t), np.nan)
-        z_hat = np.array([0.0, 0.0, 1.0])
+        two_pi = 2.0 * math.pi
+        msg_f = tab["Msg"] if tab is not None else None
+        jbw_f = tab["Jbw"] if tab is not None else None
+        jtq_f = tab["Jtq"] if tab is not None else None
+        xi_f  = tab["xi"]  if tab is not None else None
+        win_f = tab["Win"] if tab is not None else None
 
         for tr in range(n_trials):
             M = float(M0); t = 0.0
-            v0 = rng.normal(size=3); v0 /= np.linalg.norm(v0)
-            a_vec = a0 * v0
-            reached = np.zeros(n_t, dtype=bool)
+            cz0 = 2.0 * rng.random() - 1.0
+            sr0 = math.sqrt(max(0.0, 1.0 - cz0 * cz0))
+            ph0 = two_pi * rng.random()
+            ax, ay, az = a0 * sr0 * math.cos(ph0), a0 * sr0 * math.sin(ph0), a0 * cz0
+            reached = [False] * n_t
             for idx_t in range(n_t):
                 if M >= M_targs[idx_t]:
                     t_cross[tr, idx_t] = 0.0; a_cross[tr, idx_t] = a0; reached[idx_t] = True
 
             while M < M_max and t < 5000.0:
-                a_norm = math.sqrt(a_vec[0]**2 + a_vec[1]**2 + a_vec[2]**2)
-                a_mag = max(a_norm, 1e-4)
-                j_h = (a_vec / a_norm) if a_norm > 1e-9 else z_hat
-                if rng.random() < p_al:
-                    j_d = z_hat
+                a_norm = math.sqrt(ax*ax + ay*ay + az*az)
+                a_mag = a_norm if a_norm > 1e-4 else 1e-4
+                if a_norm > 1e-9:
+                    inv_an = 1.0 / a_norm
+                    jhx, jhy, jhz = ax * inv_an, ay * inv_an, az * inv_an
                 else:
-                    v = rng.normal(size=3)
-                    j_d = v / math.sqrt(v[0]**2 + v[1]**2 + v[2]**2)
-                cos_th = float(j_h[0]*j_d[0] + j_h[1]*j_d[1] + j_h[2]*j_d[2])
+                    jhx, jhy, jhz = 0.0, 0.0, 1.0
+                if p_al > 0.0 and rng.random() < p_al:
+                    jdx, jdy, jdz = 0.0, 0.0, 1.0
+                else:
+                    cz = 2.0 * rng.random() - 1.0
+                    sr = math.sqrt(max(0.0, 1.0 - cz * cz))
+                    ph = two_pi * rng.random()
+                    jdx, jdy, jdz = sr * math.cos(ph), sr * math.sin(ph), cz
+                cos_th = jhx*jdx + jhy*jdy + jhz*jdz
                 if cos_th > 1.0: cos_th = 1.0
                 elif cos_th < -1.0: cos_th = -1.0
                 a_s = a_mag if cos_th >= 0.0 else -a_mag
@@ -923,60 +1081,82 @@ def main():
                     e_cur = eps_NT(a_s); M8 = M * 1e-8
                     r_sg = 1.13e3 * (kph_a1/0.03)**(14/27) * (e_cur/0.1)**(8/27) * 10.0**(-8/27) * M8**(-26/27)
                     hr_sg = 1.94e-3 * (kph_a1/0.03)**(-1/10) * (e_cur/0.1)**(-1/5) * 10.0**(1/5) * M8**(-1/10) * r_sg**(1/20)
-                    M_sg = min(hr_sg * M, 0.25 * M)
+                    M_sg = hr_sg * M
+                    if M_sg > 0.25 * M: M_sg = 0.25 * M
                     r_w = 990.0 * (kph_a1/0.03)**(1/8) * (kph_a2/0.03)**(-5/8) * a_mag**(5/8) * (e_cur/0.1)**(1/4) * 10.0**(-1/4) * M8**(1/8)
-                    Jd_2Jh = (M_sg / M) * math.sqrt(min(r_w, r_sg)) / (math.sqrt(2.0) * a_mag)
+                    Jd_2Jh = (M_sg / M) * math.sqrt(r_w if r_w < r_sg else r_sg) / (1.4142135623730951 * a_mag)
                     prograde = (cos_th >= -Jd_2Jh)
                     M, a_new, dt, sgn_pos = bardeen_step_eq(M, a_mag, M_sg, prograde, sub_mult=sub_mult)
-                    j_t = j_h + 2.0 * Jd_2Jh * j_d
-                    j_t /= max(math.sqrt(j_t[0]**2 + j_t[1]**2 + j_t[2]**2), 1e-12)
-                    a_vec = (a_new * j_t) if sgn_pos else (a_new * j_d)
+                    if sgn_pos:
+                        tw = 2.0 * Jd_2Jh
+                        jtx = jhx + tw * jdx; jty = jhy + tw * jdy; jtz = jhz + tw * jdz
+                        jtn = math.sqrt(jtx*jtx + jty*jty + jtz*jtz)
+                        sc = a_new / (jtn if jtn > 1e-12 else 1e-12)
+                        ax, ay, az = jtx * sc, jty * sc, jtz * sc
+                    else:
+                        ax, ay, az = a_new * jdx, a_new * jdy, a_new * jdz
                     t += dt
-                elif mode in ("W1", "W2_bw", "W2_tq"):
-                    M_sg = min((10.0**tab["Msg"](lm, a_s)) * M, 0.25 * M)
-                    key = {"W1": "Jsg", "W2_bw": "Jbw", "W2_tq": "Jtq"}[mode]
-                    Jd_2Jh = (10.0**tab[key](lm, a_s)) / a_mag
+                elif mode in ("W2_bw", "W2_tq"):
+                    M_sg = (10.0**msg_f(lm, a_s)) * M
+                    if M_sg > 0.25 * M: M_sg = 0.25 * M
+                    Jd_2Jh = (10.0**(jbw_f(lm, a_s) if mode == "W2_bw" else jtq_f(lm, a_s))) / a_mag
                     prograde = (cos_th >= -Jd_2Jh)
                     M, a_new, dt, sgn_pos = bardeen_step_eq(M, a_mag, M_sg, prograde, sub_mult=sub_mult)
-                    j_t = j_h + 2.0 * Jd_2Jh * j_d
-                    j_t /= max(math.sqrt(j_t[0]**2 + j_t[1]**2 + j_t[2]**2), 1e-12)
-                    a_vec = (a_new * j_t) if sgn_pos else (a_new * j_d)
+                    if sgn_pos:
+                        tw = 2.0 * Jd_2Jh
+                        jtx = jhx + tw * jdx; jty = jhy + tw * jdy; jtz = jhz + tw * jdz
+                        jtn = math.sqrt(jtx*jtx + jty*jty + jtz*jtz)
+                        sc = a_new / (jtn if jtn > 1e-12 else 1e-12)
+                        ax, ay, az = jtx * sc, jty * sc, jtz * sc
+                    else:
+                        ax, ay, az = a_new * jdx, a_new * jdy, a_new * jdz
                     t += dt
                 elif mode in ("LOP02_pavg", "LOP02_3d"):
-                    M_sg = min((10.0**tab["Msg"](lm, a_s)) * M, 0.25 * M)
-                    Jd_2Jh = (10.0**tab["Jbw"](lm, a_s)) / a_mag
-                    xi_ep = 10.0**tab["xi"](lm, a_s)
-                    W_in = tab["Win"](lm, a_s)
-                    M, a_vec, dt = dynamic_lop02_step(
-                        M, a_vec, M_sg, j_d, Jd_2Jh, xi_ep, W_in,
+                    M_sg = (10.0**msg_f(lm, a_s)) * M
+                    if M_sg > 0.25 * M: M_sg = 0.25 * M
+                    Jd_2Jh = (10.0**jbw_f(lm, a_s)) / a_mag
+                    xi_ep = 10.0**xi_f(lm, a_s)
+                    W_in = win_f(lm, a_s)
+                    M, (ax, ay, az), dt = dynamic_lop02_step(
+                        M, (ax, ay, az), M_sg, (jdx, jdy, jdz), Jd_2Jh, xi_ep, W_in,
                         precess_avg=(mode == "LOP02_pavg"), sub_mult=sub_mult
                     )
                     t += dt
                 elif mode == "W3_pavg":
-                    M_sg = min((10.0**tab["Msg"](lm, a_s)) * M, 0.25 * M)
-                    M, a_vec, dt = dynamic_lop02_step(M, a_vec, M_sg, j_d, 1e6, 0.0, 1.0, precess_avg=True, sub_mult=sub_mult)
+                    M_sg = (10.0**msg_f(lm, a_s)) * M
+                    if M_sg > 0.25 * M: M_sg = 0.25 * M
+                    M, (ax, ay, az), dt = dynamic_lop02_step(
+                        M, (ax, ay, az), M_sg, (jdx, jdy, jdz), 1e6, 0.0, 1.0,
+                        precess_avg=True, sub_mult=sub_mult
+                    )
                     t += dt
 
                 for idx_t in range(n_t):
                     if (not reached[idx_t]) and M >= M_targs[idx_t]:
                         frac = math.log(M_targs[idx_t] / M_prev) / max(math.log(M / M_prev), 1e-12)
                         t_cross[tr, idx_t] = t_prev + frac * (t - t_prev)
-                        a_cross[tr, idx_t] = math.sqrt(a_vec[0]**2 + a_vec[1]**2 + a_vec[2]**2)
+                        a_cross[tr, idx_t] = math.sqrt(ax*ax + ay*ay + az*az)
                         reached[idx_t] = True
 
         return t_cross, a_cross
 
     t_mc0 = time.time()
     M_CAP = 10.0**7.58
-    M_J03_Hb = 10.0**9.21
+    M_UHZ = 10.0**7.60
+    M_GHZ = 10.0**8.20
     M_J03_Mg = 10.0**9.50
-    TARGS = [M_CAP, M_DA, M_J03_Hb, M_J03_Mg]
+    TARGS = [M_CAP, M_UHZ, M_GHZ, M_DA, M_J03_Mg]
 
+    dt30_CAP = cosmic_age_myr(9.288) - t_z30
+    dt30_UHZ_p = cosmic_age_myr(10.30) - t_z30
+    dt30_UHZ_s = cosmic_age_myr(10.073) - t_z30
+    dt30_GHZ = cosmic_age_myr(10.145) - t_z30
+    dt30_J03 = t_J0313 - t_z30
+
+    # Local-warp / dynamic models ONLY (unphysical unrestricted W1 withdrawn!)
     MODELS = [
         ("KPH08 (a1=0.03,a2=1.0)",      "KPH08",      None,       0.03, 1.0),
         ("KPH08 (a1=0.03,a2=0.03)",     "KPH08",      None,       0.03, 0.03),
-        ("Beta0.03 W1 (J_sg)",          "W1",         tab_b03_03, 0.03, 1.0),
-        ("Beta0.10 W1 (J_sg)",          "W1",         tab_b10_10, 0.10, 1.0),
         ("Beta0.03 W2_bw (r_bw)",       "W2_bw",      tab_b03_03, 0.03, 1.0),
         ("Beta0.10 W2_bw (r_bw)",       "W2_bw",      tab_b10_10, 0.10, 1.0),
         ("Beta0.03 W2_tq (r_tq)",       "W2_tq",      tab_b03_03, 0.03, 1.0),
@@ -988,36 +1168,69 @@ def main():
         ("Alpha0.10 Pure-W3 (ISSO)",    "W3_pavg",    tab_a10_10, 0.10, 1.0),
     ]
 
-    print(f"\nGrowth times from M_0 = 100 Msun (N=60/45/45 trials; budgets z=30 / z=20:")
-    print(f"  CAPERS-LRD-z9: {cosmic_age_myr(9.288)-t_z30:.1f} / {cosmic_age_myr(9.288)-t_z20:.1f} Myr | "
-          f"Dun Aonghasa: {t_DA-t_z30:.1f} / {t_DA-t_z20:.1f} Myr | "
-          f"J0313-1806: {t_J0313-t_z30:.1f} / {t_J0313-t_z20:.1f} Myr)")
-    print(f"{'Model':>28s} | {'DA p=0.0 (a_f)':>22s} | {'DA p=0.2 (a_f)':>19s} | {'DA p=0.4 (a_f)':>19s} | {'CAP p=0':>9s} {'J03Mg p=0':>10s}")
+    N_TR = 100
+    print(f"\nGrowth times & survival fractions from M_0 = 100 Msun (N={N_TR} trials per p_al; W1 WITHDRAWN):")
+    print(f"  Budgets z=30: CAP={dt30_CAP:.1f}, UHZ1(10.30/10.07)={dt30_UHZ_p:.1f}/{dt30_UHZ_s:.1f}, "
+          f"GHZ9={dt30_GHZ:.1f}, DA={dt_DA30:.1f} (z=20: {dt_DA20:.1f}), J03={dt30_J03:.1f} Myr")
+    print(f"{'Model':>28s} | {'DA p=0.0 [f30/f20]':>27s} | {'DA p=0.2 [f30/f20]':>27s} | {'DA p=0.4 [f30/f20]':>27s} | {'CAP(f30)':>11s} {'UHZ(f30)':>11s} {'J03(f30)':>11s}")
 
     mc_results = {}
     for name, mode, tab, ka1, ka2 in MODELS:
-        tc0, ac0 = run_mc(mode, tab, 100.0, TARGS, p_al=0.0, n_trials=60, seed=101, kph_a1=ka1, kph_a2=ka2)
-        tc2, ac2 = run_mc(mode, tab, 100.0, TARGS, p_al=0.2, n_trials=45, seed=102, kph_a1=ka1, kph_a2=ka2)
-        tc4, ac4 = run_mc(mode, tab, 100.0, TARGS, p_al=0.4, n_trials=45, seed=103, kph_a1=ka1, kph_a2=ka2)
+        tc0, ac0 = run_mc(mode, tab, 100.0, TARGS, p_al=0.0, n_trials=N_TR, seed=101, kph_a1=ka1, kph_a2=ka2)
+        tc2, ac2 = run_mc(mode, tab, 100.0, TARGS, p_al=0.2, n_trials=N_TR, seed=102, kph_a1=ka1, kph_a2=ka2)
+        tc4, ac4 = run_mc(mode, tab, 100.0, TARGS, p_al=0.4, n_trials=N_TR, seed=103, kph_a1=ka1, kph_a2=ka2)
         mc_results[name] = (tc0, ac0, tc2, ac2, tc4, ac4)
-        print(f"{name:>28s} | {np.mean(tc0[:,1]):6.1f}+-{np.std(tc0[:,1]):4.1f} ({np.mean(ac0[:,1]):.2f}) | "
-              f"{np.mean(tc2[:,1]):6.1f}+-{np.std(tc2[:,1]):4.1f} ({np.mean(ac2[:,1]):.2f}) | "
-              f"{np.mean(tc4[:,1]):6.1f}+-{np.std(tc4[:,1]):4.1f} ({np.mean(ac4[:,1]):.2f}) | "
-              f"{np.mean(tc0[:,0]):9.1f} {np.mean(tc0[:,3]):10.1f}")
+
+        def fmt_da(tc):
+            t_da = tc[:, 3]
+            f30 = 100.0 * np.mean(t_da <= dt_DA30)
+            f20 = 100.0 * np.mean(t_da <= dt_DA20)
+            return f"{np.mean(t_da):6.1f}+-{np.std(t_da):4.1f} [{f30:4.0f}%/{f20:4.0f}%]"
+
+        cap_s = f"{np.mean(tc0[:,0]):5.1f}({100*np.mean(tc0[:,0]<=dt30_CAP):3.0f}%)"
+        uhz_s = f"{np.mean(tc0[:,1]):5.1f}({100*np.mean(tc0[:,1]<=dt30_UHZ_p):3.0f}%)"
+        j03_s = f"{np.mean(tc0[:,4]):5.1f}({100*np.mean(tc0[:,4]<=dt30_J03):3.0f}%)"
+        print(f"{name:>28s} | {fmt_da(tc0):>27s} | {fmt_da(tc2):>27s} | {fmt_da(tc4):>27s} | {cap_s:>11s} {uhz_s:>11s} {j03_s:>11s}")
+
+    # Print detailed percentiles and final spins for key Beta & Alpha models (Reviewer Point 2)
+    print("\nDetailed MC Percentiles [p5, p16, p50, p84], Final Spin a_f, and Exact Survival Fractions (DA = Dun Aonghasa):")
+    for name in ("KPH08 (a1=0.03,a2=1.0)", "Beta0.03 W2_tq (r_tq)", "Beta0.10 W2_tq (r_tq)",
+                 "Beta0.03 W2_bw (r_bw)", "Beta0.10 W2_bw (r_bw)",
+                 "Alpha0.10 LOP02-Dyn(ad=0.10)", "Alpha0.10 LOP02-Dyn(ad=0.50)", "Alpha0.10 LOP02-Dyn3D"):
+        tc0, ac0, tc2, ac2, tc4, ac4 = mc_results[name]
+        for pal, tc, ac in ((0.0, tc0, ac0), (0.2, tc2, ac2), (0.4, tc4, ac4)):
+            t_da = tc[:, 3]
+            q05, q16, q50, q84 = np.percentile(t_da, [5, 16, 50, 84])
+            f30 = 100.0 * np.mean(t_da <= dt_DA30)
+            f20 = 100.0 * np.mean(t_da <= dt_DA20)
+            f_uhz_s = 100.0 * np.mean(tc[:, 1] <= dt30_UHZ_s)
+            f_ghz   = 100.0 * np.mean(tc[:, 2] <= dt30_GHZ)
+            print(f"  {name:28s} p={pal:.1f}: mean={np.mean(t_da):6.1f}+-{np.std(t_da):4.1f}, "
+                  f"[p5={q05:5.1f}, p16={q16:5.1f}, p50={q50:5.1f}, p84={q84:5.1f}], "
+                  f"a_f={np.mean(ac[:,3]):.2f} | DA(z30/z20)={f30:5.1f}%/{f20:5.1f}% | UHZ(z10.07)={f_uhz_s:4.1f}% GHZ9={f_ghz:4.1f}%")
+
+    # Assert Reviewer Point 2 survival-fraction facts explicitly:
+    f20_b03_tq = np.mean(mc_results["Beta0.03 W2_tq (r_tq)"][0][:, 3] <= dt_DA20)
+    f30_b03_tq_p4 = np.mean(mc_results["Beta0.03 W2_tq (r_tq)"][4][:, 3] <= dt_DA30)
+    f30_b03_bw = np.mean(mc_results["Beta0.03 W2_bw (r_bw)"][0][:, 3] <= dt_DA30)
+    f30_b10_bw = np.mean(mc_results["Beta0.10 W2_bw (r_bw)"][0][:, 3] <= dt_DA30)
+    assert f20_b03_tq > 0.25 and f30_b03_tq_p4 > 0.35, (f20_b03_tq, f30_b03_tq_p4)
+    assert f30_b03_bw == 0.0 and f30_b10_bw == 0.0
 
     # MC ensemble convergence check (independent seed 999 vs 101 on Beta0.03 W2_tq)
-    tc_ind, _ = run_mc("W2_tq", tab_b03_03, 100.0, [M_DA], p_al=0.0, n_trials=60, seed=999)
-    m_base = np.mean(mc_results["Beta0.03 W2_tq (r_tq)"][0][:, 1])
-    se_comb = math.sqrt(np.var(mc_results["Beta0.03 W2_tq (r_tq)"][0][:, 1])/60 + np.var(tc_ind[:, 0])/60)
+    tc_ind, _ = run_mc("W2_tq", tab_b03_03, 100.0, [M_DA], p_al=0.0, n_trials=N_TR, seed=999)
+    m_base = np.mean(mc_results["Beta0.03 W2_tq (r_tq)"][0][:, 3])
+    se_comb = math.sqrt(np.var(mc_results["Beta0.03 W2_tq (r_tq)"][0][:, 3])/N_TR + np.var(tc_ind[:, 0])/N_TR)
     z_mc = abs(np.mean(tc_ind[:, 0]) - m_base) / se_comb
     assert z_mc < 3.0, f"MC independent-seed z-score too large: {z_mc}"
-    print(f"\nMC independent-seed check (Beta0.03 W2_tq, seed 101 vs 999): {m_base:.1f} vs {np.mean(tc_ind[:,0]):.1f} Myr (z={z_mc:.2f})")
+    print(f"\nMC independent-seed check (Beta0.03 W2_tq, seed 101 vs 999, N={N_TR}): {m_base:.1f} vs {np.mean(tc_ind[:,0]):.1f} Myr (z={z_mc:.2f})")
 
-    print("\nSeed-mass scan -> Dun Aonghasa (3.63e8 Msun; N=40 trials; budgets: z=30: 524.7, z=21.5: 462.5, z=20: 445.6, z=14: 324.4 Myr):")
+    # Seed-mass scan (W1 withdrawn; dynamically computed budgets!)
+    print(f"\nSeed-mass scan -> Dun Aonghasa (3.63e8 Msun; N=50 trials; budgets: "
+          f"z=30: {dt_DA30:.1f}, z=21.5: {dt_DA215:.1f}, z=20: {dt_DA20:.1f}, z=14: {dt_DA14:.1f} Myr):")
     SEEDS = [100.0, 1e3, 1e4, 13923.0, 1e5, 9e5, 1e7]
-    print(f"{'Model':>26s} | " + " ".join(f"{s:10.0f}" for s in SEEDS))
+    print(f"{'Model':>26s} | " + " ".join(f"{s:11.0f}" for s in SEEDS))
     for name, mode, tab, pal in [
-        ("Beta0.03 W1 (p=0)",       "W1",         tab_b03_03, 0.0),
         ("Beta0.03 W2_bw (p=0)",    "W2_bw",      tab_b03_03, 0.0),
         ("Beta0.10 W2_bw (p=0)",    "W2_bw",      tab_b10_10, 0.0),
         ("Beta0.03 W2_tq (p=0)",    "W2_tq",      tab_b03_03, 0.0),
@@ -1028,18 +1241,18 @@ def main():
     ]:
         vals = []
         for k_s, M0_s in enumerate(SEEDS):
-            tc, _ = run_mc(mode, tab, M0_s, [M_DA], p_al=pal, n_trials=40, seed=300 + k_s)
-            vals.append(f"{np.mean(tc[:,0]):10.1f}")
+            tc, _ = run_mc(mode, tab, M0_s, [M_DA], p_al=pal, n_trials=50, seed=300 + k_s)
+            vals.append(f"{np.mean(tc[:,0]):11.1f}")
         print(f"{name:>26s} | " + " ".join(vals))
 
     print(f"Entire MC section finished in {time.time()-t_mc0:.2f}s!")
 
     # =========================================================================
-    # SECTION 5: THEOREM 4 (SPIN-COUPLED SLIM DISC & COHERENT THIN-MAD SPIN-DOWN)
+    # SECTION 5: SPIN-COUPLED SLIM DISC (MADAU+14) & THIN-MAD SPIN-DOWN (LOWELL+25)
     # =========================================================================
-    print("\n" + "=" * 100)
-    print("SECTION 5: THEOREM 4 -- SPIN-COUPLED SLIM DISC (MADAU+14) & THIN-MAD SPIN-DOWN (LOWELL+25)")
-    print("=" * 100)
+    print("\n" + "=" * 106)
+    print("SECTION 5: SPIN-COUPLED SLIM DISC (MADAU+14) & COHERENT THIN-MAD SPIN-DOWN (LOWELL+25)")
+    print("=" * 106)
 
     print("Spin-coupled Madau+14 slim-disc timescales (fixed mdot / mdot_E vs fixed L / L_E = 1):")
     print(f"{'mdot/mdot_E':>12s} | {'a=0: tau(Myr), L/LE, eps':>28s} | {'a=0.7: tau(Myr), L/LE, eps':>28s} | {'a=0.998: tau(Myr), L/LE, eps':>28s} | {'ratio(0.998/0)':>14s}")
@@ -1056,14 +1269,15 @@ def main():
         print(f"  a={a_val:5.3f}: mdot/mdot_E={md_l1:.4f}, eps={e_l1:.4f}, tau_acc={tau_l1:.2f} Myr")
 
     print("\nMinimum super-Eddington duty cycle f_SE^min (M_0=100 Msun -> observed mass; quiescent off / Edd-a=0.998 off):")
-    print(f"{'Object':>22s} {'dt(z30)':>7s} | {'mdot=3 (q / Edd)':>18s} | {'mdot=5 (q / Edd)':>18s} | {'mdot=10 (q / Edd)':>18s} | {'mdot=3,z20 (q/Edd)':>18s}")
+    print(f"{'Object':>24s} {'dt(z30)':>7s} | {'mdot=3 (q / Edd)':>18s} | {'mdot=5 (q / Edd)':>18s} | {'mdot=10 (q / Edd)':>18s} | {'mdot=3,z20 (q/Edd)':>18s}")
     for name, z, lm in [
-        ("Dun Aonghasa (VP06)", 8.129,  8.56),
-        ("Dun Aonghasa (DB20)", 8.129,  8.89),
-        ("J0313-1806 (MgII)",   7.6423, 9.50),
-        ("CAPERS-LRD-z9",       9.288,  7.58),
-        ("UHZ1 (z=10.30)",      10.30,  7.60),
-        ("GHZ9 (G=2.3)",        10.145, 8.20),
+        ("Dun Aonghasa (VP06)",  8.129,  8.56),
+        ("Dun Aonghasa (DB20)",  8.129,  8.89),
+        ("J0313-1806 (MgII)",    7.6423, 9.50),
+        ("CAPERS-LRD-z9",        9.288,  7.58),
+        ("UHZ1 (z_phot=10.30)",  10.30,  7.60),
+        ("UHZ1 (z_spec=10.073)", 10.073, 7.60),
+        ("GHZ9 (G=2.3)",         10.145, 8.20),
     ]:
         t_obs = cosmic_age_myr(z)
         dt30 = t_obs - t_z30; dt20 = t_obs - t_z20
@@ -1074,7 +1288,7 @@ def main():
             f_q = (N_ef * tau_se) / dt
             f_ed = max(0.0, (N_ef / dt - 1.0 / tau_998) / (1.0 / tau_se - 1.0 / tau_998))
             cols.append(f"{f_q:6.3f} / {f_ed:6.3f}")
-        print(f"{name:>22s} {dt30:7.1f} | {cols[0]:>18s} | {cols[1]:>18s} | {cols[2]:>18s} | {cols[3]:>18s}")
+        print(f"{name:>24s} {dt30:7.1f} | {cols[0]:>18s} | {cols[1]:>18s} | {cols[2]:>18s} | {cols[3]:>18s}")
 
     a_eq_mad = brentq(lambda a: lowell25_thin_mad(a)[0], 0.05, 0.8, xtol=1e-10)
     _, e_in_eq, eta_EM_eq, eps_NT_eq = lowell25_thin_mad(a_eq_mad)
@@ -1097,12 +1311,12 @@ def main():
     print(f"  At a_eq: eps_NT={eps_NT_eq:.4f}, eta_EM={eta_EM_eq:.4f}, e_in={e_in_eq:.4f}, 1-0.85*e_NT={eps_rad_max:.4f}")
     print(f"  Coherent thin-MAD growth timescale: tau_kin = {tau_MAD_kin:.2f} Myr (non-radiative MHD wind/jet) | "
           f"tau_rad = {tau_MAD_rad:.2f} Myr (if 1-0.85*e_NT radiated)")
-    print(f"  Dun Aonghasa (z=30, 524.7 Myr) M_seed^min under coherent thin-MAD: "
+    print(f"  Dun Aonghasa (z=30, {dt_DA30:.1f} Myr) M_seed^min under coherent thin-MAD: "
           f"{M_DA*math.exp(-dt_DA30/tau_MAD_kin):.2e} Msun (kin) | {M_DA*math.exp(-dt_DA30/tau_MAD_rad):.2e} Msun (rad)")
 
-    print("\n" + "=" * 100)
+    print("\n" + "=" * 106)
     print(f"ALL VERIFICATION ASSERTIONS PASSED! Total runtime: {time.time() - t0_wall:.2f} s")
-    print("=" * 100)
+    print("=" * 106)
 
 
 if __name__ == "__main__":

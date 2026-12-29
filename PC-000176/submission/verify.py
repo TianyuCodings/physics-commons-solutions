@@ -1,33 +1,49 @@
 #!/usr/bin/env python3
 """
 Standalone verification script for PC-000176 (Origin of the 18.15 MeV 8Be pair-emission anomaly).
-Uses ONLY Python 3 stdlib, numpy, and scipy; makes NO network calls; exits 0 iff all assertions pass.
+Uses ONLY Python 3 stdlib, numpy, and scipy; makes NO network or disk I/O; exits 0 iff all assertions pass.
 
 Reproduces EVERY numerical result, algebraic identity, convex-duality certificate,
-global profiled chi^2_min, linear-programming scalar bound, and lifetime audit in SOLUTION.md:
+global profiled chi^2_min, 0^- pseudoscalar audit, unconstrained-eta linear-programming
+0^+ scalar bound, and lifetime audit in SOLUTION.md and CHANGES.md:
 
-  Part 1: Exact O(p^2) U(3) ChPT kaon decay amplitudes (Method A un-diagonalized vs Method B
-          diagonalized to <1e-14), U(1)_u x U(1)_B gauge invariance (both isospin limit and
-          physical m_{pi+} != m_{pi0} Ward identity to <1e-13), and proof of 6 errors in
-          Hostert, Pospelov & Thompson (arXiv:2602.19479).
-  Part 2: Exact Lagrangian-dual-certified 8D chiral spin-1 upper bounds (with explicit PD
-          Cholesky + slack eigenvalue certificates and 0.00% primal-dual gap) under nominal LO
-          ChPT and +/-30%, +/-50% NLO ChPT amplitude uncertainty, plus the No-12C dual ceiling
-          on R_{4He} (both unrestricted 8D and g_s^A = 0) and full global 18-parameter profiled
-          chi^2_min across all 8 chiral couplings + 10 nuclear nuisance parameters.
-  Part 3: Exact 3x3 (pi^0, eta_8, eta_0) and 4x4 (pi^0, eta_8, eta_0, K_L) ChPT diagonalization
-          and cut-independent linear-programming refutation of Barducci et al. (arXiv:2501.05507)
-          CP-even scalar (J^P = 0^+) over all (z_u, z_d, z_s, c_G, z_e) for both FLAG 2024
-          lattice QCD and Barducci's Ellis (2000) matrix elements, plus theta_P & m_u/m_d scan.
-  Part 4: All-spin-parity (J^P in {0+, 0-, 1-, 1+, 2+, 2-}) audit of ATOMKI's Dec 7, 2026
-          lifetime claim tau_X = 4.9 +- 1.2 ps (arXiv:2612.11335): FASER Nov 2026 (2611.03904)
-          + Orsay exclusions, B_ee-invariance theorem, PADME mutual exclusion, MEG II acceptance,
-          and exact displaced-vertex opening-angle & invariant-mass shifts across 4He, 8Be, 12C.
+  Part 1:  Exact O(p^2) U(3) ChPT kaon decay amplitudes (Method A un-diagonalized vs Method B
+           diagonalized to <1e-14), U(1)_u x U(1)_B gauge invariance (both isospin limit and
+           physical m_{pi+} != m_{pi0} Ward identity to <1e-13), and proof of 6 errors in
+           Hostert, Pospelov & Thompson (arXiv:2602.19479).
+  Part 2:  Exact Lagrangian-dual-certified 8D chiral spin-1 upper bounds (with explicit PD
+           Cholesky + slack eigenvalue certificates and <0.1% primal-dual gap) under nominal LO
+           ChPT and +/-30%, +/-50% NLO ChPT amplitude uncertainty, plus the No-12C dual ceiling
+           on R_{4He} (both unrestricted 8D and g_s^A = 0) and full global 18-parameter profiled
+           chi^2_min across all 8 chiral couplings + 10 nuclear nuisance parameters (explicitly
+           identifying BOTH excluded multi-nucleus/PADME scenarios AND surviving 8Be-alone and
+           no-12C/no-PADME windows).
+  Part 2b: Self-contained quantitative audit of the J^P = 0^- pseudoscalar hypothesis: exact
+           parity selection rules (strictly forbidding 12C(17.23) and 4He(20.21)), QCD-axion
+           NA62 K^+ -> pi^+ a a exclusion (arXiv:2307.04579 vs arXiv:2012.02142), and 9-parameter
+           profiled fits demonstrating that a generic (non-QCD-axion) 0^- pseudoscalar survives
+           for 8Be(18.15) alone and for 8Be + 4He(21.01) when 12C(17.23) is excluded.
+  Part 3:  Exact 3x3 (pi^0, eta_8, eta_0) ChPT diagonalization and refutation of Barducci et al.'s
+           (arXiv:2501.05507) CP-even scalar (J^P = 0^+) explanation of 12C(17.23) (and joint
+           4He + 12C) using TWO genuinely independent, unconstrained experimental bounds valid
+           near m_ee = 17 MeV (replacing the invalid PDG constrained-fit sum):
+             (A) SATURNE II / SPES2 Abegg et al. (1996) unbiased 3He-recoil absolute B(eta -> 2gamma)
+                 + PDG 2024 unconstrained individual ratio averages (B(eta -> pi0 S) < 2.37% at 95% CL),
+             (B) BESIII 2021 (arXiv:2109.12812) standalone unconstrained 4-mode absolute BF sum
+                 with Monte Carlo verification of Sec. IV-A inclusive-tag acceptance rho and exact
+                 kinematic non-feedthrough proof M_fake(pi+pi-pi0) >= 620.9 MeV (B < 5.11% at 95% CL),
+           evaluated over 2-flavor, 3-flavor, and full 5-parameter (z_u, z_d, z_s, c_G, z_e) EFT
+           for FLAG 2024, FLAG +2sigma, Ellis 2000, NLO ChPT form-factor uncertainty, and a full
+           (theta_P, m_u/m_d) sensitivity scan.
+  Part 4:  All-spin-parity (J^P in {0+, 0-, 1-, 1+, 2+, 2-}) audit of ATOMKI's Dec 7, 2026
+           lifetime claim tau_X = 4.9 +- 1.2 ps (arXiv:2612.11335): FASER Nov 2026 (2611.03904)
+           + Orsay exclusions, B_ee-invariance theorem, PADME mutual exclusion, MEG II acceptance,
+           and exact displaced-vertex opening-angle & invariant-mass shifts across 4He, 8Be, 12C.
 """
 
 import time
 import numpy as np
-from scipy import integrate, optimize
+from scipy import integrate, optimize, stats
 
 t0 = time.perf_counter()
 
@@ -230,7 +246,6 @@ def build_L_vertex(leg_fields, q_list, GV, GA, m_pi, m_K, F=F_chpt, kappa8=1.0, 
         return 1j * val
     if source == 'weak':
         return 1j * kappa8 * (F**2) * eval_Lag_vertex(U_weak, mats0, q_list, GV, GA, F=F, nX=nX)
-    # Exact O(kappa8) diagonalized basis (including corrected 1/sqrt(3) & no extra r_eta in eta8 shift!)
     val = kappa8 * (F**2) * eval_Lag_vertex(U_weak, mats0, q_list, GV, GA, F=F, nX=nX)
     c_shift = {
         'Kp':   {'pip':  -2.0 * kappa8 / (1.0 - r)},
@@ -272,7 +287,6 @@ def random_3body_kinematics(M, m1, m2, m3, seed=42):
     boost = lambda p: np.array([gamma*(p[0] + beta*p[3]), p[1], p[2], gamma*(p[3] + beta*p[0])])
     return pK, boost(p1_cm), boost(p2_cm), k
 
-# --- Method A (un-diagonalized) and Method B (diagonalized) amplitudes ---
 def amp_KL00(pK, p1, p2, k, g6, m_pi, m_K, method='B'):
     GV, GA = make_G(g6); q = pK - k
     if method == 'B':
@@ -367,7 +381,6 @@ def amp_KpXX(pK, p1, k1, k2, g6, m_pi, m_K, method='B'):
             M = M + (np.outer(b, a) if sw else np.outer(a, b)) * pr
     return M
 
-# 1a. Verify quadratic diagonalization, Method A == Method B, and U(1)_u x U(1)_B gauge invariance
 p_off = np.array([500.0, 120.0, -80.0, 60.0])
 GV0, GA0 = np.zeros((3, 3)), np.zeros((3, 3))
 for pair in [('Kp', 'pim'), ('KL', 'pi0'), ('KL', 'eta8')]:
@@ -394,14 +407,12 @@ for lbl, gv in [("Q_u=(1,0,0;0,0,0)", [1,0,0,0,0,0]), ("B=(1/3,1/3,1/3;0,0,0)", 
     assert max(n0, np_, nk, nx) < 1e-12
     print(f"  Exact vanishing on {lbl:28s}: max|M| = {max(n0, np_, nk, nx):.2e}")
 
-# Universal axial (0,0,0; 1,1,1) vanishing in K+ -> pi+ XX and KL -> pi0 XX:
 nx_univA = np.linalg.norm(amp_KpXX(pKX, p1X, k1X, k2X, [0,0,0,1,1,1], m_pip, m_Kp, 'B'))
 GV_uA, GA_uA = make_G([0,0,0,1,1,1])
 g00_uA = abs(build_L_vertex(['KL','pi0'], [-pKX, p1X], GV_uA, GA_uA, m_pip, m_Kp, source='diag_weak', nX=2))
 assert nx_univA < 1e-12 and g00_uA < 1e-12
 print(f"  SU(3)-universal axial (0,0,0;1,1,1): |M(K+->pi+XX)|={nx_univA:.2e}, |g_Kpi0^XX|={g00_uA:.2e}")
 
-# Physical m_{pi+} != m_{pi0} Ward identity in K+ -> pi+ pi0 X:
 pKp_ph, p1_ph, p2_ph, k_ph = random_3body_kinematics(m_Kp, m_pip, m_pi0, 17.0, seed=314)
 M_Qu_ph = amp_Kp0(pKp_ph, p1_ph, p2_ph, k_ph, [1,0,0,0,0,0], m_pi0, m_Kp, 'A', m_pi_ch_prop=m_pip)
 M_gd_ph = amp_Kp0(pKp_ph, p1_ph, p2_ph, k_ph, [0,1,0,0,0,0], m_pi0, m_Kp, 'A', m_pi_ch_prop=m_pip)
@@ -411,7 +422,6 @@ msq_gd = (-dot4(M_gd_ph, M_gd_ph.conj()) + abs(dot4(k_ph, M_gd_ph))**2 / 17.0**2
 assert ward_rel < 1e-13
 print(f"  Physical m_pi+!=m_pi0 Ward identity |k.M(Q_u)|/(|k||M|) = {ward_rel:.2e}; |M(Q_u)|^2/|M(gdV=1)|^2 = {msq_Qu/msq_gd:.3e}")
 
-# Verify exact closed-form amplitudes on random g_rand!
 Bmat = np.column_stack([pK, p1 - p2, k]); pinv = np.linalg.pinv(Bmat)
 r_iso = (m_pip / m_Kp)**2
 s12 = dot4(p1 + p2, p1 + p2); F_KS = 2.0 * (s12 - m_pip**2) / (m_Kp**2 - s12)
@@ -428,7 +438,6 @@ assert abs(cpm[0] - (-2.0*(gtilde_pm + F_KS*gU3V))) < 1e-12 and abs(cpm[1]) < 1e
 assert abs(ckp[0] - (-gT3A)) < 1e-12 and abs(ckp[1] - cB_Kp0) < 1e-12
 print("  Exact closed-form KL->pi0pi0X, KL->pi+pi-X, K+->pi+pi0X amplitudes verified to <1e-12!")
 
-# Verify exact K+ -> pi+ XX longitudinal amplitude & Bose symmetry at mX -> 0 (mX = 1e-3 MeV)
 pK0, p10, k10, k20 = random_3body_kinematics(m_Kp, m_pip, 1e-3, 1e-3, seed=456)
 g_lo = np.array([1.0, -1.0, -1.0, -1.0])
 Mxx0 = amp_KpXX(pK0, p10, k10, k20, g_rand, m_pip, m_Kp, 'B')
@@ -442,7 +451,6 @@ C1_r = (-gU3V**2 - gU3V*gU3A_r + 4*g_rand[3]**2 + (2*r_iso/(1-r_iso))*g_rand[4]*
 assert abs(M_L_num - (C0_r + C1_r * x12_0)) < 1e-6
 print(f"  Exact K+->pi+XX longitudinal Bose-symmetric formula verified: num={M_L_num:+.6f}, analytic={C0_r+C1_r*x12_0:+.6f}")
 
-# Exact Dalitz coefficients at m_X = 17.0 MeV (for direct comparison with Hostert Eq. 3.16, 3.19, 3.23)
 def dalitz_KL(mK, mpi, mX, sym, k8=k8_H):
     def f(s12, mode):
         Ek = (mK**2 + mX**2 - s12) / (2*mK)
@@ -497,7 +505,7 @@ def build_kaon_matrices(mX_v=16.9, k8=k8_H):
     v_cpm = np.array([0.0, 0.5, -0.5, 1.0, 0.5*(1 - 3*r_pm0)/(1-r_pm0), 0.5*(1 + r_pm0)/(1-r_pm0), 0.0, 0.0])
     M_KLpm = J11*np.outer(v_cpm, v_cpm) + 0.5*J12*(np.outer(v_cpm, v_U3V) + np.outer(v_U3V, v_cpm)) + J22*np.outer(v_U3V, v_U3V)
 
-    a_kp, b_kp, ab_kp = dalitz_Kp(m_Kp, m_pip, m_pip, mX_v, k8=k8)  # conservative isospin limit
+    a_kp, b_kp, ab_kp = dalitz_Kp(m_Kp, m_pip, m_pip, mX_v, k8=k8)
     v_A = np.array([0.0, 0.0, 0.0, -1.0, 1.0, 0.0, 0.0, 0.0])
     v_B = np.array([0.0, 1.0, -1.0, 3.0, -2*r_ch/(1-r_ch), (1+r_ch)/(1-r_ch), 0.0, 0.0])
     M_Kp0 = a_kp*np.outer(v_A, v_A) + b_kp*np.outer(v_B, v_B)
@@ -516,10 +524,10 @@ def build_kaon_matrices(mX_v=16.9, k8=k8_H):
 
 v_gpV = np.array([2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 v_gnV = np.array([1.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-du, dd, ds = 0.817, -0.450, -0.044  # Alexandrou et al. lattice QCD (Hostert 2306.15077 / 2602.19479)
+du, dd, ds = 0.817, -0.450, -0.044
 v_gpA = np.array([0.0, 0.0, 0.0, du, dd, ds, 0.0, 0.0])
 v_gnA = np.array([0.0, 0.0, 0.0, dd, du, ds, 0.0, 0.0])
-v_sind = np.array([1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, -1.0])  # exact 2306.15077 Eq. (10)
+v_sind = np.array([1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, -1.0])
 M_kloe = np.zeros((8, 8)); M_kloe[6, 6] = 1.0; M_kloe[7, 7] = 1.0
 
 nonk_cons = [
@@ -528,7 +536,6 @@ nonk_cons = [
     (M_kloe, (2.0e-3 * e_em)**2, 'KLOE-2'),
 ]
 
-# Verify exact rank-3 / rank-4 kaon kernel structure in the isospin limit (common r = r_ch)!
 r_com = r_ch
 v_c00_iso = np.array([0.0, 0.5, -0.5, 0.0, 1.5 - r_com/(1-r_com), 0.5 + r_com/(1-r_com)])
 v_cpm_iso = np.array([0.0, 0.5, -0.5, 1.0, 0.5*(1 - 3*r_com)/(1-r_com), 0.5*(1 + r_com)/(1-r_com)])
@@ -550,7 +557,6 @@ print(f"  Exact check: ||G_3pipi @ v_A*|| = {np.linalg.norm(G_3pipi @ vA_star):.
       f"g_{{Kpi+}}^X(v_A*) = 8r/(1+r) = {v_Kpi_iso @ vA_star:.5f}")
 kaons_nom = build_kaon_matrices(mX)
 
-# Nuclear transition quadratic matrices at m_X = 16.9 MeV
 eps_pV = v_gpV / e_em; eps_nV = v_gnV / e_em
 w18, k18 = 18.15, np.sqrt(18.15**2 - mX**2)
 w17, k17 = 17.64, np.sqrt(17.64**2 - mX**2)
@@ -608,7 +614,6 @@ def dual_bound_quad(Q, constraints, n_restarts=6):
         best_val = r2.fun
         w = np.exp(np.clip(r2.x, -24, 24)); w /= np.sum(w)
         best_w = (1.0 - 1e-11)*w + 1e-11/m
-    # Explicit rigorous algebraic certificate check: A_cert > 0 and U_cert * A_cert - Q >= 0!
     A_cert = sum(best_w[i]*M_norm[i] for i in range(m))
     eigs_A = np.linalg.eigvalsh(A_cert)
     assert eigs_A[0] > 0
@@ -618,7 +623,6 @@ def dual_bound_quad(Q, constraints, n_restarts=6):
     U_cert = float(ev[-1])
     min_slack = float(np.linalg.eigvalsh(U_cert * A_cert - Q)[0])
     assert min_slack >= -1e-10 * max(1.0, abs(U_cert)*eigs_A[-1])
-    # Primal lower bound via top eigenvector + SLSQP polish
     x_dir = Linv.T @ evec[:, -1]
     x_prim = x_dir / np.sqrt(max(float(x_dir @ M_norm[i] @ x_dir) for i in range(m)))
     best_p = float(x_prim @ Q @ x_prim)
@@ -659,18 +663,15 @@ for lbl, nlo, k8v in [("LO ChPT (k8=-7.7e-8)", 1.0, k8_H),
     print(f"  max R_C12 (mesons+KLOE only)       <= {U_c12:.4e} (primal {P_c12:.4e}) vs ATOMKI 3.60e-6")
     print(f"  max R_He4 (given Be18<=8e-6,Be17)  <= {U_he_be:.4f}     (primal {P_he_be:.4f})     vs ATOMKI 0.200")
 
-# Exact g_s^A = 0 (2-generation axial) ceiling on R_He4 WITHOUT Be18, 12C, APV, g-2, FASER!
 v_gsA = np.array([0,0,0, 0,0,1.0, 0,0])
 U_he_gsA0, P_he_gsA0 = dual_bound_quad(Q_He4, kaons_nom + nonk_cons + [(np.outer(v_gsA, v_gsA), 1e-20, 'gsA=0')], n_restarts=6)
 assert (U_he_gsA0 - P_he_gsA0) / U_he_gsA0 < 1e-3
 print(f"\n  [g_s^A = 0, mesons+KLOE ONLY] max R_He4 <= {U_he_gsA0:.4f} (primal {P_he_gsA0:.4f}) — 16x below ATOMKI 0.200!")
 
-# Exact 1-loop (g-2)_e coefficients at m_X = 16.9 MeV
 cV_g2 = integrate.quad(lambda x: 2*m_e**2*x**2*(1-x)/(m_e**2*x**2 + mX**2*(1-x)), 0, 1, epsrel=1e-12)[0] / (8*np.pi**2)
 cA_g2 = -integrate.quad(lambda x: (2*m_e**2*x*(1-x)*(4-x) + 4*(m_e**4/mX**2)*x**3)/(m_e**2*x**2 + mX**2*(1-x)), 0, 1, epsrel=1e-12)[0] / (8*np.pi**2)
 print(f"\nExact 1-loop (g-2)_e @16.9 MeV: cV={cV_g2:+.4e}, cA={cA_g2:+.4e} (cA/cV={cA_g2/cV_g2:.3f})")
 
-# Global 18-parameter profiled chi^2_min
 M_KL00, b_KL00, _ = kaons_nom[0]
 M_KLpm, b_KLpm, _ = kaons_nom[1]
 M_Kp0,  b_Kp0,  _ = kaons_nom[2]
@@ -745,7 +746,9 @@ def run_global_chi2(name, include_C12=True, include_He4=True, include_Be17=True,
     if r2.fun < bf: bf, bp = r2.fun, r2.x.copy()
     r3 = optimize.minimize(chi2_eval, bp, method='L-BFGS-B', bounds=bnds, options={'maxiter': 1500, 'ftol': 1e-13})
     if r3.fun < bf: bf, bp = r3.fun, r3.x.copy()
-    print(f"  {name:62s}: chi2_min = {bf:6.2f}  (fHeA={bp[12]:.2f}, gsA={bp[5]:+.2f}e-4, geV={bp[6]:+.2f}e-4)")
+    x_bf = bp[:8]*1e-4
+    br_kpi = float(x_bf @ M_KpiX @ x_bf)
+    print(f"  {name:62s}: chi2_min = {bf:6.2f}  (fHeA={bp[12]:.2f}, gsA={bp[5]:+.2f}e-4, geV={bp[6]:+.2f}e-4, BR_KpiX={br_kpi:.2e})")
     return bf, bp
 
 print("\n--- Global 18-Parameter Profiled chi^2_min ---")
@@ -757,21 +760,274 @@ c_S2b, _ = run_global_chi2("S2b: NO-12C + Kaons (LO) + APV + g-2 + NA64 + MEG II
 c_S2c, _ = run_global_chi2("S2c: NO-12C + Kaons (NLO 50%) + APV + g-2 + MEG II (100% He)", False, True, True, True, True, 1.5, True, False, 1.00, 1.00)
 c_S2e, _ = run_global_chi2("S2e: NO-12C + PADME (|g_e|=5.1+-0.5e-4) + Kaons + APV + g-2", False, True, True, True, True, 1.0, True, True, 0.50, 0.50)
 c_S3,  _ = run_global_chi2("S3 : 8Be(18.15) ALONE + MEG II + Kaons + APV + g-2 + NA64", False, False, False, True, True, 1.0, True, False, 0.50, 0.50)
-assert c_S1a > 110.0 and c_S1b > 105.0 and c_S2e > 25.0 and c_S2a < 2.5
+c_S3p, _ = run_global_chi2("S3p: 8Be(18.15) ALONE + PADME + MEG II + Kaons + APV + g-2", False, False, False, True, True, 1.0, True, True, 0.50, 0.50)
+assert c_S1a > 110.0 and c_S1b > 105.0 and c_S2e > 25.0 and c_S3p > 20.0
+assert c_S2a < 2.5 and c_S2b < 8.0 and c_S2c < 5.0 and c_S3 < 1.0
 
 # ==============================================================================
-# PART 3: CUT-INDEPENDENT REFUTATION OF BARDUCCI ET AL. (2501.05507) 0^+ SCALAR
+# PART 2b: QUANTITATIVE AUDIT OF J^P = 0^- PSEUDOSCALAR HYPOTHESIS
 # ==============================================================================
 print("\n" + "=" * 80)
-print("PART 3: CUT-INDEPENDENT REFUTATION OF BARDUCCI ET AL. (2501.05507) 0^+ SCALAR")
+print("PART 2b: QUANTITATIVE AUDIT OF J^P = 0^- PSEUDOSCALAR (QCD AXION vs GENERIC ALP)")
 print("=" * 80)
 
+# Exact parity selection rule: P_i == P_f * P_X * (-1)^L, with J_X = 0 => L = J_i (since J_f = 0)
+for nuc, Ji, Pi, Pf in [
+    ("8Be(18.15, 1+ -> 0+)", 1, +1, +1),
+    ("8Be(17.64, 1+ -> 0+)", 1, +1, +1),
+    ("4He(20.21, 0+ -> 0+)", 0, +1, +1),
+    ("4He(21.01, 0- -> 0+)", 0, -1, +1),
+    ("12C(17.23, 1- -> 0+)", 1, -1, +1),
+]:
+    L = Ji
+    ok_0m = (Pi == Pf * (-1) * ((-1)**L))
+    ok_0p = (Pi == Pf * (+1) * ((-1)**L))
+    print(f"  Parity rule {nuc:22s} (L={L}): 0^- {'ALLOWED' if ok_0m else 'FORBIDDEN':9s} | 0^+ {'ALLOWED' if ok_0p else 'FORBIDDEN':9s}")
+    if "12C" in nuc: assert (not ok_0m) and ok_0p
+    if "8Be" in nuc: assert ok_0m and (not ok_0p)
+    if "20.21" in nuc: assert (not ok_0m) and ok_0p
+    if "21.01" in nuc: assert ok_0m and (not ok_0p)
+
+# 12C(17.23) significance for pure 0^- (R_C12 == 0 vs ATOMKI (3.60 +- 0.30)e-6 => 12.0 sigma):
+sig_C12_0m = 3.60 / 0.30
+assert abs(sig_C12_0m - 12.0) < 1e-12
+
+# QCD axion (f_a ~ 1 GeV, Alves 2009.05578) vs NA62 K+ -> pi+ a a (arXiv:2307.04579):
+BR_Kpiaa_QCD = 1.7e-5       # Hostert & Pospelov PRD 105, 015017 (2022), arXiv:2012.02142
+BR_Kpiaa_NA62 = 2.1e-9      # NA62 PLB 846, 138193 (2023), arXiv:2307.04579 (90% CL @ 17 MeV)
+Bee_min_NA62 = np.sqrt(BR_Kpiaa_NA62 / BR_Kpiaa_QCD)
+print(f"  QCD axion (f_a~1 GeV): BR(K+->pi+aa)=1.7e-5 vs NA62 <2.1e-9 (ratio {BR_Kpiaa_QCD/BR_Kpiaa_NA62:.0f}x; excluded for prompt B_ee > {Bee_min_NA62:.4f})")
+
+# Non-relativistic 0^- nuclear rates (confirming exact 288*pi*m_N^2 denominator vs 228 typo in 2212.06453 Table 2):
+d0_sq = 15.5 / hbar_c**2
+G_He_0m_check = (np.sqrt(20.49**2 - 17.0**2)**5 / (288.0*np.pi*m_N**2)) * (1e-2)**2 * d0_sq * 1e6  # eV
+assert abs(G_He_0m_check - 9.773e-6) < 0.05e-6
+print(f"  Exact 0^- 4He(21.01) width check @omega=20.49, m_a=17.0, h_p+h_n=1e-2: {G_He_0m_check:.3e} eV (matches 2212.06453 Sec. 5.1 '9.7e-6 eV' with denom 288)")
+
+# SINDRUM-I bound for 0^-: |theta_{a pi}| = f_pi |h_p - h_n| / (2 g_A m_N) < 1e-4 / sqrt(B_ee)
+h_diff_max_0m = 1.0e-4 * (2.0 * 1.275 * m_N) / 92.4
+c_Be18_0m = (k18**3 / (72.0*np.pi*m_N**2)) / 1.9e-6
+c_Be17_0m = (k17**3 / (72.0*np.pi*m_N**2)) / 15.0e-6
+print(f"  SINDRUM-I 0^- bound: |h_p - h_n|*sqrt(B_ee) <= {h_diff_max_0m:.4e}")
+
+def fit_0minus_generic(lbl, include_He4=True, include_Be17=True, om_He=21.01, He4_err=0.50):
+    kH = np.sqrt(om_He**2 - mX**2)
+    cHe = (0.20/0.87) * (kH**5 / (288.0*np.pi*m_N**2)) * d0_sq / 3.3e-10
+    def obj(p):
+        hp, hn = p[0]*1e-2, p[1]*1e-2
+        sp18, sn18, sp17, sn17, fHe, rG18, rG17 = p[2:]
+        R18 = (c_Be18_0m / rG18) * (sp18*hp + sn18*hn)**2
+        R17 = (c_Be17_0m / rG17) * (sp17*hp + sn17*hn)**2
+        RHe = (fHe**2) * cHe * (hp + hn)**2
+        v = ((R18 - 6.0e-6)/1.0e-6)**2
+        if include_Be17: v += ((R17 - 2.0e-6)/2.0e-6)**2
+        if include_He4:  v += ((RHe - 0.20)/(0.20/6.0))**2
+        v += (z90*R18/1.2e-5)**2 + (z90*R17/1.8e-6)**2 + (z90*((hp - hn)/h_diff_max_0m)**2)**2
+        v += (((sp18+0.047)/0.029)**2 + ((sn18+0.132)/0.033)**2 + ((sp17-0.102)/0.028)**2 + ((sn17+0.073)/0.029)**2
+              + ((fHe-1.0)/He4_err)**2 + ((rG18-1.0)/(0.4/1.9))**2 + ((rG17-1.0)/(1.8/15.0))**2)
+        return v
+    p0 = np.array([1.7, 1.7, -0.047, -0.132, 0.102, -0.073, 1.0, 1.0, 1.0])
+    bnds = [(-20,20)]*2 + [(-0.3,0.3)]*4 + [(0.05,5.0),(0.3,3.0),(0.3,3.0)]
+    bf, bp = np.inf, None
+    for s in [p0, np.array([2.5,2.5]+list(p0[2:])), np.array([0.5,0.5]+list(p0[2:])), np.array([-1.8,-1.8]+list(p0[2:]))]:
+        r = optimize.minimize(obj, s, method='L-BFGS-B', bounds=bnds, options={'ftol': 1e-13})
+        if r.fun < bf: bf, bp = r.fun, r.x.copy()
+    print(f"  {lbl:64s}: chi2_min = {bf:5.2f} (hp={bp[0]:+.2f}e-2, hn={bp[1]:+.2f}e-2, fHe={bp[6]:.2f})")
+    return bf, bp
+
+c0m_Be, _     = fit_0minus_generic("Generic 0^-: 8Be(18.15) ALONE + SINDRUM + MEG II", False, False, 21.01, 0.50)
+c0m_21_50, _  = fit_0minus_generic("Generic 0^-: No-12C (8Be+4He, om=21.01, 50% He err) + SINDRUM", True, True, 21.01, 0.50)
+c0m_21_100, _ = fit_0minus_generic("Generic 0^-: No-12C (8Be+4He, om=21.01, 100% He err) + SINDRUM", True, True, 21.01, 1.00)
+c0m_20_50, _  = fit_0minus_generic("Generic 0^-: No-12C (8Be+4He, om=20.49, 50% He err) + SINDRUM", True, True, 20.49, 0.50)
+c0m_20_100, _ = fit_0minus_generic("Generic 0^-: No-12C (8Be+4He, om=20.49, 100% He err) + SINDRUM", True, True, 20.49, 1.00)
+assert c0m_Be < 1.0 and c0m_21_50 < 3.0 and c0m_20_50 < 3.5
+
+# ==============================================================================
+# PART 3: INDEPENDENT, UNCONSTRAINED-ETA REFUTATION OF 0^+ SCALAR FOR 12C(17.23)
+# ==============================================================================
+print("\n" + "=" * 80)
+print("PART 3: INDEPENDENT UNCONSTRAINED-ETA BOUNDS ON BARDUCCI ET AL. (2501.05507) 0^+ SCALAR")
+print("=" * 80)
+
+# --- 3a. Independent Unconstrained Experimental Bounds on B(eta -> pi0 S) valid near m_ee = 17 MeV ---
+# Bound A: SATURNE II / SPES2 Abegg et al. (PRD 53, 11 (1996)) unbiased 3He-recoil absolute B(eta -> 2gamma)
+#          x PDG 2024 unconstrained individual ratio averages (ZERO constrained-fit input; rho == 1 identically!)
+B_2g_abegg, s_2g_abegg = 0.3949, np.hypot(0.0017, 0.0030)  # (39.49 +- 0.17 +- 0.30)%
+R_3pi0_2g,  s_3pi0_2g  = 0.829,  0.007                      # PDG 2024 p. 5 OUR AVERAGE (unconstrained)
+R_2g_ch,    s_2g_ch    = 1.70,   0.04                       # PDG 2024 p. 7 OUR AVERAGE: Gamma(2g)/Gamma(pi+pi-pi0)
+R_ch_2g,    s_ch_2g    = 1.0/R_2g_ch, s_2g_ch/R_2g_ch**2
+R_ppg_ch,   s_ppg_ch   = 0.1847, 0.0030                     # PDG 2024 p. 8 OUR AVERAGE: Gamma(pi+pi-g)/Gamma(pi+pi-pi0)
+
+R4_pdg   = 1.0 + R_3pi0_2g + R_ch_2g * (1.0 + R_ppg_ch)
+s_R4_pdg = np.sqrt(s_3pi0_2g**2 + ((1.0 + R_ppg_ch)*s_ch_2g)**2 + (R_ch_2g*s_ppg_ch)**2)
+S4_abegg = B_2g_abegg * R4_pdg
+s_S4_abegg = np.hypot(R4_pdg * s_2g_abegg, B_2g_abegg * s_R4_pdg)
+
+# Cross-check: Abegg 1996 + BESIII 2021 Table V direct unconstrained ratios:
+R_3pi0_bes, s_3pi0_bes = 0.802, np.hypot(0.002, 0.014)
+R_ch_bes,   s_ch_bes   = 0.578, np.hypot(0.001, 0.008)
+R_ppg_bes,  s_ppg_bes  = 0.110, np.hypot(0.001, 0.002)
+R4_bes = 1.0 + R_3pi0_bes + R_ch_bes + R_ppg_bes
+S4_abegg_bes = B_2g_abegg * R4_bes
+s_S4_abegg_bes_q = np.hypot(R4_bes*s_2g_abegg, B_2g_abegg*np.sqrt(s_3pi0_bes**2 + s_ch_bes**2 + s_ppg_bes**2))
+s_S4_abegg_bes_c = np.hypot(R4_bes*s_2g_abegg, B_2g_abegg*(s_3pi0_bes + s_ch_bes + s_ppg_bes))
+
+# Bound B: BESIII 2021 standalone (arXiv:2109.12812, PRD 104, 092004, Sec. VIII p. 11)
+S4_besiii, s_S4_besiii = 0.9924, np.hypot(0.0009, 0.0231)
+B_eeg, s_eeg = 0.0067, 0.0005  # PDG 2024 p. 8 unconstrained average for eta -> e+e-gamma
+
+def bayes_ul_phys(mu_sum, sig_sum, cl=0.95, rho=1.0):
+    """Exact Bayesian 95% CL upper limit on B_new >= 0 given S_meas(B_new) = (1 - B_new)/(1 - (1 - rho)*B_new)."""
+    bgrid = np.linspace(0.0, 0.30, 30001)
+    S_pred = (1.0 - bgrid) / (1.0 - (1.0 - rho)*bgrid)
+    like = np.exp(-0.5 * ((S_pred - mu_sum) / sig_sum)**2)
+    cdf = np.cumsum(like) / np.sum(like)
+    return float(bgrid[np.searchsorted(cdf, cl)])
+
+# Exact MC verification of BESIII Sec. IV-A inclusive-tag acceptance rho & kinematic non-feedthrough into pi+pi-pi0:
+rng_mc = np.random.default_rng(12345)
+N_mc = 100000
+mJ_g = 3.0969; meta_g = m_eta*1e-3; mpi0_g = m_pi0*1e-3; mpip_g = m_pip*1e-3; mS_g = 0.01685; me_g = m_e*1e-3
+E_gam_g = (mJ_g**2 - meta_g**2)/(2*mJ_g); E_eta_g = (mJ_g**2 + meta_g**2)/(2*mJ_g)
+beta_eta_g = E_gam_g / E_eta_g; gamma_eta_g = E_eta_g / meta_g
+
+def _rand_dir(n):
+    c = rng_mc.uniform(-1, 1, n); s = np.sqrt(1 - c**2); ph = rng_mc.uniform(0, 2*np.pi, n)
+    return np.stack([s*np.cos(ph), s*np.sin(ph), c], axis=1)
+
+def _boost_along(p4_cm, u_dir, beta, gamma):
+    pdotu = np.sum(p4_cm[:, 1:] * u_dir, axis=1)
+    E_lab = gamma * (p4_cm[:, 0] + beta * pdotu)
+    p_par = gamma * (pdotu + beta * p4_cm[:, 0])
+    return np.column_stack([E_lab, p4_cm[:, 1:] + (p_par - pdotu)[:, None] * u_dir])
+
+def _two_body(M, m1, m2, n):
+    E1 = (M**2 + m1**2 - m2**2)/(2*M); E2 = (M**2 + m2**2 - m1**2)/(2*M)
+    p = np.sqrt(max(0.0, E1**2 - m1**2))
+    d = _rand_dir(n)
+    return np.column_stack([np.full(n, E1), p*d]), np.column_stack([np.full(n, E2), -p*d])
+
+def _three_body_ps(M, m1, m2, m3, n):
+    p1o, p2o, p3o, tot = [], [], [], 0
+    while tot < n:
+        bs = max(n - tot, 20000) * 2
+        s12 = rng_mc.uniform((m1+m2)**2, (M-m3)**2, bs); m12 = np.sqrt(s12)
+        p1s = np.sqrt(np.maximum(0.0, (s12-(m1+m2)**2)*(s12-(m1-m2)**2))) / (2*m12)
+        p3  = np.sqrt(np.maximum(0.0, (M**2-(m12+m3)**2)*(M**2-(m12-m3)**2))) / (2*M)
+        w = p1s * p3; keep = rng_mc.uniform(0, np.max(w)*1.05, bs) < w
+        m12, p1s, p3 = m12[keep], p1s[keep], p3[keep]; k = len(m12)
+        if k == 0: continue
+        d3 = _rand_dir(k); E3 = np.sqrt(p3**2 + m3**2); E12 = M - E3
+        d1 = _rand_dir(k); E1s = np.sqrt(p1s**2 + m1**2); E2s = np.sqrt(p1s**2 + m2**2)
+        p1o.append(_boost_along(np.column_stack([E1s, p1s[:,None]*d1]), -d3, p3/E12, E12/m12))
+        p2o.append(_boost_along(np.column_stack([E2s, -p1s[:,None]*d1]), -d3, p3/E12, E12/m12))
+        p3o.append(np.column_stack([E3, p3[:,None]*d3])); tot += k
+    return np.vstack(p1o)[:n], np.vstack(p2o)[:n], np.vstack(p3o)[:n]
+
+def _boost_parent(p4_d, p4_p):
+    M = np.sqrt(np.maximum(1e-12, p4_p[:,0]**2 - np.sum(p4_p[:,1:]**2, axis=1)))
+    pm = np.linalg.norm(p4_p[:,1:], axis=1)
+    return _boost_along(p4_d, p4_p[:,1:]/np.maximum(1e-12, pm)[:,None], pm/p4_p[:,0], p4_p[:,0]/M)
+
+cg_c, tot_c = [], 0
+while tot_c < N_mc:
+    x = rng_mc.uniform(-0.93, 0.93, N_mc*2); acc = x[rng_mc.uniform(0, 2.0, N_mc*2) < 1 + x**2]
+    cg_c.append(acc); tot_c += len(acc)
+cg = np.concatenate(cg_c)[:N_mc]; sg = np.sqrt(1 - cg**2); phg = rng_mc.uniform(0, 2*np.pi, N_mc)
+u_gam_g = np.stack([sg*np.cos(phg), sg*np.sin(phg), cg], axis=1); u_eta_g = -u_gam_g
+
+def _besiii_inc_eff(photons_list, tracks_list):
+    n_good_gam = np.zeros(N_mc, dtype=int); max_gam_E = np.zeros(N_mc); max_gam_cos = np.zeros(N_mc)
+    good_trks = []; n_trk = np.full(N_mc, 2); max_trk_p = np.zeros(N_mc); p_vis = E_gam_g * u_gam_g
+    for trk in tracks_list:
+        pm = np.linalg.norm(trk[:,1:], axis=1); ct = np.abs(trk[:,3]/np.maximum(1e-12, pm))
+        ok = (ct < 0.93) & (pm > 0.05); n_trk += ok.astype(int)
+        max_trk_p = np.where(ok & (pm > max_trk_p), pm, max_trk_p)
+        good_trks.append((trk[:,1:]/np.maximum(1e-12, pm)[:,None], ok))
+        p_vis = p_vis + np.where(ok[:,None], trk[:,1:], 0.0)
+    for g in photons_list:
+        E = g[:,0]; pm = np.linalg.norm(g[:,1:], axis=1); ug = g[:,1:]/np.maximum(1e-12, pm)[:,None]
+        ct = np.abs(ug[:,2])
+        in_emc = ((ct < 0.80) & (E > 0.025)) | ((ct > 0.86) & (ct < 0.92) & (E > 0.050))
+        far = np.sum(ug * u_gam_g, axis=1) < np.cos(np.radians(10.0))
+        for ut, okt in good_trks: far &= (~okt) | (np.sum(ug * ut, axis=1) < np.cos(np.radians(10.0)))
+        okg = in_emc & far; n_good_gam += okg.astype(int)
+        is_hi = okg & (E > max_gam_E)
+        max_gam_cos = np.where(is_hi, np.sum(ug * u_gam_g, axis=1), max_gam_cos)
+        max_gam_E = np.where(is_hi, E, max_gam_E)
+        p_vis = p_vis + np.where(okg[:,None], g[:,1:], 0.0)
+    ok_all = (n_good_gam >= 1) & (max_gam_E < 1.4)
+    ok_all &= (n_good_gam >= 5) | ((max_gam_cos > -0.998) & (max_gam_cos < 0.0))
+    ok_all &= (n_trk <= 2) | (2.0*max_trk_p - E_gam_g < 0.8)
+    p_miss = -p_vis; pm_miss = np.linalg.norm(p_miss, axis=1)
+    ct_miss = np.abs(p_miss[:,2]/np.maximum(1e-12, pm_miss))
+    ok_all &= ~((n_trk == 2) & (n_good_gam < 4) & (pm_miss > 1e-6) & (ct_miss >= 0.98))
+    return float(np.mean(ok_all))
+
+g1, g2 = _two_body(meta_g, 0.0, 0.0, N_mc)
+eff_gg = _besiii_inc_eff([_boost_along(g1, u_eta_g, beta_eta_g, gamma_eta_g), _boost_along(g2, u_eta_g, beta_eta_g, gamma_eta_g)], [])
+p0a, p0b, p0c = _three_body_ps(meta_g, mpi0_g, mpi0_g, mpi0_g, N_mc)
+g3p = []
+for pi_cm in (p0a, p0b, p0c):
+    pl = _boost_along(pi_cm, u_eta_g, beta_eta_g, gamma_eta_g); ga, gb = _two_body(mpi0_g, 0.0, 0.0, N_mc)
+    g3p.extend([_boost_parent(ga, pl), _boost_parent(gb, pl)])
+eff_3pi0 = _besiii_inc_eff(g3p, [])
+pp_c, pm_c, pz_c = _three_body_ps(meta_g, mpip_g, mpip_g, mpi0_g, N_mc)
+ga, gb = _two_body(mpi0_g, 0.0, 0.0, N_mc); pzl = _boost_along(pz_c, u_eta_g, beta_eta_g, gamma_eta_g)
+eff_pipipi0 = _besiii_inc_eff([_boost_parent(ga, pzl), _boost_parent(gb, pzl)],
+                              [_boost_along(pp_c, u_eta_g, beta_eta_g, gamma_eta_g), _boost_along(pm_c, u_eta_g, beta_eta_g, gamma_eta_g)])
+pp2, pm2, gm2 = _three_body_ps(meta_g, mpip_g, mpip_g, 0.0, N_mc)
+eff_pipig = _besiii_inc_eff([_boost_along(gm2, u_eta_g, beta_eta_g, gamma_eta_g)],
+                            [_boost_along(pp2, u_eta_g, beta_eta_g, gamma_eta_g), _boost_along(pm2, u_eta_g, beta_eta_g, gamma_eta_g)])
+eff_SM = (0.3941*eff_gg + 0.3268*eff_3pi0 + 0.2292*eff_pipipi0 + 0.0422*eff_pipig) / (0.3941+0.3268+0.2292+0.0422)
+
+pi0_c, S_c = _two_body(meta_g, mpi0_g, mS_g, N_mc)
+pi0_l = _boost_along(pi0_c, u_eta_g, beta_eta_g, gamma_eta_g); S_l = _boost_along(S_c, u_eta_g, beta_eta_g, gamma_eta_g)
+pg1, pg2 = _two_body(mpi0_g, 0.0, 0.0, N_mc); pg1_l, pg2_l = _boost_parent(pg1, pi0_l), _boost_parent(pg2, pi0_l)
+e1, e2 = _two_body(mS_g, me_g, me_g, N_mc); e1_l, e2_l = _boost_parent(e1, S_l), _boost_parent(e2, S_l)
+sg1, sg2 = _two_body(mS_g, 0.0, 0.0, N_mc); sg1_l, sg2_l = _boost_parent(sg1, S_l), _boost_parent(sg2, S_l)
+rho_ee  = _besiii_inc_eff([pg1_l, pg2_l], [e1_l, e2_l]) / eff_SM
+rho_inv = _besiii_inc_eff([pg1_l, pg2_l], []) / eff_SM
+rho_gg  = _besiii_inc_eff([pg1_l, pg2_l, sg1_l, sg2_l], []) / eff_SM
+
+# Exact analytic + MC non-feedthrough proof: eta -> pi0 S(e+e-) misassigned as pi+pi-pi0:
+E_pi0_rf = (meta_g**2 + mpi0_g**2 - mS_g**2)/(2*meta_g); p_S_rf = np.sqrt(E_pi0_rf**2 - mpi0_g**2)
+M_fake_rf_min = (E_pi0_rf + np.sqrt(p_S_rf**2 + (2*mpip_g)**2)) * 1000.0
+E_S_lab_max = gamma_eta_g * ((meta_g**2 + mS_g**2 - mpi0_g**2)/(2*meta_g) + beta_eta_g*p_S_rf)
+p_half_max = 0.5 * np.sqrt(E_S_lab_max**2 - mS_g**2)
+dE_lab_min = 2.0 * (np.sqrt(p_half_max**2 + mpip_g**2) - np.sqrt(p_half_max**2 + me_g**2))
+M_fake_lab_min = np.sqrt((E_eta_g + dE_lab_min)**2 - E_gam_g**2) * 1000.0
+p_e1_fk = np.column_stack([np.sqrt(np.sum(e1_l[:,1:]**2, axis=1) + mpip_g**2), e1_l[:,1:]])
+p_e2_fk = np.column_stack([np.sqrt(np.sum(e2_l[:,1:]**2, axis=1) + mpip_g**2), e2_l[:,1:]])
+p_tot_fk = pi0_l + p_e1_fk + p_e2_fk
+M_fake_mc = np.sqrt(p_tot_fk[:,0]**2 - np.sum(p_tot_fk[:,1:]**2, axis=1)) * 1000.0
+assert M_fake_lab_min > 620.0 and np.min(M_fake_mc) > 620.0
+
+B_ul_A_95 = bayes_ul_phys(S4_abegg, s_S4_abegg, 0.95, rho=1.0)
+B_ul_A_90 = bayes_ul_phys(S4_abegg, s_S4_abegg, 0.90, rho=1.0)
+B_ul_A5_95 = bayes_ul_phys(S4_abegg + B_eeg, np.hypot(s_S4_abegg, s_eeg), 0.95, rho=1.0)
+B_ul_Abes_q = bayes_ul_phys(S4_abegg_bes, s_S4_abegg_bes_q, 0.95, rho=1.0)
+B_ul_Abes_c = bayes_ul_phys(S4_abegg_bes, s_S4_abegg_bes_c, 0.95, rho=1.0)
+B_ul_B_95 = bayes_ul_phys(S4_besiii, s_S4_besiii, 0.95, rho=rho_ee)
+B_ul_B_90 = bayes_ul_phys(S4_besiii, s_S4_besiii, 0.90, rho=rho_ee)
+B_ul_B5_95 = bayes_ul_phys(S4_besiii + B_eeg, np.hypot(s_S4_besiii, s_eeg), 0.95, rho=rho_ee)
+
+print(f"Independent Bound A [Abegg96 + PDG-unconstrained ratios, 4 modes, rho=1]:")
+print(f"  R4 = {R4_pdg:.4f} +- {s_R4_pdg:.4f} => Sum_4 B = ({100*S4_abegg:.2f} +- {100*s_S4_abegg:.2f}%)")
+print(f"  => B(eta -> pi0 S) < {100*B_ul_A_95:.2f}% (95% CL; < {100*B_ul_A_90:.2f}% at 90% CL; < {100*B_ul_A5_95:.2f}% incl. e+e-g)")
+print(f"  Cross-check [Abegg96 + BESIII Tab. V ratios]: Sum_4 B = ({100*S4_abegg_bes:.2f} +- {100*s_S4_abegg_bes_q:.2f}%) => < {100*B_ul_Abes_q:.2f}% (100% corr: < {100*B_ul_Abes_c:.2f}%)")
+print(f"Independent Bound B [BESIII 2021 standalone, arXiv:2109.12812, 4 modes]:")
+print(f"  Sum_4 B = ({100*S4_besiii:.2f} +- {100*s_S4_besiii:.2f}%) | MC tag ratio rho: e+e-={rho_ee:.3f}, inv={rho_inv:.3f}, gg={rho_gg:.3f}")
+print(f"  Non-feedthrough into pi+pi-pi0: M_fake >= {M_fake_lab_min:.2f} MeV lab ({M_fake_rf_min:.2f} MeV rest; MC min={np.min(M_fake_mc):.2f}, med={np.median(M_fake_mc):.1f} MeV) vs [520,580] MeV fit window!")
+print(f"  => B(eta -> pi0 S) < {100*B_ul_B_95:.2f}% (95% CL; < {100*B_ul_B_90:.2f}% at 90% CL; < {100*B_ul_B5_95:.2f}% incl. e+e-g)")
+
+# --- 3b. Exact 3x3 U(3) ChPT diagonalization & HiGHS LP refutation of 12C(17.23) 0^+ scalar ---
 lam3 = np.diag([1.0, -1.0, 0.0])
 lam8 = np.diag([1.0, 1.0, -2.0]) / np.sqrt(3.0)
 lam0 = np.diag([1.0, 1.0, 1.0]) * np.sqrt(2.0 / 3.0)
 lams = [lam3, lam8, lam0]
 
-def solve_eta_pi0_S(m_u=m_u_pdg, m_d=m_d_pdg, m_s=m_s_pdg, M0_override=None, mS=16.85):
+def solve_eta_pi0_S(m_u=m_u_pdg, m_d=m_d_pdg, m_s=m_s_pdg, M0_override=None, mS=16.85, G_eta=Gamma_eta):
     B0 = m_pi0**2 / (m_u + m_d)
     M_q = np.diag([m_u, m_d, m_s])
     M2 = np.array([[B0 * np.trace(M_q @ (lams[a] @ lams[b])) for b in range(3)] for a in range(3)])
@@ -786,23 +1042,21 @@ def solve_eta_pi0_S(m_u=m_u_pdg, m_d=m_d_pdg, m_s=m_s_pdg, M0_override=None, mS=
         Gq = np.array([[B0 * np.trace(Zq @ (lams[a] @ lams[b])) for b in range(3)] for a in range(3)])
         g_etapi[q] = (R.T @ Gq @ R)[1, 0]
     p_S = np.sqrt((m_eta**2 - (m_pi0 + mS)**2)*(m_eta**2 - (m_pi0 - mS)**2)) / (2.0 * m_eta)
-    pref_BR = (p_S / (8.0 * np.pi * m_eta**2)) / Gamma_eta
+    pref_BR = (p_S / (8.0 * np.pi * m_eta**2)) / G_eta
     return np.sqrt(evals), np.degrees(np.arctan2(-R[2, 1], R[1, 1])), R, g_etapi, pref_BR, B0, M0_sq
 
 meig, thP, R_eta, g_etapi, pref_BR_eta, B0_s, M0_sq_s = solve_eta_pi0_S()
 g_higgs = float(np.dot(g_etapi, [m_u_pdg, m_d_pdg, m_s_pdg]))
 assert abs(g_higgs - (-M0_sq_s * R_eta[2, 1] * R_eta[2, 0])) < 1e-8
-print(f"3x3 U(3) diagonalization: theta_P={thP:.2f} deg, M0={np.sqrt(M0_sq_s):.1f} MeV, eps_pieta={R_eta[0,1]:.5f}")
+print(f"\n3x3 U(3) diagonalization: theta_P={thP:.2f} deg, M0={np.sqrt(M0_sq_s):.1f} MeV, eps_pieta={R_eta[0,1]:.5f}")
 print(f"  g_{{eta pi0 S}} = ({g_etapi[0]:+.1f} z_u {g_etapi[1]:+.1f} z_d {g_etapi[2]:+.1f} z_s) MeV | pref_BR = {pref_BR_eta:.4e} MeV^-2")
 
-# Exact K^+ -> pi^+ S (Higgs-like cancellation verified!)
 r_ch_s = (m_u_pdg + m_d_pdg) / (m_u_pdg + m_s_pdg)
 g_Kp_S = (2.0 * k8_H * B0_s / (1.0 - r_ch_s)) * np.array([r_ch_s - 1.0, -1.0, r_ch_s])
 assert abs(np.dot(g_Kp_S, [m_u_pdg, m_d_pdg, m_s_pdg])) < 1e-12
 p_Kp_S = np.sqrt((m_Kp**2 - (m_pip + 16.85)**2)*(m_Kp**2 - (m_pip - 16.85)**2)) / (2.0 * m_Kp)
 pref_BR_KpS = (p_Kp_S / (8.0 * np.pi * m_Kp**2)) / Gamma_Kp
 
-# SINDRUM-I (Barducci 2501.05507 Eq. C.33 with conservative f_pi = 92.4 MeV)
 F1, F2, F3 = 0.024, -0.144, 0.676
 pref_sind_92 = (G_F**2 * 92.4**2 * m_pip**3 / (32.0*(2*np.pi)**3)) * V_ud**2 / Gamma_pip
 ze_max = 1.0e-4
@@ -812,27 +1066,28 @@ c_RC_s = (kC_s / 17.23)**3 / (8.0 * np.pi * alpha_em)
 zpn_req_1685 = np.sqrt(3.6e-6 / c_RC_s)
 print(f"  SINDRUM max|z_u+z_d| (f_pi=92.4, |z_e|<=1e-4) = {u_max_92:.4e} | ATOMKI 12C req |z_p-z_n| = {zpn_req_1685:.4e}")
 
-eta_lim = np.sqrt(0.01 / pref_BR_eta)
 Kp_lim  = np.sqrt(1.0e-5 / pref_BR_KpS)
 c_flag  = np.array([+1.02, -1.02])
 c_flag2 = np.array([+1.24, -1.24])
 c_ellis = np.array([m_N*(0.020 - 0.014)/m_u_pdg, m_N*(0.026 - 0.036)/m_d_pdg])
 c_zsum  = np.array([13.12, 13.12, 2*m_N*0.043/m_s_pdg, 2*0.88*m_N])
 
-def solve_scalar_lp(c2, mode='2f', BR_eta_max=0.01, zsum_cap=0.01):
-    el = np.sqrt(BR_eta_max / pref_BR_eta)
+def solve_scalar_lp(c2, mode='2f', BR_eta_max=0.0237, zsum_cap=0.01, ff_scale=1.0, G_eta=Gamma_eta):
+    ge = g_etapi * ff_scale
+    gh = g_higgs * ff_scale
+    pbr = pref_BR_eta * (Gamma_eta / G_eta)
+    el = np.sqrt(BR_eta_max / pbr)
     if mode == '2f':
-        A2 = np.array([[1.0, 1.0], [g_etapi[0], g_etapi[1]]])
+        A2 = np.array([[1.0, 1.0], [ge[0], ge[1]]])
         return max(abs(np.dot(c2, np.linalg.solve(A2, [s1*u_max_92, s2*el]))) for s1 in (-1,1) for s2 in (-1,1))
     if mode == '3f':
-        A = np.vstack([[1,1,0],[-1,-1,0], g_etapi, -g_etapi, g_Kp_S, -g_Kp_S])
+        A = np.vstack([[1,1,0],[-1,-1,0], ge, -ge, g_Kp_S, -g_Kp_S])
         b = np.array([u_max_92, u_max_92, el, el, Kp_lim, Kp_lim])
         r = optimize.linprog(-np.array([c2[0], c2[1], 0.0]), A_ub=A, b_ub=b, bounds=(None, None), method='highs')
         assert r.success; return -r.fun
-    # 4-var (z_u, z_d, z_s, y_G) including arbitrary gluon operator c_G!
     A = np.vstack([[1,1,0,0],[-1,-1,0,0],
-                   [g_etapi[0], g_etapi[1], g_etapi[2], -g_higgs],
-                   [-g_etapi[0], -g_etapi[1], -g_etapi[2], +g_higgs],
+                   [ge[0], ge[1], ge[2], -gh],
+                   [-ge[0], -ge[1], -ge[2], +gh],
                    [g_Kp_S[0], g_Kp_S[1], g_Kp_S[2], 0.0],
                    [-g_Kp_S[0], -g_Kp_S[1], -g_Kp_S[2], 0.0],
                    c_zsum, -c_zsum])
@@ -840,32 +1095,44 @@ def solve_scalar_lp(c2, mode='2f', BR_eta_max=0.01, zsum_cap=0.01):
     r = optimize.linprog(-np.array([c2[0], c2[1], 0.0, 0.0]), A_ub=A, b_ub=b, bounds=(None, None), method='highs')
     assert r.success; return -r.fun
 
-for lbl, cv in [("FLAG 2024 (g_S=1.02)", c_flag), ("FLAG +2sig (g_S=1.24)", c_flag2), ("Ellis 2000 central", c_ellis)]:
-    z2f = solve_scalar_lp(cv, '2f', 0.01)
-    z3f = solve_scalar_lp(cv, '3f', 0.01)
-    z4f = solve_scalar_lp(cv, '4f', 0.01, zsum_cap=0.01)
-    z4f_loose = solve_scalar_lp(cv, '4f', 0.01, zsum_cap=0.05)
-    print(f"  {lbl:22s}: 2f |z_p-z_n|<={z2f:.3e} ({3.6e-6/(c_RC_s*z2f**2):5.1f}x) | "
-          f"3f <={z3f:.3e} ({3.6e-6/(c_RC_s*z3f**2):5.1f}x) | "
-          f"3f+c_G(|z+|<=0.01) <={z4f:.3e} ({3.6e-6/(c_RC_s*z4f**2):5.1f}x) | "
-          f"(|z+|<=0.05) <={z4f_loose:.3e} ({3.6e-6/(c_RC_s*z4f_loose**2):5.1f}x)")
-    assert 3.6e-6 / (c_RC_s * z2f**2) > 50.0
-    assert 3.6e-6 / (c_RC_s * z4f_loose**2) > 40.0
+nlo_low_scale = (0.6 / np.sqrt(2.0/3.0)) * (2390.0 / B0_s)  # Albaladejo & Moussallam 2015 / Gan 2022 lower edge (0.6615)
 
-# Sensitivity scan over theta_P in [-22, -10] deg and m_u/m_d in [0.40, 0.55]
-worst_fl, worst_el = 0.0, 0.0
-for rud in [0.40, 0.46, 0.55]:
-    mu_t = 6.86*rud/(1+rud); md_t = 6.86/(1+rud)
-    for M0_t in [750.0, 850.0, 950.0, 1100.0]:
-        _, _, _, ge_t, pbr_t, _, _ = solve_eta_pi0_S(m_u=mu_t, m_d=md_t, M0_override=M0_t)
-        el_t = np.sqrt(0.01 / pbr_t)
-        A2 = np.array([[1.0, 1.0], [ge_t[0], ge_t[1]]])
-        cel_t = np.array([m_N*0.006/mu_t, -m_N*0.010/md_t])
-        worst_fl = max(worst_fl, max(abs(np.dot(c_flag, np.linalg.solve(A2, [s1*u_max_92, s2*el_t]))) for s1 in (-1,1) for s2 in (-1,1)))
-        worst_el = max(worst_el, max(abs(np.dot(cel_t,  np.linalg.solve(A2, [s1*u_max_92, s2*el_t]))) for s1 in (-1,1) for s2 in (-1,1)))
-print(f"  Sensitivity scan worst-case: FLAG R_C<={c_RC_s*worst_fl**2:.3e} ({3.6e-6/(c_RC_s*worst_fl**2):.1f}x below), "
-      f"Ellis R_C<={c_RC_s*worst_el**2:.3e} ({3.6e-6/(c_RC_s*worst_el**2):.1f}x below)")
-assert 3.6e-6 / (c_RC_s * worst_el**2) > 30.0
+for tag, bmax, ffs, G_e, min_fl, min_el in [
+    (f"Bound A (Abegg96+PDG unconst <{100*B_ul_A_95:.2f}%), LO U(3)",             B_ul_A_95, 1.0,           Gamma_eta, 100.0, 30.0),
+    (f"Bound A (Abegg96+PDG unconst <{100*B_ul_A_95:.2f}%), NLO low (0.6,B0=2.39)", B_ul_A_95, nlo_low_scale, Gamma_eta,  60.0, 15.0),
+    (f"Bound B (BESIII 2021 alone <{100*B_ul_B_95:.2f}%), LO U(3)",               B_ul_B_95, 1.0,           Gamma_eta,  65.0, 18.0),
+    (f"Bound B (BESIII 2021 alone <{100*B_ul_B_95:.2f}%), NLO low (0.6,B0=2.39)", B_ul_B_95, nlo_low_scale, Gamma_eta,  35.0,  9.0),
+    (f"Bound B (<{100*B_ul_B_95:.2f}%), NLO low + Gamma_eta +2sig (1.41 keV)",    B_ul_B_95, nlo_low_scale, 1.41e-3,    35.0,  8.5),
+]:
+    print(f"\n  [{tag}]")
+    for lbl, cv in [("FLAG 2024 (g_S=1.02)", c_flag), ("FLAG +2sig (g_S=1.24)", c_flag2), ("Ellis 2000 central", c_ellis)]:
+        z2f = solve_scalar_lp(cv, '2f', bmax, ff_scale=ffs, G_eta=G_e)
+        z3f = solve_scalar_lp(cv, '3f', bmax, ff_scale=ffs, G_eta=G_e)
+        z4f = solve_scalar_lp(cv, '4f', bmax, zsum_cap=0.01, ff_scale=ffs, G_eta=G_e)
+        z4l = solve_scalar_lp(cv, '4f', bmax, zsum_cap=0.05, ff_scale=ffs, G_eta=G_e)
+        f2, f3, f4, f4l = [3.6e-6/(c_RC_s*z**2) for z in (z2f, z3f, z4f, z4l)]
+        print(f"    {lbl:22s}: 2f |z-|<= {z2f:.3e} ({f2:5.1f}x) | 3f <= {z3f:.3e} ({f3:5.1f}x) | "
+              f"5p(.01) <= {z4f:.3e} ({f4:5.1f}x) | 5p(.05) <= {z4l:.3e} ({f4l:5.1f}x)")
+        if "1.02" in lbl: assert min(f2, f3, f4, f4l) > min_fl
+        if "Ellis" in lbl: assert min(f2, f3, f4, f4l) > min_el
+
+for b_lbl, bmax, min_fl_s, min_el_s in [
+    (f"Bound A (<{100*B_ul_A_95:.2f}%)", B_ul_A_95, 250.0, 18.0),
+    (f"Bound B (<{100*B_ul_B_95:.2f}%)", B_ul_B_95, 120.0, 11.0),
+]:
+    worst_fl, worst_el = 0.0, 0.0
+    for rud in [0.40, 0.46, 0.55]:
+        mu_t = 6.86*rud/(1+rud); md_t = 6.86/(1+rud)
+        for M0_t in [750.0, 850.0, 950.0, 1100.0]:
+            _, _, _, ge_t, pbr_t, _, _ = solve_eta_pi0_S(m_u=mu_t, m_d=md_t, M0_override=M0_t)
+            el_t = np.sqrt(bmax / pbr_t)
+            A2 = np.array([[1.0, 1.0], [ge_t[0], ge_t[1]]])
+            cel_t = np.array([m_N*0.006/mu_t, -m_N*0.010/md_t])
+            worst_fl = max(worst_fl, max(abs(np.dot(c_flag, np.linalg.solve(A2, [s1*u_max_92, s2*el_t]))) for s1 in (-1,1) for s2 in (-1,1)))
+            worst_el = max(worst_el, max(abs(np.dot(cel_t,  np.linalg.solve(A2, [s1*u_max_92, s2*el_t]))) for s1 in (-1,1) for s2 in (-1,1)))
+    print(f"  Sensitivity scan [{b_lbl}]: worst FLAG R_C<={c_RC_s*worst_fl**2:.3e} ({3.6e-6/(c_RC_s*worst_fl**2):.1f}x below), "
+          f"Ellis R_C<={c_RC_s*worst_el**2:.3e} ({3.6e-6/(c_RC_s*worst_el**2):.1f}x below)")
+    assert 3.6e-6/(c_RC_s*worst_fl**2) > min_fl_s and 3.6e-6/(c_RC_s*worst_el**2) > min_el_s
 
 # ==============================================================================
 # PART 4: ALL-SPIN-PARITY AUDIT OF ATOMKI DEC 7, 2026 LIFETIME (arXiv:2612.11335)
@@ -911,7 +1178,6 @@ for nuc, omega in [('4He(20.49)', 20.49), ('8Be(18.15)', 18.15), ('12C(17.23)', 
     print(f"    {nuc:12s}: beta*gamma={bg:.3f}, lambda={lam:.3f}+-{lam_e:.3f} mm, "
           f"Delta_theta={np.degrees(th_rec-th_min):+.2f} deg, Delta_mX={dm:+.3f} MeV")
 
-# MEG II vertex acceptance at tau = 4.9 ps (lambda = 0.575 mm vs 10 mm conservative inner target cut):
 p_meg_miss = np.exp(-10.0 / (np.sqrt((18.15/16.90)**2 - 1.0) * c_mm_ps * 4.9))
 assert p_meg_miss < 1e-7
 print(f"  MEG II 10 mm vertex miss probability at tau=4.9 ps: {p_meg_miss:.2e} (acceptance > 99.99999%)")

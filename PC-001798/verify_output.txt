@@ -1,19 +1,18 @@
-======================================================================================
+========================================================================================
 PC-001798 COMPLETE OFFLINE VERIFICATION SUITE
-======================================================================================
+========================================================================================
 Loaded sufficient-statistics archive: catwise_quaia_sufficient_stats.json.gz
   catwise_fits      : catwise_agns_masked_final_w1lt16p5_alpha.fits (DOI:10.5281/zenodo.8303800, sha256=1fc8bcfc19da...)
   catwise_mask_fits : MASKS_exclude_master_final.fits (DOI:10.5281/zenodo.8303800, sha256=fcacb23a6805...)
   quaia_fits        : quaia_G20.0.fits (DOI:10.5281/zenodo.8060755, sha256=87b03f9dc9bd...)
   quaia_sf_fits     : selection_function_NSIDE64_G20.0.fits (DOI:10.5281/zenodo.8060755, sha256=f51b40b4ec42...)
 
-======================================================================================
+========================================================================================
 MODULE 2: PLANCK 2018 LCDM C_l AND GENERALISED POISSON RESOLUTION/FLUX-CUT THEOREM
-======================================================================================
+========================================================================================
   Planck 2018 LCDM C_l^clus verification against published benchmarks:
     vH25 (b_g=2.27, dens): C_1=2.168e-06 (2510.23769: 2.21e-6), C_3=3.014e-06 (2510.23769: 3.0e-6), C_10=4.145e-06
     T23  (b(z), dens+RSD): C_1=1.637e-06, C_3=2.223e-06, C_10=3.395e-06
-    Note: Tiwari+23 (2207.09477) / Bashir+26 (2511.00822) quote C_1=0.91e-6 for a steeper low-z n(z).
 
   --- Table 2A: GP Resolution Scaling b(Nside) on REAL CatWISE2020 (W1<16.5) ---
   Nside  N_pix      <N>   F_obs    b_MLE (real)  b_th(vH25)  b_th(T23)  clus_frac
@@ -36,13 +35,13 @@ MODULE 2: PLANCK 2018 LCDM C_l AND GENERALISED POISSON RESOLUTION/FLUX-CUT THEOR
     16.5  1,557,912   66.79  1.2841  0.1175+/-0.0041      0.1270     0.1455
   [PASS] GP resolution & flux-cut scaling theorem verified against real CatWISE2020.
 
-======================================================================================
+========================================================================================
 MODULE 1: EXACT RATIONAL MASK-LEAKAGE, COLLINEARITY, AND 1D FREDHOLM GLS THEOREMS
-======================================================================================
+========================================================================================
   Exact Gram factors (|b|>30 deg, mu_0=1/2): g_par = 7/8 (0.87500), g_perp = 5/16 (0.31250), G_par/G_perp = 14/5 (2.8000)
   Exact multipole leakage fractions (verified vs 64-pt Gauss-Legendre to <1e-13):
     Galactic pole (m=0):    f_par(1)  = 7/8 (87.50%), f_par(3)  = 27/512 (5.2734%), W(3)/W(1) = 0.0603
-    Galactic plane (m=+-1): f_perp(1) = 5/16 (31.25%), f_perp(3) = 5103/10240 (49.8340%), W(3)/W(1) = 5103/3200 (1.5947x!)
+    Galactic plane (m=+-1): f_perp(1) = 5/16 (31.25%), f_perp(3) = 5103/10240 (49.8340%), W(3)/W(1) = 5103/3200 (1.5947x)
     Parseval sums (l<=401): sum f_par = 0.999414, sum f_perp = 0.997531
   Exact dipole-octupole collinearity on |b|>30 deg:
     m=0:    rho_13^2 = 27/319 (rho=0.29093), VIF = 319/292 (1.09247)
@@ -50,13 +49,13 @@ MODULE 1: EXACT RATIONAL MASK-LEAKAGE, COLLINEARITY, AND 1D FREDHOLM GLS THEOREM
   Exact 1D Zonal Fredholm GLS vs OLS (S21 SN+dN+vH25, lmax=64, |b|>30 deg):
     sigma_par:  OLS=0.00138, 1D-GLS=0.00138 (eff=0.99961)
     sigma_perp: OLS=0.00240, 1D-GLS=0.00239 (eff=0.99853)
-    Geometric-mean Fisher efficiency of OLS vs exact GLS CRB = 99.889%
-  Exact 1D vs 2D Dense 1024x1024 Pixel-Space GLS check (lmax=15): rel_err_par=1.58e-16, rel_err_perp=5.51e-16
-  [PASS] All exact rational identities, Parseval checks, and 1D vs 2D Fredholm cross-checks (<1e-10) verified.
+    Geometric-mean Fisher efficiency of OLS vs GLS CRB = 99.889%
+  1D vs 2D Dense 1024x1024 Pixel-Space GLS check (lmax=15): rel_err_par=1.58e-16, rel_err_perp=5.51e-16
+  [PASS] All rational identities, Parseval checks, and 1D vs 2D Fredholm cross-checks (<1e-10) verified.
 
-======================================================================================
-MODULE 3: EXACT FULL-COVARIANCE DENSE GLS (1569x1569) ON REAL CatWISE2020 & BELT-CAP
-======================================================================================
+========================================================================================
+MODULE 3: FULL-COVARIANCE DENSE GLS (1569x1569) ON REAL CatWISE2020 & BELT-CAP
+========================================================================================
 
   === S21 (W1<16.4) (D_kin = 0.0074 along CMB, n_pix = 1569) ===
   Design        Cov Model               Est       D         (l,b)  sig_xy   sig_z chi2_3 Z3_2s chi2_2  Zpole  Zproj    eff
@@ -84,24 +83,24 @@ MODULE 3: EXACT FULL-COVARIANCE DENSE GLS (1569x1569) ON REAL CatWISE2020 & BELT
   M+D           SN+dN+vH25 (l>=1)       GLS 0.01715 (247.2,+22.6) 0.00237 0.00134  23.90  4.20  22.92  +0.90  +4.19 0.9984
   M+D+|b_ecl|+Q SN+dN+vH25 (l>=1)       GLS 0.01519 (236.3,+30.0) 0.00238 0.00135  18.20  3.54  15.27  +1.66  +3.34 0.9984
   M+D+|b_ecl|+O SN+dN+vH25 (l>=1)       GLS 0.02091 (228.4,+21.7) 0.00475 0.00144  14.36  3.03  11.36  +1.65  +2.72 0.9968
-  [PASS] Woodbury l=1 invariance: |dbeta|=7.66e-13, |dCov - (3/4pi)C_1 I_3|=6.03e-16
+  [PASS] Woodbury l=1 invariance: |dbeta|=7.65e-13, |dCov - (3/4pi)C_1 I_3|=6.03e-16
 
   --- Disjoint Sky-Region Consistency Tests on Real CatWISE S21 (Full SN+LCDM Cov) ---
   Belt (30<|b|<=40) vs Cap (|b|>40)  : Belt D=0.02166 (241.4,+28.7) vs Cap D=0.01215 (234.2,+35.8) | chi2_3(SN)=6.82 (1.76s), chi2_3(SN+LCDM)=3.86 (1.09s)
   Edge (f_p<1) vs Interior (f_p=1)   : Edge D=0.02382 (225.8,+21.4) vs Interior D=0.01473 (242.3,+30.0) | chi2_3(SN)=3.88 (1.09s), chi2_3(SN+LCDM)=2.69 (0.77s)
 
-======================================================================================
+========================================================================================
 MODULE 4: COUPLED FLUX-COLOR-BANDPASS EB & GALACTIC DUST / R_V PERTURBATION BUDGET
-======================================================================================
+========================================================================================
   --- CatWISE S21 (W1<16.4) (N_in = 1,318,224) ---
-    x_W1(quad)=1.6946 (bin0.02=1.7057), x_C(0.80+)=2.7847 mag^-1
+    x_W1(quad)=1.6960 (bin0.02=1.7057), x_C(0.80+)=2.7847 mag^-1
     <alpha_W1>: full=1.2613, faint bnd=1.1205 (shift -0.1408)
-    D_kin: full-<alpha>=0.00719, boundary-<alpha>=0.00690 (shift -0.00029)
+    D_kin: full-<alpha>=0.00720, boundary-<alpha>=0.00690 (shift -0.00029)
     Bonnefous (2602.05700) AKARI bandpass shift: +0.00031 +/- 0.00014
     Color-cut lever arm dA/d(alpha2-alpha1)=3.0234 -> Delta D_kin = 0.00373 * (alpha2-alpha1)
     Required unphysical shift for D=0.0156: Delta alpha_1=+4.16 OR (alpha2-alpha1)=+2.33
   --- CatWISE S22 (W1<16.5) (N_in = 1,557,912) ---
-    x_W1(quad)=1.8175 (bin0.02=1.8337), x_C(0.80+)=3.0591 mag^-1
+    x_W1(quad)=1.8190 (bin0.02=1.8337), x_C(0.80+)=3.0591 mag^-1
     <alpha_W1>: full=1.2341, faint bnd=1.0740 (shift -0.1601)
     D_kin: full-<alpha>=0.00748, boundary-<alpha>=0.00712 (shift -0.00036)
     Bonnefous (2602.05700) AKARI bandpass shift: +0.00034 +/- 0.00015
@@ -120,9 +119,9 @@ MODULE 4: COUPLED FLUX-COLOR-BANDPASS EB & GALACTIC DUST / R_V PERTURBATION BUDG
     extreme_rv_dipole_1p00           0.00108   0.00123   -0.00105    10.51%
   [PASS] Coupled EB selection and Galactic dust/R_V bounds verified.
 
-======================================================================================
-MODULE 5: CatWISE2020 INTERNAL COLOR-SPLIT ANOMALY & CatWISE-unWISE CALIBRATION DIPOLE
-======================================================================================
+========================================================================================
+MODULE 5: PANWAR, JAIN & OMAR (2024) COLOR-SPLIT CONFIRMATION & CatWISE-unWISE AUDIT
+========================================================================================
   --- Table 5A: Disjoint W1-W2 Color Slices on Real CatWISE S21 (W1<16.4, M+D+|b_ecl|) ---
   W1-W2 bin           N_in        D         (l,b)      D_x      D_y      D_z  y_ecl/deg
   [0.80,0.90)   322,664  0.01376 (281.4,+21.1) +0.00254 -0.01258 +0.00495   -0.00171
@@ -132,45 +131,90 @@ MODULE 5: CatWISE2020 INTERNAL COLOR-SPLIT ANOMALY & CatWISE-unWISE CALIBRATION 
   [1.25,inf )   258,481  0.03184 (199.7,+13.0) -0.02920 -0.01048 +0.00714   -0.00014
   [Threshold-free 5-bin D_x heterogeneity]: chi2_4=52.68 (6.47s); linear slope dD_x/d(W1-W2)=-0.0711+/-0.0107 mag^-1 (-6.62s)
 
-  --- Table 5B: Full-Covariance (SN + Differential LCDM LSS) D_red(>=1.10) - D_blue(<1.10) ---
+  --- Table 5B: Full-Covariance D_red(>=1.10) - D_blue(<1.10) & Individual Blue/Red GLS ---
   CatWISE S21 (W1<16.4) | Pure SN                 : dD=(-0.02732,+0.00706,+0.00219), chi2_3=52.79 (p=2.03e-11, Z=6.70s, Z_x=-7.03s)
   CatWISE S21 (W1<16.4) | SN + Exact Diff LCDM LSS: dD=(-0.02726,+0.00717,+0.00221), chi2_3=47.76 (p=2.39e-10, Z=6.33s, Z_x=-6.68s)
   CatWISE S21 (W1<16.4) | SN + Uncorr LSS (worst) : dD=(-0.02717,+0.00727,+0.00220), chi2_3=45.03 (p=9.14e-10, Z=6.12s, Z_x=-6.48s)
+    Two-boundary response: p(0.80+)=2.7847, p(1.10)=1.5508, fB=0.5978, fR=0.4022
+    Uniform-offset coeffs: c_R=+3.8560, c_B=+2.0639, c_R-c_B=+1.7922 mag^-1
+    R-B AFTER -(c_R-c_B)*d12: dD=(-0.02363,+0.00813,+0.00098), chi2_3=36.58 (Z=5.43s, Z_x=-5.76s) -> 86.7% of dD_x REMAINS!
+    Blue [0.80,1.10) (D_kin=0.00705): Pure-SN Z=3.75s | SN+LSS D=0.01667 (283.6,+23.8) vec=(+0.00359,-0.01483,+0.00672) chi2_3=15.84 (3.23s, pole=+0.92s)
+      -> AFTER -c*d12 (c=2.06): D=0.01664 (299.5,+18.6) vec=(+0.00776,-0.01372,+0.00531) chi2_3=18.18 (3.54s)
+    Red  [1.10,inf)  (D_kin=0.00695): Pure-SN Z=7.53s | SN+LSS D=0.02633 (197.9,+19.9) vec=(-0.02356,-0.00761,+0.00894) chi2_3=57.39 (7.03s, pole=+2.00s)
+      -> AFTER -c*d12 (c=3.86): D=0.01786 (199.3,+20.7) vec=(-0.01577,-0.00553,+0.00631) chi2_3=21.72 (3.96s)
   CatWISE S22 (W1<16.5) | Pure SN                 : dD=(-0.02557,+0.00847,+0.00237), chi2_3=55.87 (p=4.48e-12, Z=6.92s, Z_x=-7.09s)
   CatWISE S22 (W1<16.5) | SN + Exact Diff LCDM LSS: dD=(-0.02552,+0.00856,+0.00237), chi2_3=49.81 (p=8.79e-11, Z=6.49s, Z_x=-6.69s)
   CatWISE S22 (W1<16.5) | SN + Uncorr LSS (worst) : dD=(-0.02543,+0.00865,+0.00235), chi2_3=46.59 (p=4.26e-10, Z=6.24s, Z_x=-6.46s)
+    Two-boundary response: p(0.80+)=3.0591, p(1.10)=1.5071, fB=0.6176, fR=0.3824
+    Uniform-offset coeffs: c_R=+3.9406, c_B=+2.5131, c_R-c_B=+1.4275 mag^-1
+    R-B AFTER -(c_R-c_B)*d12: dD=(-0.02263,+0.00933,+0.00139), chi2_3=40.25 (Z=5.74s, Z_x=-5.91s) -> 88.7% of dD_x REMAINS!
+    Blue [0.80,1.10) (D_kin=0.00746): Pure-SN Z=3.79s | SN+LSS D=0.01621 (280.1,+24.0) vec=(+0.00259,-0.01459,+0.00659) chi2_3=15.43 (3.18s, pole=+0.69s)
+      -> AFTER -c*d12 (c=2.51): D=0.01605 (300.1,+17.7) vec=(+0.00767,-0.01323,+0.00487) chi2_3=18.95 (3.63s)
+    Red  [1.10,inf)  (D_kin=0.00690): Pure-SN Z=7.74s | SN+LSS D=0.02525 (194.7,+20.7) vec=(-0.02285,-0.00599,+0.00894) chi2_3=59.25 (7.15s, pole=+2.12s)
+      -> AFTER -c*d12 (c=3.94): D=0.01659 (194.6,+22.1) vec=(-0.01488,-0.00387,+0.00625) chi2_3=21.03 (3.88s)
 
-  --- Table 5C: Selection-Free Paired CatWISE vs unWISE Color-Split Controls ---
-  CatWISE w12 on 379,211 matched              : dD_x=-0.03623+/-0.00736 (-4.93s), dD_y=+0.01496+/-0.00743, dD_z=-0.00306+/-0.00424, chi2_3=28.14
-  unWISE  w12 on 379,211 matched              : dD_x=-0.00809+/-0.00736 (-1.10s), dD_y=+0.01337+/-0.00743, dD_z=-0.01204+/-0.00424, chi2_3=12.34
-  Paired flip RAW   I(CW>=1.1)-I(uW>=1.1)     : dD_x=-0.02384+/-0.00413 (-5.78s), dD_y=+0.00266+/-0.00417, dD_z=+0.00874+/-0.00238, chi2_3=48.00
-  Paired flip DERED I(CW>=1.1)-I(uW>=1.1)     : dD_x=-0.02815+/-0.00411 (-6.84s), dD_y=+0.00160+/-0.00416, dD_z=+0.00898+/-0.00237, chi2_3=62.30
-  ALL Quaia unWISE (W12>=0.8, N=461,276)      : dD_x=-0.00343+/-0.00669 (-0.51s), dD_y=+0.00929+/-0.00672, dD_z=-0.00997+/-0.00382, chi2_3= 8.87
+  --- Table 5C: Selection-Free Paired CatWISE vs unWISE Controls & Subsamples ---
+  CatWISE w12 on 379,211 matched               : dD_x=-0.03623+/-0.00736 (-4.93s), dD_y=+0.01496, dD_z=-0.00306, chi2_3=28.13
+  unWISE  w12 on 379,211 matched               : dD_x=-0.00809+/-0.00736 (-1.10s), dD_y=+0.01337, dD_z=-0.01204, chi2_3=12.34
+  Paired flip RAW   I(CW>=1.1)-I(uW>=1.1)      : dD_x=-0.02383+/-0.00413 (-5.78s), dD_y=+0.00266, dD_z=+0.00874, chi2_3=48.00
+  Paired flip DERED I(CW>=1.1)-I(uW>=1.1)      : dD_x=-0.02814+/-0.00411 (-6.84s), dD_y=+0.00160, dD_z=+0.00897, chi2_3=62.30
+  ALL Quaia unWISE (W12>=0.8, N=461,276)       : dD_x=-0.00343+/-0.00669 (-0.51s), dD_y=+0.00929, dD_z=-0.00997, chi2_3= 8.87
+  Quaia SF-weighted ALL (uW12>=0.80)           : dD_x=-0.00025+/-0.00676 (-0.04s) [Nb=201,620, Nr=256,952]
+  Quaia SF-weighted (uW1<16.4, uW12>=0.80)     : dD_x=-0.01076+/-0.00746 (-1.44s) [Nb=161,732, Nr=217,603]
 
-  --- Table 5D: Bright-Interior Inter-Pipeline Photometric Dipole (CatWISE_raw - unWISE) ---
+  --- Subsample Robustness of CatWISE S21 R-B Color Split ---
+  s21_matched_quaia        (N=  379,211, fR=0.575): dD_x=-0.03623+/-0.00736 (-4.93s)
+  s21_non_quaia            (N=  939,013, fR=0.333): dD_x=-0.02680+/-0.00473 (-5.66s)
+  s21_north                (N=  678,277, fR=0.403): dD_x=-0.02839+/-0.00556 (-5.11s)
+  s21_south                (N=  639,947, fR=0.402): dD_x=-0.02821+/-0.00564 (-5.00s)
+  s21_belt_30_45           (N=  523,523, fR=0.400): dD_x=-0.03357+/-0.00493 (-6.81s)
+  s21_cap_gt45             (N=  794,701, fR=0.404): dD_x=-0.01854+/-0.00627 (-2.96s)
+  s21_bright_w1lt15p5      (N=  368,962, fR=0.442): dD_x=-0.02610+/-0.00724 (-3.60s)
+  s21_faint_16p0_16p4      (N=  584,567, fR=0.354): dD_x=-0.02717+/-0.00596 (-4.56s)
+  s21_raw_undered_c085     (N=1,150,775, fR=0.464): dD_x=-0.02711+/-0.00408 (-6.65s)
+
+  --- Table 5D: Bright-Interior Photometric Dipole (CatWISE_raw - unWISE) & Audit ---
   Bright interior (uW1<15.5, uW12>1.0)       (N=123,662): d_W1x=+0.00000, d_W2x=+0.00202(+10.9s), d_W12=(-0.00202+/-0.00023, -0.00054, +0.00068) |d|=0.00220 (194.9,+18.1)
     Belt 30 < |b| <= 45 deg                  (N= 47,789): d_W1x=-0.00019, d_W2x=+0.00241(+9.9s), d_W12=(-0.00260+/-0.00031, -0.00020, +0.00103) |d|=0.00281 (184.3,+21.5)
     Cap  |b| > 45 deg                        (N= 75,873): d_W1x=+0.00028, d_W2x=+0.00150(+5.2s), d_W12=(-0.00122+/-0.00036, -0.00052, +0.00065) |d|=0.00147 (202.9,+26.0)
   Very bright (uW1<14.5, uW12>1.0, G<18.5)   (N= 19,330): d_W1x=-0.00052, d_W2x=+0.00125(+3.4s), d_W12=(-0.00178+/-0.00043, -0.00203, +0.00071) |d|=0.00279 (228.8,+14.7)
 
-  [Source-level propagation check at W1<16.30, W12>=0.85]:
+  [Unbiased mean-color/mag regression of d_W12,x (N=344,513, c_avg>=0.90)]:
+    Intercept d0_x     = -0.002552 +/- 0.000242 (-10.55s)
+    Color slope x*dC   = +0.000934 +/- 0.001508 (+0.62s) [consistent with 0]
+    Mag slope   x*dW1  = -0.000330 +/- 0.000288 (-1.15s) [consistent with 0]
+
+  [Direct source-level two-boundary re-selection on unmasked S21 (C >= 0.85)]:
+    Unshifted S21 (N=1,144,081): dD_x(R-B) = -0.02888+/-0.00409 (-7.06s)
+    Minus uniform d12_br   : dD_x(R-B) = -0.02438+/-0.00409 (-5.96s) [84.4% remains]
+    Minus linear d12(C,W1) : dD_x(R-B) = -0.02477+/-0.00409 (-6.05s) [85.8% remains]
+
+  [Eddington scatter bias from (CW_raw - uW_raw)^2 variance dipole (N=342,787)]:
+    d(sigma_C^2)_x = +0.000300 +/- 0.000031 (+9.8s) -> dD_R=+0.00077, dD_B=+0.00206, d(D_R-D_B)=-0.00128 (4.7% of S21 split)
+
+  [Why fixed-sample paired flip differs from two-boundary full-catalog color split]:
+    Fixed matched sample (N=379,211): single-boundary sensitivity p_uW(1.10)/[f0(1-f0)] = 8.25 mag^-1
+    Raw paired flip BEFORE -d12_br: dD_x = -0.02383+/-0.00413 (-5.78s)
+    Raw paired flip AFTER  -d12_br: dD_x = -0.00706+/-0.00413 (-1.71s) [70.4% removed on fixed sample]
+
+  [Source-level total-count boundary check at W1<16.30, W12>=0.85]:
     Observed source-level shift = (-0.00513, -0.00136, +0.00180)
     Analytic x_C_int * d_W12    = (-0.00512, -0.00136, +0.00173) [rel diff = 1.32%]
 
-  --- Effect of Subtracting Calibrated W1-W2 Color Dipole (+x_C * d_W12) on CatWISE S21 & S22 ---
+  --- Combined-Catalog Calibration Sensitivity Test (NOT a Resolution: Cancellation Artifact) ---
   S21 (W1<16.4):
     Before calibration:           D=0.01591 (237.9,+28.7) thCMB=28.1d | chi2_3=18.10 (Z=3.53s) | pole=+1.49s
-    Minus W1-W2 offset (x_C*d12): D=0.01195 (260.2,+28.6) thCMB=19.8d | chi2_3= 4.66 (Z=1.28s) | pole=+0.14s
+    Minus W1-W2 offset (x_C*d12): D=0.01195 (260.2,+28.6) thCMB=19.8d | chi2_3= 4.66 (Z=1.28s) | pole=+0.14s [cancels +Dx Blue & -Dx Red]
     Minus W1 & W1-W2 combined:    D=0.01060 (260.0,+14.3) thCMB=34.1d | chi2_3= 8.20 (Z=2.03s) | pole=-2.00s
   S22 (W1<16.5):
     Before calibration:           D=0.01531 (237.0,+29.4) thCMB=28.0d | chi2_3=18.48 (Z=3.57s) | pole=+1.60s
-    Minus W1-W2 offset (x_C*d12): D=0.01103 (263.6,+29.5) thCMB=18.8d | chi2_3= 3.69 (Z=1.04s) | pole=+0.04s
+    Minus W1-W2 offset (x_C*d12): D=0.01103 (263.6,+29.5) thCMB=18.8d | chi2_3= 3.69 (Z=1.04s) | pole=+0.04s [cancels +Dx Blue & -Dx Red]
     Minus W1 & W1-W2 combined:    D=0.00960 (263.4,+12.6) thCMB=35.7d | chi2_3= 8.84 (Z=2.15s) | pole=-2.37s
-  [PASS] Internal color-split anomaly and CatWISE-unWISE calibration propagation verified.
+  [PASS] Panwar+24 confirmation, two-boundary audit (>85% split remains), and unWISE controls verified.
 
-======================================================================================
+========================================================================================
 MODULE 6: CatWISE2020 x QUAIA G20.0 JOINT OVERLAP + LSS COVARIANCE & 2021-2026 SYNTHESIS
-======================================================================================
+========================================================================================
   Joint clean ICRS footprint (S21 mask & Quaia sf>=0.5): 22,998 Nside=64 pix (f_sky=0.46790)
   Shared (<2") sources: 376,182 / 502,454 Quaia (74.87%), rho_SN = 0.4658
   Redshift overlap r(n_CW, n_Q) = 0.9352; LSS cross-corr r_1=0.6671, r_3=0.7717, r_10=0.8859
@@ -202,6 +246,6 @@ MODULE 6: CatWISE2020 x QUAIA G20.0 JOINT OVERLAP + LSS COVARIANCE & 2021-2026 S
   OPTIC  DESI DR1 QSO redshift dipole (2608.30914): v = 357.95 (+55.05/-48.47) km/s -> -0.23s vs CMB, rejects 2x CMB at 6.93s
   [PASS] Cross-catalog overlap covariance and 2021-2026 synthesis verified.
 
-======================================================================================
-ALL MODULES PASSED WITH ZERO ERRORS (32.5s)
-======================================================================================
+========================================================================================
+ALL MODULES PASSED WITH ZERO ERRORS (25.4s)
+========================================================================================

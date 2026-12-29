@@ -1,68 +1,86 @@
 ================================================================================
 MODULE 1: Mathematical & Literature Foundation Benchmarks
 ================================================================================
-  [1a] Li3(z) analytic identities: max_err = 1.11e-16  [PASS]
-  [1b] d-dim angular I^(1)_(1,1) vs 2504.20977 eq.(541): max_err = 8.58e-15  [PASS]
-  [1c] NLO massive angular avg vs Re r(v_IJ): diff = 2.22e-16  [PASS]
-  [1d] FNPY 0908.3676 g(i*pi-b) eq.(444) vs eq.(479): max_err = 1.78e-14  [PASS]
-  [1e] 2504.20977 Table 1 (all 4 points, S & I): max_err = 4.41e-08  [PASS]
-  [1f] 1911.11524 Table 1 H->bb: C_gg=(-22.1051, -120.8070, -337.4410) vs (-22.1051, -120.8071, -337.441)
-                                 C_qq=( +7.3684,  +39.9006)           vs ( +7.3684,  +39.9006)  [PASS]
+  [1a] Li3 (1.11e-16), I^(1)_(1,1) (3.05e-16), Re r(v_IJ) (6.66e-16), FNPY g (1.78e-14), comm=-4i (1.85e-14)  [PASS]
+  [1b] 2504.20977 Table 1 (all 4 points, S & I): max_err = 4.41e-08  [PASS]
+  [1c] 1911.11524 Table 1 H->bb: C_gg=(-22.1051, -120.8070, -337.4413), C_qq=(+7.3684, +39.9006)  [PASS]
+  [1d] 1911.11524 Sec. D.3 Eq.(D.41) R_1^(k) (eps^-3..eps^0, incl. R_1^(0)=245.6546218):
+       ours = (5.52628705, 35.39235345, 111.99267797, 245.65462182)
+       rel_err = (5.30e-15, 1.75e-13, 3.12e-12, 3.73e-11)  [PASS]
+  [1e] delta_g/q O(eps^2) direct 2D check: err_g=4.96e-08, err_q=5.55e-17 | R_Ij^(2)(0)=-39/16 zeta4 (diff=0.00e+00)  [PASS]
 
 ================================================================================
 MODULE 2: NLO Massive NSC Operator I_T^{massive}(eps) & Quartic Sector Finiteness
 ================================================================================
-  q qb -> t tb g (2->3, dim=4): ||I_T(-2)||=6.85e-15, ||I_T(-1)||=7.74e-15, ||I_T^(0)||=17.1610, ||Quartic poles||=1.54e-13  [PASS]
-  g  g -> t tb g (2->3, dim=10): ||I_T(-2)||=2.39e-14, ||I_T(-1)||=2.19e-14, ||I_T^(0)||=49.5590, ||Quartic poles||=7.84e-13  [PASS]
-  q qb -> t tb b bb (2->4, dim=6): ||I_T(-2)||=4.59e-15, ||I_T(-1)||=1.63e-14, ||I_T^(0)||=17.8233, ||Quartic poles||=1.33e-13  [PASS]
+  q qb -> t tb g (2->3, dim=4): ||I_T(-2)||=6.85e-15, ||I_T(-1)||=5.71e-15, ||I_T^(0)||=17.1610, ||Quartic poles||=1.22e-13  [PASS]
+  g  g -> t tb g (2->3, dim=10): ||I_T(-2)||=2.39e-14, ||I_T(-1)||=2.07e-14, ||I_T^(0)||=49.5590, ||Quartic poles||=7.80e-13  [PASS]
+  q qb -> t tb b bb (2->4, dim=6): ||I_T(-2)||=4.59e-15, ||I_T(-1)||=8.08e-15, ||I_T^(0)||=17.8233, ||Quartic poles||=6.65e-14  [PASS]
 
 ================================================================================
-MODULE 3: NNLO Massive-Massive (m, m) Dipole Cancellation & 2510.04778 Errata Audit
+MODULE 3: NNLO (m, m) Dipole Cancellation, 2510.04778 Errata & O(eps^0) Finite Remainder
 ================================================================================
   [3a] v_IJ->0 audit of 2510.04778 eqs.(4.62,4.64,4.65):
        RAW printed text:  S(-3)=+1.000000, S(-1)=-10.666359, I(-1)=+0.924196 (NON-ZERO!)
        CORRECTED (anc):   S(-3)=+1.11e-09, S(-1)=+4.66e-09, I(-1)=-1.01e-10 (VANISHES!)
-  [3b] Complete (m, m) NNLO dipole cancellation (VV + RV_UV + RV_soft[1804.02069] + RR_SS[2510.04778] + EO):
-       (bI=0.47,bJ=0.68,th=1.23,E=1.4,mu=2.3): T_R n_l (e^-2=+5.55e-16, e^-1=-6.04e-11) | C_A (e^-3=+4.44e-16, e^-2=+3.30e-10, e^-1=+1.27e-08)  [PASS]
-       (bI=0.75,bJ=0.31,th=2.41,E=0.9,mu=3.7): T_R n_l (e^-2=+2.00e-15, e^-1=-1.26e-11) | C_A (e^-3=+1.11e-15, e^-2=+7.67e-10, e^-1=+3.34e-08)  [PASS]
-       (bI=0.21,bJ=0.89,th=0.55,E=2.2,mu=1.1): T_R n_l (e^-2=+5.50e-15, e^-1=-9.81e-12) | C_A (e^-3=+2.22e-16, e^-2=+9.23e-10, e^-1=+2.96e-08)  [PASS]
+  [3b] Numerical (m, m) pole cancellation (3 generic non-back-to-back kinematics):
+       (bI=0.47,bJ=0.68,th=1.23,E=1.4,mu=2.3): T_R n_l (e^-2=+1.11e-16, e^-1=+9.41e-15) | C_A (e^-3=-2.78e-17, e^-2=-1.15e-12, e^-1=-5.55e-11)  [PASS]
+       (bI=0.75,bJ=0.31,th=2.41,E=0.9,mu=3.7): T_R n_l (e^-2=-4.44e-16, e^-1=+2.11e-15) | C_A (e^-3=+2.22e-16, e^-2=-3.09e-12, e^-1=-1.60e-10)  [PASS]
+       (bI=0.21,bJ=0.89,th=0.55,E=2.2,mu=1.1): T_R n_l (e^-2=-7.22e-16, e^-1=+3.39e-15) | C_A (e^-3=-7.77e-16, e^-2=-3.00e-12, e^-1=-1.30e-10)  [PASS]
+  [3c] Complete O(eps^0) finite remainder P_{I,J}^{(0)} & exact dP^(0)/dLmax check:
+       H->bb (1911.11524 Tab.1+D.41, Lmax=0): P^(0)_nl=-89.4747, P^(0)_CA=+160.5960 (poles <= 2.99e-05)  [PASS]
+       2510.04778 Tab.1 (16,16,16): P^(0)_nl=-2.740577 (dP/dLmax err=9.41e-13), P^(0)_CA=-6.181882 (dP/dLmax err=6.52e-10)  [PASS]
+       2510.04778 Tab.2 (9,16,23): P^(0)_nl=-1.975775 (dP/dLmax err=2.17e-12), P^(0)_CA=-6.268037 (dP/dLmax err=4.94e-10)  [PASS]
 
 ================================================================================
-MODULE 4: NNLO Massive-Massless (m, 0) Dipole Cancellation & Match to (0, 0)
+MODULE 4: NNLO (m, 0) Dipole Cancellation, Analytic Proof & O(eps^0) Finite Remainder
 ================================================================================
-  eps^-4: spread(b,cos) T_R n_l=0.00e+00, C_A=2.78e-17 | |U^(m,0) - (1/2)P^(0,0)| T_R n_l=0.00e+00, C_A=0.00e+00  [PASS]
-  eps^-3: spread(b,cos) T_R n_l=1.11e-16, C_A=5.00e-16 | |U^(m,0) - (1/2)P^(0,0)| T_R n_l=0.00e+00, C_A=1.17e-15  [PASS]
-  eps^-2: spread(b,cos) T_R n_l=1.39e-15, C_A=8.06e-10 | |U^(m,0) - (1/2)P^(0,0)| T_R n_l=2.78e-16, C_A=1.53e-09  [PASS]
-  eps^-1: spread(b,cos) T_R n_l=2.85e-09, C_A=4.23e-08 | |U^(m,0) - (1/2)P^(0,0)| T_R n_l=1.28e-09, C_A=4.78e-08  [PASS]
+  [4a] Analytic proof check: (m,0) T_R n_l (e^-3..e^-1) & C_A (e^-4, e^-3) == U_j: max_err = 4.44e-16  [PASS]
+  [4b] Eq.(4.5) O(eps^0) RV_soft_m0 vs exact 1D quad (beta->0): eps^0=-10.74736219 vs -10.74736198 (max_err=2.08e-07)  [PASS]
+  [4c] Complete (m, 0) pole match to U_j & O(eps^0) P_{I,j}^{(0)} at 2504.20977 Table 1 points:
+       (beta=0.1, cos=+0.2): max|pole-U_j| nl=9.10e-14, CA=1.61e-10 | P^(0)_nl=+1.548114, P^(0)_CA=+21.360555  [PASS]
+       (beta=0.9, cos=+0.1): max|pole-U_j| nl=8.54e-13, CA=5.30e-10 | P^(0)_nl=-5.187184, P^(0)_CA=+36.593103  [PASS]
+       (beta=0.8, cos=+0.9): max|pole-U_j| nl=4.06e-13, CA=2.22e-10 | P^(0)_nl=+7.079236, P^(0)_CA=+11.665376  [PASS]
+       (beta=0.8, cos=-0.9): max|pole-U_j| nl=4.06e-13, CA=2.04e-10 | P^(0)_nl=-4.741024, P^(0)_CA=+29.496475  [PASS]
+       Exact dP^(0)/dLmax evolution at (0.9, 0.1): err_nl=8.89e-09, err_CA=2.23e-08  [PASS]
 
 ================================================================================
 MODULE 5: Full-Color SU(3) Matrix-Level NNLO Dipole Collapse (2->3 & 2->4 Massive)
 ================================================================================
-  q qb -> t tb g (4x4 color): max||M_dip - (-sum_H0 T_j^2 U_j I)|| T_R n_l=5.65e-09, C_A=2.57e-07 (rel=4.08e-09)  [PASS]
-  g  g -> t tb g (10x10 color): max||M_dip - (-sum_H0 T_j^2 U_j I)|| T_R n_l=9.22e-09, C_A=4.08e-07 (rel=2.69e-09)  [PASS]
-  q qb -> t tb b bb (6x6 color): max||M_dip - (-sum_H0 T_j^2 U_j I)|| T_R n_l=8.16e-09, C_A=2.63e-07 (rel=8.19e-09)  [PASS]
+  q qb -> t tb g (4x4 color): max||M_dip - (-sum_H0 T_j^2 U_j I)|| T_R n_l=9.07e-13, C_A=1.16e-09 (rel=1.85e-11)  [PASS]
+  g  g -> t tb g (10x10 color): max||M_dip - (-sum_H0 T_j^2 U_j I)|| T_R n_l=1.48e-12, C_A=1.85e-09 (rel=1.22e-11)  [PASS]
+  q qb -> t tb b bb (6x6 color): max||M_dip - (-sum_H0 T_j^2 U_j I)|| T_R n_l=1.32e-12, C_A=1.18e-09 (rel=3.66e-11)  [PASS]
 
 ================================================================================
 MODULE 6: Full-Color SU(3) Matrix-Level NNLO 3-Parton Tripole Cancellation (6 Processes)
 ================================================================================
-  q qb -> t tb (2->2, dim=2)        : ||C_FNPY||=1.1643 | rel(e^-2)=2.46e-16, rel(e^-1)=6.71e-11  [PASS]
-  g  g -> t tb (2->2, dim=3)        : ||C_FNPY||=1.7464 | rel(e^-2)=4.18e-16, rel(e^-1)=6.71e-11  [PASS]
-  q qb -> t tb g (2->3, dim=4)      : ||C_FNPY||=0.7732 | rel(e^-2)=8.52e-16, rel(e^-1)=1.05e-09  [PASS]
-  g  g -> t tb g (2->3, dim=10)     : ||C_FNPY||=2.1412 | rel(e^-2)=1.90e-15, rel(e^-1)=7.79e-10  [PASS]
-  q qb -> t tb b bb (2->4, dim=6)   : ||C_FNPY||=2.2986 | rel(e^-2)=5.89e-16, rel(e^-1)=7.20e-11  [PASS]
-  q qb -> qp qbp g (2->3 massless)  : ||C_FNPY||=0.0000 | rel(e^-2)=1.27e-15, rel(e^-1)=1.78e-09  [PASS]
-  q qb -> t tb g (Emax=3.1,mu=0.7)  : ||C_FNPY||=0.7732 | rel(e^-2)=3.29e-15, rel(e^-1)=4.42e-10  [PASS]
+  q qb -> t tb (2->2, dim=2)        : ||C_FNPY||=1.1643 | rel(e^-3)=4.67e-17, rel(e^-2)=1.74e-16, rel(e^-1)=2.16e-13  [PASS]
+  g  g -> t tb (2->2, dim=3)        : ||C_FNPY||=1.7464 | rel(e^-3)=2.08e-16, rel(e^-2)=2.48e-16, rel(e^-1)=2.15e-13  [PASS]
+  q qb -> t tb g (2->3, dim=4)      : ||C_FNPY||=0.7732 | rel(e^-3)=9.56e-16, rel(e^-2)=8.93e-16, rel(e^-1)=1.08e-09  [PASS]
+  g  g -> t tb g (2->3, dim=10)     : ||C_FNPY||=2.1412 | rel(e^-3)=3.80e-15, rel(e^-2)=1.83e-15, rel(e^-1)=8.06e-10  [PASS]
+  q qb -> t tb b bb (2->4, dim=6)   : ||C_FNPY||=2.2986 | rel(e^-3)=7.99e-16, rel(e^-2)=6.87e-16, rel(e^-1)=2.32e-13  [PASS]
+  q qb -> qp qbp g (2->3 massless)  : ||C_FNPY||=0.0000 | rel(e^-3)=1.33e-15, rel(e^-2)=1.27e-15, rel(e^-1)=1.04e-09  [PASS]
+  q qb -> t tb g (Emax=3.1,mu=0.7)  : ||C_FNPY||=0.7732 | rel(e^-3)=9.56e-16, rel(e^-2)=2.98e-15, rel(e^-1)=4.57e-10  [PASS]
 
 ================================================================================
-MODULE 7: Smooth Massless Limit (m_t -> 0) of Massive Tripole O(eps^0) Finite Remainder
+MODULE 7: Small-Mass (m_t -> 0) Scaling: I_T^(0) Mass Logs vs Smooth Tripole I_tri^fin
 ================================================================================
-  mt=2.50: e^-2=+5.02e-15, e^-1=-3.70e-09 | I_tri^fin(e^0) = +20.80287812
-  mt=1.00: e^-2=+7.54e-15, e^-1=-4.53e-09 | I_tri^fin(e^0) = +14.74039723
-  mt=0.30: e^-2=-1.26e-14, e^-1=-1.51e-06 | I_tri^fin(e^0) = +12.51230362
-  mt=0.10: e^-2=-2.51e-15, e^-1=-1.60e-06 | I_tri^fin(e^0) = +12.20693278
-  mt=0.03: e^-2=-2.51e-15, e^-1=-2.09e-06 | I_tri^fin(e^0) = +12.16074848
-  mt=0.00: e^-2=+1.00e-14, e^-1=-4.61e-09 | I_tri^fin(e^0) = +12.15506862
-  Smooth quadratic convergence: |I_tri^fin(mt=0.03) - I_tri^fin(mt=0)| / |I_tri^fin(0)| = 4.67e-04  [PASS]
+  [7a] NLO finite operator I_T^(0),massive on q qb -> t tb (E_t=5, th=1.05, Emax=1.3, mu=2.1):
+       Massless reference (BN, no I_C^(0) on legs 3,4): ||IT0||=14.4258, ||off-diag||=5.5326
+       mt=2.50: poles=2.5e-15, ||IT^(0)||= 14.7105, ||off||=6.0549, ||(IT^(0)-Delta_diag)-IT0_m0||=4.577e+00
+       mt=1.00: poles=3.4e-15, ||IT^(0)||= 32.8328, ||off||=5.8257, ||(IT^(0)-Delta_diag)-IT0_m0||=1.305e+00 (Mod2 quad diff=1.97e-11)
+       mt=0.30: poles=7.6e-15, ||IT^(0)||= 73.4047, ||off||=5.5852, ||(IT^(0)-Delta_diag)-IT0_m0||=1.913e-01 (Mod2 quad diff=2.21e-10)
+       mt=0.10: poles=7.4e-15, ||IT^(0)||=128.8575, ||off||=5.5411, ||(IT^(0)-Delta_diag)-IT0_m0||=2.891e-02 (Mod2 quad diff=3.31e-08)
+       mt=0.03: poles=1.4e-14, ||IT^(0)||=210.4473, ||off||=5.5336, ||(IT^(0)-Delta_diag)-IT0_m0||=3.360e-03
+       mt=0.01: poles=7.6e-15, ||IT^(0)||=303.9774, ||off||=5.5327, ||(IT^(0)-Delta_diag)-IT0_m0||=4.502e-04
+       Confirmed: ||I_T^(0)|| grows monotonically via diagonal mass logs; subtracting Delta_diag recovers massless limit as O(m^2/E^2 ln^2(E/m))!  [PASS]
+  [7b] 3-parton tripole O(eps^0) finite remainder I_tri^{fin,massive} on q qb -> t tb (no single-leg mass logs):
+       mt=2.50: e^-2=+9.66e-34, e^-1=-5.40e-09 | I_tri^fin(e^0) = +20.80287820
+       mt=1.00: e^-2=-5.02e-15, e^-1=-7.30e-09 | I_tri^fin(e^0) = +14.74039748
+       mt=0.30: e^-2=+2.51e-15, e^-1=-2.62e-06 | I_tri^fin(e^0) = +12.51229664
+       mt=0.10: e^-2=+1.26e-14, e^-1=-1.66e-06 | I_tri^fin(e^0) = +12.20694759
+       mt=0.03: e^-2=+1.14e-33, e^-1=-1.47e-07 | I_tri^fin(e^0) = +12.16093591
+       mt=0.00: e^-2=+1.00e-14, e^-1=-1.12e-08 | I_tri^fin(e^0) = +12.15506815
+       Tripole smooth convergence: |I_tri^fin(mt=0.03) - I_tri^fin(mt=0)| / |I_tri^fin(0)| = 4.83e-04  [PASS]
 
 ================================================================================
 MODULE 8: Exact Full-Color Massive QCD Tree Amplitudes & Local RR Subtraction Tests
@@ -82,5 +100,5 @@ MODULE 8: Exact Full-Color Massive QCD Tree Amplitudes & Local RR Subtraction Te
        Nested (1-S)(1-C) |rem/ex|:       1.65e-03, 1.49e-04, 1.66e-05  (O(lam^2)!)  [PASS]
 
 ================================================================================
-ALL 8 VERIFICATION MODULES PASSED! Total runtime: 21.27 s
+ALL 8 VERIFICATION MODULES PASSED! Total runtime: 30.46 s
 ================================================================================

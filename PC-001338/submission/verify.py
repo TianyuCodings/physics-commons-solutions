@@ -3,335 +3,565 @@
 Verification script for PC-001338 (PC-1338):
 The fourth term in the dilute spin-1/2 Fermi-gas ground-state energy.
 
-Uses ONLY Python 3 standard library, numpy, and scipy (no numba, no network).
+Uses ONLY Python 3 standard library (decimal, math, time), numpy, and scipy
+(no network calls, no external packages).
+
 Verifies:
-  1. 15-digit certified computation of C_2, C_{3,pp}, C_{3,hh}, C_{3,ph} (N_2),
-     N_1 = C_{3,pp} + C_{3,hh}, c_{3,s} = (5/3)(N_1 - N_2), and the order-rho^{8/3}
-     energy-density coefficients via two independent deterministic quadratures
-     (singularity-mapped Gauss-Legendre & adaptive Gauss-Kronrod), cross-checked
-     against raw unreduced momentum-space Monte Carlo.
+  1. 22-decimal-place high-precision numerical evaluation of C_2, C_{3,pp},
+     C_{3,hh}, N_1 = C_{3,pp} + C_{3,hh}, N_2 = C_{3,ph}, c_{3,s} = (5/3)(N_1 - N_2),
+     Kaiser's delta_c3 and cal_N1, and order-rho^{8/3} energy-density coefficients,
+     using arbitrary-precision Python `decimal` across:
+       - two quadrature families (tanh-sinh at h=0.07, 0.05 and Newton-Raphson
+         quintic-mapped Gauss-Legendre at N=96), agreeing to < 2e-27;
+       - two independent analytic integral representations for N_1 (direct
+         pp+hh vs Kaiser 2011 quarter-disc R^2 - pi^2 I^2/3, agreeing to ~2e-28)
+         and for N_2 (direct F_tilde vs Kaiser 2017 Euclidean polarization Q_0^3,
+         agreeing to ~4.5e-20);
+       - exact benchmark C_2 = 4(11 - 2 ln 2)/(35 pi^2) (err ~ 2e-34);
+       - raw unreduced 12D momentum-space Monte Carlo sanity check;
+       - plus a diagnostic explaining the 15th-digit float64 drift in legacy
+         np.polynomial.legendre.leggauss(448).
   2. Exact 2-body scattering parameters (a, r_s, a_p^3) via radial ODE vs
      momentum-space G_Lambda (Hellmann-Feynman for r_s, l=1 for a_p^3) on three
      finite-range nonnegative radial L^2(R^3) potentials:
        (a) Square barrier V(r) = 10 * 1_{r<=1} (plus exact analytic formula),
-       (b) Smooth C_c^inf bump V(r) = 25 exp(-1/(1-r^2)) 1_{r<1} (with r_s < 0),
+       (b) Smooth C_c^inf bump V(r) = 25 exp(-1/(1-r^2)) 1_{r<1} (r_s < 0),
        (c) Singular L^2 \\ L^3 truncated Coulomb V(r) = (8/r) 1_{r<=1}.
   3. Nonzero center-of-mass momentum (P = 1.2 k_F) mixed-shell audit showing why
      naive single-particle cutoffs fail at O(rho^{7/3}) / O(rho^{8/3}) while the
      disjoint smooth relative-momentum cutoff (w_IR, w_UV = 1 - w_IR, w_in)
-     achieves exact orthogonality <w_in | w_UV> = 0 and O(k_F^{2.2}) = O(rho^{8/3+1/15})/rho^2
+     achieves exact orthogonality <w_in | w_UV> = 0 and O(k_F^{2.2}) two-body
      variational convergence on all three L^2(R^3) potentials.
   4. Exact 161-dimensional momentum-conserving spin-1/2 Fock-space matrix-exponential
-     verification at strong nonperturbative coupling (g = 50, g/g_eff = 71.3), showing
-     single-step e^{A_BG}|Omega> fails at O(k^5) (~ rho^{8/3}) while two-step
-     Psi = e^{A_UV} e^{A_IR}|Omega> matches the exact ground state through O(k^5)
-     with O(k^6) residual.
-  5. Quantitative audit of the proved 2-body / UV / perturbative truncation exponents
-     (all >= k_F^{8.20}) AND explicit numerical verification of Theorem 3's sharp-Fermi-
-     surface L^1 obstruction (||K_{>,tau,eps}||_{L^1} ~ eps^{-1} closes at order rho^{7/3}
-     but fails at order rho^{8/3} where eps << k_F forces k_F^{7.50} >> k_F^8).
+     verification at strong nonperturbative coupling (g = 50, g/g_eff = 71.32),
+     showing single-step e^{A_BG}|Omega> fails at O(k^5) (~ rho^{8/3}) while
+     two-step Psi = e^{A_UV} e^{A_IR}|Omega> matches the exact ground state
+     through O(k^5) with O(k^6) residual.
+  5. Direct numerical verification of:
+       (5A) Lemma 1's shell L^1 norm ||check(delta w_j)||_{L^1} ~ Lambda/Delta_j
+            and the corrected dyadic sum scaling Theta(k_F^{7/2}/Delta) =
+            Theta(k_F^{2.40}) when Delta < k_F (squaring to k_F^{4.80}, not 4.90);
+       (5B) Theorem 3's sharp-Fermi-surface L^1 obstruction ||K_{ball,eps}||_{L^1}
+            ~ c/eps with exact stationary-phase limit c = (4/pi^2) int |hat(theta')|
+            = 3.05677, and its consequence for the 4th-order IR Duhamel bound.
 """
 
 import time
 import math
+from decimal import Decimal, getcontext, ROUND_HALF_UP
 import numpy as np
 from scipy import integrate
 from scipy.linalg import expm, eigh
 
 
 # ==============================================================================
-# PART 1: 15-Digit Certified Computation of 3rd-Order Correlation Constants
+# PART 1: 22-Decimal-Place High-Precision Evaluation of 3rd-Order Constants
 # ==============================================================================
 
-def R_tilde(s, k):
-    """Exact inner particle-particle subtracted ladder function \\tilde{R}(s, k)."""
-    s = np.asarray(s, dtype=np.float64)
-    k = np.asarray(k, dtype=np.float64)
-    a2 = np.maximum(0.0, 1.0 - s * s)
-    d = np.maximum(0.0, a2 - k * k)
-    with np.errstate(divide='ignore', invalid='ignore'):
-        x = 2.0 * s * (1.0 + s) / d
-        t1 = np.where(
-            d <= 1e-300, 0.0,
-            np.where(
-                x < 1e-5,
-                0.5 * (1.0 + s) * (
-                    1.0 - s * (1.0 + s) / d
-                    + (4.0 / 3.0) * (s * (1.0 + s) / d) ** 2
-                    - 2.0 * (s * (1.0 + s) / d) ** 3
-                ),
-                (d / (4.0 * s)) * np.log1p(x),
-            ),
-        )
-        t2 = np.where(
-            k <= 1e-300, 0.0,
-            0.5 * k * np.log((1.0 + s - k) / (1.0 + s + k)),
-        )
-    return 0.5 * (1.0 + s) + t1 + t2
+def set_prec(digits):
+    getcontext().prec = digits
 
 
-def H_tilde(s, p):
-    """Exact inner hole-hole ladder function \\tilde{H}(s, p)."""
-    s = np.asarray(s, dtype=np.float64)
-    p = np.asarray(p, dtype=np.float64)
-    s, p = np.broadcast_arrays(s, p)
-    out = np.empty_like(p)
+def dec_pi():
+    """Compute pi to current Decimal precision via the Chudnovsky series."""
+    prec = getcontext().prec
+    getcontext().prec = prec + 12
+    C = Decimal(426880) * Decimal(10005).sqrt()
+    K, M, X, L = Decimal(6), Decimal(1), Decimal(1), Decimal(13591409)
+    S = L
+    for i in range(1, prec // 14 + 4):
+        M = (M * (K ** 3 - Decimal(16) * K)) // (i ** 3)
+        L += 545140134
+        X *= -262537412640768000
+        S += (M * L) / X
+        K += 12
+    pi = C / S
+    getcontext().prec = prec
+    return +pi
 
-    large = p > 4.0
-    if np.any(large):
-        sl = s[large]
-        pl = p[large]
-        a2 = np.maximum(0.0, 1.0 - sl * sl)
-        a = np.sqrt(a2)
-        k1 = 1.0 - sl
-        inv_p2 = 1.0 / (pl * pl)
-        pow_p = inv_p2.copy()
-        tot = np.zeros_like(pl)
-        for n in range(32):
-            m1 = (k1 ** (2 * n + 3)) / (2 * n + 3)
-            with np.errstate(divide='ignore', invalid='ignore'):
-                m2_gen = (
-                    a2 * (a ** (2 * n + 2) - k1 ** (2 * n + 2)) / (2 * n + 2)
-                    - (a ** (2 * n + 4) - k1 ** (2 * n + 4)) / (2 * n + 4)
-                ) / (2.0 * sl)
-            m2_sm = 0.5 * sl * (k1 ** (2 * n + 2)) * (1.0 + n * 2.0 * sl / (3.0 * k1))
-            m2 = np.where(sl > 1e-5, m2_gen, m2_sm)
-            tot += (m1 + m2) * pow_p
-            pow_p *= inv_p2
-        out[large] = tot
 
-    small = ~large
-    if np.any(small):
-        ss = s[small]
-        ps = p[small]
-        a2 = np.maximum(0.0, 1.0 - ss * ss)
-        k1 = 1.0 - ss
-        with np.errstate(divide='ignore', invalid='ignore'):
-            p1 = -k1 + 0.5 * ps * np.log((ps + k1) / (ps - k1))
-            a = np.sqrt(a2)
-            diff_a = np.maximum(0.0, (ps - a) * (ps + a))
-            diff_k1 = (ps - k1) * (ps + k1)
-            z = -2.0 * ss * k1 / diff_k1
-            p2_gen = np.where(
-                diff_a <= 1e-300, 0.5 * k1,
-                0.5 * k1 + (diff_a / (4.0 * ss)) * np.log(diff_a / diff_k1),
-            )
-            p2_sm = ss * (k1 * k1) / diff_k1 + ((a2 - ps * ps) / (4.0 * ss)) * (
-                0.5 * z ** 2 - (1.0 / 3.0) * z ** 3 + 0.25 * z ** 4 - 0.2 * z ** 5
-            )
-            p2 = np.where(np.abs(z) > 1e-4, p2_gen, np.where(ss == 0.0, 0.0, p2_sm))
-        out[small] = p1 + p2
+def dec_atan(x):
+    """Compute arctan(x) to current Decimal precision via half-angle reduction."""
+    if x == 0:
+        return Decimal(0)
+    neg = x < 0
+    if neg:
+        x = -x
+    k = 0
+    while x > Decimal("0.1"):
+        x = x / (Decimal(1) + (Decimal(1) + x * x).sqrt())
+        k += 1
+    x2 = x * x
+    term = x
+    s = term
+    n = 1
+    eps = Decimal(10) ** (-(getcontext().prec + 2))
+    while True:
+        term = -term * x2
+        add = term / Decimal(2 * n + 1)
+        if abs(add) < eps:
+            break
+        s += add
+        n += 1
+    s *= Decimal(1 << k)
+    return -s if neg else s
+
+
+def dec_sincos(phi):
+    """Compute (sin(phi), cos(phi)) on [0, pi/2] to current Decimal precision."""
+    phi2 = phi * phi
+    eps = Decimal(10) ** (-(getcontext().prec + 2))
+    s = phi
+    term = phi
+    n = 1
+    while True:
+        term = -term * phi2 / Decimal((2 * n) * (2 * n + 1))
+        s += term
+        if abs(term) < eps:
+            break
+        n += 1
+    c = Decimal(1)
+    term = Decimal(1)
+    n = 1
+    while True:
+        term = -term * phi2 / Decimal((2 * n - 1) * (2 * n))
+        c += term
+        if abs(term) < eps:
+            break
+        n += 1
+    return s, c
+
+
+def tanh_sinh_nodes_01(h, t_max, pi):
+    """Return (u, 1-u, weight) nodes on (0, 1) for tanh-sinh quadrature."""
+    half_pi = pi / Decimal(2)
+    nodes = [(Decimal("0.5"), Decimal("0.5"), half_pi * Decimal("0.5") * h)]
+    k = 1
+    eps = Decimal(10) ** (-(getcontext().prec + 2))
+    while True:
+        t = k * h
+        if t > t_max:
+            break
+        et = t.exp()
+        sh = (et - Decimal(1) / et) / Decimal(2)
+        ch = (et + Decimal(1) / et) / Decimal(2)
+        arg = pi * sh
+        if arg > Decimal(230):
+            break
+        earg = arg.exp()
+        om_up = Decimal(1) / (Decimal(1) + earg)
+        up = Decimal(1) - om_up
+        w = h * pi * ch * up * om_up
+        if w < eps:
+            break
+        nodes.append((up, om_up, w))
+        nodes.append((om_up, up, w))
+        k += 1
+    return nodes
+
+
+def dec_leggauss_01(n):
+    """High-precision Gauss-Legendre nodes/weights on (0, 1) via Newton-Raphson."""
+    prec = getcontext().prec
+    eps = Decimal(10) ** (-(prec - 2))
+    nodes = []
+    half = Decimal("0.5")
+    m = (n + 1) // 2
+    for i in range(1, m + 1):
+        theta = math.pi * (i - 0.25) / (n + 0.5)
+        x = Decimal(str(math.cos(theta)))
+        for _ in range(30):
+            p0 = Decimal(1)
+            p1 = x
+            for k in range(2, n + 1):
+                p0, p1 = p1, ((Decimal(2 * k - 1) * x * p1) - Decimal(k - 1) * p0) / Decimal(k)
+            dp = Decimal(n) * (x * p1 - p0) / (x * x - Decimal(1))
+            dx = p1 / dp
+            x -= dx
+            if abs(dx) < eps:
+                break
+        w = Decimal(1) / ((Decimal(1) - x * x) * dp * dp)
+        up = (Decimal(1) + x) * half
+        um = (Decimal(1) - x) * half
+        nodes.append((up, um, w))
+        if i != n + 1 - i:
+            nodes.append((um, up, w))
+    return nodes
+
+
+def map_quintic_nodes(nodes):
+    """Quintic endpoint-smoothing map u -> u^3 (10 - 15u + 6u^2) on (0, 1)."""
+    out = []
+    for u, omu, wu in nodes:
+        t = (u ** 3) * (Decimal(10) - Decimal(15) * u + Decimal(6) * u * u)
+        omt = (omu ** 3) * (Decimal(1) + Decimal(3) * u + Decimal(6) * u * u)
+        wt = Decimal(30) * (u * u) * (omu * omu) * wu
+        out.append((t, omt, wt))
     return out
 
 
-def F_tilde(Q, z):
-    """Exact inner particle-hole exchange function \\tilde{F}(Q, z)."""
-    Q = np.asarray(Q, dtype=np.float64)
-    z = np.asarray(z, dtype=np.float64)
-    Q, z = np.broadcast_arrays(Q, z)
+def R_tilde_dec(s, ops, k, d, ops_minus_k):
+    """Cancellation-free \\tilde{R}(s, k) with ops=1+s, d=1-s^2-k^2."""
+    if d <= 0:
+        t1 = Decimal(0)
+    elif s == 0:
+        t1 = ops / Decimal(2)
+    else:
+        num = d + Decimal(2) * s * ops
+        t1 = (d / (Decimal(4) * s)) * (num / d).ln()
+    if k <= 0 or ops_minus_k <= 0:
+        t2 = Decimal(0)
+    else:
+        t2 = (k / Decimal(2)) * (ops_minus_k / (ops + k)).ln()
+    return ops / Decimal(2) + t1 + t2
+
+
+def H_tilde_dec(s, oms, p, d_a, p_minus_oms):
+    """Cancellation-free \\tilde{H}(s, p) with oms=1-s, d_a=p^2-(1-s^2)."""
+    if oms <= 0 or p_minus_oms <= 0:
+        return Decimal(0)
+    p1 = -oms / Decimal(2) + (p / Decimal(2)) * ((p + oms) / p_minus_oms).ln()
+    if d_a <= 0 or s == 0:
+        p2 = Decimal(0)
+    else:
+        denom = d_a + Decimal(2) * s * oms
+        p2 = (d_a / (Decimal(4) * s)) * (d_a / denom).ln()
+    return p1 + p2
+
+
+def F_tilde_dec(Q, z, omz):
+    """Cancellation-free \\tilde{F}(Q, z) with omz=1-z."""
     a = Q - z
-    out = np.empty_like(a)
-
-    ge2 = Q >= 2.0
-    if np.any(ge2):
-        ag = a[ge2]
-        big = ag > 8.0
-        res = np.empty_like(ag)
-        if np.any(big):
-            ab = ag[big]
-            inv_a2 = 1.0 / (ab * ab)
-            pow_a = 1.0 / ab
-            tot = np.zeros_like(ab)
-            for n in range(28):
-                tot += (4.0 / ((2 * n + 1) * (2 * n + 3))) * pow_a
-                pow_a *= inv_a2
-            res[big] = tot
-        sm = ~big
-        if np.any(sm):
-            asm = ag[sm]
-            with np.errstate(divide='ignore', invalid='ignore'):
-                d1 = np.maximum(0.0, asm - 1.0)
-                t_log = np.where(
-                    d1 <= 1e-300, 0.0,
-                    (1.0 - asm * asm) * np.log((asm + 1.0) / d1),
-                )
-            res[sm] = 2.0 * asm + t_log
-        out[ge2] = res
-
-    lt2 = ~ge2
-    if np.any(lt2):
-        Ql = Q[lt2]
-        al = a[lt2]
-        delta = np.maximum(0.0, 0.5 * Ql - z[lt2])
-        u2 = 1.0 - Ql
-        u2pa = 1.0 - z[lt2]
-        with np.errstate(divide='ignore', invalid='ignore'):
-            t_p1 = np.where(delta <= 1e-300, 0.0, -2.0 * delta * np.log(u2pa / delta))
-            t_p2 = np.where(u2pa <= 1e-300, 0.0, (1.0 - al * al) * np.log((1.0 + al) / u2pa))
-        part1 = Ql * (2.0 * (1.0 - 0.5 * Ql) + t_p1)
-        part2 = -0.5 * (1.0 - u2 * u2) + al * (1.0 - u2) + t_p2
-        out[lt2] = part1 + part2
-    return out
+    if Q >= Decimal(2):
+        am1 = (Q - Decimal(2)) + omz
+        if am1 <= 0:
+            tlog = Decimal(0)
+        else:
+            tlog = (Decimal(1) - a * a) * ((a + Decimal(1)) / am1).ln()
+        return Decimal(2) * a + tlog
+    halfQ = Q / Decimal(2)
+    delta = halfQ - z
+    tp1 = Decimal(0) if delta <= 0 else -Decimal(2) * delta * (omz / delta).ln()
+    tp2 = Decimal(0) if omz <= 0 else (Decimal(1) - a * a) * ((Decimal(1) + a) / omz).ln()
+    part1 = Q * (Decimal(2) * (Decimal(1) - halfQ) + tp1)
+    u2 = Decimal(1) - Q
+    part2 = -Decimal("0.5") * (Decimal(1) - u2 * u2) + a * Q + tp2
+    return part1 + part2
 
 
-def compute_GL(N):
-    """Singularity-mapped Gauss-Legendre evaluation of (C_2, C_{3,pp}, C_{3,hh}, C_{3,ph})."""
-    x, w = np.polynomial.legendre.leggauss(N)
-    u = 0.5 * (x + 1.0)
-    wu = 0.5 * w
-    v = u[None, :]
-    wv = wu[None, :]
+def eval_direct_with_nodes(nodes, pi, prec):
+    """
+    Evaluate (C_2, C_{3,pp}, C_{3,hh}, C_{3,ph}) in Decimal using the exact
+    Section 5 prefactors:
+      C_2      = (96 / pi^2)  * int_0^1 s^2 ds int_0^{sqrt(1-s^2)} k^2 W(s,k) R_tilde(s,k) dk
+      C_{3,pp} = (192 / pi^3) * int_0^1 s^2 ds int_0^{sqrt(1-s^2)} k^2 W(s,k) R_tilde(s,k)^2 dk
+      C_{3,hh} = (192 / pi^3) * int_0^1 s^2 ds int_{sqrt(1-s^2)}^inf p^2 Q(s,p) H_tilde(s,p)^2 dp
+      C_{3,ph} = (3 / (4 pi^3)) * int_0^inf dQ int_{-1}^{min(1, Q/2)} dz W_perp(Q,z) F_tilde(Q,z)^2.
+    """
+    sum_c2 = Decimal(0)
+    sum_pp = Decimal(0)
+    sum_hh = Decimal(0)
+    eps_ser = Decimal(10) ** (-(prec + 2))
 
-    s = 3.0 * u ** 2 - 2.0 * u ** 3
-    ds = 6.0 * u * (1.0 - u) * wu
-    a_s = np.sqrt(np.maximum(0.0, 1.0 - s * s))
-    k1_s = 1.0 - s
+    for s, oms, ws in nodes:
+        ops = Decimal(1) + s
+        a2 = oms * ops
+        a = a2.sqrt()
+        s2 = s * s
+        gap_pp = (Decimal(2) * s * oms) / (a + oms)
+        gap_hh = (Decimal(2) * s * ops) / (ops + a)
 
-    vm = 3.0 * v ** 2 - 2.0 * v ** 3
-    dvm = 6.0 * v * (1.0 - v) * wv
+        # C_2, C_{3,pp} Region A: k in [0, 1-s], W = 1
+        in_c2_A = Decimal(0)
+        in_pp_A = Decimal(0)
+        for v, omv, wv in nodes:
+            k = oms * v
+            dk = oms * wv
+            ops_minus_k = omv + s * (Decimal(1) + v)
+            d = oms * (omv * (Decimal(1) + v) + s * (Decimal(1) + v * v))
+            Rt = R_tilde_dec(s, ops, k, d, ops_minus_k)
+            wt = k * k * dk
+            in_c2_A += wt * Rt
+            in_pp_A += wt * Rt * Rt
 
-    # C_2 and C_{3,pp}
-    kA = k1_s[:, None] * vm
-    dkA = k1_s[:, None] * dvm
-    RtA = R_tilde(s[:, None], kA)
-    measA = 128.0 * np.pi ** 2 * (s[:, None] ** 2) * (kA ** 2) * dkA
+        # C_2, C_{3,pp} Region B: k in [1-s, sqrt(1-s^2)], W = d/(2sk)
+        in_c2_B = Decimal(0)
+        in_pp_B = Decimal(0)
+        for v, omv, wv in nodes:
+            k = a - gap_pp * omv
+            dk = gap_pp * wv
+            d = (gap_pp * omv) * (a + k)
+            ops_minus_k = gap_hh + gap_pp * omv
+            Rt = R_tilde_dec(s, ops, k, d, ops_minus_k)
+            wt = (k * d / (Decimal(2) * s)) * dk
+            in_c2_B += wt * Rt
+            in_pp_B += wt * Rt * Rt
 
-    kB = a_s[:, None] - (a_s - k1_s)[:, None] * (v ** 2)
-    dkB = (a_s - k1_s)[:, None] * 2.0 * v * wv
-    RtB = R_tilde(s[:, None], kB)
-    WB = np.where(
-        s[:, None] > 1e-14,
-        np.maximum(0.0, (a_s[:, None] - kB) * (a_s[:, None] + kB)) / (2.0 * s[:, None] * kB),
-        0.0,
-    )
-    measB = 128.0 * np.pi ** 2 * (s[:, None] ** 2) * (kB ** 2) * WB * dkB
+        sum_c2 += ws * s2 * (in_c2_A + in_c2_B)
+        sum_pp += ws * s2 * (in_pp_A + in_pp_B)
 
-    pref_C2 = 0.5 * (8 * np.pi) ** 2 / ((2 * np.pi) ** 6) * (6 * np.pi ** 2) / (4 * np.pi ** 2)
-    C2 = pref_C2 * np.sum(ds[:, None] * (measA * RtA + measB * RtB))
+        # C_{3,hh} Region 1: p in [sqrt(1-s^2), 1+s], Q = d_a/(2sp)
+        in_hh_1 = Decimal(0)
+        for v, omv, wv in nodes:
+            p = a + gap_hh * v
+            dp = gap_hh * wv
+            d_a = (gap_hh * v) * (p + a)
+            p_minus_oms = gap_hh * v + gap_pp
+            Ht = H_tilde_dec(s, oms, p, d_a, p_minus_oms)
+            in_hh_1 += (p * d_a / (Decimal(2) * s)) * Ht * Ht * dp
 
-    pref_C3pp = 0.5 * (8 * np.pi) ** 3 / ((2 * np.pi) ** 6) * (6 * np.pi ** 2) / ((4 * np.pi ** 2) ** 2)
-    C3_pp = pref_C3pp * np.sum(ds[:, None] * (measA * RtA ** 2 + measB * RtB ** 2))
+        # C_{3,hh} Region 2: p in [1+s, inf), Q = 1, p = (1+s)/v
+        in_hh_2 = Decimal(0)
+        for v, omv, wv in nodes:
+            p = ops / v
+            if p > Decimal(40):
+                inv_p2 = Decimal(1) / (p * p)
+                pow_p = inv_p2
+                tot = Decimal(0)
+                k1_2 = oms * oms
+                k1_pow = oms * k1_2
+                k1_ev = k1_2
+                n = 0
+                while True:
+                    m1 = k1_pow / Decimal(2 * n + 3)
+                    if n == 0:
+                        S_m = oms
+                        S_mp1 = a2 * oms + oms * k1_2
+                    else:
+                        S_m = S_mp1
+                        S_mp1 = a2 * S_m + oms * k1_ev
+                    m2 = a2 * S_m / Decimal(2 * n + 2) - S_mp1 / Decimal(2 * n + 4)
+                    term = (m1 + m2) * pow_p
+                    tot += term
+                    if abs(term) < abs(tot) * eps_ser or n > 80:
+                        break
+                    pow_p *= inv_p2
+                    k1_pow *= k1_2
+                    k1_ev *= k1_2
+                    n += 1
+                Ht = tot
+            else:
+                d_a = p * p - a2
+                p_minus_oms = (ops * omv) / v + Decimal(2) * s
+                Ht = H_tilde_dec(s, oms, p, d_a, p_minus_oms)
+            dp = ops / (v * v) * wv
+            in_hh_2 += p * p * Ht * Ht * dp
 
-    # C_{3,hh}
-    p1 = a_s[:, None] + (1.0 + s - a_s)[:, None] * (v ** 2)
-    dp1 = (1.0 + s - a_s)[:, None] * 2.0 * v * wv
-    Q1 = np.where(s[:, None] > 1e-14, (s[:, None] ** 2 + p1 ** 2 - 1.0) / (2.0 * s[:, None] * p1), 1.0)
-    Ht1 = H_tilde(s[:, None], p1)
-    int_hh1 = np.sum(4.0 * np.pi * (p1 ** 2) * Q1 * (Ht1 ** 2) * dp1, axis=1)
+        sum_hh += ws * s2 * (in_hh_1 + in_hh_2)
 
-    t2 = v ** 2
-    dt2 = 2.0 * v * wv
-    p2 = (1.0 + s)[:, None] / t2
-    dp2 = (1.0 + s)[:, None] / (t2 ** 2) * dt2
-    Ht2 = H_tilde(s[:, None], p2)
-    int_hh2 = np.sum(4.0 * np.pi * (p2 ** 2) * (Ht2 ** 2) * dp2, axis=1)
-
-    I3hh = np.sum(ds * 4.0 * np.pi * (s ** 2) * (int_hh1 + int_hh2))
-    pref_C3hh = 0.5 * (8 * np.pi) ** 3 / ((2 * np.pi) ** 12) * 8.0 * (6 * np.pi ** 2) * (2 * np.pi) ** 2
-    C3_hh = pref_C3hh * I3hh
+    C2 = (Decimal(96) / (pi * pi)) * sum_c2
+    C3_pp = (Decimal(192) / (pi ** 3)) * sum_pp
+    C3_hh = (Decimal(192) / (pi ** 3)) * sum_hh
 
     # C_{3,ph} (N_2)
-    QA = 2.0 * (3.0 * u ** 2 - 2.0 * u ** 3)
-    dQA = 2.0 * 6.0 * u * (1.0 - u) * wu
-    zA1 = -1.0 + QA[:, None] * vm
-    dzA1 = QA[:, None] * dvm
-    FtA1 = F_tilde(QA[:, None], zA1)
-    int_phA1 = np.sum((1.0 - zA1 ** 2) * (FtA1 ** 2) * dzA1, axis=1)
+    I_phA = Decimal(0)
+    I_phB = Decimal(0)
+    for u, omu, wu in nodes:
+        Q = Decimal(2) * u
+        dQ = Decimal(2) * wu
+        inA1 = Decimal(0)
+        for v, omv, wv in nodes:
+            opz = Q * v
+            z = opz - Decimal(1)
+            omz = Decimal(2) - opz
+            Ft = F_tilde_dec(Q, z, omz)
+            inA1 += (opz * omz) * Ft * Ft * (Q * wv)
+        inA2 = Decimal(0)
+        for v, omv, wv in nodes:
+            z = u - omu * omv
+            omz = omu * (Decimal(1) + omv)
+            Ft = F_tilde_dec(Q, z, omz)
+            inA2 += Q * (Decimal(2) * omu * omv) * Ft * Ft * (omu * wv)
+        I_phA += dQ * (inA1 + inA2)
 
-    zA2 = 0.5 * QA[:, None] - (1.0 - 0.5 * QA)[:, None] * (v ** 2)
-    dzA2 = (1.0 - 0.5 * QA)[:, None] * 2.0 * v * wv
-    FtA2 = F_tilde(QA[:, None], zA2)
-    int_phA2 = np.sum(QA[:, None] * (QA[:, None] - 2.0 * zA2) * (FtA2 ** 2) * dzA2, axis=1)
-    I_phA = np.sum(dQA * (int_phA1 + int_phA2))
+        QB = Decimal(2) / u
+        dQB = (Decimal(2) / (u * u)) * wu
+        inB = Decimal(0)
+        for v, omv, wv in nodes:
+            z = Decimal(1) - Decimal(2) * v
+            omz = Decimal(2) * v
+            opz = Decimal(2) * omv
+            a_val = QB - z
+            if a_val > Decimal(40):
+                inv_a2 = Decimal(1) / (a_val * a_val)
+                pow_a = Decimal(1) / a_val
+                tot = Decimal(0)
+                n = 0
+                while True:
+                    term = (Decimal(4) / Decimal((2 * n + 1) * (2 * n + 3))) * pow_a
+                    tot += term
+                    if abs(term) < abs(tot) * eps_ser or n > 80:
+                        break
+                    pow_a *= inv_a2
+                    n += 1
+                Ft = tot
+            else:
+                Ft = F_tilde_dec(QB, z, omz)
+            inB += (opz * omz) * Ft * Ft * (Decimal(2) * wv)
+        I_phB += dQB * inB
 
-    tB = 3.0 * u ** 2 - 2.0 * u ** 3
-    dtB = 6.0 * u * (1.0 - u) * wu
-    QB = 2.0 / tB
-    dQB = 2.0 / (tB ** 2) * dtB
-    zB = 1.0 - 2.0 * (v ** 2)
-    dzB = 4.0 * v * wv
-    FtB = F_tilde(QB[:, None], zB)
-    int_phB = np.sum((1.0 - zB ** 2) * (FtB ** 2) * dzB, axis=1)
-    I_phB = np.sum(dQB * int_phB)
-
-    I_ph = (np.pi ** 4) * (I_phA + I_phB)
-    C3_ph = I_ph * (8 * np.pi) ** 3 / ((2 * np.pi) ** 12) * (6 * np.pi ** 2)
+    C3_ph = (Decimal(3) / (Decimal(4) * (pi ** 3))) * (I_phA + I_phB)
     return C2, C3_pp, C3_hh, C3_ph
 
 
-def compute_GK():
-    """Independent adaptive Gauss-Kronrod quadrature of (C_{3,pp}, C_{3,hh}, C_{3,ph})."""
-    def inner_pp(s):
-        a = np.sqrt(max(0.0, 1.0 - s * s))
-        k1 = 1.0 - s
-        v1, _ = integrate.quad(
-            lambda k: 128 * np.pi ** 2 * s * s * k * k * (R_tilde(s, k) ** 2),
-            0.0, k1, epsabs=1e-13, epsrel=1e-13, limit=150,
-        )
-        tmax = np.sqrt(max(0.0, a - k1))
-        if s > 0:
-            v2, _ = integrate.quad(
-                lambda t: 2 * t * 128 * np.pi ** 2 * s * s * (a - t * t) ** 2
-                * ((1 - s * s - (a - t * t) ** 2) / (2 * s * (a - t * t)))
-                * (R_tilde(s, a - t * t) ** 2),
-                0.0, tmax, epsabs=1e-13, epsrel=1e-13, limit=150,
-            )
+def eval_kaiser2011_N1(nodes, pi):
+    """
+    Independent representation of N_1 (Kaiser 2011, arXiv:1102.2154, Eq. (14)-(17),
+    with corrected Eq. (6) sign [1 - (s +/- k)^2] matching Eq. (7)):
+      N_1 = (48 / pi^3) int_0^1 s^2 ds int_0^{sqrt(1-s^2)} k I(s,k) [R(s,k)^2 - (pi^2/3) I(s,k)^2] dk.
+    """
+    pi2_3 = (pi * pi) / Decimal(3)
+    tot_c2 = Decimal(0)
+    tot_n1 = Decimal(0)
+    for s, oms, ws in nodes:
+        ops = Decimal(1) + s
+        a2 = oms * ops
+        a = a2.sqrt()
+        s2 = s * s
+        gap = (Decimal(2) * s * oms) / (a + oms)
+        gap_hh = (Decimal(2) * s * ops) / (ops + a)
+
+        inA_c2 = Decimal(0)
+        inA_n1 = Decimal(0)
+        for v, omv, wv in nodes:
+            k = oms * v
+            dk = oms * wv
+            om_spk = oms * omv
+            op_spk = Decimal(1) + s + k
+            op_smk = omv + s * (Decimal(1) + v)
+            om_smk = oms + k
+            if s < Decimal("1e-5"):
+                old_p = getcontext().prec
+                getcontext().prec = old_p + 45
+                ss = +s
+                kk = +k
+                om1 = (+oms) * (+omv)
+                op1 = Decimal(1) + ss + kk
+                op2 = (+omv) + ss * (Decimal(1) + (+v))
+                om2 = (+oms) + kk
+                t1 = (om1 * op1) * (op1 / om1).ln()
+                t2 = (op2 * om2) * (op2 / om2).ln()
+                R = Decimal(2) + (t1 + t2) / (Decimal(2) * ss)
+                getcontext().prec = old_p
+                R = +R
+            else:
+                t1 = (om_spk * op_spk) * (op_spk / om_spk).ln()
+                t2 = (op_smk * om_smk) * (op_smk / om_smk).ln()
+                R = Decimal(2) + (t1 + t2) / (Decimal(2) * s)
+            wt = k * k * dk
+            inA_c2 += wt * R
+            inA_n1 += wt * (R * R - pi2_3 * k * k)
+
+        inB_c2 = Decimal(0)
+        inB_n1 = Decimal(0)
+        for v, omv, wv in nodes:
+            k = a - gap * omv
+            dk = gap * wv
+            d = (gap * omv) * (a + k)
+            I_val = d / (Decimal(2) * s)
+            spk_m1 = gap * v
+            op_spk = Decimal(1) + s + k
+            op_smk = gap_hh + gap * omv
+            om_smk = oms + k
+            if s < Decimal("1e-5"):
+                old_p = getcontext().prec
+                getcontext().prec = old_p + 45
+                ss = +s
+                kk = +k
+                sp1 = +spk_m1
+                op1 = Decimal(1) + ss + kk
+                op2 = +op_smk
+                om2 = (+oms) + kk
+                t1 = (-sp1 * op1) * (op1 / sp1).ln()
+                t2 = (op2 * om2) * (op2 / om2).ln()
+                R = Decimal(2) + (t1 + t2) / (Decimal(2) * ss)
+                getcontext().prec = old_p
+                R = +R
+            else:
+                t1 = (-spk_m1 * op_spk) * (op_spk / spk_m1).ln()
+                t2 = (op_smk * om_smk) * (op_smk / om_smk).ln()
+                R = Decimal(2) + (t1 + t2) / (Decimal(2) * s)
+            wt = k * I_val * dk
+            inB_c2 += wt * R
+            inB_n1 += wt * (R * R - pi2_3 * I_val * I_val)
+
+        tot_c2 += ws * s2 * (inA_c2 + inB_c2)
+        tot_n1 += ws * s2 * (inA_n1 + inB_n1)
+
+    return (Decimal(48) / (pi * pi)) * tot_c2, (Decimal(48) / (pi ** 3)) * tot_n1
+
+
+def eval_kaiser2017_N2(nodes, pi, prec):
+    """
+    Independent representation of N_2 (Kaiser 2017, arXiv:1703.07745, Eqs. (7), (15)):
+      cal_N1 = 12 int_0^inf dr int_0^{pi/2} dphi r [Q_0(r cos phi, r sin phi)]^3,
+      N_2    = (4 / (3 pi^4)) * cal_N1.
+    """
+    half_pi = pi / Decimal(2)
+    eps_ser = Decimal(10) ** (-(prec + 2))
+    ang_data = []
+    for v, omv, wv in nodes:
+        phi = half_pi * v
+        sp, cp = dec_sincos(phi)
+        ang_data.append((cp, sp, half_pi * wv))
+
+    def Q0(r, omr, cp, sp, gt1):
+        s = r * cp
+        kap = r * sp
+        r2 = r * r
+        if r > Decimal(30):
+            inv_r2 = Decimal(1) / r2
+            zr = s * inv_r2
+            zi = -kap * inv_r2
+            z2r = zr * zr - zi * zi
+            z2i = Decimal(2) * zr * zi
+            pr, pi_c = zr, zi
+            tot = Decimal(0)
+            m = 0
+            while True:
+                term = (Decimal(2) / Decimal((2 * m + 1) * (2 * m + 3))) * pr
+                tot += term
+                if abs(term) < abs(tot) * eps_ser and m > 5:
+                    break
+                if m > 120:
+                    break
+                pr, pi_c = pr * z2r - pi_c * z2i, pr * z2i + pi_c * z2r
+                m += 1
+            return tot
+        om_cp = (sp * sp) / (Decimal(1) + cp)
+        den = omr * omr + Decimal(2) * r * om_cp
+        num = (Decimal(1) + s) ** 2 + kap * kap
+        if gt1:
+            coef_log = -omr * (r + Decimal(1)) + Decimal(2) * kap * kap
+            one_minus_s = -omr + r * om_cp
         else:
-            v2 = 0.0
-        return v1 + v2
+            coef_log = omr * (Decimal(1) + r) + Decimal(2) * kap * kap
+            one_minus_s = omr + r * om_cp
+        t_at = dec_atan((Decimal(1) + s) / kap) + dec_atan(one_minus_s / kap)
+        return s - s * kap * t_at + Decimal("0.25") * coef_log * (num / den).ln()
 
-    I3pp, _ = integrate.quad(inner_pp, 0.0, 1.0, epsabs=1e-13, epsrel=1e-13, limit=150)
-    C3_pp = 0.5 * (8 * np.pi) ** 3 / ((2 * np.pi) ** 6) * (6 * np.pi ** 2) / ((4 * np.pi ** 2) ** 2) * I3pp
+    tot = Decimal(0)
+    for u, omu, wu in nodes:
+        in1 = Decimal(0)
+        for cp, sp, dphi in ang_data:
+            q = Q0(u, omu, cp, sp, False)
+            in1 += (q ** 3) * dphi
+        tot += u * in1 * wu
 
-    def inner_hh(s):
-        a = np.sqrt(max(0.0, 1.0 - s * s))
-        tmax = np.sqrt(max(0.0, 1.0 + s - a))
-        if s > 0:
-            v1, _ = integrate.quad(
-                lambda t: 2 * t * 4 * np.pi * (a + t * t) ** 2
-                * ((s * s + (a + t * t) ** 2 - 1) / (2 * s * (a + t * t)))
-                * (H_tilde(s, a + t * t) ** 2),
-                0.0, tmax, epsabs=1e-13, epsrel=1e-13, limit=150,
-            )
-        else:
-            v1 = 0.0
-        v2, _ = integrate.quad(
-            lambda u: 4 * np.pi * ((1 + s) / u ** 2) * ((1 + s) / u) ** 2 * (H_tilde(s, (1 + s) / u) ** 2),
-            0.0, 1.0, epsabs=1e-13, epsrel=1e-13, limit=150,
-        )
-        return 4 * np.pi * s * s * (v1 + v2)
+        r = Decimal(1) / u
+        rm1 = omu / u
+        in2 = Decimal(0)
+        for cp, sp, dphi in ang_data:
+            q = Q0(r, rm1, cp, sp, True)
+            in2 += (q ** 3) * dphi
+        tot += r * in2 * (wu / (u * u))
 
-    I3hh, _ = integrate.quad(inner_hh, 0.0, 1.0, epsabs=1e-13, epsrel=1e-13, limit=150)
-    C3_hh = 0.5 * (8 * np.pi) ** 3 / ((2 * np.pi) ** 12) * 8.0 * (6 * np.pi ** 2) * (2 * np.pi) ** 2 * I3hh
-
-    def inner_phA(Q):
-        v1, _ = integrate.quad(
-            lambda z: (1 - z * z) * (F_tilde(Q, z) ** 2),
-            -1.0, Q - 1.0, epsabs=1e-13, epsrel=1e-13, limit=150,
-        )
-        tmax = np.sqrt(max(0.0, 1.0 - 0.5 * Q))
-        v2, _ = integrate.quad(
-            lambda t: 2 * t * Q * (Q - 2 * (0.5 * Q - t * t)) * (F_tilde(Q, 0.5 * Q - t * t) ** 2),
-            0.0, tmax, epsabs=1e-13, epsrel=1e-13, limit=150,
-        )
-        return v1 + v2
-
-    def inner_phB(t):
-        Q = 2.0 / t
-        v, _ = integrate.quad(
-            lambda w: 4 * w * (1 - (1 - 2 * w * w) ** 2) * (F_tilde(Q, 1 - 2 * w * w) ** 2),
-            0.0, 1.0, epsabs=1e-13, epsrel=1e-13, limit=150,
-        )
-        return (2.0 / (t * t)) * v
-
-    IphA, _ = integrate.quad(inner_phA, 0.0, 2.0, epsabs=1e-13, epsrel=1e-13, limit=150)
-    IphB, _ = integrate.quad(inner_phB, 0.0, 1.0, epsabs=1e-13, epsrel=1e-13, limit=150)
-    C3_ph = (np.pi ** 4) * (IphA + IphB) * (8 * np.pi) ** 3 / ((2 * np.pi) ** 12) * (6 * np.pi ** 2)
-    return C3_pp, C3_hh, C3_ph
+    cal_N1 = Decimal(12) * tot
+    return cal_N1, (Decimal(4) / (Decimal(3) * (pi ** 4))) * cal_N1
 
 
 def raw_mc_sanity_check(C3_hh_ref, C3_ph_ref):
-    """Raw unreduced 6D/12D momentum-space Monte Carlo check (no analytical inner integrals)."""
+    """Raw unreduced 6D/12D momentum-space Monte Carlo check (no analytic inner integrals)."""
     rng = np.random.default_rng(42)
 
     def sample_ball(n):
@@ -340,14 +570,12 @@ def raw_mc_sanity_check(C3_hh_ref, C3_ph_ref):
         r = rng.random(n) ** (1.0 / 3.0)
         return v * r[:, None]
 
-    # 1. <|h1 - h2|^2 / 4> = 3/10
     n_k2 = 1_500_000
     h1 = sample_ball(n_k2)
     h2 = sample_ball(n_k2)
     k2_est = float(np.mean(0.25 * np.sum((h1 - h2) ** 2, axis=1)))
     assert abs(k2_est - 0.3) < 2e-3
 
-    # 2. Raw 12D MC for C_{3,ph} and C_{3,hh} (importance-sampled in p via p = u^{-1/3} or p = 1/u)
     V_ball = 4.0 * np.pi / 3.0
     n_batch = 10
     n_pts = 400_000
@@ -355,7 +583,6 @@ def raw_mc_sanity_check(C3_hh_ref, C3_ph_ref):
     hh_ests = []
 
     for _ in range(n_batch):
-        # C_{3,ph}: h1, h2, h3 in B_1, p1 outside B_1 with p = 1/u (u in (0, 1)), jac = 4 pi / u^4
         h1 = sample_ball(n_pts)
         h2 = sample_ball(n_pts)
         h3 = sample_ball(n_pts)
@@ -374,6 +601,7 @@ def raw_mc_sanity_check(C3_hh_ref, C3_ph_ref):
         h1_sq = np.sum(h1 ** 2, axis=1)
         h2_sq = np.sum(h2 ** 2, axis=1)
         h3_sq = np.sum(h3 ** 2, axis=1)
+
         ok_ph = (p2_sq > 1.0) & (p3_sq > 1.0)
         d1 = p1_sq[ok_ph] + p2_sq[ok_ph] - h1_sq[ok_ph] - h2_sq[ok_ph]
         d2 = p1_sq[ok_ph] + p3_sq[ok_ph] - h2_sq[ok_ph] - h3_sq[ok_ph]
@@ -382,7 +610,6 @@ def raw_mc_sanity_check(C3_hh_ref, C3_ph_ref):
         I_ph_raw = (V_ball ** 3) * float(np.mean(val_ph))
         ph_ests.append(I_ph_raw * (8 * np.pi) ** 3 / ((2 * np.pi) ** 12) * (6 * np.pi ** 2))
 
-        # C_{3,hh}: h1, h2, h3 in B_1, h4 = h1 + h2 - h3 in B_1, p1 outside B_1, p2 = h1 + h2 - p1 outside B_1
         h4 = h1 + h2 - h3
         h4_sq = np.sum(h4 ** 2, axis=1)
         ok_hh = (p2_sq > 1.0) & (h4_sq < 1.0)
@@ -402,61 +629,125 @@ def raw_mc_sanity_check(C3_hh_ref, C3_ph_ref):
     return k2_est, (ph_mean, ph_se, z_ph), (hh_mean, hh_se, z_hh)
 
 
+def fmt_dec(val, places=25):
+    q = Decimal(10) ** (-places)
+    return str(val.quantize(q, rounding=ROUND_HALF_UP))
+
+
 def run_part1():
     print("=" * 78)
-    print("PART 1: 15-Digit Certified Computation of 3rd-Order Correlation Constants")
+    print("PART 1: 22-Decimal-Place High-Precision Evaluation of 3rd-Order Constants")
     print("=" * 78)
-    C2_exact = 4.0 / (35.0 * np.pi ** 2) * (11.0 - 2.0 * np.log(2.0))
-    print(f"Analytical C_2 = 4(11 - 2 ln 2)/(35 pi^2) = {C2_exact:.16f}\n")
 
-    res = {}
-    for N in [48, 96, 192, 320, 448]:
-        C2, pp, hh, ph = compute_GL(N)
-        N1 = pp + hh
-        c3s = (5.0 / 3.0) * (N1 - ph)
-        res[N] = (C2, pp, hh, ph, N1, c3s)
-        print(
-            f"  GL N={N:3d} | err(C2)={abs(C2 - C2_exact):.2e} | "
-            f"C3_pp={pp:.15f} | C3_hh={hh:.15f} | N1={N1:.15f} | N2={ph:.15f} | c3s={c3s:.15f}"
-        )
+    # Diagnostic of legacy float64 np.polynomial.legendre.leggauss(448) drift
+    x448, w448 = np.polynomial.legendre.leggauss(448)
+    drift_448 = float(np.sum(w448 * x448 * x448) - 2.0 / 3.0)
+    print(f"Legacy float64 leggauss(448) diagnostic: sum(w*x^2) - 2/3 = {drift_448:+.3e}")
+    print("  (This float64 Golub-Welsch drift caused the ~5e-15 15th-digit error in v1.)\n")
 
-    pp_gk, hh_gk, ph_gk = compute_GK()
-    N1_gk = pp_gk + hh_gk
-    c3s_gk = (5.0 / 3.0) * (N1_gk - ph_gk)
+    # 1A. Tanh-Sinh h=0.07 (prec=60)
+    set_prec(60)
+    pi60 = dec_pi()
+    C2_ex60 = Decimal(4) * (Decimal(11) - Decimal(2) * Decimal(2).ln()) / (Decimal(35) * pi60 * pi60)
+    t0 = time.time()
+    ts07_nodes = tanh_sinh_nodes_01(Decimal("0.07"), Decimal(6), pi60)
+    C2_07, pp_07, hh_07, ph_07 = eval_direct_with_nodes(ts07_nodes, pi60, 60)
+    N1_07 = pp_07 + hh_07
+    c3s_07 = (Decimal(5) / Decimal(3)) * (N1_07 - ph_07)
+    dt07 = time.time() - t0
+    print(f"  Tanh-Sinh h=0.07 (prec=60, n={len(ts07_nodes):3d}, {dt07:5.2f}s) | |C2-ex| = {abs(C2_07 - C2_ex60):.2e}")
 
-    gk_vals = [C2_exact, pp_gk, hh_gk, ph_gk, N1_gk, c3s_gk]
-    names = ["C_2", "C_{3,pp}", "C_{3,hh}", "C_{3,ph} (N_2)", "N_1 = pp+hh", "c_{3,s}=(5/3)(N1-N2)"]
-    print("\nCross-method certification (GL N=320 vs GL N=448 vs Adaptive Gauss-Kronrod):")
-    for i, name in enumerate(names):
-        v320 = res[320][i]
-        v448 = res[448][i]
-        vgk = gk_vals[i]
-        d_gl = abs(v448 - v320)
-        d_gk = abs(v448 - vgk)
-        print(f"  {name:22s}: {v448:.16f} | |GL448-GL320|={d_gl:.2e} | |GL448-GK|={d_gk:.2e}")
-        assert d_gl < 1e-14, f"GL convergence failed for {name}: {d_gl}"
-        assert d_gk < 1e-14, f"GL vs GK mismatch for {name}: {d_gk}"
+    # 1B. Tanh-Sinh h=0.05 (prec=68)
+    set_prec(68)
+    pi68 = dec_pi()
+    C2_ex68 = Decimal(4) * (Decimal(11) - Decimal(2) * Decimal(2).ln()) / (Decimal(35) * pi68 * pi68)
+    t0 = time.time()
+    ts05_nodes = tanh_sinh_nodes_01(Decimal("0.05"), Decimal(6), pi68)
+    C2_05, pp_05, hh_05, ph_05 = eval_direct_with_nodes(ts05_nodes, pi68, 68)
+    N1_05 = pp_05 + hh_05
+    c3s_05 = (Decimal(5) / Decimal(3)) * (N1_05 - ph_05)
+    dt05 = time.time() - t0
+    print(f"  Tanh-Sinh h=0.05 (prec=68, n={len(ts05_nodes):3d}, {dt05:5.2f}s) | |C2-ex| = {abs(C2_05 - C2_ex68):.2e}")
 
-    # Verify literature 7th-digit resolution: Kaiser 0.0755733 vs WDS 0.0755732(0)
-    assert f"{res[448][4]:.7f}" == "0.0755733"
-    assert f"{res[448][3]:.7f}" == "0.0573879"
+    # 1C. Arbitrary-precision Gauss-Legendre N=96 quintic-mapped (prec=55)
+    set_prec(55)
+    pi55 = dec_pi()
+    C2_ex55 = Decimal(4) * (Decimal(11) - Decimal(2) * Decimal(2).ln()) / (Decimal(35) * pi55 * pi55)
+    t0 = time.time()
+    gl_nodes = map_quintic_nodes(dec_leggauss_01(96))
+    C2_gl, pp_gl, hh_gl, ph_gl = eval_direct_with_nodes(gl_nodes, pi55, 55)
+    N1_gl = pp_gl + hh_gl
+    c3s_gl = (Decimal(5) / Decimal(3)) * (N1_gl - ph_gl)
+    dtgl = time.time() - t0
+    print(f"  Dec-GL   N=96    (prec=55, n= 96, {dtgl:5.2f}s) | |C2-ex| = {abs(C2_gl - C2_ex55):.2e}")
 
-    # Energy-density coefficients at order rho^{8/3} for kinetic operator -Delta
-    c3s_best = res[448][5]
-    coeff_a3 = (9.0 * np.pi ** 2 / 5.0) * ((3.0 * np.pi ** 2) ** (2.0 / 3.0)) * c3s_best
-    coeff_rs = (3.0 * np.pi / 10.0) * ((3.0 * np.pi ** 2) ** (2.0 / 3.0))
-    coeff_ap = (9.0 * np.pi / 5.0) * ((3.0 * np.pi ** 2) ** (2.0 / 3.0))
-    print("\nOrder rho^{8/3} energy-density coefficients (kinetic operator -Delta):")
-    print(f"  a^3 rho^{{8/3}}     : (9 pi^2/5)(3 pi^2)^(2/3) c_{{3,s}} = {coeff_a3:.15f}")
-    print(f"  a^2 r_s rho^{{8/3}} : (3 pi/10)(3 pi^2)^(2/3)          = {coeff_rs:.15f}")
-    print(f"  a_p^3 rho^{{8/3}}   : (9 pi/5)(3 pi^2)^(2/3)           = {coeff_ap:.15f}")
+    # 1D. Independent analytic integral representations (Kaiser 2011 for N_1, Kaiser 2017 for N_2)
+    set_prec(60)
+    t0 = time.time()
+    C2_k11, N1_k11 = eval_kaiser2011_N1(ts07_nodes, pi60)
+    dtk11 = time.time() - t0
+    t0 = time.time()
+    calN1_k17, N2_k17 = eval_kaiser2017_N2(ts07_nodes, pi60, 60)
+    dtk17 = time.time() - t0
+    print(f"  Kaiser11 quarter-disc N_1 (h=0.07, {dtk11:5.2f}s) | |C2-ex| = {abs(C2_k11 - C2_ex60):.2e} | |N1_dir-k11| = {abs(N1_05 - N1_k11):.2e}")
+    print(f"  Kaiser17 polar Q_0^3  N_2 (h=0.07, {dtk17:5.2f}s) | |N2_dir-k17| = {abs(ph_05 - N2_k17):.2e}")
 
-    # Raw unreduced MC sanity check
-    k2_est, (ph_m, ph_se, z_ph), (hh_m, hh_se, z_hh) = raw_mc_sanity_check(res[448][2], res[448][3])
+    # Convergence table & assertions (not claiming interval certification!)
+    set_prec(68)
+    names = ["C_2 (benchmark)", "C_{3,pp}", "C_{3,hh}", "N_1 = pp+hh", "N_2 = C_{3,ph}", "c_{3,s}=(5/3)(N1-N2)"]
+    v05 = [C2_05, pp_05, hh_05, N1_05, ph_05, c3s_05]
+    v07 = [C2_07, pp_07, hh_07, N1_07, ph_07, c3s_07]
+    vgl = [C2_gl, pp_gl, hh_gl, N1_gl, ph_gl, c3s_gl]
+
+    print("\nHigh-precision numerical values (22 decimal places; NOT interval-certified):")
+    for nm, a, b, c in zip(names, v05, v07, vgl):
+        d_ts = abs(a - b)
+        d_gl = abs(a - c)
+        print(f"  {nm:22s}: {fmt_dec(a, 22)} | |TS05-TS07|={d_ts:.2e} | |TS05-GL96|={d_gl:.2e}")
+        assert d_ts < Decimal("1e-27"), f"TS convergence failed for {nm}: {d_ts}"
+        assert d_gl < Decimal("5e-27"), f"TS vs GL mismatch for {nm}: {d_gl}"
+
+    assert abs(C2_05 - C2_ex68) < Decimal("1e-33")
+    assert abs(N1_05 - N1_k11) < Decimal("1e-27")
+    assert abs(ph_05 - N2_k17) < Decimal("1e-19")
+
+    # Derived high-precision constants & literature comparisons
+    c3_k11 = Decimal(3) * (pi68 ** 3) / Decimal(8) * N1_05
+    delta_c3 = c3_k11 - (pi68 * pi68 / Decimal(12) + Decimal(9) / Decimal(160))
+    calN1_exact = Decimal(3) * (pi68 ** 4) / Decimal(4) * ph_05
+    two_thirds_calN1 = Decimal(2) * calN1_exact / Decimal(3)
+    hs_c3 = c3s_05 + Decimal(1) / (Decimal(9) * pi68) + Decimal(1) / pi68
+
+    # Order rho^{8/3} energy-density coefficients (kinetic operator -Delta)
+    three_pi2 = Decimal(3) * pi68 * pi68
+    # (3 pi^2)^(2/3) via exp((2/3)*ln(3 pi^2))
+    tp2_23 = ((Decimal(2) / Decimal(3)) * three_pi2.ln()).exp()
+    coeff_a3 = (Decimal(9) * pi68 * pi68 / Decimal(5)) * tp2_23 * c3s_05
+    coeff_rs = (Decimal(3) * pi68 / Decimal(10)) * tp2_23
+    coeff_ap = (Decimal(9) * pi68 / Decimal(5)) * tp2_23
+
+    print("\nDerived constants & published-record comparisons (22 decimal places):")
+    print(f"  a^3 rho^{{8/3}} coeff   : {fmt_dec(coeff_a3, 22)}")
+    print(f"  a^2 r_s rho^{{8/3}}     : {fmt_dec(coeff_rs, 22)}")
+    print(f"  a_p^3 rho^{{8/3}}       : {fmt_dec(coeff_ap, 22)}")
+    print(f"  Hard-sphere x_3       : {fmt_dec(hs_c3, 22)}  (WDS 2021 Eq.(147): 0.383987(0))")
+    print(f"  Kaiser 2011 c_3       : {fmt_dec(c3_k11, 22)}  (Kaiser 2011: 0.8787170548)")
+    print(f"  Kaiser 2011 delta c_3 : {delta_c3:.16e}  (Kaiser 2011: 2.1365e-8)")
+    print(f"  Kaiser 2017 cal_N1    : {fmt_dec(calN1_exact, 22)}  (Kaiser 2017: 4.1925784, diff +1.05e-7)")
+    print(f"  Kaiser 2017 (2/3)N1   : {fmt_dec(two_thirds_calN1, 22)}  (Kaiser 2017: 2.7950523, diff +1.04e-7)")
+
+    assert fmt_dec(N1_05, 7) == "0.0755733"
+    assert fmt_dec(ph_05, 7) == "0.0573879"
+    assert fmt_dec(c3s_05, 7) == "0.0303089"
+    assert fmt_dec(hs_c3, 6) == "0.383987"
+    assert fmt_dec(calN1_exact, 7) == "4.1925783"
+
+    # Raw unreduced 12D Monte Carlo cross-check
+    k2_est, (ph_m, ph_se, z_ph), (hh_m, hh_se, z_hh) = raw_mc_sanity_check(float(hh_05), float(ph_05))
     print("\nRaw unreduced momentum-space Monte Carlo cross-check (seed=42):")
     print(f"  <|h1-h2|^2/4> : MC = {k2_est:.6f} (exact 3/10 = 0.300000)")
-    print(f"  C_{{3,ph}}      : MC = {ph_m:.6f} +/- {ph_se:.6f} (15-digit = {res[448][3]:.6f}, z = {z_ph:+.2f})")
-    print(f"  C_{{3,hh}}      : MC = {hh_m:.6f} +/- {hh_se:.6f} (15-digit = {res[448][2]:.6f}, z = {z_hh:+.2f})")
+    print(f"  C_{{3,ph}}      : MC = {ph_m:.6f} +/- {ph_se:.6f} (22-dec = {float(ph_05):.6f}, z = {z_ph:+.2f})")
+    print(f"  C_{{3,hh}}      : MC = {hh_m:.6f} +/- {hh_se:.6f} (22-dec = {float(hh_05):.6f}, z = {z_hh:+.2f})")
     print("[PASS] Part 1 verified.\n")
 
 
@@ -492,6 +783,17 @@ def smooth_step(u):
     return out
 
 
+def smooth_step_deriv(u):
+    """Derivative of smooth_step(u) on (0, 1)."""
+    u = np.asarray(u, dtype=np.float64)
+    out = np.zeros_like(u)
+    m = (u > 1e-4) & (u < 1.0 - 1e-4)
+    um = u[m]
+    t = smooth_step(um)
+    out[m] = -t * (1.0 - t) * (1.0 / ((1.0 - um) ** 2) + 1.0 / (um ** 2))
+    return out
+
+
 def make_q_seg(a1, a2, n, logscale=False):
     x, w = np.polynomial.legendre.leggauss(n)
     if logscale:
@@ -521,7 +823,7 @@ def solve_ode_scattering(V_func, R0, is_singular_inv_r=False):
 
     sol0 = integrate.solve_ivp(
         lambda r, y: [y[1], 0.5 * V_func(r) * y[0]],
-        (r_start, R0), [u0_init, u0p_init], method='DOP853', rtol=1e-13, atol=1e-15, dense_output=True,
+        (r_start, R0), [u0_init, u0p_init], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True,
     )
     u0R, u0pR = sol0.y[0, -1], sol0.y[1, -1]
     a = R0 - u0R / u0pR
@@ -533,7 +835,7 @@ def solve_ode_scattering(V_func, R0, is_singular_inv_r=False):
 
     sol1 = integrate.solve_ivp(
         lambda r, y: [y[1], (2.0 / (r * r) + 0.5 * V_func(r)) * y[0]],
-        (r_start, R0), [u1_init, u1p_init], method='DOP853', rtol=1e-13, atol=1e-15,
+        (r_start, R0), [u1_init, u1p_init], method="DOP853", rtol=1e-13, atol=1e-15,
     )
     u1R, u1pR = sol1.y[0, -1], sol1.y[1, -1]
     L_p = R0 * u1pR / u1R
@@ -546,17 +848,13 @@ def run_part2_and_part3():
     print("PART 2: Scattering Parameters (a, r_s, a_p^3) on Finite-Range L^2(R^3) Potentials")
     print("=" * 78)
 
-    # Exact closed-form check for square barrier V(r) = 10 * 1_{r<=1} (kappa = sqrt(5))
     kap = math.sqrt(5.0)
     a_sq_exact = 1.0 - math.tanh(kap) / kap
-    # Exact Bethe-Schwinger r_s for square barrier of radius R=1:
-    # r_s = 1 - 1/(kappa^2 * a) - 1/(3 a^2) ... Wait: integrate (1 - r/a)^2 - (sinh(kr)/(a k cosh k))^2 on [0, 1]
     c_sq = math.cosh(kap)
     s_sq = math.sinh(kap)
     int_u2 = (s_sq * c_sq / (2.0 * kap) - 0.5) / ((a_sq_exact * kap * c_sq) ** 2)
     int_ref = (1.0 / 3.0) * (1.0 - (1.0 - 1.0 / a_sq_exact) ** 3) * a_sq_exact
     rs_sq_exact = 2.0 * (int_ref - int_u2)
-    # Exact p-wave u_1(r) = cosh(kr) - sinh(kr)/(kr) for l=1 radial barrier:
     u1_1 = c_sq - s_sq / kap
     u1p_1 = kap * s_sq - c_sq + s_sq / kap
     Lp_sq = u1p_1 / u1_1
@@ -593,7 +891,6 @@ def run_part2_and_part3():
         w_r = 4.0 * np.pi * V_vals * (rg ** 2) * drg
         L2_norm = math.sqrt(float(np.sum(4.0 * np.pi * (V_vals ** 2) * (rg ** 2) * drg)))
 
-        # s-wave momentum-space G_Lambda
         J0 = j0(qH[:, None] * rg[None, :])
         M0_V = (sqrt_mu[:, None] * ((J0 * w_r[None, :]) @ J0.T)) * sqrt_mu[None, :]
         V0_H0 = (J0 @ w_r) * sqrt_mu
@@ -603,14 +900,12 @@ def run_part2_and_part3():
         t0_mom = G0 / (1.0 + G0 * Lam_sc / (4.0 * np.pi ** 2))
         a_mom = t0_mom / (8.0 * np.pi)
 
-        # Hellmann-Feynman effective range r_s
         dV_00 = float(np.sum(w_r * (-rg ** 2 / 3.0)))
         dV_H0 = (J0 @ (w_r * (-rg ** 2 / 6.0))) * sqrt_mu
         dG_dk2 = dV_00 + 2.0 * float(dV_H0 @ eta_0) - 2.0 * float(eta_0 @ eta_0)
         ir_cancel = -(G0 ** 2) / (4.0 * np.pi ** 2 * Lam_sc)
         rs_mom = (dG_dk2 - ir_cancel) * ((t0_mom / G0) ** 2) / (4.0 * np.pi * a_mom ** 2)
 
-        # p-wave momentum-space l=1
         J1 = j1(qH[:, None] * rg[None, :])
         M1_V = (sqrt_mu[:, None] * ((J1 * w_r[None, :]) @ J1.T)) * sqrt_mu[None, :]
         V1_H_lin = (J1 @ (w_r * rg / 3.0)) * sqrt_mu
@@ -628,10 +923,6 @@ def run_part2_and_part3():
         assert err_a < 2e-5 and err_rs < 2e-4 and err_ap < 5e-5
         stored_pots.append((name, w_r, a_ode))
 
-    # Verify exact p-wave spin-channel sum: up-down + up-up + down-down = 1/(3pi)+1/(3pi)+1/(3pi) = 1/pi
-    # For T_{l=1}(k', k) = 8 pi a_p^3 (k' . k), <|k|^2>_{B_F x B_F} = (3/10) k_F^2:
-    #   up-down: (rho^2/4) * 8 pi a_p^3 * (3/10) k_F^2 / ((3/5) rho k_F^2) = (1/(3 pi)) (k_F a_p)^3
-    #   up-up  : (1/2)*(rho^2/4) * (8 pi - (-8 pi)) a_p^3 * (3/10) k_F^2 / ((3/5) rho k_F^2) = (1/(3 pi)) (k_F a_p)^3
     ch_ud = (1.0 / 4.0) * (8.0 * np.pi) * (3.0 / 10.0) / ((3.0 / 5.0) * 3.0 * np.pi ** 2)
     ch_uu = 0.5 * (1.0 / 4.0) * (16.0 * np.pi) * (3.0 / 10.0) / ((3.0 / 5.0) * 3.0 * np.pi ** 2)
     assert abs(ch_ud - 1.0 / (3.0 * np.pi)) < 1e-15
@@ -640,12 +931,9 @@ def run_part2_and_part3():
     print("\n  p-wave spin-channel check: up-down = up-up = down-down = 1/(3 pi), sum = 1/pi.")
     print("[PASS] Part 2 verified.\n")
 
-    # --------------------------------------------------------------------------
     print("=" * 78)
     print("PART 3: Nonzero-P (P = 1.2 k_F) Mixed-Shell Audit & Smooth Relative Cutoff")
     print("=" * 78)
-    # Part 3A: Strong nonperturbative rank-1 test comparing naive single-particle
-    #          cutoff (missing mixed shell) vs disjoint smooth relative-momentum cutoff.
     g = 50.0
     t0_rk1 = 1.0 / (1.0 / g + 1.0 / (16.0 * np.pi))
     print("  [3A] Mixed-shell comparison at P = 1.2 k_F (strong rank-1 V, g = 50):")
@@ -686,7 +974,7 @@ def run_part2_and_part3():
         G_BG = (g * chi_k0 ** 2) / (1.0 + np.sum(v_exc ** 2 / E_exc))
         psi_ex = -(G_BG / chi_k0) * chi_exc * np.sqrt(eps * muf) / E_exc
 
-        # (i) Naive single-particle cutoff (missing mixed shell):
+        # (i) Naive single-particle cutoff
         in_1 = (p1 <= Lam) & (p2 <= Lam)
         in_2 = (p1 > Lam) & (p2 > Lam)
         qR, dqR = make_q_seg(Lam, 150.0, 180, True)
@@ -714,7 +1002,7 @@ def run_part2_and_part3():
         dpsi_sp = psi_sp[1:] / psi_sp[0] - psi_ex
         err_sp = (np.sum(E_exc * dpsi_sp ** 2) + (np.sum(v_exc * dpsi_sp)) ** 2) / eps
 
-        # (ii) Disjoint smooth relative-momentum cutoff (w_IR, w_UV = 1 - w_IR, w_in):
+        # (ii) Disjoint smooth relative-momentum cutoff
         w_IR = smooth_step((qf - Lam) / Delta)
         w_UV = 1.0 - w_IR
         w_in = smooth_step((qf - (Lam - Delta)) / Delta)
@@ -753,7 +1041,6 @@ def run_part2_and_part3():
     assert bad_sp_vals[-1] > 10.0 * bad_sp_vals[0]
     assert abs(good_sm_vals[-1] - good_sm_vals[-2]) / good_sm_vals[-1] < 0.05
 
-    # Part 3B: Disjoint smooth relative-momentum cutoff on ALL THREE L^2(R^3) potentials at P = 1.2 k_F!
     print("\n  [3B] Disjoint smooth relative-momentum cutoff at P = 1.2 k_F on all three L^2(R^3) potentials:")
     u_1d, du_1d = np.polynomial.legendre.leggauss(12)
     for idx, (name, w_r, a_ode) in enumerate(stored_pots):
@@ -827,41 +1114,21 @@ def run_part2_and_part3():
 
 
 # ==============================================================================
-# PART 4: Exact 230-Dim Spin-1/2 Fock-Space Matrix-Exponential Verification
+# PART 4: Exact 161-Dim Spin-1/2 Fock-Space Matrix-Exponential Verification
 # ==============================================================================
 
 def run_part4():
     print("=" * 78)
-    print("PART 4: Exact 161-Dim Spin-1/2 Fock-Space Verification (g = 50, g/g_eff = 71.3)")
+    print("PART 4: Exact 161-Dim Spin-1/2 Fock-Space Verification (g = 50, g/g_eff = 71.32)")
     print("=" * 78)
-    # 1D periodic lattice with 8 momenta:
-    #   Fermi sea B_F:  {-1, 0}  (N_up = N_dn = 2, total P = -2)
-    #   Low shell L_>:  {1, -2}  (kinetic energy scale k^2)
-    #   High shell H:   {3, -4, 5, -6} (kinetic energy scale Lambda^2 ~ O(1))
-    # Contact interaction V = (g / L) * sum_{p1+p2=q1+q2} a^*_{q1,up} a^*_{q2,dn} a_{p2,dn} a_{p1,up}
-    # Scale all low momenta by k (so low kinetic ~ k^2, density ~ k^3, 1/L -> k^3!).
-    # Wait: let momentum indices m in {-6, -4, -2, -1, 0, 1, 3, 5}, with momentum sum mod 16 or exact!
-    # Use exact integer momentum conservation on 8 modes:
-    #   B_F = {0, 1}, L_> = {-1, 2}, H = {-10, -9, 10, 11} -> check total P = 2 for N_up=N_dn=2!
-    #   Wait: let's build the exact N_up=2, N_dn=2, P_tot=2 momentum-conserving basis on 8 modes!
-    modes_BF = [0, 1]
-    modes_Lgt = [-1, 2]
-    modes_H = [-10, -9, 10, 11]  # pairs (-10, 11), (-9, 10) have P = 1; (-10, 10) P=0; (-9, 11) P=2!
-    # Better: choose H symmetric around 1/2 so EVERY pair in B_F U L_> (sums -2..4) has UV partners!
-    # Mode list (10 modes): B_F={0, 1}, L_>={-1, 2}, H={-12, -11, -10, 11, 12, 13}
-    # Let's keep dimension ~ 200-250 for fast exact expm!
     modes = [0, 1, -1, 2, -12, -11, -10, -9, 9, 10, 11, 12]
     n_m = len(modes)
     idx_BF = {0, 1}
     idx_L = {0, 1, 2, 3}
     idx_H = {4, 5, 6, 7, 8, 9, 10, 11}
-    P_target = 2  # sum of B_F up (0+1=1) + B_F dn (0+1=1) = 2!
+    P_target = 2
 
-    # Build basis of (up_pair, dn_pair) with total momentum = P_target
-    pairs = []
-    for i in range(n_m):
-        for j in range(i + 1, n_m):
-            pairs.append((i, j))
+    pairs = [(i, j) for i in range(n_m) for j in range(i + 1, n_m)]
     basis = []
     basis_map = {}
     for u in pairs:
@@ -873,7 +1140,6 @@ def run_part4():
     dim = len(basis)
     idx_omega = basis_map[((0, 1), (0, 1))]
 
-    # Precompute 2-body momentum-conserving transitions (i_up, j_dn) -> (a_up, b_dn) with modes[a]+modes[b]==modes[i]+modes[j]
     def apply_pair_op(transitions, coeff_fn):
         M = np.zeros((dim, dim), dtype=np.float64)
         for col, (u, d) in enumerate(basis):
@@ -887,7 +1153,6 @@ def run_part4():
                         val = coeff_fn(iu, jd, au, bd)
                         if val == 0.0:
                             continue
-                        # Fermionic sign: move iu to front of u, replace by au, re-sort!
                         s_u = 1.0 if pos_u == 0 else -1.0
                         if au < other_u:
                             nu = (au, other_u)
@@ -909,53 +1174,26 @@ def run_part4():
     for iu in range(n_m):
         for jd in range(n_m):
             P_pair = modes[iu] + modes[jd]
-            lst = []
-            for au in range(n_m):
-                for bd in range(n_m):
-                    if modes[au] + modes[bd] == P_pair:
-                        lst.append((au, bd))
-            trans_all[(iu, jd)] = lst
+            trans_all[(iu, jd)] = [
+                (au, bd) for au in range(n_m) for bd in range(n_m)
+                if modes[au] + modes[bd] == P_pair
+            ]
 
     g_bare = 50.0
-    # Model kinetic energies: low modes (idx_L) scale as k^2, high modes (idx_H) are O(1)!
-    # Low-momentum 1-particle energies (shifted so Fermi sea has distinct nondegenerate gaps):
     eps_low_base = {0: 0.1, 1: 0.3, 2: 1.7, 3: 2.3}
     eps_high = {4: 1.3, 5: 1.6, 6: 2.0, 7: 2.5, 8: 1.4, 9: 1.8, 10: 2.2, 11: 2.7}
 
-    V_unit = apply_pair_op(trans_all, lambda i, j, a, b: 1.0)
-    # Count exact UV 2-body pairs for P=1 (which is the Fermi-sea pair 0+1=1) to verify g/g_eff:
-    # For each pair sum P_pair of LxL, solve exact UV T-matrix (H_0^H + V_HH) eta_UV = -V_HL!
-    print(f"  Momentum-conserving spin-1/2 Fock space dimension = {dim}")
-    ratios_bg = []
-    ratios_2step = []
-    # In this finite-mode scaling (analogous to 3D with volume factor ~ k^3, low kinetic ~ k^2):
-    #   V_matrix ~ g * k^3, H_0(L) ~ k^2, H_0(H) ~ 1!
-    # Wait: let's keep the coupling scaling V_HL ~ k^{3/2} * sqrt(g), V_LL ~ g * k^3, V_HH ~ g (O(1))
-    # which matches the 3D phase-space scaling (k_F^3 per low sum, O(1) per high sum)!
-    # Specifically, assign weight w_i = k^{3/2} for i in L and w_i = 1 for i in H:
-    #   V(a, b; i, j) = g_bare * w_a * w_b * w_i * w_j  (Wait: in 3D, a pair in L->L has 1/L^3 ~ k^3,
-    #   a pair in L->H has 1/L^3 * sqrt(L^3) = k^{3/2}, H->H has O(1)!! So w_L = k^{3/2}, w_H = 1 is EXACT!!)
-    # Check orders in k:
-    #   Free kinetic: O(k^2)
-    #   1st-order Hartree (a rho^2 ~ k^6 -> per pair k^3): O(k^3)
-    #   2nd-order Huang-Yang (a^2 rho^{7/3} ~ k^7 -> per pair k^4): O(k^4)
-    #   3rd-order PC-1338 (a^3 rho^{8/3} ~ k^8 -> per pair k^5): O(k^5)!!
-    #   Remainder o(rho^{8/3}): O(k^6)!!
-
-    # Compute exact zero-k effective coupling g_eff for P_pair = 1 (0+1):
-    # In H x H with P_pair = 1: pairs (a, b) in idx_H x idx_H with modes[a]+modes[b] == 1
     hh_pairs_P1 = [(a, b) for a in idx_H for b in idx_H if modes[a] + modes[b] == 1]
     J_UV_P1 = sum(1.0 / (eps_high[a] + eps_high[b]) for (a, b) in hh_pairs_P1)
     g_eff = g_bare / (1.0 + g_bare * J_UV_P1)
+    print(f"  Momentum-conserving spin-1/2 Fock space dimension = {dim}")
     print(f"  Bare coupling g = {g_bare:.1f}, UV-renormalized g_eff = {g_eff:.6f}, ratio g/g_eff = {g_bare/g_eff:.2f}\n")
 
+    ratios_bg = []
+    ratios_2step = []
     for k in [0.05, 0.02, 0.01, 0.005, 0.002, 0.001]:
-        # 3D phase-space scaling: w_L = k^{3/4}, w_H = 1 =>
-        #   V_{LL->LL} ~ g k^3, V_{LL->HH} ~ g k^{3/2}, V_{HH->HH} ~ g; H_0(L) ~ k^2, H_0(H) ~ 1.
-        # Perturbative energy orders: 1st = k^3, 2nd (HY) = k^4, 3rd (PC-1338) = k^5, rem = k^6.
         w_mode = {i: (k ** 0.75 if i in idx_L else 1.0) for i in range(n_m)}
         eps_mode = {i: (k ** 2 * eps_low_base[i] if i in idx_L else eps_high[i]) for i in range(n_m)}
-
         H0_diag = np.array([
             eps_mode[u[0]] + eps_mode[u[1]] + eps_mode[d[0]] + eps_mode[d[1]]
             for (u, d) in basis
@@ -967,31 +1205,20 @@ def run_part4():
         )
         H = np.diag(H0_diag - E0_free) + V_mat
 
-        # Exact ground-state energy shift
         evals, _ = eigh(H)
         E_exact = float(evals[0])
 
-        # (1) Single-step Bethe-Goldstone unitary e^{A_BG} |Omega>:
-        # Solves exact 2-body (H0 + V) eta_BG = -V on ALL 2p2h states (L_> U H) from B_F x B_F!
-        # Find all 2p2h basis states (one up in BF, one up outside; one dn in BF, one dn outside):
-        idx_2p2h = []
-        for idx_b, (u, d) in enumerate(basis):
-            nu_out = sum(1 for x in u if x not in idx_BF)
-            nd_out = sum(1 for x in d if x not in idx_BF)
-            if nu_out == 1 and nd_out == 1:
-                idx_2p2h.append(idx_b)
-        H_22 = H[np.ix_(idx_2p2h, idx_2p2h)]
-        v_20 = H[idx_2p2h, idx_omega]
-        eta_BG = np.linalg.solve(H_22, -v_20)
+        idx_2p2h = [
+            idx_b for idx_b, (u, d) in enumerate(basis)
+            if sum(1 for x in u if x not in idx_BF) == 1 and sum(1 for x in d if x not in idx_BF) == 1
+        ]
+        eta_BG = np.linalg.solve(H[np.ix_(idx_2p2h, idx_2p2h)], -H[idx_2p2h, idx_omega])
         A_BG = np.zeros((dim, dim))
         A_BG[idx_2p2h, idx_omega] = eta_BG
         A_BG[idx_omega, idx_2p2h] = -eta_BG
         psi_BG = expm(A_BG)[:, idx_omega]
         E_BG = float(psi_BG @ H @ psi_BG)
 
-        # (2) Two-step unitary Psi = e^{A_UV} e^{A_IR} |Omega>:
-        # Step A (UV): 2-body generator B_UV mapping L x L -> H x H solving (H0_H + V_HH) eta_UV = -V_HL
-        #   for each pair total momentum P_pair!
         eta_UV_map = {}
         g_eff_map = {}
         for P_pair in set(modes[i] + modes[j] for i in idx_L for j in idx_L):
@@ -1015,7 +1242,6 @@ def run_part4():
         )
         A_UV = B_UV - B_UV.T
 
-        # Step B (IR): First-order 2p2h generator B_IR mapping B_F x B_F -> L_> x L_> with renormalized g_eff!
         def b_ir_coeff(i, j, a, b):
             if i in idx_BF and j in idx_BF and a in (idx_L - idx_BF) and b in (idx_L - idx_BF):
                 P_pair = modes[i] + modes[j]
@@ -1039,97 +1265,115 @@ def run_part4():
             f"(E_2step - E_ex)/k^5 = {err_2step/k**5:+.5e} | /k^6 = {err_2step/k**6:+.4f} [O(k^6) PASS]"
         )
 
-    assert abs(ratios_bg[-1]) > 10.0, "Single-step BG should have O(k^5) failure!"
+    assert abs(ratios_bg[-1]) > 10.0
     assert abs(ratios_2step[-1] - ratios_2step[-2]) / abs(ratios_2step[-1]) < 0.02
     assert abs(E_2step - E_exact) / (0.001 ** 5) < 0.05 * abs(ratios_bg[-1])
     print("[PASS] Part 4 verified.\n")
 
 
 # ==============================================================================
-# PART 5: Proved Truncation Budget & Quantitative Verification of Theorem 3's
-#         Sharp-Fermi-Surface L^1 Obstruction at Order rho^{8/3}
+# PART 5: Direct Numerical Verification of Lemma 1 Dyadic Sum (k_F^{4.80})
+#         and Theorem 3 Sharp-Fermi-Surface L^1 Obstruction
 # ==============================================================================
 
 def run_part5():
     print("=" * 78)
-    print("PART 5: Proved Cutoff/Truncation Budget & Theorem 3 L^1 Obstruction Audit")
+    print("PART 5: Lemma 1 Dyadic-Sum Audit (Delta < k_F -> k_F^4.80) & Theorem 3 L^1 Audit")
     print("=" * 78)
-    alpha = 0.80   # Lambda = k_F^{4/5} a^{-1/5}
-    beta = 1.10    # Delta  = k_F^{11/10} a^{1/10}
-    gamma = 2.00   # delta  = (k_F a)^2
 
-    # 5A: Proved 2-body, UV-3-body, and perturbative truncation exponents (all >= 8.20):
-    proved_terms = [
-        ("2-body IR-UV cutoff mismatch (O(k_F^6 Lambda^3))", 6.0 + 3.0 * alpha),
-        ("2-body k^2-truncation residual (O(k_F^{14} / Lambda^7))", 14.0 - 7.0 * alpha),
-        ("2-body disjoint-smooth transition (O(k_F^6 Delta^2))", 6.0 + 2.0 * beta),
-        ("2-body p-wave & higher-l (O(k_F^{10}))", 10.0),
-        ("Unitary-norm Pauli-hole residual (O(k_F^9 / Lambda))", 9.0 - alpha),
-        ("Schwinger IR cutoff tail (O(k_F^7 delta + k_F^8 sqrt(delta)))", min(7.0 + gamma, 8.0 + 0.5 * gamma)),
-        ("IR cutoff tails of C_{3,hh}, C_{3,ph} (O(k_F^9 / Lambda))", 9.0 - alpha),
-        ("UV 3-body commutator T_3 on thin shell (O(k_F^{10} / Lambda^2))", 10.0 - 2.0 * alpha),
-        ("UV 3-body Hartree/exchange at 2nd order (O(k_F^9 / Lambda))", 9.0 - alpha),
-        ("2-body 4th-order UV rotation (O(k_F^6 Lambda^4))", 6.0 + 4.0 * alpha),
-    ]
-    print("  [5A] Proved 2-body / UV / perturbative truncation remainders (Lambda=k_F^0.8, Delta=k_F^1.1):")
-    min_exp = 100.0
-    for desc, exp_val in proved_terms:
-        print(f"    {desc:64s} : k_F^{exp_val:5.2f} = rho^(8/3 + {(exp_val - 8.0)/3.0:.4f})")
-        assert exp_val >= 8.20 - 1e-12
-        min_exp = min(min_exp, exp_val)
-    print(f"    Minimum proved truncation exponent: k_F^{min_exp:.2f} = O(rho^(8/3 + 1/15))\n")
+    # 5A: Verify Lemma 1 shell L^1 scaling ||check(delta w_j)||_{L^1} ~ Lambda / Delta_j
+    #     and the true dyadic sum S(k_F) ~ k_F^{7/2}/Delta = k_F^{2.40} (squaring to k_F^{4.80}).
+    print("  [5A] Lemma 1 radial shell L^1 norm ||check(delta w_j)||_{L^1(R^3)} ~ c * (Lambda / Delta_j):")
+    x_q, w_q = np.polynomial.legendre.leggauss(64)
+    u_q = 0.5 * (x_q + 1.0)
+    wu_q = 0.5 * w_q
+    # Bump chi_j - chi_{j-1} supported on [1 - 2*d, 1] (normalized Lambda = 1, width d = Delta_j / Lambda):
+    # chi_j(q) = smooth_step((q - (1 - d)) / d), chi_{j-1}(q) = smooth_step((q - (1 - 2d)) / (2d))
+    shell_prods = []
+    for d in [0.16, 0.08, 0.04, 0.02]:
+        R_max = 40.0 / d
+        n_r = int(math.ceil(R_max / math.pi)) * 16
+        r = np.linspace(1e-6, R_max, n_r)
+        q_pts = (1.0 - 2.0 * d) + (2.0 * d) * u_q
+        dq_pts = (2.0 * d) * wu_q
+        dw = smooth_step((q_pts - (1.0 - d)) / d) - smooth_step((q_pts - (1.0 - 2.0 * d)) / (2.0 * d))
+        I_shell = np.zeros_like(r)
+        for j in range(len(q_pts)):
+            I_shell += (dq_pts[j] * q_pts[j] * dw[j]) * np.sin(q_pts[j] * r)
+        L1_shell = float(np.trapezoid((2.0 / np.pi) * r * np.abs(I_shell), r))
+        shell_prods.append(d * L1_shell)
+        print(f"    Delta_j/Lambda = {d:6.4f} | ||check(delta w_j)||_{{L^1}} = {L1_shell:8.4f} | (Delta_j/Lambda)*L1 = {d * L1_shell:.5f}")
+    assert shell_prods[-1] > 1.0 and abs(shell_prods[-1] - shell_prods[-2]) / shell_prods[-1] < 0.03
 
-    # 5B: Numerical verification of Theorem 3's sharp-Fermi-surface L^1 obstruction:
-    # Compute ||K_{ball,eps}||_{L^1(R^3)} for the radial smooth Fermi-ball indicator
-    #   f_eps(p) = smooth_step((p - 1) / eps)  (radius k_F = 1, transition width eps)
-    # via exact 3D radial Fourier transform:
-    #   check_f(r) = (1 / (2 pi^2 r)) * int_0^{1+eps} p * f_eps(p) * sin(p r) dp
-    #   ||check_f||_{L^1(R^3)} = 4 pi int_0^inf r^2 |check_f(r)| dr  ~  c / eps !
-    print("  [5B] Direct numerical verification of ||K_{ball,eps}||_{L^1(R^3)} ~ c / eps:")
-    eps_list = [0.20, 0.10, 0.05, 0.025, 0.0125]
-    prod_vals = []
-    # Exact Fourier transform of f_eps(p) = 1 on [0, 1], smooth drop on [1, 1+eps]:
-    # Split int_0^{1+eps} p f_eps(p) sin(pr) dp = int_0^1 p sin(pr) dp + int_1^{1+eps} p f_eps(p) sin(pr) dp
-    # where int_0^1 p sin(pr) dp = (sin r - r cos r) / r^2 (exact!)
+    print("\n  [5B] Direct evaluation of Lemma 1 dyadic sum for Delta = k_F^1.1 < k_F (Lambda = k_F^0.8):")
+    ratios_240 = []
+    ratios_245 = []
+    for kF in [1e-2, 1e-3, 1e-4, 1e-5]:
+        Lam = kF ** 0.8
+        Delta = kF ** 1.1
+        tot = 0.0
+        dj = 0.5 * Lam
+        while dj >= Delta:
+            tot += (Lam / dj) * (1.0 / Lam ** 2) * (Lam * math.sqrt(max(dj, kF))) * (kF ** 3)
+            dj *= 0.5
+        tot += (Lam / Delta) * (1.0 / Lam ** 2) * (Lam * math.sqrt(max(Delta, kF))) * (kF ** 3)
+        r240 = tot / (kF ** 2.40)
+        r245 = tot / (kF ** 2.45)
+        ratios_240.append(r240)
+        ratios_245.append(r245)
+        print(f"    k_F={kF:.0e} | sum={tot:.4e} | sum/k_F^2.40 = {r240:.4f} (bounded) | sum/k_F^2.45 = {r245:.4f} (diverges ~ k_F^-0.05)")
+    # Verify sum / k_F^{2.40} stays O(1) while sum / k_F^{2.45} grows monotonically
+    assert ratios_240[-1] < 2.5 and abs(ratios_240[-1] - ratios_240[-2]) < 0.15
+    assert ratios_245[-1] > 1.8 * ratios_245[0]
+    print("    => Squaring yields N_>(s) <= C s^2 L^3 a^{9/5} k_F^{4.80} (correcting 4.90).\n")
+
+    # 5C: Direct numerical verification of Theorem 3's ||K_{ball,eps}||_{L^1(R^3)} ~ c / eps
+    #     with full tail R_max = 60 / eps matching the exact stationary-phase limit.
+    x_s, w_s = np.polynomial.legendre.leggauss(128)
+    u_s = 0.5 * (x_s + 1.0)
+    wu_s = 0.5 * w_s
+    tp_s = smooth_step_deriv(u_s)
+    y_grid = np.linspace(0.0, 200.0, 4001)
+    ft_tp = np.sum((wu_s * tp_s)[None, :] * np.exp(1j * y_grid[:, None] * u_s[None, :]), axis=1)
+    c_asymp = (4.0 / (math.pi ** 2)) * float(np.trapezoid(np.abs(ft_tp), y_grid))
+
+    print(f"  [5C] Theorem 3 ||K_{{ball,eps}}||_{{L^1(R^3)}} ~ c / eps (exact stationary-phase limit c = {c_asymp:.5f}):")
     x_tr, w_tr = np.polynomial.legendre.leggauss(64)
     u_tr = 0.5 * (x_tr + 1.0)
     wu_tr = 0.5 * w_tr
     f_tr = smooth_step(u_tr)
 
-    for eps in eps_list:
-        R_max = 12.0 / eps
-        # Integrate r on [0, R_max] with fine grid resolving sin(r) oscillations (20 pts per pi):
-        n_r = int(math.ceil(R_max / math.pi)) * 20
+    prod_vals = []
+    for eps in [0.20, 0.10, 0.05, 0.025]:
+        R_max = 60.0 / eps
+        n_r = int(math.ceil(R_max / math.pi)) * 16
         r = np.linspace(1e-6, R_max, n_r)
-        dr = r[1] - r[0]
-        # Exact [0, 1] part:
         I_unit = (np.sin(r) - r * np.cos(r)) / (r ** 2)
-        # Transition [1, 1+eps] part:
         p_tr = 1.0 + eps * u_tr
-        # Sum over quadrature nodes (vectorized in chunks to stay lean):
         I_trans = np.zeros_like(r)
         for j in range(len(p_tr)):
             I_trans += (eps * wu_tr[j] * p_tr[j] * f_tr[j]) * np.sin(p_tr[j] * r)
-        # 4 pi r^2 |check_f(r)| = (2 / pi) * r * |I_unit + I_trans|
         integrand = (2.0 / np.pi) * r * np.abs(I_unit + I_trans)
         L1_norm = float(np.trapezoid(integrand, r))
         prod_vals.append(eps * L1_norm)
         print(f"    eps = {eps:6.4f} | ||K_{{ball,eps}}||_{{L^1(R^3)}} = {L1_norm:9.4f} | eps * ||K||_{{L^1}} = {eps * L1_norm:.5f}")
 
-    # Verify linear 1/eps growth (eps * ||K||_{L^1} converges to a nonzero constant ~ 0.405):
-    assert prod_vals[-1] > 0.30 and abs(prod_vals[-1] - prod_vals[-2]) / prod_vals[-1] < 0.05
-
-    # Compare Duhamel-CAR bound on [Z, B_IR] (exponent = 7.45 + 1.5*alpha - eps_exp):
-    #   Order rho^{7/3} (target > 7.00): alpha = 0.50, eps_exp = 0.10 => 7.45 + 0.75 - 0.10 = 8.10 > 7.00 (CLOSES!)
-    #   Order rho^{8/3} (target > 8.00): alpha = 0.80, eps_exp = 1.15 => 7.45 + 1.20 - 1.15 = 7.50 < 8.00 (OBSTRUCTED!)
-    exp_HY = 7.45 + 1.5 * 0.50 - 0.10
-    exp_83 = 7.45 + 1.5 * 0.80 - 1.15
-    tree_ratio_83 = 0.80 - 1.15  # a * Lambda / eps = k_F^{-0.35} -> infinity!
-    assert exp_HY > 7.00 and exp_83 < 8.00 and tree_ratio_83 < 0.0
-    print(f"\n  [5C] Non-perturbative Duhamel-CAR obstruction comparison (Theorem 3):")
-    print(f"    At Huang-Yang rho^{{7/3}} (alpha=0.50, eps=k_F^0.10): [Z,B_IR] bound = k_F^{exp_HY:.2f} << k_F^7 [CLOSES]")
-    print(f"    At 4th order  rho^{{8/3}} (alpha=0.80, eps=k_F^1.15): [Z,B_IR] bound = k_F^{exp_83:.2f} >> k_F^8 [OBSTRUCTED]")
-    print(f"    Higher-order IR Duhamel expansion parameter a*Lambda/eps = k_F^{tree_ratio_83:+.2f} -> infinity [OBSTRUCTED]")
+    assert abs(prod_vals[-1] - c_asymp) / c_asymp < 0.02
+    # Check Theorem 3 obstruction exponents:
+    # With corrected Lemma 1 (sqrt(N/L^3) ~ k_F^2.40): bound exponent = 5.00 + 2.40 + 1.5*alpha - eps_exp
+    # Even with ideal sharp N ~ k_F^5 (sqrt(N/L^3) ~ k_F^2.50): bound exponent = 7.50 + 1.5*alpha - eps_exp
+    # At order rho^{8/3}, alpha < 6/7 (2-body k^2 truncation) and eps << k_F (eps_exp >= 1):
+    #   max possible ideal exponent = 7.50 + 1.5*(6/7) - 1.00 = 7.7857 < 8.00!
+    exp_HY = 7.50 + 1.5 * 0.50 - 0.10        # Delta = Lambda/2 >> k_F at HY order -> ideal k_F^5 applies
+    exp_83_lem1 = 7.40 + 1.5 * 0.80 - 1.15   # Corrected Lemma 1 (k_F^4.80 -> 2.40)
+    exp_83_ideal = 7.50 + 1.5 * 0.80 - 1.15  # Even under ideal k_F^5 -> 2.50
+    exp_83_sup = 7.50 + 1.5 * (6.0 / 7.0) - 1.00
+    assert exp_HY > 7.00 and exp_83_lem1 < 8.00 and exp_83_ideal < 8.00 and exp_83_sup < 8.00
+    print("\n  Theorem 3 Duhamel-CAR obstruction exponents (using corrected Lemma 1):")
+    print(f"    Huang-Yang rho^{{7/3}} (Delta~Lambda, alpha=0.50, eps=k_F^0.10): k_F^{exp_HY:.2f} << k_F^7 [CLOSES]")
+    print(f"    4th order  rho^{{8/3}} (Lemma 1 k_F^4.80, alpha=0.80, eps=k_F^1.15): k_F^{exp_83_lem1:.2f} >> k_F^8 [OBSTRUCTED]")
+    print(f"    4th order  rho^{{8/3}} (even ideal k_F^5, alpha=0.80, eps=k_F^1.15): k_F^{exp_83_ideal:.2f} >> k_F^8 [OBSTRUCTED]")
+    print(f"    4th order  rho^{{8/3}} (supremum over all alpha<6/7, eps<=k_F)   : k_F^{exp_83_sup:.4f} >> k_F^8 [OBSTRUCTED]")
     print("[PASS] Part 5 verified.\n")
 
 

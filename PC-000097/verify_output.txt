@@ -1,28 +1,64 @@
 ==============================================================================
 SECTION 1: EXACT WEIGHTED-INERTIA-TENSOR, ZoA, & NON-SUFFICIENCY THEOREMS
 ==============================================================================
-MW 11 classical (Sawala+23 r_GC): N=11, S2=0.23960, N_eff=4.174, S3=0.07660, Gini=0.3449, W_>3=0.2364
-  Theorem 1A (host-centered): E[Tr(Q^2)]=0.159734 (MC 0.159904), E[Tr(Q^3)]=0.017022 (MC 0.017038)
-  Theorem 1B (centroid): Var(Tr M_c)=0.004190 (MC 0.004167), E[Tr(Q_c^2)]=0.138994 (MC 0.139255)
-  Limiting case N=3 equal radii: max(lambda_min)=3.3e-16, E[Tr(Q_c^2)]=0.181070 (MC 0.180869)
+  Fast 3x3 eigensolver validated vs eigvalsh (10,000 matrices): max |diff c/a| = 2.66e-15
+  MW 11 classical observed (Sawala+23 Table A1): c/a_host=0.1822, c/a_cen=0.1830 (published 0.183+/-0.004)
+  MW 11 classical (Sawala+23 Table A2 r_GC): N=11, S2=0.23960, N_eff=4.174, S3=0.07660, G_inertia(Eq.3)=0.6560 [G_r=0.3449], W_>3=0.2364
+  Theorem 1A (host-centered): E[Tr(Q^2)]=0.159734 (MC 0.159781), E[Tr(Q^3)]=0.017022 (MC 0.017007)
+  Theorem 1B (centroid): Var(Tr M_c)=0.004190 (MC 0.004168), E[Tr(Q_c^2)]=0.138994 (MC 0.139133)
+  Limiting case N=3 equal radii: max(lambda_min)=3.2e-16, E[Tr(Q_c^2)]=0.181070 (MC 0.181206)
 
-  Factor decomposition of p(c/a <= 0.183) for N=11 (150,000 MC draws):
-    Equal radii (N_eff=11.00), full sky       : p_host= 0.01% | p_cen= 0.04% | med_c/a=0.568 | P(|b_n|<15)=26.0% | mean_ar_th=1.000
-    MW 11 r_GC (N_eff=4.17),   full sky       : p_host= 0.57% | p_cen= 1.09% | med_c/a=0.378 | P(|b_n|<15)=26.0% | mean_ar_th=1.000
-    MW 11 r_GC (N_eff=4.17),   |b|>=12 deg    : p_host= 0.82% | p_cen= 1.52% | med_c/a=0.366 | P(|b_n|<15)=35.5% | mean_ar_th=0.836
-    MW 11 r_GC (N_eff=4.17),   |b|>=19.5 deg  : p_host= 1.36% | p_cen= 2.33% | med_c/a=0.346 | P(|b_n|<15)=43.1% | mean_ar_th=0.733
-    Equal radii (N_eff=11.00), |b|>=19.5 deg  : p_host= 0.03% | p_cen= 0.11% | med_c/a=0.506 | P(|b_n|<15)=53.6% | mean_ar_th=0.733
+  Consistent-Centring Factor Decomposition of p(c/a <= 0.183) & Theorem 1C (N=11):
+  (10,000,000 draws for full-sky equal-radius baseline; 4,000,000 draws for all other rows)
+    Equal radii (N_eff=11.00), full sky      (10M):
+      Host-centred: p=0.0069+/-0.0003% (   687, 95% [0.0064,0.0074]%) | <c/a>=0.5968 (med 0.5994) | P(|b_n|<15)=25.8%
+      Centroid-sub: p=0.0307+/-0.0006% (  3066, 95% [0.0296,0.0318]%) | <c/a>=0.5661 (med 0.5679) | P(|b_n|<15)=25.8%
+      Theorem 1C ar(E[M]) exact=1.0000 (MC E[M]=0.9999, MC E[M_c]=0.9999)
+    Equal radii (N_eff=11.00), |b|>=12 deg   ( 4M):
+      Host-centred: p=0.0125+/-0.0006% (   500, 95% [0.0115,0.0136]%) | <c/a>=0.5731 (med 0.5740) | P(|b_n|<15)=43.1%
+      Centroid-sub: p=0.0513+/-0.0011% (  2050, 95% [0.0491,0.0535]%) | <c/a>=0.5453 (med 0.5453) | P(|b_n|<15)=41.6%
+      Theorem 1C ar(E[M]) exact=0.8360 (MC E[M]=0.8360, MC E[M_c]=0.8360)
+    Equal radii (N_eff=11.00), |b|>=19.5     ( 4M):
+      Host-centred: p=0.0287+/-0.0008% (  1147, 95% [0.0271,0.0304]%) | <c/a>=0.5302 (med 0.5292) | P(|b_n|<15)=55.9%
+      Centroid-sub: p=0.0991+/-0.0016% (  3964, 95% [0.0961,0.1022]%) | <c/a>=0.5075 (med 0.5058) | P(|b_n|<15)=53.5%
+      Theorem 1C ar(E[M]) exact=0.7334 (MC E[M]=0.7334, MC E[M_c]=0.7334)
+    MW 11 r_GC (N_eff=4.17), full sky        ( 4M):
+      Host-centred: p=0.5522+/-0.0037% ( 22088, 95% [0.5450,0.5595]%) | <c/a>=0.3953 (med 0.3884) | P(|b_n|<15)=25.9%
+      Centroid-sub: p=1.0798+/-0.0052% ( 43194, 95% [1.0698,1.0900]%) | <c/a>=0.3857 (med 0.3781) | P(|b_n|<15)=25.9%
+      Theorem 1C ar(E[M]) exact=1.0000 (MC E[M]=0.9997, MC E[M_c]=0.9998)
+    MW 11 r_GC (N_eff=4.17), |b|>=12 deg     ( 4M):
+      Host-centred: p=0.8312+/-0.0045% ( 33247, 95% [0.8223,0.8401]%) | <c/a>=0.3845 (med 0.3767) | P(|b_n|<15)=35.6%
+      Centroid-sub: p=1.5022+/-0.0061% ( 60089, 95% [1.4904,1.5142]%) | <c/a>=0.3754 (med 0.3672) | P(|b_n|<15)=35.4%
+      Theorem 1C ar(E[M]) exact=0.8360 (MC E[M]=0.8360, MC E[M_c]=0.8360)
+    MW 11 r_GC (N_eff=4.17), |b|>=19.5       ( 4M):
+      Host-centred: p=1.3816+/-0.0058% ( 55263, 95% [1.3702,1.3931]%) | <c/a>=0.3647 (med 0.3557) | P(|b_n|<15)=43.3%
+      Centroid-sub: p=2.2990+/-0.0075% ( 91960, 95% [2.2844,2.3137]%) | <c/a>=0.3564 (med 0.3471) | P(|b_n|<15)=43.0%
+      Theorem 1C ar(E[M]) exact=0.7334 (MC E[M]=0.7334, MC E[M_c]=0.7334)
 
-  Theorem 1D (Non-sufficiency of scalar radial summaries Gini G and N_eff):
-    MW 11 classical (actual)  : G=0.3449 | N_eff= 4.17 | S3=0.0766 | W_>3=0.2364 | med_c/a=0.378 | p(<=0.183)= 1.04%
-    Iso-Gini bimodal (1+10)   : G=0.3449 | N_eff= 1.36 | S3=0.6282 | W_>3=0.1149 | med_c/a=0.186 | p(<=0.183)=46.61%
-    Iso-Gini step (5+6)       : G=0.3449 | N_eff= 6.22 | S3=0.0263 | W_>3=0.5089 | med_c/a=0.465 | p(<=0.183)= 1.52%
-    Iso-N_eff step (7+4)      : G=0.4736 | N_eff= 4.17 | S3=0.0586 | W_>3=0.2659 | med_c/a=0.345 | p(<=0.183)=13.83%
+  Consistent-Centring Geometric Inflation Ratios (relative to same-centring equal-radius full-sky baseline):
+    Equal radii (N_eff=11.00), |b|>=12 deg  : host=   1.8 +/-  0.1x | centroid=   1.7 +/-  0.0x
+    Equal radii (N_eff=11.00), |b|>=19.5    : host=   4.2 +/-  0.2x | centroid=   3.2 +/-  0.1x
+    MW 11 r_GC (N_eff=4.17), full sky       : host=  80.4 +/-  3.1x | centroid=  35.2 +/-  0.7x
+    MW 11 r_GC (N_eff=4.17), |b|>=12 deg    : host= 121.0 +/-  4.7x | centroid=  49.0 +/-  0.9x
+    MW 11 r_GC (N_eff=4.17), |b|>=19.5      : host= 201.1 +/-  7.7x | centroid=  75.0 +/-  1.4x
+    Centroid-subtraction factor alone: equal radii=4.46x, MW 11 r_GC=1.96x
+
+  Theorem 1D (Non-sufficiency of Sawala+23 G_inertia=0.6560, N_eff=4.174, and joint pair; 1,000,000 draws per constructed profile, 4M for MW):
+    Exact feasible N_eff range at G_inertia=0.6560: [2.074, 4.965] (2.39x)
+    MW 11 classical (actual)          : G_in=0.6560 | N_eff= 4.17 | S3=0.0766 | W_>3=0.2364 | p_host= 0.552% | p_cen= 1.080% | <c/a>_c=0.386 | med_c=0.378
+    Iso-G_in (7+4 step)               : G_in=0.6560 | N_eff= 4.34 | S3=0.0553 | W_>3=0.2800 | p_host= 8.228% | p_cen= 9.347% | <c/a>_c=0.373 | med_c=0.357
+    Iso-G_in (10+1 bimodal, min Neff) : G_in=0.6560 | N_eff= 2.07 | S3=0.3250 | W_>3=0.2502 | p_host= 1.221% | p_cen= 3.236% | <c/a>_c=0.289 | med_c=0.291
+    Iso-N_eff (10+1 bimodal)          : G_in=0.4044 | N_eff= 4.17 | S3=0.0980 | W_>3=0.4331 | p_host= 0.069% | p_cen= 0.271% | <c/a>_c=0.417 | med_c=0.419
+    Iso-N_eff (7+4 step)              : G_in=0.6767 | N_eff= 4.17 | S3=0.0586 | W_>3=0.2659 | p_host=13.052% | p_cen=13.949% | <c/a>_c=0.359 | med_c=0.344
+    Iso-(G_in, N_eff) joint (e6+8+11) : G_in=0.6560 | N_eff= 4.17 | S3=0.0786 | W_>3=0.3408 | p_host= 3.571% | p_cen= 4.039% | <c/a>_c=0.388 | med_c=0.389
+    Spreads at fixed G_in=0.6560: host 14.9x, centroid 8.7x
+    Spreads at fixed N_eff=4.174: host 190x, centroid 51x
+    Spreads at fixed BOTH (G_in, N_eff): host 6.5x, centroid 3.7x
 
   Theorem 2B (Exact ZoA orbital-pole latitude density & polar bias):
-    b_mask=12.0 deg: polar excess th=1.0942 (MC 1.0924) | P(|b_L|<15) th=0.2827 (MC 0.2830, iso=0.2588)
-    b_mask=19.5 deg: polar excess th=1.1758 (MC 1.1860) | P(|b_L|<15) th=0.3031 (MC 0.3032, iso=0.2588)
-    b_mask=30.0 deg: polar excess th=1.3333 (MC 1.3381) | P(|b_L|<15) th=0.3428 (MC 0.3432, iso=0.2588)
+    b_mask=12.0 deg: polar excess th=1.0942 (MC 1.1064) | P(|b_L|<15) th=0.2827 (MC 0.2822, iso=0.2588)
+    b_mask=19.5 deg: polar excess th=1.1758 (MC 1.1807) | P(|b_L|<15) th=0.3031 (MC 0.3027, iso=0.2588)
+    b_mask=30.0 deg: polar excess th=1.3333 (MC 1.3219) | P(|b_L|<15) th=0.3428 (MC 0.3419, iso=0.2588)
 
 ==============================================================================
 SECTION 2: POSITION-CONDITIONED KINEMATIC DECOUPLING (MW DWARFS & GCs)
@@ -30,7 +66,7 @@ SECTION 2: POSITION-CONDITIONED KINEMATIC DECOUPLING (MW DWARFS & GCs)
   Theorem 2A verified (beta=+0.75, theta_pred=15 deg): analytic=0.18935, MC=0.18912; at theta_pred=0: p_co=0.2048 (2.048x uncond)
   MW 11 classical (2609.02245) observed c/a(centroid)=0.1787, rms_z=19.1 kpc
 
-  Exact Position-Conditioned Poisson-Binomial Test (alpha=36.87 deg) on MW Dwarfs:
+  Exact Position-Conditioned Poisson-Binomial Test (alpha=36.87 deg, nominal poles) on MW Dwarfs:
     11 Classical MW satellites     (N=11):
       Co-orb: k= 6 (err: 6.35) | E_u= 1.1 p_u=2.96e-04 | E_c= 1.9 p_c=4.89e-03 (x16.5)
       Either: k= 7 (err: 7.36) | E_u= 2.2 p_u=1.97e-03 | E_c= 3.8 p_c=4.15e-02 (x21.1)
@@ -67,7 +103,7 @@ SECTION 2: POSITION-CONDITIONED KINEMATIC DECOUPLING (MW DWARFS & GCs)
       k= 9 (obs=27.03 deg): p_unc=0.00004 | p_pos=0.00020
       k=10 (obs=35.07 deg): p_unc=0.00014 | p_pos=0.00034
       k=11 (obs=53.80 deg): p_unc=0.00326 | p_pos=0.00444
-      LEE k=[3..11]: p_LEE_unc=0.00028 (count=14/50000) | p_LEE_pos=0.00130 (count=65/50000)
+      LEE k=[3..11]: p_LEE_unc=0.00028+/-0.00007 (14/50000) | p_LEE_pos=0.00130+/-0.00016 (65/50000) | inflation=4.64x
     Martínez-García 2026 (DR3):
       k= 5 (obs=14.47 deg): p_unc=0.00216 | p_pos=0.00702
       k= 6 (obs=16.78 deg): p_unc=0.00050 | p_pos=0.00202
@@ -76,7 +112,7 @@ SECTION 2: POSITION-CONDITIONED KINEMATIC DECOUPLING (MW DWARFS & GCs)
       k= 9 (obs=26.95 deg): p_unc=0.00004 | p_pos=0.00020
       k=10 (obs=35.34 deg): p_unc=0.00014 | p_pos=0.00038
       k=11 (obs=53.90 deg): p_unc=0.00330 | p_pos=0.00456
-      LEE k=[3..11]: p_LEE_unc=0.00028 (count=14/50000) | p_LEE_pos=0.00130 (count=65/50000)
+      LEE k=[3..11]: p_LEE_unc=0.00028+/-0.00007 (14/50000) | p_LEE_pos=0.00130+/-0.00016 (65/50000) | inflation=4.64x
     9 Non-Magellanic Classical MW (no LMC/SMC, 20,000 trials):
       k= 4 (obs=17.91 deg): p_unc=0.04880 | p_pos=0.06340
       k= 5 (obs=22.71 deg): p_unc=0.02000 | p_pos=0.03175
@@ -96,6 +132,11 @@ SECTION 3: M31 GPoA (SAVINO+22 RR LYRAE + GAIA DR4) & 3D IDENTIFIABILITY
     Ibata+13 15-GPoA (Conn+12)      : (l,b)=(206.8, +7.6), rms=12.8 kpc, c/a=0.076, incl_LOS=1.3 deg, d_PS21=1.0 deg
     Ibata+13 14-GPoA (Savino+22)    : (l,b)=(205.7, +7.9), rms=13.9 kpc, c/a=0.131, incl_LOS=2.2 deg, d_PS21=0.3 deg
     Savino+22 15 Q>0.5 (Savino+22)  : (l,b)=(205.7, +7.2), rms= 7.0 kpc, c/a=0.058, incl_LOS=2.4 deg, d_PS21=0.4 deg
+
+  Pisces 3D perspective projection flip: raw dv=+13.6 km/s -> 3D perspective dv=-46.0 km/s (co-rotating)
+    LOS sign flip And XII : z_C12=+154.7 kpc -> z_S22= -52.7 kpc
+    LOS sign flip And XIII: z_C12= -10.5 kpc -> z_S22= +52.6 kpc
+    LOS sign flip And XXVI: z_C12= -18.4 kpc -> z_S22= +17.4 kpc
 
   3D Perspective-Corrected LOS Co-Rotation Counts:
     Ibata+13 15-GPoA (Conn+12)      | Wu26_DR4    : 13/15 (2-sided p=0.0074) | counter: And XIII(+94), And XXVII(-232)
@@ -160,7 +201,8 @@ SECTION 3: M31 GPoA (SAVINO+22 RR LYRAE + GAIA DR4) & 3D IDENTIFIABILITY
     11 And XII    0.887   4.35    0.010    0.026    0.02    0.03    0.06    0.14
     Top-4 co-rotating (And XVI, And IX, And XXX, And XXVI): sum MI_15=0.941 bits, sum KLco15=2.35, sum KLis15=7.77
     Bot-4 co-rotating (And XI, And XXV, And XIV, And XII): sum MI_15=0.128 bits, sum KLco15=0.30, sum KLis15=0.65
+    Top-4 / Bot-4 ratio: MI_15=7.3x, KLis15=11.9x
 
   Theorem 3B (M31 Inversion-Invariance of Lopsidedness): 27/35 (77.1%) near-side; max |d_orig - d_inv| = 0.0e+00, rms_15 = 7.797 kpc (identically invariant!)
 
-ALL VERIFICATION CHECKS PASSED (elapsed: 58.6s).
+ALL VERIFICATION CHECKS PASSED (elapsed: 92.9s).

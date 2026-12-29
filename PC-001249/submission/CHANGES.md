@@ -1,0 +1,68 @@
+# Revision Summary for PC-001249 (Issue #11432)
+
+All three reviewer requests from Issue #11432 (`revision-1`, 2026-12-28) have been fully addressed through new computations on the complete 13-file Lin & Watanabe (2026) Zenodo NetCDF archive (10 CMIP large ensembles, 481 members, plus ERSSTv5, HadISST1, and COBE-SST2) and updated 5,000-trial annual and monthly Monte Carlo calibrations. All revised numbers are reproduced offline by `verify.py` (Python 3 stdlib + `numpy` + `scipy` only, exit code 0) and reflected throughout `SOLUTION.md`.
+
+---
+
+## Request 1: Projection-Order Dependence & Non-Separability of $G_{\text{nl}}$ vs. $\text{NA}_{\text{lin}}$
+
+> **Reviewer request:** *"Please withdraw or reword the claim that the Lin and Watanabe shift is an artifact with 98.4% due to nonlinear warming and 0.18% to the North Atlantic, throughout the result and SOLUTION.md, because this split depends on projection order (entering the detrended North Atlantic index first with your stored data gives about 81.5% to it and 17% to the orthogonalized warming term), so the data support only that the two are not separable."*
+
+### Changes Made
+- **Withdrawn claim:** Completely removed all claims across `Result`, `Which open part`, `Derivation`, `Verification`, and `Comparison with known results` that the Lin & Watanabe shift is "a $>97\%$ linear-detrending artifact with $98.4\%$ due to nonlinear warming and $0.18\%$ to the North Atlantic" or that our decomposition refutes a North Atlantic role.
+- **Added both sequential projection orders + exact order-invariant commonality decomposition + collinearity diagnostics (`Section 2A` / `Table 2A`):**
+  - **Old numbers (Order A only):** $G_{\text{nl}} = 98.4\%$ ($+0.3021$), $\text{AMV}_{\perp G} = 0.18\%$ ($+0.0005$); cross-model correlation reported only for $G_{\text{nl}}$/$G_{\text{noNA,nl}}$ and $\text{AMV}_{\perp G}$.
+  - **New numbers (both orders + order-invariant partition):**
+    - **Collinearity:** Ensemble-mean $\bar{r}(G_{\text{nl}}, \text{NA}_{\text{lin}}) = +0.9825$ (range $+0.9620\text{--}+0.9934$, $\overline{\text{VIF}} = 38.2$, range $13.4\text{--}75.9$); member-level $\bar{r} = +0.8612$, $\overline{\text{VIF}} = 6.0$; excluding North Atlantic ($G_{\text{noNA,nl}}$): $\bar{r}_{\text{em}} = +0.9765$, $\overline{\text{VIF}} = 28.1$.
+    - **Order A ($G_{\text{nl}}$ first, then $\text{NA}_{\perp G}$):** $G_{\text{nl}} = 98.37\%$ ($+0.3021$), $\text{NA}_{\perp G} = 0.18\%$ ($+0.0005$), Residual $= 1.46\%$ ($+0.0045$).
+    - **Order B ($\text{NA}_{\text{lin}}$ first, then $G_{\perp \text{NA}}$):** $\text{NA}_{\text{lin}} = 81.50\%$ ($+0.2503$), $G_{\perp \text{NA}} = 17.04\%$ ($+0.0523$), Residual $= 1.46\%$ ($+0.0045$).
+    - **Exact order-invariant commonality partition (Shift):** **$81.33\%$ shared collinear (inseparable)** ($+0.2497$), $17.04\%$ unique $G_{\text{nl}}$ ($+0.0523$), $0.18\%$ unique $\text{NA}_{\text{lin}}$ ($+0.0005$), $1.46\%$ residual ($+0.0045$). Under $G_{\text{noNA,nl}}$ (zero grid overlap): $80.31\%$ shared, $16.97\%$ unique $G_{\text{noNA,nl}}$, $1.20\%$ unique $\text{NA}_{\text{lin}}$, $1.53\%$ residual. Under $\sqrt{\cos\phi}$ weighting (MMM shift $+0.2582$): $80.15\%$ shared, $16.77\%$ unique $G_{\text{nl}}$, $0.32\%$ unique $\text{NA}_{\text{lin}}$, $2.76\%$ residual.
+    - **Ensemble-mean $\text{PC}_{\text{AMV}}$ variance commonality ($R^2 = 98.49\%$):** $94.99\%$ shared collinear, $3.01\%$ unique $G_{\text{nl}}$, $0.48\%$ unique $\text{NA}_{\text{lin}}$ ($94.75\%$ shared / $3.01\%$ / $0.72\%$ for $G_{\text{noNA,nl}}$).
+    - **Cross-model ($N=10$) correlations (now symmetric):** Both $G_{\text{nl}}$ ($r = +0.8110, p = 0.0044$) and $\text{NA}_{\text{lin}}$ ($r = +0.6825, p = 0.0296$) correlate significantly with model `Shift`.
+    - **Observations (ERSSTv5 $\text{PC}_2$):** $r(G_{\text{nl}}, \text{NA}_{\text{lin}}) = +0.7577$ ($\text{VIF} = 2.35$); variance $54.5\%$ shared / $13.3\%$ unique $G_{\text{nl}}$ / $5.2\%$ unique $\text{NA}_{\text{lin}}$; 1979–2022 $\text{PC}_2$ trend Order A $41.3\%$ $G_{\text{nl}}$ / $15.8\%$ $\text{NA}_{\perp G}$ vs. Order B $64.2\%$ $\text{NA}_{\text{lin}}$ / $-7.1\%$ $G_{\perp \text{NA}}$ ($48.4\%$ shared).
+- **Revised conclusion:** Historical linearly detrended EOF2/AMV regression cannot separate nonlinear global-warming acceleration from North Atlantic warming; establishing physical attribution requires targeted pacemaker or single-forcing experiments.
+
+---
+
+## Request 2: Global-Mean Detrending Mode Redistribution & Redone Mode Matching
+
+> **Reviewer request:** *"Please do not use the -0.0019 shift under global-mean detrending as evidence against the reconciliation unless you redo the mode matching, because the observed EOF2 you substitute then has almost no zonal-gradient loading (de_obs_g is near zero) and in an approximate ERSSTv5 recomputation the gradient signal moves to EOF1, so please report both observed modes and their gradient contributions."*
+
+### Changes Made
+- **Withdrawn unqualified claim:** Removed the previous use of the $-0.0019\,^\circ\text{C}/44\text{ yr}$ global-detrended EOF2-swap shift as standalone evidence against reconciliation.
+- **Recomputed all observed leading modes (EOF1, EOF2, EOF3) and $\beta_{\text{obs}} G_{\text{obs}}$ directly from the Zenodo NetCDF files (ERSSTv5, HadISST1, COBE-SST2) under both `cos` and $\sqrt{\cos\phi}$ weighting (`Table 2B`):**
+  - **ERSSTv5 (`cos` / $\sqrt{\cos\phi}$, total 1979–2022 $\Delta\text{SST}_x = +0.4670\,^\circ\text{C}/44\text{ yr}$):**
+    - *Linear detrending (residual $+0.4314$, centennial $+0.0356$):* **EOF1 (IPO):** $30.3\%/29.3\%$ var, $\Delta\text{EOF}_2 = -0.1088/-0.1043\,^\circ\text{C/std}$, gradient contribution **$+0.2151 / +0.2290\,^\circ\text{C}/44\text{ yr}$** ($r_{\text{TPI}} = +0.91/+0.92$); **EOF2 (AMV-labeled):** $22.3\%/22.8\%$ var, $\Delta\text{EOF}_2 = +0.0439/+0.0328$, contribution **$+0.1538 / +0.1118$** ($r_{\text{NA}} = +0.77/+0.78$); **EOF3:** $8.5\%/8.3\%$, contribution $+0.0036 / +0.0218$.
+    - *Global-mean ($\beta G$) detrending (residual $+0.4238$, $\beta G = +0.0432$):* **EOF1 (IPO):** $33.9\%/33.0\%$ var, $\Delta\text{EOF}_2 = -0.1180/-0.1100$, contribution jumps to **$+0.3553 / +0.3354\,^\circ\text{C}/44\text{ yr}$** ($83.8\%/79.1\%$ of residual, $r_{\text{TPI}} = +0.97/+0.95$); **EOF2:** $13.5\%/13.9\%$ var, $\Delta\text{EOF}_2 = -0.0008/-0.0033$, contribution collapses to **$-0.0018 / -0.0077$** ($r_{\text{NA}} = +0.44/+0.53$); **EOF3:** $9.6\%/9.3\%$ var, $\Delta\text{EOF}_2 = +0.1040/+0.0883$, contribution **$+0.0671 / +0.0938$** ($r_{\text{NA}} = +0.40/+0.47$).
+  - **HadISST1 & COBE-SST2 cross-checks:** Confirm the identical migration under global-mean detrending—EOF2 reverses sign ($-0.0618$ HadISST1, $-0.0318$ COBE-SST2 under $\sqrt{\cos\phi}$), while EOF1 (IPO, $r_{\text{TPI}} = 0.98$) captures $+0.2475$ (HadISST1, plus $\beta G = +0.3207$) and $+0.3308$ (COBE-SST2, plus $\beta G = +0.2772$) alongside secondary EOF3 contributions ($+0.1201$ and $+0.0641$).
+- **Redone full 10-model (481-member) global-mean-detrended mode matching across `gEOF1`, `gEOF2`, `gEOF3`, plus $\beta_m \to \beta_{\text{obs}}$ pattern replacement (`Table 2C`):**
+  - **Old number:** Single unmatched/unverified `Glob-dt Shift = -0.0019` using `de_obs_g(EOF2) ≈ 0`.
+  - **New numbers (`cos` / $\sqrt{\cos\phi}$ 10-LE MMM, 1979–2022, $^\circ\text{C}/44\text{ yr}$):**
+    - Matched `gEOF1` (IPO, mean spatial $r = 0.791 / 0.779$, forced variance $8.8\%$): pattern swap **`+0.0197 / +0.0164`** (`scale_0`) or **`+0.0205 / +0.0171`** (`scale_2`); forced-PC removal **`-0.0617 / -0.0587`**.
+    - Matched `gEOF2` (mean $r = 0.548 / 0.540$, forced $13.5\% / 15.2\%$): swap **`-0.0136 / -0.0246`** (explicitly noting near-zero observed `gEOF2` loading).
+    - Matched `gEOF3` (mean $r = 0.370 / 0.360$, forced $12.3\% / 11.5\%$; strong positive observed loading $+0.104/+0.088$): swap **`-0.0213 / -0.0185`**.
+    - Best-$\text{NA}_{\text{gdt}}$-correlated model mode forced onto observed `gEOF2` / `gEOF3`: **`-0.0338 / +0.0846`** (`cos`) or **`-0.0244 / +0.0689`** ($\sqrt{\cos\phi}$).
+    - **Forced warming-pattern swap $\beta_m(x) \to \beta_{\text{obs}}(x)$ on $G_m(t)$:** **`+0.2829 °C/44 yr`** (positive in all 10 models, $+0.0883$ to $+0.3769$), recovering $92.1\%$ of Lin & Watanabe's $+0.3071$ shift and confirming that the reconciliation resides in the global-mean-correlated forced pattern $\beta(x)G(t)$ rather than in any $G$-orthogonal residual Pacific EOF.
+
+---
+
+## Request 3: Recomputing Byrne et al. (2025) FPR & CMIP Internal Null Under Exact $p<0.05$ + $1/\sigma^2$ WLS
+
+> **Reviewer request:** *"Please recompute the false-positive rates and the CMIP internal null for Byrne et al.'s stated procedure (only windows with p<0.05, combined by weighted least squares with 1/sigma^2 weights), or describe them as results for a different unweighted, unfiltered test, since a simple white-noise check with the filter and weights gives far lower rates at long window lengths (at 100 years about 6% of all trials, or 25% of trials with at least three significant windows, rather than 82%, using annual data as an approximation), and revise the conclusions that depend on them."*
+
+### Changes Made
+- **Explicit separation of tests:** Clearly relabeled the previous Theorem 1 closed-form covariance results (`14.5%–82.3%` annual WN FPR; `24.7%–74.6%` annual CMIP internal FPR) as results for an **unfiltered, unweighted overlapping-window OLS test**, and implemented Byrne et al. (2025)'s **exact stated procedure** (retain only windows with $p < 0.05$, require $n_{\text{sig}} \ge 3$, combine by WLS with $1/\sigma^2$ weights — reporting both residual-scaled and unscaled WLS, and both unconditional [all trials] and conditional [$n_{\text{sig}} \ge 3$] rates) across **5,000 trials** for annual WN, monthly WN, annual WN + steady linear trend, realistic monthly AR(24) Pacific variability, and all 481 annual CMIP internal realizations (`Tables 4A & 4B`).
+- **Old vs. New numbers at $L = 100$ yr (1870–2024, $\alpha = 0.05$) & CMIP internal (1920–2023):**
+  - **Annual i.i.d. white noise ($L=100$ yr):**
+    - *Old (unfiltered unweighted OLS):* `82.3%`.
+    - *New (Byrne exact $p<0.05$ + $1/\sigma^2$ scaled WLS, 5,000 trials):* $P(n_{\text{sig}}\ge 3) = 24.2\%$, **unconditional FPR = `5.3%`** (`5.8%` monthly WN), **conditional FPR (given $n_{\text{sig}}\ge 3$) = `21.9%`** (`23.1%` monthly WN)—directly confirming the reviewer's check (~6% all / ~25% conditional), while short/mid lengths ($L=20\text{--}50$ yr) remain inflated at `22.3%–29.8%` unconditional (`28.7%–49.6%` conditional), and adding a steady non-accelerating trend $+0.0191\text{ K/dec}$ raises $L=100$ unconditional FPR to `14.3%`.
+  - **481 annual CMIP internal realizations (1920–2023, $T=104$ yr):**
+    - *Old (unfiltered unweighted OLS):* `24.7%–74.6%` across $L=20\text{--}90$ yr ($60.7\%$ at $L=90$; $p_{\text{CMIP}} = 0.156\text{--}0.378$).
+    - *New (Byrne exact $p<0.05$ + $1/\sigma^2$ scaled WLS on annual CMIP internal):* unconditional FPR drops to **`16.0%`** ($L=20$), **`14.8%`** ($L=30$), **`11.4%`** ($L=50$), **`1.7%`** ($L=80$), **`1.2%`** ($L=90$), while conditional FPR (given $n_{\text{sig}}\ge 3$) remains **`37.9%–53.1%`** ($L=20\text{--}50$) and **`21.1%–29.7%`** ($L=60\text{--}90$). On annual 1920–2023 ERSSTv5 data, fewer than 3 windows pass $p<0.05$ at every $L$ ($n_{\text{sig}} = 0\text{--}2$).
+  - **Byrne et al.'s actual monthly procedure on stationary monthly AR(24) observed-ENSO variability ($\rho_1 = 0.942$, 5,000 trials, 1870–2024):**
+    - Because Byrne et al. use unadjusted monthly OLS `linregress` on ENSO-persistent monthly SST AND shrink $\sigma_{\text{wav}}$ via Eq. (3) across correlated datasets ($\bar{r}=0.9474, N_{\text{eff}}=1.041$, factor $1/2.19$ for $K=5$ or $1/1.70$ for $K=3$), the $p<0.05$ gate passes $40\%\text{--}70\%$ of zero-trend windows and **unconditional scaled-WLS FPR** reaches **`59.1%`** ($L=100$) / **`74.8%`** ($L=80$) for a single dataset ($K=1$), **`73.1%`** / **`79.5%`** for $K=3$ Eq. (3), and **`75.8%`** / **`80.2%`** for $K=5$ Eq. (3) (**`89.4%`** / **`94.3%`** unscaled WLS).
+  - **Empirical calibration of observed 1870–2024 & pre-1998 Byrne-filtered WLS (3-obs monthly Eq. 3) against monthly AR(24) null:**
+    - Mid-range lengths $L=50, 80, 100$ yr drop from naive $p = 5.8\times 10^{-4}\text{--}2.3\times 10^{-13}$ to **$p_{\text{emp}} = 0.374, 0.965, 0.515$** ($0.325, 0.941, 0.423$ under steady $+0.0191\text{ K/dec}$ trend).
+    - Extreme lengths $L=30, 120, 130$ yr drop from $p_{\text{naive}} \sim 10^{-7}\text{--}10^{-14}$ to **borderline $p_{\text{emp}} = 0.036, 0.040, 0.057$** ($0.033, 0.033, 0.036$ with steady trend), matching $\hat{\gamma}_{\text{BLUE}}$ (`1870–2024` $p_{\text{AR1}} = 0.039$, `1870–2026` $p_{\text{AR1}} = 0.065$).
+    - Pre-1998 (`1870–1997`, 128 yr): **zero** trend lengths significant under Byrne's exact monthly filtered WLS ($p_{\text{emp}} = 0.235\text{--}0.807$ across $L=20\text{--}100$ yr), confirming $\hat{\gamma}_{\text{BLUE}}$ ($p_{\text{AR1}} = 0.405$).
+- **Revised conclusions:** Withdrew the unqualified white-noise 82% claim for Byrne et al.'s procedure, transparently reported the white-noise and annual-CMIP suppression at long $L$, proved that monthly ENSO autocorrelation + Eq. (3) $\sigma_{\text{wav}}$ pooling is what generates the $59\%\text{--}80\%$ unconditional FPR in Byrne et al.'s actual monthly test, and tempered the 1870–2024 observational conclusion to distinguish insignificant mid-range/pre-1998 lengths from borderline extreme-length / BLUE curvature ($p \approx 0.04$ through 2024, $0.065$ through 2026).

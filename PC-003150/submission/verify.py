@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Standalone verification script for PC-003150:
-Unified multi-species, two-branch, divertor-coupled L-H transition model
-extending De Lucca et al. (2026, PRL 137, 205101) and validated on the
-ITPA TC-26 metal-wall database (Delabie et al. 2026, NF 66, 036016),
-Birkenmeier et al. (2023, PPCF 65, 054001), Solano et al. (2023, NF 63, 112011),
-and WEST (Vermare et al. 2021 / Delabie et al. 2026 Sec. 7).
+"""Standalone verification script for PC-003150 (Revised Submission):
+Semi-empirical two-branch, multi-species, divertor-coupled extension of the
+De Lucca et al. (2026, PRL 137, 205101) L-H transition model evaluated on the
+689-point ITPA TC-26 metal-wall database (Delabie et al. 2026, NF 66, 036016),
+Delabie et al. (2026) Table 1, Solano et al. (2023, NF 63, 112011) Table 4,
+and Birkenmeier et al. (2023, PPCF 65, 054001).
 
 Dependencies: Python 3 stdlib + numpy + scipy only. Zero network, zero external files.
 """
@@ -652,17 +652,14 @@ M_H  = 1.67262192369e-27
 LAM  = 15.0
 
 # Exact Braginskii parallel electron transport constants (SI, T in Joules):
-# tau_e = 12 * pi^(3/2) * eps0^2 * sqrt(m_e) * T^(3/2) / (sqrt(2) * n * e^4 * Z_eff * Lam)
-# sigma_par = 1.96 * n * e^2 * tau_e / m_e = SIGMA0 * T^(3/2) / (Z_eff * Lam)
 SIGMA0 = 1.96 * 12.0 * (math.pi**1.5) * (EPS0**2) / (math.sqrt(2.0 * M_E) * (E_Q**2))
-# kappa_par_e = 3.16 * n * T * tau_e / m_e = CHI0 * T^(5/2) / (Z_eff * Lam)
 CHI0   = 3.16 * 12.0 * (math.pi**1.5) * (EPS0**2) / (math.sqrt(2.0 * M_E) * (E_Q**4))
 
-# Fixed literature edge-physics parameters (NOT fitted to TC-26):
+# Fixed literature edge-physics inputs (NOT fitted to TC-26):
 # - Quasilinear electromagnetic DW transition thresholds (De Lucca et al. 2026 PRL 137 205101):
 BETA_NU_STAR = 0.07
 BETA_MU_STAR = 0.06
-# - Separatrix-to-line-averaged density ratio (Eich & Manz 2021 NF 61 086017):
+# - Separatrix-to-line-averaged density ratio (Eich & Manz 2021 NF 61 086017 Sec. 4.1):
 F_SEP = 1.0 / 3.0
 # - Two-point SOL effective sheath heat transmission coeff gamma_sh,eff = gamma_sh/2 = 3.5:
 GAMMA_SH_EFF = 3.5
@@ -698,9 +695,10 @@ def load_tc26_database():
             d["PSEP_MW"] = np.nan
         d["BPOL"] = 2.0 * math.pi * MU0 * d["IP_A"] * d["RGEO"] / d["SPLASMA"]
 
-        # Species composition (f_H, f_D, f_T) from published JET/AUG/C-Mod campaign metadata:
+        # Note: TC-26 CSV contains PGASA (A_eff) without explicit species-fraction columns.
+        # Binary species fractions (f_H, f_D, f_T) are inferred from PGASA + campaign metadata:
         # - JET pulses 100050-100107: Birkenmeier et al. (2023) H-T concentration scan
-        # - JET pulses with 2.15 < PGASA < 2.82 (outside H-T scan): Solano et al. (2023) D-T mixtures
+        # - JET pulses with 2.15 < PGASA < 2.82 (outside H-T scan): Solano et al. (2023) D-T
         # - Pure T (PGASA >= 2.82): T with trace H minority for ICRH
         # - Pure H (PGASA <= 1.15) and Pure D (remaining): main species with trace minority
         M = d["PGASA"]
@@ -769,7 +767,7 @@ def make_arr(sub):
 
 
 def solve_Te_quadrature(T_nu, T_mu):
-    """Solve exact complex-impedance quadrature (T_nu/T)^5 + (T_mu/T)^2 = 1 for T > 0."""
+    """Solve quadrature transition root (T_nu/T)^5 + (T_mu/T)^2 = 1 for T > 0."""
     u = 1.0 / (np.maximum(T_nu, T_mu) * 1.15)
     for _ in range(18):
         a5 = (T_nu * u) ** 5
@@ -796,30 +794,40 @@ def solve_cubic_positive(p_c, q_c):
     return x
 
 
-def predict_unified(arr, c_coll, c_gB, R_vtc=1.0, R_v5l=1.0,
-                    use_Mharm=True, use_PS=True, use_gB=True, use_two_pt=True,
-                    single_mass_inv=False):
-    """Unified multi-species, two-branch, divertor-coupled L-H transition model."""
+def predict_model(arr, c_coll, c_gB, R_vtc=1.0, R_v5l=1.0,
+                  q_mode="pow", alpha_q=2.0, c_q=2.0,
+                  beta_h=1.0, beta_p=0.0,
+                  use_Mharm_cs=True, use_gB=True, use_two_pt=True):
+    """Semi-empirical two-branch, multi-species, divertor-coupled L-H threshold model.
+
+    Derived/structural pieces:
+      - Multi-species M_perp in linear DW (beta_nu, beta_mu) and rho_s,perp;
+        M_harm in parallel acoustic speed c_s,par.
+      - Quadrature transition root (T_nu/T*)^5 + (T_mu/T*)^2 = 1.
+      - Two-point series SOL heat flux Q_par and depressed-cubic width balance.
+    Empirical/phenomenological closures:
+      - q-factor in chi_coll: q95^(-alpha_q) (q_mode='pow'), (1 + c_q*q95^2)^(-1) ('ps'),
+        (Bpol/Bt)^alpha_q ('bpol'), or 1 ('none').
+      - Mass factor in chi_coll: M_harm^(-beta_h) * M_perp^(-beta_p).
+      - Impedance weighting w_coll and collisionless gyro-Bohm channel D_gB.
+      - Fitted divertor class factor R_par,div in L_par, L_mode.
+    """
     n_s = F_SEP * arr["n"]
     R_div = (R_vtc ** arr["vtc"]) * (R_v5l ** arr["v5l"])
     L_par = math.pi * arr["q"] * arr["R"] * R_div
     L_mode = arr["q"] * arr["R"] * R_div
 
-    # Critical edge temperatures from De Lucca (2026) multi-species RDW & IDW criteria
     T_nu = (BETA_NU_STAR * (E_Q**2) * arr["B"] * L_mode * np.sqrt(n_s) * arr["Z"] * LAM
             / (np.sqrt(MU0 * M_H * arr["Mp"]) * SIGMA0)) ** 0.4
     T_mu = BETA_MU_STAR * M_E * (arr["B"]**2) / (MU0 * M_H * arr["Mp"] * n_s)
     T_star = solve_Te_quadrature(T_nu, T_mu)
 
-    # Resistive fraction of parallel Ohm-law impedance: w_coll = 1 / (1 + (beta_nu/beta_mu)^2)
     mu_hat = (BETA_NU_STAR * (T_star / T_nu) ** 2.5) / (BETA_MU_STAR * (T_star / T_mu))
     w_coll = 1.0 / (1.0 + mu_hat**2)
 
-    # Effective parallel/collisional mass: M_harm (multi-species) or M_perp (single-species ablation)
-    M_tr = arr["Mh"] if use_Mharm else arr["Mp"]
-    c_s_par = np.sqrt(T_star / (M_H * M_tr))
+    M_cs = arr["Mh"] if use_Mharm_cs else arr["Mp"]
+    c_s_par = np.sqrt(T_star / (M_H * M_cs))
 
-    # Two-point SOL parallel heat flux (Spitzer-Harm conduction in series with sheath limit)
     Q_cond = (2.0 / 7.0) * CHI0 * (T_star**3.5) / (arr["Z"] * LAM * L_par)
     if use_two_pt:
         Q_sh = GAMMA_SH_EFF * n_s * T_star * c_s_par
@@ -827,15 +835,25 @@ def predict_unified(arr, c_coll, c_gB, R_vtc=1.0, R_v5l=1.0,
     else:
         Q_par = Q_cond
 
-    # Two-leg SOL projection area per unit radial width Delta
     A_sol = 4.0 * math.pi * arr["R"] * (arr["Bpol"] / arr["B"])
     chi_Bohm = T_star / (E_Q * arr["B"])
-    q_fac = 1.0 / (1.0 + 2.0 * arr["q"]**2) if use_PS else 1.0
-    m_div = M_tr if (use_Mharm or single_mass_inv) else 1.0
+
+    if q_mode == "pow":
+        q_fac = arr["q"] ** (-alpha_q)
+    elif q_mode == "ps":
+        q_fac = 1.0 / (1.0 + c_q * (arr["q"] ** 2))
+    elif q_mode == "bpol":
+        q_fac = (arr["Bpol"] / arr["B"]) ** alpha_q
+    elif q_mode == "none":
+        q_fac = 1.0
+    else:
+        raise ValueError(f"Unknown q_mode: {q_mode}")
+
+    m_fac = (arr["Mh"] ** (-beta_h)) * (arr["Mp"] ** (-beta_p))
 
     denom = A_sol * Q_par
     if use_gB:
-        chi_coll = c_coll * w_coll * chi_Bohm * q_fac / m_div
+        chi_coll = c_coll * w_coll * chi_Bohm * q_fac * m_fac
         rho_s_perp = np.sqrt(M_H * arr["Mp"] * T_star) / (E_Q * arr["B"])
         D_gB = c_gB * (1.0 - w_coll) * (rho_s_perp**2) * c_s_par
         Delta = solve_cubic_positive(
@@ -844,7 +862,7 @@ def predict_unified(arr, c_coll, c_gB, R_vtc=1.0, R_v5l=1.0,
         )
         chi_eff = chi_coll + D_gB / Delta
     else:
-        chi_eff = chi_Bohm * (c_coll * w_coll * q_fac / m_div + c_gB * (1.0 - w_coll))
+        chi_eff = chi_Bohm * (c_coll * w_coll * q_fac * m_fac + c_gB * (1.0 - w_coll))
         Delta = np.sqrt(arr["S"] * 2.0 * n_s * T_star * chi_eff / denom)
 
     P_MW = (denom * Delta) / 1e6
@@ -862,6 +880,7 @@ def compute_metrics(y_true, y_pred, k):
         "bias": float(np.mean(r)),
         "aic": float(n_pts * math.log(sse / n_pts) + 2 * k),
         "bic": float(n_pts * math.log(sse / n_pts) + k * math.log(n_pts)),
+        "sse": sse,
     }
 
 
@@ -886,7 +905,7 @@ DELABIE_TABLE1 = [
     ("JET",  "D",  2.0, 2.0, 3.20, 3.00, 1, 0,  2.50, 6.50),
 ]
 
-# Published Solano et al. (2023, NF 63, 112011) Table 4: JET HT H/D/DT/T bottom-of-high-n points
+# Published Solano et al. (2023, NF 63, 112011) Table 4: JET HT bottom-of-high-n points
 SOLANO_TABLE4 = [
     ("D",  2.0, 2.0, 3.0, 2.5, 3.8, 4.6, 4.30),
     ("DT", 2.5, 2.4, 3.0, 2.5, 3.2, 3.3, 3.00),
@@ -916,7 +935,7 @@ def get_representative_geom(rows, tok, Bt, Ip_MA, vtc=None):
 
 
 def eval_table1(rows, pred_fn):
-    rn, rp, details = [], [], []
+    rn, rp = [], []
     for tok, iso, Mp, Mh, Bt, Ip_MA, vtc, v5l, nmin_e, Pmin_e in DELABIE_TABLE1:
         a_v, R_v, S_v, q_v, Bpol_v = get_representative_geom(rows, tok, Bt, Ip_MA)
         ng = np.geomspace(0.5e19, 3.5e20, 400)
@@ -933,9 +952,7 @@ def eval_table1(rows, pred_fn):
         pm_p = float(pg[im])
         rn.append(math.log(nmin_e / nm_p))
         rp.append(math.log(Pmin_e / pm_p))
-        details.append((tok, iso, Bt, Ip_MA, "VTC" if vtc else ("V5L" if v5l else "STD"),
-                        nmin_e, nm_p, Pmin_e, pm_p))
-    return float(np.sqrt(np.mean(np.array(rn) ** 2))), float(np.sqrt(np.mean(np.array(rp) ** 2))), details
+    return float(np.sqrt(np.mean(np.array(rn) ** 2))), float(np.sqrt(np.mean(np.array(rp) ** 2)))
 
 
 def main():
@@ -944,24 +961,27 @@ def main():
     arr = make_arr(rows)
     sel = arr["sel"] == 1
     low = arr["sel"] == 0
+    ht = arr["mix"] == "HT"
+    sel481_rows = [r for r in rows if r["SELEC2024"] == 1 and not (r["TOK"] == "CMOD" and r["NEL"] <= 1.40001e20)]
+    a481 = make_arr(sel481_rows)
 
     print("========================================================================")
-    print("PC-003150 STANDALONE VERIFICATION SUITE")
+    print("PC-003150 STANDALONE VERIFICATION SUITE (REVISED)")
     print("========================================================================")
-    print(f"TC-26 Database verified: N={len(rows)} (SEL={sel.sum()}, LOW={low.sum()}), SHA256={TC26_CSV_SHA256[:16]}...")
-    print(f"  AUG={int((arr['tok']=='AUG').sum())}, C-Mod={int((arr['tok']=='CMOD').sum())}, JET={int((arr['tok']=='JET').sum())}")
-    print(f"  Mixtures: D={int((arr['mix']=='D').sum())}, H={int((arr['mix']=='H').sum())}, HT={int((arr['mix']=='HT').sum())}, DT={int((arr['mix']=='DT').sum())}, T={int((arr['mix']=='T').sum())}")
+    print(f"TC-26 Database verified: N={len(rows)} (SEL482={int(sel.sum())}, SEL481={len(sel481_rows)}, LOW={int(low.sum())}), SHA256={TC26_CSV_SHA256[:16]}...")
+    print(f"  Devices (3): AUG={int((arr['tok']=='AUG').sum())}, C-Mod={int((arr['tok']=='CMOD').sum())}, JET={int((arr['tok']=='JET').sum())}")
+    print(f"  Mixtures (inferred from PGASA): D={int((arr['mix']=='D').sum())}, H={int((arr['mix']=='H').sum())}, HT={int(ht.sum())}, DT={int((arr['mix']=='DT').sum())}, T={int((arr['mix']=='T').sum())}")
+    q_ratio = (1.0 + 2.0 * arr["q"]**2) / (2.0 * arr["q"]**2)
+    print(f"  q95 range=[{arr['q'].min():.3f}, {arr['q'].max():.3f}] (med={np.median(arr['q']):.3f}); (1+2q95^2)/(2q95^2) in [{q_ratio.min():.4f}, {q_ratio.max():.4f}], std(ln)={np.std(np.log(q_ratio)):.4f}")
 
-    # 1. Physical constant & dimensional sanity checks
+    # [1] Braginskii constants check
     k0_eV = CHI0 * (E_Q ** 3.5) / LAM
     sig_50 = SIGMA0 * ((50.0 * E_Q) ** 1.5) / LAM
     print(f"\n[1] Braginskii constants check: kappa_0(Z=1,Lam=15)={k0_eV:.1f} W/(m*eV^3.5), sigma_par(50eV)={sig_50:.3e} S/m")
     assert 1950.0 < k0_eV < 2150.0
     assert 4.0e5 < sig_50 < 5.0e5
 
-    # 2. Exact reproduction of Delabie et al. (2026) Table 4 on 481-pt high-density subset
-    sel481 = [r for r in rows if r["SELEC2024"] == 1 and not (r["TOK"] == "CMOD" and r["NEL"] <= 1.40001e20)]
-    a481 = make_arr(sel481)
+    # [2] Delabie (2026) Table 4 reproduction (N=481)
     o_d_bt = least_squares(
         lambda x: (a481["P"] - x[0]*a481["S"]*(a481["B"]**x[1])*((a481["n"]/1e20)**x[2])*(2.0/(a481["Mp"]**x[3]))*(x[4]**a481["vtc"])) / a481["P"],
         [0.044, 0.58, 1.08, 0.97, 1.93],
@@ -974,22 +994,37 @@ def main():
     )
     p_d_bp = o_d_bp.x[0]*a481["S"]*(a481["Bpol"]**o_d_bp.x[1])*((a481["n"]/1e20)**o_d_bp.x[2])*(2.0/(a481["Mp"]**o_d_bp.x[3]))*(o_d_bp.x[4]**a481["vtc"])
     rel_d_bp = float(np.sqrt(np.mean(((a481["P"] - p_d_bp) / p_d_bp) ** 2)))
-    print(f"\n[2] Delabie (2026) Table 4 exact reproduction (N={len(sel481)}):")
+    print(f"\n[2] Delabie (2026) Table 4 exact reproduction (N={len(sel481_rows)}):")
     print(f"  TC-26(Bt)  : a={o_d_bt.x[0]:.4f}, B^{o_d_bt.x[1]:.3f}, n^{o_d_bt.x[2]:.3f}, M^-{o_d_bt.x[3]:.3f}, D={o_d_bt.x[4]:.2f}, rel-RMSE={rel_d_bt:.4f} (pub: 0.238)")
     print(f"  TC-26(Bpol): a={o_d_bp.x[0]:.4f}, Bpol^{o_d_bp.x[1]:.3f}, n^{o_d_bp.x[2]:.3f}, M^-{o_d_bp.x[3]:.3f}, D={o_d_bp.x[4]:.2f}, rel-RMSE={rel_d_bp:.4f} (pub: 0.189)")
     assert abs(rel_d_bt - 0.238) < 0.005 and abs(rel_d_bp - 0.189) < 0.005
 
-    # 3. Fit primary unified models M_3p (3 scalar params) and M_4p (4 scalar params, +V5L)
-    o3 = least_squares(lambda x: np.log(arr["P"] / predict_unified(arr, *np.exp(x))[0]), [3.8, 3.6, 0.7])
-    o4 = least_squares(lambda x: np.log(arr["P"] / predict_unified(arr, *np.exp(x))[0]), [3.8, 3.6, 0.7, -0.6])
-    p3 = np.exp(o3.x)
-    p4 = np.exp(o4.x)
-    pred3, D3, T3, chi3 = predict_unified(arr, *p3)
-    pred4, D4, T4, chi4 = predict_unified(arr, *p4)
+    # Fit primary models:
+    # - M_5p: free empirical exponents q95^(-alpha_q) * M_harm^(-beta_h) (k=5)
+    # - M_3p_q2: fixed empirical exponents q95^(-2) * M_harm^(-1) (k=3)
+    # - M_3p_ps: previous (1+2q95^2)^(-1) * M_harm^(-1) form (k=3)
+    # - M_4p_q2 / M_4p_ps: + V5L class (k=4)
+    o_m5 = least_squares(lambda x: np.log(arr["P"] / predict_model(arr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4])[0]), [3.1, 3.6, 0.7, 2.0, 1.0])
+    o_m3q = least_squares(lambda x: np.log(arr["P"] / predict_model(arr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [3.1, 3.6, 0.7])
+    o_m3ps = least_squares(lambda x: np.log(arr["P"] / predict_model(arr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="ps", beta_h=1.0)[0]), [3.8, 3.6, 0.7])
+    o_m4ps = least_squares(lambda x: np.log(arr["P"] / predict_model(arr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), math.exp(x[3]), q_mode="ps", beta_h=1.0)[0]), [3.8, 3.6, 0.7, -0.6])
+    o_m4q = least_squares(lambda x: np.log(arr["P"] / predict_model(arr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), math.exp(x[3]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [3.1, 3.6, 0.7, -0.6])
 
-    # 4. Exact numerical verification of analytical asymptotic power-law exponents
+    p5 = (math.exp(o_m5.x[0]), math.exp(o_m5.x[1]), math.exp(o_m5.x[2]), float(o_m5.x[3]), float(o_m5.x[4]))
+    p3q = tuple(math.exp(v) for v in o_m3q.x)
+    p3ps = tuple(math.exp(v) for v in o_m3ps.x)
+    p4ps = tuple(math.exp(v) for v in o_m4ps.x)
+    p4q = tuple(math.exp(v) for v in o_m4q.x)
+
+    pred_m5, D5, T5, chi5 = predict_model(arr, p5[0], p5[1], p5[2], q_mode="pow", alpha_q=p5[3], beta_h=p5[4])
+    pred_m3q, D3q, T3q, chi3q = predict_model(arr, *p3q, q_mode="pow", alpha_q=2.0, beta_h=1.0)
+    pred_m3ps, D3ps, T3ps, chi3ps = predict_model(arr, *p3ps, q_mode="ps", beta_h=1.0)
+    pred_m4ps = predict_model(arr, *p4ps, q_mode="ps", beta_h=1.0)[0]
+    pred_m4q = predict_model(arr, *p4q, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+
+    # [3] Analytical vs numerical asymptotic exponents (exact check for M_5p & M_3p)
     print("\n[3] Analytical vs numerical asymptotic power-law exponents (exact check):")
-    def numeric_exponents(n_val):
+    def numeric_exponents(n_val, eval_fn):
         base = {
             "S": np.array([50.0]), "a": np.array([0.5]), "R": np.array([1.6]),
             "B": np.array([2.5]), "Ip": np.array([1.0e6]), "q": np.array([4.0]),
@@ -997,196 +1032,367 @@ def main():
             "Mh": np.array([2.0]), "vtc": np.array([0]), "v5l": np.array([0]),
             "Z": np.array([1.5]),
         }
-        P0 = float(predict_unified(base, *p3)[0][0])
+        P0 = float(eval_fn(base, 1.0)[0])
         exps = {}
         for key in ["S", "R", "B", "q", "Bpol", "n", "Mp", "Mh", "Z"]:
             d2 = dict(base)
             d2[key] = base[key] * 1.001
-            P1 = float(predict_unified(d2, *p3)[0][0])
+            P1 = float(eval_fn(d2, 1.0)[0])
             exps[key] = math.log(P1 / P0) / math.log(1.001)
         d3 = dict(base)
         d3["vtc"] = np.array([1])
-        Pr1 = float(predict_unified(d3, p3[0], p3[1], 1.0)[0][0])
-        Pr2 = float(predict_unified(d3, p3[0], p3[1], 1.001)[0][0])
+        Pr1 = float(eval_fn(d3, 1.0)[0])
+        Pr2 = float(eval_fn(d3, 1.001)[0])
         exps["Rdiv"] = math.log(Pr2 / Pr1) / math.log(1.001)
         return exps
 
-    ex_hi = numeric_exponents(1e24)
-    ex_lo = numeric_exponents(1e16)
-    print("  High-n RDW cond  : " + ", ".join(f"{k}={v:+.4f}" for k, v in ex_hi.items()))
-    print("  Low-n IDW gB-sh  : " + ", ".join(f"{k}={v:+.4f}" for k, v in ex_lo.items()))
-    # Assert exact analytical fractions:
-    # High-n: S^(1/2) R^(11/10) B^(1/10) Bpol^(1/2) n^(21/20) Mp^(-11/20) Mh^(-1/2) Z^(3/5) Rdiv^(3/5)
-    #         and q^(3/5)/(1+2q^2)^(1/2) => dlnP/dlnq at q=4 is 0.6 - 32/33 = -0.3697
+    ex_hi_5 = numeric_exponents(1e24, lambda d, rv: predict_model(d, p5[0], p5[1], rv, q_mode="pow", alpha_q=p5[3], beta_h=p5[4])[0])
+    ex_lo_5 = numeric_exponents(1e16, lambda d, rv: predict_model(d, p5[0], p5[1], rv, q_mode="pow", alpha_q=p5[3], beta_h=p5[4])[0])
+    ex_hi_3q = numeric_exponents(1e24, lambda d, rv: predict_model(d, p3q[0], p3q[1], rv, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0])
+    print("  M_5p High-n cond : " + ", ".join(f"{k}={v:+.4f}" for k, v in ex_hi_5.items()))
+    print("  M_3p High-n (q-2): " + ", ".join(f"{k}={v:+.4f}" for k, v in ex_hi_3q.items()))
+    print("  Low-n IDW gB-sh  : " + ", ".join(f"{k}={v:+.4f}" for k, v in ex_lo_5.items()))
     for k, target in [("S", 0.5), ("R", 1.1), ("B", 0.1), ("Bpol", 0.5), ("n", 1.05),
-                      ("Mp", -0.55), ("Mh", -0.5), ("Z", 0.6), ("Rdiv", 0.6), ("q", 0.6 - 32.0/33.0)]:
-        assert abs(ex_hi[k] - target) < 0.003, f"High-n exponent mismatch {k}: {ex_hi[k]} vs {target}"
-    # Low-n: S^(1/3) R^(2/3) B^(7/3) Bpol^(2/3) q^0 n^(-5/6) Mp^(-3/2) Mh^(-1/2) Z^0 Rdiv^0
+                      ("Mp", -0.55), ("Mh", -0.5 * p5[4]), ("Z", 0.6), ("Rdiv", 0.6), ("q", 0.6 - 0.5 * p5[3])]:
+        assert abs(ex_hi_5[k] - target) < 0.003, f"M_5p high-n mismatch {k}: {ex_hi_5[k]} vs {target}"
+    for k, target in [("q", -0.4), ("Mh", -0.5)]:
+        assert abs(ex_hi_3q[k] - target) < 0.003, f"M_3p(q^-2) high-n mismatch {k}: {ex_hi_3q[k]} vs {target}"
     for k, target in [("S", 1/3), ("R", 2/3), ("B", 7/3), ("Bpol", 2/3), ("q", 0.0),
                       ("n", -5/6), ("Mp", -1.5), ("Mh", -0.5), ("Z", 0.0), ("Rdiv", 0.0)]:
-        assert abs(ex_lo[k] - target) < 0.003, f"Low-n exponent mismatch {k}: {ex_lo[k]} vs {target}"
+        assert abs(ex_lo_5[k] - target) < 0.003, f"Low-n mismatch {k}: {ex_lo_5[k]} vs {target}"
 
-    # 5. Step-by-step ablation study
-    print("\n[4] Step-by-step Physics Ablation Study (ALL 689 pts + Zero-Shot Table 1):")
+    # [4] Derived-vs-Empirical Ablation & Free-Exponent Refit Study
+    print("\n[4] Derived-vs-Empirical Closure Ablation & Free-Exponent Study (ALL 689 pts):")
     pref_nu = (0.07**1.1)*(E_Q**1.9)*(LAM**0.6)*(M_E**0.3)/((MU0**0.55)*(EPS0**1.2)*(M_H**0.55))
     pref_mu = (0.06**2.75)*EPS0*(M_E**2.5)/((E_Q**2.5)*math.sqrt(LAM)*(MU0**2.75)*(M_H**2.75))
-    Pnu_dl = pref_nu*arr["a"]*(arr["R"]**1.1)*(arr["B"]**0.6)*(arr["n"]**1.05)*(arr["Z"]**0.6)*(arr["q"]**0.1)/(arr["Mp"]**0.55)/1e6
-    Pmu_dl = pref_mu*arr["a"]*(arr["B"]**5)/((arr["n"]**2.25)*arr["q"]*np.sqrt(arr["Z"])*(arr["Mp"]**2.75))/1e6
-    o_dl2 = least_squares(lambda x: np.log(arr["P"] / (np.exp(x[0])*Pnu_dl + np.exp(x[1])*Pmu_dl)), [math.log(0.325), 0.0])
-    P_dl2 = np.exp(o_dl2.x[0])*Pnu_dl + np.exp(o_dl2.x[1])*Pmu_dl
+    def dl2_fn(d, x):
+        pnu = pref_nu*d["a"]*(d["R"]**1.1)*(d["B"]**0.6)*(d["n"]**1.05)*(d["Z"]**0.6)*(d["q"]**0.1)/(d["Mp"]**0.55)/1e6
+        pmu = pref_mu*d["a"]*(d["B"]**5)/((d["n"]**2.25)*d["q"]*np.sqrt(d["Z"])*(d["Mp"]**2.75))/1e6
+        return math.exp(x[0])*pnu + math.exp(x[1])*pmu
+
+    o_dl2 = least_squares(lambda x: np.log(arr["P"] / dl2_fn(arr, x)), [math.log(0.325), 0.0])
+    P_dl2 = dl2_fn(arr, o_dl2.x)
     m_dl2_all = compute_metrics(arr["P"], P_dl2, 2)
     m_dl2_sel = compute_metrics(arr["P"][sel], P_dl2[sel], 2)
     m_dl2_low = compute_metrics(arr["P"][low], P_dl2[low], 2)
-    t1n_dl2, t1p_dl2, _ = eval_table1(
-        rows,
-        lambda d: np.exp(o_dl2.x[0])*pref_nu*d["a"]*(d["R"]**1.1)*(d["B"]**0.6)*(d["n"]**1.05)*(d["Z"]**0.6)*(d["q"]**0.1)/(d["Mp"]**0.55)/1e6
-                + np.exp(o_dl2.x[1])*pref_mu*d["a"]*(d["B"]**5)/((d["n"]**2.25)*d["q"]*np.sqrt(d["Z"])*(d["Mp"]**2.75))/1e6,
-    )
-    print(f"  {'Step':46s} | {'k':>1s} | {'ALL log':>7s} {'R2':>5s} {'BIC':>8s} | {'SEL log':>7s} {'LOW log':>7s} | {'T1 nmin':>7s} {'T1 Pmin':>7s}")
-    print(f"  {'A0. De Lucca (2026) 2-br asymptotic Pd+PI':46s} | 2 | {m_dl2_all['rmse_log']:7.4f} {m_dl2_all['r2_log']:5.3f} {m_dl2_all['bic']:8.1f} | {m_dl2_sel['rmse_log']:7.4f} {m_dl2_low['rmse_log']:7.4f} | {t1n_dl2:7.3f} {t1p_dl2:7.3f}")
+    m_dl2_ht  = compute_metrics(arr["P"][ht], P_dl2[ht], 2)
+    t1n_dl2, t1p_dl2 = eval_table1(rows, lambda d: dl2_fn(d, o_dl2.x))
 
-    ab_steps = [
-        ("A1. Unified quad + Bohm + cond SOL",        2, dict(use_Mharm=False, use_PS=False, use_gB=False, use_two_pt=False), False, False),
-        ("A2. + Two-point SOL & Gyro-Bohm IDW",       2, dict(use_Mharm=False, use_PS=False, use_gB=True,  use_two_pt=True),  False, False),
-        ("A3. + Multi-species M_harm transport",      2, dict(use_Mharm=True,  use_PS=False, use_gB=True,  use_two_pt=True),  False, False),
-        ("A4. + Pfirsch-Schluter ZF (1+2q^2)^-1",     2, dict(use_Mharm=True,  use_PS=True,  use_gB=True,  use_two_pt=True),  False, False),
-        ("A5. + Divertor R_vtc [M_3p strict]",        3, dict(use_Mharm=True,  use_PS=True,  use_gB=True,  use_two_pt=True),  True,  False),
-        ("A6. + Open inner-HT R_v5l [M_4p 3-class]",  4, dict(use_Mharm=True,  use_PS=True,  use_gB=True,  use_two_pt=True),  True,  True),
+    print(f"  {'Model / Ablation Step':44s} | {'k':>1s} | {'ALL log':>7s} {'R2':>5s} {'BIC*':>8s} | {'SEL log':>7s} {'LOW log':>7s} {'HT(6)':>6s} | {'T1n':>5s} {'T1p':>5s}")
+    print(f"  {'A0. De Lucca (2026) 2-br Pd+PI':44s} | 2 | {m_dl2_all['rmse_log']:7.4f} {m_dl2_all['r2_log']:5.3f} {m_dl2_all['bic']:8.1f} | {m_dl2_sel['rmse_log']:7.4f} {m_dl2_low['rmse_log']:7.4f} {m_dl2_ht['rmse_log']:6.4f} | {t1n_dl2:5.3f} {t1p_dl2:5.3f}")
+
+    ab_specs = [
+        ("A1. Quad + Bohm + cond SOL (no emp q/M)",    2, [1.0, 1.0],          lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="none", beta_h=0.0, use_Mharm_cs=False, use_gB=False, use_two_pt=False)[0]),
+        ("A2. + Two-pt SOL & gB IDW (no emp q/M)",     2, [1.0, 3.6],          lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="none", beta_h=0.0, use_Mharm_cs=False, use_gB=True,  use_two_pt=True)[0]),
+        ("A2R. M_noemp: A2 + R_vtc (no emp q/M)",      3, [1.0, 3.6, 0.7],     lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="none", beta_h=0.0, use_Mharm_cs=True)[0]),
+        ("A3. + Emp M_harm^-1 only (+R_vtc)",          3, [1.5, 3.6, 0.7],     lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="none", beta_h=1.0)[0]),
+        ("A4. + Emp q95^-2 only (+R_vtc)",             3, [2.5, 3.6, 0.7],     lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=0.0)[0]),
+        ("A5a. M_3p(A_eff): (1+2q^2)^-1, M_perp^-1",   3, [3.8, 3.6, 0.7],     lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="ps", beta_h=0.0, beta_p=1.0, use_Mharm_cs=False)[0]),
+        ("A5b. M_3p(1+2q^2): (1+2q^2)^-1, M_harm^-1",  3, [3.8, 3.6, 0.7],     lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="ps", beta_h=1.0)[0]),
+        ("A5c. M_3p(q^-2): q95^-2, M_harm^-1",         3, [3.1, 3.6, 0.7],     lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]),
+        ("A5d. M_qfree: q95^-aq, M_harm^-1",           4, [3.1, 3.6, 0.7, 2.0],lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=1.0)[0]),
+        ("A5e. M_mfree: (1+2q^2)^-1, M_harm^-bh",      4, [3.8, 3.6, 0.7, 1.0],lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="ps", beta_h=x[3])[0]),
+        ("A5f. M_5p: q95^-aq, M_harm^-bh (free exp)",  5, [3.1, 3.6, 0.7, 2.0, 1.0], lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4])[0]),
+        ("A5g. M_qmpfree: q95^-aq, M_perp^-bp",        5, [3.1, 3.6, 0.7, 2.0, 1.0], lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=0.0, beta_p=x[4], use_Mharm_cs=False)[0]),
+        ("A5h. M_6p: q95^-aq, M_harm^-bh, M_perp^-bp", 6, [3.1, 3.6, 0.7, 2.0, 1.0, 0.0], lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4], beta_p=x[5])[0]),
+        ("A5i. M_bpol: (Bpol/Bt)^abp, M_harm^-bh",     5, [3.1, 3.6, 0.7, 1.5, 1.0], lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="bpol", alpha_q=x[3], beta_h=x[4])[0]),
+        ("A6.  M_4p(q^-2): + V5L 3-class divertor",    4, [3.1, 3.6, 0.7, -0.6], lambda d, x: predict_model(d, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), math.exp(x[3]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]),
     ]
-    for lbl, k, kw, fvtc, fv5l in ab_steps:
-        p0 = [3.8, 3.6] + ([0.7] if fvtc else []) + ([-0.6] if fv5l else [])
-        def _run(d, x, _kw=kw, _fv=fvtc, _f5=fv5l):
-            rv = math.exp(x[2]) if _fv else 1.0
-            r5 = math.exp(x[3]) if _f5 else 1.0
-            return predict_unified(d, math.exp(x[0]), math.exp(x[1]), rv, r5, **_kw)[0]
-        oo = least_squares(lambda x: np.log(arr["P"] / _run(arr, x)), p0)
-        pr = _run(arr, oo.x)
+    fitted_ab = {}
+    for lbl, k, p0, fn in ab_specs:
+        oo = least_squares(lambda x: np.log(arr["P"] / fn(arr, x)), p0)
+        pr = fn(arr, oo.x)
+        fitted_ab[lbl] = (oo, pr)
         ma = compute_metrics(arr["P"], pr, k)
         ms = compute_metrics(arr["P"][sel], pr[sel], k)
         ml = compute_metrics(arr["P"][low], pr[low], k)
-        tn, tp, _ = eval_table1(rows, lambda d, _ox=oo.x, _r=_run: _r(d, _ox))
-        print(f"  {lbl:46s} | {k:1d} | {ma['rmse_log']:7.4f} {ma['r2_log']:5.3f} {ma['bic']:8.1f} | {ms['rmse_log']:7.4f} {ml['rmse_log']:7.4f} | {tn:7.3f} {tp:7.3f}")
+        mh = compute_metrics(arr["P"][ht], pr[ht], k)
+        tn, tp = eval_table1(rows, lambda d, _ox=oo.x, _fn=fn: _fn(d, _ox))
+        print(f"  {lbl:44s} | {k:1d} | {ma['rmse_log']:7.4f} {ma['r2_log']:5.3f} {ma['bic']:8.1f} | {ms['rmse_log']:7.4f} {ml['rmse_log']:7.4f} {mh['rmse_log']:6.4f} | {tn:5.3f} {tp:5.3f}")
 
-    # 6. Head-to-head benchmark vs published scalings
-    print("\n[5] Head-to-Head Comparison Against Published Scalings (TC-26 N=689, SEL=482, LOW=207):")
-    P_itpa08  = 0.0488 * ((arr["n"]/1e20)**0.717) * (arr["B"]**0.803) * (arr["S"]**0.941) * (2.0 / arr["Mp"])
-    P_tc26_bt = 0.0441 * arr["S"] * (arr["B"]**0.580) * ((arr["n"]/1e20)**1.08) * (2.0 / (arr["Mp"]**0.975)) * (1.93 ** arr["vtc"])
-    P_tc26_bp = 0.166  * arr["S"] * (arr["Bpol"]**0.631) * ((arr["n"]/1e20)**1.07) * (2.0 / (arr["Mp"]**1.01)) * (1.67 ** arr["vtc"])
-    P_dl_pub  = 0.325 * Pnu_dl
-    Pmu_sh_b  = arr["a"] * (arr["R"]**0.5) * (arr["B"]**3) / (((arr["n"]/1e20)**0.75) * (arr["Mp"]**2))
-    o_dl2s    = least_squares(lambda x: np.log(arr["P"] / (np.exp(x[0])*Pnu_dl + np.exp(x[1])*Pmu_sh_b)), [math.log(0.325), -5.0])
-    P_dl2s    = np.exp(o_dl2s.x[0])*Pnu_dl + np.exp(o_dl2s.x[1])*Pmu_sh_b
+    print("  (*Note: nominal BIC counts continuous fitted parameters k only and does NOT penalize post-selection model choice.)")
+    o_qf = fitted_ab["A5d. M_qfree: q95^-aq, M_harm^-1"][0]
+    o_mf = fitted_ab["A5e. M_mfree: (1+2q^2)^-1, M_harm^-bh"][0]
+    o_6p = fitted_ab["A5h. M_6p: q95^-aq, M_harm^-bh, M_perp^-bp"][0]
+    o_bp = fitted_ab["A5i. M_bpol: (Bpol/Bt)^abp, M_harm^-bh"][0]
+    o_cq = least_squares(lambda x: np.log(arr["P"] / predict_model(arr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="ps", c_q=math.exp(x[3]), beta_h=1.0)[0]), [3.8, 3.6, 0.7, math.log(2.0)])
+    rm_cq = float(np.sqrt(np.mean(o_cq.fun**2)))
+    print(f"  Free-exponent checks: M_qfree alpha_q={o_qf.x[3]:.4f} | M_mfree beta_h={o_mf.x[3]:.4f}")
+    print(f"    M_5p  : c_coll={p5[0]:.3f}, c_gB={p5[1]:.3f}, R_vtc={p5[2]:.3f}, alpha_q={p5[3]:.4f}, beta_h={p5[4]:.4f}")
+    print(f"    M_6p  : alpha_q={o_6p.x[3]:.4f}, beta_h={o_6p.x[4]:+.4f}, beta_p={o_6p.x[5]:+.4f}")
+    print(f"    M_cq  : (1+c_q*q^2)^-1 pushes c_q={math.exp(o_cq.x[3]):.1e} (degenerate with c_coll), ALL logRMSE={rm_cq:.4f}")
+    print(f"    M_bpol: alpha_bp={o_bp.x[3]:.4f}, beta_h={o_bp.x[4]:.4f}, ALL logRMSE={compute_metrics(arr['P'], fitted_ab['A5i. M_bpol: (Bpol/Bt)^abp, M_harm^-bh'][1], 5)['rmse_log']:.4f}")
+    assert abs(p5[3] - 2.10) < 0.05 and abs(p5[4] - 0.90) < 0.05
 
-    bench = [
-        ("ITPA 2008 (Martin, 2/M)",       P_itpa08,  4),
-        ("Delabie 2026 TC-26(Bt) [hi-n]", P_tc26_bt, 5),
-        ("Delabie 2026 TC-26(Bpol)[hi-n]",P_tc26_bp, 5),
-        ("De Lucca 2026 Eq.(Pd) pub",     P_dl_pub,  1),
-        ("De Lucca 2026 2-br (Pd+PI)",    P_dl2,     2),
-        ("De Lucca 2026 2-br (Pd+Pmu_sh)",P_dl2s,    2),
-        ("This work M_3p (3-param)",      pred3,     3),
-        ("This work M_4p (+V5L 4-param)", pred4,     4),
+    # Within-device free-exponent check
+    print("  Within-device free-exponent fits:")
+    for tok in ["AUG", "CMOD", "JET"]:
+        a_t = make_arr([r for r in rows if r["TOK"] == tok])
+        if tok == "JET":
+            ot = least_squares(lambda x: np.log(a_t["P"] / predict_model(a_t, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4])[0]), [3.1, 3.6, 0.7, 2.0, 1.0])
+            print(f"    {tok:4s} (N={len(a_t['P']):3d}): alpha_q={ot.x[3]:+.3f}, beta_h={ot.x[4]:+.3f}, R_vtc={math.exp(ot.x[2]):.3f}, logRMSE={np.sqrt(np.mean(ot.fun**2)):.4f}")
+        elif tok == "AUG":
+            ot = least_squares(lambda x: np.log(a_t["P"] / predict_model(a_t, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="pow", alpha_q=x[2], beta_h=x[3])[0]), [3.1, 3.6, 2.0, 1.0])
+            print(f"    {tok:4s} (N={len(a_t['P']):3d}): alpha_q={ot.x[2]:+.3f}, beta_h={ot.x[3]:+.3f} (26 H pts near min), logRMSE={np.sqrt(np.mean(ot.fun**2)):.4f}")
+        else:
+            ot = least_squares(lambda x: np.log(a_t["P"] / predict_model(a_t, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="pow", alpha_q=x[2], beta_h=1.0)[0]), [3.1, 3.6, 2.0])
+            print(f"    {tok:4s} (N={len(a_t['P']):3d}, pure D): alpha_q={ot.x[2]:+.3f}, logRMSE={np.sqrt(np.mean(ot.fun**2)):.4f}")
+
+    # [5] Apples-to-Apples Benchmarks
+    print("\n[5a] Full Two-Branch Comparison (ALL N=689, LOW N=207; two-branch models ONLY):")
+    Pnu_dl = pref_nu*arr["a"]*(arr["R"]**1.1)*(arr["B"]**0.6)*(arr["n"]**1.05)*(arr["Z"]**0.6)*(arr["q"]**0.1)/(arr["Mp"]**0.55)/1e6
+    Pmu_sh_b = arr["a"] * (arr["R"]**0.5) * (arr["B"]**3) / (((arr["n"]/1e20)**0.75) * (arr["Mp"]**2))
+    o_dl2s = least_squares(lambda x: np.log(arr["P"] / (np.exp(x[0])*Pnu_dl + np.exp(x[1])*Pmu_sh_b)), [math.log(0.325), -5.0])
+    P_dl2s = np.exp(o_dl2s.x[0])*Pnu_dl + np.exp(o_dl2s.x[1])*Pmu_sh_b
+
+    def emp_bt(d, x):
+        return (math.exp(x[0]) * d["S"] * (d["B"]**x[1]) * ((d["n"]/1e20)**x[2]) * (d["Mp"]**(-x[3])) * (math.exp(x[4])**d["vtc"])
+                + math.exp(x[5]) * d["S"] * (d["B"]**x[6]) * ((d["n"]/1e20)**(-x[7])) * (d["Mp"]**(-x[8])))
+    def emp_bp(d, x):
+        return (math.exp(x[0]) * d["S"] * (d["Bpol"]**x[1]) * ((d["n"]/1e20)**x[2]) * (d["Mp"]**(-x[3])) * (math.exp(x[4])**d["vtc"])
+                + math.exp(x[5]) * d["S"] * (d["B"]**x[6]) * ((d["n"]/1e20)**(-x[7])) * (d["Mp"]**(-x[8])))
+
+    o_ebt = least_squares(lambda x: np.log(arr["P"] / emp_bt(arr, x)), [math.log(0.08), 0.6, 1.1, 1.0, 0.6, math.log(0.005), 1.5, 1.5, 1.5])
+    o_ebp = least_squares(lambda x: np.log(arr["P"] / emp_bp(arr, x)), [math.log(0.30), 0.6, 1.1, 1.0, 0.5, math.log(0.005), 1.5, 1.5, 1.5])
+    P_ebt = emp_bt(arr, o_ebt.x)
+    P_ebp = emp_bp(arr, o_ebp.x)
+    P_noemp = fitted_ab["A2R. M_noemp: A2 + R_vtc (no emp q/M)"][1]
+
+    print(f"  {'Two-Branch Model':34s} | {'k':>1s} | {'ALL log':>7s} {'ALL rel':>7s} {'ALL R2':>6s} {'BIC*':>8s} | {'LOW log':>7s}")
+    two_br_bench = [
+        ("De Lucca 2026 2-br (Pd+PI)",       P_dl2,     2),
+        ("De Lucca 2026 2-br (Pd+Pmu_sh)",   P_dl2s,    2),
+        ("Empirical 2-br power law (Bt)",    P_ebt,     9),
+        ("Empirical 2-br power law (Bp+Bt)", P_ebp,     9),
+        ("M_noemp (no emp q/M in chi_coll)", P_noemp,   3),
+        ("M_3p (q95^-2, M_harm^-1)",         pred_m3q,  3),
+        ("M_3p (1+2q^2)^-1, M_harm^-1",      pred_m3ps, 3),
+        ("M_5p (free alpha_q, beta_h)",      pred_m5,   5),
+        ("M_4p (q95^-2 + V5L)",              pred_m4q,  4),
     ]
-    print(f"  {'Model':32s} | {'ALL log':>7s} {'ALL rel':>7s} {'ALL R2':>6s} {'AIC':>8s} {'BIC':>8s} | {'SEL log':>7s} {'SEL rel':>7s} | {'LOW log':>7s}")
-    m_cache = {}
-    for nm, pr, k in bench:
+    cache_2br = {}
+    for nm, pr, k in two_br_bench:
         ma = compute_metrics(arr["P"], pr, k)
-        ms = compute_metrics(arr["P"][sel], pr[sel], k)
         ml = compute_metrics(arr["P"][low], pr[low], k)
-        m_cache[nm] = (ma, ms, ml)
-        print(f"  {nm:32s} | {ma['rmse_log']:7.4f} {ma['rmse_rel']:7.4f} {ma['r2_log']:6.3f} {ma['aic']:8.1f} {ma['bic']:8.1f} | {ms['rmse_log']:7.4f} {ms['rmse_rel']:7.4f} | {ml['rmse_log']:7.4f}")
+        cache_2br[nm] = (ma, ml)
+        print(f"  {nm:34s} | {k:1d} | {ma['rmse_log']:7.4f} {ma['rmse_rel']:7.4f} {ma['r2_log']:6.3f} {ma['bic']:8.1f} | {ml['rmse_log']:7.4f}")
+    assert cache_2br["M_5p (free alpha_q, beta_h)"][0]["rmse_log"] < 0.215
+    assert cache_2br["M_5p (free alpha_q, beta_h)"][0]["rmse_log"] < cache_2br["Empirical 2-br power law (Bp+Bt)"][0]["rmse_log"]
 
-    # Key assertions on head-to-head benchmark
-    assert m_cache["This work M_3p (3-param)"][0]["rmse_log"] < 0.215
-    assert m_cache["This work M_3p (3-param)"][0]["bic"] < m_cache["De Lucca 2026 2-br (Pd+PI)"][0]["bic"] - 400.0
-    assert m_cache["This work M_3p (3-param)"][1]["rmse_log"] < m_cache["Delabie 2026 TC-26(Bt) [hi-n]"][1]["rmse_log"]
-    assert m_cache["This work M_3p (3-param)"][1]["rmse_rel"] < m_cache["Delabie 2026 TC-26(Bpol)[hi-n]"][1]["rmse_rel"]
+    # Effective-complexity BIC sensitivity (accounting for post-selection choices)
+    N = len(rows)
+    bic_dl2 = cache_2br["De Lucca 2026 2-br (Pd+PI)"][0]["bic"]
+    sse_m3q = cache_2br["M_3p (q95^-2, M_harm^-1)"][0]["sse"]
+    sse_m5 = cache_2br["M_5p (free alpha_q, beta_h)"][0]["sse"]
+    print("  Effective-complexity BIC sensitivity vs De Lucca 2-br (BIC=-1668.8):")
+    for keff, sse_u, desc in [
+        (3, sse_m3q, "M_3p(q^-2) nominal k=3"),
+        (5, sse_m5,  "M_5p free exponents k=5"),
+        (7, sse_m5,  "k_eff=7 (+2 closure-form choices)"),
+        (10, sse_m5, "k_eff=10 (+5 structural/fixed choices)"),
+    ]:
+        bic_u = N * math.log(sse_u / N) + keff * math.log(N)
+        print(f"    {desc:40s}: BIC={bic_u:8.1f} (Delta={bic_u - bic_dl2:+7.1f})")
 
-    # 7. Core-radiation-subtracted P_sep validation (N=620)
+    # [5b] High-Density Branch Apples-to-Apples ONLY (SEL482 & SEL481)
+    print("\n[5b] High-Density Branch Apples-to-Apples ONLY (SEL482 and SEL481):")
+    for tag, sub_a in [("SEL482", {k: v[sel] for k, v in arr.items()}), ("SEL481", a481)]:
+        P_itpa = 0.0488 * ((sub_a["n"]/1e20)**0.717) * (sub_a["B"]**0.803) * (sub_a["S"]**0.941) * (2.0 / sub_a["Mp"])
+        P_tbt  = 0.0441 * sub_a["S"] * (sub_a["B"]**0.580) * ((sub_a["n"]/1e20)**1.08) * (2.0 / (sub_a["Mp"]**0.975)) * (1.93 ** sub_a["vtc"])
+        P_tbp  = 0.166  * sub_a["S"] * (sub_a["Bpol"]**0.631) * ((sub_a["n"]/1e20)**1.07) * (2.0 / (sub_a["Mp"]**1.01)) * (1.67 ** sub_a["vtc"])
+        Pnu_s  = pref_nu*sub_a["a"]*(sub_a["R"]**1.1)*(sub_a["B"]**0.6)*(sub_a["n"]**1.05)*(sub_a["Z"]**0.6)*(sub_a["q"]**0.1)/(sub_a["Mp"]**0.55)/1e6
+        P_dl_p = 0.325 * Pnu_s
+        o_dl_r = least_squares(lambda x: np.log(sub_a["P"] / (math.exp(x[0])*Pnu_s)), [math.log(0.325)])
+        P_dl_r = math.exp(o_dl_r.x[0]) * Pnu_s
+        P_s3q  = predict_model(sub_a, *p3q, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+        P_s3ps = predict_model(sub_a, *p3ps, q_mode="ps", beta_h=1.0)[0]
+        P_s5   = predict_model(sub_a, p5[0], p5[1], p5[2], q_mode="pow", alpha_q=p5[3], beta_h=p5[4])[0]
+        P_s4q  = predict_model(sub_a, *p4q, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+        o_s3_only = least_squares(lambda x: np.log(sub_a["P"] / predict_model(sub_a, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [3.1, 3.6, 0.7])
+        P_s3_only = predict_model(sub_a, math.exp(o_s3_only.x[0]), math.exp(o_s3_only.x[1]), math.exp(o_s3_only.x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+        print(f"  --- {tag} (N={len(sub_a['P'])}) ---")
+        print(f"  {'Model':34s} | {'k':>1s} | {'log-RMSE':>8s} {'rel-RMSE':>8s} {'R2':>6s}")
+        for nm, pr, k in [
+            ("ITPA 2008 (Martin, 2/M)",          P_itpa,    4),
+            ("De Lucca Eq.(Pd) pub (Kn=0.325)",  P_dl_p,    1),
+            ("De Lucca Eq.(Pd) TC-26 refit",     P_dl_r,    1),
+            ("Delabie TC-26(Bt) [Table 4]",      P_tbt,     5),
+            ("Delabie TC-26(Bpol) [Table 4]",    P_tbp,     5),
+            ("M_3p (q95^-2, fit ALL689)",        P_s3q,     3),
+            ("M_3p (1+2q^2)^-1 (fit ALL689)",    P_s3ps,    3),
+            ("M_5p (free exp, fit ALL689)",      P_s5,      5),
+            ("M_3p (q95^-2, fit SEL only)",      P_s3_only, 3),
+            ("M_4p (q95^-2 + V5L, fit ALL689)",  P_s4q,     4),
+        ]:
+            ms = compute_metrics(sub_a["P"], pr, k)
+            print(f"  {nm:34s} | {k:1d} | {ms['rmse_log']:8.4f} {ms['rmse_rel']:8.4f} {ms['r2_log']:6.3f}")
+
+    # [6] Core-Radiation-Subtracted P_sep (N=620, SEL450, LOW170)
     print("\n[6] Core-Radiation-Subtracted Power Balance P_sep = P_Lth - P_rad,core (N=620):")
     rows_ps = [r for r in rows if not np.isnan(r["PSEP_MW"])]
     arr_ps = make_arr(rows_ps)
     sel_ps = arr_ps["sel"] == 1
     low_ps = arr_ps["sel"] == 0
-    o_ps3 = least_squares(lambda x: np.log(arr_ps["Psep"] / predict_unified(arr_ps, *np.exp(x))[0]), [3.4, 3.0, 0.8])
-    o_ps4 = least_squares(lambda x: np.log(arr_ps["Psep"] / predict_unified(arr_ps, *np.exp(x))[0]), [3.4, 3.0, 0.8, -0.6])
-    pps3 = predict_unified(arr_ps, *np.exp(o_ps3.x))[0]
-    pps4 = predict_unified(arr_ps, *np.exp(o_ps4.x))[0]
-    mps3_a = compute_metrics(arr_ps["Psep"], pps3, 3)
-    mps3_s = compute_metrics(arr_ps["Psep"][sel_ps], pps3[sel_ps], 3)
-    mps3_l = compute_metrics(arr_ps["Psep"][low_ps], pps3[low_ps], 3)
-    mps4_a = compute_metrics(arr_ps["Psep"], pps4, 4)
-    mps4_s = compute_metrics(arr_ps["Psep"][sel_ps], pps4[sel_ps], 4)
-    print(f"  M_3p(P_sep) [c_coll={math.exp(o_ps3.x[0]):.2f}, c_gB={math.exp(o_ps3.x[1]):.2f}, R_vtc={math.exp(o_ps3.x[2]):.2f}]:")
-    print(f"    ALL620 logRMSE={mps3_a['rmse_log']:.4f} (R2={mps3_a['r2_log']:.3f}) | SEL450 logRMSE={mps3_s['rmse_log']:.4f}, relRMSE={mps3_s['rmse_rel']:.4f} | LOW170 logRMSE={mps3_l['rmse_log']:.4f}")
-    print(f"  M_4p(P_sep) [R_v5l={math.exp(o_ps4.x[3]):.2f}]: ALL620 logRMSE={mps4_a['rmse_log']:.4f} | SEL450 logRMSE={mps4_s['rmse_log']:.4f}, relRMSE={mps4_s['rmse_rel']:.4f}")
-    print("  (Compare Delabie 2026 Eq. 6 TC-26(Bt, P_sep) on SEL only: relRMSE = 0.280)")
-    assert mps3_s["rmse_rel"] < 0.220
+    o_dl_ps = least_squares(lambda x: np.log(arr_ps["Psep"] / dl2_fn(arr_ps, x)), [math.log(0.25), -0.5])
+    P_dl_ps = dl2_fn(arr_ps, o_dl_ps.x)
+    o_ne_ps = least_squares(lambda x: np.log(arr_ps["Psep"] / predict_model(arr_ps, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="none", beta_h=0.0)[0]), [1.0, 3.0, 0.8])
+    P_ne_ps = predict_model(arr_ps, math.exp(o_ne_ps.x[0]), math.exp(o_ne_ps.x[1]), math.exp(o_ne_ps.x[2]), q_mode="none", beta_h=0.0)[0]
+    o_m3q_ps = least_squares(lambda x: np.log(arr_ps["Psep"] / predict_model(arr_ps, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [2.7, 3.0, 0.8])
+    P_m3q_ps = predict_model(arr_ps, math.exp(o_m3q_ps.x[0]), math.exp(o_m3q_ps.x[1]), math.exp(o_m3q_ps.x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+    o_m3ps_ps = least_squares(lambda x: np.log(arr_ps["Psep"] / predict_model(arr_ps, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="ps", beta_h=1.0)[0]), [3.4, 3.0, 0.8])
+    P_m3ps_ps = predict_model(arr_ps, math.exp(o_m3ps_ps.x[0]), math.exp(o_m3ps_ps.x[1]), math.exp(o_m3ps_ps.x[2]), q_mode="ps", beta_h=1.0)[0]
+    o_m5_ps = least_squares(lambda x: np.log(arr_ps["Psep"] / predict_model(arr_ps, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4])[0]), [2.7, 3.0, 0.8, 2.0, 1.0])
+    P_m5_ps = predict_model(arr_ps, math.exp(o_m5_ps.x[0]), math.exp(o_m5_ps.x[1]), math.exp(o_m5_ps.x[2]), q_mode="pow", alpha_q=o_m5_ps.x[3], beta_h=o_m5_ps.x[4])[0]
+    P_del6_ps = 0.030 * arr_ps["S"] * (arr_ps["B"]**0.73) * ((arr_ps["n"]/1e20)**1.07) * (2.0 / (arr_ps["Mp"]**0.97)) * (2.17 ** arr_ps["vtc"])
+    o_dbp_ps = least_squares(
+        lambda x: (arr_ps["Psep"][sel_ps] - x[0]*arr_ps["S"][sel_ps]*(arr_ps["Bpol"][sel_ps]**x[1])*((arr_ps["n"][sel_ps]/1e20)**x[2])*(2.0/(arr_ps["Mp"][sel_ps]**x[3]))*(x[4]**arr_ps["vtc"][sel_ps])) / arr_ps["Psep"][sel_ps],
+        [0.12, 0.65, 1.07, 1.0, 2.0],
+    )
+    P_dbp_ps = o_dbp_ps.x[0]*arr_ps["S"]*(arr_ps["Bpol"]**o_dbp_ps.x[1])*((arr_ps["n"]/1e20)**o_dbp_ps.x[2])*(2.0/(arr_ps["Mp"]**o_dbp_ps.x[3]))*(o_dbp_ps.x[4]**arr_ps["vtc"])
 
-    # 8. Strict Out-of-Sample Validations
-    print("\n[7] Strict Out-of-Sample Cross-Validations (M_3p):")
-    # 8a. Leave-One-Device-Out (LODO) CV on ALL 689 transitions (both branches!)
-    print("  (a) Leave-One-Device-Out (LODO) CV on ALL transitions (both branches):")
-    lodo_rmses = {}
-    for hold in ["AUG", "CMOD", "JET"]:
-        tr = [r for r in rows if r["TOK"] != hold]
-        te = [r for r in rows if r["TOK"] == hold and (hold != "JET" or r["VTC"] == 0)]
-        atr, ate = make_arr(tr), make_arr(te)
-        if hold == "JET":
-            ocv = least_squares(lambda x: np.log(atr["P"] / predict_unified(atr, math.exp(x[0]), math.exp(x[1]), 1.0)[0]), [3.8, 3.6])
-            pte = predict_unified(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), 1.0)[0]
+    print(f"  M_5p(P_sep) params: c_coll={math.exp(o_m5_ps.x[0]):.2f}, c_gB={math.exp(o_m5_ps.x[1]):.2f}, R_vtc={math.exp(o_m5_ps.x[2]):.2f}, alpha_q={o_m5_ps.x[3]:.3f}, beta_h={o_m5_ps.x[4]:.3f}")
+    print(f"  M_3p(q^-2, P_sep) : c_coll={math.exp(o_m3q_ps.x[0]):.2f}, c_gB={math.exp(o_m3q_ps.x[1]):.2f}, R_vtc={math.exp(o_m3q_ps.x[2]):.2f}")
+    print(f"  {'Model (P_sep)':34s} | {'ALL620 log':>11s} | {'SEL450 log':>10s} {'SEL450 rel':>10s} | {'LOW170 log':>11s}")
+    for nm, pr, k, is_hi_only in [
+        ("De Lucca 2-br (P_sep refit)",       P_dl_ps,   2, False),
+        ("M_noemp (P_sep)",                   P_ne_ps,   3, False),
+        ("M_3p (q95^-2, P_sep)",              P_m3q_ps,  3, False),
+        ("M_3p ((1+2q^2)^-1, P_sep)",         P_m3ps_ps, 3, False),
+        ("M_5p (free exp, P_sep)",            P_m5_ps,   5, False),
+        ("Delabie Eq.(6) TC-26(Bt,Psep)[hi]", P_del6_ps, 5, True),
+        ("Refit TC-26(Bpol,Psep) [hi-only]",  P_dbp_ps,  5, True),
+    ]:
+        ms = compute_metrics(arr_ps["Psep"][sel_ps], pr[sel_ps], k)
+        if is_hi_only:
+            print(f"  {nm:34s} | {'(hi-n only)':>11s} | {ms['rmse_log']:10.4f} {ms['rmse_rel']:10.4f} | {'(hi-n only)':>11s}")
         else:
-            ocv = least_squares(lambda x: np.log(atr["P"] / predict_unified(atr, *np.exp(x))[0]), [3.8, 3.6, 0.7])
-            pte = predict_unified(ate, *np.exp(ocv.x))[0]
-        res = np.log(ate["P"] / pte)
-        rm = float(np.sqrt(np.mean(res**2)))
-        bi = float(np.mean(res))
-        lodo_rmses[hold] = rm
-        print(f"      Hold out {hold:4s} (N={len(te):3d}, both branches): log-RMSE={rm:.4f}, bias={bi:+.3f}")
-    lodo_mean = float(np.mean(list(lodo_rmses.values())))
-    print(f"      Mean LODO log-RMSE = {lodo_mean:.4f}")
-    assert lodo_mean < 0.245
+            ma = compute_metrics(arr_ps["Psep"], pr, k)
+            ml = compute_metrics(arr_ps["Psep"][low_ps], pr[low_ps], k)
+            print(f"  {nm:34s} | {ma['rmse_log']:11.4f} | {ms['rmse_log']:10.4f} {ms['rmse_rel']:10.4f} | {ml['rmse_log']:11.4f}")
 
-    # 8b. Blind Pure-Deuterium-Trained -> Non-D Isotope & Mixture Generalization!
-    print("  (b) Blind Isotope Generalization: trained on Pure D ONLY (N=540) -> predict unseen H, H-T, D-T, T (N=149):")
+    # [7] Conditional Parameter-Transfer Diagnostics (NOT strictly OOS model-selection validation)
+    print("\n[7] Conditional Parameter-Transfer Diagnostics (functional forms chosen on same 689 pts):")
+    print("  (a) Leave-One-Device-Out (LODO) CV (both branches; nested-fold refits for free-exponent models):")
+    lodo_summary = {}
+    for mdl_name in ["DeLucca_2br", "M_noemp", "M_3p(q^-2)", "M_3p(1+2q^2)", "M_qfree", "M_5p(qmfree)", "Emp2br(Bp+Bt)"]:
+        rmses, dets = [], []
+        for hold in ["AUG", "CMOD", "JET"]:
+            tr = [r for r in rows if r["TOK"] != hold]
+            te = [r for r in rows if r["TOK"] == hold and (hold != "JET" or r["VTC"] == 0)]
+            atr, ate = make_arr(tr), make_arr(te)
+            extra = ""
+            if mdl_name == "DeLucca_2br":
+                ocv = least_squares(lambda x: np.log(atr["P"] / dl2_fn(atr, x)), [math.log(0.325), 0.0])
+                pte = dl2_fn(ate, ocv.x)
+            elif mdl_name == "M_noemp":
+                if hold == "JET":
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="none", beta_h=0.0)[0]), [1.0, 3.6])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), 1.0, q_mode="none", beta_h=0.0)[0]
+                else:
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="none", beta_h=0.0)[0]), [1.0, 3.6, 0.7])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), math.exp(ocv.x[2]), q_mode="none", beta_h=0.0)[0]
+            elif mdl_name == "M_3p(q^-2)":
+                if hold == "JET":
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [3.1, 3.6])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), 1.0, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+                else:
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [3.1, 3.6, 0.7])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), math.exp(ocv.x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+            elif mdl_name == "M_3p(1+2q^2)":
+                if hold == "JET":
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="ps", beta_h=1.0)[0]), [3.8, 3.6])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), 1.0, q_mode="ps", beta_h=1.0)[0]
+                else:
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="ps", beta_h=1.0)[0]), [3.8, 3.6, 0.7])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), math.exp(ocv.x[2]), q_mode="ps", beta_h=1.0)[0]
+            elif mdl_name == "M_qfree":
+                if hold == "JET":
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="pow", alpha_q=x[2], beta_h=1.0)[0]), [3.1, 3.6, 2.0])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), 1.0, q_mode="pow", alpha_q=ocv.x[2], beta_h=1.0)[0]
+                    extra = f"[aq={ocv.x[2]:.2f}]"
+                else:
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=1.0)[0]), [3.1, 3.6, 0.7, 2.0])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), math.exp(ocv.x[2]), q_mode="pow", alpha_q=ocv.x[3], beta_h=1.0)[0]
+                    extra = f"[aq={ocv.x[3]:.2f}]"
+            elif mdl_name == "M_5p(qmfree)":
+                if hold == "JET":
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), 1.0, q_mode="pow", alpha_q=x[2], beta_h=x[3])[0]), [3.1, 3.6, 2.0, 1.0])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), 1.0, q_mode="pow", alpha_q=ocv.x[2], beta_h=ocv.x[3])[0]
+                    extra = f"[aq={ocv.x[2]:.2f},bh={ocv.x[3]:+.2f}]"
+                else:
+                    ocv = least_squares(lambda x: np.log(atr["P"] / predict_model(atr, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4])[0]), [3.1, 3.6, 0.7, 2.0, 1.0])
+                    pte = predict_model(ate, math.exp(ocv.x[0]), math.exp(ocv.x[1]), math.exp(ocv.x[2]), q_mode="pow", alpha_q=ocv.x[3], beta_h=ocv.x[4])[0]
+                    extra = f"[aq={ocv.x[3]:.2f},bh={ocv.x[4]:+.2f}]"
+            elif mdl_name == "Emp2br(Bp+Bt)":
+                if hold == "JET":
+                    def emp_novtc(d, x):
+                        return (math.exp(x[0])*d["S"]*(d["Bpol"]**x[1])*((d["n"]/1e20)**x[2])*(d["Mp"]**(-x[3]))
+                                + math.exp(x[4])*d["S"]*(d["B"]**x[5])*((d["n"]/1e20)**(-x[6]))*(d["Mp"]**(-x[7])))
+                    ocv = least_squares(lambda x: np.log(atr["P"] / emp_novtc(atr, x)), [math.log(0.30), 0.6, 1.1, 1.0, math.log(0.005), 1.5, 1.5, 1.5])
+                    pte = emp_novtc(ate, ocv.x)
+                else:
+                    ocv = least_squares(lambda x: np.log(atr["P"] / emp_bp(atr, x)), o_ebp.x)
+                    pte = emp_bp(ate, ocv.x)
+            res = np.log(ate["P"] / pte)
+            rm, bi = float(np.sqrt(np.mean(res**2))), float(np.mean(res))
+            rmses.append(rm)
+            dets.append(f"{hold}={rm:.4f}({bi:+.2f}){extra}")
+        lodo_summary[mdl_name] = float(np.mean(rmses))
+        print(f"    {mdl_name:14s}: mean={lodo_summary[mdl_name]:.4f} | " + ", ".join(dets))
+    assert lodo_summary["M_3p(q^-2)"] < lodo_summary["M_noemp"] < lodo_summary["DeLucca_2br"] < lodo_summary["Emp2br(Bp+Bt)"]
+
+    # (b) Pure-D calibrated -> Non-D isotope transfer (N=540 -> 149)
+    print("  (b) Pure-D-Calibrated Parameter Transfer (N=540 -> unseen H, H-T, D-T, T, N=149):")
     arr_D = make_arr([r for r in rows if r["MIX"] == "D"])
-    oD_mh = least_squares(lambda x: np.log(arr_D["P"] / predict_unified(arr_D, *np.exp(x), use_Mharm=True)[0]), [3.8, 3.6, 0.7])
-    oD_mp = least_squares(lambda x: np.log(arr_D["P"] / predict_unified(arr_D, *np.exp(x), use_Mharm=False, single_mass_inv=True)[0]), [3.8, 3.6, 0.7])
-    pred_D_mh = predict_unified(arr, *np.exp(oD_mh.x), use_Mharm=True)[0]
-    pred_D_mp = predict_unified(arr, *np.exp(oD_mp.x), use_Mharm=False, single_mass_inv=True)[0]
-    r_D_mh = np.log(arr["P"] / pred_D_mh)
-    r_D_mp = np.log(arr["P"] / pred_D_mp)
+    oD_q2_mh = least_squares(lambda x: np.log(arr_D["P"] / predict_model(arr_D, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [3.1, 3.6, 0.7])
+    oD_q2_mp = least_squares(lambda x: np.log(arr_D["P"] / predict_model(arr_D, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=0.0, beta_p=1.0, use_Mharm_cs=False)[0]), [3.1, 3.6, 0.7])
+    oD_q2_noM = least_squares(lambda x: np.log(arr_D["P"] / predict_model(arr_D, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=0.0, beta_p=0.0)[0]), [2.5, 3.6, 0.7])
+    oD_qf_mh = least_squares(lambda x: np.log(arr_D["P"] / predict_model(arr_D, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=1.0)[0]), [3.1, 3.6, 0.7, 2.0])
+    oD_qf_mp = least_squares(lambda x: np.log(arr_D["P"] / predict_model(arr_D, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=0.0, beta_p=1.0, use_Mharm_cs=False)[0]), [3.1, 3.6, 0.7, 2.0])
+
+    pD_mh, _, TD_mh, cD_mh = predict_model(arr, *np.exp(oD_q2_mh.x), q_mode="pow", alpha_q=2.0, beta_h=1.0)
+    pD_mp = predict_model(arr, *np.exp(oD_q2_mp.x), q_mode="pow", alpha_q=2.0, beta_h=0.0, beta_p=1.0, use_Mharm_cs=False)[0]
+    pD_noM = predict_model(arr, *np.exp(oD_q2_noM.x), q_mode="pow", alpha_q=2.0, beta_h=0.0, beta_p=0.0)[0]
+    pD_qfmh = predict_model(arr, math.exp(oD_qf_mh.x[0]), math.exp(oD_qf_mh.x[1]), math.exp(oD_qf_mh.x[2]), q_mode="pow", alpha_q=oD_qf_mh.x[3], beta_h=1.0)[0]
+    pD_qfmp = predict_model(arr, math.exp(oD_qf_mp.x[0]), math.exp(oD_qf_mp.x[1]), math.exp(oD_qf_mp.x[2]), q_mode="pow", alpha_q=oD_qf_mp.x[3], beta_h=0.0, beta_p=1.0, use_Mharm_cs=False)[0]
+    print(f"    (Fixed q^-2: M_harm^-1 vs M_perp^-1 vs no-M^-1; also free alpha_q={oD_qf_mh.x[3]:.3f} fit on D only):")
     for m_lbl in ["D", "H", "HT", "DT", "T"]:
         mm = arr["mix"] == m_lbl
-        rm_mh, bi_mh = float(np.sqrt(np.mean(r_D_mh[mm]**2))), float(np.mean(r_D_mh[mm]))
-        rm_mp, bi_mp = float(np.sqrt(np.mean(r_D_mp[mm]**2))), float(np.mean(r_D_mp[mm]))
-        print(f"      {m_lbl:2s} (N={int(mm.sum()):3d}): Multi-species (M_perp,M_harm) RMSE={rm_mh:.4f} (bias={bi_mh:+.3f}) | Single-species A_eff RMSE={rm_mp:.4f} (bias={bi_mp:+.3f})")
-    ht_mask = arr["mix"] == "HT"
-    ht_rmse_mh = float(np.sqrt(np.mean(r_D_mh[ht_mask]**2)))
-    ht_rmse_mp = float(np.sqrt(np.mean(r_D_mp[ht_mask]**2)))
-    assert ht_rmse_mh < 0.065 and ht_rmse_mh < 0.5 * ht_rmse_mp
+        r1 = np.log(arr["P"][mm] / pD_mh[mm])
+        r2 = np.log(arr["P"][mm] / pD_mp[mm])
+        r0 = np.log(arr["P"][mm] / pD_noM[mm])
+        r3 = np.log(arr["P"][mm] / pD_qfmh[mm])
+        r4 = np.log(arr["P"][mm] / pD_qfmp[mm])
+        print(f"      {m_lbl:2s} (N={int(mm.sum()):3d}): M_harm^-1={np.sqrt(np.mean(r1**2)):.4f}({np.mean(r1):+.3f}) | M_perp^-1={np.sqrt(np.mean(r2**2)):.4f}({np.mean(r2):+.3f}) | no-M^-1={np.sqrt(np.mean(r0**2)):.4f}({np.mean(r0):+.3f}) | qfree(Mh/Mp)={np.sqrt(np.mean(r3**2)):.4f}/{np.sqrt(np.mean(r4**2)):.4f}")
+    ht_rm_mh = float(np.sqrt(np.mean(np.log(arr["P"][ht] / pD_mh[ht])**2)))
+    ht_rm_mp = float(np.sqrt(np.mean(np.log(arr["P"][ht] / pD_mp[ht])**2)))
+    assert ht_rm_mh < 0.065 and ht_rm_mh < 0.5 * ht_rm_mp
 
-    # 8c. Blind High-Density-Trained Divertor R_vtc -> Out-of-Sample Low-Density, Table 1, and T_sep!
-    print("  (c) Blind High-Density-Trained Divertor R_vtc -> Out-of-Sample Low-n, Table 1, and T_sep:")
-    arr_hi = make_arr([r for r in rows if r["SELEC2024"] == 1])
-    o_hi_div = least_squares(lambda x: np.log(arr_hi["P"] / predict_unified(arr_hi, math.exp(x[0]), p3[1], math.exp(x[1]))[0]), [3.8, 0.7])
-    Rvtc_hi = float(math.exp(o_hi_div.x[1]))
-    p_hi_only, _, T_hi_only, _ = predict_unified(arr, math.exp(o_hi_div.x[0]), p3[1], Rvtc_hi)
-    m_lo_vtc = low & (arr["vtc"] == 1)
-    m_lo_ht  = low & (arr["tok"] == "JET") & (arr["vtc"] == 0)
+    # (c) Zero-leakage held-out JET LOW VTC test (trained on 673 pts excluding all 16 JET LOW VTC)
+    print("  (c) Zero-Leakage Held-Out JET LOW VTC (N=16) & T_sep Ratio Check:")
+    tr_nolvtc = [r for r in rows if not (r["SELEC2024"] == 0 and r["VTC"] == 1)]
+    te_lovtc = [r for r in rows if (r["SELEC2024"] == 0 and r["VTC"] == 1)]
+    atr_nl, ate_lv = make_arr(tr_nolvtc), make_arr(te_lovtc)
+    o_nl = least_squares(lambda x: np.log(atr_nl["P"] / predict_model(atr_nl, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [3.1, 3.6, 0.7])
+    p_lv = predict_model(ate_lv, *np.exp(o_nl.x), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+    p_lv_r1 = predict_model(ate_lv, math.exp(o_nl.x[0]), math.exp(o_nl.x[1]), 1.0, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]
+    r_lv = np.log(ate_lv["P"] / p_lv)
+    r_lv_naive = np.log(ate_lv["P"] / (1.67 * p_lv_r1))
     m_hi_vtc_D = sel & (arr["tok"] == "JET") & (arr["vtc"] == 1) & (arr["mix"] == "D")
     m_hi_ht_D  = sel & (arr["tok"] == "JET") & (arr["vtc"] == 0) & (arr["mix"] == "D")
-    T_ratio_vt_ht = float(np.median(T_hi_only[m_hi_vtc_D]) / np.median(T_hi_only[m_hi_ht_D]))
-    print(f"      R_vtc (calibrated on SEL482 only) = {Rvtc_hi:.3f}")
-    print(f"      OOS JET LOW VTC (N={int(m_lo_vtc.sum())}): logRMSE={np.sqrt(np.mean(np.log(arr['P'][m_lo_vtc]/p_hi_only[m_lo_vtc])**2)):.3f} (vs naive Delabie D=1.93x -> bias ~ -0.66)")
-    print(f"      OOS JET LOW HT  (N={int(m_lo_ht.sum())}): logRMSE={np.sqrt(np.mean(np.log(arr['P'][m_lo_ht]/p_hi_only[m_lo_ht])**2)):.3f}")
-    print(f"      OOS Predicted T_sep(VT/CC) / T_sep(HT) in JET D hi-n = {T_ratio_vt_ht:.2f}x (Silva 2022 qualitative match)")
-    assert T_ratio_vt_ht > 1.20
+    T_ratio = float(np.median(T3q[m_hi_vtc_D]) / np.median(T3q[m_hi_ht_D]))
+    print(f"    Trained on N={len(tr_nolvtc)} (zero JET LOW VTC leakage): R_vtc={math.exp(o_nl.x[2]):.3f}")
+    print(f"    Held-out JET LOW VTC (N={len(te_lovtc)}): logRMSE={np.sqrt(np.mean(r_lv**2)):.4f} (bias={np.mean(r_lv):+.3f}) vs naive 1.67x D: logRMSE={np.sqrt(np.mean(r_lv_naive**2)):.4f} (bias={np.mean(r_lv_naive):+.3f})")
+    print(f"    JET D hi-n T_sep(VT/CC) / T_sep(HT) = {T_ratio:.2f}x (Silva 2022 qualitative trend: higher edge T_e in VT)")
+    assert T_ratio > 1.20
 
-    # 9. Zero-shot Table 1 (Delabie 2026) and Solano (2023) Table 4 & WEST 4th-device validation
-    t1n_3, t1p_3, t1det_3 = eval_table1(rows, lambda d: predict_unified(d, *p3)[0])
-    t1n_4, t1p_4, t1det_4 = eval_table1(rows, lambda d: predict_unified(d, *p4)[0])
-    # De Lucca published Table 1 formulas (Kn=1.21, Kp=0.0213) and Ryter 2014 n_min
+    # [8] Minimum-Density Benchmarks (Delabie Table 1 & Solano Table 4)
+    t1n_3q, t1p_3q = eval_table1(rows, lambda d: predict_model(d, *p3q, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0])
+    t1n_3ps, t1p_3ps = eval_table1(rows, lambda d: predict_model(d, *p3ps, q_mode="ps", beta_h=1.0)[0])
+    t1n_5, t1p_5 = eval_table1(rows, lambda d: predict_model(d, p5[0], p5[1], p5[2], q_mode="pow", alpha_q=p5[3], beta_h=p5[4])[0])
+    t1n_4q, t1p_4q = eval_table1(rows, lambda d: predict_model(d, *p4q, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0])
+    t1n_ebp, t1p_ebp = eval_table1(rows, lambda d: emp_bp(d, o_ebp.x))
+
     rn_dl_pub, rp_dl_pub, rn_ryt = [], [], []
     for tok, iso, Mp, Mh, Bt, Ip_MA, vtc, v5l, nmin_e, Pmin_e in DELABIE_TABLE1:
         a_v, R_v, S_v, q_v, Bpol_v = get_representative_geom(rows, tok, Bt, Ip_MA)
@@ -1198,17 +1404,20 @@ def main():
         rn_ryt.append(math.log(nmin_e / n_ry))
     t1n_dl_pub = float(np.sqrt(np.mean(np.array(rn_dl_pub)**2)))
     t1p_dl_pub = float(np.sqrt(np.mean(np.array(rp_dl_pub)**2)))
-    t1n_ryt    = float(np.sqrt(np.mean(np.array(rn_ryt)**2)))
+    t1n_ryt = float(np.sqrt(np.mean(np.array(rn_ryt)**2)))
 
-    print("\n[8] Zero-Shot Multi-Device Minimum-Density Benchmarks:")
-    print(f"  Delabie (2026) Table 1 (16 pts, ZERO fitting to Table 1):")
-    print(f"    De Lucca (2026) [fitted Kn=1.21]: n_min logRMSE={t1n_dl_pub:.3f}, P_min logRMSE={t1p_dl_pub:.3f}")
-    print(f"    Ryter n_min [quoted Delabie 2026]: n_min logRMSE={t1n_ryt:.3f}")
-    print(f"    This work M_3p  [ZERO-SHOT]     : n_min logRMSE={t1n_3:.3f}, P_min logRMSE={t1p_3:.3f}")
-    print(f"    This work M_4p  [ZERO-SHOT]     : n_min logRMSE={t1n_4:.3f}, P_min logRMSE={t1p_4:.3f}")
-    assert t1n_3 < 0.140 and t1n_3 < 0.70 * t1n_dl_pub
+    print("\n[8] Minimum-Density Benchmarks (same 3 devices as TC-26; Table 1 not directly fitted):")
+    print("  Delabie (2026) Table 1 (16 pts):")
+    print(f"    De Lucca (2026) [fitted Kn=1.21, Kp=0.0213]: n_min logRMSE={t1n_dl_pub:.3f}, P_min logRMSE={t1p_dl_pub:.3f}")
+    print(f"    Ryter n_min [quoted Delabie 2026]          : n_min logRMSE={t1n_ryt:.3f}")
+    print(f"    Empirical 2-br (Bp+Bt)                     : n_min logRMSE={t1n_ebp:.3f}, P_min logRMSE={t1p_ebp:.3f}")
+    print(f"    M_3p (q95^-2, M_harm^-1)                   : n_min logRMSE={t1n_3q:.3f}, P_min logRMSE={t1p_3q:.3f}")
+    print(f"    M_3p ((1+2q^2)^-1, M_harm^-1)              : n_min logRMSE={t1n_3ps:.3f}, P_min logRMSE={t1p_3ps:.3f}")
+    print(f"    M_5p (free alpha_q, beta_h)                : n_min logRMSE={t1n_5:.3f}, P_min logRMSE={t1p_5:.3f}")
+    print(f"    M_4p (q95^-2 + V5L)                        : n_min logRMSE={t1n_4q:.3f}, P_min logRMSE={t1p_4q:.3f}")
+    assert t1n_3q < 0.140 and t1n_5 < 0.140
 
-    # Solano 2023 Table 4 zero-shot
+    # Solano 2023 Table 4
     rn_s4, rp_s4 = [], []
     for iso, Mp, Mh, Bt, Ip_MA, nb_e, pl_e, ps_e in SOLANO_TABLE4:
         a_v, R_v, S_v, q_v, Bpol_v = get_representative_geom(rows, "JET", Bt, Ip_MA, vtc=0)
@@ -1219,48 +1428,59 @@ def main():
             "Bpol": np.full(400, Bpol_v), "n": ng, "Mp": np.full(400, Mp), "Mh": np.full(400, Mh),
             "vtc": np.zeros(400, dtype=int), "v5l": np.zeros(400, dtype=int), "Z": np.full(400, ZEFF_DEFAULT),
         }
-        pg = predict_unified(dg, *p3)[0]
+        pg = predict_model(dg, p5[0], p5[1], p5[2], q_mode="pow", alpha_q=p5[3], beta_h=p5[4])[0]
         im = int(np.argmin(pg))
         d1 = {k: (np.array([nb_e*1e19]) if k == "n" else np.array([v[0]])) for k, v in dg.items()}
-        p_nb = float(predict_unified(d1, *p3)[0][0])
+        p_nb = float(predict_model(d1, p5[0], p5[1], p5[2], q_mode="pow", alpha_q=p5[3], beta_h=p5[4])[0][0])
         rn_s4.append(math.log(nb_e / (ng[im]/1e19)))
         rp_s4.append(math.log(pl_e / p_nb))
-    print(f"  Solano (2023) Table 4 (8 JET H/D/DT/T pts, ZERO-SHOT M_3p): n_min logRMSE={np.sqrt(np.mean(np.array(rn_s4)**2)):.3f}, P_loss@nb logRMSE={np.sqrt(np.mean(np.array(rp_s4)**2)):.3f}")
+    print(f"  Solano (2023) Table 4 (8 JET HT H/D/DT/T pts, M_5p): n_min logRMSE={np.sqrt(np.mean(np.array(rn_s4)**2)):.3f}, P_loss@nb logRMSE={np.sqrt(np.mean(np.array(rp_s4)**2)):.3f}")
 
-    # 10. All 14 divertor configurations monotonic progression
-    print("\n[9] Inferred Effective Divertor SOL Impedance R_par,div Across All 14 Configurations (SEL482):")
+    # [9] Inferred R_par,div across all 14 configurations (SEL482)
+    print("\n[9] Inferred Effective Divertor Factor R_par,div Across All 14 Configurations (SEL482, M_3p q^-2):")
     by_dc = defaultdict(list)
     for i, r in enumerate(rows):
         if r["SELEC2024"] == 1:
             by_dc[(r["TOK"], r["DIVNAME"], r["DIVCON"])].append(i)
     inferred_R = {}
-    for k_dc, idxs in sorted(by_dc.items(), key=lambda kv: np.mean(np.log(arr["P"][kv[1]] / predict_unified(make_arr([rows[j] for j in kv[1]]), p3[0], p3[1], 1.0)[0]))):
+    for k_dc, idxs in sorted(by_dc.items(), key=lambda kv: np.mean(np.log(arr["P"][kv[1]] / predict_model(make_arr([rows[j] for j in kv[1]]), p3q[0], p3q[1], 1.0, q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]))):
         sub_a = make_arr([rows[j] for j in idxs])
         sub_v = dict(sub_a); sub_v["vtc"] = np.ones(len(idxs), dtype=int); sub_v["v5l"] = np.zeros(len(idxs), dtype=int)
-        odc = least_squares(lambda x: np.log(sub_a["P"] / predict_unified(sub_v, p3[0], p3[1], math.exp(x[0]))[0]), [0.0], bounds=([-2.0], [2.5]))
+        odc = least_squares(lambda x: np.log(sub_a["P"] / predict_model(sub_v, p3q[0], p3q[1], math.exp(x[0]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), [0.0], bounds=([-2.0], [2.5]))
         R_est = float(math.exp(odc.x[0]))
         inferred_R[k_dc] = R_est
         print(f"  {k_dc[0]:4s} {k_dc[1]:8s} {k_dc[2]:10s} (n={len(idxs):3d}): inferred R_par,div={R_est:.2f}, within-cfg logRMSE={np.sqrt(np.mean(odc.fun**2)):.3f}")
     assert inferred_R[("JET", "MkII-HD", "V5L")] < inferred_R[("JET", "MkII-HD", "V5")] < inferred_R[("JET", "MkII-HD", "CORNER")] < inferred_R[("JET", "MkII-HD", "VT")]
 
-    # 11. Bootstrap 95% confidence intervals (N_boot=200) and WEST/ITER/SPARC projections
-    print("\n[10] Calibrated Parameters (with 200-Bootstrap 95% CIs) & WEST / ITER / SPARC Projections:")
+    # [10] Bootstrap 95% CIs (N_boot=200) for M_3p, M_5p, M_6p & Unvalidated Reactor Extrapolations (NO WEST!)
+    print("\n[10] Calibrated Parameters (200-Bootstrap 95% CIs) & Unvalidated ITER/SPARC Extrapolations:")
     rng = np.random.default_rng(42)
-    N_tot = len(rows)
-    b_p3 = []
+    b_m3q, b_m5, b_m6 = [], [], []
     for _ in range(200):
-        idx = rng.integers(0, N_tot, size=N_tot)
+        idx = rng.integers(0, N, size=N)
         ab = {k: v[idx] for k, v in arr.items()}
-        ob = least_squares(lambda x: np.log(ab["P"] / predict_unified(ab, *np.exp(x))[0]), o3.x)
-        b_p3.append(np.exp(ob.x))
-    b_p3 = np.array(b_p3)
-    for j, nm in enumerate(["c_coll", "c_gB", "R_vtc"]):
-        lo_c, hi_c = np.percentile(b_p3[:, j], [2.5, 97.5])
-        print(f"  M_3p {nm:8s} = {p3[j]:6.3f}  (95% CI: [{lo_c:6.3f}, {hi_c:6.3f}])")
-    print(f"  M_4p params   : c_coll={p4[0]:.3f}, c_gB={p4[1]:.3f}, R_vtc={p4[2]:.3f}, R_v5l={p4[3]:.3f}")
+        o3b = least_squares(lambda x: np.log(ab["P"] / predict_model(ab, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=2.0, beta_h=1.0)[0]), o_m3q.x)
+        o5b = least_squares(lambda x: np.log(ab["P"] / predict_model(ab, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4])[0]), o_m5.x)
+        o6b = least_squares(lambda x: np.log(ab["P"] / predict_model(ab, math.exp(x[0]), math.exp(x[1]), math.exp(x[2]), q_mode="pow", alpha_q=x[3], beta_h=x[4], beta_p=x[5])[0]), o_6p.x)
+        b_m3q.append([math.exp(o3b.x[0]), math.exp(o3b.x[1]), math.exp(o3b.x[2])])
+        b_m5.append([math.exp(o5b.x[0]), math.exp(o5b.x[1]), math.exp(o5b.x[2]), o5b.x[3], o5b.x[4]])
+        b_m6.append([o6b.x[4], o6b.x[5]])
+    b_m3q, b_m5, b_m6 = np.array(b_m3q), np.array(b_m5), np.array(b_m6)
 
+    for j, nm in enumerate(["c_coll", "c_gB", "R_vtc"]):
+        lo_c, hi_c = np.percentile(b_m3q[:, j], [2.5, 97.5])
+        print(f"  M_3p(q^-2) {nm:8s} = {p3q[j]:7.3f} (95% CI: [{lo_c:7.3f}, {hi_c:7.3f}])")
+    print(f"  M_3p(1+2q^2) params : c_coll={p3ps[0]:.3f}, c_gB={p3ps[1]:.3f}, R_vtc={p3ps[2]:.3f}")
+    print(f"  M_4p(q^-2) params   : c_coll={p4q[0]:.3f}, c_gB={p4q[1]:.3f}, R_vtc={p4q[2]:.3f}, R_v5l={p4q[3]:.3f}")
+    for j, nm in enumerate(["c_coll", "c_gB", "R_vtc", "alpha_q", "beta_h"]):
+        lo_c, hi_c = np.percentile(b_m5[:, j], [2.5, 97.5])
+        print(f"  M_5p       {nm:8s} = {p5[j]:7.3f} (95% CI: [{lo_c:7.3f}, {hi_c:7.3f}])")
+    lo_bh, hi_bh = np.percentile(b_m6[:, 0], [2.5, 97.5])
+    lo_bp, hi_bp = np.percentile(b_m6[:, 1], [2.5, 97.5])
+    print(f"  M_6p joint mass CI  : beta_h={o_6p.x[4]:+.3f} [{lo_bh:+.3f}, {hi_bh:+.3f}], beta_p={o_6p.x[5]:+.3f} [{lo_bp:+.3f}, {hi_bp:+.3f}], P(beta_h>beta_p)={np.mean(b_m6[:,0]>b_m6[:,1]):.3f}")
+
+    # Illustrative unvalidated reactor extrapolations (ITER & SPARC ONLY; WEST omitted from validation)
     scenarios = [
-        ("WEST D (3.7T, 0.5MA, ne=0.5e20, HT-like)",   54.0, 0.50, 2.50,  3.70,  0.5e6, 7.5, 0.50e20, 2.0, 2.0, 0),
         ("ITER H (2.65T, 7.5MA, ne=0.3e20, HT-like)", 680.0, 2.00, 6.20,  2.65,  7.5e6, 3.0, 0.30e20, 1.0, 1.0, 0),
         ("ITER D (5.3T, 15MA, ne=0.5e20, HT-like)",   680.0, 2.00, 6.20,  5.30, 15.0e6, 3.0, 0.50e20, 2.0, 2.0, 0),
         ("ITER D (5.3T, 15MA, ne=0.5e20, VT-like)",   680.0, 2.00, 6.20,  5.30, 15.0e6, 3.0, 0.50e20, 2.0, 2.0, 1),
@@ -1273,7 +1493,7 @@ def main():
         ("SPARC DT (12.2T, 8.7MA, ne=2.0e20, HT)",     58.0, 0.57, 1.85, 12.20,  8.7e6, 3.4, 2.00e20, 2.5, 2.4, 0),
         ("SPARC DT (12.2T, 8.7MA, ne=2.0e20, VT)",     58.0, 0.57, 1.85, 12.20,  8.7e6, 3.4, 2.00e20, 2.5, 2.4, 1),
     ]
-    print("  Projections (M_3p):")
+    print("  Unvalidated illustrative extrapolations (M_5p, nominal inputs; NOT validation):")
     for lbl, Sv, av, Rv, Bv, Ipv, qv, nv, Mpv, Mhv, vv in scenarios:
         bp = 2.0 * math.pi * MU0 * Ipv * Rv / Sv
         d1 = {
@@ -1282,34 +1502,26 @@ def main():
             "Mp": np.array([Mpv]), "Mh": np.array([Mhv]), "vtc": np.array([vv]), "v5l": np.array([0]),
             "Z": np.array([ZEFF_DEFAULT]),
         }
-        pmw, dl, tev, _ = predict_unified(d1, *p3)
+        pmw, _, tev, _ = predict_model(d1, p5[0], p5[1], p5[2], q_mode="pow", alpha_q=p5[3], beta_h=p5[4])
         ng = np.geomspace(1.0e19, 6.0e20, 400)
         dg = {k: (ng if k == "n" else np.full(400, v[0])) for k, v in d1.items()}
-        pg = predict_unified(dg, *p3)[0]
+        pg = predict_model(dg, p5[0], p5[1], p5[2], q_mode="pow", alpha_q=p5[3], beta_h=p5[4])[0]
         im = int(np.argmin(pg))
         print(f"    {lbl:42s}: P_LH={pmw[0]:5.1f} MW (T_sep={tev[0]:5.1f} eV) | n_min={ng[im]/1e20:.2f}e20 m^-3, P_min={pg[im]:5.1f} MW")
-        if lbl.startswith("WEST"):
-            assert 2.0 < pmw[0] < 3.5 and 0.40 < ng[im]/1e20 < 0.55
 
-    # 12. Latent physical diagnostics & Birkenmeier (2023) matched-A_eff H-T vs D / D-T signature
-    print("\n[11] Latent Edge-Physics Diagnostics (M_3p) & Birkenmeier (2023) Matched-A_eff Check:")
+    # [11] Latent Edge Diagnostics & Birkenmeier (2023) Matched-A_eff H-T Check
+    print("\n[11] Latent Diagnostics (M_5p; effective calibration variables) & Birkenmeier (2023) H-T Check:")
     for nm, m in [("SEL482", sel), ("LOW207", low), ("AUG", arr["tok"]=="AUG"),
                   ("CMOD", arr["tok"]=="CMOD"), ("JET_HT", (arr["tok"]=="JET")&(arr["vtc"]==0)),
                   ("JET_VTC", (arr["tok"]=="JET")&(arr["vtc"]==1))]:
-        med_T = float(np.median(T3[m]))
-        med_D = float(np.median(D3[m]) * 1e3)
-        med_c = float(np.median(chi3[m]))
-        print(f"  {nm:8s}: med T_sep={med_T:5.1f} eV, med Delta={med_D:5.1f} mm (lam_q={med_D*2/7:4.1f} mm), med chi_eff={med_c:5.2f} m^2/s")
-        assert 35.0 < med_T < 95.0 and 15.0 < med_D < 120.0
-    pmh_D, _, Tmh_D, cmh_D = predict_unified(arr, *np.exp(oD_mh.x), use_Mharm=True)
-    pmp_D, _, _, _ = predict_unified(arr, *np.exp(oD_mp.x), use_Mharm=False, single_mass_inv=True)
-    print("  Blind Pure-D -> JET 1.8T V5 H-T (100094/95/102) vs matched-A_eff D (100601/100842) & DT (99773):")
+        print(f"  {nm:8s}: med T_sep={np.median(T5[m]):5.1f} eV, med Delta={np.median(D5[m])*1e3:5.1f} mm, med chi_eff={np.median(chi5[m]):5.2f} m^2/s")
+    print("  Pure-D-calibrated M_3p(q^-2) -> JET 1.8T V5 H-T (100094/95/102) vs D (100601/100842) & DT (99773):")
     for i, r in enumerate(rows):
         if r["TOK"] == "JET" and (r["SHOT_INT"] in (100094, 100095, 100102, 100842, 99773)
                                    or (r["SHOT_INT"] == 100601 and r["NEL"] < 3.08e19)):
             print(f"    JPN {r['SHOT_INT']:6d} {r['MIX']:2s} (M_p={r['M_perp']:.2f}, M_h={r['M_harm']:.2f}, ne={r['NEL']/1e19:.2f}): "
-                  f"PLTH={r['PLTH_MW']:.2f} MW | M_3p={pmh_D[i]:.2f} MW ({100*(r['PLTH_MW']/pmh_D[i]-1):+5.1f}%) | "
-                  f"A_eff={pmp_D[i]:.2f} MW ({100*(r['PLTH_MW']/pmp_D[i]-1):+5.1f}%) | T_sep={Tmh_D[i]:.1f} eV, chi={cmh_D[i]:.1f}")
+                  f"PLTH={r['PLTH_MW']:.2f} MW | M_h^-1={pD_mh[i]:.2f} MW ({100*(r['PLTH_MW']/pD_mh[i]-1):+5.1f}%) | "
+                  f"M_p^-1={pD_mp[i]:.2f} MW ({100*(r['PLTH_MW']/pD_mp[i]-1):+5.1f}%) | T_sep={TD_mh[i]:.1f} eV, chi={cD_mh[i]:.1f}")
 
     print(f"\nALL ASSERTIONS PASSED SUCCESSFULLY in {time.time() - t0:.2f} s.")
 

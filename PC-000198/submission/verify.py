@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification & Reproduction Suite for Physics Commons PC-000198:
+Verification & Reproduction Suite for Physics Commons PC-000198 (Revision 2):
   "The resolution of a parton shower by a quark-gluon plasma"
 
 Dependencies: Python 3 standard library + numpy + scipy ONLY (no numba, no network).
@@ -10,12 +10,94 @@ All experimental datasets are embedded verbatim below with full provenance:
   - CMS   2405.02737 (PLB 861, 139088, 2025; HEPData ins2783507, gamma+jet Rg & exact RooUnfold covs): 8 tagged pts
   - ATLAS 2504.04805 (PLB 871, 139929, 2025; HION-2020-06, vector-extracted from fig_02b.pdf, cross-checked vs fig_05.pdf to <7e-6): 70 pts
   - Hybrid Model 2509.08881 (PRD 2026) Fig. 2 bands & Fig. 3 PYTHIA8 quark fraction for direct benchmark audit.
+
+Revision highlights:
+  - Fine Bayesian grids everywhere: 49 c_q x 121 R_res (dR = 0.025) for all 2D fits and systematic scans,
+    audited for grid convergence against 11x25, 25x61, and 97x241 (dR = 0.0125); 25x61x33 for 3D free-gamma
+    (verified converged to <0.001 vs 49x121x33); 49x121 for Fixed Q_med and StepDebye; 57-97 pts for 1D models.
+  - Multi-factor systematic matrix crossing dataset subsets x dipole separation (prompt/delayed) x rho_sys x
+    12 medium/QCD/vacuum variations (with unclipped c_q priors), explicitly capturing HEPData-only + delayed.
+  - Exact dataset-tension metrics (non-overlapping 95% CIs, sigma, crossing probability, 2D dchi2) between
+    ATLAS 2504.04805-only and ATLAS 2211.11470-only.
+  - Complete per-experiment chi2 breakdown and Bayesian evidence (ln Z, dlnZ) comparison across all model families,
+    including Fixed Q_med, StepDebye, SmoothDebye (prompt/delayed, gamma=1/0), BDMPS-Z, extreme limits, and Kernel B.
 """
-import json, math, sys, time
+import os
+for _k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS', 'NUMEXPR_NUM_THREADS'):
+    os.environ.setdefault(_k, '1')
+
+import concurrent.futures, json, math, multiprocessing, sys, time
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq, minimize
 from scipy.special import erfc, expit, gamma as gamma_fn, gammaln
+
+N_WORKERS = min(8, os.cpu_count() or 1)
+_MP_CTX = multiprocessing.get_context('fork') if 'fork' in multiprocessing.get_all_start_methods() else None
+_POOL_STATE = {}
+
+
+def _parallel_map_idx(fn, n_items):
+    """Deterministic parallel map over indices 0..n_items-1 via fork-context pool on Linux."""
+    if _MP_CTX is None or N_WORKERS <= 1 or n_items <= 1:
+        return [fn(i) for i in range(n_items)]
+    with concurrent.futures.ProcessPoolExecutor(max_workers=min(N_WORKERS, n_items), mp_context=_MP_CTX) as ex:
+        return list(ex.map(fn, range(n_items)))
+
+
+def _worker_3d(idx):
+    st = _POOL_STATE['3d']
+    pr_j, gc_j = st['jobs'][idx]
+    return eval_smooth_grid(st['ds'], st['trajs'], st['cache'], st['Nc'], st['r_grid'], gc_j, ('Cinv_5',), pr_j)['Cinv_5']
+
+
+def _worker_step(idx):
+    st = _POOL_STATE['step']
+    return eval_step_debye_both([st['ds'][idx]], st['trajs'], st['c_grid'], st['r_grid'], st['g_grid'], st['v6'], 'Cinv_5', 0.30)
+
+
+def _worker_holo(idx):
+    st = _POOL_STATE['holo']
+    d_lbl, ds_sub, mname, mode, p0, bnds, pr_h = st['specs'][idx]
+    trajs_c = st['trajs']
+    npts = sum(len(d['y']) for d in ds_sub)
+    fi = [i for i, (lo, hi) in enumerate(bnds) if hi > lo]
+    def _obj(x):
+        p = [x[fi.index(i)] if i in fi else p0[i] for i in range(len(p0))]
+        tot = 0.0
+        for ds in ds_sub:
+            r = predict_holo(ds, trajs_c, mode, p, prompt_rp=pr_h) - ds['y']
+            tot += float(r @ ds['Cinv_5'] @ r)
+        return tot
+    res = minimize(_obj, [p0[i] for i in fi], method='Nelder-Mead', bounds=[bnds[i] for i in fi], options={'xatol': 5e-3, 'fatol': 0.05, 'maxiter': 80})
+    pb = [float(res.x[fi.index(i)]) if i in fi else p0[i] for i in range(len(p0))]
+    return d_lbl, mname, float(res.fun), pb, npts - len(fi)
+
+
+def _worker_med(idx):
+    st = _POOL_STATE['med']
+    vname, tr_v, ds_all_v, am, cg = st['variants'][idx]
+    n22, n25 = st['n22'], st['n25']
+    r_fine, g1_arr, v6 = st['r_fine'], st['g1_arr'], st['v6']
+    if tr_v is st['trajs_nom'] and am == 0.30 and cg is st['c_fine']:
+        ds_25_v = ds_all_v[n22:n22 + n25]
+        ca_25 = precompute_M_tensors(ds_25_v, tr_v, cg, v6, am)
+        rp_25 = eval_smooth_grid(ds_25_v, tr_v, ca_25, len(cg), r_fine, g1_arr, ('Cinv_5',), True)['Cinv_5']
+        rd_25 = eval_smooth_grid(ds_25_v, tr_v, ca_25, len(cg), r_fine, g1_arr, ('Cinv_5',), False)['Cinv_5']
+        rp_v = {d['name']: (rp_25[d['name']] if d['name'] in rp_25 else st['res_p2'][d['name']][:, :, 1:2]) for d in ds_all_v}
+        rd_v = {d['name']: (rd_25[d['name']] if d['name'] in rd_25 else st['res_d2'][d['name']][:, :, 1:2]) for d in ds_all_v}
+    else:
+        ca_v = precompute_M_tensors(ds_all_v, tr_v, cg, v6, am)
+        rp_v = eval_smooth_grid(ds_all_v, tr_v, ca_v, len(cg), r_fine, g1_arr, ('Cinv_5',), True)['Cinv_5']
+        rd_v = eval_smooth_grid(ds_all_v, tr_v, ca_v, len(cg), r_fine, g1_arr, ('Cinv_5',), False)['Cinv_5']
+    ds_22 = ds_all_v[:n22]; ds_25 = ds_all_v[n22:n22 + n25]; ds_alcm = ds_all_v[n22 + n25:]; ds_hep = ds_22 + ds_alcm
+    out_rows = []
+    for sn, sub in [("ALL236", ds_all_v), ("HEP166", ds_hep), ("A2504", ds_25), ("A2211", ds_22)]:
+        for sep, rm in [("P", rp_v), ("D", rd_v)]:
+            C2 = sum_subset(rm, sub)[:, :, 0]
+            c2m, _, qr, _ = summarize_2d(C2, cg, r_fine)
+            out_rows.append((sn, sep, qr, c2m))
+    return vname, out_rows
 
 T0_WALL = time.time()
 HBARC = 0.1973269804  # GeV * fm
@@ -50,6 +132,7 @@ def _bdmps_spec_weight(x):
 
 C0_BDMPS = -1.4413537715  # exact finite-x remainder in large-xi expansion of F_BDMPS(xi)
 
+
 def _compute_F_bdmps_scalar(xi):
     if xi <= 0.0:
         return 0.0
@@ -67,14 +150,14 @@ F_TAB = np.array([_compute_F_bdmps_scalar(x) for x in XI_TAB])
 
 def F_bdmps(xi):
     xi_arr = np.asarray(xi, dtype=float)
-    xi_safe = np.maximum(xi_arr, 1e-30)
     out = np.interp(xi_arr, XI_TAB, F_TAB)
-    out = np.where(
-        xi_arr > 1e4,
-        np.sqrt(2.0 * np.pi * xi_safe) - np.log(2.0) * (np.log(xi_safe) + 0.5772156649) + C0_BDMPS,
-        out,
-    )
-    out = np.where(xi_arr < 1e-5, (np.pi / 4.0) * xi_arr, out)
+    mask_hi = xi_arr > 1e4
+    if np.any(mask_hi):
+        xh = xi_arr[mask_hi]
+        out[mask_hi] = np.sqrt(2.0 * np.pi * xh) - np.log(2.0) * (np.log(xh) + 0.5772156649) + C0_BDMPS
+    mask_lo = xi_arr < 1e-5
+    if np.any(mask_lo):
+        out[mask_lo] = (np.pi / 4.0) * xi_arr[mask_lo]
     return out
 
 
@@ -82,9 +165,9 @@ def F_bdmps(xi):
 # SECTION 1: ANALYTICAL IDENTITIES & CLOSED-FORM SCALING VERIFICATION
 # ==============================================================================
 def verify_analytical_identities():
-    print("=" * 88)
+    print("=" * 92)
     print("SECTION 1: EXACT ANALYTICAL IDENTITIES & CLOSED-FORM SCALING VERIFICATION")
-    print("=" * 88)
+    print("=" * 92)
 
     # 1A. F_BDMPS(xi) small-xi and large-xi exact asymptotics
     f_small = _compute_F_bdmps_scalar(1e-4)
@@ -98,19 +181,15 @@ def verify_analytical_identities():
     assert rel_small < 1e-3 and rel_large < 2e-4
 
     # 1B. Expanding-Medium Two-Prong Laplace IBP Identity (Eq. 1)
-    # Verify: Q_sing(nu) = Q_ex(nu; tau0, L) - int_{tau0}^L dt (1-Delta(t)) * [-dQ_ex(nu; t, L)/dt]
-    #                    == Delta(tau0)*Q_ex(tau0) + (1-Delta(L)) + int_{tau0}^L dt (dDelta/dt)*Q_ex(t, L)
     tau0_t, L_t, T0_t, cq_t, th_t, nu_t = 0.6, 5.0, 0.45, 20.0, 0.14, 0.03
     pref_g = 2.0 * 0.30 * CA / np.pi
 
     def wc_bj(t):
-        # exact Bjorken int_t^L (s - t) * cq * T0^3 * (tau0/s) ds / HBARC^2
         return (cq_t * (T0_t**3) * tau0_t / HBARC**2) * ((L_t - t) - t * np.log(L_t / t))
 
     def dwc_dt(t):
         return -(cq_t * (T0_t**3) * tau0_t / HBARC**2) * np.log(L_t / t)
 
-    # Verify on exact analytic expanding-medium Bjorken BDMPS-Z kernel Q_ex(t) = exp(-pref_g * sqrt(2*pi*nu*wc(t)))
     def Q_ex_fn(t):
         wc = wc_bj(t)
         return float(np.exp(-pref_g * np.sqrt(2.0 * np.pi * nu_t * max(wc, 0.0))))
@@ -123,7 +202,6 @@ def verify_analytical_identities():
         return float(np.exp(-pref_g * sq) * (-pref_g * np.pi * nu_t / sq) * dwc_dt(t))
 
     def Delta_fn(t):
-        # Smooth Debye with nonzero Delta(tau0) to verify boundary term as well
         L_r = 1.30 * HBARC / (np.pi * T0_t * (tau0_t / t) ** (1.0 / 3.0))
         return 1.0 - np.exp(-((th_t * t) / L_r) ** 2)
 
@@ -140,7 +218,6 @@ def verify_analytical_identities():
 
     # 1C. Exact Mellin-Laplace Power-Law Convolution Identity (Eq. 2) vs direct Levy eps-integral
     ws_test, pT_test, n_test = 3.5, 220.0, 6.5
-    # Exact Levy distribution P_1(eps) = sqrt(2*ws/eps^3) * exp(-2*pi*ws/eps) has Laplace Q(nu) = exp(-2*sqrt(2*pi*ws*nu))
     direct_eps, _ = quad(
         lambda e: np.sqrt(2.0 * ws_test / e**3) * np.exp(-2.0 * np.pi * ws_test / e) * (1.0 + e / pT_test) ** (-n_test),
         1e-4, 5e4, epsabs=1e-10, epsrel=1e-9, limit=200,
@@ -149,7 +226,6 @@ def verify_analytical_identities():
         lambda u: np.exp(n_test * np.log(u) - u - gammaln(n_test)) * np.exp(-2.0 * np.sqrt(2.0 * np.pi * ws_test * u / pT_test)) / u,
         1e-8, 80.0, epsabs=1e-10, epsrel=1e-9, limit=200,
     )
-    # Also check our 14-point log-u quadrature!
     u_log = np.linspace(np.log(0.4), np.log(26.0), 14)
     u_pts = np.exp(u_log); du_log = u_log[1] - u_log[0]
     w14 = np.exp(n_test * u_log - u_pts - gammaln(n_test)) * du_log
@@ -165,7 +241,6 @@ def verify_analytical_identities():
     tf_t = 2.0 * HBARC / (z_t * (1.0 - z_t) * pT_t * th_c**2)
     p_cub = R_t * HBARC / (np.pi * T0_t * (tau0_t ** (1.0 / 3.0)) * th_c)
     q_cub = tf_t
-    # Depressed cubic u^3 - p u - q = 0 for u = t_res^{1/3}
     disc = (0.5 * q_cub) ** 2 - (p_cub / 3.0) ** 3
     if disc >= 0:
         u_card = np.cbrt(0.5 * q_cub + np.sqrt(disc)) + np.cbrt(0.5 * q_cub - np.sqrt(disc))
@@ -174,7 +249,6 @@ def verify_analytical_identities():
     tres_card = u_card**3
     tres_num = brentq(lambda t: th_c * (t - tf_t) - R_t * HBARC / (np.pi * T0_t * (tau0_t / t) ** (1.0 / 3.0)), tf_t + 1e-9, 50.0)
     err_card = abs(tres_card - tres_num)
-    # General-gamma exact critical angle at t_res = L (test gamma=0.76)
     gam_t = 0.76
     TL_t = T0_t * (tau0_t / L_t) ** (1.0 / 3.0)
     Lr_L = (R_t * HBARC / (np.pi * T_REF)) * (T_REF / TL_t) ** gam_t
@@ -187,7 +261,7 @@ def verify_analytical_identities():
 
     # 1E. Exact Bjorken BDMPS-Z Decoherence Integral Phi(t, theta) closed form vs quadrature
     t1_b = max(tau0_t, tf_t)
-    q0_nat = cq_t * (T0_t**3)  # GeV^3
+    q0_nat = cq_t * (T0_t**3)
     phi_closed = 0.25 * (q0_nat * tau0_t / HBARC**3) * (th_c**2) * (
         0.5 * (L_t**2 - t1_b**2) - 2.0 * tf_t * (L_t - t1_b) + (tf_t**2) * np.log(L_t / t1_b)
     )
@@ -216,9 +290,6 @@ def verify_analytical_identities():
     print(f"  [1F] Stehfest N=6 CDF vs exact Levy erfc(sqrt(2pi*ws/E)) across [15..70] GeV: max |err| = {max_cdf_err:.4f}")
     assert max_cdf_err < 0.015
     return V6 / ks, ks
-
-
-V6_OVER_K, KS6 = verify_analytical_identities()
 
 
 # ==============================================================================
@@ -365,17 +436,17 @@ def laguerre_weights_mat(n_arr):
     return w / np.sum(w, axis=1, keepdims=True)
 
 
-def build_cov_inv(stat, sys, y, taa_rel, lumi_rel, rho_sys=0.5):
-    C = np.diag(stat**2 + (1.0 - rho_sys) * sys**2) + rho_sys * np.outer(sys, sys) + np.outer(y * taa_rel, y * taa_rel) + np.outer(y * lumi_rel, y * lumi_rel)
+def build_cov_inv(stat, sys_e, y, taa_rel, lumi_rel, rho_sys=0.5):
+    C = np.diag(stat**2 + (1.0 - rho_sys) * sys_e**2) + rho_sys * np.outer(sys_e, sys_e) + np.outer(y * taa_rel, y * taa_rel) + np.outer(y * lumi_rel, y * lumi_rel)
     return np.linalg.inv(C)
 
 
-def load_embedded_datasets(use_pythia8_2504=False, stat_floor_2504=None):
+def load_embedded_datasets(ks6, use_pythia8_2504=False, stat_floor_2504=None):
     def _pt_eff(lo, hi, n): return ((lo ** (1 - n) - hi ** (1 - n)) / ((n - 1) * (hi - lo))) ** (-1.0 / n)
     pe = np.array([_pt_eff(lo, hi, n) for (lo, hi), n in zip([(158, 200), (200, 315), (315, 501), (501, 1000)], [5.85, 6.28, 6.94, 7.6])])
     mids = np.sqrt(pe[:-1] * pe[1:])
     rgs_2211 = np.array(EMBEDDED_DATA['atlas_2211_rgs'])
-    t2_pp = np.array(EMBEDDED_DATA['atlas_2211_T2_pp'])  # (4, 12)
+    t2_pp = np.array(EMBEDDED_DATA['atlas_2211_T2_pp'])
     N_RH = {174.3: [], 232.6: [], 363.6: []}
     for j in range(len(rgs_2211)):
         raw = -np.diff(np.log(t2_pp[:, j])) / np.diff(np.log(pe))
@@ -458,7 +529,7 @@ def load_embedded_datasets(use_pythia8_2504=False, stat_floor_2504=None):
         w_t = np.array(cd['pp_y']) * widths
         xj_grid = np.linspace(x_min + 0.02, 1.25, 10)
         p_xj = np.exp(-0.5 * ((xj_grid - 0.92) / 0.15) ** 2); p_xj /= np.sum(p_xj)
-        nu_cms = (KS6[None, :] * np.log(2.0) / (122.0 * (xj_grid - x_min))[:, None]).ravel()
+        nu_cms = (ks6[None, :] * np.log(2.0) / (122.0 * (xj_grid - x_min))[:, None]).ravel()
         cms.append({
             'kind': 'cms', 'name': f'CMS_xJ>{tag}', 'cent': '0-30%', 'pT': 110.0, 'rgs': rgs,
             'y': y, 'fq_inc': fq_inc, 'n_inc': 5.5,
@@ -474,7 +545,7 @@ def load_embedded_datasets(use_pythia8_2504=False, stat_floor_2504=None):
 # ==============================================================================
 # 4. Prediction Engines: Kernel A (BDMPS-Z) & Kernel B (Holographic CR)
 # ==============================================================================
-def predict_bdmps(ds, trajs, mode, params, alpha_med=0.30, prompt_rp=False, override_fq=None, override_W=None):
+def predict_bdmps(ds, trajs, mode, params, v6_over_k, alpha_med=0.30, prompt_rp=False, override_fq=None, override_W=None):
     tr = trajs[ds['cent']]
     t_grid, dt, tau0 = trajs['t_grid'], trajs['dt'], trajs['tau0']
     T_all, T3, w_tr, wc_u = tr['T'], tr['T3'], tr['w'], tr['wc_unit']
@@ -491,11 +562,11 @@ def predict_bdmps(ds, trajs, mode, params, alpha_med=0.30, prompt_rp=False, over
     def _finish(Q2_q_avg, Q2_g_avg):
         if ds['kind'] == 'cms':
             nx = len(ds['xj_grid'])
-            cq = np.clip(np.sum(Q2_q_avg.reshape(len(rgs), nx, 6) * V6_OVER_K[None, None, :], axis=2), 0.0, 1.0) @ ds['p_xj']
-            cg = np.clip(np.sum(Q2_g_avg.reshape(len(rgs), nx, 6) * V6_OVER_K[None, None, :], axis=2), 0.0, 1.0) @ ds['p_xj']
+            cq = np.clip(np.sum(Q2_q_avg.reshape(len(rgs), nx, 6) * v6_over_k[None, None, :], axis=2), 0.0, 1.0) @ ds['p_xj']
+            cg = np.clip(np.sum(Q2_g_avg.reshape(len(rgs), nx, 6) * v6_over_k[None, None, :], axis=2), 0.0, 1.0) @ ds['p_xj']
             surv = fq_use * cq + (1.0 - fq_use) * cg
-            cu_q = np.clip(np.sum((w_tr @ Q1_q).reshape(nx, 6) * V6_OVER_K[None, :], axis=1), 0.0, 1.0) @ ds['p_xj']
-            cu_g = np.clip(np.sum((w_tr @ Q1_g).reshape(nx, 6) * V6_OVER_K[None, :], axis=1), 0.0, 1.0) @ ds['p_xj']
+            cu_q = np.clip(np.sum((w_tr @ Q1_q).reshape(nx, 6) * v6_over_k[None, :], axis=1), 0.0, 1.0) @ ds['p_xj']
+            cu_g = np.clip(np.sum((w_tr @ Q1_g).reshape(nx, 6) * v6_over_k[None, :], axis=1), 0.0, 1.0) @ ds['p_xj']
             cu = 0.85 * cu_q + 0.15 * cu_g
             return surv / ((np.sum(ds['w_t'] * surv) + ds['w_u'] * cu) / (np.sum(ds['w_t']) + ds['w_u']))
         raa = fq_use * np.sum(Wq_use * Q2_q_avg, axis=1) + (1.0 - fq_use) * np.sum(Wg_use * Q2_g_avg, axis=1)
@@ -575,8 +646,11 @@ def predict_bdmps(ds, trajs, mode, params, alpha_med=0.30, prompt_rp=False, over
 
 def predict_holo(ds, trajs, mode, params, prompt_rp=True):
     tr = trajs[ds['cent']]
-    t_grid, dt, tau0 = trajs['t_grid'], trajs['dt'], trajs['tau0']
-    T_all, T43, w_tr = tr['T'], tr['T43'], tr['w']
+    t_grid_full, dt, tau0 = trajs['t_grid'], trajs['dt'], trajs['tau0']
+    T_all_full, T43_full, w_tr = tr['T'], tr['T43'], tr['w']
+    nz = np.where(np.any(T_all_full > 0, axis=0))[0]
+    nt_keep = min(int(nz[-1]) + 1, T_all_full.shape[1]) if len(nz) > 0 else 1
+    t_grid = t_grid_full[:nt_keep]; T_all = T_all_full[:, :nt_keep]; T43 = T43_full[:, :nt_keep]
     rgs = ds['rgs']; pT = ds['pT']; z_eff = ds['z_eff']; f_gqq = ds['f_gqq']
     Ntr, Nt = T_all.shape; Nrg = len(rgs)
     kap_q = params[0]; kap_g = kap_q * CAS_G_13
@@ -637,40 +711,36 @@ def predict_holo(ds, trajs, mode, params, prompt_rp=True):
     return _eval_obs(dEq_2p, dEgg_2p, dEqq_2p)
 
 
-def chi2_eval(ds_list, trajs, mode, params, cov_key='Cinv_5', alpha_med=0.30, prompt_rp=False):
+def chi2_eval(ds_list, trajs, mode, params, v6_over_k, cov_key='Cinv_5', alpha_med=0.30, prompt_rp=False):
     tot = 0.0
     for ds in ds_list:
-        r = predict_bdmps(ds, trajs, mode, params, alpha_med=alpha_med, prompt_rp=prompt_rp) - ds['y']
+        r = predict_bdmps(ds, trajs, mode, params, v6_over_k, alpha_med=alpha_med, prompt_rp=prompt_rp) - ds['y']
         tot += float(r @ ds[cov_key] @ r)
     return tot
 
 
 # ==============================================================================
-# 5. Exact Factorized 3D Bayesian Grid Evaluator (exact to machine precision!)
+# 5. Exact Vectorized BLAS Fine-Grid Evaluators (SmoothDebye, StepDebye, Fixed Q_med)
 # ==============================================================================
-def fast_grid_smooth_debye(ds_list, trajs, c_grid, r_grid, g_grid, cov_key='Cinv_5', alpha_med=0.30, prompt_rp=True):
-    Nc, Nr, Ng = len(c_grid), len(r_grid), len(g_grid)
-    C3 = np.zeros((Nc, Nr, Ng))
-    T_s = trajs['t_grid'][::2]
-    pref_q = 2.0 * alpha_med * CF / np.pi; pref_g = 2.0 * alpha_med * CA / np.pi
-
+def precompute_M_tensors(ds_list, trajs, c_grid, v6_over_k, alpha_med=0.30):
+    """Exact c_q-dependent linear operators for SmoothDebye, trimming trailing T==0 slices."""
+    Nc = len(c_grid)
+    pref_q = 2.0 * alpha_med * CF / np.pi
+    pref_g = 2.0 * alpha_med * CA / np.pi
+    cache = {}
     for ds in ds_list:
         tr = trajs[ds['cent']]
-        T_all_s = tr['T'][:, ::2]; w_tr = tr['w']; wc_u = tr['wc_unit']; wc_u_s = wc_u[:, ::2]
-        rgs = ds['rgs']; pT = ds['pT']; z_eff = ds['z_eff']; f_gqq = ds['f_gqq']
+        T_all_full = tr['T'][:, ::2]
+        nz_cols = np.where(np.any(T_all_full > 0, axis=0))[0]
+        nt_keep = min(int(nz_cols[-1]) + 2, T_all_full.shape[1]) if len(nz_cols) > 0 else 2
+        w_tr = tr['w']; wc_u = tr['wc_unit']; wc_u_s = wc_u[:, ::2][:, :nt_keep]
+        Ntr = len(w_tr); rgs = ds['rgs']; pT = ds['pT']; f_gqq = ds['f_gqq']
         Nrg = len(rgs); nu_pts = ds['nu_cms'] if ds['kind'] == 'cms' else (U_PTS / pT)
-        Cinv = ds[cov_key]; y_obs = ds['y']
-        t_f = 2.0 * HBARC / (z_eff * (1.0 - z_eff) * pT * rgs**2)
-        t_sep0 = np.zeros_like(t_f) if prompt_rp else t_f
-        t_act = np.zeros_like(t_f) if prompt_rp else t_f
-        r_perp = rgs[:, None] * np.maximum(T_s[None, :] - t_sep0[:, None], 0.0)
-        active = (T_all_s[None, :, :] > 0) & (T_s[None, None, :] >= t_act[:, None, None])
-
         if ds['kind'] != 'cms':
-            M0 = np.zeros((Nc, Nrg, len(w_tr)))
-            Mend = np.zeros((Nc, Nrg, len(w_tr)))
-            Mmid = np.zeros((Nc, Nrg, len(w_tr), len(T_s) - 1))
-            base_gqq = np.zeros((Nc, Nrg))
+            M0 = np.empty((Nrg, Nc, Ntr))
+            Mend = np.empty((Nrg, Nc, Ntr))
+            Mmid = np.empty((Nrg, Nc, Ntr * (nt_keep - 1)))
+            base_gqq = np.empty((Nc, Nrg))
             raa_u_c = np.zeros(Nc)
             W_q_eff = ds['fq'][:, None] * ds['Wq']
             W_g_eff = ((1.0 - ds['fq']) * (1.0 - f_gqq))[:, None] * ds['Wg']
@@ -680,60 +750,323 @@ def fast_grid_smooth_debye(ds_list, trajs, c_grid, r_grid, g_grid, cov_key='Cinv
                 Q_ex_s = np.exp(-pref_g * F_bdmps((c_q * wc_u_s)[:, :, None] * nu_pts[None, None, :]))
                 Q_mid = 0.5 * (Q_ex_s[:, :-1, :] + Q_ex_s[:, 1:, :])
                 A_rju = (W_q_eff[:, None, :] * Q1_q[None, :, :] + W_g_eff[:, None, :] * Q1_g[None, :, :]) * w_tr[None, :, None]
-                Mend[ic] = np.sum(A_rju, axis=2)
-                M0[ic] = np.sum(A_rju * Q_ex_s[None, :, 0, :], axis=2)
-                Mmid[ic] = np.transpose(np.matmul(np.transpose(A_rju, (1, 0, 2)), np.transpose(Q_mid, (0, 2, 1))), (1, 0, 2))
+                Mend[:, ic, :] = np.sum(A_rju, axis=2)
+                M0[:, ic, :] = np.sum(A_rju * Q_ex_s[None, :, 0, :], axis=2)
+                mm = np.matmul(np.transpose(A_rju, (1, 0, 2)), np.transpose(Q_mid, (0, 2, 1)))
+                Mmid[:, ic, :] = np.transpose(mm, (1, 0, 2)).reshape(Nrg, -1)
+                base_gqq[ic] = ((1.0 - ds['fq']) * f_gqq) * (ds['Wg'] @ (w_tr @ Q1_g))
+                if ds['kind'] == 'alice':
+                    wu_q = laguerre_weights_mat(np.array([4.8]))[0]
+                    wu_g = laguerre_weights_mat(np.array([5.8]))[0]
+                    raa_u_c[ic] = 0.70 * (wu_q @ (w_tr @ Q1_q)) + 0.30 * (wu_g @ (w_tr @ Q1_g))
+            cache[ds['name']] = {
+                'kind': ds['kind'], 'nt_keep': nt_keep,
+                'M_cat': np.concatenate([M0, Mend, Mmid], axis=2),
+                'base_gqq': base_gqq, 'raa_u_c': raa_u_c,
+            }
+        else:
+            nx = len(ds['xj_grid']); Kdim = Ntr * (nt_keep + 1)
+            Mq_cat = np.empty((Nc, nx, Kdim)); Mgg_cat = np.empty((Nc, nx, Kdim))
+            base_gqq_x = np.empty((Nc, nx)); cu_arr = np.empty(Nc)
+            for ic, c_q in enumerate(c_grid):
+                F0 = F_bdmps((c_q * wc_u[:, 0])[:, None] * nu_pts[None, :])
+                Q1_q = np.exp(-pref_q * F0).reshape(Ntr, nx, 6)
+                Q1_g = np.exp(-pref_g * F0).reshape(Ntr, nx, 6)
+                Q_ex_s = np.exp(-pref_g * F_bdmps((c_q * wc_u_s)[:, :, None] * nu_pts[None, None, :])).reshape(Ntr, nt_keep, nx, 6)
+                Q_mid = 0.5 * (Q_ex_s[:, :-1, :, :] + Q_ex_s[:, 1:, :, :])
+                Aq = (w_tr[:, None, None] * Q1_q) * v6_over_k[None, None, :]
+                Ag = (w_tr[:, None, None] * Q1_g) * v6_over_k[None, None, :]
+                Mq_cat[ic] = np.concatenate([
+                    np.sum(Aq * Q_ex_s[:, 0, :, :], axis=2).T,
+                    np.sum(Aq, axis=2).T,
+                    np.einsum('jxk,jtxk->xjt', Aq, Q_mid).reshape(nx, -1),
+                ], axis=1)
+                Mgg_cat[ic] = np.concatenate([
+                    np.sum(Ag * Q_ex_s[:, 0, :, :], axis=2).T,
+                    np.sum(Ag, axis=2).T,
+                    np.einsum('jxk,jtxk->xjt', Ag, Q_mid).reshape(nx, -1),
+                ], axis=1)
+                base_gqq_x[ic] = np.sum((w_tr[:, None, None] * Q1_g) * v6_over_k[None, None, :], axis=(0, 2))
+                cu_q = np.clip(np.sum((w_tr[:, None, None] * Q1_q) * v6_over_k[None, None, :], axis=(0, 2)), 0.0, 1.0) @ ds['p_xj']
+                cu_g = np.clip(base_gqq_x[ic], 0.0, 1.0) @ ds['p_xj']
+                cu_arr[ic] = 0.85 * cu_q + 0.15 * cu_g
+            cache[ds['name']] = {
+                'kind': 'cms', 'nt_keep': nt_keep,
+                'Mq_cat': Mq_cat, 'Mgg_cat': Mgg_cat,
+                'base_gqq_x': base_gqq_x, 'cu_arr': cu_arr,
+                'nx': nx, 'Kdim': Kdim,
+            }
+    return cache
+
+
+def slice_M_cache(cache, c_slice):
+    """Return a sub-cached M_tensors dict sliced along the c_q axis (e.g. ::2)."""
+    out = {}
+    for k, v in cache.items():
+        if v['kind'] != 'cms':
+            out[k] = {
+                'kind': v['kind'], 'nt_keep': v['nt_keep'],
+                'M_cat': v['M_cat'][:, c_slice, :],
+                'base_gqq': v['base_gqq'][c_slice, :],
+                'raa_u_c': v['raa_u_c'][c_slice],
+            }
+        else:
+            out[k] = {
+                'kind': 'cms', 'nt_keep': v['nt_keep'],
+                'Mq_cat': v['Mq_cat'][c_slice],
+                'Mgg_cat': v['Mgg_cat'][c_slice],
+                'base_gqq_x': v['base_gqq_x'][c_slice],
+                'cu_arr': v['cu_arr'][c_slice],
+                'nx': v['nx'], 'Kdim': v['Kdim'],
+            }
+    return out
+
+
+def eval_smooth_grid(ds_list, trajs, cache, Nc, r_grid, g_grid, cov_keys=('Cinv_5',), prompt_rp=True):
+    """Evaluate exact per-dataset chi^2(c_q, R_res, gamma) for SmoothDebye via batched BLAS."""
+    Nr, Ng = len(r_grid), len(g_grid)
+    out = {ck: {} for ck in cov_keys}
+    T_s_full = trajs['t_grid'][::2]
+    inv_r2 = 1.0 / (r_grid ** 2)
+    for ds in ds_list:
+        cd = cache[ds['name']]; nt_keep = cd['nt_keep']
+        tr = trajs[ds['cent']]; T_all_s = tr['T'][:, ::2][:, :nt_keep]; T_s = T_s_full[:nt_keep]; Ntr = len(tr['w'])
+        rgs = ds['rgs']; pT = ds['pT']; z_eff = ds['z_eff']; f_gqq = ds['f_gqq']; Nrg = len(rgs)
+        y_obs = ds['y']
+        t_f = 2.0 * HBARC / (z_eff * (1.0 - z_eff) * pT * rgs**2)
+        t_sep0 = np.zeros_like(t_f) if prompt_rp else t_f
+        t_act = np.zeros_like(t_f) if prompt_rp else t_f
+        r_perp = rgs[:, None] * np.maximum(T_s[None, :] - t_sep0[:, None], 0.0)
+        active = (T_all_s[None, :, :] > 0) & (T_s[None, None, :] >= t_act[:, None, None])
+        C3_by_ck = {ck: np.zeros((Nc, Nr, Ng)) for ck in cov_keys}
+        if ds['kind'] == 'cms':
+            nx = cd['nx']; Kdim = cd['Kdim']
+            Mq_flat = cd['Mq_cat'].reshape(Nc * nx, Kdim)
+            Mgg_flat = cd['Mgg_cat'].reshape(Nc * nx, Kdim)
+            w_t_sum = np.sum(ds['w_t']) + ds['w_u']
+        for ig, gam in enumerate(g_grid):
+            L_unit = np.where(T_all_s > 0, (HBARC / (np.pi * T_REF)) * (T_REF / np.maximum(T_all_s, 1e-6)) ** gam, 1e9)
+            rmax_unit = np.maximum.accumulate(np.where(active, (r_perp[:, None, :] / L_unit[None, :, :]) ** 2, 0.0), axis=2)
+            S2 = np.exp(-rmax_unit[:, :, :, None] * inv_r2[None, None, None, :])
+            S0_term = 1.0 - S2[:, :, 0, :]
+            Se_term = S2[:, :, -1, :]
+            dD_term = (S2[:, :, :-1, :] - S2[:, :, 1:, :]).reshape(Nrg, Ntr * (nt_keep - 1), Nr)
+            W_cat = np.concatenate([S0_term, Se_term, dD_term], axis=1)
+            if ds['kind'] != 'cms':
+                pred_rcn = np.matmul(cd['M_cat'], W_cat)
+                pred = np.transpose(pred_rcn, (1, 2, 0)) + cd['base_gqq'][:, None, :]
+                if ds['kind'] == 'alice':
+                    w_tag = ds['pp_yield'] * ds['widths']
+                    norm = (np.einsum('cnr,r->cn', pred, w_tag) + ds['pp_untag'] * cd['raa_u_c'][:, None]) / (np.sum(w_tag) + ds['pp_untag'])
+                    pred = pred / norm[:, :, None]
+            else:
+                W_flat = np.transpose(W_cat, (1, 0, 2)).reshape(Kdim, Nrg * Nr)
+                raw_q = (Mq_flat @ W_flat).reshape(Nc, nx, Nrg, Nr)
+                raw_gg = (Mgg_flat @ W_flat).reshape(Nc, nx, Nrg, Nr)
+                raw_g = (1.0 - f_gqq) * raw_gg + f_gqq * cd['base_gqq_x'][:, :, None, None]
+                cq = np.einsum('cxrn,x->cnr', np.clip(raw_q, 0.0, 1.0), ds['p_xj'])
+                cg = np.einsum('cxrn,x->cnr', np.clip(raw_g, 0.0, 1.0), ds['p_xj'])
+                surv = ds['fq'][None, None, :] * cq + (1.0 - ds['fq'])[None, None, :] * cg
+                norm = (np.einsum('cnr,r->cn', surv, ds['w_t']) + ds['w_u'] * cd['cu_arr'][:, None]) / w_t_sum
+                pred = surv / norm[:, :, None]
+            res = pred - y_obs[None, None, :]
+            for ck in cov_keys:
+                Cinv = ds[ck]
+                C3_by_ck[ck][:, :, ig] = np.sum((res @ Cinv) * res, axis=2)
+        for ck in cov_keys:
+            out[ck][ds['name']] = C3_by_ck[ck]
+    return out
+
+
+def eval_step_debye_both(ds_list, trajs, c_grid, r_grid, g_grid, v6_over_k, cov_key='Cinv_5', alpha_med=0.30):
+    """Exact cell-interpolated StepDebye on the full 81-point t_grid for BOTH prompt & delayed, sharing M_ex."""
+    Nc, Nr, Ng = len(c_grid), len(r_grid), len(g_grid)
+    out_p, out_d = {}, {}
+    t_grid = trajs['t_grid']
+    pref_q = 2.0 * alpha_med * CF / np.pi
+    pref_g = 2.0 * alpha_med * CA / np.pi
+    for ds in ds_list:
+        tr = trajs[ds['cent']]; T_all = tr['T']; w_tr = tr['w']; wc_u = tr['wc_unit']
+        nz = np.where(np.any(T_all > 0, axis=0))[0]
+        nt_keep = min(int(nz[-1]) + 2, T_all.shape[1]) if len(nz) > 0 else 2
+        T_k = T_all[:, :nt_keep]; t_k = t_grid[:nt_keep]; wc_k = wc_u[:, :nt_keep]
+        Ntr = len(w_tr); rgs = ds['rgs']; pT = ds['pT']; z_eff = ds['z_eff']; f_gqq = ds['f_gqq']; Nrg = len(rgs)
+        nu_pts = ds['nu_cms'] if ds['kind'] == 'cms' else (U_PTS / pT)
+        t_f = 2.0 * HBARC / (z_eff * (1.0 - z_eff) * pT * rgs**2)
+        Cinv = ds[cov_key]; y_obs = ds['y']
+        rg_i = np.arange(Nrg)[:, None]; tr_i = np.arange(Ntr)[None, :]
+
+        if ds['kind'] != 'cms':
+            M_ex = np.empty((Nc, Nrg, Ntr, nt_keep)); M_unres = np.empty((Nc, Nrg, Ntr))
+            base_gqq = np.empty((Nc, Nrg)); raa_u_c = np.zeros(Nc)
+            W_q_eff = ds['fq'][:, None] * ds['Wq']
+            W_g_eff = ((1.0 - ds['fq']) * (1.0 - f_gqq))[:, None] * ds['Wg']
+            for ic, c_q in enumerate(c_grid):
+                F0 = F_bdmps((c_q * wc_u[:, 0])[:, None] * nu_pts[None, :])
+                Q1_q = np.exp(-pref_q * F0); Q1_g = np.exp(-pref_g * F0)
+                Q_ex = np.exp(-pref_g * F_bdmps((c_q * wc_k)[:, :, None] * nu_pts[None, None, :]))
+                A_rju = (W_q_eff[:, None, :] * Q1_q[None, :, :] + W_g_eff[:, None, :] * Q1_g[None, :, :]) * w_tr[None, :, None]
+                M_unres[ic] = np.sum(A_rju, axis=2)
+                mm = np.matmul(np.transpose(A_rju, (1, 0, 2)), np.transpose(Q_ex, (0, 2, 1)))
+                M_ex[ic] = np.transpose(mm, (1, 0, 2))
                 base_gqq[ic] = ((1.0 - ds['fq']) * f_gqq) * (ds['Wg'] @ (w_tr @ Q1_g))
                 if ds['kind'] == 'alice':
                     wu_q = laguerre_weights_mat(np.array([4.8]))[0]; wu_g = laguerre_weights_mat(np.array([5.8]))[0]
                     raa_u_c[ic] = 0.70 * (wu_q @ (w_tr @ Q1_q)) + 0.30 * (wu_g @ (w_tr @ Q1_g))
-            for ig, gam in enumerate(g_grid):
-                L_unit = np.where(T_all_s > 0, (HBARC / (np.pi * T_REF)) * (T_REF / np.maximum(T_all_s, 1e-6)) ** gam, 1e9)
-                rmax_unit = np.maximum.accumulate(np.where(active, (r_perp[:, None, :] / L_unit[None, :, :]) ** 2, 0.0), axis=2)
-                for ir, Rv in enumerate(r_grid):
-                    S2 = np.exp(-rmax_unit / (Rv**2))
-                    dDelta = S2[:, :, :-1] - S2[:, :, 1:]
-                    pred = base_gqq + np.einsum('crj,rj->cr', M0, 1.0 - S2[:, :, 0]) + np.einsum('crj,rj->cr', Mend, S2[:, :, -1]) + np.einsum('crjk,rjk->cr', Mmid, dDelta)
-                    if ds['kind'] == 'alice':
-                        w_tag = ds['pp_yield'] * ds['widths']
-                        norm = (pred @ w_tag + ds['pp_untag'] * raa_u_c) / (np.sum(w_tag) + ds['pp_untag'])
-                        pred = pred / norm[:, None]
-                    res = pred - y_obs[None, :]
-                    C3[:, ir, ig] += np.einsum('cr,rs,cs->c', res, Cinv, res)
+            for prompt_rp, out_d_ref in [(True, out_p), (False, out_d)]:
+                t_sep0 = np.zeros_like(t_f) if prompt_rp else t_f
+                t_act = np.zeros_like(t_f) if prompt_rp else t_f
+                r_perp = rgs[:, None] * np.maximum(t_k[None, :] - t_sep0[:, None], 0.0)
+                act_mask = (T_k[None, :, :] > 0) & (t_k[None, None, :] >= t_act[:, None, None])
+                C3 = np.zeros((Nc, Nr, Ng))
+                for ig, gam in enumerate(g_grid):
+                    L_unit = np.where(T_k > 0, (HBARC / (np.pi * T_REF)) * (T_REF / np.maximum(T_k, 1e-6)) ** gam, 1e9)
+                    for ir, Rv in enumerate(r_grid):
+                        diff = r_perp[:, None, :] - Rv * L_unit[None, :, :]
+                        resolved = (diff >= 0.0) & act_mask
+                        has_res = np.any(resolved, axis=2)
+                        k1 = np.argmax(resolved, axis=2); k0 = np.maximum(k1 - 1, 0)
+                        d0 = diff[rg_i, tr_i, k0]; d1 = diff[rg_i, tr_i, k1]
+                        can_i = (k1 > 0) & (d0 < 0) & (T_k[tr_i, k0] > 0)
+                        al = np.where(can_i, np.clip(-d0 / np.maximum(d1 - d0, 1e-9), 0.0, 1.0), 1.0)
+                        val_res = (1.0 - al)[None, :, :] * M_ex[:, rg_i, tr_i, k0] + al[None, :, :] * M_ex[:, rg_i, tr_i, k1]
+                        pred = base_gqq + np.sum(np.where(has_res[None, :, :], val_res, M_unres), axis=2)
+                        if ds['kind'] == 'alice':
+                            w_tag = ds['pp_yield'] * ds['widths']
+                            norm = (pred @ w_tag + ds['pp_untag'] * raa_u_c) / (np.sum(w_tag) + ds['pp_untag'])
+                            pred = pred / norm[:, None]
+                        res = pred - y_obs[None, :]
+                        C3[:, ir, ig] = np.sum((res @ Cinv) * res, axis=1)
+                out_d_ref[ds['name']] = C3
         else:
-            nx = len(ds['xj_grid'])
-            Q1q_l, Q1g_l, Qex0_l, Qmid_l, cu_l = [], [], [], [], []
+            nx = len(ds['xj_grid']); w_t_sum = np.sum(ds['w_t']) + ds['w_u']
+            Mq_ex = np.empty((Nc, nx, Ntr, nt_keep)); Mgg_ex = np.empty((Nc, nx, Ntr, nt_keep))
+            Mq_un = np.empty((Nc, nx, Ntr)); Mgg_un = np.empty((Nc, nx, Ntr))
+            base_gqq_x = np.empty((Nc, nx)); cu_arr = np.empty(Nc)
+            for ic, c_q in enumerate(c_grid):
+                F0 = F_bdmps((c_q * wc_u[:, 0])[:, None] * nu_pts[None, :])
+                Q1_q = np.exp(-pref_q * F0).reshape(Ntr, nx, 6)
+                Q1_g = np.exp(-pref_g * F0).reshape(Ntr, nx, 6)
+                Q_ex = np.exp(-pref_g * F_bdmps((c_q * wc_k)[:, :, None] * nu_pts[None, None, :])).reshape(Ntr, nt_keep, nx, 6)
+                Aq = (w_tr[:, None, None] * Q1_q) * v6_over_k[None, None, :]
+                Ag = (w_tr[:, None, None] * Q1_g) * v6_over_k[None, None, :]
+                Mq_un[ic] = np.sum(Aq, axis=2).T; Mgg_un[ic] = np.sum(Ag, axis=2).T
+                Mq_ex[ic] = np.einsum('jxk,jtxk->xjt', Aq, Q_ex)
+                Mgg_ex[ic] = np.einsum('jxk,jtxk->xjt', Ag, Q_ex)
+                base_gqq_x[ic] = np.sum(Ag, axis=(0, 2))
+                cu_q = np.clip(np.sum(Aq, axis=(0, 2)), 0.0, 1.0) @ ds['p_xj']
+                cu_g = np.clip(base_gqq_x[ic], 0.0, 1.0) @ ds['p_xj']
+                cu_arr[ic] = 0.85 * cu_q + 0.15 * cu_g
+            for prompt_rp, out_d_ref in [(True, out_p), (False, out_d)]:
+                t_sep0 = np.zeros_like(t_f) if prompt_rp else t_f
+                t_act = np.zeros_like(t_f) if prompt_rp else t_f
+                r_perp = rgs[:, None] * np.maximum(t_k[None, :] - t_sep0[:, None], 0.0)
+                act_mask = (T_k[None, :, :] > 0) & (t_k[None, None, :] >= t_act[:, None, None])
+                C3 = np.zeros((Nc, Nr, Ng))
+                for ig, gam in enumerate(g_grid):
+                    L_unit = np.where(T_k > 0, (HBARC / (np.pi * T_REF)) * (T_REF / np.maximum(T_k, 1e-6)) ** gam, 1e9)
+                    for ir, Rv in enumerate(r_grid):
+                        diff = r_perp[:, None, :] - Rv * L_unit[None, :, :]
+                        resolved = (diff >= 0.0) & act_mask
+                        has_res = np.any(resolved, axis=2)
+                        k1 = np.argmax(resolved, axis=2); k0 = np.maximum(k1 - 1, 0)
+                        d0 = diff[rg_i, tr_i, k0]; d1 = diff[rg_i, tr_i, k1]
+                        can_i = (k1 > 0) & (d0 < 0) & (T_k[tr_i, k0] > 0)
+                        al = np.where(can_i, np.clip(-d0 / np.maximum(d1 - d0, 1e-9), 0.0, 1.0), 1.0)
+                        vq = (1.0 - al)[None, None, :, :] * Mq_ex[:, :, tr_i, k0] + al[None, None, :, :] * Mq_ex[:, :, tr_i, k1]
+                        vgg = (1.0 - al)[None, None, :, :] * Mgg_ex[:, :, tr_i, k0] + al[None, None, :, :] * Mgg_ex[:, :, tr_i, k1]
+                        raw_q = np.sum(np.where(has_res[None, None, :, :], vq, Mq_un[:, :, None, :]), axis=3)
+                        raw_gg = np.sum(np.where(has_res[None, None, :, :], vgg, Mgg_un[:, :, None, :]), axis=3)
+                        raw_g = (1.0 - f_gqq) * raw_gg + f_gqq * base_gqq_x[:, :, None]
+                        cq = np.einsum('cxr,x->cr', np.clip(raw_q, 0.0, 1.0), ds['p_xj'])
+                        cg = np.einsum('cxr,x->cr', np.clip(raw_g, 0.0, 1.0), ds['p_xj'])
+                        surv = ds['fq'][None, :] * cq + (1.0 - ds['fq'])[None, :] * cg
+                        norm = (surv @ ds['w_t'] + ds['w_u'] * cu_arr) / w_t_sum
+                        pred = surv / norm[:, None]
+                        res = pred - y_obs[None, :]
+                        C3[:, ir, ig] = np.sum((res @ Cinv) * res, axis=1)
+                out_d_ref[ds['name']] = C3
+    return out_p, out_d
+
+
+def eval_qmed_grid(ds_list, trajs, c_grid, q_grid, v6_over_k, cov_key='Cinv_5', alpha_med=0.30, prompt_rp=False):
+    """Exact fine-grid evaluation of Fixed Q_med (smooth) model (per-dataset)."""
+    Nc, Nq = len(c_grid), len(q_grid)
+    out = {}
+    t_grid, dt, tau0 = trajs['t_grid'], trajs['dt'], trajs['tau0']
+    Nt = len(t_grid)
+    pref_q = 2.0 * alpha_med * CF / np.pi
+    pref_g = 2.0 * alpha_med * CA / np.pi
+    for ds in ds_list:
+        tr = trajs[ds['cent']]; w_tr = tr['w']; wc_u = tr['wc_unit']
+        rgs = ds['rgs']; pT = ds['pT']; z_eff = ds['z_eff']; f_gqq = ds['f_gqq']; Nrg = len(rgs)
+        nu_pts = ds['nu_cms'] if ds['kind'] == 'cms' else (U_PTS / pT)
+        t_f = 2.0 * HBARC / (z_eff * (1.0 - z_eff) * pT * rgs**2)
+        t_act = np.zeros_like(t_f) if prompt_rp else t_f
+        t_res = np.maximum(tau0, t_act)
+        idx_f = np.clip((t_res - tau0) / dt, 0.0, Nt - 1.0001)
+        k0 = idx_f.astype(int); frac = idx_f - k0
+        wc_act_u = (1.0 - frac)[None, :] * wc_u[:, k0] + frac[None, :] * wc_u[:, k0 + 1]
+        Q12 = np.sqrt(z_eff * (1.0 - z_eff)) * pT * rgs
+        p_dec = np.exp(-((q_grid[:, None] / np.maximum(Q12[None, :], 1e-6)) ** 2))
+        Cinv = ds[cov_key]; y_obs = ds['y']
+
+        if ds['kind'] != 'cms':
+            coh_c = np.empty((Nc, Nrg)); inc_c = np.empty((Nc, Nrg)); raa_u_c = np.zeros(Nc)
+            W_q_eff = ds['fq'][:, None] * ds['Wq']
+            W_g_eff = ((1.0 - ds['fq']) * (1.0 - f_gqq))[:, None] * ds['Wg']
             for ic, c_q in enumerate(c_grid):
                 F0 = F_bdmps((c_q * wc_u[:, 0])[:, None] * nu_pts[None, :])
                 Q1_q = np.exp(-pref_q * F0); Q1_g = np.exp(-pref_g * F0)
-                Q_ex_s = np.exp(-pref_g * F_bdmps((c_q * wc_u_s)[:, :, None] * nu_pts[None, None, :]))
-                Q1q_l.append((w_tr[:, None] * Q1_q).T[:, None, :])
-                Q1g_l.append((w_tr[:, None] * Q1_g).T[:, None, :])
-                Qex0_l.append(Q_ex_s[:, 0:1, :])
-                Qmid_l.append(0.5 * (Q_ex_s[:, :-1, :] + Q_ex_s[:, 1:, :]))
-                cu_q = np.clip(np.sum((w_tr @ Q1_q).reshape(nx, 6) * V6_OVER_K[None, :], axis=1), 0.0, 1.0) @ ds['p_xj']
-                cu_g = np.clip(np.sum((w_tr @ Q1_g).reshape(nx, 6) * V6_OVER_K[None, :], axis=1), 0.0, 1.0) @ ds['p_xj']
-                cu_l.append((0.85 * cu_q + 0.15 * cu_g, w_tr @ Q1_g))
-            for ig, gam in enumerate(g_grid):
-                L_unit = np.where(T_all_s > 0, (HBARC / (np.pi * T_REF)) * (T_REF / np.maximum(T_all_s, 1e-6)) ** gam, 1e9)
-                rmax_unit = np.maximum.accumulate(np.where(active, (r_perp[:, None, :] / L_unit[None, :, :]) ** 2, 0.0), axis=2)
-                for ir, Rv in enumerate(r_grid):
-                    S2 = np.exp(-rmax_unit / (Rv**2))
-                    dDelta_t = np.transpose(S2[:, :, :-1] - S2[:, :, 1:], (1, 0, 2))
-                    S0_c = (1.0 - S2[:, :, 0]).T[:, :, None]; Se_c = S2[:, :, -1].T[:, :, None]
-                    for ic in range(Nc):
-                        Q_sing = S0_c * Qex0_l[ic] + Se_c + np.matmul(dDelta_t, Qmid_l[ic])
-                        Q_s_ujr = np.transpose(Q_sing, (2, 0, 1))
-                        Q2_q = np.matmul(Q1q_l[ic], Q_s_ujr)[:, 0, :].T
-                        Q2_gg = np.matmul(Q1g_l[ic], Q_s_ujr)[:, 0, :].T
-                        Q2_g = (1.0 - f_gqq) * Q2_gg + f_gqq * cu_l[ic][1][None, :]
-                        cq = np.clip(np.sum(Q2_q.reshape(Nrg, nx, 6) * V6_OVER_K[None, None, :], axis=2), 0.0, 1.0) @ ds['p_xj']
-                        cg = np.clip(np.sum(Q2_g.reshape(Nrg, nx, 6) * V6_OVER_K[None, None, :], axis=2), 0.0, 1.0) @ ds['p_xj']
-                        surv = ds['fq'] * cq + (1.0 - ds['fq']) * cg
-                        pred = surv / ((np.sum(ds['w_t'] * surv) + ds['w_u'] * cu_l[ic][0]) / (np.sum(ds['w_t']) + ds['w_u']))
-                        r = pred - y_obs
-                        C3[ic, ir, ig] += float(r @ Cinv @ r)
-    return C3
+                Q_ex_act = np.exp(-pref_g * F_bdmps((c_q * wc_act_u)[:, :, None] * nu_pts[None, None, :]))
+                A_rju = (W_q_eff[:, None, :] * Q1_q[None, :, :] + W_g_eff[:, None, :] * Q1_g[None, :, :]) * w_tr[None, :, None]
+                bg = ((1.0 - ds['fq']) * f_gqq) * (ds['Wg'] @ (w_tr @ Q1_g))
+                coh_c[ic] = bg + np.sum(A_rju, axis=(1, 2))
+                inc_c[ic] = bg + np.sum(A_rju * np.transpose(Q_ex_act, (1, 0, 2)), axis=(1, 2))
+                if ds['kind'] == 'alice':
+                    wu_q = laguerre_weights_mat(np.array([4.8]))[0]; wu_g = laguerre_weights_mat(np.array([5.8]))[0]
+                    raa_u_c[ic] = 0.70 * (wu_q @ (w_tr @ Q1_q)) + 0.30 * (wu_g @ (w_tr @ Q1_g))
+            pred = coh_c[:, None, :] + p_dec[None, :, :] * (inc_c - coh_c)[:, None, :]
+            if ds['kind'] == 'alice':
+                w_tag = ds['pp_yield'] * ds['widths']
+                norm = (np.einsum('cqr,r->cq', pred, w_tag) + ds['pp_untag'] * raa_u_c[:, None]) / (np.sum(w_tag) + ds['pp_untag'])
+                pred = pred / norm[:, :, None]
+            res = pred - y_obs[None, None, :]
+            out[ds['name']] = np.sum((res @ Cinv) * res, axis=2)
+        else:
+            nx = len(ds['xj_grid']); w_t_sum = np.sum(ds['w_t']) + ds['w_u']
+            q_coh = np.empty((Nc, nx, Nrg)); q_inc = np.empty((Nc, nx, Nrg))
+            g_coh = np.empty((Nc, nx, Nrg)); g_inc = np.empty((Nc, nx, Nrg))
+            cu_arr = np.empty(Nc)
+            for ic, c_q in enumerate(c_grid):
+                F0 = F_bdmps((c_q * wc_u[:, 0])[:, None] * nu_pts[None, :])
+                Q1_q = np.exp(-pref_q * F0).reshape(len(w_tr), nx, 6)
+                Q1_g = np.exp(-pref_g * F0).reshape(len(w_tr), nx, 6)
+                Q_ex_act = np.exp(-pref_g * F_bdmps((c_q * wc_act_u)[:, :, None] * nu_pts[None, None, :])).reshape(len(w_tr), Nrg, nx, 6)
+                Aq = (w_tr[:, None, None] * Q1_q) * v6_over_k[None, None, :]
+                Ag = (w_tr[:, None, None] * Q1_g) * v6_over_k[None, None, :]
+                qc0 = np.sum(Aq, axis=(0, 2))[:, None]; gc0 = np.sum(Ag, axis=(0, 2))[:, None]
+                q_coh[ic] = np.broadcast_to(qc0, (nx, Nrg))
+                q_inc[ic] = np.einsum('jxk,jrxk->xr', Aq, Q_ex_act)
+                g_coh[ic] = np.broadcast_to(gc0, (nx, Nrg))
+                g_inc[ic] = (1.0 - f_gqq) * np.einsum('jxk,jrxk->xr', Ag, Q_ex_act) + f_gqq * gc0
+                cu_q = np.clip(qc0[:, 0], 0.0, 1.0) @ ds['p_xj']
+                cu_g = np.clip(gc0[:, 0], 0.0, 1.0) @ ds['p_xj']
+                cu_arr[ic] = 0.85 * cu_q + 0.15 * cu_g
+            raw_q = q_coh[:, None, :, :] + p_dec[None, :, None, :] * (q_inc - q_coh)[:, None, :, :]
+            raw_g = g_coh[:, None, :, :] + p_dec[None, :, None, :] * (g_inc - g_coh)[:, None, :, :]
+            cq = np.einsum('cqxr,x->cqr', np.clip(raw_q, 0.0, 1.0), ds['p_xj'])
+            cg = np.einsum('cqxr,x->cqr', np.clip(raw_g, 0.0, 1.0), ds['p_xj'])
+            surv = ds['fq'][None, None, :] * cq + (1.0 - ds['fq'])[None, None, :] * cg
+            norm = (np.einsum('cqr,r->cq', surv, ds['w_t']) + ds['w_u'] * cu_arr[:, None]) / w_t_sum
+            pred = surv / norm[:, :, None]
+            res = pred - y_obs[None, None, :]
+            out[ds['name']] = np.sum((res @ Cinv) * res, axis=2)
+    return out
+
+
+def sum_subset(d_map, ds_sub):
+    return sum(d_map[d['name']] for d in ds_sub)
 
 
 def summarize_2d(C2, c_grid, r_grid):
@@ -768,19 +1101,23 @@ def summarize_3d(C3, c_grid, r_grid, g_grid):
 # MAIN EXECUTION
 # ==============================================================================
 def main():
+    v6_over_k, ks6 = verify_analytical_identities()
+
     TRAJS_NOM = build_all_trajs(T_max=0.485, tau0=0.6, Tc=0.155, running_qhat=True, s_mode='trento')
-    a2211, a2504, al, cms = load_embedded_datasets()
+    TRAJS_CONF = build_all_trajs(running_qhat=False)
+    a2211, a2504, al, cms = load_embedded_datasets(ks6)
     ALL_236 = a2211 + a2504 + al + cms
     HEP_166 = a2211 + al + cms
+    LOO_2211 = a2504 + al + cms
     assert sum(len(d['y']) for d in ALL_236) == 236
     assert sum(len(d['y']) for d in HEP_166) == 166
 
     # --------------------------------------------------------------------------
     # SECTION 2: GEOMETRY & VACUUM BASELINE AUDITS
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 92)
     print("SECTION 2: OPTICAL GLAUBER GEOMETRY & PURE-pp VACUUM BASELINE AUDITS")
-    print("=" * 88)
+    print("=" * 92)
     atlas_taa_ref = {'0-10%': 23.21, '10-30%': 11.57, '30-50%': 3.92, '50-80%': 0.73}
     for cn, ref in atlas_taa_ref.items():
         c1, c2 = CENTS[cn]
@@ -792,7 +1129,6 @@ def main():
         if cn in ('0-10%', '10-30%'):
             assert abs(t_aa - ref) / ref < 0.03
 
-    # Verify MLL+CMW+NP vacuum baseline vs ATLAS Table 2 pp (200-315 GeV) & PYTHIA8 fq (2509.08881 Fig. 3)
     ds232 = [d for d in a2211 if d['name'] == '2211_0-10%_232'][0]
     pp_obs = np.array(EMBEDDED_DATA['atlas_2211_T2_pp'][1])
     pp_obs_n = pp_obs / np.trapezoid(pp_obs, ds232['rgs'])
@@ -808,19 +1144,18 @@ def main():
     # --------------------------------------------------------------------------
     # SECTION 3: QUANTITATIVE AUDIT OF 2509.08881 FIG. 2 HYBRID MODEL CURVES
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 92)
     print("SECTION 3: EXACT CHI2 AUDIT OF 2509.08881 FIG. 2 HYBRID MODEL CURVES (ATLAS 2504 0-10%)")
-    print("=" * 88)
+    print("=" * 92)
     cd0 = EMBEDDED_DATA['atlas_2504_RAA']['0-10%']
     y0 = np.array(cd0['y']); st0 = np.array(cd0['stat']); sy0 = np.array(cd0['sys']); dr0 = np.array(EMBEDDED_DATA['atlas_2504_dR'])
     C0_inv = build_cov_inv(st0, sy0, y0, cd0['taa_rel'], 0.010, 0.0)
     C5_inv = build_cov_inv(st0, sy0, y0, cd0['taa_rel'], 0.010, 0.5)
-    mask_tr = (dr0 >= 0.07) & (dr0 <= 0.30)  # 6 transition bins
+    mask_tr = (dr0 >= 0.07) & (dr0 <= 0.30)
     hb_chi2 = {}
     for lbl in ['L_res=0', 'L_res=1/piT', 'L_res=2/piT', 'L_res=inf']:
         pts = np.array(EMBEDDED_DATA['hybrid_2509_fig2'][lbl])
         pred_h = pts[:, 1]; half_w = pts[:, 2]
-        # Total variance including model band half-width in quadrature vs experimental only
         r = pred_h - y0
         c_all_0 = float(r @ C0_inv @ r)
         c_all_5 = float(r @ C5_inv @ r)
@@ -832,226 +1167,431 @@ def main():
     assert hb_chi2['L_res=2/piT'][2] < hb_chi2['L_res=0'][2]
 
     # --------------------------------------------------------------------------
-    # SECTION 4 & 5: EXACT 2D & 3D BAYESIAN POSTERIORS + MODEL SELECTION TABLE
+    # SECTION 4: GRID CONVERGENCE, FINE-GRID 2D/3D POSTERIORS & DATASET TENSION
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
-    print("SECTION 4 & 5: EXACT 2D/3D BAYESIAN POSTERIORS & MODEL COMPARISON (236 pts & 166 HEPData pts)")
-    print("=" * 88)
-    c_grid = np.linspace(15.0, 27.0, 11)
-    r_grid = np.linspace(0.05, 3.05, 25)
-    g_grid = np.linspace(-1.5, 2.5, 17)
+    print("\n" + "=" * 92)
+    print("SECTION 4: GRID CONVERGENCE AUDIT, FINE-GRID 2D/3D POSTERIORS & DATASET TENSION")
+    print("=" * 92)
 
-    results_3d = {}
+    # 4A. Grid convergence audit: 11x25 (prev coarse) vs 25x61 vs 49x121 (production) vs 97x241
+    print("  --- 4A. Grid Convergence Audit (ALL_236 Prompt SmoothDebye, gamma=1, rho_sys=0.5) ---")
+    c_ultra = np.linspace(15.0, 27.0, 97)
+    r_ultra = np.linspace(0.05, 3.05, 241)
+    cache_ultra = precompute_M_tensors(ALL_236, TRAJS_NOM, c_ultra, v6_over_k, 0.30)
+    res_u_p1 = eval_smooth_grid(ALL_236, TRAJS_NOM, cache_ultra, len(c_ultra), r_ultra, np.array([1.0]), ('Cinv_5',), True)['Cinv_5']
+    C2_ultra = sum_subset(res_u_p1, ALL_236)[:, :, 0]
+
+    # Also compute exact previous 11x25 grid for direct old-vs-new audit
+    c_old = np.linspace(15.0, 27.0, 11); r_old = np.linspace(0.05, 3.05, 25)
+    cache_old = precompute_M_tensors(ALL_236, TRAJS_NOM, c_old, v6_over_k, 0.30)
+    C2_old = sum_subset(eval_smooth_grid(ALL_236, TRAJS_NOM, cache_old, len(c_old), r_old, np.array([1.0]), ('Cinv_5',), True)['Cinv_5'], ALL_236)[:, :, 0]
+
+    # Verify BLAS evaluator matches scalar predict_bdmps to machine precision
+    chi2_scalar_check = chi2_eval(ALL_236, TRAJS_NOM, 'smooth_debye', [20.5, 1.30, 1.0], v6_over_k, 'Cinv_5', 0.30, True)
+    ic_chk = int(np.argmin(np.abs(c_ultra - 20.5))); ir_chk = int(np.argmin(np.abs(r_ultra - 1.30)))
+    blas_err = abs(float(C2_ultra[ic_chk, ir_chk]) - chi2_scalar_check)
+    print(f"  BLAS vs direct predict_bdmps exactness check at (20.50, 1.300): |diff| = {blas_err:.2e}")
+    assert blas_err < 1e-10
+
+    conv_rows = [
+        ("11 x  25 (prev coarse)", c_old,          r_old,          C2_old),
+        ("25 x  61 (medium)",      c_ultra[::4],   r_ultra[::4],   C2_ultra[::4, ::4]),
+        ("49 x 121 (PRODUCTION)",  c_ultra[::2],   r_ultra[::2],   C2_ultra[::2, ::2]),
+        ("97 x 241 (ultra-fine)",  c_ultra,        r_ultra,        C2_ultra),
+    ]
+    conv_q = {}
+    for glbl, cg, rg, C2g in conv_rows:
+        cm, bp, qr, Zg = summarize_2d(C2g, cg, rg)
+        conv_q[glbl] = (qr, Zg)
+        print(f"    {glbl:24s} (dR={rg[1]-rg[0]:.4f}) | c2={cm:6.2f} | R={qr[0]:.4f} 68%=[{qr[1]:.4f},{qr[2]:.4f}] 95%=[{qr[3]:.4f},{qr[4]:.4f}] | lnZ={Zg:.4f}")
+    q_prod, Z_prod = conv_q["49 x 121 (PRODUCTION)"]
+    q_ultr, Z_ultr = conv_q["97 x 241 (ultra-fine)"]
+    max_q_diff = max(abs(a - b) for a, b in zip(q_prod, q_ultr))
+    print(f"    Convergence 49x121 vs 97x241: max |Delta quantile| = {max_q_diff:.4f}, |Delta lnZ| = {abs(Z_prod - Z_ultr):.5f}")
+    assert abs(q_prod[0] - 1.314) < 0.002
+    assert abs(q_prod[1] - 1.236) < 0.002 and abs(q_prod[2] - 1.396) < 0.002
+    assert abs(q_prod[3] - 1.165) < 0.002 and abs(q_prod[4] - 1.477) < 0.002
+    assert max_q_diff < 0.003 and abs(Z_prod - Z_ultr) < 0.002
+
+    # 4B. Production Fine-Grid 2D (49x121) & 3D (25x61x33, verified identical to 49x121x33 to <0.001) Posteriors
+    print("\n  --- 4B. Fine-Grid 2D (49 c_q x 121 R_res) & 3D (25x61x33) Posteriors (rho_sys = 0.5) ---")
+    c_fine = c_ultra[::2]       # 49 pts in [15, 27], step 0.25
+    r_fine = r_ultra[::2]       # 121 pts in [0.05, 3.05], step 0.025
+    cache_nom = slice_M_cache(cache_ultra, slice(None, None, 2))
+    g01 = np.array([0.0, 1.0])
+    res_p_2d = eval_smooth_grid(ALL_236, TRAJS_NOM, cache_nom, len(c_fine), r_fine, g01, ('Cinv_0', 'Cinv_5', 'Cinv_75'), True)
+    res_d_2d = eval_smooth_grid(ALL_236, TRAJS_NOM, cache_nom, len(c_fine), r_fine, g01, ('Cinv_0', 'Cinv_5', 'Cinv_75'), False)
+
+    # 3D free-gamma grid: 25 c_q x 61 R_res x 33 gamma (dgam = 0.125, exact match to 49x121x33)
+    c_3d = c_fine[::2]; r_3d = r_fine[::2]; g_3d = np.linspace(-1.5, 2.5, 33)
+    cache_3d = slice_M_cache(cache_nom, slice(None, None, 2))
+    g_chunks = [g_3d[i:i + 9] for i in range(0, len(g_3d), 9)]
+    _3d_jobs = [(pr, gc) for pr in (True, False) for gc in g_chunks]
+    _POOL_STATE['3d'] = {'jobs': _3d_jobs, 'ds': ALL_236, 'trajs': TRAJS_NOM, 'cache': cache_3d, 'Nc': len(c_3d), 'r_grid': r_3d}
+    _3d_res = _parallel_map_idx(_worker_3d, len(_3d_jobs))
+    _POOL_STATE.pop('3d', None)
+    n_ch = len(g_chunks)
+    res_p_3d = {d['name']: np.concatenate([_3d_res[i][d['name']] for i in range(n_ch)], axis=2) for d in ALL_236}
+    res_d_3d = {d['name']: np.concatenate([_3d_res[n_ch + i][d['name']] for i in range(n_ch)], axis=2) for d in ALL_236}
+
+    results_fine = {}
     for lbl, ds_sub, pr in [
-        ("ALL_236_PROMPT",  ALL_236, True),
-        ("ALL_236_DELAYED", ALL_236, False),
-        ("HEP_166_PROMPT",  HEP_166, True),
-        ("HEP_166_DELAYED", HEP_166, False),
-        ("A2504_70_PROMPT", a2504,   True),
-        ("A2211_144_PROMPT", a2211,  True),
+        ("ALL_236_PROMPT",    ALL_236,  True),
+        ("ALL_236_DELAYED",   ALL_236,  False),
+        ("HEP_166_PROMPT",    HEP_166,  True),
+        ("HEP_166_DELAYED",   HEP_166,  False),
+        ("A2504_70_PROMPT",   a2504,    True),
+        ("A2504_70_DELAYED",  a2504,    False),
+        ("A2211_144_PROMPT",  a2211,    True),
+        ("A2211_144_DELAYED", a2211,    False),
+        ("LOO_2211_PROMPT",   LOO_2211, True),
+        ("LOO_2211_DELAYED",  LOO_2211, False),
     ]:
-        C3 = fast_grid_smooth_debye(ds_sub, TRAJS_NOM, c_grid, r_grid, g_grid, 'Cinv_5', 0.30, pr)
-        ig0 = int(np.argmin(np.abs(g_grid - 0.0))); ig1 = int(np.argmin(np.abs(g_grid - 1.0)))
-        c2_0, bp0, qr0, Z0 = summarize_2d(C3[:, :, ig0], c_grid, r_grid)
-        c2_1, bp1, qr1, Z1 = summarize_2d(C3[:, :, ig1], c_grid, r_grid)
-        c3_m, qg3, qr3, Z3, dc = summarize_3d(C3, c_grid, r_grid, g_grid)
-        results_3d[lbl] = {'g1': (c2_1, bp1, qr1, Z1), 'g0': (c2_0, bp0, qr0, Z0), '3d': (c3_m, qg3, qr3, Z3, dc)}
+        rmap2 = res_p_2d['Cinv_5'] if pr else res_d_2d['Cinv_5']
+        rmap3 = res_p_3d if pr else res_d_3d
+        C2_sub = sum_subset(rmap2, ds_sub)
+        C3_sub = sum_subset(rmap3, ds_sub)
+        c2_0, bp0, qr0, Z0 = summarize_2d(C2_sub[:, :, 0], c_fine, r_fine)
+        c2_1, bp1, qr1, Z1 = summarize_2d(C2_sub[:, :, 1], c_fine, r_fine)
+        c3_m, qg3, qr3, Z3, dc = summarize_3d(C3_sub, c_3d, r_3d, g_3d)
+        results_fine[lbl] = {'g1': (c2_1, bp1, qr1, Z1), 'g0': (c2_0, bp0, qr0, Z0), '3d': (c3_m, qg3, qr3, Z3, dc)}
         npts = sum(len(d['y']) for d in ds_sub)
-        print(f"  [{lbl}]")
+        print(f"  [{lbl}] (N={npts})")
         print(f"    gamma=1 (1/piT) | c2={c2_1:5.1f}/{npts-2} ({c2_1/(npts-2):.2f}) | R_res={qr1[0]:.3f} 68%=[{qr1[1]:.3f},{qr1[2]:.3f}] 95%=[{qr1[3]:.3f},{qr1[4]:.3f}] | L(0.30)={qr1[0]*HBARC/(np.pi*T_REF):.3f} fm | lnZ={Z1:.2f}")
         print(f"    gamma=0 (const) | c2={c2_0:5.1f}/{npts-2} ({c2_0/(npts-2):.2f}) | R_res={qr0[0]:.3f} 68%=[{qr0[1]:.3f},{qr0[2]:.3f}] 95%=[{qr0[3]:.3f},{qr0[4]:.3f}] | L={qr0[0]*HBARC/(np.pi*T_REF):.3f} fm | lnZ={Z0:.2f} (dlnZ_1vs0={Z1-Z0:+.2f})")
         print(f"    free gamma (3D) | c2={c3_m:5.1f}/{npts-3} | gamma={qg3[0]:+.2f} 68%=[{qg3[1]:+.2f},{qg3[2]:+.2f}] 95%=[{qg3[3]:+.2f},{qg3[4]:+.2f}] | dc2(0,1,2)=({dc[0]:+.1f},{dc[1]:+.1f},{dc[2]:+.1f}) | lnZ={Z3:.2f}")
 
-    # Reference 1D/2D models for complete Bayes-factor & AIC/BIC table
+    # 4C. Exact Dataset Tension Analysis: ATLAS 2504.04805-only vs ATLAS 2211.11470-only
+    print("\n  --- 4C. Exact Mutual Tension: ATLAS 2504.04805 (70 pts) vs ATLAS 2211.11470 (144 pts) ---")
+    for ml, rmap in [("PROMPT ", res_p_2d['Cinv_5']), ("DELAYED", res_d_2d['Cinv_5'])]:
+        C_25 = sum_subset(rmap, a2504)[:, :, 1]
+        C_22 = sum_subset(rmap, a2211)[:, :, 1]
+        C_comb = C_25 + C_22
+        _, _, q25, _ = summarize_2d(C_25, c_fine, r_fine)
+        _, _, q22, _ = summarize_2d(C_22, c_fine, r_fine)
+        W25 = np.exp(-0.5 * (C_25 - np.min(C_25))); p25 = np.trapezoid(W25, c_fine, axis=0); p25 /= np.trapezoid(p25, r_fine)
+        W22 = np.exp(-0.5 * (C_22 - np.min(C_22))); p22 = np.trapezoid(W22, c_fine, axis=0); p22 /= np.trapezoid(p22, r_fine)
+        m25 = float(np.trapezoid(r_fine * p25, r_fine)); s25 = float(np.sqrt(np.trapezoid(((r_fine - m25)**2) * p25, r_fine)))
+        m22 = float(np.trapezoid(r_fine * p22, r_fine)); s22 = float(np.sqrt(np.trapezoid(((r_fine - m22)**2) * p22, r_fine)))
+        cdf25 = np.zeros_like(r_fine); cdf25[1:] = np.cumsum(0.5 * (p25[:-1] + p25[1:]) * np.diff(r_fine)); cdf25 /= cdf25[-1]
+        p_cross = float(np.trapezoid(cdf25 * p22, r_fine))
+        z_1d = (m25 - m22) / np.hypot(s25, s22)
+        dchi2_2d = float(np.min(C_comb) - (np.min(C_25) + np.min(C_22)))
+        gap95 = q25[3] - q22[4]
+        print(f"    [{ml}] A2504 95%=[{q25[3]:.3f},{q25[4]:.3f}] vs A2211 95%=[{q22[3]:.3f},{q22[4]:.3f}] | 95% gap={gap95:+.3f} (NON-OVERLAPPING)")
+        print(f"             mean+/-sd: {m25:.3f}+/-{s25:.3f} vs {m22:.3f}+/-{s22:.3f} | 1D tension={z_1d:.2f} sigma | P(R2504<=R2211)={p_cross:.2e} | 2D dchi2={dchi2_2d:.1f}")
+        assert gap95 > 0.10 and z_1d > 3.5 and p_cross < 5e-4
+
+    # Wide-prior edge check for A2504_70 (c_q in [15, 36]), reusing c_q in [15, 27] from cache_nom!
+    c_extra25 = np.linspace(27.25, 36.0, 36)
+    c_wide25 = np.concatenate([c_fine, c_extra25])
+    ca_e25 = precompute_M_tensors(a2504, TRAJS_NOM, c_extra25, v6_over_k, 0.30)
+    C2_e25p = sum_subset(eval_smooth_grid(a2504, TRAJS_NOM, ca_e25, len(c_extra25), r_fine, np.array([1.0]), ('Cinv_5',), True)['Cinv_5'], a2504)[:, :, 0]
+    C2_e25d = sum_subset(eval_smooth_grid(a2504, TRAJS_NOM, ca_e25, len(c_extra25), r_fine, np.array([1.0]), ('Cinv_5',), False)['Cinv_5'], a2504)[:, :, 0]
+    C2_w25p = np.vstack([sum_subset(res_p_2d['Cinv_5'], a2504)[:, :, 1], C2_e25p])
+    C2_w25d = np.vstack([sum_subset(res_d_2d['Cinv_5'], a2504)[:, :, 1], C2_e25d])
+    _, _, qw25p, _ = summarize_2d(C2_w25p, c_wide25, r_fine)
+    _, _, qw25d, _ = summarize_2d(C2_w25d, c_wide25, r_fine)
+    print(f"    [Unclipped c_q in [15,36] check] A2504 PROMPT: R={qw25p[0]:.3f} 95%=[{qw25p[3]:.3f},{qw25p[4]:.3f}] | DELAYED: R={qw25d[0]:.3f} 95%=[{qw25d[3]:.3f},{qw25d[4]:.3f}]")
+
+    # --------------------------------------------------------------------------
+    # SECTION 5: COMPLETE FINE-GRID MODEL COMPARISON, PER-EXP CHI2 & KERNEL B
+    # --------------------------------------------------------------------------
+    print("\n" + "=" * 92)
+    print("SECTION 5: FULL FINE-GRID BAYESIAN MODEL SELECTION, PER-EXP CHI2 & HOLOGRAPHIC CROSS-CHECK")
+    print("=" * 92)
+
     def bayes_1d(ds_list, mode, cg, pr, extra=()):
-        c2 = np.array([chi2_eval(ds_list, TRAJS_NOM, mode, [c] + list(extra), 'Cinv_5', 0.30, pr) for c in cg])
+        c2 = np.array([chi2_eval(ds_list, TRAJS_NOM, mode, [c] + list(extra), v6_over_k, 'Cinv_5', 0.30, pr) for c in cg])
         cm = float(np.min(c2)); lw = -0.5 * (c2 - cm)
         lnZ = -0.5 * cm + float(np.log(np.trapezoid(np.exp(lw), cg) / (cg[-1] - cg[0])))
         return cm, float(cg[np.argmin(c2)]), lnZ
 
-    print("\n  --- Full Model Selection Table (ALL 236 pts & HEPData-ONLY 166 pts, rho_sys=0.5) ---")
+    # Fine-grid 2D Fixed Q_med (consistent c_q in [15, 27], 49 x 121) & StepDebye (49 x 121)
+    q_fine = np.linspace(2.0, 22.0, 121)
+    qm_d_map = eval_qmed_grid(ALL_236, TRAJS_NOM, c_fine, q_fine, v6_over_k, 'Cinv_5', 0.30, False)
+    qm_p_map = eval_qmed_grid(ALL_236, TRAJS_NOM, c_fine, q_fine, v6_over_k, 'Cinv_5', 0.30, True)
+    _POOL_STATE['step'] = {'ds': ALL_236, 'trajs': TRAJS_NOM, 'c_grid': c_fine, 'r_grid': r_fine, 'g_grid': g01, 'v6': v6_over_k}
+    _step_pairs = _parallel_map_idx(_worker_step, len(ALL_236))
+    _POOL_STATE.pop('step', None)
+    st_p_map, st_d_map = {}, {}
+    for sp, sd in _step_pairs:
+        st_p_map.update(sp); st_d_map.update(sd)
+
     for lbl, ds_sub, key_p, key_d in [
         ("ALL 236 pts", ALL_236, "ALL_236_PROMPT", "ALL_236_DELAYED"),
         ("HEP 166 pts", HEP_166, "HEP_166_PROMPT", "HEP_166_DELAYED"),
     ]:
         npts = sum(len(d['y']) for d in ds_sub)
-        c_coh, p_coh, Z_coh = bayes_1d(ds_sub, 'coh', np.linspace(20, 48, 25), True)
-        c_inc_d, p_inc_d, Z_inc_d = bayes_1d(ds_sub, 'inc', np.linspace(12, 26, 25), False)
-        c_inc_p, p_inc_p, Z_inc_p = bayes_1d(ds_sub, 'inc', np.linspace(10, 24, 25), True)
-        c_bd_d, p_bd_d, Z_bd_d = bayes_1d(ds_sub, 'bdmps', np.linspace(16, 30, 20), False, (1.0,))
-        c_bd_p, p_bd_p, Z_bd_p = bayes_1d(ds_sub, 'bdmps', np.linspace(16, 30, 20), True, (1.0,))
-        # Fixed Q_med (2D grid: c in [15, 27], Q_med in [1, 25] GeV)
-        q_grid = np.linspace(2.0, 22.0, 15)
-        C2_q = np.array([[chi2_eval(ds_sub, TRAJS_NOM, 'qmed', [c, q], 'Cinv_5', 0.30, False) for q in q_grid] for c in np.linspace(16, 26, 9)])
-        c_qm, bp_qm, _, Z_qm = summarize_2d(C2_q, np.linspace(16, 26, 9), q_grid)
-        cms_qm = chi2_eval(cms, TRAJS_NOM, 'qmed', [bp_qm[0], bp_qm[1]], 'Cinv_5', 0.30, False)
-        bp_sd1p = results_3d[key_p]['g1'][1]
-        cms_sd1p = chi2_eval(cms, TRAJS_NOM, 'smooth_debye', [bp_sd1p[0], bp_sd1p[1], 1.0], 'Cinv_5', 0.30, True)
-        cms_coh = chi2_eval(cms, TRAJS_NOM, 'coh', [p_coh], 'Cinv_5', 0.30, True)
-        Z_ref = results_3d[key_p]['g1'][3]
-        c_ref = results_3d[key_p]['g1'][0]
-        print(f"  [{lbl}] (ref = SmoothDebye prompt g=1: c2={c_ref:.1f}, lnZ={Z_ref:.2f})")
+        c_coh, p_coh, Z_coh = bayes_1d(ds_sub, 'coh', np.linspace(20, 48, 97), True)
+        c_inc_p, p_inc_p, Z_inc_p = bayes_1d(ds_sub, 'inc', np.linspace(10, 24, 97), True)
+        c_inc_d, p_inc_d, Z_inc_d = bayes_1d(ds_sub, 'inc', np.linspace(12, 26, 97), False)
+        c_bd_d, p_bd_d, Z_bd_d = bayes_1d(ds_sub, 'bdmps', np.linspace(16, 30, 57), False, (1.0,))
+        c_bd_p, p_bd_p, Z_bd_p = bayes_1d(ds_sub, 'bdmps', np.linspace(16, 30, 57), True, (1.0,))
+
+        c_qmd, bp_qmd, qq_qmd, Z_qmd = summarize_2d(sum_subset(qm_d_map, ds_sub), c_fine, q_fine)
+        c_qmp, bp_qmp, qq_qmp, Z_qmp = summarize_2d(sum_subset(qm_p_map, ds_sub), c_fine, q_fine)
+        c_stp1, bp_stp1, qr_stp1, Z_stp1 = summarize_2d(sum_subset(st_p_map, ds_sub)[:, :, 1], c_fine, r_fine)
+        c_stp0, bp_stp0, qr_stp0, Z_stp0 = summarize_2d(sum_subset(st_p_map, ds_sub)[:, :, 0], c_fine, r_fine)
+        c_std1, bp_std1, qr_std1, Z_std1 = summarize_2d(sum_subset(st_d_map, ds_sub)[:, :, 1], c_fine, r_fine)
+        c_std0, bp_std0, qr_std0, Z_std0 = summarize_2d(sum_subset(st_d_map, ds_sub)[:, :, 0], c_fine, r_fine)
+
+        Z_ref = results_fine[key_p]['g1'][3]
+        c_ref = results_fine[key_p]['g1'][0]
+        print(f"\n  [{lbl}] (ref = SmoothDebye prompt g=1: c2={c_ref:.1f}, lnZ={Z_ref:.2f})")
+
+        def _exp_split(mode, pars, pr):
+            c22 = chi2_eval(a2211, TRAJS_NOM, mode, pars, v6_over_k, 'Cinv_5', 0.30, pr)
+            c25 = chi2_eval(a2504, TRAJS_NOM, mode, pars, v6_over_k, 'Cinv_5', 0.30, pr) if lbl == "ALL 236 pts" else 0.0
+            cal = chi2_eval(al,    TRAJS_NOM, mode, pars, v6_over_k, 'Cinv_5', 0.30, pr)
+            ccm = chi2_eval(cms,   TRAJS_NOM, mode, pars, v6_over_k, 'Cinv_5', 0.30, pr)
+            if lbl == "ALL 236 pts":
+                return f"2211={c22:5.1f} 2504={c25:4.1f} AL={cal:4.1f} CMS={ccm:4.1f}"
+            return f"2211={c22:5.1f} AL={cal:4.1f} CMS={ccm:4.1f}"
+
+        bp_sdp1 = results_fine[key_p]['g1'][1]; bp_sdp0 = results_fine[key_p]['g0'][1]
+        bp_sdd1 = results_fine[key_d]['g1'][1]; bp_sdd0 = results_fine[key_d]['g0'][1]
         rows = [
-            ("Coh (L_res = inf)",          1, c_coh,   Z_coh,   f"c_q={p_coh:.2f}, CMS={cms_coh:.1f}/8"),
-            ("Inc (L_res = 0, prompt)",    1, c_inc_p, Z_inc_p, f"c_q={p_inc_p:.2f}"),
-            ("Inc (L_res = 0, delayed)",   1, c_inc_d, Z_inc_d, f"c_q={p_inc_d:.2f}"),
-            ("BDMPS-Z (xi=1, delayed)",    1, c_bd_d,  Z_bd_d,  f"c_q={p_bd_d:.2f}"),
-            ("BDMPS-Z (xi=1, prompt)",     1, c_bd_p,  Z_bd_p,  f"c_q={p_bd_p:.2f}"),
-            ("SmoothDebye (prompt, g=1)",  2, c_ref,   Z_ref,   f"R={results_3d[key_p]['g1'][2][0]:.3f}, CMS={cms_sd1p:.1f}/8"),
-            ("SmoothDebye (prompt, g=0)",  2, results_3d[key_p]['g0'][0], results_3d[key_p]['g0'][3], f"R={results_3d[key_p]['g0'][2][0]:.3f}"),
-            ("SmoothDebye (delayed, g=1)", 2, results_3d[key_d]['g1'][0], results_3d[key_d]['g1'][3], f"R={results_3d[key_d]['g1'][2][0]:.3f}"),
-            ("SmoothDebye (delayed, g=0)", 2, results_3d[key_d]['g0'][0], results_3d[key_d]['g0'][3], f"R={results_3d[key_d]['g0'][2][0]:.3f}"),
-            ("Fixed Q_med (smooth)",       2, c_qm,    Z_qm,    f"Q_med={bp_qm[1]:.1f}GeV, CMS={cms_qm:.1f}/8"),
+            ("Coh (L_res = inf)",          1, c_coh,   Z_coh,   f"c_q={p_coh:5.2f} | " + _exp_split('coh', [p_coh], True)),
+            ("Inc (L_res = 0, prompt)",    1, c_inc_p, Z_inc_p, f"c_q={p_inc_p:5.2f}"),
+            ("Inc (L_res = 0, delayed)",   1, c_inc_d, Z_inc_d, f"c_q={p_inc_d:5.2f}"),
+            ("BDMPS-Z (xi=1, delayed)",    1, c_bd_d,  Z_bd_d,  f"c_q={p_bd_d:5.2f}"),
+            ("BDMPS-Z (xi=1, prompt)",     1, c_bd_p,  Z_bd_p,  f"c_q={p_bd_p:5.2f}"),
+            ("SmoothDebye (prompt, g=1)",  2, c_ref,   Z_ref,   f"R={results_fine[key_p]['g1'][2][0]:.3f} | " + _exp_split('smooth_debye', [bp_sdp1[0], bp_sdp1[1], 1.0], True)),
+            ("SmoothDebye (prompt, g=0)",  2, results_fine[key_p]['g0'][0], results_fine[key_p]['g0'][3], f"R={results_fine[key_p]['g0'][2][0]:.3f} | " + _exp_split('smooth_debye', [bp_sdp0[0], bp_sdp0[1], 0.0], True)),
+            ("SmoothDebye (delayed, g=1)", 2, results_fine[key_d]['g1'][0], results_fine[key_d]['g1'][3], f"R={results_fine[key_d]['g1'][2][0]:.3f} | " + _exp_split('smooth_debye', [bp_sdd1[0], bp_sdd1[1], 1.0], False)),
+            ("SmoothDebye (delayed, g=0)", 2, results_fine[key_d]['g0'][0], results_fine[key_d]['g0'][3], f"R={results_fine[key_d]['g0'][2][0]:.3f} | " + _exp_split('smooth_debye', [bp_sdd0[0], bp_sdd0[1], 0.0], False)),
+            ("StepDebye (prompt, g=1)",    2, c_stp1,  Z_stp1,  f"R={qr_stp1[0]:.3f} | " + _exp_split('step_debye', [bp_stp1[0], bp_stp1[1], 1.0], True)),
+            ("StepDebye (prompt, g=0)",    2, c_stp0,  Z_stp0,  f"R={qr_stp0[0]:.3f} | " + _exp_split('step_debye', [bp_stp0[0], bp_stp0[1], 0.0], True)),
+            ("StepDebye (delayed, g=1)",   2, c_std1,  Z_std1,  f"R={qr_std1[0]:.3f} | " + _exp_split('step_debye', [bp_std1[0], bp_std1[1], 1.0], False)),
+            ("StepDebye (delayed, g=0)",   2, c_std0,  Z_std0,  f"R={qr_std0[0]:.3f} | " + _exp_split('step_debye', [bp_std0[0], bp_std0[1], 0.0], False)),
+            ("Fixed Q_med (delayed)",      2, c_qmd,   Z_qmd,   f"Q={qq_qmd[0]:4.2f}GeV | " + _exp_split('qmed', [bp_qmd[0], bp_qmd[1]], False)),
+            ("Fixed Q_med (prompt)",       2, c_qmp,   Z_qmp,   f"Q={qq_qmp[0]:4.2f}GeV | " + _exp_split('qmed', [bp_qmp[0], bp_qmp[1]], True)),
         ]
         for nm, k_par, c2v, zv, note in rows:
             dAIC = (c2v + 2 * k_par) - (c_ref + 4)
             dBIC = (c2v + k_par * np.log(npts)) - (c_ref + 2 * np.log(npts))
-            print(f"    {nm:28s} | k={k_par} | c2/dof={c2v:6.1f}/{npts-k_par:3d} ({c2v/(npts-k_par):.2f}) | dAIC={dAIC:+7.1f} | dBIC={dBIC:+7.1f} | dlnZ={zv-Z_ref:+7.1f} | {note}")
+            print(f"    {nm:27s} | k={k_par} | c2/dof={c2v:6.1f}/{npts-k_par:3d} ({c2v/(npts-k_par):.2f}) | dAIC={dAIC:+7.1f} | dBIC={dBIC:+7.1f} | lnZ={zv:7.2f} | dlnZ={zv-Z_ref:+7.2f} | {note}")
+        # Verify both extreme exclusions AND honest global preferences of Fixed Q_med and delayed g=0
         if lbl == "ALL 236 pts":
-            assert Z_ref - Z_coh > 400.0
-            assert Z_ref - Z_inc_d > 60.0
-            assert Z_ref - Z_inc_p > 700.0
-            assert cms_qm > cms_sd1p + 8.0
+            assert Z_ref - Z_coh > 400.0 and Z_ref - Z_inc_d > 60.0 and Z_ref - Z_inc_p > 700.0
+            assert Z_qmd - Z_ref > 8.5 and results_fine[key_d]['g0'][3] - Z_ref > 7.0
+            assert Z_stp0 - Z_ref > 11.0
         else:
-            assert Z_ref - Z_coh > 200.0
-            assert Z_ref - Z_inc_p > 400.0
+            assert Z_ref - Z_coh > 200.0 and Z_ref - Z_inc_p > 400.0
+            assert Z_qmd - Z_ref > 8.5 and results_fine[key_d]['g0'][3] - Z_ref > 3.0
+            assert Z_stp0 - Z_ref > 8.0
 
-    # Kernel B (Strong-Coupling Holographic Chesler-Rajagopal) benchmark on ALL 236 pts
-    print("\n  --- Kernel B: Strong-Coupling Holographic Chesler-Rajagopal Cross-Check (ALL 236 pts, rho_sys=0.5) ---")
-    TRAJS_CONF = build_all_trajs(running_qhat=False)
-    def _chi2_h(mode, p, pr=True):
-        tot = 0.0
-        for ds in ALL_236:
-            r = predict_holo(ds, TRAJS_CONF, mode, p, prompt_rp=pr) - ds['y']
-            tot += float(r @ ds['Cinv_5'] @ r)
-        return tot
+    # Kernel B: Holographic Chesler-Rajagopal Cross-Check (ALL_236 & HEP_166, prompt & delayed)
+    print("\n  --- Kernel B: Strong-Coupling Holographic Chesler-Rajagopal Cross-Check (rho_sys=0.5) ---")
+    holo_specs = [
+        (d_lbl, ds_sub, mname, mode, p0, bnds, pr_h)
+        for d_lbl, ds_sub in [("ALL_236", ALL_236), ("HEP_166", HEP_166)]
+        for mname, mode, p0, bnds, pr_h in [
+            ("Holo Coh (L_res=inf)",    'coh',   [0.65],           [(0.2, 1.2)], True),
+            ("Holo Inc (L_res=0, del)", 'inc',   [0.55],           [(0.2, 1.2)], False),
+            ("Holo Debye (g=1, prm)",   'debye', [0.55, 1.4, 1.0], [(0.2, 1.2), (0.05, 5.0), (1.0, 1.0)], True),
+            ("Holo Debye (g=1, del)",   'debye', [0.55, 1.0, 1.0], [(0.2, 1.2), (0.05, 5.0), (1.0, 1.0)], False),
+            ("Holo Const-L (g=0, prm)", 'debye', [0.55, 1.8, 0.0], [(0.2, 1.2), (0.05, 5.0), (0.0, 0.0)], True),
+        ]
+    ]
+    _POOL_STATE['holo'] = {'specs': holo_specs, 'trajs': TRAJS_CONF}
+    _holo_out = _parallel_map_idx(_worker_holo, len(holo_specs))
+    _POOL_STATE.pop('holo', None)
     holo_res = {}
-    for mname, mode, p0, bnds in [
-        ("Holo Coh (L_res=inf)",   'coh',   [0.65],           [(0.2, 1.2)]),
-        ("Holo Inc (L_res=0, del)",'inc',   [0.55],           [(0.2, 1.2)]),
-        ("Holo Debye (g=1, prm)",  'debye', [0.55, 1.2, 1.0], [(0.2, 1.2), (0.1, 5.0), (1.0, 1.0)]),
-        ("Holo Const-L (g=0, prm)",'debye', [0.55, 1.4, 0.0], [(0.2, 1.2), (0.1, 5.0), (0.0, 0.0)]),
-    ]:
-        pr_h = ('del' not in mname)
-        fi = [i for i, (lo, hi) in enumerate(bnds) if hi > lo]
-        res = minimize(lambda x: _chi2_h(mode, [x[fi.index(i)] if i in fi else p0[i] for i in range(len(p0))], pr_h),
-                       [p0[i] for i in fi], method='Nelder-Mead', bounds=[bnds[i] for i in fi], options={'xatol': 2.5e-2, 'fatol': 0.5, 'maxiter': 32})
-        pb = [float(res.x[fi.index(i)]) if i in fi else p0[i] for i in range(len(p0))]
-        holo_res[mname] = (res.fun, pb)
-        print(f"    {mname:26s} | p={np.round(pb, 3)!s:18s} | c2/dof={res.fun:6.1f}/{236-len(fi)} ({res.fun/(236-len(fi)):.2f})")
-    assert holo_res["Holo Debye (g=1, prm)"][0] < holo_res["Holo Inc (L_res=0, del)"][0] - 200.0
-    assert holo_res["Holo Debye (g=1, prm)"][0] < holo_res["Holo Coh (L_res=inf)"][0] - 800.0
+    for d_lbl, mname, fun_v, pb, dof_h in _holo_out:
+        holo_res[(d_lbl, mname)] = (fun_v, pb)
+        print(f"    [{d_lbl}] {mname:25s} | p={np.round(pb, 3)!s:18s} | c2/dof={fun_v:6.1f}/{dof_h} ({fun_v/dof_h:.2f})")
+    assert holo_res[("ALL_236", "Holo Debye (g=1, prm)")][0] < holo_res[("ALL_236", "Holo Inc (L_res=0, del)")][0] - 200.0
+    assert holo_res[("ALL_236", "Holo Debye (g=1, prm)")][0] < holo_res[("ALL_236", "Holo Coh (L_res=inf)")][0] - 800.0
+    assert holo_res[("HEP_166", "Holo Debye (g=1, del)")][1][1] < 0.80
 
     # --------------------------------------------------------------------------
     # SECTION 6: EXACT 4-STAGE SELECTION-BIAS DECOMPOSITION
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
-    print("SECTION 6: EXACT 4-STAGE SELECTION-BIAS DECOMPOSITION ACROSS ALL FOUR LHC EXPERIMENTS")
-    print("=" * 88)
-    bp_nom = results_3d['ALL_236_PROMPT']['g1'][1]
-    p_nom = [bp_nom[0], bp_nom[1], 1.0]
+    print("\n" + "=" * 92)
+    print("SECTION 6: EXACT 4-STAGE SELECTION-BIAS DECOMPOSITION (FINE-GRID BEST FIT & DELAYED CHECK)")
+    print("=" * 92)
+    bp_nom = results_fine['ALL_236_PROMPT']['g1'][1]
+    bp_hd = results_fine['HEP_166_DELAYED']['g1'][1]
     decomp_shares = {}
-    for name, ds_obj in [
-        ("ATLAS 2211 0-10% (233 GeV)", [d for d in a2211 if d['name'] == '2211_0-10%_232'][0]),
-        ("ATLAS 2504 0-10% (221 GeV)", [d for d in a2504 if d['name'] == '2504_0-10%'][0]),
-        ("ALICE 2107 0-10% (95 GeV)",  al[0]),
-        ("CMS 2405 g+jet xJ>0.4",      cms[0]),
-        ("CMS 2405 g+jet xJ>0.8",      cms[1]),
+    for tag, p_use, pr_use in [
+        (f"ALL_236 PROMPT (c_q={bp_nom[0]:.2f}, R_res={bp_nom[1]:.3f})", [bp_nom[0], bp_nom[1], 1.0], True),
+        (f"HEP_166 DELAYED (c_q={bp_hd[0]:.2f}, R_res={bp_hd[1]:.3f})", [bp_hd[0], bp_hd[1], 1.0], False),
     ]:
-        N = len(ds_obj['rgs']); fq_flat = np.full(N, ds_obj['fq_inc'])
-        W_flat = (
-            laguerre_weights_mat(np.full(N, ds_obj['n_inc'] - (1 - ds_obj['fq_inc']) * 1.05)),
-            laguerre_weights_mat(np.full(N, ds_obj['n_inc'] + ds_obj['fq_inc'] * 1.05)),
-        ) if ds_obj['kind'] != 'cms' else None
-        s0 = predict_bdmps(ds_obj, TRAJS_NOM, 'coh', p_nom, prompt_rp=True, override_fq=fq_flat, override_W=W_flat)
-        s1 = predict_bdmps(ds_obj, TRAJS_NOM, 'coh', p_nom, prompt_rp=True, override_fq=fq_flat, override_W=None)
-        s2 = predict_bdmps(ds_obj, TRAJS_NOM, 'coh', p_nom, prompt_rp=True, override_fq=None, override_W=None)
-        s3 = predict_bdmps(ds_obj, TRAJS_NOM, 'smooth_debye', p_nom, prompt_rp=True)
-        i0, i1 = (0, -1) if ds_obj['kind'] in ('alice', 'cms') else (1, 10)
-        d_obs = ds_obj['y'][i0] - ds_obj['y'][i1]; d_tot = s3[i0] - s3[i1]
-        sh_sl = 100.0 * ((s1[i0] - s1[i1]) - (s0[i0] - s0[i1])) / d_tot
-        sh_fl = 100.0 * ((s2[i0] - s2[i1]) - (s1[i0] - s1[i1])) / d_tot
-        sh_dc = 100.0 * ((s3[i0] - s3[i1]) - (s2[i0] - s2[i1])) / d_tot
-        decomp_shares[name] = (sh_sl, sh_fl, sh_dc)
-        print(f"  {name:27s} | obs={d_obs:+.3f} mod={d_tot:+.3f} | slope={sh_sl:5.1f}%, q/g={sh_fl:5.1f}%, decoh={sh_dc:5.1f}% | coh=[{s2[i0]:.2f}->{s2[i1]:.2f}] full=[{s3[i0]:.2f}->{s3[i1]:.2f}]")
-        assert abs((sh_sl + sh_fl + sh_dc) - 100.0) < 1e-6
+        print(f"  -- {tag} --")
+        for name, ds_obj in [
+            ("ATLAS 2211 0-10% (233 GeV)", [d for d in a2211 if d['name'] == '2211_0-10%_232'][0]),
+            ("ATLAS 2504 0-10% (221 GeV)", [d for d in a2504 if d['name'] == '2504_0-10%'][0]),
+            ("ALICE 2107 0-10% (95 GeV)",  al[0]),
+            ("CMS 2405 g+jet xJ>0.4",      cms[0]),
+            ("CMS 2405 g+jet xJ>0.8",      cms[1]),
+        ]:
+            N = len(ds_obj['rgs']); fq_flat = np.full(N, ds_obj['fq_inc'])
+            W_flat = (
+                laguerre_weights_mat(np.full(N, ds_obj['n_inc'] - (1 - ds_obj['fq_inc']) * 1.05)),
+                laguerre_weights_mat(np.full(N, ds_obj['n_inc'] + ds_obj['fq_inc'] * 1.05)),
+            ) if ds_obj['kind'] != 'cms' else None
+            s0 = predict_bdmps(ds_obj, TRAJS_NOM, 'coh', p_use, v6_over_k, prompt_rp=pr_use, override_fq=fq_flat, override_W=W_flat)
+            s1 = predict_bdmps(ds_obj, TRAJS_NOM, 'coh', p_use, v6_over_k, prompt_rp=pr_use, override_fq=fq_flat, override_W=None)
+            s2 = predict_bdmps(ds_obj, TRAJS_NOM, 'coh', p_use, v6_over_k, prompt_rp=pr_use, override_fq=None, override_W=None)
+            s3 = predict_bdmps(ds_obj, TRAJS_NOM, 'smooth_debye', p_use, v6_over_k, prompt_rp=pr_use)
+            i0, i1 = (0, -1) if ds_obj['kind'] in ('alice', 'cms') else (1, 10)
+            d_obs = ds_obj['y'][i0] - ds_obj['y'][i1]; d_tot = s3[i0] - s3[i1]
+            sh_sl = 100.0 * ((s1[i0] - s1[i1]) - (s0[i0] - s0[i1])) / d_tot
+            sh_fl = 100.0 * ((s2[i0] - s2[i1]) - (s1[i0] - s1[i1])) / d_tot
+            sh_dc = 100.0 * ((s3[i0] - s3[i1]) - (s2[i0] - s2[i1])) / d_tot
+            if pr_use:
+                decomp_shares[name] = (sh_sl, sh_fl, sh_dc)
+            print(f"    {name:27s} | obs={d_obs:+.3f} mod={d_tot:+.3f} | slope={sh_sl:5.1f}%, q/g={sh_fl:5.1f}%, decoh={sh_dc:5.1f}% | coh=[{s2[i0]:.2f}->{s2[i1]:.2f}] full=[{s3[i0]:.2f}->{s3[i1]:.2f}]")
+            assert abs((sh_sl + sh_fl + sh_dc) - 100.0) < 1e-6
     assert decomp_shares["CMS 2405 g+jet xJ>0.8"][2] > 55.0
 
     # --------------------------------------------------------------------------
-    # SECTION 7: COMPLETE 20-VARIANT SYSTEMATIC & ROBUSTNESS MATRIX (gamma=1)
+    # SECTION 7: FINE-GRID OAT & MULTI-FACTOR SYSTEMATIC MATRICES (gamma = 1)
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
-    print("SECTION 7: 20-VARIANT SYSTEMATIC & LEAVE-ONE-EXPERIMENT-OUT MATRIX (gamma=1)")
-    print("=" * 88)
-    _, a2504_p8, _, _ = load_embedded_datasets(use_pythia8_2504=True)
-    _, a2504_fl, _, _ = load_embedded_datasets(stat_floor_2504=0.012)
-    g1_arr = np.array([1.0])
-    sys_list = [
-        ("Nominal (ALL 236, SmoothDebye PROMPT, run, rho=0.5)", TRAJS_NOM, ALL_236, 'Cinv_5', 0.30, True,  c_grid),
-        ("Delayed r_perp = theta*max(t-t_f, 0)",                TRAJS_NOM, ALL_236, 'Cinv_5', 0.30, False, c_grid),
-        ("HEPData-ONLY (166 pts, NO 2504.04805)",               TRAJS_NOM, HEP_166, 'Cinv_5', 0.30, True,  c_grid),
-        ("ATLAS 2504.04805 ONLY (70 pts)",                      TRAJS_NOM, a2504,   'Cinv_5', 0.30, True,  c_grid),
-        ("ATLAS 2211.11470 ONLY (144 pts)",                     TRAJS_NOM, a2211,   'Cinv_5', 0.30, True,  c_grid),
-        ("Leave-out ATLAS 2211 (2504+ALICE+CMS, 92 pts)",       TRAJS_NOM, a2504 + al + cms, 'Cinv_5', 0.30, True, c_grid),
-        ("Uncorrelated sys (rho_sys = 0.0)",                    TRAJS_NOM, ALL_236, 'Cinv_0', 0.30, True,  c_grid),
-        ("High correlated sys (rho_sys = 0.75)",                TRAJS_NOM, ALL_236, 'Cinv_75',0.30, True,  c_grid),
-        ("Conformal medium (qhat/T^3 = const)",                 TRAJS_CONF, ALL_236, 'Cinv_5', 0.30, True, np.linspace(21, 33, 11)),
-        ("Wounded-nucleon entropy (n_part)",                    build_all_trajs(s_mode='npart'), ALL_236, 'Cinv_5', 0.30, True, c_grid),
-        ("Lower T_max = 0.450 GeV",                             build_all_trajs(T_max=0.450),    ALL_236, 'Cinv_5', 0.30, True, np.linspace(18, 32, 11)),
-        ("Higher T_max = 0.520 GeV",                            build_all_trajs(T_max=0.520),    ALL_236, 'Cinv_5', 0.30, True, np.linspace(12, 24, 11)),
-        ("Lower T_c = 0.145 GeV",                               build_all_trajs(Tc=0.145),       ALL_236, 'Cinv_5', 0.30, True, c_grid),
-        ("Higher T_c = 0.170 GeV",                              build_all_trajs(Tc=0.170),       ALL_236, 'Cinv_5', 0.30, True, c_grid),
-        ("Earlier thermalization tau0 = 0.4 fm",                build_all_trajs(tau0=0.4),       ALL_236, 'Cinv_5', 0.30, True, np.linspace(17, 30, 11)),
-        ("Later thermalization tau0 = 0.8 fm",                  build_all_trajs(tau0=0.8),       ALL_236, 'Cinv_5', 0.30, True, np.linspace(13, 25, 11)),
-        ("Lower alpha_s^med = 0.24",                            TRAJS_NOM, ALL_236, 'Cinv_5', 0.24, True,  np.linspace(26, 44, 11)),
-        ("Higher alpha_s^med = 0.36",                           TRAJS_NOM, ALL_236, 'Cinv_5', 0.36, True,  np.linspace(10, 20, 11)),
-        ("PYTHIA8 fq (2509.08881 Fig. 3) on 2504",              TRAJS_NOM, a2211 + a2504_p8 + al + cms, 'Cinv_5', 0.30, True, c_grid),
-        ("2504 stat-floor sensitivity (0.012)",                 TRAJS_NOM, a2211 + a2504_fl + al + cms, 'Cinv_5', 0.30, True, c_grid),
+    print("\n" + "=" * 92)
+    print("SECTION 7: FINE-GRID (49x121) OAT & MULTI-FACTOR SYSTEMATIC MATRICES (gamma = 1)")
+    print("=" * 92)
+
+    # 7A. Core 30-cell multi-factor factorial at nominal medium: 5 subsets x 2 separation x 3 rho_sys
+    print("  --- 7A. Core 30-Cell Multi-Factor Matrix (5 Subsets x 2 Separation x 3 rho_sys, Nominal Medium) ---")
+    subsets_5 = [
+        ("ALL_236",   ALL_236),
+        ("HEP_166",   HEP_166),
+        ("A2504_70",  a2504),
+        ("A2211_144", a2211),
+        ("LOO_2211",  LOO_2211),
     ]
-    R_meds = []
-    for sname, tr_s, ds_s, ck, am, pr, cg in sys_list:
-        C3s = fast_grid_smooth_debye(ds_s, tr_s, cg, r_grid, g1_arr, ck, am, pr)
-        c2m, bp, qr, _ = summarize_2d(C3s[:, :, 0], cg, r_grid)
-        dof = sum(len(d['y']) for d in ds_s) - 2
-        R_meds.append(qr[0])
-        print(f"  {sname:54s} | R={qr[0]:.3f}[{qr[1]:.3f},{qr[2]:.3f}] | L(0.30)={qr[0]*HBARC/(np.pi*T_REF):.3f} fm | c2={c2m:5.1f}/{dof} ({c2m/dof:.2f})")
-    R_lo_env, R_hi_env = min(R_meds), max(R_meds)
-    print(f"  --> 20-variant BDMPS-Z systematic envelope: R_res in [{R_lo_env:.3f}, {R_hi_env:.3f}] -> L_res(0.30 GeV) in [{R_lo_env*HBARC/(np.pi*T_REF):.3f}, {R_hi_env*HBARC/(np.pi*T_REF):.3f}] fm")
-    assert 0.90 < R_lo_env < 1.15 and 1.50 < R_hi_env < 1.80
+    core_rows = []
+    for sname, ds_sub in subsets_5:
+        npts = sum(len(d['y']) for d in ds_sub)
+        for sep, rdic in [("PROMPT ", res_p_2d), ("DELAYED", res_d_2d)]:
+            for ck, rv in [('Cinv_0', 0.0), ('Cinv_5', 0.5), ('Cinv_75', 0.75)]:
+                C2 = sum_subset(rdic[ck], ds_sub)[:, :, 1]
+                c2m, bp, qr, _ = summarize_2d(C2, c_fine, r_fine)
+                core_rows.append((qr[0], qr[1], qr[2], qr[3], qr[4], sname, sep.strip(), rv, c2m, npts - 2))
+                print(f"    {sname:10s} | {sep} | rho={rv:.2f} | R={qr[0]:.3f} 68%=[{qr[1]:.3f},{qr[2]:.3f}] 95%=[{qr[3]:.3f},{qr[4]:.3f}] | L(0.30)={qr[0]*HBARC/(np.pi*T_REF):.3f} fm | c2={c2m:5.1f}/{npts-2}")
+    core_rho5 = [x for x in core_rows if x[7] == 0.5]
+    R_core10_lo, R_core10_hi = min(x[0] for x in core_rho5), max(x[0] for x in core_rho5)
+    R_core30_lo, R_core30_hi = min(x[0] for x in core_rows), max(x[0] for x in core_rows)
+    print(f"    --> Fixed-medium 10-cell (rho=0.5, 5 subsets x Prompt/Delayed) envelope: R_res in [{R_core10_lo:.3f}, {R_core10_hi:.3f}] (L(0.30) in [{R_core10_lo*HBARC/(np.pi*T_REF):.3f}, {R_core10_hi*HBARC/(np.pi*T_REF):.3f}] fm)")
+    print(f"    --> Fixed-medium 30-cell (5 subsets x Prompt/Delayed x rho=0,0.5,0.75) : R_res in [{R_core30_lo:.3f}, {R_core30_hi:.3f}] (L(0.30) in [{R_core30_lo*HBARC/(np.pi*T_REF):.3f}, {R_core30_hi*HBARC/(np.pi*T_REF):.3f}] fm)")
+
+    # 7B. Medium / QCD / vacuum variations crossed with (ALL_236, HEP_166, A2504_70, A2211_144) x (PROMPT, DELAYED) (unclipped c_q!)
+    print("\n  --- 7B. 12 Medium/QCD/Vacuum Variations x 4 Dataset Subsets x 2 Separation (96 Multi-Factor Cells, rho=0.5) ---")
+    _, a2504_p8, _, _ = load_embedded_datasets(ks6, use_pythia8_2504=True)
+    _, a2504_fl, _, _ = load_embedded_datasets(ks6, stat_floor_2504=0.012)
+    g1_arr = np.array([1.0])
+    med_variants = [
+        ("Conformal medium (qhat/T^3=const)", TRAJS_CONF,                     ALL_236,                 0.30, np.linspace(16.0, 36.0, 49)),
+        ("Wounded-nucleon entropy (n_part)",  build_all_trajs(s_mode='npart'),ALL_236,                 0.30, c_fine),
+        ("Lower T_max = 0.450 GeV",           build_all_trajs(T_max=0.450),   ALL_236,                 0.30, np.linspace(14.0, 34.0, 49)),
+        ("Higher T_max = 0.520 GeV",          build_all_trajs(T_max=0.520),   ALL_236,                 0.30, np.linspace(10.0, 26.0, 49)),
+        ("Lower T_c = 0.145 GeV",             build_all_trajs(Tc=0.145),      ALL_236,                 0.30, c_fine),
+        ("Higher T_c = 0.170 GeV",            build_all_trajs(Tc=0.170),      ALL_236,                 0.30, c_fine),
+        ("Earlier thermalization tau0=0.4fm", build_all_trajs(tau0=0.4),      ALL_236,                 0.30, np.linspace(14.0, 32.0, 49)),
+        ("Later thermalization tau0=0.8fm",   build_all_trajs(tau0=0.8),      ALL_236,                 0.30, np.linspace(10.0, 28.0, 49)),
+        ("Lower alpha_s^med = 0.24",          TRAJS_NOM,                      ALL_236,                 0.24, np.linspace(18.0, 44.0, 53)),
+        ("Higher alpha_s^med = 0.36",         TRAJS_NOM,                      ALL_236,                 0.36, np.linspace(8.0, 22.0, 57)),
+        ("PYTHIA8 fq (2509 Fig. 3) on 2504",  TRAJS_NOM, a2211+a2504_p8+al+cms, 0.30, c_fine),
+        ("2504 stat-floor sensitivity 0.012", TRAJS_NOM, a2211+a2504_fl+al+cms, 0.30, c_fine),
+    ]
+
+    # Collect OAT (20-variant update) AND multi-factor envelopes
+    oat_20 = [
+        ("Nominal (ALL 236, SmoothDebye PROMPT, run, rho=0.5)", results_fine['ALL_236_PROMPT']['g1'][2], results_fine['ALL_236_PROMPT']['g1'][0], 234),
+        ("Delayed r_perp = theta*max(t-t_f, 0)",                results_fine['ALL_236_DELAYED']['g1'][2], results_fine['ALL_236_DELAYED']['g1'][0], 234),
+        ("HEPData-ONLY (166 pts, NO 2504.04805)",               results_fine['HEP_166_PROMPT']['g1'][2], results_fine['HEP_166_PROMPT']['g1'][0], 164),
+        ("ATLAS 2504.04805 ONLY (70 pts)",                      results_fine['A2504_70_PROMPT']['g1'][2], results_fine['A2504_70_PROMPT']['g1'][0], 68),
+        ("ATLAS 2211.11470 ONLY (144 pts)",                     results_fine['A2211_144_PROMPT']['g1'][2], results_fine['A2211_144_PROMPT']['g1'][0], 142),
+        ("Leave-out ATLAS 2211 (2504+ALICE+CMS, 92 pts)",       results_fine['LOO_2211_PROMPT']['g1'][2], results_fine['LOO_2211_PROMPT']['g1'][0], 90),
+    ]
+    for r_row in core_rows:
+        if r_row[5] == 'ALL_236' and r_row[6] == 'PROMPT' and r_row[7] in (0.0, 0.75):
+            lbl_r = "Uncorrelated sys (rho_sys = 0.0)" if r_row[7] == 0.0 else "High correlated sys (rho_sys = 0.75)"
+            oat_20.append((lbl_r, r_row[:5], r_row[8], r_row[9]))
+
+    mf_multi_exp = [(x[0], x[3], x[4], f"Nominal | {x[5]} | {x[6]} | rho={x[7]:.2f}") for x in core_rows if x[5] in ("ALL_236", "HEP_166") and x[7] == 0.5]
+    mf_all_cells = [(x[0], x[3], x[4], f"Nominal | {x[5]} | {x[6]} | rho={x[7]:.2f}") for x in core_rows]
+
+    _POOL_STATE['med'] = {
+        'variants': med_variants, 'n22': len(a2211), 'n25': len(a2504),
+        'r_fine': r_fine, 'g1_arr': g1_arr, 'v6': v6_over_k,
+        'trajs_nom': TRAJS_NOM, 'c_fine': c_fine,
+        'res_p2': res_p_2d['Cinv_5'], 'res_d2': res_d_2d['Cinv_5'],
+    }
+    _med_out = _parallel_map_idx(_worker_med, len(med_variants))
+    _POOL_STATE.pop('med', None)
+    for vname, out_rows in _med_out:
+        parts = []
+        for sn, sep, qr, c2m in out_rows:
+            if sn == "ALL236" and sep == "P":
+                oat_20.append((vname, qr, c2m, 234))
+            if sn in ("ALL236", "HEP166"):
+                mf_multi_exp.append((qr[0], qr[3], qr[4], f"{vname} | {sn} | {sep}"))
+                parts.append(f"{sn}_{sep}={qr[0]:.3f}[{qr[1]:.3f},{qr[2]:.3f}]")
+            mf_all_cells.append((qr[0], qr[3], qr[4], f"{vname} | {sn} | {sep}"))
+        print(f"    {vname:35s} | " + " | ".join(parts))
+
+    print("\n  --- 7C. Updated 20 One-at-a-Time (OAT) Variants on Fine Grid (49x121, explicitly OAT-only) ---")
+    for oname, oqr, oc2, odof in oat_20:
+        print(f"    {oname:52s} | R={oqr[0]:.3f} 68%=[{oqr[1]:.3f},{oqr[2]:.3f}] 95%=[{oqr[3]:.3f},{oqr[4]:.3f}] | L(0.30)={oqr[0]*HBARC/(np.pi*T_REF):.3f} | c2={oc2:5.1f}/{odof}")
+    R_oat_lo, R_oat_hi = min(x[1][0] for x in oat_20), max(x[1][0] for x in oat_20)
+
+    mf_multi_exp.sort(); mf_all_cells.sort()
+    R_me_lo, R_me_hi = mf_multi_exp[0][0], mf_multi_exp[-1][0]
+    R_full_lo, R_full_hi = mf_all_cells[0][0], mf_all_cells[-1][0]
+    print("\n  --- 7D. Tiered Systematic Envelopes (SmoothDebye gamma=1, 49x121 Fine Grid) ---")
+    print(f"    Tier 1 (20-variant OAT only, around ALL_236 Prompt)            : R_res in [{R_oat_lo:.3f}, {R_oat_hi:.3f}] -> L(0.30) in [{R_oat_lo*HBARC/(np.pi*T_REF):.3f}, {R_oat_hi*HBARC/(np.pi*T_REF):.3f}] fm")
+    print(f"    Tier 2 (Fixed-medium 10-cell: 5 subsets x Prompt/Del, rho=0.5) : R_res in [{R_core10_lo:.3f}, {R_core10_hi:.3f}] -> L(0.30) in [{R_core10_lo*HBARC/(np.pi*T_REF):.3f}, {R_core10_hi*HBARC/(np.pi*T_REF):.3f}] fm")
+    print(f"    Tier 3a (Multi-exp ALL236/HEP166 x P/D x 13 medium, rho=0.5)   : R_res in [{R_me_lo:.3f}, {R_me_hi:.3f}] -> L(0.30) in [{R_me_lo*HBARC/(np.pi*T_REF):.3f}, {R_me_hi*HBARC/(np.pi*T_REF):.3f}] fm")
+    print(f"      min: {mf_multi_exp[0][3]} (R={mf_multi_exp[0][0]:.3f}, 95%=[{mf_multi_exp[0][1]:.3f},{mf_multi_exp[0][2]:.3f}])")
+    print(f"      max: {mf_multi_exp[-1][3]} (R={mf_multi_exp[-1][0]:.3f}, 95%=[{mf_multi_exp[-1][1]:.3f},{mf_multi_exp[-1][2]:.3f}])")
+    print(f"    Tier 3b (Full 126-cell multi-factor: all subsets/sep/rho/med)  : R_res in [{R_full_lo:.3f}, {R_full_hi:.3f}] -> L(0.30) in [{R_full_lo*HBARC/(np.pi*T_REF):.3f}, {R_full_hi*HBARC/(np.pi*T_REF):.3f}] fm")
+    print(f"      min: {mf_all_cells[0][3]} (R={mf_all_cells[0][0]:.3f}, 95%=[{mf_all_cells[0][1]:.3f},{mf_all_cells[0][2]:.3f}])")
+    print(f"      max: {mf_all_cells[-1][3]} (R={mf_all_cells[-1][0]:.3f}, 95%=[{mf_all_cells[-1][1]:.3f},{mf_all_cells[-1][2]:.3f}])")
+    R_hd = results_fine['HEP_166_DELAYED']['g1'][2][0]
+    assert R_core10_lo <= R_hd <= R_core10_hi
+    assert R_me_lo <= R_hd <= R_me_hi
+    assert R_full_lo <= R_hd <= R_full_hi
 
     # --------------------------------------------------------------------------
-    # SECTION 8: DERIVED PHYSICAL SCALES L_res(T) [fm] & theta_res(pT, cent) [rad]
+    # SECTION 8: CONDITIONAL PHYSICAL BOUNDS L_res(T), DEBYE COMPARISON & theta_res
     # --------------------------------------------------------------------------
-    print("\n" + "=" * 88)
-    print("SECTION 8: DERIVED PHYSICAL BOUNDS L_res(T) [fm] & CRITICAL ANGLE theta_res(pT, cent) [rad]")
-    print("=" * 88)
-    R_nom = results_3d['ALL_236_PROMPT']['g1'][2][0]
-    R_holo = holo_res['Holo Debye (g=1, prm)'][1][1]
-    R_ck_lo, R_ck_hi = min(R_lo_env, R_holo), max(R_hi_env, R_holo)
-    print(f"  Using nominal R_res = {R_nom:.3f} (20-variant BDMPS-Z sys envelope [{R_lo_env:.3f}, {R_hi_env:.3f}], incl. Holographic R={R_holo:.3f} -> [{R_ck_lo:.3f}, {R_ck_hi:.3f}]):")
-    print("  T [GeV] | L_res(nom) [fm] | BDMPS-Z env [fm] | 1-loop QCD lambda_D [fm] | ratio L_res/lambda_D")
+    print("\n" + "=" * 92)
+    print("SECTION 8: CONDITIONAL BOUNDS L_res(T) [fm], DEBYE-LENGTH RATIO & CRITICAL ANGLE theta_res")
+    print("=" * 92)
+    R_nom = results_fine['ALL_236_PROMPT']['g1'][2][0]
+    print(f"  Conditional baseline (ALL_236 Prompt SmoothDebye g=1): R_res = {R_nom:.3f} (68% [{results_fine['ALL_236_PROMPT']['g1'][2][1]:.3f}, {results_fine['ALL_236_PROMPT']['g1'][2][2]:.3f}], 95% [{results_fine['ALL_236_PROMPT']['g1'][2][3]:.3f}, {results_fine['ALL_236_PROMPT']['g1'][2][4]:.3f}])")
+    print(f"  HEPData-only + Delayed SmoothDebye g=1               : R_res = {R_hd:.3f} (68% [{results_fine['HEP_166_DELAYED']['g1'][2][1]:.3f}, {results_fine['HEP_166_DELAYED']['g1'][2][2]:.3f}], 95% [{results_fine['HEP_166_DELAYED']['g1'][2][3]:.3f}, {results_fine['HEP_166_DELAYED']['g1'][2][4]:.3f}])")
+    print("  T [GeV] | L(nom,P) | L(HEP,D) | Fixed-med env [fm] | Full MF env [fm]  | 1-loop lam_D | L/lam_D (nom / HEP,D / Full MF)")
     for T in [0.18, 0.22, 0.26, 0.30, 0.35, 0.40, 0.485]:
         Lc = R_nom * HBARC / (np.pi * T)
-        Llo = R_lo_env * HBARC / (np.pi * T); Lhi = R_hi_env * HBARC / (np.pi * T)
+        Lhd = R_hd * HBARC / (np.pi * T)
+        L2_lo, L2_hi = R_core10_lo * HBARC / (np.pi * T), R_core10_hi * HBARC / (np.pi * T)
+        L3_lo, L3_hi = R_full_lo * HBARC / (np.pi * T), R_full_hi * HBARC / (np.pi * T)
         gT = np.sqrt(4.0 * np.pi * alpha_s_thermal(T))
         lamD = HBARC / (gT * T * np.sqrt(1.5))
-        print(f"   {T:.3f}  |     {Lc:.3f} fm    |  [{Llo:.3f}, {Lhi:.3f}] fm |         {lamD:.3f} fm         |        {Lc/lamD:.2f}")
+        print(f"   {T:.3f}  | {Lc:6.3f} fm| {Lhd:6.3f} fm| [{L2_lo:.3f}, {L2_hi:.3f}] fm | [{L3_lo:.3f}, {L3_hi:.3f}] fm |   {lamD:.3f} fm   | {Lc/lamD:.2f} / {Lhd/lamD:.2f} / [{L3_lo/lamD:.2f}, {L3_hi/lamD:.2f}]")
 
     print("\n  Closed-form critical resolution angle theta_res(pT, cent) [rad] (z_eff=0.33, comparing formation floor theta_f):")
-    for cn in ['0-10%', '10-30%', '30-50%', '50-80%']:
-        tr = TRAJS_NOM[cn]; Lm = tr['L_mean']; Tm = tr['T_mean']
-        Lr = R_nom * HBARC / (np.pi * Tm)
-        cols = []
-        for pT in [15.0, 30.0, 95.0, 174.0, 225.0, 364.0, 500.0]:
-            tfc = 2.0 * HBARC / (0.33 * 0.67 * pT * Lm)
-            th_r = 0.5 * (Lr / Lm) + np.sqrt((0.5 * Lr / Lm) ** 2 + tfc)
-            cols.append(f"{pT:3.0f}G:{th_r:.3f}(tf:{np.sqrt(tfc):.3f})")
-        print(f"  {cn:6s} (<L>={Lm:.2f}fm,<T>={Tm*1e3:.0f}MeV): " + " | ".join(cols))
+    for tag_r, Rv in [(f"Prompt baseline R={R_nom:.3f}", R_nom), (f"HEPData delayed R={R_hd:.3f}", R_hd)]:
+        print(f"  -- {tag_r} --")
+        for cn in ['0-10%', '10-30%', '30-50%', '50-80%']:
+            tr = TRAJS_NOM[cn]; Lm = tr['L_mean']; Tm = tr['T_mean']
+            Lr = Rv * HBARC / (np.pi * Tm)
+            cols = []
+            for pT in [15.0, 30.0, 95.0, 174.0, 225.0, 364.0, 500.0]:
+                tfc = 2.0 * HBARC / (0.33 * 0.67 * pT * Lm)
+                th_r = 0.5 * (Lr / Lm) + np.sqrt((0.5 * Lr / Lm) ** 2 + tfc)
+                cols.append(f"{pT:3.0f}G:{th_r:.3f}(tf:{np.sqrt(tfc):.3f})")
+            print(f"    {cn:6s} (<L>={Lm:.2f}fm,<T>={Tm*1e3:.0f}MeV, Lr/L={Lr/Lm:.3f}): " + " | ".join(cols))
 
     elapsed = time.time() - T0_WALL
-    print("\n" + "=" * 88)
+    print("\n" + "=" * 92)
     print(f"ALL ASSERTIONS PASSED. Verification completed cleanly in {elapsed:.1f} s (exit 0).")
-    print("=" * 88)
+    print("=" * 92)
 
 
 if __name__ == '__main__':

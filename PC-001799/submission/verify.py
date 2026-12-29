@@ -2,7 +2,9 @@
 """Self-contained verification script for Physics Commons PC-001799:
 Model-matched spatial dipole analysis of the fine-structure constant alpha across
 archival (King et al. 2012, N=293) and dedicated optical + 2026 ALMA sub-mm
-datasets, plus transition-level long-range wavelength distortion (LRD) audit.
+datasets, including full prior- and directional-anisotropy diagnostics across all
+five dipole models (Issue #11677 revision), archival-axis decomposition against
+Muller et al. (2026), and transition-level long-range wavelength distortion audit.
 
 Dependencies: Python 3 standard library, numpy, scipy only. No network access.
 """
@@ -10,7 +12,7 @@ import math
 import time
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import minimize
+from scipy.optimize import brentq, minimize
 from scipy.stats import chi2, norm, f as f_dist, spearmanr
 
 # =============================================================================
@@ -317,7 +319,7 @@ ARCHIVAL_293 = [
 ]
 
 # Atomic rest wavelengths (Angstrom), q-coefficients (cm^-1), and oscillator strengths f:
-# - Keck (Murphy et al. 2003, MNRAS 345, 609, Table 2; astro-ph/0306483; q from Dzuba et al. 1999-2002)
+# - Keck (Murphy et al. 2003, MNRAS 345, 609, Table 2; astro-ph/0306483)
 KECK_TRANS = {
     'a': (2852.96310,    86.0, 1.8100),   # Mg I  2852
     'b': (2796.35430,   211.0, 0.6123),   # Mg II 2796
@@ -344,7 +346,7 @@ KECK_TRANS = {
     'w': (2062.66045,  1577.0, 0.2560),   # Zn II 2062
 }
 
-# - VLT (King et al. 2012, MNRAS 422, 3370, Table 1 & Table B1; arXiv:1202.4758; q from Dzuba/Berengut/Porsev)
+# - VLT (King et al. 2012, MNRAS 422, 3370, Table 1 & Table B1; arXiv:1202.4758)
 VLT_TRANS = {
     'a_1': (2026.477,    87.0, 0.1130),   # Mg I  2026
     'a_2': (2852.963,    86.0, 1.8300),   # Mg I  2852
@@ -386,8 +388,6 @@ def _hms_dms(ra_str, dec_str):
     return ra_deg, sign * (d + dm / 60.0 + ds / 3600.0)
 
 # Exact J2000 coordinates (RA_deg, Dec_deg) for all dedicated sightlines
-# Sources: Murphy et al. (2016) tab_results.tex, Murphy & Cooksey (2017) tab_alpha_results.tex,
-# King et al. (2012) J2000 names, and NASA/IPAC Extragalactic Database (NED).
 DED_COORDS = {
     "J0226-2857":  _hms_dms("02:26:20.50", "-28:57:50.8"),
     "J0058+0041":  _hms_dms("00:58:24.75", "+00:41:13.6"),
@@ -414,7 +414,6 @@ DED_COORDS = {
 }
 
 # Dedicated optical subsets (all da/a and uncertainties in ppm):
-# 1. Evans et al. (2014, MNRAS 445, 128; arXiv:1409.1923, Table 2) - 9 telescope-absorber measurements
 EVANS_2014_9 = [
     ("HS1549+1919", 1.143,  +0.20, math.hypot(13.63, 3.97)),  # HIRES
     ("HS1549+1919", 1.143,  -8.80, math.hypot( 5.60, 4.36)),  # UVES
@@ -426,8 +425,6 @@ EVANS_2014_9 = [
     ("HS1549+1919", 1.802,  -0.66, math.hypot(14.65, 4.54)),  # UVES
     ("HS1549+1919", 1.802, -17.98, math.hypot(13.67, 6.45)),  # HDS
 ]
-
-# 2. Murphy, Malec & Prochaska (2016, MNRAS 461, 2461; arXiv:1606.06293, Table 2) - 11 Zn/Cr II measurements
 MURPHY_2016_11 = [
     ("J0058+0041", 1.072, -1.35, math.hypot( 6.71, 2.51)),  # Keck
     ("PHL957",     2.309, -0.65, math.hypot( 6.46, 2.26)),  # Keck
@@ -441,8 +438,6 @@ MURPHY_2016_11 = [
     ("Q1755+57",   1.971, +4.72, math.hypot( 4.18, 2.16)),  # Keck
     ("Q2206-1958", 1.921, -4.65, math.hypot( 6.01, 2.24)),  # VLT
 ]
-
-# 3. Murphy & Cooksey (2017, MNRAS 471, 4930; arXiv:1708.00014, Table 2) - 6 Subaru/HDS measurements
 SUBARU_2017_6 = [
     ("J0120+2133", 0.576,  -9.12, math.hypot(39.80, 3.64)),
     ("J0120+2133", 0.729,  +0.73, math.hypot( 6.17, 1.77)),
@@ -451,27 +446,20 @@ SUBARU_2017_6 = [
     ("J0120+2133", 1.343,  +8.36, math.hypot(11.82, 2.84)),
     ("J1944+7705", 1.738, +12.70, math.hypot(16.13, 1.47)),
 ]
+KOTUS_2017_1     = [("HE0515-4414", 1.151, -1.42, math.hypot(0.55, 0.65))]  # arXiv:1609.03860
+MILAKOVIC_2021_1 = [("HE0515-4414", 1.151, -0.27, 2.41)]                    # arXiv:2008.10619
+MURPHY_2022_1    = [("HE0515-4414", 1.151, +1.30, math.hypot(1.30, 0.40))]  # arXiv:2112.05819
+LEE_2024_1       = [("PHL957",      1.7975, -0.53, 5.45)]                   # arXiv:2410.00684
 
-# 4. HE 0515-4414 (z=1.1508) three modern distortion-controlled / LFC measurements:
-KOTUS_2017_1    = [("HE0515-4414", 1.151, -1.42, math.hypot(0.55, 0.65))]  # arXiv:1609.03860 (UVES/HARPS)
-MILAKOVIC_2021_1= [("HE0515-4414", 1.151, -0.27, 2.41)]                    # arXiv:2008.10619 (HARPS LFC)
-MURPHY_2022_1   = [("HE0515-4414", 1.151, +1.30, math.hypot(1.30, 0.40))]  # arXiv:2112.05819 (ESPRESSO LFC)
-
-# 5. Lee, Webb & Milakovic (2024; arXiv:2410.00684) PHL 957 z=1.7975 (free linear distortion + continuum refinement)
-LEE_2024_1      = [("PHL957", 1.7975, -0.53, 5.45)]
-
-# 6. Martins (2017, ROPP 80, 126902; arXiv:1709.02923, Table 1) 20 spatial rows (excluding Songaila 3-source avg)
-#    plus Welsh et al. (2020; arXiv:2001.04983), Wilczynska et al. (2020; arXiv:2003.07627), Subaru, HARPS, ESPRESSO.
-#    Note: Martins (2017) Table 1 misprinted J0226-2857 as J0026-2857; corrected to J0226-2857 here.
 MARTINS_2017_20 = [
     ("J0226-2857",  1.02,  +3.5,  8.9), ("J0058+0041",  1.07,  -1.4,  7.2),
     ("HS1549+1919", 1.14,  -7.5,  5.5), ("HE0515-4414", 1.15,  -1.4,  0.9),
     ("J1237+0106",  1.31,  -4.5,  8.7), ("HS1549+1919", 1.34,  -0.7,  6.6),
     ("J0841+0312",  1.34,  +3.0,  4.0), ("J0841+0312",  1.34,  +5.7,  4.7),
-    ("J0108-0037",  1.37,  -8.4,  7.3), ("HE0001-2340", 1.58,  -1.5,  2.6),  # Agafonova+ 2011
-    ("J1029+1039",  1.62,  -1.7, 10.1), ("HE1104-1805", 1.66,  -4.7,  5.3),  # Songaila & Cowie 2014
-    ("HE2217-2818", 1.69,  +1.3,  2.6), ("HS1946+7658", 1.74,  -7.9,  6.2),  # Molaro+ 2013; Songaila 2014
-    ("HS1549+1919", 1.80,  -6.4,  7.2), ("Q1103-2645",  1.84,  +3.5,  2.5),  # Bainbridge & Webb 2017
+    ("J0108-0037",  1.37,  -8.4,  7.3), ("HE0001-2340", 1.58,  -1.5,  2.6),
+    ("J1029+1039",  1.62,  -1.7, 10.1), ("HE1104-1805", 1.66,  -4.7,  5.3),
+    ("HE2217-2818", 1.69,  +1.3,  2.6), ("HS1946+7658", 1.74,  -7.9,  6.2),
+    ("HS1549+1919", 1.80,  -6.4,  7.2), ("Q1103-2645",  1.84,  +3.5,  2.5),
     ("Q2206-1958",  1.92,  -4.6,  6.4), ("Q1755+57",    1.97,  +4.7,  4.7),
     ("PHL957",      2.31,  -0.7,  6.8), ("PHL957",      2.31,  -0.2, 12.9),
 ]
@@ -482,11 +470,8 @@ WILCZYNSKA_2020_4 = [
     ("J1120+0641", 6.171, -101.6, math.hypot(148.0,   4.2)),
     ("J1120+0641", 7.059, +127.9, math.hypot(486.6, 197.4)),
 ]
-# Martins et al. (2022, PRD 105, 123507; arXiv:2205.13848) quotes ESPRESSO HE0515-4414 as 1.31 +/- 1.36 ppm
-MURPHY_2022_M22 = [("HE0515-4414", 1.15, +1.31, 1.36)]
+MURPHY_2022_M22 = [("HE0515-4414", 1.15, +1.31, 1.36)]  # arXiv:2205.13848
 
-# Sightline-collapsed strict distortion-controlled optical sample (N=13; accounts for correlated LRD within
-# multi-absorber sightlines J0120+2133 [Murphy & Cooksey 2017] and HS1549+1919 [Evans 2014], plus HE0515 [Murphy 2022])
 STRICT_OPT_13 = [
     ("J0058+0041",  1.072, -1.35, math.hypot(6.71, 2.51)),
     ("PHL957",      2.309, -0.55, math.hypot(6.05, 1.93)),
@@ -503,10 +488,10 @@ STRICT_OPT_13 = [
     ("J1944+7705",  1.738, +12.70, math.hypot(16.13, 1.47)),
 ]
 
-# 7. Muller, Beelen, Guelin, Murphy et al. (2026, A&A; arXiv:2512.14441) ALMA sub-mm CH vs H2O:
-#    Eq. (1): dv/c = dK_alpha * (da/a) + dK_mu * (dmu/mu), with dK_alpha=1.6 (mean 1.58), dK_mu=0.8 (mean 0.79)
-#    - PKS 1830-211 (NE), z=0.88582: dv = -0.048 +/- 0.028 km/s; Muller+ (2021, arXiv:2105.08015) dmu/mu = -0.18 +/- 0.12 ppm
-#    - B 0218+357 (SW),   z=0.68466: dv = -0.130 +/- 0.140 km/s; Kanekar (2011, arXiv:1101.4029)  dmu/mu = -0.35 +/- 0.12 ppm
+# Muller et al. (2026, A&A 706, A365; arXiv:2512.14441) ALMA sub-mm CH vs H2O:
+# Eq. (1): dv/c = dK_alpha * (da/a) + dK_mu * (dmu/mu), dK_alpha=1.6 (mean 1.58), dK_mu=0.8 (mean 0.79)
+# - PKS 1830-211(NE), z=0.88582: dv = -0.048 +/- 0.028 km/s; Muller+ (2021, arXiv:2105.08015) dmu/mu = -0.18 +/- 0.12 ppm
+# - B 0218+357(SW),   z=0.68466: dv = -0.130 +/- 0.140 km/s; Kanekar (2011, arXiv:1101.4029)  dmu/mu = -0.35 +/- 0.12 ppm
 C_KMS = 299792.458
 C_MS  = 2.99792458e8
 
@@ -516,19 +501,16 @@ def make_alma_tiers(dKa=1.6, dKm=0.8):
     dm_p, edm_p = -0.18, 0.12
     dm_b, edm_b = -0.35, 0.12
     r = dKm / dKa
-    # Tier 2: assuming dmu/mu = 0
     t_mu0 = [
         ("PKS1830-211", 0.88582, (dv_p / C_KMS) * 1e6 / dKa, (edv_p / C_KMS) * 1e6 / dKa),
         ("B0218+357",   0.68466, (dv_b / C_KMS) * 1e6 / dKa, (edv_b / C_KMS) * 1e6 / dKa),
     ]
-    # Tier 3a: exact Gaussian propagation of independent dmu/mu measurements
     t_gauss = [
         ("PKS1830-211", 0.88582, (dv_p / C_KMS) * 1e6 / dKa - r * dm_p,
          math.hypot((edv_p / C_KMS) * 1e6 / dKa, r * edm_p)),
         ("B0218+357",   0.68466, (dv_b / C_KMS) * 1e6 / dKa - r * dm_b,
          math.hypot((edv_b / C_KMS) * 1e6 / dKa, r * edm_b)),
     ]
-    # Tier 3b: ultra-conservative sigma = (Muller 2026 3-sigma limit) / 3  [0.55/3, 1.50/3]
     t_cons = [
         ("PKS1830-211", 0.88582, t_gauss[0][2], 0.55 / 3.0),
         ("B0218+357",   0.68466, t_gauss[1][2], 1.50 / 3.0),
@@ -539,15 +521,17 @@ ALMA_MU0, ALMA_GAUSS, ALMA_CONS = make_alma_tiers(1.6, 0.8)
 _, ALMA_GAUSS_EXACTK, _ = make_alma_tiers(1.58, 0.79)
 
 # Assembled dedicated datasets
-D1_MARTINS   = MARTINS_2017_20 + SUBARU_2017_6 + WELSH_2020_1 + WILCZYNSKA_2020_4 + MILAKOVIC_2021_1 + MURPHY_2022_M22
-D2_OPT29     = EVANS_2014_9 + MURPHY_2016_11 + SUBARU_2017_6 + KOTUS_2017_1 + MILAKOVIC_2021_1 + MURPHY_2022_1
-D2_NOKOTUS   = EVANS_2014_9 + MURPHY_2016_11 + SUBARU_2017_6 + MILAKOVIC_2021_1 + MURPHY_2022_1
-D2_SIGHT13   = STRICT_OPT_13
-D2_PLUSLEE24 = D2_OPT29 + LEE_2024_1
-D3_MU0       = D2_OPT29 + ALMA_MU0
-D3_GAUSS     = D2_OPT29 + ALMA_GAUSS
-D3_CONS      = D2_OPT29 + ALMA_CONS
-D3_NOKOT_CONS= D2_NOKOTUS + ALMA_CONS
+D1_MARTINS      = MARTINS_2017_20 + SUBARU_2017_6 + WELSH_2020_1 + WILCZYNSKA_2020_4 + MILAKOVIC_2021_1 + MURPHY_2022_M22
+D1_ALMA_GAUSS   = D1_MARTINS + ALMA_GAUSS
+D1_ALMA_CONS    = D1_MARTINS + ALMA_CONS
+D2_OPT29        = EVANS_2014_9 + MURPHY_2016_11 + SUBARU_2017_6 + KOTUS_2017_1 + MILAKOVIC_2021_1 + MURPHY_2022_1
+D2_NOKOTUS      = EVANS_2014_9 + MURPHY_2016_11 + SUBARU_2017_6 + MILAKOVIC_2021_1 + MURPHY_2022_1
+D2_SIGHT13      = STRICT_OPT_13
+D2_PLUSLEE24    = D2_OPT29 + LEE_2024_1
+D3_MU0          = D2_OPT29 + ALMA_MU0
+D3_GAUSS        = D2_OPT29 + ALMA_GAUSS
+D3_CONS         = D2_OPT29 + ALMA_CONS
+D3_NOKOT_CONS   = D2_NOKOTUS + ALMA_CONS
 
 # =============================================================================
 # 2. GEOMETRY, COSMOLOGY, AND CORE LINEAR-ALGEBRA UTILITIES
@@ -591,17 +575,16 @@ def make_r_lookback(H0, Om, Ol):
         return cache[z]
     return r_fn
 
-# Exact King et al. (2012) WMAP5 cosmology & Planck 2018 sensitivity check
 r_wmap5    = make_r_lookback(70.5,  0.2736, 0.726)
 r_planck18 = make_r_lookback(67.36, 0.3153, 0.6847)
 
-# Precompute archival arrays (units: ppm!)
-Y_A   = np.array([r[2] * 10.0 for r in ARCHIVAL_293])
-ERR_A = np.array([r[3] * 10.0 for r in ARCHIVAL_293])
-Z_A   = np.array([r[1] for r in ARCHIVAL_293])
-FLG_A = np.array([r[4] for r in ARCHIVAL_293])
-U_A   = np.array([radec_to_uvec(*parse_j2000(r[0])) for r in ARCHIVAL_293])
-R_A   = np.array([r_wmap5(zi) for zi in Z_A])
+# Precompute archival arrays (units: ppm)
+Y_A     = np.array([r[2] * 10.0 for r in ARCHIVAL_293])
+ERR_A   = np.array([r[3] * 10.0 for r in ARCHIVAL_293])
+Z_A     = np.array([r[1] for r in ARCHIVAL_293])
+FLG_A   = np.array([r[4] for r in ARCHIVAL_293])
+U_A     = np.array([radec_to_uvec(*parse_j2000(r[0])) for r in ARCHIVAL_293])
+R_A     = np.array([r_wmap5(zi) for zi in Z_A])
 R_A_P18 = np.array([r_planck18(zi) for zi in Z_A])
 IS_VLT  = (FLG_A == 3).astype(float)
 IS_KECK = 1.0 - IS_VLT
@@ -622,7 +605,7 @@ def fit_king_wls(U_eff, y, w, has_mono):
     chisq = float(np.sum(w * resid**2))
     dof = N - X.shape[1]
     chisq_nu = chisq / dof
-    C_sc = C * chisq_nu  # King et al. (2012) sqrt(chi2_nu) error scaling
+    C_sc = C * chisq_nu
     cvec = beta[:3]
     A, ra_h, dec_d = uvec_to_radec(cvec)
     cx, cy, cz = cvec
@@ -648,8 +631,7 @@ def fit_king_wls(U_eff, y, w, has_mono):
                 C_full=C, C_sc=C_sc[:3, :3], beta=beta)
 
 def king_permutation_bootstrap(U_eff, y, w, has_mono, n_perm=200000, seed=12345):
-    """Vectorized King et al. (2012) Sec. 3.5.2 permutation bootstrap:
-    Randomizes (y_i, w_i) pairs across sky positions U_eff (equivalently permutes rows of X)."""
+    """Vectorized King et al. (2012) Sec. 3.5.2 permutation bootstrap."""
     rng = np.random.default_rng(seed)
     N = len(y)
     X = np.column_stack([U_eff, np.ones(N)]) if has_mono else U_eff
@@ -678,7 +660,6 @@ def king_permutation_bootstrap(U_eff, y, w, has_mono, n_perm=200000, seed=12345)
         n_ge += int(np.sum(dchi2_p >= dchi2_obs))
     p_val = n_ge / n_perm
     sig_val = float(norm.isf(p_val / 2.0)) if n_ge > 0 else float('inf')
-    # Nonparametric bootstrap (resampling with replacement) for 68.3% CI on amplitude A
     n_bs = 5000
     A_bs = np.empty(n_bs)
     for k in range(n_bs):
@@ -690,7 +671,7 @@ def king_permutation_bootstrap(U_eff, y, w, has_mono, n_perm=200000, seed=12345)
     return n_ge, p_val, sig_val, float(lo68), float(hi68)
 
 # =============================================================================
-# 3. SPHERICAL QUADRATURE GRIDS FOR EXACT MARGINALIZATION
+# 3. SPHERICAL QUADRATURE, PRIOR COMPARISON, & DIRECTIONAL ELLIPSOID TOOLS
 # =============================================================================
 
 # Grid A: Gauss-Legendre isotropic sphere (120 x 60 = 7200 points)
@@ -721,7 +702,27 @@ DIRS_FLAT = np.column_stack([(np.cos(_DEC_M) * np.cos(_RA_M)).ravel(),
                              np.sin(_DEC_M).ravel()])
 WTS_FLAT = np.full(len(DIRS_FLAT), 1.0 / len(DIRS_FLAT))
 
-def marginalized_amplitude(U, y, sig, f_vec, has_mono, dirs, wts, A_max, nA=601):
+CL_68 = 0.6826894921370859
+CL_95 = 0.9544997361036416
+CL_997 = 0.9973002039367398
+CHI2_3_9545 = float(chi2.ppf(CL_95, 3))  # 8.02488...
+
+def _interp_lr4(Ag, pA):
+    """Grid-independent linear interpolation for upper crossing of -2 ln(p(A)/p_max) = 4."""
+    d2ln = -2.0 * np.log(np.maximum(pA / np.max(pA), 1e-300))
+    idx_in = np.where(d2ln <= 4.0)[0]
+    i_last = int(idx_in[-1])
+    if i_last + 1 < len(Ag):
+        y0, y1 = d2ln[i_last], d2ln[i_last + 1]
+        frac = (4.0 - y0) / (y1 - y0) if y1 > y0 else 0.0
+        return float(Ag[i_last] + frac * (Ag[i_last + 1] - Ag[i_last]))
+    return float(Ag[i_last])
+
+def marginalized_amplitude(U, y, sig, f_vec, has_mono, dirs, wts, A_max, nA=1201, jac_power=0):
+    """Marginal posterior p(A | D) propto A^{jac_power} * int_{S^2} exp(-0.5 chi2(A, n)) pi(n) dn.
+    jac_power=0: flat prior on amplitude A (p(A, n) propto dA dOmega, or dA dRA dDec for DIRS_FLAT).
+    jac_power=2: flat Cartesian prior on dipole vector c in R^3 (d^3 c = A^2 dA dOmega).
+    """
     w = 1.0 / sig**2
     G = (U @ dirs.T) * f_vec[:, None]
     S0, Sy, Syy = float(np.sum(w)), float(np.sum(w * y)), float(np.sum(w * y**2))
@@ -735,20 +736,63 @@ def marginalized_amplitude(U, y, sig, f_vec, has_mono, dirs, wts, A_max, nA=601)
     Ag = np.linspace(0.0, A_max, nA)
     chi2_g = c0 - 2.0 * Ag[:, None] * c1[None, :] + (Ag[:, None]**2) * c2[None, :]
     Lg = np.exp(-0.5 * (chi2_g - np.min(chi2_g)))
-    pA = Lg @ wts
+    s = Lg @ wts
+    pA = (Ag**jac_power) * s if jac_power > 0 else s
     pA /= np.trapezoid(pA, Ag)
     cdf = np.concatenate([[0.0], np.cumsum(0.5 * (pA[:-1] + pA[1:]) * np.diff(Ag))])
-    u68 = float(np.interp(0.68268949, cdf, Ag))
-    u95 = float(np.interp(0.95449974, cdf, Ag))
+    u68 = float(np.interp(CL_68, cdf, Ag))
+    u95 = float(np.interp(CL_95, cdf, Ag))
     q16, q50, q84 = [float(x) for x in np.interp([0.15865525, 0.5, 0.84134475], cdf, Ag)]
     mean = float(np.trapezoid(Ag * pA, Ag))
     std = float(np.sqrt(np.trapezoid((Ag - mean)**2 * pA, Ag)))
-    # Martins-style likelihood-ratio cutoff: -2 ln(p(A) / p_max) <= 4
-    d2ln = -2.0 * np.log(np.maximum(pA / np.max(pA), 1e-300))
-    u95_lr4 = float(Ag[d2ln <= 4.0][-1])
+    u95_lr4 = _interp_lr4(Ag, pA)
     cdf_at_lr4 = float(np.interp(u95_lr4, Ag, cdf))
     return dict(u68=u68, u95=u95, u95_lr4=u95_lr4, cdf_at_lr4=cdf_at_lr4,
                 q50=q50, half_iqr68=0.5 * (q84 - q16), mean=mean, std=std)
+
+def min_dchi2_on_sphere(cd, Cd, A0):
+    """Exact minimum of (c - cd)^T Cd^{-1} (c - cd) over the sphere ||c|| = A0
+    via Lagrange multiplier secular equation in the eigenbasis of Cd."""
+    evals, evecs = np.linalg.eigh(Cd)  # ascending: evals[0] <= evals[1] <= evals[2]
+    prec = 1.0 / evals                 # prec[0] >= prec[1] >= prec[2] = 1/sig_max^2
+    u = evecs.T @ cd
+    norm_cd = float(np.linalg.norm(cd))
+    if abs(norm_cd - A0) < 1e-12:
+        return 0.0, cd / max(A0, 1e-30)
+    def norm_sq_minus(mu):
+        x = prec * u / (prec + mu)
+        return float(np.sum(x**2)) - A0**2
+    if norm_cd < A0:
+        eps = 1e-6 * prec[2]
+        while norm_sq_minus(-prec[2] + eps) <= 0.0 and eps > 1e-15 * prec[2]:
+            eps *= 0.1
+        if norm_sq_minus(-prec[2] + eps) > 0.0:
+            mu = brentq(norm_sq_minus, -prec[2] + eps, 0.0, xtol=1e-14, rtol=1e-14)
+            x = prec * u / (prec + mu)
+        else:
+            x = np.array([prec[0]*u[0]/(prec[0]-prec[2]), prec[1]*u[1]/(prec[1]-prec[2]), 0.0])
+            x[2] = math.sqrt(max(0.0, A0**2 - x[0]**2 - x[1]**2))
+    else:
+        hi = prec[0]
+        while norm_sq_minus(hi) > 0.0:
+            hi *= 2.0
+        mu = brentq(norm_sq_minus, 0.0, hi, xtol=1e-14, rtol=1e-14)
+        x = prec * u / (prec + mu)
+    c_opt = evecs @ x
+    P = np.linalg.inv(Cd)
+    dchi2 = float((c_opt - cd) @ P @ (c_opt - cd))
+    return dchi2, c_opt / A0
+
+def max_A_for_dchi2(cd, Cd, dchi2_crit):
+    """Exact maximum amplitude ||c|| inside the ellipsoid (c - cd)^T Cd^{-1} (c - cd) <= dchi2_crit."""
+    sig_max = math.sqrt(float(np.linalg.eigvalsh(Cd)[-1]))
+    A_lo = float(np.linalg.norm(cd))
+    A_hi = A_lo + math.sqrt(dchi2_crit) * sig_max * 1.15 + 1e-6
+    while min_dchi2_on_sphere(cd, Cd, A_hi)[0] < dchi2_crit:
+        A_hi *= 1.5
+    A_star = brentq(lambda a: min_dchi2_on_sphere(cd, Cd, a)[0] - dchi2_crit, A_lo, A_hi, xtol=1e-11)
+    _, d_star = min_dchi2_on_sphere(cd, Cd, A_star)
+    return float(A_star), d_star
 
 def bayes_factor_3d_gh_crosscheck(ca, Ca, cd, Cd):
     """Independent 3D Gauss-Hermite numerical quadrature of ln B_{0,arch}."""
@@ -772,7 +816,82 @@ def bayes_factor_3d_gh_crosscheck(ca, Ca, cd, Cd):
     m = float(np.max(log_w))
     return -(m + math.log(float(np.sum(W3 * np.exp(log_w - m)))))
 
-def model_matched_comparison(arch_y, arch_sig, arch_U, arch_f, ded_rows, f_func, has_mono, A_max, use_scaled_Ca=False):
+def predictive_subspace_bf(arch_y, arch_sig, arch_U, arch_f, ded_rows, f_func, has_mono):
+    """Exact posterior-predictive tension T_df^2 and Bayes factor ln B_{0,arch}
+    valid even for rank-deficient datasets (such as N=2 ALMA alone)."""
+    wa = 1.0 / arch_sig**2
+    Xa_d = arch_U * arch_f[:, None]
+    Xa = np.column_stack([Xa_d, np.ones(len(arch_y))]) if has_mono else Xa_d
+    Ca_full = np.linalg.inv(Xa.T @ (Xa * wa[:, None]))
+    ba = Ca_full @ (Xa.T @ (wa * arch_y))
+    ca, Ca = ba[:3], Ca_full[:3, :3]
+
+    yd = np.array([r[2] for r in ded_rows])
+    sd = np.array([r[3] for r in ded_rows])
+    Ud = np.array([radec_to_uvec(*DED_COORDS[r[0]]) for r in ded_rows])
+    fd = np.array([f_func(r[1]) for r in ded_rows])
+    Xd = Ud * fd[:, None]
+    Sig_d = np.diag(sd**2)
+
+    if not has_mono:
+        Sig_pred = Sig_d + Xd @ Ca @ Xd.T
+        r1 = yd - Xd @ ca
+        q1 = float(r1 @ np.linalg.inv(Sig_pred) @ r1)
+        q0 = float(yd @ np.linalg.inv(Sig_d) @ yd)
+        _, ld1 = np.linalg.slogdet(Sig_pred)
+        _, ld0 = np.linalg.slogdet(Sig_d)
+        lnB01 = 0.5 * (ld1 - ld0) + 0.5 * (q1 - q0)
+        df = min(len(yd), 3)
+        if len(yd) >= 3:
+            Cd = np.linalg.inv(Xd.T @ np.linalg.inv(Sig_d) @ Xd)
+            cd = Cd @ (Xd.T @ np.linalg.inv(Sig_d) @ yd)
+            T = float((ca - cd) @ np.linalg.inv(Ca + Cd) @ (ca - cd))
+        else:
+            T = q1
+    else:
+        N = len(yd)
+        K = np.zeros((N - 1, N))
+        for i in range(N - 1):
+            K[i, i] = 1.0
+            K[i, N - 1] = -1.0
+        yc, Xc, Sig_c = K @ yd, K @ Xd, K @ Sig_d @ K.T
+        Sig_pred = Sig_c + Xc @ Ca @ Xc.T
+        r1 = yc - Xc @ ca
+        q1 = float(r1 @ np.linalg.inv(Sig_pred) @ r1)
+        q0 = float(yc @ np.linalg.inv(Sig_c) @ yc)
+        _, ld1 = np.linalg.slogdet(Sig_pred)
+        _, ld0 = np.linalg.slogdet(Sig_c)
+        lnB01 = 0.5 * (ld1 - ld0) + 0.5 * (q1 - q0)
+        df = min(N - 1, 3)
+        if N - 1 >= 3:
+            Cd = np.linalg.inv(Xc.T @ np.linalg.inv(Sig_c) @ Xc)
+            cd = Cd @ (Xc.T @ np.linalg.inv(Sig_c) @ yc)
+            T = float((ca - cd) @ np.linalg.inv(Ca + Cd) @ (ca - cd))
+        else:
+            T = q1
+    sig = float(norm.isf(chi2.sf(T, df) / 2.0))
+    return dict(T=T, df=df, sig=sig, lnB01=lnB01)
+
+def fixed_axis_fit(ded_rows, f_func, has_mono, ua, pa, spa):
+    """Exact 1D WLS fit strictly along fixed archival axis c = A * ua (with optional monopole)."""
+    yd = np.array([r[2] for r in ded_rows])
+    sd = np.array([r[3] for r in ded_rows])
+    wd = 1.0 / sd**2
+    Ud = np.array([radec_to_uvec(*DED_COORDS[r[0]]) for r in ded_rows])
+    fd = np.array([f_func(r[1]) for r in ded_rows])
+    g = (Ud @ ua) * fd
+    X = np.column_stack([g, np.ones(len(yd))]) if has_mono else g[:, None]
+    C = np.linalg.inv(X.T @ (X * wd[:, None]))
+    b = C @ (X.T @ (wd * yd))
+    val, sig = float(b[0]), math.sqrt(float(C[0, 0]))
+    def abs_q(q):
+        return float(brentq(lambda x: norm.cdf((x - val)/sig) - norm.cdf((-x - val)/sig) - q,
+                            0.0, abs(val) + 10.0 * sig))
+    return dict(val=val, sig=sig, abs95=abs_q(CL_95), abs997=abs_q(CL_997),
+                muller3s=abs(val) + 3.0 * sig, z_arch=(pa - val) / math.hypot(spa, sig))
+
+def model_matched_comparison(arch_y, arch_sig, arch_U, arch_f, ded_rows, f_func, has_mono, A_max,
+                             use_scaled_Ca=False, do_mc_check=False, mc_rng=None):
     wa = 1.0 / arch_sig**2
     Xa_d = arch_U * arch_f[:, None]
     Xa = np.column_stack([Xa_d, np.ones(len(arch_y))]) if has_mono else Xa_d
@@ -799,7 +918,6 @@ def model_matched_comparison(arch_y, arch_sig, arch_U, arch_f, ded_rows, f_func,
     # Exact 3D Cartesian dipole-vector Wald tension
     diff = ca - cd
     T3 = float(diff @ np.linalg.inv(Ca + Cd) @ diff)
-    # Algebraic cross-check (when unscaled): T3 == chi2_joint(shared c, sep m) - (chi2_a + chi2_d)
     if not use_scaled_Ca:
         y_all = np.concatenate([arch_y, yd])
         w_all = np.concatenate([wa, wd])
@@ -814,32 +932,68 @@ def model_matched_comparison(arch_y, arch_sig, arch_U, arch_f, ded_rows, f_func,
         dchi2_t = float(np.sum(w_all * (y_all - X_j @ bj)**2)) - (chi2_a + chi2_d)
         assert abs(T3 - dchi2_t) < 1e-9, f"T3 identity mismatch: {T3} vs {dchi2_t}"
 
-    # 4D Wald tension (testing both dipole and monopole equality)
+    # 4D Wald tension
     T4, sig4 = None, None
     if has_mono:
         diff4 = ba - bd
         T4 = float(diff4 @ np.linalg.inv(Ca_eff_full + Cd_full) @ diff4)
         sig4 = float(norm.isf(chi2.sf(T4, 4) / 2.0))
 
-    # Exact closed-form posterior-predictive Bayes factor ln B_{0,arch}
+    # Closed-form posterior-predictive Bayes factor ln B_{0,arch}
     _, ld1 = np.linalg.slogdet(Ca + Cd)
     _, ld2 = np.linalg.slogdet(Cd)
     quad_d0 = float(cd @ np.linalg.inv(Cd) @ cd)
     lnB01 = float(0.5 * (ld1 - ld2) + 0.5 * (T3 - quad_d0))
 
-    # 1D projection along archival dipole axis
+    # 1D 3D-marginalized projection along archival dipole axis
     ua = ca / np.linalg.norm(ca)
     pa, spa = float(ua @ ca), float(np.sqrt(ua @ Ca @ ua))
     pd, spd = float(ua @ cd), float(np.sqrt(ua @ Cd @ ua))
     z1d = (pa - pd) / math.hypot(spa, spd)
 
-    # Isotropic spherical marginalized upper bounds (GL + Fibonacci cross-check)
-    mg_gl  = marginalized_amplitude(Ud, yd, sd, fd, has_mono, DIRS_GL, WTS_GL, A_max)
-    mg_fib = marginalized_amplitude(Ud, yd, sd, fd, has_mono, DIRS_FIB, WTS_FIB, A_max)
-    assert abs(mg_gl['u95'] - mg_fib['u95']) < 0.02, f"GL vs Fib mismatch: {mg_gl['u95']} vs {mg_fib['u95']}"
+    # Principal axes & directional covariance spectrum of Cd
+    evals, evecs = np.linalg.eigh(Cd)
+    sig_min, sig_mid, sig_max = [math.sqrt(float(ev)) for ev in evals]
+    e_max = evecs[:, 2]
+    if e_max[2] < 0:
+        e_max = -e_max
+    _, ra_emax, dec_emax = uvec_to_radec(e_max)
+
+    # Align GL sphere polar axis with e_max for ultra-accurate anisotropic quadrature
+    R_eig = np.column_stack([evecs[:, 0], evecs[:, 1], evecs[:, 2]])
+    dirs_rot = DIRS_GL @ R_eig.T
+
+    # Bayesian amplitude upper bounds under all three prior/threshold conventions:
+    # (1) Isotropic flat-A (dA dOmega) [GL rotated + Fibonacci cross-check]
+    mg_flatA     = marginalized_amplitude(Ud, yd, sd, fd, has_mono, dirs_rot, WTS_GL, A_max, jac_power=0)
+    mg_flatA_fib = marginalized_amplitude(Ud, yd, sd, fd, has_mono, DIRS_FIB, WTS_FIB, A_max, jac_power=0)
+    assert abs(mg_flatA['u95'] - mg_flatA_fib['u95']) < 0.02, f"flatA GL vs Fib: {mg_flatA['u95']} vs {mg_flatA_fib['u95']}"
+
+    # (2) Flat Cartesian vector prior (d^3 c = A^2 dA dOmega) [GL rotated + optional MC cross-check]
+    mg_flatC     = marginalized_amplitude(Ud, yd, sd, fd, has_mono, dirs_rot, WTS_GL, A_max, jac_power=2)
+    u95_flatC_mc = None
+    if do_mc_check:
+        rng = mc_rng if mc_rng is not None else np.random.default_rng(2026)
+        draws = rng.multivariate_normal(cd, Cd, size=500000)
+        u95_flatC_mc = float(np.quantile(np.linalg.norm(draws, axis=1), CL_95))
+        tol_mc = max(0.015, 0.01 * mg_flatC['u95'])
+        assert abs(mg_flatC['u95'] - u95_flatC_mc) < tol_mc, f"flatC GL vs MC: {mg_flatC['u95']} vs {u95_flatC_mc}"
+
+    # (3) Martins flat (RA, Dec) + LR4 cutoff
+    mg_mart = marginalized_amplitude(Ud, yd, sd, fd, has_mono, DIRS_FLAT, WTS_FLAT, A_max, jac_power=0)
+
+    # Frequentist worst-direction bounds: 1D profile (dchi2=4) & 3D 95.45% ellipsoid (dchi2=8.025)
+    A_prof4, _  = max_A_for_dchi2(cd, Cd, 4.0)
+    A_ell3d, _  = max_A_for_dchi2(cd, Cd, CHI2_3_9545)
 
     sig3 = float(norm.isf(chi2.sf(T3, 3) / 2.0))
-    return dict(u68=mg_gl['u68'], u95=mg_gl['u95'], u95_fib=mg_fib['u95'],
+    return dict(u68=mg_flatA['u68'], u95=mg_flatA['u95'], u95_fib=mg_flatA_fib['u95'],
+                u95_flatC=mg_flatC['u95'], u95_flatC_mc=u95_flatC_mc,
+                u95_mart_lr4=mg_mart['u95_lr4'], u95_mart_cdf=mg_mart['u95'],
+                cdf_mart_lr4=mg_mart['cdf_at_lr4'],
+                A_prof4=A_prof4, A_ell3d=A_ell3d,
+                sig_min=sig_min, sig_mid=sig_mid, sig_max=sig_max,
+                e_max=e_max, ra_emax=ra_emax, dec_emax=dec_emax,
                 T3=T3, sig3=sig3, T4=T4, sig4=sig4, lnB01=lnB01,
                 pa=pa, spa=spa, pd=pd, spd=spd, z1d=z1d,
                 ca=ca, Ca=Ca, cd=cd, Cd=Cd, A_mle=float(np.linalg.norm(cd)))
@@ -849,8 +1003,6 @@ def model_matched_comparison(arch_y, arch_sig, arch_U, arch_f, ded_rows, f_func,
 # =============================================================================
 
 def make_uves_dv(b_lo=3260.0, b_c=3900.0, b_hi=4520.0, r_lo=4760.0, r_c=5800.0, r_hi=6830.0):
-    """5-piece linear 390/580 nm UVES distortion velocity profile (Whitmore & Murphy 2015 Fig. 14)
-    for unit slope = +1 m/s per 1000 A (convention: dv = c*(lam_true - lam_ThAr)/lam)."""
     s = 1.0e-3
     vb_lo, vb_hi = s * (b_lo - b_c), s * (b_hi - b_c)
     vr_lo, vr_hi = s * (r_lo - r_c), s * (r_hi - r_c)
@@ -863,8 +1015,6 @@ def make_uves_dv(b_lo=3260.0, b_c=3900.0, b_hi=4520.0, r_lo=4760.0, r_c=5800.0, 
     return fn
 
 def make_hires_dv(flat_blue=None):
-    """Single-arm linear HIRES distortion profile (Whitmore & Murphy 2015 Fig. 16)
-    for unit slope = +1 m/s per 1000 A."""
     def fn(lam):
         if flat_blue is not None and lam < flat_blue:
             return (flat_blue - 5500.0) * 1.0e-3
@@ -872,8 +1022,6 @@ def make_hires_dv(flat_blue=None):
     return fn
 
 def compute_lrd_templates(dv_uves, dv_hires, weight_mode="equal"):
-    """Exact analytic linear-least-squares response g_i = d(da/a)_i / ds [ppm per (m/s per 1000 A)]
-    for all 293 archival absorbers from their exact published transition lists."""
     g_vlt = np.zeros(len(ARCHIVAL_293))
     g_keck = np.zeros(len(ARCHIVAL_293))
     for i, r in enumerate(ARCHIVAL_293):
@@ -905,19 +1053,18 @@ def compute_lrd_templates(dv_uves, dv_hires, weight_mode="equal"):
 
 def main():
     t0 = time.time()
-    print("=" * 78)
-    print("PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE)")
-    print("=" * 78)
+    print("=" * 84)
+    print("PC-001799 VERIFICATION SUITE (SELF-CONTAINED, OFFLINE; ISSUE #11677 REVISION)")
+    print("=" * 84)
 
     # -------------------------------------------------------------------------
-    # A. Exact Reproduction of King et al. (2012) Table 2 + LTS + 200k Bootstrap
+    # A. Reproduction of King et al. (2012) Table 2 + LTS + 200k Bootstrap
     # -------------------------------------------------------------------------
-    print("\n[SECTION A] EXACT REPRODUCTION OF KING ET AL. (2012) TABLE 2 (N=293)")
+    print("\n[SECTION A] REPRODUCTION OF KING ET AL. (2012) TABLE 2 (N=293)")
     assert len(ARCHIVAL_293) == 293
     assert int(np.sum(IS_KECK)) == 140 and int(np.sum(IS_VLT)) == 153
     assert int(np.sum(FLG_A == 2)) == 27
 
-    # LTS sigma_rand reproduction on VLT weighted mean (King Table 2 reports 0.905e-5)
     f_lts = 0.85
     a_lts = float(norm.ppf((1.0 + f_lts) / 2.0))
     target_lts = float(quad(lambda x: x**2 * norm.pdf(x), -a_lts, a_lts)[0]) / f_lts
@@ -933,7 +1080,6 @@ def main():
     print(f"  LTS check (VLT WM, sr=9.05 ppm): chi2_nu(k)={chi2_lts_obs:.5f} vs target={target_lts:.5f}")
     assert abs(chi2_lts_obs - target_lts) < 2e-4
 
-    # Model 4: Combined weighted mean
     w4, _ = arch_weights(9.05, 17.43)
     m4 = float(np.sum(w4 * Y_A) / np.sum(w4))
     chi2_4 = float(np.sum(w4 * (Y_A - m4)**2))
@@ -943,10 +1089,9 @@ def main():
     print(f"  Model 4 (Combined WM): m = {m4:+.3f} +/- {err4_sc:.3f} ppm (raw {err4_raw:.3f}), z_eff = {z_eff_a:.2f} (King: -2.16 +/- 0.86)")
     assert abs(m4 - (-2.160)) < 0.005 and abs(err4_sc - 0.858) < 0.005
 
-    # Models 7, 8, 9, 10 (+ Planck18 check on M10)
     king_specs = [
-        ("M7 (Ang + mono)",       U_A,           (9.05, 16.30), True,  9.68, 4.06),
-        ("M8 (Ang, no mono)",     U_A,           (8.82, 16.68), False, 10.16, 4.14),
+        ("M7 (Ang + mono)",       U_A,             (9.05, 16.30), True,  9.68, 4.06),
+        ("M8 (Ang, no mono)",     U_A,             (8.82, 16.68), False, 10.16, 4.14),
         ("M9 (r-dip + mono)",     U_A * R_A[:,None], (8.58, 16.30), True,  1.07, 4.15),
         ("M10 (r-dip, no mono)",  U_A * R_A[:,None], (8.58, 16.30), False, 1.11, 4.22),
     ]
@@ -964,15 +1109,14 @@ def main():
         assert abs(fit['A'] - A_ref) < 0.015
         king_fits[lbl] = fit
 
-    # Planck 2018 cosmology check on M10
     w10, _ = arch_weights(8.58, 16.30)
     fit_m10_p18 = fit_king_wls(U_A * R_A_P18[:, None], Y_A, w10, False)
     print(f"  M10 (Planck 2018 check): B={fit_m10_p18['A']:.3f} ppm/GLyr (vs WMAP5 {king_fits['M10 (r-dip, no mono)']['A']:.3f}), dchi2={fit_m10_p18['dchi2']:.2f}")
 
     # -------------------------------------------------------------------------
-    # B. Exact Reproduction & Audit of Martins et al. (2022) Table 1
+    # B. Reproduction & Convention Audit of Martins et al. (2022) Table 1
     # -------------------------------------------------------------------------
-    print("\n[SECTION B] REPRODUCTION & METHODOLOGICAL AUDIT OF MARTINS ET AL. (2022)")
+    print("\n[SECTION B] REPRODUCTION & CONVENTION AUDIT OF MARTINS ET AL. (2022)")
     _, sig_a4 = arch_weights(9.05, 17.43)
     m_arch_pure_flat = marginalized_amplitude(U_A, Y_A, sig_a4, np.ones(len(Y_A)), False, DIRS_FLAT, WTS_FLAT, 20.0)
     m_arch_log_flat  = marginalized_amplitude(U_A, Y_A, sig_a4, np.log(1.0 + Z_A), False, DIRS_FLAT, WTS_FLAT, 20.0)
@@ -987,69 +1131,143 @@ def main():
     sd_m = np.array([r[3] for r in D1_MARTINS])
     zd_m = np.array([r[1] for r in D1_MARTINS])
     for m_lbl, f_m, ref_m in [("Pure angular", np.ones(len(yd_m)), 2.9), ("Log ln(1+z)", np.log(1.0 + zd_m), 3.3)]:
-        r_flat = marginalized_amplitude(Ud_m, yd_m, sd_m, f_m, False, DIRS_FLAT, WTS_FLAT, 15.0)
-        r_iso  = marginalized_amplitude(Ud_m, yd_m, sd_m, f_m, False, DIRS_GL,   WTS_GL,   15.0)
-        print(f"  Dedicated Martins22 [{m_lbl:12s}]: flat(-2lnL=4) < {r_flat['u95_lr4']:.2f} ppm (encloses {100*r_flat['cdf_at_lr4']:.1f}% CDF! ref {ref_m:.1f}) | "
-              f"flat(95.45% CDF) < {r_flat['u95']:.2f} | iso(95.45% CDF) < {r_iso['u95']:.2f} ppm")
+        r_flat  = marginalized_amplitude(Ud_m, yd_m, sd_m, f_m, False, DIRS_FLAT, WTS_FLAT, 15.0, jac_power=0)
+        r_isoA  = marginalized_amplitude(Ud_m, yd_m, sd_m, f_m, False, DIRS_GL,   WTS_GL,   15.0, jac_power=0)
+        r_flatC = marginalized_amplitude(Ud_m, yd_m, sd_m, f_m, False, DIRS_GL,   WTS_GL,   15.0, jac_power=2)
+        print(f"  Martins22 N=33 [{m_lbl:12s}]: flat(RA,Dec) LR4 < {r_flat['u95_lr4']:.2f} ppm ({100*r_flat['cdf_at_lr4']:.1f}% CDF; ref {ref_m:.1f}) | "
+              f"flat(RA,Dec) 95.45% < {r_flat['u95']:.2f} | iso flat-A 95.45% < {r_isoA['u95']:.2f} | flat-c 95.45% < {r_flatC['u95']:.2f} ppm")
         assert abs(r_flat['u95_lr4'] - ref_m) < 0.06
 
-    # Also check strict optical D2 weighted mean
     yd2 = np.array([r[2] for r in D2_OPT29]); sd2 = np.array([r[3] for r in D2_OPT29]); wd2 = 1.0 / sd2**2
     wm_d2 = float(np.sum(wd2 * yd2) / np.sum(wd2)); em_d2 = float(1.0 / math.sqrt(np.sum(wd2)))
     print(f"  Strict Optical (N=29) weighted mean: {wm_d2:+.2f} +/- {em_d2:.2f} ppm (Murphy 2022 Eq. 4: -0.51 +/- 0.48_stat +/- 0.42_sys)")
 
     # -------------------------------------------------------------------------
-    # C. Full Model-Matched 5-Model x 9-Tier Analysis (Optical + 2026 ALMA)
+    # C1. Prior-Dependence & Directional-Anisotropy Audit Across ALL 5 Models
     # -------------------------------------------------------------------------
-    print("\n[SECTION C] MODEL-MATCHED 5-MODEL x 9-TIER MATRIX (ISOTROPIC 95.45% CDF, 3D/4D WALD, EXACT BAYES FACTOR)")
-    print("  ALMA 2026 derived (da/a) [ppm]:")
+    print("\n[SECTION C1] 5-MODEL PRIOR & DIRECTIONAL-ANISOTROPY AUDIT (ISSUE #11677 REVISION)")
+    u_pks = radec_to_uvec(*DED_COORDS["PKS1830-211"])
+    u_b02 = radec_to_uvec(*DED_COORDS["B0218+357"])
+    u_he  = radec_to_uvec(*DED_COORDS["HE0515-4414"])
+    u_m8  = king_fits["M8 (Ang, no mono)"]['c'] / king_fits["M8 (Ang, no mono)"]['A']
+    sep_alma = math.degrees(math.acos(float(np.dot(u_pks, u_b02))))
+    th_pks = math.degrees(math.acos(float(np.dot(u_pks, u_m8))))
+    th_b02 = math.degrees(math.acos(float(np.dot(u_b02, u_m8))))
+
+    n_gc = np.cross(u_pks, u_b02); n_gc /= np.linalg.norm(n_gc)
+    if n_gc[2] < 0: n_gc = -n_gc
+    _, ra_gc, dec_gc = uvec_to_radec(n_gc)
+
+    n_plane = np.cross(u_pks - u_b02, u_he - u_b02); n_plane /= np.linalg.norm(n_plane)
+    if n_plane[2] < 0: n_plane = -n_plane
+    _, ra_pl, dec_pl = uvec_to_radec(n_plane)
+
+    print("  ALMA 2026 derived (da/a) [ppm] & Sightline Geometry:")
     print(f"    Tier 2  (dmu=0):      PKS1830-211 = {ALMA_MU0[0][2]:+.4f} +/- {ALMA_MU0[0][3]:.4f}, B0218+357 = {ALMA_MU0[1][2]:+.4f} +/- {ALMA_MU0[1][3]:.4f}")
     print(f"    Tier 3a (Gauss dmu):  PKS1830-211 = {ALMA_GAUSS[0][2]:+.4f} +/- {ALMA_GAUSS[0][3]:.4f}, B0218+357 = {ALMA_GAUSS[1][2]:+.4f} +/- {ALMA_GAUSS[1][3]:.4f}")
     print(f"    Tier 3b (Cons 3s/3):  PKS1830-211 = {ALMA_CONS[0][2]:+.4f} +/- {ALMA_CONS[0][3]:.4f}, B0218+357 = {ALMA_CONS[1][2]:+.4f} +/- {ALMA_CONS[1][3]:.4f}")
-
-    # Angular separation of PKS 1830-211 and B 0218+357 from King M8 and M7 poles
-    u_m8 = king_fits["M8 (Ang, no mono)"]['c'] / king_fits["M8 (Ang, no mono)"]['A']
-    u_pks = radec_to_uvec(*DED_COORDS["PKS1830-211"])
-    u_b02 = radec_to_uvec(*DED_COORDS["B0218+357"])
-    th_pks = math.degrees(math.acos(float(np.dot(u_pks, u_m8))))
-    th_b02 = math.degrees(math.acos(float(np.dot(u_b02, u_m8))))
-    print(f"    Angle to King M8 pole: PKS1830-211 = {th_pks:.1f} deg (cos={np.dot(u_pks,u_m8):+.3f}), "
-          f"B0218+357 = {th_b02:.1f} deg (cos={np.dot(u_b02,u_m8):+.3f}, {180-th_b02:.1f} deg from anti-pole)")
+    print(f"    PKS1830-211 vs B0218+357 separation = {sep_alma:.2f} deg; to King M8 pole: PKS={th_pks:.1f}d (cos={np.dot(u_pks,u_m8):+.3f}), B02={th_b02:.1f}d (cos={np.dot(u_b02,u_m8):+.3f}, {180-th_b02:.1f}d from anti-pole)")
+    print(f"    ALMA great-circle normal n_gc    = ({ra_gc:.2f}h, {dec_gc:+.1f}d) [dot(PKS)=0, dot(B02)=0, dot(HE0515)={np.dot(u_he,n_gc):+.4f}]")
+    print(f"    3-sightline affine normal n_plane= ({ra_pl:.2f}h, {dec_pl:+.1f}d) [common dot = {np.dot(u_pks,n_plane):+.4f} on PKS, B02, HE0515]")
 
     models = [
-        ("M8: Ang (no mono) [ppm]",         lambda z: 1.0,            False, (8.82, 16.68), 20.0),
-        ("M7: Ang (+ mono) [ppm]",          lambda z: 1.0,            True,  (9.05, 16.30), 20.0),
-        ("M10: r(z) (no mono) [ppm/GLyr]",  r_wmap5,                  False, (8.58, 16.30),  3.0),
-        ("M9: r(z) (+ mono) [ppm/GLyr]",    r_wmap5,                  True,  (8.58, 16.30),  3.0),
-        ("Log: ln(1+z) (no mono) [ppm]",    lambda z: math.log(1+z),  False, (8.82, 16.68), 20.0),
+        ("M8: Ang (no mono) [ppm]",        lambda z: 1.0,           False, (8.82, 16.68), 25.0, 2.00),
+        ("M7: Ang (+ mono) [ppm]",         lambda z: 1.0,           True,  (9.05, 16.30), 25.0, 2.00),
+        ("M10: r(z) (no mono) [ppm/GLyr]", r_wmap5,                 False, (8.58, 16.30),  4.0, 0.25),
+        ("M9: r(z) (+ mono) [ppm/GLyr]",   r_wmap5,                 True,  (8.58, 16.30),  4.0, 0.25),
+        ("Log: ln(1+z) (no mono) [ppm]",   lambda z: math.log(1+z), False, (8.82, 16.68), 25.0, 2.00),
     ]
     tiers = [
-        ("D1: Martins22 (N=33)",      D1_MARTINS),
-        ("D2: Strict Opt (N=29)",     D2_OPT29),
-        ("D2: Strict noKotus (N=28)", D2_NOKOTUS),
-        ("D2: Strict 13-sightline",   D2_SIGHT13),
-        ("D2+: Strict+Lee24 (N=30)",  D2_PLUSLEE24),
-        ("D3a: Opt+ALMA (dmu=0)",     D3_MU0),
-        ("D3b: Opt+ALMA (Gauss dmu)", D3_GAUSS),
-        ("D3c: Opt+ALMA (Cons 3s/3)", D3_CONS),
-        ("D3d: noKot+ALMA (Cons)",    D3_NOKOT_CONS),
+        ("D1: Martins22 (N=33)",      D1_MARTINS,    True),
+        ("D1+ALMA (Gauss, N=35)",     D1_ALMA_GAUSS, True),
+        ("D1+ALMA (Cons, N=35)",      D1_ALMA_CONS,  False),
+        ("D2: Strict Opt (N=29)",     D2_OPT29,      True),
+        ("D2: Strict noKotus (N=28)", D2_NOKOTUS,    False),
+        ("D2: Strict 13-sightline",   D2_SIGHT13,    False),
+        ("D2+: Strict+Lee24 (N=30)",  D2_PLUSLEE24,  False),
+        ("D3a: Opt+ALMA (dmu=0)",     D3_MU0,        True),
+        ("D3b: Opt+ALMA (Gauss dmu)", D3_GAUSS,      True),
+        ("D3c: Opt+ALMA (Cons 3s/3)", D3_CONS,       True),
+        ("D3d: noKot+ALMA (Cons)",    D3_NOKOT_CONS, True),
     ]
 
+    mc_rng = np.random.default_rng(202612)
     all_res = {}
-    for m_lbl, ffn, hm, sr, amax in models:
-        print(f"\n  === {m_lbl} ===")
+    for m_lbl, ffn, hm, sr, amax, A_bench in models:
+        print(f"\n  === {m_lbl} (worst-dir dchi2 benchmark A0={A_bench}) ===")
         _, sig_a = arch_weights(*sr)
         fa = np.array([ffn(zi) for zi in Z_A])
-        for t_lbl, drows in tiers:
-            res = model_matched_comparison(Y_A, sig_a, U_A, fa, drows, ffn, hm, amax)
+        for t_lbl, drows, do_mc in tiers:
+            res = model_matched_comparison(Y_A, sig_a, U_A, fa, drows, ffn, hm, amax,
+                                           do_mc_check=do_mc, mc_rng=mc_rng)
+            dc2_b, dir_b = min_dchi2_on_sphere(res['cd'], res['Cd'], A_bench)
+            _, ra_b, dec_b = uvec_to_radec(dir_b)
+            # Independent sphere-grid upper bound verification on min_dchi2_on_sphere:
+            P_d = np.linalg.inv(res['Cd'])
+            diff_grid = A_bench * DIRS_GL - res['cd'][None, :]
+            dc2_grid = float(np.min(np.einsum('ni,ij,nj->n', diff_grid, P_d, diff_grid)))
+            assert dc2_b <= dc2_grid + 1e-10 and dc2_grid - dc2_b < 0.08, f"Sphere min check: {dc2_b} vs {dc2_grid}"
+            res['dc2_bench'] = dc2_b
+            res['ra_bench'], res['dec_bench'] = ra_b, dec_b
+            ang_gc = math.degrees(math.acos(min(1.0, abs(float(np.dot(res['e_max'], n_gc))))))
+            ang_pl = math.degrees(math.acos(min(1.0, abs(float(np.dot(res['e_max'], n_plane))))))
+            res['ang_gc'], res['ang_pl'] = ang_gc, ang_pl
             s4 = f", 4D={res['sig4']:.2f}s" if res['sig4'] is not None else ""
-            print(f"    {t_lbl:26s} | 68%<{res['u68']:4.2f}, 95.4%<{res['u95']:5.2f} | "
-                  f"T3={res['T3']:5.2f} ({res['sig3']:.2f}s{s4}) | lnB01={res['lnB01']:+6.2f} | "
-                  f"axis:{res['pd']:+5.2f}+/-{res['spd']:4.2f} vs {res['pa']:5.2f}+/-{res['spa']:4.2f} ({res['z1d']:.2f}s)")
+            mc_s = f"[MC {res['u95_flatC_mc']:5.2f}]" if res['u95_flatC_mc'] is not None else "          "
+            print(f"    {t_lbl:26s} | LR4<{res['u95_mart_lr4']:5.2f} | flatA<{res['u95']:5.2f} | flatC<{res['u95_flatC']:5.2f} {mc_s} | "
+                  f"prof4<{res['A_prof4']:5.2f} | ell3D<{res['A_ell3d']:5.2f}")
+            print(f"      sig=({res['sig_min']:.2f},{res['sig_mid']:.2f},{res['sig_max']:.2f}) [ratio={res['sig_max']/res['sig_min']:.1f}x, "
+                  f"e_max=({res['ra_emax']:.1f}h,{res['dec_emax']:+.0f}d), d_gc={ang_gc:.1f}d, d_pl={ang_pl:.1f}d] | "
+                  f"min_dc2({A_bench})={dc2_b:.2f} @({ra_b:.1f}h,{dec_b:+.0f}d)")
+            print(f"      T3={res['T3']:5.2f} ({res['sig3']:.2f}s{s4}) | lnB01={res['lnB01']:+6.2f} | "
+                  f"3D-proj:{res['pd']:+5.2f}+/-{res['spd']:4.2f} vs {res['pa']:5.2f}+/-{res['spa']:4.2f} ({res['z1d']:.2f}s)")
             all_res[(m_lbl, t_lbl)] = res
 
-    # Independent 3D Gauss-Hermite cross-check of Bayes factor formula on 4 representative cases
-    print("\n  [Cross-checks: 3D Gauss-Hermite BF, Planck18 cosmology, exact dK=(1.58,0.79), scaled Ca]")
+    # Assert exact reproduction of Reviewer #11677 diagnostics!
+    r_m8_d3b = all_res[("M8: Ang (no mono) [ppm]", "D3b: Opt+ALMA (Gauss dmu)")]
+    assert abs(r_m8_d3b['u95'] - 0.883) < 0.01
+    assert abs(r_m8_d3b['u95_flatC'] - 1.986) < 0.015
+    assert abs(r_m8_d3b['dc2_bench'] - 3.10) < 0.02
+    assert r_m8_d3b['ang_gc'] < 5.0
+    r_m7_d3b = all_res[("M7: Ang (+ mono) [ppm]", "D3b: Opt+ALMA (Gauss dmu)")]
+    assert abs(r_m7_d3b['u95_flatC'] - 4.633) < 0.02
+    assert r_m7_d3b['dc2_bench'] < 0.20 and r_m7_d3b['ang_pl'] < 2.0
+
+    # -------------------------------------------------------------------------
+    # C2. Archival-Axis Decomposition vs Muller et al. (2026) & ALMA-Only BF
+    # -------------------------------------------------------------------------
+    print("\n[SECTION C2] ARCHIVAL-AXIS DECOMPOSITION VS MULLER ET AL. (2026) & ALMA-ONLY SUBSPACE CHECK")
+    da_pks_m3 = (0.048 + 3.0 * 0.028) / C_KMS / 1.6 * 1e6 + 0.5 * 0.54
+    da_b02_m3 = (0.130 + 3.0 * 0.140) / C_KMS / 1.6 * 1e6 + 0.5 * 0.71
+    diff_m3   = math.hypot(0.55, 1.50)
+    print(f"  Muller+2026 |x|+3s arithmetic: PKS1830 < {da_pks_m3:.3f} (pub 0.55), B0218 < {da_b02_m3:.3f} (pub 1.50), quad diff = {diff_m3:.2f} ppm (pub 1.6 -> D <= 1.0 ppm at 3s)")
+    assert abs(da_pks_m3 - 0.545) < 0.005 and abs(da_b02_m3 - 1.502) < 0.005
+
+    for m_lbl, ffn, hm, sr, _, _ in models:
+        print(f"\n  === Archival-Axis & Subspace Predictive Decomposition: {m_lbl} ===")
+        _, sig_a = arch_weights(*sr)
+        fa = np.array([ffn(zi) for zi in Z_A])
+        r_ref = all_res[(m_lbl, "D3b: Opt+ALMA (Gauss dmu)")]
+        ua = r_ref['ca'] / np.linalg.norm(r_ref['ca'])
+        pa, spa = r_ref['pa'], r_ref['spa']
+        for t_lbl, drows in [
+            ("ALMA-only (dmu=0)",     ALMA_MU0),
+            ("ALMA-only (Gauss dmu)", ALMA_GAUSS),
+            ("ALMA-only (Cons 3s/3)", ALMA_CONS),
+            ("Opt-only (N=29)",       D2_OPT29),
+            ("Opt+ALMA (dmu=0)",      D3_MU0),
+            ("Opt+ALMA (Gauss dmu)",  D3_GAUSS),
+            ("Opt+ALMA (Cons 3s/3)",  D3_CONS),
+        ]:
+            fx = fixed_axis_fit(drows, ffn, hm, ua, pa, spa)
+            sub = predictive_subspace_bf(Y_A, sig_a, U_A, fa, drows, ffn, hm)
+            print(f"    {t_lbl:22s} | Fixed-axis: {fx['val']:+.3f}+/-{fx['sig']:.3f} (|A|95%<{fx['abs95']:.2f}, 99.7%<{fx['abs997']:.2f}, |x|+3s<{fx['muller3s']:.2f}, z={fx['z_arch']:.2f}s) | "
+                  f"Pred T_{sub['df']}={sub['T']:5.2f}({sub['sig']:.2f}s), lnB01={sub['lnB01']:+6.2f}")
+
+    # -------------------------------------------------------------------------
+    # C3. Independent Cross-Checks: 3D-GH BF, Cosmology, dK, Scaled Ca, Redshift
+    # -------------------------------------------------------------------------
+    print("\n[SECTION C3] CROSS-CHECKS (3D-GH BF, PLANCK18, dK, SCALED Ca, REDSHIFT SCALING)")
     for key in [
         ("M8: Ang (no mono) [ppm]",        "D2: Strict Opt (N=29)"),
         ("M7: Ang (+ mono) [ppm]",         "D3b: Opt+ALMA (Gauss dmu)"),
@@ -1059,33 +1277,31 @@ def main():
         r = all_res[key]
         lnB_gh = bayes_factor_3d_gh_crosscheck(r['ca'], r['Ca'], r['cd'], r['Cd'])
         diff_bf = abs(r['lnB01'] - lnB_gh)
-        print(f"    BF 3D-GH check [{key[0][:14]} / {key[1][:18]}]: analytic={r['lnB01']:+.8f}, GH={lnB_gh:+.8f}, diff={diff_bf:.2e}")
+        print(f"  BF 3D-GH check [{key[0][:14]} / {key[1][:18]}]: analytic={r['lnB01']:+.8f}, GH={lnB_gh:+.8f}, diff={diff_bf:.2e}")
         assert diff_bf < 1e-10
 
-    # Sensitivity checks on M10 D3b: Planck18, exact dK=(1.58,0.79), chi2_nu-scaled archival covariance
     _, sig_a10 = arch_weights(8.58, 16.30)
-    r_p18 = model_matched_comparison(Y_A, sig_a10, U_A, R_A_P18, D3_GAUSS, r_planck18, False, 3.0)
-    r_exK = model_matched_comparison(Y_A, sig_a10, U_A, R_A, D2_OPT29 + ALMA_GAUSS_EXACTK, r_wmap5, False, 3.0)
-    r_scA = model_matched_comparison(Y_A, sig_a10, U_A, R_A, D3_GAUSS, r_wmap5, False, 3.0, use_scaled_Ca=True)
-    print(f"    M10 D3b Planck18 check     : 95.4%<{r_p18['u95']:.2f}, T3={r_p18['T3']:.2f} ({r_p18['sig3']:.2f}s), lnB01={r_p18['lnB01']:+.2f}")
-    print(f"    M10 D3b dK=(1.58,0.79) chk : 95.4%<{r_exK['u95']:.2f}, T3={r_exK['T3']:.2f} ({r_exK['sig3']:.2f}s), lnB01={r_exK['lnB01']:+.2f}")
-    print(f"    M10 D3b scaled-Ca check    : 95.4%<{r_scA['u95']:.2f}, T3={r_scA['T3']:.2f} ({r_scA['sig3']:.2f}s), lnB01={r_scA['lnB01']:+.2f}")
+    r_p18 = model_matched_comparison(Y_A, sig_a10, U_A, R_A_P18, D3_GAUSS, r_planck18, False, 4.0)
+    r_exK = model_matched_comparison(Y_A, sig_a10, U_A, R_A, D2_OPT29 + ALMA_GAUSS_EXACTK, r_wmap5, False, 4.0)
+    r_scA = model_matched_comparison(Y_A, sig_a10, U_A, R_A, D3_GAUSS, r_wmap5, False, 4.0, use_scaled_Ca=True)
+    print(f"  M10 D3b Planck18 check     : flatA<{r_p18['u95']:.2f}, flatC<{r_p18['u95_flatC']:.2f}, T3={r_p18['T3']:.2f} ({r_p18['sig3']:.2f}s), lnB01={r_p18['lnB01']:+.2f}")
+    print(f"  M10 D3b dK=(1.58,0.79) chk : flatA<{r_exK['u95']:.2f}, flatC<{r_exK['u95_flatC']:.2f}, T3={r_exK['T3']:.2f} ({r_exK['sig3']:.2f}s), lnB01={r_exK['lnB01']:+.2f}")
+    print(f"  M10 D3b scaled-Ca check    : flatA<{r_scA['u95']:.2f}, flatC<{r_scA['u95_flatC']:.2f}, T3={r_scA['T3']:.2f} ({r_scA['sig3']:.2f}s), lnB01={r_scA['lnB01']:+.2f}")
 
-    # Referee check C2: Redshift-dependence / ALMA-downweighting sensitivity (f(z)=z, z^2 & z-split)
-    print("\n  [Referee check C2: Redshift-growing dipole sensitivity f(z)=z, z^2 & matched z-slice split]")
+    print("  Redshift-growing dipole sensitivity f(z)=z, z^2 & matched z-slice split:")
     for zlbl, zfn, zhm, zmax in [
-        ("Lin-z: f(z)=z (no mono)",   lambda z: z,    False, 15.0),
-        ("Lin-z+m: f(z)=z (+mono)",   lambda z: z,    True,  15.0),
-        ("Quad-z: f(z)=z^2 (no mono)",lambda z: z**2, False, 10.0),
-        ("Quad-z+m: f(z)=z^2 (+mono)",lambda z: z**2, True,  10.0),
+        ("Lin-z: f(z)=z (no mono)",    lambda z: z,    False, 20.0),
+        ("Lin-z+m: f(z)=z (+mono)",    lambda z: z,    True,  20.0),
+        ("Quad-z: f(z)=z^2 (no mono)", lambda z: z**2, False, 15.0),
+        ("Quad-z+m: f(z)=z^2 (+mono)", lambda z: z**2, True,  15.0),
     ]:
         _, sig_az = arch_weights(8.58, 16.30)
         faz = np.array([zfn(zi) for zi in Z_A])
         ro = model_matched_comparison(Y_A, sig_az, U_A, faz, D2_OPT29, zfn, zhm, zmax)
         rg = model_matched_comparison(Y_A, sig_az, U_A, faz, D3_GAUSS, zfn, zhm, zmax)
         rc = model_matched_comparison(Y_A, sig_az, U_A, faz, D3_CONS,  zfn, zhm, zmax)
-        print(f"    {zlbl:28s} | Opt29: 95%<{ro['u95']:4.2f}, T3={ro['T3']:5.2f}({ro['sig3']:.2f}s), lnB={ro['lnB01']:+5.2f} | "
-              f"Opt+ALMA(G): 95%<{rg['u95']:4.2f}, T3={rg['T3']:5.2f}({rg['sig3']:.2f}s), lnB={rg['lnB01']:+5.2f} | "
+        print(f"    {zlbl:28s} | Opt29: T3={ro['T3']:5.2f}({ro['sig3']:.2f}s), lnB={ro['lnB01']:+5.2f} | "
+              f"Opt+ALMA(G): flatA<{rg['u95']:4.2f}/flatC<{rg['u95_flatC']:4.2f}, T3={rg['T3']:5.2f}({rg['sig3']:.2f}s), lnB={rg['lnB01']:+5.2f} | "
               f"Cons: T3={rc['T3']:5.2f}({rc['sig3']:.2f}s)")
         assert rg['sig3'] > 3.0 and rg['lnB01'] > 7.5
     for ztag, zcond in [("Low-z (z<1.5)", lambda z: z < 1.5), ("High-z (z>=1.5)", lambda z: z >= 1.5)]:
@@ -1093,8 +1309,8 @@ def main():
         _, sig_as = arch_weights(8.82, 16.68, mask=ma)
         d_o = [r for r in D2_OPT29 if zcond(r[1])]
         d_g = [r for r in D3_GAUSS if zcond(r[1])]
-        ro = model_matched_comparison(Y_A[ma], sig_as, U_A[ma], np.ones(int(np.sum(ma))), d_o, lambda z: 1.0, False, 30.0)
-        rg = model_matched_comparison(Y_A[ma], sig_as, U_A[ma], np.ones(int(np.sum(ma))), d_g, lambda z: 1.0, False, 30.0)
+        ro = model_matched_comparison(Y_A[ma], sig_as, U_A[ma], np.ones(int(np.sum(ma))), d_o, lambda z: 1.0, False, 35.0)
+        rg = model_matched_comparison(Y_A[ma], sig_as, U_A[ma], np.ones(int(np.sum(ma))), d_g, lambda z: 1.0, False, 35.0)
         print(f"    Matched {ztag:15s} (N_arch={int(np.sum(ma)):3d}, N_opt={len(d_o):2d}, N_opt+ALMA={len(d_g):2d}): "
               f"Opt T3={ro['T3']:5.2f}({ro['sig3']:.2f}s), Opt+ALMA(G) T3={rg['T3']:5.2f}({rg['sig3']:.2f}s)")
 
@@ -1104,7 +1320,6 @@ def main():
     print("\n[SECTION D] ARCHIVAL SYSTEMATIC & TRANSITION-LEVEL LRD AUDIT (N=293)")
     w7, sig_a7 = arch_weights(9.05, 16.30)
 
-    # 1. Exact geometric projection of pure Keck-VLT offset onto King M7 and M10
     m_vlt  = float(np.sum(w7 * IS_VLT  * Y_A) / np.sum(w7 * IS_VLT))
     m_keck = float(np.sum(w7 * IS_KECK * Y_A) / np.sum(w7 * IS_KECK))
     dm_kv  = m_vlt - m_keck
@@ -1128,7 +1343,6 @@ def main():
                                            (B_p10 * king_fits["M10 (r-dip, no mono)"]['A']))))
     print(f"  Pure (m_Keck, m_VLT) step -> M10 r-dipole: B_proj = {B_p10:.3f} ppm/GLyr at RA={ra_p10:.2f}h, Dec={dec_p10:+.1f}d (angle to M10 pole = {ang_p10:.1f} deg)")
 
-    # 2. Transition-level WM15 LRD recovery & sensitivity checks
     print("\n  Transition-level WM15 LRD transfer-function sensitivity:")
     lrd_configs = [
         ("WM15 390/580 equal-wt (baseline)", make_uves_dv(), make_hires_dv(None), "equal"),
@@ -1149,7 +1363,6 @@ def main():
         dchi2_lrd = float(np.sum(w7 * Y_A**2)) - c2l
         sig_lrd = float(norm.isf(chi2.sf(dchi2_lrd, 2) / 2.0))
         rho_v = spearmanr(Y_A[FLG_A == 3], gv[FLG_A == 3])
-        # Residual M7 dipole jointly fitting free (sU, sH)
         Xf = np.column_stack([U_A, np.ones(len(Y_A)), gv, gk])
         Xn = np.column_stack([np.ones(len(Y_A)), gv, gk])
         bf = np.linalg.solve(Xf.T @ (Xf * w7[:, None]), Xf.T @ (w7 * Y_A))
@@ -1159,7 +1372,6 @@ def main():
               f"dchi2_LRD={dchi2_lrd:5.2f} ({sig_lrd:.2f}s) | r_s(VLT)={rho_v.statistic:+.3f}(p={rho_v.pvalue:.3f}) | "
               f"M7_res={np.linalg.norm(bf[:3]):4.2f} ppm (dchi2={dc2_res:5.2f}, {norm.isf(chi2.sf(dc2_res,3)/2):.2f}s)")
 
-    # Fixed WM15 median slopes (+117 UVES, +66 HIRES) impact on VLT/Keck means & M7/M10 dipoles + residual tension
     da_wm = 117.0 * gv_base + 66.0 * gk_base
     vlt_after  = float(np.sum(w7 * IS_VLT  * (Y_A - da_wm)) / np.sum(w7 * IS_VLT))
     keck_after = float(np.sum(w7 * IS_KECK * (Y_A - da_wm)) / np.sum(w7 * IS_KECK))
@@ -1170,13 +1382,11 @@ def main():
     print(f"    M7  after fixed WM15 LRD: A={fit_m7_lrd['A']:.2f} ppm (from 9.68), dchi2={fit_m7_lrd['dchi2']:.2f} ({fit_m7_lrd['sig_chi2']:.2f}s vs 4.13s)")
     print(f"    M10 after fixed WM15 LRD: B={fit_m10_lrd['A']:.2f} ppm/GLyr (from 1.11), dchi2={fit_m10_lrd['dchi2']:.2f} ({fit_m10_lrd['sig_chi2']:.2f}s vs 4.48s)")
 
-    # Tension of LRD-subtracted archival residual dipole vs Dedicated Strict Optical (N=29) and Opt+ALMA Gauss (N=31)
     for tag, drows in [("D2: Strict Opt (N=29)", D2_OPT29), ("D3b: Opt+ALMA (Gauss dmu)", D3_GAUSS)]:
-        r7_res  = model_matched_comparison(Y_A - da_wm, sig_a7,  U_A, np.ones(len(Y_A)), drows, lambda z: 1.0, True,  20.0)
-        r10_res = model_matched_comparison(Y_A - da_wm, sig_a10, U_A, R_A,               drows, r_wmap5,       False,  3.0)
+        r7_res  = model_matched_comparison(Y_A - da_wm, sig_a7,  U_A, np.ones(len(Y_A)), drows, lambda z: 1.0, True,  25.0)
+        r10_res = model_matched_comparison(Y_A - da_wm, sig_a10, U_A, R_A,               drows, r_wmap5,       False,  4.0)
         print(f"    LRD-sub archival residual vs {tag:25s}: M7 T3={r7_res['T3']:.2f} ({r7_res['sig3']:.2f}s), M10 T3={r10_res['T3']:.2f} ({r10_res['sig3']:.2f}s)")
 
-    # 3. Full AIC / BIC Comparison of 13 Archival Models (common M7 weights; plus I3 vs M10 on M10 weights)
     print("\n  Archival Model Comparison Table (N=293, common M7 weights for fair AIC/BIC):")
     lo = (Z_A < 1.5).astype(float); hi = 1.0 - lo
     arch_models = [
@@ -1207,7 +1417,6 @@ def main():
         ic_tbl[nm] = (k, c2, aic, bic)
         print(f"    {nm:44s} | k={k} | chi2={c2:6.2f} | AIC={aic:6.2f} | BIC={bic:6.2f}")
 
-    # Residual dipole significances on top of I1, I3, I4 (and r-dipole on top of I1, I3 on M10 weights)
     for base_nm, joint_nm in [
         ("Inst I1: 2 tel monopoles (Keck, VLT)",        "Joint: M7 dipole + I1 (2 tel mono)"),
         ("Inst I3: 2-slope WM15 LRD + 2 tel monopoles", "Joint: M7 dipole + I3 (LRD + 2 tel mono)"),
@@ -1217,7 +1426,6 @@ def main():
         pv = float(chi2.sf(dc2, 3))
         print(f"    Residual Ang dipole on top of {base_nm[:22]}: dchi2={dc2:.2f} ({norm.isf(pv/2):.2f}s, p={pv:.3f})")
 
-    # r-dipole on top of I1 and I3 using exact M10 weights
     for nm_i, Xi in [("I1 (2 tel mono)", np.column_stack([IS_KECK, IS_VLT])),
                      ("I3 (LRD + 2 tel mono)", np.column_stack([gv_base, gk_base, IS_KECK, IS_VLT]))]:
         bi = np.linalg.solve(Xi.T @ (Xi * w10[:, None]), Xi.T @ (w10 * Y_A))
@@ -1229,12 +1437,10 @@ def main():
         pv = float(chi2.sf(dc2, 3))
         print(f"    Residual r-dipole (M10 wt) on top of {nm_i:22s}: chi2 {c2i:.2f}->{c2j:.2f}, dchi2={dc2:.2f} ({norm.isf(pv/2):.2f}s, p={pv:.3f}), B_res={np.linalg.norm(bj[:3]):.2f}")
 
-    # Verify I3 beats M7 (k=4 vs k=4) and I1 has lowest BIC
     assert ic_tbl["Inst I3: 2-slope WM15 LRD + 2 tel monopoles"][1] < ic_tbl["Cosm M7: angular dipole + shared mono"][1] - 7.0
     assert ic_tbl["Inst I1: 2 tel monopoles (Keck, VLT)"][3] < ic_tbl["Cosm M10: r-dipole, no mono"][3] - 7.0
 
-    # Referee check D4: Full Gaussian profile-likelihood AIC/BIC optimizing (sigma_rand_VLT, sigma_rand_KeckHC) per model
-    print("\n  [Referee check D4: Profile-MLE AIC/BIC optimizing (sig_rand_VLT, sig_rand_KeckHC) per model]:")
+    print("\n  [Section D4: Profile-MLE AIC/BIC optimizing (sig_rand_VLT, sig_rand_KeckHC) per model]:")
     def neg2logL_profile(X):
         def obj(p):
             w_p, sig_p = arch_weights(p[0], p[1])
@@ -1274,8 +1480,7 @@ def main():
     assert prof_tbl["Inst I3: 2-slope WM15 LRD + 2 tel monopoles"][0] < prof_tbl["Cosm M7: angular dipole + shared mono"][0] - 6.0
     assert prof_tbl["Inst I1: 2 tel monopoles (Keck, VLT)"][2] < prof_tbl["Cosm M10: r-dipole, no mono"][2] - 5.0
 
-    # Fixed sigma_rand scale sweep (0.0x, 0.5x, 1.0x, 1.5x LTS)
-    print("  [Referee check D4b: Fixed sigma_rand scale sweep (I3 vs M7 & I3+M7)]:")
+    print("  [Section D4b: Fixed sigma_rand scale sweep (I3 vs M7 & I3+M7)]:")
     X_i3 = np.column_stack([gv_base, gk_base, IS_KECK, IS_VLT])
     X_m7 = np.column_stack([U_A, np.ones(len(Y_A))])
     X_j3 = np.column_stack([U_A, gv_base, gk_base, IS_KECK, IS_VLT])
@@ -1291,9 +1496,9 @@ def main():
               f"I3+M7 dchi2={dc2:5.2f} (chi2_3={norm.isf(pv_c/2):.2f}s, F-test={norm.isf(pv_f/2):.2f}s, p_F={pv_f:.3f})")
         assert c_i3 < c_m7 - 6.0
 
-    print("\n" + "=" * 78)
+    print("\n" + "=" * 84)
     print(f"ALL ASSERTIONS AND CROSS-CHECKS PASSED in {time.time() - t0:.1f}s.")
-    print("=" * 78)
+    print("=" * 84)
 
 if __name__ == "__main__":
     main()

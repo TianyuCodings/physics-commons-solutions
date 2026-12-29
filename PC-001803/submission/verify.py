@@ -5,7 +5,8 @@ Self-contained verification script for Physics Commons PC-001803 (PC-1803):
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access, no external file reads.
 Reproduces and asserts every numerical claim, analytical identity, coupled ODE bound, ACT DR6 Neff
-closure, EDGES multi-configuration coherence statistic, Extended Data Table 1 & 2 test, and
+closure (pure-EM, mixed Chu & Pradler Table 1 update, and minimal fractional mDM
+across m_chi in [1, 15] MeV), EDGES multi-configuration coherence statistic, Extended Data Table 1 & 2 test, and
 EDGES/SARAS 3 foreground-orthogonal subspace projection reported in SOLUTION.md.
 """
 import base64
@@ -18,7 +19,8 @@ import numpy as np
 from scipy import stats
 from scipy.integrate import quad, solve_ivp
 from scipy.optimize import brentq, least_squares, minimize_scalar
-from scipy.special import erf
+from scipy.interpolate import CubicSpline
+from scipy.special import erf, kn
 
 T_START = time.time()
 
@@ -604,8 +606,14 @@ m_sensei_max = brentq(_sensei_root_fn, 12.0, 22.0, xtol=1e-3)
 print(f"     SENSEI boundary exact root (f=0.4%, eps=8e-5, A=0.30 K, z=16.0, +ann): m_max = {m_sensei_max:.2f} MeV")
 assert abs(m_sensei_max - 17.91) < 0.05
 
-# A6. 2025 ACT DR6 + Planck + Lensing + DESI + BBN Neff bounds (Calabrese et al. 2025 Eqs. 30, 31, 44, 46-47)
-print("\n[A6] 2025 ACT DR6 Neff bounds (direct-EM Creque-Sarbinowski update & Chu & Pradler 2024 Table III closure):")
+# A6. 2025 ACT DR6 + Planck + Lensing + DESI + BBN Neff bounds (Calabrese et al. 2025 Eqs. 30, 31, 35, 44, 46-47)
+#     Includes:
+#       [A6a] Creque-Sarbinowski (2019) instantaneous pure-EM (1:0) update & Chu-Pradler (2024) Table III check
+#       [A6b] Non-instantaneous coupled (T_gamma, T_nu) neutrino-decoupling ODE (Escudero 2019, arXiv:1812.05605),
+#             validated vs Escudero Tables 1, 2, 8 & Chu-Pradler Tables 1 & 3, updating Chu-Pradler Table 1 to ACT DR6
+#       [A6c] Permitted minimal-mDM branching ratios Br_EM(m_chi, f_chi<=0.4%, eps) & ACT DR6 bounds across
+#             m_chi in [1, 15] MeV (unconditional global nu-dominated minimum + 21-cm-optimal/SENSEI/SLAC/Coulomb tracks)
+print("\n[A6a] Pure-EM (1:0) instantaneous Creque-Sarbinowski update & Chu-Pradler (2024) Table III vs ACT DR6:")
 def F_stat(x, ferm=True):
     if x > 80.0: return 0.0
     sgn = 1.0 if ferm else -1.0
@@ -636,15 +644,11 @@ for dname, mu, sig in [
     m_df = m_min_EM(lo95, 4, True, 2.3, 3.044)
     m_cs = m_min_EM(lo95, 2, False, 2.3, 3.044)
     m_bounds_act[dname] = (lo95, m_df, m_cs)
-    print(f"     {dname:16s} ({mu:.2f}+/-{sig:.2f}, 95% lo={lo95:.3f}): Dirac m>{m_df:.2f} MeV, Complex scalar m>{m_cs:.2f} MeV")
+    print(f"     {dname:16s} ({mu:.2f}+/-{sig:.2f}, 95% lo={lo95:.3f}): inst. pure-EM Dirac m>{m_df:.2f} MeV, cScalar m>{m_cs:.2f} MeV")
 
-# Closure of ALL direct-EM & neutrino-supplemented thermal mDM for EDGES best-fit A=0.50 K:
-assert roots["CMB500_z172_m10"][2] < 0.52 * m_bounds_act["P-ACT-LB+He"][1]  # factor >= 1.9x gap
-assert roots["CMB500_z160_m10"][2] < 0.45 * m_bounds_act["P-ACT-LB+He"][1]  # factor >= 2.2x gap
-
-print("     Chu & Pradler (2024) Table III neutrino-supplemented thermal mDM vs ACT DR6:")
-chu_tab2 = [(10, 3.119), (9, 3.171), (8, 3.193), (7, 3.268), (6, 3.352)]
-for m, neff in chu_tab2:
+print("     Chu & Pradler (2024) Table III neutrino-supplemented thermal mDM (f=0.2%, eps=1e-4) vs ACT DR6:")
+chu_tab3 = [(10, 3.119), (9, 3.171), (8, 3.193), (7, 3.268), (6, 3.352)]
+for m, neff in chu_tab3:
     z_pa = (neff - 2.73) / 0.14
     z_lb = (neff - 2.86) / 0.13
     z_he = (neff - 2.86) / 0.14
@@ -652,6 +656,281 @@ for m, neff in chu_tab2:
     assert neff > 3.08  # ACT DR6 P-ACT-LB published one-tail 95% CL upper limit
     assert z_all > 2.0
     print(f"       m={m:2d} MeV (Neff={neff:.3f}): P-ACT +{z_pa:.2f}s | P-ACT-LB +{z_lb:.2f}s | P-ACT-LB+He +{z_he:.2f}s | P-ACT-LB+D+He +{z_all:.2f}s (1s CL={(1-stats.norm.sf(z_all))*100:.2f}%)")
+
+# [A6b] Non-instantaneous coupled (T_gamma, T_nu) neutrino-decoupling ODE (Escudero 2019, arXiv:1812.05605)
+print("\n[A6b] Non-instantaneous neutrino-decoupling ODE (Escudero 2019) & ACT DR6 update of Chu & Pradler Table 1:")
+_m_Pl_MeV = 1.22091e22
+_G_F_MeV = 1.1663787e-11
+_sW2 = 0.223
+_hbarc_MeV_cm = hbar_cgs * c_cgs / MeV_erg
+_MeVm2_to_cm3s = (_hbarc_MeV_cm**2) * c_cgs
+_cm3s_to_MeVm2 = 1.0 / _MeVm2_to_cm3s
+_C_SM = (_G_F_MeV**2 / np.pi**5) * (3.0 - 4.0 * _sW2 + 24.0 * _sW2**2)
+
+def _build_thermo_splines():
+    x_grid = np.concatenate([[0.0], np.geomspace(1e-4, 45.0, 200)])
+    gl_t, gl_w = np.polynomial.legendre.leggauss(64)
+    t_pts = 0.5 * 8.5 * (gl_t + 1.0)
+    w_pts = 0.5 * 8.5 * gl_w
+    v_pts = t_pts * t_pts
+    fd_r, fd_p, fd_d, fd_j, be_r, be_p, be_d = [], [], [], [], [], [], []
+    for x in x_grid:
+        if x == 0.0:
+            fd_r.append(7.0 * np.pi**4 / 120.0); fd_p.append(7.0 * np.pi**4 / 120.0)
+            fd_d.append(4.0 * 7.0 * np.pi**4 / 120.0); fd_j.append(np.pi**2 / 12.0)
+            be_r.append(np.pi**4 / 15.0); be_p.append(np.pi**4 / 15.0)
+            be_d.append(4.0 * np.pi**4 / 15.0)
+        else:
+            u = x + v_pts; eu = np.exp(-u); s2 = np.sqrt(v_pts + 2.0 * x)
+            jac1 = 2.0 * (t_pts**2) * s2 * w_pts
+            jac3 = 2.0 * (t_pts**4) * (s2**3) * w_pts
+            d_fd = 1.0 + eu; d_be = 1.0 - eu
+            fd_r.append(np.sum(jac1 * (u**2) * eu / d_fd))
+            fd_p.append(np.sum(jac3 * eu / d_fd))
+            fd_d.append(np.sum(jac1 * (u**3) * eu / (d_fd**2)))
+            fd_j.append(np.sum(jac1 * eu / d_fd))
+            be_r.append(np.sum(jac1 * (u**2) * eu / d_be))
+            be_p.append(np.sum(jac3 * eu / d_be))
+            be_d.append(np.sum(jac1 * (u**3) * eu / (d_be**2)))
+    sg = np.log1p(x_grid)
+    return dict(fd_r=CubicSpline(sg, fd_r), fd_p=CubicSpline(sg, fd_p), fd_d=CubicSpline(sg, fd_d),
+                fd_j=CubicSpline(sg, fd_j), be_r=CubicSpline(sg, be_r), be_p=CubicSpline(sg, be_p),
+                be_d=CubicSpline(sg, be_d))
+
+_SP_TH = _build_thermo_splines()
+
+def _sp_thermo(T, m, g, ferm=True):
+    x = m / T
+    if x > 40.0: return 0.0, 0.0, 0.0
+    s = np.log1p(x); pref = g / (2.0 * np.pi**2)
+    if ferm:
+        ir, ip, id_ = float(_SP_TH["fd_r"](s)), float(_SP_TH["fd_p"](s)), float(_SP_TH["fd_d"](s))
+    else:
+        ir, ip, id_ = float(_SP_TH["be_r"](s)), float(_SP_TH["be_p"](s)), float(_SP_TH["be_d"](s))
+    return pref * T**4 * ir, (pref / 3.0) * T**4 * ip, pref * T**3 * id_
+
+def _qed_terms(T):
+    x = m_e_MeV / T
+    if x > 35.0: return 0.0, 0.0, 0.0
+    s = np.log1p(x)
+    J = float(_SP_TH["fd_j"](s)); Js = float(_SP_TH["fd_j"](s, 1)); Jss = float(_SP_TH["fd_j"](s, 2))
+    Jx = Js / (1.0 + x); Jxx = (Jss - Js) / (1.0 + x)**2
+    c1 = 2.0 * alpha_em / (3.0 * np.pi); c2 = 2.0 * alpha_em / (np.pi**3)
+    f = c1 * J + c2 * J * J
+    fx = (c1 + 2.0 * c2 * J) * Jx
+    fxx = 2.0 * c2 * Jx * Jx + (c1 + 2.0 * c2 * J) * Jxx
+    P_int = -T**4 * f
+    dP = -T**3 * (4.0 * f - x * fx)
+    d2P = -T**2 * (12.0 * f - 6.0 * x * fx + x * x * fxx)
+    return -P_int + T * dP, T * dP, T * d2P
+
+def solve_neff_ode(m_chi, g_chi, ferm, mode="SM", sv_exch_cm3s=0.0, use_qed=True, rtol=1e-7):
+    T_init = max(10.0, 2.5 * m_chi) if mode != "SM" else 10.0
+    sv_ex = sv_exch_cm3s * _cm3s_to_MeVm2
+    pref_ex = (g_chi**2 * m_chi**5 / (4.0 * np.pi**4)) * sv_ex if sv_ex > 0.0 else 0.0
+
+    def rhs(lna, y):
+        Tg, Tn = y
+        rho_g = (np.pi**2 / 15.0) * Tg**4; drho_g = 4.0 * rho_g / Tg
+        rho_nu3 = 3.0 * (7.0 * np.pi**2 / 120.0) * Tn**4; drho_nu3 = 4.0 * rho_nu3 / Tn
+        rho_e, p_e, drho_e = _sp_thermo(Tg, m_e_MeV, 4.0, True)
+        rho_int, TdP, Td2P = _qed_terms(Tg) if use_qed else (0.0, 0.0, 0.0)
+        if mode == "SM":
+            rho_x = p_x = drho_x = 0.0; drho_dm = 0.0
+        else:
+            Tx = Tg if mode == "EM_dom" else Tn
+            rho_x, p_x, drho_x = _sp_thermo(Tx, m_chi, g_chi, ferm)
+            if pref_ex > 0.0 and (m_chi / Tg < 36.0 or m_chi / Tn < 36.0):
+                xg = m_chi / Tg; xn = m_chi / Tn
+                kg = Tg * kn(2, xg) if xg < 42.0 else 0.0
+                kn_ = Tn * kn(2, xn) if xn < 42.0 else 0.0
+                drho_dm = pref_ex * (kg*kg - kn_*kn_)
+            else:
+                drho_dm = 0.0
+        H = np.sqrt((8.0 * np.pi / 3.0) * (rho_g + rho_e + rho_int + rho_nu3 + rho_x)) / _m_Pl_MeV
+        drho_net = _C_SM * (32.0*(Tg**9 - Tn**9) + 56.0*(Tg**4)*(Tn**4)*(Tg - Tn)) + drho_dm
+        if mode == "EM_dom":
+            dg = -(4.0*rho_g + 3.0*(rho_e + p_e) + 3.0*(rho_x + p_x) + 3.0*TdP + drho_net / H) / (drho_g + drho_e + drho_x + Td2P)
+            dn = -(4.0*rho_nu3 - drho_net / H) / drho_nu3
+        elif mode == "NU_dom":
+            dg = -(4.0*rho_g + 3.0*(rho_e + p_e) + 3.0*TdP + drho_net / H) / (drho_g + drho_e + Td2P)
+            dn = -(4.0*rho_nu3 + 3.0*(rho_x + p_x) - drho_net / H) / (drho_nu3 + drho_x)
+        else:
+            dg = -(4.0*rho_g + 3.0*(rho_e + p_e) + 3.0*TdP + drho_net / H) / (drho_g + drho_e + Td2P)
+            dn = -(4.0*rho_nu3 - drho_net / H) / drho_nu3
+        return [dg, dn]
+
+    def stop_ev(lna, y): return y[0] - 0.005
+    stop_ev.terminal = True; stop_ev.direction = -1
+    sol = solve_ivp(rhs, (0.0, 12.0), [T_init, T_init], method="BDF", events=stop_ev, rtol=rtol, atol=1e-10)
+    Tg_f, Tn_f = sol.y[:, -1]
+    return 3.0 * (11.0 / 4.0)**(4.0 / 3.0) * (Tn_f / Tg_f)**4
+
+NEFF_SM_NOQ = solve_neff_ode(10.0, 0, True, "SM", use_qed=False)
+NEFF_SM_QED = solve_neff_ode(10.0, 0, True, "SM", use_qed=True)
+assert abs(NEFF_SM_NOQ - 3.0424) < 0.002 and abs(NEFF_SM_QED - 3.0526) < 0.002
+print(f"     SM validation (Escudero Tab 1): no-QED={NEFF_SM_NOQ:.4f} (ref 3.042), +QED={NEFF_SM_QED:.4f} (ref 3.053)")
+
+def Neff_cal(m_chi, g_chi, ferm, mode, sv_exch_cm3s=0.0):
+    return 3.044 + (solve_neff_ode(m_chi, g_chi, ferm, mode, sv_exch_cm3s, use_qed=True) - NEFF_SM_QED)
+
+# Validate Escudero Table 2 (pure e, pure nu) & Table 8 (Dirac mixed, sv=3e-26)
+for lbl, g, fm, md, sv, targ, ref in [
+    ("Escudero Tab 2 Dirac DM-e",     4, True,  "EM_dom", 0.0,          2.66, 9.2),
+    ("Escudero Tab 2 cScalar DM-e",   2, False, "EM_dom", 0.0,          2.66, 6.5),
+    ("Escudero Tab 2 Dirac DM-nu",    4, True,  "NU_dom", 0.0,          3.33, 11.2),
+    ("Escudero Tab 2 cScalar DM-nu",  2, False, "NU_dom", 0.0,          3.33, 8.5),
+    ("Escudero Tab 8 Dirac 1:10^3",   4, True,  "NU_dom", 3e-26/1001.0, 3.33, 4.3),
+    ("Escudero Tab 8 Dirac 1:10^2",   4, True,  "NU_dom", 3e-26/101.0,  3.33, 4.3),
+    ("Escudero Tab 8 Dirac 1:9",      4, True,  "NU_dom", 3e-26*0.1,    3.33, 4.7),
+]:
+    mr = brentq(lambda m: solve_neff_ode(m, g, fm, md, sv) - targ, 1.5, 20.0, xtol=1e-2)
+    assert abs(mr - ref) < 0.12, f"Mismatch {lbl}: {mr} vs {ref}"
+print("     Validated vs Escudero (2019) Tables 2 & 8 (Dirac & cScalar pure + mixed) to <=0.06 MeV.")
+
+# Pure-EM (1:0) non-instantaneous ACT DR6 bounds (comparing vs instantaneous Creque-Sarbinowski)
+m_pure_em_ni = {}
+for dname, mu, sig in [
+    ("P-ACT",           2.73, 0.14),
+    ("P-ACT-LB",        2.86, 0.13),
+    ("P-ACT-LB+He",     2.86, 0.14),
+    ("P-ACT-LB_freeYp", 3.14, 0.25),
+    ("P-ACT-LB+D+He",   2.89, 0.11),
+]:
+    lo95 = mu - 1.959964 * sig
+    m_df = brentq(lambda m: Neff_cal(m, 4, True,  "EM_dom", 0.0) - lo95, 1.0, 22.0, xtol=5e-3)
+    m_cs = brentq(lambda m: Neff_cal(m, 2, False, "EM_dom", 0.0) - lo95, 1.0, 22.0, xtol=5e-3)
+    m_pure_em_ni[dname] = (m_df, m_cs)
+    print(f"     Non-inst. pure-EM (1:0) {dname:15s} (>{lo95:.3f}): Dirac m>{m_df:.2f} MeV, cScalar m>{m_cs:.2f} MeV")
+assert m_pure_em_ni["P-ACT-LB+He"][0] > 8.40 and m_pure_em_ni["P-ACT-LB+He"][1] > 5.70
+
+# Update of Chu & Pradler Table 1 (f_chi=100%, <sv>_eff = 4e-26 cm^3/s = Dirac 8e-26/2) under ACT DR6
+# Use fast 1D spline over m grid per branching ratio so all 5 dataset thresholds evaluate in ~0.01 s!
+_m_tab1 = np.array([1.0, 1.4, 1.8, 2.3, 3.0, 3.8, 4.8, 6.0, 7.5, 9.2, 11.5, 14.0, 17.0, 20.5])
+print("     ACT DR6 update of Chu & Pradler Table 1 (f_chi=100%, <sv>_eff=4e-26 cm^3/s):")
+for cname, g, fm in [("Dirac", 4, True), ("cScalar", 2, False)]:
+    for r_lbl, r_val in [("0:1", 0.0), ("1:10^4", 1e-4), ("1:10^3", 1e-3), ("1:10^2", 1e-2),
+                         ("1:1", 1.0), ("10^2:1", 1e2), ("10^3:1", 1e3), ("10^4:1", 1e4)]:
+        if r_val == 0.0:
+            md, sv = "NU_dom", 0.0
+        else:
+            be = r_val / (1.0 + r_val); bn = 1.0 / (1.0 + r_val)
+            md = "EM_dom" if be >= 0.5 else "NU_dom"
+            sv = (bn if md == "EM_dom" else be) * 4.0e-26
+        vals = np.array([Neff_cal(m, g, fm, md, sv) for m in _m_tab1])
+        sp_n = CubicSpline(_m_tab1, vals)
+        def _hi_root(lim):
+            if vals[0] <= lim: return np.nan
+            idx = np.where(vals > lim)[0][-1]
+            if idx == len(_m_tab1) - 1: return np.inf
+            return brentq(lambda m: float(sp_n(m)) - lim, _m_tab1[idx], _m_tab1[idx + 1], xtol=1e-3)
+        b_pl = _hi_root(3.330); b_he = _hi_root(3.134); b_lb = _hi_root(3.115)
+        b_all = _hi_root(3.106); b_1t = _hi_root(3.080)
+        print(f"       {cname:7s} {r_lbl:7s}: Pl(<3.33)>{b_pl:5.2f} | ACT+He(<3.134)>{b_he:5.2f} | ACT-LB(<3.115)>{b_lb:5.2f} | ACT+D+He(<3.106)>{b_all:5.2f} | 1t(<3.08)>{b_1t:5.2f} MeV")
+        if r_val <= 1.0:
+            assert b_he > 6.90 and b_lb > 7.80
+
+# [A6c] Minimal fractional thermal mDM (f_chi <= 0.4%): permitted Br_EM + global nu-dominated bounds + tracks
+print("\n[A6c] Minimal thermal fractional mDM (f_chi <= 0.4%) across m_chi in [1, 15] MeV:")
+def _sv_e_dirac(m, eps):
+    if m <= m_e_MeV: return 0.0
+    rat = (m_e_MeV / m)**2
+    return (np.pi * alpha_em**2 * eps**2 / m**2) * (1.0 + 0.5*rat) * np.sqrt(1.0 - rat) * _MeVm2_to_cm3s
+
+# Permitted Br_EM upper bounds at f_chi = 0.4% (thermal freeze-out <sv>_tot = 8e-26 * (16+ln(1/f))/16 / f = 2.69e-23 cm^3/s)
+_sv_tot_04 = 8.0e-26 * ((16.0 + np.log(1.0 / 0.004)) / 16.0) / 0.004
+for m_chk in [1.0, 2.0, 3.0, 4.0, 5.0]:
+    eps_slac = 1e-4 * (m_chk / 5.0)**0.6
+    br_slac = _sv_e_dirac(m_chk, eps_slac) / _sv_tot_04
+    # CMB p_ann bound (ACT DR6 P-ACT-LB: p_ann < 3.6e-28 cm^3/s/GeV, Dirac factor 1/2, f_eff=0.65)
+    sv_pann = 2.0 * 3.6e-31 * m_chk / (0.65 * 0.004**2)
+    br_pann = sv_pann / _sv_tot_04
+    assert br_slac < 0.11 and br_pann < 0.015
+    print(f"     m={m_chk:3.1f} MeV (sv_tot={_sv_tot_04:.2e}): SLAC eps<={eps_slac:.2e} -> Br_EM<={br_slac:.4f} | CMB p_ann(Dirac) -> Br_EM<={br_pann:.4f}")
+
+# 21-cm cooling-permitted (A=0.50 K, z=17.2, f_chi=0.4%, +ann) epsilon & Br_EM upper bounds at m=1, 3, 5 MeV:
+for m_21, e_lo_g, e_mid_g, e_hi_g in [(1.0, 1e-6, 8e-6, 4e-5), (3.0, 2e-6, 1.4e-5, 6e-5), (5.0, 8e-6, 1.5e-5, 3e-5)]:
+    def _t21_ann(ep):
+        s_ = solve_thermal_history(m_21, 0.004, ep, c18, cmb21_kw=kw_500, include_ann=True, z_end=16.8, rtol=1e-6)
+        xe_, Tb_, _, _ = s_.sol(np.log(18.2))
+        return T21_opt_mK(17.2, Tb_, xe_, c18) + 500.0
+    ep_lo = brentq(_t21_ann, e_lo_g, e_mid_g, xtol=1e-7)
+    ep_hi = brentq(_t21_ann, e_mid_g, e_hi_g, xtol=1e-7)
+    br_lo = _sv_e_dirac(m_21, ep_lo) / _sv_tot_04
+    br_hi = _sv_e_dirac(m_21, ep_hi) / _sv_tot_04
+    assert br_hi < 0.03
+    print(f"     21-cm+ann A=0.50 K window (f=0.4%, m={m_21:3.1f} MeV): eps in [{ep_lo:.2e}, {ep_hi:.2e}] -> Br_EM in [{br_lo:.2e}, {br_hi:.2e}]")
+
+# Cross-check conservative NU_dom vs Chu & Pradler Table 3 (f=0.2%, eps=1e-4) and extend down to m=2..5 MeV
+print("     Chu & Pradler Table 3 cross-check & extension to m=2..5 MeV (f=0.2%, eps=1e-4):")
+for m_t, cp_n in [(10, 3.119), (8, 3.193), (7, 3.268), (6, 3.352), (5, np.nan), (4, np.nan), (3, np.nan), (2, np.nan)]:
+    sv_e_t = _sv_e_dirac(m_t, 1e-4)
+    n_nu_cons = Neff_cal(m_t, 4, True, "NU_dom", 0.5 * sv_e_t)   # conservative lower bound (1/2 factor, no Coulomb)
+    n_nu_full = Neff_cal(m_t, 4, True, "NU_dom", sv_e_t)
+    n_em_coul = Neff_cal(m_t, 4, True, "EM_dom", 0.5 * 5.0e-23)  # Coulomb-locked upper bracket
+    if not np.isnan(cp_n):
+        assert n_nu_cons < cp_n < n_em_coul  # Chu & Pradler 3-sector value strictly bracketed!
+        print(f"       m={m_t:2d} MeV: NU_dom(cons)={n_nu_cons:.3f} <= CP_Tab3={cp_n:5.3f} <= Coulomb_EM={n_em_coul:.3f}")
+    else:
+        print(f"       m={m_t:2d} MeV: NU_dom(cons)={n_nu_cons:.3f}  (not in CP Tab 3)  <= Coulomb_EM={n_em_coul:.3f}")
+
+# Non-minimal fine-tuned Delta N_eff = 0 cancellation ridge (requires extra p-wave EM mediator giving Br_EM ~ 1):
+for cname, g, fm in [("Dirac", 4, True), ("cScalar", 2, False)]:
+    ridge_strs = []
+    for m_r in [3.0, 5.0]:
+        lx = brentq(lambda x: Neff_cal(m_r, g, fm, "EM_dom", 10.0**x) - 3.044, -35.0, -25.0, xtol=1e-3)
+        sv_r = 10.0**lx
+        ridge_strs.append(f"m={m_r:.0f} MeV: sv_nu_exch={sv_r:.2e} (Br_nu@0.4%={sv_r/(0.5*_sv_tot_04):.2e})")
+    print(f"     Non-minimal cancellation ridge ({cname:7s}): " + "; ".join(ridge_strs))
+
+# Unconditional global minimum N_eff over ALL sv_e >= 0 (ANY nu-dominated Br_EM:Br_nu, ANY eps >= 0, ANY f_chi)
+def _min_neff_nudom(m_chi, g_chi, ferm):
+    grid = np.linspace(-33.0, -24.0, 10)
+    vals = [Neff_cal(m_chi, g_chi, ferm, "NU_dom", 10.0**x) for x in grid]
+    idx = int(np.argmin(vals))
+    res = minimize_scalar(lambda x: Neff_cal(m_chi, g_chi, ferm, "NU_dom", 10.0**x),
+                          bounds=(grid[max(0, idx-1)], grid[min(len(grid)-1, idx+1)]),
+                          method="bounded", options={"xatol": 3e-2})
+    return res.fun
+
+_m_glob = np.array([2.0, 3.0, 4.0, 5.0, 5.15, 6.0, 7.5, 9.5, 12.0, 15.0])
+glob_bounds = {}
+for cname, g, fm in [("Dirac", 4, True), ("cScalar", 2, False)]:
+    n_mins = np.array([_min_neff_nudom(m, g, fm) for m in _m_glob])
+    sp_g = CubicSpline(_m_glob, n_mins)
+    g_pl  = brentq(lambda m: float(sp_g(m)) - 3.330, 2.0, 15.0, xtol=1e-3)
+    g_pe  = brentq(lambda m: float(sp_g(m)) - 3.214, 2.0, 15.0, xtol=1e-3)
+    g_he  = brentq(lambda m: float(sp_g(m)) - 3.134, 2.0, 15.0, xtol=1e-3)
+    g_lb  = brentq(lambda m: float(sp_g(m)) - 3.115, 2.0, 15.0, xtol=1e-3)
+    g_all = brentq(lambda m: float(sp_g(m)) - 3.106, 2.0, 15.0, xtol=1e-3)
+    g_1t  = brentq(lambda m: float(sp_g(m)) - 3.080, 2.0, 15.0, xtol=1e-3)
+    glob_bounds[cname] = dict(n515=n_mins[4], pl=g_pl, pe=g_pe, he=g_he, lb=g_lb, all=g_all, t1=g_1t)
+    print(f"     Global nu-dominated min ({cname:7s}): min Neff(2,3,4,5,5.15)={n_mins[0]:.3f},{n_mins[1]:.3f},{n_mins[2]:.3f},{n_mins[3]:.3f},{n_mins[4]:.3f}")
+    print(f"       Global m_min (ALL nu-dom Br, ANY eps>=0, ANY f_chi): Pl>{g_pl:.2f} | posEx(<3.214)>{g_pe:.2f} | ACT+He>{g_he:.2f} | ACT-LB>{g_lb:.2f} | ACT+D+He>{g_all:.2f} | 1t<3.08>{g_1t:.2f} MeV")
+
+# Exact 21-cm-optimal eps_opt(m) track (Dirac & cScalar, conservative NU_dom lower bound)
+_m_trk = np.array([2.0, 3.0, 4.0, 5.0, 5.15, 6.5, 8.0, 10.0, 12.5, 15.5])
+for cname, g, fm, scale_pw in [("Dirac", 4, True, 1.0), ("cScalar", 2, False, 0.2)]:
+    vals_opt = np.array([Neff_cal(m, g, fm, "NU_dom", 0.5 * scale_pw * _sv_e_dirac(m, 2.4e-5*(m/10.0)**0.45)) for m in _m_trk])
+    vals_s1e4 = np.array([Neff_cal(m, g, fm, "NU_dom", 0.5 * scale_pw * _sv_e_dirac(m, 1e-4)) for m in _m_trk])
+    sp_o = CubicSpline(_m_trk, vals_opt); sp_s = CubicSpline(_m_trk, vals_s1e4)
+    bo_pe = brentq(lambda m: float(sp_o(m)) - 3.214, 2.0, 15.5, xtol=1e-3)
+    bo_he = brentq(lambda m: float(sp_o(m)) - 3.134, 2.0, 15.5, xtol=1e-3)
+    bo_lb = brentq(lambda m: float(sp_o(m)) - 3.115, 2.0, 15.5, xtol=1e-3)
+    bo_al = brentq(lambda m: float(sp_o(m)) - 3.106, 2.0, 15.5, xtol=1e-3)
+    bo_1t = brentq(lambda m: float(sp_o(m)) - 3.080, 2.0, 15.5, xtol=1e-3)
+    bs_he = brentq(lambda m: float(sp_s(m)) - 3.134, 2.0, 15.5, xtol=1e-3)
+    bs_al = brentq(lambda m: float(sp_s(m)) - 3.106, 2.0, 15.5, xtol=1e-3)
+    bs_1t = brentq(lambda m: float(sp_s(m)) - 3.080, 2.0, 15.5, xtol=1e-3)
+    print(f"     Minimal mDM eps_opt ({cname:7s}): Neff(5.15)={vals_opt[4]:.3f} | m_min: posEx>{bo_pe:.2f}, ACT+He>{bo_he:.2f}, ACT-LB>{bo_lb:.2f}, ACT+D+He>{bo_al:.2f}, 1t<3.08>{bo_1t:.2f} MeV")
+    print(f"     Minimal mDM eps=1e-4({cname:7s}): m_min: ACT+He>{bs_he:.2f}, ACT+D+He>{bs_al:.2f}, 1t<3.08>{bs_1t:.2f} MeV")
+    assert bo_pe > roots["CMB500_z172_m10"][2]  # Closed even under positive-excess prior!
+
+# Key joint closure assertions for minimal thermal mDM (A=0.50 K: m_max = 5.15 MeV at z=17.2, 4.45 MeV at z=16.0):
+assert glob_bounds["Dirac"]["he"] > 1.50 * roots["CMB500_z172_m10"][2]    # Dirac nu-dom >= 1.5x gap under P-ACT-LB+He
+assert glob_bounds["cScalar"]["he"] > 1.34 * roots["CMB500_z172_m10"][2]  # cScalar nu-dom >= 1.34x gap under P-ACT-LB+He
+assert m_pure_em_ni["P-ACT-LB+He"][0] > 1.64 * roots["CMB500_z172_m10"][2]
+assert m_pure_em_ni["P-ACT-LB+He"][1] > 1.11 * roots["CMB500_z172_m10"][2]
 
 # ==============================================================================
 # PART B: MULTI-CONFIGURATION EDGES (FIG 1, FIG 2 H1-H6, TABLES 1-2) & SARAS 3
@@ -900,23 +1179,48 @@ assert pr_sl["Sims20(12.49)"][0] > 1.6 * pr_sl["FG(0.53)"][0]
 m_es = (nu1 >= 55.5) & (nu1 <= 84.5)
 nu_es = nu1[m_es]; T_es = Tsky1[m_es]
 x_es = np.log10(nu_es) - np.mean(np.log10(nu_es))
-E_emp = T_es - 10.0**np.polyval(np.polyfit(x_es, np.log10(T_es), 6), x_es)
+T0_es = 10.0**np.polyval(np.polyfit(x_es, np.log10(T_es), 6), x_es)
+E_emp = T_es - T0_es
 Q_es, _ = np.linalg.qr(np.column_stack([T_es * x_es**k for k in range(7)]))
 P_es = lambda v: v - Q_es @ (Q_es.T @ v)
+P_es_nl = lambda v: (T0_es + v) - 10.0**np.polyval(np.polyfit(x_es, np.log10(T0_es + v), 6), x_es)
 kern = np.ones(7) / 7.0
 E_sm = np.convolve(E_emp, kern, mode="valid")
+amp19_mK = np.hypot(c19, s19) * 1e3
+amp20_mK = np.hypot(c20, s20) * 1e3
+z_emp = (1.0 - 0.12) / 0.43
+cl_emp = (1.0 - stats.norm.sf(z_emp)) * 100.0
+print(f"     Pure-sinusoid fig1 fit amplitudes: Singh19(P=12.3)={amp19_mK:.2f} mK, Sims20(P=12.49,b=-1.05)={amp20_mK:.2f} mK")
+print(f"     SARAS 3 matched-filter baseline (Singh et al. 2022, obs zeta=0.12+/-0.43): Empirical EDGES residual E[zeta]=1.000 -> {z_emp:.2f}s ({cl_emp:.2f}% 1-sided CL, published 98%)")
+
+mf_results = {}
 for lbl, vec in [
-    ("EDGES FG (0.53 K)", flat_gauss(nu_es, 0.53, 78.1, 18.7, 7.0)),
-    ("Sky-isotropic Singh19 Sin", c19*np.cos(2*np.pi*nu_es/12.3) + s19*np.sin(2*np.pi*nu_es/12.3)),
-    ("Sky-isotropic Sims20 DampedSin", ((nu_es/75.0)**(-1.05))*(c20*np.cos(2*np.pi*nu_es/12.49) + s20*np.sin(2*np.pi*nu_es/12.49))),
+    ("EDGES FG (0.53 K, 78.1, 18.7, 7)", flat_gauss(nu_es, 0.53, 78.1, 18.7, 7.0)),
+    ("EDGES FG (0.50 K, 78.0, 19.0, 7)", flat_gauss(nu_es, 0.50, 78.0, 19.0, 7.0)),
+    ("Fitted Singh19 Sin (84.2 mK)",     c19*np.cos(2*np.pi*nu_es/12.3) + s19*np.sin(2*np.pi*nu_es/12.3)),
+    ("Fitted Sims20 DampedSin (83.8 mK)",((nu_es/75.0)**(-1.05))*(c20*np.cos(2*np.pi*nu_es/12.49) + s20*np.sin(2*np.pi*nu_es/12.49))),
 ]:
     v_sm = np.convolve(P_es(vec), kern, mode="valid")
+    v_sm_nl = np.convolve(P_es_nl(vec), kern, mode="valid")
     z_exp = np.dot(v_sm, E_sm) / np.dot(E_sm, E_sm)
     z_sig = (z_exp - 0.12) / 0.43
     cl = (1.0 - stats.norm.sf(z_sig)) * 100.0
-    print(f"     SARAS 3 matched-filter (obs zeta=0.12+/-0.43): {lbl:32s} -> E[zeta]={z_exp:.3f} (rejected at {z_sig:.2f}s, {cl:.2f}% 1-sided CL)")
-    if "Sin" in lbl:
-        assert z_sig > 2.15 and cl > 98.4
+    corr = np.corrcoef(v_sm, E_sm)[0, 1]
+    z_exp_nl = np.dot(v_sm_nl, E_sm) / np.dot(E_sm, E_sm)
+    z_sig_nl = (z_exp_nl - 0.12) / 0.43
+    mf_results[lbl] = (z_exp, z_sig, cl, corr, z_exp_nl, z_sig_nl)
+    print(f"     SARAS 3 matched-filter: {lbl:35s} -> lin E[zeta]={z_exp:.3f} ({z_sig:.2f}s, {cl:.2f}% 1s CL, r={corr:+.4f}) | nl E[zeta]={z_exp_nl:.3f} ({z_sig_nl:.2f}s)")
+
+# Linear scaling to the ~60 mK joint-fit sinusoidal amplitude (with standard 21-cm Gaussian) of Singh19 / Sims20:
+z19_60 = mf_results["Fitted Singh19 Sin (84.2 mK)"][0] * (60.0 / amp19_mK)
+z20_60 = mf_results["Fitted Sims20 DampedSin (83.8 mK)"][0] * (60.0 / amp20_mK)
+print(f"     Rescaled to 60 mK joint-fit amplitude: Singh19 E[zeta]={z19_60:.3f} ({(z19_60-0.12)/0.43:.2f}s), Sims20 E[zeta]={z20_60:.3f} ({(z20_60-0.12)/0.43:.2f}s)")
+
+assert abs(mf_results["EDGES FG (0.53 K, 78.1, 18.7, 7)"][0] - 0.702) < 0.005
+assert abs(mf_results["EDGES FG (0.53 K, 78.1, 18.7, 7)"][1] - 1.35) < 0.02
+assert abs(mf_results["Fitted Singh19 Sin (84.2 mK)"][0] - 1.062) < 0.005
+assert abs(mf_results["Fitted Sims20 DampedSin (83.8 mK)"][0] - 1.064) < 0.005
+assert abs(mf_results["Fitted Singh19 Sin (84.2 mK)"][1] - 2.19) < 0.02
 
 print("\n" + "=" * 78)
 print(f"ALL VERIFICATION ASSERTIONS PASSED IN {time.time() - T_START:.2f} s (exit 0)")

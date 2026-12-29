@@ -1,6 +1,6 @@
-==========================================================================================
-PC-000192 VERIFICATION: MULTI-OBSERVABLE DETERMINATION OF GLUON SATURATION & Q_s^2(x, A)
-==========================================================================================
+==============================================================================================
+PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER Q_s^2(x, A)
+==============================================================================================
 
 --- SECTION 1: MATHEMATICAL IDENTITIES & SOLVER BENCHMARKS ---
   [PASS] LO DGLAP: gamma_gg(N=2,nf=0) = 0.00e+00; Mellin inversion max rel err = 1.84e-07
@@ -24,7 +24,7 @@ PC-000192 VERIFICATION: MULTI-OBSERVABLE DETERMINATION OF GLUON SATURATION & Q_s
   CMS 2026 Coherent Upsilon(1S) (2604.05814, inclusive AnAn + HF |eta|<5.2):
     [HF_cal(sf=0.60)  ] R_AnAn(|y|<0.2)=0.9099 (+0.0425/-0.0385), |y|<1=0.9095, 1<|y|<2.4=0.9199 | ZDC pred: 0nXn=0.830, XnXn=0.645
     [Lorentz(sf=0.827)] R_AnAn(|y|<0.2)=0.9129 (+0.0414/-0.0376), |y|<1=0.9125, 1<|y|<2.4=0.9225 | ZDC pred: 0nXn=0.836, XnXn=0.655
-    CMS26 Upsilon(1S) Pre -> Post EMD:
+    CMS26 Upsilon(1S) Pre -> Post EMD (experimental errors only; excludes IA baseline unc.):
       sigma(|y|<0.2, W=217.9): 64.68±27.66 -> 71.08±30.57 nb
       S_Y(|y|<1.0):            0.250±0.063 -> 0.275±0.071
       S_Y(1.0<|y|<2.4):        0.320±0.108 -> 0.348±0.118
@@ -32,42 +32,48 @@ PC-000192 VERIFICATION: MULTI-OBSERVABLE DETERMINATION OF GLUON SATURATION & Q_s
   ALICE 2026 (5.36 TeV, -4<y<-2.5, asym FIT A:5.1/C:3.3, delta_Pb=0.525): R_AnAn(J/psi)=0.9528, R_AnAn(psi2S)=0.9564 => ratio=1.00384 (+0.384%, EMD-immune!)
 
 --- SECTION 3: 473-POINT PROTON BASELINE FITS (FRAMEWORK A: IP-SAT/IP-NONSAT; B: rcBK) ---
-  [IPSAT   ] ( 8.2s) par={'m_l': 0.03, 'm_c': 1.3973, 'm_b': 4.75, 'C': 1.7995, 'A_g': 2.3842, 'lam_g': 0.078, 'B_p': 3.9187, 'mu02': 1.1} | b_el=4.482
+  [IPSAT   ] ( 7.1s) par={'m_l': 0.03, 'm_c': 1.3973, 'm_b': 4.75, 'C': 1.7995, 'A_g': 2.3842, 'lam_g': 0.078, 'B_p': 3.9187, 'mu02': 1.1} | b_el=4.482
     chi2: NC=451.3/418 (1.080), Charm=102.6/34 (3.018), p_Jpsi=78.3/16, p_Ups=6.0/4, b_el=7.05/1 => TOT=645.2/473 (1.364)
-  [IPNONSAT] ( 5.2s) par={'m_l': 0.1907, 'm_c': 1.3822, 'm_b': 4.75, 'C': 2.4014, 'A_g': 2.7377, 'lam_g': 0.0352, 'B_p': 3.9631, 'mu02': 1.1} | b_el=4.365
+  [IPNONSAT] ( 3.9s) par={'m_l': 0.1907, 'm_c': 1.3822, 'm_b': 4.75, 'C': 2.4014, 'A_g': 2.7377, 'lam_g': 0.0352, 'B_p': 3.9631, 'mu02': 1.1} | b_el=4.365
     chi2: NC=472.9/418 (1.131), Charm=99.3/34 (2.920), p_Jpsi=29.1/16, p_Ups=6.2/4, b_el=11.78/1 => TOT=619.3/473 (1.309)
-  [rcBK MVg] (12.9s) Qs02=0.1986, gamma=1.3620, C2=20.00, sig0/2=14.86 mb, B_p=4.27 | b_el=4.664
+  [rcBK MVg] (13.2s) Qs02=0.1986, gamma=1.3620, C2=20.00 [AT UPPER BOUND C2<=20], sig0/2=14.86 mb, B_p=4.27 | b_el=4.664
     chi2: NC=752.7/418 (1.801), Charm=51.8/34 (1.524), p_Jpsi=5.9/16, p_Ups=5.6/4, b_el=2.07/1 => TOT=818.1/473 (1.730)
+  [rcBK C2<=100 check] (13.3s) Qs02=0.1446, gamma=1.2813, C2=100.00 [STILL AT BOUND], sig0/2=18.96 mb => TOT=630.0/473 (1.332)
   [CHECK] Linearized rcBFKL (without -N1*N2) violates unitarity by Y=4: max N^lin = 1.6e+03 >> 1
 
---- SECTION 4: PRE-EMD vs POST-EMD NUCLEAR TESTS (Pb208 J/psi, psi(2S), Upsilon; STAR p+A) ---
+--- SECTION 4: PRE-EMD vs POST-EMD NUCLEAR TESTS (6-PT J/psi, ALICE26, CMS26 Upsilon, STAR) ---
   [Framework A IP-Sat | PRE-EMD ] (6 matched ALICE23+ATLAS25 J/psi pts):
-    H0(IP-NonSat 0p)=410.34 | H0'(IA eta=0)=267.47 | H1(const S0=0.734, 1p)=48.89 | H2a(GM eta=1, 0p)=19.45 | H2b(eta=1.063±0.107, 1p)=19.07
-    Delta chi2 (H0-H2a)=+390.90 | (H0'-H2a)=+248.02 | (H1-H2b)=+29.82 | S_Ups(eta=1)=0.8971, S_Ups(eta_fit)=0.8913
+    Unshadowed baselines (NO nuclear shadowing): H0(IP-NonSat 0p)=410.34 | H0'(IA eta=0, 0p)=267.47
+    Const linear shadowing (1p):                 H1(S0=0.734)=48.89/5 (p=0.000, BIC=50.69) | H1'(S0'=0.774 on IA)=45.05/5 (p=0.000)
+    Saturation models:                           H2a(GM eta=1, 0p)=19.45/6 (p=0.003, BIC=19.45) | H2b(eta=1.063±0.107, 1p)=19.07/5 (p=0.002) | H2c(unitary c=1.011±0.028, 1p)=19.28/5
+    Delta chi2: (H0-H2a)=+390.90 (19.8s vs no-shad), (H0'-H2a)=+248.02 (15.7s), (H1-H2a)=+29.45, (H1-H2b)=+29.82 (5.5s)
   [Framework A IP-Sat | POST-EMD] (6 matched ALICE23+ATLAS25 J/psi pts):
-    H0(IP-NonSat 0p)=148.85 | H0'(IA eta=0)= 84.28 | H1(const S0=0.802, 1p)= 4.95 | H2a(GM eta=1, 0p)= 5.27 | H2b(eta=0.750±0.113, 1p)=1.00
-    Delta chi2 (H0-H2a)=+143.57 | (H0'-H2a)=+79.01 | (H1-H2b)=+3.95 | S_Ups(eta=1)=0.8971, S_Ups(eta_fit)=0.9211
+    Unshadowed baselines (NO nuclear shadowing): H0(IP-NonSat 0p)=148.85 | H0'(IA eta=0, 0p)= 84.28
+    Const linear shadowing (1p):                 H1(S0=0.802)= 4.95/5 (p=0.422, BIC=6.74) | H1'(S0'=0.841 on IA)= 4.50/5 (p=0.479)
+    Saturation models:                           H2a(GM eta=1, 0p)= 5.27/6 (p=0.509, BIC=5.27) | H2b(eta=0.750±0.113, 1p)=1.00/5 (p=0.963) | H2c(unitary c=1.068±0.031, 1p)=0.51/5
+    Delta chi2: (H0-H2a)=+143.57 (12.0s vs no-shad), (H0'-H2a)=+79.01 (8.9s), (H1-H2a)=-0.32, (H1-H2b)=+3.95 (2.0s)
       ALICE23 W= 24.6 x=1.59e-02: Post-EMD= 13.65± 1.11, IP-Sat(eta=1)= 12.31 (pull=-1.21)
       ALICE23 W= 31.5 x=9.65e-03: Post-EMD= 16.35± 1.51, IP-Sat(eta=1)= 14.07 (pull=-1.51)
       ATLAS25 W=128.8 x=5.78e-04: Post-EMD= 35.39± 2.58, IP-Sat(eta=1)= 32.38 (pull=-1.16)
       ALICE23 W=493.1 x=3.94e-05: Post-EMD= 62.63±21.99, IP-Sat(eta=1)= 65.36 (pull=+0.12)
       ALICE23 W=633.2 x=2.39e-05: Post-EMD= 75.32±31.57, IP-Sat(eta=1)= 73.62 (pull=-0.05)
       ALICE23 W=813.0 x=1.45e-05: Post-EMD=106.67±61.63, IP-Sat(eta=1)= 82.61 (pull=-0.39)
-  [Framework B rcBK   | PRE-EMD ] H0(lin 0p)=560.59 | H1(S0=0.704, 1p)=62.16 | H2a(rcBK 0p)=20.57 | Delta(H0-H2a)=+540.02, (H1-H2a)=+41.59
-  [Framework B rcBK   | POST-EMD] H0(lin 0p)=227.27 | H1(S0=0.772, 1p)=17.16 | H2a(rcBK 0p)=12.68 | Delta(H0-H2a)=+214.59, (H1-H2a)=+4.48
-  [CMS 2026 Upsilon(1S) Higher-Twist vs Leading-Twist Diagnostic (W=217.9 GeV, mu^2=22.4 GeV^2)]:
-    CMS Post-EMD:            S_Y(|y|<1)=0.275±0.071, R_g^Pb(|y|<0.2)=0.577±0.128
-    Framework A (IP-Sat):    S_Y=0.8971, R_g^Pb=0.9472 (tension on R_g^Pb: +2.89 sigma)
-    Framework B (rcBK MVg):  S_Y=0.5509, R_g^Pb=0.7422 (tension on R_g^Pb: +1.29 sigma; LM13 MV^e b=0 R_g=0.875)
-  [ALICE 2026 Pb-Pb 5.36 TeV Forward J/psi (6 bins) & psi(2S)/J/psi (2 bins) Zero-Param Check]:
-    ALICE26 J/psi dsigma/dy (6 bins): IP-NonSat chi2=566.8 (pre) / 430.4 (post-EMD) vs IP-Sat(eta=1) chi2=8.6 (pre) / 16.8 (post-EMD) | Blind IP-Sat(eta_post=0.750) post-EMD chi2=7.59/6
+  [Framework B rcBK   | PRE-EMD ] H0(unshad lin 0p)=560.59 | H1(const S0=0.704, 1p)=62.16/5 | H2a(rcBK 0p)=20.57/6 | Delta(H0-H2a)=+540.02, (H1-H2a)=+41.59
+  [Framework B rcBK   | POST-EMD] H0(unshad lin 0p)=227.27 | H1(const S0=0.772, 1p)=17.16/5 | H2a(rcBK 0p)=12.68/6 | Delta(H0-H2a)=+214.59, (H1-H2a)=+4.48
+  [CMS 2026 Upsilon(1S) Comparison — BOTH S_Upsilon(|y|<1) and R_g^Pb (exp. errors only; excludes IA unc.)]:
+    CMS Post-EMD:            S_Y(|y|<1)=0.275±0.071, S_Y(1<|y|<2.4)=0.348±0.118, R_g^Pb(|y|<0.2)=0.577±0.128
+    Framework A (IP-Sat):    S_Y(217.9)=0.8971 (+8.81s vs |y|<1), flux-avg(|y|<1)=0.8970 (+8.80s), (1<|y|<2.4)=0.9019 (+4.68s) | R_g^Pb=0.9472 (+2.89s)
+    Framework B (rcBK C2=20):S_Y(217.9)=0.5509 (+3.91s vs |y|<1), flux-avg(|y|<1)=0.5482 (+3.87s), (1<|y|<2.4)=0.5798 (+1.96s) | R_g^Pb=0.7422 (+1.29s; LM13 MV^e b=0 R_g=0.875)
+    rcBK C2<=100 check:      S_Y(217.9)=0.5275 (+3.58s vs |y|<1) — significant tension persists even if C^2 bound is relaxed
+  [ALICE 2026 Pb-Pb 5.36 TeV Forward J/psi (6 bins) & psi(2S)/J/psi (2 bins) Blind Check]:
+    ALICE26 J/psi dsigma/dy (6 bins, post-EMD flux): Unshad IP-NonSat=430.4 (pre 566.8) | Blind H1(S0=0.802)=6.18/6 | Blind H1'(S0'=0.841)=6.20/6 | IP-Sat(eta=1)=16.82/6 (pre 8.6) | Blind IP-Sat(eta_post=0.750)=7.59/6
     AR14 psi(2S)/J/psi (flux-weighted UPC): p(W=75, H1=0.166±0.013)=0.191 | Pb(ALICE26: 0.124±0.021, 0.132±0.022): IP-Sat=0.206,0.206 | rcBK=0.165,0.158
-  [STAR 2022 Forward Di-pi0 A-Scaling (2111.10396, 1.0<pT_asso<1.5 GeV, <x_2>~1.2e-3)]:
+  [STAR 2022 Forward Di-pi0 A-Scaling Cross-Check (2111.10396, 1.0<pT_asso<1.5 GeV, <x_2>~1.2e-3)]:
     Measured: <I_pAl/I_pp>=0.772±0.024, <I_pAu/I_pp>=0.595±0.010 => (1-I_pAu)/(1-I_pAl) = 1.774±0.190
     Naive (197/27)^(1/3) = 1.940 | Adjoint dipole (1-<S_Au^adj>)/(1-<S_Al^adj>) at r~1 GeV^-1: IP-Sat=2.075, rcBK=1.806
 
---- SECTION 5: CONVENTION-STANDARDIZED Q_s^2(x, A) [GeV^2], ALPHA_A(x) & ONSET x_sat(A) ---
-  [Table 5A: Framework A (IP-Sat, eta=1.0) Fundamental Q_s,F^2 [GeV^2], N(sqrt(2)/Q_s)=1-e^{-1/2}]
+--- SECTION 5: PROTON-FIT GLAUBER-EXTRAPOLATED Q_s^2(x, A) [GeV^2], ALPHA_A(x) & ONSET ---
+  [Table 5A: Framework A (IP-Sat proton fit + Woods-Saxon GM eta=1.0 extrapolation) Q_s,F^2 [GeV^2]]
   Tgt      A | 1e-2(b=0) 1e-3(b=0) 1e-4(b=0) 1e-5(b=0) | 1e-3(avg) 1e-4(avg) |  Adj/F  1/2/e    lam
   p        1 |    0.3142    0.4621    0.6996    1.1729 |    0.1920    0.2573 |  3.100  0.651 0.2023
   O16     16 |    0.2077    0.2915    0.4106    0.6164 |    0.1252    0.1618 |  3.387  0.614 0.1626
@@ -77,9 +83,10 @@ PC-000192 VERIFICATION: MULTI-OBSERVABLE DETERMINATION OF GLUON SATURATION & Q_s
   Au197  197 |    0.6200    1.0098    1.7711    3.5225 |    0.5979    0.9488 |  3.184  0.609 0.2713
   Pb208  208 |    0.6071    0.9854    1.7205    3.4083 |    0.5845    0.9237 |  3.194  0.609 0.2695
 
-  [Table 5B: Framework B (Balitsky rcBK MV^gamma, x0=0.01) Fundamental Q_s,F^2 [GeV^2]]
+  [Table 5B: Framework B (Balitsky rcBK MV^gamma, C^2=20, chi^2/N=1.73 + WS GM extrapolation) Q_s,F^2 [GeV^2]]
+  (Note: rcBK proton is b-independent / uniform-disk -> reported under b=0 only; avg column is N/A for proton)
   Tgt      A | 1e-2(b=0) 1e-3(b=0) 1e-4(b=0) 1e-5(b=0) | 1e-3(avg) 1e-4(avg) |  Adj/F  1/2/e    lam
-  p        1 |    0.3178    0.3797    0.5331    0.8424 |    0.3797    0.5331 |  2.790  0.652 0.1730
+  p        1 |    0.3178    0.3797    0.5331    0.8424 |   N/A(b0)   N/A(b0) |  2.790  0.652 0.1730
   O16     16 |    0.3052    0.3814    0.5561    0.8960 |    0.1931    0.2985 |  2.877  0.637 0.1855
   Al27    27 |    0.4011    0.4929    0.7050    1.1165 |    0.2732    0.4036 |  2.847  0.642 0.1776
   Ca40    40 |    0.4071    0.5005    0.7153    1.1319 |    0.2847    0.4197 |  2.846  0.642 0.1772
@@ -87,23 +94,25 @@ PC-000192 VERIFICATION: MULTI-OBSERVABLE DETERMINATION OF GLUON SATURATION & Q_s
   Au197  197 |    0.7700    0.9282    1.2794    1.9518 |    0.6314    0.8781 |  2.783  0.652 0.1614
   Pb208  208 |    0.7570    0.9126    1.2590    1.9223 |    0.6215    0.8652 |  2.784  0.651 0.1618
 
-  [Pre-EMD (eta=1.063) -> Post-EMD (eta=0.750) Shift on Pb208 Nonlinear Q_s,F^2 (IP-Sat)]:
-    b=0 (x=1e-2..1e-5): Pre=[0.6484, 1.0642, 1.8847, 3.7787] -> Post=[0.4427, 0.6829, 1.1116, 2.0505] (GM eta=1: [0.6071, 0.9854, 1.7205, 3.4083])
-    avg (x=1e-3, 1e-4): Pre=[0.6319, 1.0134] -> Post=[0.403, 0.5961] (GM eta=1: [0.5845, 0.9237])
-    Relative Post/Pre shift at x=1e-4: b=0 -> -41.0%, b-avg -> -41.2%
+  [Sign-Corrected Pre-EMD (eta=1.063) -> Post-EMD (eta=0.750) Shift on Pb208 Q_s,F^2 (Actual Fitted N_A^eta, N=1-e^-1/2)]:
+    b=0 (x=1e-2..1e-5): Pre=[0.5948, 0.9621, 1.6723, 3.3] -> Post=[0.6546, 1.0761, 1.9096, 3.835] (GM eta=1: [0.6071, 0.9854, 1.7205, 3.4083])
+    avg (x=1e-2..1e-5): Pre=[0.3769, 0.5679, 0.8927, 1.5764] -> Post=[0.4236, 0.6493, 1.0467, 1.9086] (GM eta=1: [0.3865, 0.5845, 0.9237, 1.6428])
+    TRUE Post/Pre shift at x=1e-4 (actual N_A^eta):         b=0 -> +14.2%, b-avg -> +17.3% (POSITIVE!)
+    Unitarity-preserving c-fit (1.011->1.068) at x=1e-4: b=0 -> 1.7502->1.8997 (+8.5%), b-avg -> 0.9399->1.0216 (+8.7%)
+    [Audit: dropping 1/eta (eta*Omega=1/2 bug) gave:        b=0 -> -41.0%, b-avg -> -41.2% — sign-inverted!]
 
-  [Nuclear Scaling Exponent alpha_A(x) across A=16..208 & Q_s,Pb^2/Q_s,p^2 Ratio]:
-    x=1e-02: IP-Sat alpha_A=(b0:0.418, avg:0.545), Pb/p=(b0:1.93, avg:2.74) | rcBK alpha_A=(b0:0.353, avg:0.495), Pb/p(avg):1.64
-    x=1e-03: IP-Sat alpha_A=(b0:0.477, avg:0.599), Pb/p=(b0:2.13, avg:3.04) | rcBK alpha_A=(b0:0.340, avg:0.452), Pb/p(avg):1.64
-    x=1e-04: IP-Sat alpha_A=(b0:0.563, avg:0.681), Pb/p=(b0:2.46, avg:3.59) | rcBK alpha_A=(b0:0.319, avg:0.414), Pb/p(avg):1.62
-    x=1e-05: IP-Sat alpha_A=(b0:0.670, avg:0.804), Pb/p=(b0:2.91, avg:4.59) | rcBK alpha_A=(b0:0.298, avg:0.384), Pb/p(avg):1.59
+  [Glauber-Extrapolated Nuclear Scaling Exponent alpha_A(x) across A=16..208 & Q_s,Pb^2/Q_s,p^2 Ratio]:
+    x=1e-02: IP-Sat alpha_A=(b0:0.418, avg:0.545), Pb/p=(b0:1.93, avg:2.74) | rcBK alpha_A=(b0:0.353, avg:0.495), Pb/p(b0):2.38
+    x=1e-03: IP-Sat alpha_A=(b0:0.477, avg:0.599), Pb/p=(b0:2.13, avg:3.04) | rcBK alpha_A=(b0:0.340, avg:0.452), Pb/p(b0):2.40
+    x=1e-04: IP-Sat alpha_A=(b0:0.563, avg:0.681), Pb/p=(b0:2.46, avg:3.59) | rcBK alpha_A=(b0:0.319, avg:0.414), Pb/p(b0):2.36
+    x=1e-05: IP-Sat alpha_A=(b0:0.670, avg:0.804), Pb/p=(b0:2.91, avg:4.59) | rcBK alpha_A=(b0:0.298, avg:0.384), Pb/p(b0):2.28
 
-  [Perturbative Saturation Onset x_sat(A) where Q_s^2(x_sat, A) = 1.0 GeV^2 (sorted cross-framework [lo .. hi])]:
-    p     : f/cen: [4.63e-06 .. 1.92e-05] | f/avg: [<1.0e-6 .. 4.63e-06] | a/cen: [6.19e-04 .. 2.23e-03] | a/avg: [3.19e-05 .. 6.19e-04]
+  [Model-Extrapolated Perturbative Onset x_sat(A) where Q_s^2(x_sat, A) = 1.0 GeV^2]:
+    p     : f/cen: [4.63e-06 .. 1.92e-05] | f/avg: IP-Sat=<1.0e-6 (rcBK: N/A b0-only) | a/cen: [6.19e-04 .. 2.23e-03] | a/avg: IP-Sat=3.19e-05 (rcBK: N/A b0-only)
     O16   : f/cen: [1.16e-06 .. 6.04e-06] | f/avg: [<1.0e-6 .. <1.0e-6] | a/cen: [4.03e-04 .. 8.82e-04] | a/avg: [8.16e-06 .. 7.26e-05]
     Au197 : f/cen: [5.40e-04 .. 1.05e-03] | f/avg: [4.81e-05 .. 7.92e-05] | a/cen: [>=1.0e-2 .. >=1.0e-2] | a/avg: [8.98e-03 .. >=1.0e-2]
     Pb208 : f/cen: [4.74e-04 .. 9.37e-04] | f/avg: [4.45e-05 .. 7.04e-05] | a/cen: [>=1.0e-2 .. >=1.0e-2] | a/avg: [8.31e-03 .. >=1.0e-2]
 
-==========================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 135.30 s
-==========================================================================================
+==============================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 105.82 s
+==============================================================================================

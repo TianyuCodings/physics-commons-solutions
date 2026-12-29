@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """
-Verification Suite for PC-000770:
+Verification Suite for PC-000770 (Revised):
 Physical Origin of the Sharp Inner Cutoff ("Impenetrable Barrier")
 of Earth's Ultrarelativistic Outer Radiation Belt.
 
 Self-contained Python 3 verification using only stdlib, numpy, and scipy.
-Reproduces and numerically verifies every analytical theorem, quasilinear benchmark,
-storm-time Dst ring-current L <-> L* adiabatic mapping, historical GFZ Kp(t)-driven
-1D/2D relativistic Fokker-Planck simulation (including Kp > 6 ULF saturation sweeps,
-discrete conservation, and 2x grid/timestep convergence), and 3-regime phase diagram
-reported in SOLUTION.md.
+Reproduces and numerically verifies every analytical theorem, corrected Theorem 4
+Damkohler / loss-timescale crossover (Da_path = sqrt(Da_K/2) at Xi = K,
+tau_crit = 4*dt/K ~ 0.87 d), quasilinear benchmark, storm-time Dst ring-current
+L <-> L* adiabatic mapping, historical GFZ Kp(t)-driven 1D/2D relativistic
+Fokker-Planck simulation (including Kp > 6 ULF saturation sweeps, discrete
+conservation, 2x grid/timestep convergence, coupled two-step penetration law
+reconciliation, March 2015 ablation & Baker et al. 2016 edge-definition audit),
+and uncoupled 3-regime phase diagram reported in SOLUTION.md and CHANGES.md.
 """
 import base64
 import time
@@ -29,6 +32,7 @@ GYRO_HZ_PER_NT = 27.99249    # e / (2 pi m_e) [Hz / nT]
 FPE_HZ_SQRTCM3 = 8978.66     # sqrt(e^2 / (4 pi^2 eps0 m_e)) * 10^3 [Hz / sqrt(cm^-3)]
 SEC_PER_DAY = 86400.0
 KAPPA_OZ = 0.217 * np.log(10.0) / 2.0  # 0.24983047...
+K4 = np.log(1e4)                       # 9.21034037...
 
 def mu_from_EL(E_MeV, L):
     """First adiabatic invariant mu [MeV/G] for equatorially mirroring electrons."""
@@ -188,10 +192,11 @@ def tau_loss_ql(L, E, Kp, Lpp, include_emic=True):
             + 1.0 / np.maximum(tau_coul, 0.1))
     return 1.0 / np.maximum(rate, 1e-10)
 
-def tau_loss_emp(L, E, Kp, Lpp, include_emic=True, include_vlf_wall=False):
+def tau_loss_emp(L, E, Kp, Lpp, include_emic=True, vlf_tau=None):
     """
     Empirical Van Allen Probes lifetime model anchored to Claudepierre et al. (2020a, 2022)
     and Orlova et al. (2016) (captures low-freq hiss + oblique hiss + LGW + Coulomb + EMIC).
+    Optional vlf_tau [days] adds a localized linear loss wall inside L = 2.8.
     """
     Bw_h = Bw_hiss_spasojevic(L, Kp)
     tau_h_hi = (5.5 * ((E / 1.0)**0.85)
@@ -214,9 +219,9 @@ def tau_loss_emp(L, E, Kp, Lpp, include_emic=True, include_vlf_wall=False):
     rate = (in_pp / np.maximum(tau_h, 0.2)
             + (1.0 - in_pp) * (1.0 / np.maximum(tau_out, 0.2) + rate_emic)
             + 1.0 / np.maximum(tau_coul, 0.1))
-    if include_vlf_wall:
+    if vlf_tau is not None:
         in_vlf = 0.5 * (1.0 - np.tanh((L - 2.8) / 0.10))
-        rate = rate + in_vlf * (1.0 / 0.5)
+        rate = rate + in_vlf * (1.0 / vlf_tau)
     return 1.0 / np.maximum(rate, 1e-10)
 
 # =============================================================================
@@ -276,6 +281,27 @@ def solve_1d_const_pde(L_grid, D_func, tau_L, t_max, n_steps=1500):
         rhs[-1]  += dt * a_up[-1] * 1.0
         f[1:-1] = linalg.solve_banded((1, 1), ab, rhs)
         f[0] = 0.0; f[-1] = 1.0
+    return f
+
+def solve_1d_steady_pde(L_grid, D_func, tau_L):
+    """Exact discrete steady-state solver for L^2 d/dL[(D/L^2) df/dL] - f/tau = 0."""
+    N = len(L_grid)
+    dL = L_grid[1] - L_grid[0]
+    L_half = 0.5 * (L_grid[:-1] + L_grid[1:])
+    C_half = D_func(L_half) / (L_half**2)
+    L_int = L_grid[1:-1]
+    loss_int = np.where(np.isfinite(tau_L[1:-1]), 1.0 / tau_L[1:-1], 0.0)
+    coef = (L_int**2) / (dL**2)
+    a_lo, a_up = coef * C_half[:-1], coef * C_half[1:]
+    a_di = -(a_lo + a_up) - loss_int
+    ab = np.zeros((3, N - 2))
+    ab[0, 1:]  = a_up[:-1]
+    ab[1, :]   = a_di
+    ab[2, :-1] = a_lo[1:]
+    rhs = np.zeros(N - 2)
+    rhs[-1] = -a_up[-1] * 1.0
+    f = np.zeros(N); f[-1] = 1.0
+    f[1:-1] = linalg.solve_banded((1, 1), ab, rhs)
     return f
 
 def inner_edge_and_steepness(L_grid, prof, frac=1e-4):
@@ -374,10 +400,11 @@ print(f"    Exp (E_c=0.5MeV, s_eff={s_eff_exp[i28]:.2f}): PDE={dlnj_exp_pde[i28]
 print("[PASS] Fixed-mu -> fixed-E adiabatic cliff identity verified (<0.1%).")
 
 # =============================================================================
-# MODULE 2: VERIFY THEOREMS 3 & 4 (BESSEL STEADY-STATE & CARSLAW-JAEGER CROSSOVER)
+# MODULE 2: VERIFY THEOREMS 3 & 4 (BESSEL STEADY-STATE, CARSLAW-JAEGER &
+#           CORRECTED DAMKOHLER RELATION Da_path = sqrt(Da_K/2) & tau = 4*dt/K)
 # =============================================================================
 print("\n" + "=" * 78)
-print("MODULE 2: Theorems 3 & 4 (Bessel K_nu Steady-State & Carslaw-Jaeger Crossover)")
+print("MODULE 2: Theorems 3 & 4 (Bessel K_nu, Carslaw-Jaeger & Corrected Crossover)")
 print("=" * 78)
 
 tau_t = 2.0
@@ -392,7 +419,6 @@ for Lv in [2.5, 2.8, 3.0, 3.5, 4.0, 5.0]:
 assert max_bes_err < 3e-4, f"Bessel error too high: {max_bes_err}"
 print(f"[PASS] Theorem 3 (Exact Bessel K_(7/8) steady state): max rel err on L in [2.5,5.0] = {max_bes_err:.2e}")
 
-K4 = np.log(1e4)
 max_cj_Lerr = 0.0
 for dt_d in [0.5, 2.0, 5.0, 15.0]:
     f_p = solve_1d_const_pde(L_g, lambda L: DLL_Oz(L, Kp_t), np.full_like(L_g, tau_t), dt_d, 1500)
@@ -403,9 +429,55 @@ for dt_d in [0.5, 2.0, 5.0, 15.0]:
     err = abs(Lc - Lp)
     max_cj_Lerr = max(max_cj_Lerr, err)
     Da_K = 2.0 * dt_d / (K4 * tau_t)
-    print(f"  Thm 4 (Ozeke14, tau=2d, dt={dt_d:4.1f}d, Da_K={Da_K:.2f}): L_1e-4 PDE={Lp:.3f} vs CJ-WKB={Lc:.3f} (err={Lc-Lp:+.3f} R_E)")
+    Phi_at_K = 2.0 * np.sqrt(K4 * dt_d / tau_t)
+    Da_path_K = Phi_at_K / (2.0 * K4)
+    assert abs(Da_path_K - np.sqrt(Da_K / 2.0)) < 1e-15
+    print(f"  Thm 4 (Ozeke14, tau=2d, dt={dt_d:4.1f}d, Da_K={Da_K:.2f}, Da_path(K)={Da_path_K:.3f}): L_1e-4 PDE={Lp:.3f} vs CJ-WKB={Lc:.3f} (err={Lc-Lp:+.3f} R_E)")
 assert max_cj_Lerr < 0.025
 print(f"[PASS] Theorem 4 (Carslaw-Jaeger Liouville-Green crossover): max |dL| = {max_cj_Lerr:.3f} R_E (<1%).")
+
+# Module 2b: Explicit verification of Point 1 (Da_path = sqrt(Da_K/2) at Xi = K,
+# tau_crit = 4*dt/K ~ 0.87 d leading-order crossover vs exact PDE crossover tau_eq)
+print("\n  2b. Corrected Theorem 4 Uniform-Loss Crossover & Leading-Order vs Exact PDE Audit (Kp=6, dt=2d):")
+tau_crit_4 = 4.0 * dt_t / K4   # 0.8686 d (Phi = Xi = K -> Da_path = 1/2, Da_K = 1/2)
+tau_old_2  = 2.0 * dt_t / K4   # 0.4343 d (Da_K = 1.0, Da_path = 1/sqrt(2) = 0.7071)
+tau_half   = 1.0 * dt_t / K4   # 0.2171 d (Da_K = 2.0, Da_path = 1.0, half-saturation sqrt(Xi)=sqrt(dt/tau))
+assert abs(2.0 * np.sqrt(K4 * dt_t / tau_crit_4) / (2.0 * K4) - 0.5) < 1e-15
+assert abs(2.0 * np.sqrt(K4 * dt_t / tau_old_2)  / (2.0 * K4) - np.sqrt(0.5)) < 1e-15
+assert abs(2.0 * np.sqrt(K4 * dt_t / tau_half)   / (2.0 * K4) - 1.0) < 1e-15
+Xi_at_Ldiff = X_ozeke_E(Le_oz_pde, 6.0)**2 / (4.0 * S_oz)
+print(f"    At Xi = K = {K4:.4f} (dt = 2.0 d):")
+print(f"      tau = 4*dt/K = {tau_crit_4:.4f} d -> Da_K = 0.500, Da_path = sqrt(Da_K/2) = 0.500, Phi/Xi = 1.000")
+print(f"      tau = 2*dt/K = {tau_old_2:.4f} d -> Da_K = 1.000, Da_path = sqrt(Da_K/2) = {np.sqrt(0.5):.4f}, Phi/Xi = {np.sqrt(2.0):.4f}")
+print(f"      tau =   dt/K = {tau_half:.4f} d -> Da_K = 2.000, Da_path = sqrt(Da_K/2) = 1.000, Phi/Xi = 2.000 (half-sat)")
+print(f"    Lossless Ozeke PDE (Kp=6, dt=2d): L_diff = {Le_oz_pde:.4f}, actual Xi(L_diff) = {Xi_at_Ldiff:.3f} < K = {K4:.3f}")
+
+def _ss_minus_diff(tau_val):
+    f_ss = solve_1d_steady_pde(L_g, lambda L: DLL_Oz(L, Kp_t), np.full_like(L_g, tau_val))
+    Ls, _, _ = inner_edge_and_steepness(L_g, f_ss, 1e-4)
+    return Ls - Le_oz_pde
+
+tau_eq_pde = optimize.brentq(_ss_minus_diff, 0.25, 1.5)
+for tv, lbl in [
+    (100.0,      "weak loss       "),
+    (5.0,        "moderate loss   "),
+    (2.0,        "Da_K=0.22       "),
+    (tau_crit_4, "4*dt/K (LO crit)"),
+    (tau_eq_pde, "exact Lss=Ldiff "),
+    (tau_old_2,  "2*dt/K (Da_p=.71"),
+    (tau_half,   "dt/K (half-sat) "),
+]:
+    fp = solve_1d_const_pde(L_g, lambda L: DLL_Oz(L, Kp_t), np.full_like(L_g, tv), dt_t, 800)
+    fc = f_carslaw_jaeger_wkb(X_oz_g, w_oz_g, w_oz_g[-1], S_oz, dt_t, tv)
+    fs = solve_1d_steady_pde(L_g, lambda L: DLL_Oz(L, Kp_t), np.full_like(L_g, tv))
+    Lp, _, _ = inner_edge_and_steepness(L_g, fp, 1e-4)
+    Lc, _, _ = inner_edge_and_steepness(L_g, fc, 1e-4)
+    Ls, _, _ = inner_edge_and_steepness(L_g, fs, 1e-4)
+    DaK = 2.0 * dt_t / (K4 * tv)
+    Dap = np.sqrt(DaK / 2.0)
+    print(f"    tau={tv:6.3f}d ({lbl}): Da_K={DaK:4.2f}, Da_p(K)={Dap:5.3f} | L_pde={Lp:.3f} (dL={Lp-Le_oz_pde:+.3f}) | CJ={Lc:.3f} | L_ss={Ls:.3f}")
+assert 0.86 < tau_crit_4 < 0.88 and 0.65 < tau_eq_pde < 0.71
+print(f"[PASS] Module 2b verified: leading-order tau_crit = 4*dt/K = {tau_crit_4:.3f} d vs exact PDE crossover tau_eq = {tau_eq_pde:.3f} d.")
 
 # =============================================================================
 # MODULE 3: SUMMERS (2005) QUASILINEAR HISS & CHORUS + GOLDILOCKS WINDOW
@@ -526,7 +598,7 @@ print("MODULE 4: Historical GFZ Kp(t) 1D Simulations & Kp > 6 ULF Saturation Swe
 print("=" * 78)
 
 def run_1d_kp(L_grid, kps, mu_val, dll_model="ozeke", loss_model="emp",
-              dll_mult=1.0, kp_sat=None, dropout_bins=0, include_vlf_wall=False, substeps=2):
+              dll_mult=1.0, kp_sat=None, dropout_bins=0, vlf_tau=None, substeps=2):
     N = len(L_grid)
     dL = L_grid[1] - L_grid[0]
     L_half = 0.5 * (L_grid[:-1] + L_grid[1:])
@@ -543,7 +615,7 @@ def run_1d_kp(L_grid, kps, mu_val, dll_model="ozeke", loss_model="emp",
         D_h = dll_mult * DLL_eval(L_half, kp, mu_val, dll_model, kp_sat)
         C_h = D_h / (L_half**2)
         if loss_model == "emp":
-            loss = 1.0 / tau_loss_emp(L_int, E_int, kp, lpp, include_vlf_wall=include_vlf_wall)
+            loss = 1.0 / tau_loss_emp(L_int, E_int, kp, lpp, vlf_tau=vlf_tau)
         elif loss_model == "ql":
             loss = 1.0 / tau_loss_ql(L_int, E_int, kp, lpp)
         else:
@@ -620,22 +692,22 @@ for key, label in [("mar15", "Mar 2015"), ("jun15", "Jun 2015"), ("sep17", "Sep 
 assert 2.75 < drop_res["mar15"][8][0] < 2.90 and 2.75 < drop_res["mar15"][8][1] < 2.90
 assert drop_res["may24"][8][0] < 1.85 and drop_res["may24"][8][1] < 2.00
 
-print("\n  4d. Multi-Model Sensitivity (mu=2224 MeV/G, 24h main-phase dropout):")
+print("\n  4d. Multi-Model Sensitivity & VLF Loss-Wall Tests (mu=2224 MeV/G, 24h main-phase dropout):")
 for key, label in [("mar15", "Mar 2015"), ("may24", "May 2024")]:
     for s_lbl, kw in [
-        ("Ozeke med, loss ON ", dict(dll_model="ozeke", loss_model="emp",  dll_mult=1.0, include_vlf_wall=False)),
-        ("Ozeke med, loss OFF", dict(dll_model="ozeke", loss_model="none", dll_mult=1.0, include_vlf_wall=False)),
-        ("Ozeke 3x  (upper Q)", dict(dll_model="ozeke", loss_model="emp",  dll_mult=3.0, include_vlf_wall=False)),
-        ("Ozeke 1/3 (lower Q)", dict(dll_model="ozeke", loss_model="emp",  dll_mult=1/3, include_vlf_wall=False)),
-        ("Ozeke + VLF 0.5d   ", dict(dll_model="ozeke", loss_model="emp",  dll_mult=1.0, include_vlf_wall=True)),
-        ("BA2000,    loss ON ", dict(dll_model="ba",    loss_model="emp",  dll_mult=1.0, include_vlf_wall=False)),
-        ("Liu 2016,  loss ON ", dict(dll_model="liu",   loss_model="emp",  dll_mult=1.0, include_vlf_wall=False)),
+        ("Ozeke med, loss ON     ", dict(dll_model="ozeke", loss_model="emp",  dll_mult=1.0, vlf_tau=None)),
+        ("Ozeke med, loss OFF    ", dict(dll_model="ozeke", loss_model="none", dll_mult=1.0, vlf_tau=None)),
+        ("Ozeke 3x  (upper Q)    ", dict(dll_model="ozeke", loss_model="emp",  dll_mult=3.0, vlf_tau=None)),
+        ("Ozeke 1/3 (lower Q)    ", dict(dll_model="ozeke", loss_model="emp",  dll_mult=1/3, vlf_tau=None)),
+        ("Ozeke + VLF 0.87d (4dt/K)", dict(dll_model="ozeke", loss_model="emp", dll_mult=1.0, vlf_tau=tau_crit_4)),
+        ("Ozeke + VLF 0.50d      ", dict(dll_model="ozeke", loss_model="emp",  dll_mult=1.0, vlf_tau=0.50)),
+        ("BA2000,    loss ON     ", dict(dll_model="ba",    loss_model="emp",  dll_mult=1.0, vlf_tau=None)),
+        ("Liu 2016,  loss ON     ", dict(dll_model="liu",   loss_model="emp",  dll_mult=1.0, vlf_tau=None)),
     ]:
         f_s, _ = run_1d_kp(L_200, kp_data[key], 2224.0, dropout_bins=8, substeps=2, **kw)
         Le, st, _ = inner_edge_and_steepness(L_200, f_s, 1e-4)
         print(f"    {label} | {s_lbl}: L_1e-4={Le:.3f}, steepness={st:.2f} dec/R_E")
 
-# 4e. Kp > 6 ULF Diffusion Saturation Sensitivity (Ozeke 2014 vs Capped Kp_sat vs BA2000 / Ali 2016 / Liu 2016)
 print("\n  4e. Kp > 6 ULF Diffusion Saturation Sweep (mu=2224 MeV/G, 24h dropout):")
 extrap_9_over_6 = 10.0**(0.461 * 3.0)
 print(f"    Ozeke (2014) D_LL^E uncapped extrapolation factor Kp=9 / Kp=6 = 10^(1.383) = {extrap_9_over_6:.2f}x")
@@ -665,11 +737,10 @@ for key, label in [("mar15", "Mar 2015"), ("may24", "May 2024")]:
             S_oz_c = float(np.sum(2.156e-8 * 10.0**(0.461 * kpe) * 0.125))
             extra = f" | S_Oz(5d)={S_oz_c:.3e}"
         print(f"    {label} | {desc}: L_1e-4={Le:.3f}, st={st:.2f} d/Re{extra}")
-# Verify Mar 2015 is nearly insensitive to Kp_sat >= 6 while May 2024 retreats from 1.75 to 2.51!
 assert abs(sat1d["mar15"]["Ozeke Kp_sat = 6.0"][0] - sat1d["mar15"]["Ozeke uncapped (Kp<=9)"][0]) < 0.03
 assert 2.15 < sat1d["may24"]["Ozeke Kp_sat = 7.0"][0] < 2.28
 assert 2.45 < sat1d["may24"]["Ozeke Kp_sat = 6.0"][0] < 2.58
-print("[PASS] Module 4 verified (including Kp > 6 ULF saturation sweep).")
+print("[PASS] Module 4 verified (including VLF 0.87 d & Kp > 6 ULF saturation sweep).")
 
 # =============================================================================
 # MODULE 5: PLASMAPAUSE EROSION CHORUS INDEX & STORM-TIME Dst RING-CURRENT MAPPING
@@ -711,11 +782,7 @@ for key, label in [("oct12", "Oct 2012"), ("mar15", "Mar 2015"), ("jun15", "Jun 
 assert chorus_stats["mar15"][5] < 0.25 and chorus_stats["jun15"][5] < 0.25 and chorus_stats["sep17"][5] < 0.25
 assert chorus_stats["may24"][6] > 2.0 and chorus_stats["oct03"][6] > 2.5
 
-# 5b. Storm-Time Ring-Current Dst Inflation (Exact Axisymmetric Flux Conservation, Roederer 1970 / Kim & Chan 1997)
 print("\n  5b. Storm-Time Ring-Current Dst Inflation (L <-> L*, Betatron Deceleration & Chorus Cutoff):")
-# Model A (Dessler-Parker-Sckopke uniform core depression inside r_rc, exterior dipole outside r_rc):
-#   B_eq(r) = B_E/r^3 - |Dst| (r < r_rc); (B_E + 0.5 |Dst| r_rc^3)/r^3 (r > r_rc)
-#   1/L*(r) = 1/r + (|Dst|/(2 B_E)) r^2 (r <= r_rc); (1 + (|Dst|/(2 B_E)) r_rc^3)/r (r >= r_rc)
 def Beq_modelA(r, Dst_nT, r_rc):
     d = abs(Dst_nT)
     r = np.asarray(r, dtype=float)
@@ -726,9 +793,6 @@ def invLstar_modelA(r, Dst_nT, r_rc):
     r = np.asarray(r, dtype=float)
     return np.where(r <= r_rc, 1.0 / r + (d / (2.0 * BE_NT)) * r**2, (1.0 + (d / (2.0 * BE_NT)) * r_rc**3) / r)
 
-# Model B (Smooth concentric ring current: A_phi_rc = -0.5 B_rc r / (1 + (r/r_rc)^2)^(3/2), matched to Delta B(1 R_E) = -|Dst|):
-#   B_eq(r) = B_E/r^3 - B_rc (1 - 0.5*(r/r_rc)^2) / (1 + (r/r_rc)^2)^(5/2)
-#   1/L*(r) = 1/r + (B_rc/(2 B_E)) r^2 / (1 + (r/r_rc)^2)^(3/2)
 def Brc_modelB(Dst_nT, r_rc):
     u1 = (1.0 / r_rc)**2
     return abs(Dst_nT) / ((1.0 - 0.5 * u1) / ((1.0 + u1)**2.5))
@@ -745,7 +809,6 @@ def invLstar_modelB(r, Dst_nT, r_rc):
     u = (r / r_rc)**2
     return 1.0 / r + (Brc / (2.0 * BE_NT)) * (r**2) / ((1.0 + u)**1.5)
 
-# Verify exact magnetic flux conservation Phi(r) = 2 pi R_E^2 int_r^inf B_eq(r') r' dr' = 2 pi B_E R_E^2 / L*
 max_flux_err_A, max_flux_err_B = 0.0, 0.0
 for rt in [1.5, 2.4, 3.0, 4.5]:
     if rt < 3.8:
@@ -805,15 +868,15 @@ for lbl, Dst, mod, rrc in [
 print("[PASS] Module 5 verified.")
 
 # =============================================================================
-# MODULE 6: NATIVE CONSERVATIVE (L, ln mu) 2D FOKKER-PLANCK, Kp_sat & CONVERGENCE
+# MODULE 6: NATIVE CONSERVATIVE (L, ln mu) 2D FOKKER-PLANCK, Kp_sat, CONVERGENCE,
+#           TWO-STEP COUPLED RECONCILIATION & MARCH 2015 BAKER (2016) AUDIT
 # =============================================================================
 print("\n" + "=" * 78)
-print("MODULE 6: Native (L, ln mu) 2D Fokker-Planck, Kp_sat Sweep & Grid Convergence")
+print("MODULE 6: Native (L, ln mu) 2D Fokker-Planck, Two-Step Law & Mar 2015 Audit")
 print("=" * 78)
 
 def DEE_chorus_grid(L2, E2, Kp, Lpp, ne_depletion=1.0, E_src_max_keV=70.0, gate_width=0.08):
     fce = GYRO_HZ_PER_NT * (BE_NT / L2**3)
-    # Negative-ionospheric-storm depletion localized in the eroded inner trough (L <= 4.0)
     dep_L = 1.0 + (ne_depletion - 1.0) * 0.5 * (1.0 - np.tanh((L2 - 4.0) / 0.35))
     ne_out = (124.0 * (3.0 / L2)**4.0) / dep_L
     ratio = FPE_HZ_SQRTCM3 * np.sqrt(ne_out) / fce
@@ -875,14 +938,17 @@ assert rel_mass_drift < 1e-13, f"Discrete conservation drift too large: {rel_mas
 print(f"  6a. [PASS] Discrete 2D phase-space mass conservation (zero-flux, lossless): relDrift = {rel_mass_drift:.2e}")
 
 def solve_2d_native(L_grid, mu_grid, kps, dll_model="ozeke", kp_sat=None, lpp_model="ca",
-                    enable_radial=True, enable_chorus=True, dropout_bins=8,
-                    ne_depletion=3.0, lpp_refill_days=2.5, E_src_max_keV=70.0,
-                    gate_width=0.08, lcds_storm=4.0, substeps_per_3h=3):
+                    enable_radial=True, enable_chorus=True, enable_seed=None,
+                    dropout_bins=8, ne_depletion=3.0, lpp_refill_days=2.5,
+                    lpp_floor=None, E_src_max_keV=70.0, gate_width=0.08,
+                    lcds_storm=4.0, substeps_per_3h=3):
     """
     Native conservative (L, u = ln mu) Strang-split Crank-Nicolson 2D Fokker-Planck solver.
     Zero coordinate-remapping interpolation between radial and energy diffusion steps:
       df/dt = L^2 d/dL[(D_LL/L^2) df/dL] + mu^(-3/2) d/du[(D_mumu/mu^(1/2)) df/du] - f/tau + S_seed.
     """
+    if enable_seed is None:
+        enable_seed = enable_chorus
     nL, nM = len(L_grid), len(mu_grid)
     dL = L_grid[1] - L_grid[0]
     L_half = 0.5 * (L_grid[:-1] + L_grid[1:])
@@ -918,6 +984,8 @@ def solve_2d_native(L_grid, mu_grid, kps, dll_model="ozeke", kp_sat=None, lpp_mo
             lpp_arr[i] = lpp_raw[i]
         else:
             lpp_arr[i] = lpp_arr[i-1] + (lpp_raw[i] - lpp_arr[i-1]) * (1.0 - np.exp(-0.125 / lpp_refill_days))
+    if lpp_floor is not None:
+        lpp_arr = np.maximum(lpp_arr, lpp_floor)
 
     dt = 0.125 / substeps_per_3h
     dt_h = 0.5 * dt
@@ -931,7 +999,7 @@ def solve_2d_native(L_grid, mu_grid, kps, dll_model="ozeke", kp_sat=None, lpp_mo
         if lcds_storm is not None and kp >= 6.5:
             out_lcds = 0.5 * (1.0 + np.tanh((L_grid[:, None] - lcds_storm) / 0.15))
             loss_2d = loss_2d + out_lcds * 4.0
-        if active_seed and enable_chorus:
+        if active_seed and enable_seed:
             out_pp_seed = 0.5 * (1.0 + np.tanh((L_grid[:, None] - (lpp - 0.1)) / 0.15))
             gamma_inj = 24.0 * out_pp_seed * seed_E_gate
         else:
@@ -945,7 +1013,6 @@ def solve_2d_native(L_grid, mu_grid, kps, dll_model="ozeke", kp_sat=None, lpp_mo
         tot_loss = loss_2d + gamma_inj
         src_2d = gamma_inj * f_seed_2d
 
-        # Precompute per-L half-step mu tridiagonal operators for this 3h bin
         m_lo = C_Mh[1:-1, :-1] * inv_vol_M[None, :]
         m_up = C_Mh[1:-1, 1:]  * inv_vol_M[None, :]
         m_di = -(m_lo + m_up) - tot_loss[1:-1, 1:-1]
@@ -1005,16 +1072,20 @@ def solve_2d_native(L_grid, mu_grid, kps, dll_model="ozeke", kp_sat=None, lpp_mo
             do_half_mu()
     return f, lpp_arr
 
+def flux_profile_at_E(L_grid, mu_grid, f2d, Ev):
+    log_mu = np.log(mu_grid)
+    mu_E = mu_from_EL(Ev, L_grid)
+    vals = np.array([np.exp(np.interp(np.log(mu_E[i]), log_mu, np.log(np.maximum(f2d[i, :], 1e-14))))
+                     for i in range(len(L_grid))])
+    return p2_from_E(Ev) * vals
+
 def diag_2d_native(L_grid, mu_grid, f2d):
     log_mu = np.log(mu_grid)
-    def J_at(Ev):
-        mu_E = mu_from_EL(Ev, L_grid)
-        vals = np.array([np.exp(np.interp(np.log(mu_E[i]), log_mu, np.log(np.maximum(f2d[i, :], 1e-14))))
-                         for i in range(len(L_grid))])
-        return p2_from_E(Ev) * vals
     psd888 = np.array([np.exp(np.interp(np.log(888.0), log_mu, np.log(np.maximum(f2d[i, :], 1e-14))))
                        for i in range(len(L_grid))])
-    j20, j34, j52 = J_at(2.0), J_at(3.4), J_at(5.2)
+    j20 = flux_profile_at_E(L_grid, mu_grid, f2d, 2.0)
+    j34 = flux_profile_at_E(L_grid, mu_grid, f2d, 3.4)
+    j52 = flux_profile_at_E(L_grid, mu_grid, f2d, 5.2)
     L20, _, _ = inner_edge_and_steepness(L_grid, j20, 1e-4)
     L34, st34, _ = inner_edge_and_steepness(L_grid, j34, 1e-4)
     L52, _, _ = inner_edge_and_steepness(L_grid, j52, 1e-4)
@@ -1050,10 +1121,14 @@ runs_2d = [
 ]
 
 res_2d = {}
+f2d_cache = {}
 for label, kps_c, kw in runs_2d:
     f2d, _ = solve_2d_native(L_2d, mu_2d, kps_c, **kw)
     L20, L34, L52, st34, pk_L, pk_rat, j34_25 = diag_2d_native(L_2d, mu_2d, f2d)
-    res_2d[label.strip()] = (L20, L34, L52, st34, pk_L, pk_rat, j34_25)
+    key_clean = label.strip()
+    res_2d[key_clean] = (L20, L34, L52, st34, pk_L, pk_rat, j34_25)
+    if key_clean == "Mar15 | Oz       | Full 2D":
+        f2d_cache["mar15_full"] = f2d
     print(f"    {label} | L_1e-4(2/3.4/5.2)={L20:.2f}/{L34:.2f}/{L52:.2f} | st(3.4)={st34:.1f}d/Re | "
           f"PSD888 pk@L={pk_L:.2f}({pk_rat:.1e}x) | J3.4(2.5)={j34_25:.2e}")
 
@@ -1094,13 +1169,181 @@ for cname, key_std, ksat in [
     print(f"      Fine(193x161, sub=6): L_1e-4={fn[0]:.3f}/{fn[1]:.3f}/{fn[2]:.3f} | st={fn[3]:.2f} | pk888={fn[4]:.3f}({fn[5]:.2f}x) | J3.4(2.5)={fn[6]:.4e}")
     print(f"      Rel diff: dL34={dL34:.2%}, dst={dst:.2%}, dpkL={dpkL:.2%}, dJ={dJ:.2%}")
     assert dL34 < 0.015 and dst < 0.02 and dpkL < 0.01 and dJ < 0.01
-print("[PASS] Module 6 verified: conservation (<1e-13), convergence (<1.5%), interior PSD peak, Kp_sat & synergy confirmed.")
+
+# 6d. Reconciliation of Uncoupled Min-of-Max vs Coupled Two-Step Law & March 2015 Baker (2016) Audit
+print("\n  6d. Reconciliation of 2D Edges (Points 2 & 3):")
+
+# 6d-1. Smooth vs sharp resonance-gate width in May 2024 Chorus-only
+print("    6d-1. Resonance-gate width effect in May 2024 Chorus-only (L_res = 2.420):")
+for Lv in [2.20, 2.25, 2.30, 2.42, 2.50]:
+    fce = GYRO_HZ_PER_NT * (BE_NT / Lv**3)
+    dep_L = 1.0 + 2.0 * 0.5 * (1.0 - np.tanh((Lv - 4.0) / 0.35))
+    ne_out = (124.0 * (3.0 / Lv)**4.0) / dep_L
+    ratio = FPE_HZ_SQRTCM3 * np.sqrt(ne_out) / fce
+    Esrc = E_min_chorus(ratio, 0.35) * 1e3
+    gg08 = 0.5 * (1.0 - np.tanh((Esrc - 70.0) / (0.08 * 70.0)))
+    print(f"      L={Lv:.2f}: fpe/fce={ratio:.3f}, E_min(x=0.35)={Esrc:.1f} keV, growth_gate(gw=0.08)={gg08:.4f}")
+
+cho_sharp = None
+for gw in [0.08, 0.02, 0.005]:
+    f_ch, _ = solve_2d_native(L_2d, mu_2d, kps_may5, dll_model="ozeke", kp_sat=None, lpp_model="ca",
+                              enable_radial=False, enable_chorus=True, dropout_bins=8, ne_depletion=3.0,
+                              lpp_refill_days=2.5, lcds_storm=4.0, gate_width=gw)
+    L20, L34, L52, st34, _, _, _ = diag_2d_native(L_2d, mu_2d, f_ch)
+    print(f"      May24 Cho-only (gw={gw:5.3f}): L_1e-4(2/3.4/5.2)={L20:.3f}/{L34:.3f}/{L52:.3f}, st(3.4)={st34:.1f} dec/R_E")
+    if gw == 0.005:
+        cho_sharp = (L20, L34, L52)
+assert abs(cho_sharp[1] - L_res_dep3) < 0.02, f"Sharp-gate chorus-only {cho_sharp[1]} != L_res {L_res_dep3}"
+
+# 6d-2. Zero-free-parameter Two-Step Coupled Penetration Law inward from L_src = L_res = 2.42
+print("\n    6d-2. Coupled Two-Step Law (Theorem 4 inward from L_src = L_res = 2.42) vs May 2024 2D (3.4 MeV):")
+kps_may_post = kps_may5[8:]
+dt_may_post = len(kps_may_post) * 0.125
+kp_may_bar = float(np.mean(kps_may_post))
+lpp_may_min = float(np.min(Lpp_CA(np.array([np.max(kps_may5[max(0, i-7):i+1]) for i in range(len(kps_may5))]))))
+
+def predict_twostep_cj(L_src, dll_model, kp_sat, kps_post_arr, kp_bar, lpp_min, E_MeV=3.4):
+    """Closed-form Theorem 4 Carslaw-Jaeger front diffusing inward from interior chorus source L_src."""
+    kpe = np.minimum(kps_post_arr, kp_sat) if kp_sat is not None else kps_post_arr
+    dt_tot = len(kpe) * 0.125
+    S_oz_pre = float(np.sum(2.156e-8 * 10.0**(0.461 * kpe) * 0.125)) if dll_model == "ozeke" else 0.0
+    S_ba_pre = float(np.sum(D0_BA(kpe) * 0.125)) if dll_model == "ba" else 0.0
+    S_li_pre = float(np.sum(1.115e-6 * 10.0**(0.281 * kpe) * 0.125)) if dll_model == "liu" else 0.0
+    def eq(L):
+        Ls = np.linspace(L, L_src, 80)
+        mu_c = mu_from_EL(E_MeV, L)
+        Es = E_from_muL(mu_c, Ls)
+        taus = tau_loss_emp(Ls, Es, kp_bar, lpp_min)
+        if dll_model == "ozeke":
+            X_L = X_ozeke_E(L, L_src)
+            Xi = X_L**2 / (4.0 * S_oz_pre)
+            w_rat = w_ozeke_E(L_src) / w_ozeke_E(L)
+            Dbar = np.mean(DLL_Oz(Ls[:, None], kpe[None, :]), axis=1)
+        elif dll_model == "ba":
+            X_L = X_powerlaw(L, L_src, 10.0)
+            Xi = X_L**2 / (4.0 * S_ba_pre)
+            w_rat = (L_src / L)**3.0
+            Dbar = np.mean(DLL_BA(Ls[:, None], kpe[None, :]), axis=1)
+        elif dll_model == "liu":
+            n_l = 8.184
+            S_t = S_li_pre * (max(mu_c, 50.0)**(-0.608))
+            X_L = X_powerlaw(L, L_src, n_l)
+            Xi = X_L**2 / (4.0 * S_t)
+            w_rat = (L_src / L)**(0.5 * (n_l - 4.0))
+            Dbar = np.mean(DLL_Liu(Ls[:, None], kpe[None, :], mu_c), axis=1)
+        elif dll_model == "ali":
+            Dbar = np.mean(DLL_Ali(Ls[:, None], kpe[None, :]), axis=1)
+            X_L = float(integrate.trapezoid(1.0 / np.sqrt(Dbar), Ls))
+            Xi = X_L**2 / (4.0 * dt_tot)
+            w_rat = (np.sqrt(Dbar[-1]) / L_src**2) / (np.sqrt(Dbar[0]) / L**2)
+        Phi = float(integrate.trapezoid(1.0 / np.sqrt(Dbar * taus), Ls))
+        a = np.sqrt(Xi)
+        b = Phi / (2.0 * max(a, 1e-12))
+        term2 = np.exp(-(a**2 + b**2)) * special.erfcx(a + b)
+        z = a - b
+        term1 = (np.exp(-(a**2 + b**2)) * special.erfcx(z) if z >= 0.0
+                 else 2.0 * np.exp(-2.0 * a * b) - np.exp(-(a**2 + b**2)) * special.erfcx(-z))
+        val = np.sqrt(w_rat) * 0.5 * (term1 + term2)
+        return np.log(max(val, 1e-300)) + K4
+    return optimize.brentq(eq, 1.05, L_src - 1e-4) if eq(1.05) < 0 else 1.05
+
+twostep_models = [
+    ("Oz uncapped", "ozeke", None, "May24 | Oz       | Full 2D", "May24 | Oz       | Rad-only"),
+    ("Oz Kp<=8.0 ", "ozeke", 8.0,  "May24 | Oz Kp<=8 | Full 2D", None),
+    ("Oz Kp<=7.5 ", "ozeke", 7.5,  "May24 | Oz Kp<=7.5|Full 2D", None),
+    ("Oz Kp<=7.0 ", "ozeke", 7.0,  "May24 | Oz Kp<=7 | Full 2D", "May24 | Oz Kp<=7 | Rad-only"),
+    ("Oz Kp<=6.0 ", "ozeke", 6.0,  "May24 | Oz Kp<=6 | Full 2D", "May24 | Oz Kp<=6 | Rad-only"),
+    ("BA Kp<=7.0 ", "ba",    7.0,  "May24 | BA Kp<=7 | Full 2D", None),
+    ("Ali Kp<=6.0", "ali",   6.0,  "May24 | Ali Kp<=6| Full 2D", None),
+    ("Liu 2016   ", "liu",   None, "May24 | Liu      | Full 2D", "May24 | Liu      | Rad-only"),
+]
+max_err_2step_sharp = 0.0
+max_err_2step_radactive_gw08 = 0.0
+print("      Model       | Rad-only | Unc min | Full2D(gw.08) | Full2D(sharp) | L_2step(2.42) | err(sharp) | err(gw.08)")
+for lbl, dm, ksat, key_2d, key_rad in twostep_models:
+    if key_rad is not None:
+        Lrad = res_2d[key_rad][1]
+    else:
+        f_r, _ = solve_2d_native(L_2d, mu_2d, kps_may5, dll_model=dm, kp_sat=ksat, lpp_model="ca",
+                                 enable_radial=True, enable_chorus=False, dropout_bins=8, ne_depletion=3.0,
+                                 lpp_refill_days=2.5, lcds_storm=4.0)
+        Lrad = diag_2d_native(L_2d, mu_2d, f_r)[1]
+    L2d_08 = res_2d[key_2d][1]
+    f_sh, _ = solve_2d_native(L_2d, mu_2d, kps_may5, dll_model=dm, kp_sat=ksat, lpp_model="ca",
+                              enable_radial=True, enable_chorus=True, dropout_bins=8, ne_depletion=3.0,
+                              lpp_refill_days=2.5, lcds_storm=4.0, gate_width=0.005)
+    L2d_sh = diag_2d_native(L_2d, mu_2d, f_sh)[1]
+    L2s = predict_twostep_cj(L_res_dep3, dm, ksat, kps_may_post, kp_may_bar, lpp_may_min, E_MeV=3.4)
+    err_sh = L2s - L2d_sh
+    err_08 = L2s - L2d_08
+    max_err_2step_sharp = max(max_err_2step_sharp, abs(err_sh))
+    if dm != "ali":
+        max_err_2step_radactive_gw08 = max(max_err_2step_radactive_gw08, abs(err_08))
+    print(f"      {lbl:11s} |   {Lrad:5.3f}  |  {min(Lrad, L_res_dep3):5.3f}  |     {L2d_08:5.3f}     |     {L2d_sh:5.3f}     |     {L2s:5.3f}     |   {err_sh:+6.3f}   |   {err_08:+6.3f}")
+assert max_err_2step_sharp < 0.04, f"Two-step sharp-gate error too high: {max_err_2step_sharp}"
+assert max_err_2step_radactive_gw08 < 0.02, f"Two-step smooth-gate error too high: {max_err_2step_radactive_gw08}"
+print(f"    [PASS] Two-Step Coupled Law matches all 8 sharp-gate May 2024 2D runs within {max_err_2step_sharp:.3f} R_E (and 7 radially active gw=0.08 runs within {max_err_2step_radactive_gw08:.3f} R_E).")
+
+# 6d-3. March 2015 Ablation & Baker et al. (2016) Edge-Definition Discrepancy Audit
+print("\n    6d-3. March 2015 Sub-Threshold Chorus/Seed Ablation & Baker et al. (2016) Audit:")
+c_tail_thresh = 1.5 / K4  # ~ 0.163 for e^(-K) = 1e-4 diffusive energy tail
+c_mar_34 = chorus_stats["mar15"][5]
+c_mar_20 = c_mar_34 * ((3.4 - 0.3) / (2.0 - 0.3))**2
+c_mar_52 = c_mar_34 * ((3.4 - 0.3) / (5.2 - 0.3))**2
+print(f"      1e-4 diffusive energy-tail threshold C_ch >= 3/(2K) = {c_tail_thresh:.3f} (vs bulk C_ch >= 1.0):")
+print(f"      Mar 2015 C_ch(L=2.5, dep=1): 2.0MeV={c_mar_20:.2f}, 3.4MeV={c_mar_34:.2f}, 5.2MeV={c_mar_52:.3f}")
+mar_abl = {
+    "Rad-only (no cho, no seed)": (res_2d["Mar15 | Oz       | Rad-only"][0], res_2d["Mar15 | Oz       | Rad-only"][1],
+                                   res_2d["Mar15 | Oz       | Rad-only"][2], res_2d["Mar15 | Oz       | Rad-only"][3],
+                                   res_2d["Mar15 | Oz       | Rad-only"][6]),
+    "Full 2D (Lpp_OBM -> 2.30)":  (res_2d["Mar15 | Oz       | Full 2D"][0], res_2d["Mar15 | Oz       | Full 2D"][1],
+                                   res_2d["Mar15 | Oz       | Full 2D"][2], res_2d["Mar15 | Oz       | Full 2D"][3],
+                                   res_2d["Mar15 | Oz       | Full 2D"][6]),
+}
+for desc, kw, min_lpp_cached in [
+    ("Rad-only (no cho, no seed)", None, 2.30),
+    ("Rad + Seed only (no cho)  ", dict(enable_radial=True,  enable_chorus=False, enable_seed=True),  None),
+    ("Rad + Chorus (NO seed)    ", dict(enable_radial=True,  enable_chorus=True,  enable_seed=False), None),
+    ("Cho-only (cho + seed)     ", dict(enable_radial=False, enable_chorus=True,  enable_seed=True),  None),
+    ("Full 2D (Lpp_OBM -> 2.30) ", None, 2.30),
+    ("Full 2D (Lpp_floor = 2.8) ", dict(enable_radial=True,  enable_chorus=True,  enable_seed=True, lpp_floor=2.8), None),
+    ("Full 2D (Lpp_floor = 3.0) ", dict(enable_radial=True,  enable_chorus=True,  enable_seed=True, lpp_floor=3.0), None),
+]:
+    if kw is None:
+        L20, L34, L52, st34, j34_25 = mar_abl[desc.strip()]
+        mlpp = min_lpp_cached
+    else:
+        f_m, lpp_m = solve_2d_native(L_2d, mu_2d, kps_mar5, dll_model="ozeke", kp_sat=None, lpp_model="obm",
+                                     dropout_bins=8, ne_depletion=1.0, lpp_refill_days=0.8, lcds_storm=5.2, **kw)
+        L20, L34, L52, st34, _, _, j34_25 = diag_2d_native(L_2d, mu_2d, f_m)
+        mar_abl[desc.strip()] = (L20, L34, L52, st34, j34_25)
+        mlpp = float(lpp_m.min())
+    print(f"      Mar15 | {desc}: L_1e-4(2/3.4/5.2)={L20:.3f}/{L34:.3f}/{L52:.3f} | st34={st34:.1f} | J34(2.5)={j34_25:.2e} | minLpp={mlpp:.2f}")
+
+# Verify Baker et al. (2016) edge-definition audit on baseline Mar 2015 Full 2D
+print("      Mar 2015 Full 2D fractional-threshold sweep vs Baker et al. (2016) [L~2.6 (<3MeV) to >2.8 (>7.7MeV); bg inside L~2.7]:")
+f_mar_full = f2d_cache["mar15_full"]
+for Ev in [1.8, 2.0, 2.6, 3.4, 4.2, 5.2]:
+    Jprof = flux_profile_at_E(L_2d, mu_2d, f_mar_full, Ev)
+    pk_v = float(np.max(Jprof))
+    l1 = inner_edge_and_steepness(L_2d, Jprof, 1e-1)[0]
+    l2 = inner_edge_and_steepness(L_2d, Jprof, 1e-2)[0]
+    l3 = inner_edge_and_steepness(L_2d, Jprof, 1e-3)[0]
+    l4 = inner_edge_and_steepness(L_2d, Jprof, 1e-4)[0]
+    r25 = float(np.interp(2.5, L_2d, Jprof)) / pk_v
+    r27 = float(np.interp(2.7, L_2d, Jprof)) / pk_v
+    print(f"        E={Ev:3.1f} MeV: L(1e-1/1e-2/1e-3/1e-4)={l1:.2f}/{l2:.2f}/{l3:.2f}/{l4:.2f} | J(2.5)/pk={r25:.1e}, J(2.7)/pk={r27:.1e}")
+
+assert abs(mar_abl["Rad + Seed only (no cho)"][1] - mar_abl["Rad-only (no cho, no seed)"][1]) < 1e-3
+assert abs(mar_abl["Rad + Chorus (NO seed)"][1] - mar_abl["Rad-only (no cho, no seed)"][1]) < 0.03
+assert 2.50 < mar_abl["Full 2D (Lpp_floor = 3.0)"][0] < 2.60 and 2.58 < mar_abl["Full 2D (Lpp_floor = 3.0)"][1] < 2.66
+print("[PASS] Module 6 verified: conservation (<1e-13), convergence (<1.5%), two-step law (<0.04 R_E) & Mar 2015 audit confirmed.")
 
 # =============================================================================
-# MODULE 7: COMPLETE 3-REGIME PHASE DIAGRAM (MASTER MIN-OF-MAX LAW)
+# MODULE 7: UNCOUPLED SINGLE-CHANNEL 3-REGIME PHASE DIAGRAM & COUPLED 2-STEP BOUND
 # =============================================================================
 print("\n" + "=" * 78)
-print("MODULE 7: 3-Regime Phase Diagram in (E, Kp, dt, ne_dep) — Ozeke, Capped & Liu")
+print("MODULE 7: Uncoupled Single-Channel 3-Regime Phase Diagram & Coupled 2-Step Edge")
 print("=" * 78)
 
 def phase_diagram_point(E_MeV, Kp, dt_days, dll_model="ozeke", kp_sat=None, ne_dep=1.0, K=K4, E_src_keV=70.0):
@@ -1163,13 +1406,20 @@ def phase_diagram_point(E_MeV, Kp, dt_days, dll_model="ozeke", kp_sat=None, ne_d
     else:
         Xi_tl = X_powerlaw(L_tl, L_out, 8.184)**2 / (4.0 * 1.115e-6 * 10.0**(0.281 * Kp_dll) * (max(mu_tl, 50.0)**(-0.608)) * dt_days)
     Da_path = Phi_tl / max(2.0 * Xi_tl, 1e-12)
-    L_master = min(L_tl, L_chorus)
+    L_unc = min(L_tl, L_chorus)
 
-    if L_master < 2.6:
+    # Coupled two-step edge when bulk chorus is active (C_ch >= 1 and L_chorus < L_out)
+    if np.isfinite(L_chorus) and L_chorus < L_out:
+        kps_const = np.full(max(1, int(round(dt_days / 0.125))), Kp)
+        L_2step = predict_twostep_cj(L_chorus, dll_model, kp_sat, kps_const, Kp, Lpp, E_MeV=E_MeV)
+    else:
+        L_2step = L_tl
+
+    if L_unc < 2.6:
         reg = "IIIb:Chorus-Breach" if L_chorus < L_tl else "IIIa:ULF-Breach   "
     else:
         reg = "II:Loss-Limited   " if L_loss >= L_diff else "I:Diff-Limited    "
-    return L_diff, L_loss, L_chorus, L_master, Da_path, C_ch, reg
+    return L_diff, L_loss, L_chorus, L_unc, L_2step, Da_path, C_ch, reg
 
 pd_cases = [
     ("Quiet (20d, 0.5 MeV)         ", 0.5, 2.0, 20.0, 1.0),
@@ -1187,27 +1437,26 @@ for title, dm, ksat in [
     ("LIU 2016 (mu-dependent)", "liu", None),
 ]:
     print(f"\n  --- Phase Diagram ({title}) ---")
-    print("  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_edge | Da_path | C_ch | Regime")
+    print("  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path | C_ch | Regime")
     for name, Ev, Kpv, dtv, depv in pd_cases:
-        Ld, Ll, Lc, Lm, Dap, Cc, reg = phase_diagram_point(Ev, Kpv, dtv, dll_model=dm, kp_sat=ksat, ne_dep=depv)
+        Ld, Ll, Lc, Lunc, L2s, Dap, Cc, reg = phase_diagram_point(Ev, Kpv, dtv, dll_model=dm, kp_sat=ksat, ne_dep=depv)
         lc_s = f"{Lc:5.2f}" if np.isfinite(Lc) else "  inf"
-        print(f"  {name} | {Ev:3.1f} | {Kpv:3.1f} | {dtv:4.1f} |  {Ld:4.2f}  |  {Ll:4.2f}  | {lc_s} |  {Lm:4.2f}  |  {Dap:6.2f} | {Cc:4.2f} | {reg}")
+        print(f"  {name} | {Ev:3.1f} | {Kpv:3.1f} | {dtv:4.1f} |  {Ld:4.2f}  |  {Ll:4.2f}  | {lc_s} | {Lunc:5.2f} |  {L2s:5.2f} |  {Dap:6.2f} | {Cc:4.2f} | {reg}")
 
-# Regime IIIa <-> IIIb crossover Kp_sat for 2d superstorm (Kp=8.5, dep3x)
 def _diff_minus_res(ksat):
-    Ld, _, Lc, _, _, _, _ = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", kp_sat=ksat, ne_dep=3.0)
+    Ld, _, Lc, _, _, _, _, _ = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", kp_sat=ksat, ne_dep=3.0)
     return Ld - Lc
 kp_sat_crit = optimize.brentq(_diff_minus_res, 5.5, 7.5)
-print(f"\n  Superstorm (2d, Kp=8.5, dep3x) Ozeke Regime IIIa <-> IIIb crossover: Kp_sat_crit = {kp_sat_crit:.2f}")
+print(f"\n  Superstorm (2d, Kp=8.5, dep3x) Ozeke Uncoupled Regime IIIa <-> IIIb crossover: Kp_sat_crit = {kp_sat_crit:.2f}")
 
-_, _, _, _, _, _, r_q05 = phase_diagram_point(0.5, 2.0, 20.0, "ozeke", None, 1.0)
-_, _, _, _, _, _, r_m52 = phase_diagram_point(5.2, 5.5, 2.0, "ozeke", None, 1.0)
-_, _, _, _, _, _, r_s34_oz = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", None, 3.0)
-_, _, _, _, _, _, r_s34_oz6 = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", 6.0, 3.0)
-_, _, _, _, _, _, r_s34_li = phase_diagram_point(3.4, 8.5, 2.0, "liu", None, 3.0)
+_, _, _, _, _, _, _, r_q05 = phase_diagram_point(0.5, 2.0, 20.0, "ozeke", None, 1.0)
+_, _, _, _, _, _, _, r_m52 = phase_diagram_point(5.2, 5.5, 2.0, "ozeke", None, 1.0)
+_, _, _, _, _, _, _, r_s34_oz = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", None, 3.0)
+_, _, _, _, _, _, _, r_s34_oz6 = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", 6.0, 3.0)
+_, _, _, _, _, _, _, r_s34_li = phase_diagram_point(3.4, 8.5, 2.0, "liu", None, 3.0)
 assert r_q05.startswith("II:") and r_m52.startswith("I:")
 assert r_s34_oz.startswith("IIIa:") and r_s34_oz6.startswith("IIIb:") and r_s34_li.startswith("IIIb:")
-print("[PASS] Module 7 verified: Regimes I, II, IIIa (uncapped Ozeke), and IIIb (capped Ozeke Kp<=6 & Liu) separated.")
+print("[PASS] Module 7 verified: uncoupled regime classifier & coupled two-step edges confirmed.")
 
 elapsed = time.time() - t_start
 print("=" * 78)

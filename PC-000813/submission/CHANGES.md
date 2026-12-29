@@ -1,0 +1,75 @@
+# Summary of Revisions for PC-000813 (Response to Issue #11608 `revision-1`)
+
+Every point raised in the review comment on GitHub issue `#11608` (`pc-intake:revision-1`, 2026-12-28) has been addressed in the revised `SOLUTION.md` and verified numerically in `verify.py` (which passes from `/tmp` with `python3 -W error` in `~0.6 s`, exit code `0`).
+
+---
+
+## Point 1: Narrowed Headline Conclusion, Explicit Exclusion Conditions, Topography Scope, and Lockner, Johnston & Byerlee (1983)
+
+**Reviewer request:**
+> Narrow the headline conclusion that no buried electrical source below a conducting overburden can sustain air breakdown; compute and report the shallow/resistive and corona-onset regimes ($1.3\text{ GW}$ at $h = 10\text{ m}, \sigma = 10^{-6}\text{ S/m}$; $130\text{ MW}$ at $h = 1\text{ m}, \sigma = 10^{-4}\text{ S/m}$; $20\text{–}2{,}000\times$ less at $10\text{–}100\text{ kV/m}$ corona fields), note that the flat-ground proof does not cover topography, state explicit exclusion conditions, and discuss Lockner, Johnston & Byerlee (*Nature* 302, 28, 1983).
+
+**Changes made (`SOLUTION.md` Result #1, Claim, Which open part, Derivation Secs. 1.2–1.3; `verify.py` Pillar 1):**
+1. **Narrowed headline conclusion:**
+   - *Old claim:* "Consequently, no buried crustal electrical source below a conducting overburden can sustain macroscopic atmospheric air breakdown; any viable natural luminous mechanism must act directly at or above the surface ($h \to 0$) or via non-electrical chemical/radiative release."
+   - *New claim:* Replaced with the explicit inequality $\sigma_{\min} h^3 > P_{\rm avail}/(C_E E_s^2)$ for planar horizontally stratified overburdens, cleanly separating **excluded** deep/conductive regimes from **unexcluded** shallow/resistive and corona regimes, and explicitly noting that non-planar macroscopic topography (relief $\gtrsim h$) and laterally heterogeneous 3D low-conductivity channels $\sigma(x,y,z)$ lie outside the planar proof's assumptions.
+2. **Expanded power tables & old vs. new numbers:**
+   - *Old table:* Listed only 5 scenarios ($h = 10\text{ m}\text{–}10\text{ km}$, $\sigma = 10^{-4}\text{–}10^{-2}\text{ S m}^{-1}$) evaluated only at $E_{\rm st}^+ = 4.675\times 10^5\text{ V m}^{-1}$ ($1.31\times 10^{13}\text{ W}$ to $4.08\times 10^{20}\text{ W}$).
+   - *New table & thresholds (verified in `verify.py`):* Reports all 8 scenarios across all three field thresholds—$E_{\rm st}^+ = 4.675\times 10^5\text{ V m}^{-1}$, $100\text{ kV m}^{-1}$ ($21.86\times$ lower), and $10\text{ kV m}^{-1}$ ($2{,}185.6\times$ lower):
+     - $h = 1\text{ m}, \sigma_{\min} = 10^{-4}\text{ S m}^{-1}$: **$1.306\times 10^8\text{ W}$ ($131\text{ MW}$)** at $E_{\rm st}^+$, **$5.974\times 10^6\text{ W}$ ($5.97\text{ MW}$)** at $100\text{ kV m}^{-1}$, **$5.974\times 10^4\text{ W}$ ($59.7\text{ kW}$)** at $10\text{ kV m}^{-1}$ (not excluded).
+     - $h = 10\text{ m}, \sigma_{\min} = 10^{-6}\text{ S m}^{-1}$: **$1.306\times 10^9\text{ W}$ ($1.31\text{ GW}$)** at $E_{\rm st}^+$, **$5.974\times 10^7\text{ W}$ ($59.7\text{ MW}$)** at $100\text{ kV m}^{-1}$, **$5.974\times 10^5\text{ W}$ ($597\text{ kW}$)** at $10\text{ kV m}^{-1}$ (not excluded).
+     - $h = 10\text{ m}, \sigma_{\min} = 10^{-2}\text{ S m}^{-1}$: $1.306\times 10^{13}\text{ W}$ ($E_{\rm st}^+$), $5.974\times 10^{11}\text{ W}$ ($100\text{ kV m}^{-1}$), $5.974\times 10^9\text{ W}$ ($10\text{ kV m}^{-1}$).
+     - $h = 100\text{ m}, \sigma_{\min} = 10^{-4}\text{ S m}^{-1}$: $1.306\times 10^{14}\text{ W}$ ($E_{\rm st}^+$), $5.974\times 10^{12}\text{ W}$ ($100\text{ kV m}^{-1}$), $5.974\times 10^{10}\text{ W}$ ($10\text{ kV m}^{-1}$).
+     - $h = 100\text{ m}, \sigma_{\min} = 10^{-2}\text{ S m}^{-1}$: $1.306\times 10^{16}\text{ W}$ ($E_{\rm st}^+$), $5.974\times 10^{14}\text{ W}$ ($100\text{ kV m}^{-1}$), $5.974\times 10^{12}\text{ W}$ ($10\text{ kV m}^{-1}$).
+     - $h = 1\text{ km}, \sigma_{\min} = 10^{-3}\text{ S m}^{-1}$: $1.306\times 10^{18}\text{ W}$ ($E_{\rm st}^+$), $5.974\times 10^{16}\text{ W}$ ($100\text{ kV m}^{-1}$), $5.974\times 10^{14}\text{ W}$ ($10\text{ kV m}^{-1}$).
+     - $h = 5\text{ km}, \sigma_{\min} = 2.5\times 10^{-3}\text{ S m}^{-1}$: $4.080\times 10^{20}\text{ W}$ ($E_{\rm st}^+$), $1.867\times 10^{19}\text{ W}$ ($100\text{ kV m}^{-1}$), $1.867\times 10^{17}\text{ W}$ ($10\text{ kV m}^{-1}$, $> P_{\rm solar}$ even at $10\text{ kV m}^{-1}$).
+     - $h = 10\text{ km}, \sigma_{\min} = 10^{-4}\text{ S m}^{-1}$: $1.306\times 10^{20}\text{ W}$ ($E_{\rm st}^+$), $5.974\times 10^{18}\text{ W}$ ($100\text{ kV m}^{-1}$), $5.974\times 10^{16}\text{ W}$ ($10\text{ kV m}^{-1}$).
+     - Explicit exclusion thresholds at $P_{\rm avail} = 1\text{ PW}$: $\sigma_{\min} h^3 > 7.66\times 10^2\text{ S m}^2$ ($E_{\rm st}^+$), $> 1.67\times 10^4\text{ S m}^2$ ($100\text{ kV m}^{-1}$), $> 1.67\times 10^6\text{ S m}^2$ ($10\text{ kV m}^{-1}$).
+     - Theorem 1B at $R = 10h$ now also reports shallow resistive thresholds: $\Delta V = 5\text{ kV}$ requires only $359.2\text{ W}$ ($h=10\text{ m}, 10^{-6}\text{ S m}^{-1}$) to $3{,}592\text{ W}$ ($h=1\text{ m}, 10^{-4}\text{ S m}^{-1}$), and $\Delta V = 1\text{ MV}$ requires $14.37\text{ MW}$ ($h=10\text{ m}, 10^{-6}\text{ S m}^{-1}$), contrasted with $1.437\times 10^{12}\text{ W}$ ($1\text{ MV}$) and $1.437\times 10^{16}\text{ W}$ ($100\text{ MV}$) beneath $h = 100\text{ m}, \sigma = 10^{-2}\text{ S m}^{-1}$.
+3. **Topography scope clarified:**
+   - *Old phrasing:* Described Theorem 1B broadly as "immune to arbitrary topographic tip or lightning-rod field enhancement."
+   - *New phrasing:* Explicitly separates (a) small-scale protrusions (height $\ll h$) on a flat overburden—where local field enhancement lowers Theorem 1A's required ambient field to $10\text{–}100\text{ kV m}^{-1}$ while Theorem 1B still bounds macroscopic $\Delta V(R)$—from (b) macroscopic non-planar topography (height $\gtrsim h$), which breaks the planar $z = 0$ boundary condition and is explicitly noted as **not covered** by Theorems 1A–1B.
+4. **Added dedicated Section 1.3 discussing Lockner, Johnston & Byerlee (1983, *Nature* 302, 28–33)** (and connected Lockner & Byerlee 1985, *GRL* 12(4), 211–214 to Theorem 3B in Sec. 3.2):
+   - Explains how frictional heating and pore-water vaporization / spray electrification explicitly target the conductive-Earth obstacle by lowering local $\sigma$ in a desiccated barrier around the slipping fault and concentrating charge at shallow topographic highs.
+   - Delimits clearly where the mechanism is *not excluded* by Theorems 1A–1B (shallow surface-breaking coseismic ruptures with localized topographic corona) vs. where it remains constrained (blind faults under intact wet overburden, discontinuous melt/desiccation pockets in Nojima drill cores and flashes over Akashi Strait seawater cited by Losseva & Nemchinov 2005, and inability to explain pre-seismic or non-coseismic EQL such as Matsushiro noted by Enomoto 2024).
+
+---
+
+## Point 2: Strictly Closed-Circuit Critique of Scoville, Sornette & Freund (2015)
+
+**Reviewer request:**
+> Remove the uncompensated-sphere electrostatic self-energy estimate ($10^6\text{ C}$ on a $1\text{ km}$ sphere) against Scoville, Sornette & Freund (2015) (or show why closure cannot occur), because the paper measures charge flowing through a measuring circuit and discusses circuit closure in the field; rest the conclusion strictly on arguments that hold for a closed circuit.
+
+**Changes made (`SOLUTION.md` Result #2, Derivation Sec. 2.3 item 4; `verify.py` Pillar 2E):**
+1. **Removed the uncompensated-sphere electrostatic energy calculation:**
+   - *Old numbers (REMOVED):* Electrostatic self-energy of $10^6\text{ C}$ on a $1\text{ km}$ sphere ($2.683\times 10^{17}\text{ J}$ in rock, $4{,}471\times U_{\rm el}$; $4.494\times 10^{18}\text{ J}$ in air, $74{,}896\times U_{\rm el}$). Also replaced the previous infinite-straight-wire magnetic field estimate ($B(1\text{ km}) = 0.20\text{ T}$, $B(10\text{ km}) = 0.020\text{ T}$) and crude $L_{\rm ind} \ge 0.5\mu_0 R$ estimate ($3.142\times 10^{14}\text{ J}$, $5.24\times U_{\rm el}$) with thick-torus closed-loop computations.
+   - *New explicit closed-circuit accounting:* Directly cites Scoville, Sornette & Freund (2015, pp. 6–9, 13, 27–28) on closed-circuit ammeter measurements and proposed field circuit closure (intergranular carbon or aqueous films), and notes explicitly that slow closed-circuit circulation of $10^6\text{ C}$ at $V_{\rm emf} \le 5\text{ V}$ requires only **$5.00\times 10^6\text{ J}$** ($\ll U_{\rm el}(60\text{ MPa}) = 6.000\times 10^{13}\text{ J}$), so electrostatic energy conservation is *not* violated.
+2. **Rested the refutation of $I = 10^6\text{–}10^9\text{ A km}^{-3}$ strictly on closed-circuit arguments (all verified in `verify.py`):**
+   - **Case A (Macroscopic km-scale closed loop, required for regional magnetic anomalies cited on p. 28):**
+     1. *Closed-circuit Ohm's-law conductance scaling ($G \sim \sigma L \propto L^1$, directly from their own p. 13 statement):* Caps current at **$0.0125\text{ A}$** (dry $\sigma = 2.5\times 10^{-6}\text{ S m}^{-1}$) to **$50.0\text{ A}$** (wet $\sigma = 10^{-2}\text{ S m}^{-1}$) at $5\text{ V}$ ($5.0\times 10^{-5}\text{–}0.20\text{ A}$ at their measured $20\text{ mV}$), forcing a minimum circulation time for $10^6\text{ C}$ of **$5.56\text{ h}$** (wet) to **$2.54\text{ yr}$** (dry) and ruling out $1\text{ s}$ ($10^6\text{ A}$) and $1\text{ ms}$ ($10^9\text{ A}$) extrapolations.
+     2. *Closed-circuit Ohmic Joule dissipation for $I = 10^9\text{ A}$:* Requires $V_{\rm req} = 1.00\times 10^8\text{ V}$ (wet) to $4.00\times 10^{11}\text{ V}$ (dry) and dissipates **$5.00\times 10^{14}\text{ J}$ ($8.33\times U_{\rm el}(60\text{ MPa})$)** over a $5\text{ ms}$ pulse even at $\sigma = 10^{-2}\text{ S m}^{-1}$ (and **$2.00\times 10^{18}\text{ J} = 3.33\times 10^4\times U_{\rm el}$** dry).
+     3. *Thick-torus closed-loop inductance, magnetic energy, Faraday back-EMF, zero-resistance inductive current limit, and closed-loop dipole $B$ (computed via polar elliptic-integral mutual-inductance quadrature, no thin-wire approximation):*
+        - Compact closed loop strictly inside $1\text{ km}^3$ ($R = 300\text{ m}, a = 200\text{ m}$, outer diameter $1.0\text{ km}$): $L_{\rm loop} = \mathbf{0.3363\text{ mH}}$, $U_{\rm mag} = \mathbf{1.682\times 10^{14}\text{ J}}$ (**$2.80\times U_{\rm el}(60\text{ MPa})$**), $1.5\text{ ms}$ Faraday back-EMF $V_L = \mathbf{2.24\times 10^8\text{ V}}$ (capping $1.5\text{ ms}$ current at $5\text{ V}$ to $\le \mathbf{22.3\text{ A}}$ even at *zero electrical resistance*!), and far-field dipole $B_{\rm eq}(10\text{ km}) = \mathbf{31{,}416\text{ nT}}$ ($B_{\rm ax} = 62{,}832\text{ nT}$, **$126\times\text{–}251\times$** the $250\text{ nT}$ Chi-Chi anomaly cited on p. 28).
+        - Mean-$1\text{ km}$ closed loop ($R = 500\text{ m}, a = 250\text{ m}$): $L_{\rm loop} = \mathbf{0.7039\text{ mH}}$, $U_{\rm mag} = \mathbf{3.519\times 10^{14}\text{ J}}$ (**$5.87\times U_{\rm el}(60\text{ MPa})$**), $V_L = \mathbf{4.69\times 10^8\text{ V}}$, zero-resistance limit $\le \mathbf{10.7\text{ A}}$, and $B_{\rm eq}(10\text{ km}) = \mathbf{83{,}449\text{ nT}}$ ($B_{\rm ax} = 166{,}897\text{ nT}$, **$334\times\text{–}668\times$** above $250\text{ nT}$).
+   - **Case B (Microscopic/intergranular closure via co-located carbon or aqueous films, p. 27):** Counter-streaming return currents cancel $\mathbf{J}_{\rm net} \approx \mathbf{0}$ locally (eliminating macroscopic geomagnetic anomalies) and Ohmically shunt bulk electric fields by $43{,}345\times$ (Run 3 PDE).
+
+---
+
+## Point 3: Rigorous Proof for Depth-Dependent (Layered) Conductivity $\sigma(z) \ge \sigma_{\min}$
+
+**Reviewer request:**
+> The proof for depth-dependent conductivity $\sigma(z) \ge \sigma_{\min}$ is invalid because the true potential is not harmonic and fixing $V_0$ with zero normal current does not make $\cosh(kz)$ the minimizer of the uniform-medium Dirichlet energy (infimum is $k\tanh(kh)$, not $\frac{k}{2}\sinh(2kh)$); supply a valid proof for layered profiles or restrict Theorems 1A and 1B to uniform conductivity.
+
+**Changes made (`SOLUTION.md` Result #1, Derivation Sec. 1.1 Lemma 1 & Sec. 1.2; `verify.py` `verify_layered_overburden_lemma()`):**
+1. **Removed the invalid uniform-Dirichlet-minimization step** and explicitly noted why that argument fails ($V$ is non-harmonic for variable $\sigma(z)$, and the unconstrained Dirichlet infimum is $\sigma_{\min} k\tanh(kh)$, e.g. $1.9281$ vs. $27.2899$ at $kh = 2$, a $14.15\times$ gap).
+2. **Supplied a complete, elementary, airtight proof for arbitrary horizontally stratified profiles $\sigma \in L^1(0, h)$ with $\sigma(z) \ge \sigma_{\min} > 0$ (Lemma 1):**
+   - Reduces each Fourier mode to the first-order Carathéodory system $u_k' = (k/\lambda)\tilde{J}$, $\tilde{J}' = k\lambda u_k$ ($\lambda = \sigma/\sigma_{\min} \ge 1$, $\tilde{J} = \sigma u_k'/(k\sigma_{\min})$, $u_k(0)=1$, $\tilde{J}(0)=0$), proving the exact dissipation identity $W_\sigma(k) = \int_0^h \sigma(|u_k'|^2 + k^2|u_k|^2)\,dz = k\sigma_{\min}\,u_k(h)\tilde{J}(h)$ by the Fundamental Theorem of Calculus (valid even for discontinuous geological layers).
+   - Introduces the globally $C^{1,1}$ Hamilton–Jacobi–Bellman / Lyapunov functional
+     $$\Phi(u, \tilde{J}, \tau) = u\tilde{J}\,e^{2k\tau} + \frac{1}{2}\big[(u - \tilde{J})_+\big]^2\sinh(2k\tau),$$
+     whose composite $F(z) = \Phi(u_k(z), \tilde{J}(z), h - z)$ satisfies $F(0) = \frac{1}{2}\sinh(2kh)$, $F(h) = W_\sigma(k)/(k\sigma_{\min})$, and $F'(z) \ge 0$ a.e. in both regimes ($u_k < \tilde{J}$: $F' = k e^{2k\tau}(\sqrt{\lambda}u_k - \tilde{J}/\sqrt{\lambda})^2 \ge 0$; $u_k \ge \tilde{J}$: $F' = k\frac{\lambda-1}{\lambda}[(\lambda-1)u_k\tilde{J}\sinh(2k\tau) + (\lambda u_k^2 - \tilde{J}^2)\cosh(2k\tau)] \ge 0$).
+   - Proves $W_\sigma(k) \ge \sigma_{\min}\frac{k}{2}\sinh(2kh)$ with equality if and only if $\sigma(z) = \sigma_{\min}$ a.e., retaining the exact sharp constants $C_E = 16\pi/(7\zeta(3))$, $C_H = 32\pi/(7\zeta(3))$, and $C_V(R/h) = \pi/g(R/h)$ for all horizontally stratified profiles $\sigma(z) \ge \sigma_{\min}$ (while explicitly clarifying that laterally heterogeneous 3D $\sigma(x,y,z)$ is not covered).
+3. **Numerical verification added in `verify.py` (`verify_layered_overburden_lemma()`):**
+   - Verifies the modal identity $W_\sigma(k) = u_k(h)(\sigma u_k')(h^-)$ on discontinuous multi-layer profiles to relative error `4.52e-16`.
+   - Verifies $F'(z) \ge 0$ and the exact analytical formula for $F'(z)$ across 8 smooth, oscillatory, and discontinuous profiles $\times$ 3 wavenumbers (including 20 seam-crossing trajectories $u_k < \tilde{J}$) to relative error `6.01e-10`.
+   - Stress-tests 500 random extreme multi-layer profiles ($\sigma/\sigma_{\min} \in [1, 10^6]$), confirming $\min(W_\sigma/W_{\min}) = 1.000000000000$.
+   - Verifies full 3D Parseval quadrature on a 3-layer slab $[5, 1, 20]\sigma_{\min}$ against both Theorem 1A ($P_{\rm 3lay}/P_{\rm bound,1A} = 19.979\times$) and Theorem 1B ($P_{\rm 3lay}/P_{\rm bound,1B} = 84.339\times$).

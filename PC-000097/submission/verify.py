@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-97 (PC-000097):
+Verification script for Physics Commons PC-97 (PC-000097, revision of issue #11488):
 Kinematically coherent satellite planes around the Milky Way and Andromeda.
 
 Self-contained Python 3 script using ONLY stdlib, numpy, and scipy (no network).
 Independently derives, validates, and reproduces every analytical theorem and
 numerical value reported in SOLUTION.md on verbatim primary observational catalogs:
-  - MW 11 classical satellites: Sawala et al. (2023, arXiv:2205.02860, Tables 1-2)
+  - MW 11 classical satellites: Sawala et al. (2023, arXiv:2205.02860, Tables A1-A2)
   - MW 73 dwarf galaxies: Martínez-García (2026, arXiv:2609.02245, Table A.1)
-  - MW 150 globular clusters: Riley & Strigari (2020, arXiv:2001.11564, Tables A1-A3)
+  - MW 150 globular clusters: Riley & Strigari (2020, arXiv:2001.11564, Tables B1-B3)
   - M31 37 satellite systems: Savino et al. (2022, arXiv:2206.02801, Table 2),
     Conn et al. (2012, arXiv:1209.4952, Table 2), Collins et al. (2013, arXiv:1302.6590),
     McConnachie (2012, arXiv:1204.1562), Martin et al. (2014, arXiv:1408.5130),
@@ -60,11 +60,49 @@ def fib_sphere(M):
     th = np.pi * (1.0 + 5.0**0.5) * i
     return np.column_stack([np.sin(phi)*np.cos(th), np.sin(phi)*np.sin(th), np.cos(phi)])
 
-def gini(r):
-    rs = np.sort(r)
+def gini_inertia(r):
+    """Exact Gini coefficient of inertia, Eq. (3) of Sawala et al. (2023, arXiv:2205.02860)."""
+    r2s = np.sort(np.asarray(r, dtype=np.float64)**2)
+    n = len(r2s)
+    idx = np.arange(1, n + 1, dtype=np.float64)
+    return float(np.sum((2.0 * idx - n - 1.0) * r2s) / ((n - 1.0) * np.sum(r2s)))
+
+def gini_linear(r):
+    """Linear-radius Gini coefficient (retained only for provenance comparison)."""
+    rs = np.sort(np.asarray(r, dtype=np.float64))
     n = len(rs)
-    idx = np.arange(1, n + 1)
-    return float(np.sum((2*idx - n - 1) * rs) / (n * np.sum(rs)))
+    idx = np.arange(1, n + 1, dtype=np.float64)
+    return float(np.sum((2.0 * idx - n - 1.0) * rs) / (n * np.sum(rs)))
+
+def eigvals_sym3x3_fast(m00, m11, m22, m01, m02, m12):
+    """
+    Exact closed-form (Smith 1961 / Kopp 2008) minimum and maximum eigenvalues
+    of vectorized 3x3 real symmetric positive-semidefinite matrices.
+    """
+    q = (m00 + m11 + m22) / 3.0
+    b00 = m00 - q; b11 = m11 - q; b22 = m22 - q
+    p2 = (b00*b00 + b11*b11 + b22*b22 + 2.0*(m01*m01 + m02*m02 + m12*m12)) / 6.0
+    p = np.sqrt(np.maximum(p2, 1e-300))
+    invp = 1.0 / p
+    c00 = b00 * invp; c11 = b11 * invp; c22 = b22 * invp
+    c01 = m01 * invp; c02 = m02 * invp; c12 = m12 * invp
+    detB = (c00*(c11*c22 - c12*c12)
+            - c01*(c01*c22 - c12*c02)
+            + c02*(c01*c12 - c11*c02))
+    r = np.clip(0.5 * detB, -1.0, 1.0)
+    phi = np.arccos(r) / 3.0
+    eig_max = q + 2.0 * p * np.cos(phi)
+    eig_min = q + 2.0 * p * np.cos(phi + 2.0 * np.pi / 3.0)
+    return np.maximum(eig_min, 0.0), np.maximum(eig_max, 1e-300)
+
+def wilson_ci95(k, n):
+    """95% Wilson score confidence interval for binomial proportion k/n."""
+    z = 1.959963984540054
+    p = k / n
+    denom = 1.0 + z*z / n
+    center = (p + z*z / (2.0 * n)) / denom
+    half = z * math.sqrt((p * (1.0 - p) + z*z / (4.0 * n)) / n) / denom
+    return max(0.0, center - half), min(1.0, center + half)
 
 def p_cond_co(theta_pred_deg, alpha_deg=36.87):
     th = np.asarray(theta_pred_deg, dtype=float) * DEG2RAD
@@ -98,8 +136,8 @@ def nfw_vesc(r_kpc, M200=1.5e12, c=10.0, H0=67.4):
 # =====================================================================
 # VERBATIM PRIMARY OBSERVATIONAL CATALOGS
 # =====================================================================
-# 1. Sawala+23 (2205.02860) Tables 1-2: 11 classical MW satellites
-# (name, ra, dec, dist_modulus, pm_ra, pm_dec, r_GC_tab2)
+# 1. Sawala+23 (2205.02860) Tables A1-A2: 11 classical MW satellites
+# (name, ra, dec, dist_modulus, pm_ra, pm_dec, r_GC_tabA2)
 MW_CL11_S23 = [
     ("LMC",         80.9, -69.8, 18.477,  1.850,  0.234,  49.1),
     ("SMC",         13.2, -72.8, 18.977,  0.797, -1.220,  59.7),
@@ -124,6 +162,8 @@ M31_INFO = {
 M31_PMS = {
     "Wu26_DR4":     (36.57, 2.15, -24.93,  2.29),
     "HST_Sats":     (34.30, 8.40, -20.20,  7.80),
+    # Sawala+26 evaluates Gaia Collaboration+26 DR4 fiducial (19^{+2+1}_{-7-2}, -68^{+2+5}_{-17-4});
+    # (5.0, 12.0) is a symmetric Gaussian approximation to the asymmetric stat+sys errors.
     "Sawala26_DR4": (19.00, 5.00, -68.00, 12.00),
     "Radial_MW":    (36.38, 0.00, -20.24,  0.00),
 }
@@ -412,16 +452,48 @@ def run_section_1():
     print("SECTION 1: EXACT WEIGHTED-INERTIA-TENSOR, ZoA, & NON-SUFFICIENCY THEOREMS")
     print("=" * 78)
     rng = np.random.default_rng(202601)
-    r_cl = np.array([x[6] for x in MW_CL11_S23])
+
+    # Validate fast closed-form 3x3 eigensolver against np.linalg.eigvalsh
+    A_val = rng.normal(size=(10000, 11, 3))
+    M_val = np.einsum("mni,mnj->mij", A_val, A_val)
+    ev_np = np.linalg.eigvalsh(M_val)
+    emin_f, emax_f = eigvals_sym3x3_fast(
+        M_val[:,0,0], M_val[:,1,1], M_val[:,2,2],
+        M_val[:,0,1], M_val[:,0,2], M_val[:,1,2]
+    )
+    ca_err = float(np.max(np.abs(np.sqrt(np.maximum(ev_np[:,0], 0.0)/ev_np[:,2]) - np.sqrt(emin_f/emax_f))))
+    assert ca_err < 1e-13, f"Fast 3x3 eigensolver mismatch: {ca_err}"
+    print(f"  Fast 3x3 eigensolver validated vs eigvalsh (10,000 matrices): max |diff c/a| = {ca_err:.2e}")
+
+    # Observed MW 11 classical axis ratios from Sawala+23 Table A1
+    R_SUN_S23, Z_SUN_S23 = 8.178, 0.0208
+    pos_s23 = []
+    for x in MW_CL11_S23:
+        d_kpc = 10.0**((x[3] - 10.0) / 5.0)
+        u_s, _, _ = radec_to_gal_basis(x[1], x[2])
+        pos_s23.append(d_kpc * u_s + np.array([-R_SUN_S23, 0.0, Z_SUN_S23]))
+    pos_s23 = np.array(pos_s23)
+    ev_obs_h = np.linalg.eigvalsh(pos_s23.T @ pos_s23 / len(pos_s23))
+    pos_s23_c = pos_s23 - pos_s23.mean(axis=0)
+    ev_obs_c = np.linalg.eigvalsh(pos_s23_c.T @ pos_s23_c / len(pos_s23))
+    ca_obs_h = math.sqrt(ev_obs_h[0] / ev_obs_h[2])
+    ca_obs_c = math.sqrt(ev_obs_c[0] / ev_obs_c[2])
+    assert abs(ca_obs_c - 0.1830) < 0.001, f"Observed MW c/a_cen mismatch: {ca_obs_c}"
+    print(f"  MW 11 classical observed (Sawala+23 Table A1): c/a_host={ca_obs_h:.4f}, c/a_cen={ca_obs_c:.4f} (published 0.183+/-0.004)")
+
+    r_cl = np.array([x[6] for x in MW_CL11_S23], dtype=np.float64)
     N = len(r_cl)
     w = r_cl**2 / np.sum(r_cl**2)
     S2 = float(np.sum(w**2))
     S3 = float(np.sum(w**3))
     Neff = 1.0 / S2
-    G_mw = gini(r_cl)
-    w_sorted = np.sort(w)[::-1]
-    W_gt3 = float(np.sum(w_sorted[3:]))
-    print(f"MW 11 classical (Sawala+23 r_GC): N={N}, S2={S2:.5f}, N_eff={Neff:.3f}, S3={S3:.5f}, Gini={G_mw:.4f}, W_>3={W_gt3:.4f}")
+    G_in_mw = gini_inertia(r_cl)
+    G_lin_mw = gini_linear(r_cl)
+    w_sorted_desc = np.sort(w)[::-1]
+    W_gt3 = float(np.sum(w_sorted_desc[3:]))
+    assert abs(Neff - 4.1736) < 0.001 and abs(G_in_mw - 0.6560) < 0.0005
+    print(f"  MW 11 classical (Sawala+23 Table A2 r_GC): N={N}, S2={S2:.5f}, N_eff={Neff:.3f}, S3={S3:.5f}, "
+          f"G_inertia(Eq.3)={G_in_mw:.4f} [G_r={G_lin_mw:.4f}], W_>3={W_gt3:.4f}")
 
     # Monte Carlo verification of Theorems 1A & 1B (200,000 draws)
     N_MC = 200000
@@ -462,58 +534,239 @@ def run_section_1():
     assert abs(trQ3c2_mc - trQ3c2_th) / trQ3c2_th < 0.01
     print(f"  Limiting case N=3 equal radii: max(lambda_min)={np.max(np.abs(e3[:,0])):.1e}, E[Tr(Q_c^2)]={trQ3c2_th:.6f} (MC {trQ3c2_mc:.6f})")
 
-    # Factor decomposition of p(c/a <= 0.183) + Theorem 1C ZoA spatial bias
-    def mc_ca(r_vec, bmask_deg=0.0, n_mc=150000, seed=11):
+    # High-precision vectorized MC for consistent-centring decomposition + Theorem 1C
+    def mc_ca_stats(r_vec, bmask_deg=0.0, n_mc=4_000_000, seed=101, chunk=400_000, compute_bn=True):
         rl = np.random.default_rng(seed)
+        r_vec = np.asarray(r_vec, dtype=np.float64)
         n = len(r_vec)
-        s = np.sin(bmask_deg * DEG2RAD)
-        uz = rl.uniform(s, 1.0, (n_mc, n)) * rl.choice([-1.0, 1.0], (n_mc, n))
-        ph = rl.uniform(0, 2*np.pi, (n_mc, n))
-        rh = np.sqrt(1.0 - uz**2)
-        Ul = np.stack([rh*np.cos(ph), rh*np.sin(ph), uz], axis=2)
-        Xl = Ul * r_vec[None, :, None]
-        eh = np.linalg.eigvalsh(np.einsum("mni,mnj->mij", Xl, Xl))
-        ca_h = np.sqrt(np.maximum(eh[:, 0], 0.0) / eh[:, 2])
-        Xcl = Xl - Xl.mean(axis=1, keepdims=True)
-        ec, vc = np.linalg.eigh(np.einsum("mni,mnj->mij", Xcl, Xcl))
-        ca_c = np.sqrt(np.maximum(ec[:, 0], 0.0) / ec[:, 2])
-        bn = np.arcsin(np.abs(vc[:, 2, 0])) * RAD2DEG
-        return ca_h, ca_c, bn
+        r2_sum = float(np.sum(r_vec**2))
+        s = math.sin(bmask_deg * DEG2RAD)
+        cnt_h = 0; cnt_c = 0
+        sum_cah = 0.0; sum_cac = 0.0
+        # Accumulate ensemble-mean normalized inertia tensors E[M] and E[M_c]
+        sum_Mh = np.zeros((3, 3), dtype=np.float64)
+        sum_Mc = np.zeros((3, 3), dtype=np.float64)
+        cah_sub = None; cac_sub = None
+        pbn15_h = np.nan; pbn15_c = np.nan
+        done = 0
+        while done < n_mc:
+            m = min(chunk, n_mc - done)
+            u_raw = rl.uniform(-(1.0 - s), 1.0 - s, size=(m, n))
+            uz = np.where(u_raw >= 0.0, u_raw + s, u_raw - s)
+            ph = rl.uniform(0.0, 2.0 * np.pi, size=(m, n))
+            rh = np.sqrt(1.0 - uz * uz)
+            x = (rh * np.cos(ph)) * r_vec[None, :]
+            y = (rh * np.sin(ph)) * r_vec[None, :]
+            z = uz * r_vec[None, :]
 
-    print("\n  Factor decomposition of p(c/a <= 0.183) for N=11 (150,000 MC draws):")
-    for lbl, r_arr, bm in [
-        ("Equal radii (N_eff=11.00), full sky", np.ones(11), 0.0),
-        ("MW 11 r_GC (N_eff=4.17),   full sky", r_cl, 0.0),
-        ("MW 11 r_GC (N_eff=4.17),   |b|>=12 deg", r_cl, 12.0),
-        ("MW 11 r_GC (N_eff=4.17),   |b|>=19.5 deg", r_cl, 19.5),
-        ("Equal radii (N_eff=11.00), |b|>=19.5 deg", np.ones(11), 19.5),
-    ]:
-        cah, cac, bn = mc_ca(r_arr, bm)
-        s = np.sin(bm * DEG2RAD)
-        mean_ar_th = math.sqrt((2.0 - s - s**2) / (2.0 * (1.0 + s + s**2)))
-        print(f"    {lbl:42s}: p_host={100*np.mean(cah<=0.183):5.2f}% | p_cen={100*np.mean(cac<=0.183):5.2f}% | med_c/a={np.median(cac):.3f} | P(|b_n|<15)={100*np.mean(bn<15):4.1f}% | mean_ar_th={mean_ar_th:.3f}")
+            m00 = np.sum(x*x, axis=1); m11 = np.sum(y*y, axis=1); m22 = np.sum(z*z, axis=1)
+            m01 = np.sum(x*y, axis=1); m02 = np.sum(x*z, axis=1); m12 = np.sum(y*z, axis=1)
+            emin_h, emax_h = eigvals_sym3x3_fast(m00, m11, m22, m01, m02, m12)
+            ca_h = np.sqrt(emin_h / emax_h)
 
-    # Theorem 1D: Non-sufficiency of Gini G AND non-sufficiency of N_eff alone
-    R_bi = (10.0 + 110.0*G_mw) / (10.0 - 11.0*G_mw)
-    r_bi = np.array([1.0]*10 + [R_bi])
-    R_st = (30.0 + 55.0*G_mw) / (30.0 - 66.0*G_mw)
-    r_st = np.array([1.0]*5 + [R_st]*6)
-    R_ne = math.sqrt(brentq(lambda y: (4*y**2 + 7) / (4*y + 7)**2 - S2, 1.0, 100.0))
-    r_ne = np.array([1.0]*7 + [R_ne]*4)
-    assert abs(gini(r_bi) - G_mw) < 1e-12 and abs(gini(r_st) - G_mw) < 1e-12
-    w_ne = r_ne**2 / np.sum(r_ne**2)
-    assert abs(1.0/np.sum(w_ne**2) - Neff) < 1e-10
-    print("\n  Theorem 1D (Non-sufficiency of scalar radial summaries Gini G and N_eff):")
-    for lbl, r_arr in [
-        ("MW 11 classical (actual)", r_cl),
-        ("Iso-Gini bimodal (1+10)",  r_bi),
-        ("Iso-Gini step (5+6)",      r_st),
-        ("Iso-N_eff step (7+4)",     r_ne),
-    ]:
-        wi = r_arr**2 / np.sum(r_arr**2)
-        ws = np.sort(wi)[::-1]
-        _, cac, _ = mc_ca(r_arr, 0.0, n_mc=150000, seed=17)
-        print(f"    {lbl:26s}: G={gini(r_arr):.4f} | N_eff={1/np.sum(wi**2):5.2f} | S3={np.sum(wi**3):.4f} | W_>3={np.sum(ws[3:]):.4f} | med_c/a={np.median(cac):.3f} | p(<=0.183)={100*np.mean(cac<=0.183):5.2f}%")
+            xb = np.mean(x, axis=1); yb = np.mean(y, axis=1); zb = np.mean(z, axis=1)
+            c00 = m00 - n*xb*xb; c11 = m11 - n*yb*yb; c22 = m22 - n*zb*zb
+            c01 = m01 - n*xb*yb; c02 = m02 - n*xb*zb; c12 = m12 - n*yb*zb
+            emin_c, emax_c = eigvals_sym3x3_fast(c00, c11, c22, c01, c02, c12)
+            ca_c = np.sqrt(emin_c / emax_c)
+
+            cnt_h += int(np.sum(ca_h <= 0.183))
+            cnt_c += int(np.sum(ca_c <= 0.183))
+            sum_cah += float(np.sum(ca_h)); sum_cac += float(np.sum(ca_c))
+
+            # Accumulate ensemble-mean tensors (normalized by sum r_i^2)
+            inv_r2 = 1.0 / r2_sum
+            s_m = np.array([
+                [np.sum(m00), np.sum(m01), np.sum(m02)],
+                [np.sum(m01), np.sum(m11), np.sum(m12)],
+                [np.sum(m02), np.sum(m12), np.sum(m22)],
+            ]) * inv_r2
+            s_c = np.array([
+                [np.sum(c00), np.sum(c01), np.sum(c02)],
+                [np.sum(c01), np.sum(c11), np.sum(c12)],
+                [np.sum(c02), np.sum(c12), np.sum(c22)],
+            ]) * inv_r2
+            sum_Mh += s_m; sum_Mc += s_c
+
+            if cah_sub is None:
+                cah_sub = ca_h.copy(); cac_sub = ca_c.copy()
+                if compute_bn:
+                    Mh_b = np.empty((m, 3, 3))
+                    Mh_b[:,0,0]=m00; Mh_b[:,1,1]=m11; Mh_b[:,2,2]=m22
+                    Mh_b[:,0,1]=Mh_b[:,1,0]=m01; Mh_b[:,0,2]=Mh_b[:,2,0]=m02; Mh_b[:,1,2]=Mh_b[:,2,1]=m12
+                    _, vh = np.linalg.eigh(Mh_b)
+                    pbn15_h = float(np.mean(np.abs(vh[:, 2, 0]) < math.sin(15.0 * DEG2RAD)))
+                    Mc_b = np.empty((m, 3, 3))
+                    Mc_b[:,0,0]=c00; Mc_b[:,1,1]=c11; Mc_b[:,2,2]=c22
+                    Mc_b[:,0,1]=Mc_b[:,1,0]=c01; Mc_b[:,0,2]=Mc_b[:,2,0]=c02; Mc_b[:,1,2]=Mc_b[:,2,1]=c12
+                    _, vc = np.linalg.eigh(Mc_b)
+                    pbn15_c = float(np.mean(np.abs(vc[:, 2, 0]) < math.sin(15.0 * DEG2RAD)))
+            done += m
+
+        EM_h = sum_Mh / n_mc
+        EM_c = sum_Mc / n_mc
+        ev_EM_h = np.linalg.eigvalsh(EM_h)
+        ev_EM_c = np.linalg.eigvalsh(EM_c)
+        ar_EM_h = math.sqrt(ev_EM_h[0] / ev_EM_h[2])
+        ar_EM_c = math.sqrt(ev_EM_c[0] / ev_EM_c[2])
+
+        p_h = cnt_h / n_mc; p_c = cnt_c / n_mc
+        se_h = math.sqrt(p_h * (1.0 - p_h) / n_mc)
+        se_c = math.sqrt(p_c * (1.0 - p_c) / n_mc)
+        return {
+            "n_mc": n_mc,
+            "cnt_h": cnt_h, "p_h": p_h, "se_h": se_h, "ci_h": wilson_ci95(cnt_h, n_mc),
+            "cnt_c": cnt_c, "p_c": p_c, "se_c": se_c, "ci_c": wilson_ci95(cnt_c, n_mc),
+            "mean_h": sum_cah / n_mc, "mean_c": sum_cac / n_mc,
+            "med_h": float(np.median(cah_sub)), "med_c": float(np.median(cac_sub)),
+            "pbn15_h": pbn15_h, "pbn15_c": pbn15_c,
+            "ar_EM_h": ar_EM_h, "ar_EM_c": ar_EM_c,
+        }
+
+    print("\n  Consistent-Centring Factor Decomposition of p(c/a <= 0.183) & Theorem 1C (N=11):")
+    print("  (10,000,000 draws for full-sky equal-radius baseline; 4,000,000 draws for all other rows)")
+    grid_rows = [
+        ("Equal radii (N_eff=11.00), full sky",    np.ones(11), 0.0,  10_000_000, 101),
+        ("Equal radii (N_eff=11.00), |b|>=12 deg", np.ones(11), 12.0,  4_000_000, 102),
+        ("Equal radii (N_eff=11.00), |b|>=19.5",   np.ones(11), 19.5,  4_000_000, 103),
+        ("MW 11 r_GC (N_eff=4.17), full sky",      r_cl,        0.0,   4_000_000, 104),
+        ("MW 11 r_GC (N_eff=4.17), |b|>=12 deg",   r_cl,        12.0,  4_000_000, 105),
+        ("MW 11 r_GC (N_eff=4.17), |b|>=19.5",     r_cl,        19.5,  4_000_000, 106),
+    ]
+    res_grid = {}
+    for lbl, r_arr, bm, nmc, sd in grid_rows:
+        res = mc_ca_stats(r_arr, bm, n_mc=nmc, seed=sd)
+        res_grid[lbl] = res
+        s = math.sin(bm * DEG2RAD)
+        ar_EM_th = math.sqrt((2.0 - s - s**2) / (2.0 * (1.0 + s + s**2)))
+        # Assert Theorem 1C: axis ratio of ensemble-mean inertia tensor E[M] AND E[M_c] equals exact formula
+        assert abs(res["ar_EM_h"] - ar_EM_th) < 0.002, f"Theorem 1C E[M] mismatch: {res['ar_EM_h']} vs {ar_EM_th}"
+        assert abs(res["ar_EM_c"] - ar_EM_th) < 0.002, f"Theorem 1C E[M_c] mismatch: {res['ar_EM_c']} vs {ar_EM_th}"
+        print(f"    {lbl:40s} ({nmc//1_000_000:2d}M):")
+        print(f"      Host-centred: p={100*res['p_h']:.4f}+/-{100*res['se_h']:.4f}% ({res['cnt_h']:6d}, 95% [{100*res['ci_h'][0]:.4f},{100*res['ci_h'][1]:.4f}]%) | "
+              f"<c/a>={res['mean_h']:.4f} (med {res['med_h']:.4f}) | P(|b_n|<15)={100*res['pbn15_h']:.1f}%")
+        print(f"      Centroid-sub: p={100*res['p_c']:.4f}+/-{100*res['se_c']:.4f}% ({res['cnt_c']:6d}, 95% [{100*res['ci_c'][0]:.4f},{100*res['ci_c'][1]:.4f}]%) | "
+              f"<c/a>={res['mean_c']:.4f} (med {res['med_c']:.4f}) | P(|b_n|<15)={100*res['pbn15_c']:.1f}%")
+        print(f"      Theorem 1C ar(E[M]) exact={ar_EM_th:.4f} (MC E[M]={res['ar_EM_h']:.4f}, MC E[M_c]={res['ar_EM_c']:.4f})")
+
+    b0 = res_grid["Equal radii (N_eff=11.00), full sky"]
+    print("\n  Consistent-Centring Geometric Inflation Ratios (relative to same-centring equal-radius full-sky baseline):")
+    ratios = {}
+    for lbl, _, _, _, _ in grid_rows[1:]:
+        r = res_grid[lbl]
+        rh = r["p_h"] / b0["p_h"]
+        se_rh = rh * math.sqrt((r["se_h"]/r["p_h"])**2 + (b0["se_h"]/b0["p_h"])**2)
+        rc = r["p_c"] / b0["p_c"]
+        se_rc = rc * math.sqrt((r["se_c"]/r["p_c"])**2 + (b0["se_c"]/b0["p_c"])**2)
+        ratios[lbl] = (rh, se_rh, rc, se_rc)
+        print(f"    {lbl:40s}: host={rh:6.1f} +/- {se_rh:4.1f}x | centroid={rc:6.1f} +/- {se_rc:4.1f}x")
+    cen_vs_host_eq = b0["p_c"] / b0["p_h"]
+    mw0 = res_grid["MW 11 r_GC (N_eff=4.17), full sky"]
+    cen_vs_host_mw = mw0["p_c"] / mw0["p_h"]
+    print(f"    Centroid-subtraction factor alone: equal radii={cen_vs_host_eq:.2f}x, MW 11 r_GC={cen_vs_host_mw:.2f}x")
+
+    # Assert key Request 1 & Request 2 numbers
+    assert 0.000060 < b0["p_h"] < 0.000080, f"Host baseline out of range: {b0['p_h']}"
+    assert 0.000285 < b0["p_c"] < 0.000330, f"Centroid baseline out of range: {b0['p_c']}"
+    rh_fs, _, rc_fs, _ = ratios["MW 11 r_GC (N_eff=4.17), full sky"]
+    rh_19, _, rc_19, _ = ratios["MW 11 r_GC (N_eff=4.17), |b|>=19.5"]
+    assert 70.0 < rh_fs < 92.0 and 180.0 < rh_19 < 225.0, f"Host inflation out of range: {rh_fs}, {rh_19}"
+    assert 32.0 < rc_fs < 39.0 and 70.0 < rc_19 < 80.0, f"Centroid inflation out of range: {rc_fs}, {rc_19}"
+    assert abs(b0["mean_h"] - 0.597) < 0.005
+    assert abs(res_grid["Equal radii (N_eff=11.00), |b|>=12 deg"]["mean_h"] - 0.573) < 0.005
+    assert abs(res_grid["Equal radii (N_eff=11.00), |b|>=19.5"]["mean_h"] - 0.530) < 0.005
+
+    # Theorem 1D: Non-Sufficiency of Sawala+23 Eq. (3) Gini of Inertia G_inertia, N_eff, and Joint (G_inertia, N_eff)
+    # Verify exact extreme-point identity: e^(k) (k-1 zeros, N+1-k equal weights) has G_inertia = (k-1)/(N-1)
+    c_vec = np.array([2*i - N - 1 for i in range(1, N + 1)], dtype=np.float64) / (N - 1.0)
+    for k in range(1, N + 1):
+        ek = np.zeros(N); ek[k-1:] = 1.0 / (N + 1 - k)
+        assert abs(float(np.dot(c_vec, ek)) - (k - 1.0) / (N - 1.0)) < 1e-14
+
+    # Analytical min N_eff at fixed G_inertia: bimodal (10 small + 1 large), N_eff_min = N / (1 + (N-1) G^2)
+    neff_min_th = N / (1.0 + (N - 1.0) * G_in_mw**2)
+    w_bi_gin = (1.0 - G_in_mw) * (np.ones(N) / N) + G_in_mw * np.array([0.0]*10 + [1.0])
+    assert abs(1.0 / np.sum(w_bi_gin**2) - neff_min_th) < 1e-12
+
+    # Analytical KKT max N_eff at fixed G_inertia: linear ramp w_i = max(0, alpha + beta c_i)
+    w_ramp_gin = None
+    for m_act in range(2, N + 1):
+        c_act = c_vec[N - m_act:]
+        C1 = float(np.sum(c_act)); C2 = float(np.sum(c_act**2))
+        beta_k = (m_act * G_in_mw - C1) / (m_act * C2 - C1**2)
+        alpha_k = (1.0 - C1 * beta_k) / m_act
+        w_try = np.zeros(N)
+        w_try[N - m_act:] = alpha_k + beta_k * c_act
+        ok_pos = np.all(w_try[N - m_act:] > 0.0)
+        ok_zero = True if m_act == N else (alpha_k + beta_k * c_vec[N - m_act - 1] <= 0.0)
+        if ok_pos and ok_zero and beta_k > 0.0:
+            w_ramp_gin = w_try
+            break
+    assert w_ramp_gin is not None and abs(float(np.dot(c_vec, w_ramp_gin)) - G_in_mw) < 1e-12
+    neff_max_th = 1.0 / float(np.sum(w_ramp_gin**2))
+
+    # Iso-G_inertia (7 small + 4 large) step profile: (1 - 10G/7)*e^(1) + (10G/7)*e^(8)
+    a8_g = G_in_mw / 0.7
+    w_74_gin = (1.0 - a8_g) * (np.ones(N) / N) + a8_g * np.array([0.0]*7 + [0.25]*4)
+    assert abs(gini_inertia(np.sqrt(w_74_gin)) - G_in_mw) < 1e-12
+
+    # Iso-N_eff (10+1 bimodal) and (7+4 step) matching exact S2 = 1/N_eff_mw
+    y_ne101 = brentq(lambda y: (y**2 + 10.0) / (y + 10.0)**2 - S2, 1.0, 200.0)
+    w_101_ne = np.array([1.0]*10 + [y_ne101]); w_101_ne /= np.sum(w_101_ne)
+    y_ne74 = brentq(lambda y: (4.0*y**2 + 7.0) / (4.0*y + 7.0)**2 - S2, 1.0, 200.0)
+    w_74_ne = np.array([1.0]*7 + [y_ne74]*4); w_74_ne /= np.sum(w_74_ne)
+    assert abs(1.0/np.sum(w_101_ne**2) - Neff) < 1e-10 and abs(1.0/np.sum(w_74_ne**2) - Neff) < 1e-10
+
+    # Simultaneously Iso-(G_inertia, N_eff) strictly positive profile: a0*e^(1) + a6*e^(6) + a8*e^(8) + a11*e^(11)
+    a0_j = 0.001
+    def make_joint_w(a11):
+        rem = 1.0 - a0_j - a11
+        a8 = (G_in_mw - 1.0*a11 - 0.5*rem) / (0.7 - 0.5)
+        a6 = rem - a8
+        wv = a0_j * (np.ones(N)/N) + a6 * np.array([0.0]*5 + [1.0/6.0]*6) + a8 * np.array([0.0]*7 + [0.25]*4) + a11 * np.array([0.0]*10 + [1.0])
+        return wv
+    a11_lo = max(0.0, (G_in_mw - 0.7*(1.0 - a0_j)) / (1.0 - 0.7))
+    a11_hi = min(1.0 - a0_j, (G_in_mw - 0.5*(1.0 - a0_j)) / (1.0 - 0.5))
+    a11_sol = brentq(lambda a11: float(np.sum(make_joint_w(a11)**2)) - S2, a11_lo, a11_hi)
+    w_joint = make_joint_w(a11_sol)
+    assert np.all(w_joint > 0.0)
+    assert abs(gini_inertia(np.sqrt(w_joint)) - G_in_mw) < 1e-12
+    assert abs(1.0/np.sum(w_joint**2) - Neff) < 1e-10
+
+    print(f"\n  Theorem 1D (Non-sufficiency of Sawala+23 G_inertia={G_in_mw:.4f}, N_eff={Neff:.3f}, and joint pair; 1,000,000 draws per constructed profile, 4M for MW):")
+    print(f"    Exact feasible N_eff range at G_inertia={G_in_mw:.4f}: [{neff_min_th:.3f}, {neff_max_th:.3f}] ({neff_max_th/neff_min_th:.2f}x)")
+    th1d_profiles = [
+        ("MW 11 classical (actual)",         w),
+        ("Iso-G_in (7+4 step)",              w_74_gin),
+        ("Iso-G_in (10+1 bimodal, min Neff)",w_bi_gin),
+        ("Iso-N_eff (10+1 bimodal)",         w_101_ne),
+        ("Iso-N_eff (7+4 step)",             w_74_ne),
+        ("Iso-(G_in, N_eff) joint (e6+8+11)",w_joint),
+    ]
+    th1d_res = {}
+    for idx_p, (lbl, wv) in enumerate(th1d_profiles):
+        ws = np.sort(wv)[::-1]
+        if lbl == "MW 11 classical (actual)":
+            rr = mw0
+        else:
+            rr = mc_ca_stats(np.sqrt(wv), 0.0, n_mc=1_000_000, seed=210 + idx_p, compute_bn=False)
+        th1d_res[lbl] = rr
+        print(f"    {lbl:34s}: G_in={gini_inertia(np.sqrt(wv)):.4f} | N_eff={1/np.sum(wv**2):5.2f} | "
+              f"S3={np.sum(wv**3):.4f} | W_>3={np.sum(ws[3:]):.4f} | "
+              f"p_host={100*rr['p_h']:6.3f}% | p_cen={100*rr['p_c']:6.3f}% | <c/a>_c={rr['mean_c']:.3f} | med_c={rr['med_c']:.3f}")
+
+    # Assert non-sufficiency spreads
+    r_mw1d = th1d_res["MW 11 classical (actual)"]
+    r_g74 = th1d_res["Iso-G_in (7+4 step)"]
+    r_ne101 = th1d_res["Iso-N_eff (10+1 bimodal)"]
+    r_ne74 = th1d_res["Iso-N_eff (7+4 step)"]
+    r_jnt = th1d_res["Iso-(G_in, N_eff) joint (e6+8+11)"]
+    print(f"    Spreads at fixed G_in={G_in_mw:.4f}: host {r_g74['p_h']/r_mw1d['p_h']:.1f}x, centroid {r_g74['p_c']/r_mw1d['p_c']:.1f}x")
+    print(f"    Spreads at fixed N_eff={Neff:.3f}: host {r_ne74['p_h']/r_ne101['p_h']:.0f}x, centroid {r_ne74['p_c']/r_ne101['p_c']:.0f}x")
+    print(f"    Spreads at fixed BOTH (G_in, N_eff): host {r_jnt['p_h']/r_mw1d['p_h']:.1f}x, centroid {r_jnt['p_c']/r_mw1d['p_c']:.1f}x")
+    assert r_g74["p_c"] / r_mw1d["p_c"] > 8.0 and r_g74["p_h"] / r_mw1d["p_h"] > 13.0
+    assert r_ne74["p_c"] / r_ne101["p_c"] > 45.0 and r_ne74["p_h"] / r_ne101["p_h"] > 150.0
+    assert r_jnt["p_c"] / r_mw1d["p_c"] > 3.2 and r_jnt["p_h"] / r_mw1d["p_h"] > 5.5
 
     # Theorem 2B: Exact ZoA orbital-pole marginal density (500,000 MC draws)
     print("\n  Theorem 2B (Exact ZoA orbital-pole latitude density & polar bias):")
@@ -553,14 +806,12 @@ def run_section_2():
     n_VPOS = lb_to_vec(169.3, -2.8)
     cos_cut = np.cos(36.87 * DEG2RAD)
 
-    # Verify Theorem 2A limiting values & MC check
+    # Verify Theorem 2A limiting values & MC check with strong anisotropy
     assert abs(float(p_cond_co(0.0, 36.87)) - 36.87/180.0) < 1e-12
     assert float(p_cond_co(36.87, 36.87)) == 0.0
     assert float(p_cond_co(40.0, 36.87)) == 0.0
-    # MC check of Theorem 2A at theta_pred = 15 deg with radial anisotropy beta = +0.5!
     rhat_t = np.array([np.cos(15*DEG2RAD), 0.0, np.sin(15*DEG2RAD)])
     n_t = np.array([0.0, 0.0, 1.0])
-    # Anisotropic Gaussian v_r ~ N(0, 180^2), v_t ~ N(0, 90^2) (beta = +0.75)
     vr = rng.normal(0, 180.0, 400000)
     e1_t = np.array([0.0, 1.0, 0.0]); e2_t = np.cross(rhat_t, e1_t)
     vt1 = rng.normal(0, 90.0, 400000); vt2 = rng.normal(0, 90.0, 400000)
@@ -591,7 +842,6 @@ def run_section_2():
         th_pred = float(np.arcsin(abs(np.dot(rhat, n_VPOS))) * RAD2DEG)
         th_co = float(np.arccos(np.clip(np.dot(Lhat, n_VPOS), -1.0, 1.0)) * RAD2DEG)
         th_both = min(th_co, 180.0 - th_co)
-        # Error propagation
         u, eE, eN = radec_to_gal_basis(ra, dec)
         ds = np.maximum(rng.normal(d0, ed, N_EMC), 1.0)
         pmas = rng.normal(pma0, epma, N_EMC)
@@ -618,7 +868,8 @@ def run_section_2():
     ev_cl = np.linalg.eigvalsh(Xc_cl.T @ Xc_cl / 11.0)
     print(f"  MW 11 classical (2609.02245) observed c/a(centroid)={math.sqrt(ev_cl[0]/ev_cl[2]):.4f}, rms_z={math.sqrt(ev_cl[0]):.1f} kpc")
 
-    print("\n  Exact Position-Conditioned Poisson-Binomial Test (alpha=36.87 deg) on MW Dwarfs:")
+    print("\n  Exact Position-Conditioned Poisson-Binomial Test (alpha=36.87 deg, nominal poles) on MW Dwarfs:")
+    mw_tab = {}
     for lbl, flt in [
         ("11 Classical MW satellites",     lambda p: p["is_cl"]),
         ("All 73 MW dwarfs (2609.02245)",  lambda p: True),
@@ -638,13 +889,22 @@ def run_section_2():
         pc_bo = poisson_binomial_sf(k_bo, 2.0*pc)
         sum_co_e = sum(p["p_in_co_err"] for p in sub)
         sum_bo_e = sum(p["p_in_bo_err"] for p in sub)
+        mw_tab[lbl] = (N, k_co, pu_co, pc_co, k_bo, pu_bo, pc_bo)
         print(f"    {lbl:30s} (N={N:2d}):")
         print(f"      Co-orb: k={k_co:2d} (err:{sum_co_e:5.2f}) | E_u={0.1*N:4.1f} p_u={pu_co:.2e} | E_c={np.sum(pc):4.1f} p_c={pc_co:.2e} (x{pc_co/max(pu_co,1e-30):.1f})")
         print(f"      Either: k={k_bo:2d} (err:{sum_bo_e:5.2f}) | E_u={0.2*N:4.1f} p_u={pu_bo:.2e} | E_c={2*np.sum(pc):4.1f} p_c={pc_bo:.2e} (x{pc_bo/max(pu_bo,1e-30):.1f})")
 
+    # Assert key MW dwarf Poisson-Binomial claims
+    assert mw_tab["All 73 MW dwarfs (2609.02245)"][1] == 27
+    assert mw_tab["All 73 MW dwarfs (2609.02245)"][4] == 33
+    assert 1900.0 < mw_tab["All 73 MW dwarfs (2609.02245)"][3] / mw_tab["All 73 MW dwarfs (2609.02245)"][2] < 2100.0
+    assert mw_tab["56 Non-cl non-LMC-core dwarfs"][6] > 0.05 and mw_tab["56 Non-cl non-LMC-core dwarfs"][3] < 0.005
+    assert mw_tab["50 Non-cl non-LMC-ext dwarfs"][6] > 0.05 and mw_tab["50 Non-cl non-LMC-ext dwarfs"][3] < 0.02
+
     # All 150 Riley & Strigari (2020) GCs
     assert len(MW_GCS_150) == 150
     print("\n  Exact Position-Conditioned Poisson-Binomial Test on Riley & Strigari (2020) 150 GCs:")
+    gc_tab = {}
     for lbl, flt in [
         ("All 150 GCs",     lambda g: True),
         ("Young Halo (YH)", lambda g: g[1] == "YH"),
@@ -659,19 +919,21 @@ def run_section_2():
         pc = p_cond_co([g[2] for g in sub])
         pu_co, pc_co = float(binom.sf(k_co-1, N, 0.10)), poisson_binomial_sf(k_co, pc)
         pu_bo, pc_bo = float(binom.sf(k_bo-1, N, 0.20)), poisson_binomial_sf(k_bo, 2.0*pc)
+        gc_tab[lbl] = (N, k_co, pu_co, pc_co, k_bo, pu_bo, pc_bo)
         print(f"    {lbl:17s} (N={N:3d}): co={k_co:2d} (E_u={0.1*N:4.1f} p_u={pu_co:.4f} | E_c={np.sum(pc):4.1f} p_c={pc_co:.4f}) | both={k_bo:2d} (E_u={0.2*N:4.1f} p_u={pu_bo:.4f} | E_c={2*np.sum(pc):4.1f} p_c={pc_bo:.4f})")
 
-    # Position-conditioned look-elsewhere Delta_std(k) for 11 classical MW satellites (50,000 trials!)
+    assert abs(gc_tab["Young Halo (YH)"][5] - 0.1287) < 0.001 and abs(gc_tab["Young Halo (YH)"][6] - 0.3937) < 0.001
+    assert abs(gc_tab["Old Halo (OH)"][5] - 0.9155) < 0.001 and abs(gc_tab["Old Halo (OH)"][6] - 0.5825) < 0.001
+
+    # Position-conditioned look-elsewhere Delta_std(k) for 11 classical MW satellites (50,000 trials)
     print("\n  Position-Conditioned Look-Elsewhere Delta_std(k) (11 Classical MW, 50,000 MC trials):")
     GRID_S = fib_sphere(1500)
     def dstd_batch(L_batch):
         B, N_s, _ = L_batch.shape
         out = np.empty((B, N_s))
         ks = np.arange(1, N_s + 1)
-        # Process in vector blocks of 50 for speed
         for b0 in range(0, B, 50):
-            blk = L_batch[b0:b0+50]  # (b, N_s, 3)
-            # dots: (b, M, N_s)
+            blk = L_batch[b0:b0+50]
             dots = np.clip(np.einsum("mj,bnj->bmn", GRID_S, blk), -1.0, 1.0)
             angs = np.arccos(dots) * RAD2DEG
             angs.sort(axis=2)
@@ -716,13 +978,15 @@ def run_section_2():
         pu = np.array([np.mean(du[:, k-1] <= obs[k-1]) for k in range(1, 12)])
         pp = np.array([np.mean(dp[:, k-1] <= obs[k-1]) for k in range(1, 12)])
         min_u = float(np.min(pu[ks_idx])); min_p = float(np.min(pp[ks_idx]))
-        # Use conservative (count+1)/(N+1) upper bound when count=0
         c_lu = int(np.sum(min_ru <= min_u)); c_lp = int(np.sum(min_rp <= min_p))
         p_lu = c_lu / N_TR; p_lp = c_lp / N_TR
+        se_lu = math.sqrt(p_lu * (1.0 - p_lu) / N_TR)
+        se_lp = math.sqrt(p_lp * (1.0 - p_lp) / N_TR)
         print(f"    {cname}:")
         for k in [5, 6, 7, 8, 9, 10, 11]:
             print(f"      k={k:2d} (obs={obs[k-1]:5.2f} deg): p_unc={pu[k-1]:.5f} | p_pos={pp[k-1]:.5f}")
-        print(f"      LEE k=[3..11]: p_LEE_unc={p_lu:.5f} (count={c_lu}/{N_TR}) | p_LEE_pos={p_lp:.5f} (count={c_lp}/{N_TR})")
+        print(f"      LEE k=[3..11]: p_LEE_unc={p_lu:.5f}+/-{se_lu:.5f} ({c_lu}/{N_TR}) | p_LEE_pos={p_lp:.5f}+/-{se_lp:.5f} ({c_lp}/{N_TR}) | inflation={p_lp/max(p_lu,1e-9):.2f}x")
+        assert 0.0001 < p_lu < 0.0006 and 0.0008 < p_lp < 0.0020 and p_lp > 3.0 * p_lu
 
     # Also test 9 non-Magellanic classical satellites (removing LMC & SMC)
     idx_nomag = [i for i, p in enumerate(cl_p) if p["name"] not in {"LMC", "SMC"}]
@@ -739,6 +1003,7 @@ def run_section_2():
     pp9 = np.array([np.mean(dp9[:, k-1] <= obs_9[k-1]) for k in range(1, 10)])
     p_l9u = float(np.mean(np.min(r9u, axis=1) <= np.min(pu9[ks9])))
     p_l9p = float(np.mean(np.min(r9p, axis=1) <= np.min(pp9[ks9])))
+    assert 0.004 < p_l9u < 0.008 and 0.010 < p_l9p < 0.016
     print(f"    9 Non-Magellanic Classical MW (no LMC/SMC, 20,000 trials):")
     for k in [4, 5, 6, 7, 8, 9]:
         print(f"      k={k:2d} (obs={obs_9[k-1]:5.2f} deg): p_unc={pu9[k-1]:.5f} | p_pos={pp9[k-1]:.5f}")
@@ -801,11 +1066,27 @@ def run_section_3():
         d_ps = np.arccos(np.clip(np.dot(nv, n_PS21), -1, 1)) * RAD2DEG
         print(f"    {lbl:32s}: (l,b)=({l:5.1f},{b:+5.1f}), rms={c:4.1f} kpc, c/a={c/a:.3f}, incl_LOS={incl:3.1f} deg, d_PS21={d_ps:3.1f} deg")
 
+    # Explicit verification of Pisces perspective flip & z_i sign flips (Conn+12 -> Savino+22)
+    vm_wu = m31_vel("Wu26_DR4", M31_INFO["D_S22"])
+    s_pisces = [x for x in M31_SATS if x[0] == "Pisces"][0]
+    u_pi, _, _ = radec_to_gal_basis(s_pisces[1], s_pisces[2])
+    dv_pi_raw = s_pisces[6] - M31_INFO["v_los"]
+    dv_pi_3d = s_pisces[6] - float(np.dot(vm_wu, u_pi))
+    assert abs(dv_pi_raw - 13.6) < 0.1 and abs(dv_pi_3d - (-46.0)) < 0.2
+    print(f"\n  Pisces 3D perspective projection flip: raw dv={dv_pi_raw:+.1f} km/s -> 3D perspective dv={dv_pi_3d:+.1f} km/s (co-rotating)")
+    for nm, exp_c12, exp_s22 in [("And XII", +154.7, -52.7), ("And XIII", -10.5, +52.6), ("And XXVI", -18.4, +17.4)]:
+        s = [x for x in M31_SATS if x[0] == nm][0]
+        u_s, _, _ = radec_to_gal_basis(s[1], s[2])
+        zc = float(np.dot(s[3]*u_s - M31_INFO["D_C12"]*u_m31, u_s))
+        zs = float(np.dot(s[4]*u_s - M31_INFO["D_S22"]*u_m31, u_s))
+        assert abs(zc - exp_c12) < 0.2 and abs(zs - exp_s22) < 0.2 and zc * zs < 0
+        print(f"    LOS sign flip {nm:8s}: z_C12={zc:+6.1f} kpc -> z_S22={zs:+6.1f} kpc")
+
     print("\n  3D Perspective-Corrected LOS Co-Rotation Counts:")
-    for lbl, slist, us22, nv in [
-        ("Ibata+13 15-GPoA (Conn+12)", gpoa15, False, n_PS21),
-        ("Ibata+13 14-GPoA (Savino+22)", gpoa14, True, n_s22_14),
-        ("Savino+22 15 Q>0.5 (Savino+22)", q50_15, True, n_s22_q50),
+    for lbl, slist, us22, nv, exp_nco in [
+        ("Ibata+13 15-GPoA (Conn+12)", gpoa15, False, n_PS21, 13),
+        ("Ibata+13 14-GPoA (Savino+22)", gpoa14, True, n_s22_14, 13),
+        ("Savino+22 15 Q>0.5 (Savino+22)", q50_15, True, n_s22_q50, 12),
     ]:
         Dm = M31_INFO["D_S22"] if us22 else M31_INFO["D_C12"]
         rm = Dm * u_m31
@@ -820,6 +1101,7 @@ def run_section_3():
                     nco += 1
                 else:
                     ctr.append(f"{s[0]}({dv:+.0f})")
+            assert nco == exp_nco, f"Co-rotation count mismatch for {lbl} {pmk}: {nco} vs {exp_nco}"
             p_two = float(2.0 * binom.sf(nco - 1, len(slist), 0.5))
             if pmk in {"Wu26_DR4", "Sawala26_DR4"}:
                 print(f"    {lbl:31s} | {pmk:12s}: {nco:2d}/{len(slist)} (2-sided p={p_two:.4f}) | counter: {', '.join(ctr)}")
@@ -893,7 +1175,7 @@ def run_section_3():
             res["BF_3D"] = BF_los * bfpm; res["BF_3D_ctr"] = BF_los_ctr * bfpmc
         return res
 
-    # Numerical grid convergence check (n_grid=120 vs n_grid=240 on And IX & NGC 147)
+    # Numerical grid convergence check (n_grid=120 vs n_grid=240 on And IX)
     r_120 = sat_bf(gpoa14[2], n_s22_14, n_grid=120)
     r_240 = sat_bf(gpoa14[2], n_s22_14, n_grid=240)
     assert abs(r_120["P_co_los"] - r_240["P_co_los"]) < 0.002, "Grid convergence failed"
@@ -957,10 +1239,13 @@ def run_section_3():
         dmu = float(np.linalg.norm(r["mu_co"] - r1["mu_co"])) if (np.all(np.isfinite(r["mu_co"])) and np.all(np.isfinite(r1["mu_co"]))) else np.nan
         dmu_s = f"{dmu:6.1f}" if np.isfinite(dmu) else "   ---"
         print(f"  {r['name']:9s} {r['z_los']:+6.1f} {r['v_los_rel']:+6.1f} {r['p_pr']:5.3f} {r['P_co_los']:6.3f} {r['P_ctr_los']:6.3f} {r['BF_los']:6.2f} {p3} {bp} ({r['mu_co'][0]:+5.1f},{r['mu_co'][1]:+6.1f}) {dmu_s}")
+    assert abs(bf_pm_tot - 7.17) < 0.05
     print(f"  Combined marginal BF_PM|los (3 HST PMs, fixed Savino+22 D) = {bf_pm_tot:.2f} (ln BF = {math.log(bf_pm_tot):.2f})")
 
     hp_los = hier_post(res_fid, False)
     hp_fid = hier_post(res_fid, True)
+    assert abs(hp_fid["pi_med"] - 0.816) < 0.005 and abs(hp_fid["log_BF"] - 6.97) < 0.05
+    assert abs(hp_fid["E_null"] - 5.08) < 0.05 and abs(hp_fid["E_post"] - 9.40) < 0.05
     print("\n  Hierarchical Bayesian Posterior (Ibata+13 14-GPoA, Savino+22 + Wu+26):")
     print(f"    LOS only:     ln BF={hp_los['log_BF']:.2f} (BF={hp_los['BF']:.1e}), pi={hp_los['pi_med']:.3f} [{hp_los['pi_68'][0]:.3f},{hp_los['pi_68'][1]:.3f}] (95% [{hp_los['pi_95'][0]:.3f},{hp_los['pi_95'][1]:.3f}])")
     print(f"    LOS + 3 PMs:  ln BF={hp_fid['log_BF']:.2f} (BF={hp_fid['BF']:.1e}), pi={hp_fid['pi_med']:.3f} [{hp_fid['pi_68'][0]:.3f},{hp_fid['pi_68'][1]:.3f}] (95% [{hp_fid['pi_95'][0]:.3f},{hp_fid['pi_95'][1]:.3f}])")
@@ -1063,6 +1348,7 @@ def run_section_3():
         rank_rows.append((name, P_co_m, P_co_m/p_pr_m, mi15, mi05, klc15, kli15, klc05, kli05))
 
     rank_rows.sort(key=lambda x: x[3], reverse=True)
+    assert abs(bf_pm_marg - 8.54) < 0.25
     print(f"    Distance+M31-PM-marginalized combined BF_PM|los (3 HST PMs) = {bf_pm_marg:.2f} (ln BF = {math.log(bf_pm_marg):.2f})")
     print(f"    {'Rk':>2s} {'Name':9s} {'Pco|v':>6s} {'BFlos':>6s} {'MI_15(b)':>8s} {'MI_05(b)':>8s} {'KLco15':>7s} {'KLis15':>7s} {'KLco05':>7s} {'KLis05':>7s}")
     for rk, x in enumerate(rank_rows, 1):
@@ -1070,14 +1356,19 @@ def run_section_3():
 
     co_only = [x for x in rank_rows if x[0] != "And XIII"]
     top4 = co_only[:4]; bot4 = co_only[-4:]
-    print(f"    Top-4 co-rotating ({', '.join(x[0] for x in top4)}): sum MI_15={sum(x[3] for x in top4):.3f} bits, sum KLco15={sum(x[5] for x in top4):.2f}, sum KLis15={sum(x[6] for x in top4):.2f}")
-    print(f"    Bot-4 co-rotating ({', '.join(x[0] for x in bot4)}): sum MI_15={sum(x[3] for x in bot4):.3f} bits, sum KLco15={sum(x[5] for x in bot4):.2f}, sum KLis15={sum(x[6] for x in bot4):.2f}")
+    mi_top4 = sum(x[3] for x in top4); mi_bot4 = sum(x[3] for x in bot4)
+    kl_top4 = sum(x[6] for x in top4); kl_bot4 = sum(x[6] for x in bot4)
+    assert rank_rows[0][0] == "And XIII"
+    assert [x[0] for x in top4] == ["And XVI", "And IX", "And XXX", "And XXVI"]
+    assert mi_top4 / mi_bot4 > 6.5 and kl_top4 / kl_bot4 > 10.0
+    print(f"    Top-4 co-rotating ({', '.join(x[0] for x in top4)}): sum MI_15={mi_top4:.3f} bits, sum KLco15={sum(x[5] for x in top4):.2f}, sum KLis15={kl_top4:.2f}")
+    print(f"    Bot-4 co-rotating ({', '.join(x[0] for x in bot4)}): sum MI_15={mi_bot4:.3f} bits, sum KLco15={sum(x[5] for x in bot4):.2f}, sum KLis15={kl_bot4:.2f}")
+    print(f"    Top-4 / Bot-4 ratio: MI_15={mi_top4/mi_bot4:.1f}x, KLis15={kl_top4/kl_bot4:.1f}x")
 
     # Exact Inversion-Invariance Theorem check on M31 35-satellite Savino+22 system
     all35 = [s for s in M31_SATS if s[4] is not None]
     pos35 = np.array([s[4]*radec_to_gal_basis(s[1], s[2])[0] - M31_INFO["D_S22"]*u_m31 for s in all35])
     near35 = int(np.sum((pos35 @ u_m31) < 0))
-    # Point-invert all far-side satellites through M31 -> 100% near-side!
     pos35_inv = np.where(((pos35 @ u_m31) > 0)[:, None], -pos35, pos35)
     SDIRS = fib_sphere(2000)
     p_orig = np.abs(SDIRS @ pos35.T); p_inv = np.abs(SDIRS @ pos35_inv.T)

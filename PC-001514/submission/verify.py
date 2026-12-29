@@ -6,9 +6,11 @@ Standalone verification script for Physics Commons problem PC-1514 (PC-001514):
 Computes and verifies:
   1. Coupled radial Sternheimer ODE (4th-order Numerov) for intranuclear n-nbar
      suppression factors R(A) in 16O (SM & TI), 40Ar (SM), and 56Fe (SM),
-     benchmarking Friedman-Gal (2008) and Barrow et al. (2020, 2022), and
-     deriving the multi-nucleus correlated covariance matrices Sigma_R^param
-     and Sigma_R^full from antiprotonic-atom global fit uncertainties.
+     benchmarking Friedman-Gal (2008) and Barrow et al. (2020, 2022), deriving
+     the multi-nucleus correlated covariance matrices Sigma_R^param and
+     Sigma_R^full from antiprotonic-atom global fit uncertainties, and
+     evaluating wavefunction-averaged and annihilation-weighted nuclear core
+     densities across 16O, 40Ar, and 56Fe.
   2. Individual-experiment benchmark reproductions across all 8 strictly
      non-overlapping n-nbar datasets (Super-K SK-I-IV 2021, SNO 2017, Soudan 2,
      Frejus, Kamiokande, IMB, ILL, MicroBooNE) plus Super-K SK-I (2015) as a
@@ -18,18 +20,31 @@ Computes and verifies:
      - Profile likelihood (Rolke bounded/unbounded & one-sided q_mu) across
        fixed R, Sternheimer R, Oosterhof R_d, inconsistent DGR Fe, multi-period
        SK(4p)+SNO(3p), Sigma_R^param, and full 20% correlated Sigma_R^full;
-     - True-background Asimov expected sensitivity and finite-sample Toy-MC
-       two-sided Feldman-Cousins & CL_s verification;
-     - Bayesian marginalization comparing flat-Gamma_free vs flat-delta_m priors
-       and log-normal vs truncated-Gaussian nuisance shapes;
-     - Leave-one-out ablation and continuous 16O blind-spot envelope tau_90(F_O)
-       down to complete 16O blind spot (F_O=0), light-only (2H + free n), and ILL.
+     - Explicit observed subset decomposition (Super-K alone, modern subset
+       without Frejus/Kamiokande/IMB, SK+Frejus+Kamiokande, full 8-experiment
+       global) alongside true-background Asimov expected sensitivity, isolating
+       the ~6% expected rate gain from the Frejus (0 vs 2.5) and Kamiokande
+       (0 vs 0.9) zero-event downward fluctuations;
+     - Finite-sample profile-construction Toy-MC two-sided Feldman-Cousins &
+       CL_s verification (including modern subset and light-only SNO+ILL);
+     - Bayesian marginalization comparing flat-Gamma_free vs flat-delta_m priors,
+       log-normal vs truncated-Gaussian nuisance shapes, and the n=0, b=0
+       Wilks boundary breakdown for ILL alone;
+     - Leave-one-out ablation and target-consistent in-medium suppression
+       hierarchy (arXiv:2511.01829):
+         (I) Universal bound-neutron suppression F_med across ALL bound targets
+             (16O, 56Fe, 40Ar, 2H), converging to ILL 0.86e8 s at F_med = 0;
+         (II) Heavy-nucleus (A>=16) uniform suppression F_heavy across 16O,
+             56Fe, 40Ar, converging to light-only (2H + free n);
+         (III) Linear-response density-scaling check showing why tuning a
+             cancellation at 16O suppresses 56Fe and 40Ar by >90-98.5%.
   4. 4-loop MSbar alpha_s(mu) + 2-loop Buchoff-Wagman MSbar RG evolution for
      |Delta B|=2 six-quark operators (reproducing Rinaldi et al. 2019 Table V),
-     self-consistent UV scale bounds Lambda_{1,2,3,5} and M_AFW1 (both central
-     lattice M_I with +/-1sigma brackets and simultaneous joint profiling /
-     Bayesian marginalization over exp + Sigma_R^full + lattice sigma(M_I)),
-     and BchiPT dinucleon cross-channel bounds + PDG 2026 / 2604.25989 audit.
+     self-consistent UV scale bounds Lambda_{1,2,3,5} and M_AFW1 (for Super-K
+     alone, modern subset without Frejus/Kamiokande/IMB, and full global
+     combination under both central-M_I and simultaneous joint profiling /
+     Bayesian marginalization), and BchiPT dinucleon cross-channel bounds +
+     PDG 2026 / 2604.25989 audit.
 
 Requirements: Python 3 stdlib + numpy + scipy only. No network, CWD-independent.
 """
@@ -194,7 +209,7 @@ def prepare_nuclei(dr=0.025):
     U0_ar = get_u0_ar(r0_ar)
     _, res_ar = solve_ws_states(40, AR40_SM, r0_ar, a_ar, U0_ar, Vso_ar, dr=dr, use_reduced_mass=True)
 
-    # 56Fe SM: Friedman-Gal (2008) parameters r0=1.304, a=0.55, U0=51.1 MeV (with m_n -> r_rms=3.71 fm, B_2p3=11.12 MeV; Sternheimer uses reduced mass mu)
+    # 56Fe SM: Friedman-Gal (2008) parameters r0=1.304, a=0.55, U0=51.1 MeV
     _, res_fe = solve_ws_states(56, FE56_SM, 1.304, 0.55, 51.1, 0.0, dr=dr, use_reduced_mass=False)
 
     return r, {
@@ -205,8 +220,9 @@ def prepare_nuclei(dr=0.025):
     }
 
 
-def eval_TR_all(r, nucs, re_b0, im_b0, beta, dr_skin_shift=0.0):
+def eval_TR_all(r, nucs, re_b0, im_b0, beta, dr_skin_shift=0.0, return_densities=False):
     """Evaluate suppression factor R = T_R (in 10^23 s^-1) across 16O(TI/SM), 40Ar, 56Fe."""
+    dr = r[1] - r[0]
     b0 = re_b0 + 1j * im_b0
     _, _, _, res_o_sm = nucs['16O_SM']
     rho_o_n = sum(occ * u ** 2 / (4.0 * np.pi * r ** 2) for (_, u, _, occ) in res_o_sm.values())
@@ -231,6 +247,7 @@ def eval_TR_all(r, nucs, re_b0, im_b0, beta, dr_skin_shift=0.0):
     }
 
     out = {}
+    avg_dens = {}
     max_id_rel_err = 0.0
     for key in ['16O_TI', '16O_SM', '40Ar_SM', '56Fe_SM']:
         A, Z, states, res = nucs[key]
@@ -240,12 +257,25 @@ def eval_TR_all(r, nucs, re_b0, im_b0, beta, dr_skin_shift=0.0):
         mu = M_N * (A - 1.0) / A
         kin = 1.0 + (mu / M_N) * (A_eff - 1.0) / A_eff
         V_nbar = -(2.0 * np.pi * HBAR_C ** 2 / mu) * kin * b0 * rho_F
+        W_nbar = -np.imag(V_nbar)
         g_avg = 0.0
+        rho_u_avg = 0.0
+        num_ann, den_ann = 0.0, 0.0
         for (nr, l, tj, occ) in states:
-            _, g1, g2 = solve_sternheimer(r, mu, l, res[(nr, l, tj)][0], res[(nr, l, tj)][1], V_nbar)
+            B_val, u_val = res[(nr, l, tj)][0], res[(nr, l, tj)][1]
+            v_val, g1, g2 = solve_sternheimer(r, mu, l, B_val, u_val, V_nbar)
             max_id_rel_err = max(max_id_rel_err, abs(g1 - g2) / abs(g1))
             g_avg += occ * g1 / N_neut
+            if return_densities:
+                rho_u_avg += occ * np.sum((u_val ** 2) * rho_core * dr) / N_neut
+                w_r = W_nbar * (np.abs(v_val) ** 2) * dr
+                num_ann += occ * np.sum(w_r * rho_core)
+                den_ann += occ * np.sum(w_r)
         out[key] = 1.0 / (g_avg * HBAR_MEV_S) / 1e23
+        if return_densities:
+            avg_dens[key] = (rho_u_avg, num_ann / den_ann)
+    if return_densities:
+        return out, max_id_rel_err, avg_dens
     return out, max_id_rel_err
 
 
@@ -333,8 +363,6 @@ def get_experiments(sk_mode='pooled', sno_mode='pooled', include_imb=True, true_
     })
 
     # 8. MicroBooNE (2023/2024, arXiv:2308.03924): 40Ar LArTPC
-    # Signal eff = (70.22 +/- 6.04)% => relative syst = 8.61% (Sec. 5);
-    # Bkg = 3.20 +/- 1.79(stat., sqrt(3.20)) +/- 0.57(syst., 17.68% from 32 test-sample events).
     exps.append({
         'name': 'MicroBooNE', 'nuc': '40Ar',
         'bins': [(2, 3.20, 3.32e26, 0.7022)],
@@ -425,8 +453,6 @@ def feldman_cousins_exact_poisson(n_obs, b, cl=0.90):
     def p_val(mu):
         log_p = poisson.logpmf(ns, mu + b)
         R_n = log_p - log_p_best
-        R_obs = R_n[n_obs]
-        # Sum probabilities of outcomes with R_n <= R_obs (or > R_obs for acceptance region)
         order = np.argsort(-R_n)
         cum = 0.0
         in_acc = False
@@ -438,7 +464,6 @@ def feldman_cousins_exact_poisson(n_obs, b, cl=0.90):
                 return 1.0 if in_acc else -1.0
         return 1.0 if in_acc else -1.0
 
-    # Binary search on mu where n_obs leaves the 90% acceptance region
     lo, hi = max(0.0, n_obs - b), max(10.0, n_obs + 15.0)
     while p_val(hi) > 0:
         hi *= 1.5
@@ -590,7 +615,7 @@ def profile_likelihood_global(exps, R_nom, cov_logR=None, nuis_dist='gauss', cl=
                               bounded=True, d_crit=None):
     """Compute profile-likelihood 90% CL upper limit on g = (10^8 s / tau)^2."""
     if d_crit is None:
-        d_crit = chi2.ppf(cl, 1)  # 2.70554 for Rolke 90% CL (1.64237 for 1-sided q_mu)
+        d_crit = chi2.ppf(cl, 1)
     prof_nll = build_profile_evaluator(exps, R_nom, cov_logR, nuis_dist)
 
     nll_0 = prof_nll(0.0)
@@ -620,9 +645,6 @@ def bayesian_global_mc(exps, R_nom, cov_logR=None, nuis_dist='lognorm', prior='f
     Vectorized Bayesian MC marginalization over experimental nuisances and
     correlated Sigma_R using antithetic normal variates and a fine non-uniform
     quadrature grid (dense near g = 0 to avoid trapezoidal discretization bias).
-    Supports flat prior in Gamma_free ~ tau^{-2} ('flat_gamma') and flat prior
-    in delta_m ~ tau^{-1} ('flat_dm'), and log-normal or truncated-Gaussian
-    nuisance distributions.
     """
     rng = np.random.default_rng(seed)
     half = n_mc // 2
@@ -647,7 +669,7 @@ def bayesian_global_mc(exps, R_nom, cov_logR=None, nuis_dist='lognorm', prior='f
                 re_list.append(np.exp(e['rel_eps'] * z))
             else:
                 re = 1.0 + e['rel_eps'] * z
-                valid &= (re > 0.05)  # truncated Gaussian requires positive cutoff (see theorem)
+                valid &= (re > 0.05)
                 re_list.append(np.clip(re, 0.05, None))
         else:
             re_list.append(np.ones(n_draw))
@@ -685,7 +707,8 @@ def bayesian_global_mc(exps, R_nom, cov_logR=None, nuis_dist='lognorm', prior='f
         x_grid = np.unique(np.concatenate([
             np.linspace(0.0, min(0.12, g_max), 180),
             np.linspace(min(0.12, g_max), min(0.50, g_max), 100),
-            np.linspace(min(0.50, g_max), g_max, 70),
+            np.linspace(min(0.50, g_max), min(2.00, g_max), 120),
+            np.linspace(min(2.00, g_max), g_max, 80),
         ]))
         g_grid = x_grid
     elif prior == 'flat_dm':
@@ -709,8 +732,6 @@ def bayesian_global_mc(exps, R_nom, cov_logR=None, nuis_dist='lognorm', prior='f
             rR = rR_draws[sl, nuc_to_pos[e['nuc']]] if e['nuc'] in nuc_to_pos else np.ones(M)
             scale = re_list[ei][sl] / rR
             if e.get('free_b', False):
-                # Exact marginalization over improper flat prior b >= 0 for IMB (n=3):
-                # int_0^inf Pois(3|mu+b) db = e^{-mu} (1 + mu + mu^2/2 + mu^3/6)
                 mu = (c_noms[ei][0] * scale)[:, None] * g_grid[None, :]
                 logL += np.log(np.maximum(np.exp(-mu) * (1.0 + mu + 0.5 * mu ** 2 + mu ** 3 / 6.0), 1e-300))
                 continue
@@ -736,11 +757,7 @@ def true_bkg_toymc_fc_cls(exps_tb, R_nom, cov_logR, g_test, nuis_dist='gauss', n
     """
     Finite-sample frequentist profile-construction Toy-MC verification (Cowan et al. 2011)
     using TRUE published backgrounds (b_Frejus = 2.5 +/- 30%, b_Kamiokande = 0.9 +/- 30%)
-    and MATCHED nuisance parameterization ('gauss' for the headline 5.24e8 s Rolke model,
-    'lognorm' for the 5.33e8 s log-normal Rolke model). Fixes true nuisances at the
-    conditional MLE theta_hat_hat(g) and fluctuates both Poisson counts n_i and auxiliary
-    constraint observables z_aux ~ N(theta_hat_hat, I).
-    Computes two-sided Feldman-Cousins p_FC, one-sided p_1sided, CL_b, and CL_s.
+    and MATCHED nuisance parameterization.
     """
     rng = np.random.default_rng(seed)
     nuc_list = [] if cov_logR is None else cov_logR[0]
@@ -868,8 +885,6 @@ def true_bkg_toymc_fc_cls(exps_tb, R_nom, cov_logR, g_test, nuis_dist='gauss', n
     def q_for_data(n_vec, z_aux, need_fc=True):
         nll_t, th_t = fit_cond(g_test, n_vec, z_aux)
         _, _, dg_t = eval_nll_grad(th_t, g_test, n_vec, z_aux, need_dg=True)
-        # By envelope theorem, d(prof_nll)/dg|_{g_test} = dg_t.
-        # If dg_t < 0, global MLE g_hat > g_test => one-sided q_1 = 0 immediately!
         if (not need_fc) and (dg_t < 0.0):
             return 0.0, 0.0
         nll_min, g_hat = fit_joint(n_vec, z_aux, g_test, th_t)
@@ -961,13 +976,7 @@ def run_alpha_s_segment(as_start, mu_start, mu_end, nf):
 
 
 def alpha_s_4loop(mu, as_mz=0.1180, mz=91.1876, mb=4.18, mt_pole=172.76, mc=1.27):
-    """
-    4-loop MSbar alpha_s(mu) with 2-loop CKS (hep-ph/9708255) threshold decoupling:
-      - At MSbar masses m_b(m_b)=4.18 GeV and m_c(m_c)=1.27 GeV (going down nf -> nf-1):
-          alpha_s^(nf-1)(m_q) = alpha_s^(nf)(m_q) * [1 + (11/72) (alpha_s/pi)^2]
-      - At top pole mass M_t=172.76 GeV (going up 5 -> 6):
-          alpha_s^(6)(M_t) = alpha_s^(5)(M_t) * [1 + (7/24) (alpha_s/pi)^2]
-    """
+    """4-loop MSbar alpha_s(mu) with 2-loop CKS (hep-ph/9708255) threshold decoupling."""
     if mu >= mt_pole:
         as_mt_5 = run_alpha_s_segment(as_mz, mz, mt_pole, 5)
         as_mt_6 = as_mt_5 * (1.0 + (7.0 / 24.0) * (as_mt_5 / np.pi) ** 2)
@@ -1035,18 +1044,18 @@ def rg_factor_MSbar(op, mu_high, mu_low=2.0, as_mz=0.1180, mb=4.18, mt_pole=172.
 
 def main():
     t_start = time.time()
-    print("=" * 84)
+    print("=" * 86)
     print("PC-1514 (PC-001514) STANDALONE VERIFICATION SUITE")
-    print("=" * 84)
+    print("=" * 86)
 
     # --------------------------------------------------------------------------
-    # SECTION 1: STERNHEIMER ODE & MULTI-NUCLEUS COVARIANCE Sigma_R
+    # SECTION 1: STERNHEIMER ODE, MULTI-NUCLEUS COVARIANCE & CORE DENSITIES
     # --------------------------------------------------------------------------
-    print("\n[SECTION 1] Coupled Radial Sternheimer ODE & Multi-Nucleus Covariance Sigma_R")
+    print("\n[SECTION 1] Coupled Radial Sternheimer ODE, Covariance Sigma_R & Nuclear Densities")
     r, nucs = prepare_nuclei(dr=0.025)
 
-    # 1a. Benchmarks
-    c90, max_err_90 = eval_TR_all(r, nucs, 1.3, 1.9, beta=0.90)
+    # 1a. Benchmarks & core densities
+    c90, max_err_90, avg_dens = eval_TR_all(r, nucs, 1.3, 1.9, beta=0.90, return_densities=True)
     c85, max_err_85 = eval_TR_all(r, nucs, 1.3, 1.9, beta=0.85)
     zr, max_err_zr = eval_TR_all(r, nucs, 1.3, 1.9, beta=0.0)
     max_id_err = max(max_err_90, max_err_85, max_err_zr)
@@ -1074,6 +1083,15 @@ def main():
     assert abs(c90['40Ar_SM'] - 0.560) / 0.560 < 0.045
     assert abs(c90['56Fe_SM'] - 0.666) / 0.666 < 0.05
 
+    # Core densities sampled by bound neutrons and annihilation integrand (relevant for arXiv:2511.01829)
+    rho_o_u, rho_o_ann = avg_dens['16O_TI']
+    rho_ar_u, rho_ar_ann = avg_dens['40Ar_SM']
+    rho_fe_u, rho_fe_ann = avg_dens['56Fe_SM']
+    print(f"  Core density <rho>_u     (16O_TI, 40Ar, 56Fe): ({rho_o_u:.4f}, {rho_ar_u:.4f}, {rho_fe_u:.4f}) fm^-3  "
+          f"[ratios Ar/O={rho_ar_u/rho_o_u:.3f}, Fe/O={rho_fe_u/rho_o_u:.3f}]")
+    print(f"  Core density <rho>_annih (16O_TI, 40Ar, 56Fe): ({rho_o_ann:.4f}, {rho_ar_ann:.4f}, {rho_fe_ann:.4f}) fm^-3  "
+          f"[ratios Ar/O={rho_ar_ann/rho_o_ann:.3f}, Fe/O={rho_fe_ann/rho_o_ann:.3f}]")
+
     # 1b. Parametric antiprotonic-atom covariance Sigma_R^param (FGM05 nucl-th/0504030)
     keys3 = ['16O_TI', '40Ar_SM', '56Fe_SM']
     h_re, h_im, h_be, h_sk = 0.05, 0.05, 0.025, 0.05
@@ -1098,7 +1116,7 @@ def main():
     corr_opt = cov_opt / np.outer(sd_opt, sd_opt)
     print(f"  Antiprotonic-atom parametric rel. std (16O_TI, 40Ar, 56Fe): "
           f"({sd_opt[0]*100:.2f}%, {sd_opt[1]*100:.2f}%, {sd_opt[2]*100:.2f}%)")
-    print(f"  Optical-potential correlation matrix rho_opt:")
+    print("  Optical-potential correlation matrix rho_opt:")
     for row_lbl, row in zip(keys3, corr_opt):
         print(f"    {row_lbl:7s}: [{row[0]:+.4f}, {row[1]:+.4f}, {row[2]:+.4f}]")
     assert np.all(sd_opt > 0.035) and np.all(sd_opt < 0.045)
@@ -1130,15 +1148,17 @@ def main():
 
     # Build covariance matrices for (16O, 40Ar, 56Fe, 2H):
     NUC4 = ['16O', '40Ar', '56Fe', '2H']
-    SIG_2H_HM = 0.0316 / 0.260  # Haidenbauer-Meissner (2020): 0.260 +/- 0.0316 (12.15%)
+    SIG_2H_HM = 0.0316 / 0.260  # Haidenbauer-Meissner (2020): sqrt(0.1^2 + 0.3^2) / 2.6 = 12.15%
+    SIG_2H_OO = 0.030 / 0.110   # Oosterhof et al. (2019): 0.11 +/- 0.03
     C_param = np.zeros((4, 4))
     C_param[:3, :3] = cov_opt + np.diag([0.025 ** 2, 0.015 ** 2, 0.015 ** 2])
     C_param[3, 3] = SIG_2H_HM ** 2
 
-    # Full 20% correlated Sigma_R (19% shared interior-extrapolation + 6% nucleus-specific across A>=16; total 19.92%, rho=0.909)
     C_full = np.zeros((4, 4))
     C_full[:3, :3] = (0.19 ** 2) * np.ones((3, 3)) + np.diag([0.06 ** 2, 0.06 ** 2, 0.06 ** 2])
     C_full[3, 3] = SIG_2H_HM ** 2
+    C_full_oo = C_full.copy()
+    C_full_oo[3, 3] = SIG_2H_OO ** 2
     C_sk_full = np.array([[0.19 ** 2 + 0.06 ** 2]])
 
     # --------------------------------------------------------------------------
@@ -1157,8 +1177,7 @@ def main():
     print(f"  1. Super-K SK-I-IV (2021) [Rolke B] : mu90={mu_sk:.2f}, T_m={Tm_sk:.2e} yr (pub 3.6e32), tau={tau_sk_fix:.2f}e8 s (pub 4.7)")
     assert abs(Tm_sk - 3.6e32) / 3.6e32 < 0.015 and abs(tau_sk_fix - 4.7) / 4.7 < 0.01
 
-    # Validation only (EXCLUDED from global fit): Super-K SK-I (2015, 1109.4227) Bayesian Eq.(2)
-    # 1489.2 d = 2.45e34 n-yr, eps=12.1% +/- 22.9% (plus 3.0% exposure syst, Table II => 23.1%), n=24, b=24.1 +/- 23.7%
+    # Validation only (EXCLUDED): Super-K SK-I (2015, 1109.4227)
     E_sk1 = 2.45e34
     sig_sk1_norm = np.hypot(0.229, 0.030)
     mu_sk1_0 = bayes_single_quad(24, 24.1, 0.237 * 24.1, sig_sk1_norm, cl=0.90, rel_R=0.0)
@@ -1209,15 +1228,13 @@ def main():
     print(f"  6. IMB (1984) [n=3, unsub. b]       : mu90={mu_imb:.2f}, T_m={Tm_imb:.2e} yr (pub 2.4e31)")
     assert abs(Tm_imb - 2.4e31) / 2.4e31 < 0.01
 
-    # 7. ILL (1994): cross-check calibrated eps*N*<t^2> = 1.703e16 s^2 against published beam parameters
-    # I = 1.25e11 n/s, T = 2.4e7 s, sqrt(<t^2>) = 0.109 s, eps ~ 0.48 (Baldo-Ceolin 1994 / Phillips 2016)
+    # 7. ILL (1994)
     nt2_ill_beam = 0.48 * 1.25e11 * 2.4e7 * (0.109 ** 2)
     tau_ill = np.sqrt(NT2_ILL / (-np.log(0.10))) / 1e8
     print(f"  7. ILL (1994) [free n, n=0, b=0]    : tau={tau_ill:.2f}e8 s (pub 0.86; eps*N*<t^2>={NT2_ILL:.3e} vs beam {nt2_ill_beam:.3e} s^2)")
     assert abs(NT2_ILL - nt2_ill_beam) / NT2_ILL < 0.02
 
-    # 8. MicroBooNE (2023/2024, arXiv:2308.03924): single-bin TRolke on CNN selection
-    # eff=(70.22 +/- 6.04)% [8.61% rel], b=3.20 +/- 0.57(syst.) [17.68% rel], n=2
+    # 8. MicroBooNE (2023/2024, arXiv:2308.03924)
     mu_ub_u = rolke_single_bin(2, 3.20, 0.57, 0.0861, cl=0.90, bounded=False)
     mu_ub_b = rolke_single_bin(2, 3.20, 0.57, 0.0861, cl=0.90, bounded=True)
     Tm_ub_u = 3.32e26 * 0.7022 / mu_ub_u
@@ -1226,14 +1243,18 @@ def main():
     assert abs(Tm_ub_u - 1.1e26) / 1.1e26 < 0.06
 
     # --------------------------------------------------------------------------
-    # SECTION 3: GLOBAL 8-EXPERIMENT, 5-TARGET COMBINATION
+    # SECTION 3: GLOBAL COMBINATION, FLUCTUATION AUDIT & IN-MEDIUM HIERARCHY
     # --------------------------------------------------------------------------
-    print("\n[SECTION 3] Global 8-Experiment, 5-Target Combination & Sensitivity Studies")
+    print("\n[SECTION 3] Global Combination, Expected vs Observed Decomposition & In-Medium Suppression")
     exps_all = get_experiments('pooled', 'pooled', include_imb=True, true_bkg_n0=False)
     exps_all_tb = get_experiments('pooled', 'pooled', include_imb=True, true_bkg_n0=True)
     exps_mp = get_experiments('4period', '3phase', include_imb=True, true_bkg_n0=False)
     exps_sk = [exps_all[0]]
     exps_sk_4p = [exps_mp[0]]
+    exps_nofki = [e for e in exps_all if e['name'] not in ('Frejus', 'Kamiokande', 'IMB')]
+    exps_nofk = [e for e in exps_all if e['name'] not in ('Frejus', 'Kamiokande')]
+    exps_sk_sno_sd2 = [e for e in exps_all if e['name'] in ('Super-K', 'SNO', 'Soudan2')]
+    exps_sk_fk = [e for e in exps_all if e['name'] in ('Super-K', 'Frejus', 'Kamiokande')]
 
     # 3a. Exact n=0 background-factorization identity check
     r_fix_b0 = profile_likelihood_global(exps_all, R_STD, cov_logR=None, bounded=True)
@@ -1257,7 +1278,14 @@ def main():
     r_all_oost = profile_likelihood_global(exps_all, R_OOST, cov_logR=None, bounded=True)
     r_all_dgrfe = profile_likelihood_global(exps_all, R_DGR_FE, cov_logR=None, bounded=True)
 
-    d_1s = chi2.ppf(0.80, 1)  # 1.64237 for 1-sided 90% CL q_mu
+    # Subset decompositions (Reviewer Point 1)
+    r_nofki_fix = profile_likelihood_global(exps_nofki, R_STD, cov_logR=None, bounded=True)
+    r_nofki_ful = profile_likelihood_global(exps_nofki, R_STD, cov_logR=(NUC4, C_full), bounded=True)
+    r_nofk_ful = profile_likelihood_global(exps_nofk, R_STD, cov_logR=(NUC4, C_full), bounded=True)
+    r_sss_ful = profile_likelihood_global(exps_sk_sno_sd2, R_STD, cov_logR=(NUC4, C_full), bounded=True)
+    r_skfk_ful = profile_likelihood_global(exps_sk_fk, R_STD, cov_logR=(NUC4, C_full), bounded=True)
+
+    d_1s = chi2.ppf(0.80, 1)
     r_sk_1s_fix = profile_likelihood_global(exps_sk, R_STD, cov_logR=None, bounded=True, d_crit=d_1s)
     r_sk_1s_ful = profile_likelihood_global(exps_sk, R_STD, cov_logR=(['16O'], C_sk_full), bounded=True, d_crit=d_1s)
     r_all_1s_fix = profile_likelihood_global(exps_all, R_STD, cov_logR=None, bounded=True, d_crit=d_1s)
@@ -1267,12 +1295,20 @@ def main():
     print(f"  Rolke B (fixed FG08/HM20 R)        : SK={r_sk_fix['tau_ul']:.3f} (4p:{r_sk_4p_fix['tau_ul']:.3f}) -> Global={r_fix_b0['tau_ul']:.3f}e8 s (4p+3p:{r_mp_fix['tau_ul']:.3f}) | rate gain {(r_sk_fix['g_ul']/r_fix_b0['g_ul']-1)*100:+.1f}%")
     print(f"  Rolke B (parametric Sigma_R^param) : Global={r_all_par['tau_ul']:.3f}e8 s")
     print(f"  Rolke B (full 20% Sigma_R^full)    : SK={r_sk_ful['tau_ul']:.3f} -> Global={r_ful_b0['tau_ul']:.3f}e8 s (UB:{r_all_ful_ub['tau_ul']:.3f}, 4p+3p:{r_mp_ful['tau_ul']:.3f}, LN:{r_all_ful_ln['tau_ul']:.3f}) | rate gain {(r_sk_ful['g_ul']/r_ful_b0['g_ul']-1)*100:+.1f}% (vs SK fixed-R: {(r_sk_fix['g_ul']/r_ful_b0['g_ul']-1)*100:+.1f}%)")
+    print("  Observed subset decomposition (isolating Frejus 0/2.5 & Kamiokande 0/0.9 fluctuations):")
+    print(f"    Super-K alone (20% R / fix R)                : {r_sk_ful['tau_ul']:.3f} / {r_sk_fix['tau_ul']:.3f}e8 s (baseline)")
+    print(f"    SK + SNO + Soudan2 (20% R)                   : {r_sss_ful['tau_ul']:.3f}e8 s (rate gain {(r_sk_ful['g_ul']/r_sss_ful['g_ul']-1)*100:+.1f}%)")
+    print(f"    Without Frejus, Kamiokande, IMB (20% / fix R): {r_nofki_ful['tau_ul']:.3f} / {r_nofki_fix['tau_ul']:.3f}e8 s (rate gain {(r_sk_ful['g_ul']/r_nofki_ful['g_ul']-1)*100:+.1f}% / {(r_sk_fix['g_ul']/r_nofki_fix['g_ul']-1)*100:+.1f}%; keep IMB={r_nofk_ful['tau_ul']:.3f}e8 s)")
+    print(f"    SK + Frejus + Kamiokande only (20% R)        : {r_skfk_ful['tau_ul']:.3f}e8 s (rate gain {(r_sk_ful['g_ul']/r_skfk_ful['g_ul']-1)*100:+.1f}%)")
+    print(f"    Full 8-exp Global (20% R / fix R)            : {r_ful_b0['tau_ul']:.3f} / {r_fix_b0['tau_ul']:.3f}e8 s (rate gain {(r_sk_ful['g_ul']/r_ful_b0['g_ul']-1)*100:+.1f}% / {(r_sk_fix['g_ul']/r_fix_b0['g_ul']-1)*100:+.1f}%)")
+    print(f"    Zero-event Poisson probabilities             : Frejus P(0|2.5)={np.exp(-2.5)*100:.1f}%, Kamiokande P(0|0.9)={np.exp(-0.9)*100:.1f}%, joint={np.exp(-3.4)*100:.1f}%")
     print(f"  Nuclear-model check (fixed R)      : Sternheimer={r_all_stern['tau_ul']:.3f}, Oosterhof R_d={r_all_oost['tau_ul']:.3f}, old DGR Fe={r_all_dgrfe['tau_ul']:.3f}e8 s")
     print(f"  One-sided q_mu (fixed / 20% R)     : SK={r_sk_1s_fix['tau_ul']:.3f}/{r_sk_1s_ful['tau_ul']:.3f} -> Global={r_all_1s_fix['tau_ul']:.3f}/{r_all_1s_ful['tau_ul']:.3f}e8 s")
     assert r_ful_b0['tau_ul'] > 5.20 and abs(r_ful_b0['tau_ul'] - r_all_ful_ub['tau_ul']) < 1e-4
+    assert abs(r_nofki_ful['tau_ul'] - 4.729) < 0.005 and abs(r_nofki_ful['tau_ul'] - r_nofk_ful['tau_ul']) < 1e-5
     assert r_fix_b0['tau_ul'] > 5.30
 
-    # 3c. True-background Asimov expected sensitivity (using b_Frejus=2.5, b_Kam=0.9)
+    # 3c. True-background Asimov expected sensitivity (with and without Frejus/Kamiokande)
     exps_tb_clean = [e for e in get_experiments('pooled', 'pooled', include_imb=False, true_bkg_n0=True)
                      if e['name'] != 'MicroBooNE']
     exps_asimov = []
@@ -1280,19 +1316,28 @@ def main():
         e2 = dict(e)
         e2['bins'] = [(b0, b0, E_val, eps0) for (_, b0, E_val, eps0) in e['bins']]
         exps_asimov.append(e2)
+    exps_asimov_nofk = [e for e in exps_asimov if e['name'] not in ('Frejus', 'Kamiokande')]
     r_as_sk_fix = profile_likelihood_global(exps_asimov[:1], R_STD, cov_logR=None, bounded=True)
+    r_as_nofk_fix = profile_likelihood_global(exps_asimov_nofk, R_STD, cov_logR=None, bounded=True)
     r_as_all_fix = profile_likelihood_global(exps_asimov, R_STD, cov_logR=None, bounded=True)
     r_as_sk_ful = profile_likelihood_global(exps_asimov[:1], R_STD, cov_logR=(['16O'], C_sk_full), bounded=True)
+    r_as_nofk_ful = profile_likelihood_global(exps_asimov_nofk, R_STD, cov_logR=(NUC4, C_full), bounded=True)
     r_as_all_ful = profile_likelihood_global(exps_asimov, R_STD, cov_logR=(NUC4, C_full), bounded=True)
-    print(f"  True-bkg Asimov sensitivity (fixed R) : SK={r_as_sk_fix['tau_ul']:.3f} -> Global={r_as_all_fix['tau_ul']:.3f}e8 s (rate gain {(r_as_sk_fix['g_ul']/r_as_all_fix['g_ul']-1)*100:+.1f}%)")
-    print(f"  True-bkg Asimov sensitivity (20% R)   : SK={r_as_sk_ful['tau_ul']:.3f} -> Global={r_as_all_ful['tau_ul']:.3f}e8 s (rate gain {(r_as_sk_ful['g_ul']/r_as_all_ful['g_ul']-1)*100:+.1f}%)")
+    print(f"  True-bkg Asimov sensitivity (fixed R) : SK={r_as_sk_fix['tau_ul']:.3f} -> No-F/K={r_as_nofk_fix['tau_ul']:.3f} ({(r_as_sk_fix['g_ul']/r_as_nofk_fix['g_ul']-1)*100:+.1f}%) -> Global={r_as_all_fix['tau_ul']:.3f}e8 s (rate gain {(r_as_sk_fix['g_ul']/r_as_all_fix['g_ul']-1)*100:+.1f}%)")
+    print(f"  True-bkg Asimov sensitivity (20% R)   : SK={r_as_sk_ful['tau_ul']:.3f} -> No-F/K={r_as_nofk_ful['tau_ul']:.3f} ({(r_as_sk_ful['g_ul']/r_as_nofk_ful['g_ul']-1)*100:+.1f}%) -> Global={r_as_all_ful['tau_ul']:.3f}e8 s (rate gain {(r_as_sk_ful['g_ul']/r_as_all_ful['g_ul']-1)*100:+.1f}%; F/K marginal +{(r_as_nofk_ful['g_ul']/r_as_all_ful['g_ul']-1)*100:.1f}%)")
+    assert abs((r_as_sk_ful['g_ul'] / r_as_all_ful['g_ul'] - 1.0) * 100.0 - 6.4) < 0.3
 
-    # 3d. True-background frequentist profile-construction Toy-MC FC & CL_s verification (n_toys=1000, MATCHED nuis_dist)
+    # 3d. True-background frequentist profile-construction Toy-MC FC & CL_s verification
     print("  True-bkg Profile-Construction Toy-MC FC & CL_s (full 20% Sigma_R^full, 1000 toys/pt, matched nuisances):")
     q1_sk, _, p1_sk, pfc_sk, clb_sk, cls_sk, q90_sk = true_bkg_toymc_fc_cls(
         exps_tb_clean[:1], R_STD, (['16O'], C_sk_full), 1.0 / (4.598 ** 2), nuis_dist='gauss', n_toys=1000, seed=101
     )
     print(f"    SK alone (Gauss) @ tau=4.60e8 s: q_obs={q1_sk:.3f} | p_FC={pfc_sk:.3f} (q90={q90_sk:.2f}) | p_1s={p1_sk:.3f}, CL_b={clb_sk:.3f}, CL_s={cls_sk:.3f}")
+    exps_tb_nofki = [e for e in exps_tb_clean if e['name'] not in ('Frejus', 'Kamiokande')]
+    q1_nf, _, p1_nf, pfc_nf, clb_nf, cls_nf, q90_nf = true_bkg_toymc_fc_cls(
+        exps_tb_nofki, R_STD, (NUC4, C_full), 1.0 / (r_nofki_ful['tau_ul'] ** 2), nuis_dist='gauss', n_toys=1000, seed=404
+    )
+    print(f"    No-F/K/I (Gauss) @ tau=4.73e8 s: q_obs={q1_nf:.3f} | p_FC={pfc_nf:.3f} (q90={q90_nf:.2f}) | p_1s={p1_nf:.3f}, CL_b={clb_nf:.3f}, CL_s={cls_nf:.3f}")
     fc_pts = {}
     for tau_t in [5.24, 5.50]:
         q1o, _, p1, pfc, clb, cls, q90 = true_bkg_toymc_fc_cls(
@@ -1304,12 +1349,19 @@ def main():
         exps_tb_clean, R_STD, (NUC4, C_full), 1.0 / (5.329 ** 2), nuis_dist='lognorm', n_toys=1000, seed=303
     )
     print(f"    Global   (LN)    @ tau=5.33e8 s: q_obs={q1_ln:.3f} | p_FC={pfc_ln:.3f} (q90={q90_ln:.2f}) | p_1s={p1_ln:.3f}, CL_b={clb_ln:.3f}, CL_s={cls_ln:.3f}")
-    assert abs(fc_pts[5.24][0] - chi2.ppf(0.90, 1)) < 0.01, "Matched Gaussian q_obs at 5.24e8 s must equal chi2_0.90(1)!"
-    assert fc_pts[5.24][1] < 0.115 and fc_pts[5.24][2] < 0.105, "Matched frequentist FC/CL_s must confirm Rolke 5.24e8 s!"
+    exps_light = [e for e in exps_all if e['nuc'] in ('2H', 'free')]
+    q1_lt, _, p1_lt, pfc_lt, clb_lt, cls_lt, q90_lt = true_bkg_toymc_fc_cls(
+        exps_light, R_STD, (['2H'], np.array([[SIG_2H_HM ** 2]])), 1.0 / (1.572 ** 2), nuis_dist='gauss', n_toys=1000, seed=555
+    )
+    print(f"    Light(2H+n)      @ tau=1.57e8 s: q_obs={q1_lt:.3f} | p_FC={pfc_lt:.3f} (q90={q90_lt:.2f}) | p_1s={p1_lt:.3f}, CL_b={clb_lt:.3f}, CL_s={cls_lt:.3f}")
+    assert abs(fc_pts[5.24][0] - chi2.ppf(0.90, 1)) < 0.01
+    assert fc_pts[5.24][1] < 0.115 and fc_pts[5.24][2] < 0.105
+    assert pfc_nf < 0.115 and cls_nf < 0.105
 
-    # 3e. Bayesian marginalization: prior & nuisance-shape sensitivity (fine non-uniform grid, antithetic MC)
+    # 3e. Bayesian marginalization: prior & nuisance-shape sensitivity
     b_sk_fix_g = bayesian_global_mc(exps_sk, R_STD, None, 'lognorm', 'flat_gamma', n_mc=80000, seed=1001)
     b_sk_ful_g = bayesian_global_mc(exps_sk, R_STD, (['16O'], C_sk_full), 'lognorm', 'flat_gamma', n_mc=80000, seed=1002)
+    b_nofki_ful_g = bayesian_global_mc(exps_nofki, R_STD, (NUC4, C_full), 'lognorm', 'flat_gamma', n_mc=80000, seed=1015)
     b_all_fix_g = bayesian_global_mc(exps_all, R_STD, None, 'lognorm', 'flat_gamma', n_mc=80000, seed=1003)
     b_all_par_g = bayesian_global_mc(exps_all, R_STD, (NUC4, C_param), 'lognorm', 'flat_gamma', n_mc=80000, seed=1004)
     b_all_ful_g = bayesian_global_mc(exps_all, R_STD, (NUC4, C_full), 'lognorm', 'flat_gamma', n_mc=80000, seed=1005)
@@ -1319,7 +1371,8 @@ def main():
     b_all_ful_tg = bayesian_global_mc(exps_all, R_STD, (NUC4, C_full), 'gauss', 'flat_gamma', n_mc=80000, seed=1009)
     b_sk_fix_tg = bayesian_global_mc(exps_sk, R_STD, None, 'gauss', 'flat_gamma', n_mc=80000, seed=1010)
     print("  Bayesian marginalization (prior & nuisance-shape sensitivity):")
-    print(f"    LogNorm, flat Gamma_free (fixed / param / 20% R) : SK={b_sk_fix_g['tau_ul']:.3f}/-/{b_sk_ful_g['tau_ul']:.3f} -> "
+    print(f"    LogNorm, flat Gamma_free (fixed / param / 20% R) : SK={b_sk_fix_g['tau_ul']:.3f}/-/{b_sk_ful_g['tau_ul']:.3f} | "
+          f"No-F/K/I(20% R)={b_nofki_ful_g['tau_ul']:.3f} ({(b_sk_ful_g['g_ul']/b_nofki_ful_g['g_ul']-1)*100:+.1f}%) | "
           f"Global={b_all_fix_g['tau_ul']:.3f} / {b_all_par_g['tau_ul']:.3f} / {b_all_ful_g['tau_ul']:.3f}e8 s")
     print(f"    LogNorm, flat delta_m    (fixed / 20% R)         : SK=-/{b_sk_ful_dm['tau_ul']:.3f} -> "
           f"Global={b_all_fix_dm['tau_ul']:.3f} / {b_all_ful_dm['tau_ul']:.3f}e8 s")
@@ -1327,41 +1380,96 @@ def main():
     assert b_all_ful_g['tau_ul'] > b_sk_ful_g['tau_ul'] + 0.40
     assert b_all_ful_dm['tau_ul'] > b_all_ful_g['tau_ul'] + 0.90
 
-    # 3f. Leave-one-out ablation & continuous 16O blind-spot envelope tau_90(F_O)
+    # 3f. Leave-one-out ablation
     print("  Leave-one-out ablation (Rolke B, full 20% Sigma_R^full):")
     for drop in ['SNO', 'ILL', 'Soudan2', 'Kamiokande', 'Frejus', 'Super-K']:
         sub = [e for e in exps_all if e['name'] != drop]
         rs = profile_likelihood_global(sub, R_STD, cov_logR=(NUC4, C_full), bounded=True)
         print(f"    Drop {drop:11s} -> tau_90 = {rs['tau_ul']:.3f}e8 s")
 
-    print("  Continuous 16O in-medium blind-spot envelope tau_90(F_O) [cf. Barrow et al. 2511.01829]:")
-    blind_res = {}
-    for F_O in [1.0, 0.8, 0.6, 0.5, 0.3, 0.1, 0.0]:
-        if F_O == 0.0:
-            exps_F = [e for e in exps_all if e['nuc'] != '16O']
-            R_F = R_STD.copy()
-        else:
-            exps_F = exps_all
-            R_F = R_STD.copy()
-            R_F['16O'] = R_STD['16O'] / F_O
-        rf_fix = profile_likelihood_global(exps_F, R_F, cov_logR=None, bounded=True)
-        rf_20 = profile_likelihood_global(exps_F, R_F, cov_logR=(NUC4, C_full), bounded=True)
-        bf_20 = bayesian_global_mc(exps_F, R_F, (NUC4, C_full), 'lognorm', 'flat_gamma', n_mc=50000, seed=3000 + int(F_O * 10))
-        blind_res[F_O] = (rf_fix['tau_ul'], rf_20['tau_ul'], bf_20['tau_ul'])
-        print(f"    F_O = {F_O:3.1f}: Rolke(fix)={rf_fix['tau_ul']:.3f}, Rolke(20% R)={rf_20['tau_ul']:.3f}, Bayes-LN(20% R)={bf_20['tau_ul']:.3f}e8 s")
-    assert blind_res[0.5][1] > 4.00 and blind_res[0.0][1] > 2.85
+    # 3g. Target-consistent in-medium suppression hierarchy (arXiv:2511.01829; replaces withdrawn 16O-only fallback)
+    # Note n=0, b=0 Wilks boundary check for ILL alone:
+    exps_ill = [e for e in exps_all if e['nuc'] == 'free']
+    r_ill_asymp = profile_likelihood_global(exps_ill, R_STD, None, bounded=True)
+    b_ill = bayesian_global_mc(exps_ill, R_STD, None, 'lognorm', 'flat_gamma', n_mc=60000, seed=4000, g_max=4.0)
+    print("  Target-Consistent In-Medium Suppression Hierarchy (arXiv:2511.01829; 16O-only fallback withdrawn):")
+    print(f"    [ILL boundary check] Exact Poisson=0.860e8 s, Bayes-LN={b_ill['tau_ul']:.3f}e8 s "
+          f"(asymptotic Rolke={r_ill_asymp['tau_ul']:.3f}e8 s undercovers at n=0,b=0)")
+    assert abs(b_ill['tau_ul'] - 0.860) < 0.01
 
-    exps_light = [e for e in exps_all if e['nuc'] in ('2H', 'free')]
-    r_light_hm = profile_likelihood_global(exps_light, R_STD, cov_logR=(['2H'], np.array([[SIG_2H_HM ** 2]])), bounded=True)
-    r_light_oo = profile_likelihood_global(exps_light, R_OOST, cov_logR=(['2H'], np.array([[(0.030 / 0.110) ** 2]])), bounded=True)
-    print(f"  Light-only (2H + free n, NO heavy optical pot.): HM20={r_light_hm['tau_ul']:.3f}e8 s | Oosterhof={r_light_oo['tau_ul']:.3f}e8 s | ILL={tau_ill:.3f}e8 s")
-    assert r_light_hm['tau_ul'] > 1.55 and r_light_oo['tau_ul'] > 2.00
+    print("    Case I — Universal suppression F_med across ALL bound targets (16O, 56Fe, 40Ar, 2H); free n (ILL) unaffected:")
+    univ_res = {}
+    for F_med in [1.00, 0.50, 0.25, 0.10, 0.05, 0.02, 0.01, 0.00]:
+        if F_med == 0.0:
+            univ_res[0.0] = (None, b_ill['tau_ul'])
+            print(f"      F_med = {F_med:4.2f}: Bayes-LN(20% R) = {b_ill['tau_ul']:.3f}e8 s | Exact Poisson (ILL free n) = {tau_ill:.3f}e8 s")
+        elif F_med == 1.0:
+            univ_res[1.0] = (r_ful_b0['tau_ul'], b_all_ful_g['tau_ul'])
+            print(f"      F_med = {F_med:4.2f}: Rolke(20% R) = {r_ful_b0['tau_ul']:.3f}e8 s | Bayes-LN(20% R) = {b_all_ful_g['tau_ul']:.3f}e8 s")
+        else:
+            R_F = {k: v / F_med for k, v in R_STD.items()}
+            r20 = profile_likelihood_global(exps_all, R_F, cov_logR=(NUC4, C_full), bounded=True)
+            b20 = bayesian_global_mc(exps_all, R_F, (NUC4, C_full), 'lognorm', 'flat_gamma',
+                                     n_mc=60000, seed=4000 + int(round(F_med * 100)), g_max=4.0)
+            univ_res[F_med] = (r20['tau_ul'], b20['tau_ul'])
+            if F_med >= 0.10:
+                print(f"      F_med = {F_med:4.2f}: Rolke(20% R) = {r20['tau_ul']:.3f}e8 s | Bayes-LN(20% R) = {b20['tau_ul']:.3f}e8 s")
+            else:
+                print(f"      F_med = {F_med:4.2f}: Bayes-LN(20% R) = {b20['tau_ul']:.3f}e8 s (Rolke={r20['tau_ul']:.3f} approaches n=0,b=0 boundary)")
+    F_parity = (tau_ill / b_all_ful_g['tau_ul']) ** 2
+    print(f"      Bound-vs-ILL parity crossover: F_med* = (0.860/{b_all_ful_g['tau_ul']:.3f})^2 = {F_parity:.3f} (R/R_std = {1.0/F_parity:.1f})")
+    assert abs(univ_res[0.0][1] - 0.860) < 0.01 and univ_res[0.50][1] < 3.80 and univ_res[0.10][1] < 1.85
+
+    print("    Case II — Uniform heavy-nucleus (A>=16) suppression F_heavy across 16O, 56Fe, 40Ar; dilute 2H + free n kept:")
+    heavy_res = {}
+    for F_h in [1.00, 0.50, 0.25, 0.10, 0.00]:
+        if F_h == 0.0:
+            rf_hm = profile_likelihood_global(exps_light, R_STD, cov_logR=(['2H'], np.array([[SIG_2H_HM ** 2]])), bounded=True)
+            bf_hm = bayesian_global_mc(exps_light, R_STD, (['2H'], np.array([[SIG_2H_HM ** 2]])), 'lognorm', 'flat_gamma', n_mc=60000, seed=5000, g_max=3.0)
+            rf_oo = profile_likelihood_global(exps_light, R_OOST, cov_logR=(['2H'], np.array([[SIG_2H_OO ** 2]])), bounded=True)
+            bf_oo = bayesian_global_mc(exps_light, R_OOST, (['2H'], np.array([[SIG_2H_OO ** 2]])), 'lognorm', 'flat_gamma', n_mc=60000, seed=5001, g_max=3.0)
+        elif F_h == 1.0:
+            rf_hm, bf_hm = r_ful_b0, b_all_ful_g
+            rf_oo = profile_likelihood_global(exps_all, R_OOST, cov_logR=(NUC4, C_full_oo), bounded=True)
+            bf_oo = bayesian_global_mc(exps_all, R_OOST, (NUC4, C_full_oo), 'lognorm', 'flat_gamma', n_mc=60000, seed=5100, g_max=2.5)
+        else:
+            R_Fh = R_STD.copy()
+            R_Fho = R_OOST.copy()
+            for k in ('16O', '40Ar', '56Fe'):
+                R_Fh[k] = R_STD[k] / F_h
+                R_Fho[k] = R_OOST[k] / F_h
+            rf_hm = profile_likelihood_global(exps_all, R_Fh, cov_logR=(NUC4, C_full), bounded=True)
+            bf_hm = bayesian_global_mc(exps_all, R_Fh, (NUC4, C_full), 'lognorm', 'flat_gamma', n_mc=60000, seed=5000 + int(round(F_h * 100)), g_max=2.5)
+            rf_oo = profile_likelihood_global(exps_all, R_Fho, cov_logR=(NUC4, C_full_oo), bounded=True)
+            bf_oo = bayesian_global_mc(exps_all, R_Fho, (NUC4, C_full_oo), 'lognorm', 'flat_gamma', n_mc=60000, seed=5100 + int(round(F_h * 100)), g_max=2.5)
+        heavy_res[F_h] = (rf_hm['tau_ul'], bf_hm['tau_ul'], rf_oo['tau_ul'], bf_oo['tau_ul'])
+        print(f"      F_heavy = {F_h:4.2f}: HM20 Rolke={rf_hm['tau_ul']:.3f}, Bayes-LN={bf_hm['tau_ul']:.3f} | "
+              f"Oosterhof Rolke={rf_oo['tau_ul']:.3f}, Bayes-LN={bf_oo['tau_ul']:.3f}e8 s")
+    assert heavy_res[0.0][0] > 1.55 and heavy_res[0.0][2] > 2.00
+
+    print("    Case III — Linear-response density scaling F_A = (1 - <rho>_A/<rho>_O)^2 if tuned to cancel at 16O:")
+    sub_noO = [e for e in exps_all if e['nuc'] != '16O']
+    for lbl_d, r_ar_d, r_fe_d, r_o_d in [
+        ("Annihilation-weighted <rho>_annih", rho_ar_ann, rho_fe_ann, rho_o_ann),
+        ("Wavefunction-averaged <rho>_u    ", rho_ar_u, rho_fe_u, rho_o_u),
+    ]:
+        F_fe_c = (1.0 - r_fe_d / r_o_d) ** 2
+        F_ar_c = (1.0 - r_ar_d / r_o_d) ** 2
+        R_lin0 = {'16O': 1e9, '40Ar': R_STD['40Ar'] / F_ar_c, '56Fe': R_STD['56Fe'] / F_fe_c, '2H': R_STD['2H']}
+        R_lin2 = {'16O': 1e9, '40Ar': R_STD['40Ar'] / F_ar_c, '56Fe': R_STD['56Fe'] / F_fe_c, '2H': R_STD['2H'] / (0.8 ** 2)}
+        rl0 = profile_likelihood_global(sub_noO, R_lin0, cov_logR=(NUC4, C_full), bounded=True)
+        bl0 = bayesian_global_mc(sub_noO, R_lin0, (NUC4, C_full), 'lognorm', 'flat_gamma', n_mc=50000, seed=6001, g_max=3.0)
+        rl2 = profile_likelihood_global(sub_noO, R_lin2, cov_logR=(NUC4, C_full), bounded=True)
+        bl2 = bayesian_global_mc(sub_noO, R_lin2, (NUC4, C_full), 'lognorm', 'flat_gamma', n_mc=50000, seed=6002, g_max=3.0)
+        print(f"      {lbl_d}: F_Fe={F_fe_c:.4f}, F_Ar={F_ar_c:.4f} => "
+              f"eta_d/eta_O=0: Rolke={rl0['tau_ul']:.3f}/Bayes={bl0['tau_ul']:.3f}e8 s | "
+              f"eta_d/eta_O=0.2: Rolke={rl2['tau_ul']:.3f}/Bayes={bl2['tau_ul']:.3f}e8 s")
+        assert F_fe_c < 0.10 and F_ar_c < 0.05 and rl0['tau_ul'] < 1.75
 
     # --------------------------------------------------------------------------
     # SECTION 4: 4-LOOP alpha_s + 2-LOOP RG, JOINT UV SCALES & BchiPT AUDIT
     # --------------------------------------------------------------------------
     print("\n[SECTION 4] 4-Loop alpha_s + 2-Loop MSbar RG, Joint UV Scales & Dinucleon Audit")
-    # 4a. Evanescent-Fierz 2-loop RG identity check
     for nf in (4, 5, 6):
         _, g1 = gamma_nnbar('Q1', nf)
         _, g1t = gamma_nnbar('Q1t', nf)
@@ -1372,14 +1480,13 @@ def main():
     assert abs((r1_0 - r1t_0) - 7.0) < 1e-12
     print("  Exact 2-loop evanescent-Fierz identity gamma1(Q1t)-gamma1(Q1) = 14*beta_0 (Nf=4,5,6) [PASS]")
 
-    # 4b. Rinaldi (2019) Table V reproduction (2 GeV -> 700 TeV) & top-threshold scheme invariance
     as2, _ = alpha_s_4loop(2.0, as_mz=0.1180)
     as700_pole, _ = alpha_s_4loop(700e3, as_mz=0.1180)
     as_mt_ms_5 = run_alpha_s_segment(0.1180, 91.1876, 162.5, 5)
     as_mt_ms_6 = as_mt_ms_5 * (1.0 - (11.0 / 72.0) * (as_mt_ms_5 / np.pi) ** 2)
     as700_msbar = run_alpha_s_segment(as_mt_ms_6, 162.5, 700e3, 6)
     rel_mt_scheme = abs(as700_pole - as700_msbar) / as700_msbar
-    assert rel_mt_scheme < 2e-4, f"Top-threshold pole vs MSbar matching mismatch: {rel_mt_scheme}"
+    assert rel_mt_scheme < 2e-4
     M2_rin = {'Q1': -46.0, 'Q2': 95.0, 'Q3': -50.0, 'Q5': -1.06}
     M700_pub = {'Q1': -26.0, 'Q2': 144.0, 'Q3': -47.0, 'Q5': -0.23}
     print(f"  4-loop alpha_s(2 GeV, Nf=4) = {as2:.4f} (Rinaldi 2019: 0.2948); top-threshold pole/MSbar rel diff at 700 TeV = {rel_mt_scheme:.2e} [PASS]")
@@ -1389,7 +1496,6 @@ def main():
         print(f"    {op}: U(700 TeV, 2 GeV) = {U700:.4f} => M(700 TeV) = {M700:+.2f}e-5 GeV^6 (Rinaldi Table V: {M700_pub[op]:+.2f})")
         assert abs(M700 - M700_pub[op]) / abs(M700_pub[op]) < 0.03
 
-    # 4c. Self-consistent central-M_I and SIMULTANEOUSLY JOINT-PROFILED / BAYESIAN UV scale bounds
     M_LAT = {
         'Q1': (46.0e-5, 13.0e-5, 0, 'Q1 (dim-9)'),
         'Q2': (95.0e-5, 17.0e-5, 0, 'Q2 (dim-9)'),
@@ -1397,11 +1503,11 @@ def main():
         'Q5': (1.06e-5, 0.48e-5, 1, 'Q5^P (dim-11, eta=v^2/L^2)'),
     }
     g_prof_grid = np.concatenate([np.linspace(0.0, 0.25, 251), np.linspace(0.255, 1.2, 190)])
-    prof_all_fn = r_ful_b0['prof_nll']
-    prof_sk_fn = r_sk_ful['prof_nll']
-    nll_curve_all = np.array([prof_all_fn(g) for g in g_prof_grid])
+    nll_curve_all = np.array([r_ful_b0['prof_nll'](g) for g in g_prof_grid])
     nll_curve_all -= np.min(nll_curve_all)
-    nll_curve_sk = np.array([prof_sk_fn(g) for g in g_prof_grid])
+    nll_curve_nofki = np.array([r_nofki_ful['prof_nll'](g) for g in g_prof_grid])
+    nll_curve_nofki -= np.min(nll_curve_nofki)
+    nll_curve_sk = np.array([r_sk_ful['prof_nll'](g) for g in g_prof_grid])
     nll_curve_sk -= np.min(nll_curve_sk)
 
     def solve_L_fixed_M(op, dm_max, M2_val, p_eta):
@@ -1436,7 +1542,6 @@ def main():
         zM = np.concatenate([zM, -zM])
         rM2 = np.exp(2.0 * relM * zM)
         L_ref = 700e3 if p_eta == 0 else 38e3
-        # Fine non-uniform dimensionless grids u = g_nom (flat Gamma) and v = sqrt(g_nom) (flat delta_m)
         u_grid = np.unique(np.concatenate([
             np.linspace(0.0, 0.15, 500),
             np.linspace(0.15, 1.50, 300),
@@ -1477,17 +1582,16 @@ def main():
         L_gl_hi = solve_L_fixed_M(op, dm_glob, M0 + dM, p_eta)
         L_jp_g = solve_L_joint_prof(op, p_eta, M0, dM, nll_curve_all, 'gauss')
         L_jp_ln = solve_L_joint_prof(op, p_eta, M0, dM, nll_curve_all, 'lognorm')
+        L_jp_nf = solve_L_joint_prof(op, p_eta, M0, dM, nll_curve_nofki, 'gauss')
         L_jp_sk = solve_L_joint_prof(op, p_eta, M0, dM, nll_curve_sk, 'gauss')
         L_jb_g, L_jb_dm = solve_L_joint_bayes(op, p_eta, M0, dM, b_all_ful_g['g_grid'], b_all_ful_g['marg'])
-        joint_L[op] = (L_jp_g, L_jp_sk, L_gl_c)
+        joint_L[op] = (L_jp_g, L_jp_nf, L_jp_sk, L_gl_c)
         print(f"    {label:27s}: central={L_gl_c/1e3:6.1f} [{L_gl_lo/1e3:5.1f},{L_gl_hi/1e3:6.1f}] (fixR:{L_gl_fix/1e3:6.1f}, SK:{L_sk_c/1e3:6.1f}) | "
-              f"JOINT Prof(G/LN)={L_jp_g/1e3:6.1f}/{L_jp_ln/1e3:6.1f} (SK-joint:{L_jp_sk/1e3:5.1f}) | "
+              f"JOINT Prof(G/LN)={L_jp_g/1e3:6.1f}/{L_jp_ln/1e3:6.1f} (No-FKI:{L_jp_nf/1e3:5.1f}, SK:{L_jp_sk/1e3:5.1f}) | "
               f"JOINT Bayes(G/dm)={L_jb_g/1e3:6.1f}/{L_jb_dm/1e3:6.1f}")
+    assert joint_L['Q2'][0] > 1000e3 and joint_L['Q2'][1] < 1000e3 and joint_L['Q2'][2] < 1000e3
 
-    # Verify Q2 crosses the 1 PeV threshold even under simultaneous joint profiling (while SK alone stays below 1 PeV!)
-    assert joint_L['Q2'][0] > 1000e3 and joint_L['Q2'][1] < 1000e3, "Q2 must cross 1 PeV under joint global fit!"
-
-    # AFW1 benchmark: H_eff = (1/(16 M^5)) [Q4 + (3/5) Q1_tilde], using exact 1-loop RI-matched Q1_tilde RG!
+    # AFW1 benchmark (RI-matched Q1_tilde RG)
     a2 = as2 / (4.0 * np.pi)
     ri_match_q1t_to_q1 = (1.0 - a2 * r1t_0) / (1.0 - a2 * r1_0)
     def solve_M_afw1(dm_max, M1_2):
@@ -1499,7 +1603,6 @@ def main():
 
     M_afw_glob = solve_M_afw1(dm_glob, 46.0e-5)
     M_afw_sk = solve_M_afw1(dm_sk, 46.0e-5)
-    # Also jointly profiled AFW1
     def solve_M_afw1_joint(nll_curve):
         d_crit = chi2.ppf(0.90, 1)
         M0, relM = 46.0e-5, 13.0 / 46.0
@@ -1515,9 +1618,10 @@ def main():
         return brentq(lambda M: prof2(M) - d_crit, 50e3, 800e3, xtol=1.0)
 
     M_afw_j_glob = solve_M_afw1_joint(nll_curve_all)
+    M_afw_j_nf = solve_M_afw1_joint(nll_curve_nofki)
     M_afw_j_sk = solve_M_afw1_joint(nll_curve_sk)
     print(f"    AFW1 scalar diquark model  : central={M_afw_glob/1e3:6.1f} TeV (SK:{M_afw_sk/1e3:5.1f}) | "
-          f"JOINT Prof(G)={M_afw_j_glob/1e3:6.1f} TeV (SK-joint:{M_afw_j_sk/1e3:5.1f} TeV)")
+          f"JOINT Prof(G)={M_afw_j_glob/1e3:6.1f} TeV (No-FKI:{M_afw_j_nf/1e3:5.1f}, SK:{M_afw_j_sk/1e3:5.1f} TeV)")
 
     # 4d. BchiPT (2604.25989 Table 5 & 6) dinucleon cross-channel predictions & PDG 2026 audit
     print("\n  BchiPT (arXiv:2604.25989) Dinucleon Cross-Channel Bounds & PDG 2026 Audit:")
@@ -1530,13 +1634,11 @@ def main():
         print(f"    Implied (Delta=0) {ch:11s}: tau > {tau_imp:.2e} yr  ({tau_imp/tau_dir:6.0f}x above direct SK {tau_dir:.2e} yr)")
         assert tau_imp > 200.0 * tau_dir
 
-    # Direct PDG 2026 audit of nn -> pi+ pi- (Frejus 1991: 7.0e29 yr per 56Fe vs Heeck-Takhistov WC recast 7.2e31* yr per 16O imported in 2604.25989)
     tau_frej_pipi = 7.0e29  # yr per 56Fe (PDG 2026 rpp2026-list-p.pdf p. 30; Berger 1991 PLB 269, 227)
     G_frej_pipi = HBAR_GEV_YR / tau_frej_pipi
-    bnd_2604 = 9.09e-64            # GeV^2 (printed in 2604.25989 Table 6 from rounded Gamma_A = 3.0e-64 GeV / 0.33)
-    bnd_pdg_fixedk = G_frej_pipi / 0.33  # GeV^2 at 2604.25989's fixed kappa_A^N = 9
+    bnd_2604 = 9.09e-64
+    bnd_pdg_fixedk = G_frej_pipi / 0.33
     relax_fixedk = bnd_pdg_fixedk / bnd_2604
-    # Accounting for 56Fe (N=30 neutrons) vs 16O (N=8 neutrons) pair-counting scaling kappa_Fe/kappa_O ~ 30/8 = 3.75:
     scale_fe_o = 30.0 / 8.0
     bnd_pdg_scaled = bnd_pdg_fixedk / scale_fe_o
     relax_scaled = bnd_pdg_scaled / bnd_2604
@@ -1545,14 +1647,13 @@ def main():
     print(f"      With N_Fe/N_O = 30/8 = 3.75 pair-count scaling for 56Fe : <= {bnd_pdg_scaled:.2e} GeV^2 ({relax_scaled:.1f}x looser than 2604.25989 Tab. 6)")
     assert relax_fixedk > 95.0 and relax_fixedk < 105.0 and relax_scaled > 25.0 and relax_scaled < 28.0
 
-    # Exact mathematical normalizability check for log-normal vs truncated-Gaussian at n=0:
     sig_e = 0.33
     print(f"    Log-normal n=0 E[1/eps]/eps0^-1 = exp(sig^2/2) = {np.exp(0.5 * sig_e**2):.5f} < inf (strictly normalizable on Gamma in [0,inf))")
 
     elapsed = time.time() - t_start
-    print("\n" + "=" * 84)
+    print("\n" + "=" * 86)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: {elapsed:.2f} s")
-    print("=" * 84)
+    print("=" * 86)
 
 
 if __name__ == "__main__":

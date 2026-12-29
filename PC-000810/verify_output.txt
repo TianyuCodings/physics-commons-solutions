@@ -1,57 +1,116 @@
 ================================================================================
-SECTION 1: DAVIES (2015) BENCHMARK & GLOBAL CONSERVATION CHECKS
+SECTION 1: BENCHMARKS & RECONCILIATION WITH WILSON ET AL. (2025a) REVIEW
 ================================================================================
 Total core mass M_c          = 1.939533e+24 kg  (M_ic = 9.831137e+22 kg, 5.07%)
 All-liquid rho0_oc(0)        = 12606.643 kg/m^3  (Davies 2015 E.in: 12606.643)
 Davies (2015) Table 3 Ek     = 542.23 MW/K  (published: 542 MW/K; k_cmb=98.88 W/m/K)
 Davies (2015) Table 3 |Qs~|  = 1.6229e27 J/K  (published: 1.62e27 J/K)
 Hydrostatic pressure shift   = P_now(0)=367.19 GPa vs P_liq(0)=363.24 GPa (dP = -3.95 GPa)
-Recalescence energy residual = 1.15e-16 (< 1e-10 verified)
-Non-adiabatic IC excess dT   = 1.37 K (upper bound if IC frozen at Tm(r) rather than Ta_post(r))
-Pressure-work sensitivity    = +4.25 K (from Davies 2015 Table 3 ratio (QP+QPL)/QL = 4.97%)
+Recalescence energy residual = 1.00e-14 (< 1e-10 verified)
+Non-adiabatic IC excess dT   = 1.37 K | Pressure-work sensitivity = +4.25 K
+
+Table 1A — Step-by-step parameter reconciliation for drho=0.6 static no-recalescence ceiling:
+  Step 0 (Davies 2015: 4th-ord Tm, P_now, D15 adiabat, G21 Si):   60.9 K  (dTmFe=303.2 K, Tcmb0=4349 K)
+  Step 1 (+ Leeds 3rd-order Alfe 2002 Tm_Fe polynomial):         112.4 K  (+51.6 K, dTmFe=350.6 K)
+  Step 2 (+ Leeds static all-liquid P_liq(r), dP=31.90 GPa):      79.8 K  (-32.6 K, dTmFe=315.8 K)
+  Step 3 (+ Leeds universal cubic adiabat f_ad(1221)=0.96383):    77.3 K  ( -2.5 K, Tcmb0=4303 K)
+  Step 4 (+ Leeds DG21 Si chem potentials & mm=[56,16,28]):       79.0 K  ( +1.7 K, Tcmb0=4371 K)
+  Published Wilson et al. (2025a, p. 145) drho=0.6 ceiling:       77   K  (Tcmb0 = 4360 K)
+
+Table 1B — Additive decomposition of dT_max at r_rec = 1221 km (eta = 1 end-member vs eta = 0):
+
+  [Leeds / Wilson25 (L=750, P_liq -> dynP)]
+  Comp     | NoRec_st | dT_comp |   dT_L |   dT_g | Rec_statP | dT_Phyd | Rec_dynP | phi=10% | Iso_dynP
+  drho=0.6 |     79.0 |   +17.4 |  +63.6 |  +18.3 |     178.4 |    -7.2 |    171.1 |   162.9 |    389.1
+  drho=0.8 |     71.8 |   +35.0 |  +63.6 |  +42.4 |     212.9 |    -6.4 |    206.5 |   195.9 |    410.0
+  drho=1.0 |     66.2 |   +47.5 |  +63.6 |  +56.8 |     234.2 |    -5.8 |    228.4 |   216.4 |    420.9
+
+  [Leeds / Wilson25 (L=Tm*dS, P_liq -> dynP)]
+  Comp     | NoRec_st | dT_comp |   dT_L |   dT_g | Rec_statP | dT_Phyd | Rec_dynP | phi=10% | Iso_dynP
+  drho=0.6 |     79.0 |   +17.4 |  +77.4 |  +18.3 |     192.1 |    -7.1 |    185.0 |   175.5 |    403.0
+  drho=0.8 |     71.8 |   +35.0 |  +72.4 |  +42.4 |     221.6 |    -6.3 |    215.3 |   203.9 |    418.9
+  drho=1.0 |     66.2 |   +47.5 |  +68.5 |  +56.8 |     239.1 |    -5.6 |    233.5 |   221.0 |    425.9
+
+  [Davies 2015 (L=Tm*dS, P_now -> dynP)]
+  Comp     | NoRec_st | dT_comp |   dT_L |   dT_g | Rec_statP | dT_Phyd | Rec_dynP | phi=10% | Iso_dynP
+  drho=0.6 |     60.9 |   +22.6 |  +85.7 |  +25.2 |     194.3 |   -31.3 |    163.0 |   151.9 |    382.4
+  drho=0.8 |     65.8 |   +36.9 |  +85.6 |  +43.7 |     231.9 |   -30.0 |    201.9 |   189.0 |    400.4
+  drho=1.0 |     53.0 |   +48.0 |  +85.7 |  +55.4 |     242.2 |   -29.0 |    213.2 |   199.1 |    411.1
+
+  [Davies 2015 (L=750, P_now -> dynP)]
+  Comp     | NoRec_st | dT_comp |   dT_L |   dT_g | Rec_statP | dT_Phyd | Rec_dynP | phi=10% | Iso_dynP
+  drho=0.6 |     60.9 |   +22.6 |  +64.1 |  +25.2 |     172.6 |   -31.1 |    141.5 |   132.6 |    360.9
+  drho=0.8 |     65.8 |   +36.9 |  +64.0 |  +43.7 |     210.3 |   -29.9 |    180.4 |   169.6 |    378.9
+  drho=1.0 |     53.0 |   +48.0 |  +64.1 |  +55.4 |     220.5 |   -28.8 |    191.7 |   179.7 |    389.6
 
 ================================================================================
-SECTION 2: PILLAR 1 — RECALESCENCE SUPERCOOLING CEILINGS & MELTING CURVES
+SECTION 2: INCOMPLETE LATENT-HEAT REDISTRIBUTION & MUSHY-ZONE SENSITIVITY
 ================================================================================
+Stefan temperature L/c_p: 1049.0 K (L=750 kJ/kg) | 1401.2 K (L=Tm*dS, avg 1002 kJ/kg)
+Purely local adiabatic center solid fraction f_s = c_p*dT/L:
+  at dT=100 K: 9.5% (L=750) / 7.1% (L=Tm*dS)
+  at dT=200 K: 19.1% (L=750) / 14.3% (L=Tm*dS)
+Thermal diffusivity kappa_th = 7.65e-06 (k=70) to 1.09e-05 m^2/s (k=100)
+Conductive timescale r^2/(pi^2*kappa) [k=70]: 37.8 Myr (300 km), 236.3 Myr (750 km), 626.2 Myr (1221 km)
+Conductive length sqrt(kappa*t) [k=70]: 0.16 km (10^2 yr) to 4.91 km (10^5 yr)
+Lasbleis et al. (2020) viscous compaction scale R_ic/V_D = 35.2 Myr (requires dR_ic/dt < 0.03*V_D for phi < 10%)
 
-Table 2A — Additive decomposition of dT_max at r_rec = 1221 km (L_mode = Tm_dS):
-  Comp     | NREE_stat | dT_comp |   dT_L |   dT_g | Rec_statP | dT_P_hyd | Rec_dynP | phi=10% | Iso_dynP
-  drho=0.6 |      60.8 |   +22.6 |  +85.6 |  +25.2 |     194.1 |    -31.1 |    163.0 |   152.0 |    382.4
-  drho=0.8 |      65.8 |   +36.9 |  +85.4 |  +43.7 |     231.7 |    -29.8 |    201.9 |   189.0 |    400.4
-  drho=1.0 |      53.0 |   +48.0 |  +85.6 |  +55.4 |     242.0 |    -28.8 |    213.2 |   199.1 |    411.1
+Table 2A — Incomplete fast-phase latent-heat redistribution (two-zone conservation model, eta in [0, 1]):
 
-Table 2A — Additive decomposition of dT_max at r_rec = 1221 km (L_mode = fixed):
-  Comp     | NREE_stat | dT_comp |   dT_L |   dT_g | Rec_statP | dT_P_hyd | Rec_dynP | phi=10% | Iso_dynP
-  drho=0.6 |      60.8 |   +22.6 |  +64.1 |  +25.2 |     172.6 |    -31.1 |    141.5 |   132.6 |    360.9
-  drho=0.8 |      65.8 |   +36.9 |  +64.0 |  +43.7 |     210.3 |    -29.8 |    180.4 |   169.7 |    378.9
-  drho=1.0 |      53.0 |   +48.0 |  +64.1 |  +55.4 |     220.5 |    -28.8 |    191.7 |   179.8 |    389.6
+  [Reconciled Leeds drho=0.6 (L=750, P_liq)]
+   eta | dT_max(1221) | f_s(1221) | phi_mush | r_eq(1221) |  IMIC 300-750 km dT | r_mush(50K) | r_mush(60K)
+  0.00 |       79.0 K |     2.6% |   97.4% |   360.0 km |    5.9 -   34.2 K |    927.6 km |   1031.7 km
+  0.25 |      104.1 K |    28.3% |   71.7% |   801.8 km |    6.3 -   40.0 K |    838.7 km |    919.8 km
+  0.50 |      128.8 K |    53.1% |   46.9% |   988.8 km |    6.6 -   45.8 K |    781.4 km |    851.6 km
+  0.75 |      153.0 K |    77.0% |   23.0% |  1119.1 km |    7.0 -   51.6 K |    739.3 km |    802.7 km
+  1.00 |      176.7 K |   100.0% |    0.0% |  1221.0 km |    7.4 -   57.4 K |    706.2 km |    764.8 km
 
-Table 2B — Supercooling dT(r_rec) & energy budget fraction (drho=0.8, L=Tm*dS, dynP vs NREE statP):
-  Total post-ICN energy budget (dT=0, dynP, L=Tm*dS): dE_post(0) = 2.327 x 10^29 J
-  r_rec (km) |  Vol% | dT_NREE(K) | dT_rec_dyn(K) | dT_rec_stat(K) | dT_jump(K) | E_lost_NREE%
-       300.0 |   1.5 |        8.0 |           8.3 |           10.5 |       +2.0 |          1.0%
-       500.0 |   6.9 |       16.2 |          22.1 |           28.1 |       +9.3 |          4.6%
-       610.5 |  12.5 |       21.9 |          34.6 |           43.3 |      +16.8 |          8.3%
-       750.0 |  23.2 |       30.0 |          56.7 |           69.5 |      +31.0 |         15.3%
-       900.0 |  40.0 |       40.0 |          90.0 |          107.7 |      +53.0 |         26.3%
-      1100.0 |  73.1 |       55.4 |         152.5 |          177.7 |      +95.4 |         47.2%
-      1221.0 | 100.0 |       65.8 |         201.9 |          231.9 |     +129.1 |         64.0%
+  [Reconciled Leeds drho=0.8 (L=750, P_liq)]
+   eta | dT_max(1221) | f_s(1221) | phi_mush | r_eq(1221) |  IMIC 300-750 km dT | r_mush(50K) | r_mush(60K)
+  0.00 |       71.8 K |     2.3% |   97.7% |   345.5 km |    5.6 -   32.1 K |    969.3 km |   1085.4 km
+  0.25 |      107.5 K |    28.5% |   71.5% |   803.7 km |    6.2 -   40.5 K |    832.6 km |    911.4 km
+  0.50 |      142.7 K |    53.5% |   46.5% |   991.3 km |    6.7 -   48.8 K |    758.7 km |    824.4 km
+  0.75 |      177.3 K |    77.3% |   22.7% |  1120.7 km |    7.2 -   57.0 K |    708.4 km |    766.7 km
+  1.00 |      211.4 K |   100.0% |    0.0% |  1221.0 km |    7.8 -   65.3 K |    670.5 km |    724.0 km
 
-Table 2C — Self-consistent recalescence ceilings across published melting curves (dynP, phi=0):
-  Alloy / Melting Curve                  | Ad(1221) | Iso(1221) | Ad(610.5) | Iso(610.5) | dT_L+g(1221)
-  Sinmyo (2019) + 13 mol% O (L=0.75)     |    270.8 |     464.1 |      55.1 |       99.6 |       +103.3
-  Fe0.90C0.10 (Wilson 2025b, L=0.75)     |    303.2 |     480.5 |      62.1 |      103.3 |        +84.2
-  Fe0.90C0.10 (Wilson 2025b, L=Tm*dS)    |    312.2 |     489.5 |      63.2 |      104.4 |        +93.2
-  Fe0.85C0.15 (extrap, L=0.75)           |    359.1 |     513.3 |      71.1 |      107.4 |        +95.9
-  Fe0.85C0.15 (extrap, L=Tm*dS)          |    358.6 |     512.9 |      71.1 |      107.4 |        +95.5
-  Fe-FeH eutectic (Mita 2024, D_H=1)     |    170.4 |     337.1 |      37.8 |       75.9 |        +64.0
+  [Reconciled Leeds drho=1.0 (L=750, P_liq)]
+   eta | dT_max(1221) | f_s(1221) | phi_mush | r_eq(1221) |  IMIC 300-750 km dT | r_mush(50K) | r_mush(60K)
+  0.00 |       66.2 K |     2.0% |   98.0% |   333.4 km |    5.4 -   30.5 K |   1008.7 km |   1138.5 km
+  0.25 |      108.8 K |    28.6% |   71.4% |   804.4 km |    6.1 -   40.5 K |    831.5 km |    909.4 km
+  0.50 |      150.8 K |    53.7% |   46.3% |   992.7 km |    6.7 -   50.4 K |    747.5 km |    811.0 km
+  0.75 |      192.1 K |    77.5% |   22.5% |  1121.6 km |    7.4 -   60.2 K |    692.7 km |    748.7 km
+  1.00 |      232.9 K |   100.0% |    0.0% |  1221.0 km |    8.0 -   70.1 K |    652.6 km |    703.6 km
+
+  [Reconciled Leeds drho=0.8 (L=750, dynP)]
+   eta | dT_max(1221) | f_s(1221) | phi_mush | r_eq(1221) |  IMIC 300-750 km dT | r_mush(50K) | r_mush(60K)
+  0.00 |       73.7 K |     2.4% |   97.6% |   350.3 km |    5.8 -   33.0 K |    953.8 km |   1067.2 km
+  0.25 |      107.2 K |    28.8% |   71.2% |   806.1 km |    6.0 -   39.9 K |    837.1 km |    915.5 km
+  0.50 |      140.2 K |    53.8% |   46.2% |   993.1 km |    6.2 -   46.8 K |    772.4 km |    837.7 km
+  0.75 |      172.5 K |    77.5% |   22.5% |  1121.7 km |    6.4 -   53.7 K |    727.6 km |    785.7 km
+  1.00 |      204.4 K |   100.0% |    0.0% |  1221.0 km |    6.7 -   60.5 K |    694.2 km |    747.2 km
+
+  [Davies 2015      drho=0.8 (L=Tm*dS, dynP)]
+   eta | dT_max(1221) | f_s(1221) | phi_mush | r_eq(1221) |  IMIC 300-750 km dT | r_mush(50K) | r_mush(60K)
+  0.00 |       43.7 K |     1.0% |   99.0% |   258.6 km |    6.8 -   22.1 K |   >1221 km  |   >1221 km 
+  0.25 |       84.1 K |    27.5% |   72.5% |   794.1 km |    7.1 -   30.8 K |    959.1 km |   1046.3 km
+  0.50 |      123.6 K |    52.8% |   47.2% |   987.0 km |    7.5 -   39.4 K |    835.2 km |    904.7 km
+  0.75 |      162.5 K |    77.0% |   23.0% |  1119.0 km |    7.9 -   48.0 K |    763.0 km |    823.5 km
+  1.00 |      200.6 K |   100.0% |    0.0% |  1221.0 km |    8.3 -   56.5 K |    713.1 km |    768.1 km
+
+Table 2B — Self-consistent ceilings across published melting curves (dynP, eta=1 vs eta=0):
+  Alloy / Melting Curve                  | Ad(1221,e=1) | Ad(1221,e=0) | Iso(1221,e=1) | Ad(610.5,e=1) |  dT_L+g
+  Sinmyo (2019) + 13 mol% O (L=0.75)     |      270.8 K |      151.1 K |       464.0 K |        55.1 K | +103.3K
+  Fe0.90C0.10 (Wilson 2025b, L=0.75)     |      303.1 K |      182.4 K |       480.4 K |        62.0 K |  +84.2K
+  Fe0.90C0.10 (Wilson 2025b, L=Tm*dS)    |      312.2 K |      182.4 K |       489.5 K |        63.2 K |  +93.2K
+  Fe0.85C0.15 (extrap, L=0.75)           |      359.0 K |      204.7 K |       513.3 K |        71.1 K |  +95.9K
+  Fe-FeH eutectic (Mita 2024, D_H=1)     |      170.4 K |      115.6 K |       337.1 K |        37.8 K |  +64.0K
 
 ================================================================================
 SECTION 3: PILLAR 2 — EXACT FUBINI-CNT AUDIT OF WILSON (2025b) & ZHAI (2026)
 ================================================================================
 Boxcar CNT reproduction (Fe0.95C0.05): 581.0 (+108.2/-78.7) K [lo=502.3 K] | Published: 580 (+97/-71) K
 Boxcar CNT reproduction (Fe0.90C0.10): 481.9 (+98.7/-69.9) K [lo=412.0 K] | Published: 481 (+95/-67) K
-Fubini 1D vs 2D Gauss-Legendre check (dT=500 K): rel_err = 4.74e-15 (< 1e-12 verified)
+Fubini 1D vs 2D Gauss-Legendre check (dT=500 K): rel_err = 4.61e-15 (< 1e-12 verified)
 
 Table 3A — Exact 2D spherical+temporal CNT nucleation thresholds for Fe0.90C0.10 (Wilson 2025b Table 1):
   Profile    | R_cool(K/Gyr) |  N | dT_nom(K) | Shift_nom | dT_1sig_lo(K) | I_eff(s m^3) | I_box/I_eff
@@ -68,16 +127,16 @@ Table 3A — Exact 2D spherical+temporal CNT nucleation thresholds for Fe0.90C0.
   Isothermal |         200.0 |  1 |     502.5 |     +20.6 |         430.2 |     1.61e+30 |     1.9e+04
   Isothermal |         200.0 |  2 |     504.0 |     +22.1 |         431.4 |     1.64e+30 |     1.9e+04
 
-Self-consistency audit:
-  Fe0.90C0.10 adiabatic recalescence ceiling (1221 km, L=0.75..Tm*dS): 303.2..312.2 K vs 1-sig 2D CNT req 428.3 K (deficit >= 116.1 K)
-  Fe0.90C0.10 half-radius (610.5 km) ceiling: 62.1..63.2 K (ad) / 103.3..104.4 K (iso)
-  Fe0.90C0.10 extreme isothermal ceiling (1221 km, L=Tm*dS): 489.5 K -> reaching 430.2 K forces tau_IC/tau_IC(0) <= 0.121 (<= 85 Ma)
-  Zhai et al. (2026) Fe80Ni20 bcc + fluctuations (~250 K): exceeds dynP adiabatic Alfe ceilings (163.0..213.2 K) by 36.8..87.0 K
+Self-consistency audit (even at optimistic eta=1 end-member; eta<1 only increases deficit):
+  Fe0.90C0.10 adiabatic ceiling (1221 km): 303.1..312.2 K (eta=1) / 182.4 K (eta=0) vs 1-sig 2D CNT 428.3 K (deficit >= 116.2 K)
+  Fe0.90C0.10 half-radius (610.5 km, eta=1): 62.0..63.2 K (ad) / 103.2..104.4 K (iso)
+  Fe0.90C0.10 extreme isothermal ceiling (1221 km, eta=1): 489.5 K -> reaching 430.2 K forces tau_IC/tau_IC(0) <= 0.121 (<= 85 Ma)
+  Zhai et al. (2026) Fe80Ni20 bcc (~250 K): exceeds dynP adiabatic ceilings (D15: 163.0..213.2 K; Leeds L=750: 171.1..228.4 K)
 
 ================================================================================
-SECTION 4: PILLAR 3 — MANTLE-INDEPENDENT GRONWALL & BERNOULLI BOUNDS + k_crit
+SECTION 4: PILLAR 3 — AGE-CONDITIONAL GRONWALL & BERNOULLI BOUNDS + k_crit
 ================================================================================
-All-liquid structural constants (drho=0.8):
+All-liquid structural constants (Davies 2015 drho=0.8):
   S0 = 2.3617e+26 J/K | C_cmb = 1.6229e+27 J/K | R0 = 0.13827 | int|psi|rho dV = 1.5621e+31 J
   Ek/k_CMB = 4.7749 (uniform k) / 5.4839 (Davies radial k) MW/K per (W/m/K)
   To_now = 4116.2 K | To_nuc(dT=0, dynP) = 4167.8 K
@@ -87,9 +146,9 @@ Dimensionless exsolution leverage Lambda_ppt = P_ppt / S0 (Si: alpha_ppt=0.87, W
   C_Si = 1.0e-05 K^-1 -> P_ppt = 1.3590e+26 J/K -> Lambda_ppt = 0.575
   C_Si = 2.0e-05 K^-1 -> P_ppt = 2.7181e+26 J/K -> Lambda_ppt = 1.151
 
-Analytical vs RK45 verification: Gronwall rel_err = 1.03e-13, Bernoulli WF rel_err = 6.13e-15
+Analytical vs RK45 verification: Gronwall rel_err = 1.03e-13, Bernoulli WF rel_err = 6.98e-15
 
-Table 4A — Mantle-independent lower bounds on T_CMB(3.5 Ga) & T_CMB(4.2 Ga) [drho=0.8, tau_IC=0.6 Ga, radial k]:
+Table 4A — Pre-ICN mantle-independent lower bounds conditional on tau_IC = 0.6 Ga [drho=0.8, radial k]:
   Scenario                                 | T_3.5(const k) | T_3.5(WF k~T) | T_4.2(const k)
   k=30,  pure secular, Ej>=0               |       4442.0 K |      4455.2 K |       4510.8 K
   k=50,  pure secular, Ej>=0               |       4634.7 K |      4669.9 K |       4755.0 K
@@ -108,74 +167,148 @@ Table 4A — Mantle-independent lower bounds on T_CMB(3.5 Ga) & T_CMB(4.2 Ga) [d
   k=100 + SiO2(1e-5), Ej>=0                |       4769.3 K |      4826.6 K |       4927.0 K
   k=100 + SiO2(1e-5), Ej>=200 MW/K         |       5009.6 K |      5089.9 K |       5237.0 K
   k=100 + SiO2(1e-5) + 40K(1.3), Ej>=200   |       4845.2 K |      4913.8 K |       4972.2 K
-  k=100 + SiO2(2e-5) + 40K(1.3), Ej>=200   |       4650.8 K |      4686.5 K |       4736.8 K
+  k=100 + SiO2(2e-5) + 40K(1.3), Ej>=200   |       4650.8 K |      4686.5 K |       4736.9 K
+
+Table 4B — Age-conditional T_CMB(3.5 Ga) lower bounds across tau_IC in [0.5, 1.5] Ga (const k, radial k):
+  Scenario                           | 0.5 Ga | 0.6 Ga | 0.8 Ga | 1.0 Ga | 1.2 Ga | 1.5 Ga | tau*(4500K) | WF tau*(4500)
+  k=50,  pure secular, Ej>=0         | 4651.7 | 4634.7 | 4600.9 | 4567.3 | 4534.0 | 4484.5 |     1.41 Ga |       1.51 Ga
+  k=70,  pure secular, Ej>=0         | 4860.7 | 4835.8 | 4786.5 | 4737.7 | 4689.3 | 4617.8 |     2.00 Ga |       2.08 Ga
+  k=70,  pure secular, Ej>=200       | 5266.1 | 5225.2 | 5144.4 | 5064.8 | 4986.4 | 4871.1 |     2.52 Ga |       2.55 Ga
+  k=70  + 40K(1.3 TW), Ej>=0         | 4601.4 | 4580.3 | 4539.1 | 4499.4 | 4461.1 | 4406.5 |     1.00 Ga |       1.16 Ga
+  k=70  + 40K(1.3 TW), Ej>=200       | 4998.8 | 4962.0 | 4889.9 | 4820.0 | 4752.3 | 4655.1 |     2.02 Ga |       2.08 Ga
+  k=100, pure secular, Ej>=0         | 5191.8 | 5153.9 | 5079.0 | 5005.1 | 4932.4 | 4825.2 |     2.45 Ga |       2.50 Ga
+  k=100 + 40K(1.3 TW), Ej>=0         | 4925.9 | 4892.0 | 4825.8 | 4761.6 | 4699.3 | 4610.0 |     1.90 Ga |       2.00 Ga
+  k=100 + 40K(1.3 TW), Ej>=200       | 5350.6 | 5299.0 | 5198.2 | 5100.5 | 5005.8 | 4869.8 |     2.42 Ga |       2.47 Ga
+  k=70  + SiO2(1e-5), Ej>=0          | 4595.2 | 4580.2 | 4550.5 | 4521.0 | 4491.7 | 4448.1 |     1.14 Ga |       1.26 Ga
+  k=100 + SiO2(1e-5), Ej>=200        | 5041.4 | 5009.6 | 4946.4 | 4884.1 | 4822.5 | 4731.6 |     2.29 Ga |       2.34 Ga
 
 Critical Conductivity Theorem (Q_cmb_post = 9.2 TW, drho=0.8, pure secular, Ej=0):
-  E_tot,crit = 321.22 MW/K -> k_crit = 58.58 W/m/K (radial k) / 67.27 W/m/K (uniform k)
+  Davies (2015): E_tot,crit = 321.22 MW/K -> k_crit = 58.58 (radial k) / 67.27 W/m/K (uniform k)
+  Leeds  (2025): E_tot,crit = 290.87 MW/K -> k_crit = 75.94 W/m/K (uniform k)
   dT_3.5^min/d(dT) check: at k_crit-10: -0.134, at k_crit: -0.0001, at k_crit+10: +0.139
 
 ================================================================================
-SECTION 5: PILLAR 4 — COUPLED DB14 + DAVIES (2015) THERMAL EVOLUTION AUDIT
+SECTION 5: PILLAR 4 — COUPLED DB14 EVOLUTION (RECONCILED LEEDS & DAVIES 2015)
 ================================================================================
-Table 5A — Coupled DB14+D15 baseline reproduction of NREE (2025) Fig. 3 (delta_T=0, k=70, dynP, L=Tm*dS):
-  Comp     |    fv | T0(K) | T3.5(K) | tau(Ma) | Qcmb(TW) | Tcmb0(K) | Tm0(K) | Qs0(TW)
-  drho=0.6 |  9.92 |  6507 |    5424 |     600 |     9.42 |     4349 |   2317 |    37.8
-  drho=0.8 |  4.66 |  5894 |    5031 |     800 |     8.84 |     4117 |   2308 |    36.7
-  drho=1.0 |  1.81 |  5746 |    4787 |     855 |     8.74 |     3924 |   2304 |    36.3
+Table 5A — Reconciled Leeds + DB14 sweep (k=70, L=750, P_liq, Trad=2.50 Gyr, Qr0_m=15 TW):
+  Reproducing Wilson et al. (2025a) 77 K ceiling (drho=0.6) AND '>40 K -> <300 Ma' at 50-60 K,
+  directly contrasted with conserving recalescence (eta=1) on the EXACT SAME baseline:
+  Comp / Mode                 | dT(K) | tau_IC window (Ma) | r_rec(km) |   Qcmb0(TW) | T3.5(K) | Tcmb0(K)
+  drho=0.6 no-rec             |     0 |     590 -   690 Ma |      87.8 | 8.19 - 9.59 |    5266 |     4383
+  drho=0.6 no-rec             |    40 |     365 -   405 Ma |     821.1 | 8.53 - 9.44 |    5387 |     4383
+  drho=0.6 no-rec             |    50 |     290 -   315 Ma |     928.7 | 8.63 - 9.37 |    5433 |     4383
+  drho=0.6 no-rec             |    60 |     200 -   210 Ma |    1038.4 | 8.73 - 9.28 |    5491 |     4383
+  drho=0.6 no-rec             |    77 |      25 -    25 Ma |    1204.6 | 8.92 - 9.08 |    5607 |     4383
+  drho=0.6 rec(e=1)           |     0 |     650 -   770 Ma |     114.4 | 8.04 - 9.58 |    5226 |     4371
+  drho=0.6 rec(e=1)           |    40 |     510 -   585 Ma |     645.8 | 8.35 - 9.58 |    5285 |     4371
+  drho=0.6 rec(e=1)           |    50 |     475 -   540 Ma |     710.2 | 8.42 - 9.59 |    5301 |     4371
+  drho=0.6 rec(e=1)           |    60 |     440 -   495 Ma |     768.3 | 8.50 - 9.59 |    5317 |     4371
+  drho=0.6 rec(e=1)           |    80 |     370 -   410 Ma |     865.6 | 8.66 - 9.60 |    5350 |     4371
+  drho=0.6 rec(e=1)           |   100 |     295 -   320 Ma |     956.6 | 8.82 - 9.61 |    5386 |     4371
+  drho=0.6 rec(e=1)           |   120 |     220 -   235 Ma |    1034.6 | 8.99 - 9.63 |    5422 |     4371
+  drho=0.8 no-rec             |     0 |     665 -   805 Ma |      87.9 | 7.86 - 9.49 |    4876 |     4106
+  drho=0.8 no-rec             |    40 |     395 -   450 Ma |     853.8 | 8.14 - 9.17 |    5025 |     4106
+  drho=0.8 no-rec             |    50 |     300 -   325 Ma |     975.1 | 8.21 - 9.04 |    5092 |     4106
+  drho=0.8 no-rec             |    60 |     170 -   185 Ma |    1091.4 | 8.29 - 8.84 |    5176 |     4106
+  drho=0.8 no-rec             |    70 |      25 -    30 Ma |    1204.1 | 8.36 - 8.62 |    5281 |     4106
+  drho=0.8 rec(e=1)           |     0 |     790 -   980 Ma |      98.1 | 7.58 - 9.43 |    4798 |     4081
+  drho=0.8 rec(e=1)           |    40 |     650 -   775 Ma |     615.5 | 7.87 - 9.44 |    4855 |     4081
+  drho=0.8 rec(e=1)           |    50 |     615 -   725 Ma |     675.3 | 7.95 - 9.44 |    4871 |     4081
+  drho=0.8 rec(e=1)           |    60 |     575 -   675 Ma |     728.7 | 8.03 - 9.44 |    4886 |     4081
+  drho=0.8 rec(e=1)           |    80 |     505 -   580 Ma |     818.9 | 8.18 - 9.45 |    4919 |     4081
+  drho=0.8 rec(e=1)           |   100 |     430 -   485 Ma |     898.6 | 8.34 - 9.46 |    4953 |     4081
+  drho=0.8 rec(e=1)           |   120 |     355 -   395 Ma |     966.9 | 8.51 - 9.47 |    4989 |     4081
+  drho=1.0 no-rec             |     0 |     735 -   870 Ma |     116.9 | 7.79 - 9.27 |    4601 |     3894
+  drho=1.0 no-rec             |    40 |     415 -   460 Ma |     887.0 | 7.94 - 8.79 |    4775 |     3894
+  drho=1.0 no-rec             |    50 |     285 -   310 Ma |    1014.2 | 7.95 - 8.55 |    4860 |     3894
+  drho=1.0 no-rec             |    60 |     125 -   130 Ma |    1142.6 | 7.95 - 8.25 |    4976 |     3894
+  drho=1.0 no-rec             |    70 | --- INFEASIBLE ---
+  drho=1.0 rec(e=1)           |     0 |     935 -  1120 Ma |       5.2 | 7.44 - 8.87 |    4498 |     3859
+  drho=1.0 rec(e=1)           |    40 |     785 -   900 Ma |     598.4 | 7.72 - 8.87 |    4554 |     3859
+  drho=1.0 rec(e=1)           |    50 |     745 -   850 Ma |     652.5 | 7.79 - 8.88 |    4568 |     3859
+  drho=1.0 rec(e=1)           |    60 |     705 -   795 Ma |     705.7 | 7.87 - 8.88 |    4584 |     3859
+  drho=1.0 rec(e=1)           |    80 |     625 -   695 Ma |     791.2 | 8.02 - 8.88 |    4616 |     3859
+  drho=1.0 rec(e=1)           |   100 |     545 -   595 Ma |     866.5 | 8.18 - 8.88 |    4651 |     3859
+  drho=1.0 rec(e=1)           |   120 |     465 -   495 Ma |     935.1 | 8.36 - 8.89 |    4688 |     3859
+  [1 Myr step check: drho=0.8 no-rec at dT=50 K -> tau_IC = 298 Ma, r_rec = 969.7 km]
 
-Table 5B — Apples-to-apples NREE Fig. 6 sweep (drho=0.8, k=70, L=Tm*dS): No-Rec vs Conserving Recalescence:
+Table 5B — Coupled Reconciled Leeds (drho=0.8, k=70, L=750, P_liq) across redistribution eta (Fate A vs Fate B):
+   eta | dT=50K FateA tau | dT=50K FateB tau | dT=60K FateA tau | dT=60K FateB tau | r_rapid(60K)
+  0.00 |      620- 735 Ma |      365- 410 Ma |      590- 695 Ma |      220- 230 Ma |    1085.8 km
+  0.25 |      620- 730 Ma |      500- 575 Ma |      580- 680 Ma |      425- 480 Ma |     918.6 km
+  0.50 |      615- 730 Ma |      555- 650 Ma |      580- 680 Ma |      500- 580 Ma |     829.3 km
+  0.75 |      615- 730 Ma |      590- 695 Ma |      580- 680 Ma |      545- 640 Ma |     768.7 km
+  1.00 |      615- 725 Ma |      615- 725 Ma |      575- 675 Ma |      575- 675 Ma |     728.7 km
+  [Ref. no-rec (omits outer-shell dTm/dc in Cr, Leeds use_new_Cr=False): dT=50K -> 300-325 Ma (1Myr: 298 Ma); dT=60K -> 170-185 Ma]
+
+Table 5C — Davies (2015) coupled DB14 baseline (drho=0.8, k=70, L=Tm*dS, Trad=2.30 Gyr, Qr0_m=13 TW):
   Model                  | dT(K) |    fv | T0(K) | T3.5(K) | r_rec(km) | tau(Ma) |  Qcmb |  dTjmp
-  NREE no-rec (statP)    |     0 |  5.05 |  5728 |    4980 |      34.3 |     930 |  8.60 |   +0.0
-  NREE no-rec (statP)    |    20 |  4.79 |  5952 |    5058 |     583.8 |     770 |  8.79 |   +0.0
-  NREE no-rec (statP)    |    40 |  4.55 |  6511 |    5238 |     910.1 |     480 |  9.06 |   +0.0
-  NREE no-rec (statP)    |    50 |  4.43 |  6980 |    5368 |    1037.9 |     310 |  9.22 |   +0.0
-  NREE no-rec (statP)    |    60 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
-  Conserving (statP)     |     0 |  5.05 |  5728 |    4980 |      34.8 |     930 |  8.60 |   +0.0
-  Conserving (statP)     |    20 |  4.78 |  5839 |    5014 |     435.9 |     840 |  8.76 |   +4.4
-  Conserving (statP)     |    40 |  4.53 |  5958 |    5050 |     591.1 |     755 |  8.92 |  +10.9
-  Conserving (statP)     |    60 |  4.28 |  6103 |    5090 |     709.0 |     665 |  9.09 |  +18.7
-  Conserving (statP)     |    80 |  4.05 |  6262 |    5131 |     799.4 |     580 |  9.26 |  +26.6
-  Conserving (statP)     |   100 |  3.82 |  6448 |    5177 |     877.3 |     495 |  9.45 |  +35.0
-  Conserving (statP)     |   120 |  3.61 |  6654 |    5222 |     943.4 |     415 |  9.63 |  +43.3
-  Conserving (statP)     |   140 |  3.41 |  6882 |    5269 |    1000.6 |     340 |  9.81 |  +51.5
-  Conserving (dynP)      |     0 |  4.66 |  5894 |    5031 |      19.8 |     800 |  8.84 |   +0.0
-  Conserving (dynP)      |    20 |  4.41 |  6021 |    5067 |     478.6 |     715 |  9.00 |   +5.8
-  Conserving (dynP)      |    40 |  4.16 |  6175 |    5109 |     655.8 |     625 |  9.18 |  +14.8
-  Conserving (dynP)      |    60 |  3.93 |  6345 |    5152 |     772.0 |     540 |  9.35 |  +24.0
-  Conserving (dynP)      |    80 |  3.72 |  6534 |    5196 |     860.9 |     460 |  9.53 |  +33.0
-  Conserving (dynP)      |   100 |  3.51 |  6755 |    5244 |     937.7 |     380 |  9.71 |  +42.5
-  Conserving (dynP)      |   120 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
+  D15 no-rec (statP)     |     0 |  5.08 |  5959 |    5071 |       7.7 |     775 |  8.92 |   +0.0
+  D15 no-rec (statP)     |    20 |  4.81 |  6202 |    5148 |     584.1 |     630 |  9.09 |   +0.0
+  D15 no-rec (statP)     |    40 |  4.55 |  6731 |    5305 |     905.5 |     395 |  9.27 |   +0.0
+  D15 no-rec (statP)     |    50 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
+  D15 no-rec (statP)     |    60 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
+  D15 rec e=1 (statP)    |     0 |  5.05 |  5720 |    4977 |      52.7 |     935 |  8.59 |   +0.0
+  D15 rec e=1 (statP)    |    20 |  4.78 |  5832 |    5012 |     432.4 |     845 |  8.75 |   +4.3
+  D15 rec e=1 (statP)    |    40 |  4.52 |  5958 |    5049 |     595.2 |     755 |  8.92 |  +11.1
+  D15 rec e=1 (statP)    |    60 |  4.29 |  6094 |    5087 |     705.7 |     670 |  9.08 |  +18.4
+  D15 rec e=1 (statP)    |    80 |  4.05 |  6252 |    5128 |     796.0 |     585 |  9.26 |  +26.3
+  D15 rec e=1 (statP)    |   100 |  3.83 |  6436 |    5173 |     874.2 |     500 |  9.44 |  +34.6
+  D15 rec e=1 (statP)    |   120 |  3.60 |  6654 |    5222 |     944.3 |     415 |  9.63 |  +43.4
+  D15 rec e=1 (statP)    |   140 |  3.41 |  6882 |    5269 |    1001.2 |     340 |  9.81 |  +51.5
+  D15 rec e=1 (dynP)     |     0 |  4.66 |  5885 |    5027 |      28.1 |     805 |  8.83 |   +0.0
+  D15 rec e=1 (dynP)     |    20 |  4.40 |  6021 |    5066 |     486.9 |     715 |  9.00 |   +6.1
+  D15 rec e=1 (dynP)     |    40 |  4.17 |  6166 |    5106 |     651.7 |     630 |  9.17 |  +14.5
+  D15 rec e=1 (dynP)     |    55 |  3.99 |  6293 |    5138 |     743.2 |     565 |  9.30 |  +21.4
+  D15 rec e=1 (dynP)     |    60 |  3.94 |  6334 |    5149 |     768.2 |     545 |  9.34 |  +23.6
+  D15 rec e=1 (dynP)     |    80 |  3.72 |  6534 |    5196 |     862.3 |     460 |  9.53 |  +33.2
+  D15 rec e=1 (dynP)     |   100 |  3.51 |  6755 |    5243 |     938.8 |     380 |  9.72 |  +42.6
+  D15 rec e=1 (dynP)     |   120 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
 
-Dual-Ceiling Summary (drho=0.8, k=70, T_CMB(4.5 Ga) <= 7000 K):
-  NREE no-recalescence (statP):    core ceiling = 65.8 K | coupled dynamo cap = 50.0 K
-  Conserving recalescence (statP): core ceiling = 231.7 K | coupled dynamo cap = 147.5 K
-  Conserving recalescence (dynP):  core ceiling = 201.9 K | coupled dynamo cap = 117.9 K
+Dual-Ceiling Summary (drho=0.8, k=70, T_CMB(4.5 Ga) <= 7000 K, eta=1 end-member):
+  Reconciled Leeds (L=750, P_liq): core ceiling = 212.9 K | coupled dynamo cap = 211.4 K
+  Davies 2015 (L=Tm*dS, statP):    core ceiling = 231.9 K | coupled dynamo cap = 147.9 K
+  Davies 2015 (L=Tm*dS, dynP):     core ceiling = 201.9 K | coupled dynamo cap = 118.0 K
 
-Table 5C — Coupled DB14+D15 power-source feasibility matrix (drho=0.8, dynP, L=Tm*dS, recalescence):
-  Scenario                               | dT=0 (T0 / T3.5 / tau / fv)    | dT=60 K (T3.5 / tau / fv) 
-  Pure secular, k=30,  Ej>=0             | 5555K / 4922K / 845Ma / 5.53   | 4922K / 605Ma / 5.47      
-  Pure secular, k=50,  Ej>=0             | 5553K / 4921K / 845Ma / 5.54   | 4921K / 605Ma / 5.48      
-  Pure secular, k=70,  Ej>=0             | 5894K / 5031K / 800Ma / 4.66   | 5152K / 540Ma / 3.93      
+Table 5D — Exact supercooling intervals where BOTH seismic IMIC (300-750 km) AND age window hold (drho=0.8, k=70):
+  Davies 2015 dynP (eta=1, L=Tm*dS):
+    IMIC 300-750 km exact interval:       dT in [ 8.3, 56.7] K  (at 60 K: r_rec = 767.3 km [1Myr coupled: 768.6 km] > 750 km!)
+    Coupled tau_IC (1 Myr step):          dT=54.3 K -> 565 Ma (r=737.9 km); dT=56.7 K -> 555 Ma (r=750.6 km); dT=60.0 K -> 541 Ma
+    Joint IMIC + Ediacaran (530-565 Ma):  dT in [54.3, 56.7] K (narrow ~2.3 K overlap; 60 K lies OUTSIDE IMIC!)
+    Joint IMIC + broad (450-750 Ma):      dT in [12.2, 56.7] K (at dT=12.2 K: tau=750 Ma, r=372.9 km)
+  Reconciled Leeds P_liq (eta=0.00, L=750):
+    IMIC 300-750 km interval:             dT in [ 5.6, 32.1] K | FateA tau(300->750): 775-955 -> 680-820 Ma | FateB: 765-940 -> 570-665 Ma
+      [no-recalescence baseline (Leeds use_new_Cr=False): tau(300->750) = 640-770 -> 465-535 Ma]
+  Reconciled Leeds P_liq (eta=0.50, L=750):
+    IMIC 300-750 km interval:             dT in [ 6.7, 48.8] K | FateA tau(300->750): 765-950 -> 620-735 Ma | FateB: 765-940 -> 565-660 Ma
+  Reconciled Leeds P_liq (eta=1.00, L=750):
+    IMIC 300-750 km interval:             dT in [ 7.8, 65.3] K | coupled tau(300->750): 765-940 -> 560-650 Ma
+
+Table 5E — Coupled DB14+D15 power-source feasibility matrix (drho=0.8, dynP, L=Tm*dS, eta=1):
+  Scenario                               | dT=0 (T0 / T3.5 / tau / fv)    | dT=55 K (T3.5 / tau / fv) 
+  Pure secular, k=30,  Ej>=0             | 5552K / 4921K / 850Ma / 5.52   | 4922K / 625Ma / 5.47      
+  Pure secular, k=50,  Ej>=0             | 5549K / 4920K / 850Ma / 5.52   | 4920K / 625Ma / 5.49      
+  Pure secular, k=70,  Ej>=0             | 5885K / 5027K / 805Ma / 4.66   | 5138K / 565Ma / 3.99      
   Pure secular, k=70,  Ej>=100 MW/K      | INFEASIBLE                     | INFEASIBLE                
   Pure secular, k=100, Ej>=0             | INFEASIBLE                     | INFEASIBLE                
-  k=70 + 40K(1.3 TW), Ej>=0              | 4521K / 4566K / 955Ma / 4.34   | 4632K / 640Ma / 3.83      
+  k=70 + 40K(1.3 TW), Ej>=0              | 4519K / 4566K / 960Ma / 4.33   | 4623K / 670Ma / 3.88      
   k=70 + 40K(1.3 TW), Ej>=100 MW/K       | INFEASIBLE                     | INFEASIBLE                
   k=100 + 40K(1.3 TW), Ej>=0             | INFEASIBLE                     | INFEASIBLE                
-  k=70 + SiO2(1e-5), Ej>=0               | 5324K / 4842K / 855Ma / 5.22   | 4838K / 610Ma / 5.16      
-  k=70 + SiO2(1e-5), Ej>=200 MW/K        | 6071K / 5087K / 745Ma / 3.49   | 5208K / 505Ma / 2.95      
-  k=100 + SiO2(1e-5), Ej>=0              | 5405K / 4873K / 840Ma / 4.92   | 4958K / 565Ma / 4.15      
+  k=70 + SiO2(1e-5), Ej>=0               | 5321K / 4840K / 860Ma / 5.21   | 4838K / 630Ma / 5.16      
+  k=70 + SiO2(1e-5), Ej>=200 MW/K        | 6053K / 5082K / 755Ma / 3.50   | 5197K / 525Ma / 2.99      
+  k=100 + SiO2(1e-5), Ej>=0              | 5401K / 4871K / 845Ma / 4.91   | 4949K / 590Ma / 4.21      
   k=100 + SiO2(1e-5) + 40K, Ej>=200      | INFEASIBLE                     | INFEASIBLE                
 
-Table 5D — Audit of Driscoll & Davies (2023) Fig. 10 low-Tm hot-core scenario (Tm_cen=5545 K, k=70, Qr_c=0):
-  DD23 low-Tm (5545K), dT= 0.0 K, Ej>=  0.0 MW/K: T0=5803K, T3.5=4887K, tau=760Ma, fv=2.44, Tcmb0=3969K
+Table 5F — Audit of Driscoll & Davies (2023) Fig. 10 low-Tm hot-core scenario (Tm_cen=5545 K, k=70, Qr_c=0):
+  DD23 low-Tm (5545K), dT= 0.0 K, Ej>=  0.0 MW/K: T0=5792K, T3.5=4883K, tau=765Ma, fv=2.43, Tcmb0=3968K
   DD23 low-Tm (5545K), dT= 0.0 K, Ej>=100.0 MW/K: INFEASIBLE (T0>7000K)
-  DD23 low-Tm (5545K), dT=20.0 K, Ej>=  0.0 MW/K: T0=5960K, T3.5=4925K, tau=675Ma, fv=2.30, Tcmb0=3969K
+  DD23 low-Tm (5545K), dT=20.0 K, Ej>=  0.0 MW/K: T0=5959K, T3.5=4924K, tau=675Ma, fv=2.29, Tcmb0=3968K
   DD23 low-Tm (5545K), dT=20.0 K, Ej>=100.0 MW/K: INFEASIBLE (T0>7000K)
-  DD23 low-Tm (5545K), dT=40.0 K, Ej>=  0.0 MW/K: T0=6161K, T3.5=4971K, tau=585Ma, fv=2.17, Tcmb0=3969K
+  DD23 low-Tm (5545K), dT=40.0 K, Ej>=  0.0 MW/K: T0=6162K, T3.5=4970K, tau=585Ma, fv=2.15, Tcmb0=3968K
   DD23 low-Tm (5545K), dT=40.0 K, Ej>=100.0 MW/K: INFEASIBLE (T0>7000K)
-  DD23 low-Tm (5545K), dT=60.0 K, Ej>=  0.0 MW/K: T0=6407K, T3.5=5021K, tau=495Ma, fv=2.03, Tcmb0=3969K
-  DD23 low-Tm (5545K), dT=60.0 K, Ej>=100.0 MW/K: INFEASIBLE (T0>7000K)
+  DD23 low-Tm (5545K), dT=55.0 K, Ej>=  0.0 MW/K: T0=6333K, T3.5=5005K, tau=520Ma, fv=2.06, Tcmb0=3968K
+  DD23 low-Tm (5545K), dT=55.0 K, Ej>=100.0 MW/K: INFEASIBLE (T0>7000K)
 
 ================================================================================
-ALL ASSERTIONS PASSED CLEANLY. Total runtime: 38.11 s
+ALL ASSERTIONS PASSED CLEANLY. Total runtime: 68.51 s
 ================================================================================

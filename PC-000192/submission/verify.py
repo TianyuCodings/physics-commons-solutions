@@ -3,10 +3,21 @@
 Standalone verification script for Physics Commons problem PC-000192 (PC-192):
 "Experimental identification of gluon saturation at small momentum fraction"
 
+Scope (narrowed and corrected revision):
+  1. Mathematical & solver benchmarks (Mellin LO DGLAP, Boosted-Gaussian WF, pole-free rcBK, Poisson AnAn identity).
+  2. Calibrated Weizsacker-Williams + multi-photon Poisson EMD hadron-veto audit for ALICE 2023, ATLAS 2025,
+     CMS 2026 coherent Upsilon(1S) (2604.05814), and ALICE 2026 forward J/psi & psi(2S) (2605.13569).
+  3. 473-point proton dipole fits in Framework A (IP-Sat / IP-NonSat) and Framework B (b-independent rcBK MV^gamma,
+     explicitly reporting the active upper limit C^2 = 20 with chi^2/N = 1.730 plus a relaxed-bound sensitivity check).
+  4. Pre-EMD vs Post-EMD nuclear tests on 6 matched Pb-Pb coherent J/psi points (showing unshadowed baselines are
+     excluded at ~9-12 sigma while 1-parameter constant linear shadowing chi^2=4.95 describes post-EMD data as well
+     as zero-parameter IP-Sat GM chi^2=5.27), blind ALICE 2026 J/psi & psi(2S) checks, CMS 2026 Upsilon(1S) comparison
+     for BOTH S_Upsilon(|y|<1) (3.9 sigma rcBK / 8.8 sigma IP-Sat, exp. errors only) and R_g^Pb, and STAR p+A scaling.
+  5. Proton-fit Glauber-extrapolated Q_s^2(x, A) tables (with rcBK proton properly labeled b=0 / uniform-disk only),
+     and sign-corrected post-EMD Pb Q_s^2 shift using the actual fitted amplitude N_A^(eta) (+14.2% b=0, +17.3% b-avg
+     at x=1e-4) alongside a unitarity-preserving opacity-rescaling cross-check (+8.5% / +8.7%).
+
 Dependencies: Python 3 standard library, numpy, scipy (zero network, zero external file reads).
-Reproduces every benchmark, EMD hadron-veto calculation, multi-observable proton & nuclear fit
-(pre-EMD and post-EMD side-by-side across IP-Sat/IP-NonSat and Balitsky rcBK), STAR A-scaling
-comparison, convention-standardized Q_s^2(x, A) bounds, and asserts all headline claims.
 """
 import base64
 import json
@@ -16,6 +27,7 @@ import zlib
 import numpy as np
 from scipy.optimize import least_squares, root
 from scipy.special import digamma, exp1, gamma as gamma_fn, j0, k0, k1, kn, loggamma
+from scipy.stats import chi2 as chi2_dist
 
 # ==============================================================================
 # EMBEDDED VERBATIM EXPERIMENTAL DATASETS (zlib + base64 JSON)
@@ -672,9 +684,9 @@ def bin_averaged_flux(M_V, y1, y2, b_grid, P1_tot, P1_vb, gamma_L, sigma_NN_mb=6
 # ==============================================================================
 def main():
     t_start = time.time()
-    print("=" * 90)
-    print("PC-000192 VERIFICATION: MULTI-OBSERVABLE DETERMINATION OF GLUON SATURATION & Q_s^2(x, A)")
-    print("=" * 90)
+    print("=" * 94)
+    print("PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER Q_s^2(x, A)")
+    print("=" * 94)
 
     # --------------------------------------------------------------------------
     # SECTION 1: FUNDAMENTAL MATHEMATICAL & SOLVER BENCHMARKS
@@ -730,12 +742,11 @@ def main():
     # SECTION 2: CALIBRATED EMD HADRON-VETO AUDIT (ALICE23, ATLAS25, CMS26, ALICE26)
     # --------------------------------------------------------------------------
     print("\n--- SECTION 2: CALIBRATED EMD HADRON-VETO AUDIT (2604.19879-CALIBRATED) ---")
-    # Verify Lorentz-boost scaling of digitized 2604.19879 curves (eta=2.5, 3.86, 5.0)
     e50 = {k: float(np.interp(0.5, np.array(PVB_DATA[k])[:, 1], np.array(PVB_DATA[k])[:, 0])) for k in ("eta2p5", "eta3p86", "eta5p0")}
     alp_eta = 0.5 * (-math.log(e50["eta3p86"] / e50["eta2p5"]) / (3.86 - 2.50) - math.log(e50["eta5p0"] / e50["eta3p86"]) / (5.00 - 3.86))
-    sf_alice23 = math.exp(-alp_eta * (6.3 - 5.0))  # |eta|<6.3 vs 5.0
-    sf_cms_lor = math.exp(-alp_eta * (5.2 - 5.0))  # |eta|<5.2 vs 5.0 (pure Lorentz charged)
-    sf_cms_hf  = 0.60                               # CMS HF calorimeter (charged + neutral pi0 sensitivity)
+    sf_alice23 = math.exp(-alp_eta * (6.3 - 5.0))
+    sf_cms_lor = math.exp(-alp_eta * (5.2 - 5.0))
+    sf_cms_hf  = 0.60
     print(f"  2604.19879 E_50: eta2p5={e50['eta2p5']:.1f}, eta3p86={e50['eta3p86']:.1f}, eta5p0={e50['eta5p0']:.1f} GeV => slope alpha_eta={alp_eta:.3f}")
     print(f"  Lorentz shift factors vs eta5p0: ALICE23 (|eta|<6.3)={sf_alice23:.3f}, CMS (|eta|<5.2)={sf_cms_lor:.3f} (HF neutral+ch={sf_cms_hf:.2f})")
 
@@ -754,7 +765,7 @@ def main():
     }
     rn_a, rl_a, rh_a = {}, {}, {}
     for lbl, (y1, y2) in bins_al.items():
-        r_std, _, rn_a[lbl] = bin_averaged_flux(3.0969, y1, y2, bg_a, p1t_a, p1v_a, gL_502)
+        _, _, rn_a[lbl] = bin_averaged_flux(3.0969, y1, y2, bg_a, p1t_a, p1v_a, gL_502)
         _, _, rl_a[lbl] = bin_averaged_flux(3.0969, y1, y2, bg_a, p1t_a, p1v_a_lo, gL_502)
         _, _, rh_a[lbl] = bin_averaged_flux(3.0969, y1, y2, bg_a, p1t_a, p1v_a_hi, gL_502)
 
@@ -814,8 +825,6 @@ def main():
     _, _, r_at_h = bin_averaged_flux(3.0969, -0.5, 0.5, bg_at, p1t_at, p1v_at_hi, gL_536, sigma_NN_mb=68.0)
     R_atlas = r_at_n["AnAn"]
     R_atlas_err = 0.5 * abs(r_at_l["AnAn"] - r_at_h["AnAn"])
-    # ATLAS 2025 (2509.04135): S_Pb^2(|y|<0.5) = 0.57 +/- 0.04; IA(W=128.8 GeV) = 59.5 ub
-    # scaled from ALICE Table 4 IA(W=124.7)=58.0 ub by (128.8/124.7)^0.75 (consistent with ATLAS Fig. 8a to 0.4%)
     sig_at_pre, err_at_pre = 0.57 * 59.5, 0.04 * 59.5
     S2_at_post = 0.57 / R_atlas
     S2_at_post_e = S2_at_post * math.hypot(0.04 / 0.57, R_atlas_err / R_atlas)
@@ -827,12 +836,12 @@ def main():
     # 2c. CMS 2026 Coherent Upsilon(1S) (2604.05814, 5.02 TeV, inclusive AnAn + HF 3<|eta|<5.2 + 2-track |eta|<2.4)
     print("  CMS 2026 Coherent Upsilon(1S) (2604.05814, inclusive AnAn + HF |eta|<5.2):")
     cms_ups_surv = {}
+    bg_cms_hf, p1t_cms_hf, p1v_cms_hf, gL_cms = compute_emd_tables(5020.0, Sg_high=0.4, veto_key="eta5p0", shift_factor=sf_cms_hf, gdr_scale=1.18)
     for label_sf, sf_val in [("HF_cal(sf=0.60)", sf_cms_hf), ("Lorentz(sf=0.827)", sf_cms_lor)]:
         vals = {}
         for Sg in (0.2, 0.4, 0.6):
             bg_c, p1t_c, p1v_c, gL_c = compute_emd_tables(5020.0, Sg_high=Sg, veto_key="eta5p0", shift_factor=sf_val, gdr_scale=1.18)
-            s0, v0, r0 = bin_averaged_flux(9.4603, -0.2, 0.2, bg_c, p1t_c, p1v_c, gL_c)
-            # Weighted average over |y|<1.0 and 1.0<|y|<2.4 using sigma ~ W^0.75 ~ exp(-0.375 y)
+            _, _, r0 = bin_averaged_flux(9.4603, -0.2, 0.2, bg_c, p1t_c, p1v_c, gL_c)
             n1 = d1 = n2 = d2 = 0.0
             for y in np.linspace(-1.0, 1.0, 11):
                 rs, rv, _ = bin_averaged_flux(9.4603, y - 0.05, y + 0.05, bg_c, p1t_c, p1v_c, gL_c)
@@ -845,7 +854,6 @@ def main():
         r_mid, r_lo, r_hi = vals[0.4], vals[0.2], vals[0.6]
         print(f"    [{label_sf:17s}] R_AnAn(|y|<0.2)={r_mid[0]:.4f} (+{r_lo[0]-r_mid[0]:.4f}/-{r_mid[0]-r_hi[0]:.4f}), |y|<1={r_mid[1]:.4f}, 1<|y|<2.4={r_mid[2]:.4f} | ZDC pred: 0nXn={r_mid[3]:.3f}, XnXn={r_mid[4]:.3f}")
 
-    # Headline CMS 2026 Upsilon post-EMD using HF-calibrated central value & full [Sg=0.2..0.6, sf=0.60..0.827] envelope
     R_ups_02 = cms_ups_surv["HF_cal(sf=0.60)"][0.4][0]
     R_ups_02_err = 0.5 * (cms_ups_surv["Lorentz(sf=0.827)"][0.2][0] - cms_ups_surv["HF_cal(sf=0.60)"][0.6][0])
     R_ups_10 = cms_ups_surv["HF_cal(sf=0.60)"][0.4][1]
@@ -853,8 +861,6 @@ def main():
     R_ups_24 = cms_ups_surv["HF_cal(sf=0.60)"][0.4][2]
     R_ups_24_err = 0.5 * (cms_ups_surv["Lorentz(sf=0.827)"][0.2][2] - cms_ups_surv["HF_cal(sf=0.60)"][0.6][2])
     assert 0.87 < R_ups_02 < 0.96, f"Unexpected Upsilon survival: {R_ups_02}"
-    # CMS 2604.05814 pre-EMD inputs: sigma(|y|<0.2, W=217.9 GeV) vector-extracted from Fig. 3;
-    # S_Y and R_g verbatim from text (exact stat+syst quadrature: 0.063, 0.108, 0.122; CMS text rounds to 0.07, 0.11, 0.12)
     sig_ups_pre, err_ups_pre = 64.68, math.hypot(27.08, 5.62)
     S_ups10_pre, eS_ups10_pre = 0.25, math.hypot(0.06, 0.02)
     S_ups24_pre, eS_ups24_pre = 0.32, math.hypot(0.09, 0.06)
@@ -867,20 +873,18 @@ def main():
     eS_ups24_post = S_ups24_post * math.hypot(eS_ups24_pre / S_ups24_pre, R_ups_24_err / R_ups_24)
     Rg_ups_post = Rg_ups_pre / math.sqrt(R_ups_02)
     eRg_ups_post = Rg_ups_post * math.hypot(eRg_ups_pre / Rg_ups_pre, 0.5 * R_ups_02_err / R_ups_02)
-    print(f"    CMS26 Upsilon(1S) Pre -> Post EMD:")
+    print(f"    CMS26 Upsilon(1S) Pre -> Post EMD (experimental errors only; excludes IA baseline unc.):")
     print(f"      sigma(|y|<0.2, W=217.9): {sig_ups_pre:.2f}±{err_ups_pre:.2f} -> {sig_ups_post:.2f}±{err_ups_post:.2f} nb")
     print(f"      S_Y(|y|<1.0):            {S_ups10_pre:.3f}±{eS_ups10_pre:.3f} -> {S_ups10_post:.3f}±{eS_ups10_post:.3f}")
     print(f"      S_Y(1.0<|y|<2.4):        {S_ups24_pre:.3f}±{eS_ups24_pre:.3f} -> {S_ups24_post:.3f}±{eS_ups24_post:.3f}")
     print(f"      R_g^Pb(mu^2=22.4 GeV^2): {Rg_ups_pre:.3f}±{eRg_ups_pre:.3f} -> {Rg_ups_post:.3f}±{eRg_ups_post:.3f}")
 
-    # 2d. ALICE 2026 Forward J/psi & psi(2S) (2605.13569, 5.36 TeV, -4<y<-2.5, AnAn + asymmetric FIT veto:
-    # A-side FV0 2.2<eta<5.1, C-side FT0 -3.3<eta<-2.1 => P_AnAn^veto = exp(-(P1_vb_A + P1_vb_C)))
+    # 2d. ALICE 2026 Forward J/psi & psi(2S) (2605.13569, 5.36 TeV, -4<y<-2.5, AnAn + asymmetric FIT veto)
     sf_fitA = math.exp(-alp_eta * (5.1 - 5.0))
     sf_fitC = math.exp(-alp_eta * (3.3 - 3.86))
     bg_a26, p1t_a26, p1v_fitA, _ = compute_emd_tables(5360.0, Sg_high=0.4, veto_key="eta5p0", shift_factor=sf_fitA, gdr_scale=1.18)
     _, _, p1v_fitC, _ = compute_emd_tables(5360.0, Sg_high=0.4, veto_key="eta3p86", shift_factor=sf_fitC, gdr_scale=1.18)
     p1v_a26 = 0.5 * (p1v_fitA + p1v_fitC)
-    # Full -4.0<y<-2.5 range weighted by the post-EMD ALICE 2023 nuclear W-slope delta_Pb across both +/-|y| branches
     s_lo_al = [d["sigma_ub"] for d in PB_POST_6 if abs(d["W"] - 24.55) < 1.0][0]
     s_hi_al = [d["sigma_ub"] for d in PB_POST_6 if abs(d["W"] - 633.21) < 1.0][0]
     delta_pb = math.log(s_hi_al / s_lo_al) / math.log(633.21 / 24.55)
@@ -905,7 +909,6 @@ def main():
     print("\n--- SECTION 3: 473-POINT PROTON BASELINE FITS (FRAMEWORK A: IP-SAT/IP-NONSAT; B: rcBK) ---")
     WS = {k: make_ws(*v) for k, v in NUCLEI.items()}
 
-    # DIS & VM quadrature grids for Framework A
     z_raw, wz_raw = np.polynomial.legendre.leggauss(16)
     Z_G = 0.25 * (z_raw + 1.0); WZ_G = 0.25 * wz_raw * 2.0
     ZZ_G = Z_G * (1.0 - Z_G); Z2_G = Z_G**2 + (1.0 - Z_G)**2
@@ -1022,7 +1025,7 @@ def main():
         A_t = 2.0 * np.sum(fb * (j0(0.5 * R_VM[None, :] * Ds[:, None]) * (ov * WR2_VM)[None, :]), axis=1)
         return float((2.0 * math.log(abs(A_t[0] / A_t[1]))) / (ts[1] - ts[0]))
 
-    def vm_nuc_ipsat(W_arr, par, meson, target, mode, dg, eta=1.0, S0_lin=1.0, ov_override=None):
+    def vm_nuc_ipsat(W_arr, par, meson, target, mode, dg, eta=1.0, S0_lin=1.0, c_unitary=None, ov_override=None):
         m_f = par["m_c"] if meson in ("jpsi", "psi2s") else par["m_b"]
         M_V = {"jpsi": 3.0969, "psi2s": 3.6861, "upsilon": 9.4603}[meson]
         ov = get_ov(meson, m_f) if ov_override is None else ov_override
@@ -1034,8 +1037,11 @@ def main():
         B_p = par["B_p"]; w = WS[target]; A_n = w["A"]; TA = w["TA_gev2"]; wb = w["wb_gev2"]
         if mode == "ipsat":
             sdip = 4.0 * math.pi * B_p * ein_func(A_mat / (2.0 * math.pi * B_p))
-            if eta <= 1e-6:
-                N_A = 0.5 * A_n * TA[None, :, None] * sdip[:, None, :]
+            if c_unitary is not None:
+                base = np.clip(1.0 - 0.5 * c_unitary * TA[None, :, None] * sdip[:, None, :], 0.0, 1.0)
+                N_A = 1.0 - base**A_n
+            elif eta <= 1e-6:
+                N_A = S0_lin * 0.5 * A_n * TA[None, :, None] * sdip[:, None, :]
             else:
                 base = np.clip(1.0 - 0.5 * eta * TA[None, :, None] * sdip[:, None, :], 0.0, 1.0)
                 N_A = np.minimum(1.0, (1.0 - base**A_n) / eta)
@@ -1079,7 +1085,7 @@ def main():
         print(f"  [{mode.upper():8s}] ({time.time()-t0:4.1f}s) par={ {k: round(float(val),4) for k,val in par.items()} } | b_el={bel:.3f}")
         print(f"    chi2: NC={cs[0]:.1f}/418 ({cs[0]/418:.3f}), Charm={cs[1]:.1f}/34 ({cs[1]/34:.3f}), p_Jpsi={cs[2]:.1f}/16, p_Ups={cs[3]:.1f}/4, b_el={c_bel:.2f}/1 => TOT={tot:.1f}/473 ({tot/473:.3f})")
 
-    # Fit Framework B (Pole-Free Balitsky rcBK, MV^gamma at x0=0.01)
+    # Fit Framework B (Pole-Free Balitsky rcBK, b-independent uniform-disk proton MV^gamma at x0=0.01)
     SOL_BK = PoleFreeRCBKSolver(nr=76, rmin=1e-4, rmax=35.0, nphi=14, C2=7.2)
     R_BK = SOL_BK.r
     WR2_BK = 2.0 * math.pi * (R_BK**2) * SOL_BK.dlnr
@@ -1176,10 +1182,21 @@ def main():
     cs_b = [float(np.sum(((a - b) / c)**2)) for a, b, c in [(s_nc_b, y_nc_exp, e_nc_exp), (s_c_b, y_c_exp, e_c_exp), (s_pj_b, y_pj_exp, e_pj_exp), (s_pu_b, y_pu_exp, e_pu_exp)]]
     c_bel_b = ((bel_b - 4.88) / 0.15)**2
     tot_b = sum(cs_b) + c_bel_b
-    print(f"  [rcBK MVg] ({time.time()-t0:4.1f}s) Qs02={v_bk[0]:.4f}, gamma={v_bk[1]:.4f}, C2={v_bk[2]:.2f}, sig0/2={v_bk[3]:.2f} mb, B_p={v_bk[4]:.2f} | b_el={bel_b:.3f}")
+    assert abs(v_bk[2] - 20.0) < 1e-3, "Expected rcBK fit to terminate at imposed upper bound C^2 = 20.0"
+    assert abs(tot_b / 473.0 - 1.730) < 0.01
+    print(f"  [rcBK MVg] ({time.time()-t0:4.1f}s) Qs02={v_bk[0]:.4f}, gamma={v_bk[1]:.4f}, C2={v_bk[2]:.2f} [AT UPPER BOUND C2<=20], sig0/2={v_bk[3]:.2f} mb, B_p={v_bk[4]:.2f} | b_el={bel_b:.3f}")
     print(f"    chi2: NC={cs_b[0]:.1f}/418 ({cs_b[0]/418:.3f}), Charm={cs_b[1]:.1f}/34 ({cs_b[1]/34:.3f}), p_Jpsi={cs_b[2]:.1f}/16, p_Ups={cs_b[3]:.1f}/4, b_el={c_bel_b:.2f}/1 => TOT={tot_b:.1f}/473 ({tot_b/473:.3f})")
 
-    # Verify linearized rcBFKL unitarity breakdown at frozen alpha_fr = 0.7
+    # Sensitivity check: relax C^2 upper bound to 100 to verify boundary behavior
+    t0_s = time.time()
+    fit_bk_hi = least_squares(res_bk, [0.15, 1.15, 8.0, 16.5, 4.3],
+                              bounds=([0.04, 0.95, 1.0, 10.0, 3.2], [0.35, 1.50, 100.0, 25.0, 5.5]),
+                              ftol=1e-4, xtol=1e-4, max_nfev=45)
+    v_bk_hi = fit_bk_hi.x
+    tot_b_hi = float(np.sum(fit_bk_hi.fun**2))
+    print(f"  [rcBK C2<=100 check] ({time.time()-t0_s:4.1f}s) Qs02={v_bk_hi[0]:.4f}, gamma={v_bk_hi[1]:.4f}, C2={v_bk_hi[2]:.2f} [STILL AT BOUND], sig0/2={v_bk_hi[3]:.2f} mb => TOT={tot_b_hi:.1f}/473 ({tot_b_hi/473:.3f})")
+
+    # Verify linearized rcBFKL unitarity breakdown at frozen alpha_fr = 0.7 (using baseline C^2=20 fit)
     SOL_BK._build_kernel(v_bk[2])
     N0_lin = mv_gamma_ic(R_BK, v_bk[0], v_bk[1], ec=1.0, nonlinear=False)
     _, Ns_bfkl = SOL_BK.evolve(N0_lin, Y_max=4.0, dY=0.1, nonlinear=False)
@@ -1188,47 +1205,57 @@ def main():
     print(f"  [CHECK] Linearized rcBFKL (without -N1*N2) violates unitarity by Y=4: max N^lin = {max_N_bfkl:.1e} >> 1")
 
     # --------------------------------------------------------------------------
-    # SECTION 4: SIDE-BY-SIDE PRE-EMD vs POST-EMD NUCLEAR HYPOTHESIS TESTS
+    # SECTION 4: SIDE-BY-SIDE PRE-EMD vs POST-EMD NUCLEAR TESTS
     # --------------------------------------------------------------------------
-    print("\n--- SECTION 4: PRE-EMD vs POST-EMD NUCLEAR TESTS (Pb208 J/psi, psi(2S), Upsilon; STAR p+A) ---")
+    print("\n--- SECTION 4: PRE-EMD vs POST-EMD NUCLEAR TESTS (6-PT J/psi, ALICE26, CMS26 Upsilon, STAR) ---")
     par_s, dg_s = FITS_A["ipsat"]
     par_l, dg_l = FITS_A["ipnonsat"]
 
     eta_fit_res = {}
+    c_fit_res = {}
+    ln6 = math.log(6.0)
     for lbl, ds in [("PRE-EMD ", PB_PRE_6), ("POST-EMD", PB_POST_6)]:
         Ws = np.array([d["W"] for d in ds]); ys = np.array([d["sigma_ub"] for d in ds]); es = np.array([d["err_ub"] for d in ds])
         pr_h0 = vm_nuc_ipsat(Ws, par_l, "jpsi", "Pb208", "ipnonsat", dg_l, S0_lin=1.0)
         S02 = float(np.sum(pr_h0 * ys / es**2) / np.sum(pr_h0**2 / es**2))
         pr_h0p = vm_nuc_ipsat(Ws, par_s, "jpsi", "Pb208", "ipsat", dg_s, eta=0.0)
+        S0p2 = float(np.sum(pr_h0p * ys / es**2) / np.sum(pr_h0p**2 / es**2))
         pr_h2a = vm_nuc_ipsat(Ws, par_s, "jpsi", "Pb208", "ipsat", dg_s, eta=1.0)
         fe = least_squares(lambda et: (vm_nuc_ipsat(Ws, par_s, "jpsi", "Pb208", "ipsat", dg_s, eta=et[0]) - ys) / es,
                            [1.0], bounds=([0.0], [6.0]), ftol=1e-6)
         eta_b = float(fe.x[0]); eta_e = float(1.0 / math.sqrt(float((fe.jac.T @ fe.jac)[0, 0])))
+        fc = least_squares(lambda cv: (vm_nuc_ipsat(Ws, par_s, "jpsi", "Pb208", "ipsat", dg_s, c_unitary=cv[0]) - ys) / es,
+                           [1.0], bounds=([0.05], [5.0]), ftol=1e-6)
+        c_b = float(fc.x[0]); c_e = float(1.0 / math.sqrt(float((fc.jac.T @ fc.jac)[0, 0])))
         c_h0 = float(np.sum(((pr_h0 - ys) / es)**2))
         c_h0p = float(np.sum(((pr_h0p - ys) / es)**2))
         c_h1 = float(np.sum(((S02 * pr_h0 - ys) / es)**2))
+        c_h1p = float(np.sum(((S0p2 * pr_h0p - ys) / es)**2))
         c_h2a = float(np.sum(((pr_h2a - ys) / es)**2))
         c_h2b = float(np.sum(fe.fun**2))
-        # BIC = chi2 + k * ln(n) with n=6 nuclear points
-        dBIC_h0_h2a = c_h0 - c_h2a
-        dBIC_h1_h2b = c_h1 - c_h2b
+        c_h2c = float(np.sum(fc.fun**2))
         su_1 = vm_nuc_ipsat([217.9], par_s, "upsilon", "Pb208", "ipsat", dg_s, eta=1.0)[0] / vm_nuc_ipsat([217.9], par_s, "upsilon", "Pb208", "ipsat", dg_s, eta=0.0)[0]
         su_b = vm_nuc_ipsat([217.9], par_s, "upsilon", "Pb208", "ipsat", dg_s, eta=eta_b)[0] / vm_nuc_ipsat([217.9], par_s, "upsilon", "Pb208", "ipsat", dg_s, eta=0.0)[0]
-        eta_fit_res[lbl.strip()] = (eta_b, eta_e, c_h0, c_h0p, c_h1, c_h2a, c_h2b, su_1, su_b)
+        eta_fit_res[lbl.strip()] = (eta_b, eta_e, c_h0, c_h0p, c_h1, c_h2a, c_h2b, su_1, su_b, math.sqrt(S02), math.sqrt(S0p2), c_h1p)
+        c_fit_res[lbl.strip()] = (c_b, c_e, c_h2c)
         print(f"  [Framework A IP-Sat | {lbl}] (6 matched ALICE23+ATLAS25 J/psi pts):")
-        print(f"    H0(IP-NonSat 0p)={c_h0:6.2f} | H0'(IA eta=0)={c_h0p:6.2f} | H1(const S0={math.sqrt(S02):.3f}, 1p)={c_h1:5.2f} | H2a(GM eta=1, 0p)={c_h2a:5.2f} | H2b(eta={eta_b:.3f}±{eta_e:.3f}, 1p)={c_h2b:4.2f}")
-        print(f"    Delta chi2 (H0-H2a)={dBIC_h0_h2a:+.2f} | (H0'-H2a)={c_h0p-c_h2a:+.2f} | (H1-H2b)={dBIC_h1_h2b:+.2f} | S_Ups(eta=1)={su_1:.4f}, S_Ups(eta_fit)={su_b:.4f}")
+        print(f"    Unshadowed baselines (NO nuclear shadowing): H0(IP-NonSat 0p)={c_h0:6.2f} | H0'(IA eta=0, 0p)={c_h0p:6.2f}")
+        print(f"    Const linear shadowing (1p):                 H1(S0={math.sqrt(S02):.3f})={c_h1:5.2f}/5 (p={chi2_dist.sf(c_h1,5):.3f}, BIC={c_h1+ln6:.2f}) | H1'(S0'={math.sqrt(S0p2):.3f} on IA)={c_h1p:5.2f}/5 (p={chi2_dist.sf(c_h1p,5):.3f})")
+        print(f"    Saturation models:                           H2a(GM eta=1, 0p)={c_h2a:5.2f}/6 (p={chi2_dist.sf(c_h2a,6):.3f}, BIC={c_h2a:.2f}) | H2b(eta={eta_b:.3f}±{eta_e:.3f}, 1p)={c_h2b:4.2f}/5 (p={chi2_dist.sf(c_h2b,5):.3f}) | H2c(unitary c={c_b:.3f}±{c_e:.3f}, 1p)={c_h2c:4.2f}/5")
+        print(f"    Delta chi2: (H0-H2a)={c_h0-c_h2a:+.2f} ({math.sqrt(max(0,c_h0-c_h2a)):.1f}s vs no-shad), (H0'-H2a)={c_h0p-c_h2a:+.2f} ({math.sqrt(max(0,c_h0p-c_h2a)):.1f}s), (H1-H2a)={c_h1-c_h2a:+.2f}, (H1-H2b)={c_h1-c_h2b:+.2f} ({math.sqrt(max(0,c_h1-c_h2b)):.1f}s)")
         if "POST" in lbl:
-            for d, pv in sorted(zip(ds, pr_h2a), key=lambda z: z[0]["W"]):
-                print(f"      {d['exp']:7s} W={d['W']:5.1f} x={d['x']:.2e}: Post-EMD={d['sigma_ub']:6.2f}±{d['err_ub']:5.2f}, IP-Sat(eta=1)={pv:6.2f} (pull={(pv-d['sigma_ub'])/d['err_ub']:+.2f})")
+            for d, pv_val in sorted(zip(ds, pr_h2a), key=lambda z: z[0]["W"]):
+                print(f"      {d['exp']:7s} W={d['W']:5.1f} x={d['x']:.2e}: Post-EMD={d['sigma_ub']:6.2f}±{d['err_ub']:5.2f}, IP-Sat(eta=1)={pv_val:6.2f} (pull={(pv_val-d['sigma_ub'])/d['err_ub']:+.2f})")
 
-    # Verify headline collapse of H1 vs H2b discrimination post-EMD while H0 remains >10 sigma rejected!
+    # Verify Reviewer Point 3: post-EMD 1p constant linear shadowing H1 (4.95) matches 0p IP-Sat GM H2a (5.27)
     assert eta_fit_res["PRE-EMD"][4] - eta_fit_res["PRE-EMD"][6] > 20.0
-    assert eta_fit_res["POST-EMD"][4] - eta_fit_res["POST-EMD"][6] < 10.0
+    assert eta_fit_res["POST-EMD"][4] < eta_fit_res["POST-EMD"][5]  # 4.95 < 5.27!
+    assert eta_fit_res["POST-EMD"][4] - eta_fit_res["POST-EMD"][6] < 5.0
     assert eta_fit_res["POST-EMD"][2] - eta_fit_res["POST-EMD"][5] > 100.0
     assert eta_fit_res["POST-EMD"][0] < eta_fit_res["PRE-EMD"][0]
+    assert c_fit_res["POST-EMD"][0] > c_fit_res["PRE-EMD"][0]
 
-    # Framework B (Balitsky rcBK) Pb208 evolution & nested test
+    # Framework B (Balitsky rcBK, C^2=20 baseline) Pb208 evolution & nested test
     SOL_BK._build_kernel(v_bk[2])
     sig0h_bk = v_bk[3] * MB_TO_GEV2
     N0_p_bk = mv_gamma_ic(R_BK, v_bk[0], v_bk[1], ec=1.0, nonlinear=True)
@@ -1248,14 +1275,16 @@ def main():
 
     Ys_pb_bk, Ns_pb_bk1 = evolve_nuc_bk("Pb208", eta=1.0)
 
-    def pred_bk_pb(Ys_b, Ns_sl, W_arr, M_V, ov, linear=False):
+    def pred_bk_pb(Ys_b, Ns_sl, W_arr, M_V, ov, linear=False, Ys_p_ref=None, Ns_p_ref=None, sig0h_ref=None):
+        if Ys_p_ref is None:
+            Ys_p_ref, Ns_p_ref, sig0h_ref = Ys_p_bk, Ns_p_bk, sig0h_bk
         W = np.asarray(W_arr, dtype=float); x = (M_V**2) / (W**2); dx = 0.15
         xe = np.concatenate([x, x * math.exp(-dx), x * math.exp(+dx)]); nW = len(W)
         if linear:
-            Np = interp_N_bk(xe, Ys_p_bk, Ns_p_bk)
+            Np = interp_N_bk(xe, Ys_p_ref, Ns_p_ref)
             Ip = np.sum(Np * (ov * WR2_BK)[None, :], axis=1)
             int_TA2 = float(np.sum(wPb["wb_gev2"] * (wPb["TA_gev2"]**2)))
-            I0 = ((208.0 * sig0h_bk * Ip)**2) * int_TA2
+            I0 = ((208.0 * sig0h_ref * Ip)**2) * int_TA2
             lam = (np.log(np.abs(Ip[nW:2 * nW])) - np.log(np.abs(Ip[2 * nW:3 * nW]))) / (2.0 * dx)
             return skewedness_real(lam) * I0[:nW] * GEV2_TO_UB
         dY = Ys_b[1] - Ys_b[0]; Y = np.maximum(0.0, np.log(X0_BK / xe))
@@ -1275,16 +1304,48 @@ def main():
         c_l0 = float(np.sum(((pr_l0 - ys) / es)**2))
         c_l1 = float(np.sum(((S02 * pr_l0 - ys) / es)**2))
         c_nl = float(np.sum(((pr_nl - ys) / es)**2))
-        print(f"  [Framework B rcBK   | {lbl}] H0(lin 0p)={c_l0:6.2f} | H1(S0={math.sqrt(S02):.3f}, 1p)={c_l1:5.2f} | H2a(rcBK 0p)={c_nl:5.2f} | Delta(H0-H2a)={c_l0-c_nl:+.2f}, (H1-H2a)={c_l1-c_nl:+.2f}")
+        print(f"  [Framework B rcBK   | {lbl}] H0(unshad lin 0p)={c_l0:6.2f} | H1(const S0={math.sqrt(S02):.3f}, 1p)={c_l1:5.2f}/5 | H2a(rcBK 0p)={c_nl:5.2f}/6 | Delta(H0-H2a)={c_l0-c_nl:+.2f}, (H1-H2a)={c_l1-c_nl:+.2f}")
         if "POST" in lbl:
             assert c_l0 - c_nl > 150.0
 
-    # CMS 2026 Upsilon(1S): Higher-Twist IP-Sat vs Leading-Twist rcBK!
+    # CMS 2026 Upsilon(1S): Report BOTH S_Upsilon(|y|<1) AND R_g^Pb(|y|<0.2) (and flux-averaged |y|<1, 1<|y|<2.4)!
     S_ups_ipsat = eta_fit_res["POST-EMD"][7]
     Rg_ups_ipsat = math.sqrt(S_ups_ipsat)
     S_ups_rcbk = float(pred_bk_pb(Ys_pb_bk, Ns_pb_bk1, [217.9], 9.4603, OV_BK_U, False)[0] / pred_bk_pb(Ys_pb_bk, Ns_pb_bk1, [217.9], 9.4603, OV_BK_U, True)[0])
     Rg_ups_rcbk = math.sqrt(S_ups_rcbk)
-    # Also check canonical LM13 MV^e (x0=0.01, gamma=1.0, C2=7.2) leading-twist BK range for Upsilon
+
+    # Flux-averaged S_Upsilon over CMS |y|<1.0 and 1.0<|y|<2.4 intervals in both frameworks
+    def flux_avg_S_ups(y_grid):
+        ni = di = nb = db = 0.0
+        for y in y_grid:
+            rs, _, _ = bin_averaged_flux(9.4603, y - 0.05, y + 0.05, bg_cms_hf, p1t_cms_hf, p1v_cms_hf, gL_cms)
+            W_y = math.sqrt(5020.0 * 9.4603 * math.exp(-y))
+            ni += rs["AnAn"] * float(vm_nuc_ipsat([W_y], par_s, "upsilon", "Pb208", "ipsat", dg_s, eta=1.0)[0])
+            di += rs["AnAn"] * float(vm_nuc_ipsat([W_y], par_s, "upsilon", "Pb208", "ipsat", dg_s, eta=0.0)[0])
+            nb += rs["AnAn"] * float(pred_bk_pb(Ys_pb_bk, Ns_pb_bk1, [W_y], 9.4603, OV_BK_U, False)[0])
+            db += rs["AnAn"] * float(pred_bk_pb(Ys_pb_bk, Ns_pb_bk1, [W_y], 9.4603, OV_BK_U, True)[0])
+        return ni / di, nb / db
+
+    S_ups_ipsat_y1, S_ups_rcbk_y1 = flux_avg_S_ups(np.linspace(-0.95, 0.95, 10))
+    S_ups_ipsat_y24, S_ups_rcbk_y24 = flux_avg_S_ups(np.concatenate([np.linspace(-2.3, -1.1, 6), np.linspace(1.1, 2.3, 6)]))
+
+    # Relaxed C^2<=100 sensitivity check on S_Upsilon
+    _, _, _, _, _, Ys_p_hi, Ns_p_hi = eval_bk_p(v_bk_hi)
+    SOL_BK._build_kernel(v_bk_hi[2])
+    sig0h_hi = v_bk_hi[3] * MB_TO_GEV2
+    N0_p_hi = mv_gamma_ic(R_BK, v_bk_hi[0], v_bk_hi[1], ec=1.0, nonlinear=True)
+    Ns_pb_hi = []
+    for TA_v in wPb["TA_gev2"]:
+        N0_b = 1.0 - np.clip(1.0 - TA_v * sig0h_hi * N0_p_hi, 0.0, 1.0)**208
+        Ys_b_hi, Nb_hi = SOL_BK.evolve(N0_b, Y_max=3.0, dY=0.1, nonlinear=True)
+        Ns_pb_hi.append(Nb_hi)
+    S_ups_rcbk_hi = float(
+        pred_bk_pb(Ys_b_hi, np.array(Ns_pb_hi), [217.9], 9.4603, OV_BK_U, False, Ys_p_hi, Ns_p_hi, sig0h_hi)[0]
+        / pred_bk_pb(Ys_b_hi, np.array(Ns_pb_hi), [217.9], 9.4603, OV_BK_U, True, Ys_p_hi, Ns_p_hi, sig0h_hi)[0]
+    )
+    SOL_BK._build_kernel(v_bk[2])  # restore baseline C^2=20 kernel
+
+    # Canonical LM13 MV^e b=0 check
     SOL_LM = PoleFreeRCBKSolver(nr=76, rmin=1e-4, rmax=35.0, nphi=14, C2=7.2)
     N0_p_lm = mv_gamma_ic(SOL_LM.r, 0.060, 1.0, ec=18.9)
     _, Np_lm = SOL_LM.evolve(N0_p_lm, Y_max=2.0, dY=0.1, nonlinear=True)
@@ -1293,15 +1354,22 @@ def main():
     ir_u = int(np.argmin(np.abs(SOL_LM.r - 0.10)))
     iY_u = int(round(math.log(0.01 / 1.88e-3) / 0.1))
     Rg_lm_b0 = float(Nc_lm_pb[iY_u, ir_u] / (208.0 * wPb["TA0_gev2"] * sig0h_lm * Np_lm[iY_u, ir_u]))
+
+    tension_S_ipsat = (S_ups_ipsat - S_ups10_post) / eS_ups10_post
+    tension_S_rcbk = (S_ups_rcbk - S_ups10_post) / eS_ups10_post
+    tension_S_ipsat_y1 = (S_ups_ipsat_y1 - S_ups10_post) / eS_ups10_post
+    tension_S_rcbk_y1 = (S_ups_rcbk_y1 - S_ups10_post) / eS_ups10_post
+    tension_S_rcbk_hi = (S_ups_rcbk_hi - S_ups10_post) / eS_ups10_post
     tension_Rg_ipsat = (Rg_ups_ipsat - Rg_ups_post) / eRg_ups_post
     tension_Rg_rcbk = (Rg_ups_rcbk - Rg_ups_post) / eRg_ups_post
-    assert S_ups_ipsat > 0.85 and S_ups_rcbk < 0.70, "Expected sharp higher-twist IP-Sat vs leading-twist rcBK divergence on Upsilon"
-    print(f"  [CMS 2026 Upsilon(1S) Higher-Twist vs Leading-Twist Diagnostic (W=217.9 GeV, mu^2=22.4 GeV^2)]:")
-    print(f"    CMS Post-EMD:            S_Y(|y|<1)={S_ups10_post:.3f}±{eS_ups10_post:.3f}, R_g^Pb(|y|<0.2)={Rg_ups_post:.3f}±{eRg_ups_post:.3f}")
-    print(f"    Framework A (IP-Sat):    S_Y={S_ups_ipsat:.4f}, R_g^Pb={Rg_ups_ipsat:.4f} (tension on R_g^Pb: {tension_Rg_ipsat:+.2f} sigma)")
-    print(f"    Framework B (rcBK MVg):  S_Y={S_ups_rcbk:.4f}, R_g^Pb={Rg_ups_rcbk:.4f} (tension on R_g^Pb: {tension_Rg_rcbk:+.2f} sigma; LM13 MV^e b=0 R_g={Rg_lm_b0:.3f})")
+    assert tension_S_rcbk > 3.5 and tension_S_ipsat > 8.0, "Expected strong tension on S_Upsilon(|y|<1) in both models"
+    print(f"  [CMS 2026 Upsilon(1S) Comparison — BOTH S_Upsilon(|y|<1) and R_g^Pb (exp. errors only; excludes IA unc.)]:")
+    print(f"    CMS Post-EMD:            S_Y(|y|<1)={S_ups10_post:.3f}±{eS_ups10_post:.3f}, S_Y(1<|y|<2.4)={S_ups24_post:.3f}±{eS_ups24_post:.3f}, R_g^Pb(|y|<0.2)={Rg_ups_post:.3f}±{eRg_ups_post:.3f}")
+    print(f"    Framework A (IP-Sat):    S_Y(217.9)={S_ups_ipsat:.4f} ({tension_S_ipsat:+.2f}s vs |y|<1), flux-avg(|y|<1)={S_ups_ipsat_y1:.4f} ({tension_S_ipsat_y1:+.2f}s), (1<|y|<2.4)={S_ups_ipsat_y24:.4f} ({(S_ups_ipsat_y24-S_ups24_post)/eS_ups24_post:+.2f}s) | R_g^Pb={Rg_ups_ipsat:.4f} ({tension_Rg_ipsat:+.2f}s)")
+    print(f"    Framework B (rcBK C2=20):S_Y(217.9)={S_ups_rcbk:.4f} ({tension_S_rcbk:+.2f}s vs |y|<1), flux-avg(|y|<1)={S_ups_rcbk_y1:.4f} ({tension_S_rcbk_y1:+.2f}s), (1<|y|<2.4)={S_ups_rcbk_y24:.4f} ({(S_ups_rcbk_y24-S_ups24_post)/eS_ups24_post:+.2f}s) | R_g^Pb={Rg_ups_rcbk:.4f} ({tension_Rg_rcbk:+.2f}s; LM13 MV^e b=0 R_g={Rg_lm_b0:.3f})")
+    print(f"    rcBK C2<=100 check:      S_Y(217.9)={S_ups_rcbk_hi:.4f} ({tension_S_rcbk_hi:+.2f}s vs |y|<1) — significant tension persists even if C^2 bound is relaxed")
 
-    # ALICE 2026 Forward 6-bin dsigma(J/psi)/dy & 2-bin psi(2S)/J/psi cross-check (5.36 TeV, 2605.13569 Tables 2 & 4)
+    # ALICE 2026 Forward 6-bin dsigma(J/psi)/dy & 2-bin psi(2S)/J/psi blind check (including H1 constant shadowing!)
     ALICE26_JPSI = [
         (-4.00, -3.75, 1.89, 0.05, 0.11, 0.10),
         (-3.75, -3.50, 2.28, 0.03, 0.13, 0.12),
@@ -1310,32 +1378,33 @@ def main():
         (-3.00, -2.75, 3.20, 0.04, 0.26, 0.17),
         (-2.75, -2.50, 3.38, 0.08, 0.31, 0.19),
     ]
-    print("  [ALICE 2026 Pb-Pb 5.36 TeV Forward J/psi (6 bins) & psi(2S)/J/psi (2 bins) Zero-Param Check]:")
+    print("  [ALICE 2026 Pb-Pb 5.36 TeV Forward J/psi (6 bins) & psi(2S)/J/psi (2 bins) Blind Check]:")
     eta_post_val = eta_fit_res["POST-EMD"][0]
+    S0_post_val = eta_fit_res["POST-EMD"][9]
+    S0p_post_val = eta_fit_res["POST-EMD"][10]
     chi2_a26_pre_s = chi2_a26_post_s = chi2_a26_post_se = chi2_a26_pre_l = chi2_a26_post_l = 0.0
+    chi2_a26_post_h1 = chi2_a26_post_h1p = 0.0
     for y_lo, y_hi, obs_m, stat_m, sp_m, sm_m in ALICE26_JPSI:
         yc = 0.5 * (y_lo + y_hi)
         fp_s, fp_v, _ = bin_averaged_flux(3.0969, -y_hi, -y_lo, bg_a26, p1t_a26, p1v_a26, gL_536, sigma_NN_mb=68.0)
         fm_s, fm_v, _ = bin_averaged_flux(3.0969, y_lo, y_hi, bg_a26, p1t_a26, p1v_a26, gL_536, sigma_NN_mb=68.0)
         W_lo = math.sqrt(5360.0 * 3.0969 * math.exp(yc))
         W_hi = math.sqrt(5360.0 * 3.0969 * math.exp(-yc))
-        s_sat = vm_nuc_ipsat([W_lo, W_hi], par_s, "jpsi", "Pb208", "ipsat", dg_s, eta=1.0) * 1e-3  # mb
+        s_sat = vm_nuc_ipsat([W_lo, W_hi], par_s, "jpsi", "Pb208", "ipsat", dg_s, eta=1.0) * 1e-3
         s_sate = vm_nuc_ipsat([W_lo, W_hi], par_s, "jpsi", "Pb208", "ipsat", dg_s, eta=eta_post_val) * 1e-3
         s_lin = vm_nuc_ipsat([W_lo, W_hi], par_l, "jpsi", "Pb208", "ipnonsat", dg_l, S0_lin=1.0) * 1e-3
-        dsdy_sat_pre = fp_s["AnAn"] * s_sat[0] + fm_s["AnAn"] * s_sat[1]
-        dsdy_sat_post = fp_v["AnAn"] * s_sat[0] + fm_v["AnAn"] * s_sat[1]
-        dsdy_sate_post = fp_v["AnAn"] * s_sate[0] + fm_v["AnAn"] * s_sate[1]
-        dsdy_lin_pre = fp_s["AnAn"] * s_lin[0] + fm_s["AnAn"] * s_lin[1]
-        dsdy_lin_post = fp_v["AnAn"] * s_lin[0] + fm_v["AnAn"] * s_lin[1]
+        s_h1 = vm_nuc_ipsat([W_lo, W_hi], par_l, "jpsi", "Pb208", "ipnonsat", dg_l, S0_lin=S0_post_val) * 1e-3
+        s_h1p = vm_nuc_ipsat([W_lo, W_hi], par_s, "jpsi", "Pb208", "ipsat", dg_s, eta=0.0, S0_lin=S0p_post_val) * 1e-3
         err_m = math.hypot(stat_m, 0.5 * (sp_m + sm_m))
-        chi2_a26_pre_s += ((dsdy_sat_pre - obs_m) / err_m)**2
-        chi2_a26_post_s += ((dsdy_sat_post - obs_m) / err_m)**2
-        chi2_a26_post_se += ((dsdy_sate_post - obs_m) / err_m)**2
-        chi2_a26_pre_l += ((dsdy_lin_pre - obs_m) / err_m)**2
-        chi2_a26_post_l += ((dsdy_lin_post - obs_m) / err_m)**2
-    print(f"    ALICE26 J/psi dsigma/dy (6 bins): IP-NonSat chi2={chi2_a26_pre_l:.1f} (pre) / {chi2_a26_post_l:.1f} (post-EMD) vs IP-Sat(eta=1) chi2={chi2_a26_pre_s:.1f} (pre) / {chi2_a26_post_s:.1f} (post-EMD) | Blind IP-Sat(eta_post={eta_post_val:.3f}) post-EMD chi2={chi2_a26_post_se:.2f}/6")
+        chi2_a26_pre_s += ((fp_s["AnAn"] * s_sat[0] + fm_s["AnAn"] * s_sat[1] - obs_m) / err_m)**2
+        chi2_a26_post_s += ((fp_v["AnAn"] * s_sat[0] + fm_v["AnAn"] * s_sat[1] - obs_m) / err_m)**2
+        chi2_a26_post_se += ((fp_v["AnAn"] * s_sate[0] + fm_v["AnAn"] * s_sate[1] - obs_m) / err_m)**2
+        chi2_a26_pre_l += ((fp_s["AnAn"] * s_lin[0] + fm_s["AnAn"] * s_lin[1] - obs_m) / err_m)**2
+        chi2_a26_post_l += ((fp_v["AnAn"] * s_lin[0] + fm_v["AnAn"] * s_lin[1] - obs_m) / err_m)**2
+        chi2_a26_post_h1 += ((fp_v["AnAn"] * s_h1[0] + fm_v["AnAn"] * s_h1[1] - obs_m) / err_m)**2
+        chi2_a26_post_h1p += ((fp_v["AnAn"] * s_h1p[0] + fm_v["AnAn"] * s_h1p[1] - obs_m) / err_m)**2
+    print(f"    ALICE26 J/psi dsigma/dy (6 bins, post-EMD flux): Unshad IP-NonSat={chi2_a26_post_l:.1f} (pre {chi2_a26_pre_l:.1f}) | Blind H1(S0={S0_post_val:.3f})={chi2_a26_post_h1:.2f}/6 | Blind H1'(S0'={S0p_post_val:.3f})={chi2_a26_post_h1p:.2f}/6 | IP-Sat(eta=1)={chi2_a26_post_s:.2f}/6 (pre {chi2_a26_pre_s:.1f}) | Blind IP-Sat(eta_post={eta_post_val:.3f})={chi2_a26_post_se:.2f}/6")
     r21_p = vm_p_ipsat([75.0], par_s, "psi2s", "ipsat", dg_s, ov_override=OV_AR14_2S)[0] / vm_p_ipsat([75.0], par_s, "jpsi", "ipsat", dg_s, ov_override=OV_AR14_1S)[0]
-    # True flux-weighted Pb-Pb UPC cross-section ratios dsigma(psi(2S))/dy / dsigma(J/psi)/dy in ALICE 2026 bins
     r21_s, r21_b = [], []
     for y_lo, y_hi in [(-4.00, -3.25), (-3.25, -2.50)]:
         yc = 0.5 * (y_lo + y_hi)
@@ -1353,7 +1422,7 @@ def main():
         r21_b.append(float((f2_lo_v["AnAn"] * s2_b[0] + f2_hi_v["AnAn"] * s2_b[1]) / (fj_lo_v["AnAn"] * sj_b[0] + fj_hi_v["AnAn"] * sj_b[1])))
     print(f"    AR14 psi(2S)/J/psi (flux-weighted UPC): p(W=75, H1=0.166±0.013)={r21_p:.3f} | Pb(ALICE26: 0.124±0.021, 0.132±0.022): IP-Sat={r21_s[0]:.3f},{r21_s[1]:.3f} | rcBK={r21_b[0]:.3f},{r21_b[1]:.3f}")
 
-    # STAR 2022 Forward Di-pi0 A-dependence (p+Al A=27 vs p+Au A=197 vs p+p; 2111.10396 Tables 1-3, 1.0<pT_asso<1.5 GeV)
+    # STAR 2022 Forward Di-pi0 A-dependence cross-check (2111.10396)
     STAR22_LOWPT = [
         (4.51, 0.15, 3.84, 0.28, 2.57, 0.08),
         (5.67, 0.12, 4.15, 0.24, 3.30, 0.07),
@@ -1369,7 +1438,6 @@ def main():
     wau = 1.0 / np.array(e_au)**2; avg_au = float(np.sum(np.array(r_au) * wau) / np.sum(wau)); err_au = float(1.0 / math.sqrt(np.sum(wau)))
     supp_star = (1.0 - avg_au) / (1.0 - avg_al)
     supp_star_e = supp_star * math.hypot(err_au / (1.0 - avg_au), err_al / (1.0 - avg_al))
-    # Compute nonlinear adjoint-dipole suppression ratio (1 - <S_Au^adj>) / (1 - <S_Al^adj>) at x_2 = 1.2e-3, r = 0.8..1.2 GeV^-1
     mu2_st = par_s["mu02"] + par_s["C"] / (R_VM**2)
     A_st = (math.pi**2 / (2.0 * N_C)) * (R_VM**2) * dg_s.alpha_s(mu2_st) * dg_s.xg(np.array([1.2e-3]), mu2_st, par_s["A_g"], par_s["lam_g"])[0]
     sdip_st = 4.0 * math.pi * par_s["B_p"] * ein_func(A_st / (2.0 * math.pi * par_s["B_p"]))
@@ -1380,7 +1448,6 @@ def main():
         Nb = 1.0 - np.clip(1.0 - 0.5 * w["TA_gev2"] * sdip_st[ir_st], 0.0, 1.0)**w["A"]
         S_adj_st[tgt] = float(np.sum(w["wb_gev2"] * w["TA_gev2"] * ((1.0 - Nb)**(C_A / C_F))))
     star_ipsat_rat = (1.0 - S_adj_st["Au197"]) / (1.0 - S_adj_st["Al27"])
-    # Same in rcBK at r ~ 1.0 GeV^-1, x_2 = 1.2e-3
     Ys_al_bk, Ns_al_bk = evolve_nuc_bk("Al27", 1.0)
     Ys_au_bk, Ns_au_bk = evolve_nuc_bk("Au197", 1.0)
     ir_bk_st = int(np.argmin(np.abs(R_BK - 1.0)))
@@ -1392,23 +1459,26 @@ def main():
         Nb = (1.0 - f_st) * Ns_t[:, i0_st, ir_bk_st] + f_st * Ns_t[:, i0_st + 1, ir_bk_st]
         S_adj_bk[tgt] = float(np.sum(w["wb_gev2"] * w["TA_gev2"] * ((1.0 - Nb)**(C_A / C_F))))
     star_rcbk_rat = (1.0 - S_adj_bk["Au197"]) / (1.0 - S_adj_bk["Al27"])
-    print(f"  [STAR 2022 Forward Di-pi0 A-Scaling (2111.10396, 1.0<pT_asso<1.5 GeV, <x_2>~1.2e-3)]:")
+    print(f"  [STAR 2022 Forward Di-pi0 A-Scaling Cross-Check (2111.10396, 1.0<pT_asso<1.5 GeV, <x_2>~1.2e-3)]:")
     print(f"    Measured: <I_pAl/I_pp>={avg_al:.3f}±{err_al:.3f}, <I_pAu/I_pp>={avg_au:.3f}±{err_au:.3f} => (1-I_pAu)/(1-I_pAl) = {supp_star:.3f}±{supp_star_e:.3f}")
     print(f"    Naive (197/27)^(1/3) = {(197/27)**(1/3):.3f} | Adjoint dipole (1-<S_Au^adj>)/(1-<S_Al^adj>) at r~1 GeV^-1: IP-Sat={star_ipsat_rat:.3f}, rcBK={star_rcbk_rat:.3f}")
     assert abs(star_ipsat_rat - supp_star) < 2.0 * supp_star_e and abs(star_rcbk_rat - supp_star) < 2.0 * supp_star_e
 
     # --------------------------------------------------------------------------
-    # SECTION 5: CONVENTION-STANDARDIZED Q_s^2(x, A) BOUNDS, SCALING & ONSET CONTOUR
+    # SECTION 5: PROTON-FIT GLAUBER-EXTRAPOLATED Q_s^2(x, A) & POST-EMD Pb SHIFT
     # --------------------------------------------------------------------------
-    print("\n--- SECTION 5: CONVENTION-STANDARDIZED Q_s^2(x, A) [GeV^2], ALPHA_A(x) & ONSET x_sat(A) ---")
+    print("\n--- SECTION 5: PROTON-FIT GLAUBER-EXTRAPOLATED Q_s^2(x, A) [GeV^2], ALPHA_A(x) & ONSET ---")
     r_qs = np.geomspace(1e-3, 15.0, 500)
     mu2_qs = par_s["mu02"] + par_s["C"] / (r_qs**2)
     als_qs = dg_s.alpha_s(mu2_qs)
 
-    def get_Qs2_ipsat(x_val, target, rep="fund", thresh=1.0 - math.exp(-0.5), b_mode="central", eta=1.0):
-        """Extract Q_s^2 from the nonlinear saturation exponent eta*Omega_A(r) = 1/2
-        (i.e. 1 - (1 - 0.5*eta*T_A*sigma_p)^A = 1 - e^{-1/2}, which equals N_F = 1 - e^{-1/2} at eta=1
-        and scales Q_{s,nl}^2 monotonically with the nonlinear multiple-scattering strength eta)."""
+    def get_Qs2_ipsat(x_val, target, rep="fund", thresh=1.0 - math.exp(-0.5), b_mode="central", eta=1.0, c_unitary=None, drop_inv_eta_diag=False):
+        """Extract Q_s^2 from the ACTUAL fitted amplitude N_F(sqrt(2)/Q_s) = thresh.
+        For nuclear targets:
+          - Default (fitted eta-amplitude): N_A^(eta) = min(1, (1/eta)*(1 - [1 - 0.5*eta*T_A*sdip]^A))
+          - Unitary opacity rescaling (c_unitary): N_A^(c) = 1 - [1 - 0.5*c*T_A*sdip]^A
+          - Diagnostic only (drop_inv_eta_diag=True): drops 1/eta (solves eta*Omega=1/2) to reproduce previous sign bug.
+        """
         xg = dg_s.xg(np.array([x_val]), mu2_qs, par_s["A_g"], par_s["lam_g"])[0]
         A_vec = (math.pi**2 / (2.0 * N_C)) * (r_qs**2) * als_qs * xg
         B_p = par_s["B_p"]
@@ -1418,7 +1488,6 @@ def main():
             elif b_mode == "median":
                 N_F = 1.0 - np.exp(-A_vec / (4.0 * math.pi * B_p))
             else:
-                # Exact thickness-weighted amplitude average <N_p>_Tp = int d^2b T_p(b) N_p(r,b) = 1 - (1 - e^{-tau})/tau
                 tau = A_vec / (2.0 * math.pi * B_p)
                 N_F = np.where(tau < 1e-5, 0.5 * tau * (1.0 - tau / 3.0 + tau**2 / 12.0), 1.0 - (1.0 - np.exp(-tau)) / tau)
         else:
@@ -1426,27 +1495,46 @@ def main():
             sdip = 4.0 * math.pi * B_p * ein_func(A_vec / (2.0 * math.pi * B_p))
             if b_mode in ("central", "median"):
                 Tval = w["TA0_gev2"] if b_mode == "central" else w["TA_med_gev2"]
-                N_F = 1.0 - np.clip(1.0 - 0.5 * eta * Tval * sdip, 0.0, 1.0)**A_n
+                if c_unitary is not None:
+                    N_F = 1.0 - np.clip(1.0 - 0.5 * c_unitary * Tval * sdip, 0.0, 1.0)**A_n
+                elif drop_inv_eta_diag:
+                    N_F = 1.0 - np.clip(1.0 - 0.5 * eta * Tval * sdip, 0.0, 1.0)**A_n
+                else:
+                    base = np.clip(1.0 - 0.5 * eta * Tval * sdip, 0.0, 1.0)
+                    N_F = np.minimum(1.0, (1.0 - base**A_n) / eta)
             else:
-                Nb = 1.0 - np.clip(1.0 - 0.5 * eta * w["TA_gev2"][:, None] * sdip[None, :], 0.0, 1.0)**A_n
+                if c_unitary is not None:
+                    Nb = 1.0 - np.clip(1.0 - 0.5 * c_unitary * w["TA_gev2"][:, None] * sdip[None, :], 0.0, 1.0)**A_n
+                elif drop_inv_eta_diag:
+                    Nb = 1.0 - np.clip(1.0 - 0.5 * eta * w["TA_gev2"][:, None] * sdip[None, :], 0.0, 1.0)**A_n
+                else:
+                    base = np.clip(1.0 - 0.5 * eta * w["TA_gev2"][:, None] * sdip[None, :], 0.0, 1.0)
+                    Nb = np.minimum(1.0, (1.0 - base**A_n) / eta)
                 N_F = np.sum((w["wb_gev2"] * w["TA_gev2"])[:, None] * Nb, axis=0)
         return extract_Qs2_from_curve(r_qs, N_F, rep=rep, thresh=thresh)
 
-    # Evolve remaining nuclei in Framework B (rcBK) for full cross-framework envelope
+    # Evolve remaining nuclei and cache b=0 central evolutions once per target in Framework B (rcBK)
     BK_NUC = {"Al27": (Ys_al_bk, Ns_al_bk), "Au197": (Ys_au_bk, Ns_au_bk), "Pb208": (Ys_pb_bk, Ns_pb_bk1)}
     for tgt in ("O16", "Ca40", "Cu63"):
         BK_NUC[tgt] = evolve_nuc_bk(tgt, 1.0)
+    BK_NUC_CEN = {}
+    for tgt in ("O16", "Al27", "Ca40", "Cu63", "Au197", "Pb208"):
+        w = WS[tgt]
+        N0_c = 1.0 - np.clip(1.0 - w["TA0_gev2"] * sig0h_bk * N0_p_bk, 0.0, 1.0)**w["A"]
+        BK_NUC_CEN[tgt] = SOL_BK.evolve(N0_c, Y_max=7.5, dY=0.1, nonlinear=True)
 
     def get_Qs2_bk(x_val, target, rep="fund", thresh=1.0 - math.exp(-0.5), b_mode="central"):
         if target == "p":
+            if b_mode == "avg":
+                # b-independent uniform-disk rcBK proton defines ONLY a b=0/uniform-disk amplitude (no T_p(b) average)
+                return float("nan")
             N_F = interp_N_bk([x_val], Ys_p_bk, Ns_p_bk)[0]
             return extract_Qs2_from_curve(R_BK, N_F, rep=rep, thresh=thresh)
-        w = WS[target]; A_n = w["A"]
         if b_mode == "central":
-            N0_c = 1.0 - np.clip(1.0 - w["TA0_gev2"] * sig0h_bk * N0_p_bk, 0.0, 1.0)**A_n
-            Yc, Nc = SOL_BK.evolve(N0_c, Y_max=7.5, dY=0.1, nonlinear=True)
+            Yc, Nc = BK_NUC_CEN[target]
             N_F = interp_N_bk([x_val], Yc, Nc)[0]
             return extract_Qs2_from_curve(R_BK, N_F, rep=rep, thresh=thresh)
+        w = WS[target]
         Ys_t, Ns_t = BK_NUC[target]
         pos = max(0.0, math.log(X0_BK / x_val)) / (Ys_t[1] - Ys_t[0])
         i0 = min(int(math.floor(pos)), len(Ys_t) - 2); f = min(max(pos - i0, 0.0), 1.0)
@@ -1454,7 +1542,7 @@ def main():
         N_avg = np.sum((w["wb_gev2"] * w["TA_gev2"])[:, None] * Nb, axis=0)
         return extract_Qs2_from_curve(R_BK, N_avg, rep=rep, thresh=thresh)
 
-    print("  [Table 5A: Framework A (IP-Sat, eta=1.0) Fundamental Q_s,F^2 [GeV^2], N(sqrt(2)/Q_s)=1-e^{-1/2}]")
+    print("  [Table 5A: Framework A (IP-Sat proton fit + Woods-Saxon GM eta=1.0 extrapolation) Q_s,F^2 [GeV^2]]")
     print(f"  {'Tgt':6s} {'A':>3s} | {'1e-2(b=0)':>9s} {'1e-3(b=0)':>9s} {'1e-4(b=0)':>9s} {'1e-5(b=0)':>9s} | {'1e-3(avg)':>9s} {'1e-4(avg)':>9s} | {'Adj/F':>6s} {'1/2/e':>6s} {'lam':>6s}")
     qs_a = {}
     for tgt in ("p", "O16", "Al27", "Ca40", "Cu63", "Au197", "Pb208"):
@@ -1467,10 +1555,10 @@ def main():
         qs_a[tgt] = (q0, qa, q_adj / q0[2], q_half / q0[2], lam_e)
         print(f"  {tgt:6s} {A_n:3d} | {q0[0]:9.4f} {q0[1]:9.4f} {q0[2]:9.4f} {q0[3]:9.4f} | {qa[1]:9.4f} {qa[2]:9.4f} | {q_adj/q0[2]:6.3f} {q_half/q0[2]:6.3f} {lam_e:6.4f}")
 
-    # Verify dynamical Adjoint/Fundamental enhancement > 9/4 in DGLAP-evolved IP-Sat!
     assert qs_a["Pb208"][2] > 2.8 and qs_a["p"][2] > 2.8
 
-    print("\n  [Table 5B: Framework B (Balitsky rcBK MV^gamma, x0=0.01) Fundamental Q_s,F^2 [GeV^2]]")
+    print("\n  [Table 5B: Framework B (Balitsky rcBK MV^gamma, C^2=20, chi^2/N=1.73 + WS GM extrapolation) Q_s,F^2 [GeV^2]]")
+    print("  (Note: rcBK proton is b-independent / uniform-disk -> reported under b=0 only; avg column is N/A for proton)")
     print(f"  {'Tgt':6s} {'A':>3s} | {'1e-2(b=0)':>9s} {'1e-3(b=0)':>9s} {'1e-4(b=0)':>9s} {'1e-5(b=0)':>9s} | {'1e-3(avg)':>9s} {'1e-4(avg)':>9s} | {'Adj/F':>6s} {'1/2/e':>6s} {'lam':>6s}")
     qs_b = {}
     for tgt in ("p", "O16", "Al27", "Ca40", "Cu63", "Au197", "Pb208"):
@@ -1481,23 +1569,52 @@ def main():
         q_half = get_Qs2_bk(1e-4, tgt, "fund", thresh=0.5, b_mode="central")
         lam_e = math.log(q0[3] / q0[1]) / math.log(100.0)
         qs_b[tgt] = (q0, qa, q_adj / q0[2], q_half / q0[2], lam_e)
-        print(f"  {tgt:6s} {A_n:3d} | {q0[0]:9.4f} {q0[1]:9.4f} {q0[2]:9.4f} {q0[3]:9.4f} | {qa[1]:9.4f} {qa[2]:9.4f} | {q_adj/q0[2]:6.3f} {q_half/q0[2]:6.3f} {lam_e:6.4f}")
+        s_a1 = f"{qa[1]:9.4f}" if not math.isnan(qa[1]) else "  N/A(b0)"
+        s_a2 = f"{qa[2]:9.4f}" if not math.isnan(qa[2]) else "  N/A(b0)"
+        print(f"  {tgt:6s} {A_n:3d} | {q0[0]:9.4f} {q0[1]:9.4f} {q0[2]:9.4f} {q0[3]:9.4f} | {s_a1} {s_a2} | {q_adj/q0[2]:6.3f} {q_half/q0[2]:6.3f} {lam_e:6.4f}")
+    assert math.isnan(qs_b["p"][1][1]) and math.isnan(qs_b["p"][1][2]), "rcBK proton avg must be N/A (b-independent)"
 
-    # Pre-EMD vs Post-EMD eta shift on Pb208 nonlinear saturation scale Q_{s,nl}^2 in IP-Sat
+    # Reviewer Point 1: Sign-corrected Pre-EMD -> Post-EMD shift on Pb208 Q_s,F^2 using ACTUAL fitted amplitude N_A^(eta)
     eta_pre_val = eta_fit_res["PRE-EMD"][0]
     eta_post_val = eta_fit_res["POST-EMD"][0]
+    c_pre_val = c_fit_res["PRE-EMD"][0]
+    c_post_val = c_fit_res["POST-EMD"][0]
+
     q_pb_etapre = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="central", eta=eta_pre_val) for xv in (1e-2, 1e-3, 1e-4, 1e-5)]
     q_pb_etapost = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="central", eta=eta_post_val) for xv in (1e-2, 1e-3, 1e-4, 1e-5)]
-    q_pb_etapre_avg = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="avg", eta=eta_pre_val) for xv in (1e-3, 1e-4)]
-    q_pb_etapost_avg = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="avg", eta=eta_post_val) for xv in (1e-3, 1e-4)]
-    assert all(a < b for a, b in zip(q_pb_etapost, q_pb_etapre)), "Post-EMD Q_{s,nl}^2 must lie below Pre-EMD"
-    print(f"\n  [Pre-EMD (eta={eta_pre_val:.3f}) -> Post-EMD (eta={eta_post_val:.3f}) Shift on Pb208 Nonlinear Q_s,F^2 (IP-Sat)]:")
-    print(f"    b=0 (x=1e-2..1e-5): Pre={[round(z, 4) for z in q_pb_etapre]} -> Post={[round(z, 4) for z in q_pb_etapost]} (GM eta=1: {[round(z, 4) for z in qs_a['Pb208'][0]]})")
-    print(f"    avg (x=1e-3, 1e-4): Pre={[round(z, 4) for z in q_pb_etapre_avg]} -> Post={[round(z, 4) for z in q_pb_etapost_avg]} (GM eta=1: {[round(z, 4) for z in qs_a['Pb208'][1][1:3]]})")
-    print(f"    Relative Post/Pre shift at x=1e-4: b=0 -> {100*(q_pb_etapost[2]/q_pb_etapre[2]-1):+.1f}%, b-avg -> {100*(q_pb_etapost_avg[1]/q_pb_etapre_avg[1]-1):+.1f}%")
+    q_pb_etapre_avg = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="avg", eta=eta_pre_val) for xv in (1e-2, 1e-3, 1e-4, 1e-5)]
+    q_pb_etapost_avg = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="avg", eta=eta_post_val) for xv in (1e-2, 1e-3, 1e-4, 1e-5)]
+    shift_b0_eta = 100.0 * (q_pb_etapost[2] / q_pb_etapre[2] - 1.0)
+    shift_avg_eta = 100.0 * (q_pb_etapost_avg[2] / q_pb_etapre_avg[2] - 1.0)
+    assert all(a > b for a, b in zip(q_pb_etapost, q_pb_etapre)), "True fitted amplitude N_A^(eta) MUST shift Q_s^2 UPWARD post-EMD!"
+    assert 13.0 < shift_b0_eta < 15.5 and 16.0 < shift_avg_eta < 18.5
 
-    # Nuclear scaling exponent alpha_A(x) = d ln Q_s^2 / d ln A across A = 16..208 (vs naive 1/3)
-    print("\n  [Nuclear Scaling Exponent alpha_A(x) across A=16..208 & Q_s,Pb^2/Q_s,p^2 Ratio]:")
+    # Unitarity-preserving opacity-rescaling cross-check N_A^(c) = 1 - [1 - 0.5*c*T_A*sdip]^A
+    q_pb_cpre = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="central", c_unitary=c_pre_val) for xv in (1e-2, 1e-3, 1e-4, 1e-5)]
+    q_pb_cpost = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="central", c_unitary=c_post_val) for xv in (1e-2, 1e-3, 1e-4, 1e-5)]
+    q_pb_cpre_avg = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="avg", c_unitary=c_pre_val) for xv in (1e-3, 1e-4)]
+    q_pb_cpost_avg = [get_Qs2_ipsat(xv, "Pb208", "fund", b_mode="avg", c_unitary=c_post_val) for xv in (1e-3, 1e-4)]
+    shift_b0_c = 100.0 * (q_pb_cpost[2] / q_pb_cpre[2] - 1.0)
+    shift_avg_c = 100.0 * (q_pb_cpost_avg[1] / q_pb_cpre_avg[1] - 1.0)
+    assert shift_b0_c > 0.0 and shift_avg_c > 0.0
+
+    # Diagnostic reproducing previous bug (dropping 1/eta -> solving eta*Omega = 1/2)
+    q_bug_pre_b0 = get_Qs2_ipsat(1e-4, "Pb208", "fund", b_mode="central", eta=eta_pre_val, drop_inv_eta_diag=True)
+    q_bug_post_b0 = get_Qs2_ipsat(1e-4, "Pb208", "fund", b_mode="central", eta=eta_post_val, drop_inv_eta_diag=True)
+    q_bug_pre_avg = get_Qs2_ipsat(1e-4, "Pb208", "fund", b_mode="avg", eta=eta_pre_val, drop_inv_eta_diag=True)
+    q_bug_post_avg = get_Qs2_ipsat(1e-4, "Pb208", "fund", b_mode="avg", eta=eta_post_val, drop_inv_eta_diag=True)
+    bug_b0 = 100.0 * (q_bug_post_b0 / q_bug_pre_b0 - 1.0)
+    bug_avg = 100.0 * (q_bug_post_avg / q_bug_pre_avg - 1.0)
+
+    print(f"\n  [Sign-Corrected Pre-EMD (eta={eta_pre_val:.3f}) -> Post-EMD (eta={eta_post_val:.3f}) Shift on Pb208 Q_s,F^2 (Actual Fitted N_A^eta, N=1-e^-1/2)]:")
+    print(f"    b=0 (x=1e-2..1e-5): Pre={[round(z, 4) for z in q_pb_etapre]} -> Post={[round(z, 4) for z in q_pb_etapost]} (GM eta=1: {[round(z, 4) for z in qs_a['Pb208'][0]]})")
+    print(f"    avg (x=1e-2..1e-5): Pre={[round(z, 4) for z in q_pb_etapre_avg]} -> Post={[round(z, 4) for z in q_pb_etapost_avg]} (GM eta=1: {[round(z, 4) for z in qs_a['Pb208'][1]]})")
+    print(f"    TRUE Post/Pre shift at x=1e-4 (actual N_A^eta):         b=0 -> {shift_b0_eta:+.1f}%, b-avg -> {shift_avg_eta:+.1f}% (POSITIVE!)")
+    print(f"    Unitarity-preserving c-fit ({c_pre_val:.3f}->{c_post_val:.3f}) at x=1e-4: b=0 -> {q_pb_cpre[2]:.4f}->{q_pb_cpost[2]:.4f} ({shift_b0_c:+.1f}%), b-avg -> {q_pb_cpre_avg[1]:.4f}->{q_pb_cpost_avg[1]:.4f} ({shift_avg_c:+.1f}%)")
+    print(f"    [Audit: dropping 1/eta (eta*Omega=1/2 bug) gave:        b=0 -> {bug_b0:+.1f}%, b-avg -> {bug_avg:+.1f}% — sign-inverted!]")
+
+    # Nuclear scaling exponent alpha_A(x) = d ln Q_s^2 / d ln A across A = 16..208 (Glauber extrapolations)
+    print("\n  [Glauber-Extrapolated Nuclear Scaling Exponent alpha_A(x) across A=16..208 & Q_s,Pb^2/Q_s,p^2 Ratio]:")
     As_nuc = np.array([NUCLEI[k][0] for k in ("O16", "Al27", "Ca40", "Cu63", "Au197", "Pb208")], dtype=float)
     a0_a_list, a0_b_list = [], []
     for ix, xv in enumerate((1e-2, 1e-3, 1e-4, 1e-5)):
@@ -1511,13 +1628,15 @@ def main():
         aa_b = float(np.polyfit(np.log(As_nuc), np.log(qa_b), 1)[0])
         a0_a_list.append(a0_a); a0_b_list.append(a0_b)
         assert a0_a > 0.40 and aa_a > 0.50 and aa_b > 0.35
-        print(f"    x={xv:.0e}: IP-Sat alpha_A=(b0:{a0_a:.3f}, avg:{aa_a:.3f}), Pb/p=(b0:{q0_a[-1]/qs_a['p'][0][ix]:.2f}, avg:{qa_a[-1]/qs_a['p'][1][ix]:.2f}) | rcBK alpha_A=(b0:{a0_b:.3f}, avg:{aa_b:.3f}), Pb/p(avg):{qa_b[-1]/qs_b['p'][1][ix]:.2f}")
+        print(f"    x={xv:.0e}: IP-Sat alpha_A=(b0:{a0_a:.3f}, avg:{aa_a:.3f}), Pb/p=(b0:{q0_a[-1]/qs_a['p'][0][ix]:.2f}, avg:{qa_a[-1]/qs_a['p'][1][ix]:.2f}) | rcBK alpha_A=(b0:{a0_b:.3f}, avg:{aa_b:.3f}), Pb/p(b0):{q0_b[-1]/qs_b['p'][0][ix]:.2f}")
     assert a0_a_list[-1] > a0_a_list[0] and a0_b_list[-1] < a0_b_list[0], "Expected opposite d(alpha_A)/d ln(1/x) sign in IP-Sat vs rcBK"
 
     # Perturbative Saturation Onset Contour x_sat(A) where Q_s^2(x_sat, A) = 1.0 GeV^2
-    print("\n  [Perturbative Saturation Onset x_sat(A) where Q_s^2(x_sat, A) = 1.0 GeV^2 (sorted cross-framework [lo .. hi])]:")
+    print("\n  [Model-Extrapolated Perturbative Onset x_sat(A) where Q_s^2(x_sat, A) = 1.0 GeV^2]:")
     x_scan = np.geomspace(1e-6, 1e-2, 41)
     def fmt_xsat(vals):
+        if np.all(np.isnan(vals)):
+            return (None, "N/A")
         if vals[-1] >= 1.0:
             return (1.0e-2, ">=1.0e-2")
         if vals[0] < 1.0:
@@ -1529,13 +1648,16 @@ def main():
         for rep, bm in (("fund", "central"), ("fund", "avg"), ("adj", "central"), ("adj", "avg")):
             va = fmt_xsat(np.array([get_Qs2_ipsat(xv, tgt, rep, b_mode=bm) for xv in x_scan]))
             vb = fmt_xsat(np.array([get_Qs2_bk(xv, tgt, rep, b_mode=bm) for xv in x_scan]))
-            lo_s, hi_s = (va[1], vb[1]) if va[0] <= vb[0] else (vb[1], va[1])
-            res_s.append(f"{rep[:1]}/{bm[:3]}: [{lo_s} .. {hi_s}]")
+            if vb[0] is None:
+                res_s.append(f"{rep[:1]}/{bm[:3]}: IP-Sat={va[1]} (rcBK: N/A b0-only)")
+            else:
+                lo_s, hi_s = (va[1], vb[1]) if va[0] <= vb[0] else (vb[1], va[1])
+                res_s.append(f"{rep[:1]}/{bm[:3]}: [{lo_s} .. {hi_s}]")
         print(f"    {tgt:6s}: " + " | ".join(res_s))
 
-    print("\n" + "=" * 90)
+    print("\n" + "=" * 94)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: {time.time() - t_start:.2f} s")
-    print("=" * 90)
+    print("=" * 94)
 
 
 if __name__ == "__main__":

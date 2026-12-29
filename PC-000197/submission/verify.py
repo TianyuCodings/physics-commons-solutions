@@ -4,49 +4,72 @@ Verification script for PC-197 (PC-000197):
 Formation mechanism of loosely bound light nuclei in heavy-ion collisions.
 
 Pure Python 3 + NumPy + SciPy; zero network calls; deterministic.
-Verifies all four theoretical pillars and experimental comparisons in SOLUTION.md:
-  1. Theorem 1A & 1B: Exact primal-dual variational no-go bound on compact-droplet
-     SHM (deuteron, hypertriton, and 3-body 9-quark/pnLambda droplet) + exact
-     Mehler-Wigner trace completeness identity closing the multi-state loophole.
-  2. Theorem 2A & 2B: Exact orthogonal-eigenstate 3->2 pion-catalyzed amplitude
-     (zero-range Bethe-Peierls & finite-range square-well), short-distance
-     localization proof, small-source scaling, Tan-contact duality, and finite-size
-     breakdown of the Braaten-Ingles-Pickett (2025) macroscopic limit.
-  3. Theorem 3A, 3B, 3C: Exact V_c-independent TP2 canonical SHM lower bound
-     1 < S3^CSM(V_c)/S3^GC < 3 (verified in exact 2D (B,S) and 3D (B,S,Q)
-     canonical ensembles), quantitative diagnosis of the three 2026 artifacts
-     (ALICE 2604.07949, STAR 2607.28113, Andronic et al. 2610.01289), and
-     zero-free-parameter exact 3D+6D full quantum Wigner unification (no
-     smoothness approximation).
-  4. Theorem 4A, 4B, 4C, 4D: 78-species PDG HRG at T_ch = 156.5 MeV (predicting
-     ALICE Nature 2025 F_res^d = 1 - f_res^2), exact isentropic PCE (156.5 ->
-     100 MeV), relativistic kinetic ODE from melted initial state T_m = 135 MeV
-     (Tang et al. Dec 2026), and exact 3-stage N_t*N_p/N_d^2 chronology diagnostic.
+Verifies all four theoretical pillars, counterchecks, and experimental comparisons
+in SOLUTION.md and CHANGES.md:
+  1. Theorem 1A & 1B:
+     - Explicit verification of the reversed-Jensen counterexample on MT-III deuteron
+       at R0 = 1.0 fm (exact quantum-Boltzmann optimum 0.1981 > old invalid 0.1540).
+     - Exact Cauchy-Schwarz certified pure Hilbert-space overlap upper bounds f_rms(R0)
+       valid in full 3D L^2(R^3) (and exact 6D Cauchy-Schwarz bounds for both factorized
+       and arbitrarily entangled 3-body pnLambda droplets).
+     - Exact AM-GM primal-dual certified quantum-Boltzmann upper bounds B_exact(R0, T_ch)
+       for |<psi_B|Phi>|^2 <Phi|exp(-(H-E_B)/T_ch)|Phi>, extended to all partial waves l >= 1
+       via positivity-preserving heat-kernel domination 0 < K_l <= K_0 (verified explicitly
+       against l=1), plus exact variational minimum excitation energy dE_min(R0).
+     - Exact Mehler-Wigner trace completeness identity closing the multi-state loophole.
+  2. Theorem 2A & 2B:
+     - Exact closed-form orthogonal-eigenstate 3->2 pion-catalyzed amplitude I(k, Q)
+       with I(k, 0) = 0 identically (verified against direct radial quadrature).
+     - Explicit demonstration that partial radial integrals oscillate strongly (e.g.
+       square well at Q = 1.5 fm^-1: 2.186 inside 2.0 fm, 0.857 inside 5.0 fm, 1.170
+       inside 8.0 fm, 0.860 inside 10.0 fm), confirming short-distance localization of
+       partial amplitudes does NOT hold.
+     - Exact Tan-contact small-source scaling law S_halo(R) = 2 sqrt(pi) gamma R erfcx(2 gamma R)
+       and finite-size breakdown condition of Braaten-Ingles-Pickett (2025).
+  3. Theorem 3A, 3B, 3C:
+     - Complete analytic proof checks for 1 < S3^CSM(V_c)/S3^GC < 3 for ALL V_c > 0 and
+       ALL positive (n_N, n_Y, n_K): exact rational Fourier-torus factorization check,
+       binomial partial-sum / single sign-change check, exact 2D (B,S) & 3D (B,S,Q) HRG
+       evaluation, AND explicit counterexample showing monotonicity in V_c fails for
+       arbitrary densities (e.g. n_Y >> n_N, n_K).
+     - Quantitative diagnosis of the three 2026 artifacts (ALICE 2604.07949,
+       STAR 2607.28113, Andronic et al. 2610.01289).
+     - Exact 3D+6D full quantum Wigner evaluation (no smoothness approximation) reporting
+       BOTH two-body Congleton (Q_L = 1.17 fm^-1) and three-body EFT (Q_L = 2.50 fm^-1)
+       hypertriton variants against ALICE pp MB, pp HM, Pb-Pb and STAR isobar benchmarks.
+  4. Theorem 4A, 4B, 4C, 4D:
+     - 78-species PDG quantum HRG at T_ch = 156.5 MeV (predicting ALICE Nature 2025
+       F_res^d = 1 - f_res^2 = 87.37%), exact isentropic PCE (156.5 -> 100 MeV),
+       relativistic kinetic ODE from melted initial state T_m = 135 MeV (Tang et al.
+       Dec 2026), and exact 3-stage N_t*N_p/N_d^2 chronology diagnostic.
 """
 
+from fractions import Fraction
+from math import comb, factorial
 import time
 import numpy as np
-from scipy.linalg import eigh_tridiagonal
-from scipy.optimize import brentq, minimize_scalar, root
-from scipy.special import erfcx, eval_genlaguerre, gammaln, ive, iv, kn
 from scipy.integrate import solve_ivp
+from scipy.linalg import eigh_tridiagonal
+from scipy.optimize import brentq, minimize, root
+from scipy.sparse.linalg import eigsh
+from scipy.special import erfcx, eval_genlaguerre, gammaln, ive, kn
 
-HC = 197.3269804       # MeV * fm
-HC_GEV = 0.1973269804  # GeV * fm
-M_P = 938.272088       # MeV
-M_N = 939.565420       # MeV
+HC = 197.3269804           # MeV * fm
+HC_GEV = 0.1973269804      # GeV * fm
+M_P = 938.272088           # MeV
+M_N = 939.565420           # MeV
 M_NUC = 0.5 * (M_P + M_N)  # 938.918754 MeV
-M_LAM = 1115.683       # MeV
-M_PI = 138.039         # MeV (isospin avg)
-M_D = M_P + M_N - 2.224575      # 1875.6129 MeV
-M_T = M_P + 2 * M_N - 8.481798  # 2808.9211 MeV
-M_HE3 = 2 * M_P + M_N - 7.718043  # 2808.3916 MeV
+M_LAM = 1115.683           # MeV
+M_PI = 138.039             # MeV (isospin avg)
+M_D = M_P + M_N - 2.224575          # 1875.6129 MeV
+M_T = M_P + 2 * M_N - 8.481798      # 2808.9211 MeV
+M_HE3 = 2 * M_P + M_N - 7.718043    # 2808.3916 MeV
 M_HE4 = 2 * M_P + 2 * M_N - 28.29566  # 3727.3794 MeV
-T_CH = 156.5           # MeV (Andronic et al. Nature 2018 / 2604.07564)
+T_CH = 156.5               # MeV (Andronic et al. Nature 2018 / 2604.07564)
 
 
 # ==============================================================================
-# SECTION 1: THEOREM 1A (VARIATIONAL NO-GO BOUND) & 1B (MEHLER-WIGNER TRACE)
+# SECTION 1: THEOREM 1A (VALID COMPACT-DROPLET BOUNDS) & 1B (MEHLER-WIGNER)
 # ==============================================================================
 def solve_radial_ground_state(r, V, mu):
     """Solve s-wave radial Schrodinger equation [-hc^2/(2 mu) d^2/dr^2 + V(r)] u = E u."""
@@ -72,110 +95,146 @@ def tune_potential_depth(r, shape_fn, mu, B_target, V_lo=1.0, V_hi=300.0):
     return V0, E0, u
 
 
-def variational_droplet_bound(r, V, mu, E_B, u_B, R0, T=T_CH):
-    """
-    Certify exact global upper bound:
-      B(R0, T) = sup_{||Phi||=1, <r^2>_Phi <= R0^2} |<psi_B|Phi>|^2 exp(-(<Phi|H|Phi> - E_B)/T)
-    via exact Lagrangian dual:
-      B_dual = inf_{alpha >= 0} sup_{||Phi||=1} |<psi_B|Phi>|^2 exp(-(<Phi|H - E_B + alpha(r^2 - R0^2)|Phi>)/T).
-    Uses full eigenbasis of H_alpha = H - E_B + alpha * r^2 so that the Lagrange multiplier
-    s = sigma + lambda_0(alpha) > 0 covers the ENTIRE feasible cone (-lambda_0(alpha), +inf).
-    """
-    dr = r[1] - r[0]
-    N = len(r)
-    kin = HC**2 / (2.0 * mu)
-    off = -kin / dr**2 * np.ones(N - 1)
-    # Discrete norm vectors (u_vec has Euclidean norm 1)
-    psi_vec = u_B * np.sqrt(dr)
-    psi_vec /= np.linalg.norm(psi_vec)
-    H0_diag = kin * 2.0 / dr**2 + V - E_B
-
-    def inner_dual(alpha):
-        """Return (dual_obj, r_opt, dE_opt, f_opt) for fixed Lagrange multiplier alpha >= 0."""
-        diag_a = H0_diag + alpha * r**2
-        evals, evecs = eigh_tridiagonal(diag_a, off)
-        lam0 = evals[0]
-        c = evecs.T @ psi_vec  # overlaps with eigenbasis of H_alpha
-        c2 = c**2
-        shifted = evals - lam0  # >= 0, shifted[0] = 0
-
-        # Stationarity for Phi(s) propto (H_alpha - lam0 + s)^(-1) psi_B, s > 0:
-        # Let g_k(s) = sum_n c_n^2 / (shifted_n + s)^k.
-        # Overlap squared f(s) = g_1(s)^2 / g_2(s); <H_alpha - lam0> = g_1(s)/g_2(s) - s.
-        # Exact optimality condition d/ds [ln f(s) - <H_alpha>/T] = 0 reduces to:
-        #   2*g_2^2 / g_1 - g_3/g_2 = ... Wait: evaluate objective directly in log(s)
-        #   over s in (1e-8, 1e6) MeV; objective is strictly unimodal in log(s) for s > 0!
-        def eval_s(log_s):
-            s = np.exp(log_s)
-            inv = 1.0 / (shifted + s)
-            g1 = np.sum(c2 * inv)
-            g2 = np.sum(c2 * inv * inv)
-            f_ov = (g1 * g1) / g2
-            H_a_exp = lam0 + (g1 / g2 - s)
-            val = f_ov * np.exp(-(H_a_exp - alpha * R0**2) / T)
-            return val
-
-        # Bracket maximum over broad log(s) grid then refine with Brent
-        grid = np.linspace(-10.0, 12.0, 90)
-        vals = np.array([eval_s(ls) for ls in grid])
-        idx = int(np.argmax(vals))
-        lo = grid[max(0, idx - 2)]
-        hi = grid[min(len(grid) - 1, idx + 2)]
-        res_s = minimize_scalar(lambda ls: -eval_s(ls), bounds=(lo, hi), method="bounded",
-                                options={"xatol": 1e-9})
-        s_opt = np.exp(res_s.x)
-        inv = 1.0 / (shifted + s_opt)
-        phi_e = c * inv
-        phi_e /= np.linalg.norm(phi_e)
-        phi_r = evecs @ phi_e
-        f_ov = float((psi_vec @ phi_r)**2)
-        r_rms_opt = float(np.sqrt(np.sum((phi_r**2) * (r**2))))
-        H_a_exp = float(np.sum((phi_e**2) * evals))
-        dE_opt = float(H_a_exp - alpha * r_rms_opt**2)
-        dual_val = float(f_ov * np.exp(-(H_a_exp - alpha * R0**2) / T))
-        return dual_val, r_rms_opt, dE_opt, f_ov
-
-    # Check if unconstrained optimum already satisfies r_rms <= R0 (alpha = 0)
-    v0, r0_unc, dE0, f0 = inner_dual(0.0)
-    if r0_unc <= R0:
-        return v0, r0_unc, dE0, f0, 0.0
-
-    # Otherwise, r_opt(alpha) is strictly decreasing in alpha; solve r_opt(alpha) = R0
-    # (zero duality gap!) via root-finding in log(alpha) and cross-check with minimize_scalar.
-    def r_diff(log_a):
-        _, ro, _, _ = inner_dual(np.exp(log_a))
-        return ro - R0
-
-    la_lo, la_hi = -12.0, 10.0
-    while r_diff(la_hi) > 0:
-        la_hi += 2.0
-    la_opt = brentq(r_diff, la_lo, la_hi, xtol=1e-6)
-    a_opt = float(np.exp(la_opt))
-    B_dual, r_opt, dE_opt, f_opt = inner_dual(a_opt)
-    # Primal value at Phi_opt equals dual value up to exp(-alpha*(r_opt^2 - R0^2)/T) == 1
-    B_primal = f_opt * np.exp(-dE_opt / T)
-    assert abs(B_dual - B_primal) / B_dual < 1e-4, f"Duality gap: {B_dual} vs {B_primal}"
-    return B_dual, r_opt, dE_opt, f_opt, a_opt
-
-
 def max_overlap_rms_only(r, u_B, R0):
-    """Max Hilbert-space overlap f_rms = sup_{||Phi||=1, <r^2> <= R0^2} |<psi_B|Phi>|^2 (T -> inf)."""
+    """
+    Exact Cauchy-Schwarz certified pure-overlap bound in full 3D L^2(R^3):
+      f_rms(R0) = sup_{||Phi||=1, <r^2>_Phi <= R0^2} |<psi_B|Phi>|^2
+                = inf_{lam >= 0} (1 + lam * R0^2) <psi_B | (1 + lam r^2)^(-1) | psi_B>.
+    """
     dr = r[1] - r[0]
     p = (u_B**2) * dr
     p /= np.sum(p)
     r2 = r**2
     if np.sum(p * r2) <= R0**2:
         return 1.0
-    # Exact optimal Phi(r) propto psi_B(r) / (1 + lam * r^2)
     def r2_diff(log_lam):
         lam = np.exp(log_lam)
         w = p / (1.0 + lam * r2)**2
-        return np.sum(w * r2) / np.sum(w) - R0**2
-    ll = brentq(r2_diff, -12.0, 12.0, xtol=1e-8)
+        return float(np.sum(w * r2) / np.sum(w) - R0**2)
+    ll = brentq(r2_diff, -14.0, 14.0, xtol=1e-10)
     lam = np.exp(ll)
-    num = np.sum(p / (1.0 + lam * r2))**2
-    den = np.sum(p / (1.0 + lam * r2)**2)
-    return float(num / den)
+    g1 = float(np.sum(p / (1.0 + lam * r2)))
+    g2 = float(np.sum(p / (1.0 + lam * r2)**2))
+    f_primal = g1**2 / g2
+    f_dual = (1.0 + lam * R0**2) * g1
+    assert abs(f_dual - f_primal) / f_dual < 1e-9, f"Overlap duality gap: {f_dual} vs {f_primal}"
+    return float(f_dual)
+
+
+def min_excitation_energy(r, V, mu, E_B, R0):
+    """
+    Exact variational lower bound on excitation energy in L^2(R^3):
+      dE_min(R0) = inf_{||Phi||=1, <r^2>_Phi <= R0^2} (<Phi|H|Phi> - E_B)
+                 = sup_{alpha >= 0} [ lambda_0(H - E_B + alpha r^2) - alpha R0^2 ].
+    """
+    dr = r[1] - r[0]
+    kin = HC**2 / (2.0 * mu)
+    diag0 = kin * 2.0 / dr**2 + V - E_B
+    off = -kin / dr**2 * np.ones(len(r) - 1)
+    r2 = r**2
+    ev0, ec0 = eigh_tridiagonal(diag0, off, select="i", select_range=(0, 0))
+    if np.sum(ec0[:, 0]**2 * r2) <= R0**2:
+        return 0.0
+    def r_diff(log_a):
+        a = np.exp(log_a)
+        _, ec = eigh_tridiagonal(diag0 + a * r2, off, select="i", select_range=(0, 0))
+        return float(np.sum(ec[:, 0]**2 * r2) - R0**2)
+    lo, hi = -12.0, 10.0
+    while r_diff(hi) > 0:
+        hi += 2.0
+    la = brentq(r_diff, lo, hi, xtol=1e-8)
+    a = np.exp(la)
+    ev, ec = eigh_tridiagonal(diag0 + a * r2, off, select="i", select_range=(0, 0))
+    dE_dual = float(ev[0] - a * R0**2)
+    phi = ec[:, 0]
+    dE_primal = float(phi @ (diag0 * phi) + 2.0 * np.sum(off * phi[:-1] * phi[1:]))
+    assert abs(dE_dual - dE_primal) < 1e-4, f"dE_min gap: {dE_dual} vs {dE_primal}"
+    return dE_dual
+
+
+def build_boltzmann_operator(r, V, mu, T=T_CH, ell=0):
+    """Build exact discrete radial Boltzmann operator W_l = exp(-(H_l - E_B)/T)."""
+    dr = r[1] - r[0]
+    kin = HC**2 / (2.0 * mu)
+    diag = kin * 2.0 / dr**2 + V + kin * ell * (ell + 1) / (r**2)
+    off = -kin / dr**2 * np.ones(len(r) - 1)
+    evals, evecs = eigh_tridiagonal(diag, off)
+    return evals, evecs
+
+
+def exact_boltzmann_bound(r, psi, W, evals, evecs, R0, T=T_CH):
+    """
+    Certify exact global upper bound in L^2(R^3) (zero reversed inequalities!):
+      B_exact(R0, T) = sup_{||Phi||=1, <r^2> <= R0^2} |<psi_B|Phi>|^2 <Phi|exp(-(H-E_B)/T)|Phi>
+                     = inf_{tau>0, mu>=0} (1/4) [ lambda_max(tau P_B + (1/tau) W - mu r^2) + mu R0^2 ]^2.
+    Because -H_0 is a Metzler matrix and the centrifugal barrier U_l >= 0 is nonnegative diagonal,
+    Trotter positivity yields 0 < (W_l)_{ij} <= (W_0)_{ij} for all l >= 1, so the l = 0 block
+    strictly dominates lambda_max over all of L^2(R^3).
+    """
+    r2 = r**2
+    E_B = float(evals[0])
+    if np.sum(psi**2 * r2) <= R0**2:
+        return 1.0, 1.0, 1.0, 0.0, 1.0, float(np.sqrt(np.sum(psi**2 * r2))), 1.0, 0.0
+
+    P_B = np.outer(psi, psi)
+    cache = {"v0": psi.copy()}
+
+    def eval_L_and_grad(x):
+        tau = np.exp(x[0])
+        mup = np.exp(x[1])
+        A = tau * P_B + (1.0 / tau) * W
+        A[np.diag_indices_from(A)] -= mup * r2
+        vals, vecs = eigsh(A, k=1, which="LA", v0=cache["v0"], tol=1e-11)
+        phi = vecs[:, 0]
+        cache["v0"] = phi
+        lmax = float(vals[0])
+        a = float((psi @ phi)**2)
+        b = float(phi @ (W @ phi))
+        r2_exp = float(np.sum(phi**2 * r2))
+        L = lmax + mup * R0**2
+        g_log_tau = tau * (a - b / tau**2)
+        g_log_mu = mup * (R0**2 - r2_exp)
+        return L, np.array([g_log_tau, g_log_mu]), (a, b, r2_exp, phi, lmax)
+
+    res = minimize(lambda x: eval_L_and_grad(x)[:2], x0=[0.3, -2.5], method="BFGS", jac=True,
+                   options={"gtol": 1e-8, "maxiter": 100})
+    L_opt, _, (a, b, r2_exp, phi, lmax) = eval_L_and_grad(res.x)
+    B_dual = 0.25 * L_opt**2
+    B_primal = a * b
+    dE_opt = float(np.sum((evecs.T @ phi)**2 * (evals - E_B)))
+    jensen_wt = float(np.exp(-dE_opt / T))
+    # Verify Jensen in the CORRECT direction: <Phi|exp(-(H-E_B)/T)|Phi> >= exp(-(<Phi|H|Phi>-E_B)/T)
+    assert b >= jensen_wt - 1e-10, f"Jensen check failed: {b} < {jensen_wt}"
+    assert abs(B_dual - B_primal) / B_dual < 1e-5, f"AM-GM duality gap: {B_dual} vs {B_primal}"
+    assert abs(np.sqrt(r2_exp) - R0) < 1e-3, f"Radius constraint mismatch: {np.sqrt(r2_exp)} vs {R0}"
+    tau_opt, mu_opt = float(np.exp(res.x[0])), float(np.exp(res.x[1]))
+    return B_dual, a, b, dE_opt, jensen_wt, float(np.sqrt(r2_exp)), tau_opt, mu_opt
+
+
+def entangled_3b_overlap_bound(r1, p1, r2, p2, R0):
+    """
+    Exact 6D Cauchy-Schwarz pure-overlap upper bound valid for ARBITRARILY ENTANGLED
+    3-body states |Phi^(3)> in L^2(R^6) with <r_1^2> <= R0^2 and <r_2^2> <= R0^2:
+      f_ent^(3)(R0) = inf_{nu >= 0, theta in (0,1)} (nu + R0^2) *
+                      sum_{i,j} p1_i p2_j / (nu + theta r1_i^2 + (1-theta) r2_j^2).
+    """
+    R1_2 = r1[:, None]**2
+    R2_2 = r2[None, :]**2
+    P12 = p1[:, None] * p2[None, :]
+
+    def dual_nu0(z):
+        th = 1.0 / (1.0 + np.exp(-z[0]))
+        return float(R0**2 * np.sum(P12 / (th * R1_2 + (1.0 - th) * R2_2)))
+
+    def dual_gen(x):
+        nu = np.exp(x[0])
+        th = 1.0 / (1.0 + np.exp(-x[1]))
+        return float((nu + R0**2) * np.sum(P12 / (nu + th * R1_2 + (1.0 - th) * R2_2)))
+
+    r0 = minimize(dual_nu0, [0.0], method="BFGS")
+    rg = minimize(dual_gen, [-4.0, r0.x[0]], method="Nelder-Mead",
+                  options={"xatol": 1e-7, "fatol": 1e-9})
+    return min(float(r0.fun), float(rg.fun))
 
 
 def S_wigner_3d(u, r, dr, a_r, b_k):
@@ -217,7 +276,7 @@ def S_wigner_6d(u, rho, dr, a_r, b_k):
 
 def run_section_1():
     print("=" * 78)
-    print("SECTION 1: THEOREM 1A (VARIATIONAL NO-GO BOUND) & 1B (MEHLER-WIGNER TRACE)")
+    print("SECTION 1: THEOREM 1A (VALID COMPACT-DROPLET BOUNDS) & 1B (MEHLER-WIGNER)")
     print("=" * 78)
 
     # 1A.1 Deuteron models (mu_d = m_N / 2), exact Dirichlet boundary u(0)=0 -> r_j = j * dr
@@ -226,50 +285,86 @@ def run_section_1():
     dr_d = 24.0 / N_d
     r_d = np.arange(1, N_d + 1) * dr_d
 
-    # (i) Malfliet-Tjon MT-III (standard triplet parameters, repulsive core)
     V_mt3 = 1438.72 * np.exp(-3.11 * r_d) / r_d - 626.885 * np.exp(-1.55 * r_d) / r_d
-    E_mt3, u_mt3 = solve_radial_ground_state(r_d, V_mt3, mu_d)
-    rm_mt3 = 0.5 * np.sqrt(np.sum((u_mt3**2) * (r_d**2)) * dr_d)
-
-    # (ii) Square-Well deuteron (c = 2.24 fm, B_d = 2.2246 MeV)
     V0_dsw, E_dsw, u_dsw = tune_potential_depth(r_d, lambda x: (x <= 2.24).astype(float),
                                                 mu_d, 2.224575, 10.0, 100.0)
     V_dsw = -V0_dsw * (r_d <= 2.24).astype(float)
-    rm_dsw = 0.5 * np.sqrt(np.sum((u_dsw**2) * (r_d**2)) * dr_d)
-
-    # (iii) Exact Bargmann-Hulthen potential (a = 0.2316, b = 1.38 fm^-1, no core)
     a_h, b_h = 0.2316, 1.38
     g_h = b_h - a_h
     V_hul = -(HC**2 / (2.0 * mu_d)) * (b_h**2 - a_h**2) * np.exp(-g_h * r_d) / (1.0 - np.exp(-g_h * r_d))
+
+    # Build exact W_0 operators and also verify 3D partial-wave domination (l=1 vs l=0) on MT-III
+    ev_mt3, ec_mt3 = build_boltzmann_operator(r_d, V_mt3, mu_d, T_CH, ell=0)
+    E_mt3 = float(ev_mt3[0])
+    psi_mt3 = ec_mt3[:, 0].copy()
+    if psi_mt3[20] < 0:
+        psi_mt3 = -psi_mt3
+    u_mt3 = psi_mt3 / np.sqrt(dr_d)
+    W_mt3_0 = (ec_mt3 * np.exp(-(ev_mt3 - E_mt3) / T_CH)[None, :]) @ ec_mt3.T
+
+    ev_mt3_1, ec_mt3_1 = build_boltzmann_operator(r_d, V_mt3, mu_d, T_CH, ell=1)
+    W_mt3_1 = (ec_mt3_1 * np.exp(-(ev_mt3_1 - E_mt3) / T_CH)[None, :]) @ ec_mt3_1.T
+    # Entrywise heat-kernel domination 0 < (W_1)_{ij} <= (W_0)_{ij}
+    assert np.all(W_mt3_0 >= -1e-14) and np.all(W_mt3_1 >= -1e-14)
+    assert np.all(W_mt3_1 <= W_mt3_0 + 1e-12), "Centrifugal heat-kernel domination failed"
+
+    rm_mt3 = 0.5 * float(np.sqrt(np.sum((psi_mt3**2) * (r_d**2))))
+    rm_dsw = 0.5 * float(np.sqrt(np.sum((u_dsw**2) * (r_d**2)) * dr_d))
     E_hul, u_hul = solve_radial_ground_state(r_d, V_hul, mu_d)
-    rm_hul = 0.5 * np.sqrt(np.sum((u_hul**2) * (r_d**2)) * dr_d)
-    assert abs(-E_hul - HC**2 * a_h**2 / (2.0 * mu_d)) < 0.02, f"Hulthen E mismatch: {-E_hul}"
+    rm_hul = 0.5 * float(np.sqrt(np.sum((u_hul**2) * (r_d**2)) * dr_d))
+    assert abs(-E_hul - HC**2 * a_h**2 / (2.0 * mu_d)) < 0.02
 
     print(f"\n[1A-Deuteron] Exact eigenstates at T_ch = {T_CH:.1f} MeV:")
     print(f"  MT-III (rep. core): B_d = {-E_mt3:.4f} MeV, r_m = {rm_mt3:.3f} fm, r_np_rms = {2*rm_mt3:.3f} fm")
     print(f"  Square-Well (2.24): B_d = {-E_dsw:.4f} MeV, r_m = {rm_dsw:.3f} fm, V0 = {V0_dsw:.2f} MeV")
     print(f"  Hulthen (no core) : B_d = {-E_hul:.4f} MeV, r_m = {rm_hul:.3f} fm")
+    print("  Entrywise heat-kernel domination check 0 <= (W_{l=1})_{ij} <= (W_{l=0})_{ij}: PASSED")
 
     deut_bounds = {}
-    print("\n  Model              R0(fm)   f_box   f_rms   dE_opt(MeV)  B_dual(R0,T_ch)  r_opt(fm)")
-    for name, V, E_B, u_B in [("MT-III (core)", V_mt3, E_mt3, u_mt3),
-                               ("Square-Well",   V_dsw, E_dsw, u_dsw),
-                               ("Hulthen",       V_hul, E_hul, u_hul)]:
+    print("\n  Model            R0(fm)  f_box   f_rms(ov)  B_exact(qB)  ov_opt  <W>_opt  e^(-dE/T)  dE_min(MeV)")
+    for name, V in [("MT-III (core)", V_mt3), ("Square-Well", V_dsw), ("Hulthen", V_hul)]:
+        ev, ec = build_boltzmann_operator(r_d, V, mu_d, T_CH, ell=0)
+        E_B = float(ev[0])
+        psi = ec[:, 0].copy()
+        if psi[20] < 0:
+            psi = -psi
+        u_B = psi / np.sqrt(dr_d)
+        W = (ec * np.exp(-(ev - E_B) / T_CH)[None, :]) @ ec.T
         for R0 in [1.0, 1.5, 2.0]:
-            f_box = float(np.sum((u_B[r_d <= R0]**2)) * dr_d)
+            f_box = float(np.sum(psi[r_d <= R0]**2))
             f_rms = max_overlap_rms_only(r_d, u_B, R0)
-            Bd, ro, dE, fo, ao = variational_droplet_bound(r_d, V, mu_d, E_B, u_B, R0, T_CH)
-            deut_bounds[(name, R0)] = (Bd, dE, fo)
-            assert abs(ro - R0) < 1e-3, f"Constraint mismatch: {ro} vs {R0}"
-            print(f"  {name:16s}  {R0:5.1f}  {f_box:6.4f}  {f_rms:6.4f}      {dE:7.2f}           {Bd:6.4f}    {ro:6.4f}")
+            B_ex, ov, w_opt, dE_opt, jw, r_opt, tau_opt, mu_opt = exact_boltzmann_bound(
+                r_d, psi, W, ev, ec, R0, T_CH
+            )
+            dE_min = min_excitation_energy(r_d, V, mu_d, E_B, R0)
+            deut_bounds[(name, R0)] = (f_rms, B_ex, dE_min, ov, w_opt, jw, dE_opt)
+            if name == "MT-III (core)" and R0 == 1.0:
+                # Explicit l=1 spectral block check against l=0 at (tau_opt, mu_opt)
+                A0 = tau_opt * np.outer(psi, psi) + (1.0 / tau_opt) * W_mt3_0
+                A0[np.diag_indices_from(A0)] -= mu_opt * r_d**2
+                A1 = (1.0 / tau_opt) * W_mt3_1
+                A1[np.diag_indices_from(A1)] -= mu_opt * r_d**2
+                l0 = float(eigsh(A0, k=1, which="LA", tol=1e-10)[0][0])
+                l1 = float(eigsh(A1, k=1, which="LA", tol=1e-10)[0][0])
+                assert l0 > l1, f"l=1 block exceeded l=0: {l1} >= {l0}"
+            print(f"  {name:15s}  {R0:5.1f}  {f_box:6.4f}    {f_rms:6.4f}       {B_ex:6.4f}  {ov:6.4f}   {w_opt:6.4f}     {jw:6.4f}      {dE_min:6.2f}")
 
-    # 1A.2 Hypertriton d-Lambda models (mu_dL = m_d * m_L / (m_d + m_L)), exact Dirichlet r_j = j * dr
+    # Explicit verification of the reviewer counterexample to the old reversed-Jensen bound (0.1540)
+    f_mt3_10, B_mt3_10, dE_min_mt3_10, ov_10, w_10, jw_10, dE_opt_10 = deut_bounds[("MT-III (core)", 1.0)]
+    assert B_mt3_10 > 0.19 and B_mt3_10 < 0.20, f"Expected MT-III B_exact ~ 0.198, got {B_mt3_10}"
+    assert abs(f_mt3_10 - 0.3018) < 0.001
+    assert dE_min_mt3_10 > 80.0
+    print(f"\n  [Reversed-Jensen Countercheck on MT-III d at R0 = 1.0 fm]:")
+    print(f"    Optimal compact state achieves |<psi_d|Phi>|^2 <Phi|e^(-(H-E_d)/T)|Phi> = {B_mt3_10:.4f} (> old invalid 0.1540)")
+    print(f"    with overlap = {ov_10:.4f}, true <e^(-(H-E_d)/T)> = {w_10:.4f} > Jensen lower bound e^(-{dE_opt_10:.2f}/156.5) = {jw_10:.4f}.")
+    print(f"    Pure Hilbert-space overlap bound (Hamiltonian-independent): f_rms(1.0 fm) = {f_mt3_10:.4f}; min energy cost dE_min = {dE_min_mt3_10:.2f} MeV (> 2x 40 MeV).")
+
+    # 1A.2 Hypertriton d-Lambda models (mu_dL = m_d * m_L / (m_d + m_L))
     mu_dL = (M_D * M_LAM) / (M_D + M_LAM)
     N_h = 600
     dr_h = 60.0 / N_h
     r_h = np.arange(1, N_h + 1) * dr_h
 
-    # Three realistic finite-range d-Lambda potentials tuned to B_Lambda = 0.148 MeV
     B_L_nom = 0.148
     V0_sw, E_sw, u_sw = tune_potential_depth(r_h, lambda x: (x <= 2.5).astype(float), mu_dL, B_L_nom, 5.0, 80.0)
     V_sw = -V0_sw * (r_h <= 2.5).astype(float)
@@ -288,51 +383,68 @@ def run_section_1():
     print(f"  Woods-Saxon (2.5, 0.5) : V0 = {V0_ws:.2f} MeV, r_dL_rms = {rrms_ws:.2f} fm")
     print(f"  Gaussian EFT (r_g=2.0) : V0 = {V0_ge:.2f} MeV, r_dL_rms = {rrms_ge:.2f} fm")
 
+    p1_mt3 = psi_mt3**2
     hyp_bounds = {}
-    print("\n  Model              R0(fm)   f_box   f_rms   dE_opt(MeV)  B_dual(R0,T_ch)  B^(3)_MT3")
-    for name, V, E_B, u_B in [("SW (c=2.5 fm)",  V_sw, E_sw, u_sw),
-                               ("WS (2.5, 0.5)",  V_ws, E_ws, u_ws),
-                               ("Gauss (rg=2.0)", V_ge, E_ge, u_ge)]:
+    print("\n  Model            R0(fm)  f_box   f_rms(ov)  B_exact(qB)  dE_min  f_fact^(3)  f_ent^(3)  B_fact^(3)")
+    for name, V in [("SW (c=2.5 fm)", V_sw), ("WS (2.5, 0.5)", V_ws), ("Gauss (rg=2.0)", V_ge)]:
+        ev, ec = build_boltzmann_operator(r_h, V, mu_dL, T_CH, ell=0)
+        E_B = float(ev[0])
+        psi = ec[:, 0].copy()
+        if psi[20] < 0:
+            psi = -psi
+        u_B = psi / np.sqrt(dr_h)
+        p2 = psi**2
+        W = (ec * np.exp(-(ev - E_B) / T_CH)[None, :]) @ ec.T
         for R0 in [1.0, 1.5, 2.0]:
-            f_box = float(np.sum((u_B[r_h <= R0]**2)) * dr_h)
+            f_box = float(np.sum(psi[r_h <= R0]**2))
             f_rms = max_overlap_rms_only(r_h, u_B, R0)
-            Bd, ro, dE, fo, ao = variational_droplet_bound(r_h, V, mu_dL, E_B, u_B, R0, T_CH)
-            hyp_bounds[(name, R0)] = (Bd, dE, fo)
-            B3_prod = deut_bounds[("MT-III (core)", R0)][0] * Bd
-            assert abs(ro - R0) < 1e-3
-            print(f"  {name:16s}  {R0:5.1f}  {f_box:6.4f}  {f_rms:6.4f}      {dE:7.2f}           {Bd:6.4f}     {B3_prod:6.4f}")
+            B_ex, _, _, _, _, _, _, _ = exact_boltzmann_bound(r_h, psi, W, ev, ec, R0, T_CH)
+            dE_min = min_excitation_energy(r_h, V, mu_dL, E_B, R0)
+            f3_fact = deut_bounds[("MT-III (core)", R0)][0] * f_rms
+            B3_fact = deut_bounds[("MT-III (core)", R0)][1] * B_ex
+            f3_ent = entangled_3b_overlap_bound(r_d, p1_mt3, r_h, p2, R0)
+            assert f3_ent >= f3_fact - 1e-6
+            hyp_bounds[(name, R0)] = (f_rms, B_ex, dE_min, f3_fact, f3_ent, B3_fact)
+            print(f"  {name:15s}  {R0:5.1f}  {f_box:6.4f}    {f_rms:6.4f}       {B_ex:6.4f}  {dE_min:6.2f}      {f3_fact:6.4f}     {f3_ent:6.4f}      {B3_fact:6.4f}")
 
     # B_Lambda sensitivity sweep for SW (c=2.5 fm) at R0 = 1.0, 1.5 fm
-    print("\n  B_Lambda sensitivity (SW c=2.5 fm, paired with MT-III d for B^(3)):")
+    print("\n  B_Lambda sensitivity (SW c=2.5 fm, paired with MT-III d for factorized 3-body):")
     for BL in [0.105, 0.148, 0.163, 0.200]:
-        V0_s, E_s, u_s = tune_potential_depth(r_h, lambda x: (x <= 2.5).astype(float), mu_dL, BL, 5.0, 80.0)
+        V0_s, _, _ = tune_potential_depth(r_h, lambda x: (x <= 2.5).astype(float), mu_dL, BL, 5.0, 80.0)
         V_s = -V0_s * (r_h <= 2.5).astype(float)
-        rrms_s = float(np.sqrt(np.sum((u_s**2) * (r_h**2)) * dr_h))
-        b10, _, dE10, _, _ = variational_droplet_bound(r_h, V_s, mu_dL, E_s, u_s, 1.0, T_CH)
-        b15, _, dE15, _, _ = variational_droplet_bound(r_h, V_s, mu_dL, E_s, u_s, 1.5, T_CH)
-        B3_10 = deut_bounds[("MT-III (core)", 1.0)][0] * b10
-        B3_15 = deut_bounds[("MT-III (core)", 1.5)][0] * b15
-        print(f"    B_L={BL*1e3:5.1f} keV (r_dL={rrms_s:5.2f} fm): R0=1.0 fm -> B_dL={b10:.4f}, B^(3)={B3_10:.4f}; R0=1.5 fm -> B_dL={b15:.4f}, B^(3)={B3_15:.4f}")
+        ev, ec = build_boltzmann_operator(r_h, V_s, mu_dL, T_CH, ell=0)
+        E_s = float(ev[0])
+        psi = ec[:, 0].copy()
+        if psi[20] < 0:
+            psi = -psi
+        u_s = psi / np.sqrt(dr_h)
+        W_s = (ec * np.exp(-(ev - E_s) / T_CH)[None, :]) @ ec.T
+        rrms_s = float(np.sqrt(np.sum(psi**2 * r_h**2)))
+        f10 = max_overlap_rms_only(r_h, u_s, 1.0)
+        b10 = exact_boltzmann_bound(r_h, psi, W_s, ev, ec, 1.0, T_CH)[0]
+        f15 = max_overlap_rms_only(r_h, u_s, 1.5)
+        b15 = exact_boltzmann_bound(r_h, psi, W_s, ev, ec, 1.5, T_CH)[0]
+        f3_10 = deut_bounds[("MT-III (core)", 1.0)][0] * f10
+        B3_10 = deut_bounds[("MT-III (core)", 1.0)][1] * b10
+        f3_15 = deut_bounds[("MT-III (core)", 1.5)][0] * f15
+        B3_15 = deut_bounds[("MT-III (core)", 1.5)][1] * b15
+        print(f"    B_L={BL*1e3:5.1f} keV (r_dL={rrms_s:5.2f} fm): R0=1.0 -> f_dL={f10:.4f}, B_dL={b10:.4f} (f3={f3_10:.4f}, B3={B3_10:.4f}); "
+              f"R0=1.5 -> f_dL={f15:.4f}, B_dL={b15:.4f} (f3={f3_15:.4f}, B3={B3_15:.4f})")
 
-    # Assert key no-go inequalities
-    assert deut_bounds[("MT-III (core)", 1.0)][0] < 0.16
-    assert deut_bounds[("MT-III (core)", 1.0)][1] > 85.0  # >> 40 MeV threshold of 1710.09425
-    assert deut_bounds[("MT-III (core)", 1.0)][0] * hyp_bounds[("WS (2.5, 0.5)", 1.0)][0] < 0.012
+    # Assert key valid no-go inequalities
+    assert deut_bounds[("MT-III (core)", 1.0)][0] < 0.31
+    assert deut_bounds[("MT-III (core)", 1.0)][1] < 0.20
+    assert hyp_bounds[("SW (c=2.5 fm)", 1.0)][4] < 0.075  # entangled 3-body pure overlap < 7.5%
+    assert hyp_bounds[("SW (c=2.5 fm)", 1.0)][5] < 0.017  # factorized 3-body exact Boltzmann < 1.7%
 
     # 1B. Exact Mehler-Wigner Trace Completeness Identity:
-    # sum_{n=0}^inf exp(-E_{n,0}/T) |<psi_B|Phi_{n,0}>|^2 = cosh(x)^(-3) * S_wigner_3d(a_M/(4R^2), a_M*hc^2/(2 mu T))
     print(f"\n[1B-Mehler-Wigner Trace Identity] H_trap = p^2/(2 mu) + T/(4 R^2) r^2 at T = {T_CH:.1f} MeV:")
-    N_m = 600
-    dr_m = 24.0 / N_m
-    r_m = np.arange(1, N_m + 1) * dr_m
-    V_mt3_m = 1438.72 * np.exp(-3.11 * r_m) / r_m - 626.885 * np.exp(-1.55 * r_m) / r_m
-    _, u_mt3_m = solve_radial_ground_state(r_m, V_mt3_m, mu_d)
     b_g = 3.2
-    u_g = np.sqrt(4.0 / (np.sqrt(np.pi) * b_g**3)) * r_m * np.exp(-r_m**2 / (2 * b_g**2))
-    u_g /= np.sqrt(np.sum(u_g**2) * dr_m)
+    u_g = np.sqrt(4.0 / (np.sqrt(np.pi) * b_g**3)) * r_d * np.exp(-r_d**2 / (2 * b_g**2))
+    u_g /= np.sqrt(np.sum(u_g**2) * dr_d)
 
     print("  State     R(fm)     x     n=0 term   Sum_n(exact)  Mehler-Wigner  rel_err   Wigner_cl(x->0)")
-    for label, u_st in [("Gauss d", u_g), ("MT-III d", u_mt3_m)]:
+    for label, u_st in [("Gauss d", u_g), ("MT-III d", u_mt3)]:
         for R in [0.8, 1.0, 1.5, 3.0, 5.0]:
             hw = HC * np.sqrt(T_CH / (2.0 * mu_d * R**2))
             x = hw / (2.0 * T_CH)
@@ -340,22 +452,22 @@ def run_section_1():
             aM = np.tanh(x) / x
             total = 0.0
             n0 = 0.0
-            y = (r_m / a_ho)**2
+            y = (r_d / a_ho)**2
             for n in range(180):
                 En = (2 * n + 1.5) * hw
                 if En / T_CH > 55.0:
                     break
                 ln_norm = 0.5 * (np.log(2.0) + gammaln(n + 1) - 3.0 * np.log(a_ho) - gammaln(n + 1.5))
-                un = r_m * np.exp(ln_norm - 0.5 * y) * eval_genlaguerre(n, 0.5, y)
-                ov = float(np.sum(un * u_st) * dr_m)
+                un = r_d * np.exp(ln_norm - 0.5 * y) * eval_genlaguerre(n, 0.5, y)
+                ov = float(np.sum(un * u_st) * dr_d)
                 term = np.exp(-En / T_CH) * ov**2
                 if n == 0:
                     n0 = term
                 total += term
             a_r = 1.0 / (4.0 * R**2)
             b_k = HC**2 / (2.0 * mu_d * T_CH)
-            mehler = (1.0 / np.cosh(x))**3 * S_wigner_3d(u_st, r_m, dr_m, aM * a_r, aM * b_k)
-            wig_cl = S_wigner_3d(u_st, r_m, dr_m, a_r, b_k)
+            mehler = (1.0 / np.cosh(x))**3 * S_wigner_3d(u_st, r_d, dr_d, aM * a_r, aM * b_k)
+            wig_cl = S_wigner_3d(u_st, r_d, dr_d, a_r, b_k)
             rel_err = abs(total - mehler) / mehler
             assert rel_err < 1e-4, f"Mehler identity error {rel_err} too large"
             print(f"  {label:8s}  {R:5.1f}  {x:6.4f}   {n0:8.5f}      {total:8.5f}       {mehler:8.5f}  {rel_err:7.1e}         {wig_cl:8.5f}")
@@ -383,27 +495,23 @@ def run_section_2():
     print("SECTION 2: THEOREM 2 (ORTHOGONAL 3->2 AMPLITUDE & TAN-CONTACT DUALITY)")
     print("=" * 78)
 
-    gamma = 0.068  # fm^-1 (hypertriton B_Lambda ~ 0.148 MeV, r_rms = 1/(sqrt(2)*gamma) = 10.4 fm)
+    gamma = 0.068  # fm^-1 (hypertriton B_Lambda ~ 0.148 MeV, r_rms = 1/(sqrt(2)*gamma) = 10.40 fm)
 
-    # 2A.1 Verify exact orthogonality I(k, 0) = 0 and numerical agreement with 2D radial quadrature
-    k_vec = np.array([0.0, 0.0, 0.30])  # fm^-1 (~ 60 MeV/c thermal relative momentum)
+    # 2A.1 Verify exact orthogonality I(k, 0) = 0 and numerical agreement with direct radial quadrature
+    k_vec = np.array([0.0, 0.0, 0.30])
     I_zeroQ = I_zero_range_analytic(k_vec, np.zeros(3), gamma)
     assert abs(I_zeroQ) < 1e-14, f"Orthogonality failed: {I_zeroQ}"
 
-    # Verify closed form vs direct (r, mu) quadrature on [0, 140 fm] for Q = 1.0 fm^-1 perpendicular to k
     Q_vec = np.array([1.0, 0.0, 0.0])
     I_ana = I_zero_range_analytic(k_vec, Q_vec, gamma)
     k_mag = np.linalg.norm(k_vec)
     Q_mag = np.linalg.norm(Q_vec)
     kpQ = np.linalg.norm(k_vec + Q_vec)
-    # Angular integral over Omega_r is exact:
-    # int dOmega_r e^{i(k+Q).r} = 4 pi sin(|k+Q| r)/(|k+Q| r)
-    # int dOmega_r e^{i Q.r}    = 4 pi sin(Q r)/(Q r)
     r_q = np.linspace(0.0, 220.0, 80001)
-    dr_q = r_q[1] - r_q[0]
     pref_r = np.sqrt(gamma / (2.0 * np.pi)) * 4.0 * np.pi
     integrand_zr = pref_r * np.exp(-gamma * r_q) * (
-        r_q * np.sinc(kpQ * r_q / np.pi) - (1.0 / (gamma + 1j * k_mag)) * np.exp(1j * k_mag * r_q) * np.sinc(Q_mag * r_q / np.pi)
+        r_q * np.sinc(kpQ * r_q / np.pi)
+        - (1.0 / (gamma + 1j * k_mag)) * np.exp(1j * k_mag * r_q) * np.sinc(Q_mag * r_q / np.pi)
     )
     I_num = np.trapezoid(integrand_zr, r_q)
     rel_err_zr = abs(I_num - I_ana) / abs(I_ana)
@@ -412,189 +520,157 @@ def run_section_2():
     print(f"  Exact orthogonality check |I(k=0.30, Q=0)| = {abs(I_zeroQ):.2e}")
     print(f"  Closed-form vs radial quadrature (k=0.30, Q=1.0 fm^-1): |I_ana|={abs(I_ana):.5f}, |I_num|={abs(I_num):.5f}, rel_err={rel_err_zr:.2e}")
 
-    # Radial localization table (zero-range & exact finite-range Square-Well c = 2.5 fm orthogonal eigenstates)
+    # Exact finite-range Square-Well (c = 2.5 fm) orthogonal s-wave bound & scattering eigenstates
     mu_dL = (M_D * M_LAM) / (M_D + M_LAM)
     r_sw = np.linspace(0.005, 140.0, 28000)
     dr_sw = r_sw[1] - r_sw[0]
-    # Exact analytical s-wave bound & scattering eigenstates of Square-Well (depth V0, radius c = 2.5 fm)
     c_sw = 2.5
-    # Bound state condition: K_b cot(K_b c) = -gamma => solve for K_b in (pi/(2c), pi/c)
     Kb = brentq(lambda K: K * np.cos(K * c_sw) + gamma * np.sin(K * c_sw),
                 0.5 * np.pi / c_sw + 1e-4, np.pi / c_sw - 1e-4)
     V0_exact = (HC**2 / (2.0 * mu_dL)) * (Kb**2 + gamma**2)
     u_b = np.where(r_sw <= c_sw, np.sin(Kb * r_sw), np.sin(Kb * c_sw) * np.exp(-gamma * (r_sw - c_sw)))
     u_b /= np.sqrt(np.sum(u_b**2) * dr_sw)
 
-    def sw_scattering_s_wave(k_in):
-        """Exact s-wave radial scattering eigenstate u_k(r) orthogonal to u_b(r), normalized as sin(kr+d0) for r>c."""
-        K_in = np.sqrt(k_in**2 + Kb**2 + gamma**2)
-        # Matching at r = c: K_in cot(K_in c) = k_in cot(k_in c + delta0)
-        tan_kd = (k_in / K_in) * np.tan(K_in * c_sw)
-        delta0 = np.arctan(tan_kd) - k_in * c_sw
-        amp_in = np.sin(k_in * c_sw + delta0) / np.sin(K_in * c_sw)
-        u_sc = np.where(r_sw <= c_sw, amp_in * np.sin(K_in * r_sw), np.sin(k_in * r_sw + delta0))
-        return u_sc, delta0
-
-    # Verify exact SW orthogonality <u_b | u_sc> = 0!
-    u_sc_test, d0_test = sw_scattering_s_wave(0.30)
-    sw_orth = abs(np.sum(u_b * u_sc_test) * dr_sw)
+    K_in = np.sqrt(k_mag**2 + Kb**2 + gamma**2)
+    delta0 = np.arctan((k_mag / K_in) * np.tan(K_in * c_sw)) - k_mag * c_sw
+    amp_in = np.sin(k_mag * c_sw + delta0) / np.sin(K_in * c_sw)
+    u_sc = np.where(r_sw <= c_sw, amp_in * np.sin(K_in * r_sw), np.sin(k_mag * r_sw + delta0))
+    sw_orth = abs(np.sum(u_b * u_sc) * dr_sw)
     assert sw_orth < 1e-4, f"SW orthogonality failed: {sw_orth}"
     print(f"\n[2A-Finite-Range SW (c={c_sw} fm, V0={V0_exact:.2f} MeV)] Exact s-wave orthogonality |<u_b|u_k>| = {sw_orth:.2e}")
 
-    print("\n  Radial accumulation |I(r <= r_max) / I(inf)| for 10.6-fm hypertriton (k = 0.30 fm^-1, k perp Q):")
-    print("  Q (fm^-1)   Mode              r<1.5 fm   r<2.0 fm   r<2.5 fm   r<3.0 fm   r<5.0 fm")
+    # Explicit demonstration of oscillatory partial radial amplitudes (NO short-distance localization!)
+    print("\n  Oscillatory partial radial amplitudes |I(r <= r_max) / I(inf)| (k = 0.30 fm^-1, k perp Q):")
+    print("  Q (fm^-1)   Mode              r<1.5 fm   r<2.0 fm   r<3.0 fm   r<5.0 fm   r<8.0 fm   r<10.0 fm")
     for Qm in [1.0, 1.5]:
-        # Zero-range (s+all partial waves from exact analytic integrand):
         kpQ_m = np.sqrt(k_mag**2 + Qm**2)
         ig_zr = pref_r * np.exp(-gamma * r_q) * (
-            r_q * np.sinc(kpQ_m * r_q / np.pi) - (1.0 / (gamma + 1j * k_mag)) * np.exp(1j * k_mag * r_q) * np.sinc(Qm * r_q / np.pi)
+            r_q * np.sinc(kpQ_m * r_q / np.pi)
+            - (1.0 / (gamma + 1j * k_mag)) * np.exp(1j * k_mag * r_q) * np.sinc(Qm * r_q / np.pi)
         )
         Itot_zr = I_zero_range_analytic(np.array([0, 0, k_mag]), np.array([Qm, 0, 0]), gamma)
-        fracs_zr = [abs(np.trapezoid(ig_zr[r_q <= rc], r_q[r_q <= rc])) / abs(Itot_zr) for rc in [1.5, 2.0, 2.5, 3.0, 5.0]]
-        print(f"    {Qm:4.1f}      Zero-range (all)   {fracs_zr[0]:6.3f}     {fracs_zr[1]:6.3f}     {fracs_zr[2]:6.3f}     {fracs_zr[3]:6.3f}     {fracs_zr[4]:6.3f}")
-        assert fracs_zr[1] > 0.80
+        rcuts = [1.5, 2.0, 3.0, 5.0, 8.0, 10.0]
+        fracs_zr = [abs(np.trapezoid(ig_zr[r_q <= rc], r_q[r_q <= rc])) / abs(Itot_zr) for rc in rcuts]
+        print(f"    {Qm:4.1f}      Zero-range (all)   {fracs_zr[0]:6.3f}     {fracs_zr[1]:6.3f}     {fracs_zr[2]:6.3f}     {fracs_zr[3]:6.3f}     {fracs_zr[4]:6.3f}      {fracs_zr[5]:6.3f}")
 
-        # Exact finite-range SW s-wave-to-s-wave monopole transition <u_b | j_0(Q r) | u_sc>:
-        # (Exact s-wave continuum -> bound state transition; strictly zero at Q = 0 by exact orthogonality!)
         j0 = np.sin(Qm * r_sw) / (Qm * r_sw)
-        ig_sw = u_b * j0 * u_sc_test
+        ig_sw = u_b * j0 * u_sc
         Itot_sw = np.sum(ig_sw) * dr_sw
-        fracs_sw = [abs(np.sum(ig_sw[r_sw <= rc]) * dr_sw) / abs(Itot_sw) for rc in [1.5, 2.0, 2.5, 3.0, 5.0]]
-        print(f"    {Qm:4.1f}      SW c=2.5 (s->s)    {fracs_sw[0]:6.3f}     {fracs_sw[1]:6.3f}     {fracs_sw[2]:6.3f}     {fracs_sw[3]:6.3f}     {fracs_sw[4]:6.3f}")
-        assert fracs_sw[2] > 0.70
+        fracs_sw = [abs(np.sum(ig_sw[r_sw <= rc]) * dr_sw) / abs(Itot_sw) for rc in rcuts]
+        print(f"    {Qm:4.1f}      SW c=2.5 (s->s)    {fracs_sw[0]:6.3f}     {fracs_sw[1]:6.3f}     {fracs_sw[2]:6.3f}     {fracs_sw[3]:6.3f}     {fracs_sw[4]:6.3f}      {fracs_sw[5]:6.3f}")
+        if Qm == 1.5:
+            # Verify reviewer oscillation check explicitly: ~2.19 inside 2 fm, ~0.86 inside 5 fm
+            assert abs(fracs_sw[1] - 2.186) < 0.01 and abs(fracs_sw[3] - 0.857) < 0.01
+    print("  NOTE: Square-well partial amplitude at Q = 1.5 fm^-1 swings 2.186 (r<2 fm) -> 0.857 (r<5 fm) ->")
+    print("        1.170 (r<8 fm) -> 0.860 (r<10 fm), confirming the radial integral is oscillatory, NOT localized inside 2 fm.")
 
     # 2B. Exact Small-Source Scaling Law & Tan-Contact Duality vs Gaussian & Braaten (2408.03935)
     r_rms_halo = 1.0 / (np.sqrt(2.0) * gamma)  # 10.40 fm
-    C_mol = 8.0 * np.pi * gamma                # Single-molecule Tan contact
+    C_mol = 8.0 * np.pi * gamma
     print(f"\n[2B-Tan-Contact Duality & Small-Source Scaling] gamma={gamma:.3f} fm^-1, C_mol=8*pi*gamma={C_mol:.3f} fm^-1:")
     print("  R(fm)   S_halo(R)   S_contact(2*sqrt(pi)*g*R)   S_Gauss(same r_rms)   Enhancement(halo/Gauss)")
     for R in [0.8, 1.3, 2.0, 3.0, 5.0]:
         S_halo = 2.0 * np.sqrt(np.pi) * gamma * R * erfcx(2.0 * gamma * R)
         S_lin = 2.0 * np.sqrt(np.pi) * gamma * R
-        # Gaussian with identical <r^2> = r_rms_halo^2 = 3 b^2 / 2 => b^2 = (2/3) r_rms^2:
-        # S_G(R) = (1 + b^2 / (4 R^2))^(-3/2) = (1 + r_rms^2 / (6 R^2))^(-3/2)
         S_gauss = (1.0 + r_rms_halo**2 / (6.0 * R**2))**(-1.5)
-        # Check exact Tan-contact identity B2_halo / B2_contact = S_halo / S_lin -> 1 as gamma R -> 0
-        # Recall B2_point = (3/2) pi^(3/2) / (m R^3), so B2_halo = B2_point * 2*sqrt(pi)*gamma*R * erfcx
-        # = (3 pi^2 gamma / (m R^2)) * erfcx(2 g R) = (3 pi / (8 m R^2)) * C_mol * erfcx(2 g R)!
         B2_over_contact = (1.5 * np.pi**1.5 * S_halo) / (3.0 * np.pi / 8.0 * C_mol * R)
         assert abs(B2_over_contact - erfcx(2.0 * gamma * R)) < 1e-12
         print(f"  {R:4.1f}     {S_halo:7.4f}               {S_lin:7.4f}               {S_gauss:8.5f}             {S_halo/S_gauss:6.1f}x")
 
 
 # ==============================================================================
-# SECTION 3: THEOREM 3 (TP2 CANONICAL NO-GO & 3-WAY 2026 CLASH RESOLUTION)
+# SECTION 3: THEOREM 3 (EXACT 1 < S3^CSM/S3^GC < 3 & 2026 CLASH DIAGNOSIS)
 # ==============================================================================
 def build_pdg_hrg_table():
-    """
-    78-species PDG light-flavor hadron & resonance table (u, d, s; M <= 2.0 GeV)
-    for exact HRG thermodynamics, canonical ensemble, and PCE.
-    Each entry: (name, mass_MeV, g_spin_iso, B, S, Q_avg, n_pi_eff, n_p_eff, n_K_eff, is_prim_p)
-    Here n_p_eff is the strong+EM feed-down multiplicity to protons+neutrons (divided by 2 for p alone),
-    actually stored as direct multiplicity to p+n (total nucleons) per particle species!
-    Specifically for a baryon isospin multiplet with degeneracy g (including spin & isospin, particle only,
-    antiparticles counted via factor 2 in symmetric matter):
-      - All B=1, S=0 resonances decay with 100% branching ratio to 1 nucleon (p or n) + pions!
-      - All B=1, S=-1 resonances decay to 1 Lambda/Sigma (which weakly decays, NOT strong nucleon),
-        except Sigma0 -> Lambda + gamma (included in Lambda!).
-    For pions, n_pi_eff is the exact strong+EM decay pion multiplicity (all 3 charge states).
-    For 3D (B,S,Q) canonical checks we expand isospin multiplets explicitly into charge states!
-    """
-    # List of (name, mass_MeV, spin_2J+1, I_2I+1, B, S, strong_pions, decays_to_N, decays_to_Lam)
-    # Particle states ONLY (antiparticles automatically added for B!=0 or S!=0 or charged mesons)
+    """78-species PDG light-flavor hadron & resonance table (u, d, s; M <= 2.4 GeV)."""
     mesons = [
-        # (name, mass, g_spin, charges_tuple, S, n_pi_eff, n_K_eff)
-        ("pi",      138.04, 1, (+1, 0, -1),  0, 1.0, 0.0),
-        ("K",       495.65, 1, (+1, 0),     +1, 0.0, 1.0),  # K+, K0 (K-, K0bar via antiparticle)
-        ("eta",     547.86, 1, (0,),         0, 1.6, 0.0),
-        ("rho",     775.26, 3, (+1, 0, -1),  0, 2.0, 0.0),
-        ("omega",   782.66, 3, (0,),         0, 2.9, 0.0),
-        ("K*",      893.80, 3, (+1, 0),     +1, 1.0, 1.0),
-        ("eta'",    957.78, 1, (0,),         0, 2.7, 0.0),
-        ("f0(980)", 990.00, 1, (0,),         0, 2.0, 0.0),
-        ("a0(980)", 980.00, 1, (+1, 0, -1),  0, 2.0, 0.0),
-        ("phi",    1019.46, 3, (0,),         0, 0.45, 1.66),
-        ("h1",     1166.00, 3, (0,),         0, 3.0, 0.0),
-        ("b1",     1229.50, 3, (+1, 0, -1),  0, 4.0, 0.0),
-        ("a1",     1230.00, 3, (+1, 0, -1),  0, 3.0, 0.0),
-        ("f2",     1275.50, 5, (0,),         0, 2.1, 0.0),
-        ("f1",     1281.90, 3, (0,),         0, 3.2, 0.0),
-        ("K1(1270)",1253.0, 3, (+1, 0),     +1, 2.0, 1.0),
-        ("a2",     1318.20, 5, (+1, 0, -1),  0, 3.0, 0.0),
-        ("K1(1400)",1403.0, 3, (+1, 0),     +1, 2.0, 1.0),
-        ("K*(1410)",1414.0, 3, (+1, 0),     +1, 1.8, 1.0),
-        ("K2*(1430)",1427.3,5, (+1, 0),     +1, 1.6, 1.0),
-        ("rho(1450)",1465.0,3, (+1, 0, -1),  0, 3.5, 0.0),
-        ("f2'(1525)",1517.4,5, (0,),         0, 0.2, 1.8),
-        ("rho3(1690)",1688.8,7,(+1, 0, -1),  0, 3.5, 0.0),
+        ("pi",       138.04, 1, (+1, 0, -1),  0, 1.0,  0.0),
+        ("K",        495.65, 1, (+1, 0),     +1, 0.0,  1.0),
+        ("eta",      547.86, 1, (0,),         0, 1.6,  0.0),
+        ("rho",      775.26, 3, (+1, 0, -1),  0, 2.0,  0.0),
+        ("omega",    782.66, 3, (0,),         0, 2.9,  0.0),
+        ("K*",       893.80, 3, (+1, 0),     +1, 1.0,  1.0),
+        ("eta'",     957.78, 1, (0,),         0, 2.7,  0.0),
+        ("f0(980)",  990.00, 1, (0,),         0, 2.0,  0.0),
+        ("a0(980)",  980.00, 1, (+1, 0, -1),  0, 2.0,  0.0),
+        ("phi",     1019.46, 3, (0,),         0, 0.45, 1.66),
+        ("h1",      1166.00, 3, (0,),         0, 3.0,  0.0),
+        ("b1",      1229.50, 3, (+1, 0, -1),  0, 4.0,  0.0),
+        ("a1",      1230.00, 3, (+1, 0, -1),  0, 3.0,  0.0),
+        ("f2",      1275.50, 5, (0,),         0, 2.1,  0.0),
+        ("f1",      1281.90, 3, (0,),         0, 3.2,  0.0),
+        ("K1(1270)",1253.0,  3, (+1, 0),     +1, 2.0,  1.0),
+        ("a2",      1318.20, 5, (+1, 0, -1),  0, 3.0,  0.0),
+        ("K1(1400)",1403.0,  3, (+1, 0),     +1, 2.0,  1.0),
+        ("K*(1410)",1414.0,  3, (+1, 0),     +1, 1.8,  1.0),
+        ("K2*(1430)",1427.3, 5, (+1, 0),     +1, 1.6,  1.0),
+        ("rho(1450)",1465.0, 3, (+1, 0, -1),  0, 3.5,  0.0),
+        ("f2'(1525)",1517.4, 5, (0,),         0, 0.2,  1.8),
+        ("rho3(1690)",1688.8,7, (+1, 0, -1),  0, 3.5,  0.0),
     ]
     baryons = [
-        # (name, mass, g_spin, charges_tuple, S, n_pi_eff, decays_to_N, decays_to_Lam)
-        ("N",       938.92, 2, (+1, 0),         0, 0.0,  1.0, 0.0),
-        ("Lambda", 1115.68, 2, (0,),           -1, 0.0,  0.0, 1.0),
-        ("Sigma",  1193.15, 2, (+1, 0, -1),    -1, 0.0,  0.0, 1.0/3.0),  # Sigma0 -> Lambda gamma
-        ("Delta",  1232.00, 4, (+2, +1, 0, -1), 0, 1.0,  1.0, 0.0),
-        ("Xi",     1318.28, 2, (0, -1),        -2, 0.0,  0.0, 0.0),
-        ("Sigma*", 1384.57, 4, (+1, 0, -1),    -1, 1.0,  0.0, 0.91),
-        ("Lam1405",1405.10, 2, (0,),           -1, 1.0,  0.0, 1.0/3.0),
-        ("N1440",  1440.00, 2, (+1, 0),         0, 1.35, 1.0, 0.0),
-        ("Lam1520",1519.50, 4, (0,),           -1, 1.1,  0.45, 0.25),
-        ("N1520",  1515.00, 4, (+1, 0),         0, 1.40, 1.0, 0.0),
-        ("Xi1530", 1533.40, 4, (0, -1),        -2, 1.0,  0.0, 0.0),
-        ("N1535",  1530.00, 2, (+1, 0),         0, 1.45, 1.0, 0.0),
-        ("Del1600",1570.00, 4, (+2, +1, 0, -1), 0, 1.8,  1.0, 0.0),
-        ("Lam1600",1600.00, 2, (0,),           -1, 1.0,  0.35, 0.35),
-        ("Del1620",1610.00, 2, (+2, +1, 0, -1), 0, 1.7,  1.0, 0.0),
-        ("N1650",  1650.00, 2, (+1, 0),         0, 1.5,  1.0, 0.0),
-        ("Sig1660",1660.00, 2, (+1, 0, -1),    -1, 1.2,  0.2, 0.4),
-        ("Lam1670",1674.00, 2, (0,),           -1, 1.2,  0.25, 0.45),
-        ("Omega",  1672.45, 4, (-1,),          -3, 0.0,  0.0, 0.0),
-        ("Sig1670",1675.00, 4, (+1, 0, -1),    -1, 1.3,  0.1, 0.4),
-        ("N1675",  1675.00, 6, (+1, 0),         0, 1.6,  1.0, 0.0),
-        ("N1680",  1685.00, 6, (+1, 0),         0, 1.5,  1.0, 0.0),
-        ("Lam1690",1690.00, 4, (0,),           -1, 1.3,  0.25, 0.35),
-        ("N1700",  1720.00, 4, (+1, 0),         0, 1.8,  1.0, 0.0),
-        ("Del1700",1710.00, 4, (+2, +1, 0, -1), 0, 1.85, 1.0, 0.0),
-        ("N1710",  1710.00, 2, (+1, 0),         0, 1.7,  0.85, 0.15),
-        ("N1720",  1720.00, 4, (+1, 0),         0, 1.8,  0.90, 0.10),
-        ("Sig1750",1750.00, 2, (+1, 0, -1),    -1, 1.5,  0.25, 0.35),
-        ("Sig1775",1775.00, 6, (+1, 0, -1),    -1, 1.4,  0.40, 0.30),
-        ("Lam1800",1800.00, 2, (0,),           -1, 1.6,  0.30, 0.35),
-        ("Lam1810",1810.00, 2, (0,),           -1, 1.6,  0.35, 0.35),
-        ("Lam1820",1820.00, 6, (0,),           -1, 1.3,  0.60, 0.25),
-        ("Xi1820", 1823.00, 4, (0, -1),        -2, 1.2,  0.0, 0.0),
-        ("Lam1830",1830.00, 6, (0,),           -1, 1.5,  0.10, 0.45),
-        ("N1875",  1875.00, 4, (+1, 0),         0, 2.0,  0.90, 0.10),
-        ("N1880",  1880.00, 2, (+1, 0),         0, 2.0,  0.85, 0.15),
-        ("N1895",  1895.00, 2, (+1, 0),         0, 2.0,  0.80, 0.20),
-        ("Lam1890",1890.00, 4, (0,),           -1, 1.5,  0.30, 0.40),
-        ("N1900",  1920.00, 4, (+1, 0),         0, 2.0,  0.85, 0.15),
-        ("Del1900",1860.00, 2, (+2, +1, 0, -1), 0, 2.0,  1.0, 0.0),
-        ("Del1905",1880.00, 6, (+2, +1, 0, -1), 0, 2.0,  1.0, 0.0),
-        ("Del1910",1900.00, 2, (+2, +1, 0, -1), 0, 2.0,  1.0, 0.0),
-        ("Sig1915",1915.00, 6, (+1, 0, -1),    -1, 1.6,  0.10, 0.45),
-        ("Del1920",1920.00, 4, (+2, +1, 0, -1), 0, 2.0,  1.0, 0.0),
-        ("Del1930",1950.00, 6, (+2, +1, 0, -1), 0, 2.0,  1.0, 0.0),
-        ("Del1950",1930.00, 8, (+2, +1, 0, -1), 0, 2.0,  1.0, 0.0),
-        ("Xi1950", 1950.00, 4, (0, -1),        -2, 1.5,  0.0, 0.0),
-        ("N1990",  1990.00, 8, (+1, 0),         0, 2.0,  0.90, 0.10),
-        ("Sig2030",2030.00, 8, (+1, 0, -1),    -1, 1.8,  0.20, 0.40),
-        ("Lam2100",2100.00, 8, (0,),           -1, 1.8,  0.30, 0.40),
-        ("Lam2110",2110.00, 6, (0,),           -1, 1.8,  0.20, 0.45),
-        ("N2190",  2180.00, 8, (+1, 0),         0, 2.2,  0.95, 0.05),
-        ("Omega2250",2252.0,4, (-1,),          -3, 1.0,  0.0, 0.0),
-        ("N2220",  2250.00,10, (+1, 0),         0, 2.3,  0.95, 0.05),
-        ("Del2420",2420.00,12, (+2, +1, 0, -1), 0, 2.5,  1.0, 0.0),
+        ("N",        938.92, 2, (+1, 0),         0, 0.0,  1.0,  0.0),
+        ("Lambda",  1115.68, 2, (0,),           -1, 0.0,  0.0,  1.0),
+        ("Sigma",   1193.15, 2, (+1, 0, -1),    -1, 0.0,  0.0,  1.0 / 3.0),
+        ("Delta",   1232.00, 4, (+2, +1, 0, -1), 0, 1.0,  1.0,  0.0),
+        ("Xi",      1318.28, 2, (0, -1),        -2, 0.0,  0.0,  0.0),
+        ("Sigma*",  1384.57, 4, (+1, 0, -1),    -1, 1.0,  0.0,  0.91),
+        ("Lam1405", 1405.10, 2, (0,),           -1, 1.0,  0.0,  1.0 / 3.0),
+        ("N1440",   1440.00, 2, (+1, 0),         0, 1.35, 1.0,  0.0),
+        ("Lam1520", 1519.50, 4, (0,),           -1, 1.1,  0.45, 0.25),
+        ("N1520",   1515.00, 4, (+1, 0),         0, 1.40, 1.0,  0.0),
+        ("Xi1530",  1533.40, 4, (0, -1),        -2, 1.0,  0.0,  0.0),
+        ("N1535",   1530.00, 2, (+1, 0),         0, 1.45, 1.0,  0.0),
+        ("Del1600", 1570.00, 4, (+2, +1, 0, -1), 0, 1.8,  1.0,  0.0),
+        ("Lam1600", 1600.00, 2, (0,),           -1, 1.0,  0.35, 0.35),
+        ("Del1620", 1610.00, 2, (+2, +1, 0, -1), 0, 1.7,  1.0,  0.0),
+        ("N1650",   1650.00, 2, (+1, 0),         0, 1.5,  1.0,  0.0),
+        ("Sig1660", 1660.00, 2, (+1, 0, -1),    -1, 1.2,  0.2,  0.4),
+        ("Lam1670", 1674.00, 2, (0,),           -1, 1.2,  0.25, 0.45),
+        ("Omega",   1672.45, 4, (-1,),          -3, 0.0,  0.0,  0.0),
+        ("Sig1670", 1675.00, 4, (+1, 0, -1),    -1, 1.3,  0.1,  0.4),
+        ("N1675",   1675.00, 6, (+1, 0),         0, 1.6,  1.0,  0.0),
+        ("N1680",   1685.00, 6, (+1, 0),         0, 1.5,  1.0,  0.0),
+        ("Lam1690", 1690.00, 4, (0,),           -1, 1.3,  0.25, 0.35),
+        ("N1700",   1720.00, 4, (+1, 0),         0, 1.8,  1.0,  0.0),
+        ("Del1700", 1710.00, 4, (+2, +1, 0, -1), 0, 1.85, 1.0,  0.0),
+        ("N1710",   1710.00, 2, (+1, 0),         0, 1.7,  0.85, 0.15),
+        ("N1720",   1720.00, 4, (+1, 0),         0, 1.8,  0.90, 0.10),
+        ("Sig1750", 1750.00, 2, (+1, 0, -1),    -1, 1.5,  0.25, 0.35),
+        ("Sig1775", 1775.00, 6, (+1, 0, -1),    -1, 1.4,  0.40, 0.30),
+        ("Lam1800", 1800.00, 2, (0,),           -1, 1.6,  0.30, 0.35),
+        ("Lam1810", 1810.00, 2, (0,),           -1, 1.6,  0.35, 0.35),
+        ("Lam1820", 1820.00, 6, (0,),           -1, 1.3,  0.60, 0.25),
+        ("Xi1820",  1823.00, 4, (0, -1),        -2, 1.2,  0.0,  0.0),
+        ("Lam1830", 1830.00, 6, (0,),           -1, 1.5,  0.10, 0.45),
+        ("N1875",   1875.00, 4, (+1, 0),         0, 2.0,  0.90, 0.10),
+        ("N1880",   1880.00, 2, (+1, 0),         0, 2.0,  0.85, 0.15),
+        ("N1895",   1895.00, 2, (+1, 0),         0, 2.0,  0.80, 0.20),
+        ("Lam1890", 1890.00, 4, (0,),           -1, 1.5,  0.30, 0.40),
+        ("N1900",   1920.00, 4, (+1, 0),         0, 2.0,  0.85, 0.15),
+        ("Del1900", 1860.00, 2, (+2, +1, 0, -1), 0, 2.0,  1.0,  0.0),
+        ("Del1905", 1880.00, 6, (+2, +1, 0, -1), 0, 2.0,  1.0,  0.0),
+        ("Del1910", 1900.00, 2, (+2, +1, 0, -1), 0, 2.0,  1.0,  0.0),
+        ("Sig1915", 1915.00, 6, (+1, 0, -1),    -1, 1.6,  0.10, 0.45),
+        ("Del1920", 1920.00, 4, (+2, +1, 0, -1), 0, 2.0,  1.0,  0.0),
+        ("Del1930", 1950.00, 6, (+2, +1, 0, -1), 0, 2.0,  1.0,  0.0),
+        ("Del1950", 1930.00, 8, (+2, +1, 0, -1), 0, 2.0,  1.0,  0.0),
+        ("Xi1950",  1950.00, 4, (0, -1),        -2, 1.5,  0.0,  0.0),
+        ("N1990",   1990.00, 8, (+1, 0),         0, 2.0,  0.90, 0.10),
+        ("Sig2030", 2030.00, 8, (+1, 0, -1),    -1, 1.8,  0.20, 0.40),
+        ("Lam2100", 2100.00, 8, (0,),           -1, 1.8,  0.30, 0.40),
+        ("Lam2110", 2110.00, 6, (0,),           -1, 1.8,  0.20, 0.45),
+        ("N2190",   2180.00, 8, (+1, 0),         0, 2.2,  0.95, 0.05),
+        ("Omega2250",2252.0, 4, (-1,),          -3, 1.0,  0.0,  0.0),
+        ("N2220",   2250.00,10, (+1, 0),         0, 2.3,  0.95, 0.05),
+        ("Del2420", 2420.00,12, (+2, +1, 0, -1), 0, 2.5,  1.0,  0.0),
     ]
     assert len(mesons) + len(baryons) == 78
     return mesons, baryons
 
 
 def thermal_density_quantum(m, g, T, mu=0.0, stat=0, Kmax=20):
-    """
-    Exact relativistic quantum single-particle density n(T, mu) [fm^-3] and entropy s(T, mu) [fm^-3].
-    stat = -1 (Bose-Einstein), +1 (Fermi-Dirac), 0 (Boltzmann).
-    """
+    """Exact relativistic quantum single-particle density n(T, mu) [fm^-3] and entropy s(T, mu) [fm^-3]."""
     if stat == 0 or (m - mu) / T > 12.0:
         x = m / T
         n = float(g * m**2 * T / (2.0 * np.pi**2 * HC**3) * kn(2, x) * np.exp(mu / T))
@@ -623,46 +699,116 @@ def thermal_density(m, g, T, mu=0.0):
     return float(g * m**2 * T / (2.0 * np.pi**2 * HC**3) * kn(2, x) * np.exp(mu / T))
 
 
-def thermal_entropy_density(m, g, T, mu=0.0):
-    """Exact relativistic Boltzmann entropy density s(T, mu) in fm^-3."""
-    x = m / T
-    n = thermal_density(m, g, T, mu)
-    return float(n * (x * kn(3, x) / kn(2, x) - mu / T))
-
-
 def canonical_2D_Z(B, S, xN, xY, xK):
-    """
-    Exact 2D (B, S) canonical partition function Z(B, S) for Boltzmann HRG with
-    single-particle charge-sector sums:
-      xN = V_c * sum_{B=+1, S=0} n_i,  xY = V_c * sum_{B=+1, S=-1} n_i,  xK = V_c * sum_{B=0, S=+1} n_i.
-    Exact Bessel series (since Z(B, -q) = sum_m I_{B-m}(2 xN) I_m(2 xY) I_{m-q}(2 xK)):
-    """
+    """Exact 2D (B, S) canonical partition function Z(B, S) (exponentially scaled)."""
     q = -S
-    m_max = max(30, int(10 * np.sqrt(max(1.0, xY + xK + xN))) + abs(B) + abs(q) + 15)
+    m_max = max(35, int(10 * np.sqrt(max(1.0, xY + xK + xN))) + abs(B) + abs(q) + 15)
     m = np.arange(-m_max, m_max + 1)
-    # Use exponentially scaled ive to avoid overflow at large V_c:
-    # I_v(z) = exp(z) * ive(v, z); common factor exp(2*(xN+xY+xK)) cancels in ratios!
     val = np.sum(ive(np.abs(B - m), 2.0 * xN) * ive(np.abs(m), 2.0 * xY) * ive(np.abs(m - q), 2.0 * xK))
     return float(val)
 
 
+def canonical_2D_S3_ratio(xN, xY, xK):
+    return (canonical_2D_Z(3, -1, xN, xY, xK) * canonical_2D_Z(1, 0, xN, xY, xK)) / (
+            canonical_2D_Z(1, -1, xN, xY, xK) * canonical_2D_Z(3, 0, xN, xY, xK))
+
+
+def verify_theorem_3A_upper_bound_proof():
+    """
+    Self-check the exact algebraic ingredients of the analytic proof that
+    3 Z(1,-1) Z(3,0) - Z(3,-1) Z(1,0) > 0 for ALL xN, xY, xK > 0:
+      1. Exact rational Fourier-torus factorization identity up to total degree 8.
+      2. Exact single sign-change and nonnegative partial sums S_R(A, C) >= 0 for A, C < 30.
+    """
+    def F_abc(A, B, C, m, n):
+        tot = 0
+        for r in range(-B, B + 1, 2):
+            kA, kB, kC = A + m - r, B + r, C + n - r
+            if kA % 2 == 0 and kB % 2 == 0 and kC % 2 == 0:
+                kA //= 2; kB //= 2; kC //= 2
+                if 0 <= kA <= A and 0 <= kB <= B and 0 <= kC <= C:
+                    tot += comb(A, kA) * comb(B, kB) * comb(C, kC)
+        return tot
+
+    def poly_Z(B, q, D=8):
+        res = {}
+        for m in range(-D, D + 1):
+            nuN, nuY, nuK = abs(B - m), abs(m), abs(m - q)
+            if nuN + nuY + nuK > D:
+                continue
+            for rN in range(0, (D - nuN - nuY - nuK) // 2 + 1):
+                i = nuN + 2 * rN
+                cN = Fraction(1, factorial(rN) * factorial(nuN + rN))
+                for rY in range(0, (D - i - nuY - nuK) // 2 + 1):
+                    j = nuY + 2 * rY
+                    cY = Fraction(1, factorial(rY) * factorial(nuY + rY))
+                    for rK in range(0, (D - i - j - nuK) // 2 + 1):
+                        k = nuK + 2 * rK
+                        cK = Fraction(1, factorial(rK) * factorial(nuK + rK))
+                        res[(i, j, k)] = res.get((i, j, k), Fraction(0)) + cN * cY * cK
+        return res
+
+    def poly_mul(P, Q, D=8):
+        out = {}
+        for (i1, j1, k1), v1 in P.items():
+            for (i2, j2, k2), v2 in Q.items():
+                if i1 + i2 + j1 + j2 + k1 + k2 <= D:
+                    key = (i1 + i2, j1 + j2, k1 + k2)
+                    out[key] = out.get(key, Fraction(0)) + v1 * v2
+        return out
+
+    D = 8
+    P1 = poly_mul(poly_Z(1, 1, D), poly_Z(3, 0, D), D)
+    P2 = poly_mul(poly_Z(3, 1, D), poly_Z(1, 0, D), D)
+    for A in range(D + 1):
+        for B in range(D + 1 - A):
+            for C in range(D + 1 - A - B):
+                f1 = Fraction(F_abc(A, B, C, 4, 1) * F_abc(A, B, C, -2, 1),
+                              factorial(A) * factorial(B) * factorial(C))
+                f2 = Fraction(F_abc(A, B, C, 4, 1) * F_abc(A, B, C, 2, 1),
+                              factorial(A) * factorial(B) * factorial(C))
+                assert P1.get((A, B, C), Fraction(0)) == f1
+                assert P2.get((A, B, C), Fraction(0)) == f2
+                assert 3 * f1 - f2 >= 0
+
+    # Check single sign-change + nonnegative Abel partial sums for all A, C < 30 (A + C >= 3 odd)
+    for A in range(30):
+        for C in range(30):
+            if (A + C) % 2 != 1 or A + C < 3:
+                continue
+            r0 = 0 if A % 2 == 0 else 1
+            S = 0
+            seen_neg = False
+            for r in range(r0, A + C + 5, 2):
+                def trm(m, rr):
+                    kA, kC = A + m - rr, C + 1 - rr
+                    if kA % 2 == 0 and kC % 2 == 0:
+                        kA //= 2; kC //= 2
+                        if 0 <= kA <= A and 0 <= kC <= C:
+                            return comb(A, kA) * comb(C, kC)
+                    return 0
+                tm = trm(-2, 0) if r == 0 else trm(-2, r) + trm(-2, -r)
+                tp = trm(2, 0) if r == 0 else trm(2, r) + trm(2, -r)
+                d_r = 3 * tm - tp
+                if d_r < 0:
+                    seen_neg = True
+                else:
+                    assert not (d_r > 0 and seen_neg)
+                S += d_r
+                assert S >= 0
+
+
 def canonical_3D_BSQ_ratio(Vc, T, mesons, baryons):
-    """
-    Exact 3D (B, S, Q) canonical partition function via 3D trapezoidal Fourier projection
-    over (phi_B, phi_S, phi_Q) in [0, 2*pi)^3, including multi-strange Xi, Omega and Q!
-    Computes exact S3^CSM(Vc) / S3^GC = [Z(3,-1,1)*Z(1,0,1)] / [Z(1,-1,0)*Z(3,0,2)]
-    for (3LH: B=3,S=-1,Q=1; p: B=1,S=0,Q=1; Lambda: B=1,S=-1,Q=0; 3He: B=3,S=0,Q=2)!
-    """
-    # Collect unique (B, S, Q) sectors with total single-particle density n_{B,S,Q}
+    """Exact 3D (B, S, Q) canonical partition function via 3D trapezoidal Fourier projection."""
     sectors = {}
     for _, m, gs, charges, S_val, _, _ in mesons:
         for q in charges:
             n1 = thermal_density(m, gs, T)
             if S_val == 0 and q == 0:
-                continue  # neutral non-strange meson factors out of canonical ratio
+                continue
             key = (0, S_val, q)
             sectors[key] = sectors.get(key, 0.0) + n1
-            if S_val != 0:  # add antiparticle (0, -S, -q); note pi+, pi- already both in charges!
+            if S_val != 0:
                 key_a = (0, -S_val, -q)
                 sectors[key_a] = sectors.get(key_a, 0.0) + n1
     for _, m, gs, charges, S_val, _, _, _ in baryons:
@@ -673,9 +819,6 @@ def canonical_3D_BSQ_ratio(Vc, T, mesons, baryons):
             key_a = (-1, -S_val, -q)
             sectors[key_a] = sectors.get(key_a, 0.0) + n1
 
-    # Because of exact C-symmetry (n_{B,S,Q} = n_{-B,-S,-Q}), ln Z_gc(phi) is purely real:
-    # ln Z_gc = sum_{pairs} 2 * Vc * n_{B,S,Q} * cos(B*phi_B + S*phi_S + Q*phi_Q)
-    # Pair up opposite sectors to save work and keep exact real exponent
     pairs = []
     seen = set()
     for (b, s, q), val in sectors.items():
@@ -683,9 +826,8 @@ def canonical_3D_BSQ_ratio(Vc, T, mesons, baryons):
             continue
         seen.add((b, s, q))
         seen.add((-b, -s, -q))
-        pairs.append((b, s, q, val))  # weight 2 * Vc * val * cos(...)
+        pairs.append((b, s, q, val))
 
-    # Grid size N_phi chosen so Fourier projection has machine precision (< 1e-12)
     N_phi = 32 if Vc < 50 else (48 if Vc < 300 else 64)
     phi = np.linspace(0.0, 2.0 * np.pi, N_phi, endpoint=False)
     pB, pS, pQ = np.meshgrid(phi, phi, phi, indexing="ij")
@@ -695,25 +837,19 @@ def canonical_3D_BSQ_ratio(Vc, T, mesons, baryons):
         coeff = 2.0 * Vc * val
         exponent += coeff * np.cos(b * pB + s * pS + q * pQ)
         max_exp += coeff
-    # Shift by max_exp to avoid overflow!
     W = np.exp(exponent - max_exp)
 
     def Z_proj(B, S, Q):
         return float(np.mean(W * np.cos(B * pB + S * pS + Q * pQ)))
 
-    # 3LH(3,-1,1), p(1,0,1), Lambda(1,-1,0), 3He(3,0,2), d(2,0,1), t(3,0,1)
     Z_3LH = Z_proj(3, -1, 1)
-    Z_p   = Z_proj(1, 0, 1)
+    Z_p = Z_proj(1, 0, 1)
     Z_Lam = Z_proj(1, -1, 0)
     Z_3He = Z_proj(3, 0, 2)
-    Z_t   = Z_proj(3, 0, 1)
-    Z_d   = Z_proj(2, 0, 1)
-    Z_0   = Z_proj(0, 0, 0)
-    S3_ratio = (Z_3LH * Z_p) / (Z_Lam * Z_3He)
-    NtNp_Nd2_ratio = (Z_t * Z_p) / (Z_d**2)
-    d_p_ratio = Z_d / Z_p
-    h3l_L_ratio = Z_3LH / Z_Lam
-    return S3_ratio, NtNp_Nd2_ratio, d_p_ratio, h3l_L_ratio, Z_p / Z_0
+    Z_t = Z_proj(3, 0, 1)
+    Z_d = Z_proj(2, 0, 1)
+    Z_0 = Z_proj(0, 0, 0)
+    return (Z_3LH * Z_p) / (Z_Lam * Z_3He), (Z_t * Z_p) / (Z_d**2), Z_d / Z_p, Z_3LH / Z_Lam, Z_p / Z_0
 
 
 def solve_6d_hyperspherical(B_target, rm_target, rho_max=20.0, N=600):
@@ -766,37 +902,43 @@ def S_hulthen_smooth(R, a=0.2316, b=1.38):
 
 def run_section_3(mesons, baryons):
     print("\n" + "=" * 78)
-    print("SECTION 3: THEOREM 3 (TP2 CANONICAL NO-GO & 2026 3-WAY CLASH RESOLUTION)")
+    print("SECTION 3: THEOREM 3 (EXACT 1 < S3^CSM/S3^GC < 3 & 2026 CLASH DIAGNOSIS)")
     print("=" * 78)
 
-    # 3A. Exact TP2 Canonical Bound: 1 < S3^CSM(V_c)/S3^GC < 3 for ALL V_c in (0, inf)
-    # Compute 2D charge-sector densities from our 78-species HRG at T_ch = 156.5 MeV:
+    # 3A. Verify exact algebraic upper-bound proof ingredients + counterexample to global monotonicity
+    verify_theorem_3A_upper_bound_proof()
     n_N_tot = sum(thermal_density(m, gs * len(q), T_CH) for _, m, gs, q, S, _, _, _ in baryons if S == 0)
     n_Y_tot = sum(thermal_density(m, gs * len(q), T_CH) for _, m, gs, q, S, _, _, _ in baryons if S == -1)
     n_K_tot = sum(thermal_density(m, gs * len(q), T_CH) for _, m, gs, q, S, _, _ in mesons if S == +1)
-    print(f"\n[3A-TP2 Canonical Theorem] HRG charge-sector densities at T_ch = {T_CH:.1f} MeV:")
-    print(f"  n_(B=1,S=0) = {n_N_tot:.5f} fm^-3,  n_(B=1,S=-1) = {n_Y_tot:.5f} fm^-3,  n_(B=0,S=+1) = {n_K_tot:.5f} fm^-3")
+    print(f"\n[3A-Exact Two-Sided Canonical Theorem: 1 < S3^CSM(V_c)/S3^GC < 3 for all V_c > 0]:")
+    print("  Exact rational Fourier-torus factorization (deg <= 8) & Abel partial-sum checks: PASSED")
+    print(f"  Physical HRG sector densities at T_ch = {T_CH:.1f} MeV: n_N = {n_N_tot:.5f}, n_Y = {n_Y_tot:.5f}, n_K = {n_K_tot:.5f} fm^-3")
 
-    print("\n  Exact 2D (B,S) & full 3D (B,S,Q) canonical ratios across V_c (proving 1 < S3^CSM/S3^GC < 3):")
+    # Non-monotonicity counterexample for arbitrary positive densities (n_Y >> n_N, n_K):
+    r_lo = canonical_2D_S3_ratio(0.04642 * 1e-3, 0.04642 * 10.0, 0.04642 * 1e-3)
+    r_hi = canonical_2D_S3_ratio(21.54 * 1e-3, 21.54 * 10.0, 21.54 * 1e-3)
+    assert 1.0 < r_lo < r_hi < 3.0
+    print(f"  [Non-monotonicity counterexample for general densities (n_N, n_Y, n_K) = (1e-3, 10, 1e-3)]:")
+    print(f"    V_c = 0.04642 -> R = {r_lo:.6f}  <  V_c = 21.54 -> R = {r_hi:.6f} (< 3, strictly inside (1, 3)!)")
+    print("    => Monotonicity in V_c is NOT a general theorem for arbitrary (n_N, n_Y, n_K); verified numerically for physical HRG.")
+
+    print("\n  Physical HRG exact 2D (B,S) & full 3D (B,S,Q) canonical ratios across V_c:")
     print("  System       V_c(fm^3)   S3_2D/GC   S3_3D/GC   (NtNp/Nd2)_3D/GC   (d/p)_3D/GC   (3LH/L)_3D/GC")
     prev_2d = 3.0
     prev_3d = 3.0
     for label, Vc in [("Small-Vc", 0.5), ("Very-sm", 5.0), ("pp MB", 17.7), ("Iso 40-80", 77.2),
                       ("pp HM", 79.2), ("Iso 0-10", 710.0), ("PbPb 0-10", 4539.6)]:
-        xN, xY, xK = Vc * n_N_tot, Vc * n_Y_tot, Vc * n_K_tot
-        s3_2d = (canonical_2D_Z(3, -1, xN, xY, xK) * canonical_2D_Z(1, 0, xN, xY, xK)) / (
-                 canonical_2D_Z(1, -1, xN, xY, xK) * canonical_2D_Z(3, 0, xN, xY, xK))
-        assert 1.0 < s3_2d < 3.0, f"TP2 bound violated: {s3_2d}"
+        s3_2d = canonical_2D_S3_ratio(Vc * n_N_tot, Vc * n_Y_tot, Vc * n_K_tot)
+        assert 1.0 < s3_2d < 3.0
         assert s3_2d < prev_2d + 1e-10
         prev_2d = s3_2d
         if Vc <= 1000.0:
             s3_3d, nt_3d, dp_3d, hl_3d, _ = canonical_3D_BSQ_ratio(Vc, T_CH, mesons, baryons)
-            assert 1.0 < s3_3d < 3.0, f"3D bound violated: {s3_3d}"
+            assert 1.0 < s3_3d < 3.0
             assert s3_3d <= prev_3d + 1e-6
             prev_3d = s3_3d
             print(f"  {label:10s}  {Vc:8.1f}     {s3_2d:7.5f}    {s3_3d:7.5f}            {nt_3d:7.5f}       {dp_3d:7.5f}         {hl_3d:7.5f}")
         else:
-            # Exact Gaussian saddle-point 3D (B,S,Q) limit for Vc >> 100 fm^3 using exact 3x3 susceptibility chi_ab
             chi = np.zeros((3, 3))
             for _, m, gs, charges, S_val, _, _ in mesons:
                 for q in charges:
@@ -812,26 +954,27 @@ def run_section_3(mesons, baryons):
             def qf(vec):
                 v = np.array(vec, dtype=float)
                 return float(v @ (chi_inv @ v))
-            s3_3d_as = np.exp(-0.5 / Vc * (qf([3,-1,1]) + qf([1,0,1]) - qf([1,-1,0]) - qf([3,0,2])))
-            nt_3d_as = np.exp(-0.5 / Vc * (qf([3,0,1]) + qf([1,0,1]) - 2*qf([2,0,1])))
-            dp_3d_as = np.exp(-0.5 / Vc * (qf([2,0,1]) - qf([1,0,1])))
-            hl_3d_as = np.exp(-0.5 / Vc * (qf([3,-1,1]) - qf([1,-1,0])))
+            s3_3d_as = np.exp(-0.5 / Vc * (qf([3, -1, 1]) + qf([1, 0, 1]) - qf([1, -1, 0]) - qf([3, 0, 2])))
+            nt_3d_as = np.exp(-0.5 / Vc * (qf([3, 0, 1]) + qf([1, 0, 1]) - 2 * qf([2, 0, 1])))
+            dp_3d_as = np.exp(-0.5 / Vc * (qf([2, 0, 1]) - qf([1, 0, 1])))
+            hl_3d_as = np.exp(-0.5 / Vc * (qf([3, -1, 1]) - qf([1, -1, 0])))
             assert 1.0 < s3_3d_as < prev_3d
             print(f"  {label:10s}  {Vc:8.1f}     {s3_2d:7.5f}    {s3_3d_as:7.5f}            {nt_3d_as:7.5f}       {dp_3d_as:7.5f}         {hl_3d_as:7.5f}")
 
-    # Verify exact small-Vc analytic limit 3 - n_K*(2*n_N/n_Y + 3*n_Y/n_N)*Vc + O(Vc^2)
+    # Dense numerical monotonicity sweep on physical HRG ray across V_c in [1e-4, 1e5] fm^3
+    Vc_sweep = np.geomspace(1e-4, 1e5, 80)
+    R_sweep = [canonical_2D_S3_ratio(v * n_N_tot, v * n_Y_tot, v * n_K_tot) for v in Vc_sweep]
+    assert all(1.0 < R_sweep[i] < 3.0 for i in range(len(R_sweep)))
+    assert all(R_sweep[i] > R_sweep[i + 1] - 1e-12 for i in range(len(R_sweep) - 1))
+
     Vc_tiny = 1e-4
-    s3_tiny = (canonical_2D_Z(3, -1, Vc_tiny * n_N_tot, Vc_tiny * n_Y_tot, Vc_tiny * n_K_tot) *
-               canonical_2D_Z(1, 0, Vc_tiny * n_N_tot, Vc_tiny * n_Y_tot, Vc_tiny * n_K_tot)) / (
-               canonical_2D_Z(1, -1, Vc_tiny * n_N_tot, Vc_tiny * n_Y_tot, Vc_tiny * n_K_tot) *
-               canonical_2D_Z(3, 0, Vc_tiny * n_N_tot, Vc_tiny * n_Y_tot, Vc_tiny * n_K_tot))
+    s3_tiny = canonical_2D_S3_ratio(Vc_tiny * n_N_tot, Vc_tiny * n_Y_tot, Vc_tiny * n_K_tot)
     s3_asymp = 3.0 - n_K_tot * (2.0 * n_N_tot / n_Y_tot + 3.0 * n_Y_tot / n_N_tot) * Vc_tiny
     assert abs(s3_tiny - s3_asymp) < 1e-9
-    print(f"  Exact small-Vc limit check (Vc = 1e-4 fm^3): S3^CSM / S3^GC = {s3_tiny:.8f} (analytic 3 - n_K(2 n_N/n_Y + 3 n_Y/n_N) V_c = {s3_asymp:.8f})")
+    print(f"  Exact small-Vc limit check (Vc = 1e-4 fm^3): S3^CSM/S3^GC = {s3_tiny:.8f} (analytic = {s3_asymp:.8f})")
 
     # 3B. Quantitative Diagnosis of All Three 2026 Artifacts
     print("\n[3B-Diagnosis of the 2026 Three-Way Clash]")
-    # (i) ALICE 2604.07949 source radius 2.25x inflation vs true R_inv (ALICE 2505.01061) & Sun-Ko-Donigus (1812.05175)
     T0, T1, M_t, q_t = 0.0806, 0.0830, 67.3, 3.33
     print("  (i) ALICE 2604.07949 (R_2604) vs Sun-Ko-Donigus (R_SKD) vs true femtoscopic R_inv (2505.01061):")
     print("      System       <dNch/deta>  R_inv(fm)  R_2604(fm)  R_2604/R_inv  R_SKD(fm)  R_SKD/R_inv")
@@ -842,12 +985,9 @@ def run_section_3(mesons, baryons):
         TK = T0 + T1 * (1.0 + (q_t - 1.0) * mult / M_t)**(-1.0 / (q_t - 1.0))
         R_skd = ((3.0 * 0.0223 * mult) / (4.0 * 4.0e-3 * (M_NUC / 1e3 * TK)**1.5))**(1.0 / 3.0) * HC_GEV
         print(f"      {name:11s}     {mult:6.1f}      {R_inv:5.2f}       {R_2604:5.2f}          {R_2604/R_inv:4.2f}      {R_skd:5.2f}         {R_skd/R_inv:4.2f}")
-    r_dL_unrescaled_225 = 9.54 / 2.25
-    r_dL_unrescaled_HM = 9.54 / (2.68 / 1.29)
-    print(f"      Un-inflating ALICE Gaussian r_dL = 9.54 fm -> {r_dL_unrescaled_225:.2f} fm (by 2.25) / {r_dL_unrescaled_HM:.2f} fm (at pp HM)")
+    print(f"      Un-inflating ALICE Gaussian r_dL = 9.54 fm -> {9.54/2.25:.2f} fm (by 2.25) / {9.54/(2.68/1.29):.2f} fm (at pp HM)")
     print("      Compare STAR 2607.28113 free Gaussian fit: 4.69 (+0.56/-0.44) fm (4.2 sigma tension with B_Lambda)!")
 
-    # (ii) Exact Muller size correction S_i^Muller(V_{dy=1}) in Andronic et al. 2610.01289 (Eq. 103)
     r_mu = np.linspace(1e-3, 70.0, 12000)
     dr_mu = r_mu[1] - r_mu[0]
     u_h_mu = np.exp(-0.2316 * r_mu) - np.exp(-1.38 * r_mu)
@@ -857,38 +997,33 @@ def run_section_3(mesons, baryons):
 
     print("\n  (ii) Andronic et al. 2610.01289 exact Muller spatial factor S_i^Muller(V_{dy=1}) vs CSM double-counting:")
     print("       System       V(fm^3)  R_V(fm)  S_d^Muller  S_3LH^Muller  (3LH/L)_GC*S_Muller  (3LH/L)_CSM*S_Muller")
-    # GC SHM (with S-matrix Lambda, 2610.01289 Fig. A.1) = 4.2e-6
     h3l_L_GC_smat = 4.2e-6
     for name, mult in [("pp MB", 6.9), ("pp HM", 30.8), ("PbPb 30-50%", 415.0), ("PbPb 0-10%", 1765.0)]:
-        V = 2.572 * mult  # 4997 fm^3 / 1943 (2610.01289 L165)
+        V = 2.572 * mult
         RV = (3.0 * V / (4.0 * np.pi))**(1.0 / 3.0)
         w = np.where(r_mu < 2.0 * RV, 1.0 - 0.75 * (r_mu / RV) + 0.0625 * (r_mu / RV)**3, 0.0)
         Sd_M = float(np.sum(P_d_mu * w) * dr_mu)
         Sc_M = float(np.sum(P_c_mu * w) * dr_mu)
         S3LH_M = Sd_M * Sc_M
-        # Canonical suppression factor for 3LH/Lambda at Vc = 1 * V (2D exact)
-        xN, xY, xK = V * n_N_tot, V * n_Y_tot, V * n_K_tot
-        csm_hl = canonical_2D_Z(3, -1, xN, xY, xK) / canonical_2D_Z(1, -1, xN, xY, xK)
+        csm_hl = canonical_2D_Z(3, -1, V * n_N_tot, V * n_Y_tot, V * n_K_tot) / canonical_2D_Z(
+            1, -1, V * n_N_tot, V * n_Y_tot, V * n_K_tot
+        )
         print(f"       {name:11s}  {V:6.1f}   {RV:5.2f}      {Sd_M:6.4f}        {S3LH_M:6.4f}             {h3l_L_GC_smat*S3LH_M:8.2e}              {h3l_L_GC_smat*csm_hl*S3LH_M:8.2e}")
 
-    # 3C. Zero-Free-Parameter Exact Full-Wigner Unification (MT-III d + 6D AV18-Matched 3He/t + Congleton 3LH)
-    print("\n[3C-Zero-Free-Parameter Exact 3D+6D Full Quantum Wigner Unification (NO Smoothness Approx)]")
-    # Build exact eigenstates (exact Dirichlet boundary u(0)=0 -> r_j = j * dr)
+    # 3C. Full Quantum Wigner Evaluation (Both 2-Body Congleton and 3-Body EFT Variants!)
+    print("\n[3C-Exact 3D+6D Full Quantum Wigner Evaluation (Both 2-Body Congleton & 3-Body EFT)]")
     N_d3 = 600
     dr_d = 24.0 / N_d3
     r_d = np.arange(1, N_d3 + 1) * dr_d
     mu_d = 0.5 * M_NUC
     V_mt3 = 1438.72 * np.exp(-3.11 * r_d) / r_d - 626.885 * np.exp(-1.55 * r_d) / r_d
-    E_mt3, u_mt3 = solve_radial_ground_state(r_d, V_mt3, mu_d)
-    u_hul = np.exp(-0.2316 * r_d) - np.exp(-1.38 * r_d)
-    u_hul /= np.sqrt(np.sum(u_hul**2) * dr_d)
+    _, u_mt3 = solve_radial_ground_state(r_d, V_mt3, mu_d)
 
     rho_he, dr_he, u_he, B_he, rm_he, V0_he, r0_he = solve_6d_hyperspherical(7.718, 1.715, 20.0, 450)
-    rho_t,  dr_t,  u_t,  B_t,  rm_t,  V0_t,  r0_t  = solve_6d_hyperspherical(8.482, 1.683, 20.0, 450)
+    rho_t, dr_t, u_t, B_t, rm_t, V0_t, r0_t = solve_6d_hyperspherical(8.482, 1.683, 20.0, 450)
     print(f"  Exact 6D 3He eigenstate (AV18+UIX match): B={B_he:.3f} MeV, r_M={rm_he:.4f} fm (V0={V0_he:.2f} MeV, rho0={r0_he:.3f} fm)")
     print(f"  Exact 6D 3H  eigenstate (AV18+UIX match): B={B_t:.3f} MeV, r_M={rm_t:.4f} fm (V0={V0_t:.2f} MeV, rho0={r0_t:.3f} fm)")
 
-    # Verify exact 3D and 6D Wigner kernels on analytic Gaussians!
     b_g3 = 3.2
     u_g3 = np.sqrt(4.0 / (np.sqrt(np.pi) * b_g3**3)) * r_d * np.exp(-r_d**2 / (2 * b_g3**2))
     u_g3 /= np.sqrt(np.sum(u_g3**2) * dr_d)
@@ -904,16 +1039,16 @@ def run_section_3(mesons, baryons):
 
     r_c = np.linspace(0.03, 60.0, 550)
     dr_c = r_c[1] - r_c[0]
-    u_c_2b  = congleton_u(1.17, 0.068, r_c)
+    u_c_2b = congleton_u(1.17, 0.068, r_c)
     u_c_eft = congleton_u(2.50, 0.068, r_c)
-    rrms_2b  = float(np.sqrt(np.sum(u_c_2b**2 * r_c**2) * dr_c))
+    rrms_2b = float(np.sqrt(np.sum(u_c_2b**2 * r_c**2) * dr_c))
     rrms_eft = float(np.sqrt(np.sum(u_c_eft**2 * r_c**2) * dr_c))
     print(f"  Congleton 2-body (1.17, 0.068): r_dL_rms = {rrms_2b:.2f} fm, P(r<3fm) = {np.sum(u_c_2b[r_c<3]**2)*dr_c:.3f}")
     print(f"  Congleton 3b-EFT (2.50, 0.068): r_dL_rms = {rrms_eft:.2f} fm, P(r<3fm) = {np.sum(u_c_eft[r_c<3]**2)*dr_c:.3f}")
 
     mu_dL = (M_D * M_LAM) / (M_D + M_LAM)
-    pref_nt = 2.0 / (3.0 * np.sqrt(3.0))  # exact (3/4)*(B3/B2^2)_point = 0.38490 (STAR Eq. 2 fit p0 = 0.38 +/- 0.007)
-    lam_S3 = 0.73  # Sigma0 -> Lambda gamma chaoticity (STAR Supp p. 3)
+    pref_nt = 2.0 / (3.0 * np.sqrt(3.0))
+    lam_S3 = 0.73
 
     print("\n  System         mult  R_inv  T_K |  S3_cons(2b) S3_cons(EFT) S3_STAR_mix S3_Gauss | NtNp/Nd2_cons STAR_HulG Gauss_GG")
     pred_table = {}
@@ -922,72 +1057,70 @@ def run_section_3(mesons, baryons):
                        ("PbPb 10-30%", 966.0), ("PbPb 0-10%", 1765.0)]:
         R = 0.428 * mult**(1.0 / 3.0) - 0.05
         TK_MeV = 1e3 * (T0 + T1 * (1.0 + (q_t - 1.0) * mult / M_t)**(-1.0 / (q_t - 1.0)))
-        bk_d  = HC**2 / (2.0 * mu_d * TK_MeV)
-        bk_6  = HC**2 / (2.0 * M_NUC * TK_MeV)
+        bk_d = HC**2 / (2.0 * mu_d * TK_MeV)
+        bk_6 = HC**2 / (2.0 * M_NUC * TK_MeV)
         bk_dL = HC**2 / (2.0 * mu_dL * TK_MeV)
         Sd_mt3 = S_wigner_3d(u_mt3, r_d, dr_d, 1.0 / (4.0 * R**2), bk_d)
-        St_6d  = S_wigner_6d(u_t,  rho_t,  dr_t,  1.0 / (2.0 * R**2), bk_6)
+        St_6d = S_wigner_6d(u_t, rho_t, dr_t, 1.0 / (2.0 * R**2), bk_6)
         She_6d = S_wigner_6d(u_he, rho_he, dr_he, 1.0 / (2.0 * R**2), bk_6)
-        Sc_2b  = S_wigner_3d(u_c_2b,  r_c, dr_c, 1.0 / (3.0 * R**2), bk_dL)
+        Sc_2b = S_wigner_3d(u_c_2b, r_c, dr_c, 1.0 / (3.0 * R**2), bk_dL)
         Sc_eft = S_wigner_3d(u_c_eft, r_c, dr_c, 1.0 / (3.0 * R**2), bk_dL)
 
-        # Consistent full quantum Wigner predictions
-        s3_2b  = lam_S3 * (Sd_mt3 * Sc_2b) / She_6d
+        s3_2b = lam_S3 * (Sd_mt3 * Sc_2b) / She_6d
         s3_eft = lam_S3 * (Sd_mt3 * Sc_eft) / She_6d
         nt_cons = pref_nt * St_6d / (Sd_mt3**2)
 
-        # STAR 2607.28113 mixed benchmark (smoothness limit, Bellini Hul d a=0.20,b=1.56; Gaussian b_t=1.77, b_3He=1.97; b_pn=1.52)
         Sd_hul_bel = S_hulthen_smooth(R, 0.20, 1.56)
-        Sd_G_bel   = (1.0 + 3.5**2 / (4.0 * R**2))**(-1.5)
-        St_G_star  = (1.0 + 1.77**2 / (2.0 * R**2))**(-3.0)
+        Sd_G_bel = (1.0 + 3.5**2 / (4.0 * R**2))**(-1.5)
+        St_G_star = (1.0 + 1.77**2 / (2.0 * R**2))**(-3.0)
         She_G_star = (1.0 + 1.97**2 / (2.0 * R**2))**(-3.0)
-        Sc_eft_sm  = float(np.sum(u_c_eft**2 * np.exp(-r_c**2 / (3.0 * R**2))) * dr_c)
-        Spn_bel    = (1.0 + 1.52**2 / (2.0 * R**2))**(-1.5)
-        S3LH_G     = Spn_bel * (1.0 + (9.8 * 2.0 / 3.0)**2 / (2.0 * R**2))**(-1.5)
+        Sc_eft_sm = float(np.sum(u_c_eft**2 * np.exp(-r_c**2 / (3.0 * R**2))) * dr_c)
+        Spn_bel = (1.0 + 1.52**2 / (2.0 * R**2))**(-1.5)
+        S3LH_G = Spn_bel * (1.0 + (9.8 * 2.0 / 3.0)**2 / (2.0 * R**2))**(-1.5)
         s3_star_mix = lam_S3 * (Spn_bel * Sc_eft_sm) / She_G_star
-        s3_gauss    = lam_S3 * S3LH_G / She_G_star
-        nt_star_hg  = pref_nt * St_G_star / (Sd_hul_bel**2)
-        nt_gg       = pref_nt * St_G_star / (Sd_G_bel**2)
+        s3_gauss = lam_S3 * S3LH_G / She_G_star
+        nt_star_hg = pref_nt * St_G_star / (Sd_hul_bel**2)
+        nt_gg = pref_nt * St_G_star / (Sd_G_bel**2)
 
         pred_table[name] = (s3_2b, s3_eft, s3_star_mix, s3_gauss, nt_cons, nt_star_hg, nt_gg)
         print(f"  {name:12s} {mult:6.1f}  {R:5.2f} {TK_MeV:4.0f} |       {s3_2b:6.3f}       {s3_eft:6.3f}      {s3_star_mix:6.3f}   {s3_gauss:6.3f} |        {nt_cons:6.3f}    {nt_star_hg:6.3f}   {nt_gg:6.3f}")
 
-    # Direct quantitative chi^2 comparison on verbatim ALICE published points:
-    # 1. pp MB (6.9): 3LH = (2.1 +/- 0.72)e-8 (2604.07949), 3He = (2.4 +/- 0.50)e-7 (2109.13026),
-    #    Lambda/p = (0.1807 +/- 0.0102)/(0.2750 +/- 0.0188) = 0.657 +/- 0.058 (2005.11120)
-    #    => S3_ppMB = (2.1e-8 / 2.4e-7) / 0.657 = 0.133 +/- 0.055
+    # Direct quantitative comparison on verbatim ALICE published points (BOTH 2b and 3b-EFT!)
     s3_ppMB_val = (2.1e-8 / 2.4e-7) / (0.1807 / 0.2750)
-    s3_ppMB_err = s3_ppMB_val * np.sqrt((0.72/2.1)**2 + (0.50/2.4)**2 + (0.0102/0.1807)**2 + (0.0188/0.2750)**2)
-    # 2. pp HM (30.8-31.5): 3LH = (2.4 +/- 0.58)e-7 (2604.07949), 3He = (23.3 +/- 3.16)e-7 & p = 0.80 +/- 0.051 (2109.13026),
-    #    Lambda = 2.4e-7 / 4.2e-7 = 0.571 +/- 0.04 at 30.8 -> Lambda/p = 0.730 +/- 0.070 (rescaling p by 30.8/31.5)
-    #    => S3_ppHM = (2.4 / (23.3 * (30.8/31.5))) / 0.730 = 0.144 +/- 0.042
+    s3_ppMB_err = s3_ppMB_val * np.sqrt((0.72 / 2.1)**2 + (0.50 / 2.4)**2 + (0.0102 / 0.1807)**2 + (0.0188 / 0.2750)**2)
     s3_ppHM_val = (2.4e-7 / (23.3e-7 * 30.8 / 31.5)) / 0.730
-    s3_ppHM_err = s3_ppHM_val * np.sqrt((0.58/2.4)**2 + (3.16/23.3)**2 + (0.070/0.730)**2)
-    # 3. Pb-Pb 0-10% (2.76 TeV, 1506.08453 Table 1 average of matter 0.60+/-0.25 & antimatter 0.54+/-0.23):
-    #    S3_PbPb276 = 0.57 +/- 0.17 (stat+syst avg)
+    s3_ppHM_err = s3_ppHM_val * np.sqrt((0.58 / 2.4)**2 + (3.16 / 23.3)**2 + (0.070 / 0.730)**2)
     s3_PbPb276_val, s3_PbPb276_err = 0.57, 0.17
-    # 4. ALICE pp HM N_t * N_p / N_d^2 (2109.13026 Table 1):
-    #    t = (25 +/- 4.47)e-7, p = 0.80 +/- 0.051, d(interp to 31.5 from HM II 32.2: 19.8 & HM III 30.1: 18.4) = (19.33 +/- 1.25)e-4
     nt_ppHM_val = (25e-7 * 0.80) / (19.33e-4)**2
-    nt_ppHM_err = nt_ppHM_val * np.sqrt((4.47/25)**2 + (0.051/0.80)**2 + (2*1.25/19.33)**2)
+    nt_ppHM_err = nt_ppHM_val * np.sqrt((4.47 / 25)**2 + (0.051 / 0.80)**2 + (2 * 1.25 / 19.33)**2)
 
-    print(f"\n  Verbatim ALICE benchmark values (propagated stat+syst):")
-    print(f"    ALICE pp MB  S3        = {s3_ppMB_val:.3f} +/- {s3_ppMB_err:.3f}  | Cons(2b)={pred_table['pp MB'][0]:.3f} ({abs(s3_ppMB_val-pred_table['pp MB'][0])/s3_ppMB_err:.2f} sigma), STAR_mix={pred_table['pp MB'][2]:.3f} ({abs(s3_ppMB_val-pred_table['pp MB'][2])/s3_ppMB_err:.1f} sigma)")
-    print(f"    ALICE pp HM  S3        = {s3_ppHM_val:.3f} +/- {s3_ppHM_err:.3f}  | Cons(2b)={pred_table['pp HM'][0]:.3f} ({abs(s3_ppHM_val-pred_table['pp HM'][0])/s3_ppHM_err:.2f} sigma), STAR_mix={pred_table['pp HM'][2]:.3f} ({abs(s3_ppHM_val-pred_table['pp HM'][2])/s3_ppHM_err:.1f} sigma)")
-    print(f"    ALICE PbPb   S3 (2.76) = {s3_PbPb276_val:.3f} +/- {s3_PbPb276_err:.3f}  | Cons(2b)={pred_table['PbPb 0-10%'][0]:.3f} ({abs(s3_PbPb276_val-pred_table['PbPb 0-10%'][0])/s3_PbPb276_err:.2f} sigma), Cons(EFT)={pred_table['PbPb 0-10%'][1]:.3f} ({abs(s3_PbPb276_val-pred_table['PbPb 0-10%'][1])/s3_PbPb276_err:.2f} sigma)")
-    print(f"    ALICE pp HM  NtNp/Nd^2 = {nt_ppHM_val:.3f} +/- {nt_ppHM_err:.3f}  | Cons    ={pred_table['pp HM'][4]:.3f} ({abs(nt_ppHM_val-pred_table['pp HM'][4])/nt_ppHM_err:.2f} sigma), STAR_HulG={pred_table['pp HM'][5]:.3f}, Gauss_GG={pred_table['pp HM'][6]:.3f}")
+    sig_mb_2b = abs(s3_ppMB_val - pred_table["pp MB"][0]) / s3_ppMB_err
+    sig_mb_eft = abs(s3_ppMB_val - pred_table["pp MB"][1]) / s3_ppMB_err
+    sig_hm_2b = abs(s3_ppHM_val - pred_table["pp HM"][0]) / s3_ppHM_err
+    sig_hm_eft = abs(s3_ppHM_val - pred_table["pp HM"][1]) / s3_ppHM_err
+    sig_pb_2b = abs(s3_PbPb276_val - pred_table["PbPb 0-10%"][0]) / s3_PbPb276_err
+    sig_pb_eft = abs(s3_PbPb276_val - pred_table["PbPb 0-10%"][1]) / s3_PbPb276_err
+    sig_nt_hm = abs(nt_ppHM_val - pred_table["pp HM"][4]) / nt_ppHM_err
 
-    # Monotonicity check on consistent S3(2-body) across all 9 multiplicities
+    print("\n  Verbatim ALICE benchmark values (propagated stat+syst) -- showing BOTH 2b Congleton & 3b EFT:")
+    print(f"    ALICE pp MB  S3        = {s3_ppMB_val:.3f} +/- {s3_ppMB_err:.3f}  | Cons(2b)={pred_table['pp MB'][0]:.3f} ({sig_mb_2b:.2f} sigma), Cons(EFT)={pred_table['pp MB'][1]:.3f} ({sig_mb_eft:.2f} sigma), STAR_mix={pred_table['pp MB'][2]:.3f} ({abs(s3_ppMB_val-pred_table['pp MB'][2])/s3_ppMB_err:.1f} sigma)")
+    print(f"    ALICE pp HM  S3        = {s3_ppHM_val:.3f} +/- {s3_ppHM_err:.3f}  | Cons(2b)={pred_table['pp HM'][0]:.3f} ({sig_hm_2b:.2f} sigma), Cons(EFT)={pred_table['pp HM'][1]:.3f} ({sig_hm_eft:.2f} sigma), STAR_mix={pred_table['pp HM'][2]:.3f} ({abs(s3_ppHM_val-pred_table['pp HM'][2])/s3_ppHM_err:.1f} sigma)")
+    print(f"    ALICE PbPb   S3 (2.76) = {s3_PbPb276_val:.3f} +/- {s3_PbPb276_err:.3f}  | Cons(2b)={pred_table['PbPb 0-10%'][0]:.3f} ({sig_pb_2b:.2f} sigma), Cons(EFT)={pred_table['PbPb 0-10%'][1]:.3f} ({sig_pb_eft:.2f} sigma)")
+    print(f"    ALICE pp HM  NtNp/Nd^2 = {nt_ppHM_val:.3f} +/- {nt_ppHM_err:.3f}  | Cons    ={pred_table['pp HM'][4]:.3f} ({sig_nt_hm:.2f} sigma), STAR_HulG={pred_table['pp HM'][5]:.3f}, Gauss_GG={pred_table['pp HM'][6]:.3f}")
+
+    # Verify both 2b monotonicity and 3b-EFT ~2.3 sigma tension in pp explicitly
     s3_seq = [pred_table[k][0] for k in ["pp MB", "Iso 40-80%", "pp HM", "Iso 20-40%", "Iso 10-20%", "Iso 0-10%", "PbPb 30-50%", "PbPb 10-30%", "PbPb 0-10%"]]
-    assert all(s3_seq[i] < s3_seq[i + 1] for i in range(len(s3_seq) - 1)), f"Consistent S3 not monotonic: {s3_seq}"
-    assert pred_table["pp MB"][2] > 0.80  # confirms STAR mixed small-R blowup
+    assert all(s3_seq[i] < s3_seq[i + 1] for i in range(len(s3_seq) - 1))
+    assert 2.0 < sig_mb_eft < 2.6 and 2.0 < sig_hm_eft < 2.6
+    assert pred_table["pp MB"][2] > 0.80
 
-    # Return central Pb-Pb 0-10% (R_inv = 5.12 fm, T = 100 MeV) exact full quantum Wigner factors for Section 4 unification
+    # Return central Pb-Pb 0-10% (R_inv = 5.12 fm, T = 100 MeV) exact full quantum Wigner factors for Section 4
     R_pb = 0.428 * 1765.0**(1.0 / 3.0) - 0.05
-    Sd_pb  = S_wigner_3d(u_mt3, r_d, dr_d, 1.0 / (4.0 * R_pb**2), HC**2 / (2.0 * mu_d * 100.0))
+    Sd_pb = S_wigner_3d(u_mt3, r_d, dr_d, 1.0 / (4.0 * R_pb**2), HC**2 / (2.0 * mu_d * 100.0))
     She_pb = S_wigner_6d(u_he, rho_he, dr_he, 1.0 / (2.0 * R_pb**2), HC**2 / (2.0 * M_NUC * 100.0))
-    Sc_pb  = S_wigner_3d(u_c_2b, r_c, dr_c, 1.0 / (3.0 * R_pb**2), HC**2 / (2.0 * mu_dL * 100.0))
-    return {"Sd_pb": Sd_pb, "She_pb": She_pb, "S3LH_pb": Sd_pb * Sc_pb}
+    Sc_pb_2b = S_wigner_3d(u_c_2b, r_c, dr_c, 1.0 / (3.0 * R_pb**2), HC**2 / (2.0 * mu_dL * 100.0))
+    Sc_pb_eft = S_wigner_3d(u_c_eft, r_c, dr_c, 1.0 / (3.0 * R_pb**2), HC**2 / (2.0 * mu_dL * 100.0))
+    return {"Sd_pb": Sd_pb, "She_pb": She_pb, "S3LH_pb_2b": Sd_pb * Sc_pb_2b, "S3LH_pb_eft": Sd_pb * Sc_pb_eft}
 
 
 # ==============================================================================
@@ -998,17 +1131,8 @@ def run_section_4(mesons, baryons, wigner_pb):
     print("SECTION 4: THEOREM 4 (PDG HRG + ISENTROPIC PCE + KINETIC ODE + 3-STAGE RATIO)")
     print("=" * 78)
 
-    # 4A. 78-species PDG HRG at T_ch = 156.5 MeV
     def hrg_totals(T, mu_pi=0.0, mu_N=0.0, mu_K=0.0, mu_Lam=0.0):
-        # Compute densities & entropy in PCE (chemical potential of resonance R = sum of decay-product mu_i)
-        n_pi_tot = 0.0
-        n_N_tot = 0.0
-        n_N_prim = 0.0
-        n_K_tot = 0.0
-        n_Lam_tot = 0.0
-        s_tot = 0.0
-        n_pi_free = 0.0
-
+        n_pi_tot = n_N_tot = n_N_prim = n_K_tot = n_Lam_tot = s_tot = n_pi_free = 0.0
         for name, m, gs, charges, S_val, npi_d, nK_d in mesons:
             deg = gs * len(charges) * (2 if S_val != 0 else 1)
             mu_eff = npi_d * mu_pi + nK_d * mu_K
@@ -1020,7 +1144,7 @@ def run_section_4(mesons, baryons, wigner_pb):
                 n_pi_free = n_i
 
         for name, m, gs, charges, S_val, npi_d, dec_N, dec_L in baryons:
-            deg = gs * len(charges) * 2  # baryons + antibaryons
+            deg = gs * len(charges) * 2
             if S_val == 0:
                 mu_eff = mu_N + npi_d * mu_pi
             elif S_val == -1:
@@ -1044,8 +1168,8 @@ def run_section_4(mesons, baryons, wigner_pb):
 
     ch = hrg_totals(T_CH, 0.0, 0.0, 0.0, 0.0)
     f_res = ch["n_N_prim"] / ch["n_N_tot"]
-    F_res_d = 1.0 - f_res**2  # exact algebraic identity for deuterons with >=1 resonance-decay nucleon
-    n_p_tot_ch = ch["n_N_tot"] / 4.0  # single proton (not p+n+pbar+nbar)
+    F_res_d = 1.0 - f_res**2
+    n_p_tot_ch = ch["n_N_tot"] / 4.0
     n_p_prim_ch = ch["n_N_prim"] / 4.0
     n_d_ch = thermal_density(M_D, 3, T_CH, 0.0)
     n_t_ch = thermal_density(M_T, 2, T_CH, 0.0)
@@ -1060,12 +1184,11 @@ def run_section_4(mesons, baryons, wigner_pb):
 
     print(f"\n[4A-PDG 78-Species HRG at T_ch = {T_CH:.1f} MeV]:")
     print(f"  Primordial nucleon fraction f_res = n_p^prim / n_p^tot = {f_res:.4f}")
-    print(f"  Exact resonance-fed deuteron fraction F_res^d = 1 - f_res^2 = {100*F_res_d:.2f}% (ALICE Nature 2025: 88.9 +/- 6.3%, {abs(100*F_res_d - 88.9)/6.3:.2f} sigma!)")
+    print(f"  Exact resonance-fed deuteron fraction F_res^d = 1 - f_res^2 = {100*F_res_d:.2f}% (ALICE Nature 2025: 88.9 +/- 6.3%, {abs(100*F_res_d - 88.9)/6.3:.2f} sigma)")
     print(f"  SHM grand-canonical ratios: d/p = {d_p_shm:.4e}, 3He/p = {he3_p_shm:.4e}, 4He/p = {he4_p_shm:.4e}")
     print(f"  Exact SHM N_t*N_p/N_d^2 (Stage 1, total p) = {NtNp_Nd2_stage1:.4f} (primordial only = {NtNp_Nd2_prim:.4f}, ratio = 1/f_res = {1/f_res:.3f})")
     assert abs(100 * F_res_d - 88.9) < 6.3
 
-    # 4B. Exact Isentropic PCE Trajectory T = 156.5 -> 100 MeV
     ratios_ch = (ch["n_pi_tot"] / ch["s_tot"], ch["n_N_tot"] / ch["s_tot"],
                  ch["n_K_tot"] / ch["s_tot"], ch["n_Lam_tot"] / ch["s_tot"])
 
@@ -1074,13 +1197,12 @@ def run_section_4(mesons, baryons, wigner_pb):
             res = hrg_totals(T, mus[0], mus[1], mus[2], mus[3])
             s = res["s_tot"]
             return [res["n_pi_tot"] / s - ratios_ch[0],
-                    res["n_N_tot"]  / s - ratios_ch[1],
-                    res["n_K_tot"]  / s - ratios_ch[2],
+                    res["n_N_tot"] / s - ratios_ch[1],
+                    res["n_K_tot"] / s - ratios_ch[2],
                     res["n_Lam_tot"] / s - ratios_ch[3]]
         sol = root(eqs, guess, method="hybr", tol=1e-11)
         assert sol.success, f"PCE failed at T={T}: {sol.message}"
-        res = hrg_totals(T, *sol.x)
-        return sol.x, res
+        return sol.x, hrg_totals(T, *sol.x)
 
     T_grid = np.linspace(T_CH, 100.0, 58)
     pce_mus = []
@@ -1096,7 +1218,7 @@ def run_section_4(mesons, baryons, wigner_pb):
     print("  T(MeV)  V/V_ch  mu_pi  mu_N   f_free  (d/p)/SHM  (3He/p)/SHM  (4He/p)/SHM  (NtNp/Nd2)_PCE")
     for idx in [0, 11, 21, 36, 46, 57]:
         T = T_grid[idx]
-        mu_pi, mu_N, mu_K, mu_L = pce_mus[idx]
+        mu_pi, mu_N, _, _ = pce_mus[idx]
         res = pce_data[idx]
         V_rel = ch["s_tot"] / res["s_tot"]
         f_free = res["n_N_prim"] / res["n_N_tot"]
@@ -1105,15 +1227,10 @@ def run_section_4(mesons, baryons, wigner_pb):
         n_t_pce = thermal_density(M_T, 2, T, 3.0 * mu_N)
         n_he3_pce = thermal_density(M_HE3, 2, T, 3.0 * mu_N)
         n_he4_pce = thermal_density(M_HE4, 1, T, 4.0 * mu_N)
-        rd_rel = (n_d_pce / n_p_tot) / d_p_shm
-        rhe3_rel = (n_he3_pce / n_p_tot) / he3_p_shm
-        rhe4_rel = (n_he4_pce / n_p_tot) / he4_p_shm
-        nt_pce = (n_t_pce * n_p_tot) / (n_d_pce**2)
-        print(f"  {T:6.1f}  {V_rel:6.2f}  {mu_pi:5.1f}  {mu_N:5.1f}  {f_free:6.4f}     {rd_rel:6.3f}        {rhe3_rel:6.3f}        {rhe4_rel:6.3f}          {nt_pce:6.3f}")
+        print(f"  {T:6.1f}  {V_rel:6.2f}  {mu_pi:5.1f}  {mu_N:5.1f}  {f_free:6.4f}     {(n_d_pce/n_p_tot)/d_p_shm:6.3f}        {(n_he3_pce/n_p_tot)/he3_p_shm:6.3f}        {(n_he4_pce/n_p_tot)/he4_p_shm:6.3f}          {(n_t_pce*n_p_tot)/(n_d_pce**2):6.3f}")
 
-    # Store Stage 2 (T = 100 MeV, prior to final Delta decay) & Stage 3 (post-Delta decay)
     T_kf = T_grid[-1]
-    mu_pi_kf, mu_N_kf = pce_mus[-1, 0], pce_mus[-1, 1]
+    mu_N_kf = pce_mus[-1, 1]
     res_kf = pce_data[-1]
     f_free_kf = res_kf["n_N_prim"] / res_kf["n_N_tot"]
     n_p_tot_kf = res_kf["n_N_tot"] / 4.0
@@ -1121,21 +1238,9 @@ def run_section_4(mesons, baryons, wigner_pb):
     n_t_kf = thermal_density(M_T, 2, T_kf, 3.0 * mu_N_kf)
     NtNp_Nd2_stage2 = (n_t_kf * n_p_tot_kf) / (n_d_kf**2)
     NtNp_Nd2_stage3_box = NtNp_Nd2_stage2 * f_free_kf
-    # In 2D boost-invariant cylinder, transverse/longitudinal factor shifts 0.2887 -> 0.3849 (+33%)
     NtNp_Nd2_stage3_cyl = NtNp_Nd2_stage3_box * (4.0 / 3.0)
 
-    # 4C. Relativistic Kinetic ODE from Melted Initial Condition T_m = 135 MeV (Tang et al. 2612.37108)
-    # Experimental Delta(1232)-dominated pi + d -> pi + p + n impulse-approximation cross section:
-    # Isospin-averaged pi-N cross section (2/3 of I=3/2 Delta resonance):
-    #   sigma_{pi N}(sqrt_s) = (4/3) * (4 pi hc^2 / q^2) * (M_Del * Gam)^2 / ((s - M_Del^2)^2 + (M_Del * Gam)^2)
-    #   Wait: standard Breit-Wigner for I=3/2, J=3/2 Delta(1232):
-    #   sigma_{pi+ p} = (8 pi hc^2 / q^2) * (M_Del * Gam(q))^2 / ((s - M_Del^2)^2 + (M_Del * Gam(q))^2)
-    #   Isospin-averaged pi-N: (2/3) * sigma_{pi+ p} (peak ~ 133 mb at sqrt(s) = 1232 MeV)
-    #   Impulse approximation on deuteron (2 nucleons * screening/shadowing factor F_d = 0.72, Oliinychenko et al. 1809.03071):
-    #   sigma_{pi d -> pi p n}(s_piN) = 2 * F_d * sigma_{pi N}^{iso}(s_piN) (peak ~ 192 mb; F_d = 0.72 -> 182-192 mb)
-    M_DEL = 1232.0
-    GAM0 = 117.0
-    F_D = 0.72
+    M_DEL, GAM0, F_D = 1232.0, 117.0, 0.72
 
     def q_cm_piN(sqrts):
         s = sqrts**2
@@ -1145,101 +1250,81 @@ def run_section_4(mesons, baryons, wigner_pb):
     q_del = q_cm_piN(M_DEL)
 
     def sigma_pid_break_mb(sqrts):
-        # Returns breakup cross section in mb (1 fm^2 = 10 mb)
         q = q_cm_piN(sqrts)
         if q <= 1e-6:
             return 0.0
-        # p-wave Blatt-Weisskopf width Gamma(q) = Gam0 * (q/q_del)^3 * (M_del/sqrts) * (1 + (R_bw*q_del)^2)/(1 + (R_bw*q)^2)
-        R_bw = 1.0 / 200.0  # MeV^-1 (~1 fm)
+        R_bw = 1.0 / 200.0
         Gam = GAM0 * (q / q_del)**3 * (M_DEL / sqrts) * (1.0 + (R_bw * q_del)**2) / (1.0 + (R_bw * q)**2)
         s = sqrts**2
-        # Isospin-averaged pi-N: (2/3) * 8 pi (hc/q)^2 * (M_DEL*Gam)^2 / ((s - M_DEL^2)^2 + (M_DEL*Gam)^2)
         sig_piN_fm2 = (2.0 / 3.0) * (8.0 * np.pi * (HC / q)**2) * (M_DEL * Gam)**2 / ((s - M_DEL**2)**2 + (M_DEL * Gam)**2)
-        return float(2.0 * F_D * sig_piN_fm2 * 10.0)  # fm^2 -> mb
+        return float(2.0 * F_D * sig_piN_fm2 * 10.0)
 
     sig_peak = sigma_pid_break_mb(M_DEL)
 
-    # Thermal-averaged <sigma * v_rel> in pi-d rest frame (in mb*c -> fm^2*c via /10):
     def thermal_avg_sigma_v_fm2(T):
-        # For a pion of momentum p in deuteron rest frame (m_d >> T, pion velocity v = p/E_pi):
-        # Equivalent pi-N invariant mass sqrts = sqrt(m_N^2 + m_pi^2 + 2 m_N E_pi)
         p = np.linspace(1.0, 1600.0, 400)
-        dp = p[1] - p[0]
         E_pi = np.sqrt(p**2 + M_PI**2)
         v_pi = p / E_pi
         sqrts = np.sqrt(M_NUC**2 + M_PI**2 + 2.0 * M_NUC * E_pi)
         sigs = np.array([sigma_pid_break_mb(sq) for sq in sqrts])
         wt = (p**2) * np.exp(-E_pi / T)
-        avg_mb = np.sum(wt * sigs * v_pi) / np.sum(wt)
-        return float(avg_mb / 10.0)  # fm^2 * c
+        return float(np.sum(wt * sigs * v_pi) / np.sum(wt) / 10.0)
 
-    # Map isentropic volume V(T)/V_ch to proper time tau in central Pb-Pb (tau_ch = 7.8 fm/c, tau_kf = 16.5 fm/c):
-    # V(tau) propto tau * (R0 + 0.5 a_T tau^2)^2 or calibrated power law V(tau)/V_ch = (tau / tau_ch)^alpha_V
-    # With tau_ch = 7.8 fm/c (T_ch = 156.5 MeV) and tau_kf = 16.5 fm/c (T_kf = 100 MeV, V/V_ch = 3.52):
-    # alpha_V = ln(V_kf/V_ch) / ln(tau_kf/tau_ch) => gives exact monotonic tau(T)!
     tau_ch, tau_kf = 7.8, 16.5
     V_rel_grid = np.array([ch["s_tot"] / d["s_tot"] for d in pce_data])
     alpha_V = np.log(V_rel_grid[-1]) / np.log(tau_kf / tau_ch)
     tau_grid = tau_ch * (V_rel_grid**(1.0 / alpha_V))
 
-    # Precompute Gamma_break(tau) = n_pi_free(T, mu_pi) * <sigma v>(T) and R_d^PCE(tau) / R_d^SHM
     Gamma_grid = np.array([pce_data[i]["n_pi_free"] * thermal_avg_sigma_v_fm2(T_grid[i]) for i in range(len(T_grid))])
     Rd_pce_rel = np.array([
         (thermal_density(M_D, 3, T_grid[i], 2.0 * pce_mus[i, 1]) / (pce_data[i]["n_N_tot"] / 4.0)) / d_p_shm
         for i in range(len(T_grid))
     ])
 
-    # Melting temperature T_m = 135.0 MeV (Tang et al. Dec 22, 2026, arXiv:2612.37108)
     tau_m = float(np.interp(135.0, T_grid[::-1], tau_grid[::-1]))
-    # Integrate optical depth N_eq = int_{tau_m}^{tau_kf} Gamma(tau) dtau
     tau_fine = np.linspace(tau_m, tau_kf, 500)
-    Gam_fine = np.interp(tau_fine, tau_grid, Gamma_grid)
-    N_eq_PbPb = float(np.trapezoid(Gam_fine, tau_fine))
+    N_eq_PbPb = float(np.trapezoid(np.interp(tau_fine, tau_grid, Gamma_grid), tau_fine))
 
     def ode_rhs(tau, y):
         G = float(np.interp(tau, tau_grid, Gamma_grid))
         Req = float(np.interp(tau, tau_grid, Rd_pce_rel))
         return [-G * (y[0] - Req)]
 
-    sol_melted = solve_ivp(ode_rhs, [tau_m, tau_kf], [0.0], rtol=1e-9, atol=1e-11)
-    sol_shm_ic = solve_ivp(ode_rhs, [tau_m, tau_kf], [1.0], rtol=1e-9, atol=1e-11)
-    Rd_final_melted = float(sol_melted.y[0, -1])
-    Rd_final_shm_ic = float(sol_shm_ic.y[0, -1])
+    Rd_final_melted = float(solve_ivp(ode_rhs, [tau_m, tau_kf], [0.0], rtol=1e-9, atol=1e-11).y[0, -1])
+    Rd_final_shm_ic = float(solve_ivp(ode_rhs, [tau_m, tau_kf], [1.0], rtol=1e-9, atol=1e-11).y[0, -1])
 
-    # Apparent SHM freeze-out temperature T_app giving d/p = Rd_final_melted * d_p_shm:
     def dp_of_T(T_val):
         d_hrg = hrg_totals(T_val, 0.0, 0.0, 0.0, 0.0)
         return thermal_density(M_D, 3, T_val, 0.0) / (d_hrg["n_N_tot"] / 4.0)
 
     T_app_pt = brentq(lambda Tv: dp_of_T(Tv) - Rd_final_melted * d_p_shm, 140.0, 180.0)
-    # Unified Wigner-dressed kinetic freeze-out yield in central Pb-Pb 0-10% (combining PCE kinetics + Section 3C Wigner S_A):
     Rd_wigner_pb = Rd_final_melted * wigner_pb["Sd_pb"]
     T_app_wigner = brentq(lambda Tv: dp_of_T(Tv) - Rd_wigner_pb * d_p_shm, 140.0, 180.0)
-    # Corresponding central Pb-Pb 0-10% Wigner-dressed PCE ratios for 3He and 3LH:
     rhe3_pce_kf = (thermal_density(M_HE3, 2, T_kf, 3.0 * mu_N_kf) / n_p_tot_kf) / he3_p_shm
     R_he3_wigner_pb = rhe3_pce_kf * wigner_pb["She_pb"]
-    R_h3l_wigner_pb = rhe3_pce_kf * wigner_pb["S3LH_pb"]
-    # HM pp lifetime comparison (Delta_tau = 1.95 fm/c across T = 135 -> 100 MeV):
+    R_h3l_wigner_pb_2b = rhe3_pce_kf * wigner_pb["S3LH_pb_2b"]
+    R_h3l_wigner_pb_eft = rhe3_pce_kf * wigner_pb["S3LH_pb_eft"]
     N_eq_ppHM = N_eq_PbPb * (1.95 / (tau_kf - tau_m))
 
-    sv_135 = thermal_avg_sigma_v_fm2(135.0) * 10.0  # mb*c
-    sv_100 = thermal_avg_sigma_v_fm2(100.0) * 10.0  # mb*c
-    print(f"\n[4C-Relativistic Kinetic Regeneration from Melted State T_m = 135 MeV (Tang et al. 2612.37108)]:")
+    sv_135 = thermal_avg_sigma_v_fm2(135.0) * 10.0
+    sv_100 = thermal_avg_sigma_v_fm2(100.0) * 10.0
+    print("\n[4C-Relativistic Kinetic Regeneration from Melted State T_m = 135 MeV (Tang et al. 2612.37108)]:")
     print(f"  Delta(1232) impulse breakup cross section (F_d = {F_D}): peak = {sig_peak:.1f} mb")
     print(f"  Thermal-averaged <sigma v>: {sv_135:.1f} mb*c (T=135 MeV), {sv_100:.1f} mb*c (T=100 MeV)")
     print(f"  Pb-Pb 0-10% hadronic window: tau_m(135 MeV) = {tau_m:.2f} fm/c -> tau_kf(100 MeV) = {tau_kf:.2f} fm/c (Delta_tau = {tau_kf-tau_m:.2f} fm/c)")
     print(f"  Optical depth N_eq(Pb-Pb) = {N_eq_PbPb:.2f} => memory erasure 1 - exp(-N_eq) = {100*(1-np.exp(-N_eq_PbPb)):.1f}% (exp(-N_eq) = {np.exp(-N_eq_PbPb):.4f})")
     print(f"  Point-like PCE kinetic ODE (R_d(T_m)=0  ): R_d(T_kf)/SHM = {Rd_final_melted:.4f} (T_app^pt = {T_app_pt:.1f} MeV)")
-    print(f"  Point-like PCE kinetic ODE (R_d(T_m)=1.0): R_d(T_kf)/SHM = {Rd_final_shm_ic:.4f} (only {100*abs(Rd_final_shm_ic-Rd_final_melted)/Rd_final_shm_ic:.1f}% IC memory!)")
-    print(f"  Unified Wigner-dressed Pb-Pb 0-10% (S_d={wigner_pb['Sd_pb']:.4f}, S_3He={wigner_pb['She_pb']:.4f}, S_3LH={wigner_pb['S3LH_pb']:.4f} at R=5.12 fm, T=100 MeV):")
-    print(f"    d/p  : {Rd_final_melted:.3f} * {wigner_pb['Sd_pb']:.4f} = {Rd_wigner_pb:.4f} x SHM  => T_app = {T_app_wigner:.1f} MeV (ALICE T_nuclei = 159 +/- 5 MeV, T_ch = 156.5 MeV!)")
-    print(f"    3He/p: {rhe3_pce_kf:.3f} * {wigner_pb['She_pb']:.4f} = {R_he3_wigner_pb:.4f} x SHM  (near-exact cancellation of PCE enhancement & Wigner size suppression!)")
-    print(f"    3LH/L: {rhe3_pce_kf:.3f} * {wigner_pb['S3LH_pb']:.4f} = {R_h3l_wigner_pb:.4f} x SHM  (factor {1/R_h3l_wigner_pb:.2f}x below SHM -> matches ALICE 5.02 TeV 2405.19839!)")
+    print(f"  Point-like PCE kinetic ODE (R_d(T_m)=1.0): R_d(T_kf)/SHM = {Rd_final_shm_ic:.4f} (only {100*abs(Rd_final_shm_ic-Rd_final_melted)/Rd_final_shm_ic:.1f}% IC memory)")
+    print(f"  Unified Wigner-dressed Pb-Pb 0-10% (R_inv = 5.12 fm, T = 100 MeV):")
+    print(f"    d/p         : {Rd_final_melted:.3f} * {wigner_pb['Sd_pb']:.4f} = {Rd_wigner_pb:.4f} x SHM  => T_app = {T_app_wigner:.1f} MeV (ALICE T_nuclei = 159 +/- 5 MeV, T_ch = 156.5 MeV)")
+    print(f"    3He/p       : {rhe3_pce_kf:.3f} * {wigner_pb['She_pb']:.4f} = {R_he3_wigner_pb:.4f} x SHM")
+    print(f"    3LH/L (2b)  : {rhe3_pce_kf:.3f} * {wigner_pb['S3LH_pb_2b']:.4f} = {R_h3l_wigner_pb_2b:.4f} x SHM (factor {1/R_h3l_wigner_pb_2b:.2f}x below SHM)")
+    print(f"    3LH/L (EFT) : {rhe3_pce_kf:.3f} * {wigner_pb['S3LH_pb_eft']:.4f} = {R_h3l_wigner_pb_eft:.4f} x SHM (factor {1/R_h3l_wigner_pb_eft:.2f}x below SHM)")
     print(f"  HM pp hadronic window (Delta_tau = 1.95 fm/c): N_eq(pp HM) = {N_eq_ppHM:.2f} (O(1), finite-size Wigner dominates)")
 
-    print(f"\n[4D-Exact 3-Stage N_t*N_p/N_d^2 Chronology Diagnostic]:")
+    print("\n[4D-Exact 3-Stage N_t*N_p/N_d^2 Chronology Diagnostic]:")
     print(f"  Stage 1 (SHM at T_ch = 156.5 MeV, f_free = {f_res:.3f}): N_t*N_p/N_d^2 = {NtNp_Nd2_stage1:.3f} (STAR Thermal-FIST: 0.862-0.895, chi2/NDF = 374.3/4)")
-    print(f"  Stage 2 (PCE at T_kf = 100.0 MeV, pre-Delta decay, f_free = {f_free_kf:.3f}): N_t*N_p/N_d^2 = {NtNp_Nd2_stage2:.3f} (still excluded!)")
+    print(f"  Stage 2 (PCE at T_kf = 100.0 MeV, pre-Delta decay, f_free = {f_free_kf:.3f}): N_t*N_p/N_d^2 = {NtNp_Nd2_stage2:.3f} (still excluded)")
     print(f"  Stage 3 (post-Delta-decay final formation, f_free -> 1, locked to F_res^d = {100*F_res_d:.1f}%):")
     print(f"           Uniform box asymptote = {NtNp_Nd2_stage3_box:.3f}; 2D boost-invariant cylinder = {NtNp_Nd2_stage3_cyl:.3f} (exact 2/(3*sqrt(3)) = {2/(3*np.sqrt(3)):.4f})")
     assert 154.0 < T_app_wigner < 162.0

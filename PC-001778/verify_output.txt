@@ -1,79 +1,122 @@
-====================================================================================
-PC-001778 VERIFICATION SUITE: COSMIC-RAY POSITRON EXCESS CONSTRAINTS
-====================================================================================
+============================================================================================
+PC-001778 VERIFICATION SUITE (REVISED): COSMIC-RAY POSITRON EXCESS CONSTRAINTS
+============================================================================================
 
-[A] Blumenthal-Gould KN Kernel Verified: Planck err=5.33e-15, Thomson err=8.12e-11, max K_IC mean-loss err=3.19e-05
-    3D Slab Green's Function Image vs Fourier max diff = 1.08e-07
+[A] Blumenthal-Gould KN Kernel & Propagation Verified:
+    Planck err=5.33e-15, Thomson err=8.12e-11, max K_IC mean-loss err=3.19e-05
+    3D Slab Image-vs-Fourier diff=1.08e-07, vectorized lambda_D max rel err=5.63e-07
 
-[B] PART I: MODEL-INDEPENDENT DARK MATTER CEILINGS (s-WAVE CMB, DECAYING IGRB, p-WAVE)
-  Theorem 1 (E_min=20 GeV, rho=0.4 GeV/cm^3, B=4 uG, f_eff>=0.40):
-    AMS-02 excess radiative power P_rad=3.6000e-28, +bdy_syn=3.7532e-28, +bdy_tot=4.1649e-28 GeV cm^-3 s^-1
-    Planck CMB ceiling P_CMB^max = 6.4000e-29 GeV cm^-3 s^-1 -> max power share = 0.1705 (discrete-KN exact), 0.1537 (continuous)
-  3D Halo LP [20-1000 GeV] (NFW       , fiducial): alpha_DM^max = 0.1923 (duality gap=2.78e-17)
-  3D Halo LP [20-1000 GeV] (Einasto   , fiducial): alpha_DM^max = 0.2063 (duality gap=5.55e-17)
-  3D Halo LP [20-1000 GeV] (Isothermal, fiducial): alpha_DM^max = 0.1772 (duality gap=1.39e-16)
-  3D Halo LP [20-1000 GeV] (Uniform   , fiducial): alpha_DM^max = 0.1571 (duality gap=1.11e-16)
-  Full Uncertainty Bracket [20-1000 GeV]: strict=0.0785, fiducial(NFW)=0.1923, extreme-DM-favorable=0.4106
-  Guaranteed Minimum Astrophysical Primary Share (1 - alpha_DM^max): fiducial=0.8077 (extreme-conservative>=0.5894)
-  Pointwise s-wave DM ceiling f_DM^max(E) (fiducial NFW, vs source / vs total):
-    E=  20.0 GeV: f_sec(AMS-diff)=0.446, f_DM^max(src)=1.133, f_DM^max(tot)=0.628
-    E=  50.2 GeV: f_sec(AMS-diff)=0.175, f_DM^max(src)=0.862, f_DM^max(tot)=0.712
-    E= 100.1 GeV: f_sec(AMS-diff)=0.074, f_DM^max(src)=0.734, f_DM^max(tot)=0.679
-    E= 296.3 GeV: f_sec(AMS-diff)=0.020, f_DM^max(src)=0.641, f_DM^max(tot)=0.629
-    E= 501.4 GeV: f_sec(AMS-diff)=0.012, f_DM^max(src)=0.676, f_DM^max(tot)=0.668
-    E= 821.0 GeV: f_sec(AMS-diff)=0.008, f_DM^max(src)=0.851, f_DM^max(tot)=0.844
-    E=1000.0 GeV: f_sec(AMS-diff)=0.008, f_DM^max(src)=0.991, f_DM^max(tot)=0.983
-  Discrete-KN vs Continuous Broadband LP Invariance (N=200, loss_err=4.44e-16):
-    alpha_DM^max: cont=0.1687, discrete-KN=0.1688 (diff=0.061%)
-    Pointwise peak enhancement: @100 GeV 0.723->0.778 (+7.7%), @300 GeV 0.633->0.654 (+3.4%)
-  Decaying DM 3D Halo LP [20-1000 GeV]:
-    Required lifetime for 100% coverage: tau_req <= 5.00e+26 s (fiducial NFW), <= 8.24e+26 s (extreme-DM-favorable)
-    Max decaying DM share at tau=2e27 s: 0.2501; at tau=1e28 s: 0.0500; at tau=5e28 s: 0.0100
-  Velocity-Independent / p-Wave Halo Bound (100% coverage [20-1000 GeV]):
-    eps_e+ * (<sv>_halo / m_chi) >= 4.160e-27 (NFW), >= 3.878e-27 cm^3 s^-1 GeV^-1 (Einasto)
-    At m=700 GeV (Einasto, eps_e+<=1): <sv>_halo >= 2.71e-24 cm^3/s (226x H.E.S.S. 2022 tau+tau- GC limit 1.2e-26)
-    At m=1500 GeV (Einasto, eps_e+<=1): <sv>_halo >= 5.82e-24 cm^3/s (157x H.E.S.S. 2022 W+W- GC limit 3.7e-26)
+[B] PART I: MODEL-INDEPENDENT DARK MATTER CEILINGS (ALL METRICS: UNIFORM, SUB-BAND, INTEGRATED)
+  [B1] Theorem 1 (Discrete-KN Radiative-Power Inequality, E_min=20 GeV, f_eff>=0.40):
+    strict    (rho=0.3, B=5uG, Es=1120): P_rad+bsyn=5.2435e-28, P_rad+btot=5.6580e-28, P_CMB=3.6000e-29 -> disc=0.0687, cont=0.0636
+    fiducial  (rho=0.4, B=4uG, Es=810): P_rad+bsyn=3.7532e-28, P_rad+btot=4.1649e-28, P_CMB=6.4000e-29 -> disc=0.1705, cont=0.1537
+    favorable (rho=0.5, B=3uG, Es=630): P_rad+bsyn=2.8019e-28, P_rad+btot=3.2107e-28, P_CMB=1.0000e-28 -> disc=0.3569, cont=0.3115
+
+  [B2] 3D Halo Primal-Dual LP Suite for s-Wave Annihilating DM (Phi_DM <= Phi_source on [1, 1000] GeV):
+    Case                 | unif[20-1000] | unif[200-1000] | f_N[20-1000] | f_E[20-1000] | f_P[20-1000] |  max gap
+    strict (NFW)         |        0.0791 |         0.1162 |       0.2479 |       0.1625 |       0.0893 |  6.9e-17
+    fiducial (NFW)       |        0.1936 |         0.2829 |       0.5469 |       0.3727 |       0.2149 |  4.4e-16
+    fiducial (Einasto)   |        0.2077 |         0.2888 |       0.5813 |       0.4023 |       0.2273 |  6.6e-12
+    fiducial (Isoth)     |        0.1784 |         0.2803 |       0.5240 |       0.3479 |       0.2052 |  1.7e-16
+    fiducial (Uniform)   |        0.1583 |         0.2648 |       0.4686 |       0.3053 |       0.1889 |  8.3e-17
+    favorable (Einasto)  |        0.4132 |         0.5923 |       0.9202 |       0.7198 |       0.4499 |  1.8e-15
+    Grid convergence check (N=200 vs N=400): max relative change across all 5 metrics = 0.453%
+    Optimal injection supports (Fiducial NFW): f_N E'=44.8 GeV (max Phi/Phi_s=0.902), f_E E'=63.2 GeV (max=0.825), f_P E'=688.4 GeV
+    Optimal injection supports (Favorable Ein): f_N E'=[21.9,86.9] GeV (saturated), f_E E'=[33.5,94.1] GeV, f_P E'=[302.0,444.3] GeV
+    Guaranteed Minimum Astrophysical Primary Shares (1 - DM ceiling, s-wave):
+      At most-constrained energy in [20,1000] GeV (1 - alpha_unif): fiducial >= 0.8064, favorable >= 0.5868
+      At most-constrained energy in [200,1000] GeV (1 - u200)     : fiducial >= 0.7171, favorable >= 0.4077
+      Integrated [20,1000] GeV number flux (1 - f_N)              : fiducial >= 0.4531, favorable >= 0.0798
+      Integrated [20,1000] GeV energy flux (1 - f_E)              : fiducial >= 0.6273, favorable >= 0.2802
+      Integrated [20,1000] GeV 3D radiative power (1 - f_P)       : fiducial >= 0.7851, favorable >= 0.5501
+    Sensitivity to 6-comp Delahaye+10 / Fang+21 ISRF (u_rad=1.285 eV/cm^3):
+      Fiducial NFW : unif[20-1000]=0.2246, unif[200-1000]=0.3395, f_N=0.6065, f_E=0.4171, f_P=0.2522
+      Favorable Ein: unif[20-1000]=0.4998, unif[200-1000]=0.7389, f_N=0.9545, f_E=0.7972, f_P=0.5518
+    Pointwise single-energy s-wave DM ceiling f_DM^max(E) (fiducial NFW, vs source / vs total):
+      E=  20.0 GeV: f_sec(AMS-diff)=0.446, f_DM^max(src)=1.133, f_DM^max(tot)=0.628
+      E=  49.8 GeV: f_sec(AMS-diff)=0.176, f_DM^max(src)=0.877, f_DM^max(tot)=0.722
+      E= 100.5 GeV: f_sec(AMS-diff)=0.074, f_DM^max(src)=0.741, f_DM^max(tot)=0.686
+      E= 298.1 GeV: f_sec(AMS-diff)=0.020, f_DM^max(src)=0.647, f_DM^max(tot)=0.635
+      E= 498.9 GeV: f_sec(AMS-diff)=0.012, f_DM^max(src)=0.691, f_DM^max(tot)=0.683
+      E= 813.8 GeV: f_sec(AMS-diff)=0.008, f_DM^max(src)=0.860, f_DM^max(tot)=0.852
+      E=1000.0 GeV: f_sec(AMS-diff)=0.008, f_DM^max(src)=1.009, f_DM^max(tot)=1.001
+
+  [B3] Discrete-KN vs Continuous Invariance Across All 5 Metrics (Homogeneous N=200, loss_err=4.44e-16):
+    Continuous : u20=0.1687, u200=0.2662, fN=0.4779, fE=0.3183, fP=0.1950
+    Discrete-KN: u20=0.1688, u200=0.2684, fN=0.4793, fE=0.3185, fP=0.1951 (max diff=0.83%)
+    Single-energy peak enhancement: @100 GeV 0.723->0.778 (+7.7%), @300 GeV 0.633->0.654 (+3.4%)
+
+  [B4] Decaying DM 3D Halo LP Suite (Phi_DM <= Phi_source on [1, 1000] GeV, f_eff=1):
+    Case                     | unif[20-1000] | unif[200-1000] | f_N[20-1000] | f_E[20-1000] | f_P[20-1000] |  max gap
+    strict NFW tau=2e+27     |        0.1364 |         0.2244 |       0.4483 |       0.2808 |       0.1636 |  2.2e-16
+    fiducial NFW tau=2e+27   |        0.2520 |         0.4159 |       0.7132 |       0.4811 |       0.2978 |  2.8e-16
+    favorable Ein tau=2e+27  |        0.4149 |         0.6980 |       0.8995 |       0.6952 |       0.4830 |  6.7e-16
+    strict NFW tau=1e+28     |        0.0273 |         0.0449 |       0.0897 |       0.0562 |       0.0327 |  2.8e-17
+    fiducial NFW tau=1e+28   |        0.0504 |         0.0832 |       0.1483 |       0.0971 |       0.0597 |  4.2e-17
+    favorable Ein tau=1e+28  |        0.0830 |         0.1396 |       0.2204 |       0.1497 |       0.0975 |  1.4e-17
+    strict NFW tau=5e+28     |        0.0055 |         0.0090 |       0.0179 |       0.0112 |       0.0065 |  4.3e-18
+    fiducial NFW tau=5e+28   |        0.0101 |         0.0166 |       0.0297 |       0.0194 |       0.0119 |  1.4e-17
+    favorable Ein tau=5e+28  |        0.0166 |         0.0279 |       0.0441 |       0.0299 |       0.0195 |  3.1e-17
+    Decaying DM Critical Lifetimes:
+      strict NFW   : tau(100% unif[20-1000])<=2.73e+26 s, tau(100% unif[200-1000])<=4.49e+26 s | tau(50% f_N)<=1.80e+27 s, tau(50% f_E)<=1.10e+27 s
+      fiducial NFW : tau(100% unif[20-1000])<=5.04e+26 s, tau(100% unif[200-1000])<=8.32e+26 s | tau(50% f_N)<=2.98e+27 s, tau(50% f_E)<=1.93e+27 s
+      favorable Ein: tau(100% unif[20-1000])<=8.30e+26 s, tau(100% unif[200-1000])<=1.40e+27 s | tau(50% f_N)<=4.43e+27 s, tau(50% f_E)<=2.99e+27 s
+    Velocity-Independent / p-Wave Halo Bound (100% simultaneous coverage [20-1000 GeV]):
+      eps_e+ * (<sv>_halo / m_chi) >= 4.131e-27 (NFW), >= 3.851e-27 cm^3 s^-1 GeV^-1 (Einasto)
+      At m=700 GeV (Einasto, eps_e+<=1): <sv>_halo >= 2.70e-24 cm^3/s (225x H.E.S.S. 2022 tau+tau- GC limit 1.2e-26)
+      At m=1500 GeV (Einasto, eps_e+<=1): <sv>_halo >= 5.78e-24 cm^3/s (156x H.E.S.S. 2022 W+W- GC limit 3.7e-26)
 
 [C] PART II: KRAMERS-MOYAL KN STRAGGLING & Lv et al. (2024, 2402.15149) IRREGULARITY SUPPRESSION
-  Exact Analytical Single-Cooling-Time KN Straggling Width (B=4 uG, Fang et al. 2021 ISRF):
+  [C1] Exact Analytical Single-Cooling-Time KN Straggling Width (B=4 uG, 4-comp ISRF):
     E=  30.0 GeV: sqrt(2 D_E/(E b_tot)) = 0.199 | D_E shares: Opt+UV=97.8%, IR(30K)=2.1%, CMB=0.1%
     E= 100.0 GeV: sqrt(2 D_E/(E b_tot)) = 0.189 | D_E shares: Opt+UV=91.1%, IR(30K)=8.5%, CMB=0.4%
     E= 300.0 GeV: sqrt(2 D_E/(E b_tot)) = 0.163 | D_E shares: Opt+UV=64.5%, IR(30K)=33.7%, CMB=1.8%
     E= 500.0 GeV: sqrt(2 D_E/(E b_tot)) = 0.162 | D_E shares: Opt+UV=42.7%, IR(30K)=54.2%, CMB=3.1%
     E= 810.0 GeV: sqrt(2 D_E/(E b_tot)) = 0.171 | D_E shares: Opt+UV=23.8%, IR(30K)=71.6%, CMB=4.6%
     E=1000.0 GeV: sqrt(2 D_E/(E b_tot)) = 0.179 | D_E shares: Opt+UV=17.5%, IR(30K)=77.2%, CMB=5.3%
+    (6-comp Fang+21 ISRF check: FIR+MIR D_E share = 57.3% @810 GeV, 63.3% @1000 GeV)
 
-  Deterministic Zero-Diffusion Comoving Discrete-KN Solver (dxi=5 kyr, N=633, mean-loss err=2.22e-16):
-    B1055-52 (535 kyr) [burst   ] Emax=588.7 GeV: dI2_20yr(C/KN)= 5.93/ 1.68 (KN/C=0.28x) | max_z2(C/KN)=11.25/ 3.55 (KN/C=0.32x)
-    B1055-52 (535 kyr) [spindown] Emax=588.7 GeV: dI2_20yr(C/KN)= 2.69/ 1.14 (KN/C=0.43x) | max_z2(C/KN)= 6.80/ 2.80 (KN/C=0.41x)
-    700 kyr pulsar     [burst   ] Emax=435.9 GeV: dI2_20yr(C/KN)= 5.18/ 2.56 (KN/C=0.49x) | max_z2(C/KN)= 8.72/ 3.33 (KN/C=0.38x)
-    700 kyr pulsar     [spindown] Emax=435.9 GeV: dI2_20yr(C/KN)= 4.41/ 1.79 (KN/C=0.41x) | max_z2(C/KN)= 6.48/ 1.78 (KN/C=0.27x)
-    1000 kyr pulsar    [burst   ] Emax=293.9 GeV: dI2_20yr(C/KN)= 8.77/ 3.08 (KN/C=0.35x) | max_z2(C/KN)=16.94/ 4.02 (KN/C=0.24x)
-    1000 kyr pulsar    [spindown] Emax=293.9 GeV: dI2_20yr(C/KN)= 4.79/ 2.37 (KN/C=0.49x) | max_z2(C/KN)= 9.82/ 3.20 (KN/C=0.33x)
-  Comoving Grid Convergence (B1055-52 burst, dxi=5.0 vs 2.5 kyr): dI2=1.677 vs 1.684 (rel diff=0.39%)
-  Feynman-Kac Subordinated Coupled Two-Zone Diffusion + Discrete-KN (r_h=40 pc, E>=166 GeV, N=200k):
-    B1055-52-like (d=250pc, 535kyr) [burst   ]: dI2_20yr(C/KN)=1.09/0.44 (KN/C=0.41x) | max_z2(C/KN)=1.99/0.56
-    B1055-52-like (d=250pc, 535kyr) [spindown]: dI2_20yr(C/KN)=0.60/0.27 (KN/C=0.45x) | max_z2(C/KN)=0.76/0.25
-    700kyr PSR    (d=300pc, 700kyr) [burst   ]: dI2_20yr(C/KN)=0.84/0.54 (KN/C=0.64x) | max_z2(C/KN)=1.19/0.91
-    700kyr PSR    (d=300pc, 700kyr) [spindown]: dI2_20yr(C/KN)=0.58/0.34 (KN/C=0.59x) | max_z2(C/KN)=1.14/0.60
-  Non-Central Chi-Square 20-yr AMS-02 3-sigma Detection Rate (baseline 71% -> discrete-KN):
-    dof=12 (lam_cont=27.04): R=0.35->9.8%, R=0.50->21.5%, R=0.60->31.3%
-    dof=18 (lam_cont=30.97): R=0.35->8.9%, R=0.50->20.2%, R=0.60->30.0%
-    dof=25 (lam_cont=34.79): R=0.35->8.3%, R=0.50->19.3%, R=0.60->29.1%
-    dof=38 (lam_cont=40.66): R=0.35->7.6%, R=0.50->18.1%, R=0.60->27.9%
+  [C2] Deterministic Zero-Diffusion Comoving Discrete-KN Solver (B=4 uG, dxi=5 kyr, N=633, err=2.22e-16):
+    B1055-52 (535 kyr) [burst   ] Emax=588.7 GeV: dI2_20yr(C/KN)= 5.93/ 1.68 (KN/C=0.2828) | max_z2(C/KN)=11.25/ 3.55 (KN/C=0.316)
+    B1055-52 (535 kyr) [spindown] Emax=588.7 GeV: dI2_20yr(C/KN)= 2.69/ 1.14 (KN/C=0.4253) | max_z2(C/KN)= 6.80/ 2.80 (KN/C=0.412)
+    700 kyr pulsar     [burst   ] Emax=435.9 GeV: dI2_20yr(C/KN)= 5.18/ 2.56 (KN/C=0.4941) | max_z2(C/KN)= 8.72/ 3.33 (KN/C=0.382)
+    700 kyr pulsar     [spindown] Emax=435.9 GeV: dI2_20yr(C/KN)= 4.41/ 1.79 (KN/C=0.4052) | max_z2(C/KN)= 6.48/ 1.78 (KN/C=0.274)
+    1000 kyr pulsar    [burst   ] Emax=293.9 GeV: dI2_20yr(C/KN)= 8.77/ 3.08 (KN/C=0.3507) | max_z2(C/KN)=16.94/ 4.02 (KN/C=0.238)
+    1000 kyr pulsar    [spindown] Emax=293.9 GeV: dI2_20yr(C/KN)= 4.79/ 2.37 (KN/C=0.4949) | max_z2(C/KN)= 9.82/ 3.20 (KN/C=0.325)
+    Comoving Grid Convergence (B1055-52 burst, dxi=5.0 vs 2.5 kyr): dI2=1.677 vs 1.684 (rel diff=0.39%)
+    B=3 uG sensitivity (6 cases): KN/C in [0.3815, 0.4851], median=0.4325
+    B=5 uG sensitivity (6 cases): KN/C in [0.3205, 0.6866], median=0.4427
 
-[D] PART III: TWO-ZONE PULSAR HALOS, H.E.S.S. 2024 CEILING, & JOINT AMS-02 MIXTURE FIT
+  [C3] Feynman-Kac Subordinated Coupled Two-Zone Diffusion + Discrete-KN (r_h=40 pc, N=400k, exact det. cont. baseline):
+    B1055-52-like (d=250pc, 535kyr) [burst   ]: dI2_20yr(C_2z/KN_2z)=1.083/0.444 (KN/C_2z=0.4104, vs 1z-C=0.0749) | max_z2=1.99/0.54
+    B1055-52-like (d=250pc, 535kyr) [spindown]: dI2_20yr(C_2z/KN_2z)=0.509/0.246 (KN/C_2z=0.4824, vs 1z-C=0.0913) | max_z2=0.66/0.24
+    700kyr PSR    (d=300pc, 700kyr) [burst   ]: dI2_20yr(C_2z/KN_2z)=0.839/0.531 (KN/C_2z=0.6331, vs 1z-C=0.1025) | max_z2=1.21/0.95
+    700kyr PSR    (d=300pc, 700kyr) [spindown]: dI2_20yr(C_2z/KN_2z)=0.478/0.303 (KN/C_2z=0.6340, vs 1z-C=0.0687) | max_z2=0.90/0.50
+
+  [C4] Non-Central Chi-Square 20-yr AMS-02 3-sigma Detection Rate (baseline 71%, ZERO hand-set ratios):
+    Computed ratio ranges:
+      Pure-cooling KN/C (B=4 uG, 6 cases)      : [0.2828, 0.4949] (median=0.4153)
+      Two-zone KN/C     (B=4 uG, 4 cases)      : [0.4104, 0.6340]
+      All B=4 uG KN/C   (10 cases combined)    : [0.2828, 0.6340] (median=0.4539)
+      Full B in [3,5] uG + 2z KN/C (22 cases)  : [0.2828, 0.6866]
+      Cumulative 2z+KN vs 1z-C (4 matched)     : [0.0687, 0.1025]
+    dof=12 (lam_cont=27.04): pure-KN [6.1%, 21.0%] | all B=4 KN/C [6.1%, 34.8%] (med 17.4%) | B=5 max 40.4% | 2z+KN cum [0.6%, 0.9%]
+    dof=18 (lam_cont=30.97): pure-KN [5.5%, 19.8%] | all B=4 KN/C [5.5%, 33.6%] (med 16.3%) | B=5 max 39.3% | 2z+KN cum [0.5%, 0.8%]
+    dof=25 (lam_cont=34.79): pure-KN [5.1%, 18.8%] | all B=4 KN/C [5.1%, 32.7%] (med 15.4%) | B=5 max 38.5% | 2z+KN cum [0.5%, 0.8%]
+    dof=38 (lam_cont=40.66): pure-KN [4.6%, 17.7%] | all B=4 KN/C [4.6%, 31.5%] (med 14.3%) | B=5 max 37.4% | 2z+KN cum [0.4%, 0.7%]
+
+[D] PART III: TWO-ZONE PULSAR HALOS, H.E.S.S. 2024 Eq.(1) CEILING, & JOINT AMS-02 MIXTURE FIT
   Two-Zone Talbot Inversion Verified: 1-zone rel_err=1.10e-10, 2-zone (D1=D2/100) vs Crank-Nicolson PDE rel_diff=4.33e-04
-  Geminga Double-Edged Two-Zone Filtering (eta=0.10, D1(100TeV)=4.5e27 cm^2/s):
-    r_h=50 pc vs 1-zone: 810 GeV AMS-02 flux ENHANCED 4.27x (0.030->0.126), 2-10 TeV H.E.S.S. ratio SUPPRESSED 4.89x (0.454->0.093)
+  Geminga Double-Edged Two-Zone Filtering (eta=0.10, D1(100TeV)=4.5e27 cm^2/s, H.E.S.S. 2024 Eq.1):
+    r_h=50 pc vs 1-zone: 810 GeV AMS-02 flux ENHANCED 4.27x (0.030->0.126), 2-10 TeV H.E.S.S. ratio SUPPRESSED 4.89x (0.445->0.091)
     r_h=70 pc vs 1-zone: 810 GeV AMS-02 flux ENHANCED 4.17x, 2-10 TeV H.E.S.S. ratio SUPPRESSED 27.8x
   Joint Secondary + Two-Zone Local Pulsars + Galactic PWN Fit [10-1000 GeV]:
     eta_Gem=0.093, eta_Mon=0.050, eta_B1055=0.089 | GalPWN gamma_bg=1.799, E_cut=1020 GeV
     AMS-02 flux residual: RMS=0.20%, max=0.63% | Geminga share @1 TeV=11.7% (<=20% Di Mauro+19)
-    H.E.S.S. 2024 (2-10 TeV) max (e++e-)/HESS = 0.253 (<1.0 PASS)
+    H.E.S.S. 2024 (2-10 TeV, Eq.1) max (e++e-)/HESS = 0.248 (<1.0 PASS)
     Dipole anisotropy upper bound (<0.019 PASS): @21GeV=0.0000, @100GeV=0.0014, @285GeV=0.0056, @811GeV=0.0142
   Global Galactic PWN Energy Budget: P_PSR/P_AMS = 3.85 (only eta_eff=2.60% needed above 20 GeV)
 
-====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY! Total runtime: 47.7s
-====================================================================================
+============================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY! Total runtime: 79.5s
+============================================================================================

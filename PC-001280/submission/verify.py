@@ -11,7 +11,9 @@ import time
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq, fsolve
-from scipy.special import erf, gamma as sp_gamma, iv
+from scipy.sparse import lil_matrix
+from scipy.sparse.linalg import spsolve
+from scipy.special import gamma as sp_gamma, iv
 from scipy.stats import binom, norm
 
 # Physical constants (CODATA / SI exact)
@@ -163,7 +165,7 @@ def run_module_1():
     print("MODULE 1: Higgs-Blackmond (2025) Microreversible Electroweak Normal Form")
     print("=" * 78)
     out = {}
-    for mode, Kval in (("constructive", 100.0), ("destructive", 0.01)):
+    for mode, Kval, ts_key in (("constructive", 100.0, "g1t"), ("destructive", 0.01, "g2t")):
         rc = brentq(lambda r: hb_steady_and_linear(mode, r, K=Kval)["lam_max"],
                     1.01, 20.0, xtol=1e-13)
         p = hb_steady_and_linear(mode, rc, K=Kval)
@@ -223,7 +225,6 @@ def run_module_1():
         D0 = float(0.5 * (wL @ Smat @ wL))
 
         # Hammond/Bronsted interpolation coefficient for gM (theta1=theta2=th, theta_h=th_h)
-        # c_M_HB(th, th_h) = fac * [H*Jnet*(k1f+k2f)*th + (1-th_h)*M*(k1b+k2b)*H - th_h*phi*M]
         cM_mid = fac * (
             p["H"] * p["Jnet"] * (p["k1f"] + p["k2f"]) * 0.5
             + 0.5 * p["M"] * (p["k1b"] + p["k2b"]) * p["H"]
@@ -235,26 +236,39 @@ def run_module_1():
             - 0.6 * p["phi"] * p["M"]
         )
 
+        # Ground-state vs assumed transition-state volume ratios (V_min ~ 1/c^2)
+        v_ratio_gM = (anal[ts_key] / anal["gM"]) ** 2
+        v_ratio_gD = (anal[ts_key] / anal["gD"]) ** 2
+
         print(f"[{mode.upper()}] r_c = {rc:.6f}, lam_min = {p['lam_min']:.6f}, "
               f"dmu/dr = {dmu_dr:.6f}, a3 = {a3:.4f}, D0 = {D0:.6e}")
         print(f"  Sensitivities (max |anal-num| = {max_err:.2e}):")
         print(f"    c_gM={anal['gM']:+.6e}, c_gD={anal['gD']:+.6e}, c_g1t={anal['g1t']:+.6e}, "
               f"c_g2t={anal['g2t']:+.6e}, c_ght={anal['ght']:+.6e}, c_gin={anal['gin']:+.6e}")
+        print(f"  Unshifted-TS volume ratios vs {ts_key}: "
+              f"V(gM)/V({ts_key}) = {v_ratio_gM:.2f}x (D-selecting), "
+              f"V(gD)/V({ts_key}) = {v_ratio_gD:.2f}x (D-selecting)")
         print(f"  Hammond/Bronsted gM coeff: (th=th_h=0.5)={cM_mid:+.6e}, (th=th_h=0.6)={cM_late:+.6e}")
-        # Sign-inversion assertions
+
+        # Sign-inversion and volume-ratio assertions
         assert anal["gM"] < 0.0 and anal["gD"] < 0.0
         if mode == "constructive":
             assert anal["g1t"] > 0.0 and anal["g2t"] < 0.0
+            assert abs(v_ratio_gM - 21.4958) < 0.01
+            assert abs(v_ratio_gD - 6.3404) < 0.01
         else:
             assert anal["g1t"] < 0.0 and anal["g2t"] > 0.0
-            assert cM_mid > 0.0 and cM_late < 0.0  # exact sign flip across Bronsted square!
+            assert cM_mid > 0.0 and cM_late < 0.0  # exact sign flip across Bronsted square
+            assert abs(v_ratio_gM - 59.9822) < 0.01
+            assert abs(v_ratio_gD - 1.3666) < 0.01
 
-        out[mode] = dict(rc=rc, p=p, dmu_dr=dmu_dr, a3=a3, wL=wL, D0=D0, anal=anal)
+        out[mode] = dict(rc=rc, p=p, dmu_dr=dmu_dr, a3=a3, wL=wL, D0=D0, anal=anal,
+                         v_ratio_gM=v_ratio_gM, v_ratio_gD=v_ratio_gD)
     return out
 
 
 # =============================================================================
-# MODULE 2: 7-Species Discrete CME Validation & Nonlinear SDE Crossover
+# MODULE 2: 7-Species Discrete CME Sweeps, Kondepudi-Nelson Mapping & SDE Crossover
 # =============================================================================
 def simulate_hb_cme_sweep(hb_info, mode, Kval, N0, g_dict, dr_dt, n_trials=600, seed=100):
     rng = np.random.default_rng(seed)
@@ -355,12 +369,14 @@ def simulate_hb_cme_sweep(hb_info, mode, Kval, N0, g_dict, dr_dt, n_trials=600, 
 
 def run_module_2(hb):
     print("\n" + "=" * 78)
-    print("MODULE 2: 7-Species Discrete CME Sweeps & Dynamical-to-Adiabatic SDE Crossover")
+    print("MODULE 2: 7-Species Discrete CME Sweeps, Kondepudi-Nelson Mapping & Crossover")
     print("=" * 78)
     tests = [
-        ("constructive", 100.0, 4e6, {"gM": 1.0e-3}, 1.0e-3, 600, 101),
+        ("constructive", 100.0, 4e6, {"gM": 1.0e-3},  1.0e-3, 600, 101),
         ("constructive", 100.0, 4e6, {"g1t": 2.5e-4}, 1.0e-3, 600, 102),
-        ("destructive", 0.01, 4e6, {"g2t": 6.5e-4}, 3.0e-3, 600, 103),
+        ("destructive",  0.01,  4e6, {"g2t": 6.5e-4}, 3.0e-3, 600, 103),
+        ("destructive",  0.01,  4e6, {"gM": 4.0e-3},  3.0e-3, 600, 104),
+        ("destructive",  0.01,  4e6, {"gD": 7.5e-4},  3.0e-3, 600, 105),
     ]
     for mode, Kval, N0, g_dict, dr_dt, n_tr, seed in tests:
         lam_nl, S_pred, P_pred, P_emp, se, z = simulate_hb_cme_sweep(
@@ -369,25 +385,44 @@ def run_module_2(hb):
         print(f"  CME [{mode:12s}, {str(g_dict):18s}]: Lambda={lam_nl:7.1f}, "
               f"S_pred={S_pred:+.4f}, P_pred={P_pred:.4f}, P_emp={P_emp:.4f}+/-{se:.4f} (z={z:+.2f})")
         assert abs(z) < 2.6, f"CME test failed: z={z}"
-        if "gM" in g_dict:
-            assert P_emp < 0.20, "Ground-state gM > 0 must invert sign to D!"
+        if "gM" in g_dict or "gD" in g_dict:
+            assert P_emp < 0.20, "Unshifted-TS ground-state gM>0 or gD>0 must invert sign to D!"
 
-    # Nonlinear 1D SDE check across dynamical (Lambda=100, 10) vs adiabatic (Lambda=0.05)
+    # Kondepudi-Nelson full-line (-inf, inf) vs half-line [0, inf) factor of sqrt(2) check
     rng = np.random.default_rng(2026)
     a3, D = 10.0, 1e-4
-    # Fix h_0 so that at Lambda=1, S_lin = 0.8 (same dimensionless h / (a3^0.25 D^0.75))
+    gamma_kn = 100.0 * a3 * D
+    S_full = 1.2
+    h_kn = S_full * math.sqrt(D) * (gamma_kn / math.pi) ** 0.25
+    t_kz = 1.0 / math.sqrt(gamma_kn)
+    n_tr_kn = 4000
+    for label, t0, S_exp in (("Full-line (t0=-3.5*t_KZ)", -3.5 * t_kz, S_full),
+                             ("Half-line (t0=0, u0=0)  ", 0.0, S_full / math.sqrt(2.0))):
+        T1 = 4.5 * t_kz
+        n_steps = 2500
+        dt = (T1 - t0) / n_steps
+        u = rng.normal(0.0, math.sqrt(D / abs(gamma_kn * t0)), size=n_tr_kn) if t0 < 0 else np.zeros(n_tr_kn)
+        sq = math.sqrt(2.0 * D * dt)
+        for i in range(n_steps):
+            mu = gamma_kn * (t0 + i * dt)
+            u += (mu * u - a3 * u * u * u + h_kn) * dt + sq * rng.standard_normal(n_tr_kn)
+        P_emp = float(np.mean(u > 0.0))
+        se = math.sqrt(P_emp * (1.0 - P_emp) / n_tr_kn)
+        P_th = float(norm.cdf(S_exp))
+        z = (P_emp - P_th) / se
+        print(f"  KN {label}: S_th={S_exp:.4f}, P_th={P_th:.4f}, P_emp={P_emp:.4f}+/-{se:.4f} (z={z:+.2f})")
+        assert abs(z) < 3.0
+
+    # Nonlinear 1D SDE check across dynamical (Lambda=100, 10) vs adiabatic (Lambda=0.05)
     for lam_val, n_steps, T_end_mult in ((100.0, 2500, 4.5), (10.0, 2500, 4.5), (0.05, 6000, 1.5)):
         gamma = lam_val * a3 * D
         if lam_val >= 1.0:
             S_lin = 1.0
             h = S_lin * math.sqrt(D) * (gamma / math.pi) ** 0.25
         else:
-            # Keep h fixed at a small adiabatic value where linear formula overpredicts dramatically
-            # At Lambda=0.05, linear formula gives S_lin = h / (a3^0.25 D^0.75) * (pi/0.05)^0.25
             h = 0.45 * (a3 ** 0.25) * (D ** 0.75)
             S_lin = (h / math.sqrt(D)) * (math.pi / gamma) ** 0.25
         t_kz = 1.0 / math.sqrt(gamma)
-        # In adiabatic regime, freeze-out occurs at mu_K ~ 2*sqrt(a3*D*ln(1/Lambda)) => t_K = mu_K / gamma
         T0 = -3.5 * t_kz if lam_val >= 1.0 else -1.5 * math.sqrt(a3 * D) / gamma
         T1 = T_end_mult * t_kz if lam_val >= 1.0 else 6.0 * math.sqrt(a3 * D) / gamma
         dt = (T1 - T0) / n_steps
@@ -400,8 +435,6 @@ def run_module_2(hb):
         P_emp = float(np.mean(u > 0.0))
         se = math.sqrt(P_emp * (1.0 - P_emp) / n_tr)
         P_lin = float(norm.cdf(S_lin))
-        # Adiabatic Kramers prediction for Lambda << 1:
-        # P_+ = 1 / (1 + exp(-2*h*sqrt(mu_K/a3)/D)) with mu_K solving r_K(mu_K) = gamma/mu_K
         if lam_val < 1.0:
             mu_K = brentq(
                 lambda m: (m * m / (math.pi * math.sqrt(2.0))) * math.exp(-m * m / (4.0 * a3 * D)) - gamma,
@@ -419,12 +452,97 @@ def run_module_2(hb):
 
 
 # =============================================================================
-# MODULE 3: Exact Biased JBG (2015) Stationary Solution & Triple No-Go Theorem
+# MODULE 3: Exact Biased JBG (2015) SDE, 2D Discrete CME & Triple No-Go Theorem
 # =============================================================================
+def solve_exact_jbg_2d_cme(N, V, ka, kn, kd, g):
+    """Exact stationary eigenvector of the 2D discrete CME for biased JBG (2015):
+       A+L -> 2L at ka*(1+g)/V, A+D -> 2D at ka*(1-g)/V, A <-> L,D at kn, kd.
+    """
+    idx = {}
+    states = []
+    for nL in range(N + 1):
+        for nD in range(N - nL + 1):
+            idx[(nL, nD)] = len(states)
+            states.append((nL, nD))
+    M = len(states)
+    Q = lil_matrix((M, M), dtype=np.float64)
+    for i, (nL, nD) in enumerate(states):
+        nA = N - nL - nD
+        out = 0.0
+        if nA > 0:
+            rLp = (kn + ka * (1.0 + g) * nL / V) * nA
+            rDp = (kn + ka * (1.0 - g) * nD / V) * nA
+            Q[idx[(nL + 1, nD)], i] += rLp
+            Q[idx[(nL, nD + 1)], i] += rDp
+            out += rLp + rDp
+        if nL > 0:
+            rLm = kd * nL
+            Q[idx[(nL - 1, nD)], i] += rLm
+            out += rLm
+        if nD > 0:
+            rDm = kd * nD
+            Q[idx[(nL, nD - 1)], i] += rDm
+            out += rDm
+        Q[i, i] = -out
+    Q = Q.tocsr().tolil()
+    Q[M - 1, :] = 1.0
+    rhs = np.zeros(M, dtype=np.float64)
+    rhs[M - 1] = 1.0
+    p = spsolve(Q.tocsr(), rhs)
+    p = np.maximum(p, 0.0)
+    p /= p.sum()
+
+    p_pos, p_eq, mean_w, mean_nch = 0.0, 0.0, 0.0, 0.0
+    for i, (nL, nD) in enumerate(states):
+        nch = nL + nD
+        mean_nch += p[i] * nch
+        if nL > nD:
+            p_pos += p[i]
+        elif nL == nD:
+            p_eq += p[i]
+        if nch > 0:
+            mean_w += p[i] * (nL - nD) / nch
+    return p_pos + 0.5 * p_eq, mean_w, mean_nch
+
+
+def jbg_exact_mfpt(alpha, kappa):
+    """Exact dimensionless MFPT tau(-1 -> 0) / (N_ch / k_d) from backward FP equation:
+       (1/2) B(w) T'' + A(w) T' = -1, T'(-1) = 0, T(0) = 0,
+       with A(w) = (-2*alpha*w + kappa*(1-w^2))*(k_d/N_ch), B(w) = 2*(1-w^2)*(k_d/N_ch).
+       Endpoint singularities cancel analytically via y = -1 + u*(1+x) and v = u^alpha.
+    """
+    def inner(t):
+        def f(v):
+            u = v ** (1.0 / alpha)
+            return ((2.0 - u * t) ** (alpha - 1.0)) * math.exp(kappa * (u - 1.0) * t) / alpha
+        val, _ = quad(f, 0.0, 1.0, epsabs=1e-11, epsrel=1e-11)
+        return val * ((2.0 - t) ** (-alpha))
+    res, _ = quad(inner, 0.0, 1.0, epsabs=1e-10, epsrel=1e-10)
+    return res
+
+
 def run_module_3():
     print("\n" + "=" * 78)
-    print("MODULE 3: Exact Biased JBG (2015) Stationary Law & Triple No-Go Theorem")
+    print("MODULE 3: Exact Biased JBG (2015) SDE, 2D CME Validation & Triple No-Go")
     print("=" * 78)
+
+    # 1. Exact zero-flux Fokker-Planck residual check: J(w) = A(w) P_s - 0.5 d/dw [B(w) P_s] == 0
+    #    for A(w) = (-2*alpha*w + kappa*(1-w^2))*(k_d/N_ch), B(w) = (2*k_d/N_ch)*(1-w^2),
+    #    and P_s(w) ~ (1-w^2)^(alpha-1) * exp(kappa*w) (factor of 1, NOT 2, in drift!)
+    max_fp_res = 0.0
+    for alpha, kappa in ((0.2, 1.2), (0.05, 1.5), (0.5, 0.8)):
+        for w in (-0.8, -0.3, 0.0, 0.4, 0.85):
+            # Analytic derivative of B(w)*P_s(w) = 2*(1-w^2)^alpha * exp(kappa*w) (setting k_d/N_ch = 1)
+            A_val = -2.0 * alpha * w + kappa * (1.0 - w * w)
+            Ps_val = ((1.0 - w * w) ** (alpha - 1.0)) * math.exp(kappa * w)
+            d_BPs_dw = 2.0 * (((1.0 - w * w) ** (alpha - 1.0)) * math.exp(kappa * w) *
+                              (-2.0 * alpha * w + kappa * (1.0 - w * w)))
+            flux = A_val * Ps_val - 0.5 * d_BPs_dw
+            max_fp_res = max(max_fp_res, abs(flux))
+    print(f"  Zero-flux FP identity check max |A*P_s - 0.5*(B*P_s)'| = {max_fp_res:.2e}")
+    assert max_fp_res < 1e-13
+
+    # 2. Analytical Bessel normalization check
     for alpha, kappa in ((0.2, 1.2), (0.05, 1.5)):
         Z_num, _ = quad(lambda w: (1.0 - w * w) ** (alpha - 1.0) * math.exp(kappa * w),
                         -1.0, 1.0, limit=200)
@@ -433,143 +551,174 @@ def run_module_3():
         P_plus = quad(lambda w: (1.0 - w * w) ** (alpha - 1.0) * math.exp(kappa * w),
                       0.0, 1.0, limit=200)[0] / Z_num
         P_asymp = 1.0 / (1.0 + math.exp(-2.0 * kappa))
-        print(f"  alpha={alpha:.2f}, kappa={kappa:.2f}: Z_anal={Z_anal:.8f}, rel_err={rel_err:.2e}, "
-              f"P(w>0)={P_plus:.5f} (asymp={P_asymp:.5f})")
+        print(f"  Bessel norm (alpha={alpha:.2f}, kappa={kappa:.2f}): Z_anal={Z_anal:.8f}, "
+              f"rel_err={rel_err:.2e}, P(w>0)={P_plus:.5f} (asymp={P_asymp:.5f})")
         assert rel_err < 1e-9
 
-    # Exact 1D backward Fokker-Planck mean first-passage time tau_switch from w=-1 to w=0:
-    # Using exact change of variable u = (1+y)/2 => int_{-1}^x (1-y^2)^(a-1) dy = 2^(2a-1) B(a,a) I_{(1+x)/2}(a,a),
-    # and smooth outer substitution s = (1+x)^(1-a) so ds = (1-a)(1+x)^(-a) dx (zero endpoint singularities!).
-    from scipy.special import beta as sp_beta, betainc
+    # 3. Direct validation against EXACT 2D discrete Chemical Master Equation (stationary null vector)
+    print("  Exact 2D discrete CME validation of kappa = N_ch * g (with N_ch = N*(1 - k_d/(k_a*c))):")
+    cme_cases = [
+        ("kc>>kd, a=0.20, g=0.01 ", 120, 0.2, 1.0, 1.0, 1.0,        0.01),
+        ("kc>>kd, a=0.50, g=0.01 ", 150, 0.5, 1.0, 1.0, 1.0,        0.01),
+        ("kc=2kd, a=0.20, g=0.02 ", 120, 0.2, 1.0, 1.0, 300.0,      0.02),
+        ("kc=3kd, a=0.30, g=0.015", 120, 0.3, 1.0, 1.0, 133.333333, 0.015),
+    ]
+    for label, N, V, ka, kn, kd, g in cme_cases:
+        c = N / V
+        alpha = V * kn / ka
+        Nch = N * (1.0 - kd / (ka * c))
+        kap = Nch * g
+        p_cme, mw_cme, nch_cme = solve_exact_jbg_2d_cme(N, V, ka, kn, kd, g)
+        Z = math.sqrt(math.pi) * sp_gamma(alpha) * (2.0 / kap) ** (alpha - 0.5) * iv(alpha - 0.5, kap)
+        p_fp = quad(lambda w: (1.0 - w * w) ** (alpha - 1.0) * math.exp(kap * w), 0.0, 1.0, limit=200)[0] / Z
+        mw_fp = quad(lambda w: w * (1.0 - w * w) ** (alpha - 1.0) * math.exp(kap * w), -1.0, 1.0, limit=200)[0] / Z
+        Z2 = math.sqrt(math.pi) * sp_gamma(alpha) * (2.0 / (2.0 * kap)) ** (alpha - 0.5) * iv(alpha - 0.5, 2.0 * kap)
+        p_fp2 = quad(lambda w: (1.0 - w * w) ** (alpha - 1.0) * math.exp(2.0 * kap * w), 0.0, 1.0, limit=200)[0] / Z2
+        print(f"    [{label}] N_ch={Nch:5.1f} (<n_ch>={nch_cme:5.1f}), kap={kap:.4f}: "
+              f"P_CME={p_cme:.5f} vs P_FP(kap)={p_fp:.5f} (err={abs(p_cme-p_fp):.4f}; wrong 2*kap={p_fp2:.5f})")
+        assert abs(p_cme - p_fp) < 0.01, "2D CME must match exp(kappa*w) law!"
+        assert abs(mw_cme - mw_fp) < 0.015
+        assert abs(p_cme - p_fp2) > 0.08, "Wrong exp(2*kappa*w) law must be strongly excluded!"
+
+    # 4. Exact 1D backward Fokker-Planck MFPT: symmetric baseline (kappa=0) AND biased (kappa=kappa_95)
+    k95 = 0.5 * math.log(0.95 / 0.05)  # 1.472219
     for alpha in (0.5, 0.2, 0.05):
-        pref = (2.0 ** (2.0 * alpha - 1.0)) * sp_beta(alpha, alpha) / (1.0 - alpha)
+        tau_sym = jbg_exact_mfpt(alpha, 0.0)
+        tau_bias = jbg_exact_mfpt(alpha, k95)
+        lb_sym = 1.0 / (2.0 * alpha)
+        lb_bias = (1.0 - math.exp(-k95)) / (2.0 * alpha * k95)
+        print(f"  JBG MFPT (alpha={alpha:.2f}): sym={tau_sym:.6f} (lb={lb_sym:.4f}), "
+              f"biased(k95)={tau_bias:.6f} (lb={lb_bias:.4f})")
+        assert tau_sym > lb_sym and tau_bias > lb_bias
 
-        def integrand_s(s):
-            t = s ** (1.0 / (1.0 - alpha))  # t = 1 + x in [0, 1]
-            u = 0.5 * t
-            return pref * betainc(alpha, alpha, u) * ((2.0 - t) ** (-alpha))
-
-        tau_dimless, _ = quad(integrand_s, 0.0, 1.0, epsabs=1e-11, epsrel=1e-11)
-        asymp = 1.0 / (2.0 * alpha)
-        print(f"  JBG exact MFPT (alpha={alpha:.2f}): tau(-1->0) / (N/k_d) = {tau_dimless:.6f} "
-              f"(asymp 1/(2*alpha) = {asymp:.4f})")
-        assert tau_dimless > asymp
-
-    # Evaluate triple no-go numbers at g_PV = 1.2e-16, k_d = 1 s^-1, alpha = 0.05:
-    g_pv = 1.2e-16
-    kappa_95 = 0.5 * math.log(0.95 / 0.05)  # 1.4722 for 95% stationary selection
-    N_jbg_min = kappa_95 / g_pv             # ~ 1.23e16
-    tau_jbg_yr = (N_jbg_min / 1.0) * (1.0 / (2.0 * 0.05)) / YR_SEC
-    print(f"  JBG 95% stationary threshold (g_PV=1.2e-16, alpha=0.05, k_d=1/s): "
-          f"N >= {N_jbg_min:.2e}, tau_switch >= {tau_jbg_yr:.2e} yr!")
-    assert tau_jbg_yr > 1e9  # exceeds 1 Gyr!
+    # 5. Triple No-Go quantitative thresholds at g_PV = 1.20e-16, alpha = 0.05, k_d = 1 s^-1
+    g_pv = 6.2e-18 / (2.0 * K_B_EV * 300.0)  # 1.1991e-16 (exact Quack 2022 Ala 6.2 aeV)
+    Nch_95_stat = k95 / g_pv                 # 1.228e16 (stationary alpha->0+ threshold)
+    Nch_95_hit = math.log(19.0) / g_pv       # 2.456e16 (first-hit from w0=0: P_hit = 1/(1+exp(-kappa)))
+    tau_sym_yr = jbg_exact_mfpt(0.05, 0.0) * Nch_95_stat / YR_SEC
+    tau_sym_lb_yr = (Nch_95_stat / (2.0 * 0.05)) / YR_SEC
+    tau_bias_yr = jbg_exact_mfpt(0.05, k95) * Nch_95_stat / YR_SEC
+    print(f"  JBG 95% stationary (g_PV={g_pv:.2e}, alpha=0.05, k_d=1/s):")
+    print(f"    N_ch >= {Nch_95_stat:.2e} (first-hit from w0=0 requires 2x: N_ch >= {Nch_95_hit:.2e})")
+    print(f"    tau_switch(-1->0): biased = {tau_bias_yr:.2e} yr, sym = {tau_sym_yr:.2e} yr (lb = {tau_sym_lb_yr:.2e} yr)")
+    assert tau_bias_yr > 2e9 and tau_sym_lb_yr > 3.8e9
 
 
 # =============================================================================
-# MODULE 4: Prebiotic Phase Boundaries, Kibble-Zurek Mixing, & Competing Biases
+# MODULE 4: Conditional Prebiotic Phase Boundaries, Kibble-Zurek & Competing Biases
 # =============================================================================
 def run_module_4(hb):
     print("\n" + "=" * 78)
-    print("MODULE 4: Prebiotic Phase Boundaries, Kibble-Zurek Scale & Competing Ceilings")
+    print("MODULE 4: Conditional Phase Boundaries (TS vs Ground-State), KZ & Competing Biases")
     print("=" * 78)
     T_ref = 300.0
     kBT_eV = K_B_EV * T_ref
     kBT_Eh = kBT_eV / HARTREE_EV
 
-    # Directly opened literature PVED scales (all grounded in opened papers)
     species = [
-        ("Ala (Quack 2022 T2, 6.2 aeV)",         6.2e-18 / (2.0 * kBT_eV)),
+        ("Ala (Quack 2022 T2, 6.2 aeV)",          6.2e-18 / (2.0 * kBT_eV)),
         ("Ala (Aucar 2026 4c-B3LYP, 1.2e-19 Eh)", 1.2e-19 / (2.0 * kBT_Eh)),
-        ("Glycerald. (Aucar 2026, 1.5e-19 Eh)",  1.5e-19 / (2.0 * kBT_Eh)),
-        ("Cyano-oxirane (Quack 2022, 12.4 aeV)", 12.4e-18 / (2.0 * kBT_eV)),
-        ("S-Ala (Aucar 2026 Z=16, 3.5e-18 Eh)",  3.5e-18 / (2.0 * kBT_Eh)),
-        ("Te-Ala (Aucar 2026 Z=52, 3.5e-15 Eh)", 3.5e-15 / (2.0 * kBT_Eh)),
+        ("Glycerald. (Aucar 2026, 1.5e-19 Eh)",   1.5e-19 / (2.0 * kBT_Eh)),
+        ("Cyano-oxirane (Quack 2022, 12.4 aeV)",  12.4e-18 / (2.0 * kBT_eV)),
+        ("S-Ala (Aucar 2026 Z=16, 3.5e-18 Eh)",   3.5e-18 / (2.0 * kBT_Eh)),
+        ("Te-Ala (Aucar 2026 Z=52, 3.5e-15 Eh)",  3.5e-15 / (2.0 * kBT_Eh)),
         ("Soai thresh. (Hawbaker 2019, 1.5e-5 J/mol)", 1.5e-5 / (2.0 * R_GAS_KJ * 1e3 * 298.0)),
     ]
 
-    # Higgs-Blackmond (2025) exact sensitivity factors chi_eff = |c_h| / sqrt(D0)
     chi_con_TS = abs(hb["constructive"]["anal"]["g1t"]) / math.sqrt(hb["constructive"]["D0"])
     chi_des_TS = abs(hb["destructive"]["anal"]["g2t"]) / math.sqrt(hb["destructive"]["D0"])
     chi_des_gM = abs(hb["destructive"]["anal"]["gM"]) / math.sqrt(hb["destructive"]["D0"])
-    print(f"  Exact chi_eff: constructive TS={chi_con_TS:.4f}, destructive TS={chi_des_TS:.4f}, "
-          f"destructive ground-state gM={chi_des_gM:.5f} (D-selecting!)")
+    chi_des_gD = abs(hb["destructive"]["anal"]["gD"]) / math.sqrt(hb["destructive"]["D0"])
+    chi_con_gM = abs(hb["constructive"]["anal"]["gM"]) / math.sqrt(hb["constructive"]["D0"])
+    chi_con_gD = abs(hb["constructive"]["anal"]["gD"]) / math.sqrt(hb["constructive"]["D0"])
+    print(f"  Exact chi_eff (destructive):  assumed TS g2t={chi_des_TS:.4f} (L), "
+          f"unshifted-TS gM={chi_des_gM:.5f} (D, 59.98x V), gD={chi_des_gD:.4f} (D, 1.37x V)")
+    print(f"  Exact chi_eff (constructive): assumed TS g1t={chi_con_TS:.4f} (L), "
+          f"unshifted-TS gM={chi_con_gM:.5f} (D, 21.50x V), gD={chi_con_gD:.4f} (D, 6.34x V)")
 
-    # Reference prebiotic CSTR conditions: C0 = 1e-3 M, k_unit = C0*k_homo = 1e-4 s^-1,
-    # phi = 0.1, sweep over tau_sweep = 1e4 yr across Delta_mu = 2*phi = 0.2
     C0 = 1e-3            # mol / L
     k_unit = 1e-4        # s^-1
     phi = 0.1
     tau_sweep = 1e4 * YR_SEC
     N_turn = k_unit * tau_sweep
     z95 = norm.ppf(0.95)
-    z99 = norm.ppf(0.99)
     gamma_dimless = 2.0 * phi / N_turn
     gamma_phys = gamma_dimless * k_unit**2
 
-    print(f"  Sweep benchmark: C0={C0:.0e} M, k_unit={k_unit:.0e} s^-1, tau_sweep=1e4 yr "
+    print(f"\n  Sweep benchmark: C0={C0:.0e} M, k_unit={k_unit:.0e} s^-1, tau_sweep=1e4 yr "
           f"(N_turn={N_turn:.2e}, gamma_dimless={gamma_dimless:.2e})")
-    print(f"  {'Species / Scale':44s} | {'g_PV':>9s} | {'N_min(95%,des)':>13s} | {'V_min(95%,des) L':>16s} | {'V_min(95%,con) L':>16s}")
+    print("  [A] Conditional on ASSUMED transition-state bias (g2t=g_PV des, g1t=g_PV con -> L-selecting):")
+    print(f"  {'Species / Scale':44s} | {'g_PV':>9s} | {'N_min(des,L)':>12s} | {'V_min(des,L) L':>14s} | {'V_min(con,L) L':>14s}")
     for name, g_pv in species:
         Nmin_des = (z95**2 / (chi_des_TS**2 * g_pv**2)) * math.sqrt(2.0 * phi / (math.pi * N_turn))
         Nmin_con = (z95**2 / (chi_con_TS**2 * g_pv**2)) * math.sqrt(2.0 * phi / (math.pi * N_turn))
         Vmin_des = Nmin_des / (C0 * N_A)
         Vmin_con = Nmin_con / (C0 * N_A)
-        print(f"  {name:44s} | {g_pv:9.2e} | {Nmin_des:13.2e} | {Vmin_des:16.2e} | {Vmin_con:16.2e}")
+        print(f"  {name:44s} | {g_pv:9.2e} | {Nmin_des:12.2e} | {Vmin_des:14.2e} | {Vmin_con:14.2e}")
 
-    # Kibble-Zurek freeze-out scale & spatial mixing check
+    print("\n  [B] Unshifted transition states (g_TS=0): pure L-stabilizing monomer (gM) or LL-dimer (gD) -> D-selecting:")
+    print(f"  {'Species (CHNO biomolecules)':44s} | {'V_min(des,gM,D)':>15s} | {'V_min(des,gD,D)':>15s} | {'V_min(con,gM,D)':>15s}")
+    for name, g_pv in species[:3]:
+        V_des_gM = (z95**2 / (chi_des_gM**2 * g_pv**2)) * math.sqrt(2.0 * phi / (math.pi * N_turn)) / (C0 * N_A)
+        V_des_gD = (z95**2 / (chi_des_gD**2 * g_pv**2)) * math.sqrt(2.0 * phi / (math.pi * N_turn)) / (C0 * N_A)
+        V_con_gM = (z95**2 / (chi_con_gM**2 * g_pv**2)) * math.sqrt(2.0 * phi / (math.pi * N_turn)) / (C0 * N_A)
+        print(f"  {name:44s} | {V_des_gM:15.2e} | {V_des_gD:15.2e} | {V_con_gM:15.2e}")
+
+    # Kibble-Zurek freeze-out scale & spatial mixing
     tau_kz_phys = 1.0 / math.sqrt(gamma_phys)
-    D_mol = 1e-9  # m^2/s aqueous molecular diffusivity (Gleiser & Walker 2012)
+    D_mol = 1e-9
     l_kz_mol = math.sqrt(D_mol * tau_kz_phys)
-    V_kz_mol_L = (4.0 / 3.0) * math.pi * (l_kz_mol**3) * 1e3  # liters
-    l_kz_eddy = math.sqrt(1e-2 * tau_kz_phys)  # wind-mixed shallow lake D_eddy ~ 1e-2 m^2/s
-    print(f"\n  Kibble-Zurek freeze-out: tau_KZ = {tau_kz_phys:.2e} s ({tau_kz_phys/YR_SEC:.2f} yr)")
-    print(f"    Quiescent molecular diffusion (D=1e-9 m^2/s): l_KZ = {l_kz_mol:.3f} m, V_KZ = {V_kz_mol_L:.1f} L")
-    print(f"    Wind-mixed lake (D_eddy=1e-2 m^2/s):          l_KZ = {l_kz_eddy:.0f} m (coherent km-scale mixing)")
-
-    # Allen-Cahn bias-driven domain-wall velocity & 100 Myr drift
+    V_kz_mol_L = (4.0 / 3.0) * math.pi * (l_kz_mol**3) * 1e3
+    l_kz_eddy = math.sqrt(1e-2 * tau_kz_phys)
     g_ala = 6.2e-18 / (2.0 * kBT_eV)
     v_wall = g_ala * math.sqrt(D_mol * k_unit)
     dist_100Myr = v_wall * (1e8 * YR_SEC)
+    print(f"\n  Kibble-Zurek freeze-out: tau_KZ = {tau_kz_phys:.2e} s ({tau_kz_phys/YR_SEC:.2f} yr)")
+    print(f"    Quiescent molecular diffusion (D=1e-9 m^2/s): l_KZ = {l_kz_mol:.3f} m, V_KZ = {V_kz_mol_L:.1f} L")
+    print(f"    Wind-mixed lake (D_eddy=1e-2 m^2/s):          l_KZ = {l_kz_eddy:.0f} m (coherent km-scale mixing)")
     print(f"    Domain-wall drift at g_PV={g_ala:.2e}: v_wall = {v_wall:.2e} m/s -> {dist_100Myr:.2e} m in 100 Myr")
 
-    # Adiabatic Kramers floor check for Ala (g_PV = 1.2e-16, destructive TS):
-    # Requires Lambda = N0*gamma/(a3*D0) < 1 -> tau_sweep > N0/(a3*D0*k_unit)
-    # Even at ln(1/Lambda) = 30, absolute lower bound: 2*sqrt(2)*c_h*g_PV / (a3^0.25 * D0^0.75) * N0^0.75 * 30^0.25 >= 2.944 (95%)
+    # Adiabatic Kramers floor (assumed TS g2t vs unshifted-TS monomer gM)
     a3_des = hb["destructive"]["a3"]
     D0_des = hb["destructive"]["D0"]
-    c_des = abs(hb["destructive"]["anal"]["g2t"])
-    rhs_95 = math.log(0.95 / 0.05)  # 2.9444
-    N_floor_ad = (rhs_95 * (a3_des**0.25) * (D0_des**0.75) / (2.0 * math.sqrt(2.0) * c_des * g_ala * (30.0**0.25))) ** (4.0 / 3.0)
-    tau_needed_ad_yr = (2.0 * phi * N_floor_ad) / (a3_des * D0_des * k_unit * YR_SEC)
-    print(f"  Adiabatic Kramers floor (g_PV=1.2e-16, des TS): N_floor = {N_floor_ad:.2e} "
-          f"(requires tau_sweep > {tau_needed_ad_yr:.2e} yr >> 1.38e10 yr!)")
-    assert tau_needed_ad_yr > 1e10
+    c_des_ts = abs(hb["destructive"]["anal"]["g2t"])
+    c_des_gM = abs(hb["destructive"]["anal"]["gM"])
+    rhs_95 = math.log(0.95 / 0.05)
+    N_floor_ts = (rhs_95 * (a3_des**0.25) * (D0_des**0.75) / (2.0 * math.sqrt(2.0) * c_des_ts * g_ala * (30.0**0.25))) ** (4.0 / 3.0)
+    tau_ad_ts_yr = (2.0 * phi * N_floor_ts) / (a3_des * D0_des * k_unit * YR_SEC)
+    N_floor_gM = (rhs_95 * (a3_des**0.25) * (D0_des**0.75) / (2.0 * math.sqrt(2.0) * c_des_gM * g_ala * (30.0**0.25))) ** (4.0 / 3.0)
+    tau_ad_gM_yr = (2.0 * phi * N_floor_gM) / (a3_des * D0_des * k_unit * YR_SEC)
+    print(f"  Adiabatic Kramers floor (g_PV={g_ala:.2e}, destructive):")
+    print(f"    Assumed TS g2t:     N_floor = {N_floor_ts:.2e} (requires tau_sweep > {tau_ad_ts_yr:.2e} yr)")
+    print(f"    Unshifted-TS gM:    N_floor = {N_floor_gM:.2e} (requires tau_sweep > {tau_ad_gM_yr:.2e} yr, D-selecting)")
+    assert tau_ad_ts_yr > 1e10 and tau_ad_gM_yr > 1e11
 
-    # Competing chiral bias ceilings in the 4e9 L wind-mixed lake (C0 = 1e-3 M, M_ala = 89.09 g/mol)
+    # Competing chiral bias ceilings in 4e9 L wind-mixed lake
     V_lake_L = 4e9
-    N_lake_mol = C0 * V_lake_L  # 4e6 mol
-    M_ala_kg = N_lake_mol * 0.08909  # 3.56e5 kg total alanine-mass inventory
-    # 1. CISS magnetite (H_SO = 50 meV => g_CISS ~ 50e-3 / (2*kBT_eV) ~ 0.967)
+    N_lake_mol = C0 * V_lake_L
+    M_ala_kg = N_lake_mol * 0.08909
     g_ciss = 0.050 / (2.0 * kBT_eV)
     f_mag_star = g_ala / g_ciss
-    # 2. Steady meteoritic inflow fraction (ee_met = 0.01, destructive CSTR)
     c_in_des = hb["destructive"]["anal"]["gin"]
-    f_met_steady = (c_des / c_in_des) * (g_ala / 0.01)
-    # 3. Single impulse meteoritic mass during tau_KZ window:
-    # Delta u_0^* = h_pv * sqrt(2*pi) * (k_unit * tau_KZ)
-    hpv_ala_des = c_des * g_ala
     wLx_des = hb["destructive"]["wL"][0]
-    du0_star = hpv_ala_des * math.sqrt(2.0 * math.pi) * (k_unit * tau_kz_phys)
-    dx0_star = du0_star / wLx_des  # fractional excess (L-D)/(2*C0)
-    # Pure L-excess moles = 2 * dx0_star * N_lake_mol; at 1% ee meteoritic amino acids -> 100x larger mass
-    m_pure_L_ug = 2.0 * dx0_star * M_ala_kg * 1e9  # micrograms
-    m_met_1pct_mg = (m_pure_L_ug / 0.01) * 1e-3    # milligrams
+
+    f_met_ts = (c_des_ts / c_in_des) * (g_ala / 0.01)
+    du0_ts = (c_des_ts * g_ala) * math.sqrt(2.0 * math.pi) * (k_unit * tau_kz_phys)
+    m_pure_ts_ug = 2.0 * (du0_ts / wLx_des) * M_ala_kg * 1e9
+    m_met_ts_mg = (m_pure_ts_ug / 0.01) * 1e-3
+
+    f_met_gM = (c_des_gM / c_in_des) * (g_ala / 0.01)
+    du0_gM = (c_des_gM * g_ala) * math.sqrt(2.0 * math.pi) * (k_unit * tau_kz_phys)
+    m_pure_gM_ug = 2.0 * (du0_gM / wLx_des) * M_ala_kg * 1e9
+    m_met_gM_mg = (m_pure_gM_ug / 0.01) * 1e-3
+
     print(f"\n  Competing-field dominance ceilings in 4e9 L lake (g_PV={g_ala:.2e}):")
     print(f"    CISS magnetite (H_SO=50 meV, g_CISS={g_ciss:.3f}): f_mag* = {f_mag_star:.2e}")
-    print(f"    Steady meteoritic inflow (ee=1%):                 f_met* = {f_met_steady:.2e}")
-    print(f"    Impulse injection during tau_KZ={tau_kz_phys/YR_SEC:.1f} yr:        "
-          f"{m_pure_L_ug:.1f} ug pure L ({m_met_1pct_mg:.2f} mg of 1% ee meteoritic aa)")
-    assert f_mag_star < 1e-15 and m_met_1pct_mg < 100.0
+    print(f"    Steady meteoritic inflow (ee=1%): f_met* = {f_met_ts:.2e} (assumed TS g2t) / {f_met_gM:.2e} (unshifted-TS gM)")
+    print(f"    Impulse during tau_KZ={tau_kz_phys/YR_SEC:.1f} yr:")
+    print(f"      Assumed TS g2t:  {m_pure_ts_ug:.1f} ug pure L ({m_met_ts_mg:.2f} mg of 1% ee meteoritic aa)")
+    print(f"      Unshifted-TS gM: {m_pure_gM_ug:.2f} ug pure L ({m_met_gM_mg:.2f} mg of 1% ee meteoritic aa)")
+    assert f_mag_star < 1e-15 and m_met_ts_mg < 100.0 and m_met_gM_mg < 2.0
 
 
 # =============================================================================
@@ -579,8 +728,6 @@ def run_module_5():
     print("\n" + "=" * 78)
     print("MODULE 5: Boltzmann Conformational-Ensemble Sign-Reversal Sensitivity")
     print("=" * 78)
-    # Zwitterionic L-alanine carboxylate C2 torsion (Quack et al. 2022 PMC9491092 Fig. 21):
-    # E_pv(alpha) > 0 on (50 deg, 140 deg), < 0 outside; V_pc minimum near alpha_min = 60 deg.
     alpha_z = math.radians(50.0)
     alpha_min = math.radians(60.0)
     max_err = 0.0
@@ -595,8 +742,6 @@ def run_module_5():
             avg_anal = math.sin(2.0 * (alpha_min - alpha_z)) * iv(1, kap) / iv(0, kap)
             max_err = max(max_err, abs(avg_num - avg_anal))
             ratios.append(avg_anal)
-        # Exact solvation perturbation amplitude dV_solv* = (V_b/2)*sin(2*(alpha_min - alpha_z))
-        # (from stationary condition V_pc'(alpha_z) + dV_solv'(alpha_z) = 0 for a first-harmonic solvation shift)
         dV_solv_star = 0.5 * V_b * math.sin(2.0 * (alpha_min - alpha_z))
         print(f"  V_b={V_b:4.1f} kJ/mol: <Epv>/Epv0 at 290/315/343 K = "
               f"{ratios[0]:.4f} / {ratios[1]:.4f} / {ratios[2]:.4f}; "
@@ -610,11 +755,8 @@ def run_module_5():
 # =============================================================================
 def exact_binom_n_min(p1, alpha, power_target=0.90):
     """Exact minimum n for one-sided binomial test of H0: p=0.5 vs H1: p=p1."""
-    # Find smallest n where critical k_c (smallest k with P(Bin(n,0.5)>=k) <= alpha)
-    # achieves P(Bin(n, p1) >= k_c) >= power_target.
     if p1 >= 1.0 - 1e-12:
         return int(math.ceil(math.log2(1.0 / alpha)))
-    # Initial bracket via normal approx
     z_a = norm.ppf(1.0 - alpha)
     z_b = norm.ppf(power_target)
     n_est = max(1, int(((z_a * 0.5 + z_b * math.sqrt(p1 * (1.0 - p1))) / (p1 - 0.5)) ** 2))
@@ -622,7 +764,6 @@ def exact_binom_n_min(p1, alpha, power_target=0.90):
     hi = max(lo + 50, int(1.5 * n_est) + 20)
 
     def ok(n):
-        # k_c = smallest k in 0..n with sf(k-1, n, 0.5) <= alpha
         kc = int(binom.isf(alpha, n, 0.5)) + 1
         while kc > 0 and binom.sf(kc - 2, n, 0.5) <= alpha:
             kc -= 1
@@ -661,10 +802,7 @@ def run_module_6(hb):
         if S >= 10.0:
             assert n05 == 5 and n3s == 10 and n5s == 22
 
-    # 2) Heavy-atom Z^5 laboratory sign-reversal bifurcation protocol
-    # Benchmark lab reactor: V = 1 L, C0 = 0.1 M (N0 = 6.02e22), k_unit = 1e-2 s^-1,
-    # tau_sweep = 1 day (86400 s => N_turn = 864), constructive TS chi_eff = 0.1959, phi = 0.1.
-    print("\n  2) Laboratory heavy-atom (Z^5) autocatalytic bifurcation design (V=1 L, C0=0.1 M, tau=1 day):")
+    print("\n  2) Laboratory heavy-atom (Z^5) autocatalytic bifurcation design (V=1 L, C0=0.1 M, tau=1 day, assumed TS g1t=g_PV):")
     V_lab = 1.0
     C0_lab = 0.1
     N0_lab = C0_lab * N_A * V_lab
@@ -675,13 +813,11 @@ def run_module_6(hb):
     chi_lab = abs(hb["constructive"]["anal"]["g1t"]) / math.sqrt(hb["constructive"]["D0"])
     kBT_Eh = (K_B_EV * 300.0) / HARTREE_EV
 
-    # Series from Aucar et al. (2026) 4c-B3LYP + Z^5 extrapolation to Re/Os (Z=76, cf. Darquie 2010 / Fiechter 2022)
-    # Note: Te (Z=52) in Aucar 2026 has |Delta E_PV| ~ 3.5e-15 Eh; scaling (76/52)^5 = 6.66 gives ~2.3e-14 Eh (~6.3e5 aeV ~ 150 Hz)
     lab_series = [
-        ("O  (Z=8,  Ala, Aucar 2026)",   8, 1.2e-19 / (2.0 * kBT_Eh)),
-        ("S  (Z=16, S-Ala, Aucar 2026)", 16, 3.5e-18 / (2.0 * kBT_Eh)),
-        ("Se (Z=34, Se-Ala, Aucar 2026)", 34, 2.5e-16 / (2.0 * kBT_Eh)),
-        ("Te (Z=52, Te-Ala, Aucar 2026)", 52, 3.5e-15 / (2.0 * kBT_Eh)),
+        ("O  (Z=8,  Ala, Aucar 2026)",      8,  1.2e-19 / (2.0 * kBT_Eh)),
+        ("S  (Z=16, S-Ala, Aucar 2026)",    16, 3.5e-18 / (2.0 * kBT_Eh)),
+        ("Se (Z=34, Se-Ala, Aucar 2026)",   34, 2.5e-16 / (2.0 * kBT_Eh)),
+        ("Te (Z=52, Te-Ala, Aucar 2026)",   52, 3.5e-15 / (2.0 * kBT_Eh)),
         ("Os (Z=76, Z^5-scaled M-complex)", 76, 3.5e-15 * (76.0 / 52.0) ** 5 / (2.0 * kBT_Eh)),
     ]
     print(f"     {'Candidate':34s} | {'g_PV':>9s} | {'S_lab':>9s} | {'N_1arm(5sig,90%)':>16s} | {'N_2arm/arm(5sig)':>16s} | {'ee* ceiling':>11s}")
@@ -690,17 +826,14 @@ def run_module_6(hb):
     for label, Z, g_pv in lab_series:
         S_lab = chi_lab * g_pv * math.sqrt(N0_lab) * (math.pi * N_turn_lab / (2.0 * phi)) ** 0.25
         p_lab = float(norm.cdf(S_lab))
-        # Consistent one-arm test of H0: p=1/2 vs H1: p=p_lab (exact binomial when n < 1e5, else normal)
         if S_lab < 0.05:
             dp1 = p_lab - 0.5
             n_1arm = int(math.ceil(((z_a5 * 0.5 + z_b90 * math.sqrt(p_lab * (1.0 - p_lab))) / dp1) ** 2))
         else:
             n_1arm = exact_binom_n_min(p_lab, alpha_5s, 0.90)
-        # Consistent two-arm sign-reversal test (+g_PV vs -g_PV, testing p_+ > p_- at 5-sigma, 90% power):
-        # Under H0: p_+ = p_- = 1/2, Var(p_hat_+ - p_hat_-) = 1/(2n); under H1: diff = 2*(p_lab - 0.5), Var = 2*p(1-p)/n.
         dp2 = 2.0 * (p_lab - 0.5)
         n_2arm = max(
-            int(math.ceil(0.5 * math.log2(1.0 / alpha_5s))),  # exact combinatorial floor for p=1
+            int(math.ceil(0.5 * math.log2(1.0 / alpha_5s))),
             int(math.ceil(((z_a5 * math.sqrt(0.5) + z_b90 * math.sqrt(2.0 * p_lab * (1.0 - p_lab))) / dp2) ** 2)),
         )
         print(f"     {label:34s} | {g_pv:9.2e} | {S_lab:9.3e} | {n_1arm:16d} | {n_2arm:16d} | {g_pv:11.2e}")

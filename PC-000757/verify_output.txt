@@ -1,55 +1,69 @@
-==============================================================================
-PC-000757 VERIFICATION SUITE: COUPLED 3-ZONE MULTISCALE THEORY (M3Z-FP)
-==============================================================================
+================================================================================
+PC-000757 VERIFICATION SUITE (REVISED): INDEPENDENT ANALYTICAL/PDE LAWS +
+CALIBRATED THREE-ZONE FOKKER-PLANCK CONSISTENCY CHECKS
+================================================================================
 
 [SECTION 1] 2nd-Order 2D (s, mu) Focused-Transport PDE vs 4-Term Parabolic Bottle tau_esc
-  1A. Quadrature verification of C(y), T_b(y) passed (<1e-10); c_WH = -zeta(1/2)*sqrt(2/pi) = 1.165194
-  R_M=1.5: W_para=0.0982, B_para=0.6035, I_vol=0.8704, G_mir=0.4160, lam_*/L_b=2.00
-    lam/L_b=  0.05 | tau_PDE= 27.783 | tau_ana= 27.713 | rel= -0.3% | flux_err=7.8e-14
-    lam/L_b=  0.20 | tau_PDE=  9.125 | tau_ana=  9.141 | rel= +0.2% | flux_err=4.4e-14
-    lam/L_b=  1.00 | tau_PDE=  4.408 | tau_ana=  4.561 | rel= +3.5% | flux_err=7.7e-16
-    lam/L_b=  2.00 | tau_PDE=  4.096 | tau_ana=  4.285 | rel= +4.6% | flux_err=2.0e-15
-    lam/L_b= 15.00 | tau_PDE=  6.486 | tau_ana=  6.504 | rel= +0.3% | flux_err=4.2e-15
-    lam/L_b= 50.00 | tau_PDE= 11.959 | tau_ana= 11.811 | rel= -1.2% | flux_err=1.1e-15
-    lam/L_b=200.00 | tau_PDE= 31.088 | tau_ana= 30.782 | rel= -1.0% | flux_err=2.6e-15
-    -> PASS: U-min tau_PDE=4.096; max |rel_err|=4.6%; N=80->120 shift at lam=50: 0.05%
-  R_M=3.0: W_para=0.4165, B_para=1.3590, I_vol=0.6755, G_mir=0.6191, lam_*/L_b=1.36
-    lam/L_b=  0.05 | tau_PDE= 41.552 | tau_ana= 41.524 | rel= -0.1% | flux_err=3.0e-12
-    lam/L_b=  0.20 | tau_PDE= 13.870 | tau_ana= 14.031 | rel= +1.2% | flux_err=1.3e-13
-    lam/L_b=  1.00 | tau_PDE=  7.213 | tau_ana=  7.686 | rel= +6.6% | flux_err=1.3e-15
-    lam/L_b=  2.00 | tau_PDE=  7.063 | tau_ana=  7.737 | rel= +9.5% | flux_err=9.2e-15
-    lam/L_b= 15.00 | tau_PDE= 14.692 | tau_ana= 15.688 | rel= +6.8% | flux_err=8.5e-15
-    lam/L_b= 50.00 | tau_PDE= 33.599 | tau_ana= 34.526 | rel= +2.8% | flux_err=1.2e-15
-    lam/L_b=200.00 | tau_PDE=105.686 | tau_ana=106.584 | rel= +0.9% | flux_err=1.7e-14
-    -> PASS: U-min tau_PDE=7.063; max |rel_err|=10.9%; N=80->120 shift at lam=50: 0.05%
-  R_M=6.0: W_para=0.8306, B_para=2.1030, I_vol=0.5144, G_mir=0.9320, lam_*/L_b=1.26
-    lam/L_b=  0.05 | tau_PDE= 62.672 | tau_ana= 62.603 | rel= -0.1% | flux_err=9.0e-12
-    lam/L_b=  0.20 | tau_PDE= 21.130 | tau_ana= 21.259 | rel= +0.6% | flux_err=4.1e-13
-    lam/L_b=  1.00 | tau_PDE= 11.570 | tau_ana= 11.903 | rel= +2.9% | flux_err=8.2e-15
-    lam/L_b=  2.00 | tau_PDE= 11.517 | tau_ana= 12.206 | rel= +6.0% | flux_err=2.6e-15
-    lam/L_b= 15.00 | tau_PDE= 24.820 | tau_ana= 26.964 | rel= +8.6% | flux_err=3.2e-15
-    lam/L_b= 50.00 | tau_PDE= 60.357 | tau_ana= 62.631 | rel= +3.8% | flux_err=2.6e-15
-    lam/L_b=200.00 | tau_PDE=199.620 | tau_ana=202.055 | rel= +1.2% | flux_err=2.2e-14
-    -> PASS: U-min tau_PDE=11.517; max |rel_err|=10.8%; N=80->120 shift at lam=50: 0.07%
+            & Quantitative Comparison vs Malyshkin & Kulsrud (2001) and Effenberger & Petrosian (2018)
+  1A. Quadrature check of C(y), T_b(y) passed (<1e-10); c_WH = -zeta(1/2)*sqrt(2/pi) = 1.165194
+  R_M= 1.5: W_para=0.0982 (ln R_M=0.4055, ratio=4.13x), B_para=0.6035, 2*R_M*I_vol=2.6113, 3*G_mir=1.2481, lam_*/L_b=2.00
+    lam/L_b=  0.05 | PDE= 27.783 | 4-term= 27.713 (-0.3%) | 3-term= 27.578 (-0.7%) | MK01= 30.337 ( +9.2%) | EP18(s2)= 12.142 (-56.3%)
+    lam/L_b=  0.20 | PDE=  9.125 | 4-term=  9.141 (+0.2%) | 3-term=  8.871 (-2.8%) | MK01= 12.160 (+33.3%) | EP18(s2)=  4.702 (-48.5%)
+    lam/L_b=  2.00 | PDE=  4.096 | 4-term=  4.285 (+4.6%) | 3-term=  3.432 (-16.2%) | MK01=  7.419 (+81.1%) | EP18(s2)=  3.182 (-22.3%)
+    lam/L_b= 50.00 | PDE= 11.959 | 4-term= 11.811 (-1.2%) | 3-term=  7.544 (-36.9%) | MK01= 26.298 (+119.9%) | EP18(s2)= 22.405 (+87.3%)
+    lam/L_b=200.00 | PDE= 31.088 | 4-term= 30.782 (-1.0%) | 3-term= 22.248 (-28.4%) | MK01= 87.099 (+180.2%) | EP18(s2)= 83.217 (+167.7%)
+    -> PASS: max|err| 4-term=4.6% vs 3-term(no WH)=36.9% vs MK01=180.2% vs EP18(s2)=167.7% vs EP18(1)=170.5%; N=80->120 shift=0.05%
+  R_M= 3.0: W_para=0.4165 (ln R_M=1.0986, ratio=2.64x), B_para=1.3590, 2*R_M*I_vol=4.0531, 3*G_mir=1.8573, lam_*/L_b=1.36
+    lam/L_b=  0.05 | PDE= 41.552 | 4-term= 41.524 (-0.1%) | 3-term= 41.220 (-0.8%) | MK01= 36.372 (-12.5%) | EP18(s2)= 14.298 (-65.6%)
+    lam/L_b=  0.20 | PDE= 13.870 | 4-term= 14.031 (+1.2%) | 3-term= 13.423 (-3.2%) | MK01= 18.299 (+31.9%) | EP18(s2)=  6.962 (-49.8%)
+    lam/L_b=  2.00 | PDE=  7.063 | 4-term=  7.737 (+9.5%) | 3-term=  5.815 (-17.7%) | MK01= 14.805 (+109.6%) | EP18(s2)=  6.690 ( -5.3%)
+    lam/L_b= 50.00 | PDE= 33.599 | 4-term= 34.526 (+2.8%) | 3-term= 24.916 (-25.8%) | MK01= 66.955 (+99.3%) | EP18(s2)= 59.183 (+76.1%)
+    lam/L_b=200.00 | PDE=105.686 | 4-term=106.584 (+0.9%) | 3-term= 87.365 (-17.3%) | MK01=231.729 (+119.3%) | EP18(s2)=223.968 (+111.9%)
+    -> PASS: max|err| 4-term=10.9% vs 3-term(no WH)=29.0% vs MK01=119.3% vs EP18(s2)=111.9% vs EP18(1)=113.6%; N=80->120 shift=0.05%
+  R_M= 6.0: W_para=0.8306 (ln R_M=1.7918, ratio=2.16x), B_para=2.1030, 2*R_M*I_vol=6.1730, 3*G_mir=2.7959, lam_*/L_b=1.26
+    lam/L_b=  0.05 | PDE= 62.672 | 4-term= 62.603 (-0.1%) | 3-term= 62.133 (-0.9%) | MK01= 48.407 (-22.8%) | EP18(s2)= 18.575 (-70.4%)
+    lam/L_b=  0.20 | PDE= 21.130 | 4-term= 21.259 (+0.6%) | 3-term= 20.319 (-3.8%) | MK01= 30.438 (+44.0%) | EP18(s2)= 11.344 (-46.3%)
+    lam/L_b=  2.00 | PDE= 11.517 | 4-term= 12.206 (+6.0%) | 3-term=  9.232 (-19.8%) | MK01= 28.191 (+144.8%) | EP18(s2)= 12.319 ( +7.0%)
+    lam/L_b= 50.00 | PDE= 60.357 | 4-term= 62.631 (+3.8%) | 3-term= 47.761 (-20.9%) | MK01=113.612 (+88.2%) | EP18(s2)= 98.083 (+62.5%)
+    lam/L_b=200.00 | PDE=199.620 | 4-term=202.055 (+1.2%) | 3-term=172.314 (-13.7%) | MK01=382.358 (+91.5%) | EP18(s2)=366.840 (+83.8%)
+    -> PASS: max|err| 4-term=10.8% vs 3-term(no WH)=24.2% vs MK01=144.8% vs EP18(s2)=83.8% vs EP18(1)=85.5%; N=80->120 shift=0.07%
+  R_M=12.0: W_para=1.3057 (ln R_M=2.4849, ratio=1.90x), B_para=2.8968, 2*R_M*I_vol=9.2476, 3*G_mir=4.2114, lam_*/L_b=1.28
+    lam/L_b=  0.05 | PDE= 94.408 | 4-term= 94.189 (-0.2%) | 3-term= 93.541 (-0.9%) | MK01= 72.441 (-23.3%) | EP18(s2)= 27.095 (-71.3%)
+    lam/L_b=  0.20 | PDE= 31.996 | 4-term= 31.861 (-0.4%) | 3-term= 30.566 (-4.5%) | MK01= 54.576 (+70.6%) | EP18(s2)= 19.968 (-37.6%)
+    lam/L_b=  2.00 | PDE= 17.961 | 4-term= 18.061 (+0.6%) | 3-term= 13.965 (-22.2%) | MK01= 53.578 (+198.3%) | EP18(s2)= 22.190 (+23.5%)
+    lam/L_b= 50.00 | PDE= 91.023 | 4-term= 95.099 (+4.5%) | 3-term= 74.615 (-18.0%) | MK01=172.270 (+89.3%) | EP18(s2)=141.226 (+55.2%)
+    lam/L_b=200.00 | PDE=306.904 | 4-term=311.371 (+1.5%) | 3-term=270.403 (-11.9%) | MK01=544.987 (+77.6%) | EP18(s2)=513.954 (+67.5%)
+    -> PASS: max|err| 4-term=9.4% vs 3-term(no WH)=22.4% vs MK01=198.3% vs EP18(s2)=71.3% vs EP18(1)=71.1%; N=80->140 shift=0.10%
+  1C. Asymptotic Extraction of O(sqrt(lam/L_b)) Wiener-Hopf Coefficient B_para from 2D PDE:
+    R_M=1.5: B_para=0.6035 | B_eff(lam=50, 200, 800) = (0.6247, 0.6256, 0.6158) | lam=800 ratio=1.0205
+    R_M=3.0: B_para=1.3590 | B_eff(lam=50, 200, 800) = (1.2285, 1.2974, 1.3147) | lam=800 ratio=0.9674
+    R_M=6.0: B_para=2.1030 | B_eff(lam=50, 200, 800) = (1.7826, 1.9351, 1.9827) | lam=800 ratio=0.9428
 
-[SECTION 2] Zone 1 Guide-Field Quenching, Zone 2 RH Shock & Geometry Phase Map
-  2A. Zone 1 (CS) vs Yin+2024 (arXiv:2407.10933) Tables 2-3:
-    b_g=0.25 | delta_comp=3.46 (obs e:3.3, p:3.4) | f_nth=16.1% (obs 16.7%) | u_nth/u_e=40.5% (obs 47.0%)
-    b_g=0.50 | delta_comp=4.84 (obs e:5.4, p:4.9) | f_nth= 5.8% (obs  5.2%) | u_nth/u_e=14.9% (obs 15.2%)
-    b_g=0.75 | delta_comp=7.75 (obs e:8.8, p:7.7) | f_nth= 0.7% (obs  1.3%) | u_nth/u_e= 1.6% (obs  4.4%)
-  2B. Ma+2023 Scattering Relaxation of Firehose (b_g=0.20, beta_cs=1.5):
-    nu_iso*tau=0:  alpha_fh=0.835, aniso=0.220, delta=3.46
-    nu_iso*tau=10: alpha_fh=0.980, aniso=0.027, delta=3.27
-  2C. Zone 2 Exact Nonlinear RH Shock (Chen+2015, Relativistic Break, Seo+2026 Backreaction):
+[SECTION 2] Exact Zone 2 RH Shock (Corrected b_g,crit), Calibrated Zone 1 & Phase Map
+  2A. Direct RH mass/momentum/flux/energy conservation passed (<1e-14).
+  2B. Exact Guide-Field TS Quenching Threshold: b_g,crit = sqrt(alpha_fh / (1 + gamma*beta_1/2) - b_rec^2):
+    Nominal (alpha_fh=1.0, b_rec=0.50, beta_1=0.20, gamma=5/3): b_g,crit = sqrt(17/28) = 0.779194
+      b_g=0.764 (old erroneous value): M_f=1.01396, r_TS=1.01890 (>1, NOT quenched)
+      b_g=0.778:                       M_f=1.00109, r_TS=1.00147 (>1, still compressive)
+      b_g=b_g,crit - 1e-4 (0.779094):  M_f=1.000091, r_TS=1.000123 (>1)
+      b_g=b_g,crit        (0.779194):  M_f=1.000000, r_TS=1.000000 (=1)
+      b_g=b_g,crit + 1e-4 (0.779294):  M_f=0.999909, r_TS=1.000000 (=1)
+      b_g=0.800:                       M_f=0.98137, r_TS=1.00000 (=1)
+    General (alpha_fh=0.90, b_rec=0.50, beta_th=0.15, beta_nt=0.10, gamma_nt=4/3): b_g,crit = 0.710806 (r[-1e-4]=1.000129, r[+1e-4]=1.000000)
+  2C. Exact RH Shock Applications (Chen+2015 Jump, Relativistic Jacobian Break, Seo+2026 Backreaction):
     Chen+2015 (M_A=1.5, beta=0.02): M_f=1.49, r_TS=1.606 (obs ~1.7), q=7.95
-    Relativistic Jacobian slope delta'_eff(E) for q=7.95: 30keV=3.52, 200keV=3.76, 500keV=4.12, 1500keV=4.79, UR=5.95
+    Relativistic Jacobian slope delta'_eff(E) for q=7.95 (verified <1e-8 vs FD): 30keV=3.52, 200keV=3.76, 500keV=4.12, 1500keV=4.79, UR=5.95
     Seo+2026 RH sweep (M_A=2.0, beta_nt=0.00): M_f=1.96, r_TS=2.087, delta_NR=2.38, delta_UR=3.76
     Seo+2026 RH sweep (M_A=2.0, beta_nt=0.15): M_f=1.85, r_TS=2.000, delta_NR=2.50, delta_UR=4.00
     Seo+2026 RH sweep (M_A=2.0, beta_nt=0.30): M_f=1.76, r_TS=1.920, delta_NR=2.63, delta_UR=4.26
     Seo+2026 RH sweep (M_A=2.0, beta_nt=0.60): M_f=1.61, r_TS=1.775, delta_NR=2.93, delta_UR=4.87
     Seo+2026 RH sweep (M_A=2.0, beta_nt=1.00): M_f=1.46, r_TS=1.611, delta_NR=3.45, delta_UR=5.91
-    Exact TS Guide-Field Quenching Threshold (b_rec=0.5, beta=0.2): b_g,crit = 0.764 (at b_g=0.80: r_TS=1.00)
-  2D. 4D Flare Geometry Phase Diagram (Zone Energy-Share Partitioning):
+  2D. Calibrated Zone 1 (CS) Reduced Closure vs Yin+2024 Tables 2-3 (r_i/(R_m L_CS)=2.0, rho_bp=2.10):
+    b_g=0.25 | delta_comp=3.46 (sim e:3.3, p:3.4) | f_nth=16.1% (sim 16.7%) | u_nth/u_e=40.5% (sim 47.0%)
+    b_g=0.50 | delta_comp=4.84 (sim e:5.4, p:4.9) | f_nth= 5.8% (sim  5.2%) | u_nth/u_e=14.9% (sim 15.2%)
+    b_g=0.75 | delta_comp=7.75 (sim e:8.8, p:7.7) | f_nth= 0.7% (sim  1.3%) | u_nth/u_e= 1.6% (sim  4.4%)
+    Ma+2023 scattering relaxation (b_g=0.20, beta_cs=1.5): nu_iso*tau=0->10 raises alpha_fh=0.835->0.980, aniso=0.220->0.027, delta=3.46->3.27
+  2E. Reduced M3Z-FP 4D Geometry Phase Diagram (Zone Energy-Share Partitioning):
     Coherent TS (b_g=0.15, f_turb=0.05, R_M=2.5, lam/L=0.30)
       CS=32.3% | Zone2(TS=25.0%, Frag= 1.8%)=26.8% | Zone3(Bet=24.1%, Turb=16.8%)=40.9% | peak n_nth=10.46%, d1=3.60
     CS+Fragmented Weak-Trap (b_g=0.15, f_turb=0.90, R_M=1.5, lam/L=0.80)
@@ -59,7 +73,7 @@ PC-000757 VERIFICATION SUITE: COUPLED 3-ZONE MULTISCALE THEORY (M3Z-FP)
     High Guide-Field Quenched (b_g=0.75, f_turb=0.50, R_M=3.5, lam/L=0.25)
       CS=25.1% | Zone2(TS= 0.8%, Frag=14.3%)=15.2% | Zone3(Bet=21.3%, Turb=38.4%)=59.7% | peak n_nth= 0.96%, d1=9.40
 
-[SECTION 3] Coupled Relativistic M3Z-FP Validation Across 8 Benchmarks (Single Constant Set)
+[SECTION 3] Calibrated M3Z-FP Consistency Checks Across 8 Flare/Simulation Benchmarks (Fixed 13-Constant Set)
   B1_SOL2017_Early (Chen+2021)
     peak n_nth= 2.86% (t=11s) | u_nth/u_e=12.2% | E_nt/E_B= 0.1% | beta=0.04 | F_comp=0.96
     d1(25-100)= 5.69, d2(200-600)= 9.19 | r_TS=1.82 | tau_casc= 4.2s | |dU/U|=7.5e-16
@@ -90,11 +104,11 @@ PC-000757 VERIFICATION SUITE: COUPLED 3-ZONE MULTISCALE THEORY (M3Z-FP)
   B8_Ren2026_Turbulent
     peak n_nth= 9.96% (t=13s) | u_nth/u_e=31.0% | E_nt/E_B= 3.4% | beta=0.35 | F_comp=0.68
     d1(25-100)= 4.82, d2(200-600)=10.61 | r_TS=1.65 | tau_casc= 4.8s | |dU/U|=1.0e-15
-  -> Guide-field quenching (b_g: 0.30 -> 0.75): 14.3x reduction in n_nth/n_tot (Yin+2024: 13x)
+  -> Guide-field quenching (b_g: 0.30 -> 0.75): 14.3x reduction (Yin+2024: 12.8x over 0.25->0.75)
   -> Chen+2015 TS disruption: >18keV drops 40.0% (obs 62%), d1: 4.99 -> 7.39 (d_flux=4.49->6.89, obs d_thin=5.1->6.7 / d'=5.6->7.2)
-  -> Li+2025 CS+TS Synergy (>50 keV fraction, T0=16 MK): TS-only=7.15e-09, CS-only=3.87e-08, CS+TS=3.71e-05 (boost=5195.0x over TS-only!)
-  -> Ren+2026 Turbulent Energy Partition: CS=27.7%, Frag=30.1%, ALT(Bet+Turb)=41.0%, CS/(Frag+ALT)=38.3% (obs ~21%)
-  -> Seo+Nov 2026 NT-Pressure Feedback (SOL2022-10-02): F_comp=1.00 -> 0.53 (-47%), E_nt/E_B=15.8% -> 6.6%, d1=1.81 -> 2.87
+  -> Li+2025 CS+TS Synergy (>50 keV fraction, T0=16 MK): TS-only=7.15e-09, CS-only=3.87e-08, CS+TS=3.71e-05 (boost=5195.0x)
+  -> Ren+2026 Turbulent Energy Partition: CS=27.7%, Frag=30.1%, ALT=41.0%, CS/(Frag+ALT)=38.3% (sim ~21%)
+  -> Seo+2026 NT-Pressure Feedback (B5): F_comp=1.00 -> 0.53 (-47%), E_nt/E_B=15.8% -> 6.6%, d1=1.81 -> 2.87
   -> Triple-Coincidence Bulk-Energization Sweep (n_cav in fixed coronal inflow n_inflow=1.2e10, B_b=250 G):
     n_cav=4.0e+10 | Mod-trap (R_M=3, lam=2.5e8): n_nth=  2.3% | Strong-trap (R_M=4.5, lam=6e7): Xi= 0.05, n_nth=  6.6%, d1=6.97
     n_cav=1.2e+10 | Mod-trap (R_M=3, lam=2.5e8): n_nth= 12.6% | Strong-trap (R_M=4.5, lam=6e7): Xi= 0.37, n_nth= 33.1%, d1=2.55
@@ -114,9 +128,9 @@ PC-000757 VERIFICATION SUITE: COUPLED 3-ZONE MULTISCALE THEORY (M3Z-FP)
     eta_turb_drive |  8.1..16.7%  | 4.51..3.59 | 19.4..10.9x | 43.8..37.2%  |  6615..  4114x | 49.0..60.5%
     chi_fb_nt      | 13.1..12.2%  | 3.88..4.03 | 14.8..13.8x | 41.1..39.0%  |  5233..  5158x | 56.3..55.3%
     beta_crit      | 12.4..12.7%  | 3.99..3.91 | 14.2..14.3x | 39.4..40.2%  |  3133..  6480x | 55.8..55.8%
-    High-E rollover check (S3, alpha=2): chi_sh_kappa +/-30% shifts d2(200-600 keV) = 12.40..14.52 (d1 invariant at 3.17)
+    High-E rollover check (S3, alpha=2): chi_sh_kappa +/-30% shifts d2(200-600 keV) = 12.40..14.52 (d1=3.17)
 
-[SECTION 4] SOL2017-09-10 Quantitative Reconciliation (Fleishman+2022 vs Kontar+2023)
+[SECTION 4] SOL2017-09-10 Algebraic Reconciliation Bounds (Fleishman+2022 vs Kontar+2023)
   4A. Single-Power-Law Microwave Extrapolation Bias from Broken Spectrum:
     d1=3.42, E_b=158 keV, d2=5.0 -> single-PL MW extrap bias =   15.9x
     d1=3.42, E_b=158 keV, d2=5.5 -> single-PL MW extrap bias =   39.7x
@@ -129,23 +143,35 @@ PC-000757 VERIFICATION SUITE: COUPLED 3-ZONE MULTISCALE THEORY (M3Z-FP)
     f_V=0.50, eta=70%: n_cav_max=1.85e+09, n_th_cav=5.55e+08 | beta_nth=0.015 | n_vol_true=6.48e+08, n_MW_app(39.7x)=2.57e+10 | n_env(AIA)=1.41e+10
     f_V=1.00, eta=70%: n_cav_max=1.31e+09, n_th_cav=3.93e+08 | beta_nth=0.010 | n_vol_true=9.17e+08, n_MW_app(39.7x)=3.64e+10 | n_env(AIA)=nan
 
-[SECTION 5] Spatial Localization & 4-Model Scattering-Law Sensitivity (S0..S3)
-  5A. Spatial Localization Closures:
-    Chen+2020 (>300 keV): tau_X=0.043s, tau_bottle=0.80s (transport=18.7x), PDE G_{2+3}=10000.0x -> Y/X ratio>1868x (obs >100x), bottle share=99.95% (obs >99%)
-    Chen+2024 (50 keV upward SEP, L_CS=30 Mm): Pe_up=0.73, f_esc_up=0.44% (obs 0.1-1%)
-    Fleishman+2026 (100 keV bottle/leg, R_M=2.8, tau=30-100s): kinematic contrast=220-734x (obs ~10^3x)
+[SECTION 5] Revised Spatial-Localization Bounds (No Caps / No Hidden Factors / Self-Consistent tau_esc)
+            & 4-Model Scattering-Law Inversion (S0..S3)
+  5A-1. Chen+2020 (>300 keV Y-to-X localization; prior capped 1868x / 99.95% WITHDRAWN):
+    Pure transport (L_b=10 Mm, lam=1.5e8, R_M=3.5): tau_X=0.0430s, tau_bottle=0.802s -> 18.7x (94.9% in bottle; obs >100x / >99%)
+    Pure transport (B2a params: L_b=12 Mm, lam_300=3.81e+08, R_M=3.0): tau_bottle=0.557s -> 13.0x (92.8% in bottle)
+    0D PDE ablation audit: n(>300keV) full=1.56e+04 cm^-3 vs CS-only=1.30e-11 cm^-3 (frac=1.08e-21; ill-conditioned denominator)
+  5A-2. Chen+2024 (50 keV upward SEP escape; prior unstated f_open=0.10 -> 0.44% WITHDRAWN):
+    Exact 1D advection-diffusion BVP verified (<1e-4): at lam=1.5e8 (Pe=0.73), tau_down=1.38s, tau_up(f_open=1)=9.64s
+    With f_open=1 (no unmodeled open-flux reduction): f_esc_up = 5.79% (lam=6e7, Pe=1.82), 12.50% (lam=1.5e8, Pe=0.73), 16.75% (lam=2.5e8, Pe=0.44)
+    Reaching obs 0.1-1% requires EITHER external f_open = 0.0070-0.0707 (at lam=1.5e8) OR lam_mfp <= 2.58e+07 cm (at f_open=1)
+  5A-3. Fleishman+2026 (100 keV, R_M=2.8, L_b=8 Mm; prior hardcoded 30-100s / 220-734x WITHDRAWN):
+    Own tau_esc at lam=6.0e+07 cm: tau_esc=1.365 s -> kinematic contrast = 10.0x (vs obs ~10^3x & 15-30s delays)
+    Own tau_esc at lam=1.8e+08 cm: tau_esc=0.609 s -> kinematic contrast =  4.5x (vs obs ~10^3x & 15-30s delays)
+    Own tau_esc at lam=2.5e+08 cm: tau_esc=0.508 s -> kinematic contrast =  3.7x (vs obs ~10^3x & 15-30s delays)
+    Model inversion for obs 15-30s delays (kinematic contrast 110-220x):
+      Strong-diff branch: lam_mfp = 2.33e+06 - 4.69e+06 cm (23-47 km, 38-77x shorter than B5 lam0=1.8e8)
+      Weak-diff branch:   lam_mfp = 5.69e+11 - 1.19e+12 cm -> RULED OUT by Coulomb ceiling lam_Coul(100 keV, n=1.5e10) = 2.16e+11 cm (tau_esc <= 6.20 s)
   5B. Trapping Ratio R_trap(E) = v*tau_esc/(2 L_b) & Flux Index Shift (delta_LT^flux - delta_FP^flux):
-    [Strong-Diff (Kontar+2014: lam0=2e8 cm, R_M=3.0)]
+    [Strong-Diff (Kontar+2014 regime: lam0=2e8 cm, R_M=3.0)]
       S0 Constant (a=0)        | R_trap(25,45,100,300)=(  7.0,  7.0,   7.0,    7.0) | d_LT^flux - d_FP^flux = -0.00
       S1 Kolmogorov (a=1/3)    | R_trap(25,45,100,300)=(  7.2,  6.7,   6.2,    5.5) | d_LT^flux - d_FP^flux = +0.11
       S2 Bohm (a=1)            | R_trap(25,45,100,300)=(  7.5,  6.2,   5.0,    4.1) | d_LT^flux - d_FP^flux = +0.29
       S3 Steep/Whistler (a=2)  | R_trap(25,45,100,300)=(  7.9,  5.5,   4.1,    4.0) | d_LT^flux - d_FP^flux = +0.48
-    [Weak-Diff Mirror (Mondal+2024: lam0=4.0e10 cm, R_M=4.5)]
+    [Weak-Diff Mirror (Mondal+2024 parametric inversion: lam0=4.0e10 cm, R_M=4.5)]
       S0 Constant (a=0)        | R_trap(25,45,100,300)=( 21.3, 21.3,  21.3,   21.3) | d_LT^flux - d_FP^flux = -0.00
       S1 Kolmogorov (a=1/3)    | R_trap(25,45,100,300)=( 20.8, 22.4,  25.0,   29.4) | d_LT^flux - d_FP^flux = -0.13
       S2 Bohm (a=1)            | R_trap(25,45,100,300)=( 19.9, 24.9,  34.9,   59.4) | d_LT^flux - d_FP^flux = -0.41
       S3 Steep/Whistler (a=2)  | R_trap(25,45,100,300)=( 18.6, 29.4,  59.5,  186.0) | d_LT^flux - d_FP^flux = -0.84
-  5C. Full Coupled M3Z-FP PDE Sensitivity Across Scattering Models S0..S3 (Bethe-Heitler HXR Ratio):
+  5C. Coupled M3Z-FP Sensitivity Across Scattering Models S0..S3 (Bethe-Heitler HXR Ratio):
     S0 Constant (a=0)        | peak n_nth= 23.9% | d1=2.38, d2= 4.47 | R_HXR(30keV)=0.189 (13.7x free) | |dU/U|=6.0e-16
     S1 Kolmogorov (a=1/3)    | peak n_nth= 25.0% | d1=2.47, d2= 5.53 | R_HXR(30keV)=0.203 (11.2x free) | |dU/U|=1.1e-15
     S2 Bohm (a=1)            | peak n_nth= 26.7% | d1=2.70, d2= 8.06 | R_HXR(30keV)=0.231 (8.4x free) | |dU/U|=8.0e-16
@@ -159,6 +185,6 @@ PC-000757 VERIFICATION SUITE: COUPLED 3-ZONE MULTISCALE THEORY (M3Z-FP)
     Np=240, dt=0.05s | n_nth(15s)=20.061% | d1(15s)=2.665 | d2(15s)=5.137 | |dU/U|=5.36e-16
     -> PASS: Fine-grid relative change in n_nth(15s) = 0.25% (coarse: 9.59%)
 
-==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED IN 17.72 SECONDS.
-==============================================================================
+================================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 18.95 SECONDS.
+================================================================================

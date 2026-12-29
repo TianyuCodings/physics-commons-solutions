@@ -1,6 +1,6 @@
 ==============================================================================
 PART 1: THEOREM 1 — UNIFIED TWO-FLUID MASTER RICCATI ODE, FULL SPECTRAL PDE,
-        AND SEMI-COLLISIONAL IDEAL-TEARING ONSET
+        NEW SEMI-COLLISIONAL IDEAL TEARING & DEL SARTO+ (2016) EQUIVALENCE
 ==============================================================================
 [Check 1.0] Spectral derivative accuracy: err(d/dy)=4.00e-12, err(d2/dy2)=1.40e-08
 
@@ -18,10 +18,10 @@ PART 1: THEOREM 1 — UNIFIED TWO-FLUID MASTER RICCATI ODE, FULL SPECTRAL PDE,
   Resistive MHD (peak)      : g_ODE=6.229165e-04, g_PDE=6.215089e-04, rel_diff=0.226%
   Semi-collisional (peak)   : g_ODE=3.334707e-04, g_PDE=3.334581e-04, rel_diff=0.004%
   Hybrid SC + de            : g_ODE=3.370188e-04, g_PDE=3.370079e-04, rel_diff=0.003%
-  Collisionless KAW         : g_ODE=6.221406e-05, g_PDE=6.223135e-05, rel_diff=0.028%
-  Purely Inertial RMHD      : g_ODE=9.698412e-06, g_PDE=9.697774e-06, rel_diff=0.007%
+  Collisionless KAW         : g_ODE=6.221406e-05, g_PDE=6.223142e-05, rel_diff=0.028%
+  Purely Inertial RMHD      : g_ODE=9.698412e-06, g_PDE=9.697773e-06, rel_diff=0.007%
 
-[Check 1.3] Direct Full-PDE Proof of Semi-Collisional Ideal Tearing:
+[Check 1.3] Direct Full-PDE Proof of NEW Semi-Collisional Ideal Tearing (Eq. 1.11):
   Harris (p=1): a/L = (rho_tau/L)^(1/3) * S_L^(-1/6), fixed rho_tau/L = 1e-4:
     S_L=1e+09: a/L=1.4678e-03, kmax*a=0.1471, gmax*tau_L(ODE)=0.72936, gmax*tau_L(PDE)=0.72875 [exact (2/pi)^(2/3)=0.74004]
     S_L=1e+10: a/L=1.0000e-03, kmax*a=0.1339, gmax*tau_L(ODE)=0.72395, gmax*tau_L(PDE)=0.72382 [exact (2/pi)^(2/3)=0.74004]
@@ -32,6 +32,12 @@ PART 1: THEOREM 1 — UNIFIED TWO-FLUID MASTER RICCATI ODE, FULL SPECTRAL PDE,
     S_L=1e+12: a/L=1.1659e-03, kmax*a=6.7435e-02, gmax*tau_L(ODE)=0.56263
     S_L=1e+14: a/L=6.3096e-04, kmax*a=4.1436e-02, gmax*tau_L(ODE)=0.58668
     S_L=1e+16: a/L=3.4145e-04, kmax*a=2.5809e-02, gmax*tau_L(ODE)=0.59742
+
+[Check 1.4] Del Sarto et al. (2016, Eqs. 18-19) Identity with Eq. (1.12) & p-Invariant Crossovers:
+  Verified algebraically to machine precision (<1e-14) for p in {0.5, 1, 1.5, 2, 3}:
+    (eps_d*)^((2+p)/(6+12p))*(rho_tau*)^(1/3) === (rho_tau/L)^(1/3)*(d_e/L)^((p+2)/(3(2p+1))) [Del Sarto+ 2016 Eq. 19]
+    RMHD <-> SC boundary S_L = (L/rho_tau)^2 and SC <-> CL boundary S_L = (L/d_e)^2 strictly p-independent.
+  Del Sarto+ (2016) p=1 Harris exact prefactor check (de/L=1e-7..1e-9): gmax*tau_L=[0.6345, 0.63594, 0.63638] [exact 2/pi=0.63662]
 
 ==============================================================================
 PART 2: THEOREM 2 — DYNAMICAL LEAST-TIME DISRUPTION (LAMBERT W_{-1} THEORY
@@ -72,23 +78,52 @@ PART 3: THEOREM 3 — 3D OBLIQUE GUIDE-FIELD GYROTROPIC-MHD TEARING,
   b_g= 2.0: kappa_c(formula)=0.365373, kappa_c(root)=0.365373 (diff=2.2e-16)
   b_g= 5.0: kappa_c(formula)=0.339117, kappa_c(root)=0.339117 (diff=6.7e-16)
 
-[Check 3.3] Full 5-variable Chebyshev Spectral PDE Proof of 3D Oblique Symmetry Breaking (b_g=0, S=1e6):
-  Sub-crit CGL b0=0.5, db=0    (kap=0.429, th*= 0.00d): g(0)=5.3524e-04, g(th*)=5.3524e-04 | enh PDE=1.0000 vs TH=1.0000 (rel=0.00%) | g(th*)S^0.5=0.5352
-  Super-crit CGL b0=2.0, db=0  (kap=0.750, th*=35.26d): g(0)=4.3130e-04, g(th*)=4.5963e-04 | enh PDE=1.0657 vs TH=1.0746 (rel=0.83%) | g(th*)S^0.5=0.4596
-  High-beta CGL b0=10, db=0    (kap=0.938, th*=43.09d): g(0)=3.0199e-04, g(th*)=4.3019e-04 | enh PDE=1.4246 vs TH=1.4372 (rel=0.88%) | g(th*)S^0.5=0.4302
-  High-beta CGL b0=50, db=0    (kap=0.987, th*=44.62d): g(0)=2.0283e-04, g(th*)=4.2370e-04 | enh PDE=2.0890 vs TH=2.0947 (rel=0.28%) | g(th*)S^0.5=0.4237
-  Firehose CGL b0=1, db=+1.5   (kap=0.947, th*=43.41d): g(0)=2.0282e-04, g(th*)=3.0927e-04 | enh PDE=1.5248 vs TH=1.4964 (rel=1.90%) | g(th*)S^0.5=0.3093
-  Dbl-Isoth Firehose db=+1.6   (kap=0.889, th*=41.41d): g(0)=2.3335e-04, g(th*)=2.9351e-04 | enh PDE=1.2578 vs TH=1.2613 (rel=0.28%) | g(th*)S^0.5=0.2935
+[Check 3.3] Full 5-variable Chebyshev Spectral PDE Proof of 3D Oblique Symmetry Breaking (S=1e6):
+  Sub-crit CGL b0=0.5, db=0 (bg=0)     (kap=0.429, th*= 0.00d): g(0)=5.3524e-04, g(th*)=5.3524e-04 | enh PDE=1.0000 vs TH=1.0000 (rel=0.00%) | g(th*)S^0.5=0.5352
+  Super-crit CGL b0=2.0, db=0 (bg=0)   (kap=0.750, th*=35.26d): g(0)=4.3130e-04, g(th*)=4.5963e-04 | enh PDE=1.0657 vs TH=1.0746 (rel=0.83%) | g(th*)S^0.5=0.4596
+  High-beta CGL b0=10, db=0 (bg=0)     (kap=0.938, th*=43.09d): g(0)=3.0199e-04, g(th*)=4.3019e-04 | enh PDE=1.4246 vs TH=1.4372 (rel=0.88%) | g(th*)S^0.5=0.4302
+  High-beta CGL b0=50, db=0 (bg=0)     (kap=0.987, th*=44.62d): g(0)=2.0283e-04, g(th*)=4.2370e-04 | enh PDE=2.0890 vs TH=2.0947 (rel=0.28%) | g(th*)S^0.5=0.4237
+  Firehose CGL b0=1, db=+1.5 (bg=0)    (kap=0.947, th*=43.41d): g(0)=2.0282e-04, g(th*)=3.0927e-04 | enh PDE=1.5248 vs TH=1.4964 (rel=1.90%) | g(th*)S^0.5=0.3093
+  Dbl-Isoth Firehose db=+1.6 (bg=0)    (kap=0.889, th*=41.41d): g(0)=2.3335e-04, g(th*)=2.9351e-04 | enh PDE=1.2578 vs TH=1.2613 (rel=0.28%) | g(th*)S^0.5=0.2935
+  Finite-guide CGL b0=10, db=0 (bg=1)  (kap=0.938, th*=20.65d): g(0)=4.4081e-04, g(th*)=4.4836e-04 | enh PDE=1.0171 vs TH=1.0286 (rel=1.11%) | g(th*)S^0.5=0.4484
 
 ==============================================================================
-PART 4: THEOREM 4 — NORMAL-FIELD BREAKDOWN (INVISCID & VISCO-RESISTIVE
-        ANISOTROPIC MHD) + COLLISIONLESS MAGNETOTAIL B_z-HUMP STABILITY
+PART 4: THEOREM 4 — NORMAL-FIELD MIDPLANE TERM-BALANCE (NON-ONSET PROOF),
+        DYNAMICAL BROADENING SUPPRESSION, & MAGNETOTAIL B_z-HUMP STABILITY
 ==============================================================================
-[Check 4.1] Exact Normal-Field Inner-Balance Breakdown Scaling with Anisotropy A = 1 - dbeta0/2 (Sa=1e4):
-  A=0.25 | Inviscid: xi_c=1.5163e-03, xi_c*A^(1/4)*S^(3/4)=1.0722 | Viscous(Pr=20): xi_c=6.6490e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.2856
-  A=0.50 | Inviscid: xi_c=1.2878e-03, xi_c*A^(1/4)*S^(3/4)=1.0829 | Viscous(Pr=20): xi_c=5.1941e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.3024
-  A=1.00 | Inviscid: xi_c=1.0810e-03, xi_c*A^(1/4)*S^(3/4)=1.0810 | Viscous(Pr=20): xi_c=4.0505e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.3171
-  A=2.00 | Inviscid: xi_c=8.9360e-04, xi_c*A^(1/4)*S^(3/4)=1.0627 | Viscous(Pr=20): xi_c=3.1536e-03, xi_c*A^(3/8)*Pr^(-3/8)*S^(3/4)=1.3299
+[Check 4.1a] Frozen-Harris Eigenvalue Invariance Across xi_bal (NOT an Onset/Breakdown Criterion):
+  Sa=1e4, A=1, Pr_m=0.01, k=0.130 (reproducing reviewer check):
+    xi=0.0000e+00: gamma=0.006005, midplane_ratio=0.0000
+    xi=xi_bal=1.0810e-03: gamma=0.006025 (+0.32%), midplane_ratio=1.0000
+    xi=2.0000e-03: gamma=0.006076 (+1.17%), midplane_ratio=1.7735
+    xi=5.0000e-03: gamma=0.006270 (+4.40%), midplane_ratio=4.2397 (smooth rise, NO stabilization)
+  Sa=1e6, A=1, Pr_m=0, k=0.04111 (N=200 half-domain, confirming Fourier gauge-invariance corollary):
+    xi=0: gamma=6.213271e-04 | xi=S^(-3/4)=3.162e-05: gamma=6.214913e-04 (+0.026%, r=0.91) | xi=2*S^(-3/4): gamma=6.219820e-04 (+0.105%, r=1.71)
+
+[Check 4.1b] Corrected Midplane Term-Balance Scale xi_bal at TRUE k_max (MHD & Exact Two-Fluid KAW):
+  Inviscid (Sa=1e5, Pr_m=0) A=0.25: true k_max=0.08832 (k*A^(1/8)*S^(1/4)=1.3207), xi_bal=3.2913e-04, xi_bal*A^(3/8)*S^(3/4)=1.1005
+  Inviscid (Sa=1e5, Pr_m=0) A=0.50: true k_max=0.08135 (k*A^(1/8)*S^(1/4)=1.3266), xi_bal=2.5508e-04, xi_bal*A^(3/8)*S^(3/4)=1.1061
+  Inviscid (Sa=1e5, Pr_m=0) A=1.00: true k_max=0.07488 (k*A^(1/8)*S^(1/4)=1.3315), xi_bal=1.9759e-04, xi_bal*A^(3/8)*S^(3/4)=1.1112
+  Inviscid (Sa=1e5, Pr_m=0) A=2.00: true k_max=0.06888 (k*A^(1/8)*S^(1/4)=1.3357), xi_bal=1.5300e-04, xi_bal*A^(3/8)*S^(3/4)=1.1158
+  Viscous  (Sa=1e6, A=1.0)  Pr_m=  100.0: true k_max=0.03974, xi_bal=1.8667e-04, xi_bal*Pr^(-3/8)*S^(3/4)=1.0497
+  Viscous  (Sa=1e6, A=1.0)  Pr_m= 1000.0: true k_max=0.05214, xi_bal=4.3316e-04, xi_bal*Pr^(-3/8)*S^(3/4)=1.0272
+  Viscous  (Sa=1e6, A=1.0)  Pr_m=10000.0: true k_max=0.06882, xi_bal=1.0067e-03, xi_bal*Pr^(-3/8)*S^(3/4)=1.0067
+  Exact Two-Fluid KAW Midplane Balance Identity xi_bal^KAW = gamma^2 d_eff^2 / (k rho_tau^2) [prefactor = 1.0000]:
+    SC (Sa=1e8,  rhot=0.10)  : xi_bal=1.9481e-08, exact g^2*d_eff^2/(k*rhot^2)=1.9505e-08 (ratio=0.998736)
+    SC (Sa=1e10, rhot=0.10)  : xi_bal=1.2085e-10, exact g^2*d_eff^2/(k*rhot^2)=1.2086e-10 (ratio=0.999955)
+    SC (Sa=1e12, rhot=0.10)  : xi_bal=7.4824e-13, exact g^2*d_eff^2/(k*rhot^2)=7.4823e-13 (ratio=1.000008)
+    SC (Sa=1e10, rhot=0.05)  : xi_bal=3.2169e-10, exact g^2*d_eff^2/(k*rhot^2)=3.2181e-10 (ratio=0.999649)
+    SC (Sa=1e10, rhot=0.20)  : xi_bal=4.5339e-11, exact g^2*d_eff^2/(k*rhot^2)=4.5339e-11 (ratio=1.000001)
+    CL (de=1e-3, rhot=0.10)  : xi_bal=4.7194e-11, exact g^2*d_eff^2/(k*rhot^2)=4.7194e-11 (ratio=0.999986)
+    CL (de=1e-4, rhot=0.10)  : xi_bal=2.4202e-14, exact g^2*d_eff^2/(k*rhot^2)=2.4202e-14 (ratio=1.000012)
+    CL (de=1e-5, rhot=0.10)  : xi_bal=1.1702e-17, exact g^2*d_eff^2/(k*rhot^2)=1.1702e-17 (ratio=1.000017)
+    CL (de=1e-4, rhot=0.20)  : xi_bal=1.9540e-14, exact g^2*d_eff^2/(k*rhot^2)=1.9540e-14 (ratio=1.000013)
+
+[Check 4.1c] Genuine Growth-Rate Suppression in Self-Consistently Broadening Sheet (Sa=1e5, xi=5e-5):
+  A=0.25, Pr_m=0.0: g_max(0)=1.375e-03 -> g_max(2)=7.229e-05 (19.0x drop) | N_max(2)=51.48 | N*A^(1/4)=36.40
+  A=1.00, Pr_m=0.0: g_max(0)=1.952e-03 -> g_max(2)=8.559e-05 (22.8x drop) | N_max(2)=36.33 | N*A^(1/4)=36.33
+  A=2.00, Pr_m=0.0: g_max(0)=2.325e-03 -> g_max(2)=1.026e-04 (22.7x drop) | N_max(2)=30.56 | N*A^(1/4)=36.34
+  A=1.00, Pr_m=2.0: g_max(0)=1.414e-03 -> g_max(2)=6.427e-05 (22.0x drop) | N_max(2)=25.91 | N*A^(1/4)=25.91
 
 [Check 4.2] Collisionless Magnetotail Uniform-B_z Bounce-Averaged Lembege-Pellat Cutoff mu_c(Theta_i, L_z/d_i):
   L_z/d_i=1.0, Theta_i=0.5 (nu=0.8229): exact mu_c=1.7832, WKB=1.5198 (curvature relaxation +17.3%)
@@ -115,5 +150,5 @@ PART 5: QUANTITATIVE REGIME CLASSIFICATION FOR BENCHMARK PLASMA SYSTEMS
   Earth Magnetotail (guide-field)    | stat: 6.83e-03 (Coll-less-IT) | dyn: a_d/L=1.92e-03, a_d/rhot=  0.4, rhot/din= 15.5, de/d_eta=54485.49 -> Direct-Kinetic
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 52.9s!
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 30.6s!
 ==============================================================================

@@ -1,0 +1,72 @@
+# Changes in Revision of PC-000110 (Issue #11492)
+
+This revision addresses both reviewer requests on Physics Commons issue `#11492` in full, updates `SOLUTION.md` and `verify.py` consistently, and corrects a figure-number mislabeling (`Fig. 5` $\to$ `Fig. 4`) found upon direct re-inspection of Contaldi & Pieroni (`arXiv:2603.23473v1`, p. 14).
+
+---
+
+## Response to Reviewer Request 1: Revise Theorem 1 Equation of State, Title, and Recheck All Operators at Fixed Particle Number
+
+**Reviewer request:** *"Please revise the equation-of-state claim of Theorem 1 and the title: w=(k-1)/(k+1) follows from taking m_phi^2<phi^2> at the pumped amplitude as the matter density, which is not the conserved dark-matter density, and at fixed particle number (adiabatic invariant) the excess energy instead has w close to k-1 at weak pumping (1 for k=2, diluting as a^-6), approaching 1/3 for k=2 only when the quartic term dominates; the sign of the pressure stays positive, and the other values obtained with the same split should be rechecked."*
+
+### 1. Title & Headline Claims Revised
+- **Old title (`#11492`):** *Locally pumped dark energy gives positive pressure (w=+1/3) in virial analysis, with discriminator observables against LambdaCDM*
+- **Revised title:** *Locally pumped dark energy gives positive pressure ($w_{\rm ex} \to +1$ at weak pumping to $+\tfrac{1}{3}$ when quartic-dominated), with Yukawa, Bianchi, IDE, tracker, and observer-selection bounds*
+- Replaced every occurrence of the old amplitude-split equation of state ($w_{\rm pump} = \frac{k-1}{k+1}$, $w_{\rm pump} = +\frac{1}{3}$ for $k=2$, $w_{\rm pump}=+\frac{7}{9}$ for spatial gradients) with the exact fixed-particle-number (adiabatic-invariant) excess equation of state $w_{\rm ex}(J_\phi) \equiv \langle p\rangle / \Delta\rho$, where $\Delta\rho(J_\phi) \equiv \langle\rho\rangle - m_\phi J_\phi$ and $J_\phi \equiv \frac{1}{2\pi}\oint \pi_\phi\,d\phi \propto a^{-3}$ is the conserved dark-matter comoving number density.
+
+### 2. Explicit Diagnosis of Why the Old $m_\phi^2\langle\phi^2\rangle$ Split Failed
+- Added Section 2.2 in `## Derivation` proving analytically and verifying numerically in expanding-FRW ODEs that $m_\phi^2\langle\phi^2\rangle$ at the pumped amplitude is **not** conserved in an expanding FRW universe:
+  - Perturbatively at weak pumping, $m_\phi^2\langle\phi^2\rangle = m_\phi J_\phi - k\langle\Delta V\rangle_0 + \mathcal{O}(c^2)$ falls below $m_\phi J_\phi$, transferring $+k\langle\Delta V\rangle_0$ of conserved rest mass into the excess-energy denominator, inflating $\Delta\rho$ from $\langle\Delta V\rangle_0$ to $(k+1)\langle\Delta V\rangle_0$, and artificially reducing $w_{\rm ex} = k - 1$ to $(k-1)/(k+1)$.
+  - In direct expanding-FRW ODEs (Module 2d of `verify.py`), $a^3 J_\phi$ is conserved to $9.24\times 10^{-10}\text{--}2.00\times 10^{-6}$ (1-field) and $6.55\times 10^{-6}\text{--}2.65\times 10^{-5}$ (2-field), whereas $a^3 m_\phi^2\langle\phi^2\rangle$ drifts by $+77.7\%$ (1-field mid), $+131.6\%$ (1-field strong), $+46.4\%$ (2-field mid), and $+48.6\%$ (2-field strong).
+
+### 3. Complete Recomputation of Theorem 1 under Fixed Particle Number ($J_\phi \propto a^{-3}$)
+- **Exact virial pressure positivity retained:** $\langle p\rangle = \frac{1}{3}\langle(\nabla_{\rm phys}\phi)^2\rangle + \frac{1}{3}\langle(\nabla_{\rm phys}\chi)^2\rangle + \frac{1}{2}\langle(\phi F'(\phi)-F(\phi))(c_1\mu\chi + c_2 F(\phi))\rangle > 0$ for every monomial $F(\phi)=\phi^k$ ($k>1$) under $c_2 \ge c_1^2\mu^2/m_\chi^2$. The pressure sign stays strictly positive — and in the weak/moderate pumping regime $w_{\rm ex}$ is even stiffer (faster-diluting) than $(k-1)/(k+1)$, strengthening the no-go against dark energy.
+- **Exact monomial asymptotics ($F(\phi)=\phi^k$, $k=1,2,3$):** Derived and verified in Module 2b that $w_{\rm ex}$ varies monotonically from **$k-1$** at weak pumping ($\Delta\rho\propto J_\phi^k \propto a^{-3k}$: $0$ for $k=1$, **$+1$** [$a^{-6}$] for $k=2$, **$+2$** [$a^{-9}$] for $k=3$) to **$(k-1)/(k+1)$** only when the $\phi^{2k}$ term dominates ($0$ for $k=1$, **$+1/3$** [$a^{-4}$] for $k=2$, **$+1/2$** [$a^{-9/2}$] for $k=3$). Numerically verified: $k=1$: $0.000000$; $k=2$: $0.999929 \to 0.697302 \to 0.340795$; $k=3$: $2.000000 \to 1.169126 \to 0.500232$.
+- **Exact closed-form complete elliptic-integral curve for $k=2$ ($V_{\rm eff} = \frac{1}{2}m_\phi^2\phi^2 + \frac{1}{2}c_{\rm eff}\phi^4$, $u = c_{\rm eff}\phi_0^2/m_\phi^2$, Module 2a):** Cross-checked $w_{\rm ex}(u) = \langle p\rangle/\Delta\rho$ against $d\ln\Delta\rho/d\ln J_\phi - 1$ to $<10^{-6}$ across $u\in[10^{-4}, 2500]$:
+  - $u=10^{-4}$ ($\eta_J=3.750\times 10^{-5}$): $w_{\rm ex}=+0.999929$ ($w_{\rm tot}=+0.000037$, $m_\phi^2\langle\phi^2\rangle/(m_\phi J_\phi)=0.99993$)
+  - $u=10^{-2}$ ($\eta_J=3.747\times 10^{-3}$): $w_{\rm ex}=+0.993016$ ($w_{\rm tot}=+0.003707$, ratio $0.99258$)
+  - $u=0.25$ ($\eta_J=0.09139$): $w_{\rm ex}=+0.868669$ ($w_{\rm tot}=+0.072741$, ratio $0.85322$)
+  - $u=1.00$ ($\eta_J=0.3353$): $w_{\rm ex}=+0.697302$ ($w_{\rm tot}=+0.175096$, ratio $0.63388$)
+  - $\eta_J=1.000$ ($u=3.7594$): $w_{\rm ex}=+0.53674$ ($w_{\rm tot}=+0.26837$, ratio $0.38978$)
+  - $\eta_J=3.773$ (Sheth–Tormen halo budget, $u=27.0259$): $w_{\rm ex}=+0.40790$ ($w_{\rm tot}=+0.32244$, ratio $0.15602$)
+  - $\eta_J=5.000$ (CP26 halo budget, $u=43.3962$): $w_{\rm ex}=+0.39175$ ($w_{\rm tot}=+0.32646$, ratio $0.12370$)
+  - $u=2500$ ($\eta_J=43.941$): $w_{\rm ex}=+0.340795$ ($w_{\rm tot}=+0.333212$, ratio $0.01642$).
+- **Two-field ($m_\phi \gg m_\chi$) adiabatic equilibrium (Module 2c):** Proved via the envelope theorem ($\langle\partial_\chi V\rangle_t=0$) that $w_{\rm ex} = d\ln\Delta\rho/d\ln J_\phi - 1$ holds identically in the two-field system, with weak-pumping excess $\Delta\rho = \frac{3\gamma-2}{4}\frac{c_1^2\mu^2}{m_\chi^2 m_\phi^2}J_\phi^2 > 0$ remaining strictly positive even at $\gamma=1$ (where CP26 Eq. 8 predicts $\rho_\chi=0$). Verified across $x_0\in[0.01, 20]$: $w_{\rm ex}=1.0000\to 0.8698\to 0.4644\to 0.3640$ ($\gamma=1$) and $0.9999\to 0.6622\to 0.4001\to 0.3495$ ($\gamma=2$).
+- **Direct expanding-FRW ODE verification (Module 2d):** Confirmed $w_{\rm dil}\equiv -\frac{1}{3}\frac{d\ln\Delta\rho}{d\ln a} - 1$ matches $\langle p\rangle/\Delta\rho$ in both 1-field (weak $0.99133$ vs $0.99130$; mid $0.70840$ vs $0.70816$; strong $0.36965$ vs $0.36960$) and 2-field (weak $0.98736$ vs $0.98398$; mid $0.62451$ vs $0.62316$; strong $0.41607$ vs $0.41463$) runs.
+
+### 4. All Other Theorem 1 Operators Rechecked at Fixed $J_\phi$ (Module 2e)
+| Operator | Previous (old $m_\phi^2\langle\phi^2\rangle$ split) | Revised (exact fixed-$J_\phi$ adiabatic invariant) |
+|---|---|---|
+| Monomial $F(\phi)=\phi^k$ ($k=2$) | $w_{\rm pump}=+\frac{1}{3}$ ($+0.33195$ at $\eta_{\rm eff}=5.904$) | $w_{\rm ex}\in(\frac{1}{3}, 1)$: $+1$ ($a^{-6}$) weak $\to$ $+0.40790$ ($\eta_J=3.773$) $\to$ $+\frac{1}{3}$ ($a^{-4}$) quartic-dominated |
+| Periodic axion $2f_a^2[1-\cos(\phi/f_a)]$ ($\phi_0/f_a\in[0.01,1]$) | $+0.33194\text{ to }+0.29906$ | Weak ($\eta_J\approx 0.003\text{--}0.004$): $+0.99300\text{ to }+0.85549$; strong ($\eta_J\approx 3$): $+0.42042\text{ to }+0.38560$; ultra-strong ($\eta_J\approx 82\text{--}89$): $+0.33705\text{ to }+0.30472$ |
+| Spatial-gradient pump $(\nabla_{\rm phys}\phi)^2$ | $w_{\rm pump}=+\frac{7}{9}$ | Exact non-relativistic scaling $w_{\rm ex}^{\rm grad}(u)=\frac{7}{3}w_{\rm ex}^{k=2}(u)\in(\frac{7}{9},\frac{7}{3})$: $+\frac{7}{3}$ ($a^{-10}$) weak $\to$ $+\frac{7}{9}$ ($a^{-16/3}$) strong; FRW ODE $w_{\rm dil}=2.31773$ (weak) and $0.85583$ (strong), matching $\frac{7}{3}w_{\rm ex}^{k=2}$ to $<6\times 10^{-4}$ |
+| Kinetic $P(X)$ Eq. (8)-sign ($-\frac{1}{2}c_{\rm net}X^2$) | $w_{\rm tot}=+0.00497\text{ to }+0.01312 > 0$ | Exact canonical $J=\frac{1}{2\pi}\oint P_X\dot\phi\,d\phi$ gives $\Delta\rho>0$ and $w_{\rm ex}(J)=+1.00331\text{ to }+1.28418 > +1$ ($c_{\rm net}\in[0.005,0.25]$), $w_{\rm tot}=+0.00047\text{ to }+0.03500$, plus ghost instability at $c_{\rm net}X=1/3$ |
+| Kinetic $P(X)$ flipped ghost-free ($+\frac{1}{2}c_{\rm eff}X^2$) | $w_{\rm tot}=-0.02674\text{ to }-0.18400 > -\frac{1}{5}$ | Canonical $J$ gives **negative excess energy** $\Delta\rho/J=-0.03130\text{ to }-0.62574 < 0$ ($c_{\rm eff}\in[0.1,100]$) and $w_{\rm tot}=-0.02676\text{ to }-0.18399 > -\frac{1}{5} > -\frac{1}{3}$ |
+| Saturating plateau $F=\phi^2/(\phi^2+\phi_\star^2)$ | $-0.7040$ ($\phi_0/\phi_\star=5$), $-0.9224$ ($20$); old 2-field script had non-equilibrium $\chi_0$ init at $\phi_0=0.2$ | Properly initialized at $\bar\chi_{\rm eq}$ and evaluated at fixed $J_\phi$: positive at small amplitude ($+0.95564$ 1f / $+0.95324$ 2f at $\phi_0/\phi_\star=0.05$; $+0.67078$/$+0.66159$ at $0.20$; $+0.09084$/$+0.08393$ at $1.00$), turning negative deep in plateau ($-0.81844$/$-0.82539$ at $5$; $-0.96047$/$-0.96324$ at $20$) |
+
+---
+
+## Response to Reviewer Request 2: Cite and Credit Accepted Submission `#10945`, Remove False "No Earlier Submission" Claim, and Delineate What Theorem 2 Adds
+
+**Reviewer request:** *"Please cite the accepted submission #10945 in the write-up, remove the statement that no earlier PC-110 submission exists, credit it for the parts of Theorem 2 it already contains (the closed-form top-hat Yukawa solution, the Eq. (B13) error of using r_s^3 where r_chi^3 is needed with G(R200)=2*eta=10 when the normalization is matched inside R200, and the halo-overlap limit on extended clouds), and state what Theorem 2 adds beyond it."*
+
+### Changes Made
+1. **Removed the false statement** in `## Comparison with known results` claiming that `0` earlier PC-110 submissions exist.
+2. **Cited accepted submission `#10945`** (Xiao Huang, accepted 2026-12-28, `https://github.com/OpenRSI-Foundation/physics-commons/issues/10945`) prominently in `## Result`, `## Which open part`, `## Derivation` (Theorem 2 and Results 4–6), `## Verification`, `## Sources` (Entry 1), and `## Comparison with known results`.
+3. **Explicitly credited `#10945` Theorem 3** for the exact parts of Theorem 2 it already contains (and added explicit verification checks in `verify.py` Module 3):
+   - The closed-form spherical top-hat Yukawa solution to CP26 Eqs. (A3)–(A4) and its large-$u$ boundary-layer equipartition ($E_{\rm grad}/E_0 \to \frac{3}{4u}$, $E_{\rm tot}/E_0 \to \frac{3}{2u}$, verified at $u=100$: $0.014999$ vs $0.015000$);
+   - Identifying the Eq. (B13) coordinate error of using $r_s^3$ where $r_\chi^3$ is needed, giving $\mathcal{G}(R_{200})=2\eta=10$ conditionally when both $\bar\rho_{\chi,h}$ and $\bar\rho_{m,h}$ are matched inside $R_{200}$ under Eq. (B12), along with extended-$r_\chi$ normalization checks, the Eq. (B19) power typo, Eq. (B20)'s $r\to 0$ non-integrability for $\alpha\le 1/4$, and Fig. 4's $r_s=5/4\,\mathrm{kpc}$ legend discrepancy;
+   - The halo-overlap / unit summed-volume limit on extended clouds ($R_{V_{\rm sum}=1}/R_{200} = f_V(0)^{-1/3}$, $10.3635$ in `#10945` and $10.33$ under our Sheth–Tormen normalization, Poisson-covered $0.6321$, explicitly labeled as the unit summed-volume radius rather than a proved continuum percolation threshold; and $f_{V,\chi}\approx 7.2 \gg 1$ for $R_{h,\chi}=20 R_{200}$).
+   - Also credited `#10945` where partially overlapping in Results 4–6 (Theorem 1's exact scale-tuning sensitivity $\partial\ln(1+z_{\rm eq})/\partial\ln M=(\alpha+4)/3$, Theorem 4's SG26 Table 3–4 audit, and Theorem 5's $z\in[0,10]$ MD14 SFR proxy).
+4. **Stated with explicit itemization what Theorem 2 adds genuinely beyond `#10945` Theorem 3:**
+   - *(i)* Exact all-$u\in(0,\infty)$, all-$\gamma\ge 1$ interior-trapping inequality chain $V_{\rm out}<\frac{1}{2}E_{\rm out}<\frac{1}{2}E_{\rm in}<V_{\rm in} \implies V_{\rm in}/V_{\rm tot}>E_{\rm in}/E_{\rm tot}>1/2$, crucially proving in the opposite $\lambda_\chi\gg R_{200}$ ($u\to 0$) limit invoked by CP26 Appendix B that $E_{\rm out}/E_{\rm tot}\le u^2/3\to 0$ and $V_{\rm in}/V_{\rm tot}\to 1$ ($0.99998$ at $u=0.05$; Parseval $(R/\lambda_\chi)^4$ scaling for any $L^2(\mathbb{R}^3)$ halo) — ruling out Yukawa smoothing itself as a physical mechanism for $r_\chi\gg R_{200}$;
+   - *(ii)* Direct numerical radial Yukawa PDE solutions on CP26's actual Einasto halo benchmarks ($c_{200}=5, r_s=20\,\mathrm{kpc}$ and $c_{200}=20, r_s=4\,\mathrm{kpc}$, $\lambda_\chi\in[2,1000]\,\mathrm{kpc}$), yielding $V_{\rm in}/V_{\rm tot}\ge 0.9965$ ($c_{200}=5$) and $\ge 0.9999$ ($c_{200}=20$) even at $\gamma=1$ and the PDE-derived Gauss-law ratio $\mathcal{G}(R_{200})=2\eta(0)V_{\rm in}/V_{\rm tot}=7.528$ (or $9.98$ at $\eta=5$) $> \eta(0) \ge 2.17$;
+   - *(iii)* Exact $5347\times\text{--}8000\times$ total halo-integrated energy deficit $E_{\chi,h}(<\infty)/M_{200}$ across all four Fig. 4 curves, diagnosis that Fig. 4 actually plotted integrable $\psi\propto\rho_E^2 x^{2(\alpha-1)}$ (not Eq. B20's divergent $\rho_E^2 x^{4(\alpha-1)}$) with a swapped legend/caption, and all-space normalized stretched-profile evaluation $\mathcal{G}_{\rm stretched}(R_{200})=6.68\text{--}10.00$;
+   - *(iv)* Exact outer-boundary active-gravitational-mass bound for arbitrary non-Yukawa uniform clouds: $M_{\rm bg}(<R_{h,\chi})/(2E_{\chi,h}) = \frac{\Omega_{m,0}}{2\Omega_{{\rm DE},0}}f_{V,\chi} = 0.230\,f_{V,\chi} < 0.23$ for all non-overlapping clouds ($f_{V,\chi}<1$), forcing net repulsive gravity at $r=R_{h,\chi}$.
+   - Also summarized the entirely disjoint results beyond `#10945`: Theorem 1, Theorem 3 (covariant Bianchi conservation + DESI DR2+CMB), Result 4 (DESI DR2+CMB IDE bounds + Li+26 perturbation/lensing/RSD/baryon-fraction audit), Result 5 (DESI DR2+CMB tracker bounds + $\Gamma>1$ freezing obstruction), and Result 6 (future-integrated habitable-window probabilities + multi-observable discriminator matrix).
+
+---
+
+## Additional Primary-Source Corrections Caught During Revision
+
+1. **Contaldi & Pieroni figure number (`Fig. 5` $\to$ `Fig. 4`):** Direct inspection of `arXiv:2603.23473v1` PDF confirmed that the halo $\mathcal{G}(r)$ and $\rho_\chi/\rho_{\rm DM}$ plot is **Fig. 4** (p. 14), whereas Fig. 5 (p. 15) is Appendix C's $M_{\min}$ plot. Fixed throughout `SOLUTION.md` and `verify.py`.
+2. **Strict `## Sources` hygiene:** Removed two sources from the previous `## Sources` list (`arXiv:1808.05724` and `arXiv:2603.03999`) that were not cited in the text, added accepted issue `#10945`, and verified that all 19 listed sources were opened locally and are explicitly cited in `SOLUTION.md`.

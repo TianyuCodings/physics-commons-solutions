@@ -1,6 +1,6 @@
-==============================================================================
+================================================================================
 SECTION 1: EXACT DISCRETE VERIFICATION OF THEOREMS 1 & 2 (3-BIN 3D FFT)
-==============================================================================
+================================================================================
 Non-Gaussian regime mu_tot = [0.454  0.1316 0.0394]
   Theorem 1 analytical I(0)  = 0.002449020458
   Exact 3D-FFT discrete I(0) = 0.002449012462  (rel err = 3.265e-06)
@@ -13,23 +13,37 @@ Theorem 2B (finite-S PS sky eps_true=2.0, GCE overfit delta_A=+0.50):
   Exact formula eps/(1+dA)+B = 1.365932283103  (= 1.3333 + 0.0326, rel err = 3.823e-12)
   Net bias (E[eps_hat]/true) = 0.6830 (< 1: downward 'too dim' bias!)
 
-==============================================================================
-SECTION 2: 2D PIXEL-GRID CHECK & 812-WEEK FERMI-LAT CRAMÉR-RAO BOUNDS
-==============================================================================
+================================================================================
+SECTION 2: 2D PIXEL CHECK, IDEALIZED EXPECTED SENSITIVITY & PROFILING (REQ. 2)
+================================================================================
 2D 16x16 steep-cusp pixel-space check: I_exact=1.22936e+21, I_Parseval=1.20299e+21 (diff=-2.15%)
 3D gNFW (r<3 kpc) distance stats: d_eff=8.157 kpc, E[s^-4]/(E[s^-2])^2=1.0463
 F_gce(<3 kpc, 2-20 GeV) = 1.746e-07 ph/cm^2/s (19,839 ph)
 F_gce(ROI |b|>2, 80% unmasked) = 8.590e-08 ph/cm^2/s (9,762 ph)
-  f(5deg)=0.08 BPL : F90(256)=8.32e-12 (0.95 ph/src, N90=20,993) | F90(cont)=6.37e-12 (0.72 ph/src, N90=27,413) | 256 loss=41.4%
-  f(5deg)=0.08 PLEC: F90(256)=8.15e-12 (0.93 ph/src, N90=21,421) | F90(cont)=6.36e-12 (0.72 ph/src, N90=27,459) | 256 loss=39.1%
-  f(5deg)=0.10 BPL : F90(256)=6.62e-12 (0.75 ph/src, N90=26,384) | F90(cont)=5.07e-12 (0.58 ph/src, N90=34,454) | 256 loss=41.4%
-  f(5deg)=0.10 PLEC: F90(256)=6.49e-12 (0.74 ph/src, N90=26,904) | F90(cont)=5.06e-12 (0.58 ph/src, N90=34,487) | 256 loss=39.1%
-  f(5deg)=0.12 BPL : F90(256)=5.48e-12 (0.62 ph/src, N90=31,847) | F90(cont)=4.20e-12 (0.48 ph/src, N90=41,587) | 256 loss=41.4%
-  f(5deg)=0.12 PLEC: F90(256)=5.38e-12 (0.61 ph/src, N90=32,452) | F90(cont)=4.20e-12 (0.48 ph/src, N90=41,601) | 256 loss=39.1%
 
-==============================================================================
+Idealized unprofiled expected 90% sensitivity (fiducial schematic bg, NOT a sky bound):
+  f(5deg)=0.08 BPL : F90(256)=8.32e-12 (0.95 ph/src, mono N90=20,993) | F90(cont)=6.37e-12 (0.72 ph/src, mono N90=27,413) | 256 loss=41.4%
+  f(5deg)=0.08 PLEC: F90(256)=8.15e-12 (0.93 ph/src, mono N90=21,421) | F90(cont)=6.36e-12 (0.72 ph/src, mono N90=27,459) | 256 loss=39.1%
+  f(5deg)=0.10 BPL : F90(256)=6.62e-12 (0.75 ph/src, mono N90=26,384) | F90(cont)=5.07e-12 (0.58 ph/src, mono N90=34,454) | 256 loss=41.4%
+  f(5deg)=0.10 PLEC: F90(256)=6.49e-12 (0.74 ph/src, mono N90=26,904) | F90(cont)=5.06e-12 (0.58 ph/src, mono N90=34,487) | 256 loss=39.1%
+  f(5deg)=0.12 BPL : F90(256)=5.48e-12 (0.62 ph/src, mono N90=31,847) | F90(cont)=4.20e-12 (0.48 ph/src, mono N90=41,587) | 256 loss=41.4%
+  f(5deg)=0.12 PLEC: F90(256)=5.38e-12 (0.61 ph/src, mono N90=32,452) | F90(cont)=4.20e-12 (0.48 ph/src, mono N90=41,601) | 256 loss=39.1%
+
+Background spatial-shape sensitivity check (f(5deg)=0.10, nside=256):
+  Fiducial (b0=1.5, a=1.0, L=25, iso=0.08)         | BPL: F90=6.62e-12 (N90=26,384, loss=41.36%) | PLEC: F90=6.49e-12 (N90=26,904, loss=39.14%)
+  Steeper disk (b0=0.5, a=1.3, L=18, iso=0.05)     | BPL: F90=6.24e-12 (N90=27,980, loss=41.35%) | PLEC: F90=6.12e-12 (N90=28,547, loss=39.14%)
+  Flatter/thicker (b0=3.0, a=0.7, L=40, iso=0.15)  | BPL: F90=6.90e-12 (N90=25,308, loss=41.36%) | PLEC: F90=6.77e-12 (N90=25,787, loss=39.15%)
+  Purely exponential (exp(-|b|/4 - |l|/25)+0.08)   | BPL: F90=5.10e-12 (N90=34,257, loss=41.35%) | PLEC: F90=5.00e-12 (N90=34,948, loss=39.14%)
+
+2D ROI Nuisance-Parameter Profiling (Fiducial bg, f(5deg)=0.10, 2-20 GeV, nside=256):
+  BPL  | Diffuse-shaped pi0/IC clumping | unprof: F90=6.62e-12 (N90=26,384) | +pi0: F90=1.05e-11 (N90=16,641, ret= 39.8%) | +pi0+IC: F90=1.05e-11 (N90=16,607, ret= 39.6%)
+  BPL  | GCE-shaped pi0/IC mismodeling  | unprof: F90=6.62e-12 (N90=26,384) | +pi0: F90=1.27e-10 (N90= 1,378, ret=  0.3%) | +pi0+IC: F90=9.96e-10 (N90=   175, ret=  0.0%)
+  PLEC | Diffuse-shaped pi0/IC clumping | unprof: F90=6.49e-12 (N90=26,904) | +pi0: F90=9.86e-12 (N90=17,707, ret= 43.3%) | +pi0+IC: F90=9.97e-12 (N90=17,514, ret= 42.4%)
+  PLEC | GCE-shaped pi0/IC mismodeling  | unprof: F90=6.49e-12 (N90=26,904) | +pi0: F90=2.54e-11 (N90= 6,879, ret=  6.5%) | +pi0+IC: F90=2.94e-11 (N90= 5,930, ret=  4.9%)
+
+================================================================================
 SECTION 3: E_min SCAN (2.0 -> 0.5 GeV) — 1-BIN DEGRADATION vs MULTI-E GAIN
-==============================================================================
+================================================================================
 
 --- BPL (1409.0042) (fixed target parameter: F_eff in [2, 20] GeV; f_GCE(2 GeV)=0.12) ---
   E_min=2.0 (10b): I_1b/I_1b(2)=1.000 | I_m/I_m(2)=1.000 | I_m/I_1b=1.026 | Ip(pi0)/Im2=0.0027 | Ip(pi0+IC)/Im2=0.0000 | Ret(blz)=0.119 | Ret(FB)=0.252 | BR(pi0)=0.995
@@ -52,9 +66,9 @@ SECTION 3: E_min SCAN (2.0 -> 0.5 GeV) — 1-BIN DEGRADATION vs MULTI-E GAIN
   E_min=0.7 (15b): I_1b/I_1b(2)=1.232 | I_m/I_m(2)=2.222 | I_m/I_1b=1.979 | Ip(pi0)/Im2=0.7986 | Ip(pi0+IC)/Im2=0.2344 | Ret(blz)=0.137 | Ret(FB)=0.256 | BR(pi0)=0.594
   E_min=0.5 (16b): I_1b/I_1b(2)=0.930 | I_m/I_m(2)=2.378 | I_m/I_1b=2.803 | Ip(pi0)/Im2=1.1492 | Ip(pi0+IC)/Im2=0.2637 | Ret(blz)=0.150 | Ret(FB)=0.246 | BR(pi0)=0.458
 
-==============================================================================
+================================================================================
 SECTION 4: THEOREM 3 — EXACT FINITE-S 3D-FFT COMMON-SPEC MLE UNDER FP
-==============================================================================
+================================================================================
 Exact tensor decomposition max err = 5.55e-17 | Analytical LMP eta(0) = 1.0868
   S_eff= 0.1 ph/src: Multi-E MLE/true=1.0869 | 1-bin MLE/true=1.0010 | Ratio=1.0859
   S_eff= 0.5 ph/src: Multi-E MLE/true=1.0975 | 1-bin MLE/true=1.0167 | Ratio=1.0795
@@ -63,43 +77,124 @@ Exact tensor decomposition max err = 5.55e-17 | Analytical LMP eta(0) = 1.0868
   S_eff= 4.0 ph/src: Multi-E MLE/true=1.1991 | 1-bin MLE/true=1.1368 | Ratio=1.0547
   S_eff= 8.0 ph/src: Multi-E MLE/true=1.3917 | 1-bin MLE/true=1.3083 | Ratio=1.0638
 
-==============================================================================
-SECTION 5: THEOREM 4 — JOINT BULGE MSP CONSTRAINTS & FUNDAMENTAL-PLANE PINCH
-==============================================================================
-Exact Holst-Hooper 3PC calibration: L_50 = 1.024e+35 erg/s (= 5.12 * 2e34 erg/s; published kappa=5.1)
-  5x dimmer disk LF -> N_3PC = 7.76 | 39% disk LF -> N_3PC = 7.80 (agreement = 0.53%)
-Fundamental-Plane catch-22 for 5x dimmer bulge MSPs (at fixed B_*, eta_gamma):
-  Ec drops by 5^(7/16) = 2.022x; compensating requires eta_gamma x9.52 or B_* /279.5
-Exact common-spectrum bound (Ec=3.5 GeV): r(>10/2-20) = 0.0184 => F_eff(>10) <= 6.46e-13 < 1.0e-12 ph/cm^2/s!
+================================================================================
+SECTION 5: THEOREM 4A — RECOMPUTED FUNDAMENTAL-PLANE PINCH (< 1 PHOTON, REQ. 1)
+================================================================================
+Holst-Hooper 3PC calibration: L_50 = 1.024e+35 erg/s (= 5.12 * 2e34; published kappa=5.1)
+  5x dimmer disk LF -> N_3PC = 7.76 | 39% disk LF -> N_3PC = 7.80 (diff = 0.53%)
+Fundamental-Plane algebra (5x dimmer bulge MSPs): Ec /2.022, offset needs eta_gamma x9.52 or B_* /279.5
+McCann (2015) stacked disk MSPs (b=1, Gamma=1.46, Ec=3.60 GeV): E_peak = 1.94 GeV
 
-Joint 828-point (L0, sigma_L) scan (L_GCE=2.1e37, N_3PC<=7.8, N>=35k, eta*F_eff<=4*F_1g, E_pk in [1.5,2.8] GeV, M24 >10 GeV):
-  [Common Spectrum (Ec=3.5 GeV, beta=0, sig=0)] Pass(4: L_GCE+3PC+PRL26+E_pk)=473/828 | Pass(ALL 5: +M24)=  0/828 | max F_eff(>10)=6.42e-13
-  [Uncorrelated 3PC Scatter (beta=0, 0.35 dex)] Pass(4: L_GCE+3PC+PRL26+E_pk)=473/828 | Pass(ALL 5: +M24)= 63/828 | max F_eff(>10)=2.70e-12
-     -> log10(L0) in [30.00, 32.50], sigL in [1.10, 2.50], N_msp in [35,912, 936,378], E_pk in [1.58, 1.58] GeV
-     -> eta_256 in [1.0129, 1.0129], F_eff(>10) in [1.01e-12, 2.70e-12], N_sub10 in [473, 1089], ratio(14.2/2.2 GeV) in [2.3x, 2.3x]
-  [2-Regime FP (L_tr=1e+33, E_disk=1.8 GeV -> Ec_t=3.83, E_pk(5x-dim)=1.36)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  2/828 | Pass(ALL 5: +M24)=  2/828 | max F_eff(>10)=3.77e-12
-     -> log10(L0) in [32.30, 32.40], sigL in [1.30, 1.40], N_msp in [35,912, 39,501], E_pk in [1.52, 1.52] GeV
-     -> eta_256 in [1.0347, 1.0347], F_eff(>10) in [3.71e-12, 3.77e-12], N_sub10 in [1489, 1613], ratio(14.2/2.2 GeV) in [3.5x, 3.6x]
-  [2-Regime FP (L_tr=1e+33, E_disk=2.0 GeV -> Ec_t=4.29, E_pk(5x-dim)=1.52)] Pass(4: L_GCE+3PC+PRL26+E_pk)= 17/828 | Pass(ALL 5: +M24)= 14/828 | max F_eff(>10)=4.55e-12
-     -> log10(L0) in [32.00, 32.60], sigL in [0.80, 1.60], N_msp in [35,183, 58,388], E_pk in [1.52, 1.71] GeV
-     -> eta_256 in [1.0264, 1.0438], F_eff(>10) in [1.02e-12, 4.55e-12], N_sub10 in [1048, 1837], ratio(14.2/2.2 GeV) in [3.0x, 3.7x]
-  [2-Regime FP (L_tr=2e+33, E_disk=1.8 GeV -> Ec_t=4.44, E_pk(5x-dim)=1.21)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  0/828 | Pass(ALL 5: +M24)=  0/828 | max F_eff(>10)=0.00e+00
-  [2-Regime FP (L_tr=2e+33, E_disk=2.0 GeV -> Ec_t=4.96, E_pk(5x-dim)=1.41)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  3/828 | Pass(ALL 5: +M24)=  3/828 | max F_eff(>10)=4.48e-12
-     -> log10(L0) in [32.30, 32.50], sigL in [1.10, 1.40], N_msp in [35,912, 39,501], E_pk in [1.52, 1.58] GeV
-     -> eta_256 in [1.0390, 1.0465], F_eff(>10) in [2.53e-12, 4.48e-12], N_sub10 in [1509, 1638], ratio(14.2/2.2 GeV) in [3.6x, 3.7x]
-  [2-Regime FP (L_tr=3e+33, E_disk=1.8 GeV -> Ec_t=5.02, E_pk(5x-dim)=1.16)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  0/828 | Pass(ALL 5: +M24)=  0/828 | max F_eff(>10)=0.00e+00
-  [2-Regime FP (L_tr=3e+33, E_disk=2.0 GeV -> Ec_t=5.60, E_pk(5x-dim)=1.36)] Pass(4: L_GCE+3PC+PRL26+E_pk)=  2/828 | Pass(ALL 5: +M24)=  2/828 | max F_eff(>10)=4.94e-12
-     -> log10(L0) in [32.30, 32.40], sigL in [1.30, 1.40], N_msp in [35,912, 39,501], E_pk in [1.52, 1.52] GeV
-     -> eta_256 in [1.0509, 1.0512], F_eff(>10) in [4.86e-12, 4.94e-12], N_sub10 in [1646, 1732], ratio(14.2/2.2 GeV) in [4.0x, 4.1x]
+1-photon bolometric luminosity scale L_1gamma at d_eff = 8.157 kpc (E_peak = 2.0 GeV):
+  Gamma=1.45 (Ec=3.64 GeV): L_1gamma = 1.093e+33 erg/s
+  Gamma=1.20 (Ec=2.50 GeV): L_1gamma = 1.020e+33 erg/s
+  Gamma=1.00 (Ec=2.00 GeV): L_1gamma = 9.732e+32 erg/s
 
-FP negative-bias regime check (dim soft bulge L0=1e31, sigL=1.5, pure FP): eta_256 = 0.8285 (< 1!)
+Retracted previous benchmark (log10 L0=32.3, sigL=1.3, Ltr=1e33, Ed=2.0, G=1.45):
+  F_eff(2-20) = 2.34e-11 (2.66 F_1g), eta*F_eff = 2.43e-11
+  f_flux(<1 ph) = 50.1%, SNR_256(BPL-norm) = 4.88s, SNR_256(self-cons) = 4.30s
+  => EXCLUDED under both List+ (< 1 photon) and our own nside=256 90% sensitivity!
 
-Direct Fisher detectability of FP energy-slope signature (rank > 1 vs rank-1 common-spec PS):
-  [HEALPix nside=256 (812 wk, 2-20 GeV)] Benchmark (log10 L0=32.3, sigL=1.3, F_eff=2.34e-11):
-    SNR(FP vs DM)=4.89s | SNR(FP vs common-spec PS)=0.93s (dchi2=0.868) | eta_ROI=1.0398
-  [Continuous PSF3  (812 wk, 2-20 GeV)] Benchmark (log10 L0=32.3, sigL=1.3, F_eff=2.34e-11):
-    SNR(FP vs DM)=6.68s | SNR(FP vs common-spec PS)=1.45s (dchi2=2.091) | eta_ROI=1.0787
+Primary 1,775-point fine-grid scan (NO Manconi requirement; optional >10 GeV count also shown):
 
-==============================================================================
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 3.51 s.
-==============================================================================
+  [Common Spectrum (G=1.45, Ec=3.5 GeV)] Base(3PC+N+Epk)=1092/1775 | <=F90_256: 795 | SNR<=1.28s: 801 | <=1*F1g: 836 (w/ F10>=1e-12:  0) | <=2*F1g: 938
+    All base: min(eta*Feff)=8.43e-15 (0.00 F1g), min SNR_self=0.00s, eta_256=[1.0000, 1.0000]
+    Surviving <=1*F1g: logL0=[30.00,32.75], sigL=[0.10,2.20], N=[35,701,20,895,262], Epk=[1.92,1.92], SNR=[0.00,1.65]s, f(<1ph)=[65.8%,100.0%], max F10=1.61e-13, r14/2=[1.00,1.00]x
+
+  [Uncorrelated 0.35 dex scatter (G=1.45, Ec=3.5)] Base(3PC+N+Epk)=1092/1775 | <=F90_256: 795 | SNR<=1.28s: 812 | <=1*F1g: 837 (w/ F10>=1e-12:  0) | <=2*F1g: 939
+    All base: min(eta*Feff)=8.37e-15 (0.00 F1g), min SNR_self=0.00s, eta_256=[1.0129, 1.0129]
+    Surviving <=1*F1g: logL0=[30.00,32.75], sigL=[0.10,2.20], N=[35,701,20,895,262], Epk=[1.59,1.59], SNR=[0.00,1.53]s, f(<1ph)=[71.3%,100.0%], max F10=6.82e-13, r14/2=[2.29,2.29]x
+
+  [Disk FP (G=1.45, Ltr=1e33, Ed=1.8, Model O) | Ec_t=3.81, Epk(5x)=1.33] Base(3PC+N+Epk)=  19/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
+    All base: min(eta*Feff)=3.01e-11 (3.42 F1g), min SNR_self=5.25s, eta_256=[1.0343, 1.0437]
+
+  [Disk FP (G=1.45, Ltr=1e33, Ed=2.0, Model O) | Ec_t=4.21, Epk(5x)=1.48] Base(3PC+N+Epk)=  62/1775 | <=F90_256:   3 | SNR<=1.28s:   3 | <=1*F1g:   4 (w/ F10>=1e-12:  0) | <=2*F1g:  11
+    All base: min(eta*Feff)=4.92e-12 (0.56 F1g), min SNR_self=0.84s, eta_256=[1.0134, 1.0498]
+    Surviving <=1*F1g: logL0=[32.65,32.75], sigL=[0.20,0.70], N=[35,701,36,977], Epk=[1.50,1.55], SNR=[0.84,1.47]s, f(<1ph)=[66.5%,99.6%], max F10=8.50e-13, r14/2=[2.51,2.96]x
+
+  [Disk FP (G=1.45, Ltr=1e33, Ed=2.2, Model O) | Ec_t=4.62, Epk(5x)=1.64] Base(3PC+N+Epk)= 113/1775 | <=F90_256:  13 | SNR<=1.28s:  15 | <=1*F1g:  19 (w/ F10>=1e-12:  0) | <=2*F1g:  35
+    All base: min(eta*Feff)=4.18e-12 (0.48 F1g), min SNR_self=0.72s, eta_256=[1.0129, 1.0555]
+    Surviving <=1*F1g: logL0=[32.50,32.75], sigL=[0.10,0.80], N=[35,701,48,222], Epk=[1.51,1.70], SNR=[0.72,1.54]s, f(<1ph)=[67.1%,100.0%], max F10=9.53e-13, r14/2=[2.24,3.20]x
+
+  [Disk FP (G=1.45, Ltr=2e33, Ed=1.8, Model O) | Ec_t=4.41, Epk(5x)=1.22] Base(3PC+N+Epk)=   7/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
+    All base: min(eta*Feff)=5.10e-11 (5.79 F1g), min SNR_self=7.99s, eta_256=[1.0415, 1.0491]
+
+  [Disk FP (G=1.45, Ltr=2e33, Ed=2.0, Model O) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)=  26/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
+    All base: min(eta*Feff)=2.43e-11 (2.76 F1g), min SNR_self=4.26s, eta_256=[1.0415, 1.0566]
+
+  [Disk FP (G=1.45, Ltr=3e33, Ed=2.0, Model O) | Ec_t=5.50, Epk(5x)=1.31] Base(3PC+N+Epk)=  21/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
+    All base: min(eta*Feff)=3.21e-11 (3.65 F1g), min SNR_self=5.65s, eta_256=[1.0496, 1.0633]
+
+  [Disk FP PDL 7/11 (G=1.45, Ltr=1e33, Ed=2.0) | Ec_t=4.38, Epk(5x)=1.35] Base(3PC+N+Epk)=  31/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   0
+    All base: min(eta*Feff)=1.92e-11 (2.18 F1g), min SNR_self=3.35s, eta_256=[1.0375, 1.0532]
+
+  [Disk FP (G=1.20, Ltr=1e33, Ed=2.0, Model O) | Ec_t=2.76, Epk(5x)=1.53] Base(3PC+N+Epk)=  62/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   6
+    All base: min(eta*Feff)=9.32e-12 (1.06 F1g), min SNR_self=1.66s, eta_256=[1.0179, 1.0430]
+
+  [Disk FP (G=1.00, Ltr=1e33, Ed=2.0, Model O) | Ec_t=2.15, Epk(5x)=1.57] Base(3PC+N+Epk)=  61/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   0 (w/ F10>=1e-12:  0) | <=2*F1g:   3
+    All base: min(eta*Feff)=1.35e-11 (1.53 F1g), min SNR_self=2.44s, eta_256=[1.0162, 1.0383]
+
+  [Disk FP (G=1.00, Ltr=1e33, Ed=2.2, Model O) | Ec_t=2.35, Epk(5x)=1.73] Base(3PC+N+Epk)= 120/1775 | <=F90_256:   6 | SNR<=1.28s:   7 | <=1*F1g:  11 (w/ F10>=1e-12:  0) | <=2*F1g:  25
+    All base: min(eta*Feff)=5.05e-12 (0.57 F1g), min SNR_self=0.91s, eta_256=[1.0088, 1.0462]
+    Surviving <=1*F1g: logL0=[32.55,32.75], sigL=[0.10,0.70], N=[35,701,46,325], Epk=[1.51,1.61], SNR=[0.91,1.51]s, f(<1ph)=[67.7%,100.0%], max F10=8.38e-13, r14/2=[4.35,5.91]x
+
+  [Escape A: Model A (G=1.45, Ltr=1e33, N>=10k) | Ec_t=4.21, Epk(5x)=1.48] Base(3PC+N+Epk)= 233/1775 | <=F90_256:   9 | SNR<=1.28s:  13 | <=1*F1g:  24 (w/ F10>=1e-12:  0) | <=2*F1g:  79
+    All base: min(eta*Feff)=4.92e-12 (0.56 F1g), min SNR_self=0.84s, eta_256=[1.0131, 1.0498]
+    Surviving <=1*F1g: logL0=[32.65,33.00], sigL=[0.10,0.70], N=[20,895,36,977], Epk=[1.50,1.90], SNR=[0.84,1.63]s, f(<1ph)=[60.6%,100.0%], max F10=8.50e-13, r14/2=[1.95,2.96]x
+    Model A <=2*F1g:   logL0=[32.40,33.25], sigL=[0.10,1.10], N=[11,575,45,653], Epk=[1.50,2.07], SNR=[0.84,3.27]s, max F10=2.02e-12
+
+  [Escape A: Model A (G=1.45, Ltr=2e33, N>=10k) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)= 178/1775 | <=F90_256:   0 | SNR<=1.28s:   0 | <=1*F1g:   6 (w/ F10>=1e-12:  0) | <=2*F1g:  49
+    All base: min(eta*Feff)=7.45e-12 (0.85 F1g), min SNR_self=1.29s, eta_256=[1.0130, 1.0566]
+    Surviving <=1*F1g: logL0=[32.90,33.00], sigL=[0.10,0.40], N=[20,895,25,274], Epk=[1.52,1.64], SNR=[1.29,1.52]s, f(<1ph)=[61.6%,91.9%], max F10=7.87e-13, r14/2=[2.24,2.67]x
+    Model A <=2*F1g:   logL0=[32.60,33.25], sigL=[0.10,1.00], N=[11,575,31,994], Epk=[1.50,2.12], SNR=[1.29,3.29]s, max F10=2.20e-12
+
+  [Escape B: Shifted FP x1.5 (G=1.45, Ltr=2e33) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)= 218/1775 | <=F90_256:  39 | SNR<=1.28s:  42 | <=1*F1g:  51 (w/ F10>=1e-12:  6) | <=2*F1g:  85
+    All base: min(eta*Feff)=2.97e-12 (0.34 F1g), min SNR_self=0.51s, eta_256=[1.0130, 1.1006]
+    Surviving <=1*F1g: logL0=[32.10,32.75], sigL=[0.10,1.10], N=[35,701,91,090], Epk=[1.51,1.99], SNR=[0.51,1.55]s, f(<1ph)=[69.2%,100.0%], max F10=1.31e-12, r14/2=[1.94,4.47]x
+
+  [Escape B: Shifted FP x2.0 (G=1.45, Ltr=2e33) | Ec_t=4.88, Epk(5x)=1.36] Base(3PC+N+Epk)= 304/1775 | <=F90_256: 104 | SNR<=1.28s: 104 | <=1*F1g: 125 (w/ F10>=1e-12: 25) | <=2*F1g: 184
+    All base: min(eta*Feff)=1.48e-12 (0.17 F1g), min SNR_self=0.26s, eta_256=[1.0128, 1.1255]
+    Surviving <=1*F1g: logL0=[31.55,32.75], sigL=[0.10,1.40], N=[35,701,222,132], Epk=[1.50,2.67], SNR=[0.26,1.74]s, f(<1ph)=[70.0%,100.0%], max F10=1.75e-12, r14/2=[1.54,5.53]x
+
+Theorem 3 negative-bias sign-flip check (dim soft pure FP, logL0=31.0, sigL=1.5): eta_256 = 0.8285 (< 1)
+
+Surviving sub-1-photon edge-case benchmark (log10 L0=32.70, sigL=0.50, Ltr=1e33, Ed=2.0, G=1.45):
+  N_msp=36,977, N_3PC=1.07e-06, E_pk=1.52 GeV, F_eff(2-20)=6.23e-12 (0.71 F_1g), f(<1 ph)=84.4%, F_eff(>10)=5.83e-13
+  [HEALPix nside=256 (812 wk, 2-20 GeV)] SNR(FP vs DM)=1.09s | SNR(FP vs common-spec PS)=0.13s (dchi2=0.0173) | eta_ROI=1.0188
+  [Continuous PSF3  (812 wk, 2-20 GeV)] SNR(FP vs DM)=1.45s | SNR(FP vs common-spec PS)=0.21s (dchi2=0.0423) | eta_ROI=1.0408
+
+================================================================================
+SECTION 6: THEOREM 4B — FULL (Gamma, E_cut, b) >10 GeV SPECTRAL MAP (REQ. 3)
+================================================================================
+Exact check of Gamma=1.0 vs Gamma=1.45 at E_cut=3.5 GeV (b=1):
+  Gamma=1.45, Ec=3.5 (E_pk=1.93 GeV): r(>10/2-20)=0.01834 | 4*F1g->6.456e-13 | 1*F1g->1.614e-13 | F90(256)->1.190e-13
+  Gamma=1.00, Ec=3.5 (E_pk=3.50 GeV): r(>10/2-20)=0.03256 | 4*F1g->1.146e-12 | 1*F1g->2.865e-13 | F90(256)->2.113e-13
+  Under retracted 4*F_1g at Ec=3.5 GeV: crosses 1.0e-12 for Gamma <= 1.109
+
+Pure-exponential (b=1) max F_eff(>10 GeV) under F_eff(2-20) <= 1*F_1gamma = 8.80e-12 [units of 1e-12]:
+Gamma \ Ec |   1.5 GeV |   2.0 GeV |   2.5 GeV |   3.0 GeV |   3.5 GeV |   4.0 GeV |   5.0 GeV |   6.0 GeV
+----------------------------------------------------------------------------------------------------------
+   0.50    |    0.022* |    0.088  |    0.200  |    0.349  |    0.521  |    0.706  |    1.093  |    1.477 
+   0.67    |    0.018* |    0.071* |    0.162  |    0.285  |    0.427  |    0.582  |    0.905  |    1.228 
+   0.80    |    0.015* |    0.060* |    0.138  |    0.243  |    0.366  |    0.499  |    0.780  |    1.061 
+   1.00    |    0.012* |    0.046* |    0.107* |    0.189  |    0.286  |    0.392  |    0.616  |    0.840 
+   1.20    |    0.009  |    0.035* |    0.083* |    0.147* |    0.223  |    0.306  |    0.483  |    0.660 
+   1.45    |    0.006  |    0.025  |    0.059  |    0.106* |    0.161* |    0.222* |    0.352* |    0.483 
+   1.60    |    0.005  |    0.021  |    0.049  |    0.087  |    0.132  |    0.183* |    0.290* |    0.398*
+   1.80    |    0.004  |    0.016  |    0.037  |    0.066  |    0.101  |    0.140  |    0.222  |    0.306 
+  (* marks GCE-consistent SED peak E_peak = (2 - Gamma)*E_cut in [1.5, 2.8] GeV)
+
+Exact b=1 boundary E_cut_crit(Gamma) where r(>10)*F_max = 1.0e-12 (and implied E_peak):
+  F90(256) = 6.49e-12: G=0.67: Ec=6.41(Epk=8.52) | G=1.00: Ec=8.46(Epk=8.46) | G=1.20: Ec=10.44(Epk=8.35) | G=1.45: Ec=14.57(Epk=8.01) | G=1.60: Ec=18.88(Epk=7.55) | G=1.80: Ec=30.25(Epk=6.05)
+  1*F_1g   = 8.80e-12: G=0.67: Ec=5.29(Epk=7.04) | G=1.00: Ec=6.73(Epk=6.73) | G=1.20: Ec=8.03(Epk=6.43) | G=1.45: Ec=10.52(Epk=5.78) | G=1.60: Ec=12.84(Epk=5.14) | G=1.80: Ec=18.00(Epk=3.60)
+  2*F_1g   = 1.76e-11: G=0.67: Ec=3.74(Epk=4.97) | G=1.00: Ec=4.49(Epk=4.49) | G=1.20: Ec=5.10(Epk=4.08) | G=1.45: Ec=6.13(Epk=3.37) | G=1.60: Ec=6.98(Epk=2.79) | G=1.80: Ec=8.52(Epk=1.70)
+  4*F_1g   = 3.52e-11: G=0.67: Ec=2.87(Epk=3.81) | G=1.00: Ec=3.32(Epk=3.32) | G=1.20: Ec=3.67(Epk=2.93) | G=1.45: Ec=4.22(Epk=2.32) | G=1.60: Ec=4.63(Epk=1.85) | G=1.80: Ec=5.33(Epk=1.07)
+
+Max F_eff_common(>10 GeV) at upper GCE peak E_peak = 2.8 GeV across Gamma and b in {1.0, 0.7, 2/3}:
+  b=1.000 [1e-12]: G=0.50:0.07(256:0.05) | G=0.67:0.09(256:0.06) | G=1.00:0.15(256:0.11) | G=1.20:0.22(256:0.16) | G=1.45:0.36(256:0.27) | G=1.60:0.50(256:0.37) | G=1.80:0.83(256:0.61)
+  b=0.700 [1e-12]: G=0.50:0.20(256:0.15) | G=0.67:0.24(256:0.18) | G=1.00:0.35(256:0.26) | G=1.20:0.45(256:0.33) | G=1.45:0.63(256:0.47) | G=1.60:0.79(256:0.58) | G=1.80:1.12(256:0.83)
+  b=0.667 [1e-12]: G=0.50:0.22(256:0.17) | G=0.67:0.27(256:0.20) | G=1.00:0.39(256:0.28) | G=1.20:0.49(256:0.36) | G=1.45:0.67(256:0.50) | G=1.60:0.83(256:0.61) | G=1.80:1.16(256:0.85)
+
+================================================================================
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 24.53 s.
+================================================================================

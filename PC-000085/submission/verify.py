@@ -3,16 +3,18 @@
 Standalone offline verification script for Physics Commons PC-000085 (PC-85):
 "Formation of young brown dwarfs and free-floating planetary-mass objects"
 
-Reproduces every quantitative result, statistical test, physical budget, and
-channel-decomposition bound reported in SOLUTION.md using ONLY Python stdlib,
-NumPy, and SciPy, with zero network calls.
+Reproduces every quantitative result, statistical test, physical budget,
+multi-model FOV retention analysis, separation-matched bound-survivor accounting,
+empirical mass-function comparison, and multiplicity/ionization bound reported
+in SOLUTION.md using ONLY Python 3 stdlib, NumPy, and SciPy, with zero network calls.
 
-Auxiliary data files loaded from Path(__file__).parent:
+Auxiliary data files loaded relative to Path(__file__).resolve().parent:
   - ic348.txt: Verbatim 495-object IC 348 census (Zenodo 10.5281/zenodo.19696461;
     Luhman 2025 / Luhman & Alves de Oliveira 2025, arXiv:2506.08969).
   - pc85_audit_data.json: Vector-extracted coordinates and published tables from
-    arXiv:2506.08969 (f1.eps), arXiv:2606.09979 (IC348 & sim05 PS files),
-    arXiv:2308.01335 (NGC 1333 sim07 PS file), and arXiv:2006.02812 (Table 2).
+    arXiv:2506.08969 (f1.eps), arXiv:2606.09979 (IC348, sim05, and all 10-run
+    FFLOP_number PS files for a_p = 1, 5, 30 au), arXiv:2308.01335 (NGC 1333
+    sim07 PS file), and arXiv:2006.02812 (Table 2).
 """
 
 import json
@@ -23,7 +25,7 @@ from scipy.optimize import minimize, brentq
 from scipy.sparse.csgraph import minimum_spanning_tree
 from scipy.spatial.distance import pdist, squareform
 from scipy.stats import beta as beta_dist
-from scipy.stats import fisher_exact, ks_2samp, mannwhitneyu, norm
+from scipy.stats import fisher_exact, gaussian_kde, ks_2samp, mannwhitneyu, norm
 
 t0 = time.perf_counter()
 DATA_DIR = Path(__file__).resolve().parent
@@ -104,8 +106,9 @@ def split_normal(med, err_hi, err_lo, size, rng):
 # =====================================================================
 # Load staged offline datasets
 # =====================================================================
-rows = [l.split() for l in open(DATA_DIR / "ic348.txt")
-        if l.strip() and not l.startswith("#")]
+with open(DATA_DIR / "ic348.txt") as _f:
+    rows = [l.split() for l in _f
+            if l.strip() and not l.startswith("#")]
 lrl = np.array([r[0] for r in rows])
 ra = np.array([float(r[1]) for r in rows])
 dec = np.array([float(r[2]) for r in rows])
@@ -124,6 +127,13 @@ sim05_all_pc = np.array(audit["parker26_sim05_all_pc"], float)
 sim05_ffp_pc = np.array(audit["parker26_sim05_ffp_pc"], float)
 sim05_s10_all = np.array(audit["parker26_sim05_s10_all"], float)
 sim05_s10_ffp = np.array(audit["parker26_sim05_s10_ffp"], float)
+t_p26 = np.array(audit["parker26_t_myr"], float)
+sol1_p26 = np.array(audit["parker26_1au_lt5pc_10runs"], float)
+dot1_p26 = np.array(audit["parker26_1au_tot_10runs"], float)
+sol5_p26 = np.array(audit["parker26_5au_lt5pc_10runs"], float)
+dot5_p26 = np.array(audit["parker26_5au_tot_10runs"], float)
+sol30_p26 = np.array(audit["parker26_30au_lt5pc_10runs"], float)
+dot30_p26 = np.array(audit["parker26_30au_tot_10runs"], float)
 ngc1333_all_pc = np.array(audit["parker23_ngc1333_sim07_all_pc"], float)
 ngc1333_ffp_pc = np.array(audit["parker23_ngc1333_sim07_ffp_pc"], float)
 c0_vla = np.array(audit["tychoniec20_c0_vla_mearth"], float)
@@ -133,7 +143,7 @@ c1_alma = np.array(audit["tychoniec20_c1_alma_mearth"], float)
 
 
 # =====================================================================
-# PILLAR A: Quantitative Audit & Footprint-Matched Re-analysis of
+# PILLAR A: Quantitative Audit & Aperture-Matched Re-analysis of
 #           Parker & Alves de Oliveira (2026, arXiv:2606.09979) &
 #           Parker & Alves de Oliveira (2023, arXiv:2308.01335)
 # =====================================================================
@@ -158,7 +168,6 @@ s10_nocos_313 = compute_sigma10(xy_nocos_313)
 
 # A1. Pixel-level verification of missing cos(dec) at d=315 pc in 2606.09979
 log_diff_nocos = np.log10(ps_s10_495 / s10_nocos_315)
-log_diff_true = np.log10(ps_s10_495 / s10_true)
 med_ratio_nocos = float(np.median(ps_s10_495 / s10_nocos_315))
 std_log_nocos = float(np.std(log_diff_nocos))
 max_log_nocos = float(np.max(np.abs(log_diff_nocos)))
@@ -192,30 +201,29 @@ idx_11003 = lrl_list.index("11003")
 print(f"A1. Coordinate-projection audit of 2606.09979 (N=495, dec0={dec0:.2f} deg, cosd={cosd:.4f}):")
 print(f"  PS vs no-cos(dec) d=315 pc: med_ratio={med_ratio_nocos:.5f}, std(dlog10)={std_log_nocos:.5f} dex, max|dlog10|={max_log_nocos:.5f}")
 print(f"  PS vs spherical  d=313 pc: med_ratio={med_ratio_true:.5f} (biased low by {(1-med_ratio_true)*100:.1f}%)")
-print(f"  Q-param (no-cosd): m_bar={m_nc:.4f}, s_bar={s_nc:.4f}, Q={q_nc:.4f} (paper reports 0.355, 0.360, 0.98)")
+print(f"  Q-param (no-cosd): m_bar={m_nc:.4f}, s_bar={s_nc:.4f}, Q={q_nc:.4f} (paper: 0.355, 0.360, 0.98)")
 print(f"  Q-param (spherical): m_bar={m_tr:.4f}, s_bar={s_tr:.4f}, Q={q_tr:.4f}")
 print(f"  Median Sigma_10 (all 495): no-cosd@315={np.median(s10_nocos_315):.2f}, no-cosd@313={np.median(s10_nocos_313):.2f} (paper: 95), spherical@313={np.median(s10_true):.2f} pc^-2")
 print(f"  Median Sigma_10 (H9):      no-cosd@315={np.median(s10_nocos_315[h9_idx]):.2f}, no-cosd@313={np.median(s10_nocos_313[h9_idx]):.2f} (paper: 83), spherical@313={np.median(s10_true[h9_idx]):.2f} pc^-2")
 print(f"  Median Sigma_10 (BDs):     no-cosd@315={np.median(s10_nocos_315[bd_p26_idx]):.2f}, spherical@313={np.median(s10_true[bd_p26_idx]):.2f} pc^-2 (paper: 74)")
 print(f"  KS p-values (no-cosd): H9={ks_h9_nc:.4f} (paper: 0.16), BDs(0.01-0.08, N={len(bd_p26_idx)})={ks_bd_nc:.4f} (paper: 0.12)")
-print(f"  KS p-values (spherical): H9={ks_h9_tr:.4f}, BDs={ks_bd_tr:.4f}")
+print(f"  KS p-values (spherical vs all495): H9={ks_h9_tr:.4f}, BDs={ks_bd_tr:.4f}")
 print(f"  LRL 11044 Sigma_10: no-cosd={s10_nocos_315[idx_11044]:.2f} vs spherical={s10_true[idx_11044]:.2f} pc^-2 (bias={(s10_nocos_315[idx_11044]/s10_true[idx_11044]-1)*100:.1f}%)")
 print(f"  Omitted core H-types: LRL 11001 Sigma_10={s10_true[idx_11001]:.1f} pc^-2, LRL 11003 Sigma_10={s10_true[idx_11003]:.1f} pc^-2")
+print(f"  Max H-type mass in ic348.txt: {mass[h11_idx].max():.5f} Msun ({mass_mj[h11_idx].max():.2f} M_Jup; paper Appendix A misprints 9.3e-2 Msun)")
 
 assert abs(med_ratio_nocos - 1.0) < 0.0005
 assert std_log_nocos < 0.0003
 assert max_log_nocos < 0.001
 assert abs(q_nc - 0.9837) < 0.002
 
-# A2. Cycle 3 NIRCam footprint, binary deduplication, and core glare check
-poly_c1_pc = np.column_stack([(poly_c1_rd[:, 0] - ra0) * cosd * k_pc, (poly_c1_rd[:, 1] - dec0) * k_pc])
+# A2. Cycle 3 NIRCam footprint, binary deduplication, & real-data matched tests
 poly_c3_pc = np.column_stack([(poly_c3_rd[:, 0] - ra0) * cosd * k_pc, (poly_c3_rd[:, 1] - dec0) * k_pc])
 s1_c3 = float(np.hypot(*(poly_c3_pc[1] - poly_c3_pc[0])))
 s2_c3 = float(np.hypot(*(poly_c3_pc[2] - poly_c3_pc[1])))
 area_c3 = s1_c3 * s2_c3
 area_5pc = np.pi * 5.0**2
 in_c3 = point_in_poly(xy_pc[:, 0], xy_pc[:, 1], poly_c3_pc)
-in_c1 = point_in_poly(xy_pc[:, 0], xy_pc[:, 1], poly_c1_pc)
 
 c3_ids = np.where(in_c3)[0]
 xy_c3 = xy_pc[c3_ids]
@@ -228,19 +236,26 @@ lam_h9_ded = compute_lambda_msr(xy_pc, h9_dedup, n_trials=2000, seed=42)
 lam_h11_all = compute_lambda_msr(xy_pc, h11_dedup, n_trials=2000, seed=42)
 lam_h11_c3 = compute_lambda_msr(xy_c3, h11_c3_dedup, n_trials=2000, seed=42)
 
-print(f"\nA2. JWST Cycle 3 NIRCam footprint & Lambda_MSR deduplication:")
+ks_h9_c3 = ks_2samp(s10_c3_full, s10_true[h9_idx]).pvalue
+ks_h11_c3 = ks_2samp(s10_c3_full, s10_true[h11_idx]).pvalue
+ks_h10d_c3 = ks_2samp(s10_c3_full, s10_true[h11_dedup]).pvalue
+
+print(f"\nA2. JWST Cycle 3 NIRCam footprint, Lambda_MSR deduplication & matched real-data KS:")
 print(f"  Cycle 3 NIRCam: {s1_c3:.3f} x {s2_c3:.3f} pc = {area_c3:.3f} pc^2 ({area_5pc/area_c3:.1f}x smaller than pi*(5 pc)^2 = {area_5pc:.2f} pc^2)")
-print(f"  Members in Cycle 3: {in_c3.sum()}/{N_ic} ({in_c3.sum()/N_ic*100:.1f}%), H11: {in_c3[h11_idx].sum()}/11, L25 cands: {in_c3[[lrl_list.index(k) for k in l25_cand_names]].sum()}/19")
-print(f"  Lambda_MSR (all 495, H9 w/ binary):       {lam_h9_raw[0]:.3f} [{lam_h9_raw[1]:.3f}, {lam_h9_raw[2]:.3f}] (p_seg={lam_h9_raw[3]:.4f})")
-print(f"  Lambda_MSR (all 495, H9 binary-dedup=8):  {lam_h9_ded[0]:.3f} [{lam_h9_ded[1]:.3f}, {lam_h9_ded[2]:.3f}] (p_seg={lam_h9_ded[3]:.4f})")
-print(f"  Lambda_MSR (all 495, H11 binary-dedup=10):{lam_h11_all[0]:.3f} [{lam_h11_all[1]:.3f}, {lam_h11_all[2]:.3f}]")
-print(f"  Lambda_MSR (in C3,   H11 binary-dedup=10):{lam_h11_c3[0]:.3f} [{lam_h11_c3[1]:.3f}, {lam_h11_c3[2]:.3f}]")
+print(f"  Members in Cycle 3: {in_c3.sum()}/{N_ic} ({in_c3.sum()/N_ic*100:.1f}%), med Sigma_10={np.median(s10_c3_full):.2f} pc^-2")
+print(f"  H11 in Cycle 3: {in_c3[h11_idx].sum()}/11, L25 cands: {in_c3[[lrl_list.index(k) for k in l25_cand_names]].sum()}/19")
+print(f"  Lambda_MSR (all 495, H9 w/ binary):        {lam_h9_raw[0]:.3f} [{lam_h9_raw[1]:.3f}, {lam_h9_raw[2]:.3f}] (p_seg={lam_h9_raw[3]:.4f})")
+print(f"  Lambda_MSR (all 495, H9 binary-dedup=8):   {lam_h9_ded[0]:.3f} [{lam_h9_ded[1]:.3f}, {lam_h9_ded[2]:.3f}] (p_seg={lam_h9_ded[3]:.4f})")
+print(f"  Lambda_MSR (all 495, H11 binary-dedup=10): {lam_h11_all[0]:.3f} [{lam_h11_all[1]:.3f}, {lam_h11_all[2]:.3f}]")
+print(f"  Lambda_MSR (in C3,   H11 binary-dedup=10): {lam_h11_c3[0]:.3f} [{lam_h11_c3[1]:.3f}, {lam_h11_c3[2]:.3f}]")
+print(f"  Matched KS vs C3 (N=376): H9(incomplete) p={ks_h9_c3:.4f}, H11 p={ks_h11_c3:.4f}, H10d(dedup, med={np.median(s10_true[h11_dedup]):.2f}) p={ks_h10d_c3:.4f}")
 
 assert in_c3.sum() == 376
 assert in_c3[h11_idx].sum() == 11
-assert abs(lam_h11_c3[0] - 0.98) < 0.04
+assert abs(lam_h11_c3[0] - 0.984) < 0.03
+assert ks_h9_c3 < 0.02 and ks_h10d_c3 > 0.20
 
-# A3. Core glare/extinction bias around BD+31 643 (LRL 1) inside Cycle 3 NIRCam
+# A3. Core glare/extinction bias around LRL 1 & direct empirical spatial test vs dispersed halos
 is_dedup = np.array([x not in ("11043", "11056") for x in lrl])
 idx_lrl1 = lrl_list.index("1")
 r_lrl1 = np.hypot(xy_pc[:, 0] - xy_pc[idx_lrl1, 0], xy_pc[:, 1] - xy_pc[idx_lrl1, 1])
@@ -250,9 +265,13 @@ m_st_c3 = m_c3d & (mass >= 0.075)
 m_bd_c3 = m_c3d & (mass >= 13.0 * MJUP_IN_MSUN) & (mass < 0.075)
 m_pm_c3 = m_c3d & (mass < 13.0 * MJUP_IN_MSUN)
 m_sb_c3 = m_c3d & (mass < 0.075)
+m_h10_c3 = np.zeros(N_ic, dtype=bool)
+m_h10_c3[h11_dedup] = True
 
 ks_pm_bd_all = ks_2samp(s10_true[m_pm_c3], s10_true[m_bd_c3]).pvalue
 mw_pm_bd_all = mannwhitneyu(s10_true[m_pm_c3], s10_true[m_bd_c3]).pvalue
+ks_pm_st_all = ks_2samp(s10_true[m_pm_c3], s10_true[m_st_c3]).pvalue
+mw_bd_st_all = mannwhitneyu(s10_true[m_bd_c3], s10_true[m_st_c3]).pvalue
 
 n_st_in = int((m_st_c3 & (r_lrl1 < 0.25)).sum())
 n_bd_in = int((m_bd_c3 & (r_lrl1 < 0.25)).sum())
@@ -271,93 +290,253 @@ ks_pm_out = ks_2samp(s10_true[m_out & (mass >= 0.075)],
 ks_sb_out = ks_2samp(s10_true[m_out & (mass >= 0.075)],
                      s10_true[m_out & (mass < 0.075)]).pvalue
 
-print(f"\nA3. IC 348 Cycle 3 NIRCam core-depletion test (r < 0.25 pc from B5V binary LRL 1):")
-print(f"  Full C3: BDs(13-75) vs PMOs(<13) Sigma_10 -> KS p={ks_pm_bd_all:.3f}, MW p={mw_pm_bd_all:.3f}")
+print(f"\nA3. IC 348 Cycle 3 core-glare bias (r < 0.25 pc from B5V binary LRL 1):")
+print(f"  Full C3: BDs(N={m_bd_c3.sum()}, med={np.median(s10_true[m_bd_c3]):.1f}) vs PMOs(N={m_pm_c3.sum()}, med={np.median(s10_true[m_pm_c3]):.1f}) -> KS p={ks_pm_bd_all:.3f}, MW p={mw_pm_bd_all:.3f}")
+print(f"  Full C3 vs stars(N={m_st_c3.sum()}, med={np.median(s10_true[m_st_c3]):.1f}): PMOs KS p={ks_pm_st_all:.4f}, BDs MW p={mw_bd_st_all:.4f} (both shifted identically by core glare)")
 print(f"  r<0.25 pc fractions: Stars={n_st_in}/{m_st_c3.sum()} ({n_st_in/m_st_c3.sum()*100:.1f}%), BDs={n_bd_in}/{m_bd_c3.sum()} ({n_bd_in/m_bd_c3.sum()*100:.1f}%), PMOs={n_pm_in}/{m_pm_c3.sum()} ({n_pm_in/m_pm_c3.sum()*100:.1f}%)")
 print(f"  Fisher exact (stars vs substellar): p={p_core_st_sb:.4f}; (BDs vs PMOs): p={p_core_bd_pm:.4f}")
-print(f"  Outside r>0.25 pc (KS vs stars): BDs p={ks_bd_out:.3f}, PMOs p={ks_pm_out:.3f}, All Substellar p={ks_sb_out:.3f}")
+print(f"  Outside r>=0.25 pc (KS vs stars): BDs p={ks_bd_out:.3f}, PMOs p={ks_pm_out:.3f}, All Substellar p={ks_sb_out:.3f}")
 
 assert p_core_st_sb < 0.01 and p_core_bd_pm > 0.9
 assert ks_pm_out > 0.4 and ks_bd_out > 0.6
 
-# A4. Simulation aperture matching (IC 348 sim05 & NGC 1333 sim07) + spatial test power
-cx5, cy5 = float(np.median(sim05_all_pc[:, 0])), float(np.median(sim05_all_pc[:, 1]))
-r_sim05_ffp = np.hypot(sim05_ffp_pc[:, 0] - cx5, sim05_ffp_pc[:, 1] - cy5)
-ks_sim05_full = ks_2samp(sim05_s10_all, sim05_s10_ffp).pvalue
-
-angles = np.linspace(0.0, np.pi, 360, endpoint=False)
-n_ret_c3 = []
-for ang in angles:
-    ca, sa = np.cos(ang), np.sin(ang)
-    rx = (sim05_ffp_pc[:, 0] - cx5) * ca + (sim05_ffp_pc[:, 1] - cy5) * sa
-    ry = -(sim05_ffp_pc[:, 0] - cx5) * sa + (sim05_ffp_pc[:, 1] - cy5) * ca
-    n_ret_c3.append(int(((np.abs(rx) <= s1_c3 / 2.0) & (np.abs(ry) <= s2_c3 / 2.0)).sum()))
-f_fov_c3 = float(np.mean(n_ret_c3)) / 9.0
-
-# NGC 1333 sim07 ACIS-I retention (17'x17' = 1.162 pc at 235 pc, 1.484 pc at 300 pc)
-cx7, cy7 = float(np.median(ngc1333_all_pc[:, 0])), float(np.median(ngc1333_all_pc[:, 1]))
-r_n7_ffp = np.hypot(ngc1333_ffp_pc[:, 0] - cx7, ngc1333_ffp_pc[:, 1] - cy7)
-in_acis_235 = int(((np.abs(ngc1333_ffp_pc[:, 0] - cx7) <= 1.162 / 2) &
-                   (np.abs(ngc1333_ffp_pc[:, 1] - cy7) <= 1.162 / 2)).sum())
-in_acis_300 = int(((np.abs(ngc1333_ffp_pc[:, 0] - cx7) <= 1.484 / 2) &
-                   (np.abs(ngc1333_ffp_pc[:, 1] - cy7) <= 1.484 / 2)).sum())
-in_niriss_eq = int((r_n7_ffp <= 0.285).sum())  # 7 * 2.2'^2 = 33.88 arcmin^2 -> R_eq = 0.285 pc at 300 pc
-
-print(f"\nA4. Aperture-matching collapse of 2606.09979 (sim05) & 2308.01335 (sim07):")
-print(f"  IC 348 sim05 full 5 pc: med_all={np.median(sim05_s10_all):.1f} (paper: 134), med_ffp={np.median(sim05_s10_ffp):.2f}, KS p={ks_sim05_full:.4f} (paper: 0.006)")
-print(f"  IC 348 sim05 9 FFPs: median r={np.median(r_sim05_ffp):.2f} pc; rotation-avg retained in C3 NIRCam = {np.mean(n_ret_c3):.2f}/9 ({f_fov_c3*100:.1f}%, range {min(n_ret_c3)}-{max(n_ret_c3)})")
-print(f"  Aperture-matched flyby yield in C3 NIRCam (N_sim=5-15 at f_gp=1 -> scaled by f_FOV={f_fov_c3:.3f} & f_gp=0.06-0.15): {5*f_fov_c3*0.06:.2f}-{15*f_fov_c3*0.15:.2f} FFPs (vs 36 observed PMOs!)")
-print(f"  NGC 1333 sim07 17 FFPs (med r={np.median(r_n7_ffp):.2f} pc): in ACIS-I = {in_acis_235}/17 (d=235 pc) or {in_acis_300}/17 (d=300 pc); in NIRISS eq-radius = {in_niriss_eq}/17")
-
-# Monte Carlo detection-power test inside exact Cycle 3 NIRCam polygon
+# Sample dispersed halo models inside exact Cycle 3 polygon for BOTH:
+# (i) empirical testing of real IC 348 H10d & 36 PMOs against dispersed halos, and
+# (ii) matched vs mismatched Monte Carlo power!
 rng_p = np.random.default_rng(12345)
 xmin, xmax = poly_c3_pc[:, 0].min(), poly_c3_pc[:, 0].max()
 ymin, ymax = poly_c3_pc[:, 1].min(), poly_c3_pc[:, 1].max()
-ux = rng_p.uniform(xmin, xmax, 200000)
-uy = rng_p.uniform(ymin, ymax, 200000)
-u_pts = np.column_stack([ux, uy])[point_in_poly(ux, uy, poly_c3_pc)][:30000]
+ux = rng_p.uniform(xmin, xmax, 250000)
+uy = rng_p.uniform(ymin, ymax, 250000)
+u_pts = np.column_stack([ux, uy])[point_in_poly(ux, uy, poly_c3_pc)][:40000]
 D_u = np.hypot(u_pts[:, 0:1] - xy_pc[None, :, 0], u_pts[:, 1:2] - xy_pc[None, :, 1])
 sig10_u = 9.0 / (np.pi * np.partition(D_u, 9, axis=1)[:, 9] ** 2)
-r_u = np.hypot(u_pts[:, 0], u_pts[:, 1])
-D_c3 = squareform(pdist(xy_c3))
+r_u_cen = np.hypot(u_pts[:, 0], u_pts[:, 1])
+r_u_lrl1 = np.hypot(u_pts[:, 0] - xy_pc[idx_lrl1, 0], u_pts[:, 1] - xy_pc[idx_lrl1, 1])
 
-print(f"\nA5. Statistical power of Parker's KS & Lambda_MSR tests inside Cycle 3 NIRCam (1000 MC trials):")
+# Direct empirical radial & Sigma10 test of real IC 348 H10d and 36 PMOs vs dispersed halos
+print(f"\nA3b. Direct empirical spatial test of real IC 348 Cycle 3 PMOs & H10d vs dispersed halos:")
+r_st_out = r_lrl1[m_out & (mass >= 0.075)]
+r_pm_out = r_lrl1[m_out & (mass < 13.0 * MJUP_IN_MSUN)]
+print(f"  Outside r>=0.25 pc: med r_stars={np.median(r_st_out):.3f} pc (N={len(r_st_out)}), med r_PMOs={np.median(r_pm_out):.3f} pc (N={len(r_pm_out)})")
+
+
+def reflected_kde_r025(vals):
+    """Boundary-reflected Gaussian KDE on r >= 0.25 pc (eliminates hard-cutoff boundary bias)."""
+    k = gaussian_kde(np.concatenate([vals, 0.50 - vals]))
+    return lambda x: 2.0 * k(x)
+
+
+kde_st_r = reflected_kde_r025(r_st_out)
+u_out = r_u_lrl1 >= 0.25
+r_edges = np.array([0.25, 0.40, 0.55, 0.70, 0.85, 1.50])
+c_st_bin, _ = np.histogram(r_st_out, bins=r_edges)
+c_pm_bin, _ = np.histogram(r_pm_out, bins=r_edges)
+p0_bin = (c_st_bin + 0.5) / (c_st_bin.sum() + 0.5 * len(c_st_bin))
+
+halo_specs = [
+    ("Uniform-in-C3 (max dispersed)", np.ones(len(u_pts))),
+    ("Plummer a_ej=2.0 pc (sim05 match)", (1.0 + (r_u_cen / 2.0) ** 2) ** (-2)),
+    ("Plummer a_ej=1.5 pc", (1.0 + (r_u_cen / 1.5) ** 2) ** (-2)),
+]
+emp_halo_p = {}
+for m_label, w_arr in halo_specs:
+    idx_all = rng_p.choice(len(u_pts), size=30000, replace=True, p=w_arr / w_arr.sum())
+    r_h_all, s_h_all = r_u_lrl1[idx_all], sig10_u[idx_all]
+    p_h10_r = mannwhitneyu(r_lrl1[m_h10_c3], r_h_all, alternative="less").pvalue
+    p_h10_s = mannwhitneyu(s10_true[m_h10_c3], s_h_all, alternative="greater").pvalue
+    p_pm36_ks_r = ks_2samp(r_lrl1[m_pm_c3], r_h_all).pvalue
+    p_pm36_mw_r = mannwhitneyu(r_lrl1[m_pm_c3], r_h_all, alternative="less").pvalue
+    # Outside r >= 0.25 pc mixture likelihood (reflected KDE + exact 5-bin multinomial cross-check)
+    w_o = w_arr[u_out]
+    idx_o = rng_p.choice(int(u_out.sum()), size=30000, replace=True, p=w_o / w_o.sum())
+    r_h_out = r_u_lrl1[u_out][idx_o]
+    p_pm31_mw_r = mannwhitneyu(r_pm_out, r_h_out, alternative="less").pvalue
+    kde_h_r = reflected_kde_r025(r_h_out)
+    p0, p1 = kde_st_r(r_pm_out), kde_h_r(r_pm_out)
+    f_grid = np.linspace(0.0, 1.0, 1001)
+    ll = np.array([np.sum(np.log(np.maximum((1.0 - f) * p0 + f * p1, 1e-300))) for f in f_grid])
+    dll_10 = float(ll[-1] - ll[0])
+    ll0 = ll - ll.max()
+    cdf = np.cumsum(np.exp(ll0)) / np.sum(np.exp(ll0))
+    f_mle = float(f_grid[np.argmax(ll)])
+    f_68 = float(f_grid[np.searchsorted(cdf, 0.68)])
+    f_95 = float(f_grid[np.searchsorted(cdf, 0.95)])
+    # 5-bin exact multinomial check
+    c_h_bin, _ = np.histogram(r_u_lrl1[u_out], bins=r_edges, weights=w_o)
+    p1_bin = c_h_bin / c_h_bin.sum()
+    ll_b = np.array([np.sum(c_pm_bin * np.log(np.maximum((1.0 - f) * p0_bin + f * p1_bin, 1e-300))) for f in f_grid])
+    ll_b0 = ll_b - ll_b.max()
+    cdf_b = np.cumsum(np.exp(ll_b0)) / np.sum(np.exp(ll_b0))
+    f_95_b = float(f_grid[np.searchsorted(cdf_b, 0.95)])
+    emp_halo_p[m_label] = (p_h10_r, p_pm36_mw_r, p_pm31_mw_r, f_mle, f_95, f_95_b)
+    print(f"  {m_label:34s}: H10d(N=10) MW p(r)={p_h10_r:.3f}, p(S10)={p_h10_s:.3f} | PMOs(N=36) KS p(r)={p_pm36_ks_r:.4f}, MW p(r)={p_pm36_mw_r:.4e} | r>=0.25(N=31) MW p(r)={p_pm31_mw_r:.4e}, dlnL(1-0)={dll_10:+.2f}, f_disp MLE={f_mle:.2f}, 68%<{f_68:.2f}, 95%<{f_95:.2f} (5-bin 95%<{f_95_b:.2f})")
+
+assert emp_halo_p["Uniform-in-C3 (max dispersed)"][0] > 0.10   # H10d cannot reject uniform halo
+assert emp_halo_p["Uniform-in-C3 (max dispersed)"][1] < 0.001  # All 36 PMOs reject 100% uniform halo
+assert emp_halo_p["Plummer a_ej=2.0 pc (sim05 match)"][1] < 0.01  # Rejects 100% sim05-like halo
+assert all(v[3] == 0.0 for v in emp_halo_p.values())  # Reflected-KDE MLE = 0.00 across all 3 dispersed models
+
+# A4. Matched (vs C3) vs Mismatched (vs all 495) MC statistical power inside Cycle 3 NIRCam
+D_c3 = squareform(pdist(xy_c3))
+print(f"\nA4. Statistical power inside Cycle 3 NIRCam (1000 MC trials, alpha=0.05):")
 power_results = {}
-for m_label, w_arr in [
-    ("Uniform-in-C3 (maximally dispersed)", np.ones(len(u_pts))),
-    ("Plummer a_ej=1.5 pc (sim05 match)", (1.0 + (r_u / 1.5) ** 2) ** (-2)),
-]:
+for m_label, w_arr in halo_specs:
     probs = w_arr / w_arr.sum()
-    for n_s in [9, 11, 30]:
+    for n_s in [9, 11, 30, 36]:
         l_ref = np.sort([
             minimum_spanning_tree(D_c3[np.ix_(idx, idx)]).sum()
             for idx in [rng_p.choice(len(xy_c3), size=n_s, replace=False) for _ in range(500)]
         ])
         l_ref_mean = float(l_ref.mean())
         l_ref_84 = float(l_ref[int(np.floor(5.0 * 500 / 6.0))])
-        p_all, p_c3, n_lam = [], [], 0
+        p2_all, p2_c3, p1_c3, mw1_c3, n_lam = [], [], [], [], 0
         for _ in range(1000):
             pick = rng_p.choice(len(u_pts), size=n_s, replace=False, p=probs)
-            p_all.append(ks_2samp(s10_true, sig10_u[pick]).pvalue)
-            p_c3.append(ks_2samp(s10_c3_full, sig10_u[pick]).pvalue)
+            s_ej = sig10_u[pick]
+            p2_all.append(ks_2samp(s10_true, s_ej).pvalue)
+            p2_c3.append(ks_2samp(s10_c3_full, s_ej).pvalue)
+            p1_c3.append(ks_2samp(s_ej, s10_c3_full, alternative="greater").pvalue)
+            mw1_c3.append(mannwhitneyu(s_ej, s10_c3_full, alternative="less").pvalue)
             l_sub = float(minimum_spanning_tree(squareform(pdist(u_pts[pick]))).sum())
             if (l_ref_mean / l_sub < 0.5) and (l_ref_84 / l_sub < 1.0):
                 n_lam += 1
-        pow_all = float(np.mean(np.array(p_all) < 0.05) * 100.0)
-        pow_c3 = float(np.mean(np.array(p_c3) < 0.05) * 100.0)
+        pow_all = float(np.mean(np.array(p2_all) < 0.05) * 100.0)
+        pow_c3_2 = float(np.mean(np.array(p2_c3) < 0.05) * 100.0)
+        pow_c3_1 = float(np.mean(np.array(p1_c3) < 0.05) * 100.0)
+        pow_mw1 = float(np.mean(np.array(mw1_c3) < 0.05) * 100.0)
         pow_lam = n_lam / 10.0
-        power_results[(m_label, n_s)] = (pow_all, pow_c3, pow_lam)
-        print(f"  {m_label:38s} N={n_s:2d}: KS(p<0.05) vs all495={pow_all:4.1f}%, vs C3={pow_c3:4.1f}% | Lambda<0.5 power={pow_lam:4.1f}%")
+        power_results[(m_label, n_s)] = (pow_all, pow_c3_2, pow_c3_1, pow_mw1, pow_lam)
+        print(f"  {m_label:34s} N={n_s:2d}: KS2(all495)={pow_all:4.1f}% | KS2(C3)={pow_c3_2:4.1f}%, KS1(C3)={pow_c3_1:4.1f}%, MW1(C3)={pow_mw1:4.1f}% | Lambda<0.5={pow_lam:4.1f}%")
 
-assert power_results[("Uniform-in-C3 (maximally dispersed)", 9)][0] < 8.0
-assert power_results[("Plummer a_ej=1.5 pc (sim05 match)", 11)][0] < 8.0
-assert all(v[2] == 0.0 for v in power_results.values())
+assert power_results[("Uniform-in-C3 (max dispersed)", 9)][0] < 8.0
+assert 30.0 < power_results[("Uniform-in-C3 (max dispersed)", 9)][1] < 40.0
+assert 39.0 < power_results[("Uniform-in-C3 (max dispersed)", 11)][1] < 50.0
+assert 60.0 < power_results[("Plummer a_ej=1.5 pc", 30)][1] < 75.0
+assert 80.0 < power_results[("Uniform-in-C3 (max dispersed)", 30)][1] < 92.0
+assert all(v[4] == 0.0 for v in power_results.values())
+
+# A5. Full 10-simulation flyby ensemble (a_p=1, 5, 30 au), multi-model FOV retention,
+#     Maschberger-IMF-weighted giant-planet occurrence f_gp, & aperture-matched yields
+cx5, cy5 = float(np.median(sim05_all_pc[:, 0])), float(np.median(sim05_all_pc[:, 1]))
+r_sim05_ffp = np.hypot(sim05_ffp_pc[:, 0] - cx5, sim05_ffp_pc[:, 1] - cy5)
+ks_sim05_full = ks_2samp(sim05_s10_all, sim05_s10_ffp).pvalue
+angles = np.linspace(0.0, np.pi, 360, endpoint=False)
+n_ret_c3 = [
+    int(((np.abs((sim05_ffp_pc[:, 0] - cx5) * np.cos(a) + (sim05_ffp_pc[:, 1] - cy5) * np.sin(a)) <= s1_c3 / 2.0) &
+         (np.abs(-(sim05_ffp_pc[:, 0] - cx5) * np.sin(a) + (sim05_ffp_pc[:, 1] - cy5) * np.cos(a)) <= s2_c3 / 2.0)).sum())
+    for a in angles
+]
+f_fov_sim05 = float(np.mean(n_ret_c3)) / 9.0
+# Jeffreys 68% and Clopper-Pearson 95% on 2/9 (upper integer of 1.76/9)
+ci68_sim05 = (float(beta_dist.ppf(0.16, 2.5, 7.5)), float(beta_dist.ppf(0.84, 2.5, 7.5)))
+ci95_sim05 = (float(beta_dist.ppf(0.025, 2, 8)), float(beta_dist.ppf(0.975, 3, 7)))
+
+# 10-realization ensemble stats at t=1, 3, 5, 10 Myr (indices 5, 15, 25, 50)
+mean5_3 = float(sol5_p26[:, 15].mean())
+tot5_3 = float(dot5_p26[:, 15].mean())
+mean5_5 = float(sol5_p26[:, 25].mean())
+mean5_10 = float(sol5_p26[:, 50].mean())
+mean30_3 = float(sol30_p26[:, 15].mean())
+tot30_3 = float(dot30_p26[:, 15].mean())
+f_bound_frac = mean5_10 / mean5_3   # ~0.667 of <5pc FFPs at 3 Myr remain <5pc at 10 Myr
+f_unb_frac = 1.0 - f_bound_frac     # ~0.333 are unbound escapers in transit at 3 Myr
+
+# Multi-model FOV retention f_FOV(C3 | r_3D < 5 pc):
+rng_f = np.random.default_rng(202601)
+n_fmc = 150000
+# Ballistic unbound escapers calibrated to 10-run dN5/dt and f(<5pc/tot)@3Myr = 0.397 (v_1D = 1.5 pc/Myr)
+w_ej5 = np.maximum(np.diff(dot5_p26.mean(axis=0))[:15], 0.0)
+t_ej_mc = rng_f.choice(0.5 * (t_p26[:15] + t_p26[1:16]), size=n_fmc, p=w_ej5 / w_ej5.sum())
+dt_mc = 3.0 - t_ej_mc
+u0 = rng_f.uniform(0, 1, n_fmc)
+r0_mc = np.minimum(0.4 / np.sqrt(u0**(-2.0 / 3.0) - 1.0), 3.0)
+phi0, cth0 = rng_f.uniform(0, 2 * np.pi, n_fmc), rng_f.uniform(-1, 1, n_fmc)
+sth0 = np.sqrt(1.0 - cth0**2)
+vx, vy, vz = rng_f.normal(0.0, 1.5, (3, n_fmc))
+xb = r0_mc * sth0 * np.cos(phi0) + vx * dt_mc
+yb = r0_mc * sth0 * np.sin(phi0) + vy * dt_mc
+zb = r0_mc * cth0 + vz * dt_mc
+r3_b = np.sqrt(xb**2 + yb**2 + zb**2)
+f_lt5_bal = float((r3_b < 5.0).mean())
+f_fov_unb = float(((np.abs(xb) <= s1_c3 / 2.0) & (np.abs(yb) <= s2_c3 / 2.0))[r3_b < 5.0].mean())
+
+f_fov_pl = {}
+f_fov_2c = {}
+for a_h in [1.0, 1.5, 2.0]:
+    u_h = rng_f.uniform(0, 1, n_fmc)
+    r3_h = a_h / np.sqrt(u_h**(-2.0 / 3.0) - 1.0)
+    ph_h, ct_h = rng_f.uniform(0, 2 * np.pi, n_fmc), rng_f.uniform(-1, 1, n_fmc)
+    st_h = np.sqrt(1.0 - ct_h**2)
+    xh, yh = r3_h * st_h * np.cos(ph_h), r3_h * st_h * np.sin(ph_h)
+    fb = float(((np.abs(xh) <= s1_c3 / 2.0) & (np.abs(yh) <= s2_c3 / 2.0))[r3_h < 5.0].mean())
+    f_fov_pl[a_h] = fb
+    f_fov_2c[a_h] = f_bound_frac * fb + f_unb_frac * f_fov_unb
+
+# Maschberger (2013) IMF-weighted giant-planet occurrence over [0.1, 3.0] Msun (2606.09979 host range)
+m_imf = np.logspace(np.log10(0.1), np.log10(3.0), 50000)
+p_masch = (m_imf / 0.2)**(-2.3) * (1.0 + (m_imf / 0.2)**(-1.3))**(-1.4)
+p_masch /= np.trapezoid(p_masch, m_imf)
+w_M = float(np.trapezoid(p_masch[m_imf < 0.6], m_imf[m_imf < 0.6]))
+w_FGK = float(np.trapezoid(p_masch[(m_imf >= 0.6) & (m_imf < 1.5)], m_imf[(m_imf >= 0.6) & (m_imf < 1.5)]))
+w_BA = float(np.trapezoid(p_masch[m_imf >= 1.5], m_imf[m_imf >= 1.5]))
+
+# Cited rates:
+# >=1 M_Jup: M=0.030-0.065 (Mignon+25 Table 2: 3.0-4.1%; Clanton & Gaudi 16 / Montet+14: 3.5-6.5%)
+#            FGK=0.062-0.120 (Fernandes+19: 6.2%; Fulton+21 >1 Mj upper bound ~12%)
+#            BA=0.090-0.230 (Nielsen+19: 9%; Vigan+21 1-75 Mj upper bound: 23%)
+f_gp_jup_lo = w_M * 0.030 + w_FGK * 0.062 + w_BA * 0.090
+f_gp_jup_hi = w_M * 0.065 + w_FGK * 0.120 + w_BA * 0.230
+# >=0.1 M_Jup (generous incl. sub-Jovians): M=0.075-0.100 (Mignon+25 Table 2: 7.5%), FGK=0.23-0.27 (Fulton+21/Fernandes+19), BA=0.25-0.35
+f_gp_all_lo = w_M * 0.075 + w_FGK * 0.230 + w_BA * 0.250
+f_gp_all_hi = w_M * 0.100 + w_FGK * 0.270 + w_BA * 0.350
+
+f_fov_lo, f_fov_hi = f_fov_2c[2.0], f_fov_2c[1.0]  # 0.192 - 0.367
+y5_jup_lo = 5.0 * f_fov_lo * f_gp_jup_lo
+y5_jup_hi = 15.0 * f_fov_hi * f_gp_jup_hi
+y5_mean_lo = mean5_3 * f_fov_lo * f_gp_jup_lo
+y5_mean_hi = mean5_3 * f_fov_hi * f_gp_jup_hi
+y5_all_hi = 15.0 * f_fov_hi * f_gp_all_hi
+f_fov_nodisp = float(in_c3.sum()) / float(N_ic)
+y5_nodisp_mean_hi = mean5_3 * f_fov_nodisp * f_gp_jup_hi
+y5_nodisp_15_hi = 15.0 * f_fov_nodisp * f_gp_jup_hi
+# a_p = 30 au with wide-orbit (>10 au) >=1 M_Jup occurrence f_gp_wide = 0.005-0.036 (Vigan+21 / Fulton+21 IMF-weighted 1.1% / Sumi+23 FFP 1-13 Mj 3.6%)
+y30_lo = float(sol30_p26[:, 15].min()) * f_fov_lo * 0.005
+y30_hi = float(sol30_p26[:, 15].max()) * f_fov_hi * 0.036
+y30_mean_hi = mean30_3 * f_fov_hi * 0.036
+
+# NGC 1333 sim07 ACIS-I & NIRISS retention
+cx7, cy7 = float(np.median(ngc1333_all_pc[:, 0])), float(np.median(ngc1333_all_pc[:, 1]))
+r_n7_ffp = np.hypot(ngc1333_ffp_pc[:, 0] - cx7, ngc1333_ffp_pc[:, 1] - cy7)
+in_acis_235 = int(((np.abs(ngc1333_ffp_pc[:, 0] - cx7) <= 1.162 / 2) &
+                   (np.abs(ngc1333_ffp_pc[:, 1] - cy7) <= 1.162 / 2)).sum())
+in_acis_300 = int(((np.abs(ngc1333_ffp_pc[:, 0] - cx7) <= 1.484 / 2) &
+                   (np.abs(ngc1333_ffp_pc[:, 1] - cy7) <= 1.484 / 2)).sum())
+in_niriss_eq = int((r_n7_ffp <= 0.285).sum())
+
+print(f"\nA5. 10-simulation flyby ensemble, multi-model FOV retention & IMF-weighted f_gp:")
+print(f"  sim05 full 5 pc: med_all={np.median(sim05_s10_all):.1f} (paper: 134), med_ffp={np.median(sim05_s10_ffp):.2f}, KS p={ks_sim05_full:.4f} (paper: 0.006)")
+print(f"  sim05 9 FFPs (med r={np.median(r_sim05_ffp):.2f} pc): rot-avg in C3 = {np.mean(n_ret_c3):.2f}/9 ({f_fov_sim05*100:.1f}%, range {min(n_ret_c3)}-{max(n_ret_c3)}; 2/9 68% CI [{ci68_sim05[0]*100:.1f}%, {ci68_sim05[1]*100:.1f}%], 95% CP [{ci95_sim05[0]*100:.1f}%, {ci95_sim05[1]*100:.1f}%])")
+print(f"  10-run ensemble (a_p=5 au): t=3 Myr <5pc mean={mean5_3:.2f} (med={np.median(sol5_p26[:,15]):.1f}, range {int(sol5_p26[:,15].min())}-{int(sol5_p26[:,15].max())}) of {tot5_3:.2f} tot ({mean5_3/tot5_3*100:.1f}%); t=5 Myr {mean5_5:.2f}; t=10 Myr {mean5_10:.2f} -> {f_bound_frac*100:.1f}% bound + {f_unb_frac*100:.1f}% unbound")
+print(f"  10-run ensemble (a_p=30 au): t=3 Myr <5pc mean={mean30_3:.2f} (med={np.median(sol30_p26[:,15]):.1f}, range {int(sol30_p26[:,15].min())}-{int(sol30_p26[:,15].max())}) of {tot30_3:.2f} tot")
+print(f"  Ballistic escapers (v_1D=1.5 pc/Myr): f(<5pc)@3Myr={f_lt5_bal:.3f} (vs 10-run {mean5_3/tot5_3:.3f}), f_FOV_unb={f_fov_unb:.3f}")
+print(f"  2-component ensemble-calibrated f_FOV: a_b=2.0 pc -> {f_fov_2c[2.0]:.3f}, a_b=1.5 pc -> {f_fov_2c[1.5]:.3f}, a_b=1.0 pc -> {f_fov_2c[1.0]:.3f} (zero-dispersion ceiling: {in_c3.sum()/N_ic:.3f})")
+print(f"  Maschberger IMF [0.1,3] Msun weights: M={w_M:.3f}, FGK={w_FGK:.3f}, BA={w_BA:.3f}")
+print(f"  IMF-weighted f_gp: >=1 M_Jup = {f_gp_jup_lo:.3f}-{f_gp_jup_hi:.3f} | >=0.1 M_Jup (incl sub-Jovians) = {f_gp_all_lo:.3f}-{f_gp_all_hi:.3f}")
+print(f"  Aperture- & occurrence-matched 5 au yield in C3 (f_FOV={f_fov_lo:.2f}-{f_fov_hi:.2f}, f_gp={f_gp_jup_lo:.3f}-{f_gp_jup_hi:.3f}):")
+print(f"    Using Parker 5-15 range: {y5_jup_lo:.3f}-{y5_jup_hi:.3f} FFPs (10-run mean 8.1: {y5_mean_lo:.3f}-{y5_mean_hi:.3f}; generous >=0.1 Mj upper bound: <={y5_all_hi:.2f}; zero-dispersion f_FOV=0.760 ceiling: {y5_nodisp_mean_hi:.2f} [mean] / {y5_nodisp_15_hi:.2f} [N=15])")
+print(f"    vs 9 H-types (2606.09979 target): {9.0/y5_jup_hi:.0f}x-{9.0/y5_jup_lo:.0f}x deficit; vs 10 indep H-types: {10.0/y5_jup_hi:.0f}x-{10.0/y5_jup_lo:.0f}x; vs 36 PMOs: {36.0/y5_jup_hi:.0f}x-{36.0/y5_jup_lo:.0f}x")
+print(f"  Aperture- & occurrence-matched 30 au yield in C3 (f_gp_wide=0.005-0.036): {y30_lo:.2f}-{y30_hi:.2f} FFPs (10-run mean 29.2 upper bound: {y30_mean_hi:.2f})")
+print(f"  NGC 1333 sim07 17 FFPs (med r={np.median(r_n7_ffp):.2f} pc): ACIS-I {in_acis_235}/17 (235 pc) or {in_acis_300}/17 (300 pc); NIRISS eq-radius {in_niriss_eq}/17")
+
+assert abs(mean5_3 - 8.1) < 0.05 and abs(mean30_3 - 29.2) < 0.05
+assert 0.035 < f_gp_jup_lo < 0.045 and 0.075 < f_gp_jup_hi < 0.085
+assert y5_jup_hi < 0.50 and y5_all_hi < 0.80
 
 
 # =====================================================================
 # PILLAR B: Analytical & Physical-Budget Audit of
-#           Nayakshin et al. (2026, arXiv:2601.03820) &
-#           Calovic et al. (2025, arXiv:2511.16508)
+#           Nayakshin et al. (2026, arXiv:2601.03820)
 # =====================================================================
 print("\n" + "=" * 78)
 print("PILLAR B: GI BINARY EJECTION AUDIT (2601.03820) — EQ.(10), DUST & SURVIVORS")
@@ -393,7 +572,6 @@ pdf_sys /= np.trapezoid(pdf_sys, logm_g)
 mean_Mstar = float(np.trapezoid(m_g * pdf_sys, logm_g))
 med_Mstar = float(m_g[np.searchsorted(np.cumsum(pdf_sys) * (logm_g[1] - logm_g[0]), 0.5)])
 
-# Offner+23 (2203.10066) Tables 1-2 multiplicity fraction & log-normal separation parameters
 bins_offner = [
     (0.08, 0.15, 0.19, 4.0, 0.7),
     (0.15, 0.30, 0.23, 10.0, 1.0),
@@ -423,7 +601,7 @@ print(f"  f_bin(all)={f_bin_tot:.3f}, f_bin(<200 au)={f_bin_lt200:.3f}, f_bin(<1
 print(f"  Mean primary mass of a_b<200 au binaries: <M_*,bin> = {mean_Mstar_bin:.3f} Msun")
 assert abs(f_bin_lt200 - 0.247) < 0.005
 
-# B3. Observed Class 0/I dust reservoir (Tychoniec+20 Perseus + Tobin+20 Orion Table 9)
+# B3. Observed Class 0/I dust reservoir (Tychoniec+20 Perseus + Tobin+20 Orion)
 def lognorm_top_mean(m_geom, sig_dex, p_top, cap=3000.0):
     rng_l = np.random.default_rng(7)
     samps = np.minimum(np.exp(rng_l.normal(np.log(m_geom), sig_dex * np.log(10.0), 200000)), cap)
@@ -432,7 +610,6 @@ def lognorm_top_mean(m_geom, sig_dex, p_top, cap=3000.0):
 
 
 orion_c0_med, orion_c0_mean, orion_c0_top = lognorm_top_mean(25.9, 0.80, f_bin_lt200)
-orion_c1_med, orion_c1_mean, orion_c1_top = lognorm_top_mean(14.9, 0.76, f_bin_lt200)
 pers_c0_alma_top = float(np.sort(c0_alma)[-int(round(len(c0_alma) * f_bin_lt200)):].mean())
 pers_c0_vla_top = float(np.sort(c0_vla)[-int(round(len(c0_vla) * f_bin_lt200)):].mean())
 mdw_gi_dust = 0.35 * 0.30 * 332946.0 * (0.01 * 10.0**(-0.2))
@@ -444,7 +621,7 @@ print(f"  Perseus Class 0 ALMA 1mm (N={len(c0_alma)}): med={np.median(c0_alma):.
 print(f"  Perseus Class 0 VLA 9mm  (N={len(c0_vla)}): med={np.median(c0_vla):.1f}, mean={np.mean(c0_vla):.1f}, top-25% mean={pers_c0_vla_top:.1f} M_earth")
 print(f"  Max GI disc (M_d=0.35 M_*, [Fe/H]=-0.2): 0.30 Msun M-dwarf={mdw_gi_dust:.1f} M_earth, IMF-avg ({mean_Mstar_bin:.2f} Msun)={imf_gi_dust:.1f} M_earth")
 
-# B4. Full Sumi+23 & Gould+22 MC posterior propagation + Bound-Survivor Wall
+# B4. Sumi+23 & Gould+22 MC budgets + Corrected Separation-Matched Conditional Bound-Survivor Accounting
 rng_b = np.random.default_rng(2026)
 N_MC = 100000
 logZ_s = split_normal(np.log10(2.18), np.log10(2.70 / 2.18), np.log10(2.18 / 0.78), N_MC, rng_b)
@@ -468,29 +645,16 @@ p_g_b = rng_b.uniform(0.9, 1.2, N_MC)
 N_sub_g, M_sub_g = int_pl_mearth(0.33, 30.0, Z_g_b * (38.0 / 8.0) ** p_g_b, p_g_b)
 N_1_30_g, _ = int_pl_mearth(1.0, 30.0, Z_g_b * (38.0 / 8.0) ** p_g_b, p_g_b)
 
-print(f"\nB4. Required solid budget per GI binary & bound-survivor wall (Sumi+23 CR2 MC):")
+print(f"\nB4. Required solid budget per GI binary (Sumi+23 CR2 MC):")
 print(f"  Sumi+23 [0.33, 30] M_earth: N={np.median(N_sub_s):.2f} [{np.percentile(N_sub_s,16):.2f}, {np.percentile(N_sub_s,84):.2f}]/star, M={np.median(M_sub_s):.1f} [{np.percentile(M_sub_s,16):.1f}, {np.percentile(M_sub_s,84):.1f}] M_earth/star")
 print(f"  Sumi+23 [1.0,  30] M_earth: N={np.median(N_1_30_s):.2f} [{np.percentile(N_1_30_s,16):.2f}, {np.percentile(N_1_30_s,84):.2f}]/star, M={np.median(M_1_30_s):.1f} [{np.percentile(M_1_30_s,16):.1f}, {np.percentile(M_1_30_s,84):.1f}] M_earth/star")
 print(f"  Gould+22 [0.33, 30] M_earth: N={np.median(N_sub_g):.2f} [{np.percentile(N_sub_g,16):.2f}, {np.percentile(N_sub_g,84):.2f}]/star, M={np.median(M_sub_g):.1f} [{np.percentile(M_sub_g,16):.1f}, {np.percentile(M_sub_g,84):.1f}] M_earth/star")
-print(f"  Gould+22 [1.0,  30] M_earth: N={np.median(N_1_30_g):.2f} [{np.percentile(N_1_30_g,16):.2f}, {np.percentile(N_1_30_g,84):.2f}]/star")
-
 for f_ej in [0.50, 0.70, 0.85, 0.95]:
     m_req = M_sub_s / (f_bin_lt200 * f_ej)
     n_req = N_sub_s / (f_bin_lt200 * f_ej)
-    n_surv_1_30 = N_1_30_s * (1.0 - f_ej) / f_ej
     p_orion_mean = float((m_req > orion_c0_mean).mean() * 100.0)
     p_mdw = float((m_req > mdw_gi_dust).mean() * 100.0)
-    print(f"  F_ej={f_ej:.2f}: M_req={np.median(m_req):5.1f}[{np.percentile(m_req,16):5.1f},{np.percentile(m_req,84):5.1f}] Me/bin | N_req={np.median(n_req):5.1f}/bin | N_surv[1-30]={np.median(n_surv_1_30):4.2f}[{np.percentile(n_surv_1_30,16):4.2f},{np.percentile(n_surv_1_30,84):4.2f}]/star | P(>124Me)={p_orion_mean:4.1f}%, P(>221Me)={p_mdw:4.1f}%")
-
-# Bound-survivor ceiling on GI-binary FFP yield in 1-30 M_earth (independent of f_bin and dust!)
-med_N_1_30 = float(np.median(N_1_30_s))
-# If surviving binary planets N_surv_bin <= N_max_bin (0.35 for suppressed 10-100 au binaries, 1.4 for ALL bound microlensing planets):
-for label, n_max_surv in [("Strict binary-planet cap (N_surv <= 0.35/star)", 0.35),
-                          ("Total microlensing bound cap (N_surv <= 1.4/star)", 1.40)]:
-    f_ej_min = med_N_1_30 / (med_N_1_30 + n_max_surv)
-    n_ffp_max_50 = n_max_surv * (0.50 / 0.50)
-    n_ffp_max_70 = n_max_surv * (0.70 / 0.30)
-    print(f"  {label}: requires F_ej >= {f_ej_min:.3f} (at F_ej=0.50 -> <= {n_ffp_max_50:.2f}/star [{n_ffp_max_50/med_N_1_30*100:.1f}%]; at F_ej=0.70 -> <= {n_ffp_max_70:.2f}/star [{n_ffp_max_70/med_N_1_30*100:.1f}%])")
+    print(f"  F_ej={f_ej:.2f}: M_req={np.median(m_req):5.1f}[{np.percentile(m_req,16):5.1f},{np.percentile(m_req,84):5.1f}] Me/bin | N_req={np.median(n_req):5.1f}/bin | P(>124Me)={p_orion_mean:4.1f}%, P(>221Me)={p_mdw:4.1f}%")
 
 for label, m_av in [("Orion Class 0 ALMA top-25%", orion_c0_top),
                     ("Perseus Class 0 ALMA 1mm top-25%", pers_c0_alma_top),
@@ -500,24 +664,78 @@ for label, m_av in [("Orion Class 0 ALMA top-25%", orion_c0_top),
     eps_req = float(np.median(M_sub_s)) / (f_bin_lt200 * 0.50 * m_av)
     print(f"  Top-25% dust yield ({label:32s}, {m_av:5.1f} Me): eps=0.30,F_ej=0.50 -> {m_fid:5.2f} Me/star ({m_fid/np.median(M_sub_s)*100:4.1f}% of Sumi+23); req eps={eps_req*100:4.1f}%")
 
-assert abs(np.median(N_1_30_s) - 6.37) < 0.15
-assert abs(np.median(M_sub_s) - 32.1) < 0.6
+# B5. Corrected Separation-Matched Conditional Bound-Survivor Accounting
+#     (Explicitly derived from Moe & Kratter 2021 [1912.01699], Sumi+23 [2303.08280] Sec. 5,
+#      Suzuki+16 [1612.03939], Poleski+21 [2104.02079], and 2601.03820 Table 1 & Sec. 4.3)
+def s_bin_mk21(loga, s10=0.15, a_hi=200.0):
+    loga_hi = np.log10(a_hi)
+    return np.where(loga <= 0.0, 0.0,
+           np.where(loga <= 1.0, s10 * loga,
+           np.where(loga < loga_hi, s10 + (1.0 - s10) * (loga - 1.0) / (loga_hi - 1.0), 1.0)))
+
+
+loga_grid = np.linspace(-2.0, 4.5, 6501)
+mk_results = {}
+print(f"\nB5. Corrected separation-matched conditional bound-survivor accounting:")
+for tag, s10_mk, a_hi_mk in [("Nominal (S10=0.15, a_hi=200)", 0.15, 200.0),
+                             ("Upper   (S10=0.32, a_hi=80) ", 0.32, 80.0),
+                             ("Lower   (S10=0.03, a_hi=400)", 0.03, 400.0)]:
+    f_eff_200 = f_no_pl = 0.0
+    for m1, m2, mf, mu_a, sig_a in bins_offner:
+        msk = (m_g >= m1) & (m_g < m2)
+        w = float(np.trapezoid(pdf_sys[msk], logm_g[msk]))
+        p_a = norm.pdf(loga_grid, loc=np.log10(mu_a), scale=sig_a)
+        p_a /= np.trapezoid(p_a, loga_grid)
+        sb = s_bin_mk21(loga_grid, s10_mk, a_hi_mk)
+        m200 = loga_grid <= np.log10(200.0)
+        f_eff_200 += w * mf * float(np.trapezoid(p_a[m200] * sb[m200], loga_grid[m200]))
+        f_no_pl += w * mf * float(np.trapezoid(p_a * (1.0 - sb), loga_grid))
+    mean_s200 = f_eff_200 / f_bin_lt200
+    # Sumi+23 Sec. 5: f_close = 2.5 +/- 0.3 (a < 0.8 au, 0.5-4 R_earth); f_bound = 3.6 +0.7/-0.4 (a < 12 au)
+    n_close_bin = f_eff_200 * (2.5 / (1.0 - f_no_pl))
+    n_lt12_bin = f_eff_200 * (3.6 / (1.0 - f_no_pl))
+    mk_results[tag.split()[0]] = (mean_s200, f_no_pl, n_close_bin, n_lt12_bin)
+    print(f"  MK21 {tag}: <S_bin>(<200)={mean_s200:.3f}, F_no_pl={f_no_pl:.3f} -> N_close_in_bin(<0.8 au)={n_close_bin:.3f}/star; if S_bin holds to 12 au -> N_in_bin(<12 au)={n_lt12_bin:.3f}/star")
+
+# Evaluate 2601.03820 Table 1 outcome: 5/9 ejected, 2/9 wide P-type (150-500 au), 2/9 inner S-type (3-6 au)
+# Even if wide P-type survivors P1/P2 count as muFFPs or are stripped by flybys/tides (F_muFFP = 7/9 = 0.778):
+ratio_tab1 = 2.0 / 7.0
+n_surv_tab1_033 = N_sub_s * ratio_tab1
+n_surv_tab1_1 = N_1_30_s * ratio_tab1
+med_N_sub = float(np.median(N_sub_s))
+med_N_1_30 = float(np.median(N_1_30_s))
+print(f"  2601.03820 Table 1 (5/9 ej + 2/9 at 150-500 au => F_muFFP=7/9=0.778; 2/9 inner S-type at 3-6 au => f_ret,in/F_muFFP = 2/7 = {ratio_tab1:.3f}):")
+print(f"    Predicted inner S-type binary survivors [0.33-30 Me]: {np.median(n_surv_tab1_033):.2f} [{np.percentile(n_surv_tab1_033,16):.2f}, {np.percentile(n_surv_tab1_033,84):.2f}]/star")
+print(f"    Predicted inner S-type binary survivors [1.0-30  Me]: {np.median(n_surv_tab1_1):.2f} [{np.percentile(n_surv_tab1_1,16):.2f}, {np.percentile(n_surv_tab1_1,84):.2f}]/star")
+n_bin_12_nom = mk_results["Nominal"][3]
+n_bin_12_lo = mk_results["Lower"][3]
+n_bin_12_hi = mk_results["Upper"][3]
+print(f"  Conditional upper limits on f_ret,in / F_muFFP to respect observed bound budgets (at Sumi+23 medians):")
+print(f"    vs all-star snow-line bound (Suzuki+16/Sumi+23, 1.1/star):                <= {1.1/med_N_sub:.3f} [0.33-30 Me], <= {1.1/med_N_1_30:.3f} [1-30 Me]")
+print(f"    vs all-star total bound <12 au (Sumi+23, 3.6/star):                       <= {3.6/med_N_sub:.3f} [0.33-30 Me], <= {3.6/med_N_1_30:.3f} [1-30 Me]")
+print(f"    vs MK21-suppressed binary share <12 au ({n_bin_12_nom:.3f} [{n_bin_12_lo:.3f}-{n_bin_12_hi:.3f}]/star): <= {n_bin_12_nom/med_N_sub:.3f} [0.33-30 Me], <= {n_bin_12_nom/med_N_1_30:.3f} [1-30 Me]")
+print(f"    (Equivalently, if f_dest=0 & f_ret,in=1-F_muFFP, respecting 1.1/star needs F_muFFP >= {med_N_sub/(med_N_sub+1.1):.3f} [0.33-30 Me] / {med_N_1_30/(med_N_1_30+1.1):.3f} [1-30 Me];")
+print(f"     respecting 3.6/star needs F_muFFP >= {med_N_sub/(med_N_sub+3.6):.3f} [0.33-30 Me] / {med_N_1_30/(med_N_1_30+3.6):.3f} [1-30 Me];")
+print(f"     respecting MK21 {n_bin_12_nom:.3f}/star needs F_muFFP >= {med_N_sub/(med_N_sub+n_bin_12_nom):.3f} [0.33-30 Me] / {med_N_1_30/(med_N_1_30+n_bin_12_nom):.3f} [1-30 Me].)")
+
+assert abs(med_N_1_30 - 6.37) < 0.15
+assert abs(float(np.median(M_sub_s)) - 32.1) < 0.6
+assert abs(mk_results["Nominal"][2] - 0.206) < 0.01
+assert abs(mk_results["Nominal"][3] - 0.296) < 0.01
 
 
 # =====================================================================
-# PILLAR C: Unified Cross-Region Substellar Channel Decomposition
-#           (IC 348 Empirical MLE, NGC 1333 Tension Resolution,
-#            Two-Channel Crossover Mass, Multiplicity & Survival)
+# PILLAR C: Empirical Cross-Region Substellar IMF Comparison,
+#           NGC 1333 Tension Resolution, Multiplicity Audit & Ionization
 # =====================================================================
 print("\n" + "=" * 78)
-print("PILLAR C: CROSS-REGION SUB-STELLAR IMF, CROSSOVER MASS & MULTIPLICITY")
+print("PILLAR C: EMPIRICAL SUBSTELLAR IMF COMPARISON, MULTIPLICITY & IONIZATION")
 print("=" * 78)
 
 # C1. IC 348 empirical substellar IMF inside Cycle 3 NIRCam & unbinned MLE
 is_cand = np.array([x in set(l25_cand_names) for x in lrl])
 m_c3_all = in_c3 & is_dedup
 m_c3_conf = in_c3 & is_dedup & (~is_cand)
-n_st_c3_75 = int((m_c3_all & (mass_mj >= 75.0)).sum())
 
 n_1_5_all = int((m_c3_all & (mass_mj >= 1.0) & (mass_mj < 5.0)).sum())
 n_1_5_conf = int((m_c3_conf & (mass_mj >= 1.0) & (mass_mj < 5.0)).sum())
@@ -552,14 +770,12 @@ def fit_alpha3_mle(masses_arr, m_min, m_max):
 n_ic_2, ah_ic_2, l68_2, h68_2 = fit_alpha3_mle(mass_mj[m_c3_all], 2.0, 75.0)
 n_ic_3c, ah_ic_3c, l68_3c, h68_3c = fit_alpha3_mle(mass_mj[m_c3_conf], 3.0, 75.0)
 
-# NGC 1333 NIRISS (2408.12639) 0 detections in 1-4 M_Jup among ~50 known members
 lam_ngc_all = 50.0 * (n_1_5_all / float(m_c3_all.sum()))
 lam_ngc_conf = 50.0 * (n_1_5_conf / float(m_c3_all.sum()))
 p0_ngc_all = float(np.exp(-lam_ngc_all))
 p0_ngc_conf = float(np.exp(-lam_ngc_conf))
 ul95_ngc = -np.log(0.05) / 50.0 * 100.0
 
-# Compare with Chabrier (2005) system IMF per 100 stars
 norm_sys_st = float(np.trapezoid(chabrier05(m_g, "system"), logm_g))
 g_1_5 = np.logspace(np.log10(1.0 * MJUP_IN_MSUN), np.log10(5.0 * MJUP_IN_MSUN), 4000)
 g_5_13 = np.logspace(np.log10(5.0 * MJUP_IN_MSUN), np.log10(13.0 * MJUP_IN_MSUN), 4000)
@@ -568,13 +784,15 @@ chab_sys_5_13 = 100.0 * float(np.trapezoid(chabrier05(g_5_13, "system"), np.log1
 
 print("C1. IC 348 Cycle 3 empirical substellar IMF & NGC 1333 [1, 4) M_Jup consistency:")
 print(f"  IC 348 C3 (all/conf): [1,5)={n_1_5_all}/{n_1_5_conf} ({n_1_5_all/227*100:.2f}/{n_1_5_conf/227*100:.2f} per 100 ext-lim stars), [5,13)={n_5_13_all}/{n_5_13_conf} ({n_5_13_all/227*100:.2f}/{n_5_13_conf/227*100:.2f} per 100 ext-lim stars), [13,75)={n_13_75_all}")
-print(f"  Chabrier (2005) system IMF: [1,5)={chab_sys_1_5:.2f}/100 stars, [5,13)={chab_sys_5_13:.2f}/100 stars (underpredicts IC 348 by {n_1_5_all/227*100/chab_sys_1_5:.1f}x and {n_5_13_all/227*100/chab_sys_5_13:.1f}x!)")
+print(f"  Chabrier (2005) system IMF: [1,5)={chab_sys_1_5:.2f}/100 stars, [5,13)={chab_sys_5_13:.2f}/100 stars (underpredicts IC 348 by {n_1_5_all/227*100/chab_sys_1_5:.1f}x and {n_5_13_all/227*100/chab_sys_5_13:.1f}x)")
 print(f"  IC 348 MLE slope alpha_3: all [2,75] Mj (N={n_ic_2}) = {ah_ic_2:+.3f} [{l68_2:+.3f}, {h68_2:+.3f}]; conf [3,75] Mj (N={n_ic_3c}) = {ah_ic_3c:+.3f} [{l68_3c:+.3f}, {h68_3c:+.3f}]")
 print(f"  NGC 1333 NIRISS (~50 members) expected [1,4) Mj from IC 348: lam_all={lam_ngc_all:.2f} (P(0)={p0_ngc_all:.3f}), lam_conf={lam_ngc_conf:.2f} (P(0)={p0_ngc_conf:.3f}); 95% UL < {ul95_ngc:.2f}% (vs IC 348 {n_1_5_all/m_c3_all.sum()*100:.2f}%)")
 
 assert p0_ngc_all > 0.20 and p0_ngc_conf > 0.50
 
-# C2. Exact two-channel decomposition & crossover mass M_cross across IMF prescriptions
+# C2. Empirical Mass-Function Power-Law Intersection M_cross & IMF-Baseline Sensitivity
+#     (Strictly an empirical comparison of extrapolated substellar vs muFFP mass functions,
+#      NOT a direct measurement of formation-channel fractions!)
 def sumi_norm(a3):
     M1, a1, a2 = 0.86, 1.32, 0.13
     ln10 = np.log(10.0)
@@ -582,7 +800,6 @@ def sumi_norm(a3):
     I_mid = (M1**a2) * (M1**(-a2) - 0.08**(-a2)) / (-a2 * ln10)
     c3 = (0.08 / M1) ** (-a2) * (0.08**a3)
     I_bd = c3 * (0.08**(-a3) - (3e-4) ** (-a3)) / (-a3 * ln10)
-    # Mean mass check
     M_tot = (
         (M1**a1) * (8.0**(1 - a1) - M1**(1 - a1)) / ((1 - a1) * ln10)
         + (M1**a2) * (M1**(1 - a2) - 0.08**(1 - a2)) / ((1 - a2) * ln10)
@@ -601,7 +818,6 @@ Z_s = np.clip(split_normal(2.18, 0.52, 1.40, N_MC, rng_c), 0.05, 10.0)
 
 M_norm = 8.0 * MEARTH_IN_MSUN
 c_bd_ref = (0.08 / 0.86) ** (-0.13)
-# Vectorized Sumi+23 normalization for all N_MC draws
 ln10 = np.log(10.0)
 I_st_const = (
     (0.86**1.32) * (8.0**(-1.32) - 0.86**(-1.32)) / (-1.32 * ln10)
@@ -609,43 +825,21 @@ I_st_const = (
 )
 I_bd_arr = c_bd_ref * (0.08**a3_s) * (0.08**(-a3_s) - (3e-4) ** (-a3_s)) / (-a3_s * ln10)
 I_tot_arr = I_st_const + I_bd_arr
-scale_100st = 100.0 * (I_tot_arr / I_st_const)
+Z_per_st = Z_s * (I_tot_arr / I_st_const)
 
-print(f"\nC2. Two-channel crossover mass M_cross & fractional star-like share f_star(M):")
+print(f"\nC2. Empirical power-law intersection M_cross (IMF-baseline sensitivity; NOT a channel measurement):")
 print(f"  Sumi+23 Eq.(5) mean mass check: {mm0:.4f} Msun vs Z/Z^Msun = {2.18/5.48:.4f} Msun (0.6% agreement)")
-
-bins_canon = [
-    ("0.33-30 M_earth", 0.33 * MEARTH_IN_MSUN, 30.0 * MEARTH_IN_MSUN),
-    ("0.1-1 M_Jup", 0.1 * MJUP_IN_MSUN, 1.0 * MJUP_IN_MSUN),
-    ("1-5 M_Jup", 1.0 * MJUP_IN_MSUN, 5.0 * MJUP_IN_MSUN),
-    ("5-13 M_Jup", 5.0 * MJUP_IN_MSUN, 13.0 * MJUP_IN_MSUN),
-    ("13-75 M_Jup", 13.0 * MJUP_IN_MSUN, 75.0 * MJUP_IN_MSUN),
-]
-for f_free, tag in [(1.0, "Model I-A (Sumi+23 BD PL vs FFP, f_free=1.0)"),
-                    (0.5, "Model I-B (Sumi+23 BD PL vs FFP, f_free=0.5 wide-orbit)")]:
+for f_free, tag in [(1.0, "Sumi+23 BD PL vs muFFP PL (f_free=1.0)"),
+                    (0.5, "Sumi+23 BD PL vs muFFP PL (f_free=0.5)")]:
     rhs = (f_free * Z_s * I_tot_arr) / (c_bd_ref * (M_norm / 0.08) ** (-a3_s))
     mc = M_norm * (rhs ** (1.0 / (a4_s - a3_s))) / MJUP_IN_MSUN
     qm = np.percentile(mc, [2.5, 16, 50, 84, 97.5])
-    print(f"  {tag}: M_cross = {qm[2]:.2f} M_Jup (68%: [{qm[1]:.2f}, {qm[3]:.2f}], 95%: [{qm[0]:.2f}, {qm[4]:.2f}])")
+    print(f"  {tag:40s}: M_cross = {qm[2]:.2f} M_Jup (68%: [{qm[1]:.2f}, {qm[3]:.2f}], 95%: [{qm[0]:.2f}, {qm[4]:.2f}])")
     if f_free == 1.0:
         assert abs(qm[2] - 1.01) < 0.05
-    for bname, mlo, mhi in bins_canon:
-        n_st = (c_bd_ref / I_tot_arr) * ((mhi / 0.08) ** (-a3_s) - (mlo / 0.08) ** (-a3_s)) / (-a3_s * ln10) * scale_100st
-        mhi_pl = min(mhi, 0.02)
-        n_pl = (
-            f_free * Z_s * ((mhi_pl / M_norm) ** (-a4_s) - (mlo / M_norm) ** (-a4_s)) / (-a4_s * ln10) * scale_100st
-            if mlo < mhi_pl else np.zeros_like(Z_s)
-        )
-        fs = n_st / (n_st + n_pl) * 100.0
-        qf = np.percentile(fs, [16, 50, 84])
-        qst = np.percentile(n_st, [16, 50, 84])
-        print(f"    {bname:16s}: N_star={qst[1]:6.2f} [{qst[0]:5.2f},{qst[2]:5.2f}], N_pl={np.median(n_pl):7.2f}/100st -> f_star={qf[1]:5.1f}% [{qf[0]:4.1f}%, {qf[2]:4.1f}%]")
 
-# Compare IMF-prescription sensitivity: IC 348 direct, Chabrier individual, Chabrier system
-Z_per_st = Z_s * (I_tot_arr / I_st_const)
-# IC 348 direct (all 73/227 & confirmed 54/227)
-for tag, n_sub, a3m, a3s in [("IC 348 direct ALL (73/227)", 73.0 / 227.0, -0.17, 0.11),
-                             ("IC 348 direct CONF (54/227)", 54.0 / 227.0, -0.35, 0.15)]:
+for tag, n_sub, a3m, a3s in [("IC 348 empirical ALL (73/227)", 73.0 / 227.0, -0.17, 0.11),
+                             ("IC 348 empirical CONF (54/227)", 54.0 / 227.0, -0.35, 0.15)]:
     a3_ic = rng_c.normal(a3m, a3s, N_MC)
     m1, m2, m0 = 2.0 * MJUP_IN_MSUN, 75.0 * MJUP_IN_MSUN, 10.0 * MJUP_IN_MSUN
     I_ic = np.where(np.abs(a3_ic) < 1e-6, np.log10(m2 / m1),
@@ -653,9 +847,8 @@ for tag, n_sub, a3m, a3s in [("IC 348 direct ALL (73/227)", 73.0 / 227.0, -0.17,
     A_ic = n_sub / I_ic
     mc_ic = np.exp((np.log(Z_per_st / A_ic) + a4_s * np.log(M_norm) - a3_ic * np.log(m0)) / (a4_s - a3_ic)) / MJUP_IN_MSUN
     q = np.percentile(mc_ic, [16, 50, 84])
-    print(f"  {tag:36s}: M_cross = {q[1]:.2f} M_Jup (68%: [{q[0]:.2f}, {q[2]:.2f}])")
+    print(f"  {tag:40s}: M_cross = {q[1]:.2f} M_Jup (68%: [{q[0]:.2f}, {q[2]:.2f}])")
 
-# Chabrier (2005) system & individual crossover (subsample 10,000 draws)
 m_gx = np.logspace(np.log10(0.05 * MJUP_IN_MSUN), np.log10(75.0 * MJUP_IN_MSUN), 3000)
 for mode in ["individual", "system"]:
     norm_c = float(np.trapezoid(chabrier05(m_g, mode), logm_g))
@@ -666,7 +859,7 @@ for mode in ["individual", "system"]:
         idx = np.where(cc >= pl_c)[0]
         mc_c[i] = m_gx[idx[0]] / MJUP_IN_MSUN if len(idx) > 0 else 75.0
     q = np.percentile(mc_c, [16, 50, 84])
-    print(f"  Chabrier (2005) {mode:10s} log-normal  : M_cross = {q[1]:.2f} M_Jup (68%: [{q[0]:.2f}, {q[2]:.2f}])")
+    print(f"  Chabrier (2005) {mode:10s} log-normal    : M_cross = {q[1]:.2f} M_Jup (68%: [{q[0]:.2f}, {q[2]:.2f}])")
 
 # C3. Multiplicity exact Fisher/Clopper-Pearson tests & Hut-Bahcall ionization timescales
 print(f"\nC3. Multiplicity statistical audit & dynamical ionization timescales:")

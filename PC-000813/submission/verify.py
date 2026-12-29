@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
 """
 Standalone verification script for Physics Commons problem PC-000813 (PC-813):
-"Physical origin of candidate earthquake lights"
+"Physical origin of candidate earthquake lights" (Revision 1)
 
 Requirements verified:
   - Python 3 standard library, numpy, scipy only (no network, no external file I/O).
-  - Reproduces every analytical bound, numerical integral, PDE check, published-model
-    audit, and empirical catalog statistic reported in SOLUTION.md.
+  - Reproduces every analytical bound, layered-overburden Lyapunov proof check,
+    numerical integral, PDE check, published-model audit, and empirical catalog
+    statistic reported in SOLUTION.md and CHANGES.md.
   - Asserts all quantitative claims and exits with status 0 on complete verification.
 
 Pillars verified:
-  1. Universal Overburden Joule-Dissipation Theorem (Dirichlet-Parseval bounds on
-     both surface E-field and topographic-immune Delta V(R)) + Exact Bortnik et al.
-     (2010) Eqs. (A14)-(A19) Sommerfeld half-space Maxwell & |E|/|B| verification.
+  1. Universal Overburden Joule-Dissipation Theorem for arbitrary horizontally
+     stratified (layered) profiles sigma(z) >= sigma_min (exact C^{1,1} Lyapunov /
+     HJB monotonicity proof + multi-layer & 3D checks + full shallow/resistive/corona
+     and deep/conductive power tables + topographic-immune-for-small-tips voltage
+     bound Delta V(R)) + Exact Bortnik et al. (2010) Eqs. (A14)-(A19) Sommerfeld
+     half-space Maxwell & |E|/|B| verification.
   2. Positive-hole (p-hole) thermodynamic/streamer impossibility bounds, exact 1D
      Poisson-Boltzmann interface theorem, 1D coupled PNP-Poisson PDE check of the
      Scoville, Heraud & Freund (2015) drift sign reversal & wet crustal shunting,
-     piriform volume & Biot-Savart charge-conservation audit, and Scoville, Sornette
-     & Freund (2015) L^3 energy/inductance/conductance audit.
+     piriform volume & Biot-Savart charge-conservation audit, and strictly
+     closed-circuit Ohm/Joule/inductance/dipole audit of Scoville, Sornette &
+     Freund (2015) (removing the invalid uncompensated-sphere electrostatic check).
   3. 3D Helmholtz-decomposition conductive piezoelectricity: exact sigma_c^|| = alpha*eta_c
      relation auditing Pech-Perez et al. (2026) Eq. (26) + strict dispersive field
-     reduction theorem auditing Yamanaka, Matsumoto & Asahara (2016) Table 1.
+     reduction theorem auditing Yamanaka, Matsumoto & Asahara (2016) Table 1 (and
+     Lockner & Byerlee 1985's low-frequency fault-gouge permittivity argument).
   4. Electrokinetic streaming potential ceiling (Li et al. 2016), quantitative solution
      to Enomoto (2024, Sec. 5) open Rn-222 radioluminescence budget (using Olaru et al.
      2023), and fractoluminescence geometry + CIE 650 nm photometric audit of Kadono
@@ -56,51 +62,224 @@ N_AVO = 6.02214076e23         # mol^-1
 E_K         = 3.0e6           # V/m, classical STP dry-air breakdown field
 E_ST_POS    = 4.675e5         # V/m, positive streamer stability field (4.675 kV/cm)
 E_ST_NEG    = 1.1e6           # V/m, negative streamer stability field (10-12 kV/cm)
+E_COR_HI    = 1.0e5           # V/m, upper ambient corona-onset field (100 kV/m)
+E_COR_LO    = 1.0e4           # V/m, lower ambient corona-onset field (10 kV/m, sharp tips)
 D_MIN_STR   = 2.0e-4          # m, minimal positive streamer diameter at 1 bar (0.20 mm)
 U_INCEP_POS = 5.0e3           # V, experimental positive streamer inception voltage
 
 
 # =============================================================================
-# PILLAR 1: UNIVERSAL OVERBURDEN JOULE-DISSIPATION THEOREM & SOMMERFELD BOUNDS
+# PILLAR 1: LAYERED OVERBURDEN JOULE-DISSIPATION THEOREM & SOMMERFELD BOUNDS
 # =============================================================================
+def verify_layered_overburden_lemma():
+    """
+    Verify the exact C^{1,1} Lyapunov/HJB proof of the layered overburden lemma:
+      For any horizontally stratified conductivity sigma(z) >= sigma_min > 0 on [0, h],
+      the modal solution u_k(z) of (sigma(z) u_k')' = k^2 sigma(z) u_k with u_k(0)=1,
+      sigma(0) u_k'(0)=0 satisfies:
+        W_sigma(k) = int_0^h sigma(z) (|u_k'(z)|^2 + k^2 |u_k(z)|^2) dz
+                   = u_k(h) * (sigma * u_k')(h-)
+                   >= sigma_min * (k / 2) * sinh(2 k h),
+      with equality iff sigma(z) = sigma_min a.e. on [0, h].
+    """
+    print("\n--- Layered Conductivity Lemma (C^{1,1} Lyapunov/HJB Proof Verification) ---")
+
+    def phi_val(u, Jt, tau, k):
+        w_pos = max(u - Jt, 0.0)
+        return u * Jt * np.exp(2.0 * k * tau) + 0.5 * (w_pos**2) * np.sinh(2.0 * k * tau)
+
+    def phi_deriv_exact(u, Jt, tau, k, lam):
+        if u >= Jt:
+            return k * ((lam - 1.0) / lam) * (
+                (lam - 1.0) * u * Jt * np.sinh(2.0 * k * tau)
+                + (lam * u**2 - Jt**2) * np.cosh(2.0 * k * tau)
+            )
+        return k * np.exp(2.0 * k * tau) * (np.sqrt(lam) * u - Jt / np.sqrt(lam))**2
+
+    def exact_piecewise_W_and_integral(sigmas, thicknesses, k):
+        """
+        Exact analytical transfer-matrix propagation and exact analytical energy
+        integral on each constant-conductivity layer (comparing W = u(h)*J(h)
+        against direct quadrature of sigma*(u'^2 + k^2 u^2)).
+        """
+        u, J = 1.0, 0.0
+        energy_int = 0.0
+        for s, dz in zip(sigmas, thicknesses):
+            # Inside layer: u(x) = u0 cosh(kx) + (J0/(ks)) sinh(kx)
+            # Direct numerical quadrature of s*(u'^2 + k^2 u^2) on [0, dz]
+            def integrand(x, u0=u, J0=J, sig=s):
+                ux = u0 * np.cosh(k * x) + (J0 / (k * sig)) * np.sinh(k * x)
+                dux = u0 * k * np.sinh(k * x) + (J0 / sig) * np.cosh(k * x)
+                return sig * (dux**2 + (k * ux)**2)
+            e_layer, _ = integrate.quad(integrand, 0.0, dz, epsabs=1e-14, epsrel=1e-12)
+            energy_int += e_layer
+            c, sh = np.cosh(k * dz), np.sinh(k * dz)
+            u_new = u * c + (J / (k * s)) * sh
+            J_new = u * (k * s * sh) + J * c
+            u, J = u_new, J_new
+        return u * J, energy_int
+
+    # (a) Check why the old Dirichlet-minimization argument fails:
+    #     Unconstrained Dirichlet infimum over psi(0)=1 is k*tanh(kh), NOT (k/2)*sinh(2kh)
+    kh_demo = 2.0
+    w_dirichlet_inf = kh_demo * np.tanh(kh_demo)
+    w_pde_exact     = 0.5 * kh_demo * np.sinh(2.0 * kh_demo)
+    ratio_gap       = w_pde_exact / w_dirichlet_inf
+    assert abs(w_dirichlet_inf - 1.92805516) < 1e-6
+    assert abs(w_pde_exact - 27.28991720) < 1e-6
+    assert ratio_gap > 14.15
+
+    # (b) Verify W_sigma(k) = int_0^h sigma*(u'^2 + k^2 u^2) dz = u(h)*J(h) to <1e-12
+    #     on discontinuous multi-layer profiles
+    test_layers = [
+        ([1.0, 10.0],               [0.4, 0.6]),
+        ([10.0, 1.0],               [0.4, 0.6]),
+        ([5.0, 1.0, 20.0],          [1.0/3, 1.0/3, 1.0/3]),
+        ([1.0, 50.0, 1.0, 50.0],    [0.2, 0.2, 0.3, 0.3]),
+    ]
+    max_id_err = 0.0
+    for sigs, dzs in test_layers:
+        for k_val in [0.5, 1.5, 3.0]:
+            W_end, W_int = exact_piecewise_W_and_integral(sigs, dzs, k_val)
+            rel_err = abs(W_end - W_int) / W_end
+            max_id_err = max(max_id_err, rel_err)
+            W_unif = 0.5 * k_val * np.sinh(2.0 * k_val * sum(dzs))
+            assert rel_err < 1e-11, f"Modal energy identity mismatch: {rel_err}"
+            assert W_end > W_unif, f"Layered bound violated: {W_end} <= {W_unif}"
+
+    # (c) Verify C^{1,1} seam continuity and F'(z) >= 0 along smooth, oscillatory,
+    #     and discontinuous profiles (including seam-crossing trajectories u < Jt)
+    profiles = [
+        ("uniform lam=1",                lambda z: 1.0),
+        ("exponential increase",         lambda z: np.exp(3.0 * z)),
+        ("exponential decrease (min=1)", lambda z: 1.0 + 10.0 * np.exp(-5.0 * z)),
+        ("Gaussian high bump",           lambda z: 1.0 + 20.0 * np.exp(-30.0 * (z - 0.15)**2)),
+        ("oscillatory multi-crossing",   lambda z: 1.0 + 5.0 * (1.0 + np.sin(25.0 * z))**2),
+        ("step high->low (100->1)",      lambda z: 100.0 if z < 0.2 else 1.0),
+        ("step low->high (1->100)",      lambda z: 1.0 if z < 0.5 else 100.0),
+        ("sandwich 1->50->1->50",        lambda z: 50.0 if (0.2 < z < 0.4 or z > 0.7) else 1.0),
+    ]
+    h = 1.0
+    N_steps = 800
+    dz = h / N_steps
+    max_dF_rel_err = 0.0
+    n_crossed = 0
+    for k_val in [0.3, 1.0, 2.5]:
+        W0_norm = 0.5 * np.sinh(2.0 * k_val * h)
+        for name, lam_fn in profiles:
+            u, Jt = 1.0, 0.0
+            F_prev = phi_val(u, Jt, h, k_val)
+            assert abs(F_prev - W0_norm) < 1e-13 * W0_norm
+            crossed = False
+            for i in range(N_steps):
+                z0 = i * dz
+                z_mid = z0 + 0.5 * dz
+                lam = lam_fn(z_mid)
+                c, sh = np.cosh(k_val * dz), np.sinh(k_val * dz)
+                u_n = u * c + (Jt / lam) * sh
+                Jt_n = u * (lam * sh) + Jt * c
+                F_next = phi_val(u_n, Jt_n, h - (z0 + dz), k_val)
+                assert F_next >= F_prev - 1e-12 * max(1.0, abs(F_next))
+                u_m = u * np.cosh(0.5 * k_val * dz) + (Jt / lam) * np.sinh(0.5 * k_val * dz)
+                Jt_m = u * (lam * np.sinh(0.5 * k_val * dz)) + Jt * np.cosh(0.5 * k_val * dz)
+                if u_m < Jt_m:
+                    crossed = True
+                dF_ex = phi_deriv_exact(u_m, Jt_m, h - z_mid, k_val, lam)
+                assert dF_ex >= -1e-15
+                if abs(u_m - Jt_m) > 1e-3 * max(u_m, Jt_m):
+                    eps_d = 1e-6
+                    ce, se = np.cosh(k_val * eps_d), np.sinh(k_val * eps_d)
+                    Fp = phi_val(u_m * ce + (Jt_m / lam) * se, u_m * (lam * se) + Jt_m * ce, h - z_mid - eps_d, k_val)
+                    Fm = phi_val(u_m * ce - (Jt_m / lam) * se, -u_m * (lam * se) + Jt_m * ce, h - z_mid + eps_d, k_val)
+                    dF_num = (Fp - Fm) / (2.0 * eps_d)
+                    max_dF_rel_err = max(max_dF_rel_err, abs(dF_num - dF_ex) / max(1.0, abs(dF_ex), abs(Fp)))
+                u, Jt, F_prev = u_n, Jt_n, F_next
+            if crossed:
+                n_crossed += 1
+            assert abs(F_prev - u * Jt) < 1e-13 * max(1.0, u * Jt)
+            assert (u * Jt) / W0_norm >= 1.0 - 1e-12
+
+    assert max_dF_rel_err < 1e-8, f"Analytical dF/dz mismatch: {max_dF_rel_err}"
+
+    # (d) Randomized stress test over 500 extreme piecewise-constant profiles
+    rng = np.random.default_rng(20261229)
+    min_rand_ratio = np.inf
+    for k_val in [0.1, 0.5, 1.0, 2.0, 5.0]:
+        W0 = 0.5 * k_val * np.sinh(2.0 * k_val)
+        for N_lay in [2, 5, 10, 25]:
+            dz_l = 1.0 / N_lay
+            c, sh = np.cosh(k_val * dz_l), np.sinh(k_val * dz_l)
+            for _ in range(25):
+                sigs = np.where(rng.random(N_lay) < 0.45, 1.0, 10.0**rng.uniform(0.0, 6.0, N_lay))
+                u, J = 1.0, 0.0
+                for s in sigs:
+                    u, J = u * c + (J / (k_val * s)) * sh, u * (k_val * s * sh) + J * c
+                r = (u * J) / W0
+                min_rand_ratio = min(min_rand_ratio, r)
+                assert r >= 1.0 - 1e-12, f"Random stress test failed: r={r}"
+
+    # (e) Full 3D layered-slab check for Theorems 1A & 1B
+    #     3-layer overburden: sigma = [5, 1, 20] * sigma_min on [0, h/3, 2h/3, h]
+    #     with surface potential V0_hat(k) = exp(-2 k h) (same V0 as buried VED at d=2h)
+    h_3 = 1.0
+    d_3 = 2.0
+    sigs_3 = [5.0, 1.0, 20.0]
+    dzs_3  = [h_3 / 3.0] * 3
+
+    def W_3layer(k):
+        if k < 1e-12:
+            return 0.0
+        u, J = 1.0, 0.0
+        for s, dz_i in zip(sigs_3, dzs_3):
+            c, sh = np.cosh(k * dz_i), np.sinh(k * dz_i)
+            u, J = u * c + (J / (k * s)) * sh, u * (k * s * sh) + J * c
+        return u * J
+
+    P_ob_3lay, _ = integrate.quad(
+        lambda k: (1.0 / (2.0 * np.pi)) * k * W_3layer(k) * np.exp(-2.0 * k * d_3),
+        0.0, 30.0, epsabs=1e-14, epsrel=1e-11
+    )
+    P_ob_unif = (1.0 / (32.0 * np.pi)) * ((d_3 - h_3)**(-3) - (d_3 + h_3)**(-3))
+    Ez_3 = 1.0 / (np.pi * d_3**3)
+    C_E_loc = 16.0 * np.pi / (7.0 * special.zeta(3.0))
+    P_bound_1A = C_E_loc * (h_3**3) * (Ez_3**2)
+    # Also check Theorem 1B at R = 10 h_3 on the same 3-layer slab
+    g10_loc = (
+        integrate.quad(lambda u: (1.0 - special.j0(5.0 * u)) / np.sinh(u), 0.0, 1.0, epsabs=1e-13, epsrel=1e-12)[0]
+        + integrate.quad(lambda u: 2.0 * (1.0 - special.j0(5.0 * u)) * np.exp(-u) / (1.0 - np.exp(-2.0 * u)), 1.0, 60.0, epsabs=1e-13, epsrel=1e-12, limit=200)[0]
+    )
+    CV10_loc = np.pi / g10_loc
+    dV_3 = (1.0 / (2.0 * np.pi)) * (d_3 / (d_3**3) - d_3 / ((10.0 * h_3)**2 + d_3**2)**1.5)
+    P_bound_1B = CV10_loc * h_3 * (dV_3**2)
+    assert P_ob_3lay > P_ob_unif > P_bound_1A
+    assert P_ob_3lay > P_ob_unif > P_bound_1B
+
+    print(f"  Dirichlet infimum vs PDE weight at kh=2: k*tanh(2)={w_dirichlet_inf:.4f} vs (k/2)*sinh(4)={w_pde_exact:.4f} ({ratio_gap:.2f}x gap)")
+    print(f"  Modal identity W_sigma(k) = int sigma(|u'|^2+k^2|u|^2)dz = u(h)(sigma u')(h-): max rel err = {max_id_err:.2e}")
+    print(f"  Lyapunov F'(z) >= 0 across 8 profiles x 3 wavenumbers ({n_crossed} seam-crossing trajectories): max dF/dz rel err = {max_dF_rel_err:.2e}")
+    print(f"  500 random multi-layer stress tests (sigma/sigma_min in [1, 1e6]): min W_sigma/W_min = {min_rand_ratio:.12f} (>= 1)")
+    print(f"  3D 3-layer slab [5,1,20]*sigma_min (V0_hat=e^(-2kh)): P_3lay/P_unif = {P_ob_3lay/P_ob_unif:.3f}x, "
+          f"P_3lay/P_bound_1A = {P_ob_3lay/P_bound_1A:.3f}x, P_3lay/P_bound_1B = {P_ob_3lay/P_bound_1B:.3f}x")
+
+
 def verify_pillar_1():
     print("=" * 78)
     print("PILLAR 1: OVERBURDEN JOULE-DISSIPATION THEOREM & BORTNIK (2010) SOMMERFELD")
     print("=" * 78)
 
     # --- 1A. Analytical constant C_E = 16*pi / (7*zeta(3)) ---
-    # For source-free conducting overburden 0 < z < h (sigma(z) >= sigma_min) beneath
-    # charge-free insulating air (z < 0, J_z(0+) = 0, V continuous at z=0):
-    #   V_hat(k, z) = V0_hat(k) * cosh(k z)  in 0 < z < h
-    #   P_ob >= sigma_min * (1/(2*pi)^2) * int d^2k |V0_hat(k)|^2 * (k/2) * sinh(2 k h)
-    #   |E_z^air(0, 0-)| = (1/(2*pi)^2) |int d^2k k V0_hat(k)|
-    # By Cauchy-Schwarz:
-    #   |E_z^air(0,0-)|^2 <= (P_ob / sigma_min) * (1/(2*pi)^2) * int_0^inf 2*pi*k * (2*k / sinh(2*k*h)) dk
-    # Let u = 2 k h => dk = du/(2h), k^2 dk = u^2 du / (8 h^3):
-    #   I_E = (1/(2*pi)) * (2 / (8 h^3)) * int_0^inf (u^2 / sinh(u)) du = (1/(8*pi*h^3)) * (7/2)*zeta(3)
-    #Wait: int_0^inf u^2 / sinh(u) du = 2 * sum_{n=0}^inf 2/(2n+1)^3 = 4 * (7/8)*zeta(3) = (7/2)*zeta(3).
-    # Wait: check prefactor carefully!
-    #   (1/(2*pi)^2) * int_0^inf (2*pi*k) * [ k^2 / ((k/2) sinh(2kh)) ] dk
-    #   = (1/(2*pi)) * int_0^inf 2 k^2 / sinh(2kh) dk
-    #   = (1/(2*pi)) * 2 / (8 h^3) * int_0^inf u^2 / sinh(u) du
-    #   = (1/(8*pi*h^3)) * (7/2)*zeta(3) = 7*zeta(3) / (16*pi*h^3).
-    # Therefore: P_ob >= [16*pi / (7*zeta(3))] * sigma_min * h^3 * |E_z^air(0,0-)|^2.
     zeta3 = special.zeta(3.0)
     C_E_exact = 16.0 * np.pi / (7.0 * zeta3)
     C_E_horiz = 2.0 * C_E_exact  # factor 2 from <cos^2(theta)> = 1/2 in E_x = -i k_x V0
 
-    # Numerical check of int_0^inf u^2 / sinh(u) du using overflow-safe form 2*u^2*e^{-u}/(1-e^{-2u})
-    I_u2_sinh, err_u2 = integrate.quad(
+    # Numerical check of int_0^inf u^2 / sinh(u) du
+    I_u2_sinh, _ = integrate.quad(
         lambda u: 2.0 * u * u * np.exp(-u) / (1.0 - np.exp(-2.0 * u)),
         0.0, np.inf, epsabs=1e-14, epsrel=1e-13
     )
     assert abs(I_u2_sinh - 3.5 * zeta3) < 1e-13, f"Integral mismatch: {I_u2_sinh} vs {3.5*zeta3}"
 
     # Verify tightness on the Cauchy-Schwarz extremal V0_hat(k) = 1 / sinh(2 k h)
-    # Using radial Fourier transform with h = 1, sigma = 1:
-    #   E_z(0) = (1/(2*pi)) int_0^inf k^2 / sinh(2k) dk
-    #   P_ob   = (1/(2*pi)) int_0^inf k * (k/2) * sinh(2k) * [1/sinh(2k)]^2 dk = (1/2) E_z(0)
-    #   => P_ob / E_z(0)^2 = 1 / (2 * E_z(0)) = 16*pi / (7*zeta(3))
     Ez_ext, _ = integrate.quad(
         lambda k: (1.0 / (2.0 * np.pi)) * (2.0 * k * k * np.exp(-2.0 * k) / (1.0 - np.exp(-4.0 * k))),
         0.0, np.inf, epsabs=1e-14, epsrel=1e-13
@@ -113,25 +292,11 @@ def verify_pillar_1():
     rel_err_ext = abs(ratio_ext - C_E_exact) / C_E_exact
     assert rel_err_ext < 1e-13, f"Extremal mismatch: {rel_err_ext}"
 
-    # Verify inequality P_ob / (C_E * sigma * h^3 * |E_z|^2) >= 1 on exact buried DC point sources
-    # (1) Buried monopole at depth d > h in uniform half-space sigma:
-    #     V0(r) = (I / (2*pi*sigma)) / sqrt(r^2 + d^2)  =>  V0_hat(k) = (I / sigma) * exp(-k d) / k
-    #     Wait: check 2D FT of 1/sqrt(r^2+d^2): int_0^inf r dr J0(k r) / sqrt(r^2+d^2) = exp(-k d)/k, times 2*pi => (2*pi)*exp(-kd)/k!
-    #     So V0_hat(k) = (I / (2*pi*sigma)) * (2*pi * exp(-k d) / k) = (I / sigma) * exp(-k d) / k.
-    #     Check E_z^air(0, 0-): in air z<0, V(r,z) = (I/(2*pi*sigma)) / sqrt(r^2 + (d-z)^2) => E_z = -dV/dz|_{0-} = -(I/(2*pi*sigma)) / d^2.
-    #     Wait: let's check FT formula: (1/(2*pi)) int_0^inf k^2 * (I/sigma)*(exp(-kd)/k) dk = (I/(2*pi*sigma)) / d^2. EXACT!
-    # (2) Buried vertical electric dipole (VED) p = I*dl at depth d > h:
-    #     V0(r) = (p / (2*pi*sigma)) * d / (r^2 + d^2)^(3/2) => V0_hat(k) = (p / sigma) * exp(-k d)
-    #     E_z^air(0, 0-) = (1/(2*pi)) int_0^inf k^2 * (p/sigma)*exp(-kd) dk = p / (pi*sigma*d^3).
+    # Verify inequality on exact buried VED at depth d > h in uniform half-space
     ved_ratios = {}
     for frac in [0.25, 0.50, 0.75, 0.90]:
         d_val = 1.0
         h_val = frac * d_val
-        # For VED with p/sigma = 1: V0_hat(k) = exp(-k d)
-        # P_ob = (1/(2*pi)) int_0^inf k * (k/2) * sinh(2 k h) * exp(-2 k d) dk
-        #      = (1/(8*pi)) int_0^inf k^2 * [exp(-2k(d-h)) - exp(-2k(d+h))] dk
-        #      = (1/(8*pi)) * 2 * [ 1/(2(d-h))^3 - 1/(2(d+h))^3 ]
-        #      = (1/(32*pi)) * [ (d-h)^(-3) - (d+h)^(-3) ]
         P_ved_ana = (1.0 / (32.0 * np.pi)) * ((d_val - h_val)**(-3) - (d_val + h_val)**(-3))
         P_ved_num, _ = integrate.quad(
             lambda k: (1.0 / (4.0 * np.pi)) * k * k * 0.5 * (np.exp(-2.0 * k * (d_val - h_val)) - np.exp(-2.0 * k * (d_val + h_val))),
@@ -144,45 +309,75 @@ def verify_pillar_1():
         ved_ratios[frac] = ratio
         assert ratio >= 1.0, f"Theorem 1 violated at h/d={frac}: ratio={ratio}"
 
-    print(f"Theorem 1A (surface E_z bound): C_E = 16*pi/(7*zeta(3)) = {C_E_exact:.6f}")
+    print(f"Theorem 1A (planar layered overburden E_z bound): C_E = 16*pi/(7*zeta(3)) = {C_E_exact:.6f}")
     print(f"  Horizontal field constant:    C_H = 32*pi/(7*zeta(3)) = {C_E_horiz:.6f}")
     print(f"  Extremal tightness rel error: {rel_err_ext:.2e}")
     print(f"  Buried VED P_ob / P_bound:    " +
           ", ".join(f"h/d={f:.2f}: {r:.4f}x" for f, r in ved_ratios.items()))
-    assert ved_ratios[0.50] < 1.02, "Expected buried VED at h/d=0.50 within 2% of sharp bound"
+    assert ved_ratios[0.50] < 1.02
 
-    # Physical power lower bounds to achieve E_st+ = 4.675e5 V/m at ground surface
-    print(f"\nMinimum overburden Joule power P_ob to reach E_st+ = {E_ST_POS:.3e} V/m:")
+    # Verify layered conductivity lemma rigorously
+    verify_layered_overburden_lemma()
+
+    # Full parameter-regime power bounds across flat-ground E_st+ and ambient corona fields (10-100 kV/m)
+    red_100 = (E_ST_POS / E_COR_HI)**2
+    red_10  = (E_ST_POS / E_COR_LO)**2
+    assert abs(red_100 - 21.855625) < 1e-5
+    assert abs(red_10 - 2185.5625) < 1e-3
+
+    print(f"\nOverburden Joule power lower bounds P_ob >= C_E * sigma_min * h^3 * E^2:")
+    print(f"  Corona reduction vs E_st+ ({E_ST_POS:.3e} V/m): {red_100:.2f}x at 100 kV/m, {red_10:.1f}x at 10 kV/m")
     p_cases = [
-        ("10 m topsoil (sigma=1e-2 S/m)",          10.0,   1.0e-2),
-        ("100 m sedimentary cap (sigma=1e-2 S/m)", 100.0,  1.0e-2),
-        ("1 km shallow fault (sigma=1e-3 S/m)",    1.0e3,  1.0e-3),
-        ("5 km hypocenter (sigma=2.5e-3 S/m)",     5.0e3,  2.5e-3),
-        ("10 km hypocenter (sigma=1e-4 S/m)",      1.0e4,  1.0e-4),
+        ("Near-surface resistive (h=1 m, sig=1e-4)",        1.0,    1.0e-4),
+        ("Shallow lab-dry rock (h=10 m, sig=1e-6)",        10.0,    1.0e-6),
+        ("Shallow wet topsoil (h=10 m, sig=1e-2)",         10.0,    1.0e-2),
+        ("Resistive cap (h=100 m, sig=1e-4)",             100.0,    1.0e-4),
+        ("Sedimentary cap (h=100 m, sig=1e-2)",           100.0,    1.0e-2),
+        ("Shallow fault zone (h=1 km, sig=1e-3)",        1.0e3,     1.0e-3),
+        ("Moderate hypocenter (h=5 km, sig=2.5e-3)",     5.0e3,     2.5e-3),
+        ("Deep resistive crust (h=10 km, sig=1e-4)",     1.0e4,     1.0e-4),
     ]
     P_solar = 1.73e17  # W, Earth's total intercepted solar power
     P_results = {}
     for label, h, sig in p_cases:
-        P_min = C_E_exact * sig * (h**3) * (E_ST_POS**2)
-        P_results[label] = P_min
-        print(f"  {label:42s}: P >= {P_min:.3e} W  ({P_min/P_solar:.2e} x Earth solar)")
-    assert P_results["10 m topsoil (sigma=1e-2 S/m)"] > 1.3e13
-    assert P_results["100 m sedimentary cap (sigma=1e-2 S/m)"] > 1.3e16
-    assert P_results["1 km shallow fault (sigma=1e-3 S/m)"] > 1.3e18
-    assert P_results["5 km hypocenter (sigma=2.5e-3 S/m)"] > 4.0e20
+        p_st  = C_E_exact * sig * (h**3) * (E_ST_POS**2)
+        p_100 = C_E_exact * sig * (h**3) * (E_COR_HI**2)
+        p_10  = C_E_exact * sig * (h**3) * (E_COR_LO**2)
+        P_results[label] = (p_st, p_100, p_10)
+        print(f"  {label:42s}: E_st+={p_st:.3e} W | 100kV/m={p_100:.3e} W | 10kV/m={p_10:.3e} W")
 
-    # --- 1B. Topographic-immune Voltage-Difference Bound Delta V(R) ---
-    # Delta V(R) = V0(0) - V0(R) = (1/(2*pi)^2) int d^2k (1 - e^{i k.R}) V0_hat(k)
-    # By Cauchy-Schwarz:
-    #   |Delta V(R)|^2 <= (P_ob / sigma_min) * (1/(2*pi)^2) int d^2k |1 - e^{i k.R}|^2 / ((k/2) sinh(2 k h))
-    # Angular integral: int_0^{2*pi} |1 - e^{i k R cos(theta)}|^2 dtheta = 4*pi*(1 - J0(k R)).
-    # Substituting u = 2 k h (k R = (R/(2h)) u):
-    #   (1/(4*pi^2)) * 4*pi * int_0^inf (1 - J0(k R)) / ((1/2) sinh(2 k h)) dk
-    #   = (1/(pi*h)) * int_0^inf (1 - J0((R/(2h)) u)) / sinh(u) du = g(R/h) / (pi * h).
-    # Therefore: P_ob >= (pi * sigma_min * h / g(R/h)) * [Delta V(R)]^2.
+    # Assert exact reviewer-checked shallow/resistive values and deep exclusion values
+    assert 1.30e8 < P_results["Near-surface resistive (h=1 m, sig=1e-4)"][0] < 1.31e8
+    assert 5.97e6 < P_results["Near-surface resistive (h=1 m, sig=1e-4)"][1] < 5.98e6
+    assert 5.97e4 < P_results["Near-surface resistive (h=1 m, sig=1e-4)"][2] < 5.98e4
+    assert 1.30e9 < P_results["Shallow lab-dry rock (h=10 m, sig=1e-6)"][0] < 1.31e9
+    assert 5.97e7 < P_results["Shallow lab-dry rock (h=10 m, sig=1e-6)"][1] < 5.98e7
+    assert 5.97e5 < P_results["Shallow lab-dry rock (h=10 m, sig=1e-6)"][2] < 5.98e5
+    assert P_results["Shallow wet topsoil (h=10 m, sig=1e-2)"][0] > 1.30e13
+    assert P_results["Sedimentary cap (h=100 m, sig=1e-2)"][0] > 1.30e16
+    assert P_results["Shallow fault zone (h=1 km, sig=1e-3)"][0] > 1.30e18
+    assert P_results["Moderate hypocenter (h=5 km, sig=2.5e-3)"][0] > 4.07e20
+    assert P_results["Moderate hypocenter (h=5 km, sig=2.5e-3)"][2] > 1.86e17  # > Earth solar even at 10 kV/m!
+
+    # Seismic radiated energy & power benchmarks (Gutenberg-Richter E_s = 10^(1.5 M + 4.8) J)
+    E_M54 = 10.0**(1.5 * 5.4 + 4.8)
+    E_M64 = 10.0**(1.5 * 6.4 + 4.8)
+    E_M72 = 10.0**(1.5 * 7.2 + 4.8)
+    E_M80 = 10.0**(1.5 * 8.0 + 4.8)
+    # Critical exclusion product sigma_min * h^3 > P_avail / (C_E * E_s^2)
+    sh3_1TW_st  = 1.0e12 / (C_E_exact * E_ST_POS**2)
+    sh3_1PW_st  = 1.0e15 / (C_E_exact * E_ST_POS**2)
+    sh3_1PW_100 = 1.0e15 / (C_E_exact * E_COR_HI**2)
+    sh3_1PW_10  = 1.0e15 / (C_E_exact * E_COR_LO**2)
+    print(f"  Seismic benchmarks: M5.4={E_M54:.2e} J (~{E_M54/2.0:.1e} W over 2s), M6.4={E_M64:.2e} J, "
+          f"M7.2={E_M72:.2e} J (~{E_M72/10.0:.1e} W over 10s), M8.0={E_M80:.2e} J")
+    print(f"  Exclusion threshold sigma_min*h^3 (P_avail=1 PW): >{sh3_1PW_st:.2e} (E_st+), "
+          f">{sh3_1PW_100:.2e} (100 kV/m), >{sh3_1PW_10:.2e} (10 kV/m) S*m^2")
+    assert 760.0 < sh3_1PW_st < 770.0
+    assert 1.67e6 < sh3_1PW_10 < 1.68e6
+
+    # --- 1B. Planar-Overburden Voltage-Difference Bound Delta V(R) ---
     def g_func(x):
-        # Integrate 2 * (1 - J0(x*u/2)) * exp(-u) / (1 - exp(-2u)) over (0, inf)
-        # Split at u = 1 to avoid any cancellation near u=0
         val1, _ = integrate.quad(
             lambda u: (1.0 - special.j0(0.5 * x * u)) / np.sinh(u),
             0.0, 1.0, epsabs=1e-13, epsrel=1e-12
@@ -195,38 +390,36 @@ def verify_pillar_1():
 
     g10 = g_func(10.0)
     CV10 = np.pi / g10
-    # Verify Delta V bound on exact buried VED at d = 2 h, R = 10 h
     d_v, h_v, R_v = 2.0, 1.0, 10.0
     P_ved_2 = (1.0 / (32.0 * np.pi)) * ((d_v - h_v)**(-3) - (d_v + h_v)**(-3))
     dV_ved_2 = (1.0 / (2.0 * np.pi)) * (d_v / (d_v**3) - d_v / (R_v**2 + d_v**2)**1.5)
     bound_dV = CV10 * h_v * (dV_ved_2**2)
     assert P_ved_2 > bound_dV, "Voltage overburden bound violated on VED!"
 
-    P_1MV_100m = CV10 * 1.0e-2 * 100.0 * (1.0e6)**2
-    P_100MV_100m = CV10 * 1.0e-2 * 100.0 * (1.0e8)**2
-    E_seis_M64 = 10.0**(1.5 * 6.4 + 4.8)  # Gutenberg-Richter seismic energy for Matsushiro M6.4 equiv
-    print(f"\nTheorem 1B (topographic-immune voltage-difference bound at R = 10 h):")
+    P_5kV_10m_dry = CV10 * 1.0e-6 * 10.0 * (5.0e3)**2
+    P_5kV_1m_res  = CV10 * 1.0e-4 * 1.0  * (5.0e3)**2
+    P_1MV_10m_dry = CV10 * 1.0e-6 * 10.0 * (1.0e6)**2
+    P_1MV_100m    = CV10 * 1.0e-2 * 100.0 * (1.0e6)**2
+    P_100MV_100m  = CV10 * 1.0e-2 * 100.0 * (1.0e8)**2
+    print(f"\nTheorem 1B (planar-overburden voltage-difference bound at R = 10 h):")
     print(f"  g(10) = {g10:.5f}, C_V(10) = pi/g(10) = {CV10:.5f}")
     print(f"  Buried VED check (d=2h, R=10h): P_ob / P_bound = {P_ved_2/bound_dV:.3f}x (>= 1)")
-    print(f"  Delta V = 1 MV (2.1 m streamer, h=100 m, sig=1e-2):   P >= {P_1MV_100m:.3e} W")
-    print(f"  Delta V = 100 MV (214 m discharge, h=100 m, sig=1e-2): P >= {P_100MV_100m:.3e} W")
-    print(f"  Matsushiro total swarm seismic energy (M 6.4 equiv):   E_s = {E_seis_M64:.3e} J (exhausted in {E_seis_M64/P_100MV_100m:.4f} s)")
+    print(f"  Delta V = 5 kV (streamer incep):  P >= {P_5kV_10m_dry:.1f} W (h=10m,1e-6), {P_5kV_1m_res:.1f} W (h=1m,1e-4)")
+    print(f"  Delta V = 1 MV (2.1 m streamer):  P >= {P_1MV_10m_dry:.3e} W (h=10m,1e-6), {P_1MV_100m:.3e} W (h=100m,1e-2)")
+    print(f"  Delta V = 100 MV (214 m disch):   P >= {P_100MV_100m:.3e} W (h=100m,1e-2; exhausts M6.4 in {E_M64/P_100MV_100m:.4f} s)")
     assert abs(g10 - 2.18665) < 1e-4
     assert abs(CV10 - 1.43671) < 1e-4
-    assert P_1MV_100m > 1.4e12
-    assert P_100MV_100m > 1.4e16
+    assert 359.0 < P_5kV_10m_dry < 360.0
+    assert 3590.0 < P_5kV_1m_res < 3600.0
+    assert P_1MV_100m > 1.43e12
+    assert P_100MV_100m > 1.43e16
 
     # --- 1C. Exact Bortnik et al. (2010) Eqs. (A14)-(A19) Sommerfeld Verification ---
-    # Verify algebraically that Bortnik Eqs. (A14)-(A19) satisfy ALL Maxwell equations in air (z<=0)
-    # and boundary continuity at z=0 with Eqs. (A2)-(A7) in Earth (0<=z<=d)!
-    f_B = 1.0
-    w_B = 2.0 * np.pi * f_B
     mu1, mu2 = MU0, MU0
     eps1_r = 5.0  # Bortnik et al. (2010) p. 1618: eps1 = 5*eps0, mu1 = mu0
     eps2 = EPS0
 
     def spectral_air(xi, eta, sig1, f_hz=1.0):
-        """Spectral integrands of Bortnik et al. (2010) Eqs. (A14)-(A19) at z=0- (factor exp(i*g1*d)/(4*pi^2) omitted)."""
         w_loc = 2.0 * np.pi * f_hz
         e1t = eps1_r * EPS0 + 1j * sig1 / w_loc
         e2t = eps2
@@ -241,7 +434,6 @@ def verify_pillar_1():
             g2 = -g2
         M = mu1 * g2 + mu2 * g1
         N = e1t * g2 + e2t * g1
-        # Eqs. (A14)-(A19)
         E2x = -(mu1 * g1 * (k2sq - xi**2) + mu2 * g2 * (k1sq - xi**2)) / (w_loc * M * N)
         E2y = (xi * eta) * (mu1 * g1 + mu2 * g2) / (w_loc * M * N)
         E2z = -xi * g1 / (w_loc * N)
@@ -250,9 +442,6 @@ def verify_pillar_1():
         B2z = mu2 * eta * mu1 / M
         return np.array([E2x, E2y, E2z]), np.array([B2x, B2y, B2z]), g1, g2, e1t, e2t, M, N, w_loc
 
-    # Test Maxwell equations in spectral space at f=1 Hz and at well-conditioned f=1e5 Hz (where k2 ~ lam, |e1t| ~ |e2t|)
-    # curl E = i*w*B  <=>  k_vec x E = w*B;   curl B = -i*w*mu2*eps2*E  <=>  k_vec x B = -w*mu2*eps2*E
-    # div E = 0 <=> k_vec . E = 0;  div B = 0 <=> k_vec . B = 0
     for f_test, xi_t, eta_t, tol_cancel in [(1.0, 1.7e-4, 2.9e-4, 1e-7), (1.0e5, 1.7e-3, 2.9e-3, 1e-14)]:
         E_s, B_s, g1_t, g2_t, e1t_t, e2t_t, M_t, N_t, w_t = spectral_air(xi_t, eta_t, 2.5e-3, f_hz=f_test)
         k_vec = np.array([xi_t, eta_t, -g2_t])
@@ -266,10 +455,6 @@ def verify_pillar_1():
         assert max(res_ampere, res_Dz) < tol_cancel
     max_res_wc = max(res_faraday, res_ampere, res_divE, res_divB, res_Dz)
 
-    # Hankel reduction of Bortnik et al. (2010) Eqs. (A14) & (A18) at z=0, x=0, y=rho (broadside, phi=pi/2)
-    # Using polar coordinates (xi, eta) = (lam cos alpha, lam sin alpha):
-    #   int_0^{2pi} exp(i lam rho sin alpha) dalpha = 2*pi * J0(lam rho)
-    #   int_0^{2pi} cos^2(alpha) exp(i lam rho sin alpha) dalpha = 2*pi * J1(lam rho) / (lam rho)  (-> pi at rho=0)
     def bortnik_broadside_z0(sig1, d=1.0e4, rho=2.0e3, f_hz=1.0):
         w = 2.0 * np.pi * f_hz
         e1t = eps1_r * EPS0 + 1j * sig1 / w
@@ -291,12 +476,10 @@ def verify_pillar_1():
             fac = np.exp(1j * g1 * d)
             j0 = special.j0(lam * rho)
             j1_over_u = 0.5 if lam * rho < 1e-12 else special.j1(lam * rho) / (lam * rho)
-            # Eq. (A14): E2x = -(1/(2*pi)) int lam dlam [ (mu1 g1 k2^2 + mu2 g2 k1^2)*J0 - (mu1 g1 + mu2 g2)*lam^2*(J1/(lam*rho)) ] / (w M N) * exp(i g1 d)
             Ex_int = -(lam / (2.0 * np.pi * w * M * N)) * (
                 (MU0 * g1 * k2sq + MU0 * g2 * k1sq) * j0
                 - (MU0 * g1 + MU0 * g2) * (lam**2) * j1_over_u
             ) * fac
-            # Eq. (A18): B2y = (mu2/(2*pi)) int lam dlam [ (mu1 g2 / M)*J0 + lam^2*(mu1 e1t - mu2 e2t)/(M N) * (J1/(lam*rho)) ] * exp(i g1 d)
             By_int = (MU0 / (2.0 * np.pi)) * lam * (
                 (MU0 * g2 / M) * j0
                 + (lam**2) * (MU0 * (e1t - e2t) / (M * N)) * j1_over_u
@@ -316,7 +499,7 @@ def verify_pillar_1():
         return Ex, By
 
     print(f"\nBortnik et al. (2010) Eqs. (A14)-(A19) algebraic Maxwell check:")
-    print(f"  Max relative residual (Faraday, Ampere, div E, div B, D_z cont. at well-cond. freq): {max_res_wc:.2e}")
+    print(f"  Max relative residual (Faraday, Ampere, div E, div B, D_z cont.): {max_res_wc:.2e}")
 
     print(f"\nExact Sommerfeld surface fields (d=10 km, y=2 km, f=1 Hz, unit Idl=1 A*m) & 200 nT scaling:")
     B_max_obs = 200.0e-9  # 200 nT max claimed ULF pulse (Scoville et al. 2015, p. 1878, Peru)
@@ -330,18 +513,38 @@ def verify_pillar_1():
         print(f"  sig={sig1:7.1e} S/m: |By|={abs(By_u):.3e} T, |Ex|={abs(Ex_u):.3e} V/m, "
               f"|Ex/By|={ratio_EB:.3e} m/s -> E(200 nT)={E_at_200nT:.3e} V/m, B(E_st+)={B_for_Est:.3e} T")
 
-    # Cross-check Bortnik et al. (2010) Fig. 6b/6c at x=0, y=0, sigma=sigma_delta=2.5e-3, Idl=1e8 A*m
     Ex_ep, By_ep = bortnik_broadside_z0(2.5e-3, d=1.0e4, rho=0.0, f_hz=1.0)
     print(f"  Alum Rock epicenter check (Idl=1e8 A*m, sig=2.5e-3): |By|={abs(By_ep)*1e8*1e9:.2f} nT, |Ex|={abs(Ex_ep)*1e8*1e3:.2f} mV/m")
-    assert 30.0 < abs(somm_table[2.5e-3][1]) * 1e8 * 1e9 < 35.0  # matches ~30 nT at y=2 km!
-    assert 6.0 < abs(Ex_ep) * 1e8 * 1e3 < 10.0                   # matches Bortnik Fig. 6c ~10 mV/m!
-    assert somm_table[2.5e-3][3] < 0.05                          # < 50 mV/m at 200 nT!
-    assert somm_table[1.0e-6][3] < 70.0                          # < 70 V/m even at lab-dry 1e-6 S/m (>6000x below E_st+)!
+    assert 30.0 < abs(somm_table[2.5e-3][1]) * 1e8 * 1e9 < 35.0
+    assert 6.0 < abs(Ex_ep) * 1e8 * 1e3 < 10.0
+    assert somm_table[2.5e-3][3] < 0.05
+    assert somm_table[1.0e-6][3] < 70.0
 
 
 # =============================================================================
 # PILLAR 2: POSITIVE-HOLE (p-HOLE) THERMODYNAMICS, PNP PDE & SCOVILLE AUDIT
 # =============================================================================
+def torus_inductance_polar(R, a, nr=16, nt=32):
+    """Exact self-inductance of a uniform-current circular torus (major radius R, minor radius a)."""
+    u = (np.arange(nr) + 0.5) / nr
+    r_c = a * np.sqrt(u)
+    th = (np.arange(nt) + 0.5) * (2.0 * np.pi / nt)
+    rr, tt = np.meshgrid(r_c, th, indexing="ij")
+    rho = (R + rr * np.cos(tt)).ravel()
+    z   = (rr * np.sin(tt)).ravel()
+    a_cell = a / np.sqrt(nr * nt)
+    r1 = rho[:, None]
+    r2 = rho[None, :]
+    dz2 = (z[:, None] - z[None, :])**2
+    k2 = 4.0 * r1 * r2 / ((r1 + r2)**2 + dz2)
+    mask = np.eye(len(rho), dtype=bool)
+    k2[mask] = 0.5
+    k = np.sqrt(k2)
+    M = MU0 * np.sqrt(r1 * r2) * ((2.0 / k - k) * special.ellipk(k2) - (2.0 / k) * special.ellipe(k2))
+    np.fill_diagonal(M, MU0 * rho * (np.log(8.0 * rho / a_cell) - 1.75))
+    return float(np.mean(M))
+
+
 def verify_pillar_2():
     print("\n" + "=" * 78)
     print("PILLAR 2: POSITIVE-HOLE (p-HOLE) BOUNDS & SCOVILLE ET AL. (2015a,b) AUDIT")
@@ -360,17 +563,17 @@ def verify_pillar_2():
     VT_873 = KB * 873.15 / E_CHG   # T = 600 C peroxy stability ceiling (Freund & Freund 2015 Part I)
 
     # --- 2A. Thermodynamic electrochemical ceiling & Nijdam/Francisco streamer bounds ---
-    n_O = 5.0e28  # m^-3, silicate oxygen atom density (~5.3e28 m^-3 in quartz)
-    ln_ratio = np.log(n_O)  # p_src / p_surf <= n_O / (1 m^-3)
+    n_O = 5.0e28
+    ln_ratio = np.log(n_O)
     dV_300 = VT_300 * ln_ratio
     dV_873 = VT_873 * ln_ratio
     dV_SHF = VT_SHF * ln_ratio
-    dV_lab = 3.0  # V, upper bound of Freund (2007/2009/2018) measured surface potentials
+    dV_lab = 3.0
 
     Rmax_873 = dV_873 / E_K
     Lmax_873 = dV_873 / E_ST_POS
     Lmax_lab = dV_lab / E_ST_POS
-    U_matsu  = E_ST_POS * 2000.0  # 2 km Matsushiro dome minimum streamer voltage
+    U_matsu  = E_ST_POS * 2000.0
 
     print(f"Theorem 2A (Electrochemical potential ceiling, ln(5e28) = {ln_ratio:.2f}):")
     print(f"  T=300 K:    Delta V_max = {dV_300:.3f} V  => R_max = {dV_300/E_K*1e6:.2f} um, L_max = {dV_300/E_ST_POS*1e6:.2f} um")
@@ -391,7 +594,6 @@ def verify_pillar_2():
     E_10km  = 2.0 * VT_SHF / (1.0e4 + L0)
     V_10km  = VT_SHF * (1.0 + 2.0 * np.log(1.0 + 1.0e4 / L0))
 
-    # Numerical ODE verification on z in [0, 1 m] using 8th-order Dormand-Prince
     sol_pos = integrate.solve_ivp(
         lambda z, y: [y[1], -(p0 / eps_g) * np.exp(-y[0] / VT_SHF)],
         [0.0, 1.0], [VT_SHF, E0_ana], method="DOP853", rtol=1e-12, atol=1e-14
@@ -409,55 +611,35 @@ def verify_pillar_2():
     print(f"  ODE vs exact formula max errors: |dV| = {err_V:.2e} V, |dE| = {err_E:.2e} V/m")
 
     # --- 2C. 1D Time-Dependent Coupled PNP-Poisson PDE Verification ---
-    # Compare:
-    #   Run 1: Physically correct Eq. (1): dp/dt = d/dz (D_p dp/dz + mu_p p dV/dz),  V'' = -(p - n)/eps
-    #   Run 2: Scoville Eqs. (2)-(3) reversed drift sign: dp/dt = d/dz (D_p dp/dz - mu_p p dV/dz)
-    #   Run 3: Wet crustal shunting (sigma_wet = 1e-3 S/m, Boltzmann/Ohmic electrolyte background):
-    #          J_tot = -sigma_wet dV/dz - D_p dp/dz - mu_p p dV/dz, with background charge rho_bg relaxing V'' = -(p - n + rho_bg)/eps
-    #          (or equivalently two-species Ohmic ion shunting d(rho_bg)/dt = d/dz(sigma_wet dV/dz)).
     def run_1d_pnp(drift_sign=+1.0, sigma_wet=0.0, t_end=0.020, N=161, L_half=0.012, dt=1.0e-5):
         z = np.linspace(-L_half, L_half, N)
         dz = z[1] - z[0]
         n_imm = np.where(z <= 0.0, p0, 0.0)
         p = n_imm.copy()
         rho_bg = np.zeros(N)
-        # Prebuild Poisson tridiagonal matrix for interior nodes with V[0]=0, Neumann V'[N-1]=0 (V[N-1]=V[N-2])
-        # Using cell-centered / node-based finite differences:
-        #   V[0] = 0
-        #   (V[i-1] - 2V[i] + V[i+1]) / dz^2 = -rho[i] / eps_g   for i = 1..N-2
-        #   (2V[N-2] - 2V[N-1]) / dz^2 = -rho[N-1] / eps_g       (zero-field insulating air BC V'=0 at z=+L_half)
         ab_pois = np.zeros((3, N))
         ab_pois[1, :] = -2.0 / (dz**2)
         ab_pois[0, 1:] = 1.0 / (dz**2)
         ab_pois[2, :-1] = 1.0 / (dz**2)
-        # Row 0: V[0] = 0
         ab_pois[1, 0] = 1.0
         ab_pois[0, 1] = 0.0
-        # Row N-1: (2 V[N-2] - 2 V[N-1]) / dz^2 = -rho[N-1] / eps_g
         ab_pois[2, N - 2] = 2.0 / (dz**2)
 
-        # Implicit Backward-Euler matrix for diffusion: (I - dt * D_p * L_neumann)
         r_diff = dt * D_p / (dz**2)
         ab_diff = np.zeros((3, N))
         ab_diff[1, :] = 1.0 + 2.0 * r_diff
         ab_diff[0, 1:] = -r_diff
         ab_diff[2, :-1] = -r_diff
-        # Neumann zero-flux BCs at both ends for p:
         ab_diff[1, 0] = 1.0 + r_diff
         ab_diff[1, -1] = 1.0 + r_diff
 
         n_steps = int(round(t_end / dt))
-        V = np.zeros(N)
-        for step in range(n_steps):
+        for _ in range(n_steps):
             rho = p - n_imm + rho_bg
             rhs = -rho / eps_g
             rhs[0] = 0.0
             V = linalg.solve_banded((1, 1), ab_pois, rhs)
-            # Interface electric field derivative dV/dz at half-grid points i+1/2
             dV = (V[1:] - V[:-1]) / dz
-            # Drift flux on p: F_drift = -drift_sign * mu_p * p * dV/dz
-            # (Note: dp/dt = -dF/dz = +drift_sign * d/dz(mu_p p dV/dz) + D_p d^2p/dz^2)
-            # Upwind drift velocity v_drift = -drift_sign * mu_p * dV
             v_half = -drift_sign * mu_p * dV
             p_up = np.where(v_half >= 0.0, p[:-1], p[1:])
             F_drift = v_half * p_up
@@ -468,19 +650,12 @@ def verify_pillar_2():
             p_rhs = p - dt * div_drift
             p_new = linalg.solve_banded((1, 1), ab_diff, p_rhs)
             if sigma_wet > 0.0:
-                # Exact semi-implicit total-charge conservation for Ohmic brine background:
-                #   d(rho_tot)/dt = -d(J_p)/dz - (sigma_wet/eps_g)*rho_tot
-                # Since dp/dt = -d(J_p)/dz, the change in p provides -dt*d(J_p)/dz = (p_new - p).
-                # Solving implicitly: rho_tot^{k+1} = (rho_tot^k + (p_new - p)) / (1 + dt*sigma_wet/eps_g),
-                # which reduces exactly to rho_tot = p - n_imm at sigma_wet=0 and to the exact
-                # quasi-steady shunted field E = D_p*(dp/dz)/(sigma_wet + mu_p*p) for dt >> eps_g/sigma_wet!
                 rho_tot_old = p - n_imm + rho_bg
                 rho_tot_new = (rho_tot_old + (p_new - p)) / (1.0 + dt * sigma_wet / eps_g)
                 rho_bg = rho_tot_new - (p_new - n_imm)
             p = p_new
             if np.max(np.abs(p)) > 1e3 * p0 or not np.all(np.isfinite(p)):
                 break
-        # Recompute final V, E
         rho = p - n_imm + rho_bg
         rhs = -rho / eps_g
         rhs[0] = 0.0
@@ -488,17 +663,13 @@ def verify_pillar_2():
         E = -np.gradient(V, dz)
         return z, p, V, E
 
-    # Run 1: Correct Eq. (1) to t = 20 ms
     z1, p1, V1, E1 = run_1d_pnp(drift_sign=+1.0, sigma_wet=0.0, t_end=0.020, N=161, L_half=0.012, dt=1.0e-5)
-    # Run 2: Scoville Eqs. (2)-(3) reversed drift sign (integrate 2 ms to expose runaway)
     z2, p2, V2, E2 = run_1d_pnp(drift_sign=-1.0, sigma_wet=0.0, t_end=0.002, N=161, L_half=0.012, dt=1.0e-5)
-    # Run 3: Wet crustal shunting (sigma_wet = 1e-3 S/m, t = 20 ms)
     z3, p3, V3, E3 = run_1d_pnp(drift_sign=+1.0, sigma_wet=1.0e-3, t_end=0.020, N=161, L_half=0.012, dt=1.0e-5)
 
     E1_max = np.max(np.abs(E1))
     E2_max = np.max(np.abs(E2))
     E3_max = np.max(np.abs(E3))
-    # Cross-check Run 3 against exact quasi-steady analytical formula E = D_p * |dp/dz| / (sigma_wet + mu_p*p)
     dz3 = z3[1] - z3[0]
     E3_qs = np.max(np.abs(D_p * np.gradient(p3, dz3) / (1.0e-3 + mu_p * p3)))
     V1_mid = V1[len(z1) // 2]
@@ -506,27 +677,22 @@ def verify_pillar_2():
     print(f"  Run 1 (Correct Eq. 1, t=20 ms):       max|E|={E1_max:.3f} V/m (exact {E0_ana:.3f} V/m), V(0)={V1_mid:.5f} V (exact {VT_SHF:.5f} V), max(p)/p0={np.max(p1)/p0:.3f}")
     print(f"  Run 2 (Scoville Eq. 2-3 sign, 2 ms):  max|E|={E2_max:.2f} V/m, max|V|={np.max(np.abs(V2)):.3f} V, max(p)/p0={np.max(p2)/p0:.2f} (anti-Coulomb runaway!)")
     print(f"  Run 3 (Wet crust sig=1e-3 S/m, 20ms): max|E|={E3_max:.4e} V/m (quasi-steady {E3_qs:.4e} V/m; shunted by {E1_max/E3_max:.0f}x!)")
-    assert abs(E1_max - E0_ana) / E0_ana < 0.04, f"Run 1 did not match exact E(0): {E1_max} vs {E0_ana}"
+    assert abs(E1_max - E0_ana) / E0_ana < 0.04
     assert np.max(p1) / p0 <= 1.001
-    assert np.max(p2) / p0 > 2.5 and E2_max > 5.0 * E0_ana, "Run 2 failed to show anti-Coulomb runaway"
-    assert E3_max > 0.0 and abs(E3_max - E3_qs) / E3_qs < 0.05, f"Run 3 mismatch vs analytical shunting: {E3_max} vs {E3_qs}"
-    assert E1_max / E3_max > 5000.0, "Run 3 failed to show >5000x wet crustal shunting"
+    assert np.max(p2) / p0 > 2.5 and E2_max > 5.0 * E0_ana
+    assert E3_max > 0.0 and abs(E3_max - E3_qs) / E3_qs < 0.05
+    assert E1_max / E3_max > 5000.0
 
     # --- 2D. Audit of Scoville, Heraud & Freund (2015) Piriform Volume, Biot-Savart & Parameters ---
-    # Piriform teardrop (Sec. 5, p. 1877): (z/4000)^4 - (z/4000)^3 + (x/2000)^2 + (y/1000)^2 <= 0, z in [0, 4000] m
-    # Let u = z/4000 in [0,1]. Cross-section ellipse semi-axes: a(u)=2000*sqrt(u^3 - u^4), b(u)=1000*sqrt(u^3 - u^4).
-    # Area(u) = pi * 2000 * 1000 * (u^3 - u^4).
-    # Volume = 4000 * 2e6 * pi * int_0^1 (u^3 - u^4) du = 8e9 * pi * (1/4 - 1/5) = 0.4 * pi * 1e9 m^3.
     V_piri_exact = 0.4 * np.pi * 1.0e9
     V_piri_num, _ = integrate.quad(lambda z: np.pi * 2000.0 * 1000.0 * ((z / 4000.0)**3 - (z / 4000.0)**4), 0.0, 4000.0)
     assert abs(V_piri_num - V_piri_exact) / V_piri_exact < 1e-13
     Q_piri = p0 * V_piri_exact
-    # Observed/simulated Fig. 3 pulse: B_x = 34 nT at r = 10 km via vacuum Biot-Savart Eq. (4): B <= mu0 * I*dl / (4*pi*r^2)
     B_fig3 = 34.0e-9
     r_fig3 = 1.0e4
     Idl_min = 4.0 * np.pi * (r_fig3**2) * B_fig3 / MU0
     v_cm_min = Idl_min / Q_piri
-    dr_cm_2s = v_cm_min * 2.0  # ~2 s FWHM of Fig. 3 pulse
+    dr_cm_2s = v_cm_min * 2.0
     L_diff_5s = np.sqrt(2.0 * D_p * 5.0)
     tau_rec = 1.0 / (R_coef * p0)
     einstein_ratio = VT_673 / VT_SHF
@@ -542,31 +708,87 @@ def verify_pillar_2():
     assert abs(tau_rec - 1e-17) < 1e-30
     assert 4.29 < einstein_ratio < 4.31
 
-    # --- 2E. Audit of Scoville, Sornette & Freund (2015, arXiv:1502.02300) L^3 Scaling ---
-    Q_ssf = 1.0e6     # C / km^3 claimed
-    I_ssf = 1.0e9     # A / km^3 claimed
-    R_km  = 1.0e3     # m
-    V_km3 = 1.0e9     # m^3
-    mu_sh = 3.0e10    # Pa, crustal shear modulus
+    # --- 2E. Strictly Closed-Circuit Audit of Scoville, Sornette & Freund (2015, arXiv:1502.02300) ---
+    # Note: Uncompensated-sphere electrostatic energy estimate is REMOVED because
+    # Scoville, Sornette & Freund (2015) measure current in a closed circuit and
+    # discuss field circuit closure (pp. 6-9, 13, 27-28). All bounds below hold
+    # strictly for a neutral closed circuit.
+    Q_ssf = 1.0e6      # C / km^3 claimed
+    I_ssf = 1.0e9      # A / km^3 claimed (drop-tower 1-1.5 ms extrapolation)
+    L_km  = 1.0e3      # m
+    V_km3 = 1.0e9      # m^3
+    mu_sh = 3.0e10     # Pa, crustal shear modulus
     U_el_10 = (10.0e6)**2 / (2.0 * mu_sh) * V_km3
     U_el_60 = (60.0e6)**2 / (2.0 * mu_sh) * V_km3
-    U_elec_rock = Q_ssf**2 / (8.0 * np.pi * eps_g * R_km)
-    U_elec_air  = Q_ssf**2 / (8.0 * np.pi * EPS0 * R_km)
-    L_ind = 0.5 * MU0 * R_km  # conservative self-inductance lower bound for 1 km segment
-    U_mag = 0.5 * L_ind * I_ssf**2
-    B_1km  = MU0 * I_ssf / (2.0 * np.pi * R_km)
-    B_10km = MU0 * I_ssf / (2.0 * np.pi * 1.0e4)
-    I_ohm_dry = 5.0 * 2.5e-6 * R_km  # G ~ sigma * L
-    I_ohm_wet = 5.0 * 1.0e-2 * R_km
+    W_closed_slow = Q_ssf * 5.0  # J, slow closed-circuit work at 5 V (<< U_el)
 
-    print(f"\nAudit of Scoville, Sornette & Freund (2015, arXiv:1502.02300) L^3 extrapolation:")
+    # (1) Closed-circuit Ohm's-law conductance scaling G ~ sigma * L (their own p. 13 rule)
+    sig_dry = 2.5e-6   # S/m
+    sig_wet = 1.0e-2   # S/m
+    I_ohm_dry_5V  = 5.0 * sig_dry * L_km
+    I_ohm_wet_5V  = 5.0 * sig_wet * L_km
+    I_ohm_dry_20mV = 0.02 * sig_dry * L_km
+    I_ohm_wet_20mV = 0.02 * sig_wet * L_km
+    t_Q_dry_5V = Q_ssf / I_ohm_dry_5V
+    t_Q_wet_5V = Q_ssf / I_ohm_wet_5V
+
+    # (2) Closed-circuit Ohmic Joule dissipation to force I = 1e9 A through R_int = 1/(sigma*L)
+    R_int_dry = 1.0 / (sig_dry * L_km)
+    R_int_wet = 1.0 / (sig_wet * L_km)
+    V_req_wet = I_ssf * R_int_wet
+    V_req_dry = I_ssf * R_int_dry
+    P_ohm_wet = (I_ssf**2) * R_int_wet
+    P_ohm_dry = (I_ssf**2) * R_int_dry
+    E_ohm_wet_5ms = P_ohm_wet * 5.0e-3
+    E_ohm_dry_5ms = P_ohm_dry * 5.0e-3
+
+    # (3) Exact closed-loop thick-torus self-inductance, magnetic energy, Faraday back-EMF,
+    #     zero-resistance inductive current limit, and far-field closed-loop magnetic dipole
+    #     (a) Compact torus fitting strictly inside a 1 km^3 cube: R=300 m, a=200 m (OD = 1.0 km)
+    #     (b) Mean-1 km loop: R=500 m, a=250 m
+    dt_rise = 1.5e-3   # s (p. 28: 1-1.5 ms)
+    r_obs   = 1.0e4    # 10 km
+    B_chichi = 250.0e-9  # 250 nT anomaly cited on p. 28
+
+    L_comp = torus_inductance_polar(300.0, 200.0, nr=16, nt=32)
+    U_mag_comp = 0.5 * L_comp * (I_ssf**2)
+    V_ind_comp = L_comp * I_ssf / dt_rise
+    I_ind_lim_comp = 5.0 * dt_rise / L_comp
+    m_comp = np.pi * I_ssf * (300.0**2 + 0.25 * 200.0**2)
+    B_eq_comp = MU0 * m_comp / (4.0 * np.pi * r_obs**3)
+    B_ax_comp = 2.0 * B_eq_comp
+
+    L_mean = torus_inductance_polar(500.0, 250.0, nr=16, nt=32)
+    U_mag_mean = 0.5 * L_mean * (I_ssf**2)
+    V_ind_mean = L_mean * I_ssf / dt_rise
+    I_ind_lim_mean = 5.0 * dt_rise / L_mean
+    m_mean = np.pi * I_ssf * (500.0**2 + 0.25 * 250.0**2)
+    B_eq_mean = MU0 * m_mean / (4.0 * np.pi * r_obs**3)
+    B_ax_mean = 2.0 * B_eq_mean
+
+    print(f"\nStrictly Closed-Circuit Audit of Scoville, Sornette & Freund (2015, arXiv:1502.02300):")
     print(f"  Elastic strain energy (1 km^3): {U_el_10:.3e} J (10 MPa) to {U_el_60:.3e} J (60 MPa)")
-    print(f"  Electrostatic energy (1e6 C, R=1 km): {U_elec_rock:.3e} J (rock, {U_elec_rock/U_el_60:.0f}x U_el60), {U_elec_air:.3e} J (air, {U_elec_air/U_el_60:.0f}x U_el60)")
-    print(f"  Magnetic energy (1e9 A, L=1 km):      {U_mag:.3e} J ({U_mag/U_el_60:.2f}x U_el60); B(1 km)={B_1km:.2f} T, B(10 km)={B_10km:.3f} T")
-    print(f"  Ohm's-law conductance scaling (EMF=5 V, L=1 km): I <= {I_ohm_dry:.4f} A (dry), {I_ohm_wet:.1f} A (wet)")
-    assert U_elec_rock / U_el_60 > 4400.0
-    assert U_mag / U_el_60 > 5.0
-    assert I_ohm_dry < 0.02
+    print(f"  Slow closed-circuit work (1e6 C @ 5 V): {W_closed_slow:.2e} J (benign; uncompensated-sphere bound removed)")
+    print(f"  Closed-circuit Ohm's law (G ~ sigma*L, L=1 km):")
+    print(f"    At 5 V ceiling: I <= {I_ohm_dry_5V:.4f} A (dry), {I_ohm_wet_5V:.1f} A (wet) [at 20 mV: {I_ohm_dry_20mV:.1e} A dry, {I_ohm_wet_20mV:.2f} A wet]")
+    print(f"    Min time to circulate 1e6 C at 5 V: {t_Q_wet_5V/3600:.2f} hr (wet) to {t_Q_dry_5V/(86400*365.25):.2f} yr (dry)")
+    print(f"  Closed-circuit Ohmic dissipation for I=1e9 A (5 ms pulse):")
+    print(f"    Wet (1e-2 S/m): V_req={V_req_wet:.2e} V, P_ohm={P_ohm_wet:.2e} W, E_ohm={E_ohm_wet_5ms:.2e} J ({E_ohm_wet_5ms/U_el_60:.2f}x U_el60)")
+    print(f"    Dry (2.5e-6):   V_req={V_req_dry:.2e} V, P_ohm={P_ohm_dry:.2e} W, E_ohm={E_ohm_dry_5ms:.2e} J ({E_ohm_dry_5ms/U_el_60:.2e}x U_el60)")
+    print(f"  Closed-loop compact torus inside 1 km^3 (R=300 m, a=200 m, OD=1 km):")
+    print(f"    L={L_comp*1e3:.4f} mH => U_mag={U_mag_comp:.3e} J ({U_mag_comp/U_el_60:.2f}x U_el60), V_L(1.5ms)={V_ind_comp:.3e} V, I_lim(R=0,5V)={I_ind_lim_comp:.1f} A")
+    print(f"    Dipole B(10 km): B_eq={B_eq_comp*1e9:.0f} nT ({B_eq_comp/B_chichi:.0f}x 250 nT), B_ax={B_ax_comp*1e9:.0f} nT ({B_ax_comp/B_chichi:.0f}x 250 nT)")
+    print(f"  Closed-loop mean-1 km torus (R=500 m, a=250 m):")
+    print(f"    L={L_mean*1e3:.4f} mH => U_mag={U_mag_mean:.3e} J ({U_mag_mean/U_el_60:.2f}x U_el60), V_L(1.5ms)={V_ind_mean:.3e} V, I_lim(R=0,5V)={I_ind_lim_mean:.1f} A")
+    print(f"    Dipole B(10 km): B_eq={B_eq_mean*1e9:.0f} nT ({B_eq_mean/B_chichi:.0f}x 250 nT), B_ax={B_ax_mean*1e9:.0f} nT ({B_ax_mean/B_chichi:.0f}x 250 nT)")
+
+    assert W_closed_slow < 1e-6 * U_el_60
+    assert I_ohm_dry_5V < 0.02 and abs(I_ohm_wet_5V - 50.0) < 1e-9
+    assert E_ohm_wet_5ms / U_el_60 > 8.3
+    assert 0.335e-3 < L_comp < 0.338e-3 and U_mag_comp / U_el_60 > 2.80
+    assert 0.702e-3 < L_mean < 0.706e-3 and U_mag_mean / U_el_60 > 5.85
+    assert I_ind_lim_comp < 25.0 and I_ind_lim_mean < 12.0
+    assert B_eq_comp / B_chichi > 125.0 and B_eq_mean / B_chichi > 330.0
 
 
 # =============================================================================
@@ -578,17 +800,16 @@ def verify_pillar_3():
     print("=" * 78)
 
     # Pech-Perez et al. (2026, doi:10.21203/rs.3.rs-10132069/v1) Table 1 exact parameters
-    v_PP    = 3000.0              # m/s
-    epsr_PP = 10.0                # Table 1: chi = 8.854e-11 F/m (eps_r = 10)
-    chi_PP  = epsr_PP * EPS0      # F/m
-    zeta_PP = MU0                 # H/m
-    lam_PP  = 1000.0              # m (1 km)
+    v_PP    = 3000.0
+    epsr_PP = 10.0
+    chi_PP  = epsr_PP * EPS0
+    zeta_PP = MU0
+    lam_PP  = 1000.0
     c_PP    = 1.0 / np.sqrt(zeta_PP * chi_PP)
     alpha_PP = (v_PP / c_PP)**2
-    f_PP    = v_PP / lam_PP       # 3 Hz
+    f_PP    = v_PP / lam_PP
     w_PP    = 2.0 * np.pi * f_PP
 
-    # Pech-Perez Eq. (26) transverse magnetic-diffusion cutoff vs true longitudinal Maxwell cutoff
     eta_c_PP   = 2.0 * np.pi / (v_PP * zeta_PP * lam_PP)
     sigma_c_PP = w_PP * chi_PP
     ratio_cut  = sigma_c_PP / eta_c_PP
@@ -600,15 +821,13 @@ def verify_pillar_3():
     print(f"  True longitudinal Maxwell cutoff:       sigma_c^||  = {sigma_c_PP:.4e} S/m")
     print(f"  Exact identity sigma_c^|| / eta_c = alpha: rel err  = {abs(ratio_cut - alpha_PP)/alpha_PP:.2e}")
 
-    # Crustal longitudinal piezoelectric field bounds (Serafini et al. 2026; Kadono 2022; Yamanaka 2016)
-    d11 = 2.31e-12  # C/N, alpha-quartz
-    f_qtz = 0.30    # 30% quartz in granite
+    d11 = 2.31e-12
+    f_qtz = 0.30
     eps_gran = 8.0 * EPS0
-    d_sig = 10.0e6  # 10 MPa coseismic stress drop
+    d_sig = 10.0e6
     f_hz = 10.0
     w10 = 2.0 * np.pi * f_hz
 
-    # Pure single-crystal alpha-quartz check (eps_r = 4.5, f_qtz = 1): Serafini et al. (2026) ~5 MV/m per kbar (100 MPa)
     E0_pure_qtz_1kbar = d11 * 1.0e8 / (4.5 * EPS0)
     print(f"\nPure single-crystal quartz check (100 MPa = 1 kbar, eps_r=4.5): E0 = {E0_pure_qtz_1kbar/1e6:.2f} MV/m (matches Serafini 2026 ~5 MV/m/kbar)")
     print(f"Granite (30% quartz, eps_r=8) longitudinal peak field |E_|| = w*P_eff/sqrt(sig^2+(w*eps)^2)| (10 MPa, 10 Hz):")
@@ -624,13 +843,10 @@ def verify_pillar_3():
                 piezo_mylonite_1e4 = Em
         print(f"  {tex_lbl:36s} (E_lossless={E0:.2e} V/m): " +
               ", ".join(f"sig={s:.0e}:{e:.2e}" for s, e in vals))
-    assert piezo_mylonite_1e4 < 0.05  # 0.0435 V/m, >1e7x below E_st+
+    assert piezo_mylonite_1e4 < 0.05
 
-    # --- 3B. Yamanaka, Matsumoto & Asahara (2016, IEEJ Trans. FM 136(5), 310-314) Table 1 Audit ---
-    # Exact Table 1 models: eps*(w) = eps_inf + (eps_s - eps_inf) / (1 + (i*w*tau)^(1-beta))
-    # Table 1 footnote states f_c ~ 1/tau; verify strict reduction |E_CC(w)| < |E_inf(w)| for BOTH tau=1/f_c and tau=1/(2*pi*f_c),
-    # while Yamanaka's apparent-charge transfer function |H(iw)| = alpha * w*eps'*rho / sqrt(1 + (w*eps'*rho)^2) jumps by >10^3x!
-    print(f"\nTheorem 3B (Strict dispersive field reduction auditing Yamanaka et al. 2016 Table 1):")
+    # --- 3B. Yamanaka, Matsumoto & Asahara (2016) & Lockner & Byerlee (1985) Dispersive Permittivity Audit ---
+    print(f"\nTheorem 3B (Strict dispersive field reduction auditing Yamanaka et al. 2016 Table 1 & Lockner & Byerlee 1985):")
     yamanaka_models = [
         ("Debye (10^3 Ohm*m)",         8.0, 1e6, 1.0e3,  0.00, 1.0),
         ("Granite 0.5 MPa (Table 1)",  8.0, 1e8, 5.4e3,  0.14, 5.0e-4),
@@ -648,11 +864,9 @@ def verify_pillar_3():
             assert np.all(-eps_star.imag > 0.0)
             Y_inf = np.abs(sig_dc + 1j * w_arr * EPS0 * eps_inf)
             Y_cc  = np.abs(sig_dc + 1j * w_arr * EPS0 * eps_star)
-            assert np.all(Y_cc > Y_inf), f"Strict field reduction failed for {name}!"
-        # Print representative |E_CC|/|E_inf| and Yamanaka apparent-charge gain |H_CC|/|H_inf| at f = 1 Hz (tau = 1/(2*pi*fc))
+            assert np.all(Y_cc > Y_inf)
         w1 = 2.0 * np.pi * 1.0
         eps_c1 = eps_inf + (eps_s - eps_inf) / (1.0 + (1j * w1 * tau_2)**(1.0 - beta))
-        # Apparent charge transfer function Eq. (11): |H|/alpha = w*eps'*rho / sqrt(1 + (w*eps'*rho)^2)
         H_inf_1 = (w1 * EPS0 * eps_inf * rho_dc) / np.sqrt(1.0 + (w1 * EPS0 * eps_inf * rho_dc)**2)
         H_cc_1  = (w1 * EPS0 * eps_c1.real * rho_dc) / np.sqrt(1.0 + (w1 * EPS0 * eps_c1.real * rho_dc)**2)
         ratios = []
@@ -678,10 +892,10 @@ def verify_pillar_4():
     print("PILLAR 4: ELECTROKINETICS, RADON-222 BUDGET & FRACTOLUMINESCENCE AUDIT")
     print("=" * 78)
 
-    # --- 4A. Electrokinetic Streaming Potential Ceiling (Li et al. 2016 arXiv:1602.09029) ---
+    # --- 4A. Electrokinetic Streaming Potential Ceiling ---
     eps_w = 78.3 * EPS0
-    eta_w = 0.8903e-3  # Pa*s at 298 K
-    dp_max = 100.0e6   # 100 MPa extreme coseismic pore-pressure drop
+    eta_w = 0.8903e-3
+    dp_max = 100.0e6
     print(f"Electrokinetic ceiling Delta psi <= |C_HS| * Delta p (Delta p = 100 MPa):")
     ek_cases = [
         ("Extreme silica freshwater (10 mS/m, 100 mV)", 0.010, 0.100),
@@ -694,24 +908,17 @@ def verify_pillar_4():
         C_HS = eps_w * z_v / (eta_w * sw)
         dpsi = C_HS * dp_max
         print(f"  {lbl:44s}: |C_HS|={C_HS:.2e} V/Pa => dV={dpsi:7.2f} V (L_max={dpsi/E_ST_POS*1e3:.3f} mm)")
-        assert dpsi < 800.0  # far below U_incep+ = 5000 V!
+        assert dpsi < 800.0
 
     # --- 4B. Quantitative Solution to Enomoto (2024, Sec. 5, p. 9) Open Rn-222 Budget ---
-    # Olaru, Ioan & Zadehrafi (2023, arXiv:2310.14601): Y_RL = 19 ph/MeV (280-440 nm, 99% UV)
-    # Full Rn-222 -> Po-218 -> Po-214 alpha energy chain: 5.49 + 6.00 + 7.69 = 19.18 MeV
     Y_RL     = 19.0
-    E_alpha  = 5.49 + 6.00 + 7.69  # 19.18 MeV (secular equilibrium upper bound)
-    E_ph_380 = H_PL * C0 / 380.0e-9  # 5.227e-19 J (violet/UV-A edge)
-    P_per_Bq = Y_RL * E_alpha * E_ph_380  # 1.905e-16 W/Bq
+    E_alpha  = 5.49 + 6.00 + 7.69
+    E_ph_380 = H_PL * C0 / 380.0e-9
+    P_per_Bq = Y_RL * E_alpha * E_ph_380
 
-    # Effective luminous efficacy bounds:
-    #   K_ultra = 1700 lm/W (unphysical absolute ceiling: pretending 100% of UV photons sit at 507 nm scotopic peak)
-    #   K_real  = 6.8 lm/W  (generous violet scotopic weighting: 0.20*V'(391.4)=0.00044 + 0.15*V'(405)=0.0028 => <0.004 * 1700 = 6.8 lm/W)
     K_ultra = 1700.0
     K_real  = 6.8
 
-    # Optically thin cloud luminance L_v = K_eff * P_per_Bq * C_Rn * L_los / (4*pi)
-    # => C_Rn = 4*pi * L_v / (K_eff * P_per_Bq * L_los)
     def C_rn_req(Lv, L_los, K_eff):
         return 4.0 * np.pi * Lv / (K_eff * P_per_Bq * L_los)
 
@@ -724,16 +931,13 @@ def verify_pillar_4():
     C_matsu_dim_real   = C_rn_req(0.02, 5000.0, K_real)
     C_matsu_read_real  = C_rn_req(0.20, 5000.0, K_real)
 
-    # Rn-222 nuclear constants & audit of Enomoto (2024, Sec. 5, p. 8) 0.135e-3 vol%
     t_half_Rn = 3.8235 * 86400.0
     lam_Rn    = np.log(2.0) / t_half_Rn
-    M_Rn      = 0.222  # kg/mol
-    # Matsushiro hemispherical dome volume: R = 4 km, H = 2.5 km => V = (2/3)*pi*R^2*H
+    M_Rn      = 0.222
     V_matsu = (2.0 / 3.0) * np.pi * (4000.0**2) * 2500.0
     mass_matsu_dim_ultra = (C_matsu_dim_ultra * V_matsu / lam_Rn) * (M_Rn / N_AVO)
     mass_matsu_read_ultra = (C_matsu_read_ultra * V_matsu / lam_Rn) * (M_Rn / N_AVO)
 
-    # Enomoto (2024, p. 8) simulated concentration: 0.135e-3 vol% = 1.35e-6 mole fraction
     P_atm = 101325.0
     n_air_293 = P_atm / (KB * 293.15)
     n_Rn_eno  = 1.35e-6 * n_air_293
@@ -741,12 +945,10 @@ def verify_pillar_4():
     V_kobe_100m = (4.0 / 3.0) * np.pi * (50.0**3)
     A_kobe_eno  = C_Rn_eno * V_kobe_100m
     mass_Rn_eno = (n_Rn_eno * V_kobe_100m) * (M_Rn / N_AVO)
-    # Secular equilibrium Ra-226 mass (t_half = 1600 yr): specific activity = 3.658e10 Bq/g
     t_half_Ra = 1600.0 * 365.25 * 86400.0
-    spec_act_Ra = (np.log(2.0) / t_half_Ra) * (N_AVO / 0.226025)  # Bq/kg
+    spec_act_Ra = (np.log(2.0) / t_half_Ra) * (N_AVO / 0.226025)
     mass_Ra_eno_tons = (A_kobe_eno / spec_act_Ra) / 1000.0
-    # Granite inventory at 3 ppm U (U-238 specific activity 1.244e7 Bq/kg, rho=2700 kg/m^3 => 1.01e14 Bq/km^3)
-    act_per_km3_granite = 3.0e-6 * 2700.0 * 1.244e7 * 1.0e9  # Bq/km^3
+    act_per_km3_granite = 3.0e-6 * 2700.0 * 1.244e7 * 1.0e9
     V_gran_eno_km3 = A_kobe_eno / act_per_km3_granite
 
     print(f"\nRn-222 Radioluminescence Budget (Solving Enomoto 2024 Sec. 5, p. 9):")
@@ -764,15 +966,14 @@ def verify_pillar_4():
     assert C_matsu_dim_ultra > 1.5e8 and mass_matsu_dim_ultra > 2.2
     assert C_Rn_eno > 7.0e13 and mass_Ra_eno_tons > 1000.0
 
-    # --- 4C. Fractoluminescence Audit of Kadono et al. (2022, Minerals 12, 778, Sec. 4.5.3) ---
-    E_V_gran = 7.4e-9        # J/cm^2 (Table 1 & Sec. 3.2, calibrated for red 0.65 um N2 1P)
-    L_fault  = 3000.0        # m
-    h_offset = 1.0           # m
-    A_fault_cm2 = L_fault * h_offset * 1.0e4  # 3e7 cm^2
-    H_cloud  = 100.0         # m
-    P_tot_gran = E_V_gran * A_fault_cm2 / 1.0  # 0.222 W over 1 s
+    # --- 4C. Fractoluminescence Audit of Kadono et al. (2022) ---
+    E_V_gran = 7.4e-9
+    L_fault  = 3000.0
+    h_offset = 1.0
+    A_fault_cm2 = L_fault * h_offset * 1.0e4
+    H_cloud  = 100.0
+    P_tot_gran = E_V_gran * A_fault_cm2 / 1.0
 
-    # Exact irradiance on horizontal cloud base directly above midpoint of a 3 km isotropic line source
     I_pt_100m   = P_tot_gran / (4.0 * np.pi * H_cloud**2)
     I_line_ana  = P_tot_gran / (2.0 * np.pi * H_cloud * np.sqrt(L_fault**2 + 4.0 * H_cloud**2))
     I_line_num, _ = integrate.quad(
@@ -782,11 +983,10 @@ def verify_pillar_4():
     assert abs(I_line_num - I_line_ana) / I_line_ana < 1e-12
     geom_overest = I_pt_100m / I_line_ana
 
-    # CIE standard luminous efficiency at lambda = 650 nm (CIE 1951 scotopic V', CIE 1924 photopic V)
-    V_prime_650 = 6.77e-4    # CIE 1951 scotopic V'(650 nm)
-    V_photo_650 = 0.107      # CIE 1924 photopic V(650 nm)
-    K_scot_650  = 1700.0 * V_prime_650  # 1.1509 lm/W
-    K_phot_650  = 683.0  * V_photo_650  # 73.081 lm/W
+    V_prime_650 = 6.77e-4
+    V_photo_650 = 0.107
+    K_scot_650  = 1700.0 * V_prime_650
+    K_phot_650  = 683.0  * V_photo_650
     scot_overest = 1700.0 / K_scot_650
     phot_overest = 1700.0 / K_phot_650
 
@@ -807,78 +1007,74 @@ def verify_pillar_4():
 # =============================================================================
 # PILLAR 5: COMPLETE 65-EVENT AUDIT OF THERIAULT ET AL. (2014) SUPPLEMENT
 # =============================================================================
-# Verified directly from theriault_esupp.txt
-# (SHA-256: 81d9243a08c27b2ee02e3ed4c81b1240ca4c2dc460315a97b582ea768864b3c8, 138,544 bytes)
-# Columns: (region, num, year, flame_gas_lex, ground_flame_gas_pockmark,
-#           photo_in_supp, spectroscopy, corliss_ref, ufo_ref, depth_gt_80km)
 THERIAULT_65 = [
     # Americas (27 events)
-    ("Am",  1, 1988, 1, 1, 0, 0, 0, 0, 0),  # Saguenay: flame-like luminosity from road
-    ("Am",  2, 1979, 0, 0, 0, 0, 0, 0, 0),  # Saint-Fidele
-    ("Am",  3, 1663, 0, 0, 0, 0, 0, 0, 0),  # Charlevoix
-    ("Am",  4, 1727, 1, 1, 0, 0, 0, 0, 0),  # Newbury: bluish flame running on earth
-    ("Am",  5, 1848, 0, 0, 0, 0, 0, 0, 0),  # Rockland Lake
-    ("Am",  6, 1998, 0, 0, 0, 0, 0, 0, 0),  # Mooresville
-    ("Am",  7, 1916, 0, 0, 0, 0, 0, 0, 0),  # Waynesville (Brown Mtn 50 d later)
-    ("Am",  8, 1874, 0, 0, 0, 0, 0, 0, 0),  # Asheville
-    ("Am",  9, 1975, 0, 0, 0, 0, 0, 0, 0),  # Charleston-Summerville
-    ("Am", 10, 1886, 1, 1, 0, 0, 0, 0, 0),  # Charleston SC: earth spew flames, sulphurous fumes
-    ("Am", 11, 1811, 0, 0, 0, 0, 1, 0, 0),  # New Madrid (Corliss)
-    ("Am", 12, 1895, 0, 0, 0, 0, 0, 0, 0),  # Charleston MO
-    ("Am", 13, 2003, 1, 0, 0, 0, 0, 0, 0),  # Merritt (lexical "smoke": checked & found none)
-    ("Am", 14, 1906, 1, 1, 0, 0, 1, 0, 0),  # San Francisco (Corliss; Petaluma marsh blue flames + wires/gas main)
-    ("Am", 15, 1961, 0, 0, 0, 0, 0, 0, 0),  # Hollister
-    ("Am", 16, 1872, 1, 1, 0, 0, 1, 0, 0),  # Lone Pine (Corliss; ground flames like torches)
-    ("Am", 17, 1894, 0, 0, 0, 0, 1, 0, 0),  # Pineridge (Corliss)
-    ("Am", 18, 1973, 0, 0, 1, 0, 0, 1, 0),  # Cross Sound (Tagish Lake photo Fig. S2, Jasek/ufobc.ca)
-    ("Am", 19, 1907, 0, 0, 0, 0, 0, 0, 0),  # Acapulco-Ometepec
-    ("Am", 20, 1843, 1, 1, 0, 0, 0, 0, 0),  # Guadeloupe: bluish flame 2.5 m out of earth
-    ("Am", 21, 1797, 1, 1, 0, 0, 0, 0, 0),  # Cumana: sulphur smell, flames on Manzanares riverbank
-    ("Am", 22, 1766, 1, 1, 0, 0, 0, 0, 0),  # Gulf of Paria: flames Gulf of Cariaco
-    ("Am", 23, 1968, 0, 0, 0, 0, 0, 1, 0),  # Pereiro (Creighton 1968 Flying Saucer Review)
-    ("Am", 24, 2007, 0, 0, 0, 0, 0, 0, 0),  # Pisco, Peru
-    ("Am", 25, 1861, 0, 0, 0, 0, 0, 0, 0),  # Mendoza
-    ("Am", 26, 1851, 0, 0, 0, 0, 1, 0, 0),  # Santiago (Corliss)
-    ("Am", 27, 1960, 0, 0, 0, 0, 1, 0, 0),  # Valdivia (Corliss)
+    ("Am",  1, 1988, 1, 1, 0, 0, 0, 0, 0),
+    ("Am",  2, 1979, 0, 0, 0, 0, 0, 0, 0),
+    ("Am",  3, 1663, 0, 0, 0, 0, 0, 0, 0),
+    ("Am",  4, 1727, 1, 1, 0, 0, 0, 0, 0),
+    ("Am",  5, 1848, 0, 0, 0, 0, 0, 0, 0),
+    ("Am",  6, 1998, 0, 0, 0, 0, 0, 0, 0),
+    ("Am",  7, 1916, 0, 0, 0, 0, 0, 0, 0),
+    ("Am",  8, 1874, 0, 0, 0, 0, 0, 0, 0),
+    ("Am",  9, 1975, 0, 0, 0, 0, 0, 0, 0),
+    ("Am", 10, 1886, 1, 1, 0, 0, 0, 0, 0),
+    ("Am", 11, 1811, 0, 0, 0, 0, 1, 0, 0),
+    ("Am", 12, 1895, 0, 0, 0, 0, 0, 0, 0),
+    ("Am", 13, 2003, 1, 0, 0, 0, 0, 0, 0),
+    ("Am", 14, 1906, 1, 1, 0, 0, 1, 0, 0),
+    ("Am", 15, 1961, 0, 0, 0, 0, 0, 0, 0),
+    ("Am", 16, 1872, 1, 1, 0, 0, 1, 0, 0),
+    ("Am", 17, 1894, 0, 0, 0, 0, 1, 0, 0),
+    ("Am", 18, 1973, 0, 0, 1, 0, 0, 1, 0),
+    ("Am", 19, 1907, 0, 0, 0, 0, 0, 0, 0),
+    ("Am", 20, 1843, 1, 1, 0, 0, 0, 0, 0),
+    ("Am", 21, 1797, 1, 1, 0, 0, 0, 0, 0),
+    ("Am", 22, 1766, 1, 1, 0, 0, 0, 0, 0),
+    ("Am", 23, 1968, 0, 0, 0, 0, 0, 1, 0),
+    ("Am", 24, 2007, 0, 0, 0, 0, 0, 0, 0),
+    ("Am", 25, 1861, 0, 0, 0, 0, 0, 0, 0),
+    ("Am", 26, 1851, 0, 0, 0, 0, 1, 0, 0),
+    ("Am", 27, 1960, 0, 0, 0, 0, 1, 0, 0),
     # Europe (38 events)
-    ("Eu",  1, 1996, 0, 0, 0, 0, 0, 0, 0),  # Penzance
-    ("Eu",  2, 1966, 0, 0, 0, 0, 0, 0, 0),  # Helston
-    ("Eu",  3, 1769, 0, 0, 0, 0, 0, 0, 0),  # Iclon
-    ("Eu",  4, 2008, 0, 0, 0, 0, 0, 1, 0),  # Market Rasen (references Devereux 1989 "ufo" reports)
-    ("Eu",  5, 1992, 0, 0, 0, 0, 0, 0, 0),  # Roermond
-    ("Eu",  6, 1755, 0, 0, 0, 0, 0, 0, 0),  # Aachen
-    ("Eu",  7, 1756, 0, 0, 0, 0, 0, 0, 0),  # Duren
-    ("Eu",  8, 1737, 0, 0, 0, 0, 0, 0, 0),  # Karlsruhe-Rastatt
-    ("Eu",  9, 1843, 0, 0, 0, 0, 0, 0, 0),  # Giromagny
-    ("Eu", 10, 1682, 1, 1, 0, 0, 0, 0, 0),  # Remiremont: ground flames + unpleasant odor
-    ("Eu", 11, 1911, 0, 0, 0, 0, 0, 0, 0),  # Ebingen
-    ("Eu", 12, 1823, 0, 0, 0, 0, 0, 0, 0),  # Belley
-    ("Eu", 13, 1876, 0, 0, 0, 0, 0, 0, 0),  # Saint-Geniez d'Olt
-    ("Eu", 14, 2006, 0, 0, 0, 0, 0, 0, 0),  # Argeles-Gazost
-    ("Eu", 15, 1873, 0, 0, 0, 0, 0, 0, 0),  # Bagneres-de-Bigorre
-    ("Eu", 16, 1848, 0, 0, 0, 0, 0, 0, 0),  # Orihuela del Tremedal
-    ("Eu", 17, 1817, 0, 0, 0, 0, 0, 0, 0),  # Chamonix
-    ("Eu", 18, 1946, 1, 1, 0, 0, 0, 0, 0),  # Sierre: flames escaping from ground
-    ("Eu", 19, 1755, 0, 0, 0, 0, 0, 0, 0),  # Brig
-    ("Eu", 20, 1887, 1, 0, 0, 0, 0, 0, 0),  # Imperia (lexical "flame": red sky light looked like flame)
-    ("Eu", 21, 1832, 0, 0, 0, 0, 0, 0, 0),  # Reggiano
-    ("Eu", 22, 1898, 0, 0, 0, 0, 0, 0, 0),  # Calestano
-    ("Eu", 23, 1779, 1, 1, 0, 0, 0, 0, 0),  # Bologna: tongues of flame issuing from ground
-    ("Eu", 24, 1799, 0, 0, 0, 0, 0, 0, 0),  # Camerino 1799
-    ("Eu", 25, 1873, 1, 1, 0, 0, 0, 0, 0),  # Camerino 1873: flames escaping ground on Monte Primo
-    ("Eu", 26, 2009, 1, 1, 0, 0, 0, 0, 0),  # L'Aquila: small flames from stone-paved avenue
-    ("Eu", 27, 1461, 0, 0, 0, 0, 0, 0, 0),  # Aquilano
-    ("Eu", 28, 1805, 0, 0, 0, 0, 0, 0, 0),  # Molise
-    ("Eu", 29, 1930, 1, 1, 0, 0, 0, 0, 0),  # Irpinia: terrifying flame + violet flame-like light from ground
-    ("Eu", 30, 1895, 0, 0, 0, 0, 0, 0, 0),  # Ljubljana
-    ("Eu", 31, 1810, 0, 0, 0, 0, 0, 0, 0),  # Mor
-    ("Eu", 32, 1995, 1, 1, 0, 0, 0, 0, 0),  # Aigion: seafloor gas pockmarks along fault
-    ("Eu", 33, 1932, 0, 0, 0, 0, 0, 0, 0),  # Ierissos-Chalkidiki
-    ("Eu", 34, 1968, 0, 0, 0, 0, 0, 0, 0),  # Agios Efstratios
-    ("Eu", 35, 1940, 1, 0, 0, 0, 0, 0, 1),  # Vrancea 1940 (depth 133 km; lexical "flame" in summary table)
-    ("Eu", 36, 1977, 0, 0, 0, 0, 0, 0, 1),  # Vrancea 1977 (depth 94 km)
-    ("Eu", 37, 1759, 0, 0, 0, 0, 0, 0, 0),  # North Kattegat
-    ("Eu", 38, 1931, 0, 0, 0, 0, 0, 0, 0),  # Central Finland (magnetic disturbance / aurora confounder)
+    ("Eu",  1, 1996, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu",  2, 1966, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu",  3, 1769, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu",  4, 2008, 0, 0, 0, 0, 0, 1, 0),
+    ("Eu",  5, 1992, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu",  6, 1755, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu",  7, 1756, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu",  8, 1737, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu",  9, 1843, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 10, 1682, 1, 1, 0, 0, 0, 0, 0),
+    ("Eu", 11, 1911, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 12, 1823, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 13, 1876, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 14, 2006, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 15, 1873, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 16, 1848, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 17, 1817, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 18, 1946, 1, 1, 0, 0, 0, 0, 0),
+    ("Eu", 19, 1755, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 20, 1887, 1, 0, 0, 0, 0, 0, 0),
+    ("Eu", 21, 1832, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 22, 1898, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 23, 1779, 1, 1, 0, 0, 0, 0, 0),
+    ("Eu", 24, 1799, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 25, 1873, 1, 1, 0, 0, 0, 0, 0),
+    ("Eu", 26, 2009, 1, 1, 0, 0, 0, 0, 0),
+    ("Eu", 27, 1461, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 28, 1805, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 29, 1930, 1, 1, 0, 0, 0, 0, 0),
+    ("Eu", 30, 1895, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 31, 1810, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 32, 1995, 1, 1, 0, 0, 0, 0, 0),
+    ("Eu", 33, 1932, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 34, 1968, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 35, 1940, 1, 0, 0, 0, 0, 0, 1),
+    ("Eu", 36, 1977, 0, 0, 0, 0, 0, 0, 1),
+    ("Eu", 37, 1759, 0, 0, 0, 0, 0, 0, 0),
+    ("Eu", 38, 1931, 0, 0, 0, 0, 0, 0, 0),
 ]
 
 
@@ -919,13 +1115,11 @@ def verify_pillar_5():
     print(f"  Corliss (2001) / UFO mentions:       {n_corliss}/{N} ({100*n_corliss/N:.1f}%) / {n_ufo}/{N} ({100*n_ufo/N:.1f}%)")
     print(f"  Intermediate-depth mantle (>80 km):  {n_deep}/{N} ({100*n_deep/N:.1f}%) [Vrancea 1940: 133 km, 1977: 94 km]")
 
-    # Nyquist sampling check for 50/60 Hz power-grid arc 2*f_grid modulation (100/120 Hz)
-    f_arc_max = 120.0  # Hz (2 * 60 Hz power grid)
-    f_fps_min = 500.0  # Hz recommended high-speed photometer/camera (> 4x Nyquist)
+    f_arc_max = 120.0
+    f_fps_min = 500.0
     assert f_fps_min > 4.0 * f_arc_max
-    # S-wave arrival lag check for Heraud & Lira (2011) Pisco (150 km) vs electromagnetic speed
-    t_S_150km = 150.0e3 / 3500.0  # ~42.9 s S-wave travel time at v_S = 3.5 km/s
-    t_EM_150km = 150.0e3 / C0     # 0.5 ms EM travel time
+    t_S_150km = 150.0e3 / 3500.0
+    t_EM_150km = 150.0e3 / C0
     print(f"  Multi-sensor timing benchmark (150 km): t_EM = {t_EM_150km*1e3:.2f} ms vs t_S = {t_S_150km:.1f} s (Nyquist >= {f_fps_min:.0f} fps for 100/120 Hz arc modulation)")
 
 

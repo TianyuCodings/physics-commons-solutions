@@ -1,10 +1,17 @@
 ==============================================================================
-CHECK 0: Mathematical Identities & Hybrid Contour Cauchy Invariance
+CHECK 0: Mathematical Identities, Resonance-Pole K-Matrix & Cauchy Invariance
 ==============================================================================
   Racah 3j/6j exchange-interference max err : 7.11e-15  [PASS]
-  O(N) Yukawa recurrence rel err            : 1.14e-16  [PASS]
+  O(N) Yukawa recurrence rel err            : 1.41e-16  [PASS]
   Milne Coulomb Sommerfeld norm rel err     : 1.76e-05 (A_std=1.2e-05) [PASS]
-  Shifted Breit-Wigner integral identity err: 7.03e-10  [PASS]
+  Shifted Breit-Wigner elastic identity err : 7.03e-10  [PASS]
+  J_L monopole+quadrupole sum rules err     : 1.67e-16  [PASS]
+  Resonance-pole K-matrix (Gt=0.001, Gai=0.5, dE=0.01):
+    |S21|^2: pole-K=0.007955 vs exact BW=0.007955 (old broken K11=K22=0 gave 0.987927)
+    Unitarity & symmetry max err            : 1.33e-15 (SM vs direct err=2.90e-15) [PASS]
+    Integrals bg=(+0.00,+0.00): int|S21|^2=0.006271, int|S11-S11bg|^2=3.135320, ch1_sum=3.141591 (2pi*Gai=3.141593), ch2_sum=0.006283 (2pi*Gt=0.006283)
+    Integrals bg=(+0.43,-0.71): int|S21|^2=0.006271, int|S11-S11bg|^2=3.135320, ch1_sum=3.141591 (2pi*Gai=3.141593), ch2_sum=0.006283 (2pi*Gt=0.006283)
+    (Contrast: old broken K11=K22=0 integral sum was 0.140347, dependent on Gt)
   Hybrid INFERNO Cauchy invariance (E_cut)  : 2.86e-09 (quad err=2.75e-09) [PASS]
 
 ==============================================================================
@@ -13,28 +20,28 @@ BENCHMARK 1 (Piron arXiv:2311.15418): INFERNO Silicon (Z=14, T=5 eV)
 
 --- 1A: Si 3p -> 3d (CE) <-> 3p -> eps d (CI) [l=2 shape resonance] ---
   rho=0.0750 | 3d: bound E=-0.1926 eV (fin=0.979)     | K_CE=3.4825 | K_CI(d)=0.0494 | SUM=3.5319 | DB=1.8e-16
-  rho=0.0785 | 3d: bound E=-0.0669 eV (fin=0.968)     | K_CE=3.5096 | K_CI(d)=0.0744 | SUM=3.5841 | DB=5.2e-16
-  rho=0.0800 | 3d: bound E=-0.0156 eV (fin=0.961)     | K_CE=3.5119 | K_CI(d)=0.0943 | SUM=3.6062 | DB=0.0e+00
-  rho=0.0815 | 3d: RES E=+0.0340, G=0.00011 eV        | K_CE=0.0000 | K_CI(d)=3.6648 | SUM=3.6648 | DB=1.6e-16
+  rho=0.0785 | 3d: bound E=-0.0669 eV (fin=0.968)     | K_CE=3.5096 | K_CI(d)=0.0744 | SUM=3.5841 | DB=3.5e-16
+  rho=0.0800 | 3d: bound E=-0.0156 eV (fin=0.961)     | K_CE=3.5119 | K_CI(d)=0.0943 | SUM=3.6062 | DB=1.7e-16
+  rho=0.0815 | 3d: RES E=+0.0340, G=0.00011 eV        | K_CE=0.0000 | K_CI(d)=3.6649 | SUM=3.6649 | DB=1.6e-16
   rho=0.0840 | 3d: RES E=+0.1130, G=0.00202 eV        | K_CE=0.0000 | K_CI(d)=3.6887 | SUM=3.6887 | DB=1.6e-16
   --> Levinson delta_2(0+) drop (bg-free): -0.9963*pi | 3d resonance phase rise: +0.9556*pi | rho=0.100 3d RES E_r=0.548 eV, G=0.0786 eV
   --> IPD-truncated discontinuity: -97.4% drop | Unified (CE+CI) jump across threshold: 1.63% [PASS]
 
 --- 1B: Si 3p -> 4s (CE) <-> 3p -> eps s (CI) [l=0 anti-bound/virtual dichotomy] ---
-  rho=0.1200 | 4s: bound E=-0.0953 eV (fin=0.531)     | K_CE=0.2714 | K_CI(s)=0.1351 | SUM=0.4065 | DB=0.0e+00
-  rho=0.1350 | 4s: bound E=-0.0191 eV (fin=0.274)     | K_CE=0.1507 | K_CI(s)=0.2290 | SUM=0.3797 | DB=3.7e-16
-  rho=0.1400 | 4s: bound E=-0.0067 eV (fin=0.170)     | K_CE=0.0998 | K_CI(s)=0.2831 | SUM=0.3829 | DB=3.6e-16
-  rho=0.1460 | 4s: bound E=-0.0002 eV (fin=0.033)     | K_CE=0.0203 | K_CI(s)=0.3535 | SUM=0.3737 | DB=2.4e-16
+  rho=0.1200 | 4s: bound E=-0.0953 eV (fin=0.531)     | K_CE=0.2714 | K_CI(s)=0.1351 | SUM=0.4065 | DB=1.3e-16
+  rho=0.1350 | 4s: bound E=-0.0191 eV (fin=0.274)     | K_CE=0.1507 | K_CI(s)=0.2290 | SUM=0.3797 | DB=2.5e-16
+  rho=0.1400 | 4s: bound E=-0.0067 eV (fin=0.170)     | K_CE=0.0998 | K_CI(s)=0.2831 | SUM=0.3829 | DB=0.0e+00
+  rho=0.1460 | 4s: bound E=-0.0002 eV (fin=0.033)     | K_CE=0.0203 | K_CI(s)=0.3535 | SUM=0.3737 | DB=1.2e-16
   rho=0.1500 | 4s: VIRTUAL a_s= -120.1 a0             | K_CE=0.0000 | K_CI(s)=0.3591 | SUM=0.3591 | DB=1.2e-16
   rho=0.1650 | 4s: VIRTUAL a_s=  -15.0 a0             | K_CE=0.0000 | K_CI(s)=0.3170 | SUM=0.3170 | DB=1.2e-16
   --> l=0 K_CE vanishes smoothly (0.2714 -> 0.0203 -> 0), K_CI(s) individually continuous (1.58%) [PASS]
 
---- 1C: Si 2p -> 3s across 3d pressure ionization (Piron Fig. 23b DC <-> CE) ---
-  rho=0.0785 | 3d bound E=-0.0669 eV              | DC=5.5657e-02 | CE(d)=4.2495e-03 | SUM=5.9907e-02 | G_AI=0.00153 eV, B_tun=0.000
-  rho=0.0800 | 3d bound E=-0.0156 eV              | DC=5.3916e-02 | CE(d)=4.6073e-03 | SUM=5.8523e-02 | G_AI=0.00150 eV, B_tun=0.000
-  rho=0.0815 | 3d RES E=+0.0340, Gt=0.00011 eV    | DC=0.0000e+00 | CE(d)=5.8012e-02 | SUM=5.8012e-02 | G_AI~0.00163 eV, B_tun=0.062
-  rho=0.0840 | 3d RES E=+0.1130, Gt=0.00202 eV    | DC=0.0000e+00 | CE(d)=5.5382e-02 | SUM=5.5382e-02 | G_AI~0.00159 eV, B_tun=0.560
-  --> Si 2p->3s (DC + CE_d) jump across 3d threshold: 0.87% [PASS]
+--- 1C: Si 2p -> 3s across 3d PI (3x3 LS Unitary K-Matrix: {2p+p, 2p+f, 3s+d}, 1D^e & 3D^e) ---
+  rho=0.0785 | 3d BND E=-0.0669 eV         | DW_CE=4.2495e-03 (pk=2.7e-03) | U_EX=4.2465e-03 | U_RECAP=5.6027e-02 | U_TOT=6.0274e-02 | Gai(1D,3D)=(0.00428,0.00061) eV
+  rho=0.0800 | 3d BND E=-0.0156 eV         | DW_CE=4.6073e-03 (pk=2.7e-03) | U_EX=4.6039e-03 | U_RECAP=5.3978e-02 | U_TOT=5.8582e-02 | Gai(1D,3D)=(0.00419,0.00060) eV
+  rho=0.0815 | 3d RES E=+0.0340,Gt=0.00011 | DW_CE=5.7231e-02 (pk=1.5e+02) | U_EX=8.5447e-03 | U_RECAP=4.8860e-02 | U_TOT=5.7405e-02 | Gai(1D,3D)=(0.00409,0.00059) eV
+  rho=0.0840 | 3d RES E=+0.1129,Gt=0.00202 | DW_CE=5.5189e-02 (pk=7.8e+00) | U_EX=2.9170e-02 | U_RECAP=2.6139e-02 | U_TOT=5.5309e-02 | Gai(1D,3D)=(0.00394,0.00057) eV
+  --> 1st-DW jumps 12.42x (violating unitarity) | Unitary U_EX rises smoothly (4.60e-03->8.54e-03->2.92e-02) | U_TOT jump: 2.01% | unit_err=1.4e-15 [PASS]
 
 ==============================================================================
 BENCHMARK 2 (Kinney et al. arXiv:2602.22064): Frozen-Core B III (T=10 eV)
@@ -45,21 +52,21 @@ BENCHMARK 2 (Kinney et al. arXiv:2602.22064): Frozen-Core B III (T=10 eV)
   Spectator-continuous (f_2s,2p=0) across 3d PI (0.044->0.047): dmu=+0.66 eV (smooth), dE_2p=+0.323 eV [PASS]
 
 --- 2B: Elastic Resonance Unitarity Breakdown: 1st-DW vs Exact Unitary Baranger ---
-  rho=0.0455 (3d): E_r=0.0544, G_tun=0.00037, dE_r=+0.01885 eV | max(d1st^2)=1.02e+04 | I_1st/I_ex=2376.40x (analytic=2552.88x)
+  rho=0.0455 (3d): E_r=0.0544, G_tun=0.00037, dE_r=+0.01885 eV | max(d1st^2)=1.02e+04 | I_1st/I_ex=2376.41x (analytic=2552.89x)
   rho=0.0490 (3d): E_r=0.2767, G_tun=0.01807, dE_r=+0.01683 eV | max(d1st^2)=3.56e+00 | I_1st/I_ex=1.88x (analytic=1.87x)
   rho=0.0580 (3d): E_r=0.7658, G_tun=0.17359, dE_r=+0.01387 eV | max(d1st^2)=3.02e-02 | I_1st/I_ex=1.01x (analytic=1.01x)
 
---- 2C: B III 2s<->2p across 3d Threshold: DC<->CE Continuity & Exact LS K-Matrix ---
-  rho=0.0400 | 3d bound E=-0.3598 eV              | w_DC=0.06128 | w_CE(d)=0.00695 | SUM=0.06823 eV | G_AI(nat)=0.5731 eV, B_tun=0.000
+--- 2C: B III 2s<->2p (d-wave, L=1,3) across 3d PI: Direct Unitary LS K-Matrix (exact HWHM pi/4) ---
+  rho=0.0400 | 3d BND E=-0.3598 eV         | DW_CE=0.04014 (pk=5.6e-01) | U_EX=0.03435 | U_RECAP=0.12051 (>0:0.0275,<0:0.0930) | U_TOT=0.15486 | U_2p2s=0.01943 eV | B_tun=0.000
   [LS Exact Autoionization Widths at rho=0.0445: 1P^o=0.1662, 3P^o=0.1292, 1F^o=0.9976, 3F^o=0.5784 eV; LS sum err < 1e-13, PASS]
-  rho=0.0445 | 3d bound E=-0.0147 eV              | w_DC=0.05967 | w_CE(d)=0.00960 | SUM=0.06927 eV | G_AI(nat)=0.5198 eV, B_tun=0.000
-  rho=0.0450 | 3d RES E=+0.0203, Gt=0.00003 eV    | w_DC=0.00000 | w_CE(d)=0.06991 | SUM=0.06991 eV | G_AI(nat)=0.5109 eV, B_tun=0.000
-  rho=0.0460 | 3d RES E=+0.0879, Gt=0.00120 eV    | w_DC=0.00000 | w_CE(d)=0.06977 | SUM=0.06977 eV | G_AI(nat)=0.4951 eV, B_tun=0.002
-  rho=0.0480 | 3d RES E=+0.2157, Gt=0.01016 eV    | w_DC=0.00000 | w_CE(d)=0.07026 | SUM=0.07026 eV | G_AI(nat)=0.4729 eV, B_tun=0.021
-  rho=0.0530 | 3d RES E=+0.5052, Gt=0.07029 eV    | w_DC=0.00000 | w_CE(d)=0.07073 | SUM=0.07073 eV | G_AI(nat)=0.4474 eV, B_tun=0.136
-  rho=0.0620 | 3d RES E=+0.9591, Gt=0.27981 eV    | w_DC=0.00000 | w_CE(d)=0.07097 | SUM=0.07097 eV | G_AI(nat)=0.4414 eV, B_tun=0.388
-  rho=0.0680 | 3d RES E=+1.2323, Gt=0.46982 eV    | w_DC=0.00000 | w_CE(d)=0.07023 | SUM=0.07023 eV | G_AI(nat)=0.4500 eV, B_tun=0.511
-  --> Continuum-only w_CE(d) jumps 7.28x | Unified (w_DC+w_CE) jump: 0.93% [PASS]
+  rho=0.0445 | 3d BND E=-0.0147 eV         | DW_CE=0.04870 (pk=5.6e-01) | U_EX=0.04047 | U_RECAP=0.11860 (>0:0.0554,<0:0.0632) | U_TOT=0.15908 | U_2p2s=0.02292 eV | B_tun=0.000
+  rho=0.0450 | 3d RES E=+0.0203,Gt=0.00003 | DW_CE=0.16926 (pk=1.2e+05) | U_EX=0.04135 | U_RECAP=0.11753 (>0:0.0600,<0:0.0575) | U_TOT=0.15888 | U_2p2s=0.02342 eV | B_tun=0.000
+  rho=0.0460 | 3d RES E=+0.0879,Gt=0.00120 | DW_CE=0.16985 (pk=3.2e+03) | U_EX=0.04333 | U_RECAP=0.11532 (>0:0.0675,<0:0.0478) | U_TOT=0.15865 | U_2p2s=0.02455 eV | B_tun=0.002
+  rho=0.0480 | 3d RES E=+0.2157,Gt=0.01016 | DW_CE=0.17202 (pk=3.6e+02) | U_EX=0.04809 | U_RECAP=0.11156 (>0:0.0769,<0:0.0346) | U_TOT=0.15965 | U_2p2s=0.02726 eV | B_tun=0.021
+  rho=0.0530 | 3d RES E=+0.5053,Gt=0.07029 | DW_CE=0.17735 (pk=4.8e+01) | U_EX=0.06308 | U_RECAP=0.10276 (>0:0.0831,<0:0.0196) | U_TOT=0.16585 | U_2p2s=0.03579 eV | B_tun=0.137
+  rho=0.0620 | 3d RES E=+0.9596,Gt=0.27981 | DW_CE=0.18615 (pk=1.2e+01) | U_EX=0.08981 | U_RECAP=0.08787 (>0:0.0760,<0:0.0118) | U_TOT=0.17768 | U_2p2s=0.05103 eV | B_tun=0.394
+  rho=0.0680 | 3d RES E=+1.2325,Gt=0.46982 | DW_CE=0.19150 (pk=7.1e+00) | U_EX=0.10417 | U_RECAP=0.08071 (>0:0.0706,<0:0.0101) | U_TOT=0.18488 | U_2p2s=0.05925 eV | B_tun=0.520
+  --> 1st-DW jumps 3.48x (max|S21|^2=1.2e+05) | Unitary jumps: U_EX=2.17%, U_RECAP=0.91%, U_TOT=0.12% | unit_err=2.6e-15 [PASS]
 
 --- 2D: B III 2s->2p Dynamic RPA vs Static TF vs Static Total-Debye (Nq=160, R_ext=80 a0) ---
   rho=0.001 (dE=5.02, w_pe=0.48 eV): RPA/Bare=0.999 | StatTF/Bare=0.983 | StatTotDeb/Bare=0.932
@@ -69,22 +76,45 @@ BENCHMARK 2 (Kinney et al. arXiv:2602.22064): Frozen-Core B III (T=10 eV)
   rho=0.200 (dE=5.47, w_pe=6.79 eV): RPA/Bare=0.509 | StatTF/Bare=0.399 | StatTotDeb/Bare=0.110
   rho=0.400 (dE=5.57, w_pe=9.60 eV): RPA/Bare=0.272 | StatTF/Bare=0.209 | StatTotDeb/Bare=0.042
 
+--- 2E: Total B III 2p-2s AA Line Width Across n = 6, 4, and 3 Thresholds (l_max=11) ---
+     rho | w_Coul | KinIn/C |  KinTot/C | UniNoDC/C | UniFull/C | 2s2p_U |  recap | 2p2s_U |   el_U
+  0.0005 | 0.0061 |   1.022 |     1.022 |     0.905 |     1.343 | 0.0033 | 0.0027 | 0.0018 | 0.0004
+  0.0008 | 0.0097 |   1.017 | 11311.622 |     0.882 |     1.307 | 0.0052 | 0.0041 | 0.0028 | 0.0006
+  0.0010 | 0.0122 |   1.049 |     1.137 |     0.909 |     1.332 | 0.0065 | 0.0052 | 0.0036 | 0.0009
+  0.0014 | 0.0171 |   1.008 |     1.008 |     0.883 |     1.251 | 0.0090 | 0.0063 | 0.0050 | 0.0011
+  0.0060 | 0.0738 |   0.945 |     0.946 |     0.808 |     1.010 | 0.0355 | 0.0149 | 0.0198 | 0.0044
+  0.0080 | 0.0985 |   0.910 |     0.909 |     0.783 |     0.983 | 0.0459 | 0.0196 | 0.0256 | 0.0056
+  0.0100 | 0.1234 |   1.098 |     4.238 |     0.846 |     1.154 | 0.0593 | 0.0381 | 0.0332 | 0.0119
+  0.0130 | 0.1608 |   1.035 |     1.042 |     0.846 |     1.245 | 0.0781 | 0.0641 | 0.0438 | 0.0142
+  0.0200 | 0.2482 |   0.933 |     0.937 |     0.764 |     1.191 | 0.1117 | 0.1060 | 0.0628 | 0.0152
+  0.0350 | 0.4369 |   0.810 |     0.811 |     0.672 |     0.994 | 0.1742 | 0.1408 | 0.0985 | 0.0207
+  0.0445 | 0.5576 |   0.777 |     0.775 |     0.656 |     0.927 | 0.2172 | 0.1510 | 0.1230 | 0.0258
+  0.0460 | 0.5767 |   0.777 |     0.773 |     0.653 |     0.937 | 0.2231 | 0.1637 | 0.1264 | 0.0274
+  0.0520 | 0.6573 |   1.133 |     2.408 |     0.698 |     0.953 | 0.2588 | 0.1677 | 0.1468 | 0.0534
+  0.0640 | 0.8123 |   1.077 |     1.145 |     0.756 |     0.945 | 0.3323 | 0.1531 | 0.1889 | 0.0932
+  0.0800 | 1.0205 |   1.014 |     1.041 |     0.758 |     0.897 | 0.4173 | 0.1417 | 0.2377 | 0.1182
+  0.1200 | 1.5462 |   0.858 |     0.860 |     0.658 |     0.701 | 0.5853 | 0.0658 | 0.3350 | 0.0971
+  0.2000 | 2.6293 |   0.716 |     0.716 |     0.566 |     0.592 | 0.8851 | 0.0700 | 0.5098 | 0.0930
+  0.4000 | 5.6448 |   0.567 |     0.566 |     0.469 |     0.486 | 1.6129 | 0.0944 | 0.9380 | 0.0977
+  --> n=3 sawtooth cliff: Kinney inel +45.8% (full DW 3.12x) -> Unitary Full +2.8% (UniNoDC thresh diff 0.47%)
+  --> n=4 sawtooth cliff: Kinney inel +20.6% (full DW 4.66x) -> UniNoDC +7.9% | n=6 elastic DW blowup 11312x eliminated [PASS]
+
 ==============================================================================
 BENCHMARK 3 (Ansia et al. arXiv:2607.00875): Solid-Density Al 2p CI & 3BR
 ==============================================================================
-  T= 2.0 eV (mu= +8.59, I2p=55.63, w_pe=12.99 eV, DB=1.5e-15):
+  T= 2.0 eV (mu= +8.59, I2p=55.63, w_pe=12.99 eV, DB=2.7e-15):
     Coul(Z4)+IPD: tau= 5.14 fs | Coul(Z3)+IPD: tau= 5.52 fs
     AA bare     : tau=49.12 fs | AA+DynRPA: tau=45.54 fs (supp vs Z4=8.86x, RPA/bare=1.079)
     AA+StatTF   : tau=81.46 fs (TF/bare=0.603)
-  T= 5.0 eV (mu= +6.48, I2p=55.47, w_pe=13.29 eV, DB=1.5e-15):
+  T= 5.0 eV (mu= +6.48, I2p=55.47, w_pe=13.29 eV, DB=2.1e-15):
     Coul(Z4)+IPD: tau= 6.76 fs | Coul(Z3)+IPD: tau= 7.08 fs
     AA bare     : tau=46.55 fs | AA+DynRPA: tau=43.75 fs (supp vs Z4=6.47x, RPA/bare=1.064)
     AA+StatTF   : tau=70.95 fs (TF/bare=0.656)
-  T=10.0 eV (mu= -0.65, I2p=55.53, w_pe=13.83 eV, DB=3.9e-16):
+  T=10.0 eV (mu= -0.65, I2p=55.53, w_pe=13.83 eV, DB=1.9e-16):
     Coul(Z4)+IPD: tau=10.02 fs | Coul(Z3)+IPD: tau=10.10 fs
     AA bare     : tau=45.44 fs | AA+DynRPA: tau=43.45 fs (supp vs Z4=4.34x, RPA/bare=1.046)
     AA+StatTF   : tau=62.56 fs (TF/bare=0.726)
-  T=13.0 eV (mu= -6.15, I2p=57.25, w_pe=14.24 eV, DB=9.6e-16):
+  T=13.0 eV (mu= -6.15, I2p=57.25, w_pe=14.24 eV, DB=3.2e-16):
     Coul(Z4)+IPD: tau=11.91 fs | Coul(Z3)+IPD: tau=11.84 fs
     AA bare     : tau=43.77 fs | AA+DynRPA: tau=42.16 fs (supp vs Z4=3.54x, RPA/bare=1.038)
     AA+StatTF   : tau=57.88 fs (TF/bare=0.756)
@@ -92,10 +122,11 @@ BENCHMARK 3 (Ansia et al. arXiv:2607.00875): Solid-Density Al 2p CI & 3BR
 ==============================================================================
 CHECK 4: Numerical Convergence Audit (Radial Grid, Partial Waves, RPA q/R)
 ==============================================================================
-  Si radial grid (N_r=280 vs 420) E_3d     : -0.015621 vs -0.015578 eV (diff=4.27e-05 eV) [PASS]
+  Si radial grid (N_r=280 vs 420) E_3d     : -0.015622 vs -0.015578 eV (diff=4.40e-05 eV) [PASS]
   B III RPA (160/80 vs 220/110) at 0.4 g/cc: 0.2715 vs 0.2712 (rel diff=0.10%) [PASS]
+  B III total unitary width (l_max=11 vs 14): 0.6267 vs 0.6344 eV (rel diff=1.22%) [PASS]
   Al 3BR T=5 eV (lmax=4/7,NE=12 vs 5/8,14) : tau_RPA 43.75->43.75 fs (0.00%), tau_Z4 6.76->6.60 fs (2.53%) [PASS]
 
 ==============================================================================
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 208.0s
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in 9.8s
 ==============================================================================
