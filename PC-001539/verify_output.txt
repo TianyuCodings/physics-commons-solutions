@@ -1,0 +1,51 @@
+[Check 1] Exact algebraic constants and strict improvement over x = sqrt(3)
+  t_*    = 0.393319893190
+  z_*    = 1.296630262887
+  x_*    = 1.813630896864  (CGHP25: sqrt(3) = 1.732050807569, gain = +0.081580089295)
+  beta_* = 0.595330856273  (CGHP25: 0.5*ln(3) = 0.549306144334, gain = +8.38%)
+  K_AF,* = 0.297665428136  (CGHP25: 0.25*ln(3) = 0.274653072167)
+  PASS
+[Check 2] Thinned-Triangle Edwards-Sokal identity, FK-Ising marginal, FKG, and XOR
+  Single-triangle identity verified across all 8 spin configs & 5 values of x.
+  3-vertex domain (all 2187 thinnings; 49 thinnings x 16384 edge configs):
+    max |P(sigma) - Ising(sigma)|          = 6.384e-15
+    max |P(eta|d) - phi^1(eta|Bip_tau)|    = 0.000e+00
+    min [P(A_dec|d) - phi^1(A_dec)] (FKG)  = +0.025520 (>= 0)
+    max XOR-involution discrepancy         = 0.0e+00
+  PASS
+[Check 3] Exhaustive vertex-block Kac-Ward norm check (all 64 local configurations)
+  Checked all 64 local boundary/interior vertex configs (27 interior configs):
+    max |det(sI - B^v) - Re prod(s + i|x_e|^2)| = 2.231e-16
+    max ||B^v||_2 / theta (all 64 configs)      = 1.000000000000
+    max | ||B^v||_2 - theta | (all 27 interior) = 5.551e-16
+  PASS
+[Check 4] Finite-graph Kac-Ward determinant, Jacobi 2pt formula, rank-2, and exp bound
+  Verified 175 random (H, u, v, w) tuples at x in {1.75, 1.78, 1.80}:
+    max |det(I - Lam_H(t)) - Z_H(t)^2|           = 2.887e-15
+    max |det(I - Lam_Hgamma(s)) - Z_Hgamma(s)^2| = 1.110e-15
+    max |corr_Jacobi - corr_exact|               = 3.109e-15
+    max ||Lam_H(x_vec')||_2 / theta              = 1.000000000000
+    max 3rd singular value of M = D^-1 Delta D   = 2.970e-16
+    max corr_exact / [sqrt(3)/(1-theta)*theta^d] = 0.015526
+  PASS
+[Check 5] Simon-Lieb wired-to-free inequality & augmented-graph FKG domain monotonicity
+  Simon-Lieb verified on 25 random thinned B_1 domains (175 checks): max LHS/RHS = 0.661060 (<= 1)
+  Augmented-graph FKG domain monotonicity (15 checks): min (P_large - P_small) = +0.003320 (>= 0)
+  PASS
+[Check 6] Triangular-lattice ball/boundary counts, Euclidean equivalence, & benchmark table
+  Metric equivalence verified: (sqrt(3)/2) * dist_T(u,v) <= |u - v| <= dist_T(u,v).
+  Benchmark quantitative table for x in [sqrt(3), x_*):
+    x         beta     K_AF     z        t        theta     k_0(eps<=1/2)  eps(k_0)
+    sqrt(3)   0.54931  0.27465  1.16228  0.367544  0.934467            285   0.49835
+    1.74      0.55389  0.27694  1.17534  0.370147  0.941083            325   0.47419
+    1.75      0.55962  0.27981  1.19179  0.373392  0.949333            389   0.48318
+    1.78      0.57661  0.28831  1.24117  0.382939  0.973608            837   0.49408
+    1.80      0.58779  0.29389  1.27414  0.389153  0.989405           2383   0.49869
+    1.81      0.59333  0.29666  1.29064  0.392215  0.997191          10554   0.49897
+  PASS
+[Check 7] Sharpness: Dice (rhombille) lattice thinning and exact star-triangle criticality
+  Dice thinning G(d_dice) verified bipartite (3,6)-regular on B_2^T(0).
+  Star-triangle identity verified: 2*K_tri(t_*) = 0.274653072167 == K_c(T) = 0.274653072167.
+  PASS
+
+ALL 7 VERIFICATION SUITES PASSED.

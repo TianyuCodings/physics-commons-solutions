@@ -1,0 +1,77 @@
+==============================================================================
+SECTION 1: THEOREM 1 — Auxiliary-Field Symplectic Action & 2304.10514 Audit
+==============================================================================
+
+[1A] Sign audit of Kallosh-Yamada (2304.10514) Eqs. (4.3), (4.5)-(4.7):
+  All-order deformed TDC residual                  : 1.39e-16
+  All-order -4 dL_def/dF^+ == G^(+def) rel err     : 2.29e-12
+  O(lam) sign check d(cFp)/dlam == -M X bar(cFm)   : rel err = 3.01e-11  [2304.10514 Eq.(4.6) had +]
+  O(lam) sign check dL/dlam == +(1/2) cFp X bar(cF): rel err = 2.33e-10  [2304.10514 Eq.(4.7) had -1/2]
+
+[1B] Spacetime-dependent V(x) (nonzero P_mu, Q_mu) & nonlinear I = I_2 + I_4:
+  Off-shell Bianchi identity int(Fp.dGp + c.c.)    : 6.66e-16
+  All-order M-free envelope variation (lam=0.05)   : rel err = 6.41e-11
+  Exact O(lam)/O(lam^2) split (cov^(0) / cov^(def)): 6.22e-15 / 5.77e-15
+
+[1C] Curved-spacetime vielbein variation delta e^a_mu (nonlinear I_2 + I_4, lam=0.08):
+  General vielbein delta_e L_def (M-free)          : rel err = 7.32e-11
+  Symmetric metric delta_g L_def (M-free)          : rel err = 7.94e-11
+  Exact graviton O(lam)/O(lam^2) identity err      : 0.00e+00
+
+[1D] 2-component spinor off-shell cancellation (2304.10514 Sec. 6.3, 5^4 4D grid):
+  Off-shell classical SUSY delta(S_Max + S_Dirac)  : rel err = 2.02e-15
+  Off-shell identity dF_ab == -2 E_(a eps_b)       : max err = 8.18e-15
+  Exact cancellation hat_dS_Dirac + d^(F) S_CT = 0 : rel err = 2.20e-16
+
+[1E] All-order counterexample: Kuzenko-Theisen (hep-th/0007231) SL(2,R) BIDA:
+  Kuzenko-Theisen PDE Im(Gamma - bar_u Gamma^2)=0  : max err = 2.66e-15
+  All-order S_hat_vec(SU(1,1)) == L_BIDA(tau)      : max err = 2.78e-16 (max |M-1|=1.845)
+  --> SECTION 1 PASSED!
+
+==============================================================================
+SECTION 2: THEOREM 2 — BHSV (1105.6087) Bundle Invariance & 2312.06794 Audit
+==============================================================================
+
+[2A] Principal U(N) & flag bundle H\U(N) local gauge invariance (N = 4, 5, 6, 8):
+  N=4: |d(omega_P)|=1.79e-15, |d(omega_f)-cov|=9.99e-11, |R'_f|=6.13e-17, |dB-cov|=2.29e-16  [2312.06794 fixed-t |R'_f|=1.79e-01]
+  N=5: |d(omega_P)|=1.09e-15, |d(omega_f)-cov|=9.24e-11, |R'_f|=2.48e-16, |dB-cov|=1.49e-15  [2312.06794 fixed-t |R'_f|=8.68e-01]
+  N=6: |d(omega_P)|=2.47e-15, |d(omega_f)-cov|=1.30e-10, |R'_f|=4.12e-16, |dB-cov|=2.48e-16  [2312.06794 fixed-t |R'_f|=7.14e-01]
+  N=8: |d(omega_P)|=2.55e-15, |d(omega_f)-cov|=1.14e-10, |R'_f|=1.21e-16, |dB-cov|=4.44e-16  [2312.06794 fixed-t |R'_f|=2.65e-01]
+
+[2B] Exact 256-dim graded differential-operator algebra (BHSV Eqs. (2.35)-(3.5)):
+  Curvature integrability R(B) == 0                : max err = 0.00e+00
+  [(D^1)^2, (barD_N)^2] Phi == 0 (Eq. (3.5))       : err     = 0.00e+00
+  Normal-ordering (1 - 1/6 B z bz) at d^4 zeta     : err     = 2.78e-17
+  Vanishing superspace volume int d^4 zeta E       : err     = 0.00e+00
+
+[2C] Exact S_4 Weingarten U(N) Haar integral check (BHSV Eq. (4.7)):
+  N=4: Weingarten vs BHSV Eq.(4.7) max err = 1.73e-18 (sum0=1.190476e-02, sum1=-7.936508e-03, sum2=7.936508e-04)
+  N=5: Weingarten vs BHSV Eq.(4.7) max err = 2.60e-18 (sum0=5.000000e-03, sum1=-2.857143e-03, sum2=2.380952e-04)
+  N=6: Weingarten vs BHSV Eq.(4.7) max err = 4.34e-19 (sum0=2.469136e-03, sum1=-1.234568e-03, sum2=8.818342e-05)
+  N=8: Weingarten vs BHSV Eq.(4.7) max err = 1.08e-19 (sum0=8.116883e-04, sum1=-3.246753e-04, sum2=1.803752e-05)
+
+[2D] Exact Grassmann check of BHSV Appendix A (D_gamma^1 B_{alpha dot_beta} = 0):
+  N=8 D_gamma^1 B_{a bd} nonzero Grassmann terms  : 0
+  N=6 D_gamma^1 (J + 1/3 K) max Grassmann residual : 0.00e+00
+  --> SECTION 2 PASSED!
+
+==============================================================================
+SECTION 3: THEOREM 3 — Active Symmetries & Double Quotients in Sp(2 n_v, R)
+==============================================================================
+  N=4 (nv= 6): dim(g_U)= 18 == dim(g_active)= 18 (gap=0.595, closure=1.1e-16)
+       DQ/GL= 24 (stab_I=16, stab_gen=0), DQ/P_el=  3 (stab_I=17, stab_gen=0)
+       Eq.(8.20) orbit dist=4.261e-01 (>0), passive frame cov err=1.12e-15
+  N=5 (nv=10): dim(g_U)= 35 == dim(g_active)= 35 (gap=0.432, closure=4.0e-16)
+       DQ/GL= 75 (stab_I=15, stab_gen=0), DQ/P_el= 20 (stab_I=15, stab_gen=0)
+       Eq.(8.20) orbit dist=5.568e-01 (>0), passive frame cov err=1.59e-15
+  N=6 (nv=16): dim(g_U)= 66 == dim(g_active)= 66 (gap=0.355, closure=5.2e-16)
+       DQ/GL=206 (stab_I=30, stab_gen=0), DQ/P_el= 70 (stab_I=30, stab_gen=0)
+       Eq.(8.20) orbit dist=5.134e-01 (>0), passive frame cov err=3.10e-15
+  N=8 (nv=28): dim(g_U)=133 == dim(g_active)=133 (gap=0.541, closure=2.9e-16)
+       DQ/GL=679 (stab_I=63, stab_gen=0), DQ/P_el=273 (stab_I=63, stab_gen=0)
+       Eq.(8.20) orbit dist=1.129e+00 (>0), passive frame cov err=6.26e-15
+  --> SECTION 3 PASSED!
+
+==============================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 41.36 s!
+==============================================================================

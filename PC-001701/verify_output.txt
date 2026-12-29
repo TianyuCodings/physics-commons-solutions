@@ -1,0 +1,163 @@
+==============================================================================
+[SUITE 1] BASELINE: Domenech & Trankle PRD 111, 063528 (2025) [2409.12125]
+==============================================================================
+  k_eva/k_uv(1e4 g) = 4.319e-07 (2409.12125: 4.32e-7) [PASS]
+  Omega_GW(T_eva) cap for dNeff=0.30: 2409 Eq.(4.11)=0.0681 vs exact entropy: 0.1040 (g*=106.75), 0.0484 (g*=10.76) [ratio=1.526]
+  w=0.167 (1e4 g): C=2.222 (ref 2.23), beta_min=5.311e-06 (5.31e-06), beta_max^mono=2.894e-04 (2.9e-04) [PASS]
+  w=0.333 (1e4 g): C=1.111 (ref 1.11), beta_min=5.497e-10 (5.48e-10), beta_max^mono=1.080e-06 (1.1e-06) [PASS]
+  w=0.667 (1e4 g): C=0.750 (ref 0.75), beta_min=1.278e-15 (1.27e-15), beta_max^mono=4.554e-10 (4.5e-10) [PASS]
+
+==============================================================================
+[SUITE 2] BASELINE: Synchronous-Gauge Choptuik Evaporation ODE (2605.21474)
+==============================================================================
+  w=0.167 (gamma_M=0.237): ODE slope=-1.348 (th -1.333), S_Phi(100)=7.614e-03 vs kappa0*100^(-4/3)=7.355e-03 (ratio=1.035)
+  w=0.333 (gamma_M=0.356): ODE slope=-1.350 (th -1.333), S_Phi(100)=4.860e-03 vs kappa0*100^(-4/3)=4.971e-03 (ratio=0.978)
+  w=0.667 (gamma_M=0.611): ODE slope=-1.353 (th -1.333), S_Phi(100)=2.718e-03 vs kappa0*100^(-4/3)=3.055e-03 (ratio=0.890)
+
+==============================================================================
+[SUITE 3] BASELINE: General-w SIGW Kernels (1912.05583 & 2005.12314) & NR Peaks
+==============================================================================
+  General-w kernel checks: max err RD=1.3e-04, KD=1.6e-06, scalar(w=1)=2.8e-06, w=1/9=1.1e-05
+  Exact I_form(w, Delta=0.5) fluid  [1/6..1]: [0.6167, 0.392, 0.4516, 0.5537, 0.5735, 0.3742]
+  Exact I_form(w, Delta=0.5) scalar [1/6..1]: [0.0493, 0.0639, 0.0983, 0.1583, 0.2489, 0.3742]
+  Stiff-w IR slopes match 3+2b=(5+3w)/(1+3w) to <0.08 [PASS]
+  NR Peak Theory vs Mohammadi (Delta=0.1): our A=0.01543 vs 0.01441 (ratio=1.071) [PASS]
+  NR Peak Theory vs Mohammadi (Delta=0.5): our A=0.03207 vs 0.03064 (ratio=1.047) [PASS]
+  NR Peak Theory vs Mohammadi (Delta=1.0): our A=0.05815 vs 0.05468 (ratio=1.063) [PASS]
+
+==============================================================================
+[SUITE 4] RESULT 1: Exact 2-Fluid ODE & w-Independent Linear No-Go Theorem
+==============================================================================
+  w=0.167: max(T_S)=0.1959 <= 1/5, C_ODE=1.8907, gamma_M=0.237, kappa_0=3.414, kappa_0^4=135.863 [PASS]
+  w=0.333: max(T_S)=0.1992 <= 1/5, C_ODE=1.0728, gamma_M=0.356, kappa_0=2.307, kappa_0^4=28.335 [PASS]
+  w=0.500: max(T_S)=0.1989 <= 1/5, C_ODE=0.8417, gamma_M=0.470, kappa_0=1.784, kappa_0^4=10.119 [PASS]
+  w=0.667: max(T_S)=0.1982 <= 1/5, C_ODE=0.7374, gamma_M=0.611, kappa_0=1.418, kappa_0^4=4.045 [PASS]
+  w=0.833: max(T_S)=0.1971 <= 1/5, C_ODE=0.6783, gamma_M=0.761, kappa_0=1.183, kappa_0^4=1.958 [PASS]
+  w=1.000: max(T_S)=0.1954 <= 1/5, C_ODE=0.6404, gamma_M=0.918, kappa_0=1.024, kappa_0^4=1.099 [PASS]
+  Universal resonant bound: Omega_GW,res^(Polt) <= 4.5031e-02 * kappa_0(w)^4 * delta_NL^4 * (k_eva/k_NL)^(19/3)
+  M=   0.44g | (k_NL/k_eva)_min=   67.5 | Omg_Polt(1/6,1/3,1)=(1.59e-11,3.32e-12,1.29e-13) | Omg_eMD<=4.82e-09 | h^2 Omg_0<=7.82e-14 | dNeff<=1.39e-08
+  M=      1g | (k_NL/k_eva)_min=   85.3 | Omg_Polt(1/6,1/3,1)=(3.60e-12,7.52e-13,2.92e-14) | Omg_eMD<=1.89e-09 | h^2 Omg_0<=3.06e-14 | dNeff<=5.45e-09
+  M=  1e+02g | (k_NL/k_eva)_min=  318.0 | Omg_Polt(1/6,1/3,1)=(8.66e-16,1.81e-16,7.01e-18) | Omg_eMD<=9.78e-12 | h^2 Omg_0<=1.58e-16 | dNeff<=2.82e-11
+  M=  1e+04g | (k_NL/k_eva)_min= 1185.4 | Omg_Polt(1/6,1/3,1)=(2.08e-19,4.34e-20,1.68e-21) | Omg_eMD<=5.06e-14 | h^2 Omg_0<=8.21e-19 | dNeff<=1.46e-13
+  M=  1e+06g | (k_NL/k_eva)_min= 4418.8 | Omg_Polt(1/6,1/3,1)=(5.01e-23,1.04e-23,4.05e-25) | Omg_eMD<=2.62e-16 | h^2 Omg_0<=4.47e-21 | dNeff<=7.95e-16
+  M=3.6e+08g | (k_NL/k_eva)_min=23751.0 | Omg_Polt(1/6,1/3,1)=(1.19e-27,2.47e-28,9.59e-30) | Omg_eMD<=3.14e-19 | h^2 Omg_0<=1.09e-23 | dNeff<=1.95e-18
+  Adiabatic [Phi] (A_s=2.1e-9, all w,M,beta): (k_NL/k_eva)_min=233.6, Omg_Polt(1/6)<=6.12e-15, Omg_eMD<=3.36e-11, h^2 Omg_0<=1.18e-15 [PASS]
+
+==============================================================================
+[SUITE 5] RESULT 2: Exorcised Fluid-Cutoff Poltergeist vs Holst Merger BBN
+==============================================================================
+  w=0.167: k_peak/k_eq=138.34, F_peak=4.1885e-02, I_ex(w)=1.1707e-01
+  w=0.333: k_peak/k_eq= 74.56, F_peak=1.0204e-03, I_ex(w)=3.7319e-03
+  w=0.500: k_peak/k_eq= 42.74, F_peak=1.5428e-04, I_ex(w)=6.0009e-04
+  w=0.667: k_peak/k_eq= 33.38, F_peak=3.9119e-05, I_ex(w)=1.5501e-04
+  w=0.833: k_peak/k_eq= 27.73, F_peak=1.4243e-05, I_ex(w)=5.6864e-05
+  w=1.000: k_peak/k_eq= 24.51, F_peak=6.5854e-06, I_ex(w)=2.6409e-05
+  Generalized Holst BBN mass wall (m_relic^max = 1e10 g): M_wall = 1.54e+05 g (w-independent!)
+  --- w=0.167 (Poltergeist fluid-cutoff vs Monochromatic vs Holst BBN) ---
+    M=1.0e+00g | mono(Plk)=1.20e-02 -> Chopt(Plk,ACT,S4)=(2.38e-01,2.23e-01,1.98e-01) [relax 2.0e+01x] | Holst=1.00e+00 | Fmer=1:3.24e-02
+    M=1.0e+04g | mono(Plk)=2.89e-04 -> Chopt(Plk,ACT,S4)=(7.57e-02,7.10e-02,6.32e-02) [relax 2.6e+02x] | Holst=1.00e+00 | Fmer=1:4.50e-03
+    M=1.0e+06g | mono(Plk)=4.49e-05 -> Chopt(Plk,ACT,S4)=(4.25e-02,3.99e-02,3.55e-02) [relax 9.5e+02x] | Holst=3.45e-03 | Fmer=1:1.68e-03
+    M=1.0e+08g | mono(Plk)=6.96e-06 -> Chopt(Plk,ACT,S4)=(2.23e-02,2.09e-02,1.86e-02) [relax 3.2e+03x] | Holst=3.32e-04 | Fmer=1:6.25e-04
+    M=3.6e+08g | mono(Plk)=4.14e-06 -> Chopt(Plk,ACT,S4)=(1.89e-02,1.77e-02,1.58e-02) [relax 4.6e+03x] | Holst=1.73e-04 | Fmer=1:4.75e-04
+  --- w=0.333 (Poltergeist fluid-cutoff vs Monochromatic vs Holst BBN) ---
+    M=1.0e+00g | mono(Plk)=7.36e-04 -> Chopt(Plk,ACT,S4)=(1.59e-01,1.42e-01,1.16e-01) [relax 2.2e+02x] | Holst=1.00e+00 | Fmer=1:2.47e-03
+    M=1.0e+04g | mono(Plk)=1.08e-06 -> Chopt(Plk,ACT,S4)=(2.14e-02,1.92e-02,1.56e-02) [relax 2.0e+04x] | Holst=1.00e+00 | Fmer=1:7.82e-05
+    M=1.0e+06g | mono(Plk)=4.14e-08 -> Chopt(Plk,ACT,S4)=(7.80e-03,6.98e-03,5.69e-03) [relax 1.9e+05x] | Holst=4.91e-05 | Fmer=1:1.39e-05
+    M=1.0e+08g | mono(Plk)=1.59e-09 -> Chopt(Plk,ACT,S4)=(2.52e-03,2.25e-03,1.84e-03) [relax 1.6e+06x] | Holst=8.16e-07 | Fmer=1:2.47e-06
+    M=3.6e+08g | mono(Plk)=6.40e-10 -> Chopt(Plk,ACT,S4)=(1.89e-03,1.69e-03,1.38e-03) [relax 2.9e+06x] | Holst=2.61e-07 | Fmer=1:1.53e-06
+  --- w=0.667 (Poltergeist fluid-cutoff vs Monochromatic vs Holst BBN) ---
+    M=1.0e+00g | mono(Plk)=1.55e-05 -> Chopt(Plk,ACT,S4)=(1.42e-01,1.19e-01,8.60e-02) [relax 9.2e+03x] | Holst=1.00e+00 | Fmer=1:6.74e-05
+    M=1.0e+04g | mono(Plk)=4.55e-10 -> Chopt(Plk,ACT,S4)=(5.78e-03,4.84e-03,3.49e-03) [relax 1.3e+07x] | Holst=1.00e+00 | Fmer=1:2.68e-07
+    M=1.0e+06g | mono(Plk)=2.46e-12 -> Chopt(Plk,ACT,S4)=(1.15e-03,9.60e-04,6.93e-04) [relax 4.7e+08x] | Holst=1.28e-07 | Fmer=1:1.69e-08
+    M=1.0e+08g | mono(Plk)=1.33e-14 -> Chopt(Plk,ACT,S4)=(1.88e-04,1.57e-04,1.13e-04) [relax 1.4e+10x] | Holst=1.81e-10 | Fmer=1:1.07e-09
+    M=3.6e+08g | mono(Plk)=3.12e-15 -> Chopt(Plk,ACT,S4)=(1.18e-04,9.91e-05,7.15e-05) [relax 3.8e+10x] | Holst=2.93e-11 | Fmer=1:4.95e-10
+  --- w=1.000 (Poltergeist fluid-cutoff vs Monochromatic vs Holst BBN) ---
+    M=1.0e+00g | mono(Plk)=1.22e-06 -> Chopt(Plk,ACT,S4)=(1.75e-01,1.40e-01,9.31e-02) [relax 1.4e+05x] | Holst=1.00e+00 | Fmer=1:6.11e-06
+    M=1.0e+04g | mono(Plk)=2.63e-12 -> Chopt(Plk,ACT,S4)=(3.19e-03,2.55e-03,1.70e-03) [relax 1.2e+09x] | Holst=1.00e+00 | Fmer=1:6.11e-09
+    M=1.0e+06g | mono(Plk)=3.86e-15 -> Chopt(Plk,ACT,S4)=(4.22e-04,3.38e-04,2.25e-04) [relax 1.1e+11x] | Holst=2.41e-09 | Fmer=1:1.93e-10
+    M=1.0e+08g | mono(Plk)=5.66e-18 -> Chopt(Plk,ACT,S4)=(4.39e-05,3.52e-05,2.34e-05) [relax 7.8e+12x] | Holst=6.65e-13 | Fmer=1:6.11e-12
+    M=3.6e+08g | mono(Plk)=9.23e-19 -> Chopt(Plk,ACT,S4)=(2.47e-05,1.98e-05,1.31e-05) [relax 2.7e+13x] | Holst=6.81e-14 | Fmer=1:2.34e-12
+  Fluid-cutoff Poltergeist SNR < 0.2 for all M >= 1e6 g below Holst BBN across all w [PASS]
+
+==============================================================================
+[SUITE 6] RESULT 3: Irreducible Formation-Induced GWs (Stiff w > 1/3)
+==============================================================================
+  6A. 4-component Friedmann ODE validation on ACT DR6 lower-bound boundary:
+    M=1.0e+04g, w=0.667, b_min(ACT)=6.418e-11 | analytic=0.1700 vs 4-fluid ODE=0.2045 (ratio=1.203) [PASS]
+    M=1.0e+04g, w=1.000, b_min(ACT)=5.457e-11 | analytic=0.1700 vs 4-fluid ODE=0.2045 (ratio=1.203) [PASS]
+    M=3.6e+08g, w=0.667, b_min(ACT)=1.793e-15 | analytic=0.1700 vs 4-fluid ODE=0.2098 (ratio=1.234) [PASS]
+    M=3.6e+08g, w=1.000, b_min(ACT)=1.501e-15 | analytic=0.1700 vs 4-fluid ODE=0.2098 (ratio=1.234) [PASS]
+  6B. Test of Domenech & Trankle (2409.12125) Fig. 6 benchmark (w=2/3, M_f=3e6 g, beta=2e-14):
+    Delta=0.1: A=0.0240 | fluid dNeff=0.75 (>0.30 EXCL), scalar dNeff=0.28 (>0.17 EXCL) [PASS]
+    Delta=0.5: A=0.0523 | fluid dNeff=2.36 (>0.30 EXCL), scalar dNeff=0.67 (>0.17 EXCL) [PASS]
+    Delta=1.0: A=0.0936 | fluid dNeff=5.54 (>0.30 EXCL), scalar dNeff=1.39 (>0.17 EXCL) [PASS]
+  6C. New Irreducible Formation-GW Delta N_eff Lower Bounds (Delta=0.5):
+    --- w = 0.500 ---
+      M=1.0e+00g | beta_c=9.33e-08 | b_min(Plk,ACT,S4;fl)=(6.53e-07,1.05e-06,2.56e-06) | b_min(ACT;sc)=2.92e-07 | Holst=1.00e+00 | win=5.98 dec
+      M=1.0e+02g | beta_c=2.01e-10 | b_min(Plk,ACT,S4;fl)=(4.06e-09,6.46e-09,1.52e-08) | b_min(ACT;sc)=1.87e-09 | Holst=1.00e+00 | win=8.19 dec
+      M=1.0e+04g | beta_c=4.33e-13 | b_min(Plk,ACT,S4;fl)=(2.87e-11,4.52e-11,1.04e-10) | b_min(ACT;sc)=1.33e-11 | Holst=1.00e+00 | win=10.35 dec
+      M=1.0e+06g | beta_c=9.33e-16 | b_min(Plk,ACT,S4;fl)=(2.26e-13,3.54e-13,8.08e-13) | b_min(ACT;sc)=1.06e-13 | Holst=1.80e-06 | win=6.71 dec
+      M=1.0e+08g | beta_c=2.01e-18 | b_min(Plk,ACT,S4;fl)=(3.02e-15,4.71e-15,1.07e-14) | b_min(ACT;sc)=1.42e-15 | Holst=7.62e-09 | win=6.21 dec
+      M=3.6e+08g | beta_c=3.64e-19 | b_min(Plk,ACT,S4;fl)=(8.22e-16,1.28e-15,2.91e-15) | b_min(ACT;sc)=3.88e-16 | Holst=1.67e-09 | win=6.11 dec
+    --- w = 0.667 ---
+      M=1.0e+00g | beta_c=3.66e-09 | b_min(Plk,ACT,S4;fl)=(9.63e-07,1.56e-06,3.82e-06) | b_min(ACT;sc)=5.40e-07 | Holst=1.00e+00 | win=5.81 dec
+      M=1.0e+02g | beta_c=2.31e-12 | b_min(Plk,ACT,S4;fl)=(5.85e-09,9.31e-09,2.19e-08) | b_min(ACT;sc)=3.34e-09 | Holst=1.00e+00 | win=8.03 dec
+      M=1.0e+04g | beta_c=1.46e-15 | b_min(Plk,ACT,S4;fl)=(4.07e-11,6.42e-11,1.48e-10) | b_min(ACT;sc)=2.35e-11 | Holst=1.00e+00 | win=10.19 dec
+      M=1.0e+06g | beta_c=9.20e-19 | b_min(Plk,ACT,S4;fl)=(3.18e-13,4.98e-13,1.14e-12) | b_min(ACT;sc)=1.85e-13 | Holst=1.28e-07 | win=5.41 dec
+      M=1.0e+08g | beta_c=5.80e-22 | b_min(Plk,ACT,S4;fl)=(4.22e-15,6.60e-15,1.50e-14) | b_min(ACT;sc)=2.47e-15 | Holst=1.81e-10 | win=4.44 dec
+      M=3.6e+08g | beta_c=7.48e-23 | b_min(Plk,ACT,S4;fl)=(1.15e-15,1.79e-15,4.07e-15) | b_min(ACT;sc)=6.71e-16 | Holst=2.93e-11 | win=4.21 dec
+    --- w = 0.833 ---
+      M=1.0e+00g | beta_c=2.59e-10 | b_min(Plk,ACT,S4;fl)=(1.14e-06,1.85e-06,4.56e-06) | b_min(ACT;sc)=9.09e-07 | Holst=1.00e+00 | win=5.73 dec
+      M=1.0e+02g | beta_c=5.98e-14 | b_min(Plk,ACT,S4;fl)=(6.80e-09,1.08e-08,2.56e-08) | b_min(ACT;sc)=5.46e-09 | Holst=1.00e+00 | win=7.97 dec
+      M=1.0e+04g | beta_c=1.38e-17 | b_min(Plk,ACT,S4;fl)=(4.68e-11,7.39e-11,1.71e-10) | b_min(ACT;sc)=3.78e-11 | Holst=1.00e+00 | win=10.13 dec
+      M=1.0e+06g | beta_c=3.19e-21 | b_min(Plk,ACT,S4;fl)=(3.63e-13,5.69e-13,1.30e-12) | b_min(ACT;sc)=2.94e-13 | Holst=1.46e-08 | win=4.41 dec
+      M=1.0e+08g | beta_c=7.38e-25 | b_min(Plk,ACT,S4;fl)=(4.80e-15,7.51e-15,1.71e-14) | b_min(ACT;sc)=3.89e-15 | Holst=8.51e-12 | win=3.05 dec
+      M=3.6e+08g | beta_c=7.18e-26 | b_min(Plk,ACT,S4;fl)=(1.30e-15,2.04e-15,4.62e-15) | b_min(ACT;sc)=1.06e-15 | Holst=1.07e-12 | win=2.72 dec
+    --- w = 1.000 ---
+      M=1.0e+00g | beta_c=2.85e-11 | b_min(Plk,ACT,S4;fl)=(8.45e-07,1.37e-06,3.38e-06) | b_min(ACT;sc)=1.37e-06 | Holst=1.00e+00 | win=5.86 dec
+      M=1.0e+02g | beta_c=2.85e-15 | b_min(Plk,ACT,S4;fl)=(5.03e-09,8.02e-09,1.89e-08) | b_min(ACT;sc)=8.02e-09 | Holst=1.00e+00 | win=8.10 dec
+      M=1.0e+04g | beta_c=2.85e-19 | b_min(Plk,ACT,S4;fl)=(3.46e-11,5.46e-11,1.26e-10) | b_min(ACT;sc)=5.46e-11 | Holst=1.00e+00 | win=10.26 dec
+      M=1.0e+06g | beta_c=2.85e-23 | b_min(Plk,ACT,S4;fl)=(2.68e-13,4.20e-13,9.61e-13) | b_min(ACT;sc)=4.20e-13 | Holst=2.41e-09 | win=3.76 dec
+      M=1.0e+08g | beta_c=2.85e-27 | b_min(Plk,ACT,S4;fl)=(3.54e-15,5.53e-15,1.26e-14) | b_min(ACT;sc)=5.53e-15 | Holst=6.65e-13 | win=2.08 dec
+      M=3.6e+08g | beta_c=2.20e-28 | b_min(Plk,ACT,S4;fl)=(9.61e-16,1.50e-15,3.41e-15) | b_min(ACT;sc)=1.50e-15 | Holst=6.81e-14 | win=1.66 dec
+  6D. Width, Press-Schechter & local f_NL robustness at M_f = 1e4 g (ACT DR6 < 0.17):
+    w=0.667, Delta=0.1: Peak=2.60e-11 (A=0.0315), PS=3.66e-11 (A=0.0396)
+    w=0.667, Delta=0.5: Peak=6.42e-11 (A=0.0708), PS=4.42e-11 (A=0.0552)
+    w=0.667, Delta=1.0: Peak=1.27e-10 (A=0.1303), PS=7.46e-11 (A=0.0915)
+    w=0.667, Delta=0.5, f_NL= 1.0: b_min=1.42e-11 (9.7e+03 x beta_c)
+    w=0.667, Delta=0.5, f_NL=10.0: b_min=1.28e-12 (8.8e+02 x beta_c)
+    w=0.667, Delta=0.5, f_NL=50.0: b_min=1.40e-13 (9.6e+01 x beta_c)
+    w=1.000, Delta=0.1: Peak=2.46e-11 (A=0.0341), PS=8.71e-11 (A=0.0792)
+    w=1.000, Delta=0.5: Peak=5.46e-11 (A=0.0773), PS=7.02e-11 (A=0.0914)
+    w=1.000, Delta=1.0: Peak=1.07e-10 (A=0.1415), PS=9.82e-11 (A=0.1332)
+    w=1.000, Delta=0.5, f_NL= 1.0: b_min=2.12e-11 (7.4e+07 x beta_c)
+    w=1.000, Delta=0.5, f_NL=10.0: b_min=1.84e-12 (6.5e+06 x beta_c)
+    w=1.000, Delta=0.5, f_NL=50.0: b_min=1.98e-13 (6.9e+05 x beta_c)
+  6E. Self-consistent (k_GW-truncated) CE & ET reach at M_f = 3.6e8 g (t_obs = 4 yr, SNR >= 10):
+    w=0.333: b_lo=1.48e-14 (f_f=7.81e+03Hz, f_GW=0.00e+00Hz) | CE SNR(b_lo)=  9.9, ET SNR(b_lo)= 1.8 | standalone b_CE_max=0.00e+00 vs Holst=2.61e-07
+    w=0.500: b_lo=1.28e-15 (f_f=1.77e+04Hz, f_GW=5.00e-04Hz) | CE SNR(b_lo)= 32.4, ET SNR(b_lo)= 5.8 | standalone b_CE_max=1.70e-14 vs Holst=1.67e-09
+    w=0.667: b_lo=1.79e-15 (f_f=1.58e+04Hz, f_GW=1.05e+00Hz) | CE SNR(b_lo)= 46.1, ET SNR(b_lo)= 7.0 | standalone b_CE_max=3.65e-14 vs Holst=2.93e-11
+    w=0.833: b_lo=2.04e-15 (f_f=1.51e+04Hz, f_GW=1.12e+01Hz) | CE SNR(b_lo)= 84.1, ET SNR(b_lo)=10.8 | standalone b_CE_max=9.27e-14 vs Holst=1.07e-12
+    w=1.000: b_lo=1.50e-15 (f_f=1.68e+04Hz, f_GW=2.43e+01Hz) | CE SNR(b_lo)=189.2, ET SNR(b_lo)=21.6 | standalone b_CE_max=2.16e-13 vs Holst=6.81e-14
+  6F. Kination (w=1) 100% CE (4 yr) closure threshold M_close across Delta in {0.1, 0.5, 1.0}:
+    Delta=0.1: 100% closed for M_f in [2.25e+08, 3.60e+08] g (at 3.6e8 g: CE SNR in [19.2, 307.0]) [PASS]
+    Delta=0.5: 100% closed for M_f in [2.20e+08, 3.60e+08] g (at 3.6e8 g: CE SNR in [19.9, 189.2]) [PASS]
+    Delta=1.0: 100% closed for M_f in [1.46e+08, 3.60e+08] g (at 3.6e8 g: CE SNR in [37.1, 204.1]) [PASS]
+
+==============================================================================
+[SUITE 7] RESULT 4: w-Era Universal Isocurvature & Hawking Graviton Floor
+==============================================================================
+  M=   0.44g (T=9.46e+10GeV, g*=106.75) | Omg_univ<=1.58e-08 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0026,0.0136,0.0589,0.0892,0.1046)
+  M=      1g (T=2.76e+10GeV, g*=106.75) | Omg_univ<=5.29e-09 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0026,0.0136,0.0589,0.0892,0.1046)
+  M=  1e+04g (T=2.76e+04GeV, g*=106.75) | Omg_univ<=2.46e-14 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0026,0.0136,0.0589,0.0892,0.1046)
+  M=  1e+06g (T=2.87e+01GeV, g*= 91.96) | Omg_univ<=5.29e-17 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0027,0.0143,0.0619,0.0938,0.1100)
+  M=  1e+07g (T=9.52e-01GeV, g*= 75.48) | Omg_univ<=2.46e-18 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0029,0.0153,0.0661,0.1002,0.1175)
+  M=  7e+07g (T=7.67e-02GeV, g*= 15.20) | Omg_univ<=1.83e-19 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0050,0.0261,0.1128,0.1709,0.2004)
+  M=  1e+08g (T=4.72e-02GeV, g*= 12.53) | Omg_univ<=1.14e-19 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0053,0.0278,0.1203,0.1822,0.2137)
+  M=3.6e+08g (T=7.17e-03GeV, g*= 10.76) | Omg_univ<=2.07e-20 | dNeff_Hawk(a*=0,0.7,0.9,0.95,0.99)=(0.0056,0.0293,0.1265,0.1918,0.2249)
+  ACT DR6 (dNeff < 0.17) excludes a*=0.95 (f_G=3.0%) Hawking gravitons for M_f >= 6.85e+07 g [PASS]
+  ACT DR6 (dNeff < 0.17) excludes a*=0.99 (f_G=3.5%) Hawking gravitons for M_f >= 4.59e+07 g [PASS]
+
+==============================================================================
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 28.6 s!
+==============================================================================

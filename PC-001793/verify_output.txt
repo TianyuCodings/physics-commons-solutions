@@ -1,0 +1,75 @@
+==============================================================================
+SECTION 1: Theorem 1 (Control-Cone Duality, Cutoff Extrema & Automatic Dominance)
+==============================================================================
+  Frames verified (D=11 Planckian & D=10 stringy, all partitions, 3<=d<=10): 110
+  max Gram matrix error       = 4.44e-16
+  max cone-duality error      = 6.28e-16
+  max c_d^sp extremum error   = 2.22e-16
+  max c_d^EFT extremum error  = 4.44e-16
+  min [(lam.t)(max a_i.t) - 1/(d-2)] = -3.33e-16
+
+  Exact cutoff constants across 3 <= d <= 10 (D=11 M-theory & D=10 stringy):
+   d | c_d^TCC (n=1) |  2|lam_11| | c_d^strong | c_d^EFT (D=11)
+  ------------------------------------------------------------
+   3 |      1.414214 |   1.885618 |   2.000000 |       2.121320
+   4 |      0.816497 |   1.247219 |   1.414214 |       1.603567
+   5 |      0.577350 |   0.942809 |   1.154701 |       1.414214
+   6 |      0.447214 |   0.745356 |   1.000000 |       1.341641
+   7 |      0.365148 |   0.596285 |   0.894427 |       1.341641
+   8 |      0.308607 |   0.471405 |   0.816497 |       1.414214
+   9 |      0.267261 |   0.356348 |   0.755929 |       1.603567
+  10 |      0.235702 |   0.235702 |   0.707107 |       2.121320
+  [PASS] Theorem 1 verified.
+
+==============================================================================
+SECTION 2: Theorem 2 (Tame Mixed-Sign Multi-Field Potentials, Sharpness & Loophole)
+==============================================================================
+  (2a) d=4 stringy (n=(3,3)) super-KK cancelling-ridge test (F0 - O6 + H3):
+       individual decay a=1.63862 < 2*max(alpha.t)=1.76000 < v_H3.t=2.73104 (2*lam.t=1.27448)
+       min |grad V|/V on EFT-valid cancellation valley: R=15 -> 2.05e+01, R=25 -> 6.17e+01, R=40 -> 3.67e+02
+  (2b) d=4 hyperbolic saxion-axion mixed-sign potential (bound 2 max a_i.t = 1.56167, 2 lam.t = 1.37795):
+       min_theta |grad V|_G / V: R=10 -> 1.63036, R=20 -> 1.63298, R=40 -> 1.63299
+  (2c) Sharpness verified across 3 <= d <= 10:
+       S^1 hilltop saturation of c_d^TCC (under V<=Lambda_QG^2): max err = 0.00e+00
+       Emergent-string saturation of c_d^strong (under V<=m^2):  max err = 0.00e+00
+       Planckian R<0 saturation of c_d^EFT(11) (under V<=m^2):   max err = 4.44e-16
+  (2d) Hebecker-Wrase non-tame oscillation verified: |V'(phi_k)|/V(phi_k) = 0 at phi_k -> inf (k=10..10000).
+  [PASS] Theorem 2 verified.
+
+==============================================================================
+SECTION 3: Theorem 3 (Signed-Hull Strong Duality, d=3 O2 Resolution & Anisotropic O_p)
+==============================================================================
+  (3a) Theorem 3(2) uniform mixed-sign bounds (stringy k_g & Planckian w_N orderings): PASS
+  (3b-i) All 12 entries of 1806.08362 Table 1 reproduced by signed-hull QP (max err = 9.33e-14; O_7 R>=0 exact 50/13): PASS
+  (3b-ii) Isotropic sub-c_d^strong cases (all proven strictly OUTSIDE C_EFT):
+       d=3 O_4 (F0=F2=0): c=1.414214 (= c_TCC), r.n=+0.3536, g.n=-1.0607 < 0 (OUTSIDE C_EFT: g_s->inf)
+       d=4 O_4 (F0=F2=0): c=0.816497 (= c_TCC), r.n=+0.4082, g.n=-1.2247 < 0 (OUTSIDE C_EFT: g_s->inf)
+       d=5 O_4 (F0=F2=0): c=0.577350 (= c_TCC), r.n=+0.4330, g.n=-1.2990 < 0 (OUTSIDE C_EFT: g_s->inf)
+       d=3 O_2 (H=0):      c=1.000000 (< sqrt(2)), r.n=-0.2500 < 0, g.n=+1.2500 (OUTSIDE C_EFT: M_s R->0)
+       d=3 O_2 INSIDE C_EFT: Theorem 2 gives >= sqrt(7/2)=1.87083 (sp), >= 2.0 (EFT); numeric min = 2.13809
+  (3c) Anisotropic r=3 Type II (R_par, R_perp, g_s) exact classification (3 <= d <= 8):
+       max rational identity error (3<=d<=p<=6) = 9.16e-16
+       max QP vs c_d^sp(p-d+1) error          = 6.22e-15
+       All p=7,8 cases strictly exceed c_d^strong across 3 <= d <= 8.
+  [PASS] Theorem 3 verified.
+
+==============================================================================
+SECTION 4: Theorem 4 (Complete Multi-Field Classification of v^2 >= 2 v . alpha_k)
+==============================================================================
+  (4a) Planckian D=11 M-theory (30030 tuples across 3<=d<=10, all partitions):
+       max |v - sum gamma_i alpha_i| = 2.67e-15
+       max identity error            = 2.84e-14
+       Analytic thresholds w_N^*(11, d): d=3:4.374, d=4:3.899, d=5:3.500, d=6:3.139, d=7:2.791, d=8:2.429, d=9:2.000
+       Violations occur ONLY for w_N in [1, 2, 3, 4] with dw_k = 1 (ZERO violations for w_N >= 5: M5, M2, G4, curvature, Casimir!).
+       Sharpest w_N=4 example: d=3, n=(7,1), dw=(3,1), k=2 -> v^2 - 2 v.a_2 = -0.158730 (= -10/63).
+  (4b) Stringy D=10 (51516 tuples across 3<=d<=9, all partitions, kg in [-2..2]):
+       max |v - sum gamma_i alpha_i| = 3.55e-15
+       max identity error            = 5.68e-14
+       Oscillator tower v^2 - 2 v.alpha_osc >= 0 universally verified.
+       min excess over (d-1)/4 for kg=-1 (D/O-branes, dw_k=1) = -4.44e-16
+       Violations occur ONLY for (kg, w_N) in [(-2, 1), (-2, 2)] with dw_k = 1 (absent in 10d string theory!).
+  [PASS] Theorem 4 verified.
+
+==============================================================================
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 1.42s.
+==============================================================================

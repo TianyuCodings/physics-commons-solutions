@@ -1,0 +1,82 @@
+
+==============================================================================
+CHECK 1: Microscopic 3D EA (2x2x2 cube) Z_2^n invariance & Gram identity
+==============================================================================
+  2x2x2 EA bond-correlation range: [-0.996602, +0.962525]
+  Microscopic Z_2^n check: max|<s_i>|=5.90e-17, q_x(same pair)=0.656671, q_x(diff pair)=1.27e-34
+  EA Gram matrix min eig = +1.387e-17 (>= 0 PSD), Pythagorean err = 1.39e-17
+
+==============================================================================
+CHECK 2 & 3: Theorems 1, 1A, 1B (Gram identity, PD(m) Sigma_1, RPC tilting, monotonicity)
+==============================================================================
+  Theorem 1 (arbitrary nu): q_x(Gamma_nu,Gamma_nu)-C_rho = 0.24645548, V_meta+d_x^2 = 0.24645548, err = 5.55e-17
+  Corollary 1A (M=20): q_x(Gamma_M,Gamma_M) = 0.36000000 = bar_q(0)+sig1^2/M (0.36000000) >= ||v||^2 (0.2000) >= C_rho (0.1200)
+  PD(m) exact Sigma_1 invariance max |E[S_2 - 4 S_3 + 3 S_2^2]| = 1.33e-15
+  Theorem 1B analytic 2-step RPC (NO overlap equiv): C4(distinct L2) = 0.44230769, gamma->m2+ limit = 0.44230769, V_meta+V_intra = 0.32230769
+  2-step RPC MC (gamma=2.0): diag=0.6677 (th=0.6750), off_ratio=0.44426 (exact=0.44231)
+  2-step RPC MC (gamma=1.5): diag=0.5637 (th=0.5667), off_ratio=0.44437 (exact=0.44231)
+  2-step RPC MC (gamma=1.0): diag=0.3741 (th=0.3500), off_ratio=0.43749 (exact=0.44231)
+  Full monotonicity chain verified: 0.00 <= 0.12 <= 0.20 <= 0.35 <= 0.55 <= 0.80 <= 0.92
+
+==============================================================================
+CHECK 4: White-Fisher O(m) infinite-anisotropy metasymmetry defect V_meta(inf)
+==============================================================================
+  Exact T=0 values (||v||^2 = q_EA^2 = 1):
+    m= 2: T=0 C_rho(inf)=0.33333333 (MC=0.33280), V_meta(inf)=0.66666667 | near-Tc V_meta/q_EA^2 = 0.500000 (MC=0.50061)
+    m= 3: T=0 C_rho(inf)=0.18943053 (MC=0.18924), V_meta(inf)=0.81056947 | near-Tc V_meta/q_EA^2 = 0.666667 (MC=0.66695)
+    m= 4: T=0 C_rho(inf)=0.13069097 (MC=0.13081), V_meta(inf)=0.86930903 | near-Tc V_meta/q_EA^2 = 0.750000 (MC=0.74983)
+    m= 5: T=0 C_rho(inf)=0.09936726 (MC=0.09913), V_meta(inf)=0.90063274 | near-Tc V_meta/q_EA^2 = 0.800000 (MC=0.80037)
+    m=10: T=0 C_rho(inf)=0.04484941 (MC=0.04479), V_meta(inf)=0.95515059 | near-Tc V_meta/q_EA^2 = 0.900000 (MC=0.90011)
+
+==============================================================================
+CHECK 5: Theorem 2A (Z_2^n decoupling, pure-replicon RFT, closed-form I(beta))
+==============================================================================
+  [16,4,1] max spectrum err = 1.78e-15, G11^{-1,-1} = 0.077094214732, pure-replicon RFT err = 0.00e+00
+  Closed-form generalized far-IR amplitude I(beta) = Gamma(1-1/beta)^2 Gamma(1+2/beta):
+    beta=1.5: I(beta)=8.5448753123, quadrature=8.5448753123, rel_err=4.16e-16
+    beta=2.0: I(beta)=3.1415926536, quadrature=3.1415926536, rel_err=7.07e-16
+    beta=2.5: I(beta)=2.0655237851, quadrature=2.0655237851, rel_err=2.15e-12
+    beta=3.0: I(beta)=1.6553057208, quadrature=1.6553057208, rel_err=4.57e-13
+  DKT Eq. (138) check: I(2)/4 = 0.7853981634 == pi/4 = 0.7853981634
+  Published-record consistency (zeta <= D - theta(0)):
+    D=3: zeta=2.3(3) vs D-theta(0)=2.623(14) (diff = 1.08 sigma); at beta=2 => eta_R(3D) = 0.6885 +/- 0.0070
+    D=4: D-theta(0)=2.97(2); at beta=2 => eta_R(4D) = 0.5150 +/- 0.0100
+
+==============================================================================
+CHECK 6: Theorem 2B ((R+1)-step l-group Dyson eq: gapless, non-UM, m0<->p, CP)
+==============================================================================
+  Gapless Tree          : G11^{-1,-1}=G11^{0,0}=0.1447337556, |diff|=0.00e+00, RFT_err=2.78e-17, cross=0.00e+00
+  Gapless 1-loop dressed: G11^{-1,-1}=G11^{0,0}=0.1465106560, |diff|=0.00e+00, RFT_err=0.00e+00, cross=0.00e+00
+  Gapless 2-loop dressed: G11^{-1,-1}=G11^{0,0}=0.1469677833, |diff|=0.00e+00, RFT_err=0.00e+00, cross=0.00e+00
+  Non-ultrametric Q_sub: max|G_inter-G_intra| tree=2.78e-17, 1-loop=2.78e-17
+  Explicit inter-group symmetry breaking (delta_m2=0.5): G11^{-1,-1}=0.13485394 < G11^{0,0}=0.14473376 (strict inequality!)
+  Continuous RSB (R=100, p^2=1e-4): G11^{-1,-1}=G11^{0,0}=7.862650e+07, DKT=(pi/4)/p^4=7.853982e+07 (rel=1.10e-03)
+  Finite-m0 continuous RSB (non-commutativity of m0->0 vs p->0 at p^2=1e-3):
+    m0=1e-01: q_0=0.075004, Gam(-1;0,0)=-3.750e-03, Gam(-1;1,1)=+1.125e-02, G11^{-1,-1}(1e-3)=-5.604966e+04
+    m0=1e-02: q_0=0.007403, Gam(-1;0,0)=-3.749e-05, Gam(-1;1,1)=+1.106e-04, G11^{-1,-1}(1e-3)=+7.855886e+05
+    m0=1e-03: q_0=0.001615, Gam(-1;0,0)=+1.241e-07, Gam(-1;1,1)=+3.355e-06, G11^{-1,-1}(1e-3)=+7.851568e+05
+    m0=1e-04: q_0=0.001193, Gam(-1;0,0)=+8.294e-07, Gam(-1;1,1)=+1.068e-06, G11^{-1,-1}(1e-3)=+7.851569e+05
+  Chaotic Pairs (m0->0): q_EA=0.15835921, m_CP^2=(2/3)u*q_EA^2=0.01671843, G11^{-1,-1}(0.01) num=3110.647761 vs triple-pole=3110.654262
+  Gapped 1-loop [24,8,2,1]: Z_2^l cross=0.00e+00, G11^{-1,-1}=0.14905140 != G11^{0,0}=0.15017452, B_00=0.00047226
+
+==============================================================================
+CHECK 7: Theorem 2C (1-loop Parseval & projector-trace decomposition, D=4 IR anomaly)
+==============================================================================
+  [32,8,2,1] 1-loop exact decomposition: max|Term2|=0.00e+00, C1_err=5.55e-17, C2_err=8.33e-17, C3_Parseval_err=1.67e-16
+  RS-block C1(k,m) closed polynomials (p1=4,5,7): max err = 3.55e-15
+  Exact Case 3 1-loop integral I_C3(p1=0.01; p=0, k=l=0, c=1, x1=1) and full Sigma^{(1,C3)} (w=1):
+    D=3.0: I_C3=39.2659811791 (quad rel_err=1.81e-16), Sigma_C3(p1=0.01)=-3.9784756899
+    D=4.0: I_C3=0.9900000000 (quad rel_err=3.36e-16), Sigma_C3(p1=0.01)=-0.0250769930
+    D=5.0: I_C3=0.1085067662 (quad rel_err=1.28e-16), Sigma_C3(p1=0.01)=-0.0005832516
+    D=5.5: I_C3=0.1049631094 (quad rel_err=2.64e-15), Sigma_C3(p1=0.01)=-0.0002476774
+  Exact D=4 anomaly (p1->0 at p=0): -1/(4*pi^2) = -0.0253302959
+  Exact D=3 divergence coeff (1/p1): -1/(8*pi)  = -0.0397887358
+  Verify vanishing of Case 3 at FIXED nonzero p=1.0 in D=3 as p1 -> 0 (exact O(p1 ln(p/p1)) scaling):
+    D=3, p=1.0, p1=1e-01: I_C3(p=1.0; p1) = 0.95345668 (leading (2pi/p^2)*p1*ln(p/p1) = 1.44675688)
+    D=3, p=1.0, p1=1e-02: I_C3(p=1.0; p1) = 0.23880175 (leading (2pi/p^2)*p1*ln(p/p1) = 0.28935138)
+    D=3, p=1.0, p1=1e-03: I_C3(p=1.0; p1) = 0.03834650 (leading (2pi/p^2)*p1*ln(p/p1) = 0.04340271)
+    D=3, p=1.0, p1=1e-04: I_C3(p=1.0; p1) = 0.00528141 (leading (2pi/p^2)*p1*ln(p/p1) = 0.00578703)
+
+==============================================================================
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 15.74s!
+==============================================================================

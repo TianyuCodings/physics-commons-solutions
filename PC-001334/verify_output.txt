@@ -1,0 +1,37 @@
+=== Suite 1: Exact 2D Fourth-Order Spectral-Rhombus Structure (Theorem 1) ===
+  [PASS] Exact rational Bochner linear system: M4=3*rho0-3Q, B=Q, G4=rho0+2|A|_F^2-3Q.
+  [PASS] 5-wave anisotropic: M4=2.5976911055, G4=1.7022707886, max 4-pt err=3.33e-16
+  [PASS] T^2 Bourgain E=65 (r2=16): M4=2.8125000000=3-3/16, G4=1.8125000000=2-3/16, 4-pt err=6.11e-16
+  [PASS] T^2 Bourgain E=1105 (r2=32): M4=2.9062500000=3-3/32, G4=1.9062500000=2-3/32, 4-pt err=9.99e-16
+  [PASS] T^2 Bourgain E=32045 (r2=64): M4=2.9531250000=3-3/64, G4=1.9531250000=2-3/64, 4-pt err=5.55e-16
+  [PASS] 2D FFT spectral rhombus decoupling (224 interior pairs): int err=5.55e-17, bdry err=6.94e-18
+  [PASS] 2-field joint energy E[f1^2 f2^2]: single-wave err=4.44e-16, 4-wave exact err=2.22e-16
+
+=== Suite 2: Sharp 2D Third-Order Triangle Bound & Bispectrum Vanishing (Theorem 2) ===
+  [PASS] Hexagonal 3-wave Phi=0 attains sharp equality: M3/(2*E*sqrt(m_max)) = 1.000000000000000
+  [PASS] N= 1 triangles: |M3|=0.429394 <= tri_sum=0.815946 <= 2*sqrt(m_max)=0.833740
+  [PASS] N= 4 triangles: |M3|=0.169007 <= tri_sum=0.401786 <= 2*sqrt(m_max)=0.501314
+  [PASS] N=16 triangles: |M3|=0.010156 <= tri_sum=0.198379 <= 2*sqrt(m_max)=0.250398
+  [PASS] N=64 triangles: |M3|=0.020626 <= tri_sum=0.097925 <= 2*sqrt(m_max)=0.126661
+  [PASS] Berry RWM (200k): E[f(x1)f(x2)f(x3)]=-0.00189 (SE=0.00300), 4-pt MC=0.29701 vs Wick=0.29140 (SE=0.00648)
+
+=== Suite 3: Sixth-Order Hermite-Bochner Envelope & M6 > 10 (Theorem 3b) ===
+  [PASS] Exact identity: G24_min(M6) - 1 = (M6 - 15)^2 / [25(M6 - 9)], unique min 1 at M6=15.
+  [PASS] Exact 3-fold S^1 convolution for rho_H3^RW: mass=6.0, int|xi|^2=18.0, int(9-|xi|^2)=36.0, int(9-|xi|^2)^2=252.0
+  [PASS] Sharp M6=10, G24=2 extremizer (half-atom single wave): M2=1.0, M4=3.0, M6=10.0, G24=2.0
+  [PASS] All-d Berry RWM G24^(RW)(d) = 1 + 2/d -> 1 = G24_min(15); L^infty floor > sqrt(10/3) = 1.825741858351
+
+=== Suite 4: Exact Rational 2D Berry-4th-Moment Impostor (Theorem 3c) ===
+  [PASS] Exact rational impostor: (M2,M4,G4,C22,H22,E4)=(1,3,2,1,2,7), rho0=9/8, Q=1/8, M6=585/32, G24=39/16
+  [PASS] Split-GL 14-digit check: M2=1.00000000000001, M4=2.99999999999998, M6=18.281250000002
+  [PASS] W2(imp, N(0,1))=0.06925331652615, W6_floor=0.0526412253, max|K4_imp-K4_RW|=0.1793042036 at r=9.4220
+
+=== Suite 5: Quantum Mixing Controls & S^2 Curvature-Bochner Identity (Theorem 4) ===
+  [PASS] S^2 tau=1 off-diagonal <Y_l^m, cos(th) Y_{l+1}^m> (l=8..64): max err=2.28e-13
+         At l=64: m/l=0 -> 0.500015, 1/4 -> 0.484630, 1/2 -> 0.435223, 3/4 -> 0.337158 (non-vanishing!)
+  [PASS] S^2 exact Bochner-Weitzenbock H22 - G4 = -M4/(3*lambda) (l=4..64): max err=3.18e-11
+         At l=64: H22-G4=-3.323700470985e-04 vs -M4/(3*4160)=-3.323700152819e-04
+  [PASS] T^2 tau=0 non-mixing control: E[f1(0)f2(z)]=sin(z1), E[f1^2 f2^2]=0.500000 != 1.
+
+ALL 5 VERIFICATION SUITES PASSED in 0.82s.
+SUMMARY_JSON: {"G24_max_at_15": 4.0, "G24_min_at_15": 1.0, "Linf_floor_sqrt_10_over_3": 1.8257418583505538, "M6_strict_floor": 10.0, "N64_univ_bound": 0.12666130958613703, "all_suites_passed": true, "anisotropic_5wave_G4": 1.702270788560436, "anisotropic_5wave_M4": 2.5976911055010126, "anisotropic_5wave_max_4pt_err": 3.3306690738754696e-16, "bbw_E32045_G4": 1.9531249999999998, "bbw_E32045_M4": 2.9531249999999996, "elapsed_seconds": 0.824, "fft_rhombus_bdry_err": 6.938893903907228e-18, "fft_rhombus_int_err": 5.551115123125783e-17, "hex_sharp_ratio": 1.0, "impostor_M2_num": 1.0000000000000147, "impostor_M4_num": 2.999999999999982, "impostor_M6_num": 18.28125000000183, "impostor_W2": 0.06925331652614808, "impostor_W6_floor": 0.05264122527907822, "impostor_max_K4_diff": 0.1793042036013508, "impostor_r_max_K4_diff": 9.422, "rho_H3_9mxi2_sq_d2": 252.0, "rwm_3pt_mc": -0.001892507026073328, "rwm_4pt_mc": 0.2970054572644775, "rwm_4pt_wick": 0.29139565661596456, "s2_bw_max_err": 3.181663325814085e-11, "s2_l64_H22_minus_G4": -0.00033237004709851803, "s2_tau1_l64_m0": 0.500014793555702, "s2_tau1_max_err": 2.282618538629322e-13, "t2_tau0_e_prod": 0.5, "two_field_4wave_err": 2.220446049250313e-16}

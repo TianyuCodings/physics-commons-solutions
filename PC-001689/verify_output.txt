@@ -1,0 +1,69 @@
+=== SUITE 1: Theorem 1 — Flavored SO(D-2)_1 Character S-Matrices (D=5..10) ===
+  D= 6 (SO(4)_1, r=2): S-err=9.84e-16, min/max sv=4.812e-03, GSO-flip exact
+  D= 8 (SO(6)_1, r=3): S-err=8.45e-16, min/max sv=1.444e-03, GSO-flip exact
+  D=10 (SO(8)_1, r=4): S-err=1.35e-15, min/max sv=3.903e-03, GSO-flip exact
+  D= 5 (SO(3)_1, r=1): S-err=7.95e-16, min/max sv=4.022e-04, GSO-flip exact
+  D= 7 (SO(5)_1, r=2): S-err=1.11e-15, min/max sv=4.039e-04, GSO-flip exact
+  D= 9 (SO(7)_1, r=3): S-err=1.33e-15, min/max sv=2.864e-03, GSO-flip exact
+  [PASS] Suite 1: max even err=1.35e-15, max odd err=1.33e-15
+
+=== SUITE 2: Theorem 2 — N=1 Super-Sugawara & Tree-Level Self-Force ===
+  Verified super-Sugawara annihilation G^J_{-1/2}|chi>=0, D-independent self-force identity
+    F_self = -(16 kappa_D^2 / (alpha'^2 m^2)) * delta_L * delta_R  (Het: -(N-1)*n_R; Type II: -n_L*n_R)
+  [PASS] Suite 2
+
+=== SUITE 3: Theorem 3 — 9D/8D Type IIB AOB Spectrum, Saturation & Stability ===
+  9D AOB Z_L modular check: Jacobi |V8-S8|=1.86e-15, S-err=4.02e-15, T-err=3.64e-15
+  Verified 9D AOB charge lattice Gamma_Q = Z x (1/2)Z, self-flow sublattice Gamma_Q^* = 2Z x Z (exponent n=2)
+  Exhaustive 2-body stability of (1,1;0,0) across 30 (R8,R9) points: min(m1+m2-M0) = +0.000e+00 (0 open channels)
+  Unstable (1,-1;2,1) at (sqrt(2), 2): verified exactly 4 ordered open O8-pair channels:
+    q1=(0, -1, 1, 0.5): m1=0.7071, m2=0.7071, p_cm^2=0.5000
+    q1=(0, 0, 1, 0.5): m1=0.0000, m2=1.4142, p_cm^2=0.2500
+    q1=(1, -1, 1, 0.5): m1=1.4142, m2=0.0000, p_cm^2=0.2500
+    q1=(1, 0, 1, 0.5): m1=0.7071, m2=0.7071, p_cm^2=0.5000
+  [PASS] Suite 3
+
+=== SUITE 4: Theorem 4a — 1-Loop Integrand Symmetries, 7=1 Degeneracy & Benchmarks ===
+  (1,1;0,0): S-err=8.32e-15, T-err=8.06e-16, CP-err=0.00e+00
+  (1,-1;2,1): S-err=7.92e-15, T-err=5.36e-16, CP-err=0.00e+00
+  Analytic vanishing of s=0 (base) integral for (1,1;0,0) at generic (R8=1.31, R9=2.17): |I_base| = 9.01e-17 (7=1 exact!)
+  F_witten 10D K=1 benchmark (2611.36448): Im err=0.00e+00, d/dT err=3.97e-15
+  [PASS] Suite 4
+
+=== SUITE 5: Theorem 4b — Stable (1,1;0,0) 1-Loop Shift, T-Dualities & Casimir Law ===
+  (R8=1.4142, R9= 2.0): A = +0.262079137547  (> 0 => Delta M^2 < 0)
+  (R8=1.0000, R9= 2.0): A = +0.206521403638  (> 0 => Delta M^2 < 0)
+  (R8=2.0000, R9= 2.0): A = +0.206521403638  (> 0 => Delta M^2 < 0)
+  (R8=0.5000, R9= 2.0): A = +0.037584482312  (> 0 => Delta M^2 < 0)
+  (R8=4.0000, R9= 2.0): A = +0.037584482312  (> 0 => Delta M^2 < 0)
+  (R8=1.4142, R9= 1.0): A = +0.031708498777  (> 0 => Delta M^2 < 0)
+  (R8=1.4142, R9= 4.0): A = +0.031708498777  (> 0 => Delta M^2 < 0)
+  Exact T-dualities: R8(1<->2)=0.00e+00, R8(0.5<->4)=0.00e+00, R9(1<->4)=2.19e-16
+  Exact universal Casimir constant C_inf = 15240*zeta(7)/pi^4 = 157.7598438110
+    R8=1.4142, R9= 6.0: A=3.24723677e-03, A*R9^6=151.503079 (ratio=0.960340)
+    R8=1.4142, R9=10.0: A=1.55633099e-04, A*R9^6=155.633099 (ratio=0.986519)
+    R8=1.4142, R9=20.0: A=2.45637608e-06, A*R9^6=157.208069 (ratio=0.996502)
+    R8=1.0000, R9= 6.0: A=3.15824141e-03, A*R9^6=147.350911 (ratio=0.934020)
+    R8=1.0000, R9=10.0: A=1.55345555e-04, A*R9^6=155.345555 (ratio=0.984696)
+    R8=1.0000, R9=20.0: A=2.45531427e-06, A*R9^6=157.140114 (ratio=0.996072)
+  [PASS] Suite 5
+
+=== SUITE 6: Theorems 4c & 5 — Unstable (1,-1;2,1) Complex Pole & Re(E_pole) Theorem ===
+  T=1.5: A = +1.90800851001 +2.90231362631j  (Im err=1.78e-15)
+  T=2.0: A = +1.90800851002 +2.90231362631j  (Im err=2.22e-15)
+  T=2.5: A = +1.90800851008 +2.90231362631j  (Im err=2.22e-15)
+  Exact dA/dT=0 spread across T in [1.5,2.5]: 7.16e-11
+  Exact closed-form Im A = (7 + 2*sqrt(2))*pi^3/105 = 2.902313626305
+  (R8=1.4142, R9=1.5000): A = +1.991269315 +2.419846347j  (Re A > 0, Im A > 0)
+  (R8=1.4142, R9=2.6667): A = +1.991269315 +2.419846347j  (Re A > 0, Im A > 0)
+  (R8=1.0000, R9=2.0000): A = +1.726957176 +2.378716807j  (Re A > 0, Im A > 0)
+  (R8=2.0000, R9=2.0000): A = +1.726957176 +2.378716807j  (Re A > 0, Im A > 0)
+  (R8=1.4142, R9=4.0000): A = +1.677651472 +1.210056771j  (Re A > 0, Im A > 0)
+  Unstable T-dualities: R9(1.5<->8/3)=2.27e-15, R8(1<->2)=1.51e-16
+  Substantial width ratio Gamma/(2|delta M|) = Im A / Re A = 1.521122
+  Exact Re(E_pole) < M_ext threshold: N_8D^crit = 3.624195, g_8^crit = 23.9230
+    g_8= 0.1: Re(E_pole) - M_ext = -3.0206212887e-05 (< 0 strictly superextremal!)
+    g_8= 1.0: Re(E_pole) - M_ext = -3.0176338268e-03 (< 0 strictly superextremal!)
+  [PASS] Suite 6
+
+ALL 6 VERIFICATION SUITES PASSED CLEANLY in 37.24s.

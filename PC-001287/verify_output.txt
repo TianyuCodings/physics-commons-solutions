@@ -1,0 +1,118 @@
+==============================================================================
+SUITE 1: DVR RADIAL SOLVER, CONVERGENCE, LIFETIMES & COMPLETENESS
+==============================================================================
+  DVR G_20 convergence (N=250/450/700): 4337.606583 / 4337.606558 / 4337.606583 cm^-1 (diff=2.43e-05)
+  Morse DVR <R>_0,1,2 = 2.11777, 2.13404, 2.15059 a0 (ratio dR20/dR10=2.0175); Theta_v=1.8600, 1.9028, 1.9463 e*a0^2
+  Radiative lifetimes: B(v'=0) = 59.90 ns (NIST 60.5 ns); A(v'=1) = 14.46 us (NIST 13.9 us)
+  Vibronic sum-rule completeness (v=0,2 -> A,B): max residual = 3.08e-09 (< 1e-8). PASSED.
+
+==============================================================================
+SUITE 2: STATIC POLARIZABILITY, REMOTE STATES, NON-ADIABATIC & DC/RF STARK
+==============================================================================
+  Low-lying A+B+C:  a0=4.5126 (A:1.7839, B:2.7200, C:0.0087), da(2-0)=+0.21770 a0^3
+  CCSD/CBS (Fig.4): a0=12.8142 (int:1.39 vs Tab.III 1.35), a2=13.1522 (int:1.73 vs 1.67), da=+0.33795 (Tab.III: +0.320)
+  Remote + cont.:   a0=8.3016 (64.8% of total), da_rem(2-0)=+0.12025 a0^3 (35.6%)
+  Non-adiabatic (SOS - BO) static correction: da_nonad = +0.00405 a0^3 -> da_tot(Tab.III+nonad) = +0.32405 a0^3
+  Corrected DC/RF 2nd-order Stark: -3.115e-19 (V/cm)^-2 (Barontini 2022: 8.0e-20 -> 3.89x larger)
+    E=10 V/m: -3.115e-21; E=30 V/m: -2.804e-20; E=100 V/m: -3.115e-19; E=300 V/m: -2.804e-18
+
+==============================================================================
+SUITE 3: ZEEMAN SHIFTS (LINEAR Delta g, FLYGARE Delta chi, ROT & H_eqQ MIXING)
+==============================================================================
+  Neutral N2 Flygare benchmark: Delta_chi = -142.52 x 10^-30 J/T^2 (exp: -141.1, err=1.0%). PASSED.
+  N2+ Van Vleck chi_perp^(p)(v=0,2) = 3.4026, 3.4831 a.u.
+  N2+ Flygare Delta[Theta/6 - g_r/(12B)]_(2-0) = +0.01526 a.u. -> c_Z2 = -9.088e-06 Hz/G^2 (-7.022e-20 G^-2)
+    At B=1 G: -7.022e-20; at 4.7 G: -1.551e-18 (band 1.02e-18..4.07e-18); at 5 G: -1.755e-18 (band 1.15e-18..4.60e-18, m_J-INDEP!)
+  Linear Zeeman (Bruna-Grein + DVR <R> ratio=2.0175): Delta g_l(2-0)*mu_B = -56.49 Hz/G
+    df_Z1/B (m_J=+1/2) = -18.83 Hz/G (-1.455e-13 / G)
+    Curl comparison: -gamma/(2B) = -2431.4 (v=0), -2426.5 ppm (v=1) vs Bruna-Grein -2710.0, -2730.0 ppm
+    D^2Pi_g <v|1/dE|v> growth: v=1/v=0 = +2.12%, v=2/v=0 = +5.33%
+    Virial d<T_e>(2-0) = -0.02936 Ha (-1.5*dG20=-0.02965) -> upper bound |Delta g_par/6 * mu_B| <= 0.729 Hz/G
+  Rot-mixing quadratic Zeeman: c2(0)=-2.3143e-06, c2(2)=-2.4320e-06, dc2=-1.1769e-07 Hz/G^2 (-9.093e-22 G^-2); cubic: -6.27e-27 G^-3
+  H_eqQ (I=0<->2) mixing prob: 2.10e-12 (v=0), 2.26e-12 (v=2); dc1(eqQ) = -3.96e-27 / G
+
+==============================================================================
+SUITE 4: BBR 2*pi AUDIT, DYNAMIC T^6/T^8 PLANCK INTEGRAL, M1 & E2 THERMAL SHIFTS
+==============================================================================
+  87Sr benchmark (247.37 a.u., 300 K): -2.1302 Hz (exp/lit: -2.130 Hz). PASSED.
+  Static BBR (Table III 0.320 a.u.):   -2.7556 mHz (-2.129e-17) [Zalialiutdinov 2024: -0.43 mHz = 2*pi error!]
+  Static + non-ad (0.3241 a.u.):      -2.7905 mHz (-2.156e-17)
+  Static (Fig.4 CBS spline 0.3379):   -2.9101 mHz (-2.249e-17)
+  Cauchy Delta c2 = +1265.3 a.u. (99.4% from A^2Pi_u); Delta c4 = +2.7e+06 a.u.
+  Dynamic BBR (SO-resolved Planck):    -202.39 uHz (-1.564e-18, eta=+7.25%) [T^6: -1.428e-18, T^8: -1.158e-19]
+  BO vs SOS dynamic C2 check (raw):    BO=+1365.1 vs SOS=+1353.2 a.u. (ratio=0.991); E_rem=12..35 eV spread < 0.05%.
+  Total 300 K BBR (Table III+nonad+dyn): -2.9929 mHz (-2.312e-17); 77 K total: -9.40e-20
+  M1 thermal BBR: el=-5.41e-23, rot=+1.03e-28; E2 thermal BBR: +3.15e-27
+
+==============================================================================
+SUITE 5: QUADRUPOLE VANISHING THEOREM, 2ND-ORDER EFG & CROSS-FIELD B*EFG
+==============================================================================
+  1st-order E2 shift for F=1/2: IDENTICALLY ZERO (all 20 Wigner-3j verified).
+  2nd-order EFG: C_rot(0)=13165.8, C_rot(2)=14708.2, dC_rot=+1542.3 a.u. (+11.7%)
+    DC (1e7 V/m^2): -2.076e-26; Macro RF (1.4e9 V/m^2): -5.425e-22; Micro RF (7e9 V/m^2): -1.356e-20
+  Cross B*EFG (1 G, 1e7 V/m^2, m_J=+1/2): +5.942e-24 (closed-form -g_l*mu_B*E'*Theta/(90*B) exact to 1e-12). PASSED.
+
+==============================================================================
+SUITE 6: FOURTH-ORDER STARK SHIFT (ROTATIONAL, VIBRATIONAL, ELECTRONIC gamma)
+==============================================================================
+  Rotational hyperpol: gamma_rot(0)=308126.6, gamma_rot(2)=249496.8, Delta=-58629.8 a.u.
+  Vibrational hyperpol: Delta=+48.8 a.u.; Electronic partial (sec+D): Delta=-628.5 a.u.
+  4th-order Stark: DC 10 V/m: +1.79e-38; RF 300 V/m: +2.18e-32; BBR 300K: +1.29e-30
+
+==============================================================================
+SUITE 7: RAMAN MAGIC WAVELENGTHS, REMOTE SHIFT, VECTOR SHIFT & DUAL-MAGIC PAIR
+==============================================================================
+  Barontini 1032/714 nm pair shift: A+B+C only=1027.61 nm -> +Remote=1030.65 nm (+3.04 nm) -> +SO=1029.78/712.86 nm
+    Remote pole sensitivity (15..30 eV): 1029.787 .. 1029.768 nm (spread 0.019 nm)
+    At 1029.78/712.86 nm: dalpha1=+3.9747, |a20|=2.4200, |da1|/(2|a20|)=0.821, I_1Hz=4.41 W/cm^2
+    Single-beam slope=-1.439e-15 cm^2/W (423x Barontini); 1% imbalance@1Hz=6.35e-17; SO vector (A=1e-2,1Hz)=2.77e-18 (da_vec=+0.1734)
+  Clean equal-intensity magic pairs (scalar vs SO-vector trade-off):
+    1029.78/ 712.86 nm: da1= +3.975, |a20|=2.420, I_1Hz= 4.41 W/cm^2, 1%=6.35e-17, vec(A=1e-2)=2.77e-18
+    1170.12/ 777.41 nm: da1=-12.447, |a20|=5.969, I_1Hz= 1.79 W/cm^2, 1%=8.06e-17, vec(A=1e-2)=9.43e-18
+    1693.77/ 978.37 nm: da1= +1.735, |a20|=5.914, I_1Hz= 1.80 W/cm^2, 1%=1.13e-17, vec(A=1e-2)=5.69e-17
+    2128.71/1109.29 nm: da1= -0.115, |a20|=2.601, I_1Hz= 4.10 W/cm^2, 1%=1.70e-18, vec(A=1e-2)=5.98e-16
+  DUAL-MAGIC PAIR: lam1=1005.703 nm, lam2=701.243 nm, r=I2/I1=1.3037 (res_S=0.0e+00, res_V=-5.2e-15)
+    E_rem=15..30 eV spread: 0.0032 nm (r=1.3033..1.3043); min detuning=241.1 cm^-1; <2|a_rem|0>=-0.02246
+    dS1=+3.101, dS2=-2.378, |a20|=3.274, I1=2.85, I2=3.72 W/cm^2 (1 Hz Rabi); 1% imbalance@1Hz=3.20e-17; dV1=+0.0172, dV2=-0.0132 a.u.
+
+==============================================================================
+SUITE 8: 4TH-ORDER OPTICAL SHIFT, FLOQUET VERIFICATION, SCATTERING & CROSS
+==============================================================================
+  4th-order optical @ 1029.8/712.9 nm: -1.948e-15 Hz/(W/cm^2)^2
+    1 Hz Rabi breakdown [sat, rot, vib, D] (Hz): [+2.86e-13, -3.92e-13, +9.28e-14, -2.47e-14] -> tot=-3.786e-14 Hz (-2.925e-28)
+    100 Hz Rabi (10^4x): -2.925e-24
+  4th-order optical @ dual-magic (1005.7/701.2 nm, 1 Hz): tot=-1.783e-13 Hz (-1.378e-27)
+  Floquet non-perturbative check: PT=-7.500736e-03 vs Exact=-7.500736e-03 Hz (rel diff=3.12e-09). PASSED.
+  Spontaneous scattering (1Hz): 1030/713 -> v=0:1.31e-08, v=2:2.03e-08 s^-1; dual-magic -> v=0:1.08e-08, v=2:1.30e-08 s^-1
+  Cross optical-Zeeman (1Hz, 1 G): -6.61e-22; DC Stark-Zeeman (300 V/m, 1 G): -3.38e-26
+  Cross optical-EFG (1Hz, 1e7 V/m^2): -1.71e-26
+
+==============================================================================
+SUITE 9: SENSITIVITY CHECKS (RAW vs NIST PECs, BASIS SPREAD, TEMPERATURE)
+==============================================================================
+  Dynamic BBR T^6 (raw Hammami vs NIST-cal): -1.528e-18 vs -1.428e-18 (diff=6.9%)
+  BBR uncertainty @ 300 K: dT=250 mK -> 7.97e-20; 5% stat alpha unc -> 1.08e-18; 8% dyn unc -> 1.25e-19
+  Static BBR basis-set spread (Zalialiutdinov Tab.III 0.29..0.32 a0^3): -1.930e-17 .. -2.129e-17
+
+==============================================================================
+SUITE 10: COMPLETE HIGHER-ORDER FRACTIONAL SYSTEMATIC BUDGET (|Delta f / f_0|)
+==============================================================================
+  Linear Zeeman (remote 2Pi_g Delta g_l)           |   1.45e-13 | 1.45e-13 @ 1G; <4.4e-19 w/ m_J avg & dB<=3uG
+  Quadratic Zeeman (Flygare Delta chi, m_J-ind)    |   1.76e-18 | 1.76e-18 (1.2e-18-4.6e-18) @ 5G; <4.6e-20 @ 0.5G
+  Quadratic Zeeman (rot N=0<->2 g_l mixing)        |   9.09e-22 | 9.09e-22 @ 1G; 2.27e-20 @ 5G
+  Static BBR (300K, corrected 2*pi + non-ad)       |   2.16e-17 | -2.16e-17 (5% unc=1.08e-18; dT=250mK:8.0e-20)
+  Dynamic BBR (300K, T^6+T^8 SO-Planck)            |   1.56e-18 | -1.56e-18 (8% unc=1.25e-19; >1500x PRA 2024)
+  M1 / E2 Thermal BBR (300K)                       |   5.41e-23 | -5.4e-23 (M1 el), +1.0e-28 (M1 rot), +3.1e-27 (E2)
+  2nd-order DC/RF Stark (remote + non-ad)          |   3.12e-21 | -3.12e-21 @ 10 V/m; -2.80e-18 @ 300 V/m
+  4th-order DC/RF Stark (rot gamma ~ 3e5 a.u.)     |   2.18e-32 | +1.8e-38 @ 10 V/m; +2.2e-32 @ 300 V/m; +1.3e-30 (BBR)
+  1st-order Electric Quadrupole (F=1/2)            |   0.00e+00 | IDENTICALLY 0 (Wigner-Eckart to all orders in internal mixing)
+  2nd-order EFG (N=0<->2, macro/micro RF)          |   5.43e-22 | -2.1e-26 (DC), -5.4e-22 (macro RF), -1.4e-20 (micro)
+  Raman 2nd-order scalar (1030/713, 1%@1Hz)        |   6.35e-17 | 6.35e-17 (1Hz); 6.3e-19 (HR); dual-magic: 3.2e-19 (HR)
+  Raman SO Vector AC Stark (A=1e-2, 1Hz)           |   2.77e-18 | 2.77e-18 (1030/713); 0 at dual-magic 1005.7/701.2 nm
+  Raman 4th-order optical (O(I^2), 1Hz)            |   2.93e-28 | -2.93e-28 (1030/713), -1.38e-27 (dual-magic) @ 1Hz
+  Cross-field (I*B, B*EFG, I*EFG, DC^2*B)          |   6.61e-22 | -6.6e-22 (I*B), +5.9e-24 (B*EFG), -1.7e-26 (I*EFG)
+
+  Mitigated total field-shift uncertainty (300 K + 1% BBR cal + dual-magic HR + B=0.5G): 6.04e-19 (< 1e-18!)
+  Mitigated total field-shift uncertainty (77 K cryogenic, no BBR cal needed):           5.44e-19 (< 1e-18!)
+
+ALL 10 VERIFICATION SUITES PASSED in 0.29 s.

@@ -1,0 +1,41 @@
+=== Test 1: Radial-Stretch Exact Symplectomorphism (Theorem 1) ===
+  eps=1e-01: rho(eps)=0.780000, rho(R)=1.500000, max(sinh(r)/sinh(rho))=1.000000 <= 1, ||(D phi)^-1||_op=1.983003 <= 1/a=1.983003 (limit 1.944444)
+  eps=1e-02: rho(eps)=0.780000, rho(R)=1.500000, max(sinh(r)/sinh(rho))=1.000000 <= 1, ||(D phi)^-1||_op=2.113175 <= 1/a=2.113175 (limit 2.069444)
+  eps=1e-04: rho(eps)=0.780000, rho(R)=1.500000, max(sinh(r)/sinh(rho))=1.000000 <= 1, ||(D phi)^-1||_op=2.127515 <= 1/a=2.127515 (limit 2.083194)
+  eps=1e-06: rho(eps)=0.780000, rho(R)=1.500000, max(sinh(r)/sinh(rho))=1.000000 <= 1, ||(D phi)^-1||_op=2.127658 <= 1/a=2.127658 (limit 2.083332)
+  [PASS] Radial-stretch exact symplectic embedding verified for all eps.
+
+=== Test 2: Beltrami-Klein / Fermi Coordinate Analytic Identities ===
+  Max error in U = tanh(s):                     2.22e-16
+  Max error in V = tanh(t)/cosh(s):             3.33e-16
+  Max error in d(f_c)/dt_k analytic formula:    1.93e-10
+  Max error in |df_c|_g analytic formula:       5.85e-11
+  [PASS] All Beltrami-Klein and Fermi analytic identities verified.
+
+=== Test 3: Explicit Smooth Global Function on Bolza Surface (g=2) ===
+  Concrete smooth cutoff (r0=0.7818, s1=1.44, s2=1.49):
+    Disjoint strips verified; max |t_k| on strips = 0.751505 (limit R_in-r0=0.746771)
+    Max edge-pairing mismatch across e_k ~ e_{k+4}: 4.86e-17, normal deriv: 9.71e-13
+    Mesh min |df|_g = 0.094386 >= analytic c0 = 0.094386
+    Mesh osc(f)     = 1.870921 <= 2*tanh(d_max) = 1.894436
+    Concrete finite-cutoff upper bound C <= 82.1679 (asymptotic s1->R_in: 81.6756)
+  [PASS] Explicit global smooth Bolza function verified.
+
+=== Test 4: Regular 4g-Gon Hyperbolic Surfaces (g >= 2) & Universal Bolza Bound ===
+  Universal minimizer u_* of cosh^2(u)/u: u_* = 0.77170232, min = 2.23342306
+  g= 2: sys=3.057142, 2*sys=6.114284 <= c_HZ(D*(Sigma_g\{x_v})) <= 81.6756 (closed-form <= 86.1495)
+  g= 3: sys=3.983305, 2*sys=7.966610 <= c_HZ(D*(Sigma_g\{x_v})) <= 251.1284 (closed-form <= 256.5641)
+  g= 4: sys=4.595993, 2*sys=9.191986 <= c_HZ(D*(Sigma_g\{x_v})) <= 522.9042 (closed-form <= 529.0331)
+  g= 5: sys=5.059092, 2*sys=10.118184 <= c_HZ(D*(Sigma_g\{x_v})) <= 905.3945 (closed-form <= 912.0709)
+  g=10: sys=6.467371, 2*sys=12.934742 <= c_HZ(D*(Sigma_g\{x_v})) <= 4670.0241 (closed-form <= 4678.4428)
+  Bolza Weierstrass covering radius d_cov = 0.860706 < R_in = 1.528571
+  Bolza UNIVERSAL bound (all x in Sigma_2, all proper open Omega != Sigma_2):
+    r_base* = 0.115304, r0* = 0.976010 < R_in, C(Sigma_2) <= 324.5999
+  [PASS] Regular 4g-gon family and universal Bolza bounds verified.
+
+=== Test 5: Hyperbolic Geodesic Disk Billiard Systole & Flat Torus Sanity Check ===
+  Hyperbolic disk B_r billiard systole: min(L / 4r) = 1.0000000000 (exact = 1.0, 2-bounce diameter)
+  Flat torus T^2 sanity check (eps=0.02): osc(f)=1.9272 < 2, e(D*(T^2\B_eps), T*T^2) <= 3.8544 < 4 (exact c_HZ(D*T^2) = 2)
+  [PASS] Hyperbolic disk lower bound and flat torus sanity check verified.
+
+ALL VERIFICATIONS PASSED in 0.16s.

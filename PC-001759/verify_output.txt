@@ -1,0 +1,157 @@
+========================================================================================
+MODULE 1: 3-Population Kinetic Dispersion, Velocity-Locking, Mode-Splitting & BGK Damping
+========================================================================================
+[1A] Chapman et al. (2021) Case 1 benchmark (Te/Ti=20, u/cs=0.51):
+     Computed: k_max*lDe = 1.075, gamma_max/wpi = 0.1428, wr/wpi = -0.00000
+     Published (Table I): k_max*lDe = 1.08, gamma_max/wpi = 0.14, wr/wpi = 0.00
+
+[1B] Exact symmetric threshold (R=1, alpha_t=0): x_c(tau->inf) = 0.92413887 (u_c/v_ti = 1.30693)
+       tau     R   u_c/cs  E_lock(psi=0.5)  E_lock(psi=1.0)
+        30  1.00   0.2468            6.09%            3.05%
+        30  0.50   0.2543            6.47%            3.23%
+        30  0.20   0.2814            7.92%            3.96%
+        30  0.05   0.3292           10.84%            5.42%
+        50  1.00   0.1886            3.56%            1.78%
+        50  0.50   0.1950            3.80%            1.90%
+        50  0.20   0.2175            4.73%            2.37%
+        50  0.05   0.2556            6.53%            3.27%
+       100  1.00   0.1320            1.74%            0.87%
+       100  0.50   0.1365            1.86%            0.93%
+       100  0.20   0.1533            2.35%            1.18%
+       100  0.05   0.1798            3.23%            1.62%
+
+[1C] Exact 3-population trapped-core mode-splitting & supersonic re-destabilization (tau=50):
+     Cold-fluid beam-core supersonic ceiling (R=1, alpha_t=0.5): u_max = 1.6987 cs (psi_w,max = 1.4427)
+      psi_w   u/cs  alpha_t_split |     at=0: g, vph |    at=0.25: g, vph |    at=0.50: g, vph
+       0.25  0.707     8.9432e-05 |  0.1636, +0.000 |   0.1585,  +0.324 |   0.1652,  +0.411
+       0.50  1.000     6.8051e-10 |  0.0165, +0.000 |   0.1578,  +0.468 |   0.1734,  +0.564
+       1.00  1.414     1.9095e-20 |  0.0000, +0.000 |   0.0760,  +0.667 |   0.1001,  +0.788
+
+[1D] BGK vs Krook neutral-damping cutoffs in Ar (psi_w=0.25, u=0.707 cs, tau=50):
+     at=0.0: g0=0.1636, nu_c(Krook)=0.1636, nu_c(BGK)=0.2909 (BGK/Krook=1.78)
+       p_c(BGK): Yip 2017 = 24.3 mTorr, Hood 2016 = 92.9 mTorr
+     at=0.5: g0=0.1651, nu_c(Krook)=0.1651, nu_c(BGK)=0.4094 (BGK/Krook=2.48)
+       p_c(BGK): Yip 2017 = 34.2 mTorr, Hood 2016 = 130.7 mTorr
+  [Module 1 PASSED in 9.39s]
+
+========================================================================================
+MODULE 2: Theorem 1 Adiabatic-Electron Pumping Obstruction & Kinetic-Electron Power R_P
+========================================================================================
+  Benchmark                psi_w lcx(cm)  C_th(CX)  C_th(tot)  C_M0(tot)  R_P(lock)   R_P(IA)
+  Yip 2017 (0.06 mTorr)     0.60   86.30      1.74      33.13       2.29      0.133     73.74
+  Yip 2017 (0.20 mTorr)     0.60   25.89      5.79      37.19       3.15      0.040     22.12
+  Hood 2016 (0.40 mTorr)    0.25   12.94      1.67       6.61       0.47      0.259    143.85
+  Baalrud 2007 (0.50 mT)    2.57   10.36     74.36      99.06      41.17      0.000      0.26
+  Barnat 2014 (1.00 mT)     0.50    5.18     38.63      97.14       7.44      0.005      2.74
+  Hood 2020 (0.014 mTorr)   0.25  369.85      0.25      39.44       0.52      1.326    736.88
+  [Module 2 PASSED in 0.00s]
+
+========================================================================================
+MODULE 3: Exact 1D Fokker-Planck Kramers Detrapping Rate vs. CX Trapping Production
+========================================================================================
+[3A] Analytical constant-D benchmark: BVP = 0.100003, MFPT = 0.100000, exact = 0.100000 (rel err = 2.50e-05)
+
+[3B] Detrapping rate nu_detrap/wpi vs CX production rate nu_prod/wpi (Ar, ne=1e9 cm^-3, Te=2.5 eV):
+
+  --- p_n = 0.06 mTorr (lDe/lam_cx = 4.31e-04) ---
+   psi_w    nu_prod |   IISI_lock   IA(Te/30)   Beam-Core   Plat(A=0)
+    0.10   1.93e-04 |    1.58e-04    4.78e-03    2.67e-03    3.58e-03
+    0.20   2.72e-04 |    5.87e-06    1.26e-03    2.52e-03    4.79e-03
+    0.25   3.05e-04 |    1.32e-06    9.78e-04    2.24e-03    5.16e-03
+    0.40   3.85e-04 |    1.67e-08    2.71e-06    1.36e-03    5.86e-03
+    0.60   4.72e-04 |    5.11e-11    1.11e-09    5.76e-04    6.35e-03
+    1.00   6.09e-04 |    5.07e-15    1.21e-15    3.88e-05    3.44e-03
+    1.50   7.46e-04 |    1.52e-20    8.26e-23    7.77e-07    1.12e-03
+    2.50   9.63e-04 |    1.63e-31    6.50e-37    5.55e-10    2.63e-04
+
+  --- p_n = 0.20 mTorr (lDe/lam_cx = 1.44e-03) ---
+   psi_w    nu_prod |   IISI_lock   IA(Te/30)   Beam-Core   Plat(A=0)
+    0.10   6.42e-04 |    1.51e-04    4.76e-03    2.65e-03    3.55e-03
+    0.20   9.08e-04 |    4.52e-06    1.25e-03    2.49e-03    4.74e-03
+    0.25   1.02e-03 |    8.62e-07    9.70e-04    2.22e-03    5.10e-03
+    0.40   1.28e-03 |    5.88e-09    2.67e-06    1.34e-03    5.79e-03
+    0.60   1.57e-03 |    6.43e-12    1.08e-09    5.69e-04    6.26e-03
+    1.00   2.03e-03 |    5.07e-15    1.21e-15    3.79e-05    3.33e-03
+    1.50   2.49e-03 |    1.52e-20    8.26e-23    7.30e-07    1.01e-03
+    2.50   3.21e-03 |    1.63e-31    6.50e-37    4.53e-10    1.75e-04
+
+  --- p_n = 0.40 mTorr (lDe/lam_cx = 2.87e-03) ---
+   psi_w    nu_prod |   IISI_lock   IA(Te/30)   Beam-Core   Plat(A=0)
+    0.10   1.28e-03 |    1.42e-04    4.74e-03    2.61e-03    3.49e-03
+    0.20   1.82e-03 |    3.20e-06    1.24e-03    2.45e-03    4.66e-03
+    0.25   2.03e-03 |    5.00e-07    9.59e-04    2.18e-03    5.02e-03
+    0.40   2.57e-03 |    1.66e-09    2.62e-06    1.32e-03    5.68e-03
+    0.60   3.15e-03 |    5.77e-13    1.04e-09    5.59e-04    6.13e-03
+    1.00   4.06e-03 |    5.07e-15    1.21e-15    3.67e-05    3.18e-03
+    1.50   4.97e-03 |    1.52e-20    8.26e-23    6.69e-07    8.86e-04
+    2.50   6.42e-03 |    1.63e-31    6.50e-37    3.41e-10    1.04e-04
+
+[3C] Wave-pumping persistence boundary psi_w,max(p_n) (Ar, ne=1e9 cm^-3, Te=2.5 eV):
+  p_n (mTorr)   psi_max (IA Te/30)   psi_max (Beam-Core 0.15Te)
+        0.014                0.329                        0.841
+        0.060                0.302                        0.636
+        0.200                0.242                        0.409
+        0.400                0.170                        0.265
+        1.000                0.117                        0.000
+  [Module 3 PASSED in 0.16s]
+
+========================================================================================
+MODULE 4: Exact Lambert-W Sagdeev Feedback Law, Generalized F-H & Global Current Balance
+========================================================================================
+[4A] Exact Lambert-W well-depth ceiling psi_max(M0, eta_IEF) and peak capacity (nt/n0)_max:
+     M0  eta_IEF   psi_max    |ne-ni|  (nt/n0)_cap  psi_at_cap
+   0.15     1.00    2.7519   1.39e-17       0.5967      0.1446
+   0.30     1.00    1.8773   2.78e-17       0.3905      0.2132
+   0.30     0.50    1.4051   2.78e-17       0.2644      0.2418
+   0.30     0.20    0.7148   1.11e-16       0.0915      0.2181
+   0.30     0.10    0.1036   0.00e+00       0.0025      0.0487
+   0.50     1.00    1.1683   0.00e+00       0.2015      0.2461
+   0.50     0.60    0.7768   5.55e-17       0.1051      0.2258
+   0.50     0.35    0.3195   1.11e-16       0.0219      0.1304
+   0.50     0.25    0.0000   0.00e+00       0.0000      0.0000
+   0.60     1.00    0.8923   5.55e-17       0.1320      0.2366
+
+[4B] Exact 1D Sagdeev well-depth collapse vs nt/n0 & eta_IEF (M0=0.35, E0=0.40):
+  eta_IEF=1.00 (ceil=1.671) | nt=0.00..0.30:  0.287   0.339   0.420    COLL    COLL
+  eta_IEF=0.50 (ceil=1.183) | nt=0.00..0.30:  0.463   0.725    COLL    COLL    COLL
+  eta_IEF=0.25 (ceil=0.645) | nt=0.00..0.30:   COLL    COLL    COLL    COLL    COLL
+
+[4C] Generalized Forest-Hershkowitz pressure ceiling & transit frequency (mu_Ar = 0.005620):
+  Benchmark                 nu_CX/wpi  nu_iz/wpi nu_rad/wpi  p_max_FH(mT)  f_tr(kHz)
+  Yip 2017 (0.06 mTorr)      9.78e-04   1.24e-03   2.48e-02          1.64       26.1
+  Yip 2017 (0.20 mTorr)      3.26e-03   1.24e-03   2.48e-02          1.64       26.1
+  Hood 2016 (0.40 mTorr)     1.17e-03   3.24e-04   1.02e-02          1.22       22.6
+  Baalrud 2007 (0.50 mT)     1.79e-02   1.36e-03   5.89e-03          0.03       28.6
+  Barnat 2014 (1.00 mT)      3.20e-02   2.65e-03   2.93e-02          1.02       33.0
+  Hood 2020 (0.014 mTorr)    2.15e-04   1.81e-03   2.17e-02          0.82       36.1
+
+[4D] Exact 1D truncated-Maxwellian turning-point bound M0_max(psi_w) (V_R(M0^2/2) > 0):
+  psi_w = 0.20: M0_max = 0.1325 (free-electrode bulk thermal entrance required!)
+  psi_w = 0.35: M0_max = 0.1271 (free-electrode bulk thermal entrance required!)
+  psi_w = 0.50: M0_max = 0.1162 (free-electrode bulk thermal entrance required!)
+  psi_w = 0.80: M0_max = 0.0927 (free-electrode bulk thermal entrance required!)
+  psi_w = 1.20: M0_max = 0.0662 (free-electrode bulk thermal entrance required!)
+  [Module 4 PASSED in 0.00s]
+
+========================================================================================
+MODULE 5: Direct Nonlinear 1D-1V Vlasov-Poisson-CX Kinetic PDE Verification
+========================================================================================
+[5A] Strictly Monotone Adiabatic-Electron Suite (unique Poisson solution, max_res <= 1e-12):
+  V1 Control (phiE=-0.5, nuCX=0)  : dip=0.886->0.791, ft=0.007, u1=1.408(bal=1.394, eta=1.03), dphi=0.0000, Pw=+0.00000, res=1.0e-12 (4.7s)
+  V2 Reflect (phiE=+2.0, nuCX=0)  : dip=0.844->0.726, ft=0.013, u1=1.361(bal=1.346, eta=1.03), dphi=0.0236, Pw=-0.00001, res=3.2e-14 (6.6s)
+  V3 Reflect+CX (nuCX=.005, 1D)   : dip=0.844->-0.000, ft=0.039, u1=0.601(bal=0.600, eta=0.00), dphi=0.0798, Pw=+0.00143, res=9.9e-13 (6.2s)
+  V4a +2D pump (nuPerp=0.004)     : dip=0.844->0.066, ft=0.180, u1=0.682(bal=0.701, eta=0.80), dphi=0.1116, Pw=+0.00200, res=9.9e-13 (6.2s)
+  V4b +2D pump (nuPerp=0.008)     : dip=0.844->0.248, ft=0.271, u1=0.828(bal=0.925, eta=0.66), dphi=0.0770, Pw=-0.00006, res=9.9e-13 (6.2s)
+  V4c +2D pump (nuPerp=0.015)     : dip=0.844->0.497, ft=0.293, u1=1.043(bal=1.164, eta=0.73), dphi=0.0734, Pw=-0.00145, res=9.9e-13 (6.3s)
+  V4d +2D pump (nuPerp=0.025)     : dip=0.844->0.745, ft=0.220, u1=1.125(bal=1.360, eta=0.61), dphi=0.0238, Pw=-0.00022, res=4.0e-13 (6.2s)
+
+[5B] Full 2-Species Kinetic-Electron + Kinetic-Ion Suite (mi/me=100, exact shooting eq, nuPerp=0):
+  K1 2Sp nuCX=0.000    (10.8s): <dip>=0.194 [-0.000,0.567], dip(bar)=0.093, Pwi=+0.01623, Pwe=+0.01282, Qin=0.0017, Qout=0.0164, Ecx=0.0000
+  K2 2Sp nuCX=0.006    (11.0s): <dip>=0.200 [-0.000,0.542], dip(bar)=0.121, Pwi=+0.01309, Pwe=+0.00885, Qin=0.0017, Qout=0.0156, Ecx=0.0008
+  K3 2Sp nuCX=0.050    (11.0s): <dip>=0.167 [-0.000,0.518], dip(bar)=0.108, Pwi=+0.01833, Pwe=+0.01339, Qin=0.0017, Qout=0.0151, Ecx=0.0052
+  K4 2Sp nuCX=0.250    (11.0s): <dip>=0.169 [-0.000,0.416], dip(bar)=0.066, Pwi=+0.03534, Pwe=+0.03049, Qin=0.0017, Qout=0.0154, Ecx=0.0230
+  [Module 5 PASSED in 86.97s]
+
+========================================================================================
+ALL 5 VERIFICATION MODULES PASSED! Total runtime: 96.5s
+========================================================================================

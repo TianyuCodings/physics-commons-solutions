@@ -1,0 +1,88 @@
+====================================================================================
+PC-001763 VERIFICATION SUITE: Magnetic Presheath at an Electron-Collecting Electrode
+====================================================================================
+
+[Suite 1] Physical Scale Hierarchy & Magnetization Regimes
+  Case                           | beta_B |  eps_e | lDe(mm) | lDi(mm) | reB(mm) | ri/reB | Reg
+  Scheiner 2015 He, B=10 G       |  0.139 | 0.0235 |  0.4258 |  0.0728 |  3.0980 |   14.5 | I
+  Scheiner 2015 He, B=50 G       |  0.697 | 0.1176 |  0.4258 |  0.0728 |  0.6196 |   14.5 | II
+  Scheiner 2015 He, B=200 G      |  2.789 | 0.4702 |  0.4258 |  0.0728 |  0.1549 |   14.5 | III
+  Lab Ar ICP, n=1e16, B=50 G     |  0.156 | 0.0243 |  0.1051 |  0.0166 |  0.6828 |   42.3 | I
+  Lab Ar ICP, n=1e16, B=200 G    |  0.624 | 0.0974 |  0.1051 |  0.0166 |  0.1707 |   42.3 | II
+  Lab Ar ICP, n=1e16, B=1000 G   |  3.118 | 0.4869 |  0.1051 |  0.0166 |  0.0341 |   42.3 | III
+  Tokamak SOL D, n=1e19, B=2 T   |  1.972 | 1.3943 |  0.0105 |  0.0105 |  0.0075 |   42.9 | III
+  Tokamak Div D, n=1e20, B=2 T   |  0.624 | 0.4409 |  0.0024 |  0.0024 |  0.0053 |   42.9 | III
+  [PASS] Suite 1: All scale-separation identities and regime boundaries verified.
+
+[Suite 2] Exact Quasineutral Fluid Theory & Linearized Non-Neutral Eigenmodes
+    psi |   chi_s |    wy_s |    wz_s |   w_par | d90/reB | sqrt(2chi) | C3=R/chi^3
+     10 |  0.0153 | -0.0008 |  0.1750 |  1.0152 |  5.7034 |     0.1750 |   0.666344
+     30 |  0.1438 | -0.0222 |  0.5359 |  1.1340 |  5.5347 |     0.5364 |   0.666634
+     45 |  0.3466 | -0.0828 |  0.8284 |  1.2929 |  5.2966 |     0.8326 |   0.666654
+     60 |  0.6931 | -0.2301 |  1.1547 |  1.5000 |  4.9580 |     1.1774 |   0.666661
+     75 |  1.3516 | -0.5900 |  1.5347 |  1.7412 |  4.4984 |     1.6442 |   0.666662
+     85 |  2.4401 | -1.2335 |  1.8327 |  1.9128 |  4.0787 |     2.2091 |   0.666662
+     89 |  4.0483 | -2.0576 |  1.9654 |  1.9825 |  3.8500 |     2.8454 |   0.666666
+  Linearized slow mode vs QN (-0.3583): beta_B=0.2 -> -0.3582, beta_B=2.0 -> -0.3574, beta_B=10.0 -> -0.3306
+  Sub-Bohm oscillatory window (psi=20, v_iso<v0<1): max |Im(lam)| = 185.0
+  [PASS] Suite 2: All fluid Chodura/Bohm identities and 5-mode dispersion checks verified.
+
+[Suite 3] Exact Collisionless Kinetic (Te/Ti >> 1) Helix-Scraping Theory & Stress Balance
+  Exact small-psi linear slope c1 = 0.5195092944
+  Exact kinetic-fluid crossover angle psi_cross = 70.6555 deg (alpha = 19.3445 deg)
+   psi |  ne0_1D  ne0_3D | chi_kin  chi_fl | |ux(0)|   uy(0)   uz(0) | d90/re d90/sin |    ferr
+    10 |  0.9093  0.9107 |  0.0951  0.0153 |  0.8630 -0.0429  0.0912 |  0.384   2.213 | 2.1e-05
+    30 |  0.7266  0.7273 |  0.3193  0.1438 |  0.9501 -0.1526  0.3161 |  1.100   2.199 | 1.3e-04
+    45 |  0.5869  0.5874 |  0.5329  0.3466 |  0.9606 -0.2671  0.5124 |  1.550   2.193 | 3.1e-04
+    60 |  0.4417  0.4422 |  0.8171  0.6931 |  0.9023 -0.4237  0.7216 |  1.916   2.212 | 5.0e-04
+    75 |  0.2826  0.2832 |  1.2636  1.3516 |  0.7290 -0.6521  0.9230 |  2.160   2.236 | 1.3e-03
+    85 |  0.1498  0.1501 |  1.8985  2.4401 |  0.4638 -0.8763  1.0280 |  2.162   2.170 | 3.1e-03
+    89 |  0.0641  0.0635 |  2.7478  4.0483 |  0.2189 -0.9992  1.0518 |  1.923   1.924 | 1.9e-02
+  Momentum balance at psi=60, x=0.10 re: Txx/Te=0.480, dPxy=-0.1290 vs d(nuxuy)=-0.0190, res_x=-0.0033, res_y=+0.0022
+  [PASS] Suite 3: Exact kinetic 1D integral, universal d90~2.2*re*sin(psi), and gyroviscous stress balance verified.
+
+[Suite 4] Full Non-Neutral 1D-3V Fluid-Poisson Verification (tau=0.03, M0=1.02)
+  4a. Magnetization sweep (psi=60 deg, e*phi_w/Te=4.0):
+  beta_B    eps |  x_5% x/lDe | chi(5%)  v(5%)  wy(5%) wz(5%) |  Fp/Fe |  v(0) wz(0)
+    0.10 0.0171 |  0.55  5.56 |  0.8320 1.0375 -0.2599 1.1597 |  33.31 | 3.103 1.211
+    0.20 0.0341 |  1.07  5.44 |  0.7178 0.9432 -0.2450 1.1537 |  33.28 | 3.081 1.280
+    0.50 0.0853 |  2.57  5.22 |  0.5503 0.8179 -0.1988 1.1308 |  33.12 | 2.729 1.593
+    1.00 0.1707 |  4.79  4.87 |  0.3882 0.7113 -0.1353 1.0870 |  32.76 | 1.944 2.280
+    2.00 0.3413 |  8.62  4.38 |  0.2441 0.6181 -0.0716 1.0189 |  31.79 | 1.690 2.736
+  4b. Bias-independence check at fixed beta_B=1.0 (psi=60, tau=0.03):
+    e*phi_w/Te= 0.5 | x_5%= 1.81, chi(5%)=0.3946, v(5%)=0.7142, wy(5%)=-0.1364
+    e*phi_w/Te= 4.0 | x_5%= 4.72, chi(5%)=0.4262, v(5%)=0.7234, wy(5%)=-0.1433
+    e*phi_w/Te=10.0 | x_5%= 7.74, chi(5%)=0.4161, v(5%)=0.7206, wy(5%)=-0.1433
+  4c. Angle sweep at beta_B=0.12 (Regime I, tau=0.03, e*phi_w/Te=4.0):
+    psi=  40 | chi_qn=0.2467, chi(5%)=0.8024 | wz_qn=0.7286, wz(5%)=0.7460 | v(5%)=1.1979 | x_5%/lDe=4.33
+    psi=  60 | chi_qn=0.6733, chi(5%)=0.8326 | wz_qn=1.1552, wz(5%)=1.1639 | v(5%)=1.0306 | x_5%/lDe=5.56
+    psi=  75 | chi_qn=1.3318, chi(5%)=1.2576 | wz_qn=1.5351, wz(5%)=1.5138 | v(5%)=0.8479 | x_5%/lDe=7.41
+  [PASS] Suite 4: Full non-neutral 1D-3V fluid-Poisson verified across beta_B, phi_w, and psi.
+
+[Suite 5] Full Self-Consistent 1D-3V Kinetic Boris-Orbit Poisson (tau=0.03, e*phi_w/Te=3.0)
+  5a. Magnetization sweep at psi=60 deg (Chodura-satisfying inflow vpar_cut=0.35):
+  beta_B    eps |     nf     res |  x_5% x/lDe | chi(5%) |ux(5%)|  uy(5%) | |ux(0)|  uz(0)
+    0.20 0.0341 | 0.9973 8.2e-05 |  0.94  4.69 |  0.5841   0.8212 -0.4336 |   2.503  0.870
+    0.50 0.0853 | 0.9974 1.6e-04 |  2.15  4.31 |  0.4331   0.6958 -0.3458 |   2.193  1.248
+    1.00 0.1707 | 0.9983 1.6e-04 |  3.94  3.94 |  0.2577   0.5731 -0.2153 |   1.684  1.807
+    2.00 0.3413 | 0.9980 8.6e-04 |  7.15  3.58 |  0.1458   0.5045 -0.0789 |   1.531  2.186
+    4.00 0.6827 | 0.9991 4.1e-03 | 13.95  3.49 |  0.0753   0.4778 -0.0296 |   1.498  2.296
+  5b. Angle sweep at beta_B=0.20 (Chodura-satisfying inflow vpar_cut=0.35, Lam_C=0.086):
+    psi=  20 | res=8.3e-04 | x_5%= 0.70, chi(5%)=0.1606 | |ux(5%)|=0.9631, uy(5%)=-0.0781 | d50=0.071, d80=0.190, d80/sin=0.554
+    psi=  45 | res=5.7e-04 | x_5%= 0.84, chi(5%)=0.3376 | |ux(5%)|=0.8825, uy(5%)=-0.2953 | d50=0.315, d80=0.954, d80/sin=1.350
+    psi=  60 | res=8.2e-05 | x_5%= 0.94, chi(5%)=0.5841 | |ux(5%)|=0.8212, uy(5%)=-0.4336 | d50=0.492, d80=1.272, d80/sin=1.469
+    psi=  75 | res=4.0e-04 | x_5%= 1.17, chi(5%)=0.8429 | |ux(5%)|=0.5437, uy(5%)=-0.6710 | d50=0.684, d80=1.609, d80/sin=1.666
+    psi=  82 | res=6.8e-03 | x_5%= 1.34, chi(5%)=1.1477 | |ux(5%)|=0.4038, uy(5%)=-0.8151 | d50=0.615, d80=1.638, d80/sin=1.654
+  [PASS] Suite 5: Full non-neutral 1D-3V kinetic Boris-orbit Poisson verified across beta_B and psi.
+
+[Suite 6] Exact 3D Magnetized-Ion Vlasov Verification of Boltzmann Ion Density (psi=60 deg)
+  chi_w= 2.0, ri/re=14.5 | x=0.5: ni/nB=0.94650 (1D-LC=0.94411) | x=1.0: ni/nB=0.96167 (1D-LC=0.96168) | x=2.0: ni/nB=0.97033 (1D-LC=0.97072)
+  chi_w= 5.0, ri/re=14.5 | x=0.5: ni/nB=0.99742 (1D-LC=0.99726) | x=1.0: ni/nB=0.99908 (1D-LC=0.99867) | x=2.0: ni/nB=0.99917 (1D-LC=0.99901)
+  chi_w=10.0, ri/re=14.5 | x=0.5: ni/nB=0.99992 (1D-LC=0.99997) | x=1.0: ni/nB=0.99992 (1D-LC=0.99999) | x=2.0: ni/nB=1.00000 (1D-LC=1.00000)
+  chi_w=50.0, ri/re=14.5 | x=0.5: ni/nB=1.00000 (1D-LC=1.00000) | x=1.0: ni/nB=1.00000 (1D-LC=1.00000) | x=2.0: ni/nB=1.00000 (1D-LC=1.00000)
+  chi_w=10.0, ri/re= 1.5 | x=0.5: ni/nB=0.99992 (1D-LC=0.99997) | x=1.0: ni/nB=0.99992 (1D-LC=0.99999) | x=2.0: ni/nB=1.00000 (1D-LC=1.00000)
+  [PASS] Suite 6: Exact 3D magnetized-ion Boltzmann response & finite-bias loss cone verified.
+
+====================================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 71.1 s.
+====================================================================================

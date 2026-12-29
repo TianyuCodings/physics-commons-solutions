@@ -1,0 +1,110 @@
+PC-001693 Verification Suite: Sharp Formulation of the AdS Weak Gravity Conjecture
+
+==============================================================================
+SUITE 1: General-d Osborn-Petkou Dictionary & Flat-Space Recovery
+==============================================================================
+  D=4 (d=3): C_J_geom=0.202642, C_T_geom=2.431708, C_T/C_J coeff=12.000000, c_d=0.166667 (exact)
+  D=5 (d=4): C_J_geom=0.607927, C_T_geom=4.052847, C_T/C_J coeff=6.666667, c_d=0.225000 (exact)
+  D=6 (d=5): C_J_geom=1.548074, C_T_geom=7.740368, C_T/C_J coeff=5.000000, c_d=0.266667 (exact)
+  D=7 (d=6): C_J_geom=3.870184, C_T_geom=16.254773, C_T/C_J coeff=4.200000, c_d=0.297619 (exact)
+  [PASS] Suite 1: Exact Osborn-Petkou dictionary, Ward identities, and flat-space limit verified.
+
+==============================================================================
+SUITE 2: Theorem 1 — Exact Two-Sided AdS_2 BF Window & Refutation of 2503.05862 Sec. 5
+==============================================================================
+  Planar (eta -> inf) BPS AdS_2 BF window [Delta_-(inf), Delta_+(inf)]:
+    D=4 (d=3): [0.550510, 5.449490], unitarity=(d-2)/2=0.5, P(d)=-1
+    D=5 (d=4): [0.803848, 11.196152], unitarity=(d-2)/2=1.0, P(d)=+8
+    D=6 (d=5): [1.055728, 18.944272], unitarity=(d-2)/2=1.5, P(d)=+31
+    D=7 (d=6): [1.306936, 28.693064], unitarity=(d-2)/2=2.0, P(d)=+74
+  Exact BPS NH-BF turn-off horizon radius eta_-(Delta, D) (for eta < eta_-, q2_NHBF > Delta^2):
+    D=4: Delta= 1.0->eta_-=0.45180, Delta= 2.0->eta_-=0.25159, Delta= 3.0->eta_-=0.19354, Delta= 5.0->eta_-=0.14360
+    D=5: Delta= 2.0->eta_-=0.47330, Delta= 3.0->eta_-=0.34930, Delta= 4.0->eta_-=0.28954, Delta=11.0->eta_-=0.16211
+    D=7: Delta= 4.0->eta_-=0.50875, Delta=10.0->eta_-=0.28317, Delta=28.0->eta_-=0.16159
+  [PASS] Suite 2: All Theorem 1 identities, BPS windows, and refutation of 2503.05862 Sec. 5 verified.
+
+==============================================================================
+SUITE 3: Theorem 2 — Global Scalar Instability, Small-eta Law, Merger Curve & Supremum Law
+==============================================================================
+  Small-eta asymptotics verification (exact universal coefficient -d/(d-2)):
+    D=4, Delta=2.0: q2_SR(0.015)=3.99726576, (1 - q2/Delta^2)/eta^2 = 3.038044 (exact d/(d-2) = 3.000000, rel err 1.27e-02)
+    D=4, Delta=4.0: q2_SR(0.015)=15.98897591, (1 - q2/Delta^2)/eta^2 = 3.062246 (exact d/(d-2) = 3.000000, rel err 2.07e-02)
+    D=5, Delta=2.0: q2_SR(0.015)=3.99818996, (1 - q2/Delta^2)/eta^2 = 2.011160 (exact d/(d-2) = 2.000000, rel err 5.58e-03)
+    D=5, Delta=4.0: q2_SR(0.015)=15.99280081, (1 - q2/Delta^2)/eta^2 = 1.999775 (exact d/(d-2) = 2.000000, rel err 1.12e-04)
+    D=6, Delta=3.0: q2_SR(0.015)=8.99662481, (1 - q2/Delta^2)/eta^2 = 1.666763 (exact d/(d-2) = 1.666667, rel err 5.76e-05)
+    D=7, Delta=4.0: q2_SR(0.015)=15.99460167, (1 - q2/Delta^2)/eta^2 = 1.499537 (exact d/(d-2) = 1.500000, rel err 3.08e-04)
+  Exact holographically regularized variational bounds q2_SR <= R_reg[phi] < Delta^2 at eta = eta_-:
+    D=4, Delta= 1.00, eta_-=0.45180: q2_SR/Delta^2=0.514958 <= R_reg[phi_exp]/Delta^2=0.595228 < 1
+    D=4, Delta= 2.00, eta_-=0.25159: q2_SR/Delta^2=0.777691 <= R_reg[phi_exp]/Delta^2=0.838780 < 1
+    D=4, Delta= 5.45, eta_-=0.13685: q2_SR/Delta^2=0.922648 <= R_reg[phi_exp]/Delta^2=0.952205 < 1
+    D=4, Delta=10.00, eta_-=0.09854: q2_SR/Delta^2=0.958431 <= R_reg[phi_exp]/Delta^2=0.976000 < 1
+    D=4, Delta=25.00, eta_-=0.06126: q2_SR/Delta^2=0.983539 <= R_reg[phi_exp]/Delta^2=0.991079 < 1
+    D=5, Delta= 2.00, eta_-=0.47330: q2_SR/Delta^2=0.654004 <= R_reg[phi_iso]/Delta^2=0.699780 < 1
+    D=5, Delta= 4.00, eta_-=0.28954: q2_SR/Delta^2=0.833752 <= R_reg[phi_iso]/Delta^2=0.872579 < 1
+    D=5, Delta=11.20, eta_-=0.16054: q2_SR/Delta^2=0.942207 <= R_reg[phi_iso]/Delta^2=0.961767 < 1
+    D=5, Delta=25.00, eta_-=0.10523: q2_SR/Delta^2=0.974325 <= R_reg[phi_iso]/Delta^2=0.984158 < 1
+    D=6, Delta= 3.00, eta_-=0.49432: q2_SR/Delta^2=0.692343 <= R_reg[phi_iso]/Delta^2=0.712181 < 1
+    D=6, Delta=19.00, eta_-=0.16271: q2_SR/Delta^2=0.953658 <= R_reg[phi_iso]/Delta^2=0.960673 < 1
+    D=7, Delta= 4.00, eta_-=0.50875: q2_SR/Delta^2=0.709767 <= R_reg[phi_iso]/Delta^2=0.720229 < 1
+    D=7, Delta=28.70, eta_-=0.15952: q2_SR/Delta^2=0.961040 <= R_reg[phi_iso]/Delta^2=0.964293 < 1
+  Exact merger curve eta_*(Delta, D) across D = 4, 5, 6, 7:
+    D=4: Delta=  1.00: eta_-=0.4518 < eta_*=0.64999 (q2(eta_*)/Delta^2=0.1430); Delta=  1.50: eta_-=0.3109 < eta_*=0.40967 (q2(eta_*)/Delta^2=0.4388); Delta=  2.00: eta_-=0.2516 < eta_*=0.32304 (q2(eta_*)/Delta^2=0.5869)
+         Delta=  3.00: eta_-=0.1935 < eta_*=0.24338 (q2(eta_*)/Delta^2=0.7315); Delta=  5.45: eta_-=0.1369 < eta_*=0.16941 (q2(eta_*)/Delta^2=0.8562); Delta= 10.00: eta_-=0.0985 < eta_*=0.12102 (q2(eta_*)/Delta^2=0.9230); Delta= 20.00: eta_-=0.0687 < eta_*=0.08398 (q2(eta_*)/Delta^2=0.9619)
+    D=5: Delta=  1.50: eta_-=0.6204 < eta_*=0.96178 (q2(eta_*)/Delta^2=0.1949); Delta=  2.00: eta_-=0.4733 < eta_*=0.66874 (q2(eta_*)/Delta^2=0.3820); Delta=  3.00: eta_-=0.3493 < eta_*=0.46597 (q2(eta_*)/Delta^2=0.5892)
+         Delta=  4.00: eta_-=0.2895 < eta_*=0.37796 (q2(eta_*)/Delta^2=0.6944); Delta= 11.20: eta_-=0.1606 < eta_*=0.20270 (q2(eta_*)/Delta^2=0.8935); Delta= 20.00: eta_-=0.1181 < eta_*=0.14811 (q2(eta_*)/Delta^2=0.9408)
+    D=6: Delta=  2.50: eta_-=0.5735 < eta_*=0.85540 (q2(eta_*)/Delta^2=0.3455); Delta=  5.00: eta_-=0.3471 < eta_*=0.46524 (q2(eta_*)/Delta^2=0.6702); Delta= 18.94: eta_-=0.1630 < eta_*=0.20829 (q2(eta_*)/Delta^2=0.9146)
+    D=7: Delta=  3.00: eta_-=0.6416 < eta_*=0.99997 (q2(eta_*)/Delta^2=0.3195); Delta=  4.00: eta_-=0.5087 < eta_*=0.73454 (q2(eta_*)/Delta^2=0.4804); Delta= 10.00: eta_-=0.2832 < eta_*=0.37480 (q2(eta_*)/Delta^2=0.7928)
+         Delta= 28.69: eta_-=0.1595 < eta_*=0.20574 (q2(eta_*)/Delta^2=0.9284)
+  D=4 planar alt-quant critical dimension: Delta_alt,*(4) = 0.6693842 (> Delta_-(inf)=0.550510, > Delta_neutral_BF=0.633975)
+    Delta=0.52: q2_NHBF(inf)=+0.42080 > 0, q2_SR(inf)=-0.005112 < 0
+    Delta=0.60: q2_NHBF(inf)=+0.12000 > 0, q2_SR(inf)=-0.039961 < 0
+    D=5,6,7: confirmed NO planar bound state above unitarity.
+  All-eta profile verification of Global Supremum Law sup_eta q2_inst = max(Delta^2, q2_NHBF(inf)):
+    D=4, Delta= 2.0 [light (Delta <= Delta_+(inf))]: max_grid=3.9951 <= sup_exact=4.0000
+    D=4, Delta= 8.0 [heavy (Delta > Delta_+(inf))]: max_grid=82.9667 <= sup_exact=83.0000
+    D=5, Delta= 2.0 [light (Delta <= Delta_+(inf))]: max_grid=3.9968 <= sup_exact=4.0000
+    D=5, Delta=15.0 [heavy (Delta > Delta_+(inf))]: max_grid=251.8989 <= sup_exact=252.0000
+  [PASS] Suite 3: All Theorem 2 analytical and numerical results verified.
+
+==============================================================================
+SUITE 4: Theorem 3 — Exact Spin-1/2 (Dirac Fermion) Channel on Spherical RN-AdS_D
+==============================================================================
+  Planar (eta -> inf) BPS Dirac fermion window [Delta_f,-(inf), Delta_f,+(inf)]:
+    D=4 (d=3): [0.878680, 5.121320], unitarity=(d-1)/2=1.0
+    D=5 (d=4): [1.101021, 10.898979], unitarity=(d-1)/2=1.5
+    D=6 (d=5): [1.339746, 18.660254], unitarity=(d-1)/2=2.0
+    D=7 (d=6): [1.583592, 28.416408], unitarity=(d-1)/2=2.5
+  D=4 BPS Dirac exclusion: confirmed Disc < 0 for ALL eta < 1/3 (unique tangent at eta=1/3, Delta_f=7.5).
+  D>=5 BPS Dirac: Disc > 0 for all eta > 0, but Delta_f,-(eta) ~ eta^{-2} -> +inf as eta -> 0.
+  [PASS] Suite 4: All Theorem 3 spin-1/2 Dirac fermion thresholds and D=4 exclusion verified.
+
+==============================================================================
+SUITE 5: Theorem 4 — Finite-R Constrained-Wormhole GPI Positivity No-Go (2611.33415 Sec. 6)
+==============================================================================
+  D=4 (Phi_hat=1.2, beta=20, ell_cross=1.90e+04): at ell=300*ell_cross=5.71e+06,
+    log k2^IR=7.6005e+04 (flat=7.6011e+04, R0*=2.255e+04), yet 2*beta*W=1.284e+07 and 2*log k1=9.790e+25 >> log k2^IR!
+  D=5 (Phi_hat=1.2, beta=20, ell_cross=9.75e+05): at ell=300*ell_cross=2.93e+08,
+    log k2^IR=4.3293e+12 (flat=4.3297e+12, R0*=9.705e+05), yet 2*beta*W=1.952e+17 and 2*log k1=5.996e+48 >> log k2^IR!
+  D=6 (Phi_hat=1.2, beta=20, ell_cross=4.12e+07): at ell=300*ell_cross=1.23e+10,
+    log k2^IR=3.1795e+23 (flat=3.1799e+23, R0*=3.925e+07), yet 2*beta*W=3.767e+30 and 2*log k1=3.551e+77 >> log k2^IR!
+  Worldline-force bridge d(I_p/beta)/dr = -(m/sqrt(f)) F_LMS(r) & F_LMS'(R0*)>0 <=> z>R(eta*) verified.
+  [PASS] Suite 5: All Theorem 4 finite-R constrained-wormhole No-Go results verified.
+
+==============================================================================
+SUITE 6: Theorem 5 — Top-Down Holographic Audit & Candidate-Bound Separation
+==============================================================================
+  AdS_5 x S^5 (U(1)_R): Delta_+(inf) = 11.19615 => chiral primaries k=2..11 destabilize planar RN-AdS_5; k>=12 do not.
+  AdS_5 x Y^{p,q} (1<=q<p<=100): U(1)_R has q_hat^2/Delta^2 <= 1 everywhere (BPS), while U(1)_F has O_2 in (3.0151, 7.7708) > 3 > gamma_5^-1=1.5!
+  AdS_4 x S^7/Z_k (U(1)_R): Delta_+(inf) = 5.44949 => BPS scalars Delta=1..5 destabilize planar RN-AdS_4; Delta>=6 do not.
+  AdS_7 x S^4 (6d (2,0), U(1)_diag): CFT gives q_hat^2/Delta^2 = 1.250000 = 5/4 = gamma_7(0)^-1;
+    matches 11D SUGRA massive dilaton varphi_2 (Delta=4, m^2 R^2=-8, alpha^2/2=1/5=1/(D-2), gamma_7(alpha)=1).
+  Strict separation of candidate bounds (evaluated at representative (D, Delta, eta)):
+    D=4: NN-Eq(16) < PBE_min < Delta^2 <= sup_eta q2_inst < R(inf)^2 Delta^2 < Moitra(eta=2) verified.
+    D=5: NN-Eq(16) < PBE_min < Delta^2 <= sup_eta q2_inst < R(inf)^2 Delta^2 < Moitra(eta=2) verified.
+    D=6: NN-Eq(16) < PBE_min < Delta^2 <= sup_eta q2_inst < R(inf)^2 Delta^2 < Moitra(eta=2) verified.
+    D=7: NN-Eq(16) < PBE_min < Delta^2 <= sup_eta q2_inst < R(inf)^2 Delta^2 < Moitra(eta=2) verified.
+  [PASS] Suite 6: All top-down holographic checks and candidate-bound separations verified.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED CLEANLY in 30.87s (exit 0).
+==============================================================================

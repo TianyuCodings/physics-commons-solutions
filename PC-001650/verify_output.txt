@@ -1,0 +1,69 @@
+====================================================================================
+PC-001650 VERIFICATION SUITE (Pure Python stdlib + NumPy + SciPy)
+====================================================================================
+
+[1] Analytical Hydrodynamic Scales, Mixing Criterion, & Matern-1 Theory
+  c/2 convention (c_bih=0.030):
+    q_B^dr = 0.4657, lambda_B^dr = 13.49 (k_d^1024 = 75.9), q_0 = 0.8338
+    |E_dr(q_B)| = 0.00902 => zeta_mix ~ 0.0225
+    tau_P(emul, q_B^dr) = 315.5 => k_*^emul = 10.05
+  c/4 convention (c_bih=0.015):
+    q_B^dr = 0.5666, lambda_B^dr = 11.09 (k_d^1024 = 92.3), q_0 = 1.0306
+    |E_dr(q_B)| = 0.01003 => zeta_mix ~ 0.0251
+    tau_P(emul, q_B^dr) = 237.5 => k_*^emul = 11.58
+  Mixed-phase polar screening (independent of c_bih):
+    alpha_eff = 0.00050, q_P = sqrt(alpha_eff/k_P) = 0.22361 (k_P^1024 = 36.44)
+    tau_P(mix, q_P/sqrt(2)) = 1333.3 => k_*^mix = 4.89
+  Zero-shape-param Matern-1 mixed-phase spectrum slopes (L=1024):
+    Range I  (k=1..3,  unsteady):  +0.753  (asymptotic +1.000; Stokes rho=0: -1.013)
+    Range II (k=20..70, 25..80):   -2.100, -2.402
+    Range III (k=75..180):         -4.286  (asymptotic -5.000)
+
+[2] Exact PDE Solver Validation (float64: Passive Lyapunov Law + Bend Instability)
+  Passive dissipation (zeta=0): d(E+F)/dt = -2.839169e-06, -D_tot = -2.839206e-06, rel_err = 1.33e-05
+  Linear bend growth rate:      Omega_th = 0.0503440, Omega_num = 0.0503432, rel_err = 1.68e-05
+
+[3] Direct 2D Pseudo-Spectral PDE Simulations of Carenza-Biferale-Gonnella Model
+  Run             mode     zeta  L    | lv    la    k_pk  f>1    Prms  | Sa     f_pas Sadv   | R-I(E)  R-I(sa) R-I(stk) R-II(25..80) R-III 
+  --------------------------------------------------------------------------------------------------------------------------------------
+  ns_z0.013       ns       0.013  320 |  23.2  10.3   3.2 0.1990 0.940 |   32.0 0.404 +0.000 |   -0.45   +1.04    -1.25        -1.09  -2.05
+  ns_z0.020       ns       0.020  320 |  25.9  11.0  12.8 0.0743 0.762 |   24.1 0.333 +0.000 |   +0.85   +2.34    -0.61        -1.42  -2.32
+  ns_z0.030       ns       0.030  320 |  32.0  13.3  12.8 0.0142 0.592 |   16.0 0.258 +0.000 |   +0.75   +2.49    -0.54        -1.90  -3.45
+  ns_z0.050_L448  ns       0.050  448 |  33.3  13.9   9.1 0.0004 0.471 |   16.9 0.205 +0.000 |   +0.29   +1.76    -1.07        -1.92  -4.03
+  unstdy_z0.050   unsteady 0.050  320 |  34.2  14.1  12.8 0.0004 0.469 |   16.6 0.204 -0.000 |   +0.74   +2.45    -0.65        -2.02  -4.01
+  stokes_z0.050   stokes   0.050  320 |  57.2  14.4   3.2 0.0002 0.492 |   20.3 0.221 -0.000 |   -1.37   +0.37    -1.37        -1.91  -4.17
+
+[4] Zero-Free-Parameter Wiener-Khinchin Unsteady-Stokes Verification: E(k)/E_Stokes(k) vs T_US(k)
+  ns_z0.013:
+    k_sim= 1 (k_1024= 3.2): measured E/E_Stokes = 0.2379,  predicted T_US(WK) = 0.3296,  |diff| = 0.0917
+    k_sim= 2 (k_1024= 6.4): measured E/E_Stokes = 0.3915,  predicted T_US(WK) = 0.2914,  |diff| = 0.1001
+    k_sim= 3 (k_1024= 9.6): measured E/E_Stokes = 0.5749,  predicted T_US(WK) = 0.5724,  |diff| = 0.0025
+    k_sim= 4 (k_1024=12.8): measured E/E_Stokes = 0.7479,  predicted T_US(WK) = 0.7047,  |diff| = 0.0433
+    k_sim= 6 (k_1024=19.2): measured E/E_Stokes = 0.9092,  predicted T_US(WK) = 0.8864,  |diff| = 0.0228
+    k_sim= 8 (k_1024=25.6): measured E/E_Stokes = 0.9614,  predicted T_US(WK) = 0.9498,  |diff| = 0.0115
+    k_sim=12 (k_1024=38.4): measured E/E_Stokes = 0.9948,  predicted T_US(WK) = 0.9851,  |diff| = 0.0097
+  ns_z0.050_L448:
+    k_sim= 1 (k_1024= 2.3): measured E/E_Stokes = 0.1351,  predicted T_US(WK) = 0.1799,  |diff| = 0.0448
+    k_sim= 2 (k_1024= 4.6): measured E/E_Stokes = 0.3442,  predicted T_US(WK) = 0.3011,  |diff| = 0.0432
+    k_sim= 3 (k_1024= 6.9): measured E/E_Stokes = 0.5441,  predicted T_US(WK) = 0.4718,  |diff| = 0.0724
+    k_sim= 4 (k_1024= 9.1): measured E/E_Stokes = 0.7105,  predicted T_US(WK) = 0.6649,  |diff| = 0.0455
+    k_sim= 6 (k_1024=13.7): measured E/E_Stokes = 0.8717,  predicted T_US(WK) = 0.8261,  |diff| = 0.0456
+    k_sim= 8 (k_1024=18.3): measured E/E_Stokes = 0.9333,  predicted T_US(WK) = 0.9097,  |diff| = 0.0236
+    k_sim=12 (k_1024=27.4): measured E/E_Stokes = 0.9803,  predicted T_US(WK) = 0.9635,  |diff| = 0.0168
+  unstdy_z0.050:
+    k_sim= 1 (k_1024= 3.2): measured E/E_Stokes = 0.1970,  predicted T_US(WK) = 0.2293,  |diff| = 0.0324
+    k_sim= 2 (k_1024= 6.4): measured E/E_Stokes = 0.6440,  predicted T_US(WK) = 0.5981,  |diff| = 0.0459
+    k_sim= 3 (k_1024= 9.6): measured E/E_Stokes = 0.7646,  predicted T_US(WK) = 0.7401,  |diff| = 0.0245
+    k_sim= 4 (k_1024=12.8): measured E/E_Stokes = 0.8234,  predicted T_US(WK) = 0.8079,  |diff| = 0.0155
+    k_sim= 6 (k_1024=19.2): measured E/E_Stokes = 0.9247,  predicted T_US(WK) = 0.9189,  |diff| = 0.0058
+    k_sim= 8 (k_1024=25.6): measured E/E_Stokes = 0.9664,  predicted T_US(WK) = 0.9624,  |diff| = 0.0040
+    k_sim=12 (k_1024=38.4): measured E/E_Stokes = 0.9881,  predicted T_US(WK) = 0.9856,  |diff| = 0.0024
+
+[5] Zero-Shape-Parameter Matern-1 Self-Convolution & Miesowicz Dissipation Check
+  Mixed-phase (z=0.050, L=448, k_1024 in [10, 165], ZERO shape params, q_P=0.2236):
+    R^2(log C_sigma) = 0.9335,  R^2(log E) = 0.9705
+  Miesowicz polar dissipation fraction (flat across k_1024 in [15,100]):
+    z=0.013: sim=0.404 (shell std=0.021, homog th=0.369)
+    z=0.050: sim=0.205 (shell std=0.011, homog th=0.128)
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 39.7s!

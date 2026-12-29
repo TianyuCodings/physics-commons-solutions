@@ -1,0 +1,28 @@
+=== SUITE 1: Theorems 1 & 2 (Central Inversion, Twist Bounds, SL(2,R) Branching) ===
+  [PASS #01] Theorem 1: Central inversion eigenvalue I = -1 verified for all polar & axial modes (l=2..20, p=0..10)
+  [PASS #02] Theorem 2a: Twist T = w - m >= 1 with T=1 iff (l, m=l, p=0)_s (l >= 2)
+  [PASS #03] Theorem 2b: V_{T=3}^{even} = D^+_{3/2} (+) D^+_{5/2} (+) D^+_{7/2} (max lowest weight 7/2 < 15/2 => (+++) = 0)
+
+=== SUITE 2: Rational Q Verification of lam_j Formula & Dias-Santos (1705.03065) ===
+  [PASS #04] lam_j partial-fraction identity, strict negativity, and monotonicity verified over Q for j=0..100
+  [PASS #05] All 4 published DHS/DS rational geon frequency shifts (l=2, 3, 4, 6) matched identically over Q
+  [PASS #06] DS (1705.03065) Eqs. (925)-(926) matched identically over Q; C[4,6;4,6]=-1124671/646646; holo ratio=13.0124 vs |da8|/|da2|=0.89794, E8/E2=2.4189
+  [PASS #07] Rational l0=5 geon discriminant Disc(5,3) = -58333267925094959/1244260716120922500 = -0.046881869024 < 0
+
+=== SUITE 3: Direct 3+1 Vacuum Einstein PDE Checks (Pole-Free Conformal Palatini) ===
+  [PASS #08] Direct 3+1 PDE single modes l=2..6: |E1|<1e-9, |E2|<1e-4, M_l & E/J <1e-12, C_ll <1e-10, (+++) <1e-12
+  [PASS #09] Out-of-sample 3+1 PDE check at l=15 (j=13): C_PDE=-0.760446074104, formula=-0.760446074114, rel_err=1.36e-11
+  [PASS #10] Mixed-triple (+++) vanishing & l=1 polar / dyn-axial PDE check: |E2|=1.10e-06, (2,2,3)=7.94e-15, (2,3,3)=5.59e-15
+  [PASS #11] Gauge invariance of C[2,2;2,2]: |Delta_L(dH2)|=2.27e-09, |dC/C|=4.65e-15
+  [PASS #12] Pair (2,3) 3+1 PDE vs SL(2,R): C[2,3;2,3]=-3.889682539680, C[4,2;3,3]=-2.357924193282 (<1e-10)
+  [PASS #13] Pair (4,6) 3+1 PDE vs SL(2,R): C[4,6;4,6]=-1.739237542641 != 0, C[2,6;4,4]=-1.090756046925, C[8,4;6,6]=-1.158886642774 (<1e-10)
+  [PASS #14] Direct 3+1 PDE confirmation of l0=5 geon instability: Disc_PDE=-0.046881869114 (gamma=0.1082611070)
+  [PASS #15] 4-distinct-mode quartet C[2,7;4,5]: PDE=-0.798351679321, SL(2,R)=-0.798351679338 (rel_err=2.15e-11)
+
+=== SUITE 4: Geon Stability Dichotomy, Coherent-State Orbit & Dual-Cascade ODE ===
+  [PASS #16] Geon stability l0=2..60: k=1 boost zero-mode |D-D+-G^2|=1.95e-14; stable l0<=4, unstable all l0>=5 (l0=60 peak k=40, l0*gamma=1.8094)
+  [PASS #17] Boosted (2,2,0)_s coherent-state orbit: |i da/dt - W a|/|W a|=3.23e-16, H_res/(0.5*lam_0*N^2) - 1 = 2.92e-16
+  [PASS #18] Nonlinear ODE geon dichotomy: l0=6 slope=0.23993 (Floquet 0.23992), peak |a_2|^2=0.0891; l0=4 H3_max/H3_0=1.000111
+  [PASS #19] DS (4,4)+(6,6) dual cascade (T=300): H2/H2(0)=8.61 (diff=2.63e-05), H3/H3(0)=126.6 (diff=1.38e-04), max_drift=8.24e-09
+
+ALL 19/19 CHECKS PASSED in 48.10s!

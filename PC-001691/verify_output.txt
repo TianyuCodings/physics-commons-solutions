@@ -1,0 +1,94 @@
+PC-001691 Verification Suite — Multi-U(1) Convex Hull Condition & EMMS Constrained Wormholes
+
+==============================================================================
+SUITE 1: Unified-Gauge Constrained Wormholes, Exact Bogomol'nyi Bound & First Law
+==============================================================================
+  [1A] Pure RN D=4..7: max |(D-2) z0 tilde_psi'(u0) + 1| = 1.40e-14, max |I_ours - I_2611| = 7.11e-15
+  [1B] Exact Bogomol'nyi identity I_ext - M_ext == S[g] + 1/(2 kappa_D^2 z0):
+       D=4 N=2 (gamma=[1,1])        u0= 0.5 | dI=2.030237 | S_ex=1.061659 S_quad=1.061659 err=2.00e-08
+       D=4 N=2 (gamma=[1,1])        u0= 5.0 | dI=0.043128 | S_ex=0.003177 S_quad=0.003177 err=2.96e-09
+       D=4 N=2 (gamma=[1,1])        u0=20.0 | dI=0.003419 | S_ex=0.000036 S_quad=0.000036 err=3.42e-10
+       D=4 N=4 STU (gamma=[2]*4)    u0= 0.5 | dI=1.468351 | S_ex=0.595618 S_quad=0.595618 err=2.45e-08
+       D=4 N=4 STU (gamma=[2]*4)    u0= 5.0 | dI=0.027496 | S_ex=0.000923 S_quad=0.000923 err=2.19e-09
+       D=5 N=3 STU (gamma=[2]*3)    u0= 0.5 | dI=1.301084 | S_ex=0.482229 S_quad=0.482229 err=1.63e-08
+       D=5 N=3 STU (gamma=[2]*3)    u0= 5.0 | dI=0.028564 | S_ex=0.000993 S_quad=0.000993 err=2.12e-09
+       D=6 N=2 asym (gamma=9/4,9/8) u0= 0.5 | dI=1.112428 | S_ex=0.278403 S_quad=0.278403 err=5.33e-09
+       D=6 N=2 asym (gamma=9/4,9/8) u0= 5.0 | dI=0.021907 | S_ex=0.000201 S_quad=0.000201 err=3.26e-10
+  [1C] Non-decoupled D=4 N=2 shooting & Exact Constrained First Law dI_2bdry/dzeta == -lambda:
+       nu=1/2 (convex)    P0=0.50 | I_ext=5.342260 | dI/dzeta=0.377170 (-lam=0.377170) rel_err=2.59e-10 cons=7.2e-13
+       nu=1/2 (convex)    P0=0.10 | I_ext=5.230024 | dI/dzeta=0.098159 (-lam=0.098159) rel_err=5.13e-08 cons=2.4e-12
+       nu=1 (diamond)     P0=0.50 | I_ext=5.116310 | dI/dzeta=0.409684 (-lam=0.409684) rel_err=3.91e-10 cons=5.6e-13
+       nu=1 (diamond)     P0=0.10 | I_ext=5.004103 | dI/dzeta=0.099172 (-lam=0.099172) rel_err=1.29e-07 cons=8.4e-13
+       nu=3 (non-convex)  P0=0.50 | I_ext=4.792895 | dI/dzeta=0.420772 (-lam=0.420772) rel_err=4.61e-09 cons=4.3e-13
+       nu=3 (non-convex)  P0=0.10 | I_ext=4.674251 | dI/dzeta=0.099255 (-lam=0.099256) rel_err=4.48e-07 cons=1.1e-11
+
+==============================================================================
+SUITE 2: Universal Schwarzian–Wormhole Stiffness Law & Minisuperspace Stability
+==============================================================================
+  [2A] Exact RN Schwarzian-Wormhole ratio K_2bdry / (C_Schw / L_AdS2^2) == 1 (non-unit G_D, Omega_{D-2}):
+       D=4: K_2bdry / (C_Schw / L_AdS2^2) = 1.00000250
+       D=5: K_2bdry / (C_Schw / L_AdS2^2) = 1.00000400
+       D=6: K_2bdry / (C_Schw / L_AdS2^2) = 1.00000550
+       D=7: K_2bdry / (C_Schw / L_AdS2^2) = 1.00000700
+  [2B] Exact analytic stiffness K_single = C_Schw / (2 L_AdS2^2) on unequal multi-U(1) charges:
+       D=4 N=2 Q=(1, 4)           | K_num=2.499721 K_pred=2.500000 rel_err=1.11e-04 (vs M_ext/2=2.5000)
+       D=5 N=3 STU Q=(1, 1, 8)    | K_num=3.004950 K_pred=3.005204 rel_err=8.45e-05 (vs M_ext/2=3.5355)
+       D=4 N=4 STU Q=(1,1,1,16)   | K_num=4.330703 K_pred=4.331029 rel_err=7.53e-05 (vs M_ext/2=6.7175)
+       D=6 N=2 asym Q=(1.5,2.5)   | K_num=1.678693 K_pred=1.678695 rel_err=1.11e-06 (vs M_ext/2=1.6785)
+  [2C] Non-decoupled nu=3 Q=(1,4): K_wh=2.105470 vs C_Schw/(2 R0^2)=2.105918 (rel_err=2.13e-04)
+  [2D] Static minisuperspace 2x2 Hessian in (R_phys, phi_neck) at fixed zeta (D=4 N=2 nu=1):
+       Q=(1.0,1.0) u0=5.0 | grad=(-2.7e-08,-4.4e-12) | eigs=(+0.3839, +4.2463) > 0
+       Q=(1.0,4.0) u0=5.0 | grad=(-1.8e-08,+2.0e-10) | eigs=(+0.4205, +1.7531) > 0
+       Q=(1.0,4.0) u0=1.5 | grad=(-3.1e-08,+3.4e-10) | eigs=(+1.0896, +1.9956) > 0
+       Q=(1.0,0.2) u0=5.0 | grad=(-3.5e-08,-9.1e-11) | eigs=(+0.3269, +7.9093) > 0
+
+==============================================================================
+SUITE 3: Polar Duality, Non-Convexity Trichotomy (nu = 1/2, 1, 3) & Corner Geometry
+==============================================================================
+  [3A] nu=1/2 Q=(1,4): ODE M_ext=5.22674731, WH(P0=0.002) I_ext=5.22674826 (dI=+9.46e-07, subadditive < 5.7735)
+  [3B] Fake-superpotential ODE vs closed forms: max err(nu=1)=2.12e-11, max err(nu=3)=4.21e-12
+  [3C] Polar radius r_circ(varphi) and dominant charge ray theta_*(varphi):
+       nu=0.5 (diag Z1+Z2=1.1547): 30->7.1deg(r=1.1338), 44->40.8deg(r=1.2241), 45->45.0deg(r=1.2247), 46->49.2deg(r=1.2241), 60->82.9deg(r=1.1338)
+       nu=1.0 (diag Z1+Z2=1.0000): 30->0.0deg(r=1.1547), 44->0.0deg(r=1.3902), 45->0.0deg(r=1.4142), 46->90.0deg(r=1.3902), 60->90.0deg(r=1.1547)
+       nu=3.0 (diag Z1+Z2=0.7071): 30->0.0deg(r=1.1547), 44->0.0deg(r=1.3902), 45->0.0deg(r=1.4142), 46->90.0deg(r=1.3902), 60->90.0deg(r=1.1547)
+  [3D] Verified corner-vs-vertex counterexample: conv({(+-1/2, +-1/2)}) satisfies all 4 STU corners yet misses (1,0) by 50%.
+
+==============================================================================
+SUITE 4: STU Corner Ray Competition & Runaway Cutoff Phase Boundary alpha_div(D)
+==============================================================================
+  [4A] Corner competition C2_R(p; delta) at Phi=(1+delta, 1+delta) in D=4 N=2 STU:
+       delta=0.05: p=0.00->3.1438e-03, p=0.02->3.5118e-03, p=0.10->2.8237e-03, p=0.25->2.2403e-03, p=0.50->2.0022e-03
+       delta=0.20: p=0.00->2.2707e-02, p=0.02->2.4823e-02, p=0.10->2.4500e-02, p=0.25->2.2177e-02, p=0.50->2.0844e-02
+       delta=1.00: p=0.00->1.8187e-01, p=0.02->1.8909e-01, p=0.10->1.9864e-01, p=0.25->1.9703e-01, p=0.50->1.9381e-01
+       delta=5.00: p=0.00->1.1057e+00, p=0.02->1.1311e+00, p=0.10->1.1848e+00, p=0.25->1.2028e+00, p=0.50->1.2011e+00
+  [4B] Runaway dilaton exponents: alpha_div(D) = sqrt(D(D-3)^2/(D-2)) and exp(log k3_eq) = D(D-2)gamma/(D xi + alpha^2):
+       D=4: alpha_div=1.414214, exp_RN=3.0, exp_k3(alpha=1)=2.666667 < 3.0, exp_k2(alpha=sqrt(3))=4.0000
+       D=5: alpha_div=2.581989, exp_RN=6.0, exp_k3(alpha=1)=4.038462 < 6.0, exp_k2(alpha=sqrt(3))=6.0000
+       D=6: alpha_div=3.674235, exp_RN=10.0, exp_k3(alpha=1)=5.454545 < 10.0, exp_k2(alpha=sqrt(3))=10.0000
+
+==============================================================================
+SUITE 5: Exact Worldline-Force Identity & Resolution of WGC/CHC vs. RFC
+==============================================================================
+  [5A] Worldline-Force Identity max |dV_a/du - e^(2psi) F_(a,BH)(phi)| = 6.14e-12
+  [5B] Wrapped-worldline stability at delta = 0.005 across 4 backgrounds in D=4 N=2 STU:
+       Attractor Q=(0.5,0.5)    (y*= 41.21, phi_n=+0.000): P1=+0.0387, P2=-0.1050, P3=+0.0387, P4=+0.0387
+       Asym Q=(0.8,0.2) phi<0   (y*= 50.29, phi_n=-1.312): P1=+0.0691, P2=-0.1531, P3=-0.0560, P4=+0.0183
+       Asym Q=(0.2,0.8) phi>0   (y*= 50.29, phi_n=+1.312): P1=-0.1193, P2=-0.1050, P3=+0.1950, P4=+0.0748
+       Runaway Q=(1.0,0.0)      (y*=658.60, phi_n=-5.830): P1=+0.0396, P2=-0.1878, P3=-0.1077, P4=-0.0037
+
+==============================================================================
+SUITE 6: Runaway-Dilaton Neck-Redshift Loophole (Cutoff-Independent & Thermal-Saddle)
+==============================================================================
+  [6A] Exact cutoff-independent threshold m_crit^min/(q Phi_ext) vs full nonlinear WH at y=1000:
+       D=4 alpha=0.500 | theta_Psi=1.44090 kappa_min=0.19594 | m_min=1.019016 (num@y=1000: 1.019425, err=4.01e-04) | z_min=0.9813 | m_star=1.054908
+       D=4 alpha=1.000 | theta_Psi=1.29774 kappa_min=0.84016 | m_min=1.306090 (num@y=1000: 1.307783, err=1.30e-03) | z_min=0.7656 | m_star=2.711611
+       D=4 alpha=1.732 | theta_Psi=1.19970 kappa_min=2.72389 | m_min=2.901116 (num@y=1000: 2.904770, err=1.26e-03) | z_min=0.3447 | m_star=  N/A (p_Q<0)
+       D=4 alpha=3.000 | theta_Psi=1.14613 kappa_min=8.59153 | m_min=8.240404 (num@y=1000: 8.245653, err=6.37e-04) | z_min=0.1214 | m_star=  N/A (p_Q<0)
+       D=5 alpha=0.500 | theta_Psi=1.51487 kappa_min=0.14345 | m_min=1.010237 (num@y=1000: 1.010492, err=2.53e-04) | z_min=0.9899 | m_star=1.015868
+       D=5 alpha=1.000 | theta_Psi=1.43766 kappa_min=0.56922 | m_min=1.150656 (num@y=1000: 1.151570, err=7.94e-04) | z_min=0.8691 | m_star=1.282878
+       D=5 alpha=1.732 | theta_Psi=1.37546 kappa_min=1.73130 | m_min=1.999354 (num@y=1000: 2.001341, err=9.94e-04) | z_min=0.5002 | m_star=3.907517
+       D=5 alpha=3.000 | theta_Psi=1.33798 kappa_min=5.27577 | m_min=5.364152 (num@y=1000: 5.367425, err=6.10e-04) | z_min=0.1864 | m_star=  N/A (p_Q<0)
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED CLEANLY in 3.00s (exit 0).
+==============================================================================

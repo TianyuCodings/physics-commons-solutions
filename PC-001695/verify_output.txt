@@ -1,0 +1,59 @@
+============================================================================
+PC-001695 Verification Suite: Constrained EMD Wormholes, WGC vs. RFC
+============================================================================
+
+[TEST 1] Full D-dimensional Euclidean EMD equations of motion (electric & 4D dyonic)
+  Electric EMD (42 backgrounds): max EOM residual = 4.174e-09
+  4D Dyonic alpha=1 EMD: max EOM residual = 3.568e-11
+
+[TEST 2] Electric EMD wormholes: critical couplings, dI_2/dzeta = -lambda, and 2x2 static stability
+  Critical dilaton couplings (alpha_temp < alpha_th < alpha_c):
+    D=4: alpha_temp=1.000000, alpha_th=1.414214, alpha_c=2.331122 (x_c=1.165561)
+    D=5: alpha_temp=1.632993, alpha_th=2.581989, alpha_c=4.587144 (x_c=1.324194)
+    D=6: alpha_temp=2.121320, alpha_th=3.674235, alpha_c=6.825499 (x_c=1.393249)
+  Thermodynamic identity dI_2/dzeta = -lambda (7 cases): max rel err = 1.909e-09
+  Branch sign flip across alpha_c(4): hk(a=2.0)=+9.591e-08 > 0, hk(a=2.5)=-3.502e-08 < 0
+    Static Hessian D=4, a=0.500, hq=0.005: |grad|=1.97e-09, eigs=(+1.8165e-02, +4.5607e-01)
+    Static Hessian D=4, a=0.500, hq=0.050: |grad|=5.15e-10, eigs=(+1.2324e-01, +2.2408e+00)
+    Static Hessian D=4, a=1.000, hq=0.005: |grad|=1.21e-10, eigs=(+1.3471e-02, +1.2384e-01)
+    Static Hessian D=4, a=1.000, hq=0.050: |grad|=1.59e-09, eigs=(+1.1572e-01, +1.0752e+00)
+    Static Hessian D=4, a=1.732, hq=0.005: |grad|=1.88e-10, eigs=(+1.1550e-02, +7.6966e-02)
+    Static Hessian D=4, a=2.500, hq=0.005: |grad|=1.94e-10, eigs=(+1.0798e-02, +6.7504e-02)
+    Static Hessian D=5, a=1.000, hq=0.005: |grad|=9.90e-10, eigs=(+1.4960e-02, +4.1996e-01)
+    Static Hessian D=6, a=1.000, hq=0.005: |grad|=5.65e-09, eigs=(+1.5589e-02, +9.2703e-01)
+
+[TEST 3] Regime I asymptotic prefactors C_b, C_R, C_2 & exact single-boundary action I_GC
+  Single-boundary grand-canonical identity (12 cases): max err = 8.327e-17
+  D=4, a=0.50: p_th=2.8000, c_I=0.7500, C_b=2.837483 (2.836957), C_R=1.254481 (1.254450), F_rel_err=1.62e-03
+  D=4, a=1.00: p_th=1.0000, c_I=1.5000, C_b=1.135385 (1.135358), C_R=1.383878 (1.383872), F_rel_err=8.46e-05
+  D=5, a=1.00: p_th=2.4286, c_I=1.4167, C_b=1.558285 (1.558227), C_R=1.166227 (1.166221), F_rel_err=6.10e-04
+  D=6, a=1.50: p_th=2.0000, c_I=2.2500, C_b=1.199222 (1.199205), C_R=1.105662 (1.105660), F_rel_err=3.13e-04
+  RN-to-EMD crossover (D=4, a=0.1): (I/2bE-1)/hq goes from 0.2926 (hq=1e-1) to 0.4917 (hq=1e-5, exact c_I=0.5100)
+
+[TEST 4] Universal mutual-force identity & exact worldline destabilization thresholds
+  Universal mutual-force identity (4 cases): max err = 7.733e-11
+  Exact z_crit (dominant saddle) and z_crit^max (edge hq=delta/c_I) at eta = alpha/2:
+    D=4, a=0.50: z_crit=0.947950 (num 0.947928, interior) | z_crit^max=0.981339 (num 0.981323, interior)
+    D=4, a=1.00: z_crit=0.368785 (num 0.368781, interior) | z_crit^max=0.765644 (num 0.765633, interior)
+    D=4, a=1.20: z_crit=0.150481 (num 0.150480, neck    ) | z_crit^max=0.626907 (num 0.626900, interior)
+    D=5, a=1.00: z_crit=0.779497 (num 0.779486, interior) | z_crit^max=0.869069 (num 0.869057, interior)
+    D=5, a=2.00: z_crit=0.142573 (num 0.142572, neck    ) | z_crit^max=0.395958 (num 0.395955, interior)
+    D=6, a=1.50: z_crit=0.562345 (num 0.562340, interior) | z_crit^max=0.671723 (num 0.671716, interior)
+    D=6, a=3.50: z_crit=0.014061 (num 0.014061, neck    ) | z_crit^max=0.164517 (num 0.164516, neck    )
+  D=4, a=1.0 separation checks (delta=1e-4):
+    Self-repulsive subextremal (eta=0, z=0.95 > z_RFC=0.7071): min I_p/(b m0) = +5.24642e-03 > 0 (NO instability)
+    Self-attractive superextremal (eta=2, z=1.05 < z_RFC=2.915): I_p(inf)/(b m0) = -5.01050e-02 < 0 (DESTABILIZES)
+    Bulk scalarization (eta=1.5 > a/2, z=0.50): min I_p/(b m0) = -0.062547 (exact delta=0: -0.062500)
+
+[TEST 5] 4D dyonic EMD wormholes, convex/concave extremal mass surface, & global spectator-modulus counterexample
+  4D dyonic a=1 (Qe=4, Qm=1): dI_2/dzeta=0.23540305 vs -lam=0.23540305 (rel err=3.88e-10)
+    Near-extremal q0=1e-4: R/R_ext=1.000051, b/beta=0.004476 (exact sqrt(q0/(Qe+Qm))=0.004472), phi_u0=-1.38199 (phi_h=-1.38629)
+  4D dyonic mass curve a=0.5000: cons_err=1.38e-12, M(Q,Q)/M_sep=0.790569, at Qm/Qe=0.3711: M/(Qe+Qm)=1.049925, M_sep/(Qe+Qm)=1.264911, M/M_sep=0.830038
+  4D dyonic mass curve a=1.0000: cons_err=3.41e-14, M(Q,Q)/M_sep=1.000000, at Qm/Qe=0.1353: M/(Qe+Qm)=1.000000, M_sep/(Qe+Qm)=1.000000, M/M_sep=1.000000
+  4D dyonic mass curve a=1.7321: cons_err=4.53e-14, M(Q,Q)/M_sep=1.414214, at Qm/Qe=0.1353: M/(Qe+Qm)=0.884655, M_sep/(Qe+Qm)=0.707107, M/M_sep=1.251091
+  Global 2-species C^infty Dirac spectrum (M1=1.2, c=1.2):
+    max F_ii over i=1,2 and all chi = -0.440000 (exact -0.440000 < 0; RFC violated EVERYWHERE)
+    max_chi min(|m_1|,|m_2|)        = 0.848528 (exact 0.848528 < M_0=1; WGC+GPI EVERYWHERE)
+  Near-extremal EMD BH linear mass shift M/M_ext = 1 + (alpha^2/(4 xi)) eps + O(eps^2) verified (RN quadratic 1+eps^2/8).
+
+ALL TESTS PASSED in 2.44s.

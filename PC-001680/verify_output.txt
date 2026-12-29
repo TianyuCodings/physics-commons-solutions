@@ -1,0 +1,52 @@
+
+=== Suite 1: Exact 5D Myers-Perry Positivity Identity (Theorem 1a) ===
+  [PASS] Exact Q-arithmetic verification of det(G), -Sigma*det(G_{T,Z}), and two-term P_MP on 6 cases (incl. extremal & counter-rotating).
+  [PASS] Direct 3x3 inverse cross-check across 108 points: max rel err = 4.93e-10.
+
+=== Suite 2: Exact Rational D=6 Myers-Perry Counterexample (Theorem 1b) ===
+  [PASS] D=6 MP (r_+=1, a1=10, a2=1, mu=202, Omega_2/Omega_1=101/20, Delta'(1)=4):
+         At r=2, mu_1^2=4/5, mu_2^2=1/5, alpha=0: -det(G_{T,Z}) = -209851/6324620 = -0.0331800171 < 0.
+
+=== Suite 3: Singly & Doubly Spinning 5D MP Curvature & ADM Coercivity (Theorem 1d) ===
+  [PASS] Exact Carter Riemann (13 components), Ric=0 (6.26e-14), max comp err=1.50e-13, boost identity err=5.83e-16.
+  [PASS] Exact closed-form K0^2/P (rel err=6.39e-14) and r_rot/P = sqrt(1 - mu*c^2/Sig) (rel err=3.51e-16).
+  [PASS] Uniform singly spinning 5D MP bounds (all a/r_+ in [0, 1000]):
+         Analytic: R1 <= 1, R2 <= 31/36 = 0.861111, R3 <= 6*sqrt(2) = 8.485281
+                   => N_*(s=1) <= 2.892969 < 3, N_*(s=2) <= 7.594988 < 8.
+         Grid max: R2_max = 0.260673, R3_max = 8.485281 => N_*(s=2) <= 6.909036 < 7.
+  [PASS] Doubly spinning Equal-spin a=b=0.5 (k=dphi-dpsi): max|Ric|=2.1e-11, R1=0.9975, R2=0.1991, R3=2.6480 => N*(s=1)=2.26, N*(s=2)=5.41
+  [PASS] Doubly spinning Equal-spin a=b=0.8 (k=dphi-dpsi): max|Ric|=3.7e-10, R1=0.9974, R2=0.3894, R3=3.4749 => N*(s=1)=2.47, N*(s=2)=5.94
+  [PASS] Doubly spinning Ratio-2 a=0.2, b=0.4693 (k=2dphi-dpsi): max|Ric|=3.5e-11, R1=0.9897, R2=0.0392, R3=0.9236 => N*(s=1)=2.04, N*(s=2)=4.48
+
+=== Suite 4: Exact Balanced PS d <= 1 No-Go & Emparan-Reall Identities (Theorem 2a) ===
+  [PASS] Exact Z[u,t] factorization of C0, C1, C2, and R_axis for V_y(y) - V_y(-1/u) verified identically.
+  [PASS] Exact Z[u,t,x] sum-of-squares factorization of H(x, -1/u) > 0 verified identically.
+  [PASS] Exact Z[lam,x,y] Emparan-Reall identity 1 - r_rot^2/P^2 = lam*(1-x^2)*(-4y(1+lam*x)+lam(3+x^2))/(4*H(x)) > 0 verified identically.
+  [PASS] Emparan-Reall black rings (lam=0.1..0.9): max(K0^2/P) = 0.217326 => N_*(s=1) = 2.2853 < 3.
+
+=== Suite 5: Boosted 4D Kerr String & Full PS Contact Curve (Theorem 2b) ===
+  [PASS] Boosted 4D Kerr exact separation verified against 3x3 inverse (max rel err = 1.31e-14).
+  [PASS] Boosted 4D Kerr threshold v_c^2 = 1/3 and general cubic t(t+v^2)^2 - 4v^2(1-v^2)(1+t) = 0 verified.
+  [PASS] Thin-ring cubic root t_*(0) = 0.937564897081389, r_*(0) = 1.437564897081389, s_*(0) = 0.695620769560.
+         Vacuum spin identity: w1^2+w2^2 = 0.162878102995 vs 2a^2 = 0.162878103083.
+         Closed-form thin-ring shift sigma_*^(1)(inf) = 0.634742359050.
+    d=   1.10 | u_*=0.6416062 | t_*=0.973744163069 | x_*=-0.6398206 | s_*=0.8640860 | sigma_*=0.271793152
+    d=   1.25 | u_*=0.4998465 | t_*=0.962328318097 | x_*=-0.4978396 | s_*=0.8089808 | sigma_*=0.387738021
+    d=   1.50 | u_*=0.3818197 | t_*=0.953317250067 | x_*=-0.3799115 | s_*=0.7668538 | sigma_*=0.478321761
+    d=   2.00 | u_*=0.2678294 | t_*=0.945850540797 | x_*=-0.2662709 | s_*=0.7327411 | sigma_*=0.552766762
+    d=   3.00 | u_*=0.1714891 | t_*=0.941101992603 | x_*=-0.1704011 | s_*=0.7113796 | sigma_*=0.599827726
+    d=   5.00 | u_*=0.1009692 | t_*=0.938814553324 | x_*=-0.1003029 | s_*=0.7011741 | sigma_*=0.622420522
+    d=  10.00 | u_*=0.0500997 | t_*=0.937874944699 | x_*=-0.0497639 | s_*=0.6969972 | sigma_*=0.631686597
+    d=  50.00 | u_*=0.0099958 | t_*=0.937577269315 | x_*=-0.0099285 | s_*=0.6956757 | sigma_*=0.634620440
+    d= 500.00 | u_*=0.0009995 | t_*=0.937565020792 | x_*=-0.0009927 | s_*=0.6956213 | sigma_*=0.634741138
+    d=5000.00 | u_*=0.0000999 | t_*=0.937564898318 | x_*=-0.0000993 | s_*=0.6956208 | sigma_*=0.634742349
+  [PASS] Full PS contact curve monotonically decreases to t_*(0), reproduces #8655 at d=2, and converges to boosted 4D Kerr as d -> inf.
+
+=== Suite 6: Exact O((1-u)^3) Myers-Perry Limit (d -> 1^+) of PS Rings (Theorem 2c) ===
+  [PASS] Exact Q power-series check on 3 points: O(1), O(eps), O(eps^2) cancel identically and O(eps^3) matches closed form.
+    1-u=0.10: (1-t_*)/(1-u)=0.06666549 (limit 0.06371225), (1-t_*)/sqrt(d-1)=0.08948645 (limit 0.09014848)
+    1-u=0.05: (1-t_*)/(1-u)=0.06519843 (limit 0.06371225), (1-t_*)/sqrt(d-1)=0.08991544 (limit 0.09014848)
+    1-u=0.02: (1-t_*)/(1-u)=0.06431064 (limit 0.06371225), (1-t_*)/sqrt(d-1)=0.09008061 (limit 0.09014848)
+  [PASS] Myers-Perry limit slope tau_* = 0.06371225140275, xi_* = 1.00667147154756, eta_* = 0.34808225289940, C_d = 0.09014848354887.
+
+ALL 6 VERIFICATION SUITES PASSED with 0 warnings in 0.57 s.

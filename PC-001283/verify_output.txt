@@ -1,0 +1,162 @@
+
+==============================================================================
+SUITE 1: EXACT 3j SUM RULES, MAN ET AL. (2203.13598) AUDIT, & QUADRUPOLE q=0
+==============================================================================
+[PASS] Exact Wigner-Eckart 3j sum rule sum_{J'}(2J'+1)(J' k J;-M 0 M)^2 = 1 verified (<1e-13).
+[PASS] Exact k=1, M=0 identity (J+1 1 J; 0 0 0)^2 = (1/4)[1/(2J+1)+1/(2J+3)] verified (<1e-15).
+  NaK+NaK (DIM)   : Man Eq.(797) =    47.71 V/cm (pub:    48.0) | Exact Omega=1 =    41.32 V/cm
+  RbCs+RbCs (DIM) : Man Eq.(797) =     3.70 V/cm (pub:     3.7) | Exact Omega=1 =     3.20 V/cm
+  NaK+K (DIM)     : Man Eq.(797) = 14763.21 V/cm (pub: 14763.0) | Exact Omega=1 = 12785.31 V/cm
+[PASS] Rank-2 sum-rule audit: Man Eq.(1098) / exact (2 2 0; 0 0 0)^2 = 3.0x in Var (sqrt(3) = 1.7321x in Omega).
+  Quadrupole I=1.5: c(q=0)=0.396333 (sqrt(pi/20)), |c(q=1)|=0.560499, |c(q=2)|=0.560499, Casimir=-0.050000 [EXACT]
+  Quadrupole I=4.0: c(q=0)=0.396333 (sqrt(pi/20)), |c(q=1)|=0.343234, |c(q=2)|=0.183466, Casimir=-0.050000 [EXACT]
+
+==============================================================================
+SUITE 2: UNIVERSAL CORE-SCREENING g_r LAW & FLYGARE MAGNETIZABILITY THEOREM
+==============================================================================
+  Heteronuclear g_r / g_r^core = 0.6567 +- 0.0266
+  Predicted g_r(23Na87Rb) = 0.02435 +- 0.00099; g_r(23Na40K) = 0.02507
+  23Na39K   : Q_20=10.56 a.u., g_r=0.02530 => (chi_perp-chi_par)/h =  -158.01 kHz/T^2
+  23Na40K   : Q_20=10.56 a.u., g_r=0.02507 => (chi_perp-chi_par)/h =  -158.01 kHz/T^2
+  23Na87Rb  : Q_20= 6.94 a.u., g_r=0.02435 => (chi_perp-chi_par)/h =  -412.66 kHz/T^2
+  40K87Rb   : Q_20=15.14 a.u., g_r=0.01400 => (chi_perp-chi_par)/h =  -219.15 kHz/T^2
+  87Rb133Cs : Q_20=15.88 a.u., g_r=0.00620 => (chi_perp-chi_par)/h =  -201.84 kHz/T^2
+  85Rb2     : Q_20=16.06 a.u., g_r=0.00950 => (chi_perp-chi_par)/h =  -276.46 kHz/T^2
+[PASS] Flygare theorem validated on 85Rb2 at 4000 G: (1/3)|dchi|B^2/h = 14.74 kHz (Aldegunde & Hutson: ~15 kHz).
+
+==============================================================================
+SUITE 3: FIRST-PRINCIPLES SYMPLECTIC DIM MD FOR MAGNETIC & Y20 ACFs
+==============================================================================
+  23Na39K    (56/56 bound, dE=2.2e-04, dJ=1.2e-11): S_Y20=1067+-55, S_Y20sum=953+-48, S_muA=2049+-74, S_muB=3740+-140 (Ront=1.69%), LA_rms=66.0, J_dim=281.6
+  23Na40K    (56/56 bound, dE=4.0e-04, dJ=1.3e-11): S_Y20=989+-52, S_Y20sum=929+-40, S_muA=2242+-67, S_muB=3835+-129 (Ront=1.72%), LA_rms=66.4, J_dim=283.0
+  40K87Rb    (56/56 bound, dE=1.2e-04, dJ=1.7e-11): S_Y20=1768+-93, S_Y20sum=1440+-84, S_muA=4293+-145, S_muB=3549+-106 (Ront=0.06%), LA_rms=100.2, J_dim=420.1
+  87Rb133Cs  (56/56 bound, dE=3.1e-04, dJ=1.9e-11): S_Y20=2762+-116, S_Y20sum=2004+-126, S_muA=1175+-36, S_muB=2258+-77 (Ront=0.32%), LA_rms=142.2, J_dim=592.3
+[PASS] DIM MD validated against Man et al. Table IV (elapsed 152.7s).
+
+==============================================================================
+SUITE 4: COMPLETE 5-SPECIES ELECTRIC, MAGNETIC, & HYPERFINE CROSSOVER SCALES
+==============================================================================
+  23Na87Rb mass/dipole-scaled ACFs (from 23Na39K MD, r_tau=1.121): S_d=37582, S_Y20sum=1069, S_muA=9613, S_muB=5047
+  23Na39K (J=0, ab init)     | E_c=  72.8 V/cm | B_rot= 30.9- 41.7 T | B_dia= 69.3 T | B_CSA=  896017 T | Om_hf(q1/q0)=0.0011/0.0007
+  23Na39K (J=0, DIM)         | E_c=  41.3 V/cm | B_rot= 17.5- 23.7 T | B_dia= 52.2 T | B_CSA=  508574 T | Om_hf(q1/q0)=0.0019/0.0013
+  23Na40K (J=1, M=0, ab)     | E_c=  57.5 V/cm | B_rot= 24.1- 31.5 T | B_dia= 66.8 T | B_CSA=  377529 T | Om_hf(q1/q0)=0.0009/0.0010
+  23Na40K (J=1, M=+-1, ab)   | E_c=  66.5 V/cm | B_rot= 27.8- 36.4 T | B_dia= 73.9 T | B_CSA=  462377 T | Om_hf(q1/q0)=0.0007/0.0008
+  23Na87Rb (J=0, 12.9 us)    | E_c=  39.4 V/cm | B_rot= 13.1- 18.1 T | B_dia= 34.4 T | B_CSA=   49487 T | Om_hf(q1/q0)=0.0069/0.0046
+  23Na87Rb (J=0, 19.0 us)    | E_c=  32.5 V/cm | B_rot= 10.8- 14.9 T | B_dia= 31.2 T | B_CSA=   40776 T | Om_hf(q1/q0)=0.0083/0.0056
+  40K87Rb (J=1, static)      | E_c=  56.1 V/cm | B_rot= 11.6- 12.8 T | B_dia= 36.3 T | B_CSA=   36443 T | Om_hf(q1/q0)=0.0058/0.0037
+  40K87Rb (react 360 ns)     | E_c= 255.4 V/cm | B_rot= 52.8- 58.0 T | B_dia= 79.5 T | B_CSA=   36443 T | Om_hf(q1/q0)=0.0058/0.0037
+  40K87Rb (react 170 ns)     | E_c= 371.7 V/cm | B_rot= 76.8- 84.4 T | B_dia= 95.9 T | B_CSA=   36443 T | Om_hf(q1/q0)=0.0058/0.0037
+  87Rb133Cs (J=0, ab init)   | E_c=   8.7 V/cm | B_rot=  6.1-  8.5 T | B_dia= 20.0 T | B_CSA=    4267 T | Om_hf(q1/q0)=0.0125/0.0076
+  87Rb133Cs (J=0, DIM)       | E_c=   3.2 V/cm | B_rot=  2.2-  3.1 T | B_dia= 12.1 T | B_CSA=    1570 T | Om_hf(q1/q0)=0.0341/0.0205
+  23Na40K M=+-1 vertical rung (J=1,- <-> J=1,+): E_c = 68.6 V/cm
+  Indirect F-breaking threshold (if Om_hf >= 1): B_F(NaK) ~ 2.37 mG, B_F(RbCs) ~ 0.045 mG
+  Relativistic SO triplet admixture factor (xi_SO/Delta E_ST)^2: NaK=1.65e-04, RbCs=4.91e-02
+[PASS] Complete 5-species field hierarchy verified (direct B_c = 24-41 T NaK, 6-8.5 T RbCs; CSA > 1e3 T).
+
+==============================================================================
+SUITE 5: EXACT NON-HERMITIAN RMT+MQDT (QUANTUM LOCALIZATION & T-TILDE GOE)
+==============================================================================
+[PASS] Generalized time-reversal T_tilde = sigma_xz * T proven: max|Im(D^dag H_B D)| = 0.00e+00, <r_gap> = 0.5261 (GOE=0.5307, GUE=0.5996).
+
+  --- s-wave C^-2=1.0 (N_recoll = 1.0) ---
+   Omega | RMT tau_eff/t0 |  RMT R_IPR | Master(loc) | Master(FGR)
+    0.00 |          1.000 |      1.000 |       1.000 |       1.000
+    0.03 |          1.131 |      0.992 |       1.007 |       1.026
+    0.10 |          1.436 |      1.277 |       1.073 |       1.272
+    0.20 |          2.137 |      1.937 |       1.308 |       1.938
+    0.50 |          2.962 |      3.359 |       4.008 |       4.517
+    1.00 |          5.134 |      5.382 |       7.046 |       7.047
+    2.00 |          6.952 |      6.096 |       8.400 |       8.400
+
+  --- p-wave C^-2=0.0037 (N_recoll = 270.3) ---
+   Omega | RMT tau_eff/t0 |  RMT R_IPR | Master(loc) | Master(FGR)
+    0.00 |          1.000 |      1.000 |       1.000 |       1.000
+    0.03 |          1.301 |      0.992 |       1.007 |       4.474
+    0.10 |          1.744 |      1.277 |       1.075 |       8.148
+    0.20 |          2.905 |      1.937 |       1.318 |       8.768
+    0.50 |          4.318 |      3.359 |       8.909 |       8.962
+    1.00 |          6.772 |      5.382 |       8.990 |       8.990
+    2.00 |          8.470 |      6.096 |       8.998 |       8.998
+[PASS] Quantum spectral localization confirmed at C^-2=0.0037, Omega=0.10: RMT=1.74, LocMaster=1.08 vs FGR=8.15 (elapsed 20.2s).
+
+==============================================================================
+SUITE 6: FULL PHYSICAL J-MANIFOLD CROSSOVER, BESSEL LAW, & DARK SURVIVAL P(t)
+==============================================================================
+  NaK+NaK physical manifold: J=0..160 (J_cut=160.9), tau_sat=51.43 ms, E_c=72.79 V/cm
+
+  Electric crossover at Gamma = 316 s^-1 (E_sat = 152.5 V/cm):
+    E (V/cm) |  Omega | J_Gamma | tau_eff (ms) | Bessel (ms) |   P_loss
+         1.0 |   0.01 |    0.61 |       0.0065 |      0.0152 |  0.00205
+        10.0 |   0.14 |    6.09 |       0.0216 |      0.2261 |  0.00679
+        30.0 |   0.41 |   18.27 |       0.8116 |      1.3146 |  0.20411
+        50.0 |   0.69 |   30.45 |       2.6046 |      3.1191 |  0.45147
+        73.0 |   1.00 |   44.46 |       5.0302 |      5.9139 |  0.61383
+       100.0 |   1.37 |   60.90 |       8.4453 |      9.8426 |  0.72743
+       200.0 |   2.75 |  121.80 |      22.1468 |     24.6316 |  0.87497
+       411.0 |   5.65 |  250.29 |      39.0581 |     40.8246 |  0.92505
+      1000.0 |  13.74 |  608.99 |      48.8093 |     49.2626 |  0.93911
+      3000.0 |  41.21 | 1826.97 |      51.1238 |     51.1787 |  0.94171
+     10000.0 | 137.38 | 6089.89 |      51.4012 |     51.4062 |  0.94200
+
+  Electric crossover at Gamma = 10000 s^-1 (E_sat = 858.1 V/cm):
+    E (V/cm) |  Omega | J_Gamma | tau_eff (ms) | Bessel (ms) |   P_loss
+         1.0 |   0.01 |    0.11 |       0.0060 |      0.0073 |  0.05644
+        10.0 |   0.14 |    1.08 |       0.0080 |      0.0248 |  0.07396
+        30.0 |   0.41 |    3.25 |       0.0463 |      0.0911 |  0.31637
+        50.0 |   0.69 |    5.41 |       0.1434 |      0.1894 |  0.58920
+        73.0 |   1.00 |    7.90 |       0.2689 |      0.3377 |  0.72896
+       100.0 |   1.37 |   10.83 |       0.4528 |      0.5564 |  0.81910
+       200.0 |   2.75 |   21.65 |       1.4679 |      1.7486 |  0.93622
+       411.0 |   5.65 |   44.49 |       5.0382 |      5.9221 |  0.98054
+      1000.0 |  13.74 |  108.26 |      19.2816 |     21.6701 |  0.99484
+      3000.0 |  41.21 |  324.77 |      43.2754 |     44.5486 |  0.99769
+     10000.0 | 137.38 | 1082.56 |      50.5696 |     50.7228 |  0.99803
+
+  Dark survival P(t) (Gamma = 0, NaK+NaK J=0):
+    E (V/cm) | tau_1/2 (ms) | tau_1/e (ms) | P(100 us) |  P(1 ms) | P(10 ms)
+        10.0 |      0.00416 |      0.00604 |    0.0162 |   0.0068 |   0.0005
+        30.0 |      0.00575 |      0.01225 |    0.2611 |   0.2108 |   0.1748
+        50.0 |      0.39839 |     17.35443 |    0.5549 |   0.4684 |   0.3930
+        73.0 |     17.27814 |     42.89277 |    0.7062 |   0.6342 |   0.5457
+       200.0 |     34.16778 |     51.25422 |    0.9316 |   0.9073 |   0.7717
+       411.0 |     35.32923 |     51.41945 |    0.9795 |   0.9623 |   0.8105
+      1000.0 |     35.59543 |     51.42918 |    0.9948 |   0.9776 |   0.8211
+
+  Fermionic p-wave 23Na40K (J_init=1, Gamma=316 s^-1): M=0 vs M=+-1 double ladder:
+    -- bare C^-2=1 (tau1=17.9 us) --
+    E=   1.0 V/cm: M=0 ->    0.019 ms (Ploss=0.0061), M=+-1 ->    0.019 ms (Ploss=0.0061), ratio=1.001
+    E=  58.0 V/cm: M=0 ->    4.410 ms (Ploss=0.5822), M=+-1 ->    7.682 ms (Ploss=0.7083), ratio=1.742
+    E= 200.0 V/cm: M=0 ->   25.320 ms (Ploss=0.8889), M=+-1 ->   47.254 ms (Ploss=0.9372), ratio=1.866
+    E= 411.0 V/cm: M=0 ->   41.220 ms (Ploss=0.9287), M=+-1 ->   80.217 ms (Ploss=0.9620), ratio=1.946
+    E=5000.0 V/cm: M=0 ->   51.350 ms (Ploss=0.9420), M=+-1 ->  102.665 ms (Ploss=0.9701), ratio=1.999
+    -- p-wave barrier C^-2=1/270 (tau1,eff=4.83 ms) --
+    E=   1.0 V/cm: M=0 ->    4.835 ms (Ploss=0.6044), M=+-1 ->    4.835 ms (Ploss=0.6044), ratio=1.000
+    E=  58.0 V/cm: M=0 -> 1190.594 ms (Ploss=0.9973), M=+-1 -> 2074.214 ms (Ploss=0.9985), ratio=1.742
+    E= 200.0 V/cm: M=0 -> 6836.418 ms (Ploss=0.9995), M=+-1 -> 12758.585 ms (Ploss=0.9998), ratio=1.866
+    E= 411.0 V/cm: M=0 -> 11129.297 ms (Ploss=0.9997), M=+-1 -> 21658.645 ms (Ploss=0.9999), ratio=1.946
+    E=5000.0 V/cm: M=0 -> 13864.601 ms (Ploss=0.9998), M=+-1 -> 27719.553 ms (Ploss=0.9999), ratio=1.999
+
+  Combined Magnetic Crossover (Rotational Zeeman Delta J=+-1 + Diamagnetic Delta J=+-2, Gamma=316 s^-1):
+  --- 23Na39K (tau_0=5.96 us, R_sat=8629, tau_sat=51.4 ms) ---
+    B=  0.01 T: rot=   0.0060 ms, dia=   0.0060 ms, combined=   0.0060 ms
+    B=  1.00 T: rot=   0.0086 ms, dia=   0.0060 ms, combined=   0.0086 ms
+    B=  6.00 T: rot=   0.0297 ms, dia=   0.0061 ms, combined=   0.0298 ms
+    B= 10.00 T: rot=   0.3170 ms, dia=   0.0069 ms, combined=   0.3208 ms
+    B= 20.00 T: rot=   2.3390 ms, dia=   0.0162 ms, combined=   2.4040 ms
+    B= 30.00 T: rot=   4.7712 ms, dia=   0.0333 ms, combined=   5.0588 ms
+    B= 50.00 T: rot=  10.9214 ms, dia=   1.3910 ms, combined=  12.5202 ms
+    B=100.00 T: rot=  26.3091 ms, dia=  12.6076 ms, combined=  33.4811 ms
+  --- 87Rb133Cs (tau_0=253.0 us, R_sat=38191, tau_sat=9662.3 ms) ---
+    B=  0.01 T: rot=   0.2530 ms, dia=   0.2530 ms, combined=   0.2530 ms
+    B=  1.00 T: rot=   0.3522 ms, dia=   0.2530 ms, combined=   0.3522 ms
+    B=  6.00 T: rot=   8.7276 ms, dia=   0.2790 ms, combined=   8.8301 ms
+    B= 10.00 T: rot=  20.2707 ms, dia=   0.4810 ms, combined=  20.9878 ms
+    B= 20.00 T: rot=  66.1973 ms, dia=   8.7388 ms, combined=  76.1891 ms
+    B= 30.00 T: rot= 134.2540 ms, dia=  34.7301 ms, combined= 180.4273 ms
+    B= 50.00 T: rot= 329.9958 ms, dia= 208.4665 ms, combined= 636.4529 ms
+    B=100.00 T: rot=1103.3070 ms, dia=1890.7113 ms, combined=3814.5290 ms
+[PASS] Full physical J-manifold crossover, closed-form Bessel law, p-wave double ladder, and combined B-field verified.
+
+==============================================================================
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 173.3s!
+==============================================================================

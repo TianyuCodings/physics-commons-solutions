@@ -1,0 +1,86 @@
+=== SUITE 1: KOK (2011) SIZE-RANGE HARMONIZATION ===
+  PM2.5=0.07124, PM10=0.72835 (>10um missing=27.17%), PM20=0.99812 (>20um missing=0.19%)
+  Exact harmonization factor PM20/PM10 = 1.37038 (PM10/PM20 = 0.72972)
+
+=== SUITE 2: PART (i) OBSERVATIONALLY CONSTRAINED >60N EMISSION BUDGET ===
+  Pathway A (Top-Down 6-site inversion, WRF-Chem-Polar operator):
+    alpha_pan = 0.637 (stat sigma_ln=0.323, with sys 0.25 -> total sigma_ln=0.408)
+    PM20 = 21.6 Tg/yr | 68% CI [14.3, 32.4] | 95% CI [9.7, 48.0]
+    PM10 = 15.7 Tg/yr | 68% CI [10.5, 23.7] | 95% CI [7.1, 35.0]
+    Leave-one-out PM20 median range: 17.6–24.6 Tg/yr
+
+  Pathway B (7-Region Hierarchical Synthesis, N=300,000 MC):
+    Iceland       :  4.60 [ 3.25,  6.50] Tg/yr PM20 ( 3.36 PM10)
+    Canada        :  4.88 [ 3.08,  7.74] Tg/yr PM20 ( 3.56 PM10)
+    Greenland     :  1.40 [ 0.73,  2.67] Tg/yr PM20 ( 1.02 PM10)
+    Alaska        :  1.20 [ 0.67,  2.13] Tg/yr PM20 ( 0.87 PM10)
+    Svalbard      :  0.08 [ 0.04,  0.16] Tg/yr PM20 ( 0.06 PM10)
+    Fennoscandia  :  0.15 [ 0.07,  0.30] Tg/yr PM20 ( 0.11 PM10)
+    N_Eurasia     : 10.41 [ 6.02, 17.96] Tg/yr PM20 ( 7.60 PM10)
+    Non-Siberian >60N (PM20, incl. sys): 13.30 [68%: 9.39–18.97 | 95%: 6.71–26.88] Tg/yr
+    Pan-Arctic PM20 (stat only):         24.43 [68%: 18.72–32.77 | 95%: 14.69–45.56] Tg/yr
+    Pan-Arctic PM20 (stat + sys 0.25):   24.58 [68%: 17.03–36.10 | 95%: 12.06–53.68] Tg/yr
+    Pan-Arctic PM10 (stat + sys 0.25):   17.94 [68%: 12.43–26.34 | 95%: 8.80–39.17] Tg/yr
+    Siberian share of regional statistical variance: 80.5%
+    Pathway A vs Pathway B consistency: 21.6 vs 24.6 Tg/yr (0.32 sigma)
+
+=== SUITE 3: TWO-LEVEL QUANTITATIVE MODEL DISCRIMINATION ===
+  Pan-Arctic PM20 log-posterior (incl. sys): exp(mu)=24.80 Tg/yr, sigma_ln=0.381
+    WRF-OLD / CESM2.2 / CAMS (0 Tg/yr)  : PM20=  0.01 | z=-20.54 | p=0
+    UKESM1 N96 (135 km, native)         : PM20= 11.02 | z= -2.13 | p=0.03304
+    UKESM1 N216 (60 km, native)         : PM20= 19.84 | z= -0.59 | p=0.5576
+    UKESM1 N512 (25 km, native)         : PM20= 30.61 | z= +0.55 | p=0.5802
+    WRF-Chem-Polar NEW (100 km, PM20)   : PM20= 33.85 | z= +0.82 | p=0.4136
+    FLEXDUST (Groot Zwaaftink 2016)     : PM20= 48.00 | z= +1.74 | p=0.08267
+    CAM-ATRAS (Ren/Kawai 2026, PM20eq)  : PM20= 59.65 | z= +2.31 | p=0.02108
+    E3SMv1 HLD_half (Shi 2022, PM20eq)  : PM20= 98.67 | z= +3.63 | p=0.0002845
+    E3SMv1 CTRL (Shi 2022, PM20eq)      : PM20=197.33 | z= +5.45 | p=5.021e-08
+  Level-2 Strictly Non-Zero Regional Vector chi^2 Tests:
+    UKESM1 N512 (native, 4 nonzero: Ice/Can/Gr/AK)  : chi2= 102.6 (dof=4, p=2.77e-21, 9.5sigma) | z=[-7.9, 3.26, -4.06, -3.62]
+    CAM-ATRAS (PM20eq, 4 nonzero: Ice/Can/Gr/Sval)  : chi2= 225.2 (dof=4, p=1.39e-47, 14.5sigma) | z=[-13.52, 3.66, 0.88, 5.31]
+    WRF-Chem-NEW (PM20, all 5: Ice/Can/Gr/AK/Sval)  : chi2=  25.2 (dof=5, p=1.29e-04, 3.8sigma) | z=[-3.07, 1.23, -3.03, -2.25, 0.0]
+
+=== SUITE 4: UKESM1 N96->N512 SUB-GRID PARAMETERIZATION & BELLAMY TOWER ===
+  Exact N96->N512 July 2008 (>60N): 4.524 -> 12.559 Tg (ratio=2.776x)
+    Decomposition: LR-active cells 4.523 -> 6.192 Tg (1.369x, 20.8% of jump)
+                   LR-inactive cells 0.000 -> 6.367 Tg (50.7% of N512 total, 79.2% of jump)
+  Zero-free-parameter Gauss-Hermite sub-grid test on N96 (target N512 = 12.56 Tg, 2.78x):
+    Grid-mean N96 (CV=0):           4.52 Tg (1.00x) | act=2.39, new=2.13 | r_N512=0.530
+    + u* PDF (CV_u=0.28):           8.41 Tg (1.86x) | act=3.72, new=4.69 | r_N512=0.565
+    + u* & sm PDF (0.28, 0.29):     8.99 Tg (1.99x) | act=3.68, new=5.31 | r_N512=0.576
+    + dry/windy corr (rho=-0.3):    9.74 Tg (2.16x) | act=3.85, new=5.89 | r_N512=0.574 (77.5% of N512)
+  Bellamy (2026) 30-min A'ay Chu valley (N=1537):
+    u* = 0.284 +/- 0.124 m/s (CV=0.437; Weibull k=2.455, scale=0.321)
+    Power law (u*>=0.22): Fd ~ u*^5.88 (r=0.718) | MB fit: u*_t=0.215 m/s
+    Temporal Jensen amplification: MB=2.14x | pure u*^3=1.60x | empirical u*^5.88=5.90x
+
+=== SUITE 5: SEASONAL PHASE AUDIT & TWO-REGIME THREE-GATE MODEL TEST ===
+  St. Elias Table 6 check (May : Jun18-Jul3 : Sep): obs=[1.0, 0.35, 0.58] vs Three-Gate=[1.0, 0.35, 0.7]
+
+  Receptor Timing Test — EBAS Alert (82.5N, 1980-1995, N=732; obs SON/JJA=3.17):
+    Model 1a: UKESM1 N512 (Jul-Aug) + LLD     : r12=-0.281 | r_MJJASO=-0.611 | RMSE=1.37 | SON/JJA=0.49 | HLD= 2.9%
+    Model 1b: CAM-ATRAS (Jul-Aug) + LLD       : r12=-0.282 | r_MJJASO=-0.783 | RMSE=1.36 | SON/JJA=0.44 | HLD=10.5%
+    Model 2: Sub-grid wind ONLY (no inund)    : r12=-0.138 | r_MJJASO=-0.854 | RMSE=1.30 | SON/JJA=0.46 | HLD=25.8%
+    Model 3: Three-Gate (snow+inund+wind)     : r12=+0.873 | r_MJJASO=+0.903 | RMSE=0.51 | SON/JJA=1.88 | HLD=52.2%
+
+  Receptor Timing Test — EBAS Villum/Nord (81.6N, 1995-2000, N=284; obs SON/JJA=0.78):
+    Model 1a: UKESM1 N512 (Jul-Aug) + LLD     : r12=+0.593 | r_MJJASO=+0.297 | RMSE=0.15 | SON/JJA=0.28 | HLD=24.9%
+    Model 1b: CAM-ATRAS (Jul-Aug) + LLD       : r12=+0.713 | r_MJJASO=+0.500 | RMSE=0.13 | SON/JJA=0.33 | HLD=29.8%
+    Model 3: Three-Gate (snow+inund+wind)     : r12=+0.931 | r_MJJASO=+0.927 | RMSE=0.06 | SON/JJA=0.75 | HLD=39.9%
+
+  Regional Seasonal Profiles (Monthly Shares %, Jan-Dec):
+    Iceland (S+NE composite)  : peak=Sep (12.4%) | JJA=31.6% | SON=23.0% | MAM=33.2% | DJF=12.2%
+    St. Elias/Yukon (Reg B)   : peak=May (22.6%) | JJA=39.3% | SON=22.3% | MAM=38.1% | DJF= 0.4%
+    W. Greenland (Reg B)      : peak=Sep (30.1%) | JJA=27.0% | SON=61.3% | MAM=11.0% | DJF= 0.7%
+    S. Alaska/Copper (Reg B)  : peak=Oct (32.2%) | JJA=13.0% | SON=79.5% | MAM= 1.9% | DJF= 5.6%
+    Can. Archipelago (Reg A)  : peak=Aug (33.9%) | JJA=74.8% | SON=21.9% | MAM= 3.3% | DJF= 0.0%
+    Alert Coastal HLD         : peak=Sep (32.9%) | JJA=22.7% | SON=75.6% | MAM= 0.5% | DJF= 1.2%
+
+  Pan-Arctic (>60N) Flux-Weighted Composite vs UKESM1 N512 Monthly Shares (%):
+    Month:         Jan   Feb   Mar   Apr   May   Jun   Jul   Aug   Sep   Oct   Nov   Dec
+    UKESM1 N512:   0.0   0.0   0.0   0.0   0.6   9.1  44.3  39.3   6.4   0.3   0.0   0.0
+    Pan-Arctic:    0.7   1.2   2.1   3.1   5.5  10.7  15.7  21.9  21.1  12.6   4.3   1.2
+    UKESM1 N512: Jul+Aug=83.6%, May+Sep+Oct=7.3%, NDJFMA=0.0%
+    Pan-Arctic : Jul+Aug=37.6%, May+Sep+Oct=39.2%, NDJFMA=12.5%
+
+ALL 5 VERIFICATION SUITES PASSED IN 0.21 s.

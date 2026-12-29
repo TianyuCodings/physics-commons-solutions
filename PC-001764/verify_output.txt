@@ -1,0 +1,151 @@
+==============================================================================
+MODULE 1: Global Current Balance & Geometric Area-Ratio Criterion
+==============================================================================
+  Braithwaite-Allen/Sheridan wall-flux jump (gamma_-=20): alpha_BA = 2.6222
+  Braithwaite-Allen/Sheridan wall-flux jump (gamma_-=40): alpha_BA = 4.5495
+  Braithwaite-Allen/Sheridan wall-flux jump (gamma_-=60): alpha_BA = 5.9981
+
+  (A_E/A_W)_max(alpha) at gamma_-=40, tau=1 (Bohm closure):
+  Gas                |      a=0 |    a=3.2 |     a=10 |   a=100 |   a=1e3 |   a=1e5 | sqrt(m-/m+) | alpha_flux
+  O2 (O2+/O-)        |  0.00414 |  0.00412 |  0.01016 |  0.0820 |  0.3993 |  0.7017 |      0.7071 |      773.2
+  H2 (H2+/H-)        |  0.01656 |  0.01629 |  0.03915 |  0.2441 |  0.5933 |  0.7058 |      0.7071 |      193.3
+  SF6 (SF5+/SF6-)    |  0.00208 |  0.00208 |  0.00514 |  0.0446 |  0.3218 |  1.0477 |      1.0722 |     2335.8
+  SF6 (SF5+/F-)      |  0.00208 |  0.00207 |  0.00511 |  0.0415 |  0.2102 |  0.3836 |      0.3868 |      842.6
+  Sym (32u/32u)      |  0.00414 |  0.00413 |  0.01020 |  0.0848 |  0.4782 |  0.9892 |      1.0000 |     1093.5
+
+  Exact ion->negative sheath flip at e*phi_E/T_e=15:
+    O2 medium electrode (A_E/A_W=0.05):       alpha_flip = 34.59
+    SF6 (SF5+/SF6-) symmetric (A_E/A_W=1.0):  alpha_flip = 1370.7
+    O2 small electrode (A_E/A_W=1e-3): phi_p/Te = 5.3322 (a=0) -> 0.0044 (a=1e5); dphi_s/Te = 9.6678 -> 14.9956
+  [PASS] Module 1 verified.
+
+==============================================================================
+MODULES 2 & 3: Generalized Bohm Criterion, Crossovers & 1D Sheath Profiles
+==============================================================================
+  Vlasov quadrature vs analytic erfcx(sqrt(chi)): max rel err = 1.88e-06
+  Sheath space-charge crossovers (gamma_-=40, tau=1, chi_E=10):
+    alpha_chg_int  (50% integrated sheath charge) = 2.5709
+    alpha_chg_wall (50% wall charge density)      = 4.1378
+    alpha_chg_asym (high-bias asymptotic limit)   = 4.5277
+  Negative-ion Bohm speed shift with kinetic electrons (eta_s=0.5 T_+/e, kappa_e=0.1175):
+    V_-s/c_s- = 0.8750 (alpha_s=1), 0.9795 (alpha_s=10) -> 1.0000 (alpha_s->inf)
+
+  1D Negative Sheath Profiles at fixed dphi_s = 10 T_e/e (gamma_-=40, tau=1):
+   alpha_s |  l_s(fl) | l_s(kin) | E_w(fl) | E_w(kin) | f_m_int | f_m_wall | x_*/l_s
+      0.00 |   6.7048 |   6.5483 |  2.5040 |   2.5631 |  0.0000 |   0.0000 |     ---
+      0.50 |   7.5081 |   7.3647 |  2.1872 |   2.2331 |  0.1677 |   0.1078 |     ---
+      1.00 |   8.0450 |   7.9120 |  2.0103 |   2.0483 |  0.2844 |   0.1946 |     ---
+      2.00 |   8.7343 |   8.6205 |  1.8161 |   1.8450 |  0.4391 |   0.3258 |   0.103
+      3.00 |   9.1591 |   9.0569 |  1.7108 |   1.7344 |  0.5379 |   0.4203 |   0.232
+      4.00 |   9.4466 |   9.3544 |  1.6444 |   1.6646 |  0.6066 |   0.4915 |   0.748
+      6.32 |   9.8626 |   9.7899 |  1.5561 |   1.5716 |  0.7075 |   0.6043 |     ---
+     10.00 |  10.1991 |  10.1413 |  1.4892 |   1.5010 |  0.7917 |   0.7073 |     ---
+     50.00 |  10.8146 |  10.8012 |  1.3784 |   1.3836 |  0.9495 |   0.9236 |     ---
+   1000.00 |  10.9971 |  10.9912 |  1.3479 |   1.3513 |  0.9973 |   0.9959 |     ---
+  100000.00 |  11.0073 |  11.0023 |  1.3463 |   1.3496 |  1.0000 |   1.0000 |     ---
+
+  Sheath expansion ratio l_s(inf)/l_s(0) at fixed n_+s:
+    chi_E=10  Fluid (Lambert-W):   1.6417 | E_wall ratio = 0.5377
+    chi_E=10  Kinetic (flowing):   1.6802 | E_wall ratio = 0.5265
+    chi_E=10  Kinetic (half-Maxw): 2.0593 | E_wall ratio = 0.4365
+    chi_E=1e5 Fluid (high bias):   2.1167 vs analytic [(T_e+T_+)/(T_++T_-)]^(1/4) = 2.1278
+
+  Combined Fixed-Bias Small-Electrode Transition (O2, A_E/A_W=1e-3, e*phi_E/T_e=15):
+     alpha | phi_p/Te | dphi_s/Te |  l_s/lD0 |  E_wall | f_m_chg |  f_m_cur
+       0.0 |   5.3322 |    9.6678 |   6.5705 |  2.4763 |  0.0000 |  0.00000
+       1.0 |   5.3326 |    9.6674 |   7.8787 |  1.9888 |  0.2852 |  0.00129
+       2.0 |   5.3330 |    9.6670 |   8.5505 |  1.7972 |  0.4402 |  0.00258
+       4.5 |   5.3340 |    9.6660 |   9.3531 |  1.6032 |  0.6349 |  0.00579
+       5.0 |   4.9212 |   10.0788 |   9.7075 |  1.6023 |  0.6573 |  0.00642
+      10.0 |   4.2486 |   10.7514 |  10.6993 |  1.5206 |  0.7902 |  0.01277
+      50.0 |   2.6524 |   12.3476 |  12.4678 |  1.4612 |  0.9482 |  0.06074
+     100.0 |   1.9607 |   13.0393 |  13.0569 |  1.4656 |  0.9732 |  0.11452
+     500.0 |   0.3524 |   14.6476 |  14.2432 |  1.4976 |  0.9944 |  0.39270
+     773.2 |   0.0474 |   14.9526 |  14.4554 |  1.5046 |  0.9964 |  0.49999
+    2000.0 |   0.0137 |   14.9863 |  14.4946 |  1.5040 |  0.9986 |  0.72118
+   10000.0 |   0.0060 |   14.9940 |  14.5054 |  1.5034 |  0.9997 |  0.92823
+  [PASS] Modules 2 & 3 verified.
+
+==============================================================================
+MODULE 4: Part B 3-Species Kinetic Dispersion, Universal Theorem & BGK
+==============================================================================
+  Universal root Re[Z'(x0)] = 0: x0 = 0.924138873, x0^2 = 0.854033, 1 - x0 = 0.075861
+
+  Counterstreaming onset alpha_II & asymptotic theorem check (gamma_+=40, tau=1):
+  Gas                |    M_r | alpha_II | dVc(inf)/vT- |    Theorem |      Err
+  SF6 (SF5+/SF6-)    |  0.870 |   0.7138 |     1.914998 |   1.914998 |  7.1e-09
+  Sym (M_r=1)        |  1.000 |   0.5582 |     1.848278 |   1.848278 |  2.3e-09
+  O2 (O2+/O-)        |  2.000 |   0.1321 |     1.577604 |   1.577604 |  1.7e-08
+  SF6 (SF5+/F-)      |  6.684 |   0.0004 |     1.281586 |   1.281586 |  3.8e-08
+  Ar+/H-             | 40.000 |   0.0000 |     1.070258 |   1.070258 |  5.4e-08
+
+  Single-boundary (V_+=0, V_-=c_s-) critical mass ratios (tau=1):
+    Finite-alpha minimum (gamma_+=40): M_{r,crit} = 6.1032
+    Pure ion-ion limit (alpha->inf):   M_{r,inf}  = [x0/(1-x0)]^2 = 148.40
+
+  3-Species Electron-Driven Mode Handover at Positive Electrode (O2, gamma_+=40):
+     alpha |  k_max*lD+ |  k_max*lDe |   wr/wp+ |   gmax/wp+ |   lam/lD+
+       0.0 |    0.10529 |     0.6659 |   0.6229 |    0.24891 |      59.7
+       1.0 |    0.07445 |     0.6659 |   0.9438 |    0.35513 |      84.4
+       5.0 |    0.04298 |     0.6659 |   1.0388 |    0.41515 |     146.2
+      20.0 |    0.02298 |     0.6659 |   1.0538 |    0.42737 |     273.5
+     100.0 |    0.01048 |     0.6659 |   1.0499 |    0.41355 |     599.7
+    1000.0 |    0.00359 |     0.7187 |   1.1001 |    0.34287 |    1749.3
+  Electron-driven growth boost from alpha=0 to alpha=20: +71.7%
+
+  Ion-Neutral Collisional Damping Thresholds (O2+/O-, n_+=1e16 m^-3, T_i=0.05 eV, sigma=5e-19 m^2):
+    Bohm counterstreaming (dV=1.707 vT-) | a=  1.0 | g0/wp+=0.0413 | Krook p_c= 99.1 mTorr | BGK-stat p_c= 130.0 mTorr
+    Bohm counterstreaming (dV=1.707 vT-) | a=  5.0 | g0/wp+=0.0372 | Krook p_c= 90.4 mTorr | BGK-stat p_c= 105.5 mTorr
+    Bohm counterstreaming (dV=1.707 vT-) | a=100.0 | g0/wp+=0.0315 | Krook p_c= 77.0 mTorr | BGK-stat p_c=  84.1 mTorr
+    DL counterstreaming   (dV=2.500 vT-) | a=  1.0 | g0/wp+=0.2420 | Krook p_c=553.5 mTorr | BGK-stat p_c=1008.3 mTorr
+    DL counterstreaming   (dV=2.500 vT-) | a=  5.0 | g0/wp+=0.2851 | Krook p_c=649.1 mTorr | BGK-stat p_c=1072.0 mTorr
+    DL counterstreaming   (dV=2.500 vT-) | a=100.0 | g0/wp+=0.2979 | Krook p_c=675.9 mTorr | BGK-stat p_c=1064.0 mTorr
+  [PASS] Module 4 verified.
+
+==============================================================================
+MODULE 5: Direct Nonlinear 1D-1V Eulerian Vlasov-Poisson Verification
+==============================================================================
+  Case 1 (O2 Bohm counterstreaming, a=5, V+=-1.414, V-=+2.000):
+    g_lin=0.03737, g_sim=0.03600 (err=3.67%)
+    QL R_+/E_wave: theory=4.5450, sim=4.5158 (err=0.64%)
+    V+: -1.4142->-0.9501, V-: +2.0000->+0.8579, dV drop=47.0%, R_peak=4.0941e-02
+    Action-reaction max|R++R-+Re| = 7.74e-15, Heating T+/T+0=2.44, T-/T-0=2.24
+  Case 2 (O2 DL counterstreaming, a=5, V+=-2.000, V-=+3.000):
+    g_lin=0.28524, g_sim=0.28478 (err=0.16%)
+    QL R_+/E_wave: theory=1.2737, sim=1.2739 (err=0.02%)
+    V+: -2.0000->-1.3088, V-: +3.0000->+1.3521, dV drop=46.8%, R_peak=9.1778e-02
+    Action-reaction max|R++R-+Re| = 8.91e-15, Heating T+/T+0=4.06, T-/T-0=3.52
+  Case 3 (O2 stable stagnant-+ control, a=5, V+=0.0, V-=+2.0):
+    E2_peak=4.863e-06, R_peak=3.603e-07, dV change=0.0000%
+  [PASS] Module 5 verified.
+
+==============================================================================
+MODULE 6: Self-Consistent 1D Boundary-Layer / Presheath Fluid-IEF Profiles
+==============================================================================
+  6A. Quiescent 1D volume-sourced O2+/O- column (a=10, nu_n=0.5):
+      max_x(V_- - V_+) = 1.9200 c_+ < dV_c = 3.1248 c_+ => ZERO IEF (|dS0| = 0.0e+00)
+
+  6B. Supersonic Counterstreaming Transition Layer (O2+/O-, a=5, nu_n=0.1, L=2.0, dV_c=3.1009 c_+):
+      Fixed incoming speeds V_-(0)=2.20, U_+(L)=1.60:
+       K_ief |  U_+(0) |  V_-(L) |   dV(L) |    dEta |   <|E|> | |E|/|E0|
+         0.0 |  1.5972 |  2.2082 |  3.8082 |  0.3170 |  0.1585 |    1.000
+         0.2 |  1.6187 |  2.1757 |  3.7757 |  0.5724 |  0.2862 |    1.806
+         0.5 |  1.6508 |  2.1292 |  3.7292 |  0.9497 |  0.4748 |    2.996
+         1.0 |  1.7031 |  2.0573 |  3.6573 |  1.5623 |  0.7812 |    4.928
+         2.0 |  1.8026 |  1.9334 |  3.5334 |  2.7212 |  1.3606 |    8.584
+         5.0 |  2.0411 |  1.6909 |  3.2909 |  5.5345 |  2.7673 |   17.459
+      Fixed potential drop Delta_eta=3.0 T_+/e, U_+(L)=1.50:
+       K_ief |  V_-(0) |  U_+(0) |  V_-(L) |  dV_avg | dV/dV(0.5)
+         0.5 |  4.8147 |  1.6195 |  4.4580 |  6.1957 |     1.0000
+         1.0 |  3.2006 |  1.6798 |  2.8367 |  4.6028 |     0.7429
+         2.0 |  2.4169 |  1.7313 |  2.0667 |  3.8329 |     0.6186
+         5.0 |  2.0193 |  1.7639 |  1.6891 |  3.3924 |     0.5475
+
+  6C. Mobility-limited local anomalous resistivity (O2+/O-, a=5, |E|=2.0, K_ief=20):
+      Without IEF: U_+=2.000, V_-=2.828, dV=4.828
+      With IEF:    U_+=1.373 (-31.3%), V_-=1.765 (-37.6%), dV=3.138 (clamped near dV_c=3.101)
+  [PASS] Module 6 verified.
+
+==============================================================================
+ALL 6 VERIFICATION MODULES PASSED WITH ZERO WARNINGS IN 33.34 s.
+==============================================================================

@@ -1,0 +1,56 @@
+PC-001665 Independent Verification Suite
+============================================================
+
+=== Module 1: An (1807.00372 Sec. 6) Sign Audit & Minkowski Kernels ===
+  [PASS] l=0 mode bulk PDEs (div Y=0, div delta*Y=0, Delta G=0) (max_res=7.98e-11)
+  [PASS] l=0 mode homogeneous Bartnik BCs on S^2(1) (|bc1|=8.88e-16, |bc2|=4.10e-16)
+  [PASS] l=1 boost mode bulk PDEs (div Y=0, div delta*Y=0, Delta G=0) (max_res=2.67e-10)
+  [PASS] l=1 boost mode homogeneous Bartnik BCs on S^2(1) (|bc1|=2.66e-15, |bc2|=1.37e-15)
+  [PASS] l=0 corrected Green identity (bulk - bdry = 0, An's sum = 16 pi) (bulk=25.132741, bdry=25.132741, diff=3.55e-15, An_sum=50.265482)
+  [PASS] l=1 corrected Green identity (bulk - bdry = 0, An's sum = 48 pi) (bulk=75.398224, bdry=75.398224, diff=8.53e-14, An_sum=150.796447)
+  [PASS] Polar boundary matrix det(M_l) = (l+2)(l-1) for l=1..8 (zero ONLY at l=1) (dets=[(1, 0), (2, 4), (3, 10), (4, 18), (5, 28)])
+
+=== Module 2: Nonlinear Boosted Minkowski Family g^{(4)}_v ===
+  [PASS] |v|=0.49 global diffeomorphism & spacelike slice (min_det=0.8931, max|grad F|=0.4924)
+  [PASS] |v|=0.49 asymptotically Minkowski (compact support) (max|g4 - eta|=0.00e+00)
+  [PASS] |v|=0.49 4D Ricci-flatness in transition annulus (max|Ric|=4.19e-08)
+  [PASS] |v|=0.49 Euclidean Bartnik data & D-tilde invariant on triaxial ellipsoid (g_err=2.22e-16, K_err=0.00e+00, inv_err=2.22e-16)
+  [PASS] |v|=0.72 global diffeomorphism & spacelike slice (min_det=0.6011, max|grad F|=0.7200)
+  [PASS] |v|=0.72 asymptotically Minkowski (compact support) (max|g4 - eta|=0.00e+00)
+  [PASS] |v|=0.72 4D Ricci-flatness in transition annulus (max|Ric|=2.49e-08)
+  [PASS] |v|=0.72 Euclidean Bartnik data & D-tilde invariant on triaxial ellipsoid (g_err=0.00e+00, K_err=0.00e+00, inv_err=0.00e+00)
+
+=== Module 3: Subluminal Fourier Positivity & Stationary Zero-Momentum Law ===
+  [PASS] Subluminal Fourier completing-the-square identity (|v| in [0, 0.99]) (max_err=1.42e-14, min_coercivity_ratio=1.054473)
+  [PASS] Null threshold |v|=1 admits nonzero null mode with Q_v = 0 (Q_null=0.00e+00)
+  [PASS] Stationary zero-momentum Stokes identities (curl flux = 0, twist flux = 0) (|flux_curl|=2.89e-11, |flux_twist|=1.97e-11)
+
+=== Module 4: Causal-Cone Relation on Boosted Schwarzschild & Spinning Kerr ===
+  [PASS] Boosted Schwarzschild (a=0) on triaxial ellipsoid: |P - E*v| = O(m^2) & sqrt(E^2-P^2) = m + O(m^2) (m=1e-5: |P-Ev|/m=2.71e-06, |m_est-m|/m=8.50e-06, ratios=(9.99,10.01))
+  [PASS] Boosted Spinning Kerr (a=0.7) on triaxial ellipsoid: |P - E*v| = O(m^2) & sqrt(E^2-P^2) = m + O(m^2) (m=1e-5: |P-Ev|/m=2.75e-06, |m_est-m|/m=8.50e-06, ratios=(10.00,10.08))
+  [PASS] Ellipsoid normal-moment matrix M_ij strictly positive definite (surjectivity of C_v) (min_eig=76.2901, eigs=[ 76.29 113.4  186.86])
+
+=== Module 5: Static Vacuum Twist Identity (Weyl & Schw), Homotopy, 4D IBP ===
+  [PASS] Non-spherical Curzon-Chazy Weyl metric solves static vacuum equations (max_res=1.03e-08)
+  [PASS] Non-spherical Weyl static vacuum identity div_g(pi) = (1/(2u^2)) div_g(u^3 d theta) (|lhs - rhs|=3.15e-08, |lhs|=0.3325)
+  [PASS] 4x4 twist/shift elliptic boundary homotopy nonvanishing for all t in [0,1], u > 0 (max_err=5.68e-14, min|det|=0.0370)
+  [PASS] 4D modified-operator IBP sign identity on Schwarzschild (time sector) (lhs=0.59280469, rhs=0.59280469, err=9.55e-15)
+
+=== Module 6: Schwarzschild Algebraic Positivity Identity & Spectrum ===
+  [PASS] Schwarzschild completing-the-square identity (m0=+1, l=0..5) (max_err=4.55e-13)
+  [PASS] Schwarzschild completing-the-square identity (m0=-1, l=0..5) (max_err=4.55e-13)
+  [PASS] Horizon boundary contribution -pot_l(2m0) = 4 m0^3 A^2 / (l(l+1)+1) >= 0 (max_err=5.55e-16)
+  [PASS] l=1 integral saturation Q^{ext} = (8 pi / m0) |P|^2 (m_ADM'' = 0 for boost) (Q_num=42.47433268, 8pi P^2/m0=42.47433268, rel_err=1.84e-15)
+  [PASS] Equality-case potential reconstruction recovers (A, B, C, V) for l=2,3,4 (max_err=2.66e-15)
+  [PASS] Q^{ext} l=2 spectrum: >= 0 on m0=+1 Schwarzschild, < 0 on m0=-1 Schwarzschild (min_eig(m=+1)=1.563e-14, min_eig(m=-1)=-0.0441)
+
+=== Module 7: Ellithy (2509.03478) Sign Correction & Negative-Mass Kernels ===
+  [PASS] Ellithy eq. (2.10) [L570] sign verification: +N(tr K) bar_theta(n_g) matches direct Lie derivative (direct=0.01749888, plus=0.01749888, Ellithy_minus=-0.01391140)
+  [PASS] Corrected Delta_1 = 6 m0 / r0 gives O(1/m0) blow-up & closed-form l=1 Minkowski kernel (m*Delta1^-1=0.500000, ode=4.44e-16, bcs=(0.0e+00,0.0e+00))
+  [PASS] Negative-mass m0=-1 critical radius r_2=1.5000: (2l+1)=5-dim polar kernel (ODE=5.08e-12, BCs=(0.0e+00,0.0e+00), corr_den=0.0e+00, uncorr_den=12.0)
+  [PASS] Negative-mass m0=-1 critical radius r_3=0.6000: (2l+1)=7-dim polar kernel (ODE=7.94e-12, BCs=(0.0e+00,0.0e+00), corr_den=0.0e+00, uncorr_den=24.0)
+  [PASS] Negative-mass m0=-1 critical radius r_4=0.3333: (2l+1)=9-dim polar kernel (ODE=1.76e-11, BCs=(0.0e+00,0.0e+00), corr_den=0.0e+00, uncorr_den=40.0)
+  [PASS] Negative-mass m0=-1 axial sector remains strictly injective (f_l grows unboundedly) (min f_l(15)=248.65)
+
+============================================================
+Summary: 37 passed, 0 failed in 1.33s

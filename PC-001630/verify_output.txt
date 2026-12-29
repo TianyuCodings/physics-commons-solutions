@@ -1,0 +1,185 @@
+
+==============================================================================
+SECTION 1: Exact Cylindrical 11/6 Wall-Taylor Theorem (Theorem 1a)
+==============================================================================
+  c3 direct vs IBP (0.5 <a1 ds c1>):           rel_err = 0.000e+00
+  c4_planar direct vs exact IBP identity:      rel_err = 4.721e-16
+  c4_planar non-zero value on generic fields:  c4_pl   = +2.296550e-04
+  Cylindrical excess (c4_pipe - c4_pl)/(eps*c3): 1.833333333333326  (exact 11/6 = 1.833333333333333)
+  Cylindrical 11/6 theorem relative error:     rel_err = 4.103e-15
+  Exact cylindrical mean momentum residual:    max_err = 2.028e-15  (alpha_pipe = 1)
+
+==============================================================================
+SECTION 2: Real-DNS Near-Wall Taylor & ZPG TBL Advection Verification
+==============================================================================
+  [2A] Total-stress slope alpha_g = median[Re_tau*(1 - tau+)/y+] on y+ in [0.15, 2.5]:
+    ch_LM     : Re=543.50: +0.9999, Re=1000.51: +1.0028, Re=1994.76: +0.9991, Re=5185.90: +1.0056
+    pipe_Yao  : Re=549.04: +1.0009, Re=997.47: +1.0316, Re=2001.84: +1.0518, Re=5193.31: +1.2603
+    tbl_Sch   : Re=974.18: -0.0003, Re=1043.43: +0.0003, Re=1271.54: +0.0266
+
+  [2B] Near-wall Reynolds stress -<u'v'>+/(y+)^3 on y+ in [0.05, 1.0]:
+    Dataset              N  c3 (1e-3)  c4 (1e-4)  c5 (1e-4)   RMS_full  RMS(c4=0)  Penalty
+    LM_ch_1000           6    1.02180    +1.0424    -0.1986  5.764e-08  5.631e-06    97.7x
+    LM_ch_2000           7    1.06522    +1.1780    -0.2455  1.111e-07  7.852e-06    70.7x
+    LM_ch_5200           4    1.09828    +1.2730    -0.2683  2.548e-08  7.249e-06   284.5x
+    Yao_pipe_1K          5    0.99584    +1.0460    -0.2016  4.925e-08  5.693e-06   115.6x
+    Yao_pipe_2K          7    1.04518    +1.1658    -0.2487  8.819e-08  7.878e-06    89.3x
+    Yao_pipe_5K          5    1.08399    +1.3014    -0.2990  5.257e-08  7.221e-06   137.4x
+    Sch_tbl_3270         4    1.06263    +1.6429    -0.5954  8.851e-07  8.838e-06    10.0x
+    Sch_tbl_4060         4    1.05459    +1.9680    -0.8915  1.920e-06  1.045e-05     5.4x
+    Monkewitz (2024/2026) t3^3 = 0.109^3 = 1.2950e-3 vs true LM_5200 c3 = 1.0983e-3 (+17.9% inflation from omitting c4 > 0)
+    Peak of -<u'v'>+/(y+)^3 in LM_5200: 1.2258e-3 at y+ = 2.156
+
+  [2C] Exact ZPG TBL inner identities: V+ = Lambda*y+*U+, 1-tau+ = Lambda*int(U+^2 dy+):
+    Sch_tbl Re_tau= 974.18 (Re_th= 3032): Lam_V=1.504e-06 (CV=4.2%), Lam_tau=1.617e-06 (CV=5.8%), Lam_th=1.370e-06 (V vs th: +9.8%)
+    Sch_tbl Re_tau=1043.43 (Re_th= 3274): Lam_V=1.268e-06 (CV=1.3%), Lam_tau=1.308e-06 (CV=3.4%), Lam_th=1.242e-06 (V vs th: +2.1%)
+    Sch_tbl Re_tau=1271.54 (Re_th= 4061): Lam_V=1.088e-06 (CV=0.8%), Lam_tau=1.280e-06 (CV=4.8%), Lam_th=9.525e-07 (V vs th: +14.3%)
+
+==============================================================================
+SECTION 3: Cross-Code Discretization & Momentum-Residual Audit
+==============================================================================
+  Same-geometry FD minus Spectral discrepancies:
+    Channel (BPO14 2K - LM15 2K):  dU+(y+=30) = -0.1877,  dXi(y+=12)  = -0.1330
+    Pipe    (Pir24 2K - Yao23 2K): dU+(y+=30) = -0.0576,  dXi(y+=150) = +0.1548
+    Pipe    (Pir24 6K - Yao23 5K): dU+(y+=30) = -0.1005,  dU+(y+=500) = +0.2037
+  Matched-spectral cross-geometry difference (Yao23 5K - LM15 5K):
+    Pipe - Channel:                dU+(y+=30) = +0.0243,  dXi(y+=12)  = +0.0215, dXi(y+=150) = -0.0064
+
+  First-point wall shear & momentum-balance residual max|tau+ - (1-Y)| on y+ <= 300:
+    LM_5200  (Re= 5185.9): y1+=0.07110, U1+/y1+=0.9999930 (err=-1.45e-07), max|r_mom|=0.00104
+    Yao_5K   (Re= 5193.3): y1+=0.16504, U1+/y1+=1.0000000 (err=+1.59e-05), max|r_mom|=0.00051
+    Pir_6K   (Re= 6007.9): y1+=0.02538, U1+/y1+=1.0008234 (err=+8.26e-04), max|r_mom|=0.00437
+    Pir_12K  (Re=12054.6): y1+=0.02192, U1+/y1+=1.0006897 (err=+6.91e-04), max|r_mom|=0.00383
+
+==============================================================================
+SECTION 4: Buffer-Layer Finite-Re_tau Amplification & Gauge Discrimination
+==============================================================================
+  [4A] 1/Re_tau slope decomposition in buffer layer (Xi_1 = Xi_1^tau + Xi_1^uv):
+      y+ |  Ch Xi_1   Ch_tau    Ch_uv |  Pi Xi_1   Pi_tau    Pi_uv |  Pi/Ch | TBL Xi_1
+       8 |   +37.58    -63.4   +100.9 |   +60.67    -65.0   +125.7 |   1.61 |    -9.02
+      10 |   +47.46    -96.9   +144.3 |   +78.54   -104.0   +182.5 |   1.65 |   -22.36
+      12 |   +48.76   -142.1   +190.8 |   +84.64   -148.7   +233.4 |   1.74 |   -34.34
+      15 |   +41.56   -222.5   +264.1 |   +79.32   -230.0   +309.4 |   1.91 |   -44.81
+      20 |   +23.68   -397.3   +420.9 |   +57.30   -409.1   +466.4 |   2.42 |   -46.15
+      30 |    -3.08   -884.4   +881.3 |   +20.08   -908.9   +929.0 |  -6.53 |   -32.18
+    At y+=30: U1_ch = +51.29, U1_pipe = +105.18 (ratio=2.05), U1_tbl = -46.83
+    Couette (LM18) Xi(y+=15): 4.9401 (Re=219) -> 4.9624 (Re=501) [negative 1/Re_tau slope, same sign as ZPG TBL]
+
+  [4B] Wall-normal stress <v'^2>+ at y+ = 10 (dynamical driver of Pipe/Ch ratio):
+    Re~   544: Ch=0.130123, Pipe=0.126103, Pipe/Ch=0.9691
+    Re~  1001: Ch=0.140080, Pipe=0.138137, Pipe/Ch=0.9861
+    Re~  1995: Ch=0.147717, Pipe=0.145593, Pipe/Ch=0.9856
+    Re~  5186: Ch=0.152759, Pipe=0.151247, Pipe/Ch=0.9901
+    ZPG TBL:  Sch(1043)=0.151907, Sil(1989)=0.153235 (already near asymptote)
+
+  [4C] Asymptotic gauge-function discrimination at y+ = 30:
+     Gauge g(Re) |    U0_ch  U0_pipe   U0_tbl |  Spread |   RMS_ch   RMS_pi  RMS_tbl
+        1/Re_tau |  13.3960  13.4031  13.4172 |  0.0212 |  0.00466  0.00465  0.00682
+     Re_tau^-1/2 |  13.3585  13.3317  13.4807 |  0.1490 |  0.00205  0.01353  0.00605
+     Re_tau^-1/4 |  13.2834  13.1877  13.6080 |  0.4203 |  0.00399  0.01850  0.00570
+        1/ln(Re) |  13.1562  12.9382  13.7753 |  0.8371 |  0.00380  0.01800  0.00576
+
+==============================================================================
+SECTION 5: Matched-Asymptotic Compatibility & Nagib (2025) Sec. III Audit
+==============================================================================
+  Nagib (2025) eq.(7) jump at Y_in in [0.11, 0.15] for Channel (kappa_o=0.41): 1/ko - 2.60 = 2.4390 - 2.6000 = -0.1610 (O(1) discontinuity)
+  Nagib (2025) eq.(7) jump at Y_in in [0.11, 0.15] for Pipe (kappa_o=0.44): 1/ko - 2.60 = 2.2727 - 2.6000 = -0.3273 (O(1) discontinuity)
+  Pirozzoli (2024) Re_tau=12054.6 pipe DNS:
+    Hump maximum at y+ = 319.77 (Y = 0.0265 << 0.11): Xi_max = 2.6946
+    Drops above y+=320 to Xi(y+=600, Y=0.050) = 2.6666 (delta = -0.0280), refuting a plateau up to Y_in=0.11-0.15
+
+==============================================================================
+SECTION 6: Exact Hump-Shift Law, Re_tau_crit, & TKE Decomposition (Theorem 3)
+==============================================================================
+  [6A] Stripped asymptotic hump Xi_0 = Xi - S_0*(y+/Re_tau) and threshold Re_tau_crit:
+    Channel LM_5200 (S0=1.15): y+_hump,0=332.4, Xi0_max=2.5177, |Xi0''|=3.17e-06, max(-Xi0')=2.18e-04, Re_crit=   5283, C=S0/|Xi0''|=3.63e+05
+    Pipe Yao_5K     (S0=2.00): y+_hump,0=388.2, Xi0_max=2.4998, |Xi0''|=7.05e-06, max(-Xi0')=1.75e-04, Re_crit=  11439, C=S0/|Xi0''|=2.84e+05
+    Pipe Yao_5K     (S0=2.50): y+_hump,0=330.2, Xi0_max=2.4661, |Xi0''|=6.32e-06, max(-Xi0')=2.71e-04, Re_crit=   9221, C=S0/|Xi0''|=3.95e+05
+    Published YT18(8k)->YT26(16k) channel drift: y+_hump,0 = 350.1, C_ch = 7.18e+05
+    Pipe threshold check: Pir_6K monotone rising on [250,500]? True; Pir_12K separated peak at y+=319.8 (Xi=2.6946)
+
+  [6B] Exact TKE decomposition Xi = A * (P/eps) at y+ = 300:
+    LM_1000  (Re= 1000.5): y+=100: P/e=0.9356, A=2.5379 | y+=300: P/e=1.0288, A=2.7772, A*(P/e)=2.8571
+    LM_2000  (Re= 1994.8): y+=100: P/e=0.9427, A=2.5021 | y+=300: P/e=1.0572, A=2.5377, A*(P/e)=2.6830
+    LM_5200  (Re= 5185.9): y+=100: P/e=0.9495, A=2.4861 | y+=300: P/e=1.0789, A=2.3956, A*(P/e)=2.5846
+    Yao_2K   (Re= 2001.8): y+=100: P/e=0.9496, A=2.5003 | y+=300: P/e=1.0781, A=2.6418, A*(P/e)=2.8481
+    Yao_5K   (Re= 5193.3): y+=100: P/e=0.9654, A=2.4326 | y+=300: P/e=1.1077, A=2.3549, A*(P/e)=2.6087
+    Pir_6K   (Re= 6007.9): y+=100: P/e=0.9951, A=2.5139 | y+=300: P/e=1.1218, A=2.4276, A*(P/e)=2.7233
+    Pir_12K  (Re=12054.6): y+=100: P/e=0.9861, A=2.5357 | y+=300: P/e=1.1145, A=2.4182, A*(P/e)=2.6951
+
+==============================================================================
+SECTION 7: Matched-Re_tau Pipe-Channel Difference & Model Discrimination
+==============================================================================
+  [7A] Direct finite-difference slope S_eff(y+) = Delta(Xi) / Delta(Y):
+       y+ | Pir 6K->12K Y-span S_eff(Pi) |   LM 2K->5K Y-span S_eff(Ch)
+       70 | [0.006, 0.012]        -0.836 | [0.013, 0.035]        -0.488
+      100 | [0.008, 0.017]        -0.224 | [0.019, 0.050]        +0.029
+      150 | [0.012, 0.025]        +0.352 | [0.029, 0.075]        +0.598
+      200 | [0.017, 0.033]        +0.804 | [0.039, 0.100]        +0.773
+      300 | [0.025, 0.050]        +1.535 | [0.058, 0.150]        +1.079
+      400 | [0.033, 0.067]        +1.874 | [0.077, 0.201]        +1.258
+      500 | [0.041, 0.083]        +2.119 | [0.096, 0.251]        +1.454
+
+  [7B] Model-free matched-Re_tau collapse of Delta_Xi(Y) = Xi_Yao - Xi_LM:
+    RMS difference (2K vs 5.2K) on Y in [0.05, 0.20]: 0.00829
+    Zero crossing Y_0: 2K -> 0.0372 (y+=74.5), 5.2K -> 0.0369 (y+=191.5)
+    Dip minimum on [0.015, 0.037] at 5.2K: dXi = -0.0099 +/- 0.0036 at Y = 0.0165 (y+ = 85.6)
+
+  [7C] Weighted chi^2 discrimination on Delta_Xi(Y), Y in [0.04, 0.40] (N=364):
+    Model A (S*Y):               S=1.1485+/-0.0061, RMS=0.0476, chi2= 3018.3
+    Model B (a0 + dS0*Y):        a0=-0.0653+/-0.0012, dS0=1.5763+/-0.0100, RMS=0.0114, chi2=   82.8
+    Model C (c1*Y + c2*Y^2):     c1=0.6016, c2=+2.3784, RMS=0.0288, chi2=  868.7
+    Model D (a0 + dS0*Y + c2Y^2):a0=-0.0640, dS0=1.5516, c2=+0.0685+/-0.0970, RMS=0.0116, chi2=   82.3
+    Model E (zero-intercept delayed ramp on FULL [0.015,0.40], N=436):
+      dS=1.5680, Y_c=0.0404, eps=0.0022, RMS=0.0108, asymptotic intercept -dS*Y_c = -0.0634 (vs a0 = -0.0653)
+
+  [7D] Undifferentiated integral Delta_U+(Y) on Y in [0.04, 0.40]:
+    5.2K U_A (c0 + dS*Y):               RMS=0.01240
+    5.2K U_C (c0 + c1*Y + 0.5*c2*Y^2):  RMS=0.00592
+    5.2K U_B (c0 + a0*lnY + dS*Y):      a0=-0.0675+/-0.0085 (7.9 sigma), dS=1.6012+/-0.0572, RMS=0.00214
+    2.0K U_B (c0 + a0*lnY + dS*Y):      a0=-0.0612, dS=1.4902, RMS=0.00330
+
+  [7E] Quantitative DNS discrimination thresholds (for y+ up to 600):
+    Pipe vs Channel (Y <= 0.020, well below Y_c=0.040): Re_tau >= 30000
+    ZPG TBL vs Channel (Y <= 0.080, below wake Y_w~0.11):      Re_tau >= 7500
+
+==============================================================================
+SECTION 8: Four-Zone Limiting Universality & Stress-Weighted kappa_tau
+==============================================================================
+  [8A] 1/Re_tau-extrapolated inner limits U+_in,0 and Xi_in,0 (Zones 1-3, y+ <= 100):
+      y+ |   U0_ch   U0_pi  U0_tbl  dU_max |  Xi0_ch  Xi0_pi  Xi0_tb dXi_max
+       1 |  0.9997  0.9997  0.9997  0.0000 |  0.9988  0.9988  0.9988  0.0000
+       2 |  1.9951  1.9952  1.9951  0.0001 |  1.9802  1.9799  1.9805  0.0006
+       3 |  2.9753  2.9755  2.9757  0.0004 |  2.9032  2.9028  2.9046  0.0018
+       5 |  4.8298  4.8309  4.8321  0.0023 |  4.3882  4.3893  4.3956  0.0073
+       8 |  7.1772  7.1804  7.1856  0.0084 |  5.4650  5.4721  5.4838  0.0188
+      10 |  8.4154  8.4201  8.4284  0.0130 |  5.5776  5.5879  5.5996  0.0220
+      12 |  9.4215  9.4275  9.4385  0.0170 |  5.4242  5.4360  5.4451  0.0209
+      15 | 10.5873 10.5945 10.6083  0.0210 |  4.9862  4.9973  5.0009  0.0146
+      20 | 11.9124 11.9204 11.9359  0.0235 |  4.2065  4.2132  4.2091  0.0067
+      30 | 13.3960 13.4031 13.4172  0.0212 |  3.1567  3.1550  3.1428  0.0140
+      50 | 14.7873 14.7896 14.8341  0.0468 |  2.4179  2.4050  2.4488  0.0438
+      70 | 15.5746 15.5705 15.5737* 0.0041 |  2.2991  2.2748  2.2827* 0.0243
+     100 | 16.3981 16.3838 16.3926* 0.0142 |  2.3316  2.3034  2.3293* 0.0282
+    (*For y+>=70 in ZPG TBL, Sillero Re_tau=1989 value shown directly.)
+    Zone 1 (y+<=5)  max spread: |dU0|=0.0023, |dXi0|=0.0073
+    Zone 2 (5<y+<=30) max spread: |dU0|=0.0235, |dXi0|=0.0220
+
+  [8B] Stress-weighted mixing length kappa_tau = sqrt(-<u'v'>+ / tau+) / Xi:
+       y+ |  kt_LM5K kt_Yao5K  diff(5K) |  kt_LM2K kt_Sil2K  diff(2K) raw dXi/Xi
+        5 |  0.07960  0.07913  -0.00047 |  0.07851  0.07907  +0.00056    +0.0027
+       10 |  0.11886  0.11827  -0.00059 |  0.11796  0.11869  +0.00073    -0.0012
+       15 |  0.16344  0.16261  -0.00083 |  0.16272  0.16411  +0.00139    -0.0049
+       30 |  0.29929  0.29874  -0.00056 |  0.29974  0.30203  +0.00229    -0.0061
+       50 |  0.40268  0.40353  +0.00085 |  0.40467  0.40626  +0.00159    -0.0031
+       70 |  0.42553  0.42727  +0.00174 |  0.42735  0.43087  +0.00352    -0.0074
+      100 |  0.41897  0.42071  +0.00174 |  0.41864  0.42426  +0.00562    -0.0125
+      150 |  0.40234  0.40339  +0.00105 |  0.39766  0.40465  +0.00699    -0.0166
+      200 |  0.39303  0.39278  -0.00025 |  0.38552  0.39097  +0.00545    -0.0133
+    Max |Delta kappa_tau| between LM_5K and Yao_5K on y+ in [5, 200]: 0.00174
+    Dip raw Yao_5K - LM_5K at y+=70: dXi = -0.0092 +/- 0.0036 (-2.58 sigma)
+    Dip raw Yao_5K - LM_5K at y+=100: dXi = -0.0096 +/- 0.0037 (-2.59 sigma)
+
+==============================================================================
+ALL PC-001630 ASSERTIONS PASSED IN 0.02 s (offline, zero network).
+==============================================================================

@@ -1,0 +1,60 @@
+==============================================================================
+CHECK 1: Exact benchmark vs Guedes et al. (PRD 2025, arXiv:2412.20272)
+==============================================================================
+  W5Full & Const4 exact matrix elements matched to < 1e-14.
+  GC (j=1/2, i=0,1): c0=0.840896, c2=-5.636811, c4=+21.737429, c6=-44.915625
+    Krylov unitary <V(N)>/V_scale: N=0.20:0.6475, N=0.35:0.4060, N=0.50:0.2749 (V(0)=0.8409)
+  Ladder-GP (i=0):   c2/c2_gc = 0.500000 (exact 1/2), c4=+5.347409, c6=-4.969929, <V(0.50)>/V_scale=0.4031
+  Ladder-GP (i=1):   c2/c2_gc = 0.055556 (exact 1/18), c4=+0.430307, c6=-0.302897, <V(0.50)>/V_scale=0.7853
+  Diamond-GP (i=0) disjoint-loop bug check: uncanon norm_err=1.117 (c2=-2.818406) -> canon norm_err=2.7e-15 (c2=-3.757874, exact 2/3 of GC)
+
+==============================================================================
+CHECK 2: Theorem 1 (Exact Factorization, Exact Rational Identity, K_5 = 8/9)
+==============================================================================
+  Exact rational identity R_(da,db) verified across 3784 spin tuples with 0 errors.
+  Full Coef4valJ1+J4 factorization error = 1.39e-16.
+  Livine-Speziale regular tetrahedron <I^2>/J^2 = 4/3 & R_K5 = 8/9 verified j=0.5..8.0 (max_err=2.51e-14).
+  Large-spin scaling on Livine-Speziale regular tetrahedron (V, A, cos theta_13):
+    j=1.0: V0= 1.6818, <C^2>=  7.303, c2_V=-2.4142 (c2_V/V0=-1.4355), c2_A/A0=-0.03345, c2_cos13=+0.16464, frac_opp=1.000000
+    j=2.0: V0= 3.8564, <C^2>= 15.779, c2_V=-5.4865 (c2_V/V0=-1.4227), c2_A/A0=-0.00716, c2_cos13=+0.17632, frac_opp=1.000000
+    j=3.0: V0= 6.6076, <C^2>= 22.146, c2_V=-5.1285 (c2_V/V0=-0.7761), c2_A/A0=-0.00246, c2_cos13=+0.11900, frac_opp=1.000000
+    j=4.0: V0= 9.8602, <C^2>= 27.525, c2_V=-6.5625 (c2_V/V0=-0.6656), c2_A/A0=-0.00109, c2_cos13=+0.08593, frac_opp=1.000000
+    j=5.0: V0=13.5198, <C^2>= 33.027, c2_V=-6.9582 (c2_V/V0=-0.5147), c2_A/A0=-0.00058, c2_cos13=+0.06725, frac_opp=1.000000
+  Asymmetric spins (1,2,3,2): same-sign (++,--) channel fraction = 0.14878 (nonzero).
+
+==============================================================================
+CHECK 3: Theorem 2 (Single-Loop >= 9/8 O(N^4) Bound & Closed K_5 Interference)
+==============================================================================
+  Single-loop 2-step (j=200, eps= 1, R=0.999988): RETURN=1.200004, DOUBLE=1.200007, exact limit=1.200000
+  Single-loop 2-step (j=200, eps= 2, R=0.999963): RETURN=1.142860, DOUBLE=1.142862, exact limit=1.142857
+  Single-loop 2-step (j=200, eps= 5, R=0.999813): RETURN=1.128208, DOUBLE=1.128210, exact limit=1.128205
+  Single-loop 2-step (j=200, eps=20, R=0.997388): RETURN=1.125226, DOUBLE=1.125228, exact limit=1.125224
+  K5 j=1/2 (i0=0,nb=0): R=0.750000, c2_gp/gc=0.750000, c4_gp/gc=+0.625605, <C^4>_gp/gc=0.669126 (R^2=0.562500), adj/(R^2*GC)=1.32520 [herr=1.8e-15]
+  K5 j=1/2 (i0=0,nb=1): R=0.805556, c2_gp/gc=0.805556, c4_gp/gc=+0.747625, <C^4>_gp/gc=0.774248 (R^2=0.648920), adj/(R^2*GC)=1.32977 [herr=0.0e+00]
+  K5 j=1/2 (i0=1,nb=1): R=0.861111, c2_gp/gc=0.861111, c4_gp/gc=+0.844063, <C^4>_gp/gc=0.858851 (R^2=0.741512), adj/(R^2*GC)=1.34106 [herr=1.8e-15]
+  K5 j=1 (maxV, nb=1) : R=0.889004, c2_gp/gc=0.889004, c4_gp/gc=+1.376273, <C^4>_gp/gc=1.001147 (R^2=0.790327), adj/(R^2*GC)=1.56836 [herr=8.0e-15]
+  K5-GP unitary (j=1/2, i0=0, nb=1): c2=-4.540764, c4=+16.251451, c6=-34.602516
+    Krylov unitary <V(N)>/V_scale: N=0.20:0.6832, N=0.35:0.4746, N=0.50:0.3308 (V(0)=0.8409)
+
+==============================================================================
+CHECK 4: Theorem 3 (Curved Coherent-State Z_2 Parity Obstruction & Leakage)
+==============================================================================
+  phi=0.000: GP <C>=+0.000000, d<V>/dN=+0.086168 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=84.56%
+  phi=0.785: GP <C>=+1.021626, d<V>/dN=+0.059140 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=79.08%
+  phi=1.571: GP <C>=+1.444797, d<V>/dN=-0.006111 | GC(fixed) <C>=+0.0e+00, d<V>/dN=-0.0e+00 | GC(1-dressed) leak=74.22%
+
+==============================================================================
+CHECK 5: Theorem 4 (Assanioussi-Zeiss Betti-Number Decoupling & RG Flow)
+==============================================================================
+  Exact SU(2) E_{1,2}^(L=2) (j<=1, p=3): dim H_1=7, dim H_{2\1}=5, iso_err=4.44e-16
+  Multi-level U(1) Eulerian (n=1..3, p=4, L=2..5): exact [E, L_hat] = (0.0e+00, 0.0e+00), transitivity < 1e-14, RG cross-sector leak = (0.0e+00, 0.0e+00).
+  Graph-changing RG step ratios (uniform w_v=1):
+    L=3->4: lambda_gc(2->1)=1.72172, lambda_gc(3->2)=0.65762, lambda_gc(3->1)=1.09109
+    L=4->5: lambda_gc(2->1)=1.34069, lambda_gc(3->2)=1.26720, lambda_gc(3->1)=1.78208
+  Graph-changing RG step ratios (8/E(v)-weighted 6/(v-2)):
+    L=3->4: lambda_gc(2->1)=3.22522, lambda_gc(3->2)=0.62649, lambda_gc(3->1)=1.96396
+    L=4->5: lambda_gc(2->1)=2.71290, lambda_gc(3->2)=1.47717, lambda_gc(3->1)=4.82211
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 20.56 s.
+==============================================================================

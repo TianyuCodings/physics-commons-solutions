@@ -1,0 +1,69 @@
+==============================================================================
+PC-001713 VERIFICATION SUITE: Spiral vs Stripe RMFT Free Energy at n=0.86
+==============================================================================
+
+[CHECK 1] Exact Real-Space 4N x 4N vs Minimal-Cell 4P0 x 4P0 Bloch Reduction
+  alpha=0, P0=5, lattice=10x4: max |eval_RS - eval_Bloch| = 1.776e-14
+  alpha=1, P0=5, lattice=10x6: max |eval_RS - eval_Bloch| = 2.132e-14
+  alpha=0: half-ky exact symmetry diff = 2.22e-16, max Hellmann-Feynman grad err = 3.01e-10
+  alpha=1: half-ky exact symmetry diff = 2.22e-16, max Hellmann-Feynman grad err = 4.97e-10
+
+[CHECK 2] Published Benchmark Reproduction
+  Scholle2026 40x40 (t'=0, n=7/8, T=0, Um=2.159, Up=0.864):
+    F_only_SC/N = -1.196464t  (published: -1.19648t)
+    F_stripe/N  = -1.196701t  (published: -1.19671t)
+    dF          = -0.000237t (published: -0.00023t)
+    m = 0.0589 (published: 0.06), Delta_tot = 0.0614t (published: 0.061t), eta = 1/20
+  Vilardi2025 Fig.2 (n=0.86, T=0.001t, Um=2.3295, Up=0.9693):
+    Delta_m = 0.15303t (Fig.2: ~0.155t), Delta_p = 2*Dk = 0.27515t (Fig.2: ~0.274t), eta_sp = 0.10243
+
+[CHECK 3] Exact Finite-Size PBC Reproduction: 28x28 (eta=3/28) vs 40x40 (eta=4/40=1/10)
+    T/t |   28x28 dF (st-sp)  winner |   40x40 dF (st-sp)  winner
+   0.02 |        -1.7053e-05  STRIPE |        +5.9504e-06  SPIRAL
+   0.03 |        -1.4318e-05  STRIPE |        +7.9630e-06  SPIRAL
+   0.04 |        -9.9221e-06  STRIPE |        -2.4050e-08  STRIPE
+   0.05 |        -5.7047e-06  STRIPE |        -4.8546e-06  STRIPE
+
+[CHECK 4A] Thermodynamic-Limit Convergence Check (Midpoint Bloch Grid)
+  T=0.010, P0=19 (eta=0.10526) | Spiral(320-240)=+1.56e-08 | dF(120)=-1.0460e-05, dF(160)=-1.0386e-05, dF(240)=-1.0399e-05 (|F240-F160|=1.34e-08)
+  T=0.020, P0=14 (eta=0.10714) | Spiral(320-240)=-9.48e-10 | dF(120)=-3.7944e-06, dF(160)=-3.8060e-06, dF(240)=-3.8022e-06 (|F240-F160|=3.84e-09)
+
+[CHECK 4B] Thermodynamic-Limit Spiral+SC vs Optimal Stripe+Modulated-SC (T = 0.001t .. 0.080t)
+    T/t |   F_spiral/N  eta_sp |  eta_st  P0 |   F_stripe/N |  dF (st-sp) winner |   m_st   drho   dD/D
+  0.001 |  -1.12991090 0.10243 | 0.10526  19 |  -1.12992131 |  -1.040e-05 STRIPE | 0.0673 0.0139 0.0851
+  0.005 |  -1.12991104 0.10244 | 0.10526  19 |  -1.12992141 |  -1.037e-05 STRIPE | 0.0672 0.0138 0.0848
+  0.010 |  -1.12991235 0.10245 | 0.10526  19 |  -1.12992279 |  -1.044e-05 STRIPE | 0.0666 0.0136 0.0831
+  0.015 |  -1.12991658 0.10197 | 0.10526  19 |  -1.12992724 |  -1.066e-05 STRIPE | 0.0655 0.0131 0.0803
+  0.020 |  -1.12992577 0.10180 | 0.10417  24 |  -1.12993699 |  -1.122e-05 STRIPE | 0.0654 0.0131 0.0812
+  0.025 |  -1.12994156 0.10141 | 0.10417  24 |  -1.12995271 |  -1.115e-05 STRIPE | 0.0638 0.0124 0.0772
+  0.030 |  -1.12996611 0.10078 | 0.10417  24 |  -1.12997593 |  -9.814e-06 STRIPE | 0.0620 0.0117 0.0730
+  0.040 |  -1.13005279 0.09906 | 0.10000   5 |  -1.13006228 |  -9.498e-06 STRIPE | 0.0624 0.0109 0.0726
+  0.050 |  -1.13021390 0.09691 | 0.10000   5 |  -1.13022061 |  -6.717e-06 STRIPE | 0.0598 0.0099 0.0669
+  0.060 |  -1.13048367 0.09443 | 0.09375  16 |  -1.13048688 |  -3.207e-06 STRIPE | 0.0582 0.0112 0.0760
+  0.070 |  -1.13089832 0.09166 | 0.09375  16 |  -1.13090022 |  -1.901e-06 STRIPE | 0.0580 0.0110 0.0765
+  0.080 |  -1.13149341 0.08866 | 0.09091  11 |  -1.13149105 |  +2.360e-06 SPIRAL | 0.0578 0.0114 0.0812
+
+[CHECK 5] Non-Collinear Perturbation Stability & Thermodynamic Decomposition (T=0.010t)
+  Non-collinear perturbation (P0=19): F_nc - F_col = -1.59e-08, singular-value ratio s2/s1 = 2.38e-05
+  Decomposition at T=0.010t: dF = -1.044e-05t, dE = -1.015e-05t (97.2%), -T*dS = -2.924e-07t
+  Modulation ratio (dDelta/Delta_avg) / (drho/n) = 0.0831 / 0.0158 = 5.27 (Scholle2026 Fig.6: ~5)
+
+[CHECK 6] Coupling-Uncertainty Robustness Box around (Um, Up) = (2.3295, 0.9693)t
+  --- T = 0.010t ---
+    Um=2.3295, Up=0.9693 [center (cross-digitized)                           ]: dF=-1.057e-05 [STRIPE] (m_st=0.0666, m_sp=0.0649)
+    Um=2.3255, Up=0.9733 [tight worst-case spiral corner (Um-0.004, Up+0.004)]: dF=-1.730e-06 [STRIPE] (m_st=0.0611, m_sp=0.0591)
+    Um=2.3335, Up=0.9653 [tight worst-case stripe corner (Um+0.004, Up-0.004)]: dF=-1.909e-05 [STRIPE] (m_st=0.0706, m_sp=0.0703)
+    Um=2.3302, Up=0.9685 [Vilardi2025 Fig.2 gap-matched (Um, Up)             ]: dF=-1.222e-05 [STRIPE] (m_st=0.0674, m_sp=0.0659)
+    Um=2.3150, Up=0.9693 [distant boundary test (Um-0.0145 -> spiral wins)   ]: dF=+4.986e-06 [SPIRAL] (m_st=0.0528, m_sp=0.0527)
+    Um=2.3295, Up=0.9850 [distant boundary test (Up+0.0157 -> spiral wins)   ]: dF=+4.590e-06 [SPIRAL] (m_st=0.0537, m_sp=0.0532)
+  --- T = 0.020t ---
+    Um=2.3295, Up=0.9693 [center (cross-digitized)                           ]: dF=-1.028e-05 [STRIPE] (m_st=0.0641, m_sp=0.0646)
+    Um=2.3255, Up=0.9733 [tight worst-case spiral corner (Um-0.004, Up+0.004)]: dF=-3.870e-06 [STRIPE] (m_st=0.0580, m_sp=0.0582)
+    Um=2.3335, Up=0.9653 [tight worst-case stripe corner (Um+0.004, Up-0.004)]: dF=-1.688e-05 [STRIPE] (m_st=0.0687, m_sp=0.0701)
+    Um=2.3302, Up=0.9685 [Vilardi2025 Fig.2 gap-matched (Um, Up)             ]: dF=-1.151e-05 [STRIPE] (m_st=0.0650, m_sp=0.0657)
+    Um=2.3150, Up=0.9693 [distant boundary test (Um-0.0145 -> spiral wins)   ]: dF=+9.186e-07 [SPIRAL] (m_st=0.0496, m_sp=0.0505)
+    Um=2.3295, Up=0.9850 [distant boundary test (Up+0.0157 -> spiral wins)   ]: dF=+6.475e-07 [SPIRAL] (m_st=0.0505, m_sp=0.0510)
+
+==============================================================================
+ALL CHECKS PASSED SUCCESSFULLY in 168.24s (exit 0)
+==============================================================================
