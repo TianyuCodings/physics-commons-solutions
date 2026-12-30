@@ -6,9 +6,11 @@ Standalone, offline verification suite for Physics Commons PC-000332:
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network, no external packages).
 Runtime target: < 2 minutes (strictly < 5 minutes; parallelized across up to 8 CPU workers).
 
-Verifies and reproduces every analytical identity, opacity benchmark, numerical convergence
-check (<1% spatial and temporal, verified down to rtol=1e-9), water SBSL channel-dominance
-& EOS-sensitivity matrix (including H-, O-, OH- radiative attachment, excluded-volume chemistry
+Verifies and reproduces every analytical identity, opacity benchmark (Wishart 1979, Bell & Berrington 1987,
+John 1988, Dalgarno & Lane 1966, Hlavenka et al. 2009, Burch et al. 1958), numerical convergence check (<1% spatial and temporal,
+verified down to rtol=1e-9), water SBSL channel-dominance & EOS-sensitivity matrix (with H-, O-,
+and OH- radiative attachment included in the baseline, plus self-consistent O2- sensitivity and
+quantitative Yu An PRE 74, 026304, 2006 comparisons across 0/5/20/34 C, excluded-volume chemistry
 EOS, finite-rate kinetics, and 5 matched NIST-calibrated water experiments), and 85 wt% H2SO4
 Ar/Ar+ & Xe analysis (1D spherical Lagrangian compressible Navier-Stokes with Saha ionization
 enthalpy EOS, official NIST ASD Ar I/II lines, exploratory two-zone LTE grid with piecewise
@@ -141,6 +143,16 @@ def _Z_Xe_plus(T):
 
 def _Z_OH_neutral(T):
     return 2.0 + 2.0 * math.exp(-200.0 / T)
+
+def _Z_O2_neutral_el(T):
+    return 3.0 + 2.0 * math.exp(-11390.0 / T) + math.exp(-18985.0 / T)
+
+def _Z_O2_minus_over_O2(T):
+    # O2- ground state X 2Pi_g (splitting ~160 cm^-1 -> 230 K); B_e(O2)=1.446, B_e(O2-)=1.17 cm^-1;
+    # theta_vib(O2)=2274 K, theta_vib(O2-)=1568 K (Ervin et al. J. Phys. Chem. A 107, 8521, 2003).
+    Z_el_m = 2.0 + 2.0 * math.exp(-230.0 / T)
+    rv_ratio = (1.446 / 1.17) * (-math.expm1(-2274.0 / T)) / (-math.expm1(-1568.0 / T))
+    return (Z_el_m * rv_ratio) / _Z_O2_neutral_el(T)
 
 def solve_water_chem_eq_TP(T, P, Xv0, noble_gas='Ar', toegel_vdw='species_b'):
     """
@@ -291,11 +303,11 @@ def compute_ipl_eV(T, n_e, n_i_tot, Z_bar=1.0, ipl_model='SP'):
     raise ValueError(f"Unknown ipl_model: {ipl_model}")
 
 def solve_saha_mixture(T, n_vec, noble_gas='Ar', ipl_model='SP',
-                       include_neg_ions=True, include_OH_minus=False):
-    """Multi-species Saha ionization + self-consistent negative-ion charge neutrality (H-, O-, OH-)."""
+                       include_neg_ions=True, include_OH_minus=True, include_O2_minus=False):
+    """Multi-species Saha ionization + self-consistent negative-ion charge neutrality (H-, O-, OH-, opt. O2-)."""
     if T < 2000.0:
         return dict(n_e=0.0, n_Xp=0.0, n_X2p=0.0, n_Hp=0.0, n_Op=0.0,
-                    n_OHp=0.0, n_H2Op=0.0, n_O2p=0.0, n_Hm=0.0, n_Om=0.0, n_OHm=0.0,
+                    n_OHp=0.0, n_H2Op=0.0, n_O2p=0.0, n_Hm=0.0, n_Om=0.0, n_OHm=0.0, n_O2m=0.0,
                     n_X0=n_vec[0], n_H2O0=n_vec[1], n_OH0=n_vec[2], n_H0=n_vec[3],
                     n_O0=n_vec[4], n_H20=n_vec[5], n_O20=n_vec[6], dI_eV=0.0)
 
@@ -309,13 +321,14 @@ def solve_saha_mixture(T, n_vec, noble_gas='Ar', ipl_model='SP',
     r_O = _Z_O_plus(T) / _Z_O_neutral(T)
     r_H2O = 2.0
     r_OH = 3.0 / _Z_OH_neutral(T)
-    r_O2 = 4.0 / (3.0 + 2.0 * math.exp(-11390.0 / T))
+    r_O2 = 4.0 / _Z_O2_neutral_el(T)
 
     # Exact Saha negative-ion attachment constants: n_{A-} = n_e * n_A * K_{A-}
     # K_{A-} = (Z_{A-} / (2 Z_A)) * lam_th^3 * exp(E_A / (k_B T))
-    K_Hm = 0.25 * (lam_th**3) * math.exp(0.754195 * EV / (K_B * T)) if include_neg_ions else 0.0
-    K_Om = (_Z_O_minus(T) / (2.0 * _Z_O_neutral(T))) * (lam_th**3) * math.exp(1.461113 * EV / (K_B * T)) if include_neg_ions else 0.0
+    K_Hm  = 0.25 * (lam_th**3) * math.exp(0.754195 * EV / (K_B * T)) if include_neg_ions else 0.0
+    K_Om  = (_Z_O_minus(T) / (2.0 * _Z_O_neutral(T))) * (lam_th**3) * math.exp(1.461113 * EV / (K_B * T)) if include_neg_ions else 0.0
     K_OHm = (1.0 / (2.0 * _Z_OH_neutral(T))) * (lam_th**3) * math.exp(1.8277 * EV / (K_B * T)) if (include_neg_ions and include_OH_minus) else 0.0
+    K_O2m = (0.5 * _Z_O2_minus_over_O2(T)) * (lam_th**3) * math.exp(0.448 * EV / (K_B * T)) if (include_neg_ions and include_O2_minus) else 0.0
 
     nX, nH2O, nOH, nH, nO, nH2, nO2 = n_vec
     dI_eV = 0.0
@@ -342,7 +355,8 @@ def solve_saha_mixture(T, n_vec, noble_gas='Ar', ipl_model='SP',
             dOH = 1.0 + S_OH/ne + K_OHm*ne
             qp += nOH * (S_OH/ne) / dOH; qn += nOH * (K_OHm*ne) / dOH
             qp += nH2O * (S_H2O/ne) / (1.0 + S_H2O/ne)
-            qp += nO2  * (S_O2/ne)  / (1.0 + S_O2/ne)
+            dO2 = 1.0 + S_O2/ne + K_O2m*ne
+            qp += nO2  * (S_O2/ne) / dO2; qn += nO2 * (K_O2m*ne) / dO2
             return ne + qn - qp
 
         lo, hi = -20.0, math.log(max(2.0 * float(np.sum(n_vec)), 1e10))
@@ -356,7 +370,7 @@ def solve_saha_mixture(T, n_vec, noble_gas='Ar', ipl_model='SP',
         n_Op = nO * (S_O/n_e) / (1.0 + S_O/n_e + K_Om*n_e)
         n_OHp = nOH * (S_OH/n_e) / (1.0 + S_OH/n_e + K_OHm*n_e)
         n_H2Op = nH2O * (S_H2O/n_e) / (1.0 + S_H2O/n_e)
-        n_O2p = nO2 * (S_O2/n_e) / (1.0 + S_O2/n_e)
+        n_O2p = nO2 * (S_O2/n_e) / (1.0 + S_O2/n_e + K_O2m*n_e)
         n_i_tot = n_Xp + n_X2p + n_Hp + n_Op + n_OHp + n_H2Op + n_O2p
         Z_bar = (n_Xp + 4.0*n_X2p + n_Hp + n_Op + n_OHp + n_H2Op + n_O2p) / max(n_i_tot, 1.0)
         dI_new = compute_ipl_eV(T, n_e, n_i_tot, Z_bar=Z_bar, ipl_model=ipl_model)
@@ -366,7 +380,7 @@ def solve_saha_mixture(T, n_vec, noble_gas='Ar', ipl_model='SP',
 
     if n_e <= 0.0:
         return dict(n_e=0.0, n_Xp=0.0, n_X2p=0.0, n_Hp=0.0, n_Op=0.0,
-                    n_OHp=0.0, n_H2Op=0.0, n_O2p=0.0, n_Hm=0.0, n_Om=0.0, n_OHm=0.0,
+                    n_OHp=0.0, n_H2Op=0.0, n_O2p=0.0, n_Hm=0.0, n_Om=0.0, n_OHm=0.0, n_O2m=0.0,
                     n_X0=nX, n_H2O0=nH2O, n_OH0=nOH, n_H0=nH, n_O0=nO, n_H20=nH2, n_O20=nO2, dI_eV=0.0)
 
     dX = 1.0 + S_X/n_e + (S_X*S_X2)/(n_e*n_e)
@@ -378,9 +392,10 @@ def solve_saha_mixture(T, n_vec, noble_gas='Ar', ipl_model='SP',
     dOH = 1.0 + S_OH/n_e + K_OHm*n_e
     n_OH0 = nOH / dOH; n_OHp = n_OH0 * (S_OH/n_e); n_OHm = n_OH0 * (K_OHm*n_e)
     n_H2O0 = nH2O / (1.0 + S_H2O/n_e); n_H2Op = n_H2O0 * (S_H2O/n_e)
-    n_O20 = nO2 / (1.0 + S_O2/n_e); n_O2p = n_O20 * (S_O2/n_e)
+    dO2 = 1.0 + S_O2/n_e + K_O2m*n_e
+    n_O20 = nO2 / dO2; n_O2p = n_O20 * (S_O2/n_e); n_O2m = n_O20 * (K_O2m*n_e)
     return dict(n_e=n_e, n_Xp=n_Xp, n_X2p=n_X2p, n_Hp=n_Hp, n_Op=n_Op,
-                n_OHp=n_OHp, n_H2Op=n_H2Op, n_O2p=n_O2p, n_Hm=n_Hm, n_Om=n_Om, n_OHm=n_OHm,
+                n_OHp=n_OHp, n_H2Op=n_H2Op, n_O2p=n_O2p, n_Hm=n_Hm, n_Om=n_Om, n_OHm=n_OHm, n_O2m=n_O2m,
                 n_X0=n_X0, n_H2O0=n_H2O0, n_OH0=n_OH0, n_H0=n_H0, n_O0=n_O0,
                 n_H20=nH2, n_O20=n_O20, dI_eV=dI_eV)
 
@@ -418,13 +433,19 @@ def sigma_pd_Ominus(lam_m):
     return np.where(E_eV > 1.461113, np.maximum(sig1, 0.0) + sig2 + sig3, 0.0) * 1e-22
 
 def sigma_pd_OHminus(lam_m):
-    """OH- photodetachment [m^2]: threshold 1.8277 eV, plateau ~8.5 Mb (Branscomb 1966 / Hlavenka 2009)."""
+    """OH- photodetachment [m^2]: threshold 1.8277 eV (Smith et al. 1997), plateau ~8.1-8.5 Mb (Branscomb 1966; Hlavenka et al. 2009)."""
     E_eV = (H_P * C_0 / np.asarray(lam_m, dtype=float)) / EV
     dE = np.maximum(E_eV - 1.8277, 0.0)
     return np.where(E_eV > 1.8277, 8.6 * (dE / (dE + 0.005))**0.25 / (1.0 + 0.04 * dE), 0.0) * 1e-22
 
+def sigma_pd_O2minus(lam_m):
+    """O2- photodetachment [m^2]: EA=0.448 eV (Ervin et al. 2003), rising to 2.4 Mb at 3.0 eV (Burch, Smith & Branscomb 1958; Lee & Smith 1979)."""
+    E_eV = (H_P * C_0 / np.asarray(lam_m, dtype=float)) / EV
+    dE = np.maximum(E_eV - 0.448, 0.0)
+    return np.where(E_eV > 0.448, np.minimum(2.4 * (dE / 2.552)**1.2, 5.0), 0.0) * 1e-22
+
 def kappa_Hminus_ff_john1988(lam_m, T, n_e, n_H0):
-    """John (A&A 193, 189, 1988) Eq. (6) H- free-free (with unit factor 1e-30 cm^4/dyne matching Table 1)."""
+    """John (A&A 193, 189, 1988) Eq. (6) H- free-free (1e-29 cm^4/dyne; fits Bell & Berrington 1987 Table 1 to <0.5%)."""
     if n_e <= 0.0 or n_H0 <= 0.0:
         return np.zeros_like(lam_m, dtype=float)
     lam_um = np.asarray(lam_m, dtype=float) * 1e6
@@ -446,7 +467,7 @@ def kappa_Hminus_ff_john1988(lam_m, T, n_e, n_H0):
         pf = theta**((idx + 2) * 0.5)
         val_a += pf * (lam_um**2 * A_a[idx] + B_a[idx] + C_a[idx]/lam_um + D_a[idx]/lam_um**2 + E_a[idx]/lam_um**3 + F_a[idx]/lam_um**4)
         val_b += pf * (lam_um**2 * A_b[idx] + B_b[idx] + C_b[idx]/lam_um + D_b[idx]/lam_um**2 + E_b[idx]/lam_um**3 + F_b[idx]/lam_um**4)
-    k_cgs = 1e-30 * np.where(lam_um > 0.3645, val_a, val_b)
+    k_cgs = 1e-29 * np.where(lam_um > 0.3645, val_a, val_b)
     return np.maximum(k_cgs, 0.0) * 1e-3 * (n_e * K_B * T) * n_H0
 
 _MT_TABLES = {
@@ -512,15 +533,16 @@ def kappa_H_fb_exact(lam_m, T, n_e, n_Hp, dI_eV=0.0):
     return k_ff1 * fac
 
 def compute_continuum_kappas(lam_m, T, saha, noble_gas='Ar',
-                             scale_Hminus=1.0, scale_Ominus=1.0,
-                             include_OHminus=False, g_ff_heavy=1.2, use_biberman=True,
+                             scale_Hminus=1.0, scale_Ominus=1.0, scale_OHminus=1.0,
+                             include_OHminus=True, include_O2minus=False,
+                             g_ff_heavy=1.2, use_biberman=True,
                              sig_pre=None):
     lam = np.asarray(lam_m, dtype=float)
     z = np.zeros_like(lam)
     n_e = saha['n_e']
     if n_e <= 1e6 or T < 2000.0:
         return dict(ff_ion=z.copy(), ff_neut=z.copy(), fb_ion=z.copy(),
-                    fb_Hm=z.copy(), fb_Om=z.copy(), fb_OHm=z.copy())
+                    fb_Hm=z.copy(), fb_Om=z.copy(), fb_OHm=z.copy(), fb_O2m=z.copy())
     nu = C_0 / lam
     hnu_eV = (H_P * nu) / EV
     kT_eV = K_B * T / EV
@@ -557,11 +579,13 @@ def compute_continuum_kappas(lam_m, T, saha, noble_gas='Ar',
     s_Hm = sigma_pd_Hminus(lam) if sig_pre is None else sig_pre[0]
     s_Om = sigma_pd_Ominus(lam) if sig_pre is None else sig_pre[1]
     s_OHm = sigma_pd_OHminus(lam) if sig_pre is None else sig_pre[2]
-    k_fb_Hm = scale_Hminus * saha['n_Hm'] * s_Hm * stim
-    k_fb_Om = scale_Ominus * saha['n_Om'] * s_Om * stim
-    k_fb_OHm = (saha['n_OHm'] * s_OHm * stim) if include_OHminus else z.copy()
+    s_O2m = sigma_pd_O2minus(lam) if sig_pre is None else sig_pre[3]
+    k_fb_Hm  = scale_Hminus * saha['n_Hm'] * s_Hm * stim
+    k_fb_Om  = scale_Ominus * saha['n_Om'] * s_Om * stim
+    k_fb_OHm = (scale_OHminus * saha['n_OHm'] * s_OHm * stim) if include_OHminus else z.copy()
+    k_fb_O2m = (saha.get('n_O2m', 0.0) * s_O2m * stim) if include_O2minus else z.copy()
     return dict(ff_ion=k_ff_ion, ff_neut=k_ff_neut, fb_ion=k_fb_ion,
-                fb_Hm=k_fb_Hm, fb_Om=k_fb_Om, fb_OHm=k_fb_OHm)
+                fb_Hm=k_fb_Hm, fb_Om=k_fb_Om, fb_OHm=k_fb_OHm, fb_O2m=k_fb_O2m)
 
 # ==============================================================================
 # 4. Exact Spherical Ray-Traced Radiative Transfer (LTE & General Non-LTE)
@@ -1020,14 +1044,15 @@ def solve_homobaric_bubble(R0, Pa, freq, T_inf=293.15, noble_gas='Ar', liquid='w
                 toegel_vdw=toegel_vdw, include_chem=include_chem)
 
 def compute_bubble_radiation(hydro, lam_m=None, ipl_model='SP', include_neg_ions=True,
-                             include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.0,
+                             include_OHminus=True, include_O2minus=False,
+                             scale_Hminus=1.0, scale_Ominus=1.0, scale_OHminus=1.0,
                              g_ff_heavy=1.2, use_biberman=True, n_rays=32):
     if lam_m is None:
         lam_m = np.linspace(200e-9, 800e-9, 49)
     toegel_vdw = hydro['toegel_vdw']; include_chem = hydro['include_chem']
     Nt = len(hydro['t_eval']); N_sh = hydro['N_shells']; Nlam = len(lam_m); ng = hydro['noble_gas']
-    chans = ['ff_ion', 'ff_neut', 'fb_ion', 'fb_Hm', 'fb_Om', 'fb_OHm']
-    sig_pre = (sigma_pd_Hminus(lam_m), sigma_pd_Ominus(lam_m), sigma_pd_OHminus(lam_m))
+    chans = ['ff_ion', 'ff_neut', 'fb_ion', 'fb_Hm', 'fb_Om', 'fb_OHm', 'fb_O2m']
+    sig_pre = (sigma_pd_Hminus(lam_m), sigma_pd_Ominus(lam_m), sigma_pd_OHminus(lam_m), sigma_pd_O2minus(lam_m))
 
     ck = ('_cc', toegel_vdw, bool(include_chem))
     if ck not in hydro:
@@ -1049,7 +1074,7 @@ def compute_bubble_radiation(hydro, lam_m=None, ipl_model='SP', include_neg_ions
         hydro[ck] = nvg
     nvg = hydro[ck]
 
-    sk = ('_sc', toegel_vdw, bool(include_chem), ipl_model, bool(include_neg_ions), bool(include_OHminus))
+    sk = ('_sc', toegel_vdw, bool(include_chem), ipl_model, bool(include_neg_ions), bool(include_OHminus), bool(include_O2minus))
     if sk not in hydro:
         sg = [[None] * N_sh for _ in range(Nt)]
         for k in range(Nt):
@@ -1057,7 +1082,7 @@ def compute_bubble_radiation(hydro, lam_m=None, ipl_model='SP', include_neg_ions
             if np.max(T_sh) < 4200.0: continue
             for i in range(N_sh):
                 if T_sh[i] < 3500.0: continue
-                sg[k][i] = solve_saha_mixture(float(T_sh[i]), nvg[k, i], ng, ipl_model, include_neg_ions, include_OHminus)
+                sg[k][i] = solve_saha_mixture(float(T_sh[i]), nvg[k, i], ng, ipl_model, include_neg_ions, include_OHminus, include_O2minus)
         hydro[sk] = sg
     sg = hydro[sk]
 
@@ -1076,8 +1101,8 @@ def compute_bubble_radiation(hydro, lam_m=None, ipl_model='SP', include_neg_ions
                 if sa is None: continue
                 OH_k += nvg[k, i, 2] * (4.0/3.0) * math.pi * (r_ed[i+1]**3 - r_ed[i]**3)
                 if sa['dI_eV'] > max_dI_c: max_dI_c = sa['dI_eV']
-                kp = compute_continuum_kappas(lam_m, float(T_sh[i]), sa, ng, 1.0, 1.0,
-                                              include_OHminus, g_ff_heavy, use_biberman, sig_pre=sig_pre)
+                kp = compute_continuum_kappas(lam_m, float(T_sh[i]), sa, ng, 1.0, 1.0, 1.0,
+                                              include_OHminus, include_O2minus, g_ff_heavy, use_biberman, sig_pre=sig_pre)
                 for c in chans: kap_sh[c][i] = kp[c]
             if OH_k > peak_OH_c: peak_OH_c = OH_k
             kgrid[k] = kap_sh
@@ -1089,14 +1114,15 @@ def compute_bubble_radiation(hydro, lam_m=None, ipl_model='SP', include_neg_ions
     for k in range(Nt):
         kap_base = kgrid[k]
         if kap_base is None: continue
-        if scale_Hminus == 1.0 and scale_Ominus == 1.0:
+        if scale_Hminus == 1.0 and scale_Ominus == 1.0 and scale_OHminus == 1.0:
             kap_sh = kap_base
         else:
             kap_sh = {
                 'ff_ion': kap_base['ff_ion'], 'ff_neut': kap_base['ff_neut'],
-                'fb_ion': kap_base['fb_ion'], 'fb_OHm': kap_base['fb_OHm'],
-                'fb_Hm': kap_base['fb_Hm'] * scale_Hminus,
-                'fb_Om': kap_base['fb_Om'] * scale_Ominus,
+                'fb_ion': kap_base['fb_ion'], 'fb_O2m': kap_base['fb_O2m'],
+                'fb_Hm':  kap_base['fb_Hm']  * scale_Hminus,
+                'fb_Om':  kap_base['fb_Om']  * scale_Ominus,
+                'fb_OHm': kap_base['fb_OHm'] * scale_OHminus,
             }
         res = raytrace_sphere(hydro['r_edges_ev'][k], hydro['T_ev'][k], kap_sh, lam_m, n_rays=n_rays)
         for c in chans: P_lam_t[c][k] = res[c]
@@ -1481,23 +1507,29 @@ def compute_h2so4_spectrum(snaps, freq=28.0e3, n_rays=20, T_exc_ArII_override=No
 # ==============================================================================
 # 7. Parallel Worker Helpers (Picklable Top-Level Functions; Bit-Identical Physics)
 # ==============================================================================
-def fmt_f(r):
+def fmt_f(r, show_o2=False):
     f = r['frac_phot']
-    return f"ffi={f['ff_ion']*100:4.1f}% ff0={f['ff_neut']*100:4.1f}% fbi={f['fb_ion']*100:4.1f}% H-={f['fb_Hm']*100:4.1f}% O-={f['fb_Om']*100:4.1f}% OH-={f['fb_OHm']*100:4.1f}%"
+    s = f"ffi={f['ff_ion']*100:4.1f}% ff0={f['ff_neut']*100:4.1f}% fbi={f['fb_ion']*100:4.1f}% H-={f['fb_Hm']*100:4.1f}% O-={f['fb_Om']*100:4.1f}% OH-={f['fb_OHm']*100:4.1f}%"
+    if show_o2 or f.get('fb_O2m', 0.0) > 1e-4:
+        s += f" O2-={f.get('fb_O2m', 0.0)*100:4.2f}%"
+    return s
 
 _SENS_LIST = [
-    ("Baseline (SP, 1x H-/O-)",   dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
-    ("No H-/O- (#10096 limit)",   dict(ipl_model='SP',   include_neg_ions=False, include_OHminus=False, scale_Hminus=0.0, scale_Ominus=0.0,  g_ff_heavy=1.2, use_biberman=True)),
-    ("0.5x H- & 0.5x O-",         dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=0.5, scale_Ominus=0.5,  g_ff_heavy=1.2, use_biberman=True)),
-    ("2.0x H- & 2.0x O-",         dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=2.0, scale_Ominus=2.0,  g_ff_heavy=1.2, use_biberman=True)),
-    ("O- -35% / +35% (low)",      dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=0.65, g_ff_heavy=1.2, use_biberman=True)),
-    ("O- -35% / +35% (high)",     dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.35, g_ff_heavy=1.2, use_biberman=True)),
-    ("+ OH- (1.83 eV)",           dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  scale_Hminus=1.0, scale_Ominus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
-    ("IPL = none",                dict(ipl_model='none', include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
-    ("IPL = DH",                  dict(ipl_model='DH',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
-    ("IPL = EK",                  dict(ipl_model='EK',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
-    ("Heavy-ion g_ff=2.5 (HF02)", dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.0,  g_ff_heavy=2.5, use_biberman=True)),
-    ("Hydrogenic fb (xi=1)",      dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, scale_Hminus=1.0, scale_Ominus=1.0,  g_ff_heavy=1.2, use_biberman=False)),
+    ("Baseline (SP, H-/O-/OH-)",  dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("No OH- (H-/O- only)",       dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=False, include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("No neg ions (#10096 lim)",  dict(ipl_model='SP',   include_neg_ions=False, include_OHminus=False, include_O2minus=False, scale_Hminus=0.0, scale_Ominus=0.0,  scale_OHminus=0.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("0.5x H-/O-/OH-",            dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=0.5, scale_Ominus=0.5,  scale_OHminus=0.5,  g_ff_heavy=1.2, use_biberman=True)),
+    ("2.0x H-/O-/OH-",            dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=2.0, scale_Ominus=2.0,  scale_OHminus=2.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("O- -35% / +35% (low)",      dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=0.65, scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("O- -35% / +35% (high)",     dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.35, scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("OH- -35% / +35% (low)",     dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=0.65, g_ff_heavy=1.2, use_biberman=True)),
+    ("OH- -35% / +35% (high)",    dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.35, g_ff_heavy=1.2, use_biberman=True)),
+    ("+ O2- (0.448 eV, Burch58)", dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=True,  scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("IPL = none",                dict(ipl_model='none', include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("IPL = DH",                  dict(ipl_model='DH',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("IPL = EK",                  dict(ipl_model='EK',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=True)),
+    ("Heavy-ion g_ff=2.5 (HF02)", dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=2.5, use_biberman=True)),
+    ("Hydrogenic fb (xi=1)",      dict(ipl_model='SP',   include_neg_ions=True,  include_OHminus=True,  include_O2minus=False, scale_Hminus=1.0, scale_Ominus=1.0,  scale_OHminus=1.0,  g_ff_heavy=1.2, use_biberman=False)),
 ]
 
 def _w_build_table(spec):
@@ -1524,7 +1556,7 @@ def _w_suite2_job(job):
         if Nsh == 20:
             r_ray64 = compute_bubble_radiation(h_c, n_rays=64)
             r_lam121 = compute_bubble_radiation(h_c, lam_m=np.linspace(200e-9, 800e-9, 121))
-            r_no = compute_bubble_radiation(h_c, ipl_model='SP', include_neg_ions=False)
+            r_no = compute_bubble_radiation(h_c, ipl_model='SP', include_neg_ions=False, include_OHminus=False)
             # Keep compact _cc cache for Suite 3 Ar 293 sensitivity, drop heavy _sc/_kc before IPC
             h_keep = {k: v for k, v in h_c.items() if not (isinstance(k, tuple) and k[0] in ('_sc', '_kc'))}
             return (tag, Nsh, h_keep, r_c, r_no, r_ray64, r_lam121)
@@ -1544,12 +1576,29 @@ def _w_suite2_job(job):
     raise ValueError(f"Unknown Suite 2 job: {job}")
 
 def _w_suite3_canon(args):
-    gas, Tinf, tv, do_sens = args
+    gas, Tinf, tv, do_sens, do_o2 = args
     h = solve_homobaric_bubble(4.5e-6, 1.35*P_ATM, 26.5e3, Tinf, gas, 'water', N_shells=20, toegel_vdw=tv)
-    r = compute_bubble_radiation(h, ipl_model='SP', include_neg_ions=True)
-    r_no = compute_bubble_radiation(h, ipl_model='SP', include_neg_ions=False)
+    r = compute_bubble_radiation(h, ipl_model='SP', include_neg_ions=True, include_OHminus=True)
+    r_no = compute_bubble_radiation(h, ipl_model='SP', include_neg_ions=False, include_OHminus=False)
+    r_o2 = compute_bubble_radiation(h, ipl_model='SP', include_neg_ions=True, include_OHminus=True, include_O2minus=True) if do_o2 else None
+    ip = int(np.argmax(h['T_ev'][:, 0]))
+    f_pk = None
+    if do_o2:
+        nXi, nv0i = float(h['n_X_ev'][ip, 0]), float(h['n_v0_ev'][ip, 0])
+        f_pk, _, _, _ = solve_water_chem_eq_TP(float(h['T_ev'][ip, 0]), float(h['P_ev'][ip]), nv0i/(nXi+nv0i), gas, tv)
     sens_res = [(lbl, compute_bubble_radiation(h, **kw)) for lbl, kw in _SENS_LIST] if do_sens else None
-    return ((gas, Tinf, tv), dict(X_v_trapped=h['X_v_trapped'], T_max_core=h['T_max_core']), r, r_no, sens_res)
+    return ((gas, Tinf, tv), dict(X_v_trapped=h['X_v_trapped'], T_max_core=h['T_max_core'], P_max=h['P_max'], f_pk=f_pk), r, r_no, r_o2, sens_res)
+
+def _w_suite3_yuan06(args):
+    tag, gas, Tinf, Pa_atm, tv, do_o2, do_noipl = args
+    h = solve_homobaric_bubble(4.5e-6, Pa_atm*P_ATM, 26.5e3, Tinf, gas, 'water', N_shells=20, toegel_vdw=tv)
+    r = compute_bubble_radiation(h, ipl_model='SP', include_neg_ions=True, include_OHminus=True)
+    r_o2 = compute_bubble_radiation(h, ipl_model='SP', include_neg_ions=True, include_OHminus=True, include_O2minus=True) if do_o2 else None
+    r_ni = compute_bubble_radiation(h, ipl_model='none', include_neg_ions=True, include_OHminus=True) if do_noipl else None
+    ip = int(np.argmax(h['T_ev'][:, 0]))
+    nXi, nv0i = float(h['n_X_ev'][ip, 0]), float(h['n_v0_ev'][ip, 0])
+    f_pk, _, _, _ = solve_water_chem_eq_TP(float(h['T_ev'][ip, 0]), float(h['P_ev'][ip]), nv0i/(nXi+nv0i), gas, tv)
+    return (tag, dict(X_v_trapped=h['X_v_trapped'], T_max_core=h['T_max_core'], P_max=h['P_max'], f_pk=f_pk), r, r_o2, r_ni)
 
 def _w_suite3_sens_only(h):
     return [(lbl, compute_bubble_radiation(h, **kw)) for lbl, kw in _SENS_LIST]
@@ -1586,7 +1635,7 @@ def _w_suite3_kinetics(h_wa):
 def _w_suite4_case(args):
     tag, R0, Pa, freq, T_inf, gas, tv, lam_m = args
     h = solve_homobaric_bubble(R0, Pa, freq, T_inf, gas, 'water', N_shells=20, toegel_vdw=tv)
-    r = compute_bubble_radiation(h, lam_m=lam_m, ipl_model='SP', include_neg_ions=True)
+    r = compute_bubble_radiation(h, lam_m=lam_m, ipl_model='SP', include_neg_ions=True, include_OHminus=True)
     return (tag, dict(R0=h['R0'], R_max=h['R_max'], R_min=h['R_min'],
                       T_max_core=h['T_max_core'], X_v_trapped=h['X_v_trapped']), r)
 
@@ -1659,32 +1708,57 @@ def main():
     print(f"  [1A] Wishart (1979) H- sigma_pd (7 wavelengths, 200-1200 nm): max rel err = {err_wish*100:.3f}%")
     assert err_wish < 0.006, f"Wishart H- error too large: {err_wish}"
 
-    # 1B. John (1988) Table 1 H- total (bf + ff) at theta = 0.5 (10080 K) & 1.0 (5040 K) [units: 1e-27 cm^4/dyne]
-    john_lam_um = np.array([0.20, 0.30, 0.40, 0.50, 0.80, 1.80])
-    john_10080 = np.array([1.676, 2.850, 3.985, 4.925, 6.033, 1.083])
-    john_5040  = np.array([22.41, 38.38, 54.55, 69.12, 91.90, 2.117])
-    max_j_err = 0.0
-    for T_j, ref_j in [(5040.0, john_5040), (10080.0, john_10080)]:
-        lam_j = john_lam_um * 1e-6
+    # 1B. Bell & Berrington (1987, J. Phys. B 20, 801) Table 1 H- ff [1e-26 cm^4/dyne] & John (1988) Eq. (6) + Sec. 4 check,
+    #     plus Dalgarno & Lane (1966, ApJ 145, 623) Eq. (20) He- ff benchmark.
+    bb_lam_um = np.array([0.2278, 0.3038, 0.3645, 0.5063, 0.7595, 0.9113, 1.8227])
+    bb_refs = [
+        (10080.0, np.array([0.0228, 0.0364, 0.0520, 0.0965, 0.208, 0.293, 1.11])),
+        (5040.0,  np.array([0.0499, 0.0789, 0.108,  0.195,  0.409, 0.576, 2.17])),
+        (2520.0,  np.array([0.110,  0.169,  0.225,  0.390,  0.774, 1.06,  3.80])),
+    ]
+    max_bb_err = 0.0
+    for T_j, ref_j in bb_refs:
+        k_ff_1e26 = (1e3 * kappa_Hminus_ff_john1988(bb_lam_um * 1e-6, T_j, 1.0, 1.0) / (K_B * T_j)) / 1e-26
+        max_bb_err = max(max_bb_err, float(np.max(np.abs(k_ff_1e26 - ref_j) / ref_j)))
+    # Check John (1988) Sec. 4 (p. 191) ff/(bf+ff) ratios at 0.90 um: 34% (10080 K), 6% (5040 K), <1% (2520 K)
+    ff_shares = []
+    for T_j in (10080.0, 5040.0, 2520.0):
+        lam_j = np.array([0.90e-6])
         lam_th = math.sqrt(H_P**2 / (2.0 * math.pi * M_E * K_B * T_j))
         EA_john = H_P * C_0 / 1.6419e-6
-        k_bf_cgs = 1e3 * (0.25 * lam_th**3 / (K_B * T_j)) * math.exp(EA_john/(K_B*T_j)) * sigma_pd_Hminus(lam_j) * (-np.expm1(-H_P*C_0/(lam_j*K_B*T_j)))
-        k_ff_cgs = 1e3 * kappa_Hminus_ff_john1988(lam_j, T_j, 1.0, 1.0) / (K_B * T_j)
-        tot_1e27 = (k_bf_cgs + k_ff_cgs) / 1e-27
-        max_j_err = max(max_j_err, float(np.max(np.abs(tot_1e27 - ref_j) / ref_j)))
-    print(f"  [1B] John (1988) Table 1 H- (bf + ff, 5040 & 10080 K, 0.2-1.8 um): max rel err = {max_j_err*100:.3f}%")
-    assert max_j_err < 0.008, f"John 1988 Table 1 error too large: {max_j_err}"
+        k_bf_cgs = float(1e3 * (0.25 * lam_th**3 / (K_B * T_j)) * math.exp(EA_john/(K_B*T_j)) * sigma_pd_Hminus(lam_j)[0] * (-math.expm1(-H_P*C_0/(lam_j[0]*K_B*T_j))))
+        k_ff_cgs = float(1e3 * kappa_Hminus_ff_john1988(lam_j, T_j, 1.0, 1.0)[0] / (K_B * T_j))
+        ff_shares.append(100.0 * k_ff_cgs / (k_bf_cgs + k_ff_cgs))
+    # Check Kas'yanov-Starostin He- ff vs Dalgarno & Lane (1966) Eq. (20) at T=6300 K, a=1.50 (lam=1.523 um): 2.804e-27 cm^4/dyne
+    k_he_dl = float(1e3 * kappa_ff0_kasyanov_starostin(np.array([1.52275e-6]), 6300.0, 1.0, 1.0, 'He')[0] / (K_B * 6300.0))
+    err_he_dl = abs(k_he_dl / 2.8043e-27 - 1.0)
+    print(f"  [1B] Bell & Berrington (1987) / John (1988) Eq.6 H- ff (2520-10080 K, 0.23-1.82 um): max rel err = {max_bb_err*100:.3f}% | "
+          f"John Sec.4 ff/(bf+ff)@0.9um = {ff_shares[0]:.1f}%/{ff_shares[1]:.1f}%/{ff_shares[2]:.2f}% (34%/6%/<1%) | KS He vs DL66 = {err_he_dl*100:.2f}%")
+    assert max_bb_err < 0.006 and abs(ff_shares[0] - 34.0) < 1.0 and abs(ff_shares[1] - 6.0) < 0.5 and ff_shares[2] < 1.0 and err_he_dl < 0.06
 
-    # 1C. Exact Saha-Kirchhoff Detailed Balance for H-, O-, OH- & Soft-Photon KS Limit
-    T_db = 10000.0; n_db = np.array([1e28, 1e27, 1e27, 2e27, 1e27, 0.0, 0.0])
-    s_db = solve_saha_mixture(T_db, n_db, 'Ar', 'SP', True, True)
+    # 1B+. Absolute O-, OH- (Hlavenka et al. JCP 130, 061105, 2009) & O2- (Burch, Smith & Branscomb PR 112, 171, 1958) cross-section checks
+    s_O_662  = float(sigma_pd_Ominus(662e-9)) * 1e22
+    s_O_532  = float(sigma_pd_Ominus(532e-9)) * 1e22
+    s_OH_662 = float(sigma_pd_OHminus(662e-9)) * 1e22
+    s_OH_632 = float(sigma_pd_OHminus(632e-9)) * 1e22
+    s_O2_3eV = float(sigma_pd_O2minus(H_P * C_0 / (3.0 * EV))) * 1e22
+    print(f"  [1B+] Hlavenka (2009) O-(662/532nm)={s_O_662:.2f}/{s_O_532:.2f} Mb (meas 5.9+-0.2/6.3+-0.2), "
+          f"OH-(662/632nm)={s_OH_662:.2f}/{s_OH_632:.2f} Mb (meas 8.5+-0.3/8.1+-0.7); Burch (1958) O2-(3.0eV)={s_O2_3eV:.2f} Mb (meas 2.4)")
+    assert abs(s_O_662 - 5.9) < 0.25 and abs(s_O_532 - 6.3) < 0.25
+    assert abs(s_OH_662 - 8.5) < 0.35 and abs(s_OH_632 - 8.1) < 0.70
+    assert abs(s_O2_3eV - 2.4) < 0.05
+
+    # 1C. Exact Saha-Kirchhoff Detailed Balance for H-, O-, OH-, O2- & Charge Neutrality
+    T_db = 10000.0; n_db = np.array([1e28, 1e27, 1e27, 2e27, 1e27, 0.0, 5e26])
+    s_db = solve_saha_mixture(T_db, n_db, 'Ar', 'SP', True, True, True)
     lt = math.sqrt(H_P**2 / (2.0 * math.pi * M_E * K_B * T_db))
-    err_Hm = abs(s_db['n_Hm'] / (s_db['n_e']*s_db['n_H0']*0.25*lt**3*math.exp(0.754195*EV/(K_B*T_db))) - 1.0)
-    err_Om = abs(s_db['n_Om'] / (s_db['n_e']*s_db['n_O0']*(_Z_O_minus(T_db)/(2*_Z_O_neutral(T_db)))*lt**3*math.exp(1.461113*EV/(K_B*T_db))) - 1.0)
+    err_Hm  = abs(s_db['n_Hm']  / (s_db['n_e']*s_db['n_H0']*0.25*lt**3*math.exp(0.754195*EV/(K_B*T_db))) - 1.0)
+    err_Om  = abs(s_db['n_Om']  / (s_db['n_e']*s_db['n_O0']*(_Z_O_minus(T_db)/(2*_Z_O_neutral(T_db)))*lt**3*math.exp(1.461113*EV/(K_B*T_db))) - 1.0)
     err_OHm = abs(s_db['n_OHm'] / (s_db['n_e']*s_db['n_OH0']*(1.0/(2*_Z_OH_neutral(T_db)))*lt**3*math.exp(1.8277*EV/(K_B*T_db))) - 1.0)
-    err_q = abs((s_db['n_e'] + s_db['n_Hm'] + s_db['n_Om'] + s_db['n_OHm']) / (s_db['n_Xp']+2*s_db['n_X2p']+s_db['n_Hp']+s_db['n_Op']+s_db['n_OHp']+s_db['n_H2Op']+s_db['n_O2p']) - 1.0)
-    print(f"  [1C] Exact Saha-Kirchhoff balance: H-={err_Hm:.1e}, O-={err_Om:.1e}, OH-={err_OHm:.1e}, charge={err_q:.1e}")
-    assert max(err_Hm, err_Om, err_OHm) < 1e-12 and err_q < 1e-7
+    err_O2m = abs(s_db['n_O2m'] / (s_db['n_e']*s_db['n_O20']*(0.5*_Z_O2_minus_over_O2(T_db))*lt**3*math.exp(0.448*EV/(K_B*T_db))) - 1.0)
+    err_q = abs((s_db['n_e'] + s_db['n_Hm'] + s_db['n_Om'] + s_db['n_OHm'] + s_db['n_O2m']) / (s_db['n_Xp']+2*s_db['n_X2p']+s_db['n_Hp']+s_db['n_Op']+s_db['n_OHp']+s_db['n_H2Op']+s_db['n_O2p']) - 1.0)
+    print(f"  [1C] Exact Saha-Kirchhoff balance: H-={err_Hm:.1e}, O-={err_Om:.1e}, OH-={err_OHm:.1e}, O2-={err_O2m:.1e}, charge={err_q:.1e}")
+    assert max(err_Hm, err_Om, err_OHm, err_O2m) < 1e-12 and err_q < 1e-7
 
     # 1D. Analytical Ray-Tracer Check vs Brenner RMP 2002 Eq. (68) (tau = 1e-4 .. 30)
     R_t = 1e-6; lam_t = np.array([250e-9, 450e-9, 700e-9]); B_t = planck_B_lambda(lam_t, 12000.0)
@@ -1784,7 +1858,7 @@ def main():
             conv_N[Nsh] = (h_c, r_c)
             f = r_c['frac_phot']
             print(f"  Spatial N={Nsh:2d} | Tcore={h_c['T_max_core']:7.2f} K Rmin={h_c['R_min']*1e6:.4f} um | "
-                  f"Nphot={r_c['N_phot']:.4e} FWHM={r_c['fwhm_ps']:5.2f} ps | H-={f['fb_Hm']*100:4.1f}% O-={f['fb_Om']*100:4.1f}%")
+                  f"Nphot={r_c['N_phot']:.4e} FWHM={r_c['fwhm_ps']:5.2f} ps | H-={f['fb_Hm']*100:4.1f}% O-={f['fb_Om']*100:4.1f}% OH-={f['fb_OHm']*100:4.1f}%")
         dN_48_64 = abs(conv_N[64][1]['N_phot'] / conv_N[48][1]['N_phot'] - 1.0)
         dT_48_64 = abs(conv_N[64][0]['T_max_core'] / conv_N[48][0]['T_max_core'] - 1.0)
         dT_20_64 = abs(conv_N[20][0]['T_max_core'] / conv_N[64][0]['T_max_core'] - 1.0)
@@ -1805,8 +1879,8 @@ def main():
         # SUITE 3: Water SBSL Channel Dominance, Excluded-Volume EOS, Sensitivity & Kinetics
         # ======================================================================
         print("\n" + "=" * 100)
-        print("SUITE 3: WATER SBSL (R0=4.5 um, Pa=1.35 atm, 26.5 kHz, N=20, ION-ENTHALPY EOS)")
-        print("         Channel dominance across He/Ar/Xe, 293/278 K, chemistry EOS & sensitivity matrix")
+        print("SUITE 3: WATER SBSL (R0=4.5 um, Pa=1.35 atm, 26.5 kHz, N=20, ION-ENTHALPY EOS, OH- IN BASELINE)")
+        print("         Channel dominance across He/Ar/Xe, 293/278 K, chemistry EOS, sensitivity, kinetics & Yu An (2006) tests")
         print("=" * 100)
 
         canon_order = [
@@ -1816,58 +1890,127 @@ def main():
             ('Xe',293.15,'species_b'), ('Xe',293.15,'mean_b'), ('Xe',278.15,'species_b'),
         ]
         sens_keys = [('Ar', 293.15, 'species_b'), ('Ar', 278.15, 'species_b'), ('He', 293.15, 'species_b'), ('Xe', 293.15, 'species_b')]
-        sens_set = set(sens_keys)
 
-        # Submit heavy integrated canonical+sensitivity tasks FIRST, plus Ar293 sensitivity & kinetics concurrently
+        # Submit heavy integrated canonical+sensitivity tasks FIRST, plus Ar293 sensitivity, kinetics & Yu An (2006) comparison runs concurrently
         s3_canon_tasks = [
-            ('Ar', 278.15, 'species_b', True),
-            ('He', 293.15, 'species_b', True),
-            ('Xe', 293.15, 'species_b', True),
-            ('He', 293.15, 'mean_b',    False),
-            ('He', 278.15, 'species_b', False),
-            ('Ar', 293.15, 'none',      False),
-            ('Ar', 293.15, 'mean_b',    False),
-            ('Ar', 278.15, 'mean_b',    False),
-            ('Xe', 293.15, 'mean_b',    False),
-            ('Xe', 278.15, 'species_b', False),
+            ('Ar', 278.15, 'species_b', True,  False),
+            ('He', 293.15, 'species_b', True,  False),
+            ('Xe', 293.15, 'species_b', True,  False),
+            ('He', 293.15, 'mean_b',    False, False),
+            ('He', 278.15, 'species_b', False, False),
+            ('Ar', 293.15, 'none',      False, True),
+            ('Ar', 293.15, 'mean_b',    False, True),
+            ('Ar', 278.15, 'mean_b',    False, False),
+            ('Xe', 293.15, 'mean_b',    False, False),
+            ('Xe', 278.15, 'species_b', False, False),
+        ]
+        s3_yuan_tasks = [
+            ('Ar 34C 1.35atm species_b', 'Ar', 307.15, 1.35, 'species_b', True,  False),
+            ('Ar 34C 1.35atm none',      'Ar', 307.15, 1.35, 'none',      True,  False),
+            ('Ar  0C 1.35atm species_b', 'Ar', 273.15, 1.35, 'species_b', False, True),
+            ('Ar  0C 1.20atm species_b', 'Ar', 273.15, 1.20, 'species_b', False, True),
+            ('Ar  5C 1.20atm species_b', 'Ar', 278.15, 1.20, 'species_b', False, True),
+            ('He  0C 1.35atm species_b', 'He', 273.15, 1.35, 'species_b', False, True),
+            ('Xe  0C 1.35atm species_b', 'Xe', 273.15, 1.35, 'species_b', False, True),
         ]
         f_ar293_sens = pool.submit(_w_suite3_sens_only, conv_N[20][0])
         f_ar293_kin  = pool.submit(_w_suite3_kinetics, conv_N[20][0])
         f_s3_canon   = [pool.submit(_w_suite3_canon, t) for t in s3_canon_tasks]
+        f_s3_yuan    = [pool.submit(_w_suite3_yuan06, t) for t in s3_yuan_tasks]
 
-        canon = {('Ar', 293.15, 'species_b'): (conv_N[20][0], conv_N[20][1], r_no_ar293)}
+        h_ar293 = conv_N[20][0]
+        ip293 = int(np.argmax(h_ar293['T_ev'][:, 0]))
+        nX293, nv293 = float(h_ar293['n_X_ev'][ip293, 0]), float(h_ar293['n_v0_ev'][ip293, 0])
+        f_pk_ar293, _, _, _ = solve_water_chem_eq_TP(float(h_ar293['T_ev'][ip293, 0]), float(h_ar293['P_ev'][ip293]), nv293/(nX293+nv293), 'Ar', 'species_b')
+        h_ar293_sum = dict(X_v_trapped=h_ar293['X_v_trapped'], T_max_core=h_ar293['T_max_core'], P_max=h_ar293['P_max'], f_pk=f_pk_ar293)
+        canon = {('Ar', 293.15, 'species_b'): (h_ar293_sum, conv_N[20][1], r_no_ar293, None)}
         sens_results = {}
         for fut in f_s3_canon:
-            key, h_sum, r, r_no, s_res = fut.result()
-            canon[key] = (h_sum, r, r_no)
+            key, h_sum, r, r_no, r_o2, s_res = fut.result()
+            canon[key] = (h_sum, r, r_no, r_o2)
             if s_res is not None:
                 sens_results[key] = s_res
         sens_results[('Ar', 293.15, 'species_b')] = f_ar293_sens.result()
+        # Attach O2- sensitivity result for Ar 293 species_b from its sensitivity list
+        r_o2_ar293 = dict(sens_results[('Ar', 293.15, 'species_b')])["+ O2- (0.448 eV, Burch58)"]
+        canon[('Ar', 293.15, 'species_b')] = (h_ar293_sum, conv_N[20][1], r_no_ar293, r_o2_ar293)
         T_pk_wa, f_eqc, f_kin, kin_lag = f_ar293_kin.result()
+        yuan_results = [fut.result() for fut in f_s3_yuan]
 
         for key in canon_order:
-            h, r, r_no = canon[key]
-            att = (r['frac_phot']['fb_Hm'] + r['frac_phot']['fb_Om']) * 100.0
+            h, r, r_no, _ = canon[key]
+            ho  = (r['frac_phot']['fb_Hm'] + r['frac_phot']['fb_Om']) * 100.0
+            oh  = r['frac_phot']['fb_OHm'] * 100.0
+            tot = ho + oh
             print(f"  {key[0]:2s} {key[1]:6.2f}K {key[2]:9s} | Xv={h['X_v_trapped']*100:4.1f}% T={h['T_max_core']:6.0f}K | "
                   f"Nph={r['N_phot']:.2e} ({r['N_phot']/r_no['N_phot']:.2f}x noNeg) FWHM={r['fwhm_ps']:5.1f}ps "
-                  f"tau300={r['tau_diam_max'][8]:.2e} | {fmt_f(r)} [att={att:4.1f}%]")
+                  f"tau300={r['tau_diam_max'][8]:.2e} | {fmt_f(r)} [HO={ho:4.1f}% ALL={tot:4.1f}%]")
 
-        # Verify key Gap 1 physics assertions:
-        att_ar_spb = canon[('Ar',293.15,'species_b')][1]['frac_phot']['fb_Hm'] + canon[('Ar',293.15,'species_b')][1]['frac_phot']['fb_Om']
-        att_ar_non = canon[('Ar',293.15,'none')][1]['frac_phot']['fb_Hm'] + canon[('Ar',293.15,'none')][1]['frac_phot']['fb_Om']
-        att_ar_mnb = canon[('Ar',293.15,'mean_b')][1]['frac_phot']['fb_Hm'] + canon[('Ar',293.15,'mean_b')][1]['frac_phot']['fb_Om']
-        assert att_ar_spb > 0.75 and att_ar_non > 0.55 and att_ar_mnb < 0.12
+        # Verify key baseline physics assertions (with OH- included in baseline):
+        f_spb = canon[('Ar',293.15,'species_b')][1]['frac_phot']
+        f_non = canon[('Ar',293.15,'none')][1]['frac_phot']
+        f_mnb = canon[('Ar',293.15,'mean_b')][1]['frac_phot']
+        ho_spb, all_spb = f_spb['fb_Hm']+f_spb['fb_Om'], f_spb['fb_Hm']+f_spb['fb_Om']+f_spb['fb_OHm']
+        ho_non, all_non = f_non['fb_Hm']+f_non['fb_Om'], f_non['fb_Hm']+f_non['fb_Om']+f_non['fb_OHm']
+        ho_mnb, all_mnb = f_mnb['fb_Hm']+f_mnb['fb_Om'], f_mnb['fb_Hm']+f_mnb['fb_Om']+f_mnb['fb_OHm']
+        assert 0.59 < ho_spb < 0.64 and all_spb > 0.75 and f_spb['fb_OHm'] > 0.15
+        assert 0.43 < ho_non < 0.48 and all_non > 0.58 and f_non['fb_OHm'] > 0.13
+        assert ho_mnb < 0.09 and all_mnb < 0.18
         assert canon[('Ar',278.15,'species_b')][1]['frac_phot']['fb_ion'] > 0.40
 
         for skey in sens_keys:
             h = canon[skey][0]
             print(f"\n  --- Sensitivity Matrix: {skey[0]} {skey[1]:.2f} K ({skey[2]}, Tcore={h['T_max_core']:.0f} K) ---")
             for lbl, r in sens_results[skey]:
-                att = (r['frac_phot']['fb_Hm'] + r['frac_phot']['fb_Om'] + r['frac_phot']['fb_OHm']) * 100.0
+                ho  = (r['frac_phot']['fb_Hm'] + r['frac_phot']['fb_Om']) * 100.0
+                att = (ho + (r['frac_phot']['fb_OHm'] + r['frac_phot'].get('fb_O2m', 0.0)) * 100.0)
                 lead = max(r['frac_phot'], key=r['frac_phot'].get)
-                print(f"    {lbl:26s} | Nph={r['N_phot']:.3e} dI={r['max_dI_eV']:4.2f}eV | {fmt_f(r)} | att={att:4.1f}% lead={lead}")
-                if skey == ('Ar', 293.15, 'species_b') and lbl == "0.5x H- & 0.5x O-":
-                    assert att > 65.0, "Even at 0.5x cross sections, H-+O- must remain >65% in warm Ar species_b"
+                print(f"    {lbl:26s} | Nph={r['N_phot']:.3e} dI={r['max_dI_eV']:4.2f}eV | {fmt_f(r)} | HO={ho:4.1f}% att={att:4.1f}% lead={lead}")
+                if skey == ('Ar', 293.15, 'species_b') and lbl == "0.5x H-/O-/OH-":
+                    assert att > 62.0, "Even at 0.5x cross sections, H-/O-/OH- must remain >62% in warm Ar species_b"
+
+        print(f"\n  --- Quantitative Comparison with Yu An (Phys. Rev. E 74, 026304, 2006) ---")
+        print("  [3B-1] Self-consistent O2- 7th-channel sensitivity (EA=0.448 eV, Burch 1958 cross section) in 20C Ar across EOS:")
+        for tv in ['species_b', 'none', 'mean_b']:
+            h, r, _, r_o2 = canon[('Ar', 293.15, tv)]
+            fp = h['f_pk']
+            fo = r_o2['frac_phot']
+            print(f"    Ar 20C {tv:9s} | T={h['T_max_core']:6.0f}K P={h['P_max']/1e8:5.1f}kbar | "
+                  f"f_peak=[OH:{fp[1]:.3f} H:{fp[2]:.3f} O:{fp[3]:.3f} O2:{fp[5]:.4f}] | "
+                  f"O2- share={fo['fb_O2m']*100:4.2f}% (H-={fo['fb_Hm']*100:4.1f}% O-={fo['fb_Om']*100:4.1f}% OH-={fo['fb_OHm']*100:4.1f}%)")
+            assert fo['fb_O2m'] < 0.02, f"Unexpectedly large equilibrium O2- share: {fo['fb_O2m']}"
+
+        print("  [3B-2] 34C Ar (OH- shift) and 0C/5C Ar, He, Xe drive & IPL crossover:")
+        for tag, h, r, r_o2, r_ni in yuan_results:
+            fp = h['f_pk']; f = r['frac_phot']
+            ho = (f['fb_Hm'] + f['fb_Om']) * 100.0; oh = f['fb_OHm'] * 100.0
+            extra = ""
+            if r_o2 is not None:
+                extra += f" | +O2-: O2-={r_o2['frac_phot']['fb_O2m']*100:4.2f}% (f_O2={fp[5]:.4f})"
+            if r_ni is not None:
+                fn = r_ni['frac_phot']
+                extra += f" | noIPL: fbi={fn['fb_ion']*100:4.1f}% ff0={fn['ff_neut']*100:4.1f}% HO={(fn['fb_Hm']+fn['fb_Om'])*100:4.1f}%"
+            print(f"    {tag:24s} | Xv={h['X_v_trapped']*100:4.1f}% T={h['T_max_core']:6.0f}K | "
+                  f"Nph={r['N_phot']:.2e} fbi={f['fb_ion']*100:4.1f}% ff0={f['ff_neut']*100:4.1f}% HO={ho:4.1f}% OH-={oh:4.1f}%{extra}")
+
+        print("  [3B-3] Local single-state (Xv, T) crossover at P=120 kbar (explaining cold Ar/He vs Yu An 2006):")
+        lam_loc = np.linspace(200e-9, 800e-9, 49); Eph_loc = H_P * C_0 / lam_loc
+        for gas in ['Ar', 'He']:
+            for Xv in [0.02, 0.08, 0.15]:
+                for T_loc in [11000.0, 14000.0, 18000.0]:
+                    P_loc = 1.2e10
+                    fk, m_l, be_l, _ = solve_water_chem_eq_TP(T_loc, P_loc, Xv, gas, 'species_b')
+                    rX_l = (1.0 - Xv) / Xv
+                    btot_l = rX_l * NOBLE_PROPS[gas]['b'] + be_l
+                    nv0_l = P_loc / ((rX_l + m_l) * K_B * T_loc + P_loc * btot_l / N_A)
+                    nv_l = np.zeros(7); nv_l[0] = rX_l * nv0_l; nv_l[1:] = fk * nv0_l
+                    sa_l = solve_saha_mixture(T_loc, nv_l, gas, 'SP', True, True, False)
+                    kp_l = compute_continuum_kappas(lam_loc, T_loc, sa_l, gas, include_OHminus=True)
+                    B_l = planck_B_lambda(lam_loc, T_loc)
+                    ph_l = {c: float(np.trapezoid(kp_l[c] * B_l / Eph_loc, lam_loc)) for c in kp_l}
+                    tot_l = sum(ph_l.values())
+                    print(f"    {gas} Xv={Xv*100:4.1f}% T={T_loc:5.0f}K (alpha={sa_l['n_e']/(nv0_l*(rX_l+m_l))*100:4.2f}%) | "
+                          f"ff0={100*ph_l['ff_neut']/tot_l:4.1f}% fbi={100*ph_l['fb_ion']/tot_l:4.1f}% HO={100*(ph_l['fb_Hm']+ph_l['fb_Om'])/tot_l:4.1f}% OH-={100*ph_l['fb_OHm']/tot_l:4.1f}%")
 
         print(f"\n  Finite-rate 8-reaction kinetics check at warm Ar peak (T={T_pk_wa:.0f} K):")
         print(f"    EQ(ideal-conc): H={f_eqc[2]:.4f} O={f_eqc[3]:.4f} OH={f_eqc[1]:.4f} H2O={f_eqc[0]:.4f}")
@@ -1902,8 +2045,10 @@ def main():
         for tv in ['species_b', 'none', 'mean_b']:
             h22, r22 = s4_res[('ds', tv, '22C')]
             h03, r03 = s4_res[('ds', tv, '03C')]
-            att22 = (r22['frac_phot']['fb_Hm'] + r22['frac_phot']['fb_Om']) * 100.0
-            print(f"  Didenko02 [{tv:9s}] 22C: Rmax={h22['R_max']*1e6:.1f} T={h22['T_max_core']:6.0f}K Nph={r22['N_phot']:.2e} (meas 8.1e3, {r22['N_phot']/8.1e3:.2f}x) FWHM={r22['fwhm_ps']:.1f}ps (UV={r22['fwhm_uv_ps']:.1f}/R={r22['fwhm_red_ps']:.1f}) | {fmt_f(r22)} [att={att22:4.1f}%]")
+            ho22 = (r22['frac_phot']['fb_Hm'] + r22['frac_phot']['fb_Om']) * 100.0
+            oh22 = r22['frac_phot']['fb_OHm'] * 100.0
+            all22 = ho22 + oh22
+            print(f"  Didenko02 [{tv:9s}] 22C: Rmax={h22['R_max']*1e6:.1f} T={h22['T_max_core']:6.0f}K Nph={r22['N_phot']:.2e} (meas 8.1e3, {r22['N_phot']/8.1e3:.2f}x) FWHM={r22['fwhm_ps']:.1f}ps (UV={r22['fwhm_uv_ps']:.1f}/R={r22['fwhm_red_ps']:.1f}) | {fmt_f(r22)} [HO={ho22:4.1f}% ALL={all22:4.1f}%]")
             print(f"  Didenko02 [{tv:9s}]  3C: Rmax={h03['R_max']*1e6:.1f} T={h03['T_max_core']:6.0f}K Nph={r03['N_phot']:.2e} (meas 7.5e4, {r03['N_phot']/7.5e4:.2f}x) FWHM={r03['fwhm_ps']:.1f}ps (UV={r03['fwhm_uv_ps']:.1f}/R={r03['fwhm_red_ps']:.1f}) | 3C/22C={r03['N_phot']/r22['N_phot']:.1f}x (meas 9.3x)")
             assert abs(h22['R_max']*1e6 - 28.9) < 0.3 and abs(h03['R_max']*1e6 - 30.5) < 0.3
 

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """
 Verification script for PC-341 (PC-000341):
-  1. Exact 2-qubit correlated-noise PPT spectrum, universal entanglement-breaking
-     theorem, optimal 5-setting adaptive local-Pauli witness W_opt, multi-source
-     generalization of Toros et al. (arXiv:2007.15029, Sec. III Eqs. 53-57) and
-     Bulling et al. (arXiv:2604.22593, Appendix D.2.2 Eqs. 103-105, plus fix of
-     missing square in Eq. 104), finite-sample complexity, and universal
-     logarithmic RAN ceiling at Gamma_D > 0 (answering Bose et al.
-     arXiv:2610.07422 Sec. II and generalizing Rizaldy et al. arXiv:2609.10697).
+  1. Exact 2-qubit correlated-noise PPT spectrum, entanglement-breaking condition
+     over all separable initial two-qubit states (for the fixed unmonitored
+     ensemble-averaged channel), optimal 5-setting adaptive local-Pauli witness
+     W_opt, multi-source generalization of Toros et al. (arXiv:2007.15029,
+     Sec. III Eqs. 53-57) and Bulling et al. (arXiv:2604.22593, Appendix D.2.2
+     Eqs. 103-105, plus fix of missing square in Eq. 104), finite-sample
+     complexity, logarithmic RAN ceiling at Gamma_D > 0 for the unmonitored
+     ensemble-averaged state (working out the joint correlated-Gaussian-noise
+     model noted in Bose et al. arXiv:2610.07422 Sec. II and generalizing
+     Rizaldy et al. arXiv:2609.10697), and direct verification that shot-by-shot
+     classical noise recording with local phase rotations (Toros et al.
+     arXiv:2007.15029 Sec. III) bypasses the unmonitored ensemble-averaged ceiling.
   2. Exact 16x16 verification of the strictly A|B-separable (2+2)-mass Local-DFS QGEM
      protocol (Parallel-z with cruciform Nb shield vs Parallel-x), including:
        - Idealized common-mode RAN, Earth-tilt, 1D shield-tilt, and leading-GGN
@@ -83,12 +88,12 @@ def log_negativity(rho_pt):
 
 
 # ===========================================================================
-# PART 1: EXACT 2-QUBIT CORRELATED-NOISE PPT THEORY & UNIVERSAL RAN CEILING
+# PART 1: EXACT 2-QUBIT CORRELATED-NOISE PPT THEORY & UNMONITORED RAN CEILING
 # ===========================================================================
 
 def build_rho_2q(phi_ent, g1, g2, c, p1=0.5, p2=0.5, phis_raw=None):
     """
-    Construct the 4x4 two-qubit QGEM density matrix under:
+    Construct the ensemble-averaged 4x4 two-qubit QGEM density matrix under:
       - Gravitational phases (either symmetric gauge (0, phi/2, phi/2, 0) or arbitrary phis_raw)
       - Single-qubit total dephasing exponents g_k = Gamma_{D,k} + Gamma_{R,k}/2
       - Inter-interferometer Gaussian phase covariance c = r * sqrt(Gamma_{R,1} * Gamma_{R,2})
@@ -189,7 +194,7 @@ def sample_complexity_2q(rho, W, z_score=3.0):
 
 def verify_part1():
     print("=" * 78)
-    print("PART 1: EXACT 2-QUBIT CORRELATED-NOISE PPT THEOREM & UNIVERSAL RAN CEILING")
+    print("PART 1: EXACT 2-QUBIT CORRELATED-NOISE PPT THEOREM & UNMONITORED RAN CEILING")
     print("=" * 78)
     rng = np.random.default_rng(20260341)
 
@@ -255,7 +260,8 @@ def verify_part1():
     print(f"       max Bell off-block err = {max_block_err:.2e}, max eig err = {max_eig_err:.2e},")
     print(f"       max local-gauge err = {max_gauge_err:.2e}, max W_opt Pauli err = {max_W_err:.2e}")
 
-    # 1.2 Universal entanglement-breaking theorem over arbitrary product states (p1, p2)
+    # 1.2 Entanglement-breaking Sylvester test over arbitrary separable product states (p1, p2)
+    #     for the fixed unmonitored ensemble-averaged channel
     sep_violations = 0
     for _ in range(300):
         phi_ent = rng.uniform(0.05, np.pi)
@@ -271,7 +277,7 @@ def verify_part1():
                 if l_unb < -1e-13:
                     sep_violations += 1
     assert sep_violations == 0
-    print(f"[PASS] Universal entanglement-breaking Sylvester test (6000 unbalanced product states): {sep_violations} violations")
+    print(f"[PASS] Entanglement-breaking Sylvester test (6000 unbalanced product states, unmonitored channel): {sep_violations} violations")
 
     # 1.3 Relation to Bulling et al. (2604.22593) Appendix D.2.2 Eqs. (103)-(105):
     #     (a) Verify Eq. (105) (symmetric single perfectly correlated source, gamma_A=gamma_B=gamma)
@@ -357,7 +363,7 @@ def verify_part1():
     gR_toros_gD1e3 = np.arcsinh(np.sin(0.5 * phi_toros) ** 2 / np.sinh(1e-3)) - 1e-3
     print(f"[PASS] Toros et al. (2007.15029, Sec. III Eqs. 53-57, Phi_eff=0.015 rad, r=+1):")
     print(f"       At Gamma_D=0, Gamma_n=1.0: lmin = {l_toros_g1:+.3e} < 0 (consistent with their Sec. III remark; fixed W_1 fails near 0.015);")
-    print(f"       Adding local dephasing Gamma_D=1e-3 imposes a finite PPT ceiling Gamma_n_max = {gR_toros_gD1e3:.4f}")
+    print(f"       Adding local dephasing Gamma_D=1e-3 imposes a finite unmonitored ensemble-averaged PPT ceiling Gamma_n_max = {gR_toros_gD1e3:.4f}")
 
     # 1.5 Exact benchmarks for Bose et al. (2610.07422) & Schut-Mazumdar (2502.12474)
     m = 1.0e-14
@@ -373,7 +379,7 @@ def verify_part1():
     print(f"  Parallel (d_min=35 um, 2502.12474):        phi_ent = {phi_par:.6f} rad")
     print(f"  Conservative 2610.07422 target (Gamma_max=0.03): S_aa^1/2 = {pref_Saa * np.sqrt(0.03):.3e} m s^-2/sqrt(Hz)")
 
-    print("\n2-qubit universal RAN ceiling (Linear benchmark phi_ent = 0.210964 rad):")
+    print("\n2-qubit unmonitored ensemble-averaged RAN ceiling (no shot-by-shot noise record/correction; Linear benchmark phi_ent = 0.210964 rad):")
     print(f"  {'Gamma_D':>9s} | {'G_R_max(r=0)':>12s} {'S_aa^1/2(r=0)':>14s} | {'G_R_max(r=1)':>12s} {'S_aa^1/2(r=1)':>14s} | {'Gain G_R':>9s}")
     for gD in [0.0, 1e-6, 1e-4, 1e-3, 1e-2, 5e-2]:
         gR_r0 = max(0.0, 2.0 * (np.arcsinh(abs(np.sin(0.5 * phi_lin))) - gD))
@@ -390,10 +396,10 @@ def verify_part1():
         print(f"  {gD:9.1e} | {gR_r0:12.4f} {s0:14.3e} | {gR_r1:12.4f} {s1:14.3e} | {gain:8.2f}x")
 
     gR_pi_1e6 = np.arcsinh(1.0 / np.sinh(1e-6)) - 1e-6
-    print(f"  Universal max-phase (phi=pi, Gamma_D=1e-6, r=1): Gamma_R_max = {gR_pi_1e6:.4f}, S_aa^1/2 = {pref_Saa*np.sqrt(gR_pi_1e6):.3e} m s^-2/sqrt(Hz)")
+    print(f"  Max-phase unmonitored ensemble-averaged bound (phi=pi, Gamma_D=1e-6, r=1): Gamma_R_max = {gR_pi_1e6:.4f}, S_aa^1/2 = {pref_Saa*np.sqrt(gR_pi_1e6):.3e} m s^-2/sqrt(Hz)")
 
     # 1.6 Fixed Chevalier witness W_1 vs optimal adaptive witness W_opt (r=+1, gD=1e-3, phi_lin)
-    print("\nFixed Chevalier W_1 vs Adaptive Optimal W_opt (phi_lin=0.210964 rad, Gamma_D=1e-3, r=+1):")
+    print("\nFixed Chevalier W_1 vs Adaptive Optimal W_opt (unmonitored ensemble average, phi_lin=0.210964 rad, Gamma_D=1e-3, r=+1):")
     W1_fixed = 0.25 * (np.kron(I2, I2) - np.kron(X, X) - np.kron(Z, Y) - np.kron(Y, Z))
     f_W1 = lambda gR: float(np.real(np.trace(W1_fixed @ build_rho_2q(phi_lin, 1e-3 + 0.5 * gR, 1e-3 + 0.5 * gR, gR))))
     gR_W1_death = brentq(f_W1, 0.01, 1.0)
@@ -407,7 +413,7 @@ def verify_part1():
         print(f"  Gamma_R={gR:4.2f}: <W_1>={w1:+.4e} (N_3s={N1:8.2e}) | <W_opt>={wo:+.4e} (N_3s={No:8.2e}, cos_th={cos_th:.3f})")
 
     # 1.7 3-qubit unentangled product state (Schut et al. 2110.14695 / 2502.12474) under r=+1
-    print("\nComparison with 3-qubit unentangled product state (Schut et al. 2110.14695, d_min=35 um, dx=10 um, tau=1 s, r=+1):")
+    print("\nComparison with 3-qubit unentangled product state (unmonitored ensemble average, Schut et al. 2110.14695, d_min=35 um, dx=10 um, tau=1 s, r=+1):")
     def rho_3q_corr(gD, gR, r=1.0):
         pref = G * m**2 * tau / HBAR
         phases = np.zeros(8)
@@ -435,6 +441,78 @@ def verify_part1():
         gR_2q_par = np.arcsinh(np.sin(0.5 * phi_par) ** 2 / np.sinh(gD)) - gD
         gR_3q_par = brentq(lambda gR: float(np.min(np.linalg.eigvalsh(pt_mid_8(rho_3q_corr(gD, gR, 1.0))))), 0.01, 20.0)
         print(f"  Gamma_D={gD:.0e}: 2-qubit par G_R_max(r=1)={gR_2q_par:.4f} (S_aa^1/2={pref_Saa*np.sqrt(gR_2q_par):.3e}) | 3-qubit product G_R_max(r=1)={gR_3q_par:.4f}")
+
+    # 1.8 Scope of the logarithmic ceiling: bypass via shot-by-shot classical noise recording &
+    #     local phase rotations (Toros et al. arXiv:2007.15029, Sec. III & Sec. V footnote)
+    print("\n1.8 Scope verification: shot-by-shot classical noise record + local rotation bypass (Toros et al. 2007.15029 Sec. III):")
+    gD_rec = 1.0e-3
+    gR_large = 1.0e4  # >> unmonitored ceiling 3.0998 on linear benchmark (phi_lin = 0.210964 rad)
+    rho_clean = build_rho_2q(phi_lin, gD_rec, gD_rec, 0.0)
+    _, l1_clean = exact_ppt_eigs_2q(phi_lin, gD_rec, gD_rec, 0.0)
+    EN_clean = log_negativity(pt2(rho_clean))
+
+    # Unmonitored ensemble average at Gamma_R = 1e4, r=+1, Gamma_D = 1e-3 -> strictly separable (E_N = 0)
+    rho_unmon = build_rho_2q(phi_lin, gD_rec + 0.5 * gR_large, gD_rec + 0.5 * gR_large, gR_large)
+    assert log_negativity(pt2(rho_unmon)) == 0.0
+
+    def local_z_rot(theta):
+        return np.diag([np.exp(0.5j * theta), np.exp(-0.5j * theta)])
+
+    # Check equivalence of active local undo U(-theta_hat) and post-analysis equatorial readout rotation:
+    th_check = 0.73
+    U_undo = local_z_rot(-th_check)
+    X_rot = np.cos(th_check) * X - np.sin(th_check) * Y
+    Y_rot = np.sin(th_check) * X + np.cos(th_check) * Y
+    assert np.allclose(U_undo.conj().T @ X @ U_undo, X_rot, atol=1e-15)
+    assert np.allclose(U_undo.conj().T @ Y @ U_undo, Y_rot, atol=1e-15)
+
+    # Ideal shot-by-shot classical record (kappa = 1, theta_hat_k = delta_theta_k):
+    # Average over 2000 random Gaussian realizations at Gamma_R = 1e4, r = +1
+    thetas_mc = rng.normal(0.0, np.sqrt(gR_large), size=2000)
+    rho_ideal_avg = np.zeros((4, 4), dtype=complex)
+    for dth in thetas_mc:
+        U_noise = np.kron(local_z_rot(dth), local_z_rot(dth))
+        rho_shot = U_noise @ rho_clean @ U_noise.conj().T
+        U_corr = np.kron(local_z_rot(-dth), local_z_rot(-dth))
+        rho_ideal_avg += U_corr @ rho_shot @ U_corr.conj().T
+    rho_ideal_avg /= len(thetas_mc)
+    err_ideal = float(np.max(np.abs(rho_ideal_avg - rho_clean)))
+    assert err_ideal < 1e-12, f"err_ideal={err_ideal}"
+    assert abs(log_negativity(pt2(rho_ideal_avg)) - EN_clean) < 1e-12
+    print(f"  [PASS] Linear benchmark (phi={phi_lin:.6f} rad, Gamma_D=1e-3, r=+1) at Gamma_R={gR_large:.0e}:")
+    print(f"         Unmonitored ensemble average: E_N = 0.00000 (separable above ceiling Gamma_R_max = 3.0998)")
+    print(f"         Ideal shot-by-shot classical record + local Z-rotation (2000 realizations): max|drho| = {err_ideal:.1e},")
+    print(f"         restores exact Gamma_R=0 state (lmin = {l1_clean:+.6f}, E_N = {EN_clean:.5f}), bypassing the ceiling.")
+
+    # Partial classical record with residual variance fraction eps_track^2 = 1 - kappa^2:
+    # Exact trapezoidal quadrature over residual phase error e = sig_e * z, z ~ N(0, 1)
+    z_q = np.linspace(-10.0, 10.0, 4001)
+    dz_q = z_q[1] - z_q[0]
+    w_q = (np.exp(-0.5 * z_q**2) / np.sqrt(2.0 * np.pi)) * dz_q
+    print(f"  Partial classical record (Gamma_R = {gR_large:.0e}, correlated residual e_1 = e_2 ~ N(0, (1-kappa^2)*Gamma_R)):")
+    print(f"    {'eps_track^2':>11s} | {'G_R_resid':>9s} | {'lmin(quad)':>12s} {'E_N(quad)':>10s} | {'max|drho-Thm1|':>14s}")
+    for eps2 in [1.0e-2, 1.0e-3, 3.0e-4, 1.0e-4, 1.0e-5, 0.0]:
+        gR_res = eps2 * gR_large
+        sig_e = np.sqrt(gR_res)
+        e_vals = sig_e * z_q
+        phases_e = np.stack([np.exp(0.5j * e_vals), np.exp(-0.5j * e_vals)], axis=1)  # (N, 2)
+        diag_U = (phases_e[:, :, None] * phases_e[:, None, :]).reshape(-1, 4)        # (N, 4)
+        # E[U_e rho_clean U_e^dag] = rho_clean * E[diag_U_i conj(diag_U_j)]
+        factor_mat = np.einsum("n,ni,nj->ij", w_q, diag_U, diag_U.conj())
+        rho_quad = rho_clean * factor_mat
+        rho_thm1 = build_rho_2q(phi_lin, gD_rec + 0.5 * gR_res, gD_rec + 0.5 * gR_res, gR_res)
+        err_quad = float(np.max(np.abs(rho_quad - rho_thm1)))
+        assert err_quad < 1e-13, f"err_quad={err_quad} at eps2={eps2}"
+        pt_q = pt2(rho_quad)
+        l_q = float(np.min(np.linalg.eigvalsh(pt_q)))
+        e_q = log_negativity(pt_q)
+        l_qd = 0.0 if abs(l_q) < 1e-15 else l_q
+        print(f"    {eps2:11.1e} | {gR_res:9.2f} | {l_qd:+12.4e} {e_q:10.5f} | {err_quad:14.2e}")
+    eps_track_tt_r1 = pref_Saa * np.sqrt(np.arcsinh(np.sin(0.5 * phi_lin) ** 2 / np.sinh(gD_rec)) - gD_rec) / 1.0e-8
+    eps_track_tt_r0 = pref_Saa * np.sqrt(2.0 * (np.arcsinh(abs(np.sin(0.5 * phi_lin))) - gD_rec)) / 1.0e-8
+    print(f"  At tabletop S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz) (Gamma_D=1e-3), shot-by-shot classical feed-forward requires")
+    print(f"  residual unmeasured ASD <= {eps_track_tt_r1*1e-8:.3e} m s^-2/sqrt(Hz) (eps_track <= {eps_track_tt_r1:.3e}, correlated residual)")
+    print(f"  or <= {eps_track_tt_r0*1e-8:.3e} m s^-2/sqrt(Hz) (eps_track <= {eps_track_tt_r0:.3e}, uncorrelated residual).")
 
 
 # ===========================================================================
@@ -690,7 +768,7 @@ def verify_part2():
     print(f"       phi_ent = {phi_mm:+.6f} rad, lmin(RAN=0) = {l_mm_zero:+.6e}, lmin(RAN=9e13) = {l_mm_tt:+.6e}, diff = {abs(l_mm_zero-l_mm_tt):.2e}")
 
     # 2.4 Exact Gradient-Mismatch Cutoffs, Entanglement Survival Curves at 10^-8 m s^-2/sqrt(Hz),
-    #     and Compatible Max S_aa^1/2 vs Realistic Gradient Matching (Point 2 of Reviewer Revision)
+    #     and Compatible Max S_aa^1/2 vs Realistic Gradient Matching
     print("\n" + "-" * 78)
     print("2.4 EXACT GRADIENT-MISMATCH TOLERANCES & SURVIVAL AT S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz)")
     print("-" * 78)
@@ -715,8 +793,6 @@ def verify_part2():
             G_fix_r1, np.sqrt(G_fix_r1 / Gamma_R_target),
         )
 
-    # Verify exact 16x16 threshold crossings (0.99x entangled, 1.01x zero entanglement)
-    # and confirm delta_eta/eta in [1e-6, 1e-4] yields ZERO entanglement at 1e-8 m s^-2/sqrt(Hz)
     configs_mm = [
         ("Bench I (1 Hz, gD=1e-3, F=1.00)", phases_z100, phi_z_100, 1e-3, 1.00, Gamma_R_tabletop, pref_Saa),
         ("Bench I (1 Hz, gD=1e-2, F=0.98, N3s=1650 pt)", phases_z100, phi_z_100, 1e-2, 0.98, Gamma_R_tabletop, pref_Saa),
@@ -753,7 +829,6 @@ def verify_part2():
                 assert log_negativity(pt_B_16(rho_bad)) == 0.0
         print(f"    [PASS] 16x16 verified: 0.99x/1.01x cutoffs exact, 13-setting adaptive W_DFS_opt saturates PPT (err<1e-13),")
         print(f"           and delta_eta/eta in {{1e-4, 1e-5, 1e-6}} leaves ZERO entanglement (E_N = 0) at 1e-8 m s^-2/sqrt(Hz).")
-        # Compatible max S_aa^1/2 for realistic gradient matching delta_eta/eta in {1e-4, 1e-5, 1e-6, 1e-7, 1e-8}:
         print(f"    Compatible max S_aa^1/2 [m s^-2/sqrt(Hz)] vs delta_eta/eta:")
         for deta_r in [1e-4, 1e-5, 1e-6, 1e-7, 1e-8]:
             s_r0 = pSaa * np.sqrt(G0) / deta_r
@@ -772,6 +847,47 @@ def verify_part2():
         l0_d = 0.0 if abs(l0) < 1e-15 else l0
         l1_d = 0.0 if abs(l1) < 1e-15 else l1
         print(f"    {deta_sw:9.1e} | {l0_d:+12.4e} {e0:10.5f} | {l1_d:+12.4e} {e1:10.5f}")
+
+    # Harmonic-trap vs free-fall gradient-mismatch sensitivity check (Moorthy et al. 2602.21288, Sec. II Eqs. 4, 8-9):
+    # In free-fall SG, m_k*dx_k(t) propto eta_k linearly -> exact unit prefactor kappa_ff = 1.
+    # In a diamagnetic harmonic trap (tau = 2*pi/omega_0, omega_0 = sqrt(-chi_rho/mu_0)*eta_k),
+    # m_k*dx_k(t) = -(2*hbar*gamma_e*mu_0/(chi_rho*eta_k))*(1 - cos(omega_0*t)) depends on eta_k
+    # in both amplitude 1/eta_k and frequency omega_0(eta_k), plus non-closing boundary momentum term
+    # [m*(xdot_R - xdot_L)*delta_x]_0^tau. Verify exact O(delta_eta/eta) prefactors directly!
+    u_ht = np.linspace(0.0, 2.0 * np.pi, 20001)
+    du_ht = u_ht[1] - u_ht[0]
+    K0_ht = -2.0 * (1.0 - np.cos(u_ht))
+    K_tot_p_ht = 2.0 * (1.0 - np.cos(u_ht)) + 2.0 * (2.0 * np.pi - u_ht) * np.sin(u_ht)
+    var_ratio_ht = float(np.trapezoid(K_tot_p_ht**2, u_ht) / np.trapezoid(K0_ht**2, u_ht))
+    var_ratio_ana = 4.0 * np.pi**2 / 9.0 + 11.0 / 6.0
+    assert abs(var_ratio_ht - var_ratio_ana) < 1e-10
+    kappa_harm = float(np.sqrt(var_ratio_ana))
+    dc_ratio_ht = float(np.trapezoid(K_tot_p_ht, u_ht) / np.trapezoid(K0_ht, u_ht))
+    assert abs(dc_ratio_ht - (-2.0)) < 1e-7
+    # Direct finite-difference verification on exact forced-harmonic-oscillator quantum phase Phi_QM(eta)
+    rng_ht = np.random.default_rng(260221288)
+    a_test_ht = sum(rng_ht.normal() * np.cos(0.37 * k * u_ht + rng_ht.uniform(0.0, 2.0 * np.pi)) for k in range(1, 12))
+    def phi_qm_harm(eta_v, a_v):
+        c_u = np.cos(eta_v * u_ht) * a_v
+        s_u = np.sin(eta_v * u_ht) * a_v
+        Ic = np.concatenate([[0.0], np.cumsum(0.5 * (c_u[:-1] + c_u[1:]) * du_ht)])
+        Is = np.concatenate([[0.0], np.cumsum(0.5 * (s_u[:-1] + s_u[1:]) * du_ht)])
+        xa = (np.sin(eta_v * u_ht) * Ic - np.cos(eta_v * u_ht) * Is) / eta_v
+        xdota = np.cos(eta_v * u_ht) * Ic + np.sin(eta_v * u_ht) * Is
+        xR0, xL0 = -(1.0 / eta_v) * (1.0 - np.cos(eta_v * u_ht)), +(1.0 / eta_v) * (1.0 - np.cos(eta_v * u_ht))
+        vR0, vL0 = -np.sin(eta_v * u_ht), +np.sin(eta_v * u_ht)
+        xR, xL, vR, vL = xR0 + xa, xL0 + xa, vR0 + xdota, vL0 + xdota
+        LR = 0.5 * vR**2 - 0.5 * eta_v**2 * xR**2 - eta_v * xR + a_v * xR
+        LL = 0.5 * vL**2 - 0.5 * eta_v**2 * xL**2 + eta_v * xL + a_v * xL
+        S_diff = float(np.trapezoid(LR - LL, u_ht))
+        return S_diff - 0.5 * (xR[-1] - xL[-1]) * (vR[-1] + vL[-1])
+    d_fd = 1.0e-5
+    dphi_ht_fd = (phi_qm_harm(1.0 + d_fd, a_test_ht) - phi_qm_harm(1.0 - d_fd, a_test_ht)) / (2.0 * d_fd)
+    dphi_ht_ker = float(np.trapezoid(K_tot_p_ht * a_test_ht, u_ht))
+    assert abs(dphi_ht_fd - dphi_ht_ker) / abs(dphi_ht_fd) < 1e-6
+    print(f"\n  [PASS] Harmonic-trap (2602.21288, tau=2*pi/w0) vs free-fall gradient-mismatch scaling:")
+    print(f"         Free-fall SG: kappa_ff = 1.0000 (exact); Harmonic-trap SG (white RAN): kappa_harm = sqrt(4*pi^2/9 + 11/6) = {kappa_harm:.4f} (var {var_ratio_ana:.4f}x),")
+    print(f"         Harmonic-trap DC/tilt factor = {dc_ratio_ht:+.6f} (exact FD/kernel rel err = {abs(dphi_ht_fd-dphi_ht_ker)/abs(dphi_ht_fd):.2e}); O(delta_eta/eta) intact.")
 
     # 2.5 Intra-side (A1-A2) EM/Casimir/dipole/gravity comparison: Parallel-z vs Parallel-x (Elahi et al. 2411.02325)
     rho_dia, eps_dia, chiV_dia = 3513.0, 5.7, -2.2e-5
@@ -806,7 +922,7 @@ def verify_part2():
     G_11_r0 = 2.0 * (np.arcsinh(abs(np.sin(0.5 * phi_11))) - gD)
     G_11_r1 = np.arcsinh(np.sin(0.5 * phi_11) ** 2 / np.sinh(gD)) - gD
     print(f"\nSeismic & Rotational Residual Budgets (Parallel-z, Lz=100 um, gD=1e-3, F=1.00):")
-    print(f"  2-mass parallel ceiling: r=0 -> S_aa^1/2 <= {pref_Saa*np.sqrt(G_11_r0):.3e} | r=1 -> {pref_Saa*np.sqrt(G_11_r1):.3e} m s^-2/sqrt(Hz)")
+    print(f"  2-mass parallel unmonitored ceiling: r=0 -> S_aa^1/2 <= {pref_Saa*np.sqrt(G_11_r0):.3e} | r=1 -> {pref_Saa*np.sqrt(G_11_r1):.3e} m s^-2/sqrt(Hz)")
     print(f"  Differential twist about y (r_rot=0):  S_{{ddot alpha_y}}^1/2 <= {pref_Saa*np.sqrt(G_res_max)/100e-6:.3e} rad s^-2/sqrt(Hz)")
     print(f"  Rigid-body chip rotation (r_rot=+1):   S_{{ddot alpha_y}}^1/2 <= {pref_Saa*np.sqrt(G_res_max_r1)/100e-6:.3e} rad s^-2/sqrt(Hz)")
     print(f"  Seismic (bedrock c_s=3000 m/s, f=1 Hz, Lz=100 um): 2*pi*f*Lz/c_s = {2*np.pi*1.0*100e-6/3000:.2e} -> S_aa^1/2 <= {pref_Saa*np.sqrt(G_res_max)/(2*np.pi*100e-6/3000):.2e} m s^-2/sqrt(Hz)")
@@ -880,27 +996,51 @@ def verify_part2():
         assert abs(C2_num - C2) / C2 < 1e-5, f"C2 mismatch for {label}: {C2_num} vs {C2}"
         print(f"  {label:20s}: phi_11={phi11_b:.4f}, phi_22={phi22_b:.4f} | 2-mass 1D crit = {dth_2m:.3e} rad | (2+2) DFS 2D-iso crit = {dth_dfs:.3e} rad | GAIN = {dth_dfs/dth_2m:.2e}x (C2_num/C2={C2_num/C2:.6f})")
 
-    # Vibrating circular shield modes (1,1) -> (1,2)
+    # Vibrating circular shield modes (1,1) -> (1,2) (Bulling et al. 2604.22593, App. D.4 Eq. 118):
+    # Distinguish coherent shield-mediated entanglement / static variance (~ 1/(m_eff*omega^2) ~ r~^-4),
+    # T=0 vacuum dynamical dephasing envelope (~ 1/(m_eff*omega^3) ~ r~^-6), and high-T dynamical
+    # thermal dephasing envelope (~ 1/(m_eff*omega^4) ~ r~^-8 for omega_{1,1}*t >> 1).
     def char_eq(r, l):
         return jv(l, r) * iv(l + 1, r) + iv(l, r) * jv(l + 1, r)
 
     r11 = brentq(char_eq, 4.0, 5.5, args=(1,))
     r12 = brentq(char_eq, 5.5, 6.5, args=(2,))
     u = np.linspace(0.0, 1.0, 20001)
-    var_norm = {}
+    meff_r = {}
+    var_r4 = {}
     for l, rt in [(1, r11), (2, r12)]:
         rat = jv(l, rt) / iv(l, rt)
         R_u = jv(l, rt * u) - rat * iv(l, rt * u)
-        meff_r = float(np.trapezoid(u * R_u**2, u))
+        meff_r[l] = float(np.trapezoid(u * R_u**2, u))
         c_lead = ((rt / 2.0) ** l / math.factorial(l)) * (1.0 - rat)
         if l == 1:
-            var_norm[l] = (2.0 * c_lead * (dx_b / rs_b)) ** 2 / (meff_r * rt**4)
+            var_r4[l] = (2.0 * c_lead * (dx_b / rs_b)) ** 2 / (meff_r[l] * rt**4)
         else:
-            var_norm[l] = (4.0 * c_lead * (dx_b * Lz_b / rs_b**2)) ** 2 / (meff_r * rt**4)
-    supp_shield = var_norm[1] / var_norm[2]
-    assert supp_shield > 900.0
-    print(f"  Vibrating circular shield modes: r~_{{1,1}}={r11:.5f}, r~_{{1,2}}={r12:.5f}")
-    print(f"  Leading thermal dephasing & shield-mediated entanglement suppression (1,1)->(1,2): {supp_shield:.1f}x")
+            var_r4[l] = (4.0 * c_lead * (dx_b * Lz_b / rs_b**2)) ** 2 / (meff_r[l] * rt**4)
+    supp_coh_stat = var_r4[1] / var_r4[2]
+    supp_vac_dyn = supp_coh_stat * (r12 / r11) ** 2
+    supp_th_dyn = supp_coh_stat * (r12 / r11) ** 4
+    # Direct exact finite-r Bessel coordinate verification (no Taylor expansion):
+    R_fn = lambda l, rt, rr: jv(l, rt * rr) - (jv(l, rt) / iv(l, rt)) * iv(l, rt * rr)
+    du11_ex = abs(R_fn(1, r11, dx_b / rs_b) * (np.cos(0.0) - np.cos(np.pi)))
+    r_dfs = float(np.hypot(dx_b, 0.5 * Lz_b))
+    th_01 = (np.arctan2(-0.5 * Lz_b, +dx_b), np.arctan2(+0.5 * Lz_b, -dx_b))
+    th_10 = (np.arctan2(-0.5 * Lz_b, -dx_b), np.arctan2(+0.5 * Lz_b, +dx_b))
+    # Verify exact cancellation of (1,1) and (1,2) cos(2*theta) modes in Parallel-z DFS:
+    assert abs(R_fn(1, r11, r_dfs / rs_b) * ((np.cos(th_10[0]) + np.cos(th_10[1])) - (np.cos(th_01[0]) + np.cos(th_01[1])))) < 1e-15
+    assert abs(R_fn(2, r12, r_dfs / rs_b) * ((np.cos(2 * th_10[0]) + np.cos(2 * th_10[1])) - (np.cos(2 * th_01[0]) + np.cos(2 * th_01[1])))) < 1e-15
+    du12_ex = abs(R_fn(2, r12, r_dfs / rs_b) * ((np.sin(2 * th_10[0]) + np.sin(2 * th_10[1])) - (np.sin(2 * th_01[0]) + np.sin(2 * th_01[1]))))
+    supp_coh_ex = (du11_ex**2 / (meff_r[1] * r11**4)) / (du12_ex**2 / (meff_r[2] * r12**4))
+    supp_th_ex = supp_coh_ex * (r12 / r11) ** 4
+    assert abs(supp_coh_ex / supp_coh_stat - 1.0) < 1e-3
+    # Verify oscillating regime omega_{1,1}*t > pi on Bulling Table I Cu/Nb shields (App. A.4):
+    w11_cu = r11**2 * (ds_b / rs_b**2) * np.sqrt(110e9 / (12.0 * 8960.0 * (1.0 - (1.0 / 3.0) ** 2)))
+    w11_nb = r11**2 * (ds_b / rs_b**2) * np.sqrt(105e9 / (12.0 * 8582.0 * (1.0 - 0.40**2)))
+    assert w11_cu * t_si > 50.0 and w11_nb * t_pb > np.pi
+    assert supp_coh_stat > 900.0 and supp_th_dyn > 2600.0
+    print(f"  Vibrating circular shield modes: r~_{{1,1}}={r11:.5f}, r~_{{1,2}}={r12:.5f} (w11*t = {w11_cu*t_si:.1f} Cu/silica, {w11_nb*t_pb:.2f} Nb/Pb > pi)")
+    print(f"  Coherent shield-mediated entanglement & static thermal var suppression (r~^-4): {supp_coh_stat:.1f}x (exact Bessel: {supp_coh_ex:.1f}x)")
+    print(f"  Dynamical dephasing envelope suppression (Eq. 118, w*t>pi): high-T (r~^-8) = {supp_th_dyn:.1f}x (exact: {supp_th_ex:.1f}x); T=0 (r~^-6) = {supp_vac_dyn:.1f}x")
 
     # 2.8 Direct independent 4-qubit GKSL Lindblad Master-Equation cross-check (expm & ODE)
     Z_ops = [

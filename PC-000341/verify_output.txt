@@ -1,24 +1,24 @@
 ==============================================================================
-PART 1: EXACT 2-QUBIT CORRELATED-NOISE PPT THEOREM & UNIVERSAL RAN CEILING
+PART 1: EXACT 2-QUBIT CORRELATED-NOISE PPT THEOREM & UNMONITORED RAN CEILING
 ==============================================================================
 [PASS] 1000 random asymmetric correlated trials (111 entangled):
        max Bell off-block err = 5.05e-17, max eig err = 4.44e-16,
        max local-gauge err = 5.55e-16, max W_opt Pauli err = 1.90e-15
-[PASS] Universal entanglement-breaking Sylvester test (6000 unbalanced product states): 0 violations
+[PASS] Entanglement-breaking Sylvester test (6000 unbalanced product states, unmonitored channel): 0 violations
 [PASS] Bulling et al. (2604.22593) App. D.2.2 Eqs. (103)-(105) verification:
        Eq. (105) (symmetric r=1, Gamma_D=0): exact match E_N = 0.30343414
        Eq. (104) (asymmetric r=1, g1=0.3, g2=0.5, phi=0.8): exact/fixed = 0.17172163, printed typo = 0.18365379
        Eq. (103) (multi-source effective r=0.4472): closed-form E_N = 0.13407497 (err=3.1e-16)
 [PASS] Toros et al. (2007.15029, Sec. III Eqs. 53-57, Phi_eff=0.015 rad, r=+1):
        At Gamma_D=0, Gamma_n=1.0: lmin = -2.393e-05 < 0 (consistent with their Sec. III remark; fixed W_1 fails near 0.015);
-       Adding local dephasing Gamma_D=1e-3 imposes a finite PPT ceiling Gamma_n_max = 0.0552
+       Adding local dephasing Gamma_D=1e-3 imposes a finite unmonitored ensemble-averaged PPT ceiling Gamma_n_max = 0.0552
 
 Benchmark entanglement phases (m=1e-14 kg, dx=10 um, tau=1 s):
   Linear (d=40 um, d_min=30 um, 2610.07422): phi_ent = 0.210964 rad
   Parallel (d_min=35 um, 2502.12474):        phi_ent = 0.139150 rad
   Conservative 2610.07422 target (Gamma_max=0.03): S_aa^1/2 = 1.827e-16 m s^-2/sqrt(Hz)
 
-2-qubit universal RAN ceiling (Linear benchmark phi_ent = 0.210964 rad):
+2-qubit unmonitored ensemble-averaged RAN ceiling (no shot-by-shot noise record/correction; Linear benchmark phi_ent = 0.210964 rad):
     Gamma_D | G_R_max(r=0)  S_aa^1/2(r=0) | G_R_max(r=1)  S_aa^1/2(r=1) |  Gain G_R
     0.0e+00 |       0.2102      4.835e-16 |          inf            inf |      infx
     1.0e-06 |       0.2102      4.835e-16 |      10.0065      3.336e-15 |    47.61x
@@ -26,9 +26,9 @@ Benchmark entanglement phases (m=1e-14 kg, dx=10 um, tau=1 s):
     1.0e-03 |       0.2082      4.812e-16 |       3.0998      1.857e-15 |    14.89x
     1.0e-02 |       0.1902      4.599e-16 |       0.9461      1.026e-15 |     4.97x
     5.0e-02 |       0.1102      3.501e-16 |       0.1698      4.346e-16 |     1.54x
-  Universal max-phase (phi=pi, Gamma_D=1e-6, r=1): Gamma_R_max = 14.5087, S_aa^1/2 = 4.017e-15 m s^-2/sqrt(Hz)
+  Max-phase unmonitored ensemble-averaged bound (phi=pi, Gamma_D=1e-6, r=1): Gamma_R_max = 14.5087, S_aa^1/2 = 4.017e-15 m s^-2/sqrt(Hz)
 
-Fixed Chevalier W_1 vs Adaptive Optimal W_opt (phi_lin=0.210964 rad, Gamma_D=1e-3, r=+1):
+Fixed Chevalier W_1 vs Adaptive Optimal W_opt (unmonitored ensemble average, phi_lin=0.210964 rad, Gamma_D=1e-3, r=+1):
   Fixed W_1 dies (becomes >= 0) at Gamma_R = 0.2321; W_opt survives to Gamma_R = 3.0998 (13.36x wider)
   Gamma_R=0.03: <W_1>=-4.4043e-02 (N_3s=1.45e+03) | <W_opt>=-4.4550e-02 (N_3s=1.76e+03, cos_th=0.139)
   Gamma_R=0.10: <W_1>=-2.6913e-02 (N_3s=4.51e+03) | <W_opt>=-3.1786e-02 (N_3s=5.20e+03, cos_th=0.412)
@@ -38,9 +38,26 @@ Fixed Chevalier W_1 vs Adaptive Optimal W_opt (phi_lin=0.210964 rad, Gamma_D=1e-
   Gamma_R=1.00: <W_1>=+7.6469e-02 (N_3s=     inf) | <W_opt>=-4.1180e-03 (N_3s=3.43e+05, cos_th=0.959)
   Gamma_R=2.00: <W_1>=+1.0362e-01 (N_3s=     inf) | <W_opt>=-1.0193e-03 (N_3s=4.94e+06, cos_th=0.988)
 
-Comparison with 3-qubit unentangled product state (Schut et al. 2110.14695, d_min=35 um, dx=10 um, tau=1 s, r=+1):
+Comparison with 3-qubit unentangled product state (unmonitored ensemble average, Schut et al. 2110.14695, d_min=35 um, dx=10 um, tau=1 s, r=+1):
   Gamma_D=1e-03: 2-qubit par G_R_max(r=1)=2.2781 (S_aa^1/2=1.592e-15) | 3-qubit product G_R_max(r=1)=3.9329
   Gamma_D=1e-02: 2-qubit par G_R_max(r=1)=0.4562 (S_aa^1/2=7.123e-16) | 3-qubit product G_R_max(r=1)=0.6376
+
+1.8 Scope verification: shot-by-shot classical noise record + local rotation bypass (Toros et al. 2007.15029 Sec. III):
+  [PASS] Linear benchmark (phi=0.210964 rad, Gamma_D=1e-3, r=+1) at Gamma_R=1e+04:
+         Unmonitored ensemble average: E_N = 0.00000 (separable above ceiling Gamma_R_max = 3.0998)
+         Ideal shot-by-shot classical record + local Z-rotation (2000 realizations): max|drho| = 8.8e-15,
+         restores exact Gamma_R=0 state (lmin = -0.052091, E_N = 0.14298), bypassing the ceiling.
+  Partial classical record (Gamma_R = 1e+04, correlated residual e_1 = e_2 ~ N(0, (1-kappa^2)*Gamma_R)):
+    eps_track^2 | G_R_resid |   lmin(quad)  E_N(quad) | max|drho-Thm1|
+        1.0e-02 |    100.00 |  +4.9950e-04    0.00000 |       3.81e-14
+        1.0e-03 |     10.00 |  +4.9900e-04    0.00000 |       3.82e-14
+        3.0e-04 |      3.00 |  -5.2548e-05    0.00015 |       3.81e-14
+        1.0e-04 |      1.00 |  -4.1180e-03    0.01183 |       3.81e-14
+        1.0e-05 |      0.10 |  -3.1786e-02    0.08892 |       3.81e-14
+        0.0e+00 |      0.00 |  -5.2091e-02    0.14298 |       3.81e-14
+  At tabletop S_aa^1/2 = 1e-8 m s^-2/sqrt(Hz) (Gamma_D=1e-3), shot-by-shot classical feed-forward requires
+  residual unmeasured ASD <= 1.857e-15 m s^-2/sqrt(Hz) (eps_track <= 1.857e-07, correlated residual)
+  or <= 4.812e-16 m s^-2/sqrt(Hz) (eps_track <= 4.812e-08, uncorrelated residual).
 
 ==============================================================================
 PART 2: (2+2)-MASS LOCAL-DFS QGEM PROTOCOL (EXACT 16x16 & NOISE BUDGETS)
@@ -142,6 +159,10 @@ Benchmark II (10 Hz fast protocol, m=1e-13 kg, tau=0.1 s, gD=0.1 Hz -> Gamma_D=0
       1.0e-08 |  -6.3073e-02    0.17139 |  -6.3120e-02    0.17151
       0.0e+00 |  -6.5601e-02    0.17786 |  -6.5601e-02    0.17786
 
+  [PASS] Harmonic-trap (2602.21288, tau=2*pi/w0) vs free-fall gradient-mismatch scaling:
+         Free-fall SG: kappa_ff = 1.0000 (exact); Harmonic-trap SG (white RAN): kappa_harm = sqrt(4*pi^2/9 + 11/6) = 2.4940 (var 6.2198x),
+         Harmonic-trap DC/tilt factor = -2.000000 (exact FD/kernel rel err = 2.26e-08); O(delta_eta/eta) intact.
+
 Intra-side (A1-A2) interaction & separation jitter sigma_L (for std(dphi)<0.1 rad, m=1e-14 kg -> R=879.18 nm):
   Parallel-z: r(01)=r(10)=sqrt(L_z^2+dx^2) -> Delta_phi = 0 and d(Delta_phi)/dL_z = 0 IDENTICALLY for GR, CP, aligned MM/DD!
   Parallel-x L_x= 50 um (phi_ent=0.3342): GR:5.27e-01(4.6e-06m) | CP:5.43e+02(1.0e-09m) | MM:2.68e+05(4.4e-12m) | DD:1.42e+07(8.2e-14m)
@@ -150,7 +171,7 @@ Intra-side (A1-A2) interaction & separation jitter sigma_L (for std(dphi)<0.1 ra
   Parallel-x L_x=500 um (phi_ent=0.2785): GR:5.07e-03(4.9e-03m) | CP:3.40e-06(1.8e+00m) | MM:2.35e+01(5.3e-07m) | DD:1.24e+03(1.0e-08m)
 
 Seismic & Rotational Residual Budgets (Parallel-z, Lz=100 um, gD=1e-3, F=1.00):
-  2-mass parallel ceiling: r=0 -> S_aa^1/2 <= 3.902e-16 | r=1 -> 1.592e-15 m s^-2/sqrt(Hz)
+  2-mass parallel unmonitored ceiling: r=0 -> S_aa^1/2 <= 3.902e-16 | r=1 -> 1.592e-15 m s^-2/sqrt(Hz)
   Differential twist about y (r_rot=0):  S_{ddot alpha_y}^1/2 <= 5.399e-12 rad s^-2/sqrt(Hz)
   Rigid-body chip rotation (r_rot=+1):   S_{ddot alpha_y}^1/2 <= 1.790e-11 rad s^-2/sqrt(Hz)
   Seismic (bedrock c_s=3000 m/s, f=1 Hz, Lz=100 um): 2*pi*f*Lz/c_s = 2.09e-07 -> S_aa^1/2 <= 2.58e-09 m s^-2/sqrt(Hz)
@@ -164,11 +185,12 @@ Optimal intra-pair spacing Lz*(Gamma_D) maximizing differential/rotational noise
 Bulling et al. (2604.22593 Table I) shield-tilt suppression (Lz = 120 um):
   Silica (Casimir PFA): phi_11=1.5708, phi_22=3.0422 | 2-mass 1D crit = 8.493e-10 rad | (2+2) DFS 2D-iso crit = 6.373e-06 rad | GAIN = 7.50e+03x (C2_num/C2=0.999999)
   Lead (Mag dipole)   : phi_11=1.5708, phi_22=3.0422 | 2-mass 1D crit = 4.301e-13 rad | (2+2) DFS 2D-iso crit = 1.805e-07 rad | GAIN = 4.20e+05x (C2_num/C2=1.000004)
-  Vibrating circular shield modes: r~_{1,1}=4.61090, r~_{1,2}=5.90568
-  Leading thermal dephasing & shield-mediated entanglement suppression (1,1)->(1,2): 989.6x
+  Vibrating circular shield modes: r~_{1,1}=4.61090, r~_{1,2}=5.90568 (w11*t = 58.8 Cu/silica, 3.30 Nb/Pb > pi)
+  Coherent shield-mediated entanglement & static thermal var suppression (r~^-4): 989.6x (exact Bessel: 989.8x)
+  Dynamical dephasing envelope suppression (Eq. 118, w*t>pi): high-T (r~^-8) = 2663.2x (exact: 2663.8x); T=0 (r~^-6) = 1623.4x
 
 [PASS] Independent 4-qubit GKSL Lindblad master-equation cross-check (256x256 expm & DOP853 ODE):
        ||L_corr P_DFS|| = 0.0e+00; expm (F=0.98, gD=1e-2, gR=1e4) max|drho| = 2.78e-17, <W_DFS> = -0.046997;
        DOP853 ODE (25% mass spread + 4% grad mismatch, gR=50) max|drho| = 1.35e-16
 
-ALL VERIFICATION CHECKS PASSED in 0.51 s.
+ALL VERIFICATION CHECKS PASSED in 0.59 s.

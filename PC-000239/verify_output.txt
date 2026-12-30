@@ -12,7 +12,7 @@ PC-000239 VERIFICATION SUITE — NON-ABELIAN MAJORANA BRAIDING vs TRIVIAL ps-ABS
 [SUITE 2] Exact 8-Majorana Fock-Space Identities & Thermal Locking Crossover (Theorem 2A)
   2a. Anticommutation {A_k, P_out}=0, Pauli dualities & chiral braid identities verified [PASS]
   2b. Asymmetric thermal q_lock max error = 1.55e-15 (9 regimes) / 3.55e-15 (100 random signed checks); decoupled-end (E0=Eov=0) => q_lock=0 [PASS]
-  2c. Nonzero outer-coupling checks at E0=0 (T=50mK, u=0.01ueV): E12=E34=5ueV -> q_lock=0.674345; E12=E34=50ueV -> q_lock=0.99999992 [PASS]
+  2c. Nonzero outer-coupling checks at E0=0 (T=50mK, u=0.01ueV): E12=E34=5ueV -> q_lock(+/-1)=0.674345; E12=E34=50ueV -> q_lock(+/-1)=0.99999992 [PASS]
   2d. Hybrid E0b=0 with nonzero E34=5ueV (E0t=30ueV): E12=0.2ueV -> q_lock(+1/-1)=0.03626/0.03949; E12=5ueV -> q_lock=0.674347 [PASS]
 
 [SUITE 3] Post-Selected Outer-Parity Decay Laws & Fine-Tuned Survival Regime (Theorem 2B)
@@ -40,7 +40,7 @@ PC-000239 VERIFICATION SUITE — NON-ABELIAN MAJORANA BRAIDING vs TRIVIAL ps-ABS
       Global opt W_2spd(T, 2T) [2T<=1.524]           (u= 6.9621ueV, T=0.04063ns): ns64=0.17125, ns128=0.17126, ns256=0.17126 (|d|=3.4e-06)
       Slow-ramp opt W_2spd(T, 2T) [T>=0.10]          (u= 1.7282ueV, T=0.54947ns): ns64=0.10555, ns128=0.10555, ns256=0.10555 (|d|=7.8e-07)
       Reviewer point W_2spd(T, 2T)                   (u= 7.0540ueV, T=0.04000ns): ns64=0.17110, ns128=0.17111, ns256=0.17111 (|d|=2.4e-06)
-      Separation (Topo W_2spd=0.9935 / converged trivial max W_2spd=0.17126) = 5.80x [PASS]
+      Numerical separation (converged finding, not a proven bound; Topo W_2spd=0.9935 / trivial opt=0.17126) = 5.80x [PASS]
 
 [SUITE 6] Microscopic BdG Smooth-Barrier Crossover (1806.02801/2004.13070), Perturbation & Length Scaling
   Vz/Vzc | E1(ueV) E2(ueV) | u1(ueV) E0(ueV)    eta1 |   q_lock    F_SH   D_min
@@ -88,9 +88,9 @@ PC-000239 VERIFICATION SUITE — NON-ABELIAN MAJORANA BRAIDING vs TRIVIAL ps-ABS
       One-sided InAs-Pb (weak bridge d=3ueV, unlocked!)    | F_SH=0.5191, F_HS=0.5460, D_min=0.0144 | AT/BELOW 2/3
       Extended InAs-Pb (L=7.0um, E_M=0.1neV, tau=2us)      | F_SH=0.9183, F_HS=0.9184, D_min=0.5850 | ABOVE 2/3
       Extended InAs-Pb + 2xSNR (L=7.0um, tau=1us)          | F_SH=0.9807, F_HS=0.9807, D_min=0.6795 | ABOVE 2/3
-      Decoupled-end ps-ABS (q_lock=0, noiseless)           | F_SH=0.6667, F_HS=0.6667, D_min=0.0000 | AT/BELOW 2/3
-      Out-of-class E0=5ueV, Eov=0, u=0.01ueV (noiseless)   | F_SH=0.8914, F_HS=0.8914, D_min=0.4768 | ABOVE 2/3
+      Decoupled-end ps-ABS (q_lock=0, noiseless)           | F_SH=0.6667, F_HS=0.6667, D_min=0.0000 | DECOUPLED-END CEILING (2/3)
+      Out-of-class E0=5ueV, Eov=0, u=0.01ueV (noiseless)   | F_SH=0.8914, F_HS=0.8914, D_min=0.4768 | ABOVE 2/3 (OUT OF CLASS)
 
 ==============================================================================
-ALL 7 VERIFICATION SUITES PASSED CLEANLY in 26.64 s!
+ALL 7 VERIFICATION SUITES PASSED CLEANLY in 26.48 s!
 ==============================================================================

@@ -62,20 +62,42 @@ HIGH (rho_c=6.0e+09): M=1.4242 Msun, R=1517.6 km, g_max=3.75e+10 at r=401 km, |E
   STD : eta in [2.195, 3.316] (rho_c: 2.08e+08 -> 6.03e+07; M_IGE: 1.046 -> 0.588, M_CO: 0.053 -> 0.171 Msun)
   HIGH: eta in [3.017, 4.588] (rho_c: 2.18e+08 -> 6.21e+07; M_IGE: 1.067 -> 0.605, M_CO: 0.057 -> 0.179 Msun)
 
-[Prompt Hydro tDDT Crossover] u'_RT(r, L) = C_RT sqrt(A_NSE g L) = U_CJ(rho), C_RT=0.5:
-  LOW  (L=16 km): r_cross=504.6 km, rho_cross=6.00e+08 g/cm^3, U_CJ=u'_RT=233.4 km/s, g=1.04e+10
-  LOW  (L=32 km): r_cross=324.6 km, rho_cross=8.03e+08 g/cm^3, U_CJ=u'_RT=274.4 km/s, g=7.96e+09
-  STD  (L=16 km): r_cross=525.5 km, rho_cross=9.05e+08 g/cm^3, U_CJ=u'_RT=293.2 km/s, g=1.92e+10
-  STD  (L=32 km): r_cross=370.5 km, rho_cross=1.38e+09 g/cm^3, U_CJ=u'_RT=365.9 km/s, g=1.73e+10
-  HIGH (L=16 km): r_cross=500.5 km, rho_cross=1.40e+09 g/cm^3, U_CJ=u'_RT=368.0 km/s, g=3.60e+10
-  HIGH (L=32 km): r_cross=385.5 km, rho_cross=2.38e+09 g/cm^3, U_CJ=u'_RT=486.2 km/s, g=3.75e+10
+[Prompt Hydro tDDT Crossover & Progenitor Spread] u'_RT(r, L) = 0.5 sqrt(A_NSE g L) = U_CJ(rho):
+  LOW  (L=16 km): r_cross=504.6 km (interp=501.5 km, r/r_gmax=0.70), rho_cross=6.00e+08 (rho/rho_c=0.60), U_CJ=233.4 km/s, g=1.04e+10
+  LOW  (L=32 km): r_cross=324.6 km (interp=324.1 km, r/r_gmax=0.45), rho_cross=8.03e+08 (rho/rho_c=0.80), U_CJ=274.4 km/s, g=7.96e+09
+  STD  (L=16 km): r_cross=525.5 km (interp=524.5 km, r/r_gmax=0.95), rho_cross=9.05e+08 (rho/rho_c=0.41), U_CJ=293.2 km/s, g=1.92e+10
+  STD  (L=32 km): r_cross=370.5 km (interp=370.3 km, r/r_gmax=0.67), rho_cross=1.38e+09 (rho/rho_c=0.63), U_CJ=365.9 km/s, g=1.73e+10
+  HIGH (L=16 km): r_cross=500.5 km (interp=496.0 km, r/r_gmax=1.25), rho_cross=1.40e+09 (rho/rho_c=0.23), U_CJ=368.0 km/s, g=3.60e+10
+  HIGH (L=32 km): r_cross=385.5 km (interp=383.6 km, r/r_gmax=0.96), rho_cross=2.38e+09 (rho/rho_c=0.40), U_CJ=486.2 km/s, g=3.75e+10
+  -> Spread at L=16 km (near r_gmax):   500.5-525.5 km, max/min = 1.0499 (+4.99%; interp +5.74%)
+  -> Spread at L=32 km (inside r_gmax): 324.6-385.5 km, max/min = 1.1876 (+18.76%; interp +18.33%, monotonic in rho_c)
+  [Kolmogorov L_op=32 km anchored at L_ref=16 km across progenitors: u' = u'_RT(16)*(32/16)^(1/3)]
+    LOW  (L_op=32 km, Kolm from 16 km): r_cross=384.6 km (interp=380.0 km), rho=7.38e+08
+    STD  (L_op=32 km, Kolm from 16 km): r_cross=425.5 km (interp=421.7 km), rho=1.20e+09
+    HIGH (L_op=32 km, Kolm from 16 km): r_cross=425.5 km (interp=421.3 km), rho=1.99e+09
+  -> Spread at L_op=32 km (Kolm from 16 km): 384.6-425.5 km, max/min = 1.1063 (+10.63%)
 
-[OP2 Grid-Scale Scaling] STD WD crossover r_cross vs measurement scale L = 4 h Delta:
-  L=  8.0 km: r_cross=675.5 km, rho_cross=5.54e+08, U_CJ=223.0 km/s
-  L= 16.0 km: r_cross=525.5 km, rho_cross=9.05e+08, U_CJ=293.2 km/s
-  L= 32.0 km: r_cross=370.5 km, rho_cross=1.38e+09, U_CJ=365.9 km/s
-  L= 64.0 km: r_cross=235.5 km, rho_cross=1.81e+09, U_CJ=420.5 km/s
-  L=128.0 km: r_cross=132.1 km, rho_cross=2.07e+09, U_CJ=450.5 km/s
+[OP2 Grid-Spacing Dependence — Kolmogorov Cascade u'(L_op) = u'_ref*(L_op/L_ref)^(1/3), L_op/L_CJ ~ h*Delta]
+  (a) Anchored at L_ref = 16 km (u'_ref = 0.5 sqrt(A_NSE g * 16 km); fixed physical dissipation rate eps(r)):
+    L_op=  8.0 km (Delta= 2.0 km, h=1): r_cross=625.5 km (interp=621.9 km), rho_cross=6.57e+08, U_CJ=245.4 km/s
+    L_op= 16.0 km (Delta= 4.0 km, h=1): r_cross=525.5 km (interp=524.5 km), rho_cross=9.05e+08, U_CJ=293.2 km/s
+    L_op= 32.0 km (Delta= 8.0 km, h=1): r_cross=425.5 km (interp=421.7 km), rho_cross=1.20e+09, U_CJ=340.8 km/s
+    L_op= 64.0 km (Delta=16.0 km, h=1): r_cross=325.5 km (interp=321.1 km), rho_cross=1.53e+09, U_CJ=385.5 km/s
+    L_op=128.0 km (Delta=32.0 km, h=1): r_cross=235.5 km (interp=231.7 km), rho_cross=1.81e+09, U_CJ=420.5 km/s
+  (b) Anchor sensitivity at L_ref = 32 km (u'_ref = 0.5 sqrt(A_NSE g * 32 km)):
+    L_op=  8.0 km: r_cross=575.5 km (interp=572.8 km), rho_cross=7.74e+08, U_CJ=268.9 km/s
+    L_op= 16.0 km: r_cross=475.5 km (interp=474.8 km), rho_cross=1.05e+09, U_CJ=317.5 km/s
+    L_op= 32.0 km: r_cross=370.5 km (interp=370.3 km), rho_cross=1.38e+09, U_CJ=365.9 km/s
+    L_op= 64.0 km: r_cross=275.5 km (interp=274.7 km), rho_cross=1.69e+09, U_CJ=405.8 km/s
+    L_op=128.0 km: r_cross=195.5 km (interp=192.9 km), rho_cross=1.92e+09, U_CJ=433.5 km/s
+
+[Separate RT Integral-Scale Closure Sensitivity — u'_RT(L) = 0.5 sqrt(A_NSE g L) ~ L^(1/2), (u'/U_CJ)^3 ~ L^(3/2)]
+  (Measures sensitivity to the assumed physical RT driving scale L, NOT OP2 grid-spacing dependence):
+    L_RT=  8.0 km: r_cross=675.5 km (interp=671.7 km), rho_cross=5.54e+08, U_CJ=223.0 km/s
+    L_RT= 16.0 km: r_cross=525.5 km (interp=524.5 km), rho_cross=9.05e+08, U_CJ=293.2 km/s
+    L_RT= 32.0 km: r_cross=370.5 km (interp=370.3 km), rho_cross=1.38e+09, U_CJ=365.9 km/s
+    L_RT= 64.0 km: r_cross=235.5 km (interp=231.7 km), rho_cross=1.81e+09, U_CJ=420.5 km/s
+    L_RT=128.0 km: r_cross=132.1 km (interp=128.9 km), rho_cross=2.07e+09, U_CJ=450.5 km/s
 
 [Composition Sensitivity] Stage-1 r_cross (L=16 km) & Stage-2 (M_CV, M_CJ) in STD WD:
   X_C=0.3, X_22=0.00: r_cross=355.5 km, rho_cross=1.43e+09 | M_CV_NSE(1e9)=1.063 (M_CJ=1.609), M_CV_C(3e7)=1.101
@@ -207,5 +229,5 @@ SECTION 4: QUANTITATIVE AUDITS OF OXYGEN-FLAME DDT & MESOSCALE FUEL PREHEAT
     Brooker+25 tail (tau_min=1.6e-08s): v_ph(30-100m)=556380-1854599 km/s (v_ph/cs=108.679-362.265)
 
 ==============================================================================
-ALL BENCHMARKS AND ASSERTIONS PASSED SUCCESSFULLY in 87.55 s.
+ALL BENCHMARKS AND ASSERTIONS PASSED SUCCESSFULLY in 14.50 s.
 ==============================================================================

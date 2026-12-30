@@ -1,28 +1,37 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for PC-000388:
+Self-contained verification script for PC-000388 (Revision Round 1):
 Direct observation of the acceleration-induced Unruh response.
 
 Reproduces published baselines (Crispino-Higuchi-Matsas RMP 2008,
-Biermann et al. PRD 2020, Levin PRD 2025 vs LCHK PRD 2021, Lynch PRD 2025,
-Luo et al. PRL 2026, Stargen PRD 2026, Bailey-Nilsson-Star 2026) and verifies
-all five new theoretical and numerical results:
-  Stage 1: Published baseline reproductions & exact audit of Stargen (2026)
+Costa-Matsas PRD 1995, Biermann et al. PRD 2020, Levin PRD 2025 vs
+LCHK PRD 2021, Lynch PRD 2025, Luo et al. PRL 2026, Stargen PRD 2026,
+Bailey-Nilsson-Star 2026) and verifies all five theoretical and numerical
+results, including all Revision Round 1 checks:
+  Stage 1: Published baseline reproductions & exact audits of Stargen (2026)
            and Luo et al. (2026).
-  Stage 2: Theorem 1 -- exact Pauli-Jordan commutator identities, complete
+  Stage 2: Theorem 1 & Theorem 1b -- exact Pauli-Jordan commutator identities,
            elementary positivity proof for universal finite-time Unruh heating
-           in 3+1D scalar and 3+1D QED dipole detectors, and the QED Unruh vs
-           static blackbody sign-flip discriminator (x_c = 5.969409...).
-  Stage 3: Theorem 2 -- exact variational switching eigenproblems (Gegenbauer-
-           Bessel spectral method), exact closed-form non-asymptotic rapidity
-           lower bounds, fixed vs gap-adaptive switching (Debye asymptotics),
-           and universal rapidity/Lorentz-factor tables.
+           in 3+1D scalar and 3+1D QED dipole detectors, and the restricted
+           static QED blackbody cooling theorem (reproducing heating at fast
+           Gaussian switching sigma*T = 0.1, 0.02; proving the global cubic
+           remainder bound Delta_BB(x,w) <= (1/2) kappa_BB(x) w^2 + (M3/6)|w|^3,
+           the universal H^{3/2}/H^1 Sobolev cooling condition, the band-limited
+           support condition |w| <= w_*(x), and the exact Gaussian phase diagram).
+  Stage 3: Theorem 2 -- proven closed-form analytical rapidity lower bounds
+           vs. converged finite-basis Rayleigh-Ritz numerical estimates (upper
+           bounds on the exact optimum) across x in [0.1, 5.0], basis-size
+           convergence checks (M = 4..24 QED, M = 6..28 scalar), fixed vs.
+           gap-adaptive switching (Debye asymptotics).
   Stage 4: Non-stationary finite-duration linear acceleration in 3+1D scalar
            and 3+1D QED (longitudinal Ez and transverse Ex), exact rational
            coincidence limits proving jerk-squared polarization anisotropy,
            and finite-plateau/ramp KMS design rules.
-  Stage 5: Unified KMS-flatness diagnostic across contested claims and
-           triple-locked physical feasibility & ambient-background audit.
+  Stage 5: Unified KMS-flatness diagnostic, triple-locked physical feasibility,
+           and exact ambient thermal background audit (Costa-Matsas scalar
+           boosted bath, transverse EM dipole boosted bath, and exact
+           accelerated 3+1D QED Bessel-K0 thermal-burst mode sum) establishing
+           exact environment-temperature ceilings at 100 GV/m and 1 TV/m.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network, no file I/O.
 """
@@ -57,7 +66,10 @@ def h_planck(u):
     out[small] = 1.0 - 0.5 * us + us**2 / 12.0 - us**4 / 720.0
     pos = (~small) & (u > 0.0)
     up = u[pos]
-    out[pos] = np.where(up > 700.0, 0.0, up * np.exp(-np.minimum(up, 700.0)) / (-np.expm1(-np.minimum(up, 700.0))))
+    out[pos] = np.where(
+        up > 700.0, 0.0,
+        up * np.exp(-np.minimum(up, 700.0)) / (-np.expm1(-np.minimum(up, 700.0)))
+    )
     neg = (~small) & (u < 0.0)
     un = u[neg]
     out[neg] = un / np.expm1(un)
@@ -89,16 +101,31 @@ def g_qed_even(u):
     return (u**2 + 4.0 * np.pi**2) * h_even(u)
 
 
+def g_bb(u):
+    """Static 3+1D QED blackbody spectral factor g_BB(u) = u^2 * h(u) = u^3/(e^u - 1)."""
+    return (u**2) * h_planck(u)
+
+
+def g_bb_even(u):
+    """Even part g_BB,even(u) = (u^3/2) coth(u/2)."""
+    return (u**2) * h_even(u)
+
+
 def Delta0_over_h(x, w):
-    """Normalized scalar switching kernel Delta_0(x, w) / h(x) with zero cancellation."""
+    """Normalized scalar switching kernel Delta_0(x, w) / h(x)."""
     hx = h_planck(x)
     return (0.5 * (h_planck(x + w) + h_planck(x - w)) - hx) / hx
 
 
 def DeltaEM_over_g(x, w):
-    """Normalized 3+1D QED switching kernel Delta_EM(x, w) / g(x) with zero cancellation."""
+    """Normalized 3+1D QED switching kernel Delta_EM(x, w) / g(x)."""
     gx = g_qed(x)
     return (0.5 * (g_qed(x + w) + g_qed(x - w)) - (1.0 + 3.0 * w**2 / (x**2 + 4.0 * np.pi**2)) * gx) / gx
+
+
+def Delta_bb(x, w):
+    """Static 3+1D QED blackbody switching excess kernel Delta_BB(x, w)."""
+    return 0.5 * (g_bb_even(x + w) + g_bb_even(x - w)) - (1.0 + 3.0 * w**2 / (x**2)) * g_bb_even(x)
 
 
 def kappa_EM(x):
@@ -108,6 +135,15 @@ def kappa_EM(x):
         return 2.0 * (np.pi**2 / 3.0 - 2.0) + (t**2) * (4.0 * np.pi**2 / 60.0)
     sh, ch = np.sinh(t), np.cosh(t)
     return (2.0 / sh**3) * ((t**2 + np.pi**2) * (t * ch - sh) - 2.0 * t**2 * sh)
+
+
+def kappa_BB(x):
+    """Exact second derivative kappa_BB(x) = g_BB,even''(x) - (6/x^2) g_BB,even(x)."""
+    t = 0.5 * x
+    if t < 1e-4:
+        return -4.0 + 4.0 * t**2 / 15.0
+    sh, ch = np.sinh(t), np.cosh(t)
+    return (2.0 * t**2 / sh**3) * (t * ch - 3.0 * sh)
 
 
 def eps_T_from_delta(x, delta):
@@ -199,7 +235,6 @@ def stage1_baselines():
     assert abs(tc_v99[0] - T_circ_ur_over_TU(0.5)) < 3e-3
     assert abs(tc_v99[2] - T_circ_ur_over_TU(5.0)) < 3e-3
 
-    # Finite v=0.5 spectral slope check
     xs_v5 = np.array([0.4, 0.5, 1.0, 2.0, 5.0])
     tc_v5 = []
     for x in xs_v5:
@@ -222,7 +257,6 @@ def stage1_baselines():
         exact_val = np.pi * np.tanh(np.pi * r)
         max_pv_err = max(max_pv_err, abs(im_val - exact_val))
     assert max_pv_err < 1e-12
-    # Lynch 2025 Airy recoil: a(omega) = (13*omega)/(144*gamma) -> T_eff(omega) propto omega -> S_T = d ln T / d ln omega = +1
     print(f"[1.2]  CERN-NA63 (2409.12398 vs 1903.00043): PV integral max err={max_pv_err:.2e} "
           f"(Levin S_tr(0)=0 vs LCHK S_LCHK(0)=alpha*a^2/3); Lynch (2505.21292) a(w) propto w => S_T = +1.000")
 
@@ -239,7 +273,6 @@ def stage1_baselines():
         pref = (g0**2 / (wp**2 + Td**(-2))) * (2.0 * np.pi * wq / alpha)
         P_exc_0 = pref * np.exp((np.pi - 2.0 * theta) * wq / alpha) / np.expm1(2.0 * np.pi * wq / alpha)
         P_emi_0 = pref * np.exp((2.0 * theta - np.pi) * wq / alpha) / (-np.expm1(-2.0 * np.pi * wq / alpha))
-        # Exact C=0 effective ratio after paper's exp(+- (pi-2*theta)*wq/alpha) factor is exp(-1/beta)
         eta_eff_0 = (P_exc_0 / np.exp((np.pi - 2.0 * theta) * wq / alpha)) / (
             P_emi_0 / np.exp((2.0 * theta - np.pi) * wq / alpha))
         assert abs(eta_eff_0 - np.exp(-1.0 / beta)) < 1e-13
@@ -290,7 +323,6 @@ def stage1_baselines():
         return unruh + (a / (2.0 * np.pi**2)) * np.real(np.exp(-1j * E * T) * s)
 
     def dotF_stargen_printed(E, a, T):
-        # Printed Eq. (14) missing +cos(ET)
         r = E / a
         z = np.exp(-a * T)
         f1 = 1.0 + 0j
@@ -310,7 +342,6 @@ def stage1_baselines():
         s_val = dotF_exact_series(E, a, T)
         max_st_corr_err = max(max_st_corr_err, abs(q_val - s_val))
     assert max_st_corr_err < 1e-14
-    # At E=1, a=1, T=10: printed Eq. (14) fails to decay (error > 0.02 vs Unruh 2.98e-4)
     err_printed_T10 = abs(dotF_stargen_printed(1.0, 1.0, 10.0) - dotF_quad(1.0, 1.0, 10.0))
     assert err_printed_T10 > 0.02
     print(f"[1.4]  Stargen (2501.09676) Eq. (14) correction: exact series matches quadrature to {max_st_corr_err:.2e}; "
@@ -359,40 +390,37 @@ def stage1_baselines():
 
 
 # =============================================================================
-# STAGE 2: Theorem 1 -- Exact Positivity Proof & QED Blackbody Discriminator
+# STAGE 2: Theorem 1 & Theorem 1b -- Unruh Heating & Restricted Blackbody Cooling
 # =============================================================================
 
 def stage2_theorem1():
     print("\n" + "=" * 78)
-    print("STAGE 2: THEOREM 1 -- UNIVERSAL FINITE-TIME UNRUH HEATING & QED DISCRIMINATOR")
+    print("STAGE 2: THEOREM 1 & 1b -- UNRUH HEATING & RESTRICTED BLACKBODY COOLING")
     print("=" * 78)
 
-    # 2.1 Verify power-series positivity of g_even^{(4)}(2t) > 0 for all t > 0
-    # 4 sinh^5(t) g_even^{(4)}(2t) = sum_{m>=2} [3^{2m-2} P_3(2m+1) + P_1(2m+1)] / (2m+1)! * t^{2m+1}
+    # 2.1 Exact power-series proof of g_even^{(4)}(2t) > 0 for all t > 0
     def P3(k):
         return 2 * k * (k - 1) * (k - 2) - 36 * k * (k - 1) + (18 * np.pi**2 + 162) * k - (108 * np.pi**2 + 162)
 
     def P1(k):
         return 22 * k * (k - 1) * (k - 2) - 36 * k * (k - 1) + (22 * np.pi**2 - 18) * k + (-12 * np.pi**2 + 18)
 
-    # Check exact cancellation at k=1, 3 and strict positivity for k=5..101
-    c1 = (P3(1) / 9.0) + P1(1)  # wait: formula uses 3^{k-3} P3(k) + P1(k) for odd k=2m+1!
-    # Check directly from closed-form trig/hyperbolic expansion:
-    # F(t) = -(12t^2+4pi^2+6)sinh(3t) + (2t^3+(2pi^2+18)t)cosh(3t) + (-36t^2-12pi^2+18)sinh(t) + (22t^3+(22pi^2-18)t)cosh(t)
-    # Coeff of t^k/k! (k odd):
-    #   From sinh(3t): -(4pi^2+6)*3^k - 12*k*(k-1)*3^{k-2}
-    #   From cosh(3t): (2pi^2+18)*k*3^{k-1} + 2*k*(k-1)*(k-2)*3^{k-3}
-    #   Factor out 3^{k-3}: 2*k*(k-1)*(k-2) + (2pi^2+18)*9*k - 12*3*k*(k-1) - (4pi^2+6)*27 = P3(k) !!
-    #   From sinh(t):  (-12pi^2+18) - 36*k*(k-1)
-    #   From cosh(t):  (22pi^2-18)*k + 22*k*(k-1)*(k-2) = P1(k) !!
     assert abs((1.0 / 9.0) * P3(1) + P1(1)) < 1e-11
     assert abs(P3(3) + P1(3)) < 1e-11
     c5 = 9.0 * P3(5) + P1(5)
     assert abs(c5 - 64.0 * (15.0 - np.pi**2)) < 1e-10 and c5 > 328.0
     for k in range(7, 103, 2):
         assert P3(k) > 57.0 and P1(k) > 0.0
+    # Verify exact derivatives P3'(k) = 6(k-7)^2 + 18*pi^2 - 92 > 0 and P1'(k) = 66(k-17/11)^2 + 22*pi^2 - 1052/11 > 0
+    for k_f in [1.0, 5.0, 7.0, 12.0]:
+        h_k = 1e-6
+        dP3_num = (P3(k_f + h_k) - P3(k_f - h_k)) / (2.0 * h_k)
+        dP1_num = (P1(k_f + h_k) - P1(k_f - h_k)) / (2.0 * h_k)
+        dP3_ana = 6.0 * (k_f - 7.0)**2 + 18.0 * np.pi**2 - 92.0
+        dP1_ana = 66.0 * (k_f - 17.0 / 11.0)**2 + 22.0 * np.pi**2 - 1052.0 / 11.0
+        assert abs(dP3_num - dP3_ana) < 1e-6 and dP3_ana > 0.0
+        assert abs(dP1_num - dP1_ana) < 1e-5 and dP1_ana > 0.0
 
-    # Verify closed-form F(t)/(4 sinh^5(t)) against 4th finite difference of g_even(2t)
     def F_num(t):
         return (-(12 * t**2 + 4 * np.pi**2 + 6) * np.sinh(3 * t)
                 + (2 * t**3 + (2 * np.pi**2 + 18) * t) * np.cosh(3 * t)
@@ -407,9 +435,9 @@ def stage2_theorem1():
                  - 4 * g_qed_even(x - h) + g_qed_even(x - 2 * h)) / h**4
         assert abs(g4_ana - g4_fd) / abs(g4_ana) < 1e-4 and g4_ana > 0.0
     print(f"[2.1]  Exact power-series proof of g_even^(4)(2t) > 0 verified: "
-          f"k=1,3 cancel identically; k=5 coeff = 64(15-pi^2) = {c5:.4f} > 0; P3(7) = {P3(7):.4f} > 0")
+          f"k=1,3 cancel; k=5 coeff = 64(15-pi^2) = {c5:.4f} > 0; P3(7) = {P3(7):.4f} > 0")
 
-    # 2.2 Verify kappa_EM(x) > 0 and Delta_EM(x, w) >= 0.5 * kappa_EM(x) * w^2 globally
+    # 2.2 Global QED bound Delta_EM(x, w) >= (1/2) kappa_EM(x) w^2
     xs_grid = np.array([0.01, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0])
     ws_grid = np.array([0.05, 0.5, 2.0, 6.0, 15.0])
     min_ratio = np.inf
@@ -419,125 +447,322 @@ def stage2_theorem1():
         gx = g_qed(x)
         for w in ws_grid:
             d_em = DeltaEM_over_g(x, w) * gx
-            ratio = d_em / (0.5 * kx * w**2)
-            min_ratio = min(min_ratio, ratio)
+            min_ratio = min(min_ratio, d_em / (0.5 * kx * w**2))
     assert min_ratio >= 1.0 - 1e-10
     print(f"[2.2]  Global QED bound Delta_EM(x,w) >= (1/2) kappa_EM(x) w^2 verified: "
-          f"min ratio = {min_ratio:.8f} >= 1; kappa_EM(0+) = 2(pi^2/3 - 2) = {kappa_EM(0.0):.6f}")
+          f"min ratio = {min_ratio:.8f} >= 1; kappa_EM(0+) = {kappa_EM(0.0):.6f}")
 
-    # 2.3 Verify QED Unruh vs Static Blackbody sign-flip discriminator: tanh(x_c/2) = x_c/6
+    # 2.3 Theorem 1b: Exact static blackbody derivatives, global M3 bound, and fast-switching heating vs cooling
     t_c = optimize.brentq(lambda t: np.tanh(t) - t / 3.0, 2.0, 4.0, xtol=1e-15)
     x_c = 2.0 * t_c
     assert abs(x_c - 5.969409170716) < 1e-11
 
-    # Numerical demonstration with Gaussian switching a*sigma = 2*pi*T*sigma = 3.0
+    def g_bb_3(u):
+        """Exact odd third derivative g_BB,even'''(u)."""
+        u = np.asarray(u, dtype=float)
+        scalar = (u.ndim == 0)
+        u1 = np.atleast_1d(u)
+        sgn = np.sign(u1)
+        t = 0.5 * np.abs(u1)
+        out = np.empty_like(t)
+        sm = t < 1e-3
+        us = 2.0 * t[sm]
+        out[sm] = 2.0 * us - (1.0 / 6.0) * us**3 + (1.0 / 120.0) * us**5
+        bg = t > 40.0
+        out[bg] = 3.0
+        md = (~sm) & (~bg)
+        tm = t[md]
+        sh, ch = np.sinh(tm), np.cosh(tm)
+        c, s2 = ch / sh, 1.0 / sh**2
+        out[md] = 3.0 * c - 9.0 * tm * s2 + 9.0 * tm**2 * c * s2 - tm**3 * s2 * (s2 + 2.0 * c**2)
+        res = sgn * out
+        return float(res[0]) if scalar else res
+
+    def g_bb_4(u):
+        """Exact fourth derivative g_BB,even^(4)(u), overflow- and cancellation-safe for all u >= 0."""
+        t = 0.5 * abs(u)
+        if t < 0.05:
+            # g_BB,even(u) = u^2 + u^4/12 - u^6/720 + u^8/30240 - u^10/1209600 + ...
+            # 4th derivative: 2 - u^2/2 + u^4/18 - u^6/240 + ...
+            uu = 2.0 * t
+            return 2.0 - 0.5 * uu**2 + uu**4 / 18.0 - uu**6 / 240.0
+        if t > 200.0:
+            return 0.0
+        em2 = np.exp(-2.0 * t)
+        em4 = em2 * em2
+        em6 = em4 * em2
+        num = (0.5 * (2 * t**3 - 12 * t**2 + 18 * t - 6)
+               + 0.5 * (22 * t**3 - 36 * t**2 - 18 * t + 18) * em2
+               + 0.5 * (22 * t**3 + 36 * t**2 - 18 * t - 18) * em4
+               + 0.5 * (2 * t**3 + 12 * t**2 + 18 * t + 6) * em6)
+        # 4 sinh^5(t) = (1/8) e^{5t} (1 - e^{-2t})^5 -> ratio carries e^{-2t}
+        return (8.0 * em2 * num) / ((-np.expm1(-2.0 * t))**5)
+
+    # Verify all 4 exponential polynomial coeffs of g_bb_4(2t) are strictly positive for t >= 4 (u >= 8)
+    for t in [4.0, 4.5, 5.0, 10.0, 50.0]:
+        assert (2 * t**3 - 12 * t**2 + 18 * t - 6) > 0.0
+        assert (22 * t**3 - 36 * t**2 - 18 * t + 18) > 0.0
+        assert (22 * t**3 + 36 * t**2 - 18 * t - 18) > 0.0
+        assert (2 * t**3 + 12 * t**2 + 18 * t + 6) > 0.0
+        assert g_bb_4(2.0 * t) > 0.0
+
+    # Locate exact zeros of g_bb_4 on [0, 8] and certify 0 <= g_bb_3(u) <= M3 and |g_bb_4(u)| <= 2
+    u1_bb = optimize.brentq(g_bb_4, 2.5, 4.0, xtol=1e-14)
+    u2_bb = optimize.brentq(g_bb_4, 6.0, 8.0, xtol=1e-14)
+    M3 = g_bb_3(u1_bb)
+    m2_bb = g_bb_3(u2_bb)
+    u_cert = np.linspace(0.0, 8.0, 8001)
+    g3_cert = g_bb_3(u_cert)
+    g4_cert = np.array([g_bb_4(u) for u in u_cert])
+    assert np.min(g3_cert) >= 0.0 and np.max(g3_cert) <= M3 + 1e-12
+    assert np.max(np.abs(g4_cert)) <= 2.0 + 1e-12
+    assert np.all(g4_cert[(u_cert > 0.0) & (u_cert < u1_bb - 1e-3)] > 0.0)
+    assert np.all(g4_cert[(u_cert > u1_bb + 1e-3) & (u_cert < u2_bb - 1e-3)] < 0.0)
+    assert np.all(g4_cert[u_cert > u2_bb + 1e-3] > 0.0)
+    assert abs(M3 - 3.2955234334) < 1e-7
+    assert abs(m2_bb - 2.97448787) < 1e-6
+    assert g_bb_3(8.0) < 3.0  # increasing toward 3 on [8, inf)
+
+    # Verify global pointwise upper bound Delta_BB(x, w) <= (1/2) kappa_BB(x) w^2 + (M3/6) |w|^3
+    # via zero-cancellation Taylor integral remainder R(x,w)/w^3 = (1/4) int_0^1 (1-z)^2 [g'''(x+wz) - g'''(x-wz)] dz
+    xg32, wg32 = np.polynomial.legendre.leggauss(32)
+    z32, wz32 = 0.5 * (xg32 + 1.0), 0.5 * wg32
+    max_R_over_w3 = 0.0
+    for x in [0.01, 0.5, 1.0, 2.0, 4.0, 5.9, 8.0]:
+        for w in [0.01, 0.5, 2.0, 5.0, 10.0, 50.0, 500.0]:
+            r_w3 = 0.25 * float(np.sum(wz32 * (1.0 - z32)**2 * (g_bb_3(x + w * z32) - g_bb_3(x - w * z32))))
+            max_R_over_w3 = max(max_R_over_w3, r_w3)
+            assert r_w3 <= M3 / 6.0
+    print(f"[2.3a] Theorem 1b global bound verified: M3 = g_BB'''({u1_bb:.6f}) = {M3:.8f}, "
+          f"M3/6 = {M3/6.0:.6f}, 3/M3 = {3.0/M3:.6f}; max R(x,w)/w^3 = {max_R_over_w3:.6f} <= M3/6")
+
+    # Verify unique positive root w_*(x) of Delta_BB(x, w) = 0 for x in (0, x_c) and exact identity Delta_BB(x, x) = -2x^3/sinh(x)
+    wstar_vals = {}
+    for x in [0.001, 1.0, 3.0, 5.0, 5.969]:
+        ws_root = optimize.brentq(lambda w: Delta_bb(x, w), 1e-4, 20.0, xtol=1e-13)
+        wstar_vals[x] = ws_root
+        assert ws_root >= x_c - 1e-9
+        w_in = np.linspace(1e-4, ws_root - 1e-4, 400)
+        w_out = np.linspace(ws_root + 1e-4, 60.0, 400)
+        assert np.all(Delta_bb(x, w_in) < 0.0) and np.all(Delta_bb(x, w_out) > 0.0)
+        assert abs(Delta_bb(x, x) - (-2.0 * x**3 / np.sinh(x))) < 1e-12
+    print(f"[2.3b] Band-limited cooling threshold w_*(x) > x_c={x_c:.6f}: "
+          f"w_*(0+)={wstar_vals[0.001]:.4f}, w_*(1)={wstar_vals[1.0]:.4f}, "
+          f"w_*(3)={wstar_vals[3.0]:.4f}, w_*(5)={wstar_vals[5.0]:.4f}, w_*(x_c-)={wstar_vals[5.969]:.4f}")
+
+    # Direct quadrature for Gaussian switching chi(tau) = exp(-tau^2/(2*sigma^2))
+    # (|chi_hat(w)|^2 propto exp(-(sigma*T)^2 * w^2))
+    def T_eff_gauss(x_val, sigT, mode):
+        def F(sgn):
+            # Split at y = 0 (i.e. w = -sgn*x_val) for zero-warning machine precision
+            lim = max(12.0 / sigT + abs(x_val), 35.0)
+            pts = [-sgn * x_val]
+
+            def f(w):
+                y = sgn * x_val + w
+                if y > 500.0:
+                    return 0.0
+                poly = (y**2 + 4.0 * np.pi**2) if mode == "unruh" else (y**2)
+                return np.exp(-(sigT * w)**2) * poly * h_planck(y)
+
+            val, _ = integrate.quad(f, -lim, lim, points=pts, limit=250, epsabs=1e-12, epsrel=1e-11)
+            return val
+        return x_val / np.log(F(-1.0) / F(+1.0))
+
+    # Reproduce reviewer's fast-switching heating check at x=1: sigma*T = 0.1 (~1.88) and 0.02 (~9.4)
+    Tbb_01 = T_eff_gauss(1.0, 0.1, "bb")
+    Tbb_002 = T_eff_gauss(1.0, 0.02, "bb")
+    Tu_01 = T_eff_gauss(1.0, 0.1, "unruh")
+    assert abs(Tbb_01 - 1.884364) < 1e-4 and Tbb_01 > 1.0
+    assert abs(Tbb_002 - 9.403113) < 1e-3 and Tbb_002 > 1.0
+    assert Tu_01 > 1.0
+
+    # Exact Gaussian crossover sigma_c(x)*T using zero-cancellation composite GL on Delta_bb
+    xg24, wg24 = np.polynomial.legendre.leggauss(24)
+
+    def delta_bb_gauss_gl(x_val, sigT):
+        w_max = max(10.0 / sigT, x_val + 10.0)
+        edges = sorted(set([0.0, min(x_val, w_max), min(2.0 / sigT, w_max), min(5.0 / sigT, w_max), w_max]))
+        tot = 0.0
+        for a_i, b_i in zip(edges[:-1], edges[1:]):
+            wn = 0.5 * (b_i - a_i) * xg24 + 0.5 * (b_i + a_i)
+            wt = 0.5 * (b_i - a_i) * wg24
+            tot += float(np.sum(wt * np.exp(-(sigT * wn)**2) * Delta_bb(x_val, wn)))
+        return tot
+
+    sig_c = {}
+    sig_suff = {}
+    for x in [0.01, 1.0, 2.0, 3.0, 4.0, 5.0, 5.969]:
+        sc = optimize.brentq(lambda s: delta_bb_gauss_gl(x, s), 0.10, 0.30, xtol=1e-12)
+        ss = 2.0 * M3 / (3.0 * np.sqrt(np.pi) * abs(kappa_BB(x)))
+        assert sc < ss  # proven Sobolev sufficient threshold strictly implies cooling
+        assert delta_bb_gauss_gl(x, ss) < 0.0
+        sig_c[x] = sc
+        sig_suff[x] = ss
+
+    # Check re-entrant Gaussian cooling ceiling x_max_gauss above x_c
+    def min_delta_g(x_val):
+        ss = np.linspace(0.20, 0.32, 60)
+        vals = [delta_bb_gauss_gl(x_val, s) for s in ss]
+        i0 = int(np.argmin(vals))
+        res = optimize.minimize_scalar(lambda s: delta_bb_gauss_gl(x_val, s),
+                                       bounds=(ss[max(0, i0 - 1)], ss[min(len(ss) - 1, i0 + 1)]),
+                                       method="bounded")
+        return res.fun
+
+    x_max_gauss = optimize.brentq(min_delta_g, 6.8, 6.9, xtol=1e-10)
+    assert abs(x_max_gauss - 6.856650) < 1e-4
+
+    # Check benchmark a*sigma = 2*pi*sigma*T = 3.0 (sigma*T = 0.4775 > 0.3510 proven Sobolev bound at x=1!)
     su = 3.0 / (2.0 * np.pi)
+    assert su > sig_suff[1.0]
+    Tu_3 = T_eff_gauss(1.0, su, "unruh")
+    Tb_3 = T_eff_gauss(1.0, su, "bb")
+    assert abs(Tu_3 - 1.0699) < 1e-4 and abs(Tb_3 - 0.5356) < 1e-4
 
-    def F_gauss_conv(x_val, mode):
-        def f(u):
-            y = x_val + u
-            if y > 500.0:
-                return 0.0
-            hv = h_planck(y)
-            poly = (y**2 + 4.0 * np.pi**2) if mode == "unruh" else (y**2)
-            return np.exp(-(su * u)**2) * poly * hv
-        val, _ = integrate.quad(f, -12.0 / su - abs(x_val), 12.0 / su + abs(x_val),
-                                limit=200, epsabs=1e-13, epsrel=1e-12)
-        return val
+    # Compactly supported windows at x=1: exact cooling eta_c = 2*pi*T_dur*T vs Sobolev proven bound
+    n_pi_c, n_gl_c = 200, 12
+    xgc, wgc = np.polynomial.legendre.leggauss(n_gl_c)
+    u_c = np.concatenate([0.5 * np.pi * xgc + (k + 0.5) * np.pi for k in range(n_pi_c)])
+    w_c = np.concatenate([0.5 * np.pi * wgc for _ in range(n_pi_c)])
 
-    disc_rows = []
-    for x in [1.0, 2.0, 4.0, 5.5, 6.5, 8.0]:
-        Tu = x / np.log(F_gauss_conv(-x, "unruh") / F_gauss_conv(+x, "unruh"))
-        Tb = x / np.log(F_gauss_conv(-x, "bb") / F_gauss_conv(+x, "bb"))
-        assert Tu > 1.0
-        if x < x_c - 0.1:
-            assert Tb < 1.0
-        elif x > x_c + 0.1:
-            assert Tb > 1.0
-        disc_rows.append((x, Tu, Tb))
-    print(f"[2.3]  QED Unruh vs Static Blackbody sign-flip threshold: x_c = {x_c:.9f} (tanh(x_c/2) = x_c/6)")
-    print("       At a*sigma = 3.0: " + " | ".join(f"x={x:.1f}: Unruh={Tu:.4f}, BB={Tb:.4f}" for x, Tu, Tb in disc_rows[:4]))
-    print("                         " + " | ".join(f"x={x:.1f}: Unruh={Tu:.4f}, BB={Tb:.4f}" for x, Tu, Tb in disc_rows[4:]))
+    def ft_hann_u(u):
+        out = np.empty_like(u)
+        near = np.abs(u - np.pi) < 1e-5
+        out[near] = 0.5 - (u[near] - np.pi) / (2.0 * np.pi)
+        uo = u[~near]
+        out[~near] = (np.sin(uo) / uo) * (np.pi**2 / (np.pi**2 - uo**2))
+        return out
+
+    def ft_poly2_u(u):
+        out = np.empty_like(u)
+        sm = np.abs(u) < 1e-2
+        us = u[sm]
+        out[sm] = 16.0 / 15.0 - 16.0 * us**2 / 105.0 + 4.0 * us**4 / 945.0
+        ul = u[~sm]
+        out[~sm] = 16.0 * ((3.0 - ul**2) * np.sin(ul) - 3.0 * ul * np.cos(ul)) / (ul**5)
+        return out
+
+    def ft_bh_u(u):
+        # Exact zero-endpoint 4-term Blackman-Harris (a0 - a1 + a2 - a3 = 0, chi in H^{5/2}_0([-1,1]))
+        a = [0.35875, 0.48829, 0.14128, 0.01174]
+        res = np.zeros_like(u)
+        for k, ak in enumerate(a):
+            if k == 0:
+                res += ak * 2.0 * np.sin(u) / u
+            else:
+                kp = k * np.pi
+                near = np.abs(u - kp) < 1e-5
+                term = np.empty_like(u)
+                term[near] = 1.0
+                uo = u[~near]
+                term[~near] = ((-1)**k) * 2.0 * uo * np.sin(uo) / (uo**2 - kp**2)
+                res += ak * term
+        return res
+
+    win_bb = {}
+    for wname, ft_fn in [("Hann", ft_hann_u), ("(1-s^2)^2", ft_poly2_u), ("BH", ft_bh_u)]:
+        ch2 = ft_fn(u_c)**2
+        sob_u = float(np.sum(w_c * ch2 * u_c**3) / np.sum(w_c * ch2 * u_c**2))
+        eta_c_w = optimize.brentq(lambda et: float(np.sum(w_c * ch2 * Delta_bb(1.0, (4.0 * np.pi / et) * u_c))),
+                                  0.5, 40.0, xtol=1e-8)
+        eta_s_w = (4.0 * np.pi * sob_u) * (M3 / (3.0 * abs(kappa_BB(1.0))))
+        assert eta_c_w < eta_s_w
+        win_bb[wname] = (eta_c_w, eta_s_w)
+
+    print(f"[2.3c] Gaussian BB fast-switching heating (x=1): sigma*T=0.1 -> T_eff/T={Tbb_01:.4f}, "
+          f"sigma*T=0.02 -> T_eff/T={Tbb_002:.4f}")
+    print(f"       Exact Gaussian crossover sigma_c*T: x->0+:{sig_c[0.01]:.5f}, x=1:{sig_c[1.0]:.5f} (2pi*sc={2*np.pi*sig_c[1.0]:.4f}), "
+          f"x->x_c-:{sig_c[5.969]:.5f}; x_max_gauss={x_max_gauss:.4f}")
+    print(f"       Sobolev proven Gaussian cooling bound: x=1: sigma*T > {sig_suff[1.0]:.4f} (2pi*s > {2*np.pi*sig_suff[1.0]:.3f}), "
+          f"x=2: > {sig_suff[2.0]:.4f}, x=3: > {sig_suff[3.0]:.4f}")
+    print(f"       At 2pi*sigma*T = 3.0 (sigma*T={su:.4f} > {sig_suff[1.0]:.4f}), x=1: Unruh={Tu_3:.4f} (>1) vs BB={Tb_3:.4f} (<1)")
+    print(f"       Compact windows (x=1, eta=2pi*T_dur*T): "
+          + " | ".join(f"{k}: exact eta_c={v[0]:.2f}, Sobolev suff>{v[1]:.2f}" for k, v in win_bb.items()))
 
 
 # =============================================================================
-# STAGE 3: Theorem 2 -- Exact Variational Eigenproblem & Universal Bounds
+# STAGE 3: Theorem 2 -- Proven Lower Bounds vs. Rayleigh-Ritz Optimal Estimates
 # =============================================================================
 
 def stage3_theorem2():
     print("\n" + "=" * 78)
-    print("STAGE 3: THEOREM 2 -- VARIATIONAL OPTIMAL SWITCHING & UNIVERSAL RAPIDITY BOUNDS")
+    print("STAGE 3: THEOREM 2 -- PROVEN LOWER BOUNDS VS. RAYLEIGH-RITZ ESTIMATES")
     print("=" * 78)
 
-    # 3.1 Verify scalar monotonicity Lemma: sinh^3(t) - t^3 cosh(t) > 0 and d/dx [Delta0/h] > 0
+    # 3.1 Verify scalar monotonicity Lemma & (-Delta)^(1/2) ground state
     for k in range(3, 50):
         coeff = 0.25 * (3**(2 * k + 1) - 3) - (2 * k + 1) * (2 * k) * (2 * k - 1)
         assert coeff > 0
     xs_m = np.logspace(-3, 1.3, 80)
     ws_m = np.logspace(-3, 1.5, 80)
     X, W = np.meshgrid(xs_m, ws_m, indexing="ij")
-    R = Delta0_over_h(X, W)
-    R0 = h_even(W) - 1.0
-    assert np.min(R - R0) > 0.0
-    # Verify (w/2)coth(w/2) - 1 >= w^2/(12 + 2|w|)
+    assert np.min(Delta0_over_h(X, W) - (h_even(W) - 1.0)) > 0.0
     ws_t = np.logspace(-4, 3, 2000)
     assert np.min((h_even(ws_t) - 1.0) - ws_t**2 / (12.0 + 2.0 * ws_t)) > 0.0
 
-    # Composite Gauss-Legendre u-quadrature on [0, 200*pi]
-    n_pi, n_gl = 200, 12
+    # Composite Gauss-Legendre u-quadrature on [0, 800*pi] (outside Fresnel zone up to M=28)
+    n_pi, n_gl = 800, 10
     xg, wg = np.polynomial.legendre.leggauss(n_gl)
     u_q = np.concatenate([0.5 * np.pi * xg + (k + 0.5) * np.pi for k in range(n_pi)])
     w_q = np.concatenate([0.5 * np.pi * wg for _ in range(n_pi)])
     u_max = n_pi * np.pi
 
-    # Scalar Gegenbauer-Bessel basis: phi_n(s) = sqrt(1-s^2) U_{2n}(s)
-    M_s = 14
-    xs_s, ws_s = np.polynomial.legendre.leggauss(4 * M_s + 10)
-    th_s = np.arccos(xs_s)
-    Bs = np.array([np.sin((2 * n + 1) * th_s) for n in range(M_s)])
-    G0_s = (Bs * ws_s) @ Bs.T
-    odd_s = 2 * np.arange(M_s) + 1
-    Phi_s = np.array([((-1)**n) * np.pi * (2 * n + 1) * special.jv(2 * n + 1, u_q) / u_q for n in range(M_s)])
+    def make_scalar_rr(M_s):
+        xs_s, ws_s = np.polynomial.legendre.leggauss(4 * M_s + 10)
+        th_s = np.arccos(xs_s)
+        Bs = np.array([np.sin((2 * n + 1) * th_s) for n in range(M_s)])
+        G0_s = (Bs * ws_s) @ Bs.T
+        odd_s = 2 * np.arange(M_s) + 1
+        Phi_s = np.array([((-1)**n) * np.pi * (2 * n + 1) * special.jv(2 * n + 1, u_q) / u_q for n in range(M_s)])
 
-    # Verify fractional Laplacian eigenvalue lambda_1^{(1/2)} on (-1, 1)
+        def opt(x, eta):
+            hx = h_planck(x)
+            ker = Delta0_over_h(x, (4.0 * np.pi / eta) * u_q)
+            A = (1.0 / np.pi) * ((Phi_s * (ker * w_q)) @ Phi_s.T) + (2.0 * np.pi / (eta * hx)) * np.outer(odd_s, odd_s) / u_max
+            d = float(linalg.eigvalsh(A, G0_s)[0])
+            return d, eps_T_from_delta(x, d)
+
+        return opt, G0_s, Phi_s, odd_s
+
+    def make_qed_rr(M_q):
+        xs_q, ws_q = np.polynomial.legendre.leggauss(4 * M_q + 12)
+        th_q = np.arccos(xs_q)
+        B0q = np.array([(1.0 - xs_q**2)**1.5 * special.eval_gegenbauer(2 * n, 2.0, xs_q) for n in range(M_q)])
+        B1q = np.array([-0.5 * (2 * n + 1) * (2 * n + 3) * np.sin((2 * n + 2) * th_q) for n in range(M_q)])
+        G0_q = (B0q * ws_q) @ B0q.T
+        G1_q = (B1q * ws_q) @ B1q.T
+        P_q = np.array([(2 * n + 3) * (2 * n + 2) * (2 * n + 1) for n in range(M_q)], dtype=float)
+        Psi_q = np.array([((-1)**n) * 0.5 * np.pi * P_q[n] * special.jv(2 * n + 2, u_q) / (u_q**2) for n in range(M_q)])
+
+        def opt(x, eta):
+            gx = g_qed(x)
+            ker = DeltaEM_over_g(x, (4.0 * np.pi / eta) * u_q)
+            A = ((1.0 / np.pi) * ((Psi_q * (ker * w_q)) @ Psi_q.T)
+                 + (32.0 * np.pi**3 / (eta**3 * gx)) * (0.25 * np.outer(P_q, P_q) / u_max))
+            B = G0_q + (48.0 * np.pi**2 / (eta**2 * (x**2 + 4.0 * np.pi**2))) * G1_q
+            d = float(linalg.eigvalsh(A, B)[0])
+            return d, eps_T_from_delta(x, d)
+
+        return opt, G0_q, G1_q, Psi_q, P_q
+
+    opt_scalar, G0_s, Phi_s, odd_s = make_scalar_rr(14)
+    opt_scalar_28, _, _, _ = make_scalar_rr(28)
+    opt_qed, G0_q, G1_q, Psi_q, P_q = make_qed_rr(12)
+    opt_qed_24, _, _, _, _ = make_qed_rr(24)
+
+    # Fractional Laplacian eigenvalue lambda_1^{(1/2)} on (-1, 1)
     H_half = (1.0 / np.pi) * ((Phi_s * (u_q * w_q)) @ Phi_s.T) + np.outer(odd_s, odd_s) / u_max
     lam1_half = float(linalg.eigvalsh(H_half, G0_s)[0])
     assert abs(lam1_half - 1.1577738837) < 2e-6
     print(f"[3.1]  Scalar monotonicity Lemma & (-Delta)^(1/2) ground state verified: "
           f"lambda_1^(1/2) = {lam1_half:.8f} (exact 1.15777388)")
 
-    # QED Gegenbauer-Bessel basis: psi_n(s) = (1-s^2)^{3/2} C_{2n}^{(2)}(s)
-    M_q = 12
-    xs_q, ws_q = np.polynomial.legendre.leggauss(4 * M_q + 12)
-    th_q = np.arccos(xs_q)
-    B0q = np.array([(1.0 - xs_q**2)**1.5 * special.eval_gegenbauer(2 * n, 2.0, xs_q) for n in range(M_q)])
-    B1q = np.array([-0.5 * (2 * n + 1) * (2 * n + 3) * np.sin((2 * n + 2) * th_q) for n in range(M_q)])
-    G0_q = (B0q * ws_q) @ B0q.T
-    G1_q = (B1q * ws_q) @ B1q.T
-    P_q = np.array([(2 * n + 3) * (2 * n + 2) * (2 * n + 1) for n in range(M_q)], dtype=float)
-    Psi_q = np.array([((-1)**n) * 0.5 * np.pi * P_q[n] * special.jv(2 * n + 2, u_q) / (u_q**2) for n in range(M_q)])
-
-    # Parseval check for QED basis (L2 norm G0_q and H1 seminorm G1_q with analytic u > u_max tail)
+    # Parseval check for QED basis
     G0_q_ft = (1.0 / np.pi) * ((Psi_q * w_q) @ Psi_q.T)
     G1_q_ft = (1.0 / np.pi) * ((Psi_q * (u_q**2 * w_q)) @ Psi_q.T) + 0.125 * np.outer(P_q, P_q) / (u_max**2)
     assert np.max(np.abs(G0_q - G0_q_ft)) / np.max(np.abs(G0_q)) < 2e-6
     assert np.max(np.abs(G1_q - G1_q_ft)) / np.max(np.abs(G1_q)) < 1e-5
-
-    def opt_scalar(x, eta):
-        hx = h_planck(x)
-        ker = Delta0_over_h(x, (4.0 * np.pi / eta) * u_q)
-        A = (1.0 / np.pi) * ((Phi_s * (ker * w_q)) @ Phi_s.T) + (2.0 * np.pi / (eta * hx)) * np.outer(odd_s, odd_s) / u_max
-        d = float(linalg.eigvalsh(A, G0_s)[0])
-        return d, eps_T_from_delta(x, d)
-
-    def opt_qed(x, eta):
-        gx = g_qed(x)
-        ker = DeltaEM_over_g(x, (4.0 * np.pi / eta) * u_q)
-        A = ((1.0 / np.pi) * ((Psi_q * (ker * w_q)) @ Psi_q.T)
-             + (32.0 * np.pi**3 / (eta**3 * gx)) * (0.25 * np.outer(P_q, P_q) / u_max))
-        B = G0_q + (48.0 * np.pi**2 / (eta**2 * (x**2 + 4.0 * np.pi**2))) * G1_q
-        d = float(linalg.eigvalsh(A, B)[0])
-        return d, eps_T_from_delta(x, d)
 
     def lb_scalar(x, eta):
         d = (4.0 * np.pi**2 * lam1_half**2) / (3.0 * eta**2 + 2.0 * np.pi * lam1_half * eta)
@@ -548,49 +773,82 @@ def stage3_theorem2():
         d = (2.0 * np.pi**4 / eta**2) * (kappa_EM(x) / gx) / (1.0 + 12.0 * np.pi**4 / (eta**2 * (x**2 + 4.0 * np.pi**2)))
         return d, eps_T_from_delta(x, d)
 
-    # 3.2 Verify closed-form lower bounds <= exact eigenvalues across (x, eta) & check asymptotic leading constants
+    # 3.2 Verify two-sided sandwich: LB <= exact infimum <= RR(M_hi) <= RR(M_lo)
     for eta in [5.0, 10.0, 20.0, 40.0]:
-        for x in [0.1, 1.0, 3.0, 6.0]:
-            ds_o, es_o = opt_scalar(x, eta)
+        for x in [0.1, 1.0, 3.0, 5.0]:
             ds_l, es_l = lb_scalar(x, eta)
-            assert ds_l <= ds_o and es_l <= es_o
-            dq_o, eq_o = opt_qed(x, eta)
+            ds_14, es_14 = opt_scalar(x, eta)
+            ds_28, es_28 = opt_scalar_28(x, eta)
+            assert ds_l <= ds_28 <= ds_14 + 1e-12 and es_l <= es_28 <= es_14 + 1e-12
             dq_l, eq_l = lb_qed(x, eta)
-            assert dq_l <= dq_o and eq_l <= eq_o
+            dq_12, eq_12 = opt_qed(x, eta)
+            dq_24, eq_24 = opt_qed_24(x, eta)
+            assert dq_l <= dq_24 <= dq_12 + 1e-12 and eq_l <= eq_24 <= eq_12 + 1e-12
 
-    # Check exact asymptotic leading constants at eta = 100, x = 0.01
     c_sc_asym = np.pi**4 / 3.0
     c_qed_asym = np.pi**2 * (np.pi**2 - 6.0) / 3.0
-    d_sc_100, e_sc_100 = opt_scalar(0.01, 100.0)
-    d_qd_100, e_qd_100 = opt_qed(0.01, 100.0)
+    _, e_sc_100 = opt_scalar(0.01, 100.0)
+    _, e_qd_100 = opt_qed(0.01, 100.0)
     assert abs(e_sc_100 * 100.0**2 / c_sc_asym - 1.0) < 0.04
     assert abs(e_qd_100 * 100.0**2 / c_qed_asym - 1.0) < 0.05
-    print(f"[3.2]  Non-asymptotic bounds verified <= exact optima across all (x, eta); "
-          f"leading constants: Scalar pi^4/3={c_sc_asym:.4f} (eta=100: {e_sc_100*1e4:.4f}), "
-          f"QED pi^2(pi^2-6)/3={c_qed_asym:.4f} (eta=100: {e_qd_100*1e4:.4f}), ratio={c_sc_asym/c_qed_asym:.3f}x")
+    print(f"[3.2]  Two-sided sandwich LB <= exact inf <= RR(2M) <= RR(M) verified across all (x, eta); "
+          f"leading constants: Scalar pi^4/3={c_sc_asym:.4f}, QED pi^2(pi^2-6)/3={c_qed_asym:.4f} (ratio={c_sc_asym/c_qed_asym:.3f}x)")
 
-    # 3.3 Exact universal rapidity lower bounds eta_min (Criterion A: delta; Criterion B: eps_T)
-    print("[3.3]  Exact Universal Rapidity Lower Bounds (Criterion B: eps_T <= eps_max):")
-    eta_table_B = {}
-    for model, fn in [("Scalar", opt_scalar), ("QED   ", opt_qed)]:
+    # 3.3 Full comparison table: Proven Closed-Form Lower Bounds eta_LB vs. Rayleigh-Ritz Estimates eta_RR
+    print("[3.3]  Criterion B (eps_T <= eps_max): Proven Analytical Lower Bound [eta_LB] vs. Rayleigh-Ritz Upper Estimate [eta_RR]:")
+    max_conv_qed, max_conv_sc = 0.0, 0.0
+    for model, fn_lb, fn_rr, fn_rr2 in [
+        ("QED   ", lb_qed, opt_qed, opt_qed_24),
+        ("Scalar", lb_scalar, opt_scalar, opt_scalar_28),
+    ]:
         for et in [0.10, 0.05, 0.01]:
             row = []
             for x in [0.1, 1.0, 3.0, 5.0]:
-                eta_sol = optimize.brentq(lambda e: fn(x, e)[1] - et, 1.0, 200.0, xtol=1e-4)
-                eta_table_B[(model.strip(), et, x)] = eta_sol
-                row.append(f"x={x:.1f}:{eta_sol:5.2f} (g={np.cosh(0.5*eta_sol):.2e})")
+                e_lb = optimize.brentq(lambda e: fn_lb(x, e)[1] - et, 0.5, 200.0, xtol=1e-7)
+                e_rr = optimize.brentq(lambda e: fn_rr(x, e)[1] - et, 1.0, 200.0, xtol=1e-7)
+                e_rr2 = optimize.brentq(lambda e: fn_rr2(x, e)[1] - et, 1.0, 200.0, xtol=1e-7)
+                assert e_lb < e_rr2 <= e_rr + 1e-4
+                diff = abs(e_rr - e_rr2)
+                if model.strip() == "QED":
+                    max_conv_qed = max(max_conv_qed, diff)
+                else:
+                    max_conv_sc = max(max_conv_sc, diff)
+                row.append(f"x={x:.1f}: LB={e_lb:5.2f}, RR={e_rr2:5.2f}")
             print(f"       {model} eps<={et:4.2f} | " + " | ".join(row))
-    assert abs(eta_table_B[("QED", 0.05, 1.0)] - 16.87) < 0.05
-    assert abs(eta_table_B[("QED", 0.10, 1.0)] - 11.98) < 0.05
-    assert abs(eta_table_B[("QED", 0.01, 1.0)] - 36.88) < 0.10
-    assert abs(eta_table_B[("Scalar", 0.05, 1.0)] - 24.12) < 0.05
+    assert max_conv_qed < 3e-4 and max_conv_sc < 1e-3
+    # Verify commutator-weighted duty factor of smooth H^{3/2}_0 QED optimal window chi_opt at x=1, eta=16.867
+    def qed_opt_duty(x_val, eta_val):
+        gx = g_qed(x_val)
+        ker = DeltaEM_over_g(x_val, (4.0 * np.pi / eta_val) * u_q)
+        A = ((1.0 / np.pi) * ((Psi_q * (ker * w_q)) @ Psi_q.T)
+             + (32.0 * np.pi**3 / (eta_val**3 * gx)) * (0.25 * np.outer(P_q, P_q) / u_max))
+        B = G0_q + (48.0 * np.pi**2 / (eta_val**2 * (x_val**2 + 4.0 * np.pi**2))) * G1_q
+        _, evecs = linalg.eigh(A, B)
+        c_opt = evecs[:, 0]
+        c0 = sum(c_opt[n] * special.eval_gegenbauer(2 * n, 2.0, 0.0) for n in range(len(P_q)))
+        c_opt = c_opt / c0
+        return 0.5 * float(c_opt @ (G0_q @ c_opt)), 0.5 * float(c_opt @ (B @ c_opt))
 
-    print("[3.4]  Exact Universal Rapidity Lower Bounds (Criterion A: rate purity delta <= delta_max at x=1):")
-    for model, fn in [("Scalar", opt_scalar), ("QED   ", opt_qed)]:
+    l2_d1, ref_d1 = qed_opt_duty(1.0, 16.867)
+    assert abs(l2_d1 - 0.4568) < 2e-3 and abs(ref_d1 - 0.5064) < 2e-3
+    print(f"       Basis-doubling convergence (M=12->24 QED, M=14->28 Scalar): "
+          f"max |Delta eta_RR| = {max_conv_qed:.2e} (QED), {max_conv_sc:.2e} (Scalar); "
+          f"chi_opt(x=1,eta=16.87) duty ||chi||^2/eta={l2_d1:.4f}, F_ref/(eta*W)={ref_d1:.4f}")
+
+    # 3.4 Criterion A (rate purity delta <= delta_max at x=1): Proven LB vs RR estimate
+    print("[3.4]  Criterion A (rate purity delta <= delta_max at x=1): Proven LB vs. Rayleigh-Ritz Estimate:")
+    qed_lb_sat = (1.0 + 4.0 * np.pi**2) * kappa_EM(1.0) / (6.0 * g_qed(1.0))
+    assert abs(qed_lb_sat - 0.695167) < 1e-5
+    for model, fn_lb, fn_rr in [("Scalar", lb_scalar, opt_scalar_28), ("QED   ", lb_qed, opt_qed_24)]:
         vals = []
         for dt in [1.0, 0.10, 0.05, 0.01]:
-            eta_sol = optimize.brentq(lambda e: fn(1.0, e)[0] - dt, 1.0, 200.0, xtol=1e-4)
-            vals.append(f"d<={dt:4.2f}: eta={eta_sol:5.2f} (g={np.cosh(0.5*eta_sol):.2e})")
+            e_rr = optimize.brentq(lambda e: fn_rr(1.0, e)[0] - dt, 1.0, 200.0, xtol=1e-5)
+            if model.strip() == "QED" and dt >= qed_lb_sat:
+                vals.append(f"d<={dt:4.2f}: LB=n/a, RR={e_rr:5.2f}")
+            else:
+                e_lb = optimize.brentq(lambda e: fn_lb(1.0, e)[0] - dt, 0.5, 200.0, xtol=1e-5)
+                assert e_lb < e_rr
+                vals.append(f"d<={dt:4.2f}: LB={e_lb:5.2f}, RR={e_rr:5.2f}")
         print(f"       {model} | " + " | ".join(vals))
 
     # 3.5 Fixed compact window comparison vs optimal at eta = 20 (Scalar)
@@ -603,7 +861,8 @@ def stage3_theorem2():
         return out, 0.75
 
     def ft_bh(u):
-        a = [0.35875, 0.48829, 0.14128, 0.01168]
+        # Exact zero-endpoint 4-term Blackman-Harris (a0 - a1 + a2 - a3 = 0, chi in H^{5/2}_0([-1,1]))
+        a = [0.35875, 0.48829, 0.14128, 0.01174]
         norm2 = 2.0 * a[0]**2 + sum(ak**2 for ak in a[1:])
         res = np.zeros_like(u)
         for k, ak in enumerate(a):
@@ -624,7 +883,10 @@ def stage3_theorem2():
     wt_fine = np.concatenate([0.5 / 32.0 * wg16 for _ in range(32)])
     f_gev = np.exp(-1.0 / (1.0 - s_fine**2))
     norm2_gev = 2.0 * np.sum(wt_fine * f_gev**2)
-    chat_gev = 2.0 * (np.cos(np.outer(u_q, s_fine)) @ (wt_fine * f_gev))
+    # Gevrey C_0^inf FT decays as exp(-sqrt(2u)) (< 1e-15 for u >= 200*pi); avoid spatial-grid aliasing above 200*pi
+    chat_gev = np.zeros_like(u_q)
+    u_gev_mask = u_q < 200.0 * np.pi
+    chat_gev[u_gev_mask] = 2.0 * (np.cos(np.outer(u_q[u_gev_mask], s_fine)) @ (wt_fine * f_gev))
 
     eta_cmp = 20.0
     w_cmp = (4.0 * np.pi / eta_cmp) * u_q
@@ -633,11 +895,10 @@ def stage3_theorem2():
     for wname, (ch, n2) in [("Hann cos^2", ft_hann(u_q)), ("Blackman-Harris", ft_bh(u_q)), ("Gevrey C_0^inf", (chat_gev, norm2_gev))]:
         es = [eps_T_from_delta(x, (1.0 / np.pi) * np.sum(w_q * (ch**2) * Delta0_over_h(x, w_cmp)) / n2) for x in xs_w]
         print(f"       {wname:16s} | " + " | ".join(f"x={x:4.1f}:{e:.4f}" for x, e in zip(xs_w, es)))
-        # Paley-Wiener blowup check: all fixed windows exceed optimal
         for x, e in zip(xs_w, es):
             assert e > opt_scalar(x, eta_cmp)[1]
     es_opt = [opt_scalar(x, eta_cmp)[1] for x in xs_w]
-    print(f"       {'Optimal chi_opt':16s} | " + " | ".join(f"x={x:4.1f}:{e:.4f}" for x, e in zip(xs_w, es_opt)))
+    print(f"       {'RR chi_opt':16s} | " + " | ".join(f"x={x:4.1f}:{e:.4f}" for x, e in zip(xs_w, es_opt)))
 
     # 3.6 Exact Debye saddle-point large-x saturation for gap-adaptive (1-s^2)^{gamma*x}
     def Phi_debye(z):
@@ -666,7 +927,6 @@ def stage4_nonstationary():
     print("STAGE 4: NON-STATIONARY FINITE-DURATION ACCELERATION & QED JERK ANISOTROPY")
     print("=" * 78)
 
-    # 4.1 Exact rational arithmetic proof of non-stationary QED diagonal coincidence limits
     def poly_mul(p, q, deg):
         out = [Fraction(0)] * (deg + 1)
         for i in range(min(len(p), deg + 1)):
@@ -719,7 +979,6 @@ def stage4_nonstationary():
     print("       pi^2 K_Ex(tau,tau) = (11/720)a^4 - (11/360)(a')^2 + (1/30)a a''")
     print("       <E'_x^2 - E'_z^2>_reg = +(a')^2 / (72 pi^2) >= 0 (exact jerk-squared anisotropy)")
 
-    # 4.2 Zero-cancellation null-coordinate solver
     def eta_pulse(tau, a0, Ta, tr):
         y1, y2 = (tau + 0.5 * Ta) / tr, (tau - 0.5 * Ta) / tr
         lc1 = np.abs(y1) + np.log1p(np.exp(-2.0 * np.abs(y1)))
@@ -811,7 +1070,6 @@ def stage4_nonstationary():
         xg6, wg6 = np.polynomial.legendre.leggauss(6)
 
         def halfline_moment(cs, arr, Es, power):
-            # Exact O(dom^4) evaluation of int_{-inf}^{-Es} arr(w) * (-Es - w)^power dw
             k = int(np.searchsorted(om, -Es)) - 1
             if k < 2:
                 return 0.0
@@ -825,7 +1083,7 @@ def stage4_nonstationary():
             if power == 1:
                 fp_b = c1 * ub - c0
                 fppp_b = c3 * ub - 3.0 * c2
-            else:  # power == 3
+            else:
                 fp_b = c1 * ub**3 - 3.0 * c0 * ub**2
                 fppp_b = c3 * ub**3 - 9.0 * c2 * ub**2 + 18.0 * c1 * ub - 6.0 * c0
             em_corr = -(dom**2 / 12.0) * fp_b + (dom**4 / 720.0) * fppp_b
@@ -857,15 +1115,12 @@ def stage4_nonstationary():
             }
         return out, float(np.max(np.abs(K_Ex - K_Ez)))
 
-    # Eternal Rindler benchmark (Ta=200, sig=3 -> compares against exact Fourier integral)
     r_et, max_aniso_et = solve_pulse(Ta=200.0, tr=1.0, sig_sw=3.0, xs=[0.5, 2.0, 5.0], L_override=24.0)
     assert max_aniso_et < 1e-12
 
     max_err_sc, max_err_em = 0.0, 0.0
     for x in [0.5, 2.0, 5.0]:
         E = x / (2.0 * np.pi)
-        # Exact Fourier: int (dw/2pi) (2pi sig^2 e^{-w^2 sig^2}) hat{W}(E+w)
-        # hat{W}_0(om) = h(2pi om)/(4pi^2), hat{W}_EM(om) = (om^2+1)*h(2pi om)/(6pi^2)
         ex_sc, _ = integrate.quad(lambda w: np.exp(-(w * 3.0)**2) * h_planck(2 * np.pi * (E + w)),
                                   -4.0, 4.0, epsabs=1e-13, epsrel=1e-12)
         ex_sc *= 9.0 / (4.0 * np.pi**2)
@@ -880,7 +1135,6 @@ def stage4_nonstationary():
           f"scalar max rel err={max_err_sc:.2e}, QED Ez/Ex max rel err={max_err_em:.2e}, "
           f"isotropy |K_Ex-K_Ez|={max_aniso_et:.2e}")
 
-    # 4.3 Finite plateau sweep (matched switching sig_sw = Ta/4, adiabatic ramp tr = 1.5)
     xs_ns = [0.5, 2.0, 6.0]
     print("[4.3]  Finite-duration plateau sweep (a0*tr=1.5, matched Gaussian sig_sw=Ta/4):")
     for Ta in [8.0, 12.0, 16.0, 24.0]:
@@ -893,11 +1147,10 @@ def stage4_nonstationary():
         if Ta == 24.0:
             assert r[2.0]["T_Ez"] < 1.02 and r[2.0]["T_sc"] < 1.04
 
-    # 4.4 Ramp-crossing fast-ramp regime: inertial-wing dilution cooling (scalar) & QED jerk anisotropy
     r_fast, _ = solve_pulse(Ta=10.0, tr=0.3, sig_sw=6.0, xs=[0.5, 2.0, 6.0])
-    assert r_fast[0.5]["T_sc"] < 0.90  # inertial-wing dilution cooling in scalar
-    assert r_fast[6.0]["T_Ex"] - r_fast[6.0]["T_Ez"] > 0.04  # >4% temperature anisotropy in QED
-    assert r_fast[6.0]["aniso"] > 0.25  # >25% transverse excitation excess at x=6
+    assert r_fast[0.5]["T_sc"] < 0.90
+    assert r_fast[6.0]["T_Ex"] - r_fast[6.0]["T_Ez"] > 0.04
+    assert r_fast[6.0]["aniso"] > 0.25
     print(f"[4.4]  Ramp-crossing regime (Ta=10, tr=0.3, sig_sw=6): "
           f"Scalar dilution cooling T/Tu(x=0.5)={r_fast[0.5]['T_sc']:.4f} < 1; "
           f"QED jerk anisotropy at x=6: T_Ex/Tu={r_fast[6.0]['T_Ex']:.4f} vs T_Ez/Tu={r_fast[6.0]['T_Ez']:.4f} "
@@ -905,12 +1158,12 @@ def stage4_nonstationary():
 
 
 # =============================================================================
-# STAGE 5: Triple-Locked Physical Feasibility & Ambient Background Audit
+# STAGE 5: Physical Feasibility & Exact Environment-Temperature Audit
 # =============================================================================
 
 def stage5_feasibility():
     print("\n" + "=" * 78)
-    print("STAGE 5: TRIPLE-LOCKED PHYSICAL FEASIBILITY & AMBIENT BACKGROUND AUDIT")
+    print("STAGE 5: PHYSICAL FEASIBILITY & EXACT AMBIENT TEMPERATURE AUDIT")
     print("=" * 78)
 
     hbar = 1.054571817e-34
@@ -924,14 +1177,17 @@ def stage5_feasibility():
     a_0_bohr = 5.29177210903e-11
     TU_per_a = hbar / (2.0 * np.pi * c * kB)
     a_S = m_e * c**3 / hbar
-    E_S = m_e**2 * c**3 / (e_ch * hbar)
+    mu_B = e_ch * hbar / (2.0 * m_e)
 
     # Sanity check: Hydrogen 2p -> 1s Einstein A coefficient
     A_2p1s = (e_ch * 0.7449 * a_0_bohr)**2 * (2.0 * np.pi * 2.466e15)**3 / (3.0 * np.pi * eps0 * hbar * c**3)
     assert abs(A_2p1s / 6.265e8 - 1.0) < 0.005
 
-    # 5.1 Costa-Matsas relativistically boosted ambient thermal bath
-    def n_amb_boosted(x, r_T, gamma):
+    # 5.1 Boosted ambient thermal bath:
+    #   (a) Costa-Matsas (PRD 52, 3466, 1995; gr-qc/9412030) Eq. (2.6) scalar occupation
+    #   (b) Exact Lorentz-transformed transverse EM dipole (B'_x, B'_y) occupation
+    #   (c) Exact accelerated Rindler 3+1D QED & scalar Bessel-K0 thermal-burst mode sum
+    def n_amb_scalar(x, r_T, gamma):
         u = x * r_T
         if gamma <= 1.0 + 1e-12:
             return 1.0 / np.expm1(u)
@@ -942,80 +1198,231 @@ def stage5_feasibility():
         den = np.log(-np.expm1(-um)) if um < 500.0 else 0.0
         return (num - den) / (2.0 * gamma * v * u)
 
-    def avg_n_amb_turnaround(x, r_T, eta):
-        f = lambda s: (np.cos(0.5 * np.pi * s)**2) * n_amb_boosted(x, r_T, np.cosh(0.5 * eta * s))
+    xg16, wg16 = np.polynomial.legendre.leggauss(16)
+
+    def n_amb_em_perp(x, r_T, gamma):
+        u = x * r_T
+        if gamma <= 1.0 + 1e-12:
+            return 1.0 / np.expm1(u)
+        v = np.sqrt(1.0 - 1.0 / gamma**2)
+        pts = [0.0]
+        p = min(0.25 / gamma**2, 0.1)
+        while p < 2.0:
+            pts.append(p)
+            p *= 3.0
+        pts.append(2.0)
+        pts = np.array(pts)
+        a, b = pts[:-1, None], pts[1:, None]
+        t = (0.5 * (b - a) * xg16[None, :] + 0.5 * (b + a)).ravel()
+        w = (0.5 * (b - a) * wg16[None, :]).ravel()
+        mu_p = t - 1.0
+        arg = gamma * (1.0 / (gamma**2 * (1.0 + v)) + v * t) * u
+        ex = np.where(arg > 500.0, 0.0, 0.375 * (1.0 + mu_p**2) / np.expm1(np.minimum(arg, 500.0)))
+        return float(np.sum(w * ex))
+
+    def avg_turnaround(fn, x, r_T, eta):
+        xg, wg = np.polynomial.legendre.leggauss(24)
         s_cut = min(0.5, 5.0 / eta)
-        i1, _ = integrate.quad(f, 0.0, s_cut, epsabs=1e-12, epsrel=1e-10)
-        i2, _ = integrate.quad(f, s_cut, 1.0, epsabs=1e-12, epsrel=1e-10)
-        return (i1 + i2) / 0.5
+        tot = 0.0
+        for a_i, b_i in [(0.0, s_cut), (s_cut, 1.0)]:
+            sn = 0.5 * (b_i - a_i) * xg + 0.5 * (b_i + a_i)
+            wn = 0.5 * (b_i - a_i) * wg
+            vals = np.array([fn(x, r_T, np.cosh(0.5 * eta * s)) for s in sn])
+            tot += float(np.sum(wn * (np.cos(0.5 * np.pi * sn)**2) * vals))
+        return tot / 0.5
+
+    def K_inu_and_deriv(nu, q):
+        t_max = np.arccosh(max(1.0, 40.0 / q + 1.0)) + 0.5
+        n_steps = max(40, int(np.ceil(t_max / min(0.1, 0.5 / max(1.0, nu)))) + 1)
+        t = np.linspace(0.0, t_max, n_steps)
+        h = t[1] - t[0]
+        ch = np.cosh(t)
+        em = np.exp(-q * ch)
+        cn = np.cos(nu * t)
+        w = np.ones_like(t)
+        w[0] = 0.5
+        w[-1] = 0.5
+        return float(h * np.sum(w * em * cn)), float(-h * np.sum(w * em * ch * cn))
+
+    def sum_K0(z):
+        if z > 40.0:
+            return float(special.k0(z))
+        if z > 0.2:
+            n = np.arange(1, int(np.ceil(40.0 / z)) + 3, dtype=float)
+            return float(np.sum(special.k0(n * z)))
+        xi_max = np.arccosh(40.0 / z + 1.0) + 0.5
+        xi = np.linspace(0.0, xi_max, 120)
+        h = xi[1] - xi[0]
+        arg = z * np.cosh(xi)
+        vals = np.where(arg > 500.0, 0.0, 1.0 / np.expm1(np.minimum(arg, 500.0)))
+        w = np.ones_like(xi)
+        w[0] = 0.5
+        w[-1] = 0.5
+        return float(h * np.sum(w * vals))
+
+    def F_tot_bessel_1D(x, r_T, mode="qed"):
+        """Exact eternal-Rindler thermal-burst integral (strictly positive, zero cancellation)."""
+        nu = x / (2.0 * np.pi)
+        beta = 2.0 * np.pi * r_T
+        q_scale = 1.0 / (beta + 2.0)
+
+        def integrand(q):
+            if q <= 0.0 or q > 150.0 or beta * q > 500.0:
+                return 0.0
+            K0, Kp = K_inu_and_deriv(nu, q)
+            sk0 = sum_K0(beta * q)
+            return (q**3) * (Kp**2 + (nu / q)**2 * K0**2) * sk0 if mode == "qed" else q * (K0**2) * sk0
+
+        pts = [0.0, 0.3 * q_scale, 2.0 * q_scale, 10.0 * q_scale, 45.0 * q_scale]
+        tot = sum(integrate.quad(integrand, a, b, epsabs=1e-13, epsrel=1e-10, limit=120)[0]
+                  for a, b in zip(pts[:-1], pts[1:]))
+        pref = np.cosh(np.pi * nu) / (np.pi**2) if mode == "qed" else 2.0 * np.cosh(np.pi * nu) / (np.pi**2)
+        return pref * tot
+
+    # Cross-check Cauchy contour shift identity for K_{i*nu} mode integrals to < 1e-14
+    nu_chk, q_chk = 0.7, 1.3
+    t_chk = np.linspace(-8.0, 8.0, 4001)
+    dt_chk = t_chk[1] - t_chk[0]
+    u_a, u_b = t_chk - 0.4j, t_chk - 0.5j * np.pi
+    I0_a = np.sum(np.exp(-1j * nu_chk * u_a - 1j * q_chk * np.sinh(u_a))) * dt_chk
+    I0_b = np.sum(np.exp(-1j * nu_chk * u_b - 1j * q_chk * np.sinh(u_b))) * dt_chk
+    assert abs(I0_a - I0_b) < 1e-14
 
     n_U1 = 1.0 / np.expm1(1.0)
-    eta_5 = 16.87
-    gam_5 = np.cosh(0.5 * eta_5)
-    # Verify Doppler blueshift enhancement of cryogenic bath at T_U=1K, T_lab=0.05K
+    eta_5_rr = 16.867
+    eta_5_lb = 14.964
+    gam_5_rr = np.cosh(0.5 * eta_5_rr)
+    gam_5_lb = np.cosh(0.5 * eta_5_lb)
+
+    # Cryogenic blueshift check at T_U=1 K, T_lab=0.05 K
     r_stat_cryo = (1.0 / np.expm1(1.0 / 0.05)) / n_U1
-    r_sym_cryo = avg_n_amb_turnaround(1.0, 1.0 / 0.05, eta_5) / n_U1
-    r_sym_room_100 = avg_n_amb_turnaround(1.0, 100.0 / 300.0, eta_5) / n_U1
-    r_sym_room_1000 = avg_n_amb_turnaround(1.0, 1000.0 / 300.0, eta_5) / n_U1
+    r_sym_cryo = avg_turnaround(n_amb_scalar, 1.0, 1.0 / 0.05, eta_5_rr) / n_U1
     assert r_sym_cryo / r_stat_cryo > 1e5 and r_sym_cryo < 1e-3
-    assert r_sym_room_100 > 2.0 and r_sym_room_1000 < 0.06
-    print(f"[5.1]  Boosted ambient bath (x=1, eta=16.87): "
-          f"T_U=1K/T_lab=0.05K: stat={r_stat_cryo:.2e} vs turnaround={r_sym_cryo:.2e} ({r_sym_cryo/r_stat_cryo:.1e}x blueshift); "
-          f"T_lab=300K: T_U=100K->{r_sym_room_100:.2f}, T_U=1000K->{r_sym_room_1000:.4f}")
 
-    # 5.2 Platform audit: exact QED 5% KMS floor, single-shot P_exc, and laser half-cycle coherence bound
-    # Note: for spin-1/2 Zeeman flip in B_parallel || E_parallel, both B'_x and B'_y contribute (factor 2 vs 1D dipole)
+    # Exact environment-temperature audit at 100 GV/m (T_U = 71.32 K) & 1 TV/m (T_U = 713.20 K)
+    a_100 = e_ch * 100e9 / m_e
+    TU_100 = TU_per_a * a_100
+    TU_1000 = 10.0 * TU_100
+
+    sc_300_x1 = avg_turnaround(n_amb_scalar, 1.0, TU_100 / 300.0, eta_5_rr) / n_U1
+    em_300_x1 = avg_turnaround(n_amb_em_perp, 1.0, TU_100 / 300.0, eta_5_rr) / n_U1
+    assert abs(sc_300_x1 - 3.050) < 0.01 and abs(em_300_x1 - 3.420) < 0.01
+
+    print(f"[5.1a] Cryogenic turnaround blueshift (T_U=1K, T_lab=0.05K, x=1, eta=16.87): "
+          f"stat={r_stat_cryo:.2e} vs sym={r_sym_cryo:.2e} ({r_sym_cryo/r_stat_cryo:.1e}x)")
+    print(f"[5.1b] Exact environment-temperature audit at 100 GV/m (T_U={TU_100:.2f} K, eta=16.87):")
+
+    ceilings = {}
+    for x in [1.0, 5.0]:
+        Ex = x / (2.0 * np.pi)
+        n_Ux = 1.0 / np.expm1(x)
+        W_Uq = (Ex * (Ex**2 + 1.0)) / (3.0 * np.pi * np.expm1(x))
+        W_Us = Ex / (2.0 * np.pi * np.expm1(x))
+        rows = []
+        for Tl in [300.0, 77.0, 20.0, 4.2]:
+            rT = TU_100 / Tl
+            sc = avg_turnaround(n_amb_scalar, x, rT, eta_5_rr) / n_Ux
+            em = avg_turnaround(n_amb_em_perp, x, rT, eta_5_rr) / n_Ux
+            rq = F_tot_bessel_1D(x, rT, "qed") / (0.5 * eta_5_rr * W_Uq)
+            rs = F_tot_bessel_1D(x, rT, "scalar") / (0.5 * eta_5_rr * W_Us)
+            eTq = eps_T_from_delta(x, rq)
+            rows.append((Tl, sc, em, rq, eTq, rs))
+            print(f"       x={x:.0f}, T_lab={Tl:5.1f} K | CM scalar n/nU={sc:8.4e} | EM_perp n/nU={em:8.4e} | "
+                  f"QED burst/U={rq:8.4e} (dT/T_U={eTq:8.4e}) | Sc burst/U={rs:8.4e}")
+
+        def qed_eT(Tl):
+            rq = F_tot_bessel_1D(x, TU_100 / Tl, "qed") / (0.5 * eta_5_rr * W_Uq)
+            return eps_T_from_delta(x, rq)
+
+        T5_sc = optimize.brentq(lambda Tl: avg_turnaround(n_amb_scalar, x, TU_100 / Tl, eta_5_rr) / n_Ux - 0.05, 1.0, 300.0, xtol=1e-3)
+        T1_sc = optimize.brentq(lambda Tl: avg_turnaround(n_amb_scalar, x, TU_100 / Tl, eta_5_rr) / n_Ux - 0.01, 1.0, 300.0, xtol=1e-3)
+        T5_q = optimize.brentq(lambda Tl: qed_eT(Tl) - 0.05, 1.0, 300.0, xtol=1e-3)
+        T1_q = optimize.brentq(lambda Tl: qed_eT(Tl) - 0.01, 1.0, 300.0, xtol=1e-3)
+        ceilings[x] = (T5_sc, T1_sc, T5_q, T1_q)
+        print(f"       x={x:.0f} T_lab ceilings: scalar n/nU<=5%:{T5_sc:.2f} K, <=1%:{T1_sc:.2f} K | "
+              f"QED burst dT/T_U<=5%:{T5_q:.2f} K, <=1%:{T1_q:.2f} K")
+
+    assert 20.5 < ceilings[1.0][0] < 21.2 and 14.5 < ceilings[5.0][0] < 15.2
+    assert 31.0 < ceilings[5.0][2] < 32.5 and 13.5 < ceilings[5.0][3] < 14.2
+
+    # Room-temperature (300 K) scaling: 1 TV/m (T_U = 713.2 K) and E_parallel required for <=1% QED bias across x in [1, 5]
+    E_1pct_300K_TVm = 0.1 * (300.0 / ceilings[5.0][3])
+    eT_1TV_x1 = eps_T_from_delta(1.0, F_tot_bessel_1D(1.0, TU_1000 / 300.0, "qed") / (0.5 * eta_5_rr * ((1.0 / (2.0 * np.pi)) * ((1.0 / (2.0 * np.pi))**2 + 1.0) / (3.0 * np.pi * np.expm1(1.0)))))
+    eT_1TV_x5 = eps_T_from_delta(5.0, F_tot_bessel_1D(5.0, TU_1000 / 300.0, "qed") / (0.5 * eta_5_rr * ((5.0 / (2.0 * np.pi)) * ((5.0 / (2.0 * np.pi))**2 + 1.0) / (3.0 * np.pi * np.expm1(5.0)))))
+    L_uni_g200 = (c**2 / a_100) * (np.cosh(6.0 + eta_5_rr) - np.cosh(6.0))
+    # Exact unidirectional-ramp ambient occupation average on xi in [6, 6 + eta_5_rr] (sin^2 window) at 100 GV/m, 300 K
+    xg_u, wg_u = np.polynomial.legendre.leggauss(32)
+    sn_u, wn_u = 0.5 * (xg_u + 1.0), 0.5 * wg_u
+    w_sin2 = np.sin(np.pi * sn_u)**2
+    gams_u = np.cosh(6.0 + eta_5_rr * sn_u)
+    uni_sc_x1 = float(np.sum(wn_u * w_sin2 * np.array([n_amb_scalar(1.0, TU_100 / 300.0, g) for g in gams_u])) / (0.5 * n_U1))
+    uni_sc_x5 = float(np.sum(wn_u * w_sin2 * np.array([n_amb_scalar(5.0, TU_100 / 300.0, g) for g in gams_u])) / (0.5 / np.expm1(5.0)))
+    uni_em_x1 = float(np.sum(wn_u * w_sin2 * np.array([n_amb_em_perp(1.0, TU_100 / 300.0, g) for g in gams_u])) / (0.5 * n_U1))
+    uni_em_x5 = float(np.sum(wn_u * w_sin2 * np.array([n_amb_em_perp(5.0, TU_100 / 300.0, g) for g in gams_u])) / (0.5 / np.expm1(5.0)))
+    assert uni_sc_x1 < 0.002 and uni_sc_x5 < 0.025 and uni_em_x5 < 0.035
+    print(f"[5.1c] Room-temperature (300 K) scaling: 1 TV/m gives QED dT/T_U={eT_1TV_x1:.4f} (x=1), {eT_1TV_x5:.4f} (x=5); "
+          f"<=1% across [1,5] requires E >= {E_1pct_300K_TVm:.2f} TV/m (T_U >= {TU_100 * 10.0 * E_1pct_300K_TVm:.0f} K)")
+    L_100_rr_cm = ((c**2 / a_100) * (gam_5_rr - 1.0)) * 1e2
+    print(f"       Unidirectional ramp (100 GV/m, 300 K, gamma_in=cosh(6)=202): L_uni = {L_uni_g200:.2e} m (vs {L_100_rr_cm:.2f} cm turnaround); "
+          f"ramp-avg n/nU = {uni_sc_x1:.4f}/{uni_sc_x5:.4f} (CM scalar x=1/5), {uni_em_x1:.4f}/{uni_em_x5:.4f} (EM_perp x=1/5)")
+
+    # 5.2 Exact sinusoidal laser half-cycle impulse bound: Delta p = 2 m_e c sinh(eta/2) <= 2 a_0 m_e c => a_0 >= sinh(eta/2)
     f_qed_1 = (1.0 * (1.0 + 1.0 / (4.0 * np.pi**2))) / (2.0 * np.pi * np.expm1(1.0))
+    assert abs(f_qed_1 - 0.094970675) < 1e-7
+    eta_10_lb, eta_10_rr = 9.853, 11.983
+    a0_5_lb = np.sinh(0.5 * eta_5_lb)
+    a0_5_rr = np.sinh(0.5 * eta_5_rr)
+    a0_10_lb = np.sinh(0.5 * eta_10_lb)
+    a0_10_rr = np.sinh(0.5 * eta_10_rr)
+    eta_max_a0_100 = 2.0 * np.arcsinh(100.0)
+    assert eta_max_a0_100 < eta_5_lb and eta_max_a0_100 < eta_10_rr
+    print(f"[5.2]  Laser half-cycle impulse bound a0 >= sinh(eta/2) (x=1 QED, f_QED(1)={f_qed_1:.5f}): "
+          f"5% KMS: a0 >= {a0_5_lb:.0f} (proven LB) / {a0_5_rr:.0f} (RR opt); "
+          f"10% KMS: a0 >= {a0_10_lb:.1f} (proven LB) / {a0_10_rr:.0f} (RR opt); "
+          f"a0=100 -> eta_max={eta_max_a0_100:.2f}")
 
-    # Laser half-cycle bound: a_0 >= 4*(cosh(eta/2) - 1)/pi
-    a0_req_5 = 4.0 * (np.cosh(0.5 * 16.87) - 1.0) / np.pi
-    a0_req_10 = 4.0 * (np.cosh(0.5 * 11.98) - 1.0) / np.pi
-    eta_max_a0_100 = 2.0 * np.arcsinh(np.pi * 100.0 / 4.0)
-    assert abs(a0_req_5 - 2931.0) < 15.0 and abs(a0_req_10 - 253.0) < 3.0
-    assert eta_max_a0_100 < 11.98
-    print(f"[5.2]  Laser half-cycle coherence bound: a0 >= {a0_req_5:.0f} (5% QED KMS), "
-          f"a0 >= {a0_req_10:.0f} (10% QED KMS); at a0=100, eta_max={eta_max_a0_100:.2f} < 11.98")
-
-    # Exact textbook over-the-barrier ionization (OBI) ceiling on bound hydrogenic ions:
-    # E_OBI = (Z^3 / 16) * e / (4*pi*eps0*a_0^2), r_dip = a_0 / Z => r_dip*a_OBI/c^2 = (Q/A)*(m_e/m_p)*(Z^2*alpha^2/16)
+    # 5.3 Exact over-the-barrier ionization (OBI) ceiling on bound hydrogenic ions (at eta_RR=16.87 and eta_LB=14.96)
     ratio_He_ion = (1.0 / 4.0) * (m_e / m_p) * (2.0**2 * alpha_fs**2 / 16.0)
     ratio_U91 = (91.0 / 238.0) * (m_e / m_p) * (92.0**2 * alpha_fs**2 / 16.0)
-    P_max_He = (4.0 / 3.0) * alpha_fs * ratio_He_ion**2 * eta_5 * f_qed_1
-    P_max_U91 = (4.0 / 3.0) * alpha_fs * ratio_U91**2 * eta_5 * f_qed_1
+    P_max_He = (4.0 / 3.0) * alpha_fs * ratio_He_ion**2 * eta_5_rr * f_qed_1
+    P_max_U91 = (4.0 / 3.0) * alpha_fs * ratio_U91**2 * eta_5_rr * f_qed_1
     assert P_max_He < 1e-19 and P_max_U91 < 1e-12
-    print(f"[5.3]  Exact OBI ionization ceiling on single-shot E1 P_exc (x=1, eta=16.87): "
-          f"He+ (Q=1,Z=2,A=4) <= {P_max_He:.2e}, U91+ (Q=91,Z=92,A=238) <= {P_max_U91:.2e}")
+    print(f"[5.3]  Exact OBI ionization ceiling on single-shot E1 P_exc (x=1, eta_RR=16.87): "
+          f"He+ <= {P_max_He:.2e}, U91+ <= {P_max_U91:.2e}")
 
-    # Platform table audit
+    # 5.4 Platform audit table (quoting BOTH proven LB L_req and RR optimal L_req)
     platforms = [
         ("Deswal et al. 2025 (cavity)",      1.0e10,               0.01,   a_0_bohr,          1),
         ("Scully et al. 2003 (cavity)",      3.0e16,               0.01,   a_0_bohr,          1),
         ("SLAC RF Linac (e-, 50 MV/m)",      e_ch * 50e6 / m_e,    3e3,    hbar / (2*m_e*c),  2),
-        ("PWFA (e-, 100 GV/m, B=53T)",       e_ch * 100e9 / m_e,   1.0,    hbar / (2*m_e*c),  2),
-        ("Vacuum TV/m (e-, 1 TV/m)",         e_ch * 1e12 / m_e,    0.01,   hbar / (2*m_e*c),  2),
-        ("Next-gen (e-, 0.01 E_S)",          0.01 * a_S,           1e-5,   hbar / (2*m_e*c),  2),
+        ("Cryo-vacuum 100 GV/m (e- spin)",   e_ch * 100e9 / m_e,   1.0,    hbar / (2*m_e*c),  2),
+        ("Vacuum 1 TV/m (e- spin)",          e_ch * 1e12 / m_e,    0.01,   hbar / (2*m_e*c),  2),
+        ("Next-gen 0.01 E_S (e- spin)",      0.01 * a_S,           1e-5,   hbar / (2*m_e*c),  2),
     ]
-    print("[5.4]  Quantitative platform audit (5% QED KMS: eta_min=16.87, gamma_sym=2303):")
+    print(f"[5.4]  Quantitative platform audit (5% QED KMS at x=1: proven LB eta={eta_5_lb:.2f}/gam={gam_5_lb:.0f}; "
+          f"RR opt eta={eta_5_rr:.2f}/gam={gam_5_rr:.0f}):")
     for name, a, L_av, r_eff, pol in platforms:
         TU = TU_per_a * a
-        L_req = (c**2 / a) * (gam_5 - 1.0)
+        L_req_lb = (c**2 / a) * (gam_5_lb - 1.0)
+        L_req_rr = (c**2 / a) * (gam_5_rr - 1.0)
         eta_av = 2.0 * np.arccosh(1.0 + a * L_av / c**2)
-        P_exc = pol * (4.0 / 3.0) * alpha_fs * (r_eff * a / c**2)**2 * eta_5 * f_qed_1
-        dE_larmor_mc2 = (2.0 / 3.0) * alpha_fs * eta_5 * (a / a_S)
-        print(f"       {name:29s} | T_U={TU:8.2e} K | eta_av={eta_av:7.2e} | L_req={L_req:8.2e} m | "
-              f"P_exc={P_exc:8.2e} | dE_L/mc2={dE_larmor_mc2:7.1e}")
+        P_exc = pol * (4.0 / 3.0) * alpha_fs * (r_eff * a / c**2)**2 * eta_5_rr * f_qed_1
+        dE_larmor_mc2 = (2.0 / 3.0) * alpha_fs * eta_5_rr * (a / a_S)
+        print(f"       {name:31s} | T_U={TU:8.2e} K | eta_av={eta_av:7.2e} | "
+              f"L_LB={L_req_lb:8.2e} m | L_RR={L_req_rr:8.2e} m | P_exc={P_exc:8.2e} | dE_L/mc2={dE_larmor_mc2:7.1e}")
 
-    # Verify Deswal 2025 vs Bailey-Nilsson-Star 2026 sensitivity gap (>10^5 rapidity / >10^12 length shortfall)
+    # Verify Deswal 2025 shortfall & collinear E||B 100 GV/m benchmark
     eta_deswal = 2.0 * np.arccosh(1.0 + 1.0e10 * 0.01 / c**2)
-    L_req_deswal = (c**2 / 1.0e10) * (gam_5 - 1.0)
-    assert eta_deswal < 1e-4 and L_req_deswal > 2e10
-    # Verify collinear E||B at 100 GV/m: B_parallel = kB*T_U / (2*mu_B) ~ 53 T
-    mu_B = e_ch * hbar / (2.0 * m_e)
-    TU_pwfa = TU_per_a * (e_ch * 100e9 / m_e)
-    B_par_pwfa = kB * TU_pwfa / (2.0 * mu_B)
-    assert abs(B_par_pwfa - 53.0) < 0.5
-    print(f"[5.5]  Collinear E||B electron-spin benchmark (100 GV/m): T_U={TU_pwfa:.2f} K, "
-          f"B_parallel(x=1)={B_par_pwfa:.2f} T, L_req(5% sym)={((c**2)/(e_ch*100e9/m_e))*(gam_5-1):.4f} m")
+    L_req_deswal_lb = (c**2 / 1.0e10) * (gam_5_lb - 1.0)
+    L_req_deswal_rr = (c**2 / 1.0e10) * (gam_5_rr - 1.0)
+    assert eta_deswal < 1e-4 and L_req_deswal_lb > 7.9e9 and L_req_deswal_rr > 2.0e10
+    B_par_100 = kB * TU_100 / (2.0 * mu_B)
+    L_100_lb = (c**2 / a_100) * (gam_5_lb - 1.0)
+    L_100_rr = (c**2 / a_100) * (gam_5_rr - 1.0)
+    assert abs(B_par_100 - 53.09) < 0.05
+    print(f"[5.5]  Collinear E||B electron-spin benchmark (100 GV/m): T_U={TU_100:.2f} K, "
+          f"B_parallel(x=1)={B_par_100:.2f} T, L_LB={L_100_lb*1e3:.2f} mm, L_RR={L_100_rr*1e2:.2f} cm; "
+          f"requires T_lab <= {ceilings[5.0][2]:.1f} K (<=5% QED bias) / <= {ceilings[5.0][3]:.1f} K (<=1% QED bias) across x in [1,5]")
 
 
 def main():

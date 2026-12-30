@@ -5,27 +5,30 @@ Discrepancy between cesium (Parker et al. 2018) and rubidium (Morel et al. 2020)
 atom-interferometry determinations of the fine-structure constant alpha.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY.
-No network access, no external files, fully deterministic (seed=42).
+No network access, no external files, fully deterministic (seeds 42, 123, 456).
 
 Modules:
-  1. CODATA 2022 (Tables I, XVI, XXIII) + post-2024 QED-resolved (AHHN24 + Volkov24)
-     covariance-propagated tension decomposition across Rb-20, Cs-18, and Fan et al.
-     (2023) a_e.
+  1. CODATA 2022 (Tables I, XVIII, XXV, XXVI, XXXIII) + post-2024 QED-resolved
+     (AHHN24 + Volkov24) covariance-propagated tension decomposition across Rb-20,
+     Cs-18, and Fan et al. (2023) a_e.
   2. Exact path-integral audit of Parker (2018) Supp. Sec. 3 (5-pulse wavevector
      sensitivity) & Sec. 4A (gravity gradient, verified against Zhong et al. 2020,
      arXiv:1901.03487, Eqs. (5)-(6)), plus 60-digit exact retarded-phase and
      relativistic-action finite-c/Doppler/chirp audit of both experiments.
   3. Non-perturbative paraxial speckle integration-by-parts (IBP) identity,
      counterexample showing equal unweighted gradient means do not remove the
-     P(I)-weighted second term, sufficient sign conditions (distribution-free
-     super-square-root condition I P'/P >= 1/2 on Parker's Floquet Bloch survival;
-     exact conditional symmetry for circularly symmetric complex Gaussian Rician
-     speckle; Fresnel propagation decay; and distribution-free positive upper bound
-     for Parker's beam), Morel (2020) speckle re-analysis (uniform-beam Bade-Stein
-     sensitivity to unknown eta_max and r_09, radial-beam normalization-invariant
-     log-slope scaling, and Config A vs. Config D Floquet threshold scaling),
-     Parker Fig. S4 / Sec. 3 / 2D transfer functions, and 30-state multi-port n=5
-     Bragg TDSE (Parker 2016 Eq. (3), Fig. 4 & Table I).
+     P(I)-weighted second term, restricted sufficient sign conditions & Condition 3
+     single-scale Gaussian CCD bounds (exact distribution-free symbolic 1/f_surv
+     inequality + constructive segregated-gradient counterexample violating the
+     unweighted value; stationary-Gaussian anti-correlation proof justifying
+     weighted <= unweighted for stationary fluctuations; non-attenuation of the
+     static quadratic term under transverse thermal motion; paraxial z-propagation
+     collapse; boxcar-null spectral caveat; and full static-plane & 1/D ceilings),
+     Morel (2020) speckle re-analysis (uniform-beam Bade-Stein sensitivity to
+     unknown eta_max and r_09, radial-beam normalization-invariant log-slope
+     scaling, and Config A vs. Config D Floquet threshold scaling), Parker Fig. S4
+     / Sec. 3 / 2D transfer functions, and 30-state multi-port n=5 Bragg TDSE
+     (Parker 2016 Eq. (3), Fig. 4 & Table I).
   4. Open-boundary Wannier-Stark Floquet multi-band Bloch TDSE audit of both
      Parker (2018) Cs (N=125) and Morel (2020) Rb (N=500, 250).
   5. Summary assertions and timing.
@@ -104,14 +107,15 @@ def run_module_1() -> dict:
     c_SI = 299792458.0
 
     # CODATA 2022 inputs (Mohr et al., Rev. Mod. Phys. 97, 025002 (2025), arXiv:2409.03787)
-    # Tables I (relative atomic masses), XVI (electron anomaly coefficients), XXIII (input data)
-    R_inf, u_R_inf = 10973731.568157, 1.2e-5               # m^-1
-    Ar_e, u_Ar_e = 5.485799090441e-4, 9.7e-15              # dimensionless
-    Ar_Rb87, u_Ar_Rb87 = 86.9091805291, 6.5e-9             # AME2020 / CODATA 2022 Table I, XXIII (D5)
-    Ar_Cs133, u_Ar_Cs133 = 132.9054519585, 8.6e-9          # AME2020 / CODATA 2022 Table I, XXIII (D6)
-    r_Rb_Cs = 0.1032                                       # CODATA 2022 Table I / XXIII r(D5, D6)
+    # Tables I (relative atomic masses), XVIII (electron anomaly QED coefficients),
+    # XXV (input data), XXVI (input correlation coefficients), XXXIII (recommended values)
+    R_inf, u_R_inf = 10973731.568157, 1.2e-5               # m^-1 (Table XXXIII)
+    Ar_e, u_Ar_e = 5.485799090441e-4, 9.7e-15              # dimensionless (Table XXXIII)
+    Ar_Rb87, u_Ar_Rb87 = 86.9091805291, 6.5e-9             # AME2020 / CODATA 2022 Table I, XXV (D5)
+    Ar_Cs133, u_Ar_Cs133 = 132.9054519585, 8.6e-9          # AME2020 / CODATA 2022 Table I, XXV (D6)
+    r_Rb_Cs = 0.1032                                       # CODATA 2022 Table I / XXVI r(D5, D6)
 
-    # Recoil determinations (CODATA 2022 Table XXIII: D3 and D4)
+    # Recoil determinations (CODATA 2022 Table XXV: D3 and D4)
     # Morel et al., Nature 588, 61 (2020), hal-03107990
     hm_Rb87, u_hm_Rb87 = 4.59135925890e-9, 0.65e-18        # m^2 s^-1
     # Parker et al., Science 360, 191 (2018), arXiv:1812.04130
@@ -183,7 +187,7 @@ def run_module_1() -> dict:
     # Electron magnetic moment a_e (Fan et al., PRL 130, 071801 (2023), arXiv:2209.13084)
     ae_exp, u_ae_exp = 1.15965218059e-3, 0.13e-12
 
-    # CODATA 2022 QED & SM theory inputs (Table XVI & hadronic vacuum polarization section)
+    # CODATA 2022 QED & SM theory inputs (Table XVIII & hadronic vacuum polarization section)
     C2 = 0.5
     C4 = -0.32847844400
     C6 = 1.181234017
@@ -406,7 +410,6 @@ def run_module_2() -> dict:
     # Verified against Zhong et al. (2020, arXiv:1901.03487) Eqs. (5)-(6):
     #   Eq. (5): Phi = -2 n T [w_m - 8 w_r (n+N) - w_r gamma C_{IJ,T}] + phi_{IJ}
     #   Eq. (6): C_{BD,T} = (2/3) n (2 T^2 + 3 T T' + 3 T'^2) + (4/3) N (T^2 + 3 T T2' + 3 T2'^2)
-    # Multiplying C_{BD,T} by 2 n w_r T gamma gives the O(gamma) phase below.
     def exact_gg_phase(n, N, T, T1p, T2p, gamma):
         w = math.sqrt(gamma) if gamma > 0.0 else 0.0
         t_times = [0.0, T, T + T1p, T + T1p + T2p, 2.0 * T + T1p + T2p]
@@ -448,7 +451,6 @@ def run_module_2() -> dict:
     for N_g in [0.0, 125.0, 200.0]:
         dphi_gam_num = (exact_gg_phase(5.0, N_g, T_g, T1_g, T2_g, gam_eps)
                         - exact_gg_phase(5.0, N_g, T_g, T1_g, T2_g, 0.0)) / gam_eps
-        # Analytical O(gamma) formula matching Zhong et al. (2020, arXiv:1901.03487) Eqs. (5)-(6):
         exact_gg = (
             (4.0 / 3.0) * 5.0**2 * wr * T_g * (2 * T_g**2 + 3 * T_g * Tp_g + 3 * Tp_g**2)
             + (8.0 / 3.0) * 5.0 * N_g * wr * T_g * (T_g**2 + 3 * T_g * T2_g + 3 * T2_g**2)
@@ -569,8 +571,11 @@ def run_module_2() -> dict:
     NB_D = D(500)
     vr_Rb = hm_Rb_D * kB0_D
 
-    def morel_60digit_4spec(v0_up, v0_dn):
+    wr_Rb_D = hm_Rb_D * kR0_D * kR0_D / D(2)
+
+    def morel_60digit_4spec(v0_up, v0_dn, tuned_beam="absorbed", include_4wr=True):
         beta_mag = D(2) * kR0_D * g_Rb
+        w0_base = w_hfs_Rb + (D(4) * wr_Rb_D if include_4wr else D(0))
         dw_R0_list = []
         for eps_R in (+1, -1):
             for eps_B in (+1, -1):
@@ -587,20 +592,30 @@ def run_module_2() -> dict:
 
                         def int_wR(tau):
                             if seg == 1:
-                                return (w_hfs_Rb + dw_init) * tau + D("0.5") * b_R * tau * tau
-                            return (w_hfs_Rb + dw_init + dw_step) * tau + D("0.5") * b_R * (tau - T_Rb) ** 2
+                                return (w0_base + dw_init) * tau + D("0.5") * b_R * tau * tau
+                            return (w0_base + dw_init + dw_step) * tau + D("0.5") * b_R * (tau - T_Rb) ** 2
 
                         def wR_at(tau):
                             if seg == 1:
-                                return w_hfs_Rb + dw_init + b_R * tau
-                            return w_hfs_Rb + dw_init + dw_step + b_R * (tau - T_Rb)
+                                return w0_base + dw_init + b_R * tau
+                            return w0_base + dw_init + dw_step + b_R * (tau - T_Rb)
 
-                        if eps_R == +1:
-                            ph = D(2) * w1_Rb * z / c_D - int_wR(tu)
-                            K = (D(2) * w1_Rb + wR_at(tu)) / c_D
+                        if tuned_beam == "absorbed":
+                            # Swept higher-frequency beam (w2 = w1 + wR): k_eff = (2*w1 + wR)/c
+                            if eps_R == +1:
+                                ph = D(2) * w1_Rb * z / c_D - int_wR(tu)
+                                K = (D(2) * w1_Rb + wR_at(tu)) / c_D
+                            else:
+                                ph = -D(2) * w1_Rb * z / c_D - int_wR(td)
+                                K = -(D(2) * w1_Rb + wR_at(td)) / c_D
                         else:
-                            ph = -D(2) * w1_Rb * z / c_D - int_wR(td)
-                            K = -(D(2) * w1_Rb + wR_at(td)) / c_D
+                            # Swept lower-frequency beam (w1_swept = w2 - wR): k_eff = (2*w2 - wR)/c
+                            if eps_R == +1:
+                                ph = D(2) * w1_Rb * z / c_D - int_wR(td)
+                                K = (D(2) * w1_Rb - wR_at(td)) / c_D
+                            else:
+                                ph = -D(2) * w1_Rb * z / c_D - int_wR(tu)
+                                K = -(D(2) * w1_Rb - wR_at(tu)) / c_D
                         return ph, K
 
                     def run_rb(kicks):
@@ -636,15 +651,17 @@ def run_module_2() -> dict:
                     dw -= f0 / (f1 - f0)
                 dw_R0_list.append((eps_R, eps_B, dw))
 
-        kR_zv = (D(2) * w1_Rb + w_hfs_Rb) / (D(2) * c_D)
+        sgn = D(1) if tuned_beam == "absorbed" else D(-1)
+        kR_zv = (D(2) * w1_Rb + sgn * w0_base) / (D(2) * c_D)
         hm_meas = (sum(abs(x[2]) for x in dw_R0_list) / D(4)) / (D(4) * NB_D * kB0_D * kR_zv)
         err_hm_raw_ppb = float((hm_meas - hm_Rb_D) / hm_Rb_D) * 1e9
-        kR_rec_shift_ppb = float(D(2) * vr_Rb / c_D) * 1e9
+        recoil_sep_ppb = float(sgn * D(2) * vr_Rb / c_D) * 1e9
         df_pp = float(dw_R0_list[0][2] / (D(2) * pi_D))
         df_mp = float(dw_R0_list[2][2] / (D(2) * pi_D))
-        return df_pp, df_mp, err_hm_raw_ppb, kR_rec_shift_ppb, err_hm_raw_ppb - kR_rec_shift_ppb
+        return df_pp, df_mp, err_hm_raw_ppb, recoil_sep_ppb, err_hm_raw_ppb - recoil_sep_ppb
 
-    m_fp, m_fm, morel_raw_hm_ppb, morel_rec_ppb, morel_resid_hm_ppb = morel_60digit_4spec(-8.0, -1.5)
+    m_fp, m_fm, morel_raw_hm_ppb, morel_rec_ppb, morel_resid_hm_ppb = morel_60digit_4spec(-8.0, -1.5, "absorbed", True)
+    _, _, morel_raw_dn_ppb, morel_rec_dn_ppb, morel_resid_dn_ppb = morel_60digit_4spec(-8.0, -1.5, "emitted", True)
     print("\n2C. 60-digit retarded-phase / Doppler / frequency-chirp / relativistic-action audit:")
     print(f"    Parker (2018) pure wm/c (v0=0, g=0, no ramp):             {pk_pure_wm:+.6f} ppb in h/m")
     print(f"    Parker (2018) Sec. 10 Phi_(dk) (v0=0, g=9.8, with ramp):  {pk_g_ramp:+.6f} ppb in h/m (no-ramp: {pk_g_noramp:+.6f})")
@@ -653,10 +670,10 @@ def run_module_2() -> dict:
     print(f"    Parker (2018) mirror z_M (1.6m vs 5.0m) invariance:       {zM_diff:+.3e} ppb in h/m")
     print(f"    Parker (2018) relativistic v^4/(8c^2) action shift:       {rel_diff:+.3e} ppb in h/m")
     print(f"    Morel  (2020) asymmetric elevator (v0=-8.0 vs -1.5 m/s):  df(+1,+1)={m_fp:+.2f} Hz, df(-1,+1)={m_fm:+.2f} Hz")
-    print(f"    Morel  (2020) 4-spectrum raw finite-c residual:           {morel_raw_hm_ppb:+.6f} ppb in h/m "
+    print(f"    Morel  (2020) 4-spectrum raw finite-c residual (abs/emit): {morel_raw_hm_ppb:+.6f} / {morel_raw_dn_ppb:+.6f} ppb in h/m "
           f"({0.5*morel_raw_hm_ppb:+.6f} ppb in alpha)")
-    print(f"    Morel  (2020) after zero-v Raman k_R (2 v_r/c = {morel_rec_ppb:.6f} ppb): "
-          f"{morel_resid_hm_ppb:+.3e} ppb in h/m")
+    print(f"    Morel  (2020) after +/-2 v_r/c arm-sep term ({morel_rec_ppb:+.6f} ppb): "
+          f"{morel_resid_hm_ppb:+.3e} / {morel_resid_dn_ppb:+.3e} ppb in h/m")
 
     assert abs(pk_pure_wm - (-0.058749)) < 1e-4
     assert abs(doppler_pure - (-6.671282)) < 1e-4
@@ -664,7 +681,7 @@ def run_module_2() -> dict:
     assert abs(dual_bloch_diff) < 1e-6
     assert abs(zM_diff) < 1e-6
     assert abs(rel_diff) < 1e-5
-    assert abs(morel_resid_hm_ppb) < 1e-4
+    assert abs(morel_resid_hm_ppb) < 1e-4 and abs(morel_resid_dn_ppb) < 1e-4
 
     return {
         "max_err_5pulse": max_err_5pulse,
@@ -742,7 +759,6 @@ def run_module_3() -> dict:
         term1 = -(1.0 / k_Cs**2) * np.mean(I * dP * gradA_over_A_sq) / meanP
         term2 = (0.5 / k_Cs**2) * np.mean(P * (gradA_over_A_sq - gradphi_sq)) / meanP
         rhs = term1 + term2
-        # Verify (IBP-2) identically equals (IBP-1)
         u1 = (1.0 / k_Cs**2) * np.mean((0.5 * P - I * dP) * gradA_over_A_sq) / meanP
         u2 = -(0.5 / k_Cs**2) * np.mean(P * gradphi_sq) / meanP
         assert abs((u1 + u2) - rhs) <= 1e-14 * max(abs(rhs), 1e-18)
@@ -769,7 +785,7 @@ def run_module_3() -> dict:
     assert err_bloch < 1e-5 and err_bragg < 1e-5
     assert lhs_bloch < 0.0 and lhs_bragg > 0.0
 
-    # 3A-i. Counterexample (Reviewer Point 1): equal unweighted means <|grad ln A|^2> = <|grad phi|^2>
+    # 3A-i. Counterexample (Round 1): equal unweighted means <|grad ln A|^2> = <|grad phi|^2>
     # do NOT remove T2 because T2 is weighted by P(I).
     N1d = 4096
     x1d = np.linspace(0.0, 2.0 * np.pi, N1d, endpoint=False)
@@ -820,7 +836,7 @@ def run_module_3() -> dict:
         pk_logslopes[U0] = (P0, dlnP_dlnU)
         print(f"      U0={U0:4.1f} Er: P_125 = {P0:.5f}, d(ln P_125)/d(ln U0) = {dlnP_dlnU:+7.3f} "
               f"({'PASS >= 0.5' if dlnP_dlnU >= 0.5 else 'below 0.5'})")
-    # Find crossing U0 where d(ln P_125)/d(ln U0) = 0.5
+
     def slope_minus_half(U0):
         _, Pp, _, _, _ = ws_floquet_solve(U0 * 1.005, s_osc_pk, 125, M_trunc=16, n_steps=80)
         _, Pm, _, _, _ = ws_floquet_solve(U0 * 0.995, s_osc_pk, 125, M_trunc=16, n_steps=80)
@@ -832,7 +848,6 @@ def run_module_3() -> dict:
     assert U0_crit_pk > 14.4 and P_crit_pk > 0.94
 
     # 3A-iii. Condition 2 (Circularly symmetric complex Gaussian Rician speckle: E[T2] = 0 for ANY P(I))
-    # Verify across 40 independent realizations at sig_s = 0.005, 0.05, 0.20 with P = I^0.05!
     print("\n    [Condition 2 — Circularly symmetric Rician speckle (E[|grad ln A|^2 - |grad phi|^2 | I] = 0, P = I^0.05)]:")
     Ng_r = 128
     L_r = 4.0e-3
@@ -879,9 +894,9 @@ def run_module_3() -> dict:
         print(f"      sig_s={sig_s:.3f} (40 runs): E[T1]={m_t1:+9.4f} ppb | E[T2]={m_t2:+8.4f} +/- {se_t2:.4f} ppb (|z|={z_t2:.2f}) | E[tot]={np.mean(tot_list):+9.4f} ppb")
         assert z_t2 < 3.0 and np.mean(tot_list) < 0.0
 
-    # Also check Fresnel propagation of pure amplitude screen & pure phase screen vs z / (k l^2)
+    # Fresnel propagation mixing check (l = 80 um, z_l = 4.72 cm)
     l_fr = 80.0e-6
-    z_l_fr = k_Cs * l_fr**2  # 4.72 cm
+    z_l_fr = k_Cs * l_fr**2
     psd_fr = np.exp(-0.25 * l_fr**2 * K2r)
     w_fr = rng_r.standard_normal((Ng_r, Ng_r)) + 1j * rng_r.standard_normal((Ng_r, Ng_r))
     scr = np.real(np.fft.ifft2(w_fr * np.sqrt(psd_fr)))
@@ -908,17 +923,146 @@ def run_module_3() -> dict:
             pts.append(f"z/z_l={zm:4.1f}:{totz:+7.2f}ppb")
         print(f"      {kind:<24s}: " + " | ".join(pts))
 
+    # 3A-iv. Condition 3 Mathematical & Physical Audits (Addressing Revision Round 2 Point 2):
+    #   (a) Constructive segregated-gradient counterexample showing unweighted 0.5<|dlnA|^2>
+    #       FAILS without a stationarity/independence assumption, while 1/f_surv holds.
+    #   (b) Stationary Gaussian anti-correlation verification: E[|grad ln A|^2 | I] = E[|grad a|^2]/I
+    #       is strictly decreasing in I => E[P |grad ln A|^2]/E[P] <= E[|grad ln A|^2] for any P'>=0.
+    #   (c) Non-attenuation of static quadratic mean <|grad ln A|^2> under transverse thermal motion.
+    #   (d) Paraxial z-propagation collapse of pure-amplitude modulation (z_l = 0.184 mm at l=5 um).
+    #   (e) Exact zero of the 5x5 CCD boxcar transfer function at q_x = 2*pi/L (no spectrum-free bound).
+    print("\n    [Condition 3 Audits — Weighted vs. Unweighted, Stationary Anti-Correlation, Thermal Non-Attenuation & z-Collapse]:")
+
+    # (a) Constructive segregated-gradient pure-amplitude counterexample (k = 1)
+    N_seg = 16384
+    x_seg = np.linspace(0.0, 2.0 * np.pi, N_seg, endpoint=False)
+    k_seg = 2.0 * np.pi * np.fft.fftfreq(N_seg, d=2.0 * np.pi / N_seg)
+    f_tgt = 0.077
+    s_out = 0.5 * (1.0 + np.tanh(20.0 * (np.cos(x_seg) - math.cos(math.pi * f_tgt))))
+    s_in = 0.5 * (1.0 + np.tanh(40.0 * (np.cos(x_seg) - math.cos(math.pi * f_tgt * 0.65))))
+    lnA_seg = 0.25 * s_out + 0.02 * s_in * np.cos(800.0 * x_seg)
+    I_seg = np.exp(2.0 * lnA_seg)
+    dlnA_seg = np.real(np.fft.ifft(1j * k_seg * np.fft.fft(lnA_seg)))
+    d2lnA_seg = np.real(np.fft.ifft(-(k_seg**2) * np.fft.fft(lnA_seg)))
+    dk_seg = 0.5 * (d2lnA_seg + dlnA_seg**2)  # pure amplitude modulation (phi = 0)
+    P_seg = 0.5 * (1.0 + np.tanh((I_seg - 1.25) / 0.04))
+    f_surv_seg = float(np.mean(P_seg) / np.max(P_seg))
+    lhs_seg = float(np.mean(P_seg * dk_seg) / np.mean(P_seg))
+    unwt_seg = float(0.5 * np.mean(dlnA_seg**2))
+    wt_seg = float(0.5 * np.mean(P_seg * dlnA_seg**2) / np.mean(P_seg))
+    fsurv_seg = unwt_seg / f_surv_seg
+    assert lhs_seg > 4.0 * unwt_seg and lhs_seg <= wt_seg <= fsurv_seg + 1e-9
+    print(f"      (a) Segregated pure-amp counterexample (f_surv={f_surv_seg:.4f}, 1/f_surv={1/f_surv_seg:.2f}x):")
+    print(f"          <P dk>/<P> = {lhs_seg:+.4f} vs unweighted 0.5<|dlnA|^2> = {unwt_seg:+.4f} ({lhs_seg/unwt_seg:.2f}x violation!)")
+    print(f"          P-weighted = {wt_seg:+.4f} <= 1/f_surv ceiling = {fsurv_seg:+.4f} (HOLDS)")
+
+    # (b) Stationary Gaussian anti-correlation verification (30 runs, f_surv = 0.10):
+    #     pure-amp A=1+a (E[|grad a|^2/I] decreasing => <1), Rician E=1+Es (E[|grad Es|^2/(2I)] decreasing => <1),
+    #     and log-normal A=exp(chi) (E[|grad chi|^2] constant, strictly non-vanishing => equality = 1).
+    rng_c3 = np.random.default_rng(456)
+    psd_c3 = np.exp(-0.25 * (80.0e-6) ** 2 * K2r)
+    ratios_amp_c3, ratios_ric_c3, ratios_ln_c3 = [], [], []
+    n_c3 = 30
+    for _ in range(n_c3):
+        wa = rng_c3.standard_normal((Ng_r, Ng_r)) + 1j * rng_c3.standard_normal((Ng_r, Ng_r))
+        aa = np.real(np.fft.ifft2(wa * np.sqrt(psd_c3)))
+        aa *= 0.05 / np.std(aa)
+        Aa = 1.0 + aa
+        Ia = Aa**2
+        Aaf = np.fft.fft2(Aa)
+        ga2a = (np.real(np.fft.ifft2(1j * KXr * Aaf)) ** 2 + np.real(np.fft.ifft2(1j * KYr * Aaf)) ** 2) / Ia
+        Pa = (Ia >= np.quantile(Ia, 0.90)).astype(float)
+        ratios_amp_c3.append(float((np.mean(Pa * ga2a) / np.mean(Pa)) / np.mean(ga2a)))
+
+        wr_f = (rng_c3.standard_normal((Ng_r, Ng_r)) + 1j * rng_c3.standard_normal((Ng_r, Ng_r))) / math.sqrt(2.0)
+        Es_c3 = np.fft.ifft2(wr_f * np.sqrt(psd_c3))
+        Es_c3 *= 0.10 / math.sqrt(float(np.mean(np.abs(Es_c3) ** 2)))
+        Ar_c3 = np.abs(1.0 + Es_c3)
+        Ir_c3 = Ar_c3**2
+        Arf = np.fft.fft2(Ar_c3)
+        ga2_c3 = (np.real(np.fft.ifft2(1j * KXr * Arf)) ** 2 + np.real(np.fft.ifft2(1j * KYr * Arf)) ** 2) / Ir_c3
+        Pr_c3 = (Ir_c3 >= np.quantile(Ir_c3, 0.90)).astype(float)
+        ratios_ric_c3.append(float((np.mean(Pr_c3 * ga2_c3) / np.mean(Pr_c3)) / np.mean(ga2_c3)))
+
+        wln = rng_c3.standard_normal((Ng_r, Ng_r)) + 1j * rng_c3.standard_normal((Ng_r, Ng_r))
+        chi_ln = np.real(np.fft.ifft2(wln * np.sqrt(psd_c3)))
+        chi_ln *= 0.05 / np.std(chi_ln)
+        chif = np.fft.fft2(chi_ln)
+        ga2_ln = np.real(np.fft.ifft2(1j * KXr * chif)) ** 2 + np.real(np.fft.ifft2(1j * KYr * chif)) ** 2
+        I_ln = np.exp(2.0 * chi_ln)
+        P_ln = (I_ln >= np.quantile(I_ln, 0.90)).astype(float)
+        ratios_ln_c3.append(float((np.mean(P_ln * ga2_ln) / np.mean(P_ln)) / np.mean(ga2_ln)))
+
+    rat_amp_m, rat_amp_se = float(np.mean(ratios_amp_c3)), float(np.std(ratios_amp_c3, ddof=1) / math.sqrt(n_c3))
+    rat_ric_m, rat_ric_se = float(np.mean(ratios_ric_c3)), float(np.std(ratios_ric_c3, ddof=1) / math.sqrt(n_c3))
+    rat_ln_m, rat_ln_se = float(np.mean(ratios_ln_c3)), float(np.std(ratios_ln_c3, ddof=1) / math.sqrt(n_c3))
+    assert rat_amp_m < 0.90 and rat_ric_m < 0.90 and abs(rat_ln_m - 1.0) < 3.0 * rat_ln_se
+    print(f"      (b) Stationary Gaussian anti-correlation (30 runs, f_surv=0.10, Chebyshev):")
+    print(f"          Pure-amp A=1+a (sig_a=5%):  weighted/unweighted <|grad ln A|^2> = {rat_amp_m:.4f} +/- {rat_amp_se:.4f} (< 1)")
+    print(f"          Rician E=1+Es (sig_s=10%):  weighted/unweighted <|grad ln A|^2> = {rat_ric_m:.4f} +/- {rat_ric_se:.4f} (< 1)")
+    print(f"          Log-normal A=e^chi (5%):    weighted/unweighted <|grad ln A|^2> = {rat_ln_m:.4f} +/- {rat_ln_se:.4f} (= 1, exact equality)")
+    print(f"          Additive stray light on I_bg >= 0.85 I_0 core: max center-normalized factor = 1/0.85 = {1.0/0.85:.4f}x")
+
+    # (c) Thermal trajectory-averaging non-attenuation check on pure-amplitude modulation (P=1)
+    x_th = np.linspace(0.0, 2.0 * np.pi, 4096, endpoint=False)
+    eps_th, q_th = 0.05, 10.0
+    dk_static_th = 0.5 * (-eps_th * q_th**2 * np.cos(q_th * x_th)) / (1.0 + eps_th * np.cos(q_th * x_th))
+    t_th = np.linspace(0.0, 1.0, 200, endpoint=False)
+    d_th_shift = 20.0 * (2.0 * np.pi / q_th)
+    dk_bar_th = np.mean(
+        [0.5 * (-eps_th * q_th**2 * np.cos(q_th * (x_th + d_th_shift * t))) / (1.0 + eps_th * np.cos(q_th * (x_th + d_th_shift * t))) for t in t_th],
+        axis=0,
+    )
+    th_ratio = float(np.mean(dk_bar_th) / np.mean(dk_static_th))
+    assert abs(th_ratio - 1.0) < 1e-12
+    print(f"      (c) Thermal trajectory average of pure-amp <dk>_(P=1) over 20 periods: ratio = {th_ratio:.6f} (UNATTENUATED; T_Bloch invalid for static quadratic term)")
+
+    # (d) Paraxial z-propagation collapse of pure-amplitude screen on a RESOLVED 256x256 grid
+    #     (L=1.28 mm, dx=5 um = l/4 for l=20 um => PSD(k_Nyq)=7.2e-18; z_l(5um)=0.184mm, z_l(20um)=2.95mm).
+    #     Exact analytic weak-screen law: E[dk_rel(z)] / E[dk_rel(0)] = (1 - 16(z/z_l)^2) / (1 + 16(z/z_l)^2)^2.
+    z_l_5um = k_Cs * (5.0e-6) ** 2
+    l_pzc = 20.0e-6
+    z_l_20um = k_Cs * l_pzc**2
+    Ng_pzc = 256
+    L_pzc = 1.28e-3
+    dx_pzc = L_pzc / Ng_pzc
+    kx_pzc = 2.0 * np.pi * np.fft.fftfreq(Ng_pzc, d=dx_pzc)
+    KXp, KYp = np.meshgrid(kx_pzc, kx_pzc, indexing="ij")
+    K2p = KXp**2 + KYp**2
+    psd_pzc = np.exp(-0.25 * l_pzc**2 * K2p)
+    rng_pzc = np.random.default_rng(456)
+    w_pzc = rng_pzc.standard_normal((Ng_pzc, Ng_pzc)) + 1j * rng_pzc.standard_normal((Ng_pzc, Ng_pzc))
+    a_pzc = np.real(np.fft.ifft2(w_pzc * np.sqrt(psd_pzc)))
+    a_pzc *= 0.01 / np.std(a_pzc)
+    Epzc_f0 = np.fft.fft2(1.0 + a_pzc)
+    dk0_ana_pzc = (0.5 / k_Cs**2) * (4.0 * 0.01**2 / l_pzc**2) * 1e9
+    pzc_vals = {}
+    pzc_strs = []
+    for zm in [0.0, 0.25, 0.5, 2.0, 5.0, 10.0]:
+        Ez_p = np.fft.ifft2(Epzc_f0 * np.exp(-1j * K2p * (zm * z_l_20um) / (2.0 * k_Cs)))
+        Az_p = np.abs(Ez_p)
+        Iz_p = Az_p**2
+        Af_p = np.fft.fft2(Az_p)
+        ga2_p = (np.real(np.fft.ifft2(1j * KXp * Af_p)) ** 2 + np.real(np.fft.ifft2(1j * KYp * Af_p)) ** 2) / Iz_p
+        Ef_p = np.fft.fft2(Ez_p)
+        gp2_p = (np.imag(np.conj(Ez_p) * np.fft.ifft2(1j * KXp * Ef_p)) / Iz_p) ** 2 + (np.imag(np.conj(Ez_p) * np.fft.ifft2(1j * KYp * Ef_p)) / Iz_p) ** 2
+        dk_p1 = 0.5 / k_Cs**2 * float(np.mean(ga2_p - gp2_p)) * 1e9
+        dk_ana = dk0_ana_pzc * (1.0 - 16.0 * zm**2) / ((1.0 + 16.0 * zm**2) ** 2)
+        pzc_vals[zm] = dk_p1
+        pzc_strs.append(f"z/z_l={zm:4.2f}:{dk_p1:+6.3f}({dk_ana:+6.3f})")
+    assert abs(pzc_vals[0.0] - dk0_ana_pzc) < 0.05 * dk0_ana_pzc and abs(pzc_vals[2.0]) < 0.05 * pzc_vals[0.0]
+    print(f"      (d) Paraxial z-collapse (256x256 dx=5um, z_l(5um)={z_l_5um*1e3:.3f}mm, l=20um z_l={z_l_20um*1e3:.2f}mm, sig_a=1%, P=1; sim(analytic) ppb):")
+    print("          " + " | ".join(pzc_strs))
+
+    # (e) Boxcar null check: sinc^2(q_x L / 2) = 0 at q_x = 2*pi/L (L = 31.25 um)
+    L_box_um = 31.25
+    q_null = 2.0 * math.pi / L_box_um
+    sinc_null = float(np.sinc((q_null * L_box_um / 2.0) / math.pi) ** 2)
+    assert sinc_null < 1e-30
+    print(f"      (e) 5x5 CCD boxcar null at lambda_s = L = {L_box_um:.2f} um (q_x=2pi/L): |H_box|^2 = {sinc_null:.2e} (precludes spectrum-free bound)")
+
     # -------------------------------------------------------------------------
-    # 3B. Morel (2020) Speckle Re-Analysis (Addressing Reviewer Point 2)
-    #     NO claim of independent confirmation! We show:
-    #       (i) Uniform-beam Bade-Stein sensitivity to unknown absolute eta_max in [0.50, 1.00]
-    #           and relative survival r_09 = N(0.9)/N(1.0) in [0.95, 0.98] from Ext. Data Fig. 4b,
-    #           using proper differential calibration Delta_obs = da(0.5) - da(1.0) = -0.50 ppb.
-    #      (ii) Radially varying Gaussian-beam + Gaussian-cloud model using the exact
-    #           normalization-invariant identity S_Bloch(I0) = d(ln N_rel)/d(ln I0),
-    #           where unknown eta_max cancels identically.
-    #     (iii) Independent Floquet threshold cross-check between Morel Config A
-    #           (N_B=500, tau_osc=12us) and Config D (N_B=250, tau_osc=24us).
+    # 3B. Morel (2020) Speckle Re-Analysis (NOT independent confirmation)
     # -------------------------------------------------------------------------
     def inv_mills(eta):
         if eta >= 1.0:
@@ -940,12 +1084,10 @@ def run_module_3() -> dict:
             row.append(f"r09={r09:.2f}:{da:+.4f}")
         print(f"        eta_max={eta_max:.2f} (eta50={0.60*eta_max:.2f}): " + " | ".join(row))
 
-    # Explicitly confirm Reviewer Point 2's numerical checks at eta_max = 1.00
     assert abs(morel_bs_diff[(1.00, 0.95)] - (-0.0843)) < 1e-3
     assert abs(morel_bs_diff[(1.00, 0.98)] - (-0.0384)) < 1e-3
-    assert abs(morel_bs_diff[(0.50, 0.95)]) > 1.10  # unconstrained if eta_max is unknown!
+    assert abs(morel_bs_diff[(0.50, 0.95)]) > 1.10
 
-    # (ii) Radially varying Gaussian-beam + Gaussian-cloud model (normalization-invariant S = d ln N_rel / d ln I)
     print("    (ii) Radial-beam normalization-invariant model fitted to Ext. Data Fig. 4b (N_rel(0.5)=0.60, N_rel(0.9)=r09):")
     morel_radial = {}
     for r09 in [0.95, 0.96, 0.97, 0.975, 0.98]:
@@ -963,13 +1105,15 @@ def run_module_3() -> dict:
         S10 = beta_s * (uc_s**beta_s) / (1.0 - uc_s**beta_s)
         S09 = beta_s * ((uc_s / 0.9) ** beta_s) / (1.0 - (uc_s / 0.9) ** beta_s)
         S05 = beta_s * ((uc_s / 0.5) ** beta_s) / (1.0 - (uc_s / 0.5) ** beta_s)
+        # Multiplicative speckle (delta I / I_bg independent of r, lam): da(lam) ~ S(lam)
         da_mult_diff = shift_alpha_50pct * S09 / (S05 - S10)
-        da_add_diff = shift_alpha_50pct * (S09 / 0.9) / (S05 / 0.5 - S10 / 1.0)
+        # Additive coherent stray-light field E = sqrt(lam)*(E_bg0 + E_s0) (same laser, as in Parker Supp. p. 7):
+        # at critical ring u = uc/lam, |grad ln A_sp|^2 ~ 1/u = lam/uc => da(lam) ~ lam * S(lam)
+        da_add_diff = shift_alpha_50pct * (0.9 * S09) / (0.5 * S05 - 1.0 * S10)
         morel_radial[r09] = (uc_s, beta_s, D1_s, S09, S05, da_mult_diff, da_add_diff)
         print(f"        r09={r09:.3f}: uc={uc_s:.3f}, beta={beta_s:.2f}, eta_max={D1_s:.3f} (N07={N07:.3f}, N08={N08:.3f}) "
-              f"| mult={da_mult_diff:+.4f} ppb, add={da_add_diff:+.4f} ppb")
+              f"| mult={da_mult_diff:+.4f} ppb, add_field={da_add_diff:+.4f} ppb")
 
-    # (iii) Independent Floquet threshold comparison: Config A (N=500, 12us) vs Config C (N=250, 12us) vs Config D (N=250, 24us)
     wr_Rb = 2.0 * math.pi * 3771.074
     s12_mr = wr_Rb * 12.0e-6
     s24_mr = wr_Rb * 24.0e-6
@@ -984,21 +1128,26 @@ def run_module_3() -> dict:
     print(f"    (iii) Morel Config A vs. D Floquet 50% LZ thresholds: U_c(A)={Uc_A:.2f} Er, U_c(C)={Uc_C:.2f} Er, "
           f"U_c(D)={Uc_D:.2f} Er (ratio D/A = {uc_ratio_DA:.3f}):")
     config_AD_supp = {}
+    config_AD_supp_add = {}
     for r09 in [0.95, 0.96, 0.97, 0.975, 0.98]:
         uc_s, beta_s, _, _, _, _, _ = morel_radial[r09]
         uc_D = uc_s * uc_ratio_DA
         S_A = beta_s * ((uc_s / 0.9) ** beta_s) / (1.0 - (uc_s / 0.9) ** beta_s)
         S_D = beta_s * ((uc_D / 0.9) ** beta_s) / (1.0 - (uc_D / 0.9) ** beta_s)
-        supp_frac = 1.0 - S_D / S_A
-        config_AD_supp[r09] = supp_frac
-        print(f"        r09={r09:.3f}: S_D/S_A = {S_D/S_A:.3f} -> {supp_frac*100:.1f}% reduction in Config D "
-              f"({supp_frac*1.1655:.2f} ppb visible if 1.166 ppb bias existed in Config A)")
+        supp_mult = 1.0 - S_D / S_A
+        # Additive-field ratio scales as (S_D / uc_D) / (S_A / uc_s) = (S_D / S_A) / uc_ratio_DA
+        supp_add = 1.0 - (S_D / S_A) / uc_ratio_DA
+        config_AD_supp[r09] = supp_mult
+        config_AD_supp_add[r09] = supp_add
+        print(f"        r09={r09:.3f}: mult red.={supp_mult*100:4.1f}% ({supp_mult*1.1655:.2f} ppb) | "
+              f"add_field red.={supp_add*100:4.1f}% ({supp_add*1.1655:.2f} ppb)")
     assert 0.30 < config_AD_supp[0.95] < 0.36 and 0.65 < config_AD_supp[0.98] < 0.75
+    assert 0.18 < config_AD_supp_add[0.96] < 0.24 and 0.54 < config_AD_supp_add[0.98] < 0.60
 
     # -------------------------------------------------------------------------
     # 3C. Parker (2018) Fig. S4 apodized beam fit, Sec. 3 survival denominator,
-    #     exact 2D 5x5 CCD boxcar vs. thermal-trajectory transfer functions,
-    #     and Condition 3 distribution-free positive Bloch speckle upper bound!
+    #     2D 5x5 CCD boxcar vs. thermal-trajectory transfer functions,
+    #     and Condition 3 single-scale Gaussian CCD ceilings (NOT distribution-free!)
     # -------------------------------------------------------------------------
     r_s4 = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5]) * 1e-3
     I_s4 = np.array([100.0, 98.5, 93.0, 76.0, 50.0, 26.0, 11.0, 4.0]) / 100.0
@@ -1030,7 +1179,25 @@ def run_module_3() -> dict:
     D_06, pk_pr_06, pk_add_06, pk_mul_06 = parker_p22_check(0.6e-3)
     D_22, pk_pr_22, pk_add_22, pk_mul_22 = parker_p22_check(2.2e-3)
 
-    print("\n3C. Parker (2018) Fig. S4 fit, Sec. 3 survival denominator, transfer functions, & Condition 3 bound:")
+    # Also compute survival fractions on Fig. S4 apodized beam (I_apod >= 0.85)
+    # and additive stray-light envelope factor <P/u>/<P> using smooth Floquet P_125(13 Er * u)
+    rs_fine = np.linspace(0.0, 5.0e-3, 10001)
+    I_apod_fine = apod_hg(rs_fine, *popt_hg)
+    r_c_apod = float(rs_fine[int(np.argmin(np.abs(I_apod_fine - uc_pk)))])
+    D_apod_06 = 1.0 - math.exp(-0.5 * (r_c_apod / 0.6e-3) ** 2)
+    D_apod_22 = 1.0 - math.exp(-0.5 * (r_c_apod / 2.2e-3) ** 2)
+
+    U_fl_grid = np.array([5.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0])
+    P_fl_grid = np.array([ws_floquet_solve(u, s_osc_pk, 125, M_trunc=16, n_steps=80)[1] for u in U_fl_grid])
+    u_g_fine = np.exp(-2.0 * (rs_fine / w0_eff) ** 2)
+    P_fl_g = np.interp(13.0 * u_g_fine, U_fl_grid, P_fl_grid, left=0.0)
+    P_fl_a = np.interp(13.0 * I_apod_fine, U_fl_grid, P_fl_grid, left=0.0)
+    rw_22_f = rs_fine * np.exp(-0.5 * (rs_fine / 2.2e-3) ** 2)
+    add_env_fl_g22 = float(np.trapezoid(rw_22_f * P_fl_g / np.maximum(u_g_fine, 1e-6), rs_fine) / np.trapezoid(rw_22_f * P_fl_g, rs_fine))
+    add_env_fl_a22 = float(np.trapezoid(rw_22_f * P_fl_a / np.maximum(I_apod_fine, 1e-6), rs_fine) / np.trapezoid(rw_22_f * P_fl_a, rs_fine))
+    assert add_env_fl_g22 < 1.0 / 0.85 and add_env_fl_a22 < 1.0 / 0.85
+
+    print("\n3C. Parker (2018) Fig. S4 fit, Sec. 3 survival denominator, transfer functions, & Condition 3 single-scale bounds:")
     print(f"    Fig. S4 Super-Gaussian fit: w = {popt_sg[0]*1e3:.3f} mm, p = {popt_sg[1]:.3f}")
     print(f"    Fig. S4 Apodized HG fit:    w = {popt_hg[0]*1e3:.3f} mm, c2 = {popt_hg[1]:.3f}, c4 = {popt_hg[2]:.3f} "
           f"(max |res| = {max_res_hg*100:.2f}%)")
@@ -1039,6 +1206,10 @@ def run_module_3() -> dict:
           f"with D (add)={pk_add_06:+.4f} ppb | with D (mult)={pk_mul_06:+.4f} ppb")
     print(f"      sig_c=2.2mm: D={D_22:.3f} (1/D={1/D_22:.2f}x) | printed={pk_pr_22:+.4f} ppb | "
           f"with D (add)={pk_add_22:+.4f} ppb | with D (mult)={pk_mul_22:+.4f} ppb")
+    print(f"    Fig. S4 apodized survival (I>=0.85 <=> r<={r_c_apod*1e3:.3f} mm): "
+          f"D_apod(0.6mm)={D_apod_06:.4f} (1/D={1/D_apod_06:.2f}x), D_apod(2.2mm)={D_apod_22:.4f} (1/D={1/D_apod_22:.2f}x)")
+    print(f"    Smooth Floquet P_125(13Er*u) additive-envelope <1/u> (sig_c=2.2mm): "
+          f"Gaussian={add_env_fl_g22:.4f}x, Apodized={add_env_fl_a22:.4f}x (both < 1/0.85 = {1.0/0.85:.4f}x)")
 
     def boxcar_rI2_atten(l_um, L_um=31.25):
         ratio = L_um / l_um
@@ -1067,21 +1238,35 @@ def run_module_3() -> dict:
 
     print(f"    Thermal speed v_th(Cs, 0.4 uK) = {v_th_Cs*1e3:.3f} mm/s "
           f"-> d_Bloch(8ms) = {d_bloch_um:.2f} um, d_Bragg(109us) = {d_bragg_um:.3f} um")
-    print(f"    {'l (um)':>7s} | {'T_box(31.25um)':>14s} | {'1/T_box':>8s} | {'T_Bloch(8ms)':>12s} | {'T_Bragg(109us)':>14s} | {'Cond.3 adv+(ppb)':>16s}")
+    print("    Single-scale Gaussian CCD Condition 3 static-plane ceilings (NOT distribution-free; no spurious T_Bloch):")
+    print(f"    {'l (um)':>6s} | {'T_box':>8s} | {'T_Bloch':>8s} | {'T_Bragg':>8s} | "
+          f"{'3a:stat(ppb)':>12s} | {'3b:/D06':>9s} | {'3b:/Da22':>9s} | {'3b:/D22':>9s}")
     tf_table = {}
-    adv_pos_bounds = {}
+    c3_static = {}
+    c3_r1_with_T = {}
     for l_um in [5.0, 10.0, 15.0, 20.0, 30.0, 50.0]:
         tb = boxcar_rI2_atten(l_um, 31.25)
         tbl = thermal_rI2_atten(l_um, d_bloch_um)
         tbr = thermal_rI2_atten(l_um, d_bragg_um)
         tf_table[l_um] = (tb, tbl, tbr)
-        # Condition 3 distribution-free positive Bloch bound from (IBP-2) with grad phi = 0, P' = 0:
-        #   da_Bloch <= f_B * (|rI2_true| / (8 k_Cs^2)) * T_Bloch(l)
         rI2_true_mag = (2.44e-9 * 1e12) / tb
-        adv_pos_ppb = f_B * (rI2_true_mag / (8.0 * k_Cs**2)) * tbl * 1e9
-        adv_pos_bounds[l_um] = adv_pos_ppb
-        print(f"    {l_um:7.1f} | {tb:14.5f} | {1/tb:7.1f}x | {tbl:12.5f} | {tbr:14.5f} | {adv_pos_ppb:+16.4f}")
-    assert adv_pos_bounds[15.0] < 0.007 and adv_pos_bounds[5.0] < 0.06
+        # Condition 3a (static plane, stationary Gaussian gradients => weighted <= unweighted, NO T_Bloch):
+        c3a = f_B * (rI2_true_mag / (8.0 * k_Cs**2)) * 1e9
+        c3b_06 = c3a / D_06
+        c3b_a22 = c3a / D_apod_22
+        c3b_22 = c3a / D_22
+        c3_static[l_um] = (c3a, c3b_06, c3b_a22, c3b_22)
+        c3_r1_with_T[l_um] = (c3a * tbl, (c3a * tbl) / D_06, (c3a * tbl) / D_apod_22, (c3a * tbl) / D_22)
+        print(f"    {l_um:6.1f} | {tb:8.5f} | {tbl:8.5f} | {tbr:8.5f} | "
+              f"{c3a:+12.4f} | {c3b_06:+9.4f} | {c3b_a22:+9.4f} | {c3b_22:+9.4f}")
+
+    # Direct comparison note for superseded Round-1 T_Bloch-multiplied 5 um numbers (confirming reviewer's 0.08 & 0.7 ppb)
+    r1_5 = c3_r1_with_T[5.0]
+    print(f"    [Round-1 T_Bloch-weighted 5 um comparison (now superseded; T_Bloch invalid for static quadratic mean): "
+          f"unwt={r1_5[0]:+.4f}, /D06={r1_5[1]:+.4f}, /Da22={r1_5[2]:+.4f}, /D22={r1_5[3]:+.4f} ppb]")
+    assert abs(r1_5[1] - 0.0814) < 0.002 and abs(r1_5[3] - 0.6985) < 0.005
+    assert c3_static[15.0][0] < 0.020 and c3_static[15.0][3] < 0.26
+    assert abs(c3_static[5.0][0] - 0.4086) < 0.005 and abs(c3_static[5.0][3] - 5.3324) < 0.02
 
     # -------------------------------------------------------------------------
     # 3D. 30-state multi-port n=5 Bragg TDSE (Parker et al. 2016, arXiv:1609.06344,
@@ -1208,18 +1393,31 @@ def run_module_3() -> dict:
         "ce_p050": ce_vals[0.50][0],
         "U0_crit_pk": U0_crit_pk,
         "P_crit_pk": P_crit_pk,
-        "adv_pos_15um": adv_pos_bounds[15.0],
-        "adv_pos_5um": adv_pos_bounds[5.0],
+        "seg_violation_ratio": lhs_seg / unwt_seg,
+        "rat_amp_c3": rat_amp_m,
+        "rat_ric_c3": rat_ric_m,
+        "c3a_15um": c3_static[15.0][0],
+        "c3a_5um": c3_static[5.0][0],
+        "c3b_D06_5um": c3_static[5.0][1],
+        "c3b_Da22_5um": c3_static[5.0][2],
+        "c3b_D22_5um": c3_static[5.0][3],
+        "c3b_D22_15um": c3_static[15.0][3],
+        "r1_D06_5um": r1_5[1],
+        "r1_D22_5um": r1_5[3],
         "morel_bs_100_95": morel_bs_diff[(1.00, 0.95)],
         "morel_bs_100_98": morel_bs_diff[(1.00, 0.98)],
         "morel_bs_050_95": morel_bs_diff[(0.50, 0.95)],
         "morel_rad_95_mult": morel_radial[0.95][5],
         "morel_rad_96_mult": morel_radial[0.96][5],
+        "morel_rad_98_mult": morel_radial[0.98][5],
+        "morel_rad_96_add": morel_radial[0.96][6],
         "morel_rad_98_add": morel_radial[0.98][6],
         "Uc_A_mr": Uc_A,
         "Uc_D_mr": Uc_D,
         "config_AD_supp_95": config_AD_supp[0.95],
         "config_AD_supp_98": config_AD_supp[0.98],
+        "config_AD_supp_add_96": config_AD_supp_add[0.96],
+        "config_AD_supp_add_98": config_AD_supp_add[0.98],
         "om_pi2_14p5": om_pi2_14p5,
         "om_pi2_magic": om_pi2_magic,
         "ratio_bragg_raman": ratio_bragg_raman,
@@ -1334,9 +1532,14 @@ def main() -> None:
     assert abs(r2["morel_resid_hm_ppb"]) < 1e-5
     assert r3["err_ibp_max"] < 1e-4
     assert 3.30 < r3["ce_p005"] < 3.37 and r3["ce_p050"] < 0.0
-    assert r3["U0_crit_pk"] > 14.4 and r3["adv_pos_15um"] < 0.007 and r3["adv_pos_5um"] < 0.06
+    assert r3["U0_crit_pk"] > 14.4
+    assert r3["seg_violation_ratio"] > 4.0 and r3["rat_amp_c3"] < 0.90 and r3["rat_ric_c3"] < 0.90
+    assert r3["c3a_15um"] < 0.020 and r3["c3b_D22_15um"] < 0.26
+    assert abs(r3["c3a_5um"] - 0.4086) < 0.005 and abs(r3["c3b_D22_5um"] - 5.3324) < 0.02
+    assert abs(r3["r1_D06_5um"] - 0.0814) < 0.002 and abs(r3["r1_D22_5um"] - 0.6985) < 0.005
     assert abs(r3["morel_bs_100_95"] - (-0.0843)) < 1e-3
     assert abs(r3["morel_rad_95_mult"]) < 0.36 and abs(r3["morel_rad_96_mult"]) < 0.20
+    assert abs(r3["morel_rad_96_add"]) < 0.52 and abs(r3["morel_rad_98_add"]) < 0.11
     assert r3["da_bragg4_15um"] < 0.05
     assert r4["da_bloch_ls_pk_ppb"] < 0.003
     assert r4["da_tb_mr_ppb"] < 0.002
@@ -1344,8 +1547,11 @@ def main() -> None:
     print(f"  [PASS] Correlated Cs-18 vs Rb-20 mismatch:        {r1['sigma_corr']:.3f} sigma ({r1['frac_alpha']*1e9:+.4f} ppb in alpha)")
     print(f"  [PASS] Post-2024 AHHN24+Volkov24 a_e tensions:    {r1['s_rb_cons']:+.2f}s (Rb-20), {r1['s_cs_cons']:+.2f}s (Cs-18)")
     print(f"  [PASS] Parker Supp. Sec. 3 & 4A (Zhong Eq. (6)) & 60-digit finite-c audit verified")
-    print(f"  [PASS] Speckle IBP counterexample (+{r3['ce_p005']:.4f}), Conditions 1-3 (U0<={r3['U0_crit_pk']:.2f} Er, Rician E[T2]=0, adv+ <={r3['adv_pos_15um']:.4f} ppb)")
-    print(f"  [PASS] Morel speckle sensitivity (uniform-beam eta_max dependence, radial-beam [{r3['morel_rad_95_mult']:+.3f}, {r3['morel_rad_98_add']:+.3f}] ppb, Config D/A check)")
+    print(f"  [PASS] Speckle IBP counterexample (+{r3['ce_p005']:.4f}), Conditions 1-2 (U0<={r3['U0_crit_pk']:.2f} Er, Rician E[T2]=0)")
+    print(f"  [PASS] Condition 3 single-scale static ceilings:  l>=15um <={r3['c3a_15um']:.4f} ppb (stat) / <={r3['c3b_D22_15um']:.3f} ppb (/D22); "
+          f"l=5um: {r3['c3a_5um']:.3f} ppb (stat), {r3['c3b_D06_5um']:.3f} (/D06), {r3['c3b_Da22_5um']:.2f} (/Da22), {r3['c3b_D22_5um']:.2f} ppb (/D22)")
+    print(f"  [PASS] Morel speckle sensitivity (radial mult [{r3['morel_rad_95_mult']:+.3f}, {r3['morel_rad_98_mult']:+.3f}] ppb; "
+          f"add_field(r09>=0.96) [{r3['morel_rad_96_add']:+.3f}, {r3['morel_rad_98_add']:+.3f}] ppb; Config D/A check)")
     print(f"  [PASS] 30-state n=5 Bragg TDSE (Parker 2016 Eq. (3), Fig. 4) & Wannier-Stark Floquet bounds verified")
     print(f"\nALL ASSERTIONS PASSED (wall-clock runtime: {elapsed:.2f} s)")
 

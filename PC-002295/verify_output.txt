@@ -422,5 +422,5 @@ MODULE 4: 3D TIME-RETARDED RADIATION-DRAG-LOCKED RCS (REQUESTS 1 & 2 COMPLETE AU
     theta_fb=30.0d (th90=10.3d): Lead(330d,F=0.33):[ 5.95, 6.33, 8.80] | Peak( 15d):[1.87,1.03] | Trail( 60d,F=0.36):[ 6.01, 8.69,16.37] | F-avg:[2.99,1.88,1.35]
 
 ========================================================================================
-ALL ASSERTIONS PASSED CLEANLY. Total runtime: 88.01 s
+ALL ASSERTIONS PASSED CLEANLY. Total runtime: 82.42 s
 ========================================================================================

@@ -1,23 +1,13 @@
+# Transverse phase coherence and stability of a 2D self-bound dipolar stripe liquid: asymptotic theorems and multi-seed dual-start Ewald VMC/DMC
+
 ## Result
 
-For the strictly two-dimensional untrapped bosonic dipolar Hamiltonian of Staudinger et al. (*Phys. Rev. A* **108**, 033303, 2023),
-$$\hat{H} = -\frac{\hbar^2}{2m}\sum_{i=1}^N \nabla_i^2 + \sum_{i<j}\left[\frac{C_{dd}}{4\pi}\frac{1 - 3\sin^2\theta \cos^2\phi_{ij}}{r_{ij}^3} + \frac{A}{r_{ij}^{12}}\right], \qquad \theta > \arcsin(1/\sqrt{3}),$$
-expressed in dipolar units $r_0 = m C_{dd}/(4\pi\hbar^2)$, $E_0 = \hbar^2/(m r_0^2)$, $A = E_0 C_h^{12}$, we combine proved analytic inter-stripe interaction theorems, strict Rayleigh–Ritz variational Monte Carlo (VMC) upper bounds, and unbiased ($\eta_s = 0$) 2D-Ewald / 1D-periodic diffusion Monte Carlo (DMC) calculations (up to $N = 36$) to establish the following quantitative resolution of the thermodynamic stability and transverse phase-coherence problem:
+For the 2D untrapped dipolar Bose Hamiltonian of Staudinger et al. (*Phys. Rev. A* **108**, 033303, 2023), $\hat{H} = -\frac{\hbar^2}{2m}\sum_i \nabla_i^2 + \sum_{i<j}[\frac{C_{dd}}{4\pi}\frac{1 - 3\sin^2\theta \cos^2\phi_{ij}}{r_{ij}^3} + \frac{A}{r_{ij}^{12}}]$ ($\theta>\arcsin(1/\sqrt{3})$; units $r_0, E_0, A=E_0 C_h^{12}$), combining proved inter-stripe theorems, pure-VMC upper bounds ($N=24$), and matched-$dt$ multi-seed / dual-start ($\eta_s=0$) Ewald-DMC gives four results (with explicit withdrawals of prior under-equilibrated claims):
 
-1. **Absence of a zero-pressure multi-stripe ground state (thermodynamic instability toward separated single stripes):** Across the parameter region where Staudinger et al.'s homogeneous HNC-EL/0 predicts a "self-bound striped liquid" ($C_h = 0.33\,r_0$, $\theta \in [1.06, 1.12]$ rad, and $C_h = 0.29\,r_0$, $\theta \in [1.06, 1.12]$ rad), an isolated self-bound 1D stripe already has a deeply negative zero-pressure equilibrium energy per particle—strictly bounded above by pure VMC (e.g., $e_{\rm 1\text{-}str}^{\rm VMC} = -0.0421 \pm 0.0043\,E_0$ at $\theta = 1.08, C_h = 0.33, N=24$, over $10^5\times$ deeper than the two-body dimer $E_2/2 = -4.02\times 10^{-7}\,E_0$, and $-0.0141 \pm 0.0018\,E_0$ at $\theta = 1.06$ where the finite-box dimer energy is positive) and projected by Ewald-DMC to $e_{\rm 1\text{-}str} \approx -0.072$ to $-0.086\,E_0$ ($N=16$, equilibrated width $y_{\rm rms} \approx 2.7$–$3.2\,r_0$; finite-$N$ short-$\tau$ estimates reach $-0.114$ to $-0.122\,E_0$ at $N=24$–$36$), well below both Staudinger's homogeneous HNC-EL/0 ($-0.049\,E_0$) and 2D homogeneous bulk DMC ($-0.053$ to $-0.072\,E_0$). Moreover, the homogeneous 2D bulk remains higher in energy than an isolated 1D stripe well into Staudinger's "homogeneous liquid" region ($\theta = 1.14$–$1.18$), with the true 1D-stripe to 2D-bulk crossover occurring between $\theta \approx 1.18$ and $\theta \approx 1.24$ ($\Delta e = +0.166 \pm 0.045\,E_0$ at $\theta = 1.24, N = 16$).
-2. **Exact inter-stripe repulsion theorems ruling out long-distance multi-stripe binding:**
-   - **Longitudinal Fourier Positivity Theorem:** For all $k_x \in \mathbb{R}$, $b > 0$, $\theta \in [0, \pi/2)$, and $A \ge 0$, the exact longitudinal Fourier transform $\tilde{V}(k_x, b) = \int_{-\infty}^\infty e^{-i k_x x} V(x, b)\,dx$ is strictly positive:
-     $$\tilde{V}(k_x, b) = \frac{2D}{b^2}\Big[\cos^2\theta\,(|k_x|b)K_1(|k_x|b) + \sin^2\theta\,(k_x b)^2 K_0(|k_x|b)\Big] + \frac{2\sqrt{\pi}A}{\Gamma(6)}\left(\frac{|k_x|}{2b}\right)^{11/2} K_{11/2}(|k_x|b) > 0.$$
-   - **Staggered-chain threshold:** Even for maximally staggered periodic 1D crystals of intra-stripe spacing $a = 1/\nu$, the dipolar inter-stripe interaction is strictly repulsive for all $b/a > (b/a)_c(\theta)$, with $(b/a)_c(1.08) = 0.70140$ (at Staudinger's $\lambda = 11.70\,r_0$, $b/a \approx 23.4$, Bragg harmonics are suppressed by $2.20\times 10^{-60}$).
-   - **Closed-form Luttinger-liquid van der Waals law vs. Hartree repulsion:** Evaluating the exact 2nd-order RPA/Casimir–Polder density-fluctuation attraction between parallel 1D Luttinger liquids of linear density $\nu$ and Luttinger parameter $K$ yields the exact closed-form integral $I_{\rm vdW}(\theta) = \int_0^\infty z[\cos^2\theta\,zK_1(z) + \sin^2\theta\,z^2K_0(z)]^2\,dz = \frac{2}{3} + \frac{2}{5}\sin^4\theta$, giving an infinite-array energy shift
-     $$\Delta e_{\rm array}(d) = \frac{\pi^2}{3}\cos^2\theta\,(\nu r_0)\left(\frac{r_0}{d}\right)^2 E_0 + \frac{2\pi^4}{15}\cos^2\theta\,(\nu r_0)\frac{\sigma_y^2}{r_0^2}\left(\frac{r_0}{d}\right)^4 E_0 - \frac{\pi^2}{1890}\left(\frac{2}{3}+\frac{2}{5}\sin^4\theta\right)\frac{K^3}{(\nu r_0)^2}\left(\frac{r_0}{d}\right)^6 E_0 + \cdots.$$
-     Finite transverse width $\sigma_y$ *increases* the repulsion by Jensen convexity of $1/b^2$, while the attractive $-O(d^{-6})$ van der Waals term is suppressed by $4.33\times 10^{-5}$ relative to Hartree even for $K = 10$ at $d = 11.70\,r_0$ and cannot create a large-$d$ minimum.
-   - **Direct Ewald-DMC array energies:** At $\theta = 1.08, C_h = 0.33, \nu = 2.0$ ($N=16, L_x = 8.0$), $e_{\rm array}(d)$ decreases from $+0.0162(62)\,E_0$ ($d=4$) $\to -0.0390(29)$ ($d=6$) $\to -0.0677(42)$ ($d=8$) $\to -0.0636(26)$ ($d=12$) $\to -0.0754(31)$ ($d=16$) $\to -0.0834(36)\,E_0$ ($d=24$), matching the isolated stripe $e_{\rm 1\text{-}str} = -0.0833(39)\,E_0$ ($dt = 0.0010$).
-3. **Quantitative evaluation of prior submission #9964's IMS criterion and transverse coherence crossover in the pinned limit:** Evaluating Qingyun Qian's (#9964) IMS strip-cutting bound $e_{\rm array} - e_{\rm strip} \ge B - K_{\rm cut}$ on unbiased ($\eta_s = 0$) forward-walked pure DMC states ($M=2, N=24, L_x = 6.0, \theta = 1.08, C_h = 0.33$) with weak pinning $-\varepsilon\sum_i \cos(Q y_i)$ turns the unevaluated lemma into an explicit positive destabilization certificate $B - K_{\rm cut} > 0$ for all $d \ge 16\,r_0$ (and marginally at $d = 12\,r_0, \varepsilon = 0.003$: $+0.00094\,E_0$; $+0.00404$ to $+0.00482\,E_0$ at $d = 16\,r_0$; $+0.00387\,E_0$ at $d = 20\,r_0$; $+0.00262\,E_0$ at $d = 24\,r_0$), with pure DMC $B(20) = +0.00396\,E_0$ and $B(24) = +0.00267\,E_0$ matching our exact finite-width Hartree formula ($+0.00398$ and $+0.00269\,E_0$ at $\sigma_y = 3.0\,r_0$) to $< 0.8\%$.
-4. **Resolution of the transverse coherence question (zero-pressure vs. box-constrained arrays):**
-   - At **zero pressure**, transverse expansion drives $d \to \infty$ ($n_0 = \nu/d \to 0$). In our unbiased pinned-frame DMC ($M=2, N=24$), spontaneous stripe order survives $\varepsilon = 0.010 \to 0.003$ ($S_{\rm pure}(0,Q) = 5.24 \to 4.47$ at $d=12$; $7.42 \to 9.86$ at $d=16$) and lowers the energy below uniform initialization at fixed density $\bar{n} < \rho_c$. As $d$ grows, the pure Leggett upper bound $f_{\rm Leggett}(d)$ collapses from $0.984$ ($d=6$) $\to 0.532$–$0.571$ ($d=12$) $\to 0.203$–$0.340$ ($d=16$) $\to 0.019$ ($d=20$) $\to 0.0000$ ($d=24$), and the exact Cauchy–Schwarz valley one-body density matrix (OBDM) bound $|n_1(0, d/2)/n_1(0,0)| \le \frac{1}{d}\int_0^d \sqrt{n(y)n(y+d/2)}/\bar{n}\,dy$ drops from $0.774$ ($d=12$) $\to 0.298$ ($d=20$) $\to 0.088$ ($d=24$). Hence in the zero-pressure $d \to \infty$ limit, both $f_\perp \le f_{\rm Leggett} \to 0$ and the transverse superfluid stiffness $\Upsilon_\perp = (\hbar^2/m) n_0 f_\perp \to 0$.
-   - At **constrained positive pressure** (box-trapped arrays at fixed spacing $d \approx 12\,r_0 \approx \lambda_{\rm Staudinger}$, where $\bar{n} = 0.167\,r_0^{-2} < \rho_c = 0.2023\,r_0^{-2}$), equilibrated stripes of width $\sigma_y \approx 3.0\,r_0$ still retain an appreciable valley density bridge ($n_{\min}/\bar{n} \approx 0.13$–$0.15$, $f_{\rm Leggett} \approx 0.53$–$0.67$), reconciling trapped/boxed coherent stripe observations (He et al. 2025; Sánchez-Baena 2025) with disconnected zero-pressure stripes.
-5. **Two QMC methodological diagnostics explaining prior literature ambiguities:** (a) In pinned DMC center-of-mass diffusion, a pinned normal crystal obeys $\langle\Delta Y_{\rm CM}^2(\tau)\rangle = \frac{f_\perp}{N}\tau + \frac{1-f_\perp}{N\omega_{\rm pin}}(1 - e^{-\omega_{\rm pin}\tau})$ with $\tau_{\rm pin} = 1/(Q\sqrt{\varepsilon})$, so measuring at $\tau \lesssim \tau_{\rm pin}$ recovers the unpinned full-mass response of Challenge #4735; (b) mixed DMC OBDM estimators with either a translationally invariant ($\eta_s=0$) or periodic ($\eta_s>0$) trial function spuriously yield $n_1^{\rm mixed}(0, d/2) \approx 1.00$ and $n_1^{\rm mixed}(0, d) \approx 0.90$ even at $d = 24\,r_0$ where $n_{\min}/\bar{n} = 0.0000$ and the exact Cauchy–Schwarz bound restricts $|n_1^{\rm pure}(0, d/2)| \le 0.088$.
+1. **Exact asymptotic inter-stripe repulsion theorems:** (a) *Fourier Positivity:* $\tilde{V}(k_x,b)=\frac{2D}{b^2}[\cos^2\theta\,(|k_x|b)K_1(|k_x|b)+\sin^2\theta\,(k_x b)^2 K_0(|k_x|b)]+\frac{2\sqrt{\pi}A}{\Gamma(6)}(|k_x|/(2b))^{11/2}K_{11/2}(|k_x|b)>0$ for all $k_x\in\mathbb{R}, b>0, \theta<\pi/2$. (b) Staggered 1D chains repel for $b/a>(b/a)_c(\theta)$ ($(b/a)_c(1.08)=0.70140$; Bragg ratio $2.20\times 10^{-60}$ at $\lambda=11.70\,r_0$). (c) Exact Luttinger vdW integral $I_{\rm vdW}(\theta)=\frac{2}{3}+\frac{2}{5}\sin^4\theta$ gives $\Delta e_{\rm array}(d)=\frac{\pi^2}{3}\cos^2\theta\,\nu d^{-2}+\frac{2\pi^4}{15}\cos^2\theta\,\nu\sigma_y^2 d^{-4}-\frac{\pi^2}{1890}I_{\rm vdW}(\theta)K^3\nu^{-2} d^{-6}+\cdots$; width $\sigma_y$ increases repulsion (Jensen convexity) and $|\Delta e_{\rm vdW}|/\Delta e_{\rm H}\le 4.33\times 10^{-5}$ ($K=10, d=11.70\,r_0$).
+2. **Matched-$dt$ multi-seed DMC stability ($N=16$, $R_m=3.5$, $13.5\times$ lower 2-body spike):** At $\theta=1.08, C_h=0.33, \nu=2.0, dt=0.0025$ ($n=4$/point), $e_{\rm array}(d)$ exceeds $e_{\rm iso}=-0.06834(78)\,E_0$ ($y_{\rm rms}=3.49\,r_0$) across $d=6,8,12,16,20,24$: $+0.01885(186)$ [$+10.1\sigma$], $+0.00855(124)$ [$+6.9\sigma$], $+0.00679(192)$ [$+3.5\sigma$], $+0.00379(176)$ [$+2.2\sigma$], $+0.00564(249)$ [$+2.3\sigma$], $+0.00394(219)$ [$+1.8\sigma$] (confirmed at $dt=0.0010$, $\kappa_y=0.04$), with no bound minimum. Stripes beat $N=16$ square boxes at $\theta=1.06,1.08,1.10$ ($-12.8\sigma,-7.1\sigma,-3.0\sigma$); at $\theta=1.12$, $1\text{-str}=-0.26307(677)$ beats HNC ($-0.208$) while the $6.22^2$ box modulates ($S_q=2.21$, $-0.25318(343)$, $\Delta=-0.0099(76)$). Prior $\theta=1.24$ crossover claims are withdrawn ($+0.037(66)$).
+3. **Dual-start coherence and withdrawal of finite-$N$ IMS (#9964) certificates:** Thermalizing past $\tau_{\rm diff}=d^2/8$ removes prior $\tau_{\rm th}=2.75$ hysteresis in $M=1$ ($d=12$–$24$) and $M=2$ ($d=12,16$). Broad equilibrated stripes ($y_{\rm rms}\approx 3.5\,r_0$) give $M=1$ $f_{\rm Leggett}^{\rm rel}$ declining from $0.781(8)/0.759(15)$ ($d=12$, str/uni) to $0.394(129)/0.542(69)$ ($d=24$), **withdrawing** $f_{\rm Leggett}(24)=0.0000$. In $M=2$, both starts give $B-K_{\rm cut}<0$ at $d=12,16$, and the exact pinned-to-unpinned IMS bound $e_{\rm array}(0)-e_{\rm strip}\ge B-K_{\rm cut}-\varepsilon\langle\cos Qy\rangle$ is negative across $d=12$–$24$, **withdrawing** all prior positive IMS certificates.
+4. **Conditional zero-pressure decoupling:** Decoupling ($f_\perp\le f_{\rm Leggett}(d)\to 0, \Upsilon_\perp\to 0$) holds conditionally on transverse expansion $d\to\infty$ ($d\gg 3.5\,r_0$); box-constrained $d=12$–$16$ arrays remain bridged ($f_{\rm Leggett}^{\rm rel}\approx 0.76$–$0.86$ in $M=2$). Mixed-DMC OBDM ($0.947$) violates the pure Cauchy–Schwarz bound ($\le 0.686$) at $d=24$.
 
 ## Claim
 
@@ -25,11 +15,9 @@ partial result
 
 ## Which open part
 
-This contribution addresses both open components of the updated PC-2333 catalog specification (following Challenge #4735 and Grade-C submission #9964):
-1. **Zero-pressure thermodynamic stability of multi-stripe order vs. separated individual stripes:** Proved analytically in the large-separation asymptotic regime (Longitudinal Fourier Positivity, staggered-chain threshold, closed-form Luttinger van der Waals suppression, and finite-width Jensen convexity); strictly bounded from above for isolated stripes by pure Rayleigh–Ritz VMC; and established numerically across Staudinger et al.'s (2023) parameter space ($C_h = 0.33$ and $0.29\,r_0$, $\theta \in [1.06, 1.24]$ rad) via 2D-Ewald / 1D-periodic DMC ($N \le 36$) together with direct evaluation of #9964's IMS bound ($B - K_{\rm cut} > 0$ for $d \ge 16\,r_0$, and at $d=12\,r_0, \varepsilon=0.003$).
-2. **Transverse phase coherence, Leggett upper bound, and OBDM diagnostics in the pinned $\varepsilon \to 0^+$ limit:** Mapped quantitatively across $d \in [6, 24]\,r_0$ on unbiased ($\eta_s = 0$) forward-walked DMC states, establishing vanishing $f_{\rm Leggett}(d) \to 0$ and valley OBDM $|n_1(0, d/2)| \to 0$ as $d \to \infty$ while demonstrating a finite density bridge ($f_{\rm Leggett} \approx 0.53$–$0.67$) when box-constrained to $d = 12\,r_0$.
-
-**What remains open (why `partial result` rather than `full solution`):** (i) A pure mathematical proof ruling out arbitrary non-periodic or tightly spaced ($d < 16\,r_0$) multi-stripe ground states in the strict $N \to \infty$ thermodynamic limit without finite-$N$ QMC sampling; (ii) direct unbiased open-worm evaluation of the peak-to-peak OBDM $n_1^{\rm pure}(0, d)$ and exact $f_\perp$ lower bound for *positive-pressure* box-constrained arrays at $d = 12\,r_0$ (which requires off-diagonal / small-$\tau \lesssim 0.005$ path-integral Monte Carlo to avoid multi-body collapse of the diagonal pair action inside the $C_h^{12}/r^{12}$ core).
+Addresses both open parts of PC-2333 (after #4735 and #9964) with corrected multi-seed / dual-start QMC and explicit withdrawals of prior under-equilibrated claims:
+1. **Zero-pressure multi-stripe vs. isolated-stripe stability:** Proves exact asymptotic repulsion (Fourier Positivity, staggered threshold $(b/a)_c(1.08)=0.70140$, Hartree width convexity, closed-form Luttinger vdW $I_{\rm vdW}(\theta)=\frac{2}{3}+\frac{2}{5}\sin^4\theta$, $|\Delta e_{\rm vdW}|/\Delta e_{\rm H}\le 4.33\times 10^{-5}$ at $d=11.70\,r_0$); gives pure-VMC upper bounds ($N=24$); and shows via matched-$dt$ multi-seed DMC ($N=16, R_m=3.5$) that $e_{\rm array}(d)>e_{\rm iso}$ at $\theta=1.08$ ($+10.1\sigma,+6.9\sigma,+3.5\sigma$ at $d=6,8,12$; $+1.8$–$2.3\sigma$ at $d=16$–$24$) with no bound minimum. Withdraws prior positive finite-$N$ IMS (#9964) certificates (proving $B-K_{\rm cut}-\varepsilon\langle\cos Qy\rangle<0$ across $d=12$–$24$) and prior $\theta=1.24$ crossover claims.
+2. **Transverse coherence in the pinned limit:** Uniform and striped starts converge for $\tau_{\rm th}>d^2/8$ ($M=1, d=12$–$24$; $M=2, d=12,16$), giving finite $f_{\rm Leggett}^{\rm rel}\approx 0.39$–$0.54$ at $d=24$ (withdrawing $0.0000$). Zero-pressure decoupling is conditional on $d\to\infty$ expansion. Open: non-QMC proof against finite-$d$ binding, and unbiased worm-PIMC $f_\perp$ for box-constrained $d=12$–$16\,r_0$.
 
 ## Derivation
 
@@ -39,122 +27,147 @@ In dipolar units ($\hbar = m = r_0 = E_0 = 1$, $D = C_{dd}/(4\pi) = 1$), the two
 $$\hat{H}_{\rm rel} = -\nabla_{\mathbf{r}}^2 + \frac{1 - 3\sin^2\theta \cos^2\phi}{r^3} + \frac{C_h^{12}}{r^{12}}.$$
 Expanding the even-parity ground state in $\psi(r,\phi) = \frac{1}{r}\sum_{m=0}^{M-1} g_m(u) \chi_{2m}(\phi)$ with logarithmic coordinate $u = \ln(r/r_{\min})$ and orthonormal harmonics $\chi_0 = (2\pi)^{-1/2}$, $\chi_{2m} = \pi^{-1/2}\cos(2m\phi)$ ($m \ge 1$), the angular coupling $\cos^2\phi$ is tridiagonal ($C_{0,0}=\frac{1}{2}$, $C_{0,1}=\frac{1}{2\sqrt{2}}$, $C_{m,m}=\frac{1}{2}$, $C_{m,m+1}=\frac{1}{4}$ for $m\ge 1$), yielding a symmetric banded matrix of half-bandwidth $M$ whose lowest eigenvalue is obtained via LAPACK `eigvals_banded`.
 
-1. **Benchmark against pure perpendicular dipoles ($\theta = 0, C_h = 0$):** The exact zero-energy radial solution is $\psi_0(r) = K_0(2/\sqrt{r})$, giving 2D $s$-wave scattering length $a_0/r_0 = e^{2\gamma} = 3.172219\ldots$ (Macia et al. 2011, `arXiv:1105.5914`). Our log-grid finite-difference radial operator annihilates $K_0(2/\sqrt{r})$ with relative residual $5.52\times 10^{-6}$.
-2. **Two-body bound-state threshold $C_{h,2}(\theta)$:** Imposing a zero-slope Neumann outer boundary condition ($\partial_r \psi|_{r_{\max}} = 0$ at $r_{\max} = 10^4\,r_0$) eliminates $O(1/r_{\max}^2)$ box confinement shifts and locates the zero-energy 2D bound-state resonance ($a_0 \to \infty$):
+1. **Benchmark against pure perpendicular dipoles ($\theta = 0, C_h = 0$):** The exact zero-energy radial solution is $\psi_0(r) = K_0(2/\sqrt{r})$, giving 2D $s$-wave scattering length $a_0/r_0 = e^{2\gamma} = 3.172219\ldots$ (Macia et al. 2011, `arXiv:1105.5914`). The log-grid finite-difference operator annihilates $K_0(2/\sqrt{r})$ with relative residual $5.52\times 10^{-6}$.
+2. **Two-body bound-state threshold $C_{h,2}(\theta)$:** Imposing a zero-slope Neumann outer boundary condition ($\partial_r \psi|_{r_{\max}} = 0$ at $r_{\max} = 10^4\,r_0$) locates the zero-energy 2D dimer threshold:
    - $\theta = 1.00$ rad: $C_{h,2}/r_0 = 0.28933$ (Staudinger et al. 2023 Fig. 6 gas–liquid boundary $\approx 0.289$)
    - $\theta = 1.04$ rad: $C_{h,2}/r_0 = 0.33275$ (Fig. 6 $\approx 0.333$)
    - $\theta = 1.06$ rad: $C_{h,2}/r_0 = 0.35429$ (Fig. 6 $\approx 0.354$)
    - $\theta = 1.08$ rad: $C_{h,2}/r_0 = 0.37556$ (Fig. 6 $\approx 0.376$)
    - $\theta = 1.11$ rad: $C_{h,2}/r_0 = 0.40672$ (Fig. 6 $\approx 0.407$)
 
-   This quantitatively confirms Sánchez-Baena's (2025, `arXiv:2504.02485`) observation that Staudinger et al.'s gas–liquid boundary coincides precisely with the 2-body dimer binding threshold $C_{h,2}(\theta)$.
-3. **Dimer energies at $C_h = 0.33\,r_0$:** Solving in a Dirichlet box $r_{\max} = 10^4\,r_0$ yields $E_2 = -8.032\times 10^{-7}\,E_0$ ($E_2/2 = -4.016\times 10^{-7}\,E_0$) at $\theta = 1.08$, $-7.647\times 10^{-5}\,E_0$ at $\theta = 1.10$, $-8.493\times 10^{-4}\,E_0$ at $\theta = 1.12$, $-3.858\times 10^{-3}\,E_0$ at $\theta = 1.14$, $-1.106\times 10^{-2}\,E_0$ at $\theta = 1.16$, and $-4.436\times 10^{-2}\,E_0$ at $\theta = 1.20$. At $\theta = 1.06$, the dimer binding is exponentially smaller than box confinement ($E_2(r_{\max}=10^4) = +4.38\times 10^{-8}\,E_0$). Thus throughout $\theta \in [1.06, 1.12]$, dimer binding is $10^3$–$10^6\times$ weaker than single-stripe many-body binding.
+   This quantitatively confirms Sánchez-Baena's (2025, `arXiv:2504.02485`) observation that Staudinger et al.'s strictly-2D gas–liquid boundary coincides with the two-body dimer threshold $C_{h,2}(\theta)$.
+3. **Dimer energies at $C_h = 0.33\,r_0$:** Solving in a Dirichlet box $r_{\max} = 10^4\,r_0$ yields $E_2 = -8.032\times 10^{-7}\,E_0$ ($E_2/2 = -4.016\times 10^{-7}\,E_0$) at $\theta = 1.08$, $-7.647\times 10^{-5}\,E_0$ at $\theta = 1.10$, $-8.493\times 10^{-4}\,E_0$ at $\theta = 1.12$, $-3.858\times 10^{-3}\,E_0$ at $\theta = 1.14$, $-1.106\times 10^{-2}\,E_0$ at $\theta = 1.16$, and $-4.436\times 10^{-2}\,E_0$ at $\theta = 1.20$. At $\theta = 1.06$, the dimer binding is exponentially smaller than $r_{\max}=10^4$ confinement ($E_2 = +4.38\times 10^{-8}\,E_0$). Throughout $\theta \in [1.06, 1.12]$, dimer binding is $10^3$–$10^5\times$ weaker than isolated single-stripe many-body binding.
 
 ---
 
 ### 2. Exact Inter-Stripe Interaction Theorems (Module 2)
 
-Consider two particles separated by longitudinal displacement $x$ along the stripe axis (dipole projection $\hat{\mathbf{x}}$) and transverse separation $b > 0$ along $\hat{\mathbf{y}}$.
+Consider two particles separated by longitudinal displacement $x$ along the stripe axis (in-plane dipole projection $\hat{\mathbf{x}}$) and transverse separation $b > 0$ along $\hat{\mathbf{y}}$.
 
 #### Theorem 1 (Longitudinal Fourier Positivity)
-For every $k_x \in \mathbb{R}$, $b > 0$, $\theta \in [0, \pi/2)$, and $A \ge 0$, the longitudinal Fourier transform of the pair potential is
+For every $k_x \in \mathbb{R}$, $b > 0$, $\theta \in [0, \pi/2)$, and $A \ge 0$, the exact longitudinal Fourier transform of the pair potential is
 $$\tilde{V}(k_x, b) \equiv \int_{-\infty}^\infty e^{-i k_x x} V(x, b)\,dx = \frac{2D}{b^2}\Big[\cos^2\theta\,(|k_x|b)K_1(|k_x|b) + \sin^2\theta\,(k_x b)^2 K_0(|k_x|b)\Big] + \frac{2\sqrt{\pi}A}{\Gamma(6)}\left(\frac{|k_x|}{2b}\right)^{11/2} K_{11/2}(|k_x|b) > 0.$$
 
 **Proof.** Rewrite the dipolar kernel identically as
 $$\frac{1 - 3\sin^2\theta\,(x^2/r^2)}{r^3} = \frac{\cos^2\theta}{r^3} - \sin^2\theta\,\frac{\partial^2}{\partial x^2}\left(\frac{1}{r}\right), \qquad r = \sqrt{x^2 + b^2},$$
-using $\partial_x^2(r^{-1}) = (2x^2 - b^2)/r^5 = (3x^2/r^2 - 1)/r^3$ and $1 - \sin^2\theta = \cos^2\theta$. Taking the 1D Fourier transform in $x$ using the standard Basset integral $\int_{-\infty}^\infty e^{-i k_x x}(x^2+b^2)^{-\nu}\,dx = \frac{2\sqrt{\pi}}{\Gamma(\nu)}\left(\frac{|k_x|}{2b}\right)^{\nu - 1/2} K_{\nu - 1/2}(|k_x|b)$ for $\nu = \frac{1}{2}, \frac{3}{2}, 6$, and integrating $-\partial_x^2$ by parts (which multiplies $\mathcal{F}[r^{-1}] = 2 K_0(|k_x|b)$ by $+k_x^2$), yields:
-- $\mathcal{F}[r^{-3}] = \frac{2|k_x|}{b} K_1(|k_x|b) = \frac{2}{b^2}(|k_x|b) K_1(|k_x|b)$,
-- $\mathcal{F}[-\partial_x^2(r^{-1})] = +2 k_x^2 K_0(|k_x|b) = \frac{2}{b^2}(k_x b)^2 K_0(|k_x|b)$,
-- $\mathcal{F}[r^{-12}] = \frac{2\sqrt{\pi}}{\Gamma(6)}\left(\frac{|k_x|}{2b}\right)^{11/2} K_{11/2}(|k_x|b)$.
+using $\partial_x^2(r^{-1}) = (2x^2 - b^2)/r^5 = (3x^2/r^2 - 1)/r^3$ and $1 - \sin^2\theta = \cos^2\theta$. Applying Basset's integral $\int_{-\infty}^\infty e^{-i k_x x}(x^2+b^2)^{-\nu}\,dx = \frac{2\sqrt{\pi}}{\Gamma(\nu)}\left(\frac{|k_x|}{2b}\right)^{\nu - 1/2} K_{\nu - 1/2}(|k_x|b)$ for $\nu = \frac{1}{2}, \frac{3}{2}, 6$ and integrating $-\partial_x^2$ by parts ($\mathcal{F}[-\partial_x^2(r^{-1})] = +2 k_x^2 K_0(|k_x|b)$) produces the formula above. Because $K_\nu(z) > 0$ for all $z > 0$ and $\lim_{z\to 0^+} z K_1(z) = 1$, $\lim_{z\to 0^+} z^2 K_0(z) = 0$, every term is non-negative and the first is strictly positive for $\theta < \pi/2$. $\square$
 
-Because $K_\nu(z) > 0$ for all $z > 0$ and $\lim_{z\to 0^+} z K_1(z) = 1$, $\lim_{z\to 0^+} z^2 K_0(z) = 0$, every term is strictly non-negative and the first term is strictly positive for $\theta < \pi/2$. $\square$
-
-**Immediate corollaries:**
-1. **Positivity for arbitrary identical (in-phase) longitudinal profiles:** For any two stripes with identical longitudinal density profiles $\rho_1(x) = \rho_2(x)$, the direct Hartree interaction $\frac{1}{2\pi}\int |\hat{\rho}(k_x)|^2 \tilde{V}(k_x, b)\,dk_x > 0$ is strictly repulsive at *all* $b > 0$ (extending #9964's $k_x = 0$ integral to all $k_x$).
+**Corollaries:**
+1. **Arbitrary identical (in-phase) longitudinal profiles:** For any two stripes with identical longitudinal profiles $\rho_1(x) = \rho_2(x)$, the direct Hartree interaction $\frac{1}{2\pi}\int |\hat{\rho}(k_x)|^2 \tilde{V}(k_x, b)\,dk_x > 0$ is strictly repulsive at all $b > 0$ (extending #9964's $k_x = 0$ integral to all $k_x \in \mathbb{R}$).
 2. **Exact staggered-chain repulsion threshold $(b/a)_c(\theta)$:** For two maximally staggered periodic 1D chains of spacing $a = 1/\nu$ shifted by $a/2$, Poisson summation gives the dipolar inter-chain energy per particle
    $$e_{\rm stag}^{\rm dd}(b; a) = \frac{2D}{a b^2}\left[\cos^2\theta + 2\sum_{m=1}^\infty (-1)^m \Big(\cos^2\theta\,z_m K_1(z_m) + \sin^2\theta\,z_m^2 K_0(z_m)\Big)\right], \qquad z_m = \frac{2\pi m b}{a}.$$
-   Finding the unique zero $u_c(\theta) = (b/a)_c(\theta)$ shows that even maximally staggered crystalline chains strictly repel for all $b/a > (b/a)_c(\theta)$, with $(b/a)_c(1.08) = 0.70140$, $(b/a)_c(1.12) = 0.74694$, and $(b/a)_c(1.20) = 0.84463$. At Staudinger et al.'s $\theta = 1.08, \lambda = 11.70\,r_0, \nu \approx 2.0/r_0$, $b/a \approx 23.4$, so the $m=1$ Bragg harmonic ratio to the $m=0$ Hartree term is $2.20\times 10^{-60}$.
+   Its unique zero $u_c(\theta) = (b/a)_c(\theta)$ guarantees strict repulsion for all $b/a > (b/a)_c(\theta)$, with $(b/a)_c(1.08) = 0.70140$, $(b/a)_c(1.12) = 0.74694$, and $(b/a)_c(1.20) = 0.84463$. At Staudinger et al.'s $\theta = 1.08, \lambda = 11.70\,r_0, \nu \approx 2.0/r_0$, $b/a \approx 23.4$, suppressing the $m=1$ Bragg harmonic to $2.20\times 10^{-60}$ of the $m=0$ Hartree repulsion.
 
-#### Theorem 2 (Closed-Form Luttinger-Liquid Inter-Stripe van der Waals Attraction and Finite-Width Hartree Expansion)
-Consider an infinite periodic array of parallel 1D bosonic stripes of equilibrium linear density $\nu$, transverse RMS half-width $\sigma_y$ ($\sigma_y \ll d$), sound velocity $v_s$, and Luttinger parameter $K$ (Galilean-invariant product $\hbar v_s K = \pi\hbar^2 \nu / m$).
+#### Theorem 2 (Finite-Width Hartree Convexity and Closed-Form Luttinger van der Waals Law)
+Consider an infinite periodic array of parallel 1D bosonic stripes of equilibrium linear density $\nu$, transverse RMS half-width $\sigma_y \ll d$, sound velocity $v_s$, and Luttinger parameter $K$ (with Galilean-invariant product $\hbar v_s K = \pi\hbar^2 \nu / m$).
 
-1. **Finite-width Hartree expansion:** Averaging $\tilde{V}(0, m d + y_1 - y_2) = \frac{2D\cos^2\theta}{(m d + y_1 - y_2)^2}$ over independent identically distributed transverse stripe profiles with variance $\sigma_y^2$ (non-overlapping supports $|y| < d/2$) and summing over $m \ge 1$ yields, via $\zeta(2) = \pi^2/6$ and $\zeta(4) = \pi^4/90$,
-   $$\Delta e_{\rm H}^{\rm (array)}(d) = \frac{2\nu D\cos^2\theta\,\zeta(2)}{d^2} + \frac{12\nu D\cos^2\theta\,\sigma_y^2\,\zeta(4)}{d^4} + O(d^{-6}) = \frac{\pi^2}{3}\cos^2\theta\,(\nu r_0)\left(\frac{r_0}{d}\right)^2 E_0 + \frac{2\pi^4}{15}\cos^2\theta\,(\nu r_0)\frac{\sigma_y^2}{r_0^2}\left(\frac{r_0}{d}\right)^4 E_0 + O(d^{-6}).$$
-   By strict convexity of $z \mapsto z^{-2}$ on $(0, \infty)$ (Jensen's inequality), finite transverse stripe width strictly *increases* the Hartree repulsion relative to zero-width lines.
-2. **Exact leading 2nd-order Luttinger van der Waals attraction:** With low-energy Matsubara density-density response $\chi_0(q, i\omega) = -\frac{K}{\pi\hbar}\frac{v_s q^2}{\omega^2 + v_s^2 q^2}$ per stripe, 2nd-order perturbation theory (equivalently the leading $O(\tilde{V}^2)$ expansion of the RPA/Lifshitz free energy $\frac{\hbar}{2}\int\frac{dq\,d\omega}{(2\pi)^2}\ln(1 - \tilde{V}^2\chi_0^2)$) gives for a pair of stripes separated by $b$:
+1. **Finite-width Hartree expansion:** Averaging $\tilde{V}(0, m d + y_1 - y_2) = \frac{2D\cos^2\theta}{(m d + y_1 - y_2)^2}$ over independent identically distributed transverse stripe profiles with variance $\sigma_y^2$ (non-overlapping supports $|y| < d/2$) and summing over $m \ge 1$ using $\zeta(2) = \pi^2/6$ and $\zeta(4) = \pi^4/90$ yields
+   $$\Delta e_{\rm H}^{\rm (array)}(d) = \frac{\pi^2}{3}\cos^2\theta\,(\nu r_0)\left(\frac{r_0}{d}\right)^2 E_0 + \frac{2\pi^4}{15}\cos^2\theta\,(\nu r_0)\frac{\sigma_y^2}{r_0^2}\left(\frac{r_0}{d}\right)^4 E_0 + O(d^{-6}).$$
+   By strict convexity of $z \mapsto z^{-2}$ on $(0, \infty)$ (Jensen's inequality), finite transverse stripe width strictly *increases* the Hartree repulsion relative to zero-width lines. At $\theta = 1.08, \nu = 2.0, \sigma_y = 3.60\,r_0$, this predicts $+0.01376, +0.00685, +0.00412, +0.00276\,E_0$ at $d = 12, 16, 20, 24\,r_0$.
+2. **Exact leading 2nd-order Luttinger van der Waals attraction:** Using the low-energy Matsubara density response $\chi_0(q, i\omega) = -\frac{K}{\pi\hbar}\frac{v_s q^2}{\omega^2 + v_s^2 q^2}$ per stripe in the leading $O(\tilde{V}^2)$ RPA/Casimir–Polder free energy gives, for a pair at spacing $b$,
    $$\frac{\Delta E_{\rm vdW}^{\rm (pair)}(b)}{L} = -\frac{\hbar}{2}\int_{-\infty}^\infty \frac{dq}{2\pi}\int_{-\infty}^\infty \frac{d\omega}{2\pi}\tilde{V}(q, b)^2 \chi_0(q, i\omega)^2 = -\frac{K^2}{8\pi^2\hbar v_s}\int_{-\infty}^\infty \frac{dq}{2\pi} |q|\,\tilde{V}(q, b)^2.$$
-   Substituting $\tilde{V}(q, b) = (2D/b^2)[\cos^2\theta\,z K_1(z) + \sin^2\theta\,z^2 K_0(z)]$ with $z = |q|b$ produces the dimensionless integral
-   $$I_{\rm vdW}(\theta) = \int_0^\infty z\Big[\cos^2\theta\,z K_1(z) + \sin^2\theta\,z^2 K_0(z)\Big]^2 dz.$$
-   Evaluating the three Weber–Schafheitlin/Gradshteyn–Ryzhik Bessel moments $\int_0^\infty z^{\lambda-1} K_\mu(z) K_\nu(z)\,dz = \frac{2^{\lambda-3}}{\Gamma(\lambda)}\prod_{\sigma_1,\sigma_2=\pm 1}\Gamma\!\left(\frac{\lambda+\sigma_1\mu+\sigma_2\nu}{2}\right)$ gives $\int_0^\infty z^3 K_1^2 dz = \frac{2}{3}$, $\int_0^\infty z^4 K_1 K_0 dz = \frac{2}{3}$, and $\int_0^\infty z^5 K_0^2 dz = \frac{16}{15}$, which simplify identically to
+   Substituting $z = |q|b$ produces the dimensionless integral $I_{\rm vdW}(\theta) = \int_0^\infty z[\cos^2\theta\,z K_1(z) + \sin^2\theta\,z^2 K_0(z)]^2 dz$. The three exact Weber–Schafheitlin Bessel moments $\int_0^\infty z^3 K_1^2 dz = \frac{2}{3}$, $\int_0^\infty z^4 K_1 K_0 dz = \frac{2}{3}$, and $\int_0^\infty z^5 K_0^2 dz = \frac{16}{15}$ simplify identically to
    $$I_{\rm vdW}(\theta) = \frac{2}{3}\cos^4\theta + \frac{4}{3}\cos^2\theta\sin^2\theta + \frac{16}{15}\sin^4\theta = \frac{2}{3} + \frac{2}{5}\sin^4\theta.$$
-   Using Galilean invariance $\hbar v_s = \pi\hbar^2 \nu/(m K)$ and summing over periodic array pairs $b = m d$ ($\sum_{m=1}^\infty m^{-6} = \zeta(6) = \pi^6/945$) gives the exact asymptotic per-particle van der Waals shift:
-   $$\Delta e_{\rm vdW}^{\rm (array)}(d) = -\frac{\pi^2}{1890}\left(\frac{2}{3} + \frac{2}{5}\sin^4\theta\right)\frac{K^3}{(\nu r_0)^2}\left(\frac{r_0}{d}\right)^6 E_0.$$
-   Its ratio to the leading $+O(d^{-2})$ Hartree repulsion is
-   $$\frac{|\Delta e_{\rm vdW}^{\rm (array)}(d)|}{\Delta e_{\rm H}^{\rm (array)}(d)} = \frac{1}{630}\frac{\frac{2}{3}+\frac{2}{5}\sin^4\theta}{\cos^2\theta}\frac{K^3}{(\nu r_0)^3}\left(\frac{r_0}{d}\right)^4,$$
-   which at $\theta = 1.08, \nu r_0 = 2.0, d = 11.70\,r_0$ evaluates to $5.41\times 10^{-6}$ ($K=5$), $4.33\times 10^{-5}$ ($K=10$), and $3.46\times 10^{-4}$ ($K=20$). Because $+c_{\rm H}/d^2 - c_{\rm vdW}/d^6$ has a positive maximum rather than a minimum at large $d$, density-fluctuation van der Waals forces cannot stabilize a finite-spacing multi-stripe state.
+   Using $\hbar v_s = \pi\hbar^2 \nu/(m K)$ and $\sum_{m=1}^\infty m^{-6} = \zeta(6) = \pi^6/945$ gives the infinite-array van der Waals shift
+   $$\Delta e_{\rm vdW}^{\rm (array)}(d) = -\frac{\pi^2}{1890}\left(\frac{2}{3} + \frac{2}{5}\sin^4\theta\right)\frac{K^3}{(\nu r_0)^2}\left(\frac{r_0}{d}\right)^6 E_0,$$
+   whose ratio to the $+O(d^{-2})$ Hartree repulsion is $|\Delta e_{\rm vdW}|/\Delta e_{\rm H} = \frac{I_{\rm vdW}(\theta)}{630\cos^2\theta}\frac{K^3}{(\nu r_0)^3}(r_0/d)^4$, evaluating at $\theta = 1.08, \nu r_0 = 2.0, d = 11.70\,r_0$ to $5.41\times 10^{-6}$ ($K=5$), $4.33\times 10^{-5}$ ($K=10$), and $3.46\times 10^{-4}$ ($K=20$). Because $+c_{\rm H}/d^2 - c_{\rm vdW}/d^6$ has a maximum rather than a minimum at large $d$, density-fluctuation van der Waals attraction cannot bind a widely spaced stripe array.
 
 ---
 
-### 3. 2D Dipolar Ewald / 1D Image Summation and Anisotropic Jastrow QMC (Module 3)
+### 3. Ewald Summation, Smooth-Jastrow Variance Audit, and Exact Pinned-to-Unpinned IMS Bound (Module 3)
 
-To eliminate box-aspect-ratio cutoff artifacts in anisotropic periodic cells $L_x \times L_y$, we construct the exact 2D dipolar Ewald image kernel $V_{\rm img}^{\rm (2D)}(\mathbf{r}) = \sum_{\mathbf{m}\neq \mathbf{0}} v_{dd}(\mathbf{r} + \mathbf{m}\cdot\mathbf{L})$ using the identity $v_{dd}(\mathbf{r}) = \cos^2\theta / r^3 - \sin^2\theta\,\partial_x^2(1/r)$ split via Ewald parameter $\alpha$:
-- Real-space short-range sum over $\mathbf{m} \neq \mathbf{0}$ (plus smooth $\mathbf{m}=\mathbf{0}$ long-range subtraction and exact self-image limit $V_{\rm self}^{\rm (short)} = -4\alpha^3/(3\sqrt{\pi})$).
-- Reciprocal-space sum over $\mathbf{k} = 2\pi(n_x/L_x, n_y/L_y)$ using $\mathcal{F}_{2\rm D}[\mathrm{erf}(\alpha r)/r] = \frac{2\pi}{k}\mathrm{erfc}(k/(2\alpha))$ and $\mathcal{F}_{2\rm D}[g_{\rm lr}(r)] = \frac{4\sqrt{\pi}\alpha}{1} e^{-k^2/(4\alpha^2)} - 2\pi k\,\mathrm{erfc}(k/(2\alpha))$.
-
-For isolated 1D stripes ($L_x$ periodic, $y \in \mathbb{R}$ free), we sum $|m| \le 12$ longitudinal images directly and integrate $|m| > 12$ using the exact antiderivative $\int_a^\infty (1 - 3\sin^2\theta\, t^2/(t^2+y^2))(t^2+y^2)^{-3/2}\,dt = [1 - \sin^2\theta(1 + u_a + u_a^2)] / [r_a(r_a + a)]$ with $r_a = \sqrt{a^2+y^2}$, $u_a = a/r_a$ (cancellation-free as $y \to 0$). Module 3 verifies Ewald $\alpha$-independence to $1.91\times 10^{-17}$, 2D ($L_y = 100$) to 1D convergence matching the exact Hartree tail $+2.436\times 10^{-5}$ to $0.3\%$, spline interpolation error $3.23\times 10^{-8}$, and $N=6$ finite-difference gradient / local-energy agreement to $4.23\times 10^{-10}$ and $1.65\times 10^{-6}$.
-
-Our pair guiding wavefunction $\Psi_T(\mathbf{R}) = \exp[-\frac{1}{2}\alpha_y\sum_i(y_i - y_{\rm cm})^2]\prod_{i<j} f(r_{ij}, \phi_{ij})$ uses the numerical two-body anisotropic ground-state solution (`M = 6` angular harmonics) smoothly switched to $f = 1$ with a $C^2$ quintic spline at $R_m \le 0.46 L_{\min}$. Crucially, all periodic multi-stripe DMC calculations use **$\eta_s = 0$** (zero one-body periodic modulation in $\Psi_T$), eliminating guiding-wavefunction stripe bias completely; stripe selection is driven solely by the physical Hamiltonian pinning term $-\varepsilon\sum_i \cos(Q y_i)$. Pure expectation values $\langle \hat{O}\rangle_{\rm pure} = \langle\Psi_0|\hat{O}|\Psi_0\rangle$ (transverse density $n(y)$, $S(0,Q)$, Leggett bound, and IMS $(B, \eta)$) are computed via forward walking with descendant weights, validated in Module 3 against 1D Mathieu benchmarks ($f_{\rm Leg}^{\rm DMC} = 0.7227$ vs. exact $0.6949$ at $\varepsilon=0.25$, and $0.0636$ vs. exact $0.0689$ at $\varepsilon=1.00$).
-
----
-
-### 4. Rigorous Pure VMC Upper Bounds and Ewald-DMC Phase Stability (Modules 4 & 5)
-
-1. **Rigorous Rayleigh–Ritz VMC upper bounds (zero DMC time-step or population bias, $N=24$, exact 1D periodic images):** Module 4 yields strictly negative per-particle variational upper bounds across Staudinger's entire striped-liquid regime:
-   - $C_h = 0.33, \theta = 1.06$ ($\nu = 1.4$): $e_{\rm 1\text{-}str}^{\rm VMC} = -0.01405 \pm 0.00184\,E_0$ ($7.6\sigma$ below $0$, already deeper than Staudinger's HNC $-0.012\,E_0$ and 2D-bulk DMC $-0.0107\,E_0$).
-   - $C_h = 0.33, \theta = 1.08$ ($\nu = 1.5$): $e_{\rm 1\text{-}str}^{\rm VMC} = -0.04212 \pm 0.00427\,E_0$ ($9.9\sigma$ below $0$; $1.0\times 10^5\times$ deeper than the two-body dimer $E_2/2 = -4.02\times 10^{-7}\,E_0$).
-   - $C_h = 0.33, \theta = 1.10, 1.12, 1.14$: $-0.07801(737)$, $-0.11045(899)$, $-0.16886(1276)\,E_0$.
-   - $C_h = 0.29, \theta = 1.06$ ($\nu = 1.6$): $-0.10651 \pm 0.00935\,E_0$.
-2. **Equilibration audit and two-sided single-stripe convergence:** Because an ultradilute stripe at $\theta = 1.08$ has a wide equilibrium transverse RMS half-width $y_{\rm rms} \approx 2.7$–$3.2\,r_0$, narrow initializations ($s_y = 0.5$) with short thermalization ($\tau_{\rm th} \approx 1.2$) exhibit a negative mixed-estimator transient ($e \approx -0.128\,E_0$ at $y_{\rm rms} = 1.6\,r_0$) before relaxing to the equilibrated plateau ($e \approx -0.072$ to $-0.086\,E_0$ at $y_{\rm rms} \approx 2.7$–$3.2\,r_0$, verified across $W = 160$–$600$ and $dt = 0.0025 \to 0.0008$). Initializing at $s_y = 2.0$ with $\tau_{\rm th} \ge 3.0$ removes this transient, and wide initializations contract actively inward (e.g., at $\theta = 1.12$, $s_y = 3.0$ contracts from $y_{\rm rms} = 3.18 \to 2.31\,r_0$ with $e = -0.2220 \pm 0.0050\,E_0$; at $\theta = 1.08$, $s_y = 4.5$ contracts from $4.80 \to 3.91\,r_0$ over $\tau = 15$).
-3. **Periodic multi-stripe array vs. isolated stripe vs. 2D homogeneous bulk (Module 5):**
-   - At $\theta = 1.08, C_h = 0.33, \nu = 2.0$ ($N=16, L_x = 8.0$), $e_{\rm array}(d)$ drops monotonically from $+0.0162(62)$ ($d=4$) $\to -0.0390(29)$ ($d=6$) $\to -0.0677(42)$ ($d=8$) $\to -0.0636(26)$ ($d=12$) $\to -0.0754(31)$ ($d=16$) $\to -0.0834(36)$ ($d=24$), converging to the isolated stripe $-0.0833(39)\,E_0$ ($dt = 0.0010$; $-0.0725(27)$ at $dt = 0.0025$). No finite-$d$ energy minimum exists; pressure $P(d) = -\frac{\nu}{d^2}\frac{\partial e_{\rm array}}{\partial(1/d)} > 0$.
-   - Across Staudinger's phase diagram ($N=16$, Module 5b; consistent with our extended $N=24$ 49-run scan), isolated 1D stripes beat 2D homogeneous bulk across $\theta \in [1.06, 1.18]$ at $C_h = 0.33$ (e.g., $-0.0298(28)$ vs. $-0.0107(25)$ at $\theta=1.06$; $-0.0860(42)$ vs. $-0.0724(31)$ at $\theta=1.08$; $-0.4489(126)$ vs. $-0.3840(130)$ at $\theta=1.14$; $-0.8263(204)$ vs. $-0.7518(309)$ at $\theta=1.18$) and at $C_h = 0.29, \theta = 1.06$ ($-0.2910(115)$ vs. $-0.2019(51)$), crossing over to a genuinely lower-energy 2D homogeneous liquid by $\theta = 1.24$ ($-1.3862(224)$ vs. $-1.5524(390)$, $\Delta = +0.166 \pm 0.045\,E_0$).
+1. **2D dipolar Ewald & 1D periodic image kernels:** Using $v_{dd}(\mathbf{r}) = \cos^2\theta / r^3 - \sin^2\theta\,\partial_x^2(1/r)$ split via Ewald parameter $\alpha$, the 2D image sum is verified $\alpha$-independent to $1.91\times 10^{-17}$, converges at $L_y = 100$ to the exact 1D periodic image sum plus Hartree tail ($+2.444\times 10^{-5}$ vs. exact $+2.436\times 10^{-5}$), and is tabulated on a upsampled bilinear grid with max error $1.13\times 10^{-6}$.
+2. **Root-cause diagnosis of prior seed-to-seed scatter (Request 1):** In the previous submission, the pair Jastrow factor $f(r,\phi)$ was switched to unity at $R_m = 1.7\,r_0$ ($R_{\rm in} = 0.85\,r_0$), producing an artificial 2-body local-energy spike of $\max|e_{2b}| = 4.804\,E_0$ along the repulsive transverse axis ($\phi = 90^\circ$) and driving high walker-energy variance and population-control fluctuations. Widening the smooth switching radius to $R_m = 3.5\,r_0$ ($R_{\rm in} = 0.50 R_m$) for ultradilute $\theta = 1.08$ cuts this spike **$13.5\times$** to $0.355\,E_0$ (and $5.8\times$ at $R_m = 2.8\,r_0$), while for deeply bound $\theta \ge 1.12$ or $C_h = 0.29$ we select $R_m$ to match the smaller inter-particle scale ($R_m = 2.2, 1.45, 1.0\,r_0$ at $\theta = 1.12, 1.16, 1.24$ and $1.4\,r_0$ at $C_h=0.29, \theta=1.06$) to avoid three-body overlap inflation. Furthermore, the previous single-seed runs stopped at $\tau_{\rm th} = \tau_{\rm me} = 3.0$ from $s_y = 2.0$, sampling a narrow-stripe transient ($e \approx -0.083\,E_0$, $y_{\rm rms} = 2.4 \to 3.2\,r_0$) before relaxation to the equilibrated width $y_{\rm rms} \approx 3.5\,r_0$, while 10 correlated $\Delta\tau = 0.3$ blocks underestimated true independent-seed SE by $3$–$6\times$. All DMC runs here use Umrigar–Nightingale–Runge (UNR) drift/time-step projection, two-stage thermalization, and **independent multi-seed ensembles** whose standard errors are computed directly across seeds. The full $N=6$ local-energy routine (including optional exponential guiding envelope $\kappa_y$ and $\eta_s$) passes finite-difference gradient and local-energy audits to $1.80\times 10^{-10}$ and $5.13\times 10^{-6}$, and the forward-walking pure density estimator reproduces the 1D Mathieu benchmark ($f_{\rm Leg}^{\rm DMC} = 0.7227$ vs. exact $0.6949$ at $\varepsilon=0.25$; $0.0636$ vs. $0.0689$ at $\varepsilon=1.00$).
+3. **Exact pinned-to-unpinned IMS bound (correction to prior #11704 usage of #9964):** Let $\hat{H}_\varepsilon = \hat{H}_0 - \varepsilon\sum_{i=1}^N \cos(Q y_i)$ on an $M$-stripe periodic cell, with unpinned ground state $\Psi_0$ (energy $E_{\rm array}(0)$) and pinned ground state $\Psi_\varepsilon$ (energy $E_\varepsilon$). Because the bosonic ground state $\Psi_0$ of $\hat{H}_0$ is translationally invariant along $y$, $\langle\Psi_0|\sum_i \cos(Q y_i)|\Psi_0\rangle = 0$. By the Rayleigh–Ritz principle for $\hat{H}_\varepsilon$,
+   $$\frac{E_\varepsilon}{N} \le \frac{\langle\Psi_0|\hat{H}_\varepsilon|\Psi_0\rangle}{N} = \frac{\langle\Psi_0|\hat{H}_0|\Psi_0\rangle}{N} = e_{\rm array}(0).$$
+   Meanwhile, applying Qingyun Qian's (#9964) exact IMS strip-cutting bound to $\langle\Psi_\varepsilon|\hat{H}_0|\Psi_\varepsilon\rangle/N = E_\varepsilon/N + \varepsilon\langle\cos Qy\rangle_{\Psi_\varepsilon}$ gives $\langle\Psi_\varepsilon|\hat{H}_0|\Psi_\varepsilon\rangle/N \ge e_{\rm strip} + B(\Psi_\varepsilon) - K_{\rm cut}(\Psi_\varepsilon)$. Combining both inequalities yields the **exact pinned-to-unpinned IMS lower bound**:
+   $$e_{\rm array}(0) - e_{\rm strip} \ge B(\Psi_\varepsilon) - K_{\rm cut}(\Psi_\varepsilon) - \varepsilon\langle\cos Qy\rangle_{\Psi_\varepsilon}.$$
+   The previous submission omitted the $-\varepsilon\langle\cos Qy\rangle_{\Psi_\varepsilon}$ term when treating $B - K_{\rm cut} > 0$ at $\varepsilon = 0.010$ as a certificate of unpinned destabilization (even on the old under-equilibrated $d=24$ state, $+0.00262 - 0.010\times 0.796 = -0.00534 < 0$).
 
 ---
 
-### 5. Quantitative IMS (#9964) Evaluation, Leggett & Cauchy–Schwarz Bounds, and QMC Diagnostics (Module 6)
+### 4. Pure VMC Upper Bounds and Matched-$dt$ Multi-Seed Ewald-DMC Stability (Modules 4 & 5)
 
-1. **Exact Cauchy–Schwarz bound on the valley OBDM:** For any $T=0$ or finite-$T$ state, Cauchy–Schwarz on $\langle \hat{\psi}(\mathbf{r} + \Delta y\,\hat{\mathbf{y}})\Psi_0 \mid \hat{\psi}(\mathbf{r})\Psi_0 \rangle$ gives $|\langle \hat{\psi}^\dagger(\mathbf{r} + \Delta y\,\hat{\mathbf{y}})\hat{\psi}(\mathbf{r})\rangle| \le \sqrt{n(\mathbf{r}) n(\mathbf{r} + \Delta y\,\hat{\mathbf{y}})}$. Averaging over a translationally-invariant-$x$, period-$d$ stripe state yields the exact inequality
-   $$\left|\frac{n_1(0, d/2)}{n_1(0, 0)}\right| \le \frac{1}{d}\int_0^d \frac{\sqrt{n_{\rm pure}(y)\,n_{\rm pure}(y + d/2)}}{\bar{n}}\,dy,$$
-   which depends strictly on the pure diagonal density $n_{\rm pure}(y)$ and vanishes as $n_{\min}/\bar{n} \to 0$.
-2. **Direct evaluation of Qingyun Qian's (#9964) IMS bound and coherence map (Module 6, $\eta_s = 0$, $M=2, N=24, L_x = 6.0, \theta = 1.08, C_h = 0.33$):**
-   Using the exact partition of unity $u_j(y)^2$ of #9964 (transition layer width $w \in \{0.2d, 0.3d, 0.4d\}$), including exact cross-strip periodic image terms $(V_{\rm img}^{\rm 2D} - V_{\rm img}^{\rm 1D}) + \frac{1}{2}(v_{\rm self}^{\rm 2D} - v_{\rm self}^{\rm 1D})$, we evaluate $B(w)$, valley fraction $\eta(w)$, $K_{\rm cut}(w) = \frac{\pi^2}{8w^2}\eta(w)$, $f_{\rm Leggett}$, and the Cauchy–Schwarz OBDM bound directly on forward-walked pure DMC configurations:
+1. **Strict pure-VMC Rayleigh–Ritz upper bounds ($N=24$, zero DMC time-step or population bias, Module 4):** With exact 1D periodic images along $x$ and free $y \in \mathbb{R}$, pure VMC establishes strictly negative isolated-stripe energy upper bounds across Staudinger et al.'s entire striped-liquid regime:
+   - $C_h = 0.33, \theta = 1.06$ ($\nu = 1.4$): $e_{\rm 1\text{-}str}^{\rm VMC} = -0.01069 \pm 0.00201\,E_0$ ($y_{\rm rms} = 2.43\,r_0$)
+   - $C_h = 0.33, \theta = 1.08$ ($\nu = 1.5$): $e_{\rm 1\text{-}str}^{\rm VMC} = -0.03407 \pm 0.00207\,E_0$ ($y_{\rm rms} = 2.11\,r_0$; $8.5\times 10^4\times$ deeper than the dimer $E_2/2 = -4.02\times 10^{-7}\,E_0$)
+   - $C_h = 0.33, \theta = 1.10, 1.12, 1.14$: $-0.06392(567)$, $-0.12568(460)$, $-0.13648(750)\,E_0$
+   - $C_h = 0.29, \theta = 1.06$ ($\nu = 1.6$): $-0.08995 \pm 0.00773\,E_0$.
+2. **Matched-$dt$ multi-seed periodic array vs. isolated stripe at $\theta = 1.08, C_h = 0.33, \nu = 2.0$ ($N=16, L_x = 8.0, R_m = 3.5, W = 160$, Module 5a):**
 
-   | $d/r_0$ | $\varepsilon/E_0$ (init) | $e_{\rm unpin}/E_0$ | $S_{\rm pure}(0,Q)$ | $\langle\cos Qy\rangle$ | $n_{\min}/\bar{n}$ (lab) | $f_{\rm Leggett}$ (lab / rel) | $\mathrm{CS}\ n_1(0,d/2)$ | IMS $B/E_0$ | IMS $B - K_{\rm cut}/E_0$ |
-   |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-   | $6.0$ | $0.010$ (str) | $-0.04589$ | $1.47$ | $-0.057$ | $0.7734$ | $0.9842$ / $0.8933$ | $\le 0.9463$ | $-0.12106$ | $-0.25257$ |
-   | $8.0$ | $0.010$ (str) | $-0.06270$ | $2.07$ | $+0.195$ | $0.5204$ | $0.8930$ / $0.8438$ | $\le 0.9220$ | $+0.00441$ | $-0.03638$ |
-   | $10.0$ | $0.010$ (str) | $-0.06730$ | $2.65$ | $+0.237$ | $0.3700$ | $0.8422$ / $0.7979$ | $\le 0.8942$ | $+0.00486$ | $-0.02026$ |
-   | $12.0$ | $0.010$ (str) | $-0.08795$ | $5.24$ | $+0.374$ | $0.1486$ | $0.5318$ / $0.5503$ | $\le 0.7737$ | $+0.01029$ | $-0.00024$ |
-   | $12.0$ | $0.010$ (uni) | $-0.06794$ | $0.80$ | $-0.013$ | $0.7459$ | $0.9797$ / $0.9281$ | $\le 0.9696$ | $-0.05181$ | $-0.10057$ |
-   | $12.0$ | $0.003$ (str) | $-0.07548$ | $4.47$ | $+0.364$ | $0.1305$ | $0.5706$ / $0.6742$ | $\le 0.8244$ | $+0.01215$ | $+0.00094$ |
-   | $16.0$ | $0.010$ (str) | $-0.07571$ | $7.42$ | $+0.527$ | $0.0936$ | $0.3396$ / $0.3256$ | $\le 0.6373$ | $+0.00659$ | $+0.00404$ |
-   | $16.0$ | $0.010$ (uni) | $-0.07210$ | $1.14$ | $-0.008$ | $0.5742$ | $0.9240$ / $0.8915$ | $\le 0.9543$ | $-0.01622$ | $-0.04029$ |
-   | $16.0$ | $0.003$ (str) | $-0.09161$ | $9.86$ | $+0.589$ | $0.0370$ | $0.2027$ / $0.1921$ | $\le 0.5153$ | $+0.00643$ | $+0.00482$ |
-   | $20.0$ | $0.010$ (str) | $-0.08607$ | $12.67$ | $+0.691$ | $0.0033$ | $0.0188$ / $0.0172$ | $\le 0.2981$ | $+0.00396$ | $+0.00387$ |
-   | $24.0$ | $0.010$ (str) | $-0.08629$ | $15.48$ | $+0.796$ | $0.0000$ | $0.0000$ / $0.0000$ | $\le 0.0882$ | $+0.00267$ | $+0.00262$ |
+   | $d/r_0$ | $dt$ | Seeds $n$ | $e_{\rm DMC}/E_0$ (mean $\pm$ SE) | Inter-seed SD | $e(d) - e_{\rm iso}/E_0$ | Significance | Theorem 2 Hartree |
+   |---:|---:|---:|---:|---:|---:|---:|---:|
+   | $6.0$ | $0.0025$ | $4$ | $-0.04949 \pm 0.00170$ | $0.00339$ | $+0.01885 \pm 0.00186$ | $+10.1\sigma$ | $+0.09492$ |
+   | $8.0$ | $0.0025$ | $4$ | $-0.05979 \pm 0.00097$ | $0.00194$ | $+0.00855 \pm 0.00124$ | $+6.9\sigma$ | $+0.04002$ |
+   | $12.0$ | $0.0025$ | $4$ | $-0.06155 \pm 0.00176$ | $0.00352$ | $+0.00679 \pm 0.00192$ | $+3.5\sigma$ | $+0.01355$ |
+   | $16.0$ | $0.0025$ | $4$ | $-0.06455 \pm 0.00158$ | $0.00316$ | $+0.00379 \pm 0.00176$ | $+2.2\sigma$ | $+0.00678$ |
+   | $20.0$ | $0.0025$ | $4$ | $-0.06270 \pm 0.00237$ | $0.00473$ | $+0.00564 \pm 0.00249$ | $+2.3\sigma$ | $+0.00409$ |
+   | $24.0$ | $0.0025$ | $4$ | $-0.06440 \pm 0.00205$ | $0.00410$ | $+0.00394 \pm 0.00219$ | $+1.8\sigma$ | $+0.00275$ |
+   | $\infty$ ($\kappa_y=0$) | $0.0025$ | $4$ | $-0.06834 \pm 0.00078$ | $0.00155$ | $0$ ($y_{\rm rms}=3.49\,r_0$) | — | $0$ |
+   | $\infty$ ($\kappa_y=0.04$) | $0.0025$ | $2$ | $-0.06809 \pm 0.00236$ | $0.00334$ | $+0.00025 \pm 0.00249$ | $+0.1\sigma$ | — |
+   | $24.0$ | $0.0010$ | $2$ | $-0.06125 \pm 0.00011$ | $0.00016$ | $+0.00598 \pm 0.00099$ | $+6.1\sigma$ | $+0.00275$ |
+   | $\infty$ | $0.0010$ | $2$ | $-0.06723 \pm 0.00098$ | $0.00138$ | $0$ | — | $0$ |
 
-   Note the quantitative precision at large spacing: Theorem 2 with $\sigma_y = 3.0\,r_0$ predicts $\Delta e_{\rm H}(20) = +0.00398\,E_0$ and $\Delta e_{\rm H}(24) = +0.00269\,E_0$, matching pure DMC $B(20) = +0.00396\,E_0$ and $B(24) = +0.00267\,E_0$ to $0.5\%$ and $0.7\%$.
-3. **Diagnostic 1 — Pinned ZKC timescale $\tau_{\rm pin} = 1/(Q\sqrt{\varepsilon})$:** In a pinned supersolid with superfluid fraction $f_\perp$ and pinned crystal fraction $1 - f_\perp$, the normal center-of-mass is harmonically confined by $-\varepsilon N \cos(Q Y_{\rm CM}) \simeq -\varepsilon N + \frac{1}{2}N\varepsilon Q^2 Y_{\rm CM}^2$, giving the exact Euclidean two-point function
-   $$N\langle (Y_{\rm CM}(\tau) - Y_{\rm CM}(0))^2 \rangle = f_\perp \tau + \frac{1 - f_\perp}{\omega_{\rm pin}}\left(1 - e^{-\omega_{\rm pin}\tau}\right), \qquad \omega_{\rm pin} = \frac{Q\sqrt{\varepsilon}}{\sqrt{1 - f_\perp}}.$$
-   Thus any DMC center-of-mass estimator measured over $\tau \lesssim \tau_{\rm pin} = 1/(Q\sqrt{\varepsilon})$ yields $N\langle\Delta Y_{\rm CM}^2\rangle/\tau \approx 1$ even when $f_\perp = 0$ (e.g., at $d = 16, \varepsilon = 0.003$, $\tau_{\rm pin} = 46.5$), providing the imaginary-time counterpart of Challenge #4735's unpinned-twist result.
-4. **Diagnostic 2 — Mixed-DMC OBDM guiding bias:** Because the mixed estimator $\langle \Psi_0|\hat{\rho}_1(\Delta y)|\Psi_T\rangle/\langle\Psi_0|\Psi_T\rangle$ evaluates $\Psi_T(\mathbf{r}_i + \Delta y\,\hat{\mathbf{y}})/\Psi_T(\mathbf{r}_i)$ on $|\Psi_0\Psi_T|$, a translationally invariant trial function ($\eta_s = 0$, $f(r) = 1$ for $r \ge R_m$) produces $n_1^{\rm mixed}(0, d/2) = 1.004$ at $d = 20$ and $0.999$ at $d = 24$ (and $n_1^{\rm mixed}(0, d) = 0.917, 0.893$) despite $n_{\min}/\bar{n} = 0.0000$ and the rigorous Cauchy–Schwarz bound $|n_1^{\rm pure}(0, d/2)| \le 0.0882$ at $d = 24$ (Module 6). Similarly, a periodically modulated trial function ($\eta_s > 0$) biases $n_1^{\rm mixed}(0, d)$ toward $O(1)$ even across decoupled stripes, explaining the methodological sensitivity noted in the Bombín et al. (2017/2019) vs. Cinti & Boninsegni (2019/2020) debate.
+   *Scope of numerical vs. analytic evidence:* At matched $dt = 0.0025$, inter-seed SD is reduced to $0.0016$–$0.0047\,E_0$ (a $5\times$–$10\times$ reduction from the previous $\sim 0.02\,E_0$ scatter), the prior $d=8 \to 12$ inversion is removed, and every finite spacing $d \in \{6,8,12,16,20,24\}$ lies above $e_{\rm iso}$, with statistically resolved destabilization at $d = 6, 8, 12\,r_0$ ($+10.1\sigma, +6.9\sigma, +3.5\sigma$) and consistent positive shifts ($+1.8$–$2.3\sigma$) at $d = 16, 20, 24\,r_0$, confirmed at $dt = 0.0010$ and under a nonzero guiding envelope $\kappa_y = 0.04$. Because the exact finite-width Hartree shift shrinks to $+0.00275\,E_0$ by $d = 24\,r_0$ (comparable to finite-runtime multi-seed SE $\sim 0.002\,E_0$), large-$d$ repulsion is established asymptotically by exact Theorems 1 & 2 rather than by finite-$N$ DMC alone. A fixed-$L_x = 8.0$ linear-density scan ($N = 12, 16, 20, 24$; $\nu = 1.5, 2.0, 2.5, 3.0$) yields $e_{\rm iso} = -0.06317(356), -0.06834(78), -0.06777(65), -0.07209(271)\,E_0$ ($y_{\rm rms} = 3.26 \to 3.92\,r_0$), confirming self-binding without longitudinal self-image artifacts.
+3. **Second matched-$dt$ array curve at $\theta = 1.12, C_h = 0.33, \nu = 2.5$ ($N=16, L_x = 6.4, dt = 0.0010, R_m = 2.2$, Module 5b):** Multi-seed energies decrease monotonically with $d$: $-0.24635 \pm 0.00690$ ($d=6$, $+0.01672 \pm 0.00966$, $+1.7\sigma$), $-0.24988 \pm 0.00640$ ($d=12$, $+0.01319 \pm 0.00931$, $+1.4\sigma$, Hartree $+0.01208$), $-0.25242 \pm 0.00805$ ($d=16$, $+0.01065 \pm 0.01052$, $+1.0\sigma$, Hartree $+0.00649$), and $-0.26307 \pm 0.00677\,E_0$ ($d = \infty$, $n=4$, $y_{\rm rms} = 2.04\,r_0$), showing no bound multi-stripe minimum below $e_{\rm iso}$.
+4. **Isolated 1D stripe vs. 2D periodic square box across Staudinger et al.'s phase diagram ($N=16$, multi-seed, Module 5c):**
+
+   | $(C_h, \theta)$ | $dt$, $R_m$ ($n$) | $e_{\rm 1\text{-}str}/E_0$ ($y_{\rm rms}$) | $e_{\rm 2D\text{-}box}/E_0$ ($S_q$) | $\Delta = e_{\rm 1\text{-}str} - e_{\rm 2D\text{-}box}$ | Staudinger HNC |
+   |---|---|---:|---:|---:|---:|
+   | $(0.33, 1.06)$ | $0.0025, 3.20$ ($3$) | $-0.02468(26)$ ($3.69$) | $-0.01317(86)$ ($1.07$) | $-0.01151(90)$ ($-12.8\sigma$) | $-0.012$ |
+   | $(0.33, 1.08)$ | $0.0025, 3.50$ ($4$) | $-0.06834(78)$ ($3.49$) | $-0.06227(36)$ ($1.91$) | $-0.00607(85)$ ($-7.1\sigma$) | $-0.049$ |
+   | $(0.33, 1.10)$ | $0.0018, 2.50$ ($3$) | $-0.16210(754)$ ($2.00$) | $-0.13244(654)$ ($1.77$) | $-0.02966(998)$ ($-3.0\sigma$) | $-0.114$ |
+   | $(0.33, 1.12)$ | $0.0010, 2.20$ ($4$) | $-0.26307(677)$ ($2.04$) | $-0.25318(343)$ ($2.21$) | $-0.00989(759)$ ($-1.3\sigma$) | $-0.208$ |
+   | $(0.33, 1.16)$ | $0.0007, 1.45$ ($3$) | $-0.61410(1306)$ ($1.45$) | $-0.56895(1875)$ ($1.55$) | $-0.04515(2285)$ ($-2.0\sigma$) | $-0.485$ |
+   | $(0.33, 1.24)$ | $0.0005, 1.00$ ($3$) | $-1.41061(6367)$ ($1.35$) | $-1.44727(1711)$ ($0.72$) | $+0.03666(6593)$ ($+0.6\sigma$) | — |
+   | $(0.29, 1.06)$ | $0.0012, 1.40$ ($3$) | $-0.27884(1445)$ ($1.71$) | $-0.25528(698)$ ($2.73$) | $-0.02356(1605)$ ($-1.5\sigma$) | — |
+
+   Isolated 1D stripes beat the 2D periodic square box decisively at $\theta = 1.06, 1.08, 1.10$ ($-12.8\sigma, -7.1\sigma, -3.0\sigma$). At $\theta = 1.12$ ($\rho_c = 0.413\,r_0^{-2}$), $1\text{-str} = -0.26307(677)\,E_0$ lies $-0.055\,E_0$ below Staudinger's homogeneous HNC ($-0.208\,E_0$), while the unconstrained $N=16$ periodic square box ($L_{\rm sq} = 6.224\,r_0$) spontaneously develops stripe correlations ($S(0, 2\pi/L_{\rm sq}) = 2.21$, equivalent to a compressed $d = 6.22\,r_0$ stripe array of linear density $\nu = 2.57\,r_0^{-1}$, cf. $e_{\rm array}(6.0) = -0.24635(690)\,E_0$), reducing $\Delta$ to $-0.00989 \pm 0.00759\,E_0$ ($-1.3\sigma$; similarly $S_q = 2.73$ at $C_h = 0.29, \theta = 1.06$). At $\theta = 1.16$–$1.24$, multi-seed fluctuations at $N = 16$ leave the exact 1D-stripe-to-2D-bulk crossover angle unresolved; the previous single-seed claim of a resolved $+0.166 \pm 0.045\,E_0$ crossover at $\theta = 1.24$ is explicitly withdrawn.
+
+---
+
+### 5. Dual-Start Coherence Convergence, IMS (#9964) Audit, and QMC Diagnostics (Module 6)
+
+1. **Transverse diffusive mixing timescale (root cause of Request 2 hysteresis):** In imaginary-time DMC with $\eta_s = 0$ (zero guiding modulation) and weak pinning $\varepsilon = 0.010$, redistributing bosons across half a stripe period $d/2$ requires the diffusive time $\tau_{\rm diff} = (d/2)^2/(2D) = d^2/8$ ($D = \hbar^2/(2m) = 1/2$ in dipolar units), giving $\tau_{\rm diff} = 18, 32, 50, 72$ at $d = 12, 16, 20, 24\,r_0$. The previous submission thermalized for only $\tau_{\rm th} = 2.75$ ($6$–$26\times$ too short), trapping striped starts in artificially narrow initial profiles ($f_{\rm Leggett} = 0.53, 0.34, 0.019, 0.0000$) while uniform starts remained uncondensed ($0.98, 0.92$).
+2. **Dual-start convergence in $M = 1$ periodic cells ($\theta = 1.08, C_h = 0.33, N = 12, L_x = 6.0, \nu = 2.0, \varepsilon = 0.010, \eta_s = 0$, Module 6a):** Eliminating $M = 2$ inter-stripe coarsening ($Q_1 = Q/2$) and thermalizing past $\tau_{\rm diff}$ ($\tau_{\rm th} = 33.5, 55.0, 70.0, 85.0$) yields starting-state-consistent pure observables from both striped `[str]` and uniform `[uni]` starts across all four spacings $d = 12, 16, 20, 24\,r_0$:
+
+   | $d/r_0$ | Init ($n$, $\tau_{\rm th}$) | $e_{\rm unpin}/E_0$ | $S_{\rm pure}(0,Q)$ | $\langle\cos Qy\rangle$ | $f_{\rm Leggett}^{\rm lab}$ | $f_{\rm Leggett}^{\rm rel}$ | $n_{\min}/\bar{n}$ | $\mathrm{CS}\ n_1(0,d/2)$ |
+   |---:|---|---:|---:|---:|---:|---:|---:|---:|
+   | $12.0$ | `[str]` ($2, 33.5$) | $-0.06360(585)$ | $1.55$ | $+0.149$ | $0.941(33)$ | $0.781(8)$ | $0.661$ | $\le 0.890$ |
+   | $12.0$ | `[uni]` ($2, 33.5$) | $-0.06596(329)$ | $1.71$ | $+0.054$ | $0.922(37)$ | $0.759(15)$ | $0.563$ | $\le 0.875$ |
+   | $16.0$ | `[str]` ($3, 55.0$) | $-0.07552(314)$ | $3.84$ | $+0.463$ | $0.522(86)$ | $0.490(83)$ | $0.210$ | $\le 0.690$ |
+   | $16.0$ | `[uni]` ($3, 55.0$) | $-0.06485(306)$ | $2.14$ | $+0.232$ | $0.782(93)$ | $0.715(74)$ | $0.371$ | $\le 0.844$ |
+   | $20.0$ | `[str]` ($3, 70.0$) | $-0.06897(730)$ | $4.39$ | $+0.379$ | $0.489(132)$ | $0.436(141)$ | $0.175$ | $\le 0.636$ |
+   | $20.0$ | `[uni]` ($3, 70.0$) | $-0.06733(533)$ | $4.10$ | $+0.325$ | $0.466(143)$ | $0.372(94)$ | $0.174$ | $\le 0.629$ |
+   | $24.0$ | `[str]` ($3, 85.0$) | $-0.06479(121)$ | $3.97$ | $+0.474$ | $0.416(124)$ | $0.394(129)$ | $0.120$ | $\le 0.642$ |
+   | $24.0$ | `[uni]` ($3, 85.0$) | $-0.06651(459)$ | $3.04$ | $+0.220$ | $0.557(34)$ | $0.542(69)$ | $0.205$ | $\le 0.774$ |
+
+   At $d = 12$ and $d = 20$, `[str]` and `[uni]` match closely (even crossing at $d = 20$: $f_{\rm rel} = 0.436(141)$ vs. $0.372(94)$), while $d = 16$ and $d = 24$ agree within $2.0\sigma$ and $1.0\sigma$, respectively. Because the equilibrated isolated stripe is broad ($y_{\rm rms} = 3.49\,r_0$), $f_{\rm Leggett}^{\rm rel}(d)$ decreases smoothly from $\approx 0.77$ ($d=12$) to $\approx 0.39$–$0.54$ ($d=24$), **withdrawing** the prior $f_{\rm Leggett}(24) = 0.0000$.
+3. **Dual-start $M = 2$ IMS (#9964) audit ($N = 24, L_x = 6.0, \varepsilon = 0.010, \eta_s = 0, \tau_{\rm th} = 30.8$, $n = 2$ seeds each, Module 6b):**
+
+   | $d/r_0$ | Init ($n$) | $e_{\rm unpin}/E_0$ | $S_q$ / $S_1$ | $f_{\rm Leggett}^{\rm lab}$ / rel | IMS $B$ | $K_{\rm cut}$ | $B - K_{\rm cut}$ | $B - K_{\rm cut} - \varepsilon\langle\cos Qy\rangle$ |
+   |---:|---|---:|---:|---:|---:|---:|---:|---:|
+   | $12.0$ | `[str]` ($2$) | $-0.06498(95)$ | $1.98$ / $0.82$ | $0.882(18)$ / $0.859(23)$ | $-0.00691$ | $0.02575$ | $-0.03266(807)$ | $-0.03426$ |
+   | $12.0$ | `[uni]` ($2$) | $-0.06678(931)$ | $2.94$ / $1.35$ | $0.797(38)$ / $0.762(4)$ | $-0.01297$ | $0.02956$ | $-0.04253(2074)$ | $-0.04431$ |
+   | $16.0$ | `[str]` ($2$) | $-0.05999(39)$ | $2.03$ / $1.16$ | $0.887(4)$ / $0.851(25)$ | $-0.00242$ | $0.01619$ | $-0.01861(126)$ | $-0.02052$ |
+   | $16.0$ | `[uni]` ($2$) | $-0.06342(311)$ | $2.26$ / $0.94$ | $0.828(12)$ / $0.815(66)$ | $-0.02565$ | $0.02840$ | $-0.05404(2313)$ | $-0.05246$ |
+   | $20.0$ | `[str]` ($2$) | $-0.05909(343)$ | $5.11$ / $0.68$ | $0.596(147)$ / $0.591(138)$ | $+0.00363$ | $0.00450$ | $-0.00087(292)$ | $-0.00512$ |
+   | $20.0$ | `[uni]` ($2$) | $-0.05701(93)$ | $1.48$ / $1.70$ | $0.856(42)$ / $0.875(54)$ | $-0.00838$ | $0.01135$ | $-0.01973(1335)$ | $-0.02070$ |
+   | $24.0$ | `[str]` ($2$) | $-0.06337(209)$ | $7.07$ / $0.36$ | $0.460(112)$ / $0.467(108)$ | $+0.00252$ | $0.00198$ | $+0.00054(96)$ | $-0.00452$ |
+   | $24.0$ | `[uni]` ($2$) | $-0.04985(110)$ | $0.69$ / $1.31$ | $0.888(66)$ / $0.901(47)$ | $-0.02850$ | $0.01263$ | $-0.04114(286)$ | $-0.04055$ |
+
+   At $d = 12$ and $d = 16$, `[str]` and `[uni]` now converge to the same strongly bridged state ($f_{\rm rel} = 0.859$ vs. $0.762$ at $d=12$; $0.851$ vs. $0.815$ at $d=16$) and **both yield strictly negative $B - K_{\rm cut} < 0$**, directly refuting the prior submission's opposite-sign hysteresis and positive certificates. At $d = 20$ and $d = 24$, `[str]` relaxes to $B - K_{\rm cut} = -0.00087(292)$ and $+0.00054(96)$ (statistically indistinguishable from zero), while the exact pinned-to-unpinned lower bound $B - K_{\rm cut} - \varepsilon\langle\cos Qy\rangle$ is strictly negative across the entire table ($-0.00512$ and $-0.00452$); meanwhile `[uni]` at $\tau_{\rm th} = 30.8 < \tau_{\rm diff}$ still lags in the $Q_1 = Q/2$ coarsening channel ($S_1 = 1.70, 1.31$). All prior positive finite-$N$ IMS certificates are therefore **withdrawn**.
+4. **Conditional zero-pressure decoupling and QMC methodological diagnostics:**
+   - *Conditional decoupling:* Because a broad isolated stripe ($y_{\rm rms} \approx 3.5\,r_0$) retains a non-negligible density tail up to $d = 24\,r_0$, zero-pressure decoupling ($f_\perp \le f_{\rm Leggett}(d) \to 0$, $\Upsilon_\perp = (\hbar^2/m)n_0 f_\perp \to 0$) is established **conditionally on zero-pressure transverse expansion $d \to \infty$** (indicated at $d \le 24$ by matched-$dt$ multi-seed DMC and proved asymptotically by Theorems 1 & 2). Conversely, box-constrained arrays at Staudinger's spacing $d = 12$–$16\,r_0$ remain strongly bridged ($f_{\rm Leggett}^{\rm rel} \approx 0.76$–$0.86$ in $M=2$).
+   - *Pinned ZKC diffusion timescale:* Harmonically confining the normal center of mass with $-\varepsilon N\cos(Q Y_{\rm CM})$ yields the exact Euclidean relation $N\langle(Y_{\rm CM}(\tau)-Y_{\rm CM}(0))^2\rangle = f_\perp\tau + \frac{1-f_\perp}{\omega_{\rm pin}}(1-e^{-\omega_{\rm pin}\tau})$ with $\tau_{\rm pin} = 1/(Q\sqrt{\varepsilon})$ ($\tau_{\rm pin} = 38.2$ at $d=24,\varepsilon=0.010$), explaining why short-$\tau$ center-of-mass estimators recover the unpinned response of Challenge #4735.
+   - *Mixed-DMC OBDM bias:* Even on the equilibrated broad stripe at $d = 24$ (`M=2 [str]`, $\eta_s = 0$), the mixed estimator $n_1^{\rm mixed}(0, d/2) = 0.947$ and $n_1^{\rm mixed}(0, d) = 0.940$ strictly violates the exact pure Cauchy–Schwarz valley bound $|n_1^{\rm pure}(0, d/2)/n_1(0,0)| \le \frac{1}{d}\int_0^d \sqrt{n_{\rm pure}(y)n_{\rm pure}(y+d/2)}/\bar{n}\,dy = 0.686$, illustrating why mixed DMC OBDM estimators overestimate transverse coherence (cf. Bombín et al. 2017 vs. Cinti & Boninsegni 2019).
 
 ## Verification
 
-All analytic theorems, Ewald/FD audits, 1D Mathieu benchmarks, pure VMC upper bounds, Ewald-DMC stability comparisons, and unbiased ($\eta_s = 0$) pinned-frame Leggett / Cauchy–Schwarz / IMS (#9964) evaluations are reproduced deterministically by `/workspace/submission/PC-002333/verify.py` (Python 3 standard library, `numpy`, and `scipy` only; zero network calls; fixed seeds). Running `python3 -u /workspace/submission/PC-002333/verify.py` exited with code `0` in `168.76 s` with the following exact output:
+All analytic theorems, Ewald/FD/Jastrow-variance audits, 1D Mathieu benchmarks, pure-VMC upper bounds, matched-$dt$ multi-seed Ewald-DMC stability scans, and dual-start (`[str]` vs. `[uni]`) coherence and IMS (#9964) audits are reproduced deterministically by `/workspace/submission/PC-002333/verify.py` (Python 3 standard library, `numpy`, and `scipy` only; zero network calls; fixed seeds). Running `cd /tmp && OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -I -u /workspace/submission/PC-002333/verify.py` exited with code `0` in `244.06 s` with the following exact output:
 
 ```text
-PC-002333 Verification Suite — Exact Analytical Bounds + Ewald VMC/DMC Checks
+PC-002333 Verification Suite — Exact Analytical Bounds + Multi-Seed Dual-Start Ewald VMC/DMC
 CPU count available: 256
 ==============================================================================
 MODULE 1: Two-Body Bound-State Threshold C_{h,2}(theta) and Dimer Energies
@@ -205,141 +218,149 @@ Hartree (+c_H/d^2) vs Luttinger vdW (-c_vdW/d^6) at theta=1.08, nu=2.0 (c_H = 1.
   K=10.0: c_vdW=  1.18629, |vdW|=H at d_x=0.95 r_0, |vdW|/H at d=11.70: 4.331e-05
   K=20.0: c_vdW=  9.49035, |vdW|=H at d_x=1.60 r_0, |vdW|/H at d=11.70: 3.465e-04
 
-Finite-width Hartree expansion (theta=1.08, nu=2.0, sigma_y=3.00 r_0):
-  d=10.0: leading c_H/d^2 = +0.01462 E_0,  with O(d^-4) width corr = +0.01981 E_0
-  d=12.0: leading c_H/d^2 = +0.01015 E_0,  with O(d^-4) width corr = +0.01266 E_0
-  d=16.0: leading c_H/d^2 = +0.00571 E_0,  with O(d^-4) width corr = +0.00650 E_0
-  d=20.0: leading c_H/d^2 = +0.00365 E_0,  with O(d^-4) width corr = +0.00398 E_0
-  d=24.0: leading c_H/d^2 = +0.00254 E_0,  with O(d^-4) width corr = +0.00269 E_0
+Finite-width Hartree expansion (theta=1.08, nu=2.0, sigma_y=3.60 r_0):
+  d=12.0: leading c_H/d^2 = +0.01015 E_0,  with O(d^-4) width corr = +0.01376 E_0
+  d=16.0: leading c_H/d^2 = +0.00571 E_0,  with O(d^-4) width corr = +0.00685 E_0
+  d=20.0: leading c_H/d^2 = +0.00365 E_0,  with O(d^-4) width corr = +0.00412 E_0
+  d=24.0: leading c_H/d^2 = +0.00254 E_0,  with O(d^-4) width corr = +0.00276 E_0
+  d=30.0: leading c_H/d^2 = +0.00162 E_0,  with O(d^-4) width corr = +0.00172 E_0
+
+Finite-width Hartree expansion (theta=1.12, nu=2.5, sigma_y=1.85 r_0):
+  d= 8.0: leading c_H/d^2 = +0.02439 E_0,  with O(d^-4) width corr = +0.02954 E_0
+  d=12.0: leading c_H/d^2 = +0.01084 E_0,  with O(d^-4) width corr = +0.01186 E_0
+  d=16.0: leading c_H/d^2 = +0.00610 E_0,  with O(d^-4) width corr = +0.00642 E_0
 
 ==============================================================================
-MODULE 3: Ewald Kernel, Local-Energy FD Audit, and 1D Mathieu Benchmark
+MODULE 3: Ewald Kernel, Jastrow Variance Audit, FD Check, 1D Mathieu Benchmark
 ==============================================================================
 2D Ewald alpha-independence (alpha=0.25,0.45,0.70): spread = 1.91e-17
 2D (Ly=100) - 1D kernel diff: +2.443564e-05 vs exact Hartree tail +2.436152e-05
-2D Ewald spline interpolation error (Lx=6, Ly=24): 3.23e-08
-N=6 FD audit of eval_ewald: max|grad err| = 4.23e-10, |E_L/N err| = 1.65e-06
+2D Ewald bilinear-table interpolation error (Lx=6, Ly=24): 1.13e-06
+2-body local-energy spike audit (phi=90 deg): old Rm=1.7 max|e_2b|=4.804 -> Rm=2.8: 0.835 (5.8x) -> Rm=3.5: 0.355 (13.5x)
+N=6 FD audit of eval_ewald (with kappa_y & eta_s): max|grad err| = 1.80e-10, |E_L/N err| = 5.13e-06
 
 1D Mathieu benchmark (d=6.0, N=4 non-interacting bosons in -eps*cos(Qy)):
   eps=0.25: exact f_perp=0.6949 (Leggett=0.6949, n1(d/2)=0.8373) | DMC f_Leg=0.7227, ZKC f_perp=1.1806
   eps=1.00: exact f_perp=0.0689 (Leggett=0.0689, n1(d/2)=0.3142) | DMC f_Leg=0.0636, ZKC f_perp=0.1409
 
-Executing 40 deterministic VMC/DMC jobs across 40 workers...
-QMC pool completed in 153.9s
+Precomputed 16 unique Jastrow tables and 37 Ewald/1D image tables in 11.5s
+Executing 135 deterministic VMC/DMC jobs across 10 forked CoW workers...
+  progress: 25/135 jobs done (63.9s)
+  progress: 50/135 jobs done (101.8s)
+  progress: 75/135 jobs done (143.3s)
+  progress: 100/135 jobs done (186.2s)
+  progress: 125/135 jobs done (214.1s)
+  progress: 135/135 jobs done (217.6s)
+QMC pool completed in 217.6s
 
 ==============================================================================
 MODULE 4: Rigorous Pure VMC Rayleigh-Ritz Upper Bounds (Isolated 1D Stripe, N=24)
 ==============================================================================
-  VMC Ch=0.33 th=1.06 (nu=1.4): e_VMC = -0.01405 +/- 0.00184 E_0  (y_rms=2.16 r_0)
-  VMC Ch=0.33 th=1.08 (nu=1.5): e_VMC = -0.04212 +/- 0.00427 E_0  (y_rms=1.77 r_0)
-  VMC Ch=0.33 th=1.10 (nu=1.5): e_VMC = -0.07801 +/- 0.00737 E_0  (y_rms=1.74 r_0)
-  VMC Ch=0.33 th=1.12 (nu=1.8): e_VMC = -0.11045 +/- 0.00899 E_0  (y_rms=1.38 r_0)
-  VMC Ch=0.33 th=1.14 (nu=2.0): e_VMC = -0.16886 +/- 0.01276 E_0  (y_rms=1.27 r_0)
-  VMC Ch=0.29 th=1.06 (nu=1.6): e_VMC = -0.10651 +/- 0.00935 E_0  (y_rms=1.38 r_0)
-  At theta=1.08, Ch=0.33: |e_1str^VMC| / |E_2/2| = 1.0e+05 (> 10^4x deeper than dimer!)
+  VMC Ch=0.33 th=1.06 (nu=1.4): e_VMC = -0.01069 +/- 0.00201 E_0  (y_rms=2.43 r_0)
+  VMC Ch=0.33 th=1.08 (nu=1.5): e_VMC = -0.03407 +/- 0.00207 E_0  (y_rms=2.11 r_0)
+  VMC Ch=0.33 th=1.10 (nu=1.5): e_VMC = -0.06392 +/- 0.00567 E_0  (y_rms=2.04 r_0)
+  VMC Ch=0.33 th=1.12 (nu=1.8): e_VMC = -0.12568 +/- 0.00460 E_0  (y_rms=1.57 r_0)
+  VMC Ch=0.33 th=1.14 (nu=2.0): e_VMC = -0.13648 +/- 0.00750 E_0  (y_rms=1.52 r_0)
+  VMC Ch=0.29 th=1.06 (nu=1.6): e_VMC = -0.08995 +/- 0.00773 E_0  (y_rms=1.68 r_0)
+  At theta=1.08, Ch=0.33: |e_1str^VMC| / |E_2/2| = 8.5e+04 (> 10^4x deeper than dimer)
 
 ==============================================================================
-MODULE 5: Ewald-DMC Stability — Multi-Stripe Array vs Isolated Stripe vs 2D Bulk
+MODULE 5: Matched-dt Multi-Seed Ewald-DMC — Array vs Isolated Stripe vs 2D Bulk
 ==============================================================================
-(a) Periodic stripe array e_array(d) vs isolated stripe d=inf (theta=1.08, Ch=0.33, nu=2.0, N=16, Lx=8.0):
-  ARR d= 4.0: e_DMC = +0.01622 +/- 0.00623 E_0 (acc=0.970)
-  ARR d= 6.0: e_DMC = -0.03902 +/- 0.00287 E_0 (acc=0.980)
-  ARR d= 8.0: e_DMC = -0.06765 +/- 0.00422 E_0 (acc=0.985)
-  ARR d=12.0: e_DMC = -0.06356 +/- 0.00260 E_0 (acc=0.988)
-  ARR d=16.0: e_DMC = -0.07542 +/- 0.00312 E_0 (acc=0.986)
-  ARR d=24.0: e_DMC = -0.08338 +/- 0.00359 E_0 (acc=0.989)
-  ARR d= inf (sy=2.0, dt=0.0025): e_DMC = -0.07245 +/- 0.00267 E_0 (y_rms: 2.41 -> 3.20)
-  ARR d= inf (sy=2.0, dt=0.0010): e_DMC = -0.08327 +/- 0.00385 E_0 (y_rms: 2.38 -> 2.65)
-  Two-sided contraction (th=1.12, sy=3.0): e_DMC = -0.22198 +/- 0.00504 E_0 (y_rms: 3.18 -> 2.31)
+(a) Periodic array e(d) vs isolated stripe d=inf at theta=1.08, Ch=0.33, nu=2.0 (N=16, Lx=8.0, matched dt=0.0025):
+  d= 6.0 (n=4): e=-0.04949+/-0.00170 (SD=0.00339) | e(d)-e_iso=+0.01885+/-0.00186 (+10.1sig) | Hartree=+0.09492
+  d= 8.0 (n=4): e=-0.05979+/-0.00097 (SD=0.00194) | e(d)-e_iso=+0.00855+/-0.00124 (+6.9sig) | Hartree=+0.04002
+  d=12.0 (n=4): e=-0.06155+/-0.00176 (SD=0.00352) | e(d)-e_iso=+0.00679+/-0.00192 (+3.5sig) | Hartree=+0.01355
+  d=16.0 (n=4): e=-0.06455+/-0.00158 (SD=0.00316) | e(d)-e_iso=+0.00379+/-0.00176 (+2.2sig) | Hartree=+0.00678
+  d=20.0 (n=4): e=-0.06270+/-0.00237 (SD=0.00473) | e(d)-e_iso=+0.00564+/-0.00249 (+2.3sig) | Hartree=+0.00409
+  d=24.0 (n=4): e=-0.06440+/-0.00205 (SD=0.00410) | e(d)-e_iso=+0.00394+/-0.00219 (+1.8sig) | Hartree=+0.00275
+  d= inf (n=4): e=-0.06834+/-0.00078 (SD=0.00155, y_rms=3.49 r_0)
+  d= inf (kap=0.04, n=2): e=-0.06809+/-0.00236 (y_rms=3.25 r_0) [guiding-envelope check]
 
-(b) Isolated 1D stripe vs 2D homogeneous bulk across Staudinger et al. (2023) phase diagram (N=16):
-  Ch0.33 th1.06: 1-str=-0.02976(0278) vs 2D-hom=-0.01068(0249) | Delta=-0.01908+/-0.00373
-  Ch0.33 th1.08: 1-str=-0.08597(0423) vs 2D-hom=-0.07235(0313) | Delta=-0.01362+/-0.00526
-  Ch0.33 th1.12: 1-str=-0.24369(0825) vs 2D-hom=-0.24312(0875) | Delta=-0.00057+/-0.01203
-  Ch0.33 th1.14: 1-str=-0.44887(1258) vs 2D-hom=-0.38403(1301) | Delta=-0.06484+/-0.01810
-  Ch0.33 th1.18: 1-str=-0.82633(2041) vs 2D-hom=-0.75181(3089) | Delta=-0.07451+/-0.03703
-  Ch0.33 th1.24: 1-str=-1.38621(2236) vs 2D-hom=-1.55239(3898) | Delta=+0.16617+/-0.04494
-  Ch0.29 th1.06: 1-str=-0.29102(1151) vs 2D-hom=-0.20189(0509) | Delta=-0.08913+/-0.01259
+  Matched dt=0.0010 time-step convergence check (n=2 seeds each):
+    DT001 d=24.0: e=-0.06125+/-0.00011 (SD=0.00016)
+    DT001 d= inf: e=-0.06723+/-0.00098 (SD=0.00138)
 
-==============================================================================
-MODULE 6: Unbiased (eta_s=0) Equilibrated Pinned-Frame Leggett, CS-OBDM, IMS (#9964)
-==============================================================================
-(theta=1.08, Ch=0.33, M=2 stripes, N=24, Lx=6.0 -> nu=2.0; ZERO one-body trial bias, tau_th=3.0!)
-  d= 6.0 eps=0.010 [str]: e_unpin=-0.04589 | S_p(Q)= 1.47 <cosQ>=-0.057
-     LAB nmin/n=0.7734 f_Leg=0.9842 | REL nmin/n=0.5908 f_Leg=0.8933 CS_n1(d/2)<=0.9463
-     IMS(#9964, w/d=0.3): B=-0.12106, eta=0.3454, K_cut=0.13150, B-K_cut=-0.25257
-  d= 8.0 eps=0.010 [str]: e_unpin=-0.06270 | S_p(Q)= 2.07 <cosQ>=0.195
-     LAB nmin/n=0.5204 f_Leg=0.8930 | REL nmin/n=0.4826 f_Leg=0.8438 CS_n1(d/2)<=0.9220
-     IMS(#9964, w/d=0.3): B=+0.00441, eta=0.1904, K_cut=0.04079, B-K_cut=-0.03638
-  d=10.0 eps=0.010 [str]: e_unpin=-0.06730 | S_p(Q)= 2.65 <cosQ>=0.237
-     LAB nmin/n=0.3700 f_Leg=0.8422 | REL nmin/n=0.4086 f_Leg=0.7979 CS_n1(d/2)<=0.8942
-     IMS(#9964, w/d=0.3): B=+0.00486, eta=0.1832, K_cut=0.02512, B-K_cut=-0.02026
-  d=12.0 eps=0.010 [str]: e_unpin=-0.08795 | S_p(Q)= 5.24 <cosQ>=0.374
-     LAB nmin/n=0.1486 f_Leg=0.5318 | REL nmin/n=0.1414 f_Leg=0.5503 CS_n1(d/2)<=0.7737
-     IMS(#9964, w/d=0.2): B=+0.01029, eta=0.0491, K_cut=0.01053, B-K_cut=-0.00024
-  d=12.0 eps=0.010 [uni]: e_unpin=-0.06794 | S_p(Q)= 0.80 <cosQ>=-0.013
-     LAB nmin/n=0.7459 f_Leg=0.9797 | REL nmin/n=0.5489 f_Leg=0.9281 CS_n1(d/2)<=0.9696
-     IMS(#9964, w/d=0.2): B=-0.05181, eta=0.2276, K_cut=0.04876, B-K_cut=-0.10057
-  d=12.0 eps=0.003 [str]: e_unpin=-0.07548 | S_p(Q)= 4.47 <cosQ>=0.364
-     LAB nmin/n=0.1305 f_Leg=0.5706 | REL nmin/n=0.2892 f_Leg=0.6742 CS_n1(d/2)<=0.8244
-     IMS(#9964, w/d=0.2): B=+0.01215, eta=0.0524, K_cut=0.01121, B-K_cut=+0.00094
-  d=16.0 eps=0.010 [str]: e_unpin=-0.07571 | S_p(Q)= 7.42 <cosQ>=0.527
-     LAB nmin/n=0.0936 f_Leg=0.3396 | REL nmin/n=0.0702 f_Leg=0.3256 CS_n1(d/2)<=0.6373
-     IMS(#9964, w/d=0.3): B=+0.00659, eta=0.0476, K_cut=0.00255, B-K_cut=+0.00404
-  d=16.0 eps=0.010 [uni]: e_unpin=-0.07210 | S_p(Q)= 1.14 <cosQ>=-0.008
-     LAB nmin/n=0.5742 f_Leg=0.9240 | REL nmin/n=0.5403 f_Leg=0.8915 CS_n1(d/2)<=0.9543
-     IMS(#9964, w/d=0.2): B=-0.01622, eta=0.1998, K_cut=0.02407, B-K_cut=-0.04029
-  d=16.0 eps=0.003 [str]: e_unpin=-0.09161 | S_p(Q)= 9.86 <cosQ>=0.589
-     LAB nmin/n=0.0370 f_Leg=0.2027 | REL nmin/n=0.0404 f_Leg=0.1921 CS_n1(d/2)<=0.5153
-     IMS(#9964, w/d=0.2): B=+0.00643, eta=0.0133, K_cut=0.00161, B-K_cut=+0.00482
-  d=20.0 eps=0.010 [str]: e_unpin=-0.08607 | S_p(Q)=12.67 <cosQ>=0.691
-     LAB nmin/n=0.0033 f_Leg=0.0188 | REL nmin/n=0.0017 f_Leg=0.0172 CS_n1(d/2)<=0.2981
-     IMS(#9964, w/d=0.2): B=+0.00396, eta=0.0012, K_cut=0.00009, B-K_cut=+0.00387
-     Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)=1.004, mixed n1(d)=0.917 vs CS_n1(d/2)<=0.2981!
-  d=24.0 eps=0.010 [str]: e_unpin=-0.08629 | S_p(Q)=15.48 <cosQ>=0.796
-     LAB nmin/n=0.0000 f_Leg=0.0000 | REL nmin/n=0.0000 f_Leg=0.0000 CS_n1(d/2)<=0.0882
-     IMS(#9964, w/d=0.2): B=+0.00267, eta=0.0009, K_cut=0.00005, B-K_cut=+0.00262
-     Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)=0.999, mixed n1(d)=0.893 vs CS_n1(d/2)<=0.0882!
+  Fixed-Lx=8.0 isolated-stripe linear-density scan (theta=1.08, Ch=0.33, dt=0.0025):
+    N=12 (nu=1.5): e=-0.06317+/-0.00356 (SD=0.00504, y_rms=3.26 r_0)
+    N=16 (nu=2.0): e=-0.06834+/-0.00078 (SD=0.00155, y_rms=3.49 r_0)
+    N=20 (nu=2.5): e=-0.06777+/-0.00065 (SD=0.00092, y_rms=3.66 r_0)
+    N=24 (nu=3.0): e=-0.07209+/-0.00271 (SD=0.00383, y_rms=3.92 r_0)
+
+(b) Matched-dt array e(d) vs isolated stripe at theta=1.12, Ch=0.33, nu=2.5 (N=16, Lx=6.4, dt=0.0010, n=3-4 seeds):
+  d= 6.0 (n=3): e=-0.24635+/-0.00690 (SD=0.01194) | e(d)-e_iso=+0.01672+/-0.00966 (+1.7sig) | Hartree=+0.06310
+  d=12.0 (n=3): e=-0.24988+/-0.00640 (SD=0.01108) | e(d)-e_iso=+0.01319+/-0.00931 (+1.4sig) | Hartree=+0.01208
+  d=16.0 (n=3): e=-0.25242+/-0.00805 (SD=0.01394) | e(d)-e_iso=+0.01065+/-0.01052 (+1.0sig) | Hartree=+0.00649
+  d= inf (n=4): e=-0.26307+/-0.00677 (SD=0.01354, y_rms=2.04 r_0)
+
+(c) Isolated 1D stripe vs 2D periodic square box across Staudinger et al. (2023) phase diagram (N=16, multi-seed):
+  Ch0.33 th1.06 (dt=0.0025, Rm=3.20, n=3): 1-str=-0.02468+/-0.00026 (y=3.69) | 2D-box=-0.01317+/-0.00086 (Sq=1.07) | Delta=-0.01151+/-0.00090 (-12.8sig)
+  Ch0.33 th1.08 (dt=0.0025, Rm=3.50, n=4): 1-str=-0.06834+/-0.00078 (y=3.49) | 2D-box=-0.06227+/-0.00036 (Sq=1.91) | Delta=-0.00607+/-0.00085 (-7.1sig)
+  Ch0.33 th1.10 (dt=0.0018, Rm=2.50, n=3): 1-str=-0.16210+/-0.00754 (y=2.00) | 2D-box=-0.13244+/-0.00654 (Sq=1.77) | Delta=-0.02966+/-0.00998 (-3.0sig)
+  Ch0.33 th1.12 (dt=0.0010, Rm=2.20, n=4): 1-str=-0.26307+/-0.00677 (y=2.04) | 2D-box=-0.25318+/-0.00343 (Sq=2.21) | Delta=-0.00989+/-0.00759 (-1.3sig)
+  Ch0.33 th1.16 (dt=0.0007, Rm=1.45, n=3): 1-str=-0.61410+/-0.01306 (y=1.45) | 2D-box=-0.56895+/-0.01875 (Sq=1.55) | Delta=-0.04515+/-0.02285 (-2.0sig)
+  Ch0.33 th1.24 (dt=0.0005, Rm=1.00, n=3): 1-str=-1.41061+/-0.06367 (y=1.35) | 2D-box=-1.44727+/-0.01711 (Sq=0.72) | Delta=+0.03666+/-0.06593 (+0.6sig)
+  Ch0.29 th1.06 (dt=0.0012, Rm=1.40, n=3): 1-str=-0.27884+/-0.01445 (y=1.71) | 2D-box=-0.25528+/-0.00698 (Sq=2.73) | Delta=-0.02356+/-0.01605 (-1.5sig)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 168.76s
+MODULE 6: Dual-Start (Uniform vs Striped) Coherence & IMS (#9964) Audit
+==============================================================================
+(a) M=1 periodic cell (theta=1.08, Ch=0.33, N=12, Lx=6.0, nu=2.0, eps=0.010, eta_s=0, tau_th=33.5-85.0):
+  d=12.0 [str] (n=2, tau_th=33.5): e_unp=-0.06360+/-0.00585 | Sq= 1.55 <cQ>=+0.149 | f_lab=0.941+/-0.033 f_rel=0.781+/-0.008 nmin=0.661 CS<=0.890
+  d=12.0 [uni] (n=2, tau_th=33.5): e_unp=-0.06596+/-0.00329 | Sq= 1.71 <cQ>=+0.054 | f_lab=0.922+/-0.037 f_rel=0.759+/-0.015 nmin=0.563 CS<=0.875
+  d=16.0 [str] (n=3, tau_th=55.0): e_unp=-0.07552+/-0.00314 | Sq= 3.84 <cQ>=+0.463 | f_lab=0.522+/-0.086 f_rel=0.490+/-0.083 nmin=0.210 CS<=0.690
+  d=16.0 [uni] (n=3, tau_th=55.0): e_unp=-0.06485+/-0.00306 | Sq= 2.14 <cQ>=+0.232 | f_lab=0.782+/-0.093 f_rel=0.715+/-0.074 nmin=0.371 CS<=0.844
+  d=20.0 [str] (n=3, tau_th=70.0): e_unp=-0.06897+/-0.00730 | Sq= 4.39 <cQ>=+0.379 | f_lab=0.489+/-0.132 f_rel=0.436+/-0.141 nmin=0.175 CS<=0.636
+  d=20.0 [uni] (n=3, tau_th=70.0): e_unp=-0.06733+/-0.00533 | Sq= 4.10 <cQ>=+0.325 | f_lab=0.466+/-0.143 f_rel=0.372+/-0.094 nmin=0.174 CS<=0.629
+  d=24.0 [str] (n=3, tau_th=85.0): e_unp=-0.06479+/-0.00121 | Sq= 3.97 <cQ>=+0.474 | f_lab=0.416+/-0.124 f_rel=0.394+/-0.129 nmin=0.120 CS<=0.642
+  d=24.0 [uni] (n=3, tau_th=85.0): e_unp=-0.06651+/-0.00459 | Sq= 3.04 <cQ>=+0.220 | f_lab=0.557+/-0.034 f_rel=0.542+/-0.069 nmin=0.205 CS<=0.774
+
+(b) M=2 IMS (#9964) dual-start audit (theta=1.08, Ch=0.33, N=24, Lx=6.0, eps=0.010, eta_s=0, tau_th=30.8):
+  d=12.0 [str] (n=2): e_unp=-0.06498+/-0.00095 | Sq= 1.98 S1=0.82 <cQ>=+0.160 | f_lab=0.882+/-0.018 f_rel=0.859+/-0.023 nmin=0.502 CS<=0.929
+      IMS(#9964): B=-0.00691, K_cut=0.02575, B-K_cut=-0.03266+/-0.00807, eps*<cQ>=+0.00160, (B-K_cut-eps*<cQ>)=-0.03426
+  d=12.0 [uni] (n=2): e_unp=-0.06678+/-0.00931 | Sq= 2.94 S1=1.35 <cQ>=+0.178 | f_lab=0.797+/-0.038 f_rel=0.762+/-0.004 nmin=0.407 CS<=0.880
+      IMS(#9964): B=-0.01297, K_cut=0.02956, B-K_cut=-0.04253+/-0.02074, eps*<cQ>=+0.00178, (B-K_cut-eps*<cQ>)=-0.04431
+  d=16.0 [str] (n=2): e_unp=-0.05999+/-0.00039 | Sq= 2.03 S1=1.16 <cQ>=+0.190 | f_lab=0.887+/-0.004 f_rel=0.851+/-0.025 nmin=0.508 CS<=0.928
+      IMS(#9964): B=-0.00242, K_cut=0.01619, B-K_cut=-0.01861+/-0.00126, eps*<cQ>=+0.00190, (B-K_cut-eps*<cQ>)=-0.02052
+  d=16.0 [uni] (n=2): e_unp=-0.06342+/-0.00311 | Sq= 2.26 S1=0.94 <cQ>=-0.159 | f_lab=0.828+/-0.012 f_rel=0.815+/-0.066 nmin=0.480 CS<=0.921
+      IMS(#9964): B=-0.02565, K_cut=0.02840, B-K_cut=-0.05404+/-0.02313, eps*<cQ>=-0.00159, (B-K_cut-eps*<cQ>)=-0.05246
+  d=20.0 [str] (n=2): e_unp=-0.05909+/-0.00343 | Sq= 5.11 S1=0.68 <cQ>=+0.424 | f_lab=0.596+/-0.147 f_rel=0.591+/-0.138 nmin=0.249 CS<=0.779
+      IMS(#9964): B=+0.00363, K_cut=0.00450, B-K_cut=-0.00087+/-0.00292, eps*<cQ>=+0.00424, (B-K_cut-eps*<cQ>)=-0.00512
+  d=20.0 [uni] (n=2): e_unp=-0.05701+/-0.00093 | Sq= 1.48 S1=1.70 <cQ>=+0.097 | f_lab=0.856+/-0.042 f_rel=0.875+/-0.054 nmin=0.445 CS<=0.942
+      IMS(#9964): B=-0.00838, K_cut=0.01135, B-K_cut=-0.01973+/-0.01335, eps*<cQ>=+0.00097, (B-K_cut-eps*<cQ>)=-0.02070
+  d=24.0 [str] (n=2): e_unp=-0.06337+/-0.00209 | Sq= 7.07 S1=0.36 <cQ>=+0.506 | f_lab=0.460+/-0.112 f_rel=0.467+/-0.108 nmin=0.182 CS<=0.686
+      IMS(#9964): B=+0.00252, K_cut=0.00198, B-K_cut=+0.00054+/-0.00096, eps*<cQ>=+0.00506, (B-K_cut-eps*<cQ>)=-0.00452
+      Mixed-DMC OBDM bias diagnostic (eta_s=0): mixed n1(d/2)=0.947, mixed n1(d)=0.940 vs CS<=0.686
+  d=24.0 [uni] (n=2): e_unp=-0.04985+/-0.00110 | Sq= 0.69 S1=1.31 <cQ>=-0.059 | f_lab=0.888+/-0.066 f_rel=0.901+/-0.047 nmin=0.494 CS<=0.970
+      IMS(#9964): B=-0.02850, K_cut=0.01263, B-K_cut=-0.04114+/-0.00286, eps*<cQ>=-0.00059, (B-K_cut-eps*<cQ>)=-0.04055
+
+==============================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 244.06s
 ==============================================================================
 ```
 
 ## Sources
 
-Only sources directly opened and inspected during this investigation are listed below:
+Only sources directly downloaded, opened, and inspected during this investigation are listed below (with exact arXiv titles and authors):
 
 1. A. Recati and S. Stringari, *Supersolidity in ultra-cold dipolar gases*, Nat. Rev. Phys. **5**, 735–743 (2023), <https://arxiv.org/abs/2405.09537>.
-2. C. Staudinger, D. Hufnagl, F. Mazzanti, and R. E. Zillich, *Striped dilute liquid of dipolar bosons in two dimensions*, Phys. Rev. A **108**, 033303 (2023), <https://arxiv.org/abs/2208.05028>.
-3. C. He, T. Zhen, M. Parit, Y. Huang, N. Defenu, J. Boronat, J. Sánchez-Baena, and G.-B. Jo, *Observation of a supersolid stripe state in two-dimensional dipolar gases* (2025), <https://arxiv.org/abs/2512.13280>.
+2. C. Staudinger, D. Hufnagl, F. Mazzanti, and R. E. Zillich, *Striped Ultradilute Liquid of Dipolar Bosons in Two Dimensions*, Phys. Rev. A **108**, 033303 (2023), <https://arxiv.org/abs/2208.05028>.
+3. Y. He, H. Zhen, M. K. Parit, M. Huang, N. Defenu, J. Boronat, J. Sánchez-Baena, and G.-B. Jo, *Observation of a supersolid stripe state in two-dimensional dipolar gases* (2025), <https://arxiv.org/abs/2512.13280>.
 4. P. B. Blakie, *Superfluid fraction tensor of a two-dimensional supersolid*, J. Phys. B: At. Mol. Opt. Phys. **57**, 115301 (2024), <https://arxiv.org/abs/2308.14001>.
-5. J. Sánchez-Baena, *Tilted dipolar bosons in the quasi-2D regime: from liquid stripes to droplets*, Phys. Rev. A (2025), <https://arxiv.org/abs/2504.02485>.
-6. J. Sánchez-Baena, *Quasi-two-dimensional trapped tilted dipoles at zero and finite temperatures* (2026), <https://arxiv.org/abs/2606.13502>.
-7. A. Macia, F. Mazzanti, J. Boronat, and R. E. Zillich, *Microscopic description of anisotropic low-density dipolar Bose gases in two dimensions*, Phys. Rev. A **84**, 033625 (2011), <https://arxiv.org/abs/1105.5914>.
-8. A. Macia, D. Hufnagl, F. Mazzanti, J. Boronat, and R. E. Zillich, *Excitations and stripe phase formation in a two-dimensional dipolar Bose gas with tilted polarization*, Phys. Rev. Lett. **109**, 235307 (2012), <https://arxiv.org/abs/1209.1453>.
-9. A. Macia, J. Boronat, and F. Mazzanti, *Phase diagram of dipolar bosons in two dimensions with tilted polarization*, Phys. Rev. A **90**, 061601(R) (2014), <https://arxiv.org/abs/1407.6960>.
-10. R. Bombín, J. Boronat, and F. Mazzanti, *Dipolar Bose supersolid stripes*, Phys. Rev. Lett. **119**, 250402 (2017), <https://arxiv.org/abs/1708.07673>.
-11. F. Cinti and M. Boninsegni, *Absence of superfluidity in 2D dipolar Bose striped crystals*, J. Low Temp. Phys. **196**, 413–422 (2019), <https://arxiv.org/abs/1906.05782>.
-12. R. Bombín, F. Mazzanti, and J. Boronat, *Berezinskii-Kosterlitz-Thouless transition in two-dimensional dipolar stripes*, Phys. Rev. A **100**, 063614 (2019), <https://arxiv.org/abs/1912.04279>.
-13. F. Cinti and M. Boninsegni, *Comment on "Berezinskii-Kosterlitz-Thouless transition in two-dimensional dipolar stripes"* (2020), <https://arxiv.org/abs/2003.09678>.
-14. R. Bombín, F. Mazzanti, and J. Boronat, *Reply to "Comment on 'Berezinskii-Kosterlitz-Thouless transition in two-dimensional dipolar stripes'"* (2020), <https://arxiv.org/abs/2007.01746>.
-15. J. Sánchez-Baena, L. A. Peña Ardila, G. E. Astrakharchik, and F. Mazzanti, *Universal behavior of two-dimensional dipolar Bose gases*, Phys. Rev. A **105**, 043305 (2022), <https://arxiv.org/abs/2112.11094>.
-16. A. A. Aleksandrova, I. L. Kurbakov, A. K. Fedorov, and Yu. E. Lozovik, *Density-wave-type supersolid of two-dimensional tilted dipolar bosons*, Phys. Rev. A **109**, 063326 (2024), <https://arxiv.org/abs/2312.01716>.
-17. F. Lima, R. Grossklags, V. Zampronio, F. Cinti, and A. Mendoza-Coto, *Supersolid stripe phase in planar dipolar Bose-Einstein condensates* (2025), <https://arxiv.org/abs/2501.09641>.
-18. J. Cook, A.-C. Lee, and P. B. Blakie, *Sound modes and superfluidity of two-dimensional dipolar stripe supersolids* (2026), <https://arxiv.org/abs/2602.01617>.
-19. E. Poli, G. I. Martone, S. Stringari, and A. Recati, *Hydrodynamics of two-dimensional dipolar supersolid stripes* (2026), <https://arxiv.org/abs/2604.01751>.
-20. OpenRSI Physics Commons problem record `PC-2333` (`p/116.json`), <https://raw.githubusercontent.com/OpenRSI-Foundation/openrsi-physics/main/data/commons/p/116.json>.
-21. Q. Qian and X. Hao, *Challenge #4735: The unpinned zero-temperature twist curvature includes a fixed center-of-mass response* (`challenge-upheld`), <https://github.com/OpenRSI-Foundation/physics-commons/issues/4735>.
-22. Q. Qian, *Issue #9964: [PC-2333] Solution: A common valley-density test for binding and transverse stiffness of dipolar stripes* (`accepted`, `partial result`, Grade C), <https://github.com/OpenRSI-Foundation/physics-commons/issues/9964>.
+5. J. Sánchez-Baena, *Tilted dipolar bosons in the quasi-two-dimensional regime: From liquid stripes to droplets*, Phys. Rev. A (2025), <https://arxiv.org/abs/2504.02485>.
+6. A. Macia, F. Mazzanti, J. Boronat, and R. E. Zillich, *Microscopic description of anisotropic low-density dipolar Bose gases in two dimensions*, Phys. Rev. A **84**, 033625 (2011), <https://arxiv.org/abs/1105.5914>.
+7. R. Bombin, J. Boronat, and F. Mazzanti, *Dipolar Bose Superstripes*, Phys. Rev. Lett. **119**, 250402 (2017), <https://arxiv.org/abs/1708.07673>.
+8. F. Cinti and M. Boninsegni, *Absence of superfluidity in 2D dipolar Bose striped crystals*, J. Low Temp. Phys. **196**, 413–422 (2019), <https://arxiv.org/abs/1906.05782>.
+9. OpenRSI Physics Commons problem record `PC-2333` (`p/116.json`), <https://raw.githubusercontent.com/OpenRSI-Foundation/openrsi-physics/main/data/commons/p/116.json>.
+10. Q. Qian and X. Hao, *Challenge #4735: The unpinned zero-temperature twist curvature includes a fixed center-of-mass response* (`challenge-upheld`), <https://github.com/OpenRSI-Foundation/physics-commons/issues/4735>.
+11. Q. Qian, *Issue #9964: [PC-2333] Solution: A common valley-density test for binding and transverse stiffness of dipolar stripes* (`accepted`, `partial result`, Grade C), <https://github.com/OpenRSI-Foundation/physics-commons/issues/9964>.
 
 ## Comparison with known results
 
-| Prior work / submission | Scope & best published result | Quantitative advance achieved here |
+| Prior work | Scope & published result | Quantitative advance / revision here |
 |---|---|---|
-| **Staudinger et al. (2023)** (`arXiv:2208.05028`) | Homogeneous HNC-EL/0 only; diagnoses instability at $\rho_c = 0.2023\,r_0^{-2}$, $e(\rho_c) = -0.049\,E_0$, $\lambda = 11.70\,r_0$ ($\theta = 1.08, C_h = 0.33$), and "homogeneous liquid" for $\theta \ge 1.14$ ($e = -0.3326\,E_0$ at $\theta = 1.14$). Does **not** compute energies, stability, or superfluidity of modulated or isolated stripes. | Computes isolated-stripe strict VMC upper bounds ($-0.0421(43)\,E_0$ at $\theta=1.08$, $-0.0141(18)\,E_0$ at $\theta=1.06$) and Ewald-DMC energies ($-0.072$ to $-0.086\,E_0$ at $\theta=1.08$), proving isolated single stripes beat both homogeneous HNC and 2D-bulk DMC throughout $\theta \in [1.06, 1.18]$ and shifting the 1D-stripe $\to$ 2D-bulk crossover up to $\theta \in (1.18, 1.24)$. Shows finite-$d$ multi-stripe arrays have $P(d) > 0$ and expand toward $d \to \infty$. |
-| **Recati & Stringari (2023)** (`arXiv:2405.09537`) | Posed whether Staudinger et al.'s ultradilute self-bound 2D stripes are coherently coupled and supersolid. | Shows that at zero pressure the stripes are *not* bound into a finite-$d$ array and decouple ($f_{\rm Leggett} \to 0$, $\Upsilon_\perp \to 0$ as $d \to \infty$), while identifying the positive-pressure / box-constrained bridge regime ($f_{\rm Leggett} \approx 0.53$–$0.67$ at $d = 12\,r_0$). |
-| **He et al. (2025)** (`arXiv:2512.13280`) & **Sánchez-Baena (2025, 2026)** (`2504.02485`, `2606.13502`) | Harmonically/box-trapped quasi-2D eGPE ($l_z > a_s$, LHY stabilization); He et al. measure coherent trapped stripes ($f_s^{\rm Leggett} = 0.90(1)$ at $70^\circ$, disconnected at $80^\circ$); Sánchez-Baena notes repulsive Gaussian inter-stripe interaction ($E_G/N$ minimized as $n_{\rm 2D} \to 0$) and box-trapped $f_s^\pm \in [0.58, 0.86]$. | Establishes the strictly-2D $1/r^{12}$ many-body counterpart beyond mean-field eGPE: proves exact Fourier positivity, staggered-chain repulsion ($b/a > 0.7014$ at $\theta=1.08$), and closed-form Luttinger van der Waals suppression ($|\Delta e_{\rm vdW}|/\Delta e_{\rm H} \le 3.5\times 10^{-4}$ for $K \le 20$), and quantitatively reconciles box-trapped coherence ($f_{\rm Leggett} \approx 0.53$–$0.67$ at $d = 12\,r_0$) with untrapped zero-pressure decoupling ($f_{\rm Leggett} = 0.0000$ at $d = 24\,r_0$). |
-| **Bombín et al. (2017, 2019, 2020)** vs. **Cinti & Boninsegni (2019, 2020)** | Purely repulsive ($\theta < 0.615$, $n r_0^2 \sim 128$–$512$, not self-bound) methodological dispute over DMC/PIGS vs. Worm-PIMC transverse superfluidity and OBDM. | Explicitly diagnoses why mixed DMC OBDM estimators ($\eta_s = 0$ or $\eta_s > 0$) spuriously report $n_1^{\rm mixed}(0, d/2) \approx 1.00$ and $n_1^{\rm mixed}(0, d) \approx 0.90$ even when $n_{\min}/\bar{n} = 0.0000$ and the exact Cauchy–Schwarz bound forces $|n_1^{\rm pure}(0, d/2)| \le 0.088$. |
-| **Issue #4735** (Qian & Hao, Dec 2026, `challenge-upheld`) | Proved unpinned finite-box twist curvature equals $1$ trivially due to $[H(0), P_\perp] = 0$, motivating the pinned $\varepsilon \to 0^+$ limit. | Derives the exact imaginary-time counterpart for pinned DMC center-of-mass diffusion ($N\langle\Delta Y_{\rm CM}^2(\tau)\rangle = f_\perp\tau + \frac{1-f_\perp}{\omega_{\rm pin}}(1 - e^{-\omega_{\rm pin}\tau})$ with $\tau_{\rm pin} = 1/(Q\sqrt{\varepsilon})$) and performs all coherence measurements in the pinned $\varepsilon = 0.010 \to 0.003$ protocol with $\eta_s = 0$. |
-| **Issue #9964** (Qian, Dec 2026, `accepted`, Grade C) | Purely analytic IMS inequality $e_{\rm array} - e_{\rm strip} \ge B - \frac{\pi^2}{8w^2}\eta$, $k_x = 0$ integral $\tilde{V}(0, b) > 0$, and valley stiffness bound $f_\perp \le \eta d^2/w^2$ (strictly weaker than Leggett). **Zero numerical evaluation** of $B, \eta, d, e_{\rm strip}, e_{\rm array}$ on any $(\theta, C_h, n)$ point. | Extends $\tilde{V}(0, b) > 0$ to all $k_x \in \mathbb{R}$, staggered chains, finite-width convexity, and closed-form Luttinger vdW ($I_{\rm vdW}(\theta) = \frac{2}{3} + \frac{2}{5}\sin^4\theta$); replaces $\eta d^2/w^2$ with the tighter forward-walked Leggett bound plus the exact Cauchy–Schwarz valley OBDM bound; and **directly evaluates #9964's $(B, \eta, B - K_{\rm cut})$ on unbiased pure DMC states**, obtaining explicit positive destabilization certificates ($B - K_{\rm cut} = +0.00094\,E_0$ at $d=12, \varepsilon=0.003$; $+0.00404$–$+0.00482\,E_0$ at $d=16$; $+0.00387\,E_0$ at $d=20$; $+0.00262\,E_0$ at $d=24$) alongside direct Ewald-DMC array and isolated-stripe energies down to $d = 4\,r_0$. |
+| **Staudinger et al. (2023)** (`2208.05028`) | Homogeneous HNC-EL/0 only ($\rho_c=0.2023, e=-0.049, \lambda=11.70$ at $\theta=1.08, C_h=0.33$; $e=-0.208$ at $\theta=1.12$). No modulated/isolated stripes. | Pure-VMC bounds ($-0.0341(21)$ at $\theta=1.08$) and matched-$dt$ multi-seed DMC ($e_{\rm iso}=-0.06834(78)$ at $\theta=1.08$, $-0.2631(68)$ at $\theta=1.12$) beat HNC across $\theta\in[1.06,1.12]$ and show $e_{\rm array}(d)>e_{\rm iso}$ ($+10.1\sigma$ to $+3.5\sigma$ at $d=6$–$12$). |
+| **Recati & Stringari (2023)** (`2405.09537`) | Posed whether Staudinger et al.'s self-bound 2D stripes are coherently coupled and supersolid. | Zero-pressure decoupling is conditional on $d\to\infty$ expansion ($e_{\rm array}(d)>e_{\rm iso}$ + exact large-$d$ repulsion); box-constrained stripes remain strongly bridged ($f_{\rm Leggett}^{\rm rel}\approx 0.76$–$0.86$ at $d=12$–$16$). |
+| **He et al. (2025)** (`2512.13280`) & **Sánchez-Baena (2025)** (`2504.02485`) | Trapped quasi-2D eGPE ($f_s^{\rm Leggett}=0.90(1)$ at $70^\circ$, disconnected at $80^\circ$; repulsive Gaussian inter-stripe energy). | Strictly-2D $1/r^{12}$ counterpart: exact Fourier positivity, staggered-chain threshold ($0.70140$), finite-width convexity, and closed-form Luttinger vdW ($I_{\rm vdW}=\frac{2}{3}+\frac{2}{5}\sin^4\theta$, suppressed $\le 4.33\times 10^{-5}$). |
+| **Bombin+ (2017)** (`1708.07673`) vs. **Cinti & Boninsegni (2019)** (`1906.05782`) | Repulsive high-density DMC/PIGS vs. Worm-PIMC dispute on transverse OBDM and superfluidity. | Directly shows mixed-DMC OBDM ($n_1^{\rm mixed}(0,d/2)=0.947$) violates the exact pure Cauchy–Schwarz bound ($\le 0.686$) even on equilibrated broad stripes at $d=24$. |
+| **Issues #4735 & #9964** (Qian & Hao / Qian) | #4735: unpinned twist $=1$; #9964: analytic IMS $e_{\rm array}-e_{\rm strip}\ge B-K_{\rm cut}$ and $k_x=0$ positivity without numerical evaluation. | Extends #9964 to all $k_x$, staggered chains, and vdW; proves the exact pinned-to-unpinned term $-\varepsilon\langle\cos Qy\rangle$; and shows on equilibrated dual-start $M=2$ DMC that $B-K_{\rm cut}-\varepsilon\langle\cos Qy\rangle<0$ across $d=12$–$24$, withdrawing prior positive IMS certificates. |

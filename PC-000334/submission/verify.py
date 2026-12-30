@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-000334 (Issue #11544 revision):
+Verification suite for Physics Commons PC-000334 (Issue #11544, Revision Round 2):
 "Decay channels and homogeneous linewidth of thorium-229 in clock crystals"
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
@@ -8,6 +8,10 @@ Reproduces every quantitative result, algebraic identity, experimental benchmark
 statistical/systematic bound, structural-proxy comparison, and small-cluster ED
 benchmark reported in SOLUTION.md and CHANGES.md, asserting all key checks.
 """
+import os
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
 import math
 import time
 import numpy as np
@@ -126,7 +130,7 @@ def quad_doublets(I, eta):
 
 
 def build_m1_ops():
-    """Exact normalized Cartesian M1 transition operators T_x, T_y, T_z (4x6), sum_a ||T_a||_F^2 = 1."""
+    """Normalized Cartesian M1 transition operators T_x, T_y, T_z (4x6), sum_a ||T_a||_F^2 = 1."""
     def wigner3j(j1, j2, j3, m1, m2, m3):
         if abs(m1 + m2 + m3) > 1e-9 or not (abs(j1 - j2) <= j3 <= j1 + j2):
             return 0.0
@@ -499,8 +503,7 @@ def brad_bounds(label, F_mean, F_sig):
     post_as = _gh_w2d @ np.exp(-0.5 * ((Gpred - G_VAC_OBS) / sig_asym)**2)
     b90_as = _q_trap(post_as, 0.10)
 
-    prof_nll = np.empty_like(B_grid)
-    for idx_b, B in enumerate(B_grid):
+    def _prof_nll(B):
         res = minimize(
             lambda u: 0.5 * ((B / (u[0] * u[1]) - G_VAC_OBS) / SIG_G_VAC)**2
                       + 0.5 * ((u[0] - F_mean) / F_sig)**2
@@ -508,9 +511,12 @@ def brad_bounds(label, F_mean, F_sig):
             [F_mean, tau_c_use], method="Nelder-Mead",
             options={"xatol": 1e-6, "fatol": 1e-8},
         )
-        prof_nll[idx_b] = res.fun
-    d2ll_pl = 2.0 * (prof_nll - np.min(prof_nll))
-    b90_pl = float(B_grid[np.where(d2ll_pl <= 1.6424)[0][0]])
+        return float(res.fun)
+
+    B_hat_u = F_mean * tau_c_use * G_VAC_OBS
+    nll_min = 0.0 if B_hat_u <= 1.0 else _prof_nll(1.0)
+    b90_pl = float(brentq(lambda B: 2.0 * (_prof_nll(B) - nll_min) - 1.6424,
+                          1e-6, min(1.0, B_hat_u), xtol=1e-6))
 
     tpred = prod / B_grid[None, :]
     tsig = np.where(tpred >= 2020.0, 866.0, 433.0)
@@ -579,7 +585,7 @@ EPS3[0, 2, 1] = EPS3[2, 1, 0] = EPS3[1, 0, 2] = -1.0
 
 
 def zf_bath_tensors(pts_m, inner_cut_m=10.5e-10):
-    """Exact zero-field non-secular 3x3 covariance tensors <B_a B_b>, <Bdot_a Bdot_b> and per-spin self tensors in crystal frame."""
+    """Zero-field non-secular 3x3 covariance tensors <B_a B_b>, <Bdot_a Bdot_b> and per-spin self tensors in crystal frame."""
     r = np.linalg.norm(pts_m, axis=1)
     n = pts_m / r[:, None]
     eye3 = np.eye(3)[None, :, :]
@@ -619,7 +625,7 @@ def zf_bath_tensors(pts_m, inner_cut_m=10.5e-10):
 
 
 def project_zf_moments(Cov_B, Cov_Bdot, B2_j_in, Bdot2_self_in, R_frame=None):
-    """Project exact crystal-frame 3x3 bath covariance tensors onto EFG frame R_frame."""
+    """Project crystal-frame 3x3 bath covariance tensors onto EFG frame R_frame."""
     if R_frame is None:
         R_frame = np.eye(3)
     B2 = np.diag(R_frame.T @ Cov_B @ R_frame)
@@ -682,7 +688,7 @@ def zf_line_rates(eta, mu_g_val, mu_e_val, B2_vec, tau_vec, alpha_shape=ALPHA_GA
     return out
 
 
-# Benchmark 2: Exact reproduction of Kazakov (2012) Eq. (71) algebraic coefficients
+# Benchmark 2: Algebraic reproduction of Kazakov (2012) Eq. (71) algebraic coefficients
 kaz_B2 = np.full(3, (48.5 / 3.0) * 1e-8)
 kaz_tc = np.full(3, 15.0e-6)
 mg_k, me_k = 0.45, -0.076
@@ -810,8 +816,8 @@ print("SECTION 2.4: SMALL-CLUSTER MANY-BODY ED BENCHMARKS (SCOPE & LIMITS)")
 print("=" * 78)
 
 
-def exact_zf_bath_kurtosis(pts_m, R_frame, label):
-    """Exact diagonalization of H_FF (dim=2^N) to extract bath kurtosis M4/M2^2 and int C(t)dt."""
+def ed_zf_bath_kurtosis(pts_m, R_frame, label):
+    """Direct matrix diagonalization of H_FF (dim=2^N) to extract bath kurtosis M4/M2^2 and int C(t)dt."""
     N = len(pts_m)
     dim = 1 << N
     idx = np.arange(dim, dtype=np.int32)
@@ -846,7 +852,8 @@ def exact_zf_bath_kurtosis(pts_m, R_frame, label):
                     Bs[a] = Bs[a] + (PREF_B / r**3) * Tm[a, b] * S[j][b]
     ev, U = eigh(Hff.toarray())
     dE = ev[:, None] - ev[None, :]
-    ts = np.linspace(0.0, 50e-6, 251)
+    T_int = 50.0e-6
+    sinc_int = T_int * np.sinc(dE * (T_int / np.pi))
     kurts, ratios, taus = [], [], []
     for a in range(3):
         W = np.abs(U.conj().T @ Bs[a].toarray() @ U)**2 / dim
@@ -855,8 +862,7 @@ def exact_zf_bath_kurtosis(pts_m, R_frame, label):
         Bdd2 = float(np.sum(W * dE**4))
         tf = math.sqrt(B2 / Bd2)
         kurt = (Bdd2 * B2) / (Bd2**2)
-        ct = np.array([float(np.sum(W * np.cos(dE * t))) / B2 for t in ts])
-        t_int = float(np.trapezoid(ct, ts))
+        t_int = float(np.sum(W * sinc_int)) / B2
         kurts.append(kurt); ratios.append(t_int / (ALPHA_GAU * tf)); taus.append(tf * 1e6)
     print(f"  {label:38s}: tau_f={np.round(taus,2)} us | kurtosis M4/M2^2={np.round(kurts,2)} | "
           f"int_0^50us C(t)dt / (alpha_Gau*tau_f) = {np.round(ratios,2)}x")
@@ -867,7 +873,7 @@ def exact_zf_bath_kurtosis(pts_m, R_frame, label):
 pts_8 = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], dtype=float) * (A_CAF2 / 4.0)
 pts_8_dist = pts_8 * (1.0 + 0.03 * np.random.default_rng(42).standard_normal(pts_8.shape))
 print("ED-1 — Zero-field bath kurtosis & 512x512 coupled ED (distorted 8-F cube, NO interstitials; all pols, Lines b & a):")
-Hff8_sp, B8_sp, k8, r8 = exact_zf_bath_kurtosis(pts_8_dist, R_CUB, "Distorted 8-F cube (N=8, dim=256)")
+Hff8_sp, B8_sp, k8, r8 = ed_zf_bath_kurtosis(pts_8_dist, R_CUB, "Distorted 8-F cube (N=8, dim=256)")
 H_FF8 = Hff8_sp.toarray()
 B8 = [b.toarray() for b in B8_sp]
 B2_ed8 = np.array([float(np.real(np.trace(B8[a] @ B8[a]))) / 256 for a in range(3)])
@@ -913,8 +919,8 @@ pts_d10, _ = build_fluorite_f_lattice(14.0, "D211_proxy")
 p10_d211 = pts_d10[:10]
 R_C2V_0 = R_C2V_PERMS["z=[001],y=[110]"]
 R_D211_0 = R_D211_FRAMES["D211(+10.7,y=in)"]
-Hff10_m, B10_m, k10_m, r10_m = exact_zf_bath_kurtosis(p10_mon, R_C2V_0, "Monomer 10-F (8 host F + 2 Fi-, C2v)")
-_, _, k10_d, r10_d = exact_zf_bath_kurtosis(p10_d211, R_D211_0, "D211 10-F (7 host F + 3 triad F)")
+Hff10_m, B10_m, k10_m, r10_m = ed_zf_bath_kurtosis(p10_mon, R_C2V_0, "Monomer 10-F (8 host F + 2 Fi-, C2v)")
+_, _, k10_d, r10_d = ed_zf_bath_kurtosis(p10_d211, R_D211_0, "D211 10-F (7 host F + 3 triad F)")
 assert min(k10_m) > 3.3 and min(r10_m) > 1.35 and min(k10_d) > 3.1
 
 # Coupled 2048x2048 zero-field ED on Monomer 10-F (Line b, pol x & y)
@@ -956,7 +962,7 @@ for st in range(1 << 10):
     sectors10.setdefault(st.bit_count(), []).append(st)
 
 
-def exact_hf_ed10(pts, b_c, v_c, times_us):
+def ed_hf_secular10(pts, b_c, v_c, times_us):
     d = np.linalg.norm(pts, axis=1)
     n = pts / d[:, None]
     nb = n @ b_c; nv = n @ v_c; bv = float(b_c @ v_c)
@@ -1014,7 +1020,7 @@ for lbl, pts_c, b_c, v_mag, ts in [
     ("Monomer 10-F, Transv [110] (v=0.055)", p10_mon, u_110, 0.0550, [500, 2000, 4000]),
     ("D211 10-F, Transv [01-1] (v=0.055)", p10_d211, u_01m1, 0.0550, [500, 2000, 4000]),
 ]:
-    M2v, tv, sf, f_ed, f_gc, e_ed = exact_hf_ed10(pts_c, b_c, b_c * (v_mag * MU_N), ts)
+    M2v, tv, sf, f_ed, f_gc, e_ed = ed_hf_secular10(pts_c, b_c, b_c * (v_mag * MU_N), ts)
     print(f"  {lbl:36s}: tau={tv*1e6:4.1f} us, Mz-static={sf*100:4.1f}% | "
           + " ; ".join(f"{t}us: FID={fe:.3f}(cum {fg:.3f}), Echo={ec:.3f}" for t, fe, fg, ec in zip(ts, f_ed, f_gc, e_ed)))
 
@@ -1239,7 +1245,7 @@ for B_T in (0.05, 0.25, 0.50, 1.00):
     print(f"  Line b B0={B_T:4.2f}T || y_EFG: fZg={fZg0*1e-3:5.1f} kHz, fZe={fZe0*1e-3:5.1f} kHz (T1 supp={f_exp:.1e}) | "
           f"br0: |v|={v0:.4f} mu_N (s={s0:.4f}) | br1: |v|={v1:.4f} mu_N (s={s1:.4f})")
     if abs(B_T - 0.50) < 1e-6:
-        v0_50_exact = v0
+        v0_50_diag = v0
 
 _, gr_cy, _, s_cy, _, fZg_c, _ = transition_props([0.0, 0.25, 0.0], 0, 0)
 _, gr_ax, _, s_ax, _, fZg_a, _ = transition_props([0.25, 0.0, 0.0], 2, 0)
@@ -1253,7 +1259,7 @@ print(f"    4K Debye-T^4 EFG extrap (eta={ETA_4K:.4f}): B0*={B_zefoz_4K:.4f} T, 
 print(f"    High-field scan note: weak Line b (4->2, B0||z) ZEFOZ at B0*={B_zefoz_b:.2f} T (s={s_zb:.2e})")
 assert np.linalg.norm(gr_z) < 1e-2 and 0.35 < B_zefoz < 0.45 and 0.55 < B_zefoz_4K < 0.68 and 0.25 < B_zefoz_293_p < 0.32
 
-# Unit test of exact spin-1/2 quadratic operator M2_quad and C2_quad formulas against 4-spin dense matrix commutators
+# Unit test of spin-1/2 quadratic operator M2_quad and C2_quad formulas against 4-spin dense matrix commutators
 _rng4 = np.random.default_rng(7); _dim4 = 16; _idx4 = np.arange(_dim4)
 def _S4(j, a):
     b = 1 << j; M = np.zeros((_dim4, _dim4), complex)
@@ -1416,7 +1422,7 @@ print("=" * 78)
 mg_all = [(MU_G / I_G) * d[2] for d in dbl_g_s2]
 mp2_axes = np.mean([mv**2 for mv in mg_all], axis=0)
 mb_abs_axes = np.mean([np.abs(mv) for mv in mg_all], axis=0)
-v_b_y50 = v0_50_exact * MU_N
+v_b_y50 = v0_50_diag * MU_N
 
 print("Assignment A (Monomer 2607.12202): intra-dimer Th-Th dipolar splitting = 0 Hz (isolated monomer).")
 print("Assignment B (Dimer D211 2612.12630, d=6.37 A along [211]):")

@@ -2,7 +2,8 @@
 """
 Verification script for PC-002323 (PC-2323):
 Quantitative Unitarity, Quantum-Zeno, Spatial-Residence, and Symmetry Bounds
-on the 0.39(6) ms Ultracold 40K87Rb + 87Rb Collision-Complex Lifetime Discrepancy.
+on Uniform-Width Elastic Scattering Models for the 0.39(6) ms Ultracold
+40K87Rb + 87Rb Collision-Complex Lifetime Discrepancy.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network or external files.
 """
@@ -11,7 +12,7 @@ import time
 import numpy as np
 from scipy.integrate import quad, simpson
 from scipy.optimize import brentq, curve_fit
-from scipy.special import erfcx, gamma
+from scipy.special import erfcx, factorial, gamma
 
 t_start = time.perf_counter()
 
@@ -73,12 +74,13 @@ f_UV = 1500.0                # Hz (1.5 kHz modulation & UV repetition rate)
 T_dark = 500e-6              # s (75% dark phase of 666.7 us period)
 t_UV = 495e-6                # s (UV probe delay inside dark phase)
 
-# Published spin-free short-range baselines
-rho_Kendrick = 141.9         # K^-1 (Kendrick et al. 2026 PCCP, full-dim 2x2 diabatic)
-tau_Kendrick = 2.0 * np.pi * hbar * (rho_Kendrick / kB)  # 6.809 ns
+# Published spin-free short-range baselines and 288-state conserved-J benchmark
+rho_Kendrick = 141.9         # K^-1 (Kendrick et al. 2026 PCCP Table 2, full-dim 2x2 diabatic, both sym.)
+tau_Kendrick = 2.0 * np.pi * hbar * (rho_Kendrick / kB)  # 6.810 ns
 d_Croft_Hz = 206e6           # Hz (Croft, Kendrick & Hutson 2026, even-exchange)
 tau_Croft = 1.0 / d_Croft_Hz # 4.854 ns
 rho_Croft = tau_Croft / (2.0 * np.pi * hbar) * kB        # 101.16 K^-1
+tau_288_ref = 2.0e-6         # ~2.0 us benchmark (288 * 6.810 ns = 1.961 us; conserved-J exch-resolved 1.98 us)
 
 print("=" * 78)
 print("0. EXACT 40K87Rb + 87Rb VAN DER WAALS & THERMAL SCALES (T = 480 nK)")
@@ -92,9 +94,10 @@ print(f"lambda_th = {lam_th*1e9:.3f} nm, lambda_th^3 = {lam_th**3*1e6:.4e} cm^3"
 K_eq_Nichols = k_ma * tau_c
 K_eq_ratio = K_eq_Nichols / (lam_th**3 * 1e6)
 x_r_match = -np.log(K_eq_ratio)
-print(f"K_eq^Nichols = k_ma*tau_c = {K_eq_Nichols:.4e} cm^3 = {K_eq_ratio:.4f} * lambda_th^3")
-print(f"Single-resonance E_r matching K_eq^Nichols: E_r = {x_r_match:.4f} kBT = {x_r_match*480:.1f} nK = {x_r_match*kBT/h/1e3:.3f} kHz")
-print(f"Baselines: tau_Kendrick = {tau_Kendrick*1e9:.3f} ns (rho={rho_Kendrick:.1f} K^-1), tau_Croft = {tau_Croft*1e9:.3f} ns (rho={rho_Croft:.1f} K^-1)")
+print(f"K_eq^Nichols(f_long=1) = k_ma*tau_c = {K_eq_Nichols:.4e} cm^3 = {K_eq_ratio:.4f} * lambda_th^3")
+print(f"Single-resonance E_r (f_long=1): E_r = {x_r_match:.4f} kBT = {x_r_match*480:.1f} nK = {x_r_match*kBT/h/1e3:.3f} kHz")
+print(f"Baselines: tau_Kendrick = {tau_Kendrick*1e9:.3f} ns (rho={rho_Kendrick:.1f} K^-1), "
+      f"tau_Croft = {tau_Croft*1e9:.3f} ns (rho={rho_Croft:.1f} K^-1), 288*tau_Kendrick = {288*tau_Kendrick*1e6:.3f} us")
 assert abs(abar_au - 96.976) < 0.01
 assert abs(K_eq_ratio - 0.6139) < 0.001
 
@@ -127,7 +130,8 @@ for name, E_uv in [("394.81 nm", E_uv_395), ("354.85 nm", E_uv_355)]:
         R_ind = (alpha_Rb / (2.0 * deficit_au)) ** 0.25
         V_ind_25 = (alpha_Rb / (2.0 * 25.0**4) - C6_au / 25.0**6) * Eh / eV
         V_ind_50 = (alpha_Rb / (2.0 * 50.0**4) - C6_au / 50.0**6) * Eh / eV
-        print(f"  {name} vs {lbl:16s}: deficit = {deficit_eV:.4f} eV | R_ind_max = {R_ind:5.2f} a0 | rem@25a0 = {deficit_eV - V_ind_25:.4f} eV, @50a0 = {deficit_eV - V_ind_50:.4f} eV")
+        print(f"  {name} vs {lbl:16s}: deficit = {deficit_eV:.4f} eV | R_ind_max = {R_ind:5.2f} a0 | "
+              f"rem@25a0 = {deficit_eV - V_ind_25:.4f} eV, @50a0 = {deficit_eV - V_ind_50:.4f} eV")
         assert deficit_eV - V_ind_25 > 0.36
 
 # 1B. 1064 nm beta1 constraint against Croft, Kendrick & Hutson (2026) Table I long-range states
@@ -141,7 +145,6 @@ print(f"  If beta1 scales with P_short, long-range states yield beta1_LR <= {bet
 print(f"  Even relative to P_short=1: beta1_LR/beta1_SR <= {P_short_LR.max():.4f} (suppressed >= {1/P_short_LR.max():.0f}x)")
 
 # 1C. Exact 1D Radial Schrodinger Equation on V(R) = C12/R^12 - C6/R^6 (log-grid Numerov)
-# Transformation x = ln(R), u(R) = R^{1/2} y(x) => y''(x) + [R^2 * 2*mu*(E - V(R)) - 1/4] y(x) = 0
 De_au = 0.2358 * eV / Eh  # Kendrick et al. (2026) well depth
 C12_base = C6_au**2 / (4.0 * De_au)
 Re_base = (2.0 * C12_base / C6_au) ** (1.0 / 6.0)
@@ -166,7 +169,7 @@ def solve_radial(E_au, scale_C12=1.0, R_min=7.0, R_max=8000.0, N_grid=16000):
     u_raw = np.sqrt(R) * np.array(y_l)
 
     k = np.sqrt(2.0 * mu_au * E_au)
-    idx = N_grid - 11  # even index (for Simpson's rule over 0..idx)
+    idx = N_grid - 11
     R0 = R[idx]
     u0 = u_raw[idx]
     du_dx = (-u_raw[idx+2] + 8.0*u_raw[idx+1] - 8.0*u_raw[idx-1] + u_raw[idx-2]) / (12.0 * dx)
@@ -180,7 +183,6 @@ def solve_radial(E_au, scale_C12=1.0, R_min=7.0, R_max=8000.0, N_grid=16000):
     v_au = k / mu_au
     integrand = u_norm**2 * R
 
-    # Exact Simpson integral for Smith identity at R0 (R0 ~ 8000 a0 where C6/R0^6 ~ 3e-20 Eh << E ~ 1.5e-12 Eh)
     tau_R0 = simpson(integrand[: idx + 1], dx=dx) / v_au * t_au
     Q_id = tau_R0 - (2.0 * R0 / v_au) * t_au + (np.sin(2.0 * (k * R0 + delta)) / (k * v_au)) * t_au
 
@@ -205,7 +207,6 @@ print(f"\n1C. Exact Radial -C6/R^6 + C12/R^12 Schrodinger Solution at E = kB * 4
 print(f"  Smith identity check (scale=1.0, a_s={a0_s:.2f} a0): Q_fd = {Q_fd0*1e9:.4f} ns, Q_id = {Q_id0*1e9:.4f} ns, rel_err = {smith_rel_err:.2e}")
 assert smith_rel_err < 1e-3
 
-# Locate exact s-wave pole near scale_C12 ~ 0.95724
 lo, hi = 0.9565, 0.9580
 _, alo, _, _ = solve_radial(E_480nK_au, scale_C12=lo, N_grid=12000)
 for _ in range(28):
@@ -231,38 +232,109 @@ for off in offsets:
 
 print(f"  Ceiling across ALL scattering lengths: max tau_D(R<20 a0) = {max_tau20*1e9:.4f} ns ({tau_c/max_tau20:.2e}x below 0.39 ms)")
 print(f"  Peak positive Smith delay Q_Smith = +{max_Q_pos*1e6:.2f} us occurs while tau_D(R<20 a0) <= 0.087 ns (ratio <= 1e-4)")
-assert max_tau20 < 1e-10  # strictly below 0.1 ns
+assert max_tau20 < 1e-10
 
 # ==============================================================================
-# 2. THEOREM A: EXACT MULTICHANNEL S-MATRIX UNITARITY & LOSSY-QDT SUM RULE
+# 2. CALIBRATED 355 nm ION-COUNT BUDGET FOR f_long (NEEDED BY THEOREM A)
 # ==============================================================================
 print("\n" + "=" * 78)
-print("2. THEOREM A: EXACT MULTICHANNEL S-MATRIX UNITARITY & LOSSY-QDT BOUND")
+print("2. CALIBRATED 355 nm ION-COUNT BUDGET FOR LONG-LIVED FRACTION f_long")
+print("=" * 78)
+
+eff_K2Rb2 = 0.65 / (2500.0 * (360e-9 / 143e-6))
+eta_K2Rb2, eta_KRb2 = 0.282, 0.295  # Hu et al. (2019) SM Table S1
+P_ion_cal = eff_K2Rb2 / eta_K2Rb2
+eff_KRb2_cal = P_ion_cal * eta_KRb2
+# Sensitivity check for Liu 2020 Fig. 2(b) zero-intensity point ~0.70 ions/cycle
+eff_KRb2_cal_070 = (0.70 / (2500.0 * (360e-9 / 143e-6)) / eta_K2Rb2) * eta_KRb2
+
+R_dark = 1.0 / tau_c + beta1 * I_dark
+p_loss_dark = (beta1 * I_dark / R_dark) + ((1.0 / tau_c) / R_dark) * (1.0 - np.exp(-R_dark * T_dark)) / (R_dark * T_dark)
+samp_fac = f_UV * (1.0 - np.exp(-R_dark * t_UV)) / R_dark
+V_peak = (2.0 * np.pi) ** 1.5 * (3e-4) * (3e-4) * (14e-4)
+Nm_avg = 5e11 * (2.0 * np.sqrt(2.0) * V_peak)
+G2_bare = 1.0 / 0.150  # bare KRb two-body half-life 150 ms
+
+def N_ions_Nichols(n_a, f_long, eff_d, Nm0, include_ramp=False, fast_mode="elastic_fast"):
+    if fast_mode == "elastic_fast":
+        # Conservative: remaining (1 - f_long) is lost only during 25% high phase, survives dark phase
+        k_tilde = (0.25 + 0.75 * p_loss_dark * f_long) * k_ma
+    elif fast_mode == "inelastic_fast":
+        # Tighter: remaining (1 - f_long) is also lost during dark phase
+        k_tilde = (1.0 - 0.75 * (1.0 - p_loss_dark) * f_long) * k_ma
+    else:
+        raise ValueError(fast_mode)
+    a = k_tilde * n_a
+    Nm_s = Nm0 * np.exp(-k_ma * n_a * 0.030) if include_ramp else Nm0
+    b = G2_bare * (Nm_s / Nm0)
+    int_y = np.log((a + b - b * np.exp(-a * 1.0)) / a) / b
+    return eff_d * Nm_s * samp_fac * (f_long * k_ma * n_a) * int_y
+
+f_abs = brentq(lambda f: N_ions_Nichols(4.1e11, f, eta_KRb2, 5000.0, False, "elastic_fast") - 48.0, 1e-6, 1.0)
+f_cal_5k = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, 5000.0, False, "elastic_fast") - 48.0, 1e-6, 1.0)
+f_cal_2800 = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, Nm_avg, False, "elastic_fast") - 48.0, 1e-6, 1.0)
+f_cal_ramp = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, 5000.0, True, "elastic_fast") - 48.0, 1e-6, 1.0)
+f_cal_5k_070 = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal_070, 5000.0, False, "elastic_fast") - 48.0, 1e-6, 1.0)
+na_half_cal = brentq(lambda na: N_ions_Nichols(na, f_cal_5k, eff_KRb2_cal, 5000.0, False, "elastic_fast") - 24.0, 1e8, 4.1e11)
+
+# Inelastic-fast comparison (strictly tighter lower bounds)
+f_abs_inel = brentq(lambda f: N_ions_Nichols(4.1e11, f, eta_KRb2, 5000.0, False, "inelastic_fast") - 48.0, 1e-6, 1.0)
+f_cal_5k_inel = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, 5000.0, False, "inelastic_fast") - 48.0, 1e-6, 1.0)
+f_cal_ramp_inel = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, 5000.0, True, "inelastic_fast") - 48.0, 1e-6, 1.0)
+
+print(f"Liu (2020) calibration: P_ion = {P_ion_cal:.3f}, (P_ion*eta_det)[KRb2+] = {eff_KRb2_cal:.4f} (ceiling P_ion=1: {eta_KRb2:.3f})")
+print(f"Modulated trap: R_dark = {R_dark:.1f} s^-1, p_loss_dark = {p_loss_dark:.4f}, sampling_fac = {samp_fac:.4f}, Nm_avg = {Nm_avg:.0f}")
+print(f"Required f_long for 48.0 ions/cycle at n_a = 4.1e11 cm^-3 (conservative elastic_fast mode):")
+print(f"  Absolute ceiling (P_ion=1, Nm0=5000, no ramp): f_long >= {f_abs:.4f}")
+print(f"  Liu-2020 calibrated (Nm0=5000 / 2806 / +30ms): f_long = {f_cal_5k:.4f} / {f_cal_2800:.4f} / {f_cal_ramp:.4f} (n_a,1/2 = {na_half_cal/1e11:.2f}e11 cm^-3)")
+print(f"  Sensitivity if Liu (2020) N(0)=0.70 (Nm0=5000): f_long = {f_cal_5k_070:.4f}")
+print(f"Sensitivity check (inelastic_fast mode, strictly tighter):")
+print(f"  Absolute ceiling: f_long >= {f_abs_inel:.4f} | Calibrated (Nm0=5000 / +30ms): {f_cal_5k_inel:.4f} / {f_cal_ramp_inel:.4f}")
+assert abs(f_abs - 0.04553) < 1e-4
+assert f_abs_inel > f_abs
+
+# ==============================================================================
+# 3. THEOREM A (WITH EXPLICIT f_long, HYPOTHESES H1-H4, DETERMINISTIC A.1 VS
+#    POSITION-AVERAGED A.2, EXACT 7 ns SHIFT-AVERAGING & FINE-TUNING MEASURE)
+# ==============================================================================
+print("\n" + "=" * 78)
+print("3. THEOREM A: EXACT MULTICHANNEL S-MATRIX UNITARITY & LOSSY-QDT BOUNDS")
 print("=" * 78)
 
 rng = np.random.default_rng(20261227)
 max_woodbury_err = 0.0
 max_bound_violation = -1.0
-for trial in range(200):
+for trial in range(250):
     Nc = int(rng.integers(1, 30))
     M = rng.normal(size=(Nc, Nc))
     H0 = 0.5 * (M + M.T)
     w = rng.normal(size=(Nc,))
-    if trial < 100:
-        gamma_l = 10.0 ** rng.uniform(-3, 2)
-        G_mat = gamma_l * np.eye(Nc)
-    else:
-        L = rng.normal(size=(Nc, Nc))
-        G_mat = 0.1 * (L @ L.T)
     tan_lam = rng.uniform(-50.0, 50.0)
     C_inv2 = 10.0 ** rng.uniform(-4, 1)
     E_val = rng.uniform(-5.0, 5.0)
+    H0_tilde = H0 - 0.5 * tan_lam * np.outer(w, w)
+    evals, evecs = np.linalg.eigh(H0_tilde)
+
+    if trial < 100:
+        # Uniform scalar Gamma_l = gamma_l * I
+        gamma_vec = np.full(Nc, 10.0 ** rng.uniform(-3, 2))
+        G_mat = np.diag(gamma_vec)
+        diagonal_in_tilde = True
+    elif trial < 150:
+        # Diagonal in H0_tilde eigenbasis (commuting state-dependent Gamma_{l,nu} > 0)
+        gamma_vec = 10.0 ** rng.uniform(-3, 2, size=Nc)
+        G_mat = evecs @ np.diag(gamma_vec) @ evecs.T
+        diagonal_in_tilde = True
+    else:
+        # General positive-semidefinite matrix Gamma_l >= 0
+        L = rng.normal(size=(Nc, Nc))
+        G_mat = 0.1 * (L @ L.T)
+        diagonal_in_tilde = False
 
     A = E_val * np.eye(Nc) - H0 + 0.5j * G_mat
     K_sr = -0.5 * (w @ np.linalg.solve(A, w))
     K_tilde_dir = K_sr / (1.0 - tan_lam * K_sr)
 
-    H0_tilde = H0 - 0.5 * tan_lam * np.outer(w, w)
     A_tilde = E_val * np.eye(Nc) - H0_tilde + 0.5j * G_mat
     K_tilde_wood = -0.5 * (w @ np.linalg.solve(A_tilde, w))
 
@@ -274,87 +346,181 @@ for trial in range(200):
     rhs = 4.0 * C_inv2 * np.imag(K_tilde_dir)
     max_bound_violation = max(max_bound_violation, loss_prob - rhs)
 
-    if trial < 100:
-        evals, evecs = np.linalg.eigh(H0_tilde)
+    if diagonal_in_tilde:
         w_tilde = evecs.T @ w
-        rhs_spec = np.sum((C_inv2 * w_tilde**2) * gamma_l / ((E_val - evals)**2 + 0.25 * gamma_l**2))
+        rhs_spec = np.sum((C_inv2 * w_tilde**2) * gamma_vec / ((E_val - evals)**2 + 0.25 * gamma_vec**2))
         max_woodbury_err = max(max_woodbury_err, abs(rhs - rhs_spec) / max(1e-15, abs(rhs_spec)))
 
 assert max_woodbury_err < 1e-11
 assert max_bound_violation < 1e-13
-print(f"Woodbury & spectral identity max rel error (200 random realizations): {max_woodbury_err:.3e}")
+print(f"Woodbury & spectral identity max rel error (250 random realizations): {max_woodbury_err:.3e}")
 print(f"Unitarity inequality max violation (1 - |S|^2 - 4 C^-2 Im K_tilde):   {max_bound_violation:.3e}")
 
 ratio_cw = k_ma / k2_univ_cgs
-ratio_cw_lo = (k_ma - k_ma_err) / k2_univ_cgs
-tau_c_lo = tau_c - tau_c_err
+ratio_cw_lo_lin = (k_ma - k_ma_err) / k2_univ_cgs
+tau_c_lo_lin = tau_c - tau_c_err
+rel_err_quad = np.hypot(k_ma_err / k_ma, tau_c_err / tau_c)
 
-tau_rrkm_thresh = 4.0 * k_mean_abar * ratio_cw * tau_c
-tau_rrkm_thresh_lo = 4.0 * k_mean_abar * ratio_cw_lo * tau_c_lo
-tau_rrkm_Eindep = np.pi * k_mean_abar * ratio_cw * tau_c
-tau_rrkm_Eindep_lo = np.pi * k_mean_abar * ratio_cw_lo * tau_c_lo
-# Finite-denominator overlapping refinement: X / (1 + <k*abar>*X)^2 = ratio_cw
-X_overlap = brentq(lambda X: X / (1.0 + k_mean_abar * X)**2 - ratio_cw, 0.5, 2.0)
-tau_rrkm_overlap = 4.0 * k_mean_abar * X_overlap * tau_c
-
-rho_min_thresh = tau_rrkm_thresh / (2.0 * np.pi * hbar) * kB
-d_max_thresh_kHz = 1.0 / tau_rrkm_thresh / 1e3
-rho_min_Eindep = tau_rrkm_Eindep / (2.0 * np.pi * hbar) * kB
-d_max_Eindep_kHz = 1.0 / tau_rrkm_Eindep / 1e3
-
-print(f"\nTheorem A Exact Lower Bounds on Effective Short-Range DOS (all a_bg):")
-print(f"  vdW threshold law (Gamma_el ~ k):  tau_RRKM >= {tau_rrkm_thresh*1e6:.2f} us (1-sigma lo: {tau_rrkm_thresh_lo*1e6:.2f} us; overlapping denom: {tau_rrkm_overlap*1e6:.2f} us)")
-print(f"    -> rho_eff >= {rho_min_thresh:.3e} K^-1, d_eff/h <= {d_max_thresh_kHz:.2f} kHz ({tau_rrkm_thresh/tau_Kendrick:.0f}x Kendrick, {tau_rrkm_thresh/tau_Croft:.0f}x Croft)")
-print(f"  E-independent worst-case width:    tau_RRKM >= {tau_rrkm_Eindep*1e6:.2f} us (1-sigma lo: {tau_rrkm_Eindep_lo*1e6:.2f} us)")
-print(f"    -> rho_eff >= {rho_min_Eindep:.3e} K^-1, d_eff/h <= {d_max_Eindep_kHz:.2f} kHz")
-
-# Fixed-position Quantum Zeno CW resonance-count bound (no statistical position averaging!)
 gamma_l_lin_CW = beta1 * I_CW
 gamma_l_full_CW = beta1 * I_CW + beta2 * I_CW**2
-M_min_lin = k_mean_abar * ratio_cw * gamma_l_lin_CW * tau_c
-M_min_full = k_mean_abar * ratio_cw * gamma_l_full_CW * tau_c
 k2_single_lin = 1.0 / (k_mean_abar * gamma_l_lin_CW * tau_c)
 k2_single_full = 1.0 / (k_mean_abar * gamma_l_full_CW * tau_c)
-print(f"\nQuantum Zeno Bound at I_CW = 11.3 kW/cm^2 (arbitrary fixed resonance energies):")
-print(f"  Linear beta1 only: gamma_l = {gamma_l_lin_CW/1e6:.3f} us^-1 (Gamma_l/kB = {hbar*gamma_l_lin_CW/kB*1e6:.2f} uK = {hbar*gamma_l_lin_CW/kBT:.1f} kBT, Gamma_l/h = {gamma_l_lin_CW/(2*np.pi*1e6):.3f} MHz)")
-print(f"    -> 1 resonance max k2(I_CW)/k2_univ <= {k2_single_lin:.5f} ({ratio_cw/k2_single_lin:.1f}x below Nichols) | M_min >= {M_min_lin:.1f}")
-print(f"  Full beta1+beta2:  gamma_l = {gamma_l_full_CW/1e6:.2f} us^-1 (Gamma_l/kB = {hbar*gamma_l_full_CW/kB*1e6:.1f} uK = {hbar*gamma_l_full_CW/kBT:.0f} kBT, Gamma_l/h = {gamma_l_full_CW/(2*np.pi*1e6):.2f} MHz)")
-print(f"    -> 1 resonance max k2(I_CW)/k2_univ <= {k2_single_full:.3e} ({ratio_cw/k2_single_full:.0f}x below Nichols) | M_min >= {M_min_full:.0f}")
 
-# Numerical verification on multichannel spectra with a_bg = abar and a_bg = 10*abar
+# Verify exact Saha / Beth-Uhlenbeck equivalence: pi * <k*abar> * (k_ma/k2_univ) * tau_c == (2*pi*hbar/kBT) * (k_ma*tau_c/lam_th^3)
+tau_saha_f1 = (2.0 * np.pi * hbar / kBT) * (k_ma * 1e-6 * tau_c / lam_th**3)
+tau_eindep_f1 = np.pi * k_mean_abar * ratio_cw * tau_c
+assert abs(tau_saha_f1 - tau_eindep_f1) / tau_saha_f1 < 1e-12
+
+print(f"\nExact Saha / E-independent identity check (f_long=1): {tau_eindep_f1*1e6:.4f} us == {tau_saha_f1*1e6:.4f} us")
+print(f"Deterministic Theorem A.1 single-resonance CW ceiling (any fixed E_r, any a_bg):")
+print(f"  Linear beta1 only (Gamma_l/h = {gamma_l_lin_CW/(2*np.pi*1e6):.3f} MHz = {hbar*gamma_l_lin_CW/kBT:.1f} kBT): k2_1(CW)/k2_univ <= {k2_single_lin:.5f}")
+print(f"  Full beta1+beta2  (Gamma_l/h = {gamma_l_full_CW/(2*np.pi*1e6):.2f} MHz = {hbar*gamma_l_full_CW/kBT:.0f} kBT): k2_1(CW)/k2_univ <= {k2_single_full:.3e}")
+
+print(f"\nTheorem A Bounds Parameterized Explicitly by Long-Lived Fraction f_long:")
+print(f"  {'Scenario':24s} {'f_long':>6s} {'tauA2(us)':>9s} {'1s_q':>7s} {'1s_l':>7s} {'ovlp':>7s} {'Saha/Ei':>8s} {'/Kendr':>7s} {'/2us':>6s} {'d_max(kHz)':>10s} {'M_lin':>7s} {'M_full':>7s}")
+f_scenarios = [
+    ("Abs ceiling (P=1,N=5k)", f_abs),
+    ("Calibrated lo (N=5k)", f_cal_5k),
+    ("Calibrated mid (N=2806)", f_cal_2800),
+    ("Calibrated hi (+30ms)", f_cal_ramp),
+    ("Saturating limit (f=1)", 1.0),
+]
+for lbl, fl in f_scenarios:
+    tA2 = 4.0 * k_mean_abar * (fl * ratio_cw) * tau_c
+    tA2_q = tA2 * (1.0 - rel_err_quad)
+    tA2_l = 4.0 * k_mean_abar * (fl * ratio_cw_lo_lin) * tau_c_lo_lin
+    Xo = brentq(lambda X: X / (1.0 + k_mean_abar * X)**2 - fl * ratio_cw, 0.0, 2.0)
+    tA2_ov = 4.0 * k_mean_abar * Xo * tau_c
+    tSaha = np.pi * k_mean_abar * (fl * ratio_cw) * tau_c
+    d_max_kHz = 1.0 / tA2 / 1e3
+    M_lin = k_mean_abar * (fl * ratio_cw) * gamma_l_lin_CW * tau_c
+    M_full = k_mean_abar * (fl * ratio_cw) * gamma_l_full_CW * tau_c
+    print(f"  {lbl:24s} {fl:6.4f} {tA2*1e6:9.2f} {tA2_q*1e6:7.2f} {tA2_l*1e6:7.2f} {tA2_ov*1e6:7.2f} "
+          f"{tSaha*1e6:8.2f} {tA2/tau_Kendrick:7.0f} {tA2/tau_288_ref:6.2f} {d_max_kHz:10.2f} {M_lin:7.2f} {M_full:7.1f}")
+    if fl == 1.0:
+        assert abs(tA2*1e6 - 78.16) < 0.02 and abs(tA2_ov*1e6 - 87.13) < 0.02
+    if abs(fl - f_abs) < 1e-6:
+        assert abs(tA2*1e6 - 3.56) < 0.02 and abs(M_lin - 5.03) < 0.05
+
+# Direct Multichannel S-Matrix Verification: Fixed Fine-Tuned vs Uniform Shift-Averaged (resolving 7 ns row!)
+# Using the exact infinite-picket-fence Mittag-Leffler identity:
+#   sum_{n=-inf}^{inf} 1 / (z - n*d) = (pi / d) * cot(pi * z / d)
+# which eliminates all finite-sum truncation error across both sparse (7 ns) and dense (390 us) regimes!
+def cot_complex(w):
+    # Numerically stable cot(a + i b) for arbitrary b > 0
+    a, b = np.real(w), np.imag(w)
+    # For large b (> 20), cot(a + i b) -> -i to machine precision
+    out = np.empty_like(w, dtype=np.complex128)
+    big = b > 20.0
+    out[big] = -1.0j
+    sm = ~big
+    ws = w[sm]
+    out[sm] = np.cos(ws) / np.sin(ws)
+    return out
+
 g_l_cw_dl = (hbar * gamma_l_lin_CW) / kBT
 g0 = (hbar / tau_c) / kBT
 xs_grid = np.linspace(1e-4, 15.0, 600)
 P_mb = (2.0 / np.sqrt(np.pi)) * np.sqrt(xs_grid) * np.exp(-xs_grid)
-print("\nDirect Numerical Multichannel S-Matrix Verification at I_CW (linear beta1):")
-for tau_test_us in [0.00681, 2.0, 17.1, 78.2, 390.0]:
+
+print("\nDirect Multichannel S-Matrix Verification at I_CW (linear beta1): Fixed Fine-Tuned vs Shift-Averaged:")
+print(f"  {'tau_RRKM(us)':>12s} {'Gamma_l/d':>9s} {'coth_fac':>9s} {'fixed(a=ab)':>11s} {'fixed(10ab)':>11s} {'shift-avg':>10s} {'ThmA2(avg)':>10s} {'ThmA1(M=1)':>10s}")
+for tau_test_us in [0.00681, 2.0, 3.56, 11.0, 28.7, 78.2, 390.0]:
     d_dl = (2.0 * np.pi * hbar / (tau_test_us * 1e-6)) / kBT
-    if d_dl > 5.0 * g_l_cw_dl:
-        E_res = np.array([1.0])
-    else:
-        n_half = min(int(np.ceil(15.0 * g_l_cw_dl / d_dl)), 4000)
-        E_res = 1.0 + d_dl * np.arange(-n_half, n_half + 1)
+    gl_over_d = g_l_cw_dl / d_dl
+    coth_fac = 1.0 / np.tanh(0.5 * np.pi * gl_over_d)
     vals_a = []
     for a_over in [1.0, 10.0]:
         tan_l = 1.0 - a_over
         w2 = g0 / (k_mean_abar * (1.0 + tan_l**2))
-        diff = xs_grid[:, None] - E_res[None, :]
-        K_t = -0.5 * w2 * np.sum(1.0 / (diff + 0.5j * g_l_cw_dl), axis=1)
+        z_ft = (np.pi / d_dl) * ((xs_grid - 1.0) + 0.5j * g_l_cw_dl)
+        K_t = -0.5 * w2 * (np.pi / d_dl) * cot_complex(z_ft)
         Cinv2 = k_th_abar * np.sqrt(xs_grid) * (1.0 + tan_l**2)
         S_x = (1.0 + 1j * Cinv2 * K_t) / (1.0 - 1j * Cinv2 * K_t)
-        k2_avg = np.trapezoid(P_mb * (1.0 - np.abs(S_x)**2) / (4.0 * k_th_abar * np.sqrt(xs_grid)), xs_grid)
-        vals_a.append(k2_avg)
-    assert abs(vals_a[0] - vals_a[1]) < 1e-6  # exact a_bg invariance!
-    bound_th = (tau_test_us * 1e-6) / (4.0 * k_mean_abar * tau_c)
-    if d_dl <= 5.0 * g_l_cw_dl:
-        assert vals_a[0] <= bound_th + 1e-5
-    print(f"  tau_RRKM = {tau_test_us:7.3f} us | k2/k2_univ (a=abar): {vals_a[0]:.5f}, (a=10abar): {vals_a[1]:.5f} | Theorem A bound: {bound_th:.5f}")
+        k2_ft = np.trapezoid(P_mb * (1.0 - np.abs(S_x)**2) / (4.0 * k_th_abar * np.sqrt(xs_grid)), xs_grid)
+        vals_a.append(k2_ft)
+    assert abs(vals_a[0] - vals_a[1]) < 1e-10  # exact a_bg invariance
+
+    # Uniform shift average over one exact period [-d/2, d/2]
+    w2_ab = g0 / k_mean_abar
+    Cinv2_ab = k_th_abar * np.sqrt(xs_grid)
+    if d_dl > 5.0 * g_l_cw_dl:
+        th_max = np.arctan(d_dl / g_l_cw_dl)
+        ths = np.linspace(-th_max, th_max, 801)
+        shifts = 0.5 * g_l_cw_dl * np.tan(ths)
+        jac = 0.5 * g_l_cw_dl / np.cos(ths)**2
+        k2_sh = []
+        for sh in shifts:
+            z_s = (np.pi / d_dl) * ((xs_grid - sh) + 0.5j * g_l_cw_dl)
+            K_s = -0.5 * w2_ab * (np.pi / d_dl) * cot_complex(z_s)
+            S_s = (1.0 + 1j * Cinv2_ab * K_s) / (1.0 - 1j * Cinv2_ab * K_s)
+            k2_sh.append(np.trapezoid(P_mb * (1.0 - np.abs(S_s)**2) / (4.0 * k_th_abar * np.sqrt(xs_grid)), xs_grid))
+        k2_avg = np.trapezoid(np.array(k2_sh) * jac, ths) / d_dl
+    else:
+        shifts = np.linspace(0.0, d_dl, 41)[:-1]
+        k2_sh = []
+        for sh in shifts:
+            z_s = (np.pi / d_dl) * ((xs_grid - sh) + 0.5j * g_l_cw_dl)
+            K_s = -0.5 * w2_ab * (np.pi / d_dl) * cot_complex(z_s)
+            S_s = (1.0 + 1j * Cinv2_ab * K_s) / (1.0 - 1j * Cinv2_ab * K_s)
+            k2_sh.append(np.trapezoid(P_mb * (1.0 - np.abs(S_s)**2) / (4.0 * k_th_abar * np.sqrt(xs_grid)), xs_grid))
+        k2_avg = float(np.mean(k2_sh))
+
+    bound_avg = (tau_test_us * 1e-6) / (4.0 * k_mean_abar * tau_c)
+    assert k2_avg <= bound_avg + 1e-6  # Theorem A.2 holds for EVERY row including 7 ns!
+    if d_dl > 5.0 * g_l_cw_dl:
+        assert vals_a[0] <= k2_single_lin + 1e-6  # Theorem A.1 (M=1) holds for fine-tuned 7 ns row!
+        assert abs((vals_a[0] / k2_avg) - coth_fac) / coth_fac < 0.02
+    print(f"  {tau_test_us:12.5f} {gl_over_d:9.4f} {coth_fac:9.3f} {vals_a[0]:11.5f} {vals_a[1]:11.5f} {k2_avg:10.6f} {bound_avg:10.6f} {k2_single_lin:10.5f}")
+
+# Corollary A.3: Fine-tuning measure & multi-resonance clustering probabilities at Kendrick density
+d_K_Hz = 1.0 / tau_Kendrick
+Gamma_l_lin_Hz = gamma_l_lin_CW / (2.0 * np.pi)
+lam_K_lin = Gamma_l_lin_Hz / d_K_Hz
+print(f"\nCorollary A.3 — Fine-Tuning Measure & Clustering Probability (Kendrick d/h = {d_K_Hz/1e6:.2f} MHz, Gamma_l/d = {lam_K_lin:.5f}):")
+R_half_1 = 0.5 * k2_single_lin
+print(f"  1-res half-max (R = {R_half_1:.5f}): exact shift measure = Gamma_l/d = {lam_K_lin:.5f} (Markov upper bound = {(tau_Kendrick/(4*k_mean_abar*tau_c))/R_half_1:.5f})")
+for lbl, fl in [("f_abs=0.0455", f_abs), ("f_cal_lo=0.1406", f_cal_5k), ("f_cal_hi=0.3671", f_cal_ramp), ("f=1.000", 1.0)]:
+    R_targ = fl * ratio_cw
+    M_need = int(np.ceil(k_mean_abar * R_targ * gamma_l_lin_CW * tau_c))
+    p_markov = (tau_Kendrick / (4.0 * k_mean_abar * tau_c)) / R_targ
+    p_pois = (lam_K_lin ** M_need) / float(factorial(M_need)) if M_need <= 150 else 0.0
+    print(f"  {lbl:16s}: R_targ={R_targ:.4f} | M_min_int={M_need:3d} (1-res impossible!) | Markov <= {p_markov:.3e} | Poisson(>=M in Gamma_l) = {p_pois:.2e}")
+
+# Corollary A.4: Direct multichannel verification of dark-phase (I_dark) Saha bound (independent of f_long^CW!)
+g_l_dark_dl = (hbar * beta1 * I_dark) / kBT
+xs_dk = np.linspace(1e-4, 14.0, 4000)
+exp_dk = np.exp(-xs_dk)
+print(f"\nCorollary A.4 — Direct Dark-Phase (I_dark = {I_dark} W/cm^2) Shift-Averaged Multichannel Saha Check:")
+for tau_us in [2.0, 11.0, 78.2]:
+    d_dl = (2.0 * np.pi * hbar / (tau_us * 1e-6)) / kBT
+    # Integrate shift densely over one period [-d/2, d/2] using Lorentzian-adapted tangent grid for narrow dark widths
+    th_m = np.arctan(d_dl / (g0 + g_l_dark_dl))
+    ths_dk = np.linspace(-th_m, th_m, 201)
+    shifts_dk = 0.5 * (g0 + g_l_dark_dl) * np.tan(ths_dk)
+    jac_dk = 0.5 * (g0 + g_l_dark_dl) / np.cos(ths_dk)**2
+    res_a = []
+    for a_over in [1.0, 10.0]:
+        tan_l = 1.0 - a_over
+        w2 = g0 / (k_mean_abar * (1.0 + tan_l**2))
+        Cinv2 = k_th_abar * np.sqrt(xs_dk) * (1.0 + tan_l**2)
+        kl = []
+        for sh in shifts_dk:
+            z_s = (np.pi / d_dl) * ((xs_dk - sh) + 0.5j * g_l_dark_dl)
+            K_t = -0.5 * w2 * (np.pi / d_dl) * cot_complex(z_s)
+            S_x = (1.0 + 1j * Cinv2 * K_t) / (1.0 - 1j * Cinv2 * K_t)
+            kl.append(np.trapezoid(exp_dk * (1.0 - np.abs(S_x)**2), xs_dk) / (2.0 * np.pi * g_l_dark_dl))
+        res_a.append(float(np.trapezoid(np.array(kl) * jac_dk, ths_dk) / d_dl))
+    assert abs(res_a[0] - res_a[1]) < 1e-10
+    saha_dark = (1.0 / d_dl) * (g0 / (g0 + g_l_dark_dl))
+    assert res_a[0] < saha_dark
+    print(f"  tau_RRKM = {tau_us:5.1f} us: <K_eq(I_dark)>/lam^3 = {res_a[0]:.5f} (a=10ab: {res_a[1]:.5f}) < Saha(I_dark) = {saha_dark:.5f} < Saha(0) = {1/d_dl:.5f}")
 
 # ==============================================================================
-# 3. THEOREM B: THERMAL QUANTUM ZENO EFFECT & NON-MARKOVIAN STEP-DOWN DYNAMICS
+# 4. THEOREM B: THERMAL QUANTUM ZENO EFFECT & NON-MARKOVIAN STEP-DOWN DYNAMICS
 # ==============================================================================
 print("\n" + "=" * 78)
-print("3. THEOREM B: ISOLATED RESONANCE THERMAL QUANTUM ZENO & STEP-DOWN DYNAMICS")
+print("4. THEOREM B: ISOLATED RESONANCE THERMAL QUANTUM ZENO & STEP-DOWN DYNAMICS")
 print("=" * 78)
 
 def Keq_single_res(I_Wcm2, x_r, beta1_val=beta1, beta2_val=0.0):
@@ -372,23 +538,37 @@ def Keq_single_res(I_Wcm2, x_r, beta1_val=beta1, beta2_val=0.0):
     return (v1 + v2 + v3 + v4) / (2.0 * np.pi)
 
 I_grid_3b = np.linspace(5.01, 198.0, 25)
-print(f"{'E_r/kBT':>7s} {'E_r(nK)':>8s} {'K_eq(0)/lam3':>13s} {'B1_fit':>8s} {'B2_Zeno':>10s} {'beta2_eff':>10s} {'RMS_rel':>9s} {'k2(CW,b2=0)/ku':>15s} {'k2(CW,b2=2.1)/ku':>17s}")
-for x_r in [0.10, 0.25, 0.488, 0.75, 1.00, 1.50]:
+print("4A. Sweep over resonance position E_r / kBT (including f_long-matched positions):")
+print(f"{'f_long':>7s} {'E_r/kBT':>7s} {'E_r(nK)':>8s} {'K_eq(0)/lam3':>12s} {'B1_fit':>8s} {'B2_Zeno':>10s} {'beta2_eff':>10s} {'k2(CW,b2=0)/ku':>15s} {'vs f*kma':>9s} {'k2(CW,b2=2.1)/ku':>17s}")
+xr_rows = [
+    (None, 0.10),
+    (None, 0.25),
+    (1.0, -np.log(1.0 * K_eq_ratio)),
+    (None, 0.75),
+    (None, 1.00),
+    (f_cal_ramp, -np.log(f_cal_ramp * K_eq_ratio)),
+    (f_cal_2800, -np.log(f_cal_2800 * K_eq_ratio)),
+    (f_cal_5k, -np.log(f_cal_5k * K_eq_ratio)),
+    (f_abs, -np.log(f_abs * K_eq_ratio)),
+]
+for fl_tag, x_r in xr_rows:
     K0 = Keq_single_res(0.0, x_r, beta1, 0.0)
     vals = np.array([Keq_single_res(Iv, x_r, beta1, 0.0) for Iv in I_grid_3b])
     popt, _ = curve_fit(lambda I, A, B1, B2: A / (1.0 + B1 * I + B2 * I**2), I_grid_3b, vals, p0=[K0, 0.2, 0.0005], maxfev=20000)
-    pred = popt[0] / (1.0 + popt[1] * I_grid_3b + popt[2] * I_grid_3b**2)
-    rms = np.sqrt(np.mean(((vals - pred) / vals) ** 2))
     r_cw_lin = (beta1 * I_CW) * Keq_single_res(I_CW, x_r, beta1, 0.0) * (lam_th**3) / k2_univ
     r_cw_full = (beta1 * I_CW + beta2 * I_CW**2) * Keq_single_res(I_CW, x_r, beta1, beta2) * (lam_th**3) / k2_univ
-    print(f"{x_r:7.3f} {x_r*480:8.1f} {K0:13.4f} {popt[1]:8.4f} {popt[2]:10.6f} {popt[2]/tau_c:10.3f} {rms:9.2e} {r_cw_lin:15.5f} {r_cw_full:17.3e}")
+    fl_s = f"{fl_tag:7.4f}" if fl_tag is not None else "   --- "
+    vs_s = f"{(fl_tag*ratio_cw)/r_cw_lin:8.1f}x" if fl_tag is not None else "     --- "
+    print(f"{fl_s} {x_r:7.3f} {x_r*480:8.1f} {K0:12.4f} {popt[1]:8.4f} {popt[2]:10.6f} {popt[2]/tau_c:10.3f} {r_cw_lin:15.5f} {vs_s} {r_cw_full:17.3e}")
     assert r_cw_lin < 0.03 and r_cw_full < 1e-3
+    if fl_tag is not None:
+        assert (fl_tag * ratio_cw) / r_cw_lin > 8.0
 
-# Exact time-domain step-down check on dense uniform grid (resolving all oscillations)
+# Exact time-domain step-down check on dense uniform grid
 x_dense = np.linspace(1e-5, 22.0, 44000)
 t_fig4 = np.linspace(5e-6, 495e-6, 40)
 I_fig4 = np.array([5.4, 15.2, 31.7, 50.8])
-print("\nExact Time-Domain Step-Down Growth (Nichols Fig. 4 protocol, dense 44k-point grid):")
+print("\n4B. Exact Time-Domain Step-Down Growth (Nichols Fig. 4 protocol, dense 44k-point grid):")
 for lbl, flat, xr in [("Flat-continuum Markovian check", True, 0.0), ("Thermal 480 nK (E_r = 0.488 kBT)", False, 0.488)]:
     xg = np.linspace(-15.0, 15.0, 44000) if flat else x_dense
     w = np.ones_like(xg) if flat else np.exp(-xg)
@@ -411,53 +591,17 @@ for lbl, flat, xr in [("Flat-continuum Markovian check", True, 0.0), ("Thermal 4
         assert all(0.97 < r < 1.01 for r in ratios)
 
 # ==============================================================================
-# 4. CALIBRATED ION BUDGET, SOKOLOV-ZELEVINSKY, DOORWAY, PORTER-THOMAS, QR
+# 5. BEYOND-RRKM BOUNDS & NON-UNIQUE DOORWAY COUNTEREXAMPLE OUTSIDE HYPOTHESIS H2
 # ==============================================================================
 print("\n" + "=" * 78)
-print("4. BEYOND-RRKM MECHANISM BOUNDS (ION BUDGET, SZ, DOORWAY, PT, QUANTUM REFL.)")
+print("5. SOKOLOV-ZELEVINSKY, DOORWAY COUNTEREXAMPLE, PORTER-THOMAS & QUANTUM REFL.")
 print("=" * 78)
 
-# 4A. Calibrated 355 nm ion-count budget (Liu 2020 -> Nichols 2022)
-eff_K2Rb2 = 0.65 / (2500.0 * (360e-9 / 143e-6))
-eta_K2Rb2, eta_KRb2 = 0.282, 0.295  # Hu et al. (2019) SM Table S1
-P_ion_cal = eff_K2Rb2 / eta_K2Rb2
-eff_KRb2_cal = P_ion_cal * eta_KRb2
-
-R_dark = 1.0 / tau_c + beta1 * I_dark
-p_loss_dark = (beta1 * I_dark / R_dark) + ((1.0 / tau_c) / R_dark) * (1.0 - np.exp(-R_dark * T_dark)) / (R_dark * T_dark)
-samp_fac = f_UV * (1.0 - np.exp(-R_dark * t_UV)) / R_dark
-V_peak = (2.0 * np.pi) ** 1.5 * (3e-4) * (3e-4) * (14e-4)
-Nm_avg = 5e11 * (2.0 * np.sqrt(2.0) * V_peak)
-G2_bare = 1.0 / 0.150  # bare KRb two-body half-life 150 ms
-
-def N_ions_Nichols(n_a, f_long, eff_d, Nm0, include_ramp=False):
-    k_tilde = (0.25 + 0.75 * p_loss_dark * f_long) * k_ma
-    a = k_tilde * n_a
-    Nm_s = Nm0 * np.exp(-k_ma * n_a * 0.030) if include_ramp else Nm0
-    b = G2_bare * (Nm_s / Nm0)
-    int_y = np.log((a + b - b * np.exp(-a * 1.0)) / a) / b
-    return eff_d * Nm_s * samp_fac * (f_long * k_ma * n_a) * int_y
-
-f_abs = brentq(lambda f: N_ions_Nichols(4.1e11, f, eta_KRb2, 5000.0, False) - 48.0, 1e-6, 1.0)
-f_cal_5k = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, 5000.0, False) - 48.0, 1e-6, 1.0)
-f_cal_2800 = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, Nm_avg, False) - 48.0, 1e-6, 1.0)
-f_cal_ramp = brentq(lambda f: N_ions_Nichols(4.1e11, f, eff_KRb2_cal, 5000.0, True) - 48.0, 1e-6, 1.0)
-na_half_cal = brentq(lambda na: N_ions_Nichols(na, f_cal_5k, eff_KRb2_cal, 5000.0, False) - 24.0, 1e8, 4.1e11)
-print(f"4A. Calibrated 355 nm Ion-Count Budget (Liu 2020 -> Nichols 2022):")
-print(f"  Liu (2020) calibration: P_ion = {P_ion_cal:.3f}, (P_ion*eta_det)[KRb2+] = {eff_KRb2_cal:.4f} (ceiling P_ion=1: {eta_KRb2:.3f})")
-print(f"  Modulated trap: R_dark = {R_dark:.1f} s^-1, p_loss_dark = {p_loss_dark:.4f}, sampling_fac = {samp_fac:.4f}, Nm_avg = {Nm_avg:.0f}")
-print(f"  Required f_long for 48.0 ions/cycle at n_a=4.1e11 cm^-3:")
-print(f"    Absolute ceiling (P_ion=1, Nm0=5000, no ramp): f_long >= {f_abs:.4f}")
-print(f"    Liu-2020 calibrated (Nm0=5000 / 2806 / +30ms): f_long = {f_cal_5k:.4f} / {f_cal_2800:.4f} / {f_cal_ramp:.4f} (n_a,1/2 = {na_half_cal/1e11:.2f}e11 cm^-3)")
-assert f_abs > 0.045
-
-# 4B. Exact Sokolov-Zelevinsky Rank-1 Resonance Trapping Bound (N_o = 1)
-print("\n4B. Exact Sokolov-Zelevinsky Rank-1 Resonance Trapping Bound (N_o = 1):")
-# Exact picket-fence theorem: T(x) * tau_trap(x) / tau_RRKM = x / ((1 + x)^2 * arctanh(1/x)) <= 1 for all x > 1
+# 5A. Exact Sokolov-Zelevinsky Rank-1 Resonance Trapping Bound (N_o = 1)
+print("5A. Exact Sokolov-Zelevinsky Rank-1 Resonance Trapping Bound (N_o = 1):")
 x_pf_grid = np.array([1.1, 2.0, 5.0, 10.0, 50.0, 200.0, 1000.0, 1e5])
 pf_prod = x_pf_grid / ((1.0 + x_pf_grid)**2 * np.arctanh(1.0 / x_pf_grid))
 assert np.all(pf_prod < 1.0 + 1e-12)
-# GOE verification (Nc = 80)
 rng_sz = np.random.default_rng(42)
 Nc_sz = 80
 M_sz = rng_sz.normal(size=(Nc_sz, Nc_sz))
@@ -478,83 +622,92 @@ for x_val in [10.0, 100.0, 1000.0]:
     assert prod < 1.0
     print(f"  GOE x = {x_val:6.1f}: tau_trap/tau_RRKM = {tau_r:7.2f}, T = {T_ex:.5f}, T*tau_trap/tau_RRKM = {prod:.4f} (< 1.000 exact PF ceiling)")
 f_sz_K = tau_Kendrick / tau_c
-f_sz_spin = 2.0e-6 / tau_c
-print(f"  Upper bound f_trap <= tau_RRKM / tau_c: {f_sz_K:.2e} (Kendrick, {f_abs/f_sz_K:.0f}x below f_abs), {f_sz_spin:.4f} (288-spin, {f_abs/f_sz_spin:.1f}x below f_abs)")
+f_sz_spin = tau_288_ref / tau_c
+print(f"  Upper bound f_trap <= tau_RRKM / tau_c: {f_sz_K:.2e} (Kendrick: {f_abs/f_sz_K:.0f}x below f_abs), "
+      f"{f_sz_spin:.4f} (288-spin: {f_abs/f_sz_spin:.1f}x below f_abs, {f_cal_5k/f_sz_spin:.1f}-{f_cal_ramp/f_sz_spin:.1f}x below calibrated)")
 
-# 4C. Doorway + Dark-Trapped Two-Component Model & Differential Stark Detuning
-print("\n4C. Doorway + Single Trapped State Model & Electric-Field Stark Detuning:")
+# 5B. Constructive 2x2 Doorway + Dark-Trapped Counterexample (OUTSIDE Theorem A Hypothesis H2!)
+print("\n5B. Constructive 2x2 Doorway + Trapped-State Counterexample (violates Theorem A H2):")
 B_KRb = 1.113950e9
 d0_SI = 0.574 * debye
 dE_Stark_17 = -(d0_SI * 1700.0)**2 / (6.0 * h**2 * B_KRb)
 dE_Stark_343 = -(d0_SI * 34300.0)**2 / (6.0 * h**2 * B_KRb)
 dE_Stark_diff = abs(dE_Stark_343 - dE_Stark_17)
 dE_Stark_kBT = dE_Stark_diff * h / kBT
-print(f"  KRb(N=0) Stark shifts: E=17 V/cm -> {dE_Stark_17/1e3:.3f} kHz ({dE_Stark_17*h/kBT:.2f} kBT); E=343 V/cm -> {dE_Stark_343/1e3:.2f} kHz ({dE_Stark_343*h/kBT:.2f} kBT)")
+print(f"  KRb(N=0) Stark shifts: E=17 V/cm -> {dE_Stark_17/1e3:.3f} kHz ({dE_Stark_17*h/kBT:.2f} kBT); E=343 V/cm -> {dE_Stark_343/1e3:.3f} kHz ({dE_Stark_343*h/kBT:.2f} kBT)")
 print(f"  Differential shift (17 -> 343 V/cm): {dE_Stark_diff/1e6:.4f} MHz = {dE_Stark_kBT:.1f} kBT")
 
-# Tune doorway width g_D so doorway alone yields k2(I_CW)/k2_univ = 0.8564 (exact Nichols CW loss!)
-x_T0 = 0.488
+for lbl_dw, fl_dark in [("f_dark=1.000", 1.0), ("f_dark=0.367", f_cal_ramp), ("f_dark=0.141", f_cal_5k)]:
+    x_T0 = -np.log(fl_dark * K_eq_ratio)
+    def _doorway_cw_ratio(g_D_val):
+        def integ_u(u):
+            x = u * u
+            ge = g_D_val * np.sqrt(x / x_T0)
+            d1 = x + 0.5j * (ge + g_l_cw_dl)
+            S = 1.0 - 1j * ge / d1
+            return 2.0 * u * np.exp(-x) * (1.0 - abs(S)**2)
+        return quad(integ_u, 0.0, 6.0, epsabs=1e-12, epsrel=1e-9)[0] / (2.0 * np.sqrt(np.pi) * k_th_abar)
+    g_D = brentq(lambda gd: _doorway_cw_ratio(gd) - ratio_cw, 2.0 * g_l_cw_dl, 200.0 * g_l_cw_dl)
+    V_DT = np.sqrt(0.25 * g0 * (4.0 * x_T0**2 + g_D**2) / g_D)
 
-def _doorway_cw_ratio(g_D_val):
-    def integ_u(u):
-        x = u * u
-        ge = g_D_val * np.sqrt(x / x_T0)
-        d1 = x + 0.5j * (ge + g_l_cw_dl)
-        S = 1.0 - 1j * ge / d1
-        return 2.0 * u * np.exp(-x) * (1.0 - abs(S)**2)
-    return quad(integ_u, 0.0, 6.0, epsabs=1e-12, epsrel=1e-9)[0] / (2.0 * np.sqrt(np.pi) * k_th_abar)
+    # Exact complex poles of H_eff(E=x_T0, I=0) demonstrating huge width-scale separation (outside H2!)
+    ev_dw = np.linalg.eigvals(np.array([[-0.5j * g_D, V_DT], [V_DT, x_T0]], dtype=complex))
+    w_poles = sorted([-2.0 * np.imag(z) for z in ev_dw])
+    tau_T_pole = hbar / (w_poles[0] * kBT)
+    tau_D_pole = hbar / (w_poles[1] * kBT)
+    assert tau_T_pole / tau_D_pole > 5e4  # explicitly violates uniform-width Hypothesis H2!
 
-g_D = brentq(lambda gd: _doorway_cw_ratio(gd) - ratio_cw, 5.0 * g_l_cw_dl, 100.0 * g_l_cw_dl)
-V_DT = np.sqrt(0.25 * g0 * (4.0 * x_T0**2 + g_D**2) / g_D)
+    def doorway_obs(I_Wcm2, x_T_val):
+        gl = (hbar * beta1 * I_Wcm2) / kBT
+        def eval_x(x):
+            ge = g_D * np.sqrt(x / x_T0)
+            d1 = x + 0.5j * (ge + gl)
+            d2 = x - x_T_val + 0.5j * gl
+            det = d1 * d2 - V_DT**2
+            G_DD = d2 / det
+            G_TD = V_DT / det
+            S = 1.0 - 1j * ge * G_DD
+            return 1.0 - abs(S)**2, ge * abs(G_TD)**2, ge * gl * abs(G_TD)**2, ge * gl * (abs(G_DD)**2 + abs(G_TD)**2)
+        lS, _, _, lSum = eval_x(1.0)
+        assert abs(lS - lSum) < 1e-13
+        gw = max(g0 + gl, 0.05)
+        u_cuts = [0.0, 6.0]
+        if 0.0 < x_T_val < 36.0:
+            for xpt in [max(0.0, x_T_val - 20.0 * gw), x_T_val, min(36.0, x_T_val + 20.0 * gw)]:
+                if 0.0 < xpt < 36.0:
+                    u_cuts.append(np.sqrt(xpt))
+        u_cuts = sorted(set(u_cuts))
+        KT = sum(quad(lambda u: 2.0 * u * np.exp(-u*u) * eval_x(u*u)[1], a, b, epsabs=1e-12, epsrel=1e-9)[0] for a, b in zip(u_cuts[:-1], u_cuts[1:])) / (2.0 * np.pi)
+        k2r = sum(quad(lambda u: 2.0 * u * np.exp(-u*u) * eval_x(u*u)[0], a, b, epsabs=1e-12, epsrel=1e-9)[0] for a, b in zip(u_cuts[:-1], u_cuts[1:])) / (2.0 * np.sqrt(np.pi) * k_th_abar)
+        k2T = sum(quad(lambda u: 2.0 * u * np.exp(-u*u) * eval_x(u*u)[2], a, b, epsabs=1e-12, epsrel=1e-9)[0] for a, b in zip(u_cuts[:-1], u_cuts[1:])) / (2.0 * np.sqrt(np.pi) * k_th_abar)
+        return KT, k2r, k2T
 
-def doorway_obs(I_Wcm2, x_T_val):
-    gl = (hbar * beta1 * I_Wcm2) / kBT
-    def eval_x(x):
-        ge = g_D * np.sqrt(x / x_T0)
-        d1 = x + 0.5j * (ge + gl)
-        d2 = x - x_T_val + 0.5j * gl
-        det = d1 * d2 - V_DT**2
-        G_DD = d2 / det
-        G_TD = V_DT / det
-        S = 1.0 - 1j * ge * G_DD
-        return 1.0 - abs(S)**2, ge * abs(G_TD)**2, ge * gl * (abs(G_DD)**2 + abs(G_TD)**2)
-    lS, _, lSum = eval_x(1.0)
-    assert abs(lS - lSum) < 1e-13
+    KT_0, _, _ = doorway_obs(0.0, x_T0)
+    _, k2_dw_cw, k2_T_cw = doorway_obs(I_CW, x_T0)
+    KT_dark, _, _ = doorway_obs(I_dark, x_T0)
+    KT_det_p, _, _ = doorway_obs(I_dark, x_T0 + dE_Stark_kBT)
+    KT_det_m, _, _ = doorway_obs(I_dark, x_T0 - dE_Stark_kBT)
+    I_dw = np.linspace(5.01, 198.0, 20)
+    KT_dw_vals = np.array([doorway_obs(Iv, x_T0)[0] for Iv in I_dw])
+    p_dw, _ = curve_fit(lambda I, A, B1, B2: A / (1.0 + B1 * I + B2 * I**2), I_dw, KT_dw_vals, p0=[KT_0, 0.2, 0.0005])
+    tau_dark_saha = fl_dark * tau_saha_f1
+    dT_max_kHz = 1.0 / tau_dark_saha / 1e3
+    print(f"  {lbl_dw} (x_T={x_T0:.3f}): dark poles tau_D={tau_D_pole*1e9:.2f} ns vs tau_T={tau_T_pole*1e3:.3f} ms (ratio {tau_T_pole/tau_D_pole:.0f}x)")
+    print(f"    K_eq^T(0)/lam^3={KT_0:.4f}, k2_CW/ku={k2_dw_cw:.4f} (|T> share f_long^CW={k2_T_cw/k2_dw_cw:.4f}), "
+          f"B1={p_dw[1]:.4f}, B2={p_dw[2]:.6f} (b2_eff={p_dw[2]/tau_c:.2f})")
+    print(f"    Stark detuning (+/- {dE_Stark_kBT:.1f} kBT): {KT_det_p/KT_dark:.2e} (+), {KT_det_m/KT_dark:.2e} (-) | "
+          f"Saha dark-manifold tau_RRKM >= {tau_dark_saha*1e6:.2f} us (d_T/h <= {dT_max_kHz:.1f} kHz)")
+    assert KT_det_p / KT_dark < 2e-5 and KT_det_m / KT_dark < 2e-5
 
-    # Integrate in u = sqrt(x) (dx = 2 u du) to remove the sqrt(x) endpoint singularity cleanly
-    gw = max(g0 + gl, 0.05)
-    u_cuts = [0.0, 6.0]
-    if 0.0 < x_T_val < 36.0:
-        for xpt in [max(0.0, x_T_val - 20.0 * gw), x_T_val, min(36.0, x_T_val + 20.0 * gw)]:
-            if 0.0 < xpt < 36.0:
-                u_cuts.append(np.sqrt(xpt))
-    u_cuts = sorted(set(u_cuts))
-    KT = sum(quad(lambda u: 2.0 * u * np.exp(-u*u) * eval_x(u*u)[1], a, b, epsabs=1e-12, epsrel=1e-9)[0] for a, b in zip(u_cuts[:-1], u_cuts[1:])) / (2.0 * np.pi)
-    k2r = sum(quad(lambda u: 2.0 * u * np.exp(-u*u) * eval_x(u*u)[0], a, b, epsabs=1e-12, epsrel=1e-9)[0] for a, b in zip(u_cuts[:-1], u_cuts[1:])) / (2.0 * np.sqrt(np.pi) * k_th_abar)
-    return KT, k2r
-
-KT_0, _ = doorway_obs(0.0, x_T0)
-_, k2_dw_cw = doorway_obs(I_CW, x_T0)
-KT_dark, _ = doorway_obs(I_dark, x_T0)
-KT_det_p, _ = doorway_obs(I_dark, x_T0 + dE_Stark_kBT)
-KT_det_m, _ = doorway_obs(I_dark, x_T0 - dE_Stark_kBT)
-I_dw = np.linspace(5.01, 198.0, 20)
-KT_dw_vals = np.array([doorway_obs(Iv, x_T0)[0] for Iv in I_dw])
-p_dw, _ = curve_fit(lambda I, A, B1, B2: A / (1.0 + B1 * I + B2 * I**2), I_dw, KT_dw_vals, p0=[KT_0, 0.2, 0.0008])
-print(f"  2x2 Doorway (tau_D={hbar/(g_D*kBT)*1e9:.2f} ns) + Trapped (tau_T=0.39 ms, beta2=0):")
-print(f"    K_eq^T(0)/lam^3 = {KT_0:.4f}, k2(I_CW)/k2_univ = {k2_dw_cw:.4f}, Fig.3b B1={p_dw[1]:.4f}, B2_Zeno={p_dw[2]:.6f} (beta2_eff={p_dw[2]/tau_c:.2f})")
-print(f"    Stark detuning (+/- {dE_Stark_kBT:.1f} kBT) suppression: {KT_det_p/KT_dark:.2e} (+), {KT_det_m/KT_dark:.2e} (-)")
-assert KT_det_p / KT_dark < 1e-5 and KT_det_m / KT_dark < 1e-5
-
-# 4D. Porter-Thomas N_o = 1 Algebraic Decay Test (Croft, Bohn & Quemener 2023)
-print("\n4D. Porter-Thomas N_o = 1 Algebraic Decay under Nichols Protocol:")
+# 5C. Porter-Thomas N_o = 1 Algebraic Decay Test (Croft, Bohn & Quemener 2023)
+print("\n5C. Porter-Thomas N_o = 1 Algebraic Decay under Nichols Protocol (shape failures f_long-independent):")
 def nc_PT(t_s, I_Wcm2, tau0_s):
     gl = beta1 * I_Wcm2
     a0_p = np.sqrt(0.5 * gl * tau0_s)
     a1_p = np.sqrt(gl * (t_s + 0.5 * tau0_s))
     return np.sqrt(np.pi * tau0_s / (2.0 * gl)) * (erfcx(a0_p) - np.exp(a0_p**2 - a1_p**2) * erfcx(a1_p))
 
-for lbl, t0 in [("Kendrick (6.81 ns)", tau_Kendrick), ("Full 288-spin (2.0 us)", 2.0e-6)]:
+for lbl, t0 in [("Kendrick (6.81 ns)", tau_Kendrick), ("Full 288-spin (2.0 us)", tau_288_ref)]:
     teff = nc_PT(t_UV, I_dark, t0)
     y3b = np.array([nc_PT(t_UV, Iv, t0) for Iv in I_grid_3b])
     m = I_grid_3b >= 20.0
@@ -562,33 +715,34 @@ for lbl, t0 in [("Kendrick (6.81 ns)", tau_Kendrick), ("Full 288-spin (2.0 us)",
     p3b, _ = curve_fit(lambda I, A, B1, B2: A / (1.0 + B1 * I + B2 * I**2), I_grid_3b, y3b, p0=[y3b[0]*2, 0.2, 0.0], maxfev=20000)
     R_pt = [curve_fit(lambda t, A, R: A * (1.0 - np.exp(-R * t)), t_fig4, np.array([nc_PT(tv, Iv, t0) for tv in t_fig4]), p0=[nc_PT(t_UV, Iv, t0), 2*beta1*Iv])[0][1] for Iv in I_fig4]
     sl_pt, ic_pt = np.polyfit(I_fig4, R_pt, 1)
-    print(f"  {lbl:24s}: tau_eff(I_dark) = {teff*1e6:5.2f} us ({1e6/R_dark/(teff*1e6):5.1f}x short) | d(ln n)/d(ln I) = {exp_slope:.3f}, B2_fit = {p3b[2]:.2e} (<0!) | Fig.4b slope = {sl_pt/beta1:.2f}x beta1")
+    print(f"  {lbl:24s}: tau_eff(I_dark) = {teff*1e6:5.2f} us ({1e6/R_dark/(teff*1e6):5.1f}x short) | "
+          f"d(ln n)/d(ln I) = {exp_slope:.3f}, B2_fit = {p3b[2]:.2e} (<0!) | Fig.4b slope = {sl_pt/beta1:.2f}x beta1")
     assert p3b[2] < 0 and abs(exp_slope + 0.55) < 0.1
 
-# 4E. Exact s-Wave Quantum Reflection Ceiling (Extending Jozwiak & Karman 2026)
+# 5D. Exact s-Wave Quantum Reflection Ceiling (Extending Jozwiak & Karman 2026)
 enh_max = 1.0 / k_mean_abar
-print(f"\n4E. Exact s-Wave vdW Quantum-Reflection Ceiling (C^-2(E, a_bg) >= k*abar):")
-print(f"  Max enhancement = 1/<k*abar>_MB = {enh_max:.2f}x -> tau_QR <= {tau_Kendrick*enh_max*1e9:.1f} ns (Kendrick), {tau_Croft*enh_max*1e9:.1f} ns (Croft), {2.0*enh_max:.1f} us (288-spin)")
+print(f"\n5D. Exact s-Wave vdW Quantum-Reflection Ceiling (C^-2(E, a_bg) >= k*abar, f_long-independent):")
+print(f"  Max enhancement = 1/<k*abar>_MB = {enh_max:.2f}x -> tau_QR <= {tau_Kendrick*enh_max*1e9:.1f} ns (Kendrick), "
+      f"{tau_Croft*enh_max*1e9:.1f} ns (Croft), {tau_288_ref*1e6*enh_max:.1f} us (288-spin)")
 
 # ==============================================================================
-# 5. SYMMETRY-BREAKING, SPIN COUNTING, LIU (2025) JOINT BOUND & ARTIFACT AUDIT
+# 6. SYMMETRY-BREAKING, SPIN COUNTING, LIU (2025) JOINT BOUND & ARTIFACT AUDIT
 # ==============================================================================
 print("\n" + "=" * 78)
-print("5. FIELD MIXING, OPEN CHANNELS, LIU (2025) JOINT BOUND & TABLE 1 AUDIT")
+print("6. FIELD MIXING, OPEN CHANNELS, LIU (2025) JOINT BOUND & TABLE S1 AUDIT")
 print("=" * 78)
 
-# 5A. Exact Man-Groenenboom-Karman (2022) E_{Omega=1}
+# 6A. Exact Man-Groenenboom-Karman (2022) E_{Omega=1}
 def E_omega1_Vcm(rho0_K, Sd_D2ps):
     return np.sqrt(hbar) / (2.0 * np.sqrt((Sd_D2ps * debye**2 * 1e-12) * (rho0_K / kB))) / 100.0
 
-print("5A. Man-Groenenboom-Karman (2022) Eq. (S18) Electric-Field Mixing Threshold E_{Omega=1}:")
-for lbl, rho_K in [("Kendrick (6.81 ns)", rho_Kendrick), ("Croft (4.85 ns)", rho_Croft), ("Full 288-spin (2.0 us)", 2e-6/(2*np.pi*hbar)*kB)]:
+print("6A. Man-Groenenboom-Karman (2022) Eq. (S18) Electric-Field Mixing Threshold E_{Omega=1}:")
+for lbl, rho_K in [("Kendrick (6.81 ns)", rho_Kendrick), ("Croft (4.85 ns)", rho_Croft), ("Full 288-spin (2.0 us)", tau_288_ref/(2*np.pi*hbar)*kB)]:
     E_lo = E_omega1_Vcm(rho_K, 0.50)
-    E_mid = E_omega1_Vcm(rho_K, 0.20)
     E_hi = E_omega1_Vcm(rho_K, 0.053)
     print(f"  {lbl:24s}: E_(Omega=1) = {E_lo:7.1f} - {E_hi:7.1f} V/cm (S_d = 0.50 - 0.053 D^2 ps) | Omega(17 V/cm) = {17/E_hi:.4f} - {17/E_lo:.4f}")
 
-# 5B. Exact Spin-State Counts & Open Exit Channel Suppression (d-wave barrier)
+# 6B. Exact Spin-State Counts & Open Exit Channel Suppression (d-wave barrier)
 tot_spin, mf_all, mf_sym, mf_asym = 0, 0, 0, 0
 for mK_i in range(-4, 5):
     for mS_i in (-0.5, 0.5):
@@ -605,8 +759,11 @@ def V_bar_K(L):
     return 0.0 if L == 0 else (2.0 / (3.0 * np.sqrt(3.0))) * (hbar**2 * L * (L + 1) / (2.0 * mu)) ** 1.5 / np.sqrt(C6_SI) / kB
 
 g_Rb_nuc = 2.751818 / 1.5
-print(f"\n5B. Spin Counting & Exothermic d-Wave Channel Suppression:")
+rho_K_even, rho_K_odd = 70.0 / 0.995, 71.0 / 0.995
+tau_MF_Jr0 = 2.0 * np.pi * hbar * ((mf_sym * rho_K_odd + mf_asym * rho_K_even) / kB)
+print(f"\n6B. Spin Counting & Exothermic d-Wave Channel Suppression:")
 print(f"  Spin states: total = {tot_spin}, M_F=-5/2 subspace = {mf_all} (Rb-sym I12=1,3: {mf_sym}; Rb-asym I12=0,2: {mf_asym})")
+print(f"  Conserved J_r=0, M_F=-5/2 RRKM lifetime = {tau_MF_Jr0*1e9:.1f} ns; 288-state benchmark = {288*tau_Kendrick*1e6:.2f} us (~2.0 us)")
 print(f"  Centrifugal barriers: V(L=1) = {V_bar_K(1)*1e6:.2f} uK, V(L=2) = {V_bar_K(2)*1e6:.2f} uK")
 for B_G in [30.0, 300.0, 542.0]:
     dE_Hz = g_Rb_nuc * mu_N * (B_G * 1e-4) / h
@@ -619,7 +776,7 @@ for B_G in [30.0, 300.0, 542.0]:
     P_wkb = np.exp(-2.0 * S_wkb)
     print(f"  B = {B_G:5.1f} G: dE(-4,1/2->-4,3/2) = {dE_Hz/1e3:6.2f} kHz ({E_J/kB*1e6:5.2f} uK) -> WKB L=2 tunnel P = {P_wkb:.3e}")
 
-# 5C. Joint Centrifugal-Barrier Bound on J_r Scrambling from Liu et al. (2025) |2,2>
+# 6C. Joint Centrifugal-Barrier Bound on J_r Scrambling from Liu et al. (2025) |2,2>
 nu_hf_Rb = 6.8346826109e9
 g_S, g_I_muB = 2.00231930436, -0.0009951414
 B_30_T = 30.0e-4
@@ -629,7 +786,7 @@ E_11 = -0.125 * nu_hf_Rb + g_I_muB * mu_B * B_30_T / h - 0.5 * nu_hf_Rb * np.sqr
 dE_22_11 = E_22 - E_11
 D_KRb = 1.05e3
 L_max_N = {}
-print(f"\n5C. Joint Centrifugal-Barrier Constraint from Liu et al. (2025) |2,2> -> |1,1> (B = 30 G):")
+print(f"\n6C. Joint Centrifugal-Barrier Constraint from Liu et al. (2025) |2,2> -> |1,1> (B = 30 G):")
 print(f"  Exact Breit-Rabi release: {dE_22_11/1e9:.6f} GHz ({dE_22_11*h/kB*1e3:.2f} mK)")
 for N in [0, 1, 2]:
     ker_K = (dE_22_11 - (B_KRb * N * (N + 1) - D_KRb * (N * (N + 1))**2)) * h / kB
@@ -652,11 +809,11 @@ for Jmax in [0, 6, 8, 10, 15, 20, 30, 50]:
     tot_op = sum(op.values())
     print(f"  {Jmax:7d} {rho_s:8d} {tot_op:7d} {op[2]/tot_op:7.3f} {op[1]/tot_op:7.3f} {op[0]/tot_op:7.3f} {tau_Kendrick*1e9*rho_s/tot_op:11.2f} {tau_Kendrick*1e6*rho_s:11.3f}")
 
-# 5D. Nichols SM Table 1 Audit & Non-Two-Body Bounds
+# 6D. Nichols SM Table S1 Audit & Non-Two-Body Bounds
 I_t1 = 31.7
 R_ph = beta1 * I_t1 / 1e6
 R_ph_e = beta1_err * I_t1 / 1e6
-print("\n5D. Nichols SM Table 1 Audit (I_tot = 31.7 W/cm^2) & Kinematics / 3BR Bounds:")
+print("\n6D. Nichols SM Table S1 Audit (I_tot = 31.7 W/cm^2) & Kinematics / 3BR Bounds:")
 for lbl, R_m, R_e in [("17 V/cm, 30 G", 0.018, 0.002), ("343 V/cm, 30 G", 0.018, 0.002), ("343 V/cm, 300 G", 0.017, 0.002)]:
     ti = R_m - R_ph
     te = np.hypot(R_e, R_ph_e)

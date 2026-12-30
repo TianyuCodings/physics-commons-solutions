@@ -1,49 +1,86 @@
-# Revision Summary for PC-002284 (Issue #11698)
+# Revision Round 2 Summary for PC-002284 (Issue #11698)
 
-This revision addresses both reviewer requests on issue `#11698` completely across `SOLUTION.md` and `verify.py`.
-
----
-
-## Request 1: Correct the flame-stiffening no-go (Sec. 3A & summary) and the fixed-scale guide-field description
-
-**Reviewer point**: In the buoyancy-grown flame-stiffening column, $B_{\mathrm{stiff},0}^{(\mathrm{buoy})}(\eta)$ exceeds its $\eta = 1$ value ($5.76\times 10^{11}\,\mathrm{G}$) at $\eta = 2.2$ ($7.10\times 10^{11}\,\mathrm{G}$) and $\eta = 3.0$ ($6.06\times 10^{11}\,\mathrm{G}$), so e.g. $B_0 = 6.5\times 10^{11}\,\mathrm{G}$ blocks detonation at $\eta = 1$ and unblocks near $\eta \approx 1.3$; state what actually holds (unblocking can occur, though first unblocking is never later than $\eta_{\mathrm{peak}} \approx 2.2$), and describe the fixed-scale guide-field window as very small (up to $\sim 1.6\%$) rather than absent.
-
-**Changes made**:
-1. **Removed the unqualified "flame-stiffening no-go" claim** everywhere (`SOLUTION.md` `## Result` item 2, `## Derivation` Sec. 3A, `## Verification`, `## Comparison with known results`) and cleanly separated:
-   - **Saturated constant-$f$ small-scale dynamo**: $f_{\mathrm{crit}}(\rho) = (\alpha_C I_M S_L/c_s)^{2/3}$ is scale-independent and falls strictly monotonically from $3.394\%$ (STD onset) / $3.54\%$ ($10^9\,\mathrm{g\,cm^{-3}}$) to $0.738\%$ ($\eta = 2.2$), $0.281\%$ ($\eta = 3.0$), $0.201\%$ ($\eta = 3.3$), and $0.149\%$ ($2\times 10^7\,\mathrm{g\,cm^{-3}}$)—below laboratory ($4\%$) and numerical ($15\text{--}40\%$) dynamo saturation—so a saturated constant-$f$ dynamo cannot unlock upon expansion.
-   - **Fossil flux-frozen field ($B = B_0\eta^{-2}$) under fixed & comoving scales**: $B_{\mathrm{stiff},0}^{(\mathrm{fix})}(\eta)$ and $B_{\mathrm{stiff},0}^{(\mathrm{com})}(\eta)$ decrease strictly monotonically in LOW and STD ($5.76\times 10^{11} \to 1.21\times 10^{11}\,\mathrm{G}$ fixed; $5.76\times 10^{11} \to 2.32\times 10^{11}\,\mathrm{G}$ comoving across $\eta = 1 \to 3.68$), giving no unblocking.
-   - **Fossil flux-frozen field under buoyancy-grown scale ($L_{\mathrm{buoy}} = L_0\eta A/A_0$)**: Added `B_stiff,0^(buoy)` and `r_stiff,buoy` directly to the main STD trajectory table in `SOLUTION.md` Sec. 3B and analyzed the curve continuously ($\Delta\eta = 0.001$ + direct EOS root-finding in `verify.py` Sec. 3, lines 727–845). Explicitly stated what actually holds:
-     - $B_{\mathrm{stiff},0}^{(\mathrm{buoy})}(\eta) \propto A_{\mathrm{NSE}}(\rho)\sqrt{f_{\mathrm{crit}}(\rho)}$ peaks at the progenitor-independent density $\rho_{\mathrm{peak}} = 8.00\times 10^7\,\mathrm{g\,cm^{-3}}$ (baseline piecewise-linear $S_L$ knot) or $9.02\times 10^7\,\mathrm{g\,cm^{-3}}$ (smooth PCHIP $S_L$).
-     - In STD, it rises from $5.76\times 10^{11}\,\mathrm{G}$ ($\eta = 1$) to $7.10\times 10^{11}\,\mathrm{G}$ ($\eta = 2.20$), peaks at $7.12\times 10^{11}\,\mathrm{G}$ ($+23.7\%$) at $\eta_{\mathrm{peak}} = 2.245$ (or $7.13\times 10^{11}\,\mathrm{G}$ at $\eta_{\mathrm{peak}} = 2.157$ under PCHIP), remains above $5.76\times 10^{11}\,\mathrm{G}$ at $\eta = 3.00$ ($6.06\times 10^{11}\,\mathrm{G}$), and drops below $B_{\mathrm{stiff},0}(1)$ only at $\eta = 3.164$.
-     - **Unblocking can occur** across the $+23.7\%$ band $B_0 \in (5.76, 7.12)\times 10^{11}\,\mathrm{G}$: explicitly verified the reviewer's example $B_0 = 6.5\times 10^{11}\,\mathrm{G}$, which blocks at $\eta = 1$, **first unblocks at $\eta_{\mathrm{unblock}} = 1.330$** ($\rho = 3.84\times 10^8\,\mathrm{g\,cm^{-3}}$, $M_{\mathrm{IME}} = 0.090\,M_\odot$), and would only re-block at $\eta = 2.742$ if detonation did not fire earlier.
-     - **Upper cap on first unblocking**: Because $B_{\mathrm{stiff},0}^{(\mathrm{buoy})}(\eta)$ decreases strictly monotonically for $\eta > \eta_{\mathrm{peak}}$, **first unblocking is never later than $\eta_{\mathrm{peak}} = 2.245$** ($2.157$ under smooth PCHIP $S_L$). Hence on the STD normal-ejecta range $\eta \in [2.2, 3.3]$, the delayed-detonation window is at most a $+0.25\%$ sliver at the low-IME edge ($[7.100, 7.118]\times 10^{11}\,\mathrm{G}$, unblocking only in $[2.20, 2.245]$) under piecewise-linear $S_L$ and **empty** under smooth PCHIP $S_L$ (empty in HIGH under both; $+1.95\% / +0.70\%$ at the low-IME edge in LOW).
-2. **Corrected the fixed-scale guide-field description** (`SOLUTION.md` `## Result` item 2, Sec. 3B, `## Verification`, `## Comparison with known results`):
-   - Replaced *"no delayed-detonation unlocking window"* / *"no window exists"* with the continuous-$\eta$ result: $B_{\mathrm{RT},0}^{(\mathrm{fix})}(\eta) \propto \rho^{1/6}\sqrt{1 - \alpha_{\mathrm{NSE}}(\rho)^{-1}}$ peaks at the universal $S_L$-independent density $\rho_{\mathrm{peak}} = 9.57\times 10^7\,\mathrm{g\,cm^{-3}}$, yielding a **very small total unblocking window of $+1.48\%$ to $+1.59\%$** across progenitors (**$+1.59\%$ in STD**, $B_0 \in (2.364, 2.401)\times 10^{12}\,\mathrm{G}$ at $L_0 = 16\,\mathrm{km}$, peaking at $\eta_{\mathrm{peak}} = 2.115$ and returning below $B(1)$ at $\eta = 2.693$).
-   - Because first unblocking is bounded by $\eta_{\mathrm{unblock}} \le \eta_{\mathrm{peak}}$, the **normal-ejecta** window is empty in STD ($\eta_{\mathrm{peak}} = 2.115 < 2.20$) and HIGH ($\eta_{\mathrm{peak}} = 2.443 < 3.02$), and $+0.07\%$ at the low-IME edge of LOW ($\eta \in [1.72, 1.844]$).
+This revision addresses both Round 2 reviewer requests on issue `#11698` completely across `SOLUTION.md`, `verify.py`, `README.md`, and the GitHub issue sync blocks below (while preserving all Round 1 revisions on MHD flame stiffening and running-supremum delayed-detonation windows).
 
 ---
 
-## Request 2: Redefine and recompute delayed-detonation windows so the field stays blocked until normal-ejecta pre-expansion
+## Request 1: Correct the "invariant within 5%" / "progenitor-invariant" / "nearly independent of central density" claims and report actual spreads by length scale
 
-**Reviewer point**: Redefine/recompute the delayed-detonation windows so the field remains blocked until the required normal-ejecta expansion ($\eta \approx 2.2\text{--}3.3$ in STD), since much of each previously quoted interval unblocks far earlier (e.g., comoving $2.5\times 10^{12}\,\mathrm{G}$ at $\eta \approx 1.1$), tightening STD ranges from factors $1.6\text{--}1.8$ and $2.5\text{--}3.7$ to roughly $3.6\text{--}4.1\times 10^{12}\,\mathrm{G}$ (factor $1.16$) and $5.8\text{--}8.2\times 10^{12}\,\mathrm{G}$ (factor $1.4$).
+**Reviewer point**: The crossover radius is invariant within $5\%$ only for $L = 16\,\mathrm{km}$ ($500.5\text{--}525.5\,\mathrm{km}$), whereas the $L = 32\,\mathrm{km}$ radii ($324.6, 370.5, 385.5\,\mathrm{km}$) differ by about $19\%$; the summary, the `"progenitor-invariant"` wording in the comparison table, and the title's `"nearly independent of central density"` must specify which length scale they apply to and give the actual spread.
 
 **Changes made**:
-1. **Introduced the running-supremum first-unblocking theorem** in `SOLUTION.md` Sec. 3 (opening) and implemented direct EOS endpoint verification in `verify.py` Sec. 3 (`summarize_windows`, lines 846–950):
-   - Defined $\eta_{\mathrm{unblock}}(B_0) = \inf\{\eta > 1 : B_{\mathrm{crit},0}(\eta) > B_0\}$ and $M(\eta) = \max_{1\le \eta'\le \eta} B_{\mathrm{crit},0}(\eta')$, showing that staying blocked across $[1, \eta_1)$ and first unblocking inside $[\eta_1, \eta_2]$ holds if and only if $B_0 \in [M(\eta_1), M(\eta_2)]$ with width factor $W(\eta_1, \eta_2) = M(\eta_2)/M(\eta_1)$.
-   - Explicitly illustrated premature unblocking with the reviewer's example: STD comoving $B_0 = 2.5\times 10^{12}\,\mathrm{G}$ unblocks already at $\eta_{\mathrm{unblock}} = 1.117$ ($\rho = 6.50\times 10^8\,\mathrm{g\,cm^{-3}}$, $M_{\mathrm{IME}} = 0.055\,M_\odot$).
-2. **Recomputed all delayed-detonation windows** for both the fiducial STD range $\eta \in [2.2, 3.3]$ and progenitor-specific $M_{\mathrm{IME}} \in [0.30, 0.64]\,M_\odot$ ranges across LOW ($\eta \in [1.72, 2.58]$), STD ($\eta \in [2.20, 3.32]$), and HIGH ($\eta \in [3.02, 4.59]$), replacing every old window number across `SOLUTION.md` (`## Result`, Sec. 3B prose + new summary table, `## Verification`, `## Comparison with known results`):
+1. **Removed all unqualified invariance claims** across the H1 Title of `SOLUTION.md`, `## Result` item 1, `## Derivation` Sec. 2, `## Verification`, `## Comparison with known results`, `README.md`, and the GitHub Issue #11698 Title and comparison sync blocks below.
+2. **Reported exact scale-specific radii, spreads, and physical explanation** across the $6\times$ span in central density ($\rho_c = 1.0, 2.2, 6.0\times 10^9\,\mathrm{g\,cm^{-3}}$):
 
-| Regime ($L_0 = 16\,\mathrm{km}$) | Previous (naive $[B(1), B(\eta_2)]$) | Revised (blocked on $[1,\eta_1)$, unblocks in $[\eta_1,\eta_2]$) |
+| Scaling & Length Scale | LOW ($\rho_c = 10^9$) | STD ($2.2\times 10^9$) | HIGH ($6\times 10^9$) | Spread ($\max/\min$, relative) | Location relative to $r_{g,\max} = (720, 556, 401)\,\mathrm{km}$ |
+|---|---:|---:|---:|---|---|
+| **RT closure, $L = 16\,\mathrm{km}$** | $504.6\,\mathrm{km}$ | $525.5\,\mathrm{km}$ | $500.5\,\mathrm{km}$ | **$1.050$ ($+5.0\%$; $5.7\%$ interp.)** | Near $r_{g,\max}$ ($r/r_{g,\max} = 0.70, 0.95, 1.25$) |
+| **RT closure, $L = 32\,\mathrm{km}$** | $324.6\,\mathrm{km}$ | $370.5\,\mathrm{km}$ | $385.5\,\mathrm{km}$ | **$1.188$ ($+18.8\%$, $\sim 19\%$; $18.3\%$ interp.)** | Inside $r_{g,\max}$ ($r/r_{g,\max} = 0.45, 0.67, 0.96$), monotonic in $\rho_c$ |
+| **Kolmogorov $L_{\mathrm{op}} = 32\,\mathrm{km}$** ($L_{\mathrm{ref}} = 16\,\mathrm{km}$) | $384.6\,\mathrm{km}$ | $425.5\,\mathrm{km}$ | $425.5\,\mathrm{km}$ | **$1.106$ ($+10.6\%$; $11.0\%$ interp.)** | Intermediate between $L=16$ and $L=32\,\mathrm{km}$ RT |
+
+3. **Physical explanation added in `SOLUTION.md` Sec. 2**: At $L = 16\,\mathrm{km}$, HIGH has already crossed outside its gravity peak $r_{g,\max} = 401\,\mathrm{km}$ ($\rho/\rho_c = 0.233$), where steeper density falloff lowers $U_{\mathrm{CJ}}(\rho)$ and bends $r_{\mathrm{cross}}$ back inward to $500.5\,\mathrm{km}$, creating an approximate $5.0\%$ cancellation. At $L = 32\,\mathrm{km}$, stronger RT turbulence moves the crossover inside $r_{g,\max}$ for all three progenitors, into the quasi-uniform hydrostatic core where $g(r) \approx \frac{4}{3}\pi G\rho_c r$ and $r_{\mathrm{cross}} \propto U_{\mathrm{CJ}}^2/(A_{\mathrm{NSE}}\rho_c L)$ increases monotonically with $\rho_c$ because higher degeneracy depresses $A_{\mathrm{NSE}}$, widening the spread to $18.8\%$ ($\sim 19\%$).
+4. **Updated `verify.py` Sec. 2**: Explicitly computes and asserts both spreads (`1.045 < spread_16 < 1.055`, `1.180 < spread_32 < 1.195`, strict monotonicity `LOW < STD < HIGH` at $L = 32\,\mathrm{km}$, and `1.100 < spread_32_kolm < 1.115`), alongside linear-interpolated root cross-checks showing $<4.5\,\mathrm{km}$ grid-step discretization sensitivity.
+
+---
+
+## Request 2: Reconcile the $\mathrm{OP}_2$ grid-spacing scaling ($u' \propto L_{\mathrm{op}}^{1/3}$) with the Rayleigh–Taylor closure sensitivity ($u'_{\mathrm{RT}} \propto L^{1/2}$)
+
+**Reviewer point**: The identity $L_{\mathrm{op}}/L_{\mathrm{CJ}} \propto h\Delta$ assumes a Kolmogorov cascade ($u' \propto L^{1/3}$), whereas `verify.py` previously computed the quoted radii ($675.5\text{--}132.1\,\mathrm{km}$) using $u' = 0.5\sqrt{A g L} \propto L^{1/2}$. Either recompute them with $L^{1/3}$ scaling from a stated reference scale (benchmark $\approx 625, 526, 426, 326, 236\,\mathrm{km}$ anchored at $16\,\mathrm{km}$) or present the $L^{1/2}$ numbers separately as sensitivity to the chosen length in the RT closure, not as the grid dependence of the $\mathrm{OP}_2$ trigger.
+
+**Changes made**:
+We implemented **both** cleanly and transparently in `verify.py` Sec. 2 and `SOLUTION.md` (`## Result` item 1, `## Derivation` Sec. 2 with side-by-side table, `## Verification`, `## Comparison with known results`), completely eliminating any conflation:
+
+1. **Consistent Kolmogorov grid-spacing dependence of the $\mathrm{OP}_2$ trigger ($u'_{\mathrm{Kolm}} \propto L_{\mathrm{op}}^{1/3}$, fixed physical $\varepsilon(r)$)**:
+   - Anchored the physical dissipation rate $\varepsilon(r) = [u'_{\mathrm{ref}}(r)]^3/L_{\mathrm{ref}}$ at $L_{\mathrm{ref}} = 16\,\mathrm{km}$ ($u'_{\mathrm{ref}}(r) = 0.5\sqrt{A_{\mathrm{NSE}}(r) g(r) \cdot 16\,\mathrm{km}}$) and evaluated $u'_{\mathrm{Kolm}}(r, L_{\mathrm{op}}) = u'_{\mathrm{ref}}(r)\,(L_{\mathrm{op}}/L_{\mathrm{ref}})^{1/3} = [\varepsilon(r)\,L_{\mathrm{op}}]^{1/3}$ across $L_{\mathrm{op}} = 8, 16, 32, 64, 128\,\mathrm{km}$ ($\Delta = 2, 4, 8, 16, 32\,\mathrm{km}$ at $h = 1$).
+   - Verified directly across every radius of the STD WD profile that $[u'_{\mathrm{Kolm}}(r, L_{\mathrm{op}})/U_{\mathrm{CJ}}(r)]^3 / (L_{\mathrm{op}}/L_{\mathrm{ref}})$ is invariant to $<10^{-12}$, rigorously realizing $L_{\mathrm{op}}/L_{\mathrm{CJ}} \propto h\Delta$.
+   - Also computed anchor sensitivity at $L_{\mathrm{ref}} = 32\,\mathrm{km}$ ($575.5\text{--}195.5\,\mathrm{km}$, the same $\sim 90\text{--}100\,\mathrm{km}$ outward shift per halving of $\Delta$).
+2. **Separated Rayleigh–Taylor integral-scale closure sensitivity ($u'_{\mathrm{RT}} \propto L^{1/2}$, NOT $\mathrm{OP}_2$ grid scaling)**:
+   - Presented the previous $675.5\text{--}132.1\,\mathrm{km}$ sweep explicitly in a separate subsection and separate table columns labeled strictly as **sensitivity to the assumed physical RT driving/integral length scale $L$**, where $\varepsilon_{\mathrm{RT}}(L) \propto L^{1/2}$ yields $(u'_{\mathrm{RT}}/U_{\mathrm{CJ}})^3 \propto L^{3/2}$ (verified to $<10^{-12}$ across all radii in `verify.py`).
+   - Added the exact algebraic cross-check $(128/16)^{1/3} = (64/16)^{1/2} = 2 \implies r_{\mathrm{cross}}^{\mathrm{Kolm}}(128\,\mathrm{km}) = r_{\mathrm{cross}}^{\mathrm{RT}}(64\,\mathrm{km}) = 235.5\,\mathrm{km}$.
+
+| Scale $L_{\mathrm{op}}$ or $L$ ($\mathrm{km}$) | Previous `SOLUTION.md` (conflated $L^{1/2}$ as $\mathrm{OP}_2$) | **New: $\mathrm{OP}_2$ Kolmogorov grid scaling** ($u' \propto L_{\mathrm{op}}^{1/3}$, $L_{\mathrm{ref}}=16\,\mathrm{km}$) | **New: $\mathrm{OP}_2$ Kolmogorov** ($L_{\mathrm{ref}}=32\,\mathrm{km}$) | **Separated: RT closure sensitivity** ($u'_{\mathrm{RT}} \propto L^{1/2}$, $(u'/U_{\mathrm{CJ}})^3 \propto L^{3/2}$) |
+|---:|---:|---:|---:|---:|
+| 8 | 675.5 km | **625.5 km** ($\rho = 6.57\times 10^8$) | 575.5 km | **675.5 km** ($\rho = 5.54\times 10^8$) |
+| 16 | 525.5 km | **525.5 km** ($\rho = 9.05\times 10^8$) | 475.5 km | **525.5 km** ($\rho = 9.05\times 10^8$) |
+| 32 | 370.5 km | **425.5 km** ($\rho = 1.20\times 10^9$) | 370.5 km | **370.5 km** ($\rho = 1.38\times 10^9$) |
+| 64 | 235.5 km | **325.5 km** ($\rho = 1.53\times 10^9$) | 275.5 km | **235.5 km** ($\rho = 1.81\times 10^9$) |
+| 128 | 132.1 km | **235.5 km** ($\rho = 1.81\times 10^9$) | 195.5 km | **132.1 km** ($\rho = 2.07\times 10^9$) |
+
+3. **Verification**: `verify.py` (Python 3 stdlib + `numpy` + `scipy`, no network) passed all benchmarks and assertions with exit code `0` in `155.00 s` (measured under heavy host CPU load; byte-for-byte identical across all 233 lines to the uncached baseline). Also updated `/workspace/work/PC-002284/README.md` to align completely with the revised `SOLUTION.md` (clearing stale Round 0 text as well).
+
+---
+
+## Ready-to-Sync Replacement Blocks for GitHub Issue #11698
+
+### 1. GitHub Issue #11698 Title
+```text
+[PC-2284] Solution: Spontaneous delayed detonation in near-Chandrasekhar SNe Ia: RT-turbulence crossover (5% spread at L = 16 km; 19% at L = 32 km), MHD flux-freezing windows, and DDT route audits
+```
+
+### 2. GitHub Issue #11698 `### Which open part does this address?` (1393 chars, <= 1400)
+```markdown
+PC-002284 asks under which ignition, flow, and magnetic-field conditions a near-$M_{\mathrm{Ch}}$ C/O WD deflagration spontaneously triggers detonation without an empirically tuned transition density, after enough pre-expansion for normal SN Ia ejecta (Maoz & Mannucci 2012 Sec. 1; Liu et al. 2023 Sec. 3.2.2; Blondin 2025 Sec. 2.5.1, 3.1). Three open sub-problems remained:
+
+1. **Why 3D hydrodynamic tDDT (Patel et al. 2026) detonates promptly, how its $\mathrm{OP}_2$ trigger depends on grid spacing vs. RT closure scale, and whether lower $X_C$ or higher $X_{22}$ delays it** (Patel et al. 2026 Sec. 4).
+2. **Which magnetic field strengths, topologies, and mode-scale scalings block prompt high-density tDDT yet unlock detonation after pre-expansion**—flagged by Patel et al. (2026 Sec. 4) as *"the largest open question"*.
+3. **Whether oxygen-flame DDT (Zhang et al. 2025) and mesoscale acoustic fuel preheat (Brooker et al. 2025; Learn et al. 2026) meet realizability and sonic-resonance conditions in a WD.**
+
+We establish the analytical and thermodynamic regime boundaries for all three within stated closures. Remaining open are 3D reactive MHD tests of sub-Alfvénic flame folding, 3D full-star MHD simulations of non-homologous expansion and interchange modes, 3D DNS of Stage-2 shock amplification at $\rho \sim 10^9\,\mathrm{g\,cm^{-3}}$, and reactive DNS of acoustic-preheat tails.
+```
+
+### 3. GitHub Issue #11698 `### Earlier submissions this builds on` and `### Comparison with the best published literature` (compact, <= 2100 chars for the comparison table)
+```markdown
+### Earlier submissions this builds on
+
+None (GitHub API queries on `OpenRSI-Foundation/physics-commons` return only earlier revisions of issue #11698 and zero other PC-002284 submissions).
+
+### Comparison with the best published literature
+
+| Published Work | Open Gap | What This Work Adds |
 |---|---|---|
-| **STD comoving guide** ($\eta \in [2.2, 3.3]$) | $[2.36, 4.01]\times 10^{12}\,\mathrm{G}$ ($\times 1.70$ at $\eta=3.0$; $\times 1.79$ at $3.68$) | **$[3.56, 4.12]\times 10^{12}\,\mathrm{G}$ (factor $1.156$, $+15.6\%$)** ($[8.90\times 10^{11}, 1.03\times 10^{12}]\,\mathrm{G}$ at $1\,\mathrm{km}$) |
-| **STD buoyancy guide** ($\eta \in [2.2, 3.3]$) | $[2.36, 8.69]\times 10^{12}\,\mathrm{G}$ ($\times 2.45\text{--}3.68$) | **$[5.79, 8.16]\times 10^{12}\,\mathrm{G}$ (factor $1.409$, $+40.9\%$)** ($[1.45, 2.04]\times 10^{12}\,\mathrm{G}$ at $1\,\mathrm{km}$) |
-| **STD fixed guide** ($\eta \in [2.2, 3.3]$) | Claimed "no window exists" | Total early window **$+1.59\%$** ($[2.364, 2.401]\times 10^{12}\,\mathrm{G}$, $\eta_{\mathrm{peak}} = 2.115$); **empty** on $[2.2, 3.3]$ |
-| **STD buoyancy stiff** ($\eta \in [2.2, 3.3]$) | Claimed unqualified "no-go" | Total early window **$+23.7\%$** ($[5.76, 7.12]\times 10^{11}\,\mathrm{G}$, $\eta_{\mathrm{peak}} = 2.245$ lin / $2.157$ PCHIP); **$+0.25\%$** edge ($[7.10, 7.12]\times 10^{11}\,\mathrm{G}$, $\eta \le 2.245$) lin / **empty** PCHIP |
-| **LOW / STD / HIGH comoving** ($M_{\mathrm{IME}} \in [0.30, 0.64]\,M_\odot$) | $\times 1.64, 1.70, 1.74$ (at $\eta = 3.0$) | **$[2.02, 2.40]\times 10^{12}$ ($\times 1.186$), $[3.56, 4.12]\times 10^{12}$ ($\times 1.159$), $[6.53, 7.31]\times 10^{12}\,\mathrm{G}$ ($\times 1.120$)** |
-| **LOW / STD / HIGH buoyancy** ($M_{\mathrm{IME}} \in [0.30, 0.64]\,M_\odot$) | Not separated by progenitor | **$[2.84, 4.23]\times 10^{12}$ ($\times 1.487$), $[5.77, 8.18]\times 10^{12}$ ($\times 1.417$), $[1.27, 1.67]\times 10^{13}\,\mathrm{G}$ ($\times 1.315$)** |
-
-3. **Additional consistency and rigor improvements**:
-   - Standardized $u'_{\mathrm{RT}}(\eta = 1)$ across all three progenitors in `verify.py` (resolving a $0.8\%$ mismatch in HIGH's $B_{\mathrm{stiff}}(1)$, now $9.82\times 10^{11}\,\mathrm{G}$ vs. $B_{\mathrm{dyn}}(4\%) = 9.83\times 10^{11}\,\mathrm{G}$).
-   - Verified explicitly that hydrodynamic RT turbulence still satisfies $u'_{\mathrm{RT}}(\eta_2) \gg U_{\mathrm{CJ}}(\eta_2)$ ($159\text{--}395\,\mathrm{km\,s^{-1}}$ vs. $4.8\text{--}16.3\,\mathrm{km\,s^{-1}}$) and $L_{\mathrm{buoy}}/H_P \le 0.551 < 1$ through the upper edge of every progenitor's normal-ejecta range.
-   - Added fast direct isobaric EOS solvers (`solve_nse_isobaric`, `solve_carbon_isobaric`, verified to $<10^{-12}$ against the full solvers), reducing `verify.py` runtime to `84.71 s` (exit code `0`) while expanding verification to continuous-$\eta$ extrema and progenitor-specific normal-ejecta windows.
-   - Removed imprecise uses of "exact" in `SOLUTION.md` and updated the GitHub prior-submission note in `## Comparison with known results` to reference issue `#11698`.
+| **Poludnenko+19 (`1911.00050`)** | Hydro tDDT omitted core WD gravity, high-$\rho$ Stage-2 erosion, and MHD. | Couples tDDT to Chandrasekhar WDs + Saha-NSE EOS: prompt onset $500.5$–$525.5$ km (5.0% spread, $L=16$ km) and $324.6$–$385.5$ km (18.8%, $L=32$ km); Stage-2 $M_{\mathrm{CV}}\to 1.065$, $N_{\mathrm{fold}}: 8102\to 150$; MHD $f_{\mathrm{crit}}$. |
+| **Patel+26 (`2605.21575`)** | 3D hydro tDDT detonated promptly ($r_{\mathrm{trig}}\approx 330$–$520$ km, 99aa-like); left $X_C$, $\mathrm{OP}_2$ scaling, and MHD open. | Exact $\rho_c$-spreads (5.0% at 16 km; 18.8% at 32 km; 10.6% Kolm. 32 km) & $M_{\mathrm{IME}}=0.043\,M_\odot$; linear $\mathrm{OP}_2$ Kolmogorov grid scaling $L_{\mathrm{op}}/L_{\mathrm{CJ}}\propto h\Delta$ ($625.5\to 235.5$ km for $L_{\mathrm{op}}=8$–$128$ km anchored at 16 km), separated from $L^{1/2}$ RT closure sensitivity ($675.5\to 132.1$ km); $X_C: 0.5\to 0.3$ shifts Stage 1 inward (355.5 km). |
+| **Hristov+18 (`1711.11103`), +21 (`2106.14589`)** | Fixed-$\rho$ MHD-RT ($f=4$–$40\%$); no tDDT expansion windows. | $f_{\mathrm{crit}}=3.54\%\to 0.149\%$ (dynamos tighten on expansion; buoyancy stiffening unlocks only to $\eta_{\mathrm{pk}}\approx 2.16$–$2.25$ in STD); guide-field windows: fixed +1.59% total (empty on STD [2.2, 3.3]), comoving $\times 1.12$–$1.19$ ($[3.56, 4.12]\times 10^{12}$ G STD), buoyancy $\times 1.32$–$1.49$ ($[5.79, 8.16]\times 10^{12}$ G STD). |
+| **Zhang+25 (`2510.26152`)** | O-flame DDT assumed 7.68 km separation & $\delta_C\ge 20$ m. | Barriers: $\lambda_{12}\le 1.04$ m $\ll 20$ m; $\mathrm{Da}_{16}=13.3$–$20$ narrows $\lambda_{16}\le 2.05$ km; $u'/U_{\mathrm{CJ}}=61$–$128$ (C-tDDT preempts). |
+| **Brooker+25 (`2505.18482`), Learn+26 (`2610.02677`)** | Acoustic fuel preheat without fuel burning. | $v_{\mathrm{ph}}/c_s$ excludes mean profiles ($<0.01$) and isolates MED ($1.4\times 10^7$) as unique tail sonic resonance ($0.338$–$1.125$). |
+```

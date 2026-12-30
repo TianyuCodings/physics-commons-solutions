@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-197 (PC-000197):
+Verification script for PC-197 (PC-000197), Revision Round 2:
 Formation mechanism of loosely bound light nuclei in heavy-ion collisions.
 
 Pure Python 3 + NumPy + SciPy; zero network calls; deterministic.
-Verifies all four theoretical pillars, counterchecks, and experimental comparisons
-in SOLUTION.md and CHANGES.md:
+Verifies all four theoretical pillars, counterexamples, full 78-species canonical
+evaluations, and experimental comparisons in SOLUTION.md and CHANGES.md:
   1. Theorem 1A & 1B:
      - Explicit verification of the reversed-Jensen counterexample on MT-III deuteron
        at R0 = 1.0 fm (exact quantum-Boltzmann optimum 0.1981 > old invalid 0.1540).
@@ -20,28 +20,39 @@ in SOLUTION.md and CHANGES.md:
   2. Theorem 2A & 2B:
      - Exact closed-form orthogonal-eigenstate 3->2 pion-catalyzed amplitude I(k, Q)
        with I(k, 0) = 0 identically (verified against direct radial quadrature).
-     - Explicit demonstration that partial radial integrals oscillate strongly (e.g.
-       square well at Q = 1.5 fm^-1: 2.186 inside 2.0 fm, 0.857 inside 5.0 fm, 1.170
-       inside 8.0 fm, 0.860 inside 10.0 fm), confirming short-distance localization of
-       partial amplitudes does NOT hold.
+     - Explicit demonstration that partial radial integrals oscillate strongly (square well
+       at Q = 1.5 fm^-1: 2.186 inside 2.0 fm, 0.857 inside 5.0 fm, 1.170 inside 8.0 fm,
+       0.860 inside 10.0 fm), confirming short-distance localization of partial amplitudes
+       does NOT hold.
      - Exact Tan-contact small-source scaling law S_halo(R) = 2 sqrt(pi) gamma R erfcx(2 gamma R)
        and finite-size breakdown condition of Braaten-Ingles-Pickett (2025).
-  3. Theorem 3A, 3B, 3C:
-     - Complete analytic proof checks for 1 < S3^CSM(V_c)/S3^GC < 3 for ALL V_c > 0 and
-       ALL positive (n_N, n_Y, n_K): exact rational Fourier-torus factorization check,
-       binomial partial-sum / single sign-change check, exact 2D (B,S) & 3D (B,S,Q) HRG
-       evaluation, AND explicit counterexample showing monotonicity in V_c fails for
-       arbitrary densities (e.g. n_Y >> n_N, n_K).
-     - Quantitative diagnosis of the three 2026 artifacts (ALICE 2604.07949,
-       STAR 2607.28113, Andronic et al. 2610.01289).
-     - Exact 3D+6D full quantum Wigner evaluation (no smoothness approximation) reporting
-       BOTH two-body Congleton (Q_L = 1.17 fm^-1) and three-body EFT (Q_L = 2.50 fm^-1)
-       hypertriton variants against ALICE pp MB, pp HM, Pb-Pb and STAR isobar benchmarks.
+  3. Theorem 3A (Three-Sector Truncation), Full 78-Species Canonical Analysis, 3B & 3C:
+     - Theorem 3A (explicitly labeled as the three-sector N(1,0), Y(1,-1), K(0,+1) truncation):
+       exact rational Fourier-torus factorization check, binomial partial-sum / single sign-change
+       check proving 1 < R3^3sec(V_c) < 3 for all V_c > 0 and all positive (n_N, n_Y, n_K), plus
+       explicit non-monotonicity counterexample for arbitrary densities (n_Y >> n_N, n_K).
+     - Full 78-species HRG 5-sector (N, Y, K, Xi, Omega) exact (B, S) canonical analysis:
+       * Exact reproduction of BOTH reviewer counterexamples where 1 < R3 < 3 fails at
+         unphysical densities: V_c*(n_N,n_Y,n_K,n_Xi,n_Om) = (0.01,1,0.01,1,0) -> R3 = 4.2524 > 3
+         (pure (Y,Xi) limit -> 9) and (0.01,1,0.01,0,1) -> R3 = 0.5366 < 1 (exact negative
+         degree-6 monomial -1/8 x_N x_Y^4 x_Om in Num - Den).
+       * Exact small-V_c Taylor expansion showing O(V_c^0) (= 3) and O(V_c^1) slope are
+         identically independent of n_Xi, n_Om, with exact closed-form O(V_c^2) shift Delta_c2,
+         and exact large-V_c Gaussian susceptibility asymptote 1 + 2 chi_Bq/(V_c det chi) -> 1^+
+         (matching full 3D (B,S,Q) identically at O(1/V_c) by isospin symmetry).
+       * Full numerical scan across physical freeze-out temperatures T_ch in [140, 175] MeV
+         (37 temperatures x 100 V_c in [1e-3, 1e4] fm^3 = 3,700 points) in exact 5-sector 2D (B,S)
+         and across T_ch in [140, 175] MeV in full 78-species 3D (B,S,Q), establishing numerically
+         that 1 < R3(V_c) < 3 and monotonic decrease hold at physical HRG densities.
+     - Quantitative diagnosis of the three 2026 artifacts (ALICE 2604.07949, STAR 2607.28113,
+       Andronic et al. 2610.01289) and exact 3D+6D full quantum Wigner evaluation reporting BOTH
+       two-body Congleton (Q_L = 1.17 fm^-1) and three-body EFT (Q_L = 2.50 fm^-1) hypertriton
+       variants against ALICE pp MB, pp HM, Pb-Pb and STAR isobar benchmarks.
   4. Theorem 4A, 4B, 4C, 4D:
      - 78-species PDG quantum HRG at T_ch = 156.5 MeV (predicting ALICE Nature 2025
-       F_res^d = 1 - f_res^2 = 87.37%), exact isentropic PCE (156.5 -> 100 MeV),
-       relativistic kinetic ODE from melted initial state T_m = 135 MeV (Tang et al.
-       Dec 2026), and exact 3-stage N_t*N_p/N_d^2 chronology diagnostic.
+       F_res^d = 1 - f_res^2 = 87.37%), exact isentropic PCE (156.5 -> 100 MeV), relativistic
+       kinetic ODE from melted initial state T_m = 135 MeV (Tang et al. Dec 2026), and exact
+       3-stage N_t*N_p/N_d^2 chronology diagnostic.
 """
 
 from fractions import Fraction
@@ -65,6 +76,7 @@ M_D = M_P + M_N - 2.224575          # 1875.6129 MeV
 M_T = M_P + 2 * M_N - 8.481798      # 2808.9211 MeV
 M_HE3 = 2 * M_P + M_N - 7.718043    # 2808.3916 MeV
 M_HE4 = 2 * M_P + 2 * M_N - 28.29566  # 3727.3794 MeV
+M_H3L = M_D + M_LAM - 0.148         # 2991.1479 MeV (B_Lambda = 0.148 MeV)
 T_CH = 156.5               # MeV (Andronic et al. Nature 2018 / 2604.07564)
 
 
@@ -203,6 +215,8 @@ def exact_boltzmann_bound(r, psi, W, evals, evecs, R0, T=T_CH):
     B_primal = a * b
     dE_opt = float(np.sum((evecs.T @ phi)**2 * (evals - E_B)))
     jensen_wt = float(np.exp(-dE_opt / T))
+    # Verify top eigenvalue sits strictly above continuum essential spectrum (-inf, 0] of A_0(tau, mu)
+    assert lmax > 0.0, f"Top eigenvalue not above continuum essential spectrum: {lmax}"
     # Verify Jensen in the CORRECT direction: <Phi|exp(-(H-E_B)/T)|Phi> >= exp(-(<Phi|H|Phi>-E_B)/T)
     assert b >= jensen_wt - 1e-10, f"Jensen check failed: {b} < {jensen_wt}"
     assert abs(B_dual - B_primal) / B_dual < 1e-5, f"AM-GM duality gap: {B_dual} vs {B_primal}"
@@ -304,7 +318,6 @@ def run_section_1():
 
     ev_mt3_1, ec_mt3_1 = build_boltzmann_operator(r_d, V_mt3, mu_d, T_CH, ell=1)
     W_mt3_1 = (ec_mt3_1 * np.exp(-(ev_mt3_1 - E_mt3) / T_CH)[None, :]) @ ec_mt3_1.T
-    # Entrywise heat-kernel domination 0 < (W_1)_{ij} <= (W_0)_{ij}
     assert np.all(W_mt3_0 >= -1e-14) and np.all(W_mt3_1 >= -1e-14)
     assert np.all(W_mt3_1 <= W_mt3_0 + 1e-12), "Centrifugal heat-kernel domination failed"
 
@@ -339,7 +352,6 @@ def run_section_1():
             dE_min = min_excitation_energy(r_d, V, mu_d, E_B, R0)
             deut_bounds[(name, R0)] = (f_rms, B_ex, dE_min, ov, w_opt, jw, dE_opt)
             if name == "MT-III (core)" and R0 == 1.0:
-                # Explicit l=1 spectral block check against l=0 at (tau_opt, mu_opt)
                 A0 = tau_opt * np.outer(psi, psi) + (1.0 / tau_opt) * W_mt3_0
                 A0[np.diag_indices_from(A0)] -= mu_opt * r_d**2
                 A1 = (1.0 / tau_opt) * W_mt3_1
@@ -349,32 +361,31 @@ def run_section_1():
                 assert l0 > l1, f"l=1 block exceeded l=0: {l1} >= {l0}"
             print(f"  {name:15s}  {R0:5.1f}  {f_box:6.4f}    {f_rms:6.4f}       {B_ex:6.4f}  {ov:6.4f}   {w_opt:6.4f}     {jw:6.4f}      {dE_min:6.2f}")
 
-    # Explicit verification of the reviewer counterexample to the old reversed-Jensen bound (0.1540)
     f_mt3_10, B_mt3_10, dE_min_mt3_10, ov_10, w_10, jw_10, dE_opt_10 = deut_bounds[("MT-III (core)", 1.0)]
-    assert B_mt3_10 > 0.19 and B_mt3_10 < 0.20, f"Expected MT-III B_exact ~ 0.198, got {B_mt3_10}"
+    assert 0.19 < B_mt3_10 < 0.20, f"Expected MT-III B_exact ~ 0.198, got {B_mt3_10}"
     assert abs(f_mt3_10 - 0.3018) < 0.001
     assert dE_min_mt3_10 > 80.0
-    print(f"\n  [Reversed-Jensen Countercheck on MT-III d at R0 = 1.0 fm]:")
+    print("\n  [Reversed-Jensen Countercheck on MT-III d at R0 = 1.0 fm]:")
     print(f"    Optimal compact state achieves |<psi_d|Phi>|^2 <Phi|e^(-(H-E_d)/T)|Phi> = {B_mt3_10:.4f} (> old invalid 0.1540)")
     print(f"    with overlap = {ov_10:.4f}, true <e^(-(H-E_d)/T)> = {w_10:.4f} > Jensen lower bound e^(-{dE_opt_10:.2f}/156.5) = {jw_10:.4f}.")
     print(f"    Pure Hilbert-space overlap bound (Hamiltonian-independent): f_rms(1.0 fm) = {f_mt3_10:.4f}; min energy cost dE_min = {dE_min_mt3_10:.2f} MeV (> 2x 40 MeV).")
 
-    # 1A.2 Hypertriton d-Lambda models (mu_dL = m_d * m_L / (m_d + m_L))
+    # 1A.2 Hypertriton d-Lambda models
     mu_dL = (M_D * M_LAM) / (M_D + M_LAM)
     N_h = 600
     dr_h = 60.0 / N_h
     r_h = np.arange(1, N_h + 1) * dr_h
 
     B_L_nom = 0.148
-    V0_sw, E_sw, u_sw = tune_potential_depth(r_h, lambda x: (x <= 2.5).astype(float), mu_dL, B_L_nom, 5.0, 80.0)
+    V0_sw, _, u_sw = tune_potential_depth(r_h, lambda x: (x <= 2.5).astype(float), mu_dL, B_L_nom, 5.0, 80.0)
     V_sw = -V0_sw * (r_h <= 2.5).astype(float)
     rrms_sw = float(np.sqrt(np.sum((u_sw**2) * (r_h**2)) * dr_h))
 
-    V0_ws, E_ws, u_ws = tune_potential_depth(r_h, lambda x: 1.0 / (1.0 + np.exp((x - 2.5) / 0.5)), mu_dL, B_L_nom, 5.0, 80.0)
+    V0_ws, _, u_ws = tune_potential_depth(r_h, lambda x: 1.0 / (1.0 + np.exp((x - 2.5) / 0.5)), mu_dL, B_L_nom, 5.0, 80.0)
     V_ws = -V0_ws / (1.0 + np.exp((r_h - 2.5) / 0.5))
     rrms_ws = float(np.sqrt(np.sum((u_ws**2) * (r_h**2)) * dr_h))
 
-    V0_ge, E_ge, u_ge = tune_potential_depth(r_h, lambda x: np.exp(-(x / 2.0)**2), mu_dL, B_L_nom, 5.0, 80.0)
+    V0_ge, _, u_ge = tune_potential_depth(r_h, lambda x: np.exp(-(x / 2.0)**2), mu_dL, B_L_nom, 5.0, 80.0)
     V_ge = -V0_ge * np.exp(-(r_h / 2.0)**2)
     rrms_ge = float(np.sqrt(np.sum((u_ge**2) * (r_h**2)) * dr_h))
 
@@ -407,7 +418,6 @@ def run_section_1():
             hyp_bounds[(name, R0)] = (f_rms, B_ex, dE_min, f3_fact, f3_ent, B3_fact)
             print(f"  {name:15s}  {R0:5.1f}  {f_box:6.4f}    {f_rms:6.4f}       {B_ex:6.4f}  {dE_min:6.2f}      {f3_fact:6.4f}     {f3_ent:6.4f}      {B3_fact:6.4f}")
 
-    # B_Lambda sensitivity sweep for SW (c=2.5 fm) at R0 = 1.0, 1.5 fm
     print("\n  B_Lambda sensitivity (SW c=2.5 fm, paired with MT-III d for factorized 3-body):")
     for BL in [0.105, 0.148, 0.163, 0.200]:
         V0_s, _, _ = tune_potential_depth(r_h, lambda x: (x <= 2.5).astype(float), mu_dL, BL, 5.0, 80.0)
@@ -431,13 +441,12 @@ def run_section_1():
         print(f"    B_L={BL*1e3:5.1f} keV (r_dL={rrms_s:5.2f} fm): R0=1.0 -> f_dL={f10:.4f}, B_dL={b10:.4f} (f3={f3_10:.4f}, B3={B3_10:.4f}); "
               f"R0=1.5 -> f_dL={f15:.4f}, B_dL={b15:.4f} (f3={f3_15:.4f}, B3={B3_15:.4f})")
 
-    # Assert key valid no-go inequalities
     assert deut_bounds[("MT-III (core)", 1.0)][0] < 0.31
     assert deut_bounds[("MT-III (core)", 1.0)][1] < 0.20
-    assert hyp_bounds[("SW (c=2.5 fm)", 1.0)][4] < 0.075  # entangled 3-body pure overlap < 7.5%
-    assert hyp_bounds[("SW (c=2.5 fm)", 1.0)][5] < 0.017  # factorized 3-body exact Boltzmann < 1.7%
+    assert hyp_bounds[("SW (c=2.5 fm)", 1.0)][4] < 0.075
+    assert hyp_bounds[("SW (c=2.5 fm)", 1.0)][5] < 0.017
 
-    # 1B. Exact Mehler-Wigner Trace Completeness Identity:
+    # 1B. Exact Mehler-Wigner Trace Completeness Identity
     print(f"\n[1B-Mehler-Wigner Trace Identity] H_trap = p^2/(2 mu) + T/(4 R^2) r^2 at T = {T_CH:.1f} MeV:")
     b_g = 3.2
     u_g = np.sqrt(4.0 / (np.sqrt(np.pi) * b_g**3)) * r_d * np.exp(-r_d**2 / (2 * b_g**2))
@@ -497,7 +506,6 @@ def run_section_2():
 
     gamma = 0.068  # fm^-1 (hypertriton B_Lambda ~ 0.148 MeV, r_rms = 1/(sqrt(2)*gamma) = 10.40 fm)
 
-    # 2A.1 Verify exact orthogonality I(k, 0) = 0 and numerical agreement with direct radial quadrature
     k_vec = np.array([0.0, 0.0, 0.30])
     I_zeroQ = I_zero_range_analytic(k_vec, np.zeros(3), gamma)
     assert abs(I_zeroQ) < 1e-14, f"Orthogonality failed: {I_zeroQ}"
@@ -520,7 +528,6 @@ def run_section_2():
     print(f"  Exact orthogonality check |I(k=0.30, Q=0)| = {abs(I_zeroQ):.2e}")
     print(f"  Closed-form vs radial quadrature (k=0.30, Q=1.0 fm^-1): |I_ana|={abs(I_ana):.5f}, |I_num|={abs(I_num):.5f}, rel_err={rel_err_zr:.2e}")
 
-    # Exact finite-range Square-Well (c = 2.5 fm) orthogonal s-wave bound & scattering eigenstates
     mu_dL = (M_D * M_LAM) / (M_D + M_LAM)
     r_sw = np.linspace(0.005, 140.0, 28000)
     dr_sw = r_sw[1] - r_sw[0]
@@ -539,7 +546,6 @@ def run_section_2():
     assert sw_orth < 1e-4, f"SW orthogonality failed: {sw_orth}"
     print(f"\n[2A-Finite-Range SW (c={c_sw} fm, V0={V0_exact:.2f} MeV)] Exact s-wave orthogonality |<u_b|u_k>| = {sw_orth:.2e}")
 
-    # Explicit demonstration of oscillatory partial radial amplitudes (NO short-distance localization!)
     print("\n  Oscillatory partial radial amplitudes |I(r <= r_max) / I(inf)| (k = 0.30 fm^-1, k perp Q):")
     print("  Q (fm^-1)   Mode              r<1.5 fm   r<2.0 fm   r<3.0 fm   r<5.0 fm   r<8.0 fm   r<10.0 fm")
     for Qm in [1.0, 1.5]:
@@ -559,13 +565,11 @@ def run_section_2():
         fracs_sw = [abs(np.sum(ig_sw[r_sw <= rc]) * dr_sw) / abs(Itot_sw) for rc in rcuts]
         print(f"    {Qm:4.1f}      SW c=2.5 (s->s)    {fracs_sw[0]:6.3f}     {fracs_sw[1]:6.3f}     {fracs_sw[2]:6.3f}     {fracs_sw[3]:6.3f}     {fracs_sw[4]:6.3f}      {fracs_sw[5]:6.3f}")
         if Qm == 1.5:
-            # Verify reviewer oscillation check explicitly: ~2.19 inside 2 fm, ~0.86 inside 5 fm
             assert abs(fracs_sw[1] - 2.186) < 0.01 and abs(fracs_sw[3] - 0.857) < 0.01
     print("  NOTE: Square-well partial amplitude at Q = 1.5 fm^-1 swings 2.186 (r<2 fm) -> 0.857 (r<5 fm) ->")
     print("        1.170 (r<8 fm) -> 0.860 (r<10 fm), confirming the radial integral is oscillatory, NOT localized inside 2 fm.")
 
-    # 2B. Exact Small-Source Scaling Law & Tan-Contact Duality vs Gaussian & Braaten (2408.03935)
-    r_rms_halo = 1.0 / (np.sqrt(2.0) * gamma)  # 10.40 fm
+    r_rms_halo = 1.0 / (np.sqrt(2.0) * gamma)
     C_mol = 8.0 * np.pi * gamma
     print(f"\n[2B-Tan-Contact Duality & Small-Source Scaling] gamma={gamma:.3f} fm^-1, C_mol=8*pi*gamma={C_mol:.3f} fm^-1:")
     print("  R(fm)   S_halo(R)   S_contact(2*sqrt(pi)*g*R)   S_Gauss(same r_rms)   Enhancement(halo/Gauss)")
@@ -579,7 +583,8 @@ def run_section_2():
 
 
 # ==============================================================================
-# SECTION 3: THEOREM 3 (EXACT 1 < S3^CSM/S3^GC < 3 & 2026 CLASH DIAGNOSIS)
+# SECTION 3: THEOREM 3A (THREE-SECTOR TRUNCATION), FULL 78-SPECIES CANONICAL
+#            (B,S) & (B,S,Q) ANALYSIS, 2026 CLASH DIAGNOSIS, AND FULL WIGNER
 # ==============================================================================
 def build_pdg_hrg_table():
     """78-species PDG light-flavor hadron & resonance table (u, d, s; M <= 2.4 GeV)."""
@@ -666,6 +671,10 @@ def build_pdg_hrg_table():
         ("Del2420", 2420.00,12, (+2, +1, 0, -1), 0, 2.5,  1.0,  0.0),
     ]
     assert len(mesons) + len(baryons) == 78
+    # Exhaustive check: ALL charged (B, S) sectors in the 78-species light-flavor HRG
+    # belong to exactly five sectors: N(1,0), Y(1,-1), K(0,+1), Xi(1,-2), Omega(1,-3).
+    assert all(S in (0, +1) for _, _, _, _, S, _, _ in mesons)
+    assert all(S in (0, -1, -2, -3) for _, _, _, _, S, _, _, _ in baryons)
     return mesons, baryons
 
 
@@ -699,8 +708,18 @@ def thermal_density(m, g, T, mu=0.0):
     return float(g * m**2 * T / (2.0 * np.pi**2 * HC**3) * kn(2, x) * np.exp(mu / T))
 
 
-def canonical_2D_Z(B, S, xN, xY, xK):
-    """Exact 2D (B, S) canonical partition function Z(B, S) (exponentially scaled)."""
+def hrgs_5sec_densities(T, mesons, baryons):
+    """Return all 5 charged (B,S) sector densities (n_N, n_Y, n_K, n_Xi, n_Om) [fm^-3] at temperature T."""
+    nN = sum(thermal_density(m, gs * len(q), T) for _, m, gs, q, S, _, _, _ in baryons if S == 0)
+    nY = sum(thermal_density(m, gs * len(q), T) for _, m, gs, q, S, _, _, _ in baryons if S == -1)
+    nXi = sum(thermal_density(m, gs * len(q), T) for _, m, gs, q, S, _, _, _ in baryons if S == -2)
+    nOm = sum(thermal_density(m, gs * len(q), T) for _, m, gs, q, S, _, _, _ in baryons if S == -3)
+    nK = sum(thermal_density(m, gs * len(q), T) for _, m, gs, q, S, _, _ in mesons if S == +1)
+    return nN, nY, nK, nXi, nOm
+
+
+def canonical_2D_Z_3sec(B, S, xN, xY, xK):
+    """Exact 3-sector truncation (N, Y, K) 2D (B, S) canonical partition function (exponentially scaled)."""
     q = -S
     m_max = max(35, int(10 * np.sqrt(max(1.0, xY + xK + xN))) + abs(B) + abs(q) + 15)
     m = np.arange(-m_max, m_max + 1)
@@ -708,14 +727,80 @@ def canonical_2D_Z(B, S, xN, xY, xK):
     return float(val)
 
 
-def canonical_2D_S3_ratio(xN, xY, xK):
-    return (canonical_2D_Z(3, -1, xN, xY, xK) * canonical_2D_Z(1, 0, xN, xY, xK)) / (
-            canonical_2D_Z(1, -1, xN, xY, xK) * canonical_2D_Z(3, 0, xN, xY, xK))
+def canonical_2D_S3_3sec(xN, xY, xK):
+    return (canonical_2D_Z_3sec(3, -1, xN, xY, xK) * canonical_2D_Z_3sec(1, 0, xN, xY, xK)) / (
+            canonical_2D_Z_3sec(1, -1, xN, xY, xK) * canonical_2D_Z_3sec(3, 0, xN, xY, xK))
+
+
+def canonical_2D_Z_5sec_bessel(B, S, xN, xY, xK, xXi, xOm):
+    """Exact full 5-sector (N, Y, K, Xi, Omega) 2D (B, S) partition function via Bessel summation (exp-scaled)."""
+    q = -S
+    mXi_max = max(4, int(5.5 * np.sqrt(max(0.2, xXi)) + 4))
+    mOm_max = max(3, int(5.5 * np.sqrt(max(0.2, xOm)) + 3))
+    mY_max = max(14, int(7.5 * np.sqrt(max(0.5, xY + xK + xN)) + abs(B) + abs(q) + 8))
+    mY = np.arange(-mY_max, mY_max + 1)
+    iY = ive(np.abs(mY), 2.0 * xY)
+    tot = 0.0
+    for mXi in range(-mXi_max, mXi_max + 1):
+        iXi = ive(abs(mXi), 2.0 * xXi)
+        if iXi < 1e-18:
+            continue
+        for mOm in range(-mOm_max, mOm_max + 1):
+            iOm = ive(abs(mOm), 2.0 * xOm)
+            if iXi * iOm < 1e-18:
+                continue
+            tot += iXi * iOm * float(np.sum(
+                iY * ive(np.abs(B - mY - mXi - mOm), 2.0 * xN)
+                   * ive(np.abs(mY + 2 * mXi + 3 * mOm - q), 2.0 * xK)
+            ))
+    return float(tot)
+
+
+def canonical_2D_Z_5sec_fourier(B, S, xN, xY, xK, xXi, xOm, Ng=64):
+    """Exact full 5-sector (N, Y, K, Xi, Omega) 2D (B, S) partition function via 2D Fourier/window projection.
+    Windowing uses ONLY xN and xK (guaranteed tail < exp(-48) < 1e-21 for any xY, xXi, xOm >= 0),
+    falling back automatically to the full torus [-pi, pi)^2 whenever xN or xK is not large."""
+    q = -S
+    L_th = min(np.pi, 11.0 / np.sqrt(2.0 * xN)) if xN > 6.5 else np.pi
+    L_ph = min(np.pi, 11.0 / np.sqrt(2.0 * xK)) if xK > 6.5 else np.pi
+    th = np.linspace(-L_th, L_th, Ng, endpoint=False)
+    ph = np.linspace(-L_ph, L_ph, Ng, endpoint=False)
+    TH, PH = np.meshgrid(th, ph, indexing="ij")
+    expo = (2.0 * xN * (np.cos(TH) - 1.0)
+            + 2.0 * xY * (np.cos(TH + PH) - 1.0)
+            + 2.0 * xK * (np.cos(PH) - 1.0)
+            + 2.0 * xXi * (np.cos(TH + 2.0 * PH) - 1.0)
+            + 2.0 * xOm * (np.cos(TH + 3.0 * PH) - 1.0))
+    W = np.exp(expo)
+    return float(np.sum(W * np.cos(B * TH + q * PH)) * (L_th / np.pi) * (L_ph / np.pi) / (Ng * Ng))
+
+
+def canonical_2D_S3_5sec(xN, xY, xK, xXi, xOm):
+    """Exact full 5-sector (N, Y, K, Xi, Omega) S3^CSM / S3^GC (Bessel at small x, Fourier/window at larger x)."""
+    if xN + xY + xK + xXi + xOm < 0.8:
+        return (canonical_2D_Z_5sec_bessel(3, -1, xN, xY, xK, xXi, xOm)
+                * canonical_2D_Z_5sec_bessel(1, 0, xN, xY, xK, xXi, xOm)) / (
+                canonical_2D_Z_5sec_bessel(1, -1, xN, xY, xK, xXi, xOm)
+                * canonical_2D_Z_5sec_bessel(3, 0, xN, xY, xK, xXi, xOm))
+    L_th = min(np.pi, 11.0 / np.sqrt(2.0 * xN)) if xN > 6.5 else np.pi
+    L_ph = min(np.pi, 11.0 / np.sqrt(2.0 * xK)) if xK > 6.5 else np.pi
+    Ng = 64 if (L_th == np.pi or L_ph == np.pi) else 48
+    th = np.linspace(-L_th, L_th, Ng, endpoint=False)
+    ph = np.linspace(-L_ph, L_ph, Ng, endpoint=False)
+    TH, PH = np.meshgrid(th, ph, indexing="ij")
+    W = np.exp(2.0 * xN * (np.cos(TH) - 1.0)
+               + 2.0 * xY * (np.cos(TH + PH) - 1.0)
+               + 2.0 * xK * (np.cos(PH) - 1.0)
+               + 2.0 * xXi * (np.cos(TH + 2.0 * PH) - 1.0)
+               + 2.0 * xOm * (np.cos(TH + 3.0 * PH) - 1.0))
+    return (float(np.sum(W * np.cos(3.0 * TH + PH))) * float(np.sum(W * np.cos(TH)))) / (
+            float(np.sum(W * np.cos(TH + PH))) * float(np.sum(W * np.cos(3.0 * TH))))
 
 
 def verify_theorem_3A_upper_bound_proof():
     """
-    Self-check the exact algebraic ingredients of the analytic proof that
+    Self-check the exact algebraic ingredients of the analytic proof in the
+    THREE-SECTOR TRUNCATION (N(1,0), Y(1,-1), K(0,+1) only) that
     3 Z(1,-1) Z(3,0) - Z(3,-1) Z(1,0) > 0 for ALL xN, xY, xK > 0:
       1. Exact rational Fourier-torus factorization identity up to total degree 8.
       2. Exact single sign-change and nonnegative partial sums S_R(A, C) >= 0 for A, C < 30.
@@ -771,7 +856,6 @@ def verify_theorem_3A_upper_bound_proof():
                 assert P2.get((A, B, C), Fraction(0)) == f2
                 assert 3 * f1 - f2 >= 0
 
-    # Check single sign-change + nonnegative Abel partial sums for all A, C < 30 (A + C >= 3 odd)
     for A in range(30):
         for C in range(30):
             if (A + C) % 2 != 1 or A + C < 3:
@@ -798,8 +882,83 @@ def verify_theorem_3A_upper_bound_proof():
                 assert S >= 0
 
 
+def verify_5sec_exact_polynomial_identities():
+    """
+    Exact rational polynomial verification (up to degree 6) of the 5-sector (N,Y,K,Xi,Omega)
+    products Num = Z(3,-1)Z(1,0) and Den = Z(1,-1)Z(3,0):
+      1. Degree 5 (O(V_c)): exact cancellation of Xi term in Num - 3*Den == 0.
+      2. Degree 6 (O(V_c^2)): exact negative monomial -1/8 * xN * xY^4 * xOm in Num - Den
+         (explaining Omega-driven violation of R3 > 1) and exact Delta_c2 formula.
+    """
+    def poly_Z5(B, q, D=5):
+        res = {}
+        for mY in range(-D, D + 1):
+            for mXi in range(-D, D + 1):
+                for mOm in range(-D, D + 1):
+                    mN = B - mY - mXi - mOm
+                    mK = mY + 2 * mXi + 3 * mOm - q
+                    aN, aY, aK, aXi, aOm = abs(mN), abs(mY), abs(mK), abs(mXi), abs(mOm)
+                    d0 = aN + aY + aK + aXi + aOm
+                    if d0 > D:
+                        continue
+                    rem = (D - d0) // 2
+                    for rN in range(rem + 1):
+                        cN = Fraction(1, factorial(rN) * factorial(aN + rN))
+                        for rY in range(rem - rN + 1):
+                            cY = Fraction(1, factorial(rY) * factorial(aY + rY))
+                            for rK in range(rem - rN - rY + 1):
+                                cK = Fraction(1, factorial(rK) * factorial(aK + rK))
+                                for rXi in range(rem - rN - rY - rK + 1):
+                                    cXi = Fraction(1, factorial(rXi) * factorial(aXi + rXi))
+                                    for rOm in range(rem - rN - rY - rK - rXi + 1):
+                                        cOm = Fraction(1, factorial(rOm) * factorial(aOm + rOm))
+                                        key = (aN + 2 * rN, aY + 2 * rY, aK + 2 * rK, aXi + 2 * rXi, aOm + 2 * rOm)
+                                        res[key] = res.get(key, Fraction(0)) + cN * cY * cK * cXi * cOm
+        return res
+
+    def poly_mul5(P, Q, D=6):
+        out = {}
+        for k1, v1 in P.items():
+            d1 = sum(k1)
+            for k2, v2 in Q.items():
+                if d1 + sum(k2) <= D:
+                    key = tuple(a + b for a, b in zip(k1, k2))
+                    out[key] = out.get(key, Fraction(0)) + v1 * v2
+        return out
+
+    Num = poly_mul5(poly_Z5(3, 1, 5), poly_Z5(1, 0, 5), 6)
+    Den = poly_mul5(poly_Z5(1, 1, 5), poly_Z5(3, 0, 5), 6)
+
+    # Leading degree 4
+    assert Num[(3, 1, 0, 0, 0)] == Fraction(1, 2) and Den[(3, 1, 0, 0, 0)] == Fraction(1, 6)
+    # Degree 5: ONLY Xi/Om term is N^3 K Xi, and it cancels identically in Num - 3 Den!
+    deg5_ms = [k for k in set(Num) | set(Den) if sum(k) == 5 and (k[3] > 0 or k[4] > 0)]
+    assert deg5_ms == [(3, 0, 1, 1, 0)]
+    assert Num[(3, 0, 1, 1, 0)] == Fraction(1, 2) and Den[(3, 0, 1, 1, 0)] == Fraction(1, 6)
+    assert Num[(3, 0, 1, 1, 0)] - 3 * Den[(3, 0, 1, 1, 0)] == 0
+    # Degree 6: exact Omega-driven negative monomial in Num - Den
+    assert Num[(1, 4, 0, 0, 1)] == Fraction(1, 24) and Den[(1, 4, 0, 0, 1)] == Fraction(1, 6)
+    assert Num[(1, 4, 0, 0, 1)] - Den[(1, 4, 0, 0, 1)] == Fraction(-1, 8)
+    # Verify exact Num - 3 Den coefficients at degree 6 for Delta_c2
+    expected_num_minus_3den_deg6 = {
+        (1, 4, 0, 0, 1): Fraction(-11, 24),
+        (2, 1, 2, 1, 0): Fraction(-1, 1),
+        (2, 2, 0, 1, 1): Fraction(-1, 2),
+        (2, 3, 0, 1, 0): Fraction(-1, 3),
+        (3, 0, 0, 2, 1): Fraction(0, 1),
+        (3, 0, 2, 0, 1): Fraction(0, 1),
+        (3, 1, 0, 0, 2): Fraction(0, 1),
+        (3, 1, 0, 2, 0): Fraction(0, 1),
+        (4, 0, 0, 1, 1): Fraction(-1, 3),
+        (4, 1, 0, 1, 0): Fraction(-1, 3),
+    }
+    deg6_ms = {k: Num.get(k, Fraction(0)) - 3 * Den.get(k, Fraction(0))
+               for k in set(Num) | set(Den) if sum(k) == 6 and (k[3] > 0 or k[4] > 0)}
+    assert deg6_ms == expected_num_minus_3den_deg6
+
+
 def canonical_3D_BSQ_ratio(Vc, T, mesons, baryons):
-    """Exact 3D (B, S, Q) canonical partition function via 3D trapezoidal Fourier projection."""
+    """Exact full 78-species 3D (B, S, Q) canonical partition function via 3D Fourier projection."""
     sectors = {}
     for _, m, gs, charges, S_val, _, _ in mesons:
         for q in charges:
@@ -852,6 +1011,20 @@ def canonical_3D_BSQ_ratio(Vc, T, mesons, baryons):
     return (Z_3LH * Z_p) / (Z_Lam * Z_3He), (Z_t * Z_p) / (Z_d**2), Z_d / Z_p, Z_3LH / Z_Lam, Z_p / Z_0
 
 
+def canonical_3D_BSQ_lim0(T, baryons):
+    """Exact V_c -> 0+ limit of full 78-species 3D (B, S, Q) S3^CSM / S3^GC."""
+    b_sec = {}
+    for _, m, gs, charges, S_val, _, _, _ in baryons:
+        for q in charges:
+            key = (S_val, q)
+            b_sec[key] = b_sec.get(key, 0.0) + thermal_density(m, gs, T)
+    c3_302 = sum(b_sec.get((0, q1), 0.0) * b_sec.get((0, q2), 0.0) * b_sec.get((0, 2 - q1 - q2), 0.0)
+                 for q1 in [-1, 0, 1, 2] for q2 in [-1, 0, 1, 2]) / 6.0
+    c3_3m11 = sum(b_sec.get((0, q1), 0.0) * b_sec.get((0, q2), 0.0) * b_sec.get((-1, 1 - q1 - q2), 0.0)
+                  for q1 in [-1, 0, 1, 2] for q2 in [-1, 0, 1, 2]) / 2.0
+    return float((c3_3m11 * b_sec[(0, 1)]) / (b_sec[(-1, 0)] * c3_302))
+
+
 def solve_6d_hyperspherical(B_target, rm_target, rho_max=20.0, N=600):
     """Exact 6D hyperspherical Schrodinger ground state tuned to exact B_3 and AV18+UIX r_M."""
     rho = np.linspace(rho_max / N, rho_max, N)
@@ -902,76 +1075,175 @@ def S_hulthen_smooth(R, a=0.2316, b=1.38):
 
 def run_section_3(mesons, baryons):
     print("\n" + "=" * 78)
-    print("SECTION 3: THEOREM 3 (EXACT 1 < S3^CSM/S3^GC < 3 & 2026 CLASH DIAGNOSIS)")
+    print("SECTION 3: THEOREM 3A (3-SECTOR TRUNCATION), FULL 78-SPECIES CSM & 2026 CLASH")
     print("=" * 78)
 
-    # 3A. Verify exact algebraic upper-bound proof ingredients + counterexample to global monotonicity
+    # 3A.1 Three-sector canonical truncation theorem (N, Y, K only)
     verify_theorem_3A_upper_bound_proof()
-    n_N_tot = sum(thermal_density(m, gs * len(q), T_CH) for _, m, gs, q, S, _, _, _ in baryons if S == 0)
-    n_Y_tot = sum(thermal_density(m, gs * len(q), T_CH) for _, m, gs, q, S, _, _, _ in baryons if S == -1)
-    n_K_tot = sum(thermal_density(m, gs * len(q), T_CH) for _, m, gs, q, S, _, _ in mesons if S == +1)
-    print(f"\n[3A-Exact Two-Sided Canonical Theorem: 1 < S3^CSM(V_c)/S3^GC < 3 for all V_c > 0]:")
+    nN_ch, nY_ch, nK_ch, nXi_ch, nOm_ch = hrgs_5sec_densities(T_CH, mesons, baryons)
+    print("\n[3A.1-Theorem 3A (Three-Sector Truncation: N(1,0), Y(1,-1), K(0,+1) Only)]:")
     print("  Exact rational Fourier-torus factorization (deg <= 8) & Abel partial-sum checks: PASSED")
-    print(f"  Physical HRG sector densities at T_ch = {T_CH:.1f} MeV: n_N = {n_N_tot:.5f}, n_Y = {n_Y_tot:.5f}, n_K = {n_K_tot:.5f} fm^-3")
-
-    # Non-monotonicity counterexample for arbitrary positive densities (n_Y >> n_N, n_K):
-    r_lo = canonical_2D_S3_ratio(0.04642 * 1e-3, 0.04642 * 10.0, 0.04642 * 1e-3)
-    r_hi = canonical_2D_S3_ratio(21.54 * 1e-3, 21.54 * 10.0, 21.54 * 1e-3)
+    r_lo = canonical_2D_S3_3sec(0.04642 * 1e-3, 0.04642 * 10.0, 0.04642 * 1e-3)
+    r_hi = canonical_2D_S3_3sec(21.54 * 1e-3, 21.54 * 10.0, 21.54 * 1e-3)
     assert 1.0 < r_lo < r_hi < 3.0
-    print(f"  [Non-monotonicity counterexample for general densities (n_N, n_Y, n_K) = (1e-3, 10, 1e-3)]:")
-    print(f"    V_c = 0.04642 -> R = {r_lo:.6f}  <  V_c = 21.54 -> R = {r_hi:.6f} (< 3, strictly inside (1, 3)!)")
-    print("    => Monotonicity in V_c is NOT a general theorem for arbitrary (n_N, n_Y, n_K); verified numerically for physical HRG.")
+    print("  [3-sector non-monotonicity counterexample (n_N, n_Y, n_K) = (1e-3, 10, 1e-3)]:")
+    print(f"    V_c = 0.04642 -> R3 = {r_lo:.6f}  <  V_c = 21.54 -> R3 = {r_hi:.6f} (strictly in (1, 3), non-monotonic)")
 
-    print("\n  Physical HRG exact 2D (B,S) & full 3D (B,S,Q) canonical ratios across V_c:")
-    print("  System       V_c(fm^3)   S3_2D/GC   S3_3D/GC   (NtNp/Nd2)_3D/GC   (d/p)_3D/GC   (3LH/L)_3D/GC")
-    prev_2d = 3.0
-    prev_3d = 3.0
+    # 3A.2 Full 78-species 5-sector (N, Y, K, Xi, Omega) exact (B, S) analysis & reviewer counterexamples
+    verify_5sec_exact_polynomial_identities()
+    print("\n[3A.2-Full 78-Species 5-Sector Canonical (B,S) Analysis (Including Xi(1,-2) & Omega(1,-3))]:")
+    print("  Exact 5-sector degree-6 rational checks (O(V_c) Xi cancellation & -1/8 xN xY^4 xOm term): PASSED")
+
+    # Reproduce BOTH reviewer counterexamples via independent 2D Fourier AND exact Bessel summation!
+    ce_xi = (0.01, 1.0, 0.01, 1.0, 0.0)
+    ce_om = (0.01, 1.0, 0.01, 0.0, 1.0)
+    r_xi_F = (canonical_2D_Z_5sec_fourier(3, -1, *ce_xi, Ng=128) * canonical_2D_Z_5sec_fourier(1, 0, *ce_xi, Ng=128)) / (
+              canonical_2D_Z_5sec_fourier(1, -1, *ce_xi, Ng=128) * canonical_2D_Z_5sec_fourier(3, 0, *ce_xi, Ng=128))
+    r_xi_B = (canonical_2D_Z_5sec_bessel(3, -1, *ce_xi) * canonical_2D_Z_5sec_bessel(1, 0, *ce_xi)) / (
+              canonical_2D_Z_5sec_bessel(1, -1, *ce_xi) * canonical_2D_Z_5sec_bessel(3, 0, *ce_xi))
+    r_om_F = (canonical_2D_Z_5sec_fourier(3, -1, *ce_om, Ng=128) * canonical_2D_Z_5sec_fourier(1, 0, *ce_om, Ng=128)) / (
+              canonical_2D_Z_5sec_fourier(1, -1, *ce_om, Ng=128) * canonical_2D_Z_5sec_fourier(3, 0, *ce_om, Ng=128))
+    r_om_B = (canonical_2D_Z_5sec_bessel(3, -1, *ce_om) * canonical_2D_Z_5sec_bessel(1, 0, *ce_om)) / (
+              canonical_2D_Z_5sec_bessel(1, -1, *ce_om) * canonical_2D_Z_5sec_bessel(3, 0, *ce_om))
+    assert abs(r_xi_F - r_xi_B) < 1e-11 and abs(r_xi_F - 4.2524293) < 1e-5 and r_xi_F > 3.0
+    assert abs(r_om_F - r_om_B) < 1e-12 and abs(r_om_F - 0.5365650) < 1e-5 and r_om_F < 1.0
+    # Pure (Y, Xi) limit check -> 9 as x -> 0+
+    x_p = 0.01
+    r_pure_yxi = (ive(5, 2*x_p)*ive(2, 2*x_p)/(ive(1, 2*x_p)*ive(6, 2*x_p))) * (ive(2, 2*x_p)*ive(1, 2*x_p)/(ive(0, 2*x_p)*ive(3, 2*x_p)))
+    assert abs(r_pure_yxi - 9.0) < 1e-3
+    print("  [Counterexamples showing 1 < R3 < 3 FAILS for arbitrary positive (n_N,n_Y,n_K,n_Xi,n_Om)]:")
+    print(f"    V_c*(n_N,n_Y,n_K,n_Xi,n_Om) = (0.01,1,0.01,1,0) -> R3 = {r_xi_F:.6f} (> 3; Fourier-Bessel diff {abs(r_xi_F-r_xi_B):.1e})")
+    print(f"      (Pure (Y,Xi) limit x_N=x_K=x_Om=0, x_Y=x_Xi=0.01 -> R3 = {r_pure_yxi:.6f} -> 9 as x -> 0+)")
+    print(f"    V_c*(n_N,n_Y,n_K,n_Xi,n_Om) = (0.01,1,0.01,0,1) -> R3 = {r_om_F:.6f} (< 1; Fourier-Bessel diff {abs(r_om_F-r_om_B):.1e})")
+
+    # Exact small-Vc O(Vc^2) and large-Vc O(1/Vc) analytical checks at T_ch = 156.5 MeV
+    Vc_tiny = 1e-4
+    r3_tiny = canonical_2D_S3_3sec(Vc_tiny * nN_ch, Vc_tiny * nY_ch, Vc_tiny * nK_ch)
+    r5_tiny = canonical_2D_S3_5sec(Vc_tiny * nN_ch, Vc_tiny * nY_ch, Vc_tiny * nK_ch, Vc_tiny * nXi_ch, Vc_tiny * nOm_ch)
+    s3_lin = 3.0 - nK_ch * (2.0 * nN_ch / nY_ch + 3.0 * nY_ch / nN_ch) * Vc_tiny
+    dc2_ana = (2.0 * nN_ch * nK_ch**2 * nXi_ch / nY_ch**2
+               - 3.0 * nK_ch**2 * nXi_ch / nN_ch
+               - 2.0 * nN_ch * nXi_ch
+               - 2.0 * nY_ch**2 * nXi_ch / nN_ch
+               - 2.0 * nN_ch * nXi_ch * nOm_ch / nY_ch
+               - 3.0 * nY_ch * nXi_ch * nOm_ch / nN_ch
+               - (11.0 / 4.0) * nY_ch**3 * nOm_ch / nN_ch**2)
+    dc2_num = (r5_tiny - r3_tiny) / (Vc_tiny**2)
+    assert abs(r3_tiny - s3_lin) < 1e-9 and abs(r5_tiny - s3_lin) < 1e-9
+    assert abs(dc2_num - dc2_ana) / abs(dc2_ana) < 1e-4
+
+    def c1_2d(nN, nY, nK, nXi, nOm):
+        chi = np.array([[2.0 * (nN + nY + nXi + nOm), 2.0 * (nY + 2.0 * nXi + 3.0 * nOm)],
+                        [2.0 * (nY + 2.0 * nXi + 3.0 * nOm), 2.0 * (nK + nY + 4.0 * nXi + 9.0 * nOm)]])
+        return float(2.0 * chi[0, 1] / np.linalg.det(chi))
+
+    c1_3s = c1_2d(nN_ch, nY_ch, nK_ch, 0.0, 0.0)
+    c1_5s = c1_2d(nN_ch, nY_ch, nK_ch, nXi_ch, nOm_ch)
+
+    chi3 = np.zeros((3, 3))
+    for _, m, gs, charges, S_val, _, _ in mesons:
+        for q in charges:
+            n1 = thermal_density(m, gs, T_CH) * (2.0 if S_val != 0 else 1.0)
+            v = np.array([0.0, float(S_val), float(q)])
+            chi3 += n1 * np.outer(v, v)
+    for _, m, gs, charges, S_val, _, _, _ in baryons:
+        for q in charges:
+            n1 = 2.0 * thermal_density(m, gs, T_CH)
+            v = np.array([1.0, float(S_val), float(q)])
+            chi3 += n1 * np.outer(v, v)
+    chi3_inv = np.linalg.inv(chi3)
+    def qf3(vec):
+        v = np.array(vec, dtype=float)
+        return float(v @ (chi3_inv @ v))
+    c1_3d = -0.5 * (qf3([3, -1, 1]) + qf3([1, 0, 1]) - qf3([1, -1, 0]) - qf3([3, 0, 2]))
+    assert abs(c1_3d - c1_5s) < 1e-12, f"Isospin large-Vc identity failed: {c1_3d} vs {c1_5s}"
+
+    print(f"  Physical 78-species HRG densities at T_ch = {T_CH:.1f} MeV (fm^-3):")
+    print(f"    n_N = {nN_ch:.5f}, n_Y = {nY_ch:.5f}, n_K = {nK_ch:.5f}, n_Xi = {nXi_ch:.6f} ({nXi_ch/nY_ch:.4f} n_Y), n_Om = {nOm_ch:.7f} ({nOm_ch/nY_ch:.5f} n_Y)")
+    print(f"  Small-V_c asymptote (V_c = 1e-4 fm^3): R3_3sec = {r3_tiny:.8f}, R3_5sec = {r5_tiny:.8f} (analytic O(V_c) = {s3_lin:.8f})")
+    print(f"    Exact O(V_c^2) multi-strange shift: Delta_c2(analytic) = {dc2_ana:.6e}, numerical = {dc2_num:.6e} fm^-6")
+    print(f"  Large-V_c 1/V_c coeff (T_ch=156.5 MeV): 3-sec = {c1_3s:.4f}, full 5-sec = {c1_5s:.4f}, full 3D(B,S,Q) = {c1_3d:.4f} fm^3 (exact isospin match!)")
+
+    # Cross-check exact Bessel vs Fourier/window for 5-sector at T_ch = 156.5 MeV
+    max_fb_err = 0.0
+    for Vc_chk in [10.0, 25.0, 100.0]:
+        args = (Vc_chk * nN_ch, Vc_chk * nY_ch, Vc_chk * nK_ch, Vc_chk * nXi_ch, Vc_chk * nOm_ch)
+        rb = (canonical_2D_Z_5sec_bessel(3, -1, *args) * canonical_2D_Z_5sec_bessel(1, 0, *args)) / (
+              canonical_2D_Z_5sec_bessel(1, -1, *args) * canonical_2D_Z_5sec_bessel(3, 0, *args))
+        rf = canonical_2D_S3_5sec(*args)
+        max_fb_err = max(max_fb_err, abs(rb - rf))
+    assert max_fb_err < 1e-12
+    print(f"  Bessel vs 2D-Fourier cross-check on 5-sector HRG (V_c = 10, 25, 100 fm^3): max diff = {max_fb_err:.2e}")
+
+    # Dense numerical scan across physical freeze-out temperatures T_ch in [140, 175] MeV x V_c in [1e-3, 1e4] fm^3
+    T_scan = sorted(set(list(np.arange(140.0, 175.5, 1.0)) + [156.5]))
+    Vc_scan = np.geomspace(1e-3, 1e4, 100)
+    g_min = (1e9, 0.0, 0.0)
+    g_max = (-1e9, 0.0, 0.0)
+    max_abs_sh = (0.0, 0.0, 0.0, 0.0, 0.0)
+    max_rel_sh = (0.0, 0.0, 0.0)
+    min_sh = 1e9
+    all_mono = True
+    for T in T_scan:
+        nN, nY, nK, nXi, nOm = hrgs_5sec_densities(T, mesons, baryons)
+        r5s = [canonical_2D_S3_5sec(v * nN, v * nY, v * nK, v * nXi, v * nOm) for v in Vc_scan]
+        r3s = [canonical_2D_S3_3sec(v * nN, v * nY, v * nK) for v in Vc_scan]
+        assert all(1.0 < r < 3.0 for r in r5s)
+        mono = all(r5s[i] > r5s[i + 1] - 1e-11 for i in range(len(r5s) - 1))
+        all_mono = all_mono and mono
+        for v, r5, r3 in zip(Vc_scan, r5s, r3s):
+            if r5 < g_min[0]:
+                g_min = (r5, T, v)
+            if r5 > g_max[0]:
+                g_max = (r5, T, v)
+            d = r5 - r3
+            min_sh = min(min_sh, d)
+            if abs(d) > abs(max_abs_sh[0]):
+                max_abs_sh = (d, T, v, r3, r5)
+            rd = d / r3
+            if abs(rd) > abs(max_rel_sh[0]):
+                max_rel_sh = (rd, T, v)
+    assert all_mono and min_sh > 0.0 and g_min[0] > 1.0 and g_max[0] < 3.0
+    print(f"\n  [Full 78-Species Numerical Scan: 37 temps T_ch in [140, 175] MeV x 100 V_c in [1e-3, 1e4] fm^3 (3700 pts)]:")
+    print(f"    Global min R3_5sec = {g_min[0]:.6f} (at T={g_min[1]:.1f} MeV, V_c={g_min[2]:.0f} fm^3; strictly > 1)")
+    print(f"    Global max R3_5sec = {g_max[0]:.7f} (at T={g_max[1]:.1f} MeV, V_c={g_max[2]:.3f} fm^3; strictly < 3)")
+    print(f"    Monotonically decreasing in V_c for ALL T in [140, 175] MeV: {all_mono}")
+    print(f"    Xi+Omega shift (R3_5sec - R3_3sec) strictly > 0 everywhere (min = {min_sh:+.2e}):")
+    print(f"      Max abs shift = {max_abs_sh[0]:+.5f} at T={max_abs_sh[1]:.1f} MeV, V_c={max_abs_sh[2]:.2f} fm^3 ({max_abs_sh[3]:.5f} -> {max_abs_sh[4]:.5f})")
+    print(f"      Max rel shift = {100*max_rel_sh[0]:+.2f}% at T={max_rel_sh[1]:.1f} MeV, V_c={max_rel_sh[2]:.2f} fm^3")
+
+    # Full 78-species benchmark table at T_ch = 156.5 MeV: 3-sector vs full 5-sector vs full 3D (B,S,Q)
+    print("\n  Physical HRG canonical ratios at T_ch = 156.5 MeV (3-sector vs full 5-sector vs full 3D BSQ):")
+    print("  System       V_c(fm^3)  S3_3sec   S3_5sec  (Xi+Om)   S3_3D(BSQ)  (NtNp/Nd2)_3D  (d/p)_3D  (3LH/L)_3D")
+    prev_3s = prev_5s = prev_3d = 3.0
     for label, Vc in [("Small-Vc", 0.5), ("Very-sm", 5.0), ("pp MB", 17.7), ("Iso 40-80", 77.2),
                       ("pp HM", 79.2), ("Iso 0-10", 710.0), ("PbPb 0-10", 4539.6)]:
-        s3_2d = canonical_2D_S3_ratio(Vc * n_N_tot, Vc * n_Y_tot, Vc * n_K_tot)
-        assert 1.0 < s3_2d < 3.0
-        assert s3_2d < prev_2d + 1e-10
-        prev_2d = s3_2d
+        s3_3s = canonical_2D_S3_3sec(Vc * nN_ch, Vc * nY_ch, Vc * nK_ch)
+        s3_5s = canonical_2D_S3_5sec(Vc * nN_ch, Vc * nY_ch, Vc * nK_ch, Vc * nXi_ch, Vc * nOm_ch)
+        assert 1.0 < s3_3s < s3_5s < 3.0 and s3_3s < prev_3s and s3_5s < prev_5s
+        prev_3s, prev_5s = s3_3s, s3_5s
         if Vc <= 1000.0:
             s3_3d, nt_3d, dp_3d, hl_3d, _ = canonical_3D_BSQ_ratio(Vc, T_CH, mesons, baryons)
-            assert 1.0 < s3_3d < 3.0
-            assert s3_3d <= prev_3d + 1e-6
+            assert 1.0 < s3_3d < prev_3d + 1e-6
             prev_3d = s3_3d
-            print(f"  {label:10s}  {Vc:8.1f}     {s3_2d:7.5f}    {s3_3d:7.5f}            {nt_3d:7.5f}       {dp_3d:7.5f}         {hl_3d:7.5f}")
+            print(f"  {label:10s}  {Vc:8.1f}    {s3_3s:7.5f}   {s3_5s:7.5f}  {s3_5s-s3_3s:+7.5f}    {s3_3d:7.5f}       {nt_3d:7.5f}   {dp_3d:7.5f}     {hl_3d:7.5f}")
         else:
-            chi = np.zeros((3, 3))
-            for _, m, gs, charges, S_val, _, _ in mesons:
-                for q in charges:
-                    n1 = thermal_density(m, gs, T_CH) * (2.0 if S_val != 0 else 1.0)
-                    v = np.array([0.0, float(S_val), float(q)])
-                    chi += n1 * np.outer(v, v)
-            for _, m, gs, charges, S_val, _, _, _ in baryons:
-                for q in charges:
-                    n1 = 2.0 * thermal_density(m, gs, T_CH)
-                    v = np.array([1.0, float(S_val), float(q)])
-                    chi += n1 * np.outer(v, v)
-            chi_inv = np.linalg.inv(chi)
-            def qf(vec):
-                v = np.array(vec, dtype=float)
-                return float(v @ (chi_inv @ v))
-            s3_3d_as = np.exp(-0.5 / Vc * (qf([3, -1, 1]) + qf([1, 0, 1]) - qf([1, -1, 0]) - qf([3, 0, 2])))
-            nt_3d_as = np.exp(-0.5 / Vc * (qf([3, 0, 1]) + qf([1, 0, 1]) - 2 * qf([2, 0, 1])))
-            dp_3d_as = np.exp(-0.5 / Vc * (qf([2, 0, 1]) - qf([1, 0, 1])))
-            hl_3d_as = np.exp(-0.5 / Vc * (qf([3, -1, 1]) - qf([1, -1, 0])))
+            s3_3d_as = np.exp(-0.5 / Vc * (qf3([3, -1, 1]) + qf3([1, 0, 1]) - qf3([1, -1, 0]) - qf3([3, 0, 2])))
+            nt_3d_as = np.exp(-0.5 / Vc * (qf3([3, 0, 1]) + qf3([1, 0, 1]) - 2 * qf3([2, 0, 1])))
+            dp_3d_as = np.exp(-0.5 / Vc * (qf3([2, 0, 1]) - qf3([1, 0, 1])))
+            hl_3d_as = np.exp(-0.5 / Vc * (qf3([3, -1, 1]) - qf3([1, -1, 0])))
             assert 1.0 < s3_3d_as < prev_3d
-            print(f"  {label:10s}  {Vc:8.1f}     {s3_2d:7.5f}    {s3_3d_as:7.5f}            {nt_3d_as:7.5f}       {dp_3d_as:7.5f}         {hl_3d_as:7.5f}")
+            print(f"  {label:10s}  {Vc:8.1f}    {s3_3s:7.5f}   {s3_5s:7.5f}  {s3_5s-s3_3s:+7.5f}    {s3_3d_as:7.5f}       {nt_3d_as:7.5f}   {dp_3d_as:7.5f}     {hl_3d_as:7.5f}")
 
-    # Dense numerical monotonicity sweep on physical HRG ray across V_c in [1e-4, 1e5] fm^3
-    Vc_sweep = np.geomspace(1e-4, 1e5, 80)
-    R_sweep = [canonical_2D_S3_ratio(v * n_N_tot, v * n_Y_tot, v * n_K_tot) for v in Vc_sweep]
-    assert all(1.0 < R_sweep[i] < 3.0 for i in range(len(R_sweep)))
-    assert all(R_sweep[i] > R_sweep[i + 1] - 1e-12 for i in range(len(R_sweep) - 1))
-
-    Vc_tiny = 1e-4
-    s3_tiny = canonical_2D_S3_ratio(Vc_tiny * n_N_tot, Vc_tiny * n_Y_tot, Vc_tiny * n_K_tot)
-    s3_asymp = 3.0 - n_K_tot * (2.0 * n_N_tot / n_Y_tot + 3.0 * n_Y_tot / n_N_tot) * Vc_tiny
-    assert abs(s3_tiny - s3_asymp) < 1e-9
-    print(f"  Exact small-Vc limit check (Vc = 1e-4 fm^3): S3^CSM/S3^GC = {s3_tiny:.8f} (analytic = {s3_asymp:.8f})")
+    # Full 78-species 3D (B,S,Q) temperature scan
+    print("\n  Full 78-species 3D (B,S,Q) scan across T_ch in [140, 175] MeV (exact V_c -> 0+ limit & finite V_c):")
+    print("  T_ch(MeV)  R3_3D(0+)   V_c=0.5   V_c=5.0  V_c=17.7  V_c=79.2  V_c=500.0  Monotone?")
+    for T in [140.0, 150.0, 156.5, 165.0, 175.0]:
+        lim0 = canonical_3D_BSQ_lim0(T, baryons)
+        vals = [canonical_3D_BSQ_ratio(v, T, mesons, baryons)[0] for v in [0.5, 5.0, 17.7, 79.2, 500.0]]
+        mono = lim0 > vals[0] > vals[1] > vals[2] > vals[3] > vals[4] > 1.0
+        assert mono and lim0 < 3.0
+        print(f"    {T:5.1f}     {lim0:7.5f}   {vals[0]:7.5f}   {vals[1]:7.5f}   {vals[2]:7.5f}   {vals[3]:7.5f}    {vals[4]:7.5f}     {mono}")
 
     # 3B. Quantitative Diagnosis of All Three 2026 Artifacts
     print("\n[3B-Diagnosis of the 2026 Three-Way Clash]")
@@ -995,8 +1267,8 @@ def run_section_3(mesons, baryons):
     u_c_mu = congleton_u(1.17, 0.068, r_mu)
     P_c_mu = u_c_mu**2 / (np.sum(u_c_mu**2) * dr_mu)
 
-    print("\n  (ii) Andronic et al. 2610.01289 exact Muller spatial factor S_i^Muller(V_{dy=1}) vs CSM double-counting:")
-    print("       System       V(fm^3)  R_V(fm)  S_d^Muller  S_3LH^Muller  (3LH/L)_GC*S_Muller  (3LH/L)_CSM*S_Muller")
+    print("\n  (ii) Andronic et al. 2610.01289 exact Muller spatial factor S_i^Muller(V_{dy=1}) vs full 5-sector CSM double-counting:")
+    print("       System       V(fm^3)  R_V(fm)  S_d^Muller  S_3LH^Muller  (3LH/L)_GC*S_Muller  (3LH/L)_CSM5*S_Muller")
     h3l_L_GC_smat = 4.2e-6
     for name, mult in [("pp MB", 6.9), ("pp HM", 30.8), ("PbPb 30-50%", 415.0), ("PbPb 0-10%", 1765.0)]:
         V = 2.572 * mult
@@ -1005,10 +1277,9 @@ def run_section_3(mesons, baryons):
         Sd_M = float(np.sum(P_d_mu * w) * dr_mu)
         Sc_M = float(np.sum(P_c_mu * w) * dr_mu)
         S3LH_M = Sd_M * Sc_M
-        csm_hl = canonical_2D_Z(3, -1, V * n_N_tot, V * n_Y_tot, V * n_K_tot) / canonical_2D_Z(
-            1, -1, V * n_N_tot, V * n_Y_tot, V * n_K_tot
-        )
-        print(f"       {name:11s}  {V:6.1f}   {RV:5.2f}      {Sd_M:6.4f}        {S3LH_M:6.4f}             {h3l_L_GC_smat*S3LH_M:8.2e}              {h3l_L_GC_smat*csm_hl*S3LH_M:8.2e}")
+        csm_hl = canonical_2D_Z_5sec_fourier(3, -1, V * nN_ch, V * nY_ch, V * nK_ch, V * nXi_ch, V * nOm_ch) / (
+                 canonical_2D_Z_5sec_fourier(1, -1, V * nN_ch, V * nY_ch, V * nK_ch, V * nXi_ch, V * nOm_ch))
+        print(f"       {name:11s}  {V:6.1f}   {RV:5.2f}      {Sd_M:6.4f}        {S3LH_M:6.4f}             {h3l_L_GC_smat*S3LH_M:8.2e}               {h3l_L_GC_smat*csm_hl*S3LH_M:8.2e}")
 
     # 3C. Full Quantum Wigner Evaluation (Both 2-Body Congleton and 3-Body EFT Variants!)
     print("\n[3C-Exact 3D+6D Full Quantum Wigner Evaluation (Both 2-Body Congleton & 3-Body EFT)]")
@@ -1085,7 +1356,6 @@ def run_section_3(mesons, baryons):
         pred_table[name] = (s3_2b, s3_eft, s3_star_mix, s3_gauss, nt_cons, nt_star_hg, nt_gg)
         print(f"  {name:12s} {mult:6.1f}  {R:5.2f} {TK_MeV:4.0f} |       {s3_2b:6.3f}       {s3_eft:6.3f}      {s3_star_mix:6.3f}   {s3_gauss:6.3f} |        {nt_cons:6.3f}    {nt_star_hg:6.3f}   {nt_gg:6.3f}")
 
-    # Direct quantitative comparison on verbatim ALICE published points (BOTH 2b and 3b-EFT!)
     s3_ppMB_val = (2.1e-8 / 2.4e-7) / (0.1807 / 0.2750)
     s3_ppMB_err = s3_ppMB_val * np.sqrt((0.72 / 2.1)**2 + (0.50 / 2.4)**2 + (0.0102 / 0.1807)**2 + (0.0188 / 0.2750)**2)
     s3_ppHM_val = (2.4e-7 / (23.3e-7 * 30.8 / 31.5)) / 0.730
@@ -1108,13 +1378,11 @@ def run_section_3(mesons, baryons):
     print(f"    ALICE PbPb   S3 (2.76) = {s3_PbPb276_val:.3f} +/- {s3_PbPb276_err:.3f}  | Cons(2b)={pred_table['PbPb 0-10%'][0]:.3f} ({sig_pb_2b:.2f} sigma), Cons(EFT)={pred_table['PbPb 0-10%'][1]:.3f} ({sig_pb_eft:.2f} sigma)")
     print(f"    ALICE pp HM  NtNp/Nd^2 = {nt_ppHM_val:.3f} +/- {nt_ppHM_err:.3f}  | Cons    ={pred_table['pp HM'][4]:.3f} ({sig_nt_hm:.2f} sigma), STAR_HulG={pred_table['pp HM'][5]:.3f}, Gauss_GG={pred_table['pp HM'][6]:.3f}")
 
-    # Verify both 2b monotonicity and 3b-EFT ~2.3 sigma tension in pp explicitly
     s3_seq = [pred_table[k][0] for k in ["pp MB", "Iso 40-80%", "pp HM", "Iso 20-40%", "Iso 10-20%", "Iso 0-10%", "PbPb 30-50%", "PbPb 10-30%", "PbPb 0-10%"]]
     assert all(s3_seq[i] < s3_seq[i + 1] for i in range(len(s3_seq) - 1))
     assert 2.0 < sig_mb_eft < 2.6 and 2.0 < sig_hm_eft < 2.6
     assert pred_table["pp MB"][2] > 0.80
 
-    # Return central Pb-Pb 0-10% (R_inv = 5.12 fm, T = 100 MeV) exact full quantum Wigner factors for Section 4
     R_pb = 0.428 * 1765.0**(1.0 / 3.0) - 0.05
     Sd_pb = S_wigner_3d(u_mt3, r_d, dr_d, 1.0 / (4.0 * R_pb**2), HC**2 / (2.0 * mu_d * 100.0))
     She_pb = S_wigner_6d(u_he, rho_he, dr_he, 1.0 / (2.0 * R_pb**2), HC**2 / (2.0 * M_NUC * 100.0))
@@ -1301,9 +1569,12 @@ def run_section_4(mesons, baryons, wigner_pb):
     Rd_wigner_pb = Rd_final_melted * wigner_pb["Sd_pb"]
     T_app_wigner = brentq(lambda Tv: dp_of_T(Tv) - Rd_wigner_pb * d_p_shm, 140.0, 180.0)
     rhe3_pce_kf = (thermal_density(M_HE3, 2, T_kf, 3.0 * mu_N_kf) / n_p_tot_kf) / he3_p_shm
+    mu_Lam_kf = pce_mus[-1, 3]
+    h3l_L_shm = thermal_density(M_H3L, 2, T_CH, 0.0) / (ch["n_Lam_tot"] / 2.0)
+    rh3l_pce_kf = (thermal_density(M_H3L, 2, T_kf, 2.0 * mu_N_kf + mu_Lam_kf) / (res_kf["n_Lam_tot"] / 2.0)) / h3l_L_shm
     R_he3_wigner_pb = rhe3_pce_kf * wigner_pb["She_pb"]
-    R_h3l_wigner_pb_2b = rhe3_pce_kf * wigner_pb["S3LH_pb_2b"]
-    R_h3l_wigner_pb_eft = rhe3_pce_kf * wigner_pb["S3LH_pb_eft"]
+    R_h3l_wigner_pb_2b = rh3l_pce_kf * wigner_pb["S3LH_pb_2b"]
+    R_h3l_wigner_pb_eft = rh3l_pce_kf * wigner_pb["S3LH_pb_eft"]
     N_eq_ppHM = N_eq_PbPb * (1.95 / (tau_kf - tau_m))
 
     sv_135 = thermal_avg_sigma_v_fm2(135.0) * 10.0
@@ -1315,11 +1586,12 @@ def run_section_4(mesons, baryons, wigner_pb):
     print(f"  Optical depth N_eq(Pb-Pb) = {N_eq_PbPb:.2f} => memory erasure 1 - exp(-N_eq) = {100*(1-np.exp(-N_eq_PbPb)):.1f}% (exp(-N_eq) = {np.exp(-N_eq_PbPb):.4f})")
     print(f"  Point-like PCE kinetic ODE (R_d(T_m)=0  ): R_d(T_kf)/SHM = {Rd_final_melted:.4f} (T_app^pt = {T_app_pt:.1f} MeV)")
     print(f"  Point-like PCE kinetic ODE (R_d(T_m)=1.0): R_d(T_kf)/SHM = {Rd_final_shm_ic:.4f} (only {100*abs(Rd_final_shm_ic-Rd_final_melted)/Rd_final_shm_ic:.1f}% IC memory)")
+    print(f"  Exact point-like PCE ratio (3LH/L)_PCE/SHM at T_kf = 100 MeV (2*mu_N + mu_Lam): {rh3l_pce_kf:.3f}")
     print(f"  Unified Wigner-dressed Pb-Pb 0-10% (R_inv = 5.12 fm, T = 100 MeV):")
     print(f"    d/p         : {Rd_final_melted:.3f} * {wigner_pb['Sd_pb']:.4f} = {Rd_wigner_pb:.4f} x SHM  => T_app = {T_app_wigner:.1f} MeV (ALICE T_nuclei = 159 +/- 5 MeV, T_ch = 156.5 MeV)")
     print(f"    3He/p       : {rhe3_pce_kf:.3f} * {wigner_pb['She_pb']:.4f} = {R_he3_wigner_pb:.4f} x SHM")
-    print(f"    3LH/L (2b)  : {rhe3_pce_kf:.3f} * {wigner_pb['S3LH_pb_2b']:.4f} = {R_h3l_wigner_pb_2b:.4f} x SHM (factor {1/R_h3l_wigner_pb_2b:.2f}x below SHM)")
-    print(f"    3LH/L (EFT) : {rhe3_pce_kf:.3f} * {wigner_pb['S3LH_pb_eft']:.4f} = {R_h3l_wigner_pb_eft:.4f} x SHM (factor {1/R_h3l_wigner_pb_eft:.2f}x below SHM)")
+    print(f"    3LH/L (2b)  : {rh3l_pce_kf:.3f} * {wigner_pb['S3LH_pb_2b']:.4f} = {R_h3l_wigner_pb_2b:.4f} x SHM (factor {1/R_h3l_wigner_pb_2b:.2f}x below SHM)")
+    print(f"    3LH/L (EFT) : {rh3l_pce_kf:.3f} * {wigner_pb['S3LH_pb_eft']:.4f} = {R_h3l_wigner_pb_eft:.4f} x SHM (factor {1/R_h3l_wigner_pb_eft:.2f}x below SHM)")
     print(f"  HM pp hadronic window (Delta_tau = 1.95 fm/c): N_eq(pp HM) = {N_eq_ppHM:.2f} (O(1), finite-size Wigner dominates)")
 
     print("\n[4D-Exact 3-Stage N_t*N_p/N_d^2 Chronology Diagnostic]:")

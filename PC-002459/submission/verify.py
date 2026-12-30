@@ -6,8 +6,11 @@ Complete fifth post-Newtonian gravitational-wave phase for compact binaries.
 Uses Python 3 standard library + numpy + scipy ONLY, no network access.
 Performs exact rational symbolic arithmetic (fractions.Fraction) over the
 algebraic basis {nu, pi, gE, ln2, ln3, Lx/Lv/Lt, a6nu2, dF5_nu, dF5_ln}
-to derive and cross-check every closed-form formula, gauge-invariance
-identity, three-way horizon-absorption proof, numerical ODE verification,
+to derive and cross-check every closed-form formula, term-by-term comparison
+with Blumlein-Maier-Marquard-Schafer (arXiv:2110.13822 Eqs. 47, 81, 83) and
+Porto-Riva (arXiv:2604.09545v3), gauge-invariance identity, exact agreement
+with Chatziioannou-Poisson-Yunes (arXiv:1608.02899 Eqs. 40, 41, 42, 43, 45,
+47, 49), three-way horizon-absorption proof, numerical ODE verification,
 and LIGO/ET/LISA GW cycle budget reported in SOLUTION.md.
 """
 from fractions import Fraction
@@ -16,6 +19,7 @@ import math
 import time
 import numpy as np
 from scipy.integrate import quad, solve_ivp
+from scipy.optimize import brentq
 
 
 # ==============================================================================
@@ -321,11 +325,12 @@ def to_nu(p_X1):
 
 
 # ==============================================================================
-# 1. COMPLETE 5PN CIRCULAR BINDING ENERGY E(x) & IN-IN NON-HAMILTONIAN ANALYSIS
+# 1. COMPLETE 5PN CIRCULAR BINDING ENERGY E(x), j(x) VS BMMS (2110.13822),
+#    & IN-IN NON-HAMILTONIAN ANALYSIS (2604.09545v3)
 # ==============================================================================
 def verify_5pn_binding_energy():
     print("=" * 78)
-    print("SECTION 1: COMPLETE 5PN CIRCULAR BINDING ENERGY E(x) & IN-IN DYNAMICS")
+    print("SECTION 1: 5PN CIRCULAR E(x), j(x) VS BMMS (2110.13822) & IN-IN DYNAMICS")
     print("=" * 78)
 
     # EOB circular potential A(u) = A_loc(u) + A_nonloc(u) from Bini-Damour-Geralico (2003.11891 Tables IV & VII)
@@ -405,7 +410,18 @@ def verify_5pn_binding_energy():
             ek = ek + (coeff * Poly.const(-2)) * (nu ** (p - 1))
         e_coeffs[pn] = ek
 
-    # Cross-check 1: 0PN-4PN vs Blanchet et al. (2304.11185 Eq. 3)
+    # Also derive j(x) = x^{-1/2} sum_{n=0}^5 j_n(nu, ln x) x^n directly from EOB
+    # and verify the exact conservative circular First Law: d(E/mu)/dx == x^{3/2} dj/dx
+    J2_reg_x = eval_at_u(J2_reg, u_ser, log_u_ser, 5)
+    j_x_factor = (J2_reg_x * u_over_x.inv()).rpow(Fraction(1, 2))
+    j_coeffs = {pn: j_x_factor.coeff(pn) for pn in range(6)}
+    for pn in range(6):
+        lhs = Fraction(-1, 2) * (e_coeffs[pn] * Poly.const(pn + 1) + e_coeffs[pn].diff_var("Lx"))
+        rhs = j_coeffs[pn] * Poly.const(Fraction(2 * pn - 1, 2)) + j_coeffs[pn].diff_var("Lx")
+        assert lhs == rhs, f"Conservative circular First Law failed at {pn}PN"
+    print("[PASS] Conservative circular First Law d(E/mu)/dx == x^{3/2} dj/dx verified identically 0PN-5PN.")
+
+    # Cross-check 1: 0PN-4PN E(x) vs Blanchet et al. (2304.11185 Eq. 3)
     ref_E = {
         0: Poly.const(1),
         1: Fraction(-3, 4) - Fraction(1, 12) * nu,
@@ -434,19 +450,81 @@ def verify_5pn_binding_energy():
     print("[PASS] 5PN ln(x) in E(x) = (-4988/35 nu - 656/5 nu^2) matches 1912.12359 Sec. IV identically.")
 
     # Cross-check 4: Exact Lagrange-inversion check of 5PN nu^5 = +1/512
-    # [z^6](1-y)^{1/2} for y = z(1-y)^{1/3} is -(1/12) * binom(3/2, 5) * (-1)^5 = -1/1024 => e_5^(nu^5) = +1/512
     b5 = Fraction(3, 2) * Fraction(1, 2) * Fraction(-1, 2) * Fraction(-3, 2) * Fraction(-5, 2) / Fraction(120)
     assert e_coeffs[5].collect_var("nu")[5] == Poly.const(-2 * (Fraction(-1, 12) * b5 * (-1) ** 5)) == Poly.const(Fraction(1, 512))
     print("[PASS] 5PN nu^5 E(x) = +1/512 verified via exact Lagrange inversion.")
 
-    # Porto & Riva (2604.09545 Sec. 7 & anc-5PNFull.m) PB/Feynman and gamma-3 prescriptions for a_6^{nu^2}
-    # Note: a6_g3 = -742757/700 + (25911/256 - 907/400)*pi^2 = -742757/700 + (633263/6400)*pi^2
+    # Cross-check 5: Exact term-by-term comparison with Blumlein, Maier, Marquard & Schafer
+    # (arXiv:2110.13822, Nucl. Phys. B 983, 115900 (2022), Eqs. 47, 81, and 83)
+    a6_BMMS = Fraction(-1749043, 1575) + Fraction(25911, 256) * pi**2  # 2110.13822 Eq. (47)
+    j_BMMS_eq83 = {
+        0: Poly.const(1),
+        1: Fraction(1, 6) * (9 + nu),
+        2: Fraction(1, 24) * (81 - 57 * nu + nu**2),
+        3: (Fraction(135, 16) + Fraction(1, 144) * (-6889 + 246 * pi**2) * nu
+            + Fraction(31, 24) * nu**2 + Fraction(7, 1296) * nu**3),
+        4: (Fraction(2835, 128)
+            + (Fraction(98869, 5760) - Fraction(128, 3) * gE - Fraction(6455, 1536) * pi**2
+               - Fraction(256, 3) * ln2 - Fraction(64, 3) * Lx) * nu
+            + Fraction(5, 3456) * (71207 - 2706 * pi**2) * nu**2
+            - Fraction(215, 1728) * nu**3 - Fraction(55, 31104) * nu**4),
+        5: (Fraction(15309, 256)
+            + (Fraction(59112343, 44800) + Fraction(19952, 105) * gE - Fraction(126779, 768) * pi**2
+               + Fraction(47344, 105) * ln2 - Fraction(486, 7) * ln3 + Fraction(9976, 105) * Lx) * nu
+            + (Fraction(99980267, 50400) + Fraction(2624, 15) * gE - Fraction(289595, 1536) * pi**2
+               + Fraction(6976, 105) * ln2 + Fraction(1944, 7) * ln3 + Fraction(1312, 15) * Lx) * nu**2
+            + Fraction(1, 256) * (-25189 + 902 * pi**2) * nu**3
+            - Fraction(55, 768) * nu**4 - Fraction(1, 768) * nu**5),
+    }
+    for pn in range(6):
+        assert j_coeffs[pn].subs({"a6nu2": a6_BMMS}) == j_BMMS_eq83[pn], f"BMMS Eq. 83 mismatch at {pn}PN"
+
+    # Also verify BMMS Eq. (81) local circular binding energy E^{circ,h}(j)/(mu c^2) through 5PN
+    A_loc_BMMS = Series({0: Poly.const(1), 1: Poly.const(-2), 2: Poly.const(0), 3: 2 * nu,
+                         4: a4, 5: a5_loc, 6: a6_loc.subs({"a6nu2": a6_BMMS})}, 7)
+    Ap_l = A_loc_BMMS.diff_with_log("Lu")
+    J2_l = Series(Ap_l.scale(Fraction(-1, 2)).c, 5) * Series((A_loc_BMMS + Ap_l.shift(1).scale(Fraction(1, 2))).c, 5).inv()
+    Heff_l = (Series(A_loc_BMMS.c, 6) * (Series.const(1, 6) + J2_l.shift(1))).rpow(Fraction(1, 2))
+    Hhat_l = (Series.const(1, 6) + (Heff_l - Series.const(1, 6)).scale(2 * nu)).rpow(Fraction(1, 2))
+    y_over_u = J2_l.inv()  # (1/j^2) / u
+    u_over_y = Series.const(1, 5)
+    for _ in range(7):
+        u_over_y = eval_at_u(y_over_u, u_over_y.shift(1), Series({}, 5), 5).inv()
+    H_of_y = eval_at_u(Hhat_l, u_over_y.shift(1), Series({}, 6), 6)
+    ref_BMMS_eq81 = {
+        1: Poly.const(Fraction(-1, 2)),
+        2: Fraction(-9, 8) - Fraction(1, 8) * nu,
+        3: Fraction(-81, 16) + Fraction(7, 16) * nu - Fraction(1, 16) * nu**2,
+        4: (Fraction(-3861, 128) + (Fraction(8833, 384) - Fraction(41, 64) * pi**2) * nu
+            + Fraction(5, 64) * nu**2 - Fraction(5, 128) * nu**3),
+        5: (Fraction(-53703, 256) + (Fraction(989911, 3840) - Fraction(6581, 1024) * pi**2) * nu
+            + (Fraction(-8875, 768) + Fraction(41, 128) * pi**2) * nu**2
+            + Fraction(3, 128) * nu**3 - Fraction(7, 256) * nu**4),
+        6: (Fraction(-1648269, 1024) + (Fraction(3747183493, 1612800) - Fraction(31547, 1536) * pi**2) * nu
+            + (Fraction(-400240439, 403200) + Fraction(132979, 2048) * pi**2) * nu**2
+            + (Fraction(-3769, 3072) + Fraction(41, 512) * pi**2) * nu**3
+            + Fraction(5, 1024) * nu**4 - Fraction(21, 1024) * nu**5),
+    }
+    for k in range(1, 7):
+        by_nu = H_of_y.coeff(k).collect_var("nu")
+        ek_j = sum((coeff * (nu ** (p - 1)) for p, coeff in by_nu.items()), Poly())
+        assert ek_j == ref_BMMS_eq81[k], f"BMMS Eq. 81 mismatch at j^(-{2*k})"
+    print("[PASS] Term-by-term match against Blumlein et al. (2110.13822 Eqs. 81 & 83) with a6_BMMS (Eq. 47): DIFF = 0 across 0PN-5PN.")
+
+    # Porto & Riva (2604.09545v3 Secs. 4.3 & 6, Eqs. 4.49 & 6.8, anc-5PNFull.m) PB/Feynman and gamma-3 values for a_6^{nu^2}
     a6_PB = Fraction(-1718599, 1575) + Fraction(25911, 256) * pi**2
     a6_g3 = Fraction(-742757, 700) + (Fraction(25911, 256) - Fraction(907, 400)) * pi**2
     assert a6_g3 == Fraction(-742757, 700) + Fraction(633263, 6400) * pi**2
+    e5_BMMS = e_coeffs[5].subs({"a6nu2": a6_BMMS})
     e5_PB = e_coeffs[5].subs({"a6nu2": a6_PB})
     e5_g3 = e_coeffs[5].subs({"a6nu2": a6_g3})
+    j5_PB = j_coeffs[5].subs({"a6nu2": a6_PB})
+    j5_g3 = j_coeffs[5].subs({"a6nu2": a6_g3})
 
+    assert e5_BMMS.collect_var("nu")[2] == (
+        Fraction(-300675521, 100800) + Fraction(289595, 1024) * pi**2
+        - Fraction(1312, 5) * gE - Fraction(3488, 35) * ln2 - Fraction(2916, 7) * ln3 - Fraction(656, 5) * Lx
+    )
     assert e5_PB.collect_var("nu")[2] == (
         Fraction(-294830273, 100800) + Fraction(289595, 1024) * pi**2
         - Fraction(1312, 5) * gE - Fraction(3488, 35) * ln2 - Fraction(2916, 7) * ln3 - Fraction(656, 5) * Lx
@@ -456,14 +534,35 @@ def verify_5pn_binding_energy():
         - Fraction(1312, 5) * gE - Fraction(3488, 35) * ln2 - Fraction(2916, 7) * ln3 - Fraction(656, 5) * Lx
     )
     assert (e5_g3 - e5_PB).collect_var("nu")[2] == Fraction(189583, 2100) - Fraction(2721, 400) * pi**2
+
+    # Pinpoint exact analytical differences relative to BMMS (2110.13822 Eq. 83)
+    assert a6_PB - a6_BMMS == Poly.const(Fraction(10148, 525))
+    assert e5_PB - e5_BMMS == Fraction(10148, 175) * nu**2
+    assert j5_PB - j_BMMS_eq83[5] == Fraction(-20296, 525) * nu**2
+    assert j5_PB.collect_var("nu")[2] == (
+        Fraction(98031851, 50400) - Fraction(289595, 1536) * pi**2
+        + Fraction(2624, 15) * gE + Fraction(6976, 105) * ln2 + Fraction(1944, 7) * ln3 + Fraction(1312, 15) * Lx
+    )
+    assert a6_g3 - a6_BMMS == Fraction(311359, 6300) - Fraction(907, 400) * pi**2
+    assert e5_g3 - e5_BMMS == (Fraction(311359, 2100) - Fraction(2721, 400) * pi**2) * nu**2
+    assert j5_g3 - j_BMMS_eq83[5] == (Fraction(-311359, 3150) + Fraction(907, 200) * pi**2) * nu**2
+    assert j5_g3.collect_var("nu")[2] == (
+        Fraction(94998523, 50400) - Fraction(7065731, 38400) * pi**2
+        + Fraction(2624, 15) * gE + Fraction(6976, 105) * ln2 + Fraction(1944, 7) * ln3 + Fraction(1312, 15) * Lx
+    )
+    print(f"[PASS] Exact BMMS -> Porto-Riva PB shift: Delta a6^nu2 = +10148/525, Delta e5 = +(10148/175)*nu^2, Delta j5 = -(20296/525)*nu^2.")
+    print(f"[PASS] Exact BMMS -> Porto-Riva g3 shift: Delta a6^nu2 = +311359/6300 - (907/400)*pi^2, Delta e5 = (311359/2100 - 2721/400*pi^2)*nu^2.")
+
     print("\nExact 5PN circular binding energy e_5(nu) [E = -(M nu x / 2) sum e_n x^n]:")
     for p in range(6):
         print(f"  nu^{p} (general): {e_coeffs[5].collect_var('nu')[p]}")
-    print(f"  nu^2 (PB):      {e5_PB.collect_var('nu')[2]}")
-    print(f"  nu^2 (gamma-3): {e5_g3.collect_var('nu')[2]}")
-    print(f"  nu^2 (g3 - PB): {(e5_g3 - e5_PB).collect_var('nu')[2]}")
+    print(f"  nu^2 (BMMS 2110.13822): {e5_BMMS.collect_var('nu')[2]}")
+    print(f"  nu^2 (PB 2604.09545):   {e5_PB.collect_var('nu')[2]}")
+    print(f"  nu^2 (g3 2604.09545):   {e5_g3.collect_var('nu')[2]}")
+    print(f"  nu^2 (PB - BMMS):       {(e5_PB - e5_BMMS).collect_var('nu')[2]}")
+    print(f"  nu^2 (g3 - PB):         {(e5_g3 - e5_PB).collect_var('nu')[2]}")
 
-    # Gauge-invariant non-Hamiltonian in-in circular energy & angular momentum from 2604.09545 Sec. 7 & anc-5PNFull.m
+    # Gauge-invariant non-Hamiltonian in-in circular energy & angular momentum from 2604.09545v3 Sec. 4.2 & anc-5PNFull.m
     E_FT = (Fraction(-1, 30), Fraction(31, 60), Fraction(23, 20))
     L_FT = (Fraction(7, 10), Fraction(46, 15))
     a_FT = (Fraction(5, 6), Fraction(-49, 20), Fraction(289, 30), Fraction(-23, 3), Fraction(184, 15))
@@ -572,7 +671,7 @@ def verify_5pn_binding_energy():
     first_law_defect = 6 * dE_inin_tot - Fraction(9, 2) * dL_inin_tot
     assert first_law_defect == Fraction(13388, 1575)
 
-    # Compare against PB Hamiltonian delta H_(iso) (2604.09545 Sec. 7)
+    # Compare against PB Hamiltonian delta H_(iso) (2604.09545v3 Sec. 4.2, Eq. 4.45)
     dH_PB_circ = Fraction(-2973, 350) + Fraction(-7931, 450) + Fraction(5758, 3150)
     assert dH_PB_circ == Fraction(-38258, 1575)
     dE_PB_FTM2RR = -3 * dH_PB_circ
@@ -591,13 +690,13 @@ def verify_5pn_binding_energy():
     assert dE_insp == Fraction(-8192, 45)
     print(f"[PASS] 2.5PN^2 quasi-circular radial-inspiral energy shift (isotropic gauge): {dE_insp} nu^2 x^6.")
 
-    return e_coeffs, a6_PB, a6_g3, delta_e5_inin_minus_PB
+    return e_coeffs, a6_BMMS, a6_PB, a6_g3, delta_e5_inin_minus_PB
 
 
 # ==============================================================================
 # 2. MASTER 5PN PHASING: psi(x), psi_22(x_22), Psi_SPA(v), x(tau), & 4PN EOB c_lm
 # ==============================================================================
-def verify_5pn_phasing(e_coeffs):
+def verify_5pn_phasing(e_coeffs, a6_BMMS, a6_PB, a6_g3):
     print("\n" + "=" * 78)
     print("SECTION 2: MASTER 5PN PHASING (psi, psi_22, Psi_SPA, x(tau)) & 4PN EOB MODES")
     print("=" * 78)
@@ -721,7 +820,7 @@ def verify_5pn_phasing(e_coeffs):
     assert spa_coeffs[10] == (-4 * psi_coeffs[10] - 4 * q5_L).subs({"Lx": 2 * Lv})
     print("[PASS] Exact 5PN SPA-to-TD relation Psi_5^SPA = -4 psi_5 - 4 [ln x]Q_5 verified.")
 
-    # Verify independent numerical quadrature of dpsi/dx and d^2(Psi_SPA)/dF^2 at 5PN
+    # Verify independent numerical quadrature of dpsi/dx at 5PN
     PI, GE, L2, L3 = math.pi, 0.5772156649015328606, math.log(2.0), math.log(3.0)
     a6_pb_num = float(Fraction(-1718599, 1575)) + float(Fraction(25911, 256)) * PI**2
     nu_t = 0.2
@@ -812,15 +911,10 @@ def verify_5pn_phasing(e_coeffs):
     print("[PASS] 0PN-4.5PN x(tau) matches Blanchet et al. (2304.11185 Eq. 6) identically.")
 
     # Non-tautological ODE + stationary-phase verification of 2.5PN arg(H_22) = -24 nu x^{5/2} -> 5PN (2,2) phase shift
-    # Integrate Newtonian inspiral dx/dt = (64 nu / 5) x^5, dpsi/dt = x^{3/2} with zero-cancellation shift psi(0) = 0,
-    # define psi_22(t) = psi(t) + 12 nu x(t)^{5/2}, compute f_22(t) = (1/pi) d(psi_22)/dt directly via 4th-order finite
-    # differences on the ODE trajectory, and invert x_22(t_22) == x_0 to evaluate psi_22(x_0) - psi(x_0) and Psi_22^SPA.
-    from scipy.optimize import brentq
     nu_m = 0.25
     x_mid = 0.02
     def rhs_m(t, y):
         return [(64.0 * nu_m / 5.0) * y[0]**5, y[0]**1.5]
-    # Integrate a short window around t=0 covering t_22 < 0 (exact zero cancellation of psi(0)=0!)
     dt_win = 2.0
     sol_b = solve_ivp(rhs_m, (0.0, -dt_win), [x_mid, 0.0], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
     sol_f = solve_ivp(rhs_m, (0.0, +dt_win), [x_mid, 0.0], method="DOP853", rtol=1e-13, atol=1e-15, dense_output=True)
@@ -837,7 +931,7 @@ def verify_5pn_phasing(e_coeffs):
     psi22_at_xmid = psi22_of_t(t_22)
     td_mod_num = -psi22_at_xmid / (x_mid**2.5 / (32.0 * nu_m)) / (nu_m**2)
     F2pi_m = 2.0 * x_mid**1.5
-    Psi22_diff = F2pi_m * t_22 - 2.0 * psi22_at_xmid  # minus Psi0_m = 0
+    Psi22_diff = F2pi_m * t_22 - 2.0 * psi22_at_xmid
     spa_mod_num = Psi22_diff / ((3.0 * x_mid**(-2.5) / (128.0 * nu_m)) * x_mid**5) / (nu_m**2)
     assert abs(td_mod_num - 256.0) / 256.0 < 1e-5, f"TD (2,2) mod mismatch: {td_mod_num}"
     assert abs(spa_mod_num - (-1024.0)) / 1024.0 < 1e-5, f"SPA (2,2) mod mismatch: {spa_mod_num}"
@@ -921,29 +1015,33 @@ def verify_5pn_phasing(e_coeffs):
     assert 4 * nu_c22_4PN + Fraction(1, 9) * (1 - 4 * nu) * nu_c21_3PN == F_coeffs[8] - F4_MN_base
     print("[PASS] Extracted exact c_22^{4PN}(nu) [containing +(8819/441) eulerlog_2(x)] and c_21^{3PN}(nu); matches 4PN flux identically.")
 
-    # Print exact PB and gamma-3 substituted nu^2 coefficients of psi_5 and Psi_5^SPA (asserting exact fractions)
-    a6_PB_loc = Fraction(-1718599, 1575) + Fraction(25911, 256) * pi**2
-    a6_g3_loc = Fraction(-742757, 700) + (Fraction(25911, 256) - Fraction(907, 400)) * pi**2
-    psi5_nu2_PB = psi_coeffs[10].subs({"a6nu2": a6_PB_loc}).collect_var("nu")[2]
-    psi5_nu2_g3 = psi_coeffs[10].subs({"a6nu2": a6_g3_loc}).collect_var("nu")[2]
-    spa5_nu2_PB = spa_coeffs[10].subs({"a6nu2": a6_PB_loc}).collect_var("nu")[2]
-    spa5_nu2_g3 = spa_coeffs[10].subs({"a6nu2": a6_g3_loc}).collect_var("nu")[2]
+    # Assert exact PB, gamma-3, and BMMS substituted nu^2 coefficients of psi_5 and Psi_5^SPA
+    psi5_nu2_BMMS = psi_coeffs[10].subs({"a6nu2": a6_BMMS}).collect_var("nu")[2]
+    psi5_nu2_PB = psi_coeffs[10].subs({"a6nu2": a6_PB}).collect_var("nu")[2]
+    psi5_nu2_g3 = psi_coeffs[10].subs({"a6nu2": a6_g3}).collect_var("nu")[2]
+    spa5_nu2_BMMS = spa_coeffs[10].subs({"a6nu2": a6_BMMS}).collect_var("nu")[2]
+    spa5_nu2_PB = spa_coeffs[10].subs({"a6nu2": a6_PB}).collect_var("nu")[2]
+    spa5_nu2_g3 = spa_coeffs[10].subs({"a6nu2": a6_g3}).collect_var("nu")[2]
+    assert (psi5_nu2_PB - psi5_nu2_BMMS) == Poly.const(Fraction(-60888, 175))
+    assert (spa5_nu2_PB - spa5_nu2_BMMS) == Poly.const(Fraction(243552, 175))
     assert (psi5_nu2_g3 - psi5_nu2_PB) == Fraction(-189583, 350) + Fraction(8163, 200) * pi**2
     assert (spa5_nu2_g3 - spa5_nu2_PB) == Fraction(379166, 175) - Fraction(8163, 50) * pi**2
 
     print("\nExact 5PN psi_5 (coeff of x^5 in -x^{-5/2}/(32 nu){...}):")
     for p in range(6):
         print(f"  nu^{p}: {psi_coeffs[10].collect_var('nu')[p]}")
-    print(f"  nu^2 (PB):      {psi5_nu2_PB}")
-    print(f"  nu^2 (gamma-3): {psi5_nu2_g3}")
-    print(f"  nu^2 (g3 - PB): {psi5_nu2_g3 - psi5_nu2_PB}")
+    print(f"  nu^2 (PB):        {psi5_nu2_PB}")
+    print(f"  nu^2 (gamma-3):   {psi5_nu2_g3}")
+    print(f"  nu^2 (PB - BMMS): {psi5_nu2_PB - psi5_nu2_BMMS}")
+    print(f"  nu^2 (g3 - PB):   {psi5_nu2_g3 - psi5_nu2_PB}")
 
     print("\nExact 5PN Psi_5^SPA (coeff of v^{10} in +3 v^{-5}/(128 nu){...}):")
     for p in range(6):
         print(f"  nu^{p}: {spa_coeffs[10].collect_var('nu')[p]}")
-    print(f"  nu^2 (PB):      {spa5_nu2_PB}")
-    print(f"  nu^2 (gamma-3): {spa5_nu2_g3}")
-    print(f"  nu^2 (g3 - PB): {spa5_nu2_g3 - spa5_nu2_PB}")
+    print(f"  nu^2 (PB):        {spa5_nu2_PB}")
+    print(f"  nu^2 (gamma-3):   {spa5_nu2_g3}")
+    print(f"  nu^2 (PB - BMMS): {spa5_nu2_PB - spa5_nu2_BMMS}")
+    print(f"  nu^2 (g3 - PB):   {spa5_nu2_g3 - spa5_nu2_PB}")
 
     print("\nExact 4PN EOB amplitude residuals from 2407.00366 App. A:")
     print("  nu * c_22^{4PN}(nu):")
@@ -962,22 +1060,56 @@ def verify_5pn_phasing(e_coeffs):
 
 # ==============================================================================
 # 3. COMPLETE 6-MECHANISM 4PN + 5PN NONSPINNING BH HORIZON-ABSORPTION PHASE
-#    (Three-Way Exact Proof + Direct Nonlinear ODE Verification + Tidal Check)
+#    (Direct Check vs Chatziioannou-Poisson-Yunes 1608.02899 Eqs. 40-49,
+#     Three-Way Exact Proof, Nonlinear ODE Verification, & Tidal Check)
 # ==============================================================================
 def verify_5pn_horizon_and_tidal():
     print("\n" + "=" * 78)
     print("SECTION 3: COMPLETE 5PN NONSPINNING BH HORIZON ABSORPTION & TIDAL PHASE")
     print("=" * 78)
 
-    # Barycentric 4PN + 5PN horizon flux <dm_i/dt>
+    # 3a. Direct term-by-term verification of Chatziioannou, Poisson & Yunes (arXiv:1608.02899)
+    #     Eqs. (40), (41), (42), (43), (45), (47), and (49) in the nonspinning limit (chi = 0, sigma = 1, Omega_H = 0).
+    #     In CPY notation: f = X1, f_ext = X2, eta = nu = X1*X2, x_CPY = (M_T * omega_orb)^{1/3} = v = x_PN^{1/2}.
+    #     Eq. (40): Omega = eps * (v^3 / M_T) * [1 - eta v^2 + O(v^3)]
+    #     Eq. (41): t = [1 + (1/2)*(2 f + 3 f_ext)*f_ext * v^2 + O(v^4)] * bar_t
+    #     Eq. (43): <dM/dt> = Omega*(Omega_H - Omega)*C_x  --[chi=0]-->  -Omega^2 * C_x
+    #     Eq. (45): C_x|_{chi=0} = -(16/5) M^2 f^2 eta^2 * (1+1) * v^{12} * {1 + (1/4)*[6 + 2 f (2 + 3 f)] v^2 + O(v^4)}
+    Om_sq_CPY40 = Series({0: Poly.const(1), 1: -2 * nu_X}, 1)
+    Cx_CPY45_chi0 = Series({0: Poly.const(1), 1: Fraction(1, 4) * (6 + 2 * X1 * (2 + 3 * X1))}, 1)
+    dMdt_CPY_1pn = (Om_sq_CPY40 * Cx_CPY45_chi0).coeff(1)
+
+    # Compare directly against Taylor & Poisson (0806.3052 Eq. 9.4) + harmonic-to-x + redshift Eq. (41) [0806.3052 Eq. 7.30]
     c_TP_V = -(5 * X1**2 + 12 * X1 * X2 + 6 * X2**2)
     c_V_to_x = 9 - 3 * nu_X
-    c_z1 = -Fraction(1, 2) * (2 * X1 + 3 * X2) * X2
+    c_z1 = -Fraction(1, 2) * (2 * X1 + 3 * X2) * X2  # 1PN inverse of CPY Eq. (41) / TP Eq. (7.30)
     fH1_1pn = c_TP_V + c_V_to_x + c_z1
-    # Cross-check vs Chatziioannou-Poisson-Yunes (1606.00051 Eqs. 42-43) / Isoyama-Nakano (1705.03869 Sec. 2)
-    assert fH1_1pn == Fraction(1, 4) * (6 + 2 * X1 * (2 + 3 * X1)) - 2 * nu_X
-    fH2_1pn = fH1_1pn.subs({"X1": X2})
+    assert fH1_1pn == dMdt_CPY_1pn == Fraction(3, 2) + X1 + Fraction(3, 2) * X1**2 - 2 * nu_X
+    assert fH1_1pn == Fraction(3, 2) - X1 + Fraction(7, 2) * X1**2
 
+    # Also verify CPY Eqs. (40), (47), and (49) (<dM/dx_CPY> = -Omega^2 * C'_x at chi = 0) through relative 1PN!
+    # C'_x|_{chi=0} = -(1/2)*M^3*f*eta*(1+1)*v^3*{1 + [1247/336 + (5/4)*(3 - f)*f]*v^2}
+    # Since dv/dt = (1/(2v))*dx/dt = (32 nu / (5 M_T))*v^9 / Q(v) with Q_1 = 743/336 + (11/4)*nu,
+    # <dM/dv> = <dM/dt>/(dv/dt) = M_T * f^4 * eta * v^9 * [1 + (fH1_1pn + Q_1)*v^2].
+    Cxp_CPY49_chi0 = Series({0: Poly.const(1), 1: Fraction(1247, 336) + Fraction(5, 4) * (3 - X1) * X1}, 1)
+    dMdv_CPY47_1pn = (Om_sq_CPY40 * Cxp_CPY49_chi0).coeff(1)
+    Q1_1pn = Fraction(743, 336) + Fraction(11, 4) * nu_X
+    assert dMdv_CPY47_1pn == fH1_1pn + Q1_1pn == Fraction(1247, 336) + Fraction(7, 4) * X1 + Fraction(3, 4) * X1**2
+    print("[PASS] Exact symbolic agreement with Chatziioannou-Poisson-Yunes (1608.02899 Eqs. 40, 41, 43, 45): fH1_1pn =", fH1_1pn)
+    print("[PASS] Exact symbolic agreement with CPY (1608.02899 Eqs. 40, 47, 49) <dM/dv> through 1PN: DIFF = 0.")
+
+    # Numerical spot-checks of CPY Eqs. (40), (43), (45) vs Taylor-Poisson + redshift at q = 1, 4, 10
+    for q_chk in [1, 4, 10]:
+        f1 = Fraction(q_chk, 1 + q_chk)
+        f2 = Fraction(1, 1 + q_chk)
+        eta_chk = f1 * f2
+        cpy_exact = Fraction(1, 4) * (6 + 2 * f1 * (2 + 3 * f1)) - 2 * eta_chk
+        tp_z_exact = -(5 * f1**2 + 12 * f1 * f2 + 6 * f2**2) + (9 - 3 * eta_chk) - Fraction(1, 2) * (2 * f1 + 3 * f2) * f2
+        assert cpy_exact == tp_z_exact
+        assert abs(float(cpy_exact) - float(tp_z_exact)) < 1e-14
+
+    # Sum over both BHs -> h_4(nu) and redshift-corrected h_5(nu) vs Nagar-Akcay (1112.2840 Sec. II)
+    fH2_1pn = fH1_1pn.subs({"X1": X2})
     h4_nu = to_nu(X1**4 + X2**4)
     h5_nu = to_nu(X1**4 * fH1_1pn + X2**4 * fH2_1pn)
     h5_NA = to_nu(X1**4 * (c_TP_V + c_V_to_x) + X2**4 * (c_TP_V + c_V_to_x).subs({"X1": X2}))
@@ -985,10 +1117,10 @@ def verify_5pn_horizon_and_tidal():
     assert h5_nu == 4 - 22 * nu + Fraction(59, 2) * nu**2 - 7 * nu**3
     assert h5_NA == 4 - 21 * nu + 27 * nu**2 - 8 * nu**3
     assert h5_nu - h5_NA == -nu + Fraction(5, 2) * nu**2 + nu**3
-    print(f"[PASS] Barycentric 5PN horizon flux h5(nu) = {h5_nu} (correcting Nagar-Akcay 1112.2840 by {h5_nu - h5_NA}).")
+    print(f"[PASS] Barycentric 5PN horizon flux from CPY (1608.02899): h5(nu) = {h5_nu} (diff vs Nagar-Akcay 1112.2840: {h5_nu - h5_NA}).")
 
     # First Law identities: z_1 = 1 + (d(E - Om J)/dm_1)_Om, Om_1^prec = (d(E - Om J)/dS_1)_Om
-    # and bar_omega_1 = (Om - Om_1^prec)/z_1 = Om (1 - nu x)
+    # and bar_omega_1 = (Om - Om_1^prec)/z_1 = Om (1 - nu x) (CPY Eq. 40 / TP Eq. 7.37)
     z1_1pn = -Fraction(1, 2) * (2 * X1 + 3 * X2) * X2
     Om1_prec = Fraction(1, 2) * (4 * X1 + 3 * X2) * X2
     assert -Om1_prec - z1_1pn == -nu_X
@@ -1047,10 +1179,24 @@ def verify_5pn_horizon_and_tidal():
     assert Psi_H4_log == Fraction(-40, 3) + Fraction(160, 3) * nu - Fraction(80, 3) * nu**2
     assert psi_H5 == Fraction(1667, 168) - Fraction(18047, 420) * nu + Fraction(169, 6) * nu**2 + Fraction(106, 35) * nu**3
     assert Psi_H5 == Fraction(-1667, 42) + Fraction(18047, 105) * nu - Fraction(338, 3) * nu**2 - Fraction(424, 35) * nu**3
+
+    # Direct check of Saketh et al. (2212.13095 Sec. V) nonspinning 4PN SPA horizon log coefficient:
+    # At chi_s = chi_a = 0 (kappa_s = 1, kappa_a = 0):
+    #   delta psi_8^(PN),a = -(5/27)*[-12*(2 nu^2 - 4 nu + 1)] = +(20/9)*(1 - 4 nu + 2 nu^2)
+    #   delta psi_8^(PN),b = -(20/9)*[-(1 - 4 nu + 2 nu^2)]    = +(20/9)*(1 - 4 nu + 2 nu^2)
+    #   delta psi_8^(PN),c = 0
+    #   delta psi_{8(l)}^(PN) = -3*(delta psi_8^(PN),a + delta psi_8^(PN),b) = -(40/3)*(1 - 4 nu + 2 nu^2) multiplying v^8 ln(v)
+    dpsi8_a_chi0 = Fraction(-5, 27) * (-12 * (1 - 4 * nu + 2 * nu**2))
+    dpsi8_b_chi0 = Fraction(-20, 9) * (-(1 - 4 * nu + 2 * nu**2))
+    dpsi8_l_Saketh = -3 * (dpsi8_a_chi0 + dpsi8_b_chi0)
+    assert dpsi8_l_Saketh == Psi_H4_log
+    print("[PASS] Exact match to Saketh et al. (2212.13095 Sec. V): delta psi_{8(l)}^{(PN)}|_{chi=0} = -(40/3)(1-4nu+2nu^2) == Psi_{H,4}^SPA.")
+
     print(f"  psi_H4(nu)      = {psi_H4}")
     print(f"  psi_H5(nu)      = {psi_H5}")
     print(f"  Psi_H5^SPA(nu)  = {Psi_H5}")
     print(f"  Equal-mass (1/4): psi_H4 = {psi_H4.subs({'nu': Fraction(1,4)})}, psi_H5 = {psi_H5.subs({'nu': Fraction(1,4)})}, Psi_H5 = {Psi_H5.subs({'nu': Fraction(1,4)})}")
+
     # Assert & display 6-mechanism breakdown of psi_H5(nu)
     m1_mix = (ep1 - 2 * f1) * h4_nu
     m2_fl5 = h5_nu
@@ -1068,8 +1214,6 @@ def verify_5pn_horizon_and_tidal():
         print(f"    {lbl}: {poly_m}   [nu=1/4: {eq_v} = {float(eq_v):+.6f}]")
 
     # Independent cancellation-free direct nonlinear ODE integration check (scipy.integrate.solve_ivp)
-    # Integrates coupled (dm1(x_I), dm2(x_I), S1(x_I), S2(x_I), delta_psi(x_I)) directly in rescaled
-    # O(1) coordinates with expm1/log1p so there is ZERO cancellation of the O(x^{-5/2}) Newtonian phase!
     for q_test in [1.0, 4.0, 10.0]:
         m1_0 = q_test / (1.0 + q_test)
         m2_0 = 1.0 / (1.0 + q_test)
@@ -1149,7 +1293,7 @@ def verify_5pn_horizon_and_tidal():
         assert rel_err < 1.0e-3, f"ODE 5PN check failed for q={q_test}: num={p5_num}, ana={p5_v}, rel={rel_err}"
         print(f"[PASS] Nonlinear ODE check (q={q_test:2.0f}, nu={nu_0:.4f}): psi_H5_ODE={p5_num:.6f} vs exact={p5_v:.6f} (O(x) rel_err={rel_err:.2e}).")
 
-    # Verify 5PN leading quadrupolar tidal phase from E_tidal and F_tidal (matching Henry-Faye-Blanchet 2005.13367)
+    # Verify 5PN leading quadrupolar tidal phase from E_tidal and F_tidal (matching Henry-Faye-Blanchet 2005.13367 Sec. VI)
     L1, L2 = Poly.var("L1"), Poly.var("L2")
     Lam_tilde = Fraction(16, 13) * ((1 + 11 * X2) * X1**4 * L1 + (1 + 11 * X1) * X2**4 * L2)
     e5_tid = -9 * (X2 * X1**4 * L1 + X1 * X2**4 * L2)
@@ -1167,7 +1311,7 @@ def verify_5pn_horizon_and_tidal():
 # ==============================================================================
 # 4. GW CYCLE BUDGETS (LIGO/Virgo, ET, LISA) — EXTENDING TABLE I OF 2304.11185
 # ==============================================================================
-def verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_PB, a6_g3, delta_e5_inin_minus_PB):
+def verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_BMMS, a6_PB, a6_g3, delta_e5_inin_minus_PB):
     print("\n" + "=" * 78)
     print("SECTION 4: GW CYCLE BUDGETS (LIGO/Virgo, ET, LISA)")
     print("=" * 78)
@@ -1178,6 +1322,7 @@ def verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_PB, a6_g3, delta_e
     L2 = math.log(2.0)
     L3 = math.log(3.0)
 
+    a6_BMMS_v = a6_BMMS.eval_float({"pi": PI})
     a6_PB_v = a6_PB.eval_float({"pi": PI})
     a6_g3_v = a6_g3.eval_float({"pi": PI})
     a6_in_v = a6_PB_v + float(delta_e5_inin_minus_PB) / 3.0
@@ -1209,7 +1354,7 @@ def verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_PB, a6_g3, delta_e
         ("LISA 1e4+1e6 (q=100)",1e4,  1e6,   1e-4,  1e-1, 0.0),
     ]
 
-    hdr = f"{'System':22s} | {'4PN':>7s} {'4.5PN':>7s} | {'5PN_kn(PB)':>10s} {'g3-PB':>8s} {'in-PB':>8s} {'E5(PB)':>8s} {'H22_5PN':>8s} {'Hor4PN':>8s} {'Hor5PN':>8s} {'Tidal':>8s}"
+    hdr = f"{'System':22s} | {'4PN':>7s} {'4.5PN':>7s} | {'5PN_kn(PB)':>10s} {'PB-BMMS':>8s} {'g3-PB':>8s} {'in-PB':>8s} {'E5(PB)':>8s} {'H22_5PN':>8s} {'Hor4PN':>8s} {'Hor5PN':>8s} {'Tidal':>8s}"
     print(hdr)
     print("-" * len(hdr))
     for name, m1, m2, fmin, fmax, lam in systems:
@@ -1233,6 +1378,7 @@ def verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_PB, a6_g3, delta_e
             assert abs(n4 - ref_4_45[name][0]) < 0.005, f"4PN cycle mismatch on {name}"
             assert abs(n45 - ref_4_45[name][1]) < 0.005, f"4.5PN cycle mismatch on {name}"
 
+        n5_bmms = dN_order(psi_coeffs[10], 10, a6_BMMS_v)
         n5_pb = dN_order(psi_coeffs[10], 10, a6_PB_v)
         n5_g3 = dN_order(psi_coeffs[10], 10, a6_g3_v)
         n5_in = dN_order(psi_coeffs[10], 10, a6_in_v)
@@ -1242,17 +1388,17 @@ def verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_PB, a6_g3, delta_e
         n5_H = dN_order(psi_H5, 10)
         n5_tid = (-(x_hi**2.5 - x_lo**2.5) / (32.0 * nu_v) * (39.0 / 8.0) * lam) / PI
 
-        print(f"{name:22s} | {n4:+7.3f} {n45:+7.3f} | {n5_pb:+10.5f} {n5_g3-n5_pb:+8.5f} {n5_in-n5_pb:+8.5f} {n5_E5:+8.5f} {n5_h22:+8.5f} {n4_H:+8.5f} {n5_H:+8.5f} {n5_tid:+8.4f}")
+        print(f"{name:22s} | {n4:+7.3f} {n45:+7.3f} | {n5_pb:+10.5f} {n5_pb-n5_bmms:+8.5f} {n5_g3-n5_pb:+8.5f} {n5_in-n5_pb:+8.5f} {n5_E5:+8.5f} {n5_h22:+8.5f} {n4_H:+8.5f} {n5_H:+8.5f} {n5_tid:+8.4f}")
 
     print("\n[PASS] All 4PN & 4.5PN benchmark cycle counts match Blanchet et al. (2304.11185 Table I) within rounding.")
 
 
 def main():
     t0 = time.time()
-    e_coeffs, a6_PB, a6_g3, delta_e5_inin_minus_PB = verify_5pn_binding_energy()
-    Q_ser, psi_coeffs, spa_coeffs, X_rat_fixed = verify_5pn_phasing(e_coeffs)
+    e_coeffs, a6_BMMS, a6_PB, a6_g3, delta_e5_inin_minus_PB = verify_5pn_binding_energy()
+    Q_ser, psi_coeffs, spa_coeffs, X_rat_fixed = verify_5pn_phasing(e_coeffs, a6_BMMS, a6_PB, a6_g3)
     psi_H4, psi_H5, Psi_H4_log, Psi_H5 = verify_5pn_horizon_and_tidal()
-    verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_PB, a6_g3, delta_e5_inin_minus_PB)
+    verify_gw_cycles(e_coeffs, psi_coeffs, psi_H4, psi_H5, a6_BMMS, a6_PB, a6_g3, delta_e5_inin_minus_PB)
     print(f"\nALL VERIFICATION CHECKS PASSED (exit 0) in {time.time() - t0:.2f} s.")
 
 

@@ -72,7 +72,7 @@ PC-000195 VERIFICATION SUITE (boost-invariant RTA with transverse gradients)
     Small-k coefficients: l<=1 -> 0.133329 (2/15=0.133333), |m|<=1 -> 0.099996 (1/10=0.100000), l<=2 -> 0.034273 (6/175=0.034286), |m|<=2 -> 0.021421 (3/140=0.021429)
 
 [4] Exact continuum Volterra solution & analytical tau_D(k, m) theorem
-    k=0 conservation at tau=35: Jy=0.999999999999997, Jx=0.999999999999997, E_inf/E_0=0.95922827
+    k=0 conservation at tau=35: Jy=0.999999999999958, Jx=0.999999999999958, E_inf/E_0=0.95922469
     Exact conformal pre-flow identity at tau=35, k=1e-4: rel_err = 2.24e-06
     Exact k=0 attractor ratios: L42/L22=-0.86602540 (-sqrt(3)/2), L62/L22=0.84317110, L73/L33=0.79549513, L84/L44=0.76444424
 
@@ -90,20 +90,50 @@ PC-000195 VERIFICATION SUITE (boost-invariant RTA with transverse gradients)
 
     Class 2 (zero initial transverse flow, E0 = 1, Jx0 = Jy0 = 0; slope = m with -(2/3)ln(tau_D)):
       m     k      tau_D(Volterra)  tau_D(asymp)  tau_D(sublead)   err(asymp)  err(sublead)
-      2   0.0001       17.79800      17.63041       17.69611     +0.16759    +0.10189
+      2   0.0001       17.79801      17.63042       17.69612     +0.16759    +0.10189
       2   0.0010       13.44769      13.21731       13.31874     +0.23038    +0.12895
-      2   0.0100        9.24666       8.87748        9.06761     +0.36918    +0.17905
-      3   0.0001       27.35188      27.29725       27.34714     +0.05463    +0.00475
-      3   0.0010       20.66474      20.57787       20.65462     +0.08686    +0.01011
-      3   0.0100       14.09829      13.93022       14.07401     +0.16807    +0.02428
+      2   0.0100        9.24667       8.87748        9.06761     +0.36918    +0.17905
+      3   0.0001       27.35189      27.29725       27.34714     +0.05463    +0.00475
+      3   0.0010       20.66474      20.57788       20.65463     +0.08686    +0.01011
+      3   0.0100       14.09829      13.93023       14.07402     +0.16807    +0.02428
 
-[5] Conformal QGP hydrodynamic window & integrated spectral gap (tau_R ~ tau^{1/3})
-    1-e-fold transverse shear cutoff: K_1^shear = 1.82369103 (w_dehydro = 1.41977538, tau_d/tau_* = 1.69172380)
-    1-e-fold sound cutoff:            K_1^sound = 4.15510438 (w_EP = 0.00125820, w_dehydro = 1.76278910, tau_d/tau_* = 2.34045628)
-    Sound/shear survival ratio K_1^sound/K_1^shear = 2.278404 (vs static 1.923182)
-    At K = K_1^sound: static w_dehydro = 1.189321 vs expanding 1.762789 (+48.22% in w, +80.45% in proper time tau!)
-    At KoMPoST w_hyd = 4pi/5 = 2.513274: k_c^shear*tau_R = 2.23038180 (-5.34%), k_c^sound*tau_R = 5.16042812 (+13.88%), k_{c,gap}^(z)*tau_R = 1.81922030 (-22.79%), k_{c,cut}^(z)*tau_R = 1.92662734 (-18.23%)
+[5] Non-adiabaticity at w <= 1, time-dependent shear Volterra, & conformal RTA background
+    5a. Constant tau_R = 1, k*tau_R = 1 (squeezed initial state): actual vs instantaneous rate:
+         w       actual -dln(Jy)/dtau   free-stream k^2*tau/4   inst (lam_sh-1/w)   ratio actual/inst   Delta*tau
+        0.05           0.012173              0.012500            0.248802            0.0489         0.0376
+        0.10           0.023718              0.025000            0.247621            0.0958         0.0752
+        0.25           0.054943              0.062500            0.244213            0.2250         0.1889
+        0.50           0.097357              0.125000            0.239061            0.4072         0.3805
+        1.00           0.155452              0.250000            0.230797            0.6735         0.7692
+        2.00           0.207494              0.500000            0.220324            0.9418         1.5594
+        4.00           0.216353              1.000000            0.210569            1.0275         3.1577
+       10.00           0.202994              2.500000            0.202064            1.0046         7.9794
+
+    5b. Benchmark breakdown of frozen-time eigenvalue integral (tau_R ~ tau^(1/3), K=1.82369103, w=1.41977538, tau/tau_*=1.69172380):
+        Exact continuum Volterra (squeezed IC): Jy = 0.49803835 -> -ln(Jy) = 0.697078 e-folds (N=400 vs 800 diff = 1.51e-06)
+        Frozen-time eigenvalue integral       : int_0^tau (lam_sh - 1/tau') dtau' = 1.129663 e-folds (+62.06% overestimate!)
+        Kernel cross-check vs lmax=36 ODE (smooth l=1,m=1 IC, tau0=0.1): Jy_Vol = 0.53009249, Jy_ODE = 0.53009291 (diff = 4.24e-07)
+
+    5c. Exact self-consistent conformal RTA Bjorken attractor (zero moment truncation):
+        E_inf = 1.31661729, late-time b_1 = -0.5333465 (exact -8/15 = -0.5333333)
+        Early-time T/T_id ~ A_fs * w^(1/9) with A_fs = E_inf^(-1/4) = 0.93354469, C_inf = 0.87412828 (wtilde^(4/9)/E at wtilde=0.1: 0.912265)
+          w          tau/tau_*    w_id=(tau/tau_*)^(2/3)   T/T_id=tau_R^id/tau_R   u=int dtau/tau_R
+        0.001000     0.000111          0.002308                0.433294            0.001333
+        0.010000     0.002390          0.017876                0.559401            0.013337
+        0.100000     0.051794          0.138948                0.719696            0.133656
+        0.500000     0.453833          0.590560                0.846654            0.674281
+        1.000000     1.175851          1.114042                0.897632            1.361688
+        1.419775     1.916435          1.542870                0.920217            1.946903
+        2.513274     4.301923          2.645098                0.950163            3.496663
+       10.000000    32.262108         10.134333                0.986745           14.460353
+        Linear shear Volterra on self-consistent RTA background (K=1.82369103):
+          up to same w = 1.419775 (tau/tau_* = 1.916435, u = 1.946903): Jy = 0.39091029 -> -ln(Jy) = 0.939277 e-folds
+          up to same tau/tau_* = 1.691724 (w = 1.298730, u = 1.777487): Jy = 0.46961093 -> -ln(Jy) = 0.755851 e-folds
+
+    5d. Instantaneous spectral boundaries of H(tau) at KoMPoST w_hyd = 4pi/5 = 2.513274 (T/T_id = 0.950163):
+        k_c^shear*tau_R = 2.23038180 (-5.34%), k_c^sound*tau_R = 5.16042812 (+13.88%),
+        k_{c,gap}^(z)*tau_R = 1.81922030 (-22.79%), k_{c,cut}^(z)*tau_R = 1.92662734 (-18.23%)
 
 ==============================================================================
-ALL VERIFICATIONS PASSED SUCCESSFULLY in 18.50 s.
+ALL VERIFICATIONS PASSED SUCCESSFULLY in 25.41 s.
 ==============================================================================

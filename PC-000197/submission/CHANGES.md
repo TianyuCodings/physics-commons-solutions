@@ -1,67 +1,88 @@
-# Changes Addressing Reviewer Feedback on Issue #11527 (`PC-000197`)
+# Changes Addressing Revision Round-2 Reviewer Feedback on Issue #11527 (`PC-000197`)
 
-Every one of the three points raised by the reviewer on issue `#11527` (`2026-12-28T21:52:02Z`) has been resolved completely and verified deterministically in `verify.py`.
-
----
-
-## Point 1: Reversed Jensen Inequality in Theorem 1A (Bounds, Conclusions, and Title)
-
-**Reviewer request:** Theorem 1A applied the Gibbs–Bogoliubov/Jensen inequality in the wrong direction ($\langle\Phi|e^{-(H-E_B)/T}|\Phi\rangle \ge e^{-(\langle\Phi|H|\Phi\rangle - E_B)/T}$, not $\le$; for MT-III at $R_0 = 1\text{ fm}$, overlap times true thermal weight reaches $\approx 0.19 > 0.154$). Replace the deuteron, hypertriton, and three-body bounds and all conclusions drawn from them—including the title—with valid ones, or state the exponential penalty explicitly as a model assumption.
-
-**Changes made:**
-1. **Corrected Jensen's inequality and reproduced the reviewer's counterexample in `verify.py` and `SOLUTION.md` (§1A):** Explicitly stated $\exp(-(\langle\Phi|H|\Phi\rangle - E_B)/T) \le \langle\Phi|e^{-(H-E_B)/T}|\Phi\rangle \le 1$, and explicitly verified that for MT-III at $R_0 = 1.0\text{ fm}$ an admissible compact state achieves $|\langle\psi_d|\Phi\rangle|^2 \langle\Phi|e^{-(H-E_d)/T_{\rm ch}}|\Phi\rangle = \mathbf{0.1981} > 0.1540$ (with overlap $0.2945$ and true thermal weight $0.6726 > e^{-125.57/156.5} = 0.4483$).
-2. **Replaced all invalid Theorem 1A bounds with strictly valid, zero-duality-gap bounds over the entire 3D Hilbert space $L^2(\mathbb{R}^3)$:**
-   - **Hamiltonian- and temperature-independent pure Hilbert-space overlap bound** $f_{\rm rms}(R_0) = \sup_{\|\Phi\|=1,\langle r^2\rangle \le R_0^2} |\langle\psi_B|\Phi\rangle|^2$ (proved in 3D by Cauchy–Schwarz, valid for any thermal weight $\le 1$), plus an **entangled 6D Cauchy–Schwarz bound** $f_{\rm ent}^{(3)}(R_0)$ requiring *zero* 3-body factorization and *zero* thermal-weight assumptions.
-   - **Exact quantum-Boltzmann upper bound** $\mathcal{B}_{\rm exact}(R_0, T_{\rm ch}) = \sup_{\|\Phi\|=1,\langle r^2\rangle \le R_0^2} |\langle\psi_B|\Phi\rangle|^2 \langle\Phi|e^{-(H-E_B)/T_{\rm ch}}|\Phi\rangle$ (NO Jensen approximation), certified to zero duality gap ($<10^{-5}$) via the AM-GM dual $\frac{1}{4}[\lambda_{\max}(\tau P_B + \tau^{-1} W - \mu r^2) + \mu R_0^2]^2$ and extended to all partial waves $\ell \ge 1$ by Lie–Trotter positivity-preserving heat-kernel domination $0 \le K_\ell \le K_0$ (explicitly asserted entrywise in `verify.py`).
-   - **Exact variational minimum excitation energy** $\Delta E_{\min}(R_0) = \inf_{\|\Phi\|=1,\langle r^2\rangle \le R_0^2}(\langle\Phi|H|\Phi\rangle - E_B)$, directly testing Andronic *et al.*'s $\Delta E \le 40\text{ MeV}$ condition (`1710.09425`).
-   - Any single-energy Boltzmann penalty $e^{-(\langle H\rangle - E_B)/T}$ is now explicitly classified solely as a *model assumption* for a definite-energy resonance, never as an upper bound on $\langle\Phi|e^{-(H-E_B)/T}|\Phi\rangle$, and plays no role in our conclusions.
-3. **Summary of Old (Invalid) vs. New (Valid) Bounds at $R_0 = 1.0\text{ fm}$ ($T_{\rm ch} = 156.5\text{ MeV}$):**
-
-| System / Model | Old invalid bound (reversed Jensen) | New valid pure-overlap $f_{\rm rms}$ | New valid exact quantum-Boltzmann $\mathcal{B}_{\rm exact}$ | Exact $\Delta E_{\min}$ (MeV) |
-| :--- | :---: | :---: | :---: | :---: |
-| Deuteron MT-III (core) | ~~$0.1540$~~ | **$0.3018$** ($0.5689$ at $1.5\text{ fm}$) | **$0.1981$** ($0.5121$ at $1.5\text{ fm}$) | **$82.63$** ($>2\times 40\text{ MeV}$) |
-| Deuteron Square-Well | ~~$0.1853$~~ | **$0.3129$** | **$0.2160$** | $65.61$ |
-| Deuteron Hulthén (coreless) | ~~$0.3179$~~ | **$0.4127$** | **$0.3385$** | $31.90$ |
-| Hypertriton $d\text{--}\Lambda$ (SW/WS/Gauss, $B_\Lambda = 148\text{ keV}$) | ~~$0.0608\text{–}0.0757$~~ | **$0.1007\text{–}0.1180$** | **$0.0677\text{–}0.0832$** | $45.22\text{–}50.97$ |
-| Hypertriton $B_\Lambda \in [105, 200]\text{ keV}$ (SW) | ~~$0.0634\text{–}0.0831$~~ | **$0.1031\text{–}0.1330$** | **$0.0704\text{–}0.0920$** | — |
-| 3-body $pn\Lambda$ (factorized, MT-III $\times$ SW/WS/Gauss) | ~~$0.0094\text{–}0.0117$~~ | **$0.0304\text{–}0.0356$** ($\le 3.6\%$) | **$0.0134\text{–}0.0165$** ($\le 1.7\%$) | $127.9\text{–}133.6$ |
-| 3-body $pn\Lambda$ (*arbitrarily entangled* 6D state) | *(not computed)* | **$0.0664\text{–}0.0741$** ($\le 7.4\%$) | — | — |
-| 3-body $pn\Lambda$ at $R_0 = 1.5\text{ fm}$ (fact. / ent.) | ~~$0.0856\text{–}0.1003$~~ | **$0.1164\text{–}0.1340$** / **$0.1493\text{–}0.1666$** | **$0.0899\text{–}0.1051$** | — |
-
-4. **Updated title:** Removed the invalid `B_d <= 0.154` bound from `SOLUTION.md` and updated its title to:
-   *`PC-197 (PC-000197): Formation Mechanism of Loosely Bound Light Nuclei in Heavy-Ion Collisions — Valid Variational Compact-Droplet Bounds, Two-Sided Canonical S_3 No-Go Theorem, and Full Quantum Wigner–PCE Analysis`*
-   (Recommended updated issue title for `#11527`: `[PC-197] Partial result: Valid compact-droplet variational bounds (f_rms <= 0.302, B_exact <= 0.198 for MT-III d at R0 = 1 fm), Mehler-Wigner trace equivalence, and two-sided canonical S3 bounds`.)
+Both points raised by the reviewer in Revision Round 2 on issue `#11527` (`2026-12-29T16:03:26Z`)—along with independent audit fixes for GitHub `## Sources` truncation, citation accuracy, continuum spectral certification in Theorem 1A, and the exact hypertriton PCE chemical potential in Section 4C—have been resolved completely and verified deterministically in `verify.py` (`python3 -W error`, exit 0, runtime `31.42 s`).
 
 ---
 
-## Point 2: Unproven Claims in Theorem 2A (Short-Distance Localization) and Theorem 3A (Upper Bound $< 3$ and Monotonicity in $V_c$)
+## Point 1: Theorem 3A Scope (Three-Sector Truncation vs. Full 78-Species HRG with $\Xi$ and $\Omega$)
 
-**Reviewer request:** Withdraw or properly prove two claims presented as proofs: (a) short-distance localization in Theorem 2A is not shown because partial amplitudes oscillate ($2.19$ inside $2\text{ fm}$ and $0.86$ inside $5\text{ fm}$ for the square well at $Q = 1.5\text{ fm}^{-1}$); (b) in Theorem 3A only the lower bound $> 1$ was derived, while the upper bound $< 3$ and monotonicity in $V_c$ for all $V_c$ rested on limits and numerical samples.
+**Reviewer request:**
+> 1. Theorem 3A is presented as ruling out the canonical statistical model, but it keeps only the (B=1,S=0), (B=1,S=-1) and (B=0,S=+1) sectors and omits the Xi and Omega baryons in your own 78-species table; with them included under exact (B,S) conservation the bounds fail for some positive densities (for V_c times (n_N,n_Y,n_K,n_Xi,n_Omega) = (0.01,1,0.01,1,0) the ratio is about 4.25, and for (0.01,1,0.01,0,1) about 0.54), so please either prove the statement for the full hadron content at the physical densities, or label the theorem as a three-sector truncation and present the full-model conclusion as numerical (the ratio stays between 1 and 3 in our spot checks at your physical densities).
 
-**Changes made:**
-1. **Theorem 2A — Withdrawn short-distance localization claim:**
-   - Completely removed all claims that partial radial integrals prove short-distance localization inside $r < 2\text{ fm}$.
-   - Extended the partial radial integral table in `verify.py` and `SOLUTION.md` (§2A) out to $r < 10\text{ fm}$, explicitly displaying and highlighting the oscillatory swings for the square well ($c = 2.5\text{ fm}$) at $Q = 1.5\text{ fm}^{-1}$: **$2.186$** ($r < 2.0\text{ fm}$), $1.432$ ($3.0\text{ fm}$), **$0.857$** ($5.0\text{ fm}$), $1.170$ ($8.0\text{ fm}$), and $0.860$ ($10.0\text{ fm}$).
-   - Restricted Theorem 2A strictly to what is proved: the closed-form orthogonal-eigenstate recoil amplitude $\mathcal{I}(\mathbf{k},\mathbf{Q})$ satisfying $\mathcal{I}(\mathbf{k},\mathbf{0}) = 0$ identically and $\mathcal{I}(\mathbf{k},\mathbf{Q}) \neq 0$ for thermal pion recoil $Q \neq 0$, demonstrating that a local $\pi$-constituent scattering vertex populates the $10.4\text{ fm}$ halo eigenstate without requiring a $10\text{ fm}$ strong force, while contrasting this oscillatory recoil integral with the genuinely Gaussian-localized small-source overlap of Theorem 2B.
-2. **Theorem 3A — Complete analytic proof of the upper bound $< 3$, and explicit counterexample withdrawing global monotonicity:**
-   - **Upper bound $< 3$ is now rigorously proved analytically for ALL $V_c > 0$ and ALL positive $(n_N, n_Y, n_K)$** (§3A, Part 2):
-     1. Exact Fourier–torus change of variables $(\theta_1,\theta_2) = (\alpha+\beta,\alpha-\beta)$, $(\phi_1,\phi_2) = (\gamma+\delta,\gamma-\delta)$ factorizes the power series of $3 Z(1,-1)Z(3,0) - Z(3,-1)Z(1,0)$ into $\sum_{A,B,C \ge 0} \frac{x_N^A x_Y^B x_K^C}{A!B!C!} F_{A,B,C}(4,1)[3 F_{A,B,C}(-2,1) - F_{A,B,C}(2,1)]$ (verified in exact rational arithmetic in `verify.py` up to degree 8).
-     2. Pairing $\pm r$ shows the ratio $\widetilde{T}_r(-2,1)/\widetilde{T}_r(2,1) = \frac{\alpha(r)+\beta(r)}{1+\alpha(r)\beta(r)}$ is nonincreasing in $r$, so $d_r = 3\widetilde{T}_r(-2,1) - \widetilde{T}_r(2,1)$ changes sign at most once (from $\ge 0$ to $\le 0$).
-     3. Vandermonde's identity gives the total sum $S_\infty = \binom{2s+1}{s}\frac{2(s-1)}{s+2} \ge 0$ for all $A + C = 2s + 1 \ge 3$; hence every partial sum $S_R \ge 0$, and Abel summation against the nonincreasing weights $\binom{B}{(B+r)/2}$ proves $3 F_{A,B,C}(-2,1) - F_{A,B,C}(2,1) \ge 0$ for every term (and strictly $>0$ at $(5,1,0)$), proving $S_3^{\rm CSM}(V_c)/S_3^{\rm GC} < 3$ identically.
-   - **Global monotonicity in $V_c$ is withdrawn as a theorem and disproved for general densities:** We provide an explicit counterexample in `SOLUTION.md` and `verify.py`: for $(n_N, n_Y, n_K) = (10^{-3}, 10, 10^{-3})$, $S_3^{\rm CSM}/S_3^{\rm GC}$ drops to **$2.469185$** at $V_c = 0.04642$ and then *rises* back to **$2.994205$** at $V_c = 21.54$ (always strictly inside $(1, 3)$). Monotonic decrease is now stated strictly as a **numerical property along the physical 78-species HRG ray** at $T_{\rm ch} = 156.5\text{ MeV}$ (verified across $V_c \in [10^{-4}, 10^5]\text{ fm}^3$), and we note that the CSM no-go conclusion requires only the analytically proved lower bound $> 1$.
+**Changes made in `SOLUTION.md` and `verify.py`:**
+
+1. **Explicitly relabeled Theorem 3A as a three-sector canonical truncation ($N(1,0)$, $Y(1,-1)$, $K(0,+1)$ only):**
+   - Throughout the title, `## Result`, `## Which open part`, `## Derivation` (§3A.1), `## Verification`, `## Comparison with known results`, and `verify.py`, Theorem 3A ($1 < \mathcal{R}_3^{\rm 3-sec}(V_c) < 3$ for all $V_c > 0$ and all positive $n_N, n_Y, n_K$) is explicitly labeled as a **three-sector truncation** omitting multi-strange $\Xi(1,-2)$ and $\Omega(1,-3)$ baryons (while keeping the non-monotonicity counterexample in $V_c$ for arbitrary $(n_N, n_Y, n_K)$).
+2. **Reproduced both reviewer counterexamples to machine precision and explained their exact mechanisms (§3A.2 & `verify.py`):**
+   - Verified exhaustively that the 78-species light-flavor PDG HRG table has **exactly five** charged $(B, S)$ sectors: $N(1,0)$, $Y(1,-1)$, $K(0,+1)$, $\Xi(1,-2)$, and $\Omega(1,-3)$ (neutral $S=0$ mesons factor out of $(B,S)$ projection).
+   - Cross-checked exact 2D Fourier projection against exact 5-sector Bessel summation:
+     - $V_c(n_N, n_Y, n_K, n_\Xi, n_\Omega) = (0.01, 1, 0.01, 1, 0) \implies \mathcal{R}_3^{\rm 5-sec} = \mathbf{4.252429} > 3$ (Fourier–Bessel diff $1.3\times 10^{-13}$). Analytically, in the pure $(Y, \Xi)$ limit ($x_N = x_K = x_\Omega = 0$), $(m_Y, m_\Xi) = (2B-q, q-B)$ collapses $Z(B,-q) = I_{|2B-q|}(2x_Y)I_{|q-B|}(2x_\Xi)$, giving $\mathcal{R}_3 \to 3 \times 3 = \mathbf{9}$ as $x_Y, x_\Xi \to 0^+$ ($8.999496$ at $x_Y = x_\Xi = 0.01$).
+     - $V_c(n_N, n_Y, n_K, n_\Xi, n_\Omega) = (0.01, 1, 0.01, 0, 1) \implies \mathcal{R}_3^{\rm 5-sec} = \mathbf{0.536565} < 1$ (Fourier–Bessel diff $7.3\times 10^{-14}$). Analytically, $\Omega(1,-3)$ opens the $(B=3, S=0)$ pathway $N + 3Y + \bar{\Omega}$ relative to $(B=3, S=-1)$ pathway $4Y + \bar{\Omega}$, breaking 1D $\mathrm{STP}_2$ composition and contributing the exact negative degree-6 monomial $-\frac{1}{8} x_N x_Y^4 x_\Omega$ to $Z(3,-1)Z(1,0) - Z(1,-1)Z(3,0)$ (verified in exact rational arithmetic in `verify.py`).
+   - Explicitly stated that **no unconditional all-density theorem** $1 < \mathcal{R}_3^{\rm 5-sec} < 3$ holds for arbitrary positive $(n_N, n_Y, n_K, n_\Xi, n_\Omega)$.
+3. **Derived exact small-$V_c$ and large-$V_c$ analytical asymptotics for the full 5-sector model (§3A.2 & `verify.py`):**
+   - *Small $V_c \to 0^+$:* Proved via exact degree-6 rational expansion that **both** $\mathcal{R}_3^{\rm 5-sec}(0^+) = 3$ and the $\mathcal{O}(V_c)$ slope $-n_K(2n_N/n_Y + 3n_Y/n_N)$ are **identically independent** of $n_\Xi, n_\Omega$ (the degree-5 $\Xi$ terms cancel identically in $\text{Num} - 3\,\text{Den} = 0$). Derived the exact closed-form $\mathcal{O}(V_c^2)$ multi-strange shift $\Delta c_2^{\Xi,\Omega}$, yielding $+9.232531 \times 10^{-4}\text{ fm}^{-6}$ at $T_{\rm ch} = 156.5\text{ MeV}$ (matching $(\mathcal{R}_3^{\rm 5-sec} - \mathcal{R}_3^{\rm 3-sec})/V_c^2 = 9.232171 \times 10^{-4}\text{ fm}^{-6}$ at $V_c = 10^{-4}\text{ fm}^3$).
+   - *Large $V_c \to \infty$:* Proved $\mathcal{R}_3^{\rm 5-sec}(V_c) = 1 + \frac{2\chi_{Bq}}{V_c \det\chi_{(B,S)}} + \mathcal{O}(V_c^{-2}) \to 1^+$ strictly from above for all positive densities, and proved via exact isospin symmetry ($I_3({}^3_\Lambda\text{H})^2 + I_3(p)^2 = I_3(\Lambda)^2 + I_3({}^3\text{He})^2 = \frac{1}{4}$) that full 3D $(B,S,Q)$ matches full 5-sector 2D $(B,S)$ identically at $\mathcal{O}(1/V_c)$: $c_1^{\rm 3D} = c_1^{\rm 5-sec} = \mathbf{8.2674\text{ fm}^3}$ vs 3-sector $6.7705\text{ fm}^3$ ($+22.1\%$ larger enhancement from $2n_\Xi + 3n_\Omega$ in $\chi_{Bq}$).
+4. **Presented the full 78-species HRG conclusion explicitly as a numerical physical-density result (§3A.2 & `verify.py`):**
+   - Scanned **37 temperatures** $T_{\rm ch} \in [140, 175]\text{ MeV}$ (step $1\text{ MeV}$ plus $156.5\text{ MeV}$) $\times$ **100 log-spaced correlation volumes** $V_c \in [10^{-3}, 10^4]\text{ fm}^3$ ($3{,}700$ exact evaluations, Bessel vs Fourier cross-check diff $\le 1.10\times 10^{-13}$):
+     - Global minimum $\mathcal{R}_3^{\rm 5-sec} = \mathbf{1.000389}$ ($T = 175\text{ MeV}, V_c = 10^4\text{ fm}^3$; strictly $> 1$).
+     - Global maximum $\mathcal{R}_3^{\rm 5-sec} = \mathbf{2.999879}$ ($T = 140\text{ MeV}, V_c = 10^{-3}\text{ fm}^3$; strictly $< 3$).
+     - Strictly monotonically decreasing in $V_c$ for **all** $T_{\rm ch} \in [140, 175]\text{ MeV}$.
+     - $\Xi + \Omega$ shift ($\mathcal{R}_3^{\rm 5-sec} - \mathcal{R}_3^{\rm 3-sec}$) is strictly $> 0$ everywhere on the physical HRG domain (min $+2.54\times 10^{-10}$, max absolute $+0.02608$ at $T = 145\text{ MeV}, V_c = 46.4\text{ fm}^3$, max relative $+2.11\%$ at $T = 143\text{ MeV}, V_c = 64.3\text{ fm}^3$).
+   - Also scanned the **full 78-species 3D $(B, S, Q)$** ensemble across $T_{\rm ch} \in [140, 175]\text{ MeV}$: exact $V_c \to 0^+$ limit is $2.3806\text{–}2.4609$ ($2.4189$ at $156.5\text{ MeV}$), decreasing monotonically and remaining strictly inside $(1, 2.47) \subset (1, 3)$.
+   - Updated Section 3B(ii) Andronic *et al.* CSM$\times$Müller double-counting check to use the full 5-sector partition function (pp MB: $1.15\times 10^{-9} \to 1.19\times 10^{-9}$; Pb–Pb 0–10%: $1.58\times 10^{-6}$ unchanged).
+
+**Comparison at $T_{\rm ch} = 156.5\text{ MeV}$ ($n_N = 0.01685$, $n_Y = 0.00773$, $n_K = 0.04116$, $n_\Xi = 0.001510$, $n_\Omega = 0.0001240\text{ fm}^{-3}$):**
+
+| System | $V_c$ ($\text{fm}^3$) | 3-sector $\mathcal{R}_3^{\rm 3-sec}$ | Full 5-sector $\mathcal{R}_3^{\rm 5-sec}$ | $\Xi+\Omega$ shift | Full 3D $(B,S,Q)$ $\mathcal{R}_3^{\rm 3D}$ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Small-$V_c$ | $0.5$ | $2.88686$ | $2.88706$ | $+0.00021$ | $2.37543$ |
+| Very-sm | $5.0$ | $2.18455$ | $2.19337$ | $+0.00882$ | $2.02509$ |
+| pp MB | $17.7$ | $1.46567$ | $1.48893$ | $+0.02325$ | $1.48185$ |
+| Iso 40–80% | $77.2$ | $1.09525$ | $1.11283$ | $+0.01758$ | $1.11429$ |
+| pp HM | $79.2$ | $1.09270$ | $1.10996$ | $+0.01726$ | $1.11137$ |
+| Iso 0–10% | $710.0$ | $1.00964$ | $1.01177$ | $+0.00212$ | $1.01179$ |
+| Pb–Pb 0–10% | $4539.6$ | $1.00149$ | $1.00182$ | $+0.00033$ | $1.00182$ |
 
 ---
 
-## Point 3: Omitted Three-Body EFT Hypertriton Variant in pp Comparison
+## Point 2: Complete Alignment of Issue Title, Open-Part Section, Result, Comparison Table, and Truncation Limits
 
-**Reviewer request:** Show both the two-body Congleton hypertriton and the three-body EFT variant ($S_3 = 0.257$ and $0.240$ vs. ALICE $0.133 \pm 0.055$ and $0.144 \pm 0.042$, $\approx 2.3\sigma$) in the table and summary, and soften the claim that the parameter-free framework matches the data.
+**Reviewer request:**
+> 2. The issue title still states B_d <= 0.154 at R0 = 1 fm, and the issue text (the open-part section and the comparison table) still claims that bound, the old three-body bounds, localization inside r < 2 fm and dS3/dV_c < 0 for all V_c, which your revision withdraws or disproves, so please update the issue title and body to match the revised SOLUTION.md.
 
-**Changes made:**
-1. **Added the 3-body EFT variant (`Q_Lambda = 2.50 fm^-1`) side-by-side with 2-body Congleton (`Q_Lambda = 1.17 fm^-1`) everywhere:**
-   - Added the `S_3 (3b EFT)` column directly into the main Section 3C comparison table in `SOLUTION.md`.
-   - Reported both variants with exact $\sigma$ deviations in `## Result`, `## Derivation` (§3C & §4C), `## Verification`, `## Comparison with known results`, and the verbatim benchmark block of `verify.py`:
-     - **ALICE pp MB ($0.133 \pm 0.055$):** 2-body Congleton $= \mathbf{0.131}$ ($0.03\sigma$); 3-body EFT $= \mathbf{0.257}$ (**$2.27\sigma$ tension**).
-     - **ALICE pp HM ($0.144 \pm 0.042$):** 2-body Congleton $= \mathbf{0.161}$ ($0.40\sigma$); 3-body EFT $= \mathbf{0.240}$ (**$2.26\sigma$ tension**).
-     - **ALICE Pb–Pb 2.76 TeV ($0.570 \pm 0.170$):** 2-body Congleton $= 0.439$ ($0.77\sigma$); 3-body EFT $= 0.463$ ($0.63\sigma$).
-     - **Pb–Pb 5.02 TeV Wigner-dressed PCE ${}^3_\Lambda\text{H}/\Lambda$ (§4C):** $0.561\times\text{SHM}$ ($1.78\times$ suppression, 2b) and $0.593\times\text{SHM}$ ($1.69\times$ suppression, 3b EFT).
-2. **Softened and qualified the match claims throughout `SOLUTION.md`:** Replaced "simultaneously unifies all ALICE and STAR double ratios with zero free parameters" with a transparent discussion explaining that while the consistent 3D+6D full quantum Wigner framework eliminates the $9.5\text{–}13.8\sigma$ small-$R$ divergence of STAR's mixed ansatz and matches pp HM $N_t N_p/N_d^2$ ($0.00\sigma$) and Pb–Pb $S_3$ ($0.63\text{–}0.77\sigma$), small-system pp $S_3$ remains strongly sensitive to the short-distance $d\text{--}\Lambda$ probability ($P(r<3\text{ fm}) = 0.201$ vs $0.278$), leaving an open $\sim 2.3\sigma$ tension for the 3-body EFT parametrization (and slight non-monotonicity between pp MB and pp HM) alongside $B_\Lambda$ and non-factorized 3-body uncertainties.
+**Changes made in `SOLUTION.md`:**
+1. **Updated Line 1 title** to remove `B_d <= 0.154 at R0 = 1 fm` and reflect the valid revised bounds and canonical/Wigner-PCE analysis (`176` chars, well below GitHub's 256-char title limit):
+   > `[PC-197] Solution: Valid compact-droplet bounds (f_rms <= 0.302, B_exact <= 0.198 for MT-III d at R0 = 1 fm), Mehler-Wigner equivalence, and canonical S_3 / Wigner-PCE analysis`
+2. **Removed EVERY withdrawn claim from all issue-synced sections** (`Title`, `## Result`, `## Which open part`, `## Comparison with known results`):
+   - ZERO occurrences of the old invalid reversed-Jensen bounds (`0.154`, `0.0608–0.0757`, `0.0094–0.0117`, `91.0 MeV`).
+   - ZERO occurrences of the withdrawn short-distance localization claim (`81–95%`, `92.6%`, "localization inside $r < 2\text{ fm}$"); replaced everywhere with the explicit oscillatory partial-integral caveat.
+   - ZERO occurrences of the disproved global monotonicity claim (`dS_3/dV_c < 0` for all $V_c$) or unconditional full-HRG Theorem 3A overclaims.
+   - Compacted `## Sources` from `5,439` chars down to **`2,857` chars** (strictly `< 2,900`, below GitHub's 3,000-char cap, with zero `###` subheadings), retaining all 26 verified arXiv IDs as clickable URLs while correcting author/journal metadata against arXiv (`H. Brunßen` for `2610.01289`, `Z. Tang et al.` for `2612.37108`, `K. Ingles` for `2408.03935`, `K.-J. Sun, C. M. Ko, B. Dönigus` for `1812.05175`, `JHEP 01 (2022) 106` for `2109.13026`, `PLB 860, 139066 (2025)` for `2405.19839`, `EPJC 80, 889 (2020)` for `2003.03184`, and `L.-Y. Zhang et al.` for `2511.10298`).
+   - Added explicit continuum spectral assertion $\lambda_{\max}(A_0(\tau^*,\mu^*)) > 0$ (strictly above essential spectrum $(-\infty, 0]$) in `exact_boltzmann_bound` (Section 1A) and fixed Section 4C to use the exact hypertriton PCE factor $({}^3_\Lambda\text{H}/\Lambda)_{\rm PCE}/\text{SHM} = 1.198$ (via $\mu_{{}^3_\Lambda\text{H}} = 2\mu_N + \mu_\Lambda$ and $n_\Lambda^{\rm tot}$) rather than ${}^3\text{He}/p$'s `1.370`, giving Wigner-dressed Pb–Pb 0–10% ${}^3_\Lambda\text{H}/\Lambda = 0.4907\text{–}0.5181\times\text{SHM}$ ($1.93\text{–}2.04\times$ below SHM).
+3. **Sized every issue-synced section strictly below GitHub issue sync truncation limits** (zero `###` subheadings inside any synced section):
+   - Issue title (Line 1): **`176` chars** (limit: 256)
+   - `## Result`: **`3,141` chars** (strictly `< 3,350`, below the 3,500-char sync limit)
+   - `## Which open part`: **`1,372` chars** (strictly `< 1,450`, below the 1,500-char sync limit)
+   - `## Comparison with known results`: **`2,385` chars** (strictly `< 2,400`, below the 2,500-char sync limit)
+   - `## Sources`: **`2,857` chars** (strictly `< 2,900`, below the 3,000-char sync limit)
+
+---
+
+## GitHub Issue #11527 & Repo Sync Guide
+
+When publishing Revision Round 2 to `OpenRSI-Foundation/physics-commons` issue `#11527` and `TianyuCodings/physics-commons-solutions`:
+
+1. **Replace the GitHub Issue #11527 title** verbatim with:
+   ```text
+   [PC-197] Solution: Valid compact-droplet bounds (f_rms <= 0.302, B_exact <= 0.198 for MT-III d at R0 = 1 fm), Mehler-Wigner equivalence, and canonical S_3 / Wigner-PCE analysis
+   ```
+2. **Replace ALL FOUR content sections of the GitHub Issue #11527 body** from the revised `SOLUTION.md` (do NOT leave Round-0 text in `Which open part` or `Earlier submissions this builds on`!):
+   - `### Which open part does this address?` $\leftarrow$ full revised `## Which open part` (`1,372` chars; no truncation).
+   - `### Earlier submissions this builds on` $\leftarrow$ full revised `## Comparison with known results` (`2,385` chars; no truncation; removes all old `0.154`, `0.0094–0.0117`, `r < 2 fm`, and `dS3/dV_c < 0` rows).
+   - `### Result` $\leftarrow$ full revised `## Result` (`3,141` chars; no truncation).
+   - `### Sources used` $\leftarrow$ revised `## Sources` (`2,857` chars; no truncation; all 26 verified arXiv IDs with corrected author/journal metadata).
+   - `### Materials` $\leftarrow$ update commit SHA to the new pinned Round-2 commit of `PC-000197/`.
+3. **Sync the pinned materials repository (`PC-000197/`):**
+   - Replace `PC-000197/submission/{SOLUTION.md,verify.py,CHANGES.md}` with the revised submission files.
+   - Regenerate `PC-000197/verify_output.txt` from `python3 -W error verify.py`.
+   - Update `PC-000197/README.md` (title, summary bounds, open-part text, and comparison table) to match the revised `SOLUTION.md` verbatim so zero stale Round-0/Round-1 claims remain in any file.

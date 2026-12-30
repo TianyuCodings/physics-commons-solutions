@@ -60,6 +60,7 @@ Independent Non-Adiabatic 3D Real-Space Robin Gamow-Siegert Variational Check (I
     r_c=7.5 | 3D Yukawa  H        : P_b=+1.29e-04 | tz(Gamma)=124.79 as | A_exit: ty= 14.13 as, tz=124.77 as
     r_c=9.5 | 3D Coulomb H        : P_b=-7.74e-05 | tz(Gamma)=121.11 as | A_exit: ty=191.06 as, tz=120.91 as
     r_c=9.5 | 3D Yukawa  H        : P_b=+1.20e-05 | tz(Gamma)=160.01 as | A_exit: ty= 78.01 as, tz=159.98 as
+  Fixed-probe location dependence (tau_y localized near each exit z_ex=eta2/2: Coul 7.81 vs Yuk 9.71 au): r_c=5.5 -> Yuk 1.26 vs Coul 16.60 as; r_c=7.5 -> Yuk 14.13 vs Coul 81.77 as; r_c=9.5 -> Yuk 78.01 vs Coul 191.06 as [PASS]
   Converged 3D SphCS cross-check (r_c=5.5, w=1.5): Coul tz=133.58 as, Yuk tz=90.60 as (vs Robin 90.66 as, diff=0.06 as) [PASS]
 
 3D Parabolic Coulomb Near-Exit Spatial-Phase Excess vs Universal 1D Airy (89.00% at +1*ell_F):
@@ -70,7 +71,7 @@ Independent Non-Adiabatic 3D Real-Space Robin Gamow-Siegert Variational Check (I
 Section 2 assertions: ALL PASSED.
 
 ================================================================================
-SECTION 3: DEEP-TUNNELING BREAKDOWN OF MAIER ET AL. (2026) EQ. (39)
+SECTION 3: DEEP-TUNNELING BREAKDOWN OF MAIER ET AL. (2026) EQ. (27) / ARXIV EQ. (39)
 ================================================================================
   Maier Fig.3 (He, OBI)  (kap= 3.00, x0= 2.23 au): tau_A(0)= 28.88 as (asymp= 36.66 as) | max|tau_A|=   29.0 as at u=0.10 (x=   2.3 au, u_crit=1.10)
   H (Sainadh high I)     (kap= 6.20, x0= 6.20 au): tau_A(0)= 54.55 as (asymp=131.34 as) | max|tau_A|=  892.5 as at u=0.85 (x=  10.7 au, u_crit=1.35)
@@ -160,38 +161,49 @@ SECTION 6: UNITARY 2D ROTATING-FIELD ATTOCLOCK TDSE RECONCILIATION
 ================================================================================
 Init (0.41s, N=256, L=256.0, dx=1.0): 2D Coul a_c=0.816664 (E0=-0.50000096, res=5.3e-13) | 2D Yuk Z_y=1.997168 (E0=-0.50003409, res=5.1e-13)
 
-  === 2D Short-Range Yukawa (a=1) (15.7s) | barrier=[2,10], Norm=1.000000000000, yield=9.640e-05, edge/yld=1.06e-02, SR_err=3.57e-13 ===
+  === 2D Short-Range Yukawa (a=1) (8.6s) | barrier=[2,10], Norm=1.000000000000, yield=9.640e-05, edge/yld=1.06e-02, SR_err=5.14e-13 ===
     ATTOCLOCK: theta_off= +0.04 deg (tau_A= +0.30 as) | SQUEEZING: tau_sq=442.0 as
-    LARMOR (M_loc):   TSV=(85.7713, 134.3580) as | Pauli=(85.7713, 134.3580) as | diff=(3.06e-08, 2.21e-06) as
+    LARMOR (M_loc):   TSV=(85.7713, 134.3580) as | Pauli=(85.7713, 134.3580) as | diff=(2.08e-08, 2.24e-06) as
     LARMOR (M_fixed): TSV=(40.7113,  92.4714) as (identical Gaussian at x=-5.5, w=1.5)
     2w PROBE: Core=(-1.0,+7.3), Bar=(-46.7,+105.9), Cont=(+108.6,-23.5), Tot=(+60.9,+89.7)
 
-  === 2D Long-Range Coulomb (15.7s) | barrier=[3,7], Norm=1.000000000000, yield=3.606e-02, edge/yld=1.39e-04, SR_err=3.78e-14 ===
+  === 2D Long-Range Coulomb (8.6s) | barrier=[3,7], Norm=1.000000000000, yield=3.606e-02, edge/yld=1.39e-04, SR_err=3.44e-14 ===
     ATTOCLOCK: theta_off=+23.24 deg (tau_A=+165.79 as) | SQUEEZING: tau_sq=497.6 as
     LARMOR (M_loc):   TSV=(78.6753,  93.2403) as | Pauli=(78.6753,  93.2403) as | diff=(1.89e-06, 2.78e-06) as
     LARMOR (M_fixed): TSV=(85.1441,  92.3307) as (identical Gaussian at x=-5.5, w=1.5)
     2w PROBE: Core=(-3.4,+3.6), Bar=(-13.7,+51.2), Cont=(+43.0,-11.9), Tot=(+25.9,+43.0)
 
-  2D Pulsed Probe-Dependence Summary: M_loc (barrier-adapted) Coul/Yuk = 0.917 vs M_fixed (x=-5.5, w=1.5) Coul/Yuk = 2.091 (both >40 as; sign depends on probe).
+  2D Pulsed Probe-Dependence Summary: M_loc (barrier-adapted) Coul/Yuk = 0.917 vs M_fixed (x=-5.5, w=1.5) Coul/Yuk = 2.091 (ordering depends on probe placement).
 Section 6 assertions: ALL PASSED.
 
 ================================================================================
-SECTION 7: EXACT UNITARY 3D PULSED AXISYMMETRIC TDSE (3D TSV == 3D PAULI-TDSE)
+SECTION 7: CONVERGED 3D PULSED AXISYMMETRIC TDSE (EXACT SCATTERING STATES + ALIASING AUDIT)
 ================================================================================
-3D Spherical-Harmonic Grid (Nr=360, R_max=120.0, Lmax=26): Exact 3D Coul E0=-0.50013477 | Exact 3D Yuk E0=-0.50015421
+7A. Plane-Wave Aliasing Diagnosis (original R_max=120, Nr=360, unaliased partial-wave j_l at Lmax=48):
+  3D Coul unaliased PW (Lmax=48): p_pk([0.2,1.4])=0.20, P(0.90)=2.682e-04 | Gated in/mid/out ty=(-24.81, -21.34, -12.87) as, tz=(-27.79, -18.51, -12.32) as
+  3D Yuk  unaliased PW (Lmax=48): p_pk([0.2,1.4])=0.20, P(0.90)=4.536e-06 | Gated in/mid/out ty=(+25.16, +22.76, +20.88) as, tz=(+25.17, +24.57, +20.45) as
+  [7A reproduced reviewer's converged Lmax=56..140 PW values in 4.2s]
 
-  === 3D Exact Coulomb H (-1/r) (7.0s) | Norm=1.000000000000, yld=1.042e-02, edge/yld=3.78e-04, topL/yld=4.61e-07, SR_err=8.48e-14, p_pk=0.90 ===
-    [Ungated] M_mid (z=6.5, P_b=2.0e-04): TSV=( 64.898,  32.951) as | Pauli=( 64.898,  32.951) as | diff=(3.3e-07, 1.9e-07) as
-    [Gated  ] M_own (eta<=15.6, P_b=2.5e-02): TSV=(158.013,  43.623) as | Pauli=(158.013,  43.623) as | diff=(6.4e-06, 1.7e-05) as
-    [Gated  ] M_in (z=5.5)=( 56.75,  41.94) | M_mid (z=6.5)=( 65.88,  35.27) | M_out (z=8.5)=( 78.08,   6.74) as
+7B. Converged 4th-Order Hermitian Muller-Numerov 3D TDSE & Exact Incoming Scattering States (Nr=1000, R_max=160, dr=0.16, Lmax=48):
 
-  === 3D Exact Yukawa  H (Z_Y=1.90831, a=1) (7.0s) | Norm=1.000000000000, yld=4.109e-05, edge/yld=7.31e-04, topL/yld=3.46e-07, SR_err=6.52e-13, p_pk=0.89 ===
-    [Ungated] M_mid (z=6.5, P_b=1.9e-05): TSV=( 84.475,  54.480) as | Pauli=( 84.475,  54.480) as | diff=(6.2e-07, 1.4e-06) as
-    [Gated  ] M_own (eta<=19.4, P_b=4.0e-03): TSV=(164.480, 213.156) as | Pauli=(164.480, 213.156) as | diff=(1.0e-05, 7.8e-07) as
-    [Gated  ] M_in (z=5.5)=( 55.44,  63.17) | M_mid (z=6.5)=( 73.81,  51.48) | M_out (z=8.5)=( 95.87,   5.90) as
+  === 3D Exact Coulomb H (-1/r) | E0=-0.5000249, Norm=1.000000000001, edge=5.66e-09, topL=4.11e-18, bound_orth=6.08e-15, p_pk=0.25 ===
+    p=0.25 (P=2.727e-02, topL_ov=2.1e-10, SR=1.4e-13): M_own=( 88.06, 160.78) | in=( 25.19,  61.70) | mid=( 27.29,  51.03) | out=( 26.07,  34.29) as
+    p=0.30 (P=1.891e-02, topL_ov=2.4e-09, SR=1.6e-13): M_own=(102.04, 129.65) | in=( 35.65,  62.49) | mid=( 34.65,  53.49) | out=( 29.04,  38.41) as
+    p=0.50 (P=1.208e-02, topL_ov=9.0e-11, SR=9.1e-14): M_own=(182.74, 153.67) | in=( 35.82,   7.71) | mid=( 34.65,   5.16) | out=( 29.38,   2.73) as
+    p=0.60 (P=1.388e-02, topL_ov=5.1e-09, SR=7.2e-14): M_own=(157.56,  91.57) | in=( 16.17,  15.17) | mid=( 17.78,  12.66) | out=( 17.21,   8.86) as
+    p=0.90 (P=1.651e-04, topL_ov=3.2e-07, SR=2.3e-13): M_own=(498.40, -26.76) | in=(  7.20, -51.40) | mid=(  3.00, -40.08) | out=(  4.50, -28.31) as
+    [CHECKS (41.4s)] 3D Pauli err: M_mid=3.06e-07, M_own=4.28e-05 as | Lmax=48v64: p=0.30:6.50e-03, p=0.90:2.16e-01 as | dr=0.20v0.16 (fixed): p=0.30:1.78e-02, p=0.90:1.49e-01 as | T_free=40 (p=0.30 M_mid): 0.464 as (vs raw Coulomb PW jump 40.56 as) [PASS]
 
-Section 7 assertions: ALL PASSED (14.00 s).
+  === 3D Exact Yukawa H (Z_Y=1.90831, a=1) | E0=-0.5004783, Norm=1.000000000000, edge=9.51e-12, topL=2.00e-17, bound_orth=1.52e-16, p_pk=0.10 ===
+    p=0.25 (P=1.511e-04, topL_ov=4.3e-10, SR=4.7e-13): M_own=(115.08, 256.04) | in=( 19.78,  54.08) | mid=( 24.40,  50.25) | out=( 33.56,  40.89) as
+    p=0.30 (P=1.521e-04, topL_ov=2.2e-08, SR=5.6e-13): M_own=(181.80, 299.36) | in=( 27.30,  61.47) | mid=( 33.90,  54.74) | out=( 40.08,  34.87) as
+    p=0.50 (P=8.484e-05, topL_ov=2.6e-08, SR=4.3e-13): M_own=(151.12, 117.02) | in=( 21.13,  36.56) | mid=( 21.09,  31.07) | out=( 16.43,  24.72) as
+    p=0.60 (P=3.149e-05, topL_ov=7.5e-08, SR=5.2e-13): M_own=(119.35, 142.19) | in=( 21.78,  48.71) | mid=( 23.92,  42.71) | out=( 22.98,  29.90) as
+    p=0.90 (P=3.972e-06, topL_ov=3.5e-07, SR=1.3e-12): M_own=(233.61,  78.07) | in=( 24.85,  25.73) | mid=( 22.45,  24.69) | out=( 20.24,  20.09) as
+    [CHECKS (38.4s)] 3D Pauli err: M_mid=2.72e-07, M_own=5.47e-05 as | Lmax=48v64: p=0.30:2.41e-02, p=0.90:1.31e-01 as | dr=0.20v0.16 (fixed): p=0.30:1.40e-01, p=0.90:1.01e-01 as | T_free=40 (p=0.30 M_mid): 0.342 as [PASS]
+
+Section 7 assertions: ALL PASSED (83.95 s).
 
 ================================================================================
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY (Total wall time: 53.06 s)
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY (Total wall time: 108.74 s)
 ================================================================================

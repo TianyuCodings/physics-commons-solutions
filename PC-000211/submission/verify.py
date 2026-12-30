@@ -5431,8 +5431,39 @@ def wstats_90(vals, w):
     med = float(np.interp(0.50, cdf, vs))
     return med, float(np.interp(0.95, cdf, vs)) - med, med - float(np.interp(0.05, cdf, vs))
 
-def shuvaev_Rg(lam):
-    return (2.0**(2.0 * lam + 3.0) / np.sqrt(np.pi)) * (gamma_fn(lam + 2.5) / gamma_fn(lam + 4.0))
+def shuvaev_Rg_xi(lam):
+    """Exact leading-edge Shuvaev skewness factor relative to forward-GPD limit xi*g(xi):
+    H^g(xi,xi)/[xi*g(xi)] = 2^(-lam)*R_g(lam) = 2^(lam+3)/sqrt(pi) * Gamma(lam+5/2)/Gamma(lam+4),
+    where R_g(lam) = H^g(xi,xi)/[(2*xi)*g(2*xi)] is the standard LO x_LO=2*xi factor (hep-ph/9902410)."""
+    return (2.0**(lam + 3.0) / np.sqrt(np.pi)) * (gamma_fn(lam + 2.5) / gamma_fn(lam + 4.0))
+
+_SHUV_GL_U, _SHUV_GL_WU = np.polynomial.legendre.leggauss(28)
+_SHUV_U = 0.5 * (_SHUV_GL_U + 1.0); _SHUV_WU = 0.5 * _SHUV_GL_WU
+_SHUV_GL_S, _SHUV_GL_WS = np.polynomial.legendre.leggauss(28)
+_SHUV_S = 0.5 * (_SHUV_GL_S + 1.0); _SHUV_WS = 0.5 * _SHUV_GL_WS
+
+def shuvaev_gpd_pair(x_arr, xi, xg_sp, xs_sp, x_min):
+    """Exact Shuvaev integral transform (Eskola et al. 2303.03007 Eqs. 15-16) for H^g(x,xi) and x*H^{q,S}(x,xi) on x>=xi."""
+    dg = xg_sp.derivative(); ds = xs_sp.derivative()
+    x_arr = np.atleast_1d(np.asarray(x_arr, dtype=float))
+    x_eff = np.maximum(x_arr, xi)[:, None]
+    denom_x = x_eff + xi * (1.0 - 2.0 * _SHUV_S[None, :])
+    y_mat = 4.0 * _SHUV_S[None, :] * (1.0 - _SHUV_S[None, :]) / denom_x
+    out_g = np.zeros_like(x_arr); out_q = np.zeros_like(x_arr)
+    for ix in range(len(x_arr)):
+        if x_arr[ix] < xi * (1.0 - 1e-12): continue
+        m = y_mat[ix] > 1.0
+        yv = y_mat[ix, m]; dxv = denom_x[ix, m]; wsv = _SHUV_WS[m]
+        etamax = np.log(1.0 + np.sqrt(yv - 1.0))[:, None]
+        eta = etamax * _SHUV_U[None, :]; t = np.expm1(eta)
+        xp = (1.0 + t * t) / yv[:, None]
+        ln_xp = np.log(np.clip(xp, x_min, 1.0))
+        jac = (2.0 / yv[:, None]) * _SHUV_WU[None, :] * np.exp(eta) * etamax / (xp**3)
+        ig_in = np.sum(jac * (2.0 * xg_sp(ln_xp) - dg(ln_xp)), axis=1)
+        iq_in = np.sum(jac * (2.0 * xs_sp(ln_xp) - ds(ln_xp)), axis=1)
+        out_g[ix] = np.sum(wsv * (2.0 / np.pi) * (dxv / yv) * ig_in)
+        out_q[ix] = x_arr[ix] * np.sum(wsv * (2.0 / np.pi) * (1.0 / yv) * iq_in)
+    return out_g, out_q
 
 # =============================================================================
 # 5. Main End-to-End Verification Suite
@@ -5700,6 +5731,10 @@ def main():
     # SECTION 4: Exact NLO Multi-Family Evaluation vs CMS PRL 2026 Upsilon(1S)
     # -------------------------------------------------------------------------
     print("\n[4] ALL FIVE GLOBAL nPDF FAMILIES VS CMS PRL 2026 COHERENT Upsilon(1S) + SYSTEMATICS")
+    print("  Convention: Baseline S_Upsilon values below use the forward-GPD limit (Shuvaev skewness NOT applied,")
+    print("  matching Eskola et al. 2303.03007 Fig. 7 'nPDF' and Fit I). Headline pulls include a D'Agostini-free")
+    print("  log-normal +/-20% IA baseline uncertainty (CMS 2604.05814 explicitly omits IA uncertainty from S_Upsilon);")
+    print("  Shuvaev-rescaled S_Upsilon and IA-inclusive pulls are reported explicitly for all five sets below.")
     pb_geom_ups = NuclearGeometry(208, 82, 1.12 * 208**(1/3) - 0.86 * 208**(-1/3), 0.546, 0.0, sigma_NN_mb=90.0, need_flux=True)
     def dsdt_gp_kryshen(W):
         return 0.902 * (1.0 - (M_UPS + M_N)**2 / W**2)**1.5 * (W / 100.0)**(2.0 * 0.447)
@@ -5789,13 +5824,81 @@ def main():
     y_kr_1 = HEPDATA["CMS2026_Upsilon_Table1"]["dsig_dy_ub"][0] / ups_bins[0][1]
     e_kr_1 = float(np.hypot(HEPDATA["CMS2026_Upsilon_Table1"]["dsig_stat"][0], HEPDATA["CMS2026_Upsilon_Table1"]["dsig_syst"][0])) / ups_bins[0][1]
 
+    def eff_lam(arr2xN, x0=xi_mid):
+        gf, _ = make_pdf_pair(arr2xN)
+        x1, x2 = max(x0 / 1.5, x_knots[0]), min(x0 * 1.5, 0.9)
+        return -(np.log(float(gf(x2))) - np.log(float(gf(x1)))) / np.log(x2 / x1)
+
+    def eval_ups_S_shuvaev_node(nuc_arr, p_arr, as_val, paired_p=False):
+        q_bin0 = [NLOPhotoprodQuadrature(xi_n, m_b, m_b, m_b, as_val, nf=4, n_gl=32) for _, xi_n, _ in ups_bins[0][0]]
+        nmem = nuc_arr.shape[0]
+        out = np.zeros(nmem)
+        if not paired_p:
+            gp0, op0 = make_pdf_pair(p_arr)
+            denom = [abs(sum(q_bin0[ni].eval_amplitude(gp0, op0)))**2 for ni in range(len(ups_bins[0][0]))]
+            lam_p_n = [eff_lam(p_arr, xi_n) for _, xi_n, _ in ups_bins[0][0]]
+        for k in range(nmem):
+            gA, oA = make_pdf_pair(nuc_arr[k])
+            if paired_p:
+                gp, op = make_pdf_pair(p_arr[k])
+            num = 0.0
+            for ni, (wt, xi_n, _) in enumerate(ups_bins[0][0]):
+                d = abs(sum(q_bin0[ni].eval_amplitude(gp, op)))**2 if paired_p else denom[ni]
+                lp = eff_lam(p_arr[k], xi_n) if paired_p else lam_p_n[ni]
+                lA = eff_lam(nuc_arr[k], xi_n)
+                rsq_n = (shuvaev_Rg_xi(lA) / shuvaev_Rg_xi(lp))**2
+                num += wt * (abs(sum(q_bin0[ni].eval_amplitude(gA, oA)))**2 / d) * rsq_n
+            out[k] = num / ups_bins[0][1]
+        return out
+
+    # Verify exact Shuvaev transform Eq. (15) against analytic leading-edge factor 2^(-lam)*R_g(lam) on x^(-0.25)
+    _sp_pw = CubicSpline(ln_xk, x_knots**(-0.25))
+    _hg_pw, _hq_pw = shuvaev_gpd_pair([xi_mid], xi_mid, _sp_pw, _sp_pw, x_knots[0])
+    _hg_lim0, _hq_lim0 = shuvaev_gpd_pair([xi_mid], 1e-9, _sp_pw, _sp_pw, x_knots[0])
+    _rg_pw_num = float(_hg_pw[0] / (xi_mid**(-0.25)))
+    _rg_pw_an  = float(shuvaev_Rg_xi(0.25))
+    assert abs(_rg_pw_num - _rg_pw_an) < 1e-5
+    assert abs(_hg_lim0[0] / (xi_mid**(-0.25)) - 1.0) < 1e-5 and abs(_hq_lim0[0] / (xi_mid**(-0.25)) - 1.0) < 1e-5
+
+    def eval_exact_shuvaev_nlo_ratio(aA0, ap0, as_val):
+        """Exact full NLO Shuvaev nGPD/nPDF ratio across |y|<1 (Eskola 2303.03007 Eqs. 8, 12, 15)."""
+        spgA, spsA = CubicSpline(ln_xk, aA0[0]), CubicSpline(ln_xk, aA0[1])
+        spgP, spsP = CubicSpline(ln_xk, ap0[0]), CubicSpline(ln_xk, ap0[1])
+        def im_dglap(xi_v, xg_sp, xs_sp, use_shuv):
+            q = NLOPhotoprodQuadrature(xi_v, m_b, m_b, m_b, as_val, nf=4, n_gl=32)
+            if use_shuv:
+                g0, s0 = shuvaev_gpd_pair([xi_v], xi_v, xg_sp, xs_sp, x_knots[0])
+                g0, s0 = g0[0], s0[0]
+                ms = q.x_sub >= xi_v; mt = q.x_tail >= xi_v
+                gs, ss = shuvaev_gpd_pair(q.x_sub[ms], xi_v, xg_sp, xs_sp, x_knots[0])
+                gt, st = shuvaev_gpd_pair(q.x_tail[mt], xi_v, xg_sp, xs_sp, x_knots[0])
+                return float(q.wg0_arc.imag * g0 + np.sum(q.wg_sub[ms].imag * (gs - g0)) + np.sum(q.wg_tail[mt].imag * gt)
+                             + q.wq0_arc.imag * s0 + np.sum(q.wq_sub[ms].imag * (ss - s0)) + np.sum(q.wq_tail[mt].imag * st))
+            gfn = lambda x: xg_sp(np.log(np.clip(np.asarray(x, float), x_knots[0], 1.0)))
+            sfn = lambda x: xs_sp(np.log(np.clip(np.asarray(x, float), x_knots[0], 1.0)))
+            ig, iq = q.eval_amplitude(gfn, sfn)
+            return float(ig.imag + iq.imag)
+        def amp_sq_disp(xi_v, xg_sp, xs_sp, use_shuv):
+            eps = 1.04
+            im0 = im_dglap(xi_v, xg_sp, xs_sp, use_shuv)
+            imp = im_dglap(xi_v / eps, xg_sp, xs_sp, use_shuv)
+            imm = im_dglap(xi_v * eps, xg_sp, xs_sp, use_shuv)
+            slp = (np.log(abs(imp)) - np.log(abs(imm))) / (2.0 * np.log(eps))
+            return im0**2 * (1.0 + np.tan(0.5 * np.pi * slp)**2)
+        num_pdf = 0.0; num_gpd = 0.0
+        for wt, xi_n, _ in ups_bins[0][0]:
+            num_pdf += wt * (amp_sq_disp(xi_n, spgA, spsA, False) / amp_sq_disp(xi_n, spgP, spsP, False))
+            num_gpd += wt * (amp_sq_disp(xi_n, spgA, spsA, True)  / amp_sq_disp(xi_n, spgP, spsP, True))
+        return float(num_gpd / num_pdf)
+
     pulls = {}
-    for fname, S_arr, s_lo, s_hi, is_nn in [
-        ("EPPS21 (NLO)",   S_epps_mb, S_epps_lo[0,0], S_epps_hi[0,0], False),
-        ("nNNPDF3.0 (NLO)",S_nn_mb,   S_nn_lo0[0],    S_nn_hi0[0],    True),
-        ("nCTEQ15HQ (NLO)",S_nc_mb,   S_nc_lo0[0],    S_nc_hi0[0],    False),
-        ("TUJU21 (NLO)",   S_tjn_mb,  S_tjn_lo0[0],   S_tjn_hi0[0],   False),
-        ("TUJU21 (NNLO)",  S_tjnn_mb, S_tjnn_lo0[0],  S_tjnn_hi0[0],  False),
+    shuvaev_info = {}
+    for fname, S_arr, s_lo, s_hi, is_nn, aA0, ap0, nuc_full, p_full, asv, pp in [
+        ("TUJU21 (NNLO)",  S_tjnn_mb, S_tjnn_lo0[0],  S_tjnn_hi0[0],  False, arrs["ups_tjnn_pb_mb"][0],  arrs["ups_tjnn_p_mb"],     arrs["ups_tjnn_pb_mb"],  arrs["ups_tjnn_p_mb"],  as_tjnn(m_b), False),
+        ("TUJU21 (NLO)",   S_tjn_mb,  S_tjn_lo0[0],   S_tjn_hi0[0],   False, arrs["ups_tjnlo_pb_mb"][0], arrs["ups_tjnlo_p_mb"],    arrs["ups_tjnlo_pb_mb"], arrs["ups_tjnlo_p_mb"], as_tjn(m_b),  False),
+        ("nCTEQ15HQ (NLO)",S_nc_mb,   S_nc_lo0[0],    S_nc_hi0[0],    False, arrs["ups_nc_pb_mb"][0],    arrs["ups_nc_p_mb"],       arrs["ups_nc_pb_mb"],    arrs["ups_nc_p_mb"],    as_nc(m_b),   False),
+        ("nNNPDF3.0 (NLO)",S_nn_mb,   S_nn_lo0[0],    S_nn_hi0[0],    True,  arrs["ups_nn_pb_mb"][0],    arrs["ups_nn_p_mb"][0],    arrs["ups_nn_pb_mb"],    arrs["ups_nn_p_mb"],    as_nn(m_b),   True),
+        ("EPPS21 (NLO)",   S_epps_mb, S_epps_lo[0,0], S_epps_hi[0,0], False, arrs["ups_epps_mb"][0],     arrs["ups_ct18_mb"],       arrs["ups_epps_mb"],     arrs["ups_ct18_mb"],    as_ct18(m_b), False),
     ]:
         if is_nn:
             c1, p1, m1 = wstats_90(S_arr[1:, 0], np.ones(200)/200.0)
@@ -5805,32 +5908,60 @@ def main():
             c1, p1, m1 = asym_hessian_90(S_arr[:, 0])
             c2, p2, m2 = asym_hessian_90(S_arr[:, 1])
             sig_dn = m1 / 1.64485
-        pull_e    = (c1 - 0.25) / np.hypot(0.07, sig_dn)
         pull_logn = logn_ia_pull(c1, sig_dn, 0.25, 0.07, 0.20)
         pull_kr   = logn_ia_pull(c1, sig_dn, y_kr_1, e_kr_1, 0.20)
-        pulls[fname] = (c1, p1, m1, pull_e, pull_logn, pull_kr)
-        print(f"  {fname:16s}: S_bin1={c1:.3f}+{p1:.3f}-{m1:.3f} [scale {s_hi:.3f}..{s_lo:.3f}] | S_bin2={c2:.3f}+{p2:.3f}-{m2:.3f} | pull={pull_e:.2f}σ (logN 20% IA: {pull_logn:.2f}σ; vs Kryshen IA: {pull_kr:.2f}σ)")
-    assert pulls["TUJU21 (NLO)"][4] > 4.0 and pulls["TUJU21 (NNLO)"][4] > 4.1
+        pull_e    = (c1 - 0.25) / np.hypot(0.07, sig_dn)
+        rsq = float((shuvaev_Rg_xi(eff_lam(aA0)) / shuvaev_Rg_xi(eff_lam(ap0)))**2)
+        assert 0.97 < rsq < 1.00
+        c1_sh, p1_sh, m1_sh, sd_sh = c1 * rsq, p1 * rsq, m1 * rsq, sig_dn * rsq
+        pull_sh_logn = logn_ia_pull(c1_sh, sd_sh, 0.25, 0.07, 0.20)
+        pull_sh_kr   = logn_ia_pull(c1_sh, sd_sh, y_kr_1, e_kr_1, 0.20)
+        pull_sh_e    = (c1_sh - 0.25) / np.hypot(0.07, sd_sh)
+        # Cross-check node-by-node, member-by-member Shuvaev skewness across |y| < 1
+        S_sh_nd = eval_ups_S_shuvaev_node(nuc_full, p_full, asv, paired_p=pp)
+        if is_nn:
+            c1_nd, p1_nd, m1_nd = wstats_90(S_sh_nd[1:], np.ones(200)/200.0)
+            sd_nd = float(c1_nd - np.percentile(S_sh_nd[1:], 16))
+        else:
+            c1_nd, p1_nd, m1_nd = asym_hessian_90(S_sh_nd)
+            sd_nd = m1_nd / 1.64485
+        pull_nd_logn = logn_ia_pull(c1_nd, sd_nd, 0.25, 0.07, 0.20)
+        # Exact full NLO Shuvaev integral transform (Eskola 2303.03007 Eqs. 8, 12, 15) across |y| < 1
+        ex_rat = eval_exact_shuvaev_nlo_ratio(aA0, ap0, asv)
+        c1_ex = c1 * ex_rat; sd_ex = sig_dn * ex_rat
+        pull_ex_logn = logn_ia_pull(c1_ex, sd_ex, 0.25, 0.07, 0.20)
+        assert abs(pull_nd_logn - pull_sh_logn) < 0.05
+        assert abs(ex_rat - rsq) < 0.008 and abs(pull_ex_logn - pull_sh_logn) < 0.05
+        pulls[fname] = (c1, p1, m1, pull_e, pull_logn, pull_kr, sig_dn)
+        shuvaev_info[fname] = (rsq, c1_sh, p1_sh, m1_sh, pull_sh_logn, pull_sh_kr, pull_sh_e, c1_nd, pull_nd_logn, ex_rat, c1_ex, pull_ex_logn)
+        print(f"  {fname:16s} [fwd-GPD]: S_bin1={c1:.3f}+{p1:.3f}-{m1:.3f} [scale {s_hi:.3f}..{s_lo:.3f}] | S_bin2={c2:.3f}+{p2:.3f}-{m2:.3f} | IA-incl pull (logN 20%): {pull_logn:.2f}σ (vs Kryshen IA: {pull_kr:.2f}σ; CMS exp-only no-IA: {pull_e:.2f}σ)")
+    assert 4.0 < pulls["TUJU21 (NLO)"][4] < 4.15 and 4.15 < pulls["TUJU21 (NNLO)"][4] < 4.35
     assert pulls["TUJU21 (NLO)"][5] > 4.8 and pulls["TUJU21 (NNLO)"][5] > 5.0
+    assert 3.95 < shuvaev_info["TUJU21 (NLO)"][4] < 4.10 and 4.15 < shuvaev_info["TUJU21 (NNLO)"][4] < 4.30
     assert pulls["nCTEQ15HQ (NLO)"][4] > 3.3 and pulls["nNNPDF3.0 (NLO)"][4] > 1.9
     # Also check nCTEQ15HQ LHAPDF symm38 convention & Woods-Saxon geometry ±0.035 fm sensitivity
     e38_nc = float(np.sqrt(np.sum((S_nc_mb[1:, 0] - S_nc_mb[0, 0])**2)))
     pull_nc_38 = (S_nc_mb[0, 0] - 0.25) / np.hypot(0.07, e38_nc / 1.64485)
     pull_nc_38_logn = logn_ia_pull(S_nc_mb[0, 0], e38_nc / 1.64485, 0.25, 0.07, 0.20)
-    print(f"  nCTEQ15HQ LHAPDF symm38 check: S_bin1={S_nc_mb[0,0]:.3f}±{e38_nc:.3f} (pull={pull_nc_38:.2f}σ, logN 20% IA: {pull_nc_38_logn:.2f}σ)")
+    rsq_nc = shuvaev_info["nCTEQ15HQ (NLO)"][0]
+    pull_nc_38_sh_logn = logn_ia_pull(S_nc_mb[0, 0] * rsq_nc, (e38_nc / 1.64485) * rsq_nc, 0.25, 0.07, 0.20)
+    print(f"  nCTEQ15HQ LHAPDF symm38 check: S_bin1={S_nc_mb[0,0]:.3f}±{e38_nc:.3f} | IA-incl pull (logN 20%): {pull_nc_38_logn:.2f}σ (Shuvaev-rescaled: {S_nc_mb[0,0]*rsq_nc:.3f}, {pull_nc_38_sh_logn:.2f}σ; CMS exp-only no-IA: {pull_nc_38:.2f}σ)")
     ws_rel = abs(ia_ws_hi / ia_ws_nom - 1.0) * 100
     assert ws_rel < 2.0
     print(f"  Woods-Saxon R_Pb ±0.035 fm IA shift (|y|<1): {ia_ws_nom:.2f} -> {ia_ws_hi:.2f} ub ({ws_rel:.2f}%)")
 
-    # Shuvaev GPD Skewness Check & Positivity/KLP Unitarity Audit of nNNPDF3.0 & EPPS21
-    def eff_lam(arr2xN):
-        gf, _ = make_pdf_pair(arr2xN)
-        x1, x2 = xi_mid / 1.5, xi_mid * 1.5
-        return -(np.log(float(gf(x2))) - np.log(float(gf(x1)))) / np.log(x2 / x1)
-    for fn, aA, ap in [("EPPS21", arrs["ups_epps_mb"][0], arrs["ups_ct18_mb"]), ("nNNPDF3.0", arrs["ups_nn_pb_mb"][0], arrs["ups_nn_p_mb"][0]), ("nCTEQ15HQ", arrs["ups_nc_pb_mb"][0], arrs["ups_nc_p_mb"]), ("TUJU21NLO", arrs["ups_tjnlo_pb_mb"][0], arrs["ups_tjnlo_p_mb"])]:
-        rsq = (shuvaev_Rg(eff_lam(aA)) / shuvaev_Rg(eff_lam(ap)))**2
-        assert 0.91 < rsq < 0.99
-        print(f"  Shuvaev GPD skewness {fn:10s}: [Rg(lam_Pb)/Rg(lam_p)]^2 = {rsq:.4f} ({(rsq-1)*100:+.2f}%)")
+    # Shuvaev GPD Skewness Audit across ALL FIVE global nPDF families + IA uncertainty sensitivity scan
+    print(f"  Shuvaev GPD skewness check (NOT applied in fwd-GPD baseline; relative to xi*g(xi), R_tilde_g(lam)=2^(-lam)*R_g(lam); power-law check lam=0.25: num={_rg_pw_num:.6f} vs an={_rg_pw_an:.6f}):")
+    for fname in ["TUJU21 (NNLO)", "TUJU21 (NLO)", "nCTEQ15HQ (NLO)", "nNNPDF3.0 (NLO)", "EPPS21 (NLO)"]:
+        rsq, c1_sh, p1_sh, m1_sh, p_sh_ln, p_sh_kr, p_sh_e, c1_nd, p_nd_ln, ex_rat, c1_ex, p_ex_ln = shuvaev_info[fname]
+        print(f"    {fname:16s}: [R_tilde_g(Pb)/R_tilde_g(p)]^2={rsq:.4f} ({(rsq-1)*100:+.2f}%) -> S_bin1={c1_sh:.3f}+{p1_sh:.3f}-{m1_sh:.3f} | IA-incl pull: {p_sh_ln:.2f}σ (node: {c1_nd:.3f}/{p_nd_ln:.2f}σ; exact NLO nGPD/nPDF={ex_rat:.4f} -> {c1_ex:.3f}/{p_ex_ln:.2f}σ; Kryshen IA: {p_sh_kr:.2f}σ)")
+    print("  IA baseline uncertainty sensitivity scan for TUJU21 & nCTEQ15HQ (log-normal IA = 15%, 20%, 25%, 30%):")
+    for fname in ["TUJU21 (NNLO)", "TUJU21 (NLO)", "nCTEQ15HQ (NLO)"]:
+        c1, _, _, _, _, _, sd = pulls[fname]
+        rsq = shuvaev_info[fname][0]
+        scan_f = " | ".join(f"{int(s*100)}%={logn_ia_pull(c1, sd, 0.25, 0.07, s):.2f}σ" for s in (0.15, 0.20, 0.25, 0.30))
+        scan_s = " | ".join(f"{int(s*100)}%={logn_ia_pull(c1*rsq, sd*rsq, 0.25, 0.07, s):.2f}σ" for s in (0.15, 0.20, 0.25, 0.30))
+        print(f"    {fname:16s} fwd-GPD: {scan_f}  ||  Shuvaev: {scan_s}")
 
     # Audit nNNPDF3.0 replicas & EPPS21 worst-case 90% CL directions at Q0^2 = 2.4 GeV^2
     x_q0_all = arrs["x_q0_all"]  # 6 CMS23 + 9 ALICE23 + 25 pos + 6 tgt
@@ -5938,7 +6069,7 @@ def main():
         p_raw = (sval - 0.25) / 0.07
         p_ln  = logn_ia_pull(sval, 0.0, 0.25, 0.07, 0.20)
         sr, rg_v = sqrt_rpr_mid[cname]
-        print(f"    {cname:32s}: S_bin1={sval:.4f} (pull={p_raw:+.2f}σ, logN 20% IA={p_ln:.2f}σ) | W=217.92 NLO sqrt(R'R)={sr:.4f} vs Rg(9.30e-4)={rg_v:.4f}")
+        print(f"    {cname:32s}: S_bin1={sval:.4f} (IA-incl logN 20%: {p_ln:.2f}σ; CMS exp-only: {p_raw:+.2f}σ) | W=217.92 NLO sqrt(R'R)={sr:.4f} vs Rg(9.30e-4)={rg_v:.4f}")
     assert abs(s_epps_lin_mb - S_epps_mb[0, 0]) < 0.005
     assert 0.25 < s_klp_lin_mb < 0.30 and abs(s_klp_lin_mb - 0.25) / 0.07 < 0.6
     assert 0.37 < s_epps_glr125_mb < 0.42 and sqrt_rpr_mid["KLP soft floor      + DGLAP"][0] < 0.55
@@ -6094,7 +6225,7 @@ def main():
         print(f"      {lbl:16s}: chi2 {c0:5.2f}->{c1:5.2f}, P/T={Pp/33:.3f} | Rg(1e-3,22.4)={p1[0]:.3f}+{p1[1]:.3f}-{p1[2]:.3f}")
 
     # FIT II & Tolerance-Omission Diagnostic (T=33 vs Buggy T=1!)
-    print("  --- FIT II (LO-IA J/psi + NLO Upsilon) Incompatibility & T=1 Bug Diagnostic ---")
+    print("  --- FIT II (LO-IA J/psi + NLO Upsilon) Scheme-Mismatch & T=1 Bug Diagnostic ---")
     Y17_ep = np.hstack([S_epps_mb, arrs["Rg_pb_q0__epps"][:, :15]])
     Y17_nn = np.hstack([S_nn_mb[1:], arrs["Rg_pb_q0__nn"][1:, :15]])
     w_ep_II, B_ep_II, c0_II, c1_II, P_II = pz_hessian_profile(Y17_ep, y_comb, Cinv_comb, 33.0, True)

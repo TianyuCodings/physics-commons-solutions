@@ -1,8 +1,8 @@
 ==============================================================================
-PC-002297 VERIFICATION SUITE (REVISED)
+PC-002297 VERIFICATION SUITE (REVISION 2)
 ==============================================================================
 
-[1] 3D Hill-Limit Roche-Lobe Cutoff & Press-Teukolsky Tidal Energy
+[1] UNCONDITIONAL TEST I: 3D Hill-Limit Roche-Lobe Cutoff & Press-Teukolsky Tidal Energy
   Circular synchronous (e=0, Eggleton limit)      : x_L1=0.6934, beta_RLOF=0.4933 (rp/Rt<=2.027)
   Eccentric non-rotating (e->1, alpha_rot=0)      : x_L1=0.7937, beta_RLOF=0.5464 (rp/Rt<=1.830)
   Eccentric pseudo-sync (e=0.97, alpha_rot=1.97)  : x_L1=0.6315, beta_RLOF=0.4582 (rp/Rt<=2.182)
@@ -14,7 +14,7 @@ PC-002297 VERIFICATION SUITE (REVISED)
   Minimum donor radius: R_star >= 3.07 Rsun (M*/Msun)^(1/3)
   Density excess factor: 0.5 Msun MS = 97.6x; 1.0 Msun MS = 29.1x
 
-[2] Full Joint Posterior & Eccentricity Propagation (arXiv:2609.38694)
+[2] UNCONDITIONAL TEST I (cont.): Full Joint Posterior & Eccentricity Propagation (arXiv:2609.38694)
   Published 68% CI sigma[log10(r0/Rt)] = 0.2280 -> inferred rho(logM, log r0/rg) = -0.698
   Direct from 2609.38694 published marginal r_0/R_t(1Msun) = 12 +8/-5 (no rho assumption):
     e=0.99: 0.5 Msun P=0.0027 (2.78sig) | 1.0 Msun P=0.0222 (2.01sig)
@@ -33,7 +33,7 @@ PC-002297 VERIFICATION SUITE (REVISED)
     e=0.97: 0.5 Msun P=0.0184 (MC 0.0182, 2.09sig) | 1.0 Msun P=0.0601 (MC 0.0597, 1.55sig)
     e=0.50: 0.5 Msun P=0.0072 (MC 0.0070, 2.45sig) | 1.0 Msun P=0.0278 (MC 0.0276, 1.91sig)
 
-[3] Orbital-Energy Normalization, Sec. 4.3 Escape-Hatch Tests, GR Precession & GW Drift
+[3] CONDITIONAL TEST I (timing): Orbital-Energy Normalization, Sec. 4.3 Hypotheses, GR Precession & GW Drift
   Intervals (E2->E8, d): [386.0, 346.0, 386.0, 408.0, 474.0, 809.0]
   Semi-major axes (AU):  [32.81, 30.5, 32.81, 34.04, 37.62, 53.73]
   Eccentricities:        [0.9715, 0.9693, 0.9715, 0.9725, 0.9751, 0.9826]
@@ -42,15 +42,15 @@ PC-002297 VERIFICATION SUITE (REVISED)
   Delta eps / (GM*/R*) [0.5Msun MS (cf. Yu+26 Fig. 9)]: [-0.18, 0.18, 0.086, 0.218, 0.621]
   Delta eps / (GM*/R*) [1Msun 3.5Rsun SG]:              [-0.593, 0.593, 0.285, 0.719, 2.051]
   Delta eps / (GM*/R*) [1Msun 10Rsun RGB]:              [-1.696, 1.696, 0.813, 2.055, 5.859]
-  Sec. 4.3 Escape Hatch A (missed return in E7->E8): 2*P(E6->E7) = 948 d > 809 d (deficit = 139 d)
+  Sec. 4.3 Hypothesis A (failed-disk return in E7->E8): 2*P(E6->E7) = 948 d > 809 d (deficit = 139 d)
     Equal split (404.5 d): Delta eps(474->404.5 d) = -4.157e14 erg/g -> -0.231 (0.5Msun MS), -0.763 (3.5Rsun SG), -2.179 (10Rsun RGB)
-  Sec. 4.3 Escape Hatch B (constant P_orb=380 d): step dtau=[6, -34, 6, 28, 94, 429] d, E4->E8 cumulative drift = +557 d (1.47 P_orb)
-  Sec. 4.3 Escape Hatch B (constant P_orb=386 d): step dtau=[0, -40, 0, 22, 88, 423] d, E4->E8 cumulative drift = +533 d (1.38 P_orb)
+  Sec. 4.3 Hypothesis B (constant P_orb=380 d): step dtau=[6, -34, 6, 28, 94, 429] d, E4->E8 cumulative drift = +557 d (1.47 P_orb)
+  Sec. 4.3 Hypothesis B (constant P_orb=386 d): step dtau=[0, -40, 0, 22, 88, 423] d, E4->E8 cumulative drift = +533 d (1.38 P_orb)
   GR apsidal precession at rp=1.4e13 cm (2998 rg): dphi=3.1891e-03 rad (0.183 deg)
   (1/8)*dphi^2 = 1.271e-06 << 1-e = 0.0285 -> R_SI = 64.68 AU (R_SI/r_ap = 0.99996)
   Peters (1964) GW drift (1Msun, P=380d, e=0.9712): dP/dt=-1.053e-10, Delta P/orbit=-4.003e-08 d/orbit
 
-[4] Exact FitTeD Soft-State Viscous-Timescale Inconsistency & Vertical Structure
+[4] UNCONDITIONAL TEST II: Exact FitTeD Soft-State Viscous-Timescale Inconsistency & Vertical Structure
   Steady SS (alpha=0.1, Mdot_Edd) at r0=6000 rg: Sigma=29073 g/cm^2, Tc=113718 K, H/R=0.0132, Pgas/Prad=1.44, t_visc=7119 d (19.5 yr)
   Steady SS (alpha=0.3, Mdot_Edd) at r0=6000 rg: Sigma=11549 g/cm^2, Tc=90053 K, H/R=0.0121, Pgas/Prad=1.25, t_visc=2828 d (7.7 yr)
   E2 (t_visc=26.54d, Teff=10800K): Sigma=232.3, Tc=31475K, H/R=0.0077, Pgas/Prad=0.93, alpha_req=  79.2, H/R_req(a=0.3)=0.125
@@ -67,7 +67,7 @@ PC-002297 VERIFICATION SUITE (REVISED)
     alpha_req = 45.8 (+26.6/-18.6), P(alpha>1)=0.9992, P(alpha>0.3)=0.9999
     H/R_req(a=0.3) = 0.130 (+0.066/-0.043), P(H/R_req>0.1)=0.7384
 
-[5] Stacked FitTeD Disk vs Soria+26 5-Epoch HST + 2022 Chandra (Conditional Low-State Test)
+[5] CONDITIONAL TEST II (low-state): Stacked FitTeD Disk vs Soria+26 5-Epoch HST + 2022 Chandra CI Check
   FitTeD Green's function mass conservation check (t=1 d): ratio = 1.000025
   2010: Lbol/LEdd=0.6145, kTmax=0.152 keV, Lx=1.69e+42 | F140 mod=3.99e+40, obs(Yu)=4.16e+40 (obs/mod=1.04, Soria=1.17) | F140/F300 mod=1.73, obs=1.84 | T(r0)=10501K | R(T>1e4)=3.09e+13
   2012: Lbol/LEdd=0.2358, kTmax=0.123 keV, Lx=5.12e+41 | F140 mod=2.16e+40, obs(Yu)=2.85e+40 (obs/mod=1.32, Soria=1.48) | F140/F300 mod=1.64, obs=2.23 | T(r0)=8527K | R(T>1e4)=2.41e+13
@@ -135,5 +135,5 @@ PC-002297 VERIFICATION SUITE (REVISED)
   Channel 3a (10 Msun HG donor): t_KH=1.0e+05 yr, Mdot_th=9.55e-05 Msun/yr vs Mdot_Edd(3000 Msun)=7.79e-05 Msun/yr
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 2.86 s
+ALL ASSERTIONS PASSED SUCCESSFULLY in 2.82 s
 ==============================================================================

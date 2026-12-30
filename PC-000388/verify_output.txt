@@ -9,34 +9,39 @@ STAGE 1: PUBLISHED BASELINE REPRODUCTIONS & AUDITS
 [1.5]  Bailey-Nilsson-Star (2609.33029, a*sig=10): Gamma(0) m=1:0.00479, m=1.2:0.00326, LV2(vc=0,4,8)=0.00306,0.00288,0.00214; disc(Om/a=0.9)=+0.0993
 
 ==============================================================================
-STAGE 2: THEOREM 1 -- UNIVERSAL FINITE-TIME UNRUH HEATING & QED DISCRIMINATOR
+STAGE 2: THEOREM 1 & 1b -- UNRUH HEATING & RESTRICTED BLACKBODY COOLING
 ==============================================================================
-[2.1]  Exact power-series proof of g_even^(4)(2t) > 0 verified: k=1,3 cancel identically; k=5 coeff = 64(15-pi^2) = 328.3453 > 0; P3(7) = 57.6529 > 0
-[2.2]  Global QED bound Delta_EM(x,w) >= (1/2) kappa_EM(x) w^2 verified: min ratio = 1.00005524 >= 1; kappa_EM(0+) = 2(pi^2/3 - 2) = 2.579736
-[2.3]  QED Unruh vs Static Blackbody sign-flip threshold: x_c = 5.969409171 (tanh(x_c/2) = x_c/6)
-       At a*sigma = 3.0: x=1.0: Unruh=1.0699, BB=0.5356 | x=2.0: Unruh=1.0694, BB=0.6609 | x=4.0: Unruh=1.0674, BB=0.8928 | x=5.5: Unruh=1.0652, BB=0.9751
-                         x=6.5: Unruh=1.0635, BB=1.0044 | x=8.0: Unruh=1.0608, BB=1.0280
+[2.1]  Exact power-series proof of g_even^(4)(2t) > 0 verified: k=1,3 cancel; k=5 coeff = 64(15-pi^2) = 328.3453 > 0; P3(7) = 57.6529 > 0
+[2.2]  Global QED bound Delta_EM(x,w) >= (1/2) kappa_EM(x) w^2 verified: min ratio = 1.00005524 >= 1; kappa_EM(0+) = 2.579736
+[2.3a] Theorem 1b global bound verified: M3 = g_BB'''(3.185559) = 3.29552343, M3/6 = 0.549254, 3/M3 = 0.910326; max R(x,w)/w^3 = 0.498026 <= M3/6
+[2.3b] Band-limited cooling threshold w_*(x) > x_c=5.969409: w_*(0+)=5.9694, w_*(1)=6.0216, w_*(3)=6.4322, w_*(5)=7.2218, w_*(x_c-)=7.7274
+[2.3c] Gaussian BB fast-switching heating (x=1): sigma*T=0.1 -> T_eff/T=1.8844, sigma*T=0.02 -> T_eff/T=9.4031
+       Exact Gaussian crossover sigma_c*T: x->0+:0.19203, x=1:0.19209 (2pi*sc=1.2069), x->x_c-:0.20473; x_max_gauss=6.8567
+       Sobolev proven Gaussian cooling bound: x=1: sigma*T > 0.3510 (2pi*s > 2.205), x=2: > 0.5074, x=3: > 0.9300
+       At 2pi*sigma*T = 3.0 (sigma*T=0.4775 > 0.3510), x=1: Unruh=1.0699 (>1) vs BB=0.5356 (<1)
+       Compact windows (x=1, eta=2pi*T_dur*T): Hann: exact eta_c=6.06, Sobolev suff>11.09 | (1-s^2)^2: exact eta_c=5.97, Sobolev suff>10.89 | BH: exact eta_c=8.30, Sobolev suff>15.18
 
 ==============================================================================
-STAGE 3: THEOREM 2 -- VARIATIONAL OPTIMAL SWITCHING & UNIVERSAL RAPIDITY BOUNDS
+STAGE 3: THEOREM 2 -- PROVEN LOWER BOUNDS VS. RAYLEIGH-RITZ ESTIMATES
 ==============================================================================
-[3.1]  Scalar monotonicity Lemma & (-Delta)^(1/2) ground state verified: lambda_1^(1/2) = 1.15777418 (exact 1.15777388)
-[3.2]  Non-asymptotic bounds verified <= exact optima across all (x, eta); leading constants: Scalar pi^4/3=32.4697 (eta=100: 31.7238), QED pi^2(pi^2-6)/3=12.7305 (eta=100: 13.0992), ratio=2.551x
-[3.3]  Exact Universal Rapidity Lower Bounds (Criterion B: eps_T <= eps_max):
-       Scalar eps<=0.10 | x=0.1:16.73 (g=2.14e+03) | x=1.0:16.67 (g=2.09e+03) | x=3.0:16.29 (g=1.72e+03) | x=5.0:15.72 (g=1.30e+03)
-       Scalar eps<=0.05 | x=0.1:24.23 (g=9.13e+04) | x=1.0:24.12 (g=8.66e+04) | x=3.0:23.39 (g=6.01e+04) | x=5.0:22.34 (g=3.55e+04)
-       Scalar eps<=0.01 | x=0.1:55.79 (g=6.50e+11) | x=1.0:55.44 (g=5.47e+11) | x=3.0:53.05 (g=1.65e+11) | x=5.0:49.67 (g=3.06e+10)
-       QED    eps<=0.10 | x=0.1:11.98 (g=2.00e+02) | x=1.0:11.98 (g=2.00e+02) | x=3.0:11.98 (g=2.00e+02) | x=5.0:11.97 (g=1.98e+02)
-       QED    eps<=0.05 | x=0.1:16.87 (g=2.31e+03) | x=1.0:16.87 (g=2.30e+03) | x=3.0:16.83 (g=2.25e+03) | x=5.0:16.75 (g=2.17e+03)
-       QED    eps<=0.01 | x=0.1:36.92 (g=5.19e+07) | x=1.0:36.88 (g=5.11e+07) | x=3.0:36.63 (g=4.50e+07) | x=5.0:36.17 (g=3.58e+07)
-[3.4]  Exact Universal Rapidity Lower Bounds (Criterion A: rate purity delta <= delta_max at x=1):
-       Scalar | d<=1.00: eta= 5.85 (g=9.33e+00) | d<=0.10: eta=21.37 (g=2.18e+04) | d<=0.05: eta=30.71 (g=2.33e+06) | d<=0.01: eta=70.04 (g=8.09e+14)
-       QED    | d<=1.00: eta= 4.50 (g=4.80e+00) | d<=0.10: eta=15.07 (g=9.38e+02) | d<=0.05: eta=21.12 (g=1.92e+04) | d<=0.01: eta=46.14 (g=5.21e+09)
+[3.1]  Scalar monotonicity Lemma & (-Delta)^(1/2) ground state verified: lambda_1^(1/2) = 1.15777391 (exact 1.15777388)
+[3.2]  Two-sided sandwich LB <= exact inf <= RR(2M) <= RR(M) verified across all (x, eta); leading constants: Scalar pi^4/3=32.4697, QED pi^2(pi^2-6)/3=12.7305 (ratio=2.551x)
+[3.3]  Criterion B (eps_T <= eps_max): Proven Analytical Lower Bound [eta_LB] vs. Rayleigh-Ritz Upper Estimate [eta_RR]:
+       QED    eps<=0.10 | x=0.1: LB= 9.88, RR=11.98 | x=1.0: LB= 9.85, RR=11.98 | x=3.0: LB= 9.61, RR=11.98 | x=5.0: LB= 9.17, RR=11.97
+       QED    eps<=0.05 | x=0.1: LB=15.00, RR=16.87 | x=1.0: LB=14.96, RR=16.87 | x=3.0: LB=14.69, RR=16.83 | x=5.0: LB=14.19, RR=16.75
+       QED    eps<=0.01 | x=0.1: LB=35.26, RR=36.92 | x=1.0: LB=35.20, RR=36.88 | x=3.0: LB=34.72, RR=36.63 | x=5.0: LB=33.85, RR=36.17
+       Scalar eps<=0.10 | x=0.1: LB=11.80, RR=16.73 | x=1.0: LB= 9.38, RR=16.67 | x=3.0: LB= 6.14, RR=16.29 | x=5.0: LB= 4.43, RR=15.72
+       Scalar eps<=0.05 | x=0.1: LB=17.15, RR=24.23 | x=1.0: LB=13.74, RR=24.12 | x=3.0: LB= 9.26, RR=23.39 | x=5.0: LB= 6.94, RR=22.34
+       Scalar eps<=0.01 | x=0.1: LB=39.78, RR=55.79 | x=1.0: LB=32.19, RR=55.44 | x=3.0: LB=22.38, RR=53.05 | x=5.0: LB=17.40, RR=49.67
+       Basis-doubling convergence (M=12->24 QED, M=14->28 Scalar): max |Delta eta_RR| = 4.59e-05 (QED), 1.15e-05 (Scalar); chi_opt(x=1,eta=16.87) duty ||chi||^2/eta=0.4568, F_ref/(eta*W)=0.5064
+[3.4]  Criterion A (rate purity delta <= delta_max at x=1): Proven LB vs. Rayleigh-Ritz Estimate:
+       Scalar | d<=1.00: LB= 3.16, RR= 5.85 | d<=0.10: LB=12.12, RR=21.37 | d<=0.05: LB=17.61, RR=30.71 | d<=0.01: LB=40.80, RR=70.04
+       QED    | d<=1.00: LB=n/a, RR= 4.50 | d<=0.10: LB=13.11, RR=15.07 | d<=0.05: LB=19.30, RR=21.12 | d<=0.01: LB=44.48, RR=46.13
 [3.5]  Window comparison at eta=20 (Scalar eps_T):
        Hann cos^2       | x= 1.0:0.1012 | x= 5.0:0.0801 | x=15.0:0.0510 | x=25.0:0.3192
-       Blackman-Harris  | x= 1.0:0.1807 | x= 5.0:0.1488 | x=15.0:0.0723 | x=25.0:0.0913
+       Blackman-Harris  | x= 1.0:0.1807 | x= 5.0:0.1488 | x=15.0:0.0723 | x=25.0:0.0651
        Gevrey C_0^inf   | x= 1.0:0.0915 | x= 5.0:0.0816 | x=15.0:0.1726 | x=25.0:0.4834
-       Optimal chi_opt  | x= 1.0:0.0712 | x= 5.0:0.0623 | x=15.0:0.0426 | x=25.0:0.0341
+       RR chi_opt       | x= 1.0:0.0712 | x= 5.0:0.0623 | x=15.0:0.0426 | x=25.0:0.0341
 [3.6]  Gap-adaptive (1-s^2)^(gamma*x) large-x Debye saturation at eta=20: gamma_opt=0.2034, eps_T(x->inf)=0.03981
 
 ==============================================================================
@@ -55,20 +60,33 @@ STAGE 4: NON-STATIONARY FINITE-DURATION ACCELERATION & QED JERK ANISOTROPY
 [4.4]  Ramp-crossing regime (Ta=10, tr=0.3, sig_sw=6): Scalar dilution cooling T/Tu(x=0.5)=0.8670 < 1; QED jerk anisotropy at x=6: T_Ex/Tu=1.0763 vs T_Ez/Tu=1.0239 (Ex/Ez - 1 = +0.331)
 
 ==============================================================================
-STAGE 5: TRIPLE-LOCKED PHYSICAL FEASIBILITY & AMBIENT BACKGROUND AUDIT
+STAGE 5: PHYSICAL FEASIBILITY & EXACT AMBIENT TEMPERATURE AUDIT
 ==============================================================================
-[5.1]  Boosted ambient bath (x=1, eta=16.87): T_U=1K/T_lab=0.05K: stat=3.54e-09 vs turnaround=8.85e-04 (2.5e+05x blueshift); T_lab=300K: T_U=100K->2.05, T_U=1000K->0.0529
-[5.2]  Laser half-cycle coherence bound: a0 >= 2931 (5% QED KMS), a0 >= 253 (10% QED KMS); at a0=100, eta_max=10.11 < 11.98
-[5.3]  Exact OBI ionization ceiling on single-shot E1 P_exc (x=1, eta=16.87): He+ (Q=1,Z=2,A=4) <= 5.12e-20, U91+ (Q=91,Z=92,A=238) <= 5.36e-13
-[5.4]  Quantitative platform audit (5% QED KMS: eta_min=16.87, gamma_sym=2303):
-       Deswal et al. 2025 (cavity)   | T_U=4.06e-11 K | eta_av=9.43e-05 | L_req=2.07e+10 m | P_exc=5.40e-37 | dE_L/mc2=3.5e-21
-       Scully et al. 2003 (cavity)   | T_U=1.22e-04 K | eta_av=1.63e-01 | L_req=6.90e+03 m | P_exc=4.86e-24 | dE_L/mc2=1.1e-14
-       SLAC RF Linac (e-, 50 MV/m)   | T_U=3.57e-02 K | eta_av=2.66e+01 | L_req=2.35e+01 m | P_exc=1.11e-23 | dE_L/mc2=3.1e-12
-       PWFA (e-, 100 GV/m, B=53T)    | T_U=7.13e+01 K | eta_av=2.58e+01 | L_req=1.18e-02 m | P_exc=4.45e-17 | dE_L/mc2=6.2e-09
-       Vacuum TV/m (e-, 1 TV/m)      | T_U=7.13e+02 K | eta_av=2.11e+01 | L_req=1.18e-03 m | P_exc=4.45e-15 | dE_L/mc2=6.2e-08
-       Next-gen (e-, 0.01 E_S)       | T_U=9.44e+06 K | eta_av=2.63e+01 | L_req=8.89e-08 m | P_exc=7.79e-07 | dE_L/mc2=8.2e-04
-[5.5]  Collinear E||B electron-spin benchmark (100 GV/m): T_U=71.32 K, B_parallel(x=1)=53.09 T, L_req(5% sym)=0.0118 m
+[5.1a] Cryogenic turnaround blueshift (T_U=1K, T_lab=0.05K, x=1, eta=16.87): stat=3.54e-09 vs sym=8.85e-04 (2.5e+05x)
+[5.1b] Exact environment-temperature audit at 100 GV/m (T_U=71.32 K, eta=16.87):
+       x=1, T_lab=300.0 K | CM scalar n/nU=3.0504e+00 | EM_perp n/nU=3.4207e+00 | QED burst/U=5.7968e-01 (dT/T_U=3.5855e-01) | Sc burst/U=3.1588e+00
+       x=1, T_lab= 77.0 K | CM scalar n/nU=5.2897e-01 | EM_perp n/nU=6.1669e-01 | QED burst/U=5.6699e-02 (dT/T_U=3.5739e-02) | Sc burst/U=5.4075e-01
+       x=1, T_lab= 20.0 K | CM scalar n/nU=4.5675e-02 | EM_perp n/nU=6.0462e-02 | QED burst/U=4.1766e-03 (dT/T_U=2.6395e-03) | Sc burst/U=7.2397e-02
+       x=1, T_lab=  4.2 K | CM scalar n/nU=1.2902e-03 | EM_perp n/nU=1.9224e-03 | QED burst/U=1.8627e-04 (dT/T_U=1.1775e-04) | Sc burst/U=5.4338e-03
+       x=1 T_lab ceilings: scalar n/nU<=5%:20.85 K, <=1%:10.26 K | QED burst dT/T_U<=5%:92.43 K, <=1%:39.42 K
+       x=5, T_lab=300.0 K | CM scalar n/nU=3.0984e+01 | EM_perp n/nU=3.6636e+01 | QED burst/U=1.7883e+01 (dT/T_U=1.2983e+00) | Sc burst/U=3.7717e+01
+       x=5, T_lab= 77.0 K | CM scalar n/nU=2.1828e+00 | EM_perp n/nU=2.9957e+00 | QED burst/U=1.5538e+00 (dT/T_U=2.2764e-01) | Sc burst/U=3.5062e+00
+       x=5, T_lab= 20.0 K | CM scalar n/nU=9.8930e-02 | EM_perp n/nU=1.4749e-01 | QED burst/U=1.0680e-01 (dT/T_U=2.0564e-02) | Sc burst/U=1.5785e-01
+       x=5, T_lab=  4.2 K | CM scalar n/nU=2.4043e-03 | EM_perp n/nU=3.6053e-03 | QED burst/U=4.7021e-03 (dT/T_U=9.3275e-04) | Sc burst/U=7.9533e-03
+       x=5 T_lab ceilings: scalar n/nU<=5%:14.89 K, <=1%:7.54 K | QED burst dT/T_U<=5%:31.86 K, <=1%:13.84 K
+[5.1c] Room-temperature (300 K) scaling: 1 TV/m gives QED dT/T_U=0.0059 (x=1), 0.0447 (x=5); <=1% across [1,5] requires E >= 2.17 TV/m (T_U >= 1546 K)
+       Unidirectional ramp (100 GV/m, 300 K, gamma_in=cosh(6)=202): L_uni = 2.18e+04 m (vs 1.17 cm turnaround); ramp-avg n/nU = 0.0013/0.0191 (CM scalar x=1/5), 0.0020/0.0286 (EM_perp x=1/5)
+[5.2]  Laser half-cycle impulse bound a0 >= sinh(eta/2) (x=1 QED, f_QED(1)=0.09497): 5% KMS: a0 >= 888 (proven LB) / 2299 (RR opt); 10% KMS: a0 >= 68.9 (proven LB) / 200 (RR opt); a0=100 -> eta_max=10.60
+[5.3]  Exact OBI ionization ceiling on single-shot E1 P_exc (x=1, eta_RR=16.87): He+ <= 5.12e-20, U91+ <= 5.36e-13
+[5.4]  Quantitative platform audit (5% QED KMS at x=1: proven LB eta=14.96/gam=888; RR opt eta=16.87/gam=2299):
+       Deswal et al. 2025 (cavity)     | T_U=4.06e-11 K | eta_av=9.43e-05 | L_LB=7.97e+09 m | L_RR=2.07e+10 m | P_exc=5.40e-37 | dE_L/mc2=3.5e-21
+       Scully et al. 2003 (cavity)     | T_U=1.22e-04 K | eta_av=1.63e-01 | L_LB=2.66e+03 m | L_RR=6.89e+03 m | P_exc=4.86e-24 | dE_L/mc2=1.1e-14
+       SLAC RF Linac (e-, 50 MV/m)     | T_U=3.57e-02 K | eta_av=2.66e+01 | L_LB=9.06e+00 m | L_RR=2.35e+01 m | P_exc=1.11e-23 | dE_L/mc2=3.1e-12
+       Cryo-vacuum 100 GV/m (e- spin)  | T_U=7.13e+01 K | eta_av=2.58e+01 | L_LB=4.53e-03 m | L_RR=1.17e-02 m | P_exc=4.45e-17 | dE_L/mc2=6.2e-09
+       Vacuum 1 TV/m (e- spin)         | T_U=7.13e+02 K | eta_av=2.11e+01 | L_LB=4.53e-04 m | L_RR=1.17e-03 m | P_exc=4.45e-15 | dE_L/mc2=6.2e-08
+       Next-gen 0.01 E_S (e- spin)     | T_U=9.44e+06 K | eta_av=2.63e+01 | L_LB=3.42e-08 m | L_RR=8.88e-08 m | P_exc=7.79e-07 | dE_L/mc2=8.2e-04
+[5.5]  Collinear E||B electron-spin benchmark (100 GV/m): T_U=71.32 K, B_parallel(x=1)=53.09 T, L_LB=4.53 mm, L_RR=1.17 cm; requires T_lab <= 31.9 K (<=5% QED bias) / <= 13.8 K (<=1% QED bias) across x in [1,5]
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED (elapsed: 1.00 s)
+ALL VERIFICATION ASSERTIONS PASSED (elapsed: 3.00 s)
 ==============================================================================

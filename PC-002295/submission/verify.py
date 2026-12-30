@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-002295 (PC-2295), Revision 1 (addressing Issue #11700):
+Verification suite for PC-002295 (PC-2295), Revision 2 (addressing Issue #11700):
 Mode identification of high-frequency quasi-periodic oscillations and large X-ray
 modulations in magnetar giant flares.
 
@@ -39,6 +39,9 @@ Modules:
        with quadrature convergence, untwisted-dipole mirror symmetry, phase-velocity surfing proof,
        moving r_res(t) check, azimuthal field-line twist check, and parameter sensitivity sweeps
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 import time
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -1021,6 +1024,7 @@ def run_module_2(s1, s1_fixed_sig, s1_mode_data):
         print(f"      uniform  (G={Gu:6.2f}, fixed-Br Sig): n=1=[{tu1[0]:6.2f},{tu1[1]:5.2f},{tu1[2]:5.2f}] s | "
               f"n=3=[{tu3[0]:5.2f},{tu3[1]:5.2f},{tu3[2]:5.2f}] s")
         assert 19.0 < 1.0 / f_cap < 71.0
+        assert Gu > 20.0 and min(tu1) > 1.3 and min(tu3) > 0.6
         # Mode-weighted using each mode's own self-consistent dipole-weighted Sigma_eff (for m=1 and ell2_m0)
         for mname in ('ell1_m1', 'ell2_m1', 'ell2_m0', 'ell3_m0'):
             Gm = compute_open_dilution(mname, R_op)
@@ -1029,6 +1033,10 @@ def run_module_2(s1, s1_fixed_sig, s1_mode_data):
             t3_m = [Gm * 8.0 * np.pi * c * s1_mode_data[(sig_key_mode, B, 3)]['Sig_eff'] / B**2 for B in (8e14, 1.5e15, 2.0e15)]
             print(f"      {mname:8s} (G={Gm:6.2f}, mode Sig):    n=1=[{t1_m[0]:6.2f},{t1_m[1]:5.2f},{t1_m[2]:5.2f}] s | "
                   f"n=3=[{t3_m[0]:5.2f},{t3_m[1]:5.2f},{t3_m[2]:5.2f}] s")
+            # Assert global open-field lifetimes strictly exceed isolated polar-cap column drain times
+            assert Gm > 9.0 and min(t1_m) > 0.48 and min(t3_m) > 0.18
+            if R_op == 35.0 and mname == 'ell2_m0':
+                assert Gm > 650.0 and t1_m[0] > 120.0
 
     # 2D. Combined exterior damping ceilings (closed continuum + global open caps, f_core = 0)
     print("\n--- 2D. Combined Exterior Damping Ceilings (f_core = 0): Closed Continuum + Global Open Polar Caps ---")

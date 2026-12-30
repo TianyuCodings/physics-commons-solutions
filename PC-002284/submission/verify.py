@@ -5,13 +5,21 @@ Conditions for spontaneous delayed detonation in near-Chandrasekhar Type Ia supe
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network calls.
 Reproduces all thermodynamic benchmarks, hydrostatic WD profiles, pre-expansion budgets,
-hydrodynamic and MHD-tDDT regime boundaries, continuous-eta flux-freezing threshold curves
-(including exact peaks, first-unblocking trajectories, and redefined normal-ejecta
-delayed-detonation windows via the running-maximum criterion), and quantitative audits
-of oxygen-flame DDT (Zhang et al. 2025) and mesoscale fuel preheat (Brooker et al. 2025;
-Learn et al. 2026).
+scale-specific central-density spreads of the prompt Stage-1 crossover (L = 16 km vs.
+L = 32 km), reconciled Kolmogorov OP2 grid-spacing scaling (u' ~ L_op^(1/3)) vs. separate
+Rayleigh-Taylor integral-scale closure sensitivity (u'_RT ~ L^(1/2)), hydrodynamic and
+MHD-tDDT regime boundaries, continuous-eta flux-freezing threshold curves (including exact
+peaks, first-unblocking trajectories, and redefined normal-ejecta delayed-detonation
+windows via the running-maximum criterion), and quantitative audits of oxygen-flame DDT
+(Zhang et al. 2025) and mesoscale fuel preheat (Brooker et al. 2025; Learn et al. 2026).
 """
 
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+import functools
 import time
 import numpy as np
 from scipy import integrate, optimize, interpolate
@@ -47,7 +55,14 @@ Q_Ni_14a = (483.9951 - 14.0 * 28.29566) * MeV  # 87.8559 MeV
 
 # Gauss-Legendre and Gauss-Laguerre nodes for relativistic Fermi-Dirac quadrature
 GL_X, GL_W = np.polynomial.legendre.leggauss(48)
+GL_U = 0.5 * (GL_X + 1.0)
+GL_HW = 0.5 * GL_W
 GLAG_X, GLAG_W = np.polynomial.laguerre.laggauss(48)
+GLAG_EXP = np.exp(-GLAG_X)
+GLAG_FE = 1.0 / (1.0 + GLAG_EXP)
+PREF_N = (m_e * c / hbar)**3 / np.pi**2
+PREF_P = PREF_N * (m_e * c**2) / 3.0
+PREF_U = PREF_N * (m_e * c**2)
 
 
 # ==============================================================================
@@ -71,71 +86,89 @@ def dP_drho_cold(rho, Ye=0.5):
     x = (rho * Ye / (m_u * B_ch))**(1.0 / 3.0)
     return A_ch * (8.0 * x**4 / np.sqrt(1.0 + x**2)) * (x / (3.0 * rho))
 
+@functools.lru_cache(maxsize=131072)
 def fd_electron_eos(rho, T, Ye=0.5):
     """Relativistic Fermi-Dirac electron + positron EOS via Gauss quadrature."""
     n_e = rho * Ye / m_u
+    n_target = n_e / PREF_N
     xF = (n_e / B_ch)**(1.0 / 3.0)
     E_F_kin = m_e * c**2 * (np.sqrt(1.0 + xF**2) - 1.0)
     beta = k_B * T / (m_e * c**2)
-    pref_n = (m_e * c / hbar)**3 / np.pi**2
-    pref_P = pref_n * (m_e * c**2) / 3.0
-    pref_u = pref_n * (m_e * c**2)
+    inv_beta2 = 2.0 / beta
 
-    def eval_integrals(eta):
+    def eval_n_diff(eta):
         if eta > 0.0:
-            t1 = 0.5 * eta * (GL_X + 1.0)
-            w1 = 0.5 * eta * GL_W
-            f1 = 1.0 / (np.exp(np.clip(t1 - eta, -200.0, 200.0)) + 1.0)
-            g1 = 1.0 + beta * t1
-            p2_1 = beta * t1 * (2.0 + beta * t1)
-            p1 = np.sqrt(p2_1)
-            n1 = np.sum(w1 * beta * g1 * p1 * f1)
-            P1 = np.sum(w1 * beta * p2_1 * p1 * f1)
-            u1 = np.sum(w1 * (beta * t1) * beta * g1 * p1 * f1)
+            bt1 = (beta * eta) * GL_U
+            f1 = 1.0 / (np.exp(np.clip(eta * (GL_U - 1.0), -200.0, 200.0)) + 1.0)
+            p1 = np.sqrt(bt1 * (2.0 + bt1))
+            n1 = (beta * eta) * np.dot(GL_HW, (1.0 + bt1) * p1 * f1)
 
-            t2 = eta + GLAG_X
-            f2_e = 1.0 / (1.0 + np.exp(-GLAG_X))
-            g2 = 1.0 + beta * t2
-            p2_2 = beta * t2 * (2.0 + beta * t2)
-            p2 = np.sqrt(p2_2)
-            n2 = np.sum(GLAG_W * beta * g2 * p2 * f2_e)
-            P2 = np.sum(GLAG_W * beta * p2_2 * p2 * f2_e)
-            u2 = np.sum(GLAG_W * (beta * t2) * beta * g2 * p2 * f2_e)
-            ne, Pe, ue = n1 + n2, P1 + P2, u1 + u2
+            bt2 = beta * (eta + GLAG_X)
+            p2 = np.sqrt(bt2 * (2.0 + bt2))
+            n2 = beta * np.dot(GLAG_W, (1.0 + bt2) * p2 * GLAG_FE)
+            ne = n1 + n2
         else:
-            t2 = GLAG_X
-            f2_e = 1.0 / (np.exp(np.clip(-eta, -200.0, 200.0)) + np.exp(-GLAG_X))
-            g2 = 1.0 + beta * t2
-            p2_2 = beta * t2 * (2.0 + beta * t2)
-            p2 = np.sqrt(p2_2)
-            ne = np.sum(GLAG_W * beta * g2 * p2 * f2_e)
-            Pe = np.sum(GLAG_W * beta * p2_2 * p2 * f2_e)
-            ue = np.sum(GLAG_W * (beta * t2) * beta * g2 * p2 * f2_e)
+            bt2 = beta * GLAG_X
+            f2_e = 1.0 / (np.exp(np.clip(-eta, -200.0, 200.0)) + GLAG_EXP)
+            p2 = np.sqrt(bt2 * (2.0 + bt2))
+            ne = beta * np.dot(GLAG_W, (1.0 + bt2) * p2 * f2_e)
 
-        eta_p = -eta - 2.0 / beta
+        eta_p = -eta - inv_beta2
         if eta_p > -100.0:
-            tp = GLAG_X
-            fp_e = 1.0 / (np.exp(np.clip(-eta_p, -200.0, 200.0)) + np.exp(-GLAG_X))
-            gp = 1.0 + beta * tp
-            p2_p = beta * tp * (2.0 + beta * tp)
-            pp = np.sqrt(p2_p)
-            npos = np.sum(GLAG_W * beta * gp * pp * fp_e)
-            Ppos = np.sum(GLAG_W * beta * p2_p * pp * fp_e)
-            upos = np.sum(GLAG_W * (beta * tp + 2.0) * beta * gp * pp * fp_e)
+            btp = beta * GLAG_X
+            fp_e = 1.0 / (np.exp(np.clip(-eta_p, -200.0, 200.0)) + GLAG_EXP)
+            pp = np.sqrt(btp * (2.0 + btp))
+            npos = beta * np.dot(GLAG_W, (1.0 + btp) * pp * fp_e)
         else:
-            npos = Ppos = upos = 0.0
-        return pref_n * (ne - npos), pref_P * (Pe + Ppos), pref_u * (ue + upos)
+            npos = 0.0
+        return (ne - npos) - n_target
 
     eta0 = E_F_kin / (k_B * T)
-    lo = min(-40.0, eta0 - 15.0)
-    hi = max(40.0, eta0 + 15.0)
-    while eval_integrals(lo)[0] > n_e:
-        lo -= 40.0
-    while eval_integrals(hi)[0] < n_e:
-        hi = max(hi * 2.0, hi + 40.0)
-    eta = optimize.brentq(lambda e: eval_integrals(e)[0] - n_e, lo, hi, rtol=1e-12)
-    _, P_e, u_e = eval_integrals(eta)
-    return P_e, u_e
+    lo = eta0 - 5.0
+    hi = eta0 + 5.0
+    step = 10.0
+    while eval_n_diff(lo) > 0.0:
+        lo -= step
+        step *= 2.0
+    step = 10.0
+    while eval_n_diff(hi) < 0.0:
+        hi += step
+        step *= 2.0
+    eta = optimize.brentq(eval_n_diff, lo, hi, xtol=1e-11, rtol=1e-11)
+
+    if eta > 0.0:
+        bt1 = (beta * eta) * GL_U
+        f1 = 1.0 / (np.exp(np.clip(eta * (GL_U - 1.0), -200.0, 200.0)) + 1.0)
+        p2_1 = bt1 * (2.0 + bt1)
+        p1 = np.sqrt(p2_1)
+        P1 = (beta * eta) * np.dot(GL_HW, p2_1 * p1 * f1)
+        u1 = (beta * eta) * np.dot(GL_HW, bt1 * (1.0 + bt1) * p1 * f1)
+
+        bt2 = beta * (eta + GLAG_X)
+        p2_2 = bt2 * (2.0 + bt2)
+        p2 = np.sqrt(p2_2)
+        P2 = beta * np.dot(GLAG_W, p2_2 * p2 * GLAG_FE)
+        u2 = beta * np.dot(GLAG_W, bt2 * (1.0 + bt2) * p2 * GLAG_FE)
+        Pe, ue = P1 + P2, u1 + u2
+    else:
+        bt2 = beta * GLAG_X
+        f2_e = 1.0 / (np.exp(np.clip(-eta, -200.0, 200.0)) + GLAG_EXP)
+        p2_2 = bt2 * (2.0 + bt2)
+        p2 = np.sqrt(p2_2)
+        Pe = beta * np.dot(GLAG_W, p2_2 * p2 * f2_e)
+        ue = beta * np.dot(GLAG_W, bt2 * (1.0 + bt2) * p2 * f2_e)
+
+    eta_p = -eta - inv_beta2
+    if eta_p > -100.0:
+        btp = beta * GLAG_X
+        fp_e = 1.0 / (np.exp(np.clip(-eta_p, -200.0, 200.0)) + GLAG_EXP)
+        p2_p = btp * (2.0 + btp)
+        pp = np.sqrt(p2_p)
+        Ppos = beta * np.dot(GLAG_W, p2_p * pp * fp_e)
+        upos = beta * np.dot(GLAG_W, (btp + 2.0) * (1.0 + btp) * pp * fp_e)
+    else:
+        Ppos = upos = 0.0
+    return PREF_P * (Pe + Ppos), PREF_U * (ue + upos)
 
 def eos_full(rho, T, A_bar=96.0/7.0, Ye=0.5):
     P_e, u_e = fd_electron_eos(rho, T, Ye)
@@ -166,29 +199,35 @@ def nse_X_alpha(rho, T):
     K = np.exp(logK)
     return optimize.brentq(lambda x: x**14 + K * x - K, 0.0, 1.0, rtol=1e-12)
 
-def solve_carbon_isobaric(rho_f, T_f=1.0e8, X_C=0.5):
+@functools.lru_cache(maxsize=4096)
+def _solve_carbon_isobaric_cached(rho_f, T_f=1.0e8, X_C=0.5):
     """Fast direct isobaric carbon burn (C12 -> Mg24, O16 inert)."""
     A_f = 1.0 / (X_C / 12.0 + (1.0 - X_C) / 16.0)
     A_p = 1.0 / (X_C / 24.0 + (1.0 - X_C) / 16.0)
     q = X_C * (B_Mg24 - B_C12) * MeV / m_u
     P_f, e_f = eos_full(rho_f, T_f, A_bar=A_f)
     h_f = e_f + P_f / rho_f
-    T_hi = optimize.brentq(lambda T: eos_full(1e-3 * rho_f, T, A_bar=A_p)[0] - P_f, 1e8, 5e10) * 0.995
+    T_hi = optimize.brentq(lambda T: eos_full(1e-3 * rho_f, T, A_bar=A_p)[0] - P_f, 1e8, 5e10, rtol=1e-9) * 0.995
     def find_rho_iso(T):
         lr = optimize.brentq(lambda l: eos_full(10**l, T, A_bar=A_p)[0] - P_f,
-                             np.log10(1e-3 * rho_f), np.log10(rho_f))
+                             np.log10(1e-3 * rho_f), np.log10(rho_f), xtol=1e-10, rtol=1e-10)
         return 10**lr
     def res_h(T):
         rp = find_rho_iso(T)
         P, e = eos_full(rp, T, A_bar=A_p)
         return (e + P / rp) - (h_f + q)
-    T_p = optimize.brentq(res_h, min(1.0e9, 0.4 * T_hi), T_hi)
+    T_p = optimize.brentq(res_h, min(1.0e9, 0.4 * T_hi), T_hi, rtol=1e-10)
     rho_p = find_rho_iso(T_p)
     _, _, cs_p, _ = eos_cs(rho_p, T_p, A_bar=A_p)
     alpha = rho_f / rho_p
-    return dict(alpha=alpha, A=(alpha - 1.0) / (alpha + 1.0), T_p=T_p, cs_p=cs_p)
+    return (alpha, (alpha - 1.0) / (alpha + 1.0), T_p, cs_p)
 
-def solve_nse_isobaric(rho_f, T_f=1.0e8, X_C=0.5):
+def solve_carbon_isobaric(rho_f, T_f=1.0e8, X_C=0.5):
+    alpha, A, T_p, cs_p = _solve_carbon_isobaric_cached(float(rho_f), float(T_f), float(X_C))
+    return dict(alpha=alpha, A=A, T_p=T_p, cs_p=cs_p)
+
+@functools.lru_cache(maxsize=4096)
+def _solve_nse_isobaric_cached(rho_f, T_f=1.0e8, X_C=0.5):
     """Fast direct isobaric burn to Saha-NSE (Ni56 <-> 14 alpha)."""
     A_f = 1.0 / (X_C / 12.0 + (1.0 - X_C) / 16.0)
     B_f = X_C * B_C12 + (1.0 - X_C) * B_O16
@@ -199,22 +238,26 @@ def solve_nse_isobaric(rho_f, T_f=1.0e8, X_C=0.5):
         B_p = Xa * B_He4 + (1.0 - Xa) * B_Ni56
         A_p = 1.0 / (Xa / 4.0 + (1.0 - Xa) / 56.0)
         return (B_p - B_f) * MeV / m_u, A_p, Xa
-    T_hi = optimize.brentq(lambda T: eos_full(1e-3 * rho_f, T, A_bar=4.0)[0] - P_f, 1e8, 5e10) * 0.995
+    T_hi = optimize.brentq(lambda T: eos_full(1e-3 * rho_f, T, A_bar=4.0)[0] - P_f, 1e8, 5e10, rtol=1e-9) * 0.995
     def find_rho_iso(T):
         def fP(lr):
             _, Ap, _ = q_nse(10**lr, T)
             return eos_full(10**lr, T, A_bar=Ap)[0] - P_f
-        return 10**optimize.brentq(fP, np.log10(1e-3 * rho_f), np.log10(rho_f))
+        return 10**optimize.brentq(fP, np.log10(1e-3 * rho_f), np.log10(rho_f), xtol=1e-10, rtol=1e-10)
     def res_h(T):
         rp = find_rho_iso(T)
         q, Ap, _ = q_nse(rp, T)
         P, e = eos_full(rp, T, A_bar=Ap)
         return (e + P / rp) - (h_f + q)
-    T_p = optimize.brentq(res_h, min(2.0e9, 0.5 * T_hi), T_hi)
+    T_p = optimize.brentq(res_h, min(2.0e9, 0.5 * T_hi), T_hi, rtol=1e-10)
     rho_p = find_rho_iso(T_p)
     _, Ap_iso, Xa_iso = q_nse(rho_p, T_p)
     alpha = rho_f / rho_p
-    return dict(alpha=alpha, A=(alpha - 1.0) / (alpha + 1.0), T_p=T_p, Xa_iso=Xa_iso)
+    return (alpha, (alpha - 1.0) / (alpha + 1.0), T_p, Xa_iso)
+
+def solve_nse_isobaric(rho_f, T_f=1.0e8, X_C=0.5):
+    alpha, A, T_p, Xa_iso = _solve_nse_isobaric_cached(float(rho_f), float(T_f), float(X_C))
+    return dict(alpha=alpha, A=A, T_p=T_p, Xa_iso=Xa_iso)
 
 def solve_carbon_burn(rho_f, T_f, X_C=0.5):
     """Isobaric & constant-volume carbon burning (C12 -> Mg24, O16 inert)."""
@@ -526,9 +569,57 @@ for name in ['LOW', 'STD', 'HIGH']:
     print(f"  {name:4s}: eta in [{e1:.3f}, {e2:.3f}] (rho_c: {w['rho_c']/e1**3:.2e} -> {w['rho_c']/e2**3:.2e}; "
           f"M_IGE: {ige1:.3f} -> {ige2:.3f}, M_CO: {co1:.3f} -> {co2:.3f} Msun)")
 
-# Prompt hydrodynamic tDDT crossover radius r_cross across progenitors & OP2 stencil scales
-print("\n[Prompt Hydro tDDT Crossover] u'_RT(r, L) = C_RT sqrt(A_NSE g L) = U_CJ(rho), C_RT=0.5:")
+def find_first_crossing(r_cm, rho_arr, u_arr, ucj_arr, rho_min=1e7):
+    """Return first grid crossing index (for rho >= rho_min), discrete r_km, and linear-interpolated r_km."""
+    mask = rho_arr >= rho_min
+    idx = np.where((u_arr >= ucj_arr) & mask)[0][0]
+    r_disc_km = r_cm[idx] / 1e5
+    if idx > 0 and mask[idx - 1]:
+        d0 = u_arr[idx - 1] - ucj_arr[idx - 1]
+        d1 = u_arr[idx] - ucj_arr[idx]
+        frac = -d0 / (d1 - d0) if d1 != d0 else 0.0
+        r_interp_km = (r_cm[idx - 1] + frac * (r_cm[idx] - r_cm[idx - 1])) / 1e5
+    else:
+        r_interp_km = r_disc_km
+    return idx, r_disc_km, r_interp_km
+
+# Prompt hydrodynamic tDDT crossover radius r_cross across progenitors (L = 16 km vs L = 32 km)
+print("\n[Prompt Hydro tDDT Crossover & Progenitor Spread] u'_RT(r, L) = 0.5 sqrt(A_NSE g L) = U_CJ(rho):")
 prompt_results = {}
+prompt_by_L = {16.0: {}, 32.0: {}}
+for name in ['LOW', 'STD', 'HIGH']:
+    w = wds[name]
+    r, rho, g = w['r'], w['rho'], w['g']
+    r_gmax_km = r[np.argmax(g)] / 1e5
+    A_arr = interp_eos(0.5, 'NSE', 'A', rho)
+    al_arr = interp_eos(0.5, 'C', 'alpha', rho)
+    cs_arr = interp_eos(0.5, 'C', 'cs_p', rho)
+    sl_arr = 10**lSL_50_fn(np.log10(np.clip(rho, 1e7, 6e9)))
+    ucj_arr = (al_arr * sl_arr)**(2.0/3.0) * cs_arr**(1.0/3.0)
+    for L_km in [16.0, 32.0]:
+        u_rt = 0.5 * np.sqrt(A_arr * g * (L_km * 1e5))
+        idx, r_disc, r_interp = find_first_crossing(r, rho, u_rt, ucj_arr)
+        prompt_by_L[L_km][name] = (r_disc, r_interp, rho[idx], ucj_arr[idx]/1e5, g[idx], r_disc/r_gmax_km)
+        if L_km == 16.0:
+            HP0_cm = w['P'][idx] / (rho[idx] * g[idx])
+            prompt_results[name] = (r_disc, rho[idx], ucj_arr[idx]/1e5, g[idx], A_arr[idx], HP0_cm/1e5)
+        print(f"  {name:4s} (L={L_km:2.0f} km): r_cross={r_disc:5.1f} km (interp={r_interp:5.1f} km, r/r_gmax={r_disc/r_gmax_km:.2f}), "
+              f"rho_cross={rho[idx]:.2e} (rho/rho_c={rho[idx]/w['rho_c']:.2f}), U_CJ={ucj_arr[idx]/1e5:5.1f} km/s, g={g[idx]:.2e}")
+
+r_vals_16 = [prompt_by_L[16.0][k][0] for k in ['LOW', 'STD', 'HIGH']]
+r_vals_32 = [prompt_by_L[32.0][k][0] for k in ['LOW', 'STD', 'HIGH']]
+r_int_16 = [prompt_by_L[16.0][k][1] for k in ['LOW', 'STD', 'HIGH']]
+r_int_32 = [prompt_by_L[32.0][k][1] for k in ['LOW', 'STD', 'HIGH']]
+spread_16 = max(r_vals_16) / min(r_vals_16)
+spread_32 = max(r_vals_32) / min(r_vals_32)
+print(f"  -> Spread at L=16 km (near r_gmax):   {min(r_vals_16):.1f}-{max(r_vals_16):.1f} km, "
+      f"max/min = {spread_16:.4f} (+{100*(spread_16-1):.2f}%; interp +{100*(max(r_int_16)/min(r_int_16)-1):.2f}%)")
+print(f"  -> Spread at L=32 km (inside r_gmax): {min(r_vals_32):.1f}-{max(r_vals_32):.1f} km, "
+      f"max/min = {spread_32:.4f} (+{100*(spread_32-1):.2f}%; interp +{100*(max(r_int_32)/min(r_int_32)-1):.2f}%, monotonic in rho_c)")
+
+# Also report progenitor spread at L_op = 32 km under Kolmogorov scaling anchored at L_ref = 16 km
+r_vals_32_kolm = []
+print("  [Kolmogorov L_op=32 km anchored at L_ref=16 km across progenitors: u' = u'_RT(16)*(32/16)^(1/3)]")
 for name in ['LOW', 'STD', 'HIGH']:
     w = wds[name]
     r, rho, g = w['r'], w['rho'], w['g']
@@ -537,38 +628,80 @@ for name in ['LOW', 'STD', 'HIGH']:
     cs_arr = interp_eos(0.5, 'C', 'cs_p', rho)
     sl_arr = 10**lSL_50_fn(np.log10(np.clip(rho, 1e7, 6e9)))
     ucj_arr = (al_arr * sl_arr)**(2.0/3.0) * cs_arr**(1.0/3.0)
-    for L_km in [16.0, 32.0]:
-        u_rt = 0.5 * np.sqrt(A_arr * g * (L_km * 1e5))
-        idx = np.where((u_rt >= ucj_arr) & (rho >= 1e7))[0][0]
-        if L_km == 16.0:
-            HP0_cm = w['P'][idx] / (rho[idx] * g[idx])
-            prompt_results[name] = (r[idx]/1e5, rho[idx], ucj_arr[idx]/1e5, g[idx], A_arr[idx], HP0_cm/1e5)
-        print(f"  {name:4s} (L={L_km:2.0f} km): r_cross={r[idx]/1e5:5.1f} km, rho_cross={rho[idx]:.2e} g/cm^3, "
-              f"U_CJ=u'_RT={ucj_arr[idx]/1e5:5.1f} km/s, g={g[idx]:.2e}")
+    u_kolm_32 = 0.5 * np.sqrt(A_arr * g * (16.0 * 1e5)) * (32.0 / 16.0)**(1.0 / 3.0)
+    idx, r_disc, r_interp = find_first_crossing(r, rho, u_kolm_32, ucj_arr)
+    r_vals_32_kolm.append(r_disc)
+    print(f"    {name:4s} (L_op=32 km, Kolm from 16 km): r_cross={r_disc:5.1f} km (interp={r_interp:5.1f} km), rho={rho[idx]:.2e}")
+spread_32_kolm = max(r_vals_32_kolm) / min(r_vals_32_kolm)
+print(f"  -> Spread at L_op=32 km (Kolm from 16 km): {min(r_vals_32_kolm):.1f}-{max(r_vals_32_kolm):.1f} km, "
+      f"max/min = {spread_32_kolm:.4f} (+{100*(spread_32_kolm-1):.2f}%)")
 
-# OP2 grid-scale resolution dependence
-print("\n[OP2 Grid-Scale Scaling] STD WD crossover r_cross vs measurement scale L = 4 h Delta:")
+assert 1.045 < spread_16 < 1.055, f"Expected ~5.0% spread at L=16 km, got {spread_16}"
+assert 1.180 < spread_32 < 1.195, f"Expected ~18.8% spread at L=32 km, got {spread_32}"
+assert r_vals_32[0] < r_vals_32[1] < r_vals_32[2], f"Expected monotonic L=32 km r_cross with rho_c: {r_vals_32}"
+assert 1.100 < spread_32_kolm < 1.115, f"Expected ~10.6% spread at Kolm L_op=32 km, got {spread_32_kolm}"
+assert prompt_results['STD'][0] > 400.0
+
+# Reconciled OP2 Kolmogorov grid-spacing dependence (u' ~ L_op^(1/3)) vs. separate RT closure sensitivity (u' ~ L^(1/2))
 w_s = wds['STD']
 A_s = interp_eos(0.5, 'NSE', 'A', w_s['rho'])
 al_s = interp_eos(0.5, 'C', 'alpha', w_s['rho'])
 cs_s = interp_eos(0.5, 'C', 'cs_p', w_s['rho'])
 sl_s = 10**lSL_50_fn(np.log10(np.clip(w_s['rho'], 1e7, 6e9)))
 ucj_s = (al_s * sl_s)**(2.0/3.0) * cs_s**(1.0/3.0)
-op2_r = {}
+mask_s = w_s['rho'] >= 1e7
+
+print("\n[OP2 Grid-Spacing Dependence — Kolmogorov Cascade u'(L_op) = u'_ref*(L_op/L_ref)^(1/3), L_op/L_CJ ~ h*Delta]")
+print("  (a) Anchored at L_ref = 16 km (u'_ref = 0.5 sqrt(A_NSE g * 16 km); fixed physical dissipation rate eps(r)):")
+u_ref_16 = 0.5 * np.sqrt(A_s * w_s['g'] * (16.0 * 1e5))
+base_ratio_16 = (u_ref_16[mask_s] / ucj_s[mask_s])**3
+op2_kolm_16 = {}
+for L_op in [8.0, 16.0, 32.0, 64.0, 128.0]:
+    u_kolm = u_ref_16 * (L_op / 16.0)**(1.0 / 3.0)
+    # Verify exact linear scaling L_op/L_CJ = (u'/U_CJ)^3 ~ L_op across the entire radial WD profile
+    scaled_ratio = ((u_kolm[mask_s] / ucj_s[mask_s])**3) / (L_op / 16.0)
+    assert np.max(np.abs(scaled_ratio - base_ratio_16) / np.maximum(base_ratio_16, 1e-30)) < 1e-12
+    idx, r_disc, r_interp = find_first_crossing(w_s['r'], w_s['rho'], u_kolm, ucj_s)
+    op2_kolm_16[L_op] = (r_disc, r_interp, w_s['rho'][idx], ucj_s[idx]/1e5)
+    print(f"    L_op={L_op:5.1f} km (Delta={L_op/4:4.1f} km, h=1): r_cross={r_disc:5.1f} km (interp={r_interp:5.1f} km), "
+          f"rho_cross={w_s['rho'][idx]:.2e}, U_CJ={ucj_s[idx]/1e5:5.1f} km/s")
+
+print("  (b) Anchor sensitivity at L_ref = 32 km (u'_ref = 0.5 sqrt(A_NSE g * 32 km)):")
+u_ref_32 = 0.5 * np.sqrt(A_s * w_s['g'] * (32.0 * 1e5))
+base_ratio_32 = (u_ref_32[mask_s] / ucj_s[mask_s])**3
+op2_kolm_32 = {}
+for L_op in [8.0, 16.0, 32.0, 64.0, 128.0]:
+    u_kolm = u_ref_32 * (L_op / 32.0)**(1.0 / 3.0)
+    scaled_ratio = ((u_kolm[mask_s] / ucj_s[mask_s])**3) / (L_op / 32.0)
+    assert np.max(np.abs(scaled_ratio - base_ratio_32) / np.maximum(base_ratio_32, 1e-30)) < 1e-12
+    idx, r_disc, r_interp = find_first_crossing(w_s['r'], w_s['rho'], u_kolm, ucj_s)
+    op2_kolm_32[L_op] = (r_disc, r_interp, w_s['rho'][idx], ucj_s[idx]/1e5)
+    print(f"    L_op={L_op:5.1f} km: r_cross={r_disc:5.1f} km (interp={r_interp:5.1f} km), "
+          f"rho_cross={w_s['rho'][idx]:.2e}, U_CJ={ucj_s[idx]/1e5:5.1f} km/s")
+
+print("\n[Separate RT Integral-Scale Closure Sensitivity — u'_RT(L) = 0.5 sqrt(A_NSE g L) ~ L^(1/2), (u'/U_CJ)^3 ~ L^(3/2)]")
+print("  (Measures sensitivity to the assumed physical RT driving scale L, NOT OP2 grid-spacing dependence):")
+rt_closure_r = {}
 for L_km in [8.0, 16.0, 32.0, 64.0, 128.0]:
     u_rt = 0.5 * np.sqrt(A_s * w_s['g'] * (L_km * 1e5))
-    idx = np.where((u_rt >= ucj_s) & (w_s['rho'] >= 1e7))[0][0]
-    op2_r[L_km] = (w_s['r'][idx]/1e5, w_s['rho'][idx], ucj_s[idx]/1e5)
-    print(f"  L={L_km:5.1f} km: r_cross={w_s['r'][idx]/1e5:5.1f} km, rho_cross={w_s['rho'][idx]:.2e}, U_CJ={ucj_s[idx]/1e5:5.1f} km/s")
-eps_test = (300e5)**3 / (16e5)
-U_cj_test = 293.2e5
-ratios_kolm = [((eps_test * (L_km * 1e5))**(1.0/3.0) / U_cj_test)**3 / (L_km / 16.0) for L_km in [8.0, 16.0, 32.0, 64.0]]
-assert max(ratios_kolm) - min(ratios_kolm) < 1e-12
-assert op2_r[8.0][0] > op2_r[16.0][0] > op2_r[32.0][0] > op2_r[64.0][0] > op2_r[128.0][0]
+    # Verify exact L^(3/2) scaling of (u'_RT/U_CJ)^3 across the entire radial WD profile
+    scaled_rt_ratio = ((u_rt[mask_s] / ucj_s[mask_s])**3) / ((L_km / 16.0)**1.5)
+    assert np.max(np.abs(scaled_rt_ratio - base_ratio_16) / np.maximum(base_ratio_16, 1e-30)) < 1e-12
+    idx, r_disc, r_interp = find_first_crossing(w_s['r'], w_s['rho'], u_rt, ucj_s)
+    rt_closure_r[L_km] = (r_disc, r_interp, w_s['rho'][idx], ucj_s[idx]/1e5)
+    print(f"    L_RT={L_km:5.1f} km: r_cross={r_disc:5.1f} km (interp={r_interp:5.1f} km), "
+          f"rho_cross={w_s['rho'][idx]:.2e}, U_CJ={ucj_s[idx]/1e5:5.1f} km/s")
 
-r_vals_16 = [prompt_results[k][0] for k in ['LOW', 'STD', 'HIGH']]
-assert max(r_vals_16) / min(r_vals_16) < 1.15
-assert prompt_results['STD'][0] > 400.0
+# Assertions for Request 2 (both Kolmogorov OP2 grid scaling & separate RT closure sensitivity)
+assert op2_kolm_16[8.0][0] > op2_kolm_16[16.0][0] > op2_kolm_16[32.0][0] > op2_kolm_16[64.0][0] > op2_kolm_16[128.0][0]
+assert op2_kolm_32[8.0][0] > op2_kolm_32[16.0][0] > op2_kolm_32[32.0][0] > op2_kolm_32[64.0][0] > op2_kolm_32[128.0][0]
+assert rt_closure_r[8.0][0] > rt_closure_r[16.0][0] > rt_closure_r[32.0][0] > rt_closure_r[64.0][0] > rt_closure_r[128.0][0]
+assert 624.0 < op2_kolm_16[8.0][0] < 627.0 and 524.0 < op2_kolm_16[16.0][0] < 527.0
+assert 424.0 < op2_kolm_16[32.0][0] < 427.0 and 324.0 < op2_kolm_16[64.0][0] < 327.0
+assert 234.0 < op2_kolm_16[128.0][0] < 237.0
+# Exact algebraic identity: (128/16)^(1/3) = (64/16)^(1/2) = 2 -> identical crossover radius
+assert abs(op2_kolm_16[128.0][0] - rt_closure_r[64.0][0]) < 1e-12
+assert (rt_closure_r[8.0][0] - rt_closure_r[128.0][0]) > (op2_kolm_16[8.0][0] - op2_kolm_16[128.0][0])
 
 # Composition sensitivity (X_C = 0.3, 0.5, 0.7 and X_22 = 0.00, 0.02, 0.06) in STD WD
 print("\n[Composition Sensitivity] Stage-1 r_cross (L=16 km) & Stage-2 (M_CV, M_CJ) in STD WD:")

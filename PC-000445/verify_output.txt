@@ -1,20 +1,20 @@
-PC-000445 Verification Suite (Revision 1): URu2Si2 Hidden Order (17.5 K)
+PC-000445 Verification Suite (Revision 2): URu2Si2 Hidden Order (17.5 K)
 
 ==============================================================================
 1. ACOUSTIC DIFFUSION & LANDAU-KHALATNIKOV REGIME VERIFICATION
 ==============================================================================
-Molar volume V_m              = 49.2668 cm^3/mol
-Volumetric heat capacities    : c_p+ = 97271.6, dc_p = 124252.1, c_p- = 221523.7 J/(m^3 K)
-Thermal diffusivity           : D_th+ = 7.505e-05 m^2/s, D_th- = 3.295e-05 m^2/s
+Molar volume V_m (3K lattice) = 49.0358 cm^3/mol
+Volumetric heat capacities    : c_p+ = 97729.9, dc_p = 123410.7, c_p- = 221140.6 J/(m^3 K)
+Thermal diffusivity           : D_th+ = 7.470e-05 m^2/s, D_th- = 3.301e-05 m^2/s
 Sound velocities              : v_L = 5319.0 m/s, v_S(B1g) = 2552.2 m/s
-1 MHz RUS thermal length      : ell_th+ = 4.89 um, ell_th- = 3.24 um (vs lambda/2 = 2.66 mm)
-RUS adiabaticity parameter    : D_th*k^2/omega (L, 1 MHz) = 1.667e-05 << 1; (S, 1.6 MHz) = 1.158e-04 << 1
-Thermoelastic attenuation     : (c^S-c^T)/c^S(A1g) = 3.378e-03, Q_th^-1 = 5.630e-08
-3-pt bending Zener time (75um): tau_Z+ = 7.59 us, tau_Z- = 17.29 us << tau_meas (~1-100 s)
-LK freeze-out falsification   : against Wang isothermal |dC_A1^T/C| = 2.740e-03,
-                                requires omega*tau = 7.34, dQ^-1(T_HO) = 3.66e-04,
-                                peak dQ^-1(T_*) = 1.37e-03 (exceeds Ghosh Fig. S2d ~5.0e-07 by 2740x)
-TDGL OP relaxation (50 mK)    : tau_0 = 1.71e-13 s, tau(50 mK) = 6.00e-11 s -> omega*tau(1.5 MHz) = 5.65e-04 << 1
+1 MHz RUS thermal length      : ell_th+ = 4.88 um, ell_th- = 3.24 um (vs lambda/2 = 2.66 mm)
+RUS adiabaticity parameter    : D_th*k^2/omega (L, 1 MHz) = 1.659e-05 << 1; (S, 1.6 MHz) = 1.153e-04 << 1
+Thermoelastic attenuation     : (c^S-c^T)/c^S: A1g=3.362e-03, c11=2.588e-03 -> Q_th^-1(L) = 4.294e-08
+3-pt bending Zener time (75um): tau_Z+ = 7.63 us, tau_Z- = 17.27 us << tau_meas (~1-100 s)
+LK freeze-out falsification   : against Wang isothermal |dC_A1^T/C| = 2.758e-03,
+                                requires omega*tau = 7.37, dQ^-1(T_HO) = 3.68e-04,
+                                peak dQ^-1(T_*) = 1.38e-03 (exceeds Ghosh Fig. S2d ~5.0e-07 by 2758x)
+TDGL OP relaxation (50 mK)    : tau_0 = 1.71e-13 s, tau_<(50 mK) = 3.00e-11 s -> omega*tau(1.5 MHz) = 2.83e-04 << 1
 
 ==============================================================================
 2. ADIABATIC EHRENFEST TENSOR, FULL 3-MODULUS FORWARD PROPAGATION & INVERSION
@@ -23,93 +23,111 @@ Exact identity dS^S = (T_c c_p+ dc_p / c_p-) dGamma dGamma^T and rank-1 Sherman-
 
 Local logarithmic sensitivities (d ln |y| / d ln |x|) at linearly-extrapolated Wang baseline:
   Parameter    |  dC_A1^S  dC_13^S  dC_33^S |  dC_A1^T  dT/deA1
-  d_alpha_a    |    -8.53   -18.14   -27.74 |    +2.15    +1.09
-  d_alpha_c    |    +0.63    +5.74   +10.85 |    -0.16    -0.08
-  alpha_a+     |   +10.86   +23.08   +35.30 |    -0.01    -0.00
-  alpha_c+     |    -0.96    -8.68   -16.41 |    +0.00    +0.00
-  C+/T         |    -9.34   -13.83   -18.33 |    +0.00    +0.00
-  dC_MF/T      |    +8.34   +12.83   +17.33 |    -1.00    -1.01
+  d_alpha_a    |    -9.05   -20.07   -31.10 |    +2.15    +1.08
+  d_alpha_c    |    +0.67    +6.42   +12.17 |    -0.16    -0.08
+  alpha_a+     |   +11.38   +25.25   +39.12 |    -0.01    -0.00
+  alpha_c+     |    -1.00    -9.60   -18.19 |    +0.00    +0.00
+  C+/T         |    -9.82   -15.10   -20.38 |    +0.00    +0.00
+  dC_MF/T      |    +8.82   +14.10   +19.38 |    -1.00    -1.00
 
 --- A1. Extrap bg @ 17.49K (stat+sys, +2% C_ij) ---
-  Point pred (S): dC_A1/C = -7.759e-05, dC_13/C = -2.387e-05, dC_33/C = -1.394e-06  (1/R_A1 = 35.2x)
-  Point pred (T): dC_A1/C = -2.740e-03, dC_13/C = -1.800e-03, dC_33/C = -2.244e-04  (dY100 = -7.017e-04, dT/dp = +1.23 K/GPa)
-  dC_A1^S/C MC: med=-7.73e-05, 68%=[-1.17e-04, -4.59e-05], 95%=[-1.61e-04, -2.33e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
-  dC_13^S/C MC: med=-2.34e-05, 68%=[-5.23e-05, -3.48e-06], 95%=[-8.54e-05, +8.22e-06]  (Ghosh: -1.05e-05 +/- 2.10e-06)
-  dC_33^S/C MC: med=-1.41e-06, 68%=[-4.59e-06, -1.59e-07], 95%=[-9.24e-06, -4.03e-09]  (Ghosh: +8.00e-07 +/- 2.00e-06)
-  Forward 1/R_A1: med=35.3x, 68%=[21.4x, 64.8x], 95%=[14.3x, 138.2x]
-  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 55.2 +/- 5.9x
-  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 0.91 (df=2, p = 0.634); z(daa)=+0.90, z(dac)=-0.50
+  Point pred (S): dC_A1/C = -6.998e-05, dC_13/C = -2.035e-05, dC_33/C = -1.124e-06  (1/R_A1 = 39.3x)
+  Point pred (T): dC_A1/C = -2.758e-03 +/- 2.71e-04, dC_13/C = -1.812e-03 +/- 2.39e-04, dC_33/C = -2.260e-04 +/- 4.21e-05
+                  dY100 = -7.065e-04 +/- 6.25e-05 (Y110=313.1 GPa), dT/dp = +1.24 +/- 0.07 K/GPa
+  dC_A1^S/C MC: med=-6.97e-05, 68%=[-1.07e-04, -4.10e-05], 95%=[-1.47e-04, -2.04e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
+  dC_13^S/C MC: med=-1.99e-05, 68%=[-4.68e-05, -1.63e-06], 95%=[-7.86e-05, +8.87e-06]  (Ghosh: -1.05e-05 +/- 2.10e-06)
+  dC_33^S/C MC: med=-1.16e-06, 68%=[-4.05e-06, -1.21e-07], 95%=[-8.43e-06, -3.03e-09]  (Ghosh: +8.00e-07 +/- 2.00e-06)
+  Forward 1/R_A1: med=39.5x, 68%=[23.6x, 72.7x], 95%=[15.7x, 159.9x]
+  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 55.5 +/- 5.9x
+  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 0.54 (df=2, p = 0.762); z(daa)=+0.70, z(dac)=-0.34
 
 --- A2. Extrap bg @ 17.49K (stat-only) ---
-  Point pred (S): dC_A1/C = -7.759e-05, dC_13/C = -2.387e-05, dC_33/C = -1.394e-06  (1/R_A1 = 35.2x)
-  Point pred (T): dC_A1/C = -2.740e-03, dC_13/C = -1.800e-03, dC_33/C = -2.244e-04  (dY100 = -7.017e-04, dT/dp = +1.23 K/GPa)
-  dC_A1^S/C MC: med=-7.76e-05, 68%=[-1.00e-04, -5.75e-05], 95%=[-1.25e-04, -4.11e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
-  dC_13^S/C MC: med=-2.38e-05, 68%=[-4.02e-05, -1.03e-05], 95%=[-5.89e-05, -2.08e-07]  (Ghosh: -1.05e-05 +/- 2.10e-06)
-  dC_33^S/C MC: med=-1.40e-06, 68%=[-3.16e-06, -3.44e-07], 95%=[-5.48e-06, -1.57e-08]  (Ghosh: +8.00e-07 +/- 2.00e-06)
-  Forward 1/R_A1: med=35.2x, 68%=[26.3x, 49.1x], 95%=[20.4x, 71.0x]
-  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 55.0 +/- 3.4x
-  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 2.33 (df=2, p = 0.312); z(daa)=+1.48, z(dac)=-0.69
+  Point pred (S): dC_A1/C = -6.998e-05, dC_13/C = -2.035e-05, dC_33/C = -1.124e-06  (1/R_A1 = 39.3x)
+  Point pred (T): dC_A1/C = -2.758e-03 +/- 1.22e-04, dC_13/C = -1.812e-03 +/- 1.12e-04, dC_33/C = -2.260e-04 +/- 1.88e-05
+                  dY100 = -7.065e-04 +/- 2.88e-05 (Y110=313.1 GPa), dT/dp = +1.24 +/- 0.03 K/GPa
+  dC_A1^S/C MC: med=-7.01e-05, 68%=[-9.09e-05, -5.16e-05], 95%=[-1.14e-04, -3.65e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
+  dC_13^S/C MC: med=-2.03e-05, 68%=[-3.56e-05, -7.79e-06], 95%=[-5.31e-05, +1.37e-06]  (Ghosh: -1.05e-05 +/- 2.10e-06)
+  dC_33^S/C MC: med=-1.13e-06, 68%=[-2.73e-06, -2.29e-07], 95%=[-4.89e-06, -8.24e-09]  (Ghosh: +8.00e-07 +/- 2.00e-06)
+  Forward 1/R_A1: med=39.2x, 68%=[29.3x, 55.1x], 95%=[22.6x, 80.0x]
+  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 55.4 +/- 3.4x
+  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 1.37 (df=2, p = 0.503); z(daa)=+1.14, z(dac)=-0.47
 
---- B1. Prev unextrap [17.7,19]K mean bg (stat+sys) ---
-  Point pred (S): dC_A1/C = -1.004e-04, dC_13/C = -5.570e-05, dC_33/C = -5.868e-06  (1/R_A1 = 26.5x)
-  Point pred (T): dC_A1/C = -2.670e-03, dC_13/C = -1.687e-03, dC_33/C = -2.023e-04  (dY100 = -6.913e-04, dT/dp = +1.22 K/GPa)
-  dC_A1^S/C MC: med=-1.00e-04, 68%=[-1.55e-04, -5.66e-05], 95%=[-2.19e-04, -2.65e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
-  dC_13^S/C MC: med=-5.49e-05, 68%=[-1.02e-04, -2.07e-05], 95%=[-1.59e-04, -2.08e-07]  (Ghosh: -1.05e-05 +/- 2.10e-06)
-  dC_33^S/C MC: med=-5.83e-06, 68%=[-1.33e-05, -1.42e-06], 95%=[-2.33e-05, -6.48e-08]  (Ghosh: +8.00e-07 +/- 2.00e-06)
+--- B1. Unextrap [17.7,19]K mean bg (stat+sys) ---
+  Point pred (S): dC_A1/C = -9.992e-05, dC_13/C = -5.544e-05, dC_33/C = -5.841e-06  (1/R_A1 = 26.5x)
+  Point pred (T): dC_A1/C = -2.657e-03 +/- 2.98e-04, dC_13/C = -1.679e-03 +/- 2.60e-04, dC_33/C = -2.014e-04 +/- 4.14e-05
+                  dY100 = -6.881e-04 +/- 7.11e-05 (Y110=313.1 GPa), dT/dp = +1.21 +/- 0.08 K/GPa
+  dC_A1^S/C MC: med=-9.97e-05, 68%=[-1.55e-04, -5.63e-05], 95%=[-2.18e-04, -2.64e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
+  dC_13^S/C MC: med=-5.46e-05, 68%=[-1.02e-04, -2.06e-05], 95%=[-1.58e-04, -2.07e-07]  (Ghosh: -1.05e-05 +/- 2.10e-06)
+  dC_33^S/C MC: med=-5.80e-06, 68%=[-1.32e-05, -1.41e-06], 95%=[-2.32e-05, -6.45e-08]  (Ghosh: +8.00e-07 +/- 2.00e-06)
   Forward 1/R_A1: med=26.6x, 68%=[15.5x, 51.7x], 95%=[9.9x, 121.6x]
-  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 53.8 +/- 6.4x
-  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 2.02 (df=2, p = 0.364); z(daa)=+1.06, z(dac)=+0.77
+  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 53.6 +/- 6.4x
+  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 2.02 (df=2, p = 0.364); z(daa)=+1.05, z(dac)=+0.78
 
---- B2. Prev unextrap [17.7,19]K mean bg (stat-only) ---
-  Point pred (S): dC_A1/C = -1.004e-04, dC_13/C = -5.570e-05, dC_33/C = -5.868e-06  (1/R_A1 = 26.5x)
-  Point pred (T): dC_A1/C = -2.670e-03, dC_13/C = -1.687e-03, dC_33/C = -2.023e-04  (dY100 = -6.913e-04, dT/dp = +1.22 K/GPa)
-  dC_A1^S/C MC: med=-1.00e-04, 68%=[-1.30e-04, -7.47e-05], 95%=[-1.61e-04, -5.37e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
-  dC_13^S/C MC: med=-5.53e-05, 68%=[-8.13e-05, -3.40e-05], 95%=[-1.10e-04, -1.70e-05]  (Ghosh: -1.05e-05 +/- 2.10e-06)
-  dC_33^S/C MC: med=-5.85e-06, 68%=[-9.99e-06, -2.83e-06], 95%=[-1.50e-05, -9.46e-07]  (Ghosh: +8.00e-07 +/- 2.00e-06)
+--- B2. Unextrap [17.7,19]K mean bg (stat-only) ---
+  Point pred (S): dC_A1/C = -9.992e-05, dC_13/C = -5.544e-05, dC_33/C = -5.841e-06  (1/R_A1 = 26.5x)
+  Point pred (T): dC_A1/C = -2.657e-03 +/- 1.22e-04, dC_13/C = -1.679e-03 +/- 1.14e-04, dC_33/C = -2.014e-04 +/- 1.92e-05
+                  dY100 = -6.881e-04 +/- 2.89e-05 (Y110=313.1 GPa), dT/dp = +1.21 +/- 0.03 K/GPa
+  dC_A1^S/C MC: med=-9.99e-05, 68%=[-1.29e-04, -7.44e-05], 95%=[-1.60e-04, -5.35e-05]  (Ghosh: -4.99e-05 +/- 2.10e-06)
+  dC_13^S/C MC: med=-5.51e-05, 68%=[-8.09e-05, -3.38e-05], 95%=[-1.09e-04, -1.69e-05]  (Ghosh: -1.05e-05 +/- 2.10e-06)
+  dC_33^S/C MC: med=-5.82e-06, 68%=[-9.94e-06, -2.82e-06], 95%=[-1.49e-05, -9.42e-07]  (Ghosh: +8.00e-07 +/- 2.00e-06)
   Forward 1/R_A1: med=26.5x, 68%=[19.9x, 36.7x], 95%=[15.5x, 52.6x]
-  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 53.6 +/- 3.4x
-  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 5.66 (df=2, p = 0.059); z(daa)=+1.93, z(dac)=+1.10
+  Empirical |dC_A1^T(Wang)/dC_A1^S(Ghosh)| = 53.4 +/- 3.3x
+  Joint 2D consistency (Ghosh inv vs Wang): chi2 = 5.64 (df=2, p = 0.060); z(daa)=+1.91, z(dac)=+1.12
 
-Sensitivity check (mismatched peak dC_peak/T = 0.408): dC_A1^S/C = -2.02e-04, dC_13^S/C = -8.75e-05, dC_33^S/C = -7.20e-06
+Sensitivity check (mismatched peak dC_peak/T = 0.408): dC_A1^S/C = -2.01e-04, dC_13^S/C = -8.70e-05, dC_33^S/C = -7.16e-06
 
 Conditional adiabatic inversion of Ghosh 2020 RUS jumps (assuming Wang extrap backgrounds apply to S1):
-  d_alpha_a      = +5.374 +/- 0.172 x 10^-6 K^-1  (Wang extrap: +5.12 +/- 0.22)
-  d_alpha_c      = -1.534 +/- 0.079 x 10^-6 K^-1  (Wang extrap: -1.47 +/- 0.10)
-  dT_HO/dp       = +1.297 +/- 0.032 K/GPa
-  Implied dY100^T/Y = -7.731e-04 +/- 3.82e-05  (Wang Fig. 3 inset: -8.20e-04)
-  Conditional 1/R_A1 = 60.3 +/- 4.3x  (updated from 62.8x w/ old unextrap bg)
+  d_alpha_a      = +5.307 +/- 0.149 x 10^-6 K^-1  (Wang extrap: +5.12 +/- 0.22)
+  d_alpha_c      = -1.513 +/- 0.074 x 10^-6 K^-1  (Wang extrap: -1.47 +/- 0.10)
+  dT_HO/dp       = +1.290 +/- 0.032 K/GPa
+  Implied dY100^T/Y = -7.592e-04 +/- 3.55e-05  (Wang Fig. 3 inset: -8.20e-04)
+  Conditional 1/R_A1 = 59.3 +/- 4.2x
   Rank-1 dC_33^S/C   = -4.195e-07 +/- 1.72e-07  (reproducing Ghosh et al. SI prior ~-4e-7)
-  Conditional |dT/deA1| = 307.1 +/- 7.0 K
-  (Unphysical branch: d_alpha_a=+7.65e-6, d_alpha_c=-2.91e-6, dY100^T/Y=-1.567e-03, excluded by Wang Figs. 2-3)
+  Conditional |dT/deA1| = 303.6 +/- 6.9 K
+  (Unphysical branch: d_alpha_a=+7.57e-6, d_alpha_c=-2.88e-6, dY100^T/Y=-1.544e-03, excluded by Wang Figs. 2-3)
 
 ==============================================================================
-3. CHANNEL-SELECTIVE SHEAR THEOREM, DOMAIN-INDEPENDENT & CLAUSIUS BOUNDS
+3. CHANNEL-SELECTIVE SHEAR THEOREM, SAMPLE-QUALIFIED & CLAUSIUS BOUNDS
 ==============================================================================
 Numerical Landau verification passed:
-  Real 2D E(1,1)  : R_cond^(C) = 0.44030 (exact c_eps+/c_eps- = 0.44030); R_trans = 1.00000
-  Chiral 2D E(1,i): |dS/deB1|/|dS_cond| = 1.75e-12, |dS/deB2|/|dS_cond| = 1.40e-11 -> R_chiral = 1.00000
+  Real 2D E(1,1)  : R_cond^(C) = 0.44316 (exact c_eps+/c_eps- = 0.44316); R_trans = 1.00000
+  Chiral 2D E(1,i): |dS/deB1|/|dS_cond| = 1.76e-12, |dS/deB2|/|dS_cond| = 1.41e-11 -> R_chiral = 1.00000
 
 Shear-channel suppression factors (independent of A1g Gruneisen cancellation):
-  R_cond^(S) = c_p+/c_p-     = 0.43910 (2.28x)
-  R_cond^(C) = c_eps+/c_eps- = 0.44030 (2.27x)
-  Cancellation-free Wang isothermal |dT_HO/deps_A1| = 292.5 +/- 16.8 K (cons -1s: 275.7 K; Ghosh-inv: 307.1 K)
+  R_cond^(S) = c_p+/c_p-     = 0.44194 (2.26x)
+  R_cond^(C) = c_eps+/c_eps- = 0.44316 (2.26x; c_eps+=97388.1, dc_eps=122371.7 J/(m^3 K))
+  T_HO-invariance check (17.49 K vs S1 17.25 K at fixed C/T): |dT/deB2g| shifts by 0.0000% (<0.02%)
+  Cancellation-free Wang isothermal |dT_HO/deps_A1| = 292.8 +/- 16.1 K (cons -1s: 276.7 K; Ghosh-inv: 303.6 K)
 
-Domain-independent 2-sigma upper bounds from Ghosh 2020 RUS:
-  B2g (c66)         : soft_UB = 5.60e-06 -> |dT/deps| <= 15.93 K, |d_alpha_eng| <= 0.803e-6 K^-1
-                      |g/g_A1| <= 0.0545 (cons -1s Wang: 0.0578; Ghosh-inv: 0.0519; naive: 0.2690, 4.94x tighter)
-  B1g ((c11-c12)/2) : soft_UB = 4.00e-06 -> |dT/deps| <=  9.17 K, |d_alpha_eng| <= 0.996e-6 K^-1
-                      |g/g_A1| <= 0.0313 (cons -1s Wang: 0.0333; Ghosh-inv: 0.0299; naive: 0.1548, 4.94x tighter)
-  Eg (c44)          : soft_UB = 4.00e-06 -> |dT/deps| <= 11.46 K, |d_alpha_eng| <= 0.797e-6 K^-1
-                      |g/g_A1| <= 0.0392 (cons -1s Wang: 0.0416; Ghosh-inv: 0.0373; naive: 0.1935, 4.94x tighter)
+Domain-independent 2-sigma upper bounds from Ghosh 2020 RUS Sample S1 (bulk RRR ~ 10-20, T_HO = 17.25 K):
+  B2g (c66)         : soft_UB = 5.60e-06 -> |dT/deps| <= 15.94 K, |d_alpha_eng| <= 0.797e-6 K^-1
+                      |g/g_A1| <= 0.0544 (cons -1s Wang: 0.0576; Ghosh-inv: 0.0525; naive: 0.2690, 4.94x tighter)
+  B1g ((c11-c12)/2) : soft_UB = 4.00e-06 -> |dT/deps| <=  9.17 K, |d_alpha_eng| <= 0.990e-6 K^-1
+                      |g/g_A1| <= 0.0313 (cons -1s Wang: 0.0331; Ghosh-inv: 0.0302; naive: 0.1548, 4.94x tighter)
+  Eg (c44)          : soft_UB = 4.00e-06 -> |dT/deps| <= 11.46 K, |d_alpha_eng| <= 0.792e-6 K^-1
+                      |g/g_A1| <= 0.0391 (cons -1s Wang: 0.0414; Ghosh-inv: 0.0377; naive: 0.1935, 4.94x tighter)
 
-Quantitative falsification of nematic claims (independent of A1g cancellation):
-  Riggs 2015 (|dT/deps_B2g|=100 K) : |dC66^S/c66| = 2.206e-04 (39.4x > 2s UB); micro-domain = 5.011e-04 (89.5x)
-  Tonegawa 2014 cont. (10K MF)     : |d_alpha_B2g| = 16.56e-6 -> |dC66^S/c66| = 2.382e-03 (425.3x > 2s UB)
-  Tonegawa 2014 cont. (0K lin)     : |d_alpha_B2g| = 7.09e-6 -> |dC66^S/c66| = 4.368e-04 (78.0x > 2s UB; micro-domain 177.6x)
-  Tonegawa 2014 weakly 1st-order (Clausius-Clapeyron):
-    Exact dotted-MF fluc excess (0.00462 J/mol K): ds <= 93.8 J/(m^3 K) -> |dT/dsig_[110]| >= 0.661 K/MPa -> >= 1.98 K at 3 MPa
-    0.015 K width bound         (0.00525 J/mol K): ds <= 106.6 J/(m^3 K) -> |dT/dsig_[110]| >= 0.582 K/MPa -> >= 1.75 K at 3 MPa
-    Conservative bound          (0.00700 J/mol K): ds <= 142.1 J/(m^3 K) -> |dT/dsig_[110]| >= 0.436 K/MPa -> >= 1.31 K at 3 MPa
+Sample & crystal-quality audit across primary datasets:
+  Tonegawa 2014 (XRD)       : RRR ~ 670 (~70x50x30 um^3, T_HO=17.5 K, Fmmm delta=6.2e-5) vs RRR ~ 10 (no splitting)
+                              9.5 K mean tetragonal a_T = (a_O+b_O)/(2*sqrt(2)) = 4.1214 A (1D delta=7.72e-05; -0.39 per mille vs Choi 3K, -0.87 per mille vs Tabata low-T)
+  Choi 2018 (100 keV XRD)   : RRR = 100-500 (1x1x1 mm^3, T_HO=17.5 K, a(3K)=4.123 A, mosaicity 9''); NO splitting for p < 3 kbar
+  Wang 2020 (dilat/bend/Cp) : RRR ~ 100 (2.0x1.8x2.0 mm^3 & 75 um bars, T_HO=17.49 K, width 0.015 K; quotes Matsuda 300 K a=4.1327 A)
+  Ghosh 2020 (RUS)          : S1 bulk RRR ~ 10-20 (3.0x2.8x2.6 mm^3, T_HO=17.25 K, all 6 moduli); S2 bulk RRR ~ 13 (10-20), ab-flakes RRR=100-500 (T_HO=17.52 K, ANN 89.7%)
+  Riggs 2015 (elastoresist) : S1 [100] RRR=87, S2 [100] RRR=81, S3 [1-10] RRR=170 (T_HO=17.15 K, |dT/deB2g|~100 K)
+
+Sample-specific residual orthorhombicity ceilings (NO sample-equivalence assumption to RRR ~ 670 required):
+  Ghosh S1 (continuous B2g) : delta_max <= 2.99e-06 (10K MF, 20.8x < 6.2e-5) to 6.97e-06 (0K lin, 8.89x < 6.2e-5)
+                              micro-domain (d_dom << 4.88 um): <= 1.99e-06 to 4.64e-06 (13.4x-31.2x < 6.2e-5)
+  Wang RRR~100 (1st-order CC): delta_max < 2.17e-06 (exact fluc, 28.5x < 6.2e-5), 1.76e-06 (0.015K width, 35.1x), 2.72e-06 (cons, 22.8x)
+
+Quantitative tests of nematic claims (under bulk-order / sample-equivalence assumption; independent of A1g cancellation):
+  Riggs 2015 (|dT/deps_B2g|=100 K) : |dC66^S/c66| = 2.205e-04 (39.4x > 2s UB); micro-domain = 4.976e-04 (88.9x)
+  Tonegawa 2014 cont. (10K MF)     : |d_alpha_B2g| = 16.56e-6 -> |dC66^S/c66| = 2.414e-03 (431.0x > 2s UB; micro-domain 975.2x)
+  Tonegawa 2014 cont. (0K lin)     : |d_alpha_B2g| = 7.09e-6 -> |dC66^S/c66| = 4.426e-04 (79.0x > 2s UB; micro-domain 178.9x)
+  Tonegawa 2014 weakly 1st-order (Clausius-Clapeyron in Wang RRR~100):
+    Exact dotted-MF fluc excess (0.00639 J/mol K): ds <= 130.3 J/(m^3 K) -> |dT/dsig_[110]| >= 0.476 K/MPa -> >= 1.43 K at 3 MPa
+    0.015 K width bound         (0.00519 J/mol K): ds <= 105.8 J/(m^3 K) -> |dT/dsig_[110]| >= 0.586 K/MPa -> >= 1.76 K at 3 MPa
+    Conservative bound          (0.00800 J/mol K): ds <= 163.1 J/(m^3 K) -> |dT/dsig_[110]| >= 0.380 K/MPa -> >= 1.14 K at 3 MPa
 
 ==============================================================================
 4. SPINORIAL HASTATIC ORDER E_{3/2,g} & KORNJACA-FLINT (arXiv:2012.08511 SEC. D)
@@ -131,30 +149,31 @@ Bare large-N spinor expansion (c-axis N || [001], b_z < 0):
 
 Comparison with Kornjaca & Flint (arXiv:2012.08511, SI Sec. D):
   Composite-vector jumps verified: dC_A1=-g1^2/[2(u-v1)], dC_B1=-g3^2/(2*v1), dC_B2=-g4^2/[2(u-v1)].
-  Adiabatic vs isothermal revision: |dC_A1^T(Wang)| = 0.597 GPa vs |dC_A1^S(Ghosh)| = 0.0109 GPa (54.9x);
+  Adiabatic vs isothermal revision: |dC_A1^T(Wang)| = 0.599 GPa vs |dC_A1^S(Ghosh)| = 0.0109 GPa (55.1x);
   with c_A1/c_B1g = 3.34 and R_trans = 1, Kornjaca-Flint (T_HO/D)^2 estimate rescales upward by 184x:
-    T_HO/D = 0.0100 ((T_HO/D)^2 = 1.00e-04): |dC_B1g^S/c_B1g| ~ 9.16e-07 (df/f ~ 4.58e-07; vs KF adiabatic-ref ~ 4.99e-09)
-    T_HO/D = 0.0200 ((T_HO/D)^2 = 4.00e-04): |dC_B1g^S/c_B1g| ~ 3.66e-06 (df/f ~ 1.83e-06; vs KF adiabatic-ref ~ 2.00e-08)
-    T_HO/D = 0.0333 ((T_HO/D)^2 = 1.11e-03): |dC_B1g^S/c_B1g| ~ 1.02e-05 (df/f ~ 5.09e-06; vs KF adiabatic-ref ~ 5.54e-08)
+    T_HO/D = 0.0100 ((T_HO/D)^2 = 1.00e-04): |dC_B1g^S/c_B1g| ~ 9.19e-07 (df/f ~ 4.60e-07; vs KF adiabatic-ref |dC/C| ~ 4.99e-09)
+    T_HO/D = 0.0200 ((T_HO/D)^2 = 4.00e-04): |dC_B1g^S/c_B1g| ~ 3.68e-06 (df/f ~ 1.84e-06; vs KF adiabatic-ref |dC/C| ~ 2.00e-08)
+    T_HO/D = 0.0333 ((T_HO/D)^2 = 1.11e-03): |dC_B1g^S/c_B1g| ~ 1.02e-05 (df/f ~ 5.11e-06; vs KF adiabatic-ref |dC/C| ~ 5.54e-08)
 
 ==============================================================================
 5. EXHAUSTIVE 40-IRREP MSG VERIFICATION, RAMAN NO-GO & MULTIPOLES
 ==============================================================================
 Bulk Raman A2g<->A1g No-Go Theorem verified: ALL 16 1D irreps at Q0=(0,0,1) have unitary |PG| = 16 (full D4h).
-  (Note: A2g+(Q0) P4/mnc and A1g+(Q0) P4/mmm break 4-fold EFG at Ru already at zero stress.)
-2D irreps (all 8 irreps x 4 phases = 32 states): 0 satisfy zero-stress EFG4+B0=0+Kerr=0; 0 match Kambe et al.
+  (Note: A2g+(Q0) P4/mnc1' and A1g+(Q0) P4/mmm1' break 4-fold EFG at Ru already at zero stress.)
+2D irreps (all 8 irreps x 4 phases = 32 ordered states): 0 preserve exact zero-stress EFG4+B0=0+Kerr=0; 0 match Kambe et al.
 All 7 zero-stress Q0=(0,0,1) 1D survivors (EFG4=TTT, B0=FFF, Kerr=0):
   Irrep      MSG (BNS)    s110(Ru,Si)  s100(Ru)  Hz->Vxy(Ru)  Ez->Vxy(Ru)  Hx->By(U,Ru,Si)
   A1g-(Q0)   P_I 4/mmm    (1,0)        0         1            0            000
   B1g-(Q0)   P_I 4_2/mmc  (0,1)        0         0            0            000
-  A1u+(Q0)   P4/nnc       (0,0)        0         0            1            011
-  A2u+(Q0)   P4/nmm       (0,0)        0         0            0            000
+  A1u+(Q0)   P4/nnc1'     (0,0)        0         0            1            011
+  A2u+(Q0)   P4/nmm1'     (0,0)        0         0            0            000
   A2u-(Q0)   P_I 4/nmm    (0,0)        0         0            0            000
   B1u-(Q0)   P_I 4_2/nnm  (0,0)        1         0            0            000
   B2u-(Q0)   P_I 4_2/nmc  (1,1)        0         1            0            000
 Exhaustive check of Kambe et al. (JPSJ 96, 014702) stress-NMR pattern across all 40 irreps: ['A2u-(Q=0)', 'A1g-(Q0)']
   -> Independently confirms Kambe et al.'s Q0=(0,0,1) assignment A1g-(Q0) (P_I 4/mmm) as unique among Q0 irreps;
-     exact Ru1..Ru4 Bz sign pattern under sigma_[110]: [1, -1, -1, 1] (sum = 0, zero net piezomagnetism).
+     exact Ru1..Ru4 Bz sign pattern under sigma_[110]: [1, -1, -1, 1] (sum = 0, zero net piezomagnetism);
+     exact Ru1..Ru4 Vxy EFG sign pattern under H_z || [001]: [1, -1, -1, 1] (uniform |eta_EFG| propto |H_z D_4|).
 
 Q0=(0,0,1) J_z (A2g-) Raman folding for key Q0 1D irreps (R_A2g couples to A2g- at O(w^0) and A2g+ at O(w)):
   HO = A1g-(Q0) -> J_z(Q0) x HO = A2g+(Q=0): A2g Raman-active (T-even, O(w))

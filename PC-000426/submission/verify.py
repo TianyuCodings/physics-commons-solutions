@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for PC-000426:
+Standalone verification script for PC-000426 (Revision Round 2):
   "Quantum nonlinear response of cavity-coupled solution-processed emitters"
 
 Dependencies: Python 3 stdlib, numpy, scipy only (zero network access).
-Verifies every analytical theorem, numerical phase boundary, expanded 7-platform
-room-temperature single-CQD plasmonic audit, 5-level perovskite EFSR model,
-Cagnon-Trouche existing-cavity vs. redesign hardware-requirement sweeps
-(mirror coupling eta_c, cavity vibration jitter sigma/kappa, extra pure dephasing
-gamma*_ext), N-emitter Tavis-Cummings scaling, and PMC13632752 quantitative audit
-reported in SOLUTION.md and CHANGES.md.
+Verifies every analytical theorem, lower-polariton vs. detuning-optimized phase boundary,
+both reviewer counterexamples & exact non-LP identities (zero-detuning interference
+gamma* < gamma boundary in exact rational arithmetic; dispersive (1+4C)/(1+C)^2 limit;
+exact zero-dephasing lower-polariton formula), expanded 7-platform room-temperature
+single-CQD plasmonic audit, 5-level perovskite EFSR model, Cagnon-Trouche existing-cavity
+vs. redesign hardware-requirement sweeps (mirror coupling eta_c, cavity vibration jitter
+sigma/kappa, extra pure dephasing gamma*_ext), N-emitter Tavis-Cummings scaling, and
+PMC13632752 quantitative audit reported in SOLUTION.md, README.md, and CHANGES.md.
 """
 import time
+from fractions import Fraction
 from math import factorial
 import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
-from scipy.optimize import brentq, minimize_scalar
+from scipy.optimize import brentq, minimize, minimize_scalar
 
 TRAPZ = np.trapezoid if hasattr(np, 'trapezoid') else np.trapz
 
@@ -32,33 +35,11 @@ def D_super(O, I):
             - 0.5 * sparse.kron(OdO.T, I, format='csc'))
 
 
-def block_superop(H0, jumps, idx_ket, idx_bra):
-    """Exact Liouvillian L0 restricted to block |ket><bra| for excitation-conserving dephasing/EFSR."""
-    nk, nb = len(idx_ket), len(idx_bra)
-    Hk = H0[np.ix_(idx_ket, idx_ket)]
-    Hb = H0[np.ix_(idx_bra, idx_bra)]
-    Ik = np.eye(nk, dtype=complex)
-    Ib = np.eye(nb, dtype=complex)
-    L = -1j * (np.kron(Ib, Hk) - np.kron(Hb.T, Ik))
-    for rate, O in jumps:
-        if rate == 0.0:
-            continue
-        OdO = O.conj().T @ O
-        OdOk = OdO[np.ix_(idx_ket, idx_ket)]
-        OdOb = OdO[np.ix_(idx_bra, idx_bra)]
-        L -= 0.5 * rate * (np.kron(Ib, OdOk) + np.kron(OdOb.T, Ik))
-        Ok = O[np.ix_(idx_ket, idx_ket)]
-        Ob = O[np.ix_(idx_bra, idx_bra)]
-        if np.any(Ok) and np.any(Ob):
-            L += rate * np.kron(Ob.conj(), Ok)
-    return L
-
-
 def make_3ls_solver(g, kappa, gamma_X, gamma_star,
                     Delta_XX=0.0, gamma_Auger=0.0, eta_XX=1.0,
                     gamma_XX_rad=None, xi_open=0.0):
     """
-    Precompute detuning-independent dissipators for the exact weak-drive (Omega -> 0)
+    Precompute detuning-independent operators for the exact weak-drive (Omega -> 0)
     3-level CQD (|G>, |X>, |XX>) steady-state Lindblad solver.
     Set eta_XX = 0.0 for an exact 2-level emitter (Pauli-blocked trion or chiral cavity).
     """
@@ -113,59 +94,75 @@ def make_3ls_solver(g, kappa, gamma_X, gamma_star,
     D21 = diss_block(sec2, sec1)
     D22 = diss_block(sec2, sec2)
 
-    H_const = np.zeros((6, 6), dtype=complex)
-    H_const[1, 2] = H_const[2, 1] = g
-    H_const[3, 4] = H_const[4, 3] = np.sqrt(2.0) * g
-    H_const[4, 5] = H_const[5, 4] = eta_XX * g
-    H_const[5, 5] = -Delta_XX
+    H1_base = np.array([[0.0, g], [g, 0.0]], dtype=complex)
+    if n2 == 2:
+        H2_base = np.array([[0.0, np.sqrt(2.0) * g],
+                            [np.sqrt(2.0) * g, 0.0]], dtype=complex)
+    else:
+        H2_base = np.array([[0.0, np.sqrt(2.0) * g, 0.0],
+                            [np.sqrt(2.0) * g, 0.0, eta_XX * g],
+                            [0.0, eta_XX * g, -Delta_XX]], dtype=complex)
 
     I1 = np.eye(2, dtype=complex)
     I2 = np.eye(n2, dtype=complex)
-    rho0 = np.zeros((6, 6), dtype=complex); rho0[0, 0] = 1.0
+    L10_base = -1j * H1_base + D10
+    L11_base = -1j * (np.kron(I1, H1_base) - np.kron(H1_base.T, I1)) + D11
+    L20_base = -1j * H2_base + D20
+    L21_base = -1j * (np.kron(I1, H2_base) - np.kron(H1_base.T, I2)) + D21
+    L22_base = -1j * (np.kron(I2, H2_base) - np.kron(H2_base.T, I2)) + D22
 
-    def dcomm(r, ik, ib):
-        return (-1j * (Xd @ r - r @ Xd))[np.ix_(ik, ib)].reshape(-1, order='F')
+    # Precompute drive sub-blocks (avoids full 6x6 matrix multiplies per call)
+    X10 = Xd[np.ix_(sec1, sec0)]
+    X01 = Xd[np.ix_(sec0, sec1)]
+    X21 = Xd[np.ix_(sec2, sec1)]
+    X12 = Xd[np.ix_(sec1, sec2)]
+    EmEp_11 = EmEp[np.ix_(sec1, sec1)]
+    Em2Ep2_22 = Em2Ep2[np.ix_(sec2, sec2)]
+    Ep_01 = E_plus[np.ix_(sec0, sec1)]
+    rhs10 = (1j * X10).reshape(-1, order='F')
 
-    rhs10 = -dcomm(rho0, sec1, sec0)
+    idx1 = np.arange(2)
+    idx11 = np.arange(4)
+    idx2 = np.arange(n2)
+    idx21 = np.arange(2 * n2)
+    idx22 = np.arange(n2 * n2)
 
     def solve(d_c, d_a):
-        H1 = np.array([[d_c, g], [g, d_a]], dtype=complex)
+        e1 = np.array([d_c, d_a], dtype=complex)
         if n2 == 2:
-            H2 = np.array([[2.0 * d_c, np.sqrt(2.0) * g],
-                           [np.sqrt(2.0) * g, d_c + d_a]], dtype=complex)
+            e2 = np.array([2.0 * d_c, d_c + d_a], dtype=complex)
         else:
-            H2 = np.array([[2.0 * d_c, np.sqrt(2.0) * g, 0.0],
-                           [np.sqrt(2.0) * g, d_c + d_a, eta_XX * g],
-                           [0.0, eta_XX * g, 2.0 * d_a - Delta_XX]], dtype=complex)
+            e2 = np.array([2.0 * d_c, d_c + d_a, 2.0 * d_a], dtype=complex)
 
-        v10 = np.linalg.solve(-1j * H1 + D10, rhs10)
-        rho1 = np.zeros((6, 6), dtype=complex)
-        rho1[np.ix_(sec1, sec0)] = v10.reshape((2, 1), order='F')
-        rho1[np.ix_(sec0, sec1)] = rho1[np.ix_(sec1, sec0)].conj().T
+        L10 = L10_base.copy()
+        L10[idx1, idx1] -= 1j * e1
+        r10 = np.linalg.solve(L10, rhs10).reshape((2, 1), order='F')
+        r01 = r10.conj().T
 
-        L11 = -1j * (np.kron(I1, H1) - np.kron(H1.T, I1)) + D11
-        v11 = np.linalg.solve(L11, -dcomm(rho1, sec1, sec1))
-        rho2 = np.zeros((6, 6), dtype=complex)
-        rho2[np.ix_(sec1, sec1)] = v11.reshape((2, 2), order='F')
+        L11 = L11_base.copy()
+        L11[idx11, idx11] -= 1j * (e1[:, None] - e1[None, :]).reshape(-1, order='F')
+        rhs11 = (1j * (X10 @ r01 - r10 @ X01)).reshape(-1, order='F')
+        r11 = np.linalg.solve(L11, rhs11).reshape((2, 2), order='F')
 
-        v20 = np.linalg.solve(-1j * H2 + D20, -dcomm(rho1, sec2, sec0))
-        rho2[np.ix_(sec2, sec0)] = v20.reshape((n2, 1), order='F')
-        rho2[np.ix_(sec0, sec2)] = rho2[np.ix_(sec2, sec0)].conj().T
+        L20 = L20_base.copy()
+        L20[idx2, idx2] -= 1j * e2
+        rhs20 = (1j * (X21 @ r10)).reshape(-1, order='F')
+        r20 = np.linalg.solve(L20, rhs20).reshape((n2, 1), order='F')
 
-        L21 = -1j * (np.kron(I1, H2) - np.kron(H1.T, I2)) + D21
-        v21 = np.linalg.solve(L21, -dcomm(rho2, sec2, sec1))
-        rho3 = np.zeros((6, 6), dtype=complex)
-        rho3[np.ix_(sec2, sec1)] = v21.reshape((n2, 2), order='F')
-        rho3[np.ix_(sec1, sec2)] = rho3[np.ix_(sec2, sec1)].conj().T
+        L21 = L21_base.copy()
+        L21[idx21, idx21] -= 1j * (e2[:, None] - e1[None, :]).reshape(-1, order='F')
+        rhs21 = (1j * (X21 @ r11 - r20 @ X01)).reshape(-1, order='F')
+        r21 = np.linalg.solve(L21, rhs21).reshape((n2, 2), order='F')
+        r12 = r21.conj().T
 
-        L22 = -1j * (np.kron(I2, H2) - np.kron(H2.T, I2)) + D22
-        v22 = np.linalg.solve(L22, -dcomm(rho3, sec2, sec2))
-        rho4 = np.zeros((6, 6), dtype=complex)
-        rho4[np.ix_(sec2, sec2)] = v22.reshape((n2, n2), order='F')
+        L22 = L22_base.copy()
+        L22[idx22, idx22] -= 1j * (e2[:, None] - e2[None, :]).reshape(-1, order='F')
+        rhs22 = (1j * (X21 @ r12 - r21 @ X12)).reshape(-1, order='F')
+        r22 = np.linalg.solve(L22, rhs22).reshape((n2, n2), order='F')
 
-        I1_val = np.real(np.trace(EmEp @ rho2))
-        I2_val = np.real(np.trace(Em2Ep2 @ rho4))
-        E_coh = np.trace(E_plus @ rho1)
+        I1_val = float(np.real(np.sum(EmEp_11.T * r11)))
+        I2_val = float(np.real(np.sum(Em2Ep2_22.T * r22)))
+        E_coh = complex((Ep_01 @ r10)[0, 0])
         f_coh = (abs(E_coh)**2) / I1_val
         return I2_val / (I1_val**2), I1_val, f_coh, E_coh
 
@@ -231,6 +228,49 @@ def g2_3ls_full_sparse(g, kappa, gamma_X, gamma_star, d_c, d_a,
     return n2 / (n1**2), n1 / (Omega**2)
 
 
+def solve_linear_fraction(A, b):
+    """Exact Gaussian elimination over Q (fractions.Fraction) for zero-roundoff checks."""
+    n = len(b)
+    M = [[Fraction(A[i][j]) for j in range(n)] + [Fraction(b[i])] for i in range(n)]
+    for col in range(n):
+        piv = next(r for r in range(col, n) if M[r][col] != 0)
+        M[col], M[piv] = M[piv], M[col]
+        pv = M[col][col]
+        for j in range(col, n + 1):
+            M[col][j] /= pv
+        for r in range(n):
+            if r != col and M[r][col] != 0:
+                fac = M[r][col]
+                for j in range(col, n + 1):
+                    M[r][j] -= fac * M[col][j]
+    return [M[i][n] for i in range(n)]
+
+
+def exact_g2_zero_detuning_Q(g, kap, gam, gs):
+    """Exact rational steady-state weak-drive g^(2)(0) of a 2LS at Delta_c = Delta_a = 0."""
+    g, kap, gam, gs = Fraction(g), Fraction(kap), Fraction(gam), Fraction(gs)
+    Gam = gam + gs
+    u1, v1 = solve_linear_fraction([[kap / 2, g], [-g, Gam / 2]], [1, 0])
+    nc, pe, w1 = solve_linear_fraction([
+        [kap, 0, 2 * g],
+        [0, gam, -2 * g],
+        [-g, g, (kap + Gam) / 2],
+    ], [2 * u1, 0, v1])
+    x2, y2 = solve_linear_fraction([[kap, g], [-2 * g, (kap + Gam) / 2]], [u1, v1])
+    p1, p2, p3, p4 = solve_linear_fraction([
+        [-3 * kap / 2, -g, g, 0],
+        [2 * g, -(kap + Gam / 2), 0, -g],
+        [-g, 0, -(kap + Gam / 2), g],
+        [0, g, -2 * g, -(kap / 2 + gam)],
+    ], [nc + x2, w1 + y2, -w1, pe])
+    A, _, _ = solve_linear_fraction([
+        [2 * kap, 0, 4 * g],
+        [0, kap + gam, -4 * g],
+        [g, -g, -(3 * kap + Gam) / 2],
+    ], [-4 * p1, -2 * p4, p2 - p3])
+    return (2 * A) / (nc * nc)
+
+
 def make_perovskite_solver(g, kappa, Gamma_rad, gamma_star,
                            coupled_state='b', T_K=4.0,
                            Delta1=0.48, Delta2=0.15, r_efsr=0.64,
@@ -242,6 +282,7 @@ def make_perovskite_solver(g, kappa, Gamma_rad, gamma_star,
     supporting arbitrary cavity detuning d_c = w_c - w_L and emitter detuning d_a = w_X - w_L.
     """
     kB = 0.08617333262
+
     def nB(dE):
         if T_K <= 1e-6:
             return 0.0
@@ -317,58 +358,67 @@ def make_perovskite_solver(g, kappa, Gamma_rad, gamma_star,
     H_const[5, s2_c] = H_const[s2_c, 5] = np.sqrt(2.0) * g
     H_const[s2_c, 9] = H_const[9, s2_c] = eta_XX * g
 
+    H1_base = H_const[np.ix_(sec1, sec1)]
+    H2_base = H_const[np.ix_(sec2, sec2)]
     I1 = np.eye(4, dtype=complex)
     I2 = np.eye(5, dtype=complex)
-    rho0 = np.zeros((dim, dim), dtype=complex); rho0[0, 0] = 1.0
+    L10_base = -1j * H1_base + D10
+    L11_base = -1j * (np.kron(I1, H1_base) - np.kron(H1_base.T, I1)) + D11
+    L20_base = -1j * H2_base + D20
+    L21_base = -1j * (np.kron(I1, H2_base) - np.kron(H1_base.T, I2)) + D21
+    L22_base = -1j * (np.kron(I2, H2_base) - np.kron(H2_base.T, I2)) + D22
 
-    def dcomm(r, ik, ib):
-        return (-1j * (Xd @ r - r @ Xd))[np.ix_(ik, ib)].reshape(-1, order='F')
+    X10 = Xd[np.ix_(sec1, sec0)]
+    X01 = Xd[np.ix_(sec0, sec1)]
+    X21 = Xd[np.ix_(sec2, sec1)]
+    X12 = Xd[np.ix_(sec1, sec2)]
+    rhs10 = (1j * X10).reshape(-1, order='F')
 
-    rhs10 = -dcomm(rho0, sec1, sec0)
+    idx1 = np.arange(4)
+    idx11 = np.arange(16)
+    idx2 = np.arange(5)
+    idx21 = np.arange(20)
+    idx22 = np.arange(25)
+    sc_local = s1_c - 1
 
     def solve(d_c, d_a=None, need_n2=True):
         if d_a is None:
             d_a = d_c
-        H0 = H_const.copy()
-        H0[1, 1] += d_c
-        H0[2, 2] += d_a; H0[3, 3] += d_a; H0[4, 4] += d_a
-        H0[5, 5] += 2.0 * d_c
-        H0[6, 6] += d_c + d_a; H0[7, 7] += d_c + d_a; H0[8, 8] += d_c + d_a
-        H0[9, 9] += 2.0 * d_a
+        e1 = np.array([d_c, d_a, d_a, d_a], dtype=complex)
+        L10 = L10_base.copy()
+        L10[idx1, idx1] -= 1j * e1
+        r10 = np.linalg.solve(L10, rhs10).reshape((4, 1), order='F')
+        r01 = r10.conj().T
 
-        H1 = H0[np.ix_(sec1, sec1)]
-        v10 = np.linalg.solve(-1j * H1 + D10, rhs10)
-        rho1 = np.zeros((dim, dim), dtype=complex)
-        rho1[np.ix_(sec1, sec0)] = v10.reshape((4, 1), order='F')
-        rho1[np.ix_(sec0, sec1)] = rho1[np.ix_(sec1, sec0)].conj().T
+        L11 = L11_base.copy()
+        L11[idx11, idx11] -= 1j * (e1[:, None] - e1[None, :]).reshape(-1, order='F')
+        rhs11 = (1j * (X10 @ r01 - r10 @ X01)).reshape(-1, order='F')
+        r11 = np.linalg.solve(L11, rhs11).reshape((4, 4), order='F')
 
-        L11 = -1j * (np.kron(I1, H1) - np.kron(H1.T, I1)) + D11
-        v11 = np.linalg.solve(L11, -dcomm(rho1, sec1, sec1))
-        rho2 = np.zeros((dim, dim), dtype=complex)
-        rho2[np.ix_(sec1, sec1)] = v11.reshape((4, 4), order='F')
-
-        n_cav = np.real(rho2[1, 1])
-        p_coupled = np.real(rho2[s1_c, s1_c])
-        p_shelved = sum(np.real(rho2[k, k]) for k in [2, 3, 4] if k != s1_c)
-        a0 = rho1[1, 0]
+        n_cav = float(np.real(r11[0, 0]))
+        p_coupled = float(np.real(r11[sc_local, sc_local]))
+        p_shelved = float(sum(np.real(r11[k, k]) for k in [1, 2, 3] if k != sc_local))
+        a0 = complex(r10[0, 0])
         if not need_n2:
             return None, n_cav, None, p_coupled, p_shelved, a0
 
-        H2 = H0[np.ix_(sec2, sec2)]
-        v20 = np.linalg.solve(-1j * H2 + D20, -dcomm(rho1, sec2, sec0))
-        rho2[np.ix_(sec2, sec0)] = v20.reshape((5, 1), order='F')
-        rho2[np.ix_(sec0, sec2)] = rho2[np.ix_(sec2, sec0)].conj().T
+        e2 = np.array([2.0 * d_c, d_c + d_a, d_c + d_a, d_c + d_a, 2.0 * d_a], dtype=complex)
+        L20 = L20_base.copy()
+        L20[idx2, idx2] -= 1j * e2
+        rhs20 = (1j * (X21 @ r10)).reshape(-1, order='F')
+        r20 = np.linalg.solve(L20, rhs20).reshape((5, 1), order='F')
 
-        L21 = -1j * (np.kron(I1, H2) - np.kron(H1.T, I2)) + D21
-        v21 = np.linalg.solve(L21, -dcomm(rho2, sec2, sec1))
-        rho3 = np.zeros((dim, dim), dtype=complex)
-        rho3[np.ix_(sec2, sec1)] = v21.reshape((5, 4), order='F')
-        rho3[np.ix_(sec1, sec2)] = rho3[np.ix_(sec2, sec1)].conj().T
+        L21 = L21_base.copy()
+        L21[idx21, idx21] -= 1j * (e2[:, None] - e1[None, :]).reshape(-1, order='F')
+        rhs21 = (1j * (X21 @ r11 - r20 @ X01)).reshape(-1, order='F')
+        r21 = np.linalg.solve(L21, rhs21).reshape((5, 4), order='F')
+        r12 = r21.conj().T
 
-        L22 = -1j * (np.kron(I2, H2) - np.kron(H2.T, I2)) + D22
-        v22 = np.linalg.solve(L22, -dcomm(rho3, sec2, sec2))
-        rho22 = v22.reshape((5, 5), order='F')
-        n2_cav = 2.0 * np.real(rho22[0, 0])
+        L22 = L22_base.copy()
+        L22[idx22, idx22] -= 1j * (e2[:, None] - e2[None, :]).reshape(-1, order='F')
+        rhs22 = (1j * (X21 @ r12 - r21 @ X12)).reshape(-1, order='F')
+        r22 = np.linalg.solve(L22, rhs22).reshape((5, 5), order='F')
+        n2_cav = 2.0 * float(np.real(r22[0, 0]))
         return n2_cav / (n_cav**2), n_cav, n2_cav, p_coupled, p_shelved, a0
 
     return solve
@@ -394,6 +444,7 @@ def g2_perovskite_full_sparse(g, kappa, Gamma_rad, gamma_star, d_c,
                               Omega=3e-5, N_cav=3):
     """Independent full sparse steady-state Lindblad solver for 5-level CsPbBr3 pQD."""
     kB = 0.08617333262
+
     def nB(dE):
         if T_K <= 1e-6:
             return 0.0
@@ -457,8 +508,8 @@ def g2_perovskite_full_sparse(g, kappa, Gamma_rad, gamma_star, d_c,
     return n2 / (n1**2), n1 / (Omega**2)
 
 
-def solve_N_emitters_perm_inv(N, g1, kap, gam, gs, n_empty, N_cav=10):
-    """Exact permutation-invariant steady-state Lindblad solver for N identical 2LS with local gam, gs."""
+def make_N_emitter_perm_inv_solver(N, g1, kap, gam, gs, N_cav=10):
+    """Prebuild drive-independent Liouvillian for N identical 2LS with local gam, gs."""
     states = []
     idx_of = {}
     for n00 in range(N + 1):
@@ -500,7 +551,6 @@ def solve_N_emitters_perm_inv(N, g1, kap, gam, gs, n_empty, N_cav=10):
     E_diss = sparse.csc_matrix(gam * E_dec + gs * E_deph)
     I_e = sparse.eye(ne, format='csc')
 
-    Omega = 0.5 * kap * np.sqrt(n_empty)
     Ic = sparse.eye(nc, format='csc')
     a_c = sparse.diags(np.sqrt(np.arange(1, nc)), 1, shape=(nc, nc), format='csc')
     ad_c = a_c.conj().T
@@ -513,41 +563,48 @@ def solve_N_emitters_perm_inv(N, g1, kap, gam, gs, n_empty, N_cav=10):
     C_diss = kap * (sparse.kron(a_c, ad_c.T, format='csc')
                     - 0.5 * sparse.kron(n_c, Ic, format='csc')
                     - 0.5 * sparse.kron(Ic, n_c.T, format='csc'))
-    C_drv = -1j * Omega * ((C_La + C_Lad) - (C_Ra + C_Rad))
+    C_drv_unit = -1j * ((C_La + C_Lad) - (C_Ra + C_Rad))
 
-    L = (sparse.kron(C_diss + C_drv, I_e, format='csc')
-         + sparse.kron(C_I, E_diss, format='csc')
-         - 1j * g1 * (sparse.kron(C_Lad, E_Lm, format='csc')
-                      + sparse.kron(C_La, E_Lp, format='csc')
-                      - sparse.kron(C_Rad, E_Rm, format='csc')
-                      - sparse.kron(C_Ra, E_Rp, format='csc')))
+    L0 = (sparse.kron(C_diss, I_e, format='csc')
+          + sparse.kron(C_I, E_diss, format='csc')
+          - 1j * g1 * (sparse.kron(C_Lad, E_Lm, format='csc')
+                       + sparse.kron(C_La, E_Lp, format='csc')
+                       - sparse.kron(C_Rad, E_Rm, format='csc')
+                       - sparse.kron(C_Ra, E_Rp, format='csc')))
+    L_drv = sparse.kron(C_drv_unit, I_e, format='csc')
 
     dim_tot = nc * nc * ne
     tr_row = np.zeros(dim_tot, dtype=complex)
+    diag_si = [(si, mult[si]) for si, s in enumerate(states) if s[1] == 0 and s[2] == 0]
     for m in range(nc):
-        for si, s in enumerate(states):
-            if s[1] == 0 and s[2] == 0:
-                tr_row[idx(m, m, si)] = mult[si]
+        for si, w in diag_si:
+            tr_row[idx(m, m, si)] = w
 
-    L_lil = L.tolil()
-    L_lil[0, :] = tr_row
+    L0_lil = L0.tolil()
+    L0_lil[0, :] = tr_row
+    L0_csc = L0_lil.tocsc()
+    L_drv_lil = L_drv.tolil()
+    L_drv_lil[0, :] = 0.0
+    L_drv_csc = L_drv_lil.tocsc()
     rhs = np.zeros(dim_tot, dtype=complex); rhs[0] = 1.0
-    x = spsolve(L_lil.tocsc(), rhs)
 
-    a_exp = 0.0j
-    n_cav = 0.0
-    p_top = 0.0
-    for si, s in enumerate(states):
-        if s[1] == 0 and s[2] == 0:
-            w = mult[si]
+    def solve(n_empty):
+        Omega = 0.5 * kap * np.sqrt(n_empty)
+        x = spsolve(L0_csc + Omega * L_drv_csc, rhs, permc_spec='NATURAL')
+        a_exp = 0.0j
+        n_cav = 0.0
+        p_top = 0.0
+        for si, w in diag_si:
             for m in range(nc - 1):
                 a_exp += np.sqrt(m + 1) * w * x[idx(m + 1, m, si)]
             for m in range(nc):
                 n_cav += m * w * np.real(x[idx(m, m, si)])
             p_top += w * np.real(x[idx(nc - 1, nc - 1, si)])
-    a_emp = -2j * Omega / kap
-    r_coh = np.real(1.0 - 2.0 * (a_exp / a_emp))
-    return r_coh, n_cav, p_top
+        a_emp = -2j * Omega / kap
+        r_coh = np.real(1.0 - 2.0 * (a_exp / a_emp))
+        return r_coh, n_cav, p_top
+
+    return solve
 
 
 def solve_N_emitters_full_tensor(N, g1, kap, gam, gs, n_empty, N_cav=8):
@@ -591,25 +648,29 @@ def solve_N_emitters_full_tensor(N, g1, kap, gam, gs, n_empty, N_cav=8):
 
 
 # ==============================================================================
-# VERIFICATION SECTION 1: THEOREM 1 (2LS PHOTON BLOCKADE UNDER PURE DEPHASING)
+# VERIFICATION SECTION 1: THEOREM 1 (2LS PHOTON BLOCKADE & NON-LP BOUNDARIES)
 # ==============================================================================
 def verify_section_1():
     print("=" * 80)
-    print("SECTION 1: THEOREM 1 -- 2LS PHOTON BLOCKADE UNDER ARBITRARY PURE DEPHASING")
+    print("SECTION 1: THEOREM 1 -- 2LS PHOTON BLOCKADE, LP SCOPE & NON-LP REGIMES")
     print("=" * 80)
+    # 1A: Independent full sparse cross-checks (including both reviewer counterexamples)
     for label, pars, om_sp in [
-        ("2LS strong", (3.0, 1.0, 0.2, 1.5, 3.0, 3.0, 0.0, 0.0, 0.0), 2e-4),
-        ("2LS intermed", (1.15, 1.0, 0.05, 0.7, 1.15, 1.15, 0.0, 0.0, 0.0), 2e-4),
-        ("3LS biexciton", (2.5, 1.0, 0.1, 1.2, 2.5, 2.5, 0.8, 0.3, 1.0), 1.5e-3),
+        ("2LS strong LP",   (3.0, 1.0, 0.2, 1.5, 3.0, 3.0, 0.0, 0.0, 0.0), 2e-4),
+        ("2LS intermed LP", (1.15, 1.0, 0.05, 0.7, 1.15, 1.15, 0.0, 0.0, 0.0), 2e-4),
+        ("3LS biexciton",   (2.5, 1.0, 0.1, 1.2, 2.5, 2.5, 0.8, 0.3, 1.0), 1.5e-3),
+        ("Counterex (a)",   (0.05, 1.0, 0.01, 1e-4, 0.0, 0.0, 0.0, 0.0, 0.0), 1e-5),
+        ("Counterex (b)",   (0.8, 1.0, 0.01, 1.0, 3.107111, 0.369755, 0.0, 0.0, 0.0), 1e-4),
     ]:
         g, kap, gam, gs, dc, da, Dxx, gA, eta = pars
         g2_p, I1_p, _, _ = g2_3ls_pert(g, kap, gam, gs, dc, da, Delta_XX=Dxx, gamma_Auger=gA, eta_XX=eta)
         g2_s, I1_s = g2_3ls_full_sparse(g, kap, gam, gs, dc, da, Delta_XX=Dxx, gamma_Auger=gA, eta_XX=eta, Omega=om_sp)
         rel_g2 = abs(g2_p - g2_s) / abs(g2_s)
         rel_I1 = abs(I1_p - I1_s) / abs(I1_s)
-        print(f"  Cross-check [{label:13s}]: pert={g2_p:.8f}, sparse={g2_s:.8f} (rel={rel_g2:.2e}, I1_rel={rel_I1:.2e})")
+        print(f"  Cross-check [{label:15s}]: pert={g2_p:.8f}, sparse={g2_s:.8f} (rel={rel_g2:.2e}, I1_rel={rel_I1:.2e})")
         assert g2_s > 0.0 and rel_g2 < 5e-5 and rel_I1 < 5e-5
 
+    # 1B: Exact Theorem 1 large-g lower-polariton proof & 18x dephasing protection
     def g2_thm1(g, kap, gam, gs):
         return ((kap + gam) / (8.0 * (3.0 * kap + gam) * g**2)) * (
             18.0 * (kap + gam) * (3.0 * kap + gam) + (33.0 * kap + 13.0 * gam) * gs + 3.0 * gs**2
@@ -627,6 +688,27 @@ def verify_section_1():
         g2_exact = g2_thm1(1.0, kap, gam, gs)
         assert abs(g2_proof - g2_exact) / g2_exact < 1e-14
 
+    # Verify Step 4 bare-basis N=2 equations directly (signs + elimination)
+    kap_t, gam_t, gs_t, g_t = 1.3, 0.4, 2.1, 1e4
+    H1_t = np.array([[g_t, g_t], [g_t, g_t]], dtype=complex)
+    H2_t = np.array([[2.0 * g_t, np.sqrt(2.0) * g_t], [np.sqrt(2.0) * g_t, 2.0 * g_t]], dtype=complex)
+    I1_t = np.eye(2, dtype=complex)
+    r10_t = np.linalg.solve(-1j * H1_t + np.diag([-0.5 * kap_t, -0.5 * (gam_t + gs_t)]), np.array([1j, 0.0])).reshape((2, 1))
+    L11_t = -1j * (np.kron(I1_t, H1_t) - np.kron(H1_t.T, I1_t)) - np.diag([kap_t, 0.5 * (kap_t + gam_t + gs_t), 0.5 * (kap_t + gam_t + gs_t), gam_t])
+    X10_t = np.array([[1.0], [0.0]])
+    r11_t = np.linalg.solve(L11_t, (1j * (X10_t @ r10_t.conj().T - r10_t @ X10_t.T)).reshape(-1, order='F')).reshape((2, 2), order='F')
+    X21_t = np.array([[np.sqrt(2.0), 0.0], [0.0, 1.0]])
+    r20_t = np.linalg.solve(-1j * H2_t + np.diag([-kap_t, -0.5 * (kap_t + gam_t + gs_t)]), (1j * (X21_t @ r10_t)).reshape(-1)).reshape((2, 1))
+    L21_t = -1j * (np.kron(I1_t, H2_t) - np.kron(H1_t.T, I1_t)) - np.diag([1.5 * kap_t, kap_t + 0.5 * (gam_t + gs_t), kap_t + 0.5 * (gam_t + gs_t), 0.5 * kap_t + gam_t])
+    r21_t = np.linalg.solve(L21_t, (1j * (X21_t @ r11_t - r20_t @ X10_t.T)).reshape(-1, order='F')).reshape((2, 2), order='F')
+    S_t = -1j * (X21_t @ r21_t.conj().T - r21_t @ X21_t.T)
+    L22_t = -1j * (np.kron(I1_t, H2_t) - np.kron(H2_t.T, I1_t)) - np.diag([2.0 * kap_t, 0.5 * (3.0 * kap_t + gam_t + gs_t), 0.5 * (3.0 * kap_t + gam_t + gs_t), kap_t + gam_t])
+    r22_t = np.linalg.solve(L22_t, (-S_t).reshape(-1, order='F')).reshape((2, 2), order='F')
+    A_t, B_t, C_t = r22_t[0, 0].real, r22_t[1, 1].real, r22_t[0, 1]
+    assert abs(2.0 * kap_t * A_t + 2.0 * np.sqrt(2.0) * g_t * C_t.imag - S_t[0, 0].real) < 1e-13
+    assert abs((kap_t + gam_t) * B_t - 2.0 * np.sqrt(2.0) * g_t * C_t.imag - S_t[1, 1].real) < 1e-13
+    assert abs(0.5 * (3.0 * kap_t + gam_t + gs_t) * C_t + 1j * np.sqrt(2.0) * g_t * (B_t - A_t) - S_t[0, 1]) < 1e-13
+
     g_big = 1e5
     for kap, gam, gs in [(1.0, 0.0, 0.0), (1.0, 0.0, 1.0), (1.0, 0.0, 10.0), (1.0, 0.0, 100.0),
                          (1.0, 1.0, 0.0), (1.0, 1.0, 2.5), (1.0, 3.0, 7.0)]:
@@ -638,6 +720,83 @@ def verify_section_1():
         assert rel < 1e-6
     assert abs(g2_thm1(1.0, 1.0, 0.0, 1000.0) - (1009.0 * 1002.0) / 8.0) < 1e-10
     assert abs((9.0 / 4.0) / (1.0 / 8.0) - 18.0) < 1e-15
+
+    # 1C: Exact zero-dephasing lower-polariton formula (Delta_c = Delta_a = g, gamma = gamma* = 0)
+    print("\n  1C. Exact zero-dephasing LP formula & non-LP counterexamples:")
+    for g in [0.2, 0.5, 1.0 / np.sqrt(2.0), 1.0, np.sqrt((11.0 + 5.0 * np.sqrt(5.0)) / 8.0), 3.0]:
+        num = g2_3ls_pert(g, 1.0, 0.0, 0.0, g, g, eta_XX=0.0)[0]
+        ana = (36.0 * g**2 + 1.0) / (16.0 * g**4 + 28.0 * g**2 + 1.0)
+        assert abs(num - ana) < 1e-13
+    g_lp0_1 = 1.0 / np.sqrt(2.0)
+    g_lp0_05 = np.sqrt((11.0 + 5.0 * np.sqrt(5.0)) / 8.0)
+    print(f"    Exact LP (gam=gs=0): crosses 1 at g/k = 1/sqrt(2) = {g_lp0_1:.6f}, crosses 0.5 at {g_lp0_05:.6f}")
+
+    # Reviewer Counterexample (a): zero-detuning quantum-interference blockade at finite gamma > gamma*
+    g2_a_00, I1_a_00, fc_a_00, _ = g2_3ls_pert(0.05, 1.0, 0.01, 1e-4, 0.0, 0.0, eta_XX=0.0)
+    g2_a_lp = g2_3ls_pert(0.05, 1.0, 0.01, 1e-4, 0.05, 0.05, eta_XX=0.0)[0]
+    g2_a_Q = float(exact_g2_zero_detuning_Q(Fraction(1, 20), Fraction(1), Fraction(1, 100), Fraction(1, 10000)))
+    assert abs(g2_a_00 - g2_a_Q) < 1e-14 and abs(g2_a_00 - 0.076892) < 1e-5 and g2_a_lp > 1.01
+    print(f"    Counterexample (a) [gam=0.01, gs=1e-4, g=0.05]: g2(0,0) = {g2_a_00:.6f} (I1/Iemp={I1_a_00/4.0:.4f}, fcoh={fc_a_00:.4f}) vs LP = {g2_a_lp:.6f}")
+
+    # Exact rational verification of O(g^4) zero-detuning expansion & exact gamma* = gamma boundary
+    g_tiny = Fraction(1, 10**20)
+    for kap_q, gam_q, gs_q in [
+        (Fraction(1), Fraction(1, 10), Fraction(0)),
+        (Fraction(1), Fraction(1, 10), Fraction(1, 20)),
+        (Fraction(1), Fraction(1, 10), Fraction(1, 10)),
+        (Fraction(1), Fraction(1, 10), Fraction(3, 10)),
+        (Fraction(3, 2), Fraction(2, 5), Fraction(7, 13)),
+    ]:
+        val_q = exact_g2_zero_detuning_Q(g_tiny, kap_q, gam_q, gs_q)
+        c4_exact = (val_q - 1) / (g_tiny**4)
+        c4_ana = -32 * (gam_q - gs_q) / (kap_q * gam_q * (gam_q + gs_q)**2 * (kap_q + gam_q + gs_q))
+        assert abs(float(c4_exact - c4_ana)) < 1e-30
+    # At gamma* >= gamma, verify O(g^4) vanishes at equality with O(g^6) > 0, and g^(2)(0,0) > 1 across all g > 0
+    for gam_q in [Fraction(1, 100), Fraction(1, 10), Fraction(1)]:
+        val_eq = exact_g2_zero_detuning_Q(Fraction(1, 10**10), Fraction(1), gam_q, gam_q)
+        assert val_eq > 1
+    for gam_q in [Fraction(1, 1000), Fraction(1, 100), Fraction(1, 10), Fraction(1)]:
+        for mult_q in [Fraction(1), Fraction(3, 2), Fraction(10)]:
+            gs_q = gam_q * mult_q
+            for g_q in [Fraction(1, 1000), Fraction(1, 20), Fraction(1, 2), Fraction(2), Fraction(20)]:
+                assert exact_g2_zero_detuning_Q(g_q, Fraction(1), gam_q, gs_q) > 1
+    print("    Exact Q-arithmetic O(g^4) zero-detuning expansion verified to < 1e-30 (exact gamma* < gamma boundary; gamma*>=gamma > 1 across all tested g).")
+
+    # Reviewer Counterexample (b): off-resonant detuning optimization at gamma* = kappa, g = 0.8*kappa < 1.2538*kappa
+    s_b01 = make_3ls_solver(0.8, 1.0, 0.01, 1.0, eta_XX=0.0)
+    res_b01 = minimize(lambda x: s_b01(x[0], x[1])[0], [3.11, 0.37], method='Nelder-Mead',
+                       options={'xatol': 1e-9, 'fatol': 1e-11})
+    dc_b, da_b = res_b01.x
+    g2_b_01, I1_b_01, _, _ = s_b01(dc_b, da_b)
+    g2_b_01_lp = s_b01(0.8, 0.8)[0]
+    g2_b_0, I1_b_0, _, _ = g2_3ls_pert(0.8, 1.0, 0.0, 1.0, 3.11, 0.37, eta_XX=0.0)
+    g2_b_0_lp = g2_3ls_pert(0.8, 1.0, 0.0, 1.0, 0.8, 0.8, eta_XX=0.0)[0]
+    assert abs(dc_b - 3.1071) < 1e-3 and abs(da_b - 0.3698) < 1e-3 and abs(g2_b_01 - 0.950629) < 1e-5
+    assert abs(g2_b_0 - 0.914824) < 1e-5 and g2_b_01_lp > 1.34 and g2_b_0_lp > 1.34
+    print(f"    Counterexample (b) [gs=1.0, g=0.8]: gam=0.01 global min g2={g2_b_01:.6f} at (Dc={dc_b:.4f}, Da={da_b:.4f}, I1/Iemp={I1_b_01/4.0:.4f}); "
+          f"gam=0 at (3.11,0.37) g2={g2_b_0:.6f} (I1/Iemp={I1_b_0/4.0:.4f}); LP={g2_b_0_lp:.4f}/{g2_b_01_lp:.4f}")
+
+    # Exact dispersive limit (Delta_c -> inf, Delta_a = g^2/Delta_c):
+    # Gamma_cav = (kappa + gamma + gamma*) g^2 / Delta_c^2 (Auffeves dephasing-assisted cavity transfer),
+    # C_eff(Delta_c) = [Gamma_cav / (gamma + Gamma_cav)] * C, g2_disp = (1 + 4 C_eff) / (1 + C_eff)^2.
+    dc_disp = 1e4
+    for kap_d, gs_d, g_d, r_gam in [
+        (1.0, 0.1, 0.5, 0.0), (1.0, 0.5, 0.5, 0.0), (1.0, 1.0, 1.0 / np.sqrt(2.0), 0.0),
+        (1.0, 1.0, 0.8, 0.0), (1.0, 1.0, 1.0, 0.0), (1.0, 1.0, np.sqrt(0.25 * (3.0 + np.sqrt(10.0))), 0.0),
+        (1.0, 2.0, 1.5, 0.0), (1.0, 5.0, 3.0, 0.0),
+        (1.0, 1.0, 0.8, 0.5), (1.0, 1.0, 0.8, 1.0), (1.0, 1.0, 1.0, 1.0),
+        (1.5, 2.5, 1.2, 0.7), (0.5, 0.3, 0.9, 2.0),
+    ]:
+        gam_d = r_gam * ((kap_d + gs_d) * g_d**2 / dc_disp**2)
+        Gam_cav = (kap_d + gam_d + gs_d) * g_d**2 / dc_disp**2
+        C_d = 4.0 * g_d**2 / (kap_d * (gam_d + gs_d))
+        C_eff_d = C_d * (Gam_cav / (gam_d + Gam_cav))
+        ana_d = (1.0 + 4.0 * C_eff_d) / (1.0 + C_eff_d)**2
+        num_d = g2_3ls_pert(g_d, kap_d, gam_d, gs_d, dc_disp, g_d**2 / dc_disp, eta_XX=0.0)[0]
+        assert abs(num_d - ana_d) / ana_d < 5e-6
+    g2_disp_08 = (1.0 + 4.0 * 2.56) / (1.0 + 2.56)**2
+    print(f"    Exact dispersive limit (Dc->inf, Da=g^2/Dc, both gam=0 and finite gam~Gamma_cav): (1+4*C_eff)/(1+C_eff)^2 verified to < 5e-6 "
+          f"(at gam=0: g2<1 for C>2, g2<0.5 for C>3+sqrt(10)={3+np.sqrt(10):.4f}; at gs=1,g=0.8: {g2_disp_08:.6f}).")
     print("  [PASS] Section 1 verified.")
 
 
@@ -696,13 +855,14 @@ def verify_section_2():
     assert abs(g2_floor_analytic(1.0, 1.0, 1.0) - 5.0 / 57.0) < 1e-15
     assert abs(g2_floor_analytic(1.0, 1e6, 1.0) - 4.0 / 33.0) < 1e-6
 
-    # 2C: Exact 2LS vs 3LS phase boundaries across gamma*/kappa
+    # 2C: Exact 2LS vs 3LS phase boundaries across gamma*/kappa (LP driving vs d_ca=0 opt vs dispersive benchmark)
     print("\n  Phase boundaries (gamma_X -> 0, Delta_XX = 0, eta_XX = 1):")
-    print(f"  {'gs/k':5s} | {'2LS LP<1':8s} | {'2LS LP<.5':9s} | {'2LS opt<.5':10s} | {'3LS LP<1':8s} | {'3LS LP<.5':9s} | {'C_c(2LS)':8s} | {'C_c(3LS)':8s} | {'g2_inf':8s}")
+    print(f"  {'gs/k':5s} | {'2LS LP<1':8s} | {'2LS LP<.5':9s} | {'2LS d0<1':8s} | {'2LS d0<.5':9s} | {'disp<1':7s} | {'disp<.5':7s} | {'3LS LP<1':8s} | {'3LS LP<.5':9s} | {'C_c(2LP)':8s} | {'C_c(3LP)':8s} | {'g2_inf':7s}")
     for gs in [0.0, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0]:
         kap, gam = 1.0, 1e-8
-        g2_1 = 0.0 if gs == 0.0 else brentq(lambda g: g2_3ls_pert(g, kap, gam, gs, g, g, eta_XX=0.0)[0] - 1.0, 0.1, 30.0)
+        g2_1 = brentq(lambda g: g2_3ls_pert(g, kap, gam, gs, g, g, eta_XX=0.0)[0] - 1.0, 0.1, 30.0)
         g2_05 = brentq(lambda g: g2_3ls_pert(g, kap, gam, gs, g, g, eta_XX=0.0)[0] - 0.5, 0.1, 30.0)
+
         def min_2ls_dca0(g):
             s = make_3ls_solver(g, kap, gam, gs, eta_XX=0.0)
             grid = np.linspace(0.0, 3.0 * max(g, kap), 61)
@@ -711,23 +871,33 @@ def verify_section_2():
             res = minimize_scalar(lambda dc: s(dc, dc)[0],
                                   bounds=(grid[max(0, i0 - 1)], grid[min(len(grid) - 1, i0 + 1)]), method='bounded')
             return res.fun
-        g2_opt05 = brentq(lambda g: min_2ls_dca0(g) - 0.5, 0.1, 30.0)
+
+        g2_d0_1 = 0.0 if gs == 0.0 else brentq(lambda g: min_2ls_dca0(g) - 1.0, 0.05, 30.0)
+        g2_d0_05 = brentq(lambda g: min_2ls_dca0(g) - 0.5, 0.1, 30.0)
+        g_disp_1 = np.sqrt(0.5 * kap * gs)
+        g_disp_05 = np.sqrt(0.25 * (3.0 + np.sqrt(10.0)) * kap * gs)
         g3_1 = brentq(lambda g: g2_3ls_pert(g, kap, gam, gs, g, g, Delta_XX=0.0, eta_XX=1.0)[0] - 1.0, 0.1, 40.0)
         g3_05 = brentq(lambda g: g2_3ls_pert(g, kap, gam, gs, g, g, Delta_XX=0.0, eta_XX=1.0)[0] - 0.5, 0.1, 60.0)
         C2 = np.inf if gs == 0.0 else 4.0 * g2_05**2 / (kap * gs)
         C3 = np.inf if gs == 0.0 else 4.0 * g3_05**2 / (kap * gs)
         g2_inf = g2_floor_analytic(kap, gs, 1.0)
-        print(f"  {gs:5.1f} | {g2_1:8.4f} | {g2_05:9.4f} | {g2_opt05:10.4f} | {g3_1:8.4f} | {g3_05:9.4f} | {C2:8.2f} | {C3:8.2f} | {g2_inf:8.5f}")
+        print(f"  {gs:5.1f} | {g2_1:8.4f} | {g2_05:9.4f} | {g2_d0_1:8.4f} | {g2_d0_05:9.4f} | {g_disp_1:7.4f} | {g_disp_05:7.4f} | {g3_1:8.4f} | {g3_05:9.4f} | {C2:8.2f} | {C3:8.2f} | {g2_inf:7.5f}")
+        if gs == 0.0:
+            assert abs(g2_1 - 1.0 / np.sqrt(2.0)) < 1e-4
+            assert abs(g2_05 - np.sqrt((11.0 + 5.0 * np.sqrt(5.0)) / 8.0)) < 1e-4
+            assert abs(g3_1 - 1.0) < 1e-4
         if gs == 1.0:
             assert abs(g2_1 - 1.2538) < 1e-3
             assert abs(g2_05 - 2.2956) < 1e-3
-            assert abs(g2_opt05 - 1.9580) < 1e-3
+            assert abs(g2_d0_1 - 0.8107) < 1e-3
+            assert abs(g2_d0_05 - 1.9580) < 1e-3
+            assert abs(g_disp_1 - 0.7071) < 1e-4
+            assert abs(g_disp_05 - 1.2412) < 1e-4
             assert abs(g3_05 - 5.5424) < 1e-3
             assert abs(C3 / C2 - 5.83) < 0.02
 
     # 2D: Expanded 7-platform room-temperature single-CQD plasmonic audit (primary texts verified verbatim)
     print("\n  Expanded 7-Platform Room-Temperature Single-CQD Plasmonic Audit (gamma_Auger=0.03 meV):")
-    # Each entry: (label, g_JC, kappa, gamma_star, gamma_X, Delta_XX, is_nominal_neutral)
     platforms = [
         ("Santhosh 2016 (bowtie, 1 QD max)",        120.0, 385.0, 130.0, 2e-5,  20.0, True),
         ("Gross 2018 (slit, neut g*=114, -20)",     110.0,  78.0, 114.0, 2e-5, -20.0, True),
@@ -745,70 +915,100 @@ def verify_section_2():
         ("Qin 2025 (Au slit, S1 max-g 76.0)",        76.0, 128.9, 128.0, 2e-5,  20.0, True),
         ("Qin 2025 (Au slit, S1/F1f comp)",          76.0, 109.8, 101.8, 2e-5,  20.0, True),
     ]
+    def min_d0_refined(solver, g, kap):
+        lim = 3.0 * max(g, kap)
+        dcs = np.linspace(-lim, lim, 241)
+        vs = [solver(dc, dc)[0] for dc in dcs]
+        i0 = int(np.argmin(vs))
+        res = minimize_scalar(lambda dc: solver(dc, dc)[0],
+                              bounds=(dcs[max(0, i0 - 1)], dcs[min(len(dcs) - 1, i0 + 1)]), method='bounded')
+        return min(vs[i0], float(res.fun))
+
+    def min_bounded_refined(solver, g, kap):
+        I_emp = 4.0 / kap**2
+        dca_lim = 1.5 * kap
+        dc_lim = 3.0 * max(g, kap)
+        dcas = np.linspace(-dca_lim, dca_lim, 31)
+        dcs_b = np.linspace(-dc_lim, dc_lim, 81)
+        cands = []
+        best_v = 1e9
+        for dca in dcas:
+            for dc in dcs_b:
+                g2_v, Iv, _, _ = solver(dc, dc - dca)
+                if Iv >= 0.05 * I_emp:
+                    if g2_v < best_v:
+                        best_v = g2_v
+                    cands.append((g2_v, dca, dc))
+        cands.sort(key=lambda x: x[0])
+        starts = []
+        for g2_v, dca, dc in cands:
+            if all(abs(dca - s[0]) > 0.2 * kap or abs(dc - s[1]) > 0.2 * kap for s in starts):
+                starts.append((dca, dc))
+            if len(starts) >= 3:
+                break
+        for dca0, dc0 in starts:
+            def obj(x):
+                dca_x, dc_x = x
+                if abs(dca_x) > dca_lim or abs(dc_x) > dc_lim:
+                    return 1e6 + abs(dca_x) + abs(dc_x)
+                g2_x, Ix, _, _ = solver(dc_x, dc_x - dca_x)
+                if Ix < 0.05 * I_emp:
+                    return 1e3 + 1e4 * (0.05 * I_emp - Ix) / I_emp
+                return g2_x
+            res = minimize(obj, [dca0, dc0], method='Nelder-Mead',
+                           options={'xatol': 1e-4 * kap, 'fatol': 1e-7, 'maxiter': 500})
+            dca_x, dc_x = res.x
+            if abs(dca_x) <= dca_lim + 1e-12 and abs(dc_x) <= dc_lim + 1e-12:
+                g2_x, Ix, _, _ = solver(dc_x, dc_x - dca_x)
+                if Ix >= 0.05 * I_emp - 1e-15 and g2_x < best_v:
+                    best_v = g2_x
+        return best_v
+
     print(f"  {'Platform':36s} | {'g/k':4s} | {'C':5s} | {'2LS(LP)':7s} | {'2LS(d=0)':8s} | {'2LS(bnd)':8s} | {'3LS(LP)':7s} | {'3LS(d=0)':8s} | {'3LS(bnd)':8s}")
     for name, g, kap, gs, gamX, Dxx, is_nom in platforms:
         C = 4.0 * g**2 / (kap * (gamX + gs))
-        I_emp = 4.0 / kap**2
         s2 = make_3ls_solver(g, kap, gamX, gs, Delta_XX=Dxx, gamma_Auger=0.03, eta_XX=0.0)
         s3 = make_3ls_solver(g, kap, gamX, gs, Delta_XX=Dxx, gamma_Auger=0.03, eta_XX=1.0)
         v2_lp = s2(g, g)[0]
         v3_lp = s3(g, g)[0]
-        dcs = np.linspace(-3.0 * max(g, kap), 3.0 * max(g, kap), 241)
-        v2_d0 = min(s2(dc, dc)[0] for dc in dcs)
-        v3_d0 = min(s3(dc, dc)[0] for dc in dcs)
-        dcas = np.linspace(-1.5 * kap, 1.5 * kap, 31)
-        dcs_b = np.linspace(-3.0 * max(g, kap), 3.0 * max(g, kap), 81)
-        v2_bnd, v3_bnd = 1e9, 1e9
-        for dca in dcas:
-            for dc in dcs_b:
-                g2_2, I2, _, _ = s2(dc, dc - dca)
-                if I2 >= 0.05 * I_emp and g2_2 < v2_bnd:
-                    v2_bnd = g2_2
-                g2_3, I3, _, _ = s3(dc, dc - dca)
-                if I3 >= 0.05 * I_emp and g2_3 < v3_bnd:
-                    v3_bnd = g2_3
+        v2_d0 = min_d0_refined(s2, g, kap)
+        v3_d0 = min_d0_refined(s3, g, kap)
+        v2_bnd = min_bounded_refined(s2, g, kap)
+        v3_bnd = min_bounded_refined(s3, g, kap)
         print(f"  {name:36s} | {g/kap:4.2f} | {C:5.2f} | {v2_lp:7.4f} | {v2_d0:8.4f} | {v2_bnd:8.4f} | {v3_lp:7.4f} | {v3_d0:8.4f} | {v3_bnd:8.4f}")
         if is_nom:
-            # All 7 directly audited room-T single-CQD platforms at nominal parameters are strictly bunched in 3LS!
             assert v3_bnd > 1.00
         if "Gross 2018 (slit, neut g*=114" in name:
-            assert abs(v2_bnd - 0.6311) < 2e-3 and abs(v3_bnd - 1.0674) < 2e-3
+            assert abs(v2_bnd - 0.6289) < 1e-3 and abs(v3_bnd - 1.0673) < 1e-3
+            s3_pos = make_3ls_solver(g, kap, gamX, gs, Delta_XX=+20.0, gamma_Auger=0.03, eta_XX=1.0)
+            assert abs(min_bounded_refined(s3_pos, g, kap) - v3_bnd) < 1e-4
         if "Gross 2018 (slit, neut opt g*=57" in name:
-            assert abs(v2_bnd - 0.4622) < 2e-3 and abs(v3_bnd - 0.9706) < 2e-3 and v3_lp > 1.30
+            assert abs(v2_bnd - 0.4572) < 1e-3 and abs(v3_bnd - 0.9673) < 1e-3 and v3_lp > 1.30
         if "Gross 2018 (slit, trion" in name:
             assert v2_bnd > 1.05
         if "Leng 2018 (NPoM, g*=70" in name:
-            assert abs(v2_d0 - 0.7615) < 1e-3 and abs(v2_bnd - 0.5707) < 2e-3 and v3_bnd > 1.01
+            assert abs(v2_d0 - 0.7614) < 1e-3 and abs(v2_bnd - 0.5693) < 1e-3 and v3_bnd > 1.01
         if "S. Hu 2024 (NPoM, tail" in name:
-            assert abs(v2_bnd - 0.6258) < 2e-3 and abs(v3_bnd - 1.0201) < 2e-3
+            assert abs(v2_bnd - 0.6224) < 1e-3 and abs(v3_bnd - 1.0201) < 1e-3
         if "Friedrich 2025" in name:
             assert v2_bnd > 1.01 and v3_bnd > 1.01
 
     # Open dark-field scattering check on Leng 2018 (xi_open=0.05, |d_ca|<=150 meV)
-    g2_open_2ls = g2_3ls_pert(115.0, 100.0, 2e-5, 70.0, -225.0, -75.0, Delta_XX=20.0, gamma_Auger=0.03, eta_XX=0.0, xi_open=0.05)[0]
+    s2_open = make_3ls_solver(115.0, 100.0, 2e-5, 70.0, Delta_XX=20.0, gamma_Auger=0.03, eta_XX=0.0, xi_open=0.05)
     s3_open = make_3ls_solver(115.0, 100.0, 2e-5, 70.0, Delta_XX=20.0, gamma_Auger=0.03, eta_XX=1.0, xi_open=0.05)
-    g2_open_3ls_res = min(s3_open(dc, dc)[0] for dc in np.linspace(-250, 250, 201))
-    print(f"  Leng 2018 open scattering (xi=0.05): 3LS(d_ca=0) min={g2_open_3ls_res:.4f} (>1), 2LS(d_ca=-150)={g2_open_2ls:.4f} (<0.5!)")
-    assert g2_open_3ls_res > 1.02 and g2_open_2ls < 0.48
+    g2_open_2ls = min_bounded_refined(s2_open, 115.0, 100.0)
+    g2_open_3ls_res = min_d0_refined(s3_open, 115.0, 100.0)
+    g2_open_3ls_bnd = min_bounded_refined(s3_open, 115.0, 100.0)
+    print(f"  Leng 2018 open scattering (xi=0.05): 3LS(d_ca=0)={g2_open_3ls_res:.4f} (>1), 3LS(bnd)={g2_open_3ls_bnd:.4f} (~1), 2LS(bnd)={g2_open_2ls:.4f} (<0.5!)")
+    assert g2_open_3ls_res > 1.02 and g2_open_3ls_bnd > 0.99 and g2_open_2ls < 0.48
 
     # Illustrative parameter-range check for paywalled Li et al. (Nano Lett. 2022, g ~ 114.34 meV from PMC10359241)
-    # NOT part of primary-text single-point audit table; shown for context across typical AuNR kappa & QD gamma*
     print("  [Context only -- paywalled Li et al. 2022, g~114.34 meV (secondary PMC10359241), representative kappa, gamma*]:")
     for kap_l, gs_l in [(120.0, 80.0), (150.0, 80.0), (100.0, 60.0)]:
         s2_l = make_3ls_solver(114.34, kap_l, 2e-5, gs_l, Delta_XX=20.0, gamma_Auger=0.03, eta_XX=0.0)
         s3_l = make_3ls_solver(114.34, kap_l, 2e-5, gs_l, Delta_XX=20.0, gamma_Auger=0.03, eta_XX=1.0)
-        I_emp = 4.0 / kap_l**2
-        dcas = np.linspace(-1.5 * kap_l, 1.5 * kap_l, 31)
-        dcs_b = np.linspace(-3.0 * max(114.34, kap_l), 3.0 * max(114.34, kap_l), 81)
-        v2b, v3b = 1e9, 1e9
-        for dca in dcas:
-            for dc in dcs_b:
-                g2_2, I2, _, _ = s2_l(dc, dc - dca)
-                if I2 >= 0.05 * I_emp and g2_2 < v2b:
-                    v2b = g2_2
-                g2_3, I3, _, _ = s3_l(dc, dc - dca)
-                if I3 >= 0.05 * I_emp and g2_3 < v3b:
-                    v3b = g2_3
+        v2b = min_bounded_refined(s2_l, 114.34, kap_l)
+        v3b = min_bounded_refined(s3_l, 114.34, kap_l)
         print(f"    (g=114.34, k={kap_l:5.1f}, g*={gs_l:4.1f}): 2LS(bnd)={v2b:.4f}, 3LS(bnd)={v3b:.4f}")
         assert v3b > 1.00
     print("  [PASS] Section 2 verified.")
@@ -831,7 +1031,6 @@ def verify_section_3():
     ]:
         C = 4.0 * g**2 / (kap * (gam + gs))
         _, n_cav, _, a_coh = g2_3ls_pert(g, kap, gam, gs, 0.0, 0.0, eta_XX=0.0)
-        r_coh = 1.0 - 2.0 * eta_c / (1.0 + C)
         P_inc_num = (eta_c * kap)**2 * (n_cav - abs(a_coh)**2)
         R = 4.0 * g**2 / (kap + gam + gs)
         gam_eff = kap * R / (kap + R)
@@ -863,7 +1062,7 @@ def verify_section_3():
         else:
             assert abs(np.degrees(dphi_ct) - 2.15) < 0.05
 
-    # 3D: Five-point quantitative electromagnetic & cQED audit of PMC13632752 (Hu et al., Sci. Adv. 2026)
+    # 3D: Five-point quantitative electromagnetic & cQED audit of PMC13632752 (C. Hu et al., Sci. Adv. 2026)
     h = 6.62607015e-34; hbar = h / (2.0 * np.pi); c = 2.99792458e8
     eps0 = 8.8541878128e-12; e_q = 1.602176634e-19; Debye = 3.33564e-30
     lam_probe = 780e-9; n_su8 = 1.57; L_su8 = 2.37e-6; Q_sim = 63.0
@@ -915,15 +1114,16 @@ def verify_section_3():
     print("  PMC13632752 Audit (iv) Collective N-emitter pi-flip saturation scaling:")
     g1, kap, gam, gs = 0.6, 1.0, 0.2, 0.52
     for N_chk, n_test in [(1, 0.4), (2, 1.4)]:
-        r_pi = solve_N_emitters_perm_inv(N_chk, g1, kap, gam, gs, n_test, N_cav=8)[0]
+        r_pi = make_N_emitter_perm_inv_solver(N_chk, g1, kap, gam, gs, N_cav=8)(n_test)[0]
         r_ft = solve_N_emitters_full_tensor(N_chk, g1, kap, gam, gs, n_test, N_cav=8)
         assert abs(r_pi - r_ft) < 1e-12
     print("    Cross-check perm-inv vs full 2^N Lindblad (N=1,2): exact to < 1e-12.")
 
     flips_A = []
     for N, (lo, hi) in [(1, (0.2, 0.8)), (2, (1.0, 2.0)), (3, (2.0, 3.2))]:
-        nf = brentq(lambda x: solve_N_emitters_perm_inv(N, g1, kap, gam, gs, x, N_cav=10)[0], lo, hi, xtol=1e-4)
-        _, ncf, ptf = solve_N_emitters_perm_inv(N, g1, kap, gam, gs, nf, N_cav=10)
+        solver_N = make_N_emitter_perm_inv_solver(N, g1, kap, gam, gs, N_cav=10)
+        nf = brentq(lambda x: solver_N(x)[0], lo, hi, xtol=1e-4)
+        _, ncf, ptf = solver_N(nf)
         flips_A.append(nf)
         print(f"    Fixed g1=0.6, N={N}: n_empty*(pi-flip) = {nf:.5f} (n_cav*={ncf:.4f}, p_top={ptf:.2e})")
         assert ptf < 1e-4
@@ -934,8 +1134,9 @@ def verify_section_3():
     flips_B = []
     for N, (lo, hi) in [(1, (0.3, 1.5)), (2, (0.8, 2.5)), (3, (1.2, 3.5))]:
         gsing = g_eff / np.sqrt(N)
-        nf = brentq(lambda x: solve_N_emitters_perm_inv(N, gsing, kap, gam, gs, x, N_cav=10)[0], lo, hi, xtol=1e-4)
-        _, ncf, ptf = solve_N_emitters_perm_inv(N, gsing, kap, gam, gs, nf, N_cav=10)
+        solver_N = make_N_emitter_perm_inv_solver(N, gsing, kap, gam, gs, N_cav=10)
+        nf = brentq(lambda x: solver_N(x)[0], lo, hi, xtol=1e-4)
+        _, ncf, ptf = solver_N(nf)
         flips_B.append(nf)
         print(f"    Fixed sqrt(N)g1=0.8, N={N}: n_empty*(pi-flip) = {nf:.5f} ({nf/flips_B[0]:.2f}x, p_top={ptf:.2e})")
         assert ptf < 1e-5
@@ -975,17 +1176,15 @@ def verify_section_4():
     assert abs(g2_a_sc / g2_b_sc - pred_ratio) < 0.01
 
     # 4C: Existing Cagnon-Trouche Cavity vs. Idealized Redesign Projections
-    # Actual Cagnon-Trouche mirrors: R ~ 0.9995 (1-R ~ 500 ppm), finesse F ~ 1500 (L_tot = 2pi/F = 4189 ppm)
     R_ct = 0.9995; F_ct = 1500.0
     L_tot_ct = 2.0 * np.pi / F_ct
     eta_ct = (1.0 - R_ct) / L_tot_ct
     geom_bnd_ct = 2.0 * np.arcsin(eta_ct / (1.0 - eta_ct))
-    print(f"\n  4C. Existing Cagnon-Trouche Cavity Optics Audit:")
+    print("\n  4C. Existing Cagnon-Trouche Cavity Optics Audit:")
     print(f"    R={R_ct}, Finesse={F_ct:.0f} => L_tot={L_tot_ct*1e6:.1f} ppm, 1-R={(1-R_ct)*1e6:.0f} ppm => eta_c <= {eta_ct:.5f} (parasitic >= {(1-2*eta_ct)*100:.1f}%)")
     print(f"    Universal geometric conditional phase bound for eta_c={eta_ct:.5f} (all C>=0, all Delta): 2*arcsin(eta/(1-eta)) = {np.degrees(geom_bnd_ct):.2f} deg")
     assert abs(eta_ct - 0.11937) < 1e-4 and abs(np.degrees(geom_bnd_ct) - 15.58) < 0.05
 
-    # Mirror-coupling efficiency eta_c sweep at C_eff = 5.87 (g=37, kap=106 ueV, 4 K EFSR-lim on |b>, sigma=0)
     s_4b = make_perovskite_solver(0.037, 0.106, 0.0066, 0.0, coupled_state='b', T_K=4.0)
     _, nc_4b, _, _, _, a0_4b = s_4b(0.0, 0.0, need_n2=False)
     r1_ideal = np.real(1.0 - 1j * 0.106 * a0_4b)
@@ -995,7 +1194,8 @@ def verify_section_4():
 
     print(f"\n  Mirror-Coupling Sweep at Stage-1 Cooperativity (g=37, k=106 ueV, 4 K EFSR-lim, |b>, C_eff={C_eff_4b:.2f}, sigma=0):")
     print(f"  {'eta_c':8s} | {'r0(0)':8s} | {'r1(0)':8s} | {'dphi(0)':11s} | {'max|dphi|':10s} | {'F_uncond':8s} | {'F_post':8s} | {'P_det':7s}")
-    for eta_c in [eta_ct, 0.25, 0.50, 0.60, 0.75, 0.85, 0.90, 0.95, 1.00]:
+    eta_bal_4b = (1.0 + C_eff_4b) / (2.0 + C_eff_4b)
+    for eta_c in [eta_ct, 0.25, 0.50, 0.60, 0.75, 0.85, eta_bal_4b, 0.90, 0.95, 1.00]:
         r0 = 1.0 - 2.0 * eta_c
         r1 = np.real(1.0 - 1j * (eta_c * 0.106) * a0_4b)
         P_inc = (eta_c * 0.106)**2 * max(0.0, nc_4b - abs(a0_4b)**2)
@@ -1014,21 +1214,22 @@ def verify_section_4():
         if abs(eta_c - 0.50) < 1e-6:
             assert abs(r0) < 1e-12 and abs(Fu - 0.1825) < 1e-3 and Fp < 0.50
         if abs(eta_c - 0.85) < 1e-6:
-            assert abs(Fp - 0.9687) < 1e-3  # near amplitude-balanced optimum eta_c = (1+C)/(2+C) = 0.873
+            assert abs(Fp - 0.9687) < 1e-3
+        if abs(eta_c - eta_bal_4b) < 1e-6:
+            assert abs(eta_c - 0.8729) < 1e-3 and abs(Fp - 0.9699) < 1e-3
         if abs(eta_c - 1.00) < 1e-6:
             assert abs(Fu - 0.7300) < 1e-3 and abs(Fp - 0.9433) < 1e-3
 
-    # Transmission-mode conditional phase check at C_eff = 5.87 (never reaches pi!)
     te_a = 1.0 / (1.0 + 2j * dels / 0.106)
     tc_a = 1.0 / (1.0 + 2j * dels / 0.106 + C_eff_4b / (1.0 + 2j * dels / Gamma_eff_4b))
     max_dphi_tr = np.degrees(np.max(np.abs(np.angle(tc_a * np.conj(te_a)))))
     print(f"  Transmission-mode conditional phase at 4K (C_eff={C_eff_4b:.2f}): dphi(0)=0.0 deg, max |dphi_trans|={max_dphi_tr:.2f} deg (<90 deg)")
     assert abs(max_dphi_tr - 57.61) < 0.1 and max_dphi_tr < 90.0
 
-    # 4D: Vibration-Jitter Sweeps (Stage 1 DK fidelity; Stage 2 DK fidelity + time-averaged photon blockade g2_avg)
+    # 4D: Vibration-Jitter Sweeps
     print("\n  4D-i. Vibration-Jitter Degradation on Stage-1 Redesign (g=37, k=106 ueV, 4K, |b>, eta_c=1.0, 3-level qubit):")
     print(f"  {'sigma (meV)':11s} | {'sigma/kap':9s} | {'F_uncond':9s} | {'F_post':9s} | {'P_det':8s}")
-    sig_contact = 1.6 / (2.0 * np.sqrt(2.0 * np.log(2.0)))  # Said et al. contact mode FWHM=1.6 meV => sigma=0.6795 meV
+    sig_contact = 1.6 / (2.0 * np.sqrt(2.0 * np.log(2.0)))
     for lbl, sig in [
         ("0.0000", 0.0), ("0.0106", 0.10 * 0.106), ("0.0265", 0.25 * 0.106),
         ("0.0530", 0.50 * 0.106), ("0.1060", 1.00 * 0.106), ("0.2120", 2.00 * 0.106),
@@ -1075,9 +1276,9 @@ def verify_section_4():
             Fu = (0.5 * (r1 - r0))**2; Fp = Fu / (0.5 * (r0**2 + r1**2 + P_inc))
             g2_avg = g2_0_s2; I_rel = 1.0
         else:
-            z_core = min(8.0, 15.0 * 0.020 / sig)
-            zs1 = np.linspace(-z_core, z_core, 301)
-            zs2 = np.linspace(z_core, 8.0, 101) if z_core < 8.0 else np.array([8.0])
+            z_core = min(8.0, 20.0 * 0.020 / sig)
+            zs1 = np.linspace(-z_core, z_core, 501)
+            zs2 = np.geomspace(z_core, 8.0, 161) if z_core < 8.0 else np.array([8.0])
             zs = np.unique(np.concatenate([-zs2[::-1], zs1, zs2]))
             fus, pds, i1s, i2s = [], [], [], []
             for z in zs:
@@ -1102,10 +1303,16 @@ def verify_section_4():
         if sig_ratio == 5.00:
             assert g2_avg > 1.85
         if sig_ratio == 125.0:
-            assert g2_avg > 39.0 and Fp < 0.006
+            assert abs(g2_avg - 40.3138) < 0.02 and Fp < 0.006
 
-    # 4D-iii: Residual extra pure-dephasing sweep (gamma*_ext) on Stage 1 & Stage 2
+    # 4D-iii: Residual extra pure-dephasing sweep (gamma*_ext)
     print("\n  4D-iii. Extra Pure-Dephasing Sweep (gamma*_ext) at 4 K, |b>, eta_c=1.0, sigma=0:")
+    def _s1_r1(gs_meV):
+        s_tmp = make_perovskite_solver(0.037, 0.106, 0.0066, gs_meV, coupled_state='b', T_K=4.0)
+        return float(np.real(1.0 - 1j * 0.106 * s_tmp(0.0, 0.0, need_n2=False)[5]))
+    gs_pi_crit = brentq(_s1_r1, 0.0, 0.1) * 1e3
+    print(f"    Stage 1 exact pi-flip cutoff (r1=0, C_eff=1): gamma*_ext = {gs_pi_crit:.2f} ueV")
+    assert abs(gs_pi_crit - 42.85) < 0.05
     for stage_lbl, g_v, kap_v in [("Stage 1 (37, 106 ueV)", 0.037, 0.106), ("Stage 2 (100, 20 ueV)", 0.100, 0.020)]:
         print(f"    {stage_lbl}:")
         for gs_ueV in [0, 5, 10, 25, 43, 50, 100, 240]:
@@ -1116,15 +1323,13 @@ def verify_section_4():
             P_inc = (kap_v**2) * max(0.0, nc0 - abs(a0)**2)
             C_eff = (1.0 + r1) / (1.0 - r1)
             Fu = (0.5 * (1.0 + r1))**2; Fp = Fu / (0.5 * (1.0 + r1**2 + P_inc))
-            print(f"      gs_ext={gs_ueV:3d} ueV | C_eff={C_eff:6.2f} | g2(LP)={g2_lp:6.4f} | r1={r1:+7.4f} | F_uncond={Fu:.4f} | F_post={Fp:.4f}")
+            print(f"      gs_ext={gs_ueV:3d} ueV | C_eff={C_eff:6.3f} | g2(LP)={g2_lp:6.4f} | r1={r1:+7.4f} | F_uncond={Fu:.4f} | F_post={Fp:.4f}")
             if g_v == 0.037 and gs_ueV == 43:
-                assert r1 < 0.0  # pi-flip disappears at gs_ext >= 42.9 ueV
+                assert r1 < 0.0 and C_eff < 1.0
             if g_v == 0.100 and gs_ueV == 100:
-                assert g2_lp < 0.50  # Stage 2 retains g^(2)(0) < 0.5 up to ~100 ueV extra dephasing
+                assert g2_lp < 0.50
 
     # 4E: Complete Cryogenic CsPbBr3 Redesign Projection Table (NC1: D1=0.48, D2=0.15 meV, Delta_XX=25 meV)
-    # Note: Duan-Kimble fidelities assume ALL 4 hardware requirements: eta_c=1, sigma<<kappa, gs_ext as listed,
-    # and a 3-level/charged-trion uncoupled ground state |0> at benchmark cooperativity C_eff.
     print("\n  4E. Cryogenic CsPbBr3 Redesign Projections (NC1, idealized eta_c=1, sigma=0, 3-level qubit for DK):")
     print(f"  {'Scenario':34s} | {'St':2s} | {'C_eff':6s} | {'g2(g)':7s} | {'p_sh/pX':7s} | {'F_uncond*':9s} | {'F_post*':8s}")
     roadmap = [
@@ -1156,9 +1361,12 @@ def verify_section_4():
             if "Stage 3 Najer 1.8K" in label and st == 'b':
                 assert abs(g2_lp - 0.0391) < 1e-3
 
-    # NC3 smaller splitting (D1=0.21, D2=0.21 meV) at 4 K and 1.8 K
     g2_nc3_4K = g2_perovskite_triplet_efsr(0.100, 0.020, 0.0066, 0.0, 0.100, coupled_state='b', T_K=4.0, Delta1=0.21, Delta2=0.21, Delta_XX=25.0)[0]
     g2_nc3_18K = g2_perovskite_triplet_efsr(0.100, 0.020, 0.0066, 0.0, 0.100, coupled_state='b', T_K=1.8, Delta1=0.21, Delta2=0.21, Delta_XX=25.0)[0]
+    g2_s2_2ls_tl = g2_3ls_pert(0.100, 0.020, 0.0066, 0.0, 0.100, 0.100, eta_XX=0.0)[0]
+    g2_s2_t0_neut = g2_perovskite_triplet_efsr(0.100, 0.020, 0.0066, 0.0, 0.100, coupled_state='b', T_K=0.0, Delta_XX=25.0)[0]
+    print(f"  Stage 2 transform-limited benchmarks (g=100, k=20, Gam=6.6 ueV): 2LS={g2_s2_2ls_tl:.4f}, T=0 neutral |b>={g2_s2_t0_neut:.4f}")
+    assert abs(g2_s2_2ls_tl - 0.1468) < 1e-4 and abs(g2_s2_t0_neut - 0.1461) < 1e-4
     print(f"  NC3 (D1=D2=0.21 meV, g=100, k=20, |b>): g2(4K)={g2_nc3_4K:.4f}, g2(1.8K)={g2_nc3_18K:.4f}")
     assert abs(g2_nc3_4K - 0.1924) < 1e-3 and abs(g2_nc3_18K - 0.1591) < 1e-3
     print("  [PASS] Section 4 verified.")

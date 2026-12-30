@@ -1,6 +1,6 @@
-============================================================================================
+==============================================================================================
 SECTION 1: CONFORMAL KINETIC THEORY (W_2, W_3, Delta W_32) & REFINED 2+1D BOLTZMANN SOLVER
-============================================================================================
+==============================================================================================
   Low-opacity slope (b_n/a_n - c_n1): n=2: -0.250 (<0 => W2<=1), n=3: +1.353 (>0 => W3>1!)
   Single-hit odd-harmonic suppression: a3/a2 = 0.2194 (78% phase-inversion cancellation)
   Super-linear W_3 peak: W3_max = 1.2110 at ghat = 0.489; W_3 > 1 for 0 < ghat < 1.962
@@ -10,21 +10,8 @@ SECTION 1: CONFORMAL KINETIC THEORY (W_2, W_3, Delta W_32) & REFINED 2+1D BOLTZM
     10% agreement: ghat_hyd^(2) = 1.70 (W2=0.657), ghat_hyd^(3) = 10.73 (W3=0.400)
      5% agreement: ghat_hyd^(2) = 2.79 (W2=0.520), ghat_hyd^(3) = 15.63 (W3=0.298)
 
-  Conformal RTA calibration table:
-   ghat |  W2_KT |  W3_KT | dW32_KT |  W3/W2 |  k3/k2
-    0.5 |  0.888 |  1.211 |  +0.323 |   1.36 |  0.360
-    1.0 |  0.780 |  1.159 |  +0.379 |   1.49 |  0.457
-    1.5 |  0.688 |  1.076 |  +0.387 |   1.56 |  0.531
-    2.0 |  0.613 |  0.994 |  +0.381 |   1.62 |  0.589
-    3.0 |  0.500 |  0.856 |  +0.356 |   1.71 |  0.678
-    4.0 |  0.420 |  0.748 |  +0.328 |   1.78 |  0.743
-    6.0 |  0.317 |  0.595 |  +0.278 |   1.88 |  0.832
-    8.0 |  0.254 |  0.493 |  +0.240 |   1.94 |  0.891
-   12.0 |  0.181 |  0.367 |  +0.186 |   2.03 |  0.964
-   20.0 |  0.115 |  0.243 |  +0.128 |   2.12 |  1.036
-
   Refined 2+1D Boltzmann RTA solver (Gaussian, Nr=32, Rmax=9.0, Na=32, Nz=12, tmax=4.8)
-  vs published ASW/AGW event-by-event TRENTo+PGCM Padé fits (exact % deviations shown):
+  vs published ASW/AGW event-by-event TRENTo+PGCM Padé fits (exact % deviations):
   ghat |  fw_2D fw_AGW   diff |  k2_2D k2_AGW   diff |  k3_2D k3_AGW   diff
    0.0 | 1.0171 1.0000  +1.7% | 0.0028 0.0000    --- | 0.0021 0.0000    ---
    0.5 | 0.9129 0.9083  +0.5% | 0.0913 0.0882  +3.5% | 0.0361 0.0317 +13.6%
@@ -33,9 +20,9 @@ SECTION 1: CONFORMAL KINETIC THEORY (W_2, W_3, Delta W_32) & REFINED 2+1D BOLTZM
    4.0 | 0.6103 0.6117  -0.2% | 0.3384 0.3444  -1.7% | 0.2446 0.2559  -4.4%
    8.0 | 0.4931 0.4863  +1.4% | 0.4077 0.4256  -4.2% | 0.3473 0.3792  -8.4%
 
-============================================================================================
+==============================================================================================
 SECTION 2: FINITE-T_c FREEZE-OUT TRUNCATION S_n(Lambda_fo) & VISCOSITY-JUMP SCAN
-============================================================================================
+==============================================================================================
   (a) Universal factorization test for pure partonic freeze-out (eta_rat = inf):
   ghat Lam_fo | k2(inf) S2(inf) Lam/(6+L) | k3(inf) S3(inf)
    2.0    3.0 |  0.0785  0.3182    0.3333 |  0.0108  0.0752
@@ -59,32 +46,41 @@ SECTION 2: FINITE-T_c FREEZE-OUT TRUNCATION S_n(Lambda_fo) & VISCOSITY-JUMP SCAN
   eta/s=0.12 sensitivity (5x): ghat=3.39->4.60, Lam=9.34->26.37 => W2_fo=+0.627, W3_fo=+1.344, dW32_fo=+0.717
   eta/s=0.20 sensitivity (5x): ghat=1.97->2.65, Lam=8.12->22.49 => W2_fo=+0.737, W3_fo=+1.522, dW32_fo=+0.784
 
-============================================================================================
-SECTION 3: 2+1D CONSERVATIVE HYDRODYNAMICS — EXACT HotQCD Eq. (16) vs CONFORMAL
-============================================================================================
+==============================================================================================
+SECTION 3: TVD 2+1D HYDRO (EXACT HotQCD Eq. 16) — CONTINUOUS (2411.19709) vs T_c FREEZE-OUT
+==============================================================================================
   Exact HotQCD Eq. (16) (arXiv:1407.6387, NO extra HRG term):
     T=155 MeV: p/T^4=0.7306 (Table I: 0.726), e/T^4=4.6402 (4.61), s/T^3=5.3708 (5.34)
                e(T_c)=0.3486 GeV/fm^3, c_s^2(T_c)=0.1473 (Table I: 0.148; softest min 0.1443 at 147.4 MeV)
     T=300 MeV: p/T^4=3.0819 (Table I: 3.072), c_s^2(300)=0.2823 (Table I: 0.282)
 
-  Self-consistent Phase-Map Lambda_fo hydro table (exact HotQCD Eq. (16)):
-  System             Lam_fo | k2(conf)  k2(QCD)   rat2 | k3(conf)  k3(QCD)   rat3
-  RHIC O+O 30-40%      5.73 |   0.2007   0.1082 0.5390 |   0.0645   0.0263 0.4069
-  RHIC O+O 0-5%        8.59 |   0.2646   0.1483 0.5607 |   0.1051   0.0448 0.4257
-  RHIC Au+Au 0-5%     10.57 |   0.2975   0.1700 0.5715 |   0.1302   0.0562 0.4319
-  LHC O+O 30-40%      13.40 |   0.3313   0.1955 0.5900 |   0.1589   0.0710 0.4470
-  LHC O+O 0-5%        24.01 |   0.4047   0.2590 0.6402 |   0.2326   0.1113 0.4784
-  LHC Pb+Pb 2.76      31.88 |   0.4334   0.2882 0.6651 |   0.2663   0.1298 0.4873
-  Pure HotQCD Eq. (16) EoS softening shift (separate from freeze-out):
-    O+O 0-5% (old grid Lam=5.9->19.7, /dlnLam):   W2_EoS=+0.456, W3_EoS=+0.447, dW32_EoS=-0.009
-    O+O 0-5% (Phase Map 8.59->24.01, /dlnLam): W2_EoS=+0.516, W3_EoS=+0.455, dW32_EoS=-0.061
-    O+O 0-5% (Phase Map 8.59->24.01, /dlnET):  W2_EoS=+0.490, W3_EoS=+0.432, dW32_EoS=-0.058
-    O+O 30-40% (Phase Map 5.73->13.40, /dlnET): W2_EoS=+0.355, W3_EoS=+0.369, dW32_EoS=+0.014
-    Pb+Pb 2.76 vs Au+Au 200 (/dlnET):             W2_EoS=+0.570, W3_EoS=+0.454, dW32_EoS=-0.116
+  Ideal-hydro QCD/conformal response ratios: Continuous (tau=3R, no fo, ASW setup) vs T_c freeze-out:
+  System             Lam_fo | r2_cont(ep) r2_cont(CF) r2_fo(CF) | r3_cont(CF) r3_fo(CF)
+  Periph O+O (Lam=2)   2.00 |      0.7656      0.7458    0.4886 |      0.6875    0.3486
+  Soft-min (Lam=4)     4.00 |      0.7586      0.7223    0.5194 |      0.6618    0.3861
+  RHIC O+O 30-40%      5.73 |      0.7600      0.7173    0.5375 |      0.6527    0.4053
+  RHIC O+O 0-5%        8.59 |      0.7673      0.7187    0.5591 |      0.6471    0.4237
+  RHIC Au+Au 0-5%     10.57 |      0.7737      0.7225    0.5708 |      0.6464    0.4313
+  LHC O+O 30-40%      13.40 |      0.7835      0.7295    0.5888 |      0.6478    0.4465
+  LHC O+O 0-5%        24.01 |      0.8178      0.7582    0.6350 |      0.6622    0.4725
+  LHC Pb+Pb 2.76      31.88 |      0.8385      0.7772    0.6643 |      0.6751    0.4856
 
-============================================================================================
+  Exact algebraic decomposition W_n^(EoS+fo) = W_n^(EoS,cont) + W_n^(EoS x fo):
+  Pair                   | L/R(ep) W2_cont(ep) W2_cont(CF) W2_EoS+fo  cross2 | W3_cont W3_EoS+fo  cross3
+  O+O 0-5% (8.6->24.0)   |  1.0659      +0.236      +0.198    +0.471  +0.272 |  +0.086    +0.403  +0.317
+  O+O 30-40% (5.7->13.4) |  1.0310      +0.120      +0.066    +0.359  +0.292 |  -0.030    +0.381  +0.410
+  Periph O+O (2.0->5.7)  |  0.9926      -0.030      -0.156    +0.381  +0.537 |  -0.208    +0.603  +0.810
+  Au+Au->Pb+Pb 2.76      |  1.0837      +0.302      +0.274    +0.570  +0.296 |  +0.163    +0.446  +0.283
+  Comparison with arXiv:2411.19709 Sec. III (no T_c freeze-out, evolved to tau=3R):
+    - Ideal 0-5% O+O continuous L/R(eps_p) = 1.0659 (matches 2411.19709 Fig. 10a 0-10% ideal O+O: 1.0675 to 0.15%!)
+    - Ideal peripheral O+O (Lam 2->5.7) flips below 1: L/R(eps_p) = 0.9926 (matches 2411.19709 Fig. 10a 40-80% sign flip!)
+    - Coupling HotQCD EoS to isothermal T_c freeze-out adds cross-term W2^(EoS x fo) = +0.272 (0-5%) / +0.292 (30-40%)
+    - In 2411.19709 Fig. 11 (20-30% O+O, eta/s=0.12, no T_c freeze-out), ideal EoS offset is near zero (~1.012) while weaker
+      non-conformal viscous damping at low-opacity RHIC pulls non-conformal W (0.368+/-0.123) below conformal hydro (0.541+/-0.082).
+
+==============================================================================================
 SECTION 4: MC-GLAUBER O+O GEOMETRIC SHIFT (RHIC 42 mb vs LHC 68 mb)
-============================================================================================
+==============================================================================================
     Cent | e2(42) e2(68)  W2_geo | e3(42) e3(68)  W3_geo |  dW32_g |  R42  R68
     0-5% | 0.3479 0.3207  -0.301 | 0.3551 0.3277  -0.297 |  +0.005 | 1.95 2.04
    5-10% | 0.3920 0.3516  -0.401 | 0.3695 0.3481  -0.221 |  +0.180 | 1.90 2.01
@@ -92,14 +88,13 @@ SECTION 4: MC-GLAUBER O+O GEOMETRIC SHIFT (RHIC 42 mb vs LHC 68 mb)
   20-30% | 0.4747 0.4381  -0.296 | 0.4019 0.3780  -0.226 |  +0.070 | 1.71 1.84
   30-40% | 0.5022 0.4794  -0.172 | 0.3986 0.3713  -0.262 |  -0.090 | 1.59 1.72
 
-============================================================================================
+==============================================================================================
 SECTION 5: MULTI-EXPERIMENT EXTRACTION, CORRELATED COVARIANCE & RECONCILED BUDGET
-============================================================================================
+==============================================================================================
   pT-window matching factors to STAR (0.2-2.0 GeV/c): v2(AL/CM/AT)=1.0307/1.1418/1.3896; v3=1.0567/1.2007/1.5652
   Energy-weight c_{e-corr,2}(0.2-3.0)=1.3081 (vs KWW 1905.05139: 1.34); L/R(0.2-2.0): c2=1.0703, c3=1.1077
   Fiducial fraction check: f_L(pT>0.27)=0.7587 (ATLAS 2606.20257 meas 0.753), f_R(0.2-2.0)=0.7936
-  ALICE arXiv:2509.06428 (HEPData ins2967353) uncertainties INCLUDED (stat + sys):
-    v2{2}: 0.39% sys + 0.08-0.18% stat; v2{4}: 2.00% sys + 0.18-0.34% stat; v3{2}: 1.55-5.34% sys + 0.59-3.05% stat.
+  Data provenance: ALICE HEPData ins2967353 (stat+sys), CMS ins3062822, ATLAS ins2967110, STAR 2510.19645 Fig. 2.
 
     Cent | dlnET |    W2{2} AL  CMSs  ATLs |    W2{4} AL |    W3{2} AL  CMSs  ATLs |     dW32 AL   CMSs   ATLs
     0-5% | 1.081 |  1.58+-0.21  1.29  1.48 |  1.93+-0.44 |  1.98+-0.27  1.80  2.02 | +0.40+-0.29  +0.51  +0.54
@@ -110,7 +105,6 @@ SECTION 5: MULTI-EXPERIMENT EXTRACTION, CORRELATED COVARIANCE & RECONCILED BUDGE
   40-50% | 0.969 |  2.84+-0.40  1.96  2.82 |     ---     |  2.61+-0.79  1.73  2.81 | -0.23+-0.81  -0.23  -0.01
 
   0-30% COMBINED W2{4} COVARIANCE ANALYSIS (4 centrality bins: 0-5%, 5-10%, 10-20%, 20-30%):
-    [Reference: naive independent diagonal (retracted): 1.844 +/- 0.235 (3.59 sigma)]
     Model A — Correlate TOTAL experimental uncertainty (rho_exp) + shared 8.5% E_T-ratio error (IV-weighted):
       rho_exp = 0.00: W2{4} = 1.844 +/- 0.266 (3.18 sigma above 1.0)
       rho_exp = 0.25: W2{4} = 1.844 +/- 0.328 (2.58 sigma above 1.0)
@@ -128,46 +122,72 @@ SECTION 5: MULTI-EXPERIMENT EXTRACTION, CORRELATED COVARIANCE & RECONCILED BUDGE
   0-30% combined dW32  (ALICE vs STAR, IV-wt): +0.37 +/- 0.17 (rho=0) | +/- 0.27 (rho=0.5) | +/- 0.34 (rho=1.0)
 
   RECONCILED MODEL-DEPENDENT ENERGY-FLOW BUDGET FOR 0-5% O+O (RHIC 200 GeV -> LHC 5.36 TeV):
-    Inputs: eta/s=0.16 (Phase Map ghat=2.49->3.37, Lam_fo=8.59->24.01), exact HotQCD Eq.(16) e(T_c)=0.3486 GeV/fm^3,
-            common denominator dln(dET/deta)=1.0815, Gaussian RTA freeze-out switch width 0.30*e_fo, MC-Glauber w=0.5 fm.
-    Non-freeze-out terms: op=(+0.531, +0.904) + EoS=(+0.490, +0.432) + geo=(-0.301, -0.297)
-    Sum without freeze-out (eta_rat=1x): W2=+0.720, W3=+1.039, dW32=+0.320
-    eta_rat |  W2_fo  W2_th |  W3_fo  W3_th | dW32_th  vs AL (+0.53+-0.29)
-     1x(no) | +0.000 +0.720 | +0.000 +1.039 |  +0.320      -0.73 sigma
-         2x | +0.325 +1.044 | +0.644 +1.684 |  +0.639      +0.39 sigma
-         3x | +0.503 +1.222 | +1.023 +2.062 |  +0.840      +1.09 sigma
-         5x | +0.692 +1.412 | +1.453 +2.493 |  +1.081      +1.93 sigma
-        10x | +0.875 +1.595 | +1.906 +2.945 |  +1.350      +2.87 sigma
-        inf | +1.111 +1.830 | +2.561 +3.600 |  +1.770      +4.34 sigma
+    Inputs: eta/s=0.16 (ghat=2.49->3.37, Lam_fo=8.59->24.01), HotQCD Eq.(16) e(T_c)=0.3486 GeV/fm^3,
+            common dln(dET/deta)=1.0815, Gaussian RTA switch width 0.30*e_fo, MC-Glauber w=0.5 fm.
+    Fixed terms: op=(+0.531, +0.904), geo=(-0.301, -0.297),
+                 EoS_cont=(+0.198, +0.086) [no T_c fo] vs EoS+fo=(+0.471, +0.403) [with T_c fo cross-term].
+    eta_rat |  W2_fo W2(cont) W2(EoS+fo) |  W3_fo W3(cont) W3(EoS+fo) | dW32(EoS+fo)     vs AL
+     1x(no) | +0.000   +0.428        --- | +0.000   +0.693        --- |       +0.265    -0.92s
+         2x | +0.325   +0.753     +1.025 | +0.644   +1.338     +1.655 |       +0.630    +0.35s
+         3x | +0.503   +0.930     +1.203 | +1.023   +1.716     +2.033 |       +0.830    +1.05s
+         5x | +0.692   +1.120     +1.392 | +1.453   +2.146     +2.463 |       +1.071    +1.90s
+        10x | +0.875   +1.303     +1.575 | +1.906   +2.599     +2.916 |       +1.341    +2.84s
+        inf | +1.111   +1.538     +1.811 | +2.561   +3.254     +3.571 |       +1.760    +4.31s
     EXP (E-wt 0-5%): W2^E = 1.83+/-0.21 (AL), 1.73 (AT), 1.54 (CM)
                      W3^E = 2.36+/-0.27 (AL), 2.40 (AT), 2.18 (CM)
                      dW32^E = +0.53+/-0.29 (AL), +0.67 (AT), +0.64 (CM)
-    Sensitivity eta/s=0.12 (5x): W2_th=+1.26, W3_th=+2.26, dW32_th=+1.01
-    Sensitivity eta/s=0.20 (5x): W2_th=+1.53, W3_th=+2.65, dW32_th=+1.12
+    Sensitivity eta/s=0.12 (5x, EoS+fo): W2_th=+1.24, W3_th=+2.23, dW32_th=+1.00
+    Sensitivity eta/s=0.20 (5x, EoS+fo): W2_th=+1.51, W3_th=+2.62, dW32_th=+1.11
   Large-system benchmark:
     Pb+Pb 5.02 vs 2.76 TeV (0-50%): W2=0.51+/-0.14, W3=0.72+/-0.28, dW32=+0.21+/-0.26
     Pb+Pb 2.76 TeV vs Au+Au 200 GeV: W2=0.99+/-0.11
 
-============================================================================================
-SECTION 6: IDENTIFIED-HADRON NO-GO BOUNDS (ALICE O+O 2610.36237 & 2411.09323)
-============================================================================================
-  O+O 0-10%  [uncorr    ]: HF(8p)=107.79/19 (7.56s) | HF(10p)=40.09/17 (3.02s) | Coal(8p)=11.19/19 (p=0.92) | dChi2=+96.61
-  O+O 0-10%  [corr(0.70)]: HF(8p)=111.01/19 (7.73s) | HF(10p)=39.08/17 (2.92s) | Coal(8p)=11.56/19 (p=0.90) | dChi2=+99.45
-  O+O 10-40% [uncorr    ]: HF(8p)=118.77/19 (8.15s) | HF(10p)=57.44/17 (4.54s) | Coal(8p)=20.21/19 (p=0.38) | dChi2=+98.55
-  O+O 10-40% [corr(0.70)]: HF(8p)=132.47/19 (8.84s) | HF(10p)=64.35/17 (5.07s) | Coal(8p)=20.41/19 (p=0.37) | dChi2=+112.06
-  COMBINED O+O (38 dof): HF(8p)=226.56 (11.05s uncorr) / 243.47 (11.68s corr) | Coal(8p)=31.40 (p=0.77) | dChi2=+195.16 (u) / +211.51 (c)
-  OZI Double Pinch O+O 0-10%: <v2(phi)/v2(K0s)>_(2.2-4.5) = 0.9725 +/- 0.0386 (exceeds hadronic bound 0.45 by 13.5 sigma!)
-  OZI Double Pinch O+O 10-40%: <v2(phi)/v2(K0s)>_(2.2-4.5) = 1.0732 +/- 0.0340 (exceeds hadronic bound 0.45 by 18.3 sigma!)
+==============================================================================================
+SECTION 6: AUDITED IDENTIFIED-HADRON MODEL TESTS (2610.36237 VECTOR PDF & HEPData ins2848254)
+==============================================================================================
+  (a) ALICE O+O (arXiv:2610.36237 Fig. 2 ROOT vector PDF; 22 marker-obscured K0s/Lambda stat
+      bars bounded strictly by 0 <= stat <= 0.00146). Rejection applies specifically to the
+      fitted parametric Cooper-Frye blast-wave + power-law fragmentation form (Hydro-Frag):
+    [Obscured stat fill: max=0.00146]
+      O+O 0-10%  [uncorr    ]: HF(8p)= 97.81/19 ( 6.99s) | HF(10p)=32.48/17 (2.22s) | Coal(8p)=10.25/19 (p=0.95) | dChi2=+87.57
+      O+O 0-10%  [corr(0.70)]: HF(8p)=100.82/19 ( 7.17s) | HF(10p)=32.10/17 (2.18s) | Coal(8p)=10.48/19 (p=0.94) | dChi2=+90.34
+      O+O 10-40% [uncorr    ]: HF(8p)=109.76/19 ( 7.67s) | HF(10p)=50.22/17 (3.95s) | Coal(8p)=19.42/19 (p=0.43) | dChi2=+90.33
+      O+O 10-40% [corr(0.70)]: HF(8p)=123.14/19 ( 8.37s) | HF(10p)=56.80/17 (4.49s) | Coal(8p)=19.83/19 (p=0.40) | dChi2=+103.30
+      COMBINED (38 dof): HF(8p)=207.57 (10.31s u) / 223.96 (10.95s c) | Coal(8p)=29.67 (p=0.83 u) / 30.32 (p=0.81 c) | dChi2=+177.90 (u) / +193.64 (c)
+    [Obscured stat fill: mid=0.00073]
+      O+O 0-10%  [uncorr    ]: HF(8p)=104.34/19 ( 7.37s) | HF(10p)=37.69/17 (2.78s) | Coal(8p)=11.76/19 (p=0.90) | dChi2=+92.58
+      O+O 0-10%  [corr(0.70)]: HF(8p)=108.12/19 ( 7.58s) | HF(10p)=37.36/17 (2.75s) | Coal(8p)=12.24/19 (p=0.87) | dChi2=+95.88
+      O+O 10-40% [uncorr    ]: HF(8p)=124.96/19 ( 8.46s) | HF(10p)=62.51/17 (4.93s) | Coal(8p)=20.88/19 (p=0.34) | dChi2=+104.08
+      O+O 10-40% [corr(0.70)]: HF(8p)=138.75/19 ( 9.14s) | HF(10p)=69.52/17 (5.44s) | Coal(8p)=20.99/19 (p=0.34) | dChi2=+117.76
+      COMBINED (38 dof): HF(8p)=229.29 (11.15s u) / 246.87 (11.80s c) | Coal(8p)=32.63 (p=0.72 u) / 33.24 (p=0.69 c) | dChi2=+196.66 (u) / +213.63 (c)
+    [Obscured stat fill: min=0.00000]
+      O+O 0-10%  [uncorr    ]: HF(8p)=108.49/19 ( 7.60s) | HF(10p)=41.00/17 (3.11s) | Coal(8p)=12.87/19 (p=0.85) | dChi2=+95.62
+      O+O 0-10%  [corr(0.70)]: HF(8p)=113.34/19 ( 7.86s) | HF(10p)=41.02/17 (3.11s) | Coal(8p)=13.57/19 (p=0.81) | dChi2=+99.76
+      O+O 10-40% [uncorr    ]: HF(8p)=135.88/19 ( 9.00s) | HF(10p)=71.63/17 (5.59s) | Coal(8p)=21.72/19 (p=0.30) | dChi2=+114.16
+      O+O 10-40% [corr(0.70)]: HF(8p)=149.84/19 ( 9.65s) | HF(10p)=78.08/17 (6.03s) | Coal(8p)=21.65/19 (p=0.30) | dChi2=+128.18
+      COMBINED (38 dof): HF(8p)=244.38 (11.71s u) / 263.17 (12.37s c) | Coal(8p)=34.59 (p=0.63 u) / 35.23 (p=0.60 c) | dChi2=+209.78 (u) / +227.95 (c)
 
-  Audit of ALICE Nat. Commun. 2026 (2411.09323, no phi meson):
-    p-Pb HM  | ALL 5 (pi,K,K0s,p,Lam) (ndf=47): HF=210.40 (4.48) | Coal= 62.97 (1.34) | dChi2=+147.42
-    p-Pb HM  | NO pi (K,K0s,p,Lam)    (ndf=32): HF=100.17 (3.13) | Coal= 24.36 (0.76) | dChi2=+75.81
-    pp HM    | ALL 5 (pi,K,K0s,p,Lam) (ndf=46): HF=157.76 (3.43) | Coal=117.59 (2.56) | dChi2=+40.17
-    pp HM    | NO pi (K,K0s,p,Lam)    (ndf=31): HF= 57.91 (1.87) | Coal= 75.87 (2.45) | dChi2=-17.96
+  (b) Model-independent intermediate-pT (2.2 < pT < 4.5 GeV/c) phi ratios:
+    O+O 0-10%  <v2(phi)/v2(K0s   )>_(2.2-4.5) = 0.9729 +/- 0.0388 (vs unity: -0.7 sigma)
+    O+O 0-10%  <v2(phi)/v2(Lambda)>_(2.2-4.5) = 0.7594 +/- 0.0309 (vs unity: -7.8 sigma)
+    O+O 10-40% <v2(phi)/v2(K0s   )>_(2.2-4.5) = 1.0732 +/- 0.0343 (vs unity: +2.1 sigma)
+    O+O 10-40% <v2(phi)/v2(Lambda)>_(2.2-4.5) = 0.7927 +/- 0.0261 (vs unity: -7.9 sigma)
 
-============================================================================================
+  (c) Audit of ALICE Nat. Commun. 2026 (arXiv:2411.09323) using EXACT OFFICIAL HEPData ins2848254 Tables 1-10:
+    [full pT (HEPData)]
+      p-Pb HM  | ALL 5 (pi,K,K0s,p,Lam) (N=57, ndf=49): HF=371.14 ( 7.57) | Coal=100.21 ( 2.05) | dChi2=+270.93
+      p-Pb HM  | NO pi (K,K0s,p,Lam)    (N=41, ndf=33): HF=200.89 ( 6.09) | Coal= 50.61 ( 1.53) | dChi2=+150.28
+      pp HM    | ALL 5 (pi,K,K0s,p,Lam) (N=57, ndf=49): HF=560.64 (11.44) | Coal=597.53 (12.19) | dChi2= -36.89
+      pp HM    | NO pi (K,K0s,p,Lam)    (N=41, ndf=33): HF=102.63 ( 3.11) | Coal=117.23 ( 3.55) | dChi2= -14.60
+    [pT > 0.45 GeV/c]
+      p-Pb HM  | ALL 5 (pi,K,K0s,p,Lam) (N=55, ndf=47): HF=249.76 ( 5.31) | Coal= 59.53 ( 1.27) | dChi2=+190.23
+      p-Pb HM  | NO pi (K,K0s,p,Lam)    (N=40, ndf=32): HF=125.51 ( 3.92) | Coal= 25.48 ( 0.80) | dChi2=+100.03
+      pp HM    | ALL 5 (pi,K,K0s,p,Lam) (N=54, ndf=46): HF=365.03 ( 7.94) | Coal=216.41 ( 4.70) | dChi2=+148.62
+      pp HM    | NO pi (K,K0s,p,Lam)    (N=39, ndf=31): HF= 92.32 ( 2.98) | Coal=111.88 ( 3.61) | dChi2= -19.56
+
+==============================================================================================
 SECTION 7: UNIFIED TWO-PARAMETER (ghat, Lambda_fo) COLLISION-CONDITION PHASE MAP
-============================================================================================
+==============================================================================================
   (Canonical eta/s=0.16; sensitivity [0.12, 0.20]; exact HotQCD Eq.(16) e(T_c)=0.3486 GeV/fm^3)
   System                 | dN/deta  dET_f R(fm) |  ghat  [0.20..0.12] | Lam_fo    S2 | Regime
   pp MB/LM 13 TeV        |     7.0    7.4  0.85 |  1.22 [0.96.. 1.65] |   13.6  0.69 | I (CGC/nonflow)
@@ -186,6 +206,6 @@ SECTION 7: UNIFIED TWO-PARAMETER (ghat, Lambda_fo) COLLISION-CONDITION PHASE MAP
   Pb+Pb 0-5% 2.76 TeV    |  1601.0 1737.0  4.70 |  8.34 [6.53..11.44] |   31.9  0.84 | IV (Multi-harm QGP fluid)
   Pb+Pb 0-5% 5.02 TeV    |  1943.0 2200.0  4.75 |  8.92 [6.98..12.25] |   40.1  0.87 | IV (Multi-harm QGP fluid)
 
-============================================================================================
-ALL 23 VERIFICATION ASSERTIONS PASSED! Total runtime: 15.99s
-============================================================================================
+==============================================================================================
+ALL 24 VERIFICATION ASSERTIONS PASSED! Total runtime: 28.26s
+==============================================================================================

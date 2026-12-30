@@ -50,8 +50,8 @@ MODULE 2: PATH-INTEGRAL & 60-DIGIT FINITE-C / DOPPLER / CHIRP AUDIT
     Parker (2018) mirror z_M (1.6m vs 5.0m) invariance:       -7.415e-07 ppb in h/m
     Parker (2018) relativistic v^4/(8c^2) action shift:       -3.187e-08 ppb in h/m
     Morel  (2020) asymmetric elevator (v0=-8.0 vs -1.5 m/s):  df(+1,+1)=+14256800.01 Hz, df(-1,+1)=-14256801.00 Hz
-    Morel  (2020) 4-spectrum raw finite-c residual:           +0.039258 ppb in h/m (+0.019629 ppb in alpha)
-    Morel  (2020) after zero-v Raman k_R (2 v_r/c = 0.039257 ppb): +1.009e-06 ppb in h/m
+    Morel  (2020) 4-spectrum raw finite-c residual (abs/emit): +0.039258 / -0.039256 ppb in h/m (+0.019629 ppb in alpha)
+    Morel  (2020) after +/-2 v_r/c arm-sep term (+0.039257 ppb): +1.009e-06 / +1.009e-06 ppb in h/m
 
 ==============================================================================
 MODULE 3: NON-PERTURBATIVE SPECKLE IDENTITY, CONDITIONS, MOREL AUDIT & BRAGG TDSE
@@ -90,6 +90,20 @@ MODULE 3: NON-PERTURBATIVE SPECKLE IDENTITY, CONDITIONS, MOREL AUDIT & BRAGG TDS
       Amp screen (1+a)        : z/z_l= 0.0: +13.49ppb | z/z_l= 0.5:  -2.20ppb | z/z_l= 5.0:  -0.56ppb | z/z_l=10.0:  -0.67ppb
       Phase screen exp(i phi) : z/z_l= 0.0: -14.92ppb | z/z_l= 0.5:  +0.71ppb | z/z_l= 5.0:  -0.95ppb | z/z_l=10.0:  -0.86ppb
 
+    [Condition 3 Audits — Weighted vs. Unweighted, Stationary Anti-Correlation, Thermal Non-Attenuation & z-Collapse]:
+      (a) Segregated pure-amp counterexample (f_surv=0.0837, 1/f_surv=11.95x):
+          <P dk>/<P> = +6.7317 vs unweighted 0.5<|dlnA|^2> = +1.6601 (4.06x violation!)
+          P-weighted = +19.5462 <= 1/f_surv ceiling = +19.8410 (HOLDS)
+      (b) Stationary Gaussian anti-correlation (30 runs, f_surv=0.10, Chebyshev):
+          Pure-amp A=1+a (sig_a=5%):  weighted/unweighted <|grad ln A|^2> = 0.8425 +/- 0.0074 (< 1)
+          Rician E=1+Es (sig_s=10%):  weighted/unweighted <|grad ln A|^2> = 0.7865 +/- 0.0068 (< 1)
+          Log-normal A=e^chi (5%):    weighted/unweighted <|grad ln A|^2> = 0.9903 +/- 0.0074 (= 1, exact equality)
+          Additive stray light on I_bg >= 0.85 I_0 core: max center-normalized factor = 1/0.85 = 1.1765x
+      (c) Thermal trajectory average of pure-amp <dk>_(P=1) over 20 periods: ratio = 1.000000 (UNATTENUATED; T_Bloch invalid for static quadratic term)
+      (d) Paraxial z-collapse (256x256 dx=5um, z_l(5um)=0.184mm, l=20um z_l=2.95mm, sig_a=1%, P=1; sim(analytic) ppb):
+          z/z_l=0.00:+9.190(+9.201) | z/z_l=0.25:-0.132(+0.000) | z/z_l=0.50:-1.023(-1.104) | z/z_l=2.00:-0.038(-0.137) | z/z_l=5.00:-0.169(-0.023) | z/z_l=10.00:+0.146(-0.006)
+      (e) 5x5 CCD boxcar null at lambda_s = L = 31.25 um (q_x=2pi/L): |H_box|^2 = 1.52e-33 (precludes spectrum-free bound)
+
 3B. Morel (2020) Speckle Sensitivity & Internal Scaling Re-Analysis (NOT independent confirmation):
     (i) Uniform-beam Bade-Stein differential calibration (da(0.5) - da(1.0) = -0.50 ppb in alpha):
         eta_max=0.50 (eta50=0.30): r09=0.95:-1.1607 | r09=0.96:-1.1494 | r09=0.97:-1.1382 | r09=0.98:-1.1270
@@ -99,32 +113,36 @@ MODULE 3: NON-PERTURBATIVE SPECKLE IDENTITY, CONDITIONS, MOREL AUDIT & BRAGG TDS
         eta_max=0.95 (eta50=0.57): r09=0.95:-0.1644 | r09=0.96:-0.1508 | r09=0.97:-0.1370 | r09=0.98:-0.1228
         eta_max=1.00 (eta50=0.60): r09=0.95:-0.0843 | r09=0.96:-0.0697 | r09=0.97:-0.0545 | r09=0.98:-0.0384
     (ii) Radial-beam normalization-invariant model fitted to Ext. Data Fig. 4b (N_rel(0.5)=0.60, N_rel(0.9)=r09):
-        r09=0.950: uc=0.255, beta=0.64, eta_max=0.582 (N07=0.816, N08=0.890) | mult=-0.3531 ppb, add=-0.1493 ppb
-        r09=0.960: uc=0.307, beta=1.31, eta_max=0.787 (N07=0.839, N08=0.908) | mult=-0.1907 ppb, add=-0.0914 ppb
-        r09=0.970: uc=0.348, beta=2.11, eta_max=0.893 (N07=0.865, N08=0.928) | mult=-0.1038 ppb, add=-0.0534 ppb
-        r09=0.975: uc=0.366, beta=2.59, eta_max=0.926 (N07=0.879, N08=0.938) | mult=-0.0746 ppb, add=-0.0393 ppb
-        r09=0.980: uc=0.382, beta=3.15, eta_max=0.952 (N07=0.895, N08=0.948) | mult=-0.0516 ppb, add=-0.0277 ppb
+        r09=0.950: uc=0.255, beta=0.64, eta_max=0.582 (N07=0.816, N08=0.890) | mult=-0.3531 ppb, add_field=-1.7048 ppb
+        r09=0.960: uc=0.307, beta=1.31, eta_max=0.787 (N07=0.839, N08=0.908) | mult=-0.1907 ppb, add_field=-0.5040 ppb
+        r09=0.970: uc=0.348, beta=2.11, eta_max=0.893 (N07=0.865, N08=0.928) | mult=-0.1038 ppb, add_field=-0.2227 ppb
+        r09=0.975: uc=0.366, beta=2.59, eta_max=0.926 (N07=0.879, N08=0.938) | mult=-0.0746 ppb, add_field=-0.1510 ppb
+        r09=0.980: uc=0.382, beta=3.15, eta_max=0.952 (N07=0.895, N08=0.948) | mult=-0.0516 ppb, add_field=-0.1001 ppb
     (iii) Morel Config A vs. D Floquet 50% LZ thresholds: U_c(A)=21.97 Er, U_c(C)=20.44 Er, U_c(D)=15.13 Er (ratio D/A = 0.689):
-        r09=0.950: S_D/S_A = 0.673 -> 32.7% reduction in Config D (0.38 ppb visible if 1.166 ppb bias existed in Config A)
-        r09=0.960: S_D/S_A = 0.545 -> 45.5% reduction in Config D (0.53 ppb visible if 1.166 ppb bias existed in Config A)
-        r09=0.970: S_D/S_A = 0.419 -> 58.1% reduction in Config D (0.68 ppb visible if 1.166 ppb bias existed in Config A)
-        r09=0.975: S_D/S_A = 0.357 -> 64.3% reduction in Config D (0.75 ppb visible if 1.166 ppb bias existed in Config A)
-        r09=0.980: S_D/S_A = 0.294 -> 70.6% reduction in Config D (0.82 ppb visible if 1.166 ppb bias existed in Config A)
+        r09=0.950: mult red.=32.7% (0.38 ppb) | add_field red.= 2.3% (0.03 ppb)
+        r09=0.960: mult red.=45.5% (0.53 ppb) | add_field red.=20.8% (0.24 ppb)
+        r09=0.970: mult red.=58.1% (0.68 ppb) | add_field red.=39.1% (0.46 ppb)
+        r09=0.975: mult red.=64.3% (0.75 ppb) | add_field red.=48.2% (0.56 ppb)
+        r09=0.980: mult red.=70.6% (0.82 ppb) | add_field red.=57.3% (0.67 ppb)
 
-3C. Parker (2018) Fig. S4 fit, Sec. 3 survival denominator, transfer functions, & Condition 3 bound:
+3C. Parker (2018) Fig. S4 fit, Sec. 3 survival denominator, transfer functions, & Condition 3 single-scale bounds:
     Fig. S4 Super-Gaussian fit: w = 2.870 mm, p = 3.007
     Fig. S4 Apodized HG fit:    w = 2.075 mm, c2 = 1.958, c4 = 0.460 (max |res| = 0.80%)
     Parker Supp. p. 7 formula (w0=3.082 mm, Ic/I0=0.85, rI2=-2.44e-9 um^-2):
       sig_c=0.6mm: D=0.658 (1/D=1.52x) | printed=-0.0298 ppb | with D (add)=-0.0453 ppb | with D (mult)=-0.0385 ppb
       sig_c=2.2mm: D=0.077 (1/D=13.05x) | printed=-0.0060 ppb | with D (add)=-0.0781 ppb | with D (mult)=-0.0664 ppb
+    Fig. S4 apodized survival (I>=0.85 <=> r<=1.270 mm): D_apod(0.6mm)=0.8936 (1/D=1.12x), D_apod(2.2mm)=0.1535 (1/D=6.52x)
+    Smooth Floquet P_125(13Er*u) additive-envelope <1/u> (sig_c=2.2mm): Gaussian=1.1364x, Apodized=1.0905x (both < 1/0.85 = 1.1765x)
     Thermal speed v_th(Cs, 0.4 uK) = 5.002 mm/s -> d_Bloch(8ms) = 40.02 um, d_Bragg(109us) = 0.545 um
-     l (um) | T_box(31.25um) |  1/T_box | T_Bloch(8ms) | T_Bragg(109us) | Cond.3 adv+(ppb)
-        5.0 |        0.00660 |   151.4x |      0.13099 |        0.99218 |          +0.0535
-       10.0 |        0.04759 |    21.0x |      0.24665 |        0.99802 |          +0.0140
-       15.0 |        0.14113 |     7.1x |      0.34766 |        0.99912 |          +0.0066
-       20.0 |        0.27285 |     3.7x |      0.43506 |        0.99950 |          +0.0043
-       30.0 |        0.51985 |     1.9x |      0.57427 |        0.99978 |          +0.0030
-       50.0 |        0.77786 |     1.3x |      0.74846 |        0.99992 |          +0.0026
+    Single-scale Gaussian CCD Condition 3 static-plane ceilings (NOT distribution-free; no spurious T_Bloch):
+    l (um) |    T_box |  T_Bloch |  T_Bragg | 3a:stat(ppb) |   3b:/D06 |  3b:/Da22 |   3b:/D22
+       5.0 |  0.00660 |  0.13099 |  0.99218 |      +0.4086 |   +0.6213 |   +2.6620 |   +5.3324
+      10.0 |  0.04759 |  0.24665 |  0.99802 |      +0.0567 |   +0.0862 |   +0.3694 |   +0.7400
+      15.0 |  0.14113 |  0.34766 |  0.99912 |      +0.0191 |   +0.0291 |   +0.1246 |   +0.2495
+      20.0 |  0.27285 |  0.43506 |  0.99950 |      +0.0099 |   +0.0150 |   +0.0644 |   +0.1291
+      30.0 |  0.51985 |  0.57427 |  0.99978 |      +0.0052 |   +0.0079 |   +0.0338 |   +0.0677
+      50.0 |  0.77786 |  0.74846 |  0.99992 |      +0.0035 |   +0.0053 |   +0.0226 |   +0.0453
+    [Round-1 T_Bloch-weighted 5 um comparison (now superseded; T_Bloch invalid for static quadratic mean): unwt=+0.0535, /D06=+0.0814, /Da22=+0.3487, /D22=+0.6985 ppb]
 
 3D. 30-state multi-port n=5 Bragg TDSE (Parker 2016 Eq. (3); Pulse-4 extra-recoil channel):
     Benchmark (Parker 2016 Fig. 4 & Table I, tau=14.5us): Omega_(pi/2) = 7.806 w_r (published: 7.81 w_r)
@@ -172,8 +190,9 @@ MODULE 5: SUMMARY ASSERTIONS
   [PASS] Correlated Cs-18 vs Rb-20 mismatch:        5.368 sigma (+1.1655 ppb in alpha)
   [PASS] Post-2024 AHHN24+Volkov24 a_e tensions:    +2.41s (Rb-20), +3.59s (Cs-18)
   [PASS] Parker Supp. Sec. 3 & 4A (Zhong Eq. (6)) & 60-digit finite-c audit verified
-  [PASS] Speckle IBP counterexample (+3.3339), Conditions 1-3 (U0<=14.58 Er, Rician E[T2]=0, adv+ <=0.0066 ppb)
-  [PASS] Morel speckle sensitivity (uniform-beam eta_max dependence, radial-beam [-0.353, -0.028] ppb, Config D/A check)
+  [PASS] Speckle IBP counterexample (+3.3339), Conditions 1-2 (U0<=14.58 Er, Rician E[T2]=0)
+  [PASS] Condition 3 single-scale static ceilings:  l>=15um <=0.0191 ppb (stat) / <=0.250 ppb (/D22); l=5um: 0.409 ppb (stat), 0.621 (/D06), 2.66 (/Da22), 5.33 ppb (/D22)
+  [PASS] Morel speckle sensitivity (radial mult [-0.353, -0.052] ppb; add_field(r09>=0.96) [-0.504, -0.100] ppb; Config D/A check)
   [PASS] 30-state n=5 Bragg TDSE (Parker 2016 Eq. (3), Fig. 4) & Wannier-Stark Floquet bounds verified
 
-ALL ASSERTIONS PASSED (wall-clock runtime: 1.77 s)
+ALL ASSERTIONS PASSED (wall-clock runtime: 1.79 s)

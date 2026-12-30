@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-000461 (PC-461):
+Verification script for Physics Commons problem PC-000461 (PC-461, Issue #11562,
+Revision Round 2):
   "Small and nearly material-independent acoustic loss in subkelvin glasses"
 
-Verifies all analytical identities, numerical integral-equation solutions,
-asymptotic scaling laws, microscopic 3D Kelvin interacting elastic-dipole
-simulations, conditional saturation plateau bounds and finite-Xi tables
-across 7 benchmark glasses, bare double-well density requirements (Point 2),
-disorder robustness, sensitivity bounds, Xi-independent n0_SH / P_bar
-invariance, stiffness cancellation, sublinearity bounds, and assumed-Xi
-preparation-history sensitivity illustrations / inverse constraints (Point 1)
-reported in SOLUTION.md and CHANGES.md.
+Verifies all analytical identities, numerical 2D ES-Burin integral-equation
+solutions vs. leading asymptotic stretched-log formulas (quantifying why the
+asymptotic law is not quantitative at y = 1e-3), microscopic 3D Kelvin
+interacting elastic-dipole simulations, scale-dependent high-Xi (Xi -> inf)
+saturation-limit model estimates and shortfall ratios vs. measured plateaus
+across 7 benchmark glasses, finite-Xi and physical-y suppression, bare
+double-well density thresholds phi_c, disorder robustness, microscopic scale
+sensitivity bands, Xi-independent n0_SH / P_bar invariance, exact stiffness
+cancellation, sublinearity bounds, and assumed-Xi sensitivity illustrations /
+inverse constraints reported in SOLUTION.md, README.md, and CHANGES.md.
 
 Dependencies: Python 3 stdlib, numpy, scipy only.
 """
@@ -247,7 +250,7 @@ def verify_section_2():
 
 # ==============================================================================
 # SECTION 3: 2D CONTINUOUS-COUPLING ES-BURIN INTEGRAL EQUATION, GLOBAL UNIQUENESS,
-#            AND NEW ASYMPTOTIC LAW I_m(y) ~ [4(m+1)(m+1)!/(pi^2 m) ln(1/y)]^{1/(m+1)}
+#            NUMERICAL vs. ASYMPTOTIC DIPOLE-GAP LAW (ROUND 2 POINT 2)
 # ==============================================================================
 def build_es_grid(y_min=1e-6, y_max=100.0, Ny=121, Nx=40):
     """Build log-spaced energy grid (with y=1e-3 exact for y_min=1e-6, y_max=100, Ny=121)
@@ -270,7 +273,7 @@ def f_voigt(Xi):
     return np.sqrt(np.pi / 2.0) * Xi * special.erfcx(Xi / np.sqrt(2.0))
 
 
-def solve_es_2d(Xi, y_grid, wy, x_grid, wx, K_mat, m=2, bare_mode="voigt_strain", I_init=None, tol=1e-11, max_iter=400):
+def solve_es_2d(Xi, y_grid, wy, x_grid, wx, K_mat, m=2, bare_mode="voigt_strain", I_init=None, tol=1e-11, max_iter=500):
     Y = y_grid[:, None]
     X = x_grid[None, :]
     p_x = m * (X ** (m - 1))
@@ -306,7 +309,7 @@ def solve_es_2d(Xi, y_grid, wy, x_grid, wx, K_mat, m=2, bare_mode="voigt_strain"
 
 def verify_section_3():
     print("=" * 78)
-    print("SECTION 3: 2D ES-BURIN EQUATION, GLOBAL UNIQUENESS & STRETCHED-LOG ASYMPTOTICS")
+    print("SECTION 3: 2D ES-BURIN EQUATION, GLOBAL UNIQUENESS & NUMERICAL vs ASYMPTOTICS")
     print("=" * 78)
 
     # 3a. Positive-definiteness of weighted Cauchy/Hilbert kernel K(y,y') = 1/(y+y')
@@ -325,7 +328,7 @@ def verify_section_3():
     print(f"  Cauchy/Hilbert kernel PD check: 12x12 min_eig={min_eig_sub:.3e} > 0 (Cholesky OK); "
           f"121x121 min_eig={min_eig:.2e}, max_eig={max_eig:.3f}  [PASS]")
 
-    # 3b. Global uniqueness check & grid-converged exact y = 1e-3 evaluation
+    # 3b. Global uniqueness check, grid convergence, and exact y = 1e-3 numerical vs. asymptotic comparison
     I_lo, _, _, err_lo, _ = solve_es_2d(1e6, y_grid, wy, x_grid, wx, K_mat, m=2, bare_mode="pure_dipolar", I_init=0.01)
     I_hi, _, _, err_hi, _ = solve_es_2d(1e6, y_grid, wy, x_grid, wx, K_mat, m=2, bare_mode="pure_dipolar", I_init=100.0)
     uniq_diff = float(np.max(np.abs(I_lo - I_hi)))
@@ -333,30 +336,93 @@ def verify_section_3():
     iy_1e3 = int(np.argmin(np.abs(y_grid - 1e-3)))
     assert abs(y_grid[iy_1e3] - 1e-3) < 1e-15, f"Grid point not exact 1e-3: {y_grid[iy_1e3]}"
     I_sat_1e3 = float(I_lo[iy_1e3])
-    print(f"  Global uniqueness check (I_init=0.01 vs 100.0) : max diff = {uniq_diff:.2e}  [PASS]")
-    print(f"  Exact pure-dipolar I_sat(y=1e-3, m=2)           : {I_sat_1e3:.6f}")
-    print(f"    -> Strong S-TLS (x=1.00) suppression R_ES     : {np.exp(-1.0*I_sat_1e3):.4f}")
-    print(f"    -> Active TLS   (x=0.25) suppression R_ES     : {np.exp(-0.25*I_sat_1e3):.4f}")
 
-    # 3c. General-m stretched-log asymptotic law down to y = 1e-40
-    y_as, wy_as, x_as, wx_as, K_as = build_es_grid(1e-40, 100.0, Ny=260, Nx=56)
-    print(f"\n  Asymptotic law verification I_m(y) ~ [4(m+1)(m+1)!/(pi^2 m) ln(1/y)]^(1/(m+1)) at y=1e-40:")
-    L_40 = math.log(1.0 / y_as[0])
+    # Fine-grid check on same y_min=1e-6 domain
+    y_f, wy_f, x_f, wx_f, K_f = build_es_grid(1e-6, 100.0, Ny=241, Nx=64)
+    I_f, _, _, err_f, _ = solve_es_2d(1e6, y_f, wy_f, x_f, wx_f, K_f, m=2, bare_mode="pure_dipolar")
+    iy_f = int(np.argmin(np.abs(y_f - 1e-3)))
+    grid_diff = abs(I_sat_1e3 - float(I_f[iy_f]))
+    assert err_f < 1e-10 and grid_diff < 1e-6
+
+    # Leading asymptotic formula at y = 1e-3 (Round 2 Point 2)
+    pref2 = 36.0 / (np.pi**2)
+    I_asymp_1e3 = (pref2 * math.log(1e3)) ** (1.0 / 3.0)
+    rel_over_1e3 = (I_asymp_1e3 - I_sat_1e3) / I_sat_1e3 * 100.0
+    igamma_1e3 = (1.0 + I_sat_1e3) * math.exp(-I_sat_1e3)
+    assert abs(I_sat_1e3 - 1.931469) < 1e-6
+    assert abs(I_asymp_1e3 - 2.931658) < 1e-6
+    assert 51.0 < rel_over_1e3 < 52.5
+
+    print(f"  Global uniqueness check (I_init=0.01 vs 100.0) : max diff = {uniq_diff:.2e}  [PASS]")
+    print(f"  Grid convergence at y=1e-3 (Ny=121 vs Ny=241)  : diff     = {grid_diff:.2e}  [PASS]")
+    print(f"  Numerical integral-equation I_sat_num(y=1e-3)  : {I_sat_1e3:.6f}")
+    print(f"    -> Strong S-TLS (x=1.00) numerical R_ES      : {np.exp(-1.0*I_sat_1e3):.4f}")
+    print(f"    -> Active TLS   (x=0.25) numerical R_ES      : {np.exp(-0.25*I_sat_1e3):.4f}")
+    print(f"  Leading asymptotic formula I_2,asymp(y=1e-3)   : {I_asymp_1e3:.6f}  (NOT quantitative at y=1e-3!)")
+    print(f"    -> Ratio I_num / I_asymp                     : {I_sat_1e3/I_asymp_1e3:.4f} (asymptotic overestimates by +{rel_over_1e3:.1f}%)")
+    print(f"    -> Asymptotic R_ES(x=1.00) / R_ES(x=0.25)    : {np.exp(-I_asymp_1e3):.4f} / {np.exp(-0.25*I_asymp_1e3):.4f}")
+    print(f"    -> Finite-cutoff term (1+I)e^-I at y=1e-3    : {igamma_1e3:.4f} ({igamma_1e3*100:.1f}% upper-cutoff omission)")
+
+    # 3c. Interior-point grid y_min=1e-50, y_max=100, Ny=313 (6 pts/decade -> every 10^k exact!)
+    y_as, wy_as, x_as, wx_as, K_as = build_es_grid(1e-50, 100.0, Ny=313, Nx=64)
+    Im2_as, _, _, err_m2, _ = solve_es_2d(1e6, y_as, wy_as, x_as, wx_as, K_as, m=2, bare_mode="pure_dipolar", tol=1e-12, max_iter=600)
+    assert err_m2 < 1e-11
+    iy3_as = int(np.argmin(np.abs(y_as - 1e-3)))
+    tail_shift = abs(float(Im2_as[iy3_as]) - I_sat_1e3)
+    assert tail_shift < 1e-4
+    print(f"  Lower-tail check (y_min=1e-6 vs 1e-50 at 1e-3) : {I_sat_1e3:.6f} vs {Im2_as[iy3_as]:.6f} (diff {tail_shift:.2e})  [PASS]")
+
+    print(f"\n  Convergence of leading asymptotic law I_2,asymp = [(36/pi^2) ln(1/y)]^(1/3) vs I_num (m=2):")
+    print(f"  {'y':>9} {'ln(1/y)':>8} {'I_num':>9} {'I_asymp':>9} {'I_num/I_as':>10} {'overest%':>9} {'(1+I)e^-I':>10} {'I^3-pref*L':>11}")
+    for exp in [-3, -4, -6, -10, -15, -20, -30, -40]:
+        yv = 10.0**exp
+        idx = int(np.argmin(np.abs(y_as - yv)))
+        assert abs(y_as[idx] / yv - 1.0) < 1e-12
+        L = math.log(1.0 / y_as[idx])
+        Inum = float(Im2_as[idx])
+        Ias = (pref2 * L) ** (1.0 / 3.0)
+        ov = (Ias - Inum) / Inum * 100.0
+        ig = (1.0 + Inum) * math.exp(-Inum)
+        d3 = Inum**3 - pref2 * L
+        print(f"  {y_as[idx]:9.1e} {L:8.3f} {Inum:9.5f} {Ias:9.5f} {Inum/Ias:10.4f} {ov:+8.1f}% {ig:10.4f} {d3:11.3f}")
+
+    # Thresholds for 10% and 5% asymptotic accuracy (log-linearly interpolated, grid-converged to 4 digits)
+    sub_mask = y_as < 0.5
+    ys_sub = y_as[sub_mask]
+    Is_sub = Im2_as[sub_mask]
+    ov_sub = ((pref2 * np.log(1.0 / ys_sub)) ** (1.0 / 3.0) - Is_sub) / Is_sub
+    for thresh, target_log10 in [(0.10, -16.16), (0.05, -32.90)]:
+        idx_last = int(np.where(ov_sub <= thresh)[0][-1])
+        frac = (thresh - ov_sub[idx_last]) / (ov_sub[idx_last + 1] - ov_sub[idx_last])
+        log10_y_th = math.log10(float(ys_sub[idx_last])) + frac * (
+            math.log10(float(ys_sub[idx_last + 1])) - math.log10(float(ys_sub[idx_last]))
+        )
+        y_th = 10.0 ** log10_y_th
+        assert abs(log10_y_th - target_log10) < 0.05
+        print(f"  Asymptotic accuracy <= {thresh*100:2.0f}% requires y <= {y_th:.2e} (log10 y <= {log10_y_th:.2f})")
+
+    # 3d. General-m stretched-log asymptotic law at y = 1e-40 (interior point, y_min=1e-50)
+    iy40 = int(np.argmin(np.abs(y_as - 1e-40)))
+    iy30 = int(np.argmin(np.abs(y_as - 1e-30)))
+    L_40 = math.log(1.0 / y_as[iy40])
+    L_30 = math.log(1.0 / y_as[iy30])
+    L_3 = math.log(1.0 / y_as[iy3_as])
+    print(f"\n  General-m stretched-log law (interior-point grid y_min=1e-50; comparing y=1e-3 and y=1e-40):")
     for m in [1, 2, 3, 5]:
-        Im, _, _, err_m, _ = solve_es_2d(1e6, y_as, wy_as, x_as, wx_as, K_as, m=m, bare_mode="pure_dipolar")
-        assert err_m < 1e-10
+        Im, _, _, err_m, _ = solve_es_2d(1e6, y_as, wy_as, x_as, wx_as, K_as, m=m, bare_mode="pure_dipolar", tol=1e-12, max_iter=600)
+        assert err_m < 1e-11
         pref = 4.0 * (m + 1) * math.factorial(m + 1) / (np.pi**2 * m)
-        I_pred = (pref * L_40) ** (1.0 / (m + 1.0))
-        ratio = float(Im[0] / I_pred)
-        idx30 = int(np.argmin(np.abs(y_as - 1e-30)))
-        L_30 = math.log(1.0 / y_as[idx30])
-        slope = float((Im[0]**(m+1) - Im[idx30]**(m+1)) / (L_40 - L_30))
-        assert 0.78 < ratio < 1.02
+        I_pred3 = (pref * L_3) ** (1.0 / (m + 1.0))
+        I_pred40 = (pref * L_40) ** (1.0 / (m + 1.0))
+        ratio3 = float(Im[iy3_as] / I_pred3)
+        ratio40 = float(Im[iy40] / I_pred40)
+        slope = float((Im[iy40]**(m+1) - Im[iy30]**(m+1)) / (L_40 - L_30))
+        assert 0.80 < ratio40 < 1.02
         if m == 2:
-            assert 0.94 < ratio < 1.00 and 0.92 < slope / pref < 1.02
-        print(f"    m={m}: I_num={Im[0]:8.4f}, I_asymp={I_pred:8.4f}, ratio={ratio:.4f}, "
-              f"slope/pref={slope/pref:.4f} (pref={pref:.4f})")
-    print("  Stretched-exponential-in-log asymptotic law verified  [PASS]\n")
+            assert 0.95 < ratio40 < 1.00 and 0.97 < slope / pref < 1.01
+        print(f"    m={m}: y=1e-3 num={Im[iy3_as]:.4f} vs asymp={I_pred3:.4f} (rat={ratio3:.4f}); "
+              f"y=1e-40 num={Im[iy40]:7.4f} vs asymp={I_pred40:7.4f} (rat={ratio40:.4f}, slope/pref={slope/pref:.4f}, pref={pref:.4f})")
+    print("  Numerical ES-Burin solution vs. y->0+ stretched-log asymptotics verified  [PASS]\n")
     return I_sat_1e3
 
 
@@ -490,13 +556,14 @@ def verify_section_4():
 
 
 # ==============================================================================
-# SECTION 5: CONDITIONAL SATURATION UPPER BOUND (Xi >> 1), REQUIRED BARE DENSITY
-#            phi_def = n0 a_eff^3 (POINT 2), AND FINITE-Xi PLATEAU SUPPRESSION
+# SECTION 5: SCALE-DEPENDENT HIGH-Xi SATURATION-LIMIT MODEL ESTIMATES,
+#            MEASURED-TO-MODEL SHORTFALL AUDIT (ROUND 2 POINT 1),
+#            BARE-DENSITY THRESHOLD phi_c, AND FINITE-Xi / PHYSICAL-y VALUES
 # ==============================================================================
 def verify_section_5(I_sat_1e3):
     print("=" * 78)
-    print("SECTION 5: CONDITIONAL SATURATION BOUND (Xi >> 1), BARE-DENSITY DIAGNOSTIC")
-    print("           (POINT 2) & FINITE-Xi VALUES ACROSS 7 BENCHMARK GLASSES")
+    print("SECTION 5: SCALE-DEPENDENT HIGH-Xi SATURATION-LIMIT MODEL ESTIMATES,")
+    print("           SHORTFALL VS. EXPERIMENT, BARE-DENSITY phi_c & FINITE-Xi")
     print("=" * 78)
 
     # Published material parameters (see SOLUTION.md Sources):
@@ -523,24 +590,30 @@ def verify_section_5(I_sat_1e3):
         alpha_iso = max(0.0, (gl_exp / gt_exp)**2 / 10.0 - 2.0 / 15.0)
         cL_cache[name] = compute_cL_cES(eta, alpha_iso, N_mc=60000, seed=500 + len(cL_cache))[0]
 
-    # Precompute ES integral equation solutions at y = 1e-3 for finite-Xi table
+    # Precompute numerical ES integral-equation solutions for finite-Xi & physical-y tables
     y_g, wy_g, x_g, wx_g, K_g = build_es_grid(1e-6, 100.0, Ny=121, Nx=40)
     iy3 = int(np.argmin(np.abs(y_g - 1e-3)))
     I_by_Xi = {}
-    for Xi_val in [3.0, 1.0, 0.3, 0.1]:
+    I_curve_by_Xi = {}
+    for Xi_val in [5.0, 3.0, 1.0, 0.3, 0.1]:
         Iy, _, _, _, _ = solve_es_2d(Xi_val, y_g, wy_g, x_g, wx_g, K_g, m=2, bare_mode="voigt_strain")
         I_by_Xi[Xi_val] = float(Iy[iy3])
+        I_curve_by_Xi[Xi_val] = Iy
 
     u_star_z05 = {}
     pref_z05 = {}
     u_star_z00 = {}
     pref_z00 = {}
+    F_max_map = {}
 
-    for label, zeta in [("Pure WKB (zeta=0.0) -- Conditional Saturation Limit Xi -> inf", 0.0),
-                        ("WKB + 3D Polaron (core cutoff zeta=0.5) -- Conditional Saturation Limit Xi -> inf", 0.5),
-                        ("WKB + 3D Polaron (Debye cutoff zeta=1.0) -- Conditional Saturation Limit Xi -> inf", 1.0)]:
+    for label, zeta in [
+        ("Pure WKB (zeta=0.0) -- High-Xi Saturation-Limit Model Estimates (y=1e-3)", 0.0),
+        ("WKB + 3D Polaron (core cutoff zeta=0.5) -- High-Xi Saturation-Limit Model Estimates (y=1e-3)", 0.5),
+        ("WKB + 3D Polaron (Debye cutoff zeta=1.0) -- High-Xi Saturation-Limit Model Estimates (y=1e-3)", 1.0),
+    ]:
         print(f"\n  --- {label} ---")
-        print(f"  {'Glass':<10} {'L_B(e-3)':>8} {'L_WKB':>6} {'L_pol':>6} {'u_*':>6} {'gt*(eV)':>7} {'VB*(K)':>7} {'Q0_sat':>9} {'Q0_exp':>7} {'Crel/res':>8}")
+        print(f"  {'Glass':<10} {'L_B(e-3)':>8} {'L_WKB':>6} {'L_pol':>6} {'u_*':>6} {'gt*(eV)':>7} {'VB*(K)':>7} {'Q0_sat':>9} {'Q0_exp':>7} {'exp/mod':>7} {'Crel/res':>8}")
+        ratios_exp_mod = []
         for name, rho, vl, vt, ThetaD, Tg, gt_exp, gl_exp, Q0_exp, _ in glasses:
             vD = (3.0 / (1.0 / vl**3 + 2.0 / vt**3)) ** (1.0 / 3.0)
             qD = (KB * ThetaD) / (HBAR * vD)
@@ -555,6 +628,7 @@ def verify_section_5(I_sat_1e3):
             VB_max = 35.0 * KB * Tg
             L_WKB = (4.0 * np.sqrt(2.0) / (3.0 * HBAR)) * x_max * np.sqrt(M_at * VB_max)
             F_max = np.sqrt(10.0) * E_el
+            F_max_map[name] = F_max
             inv_Fp2 = ((zeta * qD)**2 / (4.0 * np.pi**2 * HBAR * rho)) * ((alpha_iso + 2.0 / 15.0) / vl**3 + 0.2 / vt**3)
             L_pol = (F_max**2) * inv_Fp2
 
@@ -578,6 +652,8 @@ def verify_section_5(I_sat_1e3):
             C_rel = (2.0 / np.pi) * pref * np.exp(-u_star * I_sat_1e3)
             C_res = (3.0 / (5.0 * np.pi * cL)) * (u_res**3 / (2.0 * L_pol * u_res**2 + 3.0 * L_WKB * u_res**3)) * np.exp(-u_res * I_sat_1e3)
             Q0_sat = pref * np.exp(-u_star * I_sat_1e3) * 1e4
+            rat_em = Q0_exp / Q0_sat
+            ratios_exp_mod.append(rat_em)
 
             if zeta == 0.5:
                 u_star_z05[name] = u_star
@@ -589,12 +665,24 @@ def verify_section_5(I_sat_1e3):
             if zeta in (0.0, 0.5):
                 assert 1.0 < Q0_sat < 6.5, f"{name} Q0_sat out of glassy range: {Q0_sat}e-4"
                 assert 0.80 < C_rel / C_res < 1.15
-            print(f"  {name:<10} {Lambda_B*1e3:8.3f} {L_WKB:6.1f} {L_pol:6.1f} {u_star:6.3f} {gt_star:7.3f} {VB_star_K:7.1f} {Q0_sat:7.2f}e-4 {Q0_exp:5.1f}e-4 {C_rel/C_res:8.3f}")
+            print(f"  {name:<10} {Lambda_B*1e3:8.3f} {L_WKB:6.1f} {L_pol:6.1f} {u_star:6.3f} {gt_star:7.3f} {VB_star_K:7.1f} {Q0_sat:7.2f}e-4 {Q0_exp:5.1f}e-4 {rat_em:6.2f}x {C_rel/C_res:8.3f}")
 
-    # 5b. Point 2 diagnostic: required bare defect density phi_def = n0 a_eff^3 & finite-Xi values
-    print("\n  --- Point 2 Diagnostic: Required Bare Double-Well Density phi_def = n0 a_eff^3 ---")
-    print("  (With F_max = sqrt(10) E_el; e_bare in [0.02, 0.05]; finite-Xi Q0^-1 at zeta=0.5, y=1e-3)")
-    print(f"  {'Glass':<10} {'a3/Vat':>6} {'c_L':>6} {'phi_c(.02-.05)':>15} {'phi(Xi=3-5)':>15} {'Q(inf)':>8} {'Q(3)':>8} {'Q(1)':>8} {'Q(0.3)':>8} {'Q(0.1)':>8}")
+        n_exceed = sum(r > 1.0 for r in ratios_exp_mod)
+        if zeta == 0.5:
+            assert n_exceed == 7
+        elif zeta == 0.0:
+            assert n_exceed == 5
+        elif zeta == 1.0:
+            assert n_exceed == 7
+        print(f"  Shortfall summary (zeta={zeta:.1f}): Q0_exp > Q0_sat in {n_exceed}/7 glasses; "
+              f"Q0_exp/Q0_sat in [{min(ratios_exp_mod):.2f}x, {max(ratios_exp_mod):.2f}x] (median {np.median(ratios_exp_mod):.2f}x)")
+
+    # 5b. Bare double-well density threshold phi_c, finite-Xi and physical-y suppression
+    print("\n  --- Bare Double-Well Density phi_def = n0 a_eff^3 & Finite-Xi / Physical-y Estimates ---")
+    print("  (With F_max = sqrt(10) E_el; e_bare in [0.02, 0.05]; finite-Xi at zeta=0.5, fixed y=1e-3, plus phys y at Xi=5, e_bare=0.035)")
+    print(f"  {'Glass':<10} {'a3/Vat':>6} {'c_L':>6} {'phi_c(.02-.05)':>15} {'phi(Xi=3-5)':>15} {'Q(inf)':>8} {'Q(3)':>8} {'Q(1)':>8} {'Q(0.3)':>8} {'Q(0.1)':>8} {'Q_ph(5)':>8}")
+    rats_xi1, rats_phys5 = [], []
+    q_phys5_list = []
     for name, rho, vl, vt, ThetaD, Tg, gt_exp, gl_exp, Q0_exp, m_bead in glasses:
         vD = (3.0 / (1.0 / vl**3 + 2.0 / vt**3)) ** (1.0 / 3.0)
         qD = (KB * ThetaD) / (HBAR * vD)
@@ -612,8 +700,15 @@ def verify_section_5(I_sat_1e3):
         q_1   = pf * f_voigt(1.0) * np.exp(-us * I_by_Xi[1.0])
         q_03  = pf * f_voigt(0.3) * np.exp(-us * I_by_Xi[0.3])
         q_01  = pf * f_voigt(0.1) * np.exp(-us * I_by_Xi[0.1])
+
+        yp5 = (E_th / (2.0 * 0.035 * F_max_map[name])) / 5.0
+        Ip5 = float(np.interp(np.log(yp5), np.log(y_g), I_curve_by_Xi[5.0]))
+        q_ph5 = pf * f_voigt(5.0) * np.exp(-us * Ip5)
+        q_phys5_list.append(q_ph5)
+        rats_xi1.append(Q0_exp / q_1)
+        rats_phys5.append(Q0_exp / q_ph5)
+
         if name == "a-SiO2":
-            # Explicitly check Reviewer Point 2 numbers for a-SiO2:
             assert abs(a_eff**3 / V_at - 1.003) < 0.01
             assert 0.130 < phi_35_lo < 0.140 and 0.550 < phi_35_hi < 0.565
             sio2_vol_info = (a_eff**3 * 1e30, V_at * 1e30, a_eff**3 / V_at,
@@ -621,12 +716,18 @@ def verify_section_5(I_sat_1e3):
                              (1.0 - q_03 / q_inf) * 100.0,
                              (1.0 - q_01 / q_inf) * 100.0)
         print(f"  {name:<10} {a_eff**3/V_at:6.2f} {cL:6.3f} {phi_c_lo:6.3f}--{phi_c_hi:6.3f} "
-              f"{phi_35_lo:6.3f}--{phi_35_hi:6.3f} {q_inf:6.2f}e-4 {q_3:6.2f}e-4 {q_1:6.2f}e-4 {q_03:6.2f}e-4 {q_01:6.2f}e-4")
+              f"{phi_35_lo:6.3f}--{phi_35_hi:6.3f} {q_inf:6.2f}e-4 {q_3:6.2f}e-4 {q_1:6.2f}e-4 {q_03:6.2f}e-4 {q_01:6.2f}e-4 {q_ph5:6.2f}e-4")
 
+    assert all(r > 1.0 for r in rats_xi1) and all(r > 1.0 for r in rats_phys5)
     print(f"  a-SiO2 bead volume: a_eff^3 = {sio2_vol_info[0]:.2f} A^3 vs V_atom = {sio2_vol_info[1]:.2f} A^3 "
           f"(ratio {sio2_vol_info[2]:.3f}); drop from Xi=inf: {sio2_vol_info[3]:.1f}% (Xi=1), "
           f"{sio2_vol_info[4]:.1f}% (Xi=0.3), {sio2_vol_info[5]:.1f}% (Xi=0.1)")
-    # Also report pure-WKB (zeta=0.0) finite-Xi range summary
+    print(f"  Finite-Xi shortfall (zeta=0.5, Xi=1, fixed y=1e-3): Q0_exp/Q(1) in [{min(rats_xi1):.2f}x, {max(rats_xi1):.2f}x] "
+          f"(median {np.median(rats_xi1):.2f}x; 7/7 below experiment)")
+    print(f"  Physical-y shortfall (zeta=0.5, Xi=5, e_bare=0.035): Q_phys(5) in [{min(q_phys5_list):.2f}, {max(q_phys5_list):.2f}]e-4, "
+          f"Q0_exp/Q_phys(5) in [{min(rats_phys5):.2f}x, {max(rats_phys5):.2f}x] (median {np.median(rats_phys5):.2f}x; 7/7 below experiment)")
+
+    # Pure-WKB (zeta=0.0) finite-Xi range summary
     q0_inf = [pref_z00[g[0]] * np.exp(-u_star_z00[g[0]] * I_sat_1e3) for g in glasses]
     q0_1   = [pref_z00[g[0]] * f_voigt(1.0) * np.exp(-u_star_z00[g[0]] * I_by_Xi[1.0]) for g in glasses]
     q0_03  = [pref_z00[g[0]] * f_voigt(0.3) * np.exp(-u_star_z00[g[0]] * I_by_Xi[0.3]) for g in glasses]
@@ -675,12 +776,12 @@ def verify_section_5(I_sat_1e3):
     assert q_by_m[2] > 2.5 * q_by_m[3] and q_by_m[2] > 25.0 * q_by_m[5]
     assert q_by_m[5] < 0.15
     print(f"  Ratios: Q(m=2)/Q(m=3) = {q_by_m[2]/q_by_m[3]:.2f}x, Q(m=2)/Q(m=5) = {q_by_m[2]/q_by_m[5]:.1f}x")
-    print("  Saturation upper bounds, bare-density diagnostic & m=5 exclusion verified  [PASS]\n")
+    print("  Scale-dependent model estimates, shortfall audit, phi_c & m=5 exclusion verified  [PASS]\n")
     return cL_cache["a-SiO2"], cL_cache["a-Si(50C)"]
 
 
 # ==============================================================================
-# SECTION 6: LOG-NORMAL DISORDER ROBUSTNESS & SENSITIVITY BAND (a-SiO2)
+# SECTION 6: LOG-NORMAL DISORDER ROBUSTNESS & MICROSCOPIC SCALE SENSITIVITY BAND
 # ==============================================================================
 def verify_section_6(cL_sio2, I_sat_1e3):
     print("=" * 78)
@@ -754,19 +855,19 @@ def verify_section_6(cL_sio2, I_sat_1e3):
     assert 0.9 < min(Q_core) and max(Q_core) < 5.5
     assert 0.1 < min(Q_all) and max(Q_all) < 5.5
     print(f"  Finite-core sensitivity band (x_max/a in [0.35,0.65], g in [0.5,2], zeta in [0,0.5]):")
-    print(f"    Q0_sat in [{min(Q_core):.2f}e-4, {max(Q_core):.2f}e-4]  [PASS]")
+    print(f"    Q0_sat in [{min(Q_core):.2f}e-4, {max(Q_core):.2f}e-4] ({max(Q_core)/min(Q_core):.1f}x span)  [PASS]")
     print(f"  Full 27-point band (including sharp Debye point-dipole zeta=1, g=2 corner):")
-    print(f"    Q0_sat in [{min(Q_all):.2f}e-4, {max(Q_all):.2f}e-4]  [PASS]\n")
+    print(f"    Q0_sat in [{min(Q_all):.2f}e-4, {max(Q_all):.2f}e-4] ({max(Q_all)/min(Q_all):.1f}x span)  [PASS]\n")
 
 
 # ==============================================================================
 # SECTION 7: VOIGT-ES CROSSOVER LAW, Xi-INDEPENDENT n0_SH/P_bar INVARIANCE,
-#            STIFFNESS CANCELLATION, SUBLINEARITY & ASSUMED-Xi ILLUSTRATIONS (POINT 1)
+#            STIFFNESS CANCELLATION, SUBLINEARITY & ASSUMED-Xi ILLUSTRATIONS
 # ==============================================================================
 def verify_section_7(cL_sio2, cL_asi):
     print("=" * 78)
     print("SECTION 7: VOIGT-ES CROSSOVER, n0_SH/P_bar INVARIANCE, STIFFNESS CANCELLATION")
-    print("           & ASSUMED-Xi ILLUSTRATIONS / INVERSE CONSTRAINTS (POINT 1)")
+    print("           & ASSUMED-Xi ILLUSTRATIONS / INVERSE CONSTRAINTS")
     print("=" * 78)
 
     # 7a. Asymptotics of Voigt factor f_V(Xi)
@@ -878,7 +979,6 @@ def verify_section_7(cL_sio2, cL_asi):
     print(f"    phys y(Xi)   : [{min(ratios_phys):.4f}, {max(ratios_phys):.4f}] (rel spread = {rel_spread_phys*100:.3f}%)  [PASS]")
 
     # 7d. Xi-independent n0_SH/P_bar check for Queen et al. (2015) a-Si parameters
-    #     (nanocalorimeter tau_SH = 1e-3 s, DPO f = 5500 Hz, T = 1 K and 2 K)
     print("  [Xi-independent prediction] a-Si n0_SH/P_bar at Queen et al. (2015) timescales (tau_SH=1 ms, f_DPO=5500 Hz):")
     for tag, rho_s, vl_s, vt_s, TD_s, Tg_s, gt_s, gl_s in [
         ("Sec.5 a-Si(50C)",       2250.0, 8100.0, 4600.0, 554.0, 1000.0, 0.90, 1.50),
@@ -916,8 +1016,12 @@ def verify_section_7(cL_sio2, cL_asi):
             print(f"    {tag:<23} T={T_c:.0f}K: n0_SH/P_bar in [{min(r_vals):.3f}, {max(r_vals):.3f}] "
                   f"(spread={spread_s*100:.2f}%, Queen2015 emp. ~8)  [PASS]")
 
-    # 7e. Sublinearity bound 0 < d ln Phi / d ln Xi < 1 & inverse constraints (Point 1)
-    print("\n  Sublinearity bound (0 < d ln Phi / d ln Xi < 1) & inverse -25% drop requirements (fixed y=1e-3):")
+    # 7e. Sublinearity bound: 0 < Xi f_V'(Xi)/f_V(Xi) < 1 (exact analytic) & dI(1e-3; Xi)/dXi > 0 (verified numerically)
+    #     -> 0 < d ln Phi / d ln Xi < 1 across Xi in [0.002, 100] at fixed y=1e-3 (note dI/dXi flips sign for y >= 1.17)
+    Xi_mono_grid = np.geomspace(1e-3, 1e3, 19)
+    I_mono_vals = [float(solve_es_2d(xv, y_g, wy_g, x_g, wx_g, K_g, m=2, bare_mode="voigt_strain")[0][iy3]) for xv in Xi_mono_grid]
+    assert all(I_mono_vals[k + 1] > I_mono_vals[k] for k in range(len(I_mono_vals) - 1)), "dI(1e-3; Xi)/dXi not strictly positive!"
+    print("\n  Sublinearity check at fixed y=1e-3 (analytic 0 < dlnf_V/dlnXi < 1 + verified dI/dXi > 0 on [1e-3, 1e3]):")
     print(f"  {'Xi_ref':>8} {'Phi_norm':>9} {'dlnPhi/dlnXi':>13} {'Xi_fin(-25%)':>13} {'Req Xi drop':>12}")
     for Xi_r in [5.0, 3.0, 2.0, 1.5, 1.0, 0.6, 0.5, 0.3, 0.1]:
         p0 = eval_phi_fixed(Xi_r)
@@ -925,6 +1029,9 @@ def verify_section_7(cL_sio2, cL_asi):
         assert 0.0 < elas < 1.0, f"Sublinearity violated at Xi={Xi_r}: elas={elas}"
         Xi_25 = optimize.brentq(lambda x: eval_phi_fixed(x) - 0.75 * p0, 1e-4, Xi_r)
         print(f"  {Xi_r:8.2f} {p0:9.4f} {elas:13.4f} {Xi_25:13.4f} {(1.0 - Xi_25/Xi_r)*100:11.1f}%")
+    for Xi_ext in [0.002, 0.01, 10.0, 100.0]:
+        elas_ext = (np.log(eval_phi_fixed(1.01 * Xi_ext)) - np.log(eval_phi_fixed(0.99 * Xi_ext))) / np.log(1.01 / 0.99)
+        assert 0.0 < elas_ext < 1.0, f"Sublinearity violated at Xi={Xi_ext}: elas={elas_ext}"
 
     # 7f. Explicit corrected 2TNATA algebra check & assumed-Xi sensitivity illustrations (NOT tests!)
     p2_fix = eval_phi_fixed(2.0)
@@ -949,7 +1056,6 @@ def verify_section_7(cL_sio2, cL_asi):
     amber_40_phys = (1.0 - phi_phys_map[3.0] / phi_phys_map[5.0]) * 100.0
     amber_28_fix = (1.0 - eval_phi_fixed(3.6) / phi_fix_map[5.0]) * 100.0
     amber_28_phys = (1.0 - eval_phi_phys(3.6, y_bare_mid) / phi_phys_map[5.0]) * 100.0
-    # Required Xi_fin for 94x (Queen 2015 Table 2 a-Si 45C->400C) and 200x (Liu 1997 a-Si:H) from assumed Xi_ref = 2.0 or 0.5
     Xi_94_from2  = optimize.brentq(lambda x: eval_phi_fixed(x) - p2_fix / 94.0, 1e-5, 2.0)
     Xi_200_from2 = optimize.brentq(lambda x: eval_phi_fixed(x) - p2_fix / 200.0, 1e-5, 2.0)
     p05_fix = eval_phi_fixed(0.5)

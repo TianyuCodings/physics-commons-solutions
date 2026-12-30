@@ -25,7 +25,7 @@ Post-AME2026 Two-Sided Censored BMA + Exact-Identity Parity-Structured 2D GP
   Analytical GP log-marginal-likelihood gradient vs central FD rel_err = 2.27e-08
 
 === 2. PRODUCTION POST-AME2026 + POST-NUBASE2026 CENSORED BMA (P=4000, Full Published Chains) ===
-  Completed 10-model parallel SMC (P=4000) in 20.4s:
+  Completed 10-model parallel SMC (P=4000) in 20.5s:
   Model   | #C1  logZ_1s    w_1s | #C2  logZ_2s    w_2s | dLogZ_unb | gamma_A
   ------------------------------------------------------------------------------
   UNEDF2  | 110    -4.92  0.3431 | 123    -6.78  0.6935 |     -1.86 |   0.626
@@ -154,7 +154,7 @@ Post-AME2026 Two-Sided Censored BMA + Exact-Identity Parity-Structured 2D GP
     rbf+homo       | S1n(n= 36): RMSE=0.191 NLPD=+0.164 chi2=0.11 c90=1.00 MACE=0.313 || S2n(n= 34): RMSE=0.284 NLPD=+0.340 chi2=0.19 c90=1.00 MACE=0.251
     matern32+homo  | S1n(n= 36): RMSE=0.191 NLPD=+0.165 chi2=0.11 c90=1.00 MACE=0.310 || S2n(n= 34): RMSE=0.277 NLPD=+0.332 chi2=0.19 c90=1.00 MACE=0.265
     matern32+hetA  | S1n(n= 36): RMSE=0.197 NLPD=+0.008 chi2=0.14 c90=1.00 MACE=0.281 || S2n(n= 34): RMSE=0.289 NLPD=+0.187 chi2=0.24 c90=1.00 MACE=0.217
-  Completed 2016 & 2020 historical epoch fits (P=2000 each) in 13.1s
+  Completed 2016 & 2020 historical epoch fits (P=2000 each) in 13.4s
 
 --- Temporal Split 2016 -> 2020 | new_S1n=8, new_S2n=4, new_Bin=22 (+17 bound, -5 unb) ---
   M0: Raw Unweighted 10-Model | S1n RMSE=0.631 MeV | S2n RMSE=0.810 MeV
@@ -196,7 +196,7 @@ Post-AME2026 Two-Sided Censored BMA + Exact-Identity Parity-Structured 2D GP
     Z=10 (Ne, true=24): mode=24 med=24 mean=23.80 90%CI=[22,26] in90=True P(true)=0.614
     Average P(true N_max) across O, F, Ne = 0.534
 
-=== 6. 39Na & 45Si DISCOVERY ABLATIONS AND SENSITIVITY / CONVERGENCE CHECKS (batched in 23.5s) ===
+=== 6. 39Na & 45Si DISCOVERY ABLATIONS AND SENSITIVITY / CONVERGENCE CHECKS (batched in 23.4s) ===
   Impact of 39Na (Ahn et al. PRL 2022) alone — Weight shift (without -> with 39Na):
     UNEDF2 : 0.2725 -> 0.6935 (dLogZ_39Na = -1.32)
     HFB24  : 0.0334 -> 0.0420 (dLogZ_39Na = -2.03)
@@ -220,7 +220,7 @@ Post-AME2026 Two-Sided Censored BMA + Exact-Identity Parity-Structured 2D GP
     tau=0.050(s2)  | w(UNEDF2)=0.667 w(KTUY)=0.213 w(DZ28)=0.013 w(HFB24+26)=0.106 | Na=28.85 Mg=31.04 Al=32.60 Si=33.33 Ca=51.54 | max|dE|=0.29
     tau=0.100      | w(UNEDF2)=0.658 w(KTUY)=0.243 w(DZ28)=0.011 w(HFB24+26)=0.086 | Na=28.76 Mg=30.96 Al=32.51 Si=33.28 Ca=51.86 | max|dE|=0.17
 
-=== 7. LEAVE-ONE-MODEL-OUT (LOMO) DEEP-EXTRAPOLATION STRESS TEST (6 Surrogates x 20 Chains = 120 Tests, 15.6s) ===
+=== 7. LEAVE-ONE-MODEL-OUT (LOMO) DEEP-EXTRAPOLATION STRESS TEST (6 Surrogates x 20 Chains = 120 Tests, 15.8s) ===
 Surrogate |  M1_Unif RMSE/c90 |  M2_1Sid RMSE/c90 |  M3_2Sid RMSE/c90 | M3_Brier
 ----------------------------------------------------------------------------------
 UNEDF2    |   2.98 /  1.00    |   3.20 /  0.80    |   3.09 /  0.80    |   0.1159
@@ -233,5 +233,5 @@ DZ28      |   2.60 /  1.00    |   2.58 /  0.90    |   2.47 /  0.90    |   0.1182
 AGGREGATE |   2.04 /  1.00    |   2.11 /  0.94    |   2.21 /  0.94    |   0.0978 (M1=0.0957, M2=0.0900)
 
 ================================================================================
-ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (Total elapsed: 83.6s)
+ALL VERIFICATION CHECKS AND ASSERTIONS PASSED (Total elapsed: 83.7s)
 ================================================================================

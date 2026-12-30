@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000404 (Revised):
-"Open-Quantum, Orientational-Disorder, and Information-Theoretic Feasibility Limits
-of Retinal Cryptochrome Radical-Pair Magnetoreception at Earth-Strength Fields"
+Verification script for PC-000404 (Revision Round 2):
+"Open-Quantum, Dynamical-Disorder, Multi-Nucleus, and Conditional Information-Theoretic
+Feasibility Limits of Retinal Cryptochrome Radical-Pair Magnetoreception at Earth-Strength Fields"
 
 Reproduces every analytical identity, Hamiltonian-independent open-quantum bound,
 static/slow vs. fast-motion two-site Stochastic Liouville Equation (SLE) simulation
-(Hiscock et al. 2016 10-deg rocking & fast uniaxial membrane wobble), exact multi-nucleus
-convergence up to n_nuc = 14 (Hiscock 2018 DFT tensors), exact Hore (2026) hybrid
-magnetite-radical-pair reproduction including the Zeeman-dipole interference term and
-parametric crossover moment m_crit, full 2D (theta_D, J/D) sweep for ErCry4a RP_C/RP_D
-(including Xu et al. 2021 OOP-ESEEM measured J), and conditional nocturnal starlight
-feasibility map in SOLUTION.md using only Python stdlib, NumPy, and SciPy (no network).
+(Hiscock et al. 2016 10-deg rocking & fast uniaxial membrane wobble), exact nuclear-dilution
+scaling up to a specific 14-nucleus D=0 model (Hiscock 2018 Tables A.1-A.2 DFT tensors,
+explicitly non-converged at n_nuc = 14), exact Haberkorn test of asymmetric kinetics
+(k_S != k_T) vs. dipolar coupling (D != 0) against Hore (2026)'s 8.5e-5 baseline, exact
+Hore (2026) hybrid magnetite-radical-pair reproduction including Zeeman-dipole interference
+and parametric crossover moment m_crit, full 2D (theta_D, J/D) sweep for ErCry4a RP_C/RP_D
+(including theta_D-resolved monocular & binocular 60 s vs. 180 s feasibility at Xu et al.
+2021 OOP-ESEEM measured J), and conditional nocturnal starlight feasibility map in
+SOLUTION.md using only Python stdlib, NumPy, and SciPy (no network).
 Exits with code 0 iff all assertions pass.
 """
+
+import os
+# Prevent BLAS thread oversubscription on high-core-count hosts (small dense matrices)
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
 
 from itertools import product
 import time
@@ -85,13 +94,35 @@ A_TRP_H4_DFT = np.array([[-0.5596, -0.1956, -0.1657],
                          [-0.1657,  0.0762, -0.5021]])
 A_TRP_H6_DFT = np.array([[-0.0506,  0.0622,  0.0889],
                          [ 0.0622, -0.3100, -0.0297],
-                         [ 0.0889, -0.0297,  0.2642]])
+                         [ 0.0889, -0.0297, -0.2642]])
+# Verify ALL 12 DFT hyperfine tensors against Hiscock (2018) Tables A.1-A.2 (a_iso & T_qq eigenvalues).
+# Note: Table A.2 p. 160 omits the minus sign on Trp H6 A_zz in the printed 3x3 matrix, but its own
+# a_iso = -0.2083 mT and T_qq = [0.1979, -0.0494, -0.1485] mT uniquely verify A_zz = -0.2642 mT.
 A_TRP_H7_DFT = np.array([[-0.4355, -0.1541, -0.1239],
                          [-0.1541, -0.2777,  0.0864],
                          [-0.1239,  0.0864, -0.3770]])
 A_TRP_HB1_DFT = np.array([[ 1.5808, -0.0453, -0.0506],
                           [-0.0453,  1.5575,  0.0988],
                           [-0.0506,  0.0988,  1.6752]])
+
+for _nm, _A, _aiso_pub, _tqq_pub in [
+    ("FAD N5",  A_FAD_N5_DFT,   0.5233, [ 1.2336, -0.6101, -0.6234]),
+    ("FAD N10", A_FAD_N10_DFT,  0.1887, [ 0.4159, -0.2031, -0.2128]),
+    ("FAD H6",  A_FAD_H6_DFT,  -0.3872, [ 0.1896, -0.0464, -0.1432]),
+    ("FAD H8",  A_FAD_H8_DFT,   0.4399, [ 0.0,     0.0,     0.0   ]),
+    ("FAD Hb",  A_FAD_HB_DFT,   0.4070, [ 0.0,     0.0,     0.0   ]),
+    ("TRP N1",  A_TRP_N1_DFT,   0.3215, [ 0.7596, -0.3745, -0.3851]),
+    ("TRP H1",  A_TRP_H1_DFT,  -0.5983, [ 0.5914, -0.1071, -0.4843]),
+    ("TRP H2",  A_TRP_H2_DFT,  -0.2780, [ 0.2855, -0.0919, -0.1936]),
+    ("TRP H4",  A_TRP_H4_DFT,  -0.4880, [ 0.3001, -0.0480, -0.2520]),
+    ("TRP H6",  A_TRP_H6_DFT,  -0.2083, [ 0.1979, -0.0494, -0.1485]),
+    ("TRP H7",  A_TRP_H7_DFT,  -0.3636, [ 0.2540, -0.0594, -0.1945]),
+    ("TRP Hb1", A_TRP_HB1_DFT,  1.6046, [ 0.1521, -0.0456, -0.1065]),
+]:
+    _ac = float(np.trace(_A) / 3.0)
+    _ev = sorted(np.linalg.eigvalsh(_A - _ac * np.eye(3)), reverse=True)
+    assert abs(_ac - _aiso_pub) < 3e-4, f"{_nm} a_iso mismatch"
+    assert max(abs(x - y) for x, y in zip(_ev, sorted(_tqq_pub, reverse=True))) < 3e-4, f"{_nm} T_qq mismatch"
 
 TRP_DFT_LIST = [
     ("Hb1", 0.5, A_TRP_HB1_DFT),
@@ -506,16 +537,19 @@ for name, D_val in [("RP_C", D_TRPC_MT), ("RP_D", D_TRPD_MT)]:
         return float(np.sqrt(c2 / (4.0 * np.pi)))
 
     a0_x = float(np.sum(wt[:, None] * Px) * dph_t / (4.0 * np.pi))
-    c2_x = sum(abs(np.sum(wt[:, None] * Px * np.conj(Ylm(2, m, tht[:, None], pht[None, :]))) * dph_t) ** 2
-               for m in range(-2, 3))
-    c2_max_u = 0.0
-    for it_u in range(N_th_t):
-        for ip_u in range(N_ph_t):
-            val = sum(
-                (np.sum(wt[:, None] * Px * np.conj(Ylm(2, m, tht[:, None], pht[None, :]))) * dph_t)
-                * Ylm(2, m, tht[it_u], pht[ip_u]) for m in range(-2, 3)
-            )
-            c2_max_u = max(c2_max_u, abs(float(np.real(val))))
+    Vt_tri = np.stack([
+        np.sin(tht)[:, None] * np.cos(pht)[None, :],
+        np.sin(tht)[:, None] * np.sin(pht)[None, :],
+        np.cos(tht)[:, None] * np.ones_like(pht)[None, :],
+    ], axis=-1)
+    Wt_tri = wt[:, None] * dph_t
+    Q_tri = np.zeros((3, 3))
+    for a in range(3):
+        for b in range(3):
+            Q_tri[a, b] = 7.5 * float(np.sum(
+                Wt_tri * (Px - a0_x) * (Vt_tri[..., a] * Vt_tri[..., b] - (1.0 / 3.0 if a == b else 0.0))
+            )) / (4.0 * np.pi)
+    c2_max_u = float(np.max(np.abs(np.linalg.eigvalsh(Q_tri))))
     i_hemi_x_S51 = 0.5 * (6.0 / 5.0) * (0.51 * c2_max_u) ** 2 / (a0_x * (1.0 - a0_x))
     triad_N5_results[name] = {
         "rms1_b": sh_rms(Pb, 1), "rms1_x": sh_rms(Px, 1), "rms2_x": sh_rms(Px, 2),
@@ -553,29 +587,44 @@ def fit_maier_saupe_kappa(S2_target):
 
 
 def maier_saupe_Sl(kap, l_max=40):
-    x, w = np.polynomial.legendre.leggauss(400)
+    x, w = np.polynomial.legendre.leggauss(max(400, l_max + 200))
     ew = np.exp(kap * (x**2 - 1.0)) * w
     ew /= np.sum(ew)
-    return {l: float(np.sum(ew * special.eval_legendre(l, x))) for l in range(0, l_max + 1, 2)}
+    out = {0: 1.0}
+    P_prev = np.ones_like(x)
+    P_curr = x.copy()
+    for l in range(2, l_max + 1):
+        P_next = ((2 * l - 1) * x * P_curr - (l - 1) * P_prev) / l
+        P_prev, P_curr = P_curr, P_next
+        if l % 2 == 0:
+            out[l] = float(np.sum(ew * P_curr))
+    return out
 
 
 def cone_Sl(S2_target, l_max=40):
     c0 = 0.5 * (-1.0 + np.sqrt(1.0 + 8.0 * S2_target))
-    x_raw, w_raw = np.polynomial.legendre.leggauss(400)
+    x_raw, w_raw = np.polynomial.legendre.leggauss(max(400, l_max + 200))
     u = 0.5 * (1.0 - c0) * x_raw + 0.5 * (1.0 + c0)
-    w = 0.5 * (1.0 - c0) * w_raw / (1.0 - c0)
-    return float(np.degrees(np.arccos(c0))), {
-        l: float(np.sum(w * special.eval_legendre(l, u))) for l in range(0, l_max + 1, 2)
-    }
+    w = 0.5 * w_raw
+    out = {0: 1.0}
+    P_prev = np.ones_like(u)
+    P_curr = u.copy()
+    for l in range(2, l_max + 1):
+        P_next = ((2 * l - 1) * u * P_curr - (l - 1) * P_prev) / l
+        P_prev, P_curr = P_curr, P_next
+        if l % 2 == 0:
+            out[l] = float(np.sum(w * P_curr))
+    return float(np.degrees(np.arccos(c0))), out
 
 
+LMAX_NEEDLE = 800
 kap_51 = fit_maier_saupe_kappa(0.51)
 kap_60 = fit_maier_saupe_kappa(0.60)
-Sl_51 = maier_saupe_Sl(kap_51, l_max=240)
-Sl_60 = maier_saupe_Sl(kap_60, l_max=240)
-beta0_cone, Sl_cone51 = cone_Sl(0.51, l_max=240)
+Sl_51 = maier_saupe_Sl(kap_51, l_max=LMAX_NEEDLE)
+Sl_60 = maier_saupe_Sl(kap_60, l_max=LMAX_NEEDLE)
+beta0_cone, Sl_cone51 = cone_Sl(0.51, l_max=LMAX_NEEDLE)
 beta_rigid = float(np.degrees(np.arccos(np.sqrt((2.0 * 0.51 + 1.0) / 3.0))))
-Sl_rigid51 = {l: float(special.eval_legendre(l, np.cos(np.radians(beta_rigid)))) for l in range(0, 241, 2)}
+Sl_rigid51 = {l: float(special.eval_legendre(l, np.cos(np.radians(beta_rigid)))) for l in range(0, LMAX_NEEDLE + 1, 2)}
 
 x_ms, w_ms = np.polynomial.legendre.leggauss(128)
 ew_51 = np.exp(kap_51 * (x_ms**2 - 1.0)) * w_ms
@@ -668,32 +717,40 @@ assert abs(a2_biax_ratio - (1.0 + 2.0 * 0.51) / (3.0 * 0.51)) < 1e-3
 print(f"  [2B] Biaxial (restricted-roll) l=2 bound at S2=0.51: max Fisher gain = {a2_biax_ratio**2:.2f}x "
       f"(exact ceiling ((1+2S2)/(3S2))^2 = {((1 + 2 * 0.51) / (3 * 0.51))**2:.2f}x)")
 
-# 2C. Static/slow quantum-needle annihilation (Hiscock et al. 2016 N5-TrpN1, tau=10, 20 us)
+# 2C. Static/slow quantum-needle annihilation (Hiscock et al. 2016 N5-TrpN1, tau=10, 20 us; converged l_max=800)
 sys_needle_b = build_rp_blocks([(0, 1, A_N5), (1, 1, A_TRPN1)], D_mT=0.0)
-x_gl, w_gl = np.polynomial.legendre.leggauss(600)
+N_GL_ND = 1000
+x_gl, w_gl = np.polynomial.legendre.leggauss(N_GL_ND)
 pos_gl = np.where(x_gl > 0)[0]
 B_needle = np.array([[B0_EARTH * np.sqrt(1.0 - x_gl[i]**2), 0.0, B0_EARTH * x_gl[i]] for i in pos_gl])
 nd_raw = phi_S_symK_batch(sys_needle_b, B_needle, (1.0e5, 5.0e4), (0.0,))
-P_hi = {l: special.eval_legendre(l, x_gl) for l in range(0, 241, 2)}
 
 kap_2deg = fit_maier_saupe_kappa(1.0 - 1.5 * np.radians(2.0) ** 2)
 kap_5deg = fit_maier_saupe_kappa(1.0 - 1.5 * np.radians(5.0) ** 2)
-Sl_2deg = maier_saupe_Sl(kap_2deg, l_max=240)
-Sl_5deg = maier_saupe_Sl(kap_5deg, l_max=240)
+Sl_2deg = maier_saupe_Sl(kap_2deg, l_max=LMAX_NEEDLE)
+Sl_5deg = maier_saupe_Sl(kap_5deg, l_max=LMAX_NEEDLE)
 
 for tau_us, k_n in [(10.0, 1.0e5), (20.0, 5.0e4)]:
     phi_pos = nd_raw[(k_n, 0.0)]
     phi_nd = np.zeros_like(x_gl)
     phi_nd[pos_gl] = phi_pos
-    phi_nd[599 - pos_gl] = phi_pos
-    a_nd = {l: 0.5 * (2 * l + 1) * float(np.sum(w_gl * phi_nd * P_hi[l]))
-            for l in range(0, 241, 2)}
-    i_spec_tot = sum((l * (l + 1) / (2 * l + 1)) * (a_nd[l] ** 2) for l in range(2, 241, 2))
+    phi_nd[N_GL_ND - 1 - pos_gl] = phi_pos
+    a_nd = {0: 0.5 * float(np.sum(w_gl * phi_nd))}
+    P_prev = np.ones_like(x_gl)
+    P_curr = x_gl.copy()
+    for l in range(2, LMAX_NEEDLE + 1):
+        P_next = ((2 * l - 1) * x_gl * P_curr - (l - 1) * P_prev) / l
+        P_prev, P_curr = P_curr, P_next
+        if l % 2 == 0:
+            a_nd[l] = 0.5 * (2 * l + 1) * float(np.sum(w_gl * phi_nd * P_curr))
+    i_spec_tot = sum((l * (l + 1) / (2 * l + 1)) * (a_nd[l] ** 2) for l in range(2, LMAX_NEEDLE + 1, 2))
+    i_spec_600 = sum((l * (l + 1) / (2 * l + 1)) * (a_nd[l] ** 2) for l in range(2, 601, 2))
+    assert abs(i_spec_tot - i_spec_600) / i_spec_tot < 5e-3  # Spectral tail converged by l_max=800
     i_spec_l2 = (6.0 / 5.0) * (a_nd[2] ** 2)
     v0_nd = a_nd[0] * (1.0 - a_nd[0])
     i_hemi_nd_S1 = 0.5 * i_spec_tot / v0_nd
     needle_boost_S1 = i_spec_tot / i_spec_l2
-    print(f"  [2C] Static/Slow Quantum Needle [FAD(N5)-Trp(N1)] (D=0, tau={tau_us:.0f} us, S2=1):")
+    print(f"  [2C] Static/Slow Quantum Needle [FAD(N5)-Trp(N1)] (D=0, tau={tau_us:.0f} us, S2=1, lmax={LMAX_NEEDLE}):")
     print(f"       l>=4 share = {100.0 * (1.0 - 1.0 / needle_boost_S1):.1f}% (boost over l=2 = {needle_boost_S1:.2f}x, i_hemi={i_hemi_nd_S1:.3e})")
     for lbl, Sl_map in [
         (f"Static wobble 2 deg (S2={Sl_2deg[2]:.4f})", Sl_2deg),
@@ -703,7 +760,7 @@ for tau_us, k_n in [(10.0, 1.0e5), (20.0, 5.0e4)]:
         (f"Static Cone (beta0={beta0_cone:.2f} deg) S2=0.51", Sl_cone51),
         (f"Static Rigid tilt (beta*={beta_rigid:.2f} deg) S2=0.51", Sl_rigid51),
     ]:
-        tot_m = sum((l * (l + 1) / (2 * l + 1)) * ((Sl_map[l] * a_nd[l]) ** 2) for l in range(2, 241, 2))
+        tot_m = sum((l * (l + 1) / (2 * l + 1)) * ((Sl_map[l] * a_nd[l]) ** 2) for l in range(2, LMAX_NEEDLE + 1, 2))
         l2_m = (6.0 / 5.0) * ((Sl_map[2] * a_nd[2]) ** 2)
         l4_share = 100.0 * (1.0 - l2_m / tot_m)
         print(f"       {lbl:48s}: boost={tot_m / l2_m:5.3f}x, l>=4={l4_share:5.2f}%, "
@@ -713,7 +770,7 @@ for tau_us, k_n in [(10.0, 1.0e5), (20.0, 5.0e4)]:
         if tau_us == 20.0 and "Maier-Saupe S2=0.51" in lbl:
             assert l4_share < 0.05
     if tau_us == 20.0:
-        assert needle_boost_S1 > 6.0
+        assert needle_boost_S1 > 8.0
 
 # 2D. Non-asymptotic circular CRB & 15/8 minimax retinal geometry ceiling
 assert abs(I_REQ_5DEG - 130.3975) < 1e-3
@@ -901,7 +958,13 @@ for th in th_arr:
 assert max_slope_Z1 <= speed_ceil and max_c_fish_Z1 <= qfi_ceil_sym
 
 
-def qfi_sld_time_tagged(sys, theta, k):
+def qfi_sld_time_tagged(sys, theta, k, n_grid=2000, t_max_tau=20.0):
+    """Exact time-tagged SLD QFI integral int_0^inf k e^{-kt} F_Q(rho_theta(t)) dt.
+
+    Uses exact Duhamel derivative drho/dtheta = -i [G_tilde(t), rho(t)] with
+    G_tilde(t) = int_0^t e^{-i H u} G e^{+i H u} du (eigenbasis factor (e^{-i dw t} - 1)/(-i dw))
+    and a dense uniform grid resolving ~309 rad/us hyperfine oscillations (avoiding Laguerre aliasing).
+    """
     H = sys["H_int"] + GAMMA_E * B0_EARTH * (np.sin(theta) * sys["Stot"][0] + np.cos(theta) * sys["Stot"][2])
     G = GAMMA_E * B0_EARTH * (np.cos(theta) * sys["Stot"][0] - np.sin(theta) * sys["Stot"][2])
     evals, evecs = linalg.eigh(H)
@@ -909,14 +972,26 @@ def qfi_sld_time_tagged(sys, theta, k):
     P0_e = evecs.conj().T @ P0 @ evecs
     G_e = evecs.conj().T @ G @ evecs
     dw = evals[:, None] - evals[None, :]
-    u_gl_q, w_gl_q = np.polynomial.laguerre.laggauss(24)
-    t_vals = u_gl_q / k
-    fq_int = 0.0
-    for wt_i, t in zip(w_gl_q, t_vals):
-        phase = np.exp(-1j * dw * t)
-        rho_t = P0_e * phase
-        dw_safe = np.where(np.abs(dw) > 1e-10, dw, 1.0)
-        X_mat = np.where(np.abs(dw) > 1e-10, (np.exp(1j * dw_safe * t) - 1.0) / (1j * dw_safe), t)
+    dw_safe = np.where(np.abs(dw) > 1e-10, dw, 1.0)
+
+    # Independent finite-difference cross-check of Duhamel drho_t at t = 1.3/k
+    t_chk = 1.3 / k
+    dth_fd = 1e-6
+    Hp_fd = sys["H_int"] + GAMMA_E * B0_EARTH * (np.sin(theta + dth_fd) * sys["Stot"][0] + np.cos(theta + dth_fd) * sys["Stot"][2])
+    Hm_fd = sys["H_int"] + GAMMA_E * B0_EARTH * (np.sin(theta - dth_fd) * sys["Stot"][0] + np.cos(theta - dth_fd) * sys["Stot"][2])
+    Up_fd, Um_fd = linalg.expm(-1j * Hp_fd * t_chk), linalg.expm(-1j * Hm_fd * t_chk)
+    drho_fd = (Up_fd @ P0 @ Up_fd.conj().T - Um_fd @ P0 @ Um_fd.conj().T) / (2.0 * dth_fd)
+    X_chk = np.where(np.abs(dw) > 1e-10, (np.exp(-1j * dw_safe * t_chk) - 1.0) / (-1j * dw_safe), t_chk)
+    rho_chk_e = P0_e * np.exp(-1j * dw * t_chk)
+    drho_an_e = -1j * ((G_e * X_chk) @ rho_chk_e - rho_chk_e @ (G_e * X_chk))
+    drho_an = evecs @ drho_an_e @ evecs.conj().T
+    assert float(np.linalg.norm(drho_an - drho_fd)) < 1e-7
+
+    ts = np.linspace(0.0, t_max_tau / k, n_grid + 1)
+    fq_vals = np.empty_like(ts)
+    for idx_t, t in enumerate(ts):
+        rho_t = P0_e * np.exp(-1j * dw * t)
+        X_mat = np.where(np.abs(dw) > 1e-10, (np.exp(-1j * dw_safe * t) - 1.0) / (-1j * dw_safe), t)
         G_int = G_e * X_mat
         drho_t = -1j * (G_int @ rho_t - rho_t @ G_int)
         lam, U_r = linalg.eigh(rho_t)
@@ -925,8 +1000,8 @@ def qfi_sld_time_tagged(sys, theta, k):
         denom = lam[:, None] + lam[None, :]
         mask = denom > 1e-13
         fq_t = 2.0 * float(np.real(np.sum(np.where(mask, (np.abs(dr_b) ** 2) / np.where(mask, denom, 1.0), 0.0))))
-        fq_int += wt_i * fq_t
-    return fq_int
+        fq_vals[idx_t] = k * np.exp(-k * t) * fq_t
+    return float(np.trapezoid(fq_vals, ts) if hasattr(np, "trapezoid") else np.trapz(fq_vals, ts))
 
 
 fq_Z1_45 = qfi_sld_time_tagged(sys_Z1, np.pi / 4.0, k_ref)
@@ -965,10 +1040,11 @@ assert np.ptp(vals_jh_jh) < np.ptp(vals_hab_jh)
 
 # =============================================================================
 # SECTION 4: THEOREM 4 — HORE (2026) RECONCILIATION, ZEEMAN-DIPOLE INTERFERENCE,
-#            EXACT 14-NUCLEUS CONVERGENCE, & PARAMETRIC CROSSOVER m_crit
+#            MULTI-NUCLEUS DILUTION UP TO SPECIFIC 14-NUCLEUS MODELS,
+#            ASYMMETRIC KINETICS VS. DIPOLAR TEST, & PARAMETRIC CROSSOVER m_crit
 # =============================================================================
 print("\n" + "=" * 80)
-print("SECTION 4: THEOREM 4 — HORE (2026) RECONCILIATION & 14-NUCLEUS CONVERGENCE")
+print("SECTION 4: THEOREM 4 — HORE (2026) RECONCILIATION, 14-NUC SCALING, & ASYMMETRIC KINETICS")
 print("=" * 80)
 
 
@@ -1069,8 +1145,9 @@ for R_nm in [15, 20, 25, 30, 40, 50]:
     if R_nm >= 20:
         assert rel_err < 0.02
 
-# 4B. Exact Multi-Nucleus Convergence Sequence n_nuc = 2 -> 14 (D=0, k=1 us^-1, Hiscock Tables A.1-A.2)
-print("\n  [4B] Exact Multi-Nucleus Convergence (n_nuc=2..14, D=0, k=1 us^-1, Hiscock 2018 Tables A.1-A.2):")
+# 4B. Exact Multi-Nucleus Dilution Sequence n_nuc = 2 -> 14 (D=0, k=1 us^-1, Hiscock Tables A.1-A.2)
+#     NOTE: Explicitly NOT converged at n_nuc = 14 (still falls >3x in dPhi_T and >18x in i_hemi from 10 to 14).
+print("\n  [4B] Exact Multi-Nucleus Dilution Sequence (n_nuc=2..14, D=0, k=1 us^-1, Hiscock 2018 Tables A.1-A.2):")
 
 
 def _build_rad_block(nuc_list):
@@ -1205,27 +1282,142 @@ for n1, n2 in [(2, 0), (2, 1), (2, 2), (2, 3), (3, 3), (4, 4), (5, 5), (7, 7)]:
     for a in range(3):
         for b in range(3):
             Q[a, b] = 7.5 * float(np.sum(W6 * df * (V6[..., a] * V6[..., b] - (1.0 / 3.0 if a == b else 0.0)))) / (4.0 * np.pi)
-    a2_max = float(np.max(np.abs(np.linalg.eigvalsh(Q))))
+    evals_Q, evecs_Q = np.linalg.eigh(Q)
+    a2_max = float(np.max(np.abs(evals_Q)))
     i_S1 = 0.5 * (6.0 / 5.0) * (a2_max ** 2) / (pbar * (1.0 - pbar))
     i_S51 = (0.51 ** 2) * i_S1
     dphi_50 = float(np.ptp(grid_T))
+    # Also evaluate along principal quadrupole axes at n_nuc=14 to get exact max-min (matches Hiscock Table 6.1)
+    dphi_axes = dphi_50
+    if n1 + n2 == 14:
+        p_axes = [1.0 - phi_S_separable_fft(b1, Z1, b2, Z2, 0.05 * evecs_Q[:, k], 1.0, dw=0.10) for k in range(3)]
+        dphi_axes = float(np.ptp(p_axes))
     # Isotropic high-field MFE Phi_T(0) - Phi_T(50 mT)
     pT_0 = 1.0 - phi_S_separable_fft(b1, Z1, b2, Z2, np.zeros(3), 1.0, dw=0.10)
     pT_hi = float(np.mean([1.0 - phi_S_separable_fft(b1, Z1, b2, Z2, 50.0 * v, 1.0, dw=0.5) for v in hi_dirs]))
     nuc_conv_results[n1 + n2] = {
-        "n1": n1, "n2": n2, "dphi": dphi_50, "pbar": pbar, "a2": a2_max,
-        "i_S1": i_S1, "i_S51": i_S51, "iso_mfe": pT_0 - pT_hi,
+        "n1": n1, "n2": n2, "dphi": dphi_50, "dphi_axes": dphi_axes, "pbar": pbar, "a2": a2_max,
+        "i_S1": i_S1, "i_S51": i_S51, "pT_0": pT_0, "pT_hi": pT_hi, "iso_mfe": pT_0 - pT_hi,
     }
-    print(f"       n_nuc={n1+n2:2d} ({n1}+{n2}, 4Z={4*Z1*Z2:6d}): dPhi_T(50uT)={dphi_50:.4e}, "
-          f"i_hemi(S2=1)={i_S1:.2e}, i_hemi(S2=0.51)={i_S51:.2e}, iso_MFE={pT_0 - pT_hi:+.4f}")
+    ax_note = f" [axes={dphi_axes:.4e}]" if n1 + n2 == 14 else ""
+    print(f"       n_nuc={n1+n2:2d} ({n1}+{n2}, 4Z={4*Z1*Z2:6d}): dPhi_T(50uT)={dphi_50:.4e}{ax_note}, "
+          f"i_hemi(S2=1)={i_S1:.2e}, i_hemi(S2=0.51)={i_S51:.2e}, "
+          f"PhiT(0)={pT_0:.4f}, PhiT(50mT)={pT_hi:.4f}, iso_MFE={pT_0 - pT_hi:+.4f}")
 
-# Confirm >150x collapse in 50 uT anisotropy from n_nuc=2 to n_nuc=14 while iso_MFE stays ~0.22!
-assert nuc_conv_results[2]["dphi"] / nuc_conv_results[14]["dphi"] > 150.0
+drop_10_14_dp = nuc_conv_results[10]["dphi"] / nuc_conv_results[14]["dphi"]
+drop_10_14_i = nuc_conv_results[10]["i_S51"] / nuc_conv_results[14]["i_S51"]
+print(f"       Non-convergence check (n_nuc=10 -> 14): dPhi_T still falls {drop_10_14_dp:.2f}x, "
+      f"i_hemi still falls {drop_10_14_i:.1f}x (specific 14-nucleus model, NOT converged!)")
+print(f"       14-nuc principal-axes dPhi_T = {nuc_conv_results[14]['dphi_axes']:.4e} "
+      f"(matches Hiscock 2018 Table 6.1's 1.27e-3; {nuc_conv_results[14]['dphi_axes']/8.5e-5:.2f}x above Hore's 8.5e-5)")
+# Confirm >130x collapse from n_nuc=2 to 14, non-convergence from 10 to 14, and exact Table 6.1 match!
+assert nuc_conv_results[2]["dphi"] / nuc_conv_results[14]["dphi"] > 130.0
+assert drop_10_14_dp > 3.0 and drop_10_14_i > 18.0
+assert abs(nuc_conv_results[14]["dphi_axes"] - 1.27e-3) / 1.27e-3 < 0.01
 assert 0.18 < nuc_conv_results[14]["iso_mfe"] < 0.28
 
-# 4C. Parametric Crossover Moment m_crit & R_crit Across Baselines (Reconciling 3-N vs 14-Nucleus Hore 2026)
+# 4B-bis. Direct Calculation Test of Asymmetric Kinetics (k_S != k_T) vs. Dipolar Coupling (D != 0)
+#         for the Gap Between Our 14-Nucleus D=0 Model and Hore (2026)'s 8.5e-5 Baseline
+print("\n  [4B-bis] Testing Asymmetric Kinetics (k_S != k_T) vs. Dipolar Coupling (D != 0):")
+# Analytical strong-mixing rate-limit check (omega_hf >> k_S, k_T):
+#   Phi_T(0) = 3/(u+3), Phi_T(inf) = 1/(u+1), u = k_S/k_T -> Hore's (0.73, 0.48) implies u ~ 1.0-1.1!
+#   For signaling channel K = k_b P_S + k_f I (r = k_b/k_f), max_r [Phi_f(0) - Phi_f(inf)] = 3 - 2*sqrt(2) < 0.25!
+r_grid_an = np.geomspace(1e-3, 1e3, 10001)
+max_mfe_phif = float(np.max(2.0 * r_grid_an / ((r_grid_an + 4.0) * (r_grid_an + 2.0))))
+assert abs(max_mfe_phif - (3.0 - 2.0 * np.sqrt(2.0))) < 1e-6
+print(f"       Strong-mixing rate limits: u=k_S/k_T=1 gives Phi_T(0)=0.75, Phi_T(inf)=0.50 (MFE=0.25; Hore: 0.73/0.48);")
+print(f"       Escape/signaling yield Phi_f (K=k_b P_S + k_f I) has max MFE = 3-2*sqrt(2) = {max_mfe_phif:.4f} < 0.25.")
+
+V6_flat = V6.reshape(-1, 3)
+
+
+def _phi_T_hab_lyap(sys, B_mT, kS_us, kT_us):
+    H = sys["H_int"] * 1e-6 + GAMMA_E_MT_US * sum(B_mT[a] * sys["Stot"][a] for a in range(3))
+    if abs(kS_us - kT_us) < 1e-12:
+        E, V = np.linalg.eigh(H)
+        PS_e = V.conj().T @ sys["P_S"] @ V
+        dw = E[:, None] - E[None, :]
+        phi_S = float(np.real(np.sum((np.abs(PS_e) ** 2) * (kS_us * kS_us / (kS_us * kS_us + dw * dw)))) / sys["Z"])
+        return 1.0 - phi_S
+    M = -1j * H - 0.5 * (kS_us * sys["P_S"] + kT_us * sys["P_T"])
+    rhobar = linalg.solve_continuous_lyapunov(M, -(sys["P_S"] / sys["Z"]))
+    return float(np.real(np.trace(kT_us * sys["P_T"] @ rhobar)))
+
+
+# Cross-check Lyapunov vs symmetric eigh at kS = kT = 1 us^-1 AND vs independent eigen-integral at asymmetric kS=2.8, kT=0.8
+sys_asym_21 = build_rp([(0, 1, A_FAD_N5_DFT), (0, 1, A_FAD_N10_DFT), (1, 0.5, A_TRP_HB1_DFT)], D_mT=0.0)
+H_chk_a = sys_asym_21["H_int"] * 1e-6 + GAMMA_E_MT_US * (0.03 * sys_asym_21["Stot"][0] + 0.04 * sys_asym_21["Stot"][2])
+M_chk_a = -1j * H_chk_a - 0.5 * np.eye(sys_asym_21["d"], dtype=complex)
+pT_lyap_chk = float(np.real(np.trace(sys_asym_21["P_T"] @ linalg.solve_continuous_lyapunov(M_chk_a, -(sys_asym_21["P_S"] / sys_asym_21["Z"])))))
+pT_eigh_chk = _phi_T_hab_lyap(sys_asym_21, np.array([0.03, 0.0, 0.04]), 1.0, 1.0)
+assert abs(pT_lyap_chk - pT_eigh_chk) < 1e-13
+M_chk_asym = -1j * H_chk_a - 0.5 * (2.8 * sys_asym_21["P_S"] + 0.8 * sys_asym_21["P_T"])
+rb_lyap_asym = linalg.solve_continuous_lyapunov(M_chk_asym, -(sys_asym_21["P_S"] / sys_asym_21["Z"]))
+w_ma, V_ma = linalg.eig(M_chk_asym)
+V_ma_inv = linalg.inv(V_ma)
+rb_eig_asym = V_ma @ ((V_ma_inv @ (sys_asym_21["P_S"] / sys_asym_21["Z"]) @ V_ma_inv.conj().T) / (-(w_ma[:, None] + w_ma[None, :].conj()))) @ V_ma.conj().T
+assert abs(float(np.real(np.trace(0.8 * sys_asym_21["P_T"] @ (rb_lyap_asym - rb_eig_asym))))) < 1e-13
+# Also verify escape/signaling yield Phi_f = (1 + r Phi_T)/(r + 1) obeys MFE_f < 3 - 2*sqrt(2) directly on (2,1)
+_p0_f21 = (1.0 + 2.5 * _phi_T_hab_lyap(sys_asym_21, np.zeros(3), 2.8, 0.8)) / 3.5
+_phi_f21 = (1.0 + 2.5 * _phi_T_hab_lyap(sys_asym_21, np.array([50.0, 0.0, 0.0]), 2.8, 0.8)) / 3.5
+assert (_p0_f21 - _phi_f21) < (3.0 - 2.0 * np.sqrt(2.0))
+
+asym_cases_21 = [
+    ("sym kS=1, kT=1, D=0",    1.0, 1.0,  0.0),
+    ("Smith kS=2, kT=1, D=0",  2.0, 1.0,  0.0),
+    ("Xu-opt kS=2.8, kT=0.8",  2.8, 0.8,  0.0),
+    ("kS=4, kT=1, D=0",        4.0, 1.0,  0.0),
+    ("kS=10, kT=1, D=0",      10.0, 1.0,  0.0),
+    ("kS=0.5, kT=1, D=0",      0.5, 1.0,  0.0),
+    ("kS=3.7, kT=0.1, D=0",    3.7, 0.1,  0.0),
+    ("sym k=1, D=-0.288 mT",   1.0, 1.0, D_TRPD_MT),
+    ("sym k=1, D=-0.511 mT",   1.0, 1.0, D_TRPC_MT),
+]
+asym_cases_22 = [
+    ("sym kS=1, kT=1, D=0",    1.0, 1.0,  0.0),
+    ("Smith kS=2, kT=1, D=0",  2.0, 1.0,  0.0),
+    ("Xu-opt kS=2.8, kT=0.8",  2.8, 0.8,  0.0),
+    ("kS=10, kT=1, D=0",      10.0, 1.0,  0.0),
+    ("kS=3.7, kT=0.1, D=0",    3.7, 0.1,  0.0),
+    ("sym k=1, D=-0.288 mT",   1.0, 1.0, D_TRPD_MT),
+    ("sym k=1, D=-0.511 mT",   1.0, 1.0, D_TRPC_MT),
+]
+
+for m_lbl, nuc_spec, case_list in [
+    ("(2,1) [n_nuc=3, d=72]",  [(0, 1, A_FAD_N5_DFT), (0, 1, A_FAD_N10_DFT), (1, 0.5, A_TRP_HB1_DFT)], asym_cases_21),
+    ("(2,2) [n_nuc=4, d=216]", [(0, 1, A_FAD_N5_DFT), (0, 1, A_FAD_N10_DFT), (1, 0.5, A_TRP_HB1_DFT), (1, 1, A_TRP_N1_DFT)], asym_cases_22),
+]:
+    print(f"       --- Exact Haberkorn Kinetics vs. Dipolar on {m_lbl} (6x6 GL hemisphere) ---")
+    sys0 = build_rp(nuc_spec, D_mT=0.0)
+    dp_sym_ref = None
+    for c_lbl, kS_v, kT_v, D_v in case_list:
+        s_use = sys0 if D_v == 0.0 else build_rp(nuc_spec, D_mT=D_v, dip_axis=uD70)
+        p0_v = _phi_T_hab_lyap(s_use, np.zeros(3), kS_v, kT_v)
+        p50_v = [_phi_T_hab_lyap(s_use, 0.05 * v, kS_v, kT_v) for v in V6_flat]
+        phi_hi_v = float(np.mean([_phi_T_hab_lyap(s_use, 50.0 * v, kS_v, kT_v) for v in hi_dirs]))
+        dp_v = float(np.ptp(p50_v))
+        if dp_sym_ref is None:
+            dp_sym_ref = dp_v
+        rat_v = dp_v / dp_sym_ref
+        drop_v = dp_sym_ref / dp_v
+        print(f"         {c_lbl:22s}: PhiT(0)={p0_v:.4f}, PhiT(50mT)={phi_hi_v:.4f}, MFE={p0_v - phi_hi_v:+.4f} | "
+              f"dPhiT={dp_v:.4e} ({rat_v:.3f}x, {drop_v:5.2f}x drop)")
+        if "Smith" in c_lbl or "Xu-opt" in c_lbl:
+            # Moderate realistic asymmetry alters dPhi_T by <1.5x while shifting Phi_T(inf) far from 0.48!
+            assert 0.65 < rat_v < 1.15 and phi_hi_v < 0.36
+        if "3.7" in c_lbl:
+            # Extreme 37:1 asymmetry gives ~12-15x drop ONLY by collapsing Phi_T(0) < 0.10 and MFE < 0.06!
+            assert drop_v > 10.0 and p0_v < 0.10 and (p0_v - phi_hi_v) < 0.06
+        if "D=-0.511" in c_lbl:
+            # Symmetric k=1 + Cry4a dipolar D=-0.511 mT gives >10x drop while preserving Phi_T(0)~0.66-0.68, MFE~0.22!
+            assert drop_v > 10.0 and p0_v > 0.62 and (p0_v - phi_hi_v) > 0.18
+print("       Conclusion: Asymmetric kinetics does NOT explain the 14.2-14.9x gap to Hore (2026)'s 8.5e-5 baseline;")
+print("       dipolar coupling (D != 0) produces 5-18x suppression while preserving Phi_T(0)/Phi_T(inf),")
+print("       but absent Hore SI S1-S2 parameters and an exact D!=0 14-nucleus run, the 14-nuc gap remains unexplained.")
+
+# 4C. Parametric Crossover Moment m_crit & R_crit Across Baselines (Reconciling 3-N vs Specific 14-Nucleus Models)
 print("\n  [4C] Parametric Hybrid Crossover Moment m_crit & R_crit Across Baselines:")
-dphi_14_ours = nuc_conv_results[14]["dphi"]
+dphi_14_ours = nuc_conv_results[14]["dphi_axes"]
 crossover_baselines = [
     ("3-N ErCry4a RP_D (S2=1, prev baseline)", 0.0149),
     ("3-N ErCry4a RP_D (S2=0.51, prev table)", 0.0076),
@@ -1264,7 +1456,7 @@ for dphi_iso_v, mfe_lbl in [(0.25, "Theoretical MFE (dPhi_iso=0.25)"),
 sys_hyb_fast_b = build_rp_blocks([(0, 1, A_N5), (1, 1, A_TRPN1)], D_mT=D_STD_MT, dip_axis=uD70)
 B_eq0 = 2.5e-3
 xm24, wm24 = np.polynomial.legendre.leggauss(24)
-B_tab = np.geomspace(0.05e-3, 15.0e-3, 40)
+B_tab = np.geomspace(0.005e-3, 15.0e-3, 56)
 xb12, wb12 = np.polynomial.legendre.leggauss(12)
 pb12 = np.linspace(0.0, 2.0 * np.pi, 12, endpoint=False)
 pos_b12 = np.where(xb12 > 0)[0]
@@ -1300,10 +1492,11 @@ def a2_mfe_fast(B_eq_T):
 
 
 a2_axial_ref = a2_mfe_fast(B_eq0)
+u_rd, w_rd = np.polynomial.legendre.leggauss(200)
 print("  [4D] Flat Photoreceptor Disk Magic-Cone Cancellation (rho > sqrt(2) z0):")
 for r_rat in [0.5, 1.0, np.sqrt(2.0), 2.0, 3.0, 5.0]:
-    rhos = np.linspace(0.0, r_rat, 400)
-    w_a = rhos * (rhos[1] - rhos[0])
+    rhos = 0.5 * r_rat * (u_rd + 1.0)
+    w_a = rhos * w_rd
     w_a /= np.sum(w_a)
     cos_a = 1.0 / np.sqrt(1.0 + rhos**2)
     P2_a = 0.5 * (3.0 * cos_a**2 - 1.0)
@@ -1328,10 +1521,11 @@ B_50uT_16 = np.array([[B0_EARTH * np.sqrt(1.0 - xs16[it]**2) * np.cos(p),
                        B0_EARTH * np.sqrt(1.0 - xs16[it]**2) * np.sin(p),
                        B0_EARTH * xs16[it]] for it in pos_16 for p in phs16])
 
-N_fib = 200
+# Dense anchoring-axis search: 3 exact principal axes (z, x, y) + 2000 Fibonacci hemisphere points
+N_fib = 2000
 idx_fib = np.arange(N_fib) + 0.5
-th_fib = np.arccos(1.0 - idx_fib / N_fib)
-ph_fib = np.pi * (1.0 + np.sqrt(5.0)) * idx_fib
+th_fib = np.concatenate([[0.0, 0.5 * np.pi, 0.5 * np.pi], np.arccos(1.0 - idx_fib / N_fib)])
+ph_fib = np.concatenate([[0.0, 0.0, 0.5 * np.pi], np.pi * (1.0 + np.sqrt(5.0)) * idx_fib])
 YLM_FIB_EVEN = {(l, m): Ylm(l, m, th_fib, ph_fib) for l in range(2, 10, 2) for m in range(-l, l + 1)}
 
 
@@ -1367,18 +1561,26 @@ def eval_3d_multi(sys_b, k_list=(1.0e6,), g_deps=(0.0,)):
     return out
 
 
-# 5A. Core 3-N models + 14-nucleus converged models + Kattnig Triad + Hore Hybrid
+# 5A. Core 3-N models + specific 14-nucleus models + Kattnig Triad + Hore Hybrid
 sys_Z_b = build_rp_blocks([(0, 1, A_N5), (0, 1, A_N10)], D_mT=0.0)
 sys_Trp0_b = build_rp_blocks([(0, 1, A_N5), (0, 1, A_N10), (1, 1, A_TRPN1)], D_mT=0.0)
 sys_RPC_70_b = build_rp_blocks([(0, 1, A_N5), (0, 1, A_N10), (1, 1, A_TRPN1)], D_mT=D_TRPC_MT, dip_axis=uD70)
 sys_RPD_70_b = build_rp_blocks([(0, 1, A_N5), (0, 1, A_N10), (1, 1, A_TRPN1)], D_mT=D_TRPD_MT, dip_axis=uD70)
+
+# Exact cross-check: block-diagonal 3x36 vs full 108x108 Hamiltonian (with D, J, and depolarization)
+_sys_108_full = build_rp([(0, 1, A_N5), (0, 1, A_N10), (1, 1, A_TRPN1)], D_mT=D_TRPD_MT, dip_axis=uD70, J_mT=J_XU_RPD_MT)
+_sys_3x36_blk = build_rp_blocks([(0, 1, A_N5), (0, 1, A_N10), (1, 1, A_TRPN1)], D_mT=D_TRPD_MT, dip_axis=uD70, J_mT=J_XU_RPD_MT)
+_p108 = phi_S_symK(_sys_108_full, B_test, 1.0e6, 1.0e6)
+_p3x36 = float(phi_S_symK_batch(_sys_3x36_blk, B_test[None, :], (1.0e6,), (1.0e6,))[(1.0e6, 1.0e6)][0])
+print(f"  [5A-chk] Block-diagonal 3x36 vs full 108x108 Hamiltonian (D, J, g=1e6): |diff| = {abs(_p108 - _p3x36):.3e}")
+assert abs(_p108 - _p3x36) < 1e-14
 
 res_Z = eval_3d_multi(sys_Z_b, (1.0e6,), (0.0,))
 res_Trp0 = eval_3d_multi(sys_Trp0_b, (1.0e6,), (0.0,))
 res_RPC = eval_3d_multi(sys_RPC_70_b, (1.0e6,), (0.0, 1.0e6, 1.0e7))
 res_RPD_all = eval_3d_multi(sys_RPD_70_b, (2.0e6, 1.0e6, 5.0e5, 2.0e5, 1.0e5), (0.0, 1.0e6, 1.0e7))
 
-print("  [5A] Unified Conditional Feasibility Table (tau=1 us, S2=0.51, r_p=3e6 s^-1, 5 deg precision):")
+print("  [5A] Unified Conditional Feasibility Table (tau=1 us, S2=0.51, r_p=3e6 s^-1 mono / 6e6 s^-1 binoc, 5 deg):")
 pure_benchmarks = {
     "[FAD(N5,N10)-Z] (2-N, D=0, g=0)": res_Z[(1.0e6, 0.0)],
     "[FAD(N5,N10)-Trp(N1)] (3-N, D=0, g=0)": res_Trp0[(1.0e6, 0.0)],
@@ -1395,23 +1597,28 @@ for label, r in pure_benchmarks.items():
     T1 = N5_67 / R_PHOTON_EYE
     T05 = T1 / 0.05
     print(f"       {label:42s}: i51={r['i_S51']:.2e} | N5(67)={N5_67:.2e} "
-          f"[T(e=1)={T1:7.2f}s, T(e=5%)={T05:8.1f}s] | N5(85)={N5_85:.2e}")
+          f"[mono e=1:{T1:7.2f}s, 5%:{T05:8.1f}s | binoc 5%:{0.5*T05:8.1f}s] | N5(85)={N5_85:.2e}")
 
-# Add 14-nucleus converged D=0 and Hore 14-nucleus baselines + Hore Hybrid R=20,30,50 nm
+# Add specific 14-nucleus D=0 (ours) and Hore 14-nucleus baselines + Hore Hybrid R=20,30,50 nm
 i51_14_ours = nuc_conv_results[14]["i_S51"]
 N67_14_ours = I_REQ_5DEG / (COS2_67 * i51_14_ours)
 N85_14_ours = I_REQ_5DEG / (COS2_85 * i51_14_ours)
+T1_14_ours = N67_14_ours / R_PHOTON_EYE
 print(f"       {'FAD-Trp (14-nuc, D=0, g=0, ours)':42s}: i51={i51_14_ours:.2e} | N5(67)={N67_14_ours:.2e} "
-      f"[T(e=1)={N67_14_ours/R_PHOTON_EYE:7.1f}s, T(e=5%)={N67_14_ours/(0.05*R_PHOTON_EYE):8.1f}s] | N5(85)={N85_14_ours:.2e}")
+      f"[mono e=1:{T1_14_ours:7.1f}s, binoc e=1:{0.5*T1_14_ours:6.1f}s, mono 5%:{T1_14_ours/0.05:8.1f}s] | N5(85)={N85_14_ours:.2e}")
+assert 0.5 * T1_14_ours > 180.0  # Even binocular at ideal eta=1, gamma=0, D=0 exceeds 180 s!
 
 a2_hore14 = 8.5e-5 / 1.5
 i1_hore14 = 0.5 * (6.0 / 5.0) * (a2_hore14 ** 2) / (0.73 * 0.27)
 i51_hore14 = (0.51 ** 2) * i1_hore14
 N67_h14_1 = I_REQ_5DEG / (COS2_67 * i1_hore14)
 N67_h14_51 = I_REQ_5DEG / (COS2_67 * i51_hore14)
+N85_h14_1 = I_REQ_5DEG / (COS2_85 * i1_hore14)
+N85_h14_51 = I_REQ_5DEG / (COS2_85 * i51_hore14)
 print(f"       {'FAD-Trp (14-nuc Hore 2026, S2=1/0.51)':42s}: i={i1_hore14:.2e}/{i51_hore14:.2e} | "
-      f"N5(67,S2=1)={N67_h14_1:.2e} [T(e=1)={N67_h14_1/R_PHOTON_EYE:.0f}s] | "
-      f"N5(67,S2=0.51)={N67_h14_51:.2e}")
+      f"N5(67,S2=1)={N67_h14_1:.2e} [mono e=1:{N67_h14_1/R_PHOTON_EYE:.0f}s, binoc e=1:{0.5*N67_h14_1/R_PHOTON_EYE:.0f}s] | "
+      f"N5(67,S2=0.51)={N67_h14_51:.2e} | N5(85)={N85_h14_1:.2e}/{N85_h14_51:.2e}")
+assert 0.5 * (N67_h14_1 / R_PHOTON_EYE) > 180.0
 
 for R_nm_h, mu_h in [(20, mu_20), (30, mu_30), (50, (4.0 / 3.0) * np.pi * (50e-9) ** 3 * M_S_MAG)]:
     for dphi_iso_v, tag_iso in [(0.25, "iso=0.25"), (0.06, "8% MFE")]:
@@ -1484,7 +1691,9 @@ for rp_name, D_val, J_xu in [("RP_D (2.13 nm, D=-0.288 mT)", D_TRPD_MT, J_XU_RPD
 
     def _fmt_t(i51):
         T67_1 = I_REQ_5DEG / (COS2_67 * i51 * R_PHOTON_EYE)
-        return f"i51={i51:.2e} | T(67,e=1)={T67_1:6.2f}s | T(67,e=5%)={T67_1/0.05:8.1f}s | T(85,e=1)={T67_1*(COS2_67/COS2_85):8.1f}s"
+        T67_5 = T67_1 / 0.05
+        return (f"i51={i51:.2e} | mono(e=1)={T67_1:6.2f}s | mono(5%)={T67_5:8.1f}s | "
+                f"binoc(5%)={0.5*T67_5:8.1f}s | mono(85,e=1)={T67_1*(COS2_67/COS2_85):8.1f}s")
 
     bx0 = max(xu_list0, key=lambda t: t[1])
     wx0 = min(xu_list0, key=lambda t: t[1])
@@ -1498,10 +1707,41 @@ for rp_name, D_val, J_xu in [("RP_D (2.13 nm, D=-0.288 mT)", D_TRPD_MT, J_XU_RPD
     print(f"         Xu J={J_xu*1e3:.2f}uT  g=0   WORST(th={wx0[0]:4.1f}): {_fmt_t(wx0[1])}")
     print(f"         Xu J={J_xu*1e3:.2f}uT  g=1e6 BEST (th={bx1[0]:4.1f}): {_fmt_t(bx1[1])}")
     print(f"         Xu J={J_xu*1e3:.2f}uT  g=1e6 WORST(th={wx1[0]:4.1f}): {_fmt_t(wx1[1])}")
+    print(f"         Full theta_D profile at Xu J={J_xu*1e3:.2f}uT, T2=1us (g=1e6), eta=5% (60 s vs. 180 s):")
+    for th_d_v, i51_v in xu_list1:
+        Tm5 = I_REQ_5DEG / (COS2_67 * i51_v * 0.05 * R_PHOTON_EYE)
+        Tb5 = 0.5 * Tm5
+        Tb85 = Tb5 * (COS2_67 / COS2_85)
+        st_m = "PASS_180" if Tm5 <= 180.0 else "FAIL_180"
+        st_b = "PASS_180" if Tb5 <= 180.0 else "FAIL_180"
+        print(f"           th_D={th_d_v:5.1f} deg: mono={Tm5:8.1f}s ({st_m}) | "
+              f"binoc={Tb5:8.1f}s ({st_b}) | binoc(I=85)={Tb85:9.1f}s")
     # Verify Efimova-Hore J=-D/3 resonance achieves sub-second T_min in 3-N model,
-    # whereas at Xu et al.'s measured J + physiological T2=1 us + eta=5%, EVERY theta_D fails 60s!
+    # and at Xu et al.'s measured J + T2=1 us + eta=5% (I=67 deg, uniform hemisphere):
+    #   - Against 60 s window: EVERY theta_D exceeds 60 s BOTH monocularly AND binocularly!
+    #   - Against 180 s window: favorable tilts DO stay below 180 s (RP_C mono=164.6s, binoc=82.3s; RP_D binoc=148.0s)!
+    #   - At steep inclination I=85 deg: EVERY theta_D exceeds 180 s even binocularly!
     assert I_REQ_5DEG / (COS2_67 * best0[0] * R_PHOTON_EYE) < 0.20
-    assert I_REQ_5DEG / (COS2_67 * bx1[1] * 0.05 * R_PHOTON_EYE) > 150.0
+    Tm_best_xu = I_REQ_5DEG / (COS2_67 * bx1[1] * 0.05 * R_PHOTON_EYE)
+    Tb_best_xu = 0.5 * Tm_best_xu
+    assert Tm_best_xu > 150.0 and Tb_best_xu > 60.0   # Strictly fails 60 s both monocularly and binocularly
+    assert Tb_best_xu < 180.0                          # Binocular best-tilt passes 180 s (do NOT claim 180 s failure!)
+    assert Tb_best_xu * (COS2_67 / COS2_85) > 1500.0   # At I=85 deg, fails both 60 s and 180 s even binocularly
+    if "RP_C" in rp_name:
+        assert Tm_best_xu < 180.0                      # RP_C at theta_D=0 passes 180 s even monocularly!
+    else:
+        assert Tm_best_xu > 180.0                      # RP_D exceeds 180 s monocularly for all theta_D!
+
+# Cross-check 12x12 vs 16x16 GL accuracy AND verify sign-invariance of Xu measured J (-J vs +J at theta_D=0)
+_i12_chk = eval_i51_fast12(sys_RPC_70_b, (1.0e6,))[1.0e6]
+_i16_chk = res_RPC[(1.0e6, 1.0e6)]["i_S51"]
+assert abs(_i12_chk - _i16_chk) / _i16_chk < 5e-4
+for _lbl_s, _Dv, _Jv in [("RP_D", D_TRPD_MT, J_XU_RPD_MT), ("RP_C", D_TRPC_MT, J_XU_RPC_MT)]:
+    _i_negJ = eval_i51_fast12(build_rp_blocks([(0, 1, A_N5), (0, 1, A_N10), (1, 1, A_TRPN1)],
+                                              D_mT=_Dv, dip_axis=(0.0, 0.0, 1.0), J_mT=-_Jv), (1.0e6,))[1.0e6]
+    _Tm_negJ = I_REQ_5DEG / (COS2_67 * _i_negJ * 0.05 * R_PHOTON_EYE)
+    print(f"       Sign-check {_lbl_s} (-J at th_D=0, T2=1us, eta=5%): mono={_Tm_negJ:.1f}s, binoc={0.5*_Tm_negJ:.1f}s (>60s, <180s binoc)")
+    assert 0.5 * _Tm_negJ > 60.0 and 0.5 * _Tm_negJ < 180.0
 
 # 5C. D!=0 Nuclear-Spin Dilution & Lifetime Sweep (tau = 0.5..10 us)
 print("\n  [5C] D!=0 Nuclear-Spin Dilution & Lifetime Sweep (RP_D, D=-0.288 mT, th_D=70 deg, S2=0.51):")

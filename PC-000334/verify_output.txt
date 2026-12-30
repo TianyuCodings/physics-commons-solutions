@@ -227,5 +227,5 @@ SECTION 7: MODEL-ESTIMATED COHERENCE & QPN STABILITY RANGES (N_eff = 10^12)
   8.  Radiative T1 limit (2*tau_rad = 1260 s)          |         0.0002526 |          1.26e+06 |            5.17e-24 |            5.22e-24
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 59.36 s
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 22.73 s
 ==============================================================================

@@ -1,66 +1,73 @@
-# Changes Addressing Review Comments on Issue #11536 (`PC-000211`)
+# Changes Addressing Round-2 Review Comments on Issue #11536 (`PC-000211`)
 
-This revision addresses all three numbered reviewer requests on `OpenRSI-Foundation/physics-commons#11536` (`pc-intake:revision-1`), updates both `SOLUTION.md` and `verify.py` consistently, and fixes three minor verification inaccuracies identified during our audit.
+This Round-2 revision addresses both numbered reviewer requests on `OpenRSI-Foundation/physics-commons#11536` (`pc-intake:revision-2`), updates `SOLUTION.md` and `verify.py` consistently, and provides exact synchronization instructions so that `PC-000211/README.md` and every section of Issue #11536 match the revised submission with zero truncation.
 
 ---
 
-## Point 1: Conditional lower bounds at $x = 9.30 \times 10^{-4}$, withdrawal of the hybrid interval $[0.559, 0.845]$, and comparison with CMS $R_g^{\mathrm{Pb}} = 0.55 \pm 0.12\;\text{(stat)} \pm 0.02\;\text{(syst)}$
+## Point 1: Synchronizing `README.md`, the Issue #11536 Comparison Table, and All Issue Sections with the Revised `SOLUTION.md`
 
 ### Reviewer Request
-> 1. Please present the lower bounds as conditional, stating that they are evaluated at x = 9.3e-4 and depend on the KLP model and slope, the EPPS21 quark singlet, assumed large-x caps for the linear-programming values and, for the evolved values, the EPPS21 central gluon at x >= 0.05; withdraw the "combined physical bound" [0.559, 0.845], whose upper end is a 90% fit limit, and compare with the CMS value R_g^Pb = 0.55 +- 0.12 (stat) +- 0.02 (syst) (arXiv:2604.05814), which lies just below your floor.
+> 1. Please bring README.md in PC-000211 and the comparison table in the issue text into line with the revised SOLUTION.md, because they still state the withdrawn results: the combined bound [0.559, 0.845] and the J/psi to Upsilon incompatibility and paradox resolution (README.md), the "26% narrower" nNNPDF3.0 claim (both), and the "unconditional" lower-bound wording (both).
 
 ### How Addressed
-- **All lower bounds reframed as conditional**: Removed all "model-independent" and "unconditional" labels in `SOLUTION.md` (`Result §1`, `Claim`, `Which open part`, `Derivation §2`, `Comparison`) and `verify.py` (`Section [2]`). Explicitly state upfront that all tabulated lower bounds are evaluated at the evolution grid node **$x = 9.30 \times 10^{-4}$** (index 47 of the 96-point log-grid; spline interpolation to exact $x = 1.00 \times 10^{-3}$ shifts $^{208}\mathrm{Pb}$ `ev(KLPs)` from `0.5589` to `0.5602`, and to $x_{\mathrm{LO}}(W=217.92\;\mathrm{GeV}) = 1.88 \times 10^{-3}$ gives `0.5722`) and depend explicitly on:
-  - linear 2-loop $\overline{\mathrm{MS}}$ DGLAP evolution from $Q_0^2 = 2.4\;\mathrm{GeV}^2$, gluon positivity ($G_A \ge 0$), and the `CT18ANLO` free-proton baseline;
-  - the `EPPS21` central nuclear quark singlet $\Omega_A(z, 2.4\;\mathrm{GeV}^2)$ (with $^{131}\mathrm{Xe}$ $A^{1/3}$-interpolated between $^{56}\mathrm{Fe}$ and $^{197}\mathrm{Au}$);
-  - the Woods–Saxon KLP geometric unitarity model (`arXiv:0811.2210`, Eqs. 9–10) and assumed Pomeron slope ($\alpha' = 0.25$ soft vs. $0.116\;\mathrm{GeV}^{-2}$ hard);
-  - the `EPPS21` central gluon momentum fraction $M_{g,A}$ and assumed large-$x$ upper caps (`1.20/1.35/1.50` nominal, audited through `uncapped`) for `LP(pos+cap)` and `LP(KLP+cap)`;
-  - matching to the `EPPS21` central nuclear gluon at $x \ge 0.05$ for `ev(KLPs)` and `ev(KLPh)`.
-- **New $x \ge 0.05$ gluon matching sensitivity audit added (`verify.py` Section `[2]`, `SOLUTION.md` Result §1)**: At $^{208}\mathrm{Pb}$ ($x = 9.30 \times 10^{-4}, Q^2 = 22.4\;\mathrm{GeV}^2$), scaling `EPPS21` central $G_{\mathrm{Pb}}(x \ge 0.05)$ by $0.85$ / $1.15$ shifts `ev(KLPs)` from `0.5589` to **`0.5306` / `0.5873`** ($\pm 0.0283$); replacing $G_{\mathrm{Pb}}(x \ge 0.05)$ with the free-proton gluon $G_p$ gives **`0.5391`**; setting $G_{\mathrm{Pb}}(x \ge 0.05) = 0$ reproduces `KLP(nocap) = 0.3701`. (Along with the existing $-10\%$ quark-singlet shift: `ev(KLPs)` `0.5589 -> 0.5363`.)
-- **Hybrid "combined physical bound" $[0.559, 0.845]$ completely withdrawn**: Deleted from `SOLUTION.md` (`Result §4`) and never constructed anywhere in `SOLUTION.md` or `verify.py`. Conditional theoretical lower bounds (Section 1) and 90% CL statistical fit posteriors (Section 4) are reported strictly separately.
-- **Explicit quantitative comparison with CMS `arXiv:2604.05814` Table 2 ($R_g^{\mathrm{Pb}} = 0.55 \pm 0.12\;\text{(stat)} \pm 0.02\;\text{(syst)}$)** added in `SOLUTION.md` (`Result §1`, `Comparison`) and `verify.py` (`Sections [2], [4], [5]`):
-  - CMS's central value **$0.55$** lies just below our conditional `ev(KLPs) = 0.5589` by $-0.0089$ (**$-0.07\sigma$** of CMS's $\pm 0.122$ experimental error; $-0.23\sigma$ below `LP(KLP+cap) = 0.5775`; $-0.27\sigma$ below `ev(KLPh) = 0.5828`), and well above `q-only = 0.2259`, `KLP(nocap) = 0.3701`, and `LP(pos+cap) = 0.4774`.
-  - Under Kryshen's HERA IA baseline (`278.4 nb` vs. CMS implied `213.8 nb`), CMS's $\sigma(\gamma\mathrm{Pb}\to\Upsilon\mathrm{Pb}) = 64.68 \pm 27.66\;\mathrm{nb}$ rescales to $R_g^{\mathrm{Pb}} = 0.482 \pm 0.103$ ($-0.75\sigma$ below `0.5589`).
-  - Crucially, CMS extracts $R_g^{\mathrm{Pb}} \equiv \sqrt{\sigma^{\mathrm{data}}/\sigma^{\mathrm{IA}}}$ at LO, whereas in exact NLO $\overline{\mathrm{MS}}$ at $W = 217.92\;\mathrm{GeV}, \mu = m_b$, our evolved KLP-soft floor (`Rg(9.30e-4, 22.4) = 0.5589`) predicts **$\sqrt{R'R} = 0.5275$** (already *below* CMS's $0.55$; KLP-hard gives $0.5545$), because the NLO convolution shifts $\sqrt{R'R}$ down by $\approx -0.031$ relative to $R_g^{\mathrm{Pb}}$ (plus $-2.5\%$ to $-3.3\%$ from Shuvaev skewness). Combined with CMS's $\pm 0.122$ experimental uncertainty and the conditional sensitivity (`0.5306`–`0.5391`), CMS's measurement is fully consistent with the conditional floor.
+- **Complete audit across `SOLUTION.md` and `verify.py`**: Confirmed zero remaining occurrences of any withdrawn Round-0 claim:
+  - Hybrid combined bound `[0.559, 0.845]`: absent everywhere (explicitly noted as withdrawn; conditional lower bounds and 90% CL statistical posteriors are kept strictly separate).
+  - Withdrawn $J/\psi \to \Upsilon(1S)$ linear-DGLAP incompatibility / paradox resolution: absent everywhere (replaced by the NLO $J/\psi$ quark-dominance/scale-swing breakdown and scheme-consistent $\Upsilon(1S)$ benchmarks establishing **no linear vs. nonlinear discrimination**).
+  - Withdrawn `"26% narrower"` `nNNPDF3.0` data claim: absent everywhere (replaced by the three-stage 90% CL width decomposition at $x = 10^{-3}, Q^2 = 22.4\;\mathrm{GeV}^2$: raw prior `0.1355` $\to$ positivity-filtered prior `0.1119` [`-17.4%` from filtering alone] $\to$ pos+CMS `0.1004` [`-10.3%` from the CMS datum]; unfiltered all+CMS `0.1253` [`-7.5%`]).
+  - `"unconditional"` lower-bound wording: absent everywhere (all lower bounds in Section 1 / `Derivation §2` / `Comparison` / `verify.py` are labeled **conditional**, explicitly listing all dependencies and the evaluation node $x = 9.30 \times 10^{-4}$).
+- **Eliminated GitHub issue truncation & subheading splits across all synced sections**: In Round 1, Issue #11536 truncated `Which open part` at 1,500 chars, `Earlier submissions` (`Comparison with known results`) at 2,500 chars, `Result` at 3,500 chars, and `Sources` at 3,000 chars, and `### ` subheadings inside synced sections can trigger sync-script section splits. In this revision, **all `### ` subheadings are removed from every GitHub-synced section** (converted to bold headers) and every section fits strictly below the GitHub caps:
+  - `## Result`: **3,274 chars / 3,347 UTF-8 bytes** (< 3,350 chars / 3,400 bytes, zero `### ` subheadings), rendering all four subsections—including the complete Section 2 five-family table and pulls—untruncated in the issue body (full 6-nucleus tables and extended audits remain in `## Derivation` and `## Verification`).
+  - `## Claim`: strictly the canonical claim label (`improvement of the published record`, **35 chars**), with scope caveats preserved in `## Which open part` and `## Derivation`.
+  - `## Which open part`: **1,376 chars / 1,381 bytes** (< 1,450 chars, zero `### ` subheadings), updated and untruncated.
+  - `## Comparison with known results`: **2,321 chars / 2,325 bytes** (< 2,400 chars, zero `### ` subheadings), updated with the revised comparison table and untruncated.
+  - `## Sources`: **2,834 chars / 2,839 bytes** (< 2,900 chars, zero `### ` subheadings), compacting all 22 verified references (preserving every arXiv ID, DOI, HEPData record, and URL) so zero sources are truncated.
+  - Top-level title line in `SOLUTION.md` matches the conditional framing: `# [PC-211] Solution: NLO constraints on the nuclear gluon ratio R_g^A for x in 1e-5 to 1e-2 from conditional unitarity, global nPDF sets and CMS Upsilon(1S) data`.
+
+### GitHub Issue #11536 & Repository Sync Guide (Required Before Posting `/recheck`)
+To ensure `TianyuCodings/physics-commons-solutions` and Issue #11536 are 100% synchronized with this revision:
+1. **Replace `PC-000211/README.md` in the materials repo** (`TianyuCodings/physics-commons-solutions`): overwrite `PC-000211/README.md` with either an exact copy of the revised `submission/PC-000211/SOLUTION.md` or a short pointer README (`See submission/SOLUTION.md for the current revised write-up and submission/verify.py for standalone verification.`) so no stale Round-0 text remains in `PC-000211/README.md`.
+2. **Copy `submission/PC-000211/{SOLUTION.md, verify.py, CHANGES.md}`** into `PC-000211/submission/` in the materials repo, regenerate `verify_output.txt` (`python3 -W error submission/verify.py > verify_output.txt`), commit, and record the new pinned commit SHA `<NEW_SHA>`.
+3. **Update EVERY affected section of Issue #11536** (do not update only `Result` and `Materials`):
+   - **Issue title**: update to `[PC-211] Solution: NLO constraints on the nuclear gluon ratio R_g^A for x in 1e-5 to 1e-2 from conditional unitarity, global nPDF sets and CMS Upsilon(1S) data`.
+   - **`### Which open part does this address?`**: replace entirely with `## Which open part` from revised `SOLUTION.md` (1,376 chars; removes the stale Round-0 `$J/\psi \to \Upsilon(1S)$ evolution tension` bullet and fits without truncation).
+   - **`### Earlier submissions this builds on`** (contains the comparison table): replace entirely with `## Comparison with known results` from revised `SOLUTION.md` (2,321 chars; removes `"26% narrower"`, `"unconditional"`, and `"excludes TUJU21 at 5.9–6.0σ"`, zero `### ` subheadings, fits without truncation).
+   - **`### Result`**: replace entirely with `## Result` from revised `SOLUTION.md` (3,274 chars / 3,347 bytes; zero `### ` subheadings; renders all four subsections including the Section 2 table without truncation).
+   - **`### Claim`**: keep strictly `improvement of the published record`.
+   - **`### Sources used`**: replace entirely with `## Sources` from revised `SOLUTION.md` (2,834 chars; adds `hep-ph/9902410` and renders all 22 verified sources without truncation).
+   - **`### Materials`**: update the pinned GitHub tree URL to `https://github.com/TianyuCodings/physics-commons-solutions/tree/<NEW_SHA>/PC-000211`.
+4. **Post the revision comment** quoting this `CHANGES.md` and ending with `/recheck`.
 
 ---
 
-## Point 2: Withdrawal of the LO-IA $J/\psi \to \Upsilon$ evolution test and linear-vs-nonlinear discrimination claims
+## Point 2: IA-Uncertainty-Inclusive TUJU21 Tension & Explicit Shuvaev Skewness Treatment in Section 2
 
 ### Reviewer Request
-> 2. Please withdraw or redo the J/psi to Upsilon evolution test: it uses LO impulse-approximation J/psi suppression values as the initial NLO gluon, although your write-up finds that this identification is biased upward by 0.25 to 0.45 for x from 1e-3 to 2e-2, so the stated incompatibility with linear DGLAP and resolution of the evolution tension do not follow; your linear run from the KLP floor (0.278) also agrees with CMS, so no linear versus nonlinear discrimination is shown.
+> 2. Please quote the TUJU21 tension with the impulse-approximation baseline uncertainty included (about 4 sigma in your own calculation) instead of headlining an exclusion at 5.9 to 6.0 sigma, since CMS states that its errors on S do not include that uncertainty, and either apply the Shuvaev skewness factor to the Section 2 table and pulls or say there that it is not applied.
 
 ### How Addressed
-- **Withdrawn**: Completely removed the LO-IA $J/\psi \to \Upsilon(1S)$ DGLAP and GLR–MQ evolution runs (`ALICE+CMS J/psi + DGLAP` [$0.7670$], `ALICE+CMS -1sigma + DGLAP` [$0.7123$], `ATLAS 2025 midrap + DGLAP` [$0.8014$], and `ALICE+CMS J/psi + GLR(1.25)` [$0.5477$]) from `verify.py` (`Section [5]`) and `SOLUTION.md` (`Result §3`, `Claim`, `Which open part`, `Derivation §3`, `Comparison`). Withdrew all claims of "incompatibility with linear DGLAP ($>6.5\sigma$ / $>4.2\sigma$)", "resolution of the $J/\psi \to \Upsilon$ evolution paradox/tension", and "linear DGLAP vs. nonlinear GLR–MQ discrimination".
-- **Added NLO $J/\psi$ insensitivity test (`verify.py` Section `[3]`, `SOLUTION.md` Result §3)**: Computed exact NLO $J/\psi$ $\sqrt{R'R}$ across all 9 `ALICE 2023` energies directly for the conditional KLP-soft floor initial condition (`Rg(9.30e-4, 2.4) = 0.2278`), finding $\sqrt{R'R}(W = 124.69\;\mathrm{GeV}) \in [0.6985, 0.7712]$ across $\mu \in [1.55, 3.10]\;\mathrm{GeV}$ (straddling ALICE 2023 $0.6427$ and ATLAS 2025 $0.755$, and consistent with EMD-veto-corrected $J/\psi$ in `arXiv:2604.19879`). Because quark dominance ($65\text{--}74\%$) and LO/NLO gluon cancellation ($2.79\times$ scale swing) wash out small-$x$ gluon sensitivity at NLO, coherent $J/\psi$ cannot pin down the initial $\overline{\mathrm{MS}}$ gluon at $Q_0^2 = 2.4\;\mathrm{GeV}^2$ for a $J/\psi \to \Upsilon$ evolution test.
-- **Reframed Section `[5]` as a scheme-consistent NLO $\Upsilon(1S)$ evolution benchmark (explicitly establishing NO discrimination)**: Kept only scheme-consistent $\overline{\mathrm{MS}}$ NLO initial conditions (`Zero gluon (x<0.05)`, `KLP soft floor`, `KLP hard floor`, `EPPS21 central` with both linear DGLAP and nonlinear GLR–MQ $r_0 = 1.25, 1.12\;\mathrm{fm}$). Explicitly computed pulls vs. CMS $S_\Upsilon(|y|<1) = 0.25 \pm 0.07$:
-  - `KLP soft floor + DGLAP`: $S_\Upsilon(|y|<1) = 0.2782$ ($[0.2299, 0.3306]$), pull **$+0.40\sigma$** ($0.32\sigma$ with $\pm 20\%$ log-normal IA) — agrees directly with CMS.
-  - `KLP hard floor + DGLAP`: $S_\Upsilon(|y|<1) = 0.3074$ ($[0.2583, 0.3584]$), pull **$+0.82\sigma$** ($0.63\sigma$ with log-normal IA).
-  - `EPPS21 central + GLR(1.25 / 1.12)`: $S_\Upsilon(|y|<1) = 0.3969 / 0.3736$, pulls $1.47\sigma / 1.26\sigma$ with log-normal IA.
-  - Concluded explicitly in `Result §3`, `Claim`, `Which open part`, and `Comparison` that **current data do not exclude linear NLO DGLAP and do not discriminate between strong linear-DGLAP shadowing and nonlinear GLR–MQ recombination**.
+- **Headline TUJU21 tension now includes the IA baseline uncertainty everywhere**:
+  - Directly verified CMS `arXiv:2604.05814` (main text and Fig. 2 caption): CMS explicitly states *"The quoted uncertainties in $S_{\Upsilon(1S)}$ are experimental only and do not include any uncertainty in the IA baseline."*
+  - Replaced every headline `"excludes TUJU21 NLO/NNLO at 5.9–6.0σ"` claim across `SOLUTION.md` (`Result §2`, `Derivation §3`, `Comparison`) and `verify.py` (`Section [4]`) with the **IA-uncertainty-inclusive** tension using a D'Agostini-free multiplicative log-normal $\pm 20\%$ IA baseline nuisance parameter:
+    - **`TUJU21 (NNLO)`**: strongly disfavored at **`4.23σ`** forward-GPD (**`4.20σ`** Shuvaev-rescaled, **`4.21σ`** exact full NLO Shuvaev `nGPD`; `5.10σ` / `5.07σ` normalized to Kryshen's HERA IA baseline `26.55 μb`).
+    - **`TUJU21 (NLO)`**: strongly disfavored at **`4.03σ`** forward-GPD (**`4.00σ`** Shuvaev-rescaled, **`4.01σ`** exact full NLO Shuvaev `nGPD`; `4.93σ` / `4.90σ` vs. Kryshen IA).
+    - **`nCTEQ15HQ (NLO)`** [19-pair asymmetric]: **`3.45σ`** forward-GPD (**`3.43σ`** Shuvaev-rescaled, **`3.44σ`** exact full NLO Shuvaev `nGPD`; `4.32σ` / `4.29σ` vs. Kryshen IA; LHAPDF `symm38`: `2.59σ` forward-GPD / `2.58σ` Shuvaev-rescaled).
+    - Added an explicit IA-uncertainty sensitivity scan in `verify.py` (`Section [4]`) and `Derivation §3` for $\sigma_{\mathrm{IA}} \in \{15\%, 20\%, 25\%, 30\%\}$: `TUJU21 (NNLO)` spans `4.79σ / 4.23σ / 3.75σ / 3.35σ` (forward-GPD) and `4.75σ / 4.20σ / 3.72σ / 3.32σ` (Shuvaev-rescaled); `TUJU21 (NLO)` spans `4.61σ / 4.03σ / 3.55σ / 3.16σ` (forward-GPD) and `4.57σ / 4.00σ / 3.53σ / 3.14σ` (Shuvaev-rescaled); `nCTEQ15HQ` spans `3.91σ / 3.45σ / 3.06σ / 2.74σ` (forward-GPD) and `3.88σ / 3.43σ / 3.04σ / 2.72σ` (Shuvaev-rescaled).
+    - The IA-omitting experimental-only diagnostic (`5.91–6.03σ` for `TUJU21`, `4.97σ` for `nCTEQ15HQ`) is removed from the table columns and noted only parenthetically as what results if CMS's omitted IA uncertainty is ignored.
+- **Explicit Shuvaev GPD skewness disclosure, reference-point fix ($\tilde{R}_g = 2^{-\lambda} R_g$), AND exact full NLO Shuvaev cross-check in Section 2**:
+  - Stated explicitly at the start of Section 2 (`SOLUTION.md` and `verify.py` Section `[4]`) that CMS defines $S_{\Upsilon(1S)} = \mathrm{Data}/\mathrm{IA}$ as the **cross-section ratio** (quadratic in the amplitude, vs. $R_g^{\mathrm{Pb}} = \sqrt{\sigma^{\mathrm{data}}/\sigma^{\mathrm{IA}}}$), and that the baseline `Fwd-GPD` $S_\Upsilon$ entries and Fit I are evaluated in the **forward-GPD limit** ($H^g(x,\xi=0) = xg(x), H^{q,S}(x,\xi=0) = x\Sigma(x)$, matching Eskola et al. `arXiv:2303.03007` Fig. 7 "nPDF" curves) with the Shuvaev skewness factor **not** applied to those baseline columns.
+  - **Fixed a subtle reference-point double-counting bug in the Round-1/early Round-2 Shuvaev check**: the classic LO Shuvaev factor (`hep-ph/9902410`) $R_g(\lambda) = 2^{2\lambda+3}\Gamma(\lambda+5/2)/[\sqrt{\pi}\,\Gamma(\lambda+4)] \equiv H^g(\xi,\xi)/[(2\xi)\,g(2\xi)]$ is referenced to $x_{\mathrm{LO}} = 2\xi$, whereas our forward-GPD NLO baseline already evaluates $x g(x)$ at $x = \xi$ at the leading pole ($\xi g(\xi) = 2^{+\lambda}(2\xi)g(2\xi)$). The exact leading-edge Shuvaev skewness factor **relative to the forward-GPD limit $\xi g(\xi)$** is therefore $\tilde{R}_g(\lambda) \equiv H^g(\xi,\xi)/[\xi g(\xi)] = 2^{-\lambda} R_g(\lambda) = 2^{\lambda+3}\Gamma(\lambda+5/2)/[\sqrt{\pi}\,\Gamma(\lambda+4)]$ (verified to $10^{-6}$ against the exact Shuvaev integral Eq. (15) of `arXiv:2303.03007` on $x^{-0.25}$: `1.041978` vs. `1.041978`).
+  - Added `TUJU21 (NNLO)` to the Shuvaev audit, implemented the **exact full NLO Shuvaev integral transform** (`arXiv:2303.03007` Eqs. 8, 12, 15, for both gluon and quark-singlet GPDs across $|y|<1$) in `verify.py` Section `[4]`, and added the corrected Shuvaev-rescaled column directly in Section 2 for all five global nPDF sets (confirming that leading-edge $[\tilde{R}_g(\lambda_{\mathrm{Pb}})/\tilde{R}_g(\lambda_p)]^2$, node-by-node rescaling, and exact full NLO `nGPD/nPDF` all agree to $\le 0.5\%$ and shift pulls by only $0.01\text{--}0.07\sigma$):
+
+| Global nPDF set | Forward-GPD $S_\Upsilon(\lvert y\rvert<1)$ | Forward-GPD IA pull ($\pm 20\%$ logN: CMS / Kryshen) | Shuvaev $[\tilde{R}_g(\lambda_{\mathrm{Pb}})/\tilde{R}_g(\lambda_p)]^2$ | Shuvaev-rescaled $S_\Upsilon(\lvert y\rvert<1)$ | Shuvaev IA pull (CMS / node / exact NLO `nGPD` / Kryshen) |
+|---|---:|---:|---:|---:|---:|
+| **TUJU21 (NNLO)** | $0.920^{+0.187}_{-0.147}$ | **$4.23\sigma$ / $5.10\sigma$** | $0.9911$ ($-0.89\%$) | $0.912^{+0.186}_{-0.145}$ | **$4.20\sigma$** / $4.20\sigma$ / **$4.21\sigma$** ($0.9929$) / $5.07\sigma$ |
+| **TUJU21 (NLO)** | $0.848^{+0.140}_{-0.116}$ | **$4.03\sigma$ / $4.93\sigma$** | $0.9912$ ($-0.88\%$) | $0.841^{+0.138}_{-0.115}$ | **$4.00\sigma$** / $4.00\sigma$ / **$4.01\sigma$** ($0.9937$) / $4.90\sigma$ |
+| **nCTEQ15HQ** [19-pair] | $0.730^{+0.171}_{-0.109}$ | **$3.45\sigma$ / $4.32\sigma$** | $0.9924$ ($-0.76\%$) | $0.724^{+0.169}_{-0.108}$ | **$3.43\sigma$** / $3.42\sigma$ / **$3.44\sigma$** ($0.9972$) / $4.29\sigma$ |
+| *(nCTEQ15HQ `symm38`)* | *$0.730 \pm 0.256$* | *$2.59\sigma$ / —* | *$0.9924$* | *$0.724 \pm 0.254$* | *$2.58\sigma$ / — / — / —* |
+| **nNNPDF3.0 (NLO)** | $0.479^{+0.114}_{-0.091}$ | **$2.01\sigma$ / $2.81\sigma$** | $0.9852$ ($-1.48\%$) | $0.472^{+0.112}_{-0.090}$ | **$1.96\sigma$** / $1.95\sigma$ / **$1.94\sigma$** ($0.9814$) / $2.76\sigma$ |
+| **EPPS21 (NLO)** | $0.518^{+0.165}_{-0.301}$ | $1.31\sigma$ / $1.62\sigma$ | $0.9891$ ($-1.09\%$) | $0.513^{+0.163}_{-0.298}$ | $1.29\sigma$ / $1.28\sigma$ / $1.30\sigma$ ($0.9944$) / $1.60\sigma$ |
 
 ---
 
-## Point 3: Correction of the `nNNPDF3.0` uncertainty-narrowing statement (separating positivity filtering from the $\sim 10\%$ CMS data reduction)
-
-### Reviewer Request
-> 3. Please correct the statement that the CMS datum makes the nNNPDF3.0 result 26% narrower: in your embedded replicas the 90% width at x = 1e-3, Q^2 = 22.4 GeV^2 is about 0.136 before filtering, 0.112 after positivity filtering alone and 0.100 after adding the data, so the data account for only about a 10% reduction relative to the filtered prior.
-
-### How Addressed
-- **Corrected all statements** in `SOLUTION.md` (`Result §4`, `Claim`, `Derivation §4`, `Comparison`) and added explicit three-stage width calculations and assertions in `verify.py` (`Sections [6] and [7]`).
-- **Exact three-stage 90% CL width decomposition at $^{208}\mathrm{Pb}$, $x = 10^{-3}$**:
-
-| $Q^2\;[\mathrm{GeV}^2]$ | Raw prior (all 200) | Positivity-filtered prior (155, *no CMS data*) | Positivity-filtered + CMS Fit I (GK) | Filter-only change (raw $\to$ pos) | **Data-only change (pos $\to$ pos+CMS)** | Combined change (raw $\to$ pos+CMS) | Unfiltered all 200 + CMS Fit I (data-only) |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| $2.4$ | $0.4695$ | $0.3920$ | $0.3450$ | $-16.5\%$ | **$-12.0\%$** | $-26.5\%$ | $0.5121$ ($+9.1\%$ wider) |
-| **$22.4$** | **$0.1355$ ($\approx 0.136$)** | **$0.1119$ ($\approx 0.112$)** | **$0.1004$ ($\approx 0.100$)** | **$-17.4\%$** | **$-10.3\%$ ($\approx -10\%$)** | $-25.9\%$ | $0.1253$ ($-7.5\%$) |
-| $100.0$ | $0.1010$ | $0.0858$ | $0.0781$ | $-15.0\%$ | **$-9.0\%$** | $-22.7\%$ | $0.0895$ ($-11.4\%$) |
-
-- Also reported the KLP-filtered decomposition at $Q^2 = 22.4\;\mathrm{GeV}^2$ (`KLP-prior` $120/200$: width `0.1087`, $-19.8\%$ filter $\to$ `KLP+CMS`: width `0.0960`, $-11.7\%$ data) and added the `nNNPDF3.0 pos-prior` column alongside `pos+FitI` across all six nuclei in `verify.py` Section `[7]`.
-
----
-
-## Additional Verification Fixes Made During Audit
-1. **Eskola et al. (`arXiv:2303.03007`) figure reference**: Fixed `Fig. 6` $\to$ **`Fig. 7`** in `SOLUTION.md` (`Derivation §3`, `Comparison`) and `verify.py` (`Section [4]`), since Fig. 7 displays the data-driven $d\sigma/dy$ predictions while Fig. 6 displays the Re/Im decomposition of standard NLO.
-2. **Fit II $\chi^2$ labeling**: Fixed `chi2/17 326.4->184.7` $\to$ **`chi2(17 pts) 326.4->184.7 (chi2/17=10.86)`** (and `nNNPDF3.0` **`chi2(17 pts) -> 42.1 (chi2/17=2.47)`**) in `SOLUTION.md` (`Result §4`) and `verify.py` (`Section [6]`), since `184.7` and `42.1` are total $\chi^2$ values over 17 data points rather than reduced $\chi^2/N_{\mathrm{dat}}$.
-3. **Sources & GitHub record**: Pruned `## Sources` strictly to the 21 directly opened and verified sources in this session, updated `nCTEQ26` (`arXiv:2610.13633`) comparison wording to directly verified text from §III and §V.1, and noted our open Issue `#11536` in `Comparison §1`.
+## Verification Summary
+Re-ran `python3 -W error submission/PC-000211/verify.py` offline from `/tmp` (Python 3 stdlib + `numpy` + `scipy` only; zero network calls; zero external file I/O): all assertions passed with zero warnings in **11.66 seconds** (exit code `0`), reproducing verbatim every updated number in `SOLUTION.md` and `CHANGES.md`.

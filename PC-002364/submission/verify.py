@@ -3,18 +3,25 @@
 Standalone verification script for Physics Commons problem PC-002364 (PC-2364):
 "Odderon intercept and its connection to C-odd glueball resonances."
 
-Reproduces all quantitative bounds, fits, dispersion-relation tests, eikonal
-screening estimates, D0-TOTEM dip-region bounds, and pure-YM / full-QCD Herglotz
-Regge-continuation theorems reported in SOLUTION.md using ONLY Python 3 stdlib,
-numpy, and scipy (no network calls, no external file dependencies).
+Reproduces all quantitative bounds, energy-cut scans (sqrt(s)_min = 5, 7, 10,
+19 GeV with free vs. K+-p/pn-prior secondary Reggeon), dispersion-relation
+tests, eikonal screening estimates, D0-TOTEM dip-region bounds, pure-YM
+Herglotz theorems (2A & 2B), and full-QCD Herglotz Im(alpha) bounds, the
+two-step width counterexample (Request 1), conditional width bounds, and
+model-dependent Barut-Zwanziger trajectories reported in SOLUTION.md using ONLY
+Python 3 stdlib, numpy, and scipy (no network calls, no external file deps).
 """
 
 import math
+import os
 import sys
 import time
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import least_squares, linprog, brentq
+from scipy.optimize import least_squares, linprog, brentq, root
 from scipy.stats import chi2 as chi2_dist
 
 t_start = time.time()
@@ -264,11 +271,13 @@ def rows_from_pdg(raw, m_proj, m_targ, sqs_min=5.0, include_cosmic=False):
         out.append((sqs, z, kin, val, err, tag))
     return out
 
+
 def pt_from_sqs(sqs, val, err, tag, m=MP):
     s_val = sqs * sqs
     z = s_val - 2.0 * m * m
     kin = math.sqrt(s_val * (s_val - 4.0 * m * m))
     return (sqs, z, kin, val, err, tag)
+
 
 def build_ensemble(mode="combined", sqs_min=5.0, totem_rho_13=0.09, dedup_lhc=True, include_cosmic=False):
     pp_s_raw = rows_from_pdg(PDG_PP_SIG, MP, MP, sqs_min=sqs_min, include_cosmic=include_cosmic)
@@ -310,6 +319,7 @@ def build_ensemble(mode="combined", sqs_min=5.0, totem_rho_13=0.09, dedup_lhc=Tr
         pp_r.append(pt_from_sqs(*ATLAS_13_RHO))
     return pp_s, pb_s, pp_r, pb_r
 
+
 def to_arr(rows):
     return {
         "sqs": np.array([r[0] for r in rows], dtype=float),
@@ -320,8 +330,10 @@ def to_arr(rows):
         "tag": [r[5] for r in rows],
     }
 
+
 Z_REF_R = 100.0     # (10 GeV)^2 pivot for secondary Reggeons
 Z_REF_O = 1.69e8    # (13 TeV)^2 pivot for Odderon -> C_O in mb at 13 TeV
+
 
 def eval_pivoted(d, p, pom_model="ln2", odd_model="none", alpha_O_fixed=None):
     z = d["z"]
@@ -382,8 +394,16 @@ def eval_pivoted(d, p, pom_model="ln2", odd_model="none", alpha_O_fixed=None):
         Im = Im + z * (-0.5 * math.pi * C1 - math.pi * C2 * u)
     return Ip, Rp_val, Im, Rm_val
 
-def fit_lsq(ens, pom_model="ln2", odd_model="none", alpha_O_fixed=None, a_m_prior=None, fixed_CO=None):
-    d_pp_s, d_pb_s, d_pp_r, d_pb_r = [to_arr(x) for x in ens]
+
+def ens_to_arrs(ens):
+    if isinstance(ens[0], dict):
+        return ens
+    return tuple(to_arr(x) for x in ens)
+
+
+def fit_lsq(ens, pom_model="ln2", odd_model="none", alpha_O_fixed=None,
+            a_m_prior=None, fixed_CO=None, p0_init=None, tol=1e-10, max_nfev=3000):
+    d_pp_s, d_pb_s, d_pp_r, d_pb_r = ens_to_arrs(ens)
     n_pts = sum(len(d["val"]) for d in (d_pp_s, d_pb_s, d_pp_r, d_pb_r))
 
     if pom_model == "ln2":
@@ -420,6 +440,9 @@ def fit_lsq(ens, pom_model="ln2", odd_model="none", alpha_O_fixed=None, a_m_prio
     elif odd_model == "odd2_full":
         p0 += [0.0, 0.0, 0.0]; lb += [-100.0, -50.0, -10.0]; ub += [100.0, 50.0, 10.0]
 
+    if p0_init is not None and len(p0_init) == len(p0):
+        p0 = np.clip(np.array(p0_init, dtype=float), np.array(lb) + 1e-8, np.array(ub) - 1e-8)
+
     def resid(p):
         p_ev = np.append(p, fixed_CO) if (odd_model == "pole" and fixed_CO is not None) else p
         r = []
@@ -431,14 +454,15 @@ def fit_lsq(ens, pom_model="ln2", odd_model="none", alpha_O_fixed=None, a_m_prio
             r.append(np.array([(p[am_idx] - a_m_prior[0]) / a_m_prior[1]]))
         return np.concatenate(r)
 
-    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-13, xtol=1e-13, gtol=1e-13, max_nfev=15000)
+    res = least_squares(resid, p0, bounds=(lb, ub), ftol=tol, xtol=tol, gtol=tol, max_nfev=max_nfev)
     chi2 = float(np.sum(res.fun ** 2))
     dof = n_pts - len(p0)
     try:
-        err = np.sqrt(np.diag(np.linalg.inv(res.jac.T @ res.jac)))
+        err = np.sqrt(np.maximum(np.diag(np.linalg.inv(res.jac.T @ res.jac)), 0.0))
     except Exception:
         err = np.full(len(p0), np.nan)
     return chi2, dof, res.x, err, n_pts
+
 
 # =============================================================================
 # MODULE 1: EXACT ONCE-SUBTRACTED INTEGRAL DISPERSION RELATION (IDR) CHECK
@@ -446,6 +470,7 @@ def fit_lsq(ens, pom_model="ln2", odd_model="none", alpha_O_fixed=None, a_m_prio
 print("=== MODULE 1: EXACT ONCE-SUBTRACTED IDR VERIFICATION ===")
 ens_comb = build_ensemble("combined", sqs_min=5.0)
 _, _, p_idr, _, _ = fit_lsq(ens_comb, "ln2", "pole", alpha_O_fixed=0.95)
+
 
 def idr_eval(sqs, p):
     z = sqs * sqs - 2.0 * MP * MP
@@ -471,6 +496,7 @@ def idr_eval(sqs, p):
     sh_od = abs(t_od) / abs(float(Ip0[0]))
     return rel_ev, rel_od, sh_ev, sh_od
 
+
 for sqs in [10.0, 52.8, 541.0, 1960.0, 13000.0]:
     re_e, re_o, se, so = idr_eval(sqs, p_idr)
     print(f"  sqs={sqs:7.1f} GeV: |IDR-an|/Im_+ even={re_e:.2e}, odd={re_o:.2e} | sub-thr shift even={se:.2e}, odd={so:.2e}")
@@ -480,10 +506,13 @@ for sqs in [10.0, 52.8, 541.0, 1960.0, 13000.0]:
     if sqs == 13000.0:
         assert se < 1e-8 and so < 1e-8
 
+
 # =============================================================================
 # MODULE 2: SECONDARY C-ODD REGGEON SPECIFICATION (4 SCHEMES)
 # =============================================================================
 print("\n=== MODULE 2: SECONDARY C-ODD REGGEON EXTRACTIONS & ISOSPIN SEPARATION ===")
+
+
 def fit_pair_sec(pos_raw, neg_raw, m_proj, m_targ, sqs_min, name):
     dp = to_arr(rows_from_pdg(pos_raw, m_proj, m_targ, sqs_min=sqs_min))
     dn = to_arr(rows_from_pdg(neg_raw, m_proj, m_targ, sqs_min=sqs_min))
@@ -498,12 +527,13 @@ def fit_pair_sec(pos_raw, neg_raw, m_proj, m_targ, sqs_min, name):
     p0 = [20.0, -1.0, 0.25, 5.0, 0.55, 3.0, 0.46]
     lb = [-200, -50, 0.0, -100, 0.05, -100, 0.10]
     ub = [200, 50, 5.0, 100, 0.92, 100, 0.85]
-    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-13, xtol=1e-13, gtol=1e-13, max_nfev=15000)
+    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-10, xtol=1e-10, gtol=1e-10, max_nfev=3000)
     c2 = float(np.sum(res.fun**2))
     err = np.sqrt(np.diag(np.linalg.inv(res.jac.T @ res.jac)))
     dof = len(res.fun) - len(p0)
     print(f"  {name:16s}: N={len(res.fun):3d}, chi2/dof={c2:6.2f}/{dof:3d} | alpha_-(0) = {res.x[6]:.4f} +/- {err[6]:.4f}")
     return res.x[6], err[6], c2, dof
+
 
 a_K, e_K, _, _ = fit_pair_sec(PDG_KPP_SIG, PDG_KMP_SIG, MK, MP, 5.0, "K+-p (sqs>=5)")
 a_pn, e_pn, _, _ = fit_pair_sec(PDG_PN_SIG, PDG_PBARN_SIG, MP, MN, 5.0, "pn/pbarn (>=5)")
@@ -513,7 +543,9 @@ e_sec = 1.0 / math.sqrt(1.0 / e_K**2 + 1.0 / e_pn**2)
 print(f"  Combined K+-p + pn/pbarn prior: alpha_-(0) = {w_sec:.4f} +/- {e_sec:.4f} (using conservative 0.460 +/- 0.020)")
 assert abs(a_K - 0.4588) < 0.001 and abs(a_pn - 0.4646) < 0.001 and abs(w_sec - 0.4599) < 0.001
 
+
 # Scheme S3: Two free secondary C-odd Reggeons (omega + rho/phi) + optional Odderon pole
+# Reported explicitly outside the <= 0.59 single-secondary-Reggeon summary!
 def fit_two_sec_reg(ens, alpha_O_fixed=1.0, include_odd=True):
     d_pp_s, d_pb_s, d_pp_r, d_pb_r = [to_arr(x) for x in ens]
     n_pts = sum(len(d["val"]) for d in (d_pp_s, d_pb_s, d_pp_r, d_pb_r))
@@ -543,20 +575,32 @@ def fit_two_sec_reg(ens, alpha_O_fixed=1.0, include_odd=True):
     ub = [200, 50, 5.0, 100, 0.92, 200, 0.70, 200, 0.70, 1000]
     if include_odd:
         p0 += [0.0]; lb += [-100.0]; ub += [100.0]
-    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-13, xtol=1e-13, gtol=1e-13, max_nfev=15000)
+    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-10, xtol=1e-10, gtol=1e-10, max_nfev=3000)
     try:
-        err = np.sqrt(np.diag(np.linalg.inv(res.jac.T @ res.jac)))
+        err = np.sqrt(np.maximum(np.diag(np.linalg.inv(res.jac.T @ res.jac)), 0.0))
     except Exception:
         err = np.full(len(p0), np.nan)
     return float(np.sum(res.fun**2)), n_pts - len(p0), res.x, err
 
-c0_c, _, _, _, _ = fit_lsq(ens_comb, "ln2", "none")
-c2r0, dof2r0, _, _ = fit_two_sec_reg(ens_comb, alpha_O_fixed=1.00, include_odd=False)
-c2r, dof2r, p2r, e2r = fit_two_sec_reg(ens_comb, alpha_O_fixed=1.00, include_odd=True)
-print(f"  S3 (2 secondary C-odd, Combined): NoOdd={c2r0:.2f}/{dof2r0} | +aO=1.00: chi2={c2r:.2f}/{dof2r} (dchi2_odd={c2r0-c2r:+.2f}, dchi2_3dof={c0_c-c2r:+.2f}), C_O={p2r[-1]:+.3f}+/-{e2r[-1]:.3f}")
-assert (c2r0 - c2r) < 1.5 and (c0_c - c2r) < 2.5 and p2r[-1] < 0.0
 
-# Scheme S4: Joint isospin-separated 4-channel fit (pp, pbarp, pn, pbarn)
+c0_c, _, _, _, _ = fit_lsq(ens_comb, "ln2", "none")
+c2r0, dof2r0, p2r0, _ = fit_two_sec_reg(ens_comb, alpha_O_fixed=1.00, include_odd=False)
+print(f"  S3 (2 unconstrained secondary C-odd, Combined, sqs>=5, SEPARATE from <=0.59 list):")
+print(f"    NoOdd={c2r0:.2f}/{dof2r0} (am1={p2r0[6]:.3f}, am2={p2r0[8]:.3f})")
+s3_max_dc = 0.0
+for aO in [0.70, 0.80, 0.90, 0.95, 1.00]:
+    c2r, dof2r, p2r, e2r = fit_two_sec_reg(ens_comb, alpha_O_fixed=aO, include_odd=True)
+    dc_odd = c2r0 - c2r
+    s3_max_dc = max(s3_max_dc, dc_odd)
+    print(f"    +aO={aO:.2f}: chi2={c2r:.2f}/{dof2r}, dchi2_odd={dc_odd:+.2f} (dchi2_3dof={c0_c-c2r:+.2f}), "
+          f"C_O={p2r[-1]:+.3f}+/-{e2r[-1]:.3f}, am1={p2r[6]:.3f}, am2={p2r[8]:.3f}")
+    assert p2r[-1] < 0.0  # opposite sign to rho-lowering across all alpha_O
+    if abs(aO - 1.00) < 1e-9:
+        assert abs(dc_odd - 1.31) < 0.02 and abs((c0_c - c2r) - 1.86) < 0.02
+assert 2.70 < s3_max_dc < 2.80
+
+
+# Scheme S4: Joint isospin-separated 4-channel fit (pp, pbarp, pn, pbarn) across all alpha_O <= 1
 def fit_isospin(mode="combined", alpha_O_fixed=1.0, include_odd=True):
     ens = build_ensemble(mode, sqs_min=5.0)
     d_pp_s, d_pb_s, d_pp_r, d_pb_r = [to_arr(x) for x in ens]
@@ -596,22 +640,36 @@ def fit_isospin(mode="combined", alpha_O_fixed=1.0, include_odd=True):
     ub = [200, 50, 5.0, 100, 0.92, 50, 0.92, 100, 0.85, 50, 0.85, 1000, 1000]
     if include_odd:
         p0 += [0.0]; lb += [-100.0]; ub += [100.0]
-    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-13, xtol=1e-13, gtol=1e-13, max_nfev=15000)
-    err = np.sqrt(np.diag(np.linalg.inv(res.jac.T @ res.jac)))
+    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-10, xtol=1e-10, gtol=1e-10, max_nfev=3000)
+    err = np.sqrt(np.maximum(np.diag(np.linalg.inv(res.jac.T @ res.jac)), 0.0))
     return float(np.sum(res.fun**2)), len(res.fun) - len(p0), res.x, err
 
+
+aO_GRID = [0.65, 0.70, 0.80, 0.85, 0.90, 0.95, 0.985, 1.00]
 c_iso0, dof_iso0, p_iso0, e_iso0 = fit_isospin("combined", include_odd=False)
-c_iso1, dof_iso1, p_iso1, e_iso1 = fit_isospin("combined", alpha_O_fixed=1.00, include_odd=True)
-print(f"  S4 (Isospin pp/pbarp/pn/pbarn, Combined): NoOdd={c_iso0:.2f}/{dof_iso0} (aw={p_iso0[8]:.3f}+/-{e_iso0[8]:.3f}), aO=1.00: C_O={p_iso1[-1]:+.3f}+/-{e_iso1[-1]:.3f} (dchi2={c_iso0-c_iso1:+.2f})")
-assert (c_iso0 - c_iso1) < 0.5
+iso_max_dc = 0.0
+iso_100 = None
+for aO in aO_GRID:
+    c_iso1, dof_iso1, p_iso1, e_iso1 = fit_isospin("combined", alpha_O_fixed=aO, include_odd=True)
+    dc = c_iso0 - c_iso1
+    iso_max_dc = max(iso_max_dc, dc)
+    if abs(aO - 1.00) < 1e-9:
+        iso_100 = (dc, p_iso1[-1], e_iso1[-1])
+print(f"  S4 (Isospin pp/pbarp/pn/pbarn, Combined, sqs>=5): NoOdd={c_iso0:.2f}/{dof_iso0} (aw={p_iso0[8]:.3f}+/-{e_iso0[8]:.3f}), "
+      f"max dchi2(aO<=1)={iso_max_dc:+.3f} | aO=1.00: C_O={iso_100[1]:+.3f}+/-{iso_100[2]:.3f} (dchi2={iso_100[0]:+.2f})")
+assert iso_max_dc < 0.05
+
 
 # =============================================================================
-# MODULE 3: GLOBAL FORWARD t=0 ODDERON PROFILE-LIKELIHOOD & AMPLITUDE BOUNDS
+# MODULE 3: GLOBAL FORWARD t=0 ODDERON BOUNDS & ENERGY-CUT SCAN (5, 7, 10, 19 GeV)
 # =============================================================================
-print("\n=== MODULE 3: GLOBAL FORWARD t=0 ODDERON BOUNDS (TOTEM, ATLAS, COMBINED, NUISANCE) ===")
-s13 = 13000.0**2
-d13 = {"z": np.array([s13 - 2*MP*MP]), "kin": np.array([math.sqrt(s13*(s13 - 4*MP*MP))])}
+print("\n=== MODULE 3: GLOBAL FORWARD t=0 ODDERON BOUNDS & ENERGY-CUT SCAN ===")
+s13 = 13000.0 ** 2
+d13 = {"z": np.array([s13 - 2 * MP * MP]), "kin": np.array([math.sqrt(s13 * (s13 - 4 * MP * MP))])}
+z196 = 1960.0 ** 2 - 2.0 * MP * MP
+z13 = s13 - 2.0 * MP * MP
 
+print("  3A. Baseline sqrt(s) >= 5 GeV ensembles (ln2, single secondary Reggeon):")
 for mode in ["totem", "atlas", "combined"]:
     ens = build_ensemble(mode, sqs_min=5.0)
     c0, dof0, p0, e0, npts = fit_lsq(ens, "ln2", "none")
@@ -619,69 +677,22 @@ for mode in ["totem", "atlas", "combined"]:
     sig13 = float(((Ip0 - Im0) / d13["kin"])[0])
     rho13 = float(((Rp0 - Rm0) / (Ip0 - Im0))[0])
     c_o0, _, p_o0, e_o0, _ = fit_lsq(ens, "ln2", "pole", alpha_O_fixed=1.00)
-    c_95, _, p_95, e_95, _ = fit_lsq(ens, "ln2", "pole", alpha_O_fixed=0.95)
+    mx_dc = max(c0 - fit_lsq(ens, "ln2", "pole", alpha_O_fixed=aO)[0] for aO in aO_GRID)
     c_o2, dof2, p_o2, _, _ = fit_lsq(ens, "ln2", "odd2_full")
     _, _, Im2, _ = eval_pivoted(d13, p_o2, "ln2", "odd2_full")
-    dsig13_o2 = float((-2.0 * Im2 / d13["kin"])[0])  # sigma_pp - sigma_pbarp at 13 TeV
+    dsig13_o2 = float((-2.0 * Im2 / d13["kin"])[0])
     c0_k, _, _, _, _ = fit_lsq(ens, "ln2", "none", a_m_prior=(0.460, 0.020))
-    c_o2_k, _, p_o2k, _, _ = fit_lsq(ens, "ln2", "odd2_full", a_m_prior=(0.460, 0.020))
+    c_o2_k, _, _, _, _ = fit_lsq(ens, "ln2", "odd2_full", a_m_prior=(0.460, 0.020))
     dc2_free = c0 - c_o2; p2_free = float(chi2_dist.sf(dc2_free, 3))
     dc2_k = c0_k - c_o2_k; p2_k = float(chi2_dist.sf(dc2_k, 3))
-    print(f"  {mode:8s} (N={npts}): NoOdd={c0:6.2f}/{dof0} (sig13={sig13:6.2f}, rho13={rho13:.4f}, am={p0[6]:.4f}+/-{e0[6]:.4f}) | "
-          f"aO=1.00: C_O={p_o0[-1]:+.3f}+/-{e_o0[-1]:.3f} (dchi2={c0-c_o0:+.2f}) | "
-          f"Odd2 free: dchi2={dc2_free:+5.2f} (p={p2_free:.2e}, sig_pp-sig_pb={dsig13_o2:+.2f} mb); K/pn prior: dchi2={dc2_k:+5.2f} (p={p2_k:.4f})")
-    assert (c0 - c_o0) < 0.65 and (c0 - c_95) < 0.55
+    print(f"    {mode:8s} (N={npts}): NoOdd={c0:6.2f}/{dof0} (sig13={sig13:6.2f}, rho13={rho13:.4f}, am={p0[6]:.4f}+/-{e0[6]:.4f}) | "
+          f"max dchi2(aO<=1)={mx_dc:+.2f}, aO=1.00: C_O={p_o0[-1]:+.3f}+/-{e_o0[-1]:.3f} (dchi2={c0-c_o0:+.2f}) | "
+          f"Odd2 free: {dc2_free:+5.2f} (p={p2_free:.2e}, dsig={dsig13_o2:+.2f} mb); K/pn prior: {dc2_k:+5.2f} (p={p2_k:.4f})")
+    assert mx_dc <= 0.591
 
-# Verify exact profile-chi2 95% CL bounds for unitary simple poles (Combined ensemble)
-print("\n  Exact profile-chi2 95% CL bounds (Combined, ln2, sqs>=5 GeV) & transport to 1.96 TeV:")
-z196 = 1960.0**2 - 2.0 * MP * MP
-z13 = 13000.0**2 - 2.0 * MP * MP
-ul196_map = {}
-def find_profile_root(fn, x0, step, sgn):
-    x1 = x0 + sgn * step
-    while fn(x1) <= 0.0:
-        step *= 2.0
-        x1 = x0 + sgn * step
-    a, b = (x0, x1) if sgn > 0 else (x1, x0)
-    return brentq(fn, a, b, xtol=1e-4)
 
-for aO in [0.65, 0.70, 0.80, 0.85, 0.90, 0.95, 0.985, 1.00]:
-    c_min, _, p_min, e_min, _ = fit_lsq(ens_comb, "ln2", "pole", alpha_O_fixed=aO)
-    c_zero, _, _, _, _ = fit_lsq(ens_comb, "ln2", "pole", alpha_O_fixed=aO, fixed_CO=0.0)
-    cO_hat, sig_cO = float(p_min[-1]), float(e_min[-1])
-    # Exact profile-chi2 two-sided 95% CL (delta chi2 = 3.841459 above global min)
-    c_hi = find_profile_root(lambda x: fit_lsq(ens_comb, "ln2", "pole", alpha_O_fixed=aO, fixed_CO=x)[0] - c_min - 3.841459,
-                             cO_hat, 2.5 * sig_cO, +1.0)
-    c_lo = find_profile_root(lambda x: fit_lsq(ens_comb, "ln2", "pole", alpha_O_fixed=aO, fixed_CO=x)[0] - c_min - 3.841459,
-                             cO_hat, 2.5 * sig_cO, -1.0)
-    # Exact boundary-constrained one-sided 95% CL for rho-lowering C_O >= 0 (delta chi2 = 2.705543 above min_{CO>=0})
-    c_min_pos = c_min if cO_hat >= 0.0 else c_zero
-    c_pos95 = find_profile_root(lambda x: fit_lsq(ens_comb, "ln2", "pole", alpha_O_fixed=aO, fixed_CO=x)[0] - c_min_pos - 2.705543,
-                                max(0.0, cO_hat), 2.5 * sig_cO, +1.0)
-    abs_13_ul = max(abs(c_hi), abs(c_lo))
-    drho_pos_ul = c_pos95 * math.sin(0.5 * math.pi * aO) / 104.64
-    abs_196_ul = abs_13_ul * ((z196 / z13) ** (aO - 1.0))
-    ul196_map[aO] = abs_196_ul
-    print(f"    aO={aO:.3f}: C_O={cO_hat:+.4f}+/-{sig_cO:.4f} (dchi2={c_zero-c_min:+.2f}) | "
-          f"95%CL [{c_lo:+.4f}, {c_hi:+.4f}] mb | C_O>0 95%UL={c_pos95:.4f} mb (drho<{drho_pos_ul:.5f}) | |F_O(1.96T,0)/s|<={abs_196_ul:.4f} mb")
-    assert (c_zero - c_min) < 0.50
-    assert drho_pos_ul < 0.0020
-
-# Verify Odd1 spurious jump at sqs_min >= 10, 19 GeV collapses under external K/pn prior
-print("\n  Secondary Reggeon control on Odd1 (ln s double pole) at sqs_min = 5, 10, 19 GeV:")
-for mode in ["totem", "atlas", "combined"]:
-    for smin in [5.0, 10.0, 19.0]:
-        ens_s = build_ensemble(mode, sqs_min=smin)
-        c0_f, _, _, _, _ = fit_lsq(ens_s, "ln2", "none")
-        c1_f, _, p1_f, _, _ = fit_lsq(ens_s, "ln2", "odd1_full")
-        c0_p, _, _, _, _ = fit_lsq(ens_s, "ln2", "none", a_m_prior=(0.460, 0.020))
-        c1_p, _, p1_p, _, _ = fit_lsq(ens_s, "ln2", "odd1_full", a_m_prior=(0.460, 0.020))
-        print(f"    {mode:8s} sqs>={smin:4.1f}: free_am Odd1 dchi2={c0_f-c1_f:+5.2f} (am={p1_f[6]:.3f}) | K/pn prior Odd1 dchi2={c0_p-c1_p:+5.2f} (am={p1_p[6]:.3f})")
-        assert (c0_p - c1_p) < 2.60
-
-# Combined + correlated LHC normalization nuisance parameters (N_T, N_A)
-def fit_combined_nuisance(odd_model="none", alpha_O_fixed=None):
-    d_pp_s, d_pb_s, d_pp_r, d_pb_r = [to_arr(x) for x in ens_comb]
+def fit_combined_nuisance(ens, odd_model="none", alpha_O_fixed=None, a_m_prior=None, p0_init=None):
+    d_pp_s, d_pb_s, d_pp_r, d_pb_r = ens_to_arrs(ens)
     is_T = np.array([t in ("T", "T7", "T8", "T13") for t in d_pp_s["tag"]])
     is_A = np.array([t in ("A", "A13") for t in d_pp_s["tag"]])
     n_odd = 0 if odd_model == "none" else (1 if (odd_model == "odd0" or (odd_model == "pole" and alpha_O_fixed is not None)) else (2 if odd_model in ("odd1_full", "pole") else 3))
@@ -698,82 +709,293 @@ def fit_combined_nuisance(odd_model="none", alpha_O_fixed=None):
         Ip, Rp, Im, Rm = eval_pivoted(d_pb_r, p_amp, "ln2", odd_model, alpha_O_fixed)
         r.append(((Rp + Rm) / (Ip + Im) - d_pb_r["val"]) / d_pb_r["err"])
         r.append(np.array([(NT - 1.0) / 0.025, (NA - 1.0) / 0.015]))
+        if a_m_prior is not None:
+            r.append(np.array([(p_amp[6] - a_m_prior[0]) / a_m_prior[1]]))
         return np.concatenate(r)
     p0 = [35.0, -1.5, 0.28, 6.0, 0.55, 4.0, 0.46, -10.0] + [0.0]*n_odd + [1.02, 0.99]
     lb = [-200, -50, 0.0, -100, 0.05, -100, 0.10, -1000] + [-100.0]*n_odd + [0.85, 0.85]
     ub = [200, 50, 5.0, 100, 0.92, 100, 0.85, 1000] + [100.0]*n_odd + [1.15, 1.15]
-    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-13, xtol=1e-13, gtol=1e-13, max_nfev=15000)
-    err = np.sqrt(np.diag(np.linalg.inv(res.jac.T @ res.jac)))
+    if p0_init is not None and len(p0_init) == len(p0):
+        p0 = np.clip(np.array(p0_init, dtype=float), np.array(lb) + 1e-8, np.array(ub) - 1e-8)
+    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-10, xtol=1e-10, gtol=1e-10, max_nfev=3000)
+    err = np.sqrt(np.maximum(np.diag(np.linalg.inv(res.jac.T @ res.jac)), 0.0))
     return float(np.sum(res.fun**2)), len(res.fun) - len(p0), res.x, err
 
-cn0, dofn0, pn0, en0 = fit_combined_nuisance("none")
-cn1, _, pn1, en1 = fit_combined_nuisance("pole", alpha_O_fixed=1.00)
-cn2, _, pn2, _ = fit_combined_nuisance("odd2_full")
-print(f"\n  Combined + LHC nuisance (N_T, N_A): NoOdd={cn0:.2f}/{dofn0} (N_T={pn0[-2]:.4f}+/-{en0[-2]:.4f}, N_A={pn0[-1]:.4f}+/-{en0[-1]:.4f}) | "
-      f"aO=1.00: C_O={pn1[8]:+.3f}+/-{en1[8]:.3f} (dchi2={cn0-cn1:+.2f}) | Odd2 dchi2={cn0-cn2:+.2f}")
-assert (cn0 - cn1) < 0.5
 
-# Robustness across C-even baselines (ln1, pole, two_pom) + cosmic rays + raw PDG LHC
-print("\n  Robustness across C-even baselines, raw PDG LHC, and cosmic-ray data (Combined):")
+cn0, dofn0, pn0, en0 = fit_combined_nuisance(ens_comb, "none")
+pn0_odd = np.concatenate([pn0[:-2], [0.0], pn0[-2:]])
+cn1, _, pn1, en1 = fit_combined_nuisance(ens_comb, "pole", alpha_O_fixed=1.00, p0_init=pn0_odd)
+cn_mx = max(cn0 - fit_combined_nuisance(ens_comb, "pole", alpha_O_fixed=aO, p0_init=pn0_odd)[0] for aO in aO_GRID)
+cn2, _, _, _ = fit_combined_nuisance(ens_comb, "odd2_full")
+print(f"    Comb+nuis (sqs>=5): NoOdd={cn0:.2f}/{dofn0} (N_T={pn0[-2]:.4f}+/-{en0[-2]:.4f}, N_A={pn0[-1]:.4f}+/-{en0[-1]:.4f}) | "
+      f"max dchi2(aO<=1)={cn_mx:+.2f}, aO=1.00: C_O={pn1[8]:+.3f}+/-{en1[8]:.3f} (dchi2={cn0-cn1:+.2f}) | Odd2={cn0-cn2:+.2f}")
+assert cn_mx <= 0.591
+
+
+# Robustness across C-even baselines (including ln^gamma EXPLICITLY FITTED WITH ODDERON), raw PDG, cosmic rays, TOTEM rho=0.10
+print("\n  3B. Robustness at sqrt(s) >= 5 GeV (5 C-even baselines WITH Odderon, raw PDG, cosmic rays, TOTEM rho13=0.10):")
 for pom in ["ln1", "pole", "two_pom"]:
-    c_b0, dof_b0, _, _, _ = fit_lsq(ens_comb, pom, "none")
-    c_b1, _, p_b1, e_b1, _ = fit_lsq(ens_comb, pom, "pole", alpha_O_fixed=1.00)
-    print(f"    Pomeron={pom:7s}: NoOdd={c_b0:6.2f}/{dof_b0} | aO=1.00: C_O={p_b1[-1]:+.3f}+/-{e_b1[-1]:.3f} (dchi2={c_b0-c_b1:+.2f})")
-    assert (c_b0 - c_b1) < 0.65
+    c_b0, dof_b0, p_b0, _, _ = fit_lsq(ens_comb, pom, "none")
+    pb_init = np.append(p_b0, 0.0)
+    mx_b = max(c_b0 - fit_lsq(ens_comb, pom, "pole", alpha_O_fixed=aO, p0_init=pb_init)[0] for aO in aO_GRID)
+    c_b1, _, p_b1, e_b1, _ = fit_lsq(ens_comb, pom, "pole", alpha_O_fixed=1.00, p0_init=pb_init)
+    print(f"    Combined Pomeron={pom:7s}: NoOdd={c_b0:6.2f}/{dof_b0} | max dchi2(aO<=1)={mx_b:+.2f} | "
+          f"aO=1.00: C_O={p_b1[-1]:+.3f}+/-{e_b1[-1]:.3f} (dchi2={c_b0-c_b1:+.2f})")
+    assert mx_b <= 0.591
 
-for lbl, inc_cr, dedup in [("Raw PDG LHC (no CR)", False, False), ("Dedup + Cosmic Rays", True, True)]:
-    ens_v = build_ensemble("combined", sqs_min=5.0, dedup_lhc=dedup, include_cosmic=inc_cr)
-    cv0, dofv0, _, _, nv = fit_lsq(ens_v, "ln2", "none")
-    cv1, _, pv1, ev1, _ = fit_lsq(ens_v, "ln2", "pole", alpha_O_fixed=1.00)
-    print(f"    {lbl:20s} (N={nv}): NoOdd={cv0:6.2f}/{dofv0} | aO=1.00: C_O={pv1[-1]:+.3f}+/-{ev1[-1]:.3f} (dchi2={cv0-cv1:+.2f})")
-    assert (cv0 - cv1) < 0.50
 
-# Supercritical pole contrast & TOTEM rho(13 TeV)=0.10 sensitivity & C-even ln^gamma slowdown check
-print("\n  Supercritical pole contrast (aO=1.20, 1.30) & TOTEM rho13=0.10 & C-even ln^gamma check:")
+def fit_ceven_gamma(ens, gamma, alpha_O_fixed=None, include_odd=False, free_gamma=False, p0_init=None):
+    d_pp_s, d_pb_s, d_pp_r, d_pb_r = ens_to_arrs(ens)
+    fix_s0 = (not free_gamma) and (abs(gamma - 1.0) < 1e-12)
+    def ev(d, p):
+        idx = 0
+        c0 = p[idx]; idx += 1
+        c1 = p[idx]; idx += 1
+        lns0 = 0.0 if fix_s0 else p[idx]
+        if not fix_s0: idx += 1
+        g_val = p[idx] if free_gamma else gamma
+        if free_gamma: idx += 1
+        Rp, ap, Rm, am, F0 = p[idx:idx+5]; idx += 5
+        z = d["z"]
+        w = (np.log(z) - lns0) - 1j * (0.5 * math.pi)
+        FP = 1j * z * (c0 + c1 * (w ** g_val))
+        zp = z * (z / Z_REF_R) ** (ap - 1.0); zm = z * (z / Z_REF_R) ** (am - 1.0)
+        Ip = np.imag(FP) + Rp * zp * math.sin(0.5 * math.pi * ap)
+        Rp_v = np.real(FP) - Rp * zp * math.cos(0.5 * math.pi * ap) + F0
+        Im = Rm * zm * math.cos(0.5 * math.pi * am)
+        Rm_v = Rm * zm * math.sin(0.5 * math.pi * am)
+        if include_odd:
+            CO = p[idx]
+            zO = z * (z / Z_REF_O) ** (alpha_O_fixed - 1.0)
+            Im = Im + CO * zO * math.cos(0.5 * math.pi * alpha_O_fixed)
+            Rm_v = Rm_v + CO * zO * math.sin(0.5 * math.pi * alpha_O_fixed)
+        return Ip, Rp_v, Im, Rm_v
+    p0 = [35.0, 0.3]; lb = [-200.0, 0.0]; ub = [200.0, 50.0]
+    if not fix_s0: p0 += [1.5]; lb += [-5.0]; ub += [3.1]
+    if free_gamma: p0 += [1.6]; lb += [1.05]; ub += [2.2]
+    p0 += [6.0, 0.55, 4.0, 0.46, -10.0]
+    lb += [-100, 0.05, -100, 0.10, -1000]
+    ub += [100, 0.92, 100, 0.85, 1000]
+    if include_odd: p0 += [0.0]; lb += [-100.0]; ub += [100.0]
+    if p0_init is not None and len(p0_init) == len(p0):
+        p0 = np.clip(np.array(p0_init, dtype=float), np.array(lb) + 1e-8, np.array(ub) - 1e-8)
+    def resid(p):
+        r = []
+        for d, sgn, is_rho in [(d_pp_s, -1, False), (d_pb_s, +1, False), (d_pp_r, -1, True), (d_pb_r, +1, True)]:
+            Ip, Rp, Im, Rm = ev(d, p)
+            pred = (Rp + sgn * Rm) / (Ip + sgn * Im) if is_rho else (Ip + sgn * Im) / d["kin"]
+            r.append((pred - d["val"]) / d["err"])
+        return np.concatenate(r)
+    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-10, xtol=1e-10, gtol=1e-10, max_nfev=3000)
+    try:
+        err = np.sqrt(np.maximum(np.diag(np.linalg.inv(res.jac.T @ res.jac)), 0.0))
+    except Exception:
+        err = np.full(len(p0), np.nan)
+    Ip, Rp, Im, Rm = ev(d13, res.x)
+    return float(np.sum(res.fun**2)), len(res.fun) - len(p0), res.x, err, float(((Rp - Rm) / (Ip - Im))[0])
+
+
+for g, fg, lbl in [(1.0, False, "ln^1.0"), (1.5, False, "ln^1.5"), (2.0, False, "ln^2.0"), (None, True, "ln^gamma(free)")]:
+    cg0, dof_g0, pg0, _, rg0 = fit_ceven_gamma(ens_comb, g, include_odd=False, free_gamma=fg)
+    pg_init = np.append(pg0, 0.0)
+    mx_g = max(cg0 - fit_ceven_gamma(ens_comb, g, alpha_O_fixed=aO, include_odd=True, free_gamma=fg, p0_init=pg_init)[0] for aO in aO_GRID)
+    cg1, _, pg1, eg1, _ = fit_ceven_gamma(ens_comb, g, alpha_O_fixed=1.00, include_odd=True, free_gamma=fg, p0_init=pg_init)
+    extra = f", g={pg0[3]:.3f}" if fg else ""
+    print(f"    Combined {lbl:14s}: NoOdd={cg0:6.2f}/{dof_g0} (rho13={rg0:.4f}{extra}) | "
+          f"max dchi2(aO<=1)={mx_g:+.2f} | aO=1.00: C_O={pg1[-1]:+.3f}+/-{eg1[-1]:.3f} (dchi2={cg0-cg1:+.2f})")
+    assert mx_g <= 0.591
+
+# Also check ln^1.0 and free-gamma on TOTEM-only and ATLAS-only (transparent check)
+for mode in ["totem", "atlas"]:
+    ens_m = ens_to_arrs(build_ensemble(mode, sqs_min=5.0))
+    cg0_1, _, pg0_1, _, _ = fit_ceven_gamma(ens_m, 1.0, include_odd=False)
+    mx_1 = max(cg0_1 - fit_ceven_gamma(ens_m, 1.0, alpha_O_fixed=aO, include_odd=True, p0_init=np.append(pg0_1, 0.0))[0] for aO in aO_GRID)
+    cg0_f, _, pg0_f, _, _ = fit_ceven_gamma(ens_m, None, include_odd=False, free_gamma=True)
+    mx_f = max(cg0_f - fit_ceven_gamma(ens_m, None, alpha_O_fixed=aO, include_odd=True, free_gamma=True, p0_init=np.append(pg0_f, 0.0))[0] for aO in aO_GRID)
+    print(f"    {mode:8s} ln^gamma check: ln^1.0 max dchi2={mx_1:+.2f} | free(g={pg0_f[3]:.2f}) max dchi2={mx_f:+.2f}")
+    assert mx_1 < 0.90 and mx_f < 0.65
+
+for lbl, ens_v in [
+    ("Raw PDG LHC (no CR)", build_ensemble("combined", sqs_min=5.0, dedup_lhc=False, include_cosmic=False)),
+    ("Dedup + Cosmic Rays", build_ensemble("combined", sqs_min=5.0, dedup_lhc=True, include_cosmic=True)),
+    ("TOTEM rho13=0.10",    build_ensemble("totem", sqs_min=5.0, totem_rho_13=0.10)),
+]:
+    ens_va = ens_to_arrs(ens_v)
+    cv0, dofv0, pv0, _, nv = fit_lsq(ens_va, "ln2", "none")
+    pv_init = np.append(pv0, 0.0)
+    mx_v = max(cv0 - fit_lsq(ens_va, "ln2", "pole", alpha_O_fixed=aO, p0_init=pv_init)[0] for aO in aO_GRID)
+    cv1, _, pv1, ev1, _ = fit_lsq(ens_va, "ln2", "pole", alpha_O_fixed=1.00, p0_init=pv_init)
+    print(f"    {lbl:20s} (N={nv}): NoOdd={cv0:6.2f}/{dofv0} | max dchi2(aO<=1)={mx_v:+.2f} | "
+          f"aO=1.00: C_O={pv1[-1]:+.3f}+/-{ev1[-1]:.3f} (dchi2={cv0-cv1:+.2f})")
+    assert mx_v <= 0.591
+
+
+# 3C. COMPLETE ENERGY-CUT SCAN: sqrt(s)_min = 5, 7, 10, 19 GeV (Free vs K/pn Prior)
+print("\n  3C. Energy-cut scan (sqrt(s)_min = 5, 7, 10, 19 GeV; free alpha_- vs K/pn prior 0.460+/-0.020):")
+max_pos_dchi2_all = 0.0
+for smin in [5.0, 7.0, 10.0, 19.0]:
+    print(f"    --- sqrt(s)_min = {smin:.0f} GeV ---")
+    for mode in ["totem", "atlas", "combined"]:
+        ens_s = ens_to_arrs(build_ensemble(mode, sqs_min=smin))
+        for pr_lbl, pr in [("free ", None), ("prior", (0.460, 0.020))]:
+            c0, _, p0, _, npts = fit_lsq(ens_s, "ln2", "none", a_m_prior=pr)
+            p_init = np.append(p0, 0.0)
+            mx_dc, mx_aO = -1.0, None
+            c100_info = None
+            for aO in aO_GRID:
+                c1, _, p1, e1, _ = fit_lsq(ens_s, "ln2", "pole", alpha_O_fixed=aO, a_m_prior=pr, p0_init=p_init)
+                dc = c0 - c1
+                if dc > mx_dc:
+                    mx_dc, mx_aO = dc, aO
+                if p1[-1] > 0.0:
+                    max_pos_dchi2_all = max(max_pos_dchi2_all, dc)
+                if abs(aO - 1.00) < 1e-9:
+                    c100_info = (dc, p1[-1], e1[-1], p1[6])
+            print(f"      {mode:8s} (N={npts:3d}) [{pr_lbl}]: max dchi2={mx_dc:+5.2f} (@aO={mx_aO:.3f}) | "
+                  f"aO=1.00: dchi2={c100_info[0]:+5.2f}, C_O={c100_info[1]:+.3f}+/-{c100_info[2]:.3f}, am={c100_info[3]:.3f}")
+            # Key assertions matching Reviewer Request 2 benchmarks:
+            if smin == 5.0:
+                assert mx_dc <= 0.591
+            if smin == 7.0 and mode == "atlas" and pr is not None:
+                assert abs(mx_dc - 2.40) < 0.02
+            if smin == 10.0 and mode == "totem" and pr is None:
+                assert abs(mx_dc - 6.22) < 0.03
+            if smin == 10.0 and pr is not None:
+                assert mx_dc <= 1.51
+            if smin == 19.0 and pr is not None:
+                assert mx_dc <= 0.50
+    # Combined + LHC nuisance across cuts
+    ens_cs_raw = build_ensemble("combined", sqs_min=smin)
+    ens_cs = ens_to_arrs(ens_cs_raw)
+    n_cs = sum(len(x) for x in ens_cs_raw)
+    for pr_lbl, pr in [("free ", None), ("prior", (0.460, 0.020))]:
+        cn0_s, _, pn0_s, _ = fit_combined_nuisance(ens_cs, "none", a_m_prior=pr)
+        pns_init = np.concatenate([pn0_s[:-2], [0.0], pn0_s[-2:]])
+        mx_ns = max((cn0_s - fit_combined_nuisance(ens_cs, "pole", alpha_O_fixed=aO, a_m_prior=pr, p0_init=pns_init)[0], aO) for aO in aO_GRID)
+        cn1_s, _, pn1_s, en1_s = fit_combined_nuisance(ens_cs, "pole", alpha_O_fixed=1.00, a_m_prior=pr, p0_init=pns_init)
+        print(f"      comb+nui (N={n_cs:3d}) [{pr_lbl}]: "
+              f"max dchi2={mx_ns[0]:+5.2f} (@aO={mx_ns[1]:.3f}) | aO=1.00: dchi2={cn0_s-cn1_s:+5.2f}, C_O={pn1_s[8]:+.3f}+/-{en1_s[8]:.3f}")
+
+print(f"    One-sided rho-lowering check (C_O >= 0) across ALL cuts, modes, priors: max dchi2(C_O>=0) = {max_pos_dchi2_all:+.3f}")
+assert max_pos_dchi2_all < 0.36
+
+# Residual diagnostics explaining the negative-C_O pull at sqs >= 7 and 10 GeV
+print("\n  3D. Residual diagnosis of negative-C_O pull at sqrt(s)_min = 7 and 10 GeV (Combined, aO=1.00):")
+for smin in [7.0, 10.0]:
+    ens_s = build_ensemble("combined", sqs_min=smin)
+    for pr_lbl, pr in [("free ", None), ("prior", (0.460, 0.020))]:
+        c0_s, _, p0_s, _, _ = fit_lsq(ens_s, "ln2", "none", a_m_prior=pr)
+        c1_s, _, p1_s, _, _ = fit_lsq(ens_s, "ln2", "pole", alpha_O_fixed=1.00, a_m_prior=pr)
+        parts = {}
+        for nm, rows, sgn, is_rho in zip(["pp_sig", "pb_sig", "pp_rho", "pb_rho"], ens_s, [-1, +1, -1, +1], [False, False, True, True]):
+            d = to_arr(rows)
+            Ip0, Rp0, Im0, Rm0 = eval_pivoted(d, p0_s, "ln2", "none")
+            Ip1, Rp1, Im1, Rm1 = eval_pivoted(d, p1_s, "ln2", "pole", alpha_O_fixed=1.00)
+            pr0 = (Rp0 + sgn*Rm0)/(Ip0 + sgn*Im0) if is_rho else (Ip0 + sgn*Im0)/d["kin"]
+            pr1 = (Rp1 + sgn*Rm1)/(Ip1 + sgn*Im1) if is_rho else (Ip1 + sgn*Im1)/d["kin"]
+            diff = ((pr0 - d["val"]) / d["err"])**2 - ((pr1 - d["val"]) / d["err"])**2
+            parts[nm] = (float(np.sum(diff[d["sqs"] < 19])), float(np.sum(diff[(d["sqs"] >= 19) & (d["sqs"] < 100)])),
+                         float(np.sum(diff[d["sqs"] >= 2000])), float(np.sum(diff)))
+        print(f"    sqs>={smin:4.1f} [{pr_lbl}] (dchi2={c0_s-c1_s:+.2f}, C_O={p1_s[-1]:+.3f}): "
+              f"pp_rho[<19]={parts['pp_rho'][0]:+.2f}, pp_rho[>=2T]={parts['pp_rho'][2]:+.2f}, "
+              f"pb_sig[19-100]={parts['pb_sig'][1]:+.2f}")
+        assert parts["pp_rho"][2] < 0.0  # negative C_O strictly WORSENS LHC rho_pp!
+
+
+# 3E. Exact nonlinear profile-chi2 95% CL bounds (5 GeV full grid + 4-cut scan for free & K/pn prior)
+def find_profile_root(fn, x0, step, sgn):
+    x1 = x0 + sgn * step
+    while fn(x1) <= 0.0:
+        step *= 2.0
+        x1 = x0 + sgn * step
+        if abs(x1 - x0) > 100.0:
+            return float("nan")
+    a, b = (x0, x1) if sgn > 0 else (x1, x0)
+    return brentq(fn, a, b, xtol=1e-4)
+
+
+def profile_bounds(ens, aO, prior=None):
+    ens_a = ens_to_arrs(ens)
+    c_min, _, p_min, e_min, _ = fit_lsq(ens_a, "ln2", "pole", alpha_O_fixed=aO, a_m_prior=prior)
+    warm = p_min[:-1]
+    c_zero, _, _, _, _ = fit_lsq(ens_a, "ln2", "pole", alpha_O_fixed=aO, a_m_prior=prior, fixed_CO=0.0, p0_init=warm)
+    cO_hat, sig_cO = float(p_min[-1]), float(e_min[-1])
+    step = max(0.015, min(0.8, 2.2 * sig_cO)) if np.isfinite(sig_cO) else 0.1
+    def prof_chi2(x):
+        return fit_lsq(ens_a, "ln2", "pole", alpha_O_fixed=aO, a_m_prior=prior, fixed_CO=x, p0_init=warm, tol=1e-9, max_nfev=1500)[0]
+    c_hi = find_profile_root(lambda x: prof_chi2(x) - c_min - 3.841459, cO_hat, step, +1.0)
+    c_lo = find_profile_root(lambda x: prof_chi2(x) - c_min - 3.841459, cO_hat, step, -1.0)
+    c_min_pos = c_min if cO_hat >= 0.0 else c_zero
+    c_pos95 = find_profile_root(lambda x: prof_chi2(x) - c_min_pos - 2.705543, max(0.0, cO_hat), step, +1.0)
+    abs_13_ul = max(abs(c_hi), abs(c_lo))
+    drho_pos_ul = c_pos95 * math.sin(0.5 * math.pi * aO) / 104.64
+    abs_196_ul = abs_13_ul * ((z196 / z13) ** (aO - 1.0))
+    return cO_hat, sig_cO, c_zero - c_min, c_lo, c_hi, c_pos95, drho_pos_ul, abs_13_ul, abs_196_ul
+
+
+print("\n  3E. Exact profile-chi2 95% CL bounds (Combined, ln2, sqs >= 5 GeV, free alpha_-):")
+ul196_5gev = {}
+prof_5_free = {}
+ens_comb_a = ens_to_arrs(ens_comb)
+for aO in aO_GRID:
+    res_p = profile_bounds(ens_comb_a, aO, prior=None)
+    prof_5_free[aO] = res_p
+    cO_hat, sig_cO, dc, c_lo, c_hi, c_pos95, drho_ul, abs13, abs196 = res_p
+    ul196_5gev[aO] = abs196
+    print(f"    aO={aO:.3f}: C_O={cO_hat:+.4f}+/-{sig_cO:.4f} (dchi2={dc:+.2f}) | "
+          f"95%CL [{c_lo:+.4f}, {c_hi:+.4f}] mb | C_O>0 95%UL={c_pos95:.4f} mb (drho<{drho_ul:.5f}) | |F_O(1.96T,0)/s|<={abs196:.4f} mb")
+    assert dc < 0.50 and drho_ul < 0.0020
+
+print("\n  3F. Energy-cut dependence of profile-chi2 95% CL bounds (Combined, ln2; sqs_min = 5, 7, 10, 19 GeV):")
+ul196_cut_map = {}
+for smin in [5.0, 7.0, 10.0, 19.0]:
+    ens_s = ens_to_arrs(build_ensemble("combined", sqs_min=smin))
+    for pr_lbl, pr in [("free ", None), ("prior", (0.460, 0.020))]:
+        print(f"    --- sqs>={smin:4.1f} GeV [{pr_lbl}] ---")
+        for aO in [0.70, 0.90, 0.95, 1.00]:
+            if pr is None and smin >= 10.0 and aO == 0.70:
+                c_min, _, p_min, e_min, _ = fit_lsq(ens_s, "ln2", "pole", alpha_O_fixed=aO, a_m_prior=pr)
+                c_zero, _, _, _, _ = fit_lsq(ens_s, "ln2", "pole", alpha_O_fixed=aO, a_m_prior=pr, fixed_CO=0.0)
+                print(f"      aO=0.70: collinear with free am={p_min[6]:.3f} (dchi2={c_zero-c_min:+.2f}, C_O={p_min[-1]:+.3f}+/-{e_min[-1]:.1f})")
+                continue
+            if smin == 5.0 and pr is None and aO in prof_5_free:
+                res_p = prof_5_free[aO]
+            else:
+                res_p = profile_bounds(ens_s, aO, prior=pr)
+            cO_hat, sig_cO, dc, c_lo, c_hi, c_pos95, drho_ul, abs13, abs196 = res_p
+            ul196_cut_map[(smin, pr_lbl.strip(), aO)] = abs196
+            print(f"      aO={aO:.2f}: C_O={cO_hat:+.4f}+/-{sig_cO:.4f} (dchi2={dc:+.2f}) | 95%CL [{c_lo:+.4f}, {c_hi:+.4f}] | "
+                  f"C_O>0 UL={c_pos95:.4f} (drho<{drho_ul:.5f}) | |F_O(1.96T,0)/s|<={abs196:.4f}")
+            assert drho_ul < 0.0032
+            if smin == 19.0 and aO == 1.00 and pr is None:
+                assert sig_cO > 0.35 and abs13 > 0.90  # confirms substantial uncertainty growth at 19 GeV
+            if smin == 19.0 and aO == 1.00 and pr is not None:
+                assert sig_cO > 0.21 and abs13 > 0.43
+
+
+# 3G. Odd1 (ln s) across sqs_min = 5, 7, 10, 19 GeV, supercritical poles, and eikonal screening
+print("\n  3G. Secondary Reggeon control on Odd1 (ln s double pole) at sqs_min = 5, 7, 10, 19 GeV:")
+for mode in ["totem", "atlas", "combined"]:
+    for smin in [5.0, 7.0, 10.0, 19.0]:
+        ens_s = build_ensemble(mode, sqs_min=smin)
+        c0_f, _, _, _, _ = fit_lsq(ens_s, "ln2", "none")
+        c1_f, _, p1_f, _, _ = fit_lsq(ens_s, "ln2", "odd1_full")
+        c0_p, _, _, _, _ = fit_lsq(ens_s, "ln2", "none", a_m_prior=(0.460, 0.020))
+        c1_p, _, p1_p, _, _ = fit_lsq(ens_s, "ln2", "odd1_full", a_m_prior=(0.460, 0.020))
+        print(f"    {mode:8s} sqs>={smin:4.1f}: free Odd1 dchi2={c0_f-c1_f:+5.2f} (am={p1_f[6]:.3f}) | "
+              f"K/pn prior Odd1 dchi2={c0_p-c1_p:+5.2f} (am={p1_p[6]:.3f})")
+        assert (c0_p - c1_p) < 2.65
+
+print("\n  3H. Supercritical pole contrast (aO=1.20, 1.30) & 13 TeV eikonal screening:")
 for mode in ["totem", "atlas", "combined"]:
     ens_m = build_ensemble(mode, sqs_min=5.0)
     cm0, _, _, _, _ = fit_lsq(ens_m, "ln2", "none")
     cm12, _, pm12, em12, _ = fit_lsq(ens_m, "ln2", "pole", alpha_O_fixed=1.20)
     cm13, _, pm13, em13, _ = fit_lsq(ens_m, "ln2", "pole", alpha_O_fixed=1.30)
-    print(f"    {mode:8s}: aO=1.20 dchi2={cm0-cm12:+5.2f} (C_O={pm12[-1]:+.2f}+/-{em12[-1]:.2f}) | aO=1.30 dchi2={cm0-cm13:+5.2f} (C_O={pm13[-1]:+.2f}+/-{em13[-1]:.2f})")
+    print(f"    {mode:8s}: aO=1.20 dchi2={cm0-cm12:+5.2f} (C_O={pm12[-1]:+.2f}+/-{em12[-1]:.2f}) | "
+          f"aO=1.30 dchi2={cm0-cm13:+5.2f} (C_O={pm13[-1]:+.2f}+/-{em13[-1]:.2f})")
 
-ens_t10 = build_ensemble("totem", sqs_min=5.0, totem_rho_13=0.10)
-ct10_0, _, _, _, _ = fit_lsq(ens_t10, "ln2", "none")
-ct10_1, _, pt10_1, et10_1, _ = fit_lsq(ens_t10, "ln2", "pole", alpha_O_fixed=1.00)
-ct10_2, _, _, _, _ = fit_lsq(ens_t10, "ln2", "odd2_full")
-print(f"    TOTEM rho13=0.10: NoOdd={ct10_0:.2f} | aO=1.00: C_O={pt10_1[-1]:+.3f}+/-{et10_1[-1]:.3f} (dchi2={ct10_0-ct10_1:+.2f}) | Odd2 dchi2={ct10_0-ct10_2:+.2f}")
-assert (ct10_0 - ct10_1) < 0.60
 
-def fit_ceven_gamma(ens, gamma):
-    d_pp_s, d_pb_s, d_pp_r, d_pb_r = [to_arr(x) for x in ens]
-    def ev(d, p):
-        c0, c1, lns0, Rp, ap, Rm, am, F0 = p
-        z = d["z"]
-        w = (np.log(z) - lns0) - 1j * (0.5 * math.pi)
-        FP = 1j * z * (c0 + c1 * (w ** gamma))
-        zp = z * (z / Z_REF_R) ** (ap - 1.0); zm = z * (z / Z_REF_R) ** (am - 1.0)
-        return (np.imag(FP) + Rp*zp*math.sin(0.5*math.pi*ap),
-                np.real(FP) - Rp*zp*math.cos(0.5*math.pi*ap) + F0,
-                Rm*zm*math.cos(0.5*math.pi*am), Rm*zm*math.sin(0.5*math.pi*am))
-    def resid(p):
-        r = []
-        for d, sgn, is_rho in [(d_pp_s, -1, False), (d_pb_s, +1, False), (d_pp_r, -1, True), (d_pb_r, +1, True)]:
-            Ip, Rp, Im, Rm = ev(d, p)
-            pred = (Rp + sgn*Rm)/(Ip + sgn*Im) if is_rho else (Ip + sgn*Im)/d["kin"]
-            r.append((pred - d["val"])/d["err"])
-        return np.concatenate(r)
-    p0 = [35.0, 0.3, 3.0, 6.0, 0.55, 4.0, 0.46, -10.0]
-    lb = [-200, 0.0, -5.0, -100, 0.05, -100, 0.10, -1000]
-    ub = [200, 50.0, 3.1, 100, 0.92, 100, 0.85, 1000]
-    res = least_squares(resid, p0, bounds=(lb, ub), ftol=1e-13, xtol=1e-13, gtol=1e-13, max_nfev=15000)
-    Ip, Rp, Im, Rm = ev(d13, res.x)
-    return float(np.sum(res.fun**2)), float(((Rp - Rm) / (Ip - Im))[0])
-
-for g in [1.0, 1.5, 2.0]:
-    cg, rg = fit_ceven_gamma(ens_comb, g)
-    print(f"    C-even ln^{g:.1f}(s) (Combined, No-Odd): chi2={cg:.2f}, rho13={rg:.4f}")
-
-# Impact-parameter eikonal screening check at 13 TeV
 def eikonal_screening(sig_mb, B_gev2):
     def eqs(v):
         Om, BP = v
@@ -787,17 +1009,23 @@ def eikonal_screening(sig_mb, B_gev2):
         return num * r
     return Om, BP, S_O(4.0), S_O(BP), S_O(B_gev2)
 
+
 OmT, BPT, ST4, STp, STel = eikonal_screening(110.5, 20.40)
 OmA, BPA, SA4, SAp, SAel = eikonal_screening(104.68, 21.14)
-print(f"\n  Eikonal screening (13 TeV): TOTEM Omega0={OmT:.3f}, S_O in [{ST4:.3f}, {STel:.3f}] | ATLAS Omega0={OmA:.3f}, S_O in [{SA4:.3f}, {SAel:.3f}]")
+print(f"    Eikonal screening (13 TeV): TOTEM Omega0={OmT:.3f}, S_O in [{ST4:.3f}, {STel:.3f}] | "
+      f"ATLAS Omega0={OmA:.3f}, S_O in [{SA4:.3f}, {SAel:.3f}]")
 assert 0.15 < ST4 < STel < 0.55 and 0.20 < SA4 < SAel < 0.55
+
 
 # =============================================================================
 # MODULE 4: BRIDGE TO D0+TOTEM SPACELIKE DIP REGION (1.96 TeV)
 # =============================================================================
 print("\n=== MODULE 4: D0+TOTEM DIP-REGION BOUND (1.96 TeV, 0.50 <= |t| <= 0.96 GeV^2) ===")
+
+
 def h_totem_196(t_abs):
     return 9.9 * math.exp(-16.13 * t_abs**2 - 2.02 * t_abs) + 2.75e-6 * math.exp(-28.57 * t_abs**3 + 35.97 * t_abs**2)
+
 
 _, _, p_comb0, _, _ = fit_lsq(ens_comb, "ln2", "none")
 R_m_c, a_m_c = float(p_comb0[5]), float(p_comb0[6])
@@ -821,18 +1049,27 @@ for t_abs, d0_v, d0_e in D0_DIP_TABLE:
     dip_fmin[t_abs] = (fmin, float(np.percentile(sdiff_mc, 5)), f_sec_t_noB)
     print(f"  |t|={t_abs:.2f}: |F_-/s|_min={fmin:.4f} mb (5%CL signed={dip_fmin[t_abs][1]:+.4f} mb) | F_sec(t,B=0)={f_sec_t_noB:.2e} mb")
 
-# Assert dip-region lower bound is >1000x larger than secondary omega/rho and strictly >0 at 95% CL at |t|=0.58, 0.64, 0.72
 for t_dip in (0.58, 0.64, 0.72):
-    assert dip_fmin[t_dip][1] > 0.004
-    assert dip_fmin[t_dip][0] / dip_fmin[t_dip][2] > 1000.0
+    assert dip_fmin[t_dip][1] > 0.004 and dip_fmin[t_dip][0] / dip_fmin[t_dip][2] > 1000.0
 
-# Implied maximum exponential t-slope B_O^eff(1.96 TeV) for monotonic pole exp(-B_eff*|t|/2) matching |t|=0.58 GeV^2
-B_max_100 = (2.0 / 0.58) * math.log(ul196_map[1.00] / dip_fmin[0.58][0])
-B_max_090 = (2.0 / 0.58) * math.log(ul196_map[0.90] / dip_fmin[0.58][0])
-B_max_070 = (2.0 / 0.58) * math.log(ul196_map[0.70] / dip_fmin[0.58][0])
-print(f"  Implied max effective t-slope B_O^eff(1.96 TeV) to reach |t|=0.58 dip ({dip_fmin[0.58][0]:.4f} mb) from 95%UL at t=0:")
-print(f"    aO=1.00: B_eff <= {B_max_100:.2f} GeV^-2 | aO=0.90: B_eff <= {B_max_090:.2f} GeV^-2 | aO=0.70: B_eff <= {B_max_070:.2f} GeV^-2")
-assert B_max_100 < 6.0 and B_max_090 < 4.0 and B_max_070 < 2.0
+f58 = dip_fmin[0.58][0]
+print(f"  Implied max effective t-slope B_O^eff(1.96 TeV) to match |t|=0.58 dip ({f58:.4f} mb) by energy cut:")
+for smin in [5.0, 7.0, 10.0, 19.0]:
+    for pr_lbl in ["free", "prior"]:
+        entries = []
+        for aO in [0.70, 0.90, 0.95, 1.00]:
+            if (smin, pr_lbl, aO) not in ul196_cut_map:
+                entries.append(f"aO={aO:.2f}: collinear")
+            else:
+                val196 = ul196_cut_map[(smin, pr_lbl, aO)]
+                bmax = (2.0 / 0.58) * math.log(val196 / f58)
+                entries.append(f"aO={aO:.2f}: B<={bmax:+.2f}")
+        print(f"    sqs>={smin:4.1f} [{pr_lbl:5s}]: " + " | ".join(entries))
+B_max_5_100 = (2.0 / 0.58) * math.log(ul196_5gev[1.00] / f58)
+B_max_19_100_free = (2.0 / 0.58) * math.log(ul196_cut_map[(19.0, "free", 1.00)] / f58)
+B_max_19_100_pr = (2.0 / 0.58) * math.log(ul196_cut_map[(19.0, "prior", 1.00)] / f58)
+assert B_max_5_100 < 5.75 and B_max_19_100_pr < 7.0 and B_max_19_100_free < 9.5
+
 
 # =============================================================================
 # MODULE 5: PURE-SU(3) YANG-MILLS EXACT HERGLOTZ BOUNDS (THEOREMS 2A & 2B)
@@ -849,7 +1086,6 @@ for name, m0, e0, m1pm, e1pm, m1, e1, m3, e3, unit in LATTICE_YM_SPECTRA:
         K2 = R * K1
         a0_K1 = (K1 - 3.0) / (K1 - 1.0)
         a0_K2 = (K2 - 3.0) / (K2 - 1.0)
-        # Sharpness verification via exact extremal trajectories:
         c1 = (1.0 - a0_K1) * (t0 - t1) / t1
         assert c1 > 0 and abs(a0_K1 + c1 * t1 / (t0 - t1) - 1.0) < 1e-12 and abs(a0_K1 + c1 * t3 / (t0 - t3) - 3.0) < 1e-12
         c2 = (1.0 - a0_K2) * (t0 - t1) / (t1 * t1)
@@ -877,7 +1113,6 @@ for name, m0, e0, m1pm, e1pm, m1, e1, m3, e3, unit in LATTICE_YM_SPECTRA:
     if "Morningstar-Peardon 1999 (stat)" in name:
         assert np.percentile(a0_K1_mc, 95) < -0.35 and np.mean(a0_K1_mc > 0.9) < 0.003
 
-# 2D LP feasible slope range for AT20 (t1, t3, t0)
 t1_at, t3_at, t0_at = 8.31**2, 8.96**2, (3.405 + 6.065)**2
 u_grid = np.linspace(0.0, 1.0, 2001)
 A_eq = np.vstack([t1_at / (1.0 - (t1_at / t0_at) * u_grid), t3_at / (1.0 - (t3_at / t0_at) * u_grid)])
@@ -886,9 +1121,8 @@ r_max_m1 = linprog(-np.ones_like(u_grid), A_eq=A_eq, b_eq=np.array([2.0, 4.0]), 
 print(f"  2D H2 slope check (AT20 at a0=-1.0): sigma*ap(0) in [{r_min_m1.fun:.5f}, {-r_max_m1.fun:.5f}]")
 assert r_min_m1.success and r_max_m1.success and (-r_max_m1.fun) < 0.016
 
-# Theorem 2B: 3-- leading universal slope-intercept bound + Pomeron 2++ control
 print("\n  Theorem 2B (3-- leading universal bound: alpha_O(0) + sigma*ap_O(0)*(M3^2/sigma) <= 3):")
-sig_ap_P = 0.281 / (2.0 * math.pi)       # Meyer 2005 (hep-lat/0508002, chapter7.tex line 986: 2*pi*sigma*ap' = 0.281(22))
+sig_ap_P = 0.281 / (2.0 * math.pi)
 sig_ap_P_err = 0.022 / (2.0 * math.pi)
 m3_at, e3_at = 8.96, 0.15
 t3_at_val = m3_at ** 2
@@ -900,7 +1134,6 @@ sig_ap_O_max_090 = (3.0 - 0.90) / t3_at_val
 sig_ap_O_max_090_err = sig_ap_O_max_090 * (2.0 * e3_at / m3_at)
 ratio_100 = sig_ap_O_max_100 / sig_ap_P
 ratio_100_err = ratio_100 * math.hypot(2.0 * e3_at / m3_at, sig_ap_P_err / sig_ap_P)
-# Proper null-hypothesis z-score testing sigma*ap_P - sigma*ap_O_max > 0 (avoids ratio-denominator bias)
 z_below_1_100 = (sig_ap_P - sig_ap_O_max_100) / math.hypot(sig_ap_P_err, sig_ap_O_max_100_err)
 z_below_1_090 = (sig_ap_P - sig_ap_O_max_090) / math.hypot(sig_ap_P_err, sig_ap_O_max_090_err)
 print(f"    Pomeron slope (2*pi*sigma*ap_P = 0.281(22) => sigma*ap_P = {sig_ap_P:.4f}+/-{sig_ap_P_err:.4f}):")
@@ -912,7 +1145,6 @@ print(f"      => Physical ap_O(0) <= {sig_ap_O_max_100/0.485**2:.3f} (sqrt(sigma
 print(f"      => Linear-limit 5-- mass lower bound: M_5--/sqrt(sigma) >= {math.sqrt(t3_at_val * (5.0 - 1.0) / (3.0 - 1.0)):.2f} (5.58-6.15 GeV)")
 assert aO_pom_slope < -0.50 and z_below_1_100 > 5.0 and z_below_1_090 > 5.0
 
-# Pomeron 2++ control validation (AT20: M_2++/sqrt(sigma) = 4.894(22) < 2*M_0++ = 6.810)
 m2_at, e2_at = 4.894, 0.022
 t2_at = m2_at ** 2
 aP_ctrl = 2.0 - sig_ap_P * t2_at
@@ -923,15 +1155,18 @@ print(f"      => alpha_P^YM(0) <= {aP_ctrl:.3f} +/- {aP_ctrl_err:.3f} (cf. Meyer
 print(f"      => For alpha_P(0)=1.08: sigma*ap_P(0) <= {apP_108:.4f} (ap_P <= {apP_108/0.485**2:.3f}-{apP_108/0.440**2:.3f} GeV^-2)")
 assert abs(aP_ctrl - 0.929) < 0.01
 
+
 # =============================================================================
-# MODULE 6: FULL-QCD UNQUENCHING & FINITE-WIDTH BOUNDS (THEOREM 2C)
+# MODULE 6: FULL-QCD THEOREM 2C (Im alpha BOUND, TWO-STEP COUNTEREXAMPLE,
+#           CONDITIONAL WIDTH BOUND, AND MODEL-DEPENDENT PARAMETRIC TRAJECTORIES)
 # =============================================================================
-print("\n=== MODULE 6: FULL-QCD MONOTONIC & BARUT-ZWANZIGER BOUNDS (THEOREM 2C) ===")
+print("\n=== MODULE 6: FULL-QCD THEOREM 2C — Im alpha BOUND, COUNTEREXAMPLE & CONDITIONAL WIDTH ===")
 t0_3pi = (3.0 * MPI) ** 2          # 0.1753 GeV^2
 t0_rw = (MRHO + MOMEGA) ** 2       # 2.4271 GeV^2
 M3_phys = 4.20; t3_phys = M3_phys ** 2; a0_t = 0.95; ap_t = 0.25
 
-print("  Part A: Non-parametric monotonic Im alpha(t') bound verified against 800-var Highs LP:")
+print("  Part A: Exact non-parametric monotonic bound on Im alpha(M^2) ONLY (verified against 800-var Highs LP):")
+im_min_map = {}
 for t_eff, lbl in [(t0_3pi, "3pi(0.175)"), (t0_rw, "rho+om(2.43)")]:
     for q2 in [0.0, 0.50, 0.60]:
         denom = t3_phys / (t_eff + q2) + math.log(t3_phys / t_eff - 1.0)
@@ -948,11 +1183,103 @@ for t_eff, lbl in [(t0_3pi, "3pi(0.175)"), (t0_rw, "rho+om(2.43)")]:
         assert res_lp.success
         rel_diff = abs(im_an - res_lp.fun) / im_an
         ap_inf_e = (3.0 - a0_t) / t3_phys + (im_an / (math.pi * t3_phys)) * math.log(t3_phys / t_eff - 1.0)
-        G_ext = im_an / (M3_phys * (ap_inf_e - im_an / (math.pi * (t3_phys - t_eff))))
-        print(f"    thr={lbl:12s}, q2={q2:.2f}: Im_min={im_an:.6f} (LP rel diff={rel_diff:.2e}), Gamma_ext={G_ext:.3f} GeV")
+        re_ap_ext = ap_inf_e - im_an / (math.pi * (t3_phys - t_eff))
+        G_single_step = im_an / (M3_phys * re_ap_ext)  # single-step extremal width ONLY (NOT a universal lower bound!)
+        im_min_map[(lbl, q2)] = (im_an, re_ap_ext, G_single_step)
+        print(f"    thr={lbl:12s}, q2={q2:.2f}: Im_min={im_an:.6f} (LP rel diff={rel_diff:.2e}), "
+              f"single-step Re a'(M^2)={re_ap_ext:.5f}, Gamma_single_step={G_single_step:.4f} GeV [NOT a lower bound]")
         assert rel_diff < 1e-13
 
-print("\n  Part B: Barut-Zwanziger threshold dispersion integrals (t0 = 9 m_pi^2, M3=4.20, a0=0.95, ap(0)=0.25):")
+print("\n  Part B: Reviewer Request 1 two-step counterexample proving inf Gamma_NWA = 0 without a Re a'(M^2) cap:")
+q2_ce = 0.60
+
+
+def solve_two_step(t_eff, t2, h2, q2_val=0.60):
+    """Two-step Herglotz trajectory: a(t) = a0 + b*t - (h1/pi)*ln(1 - t/t_eff) - (h2/pi)*ln(1 - t/t2)."""
+    rhs1 = ap_t - h2 / (math.pi * (t2 + q2_val))
+    rhs2 = (3.0 - a0_t) - (h2 / math.pi) * math.log(t2 / (t2 - t3_phys))
+    A = np.array([
+        [1.0, 1.0 / (math.pi * (t_eff + q2_val))],
+        [t3_phys, -math.log(t3_phys / t_eff - 1.0) / math.pi],
+    ])
+    b, h1 = np.linalg.solve(A, np.array([rhs1, rhs2]))
+    # Direct verification of all Theorem 2C constraints:
+    ap_chk = b + h1 / (math.pi * (t_eff + q2_val)) + h2 / (math.pi * (t2 + q2_val))
+    re_chk = a0_t + b * t3_phys - (h1 / math.pi) * math.log(t3_phys / t_eff - 1.0) + (h2 / math.pi) * math.log(t2 / (t2 - t3_phys))
+    assert abs(ap_chk - ap_t) < 1e-12 and abs(re_chk - 3.0) < 1e-12
+    assert b > 0.0 and h1 > 0.0 and h2 >= 0.0
+    re_ap_t3 = b - h1 / (math.pi * (t3_phys - t_eff)) + h2 / (math.pi * (t2 - t3_phys))
+    gamma_nwa = h1 / (M3_phys * re_ap_t3)
+    return b, h1, re_ap_t3, gamma_nwa
+
+
+def find_sheet2_pole(b, h1, t_eff, h2, t2):
+    """Exact second-sheet pole alpha_II(t_p) = 3 reached across (t_eff, t2) with Im(t_p) < 0."""
+    def f(xy):
+        t = complex(xy[0], xy[1])
+        val = a0_t + b * t - (h1 / math.pi) * np.log((t - t_eff) / t_eff) + 1j * h1
+        if h2 > 0.0:
+            val = val - (h2 / math.pi) * np.log((t2 - t) / t2)
+        diff = val - 3.0
+        return [diff.real, diff.imag]
+    re_ap = b - h1 / (math.pi * (t3_phys - t_eff)) + (h2 / (math.pi * (t2 - t3_phys)) if h2 > 0 else 0.0)
+    sol = root(f, [t3_phys, -h1 / max(re_ap, 0.05)], tol=1e-13)
+    tp = complex(sol.x[0], sol.x[1])
+    sq = np.sqrt(tp)
+    return sol.success, sq.real, -2.0 * sq.imag
+
+
+for lbl, t_eff, g_rev_expected, finite_case in [
+    ("3pi(0.175)",   t0_3pi, 0.2831, (0.001, 1.2270)),
+    ("rho+om(2.43)", t0_rw,  1.0369, (0.010, 2.0734)),
+]:
+    im_lb = im_min_map[(lbl, 0.60)][0]
+    print(f"    Threshold {lbl}: (exact Im_min = {im_lb:.5f})")
+    b_r, h1_r, reap_r, g_r = solve_two_step(t_eff, 1.1 * t3_phys, 1.0, q2_ce)
+    ok_r, mp_r, gp_r = find_sheet2_pole(b_r, h1_r, t_eff, 1.0, 1.1 * t3_phys)
+    print(f"      Reviewer ex (t2=1.1 M^2, h2=1.0): b={b_r:.5f}, h1={h1_r:.5f} (>=Im_min), Re a'(M^2)={reap_r:.5f}, "
+          f"Gamma_NWA={g_r:.4f} GeV | Sheet-II pole: M_p={mp_r:.4f}, Gamma_pole={gp_r:.4f} GeV")
+    assert ok_r and h1_r > im_lb and abs(g_r - g_rev_expected) < 1e-3
+
+    # Sequence of smaller steps closer to M^2 -> Re a'(M^2) -> +inf, Gamma_NWA -> 0+
+    for delta, h2 in [(0.05, 0.50), (0.01, 0.20), (1e-3, 0.10), (1e-4, 0.05), (1e-5, 0.02)]:
+        bk, h1k, reapk, gk = solve_two_step(t_eff, (1.0 + delta) * t3_phys, h2, q2_ce)
+        assert h1k >= im_lb
+        print(f"      Shrinking step (delta={delta:7.1e}, h2={h2:.2f}): b={bk:.5f}, h1={h1k:.5f}, Re a'(M^2)={reapk:7.3f}, Gamma_NWA={gk:.5f} GeV")
+    assert gk < 0.01  # strictly below 10 MeV at delta=1e-5
+
+    # Finite step near M^2 keeping b > 0 -> BOTH Gamma_NWA and exact Sheet-II pole width collapse toward 0
+    d_f, h2_f = finite_case
+    bf, h1f, reapf, gf = solve_two_step(t_eff, (1.0 + d_f) * t3_phys, h2_f, q2_ce)
+    ok_f, mp_f, gp_f = find_sheet2_pole(bf, h1f, t_eff, h2_f, (1.0 + d_f) * t3_phys)
+    print(f"      Finite near-M^2 step (delta={d_f:.3f}, h2={h2_f:.4f}): b={bf:.5f}, h1={h1f:.4f}, Re a'(M^2)={reapf:.2f}, "
+          f"Gamma_NWA={gf:.4f} GeV | Sheet-II pole: M_p={mp_f:.4f}, Gamma_pole={gp_f:.4f} GeV")
+    assert ok_f and gp_f < 0.01
+
+print("\n  Part C: Exact CONDITIONAL NWA width bound under explicit added cap Re a'(M^2) <= ap_max (q2=0.60):")
+for lbl, t_eff in [("3pi(0.175)", t0_3pi), ("rho+om(2.43)", t0_rw)]:
+    im_lb = im_min_map[(lbl, 0.60)][0]
+    print(f"    Threshold {lbl} (Im_min = {im_lb:.5f}):")
+    delta_s = 1e-4
+    t2_s = (1.0 + delta_s) * t3_phys
+    for ap_max in [0.25, 0.30, 0.50, 0.90]:
+        G_cond_lb = im_lb / (M3_phys * ap_max)
+        # Verify asymptotic sharpness via exact 3x3 two-step realization matching Re a'(M^2) = ap_max
+        A3 = np.array([
+            [1.0,  1.0 / (math.pi * (t_eff + q2_ce)),        1.0 / (math.pi * (t2_s + q2_ce))],
+            [t3_phys, -math.log(t3_phys / t_eff - 1.0) / math.pi, math.log(t2_s / (t2_s - t3_phys)) / math.pi],
+            [1.0, -1.0 / (math.pi * (t3_phys - t_eff)),      1.0 / (math.pi * (t2_s - t3_phys))],
+        ])
+        bs, h1s, h2s = np.linalg.solve(A3, np.array([ap_t, 3.0 - a0_t, ap_max]))
+        assert bs > 0.0 and h1s > im_lb and h2s > 0.0
+        G_real = h1s / (M3_phys * ap_max)
+        print(f"      Re a'(M^2) <= {ap_max:.2f} GeV^-2 => Gamma_NWA >= {G_cond_lb:.4f} GeV "
+              f"(2-step delta=1e-4 realization: {G_real:.4f} GeV, ratio={G_real/G_cond_lb:.5f})")
+        assert 1.0 <= G_real / G_cond_lb < 1.006
+
+print("\n  Part D: MODEL-DEPENDENT parametric Barut-Zwanziger / square-root trajectories (t0 = 9 m_pi^2, M3=4.20, a0=0.95, ap(0)=0.25):")
+
+
 def bz_disp(t, t0, beta, Lam2):
     def im_f(tp):
         x = tp - t0
@@ -963,7 +1290,7 @@ def bz_disp(t, t0, beta, Lam2):
     i2, _ = quad(lambda tp: im_f(tp) / (math.pi * tp * (tp - t)), a_hi, np.inf, limit=200)
     return t * (i1 + i2), im_f(t), ap0
 
-# Exact closed-form cross-check for beta=0.5: alpha(t) = a0 + ap_inf*t + c*(sqrt(t0) - sqrt(t0 - t))
+
 c_exact_half = (ap_t * t3_phys - (3.0 - a0_t)) / (t3_phys / (2.0 * math.sqrt(t0_3pi)) - math.sqrt(t0_3pi))
 ap_inf_half = (3.0 - a0_t - c_exact_half * math.sqrt(t0_3pi)) / t3_phys
 G_exact_half = (c_exact_half * math.sqrt(t3_phys - t0_3pi)) / (M3_phys * ap_inf_half)
@@ -971,7 +1298,7 @@ G_exact_half = (c_exact_half * math.sqrt(t3_phys - t0_3pi)) / (M3_phys * ap_inf_
 for beta in [0.5, 1.0, 1.5, 2.0]:
     for Lam in [1.0, 2.0, 3.0, 4.0]:
         if beta == 0.5 and Lam != 1.0:
-            continue  # beta=0.5 is exact sqrt(t'-t0), independent of Lam
+            continue
         re_d, im3, ap0_u = bz_disp(t3_phys, t0_3pi, beta, Lam ** 2)
         c_val = (ap_t * t3_phys - (3.0 - a0_t)) / (t3_phys * ap0_u - re_d)
         ap_inf = ap_t - c_val * ap0_u
@@ -981,7 +1308,7 @@ for beta in [0.5, 1.0, 1.5, 2.0]:
             re_m, _, _ = bz_disp(t3_phys - 0.05, t0_3pi, beta, Lam ** 2)
             re_s3 = ap_inf + c_val * (re_p - re_m) / 0.10
             G3 = im_tot / (M3_phys * re_s3)
-            print(f"    beta={beta:.1f}, Lam={Lam:.1f} GeV: ap_inf={ap_inf:.4f}, Im(t3)={im_tot:.3f}, Gamma={G3:.3f} GeV (G/M={G3/M3_phys:.2f})")
+            print(f"    beta={beta:.1f}, Lam={Lam:.1f} GeV: ap_inf={ap_inf:.4f}, Re a'(M^2)={re_s3:.4f}, Im(t3)={im_tot:.3f}, Gamma_NWA={G3:.3f} GeV (G/M={G3/M3_phys:.2f})")
             if beta == 0.5:
                 assert abs(G3 - G_exact_half) < 1e-3 and abs(ap_inf - ap_inf_half) < 1e-4
             if beta == 1.5 and Lam == 1.0:

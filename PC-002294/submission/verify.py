@@ -4,9 +4,10 @@ verify.py — Self-contained numerical verification for PC-002294 (PC-2294):
 Upper end of the spin-period distribution of classical X-ray magnetars.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network calls.
-Runtime: ~2-3 minutes. Exits 0 if all physical, mathematical, and statistical assertions pass.
+Runtime: ~2-3 minutes (run with OPENBLAS_NUM_THREADS=1). Exits 0 if all physical,
+mathematical, and statistical assertions pass.
 
-Reproduces every numerical result reported in SOLUTION.md and CHANGES.md:
+Reproduces every numerical result reported in SOLUTION.md, README.md, and CHANGES.md:
   Part 0: Exact force-free spin-down + alignment closed-form implicit solver vs solve_ivp,
           BSk24 vs canonical EOS conventions, 1D Lyutikov+06 6-reflection RCS + Wilms+00 ISM,
           and model-independent crossing times for the 5 brightest high-P*Pdot magnetars.
@@ -15,9 +16,11 @@ Reproduces every numerical result reported in SOLUTION.md and CHANGES.md:
   Part 2: Test of standard 2D dipolar nuclear-pasta braking (Vigano+21 / Ronchi+26):
           primary refitted braking-law tests (M1 & M2 refits, birth parameters inside Ronchi+26
           95% credible intervals) contrasted with fixed Ronchi+26 point-estimate benchmarks
-          (M1_pub, M2_pub, M1_allpop); binomial tail null tests both EXCLUDING the 3 burst-
-          discovered bright SGRs (SGR 1806-20, SGR 1900+14, SGR 0501+4516 -> 0/6 + 0/8 XDINS)
-          and on the full flux-selected persistent sample (0/9 + 0/8 XDINS) and Sx>=1e-11 (0/4 + 0/8).
+          (M1_pub, M2_pub, M1_allpop); UNIFORM P > 12 s binomial / Poisson-binomial tail tests
+          applied identically to magnetars (0/6 burst-free pers-X, 0/9 flux-selected, 0/4 ultra-bright)
+          AND XDINSs (1/8, counting eRASSU J131716.9-402647 at 12.76 s), reporting both the exact
+          combined-count Poisson-binomial P(K_mag + K_XD <= 1) and the separate-channel product
+          P(K_mag = 0, K_XD <= 1), with explicit one-sided and two-sided Gaussian sigma.
   Part 3: Joint unbinned 2D (P, Pdot, channel) inhomogeneous Poisson point-process MLE &
           nested model comparison (M0, M1, M2, M4, M3b_DGP [Colpi+00 / Dall'Osso+12 single-
           exponent dB/dt = -A B^(1+alpha)], M3b [decoupled 2-exponent power law], M3a [B0-dep
@@ -26,11 +29,14 @@ Reproduces every numerical result reported in SOLUTION.md and CHANGES.md:
   Part 4: Exact 16-corner 4-factor counterfactual Shapley decomposition (braking ceiling,
           outburst-rate fading, GBM/BAT survey selection, quiescent thermal cooling) for M3a,
           M3b_DGP, and M3b; kinematic P_inf(B0) scaling, alignment sub-check, and Perera+26 yield.
-  Part 5: Posterior predictive KS tests & 10,000-trial P_max distributions (M1, M2, M4, M3b_DGP, M3b, M3a).
+  Part 5: Posterior predictive KS tests & 10,000-trial P_max distributions (M1, M2, M4, M3b_DGP,
+          M3b, M3a), evaluating P_max(24 mag) at <=12 s and P_max(8 XDINS) at observed <=12.76 s (and <=12 s).
   Part 6: Systematics & robustness sweep (10 variants: alternate Pdot epochs, F_GBM & sub-threshold
           floors, coverage f_cov, burst slope eta_B, canonical EOS, extended +LMC/SMC/+RPP catalog,
           and excluding the 3 burst-triggered SGRs from P1).
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import time
 import numpy as np
 from scipy import integrate, interpolate, optimize, special, stats
@@ -82,6 +88,9 @@ RONCHI_CI95_COL2 = {
 # KDE bandwidth in (log10 P, log10 Pdot) reflecting magnetar timing-noise scatter
 BW_X = 0.12
 BW_Y = 0.25
+
+# Uniform long-period threshold for BOTH magnetars and XDINSs
+P_CUT_UNIFORM = 12.0
 
 # ============================================================================
 # PUBLISHED 2026 OBSERVATIONAL CATALOGS
@@ -575,13 +584,16 @@ OBS_ALT     = build_obs(True,  False, False)
 OBS_EXTRA   = build_obs(False, True,  False)
 OBS_NOBT_P1 = build_obs(False, False, True)   # 6 non-burst pers + 8 XDINS + 18 burst/faint in T
 
-# Verify burst-triggered flags among the 9 Sx>=1e-12 persistent bright magnetars
+# Verify burst-triggered flags among the 9 Sx>=1e-12 persistent bright magnetars and uniform 12 s counts
 PERS_ALL  = [m for m in GAL_MAGNETARS if m[6]]
 PERS_BT   = [m for m in PERS_ALL if m[8]]
 PERS_NOBT = [m for m in PERS_ALL if not m[8]]
 PERS_1E11 = [m for m in PERS_ALL if m[5] >= 1e-11]
+XD_GT12   = [x for x in XDINS_CATALOG if x[1] > P_CUT_UNIFORM]
+MAG_GT12  = [m for m in GAL_MAGNETARS if m[1] > P_CUT_UNIFORM]
 assert len(PERS_ALL) == 9 and len(PERS_BT) == 3 and len(PERS_NOBT) == 6
 assert len(PERS_1E11) == 4 and all(not m[8] for m in PERS_1E11)
+assert len(MAG_GT12) == 0 and len(XD_GT12) == 1 and XD_GT12[0][0] == "eRASSU J1317-4026"
 
 def compute_state(model_kind, decay_params, F_trig=F_GBM_BASE, f_cov=F_COV_BASE,
                   eta_B=ETA_B_GBM, beta_ff=BETA_FF_BSK24, naive_bursts=False):
@@ -702,13 +714,13 @@ def score_birth(state, kde, b, use_radio_prior=True):
     return {
         "ll_P1": lls["P1"], "ll_P2": lls["P2"], "ll_T": lls["T"],
         "ll_P": ll_P, "ll_joint": ll_joint, "log_post": ll_joint + lp,
-        "N_P1": Lams["P1"], "N_P1_gt12": float(np.sum(w_P1[P > 12.0])), "N_P1_gt20": float(np.sum(w_P1[P > 20.0])),
-        "N_P1s": float(np.sum(w_P1s)), "N_P1s_gt12": float(np.sum(w_P1s[P > 12.0])),
-        "N_P1h": float(np.sum(w_P1h)), "N_P1h_gt12": float(np.sum(w_P1h[P > 12.0])),
-        "N_P2": Lams["P2"], "N_P2_gt13": float(np.sum(w_P2[P > 13.0])), "N_P2_gt20": float(np.sum(w_P2[P > 20.0])),
-        "N_T":  Lams["T"],  "N_T_gt12":  float(np.sum(w_T[P > 12.0])),  "N_T_gt20":  float(np.sum(w_T[P > 20.0])),
+        "N_P1": Lams["P1"], "N_P1_gt12": float(np.sum(w_P1[P > P_CUT_UNIFORM])), "N_P1_gt20": float(np.sum(w_P1[P > 20.0])),
+        "N_P1s": float(np.sum(w_P1s)), "N_P1s_gt12": float(np.sum(w_P1s[P > P_CUT_UNIFORM])),
+        "N_P1h": float(np.sum(w_P1h)), "N_P1h_gt12": float(np.sum(w_P1h[P > P_CUT_UNIFORM])),
+        "N_P2": Lams["P2"], "N_P2_gt12": float(np.sum(w_P2[P > P_CUT_UNIFORM])), "N_P2_gt20": float(np.sum(w_P2[P > 20.0])),
+        "N_T":  Lams["T"],  "N_T_gt12":  float(np.sum(w_T[P > P_CUT_UNIFORM])),  "N_T_gt20":  float(np.sum(w_T[P > 20.0])),
         "N_mag": Lams["P1"] + Lams["T"],
-        "N_mag_gt12": float(np.sum(w_mag[P > 12.0])), "N_mag_gt20": float(np.sum(w_mag[P > 20.0])),
+        "N_mag_gt12": float(np.sum(w_mag[P > P_CUT_UNIFORM])), "N_mag_gt20": float(np.sum(w_mag[P > 20.0])),
         "N_young": float(np.sum(w_mag[ag < 2e3])),
         "P_mag_med": float(np.interp(0.5, cdf_m, Po)), "P_mag_90": float(np.interp(0.9, cdf_m, Po)),
         "P_xdins_90": float(np.interp(0.9, cdf_x, Po)),
@@ -757,18 +769,44 @@ def opt_birth(state, obs, use_radio_prior=True):
             best = res
     return best.x, score_birth(state, kde, best.x, use_radio_prior=use_radio_prior)
 
-def binomial_tail_stats(d):
+def binomial_tail_stats_uniform12(d):
+    """Exact binomial & Poisson-binomial tail tests at a UNIFORM P > 12 s cut
+    for BOTH magnetars (0 observed > 12 s) AND XDINSs (1 of 8 observed > 12 s,
+    counting eRASSU J131716.9-402647 at P = 12.757 s).
+
+    Reports BOTH:
+      - Primary combined-count Poisson-binomial p-value:
+          P(K_mag + K_XD <= 1) = P(0,0) + P(0,1) + P(1,0)
+        (exact one-sided lower-tail p-value for observing <= 1 source > 12 s
+         across the combined n_mag + 8 sample)
+      - Separate-channel rectangular joint product:
+          P(K_mag = 0 AND K_XD <= 1) = P(K_mag = 0) * P(K_XD <= 1)
+    """
     f_p1s = d["N_P1s_gt12"] / max(d["N_P1s"], 1e-30)
     f_p1h = d["N_P1h_gt12"] / max(d["N_P1h"], 1e-30)
-    f_p2  = d["N_P2_gt13"]  / max(d["N_P2"],  1e-30)
-    p_xd8   = (1.0 - f_p2)**8
-    p_p6    = (1.0 - f_p1s)**6   # 6 non-burst-discovered persistent bright magnetars
-    p_p9    = (1.0 - f_p1s)**9   # all 9 Sx>=1e-12 flux-selected (incl. 3 burst-triggered SGRs)
-    p_p4    = (1.0 - f_p1h)**4   # 4 ultra-bright Sx>=1e-11 (all 4 persistent-X-ray-discovered)
+    f_p2  = d["N_P2_gt12"]  / max(d["N_P2"],  1e-30)
+
+    p_xd0    = (1.0 - f_p2)**8
+    p_xd1    = 8.0 * f_p2 * (1.0 - f_p2)**7
+    p_xd_le1 = p_xd0 + p_xd1
+
+    def pair(n_m, f_m):
+        pm0 = (1.0 - f_m)**n_m
+        pm1 = n_m * f_m * (1.0 - f_m)**(n_m - 1)
+        p_tot_le1 = pm0 * p_xd0 + pm0 * p_xd1 + pm1 * p_xd0
+        p_sep     = pm0 * p_xd_le1
+        return pm0, p_tot_le1, p_sep
+
+    p_p6, p_tot_6_8, p_sep_6_8 = pair(6, f_p1s)  # 6 persistent-X-ray-discovered magnetars + 8 XDINSs
+    p_p9, p_tot_9_8, p_sep_9_8 = pair(9, f_p1s)  # all 9 Sx>=1e-12 flux-selected + 8 XDINSs
+    p_p4, p_tot_4_8, p_sep_4_8 = pair(4, f_p1h)  # 4 ultra-bright Sx>=1e-11 (all pers-X) + 8 XDINSs
+
     return {
         "f_p1s": f_p1s, "f_p1h": f_p1h, "f_p2": f_p2,
-        "p_xd8": p_xd8, "p_p6": p_p6, "p_p9": p_p9, "p_p4": p_p4,
-        "p_6_8": p_p6 * p_xd8, "p_9_8": p_p9 * p_xd8, "p_4_8": p_p4 * p_xd8,
+        "p_xd_le1": p_xd_le1, "p_p6": p_p6, "p_p9": p_p9, "p_p4": p_p4,
+        "p_tot_6_8": p_tot_6_8, "p_sep_6_8": p_sep_6_8,
+        "p_tot_9_8": p_tot_9_8, "p_sep_9_8": p_sep_9_8,
+        "p_tot_4_8": p_tot_4_8, "p_sep_4_8": p_sep_4_8,
     }
 
 def burst_free_14_shape_ll(state, bx):
@@ -789,7 +827,7 @@ def burst_free_14_shape_ll(state, bx):
 # PART 2: TEST OF STANDARD 2D DIPOLAR NUCLEAR-PASTA BRAKING (REFITS vs FIXED)
 # ============================================================================
 print("\n========================================================================")
-print("PART 2: STANDARD 2D DIPOLAR PASTA TESTS (REFITTED BRAKING LAW vs FIXED)")
+print("PART 2: STANDARD 2D DIPOLAR PASTA TESTS (UNIFORM P > 12 s CUT)")
 print("========================================================================")
 st_M1 = compute_state('M1', [])
 st_M2 = compute_state('M2', [])
@@ -816,25 +854,35 @@ for lbl, bx in [("M1 refit", bx_M1), ("M2 refit", bx_M2)]:
           f"[{RONCHI_CI95_COL2['w_B'][0]:.2f},{RONCHI_CI95_COL2['w_B'][1]:.2f}]: {in_mu and in_sig and in_w}")
     assert in_mu and in_sig and in_w
 
-print("\n  Persistent bright (Sx>=1e-12) discovery audit:")
-print(f"    All 9 flux-selected:        {[m[0] for m in PERS_ALL]}")
+print("\n  Persistent bright (Sx>=1e-12) discovery audit & uniform P > 12 s counts:")
+print(f"    All 9 flux-selected:        {[m[0] for m in PERS_ALL]} (0/9 > 12 s)")
 print(f"    3 burst-triggered SGRs:     {[m[0] for m in PERS_BT]}")
-print(f"    6 persistent-X-discovered:  {[m[0] for m in PERS_NOBT]}")
-print(f"    4 ultra-bright (>=1e-11):   {[m[0] for m in PERS_1E11]} (all 4 persistent-X-discovered)")
+print(f"    6 persistent-X-discovered:  {[m[0] for m in PERS_NOBT]} (0/6 > 12 s)")
+print(f"    4 ultra-bright (>=1e-11):   {[m[0] for m in PERS_1E11]} (0/4 > 12 s, all pers-X)")
+print(f"    8 thermally disc. XDINSs:   1/8 > 12 s ({XD_GT12[0][0]} at P = {XD_GT12[0][1]:.3f} s)")
+
+def _sig1(p):
+    return float(stats.norm.isf(p))
+
+def _sig2(p):
+    return float(stats.norm.isf(p / 2.0))
 
 def print_tail_row(label, d):
-    bt = binomial_tail_stats(d)
-    sig_68 = stats.norm.isf(bt["p_6_8"] / 2.0)
-    sig_98 = stats.norm.isf(bt["p_9_8"] / 2.0)
-    sig_48 = stats.norm.isf(bt["p_4_8"] / 2.0)
+    bt = binomial_tail_stats_uniform12(d)
     print(f"\n  [{label}]")
     print(f"    N_mag={d['N_mag']:.2f} (>12s: {d['N_mag_gt12']:.2f}, >20s: {d['N_mag_gt20']:.2f}) | Young(<2kyr)={d['N_young']:.2f}")
     print(f"    Sharp Sx>=1e-12: N={d['N_P1s']:.2f} (>12s: {d['N_P1s_gt12']:.2f}, f={100*bt['f_p1s']:.1f}%) | "
           f"Sx>=1e-11: N={d['N_P1h']:.2f} (f={100*bt['f_p1h']:.1f}%) | "
-          f"XDINS: N={d['N_P2']:.2f} (>13s: {d['N_P2_gt13']:.2f}, f={100*bt['f_p2']:.1f}%)")
-    print(f"    Burst-free binomial (0/6 pers-X >12s & 0/8 XDINS >13s): p_pers6={bt['p_p6']:.3e}, p_XD8={bt['p_xd8']:.3e}, p_joint={bt['p_6_8']:.3e} ({sig_68:.2f} sigma)")
-    print(f"    Flux-selected binom (0/9 pers   >12s & 0/8 XDINS >13s): p_pers9={bt['p_p9']:.3e}, p_XD8={bt['p_xd8']:.3e}, p_joint={bt['p_9_8']:.3e} ({sig_98:.2f} sigma)")
-    print(f"    Ultra-bright binom  (0/4 >=1e-11>12s & 0/8 XDINS >13s): p_pers4={bt['p_p4']:.3e}, p_XD8={bt['p_xd8']:.3e}, p_joint={bt['p_4_8']:.3e} ({sig_48:.2f} sigma)")
+          f"XDINS: N={d['N_P2']:.2f} (>12s: {d['N_P2_gt12']:.2f}, f={100*bt['f_p2']:.1f}%)")
+    print(f"    Burst-free  6+8 (0/6 + 1/8 >12s): p_m0={bt['p_p6']:.4f}, p_XD<=1={bt['p_xd_le1']:.4f} | "
+          f"P(K_tot<=1)={bt['p_tot_6_8']:.4e} ({_sig1(bt['p_tot_6_8']):.2f}sig 1s / {_sig2(bt['p_tot_6_8']):.2f}sig 2s) | "
+          f"P(0/6,<=1/8)={bt['p_sep_6_8']:.4e} ({_sig1(bt['p_sep_6_8']):.2f}sig 1s)")
+    print(f"    Flux-sel.   9+8 (0/9 + 1/8 >12s): p_m0={bt['p_p9']:.4f}, p_XD<=1={bt['p_xd_le1']:.4f} | "
+          f"P(K_tot<=1)={bt['p_tot_9_8']:.4e} ({_sig1(bt['p_tot_9_8']):.2f}sig 1s / {_sig2(bt['p_tot_9_8']):.2f}sig 2s) | "
+          f"P(0/9,<=1/8)={bt['p_sep_9_8']:.4e} ({_sig1(bt['p_sep_9_8']):.2f}sig 1s)")
+    print(f"    Ultra-brt   4+8 (0/4 + 1/8 >12s): p_m0={bt['p_p4']:.4f}, p_XD<=1={bt['p_xd_le1']:.4f} | "
+          f"P(K_tot<=1)={bt['p_tot_4_8']:.4e} ({_sig1(bt['p_tot_4_8']):.2f}sig 1s / {_sig2(bt['p_tot_4_8']):.2f}sig 2s) | "
+          f"P(0/4,<=1/8)={bt['p_sep_4_8']:.4e} ({_sig1(bt['p_sep_4_8']):.2f}sig 1s)")
     return bt
 
 bt_M1    = print_tail_row("PRIMARY BRAKING TEST — M1 refit (Std pasta + naive 100% bursts)", d_M1)
@@ -848,10 +896,11 @@ br_imp_M2 = BR_CENTURY * 29.0 / (d_M2pub["N_mag"] + d_M2pub["N_P2"])
 print(f"\n  Ronchi+26 col.2 fixed benchmark diagnostics: Young={d_M1pub['N_young']:.2f} [2609: 8+-5], "
       f"XDINS={d_M1pub['N_P2']:.2f} [2609: 4+-3], Implied X-ray BR: M1_pub={br_imp_M1:.2f}/cent [2609: 1.3+-0.9], M2_pub={br_imp_M2:.2f}/cent")
 
-# Assertions matching exact refit and fixed-point numbers
+# Assertions matching exact uniform-12 s refit and fixed-point numbers
 assert 6.5 <= d_M1["N_mag_gt12"] <= 7.5 and 6.3 <= d_M2["N_mag_gt12"] <= 7.3
-assert 5.0e-3 <= bt_M1["p_9_8"] <= 1.0e-2 and 1.0e-2 <= bt_M1["p_6_8"] <= 2.5e-2
-assert 1.0e-5 <= bt_M1pub["p_6_8"] <= 2.5e-5 and bt_M1pub["p_9_8"] < 2e-6
+assert 0.060 <= bt_M1["p_tot_6_8"] <= 0.070 and 0.034 <= bt_M2["p_tot_6_8"] <= 0.042
+assert 0.042 <= bt_M1["p_sep_6_8"] <= 0.052 and 0.024 <= bt_M2["p_sep_6_8"] <= 0.032
+assert 1.0e-4 <= bt_M1pub["p_tot_6_8"] <= 2.5e-4 and 1.0e-5 <= bt_M1pub["p_tot_9_8"] <= 2.0e-5
 assert 4.0 <= d_M1pub["N_young"] <= 10.0 and 0.6 <= br_imp_M1 <= 2.2
 
 # ============================================================================
@@ -887,14 +936,14 @@ for mk in ('M0', 'M1', 'M2', 'M4', 'M3b_DGP', 'M3b', 'M3a'):
     bx, det = (bx_M1, d_M1) if mk == 'M1' else ((bx_M2, d_M2) if mk == 'M2' else opt_birth(st, OBS_MAIN, use_radio_prior=True))
     bx_u, det_u = opt_birth(st, OBS_MAIN, use_radio_prior=False)
     s1_bf, s2_bf, s14_bf = burst_free_14_shape_ll(st, bx)
-    bt_m = binomial_tail_stats(det)
+    bt_m = binomial_tail_stats_uniform12(det)
     FITS[mk] = (bx, DECAY_OPT[mk], det, st, det_u, (s1_bf, s2_bf, s14_bf), bt_m)
     k = K_PARAMS[mk]
     aic = 2*k - 2*det["ll_joint"]
     bic = k*np.log(32.0) - 2*det["ll_joint"]
     print(f"  {LABELS[mk]:42s} | ll={det['ll_joint']:7.2f} (lpost={det['log_post']:7.2f}, P1+P2={det['ll_P']:6.2f} [P1={det['ll_P1']:6.2f}, P2={det['ll_P2']:5.2f}], T={det['ll_T']:6.2f}) | AIC={aic:6.2f} BIC={bic:6.2f} | ll_unconstr={det_u['ll_joint']:6.2f}")
-    print(f"    birth={np.round(bx,3)} decay={DECAY_OPT[mk]} | N_P1={det['N_P1']:4.1f}(>12:{det['N_P1_gt12']:.2f}) N_P2={det['N_P2']:4.1f}(>13:{det['N_P2_gt13']:.2f}) N_T={det['N_T']:4.1f}(>12:{det['N_T_gt12']:.2f}) | Mag={det['N_mag']:4.1f}(>12:{det['N_mag_gt12']:.2f}, >20:{det['N_mag_gt20']:.4f}) Yng={det['N_young']:.2f}")
-    print(f"    BF14_shape={s14_bf:6.2f} (6-pers={s1_bf:6.2f}, 8-XD={s2_bf:6.2f}) | f_P1s={100*bt_m['f_p1s']:.1f}% f_XD={100*bt_m['f_p2']:.1f}% binom p(6+8/9+8/4+8)={bt_m['p_6_8']:.3e}/{bt_m['p_9_8']:.3e}/{bt_m['p_4_8']:.3e} | P_mag(50/90)={det['P_mag_med']:.2f}/{det['P_mag_90']:.2f}s | d_T(lo/hi)={det['d_T_lowB']:.2f}/{det['d_T_hiB']:.2f}kpc | XMM(>20s)={100*det['xmm_f_gt20']:.1f}%")
+    print(f"    birth={np.round(bx,3)} decay={DECAY_OPT[mk]} | N_P1={det['N_P1']:4.1f}(>12:{det['N_P1_gt12']:.2f}) N_P2={det['N_P2']:4.1f}(>12:{det['N_P2_gt12']:.2f}) N_T={det['N_T']:4.1f}(>12:{det['N_T_gt12']:.2f}) | Mag={det['N_mag']:4.1f}(>12:{det['N_mag_gt12']:.2f}, >20:{det['N_mag_gt20']:.4f}) Yng={det['N_young']:.2f}")
+    print(f"    BF14_shape={s14_bf:6.2f} (6-pers={s1_bf:6.2f}, 8-XD={s2_bf:6.2f}) | f_P1s(>12)={100*bt_m['f_p1s']:.1f}% f_XD(>12)={100*bt_m['f_p2']:.1f}% P(K_tot<=1)[6+8/9+8/4+8]={bt_m['p_tot_6_8']:.3e}/{bt_m['p_tot_9_8']:.3e}/{bt_m['p_tot_4_8']:.3e} | P_mag(50/90)={det['P_mag_med']:.2f}/{det['P_mag_90']:.2f}s | d_T(lo/hi)={det['d_T_lowB']:.2f}/{det['d_T_hiB']:.2f}kpc | XMM(>20s)={100*det['xmm_f_gt20']:.1f}%")
 
 # Local interior optimality stencil verification around BOTH M3a and M3b_DGP MLEs!
 lp_m3a = FITS['M3a'][2]["log_post"]
@@ -1154,6 +1203,7 @@ print("PART 5: POSTERIOR PREDICTIVE GOODNESS-OF-FIT (KS & 10,000-TRIAL P_max)")
 print("========================================================================")
 obs_P_mag = np.array([m[1] for m in GAL_MAGNETARS])
 obs_P_xd  = np.array([x[1] for x in XDINS_CATALOG])
+P_XD_OBS_MAX = float(np.max(obs_P_xd))  # 12.757 s (eRASSU J131716.9-402647)
 rng_ppc   = np.random.default_rng(777)
 
 ppc_res = {}
@@ -1170,10 +1220,10 @@ for mk in ('M1', 'M2', 'M4', 'M3b_DGP', 'M3b', 'M3a'):
     ks_x, p_ksx = stats.kstest(obs_P_xd,  lambda x: np.interp(x, Po, cdf_x))
     pm = rng_ppc.choice(P, size=(10000, 24), p=w_mag/np.sum(w_mag)).max(axis=1)
     px = rng_ppc.choice(P, size=(10000, 8),  p=w_xd/np.sum(w_xd)).max(axis=1)
-    ppc_res[mk] = (p_ksm, float(np.median(pm)), float(np.mean(pm <= 12.0)), float(np.median(px)), float(np.mean(px <= 13.0)))
+    ppc_res[mk] = (p_ksm, float(np.median(pm)), float(np.mean(pm <= 12.0)), float(np.median(px)), float(np.mean(px <= P_XD_OBS_MAX)))
     print(f"  {mk:7s}: KS_mag D={ks_m:.3f} (p={p_ksm:.3f}), KS_XDINS D={ks_x:.3f} (p={p_ksx:.3f}) | "
           f"P_max(24 mag)={np.median(pm):5.2f}s [5-95%: {np.percentile(pm,5):4.1f}-{np.percentile(pm,95):5.1f}s], P(<=12s)={100*np.mean(pm<=12):4.1f}% | "
-          f"P_max(8 XD)={np.median(px):5.2f}s, P(<=13s)={100*np.mean(px<=13):4.1f}%")
+          f"P_max(8 XD)={np.median(px):5.2f}s, P(<=12.76s)={100*np.mean(px<=P_XD_OBS_MAX):4.1f}%, P(<=12s)={100*np.mean(px<=12):4.1f}%")
 assert ppc_res['M1'][2] < 0.005 and ppc_res['M2'][2] < 0.005 and ppc_res['M4'][2] < 0.03
 assert ppc_res['M3a'][2] > 0.45 and ppc_res['M3b_DGP'][2] > 0.30 and ppc_res['M3a'][0] > 0.15 and ppc_res['M3b_DGP'][0] > 0.50
 

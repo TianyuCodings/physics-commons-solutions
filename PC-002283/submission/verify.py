@@ -11,8 +11,14 @@ primary arXiv TeX/data sources opened locally (listed in SOLUTION.md ## Sources)
 import base64
 import json
 import math
+import os
 import time
 import zlib
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import numpy as np
 from scipy import integrate, optimize, stats
 
@@ -802,13 +808,28 @@ ZTF_2D = dict(
     beta=(3.05, 0.06),
 )
 
-# 11. High-rho_c (near-M_Ch) nucleosynthesis & nebular upper bounds on f_2:
-HIGH_RHOC_CAPS = [
-    ("Flors+20 (nebular [Ni II]/[Fe II], N=58)", 0.11),
-    ("Bravo+22 (54Cr/50Ti, all SNe Ia)",         0.20),
-    ("Eitner+20 (NLTE Galactic [Mn/Fe])",        0.25),
-    ("Bravo+22 (54Cr/50Ti, normal SNe Ia)",      0.26),
+# 11. Stated high-rho_c (near-M_Ch) nucleosynthesis UPPER LIMITS on f_2 (Bravo et al. 2022, arXiv:2209.04020):
+#     NOTE: Flors et al. (2020, 11% of 58-SN nebular Ni/Fe posterior overlapping M_Ch DDT predictions) and
+#     Eitner et al. (2020, ~25% near-M_Ch still required in 1D NLTE GCE for solar [Mn/Fe]) are NOT stated
+#     upper limits and are NOT used to derive f_3 lower bounds or exclusions.
+BRAVO22_UPPER_LIMITS = [
+    ("Bravo+22 (54Cr/50Ti, all SNe Ia)",    0.20),
+    ("Bravo+22 (54Cr/50Ti, normal SNe Ia)", 0.26),
 ]
+
+# 11b. Sim et al. (2013, arXiv:1308.4833), Table 1 (3D DDT models of Seitenzahl+13, normal/bright M_Ni >= 0.50):
+#      Columns: (name, M_WD_Msun, Ek_foe, M_Ni56_Msun)
+SIM13_3D_DDT_NORM = [
+    ("N20",   1.400, 1.52, 0.77),
+    ("N100H", 1.416, 1.53, 0.69),
+    ("N40",   1.400, 1.47, 0.65),
+    ("N100",  1.400, 1.46, 0.60),
+    ("N150",  1.400, 1.41, 0.56),
+    ("N100L", 1.361, 1.37, 0.53),
+    ("N300C", 1.400, 1.42, 0.51),
+]
+#      Pakmor et al. (2012, arXiv:1201.5123): 1.1+0.9 Msun violent merger (~0.03 Msun lost on grid -> 1.97 Msun, E_K=1.7 foe)
+PAKMOR12_MERGER = ("1.1+0.9 violent merger", 1.97, 1.70, 0.62)
 
 
 # 12. Kushnir et al. (2013, arXiv:1303.1180), Table 1: Total ejecta kinetic energy E_tot [1e51 erg]
@@ -915,10 +936,10 @@ def wd_binding_energy_foe(M_target_msun):
         m0 = (4.0/3.0) * np.pi * r0**3 * rho0
         U0 = (4.0/3.0) * np.pi * r0**3 * u_of_x(x0)
         W0 = -(3.0/5.0) * G_CGS * m0 * m0 / r0
-        sol = integrate.solve_ivp(rhs, [r0, 6e9], [m0, x0, U0, W0], events=surface, rtol=1e-8, atol=1e-10, max_step=2e7)
+        sol = integrate.solve_ivp(rhs, [r0, 6e9], [m0, x0, U0, W0], events=surface, rtol=1e-8, atol=1e-10)
         m_end, _, U_end, W_end = sol.y[:, -1]
         return m_end / MSUN_G, -(U_end + W_end) / FOE_ERG, sol.t[-1] / 1e5, B_CH_MUE2 * x0**3
-    x_sol = optimize.brentq(lambda x: integrate_wd(x)[0] - M_target_msun, 0.25, 16.0)
+    x_sol = optimize.brentq(lambda x: integrate_wd(x)[0] - M_target_msun, 1.0, 12.0, xtol=1e-5)
     return integrate_wd(x_sol)
 
 
@@ -945,6 +966,11 @@ def run_module1():
     c_unif = exact_t0_from_cells(ve_u * 1e9, dm_u, np.ones(N_grid))["C_geom"]
     assert abs(c_unif - 0.675) < 5e-4, f"Uniform sphere C_geom={c_unif} != 0.675"
 
+    # Benchmark 1b: Uniform sphere, central point 56Ni (Sarin+26 Eq. 4 geometry) -> C_geom = 9/10 = 0.900
+    xni_u0 = np.zeros(N_grid); xni_u0[0] = 1.0
+    c_unif_pt = exact_t0_from_cells(ve_u * 1e9, dm_u, xni_u0)["C_geom"]
+    assert abs(c_unif_pt - 0.900) < 1e-3, f"Uniform sphere central-point C_geom={c_unif_pt} != 0.900"
+
     # Benchmark 2: Exponential ejecta, uniform 56Ni -> C_geom = 1.000 identically!
     ve_e = np.linspace(0.0, 24.0, N_grid + 1)
     vm_e = 0.5 * (ve_e[:-1] + ve_e[1:])
@@ -959,7 +985,7 @@ def run_module1():
     assert abs(c_exp_pt - 3.0) < 0.03, f"Exponential central-point C_geom={c_exp_pt} != 3.0"
 
     print(f"Kernel vs ray-tracing diff: {abs(L_kern - L_ray):.2e}")
-    print(f"Analytic benchmarks: C_geom(unif, f=1)={c_unif:.5f} (exact 0.675), "
+    print(f"Analytic benchmarks: C_geom(unif, f=1)={c_unif:.5f} (exact 0.675), C_geom(unif, f->0)={c_unif_pt:.5f} (exact 0.900), "
           f"C_geom(exp, f=1)={c_exp_unif:.5f} (exact 1.000), C_geom(exp, f->0)={c_exp_pt:.4f} (exact 3.000)")
 
     cum_e = np.cumsum(dm_e) / np.sum(dm_e)
@@ -1076,18 +1102,65 @@ def run_module1():
                 if co == "50/50" and abs(mwd - 1.10) < 1e-4:
                     assert abs(t0_pred - 30.46) < 0.7
 
-    # Velocity-mass identity: explicitly show C_geom degeneracy (C_geom=1.05 vs collision-like C_geom=1.32)
-    print("\nExact velocity-mass identity M_ej = (2*pi / (kappa * C_geom)) * v_rms^2 * t_0^2:")
-    for lbl, t0d, vk, cg in [
-        ("Faint obs mean  (t0=32.31d, v=10000, Cg=1.18)", 32.31, 10000.0, 1.18),
-        ("Bright obs mean (t0=40.07d, v=10500, Cg=1.05)", 40.07, 10500.0, 1.05),
-        ("Bright obs mean (t0=40.07d, v=11000, Cg=1.05)", 40.07, 11000.0, 1.05),
-        ("Upper bright    (t0=43.25d, v=10500, Cg=1.05)", 43.25, 10500.0, 1.05),
-        ("Bright high-Cg  (t0=40.07d, v=10500, Cg=1.32)", 40.07, 10500.0, 1.32),
-        ("Bright high-Cg  (t0=40.07d, v=11000, Cg=1.32)", 40.07, 11000.0, 1.32),
+    # 1e. Velocity-mass identity: Sarin+26 uniform-sphere parameter audit & conditional M_ej(v_rms, C_geom) (Req. 2)
+    def mej_inv(t0d, vk, cg, kap=kappa):
+        return (2.0 * math.pi / (kap * cg)) * (vk * 1e5)**2 * (t0d * DAY_S)**2 / MSUN_G
+    def vrms_of(ek_foe, m_msun):
+        return math.sqrt(2.0 * ek_foe * FOE_ERG / (m_msun * MSUN_G)) / 1e5
+
+    print("\nSarin+26 one-zone uniform-sphere velocity parameter audit (Eq. 4: A_gamma = 3*kappa_g*M/(4*pi*v_ej^2*t^2)):")
+    v_sarin_fit = 11060.0
+    v_sarin_rms = math.sqrt(3.0 / 5.0) * v_sarin_fit
+    m_sarin_105 = mej_inv(40.07, v_sarin_rms, 1.05, kappa)
+    m_sarin_090 = mej_inv(40.07, v_sarin_rms, 0.90, kappa)
+    m_sarin_090_k03 = mej_inv(40.07, v_sarin_rms, 0.90, 0.030)
+    m_sarin_132 = mej_inv(40.07, v_sarin_rms, 1.32, kappa)
+    # Verify exact algebraic identity: Eq. 4 direct inversion M = 4*pi*v_ej^2*t0^2/(3*kappa) == mej_inv(..., C_geom=0.90)
+    m_eq4_direct = (4.0 * math.pi / (3.0 * kappa)) * (v_sarin_fit * 1e5)**2 * (40.07 * DAY_S)**2 / MSUN_G
+    assert abs(m_sarin_090 - m_eq4_direct) < 1e-12
+    assert abs(v_sarin_rms - 8567.04) < 0.5 and abs(m_sarin_105 - 1.059) < 0.005
+    print(f"  Sarin+26 mean fitted v_ej = {v_sarin_fit:.0f} km/s -> uniform-sphere v_rms = sqrt(3/5)*v_ej = {v_sarin_rms:.0f} km/s")
+    print(f"  At t0=40.07 d (kappa_eff=0.025): M_ej(C_geom=1.05) = {m_sarin_105:.3f} Msun | "
+          f"M_ej(C_geom=0.90, Eq.4) = {m_sarin_090:.3f} Msun ({m_sarin_090_k03:.3f} at kappa_g=0.030) | "
+          f"M_ej(C_geom=1.32) = {m_sarin_132:.3f} Msun")
+
+    print("\nPublished explosion-model v_rms = sqrt(2*E_K/M_ej) benchmarks (normal/bright M_Ni >= 0.45 Msun):")
+    v_b17_ddc = [vrms_of(r[3], r[2]) for r in BLONDIN17_TAB1 if r[0] == "DDC" and r[4] >= 0.45]
+    v_b17_pdd = [vrms_of(r[3], r[2]) for r in BLONDIN17_TAB1 if r[0] == "PDDEL" and r[4] >= 0.45]
+    v_b17_sch = [vrms_of(r[3], r[2]) for r in BLONDIN17_TAB1 if r[0] == "SCH" and r[4] >= 0.45]
+    v_sim13   = [vrms_of(r[2], r[1]) for r in SIM13_3D_DDT_NORM]
+    v_s21_50  = [vrms_of(r[3], r[1]) for r in SHEN21A_TAB1 if r[0] == "50/50" and r[1] >= 1.0]
+    v_s21_30  = [vrms_of(r[3], r[1]) for r in SHEN21A_TAB1 if r[0] == "30/70" and r[1] >= 1.0]
+    v_b22_138 = [vrms_of(r[4], 1.38) for r in BRAVO22_TAB1]
+    v_b22_140 = [vrms_of(r[4], 1.40) for r in BRAVO22_TAB1]
+    v_p12     = vrms_of(PAKMOR12_MERGER[2], PAKMOR12_MERGER[1])
+    v_p22_2e  = vrms_of(1.90 - (ebind[1.05] + ebind[0.70]), 1.75)
+    v_p22_1e  = vrms_of(1.40 - ebind[1.05], 1.09)
+    print(f"  Wygoda+19a WD1.0-1.1 (exact profiles)     : {wd_res['WD1.0']['v_rms']:.0f}-{wd_res['WD1.1']['v_rms']:.0f} km/s")
+    print(f"  Wygoda+19a DDC15-DDC0 (exact profiles)    : {ddc_res['DDC15']['v_rms']:.0f}-{ddc_res['DDC0']['v_rms']:.0f} km/s")
+    print(f"  Blondin+17 SCH4p5-7p0 / DDC15-0 / PDDEL4-1: {min(v_b17_sch):.0f}-{max(v_b17_sch):.0f} / {min(v_b17_ddc):.0f}-{max(v_b17_ddc):.0f} / {min(v_b17_pdd):.0f}-{max(v_b17_pdd):.0f} km/s")
+    print(f"  Sim+13 3D DDT (N300C-N20; N100)           : {min(v_sim13):.0f}-{max(v_sim13):.0f} km/s (N100={vrms_of(1.46,1.400):.0f})")
+    print(f"  Shen+21a 1.0-1.1 Msun (50/50 | 30/70 C/O) : {min(v_s21_50):.0f}-{max(v_s21_50):.0f} | {min(v_s21_30):.0f}-{max(v_s21_30):.0f} km/s")
+    print(f"  Bravo+22 URCA DDT (M=1.38-1.40 Msun)      : {min(v_b22_140):.0f}-{max(v_b22_138):.0f} km/s")
+    print(f"  Kushnir+13 collisions (<1.5 | >=1.5 Msun) : mean {np.mean([r[5] for r in coll_lo_stats]):.0f} | {np.mean([r[5] for r in coll_hi_stats]):.0f} km/s")
+    print(f"  Pakmor+12 1.1+0.9 violent merger (1.97 M) : {v_p12:.0f} km/s")
+    print(f"  Pakmor+22 TwoExpl (1.75 M) / OneExpl (1.09): ~{v_p22_2e:.0f} / ~{v_p22_1e:.0f} km/s (Delta E_nuc - |E_bind|)")
+
+    print("\nConditional velocity-mass inversion M_ej = (2*pi / (kappa_eff * C_geom)) * v_rms^2 * t_0^2:")
+    print(f"  Faint obs mean (t0=32.31 d, C_geom=1.18): v_rms=9522-10378 km/s (WD0.8-0.9) -> M_ej = "
+          f"{mej_inv(32.31, wd_res['WD0.8']['v_rms'], 1.18):.3f}-{mej_inv(32.31, wd_res['WD0.9']['v_rms'], 1.18):.3f} Msun "
+          f"({mej_inv(32.31, 10000.0, 1.18):.3f} at 10000 km/s)")
+    print(f"  {'Assumed v_rms (benchmark)':45s} | {'C_g=0.90':>8s} | {'C_g=1.05':>8s} | {'C_g=1.32':>8s}")
+    for lbl, vk in [
+        ("8,567 km/s (Sarin+26 unif. sphere sqrt(3/5))", v_sarin_rms),
+        ("9,300 km/s (Pakmor+12 violent merger)",       9300.0),
+        ("9,800 km/s (PDDEL / Bravo+22 / Pakmor+22)",   9800.0),
+        ("10,250 km/s (Sim+13 N100 / DDC15)",           10250.0),
+        ("10,500 km/s (DDC0 / 30/70 sub-MCh / coll)",   10500.0),
+        ("11,000 km/s (50/50 WD1.0-1.1 / SCH6-7)",      11000.0),
+        ("11,200 km/s (Shen+21a 50/50 1.10 Msun)",      11200.0),
     ]:
-        mej = (2.0*math.pi / (kappa * cg)) * (vk*1e5)**2 * (t0d*DAY_S)**2 / MSUN_G
-        print(f"  {lbl:49s} -> M_ej = {mej:.3f} Msun")
+        print(f"  {lbl:45s} | {mej_inv(40.07, vk, 0.90):8.3f} | {mej_inv(40.07, vk, 1.05):8.3f} | {mej_inv(40.07, vk, 1.32):8.3f}")
     for m_test in [1.05, 1.10, 1.41, 1.75]:
         v_req = math.sqrt(m_test * MSUN_G * kappa * 1.05 / (2.0*math.pi)) / (40.07 * DAY_S) / 1e5
         ek_req = 0.5 * m_test * MSUN_G * (v_req*1e5)**2 / FOE_ERG
@@ -1103,11 +1176,12 @@ def run_module1():
         mige = min(mtot - mco, 1.08 * mni)
         mime = max(0.0, mtot - mige - mco)
         ek_2 = q50_ni * mige + q50_si * mime - (ebind[mp] + ebind[mc])
+        v_2  = vrms_of(ek_2, mtot)
         t0_c100 = math.sqrt(kappa * 1.00 * (mtot*MSUN_G)**2 / (4.0*math.pi*ek_2*FOE_ERG)) / DAY_S
         t0_c115 = math.sqrt(kappa * 1.15 * (mtot*MSUN_G)**2 / (4.0*math.pi*ek_2*FOE_ERG)) / DAY_S
         key = f"{mp:.2f}+{mc:.2f}"
         pmni, pt0 = b24_pub[key]
-        print(f"  Boos+24 {key} (M_tot={mtot:.2f}): energetics t0={t0_c100:.1f}-{t0_c115:.1f} d | published Fig. 20: M_Ni={pmni:.3f}, t0={pt0:.2f} d")
+        print(f"  Boos+24 {key} (M_tot={mtot:.2f}, E_K~{ek_2:.2f} foe, v_rms~{v_2:.0f} km/s): energetics t0={t0_c100:.1f}-{t0_c115:.1f} d | published Fig. 20: M_Ni={pmni:.3f}, t0={pt0:.2f} d")
     print(f"  Boos+24 1.10+1.00 (quad_int, M_tot=2.10): published Fig. 20: M_Ni=1.400, t0=40.78 d (trip_dir: M_Ni=1.337, t0=45.77 d)")
     print(f"  Boos+24 1.00+0.40 (trip_He,  M_tot=1.40): published Fig. 20: M_Ni=0.653, t0=33.59 d")
     print(f"  Pakmor+22 1.05+0.70 (TwoExpl, M_tot=1.75): published Sec. 4.4: M_Ni=0.463, t0=38.70 d (vs OneExpl M_ej=1.09, t0=33.50 d)")
@@ -1197,7 +1271,7 @@ def eval_free_const_m4(x, y, sy, f1, f2, sig_model, init_c):
 
 def run_module2():
     print("\n" + "=" * 78)
-    print("MODULE 2: SHARON+24 SLOPES, REGIME EXCLUSIONS & THIRD-TRACK BIC AUDIT (REQ. 1)")
+    print("MODULE 2: SHARON+24 SLOPES, REGIME EXCLUSIONS & THIRD-TRACK BIC AUDIT")
     print("=" * 78)
 
     obs_all = SHARON24_OBS
@@ -1326,7 +1400,7 @@ def run_module2():
     lr_bp = stats.linregress([p[0] for p in bp_q], [p[1] for p in bp_q])
     f_bp_t = lambda x: lr_bp.intercept + lr_bp.slope * x
 
-    print("\nDirect mixture-model comparison & Request 1 third-track ablation (sig_mod=1.5 d / 0.03):")
+    print("\nDirect mixture-model comparison & third-track ablation (sig_mod=1.5 d / 0.03):")
     ll1_t, aic1_t, bic1_t, _ = eval_mix_bic(mni_o, t0_o, et0_o, [f_ddc_t], 0, 1.5)
     ll2_t, aic2_t, bic2_t, _ = eval_mix_bic(mni_o, t0_o, et0_o, [f_sub_t], 0, 1.5)
     ll3_t, aic3_t, bic3_t, _ = eval_mix_bic(mni_o, t0_o, et0_o, [f_sub_t, f_ddc_t], 0, 1.5)
@@ -1506,7 +1580,7 @@ def run_module3():
 
 
 # =============================================================================
-# MODULE 4: BIAS-CORRECTED FOLDING & JOINT POLYTOPE ACROSS t0 & L30/Lp (REQ. 2)
+# MODULE 4: BIAS-CORRECTED FOLDING & JOINT POLYTOPE ACROSS t0 & L30/Lp
 # =============================================================================
 def fit_logistic_reg(x, y):
     """L2-regularized logistic regression with exact analytic gradient."""
@@ -1544,7 +1618,7 @@ def fit_mix_logistic_mle(x, y, sy, mu_lo, mu_hi, sig_mod):
 
 def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_mb, sig_ln):
     print("\n" + "=" * 78)
-    print("MODULE 4: BIAS-CORRECTED FOLDING & JOINT POLYTOPE ACROSS t0 & L30/Lp (REQ. 2)")
+    print("MODULE 4: BIAS-CORRECTED FOLDING & JOINT POLYTOPE ACROSS t0 & L30/Lp")
     print("=" * 78)
 
     obs_all = SHARON24_OBS
@@ -1601,6 +1675,8 @@ def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_
         a0, b0, s0 = (r_ln.intercept, r_ln.slope, sig_ln) if mapping == "A" else (r_mb.intercept, 0.0, 0.08)
         all_idx = np.arange(len(mni_o))
         pt, x50 = eval_once(all_idx, r_m, mh_m, sh_m, ml_m, sl_m, a0, b0, s0, np.random.default_rng(0), 200000)
+        if n_boot <= 0:
+            return pt, float("nan"), float("nan"), np.empty(0), x50
         boots = np.empty(n_boot)
         for i in range(n_boot):
             idx = rng.integers(0, len(mni_o), len(mni_o))
@@ -1740,8 +1816,23 @@ def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_
     print(f"  On extra N=20: Lp in [1.10,1.37] has {n20_mid_le2}/{n20_mid} at <=2sig; Lp >= 1.44 has {n20_hi_gt2}/{n20_hi} at >2sig")
     assert len(n27_t_only) == 3 and len(n27_r_only) == 1 and n20_mid == 9 and n20_mid_le2 == 8 and n20_hi == 9 and n20_hi_gt2 == 9
 
-    # 4d. Complete Joint Feasibility Polytope across ALL estimators (t0 N=27 AND L30/Lp N=47) vs all 4 caps
-    print("\nJoint three-channel feasibility polytope (ALL hosts) — f3_min / P(f3 > 0) across BOTH t0 & L30/Lp:")
+    # 4d. Verify Bravo+22 Eq. (3) stated upper limits & complete Joint Feasibility Polytope (Req. 1)
+    print("\nBravo et al. (2022, Eq. 3) stated upper limits on f_2 (vs. non-limit literature context):")
+    x_sl_b, m_fe_sl, m_fe_nor = 0.20, 0.25, 0.75
+    num_b = 1.0 - x_sl_b * (1.0 - m_fe_sl / m_fe_nor)
+    x_nor_max = num_b / ((1.0 - x_sl_b) * 0.50 * 8.4)
+    x_nor_min = num_b / ((1.0 - x_sl_b) * 0.67 * 33.8)
+    x_all_max = num_b / (0.50 * 8.4)
+    x_all_min = num_b / (0.67 * 33.8)
+    assert abs(x_nor_max - 0.2579) < 0.001 and abs(x_all_max - 0.2063) < 0.001
+    print(f"  Bravo+22 Eq. 3 (X_sl=0.20, m_Fe^sl/nor=0.25/0.75, f_Fe,Ia=0.50-0.67, pf(54Cr)=8.4-33.8):")
+    print(f"    Normal SNe Ia ceiling: {100*x_nor_min:.1f}% - {100*x_nor_max:.1f}% (stated: at most 26%)")
+    print(f"    All SNe Ia ceiling   : {100*x_all_min:.1f}% - {100*x_all_max:.1f}% (stated: at most 20%, independent of X_Ch^sl)")
+    print("  Non-limit literature context (NOT used as ceilings for f_3 lower bounds or exclusions):")
+    print("    Flors+20  (1909.11055): 11% of combined 58-SN nebular Ni/Fe posterior overlaps M_Ch DDT band (sample agreement, not a ceiling; ionization-sensitive per Blondin+22).")
+    print("    Eitner+20 (2003.01721): ~25% near-M_Ch still required in 1D NLTE Galactic [Mn/Fe] GCE to reach solar [Mn/Fe] (optimal point / lower requirement, not a ceiling).")
+
+    print("\nJoint three-channel feasibility polytope (ALL hosts) — strictly vs Bravo+22 stated upper limits (f2<=0.20 & f2<=0.26):")
     table_entries = [
         ("t0  (N=27) Map-A hard>2sig", res_t0[("hard2sig", "A", "all")]),
         ("t0  (N=27) Map-A MLE-mix",   res_t0[("mle_mix",  "A", "all")]),
@@ -1751,37 +1842,53 @@ def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_
         ("R30 (N=27) avg Map-A MLE",   r30_same27_m),
         ("R30 (N=47) avg Map-A hard",  res_r30[("avg", "hard2sig", "A", "all")]),
         ("R30 (N=47) avg Map-A MLE",   res_r30[("avg", "mle_mix",  "A", "all")]),
-        ("R30 (N=47) avg Map-B hard",  res_r30[("avg", "hard2sig", "B", "all")]),
-        ("R30 (N=47) avg Map-B MLE",   res_r30[("avg", "mle_mix",  "B", "all")]),
         ("R30 (N=47) iso20 Map-A hard",res_r30[("iso20", "hard2sig", "A", "all")]),
         ("R30 (N=47) iso20 Map-A MLE", res_r30[("iso20", "mle_mix",  "A", "all")]),
         ("R30 (N=47) adv10 Map-A hard",res_r30[("adv10", "hard2sig", "A", "all")]),
         ("R30 (N=47) adv20 Map-A hard",res_r30[("adv20", "hard2sig", "A", "all")]),
+        ("R30 (N=47) avg Map-B hard",  res_r30[("avg", "hard2sig", "B", "all")]),
+        ("R30 (N=47) avg Map-B MLE",   res_r30[("avg", "mle_mix",  "B", "all")]),
     ]
     print(f"  {'Estimator':27s} | {'f2+f3':>13s} | {'95%lo':>5s} | " +
-          " | ".join(f"f2<={c:.2f} (f3/P)" for _, c in HIGH_RHOC_CAPS))
+          " | ".join(f"f2<={c:.2f} (f3_min / P / 95%CL)" for _, c in BRAVO22_UPPER_LIMITS))
     p_excl_map = {}
     for lbl, (pt, sd, p5, bts, _) in table_entries:
         cols = []
-        for _, f2max in HIGH_RHOC_CAPS:
+        for _, f2max in BRAVO22_UPPER_LIMITS:
             f3min = max(0.0, pt - f2max)
             pe = 100.0 * float(np.mean(bts > f2max))
             p_excl_map[(lbl, f2max)] = pe
-            cols.append(f"{f3min:.3f}/{pe:5.1f}%")
+            st = "EXCL" if pe >= 95.0 else "NOT-EXCL"
+            cols.append(f"{f3min:.3f} / {pe:5.1f}% / {st:8s}")
         print(f"  {lbl:27s} | {pt:.3f}+/-{sd:.3f} | {p5:.3f} | " + " | ".join(cols))
 
-    # Assertions verifying BOTH where f3=0 IS excluded AND where f3=0 is NOT excluded (Request 2)!
+    # Count excluded vs non-excluded variants under BOTH stated Bravo+22 limits
+    for cap_lbl, f2max in BRAVO22_UPPER_LIMITS:
+        n_ex = sum(1 for lbl, _ in table_entries if p_excl_map[(lbl, f2max)] >= 95.0)
+        n_no = len(table_entries) - n_ex
+        print(f"  Summary vs {cap_lbl} (f2<={f2max:.2f}): {n_ex}/{len(table_entries)} variants exclude f3=0 at >=95% CL; "
+              f"{n_no}/{len(table_entries)} do NOT exclude f3=0 at 95% CL.")
+        assert 0 < n_ex < len(table_entries)  # Neither actual limit excludes f3=0 in every tested variant!
+
+    # Explicit assertions verifying exact exclusion / non-exclusion regimes under Bravo+22 limits:
     assert t0_h_all[0] > 0.48 and t0_h_all[2] > 0.32 and p_excl_map[("t0  (N=27) Map-A hard>2sig", 0.26)] > 98.0
     assert t0_m_all[0] > 0.47 and t0_m_all[2] > 0.32 and p_excl_map[("t0  (N=27) Map-A MLE-mix", 0.26)] > 99.0
-    # Crucial Request 2 checks on 47-object L30/Lp:
-    assert 0.33 < r30_h_all[0] < 0.36 and r30_h_all[2] < 0.25  # 95% lo below 0.25 and 0.26 caps!
-    assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.11)] > 99.0
+    assert 0.33 < r30_h_all[0] < 0.36 and r30_h_all[2] < 0.25
+    # Under f2 <= 0.20 (Bravo+22 all SNe Ia):
     assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.20)] > 97.0
-    assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.25)] < 95.0  # f3=0 NOT excluded at 95% CL!
-    assert p_excl_map[("R30 (N=47) avg Map-A hard", 0.26)] < 95.0  # f3=0 NOT excluded at 95% CL!
-    assert p_excl_map[("R30 (N=47) avg Map-A MLE",  0.26)] < 95.0  # f3=0 NOT excluded at 95% CL!
-    assert p_excl_map[("R30 (N=47) iso20 Map-A hard", 0.20)] < 95.0  # f3=0 NOT excluded at 95% CL!
-    assert p_excl_map[("t0  (N=27) Map-B hard>2sig", 0.25)] < 95.0  # Map-B 95% lo below 0.25!
+    assert p_excl_map[("R30 (N=47) avg Map-A MLE",  0.20)] > 98.0
+    assert p_excl_map[("R30 (N=47) iso20 Map-A hard", 0.20)] < 95.0  # NOT excluded at 95% CL
+    assert p_excl_map[("R30 (N=47) adv10 Map-A hard", 0.20)] < 95.0  # NOT excluded at 95% CL
+    assert p_excl_map[("R30 (N=47) adv20 Map-A hard", 0.20)] < 95.0  # NOT excluded at 95% CL
+    assert p_excl_map[("R30 (N=47) avg Map-B hard",   0.20)] < 95.0  # NOT excluded at 95% CL
+    assert p_excl_map[("R30 (N=47) avg Map-B MLE",    0.20)] < 95.0  # NOT excluded at 95% CL
+    # Under f2 <= 0.26 (Bravo+22 normal SNe Ia — direct match to ZTF DR2 normal-Ia sample):
+    for lbl_47 in ["R30 (N=47) avg Map-A hard", "R30 (N=47) avg Map-A MLE", "R30 (N=47) iso20 Map-A hard",
+                   "R30 (N=47) iso20 Map-A MLE", "R30 (N=47) adv10 Map-A hard", "R30 (N=47) adv20 Map-A hard",
+                   "R30 (N=47) avg Map-B hard", "R30 (N=47) avg Map-B MLE"]:
+        assert p_excl_map[(lbl_47, 0.26)] < 95.0, f"{lbl_47} unexpectedly excluded f3=0 at f2<=0.26"
+    assert p_excl_map[("t0  (N=27) Map-B hard>2sig", 0.26)] < 95.0
+    assert p_excl_map[("t0  (N=27) Map-B MLE-mix",   0.26)] < 95.0
 
     # 4e. Systematic-offset sweep Delta t0_sys^* and kappa_eff^* (conditional on t0 Map-A baseline)
     print("\nSystematic-offset sweep Delta t0_sys (conditional on t0 Map-A baseline, ALL hosts):")
@@ -1793,11 +1900,11 @@ def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_
         pt_hard_dt.append(ph); pt_mle_dt.append(pm)
         print(f"  dt0_sys=+{dt:.1f} d: hard>2sig={ph:.3f}+/-{sh:.3f} (95% lo={p5h:.3f}) | MLE-mix={pm:.3f}+/-{sm:.3f} (95% lo={p5m:.3f})")
 
-    print("  Threshold Delta t0_sys^* where 2-channel (f3=0) point-estimate simplex opens (t0 Map-A):")
-    for cap_lbl, f2max in HIGH_RHOC_CAPS:
+    print("  Threshold Delta t0_sys^* where 2-channel (f3=0) point-estimate simplex opens (t0 Map-A, Bravo+22 limits):")
+    for cap_lbl, f2max in BRAVO22_UPPER_LIMITS:
         dt_h = float(np.interp(f2max, pt_hard_dt[::-1], dt_grid[::-1])) if min(pt_hard_dt) <= f2max else float("inf")
         dt_m = float(np.interp(f2max, pt_mle_dt[::-1],  dt_grid[::-1])) if min(pt_mle_dt)  <= f2max else float("inf")
-        print(f"    f2_max={f2max:.2f} ({cap_lbl[:20]:20s}): dt0_sys^*(hard>2sig) = {dt_h:.2f} d, dt0_sys^*(MLE-mix) = {dt_m:.2f} d")
+        print(f"    f2_max={f2max:.2f} ({cap_lbl:36s}): dt0_sys^*(hard>2sig) = {dt_h:.2f} d, dt0_sys^*(MLE-mix) = {dt_m:.2f} d")
 
     print("\nTwo-sided kappa_eff pinch (0.025 -> 0.030 cm^2/g, t0 Map-A):")
     faint = mni_o < 0.35
@@ -1805,8 +1912,8 @@ def run_module4(env_mni_x, env_t0_y, env_lp_x, env_r30_y, upper_tracks, r_ln, r_
     s1_m = np.array([m[5] for m in sub1d]); s1_t = np.array([m[6] for m in sub1d])
     for kap in [0.025, 0.027, 0.029, 0.030]:
         ks = math.sqrt(kap / 0.025)
-        ph, _, _, _, _ = fold_t0_channel(0.0, ks, "hard2sig", "A", "all", None, n_boot=250, seed=404)
-        pm, _, _, _, _ = fold_t0_channel(0.0, ks, "mle_mix",  "A", "all", None, n_boot=250, seed=404)
+        ph, _, _, _, _ = fold_t0_channel(0.0, ks, "hard2sig", "A", "all", None, n_boot=0, seed=404)
+        pm, _, _, _, _ = fold_t0_channel(0.0, ks, "mle_mix",  "A", "all", None, n_boot=0, seed=404)
         pred_f = np.interp(mni_o[faint], s1_m, s1_t * ks)
         res_f = t0_o[faint] - pred_f
         wm_f = float(np.sum(res_f/et0_o[faint]**2) / np.sum(1/et0_o[faint]**2))
@@ -1845,7 +1952,8 @@ def run_module5():
               f">1.5={np.mean(mejs>1.5):.3f}, >=1.2={np.mean(mejs>=1.2):.3f} | dMej/dMNi={lr.slope:.3f} (r={lr.rvalue:.3f})")
         assert np.mean(mejs >= 1.2) > 0.40 and lr.slope > 0.70
 
-    print("  Sarin+26 (2602.02677, ZTF DR2 N=902):  <1.2=0.43+/-0.02, [1.2,1.5]=0.34+/-0.01, >1.5=0.24+/-0.02, >=1.2=0.58+/-0.02")
+    print("  Sarin+26 (2602.02677, ZTF DR2 hier. N=902):  <1.2=0.43+/-0.02, [1.2,1.5]=0.34+/-0.01, >1.5=0.24+/-0.02, >=1.2=0.58+/-0.02")
+    print("  Sarin+26 (pseudo-bolometric Arnett, N=2205): <1.2=0.690,       [1.2,1.5]=0.175,       >1.5=0.135,       >=1.2=0.310 (model-dependent)")
     print("  Ginolin+25 (2405.20965, ZTF DR2 N=945): low-x1 mode=0.41+/-0.07, high-x1 mode=0.59+/-0.07")
 
 

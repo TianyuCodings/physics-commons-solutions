@@ -5,19 +5,21 @@ TEST 1: RIBBON BULK-BOUNDARY SIGN CALIBRATION & KUBO vs WILSON CHECK
   kappa_HQ^3D/ T = 0.827300 mW/(K^2 m) (d = 5.72 A)
   Honeycomb g=+0.25: C_low = -1.000000, C_high = +1.000000
   Ribbon top-edge velocity dw/dkx = -0.0872 < 0 (CCW => kappa_xy > 0, confirms QZS '-' sign)
-  3D Kubo vs Wilson-loop max rel diff = 2.28e-08  [PASS]
+  3D Kubo vs Wilson-loop max rel diff = 2.29e-08  [PASS]
 
 ==============================================================================
 TEST 2: MAGNETIZATION CANCELLATION, 3D ISOTROPIC THEOREM & S_6 (B||c) TENSORS
 ==============================================================================
-  Verified (A_q^{E2E2})_zz == 0 & Shragai c-axis Faraday dw = eta*qz^2/rho (err=6.4e-12)
-  vT=1350, vL=4200 (r=0.3214): E2E2 num=0.055464 an=0.055476 (err=2.2e-04, monopole -37.1%) | E1E1 num=0.110922 an=0.110951
+  Verified (A_q^{E2E2})_zz == 0 & Shragai c-axis Faraday dw = eta*qz^2/rho (err=6.9e-14)
+  vT=1350, vL=4200 (r=0.3214): E2E2 num=0.055463 an=0.055476 (err=2.2e-04, monopole -37.1%) | E1E1 num=0.110923 an=0.110951
   vT=1500, vL=3500 (r=0.4286): E2E2 num=0.070093 an=0.070108 (err=2.1e-04, monopole -31.4%) | E1E1 num=0.140179 an=0.140215
   vT=2000, vL=3000 (r=0.6667): E2E2 num=0.108149 an=0.108172 (err=2.1e-04, monopole -21.2%) | E1E1 num=0.216288 an=0.216344
   Universal isotropic bound (nu >= 0): R_iso in [0.033333, 0.114727] (8.72x-30.00x below Shragai); K>0 max = 0.138753
   Exact rank-4 antisymmetric viscosity invariants for B||c: S_6 (R-3) = 5, D_3d (-3m') = 3
-  Trigonal (C14=5 GPa) A1A2 : |Om(q)+Om(M_x q)|/|Om(q)| = 4.64e-15 (exact kappa_xy == 0)
-  Trigonal (C14=5 GPa) E1E2a: |Om(q)+Om(M_x q)|/|Om(q)| = 4.06e-13 (exact kappa_xy == 0)
+  Linear-in-(Bx,By) invariants: S_6 = 10 (total linear-in-B = 15), D_3d = 5 (total = 8)
+  Verified explicit 4-index Voigt tensors for all 5 S_6 invariants (C_3z < 1e-14, rank = 5, A_S6 exact < 1e-15)
+  Trigonal (C14=5 GPa) A1A2 : |Om(q)+Om(M_x q)|/|Om(q)| = 8.32e-14 (exact kappa_xy == 0)
+  Trigonal (C14=5 GPa) E1E2a: |Om(q)+Om(M_x q)|/|Om(q)| = 8.33e-15 (exact kappa_xy == 0)
   Isotropic E1E2b: |Om(q)+Om(C_2z q)|/|Om(q)| = 0.00e+00 (exact kappa_xy == 0 for C14=0)
   Hexagonal E1E2b: |Om(q)+Om(C_2z q)|/|Om(q)| = 0.00e+00 (exact kappa_xy == 0 for C14=0)
   Verified all 5 S_6 (B || c) invariants and symmetry selection rules  [PASS]
@@ -49,7 +51,7 @@ TEST 4: DIRECT 3D BZ INTEGRALS (C14 SCAN, ALL S_6 COMPONENTS & T = 2-30 K)
     C14= 8.00 GPa: 4 fam | W_E2E2=+0.7674 | W_E1E1=+0.0125 | W_E1E2b=-1.1806
     C14=10.00 GPa: 4 fam | W_E2E2=+0.6112 | W_E1E1=+0.1207 | W_E1E2b=-1.4716
   Hexagonal 3D BZ convergence (nqz=10 vs 16 at 20 K): -0.39112 vs -0.39112 mW/(K m)
-  Direct 3D BZ convergence at C14=5 GPa, 20 K (E2E2, M_x check err=3.5e-12):
+  Direct 3D BZ convergence at C14=5 GPa, 20 K (E2E2, M_x check err=2.9e-12):
     clean : med=+0.36422, fine=+0.36396, r_max=0.10/0.18=+0.36334/+0.36414
     damped: med=+0.33180, fine=+0.33153 (grid err=0.08%, r_max err=0.24%)
   Direct 3D BZ convergence at C14=3.25 GPa, 20 K (near Weyl annihilation):
@@ -62,7 +64,7 @@ TEST 4: DIRECT 3D BZ INTEGRALS (C14 SCAN, ALL S_6 COMPONENTS & T = 2-30 K)
   --- 2.0K B||c 12T (eta=3.450e-5 Pa*s, Gam=1.8e+07 s^-1, k_HQ=1.6546 mW/(K m)) ---
     C14 |  E2E2_cln  E2E2_dmp  E2/HQ% |  E1E1_dmp E1E2b_dmp |  Sum|dmp|  Sum/HQ%
    0.00 |  -0.00361  -0.00361  0.218% |  +0.00023  +0.00000 |   0.00384   0.232%
-   1.00 |  -0.00302  -0.00302  0.182% |  +0.00003  -0.00032 |   0.00338   0.204%
+   1.00 |  -0.00318  -0.00318  0.192% |  +0.00008  -0.00031 |   0.00356   0.215%
    2.00 |  -0.00160  -0.00160  0.096% |  -0.00022  -0.00059 |   0.00240   0.145%
    3.00 |  +0.00086  +0.00086  0.052% |  -0.00035  -0.00105 |   0.00226   0.137%
    3.25 |  +0.00178  +0.00178  0.108% |  -0.00032  -0.00125 |   0.00334   0.202%
@@ -73,7 +75,7 @@ TEST 4: DIRECT 3D BZ INTEGRALS (C14 SCAN, ALL S_6 COMPONENTS & T = 2-30 K)
   --- 4.5K 55deg pk (eta=1.247e-5 Pa*s, Gam=5.8e+07 s^-1, k_HQ=3.7228 mW/(K m)) ---
     C14 |  E2E2_cln  E2E2_dmp  E2/HQ% |  E1E1_dmp E1E2b_dmp |  Sum|dmp|  Sum/HQ%
    0.00 |  -0.01578  -0.01577  0.424% |  +0.00095  +0.00000 |   0.01671   0.449%
-   1.00 |  -0.01318  -0.01317  0.354% |  +0.00015  -0.00137 |   0.01468   0.394%
+   1.00 |  -0.01386  -0.01385  0.372% |  +0.00033  -0.00127 |   0.01545   0.415%
    2.00 |  -0.00689  -0.00687  0.185% |  -0.00093  -0.00251 |   0.01032   0.277%
    3.00 |  +0.00379  +0.00376  0.101% |  -0.00151  -0.00449 |   0.00976   0.262%
    3.25 |  +0.00784  +0.00782  0.210% |  -0.00136  -0.00534 |   0.01452   0.390%
@@ -84,13 +86,21 @@ TEST 4: DIRECT 3D BZ INTEGRALS (C14 SCAN, ALL S_6 COMPONENTS & T = 2-30 K)
   --- 20K B||c 12T (eta=2.388e-5 Pa*s, Gam=1.3e+10 s^-1, k_HQ=16.5460 mW/(K m)) ---
     C14 |  E2E2_cln  E2E2_dmp  E2/HQ% |  E1E1_dmp E1E2b_dmp |  Sum|dmp|  Sum/HQ%
    0.00 |  -0.39112  -0.37239  2.251% |  +0.10793  +0.00000 |   0.48032   2.903%
-   1.00 |  -0.34848  -0.33618  2.032% |  +0.09014  -0.05010 |   0.47642   2.879%
+   1.00 |  -0.36758  -0.34804  2.103% |  +0.09458  -0.05055 |   0.49317   2.981%
    2.00 |  -0.24040  -0.22692  1.371% |  +0.05243  -0.11164 |   0.39099   2.363%
    3.00 |  +0.09598  +0.06698  0.405% |  -0.00613  -0.24433 |   0.31745   1.919%
    3.25 |  +0.21331  +0.18095  1.094% |  -0.01725  -0.29862 |   0.49682   3.003%
    5.00 |  +0.36422  +0.33180  2.005% |  -0.03611  -0.42496 |   0.79287   4.792%
    8.00 |  +0.40122  +0.36865  2.228% |  -0.03990  -0.54119 |   0.94974   5.740%
   10.00 |  +0.40930  +0.37694  2.278% |  -0.03956  -0.62480 |   1.04130   6.293%
+
+  20 K COMPARISON vs LEFRANCOIS ET AL. (2022) & E1E1 SUPPRESSION AUDIT:
+    Exact Fig. 1b/2b/3b benchmarks (mW/(K m)): O2(15T)=2.043, O2(7T)=1.253, O2(12T lin/interp)=1.634/1.747, O3(12T)=0.822, T1(12T)=5.707
+    C14= 0.00 GPa: E2=-0.37239, Sum=0.48032 | Sum/O2(15T)=23.5%, Sum/O2(12T int/lin)=27.5%/29.4%, Sum/O3(12T)=58.5%, T1(12T)/Sum=11.9x | |E2/E1|(20K)=3.5x, (2K)=15.7x
+    C14= 3.25 GPa: E2=+0.18095, Sum=0.49682 | Sum/O2(15T)=24.3%, Sum/O2(12T int/lin)=28.4%/30.4%, Sum/O3(12T)=60.5%, T1(12T)/Sum=11.5x | |E2/E1|(20K)=10.5x, (2K)=5.6x
+    C14= 5.00 GPa: E2=+0.33180, Sum=0.79287 | Sum/O2(15T)=38.8%, Sum/O2(12T int/lin)=45.4%/48.5%, Sum/O3(12T)=96.5%, T1(12T)/Sum=7.2x | |E2/E1|(20K)=9.2x, (2K)=8.3x
+    C14= 8.00 GPa: E2=+0.36865, Sum=0.94974 | Sum/O2(15T)=46.5%, Sum/O2(12T int/lin)=54.4%/58.1%, Sum/O3(12T)=115.6%, T1(12T)/Sum=6.0x | |E2/E1|(20K)=9.2x, (2K)=14.5x
+    C14=10.00 GPa: E2=+0.37694, Sum=1.04130 | Sum/O2(15T)=51.0%, Sum/O2(12T int/lin)=59.6%/63.7%, Sum/O3(12T)=126.7%, T1(12T)/Sum=5.5x | |E2/E1|(20K)=9.5x, (2K)=56.6x
 
   Simultaneous non-perturbative multi-component check (proving Sum|indiv| upper-bounds 3- & 5-comp):
     C14=3.25 GPa, 2.0K B||c 12T: Sum|indiv|=+0.00334 | 3-comp sim=+0.00318 | 5-comp sim=+0.00306 mW/(K m)
@@ -102,6 +112,7 @@ TEST 4: DIRECT 3D BZ INTEGRALS (C14 SCAN, ALL S_6 COMPONENTS & T = 2-30 K)
           Label    T    k_Shr |  Hex_E2d  Hex_All | 3.25_E2d 3.25_All |  5.0_E2c  5.0_E2d  5.0_All | 5_E2/HQ 5_All/HQ
   B||c 12T (2K)  2.0 +0.00162 | -0.00361  0.00384 | +0.00178  0.00334 | +0.00258 +0.00258  0.00447 |  0.156%   0.270%
   55deg pk (2K)  2.0 +0.00059 | -0.00172  0.00180 | +0.00087  0.00156 | +0.00115 +0.00115  0.00197 |  0.069%   0.119%
+    -> 2.0 K 55deg pk % of k_HQ: E2E2 = 0.053% (3.25) / 0.069% (5.0) / 0.104% (Hex); Sum = 0.094% / 0.119% / 0.109%
   55deg 2K@4.5K  4.5 +0.00668 | -0.01577  0.01671 | +0.00782  0.01452 | +0.01110 +0.01107  0.01916 |  0.297%   0.515%
   B||c 12T (9K)  9.0 +0.13085 | -0.15254  0.17060 | +0.06867  0.15244 | +0.12336 +0.12282  0.23021 |  1.650%   3.092%
   B||c 12T(15K) 15.0 +0.53731 | -0.31858  0.38216 | +0.15151  0.38896 | +0.28256 +0.27516  0.60036 |  2.217%   4.838%
@@ -112,18 +123,22 @@ TEST 4: DIRECT 3D BZ INTEGRALS (C14 SCAN, ALL S_6 COMPONENTS & T = 2-30 K)
 ==============================================================================
 TEST 5: EXACT AUDIT OF DHAKAL ET AL. (arXiv:2407.00660v5) B || a (T = 2-10 K)
 ==============================================================================
-  Tensor A_dh reproduces Dhakal Eqs. (B21)-(B23) to < 1e-12 relative error
-  Moving-basis gauge omission (pure TA-LA): Dhakal Eq.(21) Om_TA=+4.42e-47 vs exact Cartesian Om_TA=+7.8968e-20
-  Dhakal Eq.(18) Bogoliubov instability: q_instab = 0.357 rlu < q_T(10 K) = 0.392 rlu (max |Im w|/(cZA q) = 0.448 at 0.40 rlu)
-  3D planar convergence (coarse vs fine across 2-10 K): max rel diff = 1.10%
+  Tensor A_dh (Fig. 8a B=11 T, rho_dh=3777.2 kg/m^3) reproduces Eqs. (B21)-(B23) to < 1e-12
+  Lagrangian convention eta^Shr_equiv = 2*eta^Dh: max|eta^Shr_equiv| = 9.35e-4 Pa*s (scale_shr = 0.03690)
+  Moving-basis gauge omission (pure TA-LA): Dhakal Eq.(21) Om_TA=+1.46e-37 vs exact Cartesian Om_TA=+8.2480e-20
+  Dhakal Eq.(18) Bogoliubov instability: q_instab = 0.537 rlu < q_K = 0.577 rlu (max |Im w|/(cZA q) = 0.360 at q_K)
+    Eq.(27) 10 K ZA tail: 51.1% outside circular 2D BZ (0.525 rlu), 49.4% in unstable q > 0.537 rlu
+  Dhakal Eq.(27) reproduction of Fig. 4(a) at 10 K: +0.43751 vs +0.4378 k_Q (diff=0.07%)
+  3D planar convergence (coarse vs fine across 2-10 K): max rel diff = 0.89%
+  3D Shragai-scale check without 2x factor (scale=0.07380): 2K=0.015%, 4.5K=0.076%, 10K=0.371% of k_HQ
 
   T(K) | Eq27(inf)  Eq27(BZ) |   2D_Full   (%HQ) |    2D_Shr   (%HQ) |   3D_Full   (%HQ) |    3D_Shr   (%HQ)
-   2.0 |  +0.00522  +0.00522 |  -0.01906   3.81% |  -0.00098  0.197% |  -0.00115  0.230% |  -0.00005  0.010%
-   3.0 |  +0.01761  +0.01757 |  -0.02761   5.52% |  -0.00147  0.295% |  -0.00267  0.533% |  -0.00012  0.023%
-   4.0 |  +0.04173  +0.04074 |  -0.03528   7.06% |  -0.00197  0.393% |  -0.00485  0.969% |  -0.00021  0.041%
-   4.5 |  +0.05942  +0.05650 |  -0.03885   7.77% |  -0.00221  0.442% |  -0.00619  1.237% |  -0.00026  0.052%
-   5.0 |  +0.08151  +0.07458 |  -0.04229   8.46% |  -0.00246  0.491% |  -0.00769  1.539% |  -0.00032  0.065%
-  10.0 |  +0.65211  +0.26131 |  -0.07612  15.22% |  -0.00484  0.968% |  -0.03109  6.218% |  -0.00128  0.255%
+   2.0 |  +0.00350  +0.00350 |  -0.01939   3.88% |  -0.00073  0.146% |  -0.00110  0.220% |  -0.00004  0.007%
+   3.0 |  +0.01181  +0.01179 |  -0.02834   5.67% |  -0.00110  0.219% |  -0.00254  0.508% |  -0.00008  0.017%
+   4.0 |  +0.02800  +0.02733 |  -0.03656   7.31% |  -0.00146  0.293% |  -0.00461  0.923% |  -0.00015  0.029%
+   4.5 |  +0.03987  +0.03791 |  -0.04042   8.08% |  -0.00165  0.329% |  -0.00589  1.177% |  -0.00019  0.037%
+   5.0 |  +0.05469  +0.05005 |  -0.04416   8.83% |  -0.00183  0.366% |  -0.00731  1.463% |  -0.00023  0.046%
+  10.0 |  +0.43751  +0.17550 |  -0.07999  16.00% |  -0.00360  0.721% |  -0.02936  5.871% |  -0.00091  0.181%
   Verified exact temperature/scale/dimensionality boundaries for planar B||a  [PASS]
 
 ==============================================================================
@@ -148,5 +163,5 @@ TEST 7: 2D P1 FEM KNUDSEN BOUNDARY-SCATTERING AUDIT IN FIB CONSTRICTION
   Ratio (rho=0.06 / rho=1.00): lam(t^0)=4.68x | kxy_eff(t^0)=1.17x, kxy_eff(t^1)=0.56x, kxy_eff(t^2)=0.27x  [PASS]
 
 ==============================================================================
-ALL 7 VERIFICATION MODULES PASSED CLEANLY IN 126.7 SECONDS!
+ALL 7 VERIFICATION MODULES PASSED CLEANLY IN 34.9 SECONDS!
 ==============================================================================

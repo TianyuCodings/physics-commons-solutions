@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-002297 (revision of issue #11701):
+Verification script for PC-002297 (revision round 2 of issue #11701):
 Quantitative test of the repeating partial-TDE model for ESO 243-49 HLX-1
 (Yu, Mummery & Guolo 2026, arXiv:2609.38694) and non-nuclear IMBH assembly bounds.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network calls.
-Reproduces all numerical values, posterior propagations, orbital-timing and
-escape-hatch tests, vertical thin-disk balance, stacked relativistic FitTeD
-multi-epoch comparisons (including 2022 Chandra CI verification and inner-disk
-truncation tests), NR GW-recoil survival chains, VMS wind ceilings, host-cluster
-mass-ratio comparisons, and discovery-window consistency tests reported in
-SOLUTION.md and CHANGES.md.
+Separates unconditional soft-state internal tests (Sections 1, 2, 4) from
+conditional extensions depending on orbital-timing (Section 3) and low-state
+outer-disk extrapolation (Section 5) assumptions, alongside the 2022 Chandra
+90% CI compatibility check (Section 5), NR GW-recoil survival chains (Section 6),
+VMS wind ceilings & host-cluster mass ratios (Section 7), and discovery-window
+consistency tests (Section 8) reported in SOLUTION.md, README.md, and CHANGES.md.
 """
 
 import math
+import os
 import time
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 import numpy as np
 from scipy import optimize, special, stats
 
@@ -43,13 +47,14 @@ kappa_es = 0.34  # Solar-composition (X=0.7) electron-scattering opacity [cm^2/g
 mu_mol = 0.61    # Mean molecular weight for fully ionized solar gas
 
 print("=" * 78)
-print("PC-002297 VERIFICATION SUITE (REVISED)")
+print("PC-002297 VERIFICATION SUITE (REVISION 2)")
 print("=" * 78)
 
 # ===========================================================================
-# SECTION 1: Exact 3D Hill-Limit Roche-Lobe Integration & Press-Teukolsky Tides
+# SECTION 1: UNCONDITIONAL TEST I — 3D Hill-Limit Roche-Lobe Integration &
+#            Press-Teukolsky Tidal Energy (within 2609.38694 soft-state fit)
 # ===========================================================================
-print("\n[1] 3D Hill-Limit Roche-Lobe Cutoff & Press-Teukolsky Tidal Energy")
+print("\n[1] UNCONDITIONAL TEST I: 3D Hill-Limit Roche-Lobe Cutoff & Press-Teukolsky Tidal Energy")
 
 
 def hill_roche_radius(alpha_rot, n_th=100, n_ph=100):
@@ -189,9 +194,10 @@ assert rho_05_ms / rho_max_ryu > 95.0
 assert rho_sun / rho_max_ryu > 28.0
 
 # ===========================================================================
-# SECTION 2: Full 2D Posterior & Eccentricity Propagation for HLX-1 (2609.38694)
+# SECTION 2: UNCONDITIONAL TEST I (cont.) — Full 2D Posterior & Eccentricity
+#            Propagation for HLX-1 (arXiv:2609.38694)
 # ===========================================================================
-print("\n[2] Full Joint Posterior & Eccentricity Propagation (arXiv:2609.38694)")
+print("\n[2] UNCONDITIONAL TEST I (cont.): Full Joint Posterior & Eccentricity Propagation (arXiv:2609.38694)")
 
 sig_M = 0.20
 sig_r = 0.30
@@ -264,10 +270,11 @@ assert post_table[(-0.70, 0.97)][3] > 2.20
 assert post_table[(0.00, 0.99)][1] > 2.05
 
 # ===========================================================================
-# SECTION 3: Evolved-Donor Orbital-Energy Normalization, Timing Escape-Hatch
-#            Tests (arXiv:2609.38694 Sec. 4.3), GR Precession & GW Drift
+# SECTION 3: CONDITIONAL EXTENSION I (timing assumption) — Evolved-Donor
+#            Orbital-Energy Normalization, Tests of arXiv:2609.38694 Sec. 4.3
+#            Timing Hypotheses, GR Precession & GW Drift
 # ===========================================================================
-print("\n[3] Orbital-Energy Normalization, Sec. 4.3 Escape-Hatch Tests, GR Precession & GW Drift")
+print("\n[3] CONDITIONAL TEST I (timing): Orbital-Energy Normalization, Sec. 4.3 Hypotheses, GR Precession & GW Drift")
 
 # Peak MJDs: E2-E7 from Yan+15 Table 3 (1508.03155); E8 from Soria+26 Table 1 (2607.26137:
 # 2018-10-30 MJD 58422.0 is +553 d and 2022-05-22 MJD 59721.7 is +1853 d -> peak MJD 57869)
@@ -297,25 +304,25 @@ assert abs(deps[-1] / ebind_sg35 - 2.051) < 0.01
 assert abs(deps[-2] / ebind_sg35 - 0.719) < 0.01
 assert abs(deps[-1] / ebind_rg10 - 5.859) < 0.02
 
-# Quantitative tests of Yu+26 Sec. 4.3 escape hatches:
-# (a) Missed / failed-disk pericenter return between E7 and E8
-P_missed_eq = np.array([386.0, 346.0, 386.0, 408.0, 474.0, 404.5, 404.5])
-a_missed = (G * M_bh_med * (P_missed_eq * day) ** 2 / (4.0 * np.pi**2)) ** (1.0 / 3.0)
-eps_missed = -G * M_bh_med / (2.0 * a_missed)
-deps_missed_step = float(eps_missed[5] - eps_missed[4])  # 474 d -> 404.5 d contraction
+# Quantitative tests of Yu+26 Sec. 4.3 timing hypotheses:
+# (a) Intervening failed-disk pericenter return between E7 and E8
+P_failed_eq = np.array([386.0, 346.0, 386.0, 408.0, 474.0, 404.5, 404.5])
+a_failed = (G * M_bh_med * (P_failed_eq * day) ** 2 / (4.0 * np.pi**2)) ** (1.0 / 3.0)
+eps_failed = -G * M_bh_med / (2.0 * a_failed)
+deps_failed_step = float(eps_failed[5] - eps_failed[4])  # 474 d -> 404.5 d contraction
 mono_deficit_d = 2.0 * P_days[-2] - P_days[-1]  # 2*474 - 809 = 139 d
 print(
-    f"  Sec. 4.3 Escape Hatch A (missed return in E7->E8): 2*P(E6->E7) = {2*P_days[-2]:.0f} d > 809 d "
+    f"  Sec. 4.3 Hypothesis A (failed-disk return in E7->E8): 2*P(E6->E7) = {2*P_days[-2]:.0f} d > 809 d "
     f"(deficit = {mono_deficit_d:.0f} d)"
 )
 print(
-    f"    Equal split (404.5 d): Delta eps(474->404.5 d) = {deps_missed_step/1e14:+.3f}e14 erg/g -> "
-    f"{deps_missed_step/ebind_05ms:+.3f} (0.5Msun MS), {deps_missed_step/ebind_sg35:+.3f} (3.5Rsun SG), "
-    f"{deps_missed_step/ebind_rg10:+.3f} (10Rsun RGB)"
+    f"    Equal split (404.5 d): Delta eps(474->404.5 d) = {deps_failed_step/1e14:+.3f}e14 erg/g -> "
+    f"{deps_failed_step/ebind_05ms:+.3f} (0.5Msun MS), {deps_failed_step/ebind_sg35:+.3f} (3.5Rsun SG), "
+    f"{deps_failed_step/ebind_rg10:+.3f} (10Rsun RGB)"
 )
 assert mono_deficit_d == 139.0
-assert deps_missed_step < -4.0e14
-assert abs(deps_missed_step / ebind_sg35 - (-0.763)) < 0.01
+assert deps_failed_step < -4.0e14
+assert abs(deps_failed_step / ebind_sg35 - (-0.763)) < 0.01
 
 # (b) Varying disk-formation delay tau_form (Eq. 24 of 2609.38694) at constant P_orb
 for P_const in [380.0, 386.0]:
@@ -323,7 +330,7 @@ for P_const in [380.0, 386.0]:
     cum_tau = np.cumsum(dtau)
     drift_E4_E8 = float(cum_tau[-1] - cum_tau[1])
     print(
-        f"  Sec. 4.3 Escape Hatch B (constant P_orb={P_const:.0f} d): "
+        f"  Sec. 4.3 Hypothesis B (constant P_orb={P_const:.0f} d): "
         f"step dtau={[int(x) for x in dtau]} d, E4->E8 cumulative drift = {drift_E4_E8:+.0f} d ({drift_E4_E8/P_const:.2f} P_orb)"
     )
     if P_const == 380.0:
@@ -351,9 +358,10 @@ print(f"  Peters (1964) GW drift (1Msun, P=380d, e={e_ref:.4f}): dP/dt={dP_dt_gw
 assert dP_dt_gw < 0.0 and abs(dP_orb_gw_d) < 1e-7
 
 # ===========================================================================
-# SECTION 4: Exact FitTeD Thin-Disk Viscous-Timescale Inconsistency (Soft State)
+# SECTION 4: UNCONDITIONAL TEST II — Exact FitTeD Soft-State Thin-Disk
+#            Viscous-Timescale Inconsistency & Vertical Structure at r_0
 # ===========================================================================
-print("\n[4] Exact FitTeD Soft-State Viscous-Timescale Inconsistency & Vertical Structure")
+print("\n[4] UNCONDITIONAL TEST II: Exact FitTeD Soft-State Viscous-Timescale Inconsistency & Vertical Structure")
 
 
 def solve_ss_vertical(M_bh_g, r_cm, Sigma, Teff):
@@ -472,10 +480,11 @@ assert p_alpha_gt1 > 0.998
 assert p_alpha_gt03 > 0.999
 
 # ===========================================================================
-# SECTION 5: Stacked FitTeD Disk vs Soria+26 (2607.26137) 2010-2022 HST+Chandra
-#            (2022 Chandra CI Check + Conditional Low-State UV & Truncation Test)
+# SECTION 5: CONDITIONAL EXTENSION II (low-state outer-disk extrapolation) —
+#            Stacked FitTeD Disk vs Soria+26 (2607.26137) 2010-2022 HST+Chandra
+#            (2022 Chandra 90% CI Compatibility + Conditional UV/Truncation Test)
 # ===========================================================================
-print("\n[5] Stacked FitTeD Disk vs Soria+26 5-Epoch HST + 2022 Chandra (Conditional Low-State Test)")
+print("\n[5] CONDITIONAL TEST II (low-state): Stacked FitTeD Disk vs Soria+26 5-Epoch HST + 2022 Chandra CI Check")
 
 
 def ccm89_k(lam_A, R_V=3.1):

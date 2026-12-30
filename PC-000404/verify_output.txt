@@ -8,32 +8,32 @@ SECTION 1: THEOREM 1 — TIME-REVERSAL ADJOINT PARITY SELECTION RULE
        |Phi_b(+B) - Phi_b(-B)| = 2.234e-15  (strictly even)
        Phi_X(+B) - Phi_X(-B)   = -2.851061e-04  (NONZERO polarity breaking!)
        Phi_f(+B) - Phi_f(-B)   = +2.851061e-04  (exact opposite)
-  [1D] ErCry4a RP_C Kattnig M=3 Triad (k_X=5e7 s^-1): Phi_b rms(l=1)=2.36e-16, Phi_X rms(l=1)=4.86e-05, rms(l=2)=3.568e-02, i_hemi(X, S2=0.51)=5.07e-03
+  [1D] ErCry4a RP_C Kattnig M=3 Triad (k_X=5e7 s^-1): Phi_b rms(l=1)=2.36e-16, Phi_X rms(l=1)=4.86e-05, rms(l=2)=3.568e-02, i_hemi(X, S2=0.51)=5.08e-03
   [1D] ErCry4a RP_D Kattnig M=3 Triad (k_X=5e7 s^-1): Phi_b rms(l=1)=2.17e-16, Phi_X rms(l=1)=1.72e-04, rms(l=2)=2.834e-02, i_hemi(X, S2=0.51)=2.79e-03
 
 ================================================================================
 SECTION 2: THEOREM 2 — STATIC/SLOW SO(3) FILTERING & FAST-MOTION SLE EXTENSION
 ================================================================================
   [2A] Majewska et al. (2025) S2=0.51 (static/slow tau_c >> tau_RP): Maier-Saupe kappa=3.5715 (beta_rms=38.71 deg)
-       S2^2=0.2601, S4^2=0.0293, S6^2=1.777e-03, S10^2=1.711e-06, S20^2=2.999e-16
+       S2^2=0.2601, S4^2=0.0293, S6^2=1.777e-03, S10^2=1.711e-06, S20^2=2.998e-16
   [2B] 3D Wigner-D Theorem 2a vs direct 3D Euler quadrature: max|diff| = 6.056e-07
   [2B] Biaxial (restricted-roll) l=2 bound at S2=0.51: max Fisher gain = 1.74x (exact ceiling ((1+2S2)/(3S2))^2 = 1.74x)
-  [2C] Static/Slow Quantum Needle [FAD(N5)-Trp(N1)] (D=0, tau=10 us, S2=1):
-       l>=4 share = 37.1% (boost over l=2 = 1.59x, i_hemi=1.398e-02)
-       Static wobble 2 deg (S2=0.9982)                 : boost=1.052x, l>=4= 4.99%, i_hemi drop=  1.5x
-       Static wobble 5 deg (S2=0.9886)                 : boost=1.006x, l>=4= 0.62%, i_hemi drop=  1.6x
-       Static Maier-Saupe S2=0.60                      : boost=1.000x, l>=4= 0.00%, i_hemi drop=  4.4x
-       Static Maier-Saupe S2=0.51                      : boost=1.000x, l>=4= 0.00%, i_hemi drop=  6.1x
-       Static Cone (beta0=51.18 deg) S2=0.51           : boost=1.000x, l>=4= 0.01%, i_hemi drop=  6.1x
-       Static Rigid tilt (beta*=34.86 deg) S2=0.51     : boost=1.017x, l>=4= 1.65%, i_hemi drop=  6.0x
-  [2C] Static/Slow Quantum Needle [FAD(N5)-Trp(N1)] (D=0, tau=20 us, S2=1):
-       l>=4 share = 84.5% (boost over l=2 = 6.46x, i_hemi=5.382e-02)
-       Static wobble 2 deg (S2=0.9982)                 : boost=1.216x, l>=4=17.79%, i_hemi drop=  5.3x
-       Static wobble 5 deg (S2=0.9886)                 : boost=1.022x, l>=4= 2.19%, i_hemi drop=  6.5x
-       Static Maier-Saupe S2=0.60                      : boost=1.000x, l>=4= 0.05%, i_hemi drop= 17.9x
-       Static Maier-Saupe S2=0.51                      : boost=1.000x, l>=4= 0.03%, i_hemi drop= 24.8x
-       Static Cone (beta0=51.18 deg) S2=0.51           : boost=1.000x, l>=4= 0.02%, i_hemi drop= 24.8x
-       Static Rigid tilt (beta*=34.86 deg) S2=0.51     : boost=1.111x, l>=4=10.01%, i_hemi drop= 22.3x
+  [2C] Static/Slow Quantum Needle [FAD(N5)-Trp(N1)] (D=0, tau=10 us, S2=1, lmax=800):
+       l>=4 share = 38.5% (boost over l=2 = 1.63x, i_hemi=1.430e-02)
+       Static wobble 2 deg (S2=0.9982)                 : boost=1.052x, l>=4= 4.99%, i_hemi drop=  1.6x
+       Static wobble 5 deg (S2=0.9886)                 : boost=1.006x, l>=4= 0.62%, i_hemi drop=  1.7x
+       Static Maier-Saupe S2=0.60                      : boost=1.000x, l>=4= 0.00%, i_hemi drop=  4.5x
+       Static Maier-Saupe S2=0.51                      : boost=1.000x, l>=4= 0.00%, i_hemi drop=  6.3x
+       Static Cone (beta0=51.18 deg) S2=0.51           : boost=1.000x, l>=4= 0.01%, i_hemi drop=  6.3x
+       Static Rigid tilt (beta*=34.86 deg) S2=0.51     : boost=1.017x, l>=4= 1.67%, i_hemi drop=  6.2x
+  [2C] Static/Slow Quantum Needle [FAD(N5)-Trp(N1)] (D=0, tau=20 us, S2=1, lmax=800):
+       l>=4 share = 88.3% (boost over l=2 = 8.57x, i_hemi=7.145e-02)
+       Static wobble 2 deg (S2=0.9982)                 : boost=1.216x, l>=4=17.79%, i_hemi drop=  7.1x
+       Static wobble 5 deg (S2=0.9886)                 : boost=1.022x, l>=4= 2.19%, i_hemi drop=  8.6x
+       Static Maier-Saupe S2=0.60                      : boost=1.000x, l>=4= 0.05%, i_hemi drop= 23.8x
+       Static Maier-Saupe S2=0.51                      : boost=1.000x, l>=4= 0.03%, i_hemi drop= 33.0x
+       Static Cone (beta0=51.18 deg) S2=0.51           : boost=1.000x, l>=4= 0.02%, i_hemi drop= 33.0x
+       Static Rigid tilt (beta*=34.86 deg) S2=0.51     : boost=1.125x, l>=4=11.15%, i_hemi drop= 29.3x
   [2D] Circular CRB (5 deg: I_bar >= 130.3975; 1 deg: 3281.89) & 15/8 Retinal Ceiling verified (I=67: 1.6637x, I=85: 1.8643x).
 
   [2E] Theorem 2e — Exact Two-Site SLE (10-deg = +/-5 deg Rocking, tau=100 us, Hiscock 2016 Fig. 4.6):
@@ -55,7 +55,7 @@ SECTION 3: THEOREM 3 — OPEN-QUANTUM SPEED, 4TH-POWER RELAXATION, & QFI CEILING
 ================================================================================
   [3A] Speed ceiling (M=2, B0=50 uT, tau=1 us): |dPhi/dtheta| <= 8.8043 rad^-1
        QFI ceiling: symmetric K=kI -> 620.13 rad^-2; general K>=k_min I -> 1240.25 rad^-2
-  [3B] [FAD(N5)-Z] (tau=1 us): max|dPhi/dth|=0.1644, max I_C=0.1113, exact time-tagged SLD QFI=51.93 rad^-2 <= 620.13 (gap 11.94x)
+  [3B] [FAD(N5)-Z] (tau=1 us): max|dPhi/dth|=0.1644, max I_C=0.1113, exact time-tagged SLD QFI=53.02 rad^-2 <= 620.13 (gap 11.70x)
   [3C] Global depolarization g=0.0e+00 s^-1: |dPhi/dth|=0.16441 <= bound 13.20645
   [3C] Global depolarization g=1.0e+06 s^-1: |dPhi/dth|=0.07918 <= bound 3.30161
   [3C] Global depolarization g=5.0e+06 s^-1: |dPhi/dth|=0.01895 <= bound 0.36685
@@ -63,7 +63,7 @@ SECTION 3: THEOREM 3 — OPEN-QUANTUM SPEED, 4TH-POWER RELAXATION, & QFI CEILING
   [3D] Asymmetric ErCry4a RP_D (k_S=2e6, k_T=1e6): Haberkorn dPhi=0.02962 vs Jones-Hore dPhi=0.02667 (ratio 1.11x)
 
 ================================================================================
-SECTION 4: THEOREM 4 — HORE (2026) RECONCILIATION & 14-NUCLEUS CONVERGENCE
+SECTION 4: THEOREM 4 — HORE (2026) RECONCILIATION, 14-NUC SCALING, & ASYMMETRIC KINETICS
 ================================================================================
   [4A] Hore (2026) Reproduction (T=40 C, B1/2=4 mT, dPhi_iso=0.25) & Theorem 4 Full Bessel Law:
        R=15 nm (m=0.0068 fAm2, x=0.078, r/R=4.75): dPhi_ex=1.2815e-04 | Th4(dip=3.092e-05 + int=1.040e-04 [77.1%]) err=5.33e-02 | gain/8.5e-5=  1.51
@@ -73,56 +73,84 @@ SECTION 4: THEOREM 4 — HORE (2026) RECONCILIATION & 14-NUCLEUS CONVERGENCE
        R=40 nm (m=0.1287 fAm2, x=1.488, r/R=4.20): dPhi_ex=1.2153e-02 | Th4(dip=1.075e-02 + int=1.410e-03 [11.6%]) err=4.63e-04 | gain/8.5e-5=142.98
        R=50 nm (m=0.2513 fAm2, x=2.907, r/R=4.20): dPhi_ex=2.9775e-02 | Th4(dip=2.768e-02 + int=2.101e-03 [ 7.1%]) err=2.45e-04 | gain/8.5e-5=350.29
 
-  [4B] Exact Multi-Nucleus Convergence (n_nuc=2..14, D=0, k=1 us^-1, Hiscock 2018 Tables A.1-A.2):
+  [4B] Exact Multi-Nucleus Dilution Sequence (n_nuc=2..14, D=0, k=1 us^-1, Hiscock 2018 Tables A.1-A.2):
        Separable FFT (dw=0.10) vs exact 4Z diagonalization on (2+1): |diff| = 2.76e-06
-       n_nuc= 2 (2+0, 4Z=    36): dPhi_T(50uT)=1.6706e-01, i_hemi(S2=1)=4.68e-02, i_hemi(S2=0.51)=1.22e-02, iso_MFE=-0.0102
-       n_nuc= 3 (2+1, 4Z=    72): dPhi_T(50uT)=5.3565e-02, i_hemi(S2=1)=3.97e-03, i_hemi(S2=0.51)=1.03e-03, iso_MFE=+0.2468
-       n_nuc= 4 (2+2, 4Z=   216): dPhi_T(50uT)=2.6379e-02, i_hemi(S2=1)=4.38e-04, i_hemi(S2=0.51)=1.14e-04, iso_MFE=+0.1914
-       n_nuc= 5 (2+3, 4Z=   432): dPhi_T(50uT)=1.5125e-02, i_hemi(S2=1)=2.50e-04, i_hemi(S2=0.51)=6.49e-05, iso_MFE=+0.1761
-       n_nuc= 6 (3+3, 4Z=   864): dPhi_T(50uT)=9.6915e-03, i_hemi(S2=1)=1.40e-04, i_hemi(S2=0.51)=3.63e-05, iso_MFE=+0.2005
-       n_nuc= 8 (4+4, 4Z=  3456): dPhi_T(50uT)=7.4750e-03, i_hemi(S2=1)=2.72e-05, i_hemi(S2=0.51)=7.07e-06, iso_MFE=+0.2204
-       n_nuc=10 (5+5, 4Z= 13824): dPhi_T(50uT)=4.0873e-03, i_hemi(S2=1)=2.05e-05, i_hemi(S2=0.51)=5.33e-06, iso_MFE=+0.2163
-       n_nuc=14 (7+7, 4Z=221184): dPhi_T(50uT)=1.0912e-03, i_hemi(S2=1)=1.16e-06, i_hemi(S2=0.51)=3.03e-07, iso_MFE=+0.2244
+       n_nuc= 2 (2+0, 4Z=    36): dPhi_T(50uT)=1.6706e-01, i_hemi(S2=1)=4.68e-02, i_hemi(S2=0.51)=1.22e-02, PhiT(0)=0.4580, PhiT(50mT)=0.4682, iso_MFE=-0.0102
+       n_nuc= 3 (2+1, 4Z=    72): dPhi_T(50uT)=5.3565e-02, i_hemi(S2=1)=3.97e-03, i_hemi(S2=0.51)=1.03e-03, PhiT(0)=0.7470, PhiT(50mT)=0.5002, iso_MFE=+0.2468
+       n_nuc= 4 (2+2, 4Z=   216): dPhi_T(50uT)=2.6379e-02, i_hemi(S2=1)=4.38e-04, i_hemi(S2=0.51)=1.14e-04, PhiT(0)=0.6904, PhiT(50mT)=0.4990, iso_MFE=+0.1914
+       n_nuc= 5 (2+3, 4Z=   432): dPhi_T(50uT)=1.5125e-02, i_hemi(S2=1)=2.50e-04, i_hemi(S2=0.51)=6.49e-05, PhiT(0)=0.6722, PhiT(50mT)=0.4961, iso_MFE=+0.1761
+       n_nuc= 6 (3+3, 4Z=   864): dPhi_T(50uT)=9.6915e-03, i_hemi(S2=1)=1.40e-04, i_hemi(S2=0.51)=3.63e-05, PhiT(0)=0.6989, PhiT(50mT)=0.4984, iso_MFE=+0.2005
+       n_nuc= 8 (4+4, 4Z=  3456): dPhi_T(50uT)=7.4750e-03, i_hemi(S2=1)=2.72e-05, i_hemi(S2=0.51)=7.07e-06, PhiT(0)=0.7192, PhiT(50mT)=0.4988, iso_MFE=+0.2204
+       n_nuc=10 (5+5, 4Z= 13824): dPhi_T(50uT)=4.0873e-03, i_hemi(S2=1)=2.05e-05, i_hemi(S2=0.51)=5.33e-06, PhiT(0)=0.7143, PhiT(50mT)=0.4980, iso_MFE=+0.2163
+       n_nuc=14 (7+7, 4Z=221184): dPhi_T(50uT)=1.2102e-03 [axes=1.2702e-03], i_hemi(S2=1)=9.86e-07, i_hemi(S2=0.51)=2.56e-07, PhiT(0)=0.7222, PhiT(50mT)=0.4981, iso_MFE=+0.2241
+       Non-convergence check (n_nuc=10 -> 14): dPhi_T still falls 3.38x, i_hemi still falls 20.8x (specific 14-nucleus model, NOT converged!)
+       14-nuc principal-axes dPhi_T = 1.2702e-03 (matches Hiscock 2018 Table 6.1's 1.27e-3; 14.94x above Hore's 8.5e-5)
+
+  [4B-bis] Testing Asymmetric Kinetics (k_S != k_T) vs. Dipolar Coupling (D != 0):
+       Strong-mixing rate limits: u=k_S/k_T=1 gives Phi_T(0)=0.75, Phi_T(inf)=0.50 (MFE=0.25; Hore: 0.73/0.48);
+       Escape/signaling yield Phi_f (K=k_b P_S + k_f I) has max MFE = 3-2*sqrt(2) = 0.1716 < 0.25.
+       --- Exact Haberkorn Kinetics vs. Dipolar on (2,1) [n_nuc=3, d=72] (6x6 GL hemisphere) ---
+         sym kS=1, kT=1, D=0   : PhiT(0)=0.7470, PhiT(50mT)=0.5002, MFE=+0.2468 | dPhiT=5.3566e-02 (1.000x,  1.00x drop)
+         Smith kS=2, kT=1, D=0 : PhiT(0)=0.5953, PhiT(50mT)=0.3336, MFE=+0.2617 | dPhiT=5.4797e-02 (1.023x,  0.98x drop)
+         Xu-opt kS=2.8, kT=0.8 : PhiT(0)=0.4575, PhiT(50mT)=0.2225, MFE=+0.2350 | dPhiT=4.6316e-02 (0.865x,  1.16x drop)
+         kS=4, kT=1, D=0       : PhiT(0)=0.4221, PhiT(50mT)=0.2002, MFE=+0.2219 | dPhiT=4.1264e-02 (0.770x,  1.30x drop)
+         kS=10, kT=1, D=0      : PhiT(0)=0.2230, PhiT(50mT)=0.0911, MFE=+0.1319 | dPhiT=1.6612e-02 (0.310x,  3.22x drop)
+         kS=0.5, kT=1, D=0     : PhiT(0)=0.8554, PhiT(50mT)=0.6668, MFE=+0.1886 | dPhiT=4.0843e-02 (0.762x,  1.31x drop)
+         kS=3.7, kT=0.1, D=0   : PhiT(0)=0.0749, PhiT(50mT)=0.0266, MFE=+0.0483 | dPhiT=3.5244e-03 (0.066x, 15.20x drop)
+         sym k=1, D=-0.288 mT  : PhiT(0)=0.6893, PhiT(50mT)=0.4877, MFE=+0.2016 | dPhiT=1.1660e-02 (0.218x,  4.59x drop)
+         sym k=1, D=-0.511 mT  : PhiT(0)=0.6833, PhiT(50mT)=0.4652, MFE=+0.2181 | dPhiT=2.9527e-03 (0.055x, 18.14x drop)
+       --- Exact Haberkorn Kinetics vs. Dipolar on (2,2) [n_nuc=4, d=216] (6x6 GL hemisphere) ---
+         sym kS=1, kT=1, D=0   : PhiT(0)=0.6904, PhiT(50mT)=0.4991, MFE=+0.1913 | dPhiT=2.6386e-02 (1.000x,  1.00x drop)
+         Smith kS=2, kT=1, D=0 : PhiT(0)=0.5346, PhiT(50mT)=0.3323, MFE=+0.2022 | dPhiT=2.5653e-02 (0.972x,  1.03x drop)
+         Xu-opt kS=2.8, kT=0.8 : PhiT(0)=0.4058, PhiT(50mT)=0.2216, MFE=+0.1842 | dPhiT=2.1702e-02 (0.822x,  1.22x drop)
+         kS=10, kT=1, D=0      : PhiT(0)=0.2008, PhiT(50mT)=0.0902, MFE=+0.1106 | dPhiT=7.5297e-03 (0.285x,  3.50x drop)
+         kS=3.7, kT=0.1, D=0   : PhiT(0)=0.0706, PhiT(50mT)=0.0266, MFE=+0.0440 | dPhiT=2.2364e-03 (0.085x, 11.80x drop)
+         sym k=1, D=-0.288 mT  : PhiT(0)=0.6614, PhiT(50mT)=0.4646, MFE=+0.1968 | dPhiT=5.6589e-03 (0.214x,  4.66x drop)
+         sym k=1, D=-0.511 mT  : PhiT(0)=0.6572, PhiT(50mT)=0.4353, MFE=+0.2220 | dPhiT=1.9193e-03 (0.073x, 13.75x drop)
+       Conclusion: Asymmetric kinetics does NOT explain the 14.2-14.9x gap to Hore (2026)'s 8.5e-5 baseline;
+       dipolar coupling (D != 0) produces 5-18x suppression while preserving Phi_T(0)/Phi_T(inf),
+       but absent Hore SI S1-S2 parameters and an exact D!=0 14-nucleus run, the 14-nuc gap remains unexplained.
 
   [4C] Parametric Hybrid Crossover Moment m_crit & R_crit Across Baselines:
        --- Theoretical MFE (dPhi_iso=0.25) ---
        3-N ErCry4a RP_D (S2=1, prev baseline): m_crit=0.1472 fAm2 (R=41.8 nm) [noB:0.1578/42.8 nm] | gain(20/25/30nm)= 0.03/ 0.08/ 0.20
        3-N ErCry4a RP_D (S2=0.51, prev table): m_crit=0.0960 fAm2 (R=36.3 nm) [noB:0.1049/37.4 nm] | gain(20/25/30nm)= 0.05/ 0.15/ 0.38
-       14-nuc FAD-Trp (D=0, S2=1, ours)      : m_crit=0.0301 fAm2 (R=24.6 nm) [noB:0.0375/26.5 nm] | gain(20/25/30nm)= 0.38/ 1.07/ 2.66
-       14-nuc FAD-Trp (D=0, S2=0.51, ours)   : m_crit=0.0195 fAm2 (R=21.3 nm) [noB:0.0267/23.7 nm] | gain(20/25/30nm)= 0.75/ 2.11/ 5.22
+       14-nuc FAD-Trp (D=0, S2=1, ours)      : m_crit=0.0330 fAm2 (R=25.4 nm) [noB:0.0406/27.2 nm] | gain(20/25/30nm)= 0.33/ 0.92/ 2.29
+       14-nuc FAD-Trp (D=0, S2=0.51, ours)   : m_crit=0.0216 fAm2 (R=22.1 nm) [noB:0.0288/24.3 nm] | gain(20/25/30nm)= 0.64/ 1.81/ 4.49
        14-nuc Hore (2026) (S2=1)             : m_crit=0.0049 fAm2 (R=13.5 nm) [noB:0.0104/17.3 nm] | gain(20/25/30nm)= 4.91/13.79/34.21
        14-nuc Hore (2026) (S2=0.51 membrane) : m_crit=0.0029 fAm2 (R=11.3 nm) [noB:0.0074/15.5 nm] | gain(20/25/30nm)= 9.63/27.03/67.07
        --- Experimental ErCry4a 8% MFE (dPhi_iso=0.06) ---
        3-N ErCry4a RP_D (S2=1, prev baseline): m_crit=0.7628 fAm2 (R=72.4 nm) [noB:0.8700/75.6 nm] | gain(20/25/30nm)= 0.01/ 0.02/ 0.05
        3-N ErCry4a RP_D (S2=0.51, prev table): m_crit=0.2664 fAm2 (R=51.0 nm) [noB:0.2843/52.1 nm] | gain(20/25/30nm)= 0.01/ 0.04/ 0.09
-       14-nuc FAD-Trp (D=0, S2=1, ours)      : m_crit=0.0707 fAm2 (R=32.8 nm) [noB:0.0789/34.0 nm] | gain(20/25/30nm)= 0.09/ 0.26/ 0.64
-       14-nuc FAD-Trp (D=0, S2=0.51, ours)   : m_crit=0.0475 fAm2 (R=28.7 nm) [noB:0.0553/30.2 nm] | gain(20/25/30nm)= 0.18/ 0.51/ 1.25
+       14-nuc FAD-Trp (D=0, S2=1, ours)      : m_crit=0.0773 fAm2 (R=33.8 nm) [noB:0.0857/34.9 nm] | gain(20/25/30nm)= 0.08/ 0.22/ 0.55
+       14-nuc FAD-Trp (D=0, S2=0.51, ours)   : m_crit=0.0520 fAm2 (R=29.6 nm) [noB:0.0598/31.0 nm] | gain(20/25/30nm)= 0.15/ 0.43/ 1.08
        14-nuc Hore (2026) (S2=1)             : m_crit=0.0144 fAm2 (R=19.3 nm) [noB:0.0212/21.9 nm] | gain(20/25/30nm)= 1.18/ 3.31/ 8.21
        14-nuc Hore (2026) (S2=0.51 membrane) : m_crit=0.0088 fAm2 (R=16.4 nm) [noB:0.0152/19.6 nm] | gain(20/25/30nm)= 2.31/ 6.49/16.10
 
   [4D] Direct 2D Boltzmann vs Bessel (pure-dipole spin model): max_err=1.110e-16
   [4D] Flat Photoreceptor Disk Magic-Cone Cancellation (rho > sqrt(2) z0):
-       R_patch/z0=0.50: Q_unw=+0.8385, a2_disk/a2_axial=1.076 (Fisher loss    0.9x)
-       R_patch/z0=1.00: Q_unw=+0.5390, a2_disk/a2_axial=0.780 (Fisher loss    1.6x)
-       R_patch/z0=1.41: Q_unw=+0.3231, a2_disk/a2_axial=0.401 (Fisher loss    6.2x)
-       R_patch/z0=2.00: Q_unw=+0.1028, a2_disk/a2_axial=0.215 (Fisher loss   21.6x)
-       R_patch/z0=3.00: Q_unw=-0.1168, a2_disk/a2_axial=0.106 (Fisher loss   88.7x)
-       R_patch/z0=5.00: Q_unw=-0.3049, a2_disk/a2_axial=0.036 (Fisher loss  773.6x)
+       R_patch/z0=0.50: Q_unw=+0.8389, a2_disk/a2_axial=1.075 (Fisher loss    0.9x)
+       R_patch/z0=1.00: Q_unw=+0.5397, a2_disk/a2_axial=0.781 (Fisher loss    1.6x)
+       R_patch/z0=1.41: Q_unw=+0.3240, a2_disk/a2_axial=0.402 (Fisher loss    6.2x)
+       R_patch/z0=2.00: Q_unw=+0.1035, a2_disk/a2_axial=0.215 (Fisher loss   21.6x)
+       R_patch/z0=3.00: Q_unw=-0.1162, a2_disk/a2_axial=0.106 (Fisher loss   88.4x)
+       R_patch/z0=5.00: Q_unw=-0.3045, a2_disk/a2_axial=0.041 (Fisher loss  600.0x)
 
 ================================================================================
 SECTION 5: THEOREM 5 — CONDITIONAL NOCTURNAL FEASIBILITY MAP & 2D (th_D, J) SWEEP
 ================================================================================
-  [5A] Unified Conditional Feasibility Table (tau=1 us, S2=0.51, r_p=3e6 s^-1, 5 deg precision):
-       [FAD(N5,N10)-Z] (2-N, D=0, g=0)           : i51=1.20e-02 | N5(67)=7.13e+04 [T(e=1)=   0.02s, T(e=5%)=     0.5s] | N5(85)=1.43e+06
-       [FAD(N5,N10)-Trp(N1)] (3-N, D=0, g=0)     : i51=2.06e-03 | N5(67)=4.15e+05 [T(e=1)=   0.14s, T(e=5%)=     2.8s] | N5(85)=8.34e+06
-       ErCry4a RP_D (3-N, 2.13nm, th=70, g=0)    : i51=5.97e-05 | N5(67)=1.43e+07 [T(e=1)=   4.77s, T(e=5%)=    95.3s] | N5(85)=2.87e+08
-       ErCry4a RP_D (3-N, 2.13nm, th=70, g=1e6)  : i51=1.53e-05 | N5(67)=5.56e+07 [T(e=1)=  18.55s, T(e=5%)=   371.0s] | N5(85)=1.12e+09
-       ErCry4a RP_D (3-N, 2.13nm, th=70, g=1e7)  : i51=2.06e-07 | N5(67)=4.14e+09 [T(e=1)=1380.40s, T(e=5%)= 27608.0s] | N5(85)=8.32e+10
-       ErCry4a RP_C (3-N, 1.76nm, th=70, g=0)    : i51=2.98e-05 | N5(67)=2.86e+07 [T(e=1)=   9.54s, T(e=5%)=   190.8s] | N5(85)=5.75e+08
-       ErCry4a RP_C (3-N, 1.76nm, th=70, g=1e6)  : i51=6.59e-06 | N5(67)=1.30e+08 [T(e=1)=  43.23s, T(e=5%)=   864.7s] | N5(85)=2.61e+09
-       ErCry4a RP_C (3-N, 1.76nm, th=70, g=1e7)  : i51=5.82e-08 | N5(67)=1.47e+10 [T(e=1)=4887.90s, T(e=5%)= 97757.9s] | N5(85)=2.95e+11
-       FAD-Trp (14-nuc, D=0, g=0, ours)          : i51=3.03e-07 | N5(67)=2.82e+09 [T(e=1)=  939.7s, T(e=5%)= 18793.3s] | N5(85)=5.67e+10
-       FAD-Trp (14-nuc Hore 2026, S2=1/0.51)     : i=9.78e-09/2.54e-09 | N5(67,S2=1)=8.74e+10 [T(e=1)=29125s] | N5(67,S2=0.51)=3.36e+11
+  [5A-chk] Block-diagonal 3x36 vs full 108x108 Hamiltonian (D, J, g=1e6): |diff| = 5.551e-17
+  [5A] Unified Conditional Feasibility Table (tau=1 us, S2=0.51, r_p=3e6 s^-1 mono / 6e6 s^-1 binoc, 5 deg):
+       [FAD(N5,N10)-Z] (2-N, D=0, g=0)           : i51=1.22e-02 | N5(67)=7.02e+04 [mono e=1:   0.02s, 5%:     0.5s | binoc 5%:     0.2s] | N5(85)=1.41e+06
+       [FAD(N5,N10)-Trp(N1)] (3-N, D=0, g=0)     : i51=2.09e-03 | N5(67)=4.09e+05 [mono e=1:   0.14s, 5%:     2.7s | binoc 5%:     1.4s] | N5(85)=8.21e+06
+       ErCry4a RP_D (3-N, 2.13nm, th=70, g=0)    : i51=6.09e-05 | N5(67)=1.40e+07 [mono e=1:   4.68s, 5%:    93.5s | binoc 5%:    46.8s] | N5(85)=2.82e+08
+       ErCry4a RP_D (3-N, 2.13nm, th=70, g=1e6)  : i51=1.56e-05 | N5(67)=5.48e+07 [mono e=1:  18.27s, 5%:   365.4s | binoc 5%:   182.7s] | N5(85)=1.10e+09
+       ErCry4a RP_D (3-N, 2.13nm, th=70, g=1e7)  : i51=2.14e-07 | N5(67)=3.99e+09 [mono e=1:1330.13s, 5%: 26602.7s | binoc 5%: 13301.3s] | N5(85)=8.02e+10
+       ErCry4a RP_C (3-N, 1.76nm, th=70, g=0)    : i51=2.99e-05 | N5(67)=2.85e+07 [mono e=1:   9.52s, 5%:   190.3s | binoc 5%:    95.2s] | N5(85)=5.74e+08
+       ErCry4a RP_C (3-N, 1.76nm, th=70, g=1e6)  : i51=6.57e-06 | N5(67)=1.30e+08 [mono e=1:  43.32s, 5%:   866.4s | binoc 5%:   433.2s] | N5(85)=2.61e+09
+       ErCry4a RP_C (3-N, 1.76nm, th=70, g=1e7)  : i51=5.85e-08 | N5(67)=1.46e+10 [mono e=1:4867.03s, 5%: 97340.6s | binoc 5%: 48670.3s] | N5(85)=2.93e+11
+       FAD-Trp (14-nuc, D=0, g=0, ours)          : i51=2.56e-07 | N5(67)=3.33e+09 [mono e=1: 1110.1s, binoc e=1: 555.1s, mono 5%: 22202.7s] | N5(85)=6.69e+10
+       FAD-Trp (14-nuc Hore 2026, S2=1/0.51)     : i=9.78e-09/2.54e-09 | N5(67,S2=1)=8.74e+10 [mono e=1:29125s, binoc e=1:14563s] | N5(67,S2=0.51)=3.36e+11 | N5(85)=1.76e+12/6.75e+12
        Hore Hybrid (R=20nm, iso=0.25, S2=0)      : i=2.03e-07 | N5(67)=4.21e+09 [T(e=1)=1404.53s, T(e=5%)= 28090.5s] | N5(85)=8.47e+10
        Hore Hybrid (R=20nm, 8% MFE, S2=0)        : i=1.30e-08 | N5(67)=6.57e+10 [T(e=1)=21914.10s, T(e=5%)=438281.9s] | N5(85)=1.32e+12
        Hore Hybrid (R=30nm, iso=0.25, S2=0)      : i=9.61e-06 | N5(67)=8.89e+07 [T(e=1)=  29.64s, T(e=5%)=   592.8s] | N5(85)=1.79e+09
@@ -132,38 +160,56 @@ SECTION 5: THEOREM 5 — CONDITIONAL NOCTURNAL FEASIBILITY MAP & 2D (th_D, J) SW
 
   [5B] Full 2D (theta_D in [0, 90], J/D in [-1, +1]) & Xu et al. (2021) Measured-J Sweep:
        --- RP_D (2.13 nm, D=-0.288 mT) (3-N core, S2=0.51) ---
-         ALL (th_D,J) g=0   BEST (th=90.0, J/D=-0.333): i51=2.40e-03 | T(67,e=1)=  0.12s | T(67,e=5%)=     2.4s | T(85,e=1)=     2.4s
-         ALL (th_D,J) g=0   WORST(th=90.0, J/D=+1.000): i51=1.75e-08 | T(67,e=1)=16282.62s | T(67,e=5%)=325652.4s | T(85,e=1)=327256.5s
-         ALL (th_D,J) g=1e6 BEST (th=90.0, J/D=-0.333): i51=5.80e-04 | T(67,e=1)=  0.49s | T(67,e=5%)=     9.8s | T(85,e=1)=     9.9s
-         Xu J=0.71uT  g=0   BEST (th= 0.0): i51=1.46e-04 | T(67,e=1)=  1.95s | T(67,e=5%)=    39.0s | T(85,e=1)=    39.2s
-         Xu J=0.71uT  g=0   WORST(th=45.0): i51=1.76e-05 | T(67,e=1)= 16.20s | T(67,e=5%)=   323.9s | T(85,e=1)=   325.5s
-         Xu J=0.71uT  g=1e6 BEST (th= 0.0): i51=1.92e-05 | T(67,e=1)= 14.80s | T(67,e=5%)=   296.0s | T(85,e=1)=   297.5s
-         Xu J=0.71uT  g=1e6 WORST(th=45.0): i51=4.59e-06 | T(67,e=1)= 62.06s | T(67,e=5%)=  1241.2s | T(85,e=1)=  1247.4s
+         ALL (th_D,J) g=0   BEST (th=90.0, J/D=-0.333): i51=2.44e-03 | mono(e=1)=  0.12s | mono(5%)=     2.3s | binoc(5%)=     1.2s | mono(85,e=1)=     2.3s
+         ALL (th_D,J) g=0   WORST(th=90.0, J/D=+1.000): i51=1.77e-08 | mono(e=1)=16093.11s | mono(5%)=321862.1s | binoc(5%)=160931.1s | mono(85,e=1)=323447.5s
+         ALL (th_D,J) g=1e6 BEST (th=90.0, J/D=-0.333): i51=5.89e-04 | mono(e=1)=  0.48s | mono(5%)=     9.7s | binoc(5%)=     4.8s | mono(85,e=1)=     9.7s
+         Xu J=0.71uT  g=0   BEST (th= 0.0): i51=1.48e-04 | mono(e=1)=  1.92s | mono(5%)=    38.4s | binoc(5%)=    19.2s | mono(85,e=1)=    38.6s
+         Xu J=0.71uT  g=0   WORST(th=45.0): i51=1.79e-05 | mono(e=1)= 15.89s | mono(5%)=   317.9s | binoc(5%)=   158.9s | mono(85,e=1)=   319.4s
+         Xu J=0.71uT  g=1e6 BEST (th= 0.0): i51=1.95e-05 | mono(e=1)= 14.58s | mono(5%)=   291.5s | binoc(5%)=   145.8s | mono(85,e=1)=   292.9s
+         Xu J=0.71uT  g=1e6 WORST(th=15.0): i51=4.63e-06 | mono(e=1)= 61.45s | mono(5%)=  1228.9s | binoc(5%)=   614.5s | mono(85,e=1)=  1235.0s
+         Full theta_D profile at Xu J=0.71uT, T2=1us (g=1e6), eta=5% (60 s vs. 180 s):
+           th_D=  0.0 deg: mono=   291.5s (FAIL_180) | binoc=   145.8s (PASS_180) | binoc(I=85)=   2929.5s
+           th_D= 15.0 deg: mono=  1228.9s (FAIL_180) | binoc=   614.5s (FAIL_180) | binoc(I=85)=  12349.8s
+           th_D= 30.0 deg: mono=  1070.4s (FAIL_180) | binoc=   535.2s (FAIL_180) | binoc(I=85)=  10756.5s
+           th_D= 45.0 deg: mono=  1210.7s (FAIL_180) | binoc=   605.4s (FAIL_180) | binoc(I=85)=  12166.8s
+           th_D= 54.7 deg: mono=   889.3s (FAIL_180) | binoc=   444.6s (FAIL_180) | binoc(I=85)=   8936.5s
+           th_D= 70.0 deg: mono=   361.6s (FAIL_180) | binoc=   180.8s (FAIL_180) | binoc(I=85)=   3633.4s
+           th_D= 90.0 deg: mono=   411.9s (FAIL_180) | binoc=   206.0s (FAIL_180) | binoc(I=85)=   4139.6s
        --- RP_C (1.76 nm, D=-0.511 mT) (3-N core, S2=0.51) ---
-         ALL (th_D,J) g=0   BEST (th=90.0, J/D=-0.333): i51=2.93e-03 | T(67,e=1)=  0.10s | T(67,e=5%)=     1.9s | T(85,e=1)=     2.0s
-         ALL (th_D,J) g=0   WORST(th=54.7, J/D=-0.167): i51=3.49e-07 | T(67,e=1)=816.88s | T(67,e=5%)= 16337.6s | T(85,e=1)= 16418.1s
-         ALL (th_D,J) g=1e6 BEST (th=90.0, J/D=-0.333): i51=6.62e-04 | T(67,e=1)=  0.43s | T(67,e=5%)=     8.6s | T(85,e=1)=     8.6s
-         Xu J=1.78uT  g=0   BEST (th= 0.0): i51=2.13e-04 | T(67,e=1)=  1.33s | T(67,e=5%)=    26.7s | T(85,e=1)=    26.8s
-         Xu J=1.78uT  g=0   WORST(th=54.7): i51=1.07e-06 | T(67,e=1)=264.97s | T(67,e=5%)=  5299.3s | T(85,e=1)=  5325.4s
-         Xu J=1.78uT  g=1e6 BEST (th= 0.0): i51=3.46e-05 | T(67,e=1)=  8.23s | T(67,e=5%)=   164.6s | T(85,e=1)=   165.4s
-         Xu J=1.78uT  g=1e6 WORST(th=54.7): i51=1.57e-07 | T(67,e=1)=1808.77s | T(67,e=5%)= 36175.3s | T(85,e=1)= 36353.5s
+         ALL (th_D,J) g=0   BEST (th=90.0, J/D=-0.333): i51=2.97e-03 | mono(e=1)=  0.10s | mono(5%)=     1.9s | binoc(5%)=     1.0s | mono(85,e=1)=     1.9s
+         ALL (th_D,J) g=0   WORST(th=54.7, J/D=-0.167): i51=3.62e-07 | mono(e=1)=787.39s | mono(5%)= 15747.7s | binoc(5%)=  7873.9s | mono(85,e=1)= 15825.3s
+         ALL (th_D,J) g=1e6 BEST (th=90.0, J/D=-0.333): i51=6.73e-04 | mono(e=1)=  0.42s | mono(5%)=     8.5s | binoc(5%)=     4.2s | mono(85,e=1)=     8.5s
+         Xu J=1.78uT  g=0   BEST (th= 0.0): i51=2.17e-04 | mono(e=1)=  1.31s | mono(5%)=    26.3s | binoc(5%)=    13.1s | mono(85,e=1)=    26.4s
+         Xu J=1.78uT  g=0   WORST(th=54.7): i51=1.10e-06 | mono(e=1)=259.49s | mono(5%)=  5189.9s | binoc(5%)=  2594.9s | mono(85,e=1)=  5215.4s
+         Xu J=1.78uT  g=1e6 BEST (th= 0.0): i51=3.51e-05 | mono(e=1)=  8.10s | mono(5%)=   162.1s | binoc(5%)=    81.0s | mono(85,e=1)=   162.9s
+         Xu J=1.78uT  g=1e6 WORST(th=54.7): i51=1.61e-07 | mono(e=1)=1768.57s | mono(5%)= 35371.5s | binoc(5%)= 17685.7s | mono(85,e=1)= 35545.7s
+         Full theta_D profile at Xu J=1.78uT, T2=1us (g=1e6), eta=5% (60 s vs. 180 s):
+           th_D=  0.0 deg: mono=   162.1s (PASS_180) | binoc=    81.0s (PASS_180) | binoc(I=85)=   1628.9s
+           th_D= 15.0 deg: mono=   533.4s (FAIL_180) | binoc=   266.7s (FAIL_180) | binoc(I=85)=   5360.2s
+           th_D= 30.0 deg: mono= 19098.6s (FAIL_180) | binoc=  9549.3s (FAIL_180) | binoc(I=85)= 191926.5s
+           th_D= 45.0 deg: mono= 34003.4s (FAIL_180) | binoc= 17001.7s (FAIL_180) | binoc(I=85)= 341708.9s
+           th_D= 54.7 deg: mono= 35371.5s (FAIL_180) | binoc= 17685.7s (FAIL_180) | binoc(I=85)= 355456.9s
+           th_D= 70.0 deg: mono=   832.2s (FAIL_180) | binoc=   416.1s (FAIL_180) | binoc(I=85)=   8363.4s
+           th_D= 90.0 deg: mono=   286.9s (FAIL_180) | binoc=   143.4s (PASS_180) | binoc(I=85)=   2882.9s
+       Sign-check RP_D (-J at th_D=0, T2=1us, eta=5%): mono=350.2s, binoc=175.1s (>60s, <180s binoc)
+       Sign-check RP_C (-J at th_D=0, T2=1us, eta=5%): mono=137.6s, binoc=68.8s (>60s, <180s binoc)
 
   [5C] D!=0 Nuclear-Spin Dilution & Lifetime Sweep (RP_D, D=-0.288 mT, th_D=70 deg, S2=0.51):
-       Z=9  [FAD(N5)-Trp(N1)]      : i(S51)=9.07e-05, N5(67)=9.42e+06
-       Z=18 [FAD(N5,H6)-Trp(N1)]   : i(S51)=6.97e-05, N5(67)=1.23e+07
-       Z=27 [FAD(N5,N10)-Trp(N1)]  : i(S51)=5.97e-05, N5(67)=1.43e+07
-       tau= 0.5 us: g=0 -> i51=5.65e-05 (N5=1.51e+07) | g=1e6 -> i51=2.42e-05 (N5=3.52e+07)
-       tau= 1.0 us: g=0 -> i51=5.97e-05 (N5=1.43e+07) | g=1e6 -> i51=1.53e-05 (N5=5.56e+07)
-       tau= 2.0 us: g=0 -> i51=6.13e-05 (N5=1.39e+07) | g=1e6 -> i51=7.40e-06 (N5=1.15e+08)
-       tau= 5.0 us: g=0 -> i51=6.28e-05 (N5=1.36e+07) | g=1e6 -> i51=2.00e-06 (N5=4.26e+08)
-       tau=10.0 us: g=0 -> i51=6.33e-05 (N5=1.35e+07) | g=1e6 -> i51=6.20e-07 (N5=1.38e+09)
+       Z=9  [FAD(N5)-Trp(N1)]      : i(S51)=9.21e-05, N5(67)=9.27e+06
+       Z=18 [FAD(N5,H6)-Trp(N1)]   : i(S51)=6.99e-05, N5(67)=1.22e+07
+       Z=27 [FAD(N5,N10)-Trp(N1)]  : i(S51)=6.09e-05, N5(67)=1.40e+07
+       tau= 0.5 us: g=0 -> i51=5.74e-05 (N5=1.49e+07) | g=1e6 -> i51=2.45e-05 (N5=3.49e+07)
+       tau= 1.0 us: g=0 -> i51=6.09e-05 (N5=1.40e+07) | g=1e6 -> i51=1.56e-05 (N5=5.48e+07)
+       tau= 2.0 us: g=0 -> i51=6.24e-05 (N5=1.37e+07) | g=1e6 -> i51=7.53e-06 (N5=1.13e+08)
+       tau= 5.0 us: g=0 -> i51=6.36e-05 (N5=1.34e+07) | g=1e6 -> i51=2.04e-06 (N5=4.18e+08)
+       tau=10.0 us: g=0 -> i51=6.40e-05 (N5=1.33e+07) | g=1e6 -> i51=6.32e-07 (N5=1.35e+09)
 
   [5D] 3-N Toy-Model Identical-Hamiltonian Hybrid Comparison (ErCry4a RP_D, B_eq=2.5 mT, S2=0 / 0.51 / 1):
-       g=0e+00 s^-1: constructive Fisher gain over S2=0 -> S2=0.51: 4.12x, S2=1: 17.72x | 3-N m_crit (S2=0/0.51/1) = 0.140/0.092/0.062 fAm2
-       g=1e+06 s^-1: constructive Fisher gain over S2=0 -> S2=0.51: 4.10x, S2=1: 17.35x | 3-N m_crit (S2=0/0.51/1) = 0.140/0.092/0.063 fAm2
-       g=1e+07 s^-1: constructive Fisher gain over S2=0 -> S2=0.51: 4.09x, S2=1: 16.10x | 3-N m_crit (S2=0/0.51/1) = 0.102/0.069/0.048 fAm2
-       Relaxation resilience (g=0 -> 1e7 s^-1): pure 3-N RP_D drop=289.6x vs hybrid a2^2 drop=121.8x
+       g=0e+00 s^-1: constructive Fisher gain over S2=0 -> S2=0.51: 4.12x, S2=1: 17.72x | 3-N m_crit (S2=0/0.51/1) = 0.141/0.093/0.063 fAm2
+       g=1e+06 s^-1: constructive Fisher gain over S2=0 -> S2=0.51: 4.10x, S2=1: 17.35x | 3-N m_crit (S2=0/0.51/1) = 0.140/0.093/0.063 fAm2
+       g=1e+07 s^-1: constructive Fisher gain over S2=0 -> S2=0.51: 4.09x, S2=1: 16.10x | 3-N m_crit (S2=0/0.51/1) = 0.103/0.070/0.049 fAm2
+       Relaxation resilience (g=0 -> 1e7 s^-1): pure 3-N RP_D drop=284.5x vs hybrid a2^2 drop=121.8x
 
 ================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 61.2 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 35.1 s.
 ================================================================================

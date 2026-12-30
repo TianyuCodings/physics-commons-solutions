@@ -7,7 +7,7 @@ PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER
   [PASS] Boosted-Gaussian J/psi (m_c=1.3528): R=1.5073, N_T=0.5889, N_L=0.5859 (1804.05311 T2: 1.5070, 0.5890, 0.5860)
   [PASS] Boosted-Gaussian Upsilon(1S) (m_b=4.75): R=0.7289, N_T=0.4612, N_L=0.4598
   [PASS] Pole-free rcBK: LM13 Table 1 MV^e Q_s^2(x0=0.01) = 0.2380 (pub: 0.238), MV^g = 0.2454 (pub: 0.245); grid conv (76x14 vs 110x24) max diff = 0.68%
-  [PASS] Exact Poisson AnAn identity P_0n0n + 2*P_0nXn^v + P_XnXn^v == exp(-2*P_Xn^1,vb): max err = 1.11e-16
+  [PASS] Exact Poisson AnAn identities (two-sided exp(-2*P1_vb) & one-sided exp(-P1_vb_A)): max err = 1.11e-16
 
 --- SECTION 2: CALIBRATED EMD HADRON-VETO AUDIT (2604.19879-CALIBRATED) ---
   2604.19879 E_50: eta2p5=560.6, eta3p86=175.3, eta5p0=53.4 GeV => slope alpha_eta=0.948
@@ -20,7 +20,11 @@ PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER
     -3.5<y<-3  W=633.2 x=2.39e-05: Pre=46.58±10.19 (refit=47.53, Sg=0.465) -> Post= 75.32±31.57 ub (Sg=0.592)
     3.5<y<4    W= 19.1 x=2.62e-02: Pre= 8.84± 0.74 (refit= 8.85, Sg=0.940) -> Post=  8.74± 0.74 ub (Sg=0.935)
     -4<y<-3.5  W=813.0 x=1.45e-05: Pre=57.32±23.93 (refit=55.17, Sg=0.468) -> Post=106.67±61.63 ub (Sg=0.638)
-  ATLAS 2025 J/psi (5.36 TeV, |y|<0.5, |eta|<2.5): R_AnAn=0.9584±0.0194 => S_Pb^2: 0.570±0.040 -> 0.595±0.043 (sigma: 33.91 -> 35.39±2.58 ub)
+  ATLAS 2025 J/psi (5.36 TeV, |y|<0.5, ID |eta|<2.5 + HLT FCal 3.1<|eta|<4.9 E_T<5 GeV/side):
+    ID-only R_AnAn=0.9584 -> ID+FCal(5GeV) R_AnAn=0.9570±0.0200(Sg)±0.0017(FCal)=0.9570±0.0201
+    Incremental FCal loss=-0.14% (range -0.00% to -0.33%); R_FCal|ID=0.9985 (>0.99, matches ATLAS Sec. 7)
+    Checks: L1 E_T<20GeV=-0.0024%, double-had-EMD<0.04%, EMD FCal(0.2<E_T<5GeV)=1.39% (<4% Sec. 8.4), E_T->0 bound=0.9435±0.0258
+    => S_Pb^2: 0.570±0.040 -> 0.596±0.044 (sigma: 33.91 -> 35.44±2.60 ub; E_T->0 bound: 35.95±2.71 ub)
   CMS 2026 Coherent Upsilon(1S) (2604.05814, inclusive AnAn + HF |eta|<5.2):
     [HF_cal(sf=0.60)  ] R_AnAn(|y|<0.2)=0.9099 (+0.0425/-0.0385), |y|<1=0.9095, 1<|y|<2.4=0.9199 | ZDC pred: 0nXn=0.830, XnXn=0.645
     [Lorentz(sf=0.827)] R_AnAn(|y|<0.2)=0.9129 (+0.0414/-0.0376), |y|<1=0.9125, 1<|y|<2.4=0.9225 | ZDC pred: 0nXn=0.836, XnXn=0.655
@@ -29,16 +33,18 @@ PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER
       S_Y(|y|<1.0):            0.250±0.063 -> 0.275±0.071
       S_Y(1.0<|y|<2.4):        0.320±0.108 -> 0.348±0.118
       R_g^Pb(mu^2=22.4 GeV^2): 0.550±0.122 -> 0.577±0.128
-  ALICE 2026 (5.36 TeV, -4<y<-2.5, asym FIT A:5.1/C:3.3, delta_Pb=0.525): R_AnAn(J/psi)=0.9528, R_AnAn(psi2S)=0.9564 => ratio=1.00384 (+0.384%, EMD-immune!)
+  ALICE 2026 (5.36 TeV, -4<y<-2.5, A-side FV0 ONLY 2.2<eta<5.1, delta_Pb=0.525):
+    R_AnAn(J/psi)=0.9725 (+0.0134/-0.0127), R_AnAn(psi2S)=0.9746 (+0.0123/-0.0117) => ratio=1.00220 (+0.220%, EMD-immune!)
+    C->A spillover check (E_50~48.4 TeV): R(J/psi)=0.9687 (dR=-0.0038, subleading to Sg unc.)
 
 --- SECTION 3: 473-POINT PROTON BASELINE FITS (FRAMEWORK A: IP-SAT/IP-NONSAT; B: rcBK) ---
-  [IPSAT   ] ( 7.1s) par={'m_l': 0.03, 'm_c': 1.3973, 'm_b': 4.75, 'C': 1.7995, 'A_g': 2.3842, 'lam_g': 0.078, 'B_p': 3.9187, 'mu02': 1.1} | b_el=4.482
+  [IPSAT   ] ( 4.0s) par={'m_l': 0.03, 'm_c': 1.3973, 'm_b': 4.75, 'C': 1.7995, 'A_g': 2.3842, 'lam_g': 0.078, 'B_p': 3.9187, 'mu02': 1.1} | b_el=4.482
     chi2: NC=451.3/418 (1.080), Charm=102.6/34 (3.018), p_Jpsi=78.3/16, p_Ups=6.0/4, b_el=7.05/1 => TOT=645.2/473 (1.364)
-  [IPNONSAT] ( 3.9s) par={'m_l': 0.1907, 'm_c': 1.3822, 'm_b': 4.75, 'C': 2.4014, 'A_g': 2.7377, 'lam_g': 0.0352, 'B_p': 3.9631, 'mu02': 1.1} | b_el=4.365
+  [IPNONSAT] ( 2.7s) par={'m_l': 0.1907, 'm_c': 1.3822, 'm_b': 4.75, 'C': 2.4014, 'A_g': 2.7377, 'lam_g': 0.0352, 'B_p': 3.9631, 'mu02': 1.1} | b_el=4.365
     chi2: NC=472.9/418 (1.131), Charm=99.3/34 (2.920), p_Jpsi=29.1/16, p_Ups=6.2/4, b_el=11.78/1 => TOT=619.3/473 (1.309)
-  [rcBK MVg] (13.2s) Qs02=0.1986, gamma=1.3620, C2=20.00 [AT UPPER BOUND C2<=20], sig0/2=14.86 mb, B_p=4.27 | b_el=4.664
+  [rcBK MVg] (13.6s) Qs02=0.1986, gamma=1.3620, C2=20.00 [AT UPPER BOUND C2<=20], sig0/2=14.86 mb, B_p=4.27 | b_el=4.664
     chi2: NC=752.7/418 (1.801), Charm=51.8/34 (1.524), p_Jpsi=5.9/16, p_Ups=5.6/4, b_el=2.07/1 => TOT=818.1/473 (1.730)
-  [rcBK C2<=100 check] (13.3s) Qs02=0.1446, gamma=1.2813, C2=100.00 [STILL AT BOUND], sig0/2=18.96 mb => TOT=630.0/473 (1.332)
+  [rcBK C2<=100 check] (13.5s) Qs02=0.1446, gamma=1.2813, C2=100.00 [STILL AT BOUND], sig0/2=18.96 mb => TOT=630.0/473 (1.332)
   [CHECK] Linearized rcBFKL (without -N1*N2) violates unitarity by Y=4: max N^lin = 1.6e+03 >> 1
 
 --- SECTION 4: PRE-EMD vs POST-EMD NUCLEAR TESTS (6-PT J/psi, ALICE26, CMS26 Upsilon, STAR) ---
@@ -48,26 +54,27 @@ PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER
     Saturation models:                           H2a(GM eta=1, 0p)=19.45/6 (p=0.003, BIC=19.45) | H2b(eta=1.063±0.107, 1p)=19.07/5 (p=0.002) | H2c(unitary c=1.011±0.028, 1p)=19.28/5
     Delta chi2: (H0-H2a)=+390.90 (19.8s vs no-shad), (H0'-H2a)=+248.02 (15.7s), (H1-H2a)=+29.45, (H1-H2b)=+29.82 (5.5s)
   [Framework A IP-Sat | POST-EMD] (6 matched ALICE23+ATLAS25 J/psi pts):
-    Unshadowed baselines (NO nuclear shadowing): H0(IP-NonSat 0p)=148.85 | H0'(IA eta=0, 0p)= 84.28
-    Const linear shadowing (1p):                 H1(S0=0.802)= 4.95/5 (p=0.422, BIC=6.74) | H1'(S0'=0.841 on IA)= 4.50/5 (p=0.479)
-    Saturation models:                           H2a(GM eta=1, 0p)= 5.27/6 (p=0.509, BIC=5.27) | H2b(eta=0.750±0.113, 1p)=1.00/5 (p=0.963) | H2c(unitary c=1.068±0.031, 1p)=0.51/5
-    Delta chi2: (H0-H2a)=+143.57 (12.0s vs no-shad), (H0'-H2a)=+79.01 (8.9s), (H1-H2a)=-0.32, (H1-H2b)=+3.95 (2.0s)
+    Unshadowed baselines (NO nuclear shadowing): H0(IP-NonSat 0p)=147.79 | H0'(IA eta=0, 0p)= 83.58
+    Const linear shadowing (1p):                 H1(S0=0.802)= 4.91/5 (p=0.427, BIC=6.70) | H1'(S0'=0.842 on IA)= 4.46/5 (p=0.485)
+    Saturation models:                           H2a(GM eta=1, 0p)= 5.31/6 (p=0.505, BIC=5.31) | H2b(eta=0.748±0.114, 1p)=0.98/5 (p=0.964) | H2c(unitary c=1.069±0.031, 1p)=0.50/5
+    Delta chi2: (H0-H2a)=+142.48 (11.9s vs no-shad), (H0'-H2a)=+78.28 (8.8s), (H1-H2a)=-0.40, (H1-H2b)=+3.93 (2.0s)
       ALICE23 W= 24.6 x=1.59e-02: Post-EMD= 13.65± 1.11, IP-Sat(eta=1)= 12.31 (pull=-1.21)
       ALICE23 W= 31.5 x=9.65e-03: Post-EMD= 16.35± 1.51, IP-Sat(eta=1)= 14.07 (pull=-1.51)
-      ATLAS25 W=128.8 x=5.78e-04: Post-EMD= 35.39± 2.58, IP-Sat(eta=1)= 32.38 (pull=-1.16)
+      ATLAS25 W=128.8 x=5.78e-04: Post-EMD= 35.44± 2.60, IP-Sat(eta=1)= 32.38 (pull=-1.18)
       ALICE23 W=493.1 x=3.94e-05: Post-EMD= 62.63±21.99, IP-Sat(eta=1)= 65.36 (pull=+0.12)
       ALICE23 W=633.2 x=2.39e-05: Post-EMD= 75.32±31.57, IP-Sat(eta=1)= 73.62 (pull=-0.05)
       ALICE23 W=813.0 x=1.45e-05: Post-EMD=106.67±61.63, IP-Sat(eta=1)= 82.61 (pull=-0.39)
+    [ATLAS FCal E_T->0 single-particle |eta|<4.9 sensitivity]: H1(S0=0.806)=4.56/5 | H2a(eta=1)=5.65/6 | H2b(eta=0.731)=0.88/5
   [Framework B rcBK   | PRE-EMD ] H0(unshad lin 0p)=560.59 | H1(const S0=0.704, 1p)=62.16/5 | H2a(rcBK 0p)=20.57/6 | Delta(H0-H2a)=+540.02, (H1-H2a)=+41.59
-  [Framework B rcBK   | POST-EMD] H0(unshad lin 0p)=227.27 | H1(const S0=0.772, 1p)=17.16/5 | H2a(rcBK 0p)=12.68/6 | Delta(H0-H2a)=+214.59, (H1-H2a)=+4.48
+  [Framework B rcBK   | POST-EMD] H0(unshad lin 0p)=225.29 | H1(const S0=0.772, 1p)=17.03/5 | H2a(rcBK 0p)=12.72/6 | Delta(H0-H2a)=+212.57, (H1-H2a)=+4.31
   [CMS 2026 Upsilon(1S) Comparison — BOTH S_Upsilon(|y|<1) and R_g^Pb (exp. errors only; excludes IA unc.)]:
     CMS Post-EMD:            S_Y(|y|<1)=0.275±0.071, S_Y(1<|y|<2.4)=0.348±0.118, R_g^Pb(|y|<0.2)=0.577±0.128
     Framework A (IP-Sat):    S_Y(217.9)=0.8971 (+8.81s vs |y|<1), flux-avg(|y|<1)=0.8970 (+8.80s), (1<|y|<2.4)=0.9019 (+4.68s) | R_g^Pb=0.9472 (+2.89s)
     Framework B (rcBK C2=20):S_Y(217.9)=0.5509 (+3.91s vs |y|<1), flux-avg(|y|<1)=0.5482 (+3.87s), (1<|y|<2.4)=0.5798 (+1.96s) | R_g^Pb=0.7422 (+1.29s; LM13 MV^e b=0 R_g=0.875)
     rcBK C2<=100 check:      S_Y(217.9)=0.5275 (+3.58s vs |y|<1) — significant tension persists even if C^2 bound is relaxed
-  [ALICE 2026 Pb-Pb 5.36 TeV Forward J/psi (6 bins) & psi(2S)/J/psi (2 bins) Blind Check]:
-    ALICE26 J/psi dsigma/dy (6 bins, post-EMD flux): Unshad IP-NonSat=430.4 (pre 566.8) | Blind H1(S0=0.802)=6.18/6 | Blind H1'(S0'=0.841)=6.20/6 | IP-Sat(eta=1)=16.82/6 (pre 8.6) | Blind IP-Sat(eta_post=0.750)=7.59/6
-    AR14 psi(2S)/J/psi (flux-weighted UPC): p(W=75, H1=0.166±0.013)=0.191 | Pb(ALICE26: 0.124±0.021, 0.132±0.022): IP-Sat=0.206,0.206 | rcBK=0.165,0.158
+  [ALICE 2026 Pb-Pb 5.36 TeV Forward J/psi (6 bins) & psi(2S)/J/psi (2 bins) Blind Check (FV0-only post-EMD flux)]:
+    ALICE26 J/psi dsigma/dy (6 bins, FV0-only post-EMD flux): Unshad IP-NonSat=484.8 (pre 566.8) | Blind H1(S0=0.802)=5.98/6 | Blind H1'(S0'=0.842)=5.79/6 | IP-Sat(eta=1)=12.69/6 (pre 8.6) | Blind IP-Sat(eta_post=0.748)=8.39/6
+    AR14 psi(2S)/J/psi (flux-weighted UPC): p(W=75, H1=0.166±0.013)=0.191 | Pb(ALICE26: 0.124±0.021, 0.132±0.022): IP-Sat=0.206,0.206 | rcBK=0.165,0.159
   [STAR 2022 Forward Di-pi0 A-Scaling Cross-Check (2111.10396, 1.0<pT_asso<1.5 GeV, <x_2>~1.2e-3)]:
     Measured: <I_pAl/I_pp>=0.772±0.024, <I_pAu/I_pp>=0.595±0.010 => (1-I_pAu)/(1-I_pAl) = 1.774±0.190
     Naive (197/27)^(1/3) = 1.940 | Adjoint dipole (1-<S_Au^adj>)/(1-<S_Al^adj>) at r~1 GeV^-1: IP-Sat=2.075, rcBK=1.806
@@ -94,12 +101,11 @@ PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER
   Au197  197 |    0.7700    0.9282    1.2794    1.9518 |    0.6314    0.8781 |  2.783  0.652 0.1614
   Pb208  208 |    0.7570    0.9126    1.2590    1.9223 |    0.6215    0.8652 |  2.784  0.651 0.1618
 
-  [Sign-Corrected Pre-EMD (eta=1.063) -> Post-EMD (eta=0.750) Shift on Pb208 Q_s,F^2 (Actual Fitted N_A^eta, N=1-e^-1/2)]:
-    b=0 (x=1e-2..1e-5): Pre=[0.5948, 0.9621, 1.6723, 3.3] -> Post=[0.6546, 1.0761, 1.9096, 3.835] (GM eta=1: [0.6071, 0.9854, 1.7205, 3.4083])
-    avg (x=1e-2..1e-5): Pre=[0.3769, 0.5679, 0.8927, 1.5764] -> Post=[0.4236, 0.6493, 1.0467, 1.9086] (GM eta=1: [0.3865, 0.5845, 0.9237, 1.6428])
-    TRUE Post/Pre shift at x=1e-4 (actual N_A^eta):         b=0 -> +14.2%, b-avg -> +17.3% (POSITIVE!)
-    Unitarity-preserving c-fit (1.011->1.068) at x=1e-4: b=0 -> 1.7502->1.8997 (+8.5%), b-avg -> 0.9399->1.0216 (+8.7%)
-    [Audit: dropping 1/eta (eta*Omega=1/2 bug) gave:        b=0 -> -41.0%, b-avg -> -41.2% — sign-inverted!]
+  [Pre-EMD (eta=1.063) -> Post-EMD (eta=0.748) Shift on Pb208 Q_s,F^2 (Actual Fitted N_A^eta, N=1-e^-1/2)]:
+    b=0 (x=1e-2..1e-5): Pre=[0.5948, 0.9621, 1.6723, 3.3] -> Post=[0.655, 1.0769, 1.9113, 3.8387] (GM eta=1: [0.6071, 0.9854, 1.7205, 3.4083])
+    avg (x=1e-2..1e-5): Pre=[0.3769, 0.5679, 0.8927, 1.5764] -> Post=[0.424, 0.6498, 1.0478, 1.911] (GM eta=1: [0.3865, 0.5845, 0.9237, 1.6428])
+    Post/Pre shift at x=1e-4 (actual N_A^eta):               b=0 -> +14.3%, b-avg -> +17.4% (upward)
+    Unitarity-preserving c-fit (1.011->1.069) at x=1e-4: b=0 -> 1.7502->1.9008 (+8.6%), b-avg -> 0.9399->1.0222 (+8.8%)
 
   [Glauber-Extrapolated Nuclear Scaling Exponent alpha_A(x) across A=16..208 & Q_s,Pb^2/Q_s,p^2 Ratio]:
     x=1e-02: IP-Sat alpha_A=(b0:0.418, avg:0.545), Pb/p=(b0:1.93, avg:2.74) | rcBK alpha_A=(b0:0.353, avg:0.495), Pb/p(b0):2.38
@@ -114,5 +120,5 @@ PC-000192 VERIFICATION: EMD HADRON-VETO ANALYSIS, NUCLEAR DIPOLE TESTS & GLAUBER
     Pb208 : f/cen: [4.74e-04 .. 9.37e-04] | f/avg: [4.45e-05 .. 7.04e-05] | a/cen: [>=1.0e-2 .. >=1.0e-2] | a/avg: [8.31e-03 .. >=1.0e-2]
 
 ==============================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 105.82 s
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 101.52 s
 ==============================================================================================

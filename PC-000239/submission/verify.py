@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-000239 (Revised for Issue #11540):
+Verification suite for PC-000239 (Revision Round 2 for Issue #11540):
 Demonstrating Non-Abelian Braiding of Majorana Modes in Semiconductor-Superconductor Wires
-— 3-Mode Trivial ps-ABS Spoofing vs. 4-Mode Parity-Locking Obstruction (Conditional on Mimic Class)
-  and Converged Adiabatic Numerical Findings.
+— 3-Mode Trivial ps-ABS Spoofing vs. 4-Mode Parity-Locking Obstruction
+  (Strictly Conditional on Thermally Initialized Decoupled-End Mimics)
+  and Converged Adiabatic Numerical Findings (Not Proven Bounds).
 
 Self-contained Python 3 script using ONLY stdlib + numpy + scipy (no network).
 """
@@ -101,7 +102,7 @@ def _ptm_depol1_B(p):
 
 
 def _ptm_depol2(p):
-    """Two-qubit Pauli channel from arXiv:2502.12252 App. B, Eq. (27)."""
+    """Two-qubit Pauli channel from arXiv:2502.12252 App. B, Eq. (B3)."""
     d = np.ones(16)
     for i in range(4):
         for j in range(4):
@@ -810,17 +811,20 @@ def main():
             q_a = thermal_qlock_analytic(r_E0t, r_E0b, r_E12, r_E34, r_uv, M_val, r_T)
             max_err_rand = max(max_err_rand, abs(q_n - q_a))
     assert max_err_rand < 1e-13
-    q_r1a = th_results[("E0=0, nonzero E12=E34=5ueV (Rev. #1a)", +1)]
-    q_r1b = th_results[("E0=0, nonzero E12=E34=50ueV (Rev. #1b)", +1)]
+    q_r1a_p = th_results[("E0=0, nonzero E12=E34=5ueV (Rev. #1a)", +1)]
+    q_r1a_m = th_results[("E0=0, nonzero E12=E34=5ueV (Rev. #1a)", -1)]
+    q_r1b_p = th_results[("E0=0, nonzero E12=E34=50ueV (Rev. #1b)", +1)]
+    q_r1b_m = th_results[("E0=0, nonzero E12=E34=50ueV (Rev. #1b)", -1)]
     q_hyb_p = th_results[("Hybrid E0b=0, nonzero E34=5ueV (E12=0.2)", +1)]
     q_hyb_m = th_results[("Hybrid E0b=0, nonzero E34=5ueV (E12=0.2)", -1)]
     q_hyb_5 = th_results[("Hybrid E0b=0, nonzero E34=5ueV (E12=5.0)", +1)]
-    assert abs(q_r1a - 0.674345) < 1e-5 and abs(q_r1b - 0.99999992) < 1e-7
+    assert abs(q_r1a_p - 0.674345) < 1e-5 and abs(q_r1a_m - 0.674345) < 1e-5
+    assert abs(q_r1b_p - 0.99999992) < 1e-7 and abs(q_r1b_m - 0.99999992) < 1e-7
     assert q_hyb_p > 0.03 and q_hyb_m > 0.03 and abs(q_hyb_5 - 0.674347) < 1e-5
     print("  2a. Anticommutation {A_k, P_out}=0, Pauli dualities & chiral braid identities verified [PASS]")
     print(f"  2b. Asymmetric thermal q_lock max error = {max_err_th:.2e} (9 regimes) / {max_err_rand:.2e} (100 random signed checks); decoupled-end (E0=Eov=0) => q_lock=0 [PASS]")
-    print(f"  2c. Nonzero outer-coupling checks at E0=0 (T=50mK, u=0.01ueV): E12=E34=5ueV -> q_lock={q_r1a:.6f}; "
-          f"E12=E34=50ueV -> q_lock={q_r1b:.8f} [PASS]")
+    print(f"  2c. Nonzero outer-coupling checks at E0=0 (T=50mK, u=0.01ueV): E12=E34=5ueV -> q_lock(+/-1)={q_r1a_p:.6f}; "
+          f"E12=E34=50ueV -> q_lock(+/-1)={q_r1b_p:.8f} [PASS]")
     print(f"  2d. Hybrid E0b=0 with nonzero E34=5ueV (E0t=30ueV): E12=0.2ueV -> q_lock(+1/-1)={q_hyb_p:.5f}/{q_hyb_m:.5f}; "
           f"E12=5ueV -> q_lock={q_hyb_5:.6f} [PASS]")
 
@@ -936,9 +940,20 @@ def main():
         Fhs0 = avg_gate_fid_from_ptm(MHS_0, PTM_HS)
         Dmin0, Ds0 = order_dist_from_ptms(MSH_0, MHS_0)
         assert abs(Fsh0 - 2.0 / 3.0) < 1e-14 and abs(Fhs0 - 2.0 / 3.0) < 1e-14 and abs(Dmin0) < 1e-14
-        # Also verify noisy q_lock=0 remains <= 2/3 with D_min = 0 across all three wirings
+        # Also verify noisy q_lock=0 remains <= 2/3 with D_min = 0 and CPTP across all three wirings
         MSH_n = simulate_2tetron_ptm(["XI", "ZZ", "ZY", "YI", "XI"], _corr_SH, 0.03, 0.02, 0.02, 0.05, 0.0, w_mode, 0, 0.15, 0, 0.15)
         MHS_n = simulate_2tetron_ptm(["XI", "ZY", "ZZ", "YI", "XI"], _corr_HS, 0.03, 0.02, 0.02, 0.05, 0.0, w_mode, 0, 0.15, 0, 0.15)
+        for M_chk in (MSH_n, MHS_n):
+            assert np.allclose(M_chk[0, :], [1.0, 0.0, 0.0, 0.0], atol=1e-14)
+            C_chk = np.zeros((4, 4), dtype=complex)
+            for i_c in range(2):
+                for j_c in range(2):
+                    Eij = np.zeros((2, 2), dtype=complex)
+                    Eij[i_c, j_c] = 1.0
+                    out_c = sum(0.5 * np.trace(Pb @ Eij) * M_chk[a_c, b_c] * Pa
+                                for b_c, Pb in enumerate(PAULI_1Q) for a_c, Pa in enumerate(PAULI_1Q))
+                    C_chk += np.kron(Eij, out_c)
+            assert np.min(np.linalg.eigvalsh(0.5 * C_chk)) > -1e-14
         Dmin_n, _ = order_dist_from_ptms(MSH_n, MHS_n)
         assert avg_gate_fid_from_ptm(MSH_n, PTM_SH) < 2.0 / 3.0 and avg_gate_fid_from_ptm(MHS_n, PTM_HS) < 2.0 / 3.0 and abs(Dmin_n) < 1e-14
         print(f"  4a. Wiring {w_mode} (q_lock=0, noiseless): F_SH={Fsh0:.6f}, F_HS={Fhs0:.6f} (exact 2/3), D_order(X,Y,Z)={np.round(Ds0,4)}, D_min=0.0000 [PASS]")
@@ -1215,10 +1230,10 @@ def main():
     v_w2_s = check_conv("Slow-ramp opt W_2spd(T, 2T) [T>=0.10]", opt_w2_s[1], opt_w2_s[2], "w2")
     v_w2_r = check_conv("Reviewer point W_2spd(T, 2T)", 7.054, 0.040, "w2")
 
-    assert abs(v_min_g - 0.33093) < 2e-4 and abs(v_min_s - 0.30502) < 2e-4 and abs(v_min_r - 0.30342) < 2e-4
+    assert abs(v_min_g - 0.33093) < 2e-4 and abs(v_min_s - 0.30501) < 2e-4 and abs(v_min_r - 0.30342) < 2e-4
     assert abs(v_prd_g - 0.12045) < 2e-4 and abs(v_prd_s - 0.11390) < 2e-4
     assert abs(v_w2_g - 0.17126) < 2e-4 and abs(v_w2_s - 0.10555) < 2e-4 and abs(v_w2_r - 0.17111) < 2e-4
-    print(f"      Separation (Topo W_2spd={W_topo_2T:.4f} / converged trivial max W_2spd={v_w2_g:.5f}) = {W_topo_2T/v_w2_g:.2f}x [PASS]")
+    print(f"      Numerical separation (converged finding, not a proven bound; Topo W_2spd={W_topo_2T:.4f} / trivial opt={v_w2_g:.5f}) = {W_topo_2T/v_w2_g:.2f}x [PASS]")
 
     # --------------------------------------------------------------------------
     # SUITE 6: MICROSCOPIC BDG SMOOTH-BARRIER CROSSOVER, PERTURBATION & LENGTH SCALING
@@ -1370,7 +1385,12 @@ def main():
         Fhs = avg_gate_fid_from_ptm(MHS, PTM_HS)
         Dmin, _ = order_dist_from_ptms(MSH, MHS)
         res_hw[nm] = (Fsh, Fhs, Dmin)
-        flag = "ABOVE 2/3" if (Fsh > 2.0 / 3.0 and Fhs > 2.0 / 3.0 and Dmin > 0.1) else "AT/BELOW 2/3"
+        if nm.startswith("Decoupled-end ps-ABS"):
+            flag = "DECOUPLED-END CEILING (2/3)"
+        elif nm.startswith("Out-of-class"):
+            flag = "ABOVE 2/3 (OUT OF CLASS)"
+        else:
+            flag = "ABOVE 2/3" if (Fsh > 2.0 / 3.0 and Fhs > 2.0 / 3.0 and Dmin > 0.1) else "AT/BELOW 2/3"
         print(f"      {nm:52s} | F_SH={Fsh:.4f}, F_HS={Fhs:.4f}, D_min={Dmin:.4f} | {flag}")
 
     assert res_hw["InAs-Al 2-sided (2507.08795, L=3.5um, E_M=150neV)"][0] < 2.0 / 3.0

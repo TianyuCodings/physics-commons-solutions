@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons problem PC-000314 (PC-314), Issue #11541 revision:
+Verification script for Physics Commons problem PC-000314 (PC-314), Issue #11541 (Round 2):
 Coherent transport of electronic excitation in microtubules.
 
-Reproduces all analytical identities, convergence checks, sensitivity tests, and numerical
-bounds reported in SOLUTION.md and CHANGES.md using only Python 3 standard library, numpy,
-and scipy (no network, deterministic).
+Reproduces all analytical identities, convergence checks, sensitivity tests, 1La/1Lb 2D-UV
+polarization/contamination bounds, and numerical results reported in SOLUTION.md and CHANGES.md
+using only Python 3 standard library, numpy, and scipy (no network, deterministic).
 Exits with code 0 if every assertion passes.
 """
 
@@ -178,8 +178,9 @@ def pade_psd(N_pade):
 def build_heom_dimer_aniso(J_cm1, dE_cm1, lam_site_cm1, tau_c_fs, c12=0.0,
                            T=T_PHYS, L_bounds=(100, 5, 3, 2), N_pade=3):
     """
-    Build normalized sparse HEOM Liouvillian for a symmetric 2-site dimer using the
-    B_+ / B_- decoupling reduction: Q = sigma_z / 2, lam_eff = 2*(1-c12)*lam_site.
+    Build normalized sparse Drude-bath-only HEOM Liouvillian (no intramolecular vibrational mode)
+    for a symmetric 2-site dimer using the B_+ / B_- decoupling reduction:
+    Q = sigma_z / 2, lam_eff = 2*(1-c12)*lam_site.
     Returns (L_csc, N_ado) in units of fs^-1.
     """
     lam_eff = 2.0 * (1.0 - c12) * lam_site_cm1
@@ -338,10 +339,10 @@ def cumulant_phi(K_int, B_int, t1, Tw, t3, g_func):
 
 def main():
     t_start = time.time()
-    print("=" * 92)
-    print("VERIFICATION OF PC-000314 (ISSUE #11541 REVISION): COHERENT TRANSPORT BOUNDS IN MICROTUBULES")
+    print("=" * 94)
+    print("VERIFICATION OF PC-000314 (ISSUE #11541 ROUND 2): COHERENT TRANSPORT BOUNDS IN MICROTUBULES")
     print(f"T = {T_PHYS:.1f} K | k_B T = {KBT_CM1:.2f} cm^-1 | k_B T / h = {KB*T_PHYS/H/1e12:.3f} THz")
-    print("=" * 92)
+    print("=" * 94)
 
     # =========================================================================
     # SECTION 1: Kramers-Kronig / Onsager-Pekar Bound on Dynamic Dipolar Solvation
@@ -421,9 +422,9 @@ def main():
         print(f"    eps_0={e0:7.1f} | lam={lam_s:6.1f} cm^-1 | tau_E={tau_E:8.2f} fs | tau_FID={tf:5.2f} fs | tau_echo={2*th:6.2f} fs")
 
     # =========================================================================
-    # SECTION 2: QED / Strickler-Berg Audit & Cumulant Coherence Bounds
+    # SECTION 2: QED / Strickler-Berg Audit & Separate Cumulant (J=0) Bounds
     # =========================================================================
-    print("\n[SECTION 2] QED / STRICKLER-BERG COUPLING AUDIT & CUMULANT COHERENCE BOUNDS")
+    print("\n[SECTION 2] QED / STRICKLER-BERG COUPLING AUDIT & CUMULANT (J=0) COHERENCE BOUNDS")
     w_280 = 2.0 * np.pi * C / 280e-9
 
     def tau_rad_and_gamma(mu_D, lam_nm=280.0, n_med=1.0, lorentz=False):
@@ -468,8 +469,8 @@ def main():
     j_ceil_136 = 5034.11 * 36.0 * 2.0 / (13.60**3)
     print(f"  1JFF/3JAK dipole ceilings (6D, vac, |kappa|=2): aW407-bW346 (15.30 A) <= {j_ceil_153:.2f} cm^-1; inter (13.60 A) <= {j_ceil_136:.2f} cm^-1")
 
-    # Multi-component Zhong protein-Trp hydration bath FID & echo bounds (FIRST 1/e crossing + revival check)
-    print("  Non-Markovian cumulant bounds (multi-component protein-Trp bath, T=310 K; FIRST 1/e crossing):")
+    # Separate 2nd-order cumulant FID & echo bounds (J=0, multi-component hydration bath; FIRST 1/e crossing)
+    print("  Separate 2nd-order cumulant FID & echo bounds (J=0, multi-component protein-Trp bath, T=310 K; FIRST 1/e crossing):")
     ts_scan = np.linspace(0.05, 80.0, 1600)   # 0.05 fs step in t -> 0.10 fs step in 2t
     g_ind_t = np.real(g_indole_1588_fs(ts_scan))
     g_ind_2t = np.real(g_indole_1588_fs(2.0 * ts_scan))
@@ -480,14 +481,13 @@ def main():
         ("Buried conserv. (lam=850 cm^-1)",    [(127.5, 30.0), (212.5, 500.0), (510.0, 10000.0)]),
         ("Extreme sheltered (lam=500 cm^-1)",  [(75.0,  30.0), (125.0, 500.0), (300.0, 10000.0)]),
     ]
-    echo_v_first_phys = []
+    fid_nv_phys, fid_v_phys, echo_v_first_phys = [], [], []
     for name, comps in baths_zhong:
         reg_nv = lambda t: sum(np.real(g_drude_exact_fs(t, l, tc)) for l, tc in comps)
         reg_v = lambda t: reg_nv(t) + np.real(g_indole_1588_fs(t))
         t_fid_nv = first_crossing_brentq(lambda t: 2.0 * reg_nv(t), np.linspace(0.1, 30.0, 300), target=1.0)
         t_fid_v = first_crossing_brentq(lambda t: 2.0 * reg_v(t), np.linspace(0.1, 20.0, 200), target=1.0)
         th_nv = first_crossing_brentq(lambda t: 2.0 * (4.0 * reg_nv(t) - reg_nv(2.0 * t)), np.linspace(0.2, 60.0, 300), target=1.0)
-        # First 1/e crossing of echo with 1588 cm^-1 mode (refined with brentq!)
         g_e_t = sum(np.real(g_drude_exact_fs(ts_scan, l, tc)) for l, tc in comps)
         g_e_2t = sum(np.real(g_drude_exact_fs(2.0 * ts_scan, l, tc)) for l, tc in comps)
         echo_v_exp = 2.0 * (4.0 * (g_e_t + g_ind_t) - (g_e_2t + g_ind_2t))
@@ -498,7 +498,6 @@ def main():
             float(ts_scan[idx_first]),
         )
         t_echo_v_first = 2.0 * th_v_first
-        # Separately characterize the first single-site 1588 cm^-1 vibrational revival near 2t ~ 35-48 fs
         mask_rev = (2.0 * ts_scan >= 30.0) & (2.0 * ts_scan <= 55.0)
         rev_idx = int(np.where(mask_rev)[0][np.argmin(echo_v_exp[mask_rev])])
         rev_t = 2.0 * float(ts_scan[rev_idx])
@@ -508,6 +507,8 @@ def main():
         rev_note = f"revival pk={rev_amp:.3f} at {rev_t:.1f} fs" + (f" (>1/e, last {t_last:.1f} fs)" if rev_amp > np.exp(-1) else " (<1/e)")
         print(f"    {name:35s}: tau_FID={t_fid_nv:5.2f} fs (w/1588: {t_fid_v:4.2f} fs) | tau_echo={2*th_nv:5.1f} fs (w/1588 first: {t_echo_v_first:4.2f} fs; {rev_note})")
         if "lam=500" not in name:
+            fid_nv_phys.append(t_fid_nv)
+            fid_v_phys.append(t_fid_v)
             echo_v_first_phys.append(t_echo_v_first)
             assert t_fid_nv < 9.0 and t_fid_v < 4.5 and 2.0 * th_nv < 50.0
             assert 8.0 < t_echo_v_first < 8.5, f"Expected first echo crossing in (8.0, 8.5) fs, got {t_echo_v_first}"
@@ -515,10 +516,11 @@ def main():
             assert 8.0 < t_echo_v_first < 8.6
 
     assert 8.0 < min(echo_v_first_phys) < 8.15 and 8.4 < max(echo_v_first_phys) < 8.5
-    print(f"  Physiological tubulin echo range w/1588 (first 1/e crossing): [{min(echo_v_first_phys):.2f}, {max(echo_v_first_phys):.2f}] fs")
+    print(f"  Cumulant FID ranges (lam_env in [850, 1300]): solvent-only [{min(fid_nv_phys):.2f}, {max(fid_nv_phys):.2f}] fs | w/1588 mode [{min(fid_v_phys):.2f}, {max(fid_v_phys):.2f}] fs")
+    print(f"  Cumulant echo range w/1588 (first 1/e crossing): [{min(echo_v_first_phys):.2f}, {max(echo_v_first_phys):.2f}] fs")
 
     # Sensitivity check: adding Jaiswal (2022) 750 cm^-1 mode or lumped 606 cm^-1 mode strictly shortens coherence
-    print("  Intramolecular mode sensitivity on FID & first-crossing echo (confirming 1588-only is conservative):")
+    print("  Intramolecular mode sensitivity on cumulant FID & first-crossing echo (1588-only is conservative):")
     g_750_t = np.real(g_indole_750_fs(ts_scan))
     g_750_2t = np.real(g_indole_750_fs(2.0 * ts_scan))
     g_1000_t = np.real(g_lumped_1000_fs(ts_scan))
@@ -539,9 +541,9 @@ def main():
             print(f"    {name:32s} | {mtag:38s} | tau_FID={tf_m:4.2f} fs | tau_echo(1st)={te_m:4.2f} fs")
 
     # =========================================================================
-    # SECTION 3: Converged Pade HEOM vs Forster, Phase Boundary, & Kalra Audit
+    # SECTION 3: Converged Drude-Only Pade HEOM vs Forster, Phase Boundary, & Kalra Audit
     # =========================================================================
-    print("\n[SECTION 3] CONVERGED PADE HEOM, PHASE BOUNDARY, & TRANSPARENT KALRA COMPARISON")
+    print("\n[SECTION 3] CONVERGED DRUDE-ONLY PADE HEOM, PHASE BOUNDARY, & TRANSPARENT KALRA AUDIT")
 
     # 3.1 Pade PSD accuracy check
     xi3, eta3 = pade_psd(3)
@@ -552,16 +554,16 @@ def main():
     assert pade_err < 2e-4
     print(f"  Pade [2/3] accuracy on coth(x/2) over [0.05, 10]: max rel err = {pade_err:.3e}")
 
-    # 3.2 HEOM J=0 pure-dephasing check vs analytical cumulant
+    # 3.2 Drude HEOM J=0 pure-dephasing check vs analytical cumulant
     Lm0, Na0 = build_heom_dimer_aniso(0.0, 0.0, 1000.0, 160.0, L_bounds=(100, 5, 3, 2), N_pade=3)
     t_chk = np.linspace(0.0, 50.0, 101)
     rhos0 = evolve_heom(Lm0, Na0, np.array([[0.5, 0.5], [0.5, 0.5]], dtype=complex), t_chk)
     err_j0 = float(np.max(np.abs(2.0 * np.abs(rhos0[:, 0, 1]) - np.exp(-2.0 * np.real(g_drude_exact_fs(t_chk, 1000.0, 160.0))))))
     tr_err0 = float(np.max(np.abs(np.trace(rhos0, axis1=1, axis2=2) - 1.0)))
     assert err_j0 < 2e-4 and tr_err0 < 1e-13
-    print(f"  HEOM J=0 vs analytical cumulant (N_ado={Na0}): max err = {err_j0:.3e}, trace err = {tr_err0:.2e}")
+    print(f"  Drude HEOM J=0 vs analytical cumulant (N_ado={Na0}): max err = {err_j0:.3e}, trace err = {tr_err0:.2e}")
 
-    # 3.3 HEOM tier and Pade convergence at J = 62.82 cm^-1, lam = 1000 cm^-1, tau_c = 160 fs
+    # 3.3 Drude HEOM tier and Pade convergence at J = 62.82 cm^-1, lam = 1000 cm^-1, tau_c = 160 fs
     t_c = np.linspace(0.0, 400.0, 201)
     rho1 = np.array([[1.0, 0.0], [0.0, 0.0]], dtype=complex)
     Lm_a, Na_a = build_heom_dimer_aniso(62.82, 0.0, 1000.0, 160.0, L_bounds=(80, 4, 2, 2), N_pade=3)
@@ -575,7 +577,7 @@ def main():
     pade_diff = float(np.max(np.abs(Pc - Pb)))
     min_eig_b = float(np.min(np.linalg.eigvalsh(rhos_b)))
     assert tier_diff < 5e-4 and pade_diff < 5e-4 and min_eig_b >= -1e-12
-    print(f"  HEOM convergence (J=62.82, lam=1000, tc=160): tier diff={tier_diff:.2e}, Pade3-vs-4 diff={pade_diff:.2e}, min_eig={min_eig_b:.2e}")
+    print(f"  Drude HEOM convergence (J=62.82, lam=1000, tc=160): tier diff={tier_diff:.2e}, Pade3-vs-4 diff={pade_diff:.2e}, min_eig={min_eig_b:.2e}")
 
     # 3.4 Forster detailed balance check (pure Drude, damped-cosine +1588, and full Brownian +1588)
     vib_1588 = ((1588.0, 0.50, 20.0),)
@@ -585,7 +587,6 @@ def main():
     kf_v_pos = forster_rate_s(62.82, +KBT_CM1, 1000.0, 160.0, vib_modes=vib_1588)
     kf_v_neg = forster_rate_s(62.82, -KBT_CM1, 1000.0, 160.0, vib_modes=vib_1588)
     db_v_ratio = kf_v_pos / kf_v_neg
-    # Cross-check against full Brownian-oscillator quadrature for the 1588 cm^-1 mode
     t_fb = np.linspace(0.0, 250.0, 5001)
     t_fb_s = t_fb * FS
     gd_fb = g_drude_exact_fs(t_fb, 1000.0, 160.0, T=T_PHYS, n_mats=300)
@@ -602,11 +603,13 @@ def main():
     assert abs(db_fb_ratio - np.e) / np.e < 5e-4
     print(f"  Forster detailed balance check (dE = k_B T): Drude={db_ratio:.6f}, Drude+1588(damped-cos)={db_v_ratio:.6f}, Drude+1588(full-BO)={db_fb_ratio:.6f} (exact e={np.e:.6f})")
 
-    # 3.5 Converged HEOM vs Forster across physiological parameter box + Craddock FMO comparator
-    print("  Converged Pade HEOM across physiological parameter box (T=310 K):")
+    # 3.5 Converged Drude-bath-only HEOM (NO vibrational mode) across physiological parameter box
+    print("  Converged Drude-bath-only Pade [2/3] HEOM (NO vibrational mode) across physiological parameter box (T=310 K):")
     t_box = np.linspace(0.0, 500.0, 501)
     t_long = np.linspace(0.0, 2000.0, 501)
     rho_p = np.array([[0.5, 0.5], [0.5, 0.5]], dtype=complex)
+    heom_tau_uncorr = []
+    heom_tau_c08 = None
     for label, Jc, dEc, lamc, tc, c12, Lb in [
         ("SB screened  (J=10,   lam=1000, tc=160)", 10.0,   0.0, 1000.0, 160.0, 0.0, (100, 5, 3, 2)),
         ("SB vacuum    (J=20,   lam=1000, tc=160)", 20.0,   0.0, 1000.0, 160.0, 0.0, (100, 5, 3, 2)),
@@ -645,13 +648,20 @@ def main():
         if "Craddock" not in label:
             assert overshoot == 0.0
             assert tau_sup <= 20.0
+            if c12 == 0.0:
+                heom_tau_uncorr.append(tau_sup)
+            else:
+                heom_tau_c08 = tau_sup
         else:
             assert overshoot > 0.03
         print(f"    {label:40s} | Thop={T_hop:5.1f}fs | tau_sup={tau_sup:5.2f}fs | ov={overshoot:.4f} | maxCl1={Cl1_loc_max:.3f} | kF={k12/1e12:6.4f}/ps | kH/kF={k_ratio_str}")
 
-    # 3.6 Converged HEOM coherent-oscillation threshold lambda_crit(J, tau_c)
-    # Use evolution horizon max(600 fs, 8 * T_hop) so slow-J oscillations (e.g. J=10 cm^-1, T_hop=833.9 fs) are never truncated
-    print("  Converged HEOM coherent-oscillation phase boundary lambda_crit(J, tau_c) [dE=0, T=310 K, t_max=max(600, 8*T_hop)]:")
+    assert 7.30 < min(heom_tau_uncorr) < 7.40 and 8.58 < max(heom_tau_uncorr) < 8.68
+    assert 18.15 < heom_tau_c08 < 18.30
+    print(f"  Summary: Drude-only HEOM tau_sup = [{min(heom_tau_uncorr):.2f}, {max(heom_tau_uncorr):.2f}] fs (c12=0), {heom_tau_c08:.2f} fs (c12=0.8); separate cumulant FID w/1588 = [{min(fid_v_phys):.2f}, {max(fid_v_phys):.2f}] fs")
+
+    # 3.6 Converged Drude HEOM coherent-oscillation threshold lambda_crit(J, tau_c)
+    print("  Converged Drude HEOM coherent-oscillation phase boundary lambda_crit(J, tau_c) [dE=0, T=310 K, t_max=max(600, 8*T_hop)]:")
     for tc_ph in [30.0, 160.0, 1000.0]:
         row_parts = []
         for Jc in [10.0, 20.0, 62.82, 101.2]:
@@ -672,7 +682,7 @@ def main():
             row_parts.append(f"J={Jc:5.1f}: {lcrit:5.2f} cm^-1 ({lam_env_lo/lcrit:5.1f}x)")
         print(f"    tau_c={tc_ph:4.0f} fs | " + " | ".join(row_parts))
 
-    # 3.7 Kalra (2023) incoherent Forster diffusion comparison: WITHOUT vs WITH extra vibrational modes
+    # 3.7 Kalra (2023) incoherent Forster diffusion comparison: 3 vibrational models
     print("  Kalra (2023) incoherent Forster diffusion audit (a = 1.53 nm, tau_F = 2.5 ns; 3 vibrational models):")
     J_kalra_avg = 5034.11 * (2.07**2) * np.sqrt(2.0 / 3.0) / ((1.4**2) * (15.30**3))
     print(f"    Reference: Kalra et al. (2023) Trp-Trp dipole (mu=2.07 D, n=1.4, r=15.30 A, kappa=sqrt(2/3)) -> J = {J_kalra_avg:.2f} cm^-1")
@@ -713,7 +723,6 @@ def main():
                 assert 5.8 < Lz2 < 6.0 and 7.1 < Lz3 < 7.4
             if Jc == 62.82:
                 assert Lz2 > 13.5, "6D Forster diffusion far exceeds Kalra 6.6 nm in all models"
-        # Compute J_req to match L_D = 6.6 nm (dE=0, lam_env in [980, 1200], z in {2, 3})
         k1_980 = forster_rate_s(1.0, 0.0, 980.0, 160.0, vib_modes=vmodes)
         k1_1200 = forster_rate_s(1.0, 0.0, 1200.0, 160.0, vib_modes=vmodes)
         J_lo = (6.6 / 1.53) / np.sqrt(3.0 * k1_980 * 2.5 * NS)
@@ -748,7 +757,6 @@ def main():
         assert 1000.0 / B_up > 2.5 and np.mean(prs) < 2.0
         print(f"    J_nn={J_nn:6.2f} cm^-1 | lam/B_up={1000.0/B_up:5.2f} | mean PR={np.mean(prs):.2f} sites | max inst. SR/gamma={np.mean(srs):.2f}")
 
-    # Stochastic OU ensemble decay of N=2, 8, 104 initial superradiant state |SR>
     Delta_rads = Delta_e * CM1_TO_RADS
     dt = 0.5 * FS
     n_steps = 60  # 30 fs
@@ -784,9 +792,9 @@ def main():
         print(f"    OU collective decay N={N:3d} (J={J_nn:.2f}): tau(l1)={t_cl1:4.2f} fs | tau(SR)={t_sr:4.2f} fs | SR(20fs)={sr[40]:.2f} (of {N})")
 
     # =========================================================================
-    # SECTION 4: Phase-Sensitive 2D-UV Discriminator & 5-Sigma SNR Bounds
+    # SECTION 4: 2D-UV Polarization Discriminator (1La-Only & 1La/1Lb Audit)
     # =========================================================================
-    print("\n[SECTION 4] PHASE-SENSITIVE 2D-UV POLARIZATION DISCRIMINATOR & 5-SIGMA SNR BOUNDS")
+    print("\n[SECTION 4] PHASE-SENSITIVE 2D-UV DISCRIMINATOR (1La-ONLY MODEL + 1La/1Lb CONTAMINATION AUDIT)")
     e_par = [np.array([1.0, 0.0, 0.0])] * 4
     e_coh = [
         np.array([1.0, 1.0, 0.0]) / np.sqrt(2.0),
@@ -803,7 +811,7 @@ def main():
     assert abs(p_diag_par - 0.2) < 1e-15
     assert abs(p_diag_coh) < 1e-15 and abs(p_fret_coh) < 1e-15
     assert abs(p_r2_coh - (np.sin(np.pi / 3.0)**2) / 12.0) < 1e-15
-    print(f"  Double-crossed <45,-45,90,0> nulling: diag/vib={p_diag_coh:.1e}, FRET={p_fret_coh:.1e}, R2(60deg)={p_r2_coh:+.6f}")
+    print(f"  [4.1] 1La-only double-crossed <45,-45,90,0> nulling: diag/1La-vib={p_diag_coh:.1e}, FRET={p_fret_coh:.1e}, R2(60deg)={p_r2_coh:+.6f}")
 
     # Verify Mukamel Eq. (8.40b) and J=0, Delta_bi=0 SE-ESA cancellation
     g_m = lambda tf: g_drude_exact_fs(tf, 1000.0, 160.0)
@@ -816,7 +824,7 @@ def main():
     assert se_esa_err < 1e-14
     print(f"  Mukamel R2 identity err={abs(phi_num-phi_muk):.2e}; J=0 SE-ESA cancellation err={se_esa_err:.2e}")
 
-    # Non-perturbative HEOM double-crossed coherence propagator C_pol(Tw) = G_{21,21}(Tw) - G_{12,21}(Tw)
+    # Non-perturbative Drude-HEOM double-crossed coherence propagator C_pol(Tw) = G_{21,21}(Tw) - G_{12,21}(Tw)
     t_2d = np.linspace(0.0, 300.0, 601)
     w0_v = 1588.0 * CM1_TO_RADS
     gv_v = 20.0 * CM1_TO_RADS
@@ -831,7 +839,7 @@ def main():
         Cp = res[:, 2] - res[:, 1]
         return Cp * env_vib if vib else Cp
 
-    def hs_cpol(Jc, dEc, gstar):
+    def hs_cpol(Jc, dEc, gstar, t_arr=t_2d):
         H_S = np.array([[0.5 * dEc, Jc], [Jc, -0.5 * dEc]], dtype=complex) * CM1_TO_RADS * FS
         gam = gstar * CM1_TO_RADS * FS
         I2 = np.eye(2, dtype=complex)
@@ -839,44 +847,131 @@ def main():
         L[1, 1] -= gam
         L[2, 2] -= gam
         y0 = np.array([0.0, 0.0, 1.0, 0.0], dtype=complex)
-        res = expm_multiply(L, y0, start=0.0, stop=300.0, num=601, endpoint=True)
+        res = expm_multiply(L, y0, start=float(t_arr[0]), stop=float(t_arr[-1]), num=len(t_arr), endpoint=True)
         return res[:, 2] - res[:, 1]
 
     models_2d = [
         ("Physiol. SB scr (J=10,  lam=1000, tc=160)", heom_cpol(10.0,  0.0, 1000.0, 160.0),          10.0, 1000.0, False),
         ("Physiol. 6D     (J=62.8,lam=1000, tc=160)", heom_cpol(62.82, 0.0, 1000.0, 160.0),          62.82, 1000.0, False),
-        ("Physiol. 6D+vib (J=62.8,lam=1000, +1588) ", heom_cpol(62.82, 0.0, 1000.0, 160.0, vib=True),62.82, 1000.0, False),
+        ("Physiol. 6D+vib (J=62.8,fact. +1588)    ",  heom_cpol(62.82, 0.0, 1000.0, 160.0, vib=True),62.82, 1000.0, False),
         ("Conserv. c=0.8  (J=62.8,lam=1000, c=0.8) ", heom_cpol(62.82, 0.0, 1000.0, 160.0, 0.8, (55,4,2,2)), 62.82, 1000.0, False),
         ("Craddock HS     (J=60,  gamma*=50 cm^-1) ", hs_cpol(60.0, 0.0, 50.0),                      60.0,  None, True),
         ("Illustr. 300fs  (J=60,  gamma*=17.7 HS)  ", hs_cpol(60.0, 0.0, 17.7),                      60.0,  None, True),
         ("Static-only 20ps(J=60,  gamma*=0.265 HS) ", hs_cpol(60.0, 0.0, 0.265),                     60.0,  None, True),
     ]
 
-    print("  5-sigma matched-filter minimum diagonal SNR (sampling Tw in [2*tau_FWHM, 300 fs], dTw=5 fs):")
-    print("  (C_SE-ESA = erf((2J+30)/(2*sqrt(2)*Delta_line)) for HEOM; C_SE-ESA = 0.80 assumed for narrow-line HS benchmarks)")
+    print("  1La-only 5-sigma matched-filter minimum diagonal SNR (Tw in [2*tau_FWHM, 300 fs], dTw=5 fs; assuming 1Lb excluded/subtracted):")
+    print("  (C_SE-ESA = erf((2J+30)/(2*sqrt(2)*Delta_line)) for Drude HEOM; C_SE-ESA = 0.80 assumed for narrow-line HS benchmarks)")
+    S_inter_by_fwhm = {}
     for tau_fwhm in [7.0, 10.0, 20.0]:
         T_ov = 2.0 * tau_fwhm
         idx_s = np.where((t_2d >= T_ov - 1e-9) & (np.abs((t_2d - T_ov) % 5.0) < 1e-6))[0]
         print(f"    Pulse FWHM = {tau_fwhm:4.1f} fs (T_ov = {T_ov:4.1f} fs, N_T = {len(idx_s)} delays):")
         snr_record = {}
+        S_inter_by_fwhm[tau_fwhm] = {}
         for name, Cp, Jc, lamc, is_prot in models_2d:
             C_se = 0.80 if is_prot else float(erf((2.0 * Jc + 30.0) / (2.0 * np.sqrt(2.0) * np.sqrt(2.0 * KBT_CM1 * lamc))))
             l2 = float(np.sqrt(np.sum(np.abs(Cp[idx_s])**2)))
             pref_opt = 5.0 / 48.0  # (5/12) * (2/8 Trp dilution) * sin^2(90deg)
+            S_real = pref_opt * C_se * l2
             snr_opt = 5.0 / (pref_opt * l2)
-            snr_real = 5.0 / (pref_opt * C_se * l2)
+            snr_real = 5.0 / S_real
             snr_record[name] = (snr_opt, snr_real)
-            print(f"      {name:43s} | C_se={C_se:.3f} | ||C||_2={l2:.2e} | SNR_min(opt)={snr_opt:8.2e} | SNR_min(real)={snr_real:8.2e}")
+            S_inter_by_fwhm[tau_fwhm][name.strip()] = S_real
+            print(f"      {name:43s} | C_se={C_se:.3f} | ||C||_2={l2:.2e} | S_real={S_real:.2e} | SNR(opt)={snr_opt:8.2e} | SNR(real)={snr_real:8.2e}")
         assert snr_record["Craddock HS     (J=60,  gamma*=50 cm^-1) "][1] < 30.0
         assert snr_record["Illustr. 300fs  (J=60,  gamma*=17.7 HS)  "][1] < 20.0
         assert snr_record["Static-only 20ps(J=60,  gamma*=0.265 HS) "][1] < 15.0
-        assert snr_record["Physiol. 6D+vib (J=62.8,lam=1000, +1588) "][1] > 7000.0
+        assert snr_record["Physiol. 6D+vib (J=62.8,fact. +1588)    "][1] > 7000.0
         assert snr_record["Physiol. SB scr (J=10,  lam=1000, tc=160)"][1] > 30000.0
 
+    # =========================================================================
+    # SECTION 4.2: Single-Residue 1La/1Lb Contamination & Discrimination Audit
+    # =========================================================================
+    print("\n  [4.2] Single-residue 1La/1Lb contamination & discrimination audit (Yang 2012, Jaiswal 2022, Albinsson 1992):")
+    # (a) Exact polarization tensor weights for single-residue 1La/1Lb pathways
+    ua = np.array([1.0, 0.0, 0.0])
+    for deg in [85.0, 90.0]:
+        th = np.deg2rad(deg)
+        ub = np.array([np.cos(th), np.sin(th), 0.0])
+        p_ab_r2 = pol_factor(*e_coh, ub, ua, ub, ua)
+        p_ab_r1 = pol_factor(*e_coh, ua, ub, ub, ua)
+        p_ab_ic = pol_factor(*e_coh, ub, ub, ua, ua)
+        assert abs(p_ab_r2 - (np.sin(th)**2) / 12.0) < 1e-15
+        assert abs(p_ab_r1 + (np.sin(th)**2) / 12.0) < 1e-15
+        assert abs(p_ab_ic) < 1e-15
+        # Relative amplitude vs all-parallel 1La diagonal: all 8 Trp contribute (no 2/8 dilution), no bi-exciton cancellation
+        R_yang = (5.0 / 12.0) * (0.455**2) * (np.sin(th)**2)       # Yang et al. (2012) mu_b/mu_a = 0.455
+        R_lo = (5.0 / 12.0) * (0.40**2) * (np.sin(th)**2)          # lower bound mu_b/mu_a = 0.40
+        R_caspt2 = (5.0 / 12.0) * (0.539**2) * (np.sin(th)**2)     # Salmahaminati & Roca-Sanjuan (2024) CASPT2 0.539
+        print(f"    theta_ab={deg:4.1f} deg | I_coh(R2: b,a,b,a)={p_ab_r2:+.6f} | I_coh(R1)={p_ab_r1:+.6f} | I_coh(incoh IC)={p_ab_ic:.1e} | R_intra(mu_b/mu_a=0.40/0.455/0.539)={R_lo:.4f}/{R_yang:.4f}/{R_caspt2:.4f}")
+
+    # (b) Single-site pure-dephasing lower bound for 1La/1Lb (nonpolar 1Lb -> 1x solvent variance, not 2x)
+    tau_fid_ab_drude = optimize.brentq(lambda t: np.real(g_drude_exact_fs(t, 1000.0, 160.0)) - 1.0, 1e-3, 100.0)
+    tau_fid_inter_drude = optimize.brentq(lambda t: 2.0 * np.real(g_drude_exact_fs(t, 1000.0, 160.0)) - 1.0, 1e-3, 100.0)
+    assert tau_fid_ab_drude > 1.35 * tau_fid_inter_drude
+    print(f"    Single-site 1La/1Lb Drude pure-dephasing lower bound (nonpolar 1Lb, lam=1000, tc=160): tau_FID(1La/1Lb)={tau_fid_ab_drude:.2f} fs vs inter-site {tau_fid_inter_drude:.2f} fs")
+
+    # (c) Transform-limited Gaussian UV pulse bandwidth at 295 nm (red-edge selectivity check)
+    print("    Transform-limited Gaussian pulse bandwidth at 295 nm (red-edge 1La-only selectivity check):")
+    for fwhm_fs in [7.0, 10.0, 20.0]:
+        dnu_cm1 = (2.0 * np.log(2.0) / np.pi) / (C * 100.0 * fwhm_fs * FS)
+        dlam_nm = (295e-7)**2 * dnu_cm1 * 1e7
+        print(f"      FWHM={fwhm_fs:4.1f} fs -> dnu_FWHM={dnu_cm1:6.1f} cm^-1 (dlam={dlam_nm:5.2f} nm at 295 nm)")
+
+    # (d) Exact per-FWHM 1La/1Lb vs inter-site 1La-1La integrated signal norms (mu_b/mu_a = 0.455, theta_ab = 90 deg)
+    R_ab_nom = (5.0 / 12.0) * (0.455**2)  # 0.086260
+    print(f"    Broadband single-residue 1La/1Lb signal S_intra = R_intra*||C_ab||_2 (R_intra={R_ab_nom:.5f}) vs inter-site S_real:")
+    for fwhm_fs in [7.0, 10.0, 20.0]:
+        tw = np.arange(2.0 * fwhm_fs, 300.0 + 1e-9, 5.0)
+        s_6d = S_inter_by_fwhm[fwhm_fs]["Physiol. 6D     (J=62.8,lam=1000, tc=160)"]
+        s_sb = S_inter_by_fwhm[fwhm_fs]["Physiol. SB scr (J=10,  lam=1000, tc=160)"]
+        s_cr = S_inter_by_fwhm[fwhm_fs]["Craddock HS     (J=60,  gamma*=50 cm^-1)"]
+        print(f"      FWHM={fwhm_fs:4.1f} fs (T_ov={2*fwhm_fs:4.1f} fs, N={len(tw)}):")
+        # Pure single-site Drude lower bound + empirical Yang(2012) 30-70 fs & Jaiswal(2022) 50-220 fs timescales
+        c_drude_ab = np.exp(-np.real(g_drude_exact_fs(tw, 1000.0, 160.0)))
+        l2_drude = float(np.sqrt(np.sum(c_drude_ab**2)))
+        S_drude = R_ab_nom * l2_drude
+        print(f"        1La/1Lb Drude-only ({tau_fid_ab_drude:.2f} fs)| ||C||_2={l2_drude:5.3f} | S_intra={S_drude:.4f} | /Phys6D={S_drude/s_6d:6.1f}x | /SB10={S_drude/s_sb:7.1f}x | /Craddock={S_drude/s_cr:.3f}x")
+        for T2 in [30.0, 50.0, 70.0, 220.0]:
+            l2_ab = float(np.sqrt(np.sum(np.exp(-2.0 * tw / T2))))
+            S_ab = R_ab_nom * l2_ab
+            if T2 >= 50.0:
+                assert S_ab / s_6d > 50.0 and S_ab / s_sb > 500.0
+            print(f"        1La/1Lb T2={T2:5.1f} fs          | ||C||_2={l2_ab:5.3f} | S_intra={S_ab:.4f} | /Phys6D={S_ab/s_6d:6.1f}x | /SB10={S_ab/s_sb:7.1f}x | /Craddock={S_ab/s_cr:.3f}x")
+
+    # (e) Beat-frequency separation check (inter-site 1JFF vs intramolecular 1La/1Lb vibronic modes)
+    omega_12_max_6d = np.sqrt(388.0**2 + (2.0 * 62.82)**2)
+    omega_12_max_sb = np.sqrt(388.0**2 + (2.0 * 20.0)**2)
+    print(f"    Beat-frequency separation: 1JFF inter-site Omega_12 <= {omega_12_max_sb:.1f} (SB) / {omega_12_max_6d:.1f} (6D) cm^-1 vs 1La/1Lb vibronic 720-750 & 1588 cm^-1 (caveat: |dE_ab| crosses 0 during solvation)")
+
+    # (f) Late-delay discrimination windows: [250, 600 fs] and [500, 1000 fs] (dTw = 5 fs)
+    for w_label, t_lo, t_hi in [("Tw in [250, 600 fs]", 250.0, 600.0), ("Tw in [500, 1000 fs]", 500.0, 1000.0)]:
+        tw_w = np.arange(t_lo, t_hi + 1e-9, 5.0)
+        print(f"    Late-delay window {w_label} (dTw=5 fs, N={len(tw_w)} delays):")
+        for T2 in [30.0, 50.0, 70.0, 220.0]:
+            l2_ab = float(np.sqrt(np.sum(np.exp(-2.0 * tw_w / T2))))
+            print(f"      1La/1Lb residual (T2={T2:5.1f} fs)         | ||C||_2={l2_ab:.3e} | S_intra={R_ab_nom*l2_ab:.3e}")
+        for mname, gstar in [
+            ("Craddock HS     (J=60, gamma*=50)",    50.0),
+            ("Illustr. 300fs  (J=60, gamma*=17.7)",  17.7),
+            ("Static-only 20ps(J=60, gamma*=0.265)", 0.265),
+        ]:
+            Cp_w = hs_cpol(60.0, 0.0, gstar, tw_w)
+            l2_w = float(np.sqrt(np.sum(np.abs(Cp_w)**2)))
+            S_w = (5.0 / 48.0) * 0.80 * l2_w
+            snr_1 = 5.0 / S_w
+            snr_diff = snr_1 * np.sqrt(2.0)  # two-sample MT minus control differencing
+            print(f"      {mname:38s} | ||C||_2={l2_w:5.3f} | S_real={S_w:.4f} | SNR(1-samp)={snr_1:6.2f} | SNR(MT-ctrl)={snr_diff:6.2f}")
+            if "20ps" in mname:
+                assert snr_diff < 16.0
+            if "300fs" in mname and t_lo == 250.0:
+                assert snr_diff < 30.0
+
     elapsed = time.time() - t_start
-    print("\n" + "=" * 92)
+    print("\n" + "=" * 94)
     print(f"ALL ASSERTIONS PASSED SUCCESSFULLY in {elapsed:.2f} s.")
-    print("=" * 92)
+    print("=" * 94)
 
 
 if __name__ == "__main__":

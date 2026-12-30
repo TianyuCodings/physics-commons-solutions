@@ -87,26 +87,52 @@ SECTION 2: THEOREM 2 (ORTHOGONAL 3->2 AMPLITUDE & TAN-CONTACT DUALITY)
    5.0      0.6435                1.2053                0.44297                1.5x
 
 ==============================================================================
-SECTION 3: THEOREM 3 (EXACT 1 < S3^CSM/S3^GC < 3 & 2026 CLASH DIAGNOSIS)
+SECTION 3: THEOREM 3A (3-SECTOR TRUNCATION), FULL 78-SPECIES CSM & 2026 CLASH
 ==============================================================================
 
-[3A-Exact Two-Sided Canonical Theorem: 1 < S3^CSM(V_c)/S3^GC < 3 for all V_c > 0]:
+[3A.1-Theorem 3A (Three-Sector Truncation: N(1,0), Y(1,-1), K(0,+1) Only)]:
   Exact rational Fourier-torus factorization (deg <= 8) & Abel partial-sum checks: PASSED
-  Physical HRG sector densities at T_ch = 156.5 MeV: n_N = 0.01685, n_Y = 0.00773, n_K = 0.04116 fm^-3
-  [Non-monotonicity counterexample for general densities (n_N, n_Y, n_K) = (1e-3, 10, 1e-3)]:
-    V_c = 0.04642 -> R = 2.469185  <  V_c = 21.54 -> R = 2.994205 (< 3, strictly inside (1, 3)!)
-    => Monotonicity in V_c is NOT a general theorem for arbitrary (n_N, n_Y, n_K); verified numerically for physical HRG.
+  [3-sector non-monotonicity counterexample (n_N, n_Y, n_K) = (1e-3, 10, 1e-3)]:
+    V_c = 0.04642 -> R3 = 2.469185  <  V_c = 21.54 -> R3 = 2.994205 (strictly in (1, 3), non-monotonic)
 
-  Physical HRG exact 2D (B,S) & full 3D (B,S,Q) canonical ratios across V_c:
-  System       V_c(fm^3)   S3_2D/GC   S3_3D/GC   (NtNp/Nd2)_3D/GC   (d/p)_3D/GC   (3LH/L)_3D/GC
-  Small-Vc         0.5     2.88686    2.37543            0.62329       0.00358         0.00002
-  Very-sm          5.0     2.18455    2.02509            0.62396       0.04011         0.00203
-  pp MB           17.7     1.46567    1.48185            0.62873       0.17103         0.02725
-  Iso 40-80       77.2     1.09525    1.11429            0.75449       0.63081         0.33454
-  pp HM           79.2     1.09270    1.11137            0.75858       0.63901         0.34426
-  Iso 0-10       710.0     1.00964    1.01179            0.96859       0.95722         0.89795
-  PbPb 0-10     4539.6     1.00149    1.00182            0.99510       0.99330         0.98360
-  Exact small-Vc limit check (Vc = 1e-4 fm^3): S3^CSM/S3^GC = 2.99997640 (analytic = 2.99997640)
+[3A.2-Full 78-Species 5-Sector Canonical (B,S) Analysis (Including Xi(1,-2) & Omega(1,-3))]:
+  Exact 5-sector degree-6 rational checks (O(V_c) Xi cancellation & -1/8 xN xY^4 xOm term): PASSED
+  [Counterexamples showing 1 < R3 < 3 FAILS for arbitrary positive (n_N,n_Y,n_K,n_Xi,n_Om)]:
+    V_c*(n_N,n_Y,n_K,n_Xi,n_Om) = (0.01,1,0.01,1,0) -> R3 = 4.252429 (> 3; Fourier-Bessel diff 1.3e-13)
+      (Pure (Y,Xi) limit x_N=x_K=x_Om=0, x_Y=x_Xi=0.01 -> R3 = 8.999496 -> 9 as x -> 0+)
+    V_c*(n_N,n_Y,n_K,n_Xi,n_Om) = (0.01,1,0.01,0,1) -> R3 = 0.536565 (< 1; Fourier-Bessel diff 7.3e-14)
+  Physical 78-species HRG densities at T_ch = 156.5 MeV (fm^-3):
+    n_N = 0.01685, n_Y = 0.00773, n_K = 0.04116, n_Xi = 0.001510 (0.1953 n_Y), n_Om = 0.0001240 (0.01604 n_Y)
+  Small-V_c asymptote (V_c = 1e-4 fm^3): R3_3sec = 2.99997640, R3_5sec = 2.99997640 (analytic O(V_c) = 2.99997640)
+    Exact O(V_c^2) multi-strange shift: Delta_c2(analytic) = 9.232531e-04, numerical = 9.232171e-04 fm^-6
+  Large-V_c 1/V_c coeff (T_ch=156.5 MeV): 3-sec = 6.7705, full 5-sec = 8.2674, full 3D(B,S,Q) = 8.2674 fm^3 (exact isospin match!)
+  Bessel vs 2D-Fourier cross-check on 5-sector HRG (V_c = 10, 25, 100 fm^3): max diff = 1.10e-13
+
+  [Full 78-Species Numerical Scan: 37 temps T_ch in [140, 175] MeV x 100 V_c in [1e-3, 1e4] fm^3 (3700 pts)]:
+    Global min R3_5sec = 1.000389 (at T=175.0 MeV, V_c=10000 fm^3; strictly > 1)
+    Global max R3_5sec = 2.9998788 (at T=140.0 MeV, V_c=0.001 fm^3; strictly < 3)
+    Monotonically decreasing in V_c for ALL T in [140, 175] MeV: True
+    Xi+Omega shift (R3_5sec - R3_3sec) strictly > 0 everywhere (min = +2.54e-10):
+      Max abs shift = +0.02608 at T=145.0 MeV, V_c=46.42 fm^3 (1.27536 -> 1.30145)
+      Max rel shift = +2.11% at T=143.0 MeV, V_c=64.28 fm^3
+
+  Physical HRG canonical ratios at T_ch = 156.5 MeV (3-sector vs full 5-sector vs full 3D BSQ):
+  System       V_c(fm^3)  S3_3sec   S3_5sec  (Xi+Om)   S3_3D(BSQ)  (NtNp/Nd2)_3D  (d/p)_3D  (3LH/L)_3D
+  Small-Vc         0.5    2.88686   2.88706  +0.00021    2.37543       0.62329   0.00358     0.00002
+  Very-sm          5.0    2.18455   2.19337  +0.00882    2.02509       0.62396   0.04011     0.00203
+  pp MB           17.7    1.46567   1.48893  +0.02325    1.48185       0.62873   0.17103     0.02725
+  Iso 40-80       77.2    1.09525   1.11283  +0.01758    1.11429       0.75449   0.63081     0.33454
+  pp HM           79.2    1.09270   1.10996  +0.01726    1.11137       0.75858   0.63901     0.34426
+  Iso 0-10       710.0    1.00964   1.01177  +0.00212    1.01179       0.96859   0.95722     0.89795
+  PbPb 0-10     4539.6    1.00149   1.00182  +0.00033    1.00182       0.99510   0.99330     0.98360
+
+  Full 78-species 3D (B,S,Q) scan across T_ch in [140, 175] MeV (exact V_c -> 0+ limit & finite V_c):
+  T_ch(MeV)  R3_3D(0+)   V_c=0.5   V_c=5.0  V_c=17.7  V_c=79.2  V_c=500.0  Monotone?
+    140.0     2.46087   2.43924   2.24780   1.81475   1.22076    1.03493     True
+    150.0     2.43462   2.40121   2.11978   1.60313   1.14553    1.02232     True
+    156.5     2.41888   2.37543   2.02509   1.48185   1.11137    1.01683     True
+    165.0     2.40010   2.34006   1.89049   1.35235   1.07815    1.01177     True
+    175.0     2.38061   2.29511   1.72396   1.24257   1.05170    1.00785     True
 
 [3B-Diagnosis of the 2026 Three-Way Clash]
   (i) ALICE 2604.07949 (R_2604) vs Sun-Ko-Donigus (R_SKD) vs true femtoscopic R_inv (2505.01061):
@@ -119,12 +145,12 @@ SECTION 3: THEOREM 3 (EXACT 1 < S3^CSM/S3^GC < 3 & 2026 CLASH DIAGNOSIS)
       Un-inflating ALICE Gaussian r_dL = 9.54 fm -> 4.24 fm (by 2.25) / 4.59 fm (at pp HM)
       Compare STAR 2607.28113 free Gaussian fit: 4.69 (+0.56/-0.44) fm (4.2 sigma tension with B_Lambda)!
 
-  (ii) Andronic et al. 2610.01289 exact Muller spatial factor S_i^Muller(V_{dy=1}) vs CSM double-counting:
-       System       V(fm^3)  R_V(fm)  S_d^Muller  S_3LH^Muller  (3LH/L)_GC*S_Muller  (3LH/L)_CSM*S_Muller
-       pp MB          17.7    1.62      0.1888        0.0086             3.59e-08              1.15e-09
-       pp HM          79.2    2.66      0.3489        0.0396             1.66e-07              5.62e-08
-       PbPb 30-50%  1067.4    6.34      0.6525        0.2175             9.13e-07              8.48e-07
-       PbPb 0-10%   4539.6   10.27      0.7764        0.3818             1.60e-06              1.58e-06
+  (ii) Andronic et al. 2610.01289 exact Muller spatial factor S_i^Muller(V_{dy=1}) vs full 5-sector CSM double-counting:
+       System       V(fm^3)  R_V(fm)  S_d^Muller  S_3LH^Muller  (3LH/L)_GC*S_Muller  (3LH/L)_CSM5*S_Muller
+       pp MB          17.7    1.62      0.1888        0.0086             3.59e-08               1.19e-09
+       pp HM          79.2    2.66      0.3489        0.0396             1.66e-07               5.88e-08
+       PbPb 30-50%  1067.4    6.34      0.6525        0.2175             9.13e-07               8.51e-07
+       PbPb 0-10%   4539.6   10.27      0.7764        0.3818             1.60e-06               1.58e-06
 
 [3C-Exact 3D+6D Full Quantum Wigner Evaluation (Both 2-Body Congleton & 3-Body EFT)]
   Exact 6D 3He eigenstate (AV18+UIX match): B=7.718 MeV, r_M=1.7150 fm (V0=75.32 MeV, rho0=2.746 fm)
@@ -176,11 +202,12 @@ SECTION 4: THEOREM 4 (PDG HRG + ISENTROPIC PCE + KINETIC ODE + 3-STAGE RATIO)
   Optical depth N_eq(Pb-Pb) = 3.93 => memory erasure 1 - exp(-N_eq) = 98.0% (exp(-N_eq) = 0.0196)
   Point-like PCE kinetic ODE (R_d(T_m)=0  ): R_d(T_kf)/SHM = 1.2673 (T_app^pt = 167.5 MeV)
   Point-like PCE kinetic ODE (R_d(T_m)=1.0): R_d(T_kf)/SHM = 1.2869 (only 1.5% IC memory)
+  Exact point-like PCE ratio (3LH/L)_PCE/SHM at T_kf = 100 MeV (2*mu_N + mu_Lam): 1.198
   Unified Wigner-dressed Pb-Pb 0-10% (R_inv = 5.12 fm, T = 100 MeV):
     d/p         : 1.267 * 0.7987 = 1.0122 x SHM  => T_app = 157.0 MeV (ALICE T_nuclei = 159 +/- 5 MeV, T_ch = 156.5 MeV)
     3He/p       : 1.370 * 0.6849 = 0.9387 x SHM
-    3LH/L (2b)  : 1.370 * 0.4095 = 0.5612 x SHM (factor 1.78x below SHM)
-    3LH/L (EFT) : 1.370 * 0.4323 = 0.5925 x SHM (factor 1.69x below SHM)
+    3LH/L (2b)  : 1.198 * 0.4095 = 0.4907 x SHM (factor 2.04x below SHM)
+    3LH/L (EFT) : 1.198 * 0.4323 = 0.5181 x SHM (factor 1.93x below SHM)
   HM pp hadronic window (Delta_tau = 1.95 fm/c): N_eq(pp HM) = 1.18 (O(1), finite-size Wigner dominates)
 
 [4D-Exact 3-Stage N_t*N_p/N_d^2 Chronology Diagnostic]:
@@ -190,5 +217,5 @@ SECTION 4: THEOREM 4 (PDG HRG + ISENTROPIC PCE + KINETIC ODE + 3-STAGE RATIO)
            Uniform box asymptote = 0.317; 2D boost-invariant cylinder = 0.422 (exact 2/(3*sqrt(3)) = 0.3849)
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 20.90 s
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 29.67 s
 ==============================================================================

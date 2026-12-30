@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
 Verification script for Physics Commons PC-000445 (PC-445):
-Microscopic order parameter of URu2Si2 at 17.5 K (Revision 1).
+Microscopic order parameter of URu2Si2 at 17.5 K (Revision 2).
 
 Dependencies: Python 3 standard library, numpy, scipy only (no network).
 
 Verifies all theorems, algebraic identities, full nonlinear Monte Carlo forward
 uncertainty propagations across ALL THREE A1g elastic moduli ((c11+c12)/2, c13,
 c33), condition numbers, joint 2D consistency tests, channel-selective shear
-bounds, Clausius-Clapeyron bounds, spinorial vs composite-vector hastatic
-elastic theorems (including comparison with Kornjaca & Flint arXiv:2012.08511
-Sec. D), and exhaustive 40-irrep magnetic space-group verification of Kambe et
-al. (JPSJ 96, 014702) and stress-free discriminants.
+bounds (with explicit sample/RRR qualification and residual distortion ceilings
+for Ghosh et al. S1/S2 and Wang et al.), Clausius-Clapeyron bounds, spinorial
+vs composite-vector hastatic elastic theorems (including comparison with
+Kornjaca & Flint arXiv:2012.08511 Sec. D), and exhaustive 40-irrep magnetic
+space-group verification of Kambe et al. (JPSJ 96, 014702) and stress-free
+discriminants.
 """
 
 import math
@@ -25,16 +27,27 @@ from scipy.stats import chi2
 # 0. PUBLISHED EXPERIMENTAL CONSTANTS (all directly verified from opened sources)
 # =============================================================================
 # Lattice parameters and density:
-#   a = 4.1327(3) A (Wang et al., PRL 124, 257601 (2020), arXiv:2005.01189)
-#   c = 9.58 A      (Choi et al., PRB 98, 241113(R) (2018), arXiv:1901.02494)
-#   rho = 10.01 g/cm^3 (Yanagisawa et al., PRB 97, 155137 (2018), arXiv:1804.01244)
-A_LAT = 4.1327e-10      # m
-C_LAT = 9.58e-10        # m
+#   a = 4.123 A, c = 9.58 A at 3 K (Choi et al., PRB 98, 241113(R) (2018), arXiv:1901.02494; RRR = 100-500)
+#     (Choi Fig. S2 shows [a(17.5 K) - a(3 K)]/a ~ +4e-5, negligible for V_m at T_HO.)
+#   a(300 K) = 4.1327(3) A, c(300 K) = 9.5839(6) A (Matsuda et al., JPSJ 80, 114710 (2011), cited in Wang et al. 2020)
+#   a_O = 5.8290 A, b_O = 5.8281 A at 9.5 K (Tonegawa et al., Nat. Commun. 5, 4188 (2014), arXiv:1406.5040; RRR ~ 670)
+#   a_Tabata ~ 4.125 A at low T (Tabata et al. 2014, as plotted in Choi et al. 2018 Fig. 4)
+#   rho = 10.01 g/cm^3 (Yanagisawa et al., PRB 97, 155137 (2018), arXiv:1804.01244; low-T M/V_m = 10.12 g/cm^3)
+A_LAT = 4.123e-10       # m (Choi et al. 2018, 3 K ambient; consistent low-T V_m)
+C_LAT = 9.58e-10        # m (Choi et al. 2018, 3 K ambient)
+A_MATSUDA_300K = 4.1327e-10  # m (Matsuda et al. 2011 room-T 300 K, quoted by Wang et al. 2020)
+A_CHOI_3K = 4.123e-10   # m (Choi et al. 2018, 3 K ambient)
+A_TABATA_LOWT = 4.125e-10  # m (Tabata et al. 2014, low-T ambient per Choi Fig. 4)
+A_O_TON = 5.8290e-10    # m (Tonegawa et al. 2014, Fig. 2b, 9.5 K)
+B_O_TON = 5.8281e-10    # m (Tonegawa et al. 2014, Fig. 2b, 9.5 K)
 N_A = 6.02214076e23     # mol^-1
-V_M = (A_LAT**2 * C_LAT / 2.0) * N_A  # m^3/mol (Z = 2 formula units per conv. cell)
-RHO = 10010.0           # kg/m^3
+V_M = (A_LAT**2 * C_LAT / 2.0) * N_A  # m^3/mol (Z = 2 formula units per conv. cell, low-T)
+RHO = 10010.0           # kg/m^3 (Yanagisawa et al. 2018)
 
 # Elastic moduli at ~20 K (Ghosh et al., Sci. Adv. 6, eaaz4074 (2020), arXiv:1903.00552, Fig. 2 caption)
+# Sample S1: 3.0 x 2.8 x 2.6 mm^3, T_HO = 17.25 K (SI) / 17.26 K (Fig. 4a), bulk RRR ~ 10-20.
+# Sample S2: electrorefined, irregular shape, T_HO = 17.52 K (R(T)), bulk RRR ~ 13 (10-20), ab-flakes RRR = 100-500.
+T_HO_S1 = 17.25         # K (Ghosh et al. 2020, Sample S1)
 C_A1 = 218.0e9          # (c11 + c12)/2 [Pa]
 C_33 = 307.4e9          # c33 [Pa]
 C_13 = 112.8e9          # c13 = c23 [Pa]
@@ -44,7 +57,7 @@ C_44 = 101.8e9          # c44 (Eg) [Pa]
 C_11 = C_A1 + C_B1      # 283.2 GPa
 C_12 = C_A1 - C_B1      # 152.8 GPa
 
-# RUS relative jumps at T_HO (Ghosh et al., 2020, Fig. 2d; softening dC = C(T_HO^-) - C(T_HO^+) < 0)
+# RUS relative jumps at T_HO in Sample S1 (Ghosh et al., 2020, Fig. 2d; softening dC = C(T_HO^-) - C(T_HO^+) < 0)
 # Pixel-calibrated from arXiv:1903.00552 fig2_v5.png (panel d plots -dC/C in units of 1e-5):
 DC_A1_OBS, DC_A1_ERR = -4.99e-5, 0.21e-5
 DC_13_OBS, DC_13_ERR = -1.05e-5, 0.21e-5
@@ -53,17 +66,19 @@ DC_B1_OBS, DC_B1_ERR = +0.17e-5, 0.20e-5
 DC_44_OBS, DC_44_ERR = +0.02e-5, 0.20e-5
 DC_66_OBS, DC_66_ERR = -0.16e-5, 0.20e-5
 
-# Specific heat & thermal expansion (Wang et al., PRL 124, 257601 (2020), arXiv:2005.01189)
+# Specific heat & thermal expansion (Wang et al., PRL 124, 257601 (2020), arXiv:2005.01189; typical RRR ~ 100)
 # Vector-extracted directly from Fig1_Cp.pdf, Fig2_Alpha.pdf, Fig3.pdf:
 T_HO = 17.49            # K (text; vertical dotted line in Fig. 1 inset at 17.483 K)
 DT_WIDTH = 0.015        # K (text: transition width)
-# Fig. 1 inset dotted lines: horizontal baseline 0.2747 (data mean [17.7, 18.0] = 0.2727 +/- 0.0008),
-# sloped mean-field line at 17.483-17.49 K = 0.6246-0.6260 -> dC_MF/T = 0.350 +/- 0.008 J/(mol K^2).
+# Fig. 1 inset dotted lines (verified against both inset ticks and main panel):
+#   horizontal baseline = 0.2747 (data mean [17.7, 18.0] K = 0.2726 +/- 0.0002),
+#   sloped mean-field line evaluates to 0.6189 at T_MF = 17.483 K and 0.6202 at 17.49 K
+#   -> dC_MF/T = 0.3442-0.3476, adopted as 0.346 +/- 0.006 J/(mol K^2).
 C_PLUS_T, C_PLUS_T_ERR = 0.274, 0.002       # J/(mol K^2)
-DC_MF_T, DC_MF_T_ERR = 0.350, 0.008         # J/(mol K^2)
-DC_PEAK_T = 0.408                           # J/(mol K^2) (sharp fluctuation peak 0.6809 - 0.2727)
-DS_FLUC_EXACT_MOL = 0.00462                 # J/(mol K) (positive excess above exact dotted MF line)
-DS_FLUC_CONS_MOL = 0.00700                  # J/(mol K) (conservative upper bound matching looser baseline)
+DC_MF_T, DC_MF_T_ERR = 0.346, 0.006         # J/(mol K^2)
+DC_PEAK_T = 0.408                           # J/(mol K^2) (sharp fluctuation peak 0.6809 - 0.2726)
+DS_FLUC_EXACT_MOL = 0.00639                 # J/(mol K) (exact piecewise positive excess above Wang dotted MF line at 17.483 K)
+DS_FLUC_CONS_MOL = 0.00800                  # J/(mol K) (conservative upper bound, +25% above exact positive excess)
 
 # Fig. 2a linear-extrapolated normal-state baselines [17.8, 22.0] K -> T_HO = 17.49 K:
 #   alpha_100+(17.49) = +5.032 +/- 0.029e-6 (slope +0.077e-6/K)
@@ -78,10 +93,10 @@ ALPHA_C_PLUS, ALPHA_C_PLUS_ERR = -1.74e-6, 0.04e-6   # K^-1 (fit se 0.018 + wind
 DALPHA_A, DALPHA_A_STAT, DALPHA_A_TOT = +5.12e-6, 0.10e-6, 0.22e-6  # K^-1
 DALPHA_C, DALPHA_C_STAT, DALPHA_C_TOT = -1.47e-6, 0.06e-6, 0.10e-6  # K^-1
 
-# Previous (unextrapolated [17.7, 19.0] K mean baseline) inputs kept for explicit comparison:
-PREV_C_PLUS_T, PREV_DC_MF_T = 0.273, 0.347
-PREV_ALPHA_A_PLUS, PREV_ALPHA_C_PLUS = +5.16e-6, -1.65e-6
-PREV_DALPHA_A, PREV_DALPHA_C = +5.06e-6, -1.55e-6
+# Unextrapolated [17.7, 19.0] K mean baseline kept for explicit baseline-sensitivity comparison:
+UNEXTRAP_C_PLUS_T, UNEXTRAP_DC_MF_T = 0.273, 0.347
+UNEXTRAP_ALPHA_A_PLUS, UNEXTRAP_ALPHA_C_PLUS = +5.16e-6, -1.65e-6
+UNEXTRAP_DALPHA_A, UNEXTRAP_DALPHA_C = +5.06e-6, -1.55e-6
 
 # Three-point bending Young's modulus dip (Wang Fig. 3 left inset)
 DY100_OBS = -0.82e-3
@@ -90,10 +105,15 @@ DY100_OBS = -0.82e-3
 KAPPA_17P5 = 7.3  # W/(m K)
 
 # Competing nematic claims:
-#   Riggs et al., Nat. Commun. 6, 6425 (2015), arXiv:1405.7403: +/- 100 mK for +/- 1e-3 strain -> 100 K
-#   Tonegawa et al., Nat. Commun. 5, 4188 (2014), arXiv:1406.5040: delta = (a_O - b_O)/(a_O + b_O) = 6.2e-5 at 10 K
+#   Riggs et al., Nat. Commun. 6, 6425 (2015), arXiv:1405.7403:
+#     Sample 3 ([1-10], RRR = 170, T_HO = 17.15 K): +/- 100 mK for +/- 1e-3 strain -> 100 K
+#   Tonegawa et al., Nat. Commun. 5, 4188 (2014), arXiv:1406.5040:
+#     ultraclean crystal (RRR ~ 670, ~70x50x30 um^3, T_HO = 17.5 K): delta = 6.2e-5 at 10 K
+#     (no significant change observed in their RRR ~ 10 crystal)
 RIGGS_DT_DEPS = 100.0   # K
 TONEGAWA_DELTA = 6.2e-5
+WANG_STRESS_PA = 3.0e6  # Pa (3 MPa hard-spring dilatometer stress)
+WANG_DT_DIFF_MAX = 0.05 # K (alpha_110 vs alpha_100 peak coincidence)
 
 
 def section(title):
@@ -125,21 +145,23 @@ def verify_regimes():
     dimless_L = D_th_plus * omega_rus / (v_L**2)
     dimless_S = D_th_plus * (2.0 * math.pi * 1.6e6) / (v_S**2)
 
-    # Thermoelastic attenuation above T_HO: Q_th^-1 = ((c^S - c^T)/c^S) * (D_th k^2 / omega)
+    # Thermoelastic attenuation above T_HO for [100] longitudinal wave (v_L = sqrt(c11/rho)):
+    #   c11^S - c11^T = cA1^S - cA1^T (since cB1^S = cB1^T), so (c11^S - c11^T)/c11^S = (cA1/c11)*(cA1^S - cA1^T)/cA1^S.
     C_A1_mat = np.array([[C_A1, C_13], [C_13, C_33]])
     a_plus = np.array([2.0 * ALPHA_A_PLUS, ALPHA_C_PLUS])
     S_S_plus = np.linalg.inv(C_A1_mat)
     S_T_plus = S_S_plus + (T_HO / c_p_plus) * np.outer(a_plus, a_plus)
     C_T_plus = np.linalg.inv(S_T_plus)
     frac_ST_A1 = (C_A1 - C_T_plus[0, 0]) / C_A1
-    Q_inv_thermoelastic = frac_ST_A1 * dimless_L
+    frac_ST_11 = (C_A1 - C_T_plus[0, 0]) / C_11
+    Q_inv_thermoelastic = frac_ST_11 * dimless_L
 
     # Wang 2020 3-point bending (h = 75 um thick bar, Zener thermoelastic relaxation time)
     h_bar = 75.0e-6
     tau_zener_plus = h_bar**2 / (math.pi**2 * D_th_plus)
     tau_zener_minus = h_bar**2 / (math.pi**2 * D_th_minus)
 
-    # Landau-Khalatnikov freeze-out test (using Wang-only isothermal dC_A1^T/c_A1 = -2.740e-3, no circularity):
+    # Landau-Khalatnikov freeze-out test (using Wang-only isothermal dC_A1^T/c_A1, no circularity):
     da_vec = np.array([2.0 * DALPHA_A, DALPHA_C])
     dS_T = (T_HO / dc_p) * np.outer(da_vec, da_vec)
     dC_T = np.linalg.inv(S_T_plus + dS_T) - C_T_plus
@@ -150,25 +172,26 @@ def verify_regimes():
     Q_inv_LK_peak = 0.5 * dC_A1_T_wang
     Q_inv_obs_S2d = 5.0e-7  # Ghosh SI Fig. S2d (0.04-0.06 x 1e-5)
 
-    # TDGL relaxation estimate at Delta T = 0.05 K:
+    # TDGL amplitude relaxation estimate below T_HO at Delta T = 0.05 K:
+    #   tau_>(T) = tau_0 / |1 - T/T_c|, tau_<(T) = tau_0 / [2*(1 - T/T_c)] (since F''(eta_0) = 2 a0 (T_c - T)).
     hbar = 1.054571817e-34
     k_B = 1.380649e-23
     tau_0_TDGL = (math.pi * hbar) / (8.0 * k_B * T_HO)
-    tau_OP_50mK = tau_0_TDGL * (T_HO / 0.05)
+    tau_OP_50mK = tau_0_TDGL / (2.0 * (0.05 / T_HO))
     omega_tau_TDGL_1p5MHz = (2.0 * math.pi * 1.5e6) * tau_OP_50mK
 
-    print(f"Molar volume V_m              = {V_M*1e6:.4f} cm^3/mol")
+    print(f"Molar volume V_m (3K lattice) = {V_M*1e6:.4f} cm^3/mol")
     print(f"Volumetric heat capacities    : c_p+ = {c_p_plus:.1f}, dc_p = {dc_p:.1f}, c_p- = {c_p_minus:.1f} J/(m^3 K)")
     print(f"Thermal diffusivity           : D_th+ = {D_th_plus:.3e} m^2/s, D_th- = {D_th_minus:.3e} m^2/s")
     print(f"Sound velocities              : v_L = {v_L:.1f} m/s, v_S(B1g) = {v_S:.1f} m/s")
     print(f"1 MHz RUS thermal length      : ell_th+ = {ell_th_plus*1e6:.2f} um, ell_th- = {ell_th_minus*1e6:.2f} um (vs lambda/2 = {lam_half_L*1e3:.2f} mm)")
     print(f"RUS adiabaticity parameter    : D_th*k^2/omega (L, 1 MHz) = {dimless_L:.3e} << 1; (S, 1.6 MHz) = {dimless_S:.3e} << 1")
-    print(f"Thermoelastic attenuation     : (c^S-c^T)/c^S(A1g) = {frac_ST_A1:.3e}, Q_th^-1 = {Q_inv_thermoelastic:.3e}")
+    print(f"Thermoelastic attenuation     : (c^S-c^T)/c^S: A1g={frac_ST_A1:.3e}, c11={frac_ST_11:.3e} -> Q_th^-1(L) = {Q_inv_thermoelastic:.3e}")
     print(f"3-pt bending Zener time (75um): tau_Z+ = {tau_zener_plus*1e6:.2f} us, tau_Z- = {tau_zener_minus*1e6:.2f} us << tau_meas (~1-100 s)")
     print(f"LK freeze-out falsification   : against Wang isothermal |dC_A1^T/C| = {dC_A1_T_wang:.3e},")
     print(f"                                requires omega*tau = {omega_tau_req:.2f}, dQ^-1(T_HO) = {Q_inv_LK_at_THO:.2e},")
     print(f"                                peak dQ^-1(T_*) = {Q_inv_LK_peak:.2e} (exceeds Ghosh Fig. S2d ~{Q_inv_obs_S2d:.1e} by {Q_inv_LK_peak/Q_inv_obs_S2d:.0f}x)")
-    print(f"TDGL OP relaxation (50 mK)    : tau_0 = {tau_0_TDGL:.2e} s, tau(50 mK) = {tau_OP_50mK:.2e} s -> omega*tau(1.5 MHz) = {omega_tau_TDGL_1p5MHz:.2e} << 1")
+    print(f"TDGL OP relaxation (50 mK)    : tau_0 = {tau_0_TDGL:.2e} s, tau_<(50 mK) = {tau_OP_50mK:.2e} s -> omega*tau(1.5 MHz) = {omega_tau_TDGL_1p5MHz:.2e} << 1")
 
     assert dimless_L < 1e-4 and dimless_S < 1e-3
     assert tau_zener_minus < 1e-4
@@ -223,11 +246,16 @@ def forward_model(daa, dac, aap, acp, CpT, dCT, cA1=C_A1, c13=C_13, c33=C_33, cB
     c_eps_p = c_p_p - T * float(ap @ CT_p @ ap)
     c_eps_m = c_p_m - T * float(am @ CT_m @ am)
     dc_eps = c_eps_m - c_eps_p
-    dT_deps_A1 = T * float((CT_p @ da)[0]) / dc_eps
-    dT_deps_zz = T * float((CT_p @ da)[1]) / dc_eps
+    # Exact strain-space Ehrenfest vector: dT_c/d_eps = -(T_c/dc_eps) * (CT_m @ am - CT_p @ ap)
+    # satisfying exact tensor identity dC_T = -(dc_eps/T_c) * outer(g_eps, g_eps) to machine precision.
+    g_eps_mag = T * (CT_m @ am - CT_p @ ap) / dc_eps
+    assert np.allclose(dC_T, -(dc_eps / T) * np.outer(g_eps_mag, g_eps_mag), rtol=1e-11, atol=1e-6)
+    dT_deps_A1 = float(g_eps_mag[0])
+    dT_deps_zz = float(g_eps_mag[1])
 
     return {
         'dC_T_rel': (dC_T[0, 0] / CT_p[0, 0], dC_T[0, 1] / CT_p[0, 1], dC_T[1, 1] / CT_p[1, 1]),
+        'dC_T_abs': (dC_T[0, 0], dC_T[0, 1], dC_T[1, 1]),
         'dC_S_rel': (dC_S[0, 0] / cA1, dC_S[0, 1] / c13, dC_S[1, 1] / c33),
         'dY100_T_rel': dY100_rel,
         'Y100_GPa': Y100_p * 1e-9,
@@ -247,25 +275,22 @@ def forward_model(daa, dac, aap, acp, CpT, dCT, cA1=C_A1, c13=C_13, c33=C_33, cB
 
 
 def forward_model_batch(daa, dac, aap, acp, CpT, dCT, cA1, c13, c33, cB1=C_B1, T=T_HO):
-    """Vectorized exact 2x2 A1g + 3x3 Y_100 forward model (verified vs scalar to <1e-13)."""
+    """Vectorized exact 2x2 A1g + 3x3 Y_100 forward model (verified vs scalar to <1e-12)."""
     c_p_p = CpT * T / V_M
     dc_p = dCT * T / V_M
     c_p_m = c_p_p + dc_p
 
-    # 2x2 S_S = inv([[cA1, c13], [c13, c33]])
     detS = cA1 * c33 - c13**2
     S00, S01, S11 = c33 / detS, -c13 / detS, cA1 / detS
     ap0, ap1 = 2.0 * aap, acp
     da0, da1 = 2.0 * daa, dac
 
-    # Isothermal ST_p = S_S + (T/c_p_p) ap ap^T and CT_p = inv(ST_p)
     ST00 = S00 + (T / c_p_p) * ap0 * ap0
     ST01 = S01 + (T / c_p_p) * ap0 * ap1
     ST11 = S11 + (T / c_p_p) * ap1 * ap1
     detTp = ST00 * ST11 - ST01**2
     CTp00, CTp01, CTp11 = ST11 / detTp, -ST01 / detTp, ST00 / detTp
 
-    # Isothermal ST_m = ST_p + (T/dc_p) da da^T and CT_m = inv(ST_m)
     STm00 = ST00 + (T / dc_p) * da0 * da0
     STm01 = ST01 + (T / dc_p) * da0 * da1
     STm11 = ST11 + (T / dc_p) * da1 * da1
@@ -274,7 +299,6 @@ def forward_model_batch(daa, dac, aap, acp, CpT, dCT, cA1, c13, c33, cB1=C_B1, T
 
     dCT00, dCT01, dCT11 = CTm00 - CTp00, CTm01 - CTp01, CTm11 - CTp11
 
-    # Exact Sherman-Morrison adiabatic jump
     dG0 = da0 / dc_p - ap0 / c_p_p
     dG1 = da1 / dc_p - ap1 / c_p_p
     kap = T * c_p_p * dc_p / c_p_m
@@ -285,22 +309,6 @@ def forward_model_batch(daa, dac, aap, acp, CpT, dCT, cA1, c13, c33, cB1=C_B1, T
     dCS01 = -kap * w0 * w1 / denom
     dCS11 = -kap * w1 * w1 / denom
 
-    # Exact Y_100: S3_S[0,0] = (S00 + 1/(2*cB1))/2  (exact tetragonal compliance identity!)
-    # Verify: (S11+S12) = 2*S00, (S11-S12) = 1/(2*cB1) => S11 = S00 + 1/(4*cB1)?
-    # Wait: in symmetry basis eps_A1 = eps_xx+eps_yy, eps_B1 = eps_xx-eps_yy:
-    # F = 1/2 cA1 (ex+ey)^2 + 1/2 cB1 (ex-ey)^2 + c13(ex+ey)ez + 1/2 c33 ez^2
-    # => sigma_x = 1, sigma_y = sigma_z = 0 gives sigma_A1 = 1/2, sigma_B1 = 1/2 -> ex = (eA1+eB1)/2 = S00/4 + 1/(4*cB1)!
-    # Wait: 1/2 (eA1^2) -> S_xx,xx = S00 + 1/(4*cB1)? Let's check exact: (1,0,0) = (1/2, 1/2, 0) + (1/2, -1/2, 0),
-    # eA1 = 2*(1/2)*S00? No: (ex+ey) = S00*(sx+sy)/2 + S01*sz => for sx=1, sy=0: ex+ey = S00/2? Wait:
-    # dF/deA1 = (sx+sy)/2 -> eA1 = S00*(sx+sy)/2 -> ex+ey = S00*(sx+sy)/2 -> (ex+ey)/2 = S00/4! Wait check:
-    # S11 = (S11+S12)/2 + (S11-S12)/2. And S00 = 1/(cA1 - c13^2/c33) = 2/(c11+c12 - 2 c13^2/c33) = 2*(S11+S12)!
-    # Wait: check 2*(S11+S12): for c13=0, cA1=(c11+c12)/2, S00 = 2/(c11+c12), while S11+S12 = 1/(c11+c12)! So S11+S12 = S00/2 -> (S11+S12)/2 = S00/4!
-    # And S11-S12 = 1/(c11-c12) = 1/(2*cB1) -> (S11-S12)/2 = 1/(4*cB1)!
-    # Thus S11_S = S00/4 + 1/(4*cB1)? Wait no: S11+S12 = 1/(c11+c12)? Let's check!
-    # [c11 c12; c12 c11]^-1 = 1/(c11^2-c12^2) [c11 -c12; -c12 c11] => S11+S12 = (c11-c12)/(c11^2-c12^2) = 1/(c11+c12) = 1/(2*cA1) = S00/2!
-    # Wait: if S00 = 1/cA1 = 2/(c11+c12), then (S11+S12)/2 = S00/4!
-    # And S11-S12 = (c11+c12)/(c11^2-c12^2) = 1/(c11-c12) = 1/(2*cB1), so (S11-S12)/2 = 1/(4*cB1)!
-    # So S11_S = 0.25 * S00 + 0.25 / cB1!
     S11_S = 0.25 * S00 + 0.25 / cB1
     S11_Tp = S11_S + (T / c_p_p) * aap * aap
     S11_Tm = S11_Tp + (T / dc_p) * daa * daa
@@ -312,7 +320,7 @@ def forward_model_batch(daa, dac, aap, acp, CpT, dCT, cA1, c13, c33, cB1=C_B1, T
     c_eps_p = c_p_p - T * (ap0 * (CTp00 * ap0 + CTp01 * ap1) + ap1 * (CTp01 * ap0 + CTp11 * ap1))
     c_eps_m = c_p_m - T * (am0 * (CTm00 * am0 + CTm01 * am1) + am1 * (CTm01 * am0 + CTm11 * am1))
     dc_eps = c_eps_m - c_eps_p
-    dT_deps_A1 = T * (CTp00 * da0 + CTp01 * da1) / dc_eps
+    dT_deps_A1 = T * ((CTm00 * am0 + CTm01 * am1) - (CTp00 * ap0 + CTp01 * ap1)) / dc_eps
 
     return (
         np.column_stack([dCS00 / cA1, dCS01 / c13, dCS11 / c33]),
@@ -341,12 +349,7 @@ def invert_rus_batch(dCA1_rel, dC13_rel, aap, acp, CpT, dCT, cA1, c13, c33, T=T_
     dS01 = -m01 / det1 - S01
     dS11 = m00 / det1 - S11
 
-    # Largest eigenvalue & eigenvector of positive semidefinite rank-1 2x2 matrix dS:
-    tr = dS00 + dS11
-    # Since rank-1 PSD, dS = lam * v v^T with lam = tr, v0 = -sqrt(dS00/tr), v1 = sign(dS01)*(-1)*sqrt(dS11/tr)
     kap = T * c_p_p * dc_p / c_p_m
-    lam = np.maximum(tr, 0.0)
-    # Exact eigenvector with v0 < 0:
     dG0 = -np.sqrt(np.maximum(dS00, 0.0) / kap)
     sgn01 = np.where(dS01 >= 0.0, 1.0, -1.0)
     dG1 = -sgn01 * np.sqrt(np.maximum(dS11, 0.0) / kap)
@@ -384,11 +387,9 @@ def verify_ehrenfest_and_reconciliation():
     c_p_plus = (C_PLUS_T * T_HO) / V_M
     dc_p = (DC_MF_T * T_HO) / V_M
     c_p_minus = c_p_plus + dc_p
-    r_C = dc_p / c_p_plus
     C_A1_S = np.array([[C_A1, C_13], [C_13, C_33]])
     S_A1_S = np.linalg.inv(C_A1_S)
     a_plus = np.array([2.0 * ALPHA_A_PLUS, ALPHA_C_PLUS])
-    S_A1_T = S_A1_S + (T_HO / c_p_plus) * np.outer(a_plus, a_plus)
 
     # 2a. Exact algebraic identity & Sherman-Morrison rank-1 verification (<1e-13)
     for daa_test, dac_test in [(DALPHA_A, DALPHA_C), (5.374e-6, -1.531e-6)]:
@@ -429,8 +430,6 @@ def verify_ehrenfest_and_reconciliation():
         print(f"  {nm:12s} | {sA1S:+8.2f} {s13S:+8.2f} {s33S:+8.2f} | {sA1T:+8.2f} {sTg:+8.2f}")
 
     # 2c. Full Monte Carlo forward propagation across ALL THREE A1g moduli
-    #     Compare (A) corrected linearly-extrapolated baseline (stat+sys AND stat-only)
-    #     against (B) previous unextrapolated [17.7, 19.0] K mean baseline (stat+sys AND stat-only)
     rng = np.random.default_rng(20260445)
     N_mc = 30000
 
@@ -440,12 +439,12 @@ def verify_ehrenfest_and_reconciliation():
          (DALPHA_A_TOT, DALPHA_C_TOT, ALPHA_A_PLUS_ERR, ALPHA_C_PLUS_ERR, C_PLUS_T_ERR, DC_MF_T_ERR), True),
         ("A2. Extrap bg @ 17.49K (stat-only)",
          (DALPHA_A, DALPHA_C, ALPHA_A_PLUS, ALPHA_C_PLUS, C_PLUS_T, DC_MF_T),
-         (DALPHA_A_STAT, DALPHA_C_STAT, 0.08e-6, 0.04e-6, 0.002, 0.005), False),
-        ("B1. Prev unextrap [17.7,19]K mean bg (stat+sys)",
-         (PREV_DALPHA_A, PREV_DALPHA_C, PREV_ALPHA_A_PLUS, PREV_ALPHA_C_PLUS, PREV_C_PLUS_T, PREV_DC_MF_T),
+         (DALPHA_A_STAT, DALPHA_C_STAT, 0.08e-6, 0.04e-6, 0.002, 0.004), False),
+        ("B1. Unextrap [17.7,19]K mean bg (stat+sys)",
+         (UNEXTRAP_DALPHA_A, UNEXTRAP_DALPHA_C, UNEXTRAP_ALPHA_A_PLUS, UNEXTRAP_ALPHA_C_PLUS, UNEXTRAP_C_PLUS_T, UNEXTRAP_DC_MF_T),
          (0.25e-6, 0.12e-6, 0.12e-6, 0.09e-6, 0.003, 0.010), False),
-        ("B2. Prev unextrap [17.7,19]K mean bg (stat-only)",
-         (PREV_DALPHA_A, PREV_DALPHA_C, PREV_ALPHA_A_PLUS, PREV_ALPHA_C_PLUS, PREV_C_PLUS_T, PREV_DC_MF_T),
+        ("B2. Unextrap [17.7,19]K mean bg (stat-only)",
+         (UNEXTRAP_DALPHA_A, UNEXTRAP_DALPHA_C, UNEXTRAP_ALPHA_A_PLUS, UNEXTRAP_ALPHA_C_PLUS, UNEXTRAP_C_PLUS_T, UNEXTRAP_DC_MF_T),
          (0.10e-6, 0.07e-6, 0.10e-6, 0.07e-6, 0.002, 0.005), False),
     ]
 
@@ -489,7 +488,8 @@ def verify_ehrenfest_and_reconciliation():
 
         print(f"\n--- {label} ---")
         print(f"  Point pred (S): dC_A1/C = {pt['dC_S_rel'][0]:+.3e}, dC_13/C = {pt['dC_S_rel'][1]:+.3e}, dC_33/C = {pt['dC_S_rel'][2]:+.3e}  (1/R_A1 = {1/pt['R_A1']:.1f}x)")
-        print(f"  Point pred (T): dC_A1/C = {pt['dC_T_rel'][0]:+.3e}, dC_13/C = {pt['dC_T_rel'][1]:+.3e}, dC_33/C = {pt['dC_T_rel'][2]:+.3e}  (dY100 = {pt['dY100_T_rel']:+.3e}, dT/dp = {pt['dTdp']:+.2f} K/GPa)")
+        print(f"  Point pred (T): dC_A1/C = {pt['dC_T_rel'][0]:+.3e} +/- {cT_arr[:,0].std():.2e}, dC_13/C = {pt['dC_T_rel'][1]:+.3e} +/- {cT_arr[:,1].std():.2e}, dC_33/C = {pt['dC_T_rel'][2]:+.3e} +/- {cT_arr[:,2].std():.2e}")
+        print(f"                  dY100 = {pt['dY100_T_rel']:+.3e} +/- {dY_arr.std():.2e} (Y110={pt['Y110_GPa']:.1f} GPa), dT/dp = {pt['dTdp']:+.2f} +/- {dTdp_arr.std():.2f} K/GPa")
         for idx, nm, gobs, gerr in [(0, 'dC_A1^S/C', DC_A1_OBS, DC_A1_ERR),
                                     (1, 'dC_13^S/C', DC_13_OBS, DC_13_ERR),
                                     (2, 'dC_33^S/C', DC_33_OBS, DC_33_ERR)]:
@@ -517,7 +517,7 @@ def verify_ehrenfest_and_reconciliation():
             }
             assert p_da > 0.30, f"Expected consistent extrapolated-bg fit, got p={p_da}"
 
-    # Peak dC sensitivity check (showing mismatch if 0.11 K-averaged alpha peak is paired with 0.015 K C_p spike)
+    # Peak dC sensitivity check
     pt_pk = forward_model(DALPHA_A, DALPHA_C, ALPHA_A_PLUS, ALPHA_C_PLUS, C_PLUS_T, DC_PEAK_T)
     print(f"\nSensitivity check (mismatched peak dC_peak/T = {DC_PEAK_T}): "
           f"dC_A1^S/C = {pt_pk['dC_S_rel'][0]:+.2e}, dC_13^S/C = {pt_pk['dC_S_rel'][1]:+.2e}, dC_33^S/C = {pt_pk['dC_S_rel'][2]:+.2e}")
@@ -551,7 +551,7 @@ def verify_ehrenfest_and_reconciliation():
     print(f"  d_alpha_c      = {dac_inv*1e6:+.3f} +/- {mc_inv[:,1].std()*1e6:.3f} x 10^-6 K^-1  (Wang extrap: {DALPHA_C*1e6:+.2f} +/- {DALPHA_C_TOT*1e6:.2f})")
     print(f"  dT_HO/dp       = {fwd_inv['dTdp']:+.3f} +/- {mc_inv[:,2].std():.3f} K/GPa")
     print(f"  Implied dY100^T/Y = {fwd_inv['dY100_T_rel']:+.3e} +/- {mc_inv[:,3].std():.2e}  (Wang Fig. 3 inset: {DY100_OBS:+.2e})")
-    print(f"  Conditional 1/R_A1 = {1/fwd_inv['R_A1']:.1f} +/- {mc_inv[:,4].std():.1f}x  (updated from 62.8x w/ old unextrap bg)")
+    print(f"  Conditional 1/R_A1 = {1/fwd_inv['R_A1']:.1f} +/- {mc_inv[:,4].std():.1f}x")
     print(f"  Rank-1 dC_33^S/C   = {fwd_inv['dC_S_rel'][2]:+.3e} +/- {mc_inv[:,5].std():.2e}  (reproducing Ghosh et al. SI prior ~-4e-7)")
     print(f"  Conditional |dT/deA1| = {fwd_inv['dT_deps_A1']:.1f} +/- {mc_inv[:,6].std():.1f} K")
     print(f"  (Unphysical branch: d_alpha_a={daa_unp*1e6:+.2f}e-6, d_alpha_c={dac_unp*1e6:+.2f}e-6, dY100^T/Y={fwd_unp['dY100_T_rel']:+.3e}, excluded by Wang Figs. 2-3)")
@@ -561,10 +561,10 @@ def verify_ehrenfest_and_reconciliation():
 
 
 # =============================================================================
-# 3. CHANNEL-SELECTIVE SHEAR THEOREM, DOMAIN-INDEPENDENT & CLAUSIUS BOUNDS
+# 3. CHANNEL-SELECTIVE SHEAR THEOREM, SAMPLE-QUALIFIED & CLAUSIUS BOUNDS
 # =============================================================================
 def verify_shear_theorem_and_bounds(wang_stats, fwd_inv):
-    section("3. CHANNEL-SELECTIVE SHEAR THEOREM, DOMAIN-INDEPENDENT & CLAUSIUS BOUNDS")
+    section("3. CHANNEL-SELECTIVE SHEAR THEOREM, SAMPLE-QUALIFIED & CLAUSIUS BOUNDS")
 
     # 3a. Direct numerical Landau free-energy check of R_cond^(C), R_trans, R_chiral
     T_c = T_HO
@@ -637,21 +637,27 @@ def verify_shear_theorem_and_bounds(wang_stats, fwd_inv):
     print(f"  Chiral 2D E(1,i): |dS/deB1|/|dS_cond| = {abs(dS_B1_ch/dS_B2_num):.2e}, |dS/deB2|/|dS_cond| = {abs(dS_B2_ch/dS_B2_num):.2e} -> R_chiral = 1.00000")
 
     # 3b. Quantitative domain-independent absolute shear bounds (INDEPENDENT of R_A1 and dilatometry!)
-    c_p_plus = (C_PLUS_T * T_HO) / V_M
     dc_p = (DC_MF_T * T_HO) / V_M
     R_cond_S = wang_stats['pt']['R_cond_S']
     R_cond_C = wang_stats['pt']['R_cond_C']
     dc_eps = wang_stats['pt']['dc_eps']
 
+    # Check insensitivity to evaluating at Ghosh S1's T_HO = 17.25 K vs Wang's T_HO = 17.49 K (fixed C/T):
+    pt_s1_T = forward_model(DALPHA_A, DALPHA_C, ALPHA_A_PLUS, ALPHA_C_PLUS, C_PLUS_T, DC_MF_T, T=T_HO_S1)
+    dT_B2_ref = math.sqrt(((-DC_66_OBS) + 2.0 * DC_66_ERR) * T_HO * C_66 / (R_cond_C * dc_eps))
+    dT_B2_s1T = math.sqrt(((-DC_66_OBS) + 2.0 * DC_66_ERR) * T_HO_S1 * C_66 / (pt_s1_T['R_cond_C'] * pt_s1_T['dc_eps']))
+    assert abs(dT_B2_s1T - dT_B2_ref) / dT_B2_ref < 2e-4
+
     # Well-conditioned isothermal |dT_HO/deps_A1| from Wang dilatometry directly (NO Ghosh inversion required!):
     gA1_wang_mu = wang_stats['gA1_mu']
     gA1_wang_sd = wang_stats['gA1_sd']
-    gA1_wang_cons = gA1_wang_mu - gA1_wang_sd  # conservative -1sigma lower bound on denominator
+    gA1_wang_cons = gA1_wang_mu - gA1_wang_sd
     gA1_inv = fwd_inv['dT_deps_A1']
 
     print(f"\nShear-channel suppression factors (independent of A1g Gruneisen cancellation):")
     print(f"  R_cond^(S) = c_p+/c_p-     = {R_cond_S:.5f} ({1/R_cond_S:.2f}x)")
-    print(f"  R_cond^(C) = c_eps+/c_eps- = {R_cond_C:.5f} ({1/R_cond_C:.2f}x)")
+    print(f"  R_cond^(C) = c_eps+/c_eps- = {R_cond_C:.5f} ({1/R_cond_C:.2f}x; c_eps+={wang_stats['pt']['c_eps_p']:.1f}, dc_eps={dc_eps:.1f} J/(m^3 K))")
+    print(f"  T_HO-invariance check (17.49 K vs S1 17.25 K at fixed C/T): |dT/deB2g| shifts by {abs(dT_B2_s1T-dT_B2_ref)/dT_B2_ref*100:.4f}% (<0.02%)")
     print(f"  Cancellation-free Wang isothermal |dT_HO/deps_A1| = {gA1_wang_mu:.1f} +/- {gA1_wang_sd:.1f} K (cons -1s: {gA1_wang_cons:.1f} K; Ghosh-inv: {gA1_inv:.1f} K)")
 
     shear_channels = [
@@ -659,7 +665,7 @@ def verify_shear_theorem_and_bounds(wang_stats, fwd_inv):
         ("B1g ((c11-c12)/2)",  C_B1, -DC_B1_OBS, DC_B1_ERR),
         ("Eg (c44)",           C_44, -DC_44_OBS, DC_44_ERR),
     ]
-    print("\nDomain-independent 2-sigma upper bounds from Ghosh 2020 RUS:")
+    print("\nDomain-independent 2-sigma upper bounds from Ghosh 2020 RUS Sample S1 (bulk RRR ~ 10-20, T_HO = 17.25 K):")
     ub_map = {}
     for nm, cmod, soft_mu, soft_err in shear_channels:
         ub = max(soft_mu, 0.0) + 2.0 * soft_err
@@ -673,18 +679,25 @@ def verify_shear_theorem_and_bounds(wang_stats, fwd_inv):
         print(f"  {nm:18s}: soft_UB = {ub:.2e} -> |dT/deps| <= {dT_ub:5.2f} K, |d_alpha_eng| <= {da_ub*1e6:.3f}e-6 K^-1")
         print(f"                      |g/g_A1| <= {g_wang:.4f} (cons -1s Wang: {g_wang_cons:.4f}; Ghosh-inv: {g_inv:.4f}; naive: {g_naive:.4f}, {g_naive/g_wang:.2f}x tighter)")
 
-    # Direct tests of Riggs (2015) and Tonegawa (2014) (independent of A1g Gruneisen cancellation!)
-    ub_B2 = ub_map["B2g (c66)"][0]
+    # 3c. Sample-specific residual orthorhombicity ceilings & Tonegawa/Riggs tests
+    ub_B2, _, da_B2_ub, _, _, _ = ub_map["B2g (c66)"]
     dC66_riggs_S = R_cond_C * (dc_eps / (T_HO * C_66)) * RIGGS_DT_DEPS**2
     dC66_riggs_T = (dc_eps / (T_HO * C_66)) * RIGGS_DT_DEPS**2
 
     da_ton_10K = 2.0 * TONEGAWA_DELTA / (T_HO - 10.0)
     da_ton_0K = 2.0 * TONEGAWA_DELTA / T_HO
     dC66_ton_10K_S = R_cond_S * (T_HO * C_66 / dc_p) * da_ton_10K**2
+    dC66_ton_10K_T = (T_HO * C_66 / dc_p) * da_ton_10K**2
     dC66_ton_0K_S = R_cond_S * (T_HO * C_66 / dc_p) * da_ton_0K**2
     dC66_ton_0K_T = (T_HO * C_66 / dc_p) * da_ton_0K**2
 
-    # Clausius-Clapeyron corollary against weakly first-order Tonegawa jump
+    # Residual continuous delta_max allowed inside Ghosh S1 without assuming equivalence to RRR ~ 670:
+    delta_max_RUS_10K_S = 0.5 * da_B2_ub * (T_HO - 10.0)
+    delta_max_RUS_0K_S = 0.5 * da_B2_ub * T_HO
+    delta_max_RUS_10K_micro = delta_max_RUS_10K_S * math.sqrt(R_cond_S)
+    delta_max_RUS_0K_micro = delta_max_RUS_0K_S * math.sqrt(R_cond_S)
+
+    # Clausius-Clapeyron corollary in Wang et al. (RRR ~ 100, T_HO = 17.49 K, width 0.015 K, 3 MPa):
     ds_exact = DS_FLUC_EXACT_MOL / V_M
     ds_width = (DC_MF_T * DT_WIDTH) / V_M
     ds_cons = DS_FLUC_CONS_MOL / V_M
@@ -692,18 +705,44 @@ def verify_shear_theorem_and_bounds(wang_stats, fwd_inv):
     dT_dsig_width = TONEGAWA_DELTA / ds_width * 1e6  # K/MPa
     dT_dsig_cons = TONEGAWA_DELTA / ds_cons * 1e6    # K/MPa
 
-    print("\nQuantitative falsification of nematic claims (independent of A1g cancellation):")
+    # Residual weakly first-order delta_max allowed inside Wang et al. (RRR ~ 100) from |dT_HO| < 0.05 K at 3 MPa:
+    delta_max_CC_exact = (WANG_DT_DIFF_MAX / WANG_STRESS_PA) * ds_exact
+    delta_max_CC_width = (WANG_DT_DIFF_MAX / WANG_STRESS_PA) * ds_width
+    delta_max_CC_cons = (WANG_DT_DIFF_MAX / WANG_STRESS_PA) * ds_cons
+
+    # Low-T lattice-constant comparison (Tonegawa 9.5 K vs Choi 3 K vs Tabata low-T; Matsuda/Wang 4.1327 A is 300 K!):
+    a_T_ton_9p5K = 0.5 * (A_O_TON + B_O_TON) / math.sqrt(2.0)
+    delta_ton_9p5K_1D = (A_O_TON - B_O_TON) / (A_O_TON + B_O_TON)
+    da_rel_ton_vs_choi = (a_T_ton_9p5K - A_CHOI_3K) / A_CHOI_3K
+    da_rel_ton_vs_tab = (a_T_ton_9p5K - A_TABATA_LOWT) / A_TABATA_LOWT
+
+    print("\nSample & crystal-quality audit across primary datasets:")
+    print("  Tonegawa 2014 (XRD)       : RRR ~ 670 (~70x50x30 um^3, T_HO=17.5 K, Fmmm delta=6.2e-5) vs RRR ~ 10 (no splitting)")
+    print(f"                              9.5 K mean tetragonal a_T = (a_O+b_O)/(2*sqrt(2)) = {a_T_ton_9p5K*1e10:.4f} A (1D delta={delta_ton_9p5K_1D:.2e}; {da_rel_ton_vs_choi*1e3:+.2f} per mille vs Choi 3K, {da_rel_ton_vs_tab*1e3:+.2f} per mille vs Tabata low-T)")
+    print(f"  Choi 2018 (100 keV XRD)   : RRR = 100-500 (1x1x1 mm^3, T_HO=17.5 K, a(3K)={A_CHOI_3K*1e10:.3f} A, mosaicity 9''); NO splitting for p < 3 kbar")
+    print(f"  Wang 2020 (dilat/bend/Cp) : RRR ~ 100 (2.0x1.8x2.0 mm^3 & 75 um bars, T_HO=17.49 K, width 0.015 K; quotes Matsuda 300 K a={A_MATSUDA_300K*1e10:.4f} A)")
+    print("  Ghosh 2020 (RUS)          : S1 bulk RRR ~ 10-20 (3.0x2.8x2.6 mm^3, T_HO=17.25 K, all 6 moduli); S2 bulk RRR ~ 13 (10-20), ab-flakes RRR=100-500 (T_HO=17.52 K, ANN 89.7%)")
+    print("  Riggs 2015 (elastoresist) : S1 [100] RRR=87, S2 [100] RRR=81, S3 [1-10] RRR=170 (T_HO=17.15 K, |dT/deB2g|~100 K)")
+
+    print("\nSample-specific residual orthorhombicity ceilings (NO sample-equivalence assumption to RRR ~ 670 required):")
+    print(f"  Ghosh S1 (continuous B2g) : delta_max <= {delta_max_RUS_10K_S:.2e} (10K MF, {TONEGAWA_DELTA/delta_max_RUS_10K_S:.1f}x < 6.2e-5) to {delta_max_RUS_0K_S:.2e} (0K lin, {TONEGAWA_DELTA/delta_max_RUS_0K_S:.2f}x < 6.2e-5)")
+    print(f"                              micro-domain (d_dom << 4.88 um): <= {delta_max_RUS_10K_micro:.2e} to {delta_max_RUS_0K_micro:.2e} ({TONEGAWA_DELTA/delta_max_RUS_0K_micro:.1f}x-{TONEGAWA_DELTA/delta_max_RUS_10K_micro:.1f}x < 6.2e-5)")
+    print(f"  Wang RRR~100 (1st-order CC): delta_max < {delta_max_CC_exact:.2e} (exact fluc, {TONEGAWA_DELTA/delta_max_CC_exact:.1f}x < 6.2e-5), {delta_max_CC_width:.2e} (0.015K width, {TONEGAWA_DELTA/delta_max_CC_width:.1f}x), {delta_max_CC_cons:.2e} (cons, {TONEGAWA_DELTA/delta_max_CC_cons:.1f}x)")
+
+    print("\nQuantitative tests of nematic claims (under bulk-order / sample-equivalence assumption; independent of A1g cancellation):")
     print(f"  Riggs 2015 (|dT/deps_B2g|=100 K) : |dC66^S/c66| = {dC66_riggs_S:.3e} ({dC66_riggs_S/ub_B2:.1f}x > 2s UB); micro-domain = {dC66_riggs_T:.3e} ({dC66_riggs_T/ub_B2:.1f}x)")
-    print(f"  Tonegawa 2014 cont. (10K MF)     : |d_alpha_B2g| = {da_ton_10K*1e6:.2f}e-6 -> |dC66^S/c66| = {dC66_ton_10K_S:.3e} ({dC66_ton_10K_S/ub_B2:.1f}x > 2s UB)")
+    print(f"  Tonegawa 2014 cont. (10K MF)     : |d_alpha_B2g| = {da_ton_10K*1e6:.2f}e-6 -> |dC66^S/c66| = {dC66_ton_10K_S:.3e} ({dC66_ton_10K_S/ub_B2:.1f}x > 2s UB; micro-domain {dC66_ton_10K_T/ub_B2:.1f}x)")
     print(f"  Tonegawa 2014 cont. (0K lin)     : |d_alpha_B2g| = {da_ton_0K*1e6:.2f}e-6 -> |dC66^S/c66| = {dC66_ton_0K_S:.3e} ({dC66_ton_0K_S/ub_B2:.1f}x > 2s UB; micro-domain {dC66_ton_0K_T/ub_B2:.1f}x)")
-    print(f"  Tonegawa 2014 weakly 1st-order (Clausius-Clapeyron):")
+    print(f"  Tonegawa 2014 weakly 1st-order (Clausius-Clapeyron in Wang RRR~100):")
     print(f"    Exact dotted-MF fluc excess ({DS_FLUC_EXACT_MOL:.5f} J/mol K): ds <= {ds_exact:.1f} J/(m^3 K) -> |dT/dsig_[110]| >= {dT_dsig_exact:.3f} K/MPa -> >= {3*dT_dsig_exact:.2f} K at 3 MPa")
     print(f"    0.015 K width bound         ({DC_MF_T*DT_WIDTH:.5f} J/mol K): ds <= {ds_width:.1f} J/(m^3 K) -> |dT/dsig_[110]| >= {dT_dsig_width:.3f} K/MPa -> >= {3*dT_dsig_width:.2f} K at 3 MPa")
     print(f"    Conservative bound          ({DS_FLUC_CONS_MOL:.5f} J/mol K): ds <= {ds_cons:.1f} J/(m^3 K) -> |dT/dsig_[110]| >= {dT_dsig_cons:.3f} K/MPa -> >= {3*dT_dsig_cons:.2f} K at 3 MPa")
 
     assert dC66_riggs_S / ub_B2 > 35.0
     assert dC66_ton_0K_S / ub_B2 > 75.0
-    assert 3.0 * dT_dsig_cons > 1.30
+    assert 3.0 * dT_dsig_cons > 1.10
+    assert abs(a_T_ton_9p5K * 1e10 - 4.1214) < 5e-4
+    assert delta_max_CC_cons < 3.0e-6
 
 
 # =============================================================================
@@ -822,8 +861,6 @@ def verify_hastatic_spinor(wang_stats):
         print(f"  t={t:.2f}: dC44={dC44_num:+.4e} (exact {dC44_an:+.4e}, ~t^2->0; dCB1=dC66=0)")
 
     # 4c. Comparison with Kornjaca & Flint (arXiv:2012.08511, SI Sec. D) composite-vector Landau theory
-    #     F_KF = -t*(Px^2+Py^2) + u*(Px^2+Py^2)^2 - v1*(2*Px*Py)^2 + g1*eA1*(Px^2+Py^2) + g3*eB1*(Px^2-Py^2) + g4*eB2*(2*Px*Py)
-    #     Verify exact jumps in composite-vector theory: dC_A1 = -g1^2/(2*(u-v1)), dC_B1 = -g3^2/(2*v1), dC_B2 = -g4^2/(2*(u-v1))
     u_kf, v1_kf = 4.0, 0.04
     g1_kf, g3_kf, g4_kf = 1.0, 0.1, 0.1
     t_kf = 0.5
@@ -851,11 +888,10 @@ def verify_hastatic_spinor(wang_stats):
     assert abs(dCB1_kf - (-g3_kf**2 / (2.0 * v1_kf))) / abs(dCB1_kf) < 1e-5
     assert abs(dCB2_kf - (-g4_kf**2 / (2.0 * (u_kf - v1_kf)))) / abs(dCB2_kf) < 1e-5
 
-    # Adiabatic revision of Kornjaca & Flint's numerical RUS estimate:
-    # Landau ratio Delta c_B1g^T / Delta c_A1^T ~ (T_HO/D)^2; since R_trans = 1 while |Delta c_A1^T| ~ 55x |Delta c_A1^S|:
-    dC_A1_T_GPa = abs(wang_stats['pt']['dC_T_rel'][0]) * C_A1 * 1e-9
+    # Adiabatic revision of Kornjaca & Flint's numerical RUS estimate (using exact |dC_A1^T|):
+    dC_A1_T_GPa = abs(wang_stats['pt']['dC_T_abs'][0]) * 1e-9
     dC_A1_S_GPa = abs(DC_A1_OBS) * C_A1 * 1e-9
-    rescale_factor = (C_A1 / C_B1) * (abs(wang_stats['pt']['dC_T_rel'][0]) / abs(DC_A1_OBS))
+    rescale_factor = (C_A1 / C_B1) * (dC_A1_T_GPa / dC_A1_S_GPa)
     print("\nComparison with Kornjaca & Flint (arXiv:2012.08511, SI Sec. D):")
     print(f"  Composite-vector jumps verified: dC_A1=-g1^2/[2(u-v1)], dC_B1=-g3^2/(2*v1), dC_B2=-g4^2/[2(u-v1)].")
     print(f"  Adiabatic vs isothermal revision: |dC_A1^T(Wang)| = {dC_A1_T_GPa:.3f} GPa vs |dC_A1^S(Ghosh)| = {dC_A1_S_GPa:.4f} GPa ({dC_A1_T_GPa/dC_A1_S_GPa:.1f}x);")
@@ -863,7 +899,7 @@ def verify_hastatic_spinor(wang_stats):
     for ratio in [0.01, 0.02, 1.0 / 30.0]:
         dCB1_rel = (ratio**2) * (dC_A1_T_GPa / (C_B1 * 1e-9))
         dCB1_kf_adiab = (ratio**2) * abs(DC_A1_OBS)
-        print(f"    T_HO/D = {ratio:.4f} ((T_HO/D)^2 = {ratio**2:.2e}): |dC_B1g^S/c_B1g| ~ {dCB1_rel:.2e} (df/f ~ {0.5*dCB1_rel:.2e}; vs KF adiabatic-ref ~ {dCB1_kf_adiab:.2e})")
+        print(f"    T_HO/D = {ratio:.4f} ((T_HO/D)^2 = {ratio**2:.2e}): |dC_B1g^S/c_B1g| ~ {dCB1_rel:.2e} (df/f ~ {0.5*dCB1_rel:.2e}; vs KF adiabatic-ref |dC/C| ~ {dCB1_kf_adiab:.2e})")
     assert 150.0 < rescale_factor < 220.0
 
 
@@ -981,11 +1017,16 @@ def verify_40_irrep_classification_and_multipoles():
             np.array([[0, 0, 0], [0, 0, 1], [0, 1, 0]], float),
         ]
         for sp, arr in sites.items():
-            st = stabilizer(elems, arr[0])
-            nonax = sum(np.linalg.norm(sum(R @ M @ R.T for _, R, _, _ in st) / len(st)) for M in B_nonax)
-            efg4[sp] = bool(nonax < 1e-8)
-            MB = sum(((-1)**tau) * np.linalg.det(R) * R for _, R, _, tau in st) / len(st)
-            B0[sp] = bool(np.linalg.norm(MB) > 1e-8)
+            # Verify ALL sites in the Wyckoff orbit (not just arr[0])
+            efg_all, B0_all = [], []
+            for pos in arr:
+                st = stabilizer(elems, pos)
+                nonax = sum(np.linalg.norm(sum(R @ M @ R.T for _, R, _, _ in st) / len(st)) for M in B_nonax)
+                efg_all.append(bool(nonax < 1e-8))
+                MB = sum(((-1)**tau) * np.linalg.det(R) * R for _, R, _, tau in st) / len(st)
+                B0_all.append(bool(np.linalg.norm(MB) > 1e-8))
+            efg4[sp] = all(efg_all)
+            B0[sp] = any(B0_all)
 
         Mz_avg = sum(((-1)**tau) * np.linalg.det(R) * R[2, 2] for _, R, _, tau in elems) / len(elems)
         kerr = bool(abs(Mz_avg) > 1e-8)
@@ -1118,12 +1159,30 @@ def verify_40_irrep_classification_and_multipoles():
         ru_signs.append(found)
     assert ru_signs == [+1, -1, -1, +1] and sum(ru_signs) == 0
 
+    # Verify staggered (+1, -1, -1, +1) Ru1..Ru4 V_xy EFG sign pattern under H_z || [001] in P_I 4/mmm:
+    e_Hz_a1gm = filter_ext(a1g_minus_q0_elems, 'Hz')
+    Vxy_mat = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
+    ru_vxy_signs = []
+    for k in range(4):
+        p0, pk = sites['Ru'][0], sites['Ru'][k]
+        found = None
+        for n, R, s, tau in e_Hz_a1gm:
+            if np.allclose(mod1(R @ p0 + s * t_vec), mod1(pk), atol=1e-7):
+                sgn = int(round((R @ Vxy_mat @ R.T)[0, 1]))
+                if found is None:
+                    found = sgn
+                else:
+                    assert found == sgn
+        assert found in (+1, -1)
+        ru_vxy_signs.append(found)
+    assert ru_vxy_signs == [+1, -1, -1, +1]
+
     print("Bulk Raman A2g<->A1g No-Go Theorem verified: ALL 16 1D irreps at Q0=(0,0,1) have unitary |PG| = 16 (full D4h).")
-    print("  (Note: A2g+(Q0) P4/mnc and A1g+(Q0) P4/mmm break 4-fold EFG at Ru already at zero stress.)")
-    print("2D irreps (all 8 irreps x 4 phases = 32 states): 0 satisfy zero-stress EFG4+B0=0+Kerr=0; 0 match Kambe et al.")
+    print("  (Note: A2g+(Q0) P4/mnc1' and A1g+(Q0) P4/mmm1' break 4-fold EFG at Ru already at zero stress.)")
+    print("2D irreps (all 8 irreps x 4 phases = 32 ordered states): 0 preserve exact zero-stress EFG4+B0=0+Kerr=0; 0 match Kambe et al.")
     msg_bns = {
         'A1g-(Q0)': 'P_I 4/mmm',   'B1g-(Q0)': 'P_I 4_2/mmc',
-        'A1u+(Q0)': 'P4/nnc',      'A2u+(Q0)': 'P4/nmm',
+        'A1u+(Q0)': "P4/nnc1'",    'A2u+(Q0)': "P4/nmm1'",
         'A2u-(Q0)': 'P_I 4/nmm',   'B1u-(Q0)': 'P_I 4_2/nnm',
         'B2u-(Q0)': 'P_I 4_2/nmc',
     }
@@ -1137,7 +1196,8 @@ def verify_40_irrep_classification_and_multipoles():
               f"{''.join('1' if x else '0' for x in obs['Hx_By'])}")
     print(f"Exhaustive check of Kambe et al. (JPSJ 96, 014702) stress-NMR pattern across all 40 irreps: {[x[0] for x in kambe_1d]}")
     print(f"  -> Independently confirms Kambe et al.'s Q0=(0,0,1) assignment A1g-(Q0) (P_I 4/mmm) as unique among Q0 irreps;")
-    print(f"     exact Ru1..Ru4 Bz sign pattern under sigma_[110]: {ru_signs} (sum = {sum(ru_signs)}, zero net piezomagnetism).")
+    print(f"     exact Ru1..Ru4 Bz sign pattern under sigma_[110]: {ru_signs} (sum = {sum(ru_signs)}, zero net piezomagnetism);")
+    print(f"     exact Ru1..Ru4 Vxy EFG sign pattern under H_z || [001]: {ru_vxy_signs} (uniform |eta_EFG| propto |H_z D_4|).")
 
     print("\nQ0=(0,0,1) J_z (A2g-) Raman folding for key Q0 1D irreps (R_A2g couples to A2g- at O(w^0) and A2g+ at O(w)):")
     for ir, tn in [('A1g', '-'), ('A1g', '+'), ('A1u', '+'), ('A2g', '+'), ('B1u', '-'), ('B2u', '-')]:
@@ -1204,7 +1264,7 @@ def verify_40_irrep_classification_and_multipoles():
 
 
 def main():
-    print("PC-000445 Verification Suite (Revision 1): URu2Si2 Hidden Order (17.5 K)")
+    print("PC-000445 Verification Suite (Revision 2): URu2Si2 Hidden Order (17.5 K)")
     verify_regimes()
     wang_stats, fwd_inv = verify_ehrenfest_and_reconciliation()
     verify_shear_theorem_and_bounds(wang_stats, fwd_inv)

@@ -29,20 +29,39 @@ SECTION 2: 3D POLARON EXPONENT, QUARTIC WKB ACTION & PITCHFORK vs TENSOR m
     5D isotropic Gaussian shear   : m = 4.873 (theory 5.0)  [PASS]
 
 ==============================================================================
-SECTION 3: 2D ES-BURIN EQUATION, GLOBAL UNIQUENESS & STRETCHED-LOG ASYMPTOTICS
+SECTION 3: 2D ES-BURIN EQUATION, GLOBAL UNIQUENESS & NUMERICAL vs ASYMPTOTICS
 ==============================================================================
   Cauchy/Hilbert kernel PD check: 12x12 min_eig=1.139e-05 > 0 (Cholesky OK); 121x121 min_eig=-1.62e-16, max_eig=2.862  [PASS]
   Global uniqueness check (I_init=0.01 vs 100.0) : max diff = 1.98e-11  [PASS]
-  Exact pure-dipolar I_sat(y=1e-3, m=2)           : 1.931469
-    -> Strong S-TLS (x=1.00) suppression R_ES     : 0.1449
-    -> Active TLS   (x=0.25) suppression R_ES     : 0.6170
+  Grid convergence at y=1e-3 (Ny=121 vs Ny=241)  : diff     = 1.68e-07  [PASS]
+  Numerical integral-equation I_sat_num(y=1e-3)  : 1.931469
+    -> Strong S-TLS (x=1.00) numerical R_ES      : 0.1449
+    -> Active TLS   (x=0.25) numerical R_ES      : 0.6170
+  Leading asymptotic formula I_2,asymp(y=1e-3)   : 2.931658  (NOT quantitative at y=1e-3!)
+    -> Ratio I_num / I_asymp                     : 0.6588 (asymptotic overestimates by +51.8%)
+    -> Asymptotic R_ES(x=1.00) / R_ES(x=0.25)    : 0.0533 / 0.4805
+    -> Finite-cutoff term (1+I)e^-I at y=1e-3    : 0.4249 (42.5% upper-cutoff omission)
+  Lower-tail check (y_min=1e-6 vs 1e-50 at 1e-3) : 1.931469 vs 1.931535 (diff 6.54e-05)  [PASS]
 
-  Asymptotic law verification I_m(y) ~ [4(m+1)(m+1)!/(pi^2 m) ln(1/y)]^(1/(m+1)) at y=1e-40:
-    m=1: I_num= 11.9596, I_asymp= 12.2193, ratio=0.9787, slope/pref=0.9705 (pref=1.6211)
-    m=2: I_num=  6.6582, I_asymp=  6.9517, ratio=0.9578, slope/pref=0.9580 (pref=3.6476)
-    m=3: I_num=  5.3755, I_asymp=  5.8789, ratio=0.9144, slope/pref=0.8610 (pref=12.9691)
-    m=5: I_num=  4.5487, I_asymp=  5.6419, ratio=0.8062, slope/pref=0.4309 (pref=350.1660)
-  Stretched-exponential-in-log asymptotic law verified  [PASS]
+  Convergence of leading asymptotic law I_2,asymp = [(36/pi^2) ln(1/y)]^(1/3) vs I_num (m=2):
+          y  ln(1/y)     I_num   I_asymp I_num/I_as  overest%  (1+I)e^-I  I^3-pref*L
+    1.0e-03    6.908   1.93153   2.93166     0.6589    +51.8%     0.4249     -17.990
+    1.0e-04    9.210   2.33089   3.22671     0.7224    +38.4%     0.3238     -20.931
+    1.0e-06   13.816   2.93666   3.69366     0.7951    +25.8%     0.2088     -25.067
+    1.0e-10   23.026   3.78111   4.37931     0.8634    +15.8%     0.1090     -29.931
+    1.0e-15   34.539   4.52685   5.01306     0.9030    +10.7%     0.0598     -33.217
+    1.0e-20   46.052   5.10235   5.51759     0.9247     +8.1%     0.0371     -35.142
+    1.0e-30   69.078   5.98815   6.31606     0.9481     +5.5%     0.0175     -37.242
+    1.0e-40   92.103   6.67673   6.95173     0.9604     +4.1%     0.0097     -38.313
+  Asymptotic accuracy <= 10% requires y <= 6.95e-17 (log10 y <= -16.16)
+  Asymptotic accuracy <=  5% requires y <= 1.27e-33 (log10 y <= -32.90)
+
+  General-m stretched-log law (interior-point grid y_min=1e-50; comparing y=1e-3 and y=1e-40):
+    m=1: y=1e-3 num=2.5066 vs asymp=3.3464 (rat=0.7490); y=1e-40 num=12.0060 vs asymp=12.2193 (rat=0.9825, slope/pref=1.0002, pref=1.6211)
+    m=2: y=1e-3 num=1.9315 vs asymp=2.9317 (rat=0.6589); y=1e-40 num= 6.6767 vs asymp= 6.9517 (rat=0.9604, slope/pref=0.9872, pref=3.6476)
+    m=3: y=1e-3 num=1.7276 vs asymp=3.0765 (rat=0.5615); y=1e-40 num= 5.3883 vs asymp= 5.8789 (rat=0.9165, slope/pref=0.8877, pref=12.9691)
+    m=5: y=1e-3 num=1.5629 vs asymp=3.6638 (rat=0.4266); y=1e-40 num= 4.5584 vs asymp= 5.6419 (rat=0.8080, slope/pref=0.4452, pref=350.1660)
+  Numerical ES-Burin solution vs. y->0+ stretched-log asymptotics verified  [PASS]
 
 ==============================================================================
 SECTION 4: DIRECT 3D MICROSCOPIC KELVIN INTERACTING-DIPOLE SIMULATION (N=800)
@@ -59,51 +78,56 @@ SECTION 4: DIRECT 3D MICROSCOPIC KELVIN INTERACTING-DIPOLE SIMULATION (N=800)
   3D microscopic Kelvin simulation confirms differential pseudogap & Xi crossover  [PASS]
 
 ==============================================================================
-SECTION 5: CONDITIONAL SATURATION BOUND (Xi >> 1), BARE-DENSITY DIAGNOSTIC
-           (POINT 2) & FINITE-Xi VALUES ACROSS 7 BENCHMARK GLASSES
+SECTION 5: SCALE-DEPENDENT HIGH-Xi SATURATION-LIMIT MODEL ESTIMATES,
+           SHORTFALL VS. EXPERIMENT, BARE-DENSITY phi_c & FINITE-Xi
 ==============================================================================
 
-  --- Pure WKB (zeta=0.0) -- Conditional Saturation Limit Xi -> inf ---
-  Glass      L_B(e-3)  L_WKB  L_pol    u_* gt*(eV)  VB*(K)    Q0_sat  Q0_exp Crel/res
-  a-SiO2        3.406  338.3    0.0  0.317   0.929   513.4    3.78e-4   4.5e-4    0.902
-  BK7           3.836  253.2    0.0  0.350   0.825   434.9    4.44e-4   4.2e-4    0.889
-  a-Se          2.561  377.4    0.0  0.307   0.267    93.9    3.11e-4   4.0e-4    0.866
-  PdSiCu        1.459  463.9    0.0  0.288   1.071   153.2    2.40e-4   2.5e-4    0.893
-  a-Si(50C)     1.786  369.1    0.0  0.311   1.917   326.4    3.23e-4   5.4e-4    0.903
-  PMMA         10.439  159.8    0.0  0.403   0.147   348.2    5.99e-4   5.5e-4    0.853
-  IMC(OG)       5.696  236.3    0.0  0.356   0.166   176.2    4.33e-4   5.0e-4    0.856
+  --- Pure WKB (zeta=0.0) -- High-Xi Saturation-Limit Model Estimates (y=1e-3) ---
+  Glass      L_B(e-3)  L_WKB  L_pol    u_* gt*(eV)  VB*(K)    Q0_sat  Q0_exp exp/mod Crel/res
+  a-SiO2        3.406  338.3    0.0  0.317   0.929   513.4    3.78e-4   4.5e-4   1.19x    0.902
+  BK7           3.836  253.2    0.0  0.350   0.825   434.9    4.44e-4   4.2e-4   0.95x    0.889
+  a-Se          2.561  377.4    0.0  0.307   0.267    93.9    3.11e-4   4.0e-4   1.28x    0.866
+  PdSiCu        1.459  463.9    0.0  0.288   1.071   153.2    2.40e-4   2.5e-4   1.04x    0.893
+  a-Si(50C)     1.786  369.1    0.0  0.311   1.917   326.4    3.23e-4   5.4e-4   1.67x    0.903
+  PMMA         10.439  159.8    0.0  0.403   0.147   348.2    5.99e-4   5.5e-4   0.92x    0.853
+  IMC(OG)       5.696  236.3    0.0  0.356   0.166   176.2    4.33e-4   5.0e-4   1.15x    0.856
+  Shortfall summary (zeta=0.0): Q0_exp > Q0_sat in 5/7 glasses; Q0_exp/Q0_sat in [0.92x, 1.67x] (median 1.15x)
 
-  --- WKB + 3D Polaron (core cutoff zeta=0.5) -- Conditional Saturation Limit Xi -> inf ---
-  Glass      L_B(e-3)  L_WKB  L_pol    u_* gt*(eV)  VB*(K)    Q0_sat  Q0_exp Crel/res
-  a-SiO2        3.406  338.3   76.0  0.255   0.747   215.3    2.68e-4   4.5e-4    0.990
-  BK7           3.836  253.2   69.1  0.276   0.651   168.9    3.08e-4   4.2e-4    0.988
-  a-Se          2.561  377.4   85.8  0.244   0.213    38.0    2.17e-4   4.0e-4    1.006
-  PdSiCu        1.459  463.9  153.5  0.208   0.771    41.3    1.36e-4   2.5e-4    1.056
-  a-Si(50C)     1.786  369.1  135.2  0.222   1.372    85.6    1.82e-4   5.4e-4    1.038
-  PMMA         10.439  159.8   20.8  0.362   0.132   228.1    5.23e-4   5.5e-4    0.904
-  IMC(OG)       5.696  236.3   39.0  0.307   0.143    97.4    3.51e-4   5.0e-4    0.938
+  --- WKB + 3D Polaron (core cutoff zeta=0.5) -- High-Xi Saturation-Limit Model Estimates (y=1e-3) ---
+  Glass      L_B(e-3)  L_WKB  L_pol    u_* gt*(eV)  VB*(K)    Q0_sat  Q0_exp exp/mod Crel/res
+  a-SiO2        3.406  338.3   76.0  0.255   0.747   215.3    2.68e-4   4.5e-4   1.68x    0.990
+  BK7           3.836  253.2   69.1  0.276   0.651   168.9    3.08e-4   4.2e-4   1.36x    0.988
+  a-Se          2.561  377.4   85.8  0.244   0.213    38.0    2.17e-4   4.0e-4   1.85x    1.006
+  PdSiCu        1.459  463.9  153.5  0.208   0.771    41.3    1.36e-4   2.5e-4   1.84x    1.056
+  a-Si(50C)     1.786  369.1  135.2  0.222   1.372    85.6    1.82e-4   5.4e-4   2.96x    1.038
+  PMMA         10.439  159.8   20.8  0.362   0.132   228.1    5.23e-4   5.5e-4   1.05x    0.904
+  IMC(OG)       5.696  236.3   39.0  0.307   0.143    97.4    3.51e-4   5.0e-4   1.43x    0.938
+  Shortfall summary (zeta=0.5): Q0_exp > Q0_sat in 7/7 glasses; Q0_exp/Q0_sat in [1.05x, 2.96x] (median 1.68x)
 
-  --- WKB + 3D Polaron (Debye cutoff zeta=1.0) -- Conditional Saturation Limit Xi -> inf ---
-  Glass      L_B(e-3)  L_WKB  L_pol    u_* gt*(eV)  VB*(K)    Q0_sat  Q0_exp Crel/res
-  a-SiO2        3.406  338.3  304.1  0.168   0.491    40.2    1.10e-4   4.5e-4    1.125
-  BK7           3.836  253.2  276.3  0.178   0.419    29.0    1.21e-4   4.2e-4    1.131
-  a-Se          2.561  377.4  343.1  0.159   0.139     6.8    0.86e-4   4.0e-4    1.226
-  PdSiCu        1.459  463.9  614.2  0.124   0.459     5.2    0.41e-4   2.5e-4    1.219
-  a-Si(50C)     1.786  369.1  540.6  0.132   0.812    10.5    0.54e-4   5.4e-4    1.167
-  PMMA         10.439  159.8   83.2  0.281   0.102    81.9    3.39e-4   5.5e-4    1.033
-  IMC(OG)       5.696  236.3  156.1  0.221   0.103    26.2    1.88e-4   5.0e-4    1.117
+  --- WKB + 3D Polaron (Debye cutoff zeta=1.0) -- High-Xi Saturation-Limit Model Estimates (y=1e-3) ---
+  Glass      L_B(e-3)  L_WKB  L_pol    u_* gt*(eV)  VB*(K)    Q0_sat  Q0_exp exp/mod Crel/res
+  a-SiO2        3.406  338.3  304.1  0.168   0.491    40.2    1.10e-4   4.5e-4   4.08x    1.125
+  BK7           3.836  253.2  276.3  0.178   0.419    29.0    1.21e-4   4.2e-4   3.46x    1.131
+  a-Se          2.561  377.4  343.1  0.159   0.139     6.8    0.86e-4   4.0e-4   4.65x    1.226
+  PdSiCu        1.459  463.9  614.2  0.124   0.459     5.2    0.41e-4   2.5e-4   6.17x    1.219
+  a-Si(50C)     1.786  369.1  540.6  0.132   0.812    10.5    0.54e-4   5.4e-4   9.97x    1.167
+  PMMA         10.439  159.8   83.2  0.281   0.102    81.9    3.39e-4   5.5e-4   1.62x    1.033
+  IMC(OG)       5.696  236.3  156.1  0.221   0.103    26.2    1.88e-4   5.0e-4   2.66x    1.117
+  Shortfall summary (zeta=1.0): Q0_exp > Q0_sat in 7/7 glasses; Q0_exp/Q0_sat in [1.62x, 9.97x] (median 4.08x)
 
-  --- Point 2 Diagnostic: Required Bare Double-Well Density phi_def = n0 a_eff^3 ---
-  (With F_max = sqrt(10) E_el; e_bare in [0.02, 0.05]; finite-Xi Q0^-1 at zeta=0.5, y=1e-3)
-  Glass      a3/Vat    c_L  phi_c(.02-.05)     phi(Xi=3-5)   Q(inf)     Q(3)     Q(1)   Q(0.3)   Q(0.1)
-  a-SiO2       1.00  0.424  0.045-- 0.112  0.134-- 0.559   2.68e-4   2.50e-4   1.93e-4   1.02e-4   0.45e-4
-  BK7          1.02  0.453  0.042-- 0.105  0.126-- 0.523   3.08e-4   2.88e-4   2.23e-4   1.20e-4   0.53e-4
-  a-Se         0.97  0.471  0.040-- 0.101  0.121-- 0.504   2.17e-4   2.02e-4   1.55e-4   0.82e-4   0.35e-4
-  PdSiCu       0.99  0.515  0.037-- 0.092  0.111-- 0.461   1.36e-4   1.26e-4   0.96e-4   0.50e-4   0.21e-4
-  a-Si(50C)    1.00  0.461  0.041-- 0.103  0.124-- 0.515   1.82e-4   1.70e-4   1.30e-4   0.67e-4   0.29e-4
-  PMMA         1.00  0.480  0.040-- 0.099  0.119-- 0.495   5.23e-4   4.91e-4   3.91e-4   2.20e-4   1.01e-4
-  IMC(OG)      1.86  0.491  0.039-- 0.097  0.116-- 0.483   3.51e-4   3.28e-4   2.57e-4   1.40e-4   0.63e-4
+  --- Bare Double-Well Density phi_def = n0 a_eff^3 & Finite-Xi / Physical-y Estimates ---
+  (With F_max = sqrt(10) E_el; e_bare in [0.02, 0.05]; finite-Xi at zeta=0.5, fixed y=1e-3, plus phys y at Xi=5, e_bare=0.035)
+  Glass      a3/Vat    c_L  phi_c(.02-.05)     phi(Xi=3-5)   Q(inf)     Q(3)     Q(1)   Q(0.3)   Q(0.1)  Q_ph(5)
+  a-SiO2       1.00  0.424  0.045-- 0.112  0.134-- 0.559   2.68e-4   2.50e-4   1.93e-4   1.02e-4   0.45e-4   2.32e-4
+  BK7          1.02  0.453  0.042-- 0.105  0.126-- 0.523   3.08e-4   2.88e-4   2.23e-4   1.20e-4   0.53e-4   2.67e-4
+  a-Se         0.97  0.471  0.040-- 0.101  0.121-- 0.504   2.17e-4   2.02e-4   1.55e-4   0.82e-4   0.35e-4   1.97e-4
+  PdSiCu       0.99  0.515  0.037-- 0.092  0.111-- 0.461   1.36e-4   1.26e-4   0.96e-4   0.50e-4   0.21e-4   1.19e-4
+  a-Si(50C)    1.00  0.461  0.041-- 0.103  0.124-- 0.515   1.82e-4   1.70e-4   1.30e-4   0.67e-4   0.29e-4   1.56e-4
+  PMMA         1.00  0.480  0.040-- 0.099  0.119-- 0.495   5.23e-4   4.91e-4   3.91e-4   2.20e-4   1.01e-4   4.88e-4
+  IMC(OG)      1.86  0.491  0.039-- 0.097  0.116-- 0.483   3.51e-4   3.28e-4   2.57e-4   1.40e-4   0.63e-4   3.24e-4
   a-SiO2 bead volume: a_eff^3 = 15.16 A^3 vs V_atom = 15.12 A^3 (ratio 1.003); drop from Xi=inf: 28.1% (Xi=1), 61.9% (Xi=0.3), 83.4% (Xi=0.1)
+  Finite-Xi shortfall (zeta=0.5, Xi=1, fixed y=1e-3): Q0_exp/Q(1) in [1.41x, 4.17x] (median 2.34x; 7/7 below experiment)
+  Physical-y shortfall (zeta=0.5, Xi=5, e_bare=0.035): Q_phys(5) in [1.19, 4.88]e-4, Q0_exp/Q_phys(5) in [1.13x, 3.46x] (median 1.94x; 7/7 below experiment)
   Pure-WKB (zeta=0.0) 7-glass range: Xi=inf [2.40, 5.99]e-4, Xi=1 [1.75, 4.54]e-4, Xi=0.3 [0.94, 2.62]e-4, Xi=0.1 [0.42, 1.23]e-4
 
   C_res saddle-point vs exact u-integral (a-SiO2, zeta=0.5): rel diff = 1.1260e-04  [PASS]
@@ -113,7 +137,7 @@ SECTION 5: CONDITIONAL SATURATION BOUND (Xi >> 1), BARE-DENSITY DIAGNOSTIC
     Triaxial SO(3) rotation (m=3)   : Q0_sat =  0.961e-4
     5D Gaussian shear (m=5)         : Q0_sat =  0.098e-4
   Ratios: Q(m=2)/Q(m=3) = 2.79x, Q(m=2)/Q(m=5) = 27.4x
-  Saturation upper bounds, bare-density diagnostic & m=5 exclusion verified  [PASS]
+  Scale-dependent model estimates, shortfall audit, phi_c & m=5 exclusion verified  [PASS]
 
 ==============================================================================
 SECTION 6: DISORDER ROBUSTNESS (g1-CANCELLATION) & MICROSCOPIC SENSITIVITY BAND
@@ -126,13 +150,13 @@ SECTION 6: DISORDER ROBUSTNESS (g1-CANCELLATION) & MICROSCOPIC SENSITIVITY BAND
     sig(ln k4)=1.0, sig(ln g1)=1.0 -> Q0_sat = 1.31e-4, gt_eff = 0.725 eV
     sig(ln k4)=1.5, sig(ln g1)=1.0 -> Q0_sat = 1.29e-4, gt_eff = 0.719 eV
   Finite-core sensitivity band (x_max/a in [0.35,0.65], g in [0.5,2], zeta in [0,0.5]):
-    Q0_sat in [1.03e-4, 5.02e-4]  [PASS]
+    Q0_sat in [1.03e-4, 5.02e-4] (4.9x span)  [PASS]
   Full 27-point band (including sharp Debye point-dipole zeta=1, g=2 corner):
-    Q0_sat in [0.21e-4, 5.02e-4]  [PASS]
+    Q0_sat in [0.21e-4, 5.02e-4] (23.6x span)  [PASS]
 
 ==============================================================================
 SECTION 7: VOIGT-ES CROSSOVER, n0_SH/P_bar INVARIANCE, STIFFNESS CANCELLATION
-           & ASSUMED-Xi ILLUSTRATIONS / INVERSE CONSTRAINTS (POINT 1)
+           & ASSUMED-Xi ILLUSTRATIONS / INVERSE CONSTRAINTS
 ==============================================================================
   Voigt asymptotics f_V(Xi) = 1 - Xi^{-2} + O(Xi^{-4}) & sqrt(pi/2) Xi  [PASS]
   Stiffness cancellation check in Xi (G -> 1.15G, 2G at F_max=sqrt(10)E_el): rel diff = 0.00e+00  [PASS]
@@ -161,7 +185,7 @@ SECTION 7: VOIGT-ES CROSSOVER, n0_SH/P_bar INVARIANCE, STIFFNESS CANCELLATION
     Queen2015 Table1-2 45C  T=1K: n0_SH/P_bar in [7.596, 7.789] (spread=2.51%, Queen2015 emp. ~8)  [PASS]
     Queen2015 Table1-2 45C  T=2K: n0_SH/P_bar in [9.107, 9.450] (spread=3.69%, Queen2015 emp. ~8)  [PASS]
 
-  Sublinearity bound (0 < d ln Phi / d ln Xi < 1) & inverse -25% drop requirements (fixed y=1e-3):
+  Sublinearity check at fixed y=1e-3 (analytic 0 < dlnf_V/dlnXi < 1 + verified dI/dXi > 0 on [1e-3, 1e3]):
     Xi_ref  Phi_norm  dlnPhi/dlnXi  Xi_fin(-25%)  Req Xi drop
       5.00    0.9718        0.0526        1.0386        79.2%
       3.00    0.9321        0.1175        0.9304        69.0%
@@ -191,5 +215,5 @@ SECTION 7: VOIGT-ES CROSSOVER, n0_SH/P_bar INVARIANCE, STIFFNESS CANCELLATION
      phi_c = [0.0447, 0.1118] per atom; Xi=3--5 requires [0.134, 0.559] per atom  [PASS]
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED in 18.50 s.
+ALL VERIFICATION ASSERTIONS PASSED in 10.04 s.
 ==============================================================================

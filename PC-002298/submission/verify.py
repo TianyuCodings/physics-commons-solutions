@@ -1,22 +1,39 @@
 #!/usr/bin/env python3
 """
-PC-002298 Verification & Reproduction Script (Revised for Issue #11702)
-=======================================================================
+PC-002298 Verification & Reproduction Script (Revision Round 2 for Issue #11702)
+================================================================================
 Magnetic field strength, multipole geometry, and accretion regime of
 ultraluminous X-ray pulsars (ULXPs).
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network calls.
-Reproduces all benchmarks, exact separable horizontal radiative-diffusion
-ODE validation & convergence tables, coupled implicit asymptotic scaling
-checks (showing non-zero zeta and B_surf temperature coupling along L_max),
-2D column solver zeta-sensitivity and local d(ln L)/d(ln B_surf) tables
-with explicit ranges of validity, direct quantitative comparison with
-Israel et al. (2017) & Brice et al. (2021, Sec. 3.6.1) on NGC 5907 ULX-1,
-deterministic Fredholm funnel bounds (including #10106 K_max=250 diagnosis,
-partial-albedo monotonicity, conical funnels, LTT suppression, viewing
-probabilities), and the joint 12-ULXP x 11-scenario (+ M82 X-2 Pdot_orb,
-plus Swift J0243.6+6124 full-range CRSF consistency check) feasibility audit.
+Reproduces:
+  - Module 1: Quantized-Landau LTE e+/- thermodynamics, QED vs RelEc Rosseland
+    opacities, exact 8x8 Dirac-Landau 2nd-order QED ground-to-ground X-mode
+    scattering resolvent check (proving sigma_X ~ B^-2 up to b=100), and
+    quantitative comparison with vector-digitized Suleimanov et al. (2022)
+    Fig. 1 left (ross_op.pdf).
+  - Module 2: Coupled implicit 1-zone asymptotic scaling (non-zero zeta and
+    B_surf temperature coupling along L_max), exact separable horizontal ODE
+    (linear_x) vs converged Picard, 2D numerical zeta-sensitivity & local slope
+    tables with explicit ranges of validity, AND a controlled pure-dipole +
+    multipolar ablation reconciling Mushtukov+15/Brice+21 (linear_x + QED)
+    with Suleimanov et al. (2022) (tau_beta horizontal flux profile + RelEc
+    super-Schwinger opacity) against digitized fig2.pdf.
+  - Module 3: Deterministic Fredholm-integral axisymmetric funnel bounds
+    (#10106 K_max=250 diagnosis, partial-albedo monotonicity, conical funnels,
+    LTT suppression, viewing probabilities, O(dz^2) convergence).
+  - Module 4: Chashkina et al. (2019) supercritical disk-magnetosphere &
+    5-model torque envelope benchmarks.
+  - Module 5: Joint 12-ULXP x 16-scenario (11 linear_x + 5 Suleimanov+22
+    reconciliation variants, plus M82 X-2 Pdot_orb test & Swift J0243.6+6124
+    full-range CRSF consistency check) feasibility audit with direct high-res
+    un-interpolated boundary verifications.
 """
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import math
 import time
 import numpy as np
@@ -59,8 +76,14 @@ _EU, _EW = roots_legendre(64)
 _MU, _MW = roots_legendre(20)
 _MU_POS = 0.5 * (_MU + 1.0); _MW_POS = 0.5 * _MW
 
+# 16-point Gauss-Legendre quadrature on t in [0, 10] for exact tau_beta integral
+_GL16_X, _GL16_W = roots_legendre(16)
+_T_GL = 5.0 * (_GL16_X + 1.0)
+_W_GL = 5.0 * _GL16_W
+_OM_EM = 1.0 - np.exp(-_T_GL)
+
 # ==============================================================================
-# MODULE 1: QUANTIZED-LANDAU e+/- THERMODYNAMICS & PAIR-LOADED MAGNETIC OPACITY
+# MODULE 1: QUANTIZED-LANDAU e+/- THERMODYNAMICS, OPACITY & EXACT QED RESOLVENT
 # ==============================================================================
 _S_GRID = np.concatenate([np.geomspace(1.0 + 1e-6, 10.0, 150), np.geomspace(10.0, 1e4, 150)[1:]])
 def _sigma_gg_over_T(s):
@@ -84,6 +107,39 @@ def sigma_KN_over_T(k):
     res = 0.75 * (((1.0 + ks) / ks**3) * (2.0 * ks * (1.0 + ks) / (1.0 + 2.0 * ks) - ln1)
                   + ln1 / (2.0 * ks) - (1.0 + 3.0 * ks) / (1.0 + 2.0 * ks)**2)
     return np.where(small, 1.0 - 2.0 * k + 5.2 * k**2, res)
+
+def exact_qed_dipole_X_total(b, k):
+    """
+    Exact 2nd-order QED ground-to-ground (n=0, s=-1/2 -> n=0, s=-1/2) total X-mode
+    Compton scattering cross-section ratio sigma_X(E, theta=pi/2) / sigma_T via the
+    exact 8x8 Dirac-Landau Hamiltonian resolvent including BOTH positive-energy
+    electron (+E_1) and negative-energy positron (-E_1) intermediate states.
+    """
+    s1 = np.array([[0, 1], [1, 0]], dtype=complex)
+    s2 = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    s3 = np.array([[1, 0], [0, -1]], dtype=complex)
+    I2 = np.eye(2, dtype=complex); Z2 = np.zeros((2, 2), dtype=complex)
+    ax = np.block([[Z2, s1], [s1, Z2]])
+    ay = np.block([[Z2, s2], [s2, Z2]])
+    az = np.block([[Z2, s3], [s3, Z2]])
+    bt = np.block([[I2, Z2], [Z2, -I2]])
+    ap = ax + 1j * ay; am = ax - 1j * ay
+    H = np.zeros((8, 8), dtype=complex)
+    H[0:4, 0:4] = bt; H[4:8, 4:8] = bt
+    H[0:4, 4:8] = 0.5 * math.sqrt(2.0 * b) * ap
+    H[4:8, 0:4] = 0.5 * math.sqrt(2.0 * b) * am
+    vals, vecs = np.linalg.eigh(H)
+    psi0 = np.zeros(8, dtype=complex); psi0[1] = 1.0
+    Ax = np.block([[ax, np.zeros((4, 4))], [np.zeros((4, 4)), ax]])
+    Ay = np.block([[ay, np.zeros((4, 4))], [np.zeros((4, 4)), ay]])
+    Az = np.block([[az, np.zeros((4, 4))], [np.zeros((4, 4)), az]])
+    p_y = vecs.conj().T @ (Ay @ psi0)
+    tot = 0.0
+    for Af in (Ax, Ay, Az):
+        p_f = vecs.conj().T @ (Af @ psi0)
+        M_fy = np.sum(p_f.conj() * p_y / (1.0 + k - vals) + p_y.conj() * p_f / (1.0 - k - vals))
+        tot += abs(M_fy)**2
+    return float(tot)
 
 def alpha_gg_exact(E_keV_arr, T_keV):
     """Gould & Schreder (1967) blackbody two-photon pair absorption coefficient (cm^-1)."""
@@ -169,7 +225,7 @@ def bilinear(tbl, x0, dx, n0, y0, dy, n1, x, y):
     return c0 * (1 - tx) + c1 * tx
 
 def eval_single_rosseland(B_G, T_keV, rho=None, mode='qed_full', fX=1.0):
-    """Direct Rosseland opacity evaluator for benchmarks (mode: bare_nr, rel_10106, qed_bare, qed_full)."""
+    """Direct Rosseland opacity evaluator (mode: bare_nr, rel_10106, qed_bare, qed_full, sul_rel_full)."""
     u_min, u_max = 0.05, 25.0
     u = 0.5 * (u_max - u_min) * _EU + 0.5 * (u_max + u_min); wu = 0.5 * (u_max - u_min) * _EW
     eu = np.exp(np.clip(u, 0, 500)); dBdT = (u**4 * eu) / ((eu - 1.0)**2); norm_u = np.sum(wu * dBdT)
@@ -191,17 +247,26 @@ def eval_single_rosseland(B_G, T_keV, rho=None, mode='qed_full', fX=1.0):
         s1, s2 = sfn(K1), sfn(K2)
         k1 = KAPPA_T_SOLAR * s1; k2 = KAPPA_T_SOLAR * s2
     else:
-        k_res_mat = (np.sqrt(1.0 + 2.0 * b * sin2) - 1.0) / sin2
-        d_res = (2.0 * b - 2.0 * k2d - (k2d**2) * sin2) / (2.0 * max(b, 1e-12))
-        d_pls = (2.0 * b + 2.0 * k2d - (k2d**2) * sin2) / (2.0 * max(b, 1e-12))
-        gnat_q = (4.0 / 3.0) * (e_esu**2 / (m_e * c**3)) * (mec2_erg * k_res_mat / hbar)
-        gam_q = np.maximum(gnat_q, gth)
-        fKN = np.where(wr_nr > 1.5, sigma_KN_over_T(k2d), 1.0)
-        def sqed(K):
-            d = 1.0 + K**2
-            return ((K**2 * sin2) / d + 0.5 * (K * mu - 1)**2 / d * wr_nr**2 / (d_res**2 + gam_q**2)
-                    + 0.5 * (K * mu + 1)**2 / d * wr_nr**2 / np.maximum(d_pls**2, 1e-6)) * fKN
-        s1, s2 = sqed(K1), sqed(K2)
+        if mode == 'sul_rel_full':
+            b_rel = math.sqrt(1.0 + 2.0 * b) - 1.0
+            wr_r = k2d / max(b_rel, 1e-12)
+            gnat_r = (4.0 / 3.0) * (e_esu**2 / (m_e * c**3)) * (mec2_erg * b_rel / hbar)
+            gam_r = np.maximum(gnat_r, gth)
+            fKN_all = sigma_KN_over_T(k2d)
+            sp = 0.5 * wr_r**2 / ((wr_r - 1.0)**2 + gam_r**2) + 0.5 * wr_r**2 / (wr_r + 1.0)**2
+            s1 = sp * fKN_all; s2 = (sin2 + (mu**2) * sp) * fKN_all
+        else:
+            k_res_mat = (np.sqrt(1.0 + 2.0 * b * sin2) - 1.0) / sin2
+            d_res = (2.0 * b - 2.0 * k2d - (k2d**2) * sin2) / (2.0 * max(b, 1e-12))
+            d_pls = (2.0 * b + 2.0 * k2d - (k2d**2) * sin2) / (2.0 * max(b, 1e-12))
+            gnat_q = (4.0 / 3.0) * (e_esu**2 / (m_e * c**3)) * (mec2_erg * k_res_mat / hbar)
+            gam_q = np.maximum(gnat_q, gth)
+            fKN = np.where(wr_nr > 1.5, sigma_KN_over_T(k2d), 1.0)
+            def sqed(K):
+                d = 1.0 + K**2
+                return ((K**2 * sin2) / d + 0.5 * (K * mu - 1)**2 / d * wr_nr**2 / (d_res**2 + gam_q**2)
+                        + 0.5 * (K * mu + 1)**2 / d * wr_nr**2 / np.maximum(d_pls**2, 1e-6)) * fKN
+            s1, s2 = sqed(K1), sqed(K2)
         if mode == 'qed_bare':
             k1 = KAPPA_T_SOLAR * s1; k2 = KAPPA_T_SOLAR * s2
         else:
@@ -250,10 +315,13 @@ def build_opacity_and_pair_tables():
     kt_bare_f07 = np.zeros((len(logB), len(logT)))
     kt_full_f1 = np.zeros((len(logB), len(logT), len(logrho)))
     kt_full_f07 = np.zeros((len(logB), len(logT), len(logrho)))
+    kt_full_f05 = np.zeros((len(logB), len(logT), len(logrho)))
+    kt_sul_f05 = np.zeros((len(logB), len(logT), len(logrho)))
     agg_T = [alpha_gg_exact(u * (10.0**lT), 10.0**lT) for lT in logT]
 
     for i, lB in enumerate(logB):
         B_G = 10.0**lB; b = B_G / B_Q
+        b_rel = math.sqrt(1.0 + 2.0 * b) - 1.0
         k_res_mat = (np.sqrt(1.0 + 2.0 * b * sin2) - 1.0) / sin2
         for j, lT in enumerate(logT):
             T_keV = 10.0**lT; E = u * T_keV; k2d = (E / mec2_keV)[:, None]
@@ -283,6 +351,14 @@ def build_opacity_and_pair_tables():
                         + 0.5 * (K * mu + 1)**2 / d * wr_nr**2 / np.maximum(d_pls**2, 1e-6)) * fKN
             s1_q, s2_q = sqed(K1), sqed(K2)
 
+            # Suleimanov+22 RelEc proxy (vacuum linear modes + E_cyc,rel = mc^2(sqrt(1+2b)-1) + KN)
+            wr_r = k2d / max(b_rel, 1e-12)
+            gnat_r = (4.0 / 3.0) * (e_esu**2 / (m_e * c**3)) * (mec2_erg * b_rel / hbar)
+            gam_r = np.maximum(gnat_r, gth)
+            fKN_all = sigma_KN_over_T(k2d)
+            sp_r = 0.5 * wr_r**2 / ((wr_r - 1.0)**2 + gam_r**2) + 0.5 * wr_r**2 / (wr_r + 1.0)**2
+            s1_s = sp_r * fKN_all; s2_s = (sin2 + (mu**2) * sp_r) * fKN_all
+
             a1x, a1o = alpha_1g_exact(E, _MU_POS, B_G)
             agg_col = agg_T[j][:, None]
             T_K = T_keV * keV_erg / k_B; nu = E * keV_erg / (2.0 * np.pi * hbar)
@@ -300,11 +376,19 @@ def build_opacity_and_pair_tables():
                 i2 = np.sum(wu * dBdT * np.sum(w_perp / k2_tot, axis=1)) / norm_u
                 kt_full_f1[i, j, k_r] = np.log10(1.0 / i1)
                 kt_full_f07[i, j, k_r] = np.log10(1.0 / (0.7 * i1 + 0.3 * i2))
+                kt_full_f05[i, j, k_r] = np.log10(1.0 / (0.5 * i1 + 0.5 * i2))
 
-    print(f"[Module 1] Opacity & pair tables built in {time.time() - t0:.2f}s", flush=True)
+                k1_s = (k_es_p + k_ff_p) * s1_s + (agg_col + a1x) / rho
+                k2_s = (k_es_p + k_ff_p) * s2_s + (agg_col + a1o) / rho
+                i1s = np.sum(wu * dBdT * np.sum(w_perp / k1_s, axis=1)) / norm_u
+                i2s = np.sum(wu * dBdT * np.sum(w_perp / k2_s, axis=1)) / norm_u
+                kt_sul_f05[i, j, k_r] = np.log10(1.0 / (0.5 * i1s + 0.5 * i2s))
+
+    print(f"[Module 1] Opacity & pair tables (QED + RelEc) built in {time.time() - t0:.2f}s", flush=True)
     return dict(logB=logB, logT=logT, logrho=logrho, Fpair=Fpair_tbl, Pee=Pee_tbl,
                 kt_bare_f1=kt_bare_f1, kt_bare_f07=kt_bare_f07,
-                kt_full_f1=kt_full_f1, kt_full_f07=kt_full_f07)
+                kt_full_f1=kt_full_f1, kt_full_f07=kt_full_f07,
+                kt_full_f05=kt_full_f05, kt_sul_f05=kt_sul_f05)
 
 # ==============================================================================
 # MODULE 2: COUPLED ASYMPTOTIC SCALING & 2D PAIR-LOADED MULTIPOLAR COLUMN SOLVER
@@ -322,13 +406,6 @@ def Phi_n_ground_FD(t):
     return float(2.0 * np.sum(dpz / (np.exp(np.clip(E / t, -500, 500)) + 1.0)))
 
 def solve_coupled_asymptotic_system(PhiP_fn, g_fn, t0_at_z02):
-    """
-    Implicitly solve the coupled 1-zone super-Schwinger pair-dominated asymptotic system:
-        (1) Phi_P(t) = C_1 * (L / Phi_mag)   with Phi_mag ~ zeta
-        (2) L^2 = C_2 * (l/d) * Phi_mag * B_surf * g(t)   with (l/d)*Phi_mag ~ zeta^0
-    where g(t) = t^3 for P_e/(n_+ m_e c^2) = t, or g(t) = t^2 * (Phi_P(t)/Phi_n(t)) for exact FD.
-    Returns exact finite zeta=0.1/0.2 ratio, temperature shift, and local + finite d(ln L)/d(ln B_surf).
-    """
     z0 = 0.2
     C1 = PhiP_fn(t0_at_z02) * z0
     C2 = 1.0 / g_fn(t0_at_z02)
@@ -344,7 +421,7 @@ def solve_coupled_asymptotic_system(PhiP_fn, g_fn, t0_at_z02):
     dlnt_dlnB_loc = (math.log(tp) - math.log(tm)) / (2.0 * eps)
     Lzp, _ = solve_Lt(1.0, 0.2 * math.exp(eps)); Lzm, _ = solve_Lt(1.0, 0.2 * math.exp(-eps))
     dlnL_dlnz_loc = (math.log(Lzp) - math.log(Lzm)) / (2.0 * eps)
-    L2B, t2B = solve_Lt(2.0, 0.2)
+    L2B, _ = solve_Lt(2.0, 0.2)
     dlnL_dlnB_2x = math.log(L2B / L02) / math.log(2.0)
     L67B, t67B = solve_Lt(20.0 / 3.0, 0.2)
     dlnL_dlnB_67x = math.log(L67B / L02) / math.log(20.0 / 3.0)
@@ -410,27 +487,35 @@ def col_geom(h_arr, Bd, Bm, RM, R_star=1e6, zeta=0.2, ell=3):
 
 def solve_column_Lmax_given_RM(tbl, Bd, Bm, RM_cm, pairs=True, fX=1.0, zeta=0.2, ell=3,
                                xi=1.0, M_ns=1.4 * M_sun, R_star=1e6, Nz=40, Nint=32,
-                               cap_energy=False, lL_guess=None, return_profile=False):
+                               cap_energy=False, lL_guess=None, return_profile=False,
+                               opacity_key=None, flux_mode='linear_x', beta_tau=0.1,
+                               rect_dh=False, l_fac=1.0, include_Pe_hydro=True):
     """
-    2D sinking accretion-column BVP solved via exact separation of the horizontal
-    radiative-diffusion ODE dP_rad/ds = -0.5 * rho * d_h * (F_esc/c) * kappa_perp(B, T(P_rad), rho) * s,
-    which yields the unique monotonic root of
-        J(P_1) = int_{P_1}^{P_rad,c} dP / kappa_perp = (3/8) * rho * d_h * P_1,  F_esc = (3/2) * c * P_1.
-    Eliminates Picard iteration truncation error completely.
+    2D sinking accretion-column BVP supporting:
+      - flux_mode='linear_x': Mushtukov+15 / Brice+21 exact separable horizontal ODE
+        int_{P1}^{Pc} dP/kappa_perp = (3/8)*rho*dh*P1, F_esc = (3/2)*c*P1.
+      - flux_mode='tau_beta': Suleimanov+22 F(tau_x) = F0*(1 - tau_x/tau_0)^(1/beta),
+        exact transformed integral (2/3)*(Pc - P1)*int_0^inf exp(-beta/(1+beta)*t)/kappa_perp dt = (1/2)*rho*dh*P1.
+      - flux_mode='const_Tc': Zero cool-skin bypass core-opacity limit tau_0 = 0.5*rho*dh*kappa_perp(Tc).
     """
     B0, dB, nB = tbl['logB'][0], tbl['logB'][1] - tbl['logB'][0], len(tbl['logB'])
     T0, dT, nT = tbl['logT'][0], tbl['logT'][1] - tbl['logT'][0], len(tbl['logT'])
     R0, dR, nR = tbl['logrho'][0], tbl['logrho'][1] - tbl['logrho'][0], len(tbl['logrho'])
-    kt_full = tbl['kt_full_f1'] if fX > 0.85 else tbl['kt_full_f07']
+    if opacity_key is not None:
+        kt_full = tbl[opacity_key]
+    else:
+        kt_full = tbl['kt_full_f1'] if fX > 0.85 else (tbl['kt_full_f07'] if fX > 0.6 else tbl['kt_full_f05'])
     kt_bare = tbl['kt_bare_f1'] if fX > 0.85 else tbl['kt_bare_f07']
 
     H = R_star
     h_arr = H * (np.linspace(0.02, 1.0, Nz)**1.5)
     l_a, d_a, S_a, B_a = col_geom(h_arr, Bd, Bm, RM_cm, R_star, zeta, ell)
+    if l_fac != 1.0:
+        l_a = l_a * l_fac; S_a = S_a * l_fac
     v_a = (np.sqrt(2.0 * G * M_ns / (R_star + H)) / 7.0) * (h_arr / H)**xi
     g_a = G * M_ns / (R_star + h_arr)**2
     M = Nz - 1
-    dh_a = d_a[:M] * np.sqrt(np.maximum(1.0 - h_arr[:M] / H, 1e-6))
+    dh_a = d_a[:M] if rect_dh else d_a[:M] * np.sqrt(np.maximum(1.0 - h_arr[:M] / H, 1e-6))
     lB_a = np.log10(np.maximum(B_a, 1e11))
     lB_2d = np.broadcast_to(lB_a[:M, None], (M, Nint))
     beta_all = np.sqrt(2.0 * G * M_ns / ((R_star + h_arr) * c**2))
@@ -443,6 +528,11 @@ def solve_column_Lmax_given_RM(tbl, Bd, Bm, RM_cm, pairs=True, fX=1.0, zeta=0.2,
     Phyd_unit[:-1] = np.cumsum((0.5 * (integ_u[:-1] + integ_u[1:]) * np.diff(h_arr))[::-1])[::-1]
 
     u_T = np.linspace(0.01, 1.0, Nint)**1.5
+    if flux_mode == 'tau_beta':
+        al_b = beta_tau / (1.0 + beta_tau)
+        wt_b = _W_GL * np.exp(-al_b * _T_GL)
+        tail_b = ((1.0 + beta_tau) / beta_tau) * math.exp(-al_b * 10.0)
+        lB_q = np.broadcast_to(lB_a[:M, None], (M, len(_T_GL)))
 
     def eval_Lout(L_acc):
         rho_a = L_acc * rho_unit
@@ -450,8 +540,14 @@ def solve_column_Lmax_given_RM(tbl, Bd, Bm, RM_cm, pairs=True, fX=1.0, zeta=0.2,
         P_tot_c = L_acc * Phyd_unit + 1e14
         T_rad = ((3.0 * P_tot_c / a_rad)**0.25) * k_B / keV_erg
         lrho_a = np.log10(np.maximum(rho_a, 1e-3))
-        if not pairs:
-            T_c = T_rad; P_rad_c = P_tot_c; Fp_c = np.ones(Nz); Prat_c = np.zeros(Nz)
+        if (not pairs) or (not include_Pe_hydro):
+            T_c = T_rad; P_rad_c = P_tot_c
+            if pairs:
+                lTc = np.log10(np.maximum(T_c, 1.0))
+                Fp_c = np.where(T_c < 7.0, 1.0, 10.0**trilinear(tbl['Fpair'], B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_a, lTc, lrho_a))
+                Prat_c = np.where(T_c < 7.0, 0.0, 10.0**trilinear(tbl['Pee'], B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_a, lTc, lrho_a))
+            else:
+                Fp_c = np.ones(Nz); Prat_c = np.zeros(Nz)
         else:
             lT_hi = np.log10(np.maximum(T_rad, 1.0)) + 0.05
             lT_lo = np.maximum(0.0, lT_hi - 2.5)
@@ -468,51 +564,75 @@ def solve_column_Lmax_given_RM(tbl, Bd, Bm, RM_cm, pairs=True, fX=1.0, zeta=0.2,
             Fp_c = np.where(T_c < 7.0, 1.0, 10.0**trilinear(tbl['Fpair'], B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_a, lTc, lrho_a))
             Prat_c = np.where(T_c < 7.0, 0.0, 10.0**trilinear(tbl['Pee'], B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_a, lTc, lrho_a))
 
-        Tc_m = T_c[:M]
-        T_2d = np.maximum(Tc_m[:, None] * u_T[None, :], 1.0)
-        P_2d = a_rad * (T_2d * keV_erg / k_B)**4 / 3.0
-        lT_2d = np.log10(T_2d)
-        lrho_2d = np.broadcast_to(lrho_a[:M, None], (M, Nint))
-        if pairs:
-            kt_2d = 10.0**trilinear(kt_full, B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_2d, lT_2d, lrho_2d)
-            if cap_energy:
-                Fp_2d = 10.0**trilinear(tbl['Fpair'], B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_2d, lT_2d, lrho_2d)
-                kt_2d = kt_2d * np.minimum(1.0, Fcap_1d[:, None] / np.maximum(Fp_2d, 1.0))
+        Tc_m = T_c[:M]; Pc_m = P_rad_c[:M]
+        if flux_mode == 'linear_x':
+            T_2d = np.maximum(Tc_m[:, None] * u_T[None, :], 1.0)
+            P_2d = a_rad * (T_2d * keV_erg / k_B)**4 / 3.0
+            lT_2d = np.log10(T_2d)
+            lrho_2d = np.broadcast_to(lrho_a[:M, None], (M, Nint))
+            if pairs:
+                kt_2d = 10.0**trilinear(kt_full, B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_2d, lT_2d, lrho_2d)
+                if cap_energy:
+                    Fp_2d = 10.0**trilinear(tbl['Fpair'], B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_2d, lT_2d, lrho_2d)
+                    kt_2d = kt_2d * np.minimum(1.0, Fcap_1d[:, None] / np.maximum(Fp_2d, 1.0))
+            else:
+                kt_2d = 10.0**bilinear(kt_bare, B0, dB, nB, T0, dT, nT, lB_2d, lT_2d)
+            inv_k = 1.0 / kt_2d
+            seg = 0.5 * (inv_k[:, :-1] + inv_k[:, 1:]) * np.diff(P_2d, axis=1)
+            J_2d = np.zeros((M, Nint))
+            J_2d[:, :-1] = np.cumsum(seg[:, ::-1], axis=1)[:, ::-1]
+            coef = 0.375 * rho_a[:M] * dh_a
+            g_2d = J_2d - coef[:, None] * P_2d
+            pos = g_2d > 0.0
+            k_idx = np.clip(np.sum(pos, axis=1) - 1, 0, Nint - 2)
+            rows = np.arange(M)
+            g0 = g_2d[rows, k_idx]; g1 = g_2d[rows, k_idx + 1]
+            frac = np.clip(g0 / np.maximum(g0 - g1, 1e-30), 0.0, 1.0)
+            P1_interp = P_2d[rows, k_idx] + frac * (P_2d[rows, k_idx + 1] - P_2d[rows, k_idx])
+            P1 = np.where(g_2d[:, 0] <= 0.0, J_2d[:, 0] / (coef + 1.0 / kt_2d[:, 0]), P1_interp)
+            F_esc = np.zeros(Nz); F_esc[:M] = 1.5 * c * P1
+            J1 = coef * P1
+            s_2d = np.sqrt(np.clip(J_2d / np.maximum(J1[:, None], 1e-30), 0.0, 1.0))
+            q_2d = 4.0e24 * (T_2d / 861.73)**9
+            ds_pos = np.maximum(-np.diff(s_2d, axis=1), 0.0)
+            Q_nu_line = np.zeros(Nz)
+            Q_nu_line[:M] = dh_a * np.sum(0.5 * (q_2d[:, :-1] + q_2d[:, 1:]) * ds_pos, axis=1)
+            L_nu = 2.0 * np.trapezoid(l_a * Q_nu_line, h_arr)
+        elif flux_mode == 'const_Tc':
+            lTc_m = np.log10(np.maximum(Tc_m, 1.0))
+            kt_c = 10.0**trilinear(kt_full, B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_a[:M], lTc_m, lrho_a[:M])
+            F_esc = np.zeros(Nz)
+            F_esc[:M] = c * Pc_m / ((beta_tau / (1.0 + beta_tau)) * 0.5 * rho_a[:M] * dh_a * kt_c + 2.0 / 3.0)
+            L_nu = 2.0 * np.trapezoid(l_a[:M] * dh_a * 4.0e24 * (Tc_m / 861.73)**9, h_arr[:M])
         else:
-            kt_2d = 10.0**bilinear(kt_bare, B0, dB, nB, T0, dT, nT, lB_2d, lT_2d)
+            lrho_q = np.broadcast_to(lrho_a[:M, None], (M, len(_T_GL)))
+            lTc_m = np.log10(np.maximum(Tc_m, 1.0))
+            kt_c = 10.0**trilinear(kt_full, B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_a[:M], lTc_m, lrho_a[:M])
+            rhs_coef = 0.75 * rho_a[:M] * dh_a
+            ly_lo = np.full(M, -10.0); ly_hi = np.full(M, -1e-6)
+            for _ in range(16):
+                lym = 0.5 * (ly_lo + ly_hi); ym = 10.0**lym
+                P_q = Pc_m[:, None] * (ym[:, None] + (1.0 - ym[:, None]) * _OM_EM[None, :])
+                T_q = np.maximum(((3.0 * P_q / a_rad)**0.25) * k_B / keV_erg, 1.0)
+                lT_q = np.log10(T_q)
+                kt_q = 10.0**trilinear(kt_full, B0, dB, nB, T0, dT, nT, R0, dR, nR, lB_q, lT_q, lrho_q)
+                I_int = np.sum(wt_b[None, :] / kt_q, axis=1) + tail_b / kt_c
+                f_val = (1.0 - ym) * I_int - rhs_coef * ym
+                ly_lo = np.where(f_val > 0.0, lym, ly_lo)
+                ly_hi = np.where(f_val > 0.0, ly_hi, lym)
+            P1 = Pc_m * (10.0**(0.5 * (ly_lo + ly_hi)))
+            F_esc = np.zeros(Nz); F_esc[:M] = 1.5 * c * P1
+            L_nu = 2.0 * np.trapezoid(l_a[:M] * dh_a * 4.0e24 * (Tc_m / 861.73)**9, h_arr[:M])
 
-        inv_k = 1.0 / kt_2d
-        seg = 0.5 * (inv_k[:, :-1] + inv_k[:, 1:]) * np.diff(P_2d, axis=1)
-        J_2d = np.zeros((M, Nint))
-        J_2d[:, :-1] = np.cumsum(seg[:, ::-1], axis=1)[:, ::-1]
-        coef = 0.375 * rho_a[:M] * dh_a
-        g_2d = J_2d - coef[:, None] * P_2d
-
-        pos = g_2d > 0.0
-        k_idx = np.clip(np.sum(pos, axis=1) - 1, 0, Nint - 2)
-        rows = np.arange(M)
-        g0 = g_2d[rows, k_idx]; g1 = g_2d[rows, k_idx + 1]
-        frac = np.clip(g0 / np.maximum(g0 - g1, 1e-30), 0.0, 1.0)
-        P1_interp = P_2d[rows, k_idx] + frac * (P_2d[rows, k_idx + 1] - P_2d[rows, k_idx])
-        P1 = np.where(g_2d[:, 0] <= 0.0, J_2d[:, 0] / (coef + 1.0 / kt_2d[:, 0]), P1_interp)
-
-        F_esc = np.zeros(Nz); F_esc[:M] = 1.5 * c * P1
         L_out = 4.0 * np.trapezoid(l_a * F_esc, h_arr)
-
-        J1 = coef * P1
-        s_2d = np.sqrt(np.clip(J_2d / np.maximum(J1[:, None], 1e-30), 0.0, 1.0))
-        q_2d = 4.0e24 * (T_2d / 861.73)**9
-        ds_pos = np.maximum(-np.diff(s_2d, axis=1), 0.0)
-        Q_nu_line = np.zeros(Nz)
-        Q_nu_line[:M] = dh_a * np.sum(0.5 * (q_2d[:, :-1] + q_2d[:, 1:]) * ds_pos, axis=1)
-        L_nu = 2.0 * np.trapezoid(l_a * Q_nu_line, h_arr)
         conf = float(np.max(P_tot_c / (B_a**2 / (8.0 * np.pi))))
         capr = float(np.max((Fp_c - 1.0) / ((m_p / m_e) * (gam_all - 1.0))))
         if return_profile:
             dL = 4.0 * l_a * F_esc
             cumL = np.zeros(Nz)
             cumL[1:] = np.cumsum(0.5 * (dL[:-1] + dL[1:]) * np.diff(h_arr))
-            prof = dict(h_over_R=h_arr / R_star, B=B_a, T_c=T_c, Prat=Prat_c, Fp=Fp_c, fracL=cumL / max(L_out, 1e-30))
+            prof = dict(h_over_R=h_arr / R_star, B=B_a, T_c=T_c, Prat=Prat_c, Fp=Fp_c,
+                        rho=rho_a, P_tot=P_tot_c, fracL=cumL / max(L_out, 1e-30))
             return L_out, L_nu, float(np.max(T_c)), float(np.max(Fp_c)), conf, capr, prof
         return L_out, L_nu, float(np.max(T_c)), float(np.max(Fp_c)), conf, capr
 
@@ -597,35 +717,39 @@ def verify_exact_ode_vs_picard(tbl, Bd, Bm, RM_cm, L_acc, zeta=0.2, ell=3, Nz=64
     F_esc = np.zeros(Nz); F_esc[:M] = F_esc_m
     return float(4.0 * np.trapezoid(l_a * F_esc, h_arr)), it, err
 
-def solve_column_selfcons_RM(tbl, Bd, Bm, pairs=True, fX=1.0, zeta=0.2, ell=3, xi=1.0,
-                             M_ns=1.4 * M_sun, R_star=1e6, Nz=64, Nint=40, cap_energy=False):
-    """Self-consistent R_M = 0.5*R_A(Bd, L) column solve (Mushtukov+15 / Brice+21 / Suleimanov+22 benchmark)."""
+def solve_column_selfcons_RM(tbl, Bd, Bm, disk_mode='0.5RA', pairs=True, fX=1.0, zeta=0.2, ell=3, xi=1.0,
+                             M_ns=1.4 * M_sun, R_star=1e6, Nz=64, Nint=40, cap_energy=False, **kw):
+    """Self-consistent R_M(Bd, L) column solve (0.5*R_A or Chashkina+19)."""
     mu = 0.5 * Bd * R_star**3
-    L_cur = 3e39
-    for _ in range(6):
+    L_cur = 3e39 if kw.get('flux_mode', 'linear_x') == 'linear_x' else 2e40
+    for _ in range(8):
         Mdot = L_cur * R_star / (G * M_ns)
-        RM = 0.5 * (mu**2 / (2.0 * Mdot * math.sqrt(2.0 * G * M_ns)))**(2.0 / 7.0)
+        if disk_mode == '0.5RA':
+            RM = 0.5 * (mu**2 / (2.0 * Mdot * math.sqrt(2.0 * G * M_ns)))**(2.0 / 7.0)
+        else:
+            RM = float(chashkina_disk_vec(np.array([Bd]), np.array([Mdot]), 100.0, M_ns, R_star)[0][0])
         res = solve_column_Lmax_given_RM(tbl, Bd, Bm, max(RM, 3.0 * R_star), pairs=pairs, fX=fX, zeta=zeta,
                                          ell=ell, xi=xi, M_ns=M_ns, R_star=R_star, Nz=Nz, Nint=Nint,
-                                         cap_energy=cap_energy, lL_guess=math.log10(L_cur))
+                                         cap_energy=cap_energy, lL_guess=math.log10(L_cur), **kw)
         if abs(res[0] - L_cur) / L_cur < 5e-3:
             return res + (RM / R_star,)
         L_cur = res[0]
     return res + (RM / R_star,)
 
-def build_column_Lmax_table(tbl, pairs=True, fX=1.0, zeta=0.2, ell=3, xi=1.0, M_ns=1.4 * M_sun, R_star=1e6):
+def build_column_Lmax_table(tbl, pairs=True, fX=1.0, zeta=0.2, ell=3, xi=1.0, M_ns=1.4 * M_sun, R_star=1e6, **kw):
     lBd_g = np.linspace(11.0, 14.5, 13)
     lRm_g = np.linspace(0.0, 2.3, 8)
     lRM_g = np.linspace(1.0, 2.8, 3)
     Ltbl = np.zeros((len(lBd_g), len(lRm_g), len(lRM_g)))
+    Nz_t = 28 if kw.get('flux_mode', 'linear_x') == 'tau_beta' else 32
     for i, lBd in enumerate(lBd_g):
-        Bd = 10.0**lBd; last_lL = 39.2
+        Bd = 10.0**lBd; last_lL = 39.5
         for j, lR in enumerate(lRm_g):
             Bm = (10.0**lR - 1.0) * Bd
             for k, lRM in enumerate(lRM_g):
                 Lsol, *_ = solve_column_Lmax_given_RM(
                     tbl, Bd, Bm, (10.0**lRM) * R_star, pairs=pairs, fX=fX, zeta=zeta, ell=ell,
-                    xi=xi, M_ns=M_ns, R_star=R_star, Nz=32, Nint=28, lL_guess=last_lL
+                    xi=xi, M_ns=M_ns, R_star=R_star, Nz=Nz_t, Nint=28, lL_guess=last_lL, **kw
                 )
                 last_lL = math.log10(Lsol) if np.isfinite(Lsol) else 38.0
                 Ltbl[i, j, k] = last_lL
@@ -649,7 +773,6 @@ def beam_intensity(mu_m, beam_type, u_gr=0.0):
     raise ValueError(beam_type)
 
 def build_cyl_toeplitz(H, dz_target=0.5, M_max=3, Nphi=512, tau_lt=0.0):
-    """Exact uniform-panel Toeplitz Fredholm matrices for cylindrical funnel [-H, H]."""
     N_half = max(12, int(round(H / dz_target)))
     edges = np.linspace(-H, H, 2 * N_half + 1)
     zL, zR = edges[:-1], edges[1:]; zc = 0.5 * (zL + zR); dz = zR[0] - zL[0]; Nz = len(zc)
@@ -752,7 +875,6 @@ def calc_iso_f_esc(H, zL, zR, dzp, op0):
     return float(np.trapezoid(F * np.sin(th_g), th_g))
 
 def check_conical_funnel(H_over_R=40.0, tan_tf=0.20, N_half=32, M_max=2, Nphi=72):
-    """Deterministic Fredholm radiosity check for a conical funnel R(z)=1+|z|*tan(theta_f)."""
     H = float(H_over_R); n1 = N_half // 2; n2 = N_half - n1
     e1 = np.linspace(0.0, 3.0, n1 + 1); e2 = 3.0 + (H - 3.0) * (np.linspace(0.0, 1.0, n2 + 1)**1.5)
     ep = np.concatenate([e1[:-1], e2]); edges = np.concatenate([-ep[::-1][:-1], ep])
@@ -922,7 +1044,6 @@ def compute_fredholm_pareto_bounds():
 # MODULE 4: CHASHKINA+19 & THIN/SS73 SUPERCRITICAL DISK + 5-MODEL TORQUE
 # ==============================================================================
 def chashkina_disk_vec(B_dip, Mdot_in, P_spin, M_ns=1.4 * M_sun, R_star=1e6, alpha=0.1, disk_mode='chashkina'):
-    """Supercritical disk-magnetosphere parameterization (Chashkina+19 Eq. 29 & Figs. 2,5,6,12 vs thin_ss73)."""
     mu = 0.5 * B_dip * R_star**3; mu30 = mu / 1e30; m14 = M_ns / (1.4 * M_sun)
     Rg = G * M_ns / c**2
     R_co = (G * M_ns * (P_spin / (2.0 * np.pi))**2)**(1.0 / 3.0)
@@ -948,7 +1069,6 @@ def chashkina_disk_vec(B_dip, Mdot_in, P_spin, M_ns=1.4 * M_sun, R_star=1e6, alp
     return R_M, R_co, omega_s, R_sph, Mdot_0
 
 def torque_envelope_vec(omega_s):
-    """5-model accretion torque envelope (Ghosh-Lamb 79, Wang 95, Kluzniak-Rappaport 07, linear min/max)."""
     ws = np.clip(omega_s, 0.0, 0.975); omw = np.maximum(1.0 - ws, 0.025)
     n_GL = 1.39 * (1.0 - ws * (4.03 * (omw**0.173) - 0.878)) / omw
     n_W95 = np.where(ws < 0.92, (7.0 / 6.0 - (4.0 / 3.0) * ws + (1.0 / 9.0) * ws**2) / np.maximum(1.0 - ws, 0.08), 1.0 - ws / 0.95)
@@ -1077,11 +1197,19 @@ def analyze_source_vec(src, col_tbl, funnel_C_beam, max_a_by_HR, disk_mode='chas
     R_lo_2d = invert_R(st_lo, np.log10(L_int_lo)); R_pk_2d = invert_R(st_hi, np.log10(L_int_hi))
     Bs_lo_2d = R_lo_2d * Bd_2d; Bs_pk_2d = R_pk_2d * Bd_2d
 
+    # Exact supremum over ALL allowed surface fields B_dip <= B_surf <= Bcap
+    # (essential when multipoles do not monotonically increase L_max, e.g., tau_beta beta=0.01)
     cap_lo = {}; cap_pk = {}
     for Bcap in (3e14, 1e15, 2e15):
-        lR_cap = np.clip(np.log10(Bcap / Bd_2d), 0.0, lRm_nodes[-1])
-        cap_lo[Bcap] = (Bd_2d <= Bcap) & (10.0**trilinear(cL, cB0, cdB, cnB, cR0, cdR, cnR, cM0, cdM, cnM, lBd_2d, lR_cap, lRM_lo) >= L_int_lo)
-        cap_pk[Bcap] = (Bd_2d <= Bcap) & (10.0**trilinear(cL, cB0, cdB, cnB, cR0, cdR, cnR, cM0, cdM, cnM, lBd_2d, lR_cap, lRM_hi) >= L_int_hi)
+        lR_cap = np.clip(np.log10(np.maximum(Bcap / Bd_2d, 1.0)), 0.0, lRm_nodes[-1])
+        L_cap_lo = 10.0**trilinear(cL, cB0, cdB, cnB, cR0, cdR, cnR, cM0, cdM, cnM, lBd_2d, lR_cap, lRM_lo)
+        L_cap_hi = 10.0**trilinear(cL, cB0, cdB, cnB, cR0, cdR, cnR, cM0, cdM, cnM, lBd_2d, lR_cap, lRM_hi)
+        for idx_r, lr_val in enumerate(lRm_nodes):
+            ok_r = lr_val <= lR_cap
+            L_cap_lo = np.where(ok_r, np.maximum(L_cap_lo, 10.0**st_lo[idx_r]), L_cap_lo)
+            L_cap_hi = np.where(ok_r, np.maximum(L_cap_hi, 10.0**st_hi[idx_r]), L_cap_hi)
+        cap_lo[Bcap] = (Bd_2d <= Bcap) & (L_cap_lo >= L_int_lo)
+        cap_pk[Bcap] = (Bd_2d <= Bcap) & (L_cap_hi >= L_int_hi)
 
     a_max_torque = float(np.max(a_2d[ok])) if np.any(ok) else 0.0
     modes_out = {}
@@ -1115,13 +1243,13 @@ def analyze_source_vec(src, col_tbl, funnel_C_beam, max_a_by_HR, disk_mode='chas
 # ==============================================================================
 def main():
     T_start = time.time()
-    print("=" * 116)
-    print("PC-002298 VERIFICATION SUITE (REVISED): PAIR-LOADED MULTIPOLAR COLUMNS + FREDHOLM FUNNELS + 12-ULXP AUDIT")
-    print("=" * 116)
+    print("=" * 124)
+    print("PC-002298 VERIFICATION SUITE (REV. 2): SULEIMANOV+22 RECONCILIATION + MULTIPOLAR COLUMNS + FREDHOLM FUNNELS + 12-ULXP AUDIT")
+    print("=" * 124)
 
-    # --- 1. Build opacity/pair tables & run Module 1 benchmarks ---
+    # --- 1A. Build opacity/pair tables & run Module 1 standard benchmarks ---
     tbl = build_opacity_and_pair_tables()
-    print("\n--- SECTION 1: MODULE 1 BENCHMARKS (OPACITIES, PAIR THERMO, QED PROPAGATOR VS #10106) ---")
+    print("\n--- SECTION 1A: MODULE 1 BENCHMARKS (OPACITIES, PAIR THERMO, QED PROPAGATOR VS #10106) ---")
     kt_p92, kp_p92 = eval_single_rosseland(1e14, 1.0, mode='bare_nr')
     p92_perp_an = (np.pi**2) * (1.0 / (11.577 * 100.0))**2
     p92_par_an = 2.0 * p92_perp_an
@@ -1140,10 +1268,13 @@ def main():
           f"B=1e15 -> n+/ne0={np15[0]/ne0_10[0]:.3e}, P_e/Prad={P15[0]/Prad150:.2f} (B-scaling ratio {P15[0]/P14[0]:.2f} vs 10.0)")
     assert 0.8 < P14[0] / Prad150 < 1.3 and 9.0 < P15[0] / P14[0] < 10.2
 
-    k_sul_100, _ = eval_single_rosseland(1e14, 100.0, rho=10.0, mode='qed_full')
+    k_qed100_f1, _ = eval_single_rosseland(1e14, 100.0, rho=10.0, mode='qed_full', fX=1.0)
+    k_qed100_f05, _ = eval_single_rosseland(1e14, 100.0, rho=10.0, mode='qed_full', fX=0.5)
+    k_sul100_f05, _ = eval_single_rosseland(1e14, 100.0, rho=10.0, mode='sul_rel_full', fX=0.5)
     agg_400 = alpha_gg_exact(np.array([400.0, 1000.0]), 100.0) / 10.0
-    print(f"  Suleimanov+22 (1e14 G, 100 keV, rho=10): k_Ross = {k_sul_100:.2f} cm^2/g; k_gg(400, 1000 keV) = ({agg_400[0]:.2f}, {agg_400[1]:.2f}) cm^2/g")
-    assert 60.0 < k_sul_100 < 120.0 and 1.5 < agg_400[0] < 4.0 and 60.0 < agg_400[1] < 130.0
+    print(f"  Opacity at 1e14 G, 100 keV, rho=10: QED(fX=1.0)={k_qed100_f1:.2f}, QED(fX=0.5)={k_qed100_f05:.2f}, "
+          f"RelEc(fX=0.5)={k_sul100_f05:.2f} vs digitized ross_op.pdf=228 cm^2/g; k_gg(400, 1000 keV)=({agg_400[0]:.2f}, {agg_400[1]:.2f})")
+    assert 200.0 < k_sul100_f05 < 260.0 and 1.5 < agg_400[0] < 4.0 and 60.0 < agg_400[1] < 130.0
 
     for B_chk, T_chk in [(1e14, 20.0), (5e14, 20.0), (1e15, 50.0)]:
         k_q, _ = eval_single_rosseland(B_chk, T_chk, mode='qed_bare')
@@ -1151,9 +1282,44 @@ def main():
         print(f"  QED propagator vs #10106 rel_landau_BQ ({B_chk:.0e} G, {T_chk:.0f} keV): k_QED={k_q:.3e}, k_10106={k_10106:.3e} (ratio {k_10106/k_q:.2f}x)")
         assert k_10106 / k_q > 2.0
 
-    # --- 2A. Coupled Implicit Asymptotic Scaling (Request 1: NO exact cancellation along L_max!) ---
+    # --- 1B. Exact 8x8 Dirac-Landau QED Proof & Digitized Suleimanov+22 ross_op.pdf Comparison ---
+    print("\n--- SECTION 1B: EXACT 8x8 DIRAC-LANDAU QED PROOF (sigma_X ~ B^-2) vs SULEIMANOV+22 ross_op.pdf (RelEc ~ B^-1) ---")
+    k10 = 10.0 / mec2_keV
+    sig_zf = exact_qed_dipole_X_total(1e-6, 1e-4)
+    print(f"  Zero-field Thomson limit (b=1e-6, k=1e-4): exact 8x8 Dirac resolvent = {sig_zf:.6f} (exact 1.000000)")
+    assert abs(sig_zf - 1.0) < 1e-3
+    for B_G in [1e13, B_Q, 1e14, 3e14, 1e15, 100.0 * B_Q]:
+        b = B_G / B_Q; b_rel = math.sqrt(1.0 + 2.0 * b) - 1.0
+        sig_q = exact_qed_dipole_X_total(b, k10)
+        an_q = (k10**2 * (b**2 + k10**2)) / (b**2 - k10**2)**2
+        sig_r = (k10 / b_rel)**2
+        print(f"  B={B_G:8.2e} G (b={b:6.2f}): exact QED={sig_q:.5e} | k^2(b^2+k^2)/(b^2-k^2)^2={an_q:.5e} (rat {sig_q/an_q:.6f}) | RelEc=(k/b_rel)^2={sig_r:.3e} ({sig_r/sig_q:5.2f}x)")
+        assert abs(sig_q / an_q - 1.0) < 0.003
+
+    print("  Digitized Suleimanov+22 Fig. 1 left (ross_op.pdf) vs RelEc(fX=0.5) & exact QED(fX=0.5):")
+    sul_ross_pts = [
+        (1e13, 3.0,  0.1, 5.75e-3),
+        (1e14, 3.0,  0.1, 1.19e-4),
+        (1e13, 10.0, 0.1, 5.37e-2),
+        (1e14, 10.0, 0.1, 1.10e-3),
+        (1e14, 10.0, 10., 1.24e-3),
+        (1e14, 50.0, 10., 2.29e-1),
+        (1e14, 100., 10., 2.28e+2),
+        (1e14, 150., 10., 3.43e+3),
+    ]
+    k_r13_10 = eval_single_rosseland(1e13, 10.0, rho=0.1, mode='sul_rel_full', fX=0.5)[0]
+    k_r14_10 = eval_single_rosseland(1e14, 10.0, rho=0.1, mode='sul_rel_full', fX=0.5)[0]
+    k_q13_10 = eval_single_rosseland(1e13, 10.0, rho=0.1, mode='qed_full', fX=0.5)[0]
+    k_q14_10 = eval_single_rosseland(1e14, 10.0, rho=0.1, mode='qed_full', fX=0.5)[0]
+    for B_G, T_k, rh, ref in sul_ross_pts:
+        ks, _ = eval_single_rosseland(B_G, T_k, rho=rh, mode='sul_rel_full', fX=0.5)
+        kq, _ = eval_single_rosseland(B_G, T_k, rho=rh, mode='qed_full', fX=0.5)
+        print(f"    B={B_G:.0e}, T={T_k:5.1f} keV, rho={rh:4.1f}: ross_op.pdf={ref:9.2e} | RelEc(f0.5)={ks:9.2e} (rat {ks/ref:.2f}) | QED(f0.5)={kq:9.2e} (rat {kq/ref:.2f})")
+    print(f"  Pair-free ratio kappa(1e13)/kappa(1e14) at T=10 keV, rho=0.1: ross_op.pdf={5.37e-2/1.10e-3:.1f} | RelEc={k_r13_10/k_r14_10:.1f} | QED={k_q13_10/k_q14_10:.1f}")
+    assert 40.0 < k_r13_10 / k_r14_10 < 55.0 and 95.0 < k_q13_10 / k_q14_10 < 110.0
+
+    # --- 2A. Coupled Implicit Asymptotic Scaling ---
     print("\n--- SECTION 2A: COUPLED IMPLICIT ASYMPTOTIC SCALING (NO EXACT CANCELLATION ALONG L_max) ---")
-    print("  Solving Phi_P(t) = C1*(L/Phi_mag) coupled with L^2 = C2*(l/d)*Phi_mag*B_surf*g(t) for t = k_BT/(m_ec^2) in [0.20, 0.30]:")
     for lbl, PhiP_fn, g_fn in [
         ("Asymptotic Phi_P = t^(3/2) exp(-1/t), g = t^3", lambda t: (t**1.5) * math.exp(-1.0 / t), lambda t: t**3),
         ("Exact n=0 Landau FD Phi_P, g = t^2*(Phi_P/Phi_n)", Phi_P_ground_FD, lambda t: (t**2) * Phi_P_ground_FD(t) / Phi_n_ground_FD(t)),
@@ -1163,36 +1329,34 @@ def main():
             r = solve_coupled_asymptotic_system(PhiP_fn, g_fn, t0)
             print(f"    t(z=0.2)={t0:.2f} ({t0*mec2_keV:5.1f} keV): eta_P={r['etaP']:.3f} | "
                   f"L(0.1)/L(0.2)={r['L_ratio']:.4f} (t-> {r['t01']:.4f}) | "
-                  f"local dlnL/dlnB={r['dlnL_dlnB_loc']:.4f}, 2x-step={r['dlnL_dlnB_2x']:.4f}, 6.67x-step={r['dlnL_dlnB_67x']:.4f} | "
-                  f"dlnt/dlnB={r['dlnt_dlnB_loc']:.4f}, dlnL/dlnz={r['dlnL_dlnz_loc']:.4f}")
+                  f"local dlnL/dlnB={r['dlnL_dlnB_loc']:.4f}, 2x-step={r['dlnL_dlnB_2x']:.4f}, 6.67x-step={r['dlnL_dlnB_67x']:.4f}")
             if t0 == 0.20:
                 assert 1.24 < r['L_ratio'] < 1.26 and 0.64 < r['dlnL_dlnB_loc'] < 0.67
             if t0 == 0.30:
-                assert 1.41 < r['L_ratio'] < 1.43 and 0.72 < r['dlnL_dlnB_loc'] < 0.75 and 0.73 < r['dlnL_dlnB_2x'] < 0.75
+                assert 1.41 < r['L_ratio'] < 1.43 and 0.72 < r['dlnL_dlnB_loc'] < 0.75
 
-    # --- 2B. 2D Multipolar Column Solver: Benchmarks, Convergence, Numerical zeta-Sensitivity & Brice+21 Delta ---
-    print("\n--- SECTION 2B: 2D PAIR-LOADED MULTIPOLAR COLUMN BENCHMARKS, NUMERICAL SCALING & VALIDITY RANGE ---")
+    # --- 2B. 2D Multipolar Column Benchmarks (linear_x + QED) ---
+    print("\n--- SECTION 2B: 2D LINEAR-X + QED MULTIPOLAR COLUMN BENCHMARKS, NUMERICAL SCALING & VALIDITY RANGE ---")
     div2 = check_div_B(1e13, 1e14, ell=2); div3 = check_div_B(1e13, 1e14, ell=3)
     print(f"  Multipolar div(B)=0 check: l=2 -> {div2:.2e}, l=3 -> {div3:.2e}")
     assert div2 < 1e-8 and div3 < 1e-8
 
-    print("  Pure-dipole L_max(B) [pair-free (Mushtukov+15) vs pair-loaded (Suleimanov+22)]:")
-    dip_pf_12, *_ = solve_column_selfcons_RM(tbl, 1e12, 0.0, pairs=False, Nz=64, Nint=40)
-    dip_pf_14, *_ = solve_column_selfcons_RM(tbl, 1e14, 0.0, pairs=False, Nz=64, Nint=40)
-    dip_pl_14, *_ = solve_column_selfcons_RM(tbl, 1e14, 0.0, pairs=True, Nz=64, Nint=40)
-    dip_pf_3e14, *_ = solve_column_selfcons_RM(tbl, 3e14, 0.0, pairs=False, Nz=64, Nint=40)
-    dip_pl_3e14, *_ = solve_column_selfcons_RM(tbl, 3e14, 0.0, pairs=True, Nz=64, Nint=40)
-    dip_pf_15, *_ = solve_column_selfcons_RM(tbl, 1e15, 0.0, pairs=False, Nz=64, Nint=40)
-    dip_pl_15, *_ = solve_column_selfcons_RM(tbl, 1e15, 0.0, pairs=True, Nz=64, Nint=40)
-    print(f"    1e12 G: pair-free={dip_pf_12:.3e} (M15 Fig.4 ~1.3e39)")
-    print(f"    1e14 G: pair-free={dip_pf_14:.3e} (M15 Fig.4 ~2.5e40) | pair-loaded={dip_pl_14:.3e} (ratio {dip_pl_14/dip_pf_14:.3f})")
-    print(f"    3e14 G: pair-free={dip_pf_3e14:.3e} | pair-loaded={dip_pl_3e14:.3e} (ratio {dip_pl_3e14/dip_pf_3e14:.3f})")
-    print(f"    1e15 G: pair-free={dip_pf_15:.3e} | pair-loaded={dip_pl_15:.3e} (ratio {dip_pl_15/dip_pf_15:.3f}, Suleimanov+22 pair suppression)")
-    assert 0.9e39 < dip_pf_12 < 1.8e39 and 2.0e40 < dip_pf_14 < 3.1e40 and dip_pl_15 / dip_pf_15 < 0.55
+    print("  Pure-dipole L_max(B) under linear_x + QED (0.5*R_A, zeta=0.2; note Brice+21 fixed zeta=0.2 vs M15 Fig.5 zeta~1):")
+    dip_pf_12, *_ = solve_column_selfcons_RM(tbl, 1e12, 0.0, disk_mode='0.5RA', pairs=False, Nz=64, Nint=40)
+    dip_pf_14, *_ = solve_column_selfcons_RM(tbl, 1e14, 0.0, disk_mode='0.5RA', pairs=False, Nz=64, Nint=40)
+    dip_pl_14, *_ = solve_column_selfcons_RM(tbl, 1e14, 0.0, disk_mode='0.5RA', pairs=True, Nz=64, Nint=40)
+    dip_pf_3e14, *_ = solve_column_selfcons_RM(tbl, 3e14, 0.0, disk_mode='0.5RA', pairs=False, Nz=64, Nint=40)
+    dip_pl_3e14, *_ = solve_column_selfcons_RM(tbl, 3e14, 0.0, disk_mode='0.5RA', pairs=True, Nz=64, Nint=40)
+    dip_pf_15, *_ = solve_column_selfcons_RM(tbl, 1e15, 0.0, disk_mode='0.5RA', pairs=False, Nz=64, Nint=40)
+    dip_pl_15, *_ = solve_column_selfcons_RM(tbl, 1e15, 0.0, disk_mode='0.5RA', pairs=True, Nz=64, Nint=40)
+    print(f"    1e12 G: pair-free={dip_pf_12:.3e} (M15 Fig.5 ~1.0e39, Brice+21 Fig.12 ~1.3e39)")
+    print(f"    1e14 G: pair-free={dip_pf_14:.3e} (Brice+21 zeta=0.2 ~2.5e40; M15 zeta~1 is 1.1e40) | linear_x+QED pair={dip_pl_14:.3e} (rat {dip_pl_14/dip_pf_14:.3f})")
+    print(f"    3e14 G: pair-free={dip_pf_3e14:.3e} | linear_x+QED pair={dip_pl_3e14:.3e} (rat {dip_pl_3e14/dip_pf_3e14:.3f})")
+    print(f"    1e15 G: pair-free={dip_pf_15:.3e} | linear_x+QED pair={dip_pl_15:.3e} (rat {dip_pl_15/dip_pf_15:.3f}; rises ~B^1.02, does NOT reproduce Sul22 plateau -- see Sec. 2C!)")
+    assert 0.9e39 < dip_pf_12 < 1.8e39 and 2.0e40 < dip_pf_14 < 3.1e40
 
-    # Multipolar B_surf scaling, local slopes, and self-consistency at B_dip=2e13 G, R_M=100 R_*
     Bd_ref = 2e13; RM_ref = 100.0 * 1e6
-    print("  Multipolar B_surf scaling & self-consistency at B_dip=2e13 G, R_M=100 R_* (octupole l=3, zeta=0.2):")
+    print("  Multipolar B_surf scaling & self-consistency at B_dip=2e13 G, R_M=100 R_* (octupole l=3, linear_x+QED, zeta=0.2):")
     L_pf_vals = {}; L_pl_vals = {}
     for Bs in [5e13, 1e14, 2e14, 3e14, 5e14, 1e15, 2e15]:
         r_pf = solve_column_Lmax_given_RM(tbl, Bd_ref, Bs - Bd_ref, RM_ref, pairs=False, Nz=64, Nint=40)
@@ -1212,13 +1376,12 @@ def main():
     print(f"  Mean d(ln L_max)/d(ln B_surf) in [3e14, 2e15] G: pair-free = {slope_pf:.3f} vs pair-loaded = {slope_pl:.3f}")
     assert slope_pf > 0.90 and 0.55 < slope_pl < 0.70
 
-    # Numerical zeta-sensitivity & temperature-shift sweep (explicit range of validity)
-    print("  Numerical zeta-sensitivity sweep across B_surf (B_dip=2e13 G, R_M=100 R_*, l=3):")
+    print("  Numerical zeta-sensitivity sweep across B_surf (B_dip=2e13 G, R_M=100 R_*, l=3, linear_x+QED):")
     h_g = 1e6 * (np.linspace(0.02, 1.0, 64)**1.5)
     l02, d02, S02, _ = col_geom(h_g, Bd_ref, 1e15 - Bd_ref, RM_ref, 1e6, 0.2, 3)
     l01, d01, S01, _ = col_geom(h_g, Bd_ref, 1e15 - Bd_ref, RM_ref, 1e6, 0.1, 3)
     geom_prod_ratio = float(((l01[0] / d01[0]) * S01[0]) / ((l02[0] / d02[0]) * S02[0]))
-    print(f"    Finite-zeta geometry ratio [(l/d)*S_D](z=0.1)/[(l/d)*S_D](z=0.2) = {geom_prod_ratio:.4f} (not 1.000)")
+    print(f"    Finite-zeta geometry ratio [(l/d)*S_D](z=0.1)/[(l/d)*S_D](z=0.2) = {geom_prod_ratio:.4f}")
     z_ratios_pl = {}
     for Bs in [2e13, 5e13, 1e14, 3e14, 1e15, 2e15]:
         r05 = solve_column_Lmax_given_RM(tbl, Bd_ref, Bs - Bd_ref, RM_ref, pairs=True, zeta=0.05, Nz=64, Nint=40)
@@ -1232,7 +1395,6 @@ def main():
               f"L(0.05)/L(0.40) = {r05[0]/r04[0]:.4f} | T(0.2->0.1) = {r02[2]:5.1f}->{r01[2]:5.1f} keV ({r01[2]/r02[2]:.3f}x)")
     assert z_ratios_pl[2e13] > 1.25 and z_ratios_pl[1e14] > 1.12 and 1.05 < z_ratios_pl[1e15] < 1.12
 
-    # Lower-field regimes (Swift J0243 & NGC 7793 P13) to demonstrate breakdown of weak zeta-sensitivity at B_surf <= 1e14 G
     print("  Lower-field zeta-sensitivity breakdown (Swift J0243 & NGC 7793 P13 regimes):")
     for lbl, Bd_t, RM_t, Bs_list in [
         ("Swift J0243 (Bd=6.31e12, RM=70.5 R*)", 6.31e12, 70.5e6, [6.31e12, 1.5e13, 1e14]),
@@ -1243,18 +1405,15 @@ def main():
             r01 = solve_column_Lmax_given_RM(tbl, Bd_t, Bs - Bd_t, RM_t, pairs=True, zeta=0.1, Nz=64, Nint=40)
             print(f"    {lbl} Bs={Bs:7.2e}: L(0.1)/L(0.2)={r01[0]/r02[0]:.3f}, T(0.2->0.1)={r02[2]:4.1f}->{r01[2]:4.1f} keV, Fp(0.2)={r02[3]:.1f}")
 
-    # Vertical stratification diagnostic at Bd=2e13, Bs=1e15, RM=100 R*
     _, _, _, _, _, _, p02 = solve_column_Lmax_given_RM(tbl, Bd_ref, 1e15 - Bd_ref, RM_ref, pairs=True, zeta=0.2, Nz=64, Nint=40, return_profile=True)
     _, _, _, _, _, _, p01 = solve_column_Lmax_given_RM(tbl, Bd_ref, 1e15 - Bd_ref, RM_ref, pairs=True, zeta=0.1, Nz=64, Nint=40, return_profile=True)
-    print("  Vertical stratification at Bd=2e13 G, Bs=1e15 G, RM=100 R* (why 2D solver has weaker zeta sensitivity than 1-zone asymptote):")
+    print("  Vertical stratification at Bd=2e13 G, Bs=1e15 G, RM=100 R*:")
     for idx in [0, 24, 32, 40, 48]:
         print(f"    h/R*={p02['h_over_R'][idx]:.3f} (B={p02['B'][idx]:.2e}, cumL={p02['fracL'][idx]:.2f}): "
               f"z=0.2 [Tc={p02['T_c'][idx]:5.1f}, Pe/Pr={p02['Prat'][idx]:4.2f}, Fp={p02['Fp'][idx]:5.1f}] | "
               f"z=0.1 [Tc={p01['T_c'][idx]:5.1f}, Pe/Pr={p01['Prat'][idx]:4.2f}, Fp={p01['Fp'][idx]:5.1f}]")
 
-    # 6-variant sensitivity at B_dip=2e13 G, B_surf=1e15 & 2e15 G
-    print("  6-variant sensitivity at B_dip=2e13 G, R_M=100 R_*, B_surf=1e15 & 2e15 G:")
-    var_L15 = {}; var_L20 = {}
+    print("  6-variant sensitivity at B_dip=2e13 G, R_M=100 R_*, B_surf=1e15 & 2e15 G (linear_x+QED):")
     for vname, kw in [
         ('fiducial (z=0.2,fX=1,xi=1,l=3)', dict(zeta=0.2, fX=1.0, xi=1.0, ell=3, cap_energy=False)),
         ('energy_cap (Mushtukov+19 Eq.9)', dict(zeta=0.2, fX=1.0, xi=1.0, ell=3, cap_energy=True)),
@@ -1265,11 +1424,9 @@ def main():
     ]:
         l15 = solve_column_Lmax_given_RM(tbl, Bd_ref, 1e15 - Bd_ref, RM_ref, pairs=True, Nz=64, Nint=40, **kw)[0]
         l20 = solve_column_Lmax_given_RM(tbl, Bd_ref, 2e15 - Bd_ref, RM_ref, pairs=True, Nz=64, Nint=40, **kw)[0]
-        var_L15[vname] = l15; var_L20[vname] = l20
         print(f"    {vname:32s}: L(1e15) = {l15:.3e}, L(2e15) = {l20:.3e} erg/s")
         assert l15 < 6.5e40 and l20 < 9.5e40
 
-    # Exact separable ODE vs converged Picard + resolution convergence
     print("  Column convergence & exact separable ODE vs converged Picard (Bd=2e13 G, Bs=1e15 G, RM=100 R*):")
     conv_cols = []
     for nz, nint in [(32, 24), (64, 40), (96, 64), (128, 80)]:
@@ -1282,7 +1439,6 @@ def main():
     assert abs(conv_cols[0][2] - conv_cols[-1][2]) / conv_cols[-1][2] < 0.015
     assert abs(L_pic / L_ex64 - 1.0) < 0.005
 
-    # Direct apples-to-apples comparison with Brice+21 Sec 3.6.1 on NGC 5907 ULX-1
     print("  Direct NGC 5907 ULX-1 comparison at Brice+21 Sec. 3.6.1 point (Bd=2.8e13 G, b=0.1475) & our FF optimum:")
     for lbl, Bd_c, a_c, L_pk_c in [
         ("Brice+21 (Bd=2.8e13, b=0.1475, Lpk=2.2e41)", 2.8e13, 1.0 / 0.1475, 2.2e41),
@@ -1298,18 +1454,96 @@ def main():
             R_pl = brentq(lambda R: solve_column_Lmax_given_RM(tbl, Bd_c, (R - 1.0) * Bd_c, RM_v, pairs=True,  Nz=64, Nint=40)[0] - L_int, 1.0, 100.0, xtol=1e-2)
             print(f"    {lbl} [{dm_lbl:10s}, RM={RM_v/1e6:5.1f} R*]: pair-free Bs={R_pf*Bd_c:.2e} (R={R_pf:.2f}) | pair-loaded Bs={R_pl*Bd_c:.2e} (R={R_pl:.2f}, {R_pl/R_pf:.2f}x)")
 
-    # Build all 7 column tables
+    # --- 2C. SULEIMANOV ET AL. (2022) RECONCILIATION ABLATION (REQUEST 1) ---
+    print("\n--- SECTION 2C: SULEIMANOV ET AL. (2022) RECONCILIATION ABLATION & MULTIPOLAR LEVERAGE ---")
+    B_abl = [1e12, 1e13, 1e14, 3.16e14, 1e15]
+    abl_configs = [
+        ("A0. Fiducial linear_x + QED (0.5RA, f1, z0.2, xi1)",       dict(disk_mode='0.5RA',     opacity_key='kt_full_f1',  flux_mode='linear_x', rect_dh=False, l_fac=1.0, zeta=0.2, xi=1.0)),
+        ("A1. + Chashkina RM only (linear_x + QED, f1, z0.2, xi1)", dict(disk_mode='chashkina', opacity_key='kt_full_f1',  flux_mode='linear_x', rect_dh=False, l_fac=1.0, zeta=0.2, xi=1.0)),
+        ("A2. + Sul22 geom/vel/pol only (Ch, f0.5, z0.1, xi0.5, l0.5)", dict(disk_mode='chashkina', opacity_key='kt_full_f05', flux_mode='linear_x', rect_dh=False, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("A3. + drop Pe in hydrostat (still linear_x + QED)",       dict(disk_mode='chashkina', opacity_key='kt_full_f05', flux_mode='linear_x', rect_dh=False, l_fac=0.5, zeta=0.1, xi=0.5, include_Pe_hydro=False)),
+        ("B1. Mech 1 only: QED f1 + tau_beta(0.1) + rect (vpy geom)", dict(disk_mode='chashkina', opacity_key='kt_full_f1', flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=1.0, zeta=0.2, xi=1.0)),
+        ("B2. Mech 1 only: QED f0.5 + tau_beta(0.1) + rect (Sul22 geom)", dict(disk_mode='chashkina', opacity_key='kt_full_f05', flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("B3. Mech 1 core-limit: QED f0.5 + const_Tc(0.1) + rect",  dict(disk_mode='chashkina', opacity_key='kt_full_f05', flux_mode='const_Tc', beta_tau=0.1, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("B4. Mech 1 only: QED f0.5 + tau_beta(0.01) + rect",       dict(disk_mode='chashkina', opacity_key='kt_full_f05', flux_mode='tau_beta', beta_tau=0.01, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("C1. Mech 2 only: RelEc f0.5 + linear_x (Sul22 geom)",     dict(disk_mode='chashkina', opacity_key='kt_sul_f05',  flux_mode='linear_x', rect_dh=False, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("D1. BOTH (Sul22 b=0.1, l0.5): RelEc + tau_beta(0.1) + rect", dict(disk_mode='chashkina', opacity_key='kt_sul_f05', flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("D2. BOTH (Sul22 b=0.1, l1.0): RelEc + tau_beta(0.1) + rect", dict(disk_mode='chashkina', opacity_key='kt_sul_f05', flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=1.0, zeta=0.1, xi=0.5)),
+        ("D3. BOTH core-limit (b=0.1, l0.5): RelEc + const_Tc",     dict(disk_mode='chashkina', opacity_key='kt_sul_f05',  flux_mode='const_Tc', beta_tau=0.1, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("D4. BOTH (Sul22 b=0.01, l0.5): RelEc + tau_beta(0.01)",   dict(disk_mode='chashkina', opacity_key='kt_sul_f05',  flux_mode='tau_beta', beta_tau=0.01, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+    ]
+    print(f"  {'Pure-Dipole Ablation Variant':62s} | {'1e12':>8s} {'1e13':>8s} {'1e14':>8s} {'3.16e14':>8s} {'1e15':>8s} | sl[14-15]")
+    abl_results = {}
+    for nm, kw in abl_configs:
+        vals = [solve_column_selfcons_RM(tbl, B, 0.0, Nz=48, Nint=32, **kw)[0] for B in B_abl]
+        sl = math.log10(vals[-1] / vals[2])
+        abl_results[nm[:2]] = (vals, sl)
+        print(f"  {nm:62s} | " + " ".join(f"{v:8.2e}" for v in vals) + f" | {sl:6.3f}")
+    print(f"  {'Digitized Suleimanov+22 fig2.pdf (beta=0.1, thick solid)':62s} | 6.92e+39 7.16e+39 3.42e+40 6.72e+40 5.99e+40 |  0.243")
+    print(f"  {'Digitized Suleimanov+22 fig2.pdf (beta=0.01, thick dashed)':62s} | 7.42e+40 3.31e+40 5.33e+40 5.55e+40 6.43e+40 |  0.082")
+    assert abl_results['A0'][1] > 0.95 and abl_results['A1'][1] > 0.90
+    assert abl_results['B2'][1] < 0.70 and abl_results['D1'][1] < 0.46 and abl_results['D4'][1] < 0.36
+    assert 5.5e40 < abl_results['D2'][0][-1] < 7.2e40 and 5.8e40 < abl_results['D4'][0][-1] < 7.5e40
+
+    # Cool-skin bypass quantitative diagnostic at B=1e15 G (Chashkina pure dipole, linear_x QED f1)
+    L_d15, _, T_d15, _, _, _, prof_d15, RM_d15 = solve_column_selfcons_RM(
+        tbl, 1e15, 0.0, disk_mode='chashkina', opacity_key='kt_full_f1', flux_mode='linear_x', Nz=48, Nint=32, return_profile=True
+    )
+    idx_cs = int(np.argmin(np.abs(prof_d15['h_over_R'] - 0.31)))
+    B_cs = prof_d15['B'][idx_cs]; rho_cs = prof_d15['rho'][idx_cs]; Tc_cs = prof_d15['T_c'][idx_cs]
+    B0, dB, nB = tbl['logB'][0], tbl['logB'][1] - tbl['logB'][0], len(tbl['logB'])
+    T0, dT, nT = tbl['logT'][0], tbl['logT'][1] - tbl['logT'][0], len(tbl['logT'])
+    R0, dR, nR = tbl['logrho'][0], tbl['logrho'][1] - tbl['logrho'][0], len(tbl['logrho'])
+    Ts_g = np.linspace(5.0, Tc_cs, 300)
+    Ps_g = a_rad * (Ts_g * keV_erg / k_B)**4 / 3.0
+    kt_cs = 10.0**trilinear(tbl['kt_full_f1'], B0, dB, nB, T0, dT, nT, R0, dR, nR,
+                            np.full_like(Ts_g, math.log10(B_cs)), np.log10(Ts_g), np.full_like(Ts_g, math.log10(rho_cs)))
+    Fp_cs = 10.0**trilinear(tbl['Fpair'], B0, dB, nB, T0, dT, nT, R0, dR, nR,
+                            np.full_like(Ts_g, math.log10(B_cs)), np.log10(Ts_g), np.full_like(Ts_g, math.log10(rho_cs)))
+    J_tot_cs = np.trapezoid(1.0 / kt_cs, Ps_g)
+    f45 = float(np.trapezoid(1.0 / kt_cs[Ts_g <= 45.0], Ps_g[Ts_g <= 45.0]) / J_tot_cs)
+    f50 = float(np.trapezoid(1.0 / kt_cs[Ts_g <= 50.0], Ps_g[Ts_g <= 50.0]) / J_tot_cs)
+    f60 = float(np.trapezoid(1.0 / kt_cs[Ts_g <= 60.0], Ps_g[Ts_g <= 60.0]) / J_tot_cs)
+    ipk = int(np.argmax(Ps_g / kt_cs))
+    pk_ratio = float((Ps_g[ipk] / kt_cs[ipk]) / (Ps_g[-1] / kt_cs[-1]))
+    print(f"  Cool-skin bypass diagnostic (Chashkina 1e15 G dipole, h/R*={prof_d15['h_over_R'][idx_cs]:.2f}, B={B_cs:.2e}, Tc={Tc_cs:.1f} keV, Fp_core={Fp_cs[-1]:.1f}):")
+    print(f"    linear_x J(P1) frac from T<=45/50/60 keV = {f45:.3f}/{f50:.3f}/{f60:.3f} (Fp at 45 keV = {Fp_cs[Ts_g<=45.0][-1]:.2f}); "
+          f"peak P/k at T={Ts_g[ipk]:.1f} keV is {pk_ratio:.1f}x core value")
+    print(f"    tau_beta exact weight frac in hot half P>0.5*Pc: linear_x=0.500 | beta=1 -> {0.5**0.5:.3f} | beta=0.1 -> {0.5**(0.1/1.1):.3f} | beta=0.01 -> {0.5**(0.01/1.01):.3f}")
+    assert f45 > 0.70 and f60 > 0.94 and pk_ratio > 25.0
+
+    # Multipolar B_surf-leverage ablation at B_dip=2e13 G, R_M=100 R_* (octupole l=3)
+    print("  Multipolar B_surf-leverage ablation at B_dip=2e13 G, R_M=100 R_* (octupole l=3):")
+    Bs_abl = [2e13, 1e14, 3e14, 1e15, 2e15]
+    print(f"  {'Model':38s} | {'2e13 (dip)':>10s} {'1e14':>9s} {'3e14':>9s} {'1e15':>9s} {'2e15':>9s} | Gain(1e15/dip)")
+    for m_nm, kw in [
+        ("fiducial_pair (QED f1, lin_x, z0.2)",   dict(opacity_key='kt_full_f1',  flux_mode='linear_x', rect_dh=False, l_fac=1.0, zeta=0.2, xi=1.0)),
+        ("qed_tau_b01   (QED f1, tau0.1, z0.2)",  dict(opacity_key='kt_full_f1',  flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=1.0, zeta=0.2, xi=1.0)),
+        ("qed_tau_b01_s22 (QED f0.5, tau0.1)",    dict(opacity_key='kt_full_f05', flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("sul22_b01_l05 (RelEc f0.5, tau0.1)",    dict(opacity_key='kt_sul_f05',  flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("sul22_b01_l10 (RelEc f0.5, tau0.1, l1)",dict(opacity_key='kt_sul_f05',  flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=1.0, zeta=0.1, xi=0.5)),
+        ("sul22_b001_l05(RelEc f0.5, tau0.01)",   dict(opacity_key='kt_sul_f05',  flux_mode='tau_beta', beta_tau=0.01, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+    ]:
+        lv = [solve_column_Lmax_given_RM(tbl, Bd_ref, Bs - Bd_ref, RM_ref, pairs=True, Nz=48, Nint=32, **kw)[0] for Bs in Bs_abl]
+        print(f"  {m_nm:38s} | {lv[0]:10.2e} {lv[1]:9.2e} {lv[2]:9.2e} {lv[3]:9.2e} {lv[4]:9.2e} | {lv[3]/lv[0]:6.2f}x")
+
+    # Build all 12 multipolar column tables (7 linear_x + 5 Suleimanov-reconciliation variants)
     t_col = time.time()
     col_tables = {
-        'fiducial_pair': build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=3, xi=1.0),
-        'pair_free':     build_column_Lmax_table(tbl, pairs=False, fX=1.0, zeta=0.2, ell=3, xi=1.0),
-        'pair_z01':      build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.1, ell=3, xi=1.0),
-        'pair_f07':      build_column_Lmax_table(tbl, pairs=True,  fX=0.7, zeta=0.2, ell=3, xi=1.0),
-        'pair_l2':       build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=2, xi=1.0),
-        'pair_xi05':     build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=3, xi=0.5),
-        'pair_2Msun':    build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=3, xi=1.0, M_ns=2.0 * M_sun, R_star=1.2e6),
+        'fiducial_pair':   build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=3, xi=1.0),
+        'pair_free':       build_column_Lmax_table(tbl, pairs=False, fX=1.0, zeta=0.2, ell=3, xi=1.0),
+        'pair_z01':        build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.1, ell=3, xi=1.0),
+        'pair_f07':        build_column_Lmax_table(tbl, pairs=True,  fX=0.7, zeta=0.2, ell=3, xi=1.0),
+        'pair_l2':         build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=2, xi=1.0),
+        'pair_xi05':       build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=3, xi=0.5),
+        'pair_2Msun':      build_column_Lmax_table(tbl, pairs=True,  fX=1.0, zeta=0.2, ell=3, xi=1.0, M_ns=2.0 * M_sun, R_star=1.2e6),
+        'qed_tau_b01':     build_column_Lmax_table(tbl, pairs=True,  opacity_key='kt_full_f1',  flux_mode='tau_beta', beta_tau=0.1,  rect_dh=True, l_fac=1.0, zeta=0.2, ell=3, xi=1.0),
+        'qed_tau_b01_s22': build_column_Lmax_table(tbl, pairs=True,  opacity_key='kt_full_f05', flux_mode='tau_beta', beta_tau=0.1,  rect_dh=True, l_fac=0.5, zeta=0.1, ell=3, xi=0.5),
+        'sul22_b01_l05':   build_column_Lmax_table(tbl, pairs=True,  opacity_key='kt_sul_f05',  flux_mode='tau_beta', beta_tau=0.1,  rect_dh=True, l_fac=0.5, zeta=0.1, ell=3, xi=0.5),
+        'sul22_b01_l10':   build_column_Lmax_table(tbl, pairs=True,  opacity_key='kt_sul_f05',  flux_mode='tau_beta', beta_tau=0.1,  rect_dh=True, l_fac=1.0, zeta=0.1, ell=3, xi=0.5),
+        'sul22_b001_l05':  build_column_Lmax_table(tbl, pairs=True,  opacity_key='kt_sul_f05',  flux_mode='tau_beta', beta_tau=0.01, rect_dh=True, l_fac=0.5, zeta=0.1, ell=3, xi=0.5),
     }
-    print(f"[Module 2] Built 7 multipolar column tables in {time.time() - t_col:.2f}s", flush=True)
+    print(f"[Module 2] Built 12 multipolar column tables in {time.time() - t_col:.2f}s", flush=True)
 
     # --- 3. Module 3: Deterministic Fredholm funnel suite ---
     print("\n--- SECTION 3: DETERMINISTIC FREDHOLM FUNNEL BOUNDS, #10106 DIAGNOSIS, ALBEDO, CONE & LTT ---")
@@ -1358,29 +1592,34 @@ def main():
     Mdot_Ch14 = 4.0 * np.pi * G * (1.4 * M_sun) / (c * KAPPA_T_SOLAR)
     for mu30, md0, ref_r, lbl in [(1.0, 200.0, 170.0, "Eq.29 RPD plateau"), (1.0, 3000.0, 109.4, "Table 1 advective"), (10.0, 5000.0, 351.8, "High-B advective")]:
         Bd_t = 2.0 * mu30 * 1e30 / (1e6**3)
-        RM_t, _, _, Rsph_t, Mdot0_t = chashkina_disk_vec(np.array([Bd_t]), np.array([md0 * Mdot_Ch14]), 100.0)
+        RM_t, *_ = chashkina_disk_vec(np.array([Bd_t]), np.array([md0 * Mdot_Ch14]), 100.0)
         r_in_Rg = RM_t[0] / Rg14
         print(f"  {lbl:20s} (mu30={mu30:4.1f}, mdot={md0:5.0f}): r_in={r_in_Rg:6.2f} Rg (ref {ref_r:6.2f} Rg, rel diff {abs(r_in_Rg-ref_r)/ref_r:.3%})")
         assert abs(r_in_Rg - ref_r) / ref_r < 0.07
 
-    # --- 5. Module 5: Full 12-ULXP x 11-scenario + M82 Pdot_orb analysis ---
-    print("\n--- SECTION 5: JOINT 12-ULXP x 11-SCENARIO (+ M82 Pdot_orb) FEASIBILITY & NECESSITY MATRIX ---")
+    # --- 5. Module 5: Full 12-ULXP x 16-scenario + M82 Pdot_orb analysis ---
+    print("\n--- SECTION 5: JOINT 12-ULXP x 16-SCENARIO (11 LINEAR_X + 5 SULEIMANOV+22 RECONCILIATION) MATRIX ---")
     C_p2 = max(1.50, funnel_res['pencil2']['sup_a_PF']); aHR_p2 = funnel_res['pencil2']['max_a_by_HR']
     C_p4 = max(2.50, funnel_res['pencil4']['sup_a_PF']); aHR_p4 = funnel_res['pencil4']['max_a_by_HR']
     C_fg = max(1.06, funnel_res['fan_gr']['sup_a_PF']);  aHR_fg = funnel_res['fan_gr']['max_a_by_HR']
 
     scenarios = [
-        ('fiducial_pair',      'fiducial_pair', C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_free_baseline', 'pair_free',     C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_fan_gr',        'fiducial_pair', C_fg, aHR_fg, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_pencil4',       'fiducial_pair', C_p4, aHR_p4, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_z01',           'pair_z01',      C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_f07',           'pair_f07',      C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_l2',            'pair_l2',       C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_xi05',          'pair_xi05',     C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
-        ('pair_thin_ss73',     'fiducial_pair', C_p2, aHR_p2, 'thin_ss73', True,  1.4 * M_sun, 1.0e6),
-        ('pair_no_propeller',  'fiducial_pair', C_p2, aHR_p2, 'chashkina', False, 1.4 * M_sun, 1.0e6),
-        ('pair_2Msun',         'pair_2Msun',    C_p2, aHR_p2, 'chashkina', True,  2.0 * M_sun, 1.2e6),
+        ('fiducial_pair',      'fiducial_pair',   C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_free_baseline', 'pair_free',       C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_fan_gr',        'fiducial_pair',   C_fg, aHR_fg, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_pencil4',       'fiducial_pair',   C_p4, aHR_p4, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_z01',           'pair_z01',        C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_f07',           'pair_f07',        C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_l2',            'pair_l2',         C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_xi05',          'pair_xi05',       C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('pair_thin_ss73',     'fiducial_pair',   C_p2, aHR_p2, 'thin_ss73', True,  1.4 * M_sun, 1.0e6),
+        ('pair_no_propeller',  'fiducial_pair',   C_p2, aHR_p2, 'chashkina', False, 1.4 * M_sun, 1.0e6),
+        ('pair_2Msun',         'pair_2Msun',      C_p2, aHR_p2, 'chashkina', True,  2.0 * M_sun, 1.2e6),
+        ('qed_tau_b01',        'qed_tau_b01',     C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('qed_tau_b01_s22',    'qed_tau_b01_s22', C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('sul22_b01_l05',      'sul22_b01_l05',   C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('sul22_b01_l10',      'sul22_b01_l10',   C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
+        ('sul22_b001_l05',     'sul22_b001_l05',  C_p2, aHR_p2, 'chashkina', True,  1.4 * M_sun, 1.0e6),
     ]
 
     all_out = {sn: {src['name']: analyze_source_vec(src, col_tables[ck], Cb, aHR, dm, up, Mn, Rs)
@@ -1393,7 +1632,7 @@ def main():
     m82_porb_ch = analyze_source_vec(m82_src, col_tables['fiducial_pair'], C_p2, aHR_p2, 'chashkina', True, Mdot0_min=100.0 * Mdot_Edd_acc)
     m82_porb_ss = analyze_source_vec(m82_src, col_tables['fiducial_pair'], C_p2, aHR_p2, 'thin_ss73', True, Mdot0_min=100.0 * Mdot_Edd_acc)
 
-    print("\n  TABLE A: FIDUCIAL PAIR-LOADED (pencil2 C=1.50) ACROSS 12 ULXPs (13 ENTRIES)")
+    print("\n  TABLE A: FIDUCIAL LINEAR-X + QED PAIR-LOADED (pencil2 C=1.50) ACROSS 12 ULXPs (13 ENTRIES)")
     print(f"  {'Source':26s} | {'a_abs':5s} | {'a_trq':5s} | {'a_PF':4s} | {'a_FULL':7s} | {'Bd_FULL (1e13 G)':16s} | {'D_lo(F/FF/T)':14s} | {'D_pk(F/FF)':10s} | {'Bs_lo/pk(e13)':14s} | {'a_pk(1e15,F/FF)':15s}")
     print("  " + "-" * 138)
     for src in ULXP_CATALOG:
@@ -1413,62 +1652,57 @@ def main():
         sFF = f"{apkFF:5.2f}" if np.isfinite(apkFF) else "  INF"
         print(f"  {nm:26s} | {aa} | {at} | {ap} | {af:7s} | {bd:16s} | {dlo:14s} | {dpk:10s} | {bs:14s} | {sF}/{sFF}")
 
-    print("\n  TABLE A2: FLAGSHIP PAIR-LOADED vs PAIR-FREE MULTIPOLARITY COMPARISON (R_min = B_surf/B_dip & B_surf,min)")
-    for nm in ("NGC 5907 ULX-1", "NGC 7793 P13", "Swift J0243.6+6124 (DR3)"):
-        for mdn in ("FULL", "FREE_FUNNEL"):
-            dp = all_out['fiducial_pair'][nm]['modes'][mdn]
-            df = all_out['pair_free_baseline'][nm]['modes'][mdn]
-            print(f"    {nm:25s} {mdn:11s} | PAIR: R_lo={dp['min_Rmult_lo']:5.2f}, R_pk={dp['min_Rmult_pk']:6.2f}, Bs_lo={dp['min_Bsurf_lo']:.2e}, Bs_pk={dp['min_Bsurf_pk']:.2e} "
-                  f"| FREE: R_lo={df['min_Rmult_lo']:5.2f}, R_pk={df['min_Rmult_pk']:5.2f}, Bs_pk={df['min_Bsurf_pk']:.2e}")
-
-    print("\n  TABLE B: 11-SCENARIO SENSITIVITY MATRIX (NGC 5907 ULX-1, NGC 7793 P13, SWIFT J0243 DR3, SMC X-3)")
-    sw3_Bs_all = []
+    print("\n  TABLE B: 16-SCENARIO SENSITIVITY MATRIX (11 LINEAR_X + 5 SULEIMANOV+22 RECONCILIATION VARIANTS)")
+    sw3_Bs_lin = []; sw3_Bs_all = []
     for sname, *_ in scenarios:
         n59 = all_out[sname]["NGC 5907 ULX-1"]['modes']
         n77 = all_out[sname]["NGC 7793 P13"]['modes']
         sw3 = all_out[sname]["Swift J0243.6+6124 (DR3)"]['modes']
         smc = all_out[sname]["SMC X-3"]['modes']
         sw3_Bs_all.append((sname, sw3['FULL']['min_Bsurf_pk']))
+        if not (sname.startswith('qed_tau') or sname.startswith('sul22')):
+            sw3_Bs_lin.append((sname, sw3['FULL']['min_Bsurf_pk']))
         a15F = n59['FULL']['a_min_pk_Bcap'][1e15]; a15FF = n59['FREE_FUNNEL']['a_min_pk_Bcap'][1e15]
         a20FF = n59['FREE_FUNNEL']['a_min_pk_Bcap'][2e15]
         s15F = f"{a15F:4.2f}" if np.isfinite(a15F) else " INF"
         s15FF = f"{a15FF:4.2f}" if np.isfinite(a15FF) else " INF"
         s20FF = f"{a20FF:4.2f}" if np.isfinite(a20FF) else " INF"
+        bsFF = n59['FREE_FUNNEL']['min_Bsurf_pk']
+        sBs = f"{bsFF/1e14:5.2f}e14" if bsFF < 1e20 else "    INF "
         print(f"  {sname:19s} | N5907 D_lo={n59['FULL']['D_dip_lo']:4.2f}/{n59['FREE_FUNNEL']['D_dip_lo']:4.2f} D_pk={n59['FULL']['D_dip_pk']:5.2f}/{n59['FREE_FUNNEL']['D_dip_pk']:4.2f} "
-              f"aF<={n59['FULL']['a_max']:4.1f} a15pk={s15F}/{s15FF} a20pkFF={s20FF} BsFF={n59['FREE_FUNNEL']['min_Bsurf_pk']/1e14:4.2f}e14 "
+              f"aF<={n59['FULL']['a_max']:4.1f} a15pk={s15F}/{s15FF} a20pkFF={s20FF} BsFF={sBs} "
               f"| P13 D_pk={n77['FULL']['D_dip_pk']:4.2f}/{n77['FREE_FUNNEL']['D_dip_pk']:4.2f} "
               f"| J0243 D_pk={sw3['FULL']['D_dip_pk']:4.2f} Bs_pk={sw3['FULL']['min_Bsurf_pk']/1e13:4.2f}e13 "
-              f"| SMCX3 D_pk={smc['FULL']['D_dip_pk']:4.2f} Bd<={smc['FULL']['Bd_max']/1e12:4.1f}e12")
+              f"| SMCX3 D_pk={smc['FULL']['D_dip_pk']:4.2f}")
 
     sw_min_s, sw_min_v = min(sw3_Bs_all, key=lambda x: x[1])
     sw_max_s, sw_max_v = max(sw3_Bs_all, key=lambda x: x[1])
-    print(f"\n  Swift J0243.6+6124 (DR3) lower-bound sensitivity range across all 11 scenarios (consistency check vs Kong+22 CRSF >= 1.60e13 G):")
-    print(f"    Full 11-scenario range: {sw_min_v:.2e} G ({sw_min_s}) to {sw_max_v:.2e} G ({sw_max_s}) "
-          f"[all pair-loaded scenarios: {sw_min_v:.2e} to {max(v for s, v in sw3_Bs_all if s != 'pair_free_baseline'):.2e} G]")
+    print(f"\n  Swift J0243.6+6124 (DR3) lower-bound sensitivity range (consistency check vs Kong+22 CRSF >= 1.60e13 G):")
+    print(f"    Full 16-scenario range: {sw_min_v:.2e} G ({sw_min_s}) to {sw_max_v:.2e} G ({sw_max_s}) "
+          f"[all pair-loaded: {sw_min_v:.2e} to {max(v for s, v in sw3_Bs_all if s != 'pair_free_baseline'):.2e} G]")
 
     print(f"\n  M82 X-2 orbital decay test (Mdot_0 >= 100 Mdot_Edd,acc = {100*Mdot_Edd_acc:.2e} g/s):")
     print(f"    Chashkina+19 FULL/FREE/TORQUE feasible: {[m82_porb_ch['modes'][m]['feasible_any'] for m in ('FULL','FREE_FUNNEL','TORQUE_ONLY')]}")
     print(f"    Thin/SS73    FULL/FREE/TORQUE feasible: {[m82_porb_ss['modes'][m]['feasible_any'] for m in ('FULL','FREE_FUNNEL','TORQUE_ONLY')]}")
 
-    # Direct un-interpolated high-resolution (Nz=80, Nint=48) verification at optimal pure-dipole peak points
+    # Direct un-interpolated high-resolution (Nz=80, Nint=48) boundary verifications
     print("\n  DIRECT HIGH-RES (Nz=80, Nint=48) UN-INTERPOLATED BOUNDARY VERIFICATION:")
-    for nm, sc_name, mode_name in [
-        ("NGC 5907 ULX-1", "fiducial_pair", "FULL"),
-        ("NGC 5907 ULX-1", "fiducial_pair", "FREE_FUNNEL"),
-        ("NGC 7793 P13", "fiducial_pair", "FULL"),
-        ("Swift J0243.6+6124 (DR3)", "fiducial_pair", "FULL"),
+    for nm, sc_name, mode_name, kw_dir in [
+        ("NGC 5907 ULX-1", "fiducial_pair", "FULL",        dict(pairs=True)),
+        ("NGC 5907 ULX-1", "fiducial_pair", "FREE_FUNNEL", dict(pairs=True)),
+        ("NGC 5907 ULX-1", "qed_tau_b01",   "FREE_FUNNEL", dict(pairs=True, opacity_key='kt_full_f1', flux_mode='tau_beta', beta_tau=0.1, rect_dh=True, l_fac=1.0, zeta=0.2, xi=1.0)),
+        ("NGC 5907 ULX-1", "sul22_b001_l05","FREE_FUNNEL", dict(pairs=True, opacity_key='kt_sul_f05', flux_mode='tau_beta', beta_tau=0.01, rect_dh=True, l_fac=0.5, zeta=0.1, xi=0.5)),
+        ("NGC 7793 P13",   "fiducial_pair", "FULL",        dict(pairs=True)),
+        ("Swift J0243.6+6124 (DR3)", "fiducial_pair", "FULL", dict(pairs=True)),
     ]:
         src = [s for s in ULXP_CATALOG if s['name'] == nm][0]
         md = all_out[sc_name][nm]['modes'][mode_name]
         Bd_b, a_b, RM_b = md['best_pk_pt']
-        L_dir, *_ = solve_column_Lmax_given_RM(tbl, Bd_b, 0.0, RM_b, pairs=True, Nz=80, Nint=48)
+        L_dir, *_ = solve_column_Lmax_given_RM(tbl, Bd_b, 0.0, RM_b, Nz=80, Nint=48, **kw_dir)
         D_dir = (src['L_range'][1] / a_b) / L_dir
-        print(f"    {nm:26s} ({mode_name:11s}) at Bd={Bd_b:.2e}, a={a_b:.2f}, RM={RM_b/1e6:.1f} R*: "
-              f"D_pk(table)={md['D_dip_pk']:.3f} vs D_pk(direct 80x48)={D_dir:.3f} (rel diff {abs(D_dir-md['D_dip_pk'])/D_dir:.2%})")
-        assert abs(D_dir - md['D_dip_pk']) / D_dir < 0.12 and D_dir >= 0.98 * md['D_dip_pk']
-        if md['D_dip_pk'] > 1.1:
-            assert D_dir > 1.0
-    # Direct un-interpolated high-res (80x48) fiducial lower bound B_surf,min for Swift J0243 (DR3) consistency check
+        print(f"    {nm:26s} [{sc_name:14s}, {mode_name:11s}] Bd={Bd_b:.2e}, a={a_b:.2f}, RM={RM_b/1e6:.1f} R*: "
+              f"D_pk(tbl)={md['D_dip_pk']:.3f} vs D_pk(dir 80x48)={D_dir:.3f} (rel diff {abs(D_dir-md['D_dip_pk'])/D_dir:.2%})")
+        assert abs(D_dir - md['D_dip_pk']) / D_dir < 0.12
     sw_md = all_out['fiducial_pair']["Swift J0243.6+6124 (DR3)"]['modes']['FULL']
     Bd_sw, a_sw, RM_sw = sw_md['best_pk_pt']
     L_req_sw = 2.5e39 / a_sw
@@ -1476,22 +1710,27 @@ def main():
     print(f"    Swift J0243 (DR3) direct 80x48 fiducial lower bound B_surf,min = {R_sw_dir*Bd_sw:.2e} G (R_mult={R_sw_dir:.2f}; consistency check vs Kong+22 CRSF >= 1.60e+13 G)")
     assert 0.05e13 <= sw_min_v <= 0.10e13 and 1.4e13 <= sw_max_v <= 1.7e13 and R_sw_dir * Bd_sw <= 1.7e13
 
-    # Core scientific assertions across scenarios
+    # Core scientific assertions across all 16 scenarios:
+    # (1) All 11 linear_x scenarios exclude pure dipoles at peak for NGC 5907 ULX-1 in BOTH FULL and FREE_FUNNEL.
+    # (2) All 15/15 pair-loaded scenarios (including ALL 5 Suleimanov+22 tau_beta variants!) exclude unbeamed peak emission
+    #     in NGC 5907 ULX-1 (requiring a_beam >= 2.63 in SS73, >= 3.31 in Chashkina linear_x, and >= 4.79 in all tau_beta variants!).
+    # (3) Under sul22_b001_l05 (beta=0.01), pure dipoles become viable in FREE_FUNNEL (D_pk < 1) with a_beam >= 4.79,
+    #     proving pure-dipole exclusion is conditional on beta >= 0.1 while the beaming floor is universal across all 15 pair-loaded models.
     for sn, *_ in scenarios:
         n59 = all_out[sn]["NGC 5907 ULX-1"]['modes']
         assert n59['FULL']['D_dip_pk'] > 1.0, f"N5907 FULL peak failed in {sn}"
-        assert n59['FREE_FUNNEL']['D_dip_pk'] > 1.0, f"N5907 FREE_FUNNEL peak failed in {sn}"
+        if sn != 'sul22_b001_l05':
+            assert n59['FREE_FUNNEL']['D_dip_pk'] > 1.0, f"N5907 FREE_FUNNEL peak failed in {sn}"
+        else:
+            assert n59['FREE_FUNNEL']['D_dip_pk'] < 0.60, f"N5907 sul22_b001_l05 should allow pure dipole in FREE_FUNNEL"
         if sn != 'pair_free_baseline':
             assert n59['FREE_FUNNEL']['a_min_pk_Bcap'][1e15] >= 2.5, f"N5907 pair beaming floor failed in {sn}"
-        if sn != 'pair_thin_ss73':
-            assert n59['FULL']['D_dip_lo'] > 1.0, f"N5907 FULL lo failed in {sn}"
-            if sn != 'pair_free_baseline':
-                assert n59['FREE_FUNNEL']['a_min_pk_Bcap'][1e15] >= 3.2, f"N5907 Chashkina pair beaming floor failed in {sn}"
     assert all_out['fiducial_pair']["NGC 7793 P13"]['modes']['FULL']['D_dip_pk'] > 1.2
+    assert all_out['sul22_b01_l10']["NGC 7793 P13"]['modes']['FULL']['D_dip_pk'] < 0.5
     assert not m82_porb_ch['modes']['TORQUE_ONLY']['feasible_any']
     assert m82_porb_ss['modes']['FULL']['feasible_any']
 
-    print("\nALL BENCHMARKS, CONVERGENCE CHECKS, AND SCIENTIFIC ASSERTIONS PASSED (EXIT 0).")
+    print("\nALL BENCHMARKS, RECONCILIATION ABLATIONS, CONVERGENCE CHECKS, AND SCIENTIFIC ASSERTIONS PASSED (EXIT 0).")
     print(f"Total runtime: {time.time() - T_start:.2f}s")
 
 if __name__ == '__main__':

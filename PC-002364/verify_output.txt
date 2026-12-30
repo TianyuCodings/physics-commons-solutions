@@ -2,25 +2,92 @@
   sqs=   10.0 GeV: |IDR-an|/Im_+ even=2.20e-09, odd=6.18e-04 | sub-thr shift even=2.29e-02, odd=7.78e-05
   sqs=   52.8 GeV: |IDR-an|/Im_+ even=9.47e-10, odd=4.98e-04 | sub-thr shift even=7.70e-04, odd=9.21e-08
   sqs=  541.0 GeV: |IDR-an|/Im_+ even=1.94e-10, odd=2.73e-04 | sub-thr shift even=5.07e-06, odd=5.78e-12
-  sqs= 1960.0 GeV: |IDR-an|/Im_+ even=6.67e-11, odd=1.92e-04 | sub-thr shift even=3.10e-07, odd=2.69e-14
-  sqs=13000.0 GeV: |IDR-an|/Im_+ even=5.00e-13, odd=1.18e-04 | sub-thr shift even=5.24e-09, odd=1.03e-17
+  sqs= 1960.0 GeV: |IDR-an|/Im_+ even=6.67e-11, odd=1.93e-04 | sub-thr shift even=3.10e-07, odd=2.69e-14
+  sqs=13000.0 GeV: |IDR-an|/Im_+ even=5.01e-13, odd=1.18e-04 | sub-thr shift even=5.24e-09, odd=1.03e-17
 
 === MODULE 2: SECONDARY C-ODD REGGEON EXTRACTIONS & ISOSPIN SEPARATION ===
   K+-p (sqs>=5)   : N=103, chi2/dof= 65.70/ 96 | alpha_-(0) = 0.4588 +/- 0.0204
   pn/pbarn (>=5)  : N= 67, chi2/dof= 27.56/ 60 | alpha_-(0) = 0.4646 +/- 0.0430
   pi+-p (sqs>=8)  : N=106, chi2/dof= 83.70/ 99 | alpha_-(0) = 0.4919 +/- 0.0628
   Combined K+-p + pn/pbarn prior: alpha_-(0) = 0.4599 +/- 0.0184 (using conservative 0.460 +/- 0.020)
-  S3 (2 secondary C-odd, Combined): NoOdd=288.75/242 | +aO=1.00: chi2=287.44/241 (dchi2_odd=+1.31, dchi2_3dof=+1.86), C_O=-0.188+/-0.182
-  S4 (Isospin pp/pbarp/pn/pbarn, Combined): NoOdd=359.86/320 (aw=0.467+/-0.020), aO=1.00: C_O=-0.015+/-0.130 (dchi2=+0.01)
+  S3 (2 unconstrained secondary C-odd, Combined, sqs>=5, SEPARATE from <=0.59 list):
+    NoOdd=288.75/242 (am1=0.479, am2=-0.500)
+    +aO=0.70: chi2=286.18/241, dchi2_odd=+2.57 (dchi2_3dof=+3.12), C_O=-2.666+/-314.683, am1=0.697, am2=-0.012
+    +aO=0.80: chi2=286.02/241, dchi2_odd=+2.73 (dchi2_3dof=+3.28), C_O=-0.219+/-0.891, am1=0.700, am2=0.148
+    +aO=0.90: chi2=286.53/241, dchi2_odd=+2.21 (dchi2_3dof=+2.76), C_O=-0.186+/-0.311, am1=0.612, am2=0.105
+    +aO=0.95: chi2=286.87/241, dchi2_odd=+1.88 (dchi2_3dof=+2.43), C_O=-0.151+/-0.128, am1=0.518, am2=-0.500
+    +aO=1.00: chi2=287.44/241, dchi2_odd=+1.31 (dchi2_3dof=+1.86), C_O=-0.188+/-0.182, am1=0.505, am2=-0.500
+  S4 (Isospin pp/pbarp/pn/pbarn, Combined, sqs>=5): NoOdd=359.86/320 (aw=0.467+/-0.020), max dchi2(aO<=1)=+0.039 | aO=1.00: C_O=-0.015+/-0.130 (dchi2=+0.01)
 
-=== MODULE 3: GLOBAL FORWARD t=0 ODDERON BOUNDS (TOTEM, ATLAS, COMBINED, NUISANCE) ===
-  totem    (N=248): NoOdd=279.29/240 (sig13=107.74, rho13=0.1270, am=0.4648+/-0.0124) | aO=1.00: C_O=-0.070+/-0.127 (dchi2=+0.30) | Odd2 free: dchi2=+29.40 (p=1.85e-06, sig_pp-sig_pb=+3.33 mb); K/pn prior: dchi2=+14.66 (p=0.0021)
-  atlas    (N=244): NoOdd=263.33/236 (sig13=103.92, rho13=0.1189, am=0.4649+/-0.0124) | aO=1.00: C_O=-0.098+/-0.127 (dchi2=+0.59) | Odd2 free: dchi2=+13.81 (p=3.18e-03, sig_pp-sig_pb=+2.10 mb); K/pn prior: dchi2=+4.99 (p=0.1728)
-  combined (N=252): NoOdd=289.30/244 (sig13=104.64, rho13=0.1150, am=0.4658+/-0.0124) | aO=1.00: C_O=-0.060+/-0.126 (dchi2=+0.22) | Odd2 free: dchi2=+22.90 (p=4.23e-05, sig_pp-sig_pb=+2.52 mb); K/pn prior: dchi2=+12.25 (p=0.0066)
+=== MODULE 3: GLOBAL FORWARD t=0 ODDERON BOUNDS & ENERGY-CUT SCAN ===
+  3A. Baseline sqrt(s) >= 5 GeV ensembles (ln2, single secondary Reggeon):
+    totem    (N=248): NoOdd=279.29/240 (sig13=107.74, rho13=0.1270, am=0.4648+/-0.0124) | max dchi2(aO<=1)=+0.35, aO=1.00: C_O=-0.070+/-0.127 (dchi2=+0.30) | Odd2 free: +29.40 (p=1.85e-06, dsig=+3.33 mb); K/pn prior: +14.66 (p=0.0021)
+    atlas    (N=244): NoOdd=263.33/236 (sig13=103.92, rho13=0.1189, am=0.4649+/-0.0124) | max dchi2(aO<=1)=+0.59, aO=1.00: C_O=-0.098+/-0.127 (dchi2=+0.59) | Odd2 free: +13.81 (p=3.18e-03, dsig=+2.10 mb); K/pn prior: +4.99 (p=0.1728)
+    combined (N=252): NoOdd=289.30/244 (sig13=104.64, rho13=0.1150, am=0.4658+/-0.0124) | max dchi2(aO<=1)=+0.30, aO=1.00: C_O=-0.060+/-0.126 (dchi2=+0.22) | Odd2 free: +22.90 (p=4.23e-05, dsig=+2.52 mb); K/pn prior: +12.25 (p=0.0066)
+    Comb+nuis (sqs>=5): NoOdd=274.69/244 (N_T=1.0486+/-0.0139, N_A=1.0076+/-0.0110) | max dchi2(aO<=1)=+0.34, aO=1.00: C_O=-0.069+/-0.126 (dchi2=+0.29) | Odd2=+21.44
 
-  Exact profile-chi2 95% CL bounds (Combined, ln2, sqs>=5 GeV) & transport to 1.96 TeV:
-    aO=0.650: C_O=-0.0013+/-0.0088 (dchi2=+0.02) | 95%CL [-0.0408, +0.0112] mb | C_O>0 95%UL=0.0098 mb (drho<0.00008) | |F_O(1.96T,0)/s|<=0.1533 mb
-    aO=0.700: C_O=-0.0025+/-0.0108 (dchi2=+0.05) | 95%CL [-0.0334, +0.0154] mb | C_O>0 95%UL=0.0131 mb (drho<0.00011) | |F_O(1.96T,0)/s|<=0.1038 mb
+  3B. Robustness at sqrt(s) >= 5 GeV (5 C-even baselines WITH Odderon, raw PDG, cosmic rays, TOTEM rho13=0.10):
+    Combined Pomeron=ln1    : NoOdd=290.72/245 | max dchi2(aO<=1)=+0.53 | aO=1.00: C_O=-0.084+/-0.126 (dchi2=+0.44)
+    Combined Pomeron=pole   : NoOdd=318.93/245 | max dchi2(aO<=1)=+0.36 | aO=1.00: C_O=+0.010+/-0.125 (dchi2=+0.01)
+    Combined Pomeron=two_pom: NoOdd=290.08/243 | max dchi2(aO<=1)=+0.32 | aO=1.00: C_O=-0.061+/-0.128 (dchi2=+0.23)
+    Combined ln^1.0        : NoOdd=290.72/245 (rho13=0.1088) | max dchi2(aO<=1)=+0.53 | aO=1.00: C_O=-0.084+/-0.126 (dchi2=+0.44)
+    Combined ln^1.5        : NoOdd=288.87/244 (rho13=0.1145) | max dchi2(aO<=1)=+0.31 | aO=1.00: C_O=-0.060+/-0.126 (dchi2=+0.23)
+    Combined ln^2.0        : NoOdd=289.95/244 (rho13=0.1189) | max dchi2(aO<=1)=+0.21 | aO=1.00: C_O=-0.046+/-0.126 (dchi2=+0.14)
+    Combined ln^gamma(free): NoOdd=288.86/243 (rho13=0.1150, g=1.531) | max dchi2(aO<=1)=+0.30 | aO=1.00: C_O=-0.060+/-0.127 (dchi2=+0.22)
+    totem    ln^gamma check: ln^1.0 max dchi2=+0.73 | free(g=1.82) max dchi2=+0.36
+    atlas    ln^gamma check: ln^1.0 max dchi2=+0.88 | free(g=1.70) max dchi2=+0.61
+    Raw PDG LHC (no CR)  (N=254): NoOdd=292.40/246 | max dchi2(aO<=1)=+0.30 | aO=1.00: C_O=-0.059+/-0.126 (dchi2=+0.22)
+    Dedup + Cosmic Rays  (N=266): NoOdd=291.19/258 | max dchi2(aO<=1)=+0.30 | aO=1.00: C_O=-0.059+/-0.126 (dchi2=+0.22)
+    TOTEM rho13=0.10     (N=248): NoOdd=272.63/240 | max dchi2(aO<=1)=+0.45 | aO=1.00: C_O=-0.084+/-0.127 (dchi2=+0.44)
+
+  3C. Energy-cut scan (sqrt(s)_min = 5, 7, 10, 19 GeV; free alpha_- vs K/pn prior 0.460+/-0.020):
+    --- sqrt(s)_min = 5 GeV ---
+      totem    (N=248) [free ]: max dchi2=+0.35 (@aO=0.950) | aO=1.00: dchi2=+0.30, C_O=-0.070+/-0.127, am=0.469
+      totem    (N=248) [prior]: max dchi2=+0.22 (@aO=0.985) | aO=1.00: dchi2=+0.21, C_O=-0.055+/-0.120, am=0.466
+      atlas    (N=244) [free ]: max dchi2=+0.59 (@aO=1.000) | aO=1.00: dchi2=+0.59, C_O=-0.098+/-0.127, am=0.471
+      atlas    (N=244) [prior]: max dchi2=+0.44 (@aO=1.000) | aO=1.00: dchi2=+0.44, C_O=-0.080+/-0.120, am=0.467
+      combined (N=252) [free ]: max dchi2=+0.30 (@aO=0.950) | aO=1.00: dchi2=+0.22, C_O=-0.060+/-0.126, am=0.469
+      combined (N=252) [prior]: max dchi2=+0.16 (@aO=0.950) | aO=1.00: dchi2=+0.14, C_O=-0.044+/-0.120, am=0.466
+      comb+nui (N=252) [free ]: max dchi2=+0.34 (@aO=0.950) | aO=1.00: dchi2=+0.29, C_O=-0.069+/-0.126
+      comb+nui (N=252) [prior]: max dchi2=+0.20 (@aO=0.985) | aO=1.00: dchi2=+0.19, C_O=-0.053+/-0.120
+    --- sqrt(s)_min = 7 GeV ---
+      totem    (N=211) [free ]: max dchi2=+2.81 (@aO=0.900) | aO=1.00: dchi2=+2.34, C_O=-0.218+/-0.144, am=0.482
+      totem    (N=211) [prior]: max dchi2=+1.82 (@aO=0.985) | aO=1.00: dchi2=+1.78, C_O=-0.175+/-0.132, am=0.471
+      atlas    (N=207) [free ]: max dchi2=+3.19 (@aO=0.950) | aO=1.00: dchi2=+3.15, C_O=-0.254+/-0.144, am=0.485
+      atlas    (N=207) [prior]: max dchi2=+2.40 (@aO=1.000) | aO=1.00: dchi2=+2.40, C_O=-0.204+/-0.132, am=0.473
+      combined (N=215) [free ]: max dchi2=+2.74 (@aO=0.900) | aO=1.00: dchi2=+2.24, C_O=-0.213+/-0.143, am=0.479
+      combined (N=215) [prior]: max dchi2=+1.83 (@aO=0.985) | aO=1.00: dchi2=+1.77, C_O=-0.175+/-0.131, am=0.470
+      comb+nui (N=215) [free ]: max dchi2=+2.75 (@aO=0.900) | aO=1.00: dchi2=+2.40, C_O=-0.221+/-0.143
+      comb+nui (N=215) [prior]: max dchi2=+1.91 (@aO=0.985) | aO=1.00: dchi2=+1.88, C_O=-0.181+/-0.131
+    --- sqrt(s)_min = 10 GeV ---
+      totem    (N=164) [free ]: max dchi2=+6.22 (@aO=0.800) | aO=1.00: dchi2=+4.29, C_O=-0.413+/-0.224, am=0.541
+      totem    (N=164) [prior]: max dchi2=+1.22 (@aO=1.000) | aO=1.00: dchi2=+1.22, C_O=-0.158+/-0.146, am=0.477
+      atlas    (N=160) [free ]: max dchi2=+6.17 (@aO=0.850) | aO=1.00: dchi2=+5.40, C_O=-0.485+/-0.229, am=0.551
+      atlas    (N=160) [prior]: max dchi2=+1.50 (@aO=1.000) | aO=1.00: dchi2=+1.50, C_O=-0.179+/-0.146, am=0.479
+      combined (N=168) [free ]: max dchi2=+4.96 (@aO=0.800) | aO=1.00: dchi2=+3.01, C_O=-0.336+/-0.218, am=0.530
+      combined (N=168) [prior]: max dchi2=+0.78 (@aO=0.985) | aO=1.00: dchi2=+0.77, C_O=-0.124+/-0.145, am=0.475
+      comb+nui (N=168) [free ]: max dchi2=+4.98 (@aO=0.800) | aO=1.00: dchi2=+3.31, C_O=-0.355+/-0.219
+      comb+nui (N=168) [prior]: max dchi2=+0.87 (@aO=1.000) | aO=1.00: dchi2=+0.87, C_O=-0.132+/-0.145
+    --- sqrt(s)_min = 19 GeV ---
+      totem    (N=108) [free ]: max dchi2=+4.59 (@aO=0.800) | aO=1.00: dchi2=+1.67, C_O=-0.390+/-0.391, am=0.575
+      totem    (N=108) [prior]: max dchi2=+0.27 (@aO=0.650) | aO=1.00: dchi2=+0.17, C_O=-0.087+/-0.226, am=0.467
+      atlas    (N=104) [free ]: max dchi2=+5.17 (@aO=0.800) | aO=1.00: dchi2=+3.13, C_O=-0.570+/-0.417, am=0.605
+      atlas    (N=104) [prior]: max dchi2=+0.46 (@aO=1.000) | aO=1.00: dchi2=+0.46, C_O=-0.146+/-0.226, am=0.469
+      combined (N=112) [free ]: max dchi2=+3.70 (@aO=0.800) | aO=1.00: dchi2=+0.95, C_O=-0.280+/-0.374, am=0.561
+      combined (N=112) [prior]: max dchi2=+0.34 (@aO=0.650) | aO=1.00: dchi2=+0.03, C_O=-0.035+/-0.225, am=0.467
+      comb+nui (N=112) [free ]: max dchi2=+3.78 (@aO=0.800) | aO=1.00: dchi2=+1.22, C_O=-0.322+/-0.380
+      comb+nui (N=112) [prior]: max dchi2=+0.37 (@aO=0.650) | aO=1.00: dchi2=+0.06, C_O=-0.051+/-0.225
+    One-sided rho-lowering check (C_O >= 0) across ALL cuts, modes, priors: max dchi2(C_O>=0) = +0.345
+
+  3D. Residual diagnosis of negative-C_O pull at sqrt(s)_min = 7 and 10 GeV (Combined, aO=1.00):
+    sqs>= 7.0 [free ] (dchi2=+2.24, C_O=-0.213): pp_rho[<19]=+2.45, pp_rho[>=2T]=-0.60, pb_sig[19-100]=+1.74
+    sqs>= 7.0 [prior] (dchi2=+1.77, C_O=-0.175): pp_rho[<19]=+2.36, pp_rho[>=2T]=-0.38, pb_sig[19-100]=+0.80
+    sqs>=10.0 [free ] (dchi2=+3.01, C_O=-0.336): pp_rho[<19]=+1.56, pp_rho[>=2T]=-3.02, pb_sig[19-100]=+3.79
+    sqs>=10.0 [prior] (dchi2=+0.77, C_O=-0.124): pp_rho[<19]=+1.03, pp_rho[>=2T]=-1.01, pb_sig[19-100]=+0.66
+
+  3E. Exact profile-chi2 95% CL bounds (Combined, ln2, sqs >= 5 GeV, free alpha_-):
+    aO=0.650: C_O=-0.0013+/-0.0088 (dchi2=+0.02) | 95%CL [-0.0408, +0.0112] mb | C_O>0 95%UL=0.0098 mb (drho<0.00008) | |F_O(1.96T,0)/s|<=0.1534 mb
+    aO=0.700: C_O=-0.0025+/-0.0108 (dchi2=+0.05) | 95%CL [-0.0334, +0.0153] mb | C_O>0 95%UL=0.0131 mb (drho<0.00011) | |F_O(1.96T,0)/s|<=0.1039 mb
     aO=0.800: C_O=-0.0087+/-0.0211 (dchi2=+0.17) | 95%CL [-0.0553, +0.0306] mb | C_O>0 95%UL=0.0256 mb (drho<0.00023) | |F_O(1.96T,0)/s|<=0.1178 mb
     aO=0.850: C_O=-0.0155+/-0.0317 (dchi2=+0.24) | 95%CL [-0.0824, +0.0450] mb | C_O>0 95%UL=0.0377 mb (drho<0.00035) | |F_O(1.96T,0)/s|<=0.1454 mb
     aO=0.900: C_O=-0.0268+/-0.0493 (dchi2=+0.29) | 95%CL [-0.1279, +0.0685] mb | C_O>0 95%UL=0.0576 mb (drho<0.00054) | |F_O(1.96T,0)/s|<=0.1867 mb
@@ -28,36 +95,67 @@
     aO=0.985: C_O=-0.0557+/-0.1094 (dchi2=+0.26) | 95%CL [-0.2742, +0.1581] mb | C_O>0 95%UL=0.1323 mb (drho<0.00126) | |F_O(1.96T,0)/s|<=0.2902 mb
     aO=1.000: C_O=-0.0597+/-0.1263 (dchi2=+0.22) | 95%CL [-0.3114, +0.1875] mb | C_O>0 95%UL=0.1563 mb (drho<0.00149) | |F_O(1.96T,0)/s|<=0.3114 mb
 
-  Secondary Reggeon control on Odd1 (ln s double pole) at sqs_min = 5, 10, 19 GeV:
-    totem    sqs>= 5.0: free_am Odd1 dchi2=+1.61 (am=0.501) | K/pn prior Odd1 dchi2=+0.44 (am=0.472)
-    totem    sqs>=10.0: free_am Odd1 dchi2=+17.31 (am=0.766) | K/pn prior Odd1 dchi2=+1.22 (am=0.477)
-    totem    sqs>=19.0: free_am Odd1 dchi2=+22.04 (am=0.850) | K/pn prior Odd1 dchi2=+0.93 (am=0.471)
-    atlas    sqs>= 5.0: free_am Odd1 dchi2=+0.69 (am=0.462) | K/pn prior Odd1 dchi2=+0.73 (am=0.461)
-    atlas    sqs>=10.0: free_am Odd1 dchi2=+8.18 (am=0.660) | K/pn prior Odd1 dchi2=+2.50 (am=0.471)
-    atlas    sqs>=19.0: free_am Odd1 dchi2=+10.30 (am=0.844) | K/pn prior Odd1 dchi2=+0.57 (am=0.467)
-    combined sqs>= 5.0: free_am Odd1 dchi2=+2.19 (am=0.503) | K/pn prior Odd1 dchi2=+0.68 (am=0.475)
-    combined sqs>=10.0: free_am Odd1 dchi2=+13.27 (am=0.701) | K/pn prior Odd1 dchi2=+0.90 (am=0.478)
-    combined sqs>=19.0: free_am Odd1 dchi2=+16.47 (am=0.850) | K/pn prior Odd1 dchi2=+1.04 (am=0.471)
+  3F. Energy-cut dependence of profile-chi2 95% CL bounds (Combined, ln2; sqs_min = 5, 7, 10, 19 GeV):
+    --- sqs>= 5.0 GeV [free ] ---
+      aO=0.70: C_O=-0.0025+/-0.0108 (dchi2=+0.05) | 95%CL [-0.0334, +0.0153] | C_O>0 UL=0.0131 (drho<0.00011) | |F_O(1.96T,0)/s|<=0.1039
+      aO=0.90: C_O=-0.0268+/-0.0493 (dchi2=+0.29) | 95%CL [-0.1279, +0.0685] | C_O>0 UL=0.0576 (drho<0.00054) | |F_O(1.96T,0)/s|<=0.1867
+      aO=0.95: C_O=-0.0433+/-0.0784 (dchi2=+0.30) | 95%CL [-0.2012, +0.1094] | C_O>0 UL=0.0920 (drho<0.00088) | |F_O(1.96T,0)/s|<=0.2431
+      aO=1.00: C_O=-0.0597+/-0.1263 (dchi2=+0.22) | 95%CL [-0.3114, +0.1875] | C_O>0 UL=0.1563 (drho<0.00149) | |F_O(1.96T,0)/s|<=0.3114
+    --- sqs>= 5.0 GeV [prior] ---
+      aO=0.70: C_O=+0.0005+/-0.0053 (dchi2=+0.01) | 95%CL [-0.0111, +0.0100] | C_O>0 UL=0.0086 (drho<0.00007) | |F_O(1.96T,0)/s|<=0.0345
+      aO=0.90: C_O=-0.0146+/-0.0423 (dchi2=+0.12) | 95%CL [-0.0996, +0.0677] | C_O>0 UL=0.0561 (drho<0.00053) | |F_O(1.96T,0)/s|<=0.1455
+      aO=0.95: C_O=-0.0289+/-0.0714 (dchi2=+0.16) | 95%CL [-0.1710, +0.1107] | C_O>0 UL=0.0918 (drho<0.00087) | |F_O(1.96T,0)/s|<=0.2066
+      aO=1.00: C_O=-0.0444+/-0.1198 (dchi2=+0.14) | 95%CL [-0.2816, +0.1904] | C_O>0 UL=0.1576 (drho<0.00151) | |F_O(1.96T,0)/s|<=0.2816
+    --- sqs>= 7.0 GeV [free ] ---
+      aO=0.70: C_O=-0.0263+/-0.0226 (dchi2=+2.31) | 95%CL [-0.1179, +0.0053] | C_O>0 UL=0.0084 (drho<0.00007) | |F_O(1.96T,0)/s|<=0.3669
+      aO=0.90: C_O=-0.0963+/-0.0595 (dchi2=+2.74) | 95%CL [-0.2189, +0.0170] | C_O>0 UL=0.0377 (drho<0.00036) | |F_O(1.96T,0)/s|<=0.3196
+      aO=0.95: C_O=-0.1462+/-0.0912 (dchi2=+2.63) | 95%CL [-0.3290, +0.0299] | C_O>0 UL=0.0606 (drho<0.00058) | |F_O(1.96T,0)/s|<=0.3976
+      aO=1.00: C_O=-0.2126+/-0.1430 (dchi2=+2.24) | 95%CL [-0.4937, +0.0654] | C_O>0 UL=0.1025 (drho<0.00098) | |F_O(1.96T,0)/s|<=0.4937
+    --- sqs>= 7.0 GeV [prior] ---
+      aO=0.70: C_O=-0.0030+/-0.0058 (dchi2=+0.26) | 95%CL [-0.0160, +0.0077] | C_O>0 UL=0.0065 (drho<0.00006) | |F_O(1.96T,0)/s|<=0.0497
+      aO=0.90: C_O=-0.0586+/-0.0466 (dchi2=+1.59) | 95%CL [-0.1520, +0.0321] | C_O>0 UL=0.0371 (drho<0.00035) | |F_O(1.96T,0)/s|<=0.2219
+      aO=0.95: C_O=-0.1062+/-0.0785 (dchi2=+1.83) | 95%CL [-0.2612, +0.0474] | C_O>0 UL=0.0605 (drho<0.00058) | |F_O(1.96T,0)/s|<=0.3156
+      aO=1.00: C_O=-0.1751+/-0.1314 (dchi2=+1.77) | 95%CL [-0.4312, +0.0825] | C_O>0 UL=0.1030 (drho<0.00098) | |F_O(1.96T,0)/s|<=0.4312
+    --- sqs>=10.0 GeV [free ] ---
+      aO=0.70: collinear with free am=0.693 (dchi2=+4.95, C_O=-1.308+/-17.1)
+      aO=0.90: C_O=-0.2077+/-0.1185 (dchi2=+4.58) | 95%CL [-0.4805, -0.0152] | C_O>0 UL=0.0456 (drho<0.00043) | |F_O(1.96T,0)/s|<=0.7015
+      aO=0.95: C_O=-0.2697+/-0.1558 (dchi2=+4.00) | 95%CL [-0.5926, -0.0049] | C_O>0 UL=0.0719 (drho<0.00069) | |F_O(1.96T,0)/s|<=0.7160
+      aO=1.00: C_O=-0.3361+/-0.2177 (dchi2=+3.01) | 95%CL [-0.7566, +0.0415] | C_O>0 UL=0.1204 (drho<0.00115) | |F_O(1.96T,0)/s|<=0.7566
+    --- sqs>=10.0 GeV [prior] ---
+      aO=0.70: C_O=+0.0006+/-0.0062 (dchi2=+0.01) | 95%CL [-0.0127, +0.0121] | C_O>0 UL=0.0104 (drho<0.00009) | |F_O(1.96T,0)/s|<=0.0396
+      aO=0.90: C_O=-0.0350+/-0.0498 (dchi2=+0.50) | 95%CL [-0.1344, +0.0608] | C_O>0 UL=0.0526 (drho<0.00050) | |F_O(1.96T,0)/s|<=0.1963
+      aO=0.95: C_O=-0.0713+/-0.0853 (dchi2=+0.72) | 95%CL [-0.2387, +0.0923] | C_O>0 UL=0.0833 (drho<0.00079) | |F_O(1.96T,0)/s|<=0.2884
+      aO=1.00: C_O=-0.1239+/-0.1452 (dchi2=+0.77) | 95%CL [-0.4031, +0.1519] | C_O>0 UL=0.1385 (drho<0.00132) | |F_O(1.96T,0)/s|<=0.4031
+    --- sqs>=19.0 GeV [free ] ---
+      aO=0.70: collinear with free am=0.694 (dchi2=+2.93, C_O=-1.306+/-44.6)
+      aO=0.90: C_O=-0.2920+/-0.2805 (dchi2=+2.78) | 95%CL [-0.9764, +0.0409] | C_O>0 UL=0.0914 (drho<0.00086) | |F_O(1.96T,0)/s|<=1.4255
+      aO=0.95: C_O=-0.3040+/-0.3033 (dchi2=+1.94) | 95%CL [-0.8845, +0.1098] | C_O>0 UL=0.1465 (drho<0.00140) | |F_O(1.96T,0)/s|<=1.0687
+      aO=1.00: C_O=-0.2799+/-0.3743 (dchi2=+0.95) | 95%CL [-0.9170, +0.2672] | C_O>0 UL=0.2545 (drho<0.00243) | |F_O(1.96T,0)/s|<=0.9170
+    --- sqs>=19.0 GeV [prior] ---
+      aO=0.70: C_O=+0.0048+/-0.0110 (dchi2=+0.19) | 95%CL [-0.0178, +0.0260] | C_O>0 UL=0.0226 (drho<0.00019) | |F_O(1.96T,0)/s|<=0.0809
+      aO=0.90: C_O=-0.0158+/-0.0799 (dchi2=+0.04) | 95%CL [-0.1699, +0.1363] | C_O>0 UL=0.1129 (drho<0.00107) | |F_O(1.96T,0)/s|<=0.2480
+      aO=0.95: C_O=-0.0330+/-0.1346 (dchi2=+0.07) | 95%CL [-0.2867, +0.2189] | C_O>0 UL=0.1811 (drho<0.00172) | |F_O(1.96T,0)/s|<=0.3464
+      aO=1.00: C_O=-0.0351+/-0.2253 (dchi2=+0.03) | 95%CL [-0.4448, +0.3735] | C_O>0 UL=0.3097 (drho<0.00296) | |F_O(1.96T,0)/s|<=0.4448
 
-  Combined + LHC nuisance (N_T, N_A): NoOdd=274.69/244 (N_T=1.0486+/-0.0139, N_A=1.0076+/-0.0110) | aO=1.00: C_O=-0.069+/-0.126 (dchi2=+0.29) | Odd2 dchi2=+21.44
+  3G. Secondary Reggeon control on Odd1 (ln s double pole) at sqs_min = 5, 7, 10, 19 GeV:
+    totem    sqs>= 5.0: free Odd1 dchi2=+1.61 (am=0.501) | K/pn prior Odd1 dchi2=+0.44 (am=0.472)
+    totem    sqs>= 7.0: free Odd1 dchi2=+7.24 (am=0.562) | K/pn prior Odd1 dchi2=+2.18 (am=0.479)
+    totem    sqs>=10.0: free Odd1 dchi2=+17.31 (am=0.766) | K/pn prior Odd1 dchi2=+1.22 (am=0.477)
+    totem    sqs>=19.0: free Odd1 dchi2=+22.04 (am=0.850) | K/pn prior Odd1 dchi2=+0.93 (am=0.471)
+    atlas    sqs>= 5.0: free Odd1 dchi2=+0.69 (am=0.462) | K/pn prior Odd1 dchi2=+0.73 (am=0.461)
+    atlas    sqs>= 7.0: free Odd1 dchi2=+3.46 (am=0.505) | K/pn prior Odd1 dchi2=+2.55 (am=0.468)
+    atlas    sqs>=10.0: free Odd1 dchi2=+8.18 (am=0.660) | K/pn prior Odd1 dchi2=+2.50 (am=0.471)
+    atlas    sqs>=19.0: free Odd1 dchi2=+10.30 (am=0.844) | K/pn prior Odd1 dchi2=+0.57 (am=0.467)
+    combined sqs>= 5.0: free Odd1 dchi2=+2.19 (am=0.503) | K/pn prior Odd1 dchi2=+0.68 (am=0.475)
+    combined sqs>= 7.0: free Odd1 dchi2=+6.21 (am=0.544) | K/pn prior Odd1 dchi2=+2.24 (am=0.478)
+    combined sqs>=10.0: free Odd1 dchi2=+13.27 (am=0.701) | K/pn prior Odd1 dchi2=+0.90 (am=0.478)
+    combined sqs>=19.0: free Odd1 dchi2=+16.47 (am=0.850) | K/pn prior Odd1 dchi2=+1.04 (am=0.471)
 
-  Robustness across C-even baselines, raw PDG LHC, and cosmic-ray data (Combined):
-    Pomeron=ln1    : NoOdd=290.72/245 | aO=1.00: C_O=-0.084+/-0.126 (dchi2=+0.44)
-    Pomeron=pole   : NoOdd=318.93/245 | aO=1.00: C_O=+0.010+/-0.125 (dchi2=+0.01)
-    Pomeron=two_pom: NoOdd=290.08/243 | aO=1.00: C_O=-0.061+/-0.128 (dchi2=+0.23)
-    Raw PDG LHC (no CR)  (N=254): NoOdd=292.40/246 | aO=1.00: C_O=-0.059+/-0.126 (dchi2=+0.22)
-    Dedup + Cosmic Rays  (N=266): NoOdd=291.19/258 | aO=1.00: C_O=-0.059+/-0.126 (dchi2=+0.22)
-
-  Supercritical pole contrast (aO=1.20, 1.30) & TOTEM rho13=0.10 & C-even ln^gamma check:
+  3H. Supercritical pole contrast (aO=1.20, 1.30) & 13 TeV eikonal screening:
     totem   : aO=1.20 dchi2=+3.02 (C_O=+1.22+/-0.70) | aO=1.30 dchi2=+11.50 (C_O=+3.34+/-0.99)
     atlas   : aO=1.20 dchi2=+0.09 (C_O=+0.21+/-0.71) | aO=1.30 dchi2=+1.87 (C_O=+1.34+/-0.98)
     combined: aO=1.20 dchi2=+3.36 (C_O=+1.13+/-0.60) | aO=1.30 dchi2=+9.17 (C_O=+2.32+/-0.75)
-    TOTEM rho13=0.10: NoOdd=272.63 | aO=1.00: C_O=-0.084+/-0.127 (dchi2=+0.44) | Odd2 dchi2=+23.44
-    C-even ln^1.0(s) (Combined, No-Odd): chi2=290.72, rho13=0.1088
-    C-even ln^1.5(s) (Combined, No-Odd): chi2=288.87, rho13=0.1145
-    C-even ln^2.0(s) (Combined, No-Odd): chi2=289.95, rho13=0.1189
-
-  Eikonal screening (13 TeV): TOTEM Omega0=2.114, S_O in [0.194, 0.466] | ATLAS Omega0=1.770, S_O in [0.246, 0.510]
+    Eikonal screening (13 TeV): TOTEM Omega0=2.114, S_O in [0.194, 0.466] | ATLAS Omega0=1.770, S_O in [0.246, 0.510]
 
 === MODULE 4: D0+TOTEM DIP-REGION BOUND (1.96 TeV, 0.50 <= |t| <= 0.96 GeV^2) ===
   |t|=0.50: |F_-/s|_min=0.0552 mb (5%CL signed=-0.0102 mb) | F_sec(t,B=0)=1.12e-04 mb
@@ -68,8 +166,15 @@
   |t|=0.80: |F_-/s|_min=0.0256 mb (5%CL signed=-0.0648 mb) | F_sec(t,B=0)=6.48e-06 mb
   |t|=0.88: |F_-/s|_min=0.0032 mb (5%CL signed=-0.0423 mb) | F_sec(t,B=0)=3.03e-06 mb
   |t|=0.96: |F_-/s|_min=0.0156 mb (5%CL signed=-0.0218 mb) | F_sec(t,B=0)=1.42e-06 mb
-  Implied max effective t-slope B_O^eff(1.96 TeV) to reach |t|=0.58 dip (0.0602 mb) from 95%UL at t=0:
-    aO=1.00: B_eff <= 5.67 GeV^-2 | aO=0.90: B_eff <= 3.90 GeV^-2 | aO=0.70: B_eff <= 1.88 GeV^-2
+  Implied max effective t-slope B_O^eff(1.96 TeV) to match |t|=0.58 dip (0.0602 mb) by energy cut:
+    sqs>= 5.0 [free ]: aO=0.70: B<=+1.88 | aO=0.90: B<=+3.90 | aO=0.95: B<=+4.81 | aO=1.00: B<=+5.67
+    sqs>= 5.0 [prior]: aO=0.70: B<=-1.92 | aO=0.90: B<=+3.04 | aO=0.95: B<=+4.25 | aO=1.00: B<=+5.32
+    sqs>= 7.0 [free ]: aO=0.70: B<=+6.23 | aO=0.90: B<=+5.76 | aO=0.95: B<=+6.51 | aO=1.00: B<=+7.26
+    sqs>= 7.0 [prior]: aO=0.70: B<=-0.66 | aO=0.90: B<=+4.50 | aO=0.95: B<=+5.71 | aO=1.00: B<=+6.79
+    sqs>=10.0 [free ]: aO=0.70: collinear | aO=0.90: B<=+8.47 | aO=0.95: B<=+8.54 | aO=1.00: B<=+8.73
+    sqs>=10.0 [prior]: aO=0.70: B<=-1.44 | aO=0.90: B<=+4.08 | aO=0.95: B<=+5.40 | aO=1.00: B<=+6.56
+    sqs>=19.0 [free ]: aO=0.70: collinear | aO=0.90: B<=+10.91 | aO=0.95: B<=+9.92 | aO=1.00: B<=+9.39
+    sqs>=19.0 [prior]: aO=0.70: B<=+1.02 | aO=0.90: B<=+4.88 | aO=0.95: B<=+6.03 | aO=1.00: B<=+6.90
 
 === MODULE 5: PURE-YM HERGLOTZ CONTINUATION BOUNDS (THEOREMS 2A & 2B) ===
   Theorem 2A (Joint 1-- and 3-- trajectory, sharp H_2 bound K1 & relaxed D_2 bound K2):
@@ -94,28 +199,58 @@
       => alpha_P^YM(0) <= 0.929 +/- 0.084 (cf. Meyer 0.93(24)!)
       => For alpha_P(0)=1.08: sigma*ap_P(0) <= 0.0384 (ap_P <= 0.163-0.198 GeV^-2)
 
-=== MODULE 6: FULL-QCD MONOTONIC & BARUT-ZWANZIGER BOUNDS (THEOREM 2C) ===
-  Part A: Non-parametric monotonic Im alpha(t') bound verified against 800-var Highs LP:
-    thr=3pi(0.175)  , q2=0.00: Im_min=0.070465 (LP rel diff=3.94e-16), Gamma_ext=0.139 GeV
-    thr=3pi(0.175)  , q2=0.50: Im_min=0.241328 (LP rel diff=1.15e-16), Gamma_ext=0.436 GeV
-    thr=3pi(0.175)  , q2=0.60: Im_min=0.271052 (LP rel diff=2.05e-16), Gamma_ext=0.482 GeV
-    thr=rho+om(2.43), q2=0.00: Im_min=0.814445 (LP rel diff=0.00e+00), Gamma_ext=1.537 GeV
-    thr=rho+om(2.43), q2=0.50: Im_min=0.943055 (LP rel diff=2.35e-16), Gamma_ext=1.758 GeV
-    thr=rho+om(2.43), q2=0.60: Im_min=0.967556 (LP rel diff=2.29e-16), Gamma_ext=1.800 GeV
+=== MODULE 6: FULL-QCD THEOREM 2C — Im alpha BOUND, COUNTEREXAMPLE & CONDITIONAL WIDTH ===
+  Part A: Exact non-parametric monotonic bound on Im alpha(M^2) ONLY (verified against 800-var Highs LP):
+    thr=3pi(0.175)  , q2=0.00: Im_min=0.070465 (LP rel diff=3.94e-16), single-step Re a'(M^2)=0.12078, Gamma_single_step=0.1389 GeV [NOT a lower bound]
+    thr=3pi(0.175)  , q2=0.50: Im_min=0.241328 (LP rel diff=1.15e-16), single-step Re a'(M^2)=0.13185, Gamma_single_step=0.4358 GeV [NOT a lower bound]
+    thr=3pi(0.175)  , q2=0.60: Im_min=0.271052 (LP rel diff=2.05e-16), single-step Re a'(M^2)=0.13378, Gamma_single_step=0.4824 GeV [NOT a lower bound]
+    thr=rho+om(2.43), q2=0.00: Im_min=0.814445 (LP rel diff=0.00e+00), single-step Re a'(M^2)=0.12615, Gamma_single_step=1.5372 GeV [NOT a lower bound]
+    thr=rho+om(2.43), q2=0.50: Im_min=0.943055 (LP rel diff=2.35e-16), single-step Re a'(M^2)=0.12772, Gamma_single_step=1.7581 GeV [NOT a lower bound]
+    thr=rho+om(2.43), q2=0.60: Im_min=0.967556 (LP rel diff=2.29e-16), single-step Re a'(M^2)=0.12801, Gamma_single_step=1.7996 GeV [NOT a lower bound]
 
-  Part B: Barut-Zwanziger threshold dispersion integrals (t0 = 9 m_pi^2, M3=4.20, a0=0.95, ap(0)=0.25):
-    beta=0.5, Lam=1.0 GeV: ap_inf=0.1135, Im(t3)=0.478, Gamma=1.002 GeV (G/M=0.24)
-    beta=1.0, Lam=1.0 GeV: ap_inf=0.1081, Im(t3)=0.730, Gamma=1.605 GeV (G/M=0.38)
-    beta=1.0, Lam=2.0 GeV: ap_inf=0.0979, Im(t3)=0.987, Gamma=2.350 GeV (G/M=0.56)
-    beta=1.0, Lam=3.0 GeV: ap_inf=0.0854, Im(t3)=1.197, Gamma=3.091 GeV (G/M=0.74)
-    beta=1.0, Lam=4.0 GeV: ap_inf=0.0723, Im(t3)=1.363, Gamma=3.758 GeV (G/M=0.89)
-    beta=1.5, Lam=1.0 GeV: ap_inf=0.1012, Im(t3)=0.979, Gamma=2.287 GeV (G/M=0.54)
-    beta=1.5, Lam=2.0 GeV: ap_inf=0.0704, Im(t3)=1.617, Gamma=4.896 GeV (G/M=1.17)
-    beta=1.5, Lam=3.0 GeV: ap_inf=0.0196, Im(t3)=2.314, Gamma=10.604 GeV (G/M=2.52)
+  Part B: Reviewer Request 1 two-step counterexample proving inf Gamma_NWA = 0 without a Re a'(M^2) cap:
+    Threshold 3pi(0.175): (exact Im_min = 0.27105)
+      Reviewer ex (t2=1.1 M^2, h2=1.0): b=0.10005, h1=0.32648 (>=Im_min), Re a'(M^2)=0.27455, Gamma_NWA=0.2831 GeV | Sheet-II pole: M_p=4.2345, Gamma_pole=0.2812 GeV
+      Shrinking step (delta=5.0e-02, h2=0.50): b=0.11447, h1=0.30984, Re a'(M^2)=  0.289, Gamma_NWA=0.25503 GeV
+      Shrinking step (delta=1.0e-02, h2=0.20): b=0.12428, h1=0.29779, Re a'(M^2)=  0.480, Gamma_NWA=0.14779 GeV
+      Shrinking step (delta=1.0e-03, h2=0.10): b=0.12806, h1=0.29278, Re a'(M^2)=  1.927, Gamma_NWA=0.03617 GeV
+      Shrinking step (delta=1.0e-04, h2=0.05): b=0.13166, h1=0.28612, Re a'(M^2)=  9.149, Gamma_NWA=0.00745 GeV
+      Shrinking step (delta=1.0e-05, h2=0.02): b=0.13520, h1=0.27876, Re a'(M^2)= 36.220, Gamma_NWA=0.00183 GeV
+      Finite near-M^2 step (delta=0.001, h2=1.2270): b=0.00789, h1=0.5376, Re a'(M^2)=22.14, Gamma_NWA=0.0058 GeV | Sheet-II pole: M_p=4.2017, Gamma_pole=0.0041 GeV
+    Threshold rho+om(2.43): (exact Im_min = 0.96756)
+      Reviewer ex (t2=1.1 M^2, h2=1.0): b=0.11154, h1=1.16540 (>=Im_min), Re a'(M^2)=0.26761, Gamma_NWA=1.0369 GeV | Sheet-II pole: M_p=4.7504, Gamma_pole=1.1620 GeV
+      Shrinking step (delta=5.0e-02, h2=0.50): b=0.12538, h1=1.10602, Re a'(M^2)=  0.283, Gamma_NWA=0.93157 GeV
+      Shrinking step (delta=1.0e-02, h2=0.20): b=0.13476, h1=1.06301, Re a'(M^2)=  0.473, Gamma_NWA=0.53462 GeV
+      Shrinking step (delta=1.0e-03, h2=0.10): b=0.13836, h1=1.04511, Re a'(M^2)=  1.921, Gamma_NWA=0.12954 GeV
+      Shrinking step (delta=1.0e-04, h2=0.05): b=0.14173, h1=1.02134, Re a'(M^2)=  9.143, Gamma_NWA=0.02660 GeV
+      Shrinking step (delta=1.0e-05, h2=0.02): b=0.14502, h1=0.99508, Re a'(M^2)= 36.214, Gamma_NWA=0.00654 GeV
+      Finite near-M^2 step (delta=0.010, h2=2.0734): b=0.00836, h1=1.9571, Re a'(M^2)=3.71, Gamma_NWA=0.1256 GeV | Sheet-II pole: M_p=4.2411, Gamma_pole=0.0071 GeV
+
+  Part C: Exact CONDITIONAL NWA width bound under explicit added cap Re a'(M^2) <= ap_max (q2=0.60):
+    Threshold 3pi(0.175) (Im_min = 0.27105):
+      Re a'(M^2) <= 0.25 GeV^-2 => Gamma_NWA >= 0.2581 GeV (2-step delta=1e-4 realization: 0.2583 GeV, ratio=1.00072)
+      Re a'(M^2) <= 0.30 GeV^-2 => Gamma_NWA >= 0.2151 GeV (2-step delta=1e-4 realization: 0.2153 GeV, ratio=1.00103)
+      Re a'(M^2) <= 0.50 GeV^-2 => Gamma_NWA >= 0.1291 GeV (2-step delta=1e-4 realization: 0.1294 GeV, ratio=1.00226)
+      Re a'(M^2) <= 0.90 GeV^-2 => Gamma_NWA >= 0.0717 GeV (2-step delta=1e-4 realization: 0.0720 GeV, ratio=1.00473)
+    Threshold rho+om(2.43) (Im_min = 0.96756):
+      Re a'(M^2) <= 0.25 GeV^-2 => Gamma_NWA >= 0.9215 GeV (2-step delta=1e-4 realization: 0.9222 GeV, ratio=1.00075)
+      Re a'(M^2) <= 0.30 GeV^-2 => Gamma_NWA >= 0.7679 GeV (2-step delta=1e-4 realization: 0.7687 GeV, ratio=1.00106)
+      Re a'(M^2) <= 0.50 GeV^-2 => Gamma_NWA >= 0.4607 GeV (2-step delta=1e-4 realization: 0.4618 GeV, ratio=1.00229)
+      Re a'(M^2) <= 0.90 GeV^-2 => Gamma_NWA >= 0.2560 GeV (2-step delta=1e-4 realization: 0.2572 GeV, ratio=1.00476)
+
+  Part D: MODEL-DEPENDENT parametric Barut-Zwanziger / square-root trajectories (t0 = 9 m_pi^2, M3=4.20, a0=0.95, ap(0)=0.25):
+    beta=0.5, Lam=1.0 GeV: ap_inf=0.1135, Re a'(M^2)=0.1135, Im(t3)=0.478, Gamma_NWA=1.002 GeV (G/M=0.24)
+    beta=1.0, Lam=1.0 GeV: ap_inf=0.1081, Re a'(M^2)=0.1083, Im(t3)=0.730, Gamma_NWA=1.605 GeV (G/M=0.38)
+    beta=1.0, Lam=2.0 GeV: ap_inf=0.0979, Re a'(M^2)=0.1000, Im(t3)=0.987, Gamma_NWA=2.350 GeV (G/M=0.56)
+    beta=1.0, Lam=3.0 GeV: ap_inf=0.0854, Re a'(M^2)=0.0922, Im(t3)=1.197, Gamma_NWA=3.091 GeV (G/M=0.74)
+    beta=1.0, Lam=4.0 GeV: ap_inf=0.0723, Re a'(M^2)=0.0863, Im(t3)=1.363, Gamma_NWA=3.758 GeV (G/M=0.89)
+    beta=1.5, Lam=1.0 GeV: ap_inf=0.1012, Re a'(M^2)=0.1019, Im(t3)=0.979, Gamma_NWA=2.287 GeV (G/M=0.54)
+    beta=1.5, Lam=2.0 GeV: ap_inf=0.0704, Re a'(M^2)=0.0786, Im(t3)=1.617, Gamma_NWA=4.896 GeV (G/M=1.17)
+    beta=1.5, Lam=3.0 GeV: ap_inf=0.0196, Re a'(M^2)=0.0520, Im(t3)=2.314, Gamma_NWA=10.604 GeV (G/M=2.52)
     beta=1.5, Lam=4.0 GeV: INFEASIBLE (ap_inf=-0.0536 < 0)
-    beta=2.0, Lam=1.0 GeV: ap_inf=0.0932, Im(t3)=1.220, Gamma=3.066 GeV (G/M=0.73)
-    beta=2.0, Lam=2.0 GeV: ap_inf=0.0293, Im(t3)=2.363, Gamma=11.207 GeV (G/M=2.67)
+    beta=2.0, Lam=1.0 GeV: ap_inf=0.0932, Re a'(M^2)=0.0948, Im(t3)=1.220, Gamma_NWA=3.066 GeV (G/M=0.73)
+    beta=2.0, Lam=2.0 GeV: ap_inf=0.0293, Re a'(M^2)=0.0502, Im(t3)=2.363, Gamma_NWA=11.207 GeV (G/M=2.67)
     beta=2.0, Lam=3.0 GeV: INFEASIBLE (ap_inf=-0.1190 < 0)
     beta=2.0, Lam=4.0 GeV: INFEASIBLE (ap_inf=-0.4867 < 0)
 
-ALL VERIFICATION CHECKS PASSED (elapsed: 28.20 s).
+ALL VERIFICATION CHECKS PASSED (elapsed: 61.90 s).

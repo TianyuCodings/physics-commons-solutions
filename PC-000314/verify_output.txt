@@ -1,7 +1,7 @@
-============================================================================================
-VERIFICATION OF PC-000314 (ISSUE #11541 REVISION): COHERENT TRANSPORT BOUNDS IN MICROTUBULES
+==============================================================================================
+VERIFICATION OF PC-000314 (ISSUE #11541 ROUND 2): COHERENT TRANSPORT BOUNDS IN MICROTUBULES
 T = 310.0 K | k_B T = 215.46 cm^-1 | k_B T / h = 6.459 THz
-============================================================================================
+==============================================================================================
 
 [SECTION 1] KRAMERS-KRONIG / ONSAGER-PEKAR BOUND ON DYNAMIC DIPOLAR SOLVATION
   Onsager factor [f_Ons(e0)-f_Ons(e_inf)]: bulk(78.4)=0.63978 / Wang>4nm(74)=0.63866 -> Wang(1030)=0.65734 (+2.74% / +2.92%)
@@ -21,7 +21,7 @@ T = 310.0 K | k_B T = 215.46 cm^-1 | k_B T / h = 6.459 THz
     eps_0= 5000.0 | lam=1169.4 cm^-1 | tau_E=   66.02 fs | tau_FID= 7.15 fs | tau_echo= 24.31 fs
     eps_0=50000.0 | lam=1169.9 cm^-1 | tau_E=    6.60 fs | tau_FID= 5.95 fs | tau_echo=  9.15 fs
 
-[SECTION 2] QED / STRICKLER-BERG COUPLING AUDIT & CUMULANT COHERENCE BOUNDS
+[SECTION 2] QED / STRICKLER-BERG COUPLING AUDIT & CUMULANT (J=0) COHERENCE BOUNDS
   Babcock/Celardo 6.0 D vacuum check: gamma=0.00273 cm^-1, tau_rad=1.944 ns, f_osc=0.6045
   Absorption f=0.10 -> mu_tr=2.44 D | tau_rad(H2O,350nm,bare/Lor)=17.22/10.87 ns | J/J_6D(vac/prot)=0.165/0.079
   Absorption f=0.15 -> mu_tr=2.99 D | tau_rad(H2O,350nm,bare/Lor)=11.48/ 7.24 ns | J/J_6D(vac/prot)=0.248/0.118
@@ -30,13 +30,14 @@ T = 310.0 K | k_B T = 215.46 cm^-1 | k_B T / h = 6.459 THz
   Tubulin Stokes shift (308-310 nm nonpolar -> 330-335 nm Trp-sel.): lam_env in [977.5, 1308.4] cm^-1 (Babcock 327 nm -> >= 838.5 cm^-1)
   Total abs-em Stokes shift (280 nm -> 327 / 330-335 nm): 5133.2 / [5411.3, 5863.5] cm^-1
   1JFF/3JAK dipole ceilings (6D, vac, |kappa|=2): aW407-bW346 (15.30 A) <= 101.20 cm^-1; inter (13.60 A) <= 144.09 cm^-1
-  Non-Markovian cumulant bounds (multi-component protein-Trp bath, T=310 K; FIRST 1/e crossing):
+  Separate 2nd-order cumulant FID & echo bounds (J=0, multi-component protein-Trp bath, T=310 K; FIRST 1/e crossing):
     Exposed Trp (lam=1300 cm^-1)       : tau_FID= 6.64 fs (w/1588: 3.94 fs) | tau_echo= 19.6 fs (w/1588 first: 8.07 fs; revival pk=0.022 at 35.9 fs (<1/e))
     Tubulin mid (lam=1000 cm^-1)       : tau_FID= 7.91 fs (w/1588: 4.24 fs) | tau_echo= 33.6 fs (w/1588 first: 8.38 fs; revival pk=0.218 at 37.8 fs (<1/e))
     Buried conserv. (lam=850 cm^-1)    : tau_FID= 8.67 fs (w/1588: 4.37 fs) | tau_echo= 46.6 fs (w/1588 first: 8.45 fs; revival pk=0.430 at 38.9 fs (>1/e, last 43.6 fs))
     Extreme sheltered (lam=500 cm^-1)  : tau_FID=11.38 fs (w/1588: 4.67 fs) | tau_echo= 59.3 fs (w/1588 first: 8.48 fs; revival pk=0.570 at 39.5 fs (>1/e, last 47.6 fs))
-  Physiological tubulin echo range w/1588 (first 1/e crossing): [8.07, 8.45] fs
-  Intramolecular mode sensitivity on FID & first-crossing echo (confirming 1588-only is conservative):
+  Cumulant FID ranges (lam_env in [850, 1300]): solvent-only [6.64, 8.67] fs | w/1588 mode [3.94, 4.37] fs
+  Cumulant echo range w/1588 (first 1/e crossing): [8.07, 8.45] fs
+  Intramolecular mode sensitivity on cumulant FID & first-crossing echo (1588-only is conservative):
     Tubulin mid (lam=1000 cm^-1)     | Model A: 1588 only (lam_in=794)        | tau_FID=4.24 fs | tau_echo(1st)=8.38 fs
     Tubulin mid (lam=1000 cm^-1)     | Model B: 1588+750 (lam_in=966.5)       | tau_FID=4.05 fs | tau_echo(1st)=8.31 fs
     Tubulin mid (lam=1000 cm^-1)     | Model C: 1588+1000[606] (lam_in=1400)  | tau_FID=3.57 fs | tau_echo(1st)=7.92 fs
@@ -44,12 +45,12 @@ T = 310.0 K | k_B T = 215.46 cm^-1 | k_B T / h = 6.459 THz
     Buried conserv. (lam=850 cm^-1)  | Model B: 1588+750 (lam_in=966.5)       | tau_FID=4.17 fs | tau_echo(1st)=8.38 fs
     Buried conserv. (lam=850 cm^-1)  | Model C: 1588+1000[606] (lam_in=1400)  | tau_FID=3.65 fs | tau_echo(1st)=7.98 fs
 
-[SECTION 3] CONVERGED PADE HEOM, PHASE BOUNDARY, & TRANSPARENT KALRA COMPARISON
+[SECTION 3] CONVERGED DRUDE-ONLY PADE HEOM, PHASE BOUNDARY, & TRANSPARENT KALRA AUDIT
   Pade [2/3] accuracy on coth(x/2) over [0.05, 10]: max rel err = 1.005e-04
-  HEOM J=0 vs analytical cumulant (N_ado=614): max err = 1.032e-04, trace err = 1.11e-15
-  HEOM convergence (J=62.82, lam=1000, tc=160): tier diff=9.94e-06, Pade3-vs-4 diff=7.77e-06, min_eig=0.00e+00
+  Drude HEOM J=0 vs analytical cumulant (N_ado=614): max err = 1.032e-04, trace err = 1.11e-15
+  Drude HEOM convergence (J=62.82, lam=1000, tc=160): tier diff=9.94e-06, Pade3-vs-4 diff=7.77e-06, min_eig=0.00e+00
   Forster detailed balance check (dE = k_B T): Drude=2.718973, Drude+1588(damped-cos)=2.696075, Drude+1588(full-BO)=2.719186 (exact e=2.718282)
-  Converged Pade HEOM across physiological parameter box (T=310 K):
+  Converged Drude-bath-only Pade [2/3] HEOM (NO vibrational mode) across physiological parameter box (T=310 K):
     SB screened  (J=10,   lam=1000, tc=160)  | Thop=833.9fs | tau_sup= 7.94fs | ov=0.0000 | maxCl1=0.026 | kF=0.0053/ps | kH/kF= 0.985
     SB vacuum    (J=20,   lam=1000, tc=160)  | Thop=417.0fs | tau_sup= 7.94fs | ov=0.0000 | maxCl1=0.053 | kF=0.0214/ps | kH/kF= 0.940
     Patwa 6D     (J=62.8, lam=1000, tc=160)  | Thop=132.7fs | tau_sup= 7.93fs | ov=0.0000 | maxCl1=0.161 | kF=0.2108/ps | kH/kF= 0.608
@@ -59,7 +60,8 @@ T = 310.0 K | k_B T = 215.46 cm^-1 | k_B T / h = 6.459 THz
     Corr c=0.8   (J=62.8, lam=1000, tc=160)  | Thop=132.7fs | tau_sup=18.22fs | ov=0.0000 | maxCl1=0.337 | kF=2.9295/ps | kH/kF=   -  
     Extreme ceil (J=101.2,lam=1000, tc=160)  | Thop= 82.4fs | tau_sup= 7.94fs | ov=0.0000 | maxCl1=0.249 | kF=0.5469/ps | kH/kF= 0.376
     Craddock FMO (J=60,   lam=35,   tc=50)   | Thop=139.0fs | tau_sup=48.92fs | ov=0.0433 | maxCl1=0.636 | kF=10.9748/ps | kH/kF=   -  
-  Converged HEOM coherent-oscillation phase boundary lambda_crit(J, tau_c) [dE=0, T=310 K, t_max=max(600, 8*T_hop)]:
+  Summary: Drude-only HEOM tau_sup = [7.35, 8.63] fs (c12=0), 18.22 fs (c12=0.8); separate cumulant FID w/1588 = [3.94, 4.37] fs
+  Converged Drude HEOM coherent-oscillation phase boundary lambda_crit(J, tau_c) [dE=0, T=310 K, t_max=max(600, 8*T_hop)]:
     tau_c=  30 fs | J= 10.0:  8.48 cm^-1 (115.2x) | J= 20.0: 18.39 cm^-1 ( 53.2x) | J= 62.8: 61.09 cm^-1 ( 16.0x) | J=101.2: 112.70 cm^-1 (  8.7x)
     tau_c= 160 fs | J= 10.0:  2.14 cm^-1 (456.8x) | J= 20.0:  5.34 cm^-1 (183.2x) | J= 62.8: 36.72 cm^-1 ( 26.6x) | J=101.2: 88.77 cm^-1 ( 11.0x)
     tau_c=1000 fs | J= 10.0:  0.94 cm^-1 (1035.2x) | J= 20.0:  3.48 cm^-1 (280.7x) | J= 62.8: 32.30 cm^-1 ( 30.3x) | J=101.2: 82.84 cm^-1 ( 11.8x)
@@ -108,36 +110,81 @@ T = 310.0 K | k_B T = 215.46 cm^-1 | k_B T / h = 6.459 THz
     OU collective decay N=  8 (J=62.82): tau(l1)=8.23 fs | tau(SR)=8.19 fs | SR(20fs)=1.11 (of 8)
     OU collective decay N=104 (J=62.82): tau(l1)=8.28 fs | tau(SR)=8.19 fs | SR(20fs)=1.79 (of 104)
 
-[SECTION 4] PHASE-SENSITIVE 2D-UV POLARIZATION DISCRIMINATOR & 5-SIGMA SNR BOUNDS
-  Double-crossed <45,-45,90,0> nulling: diag/vib=0.0e+00, FRET=-1.9e-18, R2(60deg)=+0.062500
+[SECTION 4] PHASE-SENSITIVE 2D-UV DISCRIMINATOR (1La-ONLY MODEL + 1La/1Lb CONTAMINATION AUDIT)
+  [4.1] 1La-only double-crossed <45,-45,90,0> nulling: diag/1La-vib=0.0e+00, FRET=-1.9e-18, R2(60deg)=+0.062500
   Mukamel R2 identity err=8.88e-16; J=0 SE-ESA cancellation err=2.08e-17
-  5-sigma matched-filter minimum diagonal SNR (sampling Tw in [2*tau_FWHM, 300 fs], dTw=5 fs):
-  (C_SE-ESA = erf((2J+30)/(2*sqrt(2)*Delta_line)) for HEOM; C_SE-ESA = 0.80 assumed for narrow-line HS benchmarks)
+  1La-only 5-sigma matched-filter minimum diagonal SNR (Tw in [2*tau_FWHM, 300 fs], dTw=5 fs; assuming 1Lb excluded/subtracted):
+  (C_SE-ESA = erf((2J+30)/(2*sqrt(2)*Delta_line)) for Drude HEOM; C_SE-ESA = 0.80 assumed for narrow-line HS benchmarks)
     Pulse FWHM =  7.0 fs (T_ov = 14.0 fs, N_T = 58 delays):
-      Physiol. SB scr (J=10,  lam=1000, tc=160)   | C_se=0.030 | ||C||_2=4.87e-02 | SNR_min(opt)=9.85e+02 | SNR_min(real)=3.24e+04
-      Physiol. 6D     (J=62.8,lam=1000, tc=160)   | C_se=0.094 | ||C||_2=1.23e-01 | SNR_min(opt)=3.91e+02 | SNR_min(real)=4.15e+03
-      Physiol. 6D+vib (J=62.8,lam=1000, +1588)    | C_se=0.094 | ||C||_2=6.40e-02 | SNR_min(opt)=7.50e+02 | SNR_min(real)=7.94e+03
-      Conserv. c=0.8  (J=62.8,lam=1000, c=0.8)    | C_se=0.094 | ||C||_2=7.64e-01 | SNR_min(opt)=6.28e+01 | SNR_min(real)=6.66e+02
-      Craddock HS     (J=60,  gamma*=50 cm^-1)    | C_se=0.800 | ||C||_2=2.84e+00 | SNR_min(opt)=1.69e+01 | SNR_min(real)=2.11e+01
-      Illustr. 300fs  (J=60,  gamma*=17.7 HS)     | C_se=0.800 | ||C||_2=4.19e+00 | SNR_min(opt)=1.15e+01 | SNR_min(real)=1.43e+01
-      Static-only 20ps(J=60,  gamma*=0.265 HS)    | C_se=0.800 | ||C||_2=5.44e+00 | SNR_min(opt)=8.83e+00 | SNR_min(real)=1.10e+01
+      Physiol. SB scr (J=10,  lam=1000, tc=160)   | C_se=0.030 | ||C||_2=4.87e-02 | S_real=1.54e-04 | SNR(opt)=9.85e+02 | SNR(real)=3.24e+04
+      Physiol. 6D     (J=62.8,lam=1000, tc=160)   | C_se=0.094 | ||C||_2=1.23e-01 | S_real=1.21e-03 | SNR(opt)=3.91e+02 | SNR(real)=4.15e+03
+      Physiol. 6D+vib (J=62.8,fact. +1588)        | C_se=0.094 | ||C||_2=6.40e-02 | S_real=6.29e-04 | SNR(opt)=7.50e+02 | SNR(real)=7.94e+03
+      Conserv. c=0.8  (J=62.8,lam=1000, c=0.8)    | C_se=0.094 | ||C||_2=7.64e-01 | S_real=7.51e-03 | SNR(opt)=6.28e+01 | SNR(real)=6.66e+02
+      Craddock HS     (J=60,  gamma*=50 cm^-1)    | C_se=0.800 | ||C||_2=2.84e+00 | S_real=2.36e-01 | SNR(opt)=1.69e+01 | SNR(real)=2.11e+01
+      Illustr. 300fs  (J=60,  gamma*=17.7 HS)     | C_se=0.800 | ||C||_2=4.19e+00 | S_real=3.49e-01 | SNR(opt)=1.15e+01 | SNR(real)=1.43e+01
+      Static-only 20ps(J=60,  gamma*=0.265 HS)    | C_se=0.800 | ||C||_2=5.44e+00 | S_real=4.53e-01 | SNR(opt)=8.83e+00 | SNR(real)=1.10e+01
     Pulse FWHM = 10.0 fs (T_ov = 20.0 fs, N_T = 57 delays):
-      Physiol. SB scr (J=10,  lam=1000, tc=160)   | C_se=0.030 | ||C||_2=4.18e-03 | SNR_min(opt)=1.15e+04 | SNR_min(real)=3.78e+05
-      Physiol. 6D     (J=62.8,lam=1000, tc=160)   | C_se=0.094 | ||C||_2=1.20e-01 | SNR_min(opt)=4.00e+02 | SNR_min(real)=4.23e+03
-      Physiol. 6D+vib (J=62.8,lam=1000, +1588)    | C_se=0.094 | ||C||_2=6.43e-02 | SNR_min(opt)=7.46e+02 | SNR_min(real)=7.91e+03
-      Conserv. c=0.8  (J=62.8,lam=1000, c=0.8)    | C_se=0.094 | ||C||_2=5.54e-01 | SNR_min(opt)=8.66e+01 | SNR_min(real)=9.17e+02
-      Craddock HS     (J=60,  gamma*=50 cm^-1)    | C_se=0.800 | ||C||_2=2.69e+00 | SNR_min(opt)=1.78e+01 | SNR_min(real)=2.23e+01
-      Illustr. 300fs  (J=60,  gamma*=17.7 HS)     | C_se=0.800 | ||C||_2=4.07e+00 | SNR_min(opt)=1.18e+01 | SNR_min(real)=1.47e+01
-      Static-only 20ps(J=60,  gamma*=0.265 HS)    | C_se=0.800 | ||C||_2=5.35e+00 | SNR_min(opt)=8.97e+00 | SNR_min(real)=1.12e+01
+      Physiol. SB scr (J=10,  lam=1000, tc=160)   | C_se=0.030 | ||C||_2=4.18e-03 | S_real=1.32e-05 | SNR(opt)=1.15e+04 | SNR(real)=3.78e+05
+      Physiol. 6D     (J=62.8,lam=1000, tc=160)   | C_se=0.094 | ||C||_2=1.20e-01 | S_real=1.18e-03 | SNR(opt)=4.00e+02 | SNR(real)=4.23e+03
+      Physiol. 6D+vib (J=62.8,fact. +1588)        | C_se=0.094 | ||C||_2=6.43e-02 | S_real=6.32e-04 | SNR(opt)=7.46e+02 | SNR(real)=7.91e+03
+      Conserv. c=0.8  (J=62.8,lam=1000, c=0.8)    | C_se=0.094 | ||C||_2=5.54e-01 | S_real=5.45e-03 | SNR(opt)=8.66e+01 | SNR(real)=9.17e+02
+      Craddock HS     (J=60,  gamma*=50 cm^-1)    | C_se=0.800 | ||C||_2=2.69e+00 | S_real=2.24e-01 | SNR(opt)=1.78e+01 | SNR(real)=2.23e+01
+      Illustr. 300fs  (J=60,  gamma*=17.7 HS)     | C_se=0.800 | ||C||_2=4.07e+00 | S_real=3.39e-01 | SNR(opt)=1.18e+01 | SNR(real)=1.47e+01
+      Static-only 20ps(J=60,  gamma*=0.265 HS)    | C_se=0.800 | ||C||_2=5.35e+00 | S_real=4.46e-01 | SNR(opt)=8.97e+00 | SNR(real)=1.12e+01
     Pulse FWHM = 20.0 fs (T_ov = 40.0 fs, N_T = 53 delays):
-      Physiol. SB scr (J=10,  lam=1000, tc=160)   | C_se=0.030 | ||C||_2=3.38e-03 | SNR_min(opt)=1.42e+04 | SNR_min(real)=4.67e+05
-      Physiol. 6D     (J=62.8,lam=1000, tc=160)   | C_se=0.094 | ||C||_2=8.88e-02 | SNR_min(opt)=5.41e+02 | SNR_min(real)=5.73e+03
-      Physiol. 6D+vib (J=62.8,lam=1000, +1588)    | C_se=0.094 | ||C||_2=5.11e-02 | SNR_min(opt)=9.40e+02 | SNR_min(real)=9.96e+03
-      Conserv. c=0.8  (J=62.8,lam=1000, c=0.8)    | C_se=0.094 | ||C||_2=4.90e-01 | SNR_min(opt)=9.80e+01 | SNR_min(real)=1.04e+03
-      Craddock HS     (J=60,  gamma*=50 cm^-1)    | C_se=0.800 | ||C||_2=2.39e+00 | SNR_min(opt)=2.01e+01 | SNR_min(real)=2.51e+01
-      Illustr. 300fs  (J=60,  gamma*=17.7 HS)     | C_se=0.800 | ||C||_2=3.80e+00 | SNR_min(opt)=1.26e+01 | SNR_min(real)=1.58e+01
-      Static-only 20ps(J=60,  gamma*=0.265 HS)    | C_se=0.800 | ||C||_2=5.10e+00 | SNR_min(opt)=9.41e+00 | SNR_min(real)=1.18e+01
+      Physiol. SB scr (J=10,  lam=1000, tc=160)   | C_se=0.030 | ||C||_2=3.38e-03 | S_real=1.07e-05 | SNR(opt)=1.42e+04 | SNR(real)=4.67e+05
+      Physiol. 6D     (J=62.8,lam=1000, tc=160)   | C_se=0.094 | ||C||_2=8.88e-02 | S_real=8.73e-04 | SNR(opt)=5.41e+02 | SNR(real)=5.73e+03
+      Physiol. 6D+vib (J=62.8,fact. +1588)        | C_se=0.094 | ||C||_2=5.11e-02 | S_real=5.02e-04 | SNR(opt)=9.40e+02 | SNR(real)=9.96e+03
+      Conserv. c=0.8  (J=62.8,lam=1000, c=0.8)    | C_se=0.094 | ||C||_2=4.90e-01 | S_real=4.82e-03 | SNR(opt)=9.80e+01 | SNR(real)=1.04e+03
+      Craddock HS     (J=60,  gamma*=50 cm^-1)    | C_se=0.800 | ||C||_2=2.39e+00 | S_real=1.99e-01 | SNR(opt)=2.01e+01 | SNR(real)=2.51e+01
+      Illustr. 300fs  (J=60,  gamma*=17.7 HS)     | C_se=0.800 | ||C||_2=3.80e+00 | S_real=3.16e-01 | SNR(opt)=1.26e+01 | SNR(real)=1.58e+01
+      Static-only 20ps(J=60,  gamma*=0.265 HS)    | C_se=0.800 | ||C||_2=5.10e+00 | S_real=4.25e-01 | SNR(opt)=9.41e+00 | SNR(real)=1.18e+01
 
-============================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 74.65 s.
-============================================================================================
+  [4.2] Single-residue 1La/1Lb contamination & discrimination audit (Yang 2012, Jaiswal 2022, Albinsson 1992):
+    theta_ab=85.0 deg | I_coh(R2: b,a,b,a)=+0.082700 | I_coh(R1)=-0.082700 | I_coh(incoh IC)=-3.2e-20 | R_intra(mu_b/mu_a=0.40/0.455/0.539)=0.0662/0.0856/0.1201
+    theta_ab=90.0 deg | I_coh(R2: b,a,b,a)=+0.083333 | I_coh(R1)=-0.083333 | I_coh(incoh IC)=9.9e-51 | R_intra(mu_b/mu_a=0.40/0.455/0.539)=0.0667/0.0863/0.1211
+    Single-site 1La/1Lb Drude pure-dephasing lower bound (nonpolar 1Lb, lam=1000, tc=160): tau_FID(1La/1Lb)=11.34 fs vs inter-site 7.95 fs
+    Transform-limited Gaussian pulse bandwidth at 295 nm (red-edge 1La-only selectivity check):
+      FWHM= 7.0 fs -> dnu_FWHM=2102.7 cm^-1 (dlam=18.30 nm at 295 nm)
+      FWHM=10.0 fs -> dnu_FWHM=1471.9 cm^-1 (dlam=12.81 nm at 295 nm)
+      FWHM=20.0 fs -> dnu_FWHM= 736.0 cm^-1 (dlam= 6.40 nm at 295 nm)
+    Broadband single-residue 1La/1Lb signal S_intra = R_intra*||C_ab||_2 (R_intra=0.08626) vs inter-site S_real:
+      FWHM= 7.0 fs (T_ov=14.0 fs, N=58):
+        1La/1Lb Drude-only (11.34 fs)| ||C||_2=0.232 | S_intra=0.0200 | /Phys6D=  16.6x | /SB10=  129.6x | /Craddock=0.084x
+        1La/1Lb T2= 30.0 fs          | ||C||_2=1.178 | S_intra=0.1016 | /Phys6D=  84.3x | /SB10=  659.0x | /Craddock=0.430x
+        1La/1Lb T2= 50.0 fs          | ||C||_2=1.775 | S_intra=0.1531 | /Phys6D= 127.0x | /SB10=  993.2x | /Craddock=0.648x
+        1La/1Lb T2= 70.0 fs          | ||C||_2=2.244 | S_intra=0.1935 | /Phys6D= 160.5x | /SB10= 1255.4x | /Craddock=0.818x
+        1La/1Lb T2=220.0 fs          | ||C||_2=4.289 | S_intra=0.3700 | /Phys6D= 306.9x | /SB10= 2399.8x | /Craddock=1.564x
+      FWHM=10.0 fs (T_ov=20.0 fs, N=57):
+        1La/1Lb Drude-only (11.34 fs)| ||C||_2=0.050 | S_intra=0.0043 | /Phys6D=   3.7x | /SB10=  327.1x | /Craddock=0.019x
+        1La/1Lb T2= 30.0 fs          | ||C||_2=0.964 | S_intra=0.0832 | /Phys6D=  70.4x | /SB10= 6283.6x | /Craddock=0.371x
+        1La/1Lb T2= 50.0 fs          | ||C||_2=1.574 | S_intra=0.1358 | /Phys6D= 115.0x | /SB10=10259.1x | /Craddock=0.605x
+        1La/1Lb T2= 70.0 fs          | ||C||_2=2.059 | S_intra=0.1776 | /Phys6D= 150.4x | /SB10=13419.0x | /Craddock=0.792x
+        1La/1Lb T2=220.0 fs          | ||C||_2=4.166 | S_intra=0.3594 | /Phys6D= 304.3x | /SB10=27147.0x | /Craddock=1.602x
+      FWHM=20.0 fs (T_ov=40.0 fs, N=53):
+        1La/1Lb Drude-only (11.34 fs)| ||C||_2=0.000 | S_intra=0.0000 | /Phys6D=   0.0x | /SB10=    0.1x | /Craddock=0.000x
+        1La/1Lb T2= 30.0 fs          | ||C||_2=0.495 | S_intra=0.0427 | /Phys6D=  48.9x | /SB10= 3992.4x | /Craddock=0.214x
+        1La/1Lb T2= 50.0 fs          | ||C||_2=1.055 | S_intra=0.0910 | /Phys6D= 104.3x | /SB10= 8510.4x | /Craddock=0.457x
+        1La/1Lb T2= 70.0 fs          | ||C||_2=1.547 | S_intra=0.1335 | /Phys6D= 153.0x | /SB10=12478.0x | /Craddock=0.670x
+        1La/1Lb T2=220.0 fs          | ||C||_2=3.773 | S_intra=0.3255 | /Phys6D= 373.0x | /SB10=30427.2x | /Craddock=1.634x
+    Beat-frequency separation: 1JFF inter-site Omega_12 <= 390.1 (SB) / 407.8 (6D) cm^-1 vs 1La/1Lb vibronic 720-750 & 1588 cm^-1 (caveat: |dE_ab| crosses 0 during solvation)
+    Late-delay window Tw in [250, 600 fs] (dTw=5 fs, N=71 delays):
+      1La/1Lb residual (T2= 30.0 fs)         | ||C||_2=4.515e-04 | S_intra=3.894e-05
+      1La/1Lb residual (T2= 50.0 fs)         | ||C||_2=1.583e-02 | S_intra=1.365e-03
+      1La/1Lb residual (T2= 70.0 fs)         | ||C||_2=7.706e-02 | S_intra=6.647e-03
+      1La/1Lb residual (T2=220.0 fs)         | ||C||_2=1.492e+00 | S_intra=1.287e-01
+      Craddock HS     (J=60, gamma*=50)      | ||C||_2=1.127 | S_real=0.0939 | SNR(1-samp)= 53.22 | SNR(MT-ctrl)= 75.27
+      Illustr. 300fs  (J=60, gamma*=17.7)    | ||C||_2=3.221 | S_real=0.2684 | SNR(1-samp)= 18.63 | SNR(MT-ctrl)= 26.34
+      Static-only 20ps(J=60, gamma*=0.265)   | ||C||_2=6.225 | S_real=0.5188 | SNR(1-samp)=  9.64 | SNR(MT-ctrl)= 13.63
+    Late-delay window Tw in [500, 1000 fs] (dTw=5 fs, N=101 delays):
+      1La/1Lb residual (T2= 30.0 fs)         | ||C||_2=1.085e-07 | S_intra=9.361e-09
+      1La/1Lb residual (T2= 50.0 fs)         | ||C||_2=1.066e-04 | S_intra=9.198e-06
+      1La/1Lb residual (T2= 70.0 fs)         | ||C||_2=2.167e-03 | S_intra=1.869e-04
+      1La/1Lb residual (T2=220.0 fs)         | ||C||_2=4.863e-01 | S_intra=4.195e-02
+      Craddock HS     (J=60, gamma*=50)      | ||C||_2=0.326 | S_real=0.0272 | SNR(1-samp)=184.09 | SNR(MT-ctrl)=260.35
+      Illustr. 300fs  (J=60, gamma*=17.7)    | ||C||_2=2.227 | S_real=0.1856 | SNR(1-samp)= 26.94 | SNR(MT-ctrl)= 38.10
+      Static-only 20ps(J=60, gamma*=0.265)   | ||C||_2=7.193 | S_real=0.5994 | SNR(1-samp)=  8.34 | SNR(MT-ctrl)= 11.80
+
+==============================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY in 84.88 s.
+==============================================================================================
