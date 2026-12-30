@@ -1,7 +1,7 @@
-Physics Commons PC-001106 Verification Suite (Revised)
+Physics Commons PC-001106 Verification Suite (Revision Round 2)
 Constants: h/e^2 = 25812.80746 Ohm, kB/e = 86.17333 uV/K, e*kB/h = 3.33839 nA/K, beta_LK = 14.69317 T/K
 ==============================================================================
-THEOREM 1: 2x2 Ioffe-Larkin Magneto-Thermoelectricity & Revised Ceilings
+THEOREM 1: 2x2 Ioffe-Larkin Magneto-Thermoelectricity, Spinon Ceilings & Chargon Audit
 ==============================================================================
 [PASS] 2x2 anisotropic Ioffe-Larkin tensor laws (100 random trials): max err = 2.23e-15
 [PASS] Exact Fourier kernel int x w(x) sin(ax) dx = -pi R_T'(pi a): max err = 1.75e-15
@@ -27,7 +27,7 @@ Global Lorentzian Landau-comb ceiling sup_{T,B,m*,alpha,phi} |S_psi,xx|:
   R_D=0.70 (Gamma/hw=0.0568): max |S| = 1.6917 kB/e =  145.8 uV/K (at z1=1.4598)
   R_D=0.90 (Gamma/hw=0.0168): max |S| = 2.8801 kB/e =  248.2 uV/K (at z1=1.2762)
 
---- Reviewer Point 3A: All-T Variational Entropy Bound H_max(z1) & H_osc(z1) ---
+--- All-T Variational Entropy Bound H_max(z1) & H_osc(z1) ---
 [PASS] Entropy kernel Poisson identity H_u(0) real vs Fourier: max err = 3.33e-16
 [PASS] Exact all-T inequalities max(ln 2, z1/6) < H_max(z1) < ln 2 + z1/6 and H_osc(z1) < ln 2 (500 z1 pts; crossover z1 = 6 ln 2 = 4.1589)
   Tang et al. D1 (F/B = 55.8/8 = 6.975):
@@ -38,33 +38,33 @@ Global Lorentzian Landau-comb ceiling sup_{T,B,m*,alpha,phi} |S_psi,xx|:
     z1= 6.000: H_max=1.0249 => S_ent_max=0.1469 kB/e (12.66 uV/K); H_osc=0.0496 => dS_ent_osc=0.0071 kB/e ( 0.61 uV/K)
     z1=10.000: H_max=1.6675 => S_ent_max=0.2391 kB/e (20.60 uV/K); H_osc=0.0016 => dS_ent_osc=0.0002 kB/e ( 0.02 uV/K)
 
---- Reviewer Point 3B: Arbitrary Hall Angle with Energy-Dependent sigma_xy(E) ---
+--- Arbitrary Hall Angle with Energy-Dependent sigma_xy(E) ---
 [PASS] Exact Pythagorean norm ||S||_op = sqrt(cos^2(th) Sxx0^2 + sin^2(th) Sxy0^2) (100 trials): max err = 3.55e-15
 [PASS] Condition (b): 100 random fixed-sign hw-periodic (sigma_xx(E), sigma_xy(E)) obey ||S||_op <= M_univ(1.5) = 4.4578
 [PASS] Condition (c): Smrcka-Streda IBP identity int x w(x) sigma_xy^Streda = s_psi/(|e|n_psi): err = 1.35e-12
 [PASS] Condition (d): Finite-x_tr SCBA (with E/E_F & Sondheimer cancellation) obeys ||S||_op <= max(M_univ, H_max/(F/b)); max ratio = 0.8572
-[PASS] Necessity counterexample: sign-changing sigma_xy(E) = 10 sgn(E-mu) gives |S_xy| = 13.8628 kB/e = 2 ln(2) A > M_univ(1.5) = 4.4578
+[PASS] Necessity counterexample: sign-changing sigma_xy(E) = 10 sgn(E-mu) gives |S_xy| = 13.8629 kB/e = 2 ln(2) A > M_univ(1.5) = 4.4578
 
-Tang et al. (2024) delta-comb inversion (B = 6 T, T = 2 K; F = 55.8 T):
+Tang et al. (2024) direct spinon-channel delta-comb inversion (B = 6 T, T = 2 K; F = 55.8 T):
   Fig. 2e (4000 uV/K, dT=1.0 mK): |S|= 46.42 kB/e ( 43.4x Lorentz R_D=0.5); delta-comb => hw>=17.08 meV, m*/alpha<=0.0407 me, E_F>=158.9 meV, A2/A1=0.498, A3/A1=0.329, M(5K)/M(2K)=0.369 (4.5K: 0.416)
   Fig. 2e (5000 uV/K, dT=0.8 mK): |S|= 58.02 kB/e ( 54.2x Lorentz R_D=0.5); delta-comb => hw>=21.12 meV, m*/alpha<=0.0329 me, E_F>=196.4 meV, A2/A1=0.498, A3/A1=0.330, M(5K)/M(2K)=0.374 (4.5K: 0.420)
   Fig. 3e (10000 uV/K, dT=1.0 mK): |S|=116.05 kB/e (108.4x Lorentz R_D=0.5); delta-comb => hw>=41.24 meV, m*/alpha<=0.0168 me, E_F>=383.5 meV, A2/A1=0.500, A3/A1=0.333, M(5K)/M(2K)=0.385 (4.5K: 0.431)
 
 Short-circuit L_12 = |I_S|/dT: quantum e*kB/h = 3.3384 nA/K
   Tang D1 obs (I_S=4 pA, dT=0.8-1.0 mK): 4.00-5.00 nA/K = 1.20-1.50 e*kB/h (G_xx = 0.0369 e^2/h)
-  Ioffe-Larkin ceiling (R_D=0.5): 0.1317 nA/K (30.4-38.0x below obs)
+  Direct spinon-channel ceiling L_12^(psi) = G_xx |S_psi,xx| (R_D=0.5): 0.1317 nA/K (30.4-38.0x below obs; at 520 kOhm midpoint: 0.1774 nA/K, 22.6-28.2x)
 
---- Reviewer Point 1: Exact Finite-(omega*tau) Resistivity Bounds & SCBA Ceiling ---
+--- Exact Finite-(omega*tau) Spinon Resistivity Bounds & SCBA Ceiling ---
 [PASS] Drude rho_psi,xx = h/(nu_eff e^2 omega*tau_tr) exceeds h/(2 nu_eff e^2) iff omega*tau_tr < 2 (20x at 0.1); obeys revised AM-GM (h/(2 nu_eff e^2))(1 + 1/(omega*tau_tr)^2)
 [PASS] Elastic scattering bound tau_tr >= (1/2) tau_q verified across 100 random kernels W(theta) >= 0
-[PASS] SCBA exact x_tr-cancellation in (delta rho / rho_0) = 2 <delta nu> across x_tr in [0.05, 50]: max err = 1.59e-09
-[PASS] Universal overlapping-LL SCBA ceiling dRho_pp <= (8/(pi*e*r)) h/(nu_eff e^2): 0.9368 (r=1), 1.8736 (r=1/2)
-       At x_tr = 0.1: background rho_0 = 10 h/(nu e^2), but dRho_pp <= 1.21e-05 (r=1/2) or 1.82e-12 (r=1) h/(nu e^2)
+[PASS] SCBA exact x_tr-cancellation in (delta rho_psi / rho_psi,0) = 2 <delta nu> across x_tr in [0.05, 50]: max err = 1.59e-09
+[PASS] Universal overlapping-LL SCBA spinon ceiling dRho_psi,pp <= (8/(pi*e*r)) h/(nu_eff e^2): 0.9368 (r=1), 1.8736 (r=1/2)
+       At x_tr = 0.1: background rho_psi,0 = 10 h/(nu e^2), but dRho_psi,pp <= 1.21e-05 (r=1/2) or 1.82e-12 (r=1) h/(nu e^2)
   Full nonlinear SCBA T=0 (r=0.5): overlap max=1.0508, separated-LL max=1.1848 [h/(nu_eff e^2)]
   Full nonlinear SCBA T=0 (r=1.0): overlap max=0.8513, separated-LL max=0.6250 [h/(nu_eff e^2)]
   Full nonlinear SCBA T=0 (r=2.0): overlap max=0.5408, separated-LL max=0.3168 [h/(nu_eff e^2)]
 
-Revised uncompensated 2D spinon resistivity ceilings & Tang / Wang discrepancy factors:
+Uncompensated 2D spinon-channel resistivity ceilings vs total observed Tang / Wang amplitudes:
   Tang D1 (B=6T, g=1, r=1.0, x_tr=2.00): AMGM_rev=1.735 kOhm ( 57.6x), Drude=1.388 kOhm ( 72.1x), SdH_univ=2.600 kOhm ( 38.5x), NL_SCBA=2.363 kOhm ( 42.3x)
   Tang D1 (B=6T, g=1, r=0.5, x_tr=1.00): AMGM_rev=2.776 kOhm ( 36.0x), Drude=2.776 kOhm ( 36.0x), SdH_univ=5.200 kOhm ( 19.2x), NL_SCBA=3.288 kOhm ( 30.4x)
   Tang D1 (B=6T, g=2, r=1.0, x_tr=2.00): AMGM_rev=0.867 kOhm (115.3x), Drude=0.694 kOhm (144.1x), SdH_univ=1.300 kOhm ( 76.9x), NL_SCBA=1.181 kOhm ( 84.6x)
@@ -78,9 +78,32 @@ Revised uncompensated 2D spinon resistivity ceilings & Tang / Wang discrepancy f
   Wang #1 (B=8T, g=1, r=0.5, x_tr=0.4260): AMGM_rev=13.833 kOhm (   4338x), Drude=9.975 kOhm (   6015x), SdH_exact=1.832 kOhm (  32753x), SdH_univ=7.961 kOhm (   7537x)
   Wang #1 (B=8T, g=2, r=1.0, x_tr=0.8520): AMGM_rev=2.526 kOhm (  23755x), Drude=2.494 kOhm (  24061x), SdH_exact=0.458 kOhm ( 131014x), SdH_univ=1.990 kOhm (  30147x)
   Wang #1 (B=8T, g=2, r=0.5, x_tr=0.4260): AMGM_rev=6.916 kOhm (   8675x), Drude=4.987 kOhm (  12030x), SdH_exact=0.916 kOhm (  65507x), SdH_univ=3.980 kOhm (  15074x)
-[PASS] Compensated 2-band SCBA: dirty 1/x_tr branch has zero leading DOS oscillation; dRho_pp^comp = 4 (h/(nu_p e^2)) x_tr R_T R_D
-  Wang #1 compensated (g=1; rho_bg = dR/(8 R_T R_D) is g-independent): SCBA requires x_tr >= 153780 (tau_tr/tau_q >= 180502), rho_bg^comp >= 326.7 MOhm > 120 MOhm total (violates rho_phi >= 0!); even 100% mod requires x_tr >= 14121 and +30.0 MOhm B^2 rise
-  Tang D1 compensated (6 T, g=1/2, R_D=0.2079): SCBA requires x_tr >= 43.3/86.7 (tau_tr/tau_q >= 21.7/43.3), rho_bg^comp >= 60.2 kOhm at 6 T -> 107.0 kOhm at 8 T (chargon MR <= -347.0 kOhm); at 8 T alone (R_D=0.3079): x_tr >= 21.9/43.9, rho_bg^comp >= 40.7 kOhm (100% mod at 6 T: x_tr >= 36.0)
+[PASS] Compensated 2-band SCBA: dirty 1/x_tr branch has zero leading DOS oscillation; unequal-(x_e,x_h) high-MR clean branch obeys (|d_e rho|+|d_h rho|)/rho_0 <= 2.000000 = 2
+  Wang #1 compensated spinon-only (f_psi=1, g=1): SCBA requires x_tr >= 153780 (tau_tr/tau_q >= 180502), g-independent rho_psi^comp,bg >= 326.7*f_psi MOhm > 120 MOhm total (violates rho_phi >= 0 whenever f_psi > 36.7% vs 120 MOhm mean, or > 33.7% vs 100 MOhm trough / > 30.3% vs 90 MOhm trough after subtracting 0.5*f_psi*dR); even 100% spinon mod requires x_tr >= 14121 and +30.0 MOhm B^2 rise
+  Tang D1 compensated spinon-only (6 T, g=1/2, R_D=0.2079): SCBA requires x_tr >= 43.3/86.7 (tau_tr/tau_q >= 21.7/43.3), rho_psi^comp,bg >= 60.2 kOhm at 6 T -> 107.0 kOhm at 8 T; at 8 T alone (R_D=0.3079): x_tr >= 21.9/43.9, rho_psi^comp,bg >= 40.7 kOhm (100% mod at 6 T: x_tr >= 36.0)
+
+--- Round-2 Point 1: Chargon-Channel (rho_phi, S_phi) Sensitivity & Bipolar Audit ---
+  Wang #1 activated chargon gap sensitivity (T=1.8 K, kBT=0.15511 meV):
+    2*sinh(dD/kBT)=0.50 => amp dD_phi=0.03839 meV, p-v=0.07677 meV (Rmax/Rmin 160/100..150/90 => p-v=0.0729..0.0792 meV)
+    0.10 meV p-v benchmark: Rmax/Rmin=1.9054, dR_pp/R0=0.6559 (78.71 MOhm); 0.10 meV amp => 165.67 MOhm
+    Thermal-scaling tension (fixed dD=0.03839 meV): dR/R0 = 2.027 (0.5 K), 0.500 (1.8 K), 0.1784 (5 K, 2.80x drop), 0.0891 (10 K, 5.61x drop)
+  Tang D1 activated chargon gap sensitivity (T=2.0 K, kBT=0.17235 meV, R_bg=520 kOhm, dR=100 kOhm):
+    amp dD_phi=0.01655 meV, p-v=0.03309 meV
+  Pure gauge-field LL feedback Delta_pv^(gauge) = (hbar e / 2 m_phi) * Delta b_osc (Wang #1, T=1.8 K, exact p=5->6 jump near 8 T):
+    lam=0.1 (B_jump=8.82 T): du_jump=0.02249, db_pp/alpha=1.093 T (crit m_phi/alpha=0.824 m_e; par alpha=0.9 => db_pp=0.984 T, crit m_phi=0.742 m_e, forced R_bg(8T)/R(0)=1.50x; p=6->7 m_phi=0.449 m_e)
+    lam=0.3 (B_jump=8.61 T): du_jump=0.02955, db_pp/alpha=1.436 T (crit m_phi/alpha=1.083 m_e; par alpha=0.7 => db_pp=1.005 T, crit m_phi=0.758 m_e, forced R_bg(8T)/R(0)=3.26x; p=6->7 m_phi=0.518 m_e)
+    lam=0.5 (B_jump=8.41 T): du_jump=0.03118, db_pp/alpha=1.516 T (crit m_phi/alpha=1.143 m_e; par alpha=0.5 => db_pp=0.758 T, crit m_phi=0.571 m_e, forced R_bg(8T)/R(0)=13.63x; p=6->7 m_phi=0.397 m_e)
+    lam=0.8 (B_jump=8.11 T): du_jump=0.03217, db_pp/alpha=1.563 T (crit m_phi/alpha=1.179 m_e; par alpha=0.2 => db_pp=0.313 T, crit m_phi=0.236 m_e, forced R_bg(8T)/R(0)=25120.50x; p=6->7 m_phi=0.165 m_e)
+  Bipolar activated chargon S_phi(B) near holon-doublon compensation (T=2.0 K):
+    exact comp (D=9, h0=0, h=0.25*sin, sig_h/d=1)        : id_err=2.7e-13, S_phi in [-3983.3, +3983.3] uV/K, A1/A0=6.81e-17, A2/A0=0.400, corr=-0.000
+    detuned (D=9, h0=0.5 meV, h=h0+0.25*sin)             : id_err=5.7e-14, S_phi in [+3983.3, +4312.3] uV/K, A1/A0=1.15e+00, A2/A0=0.368, A2/A1=0.320, corr=-0.000
+    detuned (D=9, h0=1.0 meV, h=h0+0.25*sin)             : id_err=2.1e-14, S_phi in [+3961.2, +4209.7] uV/K, A1/A0=1.17e+00, A2/A0=0.390, A2/A1=0.334, corr=-0.000
+    single-phase lock (D=9+0.01655*cos, h=0.25*cos)      : id_err=2.7e-13, S_phi in [-3975.9, +3990.7] uV/K, A1/A0=7.68e-02, A2/A0=0.398, A2/A1=5.178, corr=-0.000
+    mobility asym sig_h/d=100 at h0=0 (unretuned)        : id_err=1.6e-13, S_phi in [+3299.2, +4510.7] uV/K, A1/A0=1.11e+00, A2/A0=0.320, A2/A1=0.287, corr=-0.000
+    mobility asym sig_h/d=10 retuned to h0*=-0.5kT ln10  : id_err=2.7e-13, S_phi in [-3884.1, +4082.5] uV/K, A1/A0=7.37e-17, A2/A0=0.400, corr=+0.000
+    large-gap quad (D=21.5+0.01655*cos, h=0.07*sin)      : id_err=1.3e-12, S_phi in [-4139.2, +4139.2] uV/K, A1/A0=9.78e-02, A2/A0=0.042, A2/A1=0.434, corr=-0.755
+    large-gap detuned (D=21.5, h0=0.075, h1=0.07)        : id_err=1.3e-12, S_phi in [ +311.8, +7366.7] uV/K, A1/A0=1.85e-01, A2/A0=0.031, A2/A1=0.167, corr=-0.503
+[PASS] Bipolar activated S_phi near compensation verified: sign reversal (+/-3983 uV/K at h0=0), collapse at h0=0.5 meV (0.075 meV at D=21.5 meV), mobility-asymmetry shift, pure-2F rho_phi, and 0/180 deg lock
 
 ==============================================================================
 THEOREM 2: 2D SCS Pinning (Exact T=0,D=0 & Finite-Dingle) & Wang (2021) Audit
@@ -112,8 +135,8 @@ Semiclassical 2D SCS pinning threshold lambda > lambda_min(B, T) [Wang #1: F=48.
   m0=0.20 me, lam=0.5: T_pin(B) = [5.57, 8.33, 10.55, 13.39] K (ratio 8.34T/5.22T = 2.41x)
   m0=0.20 me, lam=0.8: T_pin(B) = [6.74, 9.64, 12.01, 15.06] K (ratio 8.34T/5.22T = 2.23x)
 
---- Reviewer Point 2: Exact T=0, D=0 Jump Field & Finite-Dingle Validity ---
-[PASS] Reviewer test case (T=0, D=0, lam=0.05, p=1): exact formula = 0.676235, direct Fourier min = 0.676235, fixed-min approx = 0.712500 (err 5.36%)
+--- Exact T=0, D=0 Jump Field & Finite-Dingle Strong-Pinning Validity ---
+[PASS] Benchmark (T=0, D=0, lam=0.05, p=1): exact formula = 0.676235, direct Fourier min = 0.676235, fixed-min approx = 0.712500 (err 5.36%)
 [PASS] Exact T=0, D=0 interior-minimum property 1/(p+1) < u_{p+1}* < 1/(p+1/2) < u_p* < 1/p verified across all (lam, p)
 [PASS] Strong-pinning asymptotic error du_B = -(1-lam)^2/(96 lam) * (2p+1)/(p^3 (p+1)^3) verified to < 5%
   lam=0.05, p= 1, D0=0.000 (kappa_p=  0.60): exact=0.676235, approx=0.712500, rel_err=5.363%
@@ -141,8 +164,8 @@ Direct 2D SCS free-energy minimization (clean D=0 & Wang #1 D/F=0.607):
   Wang D/F=0.607, lam=0.3: strong-pin approx F_low/F_high = 1.0458, numerical = 1.0426 (O(lam)=1.0503), chirp=+3.3%, d(1/u_B)=[0.943 0.943 0.975 0.975]
   Wang D/F=0.607, lam=0.5: strong-pin approx F_low/F_high = 1.0892, numerical = 1.0872 (O(lam)=1.0867), chirp=+3.4%, d(1/u_B)=[0.912 0.881 0.943 0.943]
   Wang D/F=0.607, lam=0.8: strong-pin approx F_low/F_high = 1.2058, numerical = 1.2137 (O(lam)=1.1676), chirp=+26.1%, d(1/u_B)=[0.723 0.786 0.818 0.881 0.912]
-  B=8.34 T, lam=0.5, T= 1.8 K: M_osc p-p = 0.03029, pinned DOS_osc p-p = 0.02147 (vs unpinned LK = 0.05373)
-  B=8.34 T, lam=0.5, T=10.0 K: M_osc p-p = 0.02291, pinned DOS_osc p-p = 0.00885 (vs unpinned LK = 0.00936)
+  B=8.34 T, lam=0.5, T= 1.8 K: M_osc p-p = 0.03089, pinned DOS_osc p-p = 0.02154 (vs unpinned LK = 0.05373)
+  B=8.34 T, lam=0.5, T=10.0 K: M_osc p-p = 0.02337, pinned DOS_osc p-p = 0.00908 (vs unpinned LK = 0.00936)
 
 ==============================================================================
 THEOREM 3: Dual-Gate Quantum-Capacitance Electrostatics & Tang et al. Audit
@@ -188,5 +211,5 @@ Bessel gap-suppression factor K_1(2 pi Delta_0 / (hbar omega_c)) [Allocca-Cooper
   MoSe2/WSe2 EI near Mott (Delta0=2.0 meV, B=12 T, m*=0.5 me): hw_c=2.78 meV, x=4.52, K_1(x)=6.898e-03
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 5.25 s.
+ALL CHECKS PASSED SUCCESSFULLY in 7.01 s.
 ==============================================================================

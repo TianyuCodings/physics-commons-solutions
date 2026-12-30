@@ -1,0 +1,30 @@
+# PC-001037: Scalable Quantum Simulation of Real-Time String Breaking in 3+1-Dimensional QCD
+
+**Status:** Partial result (Revision Round 2 for Issue `#11634`). Full derivations, proofs, tables, and references are in [`SOLUTION.md`](SOLUTION.md); point-by-point revision notes are in [`CHANGES.md`](CHANGES.md).
+
+## Summary of Main Results
+
+We construct a fault-tolerant quantum simulation architecture and explicit error-budget analysis for real-time string breaking in $3{+}1$D $SU(3)$ Kogut–Susskind lattice QCD ($N_f = 2$ staggered light quarks, static heavy $Q\bar{Q}$ separated by $R = 1.5\,\mathrm{fm} > r_b \approx 1.25\,\mathrm{fm}$, evolution time $t = 2.0\,\mathrm{fm}/c$, lattice volume $L_{\rm phys} = 5.0\,\mathrm{fm}$):
+
+1. **Non-Abelian $SU(3)$ Casimir-Shell Truncation & Prepared-State Tail Bounds (Lemmas 1–4, Theorems 1A–1B, Proposition 3B)**:
+   - Proves exact gauge invariance of the locally shell-truncated Hamiltonian ($[G_x^a, \tilde{H}_\Lambda] = 0$), the 3D Peter–Weyl shell-drift bound $\chi_\star = \frac{8}{ag^2} + \frac{3N_f}{4a}$, and the Chernoff–Grönwall bound for compactly supported initial states ($s_\ell \le \Lambda_0$). For $s_\ell \le 1$ bare initial states only, state-vector error $\le 2.5\times 10^{-3}$ requires $\Lambda = 446$ ($Q=9$, $a=0.10\,\mathrm{fm}$) and $\Lambda = 1103$ ($Q=11$, $a=0.05\,\mathrm{fm}$)—which have **no proven truncation-error control** for the actual prepared string state $|\Psi_{\rm str}\rangle$ (stout-smeared path bundle on the interacting vacuum $|\Omega\rangle$) and **no observable-error control** to $0.25\,\mathrm{fm}^{-4}$.
+   - Proves **unconditionally** (Lemma 3, zero mass-gap hypothesis) $\langle\Omega|H_E|\Omega\rangle \le \frac{18V}{ag^2} + \frac{9N_f V}{2a}$ ($\langle\Omega|\hat{C}_2(\ell)|\Omega\rangle \le \mathcal{B}_2 := \frac{12}{g^4} + \frac{3N_f}{g^2}$ per link by exact staggered lattice symmetry) and exact polynomial-stout shell shifts $\Delta_{\rm str}^{(1)}(d) = 3d + 1$, $\Delta_{\rm str}^{(2)}(d) = 15 d^2 + 6 d$ for $L_R = R/a \ge 4$ and $d \ge 1$ (Lemma 4).
+   - **Regime II (Unconditional gap-free Markov on $|\Psi_{\rm str}\rangle$; state-vector error $\le 2.5\times 10^{-3}$ only, observable error UNCONTROLLED)**: $\Lambda = 1.85\times 10^8$ ($Q=28$, $3.97\times 10^{20}\,T$) at $a=0.10\,\mathrm{fm}$ and $\Lambda = 1.38\times 10^9$ ($Q=31$, $1.74\times 10^{22}\,T$) at $a=0.05\,\mathrm{fm}$. *(In pure-gauge $N_f=0$ Yang–Mills, Perron–Frobenius positivity proves a gap-free factorial tail $<10^{-15}$ by $m = 33\text{--}42$; Proposition 3B.)*
+   - **Regime I (Conditional on unproven hypotheses H1: physical mass gap $\delta \ge \Delta_{\rm QCD} > 0$ in $\mathcal{H}_{\rm phys}$ and H2: $\mathcal{N} \ge 1$; full observable error $\le 0.25\,\mathrm{fm}^{-4}$ controlled)**: Upgrading Tong et al. (`2110.06942`, Sec. 5 & App. H, Thm. 12) yields exponential vacuum tails, stretched-exponential prepared-state tails, and finite fourth-moment bounds $M_2^{\rm vac}, M_2^{\rm str}(t)$.
+2. **Gauge-Invariant Smeared String Preparation with Explicit FPAA Vacuum Reflections (Theorem 2)**:
+   - Because the Gaussian transverse path-bundle LCU $\mathcal{W}_{\rm tube}$ is non-unitary ($\mathcal{W}_{\rm tube}^\dagger\mathcal{W}_{\rm tube}\not\propto I$), fixed-point amplitude amplification repeats $U_{\rm vac}/U_{\rm vac}^\dagger$ $2K+1$ times (or $R_\Omega$ $K$ times): $T_{\rm prep}^{\rm (FPAA)} = (2K+1)T_{\rm vac} + (2K+1)T_{\mathcal{W}} + K T_{{\rm refl},0}$, with $T_{\rm vac}$ kept explicit as an open parametric oracle cost.
+3. **Corrected $3{+}1$D $SU(3)$ Lieb–Robinson Velocity & Exact-Integer Casimir Accumulator `HAM-T` (Theorems 3–4)**:
+   - Corrects the App. B omission of $H_B$ in Rhodes et al. (`2405.10416`) ($v_{\rm LR}^{\rm phys} = 53.48\text{--}135.78\,c$ for $g = 1.5\text{--}0.8$, $N_f=2$), reduces `HAM-T` cutoff scaling from $Q^3$ (Rhodes Eq. (38)) to $Q^2$ via $\hat{S}_E^{\mathcal{B}} = \sum_\ell 3\hat{C}_2(\ell) \in \mathbb{Z}_{\ge 0}$, and provides strictly like-for-like HHKL vs. global comparisons (pure HHKL speedup $= 1.00\times$ at $L=10$, crossover $L^* = 54\text{--}56$ at $\epsilon=10^{-3}$ and $L^* = 106\text{--}118$ at observable-controlled $\epsilon \sim 10^{-14}\text{--}10^{-17}$).
+4. **Rigorous Observable Error Budget & Free-Field QME Caveat (Lemma 5, Theorem 5)**:
+   - Tightens all deterministic tolerances so $|\Delta\mathcal{E}_E^{\rm exact} - \Delta\mathcal{E}_E^{\rm alg}| \le 0.125\,\mathrm{fm}^{-4}$ (verified $\le 0.0874\,\mathrm{fm}^{-4}$) plus $2\times 0.0625\,\mathrm{fm}^{-4}$ adaptive QME statistical error $= 0.25\,\mathrm{fm}^{-4}$ total (conditional on H1–H2):
+     - **$a = 0.10\,\mathrm{fm}$ ($L=50, g=1.00$)**: $\Lambda = 16{,}732$ ($Q=15$, $\Delta_{\rm QCD}=2m_\pi$) [or $29{,}485$, $Q=15$ at $m_\pi$]; $4.62\times 10^7$ qubits; $291$ [$301$] $U_{\rm vac}$ calls/prep; $T_{\rm evol}^{\rm Acc} = 3.73\times 10^{20}\,T$ [$3.79\times 10^{20}\,T$] (Global; Eq. 38: $1.60\times 10^{21}$ [$1.66\times 10^{21}\,T$]).
+     - **$a = 0.05\,\mathrm{fm}$ ($L=100, g=0.85$)**: $\Lambda = 41{,}986$ ($Q=16$, $2m_\pi$) [or $80{,}866$, $Q=17$ at $m_\pi$]; $3.94\times 10^8$ [$4.18\times 10^8$] qubits; $657$ [$681$] $U_{\rm vac}$ calls/prep; $T_{\rm evol}^{\rm Acc} = 6.88\times 10^{22}\,T$ [$7.38\times 10^{22}\,T$] (Global beats HHKL at $L=100$; Eq. 38: $3.43\times 10^{23}$ [$3.97\times 10^{23}\,T$]).
+   - **Important caveat**: All numerical QME call estimates ($556$ per subtracted term at split $\epsilon_{\rm QME} = 0.0625\,\mathrm{fm}^{-4}$; Round-1 unsplit $139$ at $0.25\,\mathrm{fm}^{-4}$) and the $56.4\times$ ($a=0.10\,\mathrm{fm}$) and $319.0\times$ ($a=0.05\,\mathrm{fm}$) variance-reduction ratios rest **strictly on a free-field ($g \to 0$, $8$-copy Maxwell) vacuum variance calculation**, **not** on a rigorous variance bound for the interacting string state.
+
+## Reproduce
+
+```bash
+python3 -I -W error verify.py
+```
+
+Uses Python 3 standard library, `numpy`, and `scipy` only (zero network or external file I/O). All 8 verification modules pass in `~25 s` with exit code `0`.

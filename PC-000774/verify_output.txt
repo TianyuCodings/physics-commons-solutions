@@ -89,7 +89,7 @@ PART 3: THEOREM 3 — 3D OBLIQUE GUIDE-FIELD GYROTROPIC-MHD TEARING,
 
 ==============================================================================
 PART 4: THEOREM 4 — NORMAL-FIELD MIDPLANE TERM-BALANCE (NON-ONSET PROOF),
-        DYNAMICAL BROADENING SUPPRESSION, & MAGNETOTAIL B_z-HUMP STABILITY
+        DYNAMICAL BROADENING SUPPRESSION, & MAGNETOTAIL KINETIC STABILITY
 ==============================================================================
 [Check 4.1a] Frozen-Harris Eigenvalue Invariance Across xi_bal (NOT an Onset/Breakdown Criterion):
   Sa=1e4, A=1, Pr_m=0.01, k=0.130 (reproducing reviewer check):
@@ -125,19 +125,52 @@ PART 4: THEOREM 4 — NORMAL-FIELD MIDPLANE TERM-BALANCE (NON-ONSET PROOF),
   A=2.00, Pr_m=0.0: g_max(0)=2.325e-03 -> g_max(2)=1.026e-04 (22.7x drop) | N_max(2)=30.56 | N*A^(1/4)=36.34
   A=1.00, Pr_m=2.0: g_max(0)=1.414e-03 -> g_max(2)=6.427e-05 (22.0x drop) | N_max(2)=25.91 | N*A^(1/4)=25.91
 
-[Check 4.2] Collisionless Magnetotail Uniform-B_z Bounce-Averaged Lembege-Pellat Cutoff mu_c(Theta_i, L_z/d_i):
-  L_z/d_i=1.0, Theta_i=0.5 (nu=0.8229): exact mu_c=1.7832, WKB=1.5198 (curvature relaxation +17.3%)
-  L_z/d_i=1.0, Theta_i=1.0 (nu=1.0000): exact mu_c=2.1979, WKB=1.8006 (curvature relaxation +22.1%)
-  L_z/d_i=1.0, Theta_i=1.5 (nu=1.1583): exact mu_c=2.5987, WKB=2.0549 (curvature relaxation +26.5%)
-  L_z/d_i=1.0, Theta_i=2.0 (nu=1.3028): exact mu_c=2.9902, WKB=2.2898 (curvature relaxation +30.6%)
-  L_z/d_i=2.0, Theta_i=1.5 (nu=1.5616): exact mu_c=3.7545, WKB=2.7178 (curvature relaxation +38.1%)
-  L_z/d_i=2.0, Theta_i=2.0 (nu=2.0000): exact mu_c=5.2359, WKB=3.4641 (curvature relaxation +51.1%)
+[Check 4.2a] Exact Isotropic (Theta_i = 1) Magnetotail Uniform-Bz Cutoff & Bz(x)-Hump Stability:
+  Uniform B_z (Theta_i=1, nu=1): exact mu_c=2.1979, WKB=1.8006 (curvature relaxation +22.1%)
+  B_z-hump (Theta_i=1, Bz0/B0=0.1, Xmax=7 L_z):  L_h=1: FEM=1.062, RR=1.086 (1.022x)  L_h=2: FEM=0.547, RR=0.553 (1.010x)  L_h=3: FEM=0.423, RR=0.426 (1.005x)
 
-[Check 4.3] Exact Sturm-Liouville FEM vs. Closed-Form Rayleigh-Ritz B_z-Hump Threshold (Bz0/B0=0.1, Xmax=7 L_z):
-  Theta_i=0.8 (nu=0.932):  L_h=1: FEM=1.497, RR=1.542 (1.030x)  L_h=2: FEM=0.719, RR=0.727 (1.011x)  L_h=3: FEM=0.556, RR=0.559 (1.006x)
-  Theta_i=1.0 (nu=1.000):  L_h=1: FEM=1.062, RR=1.086 (1.022x)  L_h=2: FEM=0.547, RR=0.553 (1.010x)  L_h=3: FEM=0.423, RR=0.426 (1.005x)
-  Theta_i=1.3 (nu=1.097):  L_h=1: FEM=0.626, RR=0.636 (1.017x)  L_h=2: FEM=0.339, RR=0.342 (1.008x)  L_h=3: FEM=0.262, RR=0.263 (1.004x)
-  Theta_i=1.6 (nu=1.188):  L_h=1: FEM=0.311, RR=0.314 (1.010x)  L_h=2: FEM=0.172, RR=0.173 (1.005x)  L_h=3: FEM=0.132, RR=0.133 (1.002x)
+[Check 4.2b] First-Principles Unmagnetized Straight-Orbit Nonlocal Anisotropy Correction:
+  (1) Verified exact static straight-orbit integral I(kx,kz;Th) = kx^2/(kx^2 + Th*kz^2) across 4 cases (max_err=1.11e-16).
+  (2) Nonlocal straight-orbit nu_eff(kx*Lz) at Lz/di0=1.0, Theta_i=1.5 (naive local: nu=1.1583, nu^2=1.3417; isotropic: 1.0000):
+      kx*Lz=0.05: nu_eff=1.01466, nu_eff^2=1.02953 (shift=+0.02953), G_sym=0.03921 [small-kx asymp=0.04082]
+      kx*Lz=0.10: nu_eff=1.02027, nu_eff^2=1.04096 (shift=+0.04096), G_sym=0.07541 [small-kx asymp=0.08165]
+      kx*Lz=0.20: nu_eff=1.03449, nu_eff^2=1.07017 (shift=+0.07017), G_sym=0.13983 [small-kx asymp=0.16330]
+      kx*Lz=0.50: nu_eff=1.06885, nu_eff^2=1.14244 (shift=+0.14244), G_sym=0.28449 [small-kx asymp=0.40825]
+      kx*Lz=1.00: nu_eff=1.10199, nu_eff^2=1.21437 (shift=+0.21437), G_sym=0.42669 [small-kx asymp=0.81650]
+      kx*Lz=5.00: nu_eff=1.15154, nu_eff^2=1.32604 (shift=+0.32604), G_sym=0.63890 [small-kx asymp=4.08248]
+  (3) Recomputed uniform-Bz straight-orbit mu_c (solving kx^2 + lam0(kx) + J^2*mu^2/(4*I) = 0, kx=mu*Bz0/B0):
+      Bz0/B0=0.02:  (1,1.0)->2.1949  (1,1.3)->2.2245  (1,1.6)->2.2531  (1,2.0)->2.2904  (2,2.0)->2.5892
+      Bz0/B0=0.05:  (1,1.0)->2.1792  (1,1.3)->2.2224  (1,1.6)->2.2611  (1,2.0)->2.3086  (2,2.0)->2.7646
+      Bz0/B0=0.10:  (1,1.0)->2.1265  (1,1.3)->2.1951  (1,1.6)->2.2557  (1,2.0)->2.3287  (2,2.0)->3.1585
+  (4) Recomputed 1D-projected straight-orbit Bz(x)-hump h_crit (Lz/di0=1.0, Bz0/B0=0.1, Xmax=7 L_z):
+      Theta_i=0.8:  Lh=1: 1.204 (+13.4%, RR=1.232)  Lh=2: 0.603 (+10.2%, RR=0.609)  Lh=3: 0.466 (+10.0%, RR=0.468)
+      Theta_i=1.0:  Lh=1: 1.062 ( +0.0%, RR=1.086)  Lh=2: 0.547 ( +0.0%, RR=0.553)  Lh=3: 0.423 ( +0.0%, RR=0.426)
+      Theta_i=1.3:  Lh=1: 0.912 (-14.1%, RR=0.932)  Lh=2: 0.483 (-11.6%, RR=0.488)  Lh=3: 0.375 (-11.5%, RR=0.377)
+      Theta_i=1.6:  Lh=1: 0.804 (-24.3%, RR=0.821)  Lh=2: 0.434 (-20.6%, RR=0.439)  Lh=3: 0.337 (-20.4%, RR=0.339)
+      Theta_i=2.0:  Lh=1: 0.696 (-34.5%, RR=0.711)  Lh=2: 0.382 (-30.1%, RR=0.386)  Lh=3: 0.297 (-29.8%, RR=0.299)
+  (5) Stretched-tail vanishing of straight-orbit shift (Xmax=0.7*B0/Bz0, Lh=0.2*B0/Bz0, Lz/di0=1.0):
+      Bz0/B0=0.10 (Xmax= 7.0, Lh= 2.0): h(1.0)=0.5469 | h(1.3)=0.4833 (-11.6%) | h(1.6)=0.4341 (-20.6%)
+      Bz0/B0=0.05 (Xmax=14.0, Lh= 4.0): h(1.0)=0.4871 | h(1.3)=0.4550 (-6.6%) | h(1.6)=0.4298 (-11.8%)
+      Bz0/B0=0.02 (Xmax=35.0, Lh=10.0): h(1.0)=0.4717 | h(1.3)=0.4582 (-2.9%) | h(1.6)=0.4475 (-5.1%)
+
+[Check 4.2c] Exact 1D (Bz=0) Bounded-Orbit Bi-Maxwellian Harris-Sheet Kinetic Energy Principle:
+  (1) Exact n=0 bounded-orbit nu_eff^orb (with exact quasineutrality phi_1) vs. withdrawn naive Eq. (4.9):
+      tau=1, Lz/di0=1 (eps_i=0.5000, norm=1.99992):  Th=0.8->0.8578  Th=1.0->0.9997  Th=1.3->1.1678  Th=1.6->1.3022  Th=2.0->1.4489
+      tau=1, Lz/di0=2 (eps_i=0.2500, norm=1.99985):  Th=0.8->0.7077  Th=1.0->0.9997  Th=1.3->1.3503  Th=1.6->1.6333  Th=2.0->1.9453
+      tau=1, Lz/di0=5 (eps_i=0.1000, norm=1.99986):  Th=0.8->0.1874  Th=1.0->0.9997  Th=1.3->2.1935  Th=1.6->3.0800  Th=2.0->4.0007
+      tau=5, Lz/di0=1 (eps_i=0.6455, norm=1.99995):  Th=0.8->0.8093  Th=1.0->0.9997  Th=1.3->1.2350  Th=1.6->1.4299  Th=2.0->1.6481
+      tau=5, Lz/di0=2 (eps_i=0.3227, norm=1.99987):  Th=0.8->0.6370  Th=1.0->0.9997  Th=1.3->1.4321  Th=1.6->1.7802  Th=2.0->2.1636
+      tau=5, Lz/di0=5 (eps_i=0.1291, norm=1.99985):  Th=0.8->0.0000  Th=1.0->0.9997  Th=1.3->2.3276  Th=1.6->3.2804  Th=2.0->4.2655
+  (2) Exact n != 0 bounce/gyro harmonic shift at Lz/di0=1.0, tau=5.0, Theta_i=1.5:
+      kx*Lz=0.05: nu_eff^2(n=0)=1.87250, nu_eff^2(n<=4)=1.87248 (shift -0.001%)
+      kx*Lz=0.20: nu_eff^2(n=0)=1.87250, nu_eff^2(n<=4)=1.87228 (shift -0.011%)
+      kx*Lz=1.00: nu_eff^2(n=0)=1.87250, nu_eff^2(n<=4)=1.87050 (shift -0.107%)
+      kx*Lz=2.00: nu_eff^2(n=0)=1.87250, nu_eff^2(n<=4)=1.87546 (shift +0.158%)
+  (3) Exact thick-sheet stabilization law 1 - Theta_i^crit = C_stab*(1 + T_e/T_iperp)*(rho_Li/L_z):
+      tau=1:  Lz/di= 3->C=0.9166 (Th_c=0.5679)  Lz/di= 6->C=1.0081 (Th_c=0.7624)  Lz/di=12->C=1.0462 (Th_c=0.8767)  Lz/di=20->C=1.0589 (Th_c=0.9251)
+      tau=5:  Lz/di= 3->C=0.9646 (Th_c=0.6478)  Lz/di= 6->C=1.0323 (Th_c=0.8115)  Lz/di=12->C=1.0584 (Th_c=0.9034)  Lz/di=20->C=1.0664 (Th_c=0.9416)
+      Exact scale-free limit (eps_i -> 0): Lambda_stab=0.763591, C_stab=sqrt(2)*Lambda_stab=1.07988 [Quest+2010: 0.6*sqrt(pi)=1.06347, diff=+1.54%]
+      Finite-Bz Speiser turning check (tau=5, Theta_i=1, mu=2.198): k_x*rho_iz = 2.01 (Lz/di0=1), 1.00 (Lz/di0=2) [O(1) => full 2D Speiser orbits needed at Bz != 0]
 
 ==============================================================================
 PART 5: QUANTITATIVE REGIME CLASSIFICATION FOR BENCHMARK PLASMA SYSTEMS
@@ -150,5 +183,5 @@ PART 5: QUANTITATIVE REGIME CLASSIFICATION FOR BENCHMARK PLASMA SYSTEMS
   Earth Magnetotail (guide-field)    | stat: 6.83e-03 (Coll-less-IT) | dyn: a_d/L=1.92e-03, a_d/rhot=  0.4, rhot/din= 15.5, de/d_eta=54485.49 -> Direct-Kinetic
 
 ==============================================================================
-ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 30.6s!
+ALL VERIFICATION ASSERTIONS PASSED CLEANLY in 33.8s!
 ==============================================================================

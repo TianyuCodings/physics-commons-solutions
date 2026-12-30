@@ -3,10 +3,12 @@
 Verification script for Physics Commons Problem PC-000486 (PC-486):
   "Sources of residual nonequilibrium quasiparticles in superconducting qubits"
 
-Revision addressing Reviewers' Requests 1 and 2 on Issue #11571.
+Revision (Round 2) addressing Reviewers' Requests 1 and 2 on Issue #11571.
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
 Reproduces every theorem check, bound, numerical convergence test, dataset re-analysis,
-consistent Vepsalainen parameter audit, Chang-Lin conditional feasibility map,
+consistent Vepsalainen parameter audit (mean & median conditional ranges), full parameter-box
+Vepsalainen trapping-rate bound on s (with exact coupling-theorem upper bound & interior r*
+optimum), updated parity-localization crossover, Chang-Lin conditional feasibility map,
 and regime-map number reported in SOLUTION.md and CHANGES.md, exiting 0 iff all assertions pass.
 """
 import time
@@ -570,26 +572,36 @@ def run_suite_3():
             f"PSD_an={gpa:.4f} low={glo:.4f} wide={gwi:.4f} | TM_an={gta:.4f} sim={gtm:.4f} (fl/b={mfpb:.2f})"
         )
 
-    # Exact s-localization boundary for Campbell Z2 saturation (Reviewer Point 1B):
+    # Exact s-localization boundary for Campbell Z2 saturation across 1/r in [20, 170] ns:
     # Remaining parity fluence after time t is Phi_rem(t) = (gp/r)*ln(1/(1-exp(-s*t))) for r*q>>s,
     # dropping below 1/2 at t_tail = (1/s) * ln(1 / (1 - exp(-r/(2*gp)))) ~ (1/s) * ln(2*gp/r).
-    print("\n  [Z2 Burst-Localization Threshold vs Trapping Rate s: lam*t_tail << 1 criterion]")
+    print("\n  [Z2 Burst-Localization Threshold vs Trapping Rate s across 1/r in [20, 170] ns]")
     V_Al = 1e7
     q_per_eV = 0.57 * 0.25 / (DELTA_AL_LIN * V_Al * NCP_AL)
     q_100keV = 1e5 * q_per_eV
-    ln_factor = float(np.log(1.0 / (-np.expm1(-R_AL_20NS / (2.0 * gp1)))))  # ~ ln(2*gp1/r) = 6.817
-    print(f"    Parity-active tail factor ln(2*gp1/r) = {ln_factor:.3f} (r=(20ns)^-1, gp1=2.28e10 s^-1)")
-    for lam_ion in [5e-3, 20e-3]:
-        s_crit = lam_ion * ln_factor  # where lam * t_tail = 1
-        print(f"    lam_ion = {lam_ion*1e3:4.1f} mHz -> overlap boundary s_ov = lam*ln(2*gp1/r) = {s_crit:.3f} s^-1")
-        for sv in [0.1, 0.5, 1.0, 5.0, 33.0, 100.0, 1000.0]:
-            t_tail = ln_factor / sv
-            duty = lam_ion * t_tail
-            phi1 = (gp1 / R_AL_20NS) * np.log1p(R_AL_20NS * q_100keV / sv)
-            regime = "OVERLAPPING TAIL" if duty >= 0.2 else ("MARGINAL" if duty >= 0.05 else "LOCALIZED Z2-SAT")
-            print(f"      s={sv:6.1f} s^-1: t_tail={t_tail:7.3f} s, lam*t_tail={duty:6.4f}, Phi1={phi1:6.1f} -> {regime}")
-    # Note: Wang 2014 Type B1 (vortex-free, s=33 s^-1) already gives lam*t_tail <= 0.0041 << 1!
-    assert (20e-3 * ln_factor / 33.0) < 0.01
+    for r_ns in [20.0, 36.3, 88.0, 170.0]:
+        rv = 1.0 / (r_ns * 1e-9)
+        ln_f = float(np.log(1.0 / (-np.expm1(-rv / (2.0 * gp1)))))
+        print(
+            f"    1/r={r_ns:5.1f} ns: ln(2*gp1/r)={ln_f:.3f} | "
+            f"s_ov = lam*ln(2*gp1/r): 5mHz->{5e-3*ln_f:.4f}, 10mHz->{10e-3*ln_f:.4f}, 20mHz->{20e-3*ln_f:.4f} s^-1"
+        )
+        assert (20e-3 * ln_f / 33.0) < 0.01
+    print("    Duty cycle lam*t_tail = s_ov/s at representative s (for 1/r=20ns / 88ns / 170ns):")
+    for lam_ion in [5e-3, 10e-3, 20e-3]:
+        print(f"      lam_ion = {lam_ion*1e3:4.1f} mHz:")
+        for sv in [0.1, 0.3, 0.5, 1.0, 1.8, 5.0, 33.0, 100.0]:
+            duties = []
+            for r_ns in [20.0, 88.0, 170.0]:
+                rv = 1.0 / (r_ns * 1e-9)
+                ln_f = float(np.log(1.0 / (-np.expm1(-rv / (2.0 * gp1)))))
+                duties.append(lam_ion * ln_f / sv)
+            phi_88 = (gp1 / R_AL_88NS) * np.log1p(R_AL_88NS * q_100keV / sv)
+            regime = "OVERLAPPING" if duties[1] >= 0.20 else ("MARGINAL" if duties[1] >= 0.05 else "LOCALIZED Z2-SAT")
+            print(
+                f"        s={sv:5.1f} s^-1: lam*t_tail = {duties[0]:.4f} / {duties[1]:.4f} / {duties[2]:.4f} "
+                f"(Phi1@88ns={phi_88:6.1f}) -> {regime}"
+            )
 
     print("\n  [4-Observable Separation Table: x_MF vs <x> vs x_med vs x_PSD = dGamma_p^(1)/gamma_p^(1)]")
     scenarios = [
@@ -679,9 +691,10 @@ def run_suite_4():
     print(f"    Measured Pb-shield shift (median): dG1 = 44.1 s^-1 (1/22.7 ms), 95% CI [13.2, 80.6] s^-1")
 
     def veps_consistent_eval(r_val, s_val=0.0, fc=1.0, P_int_ratio=0.0, lam_g=lam_g0,
-                             dist="det2", cal_corr=False, n_jumps=120000, n_cycles=3500, seed=99):
+                             dist="det2", cal_corr=False, n_jumps=120000, n_cycles=4000, seed=99,
+                             compute_med450=True, compute_ext=True):
         """
-        Evaluate BOTH the external-only revision factor AND the Pb-shield Dicke shift
+        Evaluate BOTH the external-only revision factor (mean & median) AND the Pb-shield Dicke shift
         (exact stationary mean via event-driven PDMP + 450-s half-cycle median) for
         ONE consistent parameter set (r_val, s_val, fc, P_int_ratio, lam_g, dist).
         """
@@ -701,9 +714,12 @@ def run_suite_4():
             return [(lg, lambda rng, n, q=q_g: rng.exponential(q, n)),
                     (lm, lambda rng, n, q=q_m: rng.exponential(q, n))]
 
-        x_ext_mean, se_ext, _, x_ext_med = exact_pdmp_mc(
-            r_val, s_val, 0.0, mk_species(lam_g, lam_mu0), n_jumps=n_jumps, n_burn=8000, seed=seed
-        )
+        if compute_ext:
+            x_ext_mean, se_ext, _, x_ext_med = exact_pdmp_mc(
+                r_val, s_val, 0.0, mk_species(lam_g, lam_mu0), n_jumps=n_jumps, n_burn=8000, seed=seed
+            )
+        else:
+            x_ext_mean, se_ext, x_ext_med = np.nan, np.nan, np.nan
         xd_mean, se_d, _, _ = exact_pdmp_mc(
             r_val, s_val, g_st, mk_species(lam_g * (1.0 - 0.038), lam_mu0),
             n_jumps=n_jumps, n_burn=8000, seed=seed + 1
@@ -715,80 +731,117 @@ def run_suite_4():
         mean_dG = gamma_1_Q1 * (xd_mean - xu_mean)
         se_dG = gamma_1_Q1 * float(np.hypot(se_d, se_u))
 
-        # 2. Exact 450-s half-cycle Dicke A/B median
-        rng = np.random.default_rng(seed + 10)
-        T_half = 450.0
-        ge = np.sqrt(s_val * s_val + 4.0 * r_val * g_st)
-        x0 = (ge - s_val) / (2.0 * r_val)
+        # 2. Exact 450-s half-cycle Dicke A/B median (optional for fast grid scans)
+        med_dG, se_med = np.nan, np.nan
+        if compute_med450:
+            rng = np.random.default_rng(seed + 10)
+            T_half = 450.0
+            ge = np.sqrt(s_val * s_val + 4.0 * r_val * g_st)
+            x0 = (ge - s_val) / (2.0 * r_val)
 
-        def run_dicke_arm(lg, lm):
-            lt = lg + lm
-            pg = lg / lt
-            T_tot = (n_cycles + 20) * T_half
-            nb = rng.poisson(lt * T_tot)
-            tb = np.sort(rng.uniform(0.0, T_tot, size=nb))
-            is_g = rng.random(nb) < pg
-            qb = (np.where(is_g, q_g, q_m) if dist == "det2"
-                  else np.where(is_g, rng.exponential(q_g, size=nb), rng.exponential(q_m, size=nb)))
-            x = x0 + q_g
-            tc = 0.0
-            bi = 0
-            means = np.empty(n_cycles)
-            for c in range(n_cycles + 20):
-                tn = (c + 1) * T_half
-                ix = 0.0
-                while bi < nb and tb[bi] < tn:
-                    dt = float(tb[bi] - tc)
-                    if ge > 0.0:
-                        y = x - x0
-                        arg = ge * dt
-                        ef = np.exp(-arg) if arg < 700.0 else 0.0
-                        ome = -np.expm1(-arg) if arg < 700.0 else 1.0
-                        ix += x0 * dt + np.log1p((r_val * y / ge) * ome) / r_val
-                        x = x0 + y * ge * ef / (ge + r_val * y * ome)
-                    else:
-                        ix += np.log1p(r_val * x * dt) / r_val
-                        x = x / (1.0 + r_val * x * dt)
-                    x += float(qb[bi])
-                    tc = float(tb[bi])
-                    bi += 1
-                dt = tn - tc
-                if dt > 0.0:
-                    if ge > 0.0:
-                        y = x - x0
-                        arg = ge * dt
-                        ef = np.exp(-arg) if arg < 700.0 else 0.0
-                        ome = -np.expm1(-arg) if arg < 700.0 else 1.0
-                        ix += x0 * dt + np.log1p((r_val * y / ge) * ome) / r_val
-                        x = x0 + y * ge * ef / (ge + r_val * y * ome)
-                    else:
-                        ix += np.log1p(r_val * x * dt) / r_val
-                        x = x / (1.0 + r_val * x * dt)
-                tc = tn
-                if c >= 20:
-                    means[c - 20] = ix / T_half
-            return means
+            def run_dicke_arm(lg, lm):
+                lt = lg + lm
+                pg = lg / lt
+                T_tot = (n_cycles + 20) * T_half
+                nb = rng.poisson(lt * T_tot)
+                tb = np.sort(rng.uniform(0.0, T_tot, size=nb))
+                is_g = rng.random(nb) < pg
+                qb = (np.where(is_g, q_g, q_m) if dist == "det2"
+                      else np.where(is_g, rng.exponential(q_g, size=nb), rng.exponential(q_m, size=nb)))
+                x = x0 + q_g
+                tc = 0.0
+                bi = 0
+                means = np.empty(n_cycles)
+                for c in range(n_cycles + 20):
+                    tn = (c + 1) * T_half
+                    ix = 0.0
+                    while bi < nb and tb[bi] < tn:
+                        dt = float(tb[bi] - tc)
+                        if ge > 0.0:
+                            y = x - x0
+                            arg = ge * dt
+                            ef = np.exp(-arg) if arg < 700.0 else 0.0
+                            ome = -np.expm1(-arg) if arg < 700.0 else 1.0
+                            ix += x0 * dt + np.log1p((r_val * y / ge) * ome) / r_val
+                            x = x0 + y * ge * ef / (ge + r_val * y * ome)
+                        else:
+                            ix += np.log1p(r_val * x * dt) / r_val
+                            x = x / (1.0 + r_val * x * dt)
+                        x += float(qb[bi])
+                        tc = float(tb[bi])
+                        bi += 1
+                    dt = tn - tc
+                    if dt > 0.0:
+                        if ge > 0.0:
+                            y = x - x0
+                            arg = ge * dt
+                            ef = np.exp(-arg) if arg < 700.0 else 0.0
+                            ome = -np.expm1(-arg) if arg < 700.0 else 1.0
+                            ix += x0 * dt + np.log1p((r_val * y / ge) * ome) / r_val
+                            x = x0 + y * ge * ef / (ge + r_val * y * ome)
+                        else:
+                            ix += np.log1p(r_val * x * dt) / r_val
+                            x = x / (1.0 + r_val * x * dt)
+                    tc = tn
+                    if c >= 20:
+                        means[c - 20] = ix / T_half
+                return means
 
-        xd_c = run_dicke_arm(lam_g * (1.0 - 0.038), lam_mu0)
-        xu_c = run_dicke_arm(lam_g * (1.0 - 0.781), lam_mu0 * (1.0 - 0.02))
-        dG_c = gamma_1_Q1 * (xd_c - xu_c)
-        med_dG = float(np.median(dG_c))
-        n_bmed = 10
-        blk_meds = [float(np.median(b)) for b in np.array_split(dG_c, n_bmed)]
-        se_med = float(np.std(blk_meds, ddof=1) / np.sqrt(n_bmed))
+            xd_c = run_dicke_arm(lam_g * (1.0 - 0.038), lam_mu0)
+            xu_c = run_dicke_arm(lam_g * (1.0 - 0.781), lam_mu0 * (1.0 - 0.02))
+            dG_c = gamma_1_Q1 * (xd_c - xu_c)
+            med_dG = float(np.median(dG_c))
+            n_bmed = 10
+            blk_meds = [float(np.median(b)) for b in np.array_split(dG_c, n_bmed)]
+            se_med = float(np.std(blk_meds, ddof=1) / np.sqrt(n_bmed))
 
         # Single-species exponential Theorem 1C benchmark at same (r_val, fc, lam_tot) when s=0
         lam_tot = lam_g + lam_mu0
         kappa = (lam_tot / (r_val * xmf)) ** 2
         S_exp1 = float(special.k0e(2.0 * np.sqrt(kappa)) / special.k1e(2.0 * np.sqrt(kappa)))
+        med_rev_self = float(xmf / x_ext_med) if x_ext_med > 1e-30 else np.inf
+        med_rev_Al = float(x_MF_ext / x_ext_med) if x_ext_med > 1e-30 else np.inf
         return {
             "x_ext": x_ext_mean, "x_med": x_ext_med,
             "T1_ms": 1e3 / (gamma_1_Q1 * x_ext_mean),
             "rev_self": xmf / x_ext_mean,
             "rev_Al": x_MF_ext / x_ext_mean,
+            "med_rev_self": med_rev_self,
+            "med_rev_Al": med_rev_Al,
             "rev_exp1": 1.0 / S_exp1,
             "mean_dG": mean_dG, "se_dG": se_dG, "med_dG": med_dG, "se_med": se_med,
         }
+
+    def dG_coupling_ub(r_ns, s_val, fc=1.0, lam_ext_mHz=5.0125, P_int_ratio=0.0,
+                       dist="det2", cal_corr=False, P_ext_scale=1.0):
+        """
+        Rigorous pathwise-coupling + Theorem 1B upper bound on <delta Gamma_1> for s > 0:
+          <dG1> <= (gamma_1 / r) * [d_eta_g * lam_g * E[ln(1 + r*q_g/gamma_eff)]
+                                    + eta_mu_u * lam_mu * E[ln(1 + r*q_m/gamma_eff)]].
+        Maximized over all distributions rho(q) by deterministic jumps ('det2') via Jensen's
+        inequality and over all P_int >= 0 by P_int = 0 (since gamma_eff >= s).
+        """
+        r_val = 1.0 / (r_ns * 1e-9)
+        lam_g = lam_ext_mHz * 1e-3 - lam_mu0
+        xmf = x_MF_ext * fc * np.sqrt(P_ext_scale)
+        corr = (1.0 + s_val / (r_val * 4.2e-6)) if cal_corr else 1.0
+        g_ext = r_val * xmf * xmf * corr
+        q_g = (0.60 * g_ext) / lam_g
+        q_m = (0.40 * g_ext) / lam_mu0
+        g_st = P_int_ratio * g_ext
+        ge = np.sqrt(s_val * s_val + 4.0 * r_val * g_st)
+        if ge <= 0.0:
+            return np.inf
+        fg = E_ln_det(q_g)(ge / r_val) if dist == "det2" else E_ln_exp(q_g)(ge / r_val)
+        fm = E_ln_det(q_m)(ge / r_val) if dist == "det2" else E_ln_exp(q_m)(ge / r_val)
+        return float((gamma_1_Q1 / r_val) * ((0.781 - 0.038) * lam_g * fg + 0.02 * lam_mu0 * fm))
+
+    def smax_coupling(r_ns, fc=1.0, lam_ext_mHz=5.0125, P_int_ratio=0.0,
+                      dist="det2", cal_corr=False, target=13.2, P_ext_scale=1.0):
+        f = lambda sv: dG_coupling_ub(r_ns, sv, fc, lam_ext_mHz, P_int_ratio, dist, cal_corr, P_ext_scale) - target
+        if f(1e-6) <= 0.0:
+            return 0.0
+        return float(optimize.brentq(f, 1e-6, 1e4, xtol=1e-9, rtol=1e-9))
 
     print("\n    --- Consistent Parameter-Set Benchmark Table (s=0, lam_ext=5.01 mHz) ---")
     consistent_sets = [
@@ -817,7 +870,7 @@ def run_suite_4():
         ci_d = "IN_CI" if 13.2 <= res["med_dG"] <= 80.6 else "OUT_CI"
         print(
             f"    {lbl} | <x>={res['x_ext']:.2e} (T1={res['T1_ms']:4.1f}ms) "
-            f"rev={res['rev_self']:4.2f}x (Al:{res['rev_Al']:4.2f}x, Th1C:{res['rev_exp1']:4.2f}x) | "
+            f"rev={res['rev_self']:4.2f}x (Al:{res['rev_Al']:4.2f}x, med:{res['med_rev_self']:4.1f}x) | "
             f"mean_dG={res['mean_dG']:5.1f}+/-{res['se_dG']:.1f}({ci_m}) med450={res['med_dG']:5.1f}+/-{res['se_med']:.1f}({ci_d})"
         )
 
@@ -832,60 +885,176 @@ def run_suite_4():
     assert 3.1 < res_map["r=(88ns)^-1  fc=1.0 Pint=0.00 det2"]["rev_self"] < 3.5
     assert 3.5 < res_map["r=(88ns)^-1  fc=1.0 Pint=0.00 exp2"]["rev_self"] < 3.8
 
-    # Scan across lam_ext in [2.5, 5.01, 10.0] mHz and 1/r in [20, 88, 170] ns to pin CI-compatible revision range
-    print("\n    --- Revision-Factor Range Over CI-Consistent Domain (1/r in [20,170]ns, fc in [1,1.6], lam in [2.5,10]mHz, s=0, Pint=0) ---")
-    ci_revs_self, ci_revs_al = [], []
-    cent_revs_self, cent_revs_al = [], []
-    for r_ns in [20, 88, 170]:
-        rv = 1.0 / (r_ns * 1e-9)
-        for lam_mHz in [2.5, 5.0125, 10.0]:
-            lg = lam_mHz * 1e-3 - lam_mu0
-            for fc in [1.0, 1.6]:
-                key_match = f"r=({r_ns}ns)^-1"
-                if abs(lam_mHz - 5.0125) < 1e-3:
-                    # Reuse exact benchmark row for 100% consistency!
-                    lbl_key = [k for k in res_map if key_match in k and f"fc={fc:.1f}" in k and "Pint=0.00 det2" in k][0]
-                    res = res_map[lbl_key]
-                else:
-                    res = veps_consistent_eval(rv, s_val=0.0, fc=fc, P_int_ratio=0.0, lam_g=lg,
-                                               dist="det2", n_jumps=120000, n_cycles=4000, seed=99)
-                # Classify by stationary mean_dG (well-resolved to +/-0.1..0.4 s^-1) AND note med450
-                in_ci = (13.2 <= res["mean_dG"] <= 80.6)
-                in_cent = (30.0 <= res["mean_dG"] <= 60.0)
-                if in_ci:
-                    ci_revs_self.append(res["rev_self"])
-                    ci_revs_al.append(res["rev_Al"])
-                if in_cent:
-                    cent_revs_self.append(res["rev_self"])
-                    cent_revs_al.append(res["rev_Al"])
-                tag = "CENTRAL" if in_cent else ("IN_CI  " if in_ci else "OUT_CI ")
-                print(
-                    f"      1/r={r_ns:3d}ns lam={lam_mHz:5.2f}mHz fc={fc:.1f} | "
-                    f"rev_self={res['rev_self']:5.2f}x rev_Al={res['rev_Al']:5.2f}x | "
-                    f"mean_dG={res['mean_dG']:5.1f} med450={res['med_dG']:5.1f} [{tag}]"
-                )
-    print(f"    CI-consistent [13.2,80.6]s^-1 revision range (det2, mean_dG): self=[{min(ci_revs_self):.2f}x, {max(ci_revs_self):.2f}x], vs Al-MF=[{min(ci_revs_al):.2f}x, {max(ci_revs_al):.2f}x]")
-    print(f"    Central-match [30,60]s^-1 revision range (det2, mean_dG):     self=[{min(cent_revs_self):.2f}x, {max(cent_revs_self):.2f}x], vs Al-MF=[{min(cent_revs_al):.2f}x, {max(cent_revs_al):.2f}x]")
+    # Scan across lam_ext in [2.5, 5.01, 10.0] mHz and 1/r in [20, 88, 170] ns for BOTH det2 & exp2 (mean & median!)
+    print("\n    --- Conditional Mean & Median Revision Ranges Over CI-Consistent Domain (s=0, Pint=0) ---")
+    for dist_g in ["det2", "exp2"]:
+        ci_m_s, ci_m_a, ci_med_s, ci_med_a = [], [], [], []
+        ct_m_s, ct_m_a, ct_med_s, ct_med_a = [], [], [], []
+        for r_ns in [20, 88, 170]:
+            rv = 1.0 / (r_ns * 1e-9)
+            for lam_mHz in [2.5, 5.0125, 10.0]:
+                lg = lam_mHz * 1e-3 - lam_mu0
+                for fc in [1.0, 1.6]:
+                    key_match = f"r=({r_ns}ns)^-1"
+                    matches = [k for k in res_map if key_match in k and f"fc={fc:.1f}" in k and f"Pint=0.00 {dist_g}" in k]
+                    if abs(lam_mHz - 5.0125) < 1e-3 and matches:
+                        res = res_map[matches[0]]
+                    else:
+                        res = veps_consistent_eval(rv, s_val=0.0, fc=fc, P_int_ratio=0.0, lam_g=lg,
+                                                   dist=dist_g, n_jumps=120000, seed=99, compute_med450=False)
+                    in_ci = (13.2 <= res["mean_dG"] <= 80.6)
+                    in_cent = (30.0 <= res["mean_dG"] <= 60.0)
+                    if in_ci:
+                        ci_m_s.append(res["rev_self"]); ci_m_a.append(res["rev_Al"])
+                        ci_med_s.append(res["med_rev_self"]); ci_med_a.append(res["med_rev_Al"])
+                    if in_cent:
+                        ct_m_s.append(res["rev_self"]); ct_m_a.append(res["rev_Al"])
+                        ct_med_s.append(res["med_rev_self"]); ct_med_a.append(res["med_rev_Al"])
+                    if dist_g == "det2":
+                        tag = "CENTRAL" if in_cent else ("IN_CI  " if in_ci else "OUT_CI ")
+                        print(
+                            f"      [det2] 1/r={r_ns:3d}ns lam={lam_mHz:5.2f}mHz fc={fc:.1f} | "
+                            f"mean_rev={res['rev_self']:5.2f}x (Al:{res['rev_Al']:4.2f}x) med_rev={res['med_rev_self']:5.1f}x | "
+                            f"mean_dG={res['mean_dG']:5.1f} [{tag}]"
+                        )
+        print(
+            f"    [{dist_g}] CI [13.2,80.6]s^-1: mean self=[{min(ci_m_s):.2f},{max(ci_m_s):.2f}]x Al=[{min(ci_m_a):.2f},{max(ci_m_a):.2f}]x | "
+            f"med self=[{min(ci_med_s):.1f},{max(ci_med_s):.1f}]x Al=[{min(ci_med_a):.1f},{max(ci_med_a):.1f}]x"
+        )
+        print(
+            f"    [{dist_g}] Central [30,60]s^-1: mean self=[{min(ct_m_s):.2f},{max(ct_m_s):.2f}]x Al=[{min(ct_m_a):.2f},{max(ct_m_a):.2f}]x | "
+            f"med self=[{min(ct_med_s):.1f},{max(ct_med_s):.1f}]x Al=[{min(ct_med_a):.1f},{max(ct_med_a):.1f}]x"
+        )
 
-    # Trapping-rate s sweep on Vepsalainen Pb-shield shift (Reviewer Point 1B)
-    print("\n    --- Trapping Rate s Constraint from Vepsalainen Pb-Shield Shift (Pint=0, fc=1.0, lam_ext=5.01 mHz) ---")
-    for r_lbl, rv, k0 in [("r=(20ns)^-1", R_AL_20NS, "r=(20ns)^-1  fc=1.0 Pint=0.00 det2"),
-                          ("r=(88ns)^-1", R_AL_88NS, "r=(88ns)^-1  fc=1.0 Pint=0.00 det2")]:
-        for sv, cc in [(0.0, False), (0.1, False), (0.2, False), (0.5, False), (1.0, False),
-                       (10.0, False), (100.0, False), (100.0, True)]:
-            if sv == 0.0 and not cc:
-                res = res_map[k0]
-            else:
-                res = veps_consistent_eval(rv, s_val=sv, fc=1.0, P_int_ratio=0.0, dist="det2",
-                                           cal_corr=cc, n_jumps=120000, n_cycles=4000, seed=99)
-            ctag = "+cal" if cc else "    "
-            status = "IN_CI" if res["mean_dG"] >= 13.2 else "BELOW_CI"
-            if sv == 100.0:
-                assert res["mean_dG"] < 1.0, f"s=100 must shrink shift << 13.2 s^-1, got {res['mean_dG']}"
-            print(
-                f"      {r_lbl} s={sv:5.1f}s^-1{ctag} | <x>_ext={res['x_ext']:.2e} | "
-                f"mean_dG={res['mean_dG']:5.2f} s^-1 med450={res['med_dG']:5.2f} s^-1 [{status}]"
-            )
+    # FULL PARAMETER-BOX TRAPPING-RATE s BOUND (Round-2 Reviewer Request 1!)
+    print("\n    --- Full Parameter-Box Vepsalainen Trapping Bound on s (Exact Coupling Theorem + PDMP MC) ---")
+    u_star = float(optimize.brentq(lambda u: 2.0 * u / (1.0 + u) - np.log1p(u), 1.0, 10.0))
+    h_star = float(np.log1p(u_star) / np.sqrt(u_star))
+    lam_g10 = 10.0e-3 - lam_mu0
+    s_g10 = float(0.60 * lam_g10 * (gamma_1_Q1 * (0.781 - 0.038) * 1.6 * x_MF_ext * h_star / 13.2) ** 2)
+    r_ns_g10 = float(1e9 / np.sqrt(u_star * lam_g10 * s_g10 / (0.60 * (1.6 * x_MF_ext) ** 2)))
+    print(f"    Universal interior-r optimum: u*={u_star:.6f}, h(u*)=ln(1+u*)/sqrt(u*)={h_star:.6f}, ln(1+u*)={np.log1p(u_star):.6f}")
+    print(f"    Pure-gamma vs gamma+mu peak (fc=1.6, 10 mHz): pure-gamma 1/r*={r_ns_g10:.2f} ns, s_max={s_g10:.4f} s^-1")
+
+    # Global max over all 1/r in [20, 170] ns (and verify interior optimum equals global max over all r > 0)
+    opt_specs = [
+        ("Baseline (fc=1.0, lam=5.01mHz, det2, no-cal, dG>=13.2)",      1.0, 5.0125, "det2", False, 13.2, 1.0),
+        ("Baseline (fc=1.0, lam=5.01mHz, exp2, no-cal, dG>=13.2)",      1.0, 5.0125, "exp2", False, 13.2, 1.0),
+        ("Full box (fc=1.6, lam=10.0mHz, det2, no-cal, dG>=13.2)",      1.6, 10.0,   "det2", False, 13.2, 1.0),
+        ("Full box (fc=1.6, lam=10.0mHz, det2, +cal,   dG>=13.2)",      1.6, 10.0,   "det2", True,  13.2, 1.0),
+        ("Full box (fc=1.6, lam=10.0mHz, exp2, no-cal, dG>=13.2)",      1.6, 10.0,   "exp2", False, 13.2, 1.0),
+        ("Full box (fc=1.6, lam=10.0mHz, exp2, +cal,   dG>=13.2)",      1.6, 10.0,   "exp2", True,  13.2, 1.0),
+        ("Full box +20% P_ext=0.12 (fc=1.6, lam=10mHz, det2, no-cal)",  1.6, 10.0,   "det2", False, 13.2, 1.2),
+        ("Full box +20% P_ext=0.12 (fc=1.6, lam=10mHz, det2, +cal)",    1.6, 10.0,   "det2", True,  13.2, 1.2),
+        ("Central band dG>=30 (fc=1.0, lam=5.01mHz, det2, no-cal)",     1.0, 5.0125, "det2", False, 30.0, 1.0),
+        ("Central band dG>=30 (fc=1.6, lam=10.0mHz, det2, no-cal)",     1.6, 10.0,   "det2", False, 30.0, 1.0),
+        ("Central band dG>=30 (fc=1.6, lam=10.0mHz, exp2, no-cal)",     1.6, 10.0,   "exp2", False, 30.0, 1.0),
+    ]
+    global_opt = {}
+    for lbl, fc, lam, dist, cc, targ, psc in opt_specs:
+        opt_r = optimize.minimize_scalar(
+            lambda rns: -smax_coupling(rns, fc, lam, 0.0, dist, cc, targ, psc),
+            bounds=(20.0, 170.0), method="bounded"
+        )
+        r_opt, s_opt = float(opt_r.x), float(-opt_r.fun)
+        global_opt[lbl] = (r_opt, s_opt)
+        print(f"      {lbl:60s} -> 1/r*={r_opt:5.1f} ns, s_max={s_opt:.4f} s^-1")
+    # Verify global box peak matches unconstrained r in [1, 1000] ns
+    opt_uncon = optimize.minimize_scalar(
+        lambda rns: -smax_coupling(rns, 1.6, 10.0, 0.0, "det2", False, 13.2, 1.0),
+        bounds=(1.0, 1000.0), method="bounded"
+    )
+    assert abs(-opt_uncon.fun - global_opt["Full box (fc=1.6, lam=10.0mHz, det2, no-cal, dG>=13.2)"][1]) < 1e-6
+    assert 1.78 < global_opt["Full box (fc=1.6, lam=10.0mHz, det2, no-cal, dG>=13.2)"][1] < 1.80
+
+    # 2D/3D table of s_max(1/r, fc, lam_ext) across box
+    print("\n    --- Coupling-Theorem s_max(1/r, fc, lam_ext) [s^-1] at Pint=0, det2 / exp2 ---")
+    for r_ns in [20.0, 36.3, 88.0, 170.0]:
+        parts = []
+        for fc in [1.0, 1.6]:
+            for lam in [2.5, 5.0125, 10.0]:
+                sd = smax_coupling(r_ns, fc, lam, 0.0, "det2", False, 13.2)
+                se = smax_coupling(r_ns, fc, lam, 0.0, "exp2", False, 13.2)
+                parts.append(f"fc={fc}/l={lam:4.1f}:{sd:4.2f}/{se:4.2f}")
+        print(f"      1/r={r_ns:5.1f}ns | " + " | ".join(parts))
+
+    # High-precision exact_pdmp_mc + 450-s median verification of reviewer diagnostic & global boundary!
+    print("\n    --- High-Precision PDMP MC & 450-s Median Check of Reviewer Diagnostic & Global s-Bound ---")
+    s_check_rows = [
+        ("Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0    det2",   88.0, 1.00,  1.6, 10.0,   0.00, "det2", False),
+        ("Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0.81 det2",   88.0, 1.00,  1.6, 10.0,   0.81, "det2", False),
+        ("Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0    exp2",   88.0, 1.00,  1.6, 10.0,   0.00, "exp2", False),
+        ("Nominal edge:  88ns fc=1.0 l=5.01 s=0.20 Pint=0  det2",   88.0, 0.20,  1.0, 5.0125, 0.00, "det2", False),
+        ("Nominal edge:  88ns fc=1.0 l=5.01 s=0.305 Pint=0 det2",   88.0, 0.305, 1.0, 5.0125, 0.00, "det2", False),
+        ("Nominal edge:  88ns fc=1.0 l=5.01 s=0.21 Pint=0  exp2",   88.0, 0.21,  1.0, 5.0125, 0.00, "exp2", False),
+        ("Nominal s=1:   88ns fc=1.0 l=5.01 s=1.00 Pint=0  det2",   88.0, 1.00,  1.0, 5.0125, 0.00, "det2", False),
+        ("Nominal s=100: 88ns fc=1.0 l=5.01 s=100  Pint=0  det2",   88.0, 100.0, 1.0, 5.0125, 0.00, "det2", False),
+        ("Nominal s=100c:88ns fc=1.0 l=5.01 s=100  Pint=0  det2+c", 88.0, 100.0, 1.0, 5.0125, 0.00, "det2", True),
+        ("Nominal s=100: 20ns fc=1.0 l=5.01 s=100  Pint=0  det2",   20.0, 100.0, 1.0, 5.0125, 0.00, "det2", False),
+        ("Nominal s=100c:20ns fc=1.0 l=5.01 s=100  Pint=0  det2+c", 20.0, 100.0, 1.0, 5.0125, 0.00, "det2", True),
+        ("Global peak:   36.3ns fc=1.6 l=10 s=1.79 Pint=0  det2",   36.3, 1.79,  1.6, 10.0,   0.00, "det2", False),
+        ("Global peak m: 36.3ns fc=1.6 l=10 s=1.85 Pint=0  det2",   36.3, 1.85,  1.6, 10.0,   0.00, "det2", False),
+        ("Global peak+c: 36.8ns fc=1.6 l=10 s=1.82 Pint=0  det2+c", 36.8, 1.82,  1.6, 10.0,   0.00, "det2", True),
+        ("Global exp2:   44.0ns fc=1.6 l=10 s=1.24 Pint=0  exp2",   44.0, 1.24,  1.6, 10.0,   0.00, "exp2", False),
+        ("Global s=2:    36.3ns fc=1.6 l=10 s=2.00 Pint=0  det2",   36.3, 2.00,  1.6, 10.0,   0.00, "det2", False),
+        ("Global s=5:    36.3ns fc=1.6 l=10 s=5.00 Pint=0  det2",   36.3, 5.00,  1.6, 10.0,   0.00, "det2", False),
+        ("Global s=33:   36.3ns fc=1.6 l=10 s=33.0 Pint=0  det2",   36.3, 33.0,  1.6, 10.0,   0.00, "det2", False),
+        ("Global s=100c: 36.8ns fc=1.6 l=10 s=100  Pint=0  det2+c", 36.8, 100.0, 1.6, 10.0,   0.00, "det2", True),
+        ("Corner 20ns:   20.0ns fc=1.6 l=10 s=1.36 Pint=0  det2",   20.0, 1.36,  1.6, 10.0,   0.00, "det2", False),
+        ("Corner 170ns: 170.0ns fc=1.6 l=10 s=0.79 Pint=0  det2",  170.0, 0.79,  1.6, 10.0,   0.00, "det2", False),
+    ]
+    s_diag_res = {}
+    for lbl, rns, sv, fc, lam, pint, dist, cc in s_check_rows:
+        rv = 1.0 / (rns * 1e-9)
+        lg = lam * 1e-3 - lam_mu0
+        ub = dG_coupling_ub(rns, sv, fc, lam, pint, dist, cc)
+        res = veps_consistent_eval(rv, s_val=sv, fc=fc, P_int_ratio=pint, lam_g=lg,
+                                   dist=dist, cal_corr=cc, n_jumps=160000, n_cycles=5000, seed=99,
+                                   compute_ext=False)
+        s_diag_res[lbl] = (ub, res)
+        # Verify rigorous coupling theorem: exact PDMP mean <= coupling UB (within 3 MC SE)
+        assert res["mean_dG"] <= ub + 3.0 * res["se_dG"], f"Coupling UB violated: {res['mean_dG']} > {ub}"
+        st = "IN_CI" if res["mean_dG"] >= 13.2 else "BELOW_CI"
+        print(
+            f"      {lbl:55s} | UB={ub:5.2f} | MC={res['mean_dG']:5.2f}+/-{res['se_dG']:.2f} "
+            f"| med450={res['med_dG']:5.2f}+/-{res['se_med']:.2f} [{st}]"
+        )
+    # Key assertions verifying Reviewer Request 1 & global exclusions:
+    rev_d = s_diag_res["Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0    det2"][1]["mean_dG"]
+    rev_p = s_diag_res["Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0.81 det2"][1]["mean_dG"]
+    assert 15.4 < rev_d < 16.0, f"Reviewer diagnostic mismatch: {rev_d}"
+    assert rev_p < rev_d and rev_p >= 13.2, "Pint>0 must tighten shift yet stay inside CI at diagnostic point"
+    assert s_diag_res["Global s=2:    36.3ns fc=1.6 l=10 s=2.00 Pint=0  det2"][1]["mean_dG"] < 13.2
+    assert s_diag_res["Global s=33:   36.3ns fc=1.6 l=10 s=33.0 Pint=0  det2"][1]["mean_dG"] < 2.0
+    assert s_diag_res["Global s=100c: 36.8ns fc=1.6 l=10 s=100  Pint=0  det2+c"][1]["mean_dG"] < 1.2
+
+    # Direct MC check of pathwise difference bound W(t) = X_d - X_u <= Z(t) under BURSTY internal radiation g_int(t) >= 0:
+    print("    --- Bursty Internal-Radiation Pathwise-Coupling Check (P_int/P_ext=0.81 as Poisson bursts) ---")
+    for blbl, rns, sv, fc, lam, lam_int_mHz in [
+        ("Bursty P_int (10mHz):  88ns fc=1.6 l=10 s=1.00 det2", 88.0, 1.00, 1.6, 10.0, 10.0),
+        ("Bursty P_int (100mHz): 36.3ns fc=1.6 l=10 s=1.79 det2", 36.3, 1.79, 1.6, 10.0, 100.0),
+    ]:
+        rv = 1.0 / (rns * 1e-9)
+        lg = lam * 1e-3 - lam_mu0
+        xmf = x_MF_ext * fc
+        g_ext = rv * xmf * xmf
+        qg = 0.60 * g_ext / lg
+        qm = 0.40 * g_ext / lam_mu0
+        li = lam_int_mHz * 1e-3
+        qi = (0.81 * g_ext) / li
+        sp_d = [(lg * (1.0 - 0.038), lambda rng, n, q=qg: np.full(n, q)),
+                (lam_mu0,            lambda rng, n, q=qm: np.full(n, q)),
+                (li,                 lambda rng, n, q=qi: np.full(n, q))]
+        sp_u = [(lg * (1.0 - 0.781), lambda rng, n, q=qg: np.full(n, q)),
+                (lam_mu0 * (1.0 - 0.02), lambda rng, n, q=qm: np.full(n, q)),
+                (li,                 lambda rng, n, q=qi: np.full(n, q))]
+        xd_b, sed_b, _, _ = exact_pdmp_mc(rv, sv, 0.0, sp_d, n_jumps=160000, n_burn=8000, seed=199)
+        xu_b, seu_b, _, _ = exact_pdmp_mc(rv, sv, 0.0, sp_u, n_jumps=160000, n_burn=8000, seed=200)
+        dG_b = gamma_1_Q1 * (xd_b - xu_b)
+        se_b = gamma_1_Q1 * float(np.hypot(sed_b, seu_b))
+        ub0 = dG_coupling_ub(rns, sv, fc, lam, 0.0, "det2", False)
+        assert dG_b <= ub0 + 3.0 * se_b, f"Bursty P_int violated coupling UB: {dG_b} > {ub0}"
+        print(f"      {blbl:55s} | UB(Pint=0)={ub0:5.2f} | MC_bursty={dG_b:5.2f}+/-{se_b:.2f}")
 
     # --- 4B. Anthony-Petersen et al. (Nature Comm 2024) ---
     print("\n  [4B. Anthony-Petersen et al. (Nature Comm 2024) — Mutual screening & factor-of-2 audit]")

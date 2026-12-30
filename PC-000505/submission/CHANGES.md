@@ -1,75 +1,116 @@
-# Summary of Revisions for PC-000505 (Issue #11575)
+# Summary of Round 2 Revisions for PC-000505 (Issue #11575)
 
-Every numbered reviewer request on issue `#11575` has been addressed in full. All new derivations, diagnostics, and assertions are reproduced offline by `verify.py` (Python 3 stdlib, `numpy`, and `scipy` only; bit-for-bit deterministic across repeated runs; single-core runtime `~88 s`, exit code `0`, zero warnings under `-W error`).
-
----
-
-## Reviewer Request 1: Correct or withdraw the Bessel-$K_2$ flow rule (Theorem 2c)
-
-> *"1. Please correct or withdraw the Bessel-K2 flow rule (Theorem 2c): it applies the below-threshold exponential branch to all link lengths, but for any positive resolved stress the longer links are above threshold (all 4,660 data states have positive stress), so with your fitted parameters the closed form gives a velocity RMSE of about 5.5 m/s rather than the 1.59 m/s obtained from your numerical integral of the piecewise law, and please have the check in verify.py integrate that full piecewise law."*
-
-### How addressed
-- **Withdrawn claim:** The closed-form Bessel-$K_2$ flow rule for positive resolved shear stress ($\tau_i > 0$) has been **withdrawn** from Theorem 2c and all comparison tables.
-- **Corrected analytical derivation (Theorem 2c):** For any $\tau_i > 0$, links longer than $u_c = \alpha_0 \mu b / (\bar{l}_i \tau_i)$ lie in the above-threshold branch $\Delta\tau + \frac{\sigma_{\rm int}}{2} e^{-\Delta\tau/\sigma_{\rm int}}$. Integrating the **full piecewise** Laplace-convolved velocity $v_{\rm Lap}(\tau_i, l)$ separately over $(0, u_c]$ and $(u_c, \infty)$ yields the split-domain representation and exact analytical stress derivative:
-  $$\bar{v}_i^{\rm Lap}(\tau_i, \bar{l}_i) = \frac{b\tau_i}{B_{\rm drag}} e^{-u_c} + \frac{b\sigma_{\rm int}}{2 B_{\rm drag}}\Bigl[e^{\eta} I_-(a, u_c) + e^{-\eta} I_+(a, u_c)\Bigr], \qquad \frac{\partial \bar{v}_i^{\rm Lap}}{\partial \tau_i} = \frac{b}{B_{\rm drag}}\left[(1+u_c)e^{-u_c} + \frac{1}{2}\Bigl(e^{\eta} I_-(a, u_c) - e^{-\eta} I_+(a, u_c)\Bigr)\right],$$
-  where $a = \alpha_0\mu b/(\bar{l}_i\sigma_{\rm int})$, $\eta = \tau_i/\sigma_{\rm int}$, $I_-(a, u_c) = \int_0^{u_c} u e^{-u - a/u}\,du$, and $I_+(a, u_c) = \int_{u_c}^\infty u e^{-u + a/u}\,du$.
-- **Exact upper-bound proof and diagnostic of naive Bessel-$K_2$ failure:** Because $\Delta\tau + \frac{\sigma_{\rm int}}{2}e^{-\Delta\tau/\sigma_{\rm int}} < \frac{\sigma_{\rm int}}{2}e^{+\Delta\tau/\sigma_{\rm int}}$ for every $\Delta\tau > 0$, the naive below-threshold Bessel-$K_2$ formula is strictly an upper bound ($\bar{v}_i^{\rm Lap} < \bar{v}_i^{\rm naive\text{-}K_2}$) for all $\tau_i > 0$ and equals the integral only for $\tau_i \le 0$ ($u_c = \infty$). Across all 4,660 active ParaDiS Cu states (all $\tau_i > 1\text{ MPa}$), $u_c$ falls below the below-threshold saddle peak $u_* = \frac{1+\sqrt{1+4a}}{2}$ in `80.8%` of states (median $u_c = 2.81$ vs. $u_* = 3.62$).
-- **Two-sided symmetric (odd-in-$\tau_i$) generalization added:** For $v_{\rm sym}(\tau_i, l) = \frac{b}{B_{\rm drag}}\mathbb{E}[(\tau_i+\tau_{\rm int}-\tau_c)_+ - (-\tau_i-\tau_{\rm int}-\tau_c)_+]$, the backward-slip branch IS genuinely sub-threshold for all $l > 0$ ($\tau_i \ge 0$) and integrates in closed form to $-\frac{b\sigma_{\rm int}}{2 B_{\rm drag}} e^{-\eta}\frac{z^2}{2} K_2(z)$, enforcing $\bar{v}_i^{\rm sym}(0, \bar{l}_i) = 0$.
-- **Code & numerical verification in `verify.py` (Module 3):**
-  - Replaced the previous below-threshold-only `quad` check (`3.038390 m/s`) with direct `scipy.integrate.quad` integration of the **full piecewise** law across 4 positive-stress regimes plus $\tau = 0$, verifying agreement with the split-domain decomposition to $\le 3.85\times 10^{-16}$ and with our vectorized 48-pt quadratic-stretched Gauss–Legendre + 48-pt Gauss–Laguerre quadrature to $\le 2.55\times 10^{-10}$.
-  - Old vs. new numbers:
-    - Test point $(\tau = 8\text{ MPa}, \bar{l} = 0.5\ \mu\text{m}, \sigma_{\rm int} = 2.638\text{ MPa}, \alpha_0 = 1.455, c_{\rm mob} = 1)$: old (below-threshold-only check) `3.038390 m/s` $\to$ new (full piecewise integral) `2.925621 m/s` (exact split rel err `0.00e+00`, vectorized rel err `2.73e-15`; $\tau = 0$ limit `0.146421 m/s` matches Bessel-$K_2$ to `1.90e-16`).
-    - 4,660 active ParaDiS states with fitted $(\sigma_{\rm int}=2.638\text{ MPa}, \alpha_0=1.455, c_{\rm mob}=0.553)$: withdrawn naive Bessel-$K_2$ gives $v\text{ RMSE} = 5.471\text{ m/s}$ ($R^2 = 0.0710$, explicitly reproduced and asserted in `verify.py`); full piecewise split-domain integral gives $v\text{ RMSE} = 1.590\text{ m/s}$ ($R^2 = 0.9215$) in-sample and $1.593\text{ m/s}$ ($R^2 = 0.9212$) in 5-fold CV (symmetric odd-in-$\tau_i$ form: $1.595\text{ m/s}$, $R^2 = 0.9210$, $\sigma_{\rm int} = 2.619\text{ MPa}$).
+Both numbered Round 2 reviewer requests on issue `#11575` have been addressed thoroughly and honestly, while preserving all Round 1 revisions intact. Every numerical result, diagnostic, and nested cross-validation check is reproduced offline by `verify.py` (Python 3 stdlib, `numpy`, and `scipy` only; deterministic; runtime `118.7 s` `< 300 s` under `python3 -B -W error verify.py`; exit code `0`; zero warnings).
 
 ---
 
-## Reviewer Request 2: Revise Theorem 1c (non-uniqueness of tail & finite-time blow-up claim)
+## Round 2 Reviewer Request 1: Side-by-side `[001]`/`[111]`/`[011]` hardening rates & withdrawal of the active-partner topology ordering claim
 
-> *"2. Please revise Theorem 1c: with A = 1, g0 = 3, x0 = 5 and k = 0.12, taking Gbar - g0 = 0.02 or 0.05 also gives positive, normalized, self-consistent stationary solutions with the slower tail exponent -(r_- + 2), so the r_+ tail does not follow from the stationary equation alone; state and justify a selection criterion or drop the uniqueness of the tail, and likewise prove or soften the finite-time blow-up claim above the threshold, which the absence of a stationary solution does not by itself establish."*
+> *"1. Please report next to the DDD values the AA-JNM-10 cross-validated hardening rates that verify.py prints for [001], [111] and [011] (403, 396 and 32 MPa against 533, 332 and 89 MPa with the refitted flow rule), and withdraw or narrow the statement that the active-partner topology explains the ordering, since your table gives [001] and [111] the same glissile and collinear partner counts and the model predicts nearly equal rates for them."*
 
 ### How addressed
-- **Non-uniqueness of stationary ODE explicitly proved and verified:**
-  - Proved the integral self-consistency identity $\int_0^\infty x G(x) p(x)\,dx - \bar{G} = -A \lim_{R\to\infty} R T(R)$. For saturating $G(x)$ (Theorem 1b), the competing $T \sim C/x$ mode gives $\lim R T(R) = C$, so self-consistency uniquely forces $C = 0$. By contrast, for piecewise-linear $G(x) = g_0 + k(x - x_0)_+$ with $0 < k < k_{\max} = A(3 - 2\sqrt{2})$, **both** Euler–Cauchy roots satisfy $1 < r_- < 1 + \sqrt{2} < r_+$, so $\lim R T(R) = 0$ and $M_2 < \infty$ hold automatically for **both** branches.
-  - On the asymptotic Riccati phase line $\frac{dy}{ds} = (y - r_-)(y - r_+) + O(e^{-s})$ ($y = x q$, $s = \ln x$), $y = r_-$ is **attracting** and $y = r_+$ is **repelling**. Hence the stationary ODE admits a **one-parameter continuum** of positive, normalized, self-consistent, finite-variance stationary solutions $\{p_\delta : \delta \in [\delta^*, A)\}$: only the minimal endpoint $\delta = \delta^*$ has the steeper $-(r_+ + 2)$ tail, while every $\delta \in (\delta^*, A)$ yields a valid $-(r_- + 2)$ stationary density.
-  - Explicitly reproduced the reviewer's test cases in `verify.py` (Module 2, `Case 1C (ii)`) at $A=1, g_0=3, x_0=5, k=0.12$ ($\delta^* = 0.008176$, $-(r_+ + 2) = -7.927$, $-(r_- + 2) = -3.406$):
-    - $\delta = 0.005 < \delta^*$: loses positivity.
-    - $\delta = 0.02$: $\min p = 4.09\times 10^{-11} > 0$, $m_0 = 1.000037$, $m_1 = 0.999964$, $|\bar{G}-\bar{G}_{\rm chk}| = 1.06\times 10^{-4}$, far-tail slope `-3.403`, $M_2 = 2.136$ ($M_3 = \infty$).
-    - $\delta = 0.05$: $\min p = 1.46\times 10^{-10} > 0$, $m_0 = 1.000036$, $m_1 = 0.999967$, $|\bar{G}-\bar{G}_{\rm chk}| = 9.01\times 10^{-5}$, far-tail slope `-3.401`, $M_2 = 2.412$ ($M_3 = \infty$).
-- **Proved dynamical moment selection criterion (selecting $\delta = \delta^*$ and the $r_+$ tail):**
-  - Derived the exact time-dependent PDE moment evolution equation for any $m > 0$:
-    $$\frac{d M_m}{dt} = c_m M_{m+1} + \Bigl[(m-1)A - m(\delta(t)+k x_0)\Bigr]M_m + m k \int_0^{x_0} x^m(x_0-x)p(x,t)\,dx, \qquad c_m = \frac{k}{m+1}(m - r_-)(m - r_+).$$
-  - For every $0 < k < k_{\max}$ and any $m \in (r_-, r_+)$, $c_m < 0$, so Jensen's inequality ($M_{m+1} \ge M_m^{1+1/m}$) proves $\sup_{t \ge 0} M_m(t) < \infty$ and $\limsup_{T\to\infty}\frac{1}{T}\int_0^T M_{m+1}(t)\,dt < \infty$ for any initial distribution with $M_m(0) < \infty$ (including all compactly supported or exponentially decaying initial data). By Fatou's lemma, any weak stationary limit $p_\infty$ must satisfy $M_{m+1}(p_\infty) < \infty$, which **uniquely rules out every $r_-$-tail stationary solution** ($\delta \in (\delta^*, A)$, all having $M_{m+1} = \infty$ for $m \ge r_-$) and selects $\delta = \delta^*$ ($r_+$ tail).
-  - Verified numerically in `verify.py` (Module 2, `Case 1C (iii)`) at $k = 0.12$ ($c_2 = -0.0933 < 0$): MC from `uniform` IC ($T=18$) yields $\delta = 0.00811$ (vs. $\delta^* = 0.00818$) with finite $M_3 = 6.39$; conservative continuum PDE ($N=500, x_{\max}=1500, T=25$) converges from both `exp` and `compact` ICs to identical $\delta = 0.00954$ and steep tail slope `-7.47`.
-- **Withdrawn finite-time blow-up claim; strengthened non-existence proof & honest supercritical characterization:**
-  - **Withdrawn:** The unproved claim that the normalized continuum PDE blows up in finite time for all $k > k_{\max}$.
-  - **Proved strictly:** Non-existence of **any** nonnegative normalized stationary density with finite mean and finite $\bar{G}$ for $k > k_{\max} = A(3 - 2\sqrt{2})$ — covering both $\delta < A$ and $\delta \ge A$ via Sturm oscillation of the Liouville normal form on $(X_1, \infty)$ ($\lim_{s\to\infty} V(s) = \frac{6\kappa - \kappa^2 - 1}{4} > 0$) plus the support contradiction $\delta \le k(x_* - x_0)m_1 = \delta - A < \delta$ — together with disappearance of the splitting-stabilized moment band ($c_m > 0$ for all $m > 0$).
-  - **Numerical diagnostics added in `verify.py` (`Case 1C (iv)`):** Truncated continuum PDE runs at $k = 0.20$ ($T=15$) show monotonic divergence of $\delta$ and $M_2$ with domain cutoff $x_{\max}$ (`delta = 0.437, 2.933, 13.007`; `M2 = 4.48, 17.86, 73.80` for $x_{\max} = 500, 2000, 8000$), while finite-$N$ MC shows rapid runaway at strongly supercritical $k = 0.25$ ($\max(x) = 617.6$, $\bar{G}-3 = 3.353$ by $T = 2.59$) vs. finite-$N$ metastability at weakly supercritical $k = 0.18$ ($\max(x) = 30.4$, $\bar{G}-3 = 0.0245$ at $T = 10.0$). Whether the untruncated continuum PDE exhibits finite-time or infinite-time divergence of $\bar{G}(t)$ above $k_{\max}$ is explicitly listed as open.
+- **Side-by-side `[001]`/`[111]`/`[011]` hardening rates added everywhere (`Result`, `Derivation` topology table, `Verification`, `Comparison with known results`, and `verify.py` Module 5):**
+  - **Old presentation:** The topology table in `Derivation` and `Result` reported only the ParaDiS DDD values (`532.73`, `331.51`, `89.13 MPa`), omitting the cross-validated `AA-JNM-10` predictions next to them.
+  - **New side-by-side numbers (all reproduced by `verify.py`):**
+
+| Model / Protocol | `[001]` (MPa) | `[111]` (MPa) | `[011]` (MPa) | `[001] - [111]` gap (MPa) |
+|---|---:|---:|---:|---:|
+| ParaDiS Cu DDD ground truth (`HRate`) | **532.7** | **331.5** | **89.1** | **+201.2** |
+| Flow-rule ceiling (`Eq. 6/16` on oracle DDD $\rho_i$) | 441.2 | 299.0 | 83.4 | +142.3 |
+| Constant 3p `Akh3p` (`Eqs. 11–12`, in-sample) | 169.2 | 235.9 | 25.0 | -66.7 |
+| **`AA-JNM-10` fixed-form param 5-fold CV (published `Eq. 6/16` flow)** | **417.6** | **402.4** | **32.0** | **+15.2** |
+| **`AA-JNM-10` fixed-form param 5-fold CV (refitted 8p flow)** | **403.4** | **395.9** | **32.3** | **+7.5** |
+| `AA-JNM-10` full 120-sim fit (in-sample, pub flow) | 422.7 | 397.7 | 33.6 | +25.0 |
+| Nested 5-fold CV full-10 lib (`3–14p`, pub / refit flow) | 392.1 / 390.1 | 444.9 / 418.9 | 44.1 / 35.1 | -52.8 / -28.8 |
+| Nested 5-fold CV $\le 10$p sub-lib (`3–10p`, pub / refit flow) | 417.6 / 343.4 | 402.4 / 395.9 | 32.0 / 48.7 | +15.2 / -52.5 |
+
+- **Withdrawn and narrowed claim:**
+  - **Withdrawn:** The earlier statement that active-partner topology explains the full three-way ordering $\Theta_{[001]} > \Theta_{[111]} > \Theta_{[011]}$, as well as the misleading assertion `assert hp_pub[117] > hp_pub[119] > hp_pub[118]` in `verify.py`.
+  - **Narrowed scope stated plainly:** Active-partner topology explains only the **coarse binary separation** between the high-hardening multi-slip pair `{[001], [111]}` (sharing $n_{\rm gliss}=2, n_{\rm coll}=1$ and active glissile triples feeding inactive systems) and low-hardening `[011]` ($n_{\rm gliss}=n_{\rm coll}=0$) / `[112]` / `[123]`. It does **not** explain the `[001] > [111]` splitting: because `[001]` and `[111]` share identical glissile and collinear active-partner counts, `AA-JNM-10` predicts nearly equal rates (`403.4` vs. `395.9 MPa` refitted flow; `417.6` vs. `402.4 MPa` published flow) — missing the `+201.2 MPa` DDD splitting while also underpredicting `[011]` (`32.3` / `32.0` vs. `89.1 MPa`).
+- **Quantitative physical diagnosis added (`SOLUTION.md` Derivation Sec. 4 & `verify.py` Module 5):**
+  1. Even on exact oracle DDD $\rho_i(t)$, the density-based `Eq. 6/16` flow rule already compresses `[001]`–`[111]` from `+201.2 MPa` (`532.7` vs. `331.5`) down to `+142.3 MPa` (`441.2` vs. `299.0`), because it ignores network refinement $\phi_i = N_i^2/\rho_i^3$ (`9.36 -> 16.56` on `[001]`, vs. 1p FR link-length rule giving `545.4, 337.4, 124.5 MPa`).
+  2. In DDD, `[001]` has `1.56x` higher per-active-slip multiplication than `[111]` ($d\rho_{\rm act}/d\gamma_{\rm act} = 1.350\times 10^{14}$ vs. $8.648\times 10^{13}\text{ m}^{-2}$; `[011]`: $5.741\times 10^{13}\text{ m}^{-2}$) and the three inactive systems on the perpendicular `(111)` plane under `[111]` loading decay, physics not captured even by 12–14p Hirth/Lomer active–active extensions (`M8`, `M9`, which predict `[111] > [001]`).
 
 ---
 
-## Reviewer Request 3: Narrow two comparison claims (Akhondzadeh link-length flow rule & Jian et al. test)
+## Round 2 Reviewer Request 2: Model-form selection origin, withdrawal of "zero-leakage", qualification against `36.39 MPa`, and Nested 5-Fold CV
 
-> *"3. Please narrow two comparison claims: the 1-parameter law does not strictly improve on Akhondzadeh Eq. (6), since by your own table only the hardening-rate error is lower while the velocity and flow-stress errors are higher; and the Jian et al. test is monotonic [100] and [110] tension, along directions equivalent by cubic symmetry to the [001] and [011] directions among the runs used to fit the parameters, so it should not be presented as validation on independent or non-proportional loading histories unless such a history is actually tested."*
+> *"2. Please state how the 10-term form of AA-JNM-10 was chosen; if alternative forms were compared using the same 120 simulations, say that the cross-validation is out of sample only for the fitted coefficients, not for the choice of form, and qualify the zero-leakage label and the comparison with the 36.39 MPa in-sample result accordingly."*
 
 ### How addressed
-1. **Akhondzadeh link-length flow rule comparison narrowed (`SOLUTION.md` Result 2, Verification, Comparison Table 2; `verify.py` Module 3):**
-   - **Removed** all claims that the 1-parameter Frank–Read law (or any of the 2-/3-parameter bow-out laws) strictly improves on Akhondzadeh et al.'s 4-parameter empirical link-length law (`arXiv:2006.08847` Eq. 9; referred to as "Eq. 6" in `#11575`).
-   - Explicitly stated and asserted in `verify.py` **both** where each mechanistic law improves and where Akhondzadeh Eq. (9) has lower error:
-     - 1-param FR (5-fold CV, $\alpha_0 = 1.6332$): **lower** hardening-rate error (`26.13` vs. `30.00 MPa`, `-24.1%` MSE), **higher** velocity (`2.504` vs. `1.935 m/s`) and flow-stress (`0.869` vs. `0.634 MPa`) errors.
-     - 1-param FR (v-only fit, $\alpha_0 = 1.6838$): **lower** hardening-rate error (`26.26` vs. `30.00 MPa`), **higher** velocity (`2.393` vs. `1.935 m/s`) and flow-stress (`1.020` vs. `0.634 MPa`) errors.
-     - 2-param FR (5-fold CV, $\alpha_0=1.3630, c_{\rm mob}=0.660$): similar velocity (`1.912` vs. `1.935 m/s`), **higher** flow-stress (`0.729` vs. `0.634 MPa`) and hardening-rate (`37.79` vs. `30.00 MPa`) errors.
-     - 3-param split-domain piecewise Laplace (5-fold CV): **lower** velocity error (`1.593` vs. `1.935 m/s`, `-32.2%` MSE; full fit `1.590 m/s`), **higher** flow-stress (`1.001` vs. `0.634 MPa`) and hardening-rate (`41.51` vs. `30.00 MPa`) errors.
-2. **Jian et al. (`arXiv:2310.18539`) comparison narrowed & supplemented with strict corner-excluded holdout (`SOLUTION.md` Result 5, Claim, Verification, Comparison; `verify.py` Module 6):**
-   - **Withdrawn framing:** Removed all claims presenting the Jian et al. comparison as validation on independent loading directions or sustained non-proportional loading histories.
-   - **Explicit scope statement added throughout `SOLUTION.md` and `verify.py`:** Noted explicitly that Jian et al.'s plastic pre-straining is **monotonic uniaxial tension along `[100]` and `[110]`** starting from the same relaxed `Config-0` as Akhondzadeh (2020), which are **equivalent by cubic ($O_h$) symmetry to `[001]` and `[011]`** among the 120 calibration runs (differing in the early-strain range `0–0.22%` and subsequent unloading/relaxation), and that the 500-direction plane-stress comparison tests **multiaxial reloading yield onset ($0.022\%$ offset)** rather than sustained multiaxial or non-proportional plastic hardening. Sustained non-proportional/cyclic/multiaxial hardening validation is explicitly flagged as open under `## Claim`.
-   - **New strict `[001]`+`[011]` corner-excluded holdout (`verify.py` Part 6C):** To separate the `[100]`/`[110]` test from symmetry-equivalent training runs, added a holdout excluding all **52 orientations** within $15^\circ$ of `[001]` or `[011]` (training only on the remaining `68/120` orientations):
-     - Published Eq. (6)/(17) flow + corner-excluded `AA-JNM-10`: `C0->C2` `[100]` 3D YS RMSE = `1.61 MPa` ($R^2 = 0.8461$, vs. `0.83 MPa` full fit and `2.92 MPa` `Akh3p`); `C0->C2` `[110]` slip-free `B5, C5` = `1.006e11` (DDD `1.037e11`), `C2/C0` $r = 0.9482$; `C1->C2` `[110]` $\rho_i$ $R^2 = 0.807$, `C2/C1` $r = 0.9166$.
-     - Zero-leakage corner-excluded flow + `AA-JNM-10`: transparently reported that refitting the 8-param flow rule with both `[001]` and `[011]` corners omitted degrades `[100]` `C0->C2` YS RMSE to `3.57 MPa` ($R^2 = 0.2425$), while retaining `[110]` $\rho_i$ $R^2 = 0.817$, slip-free `B5, C5` = `1.002e11`, and `C2/C0` $r = 0.9558$.
+- **Transparent statement of how the 10-term form was chosen (`SOLUTION.md` Derivation Sec. 5):** Explicitly stated that candidate $O_h$-invariant, degree-1 rate-homogeneous dislocation-density evolution forms (extending Akhondzadeh et al. Eqs. 11–12 and Eq. 19 across FCC interaction classes and symmetric encounter rates) were constructed and **compared on the same 120-simulation ParaDiS Cu database (`DDD_120sims_nWindows9_1e3.mat`)** to select `AA-JNM-10`.
+- **Out-of-sample scope & complete withdrawal of `"zero-leakage"`:**
+  - Explicitly stated everywhere that fixed-form 5-fold CV (and the 16-orientation / region holdouts) of `AA-JNM-10` is **out-of-sample ONLY for the fitted coefficients (parameter estimation), NOT for the choice of functional form (model selection)**.
+  - Removed all unqualified `"zero-leakage"` labels across `SOLUTION.md`, `verify.py`, and Issue/README synchronization text, replacing them with **"parameter-level 5-fold CV (fixed functional form; flow and evolution coefficients refit per fold)"** and **"sparse 16-orientation parameter-level split (fixed functional form)"**.
+- **Qualified comparison against Akhondzadeh et al.'s `36.39 MPa` in-sample GP:**
+  - **Old framing:** Claimed `"Zero-leakage 5-fold CV ... improving out-of-sample over Akhondzadeh et al.'s ~240-parameter in-sample GP (0.88 MPa / 36.39 MPa, R^2 = 0.91) by 20.6% lower hardening-rate MSE"`.
+  - **New framing:** Removed the `"20.6% lower MSE"` headline claim and explicitly qualified fixed-form parameter CV (`32.43 / 32.81 MPa`) as potentially carrying model-selection optimism.
+- **New Nested 5-Fold Cross-Validation added (`verify.py` Module 5B & `SOLUTION.md` Derivation Sec. 5):**
+  - Evaluated a 10-model $O_h$-invariant candidate library `M0..M9` (`3–14` parameters: `Akh3p`, slip-free extensions, active–active subsets, `AA-JNM-10` under harmonic/geometric/min encounter rates, and 12–14p Hirth/Lomer active–active extensions). Inside each outer training fold (96 orientations, strictly blind to the 24 outer test orientations), candidate forms are ranked solely by inner 4-fold CV microscopic `Loss_13` (zero stress/hardening-rate supervision, with the 8-parameter flow rule also refitted strictly on each 72-orientation inner training split in the refitted-flow protocol), refitted by nonlinear least squares on the 96 outer training orientations, and scored on the 24 outer test orientations:
+    - **Full 10-model library (`M0..M9`, 3–14p):** published flow selects `M9` (5/5 folds) $\implies$ `Loss13 = 4.493e-2`, $\sigma = 0.935\text{ MPa}$ ($R^2=0.9677$), **`HR = 33.60 MPa`** ($R^2=0.9271$); refitted flow selects `M9` (2/5) / `M8` (3/5) $\implies$ `Loss13 = 5.140e-2`, $\sigma = 0.818\text{ MPa}$ ($R^2=0.9753$), **`HR = 33.09 MPa`** ($R^2=0.9293$).
+    - **Parsimony-capped $\le 10$p sub-library (`M0..M7`, 3–10p):** published flow selects `M5` (`AA-JNM-10`, 5/5 folds) $\implies$ `Loss13 = 5.907e-2`, $\sigma = 0.885\text{ MPa}$, **`HR = 32.81 MPa`** ($R^2=0.9305$); refitted flow selects `M5` (4/5) / `M1` (1/5) $\implies$ `Loss13 = 5.870e-2`, $\sigma = 0.810\text{ MPa}$, **`HR = 36.99 MPa`** ($R^2=0.9117$).
+  - Explicitly noted that even nested CV audits selection optimism only within this post-hoc 10-model library, and concluded candidly that across fixed-form and nested CV (`32.4–37.0 MPa`), the primary advance over Akhondzadeh et al.'s `36.39 MPa` in-sample GP is **structural** (replacing ~240 orientation-indexed GP values with a compact $O_h$-invariant evolution law of comparable accuracy), not a large leakage-free error margin.
 
 ---
 
 ## Additional Accuracy & Hygiene Corrections
 
-- **Corrected `arXiv:2006.08847` equation citations** after reading `Paper_main.tex` directly: the link-length exponential flow rule is **Eq. (9)** (previously referred to as "Eq. 6"), the density-based flow rule is **Eqs. (6)/(17)** (previously "Eq. 14"), the modified Kocks–Mecking evolution law is **Eqs. (11)–(12)/(19)** (previously "Eq. 7–8"), and the density-history MSE loss is **Eq. (13)** (previously "Eq. 9"). Both the actual `arXiv:2006.08847` numbers and the `#11575` cross-reference are noted so correspondence is unambiguous.
-- **Precision wording fixes:** Replaced unproved "exact" modifiers on empirical/physical parameters and replaced "globally exponentially stable" in Theorem 3B with the mathematically precise "globally asymptotically stable on $(0,\infty)^2$ with exponential local convergence rate $\frac{1}{2}\min(\nu_\rho, \frac{2}{3}\nu_N)$" (matching $D^+ W \le -\min(\nu_\rho, \frac{2}{3}\nu_N)(1 - e^{-W/2})$).
-- **Self-contained submission packaging:** Bundled `DDD_120sims_nWindows9_1e3.mat` and `jian2024_ys_500dirs.npz` in `/workspace/submission/PC-000505/` (loaded via `Path(__file__).resolve().parent` and SHA-256 verified), and verified `verify.py` passes from `/tmp` on a single CPU core with `-W error`.
+- **Corrected `arXiv:2006.08847` density-flow equation reference:** Verified directly in `Paper_main.tex` that the density-based exponential flow rule is **Eqs. (6)/(16)** (`eq:vEff_expTaueff2` / `eq:implicit_sigma`), whereas Eq. (17) is the Kocks–Mecking evolution law (`eq:KocksMeck_corrected`). Fixed all occurrences of `Eq. 6/17` $\to$ `Eq. 6/16` in `SOLUTION.md` and `verify.py`.
+- **Updated 2026 published journal metadata:** Added *JMPS* DOI `10.1016/j.jmps.2026.106533` for `arXiv:2509.03743v2` (noting v2 Fig. 9 / v1 Fig. 8) and *Modelling Simul. Mater. Sci. Eng.* **34**, 015016 (2026), DOI `10.1088/1361-651X/ae2eee` (author `N. Huebner Julian`) for `arXiv:2509.04788v2`.
+- **Enforced strict section length caps to prevent GitHub truncation:** Trimmed `Result` (`3,315 <= 3,350` chars), `Which open part` (`1,276 <= 1,400` chars), and `Comparison with known results` (`2,349 <= 2,400` chars) so every section uploads cleanly without mid-sentence truncation.
+
+---
+
+## Issue Text and README.md Synchronization
+
+Audit of live GitHub Issue `#11575` (`OpenRSI-Foundation/physics-commons#11575`) and `TianyuCodings/physics-commons-solutions/main/PC-000505/README.md` revealed stale and truncated public text:
+1. Live Issue `#11575` currently truncates `Which open part` mid-word at `...evaluated the link-vel` (`1,500`-char cap) and truncates `Result` mid-word at `...gives s` (`3,500`-char cap), and still displays pre-Round-1 text in `Earlier submissions / Comparison` (old `Eq. 6`, `Eq. 14`, `Multiaxial / non-proportional? Yes`, unqualified `zero-leakage`).
+2. Parent `PC-000505/README.md` in `TianyuCodings/physics-commons-solutions` still contains the original Round 0 text (unwithdrawn Bessel-$K_2$, unqualified `zero-leakage`, missing side-by-side `403/396/32 MPa`).
+
+**Action required on upload:** Both GitHub Issue `#11575` and parent `PC-000505/README.md` MUST be synchronized directly from `submission/SOLUTION.md` using the exact verified fields below:
+
+### Exact Revised Title
+- **`SOLUTION.md` `# Title`:** `PC-000505 (PC-505): Link splitting-and-growth theorems, split-domain bow-out flow rules, and orientation-independent FCC dislocation-network hardening`
+- **GitHub Issue `#11575` Title:** `[PC-505] Improvement: Link splitting-and-growth theorems, split-domain bow-out flow rules, and orientation-independent FCC dislocation-network hardening`
+
+### Exact Revised Claim
+`improvement of the published record`
+
+### Exact Revised `Which open part` (1276 chars, verified <= 1400)
+
+PC-505 seeks macroscopic flow stress and hardening rate from physically calibrated dislocation dynamics, tested on independent histories. Four quantitative gaps remained open:
+
+1. **Orientation-dependent evolution (`arXiv:2006.08847`):** Constant Kocks–Mecking failed across 120 ParaDiS Cu runs (`HR RMSE = 90.32 MPa`, $R^2=0.4735$), forcing ~240 orientation-indexed GP values $\tilde{c}_1(\hat{\mathbf{e}}),\tilde{c}_3(\hat{\mathbf{e}})$ (in-sample `36.39 MPa`, $R^2=0.91$) undefined off a fixed uniaxial axis $\hat{\mathbf{e}}$ (Sec. 5.3).
+2. **Mechanistic link-length flow rules (`2006.08847` Eq. 9 & `2610.23674`):** Eq. (9) used 4 empirical parameters ($\tau_0=4.28\text{ MPa}$), while `2610.23674` integrated 24-piece Hermite splines numerically without closed-form bow-out or internal-stress integrals.
+3. **Link-statistics theory (`arXiv:2509.03743`):** 1D Poisson link splitting-and-growth lacked an analytical stationary ODE, tail-selection criterion, or stability threshold.
+4. **Sticky 3-node unzipping (`arXiv:2210.14343`, posed):** Unending hardening vs. flow saturation lacked a continuum $(\rho, N)$ global bifurcation theorem.
+
+Accepted submission `#7438` audited a synthetic ODE (`fam06`) with no DDD/MD/experimental data and did not address these four gaps.
+
+### Exact Revised `Result` (3315 chars, verified <= 3350)
+
+We prove dislocation-network theorems and test an orientation-independent FCC hardening law, verified offline by `verify.py` (stdlib, `numpy`, `scipy`; `~119 s`, exit `0`, zero warnings):
+
+1. **Theorem 1 (Poisson link splitting-and-growth, `2509.03743`):** Stationary PDE reduces to $x w T''+A(1+x)T'+A T=0$ ($w=G-\bar{G}+A$) with $\int_0^\infty x G p\,dx-\bar{G}=-A\lim_{R\to\infty} R T(R)$. **(1a)** Constant $G$ uniquely gives $p=e^{-x}$. **(1b)** Saturating $G$ selects $\lambda^{(2)}=1+(\Delta g-\delta)/A$ and $f^{(2)}\Lambda^{(2)}\approx\delta/\Delta g$. **(1c)** For $G=g_0+k(x-x_0)_+$, real roots exist iff $k/A\le k_{\max}/A=3-2\sqrt{2}\approx 0.171573$: for $0<k<k_{\max}$, the ODE has a $-(r_-+2)$ continuum ($\delta\in(\delta^*,A)$; checked at $k=0.12,\ \delta=0.02,0.05$), while time-dependent moment bounds ($c_m<0$ on $(r_-,r_+)$) select $\delta^*$ ($r_+$ tail); for $k>k_{\max}$, no stationary density exists (blow-up time open).
+2. **Theorem 2 (Bow-out & Laplace flow rules, `2006.08847` Eq. 9 & `2610.23674`):** **(2a–b)** 1p FR $\bar{v}_i^{\rm FR}=\frac{b\tau_i}{B_{\rm drag}}e^{-\alpha_0\mu b/(\bar{l}_i\tau_i)}$ ($\alpha_0=1.6332$ CV) cuts $\Theta$ RMSE (`26.13` vs `30.00 MPa`) and gives $l_{\rm peak}/\bar{l}_i=1+\alpha_0\mu b/(\bar{l}_i\tau_i)$ (med `4.15` vs mode `4.29`), with worse $v$ (`2.504` vs `1.935 m/s`) and $\sigma$ (`0.869` vs `0.634 MPa`). **(2c)** Naive Bessel-$K_2$ is withdrawn for $\tau_i>0$ (`5.471 m/s`); exact split-domain piecewise Laplace cuts $v$ to `1.593 m/s` CV ($\sigma_{\rm int}=2.638\approx s_1=2.62$) with worse $\sigma$ (`1.001`) and $\Theta$ (`41.51 MPa`).
+3. **Theorem 3 (Sticky-node unzipping, `2210.14343`):** Locked $\nu_N=0$ has no equilibrium ($\rho\sim\gamma, N\sim\gamma^2, \tau^{\rm link}\to\infty$); any $\nu_N>0$ has a globally asymptotically stable attractor (Lyapunov $W$); link-sweep unzipping gives $a'_{ij}=\alpha^2 p^{\rm pin}_{ij}/c^{\rm unz}$ (`[0.052, 0.241, 0.348, 0.549]`).
+4. **`AA-JNM-10`, narrowed topology & nested CV (`2006.08847`):** Against DDD `[001]=532.7, [111]=331.5, [011]=89.1 MPa` (`Eq. 6/16` ceiling `441.2, 299.0, 83.4`), `AA-JNM-10` param 5-fold CV predicts **`403.4, 395.9, 32.3 MPa`** (refit flow) and **`417.6, 402.4, 32.0 MPa`** (pub flow). We **withdraw** claiming active-partner topology explains `[001]>[111]>[011]`: equal counts ($n_{\rm gliss}=2, n_{\rm coll}=1$) separate `{[001],[111]}` from `[011]` ($0,0$) but yield nearly equal `[001]`/`[111]` rates and miss the `201 MPa` gap. Since candidate forms were compared on the same 120 runs, fixed-form CV (`HR=32.43/32.81`, $\sigma=0.784/0.885\text{ MPa}$) is out-of-sample **only for coefficients, not form selection** ("zero-leakage" withdrawn). Nested 5-fold CV over a 10-model $O_h$-invariant library (3–14p, inner `Loss_13`) gives `HR=33.09` (refit) / `33.60 MPa` (pub), and `36.99` / `32.81 MPa` on the $\le 10$p sub-library — comparable to Akhondzadeh's `36.39 MPa` in-sample ~240-value GP without orientation fields.
+5. **Jian et al. (`2310.18539`) yield onset:** Monotonic `[100]`/`[110]` pre-straining (cubic-equivalent to `[001]`/`[011]`, not non-proportional hardening) gives `C0->C2` `[100]` YS `0.83 MPa` ($R^2=0.9593$), `1.61 MPa` (`[001]`+`[011]` `<15°` excluded, pub; `3.57 MPa` refit), `[110]` `C2/C0` $r=0.9676$ (`0.9482`/`0.9558` excluded).
+
+### Exact Revised `Comparison with known results` (2349 chars, verified <= 2400)
+
+| Model (120 ParaDiS Cu runs, `2006.08847`) | Params | Protocol | $\sigma$ RMSE / $R^2$ | $\Theta$ RMSE / $R^2$ | `[001]/[111]/[011]` (MPa) |
+|---|---:|---|---:|---:|---:|
+| ParaDiS DDD ground truth | — | Direct DDD | — | — | **533 / 332 / 89** |
+| Flow ceiling (`Eq. 6/16` on DDD $\rho_i$) | — | Oracle $\rho_i$ | 0.610 / 0.9862 | 25.09 / 0.9594 | 441 / 299 / 83 |
+| Constant `Akh3p` (`Eqs. 11–12`) | 3 | In-sample | 1.211 / 0.9457 | 90.32 / 0.4735 | 169 / 236 / 25 |
+| Akhondzadeh GP (orient-dep.) | ~240 | In-sample | 0.88 / 0.97 | 36.39 / 0.91 | — |
+| `AA-JNM-10` (pub `Eq. 6/16` flow) | 10 | Param 5-fold CV* | 0.885 / 0.9710 | 32.81 / 0.9305 | **418 / 402 / 32** |
+| `AA-JNM-10` (refitted 8p flow) | 10+8 | Param 5-fold CV* | 0.784 / 0.9773 | 32.43 / 0.9321 | **403 / 396 / 32** |
+| Nested CV full-10 lib (pub / refit) | 12–14 | Nested 5-fold CV | 0.935 / 0.818 | 33.60 / 33.09 | 392/445/44 · 390/419/35 |
+| Nested CV $\le 10$p lib (pub / refit) | 5–10 | Nested 5-fold CV | 0.885 / 0.810 | 32.81 / 36.99 | 418/402/32 · 343/396/49 |
+
+*Fixed-form parameter CV is out-of-sample only for fitted coefficients, not model-form selection (candidate forms were compared on the same 120 runs). Across fixed-form and nested CV (`32.4–37.0 MPa`), the gain over Akhondzadeh's `36.39 MPa` in-sample GP is replacing ~240 orientation-indexed values with an $O_h$-invariant form of comparable accuracy, not a large leakage-free margin; all pairwise models still miss the `[001]`–`[111]` splitting.
+
+- **Flow rules (`2006.08847` Eq. 9 & `2610.23674`):** Neither 1p FR nor 3p Laplace dominates Eq. (9) (`v=1.935 m/s`, $\sigma=0.634$, $\Theta=30.00\text{ MPa}$): 1p FR lowers $\Theta$ (`26.13 MPa`) and predicts $l_{\rm peak}/\bar{l}_i=4.15$ (mode `4.29`) with worse $v$ (`2.504`) and $\sigma$ (`0.869`); 3p split-Laplace lowers $v$ (`1.593 m/s`, $\sigma_{\rm int}=2.638\approx s_1=2.62$) with worse $\sigma$ (`1.001`) and $\Theta$ (`41.51 MPa`). Naive Bessel-$K_2$ (`5.471 m/s`) is withdrawn for $\tau_i>0$.
+- **Theory & `#7438`:** Theorems 1 and 3 provide analytical ODE/selection/non-existence and global bifurcation proofs absent from `2509.03743` and `2210.14343`; Jian et al. (`2310.18539`) tests early-strain `[100]`/`[110]` yield onset (not sustained non-proportional hardening); accepted `#7438` studied a synthetic ODE (`fam06`) without DDD calibration.

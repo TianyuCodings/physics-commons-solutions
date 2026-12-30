@@ -15,7 +15,13 @@ van den Bosch 2016; Pacucci et al. 2018) are embedded verbatim from the primary
 opened sources.
 """
 import math
+import os
 import time
+
+for _env_var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS",
+                 "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_var, "1")
+
 import numpy as np
 from scipy import optimize, stats
 
@@ -814,6 +820,81 @@ def fit_morph_suite(sample, occ_mode="zou25"):
         "m2": m2_res, "m3": m3_res,
     }
 
+def fit_m2_separate(sample, occ_mode, sig_s):
+    """Separate Early-only and Late-only heteroscedasticity (M2) LRTs below sig_s."""
+    early = [r for r in sample if r["ht"] in ("E", "S0")]
+    late  = [r for r in sample if r["ht"] == "S"]
+    out = {}
+    for tag, sub in [("E", early), ("S", late)]:
+        pk = pack_sample(sub, occ_mode)
+        x0, _, ll0, _ = fit_pl(sub, occ_mode, need_se=False, pk=pk)
+        m_hi = pk["sig"] >= sig_s
+        xv = pk["x"]
+        def nll_one(th):
+            a, b, le, lr = th
+            lr_c = float(np.clip(lr, -4.0, 2.5))
+            e, rm = math.exp(le), math.exp(lr_c)
+            return -float(np.sum(eval_ll_packed(pk, a + b*xv, b, np.where(m_hi, e, e*rm))))
+        best_r = None
+        for lr0 in [-0.3, 0.1, 0.6]:
+            r = optimize.minimize(nll_one, [x0[0], x0[1], x0[2], lr0], method="Nelder-Mead", options={"maxiter": 4000})
+            r = optimize.minimize(nll_one, r.x, method="L-BFGS-B",
+                                  bounds=[(None, None), (None, None), (-4.0, 1.5), (-3.5, 2.5)])
+            if best_r is None or r.fun < best_r.fun:
+                best_r = r
+        dln = max((-best_r.fun) - ll0, 0.0)
+        out[tag] = (math.exp(best_r.x[3]), dln, float(stats.chi2.sf(2.0*dln, 1)))
+    return out
+
+def profile_m3_db_ci(sample, occ_mode, sig_b, res_m3_entry, ll_m1):
+    """Profile-likelihood 95% confidence interval (dlnL = -1.9207) on Morph M3 db_low."""
+    early = [r for r in sample if r["ht"] in ("E", "S0")]
+    late  = [r for r in sample if r["ht"] == "S"]
+    pk_E = pack_sample(early, occ_mode); pk_S = pack_sample(late, occ_mode)
+    xE, _, _, _ = fit_pl(early, occ_mode, need_se=False, pk=pk_E)
+    xS, _, _, _ = fit_pl(late,  occ_mode, need_se=False, pk=pk_S)
+    mE_hi = pk_E["sig"] >= sig_b; mS_hi = pk_S["sig"] >= sig_b
+    xbE = np.log10(pk_E["sig"] / sig_b); xbS = np.log10(pk_S["sig"] / sig_b)
+    initE = [xE[0] + xE[1]*math.log10(sig_b/160.0), xE[1], xE[2]]
+    initS = [xS[0] + xS[1]*math.log10(sig_b/160.0), xS[1], xS[2]]
+
+    def prof_ll(db_val):
+        def opt_sub(pk, m_hi, xb, xinit):
+            def f(th):
+                ab, bh, le = th; e = math.exp(le); bl = bh + db_val
+                mu = np.where(m_hi, ab + bh*xb, ab + bl*xb)
+                return -float(np.sum(eval_ll_packed(pk, mu, np.where(m_hi, bh, bl), e)))
+            r = _opt_bfgs_safe(f, xinit, maxiter_nm=4000)
+            return -r.fun, r.x
+        lE, tE = opt_sub(pk_E, mE_hi, xbE, initE)
+        lS, tS = opt_sub(pk_S, mS_hi, xbS, initS)
+        return lE + lS, float(tE[1] + db_val), float(tS[1] + db_val)
+
+    db_hat = float(res_m3_entry["db"])
+    ll_hat = float(ll_m1 + res_m3_entry["dlnL_vs_M1"])
+    target = ll_hat - 0.5 * float(stats.chi2.ppf(0.95, 1))
+    ci_lo = -np.inf
+    prev_v = db_hat
+    for dv in np.linspace(db_hat, db_hat - 8.0, 25)[1:]:
+        if prof_ll(dv)[0] < target:
+            ci_lo = float(optimize.brentq(lambda d: prof_ll(d)[0] - target, dv, prev_v, xtol=1e-3))
+            break
+        prev_v = dv
+    ci_hi = np.inf
+    prev_v = db_hat
+    for dv in np.linspace(db_hat, db_hat + 8.0, 25)[1:]:
+        if prof_ll(dv)[0] < target:
+            ci_hi = float(optimize.brentq(lambda d: prof_ll(d)[0] - target, prev_v, dv, xtol=1e-3))
+            break
+        prev_v = dv
+    _, bE_lo_min, bS_lo_min = prof_ll(ci_lo)
+    _, bE_lo_max, bS_lo_max = prof_ll(ci_hi)
+    p_m3 = float(stats.chi2.sf(max(2.0*res_m3_entry["dlnL_vs_M1"], 0.0), 1))
+    return {
+        "p_m3": p_m3, "ci_lo": ci_lo, "ci_hi": ci_hi, "width": ci_hi - ci_lo,
+        "bE_lo_ci": (bE_lo_min, bE_lo_max), "bS_lo_ci": (bS_lo_min, bS_lo_max),
+    }
+
 def plume_profile_summary(sample, occ_mode, seed_eps=None, asym=False):
     early = [r for r in sample if r["ht"] in ("E", "S0")]
     late  = [r for r in sample if r["ht"] == "S"]
@@ -912,8 +993,9 @@ def main():
         for ss in [50.0, 65.0, 100.0]:
             rm, srm, d2, p2 = res["m2"][ss]
             m3 = res["m3"][ss]
+            p3 = float(stats.chi2.sf(max(2.0*m3["dlnL_vs_M1"], 0.0), 1))
             print(f"    sig={ss:3.0f}: M2 Het r={rm:.2f}+-{srm:.2f} (dlnL={d2:+.2f}, p={p2:.3f}) | "
-                  f"M3 Shift db={m3['db']:+.2f}+-{m3['se_db']:.2f} (bE_lo={m3['bE_lo']:.2f}, bS_lo={m3['bS_lo']:.2f}, dlnL={m3['dlnL_vs_M1']:+.2f}) | "
+                  f"M3 Shift db={m3['db']:+.2f}+-{m3['se_db']:.2f} (bE_lo={m3['bE_lo']:.2f}, bS_lo={m3['bS_lo']:.2f}, dlnL={m3['dlnL_vs_M1']:+.2f}, p={p3:.3f}) | "
                   f"Steep(b_lo=7): dlnL_M1={m3['dlnL_steep_vs_M1']:+.2f}, vs_M3={m3['dlnL_steep_vs_M3']:+.2f} ({m3['sig_steep_vs_M3']:.1f}sig)")
 
     # Asymmetric split-normal error check
@@ -934,6 +1016,67 @@ def main():
             asym_check[(occ, asym)] = (xE[1], xS[1], d_brd, d_nrw)
             tag = "ASYM" if asym else "SYMM"
             print(f"    {occ:5s} {tag}: bE={xE[1]:.3f}+-{seE[1]:.3f}, bS={xS[1]:.3f}+-{seS[1]:.3f} | dlnL(1e5 brd)={d_brd:+.2f}, (nrw)={d_nrw:+.2f}")
+
+    # --------------------------------------------------------------------------
+    # SECTION 2B: Low-sigma Lever-Arm, Break-Slope Identifiability (95% Profile CI)
+    #             & Complete Early/Late Heteroscedasticity Audit
+    # --------------------------------------------------------------------------
+    print("\n[SECTION 2B] LOW-SIGMA LEVER-ARM, BREAK-SLOPE IDENTIFIABILITY & EARLY/LATE HETEROSCEDASTICITY AUDIT")
+    low_sig_counts = {}
+    for cut in [50.0, 65.0, 100.0]:
+        sub = [r for r in s26_max if r["sigma"] < cut]
+        e_det = [r for r in sub if r["ht"] in ("E", "S0") and not r["is_lim"]]
+        e_lim = [r for r in sub if r["ht"] in ("E", "S0") and r["is_lim"]]
+        s_det = [r for r in sub if r["ht"] == "S" and not r["is_lim"]]
+        s_lim = [r for r in sub if r["ht"] == "S" and r["is_lim"]]
+        low_sig_counts[cut] = (len(e_det) + len(s_det), len(e_det), len(s_det), len(e_lim) + len(s_lim), len(e_lim), len(s_lim))
+        print(f"  sigma < {cut:5.1f} km/s: N={len(sub):2d} | det={len(e_det)+len(s_det):2d} (E:{len(e_det)}, S:{len(s_det)}) | lim={len(e_lim)+len(s_lim):2d} (E:{len(e_lim)}, S:{len(s_lim)})")
+    e_det_50 = [r["sigma"] for r in s26_max if r["ht"] in ("E", "S0") and (not r["is_lim"]) and r["sigma"] < 50.0]
+    s_det_50 = [r["sigma"] for r in s26_max if r["ht"] == "S" and (not r["is_lim"]) and r["sigma"] < 50.0]
+    print(f"  sigma < 50 km/s detection span: Early N=4 in [{min(e_det_50):.1f}, {max(e_det_50):.1f}] km/s (dlog10 sig={math.log10(max(e_det_50)/min(e_det_50)):.3f} dex); "
+          f"Late N=2 at {sorted(s_det_50)} km/s")
+
+    print("\n  Lever-arm check: Full-range vs sigma>=50, sigma>=100, and sigma<100 single-PL fits:")
+    lever_res = {}
+    for key, samp, occ in [("NWmax_zou25", s26_max, "zou25"), ("NWmax_unity", s26_max, "unity"),
+                           ("NWbest_zou25", s26_best, "zou25"), ("NWbest_unity", s26_best, "unity")]:
+        for grp, flt in [("Early", lambda r: r["ht"] in ("E", "S0")), ("Late", lambda r: r["ht"] == "S")]:
+            if grp == "Early" and key != "NWmax_zou25":
+                continue  # Early is invariant across NW12 & occ treatments
+            g_all = [r for r in samp if flt(r)]
+            for tag, sub in [("Full", g_all), ("sig>=50", [r for r in g_all if r["sigma"] >= 50.0]),
+                             ("sig>=100", [r for r in g_all if r["sigma"] >= 100.0]),
+                             ("sig<100", [r for r in g_all if r["sigma"] < 100.0])]:
+                nd = sum(not r["is_lim"] for r in sub); nl = sum(r["is_lim"] for r in sub)
+                x, se, _, _ = fit_pl(sub, occ)
+                lever_res[(key, grp, tag)] = (x[1], se[1], math.exp(x[2]))
+                print(f"    {key:12s} {grp:5s} {tag:8s} (N={len(sub):2d}: {nd:2d}d+{nl:2d}l): a={x[0]:.3f}+-{se[0]:.3f}, b={x[1]:.3f}+-{se[1]:.3f}, eps={math.exp(x[2]):.3f}")
+
+    print("\n  Morph M3 profile-likelihood 95% CIs on low-sigma slope shift db_low (all 4 treatments x 3 breaks):")
+    prof_m3_res = {}
+    for key, samp, occ in [("NWmax_zou25", s26_max, "zou25"), ("NWmax_unity", s26_max, "unity"),
+                           ("NWbest_zou25", s26_best, "zou25"), ("NWbest_unity", s26_best, "unity")]:
+        ll_m1 = suites[key]["morph_m1"][4]
+        for sb in [50.0, 65.0, 100.0]:
+            m3 = suites[key]["m3"][sb]
+            ci = profile_m3_db_ci(samp, occ, sb, m3, ll_m1)
+            prof_m3_res[(key, sb)] = ci
+            print(f"    {key:12s} sig_b={sb:3.0f}: db={m3['db']:+.2f}+-{m3['se_db']:.2f} (dlnL={m3['dlnL_vs_M1']:+.2f}, p={ci['p_m3']:.3f}) | "
+                  f"95% prof CI [{ci['ci_lo']:+.2f}, {ci['ci_hi']:+.2f}] (w={ci['width']:.2f}) | "
+                  f"bE_lo[{ci['bE_lo_ci'][0]:.2f},{ci['bE_lo_ci'][1]:.2f}] bS_lo[{ci['bS_lo_ci'][0]:.2f},{ci['bS_lo_ci'][1]:.2f}]")
+
+    print("\n  Complete 4x3 Heteroscedasticity (M2) Audit: Joint vs Early-only vs Late-only:")
+    m2_sep_res = {}
+    for key, samp, occ in [("NWmax_zou25", s26_max, "zou25"), ("NWmax_unity", s26_max, "unity"),
+                           ("NWbest_zou25", s26_best, "zou25"), ("NWbest_unity", s26_best, "unity")]:
+        for ss in [50.0, 65.0, 100.0]:
+            rm, srm, d2, p2 = suites[key]["m2"][ss]
+            sep = fit_m2_separate(samp, occ, ss)
+            m2_sep_res[(key, ss)] = sep
+            rE, dE, pE = sep["E"]; rS, dS, pS = sep["S"]
+            flag = "SIGNIF (p<0.05)" if p2 < 0.05 else "ns (p>=0.05)   "
+            print(f"    {key:12s} sig_s={ss:3.0f}: Joint r={rm:.2f}+-{srm:.2f} (dlnL={d2:+.2f}, p={p2:.3f}) [{flag}] | "
+                  f"E-only rE={rE:.2f} (p={pE:.3f}) | S-only rS={rS:.2f} (p={pS:.3f})")
 
     # --------------------------------------------------------------------------
     # SECTION 3: Volonteri Plume Sensitivity Matrix (incl. 2025-Dec 2026 updates)
@@ -1479,16 +1622,40 @@ def main():
         assert abs(r0[3] - d0[3]) <= 0.06, f"G20 beta shift too large for {lbl}"
         assert abs(r0[5] - d0[5]) <= 0.02, f"G20 eps shift too large for {lbl}"
 
-    # 2. Morphological stratification beats pooled (>5.5sig, dBIC < -20) & eliminates spurious M2/M3
+    # 2. Morphological stratification beats pooled (>5.5sig, dBIC < -20); honest low-sigma break & M2 audit
     st_z = suites["NWmax_zou25"]; st_u = suites["NWmax_unity"]
+    st_bz = suites["NWbest_zou25"]; st_bu = suites["NWbest_unity"]
     assert st_z["morph_m1"][6] > 18.0 and st_z["morph_m1"][7] < -22.0
     assert st_z["pooled"][4] > 7.5 and st_z["pooled"][5] > 11.0
-    assert st_z["m2"][50.0][2] < 0.5 and st_z["m2"][65.0][2] < 0.5
-    assert st_z["m3"][50.0]["dlnL_vs_M1"] < 1.5 and st_z["m3"][65.0]["dlnL_vs_M1"] < 2.0
+    # 2a. Exact low-sigma counts & underdetermined low-sigma break slope at 50 km/s
+    assert low_sig_counts[50.0] == (6, 4, 2, 14, 2, 12)
+    assert low_sig_counts[65.0] == (7, 5, 2, 14, 2, 12)
+    assert low_sig_counts[100.0] == (14, 9, 5, 14, 2, 12)
     for k in suites:
+        # 95% profile CI on db_low at 50 km/s is > 6.5 wide across all 4 treatments (underdetermined)
+        assert prof_m3_res[(k, 50.0)]["width"] > 6.5
         for ss in [50.0, 65.0, 100.0]:
             assert suites[k]["m2"][ss][2] >= -1e-3
             assert suites[k]["m3"][ss]["dlnL_vs_M1"] >= -1e-3
+    # 2b. Complete 4x3 heteroscedasticity audit: 7 non-significant vs 5 significant (p<0.05) cells,
+    #     and Early-only never shows low-sigma heteroscedasticity (p > 0.50 everywhere)
+    ns_cells = [
+        ("NWmax_zou25", 50.0), ("NWmax_zou25", 65.0), ("NWmax_zou25", 100.0),
+        ("NWmax_unity", 50.0), ("NWmax_unity", 65.0),
+        ("NWbest_zou25", 50.0), ("NWbest_zou25", 65.0),
+    ]
+    sig_cells = [
+        ("NWmax_unity", 100.0),
+        ("NWbest_zou25", 100.0),
+        ("NWbest_unity", 50.0), ("NWbest_unity", 65.0), ("NWbest_unity", 100.0),
+    ]
+    for k, ss in ns_cells:
+        assert suites[k]["m2"][ss][3] > 0.05, f"Expected ns M2 for {k} @ {ss}"
+    for k, ss in sig_cells:
+        assert suites[k]["m2"][ss][3] < 0.05, f"Expected signif M2 for {k} @ {ss}"
+    for k in suites:
+        for ss in [50.0, 65.0, 100.0]:
+            assert m2_sep_res[(k, ss)]["E"][2] > 0.50, f"Unexpected Early-only M2 for {k} @ {ss}"
 
     # 3. Occupation-fraction-censoring degeneracy overturns f_occ=1 plume exclusion (incl. global-opt narrow!)
     d50_u_b, _, u95_u_b = plume_results[("Fiducial 2026 Intact (NW max, broad)", "f=1")]

@@ -97,7 +97,7 @@ SUITE 3: 4-Step Decomposition, (r, beta, wL, f_gap) Surface, Parametric 3-Band &
     1-band causal Hund        | Tc=0.13116 | 2Dmax_e/Tc=5.142, 2Dmax_p/Tc=5.143, 2Dmin_e/Tc=5.142 | dC/gFL= 1.73
     2-band s+- (b=4, r=0)     | Tc=0.11222 | 2Dmax_e/Tc=5.874, 2Dmax_p/Tc=5.918, 2Dmin_e/Tc=4.275 | dC/gFL= 1.77
     2-band s+- (b=4, r=.10)   | Tc=0.05014 | 2Dmax_e/Tc=6.245, 2Dmax_p/Tc=6.315, 2Dmin_e/Tc=3.388 | dC/gFL= 2.10
-      + sum-rule FB (w_res/Tc=3.45, err=0.0e+00): 2Dmax_e/Tc=6.542, 2Dmax_p/Tc=6.545
+      + sum-rule FB (w_res/Tc=3.45, err=1.4e-16): 2Dmax_e/Tc=6.542, 2Dmax_p/Tc=6.545
     2-band s++ (b=4, r=.10)   | Tc=0.13265 | 2Dmax_e/Tc=5.987, 2Dmax_p/Tc=6.017, 2Dmin_e/Tc=4.623 | dC/gFL= 1.70
   [PASS] 4-step boost: 3.53 -> 5.14 -> 5.87 -> 6.25 -> 6.54; s+- vs s++ asym 1.84 vs 1.29
 
@@ -140,86 +140,97 @@ SUITE 4: 5-Orbital Miyake + YHK OS-RPA — Unscaled cRPA, Uniform alpha=0.85, Fi
 
   --- Check 4A: BARE RPA (Z=1; all S0 > 1.47, evaluated at rescaled S=0.90) ---
   Comp      | h(A)  | S0   | a(90) | sym    | lam_s | lam_d | e_nod | c0_xy | r_ss(98)
-  LaFePO    | 1.140 | 1.47 | 0.614 | s+-    | 0.240 | 0.143 | True  | 0.314 |    0.312
-  LaFeAsO   | 1.322 | 1.98 | 0.454 | s+-    | 0.340 | 0.147 | False | 0.638 |    0.362
-  BaFe2As2  | 1.360 | 2.63 | 0.342 | s+-    | 0.122 | 0.092 | False | 0.935 |    0.468
-  FeSe      | 1.465 | 3.69 | 0.244 | d_x2y2 | 0.112 | 0.118 | False | 0.861 |    0.474
-  LiFeAs    | 1.508 | 2.58 | 0.348 | s+-    | 0.186 | 0.092 | False | 0.763 |    0.546
-  FeTe      | 1.769 | 3.98 | 0.226 | s+-    | 0.105 | 0.082 | False | 0.959 |    0.619
+  LaFePO    | 1.140 | 1.47 | 0.614 | s+-    | 0.304 | 0.184 | True  | 0.314 |    0.246
+  LaFeAsO   | 1.322 | 1.98 | 0.454 | s+-    | 0.545 | 0.202 | False | 0.638 |    0.255
+  BaFe2As2  | 1.360 | 2.63 | 0.342 | s+-    | 0.167 | 0.091 | False | 0.935 |    0.369
+  FeSe      | 1.465 | 3.69 | 0.244 | s+-    | 0.165 | 0.117 | False | 0.861 |    0.363
+  LiFeAs    | 1.508 | 2.58 | 0.348 | s+-    | 0.274 | 0.111 | False | 0.763 |    0.425
+  FeTe      | 1.769 | 3.98 | 0.226 | s+-    | 0.158 | 0.092 | False | 0.959 |    0.501
 
   --- Check 4B(i): QP OS-RPA (YHK Z_m) — UNSCALED RAW cRPA (alpha = 1.00, ZERO U/J rescaling) ---
   Comp       | h(A)  | S0    | sym      | lam_s  | lam_d1 | lam_d2 | e_nod | Z_FS | c0_xy | r_ss 
-  LaFePO     | 1.140 | 0.874 | s+-      | 0.1902 | 0.1174 | 0.0205 | True  | 0.62 | 0.206 | 0.612
-  LaFeAsO    | 1.322 | 0.797 | s+-      | 0.1223 | 0.0570 | 0.0203 | False | 0.38 | 0.236 | 0.698
-  BaFe2As2   | 1.360 | 0.947 | s+-      | 0.2104 | 0.1469 | 0.1411 | False | 0.36 | 0.313 | 0.595
-  BKFA(5.8)  | 1.360 | 0.904 | s+-      | 0.3845 | 0.2489 | 0.0767 | False | 0.36 | 0.223 | 0.666
+  LaFePO     | 1.140 | 0.874 | s+-      | 0.2449 | 0.1576 | 0.0195 | True  | 0.62 | 0.206 | 0.523
+  LaFeAsO    | 1.322 | 0.797 | s+-      | 0.2019 | 0.0816 | 0.0249 | False | 0.38 | 0.236 | 0.529
+  BaFe2As2   | 1.360 | 0.947 | s+-      | 0.2753 | 0.1503 | 0.1567 | False | 0.36 | 0.313 | 0.478
+  BKFA(5.8)  | 1.360 | 0.904 | s+-      | 0.4784 | 0.2897 | 0.1124 | False | 0.36 | 0.223 | 0.580
   FeSe       | 1.465 | 1.107 | UNSTABLE (S0=1.107 > 1, past static RPA instability) | Z_FS=0.32 | c0_xy=0.242
-  LiFeAs     | 1.508 | 0.866 | s+-      | 0.1537 | 0.0689 | 0.0549 | False | 0.34 | 0.229 | 0.738
-  FeTeSe5545 | 1.632 | 0.873 | s+-      | 0.0918 | 0.0614 | 0.0567 | False | 0.24 | 0.191 | 0.764
-  FeTe       | 1.769 | 0.626 | s+-      | 0.0195 | 0.0071 | 0.0082 | False | 0.17 | 0.123 | 0.864
+  LiFeAs     | 1.508 | 0.866 | s+-      | 0.2408 | 0.1325 | 0.0654 | False | 0.34 | 0.229 | 0.597
+  FeTeSe5545 | 1.632 | 0.873 | s+-      | 0.1479 | 0.0684 | 0.0628 | False | 0.24 | 0.191 | 0.627
+  FeTe       | 1.769 | 0.626 | s+-      | 0.0344 | 0.0190 | 0.0083 | False | 0.17 | 0.123 | 0.755
 
   --- Check 4B(ii): QP OS-RPA — UNIFORM GLOBAL SCREENING (alpha_glob = 0.85, NO per-compound tuning) ---
   Comp       | h(A)  | S_eff | sym    | lam_s  | lam_d  | e_nod | r_ss 
-  LaFePO     | 1.140 | 0.743 | s+-    | 0.0599 | 0.0403 | True  | 0.743
-  LaFeAsO    | 1.322 | 0.677 | s+-    | 0.0505 | 0.0227 | False | 0.781
-  BaFe2As2   | 1.360 | 0.805 | s+-    | 0.0629 | 0.0355 | False | 0.750
-  BKFA(5.8)  | 1.360 | 0.768 | s+-    | 0.1100 | 0.0675 | False | 0.817
-  FeSe       | 1.465 | 0.941 | s+-    | 0.2193 | 0.1897 | False | 0.639
-  LiFeAs     | 1.508 | 0.736 | s+-    | 0.0601 | 0.0240 | False | 0.813
-  FeTeSe5545 | 1.632 | 0.742 | s+-    | 0.0357 | 0.0232 | False | 0.833
-  FeTe       | 1.769 | 0.532 | s+-    | 0.0100 | 0.0045 | False | 0.882
+  LaFePO     | 1.140 | 0.743 | s+-    | 0.0801 | 0.0584 | True  | 0.668
+  LaFeAsO    | 1.322 | 0.677 | s+-    | 0.0898 | 0.0353 | False | 0.611
+  BaFe2As2   | 1.360 | 0.805 | s+-    | 0.0910 | 0.0396 | False | 0.629
+  BKFA(5.8)  | 1.360 | 0.768 | s+-    | 0.1511 | 0.0884 | False | 0.740
+  FeSe       | 1.465 | 0.941 | s+-    | 0.3106 | 0.1885 | False | 0.494
+  LiFeAs     | 1.508 | 0.736 | s+-    | 0.1002 | 0.0529 | False | 0.683
+  FeTeSe5545 | 1.632 | 0.742 | s+-    | 0.0633 | 0.0276 | False | 0.705
+  FeTe       | 1.769 | 0.532 | s+-    | 0.0182 | 0.0098 | False | 0.782
 
   --- Check 4B(iii): QP OS-RPA — PER-COMPOUND STONER-NORMALIZED SENSITIVITY (S = 0.85, 0.90, 0.95, 0.98) ---
   Comp       | S0    | a(90) | lam_s(85/90/95)       | r_ss(85/90/95/98)       | sym(all S)
-  LaFePO     | 0.874 | 1.030 | 0.151/0.251/0.487     | 0.643/0.570/0.458/0.334 | s+-       
-  LaFeAsO    | 0.797 | 1.130 | 0.189/0.300/0.548     | 0.642/0.571/0.464/0.351 | s+-       
-  BaFe2As2   | 0.947 | 0.950 | 0.086/0.127/0.218     | 0.720/0.673/0.589/0.457 | s+-       
-  BKFA(5.8)  | 0.904 | 0.996 | 0.221/0.367/0.724     | 0.744/0.673/0.553/0.402 | s+-       
-  FeSe       | 1.107 | 0.813 | 0.085/0.132/0.254     | 0.752/0.706/0.617/0.469 | s+-       
-  LiFeAs     | 0.866 | 1.040 | 0.136/0.206/0.357     | 0.751/0.704/0.623/0.507 | s+-       
-  FeTeSe5545 | 0.873 | 1.031 | 0.077/0.116/0.208     | 0.781/0.739/0.659/0.521 | s+-       
-  FeTe       | 0.626 | 1.437 | 0.087/0.129/0.215     | 0.783/0.745/0.679/0.582 | s+-       
-  [PASS] FeTe chi0_xy collapsed 7.8x; unscaled FeTe lam_s=0.0195 vs S=0.90 rescaled 0.1295
+  LaFePO     | 0.874 | 1.030 | 0.196/0.321/0.610     | 0.556/0.482/0.375/0.266 | s+-       
+  LaFeAsO    | 0.797 | 1.130 | 0.301/0.464/0.810     | 0.479/0.419/0.334/0.250 | s+-       
+  BaFe2As2   | 0.947 | 0.950 | 0.121/0.174/0.285     | 0.598/0.551/0.472/0.355 | s+-       
+  BKFA(5.8)  | 0.904 | 0.996 | 0.287/0.458/0.857     | 0.660/0.587/0.471/0.335 | s+-       
+  FeSe       | 1.107 | 0.813 | 0.139/0.204/0.350     | 0.600/0.555/0.474/0.351 | s+-       
+  LiFeAs     | 0.866 | 1.040 | 0.215/0.316/0.520     | 0.611/0.562/0.485/0.385 | s+-       
+  FeTeSe5545 | 0.873 | 1.031 | 0.126/0.182/0.301     | 0.645/0.602/0.523/0.399 | s+-       
+  FeTe       | 0.626 | 1.437 | 0.144/0.208/0.332     | 0.652/0.610/0.541/0.447 | s+-       
+  [PASS] FeTe chi0_xy collapsed 7.8x; unscaled FeTe lam_s=0.0344 vs S=0.90 rescaled 0.2081
 
   --- Check 4C: LaFePO Stoichiometric n=6.00 Analysis, Filling Sweep & 2D d_{3z^2-r^2} Diagnostic ---
   LaFePO case            | S0    | Spi0  | qmax    | z2_FS% | pM%   | S=.90 sym | lam_s  | lam_d1 | lam_d2 | e_nod
-  n=6.00 (unshifted)     | 1.759 | 0.875 | (0, 1)  |  64.0% | 70.8% | d_xy      | 0.0000 | 0.1246 | 0.1820 | False
-  n=6.05 (unshifted)     | 1.741 | 0.860 | (0, 0)  |  70.1% | 77.2% | d_xy      | 0.0065 | 0.0327 | 0.0415 | True 
-  n=6.10 (unshifted)     | 1.625 | 0.850 | (0, 0)  |  73.4% | 80.2% | s+-       | 0.0092 | 0.0021 | 0.0002 | True 
-  n=6.15 (unshifted)     | 1.337 | 0.840 | (0, 0)  |  77.2% | 83.3% | s+-       | 0.0211 | 0.0080 | 0.0010 | True 
-  n=6.20 (unshifted)     | 0.874 | 0.808 | (2, 10) |   0.2% |  0.0% | s+-       | 0.2511 | 0.1519 | 0.0246 | True 
-  n=6.00 (dz2=-0.20eV)   | 1.180 | 1.180 | (0, 10) |   0.3% |  0.0% | s+-       | 0.1633 | 0.1005 | 0.0653 | True 
-  [PASS] Confirmed LaFePO n=6.00: 2D d_{3z^2-r^2} pocket (64.0% FS DOS) causes q~(0,0) S0=1.759 and leading d_xy (0.1820);
-         shifting d_{3z^2-r^2} by -0.20 eV (mimicking 3D kz dispersion) restores nodal s+- (lam_s=0.1633, e_node=True).
+  n=6.00 (unshifted)     | 1.759 | 0.875 | (0, 1)  |  64.0% | 70.8% | d_xy      | 0.0000 | 0.1283 | 0.2055 | False
+  n=6.05 (unshifted)     | 1.741 | 0.860 | (0, 0)  |  70.1% | 77.2% | d_xy      | 0.0073 | 0.0337 | 0.0451 | True 
+  n=6.10 (unshifted)     | 1.625 | 0.850 | (0, 0)  |  73.4% | 80.2% | s+-       | 0.0111 | 0.0035 | 0.0000 | True 
+  n=6.15 (unshifted)     | 1.337 | 0.840 | (0, 0)  |  77.2% | 83.3% | s+-       | 0.0267 | 0.0122 | 0.0012 | True 
+  n=6.20 (unshifted)     | 0.874 | 0.808 | (2, 10) |   0.2% |  0.0% | s+-       | 0.3207 | 0.2007 | 0.0287 | True 
+  n=6.00 (dz2=-0.20eV)   | 1.180 | 1.180 | (0, 10) |   0.3% |  0.0% | s+-       | 0.1646 | 0.0959 | 0.0653 | True 
+  [PASS] Confirmed LaFePO n=6.00: 2D d_{3z^2-r^2} pocket (64.0% FS DOS) causes q~(0,0) S0=1.759 and leading d_xy (0.2055);
+         shifting d_{3z^2-r^2} by -0.20 eV (mimicking 3D kz dispersion) restores nodal s+- (lam_s=0.1646, e_node=True).
 
   Check 4D: 5-Orbital OS-RPA k-Mesh Convergence (nk = 32, 40, 48):
-    LaFeAsO : nk=32: S0=0.8021 (s+-, r_ss=0.347), nk=40: S0=0.7967 (s+-, r_ss=0.351), nk=48: S0=0.7976 (s+-, r_ss=0.354) | dS0/S0=0.12%
-    FeSe    : nk=32: S0=1.1105 (s+-, r_ss=0.429), nk=40: S0=1.1073 (s+-, r_ss=0.469), nk=48: S0=1.1135 (s+-, r_ss=0.496) | dS0/S0=0.56%
+    LaFeAsO : nk=32: S0=0.8021 (s+-, r_ss=0.247), nk=40: S0=0.7967 (s+-, r_ss=0.250), nk=48: S0=0.7976 (s+-, r_ss=0.251) | dS0/S0=0.12%
+    FeSe    : nk=32: S0=1.1105 (s+-, r_ss=0.319), nk=40: S0=1.1073 (s+-, r_ss=0.351), nk=48: S0=1.1135 (s+-, r_ss=0.374) | dS0/S0=0.56%
 
 ==================================================================================================
 SUITE 5: Coupled Miyake+YHK 4-Pocket OS-RPA -> Causal Multiband Eliashberg Tc(h_Pn) Model Study
 ==================================================================================================
-  Check 5A: 4-Pocket Miyake+YHK OS-RPA (S=0.98, universal c_th=0.20) -> Multiband Eliashberg + FB
-            (Zero per-compound fitting; ONE global energy scale fixed once to BKFA Tc = 38.0 K)
-  Global scale: constant Om0 = 38.9 meV  OR  wL = eta_K * Z_FS * W_rms with eta_K = 0.0593
-  Compound   | h(A)  | Z_FS | wL/Om | Tc(Om0) | Tc(ZW) | Tcexp | noFB  | FB100 | avgFB | dC   | pockets / 2De_FB/Tc
-  LaFePO     | 1.140 | 0.62 | 1.239 |    16.7 |   13.6 |   6.6 |  4.03 |  4.06 |  3.61 | 1.63 | ['G1', 'G2', 'E'] [4.06 3.76 3.4 ]
-  LaFeAsO    | 1.322 | 0.38 | 0.560 |    34.0 |   32.3 |  26.0 |  4.91 |  5.03 |  4.48 | 2.13 | ['G1', 'G2', 'M', 'E'] [4.64 4.34 3.94 5.03]
-  BaFe2As2   | 1.360 | 0.36 | 0.508 |    31.8 |   31.9 |  38.0 |  4.91 |  5.03 |  4.56 | 2.22 | ['G1', 'G2', 'M', 'E'] [3.58 3.75 4.71 5.03]
-  BKFA(5.8)  | 1.360 | 0.36 | 0.516 |    38.0 |   38.0 |  38.0 |  5.96 |  6.20 |  4.32 | 2.00 | ['G1', 'G2', 'M', 'E'] [6.2  5.33 2.49 4.56]
-  FeSe       | 1.465 | 0.32 | 0.447 |    32.4 |   35.2 |   8.5 |  5.15 |  5.32 |  4.70 | 2.27 | ['G1', 'G2', 'M', 'E'] [3.17 3.49 4.94 5.32]
-  LiFeAs     | 1.508 | 0.34 | 0.479 |    30.4 |   35.0 |  18.0 |  4.83 |  4.94 |  4.72 | 2.32 | ['G1', 'M', 'E'] [4.52 4.55 4.94]
-  FeTeSe5545 | 1.632 | 0.24 | 0.314 |    31.5 |   34.2 |  14.5 |  5.46 |  5.84 |  5.57 | 2.61 | ['G1', 'M', 'E'] [4.6  5.84 5.8 ]
-  FeTe       | 1.769 | 0.17 | 0.215 |    27.3 |   29.7 |   0.0 |  6.04 |  6.78 |  6.71 | 3.03 | ['G1', 'M', 'E'] [6.62 6.66 6.78]
-  [PASS] Coupled 4-pocket Tc(h_Pn) forms a dome peaking at BKFA (38.0 K, h=1.360 A): LaFePO=16.7 K -> BKFA=38.0 K -> FeTe=27.3 K;
-         BKFA naturally puts largest gap on inner G1 (6.20) and smallest on outer M/d_xy (2.49).
+  Check 5A: 4-Pocket Miyake+YHK OS-RPA -> Causal Multiband Eliashberg + Sum-Rule Feedback
+            (U, J rescaled per compound to S = 0.98 [a(98) = 0.98/S0]; fillings n chosen per compound;
+             universal c_th = 0.20; ONE global energy scale fixed once to BKFA Tc = 38.0 K)
+  Global scale: constant Om0 = 36.4 meV  OR  wL = eta_K * Z_FS * W_rms with eta_K = 0.0555
+  Compound   | h(A)  | n    | a(98) | Z_FS | wL/Om | Tc(Om0) | Tc(ZW) | Tcexp | noFB  | FB100 | avgFB | dC   | pockets / 2De_FB/Tc
+  LaFePO     | 1.140 | 6.20 | 1.122 | 0.62 | 1.239 |    17.3 |   14.1 |   6.6 |  4.07 |  4.09 |  3.64 | 1.64 | ['G1', 'G2', 'E'] [4.09 3.78 3.43]
+  LaFeAsO    | 1.322 | 6.10 | 1.230 | 0.38 | 0.560 |    35.8 |   34.0 |  26.0 |  4.92 |  5.03 |  4.54 | 2.11 | ['G1', 'G2', 'M', 'E'] [4.31 4.38 4.16 5.03]
+  BaFe2As2   | 1.360 | 6.00 | 1.034 | 0.36 | 0.508 |    33.4 |   33.5 |   0.0 |  4.92 |  5.04 |  4.63 | 2.19 | ['G1', 'G2', 'M', 'E'] [3.49 3.88 4.82 5.04]
+  BKFA(5.8)  | 1.360 | 5.80 | 1.084 | 0.36 | 0.516 |    38.0 |   38.0 |  38.0 |  5.51 |  5.69 |  4.36 | 2.00 | ['G1', 'G2', 'M', 'E'] [5.69 5.61 2.53 4.57]
+  FeSe       | 1.465 | 6.00 | 0.885 | 0.32 | 0.447 |    34.8 |   37.7 |   8.5 |  5.16 |  5.35 |  4.79 | 2.24 | ['G1', 'G2', 'M', 'E'] [3.07 3.66 5.07 5.35]
+  LiFeAs     | 1.508 | 6.00 | 1.132 | 0.34 | 0.479 |    32.6 |   37.6 |  18.0 |  4.83 |  4.95 |  4.80 | 2.27 | ['G1', 'M', 'E'] [4.78 4.57 4.95]
+  FeTeSe5545 | 1.632 | 6.00 | 1.123 | 0.24 | 0.314 |    33.9 |   36.8 |  14.5 |  5.57 |  5.97 |  5.66 | 2.49 | ['G1', 'M', 'E'] [4.77 5.97 5.83]
+  FeTe       | 1.769 | 6.00 | 1.565 | 0.17 | 0.215 |    30.2 |   32.8 |   0.0 |  6.21 |  6.95 |  6.86 | 2.77 | ['G1', 'M', 'E'] [6.95 6.86 6.83]
+  Exp. Tc notes (ambient P): LaFePO(n=6.20) F-doped 6.6 K; LaFeAsO(n=6.10) F-doped 26.0 K (undoped SDW);
+    BaFe2As2(n=6.00) 0.0 K (SDW T_N~140 K, arXiv:0805.4021/0805.4630; model 33.4/33.5 K = paramagnetic propensity);
+    BKFA(5.8) Ba0.6K0.4Fe2As2 38.0 K (arXiv:0805.4630); FeSe nematic 8.5 K (HP 37 K); FeTe AFM 0.0 K.
+  [PASS] Fixed-height filling effect verified: at h=1.360 A, undoped BaFe2As2 (n=6.00, Tcexp=0.0 K [SDW]) gives
+         Tc = 33.4 K (Om0) / 33.5 K (ZW), whereas hole-doped BKFA (n=5.80) reaches 38.0 K (G1 gap 5.69 vs M 2.53).
+         Without BKFA(5.8), max Tc is LaFeAsO (35.8 K, Om0) or FeSe (37.7 K, ZW), with LaFeAsO..FeTe all in 30-38 K
+         (model does NOT produce an intrinsic anion-height dome peaking at h=1.360 A; low-h rise from nodal LaFePO is captured).
+
+  Check 5A (fixed n=6.00 control, same global Om0 & eta_K scales):
+    Tc(Om0) at n=6.00: LaFePO(6.0*)=18.3K, LaFeAsO(6.0)=32.1K, BaFe2As2=33.4K, FeSe=34.8K, LiFeAs=32.6K, FeTeSe5545=33.9K, FeTe=30.2K
+    Tc(ZW)  at n=6.00: LaFePO(6.0*)=15.1K, LaFeAsO(6.0)=30.5K, BaFe2As2=33.5K, FeSe=37.7K, LiFeAs=37.6K, FeTeSe5545=36.8K, FeTe=32.8K
+  [PASS] At strictly uniform n=6.00 (*LaFePO with dz2=-0.20 eV), max Tc is FeSe (34.8 K / 37.7 K) under both scales, not BaFe2As2 (33.4 / 33.5 K).
 
   Check 5B: Sensitivity Test — Direct Unscaled (alpha=1.0) & Uniform (alpha=0.85) OS-RPA Pairing Weighting:
-    Unscaled alpha=1.00 : LaFePO=31.6K, LaFeAsO=1.3K, BaFe2As2=8.4K, BKFA(5.8)=38.0K, FeSe=UNST, LiFeAs=2.3K, FeTeSe5545=0.0K, FeTe=0.0K
-    Uniform alpha=0.85  : LaFePO=36.4K, LaFeAsO=6.1K, BaFe2As2=9.8K, BKFA(5.8)=38.0K, FeSe=61.4K, LiFeAs=7.9K, FeTeSe5545=0.0K, FeTe=0.0K
+    Unscaled alpha=1.00 : LaFePO=33.2K, LaFeAsO=4.5K, BaFe2As2=10.0K, BKFA(5.8)=38.0K, FeSe=UNST, LiFeAs=5.9K, FeTeSe5545=0.0K, FeTe=0.0K
+    Uniform alpha=0.85  : LaFePO=35.0K, LaFeAsO=14.2K, BaFe2As2=11.5K, BKFA(5.8)=38.0K, FeSe=62.6K, LiFeAs=14.6K, FeTeSe5545=0.2K, FeTe=0.0K
   [PASS] Direct unscaled/uniform-alpha pairing collapses FeTe cleanly to Tc=0.0 K, while exposing
          static-RPA (1-S)^(-1) oversensitivity on LaFePO/LaFeAsO/LiFeAs/FeTeSe.
 
 ==================================================================================================
-ALL 5 VERIFICATION SUITES PASSED CLEANLY in 196.2s.
+ALL 5 VERIFICATION SUITES PASSED CLEANLY in 101.1s.
 ==================================================================================================

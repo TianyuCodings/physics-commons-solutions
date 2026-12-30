@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification suite for PC-001037 (revised for Issue #11634):
+Standalone verification suite for PC-001037 (Revision Round 2, Issue #11634):
 Scalable fault-tolerant quantum simulation of real-time string breaking in 3+1D QCD.
 
 Dependencies: Python 3 standard library, numpy, scipy only.
@@ -50,6 +50,11 @@ def C2_su3(p, q):
     return (p * p + q * q + p * q + 3 * p + 3 * q) / 3.0
 
 
+def f_c2_upper(s):
+    """Exact Lemma 1 upper bound C_2(p, q) <= (1/3) s^2 + s for shell s = p + q."""
+    return (1.0 / 3.0) * s * s + s
+
+
 def dim_su3(p, q):
     """Exact dimension of SU(3) irreducible representation (p, q)."""
     return (p + 1) * (q + 1) * (p + q + 2) // 2
@@ -62,7 +67,6 @@ def test_1_su3_algebra_and_cg():
     print("[Test 1] SU(3) Lie algebra, Lemma 1, 3D shell-drift norm, & Biedenharn-Louck CGs")
     T = gell_mann_generators()
 
-    # Check normalization Tr(T^a T^b) = (1/2) delta^{ab} and C_2(3) = (4/3) I_3
     tr_err = max(
         abs(np.trace(T[a] @ T[b]) - (0.5 if a == b else 0.0))
         for a in range(8)
@@ -70,10 +74,11 @@ def test_1_su3_algebra_and_cg():
     )
     c2_err = float(np.max(np.abs(sum(t @ t for t in T) - (4.0 / 3.0) * np.eye(3))))
     assert tr_err < 1e-14 and c2_err < 1e-14
+    # Charge-conjugation generator signs -(T^a)^* = eps_a T^a (used in Lemma 3)
+    eps_C = [1 if norm(-t.conj() - t) < 1e-14 else -1 for t in T]
+    assert eps_C == [-1, 1, -1, -1, 1, -1, 1, -1]
+    assert max(float(norm(-T[a].conj() - eps_C[a] * T[a])) for a in range(8)) < 1e-14
 
-    # Check Lemma 1 exhaustively for shell index s = p + q in [0, 50]:
-    #   (1/4) s^2 + s <= C_2(p, q) <= (1/3) s^2 + s
-    # and exact integer 3*C_2(p, q) = p^2 + q^2 + pq + 3(p+q).
     max_lo_viol = 0.0
     max_hi_viol = 0.0
     for s in range(51):
@@ -90,7 +95,6 @@ def test_1_su3_algebra_and_cg():
                 assert abs(c - hi) < 1e-12
             int_3c2 = p * p + q * q + p * q + 3 * p + 3 * q
             assert abs(3.0 * c - int_3c2) < 1e-12
-            # Dimension identity 3 * d(p,q) = d(p+1,q) + d(p-1,q+1) + d(p,q-1)
             lhs = 3 * dim_su3(p, q)
             rhs = (
                 dim_su3(p + 1, q)
@@ -100,9 +104,7 @@ def test_1_su3_algebra_and_cg():
             assert lhs == rhs
     assert max_lo_viol <= 1e-12 and max_hi_viol <= 1e-12
 
-    # Verify exact Peter-Weyl operator norm ||P_{R'} M_{Tr(U)} P_R|| = 1 on V_R x V_R^*
-    # for SU(3) transitions (0,0)->(1,0), (1,0)->(2,0), (1,0)->(0,1), and (2,0)->(3,0).
-    # For R=(1,0) -> R'=(2,0) = Sym^2(C^3) (d_R=3, d_R'=6):
+    # Exact Peter-Weyl operator norm ||P_{R'} M_{Tr(U)} P_R|| = 1 on V_R x V_R^*
     Cs_10_20 = [np.zeros((6, 3)) for _ in range(3)]
     sym2 = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]
     for idx, (a, b) in enumerate(sym2):
@@ -116,19 +118,15 @@ def test_1_su3_algebra_and_cg():
     M_10_20 = math.sqrt(3.0 / 6.0) * sum(np.kron(C, C) for C in Cs_10_20)
     smax_10_20 = float(np.linalg.svd(M_10_20, compute_uv=False)[0])
 
-    # For R=(2,0) -> R'=(3,0) = Sym^3(C^3) (d_R=6, d_R'=10):
     sym3 = [(a, b, c) for a in range(3) for b in range(a, 3) for c in range(b, 3)]
     assert len(sym3) == 10
     Cs_20_30 = [np.zeros((10, 6)) for _ in range(3)]
     for idx3, tup3 in enumerate(sym3):
-        # Project Sym^2(C^3) \otimes C^3 onto normalized symmetric tensor |tup3>
-        # Count occurrences of each element in tup3
         for alpha in range(3):
             if alpha in tup3:
                 rem = list(tup3)
                 rem.remove(alpha)
                 idx2 = sym2.index(tuple(sorted(rem)))
-                # Overlap <sym3(tup3) | sym2(rem) x alpha> = sqrt(count(alpha in tup3) / 3)
                 Cs_20_30[alpha][idx3, idx2] = math.sqrt(tup3.count(alpha) / 3.0)
     assert np.allclose(sum(C @ C.T for C in Cs_20_30), np.eye(10))
     assert np.allclose(sum(C.T @ C for C in Cs_20_30), (10.0 / 6.0) * np.eye(6))
@@ -136,7 +134,7 @@ def test_1_su3_algebra_and_cg():
     smax_20_30 = float(np.linalg.svd(M_20_30, compute_uv=False)[0])
     assert abs(smax_10_20 - 1.0) < 1e-14 and abs(smax_20_30 - 1.0) < 1e-14
 
-    # Verify exact parity identity: ||H^(+1) - H^(-1)|| = ||H^(+1) + H^(-1)|| = (1/2)||H - Z H Z|| <= ||H||
+    # Shell-parity and phase identities
     rng_par = np.random.default_rng(42)
     shells = np.array([0, 1, 1, 2, 2, 2, 3, 3, 3, 3])
     n_s = len(shells)
@@ -155,8 +153,7 @@ def test_1_su3_algebra_and_cg():
     assert par_err < 1e-14 and ph_err < 1e-14
     assert float(norm(A_p - A_m, 2)) <= float(norm(A_rand, 2)) + 1e-14
 
-    # Exact Biedenharn-Louck isoscalar factors (Byrnes-Yamamoto PRA 73, 022328, Table IV)
-    # and Kan-Nam (2107.12769, Table 7) I_11 typo check.
+    # Exact Biedenharn-Louck isoscalar factors & Kan-Nam Table 7 I_11 erratum
     def su2_cg_half(j, m, dj, dm):
         if dj == 0.5 and dm == 0.5:
             return math.sqrt((j + m + 1.0) / (2.0 * j + 1.0))
@@ -239,16 +236,127 @@ def test_1_su3_algebra_and_cg():
 
     print(f"  PASS: Tr/C2 err <= {max(tr_err, c2_err):.2e}; Lemma 1 exact (s=0..50);")
     print(f"        Exact 3D Peter-Weyl norm ||P_R' M_Tr(U) P_R|| = {smax_10_20:.6f} (3->6), {smax_20_30:.6f} (6->10);")
-    print(f"        Parity identity err={par_err:.2e}, phase identity err={ph_err:.2e} => chi* = 8/(a g^2) + 3 Nf/(4a);")
+    print(f"        Parity err={par_err:.2e}, phase err={ph_err:.2e} => chi* = 8/(a g^2) + 3 Nf/(4a);")
     print(f"        SU(3) CG unitarity across {n_states} GT states (s<=5): max_err={max_cg_err:.2e};")
     print(f"        Kan-Nam Table 7 I_11 typo (missing Om3p+6) unitarity violation: {max_kn_typo_err:.4f}")
 
 
 # ==============================================================================
-# TEST 2: Smeared Wilson Lines, FPAA Vacuum-Reflection Verification, & Casimir Accumulator
+# Stout-smearing polynomial approximation & 3D path shell-shift helpers (Lemma 4)
+# ==============================================================================
+def staple_links_3d(link):
+    """Set of bare links (including link itself) appearing in Q_link for 1 stout step."""
+    (x, y, z), d = link
+    out = {link}
+    pt = [x, y, z]
+    pt_d = list(pt)
+    pt_d[d] += 1
+    for perp in range(3):
+        if perp == d:
+            continue
+        pt_p = list(pt)
+        pt_p[perp] += 1
+        out.add((tuple(pt), perp))
+        out.add((tuple(pt_p), d))
+        out.add((tuple(pt_d), perp))
+        pt_m = list(pt)
+        pt_m[perp] -= 1
+        pt_dm = list(pt_d)
+        pt_dm[perp] -= 1
+        out.add((tuple(pt_m), perp))
+        out.add((tuple(pt_m), d))
+        out.add((tuple(pt_dm), perp))
+    return out
+
+
+def staples_list_3d(link):
+    """List of the 4 three-link staples around link in 3D."""
+    (x, y, z), d = link
+    pt = [x, y, z]
+    pt_d = list(pt)
+    pt_d[d] += 1
+    st = []
+    for perp in range(3):
+        if perp == d:
+            continue
+        pt_p = list(pt)
+        pt_p[perp] += 1
+        st.append([(tuple(pt), perp), (tuple(pt_p), d), (tuple(pt_d), perp)])
+        pt_m = list(pt)
+        pt_m[perp] -= 1
+        pt_dm = list(pt_d)
+        pt_dm[perp] -= 1
+        st.append([(tuple(pt_m), perp), (tuple(pt_m), d), (tuple(pt_dm), perp)])
+    return st
+
+
+def make_tube_path_3d(L_R, rx, ry):
+    """Manhattan cap (0,0,0)->(rx,ry,0), straight z-line ->(rx,ry,L_R), cap ->(0,0,L_R)."""
+    links = []
+    cx, cy, cz = 0, 0, 0
+    sx = 1 if rx >= 0 else -1
+    for _ in range(abs(rx)):
+        if sx > 0:
+            links.append(((cx, cy, cz), 0))
+            cx += 1
+        else:
+            cx -= 1
+            links.append(((cx, cy, cz), 0))
+    sy = 1 if ry >= 0 else -1
+    for _ in range(abs(ry)):
+        if sy > 0:
+            links.append(((cx, cy, cz), 1))
+            cy += 1
+        else:
+            cy -= 1
+            links.append(((cx, cy, cz), 1))
+    for _ in range(L_R):
+        links.append(((cx, cy, cz), 2))
+        cz += 1
+    for _ in range(abs(ry)):
+        if sy > 0:
+            cy -= 1
+            links.append(((cx, cy, cz), 1))
+        else:
+            links.append(((cx, cy, cz), 1))
+            cy += 1
+    for _ in range(abs(rx)):
+        if sx > 0:
+            cx -= 1
+            links.append(((cx, cy, cz), 0))
+        else:
+            links.append(((cx, cy, cz), 0))
+            cx += 1
+    return links
+
+
+def stout_k1_path_error(d1, L_path, rho=0.12):
+    """Rigorous operator-norm error ||W_gamma^(1) - W_tilde_gamma^(1,d1)|| along path of length L_path."""
+    q = (16.0 / 3.0) * rho
+    del1 = (q ** (d1 + 1)) / math.factorial(d1 + 1) / (1.0 - q / (d1 + 2))
+    if L_path * del1 > 1.0:
+        return 1e9
+    return (1.0 + del1) ** L_path - 1.0
+
+
+def stout_k2_path_error(d1, d2, L_path, rho=0.12):
+    """Rigorous operator-norm error ||W_gamma^(2) - W_tilde_gamma^(2,d1,d2)|| along path of length L_path."""
+    q = (16.0 / 3.0) * rho
+    del1 = (q ** (d1 + 1)) / math.factorial(d1 + 1) / (1.0 - q / (d1 + 2))
+    dq = q * ((1.0 + del1) ** 4 - 1.0)
+    q2 = q + dq
+    del_exp2 = dq + (q2 ** (d2 + 1)) / math.factorial(d2 + 1) / (1.0 - q2 / (d2 + 2))
+    del2 = del_exp2 + (1.0 + del_exp2) * del1
+    if L_path * del2 > 1.0:
+        return 1e9
+    return (1.0 + del2) ** L_path - 1.0
+
+
+# ==============================================================================
+# TEST 2: Smeared Wilson Lines, Lemma 4 Stout Shift, FPAA Vacuum-Reflection, & Accumulator
 # ==============================================================================
 def test_2_smeared_wilson_line_and_fpaa():
-    print("\n[Test 2] Smeared Wilson line, FPAA vacuum-reflection proof, & integer Casimir accumulator")
+    print("\n[Test 2] Smeared Wilson line, Lemma 4 stout shell-shift, FPAA vac-reflection, & accumulator")
     rng = np.random.default_rng(1037)
     Llat = 4
     links = {
@@ -269,6 +377,7 @@ def test_2_smeared_wilson_line_and_fpaa():
 
     def stout_step(Ldict, rho=0.12):
         out = {}
+        max_qn = 0.0
         for (x, y, z, d), U in Ldict.items():
             p = (x, y, z)
             p_d = shift(p, d, 1)
@@ -284,8 +393,9 @@ def test_2_smeared_wilson_line_and_fpaa():
             Omega = rho * C @ U.conj().T
             Q = 0.5j * (Omega.conj().T - Omega)
             Q -= (np.trace(Q) / 3.0) * np.eye(3)
+            max_qn = max(max_qn, float(norm(Q, 2)))
             out[(x, y, z, d)] = expm(1j * Q) @ U
-        return out
+        return out, max_qn
 
     def linear_ape_step(Vdict, Udict, alpha=0.4):
         out = {}
@@ -306,11 +416,16 @@ def test_2_smeared_wilson_line_and_fpaa():
 
     Ls, Ls_g = links, links_g
     Vs, Vs_g = dict(links), dict(links_g)
+    max_qnorm_emp = 0.0
     for _ in range(3):
-        Ls = stout_step(Ls, rho=0.12)
-        Ls_g = stout_step(Ls_g, rho=0.12)
+        Ls, qn = stout_step(Ls, rho=0.12)
+        max_qnorm_emp = max(max_qnorm_emp, qn)
+        Ls_g, _ = stout_step(Ls_g, rho=0.12)
         Vs = linear_ape_step(Vs, links, alpha=0.4)
         Vs_g = linear_ape_step(Vs_g, links_g, alpha=0.4)
+
+    q_proven = (16.0 / 3.0) * 0.12
+    assert max_qnorm_emp <= q_proven + 1e-14
 
     stout_unit_err = max(float(norm(U.conj().T @ U - np.eye(3))) for U in Ls.values())
     stout_det_err = max(abs(np.linalg.det(U) - 1.0) for U in Ls.values())
@@ -324,6 +439,58 @@ def test_2_smeared_wilson_line_and_fpaa():
     )
     assert stout_unit_err < 1e-13 and stout_det_err < 1e-13
     assert stout_cov_err < 1e-13 and ape_cov_err < 1e-13
+
+    # Verify Lemma 4 exact 3D Gaussian-tube shell shifts for k_0 = 1 (3*d + 1) and k_0 = 2 (15*d^2 + 6*d)
+    # Test representative signed corner & straight geometries (rx, ry in {-3,-1,0,1,2,3}, L_R=12)
+    max_k1_a, max_k1_b = 0, 0
+    max_k2_d10 = 0
+    for rx in [-3, -1, 0, 1, 2, 3]:
+        for ry in [-3, -1, 0, 1, 2, 3]:
+            path = make_tube_path_3d(12, rx, ry)
+            cnt_a, cnt_b = {}, {}
+            cand2 = set()
+            for e in path:
+                st1 = staple_links_3d(e)
+                for lb in st1:
+                    cnt_a[lb] = cnt_a.get(lb, 0) + 1
+                    if lb == e:
+                        cnt_b[lb] = cnt_b.get(lb, 0) + 1
+                    cand2.update(staple_links_3d(lb))
+            for lb in cnt_a:
+                if cnt_a[lb] > max_k1_a or (cnt_a[lb] == max_k1_a and cnt_b.get(lb, 0) > max_k1_b):
+                    max_k1_a, max_k1_b = cnt_a[lb], cnt_b.get(lb, 0)
+            for lb in cand2:
+                tot = 0
+                for e in path:
+                    def d1f(l_bar, lk):
+                        if l_bar == lk:
+                            return 11
+                        return 10 if l_bar in staple_links_3d(lk) else 0
+                    mq = max(d1f(lb, e) + sum(d1f(lb, u) for u in sl) for sl in staples_list_3d(e))
+                    tot += 10 * mq + d1f(lb, e)
+                if tot > max_k2_d10:
+                    max_k2_d10 = tot
+    assert (max_k1_a, max_k1_b) == (3, 1)
+    assert max_k2_d10 == 15 * 10 * 10 + 6 * 10  # 1560
+    # Verify non-overlapping threshold L_R = 4 attains exact 3d+1 and 15d^2+6d (for d=5: 16 and 405)
+    max_k2_lr4 = 0
+    for rx in [-3, -1, 0, 1, 3]:
+        for ry in [-3, -1, 0, 1, 3]:
+            p4 = make_tube_path_3d(4, rx, ry)
+            c2 = set()
+            for e in p4:
+                for lb in staple_links_3d(e):
+                    c2.update(staple_links_3d(lb))
+            for lb in c2:
+                tot = 0
+                for e in p4:
+                    def d1_5(l_bar, lk):
+                        return 6 if l_bar == lk else (5 if l_bar in staple_links_3d(lk) else 0)
+                    mq = max(d1_5(lb, e) + sum(d1_5(lb, u) for u in sl) for sl in staples_list_3d(e))
+                    tot += 5 * mq + d1_5(lb, e)
+                if tot > max_k2_lr4:
+                    max_k2_lr4 = tot
+    assert max_k2_lr4 == 15 * 5 * 5 + 6 * 5  # 405 (exact threshold L_R >= 4)
 
     # Color-ancilla unitary dilation of a 3-link stout-smeared Wilson line
     W_stout = Ls[(0, 0, 0, 2)] @ Ls[(0, 0, 1, 2)] @ Ls[(0, 0, 2, 2)]
@@ -357,23 +524,18 @@ def test_2_smeared_wilson_line_and_fpaa():
         ratios.append(lam / (2.0 * math.sqrt(math.pi) * w_over_a))
     assert abs(ratios[-1] - 1.0) < 1e-3
 
-    # Reviewer Point 2 numerical proof: FPAA for non-unitary LCU W_tube = sum_j c_j W_j
-    # MUST reflect about |0>_anc |Phi_sing>|Omega> (repeating U_vac/U_vac^dag 2K+1 times,
-    # or R_Omega K times); oblivious ancilla-only reflection fails because W_tube^dag W_tube != c I.
-    dim_sys = 9  # static color-singlet + toy vacuum sector
+    # YLC FPAA vacuum-reflection proof
+    dim_sys = 9
     M_paths = 4
     c_raw = np.array([1.0, 0.7, 0.7, 0.45])
     c_lcu = c_raw / norm(c_raw)
     lam_toy = float(np.sum(c_lcu))
-    # Build M_paths distinct unitary path operators acting on C^9
     W_paths = [np.kron(haar_su3(rng), haar_su3(rng)) for _ in range(M_paths)]
     W_tube = sum(c_lcu[j] * W_paths[j] for j in range(M_paths))
-    # Verify non-unitarity of W_tube (W_tube^dag W_tube not proportional to I)
     WtW = W_tube.conj().T @ W_tube
     non_unit_dev = float(norm(WtW - (np.trace(WtW) / dim_sys) * np.eye(dim_sys), 2))
     assert non_unit_dev > 0.1
 
-    # Random "interacting vacuum" state |Omega_sys> = U_vac |0>
     U_vac_toy, _ = qr(rng.normal(size=(dim_sys, dim_sys)) + 1j * rng.normal(size=(dim_sys, dim_sys)))
     omega_vec = U_vac_toy[:, 0]
     target_sys = W_tube @ omega_vec
@@ -381,9 +543,7 @@ def test_2_smeared_wilson_line_and_fpaa():
     target_sys /= w_norm
     p_succ = (w_norm / lam_toy) ** 2
 
-    # Build exact LCU block encoding U_W = (PREP^dag x I) SELECT (PREP x I) on C^{M_paths} x C^{dim_sys}
     prep_col = np.sqrt(c_lcu / lam_toy)
-    # Complete prep_col to a real orthogonal M_paths x M_paths matrix PREP
     Q_prep, _ = qr(np.column_stack([prep_col, np.eye(M_paths)[:, 1:]]))
     if np.dot(Q_prep[:, 0], prep_col) < 0:
         Q_prep[:, 0] = -Q_prep[:, 0]
@@ -392,18 +552,16 @@ def test_2_smeared_wilson_line_and_fpaa():
         SELECT[j * dim_sys:(j + 1) * dim_sys, j * dim_sys:(j + 1) * dim_sys] = W_paths[j]
     U_W = np.kron(Q_prep.T, np.eye(dim_sys)) @ SELECT @ np.kron(Q_prep, np.eye(dim_sys))
 
-    # Initial state |s> = U_W (|0>_anc x |Omega_sys>)
     e0_anc = np.zeros(M_paths, dtype=complex)
     e0_anc[0] = 1.0
     s_init = U_W @ np.kron(e0_anc, omega_vec)
     target_full = np.kron(e0_anc, target_sys)
     assert abs(abs(np.vdot(target_full, s_init)) ** 2 - p_succ) < 1e-13
 
-    # Exact Yoder-Low-Chuang (1409.3305, Eq. 11) phases for delta = 0.01
     delta_fpaa = 0.01
     K_toy = math.ceil(0.5 * (1.0 / math.sqrt(p_succ)) * math.log(2.0 / delta_fpaa))
     L_toy = 2 * K_toy + 1
-    gamma_inv = math.cosh(math.acosh(1.0 / delta_fpaa) / L_toy)  # T_{1/L}(1/delta)
+    gamma_inv = math.cosh(math.acosh(1.0 / delta_fpaa) / L_toy)
     gamma_sq = 1.0 / (gamma_inv ** 2)
     alphas = [
         2.0 * math.atan(1.0 / (math.tan(2.0 * math.pi * j / L_toy) * math.sqrt(1.0 - gamma_sq)))
@@ -412,8 +570,8 @@ def test_2_smeared_wilson_line_and_fpaa():
     betas = [-alphas[K_toy - j] for j in range(1, K_toy + 1)]
 
     P_anc0 = np.kron(np.outer(e0_anc, e0_anc.conj()), np.eye(dim_sys))
-    P_init_full = np.outer(s_init, s_init.conj())  # U_W (|0><0|_anc x |Omega><Omega|) U_W^dag
-    P_oblivious = U_W @ P_anc0 @ U_W.conj().T      # U_W (|0><0|_anc x I_sys) U_W^dag (no vacuum reflection!)
+    P_init_full = np.outer(s_init, s_init.conj())
+    P_oblivious = U_W @ P_anc0 @ U_W.conj().T
 
     psi_true = s_init.copy()
     psi_obliv = s_init.copy()
@@ -427,11 +585,10 @@ def test_2_smeared_wilson_line_and_fpaa():
 
     fid_true = abs(np.vdot(target_full, psi_true)) ** 2
     fid_obliv = abs(np.vdot(target_full, psi_obliv)) ** 2
-    # Theoretical YLC lower bound: P_L >= 1 - delta^2
     assert fid_true >= 1.0 - delta_fpaa ** 2 - 1e-12
-    assert fid_obliv < 0.90  # Oblivious (no vacuum reflection) fails badly!
+    assert fid_obliv < 0.90
 
-    # Verify exact-integer Casimir accumulator fast-forwarding phase identity
+    # Exact-integer Casimir accumulator phase identity
     p_links = rng.integers(0, 64, size=20)
     q_links = rng.integers(0, 64, size=20)
     g_test, a_test, dt_test, m_test = 0.85, 0.05, 1.37e-4, 173
@@ -441,38 +598,86 @@ def test_2_smeared_wilson_line_and_fpaa():
     acc_err = abs(ph_acc - ph_sep)
     assert acc_err < 1e-11
 
-    print(f"  PASS: 3-step Stout unitarity={stout_unit_err:.2e}, det={stout_det_err:.2e}, cov={stout_cov_err:.2e};")
-    print(f"        3-step Linear APE cov={ape_cov_err:.2e}; <r_perp^2> = alpha*n_sm*a^2 exact (<1e-13);")
-    print(f"        Color-ancilla dilation ||W_stout|Phi_sing>||=1 (err {norm_err:.2e}), Gauss inv err={inv_err:.2e};")
-    print(f"        Gaussian tube LCU lambda_tube / (2 sqrt(pi) w_sm/a) = {[round(r, 5) for r in ratios]};")
-    print(f"        YLC FPAA (2K+1={L_toy}, delta={delta_fpaa}, non-unit dev={non_unit_dev:.3f}):")
-    print(f"          With vacuum reflection: fid={fid_true:.6f} >= {1-delta_fpaa**2:.6f} (PASS)")
-    print(f"          Oblivious (no vac refl): fid={fid_obliv:.6f} (FAILS as expected -> vac reflection required);")
-    print(f"        Exact-integer Casimir accumulator phase identity err={acc_err:.2e}")
+    print(f"  PASS: 3-step Stout unit={stout_unit_err:.2e}, det={stout_det_err:.2e}, cov={stout_cov_err:.2e};")
+    print(f"        Lemma 4: max ||Q_l||={max_qnorm_emp:.4f} <= {q_proven:.4f}; k0=1 shift={max_k1_a}d+1; k0=2 (d=10) shift={max_k2_d10} = 15d^2+6d;")
+    print(f"        Color-ancilla ||W_stout|Phi_sing>||=1 (err {norm_err:.2e}), Gauss inv err={inv_err:.2e};")
+    print(f"        Gaussian tube LCU lam_tube / (2 sqrt(pi) w_sm/a) = {[round(r, 5) for r in ratios]};")
+    print(f"        YLC FPAA (2K+1={L_toy}, delta={delta_fpaa}): vac-refl fid={fid_true:.6f} (PASS) vs oblivious fid={fid_obliv:.6f} (FAIL);")
+    print(f"        Exact-integer Casimir accumulator phase err={acc_err:.2e}")
 
 
 # ==============================================================================
-# TEST 3: Corrected Theorem 1A (4 chi t sqrt(x^2-1)) & Prop 1B Estimate on SU(3) Plaquette
+# TEST 3: Theorem 1A, Lemma 3 Symmetries & Variational Bound, Prop 3B Pure-Gauge Factorial Tail
 # ==============================================================================
-def test_3_su3_plaquette_truncation_theorems():
-    print("\n[Test 3] Corrected Theorem 1A (4 chi t sqrt(x^2-1)) & Prop 1B perturbative estimate")
+def test_3_truncation_and_vacuum_bounds():
+    print("\n[Test 3] Theorem 1A, Lemma 3 (symmetries + variational), Prop 3B (pure-gauge), & fermion twist")
 
-    # 3a. Verify exact Chernoff-Gronwall optimization:
-    #     min_{theta>0} [-theta*Delta + 4*chi*t*sinh(theta/2)]
-    #     = 4*chi*t*sqrt(x^2 - 1) - 2*Delta*arccosh(x)  with x = Delta/(2*chi*t) > 1,
-    #     and strictly <= 2*Delta*ln(e*chi*t/Delta), while old 2*chi*t*sqrt(x^2-1) was invalid.
+    # 3a. Corrected Chernoff-Gronwall optimization: 4*chi*t*sqrt(x^2-1) - 2*Delta*arccosh(x)
     max_opt_err = 0.0
     for x in [1.05, 1.25, 1.5, 2.0, 3.0, 5.0, 10.0]:
-        # Scale units so 2*chi*t = 1 => chi*t = 0.5, Delta = x
         f_corr = 2.0 * math.sqrt(x * x - 1.0) - 2.0 * x * math.acosh(x)
         f_old = 1.0 * math.sqrt(x * x - 1.0) - 2.0 * x * math.acosh(x)
         f_sec = 2.0 * x * math.log(math.e * 0.5 / x)
         res_th = minimize_scalar(lambda th: -th * x + 2.0 * math.sinh(0.5 * th), bounds=(1e-8, 40.0), method="bounded")
         max_opt_err = max(max_opt_err, abs(f_corr - float(res_th.fun)))
         assert f_corr <= f_sec + 1e-12
-        assert f_old < float(res_th.fun) - 1e-2  # Confirms old 2*chi*t formula understated the true min
+        assert f_old < float(res_th.fun) - 1e-2
     assert max_opt_err < 1e-10
 
+    # 3b. Lemma 3 staggered KS lattice symmetries: V_d T_d C (d=0,1,2) and cyclic rotation R_fwd
+    Ltest = 6
+    def eta_st(x, j):
+        x1, x2, x3 = x
+        if j == 0:
+            return 1
+        if j == 1:
+            return -1 if (x1 % 2) else 1
+        return -1 if ((x1 + x2) % 2) else 1
+
+    for d in range(3):
+        for x1 in range(Ltest):
+            for x2 in range(Ltest):
+                for x3 in range(Ltest):
+                    x = (x1, x2, x3)
+                    xd = tuple((x[k] + (1 if k == d else 0)) % Ltest for k in range(3))
+                    def Vd(pt):
+                        if d == 0:
+                            return -1 if (pt[0] % 2) else 1
+                        if d == 1:
+                            return -1 if ((pt[0] + pt[1]) % 2) else 1
+                        return -1 if ((pt[0] + pt[1] + pt[2]) % 2) else 1
+                    for j in range(3):
+                        xj = tuple((x[k] + (1 if k == j else 0)) % Ltest for k in range(3))
+                        assert -eta_st(xd, j) * Vd(x) * Vd(xj) == eta_st(x, j)
+
+    def sig_rot(pt):
+        return -1 if ((pt[0] * pt[2] + pt[1] * pt[2]) % 2) else 1
+
+    for x1 in range(Ltest):
+        for x2 in range(Ltest):
+            for x3 in range(Ltest):
+                x = (x1, x2, x3)
+                Rx = (x3, x1, x2)
+                for j in range(3):
+                    xj = tuple((x[k] + (1 if k == j else 0)) % Ltest for k in range(3))
+                    assert sig_rot(x) * sig_rot(xj) * eta_st(Rx, (j + 1) % 3) == eta_st(x, j)
+    # Verify exact symmetry generators {V_d T_d C, R_fwd} act transitively on all 3*Ltest^3 spatial links
+    visited_links = {(0, 0, 0, 0)}
+    bfs_q = [(0, 0, 0, 0)]
+    while bfs_q:
+        cx, cy, cz, cj = bfs_q.pop()
+        for nxt in [
+            ((cx + 1) % Ltest, cy, cz, cj),
+            (cx, (cy + 1) % Ltest, cz, cj),
+            (cx, cy, (cz + 1) % Ltest, cj),
+            (cz, cx, cy, (cj + 1) % 3),
+        ]:
+            if nxt not in visited_links:
+                visited_links.add(nxt)
+                bfs_q.append(nxt)
+    assert len(visited_links) == 3 * (Ltest ** 3)
+
+    # 3c. Single-plaquette SU(3): Theorem 1A dynamics + Prop 1B LO estimate + Prop 3B gap-free factorial bound
     def build_plaq(s_max, g, a=1.0):
         irreps = [(p, q) for s in range(s_max + 1) for p in range(s + 1) for q in [s - p]]
         idx = {ir: i for i, ir in enumerate(irreps)}
@@ -487,7 +692,6 @@ def test_3_su3_plaquette_truncation_theorems():
         HB = (6.0 / (a * g * g)) * np.eye(n) + HB_off
         return irreps, HE, HB, HE + HB
 
-    # Verify exact centered plaquette spectral radius: 2 Re Tr(W) in [-3, 6] => ||2 Re Tr(W) - 3/2|| = 9/2
     rng = np.random.default_rng(7)
     re_tr_vals = [2.0 * float(np.real(np.trace(haar_su3(rng)))) for _ in range(3000)]
     assert min(re_tr_vals) >= -3.0 - 1e-12 and max(re_tr_vals) <= 6.0 + 1e-12
@@ -514,6 +718,16 @@ def test_3_su3_plaquette_truncation_theorems():
         gs_r = evecs_r[:, 0]
         if gs_r[0] < 0:
             gs_r = -gs_r
+        shells_r = np.array([p + q for (p, q) in irreps_r])
+        # Verify variational <C_2> <= 3/g^4 and gap-free factorial ground-state tail bound (Prop 3B)
+        c2_exp = float(np.sum((gs_r ** 2) * np.array([C2_su3(p, q) for (p, q) in irreps_r])))
+        assert c2_exp <= 3.0 / (g ** 4) + 1e-12
+        tails = [float(norm(gs_r[shells_r >= m])) for m in range(s_ref + 1)]
+        for m in range(1, s_ref):
+            denom = 2.0 * g * g * (0.25 * m * m + m) - 6.0 / (g * g)
+            if denom > 0:
+                assert tails[m] <= (2.0 / (g * g)) / denom * tails[m - 1] + 1e-14
+
         psi0 = np.zeros(len(irreps_r), dtype=complex)
         psi0[0] = 1.0
         psi_ref = evecs_r @ (np.exp(-1j * evals_r * t_val) * (evecs_r.conj().T @ psi0))
@@ -522,11 +736,10 @@ def test_3_su3_plaquette_truncation_theorems():
             if delta <= 2.0 * chi_eff * u + 1e-12:
                 return 1.0
             ratio = delta / (2.0 * chi_eff * u)
-            # CORRECTED factor 4*chi*u*sqrt(x^2 - 1) - 2*Delta*arccosh(x)
             val = 4.0 * chi_eff * u * math.sqrt(ratio * ratio - 1.0) - 2.0 * delta * math.acosh(ratio)
             return min(1.0, math.exp(val))
 
-        print(f"  g={g:.1f} (E_gs={evals_r[0]:.5f}, chi_eff={chi_eff:.5f} <= {2.0/(g*g):.5f}):")
+        print(f"  g={g:.1f} (E_gs={evals_r[0]:.5f}, <C2>={c2_exp:.4f}<=3/g^4={3/g**4:.3f}, chi_eff={chi_eff:.5f}):")
         for L in [1, 2, 3, 4, 5, 6, 7]:
             irreps_L, _, _, H_L = build_plaq(L, g)
             nL = len(irreps_L)
@@ -535,8 +748,6 @@ def test_3_su3_plaquette_truncation_theorems():
             psiL_pad = np.zeros_like(psi_ref)
             psiL_pad[:nL] = psiL
             dyn_err = float(norm(psi_ref - psiL_pad))
-
-            # Exact single-plaquette Duhamel prefactor sqrt(2) * ||h_{B,p}^cent|| = 9*sqrt(2)/(2 a g^2)
             thm1A = (4.5 * math.sqrt(2.0) / (g * g)) * t_val * math.sqrt(pr_bound_corrected(L, t_val))
             assert dyn_err <= thm1A + 1e-12
 
@@ -545,19 +756,44 @@ def test_3_su3_plaquette_truncation_theorems():
             if gs_L[0] < 0:
                 gs_L = -gs_L
             gs_err = float(norm(gs_r - gs_L))
-
-            # Proposition 1B (leading-order perturbative eigenstate estimate — NOT a rigorous real-time bound)
             fac = 1.0
             for s_step in range(1, L + 2):
                 gap = 2.0 * g * g * (0.25 * s_step * s_step + s_step) - evals_r[0]
                 fac = fac * (chi_plus / gap) if gap > 0 else 1.0
             if L in (1, 3, 5, 7):
                 print(
-                    f"    s_max={L}: dyn_err={dyn_err:.3e} <= Thm1A_corr={thm1A:.3e} | "
-                    f"gs_err={gs_err:.3e} (Prop1B_LO_est={fac:.3e})"
+                    f"    s_max={L}: dyn_err={dyn_err:.3e} <= Thm1A={thm1A:.3e} | "
+                    f"gs_err={gs_err:.3e} (Prop1B_LO={fac:.3e})"
                 )
-    print(f"  PASS: Corrected Thm 1A optimization exact (max_err={max_opt_err:.2e}), holds strictly for all g, s_max=1..7;")
-    print("        Prop 1B leading-order perturbative estimate reproduces single-plaquette eigenstate decay.")
+
+    # 3d. 3D Pure-Gauge (N_f=0) Prop 3B unconditional factorial tail thresholds
+    pg_m15 = {}
+    for g in [1.00, 0.85]:
+        b = 1.0
+        for m in range(1, 200):
+            denom = 0.5 * g * g * (0.25 * m * m + m) - 24.0 / (g * g)
+            if denom > 8.0 / (g * g):
+                b *= (8.0 / (g * g)) / denom
+            if b < 1e-15:
+                pg_m15[g] = m
+                break
+    assert pg_m15[1.00] == 33 and pg_m15[0.85] == 42
+
+    # 3e. Verify continuous-time SU(3) Polyakov-twist fermion determinant is complex (blocks N_f>0 positivity)
+    U_tw = haar_su3(rng)
+    h_tw = np.zeros((6, 6), dtype=complex)
+    h_tw[:3, :3] = 0.3 * np.eye(3)
+    h_tw[3:, 3:] = -0.3 * np.eye(3)
+    h_tw[:3, 3:] = 0.5 * U_tw
+    h_tw[3:, :3] = 0.5 * U_tw.conj().T
+    W_z3 = np.eye(6, dtype=complex)
+    W_z3[:3, :3] = np.exp(2j * math.pi / 3.0) * np.eye(3)
+    det_tw = complex(np.linalg.det(np.eye(6) + expm(-h_tw) @ W_z3))
+    assert abs(det_tw.imag) > 1.0 and abs((det_tw ** 2).imag) > 1.0
+
+    print(f"  PASS: Thm 1A opt err={max_opt_err:.2e}; Lemma 3 staggered symmetries exact (V_d T_d C & R_fwd);")
+    print(f"        Prop 3B 3D pure-gauge (N_f=0) gap-free tail < 1e-15 at m={pg_m15[1.00]} (g=1.00), m={pg_m15[0.85]} (g=0.85);")
+    print(f"        N_f>0 obstruction check: Z_3 Polyakov-twist det^2 imag = {(det_tw**2).imag:+.2f} != 0.")
 
 
 # ==============================================================================
@@ -808,7 +1044,6 @@ def test_5_lieb_robinson_and_commutator():
         max_hop_err = max(max_hop_err, abs(float(norm(K, 2)) - 3.0))
     assert max_hop_err < 1e-13
 
-    # Prove interaction-picture commutator [A_I(0), A_I(t)] != 0 strictly in untruncated interior (s <= 6 of s_max=10)
     irreps = [(p, q) for s in range(11) for p in range(s + 1) for q in [s - p]]
     idx = {ir: i for i, ir in enumerate(irreps)}
     n = len(irreps)
@@ -821,7 +1056,7 @@ def test_5_lieb_robinson_and_commutator():
     mask_int = np.array([p + q <= 6 for (p, q) in irreps])
     A_I_t = expm(1j * HE_1 * 0.3) @ A_1 @ expm(-1j * HE_1 * 0.3)
     comm_norm = float(norm((A_1 @ A_I_t - A_I_t @ A_1)[np.ix_(mask_int, mask_int)], 2))
-    assert comm_norm > 1.0  # Refutes Rhodes et al. (2405.10416 App. B) omission of H_B
+    assert comm_norm > 1.0
 
     res_lr = {}
     for g in [1.5, 1.0, 0.85, 0.8]:
@@ -838,15 +1073,15 @@ def test_5_lieb_robinson_and_commutator():
 
 
 # ==============================================================================
-# TEST 6: 3D Chromoelectric Energy-Density Variance Scaling (Bare vs Field-Flowed)
+# TEST 6: Free-Field Vacuum Variance Scaling & Observable Error-Bound Verification
 # ==============================================================================
-def test_6_variance_scaling():
-    print("\n[Test 6] 3D chromoelectric energy-density variance: Bare (a^-5) vs Field-Flowed (a^0)")
+def test_6_variance_and_observable_bounds():
+    print("\n[Test 6] Free-field vacuum variance (bare vs flowed) & observable-error bounds (Point 2)")
     L_phys = 2.0  # fm
     R_reg = 0.5   # fm
     r_s = 0.25    # fm
-    a_vals, bare_vars, flow_vars = [], [], []
-    for N in [16, 24, 32, 40]:
+    a_vals, bare_vars, flow_vars, flow_exps = [], [], [], []
+    for N in [16, 20, 24, 32, 40]:
         a = L_phys / N
         k1 = 2.0 * math.pi * np.fft.fftfreq(N, d=a)
         kx, ky, kz = np.meshgrid(k1, k1, k1, indexing="ij")
@@ -859,9 +1094,13 @@ def test_6_variance_scaling():
         W2_k = np.exp(-R_reg ** 2 * k2)
         var_bare = 8.0 * (a ** 3 / L_phys ** 3) * float(np.real(np.sum(W2_k * np.fft.fftn(G_bare_r ** 2))))
         var_flow = 8.0 * (a ** 3 / L_phys ** 3) * float(np.real(np.sum(W2_k * np.fft.fftn(G_flow_r ** 2))))
-        a_vals.append(a)
-        bare_vars.append(var_bare)
-        flow_vars.append(var_flow)
+        exp_flow = 4.0 * float(np.sum(om * np.exp(-0.25 * r_s ** 2 * k2))) / (L_phys ** 3)
+        if N in (16, 24, 32, 40):
+            a_vals.append(a)
+            bare_vars.append(var_bare)
+            flow_vars.append(var_flow)
+        if N in (20, 40):
+            flow_exps.append((a, exp_flow))
 
     slope_bare = float(np.polyfit(np.log(a_vals), np.log(bare_vars), 1)[0])
     slope_flow = float(np.polyfit(np.log(a_vals), np.log(flow_vars), 1)[0])
@@ -870,26 +1109,116 @@ def test_6_variance_scaling():
     assert abs(slope_flow) < 0.1
     assert ratio_a005 > 1e5
 
-    print(f"  PASS: Bare d(log Var)/d(log a) = {slope_bare:.3f} (theory -5.000);")
-    print(f"        Field-flowed (r_s=0.25 fm) slope = {slope_flow:.3f} (theory 0.000, UV-finite);")
-    print(f"        At a=0.05 fm: Var_bare={bare_vars[-1]:.3e} fm^-8 vs Var_flow={flow_vars[-1]:.2f} fm^-8 "
-          f"({ratio_a005:.2e}x variance reduction -> {math.sqrt(ratio_a005):.1f}x QME speedup)")
+    # Verify positive-operator bound |<phi1|A|phi1> - <phi2|A|phi2>| <= ||A|| * ||phi1 - phi2||
+    # and worst-case perturbation eps^2 ||O_E||_Lam showing eps=2.5e-3 CANNOT bound |Delta <O_E>| <= 0.25 fm^-4!
+    rng = np.random.default_rng(2027)
+    A_pos = np.diag(np.linspace(0.0, 10.0, 12))
+    max_ratio_pos = 0.0
+    for _ in range(200):
+        v1 = rng.normal(size=12) + 1j * rng.normal(size=12); v1 /= norm(v1)
+        v2 = rng.normal(size=12) + 1j * rng.normal(size=12); v2 /= norm(v2)
+        lhs = abs(float(np.real(v1.conj() @ A_pos @ v1 - v2.conj() @ A_pos @ v2)))
+        rhs = float(norm(A_pos, 2)) * float(norm(v1 - v2))
+        max_ratio_pos = max(max_ratio_pos, lhs / rhs)
+    assert max_ratio_pos <= 1.0 + 1e-12
+
+    # Verify cross-shell factor <= 5 for band-2 unitary adjoint parallel transporters
+    N_s = 20
+    f_s = np.array([f_c2_upper(s) for s in range(N_s)])
+    f_sp2 = np.array([f_c2_upper(s + 2) for s in range(N_s)])
+    max_band2 = 0.0
+    for _ in range(100):
+        U1 = np.eye(N_s, dtype=complex)
+        for k in range(0, N_s - 1, 2):
+            th = rng.uniform(0, 2 * math.pi)
+            U1[k:k + 2, k:k + 2] = [[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]]
+        U2 = np.eye(N_s, dtype=complex)
+        for k in range(1, N_s - 1, 2):
+            th = rng.uniform(0, 2 * math.pi)
+            U2[k:k + 2, k:k + 2] = [[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]]
+        P = U2 @ U1
+        M = np.diag(1.0 / np.sqrt(f_sp2)) @ P.conj().T @ np.diag(f_s) @ P @ np.diag(1.0 / np.sqrt(f_sp2))
+        max_band2 = max(max_band2, float(np.max(np.real(np.linalg.eigvals(M)))))
+    assert max_band2 <= 5.0 + 1e-12
+
+    # Verify canonical axis-ordered Manhattan spanning tree rooted at x=(0,0,0):
+    # reduced concatenation gamma_{x<-y}^{-1} o gamma_{x<-y'} traverses every link at most once (Lemma 5(3))
+    def manhattan_edges(y):
+        edges = []
+        c = list(y)
+        for ax in range(3):
+            while c[ax] < 0:
+                edges.append(((c[0], c[1], c[2], ax), 1))
+                c[ax] += 1
+            while c[ax] > 0:
+                c[ax] -= 1
+                edges.append(((c[0], c[1], c[2], ax), -1))
+        return edges
+
+    pts_tree = [(ix, iy, iz) for ix in range(-2, 3) for iy in range(-2, 3) for iz in range(-2, 3)]
+    max_tree_mult = 0
+    for y_pt in pts_tree:
+        ey_inv = [(lk, -sg) for lk, sg in reversed(manhattan_edges(y_pt))]
+        for yp_pt in pts_tree:
+            stack = []
+            for lk, sg in manhattan_edges(yp_pt) + ey_inv:
+                if stack and stack[-1][0] == lk and stack[-1][1] == -sg:
+                    stack.pop()
+                else:
+                    stack.append((lk, sg))
+            cnts = {}
+            for lk, _ in stack:
+                cnts[lk] = cnts.get(lk, 0) + 1
+            if cnts:
+                max_tree_mult = max(max_tree_mult, max(cnts.values()))
+    assert max_tree_mult == 1
+
+    # Explicit Refutation of Round-1 eps=2.5e-3 observable control:
+    op_446 = (1.0 ** 2 / (2.0 * 0.10 ** 4)) * (446 ** 2 + 3 * 446)
+    op_1103 = (0.85 ** 2 / (2.0 * 0.05 ** 4)) * (1103 ** 2 + 3 * 1103)
+    quad_446 = (2.5e-3) ** 2 * op_446
+    quad_1103 = (2.5e-3) ** 2 * op_1103
+    assert quad_446 > 6000.0 and quad_1103 > 4.4e5
+
+    print(f"  PASS: Free-field VACUUM (g->0, 8-copy Maxwell; NOT interacting string state):")
+    print(f"        Bare slope={slope_bare:.3f} (-5.000) vs Flowed slope={slope_flow:.3f} (0.000);")
+    print(f"        At a=0.05 fm: Var_bare={bare_vars[-1]:.3e} vs Var_flow={flow_vars[-1]:.2f} fm^-8 ({ratio_a005:.2e}x -> {math.sqrt(ratio_a005):.1f}x QME ratio);")
+    print(f"        Unsubtracted free-field flowed vac <O_E>: {flow_exps[0][1]:.1f} (a=0.10), {flow_exps[1][1]:.1f} (a=0.05) fm^-4;")
+    print(f"        Positive-op bound max ratio={max_ratio_pos:.4f} <= 1; band-2 cross-shell max={max_band2:.4f} <= 5;")
+    print(f"        Round-1 eps=2.5e-3 quadratic obs shift eps^2*||O_E||: {quad_446:.2e} (Lam=446), {quad_1103:.2e} (Lam=1103) fm^-4 >> 0.25!")
     return bare_vars[-1], flow_vars[-1]
 
 
 # ==============================================================================
-# TEST 7: Proven-Cutoff, Like-for-Like, & Vacuum-Reflection Resource Calculator
+# Common Truncation, Gap-Filter, & Fault-Tolerant Cost Primitives (Tests 7 & 8)
 # ==============================================================================
-def thm1A_proven_cutoff(V_eff, t_phys, a, g, eps_trunc, Nf=2, Lam0=1, method="exact_arccosh"):
-    """
-    Rigorous Theorem 1A cutoff using proven 3D shell-drift rate:
-      chi_star = 8/(a g^2) + 3 Nf / (4 a)
-    and rigorous local-projector Duhamel prefactor:
-      C_Duh = 3 * sqrt(2) * V_eff * (9/(a g^2) + 3 Nf / (2 a)).
-    Corrected Chernoff-Gronwall bound:
-      Pr[s_l(u) >= Lam] <= exp(4 chi_star u sqrt(x^2 - 1) - 2 Delta arccosh(x)), x = Delta/(2 chi_star u) > 1.
-    Duhamel error <= C_Duh * t * exp(2 chi_star t sqrt(x^2 - 1) - Delta arccosh(x)).
-    """
+def half_f_cg(D, chi_t):
+    if chi_t <= 1e-15:
+        return -1e9
+    if D <= 2.0 * chi_t:
+        return 0.0
+    x = D / (2.0 * chi_t)
+    return 2.0 * chi_t * math.sqrt(x * x - 1.0) - D * math.acosh(x)
+
+
+def invert_half_f(chi_t, log_target):
+    if log_target >= 0.0:
+        return 0
+    lo = 2.0 * chi_t + 1e-9
+    hi = max(math.e ** 2 * chi_t, -log_target) + 200.0
+    while half_f_cg(hi, chi_t) > log_target:
+        hi *= 2.0
+    for _ in range(95):
+        mid = 0.5 * (lo + hi)
+        if half_f_cg(mid, chi_t) <= log_target:
+            hi = mid
+        else:
+            lo = mid
+    return math.ceil(hi)
+
+
+def thm1A_cutoff_s1(V_eff, t_phys, a, g, eps_trunc, Nf=2, Lam0=1, method="exact_arccosh"):
+    """Rigorous Theorem 1A cutoff for initial states strictly supported on s_l <= Lam0."""
     chi_star = 8.0 / (a * g * g) + 0.75 * Nf / a
     C_Duh = 3.0 * math.sqrt(2.0) * V_eff * (9.0 / (a * g * g) + 1.5 * Nf / a)
     if method == "e2_closed_form":
@@ -903,36 +1232,145 @@ def thm1A_proven_cutoff(V_eff, t_phys, a, g, eps_trunc, Nf=2, Lam0=1, method="ex
         Lam = Lam0 + Delta
         return Lam, math.ceil(math.log2(Lam + 1)), chi_old
 
-    # Exact inversion of corrected arccosh bound
     ct = chi_star * t_phys
     log_target = math.log(eps_trunc / (C_Duh * t_phys))
-
-    def half_f(D):
-        x = D / (2.0 * ct)
-        return 2.0 * ct * math.sqrt(x * x - 1.0) - D * math.acosh(x)
-
-    lo = 2.0 * ct + 1e-6
-    hi = max(math.e ** 2 * ct, -log_target) + 100.0
-    while half_f(hi) > log_target:
-        hi *= 2.0
-    for _ in range(100):
-        mid = 0.5 * (lo + hi)
-        if half_f(mid) <= log_target:
-            hi = mid
-        else:
-            lo = mid
-    Delta = math.ceil(hi)
+    Delta = invert_half_f(ct, log_target)
     Lam = Lam0 + Delta
-    # Verify bound strictly satisfied
-    assert C_Duh * t_phys * math.exp(half_f(Delta)) <= eps_trunc
+    assert C_Duh * t_phys * math.exp(half_f_cg(Delta, ct)) <= eps_trunc
     return Lam, math.ceil(math.log2(Lam + 1)), chi_star
 
 
+def gap_vacuum_tail_sqrt(m, s0, chi_star, delta_gap):
+    """Theorem 1B: Rigorous upper bound on ||I[s_l >= m] |Omega>|| conditional on spectral gap delta_gap."""
+    D = m - s0
+    if D <= 0:
+        return 1.0
+    L_max = D * delta_gap / (4.0 * chi_star)
+    if L_max <= 1.1:
+        return 1.0
+
+    def eval_L(L_val):
+        eps1 = math.exp(-L_val)
+        if eps1 >= 0.35:
+            return 1.0
+        beta_min = 1.0 / math.sqrt(2.0) - eps1
+        A1 = L_val + math.log(2.0)
+        A2 = L_val + math.log(2.0 * math.sqrt(2.0 / math.pi))
+        T_f = 2.0 * math.sqrt(A1 * A2) / delta_gap
+        ct = chi_star * T_f
+        if D <= 2.0 * ct + 1e-9:
+            return 1.0
+        hf = half_f_cg(D, ct)
+        return min(1.0, (2.0 * eps1 + math.exp(hf)) / beta_min)
+
+    lo, hi = 1.05, min(L_max * 0.9999, 250.0)
+    gr = (math.sqrt(5.0) - 1.0) / 2.0
+    c = hi - gr * (hi - lo)
+    d = lo + gr * (hi - lo)
+    fc, fd = eval_L(c), eval_L(d)
+    for _ in range(30):
+        if fc < fd:
+            hi, d, fd = d, c, fc
+            c = hi - gr * (hi - lo)
+            fc = eval_L(c)
+        else:
+            lo, c, fc = c, d, fd
+            d = lo + gr * (hi - lo)
+            fd = eval_L(d)
+    return min(fc, fd)
+
+
+def find_lam_vac_gap(V, a_fm, g, delta_gap, eta_vac_global, Nf=2):
+    """Smallest Lam_vac such that ||(I - Pi_{Lam_vac}) |Omega>|| <= eta_vac_global (conditional on delta_gap)."""
+    B2 = 12.0 / (g ** 4) + 3.0 * Nf / (g ** 2)
+    s0 = 0
+    while B2 / (0.25 * (s0 + 1) ** 2 + (s0 + 1)) > 0.5:
+        s0 += 1
+    chi_star = 8.0 / (a_fm * g * g) + 0.75 * Nf / a_fm
+    eps_link = eta_vac_global / math.sqrt(3.0 * V)
+    lo, hi = s0 + 1, s0 + 100
+    while gap_vacuum_tail_sqrt(hi + 1, s0, chi_star, delta_gap) > eps_link:
+        hi = int(hi * 1.5)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if gap_vacuum_tail_sqrt(mid + 1, s0, chi_star, delta_gap) <= eps_link:
+            hi = mid
+        else:
+            lo = mid + 1
+    assert gap_vacuum_tail_sqrt(lo + 1, s0, chi_star, delta_gap) <= eps_link
+    return lo, s0, chi_star, B2
+
+
+def compute_conditional_M2(a_fm, g, t_phys, delta_gap, lam_tube, L_path, Nf=2, N_min=1.0):
+    """
+    Rigorous upper bounds on M2_vac = ||O_E^(tau_F) |Omega>|| and M2_str(t) = ||O_E^(tau_F) |Psi_str(t)>||
+    using the exact 2*sqrt(10) cross-shell prefactor and Theorem 1B exponential / stretched-exponential tails.
+    """
+    B2 = 12.0 / (g ** 4) + 3.0 * Nf / (g ** 2)
+    s0 = 0
+    while B2 / (0.25 * (s0 + 1) ** 2 + (s0 + 1)) > 0.5:
+        s0 += 1
+    chi_star = 8.0 / (a_fm * g * g) + 0.75 * Nf / a_fm
+    ct = chi_star * t_phys
+
+    def p_vac(m):
+        return gap_vacuum_tail_sqrt(m, s0, chi_star, delta_gap)
+
+    def p_str0(m):
+        if m <= s0 + 5:
+            return 1.0
+        d_max = min(35, int(math.sqrt(max(0, m - s0 - 1) / 16.0)))
+        if d_max < 1:
+            return 1.0
+        best = 1.0
+        for d in range(max(1, min(5, d_max)), d_max + 1, max(1, d_max // 5)):
+            ds = 15 * d * d + 6 * d
+            if m - ds <= s0:
+                continue
+            derr = stout_k2_path_error(d, d, L_path)
+            if derr >= 1.0:
+                continue
+            val = (lam_tube / N_min) * ((1.0 + derr) * p_vac(m - ds) + derr)
+            if val < best:
+                best = val
+        return min(1.0, best)
+
+    def p_str_t(m):
+        if m <= s0 + math.ceil(2.0 * ct) + 5:
+            return 1.0
+        best = 1.0
+        for frac in [0.15, 0.35, 0.55, 0.75, 0.88]:
+            m0 = int(s0 + frac * (m - s0 - 2.0 * ct - 1.0))
+            if m0 <= s0 or (m - m0) <= 2.0 * ct + 1.0:
+                continue
+            val = math.exp(half_f_cg(m - m0, ct)) + p_str0(m0 + 1)
+            if val < best:
+                best = val
+        return min(1.0, best)
+
+    def sum_moment(tail_fn):
+        m_hi = s0 + math.ceil(2.0 * ct) + 4000
+        while (tail_fn(m_hi) ** 2) * (f_c2_upper(m_hi + 2) ** 2) > 1e-12:
+            m_hi = int(m_hi * 1.4)
+        assert (tail_fn(int(1.2 * m_hi)) ** 2) * (f_c2_upper(int(1.2 * m_hi) + 2) ** 2) < 1e-14
+        assert (tail_fn(int(2.0 * m_hi)) ** 2) * (f_c2_upper(int(2.0 * m_hi) + 2) ** 2) < 1e-30
+        E_f2 = f_c2_upper(2) ** 2
+        step = max(1, m_hi // 250)
+        m = 1
+        while m <= m_hi:
+            m_next = min(m_hi, m + step - 1)
+            p_ub = tail_fn(m) ** 2
+            E_f2 += (f_c2_upper(m_next + 2) ** 2 - f_c2_upper(m - 1 + 2) ** 2) * p_ub
+            m = m_next + 1
+        E_f2 += 1.0  # conservative upper bound on remainder tail << E_f2
+        pref = 2.0 * math.sqrt(10.0) * (1.5 * g * g / (a_fm ** 4))
+        return pref * math.sqrt(E_f2)
+
+    return sum_moment(p_vac), sum_moment(p_str_t), s0, chi_star
+
+
 def rhodes_H_I_block_T(V_blk, Q, eps_prec, Nf=2, p_bits=64):
-    """
-    Rhodes et al. (2405.10416) Eqs. (51)-(52) for block-encoding H_GM + H_B on V_blk sites
-    (H_M is fast-forwarded together with H_E in H_0 = H_E + H_M).
-    """
+    """Rhodes et al. (2405.10416) Eqs. (51)-(52) for block-encoding H_GM + H_B on V_blk sites."""
     log1e = math.log2(max(2.0, 1.0 / eps_prec))
     cgc = 2988 * Q * Q - 2028 * Q + 148
     T_GM = Nf * (
@@ -946,20 +1384,9 @@ def rhodes_H_I_block_T(V_blk, Q, eps_prec, Nf=2, p_bits=64):
 
 
 def ham_t_block_T(V_blk, Q, alpha_I, log2_alpha_E, eps_blk, eps_prec, Nf=2, oracle="rhodes", B_cut=6, ff_mode="accumulator"):
-    """
-    Cost of one HAM-T query on a block of V_blk sites.
-    - oracle="rhodes": Rhodes et al. (2405.10416) Eqs. (51)-(52) full-electric oracle (arbitrary Q).
-    - oracle="draper": Draper (2608.17115, Table 5) vertex-factorized QROM plaquette oracle
-      (B<=6 or B<=9, restricting links to s<=2) + site-factorized hopping oracle + routing.
-    - ff_mode="accumulator": Exact-integer Casimir & mass accumulator S_E = sum 3*C_2(l), S_M = sum (-1)^x n_x
-      computed & uncomputed once on each side of O_I, removing log2(M) from link arithmetic
-      (improving asymptotic cutoff scaling from Q^3 to Q^2).
-    - ff_mode="rhodes_eq38": Standard Rhodes Eq. (38) / Low-Wiebe Thm 7 binary-controlled fast-forwarding
-      repeating T[e^{-i H_0}] b_m = ceil(log2(16*(alpha_I+alpha_E)/eps_blk)) times (asymptotic Q^3).
-    """
+    """Cost of one HAM-T query on a block of V_blk sites."""
     log1e = math.log2(max(2.0, 1.0 / eps_prec))
     b_phase = math.ceil(log1e) + 10
-    # Overflow-safe log2(alpha_I + alpha_E)
     log2_alpha_I = math.log2(max(1e-300, alpha_I))
     hi_l = max(log2_alpha_I, log2_alpha_E)
     lo_l = min(log2_alpha_I, log2_alpha_E)
@@ -969,7 +1396,6 @@ def ham_t_block_T(V_blk, Q, alpha_I, log2_alpha_E, eps_blk, eps_prec, Nf=2, orac
     if oracle == "rhodes":
         T_BE = rhodes_H_I_block_T(V_blk, Q, eps_prec, Nf=Nf)
         if ff_mode == "accumulator":
-            # S_E <= 3 * V_blk * (Lam^2 + 3*Lam) < 3 * V_blk * 2^{2Q} * (1 + 3 * 2^{-Q})
             b_S = math.ceil(math.log2(3.0 * V_blk) + 2.0 * Q + math.log2(1.0 + 3.0 * (2.0 ** (-min(Q, 50)))))
             b_M = math.ceil(math.log2(max(4, 3 * V_blk + 1))) + 1
             T_E_side = 3 * V_blk * (96 * Q * Q + 8 * b_S + 96) + 32 * b_m * b_S + 4 * (b_m + b_S) * b_phase
@@ -1001,18 +1427,10 @@ def ham_t_block_T(V_blk, Q, alpha_I, log2_alpha_E, eps_blk, eps_prec, Nf=2, orac
 
 def simulate_evolution_T(L, t_phys, a, g, Q, eps, v_LR_phys, mu_star, Nf=2,
                          oracle="rhodes", method="hhkl", B_cut=6, ff_mode="accumulator"):
-    """
-    Like-for-like interaction-picture truncated Dyson evolution T-gate count.
-    - oracle="rhodes": centered plaquette subnormalization 4.5/(a g^2) + hopping 1.5 Nf/a.
-    - oracle="draper": Draper (2608.17115, Sec. 4, Eq. 24) actual plaquette subnormalization
-      alpha_p = 8.6/(a g^2) at B=6 and 56.2/(a g^2) at B=9, plus hopping 1.5 Nf/a.
-    - method="global": global interaction-picture Dyson (no HHKL decomposition).
-    - method="hhkl": 3D HHKL brickwall decomposition (automatically falls back to global when 2*l_ov >= L).
-    """
+    """Like-for-like interaction-picture truncated Dyson evolution T-gate count."""
     V = L ** 3
     if oracle == "rhodes":
         alpha_p_unit = 4.5 / (a * g * g)
-        # Overflow-safe log2(c2_max) where c2_max = (1/3)*Lam^2 + Lam, Lam = 2^Q - 1
         if Q <= 50:
             Lam = (1 << Q) - 1
             log2_c2_max = math.log2((1.0 / 3.0) * Lam * Lam + Lam)
@@ -1061,15 +1479,8 @@ def simulate_evolution_T(L, t_phys, a, g, Q, eps, v_LR_phys, mu_star, Nf=2,
 
 
 def smeared_string_prep_cost(R_phys, w_sm, a, Q, Q_tot_qubits, eps_prep, k_stout=2):
-    """
-    Revised Theorem 2 cost including exact Yoder-Low-Chuang FPAA call multiplicity:
-      T_prep = (2K + 1) * T_vac + (2K + 1) * T_W + K * T_refl0
-    (or T_vac + K * T_{R_Omega} + (2K + 1) * T_W with a dedicated vacuum reflection oracle R_Omega).
-    To bound state vector error <= eps_prep, set YLC delta = eps_prep / sqrt(2) so
-      sqrt(2*(1 - sqrt(1 - delta^2))) <= sqrt(2)*delta = eps_prep.
-    """
+    """Theorem 2 FPAA preparation cost with explicit (2K+1) vacuum-oracle call multiplicity."""
     w_over_a = w_sm / a
-    # Exact discrete Gaussian-tube LCU 1-norm
     rcut = int(math.ceil(4.5 * w_over_a))
     gx, gy = np.meshgrid(np.arange(-rcut, rcut + 1), np.arange(-rcut, rcut + 1), indexing="ij")
     c = np.exp(-(gx ** 2 + gy ** 2) / (2.0 * w_over_a ** 2))
@@ -1078,21 +1489,18 @@ def smeared_string_prep_cost(R_phys, w_sm, a, Q, Q_tot_qubits, eps_prep, k_stout
 
     delta = eps_prep / math.sqrt(2.0)
     K_fpaa = math.ceil(0.5 * lam_tube * math.log(2.0 / delta))
-    L_fpaa = 2 * K_fpaa + 1  # Exact calls to U_vac/U_vac^dag AND to U_W/U_W^dag
+    L_fpaa = 2 * K_fpaa + 1
 
-    # Single call to block encoding U_W of Gaussian-tube stout-smeared Wilson line
     L_R = R_phys / a
     c_link = 12 * (2988 * Q * Q - 2028 * Q + 148) + 32 * 64 * math.log2(1.0 / eps_prep)
     n_links_path = L_R + 2.0 * w_over_a
     stout_factor = 1 + 6 * k_stout * 4
     T_W_single = n_links_path * stout_factor * c_link
-
-    # Multi-controlled reflection R_0(alpha_j) about |0>_anc |0>_sys inside each iterate
     T_refl0_single = 4.0 * Q_tot_qubits + 4.0 * math.log2(1.0 / eps_prep)
-
     T_str_ops = L_fpaa * T_W_single + K_fpaa * T_refl0_single
     return {
         "lam_tube": lam_tube,
+        "rcut": rcut,
         "K_fpaa": K_fpaa,
         "L_fpaa": L_fpaa,
         "T_W_single": T_W_single,
@@ -1101,9 +1509,9 @@ def smeared_string_prep_cost(R_phys, w_sm, a, Q, Q_tot_qubits, eps_prep, k_stout
     }
 
 
-def find_hhkl_crossover(t_phys, a, g, Q, eps, v_LR_phys, mu_star, Nf=2, oracle="rhodes", B_cut=6, ff_mode="accumulator"):
+def find_hhkl_crossover(t_phys, a, g, Q, eps, v_LR_phys, mu_star, Nf=2, oracle="rhodes", B_cut=6, ff_mode="accumulator", L_max=260):
     """Find smallest even lattice size L* where HHKL-Dyson strictly beats Global-Dyson (same oracle)."""
-    for L in range(20, 120, 2):
+    for L in range(20, L_max + 2, 2):
         Tg, _, _ = simulate_evolution_T(L, t_phys, a, g, Q, eps, v_LR_phys, mu_star, Nf=Nf,
                                         oracle=oracle, method="global", B_cut=B_cut, ff_mode=ff_mode)
         Th, _, _ = simulate_evolution_T(L, t_phys, a, g, Q, eps, v_LR_phys, mu_star, Nf=Nf,
@@ -1113,42 +1521,27 @@ def find_hhkl_crossover(t_phys, a, g, Q, eps, v_LR_phys, mu_star, Nf=2, oracle="
     return -1
 
 
-def test_7_resource_tables(v_lr_1, mu_1):
-    print("\n[Test 7] Proven-cutoff, like-for-like, & vacuum-reflection resource tables")
-
-    # 7a. Proven Theorem 1A cutoff table (showing old loose vs tightened e^2 vs exact arccosh)
-    print("  7a. Theorem 1A proven cutoffs (Nf=2, Lam_0=1):")
-    for tag, L, t_p, a_fm, g_b, eps_t in [
-        ("Vol-scale L=100, t=1fm", 100, 1.0, 0.10, 1.00, 1e-3),
-        ("Vol-scale L=1000, t=1fm", 1000, 1.0, 0.10, 1.00, 1e-3),
-        ("Phys a=0.10 fm, L=50, t=2fm", 50, 2.0, 0.10, 1.00, 2.5e-3),
-        ("Phys a=0.05 fm, L=100, t=2fm", 100, 2.0, 0.05, 0.85, 2.5e-3),
-    ]:
-        Lam_ex, Q_ex, chi_s = thm1A_proven_cutoff(L ** 3, t_p, a_fm, g_b, eps_t, Nf=2, method="exact_arccosh")
-        Lam_e2, Q_e2, _ = thm1A_proven_cutoff(L ** 3, t_p, a_fm, g_b, eps_t, Nf=2, method="e2_closed_form")
-        Lam_old, Q_old, _ = thm1A_proven_cutoff(L ** 3, t_p, a_fm, g_b, eps_t, Nf=2, method="prev_loose_e2")
-        print(f"    {tag:30s}: chi*={chi_s:5.1f}/fm | Proven(arccosh) Lam={Lam_ex:4d}(Q={Q_ex:2d}) | "
-              f"Closed-form(e^2) Lam={Lam_e2:4d}(Q={Q_e2:2d}) | Prev loose Lam={Lam_old:4d}(Q={Q_old:2d})")
-
-    # 7b. Strictly like-for-like volume scaling (g=1, Nf=2, t=1.0 fm, a=0.10 fm, eps=1e-3)
-    print("\n  7b. Strictly like-for-like volume scaling (g=1.0, Nf=2, t=1.0 fm/c, a=0.10 fm, eps=1e-3):")
+# ==============================================================================
+# TEST 7: Strictly Like-for-Like Volume Scaling & Q^2 vs Q^3 Cutoff Scaling
+# ==============================================================================
+def test_7_like_for_like_volume_scaling(v_lr_1, mu_1):
+    print("\n[Test 7] Strictly like-for-like volume scaling (s<=1 state-vector eps=1e-3) & Q^2 vs Q^3")
     Ls = [10, 50, 100, 300, 1000]
     for ff_mode in ["accumulator", "rhodes_eq38"]:
-        print(f"    [HAM-T mode: {ff_mode}]")
-        # Track proven-cutoff FE, heuristic-cutoff FE, Draper B<=6, Draper B<=9
+        print(f"  [HAM-T mode: {ff_mode}]")
         Lstar_fe_p = find_hhkl_crossover(1.0, 0.10, 1.0, 8, 1e-3, v_lr_1, mu_1, Nf=2, oracle="rhodes", ff_mode=ff_mode)
         Lstar_ir6 = find_hhkl_crossover(1.0, 0.10, 1.0, 4, 1e-3, v_lr_1, mu_1, Nf=2, oracle="draper", B_cut=6, ff_mode=ff_mode)
         Lstar_ir9 = find_hhkl_crossover(1.0, 0.10, 1.0, 4, 1e-3, v_lr_1, mu_1, Nf=2, oracle="draper", B_cut=9, ff_mode=ff_mode)
-        print(f"      Crossovers L* (HHKL < Global, same oracle): FE(Q=8)={Lstar_fe_p}, Irrep(B<=6)={Lstar_ir6}, Irrep(B<=9)={Lstar_ir9}")
+        print(f"    Crossovers L* (same oracle): FE(Q=8,s<=1)={Lstar_fe_p}, Irrep(B<=6)={Lstar_ir6}, Irrep(B<=9)={Lstar_ir9}")
 
         fe_p_g, fe_p_h = [], []
         for L in Ls:
-            Lam_p, Q_p, _ = thm1A_proven_cutoff(L ** 3, 1.0, 0.10, 1.0, 1e-3, Nf=2, method="exact_arccosh")
+            Lam_p, Q_p, _ = thm1A_cutoff_s1(L ** 3, 1.0, 0.10, 1.0, 1e-3, Nf=2, Lam0=1)
             assert Q_p == 8
             Tg_fp, _, _ = simulate_evolution_T(L, 1.0, 0.10, 1.0, Q_p, 1e-3, v_lr_1, mu_1, Nf=2,
                                                oracle="rhodes", method="global", ff_mode=ff_mode)
-            Th_fp, lB, fb = simulate_evolution_T(L, 1.0, 0.10, 1.0, Q_p, 1e-3, v_lr_1, mu_1, Nf=2,
-                                                 oracle="rhodes", method="hhkl", ff_mode=ff_mode)
+            Th_fp, lB, _ = simulate_evolution_T(L, 1.0, 0.10, 1.0, Q_p, 1e-3, v_lr_1, mu_1, Nf=2,
+                                                oracle="rhodes", method="hhkl", ff_mode=ff_mode)
             Tg_fh, _, _ = simulate_evolution_T(L, 1.0, 0.10, 1.0, 4, 1e-3, v_lr_1, mu_1, Nf=2,
                                                oracle="rhodes", method="global", ff_mode=ff_mode)
             Th_fh, _, _ = simulate_evolution_T(L, 1.0, 0.10, 1.0, 4, 1e-3, v_lr_1, mu_1, Nf=2,
@@ -1162,7 +1555,6 @@ def test_7_resource_tables(v_lr_1, mu_1):
             Th_i9, _, _ = simulate_evolution_T(L, 1.0, 0.10, 1.0, 4, 1e-3, v_lr_1, mu_1, Nf=2,
                                                oracle="draper", method="hhkl", B_cut=9, ff_mode=ff_mode)
             if L == 10:
-                # Strictly like-for-like: at L=10 (HHKL fallback), speedup MUST be exactly 1.00x!
                 assert abs(Tg_fp / Th_fp - 1.0) < 1e-12
                 assert abs(Tg_fh / Th_fh - 1.0) < 1e-12
                 assert abs(Tg_i6 / Th_i6 - 1.0) < 1e-12
@@ -1170,115 +1562,214 @@ def test_7_resource_tables(v_lr_1, mu_1):
             fe_p_g.append(Tg_fp)
             fe_p_h.append(Th_fp)
             print(
-                f"      L={L:4d} (l_B={lB:2d}): "
-                f"FE(Q=8,prov) G={Tg_fp:.2e} H={Th_fp:.2e} ({Tg_fp/Th_fp:7.2f}x) | "
-                f"FE(Q=4,heur) H={Th_fh:.2e} ({Tg_fh/Th_fh:7.2f}x) | "
+                f"    L={L:4d} (l_B={lB:2d}, Lam_s1={Lam_p}): "
+                f"FE(Q=8) G={Tg_fp:.2e} H={Th_fp:.2e} ({Tg_fp/Th_fp:7.2f}x) | "
                 f"Irrep(B<=6) G={Tg_i6:.2e} H={Th_i6:.2e} ({Tg_i6/Th_i6:7.2f}x, FE4/I6={Th_fh/Th_i6:5.1f}x) | "
-                f"Irrep(B<=9) G={Tg_i9:.2e} H={Th_i9:.2e} ({Tg_i9/Th_i9:7.2f}x, FE4/I9={Th_fh/Th_i9:5.1f}x)"
+                f"Irrep(B<=9) G={Tg_i9:.2e} H={Th_i9:.2e} ({Tg_i9/Th_i9:7.2f}x)"
             )
         slope_g = math.log(fe_p_g[-1] / fe_p_g[-2]) / math.log(1000.0 / 300.0)
         slope_h = math.log(fe_p_h[-1] / fe_p_h[-2]) / math.log(1000.0 / 300.0)
         assert slope_g > 5.8 and slope_h < 3.6
-        print(f"      Volume slopes (L=300..1000, FE Q=8): Global={slope_g:.2f} (~L^6) vs HHKL={slope_h:.2f} (~L^3 polylog)")
+        print(f"    Volume slopes (L=300..1000, FE Q=8): Global={slope_g:.2f} (~L^6) vs HHKL={slope_h:.2f} (~L^3 polylog)")
 
-    # Verify asymptotic cutoff scaling: Q^2 for exact-integer accumulator vs Q^3 for Rhodes Eq. (38)
     for ff_mode, exp_target in [("accumulator", 2.0), ("rhodes_eq38", 3.0)]:
-        t_q_asymp = [
+        t_q = [
             simulate_evolution_T(100, 1.0, 0.10, 1.0, Q, 1e-3, v_lr_1, mu_1, Nf=2,
                                  oracle="rhodes", method="hhkl", ff_mode=ff_mode)[0]
             for Q in [20000, 40000]
         ]
-        q_exp = math.log(t_q_asymp[1] / t_q_asymp[0]) / math.log(2.0)
+        q_exp = math.log(t_q[1] / t_q[0]) / math.log(2.0)
         assert abs(q_exp - exp_target) < 0.03
-        print(f"    Asymptotic Q-exponent ({ff_mode:11s}): {q_exp:.3f} (theory Q^{int(exp_target)} = (log_2 Lambda)^{int(exp_target)})")
+        print(f"  Asymptotic Q-exponent ({ff_mode:11s}): {q_exp:.3f} (theory Q^{int(exp_target)})")
 
-    # 7c. Physical 3+1D QCD string-breaking benchmark (R=1.5 fm, w_sm=r_s=0.25 fm, t=2.0 fm/c, L_phys=5.0 fm)
-    print("\n  7c. Physical 3+1D QCD string-breaking resource budget (t=2.0 fm/c, R=1.5 fm, w_sm=r_s=0.25 fm, eps_each=2.5e-3):")
-    eps_E = 0.25  # fm^-4 (~1% of flux-tube core energy density ~25 fm^-4)
+
+# ==============================================================================
+# TEST 8: Complete Round-2 Prepared-State & Observable-Controlled Resource Recosting
+# ==============================================================================
+def test_8_prepared_state_and_observable_recosting():
+    print("\n[Test 8] Round-2 Prepared-State Truncation & Observable-Controlled Budget (eps_E=0.25 fm^-4)")
+    eps_E_tot = 0.25
+    eps_sub = 0.025        # 5 deterministic pieces * 0.025 = 0.125 fm^-4
+    eps_qme_split = 0.0625 # 2 QME runs * 0.0625 = 0.125 fm^-4 => total <= 0.25 fm^-4
+
+    # Free-field vacuum heuristic QME counts (explicitly NOT an interacting string-state variance bound!)
+    N_qme_free_unsplit = math.ceil(4.0 * math.sqrt(75.3) / eps_E_tot)       # 139 (Round-1 unsplit)
+    N_qme_free_split = math.ceil(4.0 * math.sqrt(75.3) / eps_qme_split)     # 556 (split budget)
+    assert N_qme_free_unsplit == 139 and N_qme_free_split == 556
+
     for a_fm, g_bare, Q_heur in [(0.10, 1.00, 4), (0.05, 0.85, 5)]:
         L = int(round(5.0 / a_fm))
-        v_lr_p, mu_p = compute_wh_lr(g=g_bare, a=1.0, Nf=2, centered=True)
-        Lam_p, Q_p, _ = thm1A_proven_cutoff(L ** 3, 2.0, a_fm, g_bare, 2.5e-3, Nf=2, method="exact_arccosh")
-        Lam_old, Q_old, _ = thm1A_proven_cutoff(L ** 3, 2.0, a_fm, g_bare, 2.5e-3, Nf=2, method="prev_loose_e2")
+        V = L ** 3
+        v_lr, mu_s = compute_wh_lr(g=g_bare, a=1.0, Nf=2, centered=True)
+        chi_star = 8.0 / (a_fm * g_bare * g_bare) + 1.5 / a_fm
+        C_Duh = 3.0 * math.sqrt(2.0) * V * (9.0 / (a_fm * g_bare * g_bare) + 3.0 / a_fm)
+        ct = chi_star * 2.0
+        B2 = 12.0 / (g_bare ** 4) + 6.0 / (g_bare ** 2)
+        s_bar_max = math.sqrt(4.0 * B2 + 4.0) - 2.0
 
-        q_fe_prov = (10 + 24 * Q_p) * (L ** 3)
-        q_fe_old = (10 + 24 * Q_old) * (L ** 3)
-        q_fe_heur = (10 + 24 * Q_heur) * (L ** 3)
-        q_ir_b6 = 20 * (L ** 3)
-        q_ir_b9 = 22 * (L ** 3)
+        # Gaussian-tube parameters
+        prep_meta = smeared_string_prep_cost(1.5, 0.25, a_fm, 9, 10, 2.5e-3, k_stout=2)
+        lam_tube = prep_meta["lam_tube"]
+        L_path_max = int(round(1.5 / a_fm)) + 4 * prep_meta["rcut"]
 
-        prep_prov = smeared_string_prep_cost(1.5, 0.25, a_fm, Q_p, q_fe_prov, 2.5e-3, k_stout=2)
-        prep_old = smeared_string_prep_cost(1.5, 0.25, a_fm, Q_old, q_fe_old, 2.5e-3, k_stout=2)
-        prep_heur = smeared_string_prep_cost(1.5, 0.25, a_fm, Q_heur, q_fe_heur, 2.5e-3, k_stout=2)
+        N_bare_unsplit = math.ceil(4.0 * math.sqrt(2.40 / (a_fm ** 5)) / eps_E_tot)
+        N_bare_split = math.ceil(4.0 * math.sqrt(2.40 / (a_fm ** 5)) / eps_qme_split)
 
-        N_qme_flow = math.ceil(4.0 * math.sqrt(75.3) / eps_E)
-        N_qme_bare = math.ceil(4.0 * math.sqrt(2.40 / (a_fm ** 5)) / eps_E)
-        # Total coherent calls to U_vac/U_vac^dag across QME (2*(2K+1) per QME call + 2 for vacuum subtraction)
-        n_vac_calls_total = 2 * N_qme_flow * prep_prov["L_fpaa"] + 2 * N_qme_flow
-        n_vac_refl_mode = 4 * N_qme_flow
-        n_romega_calls = 2 * N_qme_flow * prep_prov["K_fpaa"]
+        print(f"\n  === Benchmark: a={a_fm:.2f} fm (L={L}, g={g_bare:.2f}, v_LR={v_lr:.2f}c, B2={B2:.2f}, s_bar<={s_bar_max:.2f}) ===")
+        print(f"    Free-field VACUUM QME heuristic (NOT interacting bound):")
+        print(f"      Unsplit (eps_QME=0.25): {N_qme_free_unsplit} flowed vs {N_bare_unsplit} bare ({N_bare_unsplit/N_qme_free_unsplit:.1f}x); "
+              f"Split (eps_QME=0.0625/term): {N_qme_free_split} vs {N_bare_split} ({N_bare_split/N_qme_free_split:.1f}x)")
 
-        print(f"    --- a={a_fm:.2f} fm (L={L}, g={g_bare:.2f}, v_LR={v_lr_p:.1f}c) ---")
-        print(f"      Proven Thm1A: Lam={Lam_p} (Q={Q_p}) | Qubits: FE_prov={q_fe_prov:.2e}, FE_loose(Q={Q_old})={q_fe_old:.2e}, "
-              f"FE_heur(Q={Q_heur})={q_fe_heur:.2e}, Irrep(B<=6/9)={q_ir_b6:.2e}/{q_ir_b9:.2e}")
-        print(f"      FPAA String Prep (lam_tube={prep_prov['lam_tube']:.2f}, K={prep_prov['K_fpaa']}, 2K+1={prep_prov['L_fpaa']}):")
-        print(f"        T_prep = {prep_prov['L_fpaa']} * T_vac + {prep_prov['T_str_ops']:.2e} T (proven Q={Q_p}; "
-              f"loose Q={Q_old}: {prep_old['T_str_ops']:.2e} T; heur Q={Q_heur}: {prep_heur['T_str_ops']:.2e} T; R_0 refl={prep_prov['T_refl0_total']:.2e} T)")
-        print(f"      QME Readout: flowed={N_qme_flow} vs bare={N_qme_bare} ({N_qme_bare/N_qme_flow:.1f}x); "
-              f"total U_vac calls={n_vac_calls_total:,d} (or {n_vac_refl_mode:,d} U_vac + {n_romega_calls:,d} R_Omega)")
+        # --- REGIME I: Conditional Prepared-State + Observable-Controlled (<=0.25 fm^-4) ---
+        for gap_lbl, delta_gap in [("2*m_pi (270 MeV)", 270.0 / 197.327), ("m_pi (135 MeV)", 135.0 / 197.327)]:
+            M2_vac, M2_str_t, s0, _ = compute_conditional_M2(a_fm, g_bare, 2.0, delta_gap, lam_tube, L_path_max)
+            Lam_est = 25000
+            for _ in range(10):
+                op_est = (g_bare ** 2 / (2.0 * a_fm ** 4)) * (Lam_est ** 2 + 3.0 * Lam_est)
+                comb = M2_str_t + op_est
+                eta_vac = min(0.0125 / (4.01 * lam_tube * comb), eps_sub / (2.0 * (M2_vac + op_est)))
+                del_stout_req = 0.0125 / (2.0 * lam_tube * comb)
+                eps_dyn = eps_sub / comb
+                Lam_vac, _, _, _ = find_lam_vac_gap(V, a_fm, g_bare, delta_gap, eta_vac)
+                d_st = 1
+                while stout_k2_path_error(d_st, d_st, L_path_max) > del_stout_req:
+                    d_st += 1
+                D_str = 15 * d_st * d_st + 6 * d_st
+                D_dyn = invert_half_f(ct, math.log(eps_dyn / (C_Duh * 2.0)))
+                Lam_new = Lam_vac + D_str + D_dyn + 2  # +2 shell padding for readout transporter
+                if Lam_new <= Lam_est:
+                    Lam_est = Lam_new
+                    break
+                Lam_est = Lam_new
 
-        for ff_mode in ["accumulator", "rhodes_eq38"]:
-            Tg_p, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_p, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                              oracle="rhodes", method="global", ff_mode=ff_mode)
-            Th_p, lB, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_p, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                               oracle="rhodes", method="hhkl", ff_mode=ff_mode)
-            Tbest_p = min(Tg_p, Th_p)
-            Tg_old, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_old, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                                oracle="rhodes", method="global", ff_mode=ff_mode)
-            Th_old, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_old, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                                oracle="rhodes", method="hhkl", ff_mode=ff_mode)
-            Tbest_old = min(Tg_old, Th_old)
-            Tg_h, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_heur, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                              oracle="rhodes", method="global", ff_mode=ff_mode)
-            Th_h, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_heur, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                              oracle="rhodes", method="hhkl", ff_mode=ff_mode)
-            Tbest_h = min(Tg_h, Th_h)
-            Tg_i6, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                               oracle="draper", method="global", B_cut=6, ff_mode=ff_mode)
-            Th_i6, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                               oracle="draper", method="hhkl", B_cut=6, ff_mode=ff_mode)
-            Tbest_i6 = min(Tg_i6, Th_i6)
-            Tg_i9, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                               oracle="draper", method="global", B_cut=9, ff_mode=ff_mode)
-            Th_i9, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr_p, mu_p, Nf=2,
-                                               oracle="draper", method="hhkl", B_cut=9, ff_mode=ff_mode)
-            Tbest_i9 = min(Tg_i9, Th_i9)
-            print(
-                f"      [{ff_mode:11s}] FE-Proven(Q={Q_p:2d}): Glob={Tg_p:.2e}, HHKL={Th_p:.2e} (G/H={Tg_p/Th_p:.2f}x, best={Tbest_p:.2e}, l_B={lB}) | "
-                f"FE-Loose(Q={Q_old:2d}): best={Tbest_old:.2e} | "
-                f"FE-Heur(Q={Q_heur}): best={Tbest_h:.2e} (Prov/Heur={Tbest_p/Tbest_h:.2f}x) | "
-                f"Irrep(B<=6,unprov): best={Tbest_i6:.2e} | Irrep(B<=9,unprov): best={Tbest_i9:.2e} (G/H={Tg_i9/Th_i9:.2f}x)"
+            Lam_c = Lam_est
+            Q_c = math.ceil(math.log2(Lam_c + 1))
+            op_c = (g_bare ** 2 / (2.0 * a_fm ** 4)) * (Lam_c ** 2 + 3.0 * Lam_c)
+            del_st_act = stout_k2_path_error(d_st, d_st, L_path_max)
+            eps_pe = eps_sub / op_c
+            e_det = (
+                2.0 * eta_vac * (M2_vac + op_c)
+                + 2.0 * lam_tube * (eta_vac + del_st_act) * (M2_str_t + op_c)
+                + 2.01 * lam_tube * eta_vac * op_c
+                + eps_dyn * (M2_str_t + op_c)
+                + 2.0 * eps_pe * op_c
             )
+            assert e_det <= 0.125 + 1e-9
 
-    print("  PASS: All proven-cutoff, like-for-like, FPAA vacuum-reflection, and asymptotic scaling checks passed.")
+            q_c = (10 + 24 * Q_c) * V
+            prep_c = smeared_string_prep_cost(1.5, 0.25, a_fm, Q_c, q_c, eps_pe, k_stout=2)
+            Tg_acc, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_c, eps_pe, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="accumulator")
+            Th_acc, lB_c, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_c, eps_pe, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="accumulator")
+            Tg_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_c, eps_pe, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="rhodes_eq38")
+            Th_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_c, eps_pe, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="rhodes_eq38")
+            Lstar_obs = find_hhkl_crossover(2.0, a_fm, g_bare, Q_c, eps_pe, v_lr, mu_s, oracle="rhodes", ff_mode="accumulator", L_max=220)
+            n_vac_split = 2 * N_qme_free_split * prep_c["L_fpaa"] + 2 * N_qme_free_split
+            n_rom_split = 2 * N_qme_free_split * prep_c["K_fpaa"]
+            print(f"    [Regime I: COND GAP={gap_lbl}, Prepared |Psi_str> + OBS-CONTROLLED <=0.25 fm^-4]")
+            print(f"      Lam={Lam_c} (Vac={Lam_vac}, Str(d={d_st})={D_str}, Dyn={D_dyn}, +2) => Q={Q_c}, Qubits={q_c:.2e}")
+            print(f"      M2_vac={M2_vac:.2e}, M2_str(t)={M2_str_t:.2e}, ||O_E||_Lam={op_c:.2e} fm^-4, det_err={e_det:.4f}<=0.125")
+            print(f"      eta_vac={eta_vac:.2e}, eps_dyn={eps_dyn:.2e}, eps_prep=eps_evol={eps_pe:.2e}, HHKL L*={Lstar_obs}")
+            print(f"      FPAA 2K+1={prep_c['L_fpaa']} (K={prep_c['K_fpaa']}), T_str={prep_c['T_str_ops']:.2e}; "
+                  f"Split free-est U_vac={n_vac_split:,d} (or {4*N_qme_free_split:,d} U_vac + {n_rom_split:,d} R_Omega)")
+            print(f"      T_evol(Acc): Glob={Tg_acc:.2e}, HHKL={Th_acc:.2e} (lB={lB_c}, best={min(Tg_acc,Th_acc):.2e}, G/H={Tg_acc/Th_acc:.2f}x)")
+            print(f"      T_evol(Eq38): Glob={Tg_eq:.2e}, HHKL={Th_eq:.2e} (best={min(Tg_eq,Th_eq):.2e})")
+
+        # --- REGIME II: Unconditional Gap-Free Markov (Prepared |Psi_str>, STATE-VECTOR ONLY eps=2.5e-3, OBS UNCONTROLLED) ---
+        eta_vac_mk = 1.0e-3 / (4.01 * lam_tube)  # includes eps_circ cleanly!
+        Lam_vac_mk = math.ceil(2.0 * math.sqrt(3.0 * V * B2) / eta_vac_mk)
+        d_mk = 1
+        while 2.0 * lam_tube * stout_k2_path_error(d_mk, d_mk, L_path_max) > 0.5e-3:
+            d_mk += 1
+        D_str_mk = 15 * d_mk * d_mk + 6 * d_mk
+        D_dyn_mk = invert_half_f(ct, math.log(1.0e-3 / (C_Duh * 2.0)))
+        Lam_mk = Lam_vac_mk + D_str_mk + D_dyn_mk
+        Q_mk = math.ceil(math.log2(Lam_mk + 1))
+        q_mk = (10 + 24 * Q_mk) * V
+        prep_mk = smeared_string_prep_cost(1.5, 0.25, a_fm, Q_mk, q_mk, 2.5e-3, k_stout=2)
+        Tg_mk, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_mk, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="accumulator")
+        Th_mk, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_mk, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="accumulator")
+        Tg_mk_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_mk, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="rhodes_eq38")
+        Th_mk_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_mk, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="rhodes_eq38")
+        print(f"    [Regime II: UNCOND MARKOV (No gap, Prepared |Psi_str>, STATE-VECTOR ONLY eps=2.5e-3, OBS UNCONTROLLED)]")
+        print(f"      Lam_vac={Lam_vac_mk:.2e}, D_str(d={d_mk})={D_str_mk}, D_dyn={D_dyn_mk} => Lam={Lam_mk:.2e} (Q={Q_mk}), Qubits={q_mk:.2e}")
+        print(f"      FPAA 2K+1={prep_mk['L_fpaa']}, T_str={prep_mk['T_str_ops']:.2e}, "
+              f"T_evol(Acc)={min(Tg_mk,Th_mk):.2e} ({'Glob' if Tg_mk<Th_mk else 'HHKL'}, G/H={Tg_mk/Th_mk:.2f}x), "
+              f"T_evol(Eq38)={min(Tg_mk_eq,Th_mk_eq):.2e}")
+
+        # --- REGIME III: Unconditional s<=1 Initial State (NOT prepared interacting state!) ---
+        # IIIa. Observable-controlled (<= 0.25 fm^-4 via MGF + op norm)
+        def mgf_s_k(k):
+            res = minimize_scalar(lambda th: k * math.log(k / (math.e * th)) + th + 4.0 * ct * math.sinh(0.5 * th),
+                                  bounds=(1e-4, 20.0), method="bounded")
+            return math.exp(res.fun)
+        E_f2_s1 = (1.0 / 9.0) * mgf_s_k(4) + (14.0 / 9.0) * mgf_s_k(3) + (69.0 / 9.0) * mgf_s_k(2) + (140.0 / 9.0) * mgf_s_k(1) + 100.0 / 9.0
+        M2_s1 = 2.0 * math.sqrt(10.0) * (1.5 * g_bare ** 2 / (a_fm ** 4)) * math.sqrt(E_f2_s1)
+        eps_tr_s1 = eps_sub / (2.0 * M2_s1)
+        Lam_s1_obs = 1 + invert_half_f(ct, math.log(eps_tr_s1 / (C_Duh * 2.0))) + 2
+        Q_s1_obs = math.ceil(math.log2(Lam_s1_obs + 1))
+        op_s1_obs = (g_bare ** 2 / (2.0 * a_fm ** 4)) * (Lam_s1_obs ** 2 + 3.0 * Lam_s1_obs)
+        eps_pe_s1 = eps_sub / op_s1_obs
+        q_s1_obs = (10 + 24 * Q_s1_obs) * V
+        prep_s1_obs = smeared_string_prep_cost(1.5, 0.25, a_fm, Q_s1_obs, q_s1_obs, eps_pe_s1, k_stout=2)
+        Tg_s1o, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_s1_obs, eps_pe_s1, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="accumulator")
+        Th_s1o, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_s1_obs, eps_pe_s1, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="accumulator")
+        Tg_s1o_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_s1_obs, eps_pe_s1, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="rhodes_eq38")
+        Th_s1o_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_s1_obs, eps_pe_s1, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="rhodes_eq38")
+        print(f"    [Regime IIIa: UNCOND s<=1 ONLY (bare state, NOT |Psi_str>), OBS-CONTROLLED <=0.25 fm^-4]")
+        print(f"      Lam={Lam_s1_obs} (Q={Q_s1_obs}), M2={M2_s1:.2e}, eps_tr={eps_tr_s1:.2e}, eps_pe={eps_pe_s1:.2e}, Qubits={q_s1_obs:.2e}")
+        print(f"      T_evol(Acc): best={min(Tg_s1o,Th_s1o):.2e} ({'Glob' if Tg_s1o<Th_s1o else 'HHKL'}, G={Tg_s1o:.2e}, H={Th_s1o:.2e}), "
+              f"T_evol(Eq38)={min(Tg_s1o_eq,Th_s1o_eq):.2e}")
+
+        # IIIb. Round-1 baseline (s<=1, state-vector eps=2.5e-3 ONLY; NO prepared-state or obs control)
+        Lam_1a, Q_1a, _ = thm1A_cutoff_s1(V, 2.0, a_fm, g_bare, 2.5e-3, Nf=2, Lam0=1)
+        q_1a = (10 + 24 * Q_1a) * V
+        prep_1a = smeared_string_prep_cost(1.5, 0.25, a_fm, Q_1a, q_1a, 2.5e-3, k_stout=2)
+        Tg_1a, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_1a, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="accumulator")
+        Th_1a, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_1a, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="accumulator")
+        Tg_1a_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_1a, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="rhodes_eq38")
+        Th_1a_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_1a, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="rhodes_eq38")
+        n_vac_r1 = 2 * N_qme_free_unsplit * prep_1a["L_fpaa"] + 2 * N_qme_free_unsplit
+        print(f"    [Regime IIIb: Round-1 Baseline (s<=1 ONLY, state eps=2.5e-3; NO prepared-state or obs control)]")
+        print(f"      Lam={Lam_1a} (Q={Q_1a}), Qubits={q_1a:.2e}, 2K+1={prep_1a['L_fpaa']}, T_str={prep_1a['T_str_ops']:.2e}, "
+              f"T_evol(Acc)={min(Tg_1a,Th_1a):.2e} ({'Glob' if Tg_1a<Th_1a else 'HHKL'}), T_evol(Eq38)={min(Tg_1a_eq,Th_1a_eq):.2e}, "
+              f"R1 unsplit free-est U_vac={n_vac_r1:,d}")
+
+        # --- REGIME IV: Unproven Low-Cutoff Benchmarks (Heuristic FE & Draper Irrep B<=9, s<=2) ---
+        q_fh = (10 + 24 * Q_heur) * V
+        q_i9 = 22 * V
+        Tg_fh, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_heur, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="accumulator")
+        Th_fh, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_heur, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="accumulator")
+        Tg_fh_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_heur, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="global", ff_mode="rhodes_eq38")
+        Th_fh_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, Q_heur, 2.5e-3, v_lr, mu_s, oracle="rhodes", method="hhkl", ff_mode="rhodes_eq38")
+        Tg_i9, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr, mu_s, oracle="draper", method="global", B_cut=9, ff_mode="accumulator")
+        Th_i9, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr, mu_s, oracle="draper", method="hhkl", B_cut=9, ff_mode="accumulator")
+        Tg_i9_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr, mu_s, oracle="draper", method="global", B_cut=9, ff_mode="rhodes_eq38")
+        Th_i9_eq, _, _ = simulate_evolution_T(L, 2.0, a_fm, g_bare, 4, 2.5e-3, v_lr, mu_s, oracle="draper", method="hhkl", B_cut=9, ff_mode="rhodes_eq38")
+        print(f"    [Regime IV: Unproven Low-Cutoff Benchmarks (NO truncation or obs control)]")
+        print(f"      FE Heur(Q={Q_heur}): Qubits={q_fh:.2e}, T_evol(Acc)={min(Tg_fh,Th_fh):.2e}, T_evol(Eq38)={min(Tg_fh_eq,Th_fh_eq):.2e}")
+        print(f"      Irrep(B<=9, s<=2): Qubits={q_i9:.2e}, T_evol(Acc)={min(Tg_i9,Th_i9):.2e} (G/H={Tg_i9/Th_i9:.2f}x), "
+              f"T_evol(Eq38)={min(Tg_i9_eq,Th_i9_eq):.2e}")
+
+    print("\n  PASS: All Round-2 truncation, prepared-state, observable-budget, and resource checks passed.")
 
 
 def main():
     t0 = time.perf_counter()
-    print("=" * 84)
-    print("PC-001037 VERIFICATION SUITE (REVISED): 3+1D SU(3) QCD REAL-TIME STRING BREAKING")
-    print("=" * 84)
+    print("=" * 88)
+    print("PC-001037 VERIFICATION SUITE (ROUND 2): 3+1D SU(3) QCD REAL-TIME STRING BREAKING")
+    print("=" * 88)
     test_1_su3_algebra_and_cg()
     test_2_smeared_wilson_line_and_fpaa()
-    test_3_su3_plaquette_truncation_theorems()
+    test_3_truncation_and_vacuum_bounds()
     test_4_su3_dynamical_string_breaking()
     v_lr_1, mu_1, _ = test_5_lieb_robinson_and_commutator()
-    test_6_variance_scaling()
-    test_7_resource_tables(v_lr_1, mu_1)
+    test_6_variance_and_observable_bounds()
+    test_7_like_for_like_volume_scaling(v_lr_1, mu_1)
+    test_8_prepared_state_and_observable_recosting()
     dt = time.perf_counter() - t0
-    print("=" * 84)
-    print(f"ALL 7 VERIFICATION MODULES PASSED (elapsed: {dt:.2f} s)")
-    print("=" * 84)
+    print("=" * 88)
+    print(f"ALL 8 VERIFICATION MODULES PASSED (elapsed: {dt:.2f} s)")
+    print("=" * 88)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000802 (Revision 1):
+Verification script for PC-000802 (Revision 2):
 Role of ATP Binding and Hydrolysis in Hsp90 Client Maturation —
 Nonequilibrium Markov-Network Reconciliation of Structural Tether-Severing,
 Leakage-Capped Cycle Directionality, and External Energy Outsourcing.

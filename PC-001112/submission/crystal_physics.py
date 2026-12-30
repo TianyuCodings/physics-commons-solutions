@@ -2,7 +2,8 @@
 """
 crystal_physics.py — Pure NumPy/SciPy 3D crystal structure physics engine.
 
-Strictly invariant (to floating-point machine precision) under:
+Cell-presentation-independent (invariant to floating-point machine precision away from
+discrete orbit-clustering threshold boundaries) under:
   - 3D rigid rotations and improper reflections O(3)
   - Arbitrary fractional origin translations
   - Arbitrary unimodular lattice-basis changes GL(3, Z)
@@ -733,8 +734,9 @@ def compute_cleavage_surface_energy(L, frac, Z, pairs_i, pairs_j, pairs_shift, b
 def extract_features_v2(L_in, frac_in, Z_in, do_primitive=True):
     """
     Compute full suite of 38 physically grounded 3D crystal structure descriptors.
-    Strictly invariant to O(3), origin translations, GL(3, Z) basis changes,
-    integer supercells, and atom index permutations.
+    Cell-presentation-independent (invariant to floating-point machine precision away from
+    discrete orbit-clustering threshold boundaries) under O(3), origin translations,
+    GL(3, Z) basis changes, integer supercells, and atom index permutations.
     """
     L_in = np.asarray(L_in, dtype=np.float64)
     frac_in = np.asarray(frac_in, dtype=np.float64) % 1.0
@@ -768,7 +770,7 @@ def extract_features_v2(L_in, frac_in, Z_in, do_primitive=True):
     # Composition entropy H_stoich
     uniq_Z, counts_Z = np.unique(Z, return_counts=True)
     x_Z = counts_Z / float(N)
-    h_stoich = float(-np.sum(x_Z * np.log2(x_Z)))
+    h_stoich = max(0.0, float(-np.sum(x_Z * np.log2(x_Z))))
     n_elem = len(uniq_Z)
 
     # Universal charge-neutral electronegativity proxy charges: q_i = chi_bar - chi_i (sum q_i == 0!)
@@ -1025,11 +1027,11 @@ def extract_features_v2(L_in, frac_in, Z_in, do_primitive=True):
             intra_mad_std += frac_el * float(np.std(e_mad_site[idx_el]))
 
     p_sym = np.asarray(orbit_sizes_sym, dtype=np.float64) / float(N)
-    I_G = float(-np.sum(p_sym * np.log2(p_sym)))
+    I_G = max(0.0, float(-np.sum(p_sym * np.log2(p_sym))))
     I_split = max(0.0, I_G - h_stoich)
 
     p_th = np.asarray(orbit_sizes_th, dtype=np.float64) / float(N)
-    I_G_th = float(-np.sum(p_th * np.log2(p_th)))
+    I_G_th = max(0.0, float(-np.sum(p_th * np.log2(p_th))))
     # Exact coarsening theorem: because E_sym <= E_th, I_G_th <= I_G holds identically without clamping!
     I_split_th = max(0.0, I_G_th - h_stoich)
 

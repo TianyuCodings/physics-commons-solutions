@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification Suite for PC-000770 (Revised):
+Verification Suite for PC-000770 (Revision Round 2):
 Physical Origin of the Sharp Inner Cutoff ("Impenetrable Barrier")
 of Earth's Ultrarelativistic Outer Radiation Belt.
 
@@ -9,10 +9,13 @@ Reproduces and numerically verifies every analytical theorem, corrected Theorem 
 Damkohler / loss-timescale crossover (Da_path = sqrt(Da_K/2) at Xi = K,
 tau_crit = 4*dt/K ~ 0.87 d), quasilinear benchmark, storm-time Dst ring-current
 L <-> L* adiabatic mapping, historical GFZ Kp(t)-driven 1D/2D relativistic
-Fokker-Planck simulation (including Kp > 6 ULF saturation sweeps, discrete
-conservation, 2x grid/timestep convergence, coupled two-step penetration law
-reconciliation, March 2015 ablation & Baker et al. 2016 edge-definition audit),
-and uncoupled 3-regime phase diagram reported in SOLUTION.md and CHANGES.md.
+Fokker-Planck simulation (including 20-month boundary-forcing & loss-rate
+sensitivity audit with L-stable Backward Euler, Kp > 6 ULF saturation sweeps,
+discrete conservation, 2x grid/timestep convergence, coupled two-step
+penetration law reconciliation, March 2015 ablation & Baker et al. 2016
+edge-definition audit), and the explicit 4-branch uncoupled regime classifier
+(with operational barrier-breach threshold L_BAR = 2.6) reported in SOLUTION.md
+and CHANGES.md.
 """
 import base64
 import time
@@ -591,7 +594,7 @@ print(f"  Relativistic chorus Goldilocks lower cutoff (E_src=70 keV, x=0.35): fp
 print("[PASS] Module 3 verified.")
 
 # =============================================================================
-# MODULE 4: HISTORICAL GFZ Kp(t) 1D SIMULATIONS, MEMORY-RESET & Kp_sat SWEEP
+# MODULE 4: HISTORICAL GFZ Kp(t) 1D SIMULATIONS, 20-MO SENSITIVITY & Kp_sat SWEEP
 # =============================================================================
 print("\n" + "=" * 78)
 print("MODULE 4: Historical GFZ Kp(t) 1D Simulations & Kp > 6 ULF Saturation Sweep")
@@ -636,6 +639,59 @@ def run_1d_kp(L_grid, kps, mu_val, dll_model="ozeke", loss_model="emp",
         f_max = np.maximum(f_max, f)
     return f, f_max
 
+def run_1d_kp_be(L_grid, kps, mu_val, f_out_series, dll_model="ozeke",
+                 loss_model="emp", tau_mult=1.0, substeps=4):
+    """L-stable, discrete-maximum-principle-preserving Backward Euler 1D solver for long-epoch BC/loss audits."""
+    N = len(L_grid)
+    dL = L_grid[1] - L_grid[0]
+    L_half = 0.5 * (L_grid[:-1] + L_grid[1:])
+    L_int = L_grid[1:-1]
+    E_int = E_from_muL(mu_val, L_int)
+    f = np.zeros(N)
+    f[-1] = float(f_out_series[0])
+    kp_max24 = np.array([np.max(kps[max(0, i-7):i+1]) for i in range(len(kps))])
+    dt = 0.125 / substeps
+    coef = (L_int**2) / (dL**2)
+    f_max = np.zeros(N)
+    snaps = []
+    for i, kp in enumerate(kps):
+        f_out = float(f_out_series[i])
+        lpp = Lpp_CA(kp_max24[i])
+        C_h = DLL_eval(L_half, kp, mu_val, dll_model, None) / (L_half**2)
+        if loss_model == "emp":
+            loss = 1.0 / (tau_mult * tau_loss_emp(L_int, E_int, kp, lpp))
+        elif loss_model == "ql":
+            loss = 1.0 / (tau_mult * tau_loss_ql(L_int, E_int, kp, lpp))
+        else:
+            loss = np.zeros(N - 2)
+        a_lo, a_up = coef * C_h[:-1], coef * C_h[1:]
+        a_di = -(a_lo + a_up) - loss
+        ab = np.zeros((3, N - 2))
+        ab[0, 1:]  = -dt * a_up[:-1]
+        ab[1, :]   = 1.0 - dt * a_di
+        ab[2, :-1] = -dt * a_lo[1:]
+        for _ in range(substeps):
+            rhs = f[1:-1].copy()
+            rhs[-1] += dt * a_up[-1] * f_out
+            f[1:-1] = linalg.solve_banded((1, 1), ab, rhs)
+            f[0] = 0.0; f[-1] = f_out
+        f_max = np.maximum(f_max, f)
+        if i >= 31 * 8 and i % (31 * 8) == 0:
+            snaps.append(f.copy())
+    return f, f_max, np.array(snaps)
+
+def edge_abs_thresh(L_grid, prof, thresh=1e-4):
+    """Locate inner edge L where profile crosses absolute threshold `thresh`."""
+    idx = np.where(prof <= thresh)[0]
+    if len(idx) == 0:
+        return L_grid[0]
+    k = idx[-1]
+    if k >= len(L_grid) - 1:
+        return L_grid[-1]
+    lp0, lp1 = np.log10(max(prof[k], 1e-300)), np.log10(max(prof[k+1], 1e-300))
+    lt = np.log10(thresh)
+    return L_grid[k] + (L_grid[k+1] - L_grid[k]) * (lt - lp0) / max(lp1 - lp0, 1e-12)
+
 print("\n  4a. Real GFZ Storm Actions (5-day windows; 638-day for VAP20):")
 kp_data = {k: decode_kp(k) for k in GFZ_KP3_B85}
 for key, label, nbins in [
@@ -658,21 +714,68 @@ ratio_may_mar_BA = np.sum(D0_BA(kp_data["may24"][:40]) * 0.125) / np.sum(D0_BA(k
 assert 6.0 < ratio_may_mar_BA < 7.2
 print(f"  May 2024 / Mar 2015 BA2000 diffusion action ratio = {ratio_may_mar_BA:.2f}x")
 
-print("\n  4b. Multi-Storm Memory-Reset Theorem (638-day VAP20, mu=2224 MeV/G):")
+print("\n  4b. 20-Month VAP Epoch Boundary-Forcing & Loss-Rate Sensitivity Audit (638 d, mu=2224 MeV/G, L-stable BE):")
+print("      (Diagnostic sensitivity test -- does NOT assimilate observed VAP L=6 flux as in Ozeke et al. 2018)")
 L_200 = np.linspace(1.0, 6.0, 201)
+kps_vap = kp_data["vap20"]
+bc_const = np.ones(len(kps_vap))
+# Stylized episodic storm-modulated outer BC: drops to 1e-4 during Kp>=4.7 main phases,
+# recovers to 1.0 over 2-3 d post-storm, and decays with tau=5 d toward 1e-3 during quiet intervals.
+bc_episodic = np.zeros(len(kps_vap))
+val_bc = 1e-3
+post_rem = 0
+for i_b, kp_b in enumerate(kps_vap):
+    if kp_b >= 4.7:
+        val_bc = 1e-4
+        post_rem = 24
+    elif post_rem > 0:
+        if post_rem <= 16:
+            val_bc = min(1.0, max(val_bc * 1.5, 0.25))
+        post_rem -= 1
+    else:
+        val_bc = max(1e-3, val_bc * np.exp(-0.125 / 5.0))
+    bc_episodic[i_b] = val_bc
+
 vap_res = {}
-for lm, desc in [("none", "Loss OFF (pure creep)"), ("ql", "High-freq hiss (tau~240d)"), ("emp", "Empirical VAP (tau~15-22d)")]:
-    vap_res[lm] = {}
-    parts = []
+for bc_key, bc_lbl, bc_arr in [
+    ("const",    f"Constant outer BC f_out=1.0 (mean={bc_const.mean():.3f})", bc_const),
+    ("episodic", f"Stylized episodic storm/decay BC (mean={bc_episodic.mean():.3f})", bc_episodic),
+]:
+    print(f"    -- {bc_lbl} --")
+    vap_res[bc_key] = {}
     for dm in ["ozeke", "ba", "liu"]:
-        _, fmax = run_1d_kp(L_200, kp_data["vap20"], 2224.0, dll_model=dm, loss_model=lm, substeps=1)
-        Le, st, _ = inner_edge_and_steepness(L_200, fmax, 1e-4)
-        vap_res[lm][dm] = (Le, st)
-        parts.append(f"{dm.upper()}={Le:.2f}({st:.1f}d/Re)")
-    print(f"    {desc:28s}: " + " | ".join(parts))
-assert vap_res["none"]["ozeke"][0] < 1.80 and vap_res["emp"]["ozeke"][0] > 2.30
-assert vap_res["emp"]["ozeke"][0] - vap_res["none"]["ozeke"][0] > 0.65
-assert vap_res["emp"]["liu"][0] > 3.00
+        vap_res[bc_key][dm] = {}
+        for lm, tm, lbl in [
+            ("none", 1.0,  "Loss OFF (inf) "),
+            ("ql",   1.0,  "QL hiss (~240d)"),
+            ("emp",  4.0,  "Emp tau x 4    "),
+            ("emp",  1.0,  "Emp tau x 1    "),
+            ("emp",  0.25, "Emp tau / 4    "),
+        ]:
+            _, fmax, snaps = run_1d_kp_be(L_200, kps_vap, 2224.0, bc_arr, dll_model=dm,
+                                          loss_model=lm, tau_mult=tm, substeps=4)
+            assert np.max(fmax) <= 1.0 + 1e-12, f"Maximum principle violated: {np.max(fmax)}"
+            e4 = edge_abs_thresh(L_200, fmax, 1e-4)
+            e3 = edge_abs_thresh(L_200, fmax, 1e-3)
+            _, st4, _ = inner_edge_and_steepness(L_200, fmax, 1e-4)
+            med4 = float(np.median([edge_abs_thresh(L_200, s, 1e-4) for s in snaps]))
+            med3 = float(np.median([edge_abs_thresh(L_200, s, 1e-3) for s in snaps]))
+            vap_res[bc_key][dm][lbl.strip()] = (e4, e3, st4, med4, med3)
+            print(f"      {dm.upper():5s} | {lbl} | fmax(1e-4)={e4:.2f}(st={st4:.1f}) | fmax(1e-3)={e3:.2f} | 31d-med(1e-4/1e-3)={med4:.2f}/{med3:.2f}")
+
+# Verify honest findings:
+# (1) Constant BC + nominal empirical loss STILL penetrates inside L = 2.8 for Ozeke (2.34) and BA2000 (2.47)
+assert 2.25 < vap_res["const"]["ozeke"]["Emp tau x 1"][0] < 2.45
+assert 2.40 < vap_res["const"]["ba"]["Emp tau x 1"][0] < 2.55
+assert vap_res["const"]["liu"]["Emp tau x 1"][0] > 3.10
+# (2) Lossless creep goes much deeper than empirical loss in all models
+assert vap_res["const"]["ozeke"]["Loss OFF (inf)"][0] < 1.75
+assert vap_res["const"]["ozeke"]["Emp tau x 1"][0] - vap_res["const"]["ozeke"]["Loss OFF (inf)"][0] > 0.60
+# (3) Episodic outer-boundary forcing shifts edges outward relative to constant BC
+assert vap_res["episodic"]["ozeke"]["Emp tau x 1"][0] > vap_res["const"]["ozeke"]["Emp tau x 1"][0] + 0.20
+assert vap_res["episodic"]["ba"]["Emp tau x 1"][0] > vap_res["const"]["ba"]["Emp tau x 1"][0] + 0.15
+assert 2.80 < vap_res["episodic"]["ozeke"]["Emp tau x 1"][3] < 2.95
+assert 2.80 < vap_res["episodic"]["ba"]["Emp tau x 1"][3] < 2.95
 
 print("\n  4c. Main-Phase Dropout Phase-Locking (8-day window, mu=2224 MeV/G -> 5.2 MeV @ 2.8):")
 drop_res = {}
@@ -1346,6 +1449,28 @@ print("\n" + "=" * 78)
 print("MODULE 7: Uncoupled Single-Channel 3-Regime Phase Diagram & Coupled 2-Step Edge")
 print("=" * 78)
 
+# Operational barrier-breach threshold anchored to Baker et al. (2014, 2016)
+# (observed intact inner edge spans L ~ 2.6-2.8 across E < 3 MeV to > 7.7 MeV).
+L_BAR = 2.6
+
+def classify_uncoupled_regime(L_diff, L_loss, L_chorus, L_bar=L_BAR):
+    """
+    Exact 4-branch uncoupled regime classifier matching SOLUTION.md verbatim:
+      L_tl  = max(L_diff, L_loss)
+      L_unc = min(L_tl, L_chorus)   [with L_chorus = max(Lpp, L_res) if C_ch >= 1 else inf]
+    - Barrier breakdown (L_unc < L_bar = 2.6):
+        IIIb:Chorus-Breach  if L_chorus < L_tl   (requires C_ch >= 1 AND max(Lpp, L_res) < min(L_bar, L_tl))
+        IIIa:ULF-Breach     if L_tl <= L_chorus  (L_tl < L_bar and L_tl <= L_chorus; possible even for C_ch < 1)
+    - Intact barrier (L_unc >= L_bar = 2.6):
+        II:Loss-Limited     if L_loss >= L_diff  (high Damkohler; leading-order Da_path >= ~1/2)
+        I:Diff-Limited      if L_diff > L_loss   (low Damkohler; leading-order Da_path < ~1/2)
+    """
+    L_tl = max(L_diff, L_loss)
+    L_unc = min(L_tl, L_chorus)
+    if L_unc < L_bar:
+        return "IIIb:Chorus-Breach" if L_chorus < L_tl else "IIIa:ULF-Breach   "
+    return "II:Loss-Limited   " if L_loss >= L_diff else "I:Diff-Limited    "
+
 def phase_diagram_point(E_MeV, Kp, dt_days, dll_model="ozeke", kp_sat=None, ne_dep=1.0, K=K4, E_src_keV=70.0):
     L_out = 6.0
     Lpp = Lpp_CA(Kp)
@@ -1415,10 +1540,7 @@ def phase_diagram_point(E_MeV, Kp, dt_days, dll_model="ozeke", kp_sat=None, ne_d
     else:
         L_2step = L_tl
 
-    if L_unc < 2.6:
-        reg = "IIIb:Chorus-Breach" if L_chorus < L_tl else "IIIa:ULF-Breach   "
-    else:
-        reg = "II:Loss-Limited   " if L_loss >= L_diff else "I:Diff-Limited    "
+    reg = classify_uncoupled_regime(L_diff, L_loss, L_chorus, L_bar=L_BAR)
     return L_diff, L_loss, L_chorus, L_unc, L_2step, Da_path, C_ch, reg
 
 pd_cases = [
@@ -1428,20 +1550,34 @@ pd_cases = [
     ("Mod storm (2d, 0.5 MeV)      ", 0.5, 5.5,  2.0, 1.0),
     ("Mod storm (2d, 5.2 MeV)      ", 5.2, 5.5,  2.0, 1.0),
     ("VAP storm (1d, 5.2 MeV)      ", 5.2, 6.2,  1.0, 1.0),
+    ("Superstorm (2d, 5.2MeV,dep1x)", 5.2, 8.5,  2.0, 1.0),
     ("Superstorm (2d, 3.4MeV,dep3x)", 3.4, 8.5,  2.0, 3.0),
     ("Superstorm (2d, 5.2MeV,dep3x)", 5.2, 8.5,  2.0, 3.0),
 ]
+print(f"  Operational barrier-breach threshold: L_BAR = {L_BAR:.1f} (explicitly matches SOLUTION.md 4-branch classifier)")
 for title, dm, ksat in [
     ("OZEKE UNCAPPED (Kp<=9)", "ozeke", None),
     ("OZEKE CAPPED (Kp_sat=6.0)", "ozeke", 6.0),
     ("LIU 2016 (mu-dependent)", "liu", None),
 ]:
     print(f"\n  --- Phase Diagram ({title}) ---")
-    print("  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path | C_ch | Regime")
+    print("  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path |  C_ch | Regime")
     for name, Ev, Kpv, dtv, depv in pd_cases:
         Ld, Ll, Lc, Lunc, L2s, Dap, Cc, reg = phase_diagram_point(Ev, Kpv, dtv, dll_model=dm, kp_sat=ksat, ne_dep=depv)
         lc_s = f"{Lc:5.2f}" if np.isfinite(Lc) else "  inf"
-        print(f"  {name} | {Ev:3.1f} | {Kpv:3.1f} | {dtv:4.1f} |  {Ld:4.2f}  |  {Ll:4.2f}  | {lc_s} | {Lunc:5.2f} |  {L2s:5.2f} |  {Dap:6.2f} | {Cc:4.2f} | {reg}")
+        print(f"  {name} | {Ev:3.1f} | {Kpv:3.1f} | {dtv:4.1f} |  {Ld:4.2f}  |  {Ll:4.2f}  | {lc_s} | {Lunc:5.2f} |  {L2s:5.2f} |  {Dap:6.2f} | {Cc:5.2f} | {reg}")
+        # Programmatic 1-to-1 consistency check against stated 4-branch specification
+        L_tl_chk = max(Ld, Ll)
+        if Lunc < L_BAR:
+            if Lc < L_tl_chk:
+                assert reg.startswith("IIIb:") and Cc >= 1.0 and Lc < L_BAR
+            else:
+                assert reg.startswith("IIIa:") and L_tl_chk < L_BAR
+        else:
+            if Ll >= Ld:
+                assert reg.startswith("II:")
+            else:
+                assert reg.startswith("I:")
 
 def _diff_minus_res(ksat):
     Ld, _, Lc, _, _, _, _, _ = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", kp_sat=ksat, ne_dep=3.0)
@@ -1449,6 +1585,12 @@ def _diff_minus_res(ksat):
 kp_sat_crit = optimize.brentq(_diff_minus_res, 5.5, 7.5)
 print(f"\n  Superstorm (2d, Kp=8.5, dep3x) Ozeke Uncoupled Regime IIIa <-> IIIb crossover: Kp_sat_crit = {kp_sat_crit:.2f}")
 
+# Explicit assertions on key boundary/diagnostic rows
+_, _, Lc_m05, Lunc_m05, _, Da_m05, Cc_m05, r_m05 = phase_diagram_point(0.5, 5.5, 2.0, "ozeke", None, 1.0)
+assert Cc_m05 > 35.0 and Lc_m05 >= L_BAR and Lunc_m05 >= L_BAR and Da_m05 > 1.0 and r_m05.startswith("II:")
+_, _, _, _, _, _, Cc_s1x, r_s1x_oz = phase_diagram_point(5.2, 8.5, 2.0, "ozeke", None, 1.0)
+_, _, _, _, _, _, _,      r_s1x_li = phase_diagram_point(5.2, 8.5, 2.0, "liu",   None, 1.0)
+assert Cc_s1x < 1.0 and r_s1x_oz.startswith("IIIa:") and r_s1x_li.startswith("I:")
 _, _, _, _, _, _, _, r_q05 = phase_diagram_point(0.5, 2.0, 20.0, "ozeke", None, 1.0)
 _, _, _, _, _, _, _, r_m52 = phase_diagram_point(5.2, 5.5, 2.0, "ozeke", None, 1.0)
 _, _, _, _, _, _, _, r_s34_oz = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", None, 3.0)
@@ -1456,7 +1598,7 @@ _, _, _, _, _, _, _, r_s34_oz6 = phase_diagram_point(3.4, 8.5, 2.0, "ozeke", 6.0
 _, _, _, _, _, _, _, r_s34_li = phase_diagram_point(3.4, 8.5, 2.0, "liu", None, 3.0)
 assert r_q05.startswith("II:") and r_m52.startswith("I:")
 assert r_s34_oz.startswith("IIIa:") and r_s34_oz6.startswith("IIIb:") and r_s34_li.startswith("IIIb:")
-print("[PASS] Module 7 verified: uncoupled regime classifier & coupled two-step edges confirmed.")
+print("[PASS] Module 7 verified: 4-branch uncoupled regime classifier (L_BAR=2.6) & coupled two-step edges confirmed.")
 
 elapsed = time.time() - t_start
 print("=" * 78)

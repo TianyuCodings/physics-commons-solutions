@@ -5,7 +5,7 @@ PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)
 [SUITE 1] E(3), GL(3,Z), Supercell & Permutation Invariance + Analytical Identities
   Max abs error across all 38 invariants on GdPt2Ge (Pnma, N=16):
     rot=3.20e-14 | refl=4.62e-14 | trans=1.42e-14 | GL(3,Z)=2.84e-14 | 2x1x1=1.42e-14 | non-diag sup=2.84e-14 | perm=7.11e-15
-  150-crystal invariance audit (all 18 stored features & Psi0_core/full/loc, 9.6s):
+  150-crystal invariance audit (all 18 stored features & Psi0_core/full/loc, 9.5s):
     rot   : >1e-9 count =   0/150 (0.0%) | max|d_feat| = 2.84e-14 | max|d_Psi0| = 7.55e-15
     tr    : >1e-9 count =   0/150 (0.0%) | max|d_feat| = 7.55e-15 | max|d_Psi0| = 6.22e-15
     skew  : >1e-9 count =   0/150 (0.0%) | max|d_feat| = 2.49e-14 | max|d_Psi0| = 6.88e-15
@@ -20,15 +20,34 @@ PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)
 [SUITE 2] Live Raw-Geometry Extraction Audit (500 MP Crystals vs 130,418-Row Table)
   500/500 raw MP crystals extracted live in 5.8s; max|live - table| = 0.00e+00 (>1e-11: 0/500)
 
-[SUITE 3] Live Raw-Geometry Mechanistic Validation (DFT Wulff Slabs, LiTiOPO4, Hittorf's P)
+[SUITE 3] Live Raw-Geometry Mechanistic Validation (DFT Wulff Slabs, LiTiOPO4) & Pure-P Audit
   MP DFT Wulff surface energy (N=127 live): Spearman rho = 0.8894 (p = 2.51e-44), Pearson r = 0.7381
   mp-568348  (Hittorf violet P (84 atoms, P2/c, exp)      ): Np=84 I_G=4.39 I_th=0.00 mbar= 4.0 gm=0.0007 gw=0.0007
   mp-1198724 (Triclinic fibrous red P (42 atoms, P-1, exp)): Np=42 I_G=4.39 I_th=0.00 mbar= 2.0 gm=0.0000 gw=0.0001
-  mp-157     (Black phosphorus (4 atoms, Cmce, exp)       ): Np= 4 I_G=-0.00 I_th=0.00 mbar= 4.0 gm=0.0000 gw=0.0001
+  mp-157     (Black phosphorus (4 atoms, Cmce, exp)       ): Np= 4 I_G=0.00 I_th=0.00 mbar= 4.0 gm=0.0000 gw=0.0001
   mp-1094075 (Hypothetical P (10 atoms, Pm, theo)         ): Np=10 I_G=2.52 I_th=2.12 mbar= 1.7 gm=0.0000 gw=0.0001
   mp-6668    (o-LiTiOPO4 ground state (Pnma, exp)         ): Np=32 I_G=2.75 I_th=1.20 mbar= 4.6 gm=0.2381 gw=0.3055
   mp-559441  (t-LiTiOPO4 metastable (P-1, +13.4 meV, exp) ): Np=32 I_G=4.00 I_th=1.95 mbar= 2.0 gm=0.1992 gw=0.2959
   Zeng et al. (2024) LiTiOPO4 ratio gamma_min(t)/gamma_min(o) = 0.8366 (DFT: 44.85/58.65 = 0.7647)
+
+  Pure-phosphorus polymorph audit (N=12 MP pure-P: 7 exp, 5 theo; Hittorf paradox NOT resolved):
+    I_split_th == 0 (not a term in Psi0): 6/7 exp and 4/5 theo (pure-P AUROC(-I_split_th)=0.5429; full-MP=0.5186, zeros 42.3% exp / 38.8% theo)
+    Pure-P AUROC (N=12): -E_hull=0.6000 | Psi0_core=0.6857 | Psi0_full=0.6286 | Psi0_loc=0.6857 | Psi0_core+Eh=0.6857 | Psi0_full+Eh=0.6857
+    Hittorf violet P (mp-568348) rank/12: Psi0_core=#3 (+2.592), Psi0_full=#3 (+3.013), Psi0_loc=#5 (+1.627) -- behind theo SG53 Pmna (#2 +2.667 / #2 +3.116 / #3 +1.730);
+      ranks #1 on Psi0_core+Eh (+2.592) & #1 on Psi0_full+Eh (+3.013) ONLY because MP PBE assigns Ehull=0.0000.
+    Rk Type  SG Np  Ehull  I_G I_th mbar    g_w   PsiC   PsiF   PsiL PsiF+E  Note
+     1 EXP   64  4 0.0202 0.00 0.00  4.0 0.0001 +2.689 +3.138 +1.752 +2.546  mp-157
+     2 THEO  53  4 0.0540 0.00 0.00  4.0 0.0001 +2.667 +3.116 +1.730 +1.966  theo-SG53 (Pmna)
+     3 EXP   13 84 0.0000 4.39 0.00  4.0 0.0007 +2.592 +3.013 +1.627 +3.013  mp-568348
+     4 EXP   12  8 0.1546 1.50 1.50  2.7 0.0001 +2.220 +2.905 +1.924 +0.933  ICSD=154318
+     5 EXP    2 42 0.0022 4.39 0.00  2.0 0.0001 +1.969 +2.382 +1.689 +2.298  mp-1198724
+     6 EXP  166  2 0.1126 0.00 0.00  2.0 0.0350 +1.816 +1.948 +1.255 +0.242  ICSD=53301
+     7 THEO  74  2 0.0935 0.00 0.00  2.0 0.0375 +1.777 +1.938 +1.245 +0.382  idx=76926
+     8 THEO   6 10 0.0864 2.52 2.12  1.7 0.0001 +1.706 +2.114 +1.603 +0.620  mp-1094075
+     9 EXP  221  1 0.1888 0.00 0.00  1.0 0.0523 +1.087 +1.188 +1.188 -0.958  ICSD=98121
+    10 THEO  64  4 0.8730 0.00 0.00  4.0 0.0001 +0.583 +1.625 +0.239 -1.956  idx=129564
+    11 EXP  129  4 3.5190 1.00 0.00  2.0 0.0000 -0.109 -3.739 -4.432 -8.693  ICSD=29124
+    12 THEO 225  1 3.5178 0.00 0.00  1.0 0.0000 -0.803 -4.753 -4.753 -9.707  idx=119034
 
 [SUITE 4] Full Audited Materials Project (N=130,418 valid / 135,193 total; 4,756 corrupt excluded)
   Criterion                          | All    CleanC W-CS   (ne,N) W-SG   (ne,SG) | OnHul  Gray   Abv.1 
@@ -77,7 +96,7 @@ PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)
     Phys-6 (LOEO)            | mean=0.7641 med=0.7681 min=0.5747 beats -E_hull=53/80
     Phys-6+Eh (LOEO)         | mean=0.8157 med=0.8191 min=0.6435 beats -E_hull=79/80
 
-[SUITE 5] Prospective ICSD Deposition-Order Gray-Zone Holdout (0 < E_hull <= 0.10 eV/atom)
+[SUITE 5] Retrospective Chronological ICSD Deposition-Order Gray-Zone Holdout (0 < E_hull <= 0.10 eV/atom)
   ICSD block audit: [1..450k] N=30403, med_APF=0.549 | [600k..700k Pauling File] N=5221, med_APF=0.789
 
   --- Chronological Clean (ICSD < 450,000) ---
@@ -116,7 +135,7 @@ PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)
       Bootstrap Phys-10+Eh vs -E_hull           : d=+4.44 pp [+3.20, +5.69] z=+6.8 p=1.08e-11
       Bootstrap Phys-10 (struct) vs PRIS-2      : d=+0.99 pp [-0.08, +2.01] z=+1.8 p=6.52e-02
 
-[SUITE 7] Live Raw-Geometry External Transfer on Hamlin et al. (Nov 2026, 34 Lab Tests; no Hamlin fitting)
+[SUITE 7] Live Raw-Geometry Retrospective Transfer on Hamlin et al. (Nov 2026, 34 Lab Tests; no Hamlin fit, not blind)
   Criterion (no Hamlin fit, tie-avg P@8)     | All34   p(All)   | vsDisord p(Dis)   | P@8   
   --------------------------------------------------------------------------------------------
   -E_hull_clipped (0 K MP standard)          | 0.5769  1.30e-01 | 0.5500   2.17e-01 | 0.267
@@ -156,11 +175,11 @@ PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)
   Gray Zone: Psi0_full+Eh (0-fit) vs -E_hull         | 0.8012 vs 0.6834 | d=+0.1178 [+0.1092, +0.1285] z=+24.3 p=3.85e-130
   Gray Zone: Phys-6+Eh (CV) vs -E_hull               | 0.8075 vs 0.6834 | d=+0.1241 [+0.1148, +0.1356] z=+23.1 p=1.62e-118
   Metastable >0.10: Psi0_full (0-fit) vs -E_hull     | 0.7423 vs 0.4624 | d=+0.2799 [+0.2577, +0.3085] z=+21.1 p=7.38e-99
-  Clean Prosp q=0.8: Psi0_full (0-fit) vs -E_hull    | 0.7812 vs 0.7024 | d=+0.0788 [+0.0605, +0.0981] z=+8.1 p=4.27e-16
-  Clean Prosp q=0.8: Psi0_full+Eh (0-fit) vs -E_hull | 0.8230 vs 0.7024 | d=+0.1206 [+0.1074, +0.1343] z=+17.3 p=1.04e-66
-  Clean Prosp q=0.8: Phys-6+Eh vs -E_hull            | 0.8317 vs 0.7024 | d=+0.1293 [+0.1179, +0.1432] z=+20.5 p=1.00e-93
-  Clean Prosp q=0.8: Phys-6+Eh vs PRIS-2+Eh          | 0.8317 vs 0.8199 | d=+0.0118 [+0.0068, +0.0165] z=+4.7 p=2.88e-06
+  Clean Chron. ICSD q=0.8: Psi0_full (0-fit) vs -E_hull | 0.7812 vs 0.7024 | d=+0.0788 [+0.0605, +0.0981] z=+8.1 p=4.27e-16
+  Clean Chron. ICSD q=0.8: Psi0_full+Eh (0-fit) vs -E_hull | 0.8230 vs 0.7024 | d=+0.1206 [+0.1074, +0.1343] z=+17.3 p=1.04e-66
+  Clean Chron. ICSD q=0.8: Phys-6+Eh vs -E_hull      | 0.8317 vs 0.7024 | d=+0.1293 [+0.1179, +0.1432] z=+20.5 p=1.00e-93
+  Clean Chron. ICSD q=0.8: Phys-6+Eh vs PRIS-2+Eh    | 0.8317 vs 0.8199 | d=+0.0118 [+0.0068, +0.0165] z=+4.7 p=2.88e-06
 
 ====================================================================================================
-ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in 63.8s (exit 0).
+ALL 8 VERIFICATION SUITES PASSED SUCCESSFULLY in 63.5s (exit 0).
 ====================================================================================================

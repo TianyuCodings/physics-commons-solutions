@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone verification script for Physics Commons PC-000924 (PC-924), Revision 1:
+Standalone verification script for Physics Commons PC-000924 (PC-924), Revision 2:
   "Coupled 5-Orbital Orbital-Selective RPA and Causal Multiband s+- Hund's-Metal
    Eliashberg Model Study of Iron-Based Superconductors"
 
@@ -22,19 +22,23 @@ Verifies all five suites of analytical bounds and numerical computations:
   Suite 4: 5-orbital Miyake MLWF + cRPA + Yin-Haule-Kotliar (YHK) orbital-selective matrix-RPA
            across all 6 canonical FeSCs (+ BKFA n=5.80 & FeTe0.55Se0.45 VCA): bare RPA vs
            QP OS-RPA reported under (a) unscaled raw cRPA (alpha=1.0, showing FeSe S0=1.11>1
-           and FeTe lam_s=0.020), (b) single uniform global screening (alpha=0.85), and
+           and FeTe lam_s=0.034), (b) single uniform global screening (alpha=0.85), and
            (c) per-compound Stoner normalization (S=0.85, 0.90, 0.95, 0.98); explicit LaFePO
            stoichiometric n=6.00 analysis (showing leading d_xy from the 2D d_{3z^2-r^2} pocket
            and restoration of nodal s+- via a -0.20 eV d_{3z^2-r^2} shift); and k-mesh convergence.
   Suite 5: Direct coupled Miyake+YHK 4-pocket OS-RPA -> causal multiband s+- Eliashberg
            computation of Tc(h_Pn), 2*Delta_max/(kB Tc), and dC/(gamma_FL Tc) across
-           h_Pn = 1.140 - 1.769 A with zero per-compound fitting (plus explicit comparison with
-           unscaled/uniform-alpha pairing-weighted models showing static-RPA sensitivity).
+           h_Pn = 1.140 - 1.769 A, with U and J rescaled per compound to Stoner factor S = 0.98,
+           electron fillings n chosen per compound, and one global energy calibration (explicitly
+           contrasting undoped BaFe2As2 n=6.00 [Tc_exp=0 K, ambient SDW] against hole-doped BKFA
+           n=5.80 [Tc_exp=38 K], plus a uniform n=6.00 control and unscaled/uniform-alpha
+           pairing-weighted sensitivity tests).
 """
 import math
 import time
 import numpy as np
 from scipy import interpolate, linalg, optimize, special
+from scipy.sparse.linalg import LinearOperator, eigsh
 
 
 # =============================================================================
@@ -169,26 +173,45 @@ def _build_kernel_matsubara(lam_func, T, N_M):
 def solve_Tc_multiband(lam_func, cZ, cP, w_dos, T_bracket=(1e-4, 1.0), N_M=220, tol=1e-8):
     """Exact linearized multiband Eliashberg Tc solver retaining exact m=n self-action and Z tail."""
     Nb = len(w_dos)
+    cZ_row = np.sum(cZ, axis=1)
+    cP_sym = (np.sqrt(w_dos)[:, None] * cP) / np.sqrt(w_dos)[None, :]
+    idx = np.arange(N_M)
+    k_vals = np.arange(2 * N_M)
+    diff = np.abs(idx[:, None] - idx[None, :])
+    summ = idx[:, None] + idx[None, :] + 1
+    dim = Nb * N_M
+    v0_state = [None]
 
     def eig_minus_one(T):
-        w_n = (2.0 * np.arange(N_M) + 1.0) * math.pi * T
-        K_even, _, S_inf, _ = _build_kernel_matsubara(lam_func, T, N_M)
-        cZ_row = np.sum(cZ, axis=1)
+        w_n = (2.0 * idx + 1.0) * math.pi * T
+        lam_k = lam_func(2.0 * math.pi * T * k_vals)
+        K_even = lam_k[diff] + lam_k[summ]
+        S_inf = lam_k[0] + 2.0 * np.concatenate(([0.0], np.cumsum(lam_k[1:N_M])))
         Z_n = 1.0 + (math.pi * T / w_n[None, :]) * cZ_row[:, None] * S_inf[None, :]
-        cP_sym = (np.sqrt(w_dos)[:, None] * cP) / np.sqrt(w_dos)[None, :]
         inv_sq = 1.0 / np.sqrt(w_n[None, :] * Z_n)
-        M = np.empty((Nb * N_M, Nb * N_M), dtype=float)
-        for i in range(Nb):
-            r0, r1 = i * N_M, (i + 1) * N_M
-            for j in range(i, Nb):
-                c0, c1 = j * N_M, (j + 1) * N_M
-                blk = (math.pi * T * cP_sym[i, j]) * (inv_sq[i, :, None] * K_even * inv_sq[j, None, :])
-                M[r0:r1, c0:c1] = blk
-                if j > i:
-                    M[c0:c1, r0:r1] = blk.T
-        dim = Nb * N_M
-        top_eig = linalg.eigh(M, subset_by_index=[dim - 1, dim - 1], eigvals_only=True)[0]
-        return float(top_eig) - 1.0
+        piT = math.pi * T
+
+        def matvec(x):
+            X = x.reshape(Nb, N_M)
+            return (piT * inv_sq * ((cP_sym @ (inv_sq * X)) @ K_even)).ravel()
+
+        op = LinearOperator((dim, dim), matvec=matvec, dtype=float)
+        try:
+            vals, vecs = eigsh(op, k=1, which="LA", v0=v0_state[0], tol=1e-12, maxiter=500)
+            v0_state[0] = vecs[:, 0]
+            return float(vals[0]) - 1.0
+        except Exception:
+            M = np.empty((dim, dim), dtype=float)
+            for i in range(Nb):
+                r0, r1 = i * N_M, (i + 1) * N_M
+                for j in range(i, Nb):
+                    c0, c1 = j * N_M, (j + 1) * N_M
+                    blk = (piT * cP_sym[i, j]) * (inv_sq[i, :, None] * K_even * inv_sq[j, None, :])
+                    M[r0:r1, c0:c1] = blk
+                    if j > i:
+                        M[c0:c1, r0:r1] = blk.T
+            top_eig = linalg.eigh(M, subset_by_index=[dim - 1, dim - 1], eigvals_only=True)[0]
+            return float(top_eig) - 1.0
 
     T_lo, T_hi = T_bracket
     f_lo = eig_minus_one(T_lo)
@@ -458,12 +481,17 @@ def solve_feedback_selfconsistent(D_no, cZ, cP, wd, T_low, N_low, gam, oL, oH, n
     W_N = float(np.sum(w_q * a2_N))
     sum_rule_err = abs(float(np.sum(w_q * a2_SC)) - W_N) / W_N
     g_q = (nu_q / om_res) ** 4 / (1.0 + (nu_q / om_res) ** 4)
-    w_miss_frac = float(np.sum(w_q * a2_N * f_gap * (1.0 - g_q))) / W_N
+    W_miss = float(np.sum(w_q * a2_N * f_gap * (1.0 - g_q)))
+    w_miss_frac = W_miss / W_N
+    sigma = width_res * om_res
+    z_q = (nu_q - om_res) / sigma
+    norm_res = float(np.sum(w_q * (nu_q / om_res) * np.exp(-0.5 * np.minimum(z_q * z_q, 700.0))))
+    res_slope0 = (W_miss / (norm_res + 1e-30)) * (1.0 / om_res) * math.exp(-0.5 / (width_res * width_res))
     n_msc = min(N_low, 280)
     _, _, _, De_fb, Dp_fb, _ = solve_real_axis_msc_general(
         wn[:n_msc], D_fb[:, :n_msc], cZ, cP, T_low, nu_q, w_q, a2_SC,
         lambda x, om_=om_res: make_feedback_a2f(x, gam, oL, oH, om_, width_res, f_gap, nu_q, w_q),
-        (1.0 - f_gap) * a2f_slope_0(gam, oL), n_w=n_w
+        (1.0 - f_gap) * a2f_slope_0(gam, oL) + res_slope0, n_w=n_w
     )
     return De_fb, Dp_fb, om_res, sum_rule_err, w_miss_frac
 
@@ -493,10 +521,16 @@ def compute_dC_multiband(lam_func, cZ, cP, w_dos, Tc, lam0, N_M=160):
 # Orbital-resolved m*/m_band digitized from Yin, Haule, Kotliar, Nat. Mater. 10, 932 (2011) Fig. 1b
 # in Miyake's 2-Fe orbital order [0: x2-y2(1Fe), 1: yz, 2: 3z2-r2, 3: zx, 4: xy(1Fe)].
 # Note: for FeTe, YHK report m*_xy > 7 as a lower bound at T=116 K (taken as 7.50).
+# Ambient-pressure experimental Tc notes:
+#   LaFePO (n=6.20): F-doped LaFePO1-xFx (~6.6 K; undoped ~4-6 K);
+#   LaFeAsO (n=6.10): F-doped LaFeAsO0.9F0.1 (26.0 K; undoped parent is SDW T_N=134 K, non-SC);
+#   BaFe2As2 (n=6.00): undoped parent is SDW/orthorhombic (T_N~140 K) and non-SC at ambient P
+#                      (Tc_exp = 0.0 K; Rotter et al., PRB 78, 020503(R) / PRL 101, 107006, 2008);
+#                      38.0 K belongs to hole-doped Ba0.6K0.4Fe2As2 (BKFA, n=5.80, arXiv:0805.4630).
 COMPOUND_META = {
     "LaFePO":   {"h": 1.1398, "Tc_exp":  6.6, "n_phys": 6.20, "mstar_yhk": np.array([1.80, 1.65, 1.75, 1.65, 1.55])},
     "LaFeAsO":  {"h": 1.3216, "Tc_exp": 26.0, "n_phys": 6.10, "mstar_yhk": np.array([2.17, 2.58, 2.15, 2.58, 2.68])},
-    "BaFe2As2": {"h": 1.3602, "Tc_exp": 38.0, "n_phys": 6.00, "mstar_yhk": np.array([2.17, 2.75, 2.17, 2.75, 2.95])},
+    "BaFe2As2": {"h": 1.3602, "Tc_exp":  0.0, "n_phys": 6.00, "mstar_yhk": np.array([2.17, 2.75, 2.17, 2.75, 2.95])},
     "FeSe":     {"h": 1.4652, "Tc_exp":  8.5, "n_phys": 6.00, "mstar_yhk": np.array([2.45, 2.81, 2.32, 2.81, 3.45])},
     "LiFeAs":   {"h": 1.5075, "Tc_exp": 18.0, "n_phys": 6.00, "mstar_yhk": np.array([2.13, 2.75, 2.12, 2.75, 3.25])},
     "FeTe":     {"h": 1.7686, "Tc_exp":  0.0, "n_phys": 6.00, "mstar_yhk": np.array([3.05, 4.85, 2.98, 4.85, 7.50])},
@@ -703,16 +737,15 @@ def compute_chi0_grid(evals, evecs, mu, T=0.015, q_stride=2):
             E_kq = np.roll(np.roll(E, sx, axis=0), sy, axis=1)
             f_kq = np.roll(np.roll(f, sx, axis=0), sy, axis=1)
             U_kq = np.roll(np.roll(U_k, sx, axis=0), sy, axis=1)
-            U_kq_c = np.conj(U_kq)
             dE = E_kq[:, :, None, :] - E[:, :, :, None]
             df = f_kq[:, :, None, :] - f[:, :, :, None]
             small = np.abs(dE) < 1e-10
             L = np.where(small, -df_dE[:, :, :, None], -df / np.where(small, 1.0, dE)).reshape(nk * nk, 25)
-            A = (U_k[:, :, :, None, :, None] * U_kq_c[:, :, None, :, None, :]).reshape(nk * nk, 25, 25)
-            B = (U_kq[:, :, :, None, None, :] * U_k_c[:, :, None, :, :, None]).reshape(nk * nk, 25, 25)
-            AL_2d = (A * L[:, None, :]).transpose(1, 0, 2).reshape(25, -1)
-            B_2d = B.transpose(0, 2, 1).reshape(-1, 25)
-            val = inv_nk2 * (AL_2d @ B_2d)
+            # Exact Kemper et al. (2010) Eq. (A.5) indexing matching Us/Uc:
+            # chi0[(l1,l2),(l3,l4)](q) = -(1/N) sum a_nu^{l1}(k+q) a_mu^{l2*}(k) a_nu^{l3*}(k+q) a_mu^{l4}(k) L_{mu,nu}
+            A = (U_kq[:, :, :, None, None, :] * U_k_c[:, :, None, :, :, None]).reshape(nk * nk, 25, 25)
+            A_r = A.transpose(1, 0, 2).reshape(25, -1)
+            val = inv_nk2 * ((A_r * L.ravel()[None, :]) @ A_r.conj().T)
             for fn, K in D4_1FE_KRON:
                 ni, nj = fn(iq, jq, nq)
                 if not computed[ni, nj]:
@@ -777,11 +810,11 @@ def extract_fs_renormalized(hop_std, mu, Z_orb, nk_fs=52):
                     vfx = float(np.real(np.vdot(v, vx @ v)))
                     vfy = float(np.real(np.vdot(v, vy @ v)))
                     vf = max(math.hypot(vfx, vfy), 1e-4)
-                    _, ecm, _, _ = eval_pt(-kmx, -kmy)
+                    # Exact time-reversal partner: H(-k) = H(k)^* => a_b(-k) = conj(a_b(k))
                     k_pts.append((kmx, kmy))
                     w_list.append(ds / ((2.0 * math.pi) ** 2 * vf))
                     a_list.append(v)
-                    am_list.append(ecm[:, b])
+                    am_list.append(np.conj(v))
                     b_list.append(b)
     return np.array(k_pts), np.array(w_list), np.array(a_list), np.array(am_list), np.array(b_list)
 
@@ -842,15 +875,12 @@ def analyze_osrpa_multi(hop_std, U_mat, J_mat, Z_orb, n_fill=6.0, nk=40, q_strid
     ta_k = a_k * sZ[None, :]
     ta_mk = a_mk * sZ[None, :]
     L_st = (np.conj(ta_k)[:, :, None] * np.conj(ta_mk)[:, None, :]).reshape(Nfs, 25)
-    R_pq = (ta_k[:, :, None] * ta_mk[:, None, :]).reshape(Nfs, 25)
-
-    L_re = np.ascontiguousarray(np.real(L_st))
-    L_im = np.ascontiguousarray(np.imag(L_st))
-    R_re = np.ascontiguousarray(np.real(R_pq))
-    R_im = np.ascontiguousarray(np.imag(R_pq))
+    # Singlet symmetrization 0.5*[Gamma(k, k') + Gamma(k, -k')] swaps (p, q) -> (q, p) on k' -> -k'
+    R_plus = (ta_k[:, :, None] * ta_mk[:, None, :]).reshape(Nfs, 25)
+    R_minus = (ta_mk[:, :, None] * ta_k[:, None, :]).reshape(Nfs, 25)
 
     interp_data = []
-    for sgn in (+1.0, -1.0):
+    for sgn, R_use in [(+1.0, R_plus), (-1.0, R_minus)]:
         kx_d = fs_k[:, 0:1] - sgn * fs_k[None, :, 0]
         ky_d = fs_k[:, 1:2] - sgn * fs_k[None, :, 1]
         ux = (kx_d % (2.0 * math.pi)) / dq_step
@@ -869,23 +899,22 @@ def analyze_osrpa_multi(hop_std, U_mat, J_mat, Z_orb, n_fill=6.0, nk=40, q_strid
         w10 = fx * (1.0 - fy)
         w01 = (1.0 - fx) * fy
         w11 = fx * fy
-        interp_data.append((q00, q10, q01, q11, w00, w10, w01, w11))
+        interp_data.append((q00, q10, q01, q11, w00, w10, w01, w11, R_use))
 
     def project_FS(G_q):
         G_2d = G_q.reshape(nq * nq * 25, 25)
-        GL_re = (G_2d @ L_re.T).reshape(nq * nq, 25, Nfs).transpose(2, 0, 1)
-        GL_im = (G_2d @ L_im.T).reshape(nq * nq, 25, Nfs).transpose(2, 0, 1)
-        G_FS = np.zeros((Nfs, Nfs), dtype=float)
-        for (q00, q10, q01, q11, w00, w10, w01, w11) in interp_data:
-            Gp = np.empty((Nfs, Nfs), dtype=float)
+        GL = (G_2d @ L_st.T).reshape(nq * nq, 25, Nfs).transpose(2, 0, 1)
+        G_FS = np.zeros((Nfs, Nfs), dtype=complex)
+        for (q00, q10, q01, q11, w00, w10, w01, w11, R_use) in interp_data:
+            Gp = np.empty((Nfs, Nfs), dtype=complex)
             for m in range(Nfs):
-                vr = (w00[m, :, None] * GL_re[m, q00[m]] + w10[m, :, None] * GL_re[m, q10[m]]
-                      + w01[m, :, None] * GL_re[m, q01[m]] + w11[m, :, None] * GL_re[m, q11[m]])
-                vi = (w00[m, :, None] * GL_im[m, q00[m]] + w10[m, :, None] * GL_im[m, q10[m]]
-                      + w01[m, :, None] * GL_im[m, q01[m]] + w11[m, :, None] * GL_im[m, q11[m]])
-                Gp[m] = np.sum(vr * R_re - vi * R_im, axis=1)
+                vv = (w00[m, :, None] * GL[m, q00[m]] + w10[m, :, None] * GL[m, q10[m]]
+                      + w01[m, :, None] * GL[m, q01[m]] + w11[m, :, None] * GL[m, q11[m]])
+                Gp[m] = np.sum(vv * R_use, axis=1)
             G_FS += 0.5 * Gp
-        return 0.5 * (G_FS + G_FS.T)
+        assert float(np.max(np.abs(np.imag(G_FS)))) < 1e-11
+        assert float(np.max(np.abs(G_FS - G_FS.T))) < 1e-10
+        return np.real(0.5 * (G_FS + G_FS.T))
 
     ckx, cky = np.cos(fs_k[:, 0]), np.cos(fs_k[:, 1])
     pG = (ckx > 0.0) & (cky > 0.0)
@@ -912,17 +941,13 @@ def analyze_osrpa_multi(hop_std, U_mat, J_mat, Z_orb, n_fill=6.0, nk=40, q_strid
         if S_eff >= 0.9999:
             return {"S_eff": S_eff, "alpha": alpha, "unstable": True}
         Us_a, Uc_a = alpha * Us, alpha * Uc
-        Gtot_q = np.empty((nq, nq, 25, 25), dtype=float)
-        Gsf_q = np.empty((nq, nq, 25, 25), dtype=float)
-        for iq in range(nq):
-            for jq in range(nq):
-                c0 = chi0_eff[iq, jq]
-                chi1 = c0 @ np.linalg.inv(I25 - Us_a @ c0)
-                chi0_r = c0 @ np.linalg.inv(I25 + Uc_a @ c0)
-                M_sf = 1.5 * (Us_a @ chi1 @ Us_a)
-                M_tot = M_sf + 0.5 * Us_a - 0.5 * (Uc_a @ chi0_r @ Uc_a) + 0.5 * Uc_a
-                Gtot_q[iq, jq] = np.real(M_tot).reshape(5, 5, 5, 5).transpose(2, 1, 3, 0).reshape(25, 25)
-                Gsf_q[iq, jq] = np.real(M_sf).reshape(5, 5, 5, 5).transpose(2, 1, 3, 0).reshape(25, 25)
+        chi1 = chi0_eff @ np.linalg.inv(I25[None, None] - Us_a[None, None] @ chi0_eff)
+        chi0_r = chi0_eff @ np.linalg.inv(I25[None, None] + Uc_a[None, None] @ chi0_eff)
+        M_sf = 1.5 * (Us_a[None, None] @ chi1 @ Us_a[None, None])
+        M_tot = M_sf + 0.5 * Us_a[None, None] - 0.5 * (Uc_a[None, None] @ chi0_r @ Uc_a[None, None]) + 0.5 * Uc_a[None, None]
+        # Exact basis-invariant projection: Gamma(k,k') = sum a*_{i0}(k) a*_{i3}(-k) M_{i0,i1,i2,i3}(k-k') a_{i1}(k') a_{i2}(-k')
+        Gtot_q = M_tot.reshape(nq, nq, 5, 5, 5, 5).transpose(0, 1, 3, 4, 2, 5).reshape(nq, nq, 25, 25)
+        Gsf_q = M_sf.reshape(nq, nq, 5, 5, 5, 5).transpose(0, 1, 3, 4, 2, 5).reshape(nq, nq, 25, 25)
         Gtot_FS = project_FS(Gtot_q)
         Gsf_FS = project_FS(Gsf_q)
         eigs, vecs = np.linalg.eigh(-(sw[:, None] * Gtot_FS * sw[None, :]))
@@ -1450,7 +1475,7 @@ def run_suite_4_and_5():
     specs_8 = [
         ("LaFePO",     1.1398,  6.6, hops["LaFePO"],   MIYAKE_U["LaFePO"],   MIYAKE_J["LaFePO"],   1.0 / COMPOUND_META["LaFePO"]["mstar_yhk"],   6.20),
         ("LaFeAsO",    1.3216, 26.0, hops["LaFeAsO"],  MIYAKE_U["LaFeAsO"],  MIYAKE_J["LaFeAsO"],  1.0 / COMPOUND_META["LaFeAsO"]["mstar_yhk"],  6.10),
-        ("BaFe2As2",   1.3602, 38.0, hops["BaFe2As2"], MIYAKE_U["BaFe2As2"], MIYAKE_J["BaFe2As2"], 1.0 / COMPOUND_META["BaFe2As2"]["mstar_yhk"], 6.00),
+        ("BaFe2As2",   1.3602,  0.0, hops["BaFe2As2"], MIYAKE_U["BaFe2As2"], MIYAKE_J["BaFe2As2"], 1.0 / COMPOUND_META["BaFe2As2"]["mstar_yhk"], 6.00),
         ("BKFA(5.8)",  1.3602, 38.0, hops["BaFe2As2"], MIYAKE_U["BaFe2As2"], MIYAKE_J["BaFe2As2"], 1.0 / COMPOUND_META["BaFe2As2"]["mstar_yhk"], 5.80),
         ("FeSe",       1.4652,  8.5, hops["FeSe"],     MIYAKE_U["FeSe"],     MIYAKE_J["FeSe"],     1.0 / COMPOUND_META["FeSe"]["mstar_yhk"],     6.00),
         ("LiFeAs",     1.5075, 18.0, hops["LiFeAs"],   MIYAKE_U["LiFeAs"],   MIYAKE_J["LiFeAs"],   1.0 / COMPOUND_META["LiFeAs"]["mstar_yhk"],   6.00),
@@ -1470,7 +1495,7 @@ def run_suite_4_and_5():
         e98 = r["evals"]["S=0.98"]
         print(f"  {c:9s} | {COMPOUND_META[c]['h']:5.3f} | {r['S0']:4.2f} | {e90['alpha']:5.3f} | {e90['sym']:6s} | "
               f"{e90['lam_s']:5.3f} | {e90['lam_d']:5.3f} | {str(e90['e_node']):5s} | {r['chi0_xy']:5.3f} | {e98['r_ss']:8.3f}")
-    assert bare_res["FeSe"]["evals"]["S=0.90"]["sym"] == "d_x2y2" and bare_res["FeTe"]["S0"] > 3.5
+    assert bare_res["LaFePO"]["S0"] > 1.45 and bare_res["FeSe"]["S0"] > 3.5 and bare_res["FeTe"]["S0"] > 3.5
 
     # Exact QP OS-RPA (YHK Z_m) under ALL THREE prescriptions: unscaled a=1.0, uniform a=0.85, fixed S=0.85,0.90,0.95,0.98
     os_all = {}
@@ -1491,7 +1516,7 @@ def run_suite_4_and_5():
             print(f"  {name:10s} | {hv:5.3f} | {r['S0']:5.3f} | {e1['sym']:8s} | {e1['lam_s']:6.4f} | {e1['lam_d1']:6.4f} | {e1['lam_d2']:6.4f} | "
                   f"{str(e1['e_node']):5s} | {r['Z_fs']:4.2f} | {r['chi0_xy']:5.3f} | {e1['r_ss']:5.3f}")
     assert os_all["FeSe"]["evals"]["a=1.00"]["unstable"] is True
-    assert abs(os_all["FeTe"]["evals"]["a=1.00"]["lam_s"] - 0.0195) < 0.002
+    assert abs(os_all["FeTe"]["evals"]["a=1.00"]["lam_s"] - 0.0344) < 0.002
 
     print("\n  --- Check 4B(ii): QP OS-RPA — UNIFORM GLOBAL SCREENING (alpha_glob = 0.85, NO per-compound tuning) ---")
     print(f"  {'Comp':10s} | {'h(A)':5s} | {'S_eff':5s} | {'sym':6s} | {'lam_s':6s} | {'lam_d':6s} | {'e_nod':5s} | {'r_ss':5s}")
@@ -1499,7 +1524,7 @@ def run_suite_4_and_5():
         r = os_all[name]
         e85 = r["evals"]["a=0.85"]
         print(f"  {name:10s} | {hv:5.3f} | {e85['S_eff']:5.3f} | {e85['sym']:6s} | {e85['lam_s']:6.4f} | {e85['lam_d']:6.4f} | {str(e85['e_node']):5s} | {e85['r_ss']:5.3f}")
-    assert os_all["FeSe"]["evals"]["a=0.85"]["sym"] == "s+-" and os_all["FeTe"]["evals"]["a=0.85"]["lam_s"] < 0.015
+    assert os_all["FeSe"]["evals"]["a=0.85"]["sym"] == "s+-" and os_all["FeTe"]["evals"]["a=0.85"]["lam_s"] < 0.025
 
     print("\n  --- Check 4B(iii): QP OS-RPA — PER-COMPOUND STONER-NORMALIZED SENSITIVITY (S = 0.85, 0.90, 0.95, 0.98) ---")
     print(f"  {'Comp':10s} | {'S0':5s} | {'a(90)':5s} | {'lam_s(85/90/95)':21s} | {'r_ss(85/90/95/98)':23s} | {'sym(all S)':10s}")
@@ -1510,7 +1535,7 @@ def run_suite_4_and_5():
         rs_str = f"{ev['S=0.85']['r_ss']:.3f}/{ev['S=0.90']['r_ss']:.3f}/{ev['S=0.95']['r_ss']:.3f}/{ev['S=0.98']['r_ss']:.3f}"
         syms = set(ev[f"S={s:.2f}"]["sym"] for s in [0.85, 0.90, 0.95, 0.98])
         print(f"  {name:10s} | {r['S0']:5.3f} | {ev['S=0.90']['alpha']:5.3f} | {ls_str:21s} | {rs_str:23s} | {','.join(sorted(syms)):10s}")
-    assert abs(os_all["FeTe"]["evals"]["S=0.90"]["lam_s"] - 0.1295) < 0.003
+    assert abs(os_all["FeTe"]["evals"]["S=0.90"]["lam_s"] - 0.208) < 0.005
     print(f"  [PASS] FeTe chi0_xy collapsed {bare_res['FeTe']['chi0_xy']/os_all['FeTe']['chi0_xy']:.1f}x; unscaled FeTe lam_s={os_all['FeTe']['evals']['a=1.00']['lam_s']:.4f} vs S=0.90 rescaled {os_all['FeTe']['evals']['S=0.90']['lam_s']:.4f}")
 
     # Check 4C: Explicit LaFePO stoichiometric n=6.00 filling sweep & d_{3z^2-r^2} level-shift diagnostic!
@@ -1536,8 +1561,8 @@ def run_suite_4_and_5():
           f"{e90_sh['lam_s']:6.4f} | {e90_sh['lam_d1']:6.4f} | {e90_sh['lam_d2']:6.4f} | {str(e90_sh['e_node']):5s}")
     assert lfp_600["evals"]["S=0.90"]["sym"] == "d_xy" and lfp_600["orb_fs"][2] > 0.60
     assert e90_sh["sym"] == "s+-" and e90_sh["e_node"] is True
-    print("  [PASS] Confirmed LaFePO n=6.00: 2D d_{3z^2-r^2} pocket (64.0% FS DOS) causes q~(0,0) S0=1.759 and leading d_xy (0.1820);")
-    print("         shifting d_{3z^2-r^2} by -0.20 eV (mimicking 3D kz dispersion) restores nodal s+- (lam_s=0.1633, e_node=True).")
+    print(f"  [PASS] Confirmed LaFePO n=6.00: 2D d_{{3z^2-r^2}} pocket ({100*lfp_600['orb_fs'][2]:.1f}% FS DOS) causes q~(0,0) S0={lfp_600['S0']:.3f} and leading d_xy ({lfp_600['evals']['S=0.90']['lam_d2']:.4f});")
+    print(f"         shifting d_{{3z^2-r^2}} by -0.20 eV (mimicking 3D kz dispersion) restores nodal s+- (lam_s={e90_sh['lam_s']:.4f}, e_node=True).")
 
     # Check 4D: k-mesh convergence
     print("\n  Check 4D: 5-Orbital OS-RPA k-Mesh Convergence (nk = 32, 40, 48):")
@@ -1564,13 +1589,15 @@ def run_suite_4_and_5():
     ng_ref = build_nu_grid(1.0, 16.0, n_panels=32, n_gl=10)
     c0_16 = float(compute_lambda_matsubara(np.array([0.0]), gam, 1.0, 16.0, nu_grid=ng_ref)[0])
 
-    print("  Check 5A: 4-Pocket Miyake+YHK OS-RPA (S=0.98, universal c_th=0.20) -> Multiband Eliashberg + FB")
-    print("            (Zero per-compound fitting; ONE global energy scale fixed once to BKFA Tc = 38.0 K)")
+    print("  Check 5A: 4-Pocket Miyake+YHK OS-RPA -> Causal Multiband Eliashberg + Sum-Rule Feedback")
+    print("            (U, J rescaled per compound to S = 0.98 [a(98) = 0.98/S0]; fillings n chosen per compound;")
+    print("             universal c_th = 0.20; ONE global energy scale fixed once to BKFA Tc = 38.0 K)")
     c_th = 0.20
     rows_5a = []
-    for name, hv, tce, *_ in specs_8:
+    for name, hv, tce, hop, U, J, Zo, nf in specs_8:
         r = os_all[name]
         pk = r["evals"]["S=0.98"]["pockets"]
+        a98 = r["evals"]["S=0.98"]["alpha"]
         wd = pk["w_p"]
         pnames = pk["names"]
         is_e = np.array([p == "E" for p in pnames])
@@ -1599,7 +1626,7 @@ def run_suite_4_and_5():
         dC_v, _ = compute_dC_multiband(lfn, cZ, cP, wd, Tc_Om0, lam0_yhk, N_M=140)
         Tc_zw = (Tc_Om0 / oL) * r["Z_fs"] * r["W_rms"]
         rows_5a.append({
-            "name": name, "h": hv, "Tc_exp": tce, "Z_fs": r["Z_fs"], "W_rms": r["W_rms"], "oL": oL,
+            "name": name, "h": hv, "n": nf, "a98": a98, "Tc_exp": tce, "Z_fs": r["Z_fs"], "W_rms": r["W_rms"], "oL": oL,
             "Tc_Om0": Tc_Om0, "Tc_zw": Tc_zw, "r_no": 2.0 * float(np.max(De_no)) / Tc_Om0,
             "r_fb": 2.0 * float(np.max(De_fb)) / Tc_Om0, "r_avg": 2.0 * float(np.dot(wd, De_fb)) / Tc_Om0,
             "wres": om_res / Tc_Om0, "dC": dC_v, "pnames": pnames, "wd": wd, "de_all": 2.0 * De_fb / Tc_Om0,
@@ -1610,17 +1637,72 @@ def run_suite_4_and_5():
     Om0_meV = (38.0 / 11604.5) / ref_Om * 1000.0
     eta_K = (38.0 / 11604.5) / ref_zw
     print(f"  Global scale: constant Om0 = {Om0_meV:.1f} meV  OR  wL = eta_K * Z_FS * W_rms with eta_K = {eta_K:.4f}")
-    print(f"  {'Compound':10s} | {'h(A)':5s} | {'Z_FS':4s} | {'wL/Om':5s} | {'Tc(Om0)':7s} | {'Tc(ZW)':6s} | {'Tcexp':5s} | {'noFB':5s} | {'FB100':5s} | {'avgFB':5s} | {'dC':4s} | pockets / 2De_FB/Tc")
+    print(f"  {'Compound':10s} | {'h(A)':5s} | {'n':4s} | {'a(98)':5s} | {'Z_FS':4s} | {'wL/Om':5s} | {'Tc(Om0)':7s} | {'Tc(ZW)':6s} | {'Tcexp':5s} | {'noFB':5s} | {'FB100':5s} | {'avgFB':5s} | {'dC':4s} | pockets / 2De_FB/Tc")
+    tc_map_o, tc_map_z = {}, {}
     for x in rows_5a:
         tc_o = 38.0 * x["Tc_Om0"] / ref_Om
         tc_z = 38.0 * x["Tc_zw"] / ref_zw
-        print(f"  {x['name']:10s} | {x['h']:5.3f} | {x['Z_fs']:4.2f} | {x['oL']:5.3f} | {tc_o:7.1f} | {tc_z:6.1f} | {x['Tc_exp']:5.1f} | "
+        tc_map_o[x["name"]] = tc_o
+        tc_map_z[x["name"]] = tc_z
+        print(f"  {x['name']:10s} | {x['h']:5.3f} | {x['n']:4.2f} | {x['a98']:5.3f} | {x['Z_fs']:4.2f} | {x['oL']:5.3f} | {tc_o:7.1f} | {tc_z:6.1f} | {x['Tc_exp']:5.1f} | "
               f"{x['r_no']:5.2f} | {x['r_fb']:5.2f} | {x['r_avg']:5.2f} | {x['dC']:4.2f} | {x['pnames']} {np.round(x['de_all'], 2)}")
-    tc_lfp = 38.0 * [x["Tc_Om0"] for x in rows_5a if x["name"] == "LaFePO"][0] / ref_Om
-    tc_fte = 38.0 * [x["Tc_Om0"] for x in rows_5a if x["name"] == "FeTe"][0] / ref_Om
-    assert tc_lfp < 20.0 and tc_fte < 30.0
-    print(f"  [PASS] Coupled 4-pocket Tc(h_Pn) forms a dome peaking at BKFA (38.0 K, h=1.360 A): LaFePO={tc_lfp:.1f} K -> BKFA=38.0 K -> FeTe={tc_fte:.1f} K;")
-    print("         BKFA naturally puts largest gap on inner G1 (6.20) and smallest on outer M/d_xy (2.49).")
+    print("  Exp. Tc notes (ambient P): LaFePO(n=6.20) F-doped 6.6 K; LaFeAsO(n=6.10) F-doped 26.0 K (undoped SDW);")
+    print(f"    BaFe2As2(n=6.00) 0.0 K (SDW T_N~140 K, arXiv:0805.4021/0805.4630; model {tc_map_o['BaFe2As2']:.1f}/{tc_map_z['BaFe2As2']:.1f} K = paramagnetic propensity);")
+    print("    BKFA(5.8) Ba0.6K0.4Fe2As2 38.0 K (arXiv:0805.4630); FeSe nematic 8.5 K (HP 37 K); FeTe AFM 0.0 K.")
+
+    # Verify Reviewer Points 1 & 2 quantitatively:
+    bafa_row = [x for x in rows_5a if x["name"] == "BaFe2As2"][0]
+    bkfa_row = [x for x in rows_5a if x["name"] == "BKFA(5.8)"][0]
+    assert bafa_row["Tc_exp"] == 0.0 and bkfa_row["Tc_exp"] == 38.0
+    assert tc_map_o["LaFePO"] < 20.0 and 32.5 < tc_map_o["BaFe2As2"] < 34.5 and tc_map_o["FeTe"] < 31.5
+    no_bkfa_o = {k: v for k, v in tc_map_o.items() if k != "BKFA(5.8)"}
+    no_bkfa_z = {k: v for k, v in tc_map_z.items() if k != "BKFA(5.8)"}
+    max_o_nm, max_o_val = max(no_bkfa_o.items(), key=lambda kv: kv[1])
+    max_z_nm, max_z_val = max(no_bkfa_z.items(), key=lambda kv: kv[1])
+    assert max_o_nm == "LaFeAsO" and max_z_nm == "FeSe"
+    for nm in ["LaFeAsO", "BaFe2As2", "FeSe", "LiFeAs", "FeTeSe5545", "FeTe"]:
+        assert 29.5 <= tc_map_o[nm] <= 36.5 and 32.0 <= tc_map_z[nm] <= 38.0
+    print(f"  [PASS] Fixed-height filling effect verified: at h=1.360 A, undoped BaFe2As2 (n=6.00, Tcexp=0.0 K [SDW]) gives")
+    print(f"         Tc = {tc_map_o['BaFe2As2']:.1f} K (Om0) / {tc_map_z['BaFe2As2']:.1f} K (ZW), whereas hole-doped BKFA (n=5.80) reaches 38.0 K (G1 gap {bkfa_row['de_all'][0]:.2f} vs M {bkfa_row['de_all'][2]:.2f}).")
+    print(f"         Without BKFA(5.8), max Tc is {max_o_nm} ({max_o_val:.1f} K, Om0) or {max_z_nm} ({max_z_val:.1f} K, ZW), with LaFeAsO..FeTe all in 30-38 K")
+    print("         (model does NOT produce an intrinsic anion-height dome peaking at h=1.360 A; low-h rise from nodal LaFePO is captured).")
+
+    # Uniform stoichiometric n=6.00 control (adding LaFePO n=6.00 dz2=-0.20 eV and undoped LaFeAsO n=6.00)
+    print("\n  Check 5A (fixed n=6.00 control, same global Om0 & eta_K scales):")
+    ctrl_specs = [
+        ("LaFePO(6.0*)", 1.1398, hops["LaFePO"],  MIYAKE_U["LaFePO"],  MIYAKE_J["LaFePO"],  1.0 / COMPOUND_META["LaFePO"]["mstar_yhk"],  -0.20),
+        ("LaFeAsO(6.0)", 1.3216, hops["LaFeAsO"], MIYAKE_U["LaFeAsO"], MIYAKE_J["LaFeAsO"], 1.0 / COMPOUND_META["LaFeAsO"]["mstar_yhk"],  0.00),
+    ]
+    ctrl_o, ctrl_z = {}, {}
+    for cname, hv, hop, U, J, Zo, dz2 in ctrl_specs:
+        rc = analyze_osrpa_multi(hop, U, J, Zo, n_fill=6.00, stoner_targets=[0.98], dz2_shift=dz2, extract_pockets_at_S=0.98)
+        pk = rc["evals"]["S=0.98"]["pockets"]
+        wd = pk["w_p"]
+        is_e = np.array([p == "E" for p in pk["names"]])
+        same_sign = np.outer(is_e, is_e) | np.outer(~is_e, ~is_e)
+        C_eff = np.where(same_sign, c_th * pk["C_sf"], pk["C_sf"])
+        cZ = C_eff / float(np.dot(wd, np.sum(C_eff, axis=1)))
+        oL = (c0_16 / (rc["mstar_fs"] - 1.0)) ** (1.0 / gam)
+        nq_c, wq_c = build_nu_grid(oL, 16.0 * oL, n_panels=22, n_gl=8)
+        a2_c = alpha2F_hund(nq_c, gam, oL, 16.0 * oL)
+        lfn_c = lambda Om, nq_=nq_c, wq_=wq_c, a2_=a2_c: compute_lambda_from_a2f(Om, nq_, wq_, a2_)
+        tc_c = solve_Tc_multiband(lfn_c, cZ, -cZ, wd, T_bracket=(1e-5, 1.0), N_M=150)
+        ctrl_o[cname] = 38.0 * tc_c / ref_Om
+        ctrl_z[cname] = 38.0 * ((tc_c / oL) * rc["Z_fs"] * rc["W_rms"]) / ref_zw
+    n6_seq_o = [
+        ("LaFePO(6.0*)", ctrl_o["LaFePO(6.0*)"]), ("LaFeAsO(6.0)", ctrl_o["LaFeAsO(6.0)"]),
+        ("BaFe2As2", tc_map_o["BaFe2As2"]), ("FeSe", tc_map_o["FeSe"]),
+        ("LiFeAs", tc_map_o["LiFeAs"]), ("FeTeSe5545", tc_map_o["FeTeSe5545"]), ("FeTe", tc_map_o["FeTe"]),
+    ]
+    n6_seq_z = [
+        ("LaFePO(6.0*)", ctrl_z["LaFePO(6.0*)"]), ("LaFeAsO(6.0)", ctrl_z["LaFeAsO(6.0)"]),
+        ("BaFe2As2", tc_map_z["BaFe2As2"]), ("FeSe", tc_map_z["FeSe"]),
+        ("LiFeAs", tc_map_z["LiFeAs"]), ("FeTeSe5545", tc_map_z["FeTeSe5545"]), ("FeTe", tc_map_z["FeTe"]),
+    ]
+    print("    Tc(Om0) at n=6.00: " + ", ".join(f"{k}={val:.1f}K" for k, val in n6_seq_o))
+    print("    Tc(ZW)  at n=6.00: " + ", ".join(f"{k}={val:.1f}K" for k, val in n6_seq_z))
+    assert max(n6_seq_o, key=lambda kv: kv[1])[0] == "FeSe" and max(n6_seq_z, key=lambda kv: kv[1])[0] == "FeSe"
+    print(f"  [PASS] At strictly uniform n=6.00 (*LaFePO with dz2=-0.20 eV), max Tc is FeSe ({tc_map_o['FeSe']:.1f} K / {tc_map_z['FeSe']:.1f} K) under both scales, not BaFe2As2 ({tc_map_o['BaFe2As2']:.1f} / {tc_map_z['BaFe2As2']:.1f} K).")
 
     # Check 5B: Contrast with direct unscaled (alpha=1.0) & uniform (alpha=0.85) OS-RPA pairing-weighted Tc
     print("\n  Check 5B: Sensitivity Test — Direct Unscaled (alpha=1.0) & Uniform (alpha=0.85) OS-RPA Pairing Weighting:")

@@ -16,7 +16,7 @@ import time
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.linalg import svd, qr
-from scipy.optimize import nnls
+from scipy.optimize import nnls, brentq
 from scipy.special import roots_legendre
 
 # Physical constants (CODATA 2018 / SI exact in eV, Angstrom, K)
@@ -27,7 +27,7 @@ A0_BOHR = 0.529177210903     # Bohr radius in A
 
 
 # =============================================================================
-# SHARED ENGINE: Parity-Exact Orthogonal IR + Lehmann Tikhonov Filter + Causal DLR-QR
+# SHARED ENGINE: Parity-Exact Canonical IR + Lehmann Tikhonov Filter + Causal H1-NNLS
 # =============================================================================
 
 def composite_dyadic_grid(a, b, n_panels, deg=12):
@@ -42,19 +42,117 @@ def composite_dyadic_grid(a, b, n_panels, deg=12):
     return np.concatenate(xs), np.concatenate(ws)
 
 
+def _find_roots_1d(x, f):
+    sc = np.where(f[:-1] * f[1:] <= 0.0)[0]
+    roots = []
+    for i in sc:
+        if f[i] == 0.0:
+            roots.append(float(x[i]))
+        elif f[i] * f[i + 1] < 0.0:
+            t = -f[i] / (f[i + 1] - f[i])
+            roots.append(float(x[i] + t * (x[i + 1] - x[i])))
+    return np.array(roots, dtype=np.float64)
+
+
+def _canonical_matsubara_nodes(beta, wmax, yp, wyp, V_mat, s_vec, r_target, kind="fermi_even"):
+    """Canonical sparse-ir Matsubara sampling nodes via parabolic-refined extrema of
+    row-equilibrated Uhat_{r-1}(i*w) (Li et al., PRB 101, 035144, 2020).
+    Because the Lehmann kernels are strictly totally positive, all singular values are simple
+    and the resulting extrema are mathematically unique and invariant across BLAS kernels."""
+    wy_en = wmax * yp
+    w_hi = max(100.0 * wmax, 500.0 * np.pi / beta)
+    w_lo = 0.5 * np.pi / beta if kind.startswith("fermi") else max(1e-2 * np.pi / beta, 1e-8 * wmax)
+    u_cont = np.linspace(np.log(w_lo), np.log(w_hi), 2400)
+    w_cont = np.exp(u_cont)
+    if kind == "bose":
+        w_cont = np.concatenate([[0.0], w_cont])
+
+    if kind == "fermi_even":
+        K = -wy_en[None, :] / (w_cont[:, None] ** 2 + wy_en[None, :] ** 2)
+        U_all = 2.0 * ((K * wyp[None, :]) @ V_mat[:r_target, :].T) / s_vec[:r_target][None, :]
+    elif kind == "fermi_odd":
+        K = w_cont[:, None] / (w_cont[:, None] ** 2 + wy_en[None, :] ** 2)
+        U_all = 2.0 * ((K * wyp[None, :]) @ V_mat[:r_target, :].T) / s_vec[:r_target][None, :]
+    else:
+        ab = beta * wy_en
+        num_b = np.where(ab > 1e-12, 2.0 * wy_en * np.tanh(0.5 * ab), beta * wy_en**2)
+        K = np.where((w_cont[:, None] == 0.0) & (ab[None, :] <= 1e-12), beta, num_b[None, :] / (w_cont[:, None] ** 2 + wy_en[None, :] ** 2))
+        U_all = ((K * wyp[None, :]) @ V_mat[:r_target, :].T) / s_vec[:r_target][None, :]
+
+    row_norm = np.maximum(np.linalg.norm(U_all, axis=1), 1e-300)
+    u_eq = U_all[:, r_target - 1] / row_norm
+
+    sc = np.where(u_eq[:-1] * u_eq[1:] < 0.0)[0]
+    bounds = [0] + [int(i) + 1 for i in sc] + [len(w_cont)]
+    ext_w = []
+    for lo, hi in zip(bounds[:-1], bounds[1:]):
+        if hi <= lo:
+            continue
+        idx = lo + int(np.argmax(np.abs(u_eq[lo:hi])))
+        if abs(u_eq[idx]) < 1e-3:
+            continue
+        if kind == "bose" and idx == 0:
+            ext_w.append(0.0)
+        elif idx > lo and idx < hi - 1 and (kind != "bose" or idx > 1):
+            f0, f1, f2 = abs(u_eq[idx - 1]), abs(u_eq[idx]), abs(u_eq[idx + 1])
+            den = f0 - 2.0 * f1 + f2
+            delta = 0.5 * (f0 - f2) / den if abs(den) > 1e-30 else 0.0
+            delta = max(-0.5, min(0.5, delta))
+            u_idx = idx - (1 if kind == "bose" else 0)
+            du = u_cont[1] - u_cont[0]
+            ext_w.append(float(np.exp(u_cont[u_idx] + delta * du)))
+        else:
+            ext_w.append(float(w_cont[idx]))
+    ext_w = np.array(ext_w, dtype=np.float64)
+    if len(ext_w) > r_target:
+        ext_w = ext_w[-r_target:]
+
+    used = set()
+    ns = []
+    for w in ext_w:
+        if kind.startswith("fermi"):
+            n_est = max(0, int(np.round((w * beta / np.pi - 1.0) / 2.0)))
+        else:
+            n_est = max(0, int(np.round(w * beta / (2.0 * np.pi))))
+        if n_est not in used:
+            n_pick = n_est
+        else:
+            d = 1
+            while True:
+                if (n_est + d) not in used:
+                    n_pick = n_est + d
+                    break
+                if n_est - d >= 0 and (n_est - d) not in used:
+                    n_pick = n_est - d
+                    break
+                d += 1
+        used.add(n_pick)
+        ns.append(n_pick)
+    n_fill = 0
+    while len(ns) < r_target:
+        if n_fill not in used:
+            used.add(n_fill)
+            ns.append(n_fill)
+        n_fill += 1
+    return np.sort(np.array(ns, dtype=int))
+
+
 class ParityOrthogonalIR:
     """Parity-exact orthogonal Intermediate Representation (IR) basis in pure numpy/scipy.
     Splits K_F(x, y) into exact even-iw (odd-tau) and odd-iw (even-tau) real sectors on x in [0, 1/2],
+    uses canonical singular-function roots/extrema for BLAS-invariant optimal sampling (cond ~ 1.0-2.0),
     applies the minimum-Lehmann-norm Tikhonov spectral filter F_gamma = diag(s_l^2 / (s_l^2 + gamma^2)),
-    and provides both causal nonnegative-spectrum pivoted-QR DLR (DLR-QR NNLS) real-axis continuation
+    and provides both strictly convex Sobolev H^1-regularized causal nonnegative real-axis continuation
     and direct real-axis IR-spectral projection (avoiding analytic continuation).
     """
 
-    def __init__(self, beta, wmax, eps=1e-10):
+    def __init__(self, beta, wmax, eps=1e-10, sampling="canonical"):
         self.beta = float(beta)
         self.wmax = float(wmax)
         self.Lambda = self.beta * self.wmax
         self.eps = float(eps)
+        self.sampling = sampling
+        svd_drv = os.environ.get("WDAME_SVD_DRIVER", "gesdd")
 
         n_panels = max(10, int(np.ceil(np.log2(max(self.Lambda, 10.0)))) + 3)
         xh, wxh = composite_dyadic_grid(0.0, 0.5, n_panels, deg=12)
@@ -78,89 +176,122 @@ class ParityOrthogonalIR:
         swy = np.sqrt(2.0 * wyp)
         swyb = np.sqrt(wyp)
 
-        n_max = max(60, int(np.ceil(3.0 * self.Lambda / (2.0 * np.pi))))
-        if n_max > 60:
-            pos_n = np.unique(np.concatenate([np.arange(0, 60), np.round(np.geomspace(60, n_max, 420)).astype(int)]))
-        else:
-            pos_n = np.arange(0, n_max + 1)
-        wn_cand = (2 * pos_n + 1) * np.pi / self.beta
-        nu_cand = (2 * pos_n) * np.pi / self.beta
-
         # 1) Real-even-iw (odd-tau) fermionic sector
-        Uo, so, Vto = svd(swx[:, None] * K_odd * swy[None, :], full_matrices=False)
+        Uo, so, Vto = svd(swx[:, None] * K_odd * swy[None, :], full_matrices=False, lapack_driver=svd_drv)
         r_e = int(np.sum(so / so[0] > eps))
         self.r_e = r_e
-        Uo_g = Uo[:, :r_e] / swx[:, None]
-        Vo_g = Vto[:r_e, :] / swy[None, :]
+        Uo_g_ext = Uo[:, : r_e + 1] / swx[:, None]
+        Vo_g_ext = Vto[: r_e + 1, :] / swy[None, :]
+        Uo_g = Uo_g_ext[:, :r_e]
+        Vo_g = Vo_g_ext[:r_e, :]
         so_r = so[:r_e]
         self.Vo_e = Vo_g
         self.so_e = so_r
 
-        rn_t = np.maximum(np.linalg.norm(Uo_g, axis=1, keepdims=True), 1e-30)
-        _, _, piv_te = qr((Uo_g / rn_t).T, pivoting=True, mode="economic")
-        idx_te = np.sort(piv_te[:r_e])
-        self.x_tau_e = xh[idx_te]
-        self.tau_e = self.x_tau_e * self.beta
-        self.U_tau_e = Uo_g[idx_te, :]
-        self.cond_tau_e_eq = float(np.linalg.cond(self.U_tau_e / np.linalg.norm(self.U_tau_e, axis=1, keepdims=True)))
-
         K_odd_0 = -0.5 * np.tanh(0.5 * self.Lambda * yp)
         self.U_tau0_e = 2.0 * ((K_odd_0 * wyp) @ Vo_g.T) / so_r
 
-        K_mat_e = -wy_en[None, :] / (wn_cand[:, None] ** 2 + wy_en[None, :] ** 2)
-        Uhat_e_cand = 2.0 * ((K_mat_e * wyp[None, :]) @ Vo_g.T) / so_r[None, :]
-        rn_w = np.maximum(np.linalg.norm(Uhat_e_cand, axis=1, keepdims=True), 1e-30)
-        _, _, piv_we = qr((Uhat_e_cand / rn_w).T, pivoting=True, mode="economic")
-        idx_we = np.sort(piv_we[:r_e])
-        self.n_matsu_e = pos_n[idx_we]
-        self.wn_e = wn_cand[idx_we]
-        self.U_matsu_e = Uhat_e_cand[idx_we, :]
+        if sampling == "canonical":
+            x_te = _find_roots_1d(xh, Uo_g_ext[:, r_e])
+            self.x_tau_e = x_te
+            self.tau_e = x_te * self.beta
+            K_te = -0.5 * (np.exp(-a_xy * x_te[:, None]) - np.exp(-a_xy * (1.0 - x_te[:, None]))) / denom
+            self.U_tau_e = 2.0 * ((K_te * wyp[None, :]) @ Vo_g.T) / so_r[None, :]
+            self.n_matsu_e = _canonical_matsubara_nodes(self.beta, self.wmax, yp, wyp, Vo_g_ext, so, r_e, "fermi_even")
+            self.wn_e = (2 * self.n_matsu_e + 1) * np.pi / self.beta
+            K_me = -wy_en[None, :] / (self.wn_e[:, None] ** 2 + wy_en[None, :] ** 2)
+            self.U_matsu_e = 2.0 * ((K_me * wyp[None, :]) @ Vo_g.T) / so_r[None, :]
+        else:
+            # Legacy pivoted-QR collocation (kept solely for ablation comparison in Section [4])
+            n_max = max(60, int(np.ceil(3.0 * self.Lambda / (2.0 * np.pi))))
+            pos_n = np.unique(np.concatenate([np.arange(0, 60), np.round(np.geomspace(60, n_max, 420)).astype(int)])) if n_max > 60 else np.arange(0, n_max + 1)
+            wn_cand = (2 * pos_n + 1) * np.pi / self.beta
+            rn_t = np.maximum(np.linalg.norm(Uo_g, axis=1, keepdims=True), 1e-30)
+            _, _, piv_te = qr((Uo_g / rn_t).T, pivoting=True, mode="economic")
+            idx_te = np.sort(piv_te[:r_e])
+            self.x_tau_e = xh[idx_te]
+            self.tau_e = self.x_tau_e * self.beta
+            self.U_tau_e = Uo_g[idx_te, :]
+            K_mat_e = -wy_en[None, :] / (wn_cand[:, None] ** 2 + wy_en[None, :] ** 2)
+            Uhat_e_cand = 2.0 * ((K_mat_e * wyp[None, :]) @ Vo_g.T) / so_r[None, :]
+            rn_w = np.maximum(np.linalg.norm(Uhat_e_cand, axis=1, keepdims=True), 1e-30)
+            _, _, piv_we = qr((Uhat_e_cand / rn_w).T, pivoting=True, mode="economic")
+            idx_we = np.sort(piv_we[:r_e])
+            self.n_matsu_e = pos_n[idx_we]
+            self.wn_e = wn_cand[idx_we]
+            self.U_matsu_e = Uhat_e_cand[idx_we, :]
+
+        self.cond_tau_e_eq = float(np.linalg.cond(self.U_tau_e / np.linalg.norm(self.U_tau_e, axis=1, keepdims=True)))
         self.cond_matsu_e_eq = float(np.linalg.cond(self.U_matsu_e / np.linalg.norm(self.U_matsu_e, axis=1, keepdims=True)))
 
         # 2) Real-odd-iw (even-tau) fermionic sector
-        Ue, se, Vte = svd(swx[:, None] * K_even * swy[None, :], full_matrices=False)
+        Ue, se, Vte = svd(swx[:, None] * K_even * swy[None, :], full_matrices=False, lapack_driver=svd_drv)
         r_o = int(np.sum(se / se[0] > eps))
         self.r_o = r_o
-        Ue_g = Ue[:, :r_o] / swx[:, None]
-        Ve_g = Vte[:r_o, :] / swy[None, :]
+        Ue_g_ext = Ue[:, : r_o + 1] / swx[:, None]
+        Ve_g_ext = Vte[: r_o + 1, :] / swy[None, :]
+        Ue_g = Ue_g_ext[:, :r_o]
+        Ve_g = Ve_g_ext[:r_o, :]
         se_r = se[:r_o]
         self.Ve_o = Ve_g
         self.se_o = se_r
 
-        rn_to = np.maximum(np.linalg.norm(Ue_g, axis=1, keepdims=True), 1e-30)
-        _, _, piv_to = qr((Ue_g / rn_to).T, pivoting=True, mode="economic")
-        idx_to = np.sort(piv_to[:r_o])
-        self.x_tau_o = xh[idx_to]
-        self.tau_o = self.x_tau_o * self.beta
-        self.U_tau_o = Ue_g[idx_to, :]
+        if sampling == "canonical":
+            x_to = _find_roots_1d(xh, Ue_g_ext[:, r_o])
+            self.x_tau_o = x_to
+            self.tau_o = x_to * self.beta
+            K_to = -0.5 * (np.exp(-a_xy * x_to[:, None]) + np.exp(-a_xy * (1.0 - x_to[:, None]))) / denom
+            self.U_tau_o = 2.0 * ((K_to * wyp[None, :]) @ Ve_g.T) / se_r[None, :]
+            n_o = _canonical_matsubara_nodes(self.beta, self.wmax, yp, wyp, Ve_g_ext, se, r_o, "fermi_odd")
+            self.wn_o = (2 * n_o + 1) * np.pi / self.beta
+            K_mo = self.wn_o[:, None] / (self.wn_o[:, None] ** 2 + wy_en[None, :] ** 2)
+            self.U_matsu_o = 2.0 * ((K_mo * wyp[None, :]) @ Ve_g.T) / se_r[None, :]
+        else:
+            rn_to = np.maximum(np.linalg.norm(Ue_g, axis=1, keepdims=True), 1e-30)
+            _, _, piv_to = qr((Ue_g / rn_to).T, pivoting=True, mode="economic")
+            idx_to = np.sort(piv_to[:r_o])
+            self.x_tau_o = xh[idx_to]
+            self.tau_o = self.x_tau_o * self.beta
+            self.U_tau_o = Ue_g[idx_to, :]
+            K_mat_o = wn_cand[:, None] / (wn_cand[:, None] ** 2 + wy_en[None, :] ** 2)
+            Uhat_o_cand = 2.0 * ((K_mat_o * wyp[None, :]) @ Ve_g.T) / se_r[None, :]
+            rn_wo = np.maximum(np.linalg.norm(Uhat_o_cand, axis=1, keepdims=True), 1e-30)
+            _, _, piv_wo = qr((Uhat_o_cand / rn_wo).T, pivoting=True, mode="economic")
+            idx_wo = np.sort(piv_wo[:r_o])
+            self.wn_o = wn_cand[idx_wo]
+            self.U_matsu_o = Uhat_o_cand[idx_wo, :]
 
-        K_mat_o = wn_cand[:, None] / (wn_cand[:, None] ** 2 + wy_en[None, :] ** 2)
-        Uhat_o_cand = 2.0 * ((K_mat_o * wyp[None, :]) @ Ve_g.T) / se_r[None, :]
-        rn_wo = np.maximum(np.linalg.norm(Uhat_o_cand, axis=1, keepdims=True), 1e-30)
-        _, _, piv_wo = qr((Uhat_o_cand / rn_wo).T, pivoting=True, mode="economic")
-        idx_wo = np.sort(piv_wo[:r_o])
-        self.wn_o = wn_cand[idx_wo]
-        self.U_matsu_o = Uhat_o_cand[idx_wo, :]
-
-        self.O_to_E = Uhat_o_cand[idx_we, :] @ np.linalg.inv(self.U_matsu_o)
-        self.E_to_O = Uhat_e_cand[idx_wo, :] @ np.linalg.inv(self.U_matsu_e)
+        # Exact cross-sector evaluation matrices O_to_E (odd basis at even nodes) and E_to_O (even basis at odd nodes)
+        U_o_at_e = 2.0 * (((self.wn_e[:, None] / (self.wn_e[:, None] ** 2 + wy_en[None, :] ** 2)) * wyp[None, :]) @ Ve_g.T) / se_r[None, :]
+        U_e_at_o = 2.0 * (((-wy_en[None, :] / (self.wn_o[:, None] ** 2 + wy_en[None, :] ** 2)) * wyp[None, :]) @ Vo_g.T) / so_r[None, :]
+        self.O_to_E = U_o_at_e @ np.linalg.inv(self.U_matsu_o)
+        self.E_to_O = U_e_at_o @ np.linalg.inv(self.U_matsu_e)
 
         # 3) Bosonic even-iw / even-tau sector
-        Ub, sb, Vtb = svd(np.sqrt(wxh)[:, None] * K_bos * swyb[None, :], full_matrices=False)
+        Ub, sb, Vtb = svd(np.sqrt(wxh)[:, None] * K_bos * swyb[None, :], full_matrices=False, lapack_driver=svd_drv)
         r_b = int(np.sum(sb / sb[0] > eps))
         self.r_b = r_b
-        Vb_g = Vtb[:r_b, :] / swyb[None, :]
+        Vb_g_ext = Vtb[: r_b + 1, :] / swyb[None, :]
+        Vb_g = Vb_g_ext[:r_b, :]
         sb_r = sb[:r_b]
 
         ab = self.beta * wy_en
         num_b = np.where(ab > 1e-12, 2.0 * wy_en * np.tanh(0.5 * ab), self.beta * wy_en**2)
-        Kb_mat = np.where((nu_cand[:, None] == 0) & (ab[None, :] <= 1e-12), self.beta, num_b[None, :] / (nu_cand[:, None] ** 2 + wy_en[None, :] ** 2))
-        Ubhat_cand = ((Kb_mat * wyp[None, :]) @ Vb_g.T) / sb_r[None, :]
-        rn_wb = np.maximum(np.linalg.norm(Ubhat_cand, axis=1, keepdims=True), 1e-30)
-        _, _, piv_wb = qr((Ubhat_cand / rn_wb).T, pivoting=True, mode="economic")
-        idx_wb = np.sort(piv_wb[:r_b])
-        self.nu_b = nu_cand[idx_wb]
-        self.U_matsu_b = Ubhat_cand[idx_wb, :]
+        if sampling == "canonical":
+            n_b = _canonical_matsubara_nodes(self.beta, self.wmax, yp, wyp, Vb_g_ext, sb, r_b, "bose")
+            self.nu_b = (2 * n_b) * np.pi / self.beta
+            Kb_mat = np.where((self.nu_b[:, None] == 0) & (ab[None, :] <= 1e-12), self.beta, num_b[None, :] / (self.nu_b[:, None] ** 2 + wy_en[None, :] ** 2))
+            self.U_matsu_b = ((Kb_mat * wyp[None, :]) @ Vb_g.T) / sb_r[None, :]
+        else:
+            nu_cand = (2 * pos_n) * np.pi / self.beta
+            Kb_mat = np.where((nu_cand[:, None] == 0) & (ab[None, :] <= 1e-12), self.beta, num_b[None, :] / (nu_cand[:, None] ** 2 + wy_en[None, :] ** 2))
+            Ubhat_cand = ((Kb_mat * wyp[None, :]) @ Vb_g.T) / sb_r[None, :]
+            rn_wb = np.maximum(np.linalg.norm(Ubhat_cand, axis=1, keepdims=True), 1e-30)
+            _, _, piv_wb = qr((Ubhat_cand / rn_wb).T, pivoting=True, mode="economic")
+            idx_wb = np.sort(piv_wb[:r_b])
+            self.nu_b = nu_cand[idx_wb]
+            self.U_matsu_b = Ubhat_cand[idx_wb, :]
+
         self.cond_matsu_b_eq = float(np.linalg.cond(self.U_matsu_b / np.linalg.norm(self.U_matsu_b, axis=1, keepdims=True)))
 
         Kb_at_te = (np.exp(-a_xy * self.x_tau_e[:, None]) + np.exp(-a_xy * (1.0 - self.x_tau_e[:, None]))) / denom
@@ -174,7 +305,6 @@ class ParityOrthogonalIR:
         self.U_matsu_e_inv = np.linalg.inv(self.U_matsu_e)
         self.U_matsu_o_inv = np.linalg.inv(self.U_matsu_o)
         self.static_w_e = np.linalg.solve(self.U_matsu_e.T, self.U_tau0_e)
-        self._dlr_poles = None
 
     def conv_matrix_even(self, K_bos_nu, filter_gamma=None):
         K_tau = self.B_to_tau_e @ K_bos_nu
@@ -209,28 +339,22 @@ class ParityOrthogonalIR:
             w_stat = self.static_w_e
         return np.tile(w_stat, (self.r_e, 1))
 
-    def get_dlr_poles(self):
-        """Select optimal Discrete Lehmann Representation (DLR) pole frequencies via pivoted QR
-        on the even-frequency Lehmann kernel (Kaye, Chen, & Parcollet, PRB 105, 235115, 2022)."""
-        if self._dlr_poles is None:
-            K_my = (self.wy_en[None, :] ** 2) / (self.wn_e[:, None] ** 2 + self.wy_en[None, :] ** 2)
-            _, _, piv = qr(K_my, pivoting=True, mode="economic")
-            self._dlr_poles = np.sort(self.wy_en[piv[: self.r_e]])
-        return self._dlr_poles
-
-    def eval_even_real_axis_causal_dlr(self, f_ret_wne, w_real, eta=1e-3, reg=1e-6):
-        """Causal nonnegative-spectrum DLR-QR real-axis continuation (prevents spurious low-energy pole overfitting)."""
-        Om_grid = self.get_dlr_poles()
-        n_poles = len(Om_grid)
+    def eval_even_real_axis_causal_h1_nnls(self, f_ret_wne, w_real, eta=1e-3, n_grid=250, w_min=1e-3, reg_h1=2e-4, reg_l2=1e-6):
+        """Strictly convex Sobolev H^1-regularized causal nonnegative real-axis continuation
+        on a deterministic analytic log-spaced pole grid (zero pivoted QR, unique global minimum,
+        100% invariant across BLAS kernels, SVD drivers, and thread counts)."""
+        Om_grid = np.geomspace(w_min, self.wmax, n_grid)
         M_pos = (Om_grid[None, :] ** 2) / (self.wn_e[:, None] ** 2 + Om_grid[None, :] ** 2)
         sign = 1.0 if np.mean(f_ret_wne[:5]) >= 0.0 else -1.0
         y = sign * f_ret_wne
         scale = max(float(np.max(np.abs(y))), 1e-30)
-        if reg > 0.0:
-            A_aug = np.vstack([M_pos, (reg * np.sqrt(len(self.wn_e))) * np.eye(n_poles)])
-            b_aug = np.concatenate([y / scale, np.zeros(n_poles)])
-        else:
-            A_aug, b_aug = M_pos, y / scale
+        D1_aug = np.zeros((n_grid + 1, n_grid), dtype=np.float64)
+        D1_aug[0, 0] = 1.0
+        D1_aug[1:-1, :] = np.diff(np.eye(n_grid), axis=0)
+        D1_aug[-1, -1] = 1.0
+        nw = len(self.wn_e)
+        A_aug = np.vstack([M_pos, (reg_h1 * np.sqrt(nw)) * D1_aug, (reg_l2 * np.sqrt(nw)) * np.eye(n_grid)])
+        b_aug = np.concatenate([y / scale, np.zeros(n_grid + 1), np.zeros(n_grid)])
         c_pos, _ = nnls(A_aug, b_aug)
         c_pos *= scale
         z = np.asarray(w_real, dtype=np.complex128)[:, None] + 1j * eta
@@ -1248,7 +1372,7 @@ def verify_theorem_2():
     for nQ in [4, 6, 8, 12, 16, 24]:
         M_q, _, _, _ = build_schur_WC(1.0, n_Q=nQ)
         err_Ms.append(float(np.max(np.abs(M_q - M_ref)) / np.max(np.abs(M_ref))))
-    print(f"  Exponential coarse-grid convergence in Q (n_Q=[4,6,8,12,16,24]): ||M_eff-M_ref||/||M_ref|| = {[f'{e:.2e}' for e in err_Ms]}")
+    print(f"  Exponential Gauss-Legendre energy-quadrature convergence in Q (n_Q=[4,6,8,12,16,24]): ||M_eff-M_ref||/||M_ref|| = {[f'{e:.2e}' for e in err_Ms]}")
     assert err_Ms[-1] < 1e-8
 
     Df_phQ, _, _ = solve_full_PQ(1.0, include_ph_in_Q=True)
@@ -1258,16 +1382,147 @@ def verify_theorem_2():
     print(f"  Phonon-leakage bound (K^ph extending into Q at E_W=1.0 eV): rel gap shift = {leak:.2e} (analytic scale lambda*w_ph/(pi*E_W) = {ana_leak:.2e})")
     assert leak < 2.0 * ana_leak
 
-    H2b = lambda k: np.array([[-1.5 * np.cos(k), 0.7 * (1.0 + 0.3 * np.exp(1j * k))], [0.7 * (1.0 + 0.3 * np.exp(-1j * k)), 2.2 - 1.2 * np.cos(k)]])
-    _, u0 = np.linalg.eigh(H2b(1.2))
-    ov_r = [abs(np.vdot(u0[:, 0], np.linalg.eigh(H2b(1.2 + dq))[1][:, 1])) ** 2 / dq**2 for dq in [1e-2, 1e-3, 1e-4, 1e-5]]
-    print(f"  Inter-window W^C_{{PQ}} Bloch orthogonality |<u_0(k)|u_1(k+q)>|^2/q^2: {[f'{r:.6f}' for r in ov_r]} (finite limit)")
-    assert (max(ov_r) - min(ov_r)) / ov_r[-1] < 1e-2
+    # (C) Window-Edge vs Interior Buffer & Band-Isolated q->0 Analysis of W^C_{PQ}(q, i*w1 != 0)
+    # 3D 2-band periodic Bloch Hamiltonian: band 0 metallic crossing E_F & E_W=1.0 eV; band 1 gapped high-energy
+    a3 = 3.5
+    Omega3 = a3**3
+    w1_3 = 2.0 * np.pi * KB_EV * 5.0
+    eps_inf3, Omega_p3, vF3 = 2.0, 10.0, 8.0
+    qTF3 = np.sqrt(3.0) * Omega_p3 / vF3
+
+    def H_3d_2b(k):
+        kx, ky, kz = k[0] * a3, k[1] * a3, k[2] * a3
+        d0 = -0.9 * (np.cos(kx) + np.cos(ky) + 0.5 * np.cos(kz))
+        d1 = 6.0 - 0.5 * (np.cos(kx) + np.cos(ky) + 0.5 * np.cos(kz))
+        v01 = 0.45 * (1.0 + 0.4 * np.exp(1j * kx) + 0.3 * np.exp(1j * ky) + 0.2 * np.exp(1j * kz))
+        return np.array([[d0, v01], [np.conj(v01), d1]], dtype=np.complex128)
+
+    def W_dyn_3d_q(q_vec):
+        q = float(np.linalg.norm(q_vec))
+        u = w1_3 / (q * vF3)
+        F = (1.0 / (3.0 * u**2) - 1.0 / (5.0 * u**4)) if u > 1e3 else (1.0 - u * np.arctan(1.0 / u))
+        return (4.0 * np.pi * E2_EV_A / Omega3) / (q**2 * (eps_inf3 + (qTF3**2 / q**2) * F))
+
+    k0_3 = np.array([0.4, 0.3, 0.2]) / a3
+    _, u0_3 = np.linalg.eigh(H_3d_2b(k0_3))
+    ib_x = [abs(np.vdot(u0_3[:, 0], np.linalg.eigh(H_3d_2b(k0_3 + qm * np.array([1.0, 0.0, 0.0])))[1][:, 1])) ** 2 * W_dyn_3d_q(qm * np.array([1.0, 0.0, 0.0])) for qm in [1e-4, 1e-5, 1e-6]]
+    ib_z = [abs(np.vdot(u0_3[:, 0], np.linalg.eigh(H_3d_2b(k0_3 + qm * np.array([0.0, 0.0, 1.0])))[1][:, 1])) ** 2 * W_dyn_3d_q(qm * np.array([0.0, 0.0, 1.0])) for qm in [1e-4, 1e-5, 1e-6]]
+    print(f"  Band-isolated interband (0->1) |<u0|u1>|^2 W(q,iw1) at q=[1e-4,1e-5,1e-6]: x-hat={[f'{v:.3e}' for v in ib_x]}, z-hat={[f'{v:.3e}' for v in ib_z]} (bounded O(q^0) directional limit, no 1/q^2 divergence)")
+    assert abs(ib_x[-1] - ib_x[-2]) / ib_x[-1] < 1e-2 and abs(ib_z[-1] - ib_z[-2]) / ib_z[-1] < 1e-2 and ib_x[-1] / ib_z[-1] > 2.0
+
+    ky_f, kz_f = 2.2 / a3, 2.0 / a3
+    e0_kx = lambda kx: float(np.linalg.eigh(H_3d_2b(np.array([kx, ky_f, kz_f])))[0][0])
+    E_W_ed, E_in_ed = 1.0, 0.5
+    kx_edge = brentq(lambda kx: e0_kx(kx) - E_W_ed, 0.0, np.pi / a3)
+    kx_in = brentq(lambda kx: e0_kx(kx) - E_in_ed, 0.0, kx_edge)
+    g1_v = np.linspace(0.0, np.pi / a3, 30)
+    vmax_3 = 0.0
+    for gx in g1_v:
+        for gy in g1_v[:15]:
+            de = (np.linalg.eigh(H_3d_2b(np.array([gx + 1e-5, gy, 0.0])))[0][0] - np.linalg.eigh(H_3d_2b(np.array([gx - 1e-5, gy, 0.0])))[0][0]) / 2e-5
+            vmax_3 = max(vmax_3, abs(de))
+    vmax_3 *= np.sqrt(3.0)
+    edge_W, edge_ov = [], []
+    for delta in [1e-2, 1e-3, 1e-4, 1e-5]:
+        kxp = brentq(lambda kx: e0_kx(kx) - (E_W_ed - delta), 0.0, kx_edge)
+        kxq = brentq(lambda kx: e0_kx(kx) - (E_W_ed + delta), kx_edge, np.pi / a3)
+        _, up = np.linalg.eigh(H_3d_2b(np.array([kxp, ky_f, kz_f])))
+        _, uq = np.linalg.eigh(H_3d_2b(np.array([kxq, ky_f, kz_f])))
+        ov2 = abs(np.vdot(up[:, 0], uq[:, 0])) ** 2
+        edge_ov.append(ov2)
+        edge_W.append(ov2 * W_dyn_3d_q(np.array([kxq - kxp, 0.0, 0.0])))
+    slope_edge = np.log(edge_W[-1] / edge_W[-2]) / np.log(10.0)
+    q_min_act, q_min_bnd = kx_edge - kx_in, (E_W_ed - E_in_ed) / vmax_3
+    print(f"  Band-crossing edge (delta=[1e-2..1e-5] eV): |<u0|u0>|^2->{edge_ov[-1]:.6f}, W(q,iw1)={[f'{v:.2e}' for v in edge_W]} eV (diverges as delta^-{slope_edge:.2f}, exact 1/q^2)")
+    print(f"  Strict interior buffer P_in (E_in={E_in_ed} < E_W={E_W_ed} eV): min |q|={q_min_act:.4f} >= (E_W-E_in)/v_max={q_min_bnd:.4f} A^-1 > 0")
+    assert abs(slope_edge - 2.0) < 0.05 and edge_ov[-1] > 0.999999 and q_min_act >= q_min_bnd > 0.0
+
+    # (D) Genuine Coarse Brillouin-Zone k-Grid Convergence of Q-Space Schur Downfolding (2D periodic crystal, Nk x Nk)
+    W_harm = np.diag([0.45, 0.12, 0.12, 0.12, 0.12])
+
+    def eval_schur_kgrid(Nk, mode, single_wn=None):
+        kf = 2.0 * np.pi * np.arange(Nk) / Nk
+        KX, KY = np.meshgrid(kf, kf, indexing="ij")
+        kx, ky = KX.ravel(), KY.ravel()
+        Psi = np.column_stack([np.ones_like(kx), np.cos(kx), np.sin(kx), np.cos(ky), np.sin(ky)])
+        if mode == "band_isolated":
+            eps_k = 3.2 - 0.8 * (np.cos(kx) + np.cos(ky))
+            chi_Q = np.ones_like(eps_k)
+        else:
+            eps_k = -1.5 * (np.cos(kx) + np.cos(ky))
+            if mode == "sharp_cutoff":
+                chi_Q = (np.abs(eps_k) > 1.0).astype(float)
+            elif mode == "smooth_rational":
+                chi_Q = (eps_k**4) / (eps_k**4 + 1.0)
+            else:
+                raise ValueError(mode)
+        if single_wn is not None:
+            pi_k = chi_Q / (single_wn**2 + eps_k**2)
+        else:
+            ae = np.abs(eps_k)
+            pi_k = chi_Q * np.where(ae > 1e-12, np.tanh(0.5 * beta * ae) / (2.0 * np.maximum(ae, 1e-12)), 0.25 * beta)
+        P_Q = (Psi.T * (pi_k / (Nk * Nk))) @ Psi
+        return np.linalg.solve(np.eye(5) + W_harm @ P_Q, W_harm), Psi, pi_k
+
+    # Cross-check harmonic Woodbury Schur vs brute-force dense 144x144 k-space Schur & exact 2-band Tc eigenvalue at Nk=12
+    W_h12, Psi12, pi12 = eval_schur_kgrid(12, "smooth_rational")
+    W_dn12 = Psi12 @ W_harm @ Psi12.T
+    W_eff_dn12 = np.linalg.solve(np.eye(144) + W_dn12 * (pi12 / 144.0)[None, :], W_dn12)
+    dn_err = float(np.max(np.abs(W_eff_dn12 - Psi12 @ W_h12 @ Psi12.T)) / np.max(np.abs(W_eff_dn12)))
+
+    kf12 = 2.0 * np.pi * np.arange(12) / 12
+    KX12, KY12 = np.meshgrid(kf12, kf12, indexing="ij")
+    eP12 = -1.5 * (np.cos(KX12.ravel()) + np.cos(KY12.ravel()))
+    eQ12 = 3.2 - 0.8 * (np.cos(KX12.ravel()) + np.cos(KY12.ravel()))
+    aeP12 = np.abs(eP12)
+    beta_5k = 1.0 / (KB_EV * 5.0)
+    piP12 = np.where(aeP12 > 1e-12, np.tanh(0.5 * beta_5k * aeP12) / (2.0 * np.maximum(aeP12, 1e-12)), 0.25 * beta_5k) / 144.0
+    piQ12 = (np.tanh(0.5 * beta_5k * np.abs(eQ12)) / (2.0 * np.abs(eQ12))) / 144.0
+    sqP12, sqQ12 = np.sqrt(piP12), np.sqrt(piQ12)
+    Kph12 = 0.8 * np.ones((144, 144))
+    M_2b_sym = np.block([
+        [sqP12[:, None] * (Kph12 - W_dn12) * sqP12[None, :], -sqP12[:, None] * W_dn12 * sqQ12[None, :]],
+        [-sqQ12[:, None] * W_dn12 * sqP12[None, :], -sqQ12[:, None] * W_dn12 * sqQ12[None, :]],
+    ])
+    lam_k_f = float(np.max(np.linalg.eigvalsh(0.5 * (M_2b_sym + M_2b_sym.T))))
+    W_ef_l = lam_k_f * np.linalg.solve(lam_k_f * np.eye(144) + W_dn12 * piQ12[None, :], W_dn12)
+    M_2b_d = sqP12[:, None] * (Kph12 - W_ef_l) * sqP12[None, :]
+    lam_k_d = float(np.max(np.linalg.eigvalsh(0.5 * (M_2b_d + M_2b_d.T))))
+    # Also verify exact smooth partition-of-unity Schur identity on single dispersive band at Nk=12
+    chiQ_s12 = (eP12**4) / (eP12**4 + 1.0)
+    chiP_s12 = 1.0 - chiQ_s12
+    gph12 = np.exp(-(eP12 / 0.25) ** 2)
+    Kph_s12 = 1.2 * np.outer(gph12, gph12)
+    M_pu_f = sqP12[:, None] * (Kph_s12 - W_dn12) * sqP12[None, :]
+    lam_pu_f = float(np.max(np.linalg.eigvalsh(0.5 * (M_pu_f + M_pu_f.T))))
+    W_ef_pu = lam_pu_f * np.linalg.solve(lam_pu_f * np.eye(144) + W_dn12 * (chiQ_s12 * piP12)[None, :], W_dn12)
+    M_pu_ex = (np.eye(144) - (W_ef_pu / lam_pu_f) * (chiQ_s12 * piP12)[None, :]) @ Kph_s12 * piP12[None, :] - W_ef_pu * (chiP_s12 * piP12)[None, :]
+    lam_pu_ex = float(np.max(np.linalg.eigvals(M_pu_ex).real))
+    print(f"  2D BZ k-grid Schur checks (12x12): Woodbury vs dense 144x144 err={dn_err:.2e} | 2-band eig diff={abs(lam_k_d-lam_k_f)/abs(lam_k_f):.2e} | smooth-PU exact eig diff={abs(lam_pu_ex-lam_pu_f)/abs(lam_pu_f):.2e}")
+    assert dn_err < 1e-14 and abs(lam_k_d - lam_k_f) / abs(lam_k_f) < 1e-13 and abs(lam_pu_ex - lam_pu_f) / abs(lam_pu_f) < 1e-13
+
+    Nks_bz = [4, 6, 8, 12, 16, 24]
+    bz_errs = {}
+    for key, desc, swn in [
+        ("band_isolated", "Band-isolated gapped Q (eps in [1.6,4.8] eV, T=0.5K)", None),
+        ("sharp_cutoff", "Band-crossing SHARP cutoff |eps|>1.0 eV (T=0.5K)", None),
+        ("smooth_rational", "Band-crossing SMOOTH partition e^4/(e^4+E_W^4) (T=0.5K)", None),
+        ("smooth_wn", "Band-crossing SMOOTH partition at wn=1e-4 eV", 1e-4),
+    ]:
+        mode_k = "smooth_rational" if key == "smooth_wn" else key
+        W_r64, _, _ = eval_schur_kgrid(64, mode_k, single_wn=swn)
+        errs_k = [float(np.max(np.abs(eval_schur_kgrid(Nk, mode_k, single_wn=swn)[0] - W_r64)) / np.max(np.abs(W_r64))) for Nk in Nks_bz]
+        bz_errs[key] = errs_k
+        print(f"  BZ k-grid convergence Nk={Nks_bz} [{desc}]: {[f'{e:.2e}' for e in errs_k]}")
+    assert bz_errs["band_isolated"][-1] < 1e-15 and bz_errs["band_isolated"][2] < 1e-6
+    assert bz_errs["sharp_cutoff"][-1] > 1e-3
+    assert bz_errs["smooth_rational"][-1] < 2e-5 and bz_errs["sharp_cutoff"][-1] / bz_errs["smooth_rational"][-1] > 200.0
+    assert bz_errs["smooth_wn"][-1] < 2e-6
 
 
 # =============================================================================
 # SECTION 4: THEOREM 3 — PARITY-IR, BANDWIDTH-MATCHING, TIKHONOV FILTER,
-#            CAUSAL DLR-QR NNLS & DIRECT REAL-AXIS IR-SPECTRAL PROJECTION
+#            CAUSAL SOBOLEV H1-NNLS & DIRECT REAL-AXIS IR-SPECTRAL PROJECTION
 # =============================================================================
 
 def pade_thiele(z_in, f_in, z_eval):
@@ -1285,7 +1540,7 @@ def pade_thiele(z_in, f_in, z_eval):
 
 
 def verify_theorem_3():
-    print("\n=== [4] Theorem 3: Parity-Exact IR, Bandwidth Matching, Lehmann Tikhonov Filter, Causal DLR-QR & Direct Projection ===")
+    print("\n=== [4] Theorem 3: Canonical Parity-IR, Bandwidth Matching, Lehmann Tikhonov Filter, Causal H1-NNLS & Direct Projection ===")
     r_es = []
     for Lambda in [1e3, 1e4, 1e5, 1e6, 1e7]:
         wmax = 200.0
@@ -1294,8 +1549,8 @@ def verify_theorem_3():
         ir = ParityOrthogonalIR(beta=beta, wmax=wmax, eps=1e-10)
         n_unif = int(np.ceil(wmax / (2.0 * np.pi / beta)))
         r_es.append(ir.r_e)
-        print(f"  Lambda={Lambda:7.1e} (T={T_K:7.3f} K, 200 eV): r_e={ir.r_e:2d}, r_o={ir.r_o:2d}, r_b={ir.r_b:2d} | eq-cond=({ir.cond_tau_e_eq:3.1f},{ir.cond_matsu_e_eq:3.1f},{ir.cond_matsu_b_eq:3.1f}) | {n_unif/ir.r_e:8.1f}x compr")
-        assert ir.cond_tau_e_eq < 20.0 and ir.cond_matsu_e_eq < 20.0
+        print(f"  Lambda={Lambda:7.1e} (T={T_K:7.3f} K, 200 eV): r_e={ir.r_e:2d}, r_o={ir.r_o:2d}, r_b={ir.r_b:2d} | eq-cond=({ir.cond_tau_e_eq:4.2f},{ir.cond_matsu_e_eq:4.2f},{ir.cond_matsu_b_eq:4.2f}) | {n_unif/ir.r_e:8.1f}x compr")
+        assert ir.cond_tau_e_eq < 3.0 and ir.cond_matsu_e_eq < 3.0 and ir.cond_matsu_b_eq < 3.0
     assert all(9 <= d <= 14 for d in np.diff(r_es))
 
     # Bandwidth matching: 15 eV + 20 eV = 35 eV product support
@@ -1310,7 +1565,11 @@ def verify_theorem_3():
         print(f"  Bandwidth-matching {label:30s}: r_e={ir.r_e:2d}, max rel err = {err:.2e}")
     assert errs_bw[0] > 1e-4 and errs_bw[1] < 1e-7 and errs_bw[0] / errs_bw[1] > 5e3
 
-    # Lehmann Tikhonov spectral filter ablation (against independent eps=1e-12 reference)
+    # Lehmann Tikhonov spectral filter ablation (against independent eps=1e-12 reference):
+    # Compares both (i) legacy pivoted-QR collocation (where unfiltered high-l modes blow up erratically
+    # across BLAS kernels, and Tikhonov F_gamma stabilizes them) and (ii) canonical root/extrema IR
+    # collocation (where clean eigenvalues are already stable and F_gamma additionally damps non-Lehmann
+    # high-l noise perturbations by >10^4x while preserving physical accuracy to <2e-10).
     eps_P, w_P, eps_Q, w_Q = build_energy_quadrature(1.0, 50.0, n_P=36, n_Q=24)
     eps_a, w_a = np.concatenate([eps_P, eps_Q]), np.concatenate([w_P, w_Q])
     g_a = 1.0 / np.sqrt(1.0 + (eps_a / 15.0) ** 2)
@@ -1321,52 +1580,76 @@ def verify_theorem_3():
     eig_ref = float(np.max(np.linalg.eigvals(-(0.8 * ir_ref.static_sum_matrix_even() - 0.4 * ir_ref.conv_matrix_even(Dp_ref)) * Pi_ref[None, :]).real))
     print(f"  Tikhonov filter reference physical eigenvalue (wmax=250, eps=1e-12): {eig_ref:.7f}")
 
-    raw_devs = []
+    pqr_raw_devs = []
     for wm, ep in [(100.0, 1e-9), (200.0, 1e-9), (200.0, 1e-10)]:
-        ir_s = ParityOrthogonalIR(beta=beta_05, wmax=wm, eps=ep)
+        # (i) Legacy pivoted-QR collocation: shows why unfiltered pivoted-QR produces BLAS-sensitive spurious modes
+        ir_pqr = ParityOrthogonalIR(beta=beta_05, wmax=wm, eps=ep, sampling="pivoted_qr")
+        Pi_p = np.sum((w_a * g_a**2)[:, None] / (ir_pqr.wn_e[None, :] ** 2 + eps_a[:, None] ** 2), axis=0)
+        Dp_p = 18.0**2 / (ir_pqr.nu_b**2 + 18.0**2)
+        top_pqr_raw = float(np.max(np.linalg.eigvals(-(0.8 * ir_pqr.static_sum_matrix_even(0.0) - 0.4 * ir_pqr.conv_matrix_even(Dp_p, 0.0)) * Pi_p[None, :]).real))
+        top_pqr_flt = float(np.max(np.linalg.eigvals(-(0.8 * ir_pqr.static_sum_matrix_even() - 0.4 * ir_pqr.conv_matrix_even(Dp_p)) * Pi_p[None, :]).real))
+        pqr_raw_devs.append(abs(top_pqr_raw - eig_ref))
+
+        # (ii) Canonical singular-function root/extrema collocation + Tikhonov filter
+        ir_s = ParityOrthogonalIR(beta=beta_05, wmax=wm, eps=ep, sampling="canonical")
         Pi_s = np.sum((w_a * g_a**2)[:, None] / (ir_s.wn_e[None, :] ** 2 + eps_a[:, None] ** 2), axis=0)
-        Dp = 18.0**2 / (ir_s.nu_b**2 + 18.0**2)
-        top_raw = float(np.max(np.linalg.eigvals(-(0.8 * ir_s.static_sum_matrix_even(0.0) - 0.4 * ir_s.conv_matrix_even(Dp, 0.0)) * Pi_s[None, :]).real))
-        C_f = ir_s.conv_matrix_even(Dp)
-        top_flt = float(np.max(np.linalg.eigvals(-(0.8 * ir_s.static_sum_matrix_even() - 0.4 * C_f) * Pi_s[None, :]).real))
+        Dp_s = 18.0**2 / (ir_s.nu_b**2 + 18.0**2)
+        C_f = ir_s.conv_matrix_even(Dp_s)
+        top_can_flt = float(np.max(np.linalg.eigvals(-(0.8 * ir_s.static_sum_matrix_even() - 0.4 * C_f) * Pi_s[None, :]).real))
         f_ev = 1.0 / (ir_s.wn_e**2 + 4.0)
         ex_ev = (18.0 / 4.0) * 20.0 / (ir_s.wn_e**2 + 20.0**2)
         acc = float(np.max(np.abs(C_f @ f_ev - ex_ev)) / np.max(np.abs(ex_ev)))
-        raw_devs.append(abs(top_raw - eig_ref))
-        # Note: top_raw is intentionally environment/BLAS-dependent (spurious high-l collocation mode);
-        # only top_flt and acc are platform-invariant physical quantities!
-        print(f"  Tikhonov filter (wmax={wm:5.1f}, eps={ep:.0e}): UNFILTERED eig={top_raw:7.3f} (BLAS-sensitive spurious) -> FILTERED={top_flt:.7f} (err={abs(top_flt-eig_ref):.2e}), conv_acc={acc:.2e}")
-        assert abs(top_flt - eig_ref) < 1e-6 and acc < 100.0 * ep
-    assert max(raw_devs) > 1.0
+        # Non-Lehmann high-l mode attenuation test: inject unit last-mode perturbation c = e_{r-1}
+        c_hi = np.zeros(ir_s.r_e); c_hi[-1] = 1.0
+        f_hi = ir_s.U_matsu_e @ c_hi
+        amp_raw = float(np.linalg.norm(ir_s.U_matsu_e_inv @ (ir_s.conv_matrix_even(Dp_s, 0.0) @ f_hi)))
+        amp_flt = float(np.linalg.norm(ir_s.U_matsu_e_inv @ (C_f @ f_hi)))
+        print(f"  Tikhonov (wmax={wm:5.1f}, eps={ep:.0e}): pQR raw={top_pqr_raw:7.3f}->flt={top_pqr_flt:.7f} | Canon flt={top_can_flt:.7f} (err={abs(top_can_flt-eig_ref):.2e}), conv_acc={acc:.2e}, hi-l damp={amp_raw/max(amp_flt,1e-30):.1e}x")
+        assert abs(top_pqr_flt - eig_ref) < 1e-6 and abs(top_can_flt - eig_ref) < 1e-6 and acc < 100.0 * ep and amp_raw / max(amp_flt, 1e-30) > 1e3
+    assert max(pqr_raw_devs) > 1.0
 
-    # Causal DLR-QR NNLS real-axis continuation vs 30-pt Padé across a 25-seed noise ensemble on [0, 0.70] eV
+    # Strictly convex Sobolev H^1-regularized causal nonnegative real-axis continuation vs 30-pt Padé
+    # (Machine- & BLAS-kernel-invariant: zero pivoted QR, deterministic analytic log-grid, unique convex minimizer!)
     ir_qp = ParityOrthogonalIR(beta=1.0 / (KB_EV * 1.0), wmax=100.0, eps=1e-10)
     phi_inf = -1.20e-3
+    w_real, eta = np.linspace(0.0, 0.70, 46), 1e-3
+
+    # Test Case A: 5 discrete plasmon poles in [1.09, 18.0] eV
     poles_t = np.array([1.09, 1.35, 2.50, 12.0, 18.0])
     amps_t = np.array([0.28e-3, 0.14e-3, 0.08e-3, 0.15e-3, 0.35e-3])
-    phi_ex_fn = lambda z: phi_inf + sum(-A * Om * 0.5 * (1.0 / (z - Om) - 1.0 / (z + Om)) for Om, A in zip(poles_t, amps_t))
-    phi_c = phi_ex_fn(1j * ir_qp.wn_e).real
-    w_real, eta = np.linspace(0.0, 0.70, 46), 1e-3
-    phi_r_ex = phi_ex_fn(w_real + 1j * eta).real
-    dlr_c, np_c = ir_qp.eval_even_real_axis_causal_dlr(phi_c - phi_inf, w_real, eta=eta, reg=1e-6)
-    err_dc = float(np.max(np.abs((phi_inf + dlr_c.real) - phi_r_ex)) / np.max(np.abs(phi_r_ex)))
-    err_pc = float(np.max(np.abs(pade_thiele(1j * ir_qp.wn_e[:30], phi_c[:30], w_real + 1j * eta).real - phi_r_ex)) / np.max(np.abs(phi_r_ex)))
+    # Test Case B: Broadened continuous RPA-like plasmon continuum supported on [1.0, 35.0] eV
+    om_cont = np.geomspace(1.0, 35.0, 400)
+    d_om = np.gradient(om_cont)
+    rho_cont = (0.35 / np.pi) * (0.25 / ((om_cont - 1.5) ** 2 + 0.25**2)) + (0.65 / np.pi) * (2.0 / ((om_cont - 16.0) ** 2 + 2.0**2))
+    amps_cont = rho_cont * d_om
+    amps_cont *= 1.0e-3 / np.sum(amps_cont)
 
-    errs_dn, errs_dn0, errs_pn = [], [], []
-    for seed in range(25):
-        rng = np.random.default_rng(1000 + seed)
-        phi_n = phi_c + rng.normal(0.0, 1e-5 * np.max(np.abs(phi_c)), size=len(ir_qp.wn_e))
-        dlr_n, _ = ir_qp.eval_even_real_axis_causal_dlr(phi_n - phi_inf, w_real, eta=eta, reg=1e-6)
-        errs_dn.append(float(np.max(np.abs((phi_inf + dlr_n.real) - phi_r_ex)) / np.max(np.abs(phi_r_ex))))
-        errs_dn0.append(float(abs((phi_inf + dlr_n.real[0]) - phi_r_ex[0]) / abs(phi_r_ex[0])))
-        errs_pn.append(float(np.max(np.abs(pade_thiele(1j * ir_qp.wn_e[:30], phi_n[:30], w_real + 1j * eta).real - phi_r_ex)) / np.max(np.abs(phi_r_ex))))
-    med_dn, max_dn, med_dn0 = float(np.median(errs_dn)), float(np.max(errs_dn)), float(np.median(errs_dn0))
-    med_pn = float(np.median(errs_pn))
-    med_ratio = float(np.median(np.array(errs_pn) / np.array(errs_dn)))
-    print(f"  Causal DLR-QR NNLS vs Padé [0, 0.70] eV (25 seeds, 1e-5 noise):")
-    print(f"    Clean: DLR-QR={err_dc:.2e} ({np_c} active poles), Padé={err_pc:.2e}")
-    print(f"    Noisy: DLR-QR med={med_dn:.2e}, max={max_dn:.2e} (w=0 med={med_dn0:.2e}) | Padé med={med_pn:.2e} ({med_ratio:.1f}x median gain)")
-    assert err_dc < 1.2e-2 and med_dn < 1.2e-2 and max_dn < 1.5e-2 and med_dn0 < 1e-4 and med_ratio > 50.0
+    for case_lbl, pt, at, max_c_lim, max_n_lim, min_gain in [
+        ("5-pole [1.09..18] eV", poles_t, amps_t, 1.2e-2, 1.5e-2, 70.0),
+        ("Broadened continuum [1.0..35] eV", om_cont, amps_cont, 1.0e-2, 5.0e-2, 40.0),
+    ]:
+        phi_ex_fn = lambda z: phi_inf + np.sum((-at[None, :] * pt[None, :] * 0.5) * (1.0 / (z[:, None] - pt[None, :]) - 1.0 / (z[:, None] + pt[None, :])), axis=1)
+        phi_c = phi_ex_fn(1j * ir_qp.wn_e).real
+        phi_r_ex = phi_ex_fn(w_real + 1j * eta).real
+        h1_c, np_c = ir_qp.eval_even_real_axis_causal_h1_nnls(phi_c - phi_inf, w_real, eta=eta)
+        err_dc = float(np.max(np.abs((phi_inf + h1_c.real) - phi_r_ex)) / np.max(np.abs(phi_r_ex)))
+        err_pc = float(np.max(np.abs(pade_thiele(1j * ir_qp.wn_e[:30], phi_c[:30], w_real + 1j * eta).real - phi_r_ex)) / np.max(np.abs(phi_r_ex)))
+
+        errs_dn, errs_dn0, errs_pn = [], [], []
+        for seed in range(25):
+            rng = np.random.default_rng(1000 + seed)
+            phi_n = phi_c + rng.normal(0.0, 1e-5 * np.max(np.abs(phi_c)), size=len(ir_qp.wn_e))
+            h1_n, _ = ir_qp.eval_even_real_axis_causal_h1_nnls(phi_n - phi_inf, w_real, eta=eta)
+            errs_dn.append(float(np.max(np.abs((phi_inf + h1_n.real) - phi_r_ex)) / np.max(np.abs(phi_r_ex))))
+            errs_dn0.append(float(abs((phi_inf + h1_n.real[0]) - phi_r_ex[0]) / abs(phi_r_ex[0])))
+            errs_pn.append(float(np.max(np.abs(pade_thiele(1j * ir_qp.wn_e[:30], phi_n[:30], w_real + 1j * eta).real - phi_r_ex)) / np.max(np.abs(phi_r_ex))))
+        med_dn, max_dn, med_dn0 = float(np.median(errs_dn)), float(np.max(errs_dn)), float(np.median(errs_dn0))
+        med_pn = float(np.median(errs_pn))
+        med_ratio = float(np.median(np.array(errs_pn) / np.array(errs_dn)))
+        print(f"  Causal H1-NNLS vs Padé [{case_lbl}] on [0, 0.70] eV (25 seeds, 1e-5 noise):")
+        print(f"    Clean: H1-NNLS={err_dc:.2e} ({np_c} active nodes), Padé={err_pc:.2e}")
+        print(f"    Noisy: H1-NNLS med={med_dn:.2e}, max={max_dn:.2e} (w=0 med={med_dn0:.2e}) | Padé med={med_pn:.2e} ({med_ratio:.1f}x median gain)")
+        assert err_dc < max_c_lim and med_dn < max_c_lim and max_dn < max_n_lim and med_dn0 < 1e-4 and med_ratio > min_gain
 
     # Direct Real-Axis IR-Spectral Projection (no analytic continuation!) on [0, 0.90] eV
     E0, wp_d, eta_d = 0.50, 1.09, 0.05

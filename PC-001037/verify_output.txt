@@ -1,41 +1,40 @@
-====================================================================================
-PC-001037 VERIFICATION SUITE (REVISED): 3+1D SU(3) QCD REAL-TIME STRING BREAKING
-====================================================================================
+========================================================================================
+PC-001037 VERIFICATION SUITE (ROUND 2): 3+1D SU(3) QCD REAL-TIME STRING BREAKING
+========================================================================================
 [Test 1] SU(3) Lie algebra, Lemma 1, 3D shell-drift norm, & Biedenharn-Louck CGs
   PASS: Tr/C2 err <= 2.22e-16; Lemma 1 exact (s=0..50);
         Exact 3D Peter-Weyl norm ||P_R' M_Tr(U) P_R|| = 1.000000 (3->6), 1.000000 (6->10);
-        Parity identity err=0.00e+00, phase identity err=0.00e+00 => chi* = 8/(a g^2) + 3 Nf/(4a);
+        Parity err=0.00e+00, phase err=0.00e+00 => chi* = 8/(a g^2) + 3 Nf/(4a);
         SU(3) CG unitarity across 378 GT states (s<=5): max_err=4.44e-16;
         Kan-Nam Table 7 I_11 typo (missing Om3p+6) unitarity violation: 0.9762
 
-[Test 2] Smeared Wilson line, FPAA vacuum-reflection proof, & integer Casimir accumulator
-  PASS: 3-step Stout unitarity=1.50e-15, det=1.35e-15, cov=1.47e-15;
-        3-step Linear APE cov=4.73e-16; <r_perp^2> = alpha*n_sm*a^2 exact (<1e-13);
-        Color-ancilla dilation ||W_stout|Phi_sing>||=1 (err 4.44e-16), Gauss inv err=1.33e-15;
-        Gaussian tube LCU lambda_tube / (2 sqrt(pi) w_sm/a) = [1.0, 0.99999, 0.99999];
-        YLC FPAA (2K+1=13, delta=0.01, non-unit dev=1.281):
-          With vacuum reflection: fid=1.000000 >= 0.999900 (PASS)
-          Oblivious (no vac refl): fid=0.653937 (FAILS as expected -> vac reflection required);
-        Exact-integer Casimir accumulator phase identity err=2.90e-13
+[Test 2] Smeared Wilson line, Lemma 4 stout shell-shift, FPAA vac-reflection, & accumulator
+  PASS: 3-step Stout unit=1.50e-15, det=1.35e-15, cov=1.47e-15;
+        Lemma 4: max ||Q_l||=0.3513 <= 0.6400; k0=1 shift=3d+1; k0=2 (d=10) shift=1560 = 15d^2+6d;
+        Color-ancilla ||W_stout|Phi_sing>||=1 (err 4.44e-16), Gauss inv err=1.33e-15;
+        Gaussian tube LCU lam_tube / (2 sqrt(pi) w_sm/a) = [1.0, 0.99999, 0.99999];
+        YLC FPAA (2K+1=13, delta=0.01): vac-refl fid=1.000000 (PASS) vs oblivious fid=0.653937 (FAIL);
+        Exact-integer Casimir accumulator phase err=2.90e-13
 
-[Test 3] Corrected Theorem 1A (4 chi t sqrt(x^2-1)) & Prop 1B perturbative estimate
-  g=1.5 (E_gs=2.59590, chi_eff=0.82507 <= 0.88889):
-    s_max=1: dyn_err=2.137e-02 <= Thm1A_corr=1.312e+00 | gs_err=6.476e-03 (Prop1B_LO_est=2.344e-02)
-    s_max=3: dyn_err=2.590e-05 <= Thm1A_corr=6.975e-02 | gs_err=5.015e-06 (Prop1B_LO_est=2.583e-05)
-    s_max=5: dyn_err=6.537e-09 <= Thm1A_corr=7.755e-04 | gs_err=1.029e-09 (Prop1B_LO_est=6.414e-09)
-    s_max=7: dyn_err=5.136e-13 <= Thm1A_corr=3.737e-06 | gs_err=7.936e-14 (Prop1B_LO_est=5.606e-13)
-  g=1.0 (E_gs=5.03971, chi_eff=1.85640 <= 2.00000):
-    s_max=1: dyn_err=2.517e-01 <= Thm1A_corr=3.182e+00 | gs_err=1.933e-01 (Prop1B_LO_est=2.062e+00)
-    s_max=3: dyn_err=1.108e-02 <= Thm1A_corr=1.398e+00 | gs_err=3.915e-03 (Prop1B_LO_est=1.350e-01)
-    s_max=5: dyn_err=1.318e-04 <= Thm1A_corr=8.737e-02 | gs_err=2.124e-05 (Prop1B_LO_est=1.214e-03)
-    s_max=7: dyn_err=5.157e-07 <= Thm1A_corr=2.221e-03 | gs_err=4.311e-08 (Prop1B_LO_est=3.310e-06)
-  g=0.6 (E_gs=6.96621, chi_eff=5.15666 <= 5.55556):
-    s_max=1: dyn_err=1.205e+00 <= Thm1A_corr=8.839e+00 | gs_err=1.031e+00 (Prop1B_LO_est=1.000e+00)
-    s_max=3: dyn_err=6.153e-01 <= Thm1A_corr=8.839e+00 | gs_err=4.205e-01 (Prop1B_LO_est=1.000e+00)
-    s_max=5: dyn_err=1.454e-01 <= Thm1A_corr=8.839e+00 | gs_err=7.273e-02 (Prop1B_LO_est=6.957e+00)
-    s_max=7: dyn_err=1.729e-02 <= Thm1A_corr=3.182e+00 | gs_err=5.237e-03 (Prop1B_LO_est=2.959e+00)
-  PASS: Corrected Thm 1A optimization exact (max_err=2.13e-13), holds strictly for all g, s_max=1..7;
-        Prop 1B leading-order perturbative estimate reproduces single-plaquette eigenstate decay.
+[Test 3] Theorem 1A, Lemma 3 (symmetries + variational), Prop 3B (pure-gauge), & fermion twist
+  g=1.5 (E_gs=2.59590, <C2>=0.0168<=3/g^4=0.593, chi_eff=0.82507):
+    s_max=1: dyn_err=2.137e-02 <= Thm1A=1.312e+00 | gs_err=6.476e-03 (Prop1B_LO=2.344e-02)
+    s_max=3: dyn_err=2.590e-05 <= Thm1A=6.975e-02 | gs_err=5.015e-06 (Prop1B_LO=2.583e-05)
+    s_max=5: dyn_err=6.537e-09 <= Thm1A=7.755e-04 | gs_err=1.029e-09 (Prop1B_LO=6.414e-09)
+    s_max=7: dyn_err=5.136e-13 <= Thm1A=3.737e-06 | gs_err=7.936e-14 (Prop1B_LO=5.606e-13)
+  g=1.0 (E_gs=5.03971, <C2>=0.5074<=3/g^4=3.000, chi_eff=1.85640):
+    s_max=1: dyn_err=2.517e-01 <= Thm1A=3.182e+00 | gs_err=1.933e-01 (Prop1B_LO=2.062e+00)
+    s_max=3: dyn_err=1.108e-02 <= Thm1A=1.398e+00 | gs_err=3.915e-03 (Prop1B_LO=1.350e-01)
+    s_max=5: dyn_err=1.318e-04 <= Thm1A=8.737e-02 | gs_err=2.124e-05 (Prop1B_LO=1.214e-03)
+    s_max=7: dyn_err=5.157e-07 <= Thm1A=2.221e-03 | gs_err=4.311e-08 (Prop1B_LO=3.310e-06)
+  g=0.6 (E_gs=6.96621, <C2>=4.1089<=3/g^4=23.148, chi_eff=5.15666):
+    s_max=1: dyn_err=1.205e+00 <= Thm1A=8.839e+00 | gs_err=1.031e+00 (Prop1B_LO=1.000e+00)
+    s_max=3: dyn_err=6.153e-01 <= Thm1A=8.839e+00 | gs_err=4.205e-01 (Prop1B_LO=1.000e+00)
+    s_max=5: dyn_err=1.454e-01 <= Thm1A=8.839e+00 | gs_err=7.273e-02 (Prop1B_LO=6.957e+00)
+    s_max=7: dyn_err=1.729e-02 <= Thm1A=3.182e+00 | gs_err=5.237e-03 (Prop1B_LO=2.959e+00)
+  PASS: Thm 1A opt err=2.13e-13; Lemma 3 staggered symmetries exact (V_d T_d C & R_fwd);
+        Prop 3B 3D pure-gauge (N_f=0) gap-free tail < 1e-15 at m=33 (g=1.00), m=42 (g=0.85);
+        N_f>0 obstruction check: Z_3 Polyakov-twist det^2 imag = -126.95 != 0.
 
 [Test 4] Exact 4-site 3-link SU(3) dynamical-quark real-time string breaking
   PASS: Exact Gauss-law singlets: 50 (vac), 114 (Q-Qbar), max ||Q_tot^a B_str||=2.36e-14;
@@ -52,54 +51,95 @@ PC-001037 VERIFICATION SUITE (REVISED): 3+1D SU(3) QCD REAL-TIME STRING BREAKING
         g=0.85, Nf=2: v_LR_centered=121.064 c (mu*=2.1813) vs uncentered=159.241 c
         g=0.80, Nf=2: v_LR_centered=135.778 c (mu*=2.1729) vs uncentered=179.039 c
 
-[Test 6] 3D chromoelectric energy-density variance: Bare (a^-5) vs Field-Flowed (a^0)
-  PASS: Bare d(log Var)/d(log a) = -5.001 (theory -5.000);
-        Field-flowed (r_s=0.25 fm) slope = -0.058 (theory 0.000, UV-finite);
-        At a=0.05 fm: Var_bare=7.681e+06 fm^-8 vs Var_flow=75.29 fm^-8 (1.02e+05x variance reduction -> 319.4x QME speedup)
+[Test 6] Free-field vacuum variance (bare vs flowed) & observable-error bounds (Point 2)
+  PASS: Free-field VACUUM (g->0, 8-copy Maxwell; NOT interacting string state):
+        Bare slope=-5.001 (-5.000) vs Flowed slope=-0.058 (0.000);
+        At a=0.05 fm: Var_bare=7.681e+06 vs Var_flow=75.29 fm^-8 (1.02e+05x -> 319.4x QME ratio);
+        Unsubtracted free-field flowed vac <O_E>: 401.6 (a=0.10), 411.3 (a=0.05) fm^-4;
+        Positive-op bound max ratio=0.2535 <= 1; band-2 cross-shell max=0.9998 <= 5;
+        Round-1 eps=2.5e-3 quadratic obs shift eps^2*||O_E||: 6.26e+03 (Lam=446), 4.41e+05 (Lam=1103) fm^-4 >> 0.25!
 
-[Test 7] Proven-cutoff, like-for-like, & vacuum-reflection resource tables
-  7a. Theorem 1A proven cutoffs (Nf=2, Lam_0=1):
-    Vol-scale L=100, t=1fm        : chi*= 95.0/fm | Proven(arccosh) Lam= 246(Q= 8) | Closed-form(e^2) Lam= 703(Q=10) | Prev loose Lam=1553(Q=11)
-    Vol-scale L=1000, t=1fm       : chi*= 95.0/fm | Proven(arccosh) Lam= 255(Q= 8) | Closed-form(e^2) Lam= 703(Q=10) | Prev loose Lam=1553(Q=11)
-    Phys a=0.10 fm, L=50, t=2fm   : chi*= 95.0/fm | Proven(arccosh) Lam= 446(Q= 9) | Closed-form(e^2) Lam=1405(Q=11) | Prev loose Lam=3105(Q=12)
-    Phys a=0.05 fm, L=100, t=2fm  : chi*=251.5/fm | Proven(arccosh) Lam=1103(Q=11) | Closed-form(e^2) Lam=3718(Q=12) | Prev loose Lam=8252(Q=14)
+[Test 7] Strictly like-for-like volume scaling (s<=1 state-vector eps=1e-3) & Q^2 vs Q^3
+  [HAM-T mode: accumulator]
+    Crossovers L* (same oracle): FE(Q=8,s<=1)=54, Irrep(B<=6)=52, Irrep(B<=9)=54
+    L=  10 (l_B=10, Lam_s1=236): FE(Q=8) G=3.80e+15 H=3.80e+15 (   1.00x) | Irrep(B<=6) G=1.82e+13 H=1.82e+13 (   1.00x, FE4/I6=135.0x) | Irrep(B<=9) G=2.05e+14 H=2.05e+14 (   1.00x)
+    L=  50 (l_B=26, Lam_s1=243): FE(Q=8) G=6.78e+19 H=8.23e+19 (   0.82x) | Irrep(B<=6) G=3.63e+17 H=4.05e+17 (   0.90x, FE4/I6=132.8x) | Irrep(B<=9) G=1.95e+18 H=2.29e+18 (   0.85x)
+    L= 100 (l_B=28, Lam_s1=246): FE(Q=8) G=4.59e+21 H=8.66e+20 (   5.31x) | Irrep(B<=6) G=2.70e+19 H=4.36e+18 (   6.20x, FE4/I6=130.1x) | Irrep(B<=9) G=1.44e+20 H=2.42e+19 (   5.94x)
+    L= 300 (l_B=32, Lam_s1=250): FE(Q=8) G=3.64e+24 H=3.77e+22 (  96.68x) | Irrep(B<=6) G=2.46e+22 H=1.89e+20 ( 130.14x, FE4/I6=130.5x) | Irrep(B<=9) G=1.30e+23 H=1.03e+21 ( 126.42x)
+    L=1000 (l_B=34, Lam_s1=255): FE(Q=8) G=5.42e+27 H=1.81e+24 (3005.27x) | Irrep(B<=6) G=4.13e+25 H=9.14e+21 (4520.67x, FE4/I6=129.2x) | Irrep(B<=9) G=2.18e+26 H=4.95e+22 (4413.32x)
+    Volume slopes (L=300..1000, FE Q=8): Global=6.07 (~L^6) vs HHKL=3.21 (~L^3 polylog)
+  [HAM-T mode: rhodes_eq38]
+    Crossovers L* (same oracle): FE(Q=8,s<=1)=56, Irrep(B<=6)=66, Irrep(B<=9)=60
+    L=  10 (l_B=10, Lam_s1=236): FE(Q=8) G=6.38e+15 H=6.38e+15 (   1.00x) | Irrep(B<=6) G=5.34e+14 H=5.34e+14 (   1.00x, FE4/I6=  6.0x) | Irrep(B<=9) G=3.61e+15 H=3.61e+15 (   1.00x)
+    L=  50 (l_B=26, Lam_s1=243): FE(Q=8) G=1.24e+20 H=1.73e+20 (   0.72x) | Irrep(B<=6) G=1.33e+19 H=2.38e+19 (   0.56x, FE4/I6=  3.5x) | Irrep(B<=9) G=8.46e+19 H=1.47e+20 (   0.57x)
+    L= 100 (l_B=28, Lam_s1=246): FE(Q=8) G=8.68e+21 H=1.88e+21 (   4.63x) | Irrep(B<=6) G=1.02e+21 H=2.77e+20 (   3.69x, FE4/I6=  3.3x) | Irrep(B<=9) G=6.41e+21 H=1.70e+21 (   3.77x)
+    L= 300 (l_B=32, Lam_s1=250): FE(Q=8) G=7.19e+24 H=8.50e+22 (  84.56x) | Irrep(B<=6) G=9.81e+23 H=1.41e+22 (  69.38x, FE4/I6=  2.9x) | Irrep(B<=9) G=6.04e+24 H=8.54e+22 (  70.64x)
+    L=1000 (l_B=34, Lam_s1=255): FE(Q=8) G=1.14e+28 H=4.32e+24 (2635.19x) | Irrep(B<=6) G=1.74e+27 H=7.85e+23 (2213.57x, FE4/I6=  2.7x) | Irrep(B<=9) G=1.05e+28 H=4.75e+24 (2219.89x)
+    Volume slopes (L=300..1000, FE Q=8): Global=6.12 (~L^6) vs HHKL=3.26 (~L^3 polylog)
+  Asymptotic Q-exponent (accumulator): 1.994 (theory Q^2)
+  Asymptotic Q-exponent (rhodes_eq38): 2.999 (theory Q^3)
 
-  7b. Strictly like-for-like volume scaling (g=1.0, Nf=2, t=1.0 fm/c, a=0.10 fm, eps=1e-3):
-    [HAM-T mode: accumulator]
-      Crossovers L* (HHKL < Global, same oracle): FE(Q=8)=54, Irrep(B<=6)=52, Irrep(B<=9)=54
-      L=  10 (l_B=10): FE(Q=8,prov) G=3.80e+15 H=3.80e+15 (   1.00x) | FE(Q=4,heur) H=2.46e+15 (   1.00x) | Irrep(B<=6) G=1.82e+13 H=1.82e+13 (   1.00x, FE4/I6=135.0x) | Irrep(B<=9) G=2.05e+14 H=2.05e+14 (   1.00x, FE4/I9= 12.0x)
-      L=  50 (l_B=26): FE(Q=8,prov) G=6.78e+19 H=8.23e+19 (   0.82x) | FE(Q=4,heur) H=5.38e+19 (   0.82x) | Irrep(B<=6) G=3.63e+17 H=4.05e+17 (   0.90x, FE4/I6=132.8x) | Irrep(B<=9) G=1.95e+18 H=2.29e+18 (   0.85x, FE4/I9= 23.5x)
-      L= 100 (l_B=28): FE(Q=8,prov) G=4.59e+21 H=8.66e+20 (   5.31x) | FE(Q=4,heur) H=5.67e+20 (   5.31x) | Irrep(B<=6) G=2.70e+19 H=4.36e+18 (   6.20x, FE4/I6=130.1x) | Irrep(B<=9) G=1.44e+20 H=2.42e+19 (   5.94x, FE4/I9= 23.4x)
-      L= 300 (l_B=32): FE(Q=8,prov) G=3.64e+24 H=3.77e+22 (  96.68x) | FE(Q=4,heur) H=2.47e+22 (  96.78x) | Irrep(B<=6) G=2.46e+22 H=1.89e+20 ( 130.14x, FE4/I6=130.5x) | Irrep(B<=9) G=1.30e+23 H=1.03e+21 ( 126.42x, FE4/I9= 23.9x)
-      L=1000 (l_B=34): FE(Q=8,prov) G=5.42e+27 H=1.81e+24 (3005.27x) | FE(Q=4,heur) H=1.18e+24 (3008.75x) | Irrep(B<=6) G=4.13e+25 H=9.14e+21 (4520.67x, FE4/I6=129.2x) | Irrep(B<=9) G=2.18e+26 H=4.95e+22 (4413.32x, FE4/I9= 23.9x)
-      Volume slopes (L=300..1000, FE Q=8): Global=6.07 (~L^6) vs HHKL=3.21 (~L^3 polylog)
-    [HAM-T mode: rhodes_eq38]
-      Crossovers L* (HHKL < Global, same oracle): FE(Q=8)=56, Irrep(B<=6)=66, Irrep(B<=9)=60
-      L=  10 (l_B=10): FE(Q=8,prov) G=6.38e+15 H=6.38e+15 (   1.00x) | FE(Q=4,heur) H=3.20e+15 (   1.00x) | Irrep(B<=6) G=5.34e+14 H=5.34e+14 (   1.00x, FE4/I6=  6.0x) | Irrep(B<=9) G=3.61e+15 H=3.61e+15 (   1.00x, FE4/I9=  0.9x)
-      L=  50 (l_B=26): FE(Q=8,prov) G=1.24e+20 H=1.73e+20 (   0.72x) | FE(Q=4,heur) H=8.40e+19 (   0.74x) | Irrep(B<=6) G=1.33e+19 H=2.38e+19 (   0.56x, FE4/I6=  3.5x) | Irrep(B<=9) G=8.46e+19 H=1.47e+20 (   0.57x, FE4/I9=  0.6x)
-      L= 100 (l_B=28): FE(Q=8,prov) G=8.68e+21 H=1.88e+21 (   4.63x) | FE(Q=4,heur) H=9.10e+20 (   4.74x) | Irrep(B<=6) G=1.02e+21 H=2.77e+20 (   3.69x, FE4/I6=  3.3x) | Irrep(B<=9) G=6.41e+21 H=1.70e+21 (   3.77x, FE4/I9=  0.5x)
-      L= 300 (l_B=32): FE(Q=8,prov) G=7.19e+24 H=8.50e+22 (  84.56x) | FE(Q=4,heur) H=4.16e+22 (  86.36x) | Irrep(B<=6) G=9.81e+23 H=1.41e+22 (  69.38x, FE4/I6=  2.9x) | Irrep(B<=9) G=6.04e+24 H=8.54e+22 (  70.64x, FE4/I9=  0.5x)
-      L=1000 (l_B=34): FE(Q=8,prov) G=1.14e+28 H=4.32e+24 (2635.19x) | FE(Q=4,heur) H=2.10e+24 (2674.74x) | Irrep(B<=6) G=1.74e+27 H=7.85e+23 (2213.57x, FE4/I6=  2.7x) | Irrep(B<=9) G=1.05e+28 H=4.75e+24 (2219.89x, FE4/I9=  0.4x)
-      Volume slopes (L=300..1000, FE Q=8): Global=6.12 (~L^6) vs HHKL=3.26 (~L^3 polylog)
-    Asymptotic Q-exponent (accumulator): 1.994 (theory Q^2 = (log_2 Lambda)^2)
-    Asymptotic Q-exponent (rhodes_eq38): 2.999 (theory Q^3 = (log_2 Lambda)^3)
+[Test 8] Round-2 Prepared-State Truncation & Observable-Controlled Budget (eps_E=0.25 fm^-4)
 
-  7c. Physical 3+1D QCD string-breaking resource budget (t=2.0 fm/c, R=1.5 fm, w_sm=r_s=0.25 fm, eps_each=2.5e-3):
-    --- a=0.10 fm (L=50, g=1.00, v_LR=89.9c) ---
-      Proven Thm1A: Lam=446 (Q=9) | Qubits: FE_prov=2.82e+07, FE_loose(Q=12)=3.72e+07, FE_heur(Q=4)=1.32e+07, Irrep(B<=6/9)=2.50e+06/2.75e+06
-      FPAA String Prep (lam_tube=8.86, K=32, 2K+1=65):
-        T_prep = 65 * T_vac + 1.76e+11 T (proven Q=9; loose Q=12: 3.16e+11 T; heur Q=4: 3.33e+10 T; R_0 refl=3.62e+09 T)
-      QME Readout: flowed=139 vs bare=7839 (56.4x); total U_vac calls=18,348 (or 556 U_vac + 8,896 R_Omega)
-      [accumulator] FE-Proven(Q= 9): Glob=1.47e+20, HHKL=1.78e+20 (G/H=0.82x, best=1.47e+20, l_B=26) | FE-Loose(Q=12): best=1.83e+20 | FE-Heur(Q=4): best=8.82e+19 (Prov/Heur=1.66x) | Irrep(B<=6,unprov): best=7.22e+17 | Irrep(B<=9,unprov): best=3.88e+18 (G/H=0.85x)
-      [rhodes_eq38] FE-Proven(Q= 9): Glob=2.83e+20, HHKL=4.01e+20 (G/H=0.71x, best=2.83e+20, l_B=26) | FE-Loose(Q=12): best=4.40e+20 | FE-Heur(Q=4): best=1.22e+20 (Prov/Heur=2.32x) | Irrep(B<=6,unprov): best=2.54e+19 | Irrep(B<=9,unprov): best=1.64e+20 (G/H=0.56x)
-    --- a=0.05 fm (L=100, g=0.85, v_LR=121.1c) ---
-      Proven Thm1A: Lam=1103 (Q=11) | Qubits: FE_prov=2.74e+08, FE_loose(Q=14)=3.46e+08, FE_heur(Q=5)=1.30e+08, Irrep(B<=6/9)=2.00e+07/2.20e+07
-      FPAA String Prep (lam_tube=17.72, K=63, 2K+1=127):
-        T_prep = 127 * T_vac + 1.09e+12 T (proven Q=11; loose Q=14: 1.76e+12 T; heur Q=5: 2.30e+11 T; R_0 refl=6.90e+10 T)
-      QME Readout: flowed=139 vs bare=44341 (319.0x); total U_vac calls=35,584 (or 556 U_vac + 17,514 R_Omega)
-      [accumulator] FE-Proven(Q=11): Glob=2.92e+22, HHKL=6.76e+21 (G/H=4.32x, best=6.76e+21, l_B=30) | FE-Loose(Q=14): best=8.24e+21 | FE-Heur(Q=5): best=3.94e+21 (Prov/Heur=1.72x) | Irrep(B<=6,unprov): best=2.80e+19 | Irrep(B<=9,unprov): best=1.64e+20 (G/H=4.88x)
-      [rhodes_eq38] FE-Proven(Q=11): Glob=6.83e+22, HHKL=1.87e+22 (G/H=3.66x, best=1.87e+22, l_B=30) | FE-Loose(Q=14): best=2.82e+22 | FE-Heur(Q=5): best=6.84e+21 (Prov/Heur=2.73x) | Irrep(B<=6,unprov): best=1.87e+21 | Irrep(B<=9,unprov): best=1.25e+22 (G/H=2.89x)
-  PASS: All proven-cutoff, like-for-like, FPAA vacuum-reflection, and asymptotic scaling checks passed.
-====================================================================================
-ALL 7 VERIFICATION MODULES PASSED (elapsed: 8.20 s)
-====================================================================================
+  === Benchmark: a=0.10 fm (L=50, g=1.00, v_LR=89.90c, B2=18.00, s_bar<=6.72) ===
+    Free-field VACUUM QME heuristic (NOT interacting bound):
+      Unsplit (eps_QME=0.25): 139 flowed vs 7839 bare (56.4x); Split (eps_QME=0.0625/term): 556 vs 31354 (56.4x)
+    [Regime I: COND GAP=2*m_pi (270 MeV), Prepared |Psi_str> + OBS-CONTROLLED <=0.25 fm^-4]
+      Lam=16732 (Vac=12780, Str(d=15)=3465, Dyn=485, +2) => Q=15, Qubits=4.62e+07
+      M2_vac=1.87e+10, M2_str(t)=2.09e+11, ||O_E||_Lam=1.40e+12 fm^-4, det_err=0.0680<=0.125
+      eta_vac=1.05e-16, eps_dyn=7.50e-15, eps_prep=eps_evol=1.79e-14, HHKL L*=106
+      FPAA 2K+1=291 (K=145), T_str=2.25e+12; Split free-est U_vac=324,704 (or 2,224 U_vac + 161,240 R_Omega)
+      T_evol(Acc): Glob=3.73e+20, HHKL=3.73e+20 (lB=50, best=3.73e+20, G/H=1.00x)
+      T_evol(Eq38): Glob=1.60e+21, HHKL=1.60e+21 (best=1.60e+21)
+    [Regime I: COND GAP=m_pi (135 MeV), Prepared |Psi_str> + OBS-CONTROLLED <=0.25 fm^-4]
+      Lam=29485 (Vac=25532, Str(d=15)=3465, Dyn=486, +2) => Q=15, Qubits=4.62e+07
+      M2_vac=7.15e+10, M2_str(t)=5.54e+11, ||O_E||_Lam=4.35e+12 fm^-4, det_err=0.0874<=0.125
+      eta_vac=7.18e-17, eps_dyn=5.10e-15, eps_prep=eps_evol=5.75e-15, HHKL L*=106
+      FPAA 2K+1=301 (K=150), T_str=2.33e+12; Split free-est U_vac=335,824 (or 2,224 U_vac + 166,800 R_Omega)
+      T_evol(Acc): Glob=3.79e+20, HHKL=3.79e+20 (lB=50, best=3.79e+20, G/H=1.00x)
+      T_evol(Eq38): Glob=1.66e+21, HHKL=1.66e+21 (best=1.66e+21)
+    [Regime II: UNCOND MARKOV (No gap, Prepared |Psi_str>, STATE-VECTOR ONLY eps=2.5e-3, OBS UNCONTROLLED)]
+      Lam_vac=1.85e+08, D_str(d=8)=1008, D_dyn=446 => Lam=1.85e+08 (Q=28), Qubits=8.52e+07
+      FPAA 2K+1=65, T_str=1.76e+12, T_evol(Acc)=3.97e+20 (Glob, G/H=0.82x), T_evol(Eq38)=2.48e+21
+    [Regime IIIa: UNCOND s<=1 ONLY (bare state, NOT |Psi_str>), OBS-CONTROLLED <=0.25 fm^-4]
+      Lam=480 (Q=9), M2=4.68e+09, eps_tr=2.67e-12, eps_pe=2.16e-11, Qubits=2.82e+07
+      T_evol(Acc): best=2.21e+20 (Glob, G=2.21e+20, H=1.26e+21), T_evol(Eq38)=5.66e+20
+    [Regime IIIb: Round-1 Baseline (s<=1 ONLY, state eps=2.5e-3; NO prepared-state or obs control)]
+      Lam=446 (Q=9), Qubits=2.82e+07, 2K+1=65, T_str=1.76e+11, T_evol(Acc)=1.47e+20 (Glob), T_evol(Eq38)=2.83e+20, R1 unsplit free-est U_vac=18,348
+    [Regime IV: Unproven Low-Cutoff Benchmarks (NO truncation or obs control)]
+      FE Heur(Q=4): Qubits=1.32e+07, T_evol(Acc)=8.82e+19, T_evol(Eq38)=1.22e+20
+      Irrep(B<=9, s<=2): Qubits=2.75e+06, T_evol(Acc)=3.88e+18 (G/H=0.85x), T_evol(Eq38)=1.64e+20
+
+  === Benchmark: a=0.05 fm (L=100, g=0.85, v_LR=121.06c, B2=31.29, s_bar<=9.37) ===
+    Free-field VACUUM QME heuristic (NOT interacting bound):
+      Unsplit (eps_QME=0.25): 139 flowed vs 44341 bare (319.0x); Split (eps_QME=0.0625/term): 556 vs 177363 (319.0x)
+    [Regime I: COND GAP=2*m_pi (270 MeV), Prepared |Psi_str> + OBS-CONTROLLED <=0.25 fm^-4]
+      Lam=41986 (Vac=37356, Str(d=15)=3465, Dyn=1163, +2) => Q=16, Qubits=3.94e+08
+      M2_vac=1.42e+12, M2_str(t)=1.59e+13, ||O_E||_Lam=1.02e+14 fm^-4, det_err=0.0870<=0.125
+      eta_vac=1.49e-18, eps_dyn=2.12e-16, eps_prep=eps_evol=2.45e-16, HHKL L*=118
+      FPAA 2K+1=657 (K=328), T_str=1.20e+13; Split free-est U_vac=731,696 (or 2,224 U_vac + 364,736 R_Omega)
+      T_evol(Acc): Glob=6.88e+22, HHKL=1.00e+23 (lB=56, best=6.88e+22, G/H=0.69x)
+      T_evol(Eq38): Glob=3.43e+23, HHKL=5.63e+23 (best=3.43e+23)
+    [Regime I: COND GAP=m_pi (135 MeV), Prepared |Psi_str> + OBS-CONTROLLED <=0.25 fm^-4]
+      Lam=80866 (Vac=76234, Str(d=15)=3465, Dyn=1165, +2) => Q=17, Qubits=4.18e+08
+      M2_vac=5.67e+12, M2_str(t)=4.67e+13, ||O_E||_Lam=3.78e+14 fm^-4, det_err=0.0871<=0.125
+      eta_vac=4.14e-19, eps_dyn=5.89e-17, eps_prep=eps_evol=6.61e-17, HHKL L*=118
+      FPAA 2K+1=681 (K=340), T_str=1.40e+13; Split free-est U_vac=758,384 (or 2,224 U_vac + 378,080 R_Omega)
+      T_evol(Acc): Glob=7.38e+22, HHKL=1.19e+23 (lB=58, best=7.38e+22, G/H=0.62x)
+      T_evol(Eq38): Glob=3.97e+23, HHKL=7.23e+23 (best=3.97e+23)
+    [Regime II: UNCOND MARKOV (No gap, Prepared |Psi_str>, STATE-VECTOR ONLY eps=2.5e-3, OBS UNCONTROLLED)]
+      Lam_vac=1.38e+09, D_str(d=9)=1269, D_dyn=1104 => Lam=1.38e+09 (Q=31), Qubits=7.54e+08
+      FPAA 2K+1=127, T_str=8.58e+12, T_evol(Acc)=1.74e+22 (HHKL, G/H=4.31x), T_evol(Eq38)=1.50e+23
+    [Regime IIIa: UNCOND s<=1 ONLY (bare state, NOT |Psi_str>), OBS-CONTROLLED <=0.25 fm^-4]
+      Lam=1157 (Q=11), M2=3.73e+11, eps_tr=3.35e-14, eps_pe=3.22e-13, Qubits=2.74e+08
+      T_evol(Acc): best=4.55e+22 (Glob, G=4.55e+22, H=4.74e+22), T_evol(Eq38)=1.49e+23
+    [Regime IIIb: Round-1 Baseline (s<=1 ONLY, state eps=2.5e-3; NO prepared-state or obs control)]
+      Lam=1103 (Q=11), Qubits=2.74e+08, 2K+1=127, T_str=1.09e+12, T_evol(Acc)=6.76e+21 (HHKL), T_evol(Eq38)=1.87e+22, R1 unsplit free-est U_vac=35,584
+    [Regime IV: Unproven Low-Cutoff Benchmarks (NO truncation or obs control)]
+      FE Heur(Q=5): Qubits=1.30e+08, T_evol(Acc)=3.94e+21, T_evol(Eq38)=6.84e+21
+      Irrep(B<=9, s<=2): Qubits=2.20e+07, T_evol(Acc)=1.64e+20 (G/H=4.88x), T_evol(Eq38)=1.25e+22
+
+  PASS: All Round-2 truncation, prepared-state, observable-budget, and resource checks passed.
+========================================================================================
+ALL 8 VERIFICATION MODULES PASSED (elapsed: 25.89 s)
+========================================================================================

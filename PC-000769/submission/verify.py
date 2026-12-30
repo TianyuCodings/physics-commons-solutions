@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000769 (Revised Submission):
+Verification script for PC-000769 (Revision Round 2):
 "What triggers the loss of equilibrium in solar eruptions?"
 
 Self-contained Python 3 verification using ONLY standard library, numpy, and scipy.
@@ -653,7 +653,7 @@ def verify_module_2():
     # Exact curve comparison table across zeta in [0.15, 20.0]
     # Matched parameters: a/S0 = 0.10, l_i = 1.0, n_a = 1.0 (identical to Filippov 2021 r0 = 0.1 a, l_i = 1, r = r0 I0/I)
     print(
-        f"{'zeta':>5} | {'Fil_full':>8} {'Fil_nR':>7} {'Fil_nI':>7} {'Fil_sh':>7} {'OZ_ss':>6} | "
+        f"{'zeta':>7} | {'Fil_full':>8} {'Fil_nR':>7} {'Fil_nI':>7} {'Fil_sh':>7} {'OZ_ss':>6} | "
         f"{'Var_mat':>7} {'V_geom':>7} {'V_ind':>7} {'V_PL':>6} {'V_dip':>6} | {'Var_can':>7}"
     )
     for z in [0.15, 0.25, 0.40, 0.50, 0.6871, 0.80, 1.00, 1.50, 2.00, 3.00, 5.00, 10.00, 20.00]:
@@ -664,8 +664,9 @@ def verify_module_2():
         vm_pl = nbar_to_local_powerlaw(z, vm)
         vm_dip = nbar_to_local_dipole(z, vm)
         vc = compute_master_ncrit(z, a_over_Z=0.1, l_i=0.5, n_a=1.0)[0]
+        z_str = f"{z:7.4f}" if abs(z - 0.6871) < 1e-6 else f"{z:7.2f}"
         print(
-            f"{z:5.2f} | {nf:8.4f} {nR_f:7.4f} {nI_f:7.4f} {ns:7.4f} {noz:6.3f} | "
+            f"{z_str} | {nf:8.4f} {nR_f:7.4f} {nI_f:7.4f} {ns:7.4f} {noz:6.3f} | "
             f"{vm:7.4f} {vg:7.4f} {vi:7.4f} {vm_pl:6.3f} {vm_dip:6.3f} | {vc:7.4f}"
         )
 

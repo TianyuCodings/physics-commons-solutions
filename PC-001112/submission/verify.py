@@ -20,28 +20,31 @@ Suites verified:
        multiplicity inequality, 3D Einstein tensor trace identity, Wolf charge neutrality).
   2. Live raw-geometry extraction audit across all 500 deterministically sampled MP crystals
      matching the regenerated 130,418-crystal float64 table (max |live - table| < 1e-11).
-  3. Live raw-geometry mechanistic validation:
+  3. Live raw-geometry mechanistic validation & pure-phosphorus audit:
      (a) All N=127 MP crystals with DFT Wulff surface energy;
      (b) Zeng et al. (2024) LiTiOPO4 metastable nucleation crossover;
-     (c) Oganov's Hittorf's violet phosphorus paradox (84-atom mp-568348 vs hypothetical P).
+     (c) Complete pure-phosphorus polymorph audit (N=12 MP pure-P phases: 7 exp, 5 theo,
+         including Hittorf's violet P mp-568348): confirms I_split_th is not a term of
+         Psi0, vanishes for 4/5 theoretical and 6/7 experimental pure-P structures, and
+         prints exact Psi0 scores/ranks confirming Oganov's Hittorf P paradox remains open.
   4. Full audited Materials Project (N=130,418, development set; 5-fold chemsys-grouped CV):
      All, Clean Label C, Within-Chemsys, (N_elem, N_prim)-stratified, Within-Space-Group,
      (N_elem, SG)-stratified, On-Hull, Gray Zone, Metastable (>0.10 eV/atom), chemistry
      classes, Navrotsky-Zeng CNT sign flip, direct head-to-head vs published PU-CGCNN
      CLscore (N=98,453 overlap), and 80-element Leave-One-Element-Out (LOEO) CV.
-  5. Prospective ICSD deposition-order gray-zone holdout:
+  5. Retrospective chronological ICSD deposition-order gray-zone holdout:
      Quantifies the 600,001-700,000 Pauling-File intermetallic artifact, and evaluates
      both Chronological Clean (ICSD < 450,000) and Aydin-Exact (all ICSD) splits at
      q = 0.6, 0.7, 0.8, 0.9 with exact tie-averaged Precision@k.
   6. Formula-balanced same-composition polymorph-pair CV (Label A: 22,350 pairs /
      3,812 formulas; Clean Label C: 17,502 pairs / 3,350 formulas) + chemsys-clustered
      bootstrap 95% CIs vs DFT -E_hull and PRIS-2.
-  7. Live raw-geometry external transfer evaluation (zero weights fitted on Hamlin;
-     outcomes inspected prior to final write-up, not a blind test) on Hamlin et al.
+  7. Live raw-geometry retrospective external transfer evaluation (zero weights fitted on
+     Hamlin; outcomes inspected prior to final write-up, not a blind test) on Hamlin et al.
      (Nov 2026) 34 arc-melted ternary experiments + exact tie-averaged P@8 + stratified
      bootstrap CIs vs DFT hull depth + 3 DFT-discrepant laboratory polymorph battles.
   8. Exact chemsys-clustered bootstrap 95% CIs (B=500) and paired significance tests
-     across Full MP, On-Hull, Gray Zone, Metastable >0.10, and Clean Prospective q=0.8.
+     across Full MP, On-Hull, Gray Zone, Metastable >0.10, and Clean Chron. ICSD q=0.8.
 """
 import collections
 import gzip
@@ -90,7 +93,7 @@ def fast_auroc(y, s):
 
 
 def fast_auprc(y, s):
-    """Exact tie-averaged average precision (fully vectorized, zero Python loop)."""
+    """Exact tie-averaged average precision (handles exact score ties without ordering bias)."""
     y = np.asarray(y, dtype=np.int8)
     s = np.asarray(s, dtype=np.float64)
     m = np.isfinite(s)
@@ -113,7 +116,10 @@ def fast_auprc(y, s):
         pg = pos_g[g]
         tg = tot_g[g]
         j = np.arange(1.0, tg + 1.0)
-        ap += float(np.sum((pg / tg) * (prev_pos[g] + j * (pg / tg)) / (prev_tot[g] + j)))
+        # Conditional on position j holding a positive (prob pg/tg), j contributes 1 and
+        # the preceding j-1 tied slots hold (j-1)*(pg-1)/(tg-1) positives in expectation.
+        exp_tp = prev_pos[g] + 1.0 + (j - 1.0) * (pg - 1.0) / (tg - 1.0)
+        ap += float(np.sum((pg / tg) * exp_tp / (prev_tot[g] + j)))
     return float(ap / n1)
 
 
@@ -348,6 +354,11 @@ def main():
     print("PC-001112 OFFLINE VERIFICATION SUITE (stdlib + numpy + scipy ONLY, ZERO network)")
     print("=" * 100)
 
+    # Exact tie-averaging unit self-checks for fast_auprc and exact_tie_p_at_k
+    assert abs(fast_auprc([1, 0], [0.0, 0.0]) - 0.75) < 1e-12
+    assert abs(fast_auprc([1, 1, 0], [0.0, 0.0, 0.0]) - (29.0 / 36.0)) < 1e-12
+    assert abs(exact_tie_p_at_k([1, 0, 1, 0], [1.0, 1.0, 0.0, 0.0], 1) - 0.5) < 1e-12
+
     with gzip.open(os.path.join(HERE, "data", "raw_structures_bundle.json.gz"), "rt", encoding="utf-8") as gz:
         raw_bundle = json.load(gz)
     mp = np.load(os.path.join(HERE, "data", "mp_benchmark_130418.npz"), allow_pickle=False)
@@ -509,9 +520,9 @@ def main():
     assert max_audit_diff < 1e-11, f"Raw-geometry audit mismatch: {max_audit_diff}"
 
     # =========================================================================
-    # SUITE 3: LIVE MECHANISTIC VALIDATION (DFT WULFF, LiTiOPO4, HITTORF'S P)
+    # SUITE 3: LIVE MECHANISTIC VALIDATION (DFT WULFF, LiTiOPO4) & PURE-P AUDIT
     # =========================================================================
-    print("\n[SUITE 3] Live Raw-Geometry Mechanistic Validation (DFT Wulff Slabs, LiTiOPO4, Hittorf's P)")
+    print("\n[SUITE 3] Live Raw-Geometry Mechanistic Validation (DFT Wulff Slabs, LiTiOPO4) & Pure-P Audit")
     dft_wse = []
     pred_gw = []
     for item in raw_bundle["mp_dft_wulff"]:
@@ -541,15 +552,87 @@ def main():
     print(f"  Zeng et al. (2024) LiTiOPO4 ratio gamma_min(t)/gamma_min(o) = {ratio_ltopo:.4f} (DFT: 44.85/58.65 = 0.7647)")
     assert t_ltopo["gamma_min"] < o_ltopo["gamma_min"] and t_ltopo["gamma_wulff"] < o_ltopo["gamma_wulff"]
 
+    # Complete MP pure-phosphorus polymorph audit (N=12: 7 exp, 5 theo)
+    y = (mp["theoretical"] == 0).astype(np.int8)
+    eh = mp["ehull"]
+    sg = mp["sg_num"].astype(np.int32)
+    min_icsd = mp["min_icsd"]
+    elem_lo = mp["elem_lo"]
+    elem_hi = mp["elem_hi"]
+    P = compute_potentials(X_mp, kmap, eh=eh)
+
+    m_P = (elem_lo == np.uint64(1 << 15)) & (elem_hi == np.uint64(0))
+    idx_P = np.where(m_P)[0]
+    y_P = y[idx_P]
+    n_exp_P = int(np.sum(y_P == 1))
+    n_theo_P = int(np.sum(y_P == 0))
+    ith_P = X_mp[idx_P, kmap["I_split_th"]]
+    n_ith0_exp = int(np.sum(ith_P[y_P == 1] < 1e-12))
+    n_ith0_theo = int(np.sum(ith_P[y_P == 0] < 1e-12))
+    au_ith_P = fast_auroc(y_P, -ith_P)
+    au_ith_all = fast_auroc(y, -X_mp[:, kmap["I_split_th"]])
+    f_ith0_exp_all = float(np.mean(X_mp[y == 1, kmap["I_split_th"]] < 1e-12))
+    f_ith0_theo_all = float(np.mean(X_mp[y == 0, kmap["I_split_th"]] < 1e-12))
+
+    # Match bundled classic pure-P IDs to their exact rows in X_mp
+    p_id_notes = {}
+    for mid in ["mp-568348", "mp-1198724", "mp-157", "mp-1094075"]:
+        row_c = np.array([classic_out[mid][k] for k in feat_keys], dtype=np.float64)
+        dists_c = [float(np.max(np.abs(X_mp[i] - row_c))) for i in idx_P]
+        best_pos = int(np.argmin(dists_c))
+        assert dists_c[best_pos] < 1e-11
+        p_id_notes[int(idx_P[best_pos])] = mid
+
+    idx_hittorf = [k for k, v in p_id_notes.items() if v == "mp-568348"][0]
+    idx_theo53 = int(idx_P[(y_P == 0) & (sg[idx_P] == 53)][0])
+    p_id_notes[idx_theo53] = "theo-SG53 (Pmna)"
+
+    def rank_in_P(score_arr, target_idx):
+        order_p = sorted(idx_P.tolist(), key=lambda i: -float(score_arr[i]))
+        return order_p.index(target_idx) + 1
+
+    r_hit_c = rank_in_P(P["Psi0_core"], idx_hittorf)
+    r_hit_f = rank_in_P(P["Psi0_full"], idx_hittorf)
+    r_hit_l = rank_in_P(P["Psi0_loc"], idx_hittorf)
+    r_hit_ce = rank_in_P(P["Psi0_core+Eh"], idx_hittorf)
+    r_hit_fe = rank_in_P(P["Psi0_full+Eh"], idx_hittorf)
+    r_t53_c = rank_in_P(P["Psi0_core"], idx_theo53)
+    r_t53_f = rank_in_P(P["Psi0_full"], idx_theo53)
+    r_t53_l = rank_in_P(P["Psi0_loc"], idx_theo53)
+
+    print(f"\n  Pure-phosphorus polymorph audit (N={len(idx_P)} MP pure-P: {n_exp_P} exp, {n_theo_P} theo; Hittorf paradox NOT resolved):")
+    print(f"    I_split_th == 0 (not a term in Psi0): {n_ith0_exp}/{n_exp_P} exp and {n_ith0_theo}/{n_theo_P} theo "
+          f"(pure-P AUROC(-I_split_th)={au_ith_P:.4f}; full-MP={au_ith_all:.4f}, zeros {100*f_ith0_exp_all:.1f}% exp / {100*f_ith0_theo_all:.1f}% theo)")
+    print(f"    Pure-P AUROC (N=12): -E_hull={fast_auroc(y_P, -eh[idx_P]):.4f} | "
+          f"Psi0_core={fast_auroc(y_P, P['Psi0_core'][idx_P]):.4f} | "
+          f"Psi0_full={fast_auroc(y_P, P['Psi0_full'][idx_P]):.4f} | "
+          f"Psi0_loc={fast_auroc(y_P, P['Psi0_loc'][idx_P]):.4f} | "
+          f"Psi0_core+Eh={fast_auroc(y_P, P['Psi0_core+Eh'][idx_P]):.4f} | "
+          f"Psi0_full+Eh={fast_auroc(y_P, P['Psi0_full+Eh'][idx_P]):.4f}")
+    print(f"    Hittorf violet P (mp-568348) rank/12: Psi0_core=#{r_hit_c} ({P['Psi0_core'][idx_hittorf]:+.3f}), "
+          f"Psi0_full=#{r_hit_f} ({P['Psi0_full'][idx_hittorf]:+.3f}), "
+          f"Psi0_loc=#{r_hit_l} ({P['Psi0_loc'][idx_hittorf]:+.3f}) -- behind theo SG53 Pmna "
+          f"(#{r_t53_c} {P['Psi0_core'][idx_theo53]:+.3f} / #{r_t53_f} {P['Psi0_full'][idx_theo53]:+.3f} / #{r_t53_l} {P['Psi0_loc'][idx_theo53]:+.3f});")
+    print(f"      ranks #{r_hit_ce} on Psi0_core+Eh ({P['Psi0_core+Eh'][idx_hittorf]:+.3f}) & #{r_hit_fe} on Psi0_full+Eh ({P['Psi0_full+Eh'][idx_hittorf]:+.3f}) ONLY because MP PBE assigns Ehull=0.0000.")
+    print(f"    {'Rk':>2s} {'Type':4s} {'SG':>3s} {'Np':>2s} {'Ehull':>6s} {'I_G':>4s} {'I_th':>4s} {'mbar':>4s} {'g_w':>6s} "
+          f"{'PsiC':>6s} {'PsiF':>6s} {'PsiL':>6s} {'PsiF+E':>6s}  Note")
+    for rk, i in enumerate(sorted(idx_P.tolist(), key=lambda ii: -float(P["Psi0_core"][ii])), 1):
+        tp = "EXP" if y[i] == 1 else "THEO"
+        mbar_i = 1.0 / max(float(X_mp[i, kmap["eta_prim"]]), 1e-4)
+        note_i = p_id_notes.get(i, f"ICSD={int(min_icsd[i])}" if int(min_icsd[i]) > 0 else f"idx={i}")
+        print(f"    {rk:2d} {tp:4s} {int(sg[i]):3d} {int(round(X_mp[i, kmap['n_prim']])):2d} {eh[i]:6.4f} "
+              f"{abs(X_mp[i, kmap['I_G']]):4.2f} {X_mp[i, kmap['I_split_th']]:4.2f} {mbar_i:4.1f} {X_mp[i, kmap['gamma_wulff']]:6.4f} "
+              f"{P['Psi0_core'][i]:+6.3f} {P['Psi0_full'][i]:+6.3f} {P['Psi0_loc'][i]:+6.3f} {P['Psi0_full+Eh'][i]:+6.3f}  {note_i}")
+    assert len(idx_P) == 12 and n_exp_P == 7 and n_theo_P == 5
+    assert n_ith0_exp == 6 and n_ith0_theo == 4
+    assert r_hit_c == 3 and r_hit_f == 3 and r_hit_l == 5 and r_hit_ce == 1 and r_hit_fe == 1
+    assert r_t53_c < r_hit_c and r_t53_f < r_hit_f and r_t53_l < r_hit_l
+
     # =========================================================================
     # SUITE 4: FULL AUDITED MATERIALS PROJECT (DEVELOPMENT SET, 5-FOLD CS CV)
     # =========================================================================
     print("\n[SUITE 4] Full Audited Materials Project (N=130,418 valid / 135,193 total; 4,756 corrupt excluded)")
-    y = (mp["theoretical"] == 0).astype(np.int8)
-    eh = mp["ehull"]
     has_id = mp["has_id"]
-    min_icsd = mp["min_icsd"]
-    sg = mp["sg_num"].astype(np.int32)
     ns_raw = mp["nsites_raw"].astype(np.float64)
     ne = mp["nelements"].astype(np.float64)
     cs_id = mp["chemsys_id"]
@@ -559,7 +642,6 @@ def main():
     N = len(y)
     assert N == 130418 and int(np.sum(y)) == 35648 and int(np.sum(1 - y)) == 94770
 
-    P = compute_potentials(X_mp, kmap, eh=eh)
     m_on = eh == 0.0
     m_gray = (eh > 0.0) & (eh <= 0.10)
     m_abv = eh > 0.10
@@ -742,9 +824,9 @@ def main():
     assert len(qual_z) == 80 and int(np.sum(np.array(loeo["Psi0_core+Eh (0-fit)"]) > eh_loeo)) == 80
 
     # =========================================================================
-    # SUITE 5: PROSPECTIVE ICSD GRAY-ZONE HOLDOUT + 600k PAULING-FILE ARTIFACT
+    # SUITE 5: RETROSPECTIVE CHRONOLOGICAL ICSD GRAY-ZONE HOLDOUT + 600k ARTIFACT
     # =========================================================================
-    print("\n[SUITE 5] Prospective ICSD Deposition-Order Gray-Zone Holdout (0 < E_hull <= 0.10 eV/atom)")
+    print("\n[SUITE 5] Retrospective Chronological ICSD Deposition-Order Gray-Zone Holdout (0 < E_hull <= 0.10 eV/atom)")
     m_pf_blk = (y == 1) & (min_icsd >= 600001) & (min_icsd <= 700000)
     m_std_blk = (y == 1) & (min_icsd >= 1) & (min_icsd <= 450000)
     print(f"  ICSD block audit: [1..450k] N={int(np.sum(m_std_blk))}, med_APF={np.median(X_mp[m_std_blk, kmap['apf']]):.3f} | "
@@ -901,9 +983,9 @@ def main():
             print(f"      Bootstrap {nm:32s}: d={100*obs:+5.2f} pp [{100*lo:+5.2f}, {100*hi:+5.2f}] z={z:+.1f} p={p:.2e}")
 
     # =========================================================================
-    # SUITE 7: EXTERNAL TRANSFER EVALUATION ON HAMLIN ET AL. (NOV 2026)
+    # SUITE 7: RETROSPECTIVE EXTERNAL TRANSFER EVALUATION ON HAMLIN ET AL. (NOV 2026)
     # =========================================================================
-    print("\n[SUITE 7] Live Raw-Geometry External Transfer on Hamlin et al. (Nov 2026, 34 Lab Tests; no Hamlin fitting)")
+    print("\n[SUITE 7] Live Raw-Geometry Retrospective Transfer on Hamlin et al. (Nov 2026, 34 Lab Tests; no Hamlin fit, not blind)")
     Xh_list, yh_l, cath_l, dhh_l, sgh_l = [], [], [], [], []
     for item in raw_bundle["hamlin_34"]:
         f = extract_features_v2(np.asarray(item["L"]), np.asarray(item["frac"]), np.asarray(item["Z"], dtype=np.int32), do_primitive=True)
@@ -1017,10 +1099,10 @@ def main():
         ("Gray Zone: Psi0_full+Eh (0-fit) vs -E_hull", y[m_gray], P["Psi0_full+Eh"][m_gray], sc_eh[m_gray], cs_id[m_gray]),
         ("Gray Zone: Phys-6+Eh (CV) vs -E_hull", y[m_gray], sc_p6_e[m_gray], sc_eh[m_gray], cs_id[m_gray]),
         ("Metastable >0.10: Psi0_full (0-fit) vs -E_hull", y[m_abv], P["Psi0_full"][m_abv], sc_eh[m_abv], cs_id[m_abv]),
-        ("Clean Prosp q=0.8: Psi0_full (0-fit) vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Psi0_full (0-fit)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
-        ("Clean Prosp q=0.8: Psi0_full+Eh (0-fit) vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Psi0_full+Eh (0-fit)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
-        ("Clean Prosp q=0.8: Phys-6+Eh vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Phys-6+Eh (OOF-CS)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
-        ("Clean Prosp q=0.8: Phys-6+Eh vs PRIS-2+Eh", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Phys-6+Eh (OOF-CS)"], prosp_q80_clean["scs"]["PRIS-2+Eh (OOF-CS)"], prosp_q80_clean["cs"]),
+        ("Clean Chron. ICSD q=0.8: Psi0_full (0-fit) vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Psi0_full (0-fit)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
+        ("Clean Chron. ICSD q=0.8: Psi0_full+Eh (0-fit) vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Psi0_full+Eh (0-fit)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
+        ("Clean Chron. ICSD q=0.8: Phys-6+Eh vs -E_hull", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Phys-6+Eh (OOF-CS)"], prosp_q80_clean["scs"]["-E_hull"], prosp_q80_clean["cs"]),
+        ("Clean Chron. ICSD q=0.8: Phys-6+Eh vs PRIS-2+Eh", prosp_q80_clean["y_fut"], prosp_q80_clean["scs"]["Phys-6+Eh (OOF-CS)"], prosp_q80_clean["scs"]["PRIS-2+Eh (OOF-CS)"], prosp_q80_clean["cs"]),
     ]
     for title, yy, sa, sb, cl in boot_specs:
         oa, ob, df, lo, hi, z, p = exact_cluster_bootstrap_auroc_diff(yy, sa, sb, cl, n_boot=500, seed=123)

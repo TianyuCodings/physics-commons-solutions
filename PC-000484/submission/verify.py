@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000484 (Revision addressing Issue #11570):
-  Spectral Sum Rules, Conditional Ferromagnetic-Cluster Estimates, and Conserved 2D
-  Spin Diffusion in Superconducting Circuits (Field Evolution & Faraday-EMF Frontiers).
+Verification script for Physics Commons PC-000484 (Round 2 revision for Issue #11570):
+  Quantitative Spectral Bounds on Monotone-Rate Independent-Spin Flux Noise,
+  Explicit 2-Rate Falling-Rate Counterexample, 2D London Conditional Correlation
+  Estimates, and Conserved 2D Spin Diffusion in Superconducting Circuits.
 
 Dependencies: Python 3 stdlib, numpy, scipy only. No network access.
 Exit status 0 iff all analytical identities, numerical convergence checks,
-counterexample verifications, and conditional experimental bounds pass.
+counterexample verifications, and conditional experimental comparisons pass.
 """
 
 import math
@@ -26,14 +27,14 @@ MUB_OVER_KB = MUB / KB                   # 0.6717138156 K/T
 GAMMA_E_OVER_2PI = 2.0 * MUB / H_PLANCK  # 2.80249514e10 Hz/T = 2.8025 MHz/G
 
 print("=" * 78)
-print("PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)")
+print("PC-000484 VERIFICATION SUITE (ROUND 2 REVISION FOR ISSUE #11570)")
 print("=" * 78)
 
 # ============================================================================
-# PART I, THEOREM 1: CAUCHY-POISSON SEMIGROUP & UNCONDITIONAL vs. CONDITIONAL
-#                    CONSTRAINTS ON ADDITIVE & MONOTONE RATE-SHIFT MODELS
+# PART I, THEOREM 1: CAUCHY-POISSON SEMIGROUP, MONOTONE-RATE BOUNDS,
+#                    EXPLICIT 2-RATE FALLING-RATE COUNTEREXAMPLE, & PREMISES P1/P2
 # ============================================================================
-print("\n[1] THEOREM 1: Unconditional Monotonicity & Conditional Rate-Shift Ceilings")
+print("\n[1] THEOREM 1: Quantitative Bounds for Monotone-Rate Non-Increasing-Variance Models")
 
 # Rower et al. (arXiv:2301.07804, Table S2) Lorentzian fits to Fig. 3a PSDs
 # (white readout floor C attributed to readout infidelity in Sec. S3.B subtracted):
@@ -65,9 +66,10 @@ for B in [20, 50, 80, 100]:
           f"S(0.1Hz)={S01:6.2f}, M={M_rower[B]:7.3f}, P_[0.05,20]={P_band_rower[B]:7.3f} uPhi0^2")
 
 # ----------------------------------------------------------------------------
-# 1a. UNCONDITIONAL RESULTS (ZERO identification of Gamma_B/(2*pi) with f_c!)
+# 1a. CONSEQUENCES OF RATE MONOTONICITY & NON-INCREASING VARIANCE
+#     (NO identification of Gamma_B/(2*pi) with f_c)
 # ----------------------------------------------------------------------------
-print("\n  --- 1A. UNCONDITIONAL RESULTS (NO corner-rate identification Gamma_B/(2pi) = f_c) ---")
+print("\n  --- 1A. MONOTONE-RATE & NON-INCREASING-VARIANCE BOUNDS (NO f_B = f_c identification) ---")
 
 def verify_cauchy_poisson_identity():
     # (i) Log-uniform distribution (Nava Aquino & de Sousa arXiv:2302.12316v2, Eqs. 7a, 8, 9)
@@ -156,14 +158,15 @@ def verify_cauchy_poisson_identity():
 
 verify_cauchy_poisson_identity()
 
-# Unconditional zero-frequency monotonicity, cumulative low-pass monotonicity, AND
-# NEW unconditional S(0)-based band-power ceiling for arbitrary site-dependent non-decreasing rates:
+# Zero-frequency monotonicity, cumulative low-pass monotonicity, AND
+# S(0)-based band-power ceiling for arbitrary site-dependent non-decreasing rates
+# with non-increasing longitudinal variance r_j(B2) <= r_j(B1):
 #   P_{[f_lo, f_hi]}(B2) / P_{[f_lo, f_hi]}(B1) <= 1 + f_lo * S(0; B1) / P_{[f_lo, f_hi]}(B1)
 rng_t1 = np.random.default_rng(484)
 for trial in range(20):
     w_rand = rng_t1.uniform(0.1, 10.0, size=60)
     y1_rand = 10.0**rng_t1.uniform(-5.0, 3.0, size=60)
-    y2_rand = y1_rand + 10.0**rng_t1.uniform(-5.0, 3.0, size=60)  # arbitrary non-decreasing y_j(B2) >= y_j(B1)
+    y2_rand = y1_rand + 10.0**rng_t1.uniform(-5.0, 3.0, size=60)  # non-decreasing y_j(B2) >= y_j(B1)
     S0_1 = float(np.sum(w_rand * (2.0 / math.pi) / y1_rand))
     S0_2 = float(np.sum(w_rand * (2.0 / math.pi) / y2_rand))
     assert S0_2 < S0_1
@@ -185,29 +188,126 @@ ratio_P_50_80 = P_band_rower[80] / P_band_rower[50]
 
 assert abs(s0_ceil_20 - 1.1710) < 5e-4
 assert abs(s0_ceil_50 - 1.0782) < 5e-4
-print(f"  Unconditional S(0) monotonicity (no Gamma_B assumption, arbitrary site-dep rates):")
+print(f"  Zero-frequency monotonicity (under non-decreasing Gamma_j & non-increasing r_j):")
 print(f"    Requires S(0; B2) <= S(0; B1) | Table S2 fits RISE {ratio_S0_20_80:.2f}x (20->80G), {ratio_S0_20_100:.2f}x (20->100G)")
-print(f"  Unconditional S(0)-based band ceiling 1 + f_min*S(0;B1)/P_[0.05,20](B1) (no Gamma_B=2pi*f_c needed):")
+print(f"  S(0)-based band ceiling 1 + f_min*S(0;B1)/P_[0.05,20](B1) (monotone rates, no f_B=f_c):")
 print(f"    Matching 20G Table S2 (S(0), P_band): ceiling = {s0_ceil_20:.4f}x for ANY B2>20G "
       f"| Table S2 fits: {ratio_P_20_50:.2f}x (50G), {ratio_P_20_80:.2f}x (80G)")
 print(f"    Matching 50G Table S2 (S(0), P_band): ceiling = {s0_ceil_50:.4f}x for ANY B2>50G "
       f"| Table S2 fits: {ratio_P_50_80:.2f}x (80G)")
 
-# Arbitrary-dynamics (even non-monotone) band-fraction ceiling Eq. (7b)
+# Arbitrary-rate (including non-monotone) single-field band-fraction ceiling Eq. (3e)
 for f1_b, f2_b in [(0.05, 20.0), (0.05, 50.0), (0.2, 2.0)]:
     x_opt = math.sqrt(f1_b * f2_b)
     frac_asin = (2.0 / math.pi) * math.asin((f2_b - f1_b) / (f2_b + f1_b))
     frac_opt = (2.0 / math.pi) * (math.atan(f2_b / x_opt) - math.atan(f1_b / x_opt))
     assert abs(frac_asin - frac_opt) < 1e-14
-print(f"  Arbitrary-dynamics band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)):")
+print(f"  Single-field band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)) (any rates > 0):")
 print(f"    [0.05, 20] Hz: {(2/math.pi)*math.asin(19.95/20.05):.4f} | "
       f"[0.05, 50] Hz: {(2/math.pi)*math.asin(49.95/50.05):.4f} | "
       f"[0.2, 2.0] Hz: {(2/math.pi)*math.asin(1.8/2.2):.4f}")
 
-# Verify reviewer's counterexample explicitly (unconstrained fB1 = 0.001 Hz, fB2 = 0.6505 Hz, delta at Gamma=0)
+# ----------------------------------------------------------------------------
+# 1a-bis. EXPLICIT 2-RATE FALLING-RATE FIXED-VARIANCE COUNTEREXAMPLE (ROUND 2!)
+#         Proves mathematically that Theorem 1's rate-monotonicity hypothesis
+#         Gamma_j(B2) >= Gamma_j(B1) is STRICTLY NECESSARY!
+# ----------------------------------------------------------------------------
+print("\n  --- 1A-bis. EXPLICIT 2-RATE FALLING-RATE FIXED-VARIANCE COUNTEREXAMPLE (NECESSITY OF MONOTONICITY) ---")
+
 def g_band(y):
     return math.atan(f_hi / y) - math.atan(f_lo / y)
 
+def S_lor_s2(f, B):
+    _, A = ROWER_S2[B]
+    return A / (1.0 + (f / f_c[B])**2)
+
+def S_two_rate(f, w1, y1, w2, y2):
+    return (2.0 / math.pi) * (w1 * y1 / (f**2 + y1**2) + w2 * y2 / (f**2 + y2**2))
+
+def P_band_two_rate(w1, y1, w2, y2):
+    return (2.0 / math.pi) * (w1 * g_band(y1) + w2 * g_band(y2))
+
+def P_cum_two_rate(F, w1, y1, w2, y2):
+    return (2.0 / math.pi) * (w1 * math.atan(F / y1) + w2 * math.atan(F / y2))
+
+M20, M80 = M_rower[20], M_rower[80]
+f_grid_20 = np.concatenate([[0.0, 0.05, 0.1, f_c[20], f_c[80], 1.0, 5.0, 10.0, 20.0],
+                            np.geomspace(0.05, 20.0, 200)])
+
+# Construction (i): Minimal fixed total variance V_tot = M(80 G) = 315.737 uPhi0^2
+#   Subpop 1: w1 = M(20G) = 33.403 uPhi0^2 (10.58%), rate RISES 0.2190 -> 0.6505 Hz
+#   Subpop 2: w2 = M(80G) - M(20G) = 282.334 uPhi0^2 (89.42%), rate FALLS y_fast -> 0.6505 Hz
+w1_min = M20
+w2_min = M80 - M20
+assert abs((w1_min + w2_min) - M80) < 1e-12
+
+# Construction (ii): Strictly two distinct rates at BOTH 20 G and 80 G, fixed variance V_tot = M20 + M80
+#   Subpop 1: w1 = M(20G) = 33.403 uPhi0^2 (9.57%), rate RISES 0.2190 -> y_fast
+#   Subpop 2: w2 = M(80G) = 315.737 uPhi0^2 (90.43%), rate FALLS y_fast -> 0.6505 Hz
+w1_swap, w2_swap = M20, M80
+
+y_fast_demo = 1.0e7  # 10 MHz fast spin reservoir (inside Rower Fig. 3b high-freq band!)
+# Check Construction (i)
+s20_i = np.array([S_two_rate(f, w1_min, f_c[20], w2_min, y_fast_demo) for f in f_grid_20])
+s80_i = np.array([S_two_rate(f, w1_min, f_c[80], w2_min, f_c[80]) for f in f_grid_20])
+t20 = np.array([S_lor_s2(f, 20) for f in f_grid_20])
+t80 = np.array([S_lor_s2(f, 80) for f in f_grid_20])
+max_abs_20_i = float(np.max(np.abs(s20_i - t20)))
+max_rel_20_i = float(np.max(np.abs(s20_i - t20) / t20))
+max_rel_80_i = float(np.max(np.abs(s80_i - t80) / t80))
+P20_i = P_band_two_rate(w1_min, f_c[20], w2_min, y_fast_demo)
+P80_i = P_band_two_rate(w1_min, f_c[80], w2_min, f_c[80])
+S0_ratio_i = s80_i[0] / s20_i[0]
+S01_ratio_i = S_two_rate(0.1, w1_min, f_c[80], w2_min, f_c[80]) / S_two_rate(0.1, w1_min, f_c[20], w2_min, y_fast_demo)
+Pcum20_i = P_cum_two_rate(20.0, w1_min, f_c[20], w2_min, y_fast_demo)
+Pcum80_i = P_cum_two_rate(20.0, w1_min, f_c[80], w2_min, f_c[80])
+# Simultaneous MHz-band drop at f = 10 MHz:
+S10M_20_i = S_two_rate(1.0e7, w1_min, f_c[20], w2_min, y_fast_demo)
+S10M_80_i = S_two_rate(1.0e7, w1_min, f_c[80], w2_min, f_c[80])
+
+assert max_rel_80_i < 1e-14
+assert max_rel_20_i < 2e-3 and abs(s20_i[0] - ROWER_S2[20][1]) / ROWER_S2[20][1] < 2e-7
+assert abs(P80_i / P20_i - ratio_P_20_80) / ratio_P_20_80 < 2e-5
+assert abs(S0_ratio_i - ratio_S0_20_80) / ratio_S0_20_80 < 2e-7
+assert Pcum80_i / Pcum20_i > 9.0
+assert S10M_80_i < 1e-6 * S10M_20_i
+
+# Check Construction (ii) (two distinct rates at BOTH 20 G and 80 G)
+s20_ii = np.array([S_two_rate(f, w1_swap, f_c[20], w2_swap, y_fast_demo) for f in f_grid_20])
+s80_ii = np.array([S_two_rate(f, w1_swap, y_fast_demo, w2_swap, f_c[80]) for f in f_grid_20])
+max_rel_20_ii = float(np.max(np.abs(s20_ii - t20) / t20))
+max_rel_80_ii = float(np.max(np.abs(s80_ii - t80) / t80))
+P20_ii = P_band_two_rate(w1_swap, f_c[20], w2_swap, y_fast_demo)
+P80_ii = P_band_two_rate(w1_swap, y_fast_demo, w2_swap, f_c[80])
+assert max_rel_20_ii < 2e-3 and max_rel_80_ii < 1e-5
+assert abs(P80_ii / P20_ii - ratio_P_20_80) / ratio_P_20_80 < 2e-5
+
+# Check Construction (iii): Strictly decreasing thermal variance V(B) = V0 * sech^2(mu_B B / k_B T)
+#   With V0 = 577.50 uPhi0^2 (all-4-interface S=1/2 ceiling at sigma=5e17 m^-2) and two active rates
+#   {f_c(B), y_fast} at ALL FOUR Table S2 fields B in {20, 50, 80, 100} G (one-sided M(B) < V(B)):
+V0_therm = 577.50
+for B_chk in [20, 50, 80, 100]:
+    VB = V0_therm / math.cosh(MUB_OVER_KB * (B_chk * 1e-4) / 0.040)**2
+    assert VB > M_rower[B_chk]
+    s_chk = np.array([S_two_rate(f, M_rower[B_chk], f_c[B_chk], VB - M_rower[B_chk], y_fast_demo) for f in f_grid_20])
+    t_chk = np.array([S_lor_s2(f, B_chk) for f in f_grid_20])
+    assert float(np.max(np.abs(s_chk - t_chk) / t_chk)) < 3e-3
+
+print(f"  Construction (i) [minimal fixed V_tot = M(80G) = {M80:.3f} uPhi0^2, y_fast = {y_fast_demo:.0e} Hz]:")
+print(f"    Pop 1 ({w1_min:.3f} uPhi0^2, {100*w1_min/M80:.2f}%): rate RISES {f_c[20]:.4f} -> {f_c[80]:.4f} Hz")
+print(f"    Pop 2 ({w2_min:.3f} uPhi0^2, {100*w2_min/M80:.2f}%): rate FALLS {y_fast_demo:.0e} -> {f_c[80]:.4f} Hz")
+print(f"    Reproduces 80G Table S2 EXACTLY (max rel_err={max_rel_80_i:.1e}) & 20G on [0,20] Hz to "
+      f"max abs_err={max_abs_20_i:.2e} uPhi0^2/Hz (max rel_err={max_rel_20_i:.2e}; S(0) err={abs(s20_i[0]-ROWER_S2[20][1])/ROWER_S2[20][1]:.2e})")
+print(f"    Yields S(0) ratio={S0_ratio_i:.4f}x (S2: {ratio_S0_20_80:.4f}x), S(0.1Hz) ratio={S01_ratio_i:.4f}x, "
+      f"P_[0.05,20] ratio={P80_i/P20_i:.4f}x (S2: {ratio_P_20_80:.4f}x), P_[0,20] rises {Pcum80_i/Pcum20_i:.2f}x")
+print(f"    Simultaneously drops 10 MHz PSD from {S10M_20_i:.2e} to {S10M_80_i:.2e} uPhi0^2/Hz")
+print(f"  Construction (ii) [2 distinct rates at BOTH 20G & 80G, fixed V_tot = M20+M80 = {M20+M80:.3f} uPhi0^2]:")
+print(f"    20G: (M20 @ 0.2190 Hz, M80 @ 1e7 Hz) -> 80G: (M20 @ 1e7 Hz [rises], M80 @ 0.6505 Hz [falls])")
+print(f"    Max rel_err on [0,20] Hz: 20G={max_rel_20_ii:.2e}, 80G={max_rel_80_ii:.2e} | P_[0.05,20] ratio={P80_ii/P20_ii:.4f}x")
+print(f"  Construction (iii) [thermally decreasing V(B)=577.5*sech^2(mu_B B/kT), 2 rates {{f_c(B), 1e7 Hz}}]:")
+print(f"    Matches ALL FOUR Table S2 Lorentzians (20,50,80,100 G) on [0,20] Hz within rel_err < 3e-3.")
+
+# Verify Round 1 counterexample explicitly (unconstrained fB1 = 0.001 Hz, fB2 = 0.6505 Hz, delta at Gamma=0)
 fB1_ce, fB2_ce = 0.001, f_c[80]
 ce_ratio_unif = g_band(fB2_ce) / g_band(fB1_ce)
 ce_S0_ratio = fB1_ce / fB2_ce
@@ -216,14 +316,14 @@ s2_shape_20 = (f_c[20]**2 + f_c[20]**2) / (f_lo**2 + f_c[20]**2)
 ce_s0_ceil = 1.0 + f_lo * (1.0 / fB1_ce) / g_band(fB1_ce)
 assert abs(ce_ratio_unif - 73.27) < 0.05 and ce_ratio_unif > ratio_P_20_80
 assert ce_ratio_unif < ce_s0_ceil
-print(f"  Reviewer counterexample check (unconstrained mu=delta_0, fB1=0.001 Hz, fB2=0.6505 Hz):")
+print(f"  Round 1 counterexample (monotone additive mu=delta_0, unconstrained fB1=0.001, fB2=0.6505 Hz):")
 print(f"    Band ratio [0.05,20] Hz = {ce_ratio_unif:.2f}x (> Table S2 {ratio_P_20_80:.2f}x), "
       f"obeying S(0)-ceiling {ce_s0_ceil:.1f}x")
 print(f"    Trade-off: 20G line shape S(0.05)/S(0.219) = {ce_shape_20:.2f}x (steep 1/f^2 vs Table S2 {s2_shape_20:.2f}x) "
       f"and S(0) DROPS {1.0/ce_S0_ratio:.1f}x (vs Table S2 {ratio_S0_20_80:.2f}x RISE)")
 
-# Unconditional global ceiling of Nava Aquino & de Sousa's (2302.12316) log-uniform model
-# over ALL 0 <= fB1 <= fB2 < inf (ZERO identification of fB1 with f_c(20G)!):
+# Global ceiling of Nava Aquino & de Sousa's (2302.12316) log-uniform model
+# over ALL 0 <= fB1 <= fB2 < inf (NO identification of fB1 with f_c(20G)):
 x_uv_40mK = KB * 0.040 / H_PLANCK  # 8.335e8 Hz (hbar*Gamma_0 = k_B*T at 40 mK, 2302.12316 Fig. 2)
 
 def nava_global_sup(lam_max, x_uv):
@@ -236,7 +336,7 @@ def nava_global_sup(lam_max, x_uv):
     res = optimize.minimize_scalar(lambda lf: -nava_P(math.exp(lf)), bounds=(-8.0, 5.0), method="bounded")
     return -res.fun / P0, math.exp(res.x), x_ir
 
-print("  Unconditional global [0.05,20] Hz band-ratio ceiling in Nava (2302.12316) log-uniform model (ALL 0<=fB1<=fB2):")
+print("  Global [0.05,20] Hz band-ratio ceiling in Nava (2302.12316) log-uniform model (ALL 0<=fB1<=fB2):")
 for lbl_uv, x_uv in [("f_uv = 10 MHz (Rower Fig. 3b min)", 1.0e7),
                      ("f_uv = k_B*40mK/h = 833.5 MHz (2302.12316 Fig. 2)", x_uv_40mK)]:
     r30, fopt30, xir30 = nava_global_sup(30.0, x_uv)
@@ -250,15 +350,14 @@ for lbl_uv, x_uv in [("f_uv = 10 MHz (Rower Fig. 3b min)", 1.0e7),
     assert r30 < 2.70 and lm_req > 79.0
 
 # ----------------------------------------------------------------------------
-# 1b. CONDITIONAL RESULTS UNDER PREMISE (P1) [20G LORENTZIAN LINE SHAPE] AND
+# 1b. CONDITIONAL RESULTS UNDER PREMISE (P1) [20G LORENTZIAN DOWN TO f=0] AND
 #     PREMISE (P2) [EXPLICIT CORNER-RATE IDENTIFICATION f_B = f_c = Gamma_R/2]
 # ----------------------------------------------------------------------------
-print("\n  --- 1B. CONDITIONAL RESULTS (Premise P1: 20G line shape; Premise P2: f_B = f_c) ---")
+print("\n  --- 1B. CONDITIONAL BOUNDS (Premise P1: 20G Lorentzian down to f=0; Premise P2: f_B = f_c) ---")
 
-# Premise (P1): If the model reproduces the Table S2 20 G single-Lorentzian line shape
-# A_20 / (1 + (f/0.2190)^2), uniqueness of the Stieltjes transform forces the effective 20 G
-# rate measure rho_20(dy) = w_20 * delta(y - 0.2190 Hz) WITHOUT assuming Gamma_B(20G)/2pi = 0.2190 Hz
-# or additivity. Then ANY non-decreasing rate evolution y_j(B2) >= 0.2190 Hz obeys:
+# Premise (P1): Reproducing the Table S2 20 G single-Lorentzian spectrum on [0, inf)
+# forces rho_20(dy) = w_20 * delta(y - 0.2190 Hz) by Stieltjes uniqueness (no f_B=f_c needed).
+# Then ANY non-decreasing rate evolution y_j(B2) >= 0.2190 Hz obeys:
 y_opt_band = math.sqrt(f_lo * f_hi)  # 1.000 Hz
 p1_sup_global = g_band(y_opt_band) / g_band(f_c[20])
 p1_at_80 = g_band(f_c[80]) / g_band(f_c[20])
@@ -266,7 +365,7 @@ p1_at_50 = g_band(f_c[50]) / g_band(f_c[20])
 p1_50_80 = g_band(f_c[80]) / g_band(f_c[50])
 assert abs(p1_sup_global - 1.1015) < 5e-4
 assert abs(p1_at_80 - 1.0945) < 5e-4
-print(f"  Premise (P1) [20G Lorentzian line shape => rho_20 = delta(y - 0.2190 Hz), NO f_B=f_c needed]:")
+print(f"  Premise (P1) [20G Lorentzian down to f=0 => rho_20 = delta(y - 0.2190 Hz), NO f_B=f_c needed]:")
 print(f"    Global [0.05,20] Hz ceiling over ALL non-decreasing y_j(B2)>=0.2190 Hz: {p1_sup_global:.4f}x (at y2={y_opt_band:.3f} Hz)")
 print(f"    At Table S2 corners: 20->50G={p1_at_50:.4f}x (S2: {ratio_P_20_50:.2f}x) | "
       f"20->80G={p1_at_80:.4f}x (S2: {ratio_P_20_80:.2f}x) | 50->80G={p1_50_80:.4f}x (S2: {ratio_P_50_80:.2f}x)")
@@ -297,20 +396,19 @@ assert abs(frac_in_band - 0.9800) < 5e-4
 
 dM_20_80 = M_rower[80] - M_rower[20]
 S01_ratio = (ROWER_S2[80][1] / (1.0 + (0.1 / fB_80)**2)) / (ROWER_S2[20][1] / (1.0 + (0.1 / fB_20)**2))
-print(f"  Premise (P2) [explicit identification f_B = f_c = Gamma_R/2]:")
+print(f"  Premise (P2) [explicit assumption f_B = f_c = Gamma_R/2]:")
 print(f"    Pointwise monotonicity on [0, 0.2190 Hz]: S(0.1 Hz) in Table S2 rises {S01_ratio:.2f}x (required: strict decrease)")
 print(f"    Stieltjes bound (20G->80G, eta=1, alpha=0.987): {bound_alpha0987_tot:.4f} uPhi0^2 "
       f"({100*frac_in_band:.2f}% in [0.05,50] Hz) vs Table S2 dM={dM_20_80:.3f} => "
       f"{dM_20_80/bound_alpha0987_tot:.1f}x (alpha=1: {dM_20_80/bound_alpha1_tot:.1f}x)")
 
-# Sensitivity of Stieltjes ratio when relaxing fB1 (and fB2) away from f_c:
 for f1_s, f2_s in [(0.001, fB_80), (0.001, 0.005)]:
     lhs_s = 0.5 * math.pi * (f2_s * ROWER_S2[80][1] - f1_s * ROWER_S2[20][1])
     rhs_s = stieltjes_powerlaw_closed(ROWER_A0, ROWER_ALPHA, f1_s, f2_s)
     print(f"    Stieltjes sensitivity (fB1={f1_s:.3f}, fB2={f2_s:.4f} Hz, eta=1): "
           f"LHS={lhs_s:.3f}, RHS={rhs_s:.4f} => ratio={lhs_s/rhs_s:.2f}x")
 
-# Measure-independent band ceilings over ALL positive mu(dGamma) under Premise (P2) (uniform & orientation-dependent)
+# Measure-independent band ceilings over ALL positive mu(dGamma) under Premise (P2)
 def orientation_band_ceilings_P2():
     def gl01(n):
         t, w = np.polynomial.legendre.leggauss(n)
@@ -331,7 +429,6 @@ def orientation_band_ceilings_P2():
     r192 = g_avg_vec(np.array([0.0]), fB_80, h_sin2_192, w192)[0] / g_avg_vec(np.array([0.0]), fB_20, h_sin2_192, w192)[0]
     assert abs(r96 - r192) < 1e-9
 
-    # Also verify reviewer counterexample under sin^2(theta) when fB1=0.001 Hz
     ce_sin2 = g_avg_vec(np.array([0.0]), fB_80, h_sin2_96, w96)[0] / g_avg_vec(np.array([0.0]), 0.001, h_sin2_96, w96)[0]
     assert ce_sin2 > 100.0
 
@@ -370,7 +467,6 @@ def orientation_band_ceilings_P2():
     k_sin2_exact_lim = 0.5 * math.log(fB_80 / fB_20)
     assert abs(k_sin2_tiny - k_sin2_exact_lim) < 2e-3
 
-    # Direct check on Nava Aquino & de Sousa log-uniform (lam_max=30) with Gamma_B * sin^2(theta) under Premise (P2):
     lam_max_n = 30.0
     G_uv_n = 1.0e9
     G_ir_n = G_uv_n * math.exp(-lam_max_n)
@@ -527,7 +623,6 @@ for eps_nm in [0.1, 0.5, 1.0, 2.0]:
     assert r_e["I_all"] <= prev_I + 1e-9
     prev_I = r_e["I_all"]
 
-# Stieltjes violations under Premise (P2) including exact geometric projections eta_top and eta_all:
 print("  Stieltjes bound (Premise P2, 20G->80G, alpha=0.987) with geometric projection (isotropic B=0 moments):")
 print(f"    Top-only (eta_top={res_best['eta_top']:.4f}): bound = {res_best['eta_top']*bound_alpha0987_tot:.4f} uPhi0^2 => {dM_20_80/(res_best['eta_top']*bound_alpha0987_tot):.1f}x")
 print(f"    All-4    (eta_all={res_best['eta_all']:.4f}): bound = {res_best['eta_all']*bound_alpha0987_tot:.4f} uPhi0^2 => {dM_20_80/(res_best['eta_all']*bound_alpha0987_tot):.1f}x")
@@ -571,8 +666,6 @@ for D_K in [-1.5, -0.43, 0.0, +0.43, +1.5]:
 assert s1_zfs_orientation_avg(+0.43, 80.0, 0.040, 64)[1] < 1e-4
 
 # 2c. Vector-extracted Rower Fig. 2(b,c) data & CONDITIONAL N_eff(B) estimates
-# Extracted directly from Matplotlib vector stream of arXiv:2301.07804 Fig2.pdf:
-#   (B_G, Gamma_phi^R [us^-1], Gamma_phi^E [us^-1], beating_flag)
 ROWER_FIG2 = [
     (  0, 3.1352, 0.6990, False),
     ( 10, 2.6615, 0.6641, False),
@@ -594,12 +687,11 @@ assert abs(sqrt_A_echo0 - 5.14) < 0.02
 print(f"  B=0 G self-consistency: Gamma_E=0.6990 us^-1 => sqrt(A_Phi)={sqrt_A_echo0:.2f} uPhi0 "
       f"(Rower text: 4.95 uPhi0); Gamma_R/Gamma_E => ln(1/(2pi f_ir t))={ln_ratio_0:.2f}")
 
-# Unit-mu_B^2 geometric prefactors (for <m_a^2> = mu_B^2, i.e., T->inf S=1/2, g=2):
 pref_q = P_m * (MU0 * MUB / PHI0)**2 * 1e12  # (uPhi0)^2 * m^2 * um
 G_tot_all = pref_q * (res_best["I_all"] * 1e6)       # (uPhi0)^2 per m^-2
 G_par_all = pref_q * (0.5 * res_best["I_all_x"] * 1e6)
 G_par_alvac = pref_q * (0.5 * res_best["I_alvac_x"] * 1e6)
-C_ref_5e17 = G_par_all * 5.0e17  # 577.50 (uPhi0)^2 (unit v_m=1, sigma=5e17 m^-2, all 4 interfaces, W=1.00 um)
+C_ref_5e17 = G_par_all * 5.0e17  # 577.50 (uPhi0)^2
 assert abs(C_ref_5e17 - 577.50) < 0.05
 
 var_trans_u = (G_tot_all - G_par_all) * 5.0e17
@@ -643,8 +735,6 @@ assert neff_table[80][2] > 8.7 and neff_table[80][3] > 19.8
 assert neff_table[100][2] > 4.8 and neff_table[100][3] > 10.9
 assert neff_table[30][2] > 2.1 and neff_table[30][3] > 4.8
 
-# Conditional sensitivity table across spin species (S=1/2 vs S=1 isotropic/easy-axis/easy-plane),
-# critical density sigma_crit (where N_eff=1 at f_spin=1), and minimum spin share f_spin_min (where N_eff=1 at sigma=5e17):
 print("  CONDITIONAL SENSITIVITY across spin quantum number S, ZFS D, critical density sigma_crit, and spin fraction f_spin (T=40 mK, all-4, W=1.00 um):")
 for B_s in [30, 80, 100]:
     vq = neff_table[B_s][0]
@@ -662,12 +752,16 @@ for B_s in [30, 80, 100]:
         print(f"      {sp_lbl} (v_m={vm:.4f}): N_eff(5e17)={n5_sp:5.2f} | (2.2e17)={n22_sp:5.2f} | "
               f"sigma_crit(f=1)={sig_crit:.2e} m^-2 | f_spin_min(5e17)={f_min_5:.3f}")
         if B_s == 80 and "D=0" in sp_lbl:
-            # Verify corrected exact isotropic S=1 values: 3.35 (5e17) and 7.61 (2.2e17)
             assert abs(n5_sp - 3.35) < 0.01 and abs(n22_sp - 7.61) < 0.01
         if B_s == 100 and "D=0" in sp_lbl:
             assert abs(n5_sp - 1.87) < 0.01 and abs(n22_sp - 4.25) < 0.01
         if B_s == 30 and "D=0" in sp_lbl:
             assert abs(n5_sp - 0.81) < 0.01 and abs(n22_sp - 1.85) < 0.01
+
+# Check 2-rate falling-rate counterexample also fits inside two-sided isotropic S=1 independent-spin variance!
+c5_80_s1iso = C_ref_5e17 * (4.0 * s1_zfs_orientation_avg(0.0, 80.0, 0.040, 64)[1])
+assert c5_80_s1iso > 2.0 * M_rower[80]  # 1485.8 > 631.5 uPhi0^2!
+print(f"  Consistency check (S=1, D=0, sigma=5e17 m^-2 at 80 G): independent variance = {c5_80_s1iso:.1f} > 2*M(80G) = {2*M_rower[80]:.1f} uPhi0^2")
 
 # 2c-bis. Reconciliation of Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent conditional estimates
 A_echo_text = 4.95**2  # 24.5025 (uPhi0)^2 (Rower Sec. S1.A)
@@ -684,7 +778,6 @@ var_echo_10Hz_1MHz = 2.0 * A_echo_80 * math.log(1.0e5)
 c5_80 = neff_table[80][1]
 c22_80 = c5_80 * (2.2 / 5.0)
 calv_80 = neff_table[80][0] / neff_table[80][4]
-c5_80_s1iso = C_ref_5e17 * (4.0 * s1_zfs_orientation_avg(0.0, 80.0, 0.040, 64)[1])
 
 print("  Reconciliation of Rower Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent conditional estimates:")
 print(f"    B=0 G baseline scale offset: A_echo(Sec S1.A)/A0_S2 = {A_echo_text:.2f}/{ROWER_A0:.3f} = {kappa0_text:.2f}x "
@@ -708,6 +801,7 @@ for lbl_r, v_r in [
     print(f"      {lbl_r:56s}: S=1/2(5e17)={v_r/c5_80:5.2f} | (2.2e17)={v_r/c22_80:5.2f} | "
           f"(AlVac)={v_r/calv_80:5.2f} | S=1,D=0(5e17)={v_r/c5_80_s1iso:5.2f}")
 assert M_80_2s / c5_80 > 1.10 and (M_80_1s + var_echo_10Hz_1MHz) / c5_80 > 1.35 and (M_80_2s + var_echo_10Hz_1MHz) / c5_80 > 1.90
+assert (M_80_2s / c5_80_s1iso) < 1.0 and ((M_80_2s + var_echo_10Hz_1MHz) / c5_80_s1iso) < 1.0
 
 # 2c-ter. Spin-temperature T_spin sweep [20, 100] mK (+ T -> inf) & shadow-evaporation wire-width sweep
 print("  Wire-width sensitivity W in [1.00, 1.35] um (80x20 mesh, exact centerline P(W) = 2X + 2Y + 4W):")
@@ -755,7 +849,7 @@ _, vd_100 = s1_zfs_orientation_avg(+0.43, 80.0, 0.100, 64)
 assert 4.0 * vd_85 < 0.02 and 4.0 * vd_100 < 0.04
 print(f"  S=1 easy-plane D=+0.43 K at elevated T_spin (B=80 G): T=85 mK => Var_diag(m_||)={4*vd_85:.4f} mu_B^2; T=100 mK => {4*vd_100:.4f} mu_B^2")
 
-# 2d. Cluster thermal freeze-out vs Gunzler et al. (2501.03661, T_S = 85 mK)
+# 2d. Conditional freeze-out comparison with Gunzler et al. (2501.03661, T_S = 85 mK)
 def brillouin_var_ratio(N_spin, B_T, T_K):
     S = 0.5 * N_spin
     ms = np.arange(-S, S + 0.5, 1.0)
@@ -770,7 +864,7 @@ def brillouin_var_ratio(N_spin, B_T, T_K):
 
 B_half_gunzler_mT = math.acosh(math.sqrt(2.0)) * 0.085 / MUB_OVER_KB * 1e3
 B_quarter_gunzler_mT = math.acosh(2.0) * 0.085 / MUB_OVER_KB * 1e3
-print("  Reconciliation with Gunzler et al. (2501.03661, T_S=85 mK, N_eff=1):")
+print("  Conditional freeze-out comparison with Gunzler et al. (2501.03661, T_S=85 mK, N_eff=1):")
 print(f"    Single spin (N=1, 85 mK): variance halved at B={B_half_gunzler_mT:.1f} mT, amplitude sqrt(A) halved at B={B_quarter_gunzler_mT:.1f} mT")
 for N_cl in [10, 15, 20]:
     B_half_ising_G = math.acosh(math.sqrt(2.0)) * 0.040 / (N_cl * MUB_OVER_KB) * 1e4

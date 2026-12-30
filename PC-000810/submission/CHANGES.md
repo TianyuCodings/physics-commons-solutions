@@ -1,69 +1,140 @@
-# Revision Changes for PC-000810 (Issue #11605)
+# Revision Round 2 Changes for PC-000810 (Issue #11605)
 
-This revision addresses all three reviewer requests from Issue #11605 (`revision-1`). All revised calculations are independently reproduced in `verify.py` (stdlib + `numpy` + `scipy` only; zero network or file I/O; run with `python3 -W error`, zero warnings, runtime `69.85 s`, exit code `0`).
-
----
-
-## Request 1 — Reconcile the no-recalescence baseline with Wilson et al. (2025a) Review (or narrow the claims of correction)
-
-**Reviewer critique:**
-> *Please reconcile your no-recalescence baseline with the Wilson et al. (2025) Review it corrects, or narrow the claims of correction. Your core ceiling for $\delta\rho=0.6$ is 60.8 K, but the Review reports a successful history at 77 K for that case. Your Table 5B without recalescence gives 480 Ma at 40 K (310 Ma at 50 K), so it does not reproduce the published ">40 K gives <300 Ma" result that you attribute to omitting recalescence.*
-
-**How addressed:**
-1. **Direct parameter-by-parameter reconciliation of the two baselines (`verify.py` Table 1A & Table 1B):** We inspected the opened Leeds `thermal_history` codebase (`tests/davies_greenwood21_params.py`, `core_models/leeds/main.py`, `routines/profiles.py`) and implemented **both** the reconciled Leeds / Wilson et al. (2025a) parameterization and our previous Davies (2015) `th_drho=*.in` parameterization side by side. Table 1A traces the exact four-step bridge at $\delta\rho = 0.6$:
-   - **Old (Davies 2015 `th_drho=0.6.in`):** `60.9 K` ($T_{\rm CMB}(0) = 4349\text{ K}$; 4th-order pure-Fe $T_m(P)$, static $P_{\rm now}$, composition-specific adiabat, G21 Si potentials).
-   - **Step 1 (+ Leeds 3rd-order Alfè 2002 $T_{m,\rm Fe}$ polynomial):** `+51.6 K` $\to$ `112.4 K`.
-   - **Step 2 (+ Leeds static all-liquid $P_{\rm liq}(r)$, $\Delta P = 31.90\text{ GPa}$):** `-32.6 K` $\to$ `79.8 K`.
-   - **Step 3 (+ Leeds universal cubic adiabat, $f_{\rm ad}(1221\text{ km}) = 0.96383$):** `-2.5 K` $\to$ **`77.3 K`** ($T_{\rm CMB}(0) = 4303\text{ K}$).
-   - **Step 4 (+ Leeds `davies_greenwood21_params.py` Si potentials & `mm=[56,16,28]`):** `+1.7 K` $\to$ **`79.0 K`** ($T_{\rm CMB}(0) = 4371\text{ K}$; vs. Wilson et al. 2025a, p. 145: **`77 K`**, $T_{\rm CMB}(0) = 4360\text{ K}$).
-   - Across all three compositions, the reconciled Leeds static no-recalescence ceilings are `79.0, 71.8, 66.2 K` (strictly decreasing with $\delta\rho$), vs. `60.9, 65.8, 53.0 K` in Davies (2015) `th_drho`.
-2. **Direct coupled reproduction of both the `77 K` ($\delta\rho=0.6$) history and the `>40 K -> <300 Ma` collapse (`verify.py` Table 5A):**
-   - **Old (Davies 2015 `th_drho=0.8.in` no-recalescence, Table 5B):** $\delta T = 40\text{ K} \to 480\text{ Ma}$; $\delta T = 50\text{ K} \to 310\text{ Ma}$; $\delta T = 60\text{ K}$ infeasible; $\delta\rho=0.6$ failed above `60.8 K`.
-   - **New (Reconciled Leeds + DB14 no-recalescence, $k=70$, $L=750\text{ kJ kg}^{-1}$, static $P_{\rm liq}$, Table 5A):**
-     - **$\delta\rho = 0.6$:** succeeds right up to **$\delta T = 77\text{ K}$** ($\tau_{\rm IC} = 25\text{ Ma}$, $r_{\rm sc} = 1204.6\text{ km}$, $T_{\rm CMB}(0) = 4383\text{ K}$), with $\tau_{\rm IC}(40\text{ K}) = 365\text{–}405\text{ Ma}$, **$\tau_{\rm IC}(50\text{ K}) = 290\text{–}315\text{ Ma}$ (`< 300 Ma`)**, and $\tau_{\rm IC}(60\text{ K}) = 200\text{–}210\text{ Ma}$.
-     - **$\delta\rho = 0.8$:** $\tau_{\rm IC}(40\text{ K}) = 395\text{–}450\text{ Ma}$, **$\tau_{\rm IC}(50\text{ K}) = 300\text{–}325\text{ Ma}$ (`298 Ma` at 1 Myr step, `< 300 Ma`)**, and $\tau_{\rm IC}(60\text{ K}) = 170\text{–}185\text{ Ma}$.
-     - **$\delta\rho = 1.0$:** $\tau_{\rm IC}(40\text{ K}) = 415\text{–}460\text{ Ma}$, **$\tau_{\rm IC}(50\text{ K}) = 285\text{–}310\text{ Ma}$ (`< 300 Ma`)**, and $\tau_{\rm IC}(60\text{ K}) = 125\text{–}130\text{ Ma}$.
-   - Restoring conserving recalescence ($\eta = 1$) on the **exact same reconciled Leeds baseline** raises $\tau_{\rm IC}(50\text{ K})$ to `475–540` / `615–725` / `745–850 Ma` and $\tau_{\rm IC}(60\text{ K})$ to `440–495` / `575–675` / `705–795 Ma` ($\delta\rho = 0.6, 0.8, 1.0$).
-3. **Narrowed framing of correction claims:** Because Wilson et al. (2025a, p. 149) explicitly note that rapid-growth latent heat and gravitational energy are omitted in Fig. 6, we removed language claiming to "correct" an unacknowledged error in their Review and instead frame Pillar 1 as **extending** both the reconciled Wilson et al. (2025a) / Leeds baseline and the Davies (2015) baseline with energy-, solute-, and pressure-conserving recalescence across $\eta \in [0, 1]$.
+This revision addresses **both** reviewer requests from Issue #11605 (`revision-2`). All calculations are independently reproduced by `verify.py` (Python 3 stdlib + `numpy` + `scipy` only; zero network or file I/O; run with `python3 -W error verify.py` from an isolated working directory, zero warnings, exit code `0`, runtime `106.01 s`).
 
 ---
 
-## Request 2 — Justify or explicitly state as an assumption and test rapid core-wide latent-heat redistribution
+## Request 1 — Compare runs with and without recalescence using one inner-core growth law, and report growth-law effects separately
 
 **Reviewer critique:**
-> *Please justify, or state as an explicit assumption and test, that the latent heat of the whole rapidly frozen sphere spreads through the entire core within $10^2$ to $10^5$ yr, leaving at most 10% trapped liquid. With your values $L/c_p$ is about 1000 K, so local recalescence at 100 to 200 K supercooling would solidify only about 10 to 20% before returning to the melting point. The rest needs heat to leave the mush or solid, and conduction over hundreds of km is far slower. Show how the frozen radius, the supercooling ceilings and the innermost-inner-core mapping change if this redistribution is incomplete.*
+> *Please compare the runs with and without recalescence using one inner-core growth law. In run_coupled the no_recalescence branch uses Cr_pre and Tc_pre_rev (no outer-core compositional depression of the liquidus) while the recalescence branch uses Cr_tab and Tc_eq_rev, so the ages differ by about 60 to 250 Myr even at zero supercooling (Table 5A, δρ=0.8: 665–805 against 790–980 Ma), where there is nothing to recalesce. When we ran the no-recalescence cases with Cr_tab and Tc_eq_rev, they agreed with the recalescence cases at 0 K and stayed above 300 Ma at 40 to 60 K for all three compositions (δρ=0.8 at 60 K: about 430–490 Ma instead of 170–185 Ma), so please correct the age comparisons and the claim that the published '>40 K gives <300 Ma' result comes from omitting recalescence, reporting any effect of the growth law separately.*
 
 **How addressed:**
-1. **Explicitly reclassified as an unproven upper end-member assumption ($\eta = 1$) with quantitative timescale/Stefan audit (`verify.py` Section 2):**
-   - **Old:** Assumed rapid core-wide redistribution on $\Delta t_{\rm rec} \sim 10^2\text{–}10^5\text{ yr}$ with $\phi \in [0, 0.1]$ without testing incomplete export.
-   - **New:** Explicitly compute $L/c_p = 1049.0\text{ K}$ ($L=750\text{ kJ kg}^{-1}$) and $1401.2\text{ K}$ ($L=T_m\Delta S$), showing local adiabatic freezing yields only $f_{s,\rm center} = 9.5\text{–}19.1\%$ ($L=750$) or $7.1\text{–}14.3\%$ ($L=T_m\Delta S$) at $\delta T = 100\text{–}200\text{ K}$, and only **$\bar f_s = 1.0\text{–}2.6\%$** averaged over the quadratically supercooled sphere $r \le r_{\rm sc}$ ($\phi_{\rm mush} = 97.4\text{–}99.0\%$). Compute pure conductive export timescales $\tau_{\rm cond} = r^2/(\pi^2\kappa_{\rm th}) = 37.8, 236.3, 626.2\text{ Myr}$ ($r = 300, 750, 1221\text{ km}$ at $k = 70\text{ W m}^{-1}\text{K}^{-1}$, diffusion length only $0.16\text{–}4.91\text{ km}$ in $10^2\text{–}10^5\text{ yr}$) and viscous compaction scale $R_{\rm ic}/V_D = 35.2\text{ Myr}$ from Lasbleis, Kervazo & Choblet (2020), explicitly stating that $\eta = 1$ requires vigorous convective/slurry export and is an optimistic end-member assumption.
-2. **Energy- and solute-conserving two-zone incomplete redistribution model across $\eta \in \{0.00, 0.25, 0.50, 0.75, 1.00\}$ (`verify.py` Table 2A & Table 2B):**
-   - For Reconciled Leeds ($\delta\rho = 0.8$, $L = 750\text{ kJ kg}^{-1}$, $P_{\rm liq}$) as $\eta$ decreases from $1.00 \to 0.75 \to 0.50 \to 0.25 \to 0.00$:
-     - **Supercooling ceiling $\delta T_{\max}(1221\text{ km})$:** `211.4 K` $\to$ `177.3 K` $\to$ `142.7 K` $\to$ `107.5 K` $\to$ **`71.8 K`** (no-recalescence limit).
-     - **Sphere-averaged solid fraction $\bar f_s$ (trapped melt $\bar\phi$):** `100.0% (0.0%)` $\to$ `77.3% (22.7%)` $\to$ `53.5% (46.5%)` $\to$ `28.5% (71.5%)` $\to$ **`2.3% (97.7%)`** ($r_{\rm eq,sol} = 1221.0 \to 345.5\text{ km}$).
-     - **Frozen/mushy radius at $\delta T = 60\text{ K}$:** `724.0 km` $\to$ `766.7 km` $\to$ `824.4 km` $\to$ `911.4 km` $\to$ **`1085.4 km`**.
-     - **Seismic IMIC (`300–750 km`) mapping:** `7.8–65.3 K` $\to$ `7.2–57.0 K` $\to$ `6.7–48.8 K` $\to$ `6.2–40.5 K` $\to$ **`5.6–32.1 K`**.
-   - Analogous full sweeps are tabulated for Leeds $\delta\rho = 0.6$, $\delta\rho = 1.0$, Leeds `dynP` ($\delta\rho = 0.8$: $\delta T_{\max} = 73.7 \to 204.4\text{ K}$, IMIC `5.8–33.0 K` $\to$ `6.7–60.5 K`), Davies 2015 `dynP` ($\delta\rho = 0.8$: $\delta T_{\max} = 43.7 \to 200.6\text{ K}$, IMIC `6.8–22.1 K` $\to$ `8.3–56.5 K`), and multi-alloy melting curves (Table 2B, confirming that $\eta < 1$ strictly tightens the refutation of homogeneous nucleation in $\text{Fe}_{0.90}\text{C}_{0.10}$ and $\text{Fe}_{80}\text{Ni}_{20}$).
-3. **Coupled post-ICN age sensitivity under Fate A vs. Fate B (`verify.py` Table 5B):**
-   - Explicitly separates **Fate A** (eventual mush solidification/compaction to $\phi_{\rm now} \le 10\%$, preserving $\tau_{\rm IC}(60\text{ K}) = 575\text{–}695\text{ Ma}$ across $\eta \in [0, 1]$ whenever $\delta T \le \delta T_{\max}(\eta)$) from **Fate B** (frozen-in uncompacted trapped melt with normal outer-shell solute rejection, where $\tau_{\rm IC}(60\text{ K})$ drops continuously from `575–675 Ma` at $\eta=1$ to `545–640`, `500–580`, `425–480`, and **`220–230 Ma`** at $\eta = 0.75, 0.50, 0.25, 0.00$, dropping further to `170–185 Ma` in the `no-recalescence` baseline that omits outer-shell compositional depression in $C_r$).
+1. **Refactored `run_coupled` (`verify.py`) to decouple `growth_law` from `rec_mode`:**
+   - **Old (Round 1):** `no_recalescence` silently used `Cr_pre` / `Tc_pre_rev` ($dT_m/dc = 0$, **Growth Law B**) while `recalescence` used `Cr_tab` / `Tc_eq_rev` ($dT_m/dc \ne 0$, **Growth Law A**), producing a `60–250 Myr` offset even at $\delta T = 0\text{ K}$ (`590–690` vs. `650–770 Ma` for $\delta\rho=0.6$; `665–805` vs. `790–980 Ma` for $\delta\rho=0.8$; `735–870` vs. `935–1120 Ma` for $\delta\rho=1.0$).
+   - **New (Round 2):** `run_coupled` takes explicit `growth_law` (`'eq'` = Growth Law A vs. `'pre'` = Growth Law B) independently of `rec_mode` (`'recalescence'`, `'no_recalescence_eq'`, `'no_recalescence_stall_clean'`, `'no_recalescence_stall_swap'`, `'no_recalescence_pre'`). Every recalescence vs. no-recalescence comparison now uses **one unified growth law**.
+2. **Corrected unified Growth Law A age comparisons (`verify.py` Table 5A & Table 5C):**
+   - **Exact $0\text{ K}$ agreement across all modes:** On Reconciled Leeds ($k=70$, $L=750\text{ kJ kg}^{-1}$, $P_{\rm liq}$), `rec(eta=1)`, `no-rec(comp-eq)`, `no-rec(stall-cl)`, `no-rec(FateB e=0)`, and the reviewer's direct-swap variant all agree at $0\text{ K}$: `650–770 Ma` ($\delta\rho=0.6$), `790–980 Ma` ($\delta\rho=0.8$; 1 Myr step exact check: `980 Ma` vs. `980 Ma`, diff `0 Myr`), and `935–1120 Ma` (`935–1115 Ma` on 5 Myr step, $\delta\rho=1.0$). On Davies (2015) Table 5C, all modes agree at `935 Ma` (`statP`) and `805 Ma` (`dynP`).
+   - **Omitting thermal recalescence alone (`no-rec(comp-eq)`) stays strictly $> 300\text{ Ma}$ at $40\text{–}60\text{ K}$ for ALL three compositions** (reproducing the reviewer's check):
+     - $\delta\rho = 0.6$: `440–500` ($40\text{ K}$), `375–415` ($50\text{ K}$), `305–335 Ma` ($60\text{ K}$) vs. `rec(eta=1)` `510–585`, `475–540`, `440–495 Ma` (Old mixed `no-rec`: `365–405`, `290–315`, `200–210 Ma`).
+     - $\delta\rho = 0.8$: `570–670` ($40\text{ K}$), `500–575` ($50\text{ K}$), **`425–480 Ma`** ($60\text{ K}$; reviewer direct-swap `Cr_tab/Tc_eq + r_sc`: **`435–490 Ma`** at $60\text{ K}$, matching the reviewer's `~430–490 Ma`) vs. `rec(eta=1)` `650–775`, `615–725`, `575–675 Ma` (Old mixed `no-rec`: `395–450`, `300–325`, `170–185 Ma`).
+     - $\delta\rho = 1.0$: `675–785` ($40\text{ K}$), `600–690` ($50\text{ K}$), `520–590 Ma` ($60\text{ K}$) vs. `rec(eta=1)` `785–900`, `745–850`, `705–795 Ma` (Old mixed `no-rec`: `415–460`, `285–310`, `125–130 Ma`).
+   - Also omitting fast-phase solute export (`no-rec(FateB e=0)` on Growth Law A) stays $> 300\text{ Ma}$ at $40\text{–}50\text{ K}$ (`320–355`, `365–410`, `375–405 Ma` at $50\text{ K}$) and crosses $< 300\text{ Ma}$ only at $60\text{ K}$ (`230–245`, `220–230`, `160–165 Ma`).
+   - On Davies (2015) unified Growth Law A (Table 5C): `statP` `no-rec(comp-eq)` gives `805, 630, 535, 435 Ma` at $20, 40, 50, 60\text{ K}$ (vs. `rec(eta=1)` `845, 755, 710, 670 Ma`); `dynP` `no-rec(comp-eq)` gives `640, 400 Ma` at $20, 40\text{ K}$ (infeasible $\ge 50\text{ K}$).
+3. **Separate report of the Growth Law B effect (`verify.py` Table 5A-GL & Table 5C note) + withdrawal of the single-cause attribution:**
+   - **Growth Law B (`Cr_pre` / `Tc_pre_rev`, $dT_m/dc = 0$, matching Davies 2015 Eq. 3, Greenwood et al. 2021 Eq. 9, and Leeds default `use_new_Cr = False`)** shifts $\tau_{\rm IC}$ downward **already at $0\text{ K}$** by **`-60 to -80 Myr`** ($\delta\rho=0.6$: `590–690 Ma`), **`-120 to -175 Myr`** ($\delta\rho=0.8$: `670–805 Ma`), and **`-200 to -250 Myr`** ($\delta\rho=1.0$: `735–870 Ma`) on Reconciled Leeds, and by **`-160 Myr`** (`935 -> 775 Ma`, `statP`) / **`-125 Myr`** (`805 -> 680 Ma`, `dynP`) on Davies (2015).
+   - Within Growth Law B, `rec_pre(eta=1)` agrees with `no-rec_pre` at $0\text{ K}$ and remains $> 300\text{ Ma}$ at $60\text{ K}$ (`380–420`, `450–510`, `500–565 Ma`), whereas `no-rec_pre` crosses $< 300\text{ Ma}$ at $50\text{ K}$ (`285–310`, `300–325 [1 Myr: 297]`, `285–315 Ma`) and $60\text{ K}$ (`200–210`, `170–185`, `125 Ma`).
+   - **Withdrawn claim & exact three-factor decomposition ($\delta\rho=0.8, 60\text{ K}$):** We **withdraw** the claim that Wilson et al. (2025a)'s `>40 K -> <300 Ma` result comes solely from omitting recalescence. Moving from `rec(eta=1)` (`575–675 Ma`) to `no-rec_pre` (`170–185 Ma`) decomposes into three separated effects:
+     1. Omitting thermal recalescence alone at fixed Growth Law A: `575–675 -> 425–480 Ma` (**`-150 to -195 Myr`**, stays $> 300\text{ Ma}$);
+     2. Also omitting fast-phase solute export (`Fate B, eta=0`) at fixed Growth Law A: `425–480 -> 220–230 Ma` (**`-205 to -250 Myr`**, crossing $< 300\text{ Ma}$ at $60\text{ K}$);
+     3. Switching Growth Law A $\to$ B (`dT_m/dc = 0` in $C_r$): `220–230 -> 170–185 Ma` (**`-45 to -50 Myr`**, or `-125 to -165 Myr` with recalescence).
+4. **Additional primary-source verification refinements:**
+   - Replaced the unverified Round-1 `4.97%` (`+4.25 K`) pressure-work sensitivity line with the direct hydrostatic integral $\int \alpha_T T_a (P_{\rm now} - P_{\rm liq})\,dV / C_{\rm cen} = +1.17\text{ K}$ ($\alpha_T = 1.35\times 10^{-5}\text{ K}^{-1}$, Davies 2015 Table 1) plus exact verified Davies (2015) Table 4 pressure heating ($Q_P + Q_{PL} = 1.06\text{ TW} \implies +26\text{ Myr}$, $451 \to 477\text{ Myr}$).
+   - Verified and updated bibliographic entries directly from opened PDFs/HTML: Lasbleis, Kervazo & Choblet (2020) exact title (*The fate of liquids trapped during the Earth's inner core growth*); Wilson et al. (2025b) Author Correction (`10.1038/s41467-025-66094-z`, renumbering CNT equations to Eqs. 7–16); Insixiengmay & Stixrude (2024, `arXiv:2409.07681`).
 
 ---
 
-## Request 3 — Limit two conclusions to what the calculations show
+## Request 2 — Update issue text (and `PC-000810/README.md`) to match revised write-up and remove stale `artifact`/`refuted`/`772 km` claims
 
 **Reviewer critique:**
-> *Please limit two conclusions to what the calculations show. The $T_{\rm CMB}(3.5\text{ Ga})$ floors assume an inner-core age of 0.6 Ga, which depends on mantle heat flow, so they do not hold for every mantle history (with your own function, the $k=70$ plus 1.3 TW potassium-40 floor falls from 4580 K to about 4499 K at 1.0 Ga and 4407 K at 1.5 Ga). At 60 K your frozen radius of 772 km lies outside the 300 to 750 km innermost-inner-core range, so the joint match with the age window should be restated for the supercooling interval where both actually hold.*
+> *Please update the issue text to match the revised write-up. The 'Which open part' and 'Earlier submissions' fields still call the published age limit an artifact of omitting recalescence, or refuted, and still claim a joint match at 60 K with a 772 km radius, which your own Table 5D places outside the 300 to 750 km range.*
 
 **How addressed:**
-1. **Age-conditional $T_{\rm CMB}(3.5\text{ Ga})$ lower bounds (`verify.py` Table 4B):**
-   - **Old:** Stated that $k \ge 70$ pure secular and $k=70 + 1.3\text{ TW}$ $^{40}$K ($4580.3\text{ K}$ at $\tau_{\rm IC}=0.6\text{ Ga}$) exceed the $\sim 4500\text{ K}$ rheological melt transition "under all possible mantle histories."
-   - **New:** Explicitly re-stated Pillar 3 as **pre-ICN mantle-independent lower bounds conditional on $\tau_{\rm IC}$** (noting that $\tau_{\rm IC}$ itself depends on post-ICN mantle heat flow), and added **Table 4B** spanning $\tau_{\rm IC} \in \{0.5, 0.6, 0.8, 1.0, 1.2, 1.5\}\text{ Ga}$ plus exact $4500\text{ K}$ crossover ages $\tau_{\rm IC}^*(4500\text{ K})$:
-     - $k = 70 + 1.3\text{ TW}$ $^{40}$K ($E_J \ge 0$, const $k$): falls from **`4601.4 K`** ($0.5\text{ Ga}$) and **`4580.3 K`** ($0.6\text{ Ga}$) to **`4499.4 K`** ($1.0\text{ Ga}$) and **`4406.5 K`** ($1.5\text{ Ga}$), crossing $4500\text{ K}$ at **$\tau_{\rm IC}^* = 1.00\text{ Ga}$** (WF: `1.16 Ga`)—exact agreement with the reviewer's check (`4580 -> 4499 -> 4407 K`).
-     - Pure secular $k = 70, E_J \ge 0$: stays above $4500\text{ K}$ across all $\tau_{\rm IC} \le 1.5\text{ Ga}$ (`4860.7 -> 4617.8 K`, $\tau_{\rm IC}^* = 2.00\text{ Ga}$); likewise $k = 70 + 1.3\text{ TW}$ $^{40}$K with $E_J \ge 200\text{ MW K}^{-1}$ (`4998.8 -> 4655.1 K`, $\tau_{\rm IC}^* = 2.02\text{ Ga}$) and $k = 100 + 1.3\text{ TW}$ $^{40}$K at $E_J \ge 0$ (`4925.9 -> 4610.0 K`, $\tau_{\rm IC}^* = 1.90\text{ Ga}$).
-2. **Exact joint IMIC ($300\text{–}750\text{ km}$) + inner-core age supercooling intervals (`verify.py` Table 5D):**
-   - **Old:** Claimed $\delta T \approx 50\text{–}60\text{ K}$ jointly matched both the $530\text{–}565\text{ Ma}$ Ediacaran–Cambrian renewal and the $300\text{–}750\text{ km}$ IMIC on Davies (2015) `dynP`, despite $r_{\rm rec}(60\text{ K}) = 772.0\text{ km} > 750\text{ km}$.
-   - **New:** Removed the $60\text{ K}$ joint-match claim on Davies (2015) `dynP` and computed exact 1 Myr coupled overlap boundaries in **Table 5D**:
-     - **Davies (2015) `dynP` ($\eta=1$, $L=T_m\Delta S$):** $r_{\rm rec} \in [300, 750]\text{ km}$ holds strictly for **$\delta T \in [8.3, 56.7]\text{ K}$** (at $60\text{ K}$, $r_{\rm rec} = 767.3\text{ km}$ [`768.6 km` coupled 1 Myr] lies outside $300\text{–}750\text{ km}$). The exact joint match with Ediacaran–Cambrian renewal ($530\text{–}565\text{ Ma}$) is only **$\delta T \in [54.3, 56.7]\text{ K}$** ($\tau_{\rm IC} = 565 \to 555\text{ Ma}$, $r_{\rm rec} = 737.9 \to 750.6\text{ km}$), and with the broader $450\text{–}750\text{ Ma}$ window is **$\delta T \in [12.2, 56.7]\text{ K}$**.
-     - **Reconciled Leeds `P_liq` ($L = 750\text{ kJ kg}^{-1}$):** the IMIC window is **$\delta T \in [5.6, 32.1]\text{ K}$** at $\eta = 0$ (Fate A $\tau_{\rm IC} = 680\text{–}955\text{ Ma}$; Fate B $570\text{–}940\text{ Ma}$; `no-rec` baseline $465\text{–}770\text{ Ma}$), **$[6.7, 48.8]\text{ K}$** at $\eta = 0.50$ (Fate A $\tau_{\rm IC} = 620\text{–}950\text{ Ma}$; Fate B $565\text{–}940\text{ Ma}$), and **$[7.8, 65.3]\text{ K}$** at $\eta = 1.00$ ($\tau_{\rm IC} = 560\text{–}940\text{ Ma}$; where $60\text{ K}$ yields $r_{\rm rec} = 724.0\text{–}728.7\text{ km} \le 750\text{ km}$).
-     - Also shifted the Table 5E/5F coupled finite-$\delta T$ benchmark from $60\text{ K}$ to **$55\text{ K}$** (strictly inside the Davies `dynP` IMIC window, $r_{\rm rec} = 743.2\text{ km} \le 750\text{ km}$).
-3. **Sources hygiene:** Pruned `## Sources` in `SOLUTION.md` so every cited source corresponds strictly to primary files/repositories opened and verified in `/workspace/work/PC-000810/` (added Lasbleis et al., 2020, Greenwood et al., 2021, and Davies et al., 2015; removed unopened secondary entries).
+1. **Complete audit of `issue_11605.json` and pinned `PC-000810/README.md`:**
+   - Confirmed that Round 1 had updated only `### Result` and `### Materials` on GitHub Issue #11605 (leaving **Title**, `### Which open part does this address?`, and `### Earlier submissions this builds on` stale from Round 0, and truncating `### Result` at 3,500 chars and `### Sources used` at 3,000 chars), and that `PC-000810/README.md` in the pinned materials commit (`0b95bb44...`) was still the unupdated Round-0 write-up containing `"artifact of omitting recalescence"`, `"refutation of the \delta T > 40 K => \tau_IC < 300 Ma bound"`, and `"r_rec = 772.0 km ... reconciling \delta T \approx 50-60 K with both the Ediacaran-Cambrian dynamo renewal and the seismic IMIC"`.
+2. **Zero stale claims anywhere in `SOLUTION.md` and `verify.py`:**
+   - Removed every occurrence of `"artifact of omitting recalescence"`, `"refuted"`/`"refutes"` (for the age limit), and any claim of a joint match at `60 K` with `772 km` across all 7 sections of `SOLUTION.md`.
+   - Explicitly confirmed in `## Result`, `## Derivation`, `Table 5D`, and `## Comparison with known results` that on Davies `dynP` ($\eta = 1$), $60\text{ K}$ gives $r_{\rm rec} = 767.3\text{ km}$ (`768.6 km` coupled 1 Myr)—like the earlier Round-0 `772.0 km`—strictly **outside** `300–750 km`, with the exact IMIC window `[8.3, 56.7] K` and the exact joint Ediacaran+IMIC overlap `[54.3, 56.7] K` (`450–750 Ma`: `[12.2, 56.7] K`).
+3. **Sized all four synced sections strictly below GitHub's uploader truncation limits** so zero mid-word truncation can occur:
+   - `## Result`: **`3482` / 3,500 chars**
+   - `## Which open part`: **`1470` / 1,500 chars**
+   - `## Comparison with known results`: **`2326` / 2,494 chars** (fits `< 2,500` even with `"None. "` prefix)
+   - `## Sources`: **`2881` / 3,000 chars**
+
+---
+
+## GitHub Issue #11605 & Materials `PC-000810/README.md` Sync Instructions (for publisher)
+
+When publishing Revision Round 2 to Issue #11605 (`OpenRSI-Foundation/physics-commons#11605`) and `TianyuCodings/physics-commons-solutions`, **apply ALL six updates below** (do not update only `### Result` and `### Materials`):
+
+### 1. Update Issue #11605 Title
+Replace the stale Round-0 title (`...recalescence energy and liquidus corrections to Wilson et al. (2025)`) with:
+```text
+[PC-810] Solution: Inner-core nucleation supercooling, mushy recalescence, growth-law separation, Fubini-CNT audit, and age-conditional early-dynamo bounds
+```
+
+### 2. Overwrite `### Which open part does this address?` (1470 chars, `< 1,500` — untruncated)
+```markdown
+PC-000810 asks (i) *when Earth's solid inner core first nucleated* given supercooling kinetics and seismic/paleomagnetic constraints, and (ii) *what power sources sustained the pre-ICN geodynamo* back to $\ge 3.4$–$3.5$ Ga.
+
+We advance three open gaps in the 2023–2026 literature:
+1. **Recalescence, mushy export, & growth-law separation (Wilson et al., 2025a; Lasbleis et al., 2020; Zhai et al., 2026):** We reconcile Davies (2015) and Leeds `thermal_history`, compare recalescence vs. no-recalescence under one unified equilibrium growth law ($dT_m/dc\ne 0$) while isolating omitting $dT_m/dc$ in $C_r$, model incomplete export ($\eta\in[0,1]$) with Fate A/B compaction, and map exact joint IMIC+age intervals.
+2. **Self-consistent 2D CNT audit (Wilson et al., 2025b; Zhai et al., 2026):** We replace the boxcar volume with the Fubini-reduced 2D spherical+temporal CNT integral and test each alloy against its own adiabatic recalescence ceiling ($\eta=1, 0$).
+3. **Age-conditional pre-ICN bounds (Driscoll & Davies, 2023; Wilson et al., 2022, 2023b):** We derive closed-form pre-ICN $T_{\rm CMB}(3.5\text{ Ga})$ floors conditional on $\tau_{\rm IC}\in[0.5,1.5]$ Ga, prove the Critical Conductivity Theorem, and audit coupled DB14 feasibility for finite $E_{J,\min}>0$.
+
+**Still open:** Identifying an Fe–Ni–light-element or heterogeneous pathway below $\sim 70$–$210$ K; constraining $\eta$ via 3D slurry/mush dynamics; narrowing core $k$ and mantle heat-flux history.
+```
+
+### 3. Overwrite `### Earlier submissions this builds on` (2326 chars, `< 2,494` — untruncated)
+```markdown
+None. - **Prior Physics Commons submissions:** Only our prior submission **Issue #11605** (`PC-810`), updated in Revision Round 2 to unify the growth law across recalescence comparisons and synchronize every field with the revised write-up.
+- **Wilson et al. (2025a, *Nat. Rev. Earth Environ.*) & Lasbleis et al. (2020):**
+  - *Published:* Models omitting rapid-growth latent/gravitational energy (p. 149) yield $\delta T_{\max}=77$ K ($\delta\rho=0.6$), $<60$–$72$ K ($\delta\rho=0.8,1.0$), $\tau_{\rm IC}<300$ Ma for $\delta T>40$ K (Fig. 6), and IMIC (300–750 km) at 5–40 K. Lasbleis et al. (2020) show viscous compaction takes $O(10^7$–$10^8\text{ yr})$.
+  - *New here:* Reconciling Leeds and Davies baselines (79.0 K at $\delta\rho=0.6$), we compare recalescence and no-recalescence under **one unified Equilibrium Growth Law A** (`Cr_tab`/`Tc_eq_rev`, $dT_m/dc\ne 0$): all modes agree at 0 K, and omitting thermal recalescence alone stays $>300$ Ma at 40–60 K for all three compositions ($\delta\rho=0.8$, 60 K: 425–480 Ma, direct swap 435–490 Ma vs. 575–675 Ma with $\eta=1$ recalescence). We withdraw the attribution of `>40 K -> <300 Ma` solely to omitted recalescence and separately quantify omitted fast-phase solute export (`Fate B, eta=0`: 220–230 Ma at 60 K) and Growth Law B (`Cr_pre`/`Tc_pre_rev`, $dT_m/dc=0$, shifting ages -60 to -250 Myr at 0 K and reaching 170–185 Ma at 60 K). Across $\eta\in[0,1]$, IMIC windows widen continuously (5.6–32.1 to 7.8–65.3 K on Leeds `P_liq`; 6.8–22.1 to 8.3–56.7 K on Davies `dynP`, where 60 K gives 767.3–768.6 km $>750$ km outside IMIC and Ediacaran+IMIC overlap is [54.3, 56.7] K).
+- **Wilson et al. (2025b) & Zhai et al. (2026):** Fubini 2D CNT lifts $\text{Fe}_{0.90}\text{C}_{0.10}$ $1\sigma$ thresholds to 428.3–430.2 K ($>420$ K), leaving $\ge 116.2$ K deficit above its adiabatic ceiling (303.1–312.2 K at $\eta=1$, 182.4 K at $\eta=0$); Zhai et al.'s $\sim 250$ K exceeds all Alfè `dynP` adiabatic ceilings (163.0–233.5 K).
+- **Driscoll & Davies (2023) & Wilson et al. (2022, 2023b):** Age-conditional Grönwall/Bernoulli bounds map $T_{\rm CMB}(3.5\text{ Ga})$ across $\tau_{\rm IC}\in[0.5,1.5]$ Ga ($\tau_{\rm IC}^*=1.00$ Ga for $k=70+1.3$ TW $^{40}$K, $E_J\ge 0$), prove $k_{\rm crit}=58.58$–$75.94$ W/m/K, and show the low-$T_m$ scenario fails for $E_J\ge 100$ MW/K.
+```
+
+### 4. Overwrite `### Result` (3482 chars, `< 3,500` — untruncated)
+```markdown
+Within the 1D core–mantle and CNT framework of Davies (2015), Greenwood et al. (2021), Driscoll & Davies (2023), and Wilson et al. (2025a,b), we establish four results—comparing recalescence and no-recalescence under one growth law while isolating growth-law effects separately:
+
+1. **Unified growth-law comparison, baseline bridge, & incomplete recalescence ($\eta\in[0,1]$):**
+   - *Baseline bridge:* Code differences ($T_{m,\rm Fe}$, $P_{\rm liq}$, adiabat, Si) bridge Davies (2015) (60.9 K) to Leeds/Wilson et al. (2025a) (77 K, 4360 K) at $\delta\rho=0.6$ $\to$ **79.0 K** (4371 K).
+   - *Unified Growth Law A (`Cr_tab`/`Tc_eq_rev`, $dT_m/dc\ne 0$, Table 5A):* All modes agree at 0 K (650–770, 790–980, 935–1120 Ma; 1 Myr diff 0 Myr). Omitting thermal recalescence (`no-rec(comp-eq)`) stays **$>300$ Ma** at 40–60 K for all compositions (305–335, 425–480 [swap 435–490], 520–590 Ma at 60 K vs. `rec(eta=1)` 440–495, 575–675, 705–795 Ma). Thus `>40 K -> <300 Ma` does **not** come solely from omitting recalescence. At $\delta\rho=0.8$, 60 K, 575–675 $\to$ 170–185 Ma separates into: (i) omitting thermal recalescence (-150 to -195 Myr, $>300$ Ma); (ii) omitting fast-phase solute export (`Fate B, eta=0`: -205 to -250 Myr to 220–230 Ma); (iii) switching to **Growth Law B** (`Cr_pre`/`Tc_pre_rev`, $dT_m/dc=0$, Table 5A-GL), shifting ages **-60 to -250 Myr at 0 K** and -45 to -50 Myr (170–185 Ma; 297 Ma at 50 K).
+   - *Incomplete export ($\eta\in[0,1]$):* Local freezing ($\eta=0$, $L/c_p=1049$–$1401$ K) gives $\bar f_s=1.0$–$2.6\%$ ($\tau_{\rm cond}=37.8$–$626.2$ Myr; compaction 35.2 Myr), so $\eta=1$ is a convective/slurry end-member. On Leeds ($\delta\rho=0.8, P_{\rm liq}$), $\eta=0\to 1$ shifts $\delta T_{\max}$ from 71.8 to 211.4 K (Davies `dynP`: 43.7 to 200.6 K [201.9 K eq.]), $r_{\rm rapid}(60\text{ K})$ from 1085.4 to 724.0 km, and IMIC (300–750 km) from 5.6–32.1 to 7.8–65.3 K (Davies `dynP`: 6.8–22.1 to 8.3–56.7 K). Compaction (Fate A) keeps 575–695 Ma; uncompacted melt (Fate B) falls to 220–230 Ma.
+
+2. **Fubini 2D CNT audit:** 1D Fubini reduction (err. $4.61\times 10^{-15}$) shrinks $\mathcal{I}_{\rm eff}$ by $3.6\times 10^3$–$9.6\times 10^3\times$, lifting $\text{Fe}_{0.90}\text{C}_{0.10}$ $\delta T_{\rm req}$ to **500.3/502.5 K** ($1\sigma$ lower edge **428.3/430.2 K** $>420$ K), $\ge 116.2$ K above its adiabatic ceiling (303.1–312.2 K at $\eta=1$; 182.4 K at $\eta=0$). Zhai et al.'s $\sim 250$ K exceeds all Alfè `dynP` ceilings (163.0–233.5 K).
+
+3. **Age-conditional pre-ICN bounds & $k_{\rm crit}$:** Grönwall/Bernoulli $T_{\rm CMB}(3.5\text{ Ga})$ floors fall with $\tau_{\rm IC}$: $k=70+1.3$ TW $^{40}$K ($E_J\ge 0$) drops from 4601.4 (0.5 Ga) and 4580.3 (0.6 Ga) to 4499.4 (1.0 Ga) and 4406.5 K (1.5 Ga; $\tau_{\rm IC}^*=1.00$ Ga, WF 1.16 Ga); pure secular $k=70$ or $E_J\ge 200$ stay $>4500$ K to $\tau_{\rm IC}^*=1.90$–$2.52$ Ga. $\text{SiO}_2$ gives $\Lambda_{\rm ppt}=0.173$–$1.151$; $k_{\rm crit}=58.58$–$75.94$ W/m/K.
+
+4. **Dual ceilings, joint IMIC+age windows, & early dynamo:** Coupled 7000 K caps confirm $k_{\rm crit}$ (118.0 vs. 201.9 K Davies `dynP`; 211.4 vs. 212.9 K Leeds). On Davies `dynP` ($\eta=1$), $r_{\rm rec}(60\text{ K})=767.3$ km (768.6 km 1 Myr) is **outside** 300–750 km; IMIC spans [8.3, 56.7] K, overlapping 530–565 Ma only on **[54.3, 56.7] K** (450–750 Ma: [12.2, 56.7] K). Only $\text{SiO}_2$ sustains $k=70, E_J\ge 200$ or $k=100, E_J\ge 0$; Driscoll & Davies's low-$T_m$ case fails for $E_J\ge 100$ MW/K.
+```
+
+### 5. Overwrite `### Sources used` (2881 chars, `< 3,000` — untruncated)
+```markdown
+Only directly opened and verified primary sources and code repositories are cited:
+
+1. **Labrosse & Macouin (2003).** *The inner core and the geodynamo.* C. R. Geosci. 335(1), 37–50. `10.1016/S1631-0713(03)00013-0`
+2. **Davies (2015).** *Cooling history of Earth's core with high thermal conductivity.* PEPI 247, 65–79 (`10.1016/j.pepi.2015.03.007`), + OSF <https://osf.io/jczhe/> (`core_model.f90`, `th_drho=*.in`, `E.in`).
+3. **Davies, Pozzo, Gubbins & Alfè (2015).** *Constraints from material properties on the dynamics and evolution of Earth's core.* Nat. Geosci. 8, 678–685. `10.1038/ngeo2492`
+4. **Lasbleis, Kervazo & Choblet (2020).** *The fate of liquids trapped during the Earth's inner core growth.* GRL 47, e2019GL085654. `10.1029/2019GL085654`, `arXiv:1912.12258`
+5. **Greenwood, Davies & Mound (2021).** *On the evolution of thermally stratified layers at the top of Earth's core.* PEPI 318, 106763 (`10.1016/j.pepi.2021.106763`), + Leeds `thermal_history` <https://github.com/sam-greenwood/thermal_history>.
+6. **Wilson et al. (2022).** *Powering Earth's ancient dynamo with silicon precipitation.* GRL 49, e2022GL100692. `10.1029/2022GL100692`
+7. **Driscoll & Davies (2023).** *The "New Core Paradox": Challenges and potential solutions.* JGR Solid Earth 128, e2022JB025355. `10.1029/2022JB025355`
+8. **Wilson, Alfè, Walker & Davies (2023a).** *Can homogeneous nucleation resolve the inner core nucleation paradox?* EPSL 614, 118176. `10.1016/j.epsl.2023.118176`
+9. **Wilson, Pozzo, Davies, Walker & Alfè (2023b).** *Examining the power supplied to Earth's dynamo by magnesium precipitation and radiogenic heat production.* PEPI 343, 107073. `10.1016/j.pepi.2023.107073`
+10. **Mita, Tagawa, Hirose & Ikuta (2024).** *Fe–FeH eutectic melting curve and the estimates of Earth's core temperature and composition.* `arXiv:2405.09890`
+11. **Insixiengmay & Stixrude (2024).** *MgO miscibility in liquid iron.* `arXiv:2409.07681`
+12. **Wilson, Davies, Walker, Pozzo, Alfè & Deuss (2025a).** *The formation and evolution of the Earth's inner core.* Nat. Rev. Earth Environ. 6, 140–154 (+ SI Note 6). `10.1038/s43017-024-00639-6`, <https://www.homepages.ucl.ac.uk/~ucfbdxa/pubblicazioni/nree2025.pdf>
+13. **Wilson, Davies, Walker & Alfè (2025b).** *Constraining Earth's core composition from inner core nucleation.* Nat. Commun. 16, 7685 (`10.1038/s41467-025-62841-4`); Author Correction: Nat. Commun. 16, 9875 (`10.1038/s41467-025-66094-z`).
+14. **Zhai, Wei, Gao & Sun (2026).** *Quantifying the effects of nickel on Earth's inner-core nucleation.* `arXiv:2608.27139`
+15. **Wikipedia contributors (2026).** *Earth's inner core.* <https://en.wikipedia.org/wiki/Earth%27s_inner_core>
+
+*(Secondary parameterizations mentioned in text—Alfè 2002, Masters & Gubbins 2003, Driscoll & Bercovici 2014, Sinmyo 2019—are taken as implemented/reviewed inside the opened sources above.)*
+```
+
+### 6. Checklist for `### Claim`, `### Materials`, and `PC-000810/README.md`
+- **`### Claim`:** Keep `improvement of the published record`.
+- **`### Materials`:** Update the pinned commit URL to the new Revision Round 2 commit containing the revised `submission/SOLUTION.md`, `submission/verify.py`, `submission/CHANGES.md`, and `verify_output.txt`.
+- **`PC-000810/README.md` (in the pinned materials folder):** Replace the stale Round-0 `PC-000810/README.md` either by **overwriting it verbatim with `submission/SOLUTION.md`** OR by replacing it with this short pointer:
+
+```markdown
+# PC-000810 (PC-810): Age of Earth's Inner Core and Power Source of the Early Geodynamo
+
+This directory holds the Revision Round 2 materials for Physics Commons **PC-810** (Issue #11605).
+
+- **Canonical write-up:** [`submission/SOLUTION.md`](submission/SOLUTION.md)
+- **Verification script:** [`submission/verify.py`](submission/verify.py) (`python3 -W error verify.py`, stdlib + `numpy` + `scipy` only, zero network/file I/O, exit code `0`, runtime `106.01 s`)
+- **Revision log & sync summary:** [`submission/CHANGES.md`](submission/CHANGES.md)
+```

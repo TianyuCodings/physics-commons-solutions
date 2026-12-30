@@ -355,7 +355,7 @@ def run_suite_1(spectra):
     bev_ps = [284, 296, 304, 307, 308, 315, 321, 328]
 
     print("  [Reproducible Raw-Spectrum R^2 Sensitivity Grid (Zenodo Fig1b UV 10 + Fig1d TOR 18 = 28 spectra)]")
-    print(f"    {'bg_sub':10s} {'smooth':6s} {'window':11s} | {'UV':>5s} {'mean_dR2':>9s} | {'TOR':>6s} {'mean_dR2':>9s} | {'TOT':>6s} | {'med_p_UV':>8s} {'med_p_TOR':>9s}")
+    print(f"    {'bg_sub':10s} {'smooth':6s} {'window':11s} | {'UV':>5s} {'mean_dR2':>9s} | {'TOR':>6s} {'mean_dR2':>9s} | {'TOT':>8s} | {'med_p_UV':>8s} {'med_p_TOR':>9s}")
     grid_results = {}
     windows = [
         (0.15, 1.50), (0.20, 1.50), (0.20, 2.00), (0.25, 2.00),
@@ -400,14 +400,14 @@ def run_suite_1(spectra):
                 key = (bg_sub, sm, alo, ahi)
                 grid_results[key] = (uv_w, tor_w, float(np.mean(uv_dr2)), float(np.mean(tor_dr2)), float(np.median(uv_p)), float(np.median(tor_p)))
                 print(f"    {bg_sub:10s} {sm:6d} [{alo:4.2f},{ahi:4.2f}] | {uv_w:2d}/10 {np.mean(uv_dr2):+9.6f} | "
-                      f"{tor_w:2d}/18 {np.mean(tor_dr2):+9.6f} | {uv_w+tor_w:2d}/28 | {np.median(uv_p):8.3f} {np.median(tor_p):9.3f}")
+                      f"{tor_w:2d}/18 {np.mean(tor_dr2):+9.6f} | {uv_w+tor_w:2d} of 28 | {np.median(uv_p):8.3f} {np.median(tor_p):9.3f}")
 
-    # Verify sensitivity: unsubtracted raw (sm=0) spans 22-27/28 (never 28/28 without heavy smoothing);
-    # floor-subtracted drops to 14-18/28 (sm=0) because TOR drops to 5-15/18 while UV stays 8-9/10 on unsaturated windows.
+    # Verify sensitivity: unsubtracted raw (sm=0) spans 22 to 27 of 28 (never all 28 without heavy smoothing);
+    # floor-subtracted drops to 15-18 of 28 (sm=0) because TOR drops to 5-15/18 while UV stays 8-10/10 on unsaturated windows.
     raw0_tots = [grid_results[("none", 0, alo, ahi)][0] + grid_results[("none", 0, alo, ahi)][1] for alo, ahi in windows]
     sub0_tots = [grid_results[("floor_med", 0, alo, ahi)][0] + grid_results[("floor_med", 0, alo, ahi)][1] for alo, ahi in windows]
-    print(f"  [Sensitivity summary] bg=none (sm=0): {min(raw0_tots)}/28 to {max(raw0_tots)}/28 (28/28 ONLY at bg=none, sm=51, [0.20,2.00]/[0.25,2.00]); "
-          f"bg=floor_med (sm=0): {min(sub0_tots)}/28 to {max(sub0_tots)}/28")
+    print(f"  [Sensitivity summary] bg=none (sm=0): {min(raw0_tots)} to {max(raw0_tots)} of 28 (reaches all 28 ONLY at bg=none, sm=51, [0.20,2.00]/[0.25,2.00]); "
+          f"bg=floor_med (sm=0): {min(sub0_tots)} to {max(sub0_tots)} of 28")
     assert max(raw0_tots) <= 27 and min(sub0_tots) <= 15 and max(sub0_tots) <= 19
 
     # Free-baseline nonlinear power-law fit A(E) = b + K*(E - Eg)_+^p (eliminates fixed-baseline choice)
@@ -792,12 +792,19 @@ def run_suite_2(data):
 
 
 # ==============================================================================
-# SUITE 3: THEOREM 3 - DIAS-SILVERA PASSIVITY, CRAMER-RAO VIOLATION, & Al2O3 TMM
+# SUITE 3: THEOREM 3 - IIas->IIac PASSIVITY BOUND, CRAMER-RAO, & Al2O3 TMM
 # ==============================================================================
 def run_suite_3(data, spectra):
     print("\n" + "=" * 78)
-    print("SUITE 3: THEOREM 3 - PASSIVITY BOUND, CRAMER-RAO VIOLATION, & 3-LAYER Al2O3 TMM")
+    print("SUITE 3: THEOREM 3 - IIas->IIac PASSIVITY BOUND, CRAMER-RAO, & 3-LAYER Al2O3 TMM")
     print("=" * 78)
+    print("  [Premise: Quantifies Hilberer et al. (2026)'s own conclusion that optical evidence")
+    print("   near 500 GPa appears incompatible with diamond transparency. Path-length identity:")
+    print("   1-anvil reflection round-trip (2*OD_single) == 2-anvil symmetric transmission")
+    print("   (Hilberer OD_two_anvil = 2*OD_single), so factor = 1 with zero factor-of-2 ambiguity.")
+    print("   Because Hilberer et al. measured electronic-grade type-IIas anvils whereas Dias &")
+    print("   Silvera (arXiv:1610.01634, 1703.03064) used CVD-grown type-IIac anvils, the passivity")
+    print("   bounds below are explicitly conditional on stressed IIas -> IIac absorbance transfer.]")
 
     ds = data["ds2017"]
     E_ds = np.array(ds["energies_eV"])
@@ -827,7 +834,7 @@ def run_suite_3(data, spectra):
     Rmax_532_sub = 10.0 ** (-od_532_sub)
     stray_642 = 1.0 - Rmax_642_sub / R_ds[1]
     stray_660_28 = 1.0 - Rmax_660_sub_28 / R_ds[1]
-    print(f"  [Direct Passivity Ceiling at P=499 GPa (Hilberer toroidal 24um, A_bg={A_bg_499:.3f})]")
+    print(f"  [Passivity Ceiling at P=499 GPa under IIas->IIac Transfer (Hilberer type-IIas toroidal 24um, A_bg={A_bg_499:.3f})]")
     print(f"    Raw Fig1d cross-check: median(±2nm) @ 642.6nm = {od642_raw_spec:.3f}, @ 660.0nm = {od660_raw_spec:.3f}")
     print(f"    642.6 nm (red):   OD_raw={od_642_raw:.3f}, OD_sub={od_642_sub:.3f} -> R_raw_max={Rmax_642_sub:.4e} "
           f"({R_ds[1]/Rmax_642_sub:.0f}x below DS R={R_ds[1]:.4f}, stray >= {100*stray_642:.2f}%)")
@@ -838,7 +845,39 @@ def run_suite_3(data, spectra):
     assert Rmax_642_sub < 4.0e-3 and stray_642 > 0.995
     assert Rmax_660_sub_28 < 5.0e-3 and stray_660_28 > 0.994 and Rmax_532_sub < 5.0e-4
 
-    print("  [Inverted Model-Free Pressure Ceilings on Beveled 20um (scaled 28/20 + 10 GPa cryo margin)]")
+    # IIas -> IIac transfer-assumption sensitivity: max absorbance ratio kappa = OD_IIac / OD_IIas
+    # required to reopen Dias & Silvera's raw reflectance at 499 GPa with R_stray = 0 and R_intrinsic <= 1.
+    print("  [IIas->IIac Transfer Sensitivity: max kappa = OD_IIac/OD_IIas to reopen DS reflectance at 499 GPa]")
+    for wlbl, od_val, r_val, sr_val in [
+        ("642.6 nm (red, 24um)",   od_642_sub,    R_ds[1], sR_ds[1]),
+        ("660.0 nm (cryo, 24um)",  od_660_sub,    R_ds[1], sR_ds[1]),
+        ("660.0 nm (cryo+28/24)",  od_660_sub_28, R_ds[1], sR_ds[1]),
+        ("532.0 nm (green, 24um)", od_532_sub,    R_ds[2], sR_ds[2]),
+    ]:
+        od_req = -math.log10(r_val)
+        od_req_1s = -math.log10(r_val - sr_val)
+        k_max = od_req / od_val
+        k_max_1s = od_req_1s / od_val
+        print(f"    {wlbl:24s}: OD_IIas={od_val:.3f}, OD_req={od_req:.4f} -> kappa_max={k_max:.4f} "
+              f"({1.0/k_max:4.1f}x lower) | -1sigma: kappa_max={k_max_1s:.4f} ({1.0/k_max_1s:4.1f}x lower)")
+    assert (-math.log10(R_ds[1]) / od_642_sub) < 0.030
+    assert (-math.log10(R_ds[1]) / od_660_sub_28) < 0.030
+    assert (-math.log10(R_ds[2]) / od_532_sub) < 0.055
+
+    p_tor = tor_od[:, 0]
+    od660_tor_28 = (tor_od[:, 5] - tor_od[:, 1]) * (28.0 / 24.0)
+    od_lim_red = -math.log10(R_ds[1])
+    k_cross_strs = []
+    for kappa in (1.00, 0.50, 0.25, 0.10):
+        od_eff = kappa * od660_tor_28
+        idx_k = int(np.where(od_eff >= od_lim_red)[0][0])
+        pk = p_tor[0] if idx_k == 0 else p_tor[idx_k - 1] + (p_tor[idx_k] - p_tor[idx_k - 1]) * (od_lim_red - od_eff[idx_k - 1]) / (od_eff[idx_k] - od_eff[idx_k - 1])
+        k_cross_strs.append(f"kappa={kappa:.2f}: {pk:.1f} GPa")
+        if abs(kappa - 0.10) < 1e-9:
+            assert pk < 400.0
+    print("    TOR 660nm (28/24) passivity crossing vs kappa: " + " | ".join(k_cross_strs))
+
+    print("  [Inverted Pressure Ceilings on Beveled 20um under IIas->IIac Transfer (scaled 28/20 + 10 GPa cryo margin)]")
     p_bev = bev_od[:, 0]
     for col_idx, r_idx, wlbl in [(4, 1, "642.6 nm (red)"), (3, 2, "532.0 nm (green)"), (2, 3, "405.0 nm (blue)")]:
         od_scaled = (bev_od[:, col_idx] - bev_od[:, 1]) * (28.0 / 20.0)
@@ -871,7 +910,7 @@ def run_suite_3(data, spectra):
 
     _, swp_4, _, r_4, cond_4, swp_4c = fisher_crlb(E_ds, np.diag(sR_ds ** 2), wp_4pt, gam_4pt)
     _, swp_2, _, r_2, cond_2, swp_2c = fisher_crlb(E_ds[:2], np.diag(sR_ds[:2] ** 2), wp_2pt, gam_2pt)
-    print("  [Exact Weighted Cramér-Rao Bound on DS 2017 Drude Reflectance]")
+    print("  [Exact Weighted Cramér-Rao Bound on DS 2017 Drude Reflectance (independent of IIas->IIac transfer)]")
     print(f"    4-pt (wp={wp_4pt:.2f}, gam={gam_4pt:.3f} eV): CRLB sigma(wp)={swp_4:.2f} eV ({100*swp_4/wp_4pt:.1f}%), "
           f"claimed={swp_4pt_claimed:.2f} eV -> {swp_4/swp_4pt_claimed:.1f}x violation | r={r_4:.5f}, cond={cond_4:.2e}, fixed-gam={swp_4c:.2f} eV")
     print(f"    2-pt (wp={wp_2pt:.2f}, gam={gam_2pt:.3f} eV): CRLB sigma(wp)={swp_2:.2f} eV ({100*swp_2/wp_2pt:.1f}%), "
@@ -903,7 +942,7 @@ def run_suite_3(data, spectra):
 
     R2_ir = float(R_drude_2layer(E_ds[0], wp_4pt, gam_4pt))
     R2_red = float(R_drude_2layer(E_ds[1], wp_4pt, gam_4pt))
-    print(f"  [3-Layer Diamond / Al2O3 / Drude-H Transfer Matrix (wp={wp_4pt:.2f}, gam={gam_4pt:.3f} eV)]")
+    print(f"  [3-Layer Diamond / Al2O3 / Drude-H Transfer Matrix (wp={wp_4pt:.2f}, gam={gam_4pt:.3f} eV; independent of IIas->IIac transfer)]")
     print(f"    2-layer (no Al2O3): R(0.80eV)={R2_ir:.4f}, R(1.93eV)={R2_red:.4f}, R_red - R_IR = {R2_red-R2_ir:+.4f}")
     assert (R2_red - R2_ir) < -0.01
     for n1, d1 in [(1.77, 50.0), (1.90, 50.0), (2.05, 50.0), (1.90, 42.0)]:

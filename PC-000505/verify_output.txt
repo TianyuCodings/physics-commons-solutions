@@ -80,11 +80,30 @@ Case 3C (Quadratic link-sweep unzipping, ZERO stress fit): c_unz=0.0216 > 0
 ==============================================================================
 MODULE 5: AA-JNM-10 (10 UNIVERSAL PARAMS) vs BASELINES ON 120 PARADIS SIMS
 ==============================================================================
-Baseline 0 (Eq. 6/17 flow-rule ceiling on true DDD rho_i): sig=(0.610 MPa, R2=0.9862) | HR=(25.09 MPa, R2=0.9594)
+DDD Ground Truth (HRate)                             : [001]=532.7, [111]=331.5, [011]=89.1 MPa
+Baseline 0 (Eq. 6/16 flow-rule ceiling on DDD rho_i) : sig=(0.610 MPa, R2=0.9862) | HR=(25.09 MPa, R2=0.9594) | [001]=441.2, [111]=299.0, [011]=83.4
 Baseline 1 (Constant 3p Akhondzadeh Eqs. 11-12, in-sample): Loss13=1.1000e-01 | sig=(1.211 MPa, R2=0.9457) | HR=(90.32 MPa, R2=0.4735) | [001]=169.2, [111]=235.9, [011]=25.0
-AA-JNM-10 (10p, 5-fold CV, pub flow)       : Loss13=5.9073e-02 | sig=(0.885 MPa, R2=0.9710) | HR=(32.81 MPa, R2=0.9305) | [001]=417.6, [111]=402.4, [011]=32.0
-AA-JNM-10 (10p, 5-fold CV, ZERO-LEAK flow) : Loss13=5.7994e-02 | sig=(0.784 MPa, R2=0.9773) | HR=(32.43 MPa, R2=0.9321) | [001]=403.4, [111]=395.9, [011]=32.3
-  HR MSE reduction vs constant Akh3p: 87.1% | vs published 240p in-sample GP (36.39 MPa): 20.6%
+AA-JNM-10 (10p, fixed-form param 5-fold CV, pub flow)   : Loss13=5.9073e-02 | sig=(0.885 MPa, R2=0.9710) | HR=(32.81 MPa, R2=0.9305) | [001]=417.6, [111]=402.4, [011]=32.0
+AA-JNM-10 (10p, fixed-form param 5-fold CV, refit flow) : Loss13=5.7994e-02 | sig=(0.784 MPa, R2=0.9773) | HR=(32.43 MPa, R2=0.9321) | [001]=403.4, [111]=395.9, [011]=32.3
+  Note: Fixed-form 5-fold CV is out-of-sample ONLY for fitted coefficients (not model-form selection).
+  Side-by-side [001]/[111]/[011] HR (MPa): DDD=(532.7, 331.5, 89.1) | FlowCeil=(441.2, 299.0, 83.4) | AA-JNM-10 pub=(417.6, 402.4, 32.0) | AA-JNM-10 refit=(403.4, 395.9, 32.3)
+  [001]-[111] splitting: DDD=+201.2 MPa vs FlowCeil=+142.3 MPa vs AA-JNM-10(refit)=+7.5 MPa (active-partner topology does NOT split [001] from [111]!)
+
+DDD [001] vs [111] vs [011] Microscopic Splitting Diagnostic:
+  [001]: M_act=8, S_d=0.4082 | drho_act/dgam_act=1.350e+14 m^-2 | phi_act: 9.36 -> 16.56
+  [111]: M_act=6, S_d=0.2722 | drho_act/dgam_act=8.648e+13 m^-2 | phi_act: 7.82 -> 15.61
+  [011]: M_act=4, S_d=0.4082 | drho_act/dgam_act=5.741e+13 m^-2 | phi_act: 4.10 -> 5.37
+
+Module 5B — Nested 5-Fold CV over 10-Model O_h-Invariant Candidate Library (inner 4-fold CV by Loss13):
+  Outer fold 0: full-10(pub=M9_AA14_HiLo(14p), ref=M9_AA14_HiLo(14p)) | <=10p(pub=M5_AA-JNM-10(10p), ref=M5_AA-JNM-10(10p))
+  Outer fold 1: full-10(pub=M9_AA14_HiLo(14p), ref=M8_AA12_Hirth(12p)) | <=10p(pub=M5_AA-JNM-10(10p), ref=M1_CoreSF(5p))
+  Outer fold 2: full-10(pub=M9_AA14_HiLo(14p), ref=M8_AA12_Hirth(12p)) | <=10p(pub=M5_AA-JNM-10(10p), ref=M5_AA-JNM-10(10p))
+  Outer fold 3: full-10(pub=M9_AA14_HiLo(14p), ref=M9_AA14_HiLo(14p)) | <=10p(pub=M5_AA-JNM-10(10p), ref=M5_AA-JNM-10(10p))
+  Outer fold 4: full-10(pub=M9_AA14_HiLo(14p), ref=M8_AA12_Hirth(12p)) | <=10p(pub=M5_AA-JNM-10(10p), ref=M5_AA-JNM-10(10p))
+  Nested CV full-10 lib (3-14p, pub flow) : Loss13=4.4928e-02 | sig=(0.935 MPa, R2=0.9677) | HR=(33.60 MPa, R2=0.9271) | [001]=392.1, [111]=444.9, [011]=44.1
+  Nested CV full-10 lib (3-14p, ref flow) : Loss13=5.1404e-02 | sig=(0.818 MPa, R2=0.9753) | HR=(33.09 MPa, R2=0.9293) | [001]=390.1, [111]=418.9, [011]=35.1
+  Nested CV <=10p lib   (3-10p, pub flow) : Loss13=5.9073e-02 | sig=(0.885 MPa, R2=0.9710) | HR=(32.81 MPa, R2=0.9305) | [001]=417.6, [111]=402.4, [011]=32.0
+  Nested CV <=10p lib   (3-10p, ref flow) : Loss13=5.8697e-02 | sig=(0.810 MPa, R2=0.9757) | HR=(36.99 MPa, R2=0.9117) | [001]=343.4, [111]=395.9, [011]=48.7
 
 AA-JNM-10 Strict Stereographic-Triangle Region Holdouts:
   Holdout [001] corner (<15 deg) (n_val=21): Loss13=6.9644e-02, sig=(0.693 MPa, R2=0.9258), HR RMSE=50.09 MPa (mean DDD=289.9 vs pred=263.3)
@@ -92,7 +111,7 @@ AA-JNM-10 Strict Stereographic-Triangle Region Holdouts:
   Holdout [011] corner (<15 deg) (n_val=31): Loss13=1.1475e-01, sig=(0.739 MPa, R2=0.6633), HR RMSE=39.51 MPa (mean DDD=39.1 vs pred=5.7)
   Holdout [123] center (<12 deg) (n_val=41): Loss13=7.0529e-02, sig=(0.635 MPa, R2=0.8998), HR RMSE=17.11 MPa (mean DDD=9.2 vs pred=14.6)
 
-AA-JNM-10 Sparse 16-Orientation -> 104 Unseen Orientations (ZERO-LEAKAGE):
+AA-JNM-10 Sparse 16-Orientation -> 104 Unseen Orientations (fixed-form param split; refitted flow + evol):
   Loss13=6.3846e-02 | sig=(0.810 MPa, R2=0.9752) | HR=(32.72 MPa, R2=0.9251)
 AA-JNM-10 Full-fit (120 sims, in-sample): Loss13=5.6632e-02 | sig=(0.868 MPa, R2=0.9722) | HR=(32.00 MPa, R2=0.9339) | [001]=422.7, [111]=397.7, [011]=33.6
     c_KM     = +3.546862e-02
@@ -123,17 +142,17 @@ Part 6B (Elastoplastic Config-0 0% -> Config-2 0.22%, full-fit AA-JNM-10):
   [110]->[-110] latent anisotropy ratio R([-110])/R([110]): DDD=1.349 | AA-JNM-10=1.202
 
 Part 6C (Strict [001]+[011] <15 deg corner-excluded holdout: 68/120 training orientations):
-  [Published Eq. 6/17 flow + corner-excluded AA-JNM-10]
+  [Published Eq. 6/16 flow + corner-excluded AA-JNM-10 (fixed form)]
     C1->C2 [100]: rho RMSE=0.220e11 (R2=0.512) | 3D YS RMSE=2.38 MPa
     C1->C2 [110]: rho RMSE=0.274e11 (R2=0.807) | 3D YS RMSE=2.23 MPa, C2/C1 r=0.9166
     C0->C2 [100]: 3D YS RMSE=1.61 MPa (R2=0.8461, mean=24.97 vs DDD 26.09)
     C0->C2 [110]: slip-free B5,C5=1.006e11 (DDD 1.037e11) | C2/C0 r=0.9482
-  [Zero-leakage corner-excluded flow + AA-JNM-10]
+  [Corner-excluded refitted flow + AA-JNM-10 (fixed form)]
     C1->C2 [100]: rho RMSE=0.279e11 (R2=0.219) | 3D YS RMSE=4.14 MPa
     C1->C2 [110]: rho RMSE=0.267e11 (R2=0.817) | 3D YS RMSE=3.19 MPa, C2/C1 r=0.9165
     C0->C2 [100]: 3D YS RMSE=3.57 MPa (R2=0.2425, mean=22.78 vs DDD 26.09)
     C0->C2 [110]: slip-free B5,C5=1.002e11 (DDD 1.037e11) | C2/C0 r=0.9558
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 87.8s (< 300s limit).
+ALL ASSERTIONS PASSED SUCCESSFULLY in 123.0s (< 300s limit).
 ==============================================================================

@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-001010: Primordial versus astrophysical magnetization
-of cosmic voids.
+Verification suite for PC-001010 (Revision Round 2): Primordial versus
+astrophysical magnetization of cosmic voids.
 
 Reproduces and asserts every theorem, corollary, buoyancy-generalized HJB bound,
-conditional outflow ceiling, critical efficiency/density threshold, pure Markovian
-diffusion boundary across z_i in {2.0, 2.6, 3.0, 4.0, 5.6, 10.0, inf} and
-n_G in {2.5e-3, 5.0e-3, 7.8e-3, 1.0e-2} Mpc^-3, continuous stellar-mass-assembly
-dipole sensitivity check, numerical convergence check, and published-paper
-benchmark in SOLUTION.md and CHANGES.md using only Python 3 stdlib, numpy,
+conditional outflow ceiling, critical efficiency/density threshold (including
+explicit void-density dependence Delta_v(0) and critical Delta_v,crit(0)),
+epoch-restricted Corollary 3 nuclear-metallicity bounds (Schaye et al. 2003
+measured epoch z in [1.8, 4.1] vs. Stocke et al. 2007 arXiv:0708.4362 z <= 0.1
+void-absorber upper limits), pure Markovian diffusion boundaries across
+z_i in {2.0, 2.6, 3.0, 4.0, 5.6, 10.0, inf} and n_G in {2.5e-3, 5.0e-3,
+7.8e-3, 1.0e-2} Mpc^-3, continuous stellar-mass-assembly dipole sensitivity
+check, numerical convergence check, and published-paper benchmark in
+SOLUTION.md, CHANGES.md, and README.md using only Python 3 stdlib, numpy,
 and scipy (zero network access).
 """
 
@@ -88,7 +92,7 @@ class BirkhoffVoid:
                     0.0, self.a_v0, epsabs=1e-12, epsrel=1e-12
                 )
                 return val - T0_S
-            self.om_kv = brentq(f_age, 0.0, 10.0, xtol=1e-13, rtol=1e-13)
+            self.om_kv = brentq(f_age, 0.0, 30.0, xtol=1e-13, rtol=1e-13)
         self.a_acc = (OM_M / (2.0 * OM_L))**(1.0 / 3.0)
         self._av_cache = {}
         self._thm1_cache = {}
@@ -322,10 +326,14 @@ def sphere_overlap_vol_2d(r_col, xb_row, rho):
 def compute_outflow_filling(void, z_obs, eps_w=0.10, eps_AGN=0.0, rho_BH0=4.6e5,
                             M_agn_cut_5lh=-20.0, agn_slope=1.16, fs=0.35,
                             R_mode="sdss", omega_w=1.0, x_w_cMpc=1.5,
-                            radius_scale=1.0, M_faint=-13.0, n_M=240, n_r=120):
+                            radius_scale=1.0, agn_radius_scale=1.0,
+                            M_faint=-13.0, n_M=240, n_r=120):
     """
     Volume-conserving 3D spherical-shell + void-interior Boolean coverage.
     Every galaxy in Hoyle+ (2005) is conserved identically across void + wall volumes.
+    When agn_radius_scale < 1 (Corollary 1 prolate cocoon volume penalty), the
+    volume-equivalent penalty is applied solely to the AGN energy component
+    (E_eff = E_SN + agn_radius_scale^5 * E_AGN), keeping SN+CR winds spherical.
     """
     sfrd0 = cum_sfrd_md14(0.0)
     sfrd_z = cum_sfrd_md14(z_obs)
@@ -349,7 +357,7 @@ def compute_outflow_filling(void, z_obs, eps_w=0.10, eps_AGN=0.0, rho_BH0=4.6e5,
     else:
         E_AGN_g = np.zeros_like(M_grid)
 
-    E_tot_g = E_SN_g + E_AGN_g
+    E_tot_g = E_SN_g + (agn_radius_scale**5) * E_AGN_g
     xb_void = void.x_max_twozone_vec(E_tot_g, z_obs, omega_w=1.0) * radius_scale
     xb_wall = void.x_max_twozone_vec(E_tot_g, z_obs, omega_w=omega_w, x_w_cMpc=x_w_cMpc) * radius_scale
 
@@ -393,6 +401,44 @@ def fs_nexus_cautun14(z):
     z_pts = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 3.0])
     fs_pts = np.array([0.23, 0.27, 0.31, 0.35, 0.39, 0.47])
     return float(np.interp(z, z_pts, fs_pts))
+
+
+def run_continuous_weaver_cr_void(void, E_tot_zobs, z_obs, gamma_ad=4.0/3.0, T_void_K=0.0):
+    """Continuous MD14 Castor-McCray-Weaver CR wind ODE in any BirkhoffVoid."""
+    av_o = void.av_of_z(z_obs)
+    z_start = 15.0
+    av_start = void.av_of_z(z_start)
+    sfrd_norm = cum_sfrd_md14(z_obs, z_max=z_start)
+    av_tab = np.geomspace(av_start, av_o, 250)
+    t_tab = np.array([void.tv(av) for av in av_tab])
+    a_tab = np.array([
+        1.0 / (1.0 + z_obs) if i == len(t_tab) - 1 else brentq(lambda a: cosmic_time_a(a) - tv, 1e-5, 1.05)
+        for i, tv in enumerate(t_tab)
+    ])
+    z_tab = np.maximum(0.0, 1.0 / a_tab - 1.0)
+    y0 = 2.0e-3 * MPC_CM / ((1.0 + z_obs) * av_o)
+    gam_fac = 3.0 * (gamma_ad - 1.0)
+    mu_mol = 0.60
+
+    def rhs(av, state):
+        y, p, Eb = state
+        y = max(y, 1e15)
+        Eb = max(Eb, 0.0)
+        hv = void.Hv(av)
+        dt_da = 1.0 / (av * hv)
+        z_cur = float(np.interp(av, av_tab, z_tab))
+        L_t = (E_tot_zobs / sfrd_norm) * (psi_md14(z_cur) / YR_S)
+        ms = (4.0 * np.pi / 3.0) * RHO_B0 * y**3
+        yd = p / (ms * av**2)
+        P0 = ((RHO_B0 / av**3) * K_B * T_void_K / (mu_mol * M_P)) if (T_void_K > 0.0 and z_cur < 7.0) else 0.0
+        dp_dt = gam_fac * Eb / y - 4.0 * np.pi * (av**3) * (y**2) * P0
+        dEb_dt = L_t - gam_fac * Eb * (hv + yd / y)
+        return [yd * dt_da, dp_dt * dt_da, dEb_dt * dt_da]
+
+    sol = solve_ivp(rhs, [av_start, av_o], [y0, 0.0, 0.0], method="RK45",
+                    rtol=1e-7, atol=1e-12, max_step=0.02)
+    assert sol.success
+    return (1.0 + z_obs) * av_o * sol.y[0, -1] / MPC_CM
 
 
 # =============================================================================
@@ -451,7 +497,7 @@ def F_lark(u, n):
 
 def rmag_weighted_dipole(eta_fn, zi, zobs, Bmin_cG, w_fn, B_G=1.0e-6, r_G_Mpc=7.0e-3):
     """
-    Exact time-dependent dipole Green's-kernel integral (Lark+ 2026 Eq. 15 /
+    Time-dependent dipole Green's-kernel integral (Lark+ 2026 Eq. 15 /
     Seller & Sigl 2026 Eq. 3) with smooth source amplitude history m(z') = w_fn(z') m_0.
     """
     if zobs >= zi:
@@ -531,7 +577,7 @@ def verify_hjb_and_odes(void):
     print(f"{'z_obs':>6} {'Delta_v':>8} {'Hv/H':>7} {'a_v(z)':>8} {'a_*':>8} {'z_*':>7} "
           f"{'M_v [1e17s]':>12} {'x_max [cMpc]':>13}")
     E_ref = 2.0e57
-    for z in [0.0, 0.75, 1.5, 2.5]:
+    for z in [0.0, 0.75, 1.5, 2.0, 2.5]:
         av_o, a_star, M_v, K_x = void.thm1_params(z)
         assert a_star < void.a_acc
         for av in np.linspace(1e-3 * a_star, a_star * (1.0 - 1e-6), 40):
@@ -630,48 +676,12 @@ def verify_hjb_and_odes(void):
                   f"RK45={x_ode:.5f} (rel_err={rel_err:.2e})")
 
     # 1f. Continuous MD14 Castor-McCray-Weaver CR wind ODE
-    def run_continuous_weaver_cr(E_tot_zobs, z_obs, gamma_ad=4.0/3.0, T_void_K=0.0):
-        av_o = void.av_of_z(z_obs)
-        z_start = 15.0
-        av_start = void.av_of_z(z_start)
-        sfrd_norm = cum_sfrd_md14(z_obs, z_max=z_start)
-        av_tab = np.geomspace(av_start, av_o, 250)
-        t_tab = np.array([void.tv(av) for av in av_tab])
-        a_tab = np.array([
-            1.0 / (1.0 + z_obs) if i == len(t_tab) - 1 else brentq(lambda a: cosmic_time_a(a) - tv, 1e-5, 1.05)
-            for i, tv in enumerate(t_tab)
-        ])
-        z_tab = np.maximum(0.0, 1.0 / a_tab - 1.0)
-        y0 = 2.0e-3 * MPC_CM / ((1.0 + z_obs) * av_o)
-        gam_fac = 3.0 * (gamma_ad - 1.0)
-        mu_mol = 0.60
-
-        def rhs(av, state):
-            y, p, Eb = state
-            y = max(y, 1e15)
-            Eb = max(Eb, 0.0)
-            hv = void.Hv(av)
-            dt_da = 1.0 / (av * hv)
-            z_cur = float(np.interp(av, av_tab, z_tab))
-            L_t = (E_tot_zobs / sfrd_norm) * (psi_md14(z_cur) / YR_S)
-            ms = (4.0 * np.pi / 3.0) * RHO_B0 * y**3
-            yd = p / (ms * av**2)
-            P0 = ((RHO_B0 / av**3) * K_B * T_void_K / (mu_mol * M_P)) if (T_void_K > 0.0 and z_cur < 7.0) else 0.0
-            dp_dt = gam_fac * Eb / y - 4.0 * np.pi * (av**3) * (y**2) * P0
-            dEb_dt = L_t - gam_fac * Eb * (hv + yd / y)
-            return [yd * dt_da, dp_dt * dt_da, dEb_dt * dt_da]
-
-        sol = solve_ivp(rhs, [av_start, av_o], [y0, 0.0, 0.0], method="RK45",
-                        rtol=1e-7, atol=1e-12, max_step=0.02)
-        assert sol.success
-        return (1.0 + z_obs) * av_o * sol.y[0, -1] / MPC_CM
-
     print("\nContinuous MD14 SFRD Castor-McCray-Weaver CR wind vs Theorem 1 ceiling (E_ref=2e57 erg):")
     weaver_ratios = {}
     for z in [0.0, 0.75, 1.5, 2.5]:
         x_th = void.x_max_twozone(E_ref, z)
-        x_w0 = run_continuous_weaver_cr(E_ref, z, gamma_ad=4.0/3.0, T_void_K=0.0)
-        x_w4 = run_continuous_weaver_cr(E_ref, z, gamma_ad=4.0/3.0, T_void_K=1.0e4)
+        x_w0 = run_continuous_weaver_cr_void(void, E_ref, z, gamma_ad=4.0/3.0, T_void_K=0.0)
+        x_w4 = run_continuous_weaver_cr_void(void, E_ref, z, gamma_ad=4.0/3.0, T_void_K=1.0e4)
         assert x_w4 <= x_w0 < x_th
         weaver_ratios[z] = (x_w0 / x_th, x_w4 / x_th)
         print(f"  z={z:4.2f}: Thm1={x_th:.4f} cMpc | Weaver CR(P0=0)={x_w0:.4f} ({x_w0/x_th:.3f}x) | "
@@ -681,7 +691,7 @@ def verify_hjb_and_odes(void):
 
 def verify_corollaries(void):
     print("\n" + "=" * 78)
-    print("SECTION 2: COROLLARIES 1-3 (COLLIMATION, COCOONS & NUCLEAR-METALLICITY)")
+    print("SECTION 2: COROLLARIES 1-3 (COLLIMATION, COCOONS & EPOCH-SCOPED METALLICITY)")
     print("=" * 78)
 
     # Corollary 1a: Rigid biconical jet collimation penalty
@@ -714,29 +724,100 @@ def verify_corollaries(void):
     eps_Z_pop2 = (k_CC * E_SN) / (y_Z_salp * (1.0 - R_ret_salp))
     eps_Z_z0 = (k_CC * E_SN) / (y_Z_z0 * (1.0 - R_ret_salp))
     eps_Z_pop3 = 5.0e52 / 100.0
-    Z_sun = 0.02
+    Z_sun_md14 = 0.020
+    Z_sun_ag89 = 0.0189
+    Z_sun_gs98 = 0.0169
+    Z_sun_asplund09 = 0.0134
+    Z_sun_asplund05 = 0.0122
     mu_ion = 0.60
 
-    med_c_void = -3.47 + 0.65 * (-0.5 - 0.5)
-    sig_c_void = 0.76 - 0.23 * (-0.5 - 0.5)
-    mean_c_void = 10.0**(med_c_void + 0.5 * (sig_c_void**2) * math.log(10.0))
-    assert abs(mean_c_void - 1.02e-3) < 5e-5
+    # Carbon-to-total-metal conversion constants (Schaye+ 03 uses AG89 (C/H)_sun = 10^-3.45)
+    A_C = 12.011
+    X_IGM = 0.753           # Primordial hydrogen mass fraction (Y_p = 0.247)
+    CH_SUN_SCHAYE = 10.0**(-3.45)
+    Z_C_PER_CH = A_C * X_IGM * CH_SUN_SCHAYE  # 3.209e-3 absolute C mass frac per unit 10^[C/H]
+    fC_AG89 = (A_C * 0.7068 * CH_SUN_SCHAYE) / Z_sun_ag89  # 0.1594
+    fC_A09 = (A_C * 0.7381 * 10.0**(-3.57)) / Z_sun_asplund09  # 0.1781
 
-    def e_avail_eV(Z_ratio_sun, eps_w, eps_Z=eps_Z_pop2):
-        return (eps_w * (eps_Z / MSUN_G) * (Z_ratio_sun * Z_sun) * M_P) / EV_ERG
+    def e_avail_abs_eV(Z_abs, eps_w, eps_Z=eps_Z_pop2):
+        """Available wind energy [eV/baryon] from scale-independent total metal mass fraction Z_abs = M_Z/M_b."""
+        return (eps_w * (eps_Z / MSUN_G) * Z_abs * M_P) / EV_ERG
+
+    def e_avail_eV(Z_ratio_sun, eps_w, eps_Z=eps_Z_pop2, Z_sun=Z_sun_md14):
+        return e_avail_abs_eV(Z_ratio_sun * Z_sun, eps_w, eps_Z=eps_Z)
+
+    h_cr_10k = (4.0 * K_B * 1.0e4 / mu_ion) / EV_ERG
+    h_th_10k = (2.5 * K_B * 1.0e4 / mu_ion) / EV_ERG
+    h_pdv_10k = (1.0 * K_B * 1.0e4 / mu_ion) / EV_ERG
+
+    f_in_req_065 = (0.65 - 0.35) / 0.65   # 0.4615 (z=0)
+    f_in_req_0875 = (0.875 - 0.35) / 0.65 # 0.8077 (z in [1,2], fig-vff)
+    f_in_req_0560 = (0.560 - 0.35) / 0.65 # 0.3231 (z in [2,3], fig-vff)
+    f_in_req_0780 = (0.780 - 0.35) / 0.65 # 0.6615 (z in [2,3], text)
 
     print(f"\nNuclear energy-to-metal ratio: Pop II (MD14 Z_sun) = {eps_Z_pop2:.3e} erg/Msun, "
           f"Z=0 CC (CL04) = {eps_Z_z0:.3e} erg/Msun, Pop III PISN = {eps_Z_pop3:.3e} erg/Msun")
-    print(f"Schaye+ (2003) lognormal mean [C/H] at log10(delta)=-0.5 (delta=0.32, z=3): "
-          f"{mean_c_void:.2e} solar C (median 10^{med_c_void:.2f}, sigma={sig_c_void:.2f})")
+    print(f"Carbon-to-total-metal conversion for Schaye+ 03 ([C/H] on AG89 (C/H)_sun=10^-3.45, X_IGM={X_IGM}):")
+    print(f"  Z_C,abs = {Z_C_PER_CH:.4e} * 10^[C/H]; Z_abs = (Z_C,abs/f_C):")
+    for clbl, fC_val in [("Exact AG89 solar (f_C=0.1594, X_IGM/X_sun=1.065)", fC_AG89),
+                         ("Canonical MD14 Z_sun=0.020 baseline", Z_C_PER_CH / Z_sun_md14),
+                         ("Asplund+09 solar (f_C=0.1781)", fC_A09),
+                         ("CC-SN alpha-enh [O/C]~+0.25 (f_C=0.11)", 0.11),
+                         ("CC-SN strong alpha-enh (f_C=0.10)", 0.10),
+                         ("Pure Pop III PISN (f_C=0.05)", 0.05)]:
+        k_c = Z_C_PER_CH / fC_val
+        f_cr_z2 = e_avail_abs_eV(k_c * 7.643e-4, 0.10) / h_cr_10k
+        f_th_z2 = e_avail_abs_eV(k_c * 7.643e-4, 0.10) / h_th_10k
+        f_cr_z3 = e_avail_abs_eV(k_c * 1.019e-3, 0.10) / h_cr_10k
+        f_th_z3 = e_avail_abs_eV(k_c * 1.019e-3, 0.10) / h_th_10k
+        if fC_val >= 0.10:
+            assert f_cr_z3 < f_in_req_0560 and f_th_z3 < f_in_req_0560
+        print(f"    {clbl:48s}: k={k_c:.5f} ({k_c/Z_sun_md14:.3f}x) -> "
+              f"z=2.0: {f_cr_z2:.3f}/{f_th_z2:.3f} | z=3.0: {f_cr_z3:.3f}/{f_th_z3:.3f}")
 
+    # 2a. Schaye et al. (2003, astro-ph/0306469) DIRECTLY MEASURED EPOCH z in [1.8, 4.1]
+    print("\n--- Corollary 3A: Schaye et al. (2003) MEASURED EPOCH z in [1.8, 4.1] ---")
+    print("  (Schaye+ 03 Sec. 6 explicitly warns fits are valid on z=1.8-4.1, log(delta)=-0.5-1.8")
+    print("   and extrapolations outside this range could be inaccurate.)")
+    for z_s in [1.8, 2.0, 2.5, 3.0, 4.0]:
+        med_v = -3.47 + 0.08 * (z_s - 3.0) + 0.65 * (-0.5 - 0.5)
+        sig_v = 0.76 + 0.02 * (z_s - 3.0) - 0.23 * (-0.5 - 0.5)
+        mean_v = 10.0**(med_v + 0.5 * (sig_v**2) * math.log(10.0))
+        ea_v = e_avail_eV(mean_v, 0.10)
+        f_cr_v = ea_v / h_cr_10k
+        f_th_v = ea_v / h_th_10k
+        if abs(z_s - 3.0) < 1e-6:
+            assert abs(mean_v - 1.019e-3) < 2e-5
+        assert f_cr_v < f_in_req_0560 and f_th_v < f_in_req_0560
+        print(f"  z={z_s:3.1f} (log delta=-0.5): med=10^{med_v:.2f}, sig={sig_v:.2f}, "
+              f"mean={mean_v:.3e} Zsun -> f_in(CR)<={f_cr_v:.3f}, f_in(th)<={f_th_v:.3f}")
+
+    # Required post-reionization absolute total metal mass fractions Z_abs,req & solar-scale equivalents
+    print("\nPost-reionization required Z_abs,req = M_Z/M_b thresholds (eps_w=0.10, T_v=1e4 K):")
+    for lbl, f_req in [("z=0 (f_tot=0.65 -> f_in=0.462)", f_in_req_065),
+                       ("z in [2,3] fig (f_tot=0.560 -> f_in=0.323)", f_in_req_0560),
+                       ("z in [2,3] txt (f_tot=0.780 -> f_in=0.662)", f_in_req_0780),
+                       ("z in [1.8,2] fig (f_tot=0.875 -> f_in=0.808)", f_in_req_0875)]:
+        Zabs_cr = (f_req * h_cr_10k) / e_avail_abs_eV(1.0, 0.10)
+        Zabs_th = (f_req * h_th_10k) / e_avail_abs_eV(1.0, 0.10)
+        print(f"  {lbl:44s}: Z_abs={Zabs_cr:.3e}/{Zabs_th:.3e} | "
+              f"Z_0.02={Zabs_cr/Z_sun_md14:.3e}/{Zabs_th/Z_sun_md14:.3e} | "
+              f"Z_A05={Zabs_cr/Z_sun_asplund05:.3e}/{Zabs_th/Z_sun_asplund05:.3e}")
+
+    Zabs_req_065_cr = (f_in_req_065 * h_cr_10k) / e_avail_abs_eV(1.0, 0.10)
+    Zabs_req_065_th = (f_in_req_065 * h_th_10k) / e_avail_abs_eV(1.0, 0.10)
+    assert abs(Zabs_req_065_cr - 1.030e-4) < 5e-7 and abs(Zabs_req_065_th - 6.438e-5) < 5e-7
+    assert abs((Zabs_req_065_cr / Z_sun_md14) / 1e-3 - 5.15) < 0.02
+    assert abs((Zabs_req_065_cr / Z_sun_asplund05) / 1e-3 - 8.44) < 0.02
+
+    # Post-reionization parametric grid (valid directly at z in [1.8, 4.1]; assumption-only if extrapolated to z=0)
     for T_v, tlbl in [(1.0e4, "T_v=1e4 K (fiducial Ly-a)"), (5.0e3, "T_v=5000 K (delta=0.25 void)")]:
         h_cr_eV = (4.0 * K_B * T_v / mu_ion) / EV_ERG
         h_th_eV = (2.5 * K_B * T_v / mu_ion) / EV_ERG
         h_pdv_eV = (1.0 * K_B * T_v / mu_ion) / EV_ERG
-        print(f"\nPost-reionization (z<7, {tlbl}, mu=0.60): "
+        print(f"\nPost-reionization cavity enthalpy ({tlbl}, mu=0.60): "
               f"h_CR={h_cr_eV:.3f}, h_th={h_th_eV:.3f}, bare P0*dV={h_pdv_eV:.3f} eV/baryon")
-        for Z_sun_frac, zlbl in [(1.0e-3, "1.0e-3 Zsun (void fid)"),
+        for Z_sun_frac, zlbl in [(1.0e-3, "1.0e-3 Zsun (Schaye03 z=3 void-edge)"),
                                  (1.585e-3, "1.6e-3 Zsun (Schaye03 full-IGM mean)"),
                                  (3.0e-3, "3.0e-3 Zsun (alpha-enh/2x sys upper)")]:
             for ew in ([0.10, 0.20, 0.30] if T_v == 1.0e4 else [0.10]):
@@ -749,77 +830,126 @@ def verify_corollaries(void):
                 print(f"  {zlbl:38s}, eps_w={ew:.2f}: e_avail={ea:.3f} eV/b -> "
                       f"f_in(CR)<={f_cr:.3f}, f_in(th)<={f_th:.3f}, bare_PdV<={f_pdv:.3f}")
 
-    h_cr_10k = (4.0 * K_B * 1.0e4 / mu_ion) / EV_ERG
-    h_th_10k = (2.5 * K_B * 1.0e4 / mu_ion) / EV_ERG
-    f_in_req_065 = (0.65 - 0.35) / 0.65
-    f_in_req_0875 = (0.875 - 0.35) / 0.65
-    Z_req_cr = (f_in_req_065 * h_cr_10k) / e_avail_eV(1.0, 0.10)
-    Z_req_th = (f_in_req_065 * h_th_10k) / e_avail_eV(1.0, 0.10)
-    print(f"  Post-reionization scaling threshold for f_in={f_in_req_065:.3f} (f_tot=0.65 at fs=0.35): "
-          f"(eps_w/0.10)*(Z_void/1e-3 Zsun)*(1e4K/T_v) >= {Z_req_cr/1e-3:.2f} (CR) / {Z_req_th/1e-3:.2f} (thermal)")
+    # 2b. Stocke et al. (2007, arXiv:0708.4362) DIRECT z <= 0.1 VOID-ABSORBER LIMITS -> z=0 IS OPEN!
+    # Evaluated SELF-CONSISTENTLY on Stocke's native Asplund+ 2005 scale (Z_sun=0.0122) AND on
+    # Stocke Sec. 4's explicitly shifted GS98/AG89 carbon (-0.13 dex) & oxygen (-0.17 dex) scales.
+    print("\n--- Corollary 3B: Stocke et al. (2007, arXiv:0708.4362) z <= 0.1 Void Limits (SELF-CONSISTENT) ---")
+    stocke_scales = [
+        ("Native Asplund+ 05 (Z_sun=0.0122, unshifted)",         Z_sun_asplund05, 0.00),
+        ("GS98 C-shifted (-0.13 dex, Z_sun=0.0169)",             Z_sun_gs98,     -0.13),
+        ("Canonical MD14/AG89 C-shifted (-0.13 dex, Z_sun=0.020)", Z_sun_md14,   -0.13),
+        ("Canonical MD14/AG89 O-shifted (-0.17 dex, Z_sun=0.020)", Z_sun_md14,   -0.17),
+    ]
+    for zscale_lbl, zsun_val, dlog in stocke_scales:
+        zreq_cr_s = Zabs_req_065_cr / zsun_val
+        zreq_th_s = Zabs_req_065_th / zsun_val
+        print(f"  [{zscale_lbl}: Z_req(0.462) = {zreq_cr_s:.3e} CR / {zreq_th_s:.3e} th]")
+        for logZ0, slbl in [(-2.2, "lower -1sig"), (-1.8, "central limit"), (-1.4, "upper +1sig")]:
+            logZ = logZ0 + dlog
+            Z_val = 10.0**logZ
+            Z_abs = Z_val * zsun_val
+            ea = e_avail_abs_eV(Z_abs, 0.10)
+            f_cr_raw = ea / h_cr_10k
+            f_th_raw = ea / h_th_10k
+            f_cr = min(1.0, f_cr_raw)
+            f_th = min(1.0, f_th_raw)
+            if logZ0 >= -1.8:
+                # Central and +1sig limits strictly exceed f_in=0.462 on ALL consistent solar scales!
+                assert f_cr > f_in_req_065 and f_th > f_in_req_065
+            else:
+                # Lower -1sig edge sits slightly below 0.462 for CR (0.345-0.419) and above for thermal (0.552-0.671)
+                assert f_cr < f_in_req_065 and f_th > f_in_req_065
+            print(f"    {slbl:14s} (10^{logZ:5.2f} Zsun, Z_abs={Z_abs:.3e}): e_avail={ea:5.2f} eV/b -> "
+                  f"f_in(CR)<={f_cr:.3f}, f_in(th)<={f_th:.3f} | "
+                  f"Z_abs/Z_req={Z_abs/Zabs_req_065_cr:.2f}x (CR) / {Z_abs/Zabs_req_065_th:.2f}x (th)")
 
-    # Pre-reionization (z > 7, P_0 = 0): Theorem 1 + Holder inequality & critical n_src / eps_w
+    # 2c. Pre-reionization (z > 7, P_0 = 0): Theorem 1 + Holder inequality & critical n_src / eps_w
     rho_b_void_Msun_Mpc3 = void.delta_v0 * RHO_B0_MSUN_MPC3
     print(f"\nPre-reionization (z>7, P_0=0) Theorem 1 + Holder ceiling (rho_b,void = {rho_b_void_Msun_Mpc3:.3e} Msun/Mpc^3):")
-    for z_obs in [0.0, 1.5, 2.5]:
+    for z_obs in [0.0, 1.5, 2.0, 2.5]:
         _, _, _, K_x = void.thm1_params(z_obs)
-        for Z_sun_frac in [1.0e-3, 1.585e-3]:
-            u_E = 0.10 * eps_Z_pop3 * (Z_sun_frac * Z_sun) * rho_b_void_Msun_Mpc3
-            row = [f"  z={z_obs:3.1f}, Z={Z_sun_frac:.2e} Zsun:"]
-            for n_src in [0.008, 0.1, 1.0, 10.0]:
+        if z_obs == 0.0:
+            z_entries = [
+                ("1.0e-3 Z0.02 (assump. Schaye)", 1.0e-3 * Z_sun_md14, False),
+                ("1.6e-3 Z0.02 (assump. Schaye)", 1.585e-3 * Z_sun_md14, False),
+                ("10^-2.2 ZA05 (Stocke -1sig)",   (10.0**-2.2) * Z_sun_asplund05, True),
+                ("10^-1.8 ZA05 (Stocke central)", (10.0**-1.8) * Z_sun_asplund05, True),
+            ]
+        else:
+            z_entries = [
+                ("1.0e-3 Z0.02 (Schaye)", 1.0e-3 * Z_sun_md14, False),
+                ("1.6e-3 Z0.02 (Schaye)", 1.585e-3 * Z_sun_md14, False),
+            ]
+        for zlbl, Z_abs, is_stocke in z_entries:
+            u_E = 0.10 * eps_Z_pop3 * Z_abs * rho_b_void_Msun_Mpc3
+            row = [f"  z={z_obs:3.1f}, {zlbl:30s} (Z_abs={Z_abs:.2e}):"]
+            for n_src in [0.1, 1.0, 10.0]:
                 Q_max = (4.0 * np.pi / 3.0) * (K_x**3) * (n_src**0.4) * (u_E**0.6)
                 f_max = 1.0 - np.exp(-Q_max)
                 x_b = (3.0 * Q_max / (4.0 * np.pi * n_src))**(1.0 / 3.0)
                 if z_obs == 0.0 and n_src == 10.0:
                     assert f_max > f_in_req_065, "z=0 minihalo ceiling at n=10 must exceed 0.462 (OPEN)"
+                if z_obs == 0.0 and is_stocke and Z_abs > 1.5e-4 and n_src == 1.0:
+                    assert f_max > f_in_req_065, "z=0 minihalo ceiling under Stocke central exceeds 0.462 already at n=1"
+                if z_obs in [2.0, 2.5] and Z_abs <= 3.5e-5 and n_src <= 10.0:
+                    assert f_max < f_in_req_0560, "Measured Schaye epoch z=2.0-2.5 Pop III stays < 0.323 for n<=10"
                 row.append(f"n={n_src:g}->f<={f_max:.3f}(xb={x_b:.2f})")
             print("  ".join(row))
 
     print("\nPre-reionization Pop III critical source density n_src,crit (eps_w=0.10) & critical eps_w (n=1, 10):")
-    for z_obs, f_req_in, lbl in [(0.0, f_in_req_065, "z=0 (f_in=0.462)"),
-                                 (1.5, f_in_req_0875, "z=1.5 (f_in=0.808)")]:
+    pop3_specs = [
+        (0.0, f_in_req_065,  "z=0 [assump. Schaye] (0.462)",  Z_sun_md14,      [1.0e-3, 1.585e-3, 3.0e-3]),
+        (0.0, f_in_req_065,  "z=0 [Stocke07 A05] (0.462)",    Z_sun_asplund05, [10.0**-2.2, 10.0**-1.8, 10.0**-1.4]),
+        (1.5, f_in_req_0875, "z=1.5 [extrap. Schaye] (0.808)",Z_sun_md14,      [1.0e-3, 1.585e-3, 3.0e-3]),
+        (2.0, f_in_req_0875, "z=2.0 [Schaye meas.] (0.808)",  Z_sun_md14,      [1.0e-3, 1.585e-3, 3.0e-3]),
+        (2.0, f_in_req_0560, "z=2.0 [Schaye meas.] (0.323)",  Z_sun_md14,      [1.0e-3, 1.585e-3, 3.0e-3]),
+        (2.5, f_in_req_0560, "z=2.5 [Schaye meas.] (0.323)",  Z_sun_md14,      [1.0e-3, 1.585e-3, 3.0e-3]),
+        (2.5, f_in_req_0780, "z=2.5 [Schaye meas.] (0.662)",  Z_sun_md14,      [1.0e-3, 1.585e-3, 3.0e-3]),
+    ]
+    for z_obs, f_req_in, lbl, zsun_loc, Z_vals in pop3_specs:
         _, _, _, K_x = void.thm1_params(z_obs)
         Q_req = -math.log(1.0 - f_req_in)
-        for Z_sun_frac in [1.0e-3, 1.585e-3, 3.0e-3]:
-            u_E = 0.10 * eps_Z_pop3 * (Z_sun_frac * Z_sun) * rho_b_void_Msun_Mpc3
+        for Z_sun_frac in Z_vals:
+            Z_abs = Z_sun_frac * zsun_loc
+            u_E = 0.10 * eps_Z_pop3 * Z_abs * rho_b_void_Msun_Mpc3
             n_crit = (Q_req / ((4.0 * np.pi / 3.0) * (K_x**3) * (u_E**0.6)))**2.5
             xb_crit = (3.0 * Q_req / (4.0 * np.pi * n_crit))**(1.0 / 3.0)
             ew_n1 = 0.10 * (Q_req / ((4.0 * np.pi / 3.0) * (K_x**3) * (u_E**0.6)))**(5.0 / 3.0)
             ew_n10 = 0.10 * (Q_req / ((4.0 * np.pi / 3.0) * (K_x**3) * (10.0**0.4) * (u_E**0.6)))**(5.0 / 3.0)
-            if z_obs == 0.0 and abs(Z_sun_frac - 1.585e-3) < 1e-5:
+            if z_obs == 0.0 and zsun_loc == Z_sun_md14 and abs(Z_sun_frac - 1.585e-3) < 1e-5:
                 assert 3.9 < n_crit < 4.2
-            if z_obs == 1.5 and abs(Z_sun_frac - 1.585e-3) < 1e-5:
-                assert 360.0 < n_crit < 375.0
-            print(f"  {lbl:18s} Z={Z_sun_frac:.2e}: n_crit={n_crit:7.2f} Mpc^-3 (xb={xb_crit:.3f} cMpc) "
+            if z_obs == 0.0 and zsun_loc == Z_sun_asplund05 and abs(Z_sun_frac - 10.0**-1.8) < 1e-5:
+                assert 0.25 < n_crit < 0.29
+            if z_obs == 2.0 and f_req_in == f_in_req_0560 and abs(Z_sun_frac - 1.585e-3) < 1e-5:
+                assert 15.0 < n_crit < 17.0
+            print(f"  {lbl:32s} Z={Z_sun_frac:.2e} (Z_abs={Z_abs:.2e}): n_crit={n_crit:7.2f} Mpc^-3 (xb={xb_crit:.3f} cMpc) "
                   f"| ew_crit(n=1/10)={ew_n1:.3f}/{ew_n10:.3f}")
 
 
 def compute_agn_critical_eps_all(void, rho_BH0, M_agn_cut_5lh, omega_w=1.0,
-                                 radius_scale=1.0, eps_w=0.10, fs=0.35, tau0=3.0):
+                                 agn_radius_scale=1.0, eps_w=0.10, fs=0.35, tau0=3.0):
     """
     Fast, accurate joint inversion for critical eps_AGN crossing:
       - f_tot(z=0) = 0.65
       - f_LOS(Ton 116, z=1.06, beta=1.5) = 0.875
       - f_LOS(RBS 1432, z=1.51, beta=1.5) = 0.875
       - f_LOS(RBS 1432, z=1.51, beta=3.0) = 0.875
-    Uses a shared log-spaced table on a 9-pt z-grid over [0, 1.52], refines each
-    root with brentq on its tight bracket, and verifies the residual (< 1e-3).
     """
     e_z0 = brentq(
         lambda e: compute_outflow_filling(void, 0.0, eps_w=eps_w, eps_AGN=e, rho_BH0=rho_BH0,
                                           M_agn_cut_5lh=M_agn_cut_5lh, fs=fs, omega_w=omega_w,
-                                          radius_scale=radius_scale)[3] - 0.65,
+                                          agn_radius_scale=agn_radius_scale)[3] - 0.65,
         1e-5, 2.0, xtol=1e-5
     )
 
     z_g = np.linspace(0.0, 1.52, 9)
     e_tab = np.array([0.005, 0.012, 0.025, 0.05, 0.10, 0.18, 0.30, 0.55])
-    # Precompute EBL weights once for Ton 116 (b1.5), RBS 1432 (b1.5), RBS 1432 (b3.0)
+
     def eval_three(e):
         fc = np.array([
             compute_outflow_filling(void, z, eps_w=eps_w, eps_AGN=e, rho_BH0=rho_BH0,
                                     M_agn_cut_5lh=M_agn_cut_5lh, fs=fs, omega_w=omega_w,
-                                    radius_scale=radius_scale)[3]
+                                    agn_radius_scale=agn_radius_scale)[3]
             for z in z_g
         ])
         fn = lambda z: float(np.interp(z, z_g, fc))
@@ -829,7 +959,7 @@ def compute_agn_critical_eps_all(void, rho_BH0, M_agn_cut_5lh, omega_w=1.0,
             ebl_pp_los_average(fn, 1.51, tau0=tau0, beta_ebl=3.0)[0],
         )
 
-    tab_vals = np.array([eval_three(e) for e in e_tab])  # shape (len(e_tab), 3)
+    tab_vals = np.array([eval_three(e) for e in e_tab])
 
     roots = []
     specs = [(0, 1.06, 1.5), (1, 1.51, 1.5), (2, 1.51, 3.0)]
@@ -837,15 +967,16 @@ def compute_agn_critical_eps_all(void, rho_BH0, M_agn_cut_5lh, omega_w=1.0,
         y = tab_vals[:, col] - 0.875
         idx = int(np.where(y >= 0.0)[0][0])
         lo, hi = float(e_tab[max(0, idx - 1)]), float(e_tab[idx])
-        # Refine tightly with brentq
+
         def res_single(e):
             fc = np.array([
                 compute_outflow_filling(void, z, eps_w=eps_w, eps_AGN=e, rho_BH0=rho_BH0,
                                         M_agn_cut_5lh=M_agn_cut_5lh, fs=fs, omega_w=omega_w,
-                                        radius_scale=radius_scale)[3]
+                                        agn_radius_scale=agn_radius_scale)[3]
                 for z in z_g
             ])
             return ebl_pp_los_average(lambda z: float(np.interp(z, z_g, fc)), zs, tau0=tau0, beta_ebl=beta)[0] - 0.875
+
         e_r = brentq(res_single, lo, hi, xtol=1e-4, rtol=2e-3)
         assert abs(res_single(e_r)) < 5e-4
         roots.append(e_r)
@@ -860,10 +991,10 @@ def main():
     verify_corollaries(void)
 
     # =========================================================================
-    # SECTION 3: CONDITIONAL OUTFLOW CEILINGS & EFFICIENCY THRESHOLDS
+    # SECTION 3: CONDITIONAL OUTFLOW CEILINGS, EFFICIENCY & VOID-DENSITY THRESHOLDS
     # =========================================================================
     print("\n" + "=" * 78)
-    print("SECTION 3: CONDITIONAL OUTFLOW CEILINGS & CRITICAL EFFICIENCY THRESHOLDS")
+    print("SECTION 3: CONDITIONAL OUTFLOW CEILINGS, EFFICIENCIES & VOID-DENSITY BOUNDARIES")
     print("=" * 78)
 
     sfrd0 = cum_sfrd_md14(0.0)
@@ -919,7 +1050,7 @@ def main():
             print(f"  z={z:4.2f}: f_in={fi:.3f}, f_wall={fw:.3f}, f_void={fv:.3f} "
                   f"-> f_tot(fs=0.35)={ft_35:.3f} | NEXUS+(fs={fs_n:.2f})={ft_nex:.3f}")
 
-    # Conditional assertions on z=0 (explicitly checking both sub-0.65 and OPEN >0.65 cases)
+    # Conditional assertions on z=0 at fiducial Delta_v(0)=0.20
     assert outflow_results["SN+CR Thm1 (eps_w=0.10, ZERO loss)"][0.0][3] < 0.65
     assert outflow_results["SN+CR Thm1 + zero-halo buoyancy"][0.0][3] < 0.65
     assert outflow_results["SN+CR Weaver CR (eps_w=0.10, P0=0)"][0.0][3] < 0.55
@@ -927,17 +1058,76 @@ def main():
     assert outflow_results["SN+CR+AGN Thm1 (MD14 BH, M<-20, e=.01)"][0.0][3] > 0.77  # OPEN at z=0
     assert outflow_results["SN+CR+AGN Thm1 (Holder dwarf, e=.01)"][0.0][3] > 0.92   # OPEN at z=0
 
-    # Critical SN wind efficiency eps_w,crit at z=0 (f=0.65 and 0.67)
-    print("\nCritical SN+CR wind efficiency eps_w,crit at z=0 (eps_AGN=0):")
-    for fs_val, flbl in [(0.35, "fs=0.35"), (0.23, "NEXUS+ fs=0.23")]:
-        ew65 = brentq(lambda ew: compute_outflow_filling(void, 0.0, eps_w=ew, eps_AGN=0.0, fs=fs_val)[3] - 0.65, 0.01, 2.0, xtol=1e-5)
-        ew67 = brentq(lambda ew: compute_outflow_filling(void, 0.0, eps_w=ew, eps_AGN=0.0, fs=fs_val)[3] - 0.67, 0.01, 2.0, xtol=1e-5)
-        ew65_w = brentq(lambda ew: compute_outflow_filling(void, 0.0, eps_w=ew, eps_AGN=0.0, fs=fs_val, radius_scale=weaver_ratios[0.0][0])[3] - 0.65, 0.01, 5.0, xtol=1e-5)
-        print(f"  {flbl:14s}: Thm1 eps_w,crit(0.65/0.67) = {ew65:.3f} / {ew67:.3f} | Weaver CR(0.65) = {ew65_w:.3f}")
-        if fs_val == 0.35:
-            assert 0.15 < ew65 < 0.16 and 0.44 < ew65_w < 0.46
+    # Critical SN wind efficiency eps_w,crit at z=0 (f=0.65 and 0.67) across Delta_v(0)
+    print("\nCritical SN+CR wind efficiency eps_w,crit at z=0 (eps_AGN=0) across Delta_v(0):")
+    for dv in [0.10, 0.15, 0.20, 0.30]:
+        v_tmp = BirkhoffVoid(delta_v0=dv)
+        ew65_35 = brentq(lambda ew: compute_outflow_filling(v_tmp, 0.0, eps_w=ew, eps_AGN=0.0, fs=0.35)[3] - 0.65, 0.005, 2.0, xtol=1e-5)
+        ew67_35 = brentq(lambda ew: compute_outflow_filling(v_tmp, 0.0, eps_w=ew, eps_AGN=0.0, fs=0.35)[3] - 0.67, 0.005, 2.0, xtol=1e-5)
+        ew65_23 = brentq(lambda ew: compute_outflow_filling(v_tmp, 0.0, eps_w=ew, eps_AGN=0.0, fs=0.23)[3] - 0.65, 0.005, 2.0, xtol=1e-5)
+        if abs(dv - 0.20) < 1e-6:
+            ew65_w35 = brentq(lambda ew: compute_outflow_filling(v_tmp, 0.0, eps_w=ew, eps_AGN=0.0, fs=0.35, radius_scale=weaver_ratios[0.0][0])[3] - 0.65, 0.01, 5.0, xtol=1e-5)
+            ew65_w23 = brentq(lambda ew: compute_outflow_filling(v_tmp, 0.0, eps_w=ew, eps_AGN=0.0, fs=0.23, radius_scale=weaver_ratios[0.0][0])[3] - 0.65, 0.01, 5.0, xtol=1e-5)
+            assert 0.15 < ew65_35 < 0.16 and 0.44 < ew65_w35 < 0.46
+            print(f"  Delta_v(0)={dv:.2f}: Thm1 eps_w,crit(0.65/0.67)={ew65_35:.3f}/{ew67_35:.3f} (fs=0.35) | "
+                  f"NEXUS+={ew65_23:.3f} | Weaver CR(0.65)={ew65_w35:.3f} (fs=0.35) / {ew65_w23:.3f} (NEXUS+)")
+        elif abs(dv - 0.10) < 1e-6:
+            wr10 = run_continuous_weaver_cr_void(v_tmp, 2.0e57, 0.0, gamma_ad=4.0/3.0, T_void_K=0.0) / v_tmp.x_max_twozone(2.0e57, 0.0)
+            ew65_w10_35 = brentq(lambda ew: compute_outflow_filling(v_tmp, 0.0, eps_w=ew, eps_AGN=0.0, fs=0.35, radius_scale=wr10)[3] - 0.65, 0.01, 5.0, xtol=1e-5)
+            ew65_w10_23 = brentq(lambda ew: compute_outflow_filling(v_tmp, 0.0, eps_w=ew, eps_AGN=0.0, fs=0.23, radius_scale=wr10)[3] - 0.65, 0.01, 5.0, xtol=1e-5)
+            _, _, _, fw10_35 = compute_outflow_filling(v_tmp, 0.0, eps_w=0.10, eps_AGN=0.0, fs=0.35, radius_scale=wr10)
+            _, _, _, fw10_23 = compute_outflow_filling(v_tmp, 0.0, eps_w=0.10, eps_AGN=0.0, fs=0.23, radius_scale=wr10)
+            assert ew65_35 < 0.10 and fw10_35 < 0.65
+            print(f"  Delta_v(0)={dv:.2f}: Thm1 eps_w,crit(0.65/0.67)={ew65_35:.3f}/{ew67_35:.3f} (fs=0.35) | "
+                  f"NEXUS+={ew65_23:.3f} | Weaver CR(eps_w=0.10)={fw10_35:.3f}/{fw10_23:.3f}, eps_w,crit={ew65_w10_35:.3f}/{ew65_w10_23:.3f}")
+        else:
+            print(f"  Delta_v(0)={dv:.2f}: Thm1 eps_w,crit(0.65/0.67)={ew65_35:.3f}/{ew67_35:.3f} (fs=0.35) | "
+                  f"NEXUS+={ew65_23:.3f}")
 
-    # AGN efficiency sweep at z in [1,2] across all 5 Vovk blazars (explicitly verifying Reviewer Point 2!)
+    # Void-density sweep & exact critical Delta_v,crit(0) at fiducial eps_w = 0.10 (Reviewer Point 2!)
+    print("\nVoid-density dependence of fiducial SN+CR (eps_w=0.10, eps_AGN=0) & critical Delta_v,crit(0):")
+    for fs_val, flbl in [(0.35, "fs=0.35"), (0.23, "NEXUS+ fs=0.23")]:
+        dv65 = brentq(lambda dv: compute_outflow_filling(BirkhoffVoid(delta_v0=dv), 0.0, eps_w=0.10, eps_AGN=0.0, fs=fs_val)[3] - 0.65, 0.04, 0.50, xtol=1e-5)
+        dv67 = brentq(lambda dv: compute_outflow_filling(BirkhoffVoid(delta_v0=dv), 0.0, eps_w=0.10, eps_AGN=0.0, fs=fs_val)[3] - 0.67, 0.04, 0.50, xtol=1e-5)
+        if fs_val == 0.35:
+            assert abs(dv65 - 0.1351) < 5e-4 and abs(dv67 - 0.1161) < 5e-4
+        else:
+            assert abs(dv65 - 0.0849) < 5e-4
+        print(f"  Critical Delta_v,crit(0) at eps_w=0.10 ({flbl:14s}): f_tot=0.65 -> {dv65:.4f} | f_tot=0.67 -> {dv67:.4f}")
+
+    for dv in [0.08, 0.10, 0.135, 0.15, 0.20, 0.30]:
+        v_tmp = BirkhoffVoid(delta_v0=dv)
+        fi0, fw0, fv0, f0_35 = compute_outflow_filling(v_tmp, 0.0, eps_w=0.10, eps_AGN=0.0, fs=0.35)
+        _, _, _, f0_23 = compute_outflow_filling(v_tmp, 0.0, eps_w=0.10, eps_AGN=0.0, fs=0.23)
+        _, _, _, f15_agn = compute_outflow_filling(v_tmp, 1.5, eps_w=0.10, eps_AGN=0.01, rho_BH0=4.6e5, M_agn_cut_5lh=-20.0, fs=0.35)
+        if abs(dv - 0.10) < 1e-6:
+            assert abs(f0_35 - 0.6900) < 5e-4 and f0_35 > 0.65
+            _, _, b10, _ = v_tmp.thm1_buoyancy_params(0.0)
+            _, _, _, f0_35_b = compute_outflow_filling(v_tmp, 0.0, eps_w=0.10, eps_AGN=0.0, fs=0.35, radius_scale=b10)
+            assert abs(f0_35_b - 0.6928) < 5e-4
+            print(f"  Delta_v(0)={dv:5.3f}: f_in={fi0:.3f}, f_wall={fw0:.3f} -> z=0 SN+CR f_tot={f0_35:.3f} "
+                  f"(buoy={f0_35_b:.3f}, OPEN >0.65!) | NEXUS+={f0_23:.3f} | z=1.5 AGN(.01)={f15_agn:.3f}")
+        else:
+            tag = "OPEN >0.65" if f0_35 > 0.65 else "below 0.65"
+            print(f"  Delta_v(0)={dv:5.3f}: f_in={fi0:.3f}, f_wall={fw0:.3f} -> z=0 SN+CR f_tot={f0_35:.3f} "
+                  f"({tag}) | NEXUS+={f0_23:.3f} | z=1.5 AGN(.01)={f15_agn:.3f}")
+
+    # Verify high-z (z in [1,2]) behavior at deep-void Delta_v(0) = 0.10
+    v10 = BirkhoffVoid(delta_v0=0.10)
+    z_out_grid = np.linspace(0.0, 2.0, 21)
+    print("\nDeep-void Delta_v(0)=0.10 high-z check along Ton 116 / RBS 1432 (fs=0.35, tau0=3.0, beta=1.5):")
+    for lbl, ew, eagn, mcut in [("Pure SN+CR (eps_w=0.10)",             0.10, 0.00, -20.0),
+                                ("Pure SN+CR (eps_w=1.00, energy lim)", 1.00, 0.00, -20.0),
+                                ("Shankar Massive AGN (eps_AGN=0.01)",  0.10, 0.01, -20.0),
+                                ("Shankar Massive AGN (eps_AGN=0.05)",  0.10, 0.05, -20.0)]:
+        fc = np.array([compute_outflow_filling(v10, z, eps_w=ew, eps_AGN=eagn, rho_BH0=4.6e5, M_agn_cut_5lh=mcut, fs=0.35)[3] for z in z_out_grid])
+        f_ton, _ = ebl_pp_los_average(lambda z: float(np.interp(z, z_out_grid, fc)), 1.06, tau0=3.0, beta_ebl=1.5)
+        f_rbs, _ = ebl_pp_los_average(lambda z: float(np.interp(z, z_out_grid, fc)), 1.51, tau0=3.0, beta_ebl=1.5)
+        if eagn == 0.0:
+            assert f_ton < 0.875 and f_rbs < 0.875, "Pure SN+CR even at Delta_v=0.10 & eps_w=1.00 stays < 0.875"
+        print(f"  {lbl:36s}: z=0={fc[0]:.3f} | Ton116={f_ton:.3f} | RBS1432={f_rbs:.3f}")
+
+    # AGN efficiency sweep at z in [1,2] across all 5 Vovk blazars (fiducial Delta_v(0)=0.20)
     vovk_12_list = [
         ("Ton 116",        1.06),
         ("GB6 J1424+3615", 1.09),
@@ -945,8 +1135,7 @@ def main():
         ("RBS 1432",       1.51),
         ("Ton 396",        1.52),
     ]
-    z_out_grid = np.linspace(0.0, 2.0, 21)
-    print("\nConditional AGN efficiency sweep across Vovk z in [1,2] blazars (eps_w=0.10, Shankar BH, fs=0.35, tau0=3.0, beta=1.5):")
+    print("\nConditional AGN efficiency sweep across Vovk z in [1,2] blazars (Delta_v(0)=0.20, eps_w=0.10, Shankar BH, fs=0.35, tau0=3.0, beta=1.5):")
     for clbl, mcut in [("Massive-host AGN (M_r-5logh<-20)", -20.0),
                        ("All-dwarf Holder AGN (all M_r<-13)", None)]:
         print(f"  {clbl}:")
@@ -961,7 +1150,7 @@ def main():
                   f"TXS={vals[2]:.3f} RBS1432={vals[3]:.3f} Ton396={vals[4]:.3f}")
 
     # Pure SN+CR at z in [1,2] up to absolute energy-conservation limit eps_w = 1.00
-    print("\nPure SN+CR (eps_AGN=0) across Vovk z in [1,2] up to energy limit eps_w=1.00 (fs=0.35, tau0=3.0, beta=1.5):")
+    print("\nPure SN+CR (eps_AGN=0) across Vovk z in [1,2] up to energy limit eps_w=1.00 (Delta_v(0)=0.20, fs=0.35, tau0=3.0, beta=1.5):")
     for ew in [0.10, 0.30, 0.50, 1.00]:
         fc = np.array([compute_outflow_filling(void, z, eps_w=ew, eps_AGN=0.0, fs=0.35)[3] for z in z_out_grid])
         f_ton, _ = ebl_pp_los_average(lambda z: float(np.interp(z, z_out_grid, fc)), 1.06, tau0=3.0, beta_ebl=1.5)
@@ -970,7 +1159,7 @@ def main():
         print(f"  eps_w={ew:.2f}: z=0={fc[0]:.3f} | Ton116={f_ton:.3f} | RBS1432={f_rbs:.3f}")
 
     # Critical eps_AGN thresholds across host-mass, BH-density, wall-confinement, and cocoon-collimation cases
-    print("\nCritical eps_AGN thresholds to cross f=0.65 (z=0) and f_LOS=0.875 (Ton 116 / RBS 1432, eps_w=0.10, fs=0.35):")
+    print("\nCritical eps_AGN thresholds to cross f=0.65 (z=0) and f_LOS=0.875 (Ton 116 / RBS 1432, Delta_v(0)=0.20, eps_w=0.10, fs=0.35):")
     lam3_sc = (3.0 / (3.0**(4.0 / 3.0) + 2.0 * 3.0**(-2.0 / 3.0)))**0.2
     lam5_sc = (3.0 / (5.0**(4.0 / 3.0) + 2.0 * 5.0**(-2.0 / 3.0)))**0.2
     agn_crit_configs = [
@@ -986,17 +1175,12 @@ def main():
     ]
     for lbl, rbh, mcut, ow, rsc in agn_crit_configs:
         e_z0, e_ton, e_rbs15, e_rbs30 = compute_agn_critical_eps_all(
-            void, rbh, mcut, omega_w=ow, radius_scale=rsc, eps_w=0.10, fs=0.35, tau0=3.0
+            void, rbh, mcut, omega_w=ow, agn_radius_scale=rsc, eps_w=0.10, fs=0.35, tau0=3.0
         )
         print(f"  {lbl:42s}: z=0(0.65)={e_z0:.4f} | Ton116={e_ton:.4f} | RBS1432(b1.5/b3.0)={e_rbs15:.4f}/{e_rbs30:.4f}")
 
-    # Sensitivity sweep over Delta_v(0) and fixed R
-    print("\nSensitivity sweep (SN+CR Thm1 eps_w=0.10 at z=0 and SN+CR+AGN Shankar M<-20 eps_AGN=0.01 at z=1.5):")
-    for dv in [0.10, 0.20, 0.30]:
-        v_tmp = BirkhoffVoid(delta_v0=dv)
-        _, _, _, f0 = compute_outflow_filling(v_tmp, 0.0, eps_w=0.10, eps_AGN=0.0, fs=0.35)
-        _, _, _, f15 = compute_outflow_filling(v_tmp, 1.5, eps_w=0.10, eps_AGN=0.01, rho_BH0=4.6e5, M_agn_cut_5lh=-20.0, fs=0.35)
-        print(f"  Delta_v(0)={dv:.2f}: z=0 SN+CR f_tot={f0:.3f} | z=1.5 SN+CR+AGN f_tot={f15:.3f}")
+    # Fixed void-radius sensitivity sweep
+    print("\nFixed void-radius sensitivity sweep (Delta_v(0)=0.20):")
     for R_fix in [15.0, 22.5, 35.0]:
         _, _, _, f0 = compute_outflow_filling(void, 0.0, eps_w=0.10, eps_AGN=0.0, fs=0.35, R_mode=R_fix)
         _, _, _, f15 = compute_outflow_filling(void, 1.5, eps_w=0.10, eps_AGN=0.01, rho_BH0=4.6e5, M_agn_cut_5lh=-20.0, fs=0.35, R_mode=R_fix)
@@ -1040,7 +1224,6 @@ def main():
           f"z_i=10.0 -> f_tot={ft_y10_z0:.3f} (r_mag={rth_y10_z0:.2f})")
 
     # 4c. EBL pair-production-weighted LOS averaging along all 9 Vovk (2025) Table 2 blazars
-    # Including BOTH z_i = 5.6 AND z_i = 10.0 (Yamashita et al.'s second explicit case) for BOTH models!
     vovk_blazars = [
         ("KUV 00311-1938", 0.61, 0.435, 0.65, 1.5e-18),
         ("GB6 J1037+5711", 0.83, 0.435, 0.65, 1.5e-18),
@@ -1081,7 +1264,7 @@ def main():
               f"{l_vals[0]:5.3f} {l_vals[1]:5.3f} {l_vals[2]:5.3f} {l_vals[3]:5.3f} | "
               f"{y_vals[0]:5.3f} {y_vals[1]:5.3f} {y_vals[2]:5.3f} {y_vals[3]:5.3f}")
 
-    # Verify BOTH excluded low-z_i cases AND OPEN high-z_i (z_i=5.6 Yama, z_i=10 both) cases!
+    # Verify BOTH excluded low-z_i cases AND OPEN high-z_i cases
     for bname, _ in vovk_12_list:
         _, fsn, fa01, fa05, fh01, fh05, lv, yv = los_summary[bname]
         assert fsn < 0.51 and fa01 < 0.70 and fa05 < 0.85 and fh01 < 0.81
@@ -1091,7 +1274,7 @@ def main():
         assert yv[0] < 0.875  # Below 0.875 for Yama at z_i=2.0
         assert yv[2] > 0.875 and yv[3] > 0.875  # OPEN for Yama at z_i=5.6 and z_i=10
 
-    # 4d. Complete required diffusivity table eta_req (ALL rows reported, zero omissions!)
+    # 4d. Complete required diffusivity table eta_req (ALL 24 rows, zero omissions)
     print("\nTable 5a: Complete required constant diffusivity eta_req [Mpc km/s] to clear Vovk z in [1,2] (f>0.875):")
     for zi in [2.0, 2.6, 3.0, 4.0, 5.6, 10.0]:
         for nG_val in [2.5e-3, 5.0e-3, 7.8e-3, 1.0e-2]:
@@ -1108,7 +1291,7 @@ def main():
             print(f"  z_i={zi:4.1f}, nG={nG_val:.1e}: RBS1432 eta_req={e15:6.2f} ({e15/4.3:4.2f}x) "
                   f"[beta=3: {e30:6.2f} ({e30/4.3:4.2f}x)] | Ton116={eton:6.2f} | {status}")
 
-    # 4e. Exact critical onset redshift z_i,crit separating sub-0.875 from OPEN across all 4 diffusivity benchmarks
+    # 4e. Critical onset redshift z_i,crit across all 4 diffusivity benchmarks
     print("\nTable 5b: Critical onset redshift z_i,crit where f_LOS crosses 0.875 (tau0=3.0, beta=1.5, n=3):")
     for mname, fn in [("Ghosh+ web (eta=3.3)",      lambda zi, z: ds_const_eta(3.3, zi, z)),
                       ("Lark+ fid (eta=4.3)",       lambda zi, z: ds_const_eta(4.3, zi, z)),
@@ -1128,13 +1311,13 @@ def main():
                 outs.append(f"{bname}={zc:5.2f}" if math.isfinite(zc) else f"{bname}=inf")
             print(f"  {mname:26s} nG={nG_val:.1e}: " + " | ".join(outs))
 
-    # Asymptotic z_i -> inf ceiling of Yamashita TNG50 (integral converges because integrand ~ (1+z)^-2.8)
+    # Asymptotic z_i -> inf ceiling of Yamashita TNG50
     f_yinf_25, _ = ebl_pp_los_average(lambda z: diffusion_f_tot(ds_yamashita_tng50(1000.0, z), 5.0e-18, nG=2.5e-3, fs=0.35)[0], 1.51, tau0=3.0, beta_ebl=1.5)
     f_yinf_50, _ = ebl_pp_los_average(lambda z: diffusion_f_tot(ds_yamashita_tng50(1000.0, z), 5.0e-18, nG=5.0e-3, fs=0.35)[0], 1.51, tau0=3.0, beta_ebl=1.5)
     assert f_yinf_25 < 0.875 and f_yinf_50 > 0.875
     print(f"  Yamashita TNG50 asymptotic ceiling (z_i->inf) on RBS 1432: nG=2.5e-3 -> {f_yinf_25:.3f} (<0.875) | nG=5.0e-3 -> {f_yinf_50:.3f} (>0.875)")
 
-    # 4f. Multipole geometry sweep across z_i in {2.0, 2.6, 5.6, 10.0}
+    # 4f. Multipole geometry sweep
     print("\nMultipole geometry sweep on RBS 1432 (z=1.51, tau0=3.0, beta=1.5 / 3.0, nG=5e-3):")
     for n_m, mlbl in [(2, "tor. quad (n=2)"), (3, "dipole (n=3)"), (4, "pol. quad (n=4)")]:
         for zi in [2.0, 2.6, 5.6, 10.0]:
@@ -1143,10 +1326,10 @@ def main():
             fy15, _ = ebl_pp_los_average(lambda z: diffusion_f_tot(ds_yamashita_tng50(zi, z), 5.0e-18, n_mult=n_m)[0], 1.51, tau0=3.0, beta_ebl=1.5)
             fy30, _ = ebl_pp_los_average(lambda z: diffusion_f_tot(ds_yamashita_tng50(zi, z), 5.0e-18, n_mult=n_m)[0], 1.51, tau0=3.0, beta_ebl=3.0)
             if n_m == 4:
-                assert fl15 < 0.875 and fy15 < 0.875  # Poloidal quadrupole stays < 0.875 even at z_i=10
+                assert fl15 < 0.875 and fy15 < 0.875
             print(f"  {mlbl:16s} z_i={zi:4.1f}: Lark={fl15:.3f}/{fl30:.3f} | Yama={fy15:.3f}/{fy30:.3f}")
 
-    # 4g. tau0, beta_EBL, and full Vovk fig-vff.pdf B-contour scan (for low-z_i regime z_i=2.0, 2.6)
+    # 4g. tau0, beta_EBL, and full Vovk fig-vff.pdf B-contour scan
     print("\nEBL & tau0 robustness on RBS 1432 (z=1.51) & GB6 J0045+2127 (z=2.07) in low-z_i regime:")
     for beta_t, blbl in [(1.5, "beta=1.5 (cons.)"), (3.0, "beta=3.0 (F08/SL21)")]:
         for tau_t in [1.5, 3.0, 5.0]:
@@ -1160,8 +1343,8 @@ def main():
 
     print("\nFull Vovk fig-vff.pdf z in [1,2] B-contour scan (RBS 1432, tau0=3.0, beta=1.5):")
     vovk_12_contour = [
-        (1.2e-18, 0.995), (1.6e-18, 0.935), (2.5e-18, 0.900),
-        (5.0e-18, 0.875), (1.0e-17, 0.890), (2.0e-17, 0.910), (5.0e-17, 0.968),
+        (1.2e-18, 0.989), (1.6e-18, 0.933), (2.5e-18, 0.900),
+        (5.0e-18, 0.875), (1.0e-17, 0.891), (2.0e-17, 0.911), (5.0e-17, 0.967),
     ]
     gaps_l20 = []
     for B_c, f_req_c in vovk_12_contour:
@@ -1177,7 +1360,7 @@ def main():
               f"Yama2.0={fy20:.3f} | Yama5.6={fy56:.3f} | Lark10={fl10:.3f}")
     assert min(gaps_l20)[1] == 5.0e-18
 
-    # 4h. Model-dependent physical sensitivity check: continuous MD14 stellar-mass assembly w_M(z') vs step-function at z_i=5.6, 10
+    # 4h. Model-dependent continuous stellar-mass-assembly sensitivity check
     print("\nModel-dependent physical sensitivity check: cosmic stellar-mass assembly & continuous dipole turn-on:")
     for z in [2.0, 2.6, 5.6, 10.0]:
         t_gyr = cosmic_time_a(1.0 / (1.0 + z)) / GYR_S

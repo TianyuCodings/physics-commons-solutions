@@ -1,5 +1,5 @@
 =========================================================================
-PC-000467 VERIFICATION SUITE (REVISION 2): 18-COMPONENT GL/TDGL ANALYSIS
+PC-000467 VERIFICATION SUITE (REVISION 3): 18-COMPONENT GL/TDGL ANALYSIS
 =========================================================================
 
 [Suite 1] Bulk A-phase 18x18 Hessian, Volovik flat valley & global minima search
@@ -12,18 +12,18 @@ PC-000467 VERIFICATION SUITE (REVISION 2): 18-COMPONENT GL/TDGL ANALYSIS
   PASS: Zero third local minima ('A'' subphases) in 360 random 18-component starts.
 
 [Suite 2] Weak-coupling (beta_45=0, V_bar=0) two-scale bounce floor & 18-comp Hessian
-  d=3 N= 250 Rmax=178.2: E=    9.148956, vir=2.09e-03, res18=5.23e-15
-  d=3 N= 400 Rmax=150.0: E=    9.161540, vir=6.03e-04, res18=1.84e-14
-  d=3 N= 600 Rmax=250.0: E=    9.161518, vir=6.31e-04, res18=1.30e-14
+  d=3 N= 250 Rmax=178.2: E=    9.148956, vir=2.09e-03, res18=5.35e-15
+  d=3 N= 400 Rmax=150.0: E=    9.161540, vir=6.03e-04, res18=1.74e-14
+  d=3 N= 600 Rmax=250.0: E=    9.161518, vir=6.31e-04, res18=1.08e-14
   d=3 N=1000 Rmax=450.0: E=    9.161796, vir=6.17e-04, res18=1.35e-13
   PASS d=3: converged E=9.161796 (conv 3.04e-05), tail slope=-0.999912 (theory -1.0)
   d=4 N= 250 Rmax= 72.3: E=  312.653982, vir=3.07e-04, res18=5.24e-14
   d=4 N= 400 Rmax=150.0: E=  312.604530, vir=3.79e-04, res18=3.55e-14
-  d=4 N= 600 Rmax=250.0: E=  312.606813, vir=3.84e-04, res18=3.56e-14
+  d=4 N= 600 Rmax=250.0: E=  312.606813, vir=3.84e-04, res18=1.24e-14
   d=4 N=1000 Rmax=450.0: E=  312.628259, vir=3.66e-04, res18=3.09e-14
   PASS d=4: converged E=312.628259 (conv 6.86e-05), tail slope=-1.999995 (theory -2.0)
   PASS: Full 18-component radial Hessian (1440x1440) has EXACTLY 1 negative eigenvalue (-0.077117),
-        2 symmetry zero modes (5.97e-12, 6.00e-12), and 1437 strictly positive eigenvalues (>= 0.000350).
+        2 symmetry zero modes (6.00e-12, 6.02e-12), and 1437 strictly positive eigenvalues (>= 0.000350).
   PASS Angular stability [Weak coupling, d=3, N=480 (8640x8640)]:
         l=0: index-1 (-0.07773), 2 zeros (6.00e-12), next=1.605e-04;
         l=1 (Cholesky SPD): trans mode=2.559e-05 (ov(A')=0.999957, O(1/N^2) ratio=3.99), next=6.831e-04;
@@ -42,8 +42,8 @@ PC-000467 VERIFICATION SUITE (REVISION 2): 18-COMPONENT GL/TDGL ANALYSIS
   P=34 bar T_AB/Tc=0.7599: K=1 planar tension sigma_iso1/|f_B| = 0.883577
   P=34 bar RWS (eta=1) non-thin-wall 18-component bounces vs thin-wall:
     t=0.00: E3_ntw=   9.16 (ntw/TW=0.1468), S4_ntw=  312.63 (ntw/TW=0.1188), S4_hb(cond LB)=9.7889e+04
-    t=0.10: E3_kT(cond LB)=3.1459e+05 (ntw/TW=0.3149), S4_hb(cond LB,sc)=2.5645e+05 (ntw/TW=0.2307), res18=9.4e-14
-    t=0.20: E3_kT(cond LB)=2.4982e+05 (ntw/TW=0.4086), S4_hb(cond LB,sc)=5.0312e+05 (ntw/TW=0.3149), res18=2.5e-13
+    t=0.10: E3_kT(cond LB)=3.1450e+05 (ntw/TW=0.3148), S4_hb(cond LB,sc)=2.5652e+05 (ntw/TW=0.2308), res18=1.1e-13
+    t=0.20: E3_kT(cond LB)=2.4974e+05 (ntw/TW=0.4084), S4_hb(cond LB,sc)=5.0312e+05 (ntw/TW=0.3149), res18=2.4e-13
     t=0.30: E3_kT(cond LB)=2.6173e+05 (ntw/TW=0.4975), S4_hb(cond LB,sc)=1.0114e+06 (ntw/TW=0.4023), res18=1.3e-13
     t=0.50: E3_kT(cond LB)=4.9058e+05 (ntw/TW=0.6872), S4_hb(cond LB,sc)=6.3057e+06 (ntw/TW=0.6097), res18=1.0e-13
     t=0.60: E3_kT(cond LB)=1.0255e+06 (ntw/TW=0.7958), S4_hb(cond LB,sc)=2.7868e+07 (ntw/TW=0.7385), res18=3.9e-14
@@ -57,7 +57,7 @@ PC-000467 VERIFICATION SUITE (REVISION 2): 18-COMPONENT GL/TDGL ANALYSIS
     P=28.0 bar (Gi= 187.40): E3/kT(t=0.20, cond LB)=2.6601e+05, S4/hb(T->0, cond LB)=1.1543e+05
     P=34.0 bar (Gi= 158.92): E3/kT(t=0.20, cond LB)=2.4974e+05, S4/hb(T->0, cond LB)=9.7889e+04
   PASS Magnetic field (P=34 bar, t=0.30, gz(200mT)/|a|=0.0241): E3(0,50,100,150,200 mT) = 68.97, 69.79, 72.22, 76.59, 83.48 (+21.0% at 200 mT).
-  PASS: Conditional 3D thermal LB (RWS, P=34 bar, t=0.20) = 2.4982e+05 (spherical UB = 5.3753e+05);
+  PASS: Conditional 3D thermal LB (RWS, P=34 bar, t=0.20) = 2.4974e+05 (spherical UB = 5.3735e+05);
         Conditional 4D quantum LB (T->0, P=34 bar) = 9.7889e+04 (stretched-O4 UB = 2.1062e+05).
   Tian eta(24 bar)=1.421, t=0.20: E3_kT(cond LB)=1.8733e+05
   Tian eta(34 bar)=1.082, t=0.20: E3_kT(cond LB)=2.1990e+05
@@ -107,9 +107,22 @@ PC-000467 VERIFICATION SUITE (REVISION 2): 18-COMPONENT GL/TDGL ANALYSIS
     NTW Q/Q_max=0.995: E_Qball/E0=1.166009, E_saddle/E0=1.166280, DeltaE_bar/E0=2.7123e-04
   PASS Fixed-Q radial Hessian: saddle branch has 1 neg mode (-0.01474); Q-ball branch is strictly SPD (min eval 0.00239 near Q_max, 0.02069 near Q_min).
 
-[Suite 7] Domain-wall collisions: fixed-l dipole-soliton benchmark & Yang-Tye-Shlaer Sec. 4 test
-  External-to-TDGL scales at P=34 bar, 0.30 Tc: xi(T)=12.22 nm, xi_D/xi(T)=818.5,
+[Suite 7] Domain-wall collisions: physical dipole scale g_D, unmodified TDGL (V_sub=0), & modified-model (V_sub) audit
+  External-to-TDGL scales at P=34 bar, 0.30 Tc: xi(T)=12.22 nm, xi_D(nom)/xi(T)=818.5,
     sigma_D/sigma_AB~1.73e-02, unaccel 3D boost floor gamma_crit>38.6; c_T=14.41 m/s, v_L=6.44 cm/s (v_L/c_T=4.471e-03).
+  Physical nuclear dipole scale g_D (Thuneberg cond-mat/0005074) vs Delta f_AB:
+    P= 0.0 bar: gD/N0=3.440e-07, xi_D=49.30 um, gD/|a|(0.3Tc)=1.474e-06, dfD_max/dfAB(0.3Tc)=1.518e-05
+    P=18.0 bar: gD/N0=4.226e-07, xi_D=12.84 um, gD/|a|(0.3Tc)=1.811e-06, dfD_max/dfAB(0.3Tc)=2.347e-05
+    P=22.0 bar: gD/N0=4.481e-07, xi_D=11.16 um, gD/|a|(0.3Tc)=1.920e-06, dfD_max/dfAB(0.3Tc)=2.597e-05
+    P=34.0 bar: gD/N0=5.035e-07, xi_D= 8.32 um, gD/|a|(0.3Tc)=2.158e-06, dfD_max/dfAB(0.3Tc)=3.270e-05
+    P=34 bar, 0.10 Tc: gD/|a|=1.678e-06, dfD_max/dfAB=1.879e-05 (0.50*dfAB is 2.66e+04x dipole scale).
+    P=34 bar, 0.30 Tc: nominal xi_D=10 um gives gD/|a|=1.493e-06, dfD_max/dfAB=2.263e-05;
+    PASS: Assumed V_sub (0.20-1.00 df_AB) exceeds physical dipole scale by 6.12e+03x to 3.06e+04x!
+  PASS Bulk dipole Hessian (34 bar, 0.30 Tc): eq locked A (||g||=2.2e-16) has 0 neg, 3 zero, +6gD=1.295e-05 (x2);
+        exact stationary unlocked A saddle (||g||=5.8e-16) has 1 neg (-1.295e-05 = -6gD), 4 zero modes;
+        inflated gD=0.05 (2.32e4x phys) destabilizes locked A itself (2 neg modes, s2/s1=0.211).
+  PASS 80-start bulk GL+dipole+Zeeman (H=0, gD=phys): nB=37, nA=43, A-min spread=1.70e-09 (ZERO elevated A sub-phases).
+  PASS 80-start bulk GL+dipole+Zeeman (H=100mT, gD=phys): nB=41, nA=39, A-min spread=3.88e-08 (ZERO elevated A sub-phases).
   PASS Benchmark A (fixed-l d-twist soliton, xi_D=30 xi, v=0.98 c_sol, dV=0): ZERO B-nucleation (rank-1).
   YTS App. A naive-B vs absolute-B basin fractions (400 random A-triples, rho=0.5, RWS 34 bar):
     T/Tc=0.00: naive-B = 69/400 (17.2%), abs-B (V<fA) = 0/400
@@ -117,14 +130,19 @@ PC-000467 VERIFICATION SUITE (REVISION 2): 18-COMPONENT GL/TDGL ANALYSIS
     T/Tc=0.50: naive-B = 47/400 (11.8%), abs-B (V<fA) = 0/400
     T/Tc=0.70: naive-B = 28/400 (7.0%), abs-B (V<fA) = 0/400
   PASS Cyclic triple 0D flow (34 bar, 0.30 Tc): (AL+AM)/2, (AL+AM+AR)/3, AL+AR-AM -> A; half-CT(rho=0.5) -> B.
-  1+1D 18-component anisotropic TDGL (K_orb=[3,1,1]) YTS 3-subphase self-accelerated collision suite:
-    PASS Controls: single wall (v/cT=1.011, dE/E=3.2e-04), sym A_L|A_M|A_L (v/cT=1.011, dE/E=3.4e-04), overdamped cyclic -> ALL 0.0 B-width.
-    PASS NUCLEATION [T=0.10 Tc, dV/df=0.50]: dx=0.25 -> Bw=176.2 (s3/s1=0.978, v/cT=1.011); dx=0.15 -> Bw=177.4 (s3/s1=0.968, dE/E=2.3e-04, grid diff 0.65%).
-    PASS dV threshold [T=0.30 Tc, x0=50]: dV/df=0.20 -> Bw=0.0; dV/df=0.50 -> Bw=168.0 (s3/s1=0.970, v/cT=0.959, dE/E=5.2e-04).
-    PASS T threshold [dV/df=1.00, x0=50]: T=0.40 Tc -> Bw=162.2 (s3/s1=0.985, dE/E=5.6e-04); T=0.50 Tc -> Bw=0.0.
-    PASS Speed cutoff [T=0.30 Tc, dV/df=1.00]: g=1.5 (v/cT=0.209) -> Bw=43.5 (s3/s1=0.998); g=2.0 (v/cT=0.158) -> Bw=0.0.
-  CONCLUSION Suite 7: Wall-collision nucleation in the Yang-Tye-Shlaer Sec. 4 setting IS REALIZED (NOT ruled out) within 18-component bosonic TDGL.
+  UNMODIFIED 18-component bosonic TDGL baselines (V_sub = 0, K_orb=[3,1,1]):
+    PASS V_sub=0, gD=0: T=0.10 Tc -> Bw=0.0 (dE/E=1.1e-03); T=0.30 Tc -> Bw=0.0 (dE/E=1.2e-03).
+    PASS V_sub=0, physical f_dipole: locked 0.30 Tc -> Bw=0.0; unlocked AM 0.30 Tc (gD=2.16e-06) -> Bw=0.0; unlocked AM 0.10 Tc (gD=1.68e-06) -> Bw=0.0.
+  MODIFIED TDGL model with ad hoc phenomenological potential V_sub (Delta V = 0.20-1.00 df_AB, ~6.1e3-3.1e4x dipole scale):
+    PASS Modified-model controls: single wall (v/cT=1.011, dE/E=3.2e-04), sym A_L|A_M|A_L (v/cT=1.011, dE/E=3.4e-04), overdamped cyclic -> ALL 0.0 B-width.
+    PASS Modified-model nucleation [T=0.10 Tc, dV/df=0.50]: dx=0.25 -> Bw=176.2 (s3/s1=0.978, v/cT=1.011); dx=0.15 -> Bw=177.4 (s3/s1=0.968, dE/E=2.3e-04, grid diff 0.65%).
+    PASS Modified-model dV threshold [T=0.30 Tc, x0=50]: dV/df=0.20 -> Bw=0.0; dV/df=0.50 -> Bw=168.0 (s3/s1=0.970, v/cT=0.959, dE/E=5.2e-04).
+    PASS Modified-model T threshold [dV/df=1.00, x0=50]: T=0.40 Tc -> Bw=162.2 (s3/s1=0.985, dE/E=5.6e-04); T=0.50 Tc -> Bw=0.0.
+    PASS Modified-model speed cutoff [T=0.30 Tc, dV/df=1.00]: g=1.5 (v/cT=0.209) -> Bw=43.5 (s3/s1=0.998); g=2.0 (v/cT=0.158) -> Bw=0.0.
+  CONCLUSION Suite 7: Unmodified 18-component bosonic TDGL (V_sub=0, with or without physical f_dipole) yields ZERO B-phase width;
+    nucleation appears ONLY in the modified model with ad hoc V_sub (6.1e3-3.1e4x physical dipole scale).
+    Wall-collision nucleation in physical bosonic TDGL remains NEITHER ESTABLISHED NOR RULED OUT.
 
 =========================================================================
-ALL 7 VERIFICATION SUITES PASSED in 225.1 s.
+ALL 7 VERIFICATION SUITES PASSED in 77.4 s.
 =========================================================================

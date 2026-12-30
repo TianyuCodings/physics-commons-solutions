@@ -1,87 +1,96 @@
-# Summary of Revisions for PC-000770 (Response to Issue #11593 Review)
+# Summary of Revisions for PC-000770 (Response to Issue #11593 Review — Round 2)
 
-This document details how each of the three numbered reviewer requests on Physics Commons Issue #11593 (`revision-1`) has been addressed across `SOLUTION.md` and `verify.py`. All reported numbers are reproduced by running `verify.py` from `/tmp` with `python3 -W error` (exit code `0`, runtime `~30 s`).
+This document details how each of the three numbered reviewer requests on Physics Commons Issue #11593 (`revision-2`, 2026-12-29) has been addressed across `SOLUTION.md`, `verify.py`, and the synchronized GitHub Issue replacement text below. All reported numbers are reproduced by running `verify.py` from `/tmp` with `python3 -W error` (exit code `0`, zero warnings, runtime `37.5 s`).
 
 ---
 
-## Reviewer Request 1: Correct Theorem 4 Loss Timescale ($\tau = 4\Delta t / K$), $\mathrm{Da}_{\text{path}}$ vs. $\mathrm{Da}_K$, and VLF Criterion Characterization
+## Reviewer Request 1: Synchronize Issue #11593 Text & Materials with Revisions
 
 **Reviewer critique:**
-> *Please correct the loss timescale that follows from Theorem 4: with uniform loss your definitions give $\Phi = 2\sqrt{K\Delta t/\tau}$ at $\Xi = K$, so $\Phi = \Xi$ (equivalently $\mathrm{Da}_{\text{path}} = 1/2$ or $\mathrm{Da}_K = 1/2$) at $\tau = 4\Delta t/K$ (about $0.87\text{ d}$ for $\Delta t = 2\text{ d}$), not $2\Delta t/K$ ($0.43\text{ d}$), where $\Phi/(2\Xi)$ is about $0.71$; also note that $\mathrm{Da}_{\text{path}}$ equals $\sqrt{\mathrm{Da}_K/2}$ at $\Xi = K$ rather than $\mathrm{Da}_K$, update the VLF bound wherever it appears, and do not call it strict, since it comes from a leading-order comparison.*
+> *Please update the issue text to match your revision: the "Earlier submissions this builds on" field still states a strict VLF bound of about 2\*dt/K = 0.43 d and says the March 2015 2D edges are consistent with Baker et al. (2016), both of which SOLUTION.md now corrects.*
 
 **Exact changes made:**
-1. **Corrected algebra in Derivation §4 (Theorem 4) and Result §1–§3:**
-   - **Old (erroneous):** Equated $\mathrm{Da}_{\text{path}}$ with $\mathrm{Da}_K = 2\Delta t/(K\tau)$ for uniform loss and stated that $\Phi = \Xi$ ($\mathrm{Da}_{\text{path}} = 1/2$) occurs at $\tau_{\text{crit}} \simeq 2\Delta t/K \approx 0.43\text{ d}$ (for $\Delta t = 2\text{ d}, K = \ln 10^4 \approx 9.210$), calling the resulting VLF timescale bound `"strict"`.
-   - **New (corrected):** Explicitly derived for uniform loss $\tau$ and constant $D_0$:
-     $$\Phi(L) = 2\sqrt{\Xi(L, \Delta t)\,\frac{\Delta t}{\tau}} \implies \Phi\Big|_{\Xi = K} = 2\sqrt{K\,\frac{\Delta t}{\tau}}, \qquad \mathrm{Da}_{\text{path}}\Big|_{\Xi = K} = \frac{\Phi}{2\Xi}\Big|_{\Xi = K} = \sqrt{\frac{\Delta t}{K\tau}} = \sqrt{\frac{\mathrm{Da}_K}{2}} \quad\Bigl(\mathrm{Da}_K \equiv \frac{2\Delta t}{K\tau}\Bigr).$$
-   - Setting $\Phi = \Xi = K$ (equivalently $\mathrm{Da}_{\text{path}} = 1/2$ or $\mathrm{Da}_K = 1/2$) yields the corrected leading-order crossover loss timescale:
-     $$\tau_{\text{crit}} \simeq \frac{4\Delta t}{K} \approx 0.87\text{ d} \quad (0.869\text{ d for } \Delta t = 2\text{ d},\; K = \ln 10^4).$$
-   - Explicitly noted that at the old value $\tau = 2\Delta t/K = 0.434\text{ d}$, $\mathrm{Da}_K = 1.00$, $\mathrm{Da}_{\text{path}}|_{\Xi=K} = 1/\sqrt{2} \approx 0.707$ ($\Phi/\Xi = \sqrt{2} \approx 1.414$), while half-saturation ($\sqrt{\Xi} = \sqrt{\Delta t/\tau}$, $\mathrm{Da}_{\text{path}} = 1$, $\mathrm{Da}_K = 2$) occurs at $\tau = \Delta t/K = 0.217\text{ d}$.
-   - Updated the multi-month Damköhler estimate ($\Delta t = 180\text{--}638\text{ d}, \tau = 15\text{--}22\text{ d}$) to state both exact ranges: $\mathrm{Da}_K \approx 1.8\text{--}9.2 > 1/2$ and $\mathrm{Da}_{\text{path}}|_{\Xi=K} = \sqrt{\mathrm{Da}_K/2} \approx 0.94\text{--}2.15 > 1/2$.
-2. **Removed the word `"strict"` and benchmarked leading-order $\tau_{\text{crit}} = 4\Delta t/K$ against the full PDE (`verify.py` Module 2b & Module 4d):**
-   - Characterized $\tau_{\text{VLF}} \lesssim 4\Delta t/K \approx 0.87\text{ d}$ everywhere (Result, Derivation §4, Verification, Comparison) as a **leading-order asymptotic crossover estimate/criterion** rather than a strict bound.
-   - Added **Module 2b** in `verify.py` verifying $\mathrm{Da}_{\text{path}}|_{\Xi=K} = \sqrt{\mathrm{Da}_K/2}$ to $<10^{-15}$ and running a uniform-loss PDE crossover sweep for Ozeke (2014) at $Kp = 6, \Delta t = 2\text{ d}$ (lossless $L_{\text{diff}} = 2.474$, where $\Xi(L_{\text{diff}}) = 8.305 < K = 9.210$ due to $\sqrt{w_{\text{out}}/w}$ and $\mathrm{erfc}$ prefactors):
-     - At $\tau = 4\Delta t/K = 0.869\text{ d}$: $L_{\text{pde}} = 2.583$ ($+0.109\,R_E$), $L_{\text{CJ}} = 2.576$, $L_{\text{ss}} = 2.373$.
-     - Exact steady-state crossover $L_{\text{ss}}(\tau_{\text{eq}}) = L_{\text{diff}}(2\text{ d}) = 2.474$ occurs at **$\tau_{\text{eq}} = 0.677\text{ d}$** ($\mathrm{Da}_K = 0.64$, $\mathrm{Da}_{\text{path}}|_{\Xi=K} = 0.566$, $L_{\text{pde}} = 2.618$)—$\sim 22\%$ shorter than the leading-order estimate $0.869\text{ d}$.
-     - At $\tau = 2\Delta t/K = 0.434\text{ d}$: $L_{\text{pde}} = 2.712$ ($+0.238\,R_E$), $L_{\text{ss}} = 2.661 > L_{\text{diff}}$.
-     - At $\tau = \Delta t/K = 0.217\text{ d}$: $L_{\text{pde}} = 2.967$, matching $L_{\text{ss}} = 2.965$.
-   - Updated **Module 4d** VLF loss-wall tests inside $L = 2.8$ to test $\tau_{\text{VLF}} = 4\Delta t/K = 0.869\text{ d}$ alongside $0.50\text{ d}$:
-     - March 2015: $+0.023\,R_E$ ($2.847 \to 2.871$) at $0.869\text{ d}$, $+0.034\,R_E$ ($2.881$) at $0.50\text{ d}$.
-     - Uncapped May 2024: $+0.708\,R_E$ ($1.750 \to 2.459$) at $0.869\text{ d}$, $+0.797\,R_E$ ($2.547$) at $0.50\text{ d}$.
+1. **Audited `SOLUTION.md` end-to-end:** Confirmed zero leftover claims of a strict VLF bound $2\Delta t/K = 0.43\text{ d}$, zero claims that baseline March 2015 Full 2D matches Baker et al. (2016), and zero claims of a 20-month Baker-vs.-Ozeke "resolution".
+2. **Made `SOLUTION.md` sections truncation-safe:** Tightened `## Which open part` to **`1,459` chars (`< 1,500`)** and `## Result` to **`3,493` chars (`< 3,500`)**, and removed `###` subheadings inside `## Sources` so automated GitHub Issue ingestion neither truncates mid-LaTeX nor splits `### Sources used` into spurious headings.
+3. **Provided exact drop-in GitHub Issue & Materials replacement blocks below** (including an updated Issue Title removing `"Min-of-max Fokker-Planck law for the inner edge"` and `"VLF timescale bound"`, `< 1,500`-char `### Which open part does this address?`, `< 2,500`-char `### Earlier submissions this builds on`, `< 3,500`-char `### Result`, cleaned `### Sources used`, and `PC-000770/README.md` sync instructions).
 
 ---
 
-## Reviewer Request 2: Reconcile the Min-of-Max Edge Law with the 2D Runs (or Restrict Its Stated Scope)
+## Reviewer Request 2: Withdraw the 20-Month Baker vs. Ozeke Timescale "Resolution" & Replace with an Honest Boundary-Forcing / Loss-Rate Sensitivity Audit
 
 **Reviewer critique:**
-> *Please reconcile the min-of-max edge law with your own 2D runs, or restrict its stated scope: at $3.4$ MeV in March 2015 the chorus index is below $1$, yet adding chorus and seed injection moves the edge from $2.73$ (radial only) to $2.23$, and in May 2024 with $Kp$ capped at $6$ the full 2D edge is $1.97$ although the law, taking the radial-only edge $2.36$ as its radial and loss term, gives $\min(2.36, 2.42) = 2.36$, with several full 2D and chorus-only edges lying inside the stated cutoff $L_{\text{res}} = 2.42$.*
-
-**Exact changes made (both scope restriction AND quantitative 2D reconciliation):**
-1. **Explicitly restricted the scope of the uncoupled min-of-max law (Result §1, Derivation §5, Module 7):**
-   - Withdrew the claim that $L_{\text{edge}}^{\text{uncoupled}} = \min\{\max(L_{\text{diff}}, L_{\text{loss}}),\, L_{\text{chorus}}\}$ predicts the coupled 2D PDE edges.
-   - Restricted its stated scope cleanly to **uncoupled single-channel pathways** (1D radial diffusion + loss from $L_{\text{out}} = 6$ vs. sharp-cutoff bulk local chorus with $D_{LL} = 0$ and $\mathcal{C}_{\text{ch}} \ge 1$), where it serves as a **3-regime classifier and outer bound** on coupled 2D penetration.
-2. **Derived and numerically verified the Coupled Two-Step Penetration Law $L_{\text{2-step}}$ (Derivation §5 & `verify.py` Module 6d-2, Module 7):**
-   - When local chorus builds an $O(1)$ interior multi-MeV source down to $L_{\text{src}} = L_{\text{chorus}} = 2.42 < L_{\text{out}}$ (matching Miyoshi et al. 2026), ULF radial diffusion transports electrons inward from $L_{\text{src}}$ across the strictly shorter additive Liouville-Green diffusive distance $X(L; L_{\text{src}}) = X(L; L_{\text{out}}) - X(L_{\text{src}}; L_{\text{out}})$.
-   - Applying Theorem 4 inward from $L_{\text{src}} = L_{\text{res}} = 2.42$ over the post-dropout storm action yields a **zero-free-parameter coupled two-step edge $L_{\text{2-step}} < \min(L_{\text{diff}}(L_{\text{out}}), L_{\text{chorus}})$** that naturally penetrates inside $L_{\text{res}} = 2.42$.
-   - Verified across all 8 May 2024 2D runs ($3.4$ MeV) in **Module 6d-2**:
-     - **May 2024 Ozeke $Kp_{\text{sat}} = 6.0$:** Radial-only $= 2.356$, uncoupled $\min(2.356, 2.420) = 2.356$, whereas coupled **$L_{\text{2-step}} = 1.981$** vs. Full 2D **$1.987$** (sharp gate `gw=0.005`, error $-0.006\,R_E$) and **$1.967$** (`gw=0.08`, error $+0.013\,R_E$)—directly reconciling the $1.97$ vs. $2.36$ gap!
-     - Across all 8 models (Ozeke uncapped/$Kp_{\text{sat}} = 8.0, 7.5, 7.0, 6.0$, BA2000 $Kp_{\text{sat}} = 7.0$, Ali $Kp_{\text{sat}} = 6.0$, Liu 2016): max $|L_{\text{2-step}} - L_{\text{2D,sharp}}| = \mathbf{0.031\,R_E}$ (and max error across the 7 radially active `gw = 0.08` runs $= \mathbf{0.013\,R_E}$).
-3. **Quantified why Chorus-only edges ($2.20 / 2.25 / 2.30$) lay inside $L_{\text{res}} = 2.42$ (`verify.py` Module 6d-1):**
-   - Showed that the smooth resonance gate (`gate_width = 0.08`, $\Delta E_{\text{src}} = 5.6\text{ keV}$ around $70\text{ keV}$) leaves `growth_gate` $= 0.128$ at $L = 2.30$ and $0.059$ at $L = 2.25$, sufficient at the $10^{-4}$ flux level to extend Chorus-only inward by $\sim 0.17\,R_E$.
-   - Sharpening `gate_width` from $0.08 \to 0.02 \to 0.005$ moves May 2024 Chorus-only $L_{10^{-4}}(2.0/3.4/5.2\text{ MeV})$ monotonically from $2.196/2.249/2.296 \to 2.370/2.387/2.390 \to \mathbf{2.427/2.434/2.433}$, matching $L_{\text{res}} = 2.420$ to $0.014\,R_E$.
-4. **Quantified why March 2015 $3.4$ MeV moved from $2.73$ (Radial-only) to $2.23$ (Full 2D) despite $\mathcal{C}_{\text{ch}} = 0.16 < 1$ (`verify.py` Module 6d-3):**
-   - Showed that while $\mathcal{C}_{\text{ch}} \ge 1$ marks bulk $O(1)$ energization ($E \le E_{\text{up}}$), the Gaussian-like high-energy diffusive tail $\sim \exp[-3/(2\mathcal{C}_{\text{ch}})]$ already reaches $10^{-4}$ ($e^{-K}$) once $\mathcal{C}_{\text{ch}} \gtrsim 3/(2K) = \mathbf{0.163}$. In March 2015 ($\delta_{\text{dep}} = 1$, $L_{\text{res}} = 1.40$), $\mathcal{C}_{\text{ch}}(2.5) = 0.53$ ($2.0$ MeV), $0.16$ ($3.4$ MeV), and $0.064$ ($5.2$ MeV).
-   - Verified via a 4-way March 2015 ablation:
-     - `Rad-only`: $2.757 / 2.733 / 2.747$
-     - `Rad + Seed only (no chorus)`: $2.757 / 2.733 / 2.747$ (unchanged)
-     - `Rad + Chorus (NO deep seed injection)`: $2.825 / 2.751 / 2.715$ (unchanged within $0.03\,R_E$ at $3.4$ MeV)
-     - `Cho-only (chorus + deep seed)`: $2.258 / 2.340 / 2.429$
-     - `Full 2D (chorus + deep seed + radial)`: $2.111 / 2.232 / 2.600$
-     confirming that deep in-situ seed injection down to statistical $L_{pp} = 2.30$ activates the sub-threshold chorus tail at $2.0$–$3.4$ MeV (while leaving $5.2$ MeV, where $\mathcal{C}_{\text{ch}} = 0.064 \ll 0.163$, near $2.60$).
-
----
-
-## Reviewer Request 3: Revise the March 2015 Comparison Against Baker et al. (2016)
-
-**Reviewer critique:**
-> *Please revise the March 2015 comparison with observations: Baker et al. (2016) report a barrier between $L$ of about $2.6$ and above $2.8$ depending on energy, with electrons below $3$ MeV reaching about $2.6$, whereas your full 2D edges at $2.0$ and $3.4$ MeV are $2.11$ and $2.23$, so either compare the same edge definition against the data and show agreement, or state this as a discrepancy of the 2D model.*
+> *Please withdraw or re-establish the 20-month "resolution" of the Baker versus Ozeke timescale question: with losses your run reaches L = 2.40 (Ozeke) and 2.52 (BA2000), inside the observed L of about 2.8, using a constant outer boundary and a running maximum, whereas Ozeke et al. (2018) explicitly included chorus and hiss lifetimes, drove the boundary with observed flux, found no penetration inside 2.8 and reported that the depth is not a strong function of the loss rates.*
 
 **Exact changes made:**
-1. **Withdrew the claim that the baseline March 2015 Full 2D run matches Baker et al. (2016) at $2.0$–$3.4$ MeV:**
-   - **Old:** Claimed in Comparison §1 that `L_{10^-4} = 2.11 / 2.23 / 2.60` was *"consistent with Baker et al. (2016)'s finding that $<3$ MeV penetrated farther inward than $>5\text{--}7$ MeV"* without stating the $0.4\text{--}0.5\,R_E$ mismatch.
-   - **New:** Directly cited Baker et al. (2016, full text read via PMC5101849): barrier spanning $L \approx 2.6$ ($E < 3$ MeV) up to $L > 2.8$ ($>7.7$ MeV), with Figure 8 showing $2.1, 2.6, 3.4, 4.2$ MeV fluxes rising to $10^5\text{--}10^6$ outside $L \sim 3.0$ while remaining at background inside $L \sim 2.7$ during 17–19 March over REPT's 4-decade dynamic range ($10^2\text{--}10^6$), and Figure 9 placing the EMFISIS/HOPE measured plasmapause at $L_{pp} \approx 3.1$ on 19 March.
-2. **Performed an explicit edge-definition sweep (`verify.py` Module 6d-3) and stated the discrepancy plainly:**
-   - Evaluated baseline March 2015 Full 2D across fractional thresholds $10^{-1}, 10^{-2}, 10^{-3}, 10^{-4}$:
-     - $2.0$ MeV: $L(10^{-1}/10^{-2}/10^{-3}/10^{-4}) = 2.48 / 2.26 / 2.18 / 2.11$, with $J(2.5)/J_{\text{pk}} = 11\%$ and $J(2.7)/J_{\text{pk}} = 16\%$.
-     - $3.4$ MeV: $L(10^{-1}/10^{-2}/10^{-3}/10^{-4}) = 3.03 / 2.60 / 2.34 / 2.23$, with $J(2.5)/J_{\text{pk}} = 0.57\%$ and $J(2.7)/J_{\text{pk}} = 1.6\%$.
-   - Explicitly stated in **Result §6, Claim, Verification Module 6d-3, Comparison §1, and Limitations** that the **$0.4\text{--}0.5\,R_E$ over-penetration at $2.0$–$3.4$ MeV is a genuine discrepancy of the baseline statistical $Kp$-driven 2D model** (persisting across $10^{-3}\text{--}10^{-4}$ thresholds, not merely a threshold mismatch).
-3. **Diagnosed the physical cause quantitatively (`verify.py` Module 6d-3):**
-   - Showed that the over-penetration is caused by the statistical `Lpp_OBM(Kp)` formula holding $L_{pp} = 2.30$ for $42\text{ h}$ while injecting full outer-belt-level $0.22$ MeV seeds and statistical chorus right down to $L \approx 2.2\text{--}2.3$—contrary to Baker et al. (2016)'s observed $L_{pp} \approx 3.1$ on 19 March and Jaynes et al. (2018)'s observed post-main-phase chorus subsidence.
-   - Demonstrated via diagnostic sensitivity runs in the exact same 2D PDE that constraining $L_{pp} \ge 2.8$ retracts March 2015 edges to $2.435 / 2.520 / 2.655$ and constraining $L_{pp} \ge 3.0$ retracts them to **$2.540 / 2.616 / 2.692$** ($6.4\text{ dec}/R_E$), closely bracketing Baker et al. (2016)'s observed $L \approx 2.6\text{--}2.8$ (while radial-only gives $2.757 / 2.733 / 2.747$).
+1. **Withdrew the Round-1 "resolution" claim completely (`SOLUTION.md` Result §3, Which open part, Derivation §4, Verification Module 4b, Comparison §2; `verify.py` Module 4b):**
+   - Explicitly withdrew the claim that our constant-boundary 20-month run "resolves" Baker (2014) vs. Ozeke (2018), removed the `"Multi-Storm Memory-Reset Theorem"` label, and retracted the mischaracterization that Ozeke et al. (2018) "implicitly relied" on empirical losses.
+   - Directly credited Ozeke et al. (2018) (full text `PMC5945634` and Supplementary Information `41467_2018_4162_MOESM1_ESM.pdf` directly opened and read): they **explicitly included** empirical plasmaspheric hiss (Orlova et al. 2016) and chorus (Gu et al. 2012) lifetimes inside/outside Carpenter & Anderson (1992)'s $L_{pp}(Kp)$, **drove $L = 6$ with time-varying observed Van Allen Probes MagEIS/REPT flux**, found **no penetration inside $L \approx 2.8$** for both Ozeke (2014) and BA2000, and explicitly swept lifetimes across $\tau \times 4$ and $\tau / 4$ in Supplementary Fig. 2, concluding that penetration depth is **not a strong function of the assumed loss rates**.
+2. **Fixed a numerical Crank-Nicolson boundary overshoot in `verify.py` Module 4b and added an episodic outer-boundary + $\tau$-sweep sensitivity audit:**
+   - Diagnosed and fixed a numerical artifact in Round 1's `substeps=1` Crank-Nicolson 638-day run, where a boundary oscillation at $Kp = 7.67$ drove $\max f = 1.504$ at $L = 5.975$ (artificially shifting relative $10^{-4}$ edges from $2.34/2.47$ to $2.40/2.52$). Replaced Module 4b's integrator with an L-stable, discrete-maximum-principle-preserving Backward Euler solver (`run_1d_kp_be`, `substeps=4`, strictly verified $\max f \le 1.000000$).
+   - Evaluated both **constant outer boundary $f_{\text{out}} \equiv 1$** and a **stylized episodic storm/decay outer boundary** (mean $0.233$: main-phase drop to $10^{-4}$ for $Kp \ge 4.7$, $2\text{--}3\text{ d}$ recovery pulse to $1.0$, $5\text{ d}$ quiet decay toward $10^{-3}$) across `Loss OFF`, `QL hiss (~240 d)`, and $\tau_{\text{emp}} \times 4 / \times 1 / \div 4$ for Ozeke, BA2000, and Liu 2016:
+     - **Constant $f_{\text{out}} \equiv 1$ (running-max $10^{-4}$):** Loss OFF gives $1.66$ (Ozeke) / $1.95$ (BA2000) / $2.14$ (Liu); nominal empirical loss ($\tau \times 1$) gives **$2.34$ (Ozeke) / $2.47$ (BA2000)** (still inside $2.8$!) and $3.17$ (Liu); even $\tau / 4$ still reaches $2.71$ (Ozeke) / $2.65$ (BA2000). This demonstrates plainly that **constant-boundary losses alone do not reproduce the observed $L \approx 2.8$ barrier**.
+     - **Episodic $f_{\text{out}}(t)$ (nominal $\tau \times 1$):** Running-max $10^{-4}$ retracts to $2.58$ (Ozeke) / $2.65$ (BA2000) / $3.30$ (Liu); running-max $10^{-3}$ sits at **$2.90 / 2.89 / 3.62$**; and 31-day snapshot median $10^{-4}$ edges (analogous to Ozeke et al. 2018 Fig. 2) sit at **$2.85$ (Ozeke) / $2.88$ (BA2000) / $3.39$ (Liu)**, while lossless diffusion ($\tau = \infty$) still creeps to $1.77 / 2.04$.
+   - Explicitly scoped Module 4b as an unassimilated boundary-forcing and loss-rate sensitivity diagnostic rather than a data-driven reproduction or resolution of Ozeke et al. (2018).
 
 ---
 
-## Additional Quality & Citation Fixes
+## Reviewer Request 3: Make the Stated Regime Classifier 100% Identical to `verify.py`
 
-- **Corrected Liu et al. (2016) DOI:** Fixed the misattributed DOI in the prior submission (`10.1002/2015JA021691`) to the verified DOI `10.1002/2015GL067398` (*Geophys. Res. Lett.*, 43, 1023–1030).
-- **Cleaned `## Sources`:** Verified every listed source was directly opened (full text via EuropePMC or abstract/metadata via Crossref/PubMed), removed unopened entries, and added Issue #11593 in `## Comparison with known results`.
+**Reviewer critique:**
+> *Please make the regime classifier you state agree with the one in verify.py: the code assigns Regime III only when the uncoupled edge is below L = 2.6, a threshold not given in SOLUTION.md, so your own table labels a case with chorus index 40 as Regime II although the text says a chorus index of at least 1 separates Regime III.*
+
+**Exact changes made:**
+1. **Explicitly stated the exact 4-branch classifier and operational threshold $L_{\text{bar}} \equiv 2.6$ verbatim in `SOLUTION.md` (Result §1, Derivation §5, Verification Module 7) and implemented it via `classify_uncoupled_regime` with named constant `L_BAR = 2.6` in `verify.py` (Module 7):**
+   - Let $L_{\text{tl}} \equiv \max(L_{\text{diff}}, L_{\text{loss}})$, $L_{\text{chorus}} \equiv \max(L_{pp}, L_{\text{res}})$ if $\mathcal{C}_{\text{ch}} \ge 1$ else $\infty$, and $L_{\text{edge}}^{\text{uncoupled}} \equiv \min(L_{\text{tl}}, L_{\text{chorus}})$, with operational barrier-breach threshold **$L_{\text{bar}} \equiv 2.6$** (anchored to Baker et al. 2014, 2016's intact inner edge $L \approx 2.6\text{--}2.8$):
+     - **Regime I (Intact, Diffusion-Limited):** $L_{\text{edge}}^{\text{uncoupled}} \ge 2.6$ and $L_{\text{diff}} > L_{\text{loss}}$ (leading-order $\mathrm{Da}_{\text{path}} < 1/2$).
+     - **Regime II (Intact, Loss-Limited):** $L_{\text{edge}}^{\text{uncoupled}} \ge 2.6$ and $L_{\text{loss}} \ge L_{\text{diff}}$ (leading-order $\mathrm{Da}_{\text{path}} \gtrsim 1/2$).
+     - **Regime IIIa (ULF-Diffusion Breach):** $L_{\text{edge}}^{\text{uncoupled}} < 2.6$ and $L_{\text{tl}} \le L_{\text{chorus}}$ (can occur even when $\mathcal{C}_{\text{ch}} < 1$, i.e. $L_{\text{chorus}} = \infty$).
+     - **Regime IIIb (Chorus-Driven Breach):** $L_{\text{edge}}^{\text{uncoupled}} < 2.6$ and $L_{\text{chorus}} < L_{\text{tl}}$ (requiring simultaneously $\mathcal{C}_{\text{ch}} \ge 1$, $\max(L_{pp}, L_{\text{res}}) < 2.6$, and $L_{\text{chorus}} < L_{\text{tl}}$).
+2. **Updated Module 7 table & assertions:**
+   - Added explicit $\mathcal{C}_{\text{ch}}$ and $\mathrm{Da}_{\text{path}}$ columns directly to the Module 7 table in `SOLUTION.md` and added the `Superstorm (5.2 MeV, Kp=8.5, 2 d, dep=1x)` row ($\mathcal{C}_{\text{ch}} = 0.23 < 1 \implies$ `IIIa:ULF-Breach` for Ozeke vs. intact `I:Diff-Limited` for Liu 2016).
+   - Explicitly explained the `Mod storm (0.5 MeV, Kp=5.5, 2 d)` row ($\mathcal{C}_{\text{ch}} = 40.06 \ge 1$): because $L_{pp} = 3.07 \ge L_{\text{bar}} = 2.6$, chorus acts only in the outer belt outside the un-eroded plasmapause, leaving $L_{\text{edge}}^{\text{uncoupled}} = 3.07/3.04 \ge 2.6$ intact in **Regime II** ($L_{\text{loss}} \ge L_{\text{diff}}$, $\mathrm{Da}_{\text{path}} = 1.44\text{--}1.45$).
+   - Added programmatic assertions in `verify.py` verifying 1-to-1 agreement of every row across all three $D_{LL}$ models with the 4-branch specification.
+
+---
+
+## GitHub Issue & Materials Sync Instructions (for publisher)
+
+Update **Issue #11593** (`https://github.com/OpenRSI-Foundation/physics-commons/issues/11593`) and the pinned materials repository (`PC-000770/`) using the exact verified drop-in blocks below before posting `/recheck`.
+
+### 1. Updated Issue Title
+```text
+[PC-770] Solution: Analytical and 2D Fokker-Planck theory of the ultrarelativistic radiation belt inner cutoff: four-branch regime classifier, coupled two-step penetration law, and leading-order loss crossover
+```
+
+### 2. Replacement for `### Which open part does this address?` (`1,459` chars, `< 1,500`)
+```markdown
+PC-000770 asks what quantitative balance among finite-time ULF radial diffusion, plasmaspheric wave losses, and eroded-plasmapause chorus acceleration governs the position, steepness, and breakdown of Earth's ultrarelativistic outer-belt inner edge. Five quantitative gaps remained open:
+
+1. **Closed-form laws & 2D coupling:** Ozeke et al. (2018) reproduced the $L \approx 2.8$ cutoff numerically in 1D without closed-form laws for $L_{\text{diff}}$, fixed-$\mu \to$ fixed-$E$ steepening, the diffusion-loss crossover, or inward diffusion from an interior chorus source.
+2. **Boundary forcing, losses & dropouts:** How main-phase dropouts lock $Kp \sim 7.7\text{--}8.3$ barriers near $L \approx 2.8$, and how constant vs. episodic outer-boundary forcing interacts with multi-week losses over 20 months, remained unquantified.
+3. **Chorus breakdown threshold & cutoff:** No criterion separated superstorms with bulk multi-MeV chorus acceleration inside $L \approx 2.8$ (May 2024; Miyoshi et al. 2026) from ordinary storms, nor derived $L_{\text{res}}$ and two-step inward diffusion.
+4. **$Kp > 6$ ULF extrapolation:** Empirical $D_{LL}(Kp)$ fits ($Kp \le 5\text{--}6$) diverge at $Kp = 9$, leaving unquantified how ULF saturation shifts the 2D radial-vs.-chorus balance.
+5. **Storm-time $Dst$ inflation:** Exact $L \leftrightarrow L^*$ expansion, betatron deceleration, and chorus resonance shifts at $Dst = -412\text{ nT}$ remained unquantified analytically.
+```
+
+### 3. Replacement for `### Earlier submissions this builds on` (`2,464` chars, `< 2,500`)
+```markdown
+**Prior Physics Commons submissions:** Only **Issue #11593** (`TianyuCodings`, 2026-12-28), the earlier version of this work (updated through Revision Round 2).
+
+1. **Baker et al. (2014, 2016, 2019) & Foster et al. (2016):**
+   - Analytical and 1D/radial-only results reproduce the $\gtrsim 4$-decade cliff over $0.5\,R_E$ near $L \approx 2.8$ ($4.3\text{--}6.9\text{ dec}/R_E$) without a VLF loss wall or multi-year electrostatic diffusion.
+   - From Theorem 4 ($\mathrm{Da}_{\text{path}}|_{\Xi=K} = \sqrt{\mathrm{Da}_K/2}$), linear VLF scattering requires the leading-order crossover $\tau_{\text{crit}} \simeq 4\Delta t/K \approx 0.87\text{ d}$ at $5.2$ MeV ($\Delta t = 2\text{ d}$; exact PDE $\tau_{\text{eq}} = 0.677\text{ d}$)—an asymptotic estimate, not a strict bound, still $\sim 10^2\times$ faster than quasilinear VLF scattering of $>1$ MeV electrons.
+   - **March 2015 discrepancy with Baker et al. (2016):** Baker et al. (2016) report a barrier from $L \approx 2.6$ ($<3$ MeV) to $L > 2.8$ ($>7.7$ MeV). Our radial-only run gives $2.76/2.73/2.75$ ($2.0/3.4/5.2$ MeV), while baseline statistical $Kp$-driven Full 2D gives $2.11/2.23/2.60$—a genuine $0.4\text{--}0.5\,R_E$ over-penetration discrepancy at $2.0\text{--}3.4$ MeV traced to statistical `Lpp_OBM` holding $L_{pp}=2.30$ + deep seeds ($L_{pp}\ge 3.0$, near Baker 2016's $3.1$, gives $2.54/2.62/2.69$).
+
+2. **Ozeke et al. (2018), Claudepierre et al. (2020a,b, 2022), Sun et al. (2025/2026) & Miyoshi et al. (2026):**
+   - We confirm Ozeke et al. (2018)'s single-storm diffusion-limited barrier ($-0.074\,R_E$ loss-OFF shift in Mar 2015) and **withdraw** our Round-1 claim of "resolving" Baker vs. Ozeke over 20 months: Ozeke et al. (2018) explicitly included Orlova (2016) hiss + Gu (2012) chorus lifetimes, drove $L=6$ with observed Van Allen Probes flux, found no penetration inside $2.8$, and showed weak loss sensitivity across $\tau/4$–$4\tau$ (Supp Fig. 2). Our unassimilated 638-day L-stable diagnostic shows constant-$f_{\text{out}}$ nominal loss still reaches $2.34$/$2.47$ (Ozeke/BA2000), while episodic boundary decay shifts 31-day medians to $2.85/2.88$.
+   - Beyond Ozeke et al. (2018), we derive Theorems 1–4, an exact 4-branch classifier ($L_{\text{bar}}=2.6$), coupled two-step 2D penetration ($L_{\text{2-step}}$ matching sharp-gate May 2024 2D within $0.031\,R_E$), $L^0$ chorus scaling and $L_{\text{res}}=2.42$, $Kp>6$ saturation sweeps, and $Dst=-412\text{ nT}$ inflation.
+```
+
+### 4. Replacement for `### Result` (`3,493` chars, `< 3,500`)
+Copy the entire `## Result` section verbatim from `SOLUTION.md` (fits cleanly under 3,500 chars with zero mid-LaTeX truncation).
+
+### 5. Replacement for `### Sources used` & `PC-000770/README.md` Sync
+- Copy `## Sources` from `SOLUTION.md` into `### Sources used` (uses bold lead-ins instead of `###` subheadings so it does not split into a sibling GitHub Issue section; now includes verified DOIs for Orlova et al. 2016 `10.1002/2015JA021878` and Gu et al. 2012 `10.1029/2012GL052519` plus Ozeke et al. 2018 Supplementary Information `41467_2018_4162_MOESM1_ESM.pdf`).
+- Update `### Materials` to the new pinned commit URL containing revised `submission/SOLUTION.md`, `submission/verify.py`, `submission/CHANGES.md`, and regenerated `verify_output.txt`.
+- Sync `PC-000770/README.md` (if present in the materials repo) to match the updated Issue Title and `## Result` above, removing any stale references to `0.43 d`, `"strict VLF bound"`, `"Multi-Storm Memory-Reset Theorem"`, `"Resolution of Baker vs. Ozeke"`, or March 2015 2D consistency with Baker et al. (2016).

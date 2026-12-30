@@ -2,12 +2,13 @@
 """
 Self-contained numerical verification for Physics Commons problem PC-001106 (PC-1106):
 "Experimental identification of neutral Fermi surfaces in charge insulators"
+(Revision Round 2)
 
 Dependencies: Python 3 standard library, numpy, scipy only.
 Zero external file reads; zero network access; deterministic; runs in < 20 s.
 Reproduces every quantitative number and verifies every analytical identity,
-bound, approximation validity range, counterexample, and theorem in
-SOLUTION.md and CHANGES.md.
+bound, approximation validity range, chargon-channel sensitivity check,
+counterexample, and theorem in SOLUTION.md, README.md, and CHANGES.md.
 """
 
 import math
@@ -159,12 +160,24 @@ def max_S_fft(z1, weights, N=4096):
     return float(np.max(np.abs(num / den)))
 
 
+def F_scs_2d(u, u_B, lam, D0, Tf=0.0, K=60):
+    """Exact 2D SCS free energy F(u; u_B, lam, D0, Tf) [SCS arXiv:1708.06354 Eqs. (22), (26)]."""
+    u = np.asarray(u, dtype=float)
+    ks = np.arange(1, K + 1, dtype=float)
+    fosc = np.zeros_like(u)
+    for k in ks:
+        RDk = np.exp(-k * D0 / u) if D0 > 0.0 else 1.0
+        RTk = R_T(k * Tf / u) if Tf > 0.0 else 1.0
+        fosc += (((-1.0) ** k) / (k * k)) * RTk * RDk * np.cos(2.0 * math.pi * k / u)
+    return 0.5 * ((u - u_B) ** 2) + (6.0 / (math.pi ** 2)) * lam * (u ** 2) * fosc
+
+
 # =============================================================================
-# THEOREM 1: 2x2 Ioffe-Larkin Magneto-Thermoelectricity, Entropy & Resistivity Bounds
+# THEOREM 1: 2x2 Ioffe-Larkin Magneto-Thermoelectricity, Spinon Ceilings & Chargon Audit
 # =============================================================================
 def verify_theorem_1():
     print("=" * 78)
-    print("THEOREM 1: 2x2 Ioffe-Larkin Magneto-Thermoelectricity & Revised Ceilings")
+    print("THEOREM 1: 2x2 Ioffe-Larkin Magneto-Thermoelectricity, Spinon Ceilings & Chargon Audit")
     print("=" * 78)
 
     # 1A. Verify exact 2x2 tensor Ioffe-Larkin composition (general anisotropic tensors)
@@ -295,8 +308,8 @@ def verify_theorem_1():
     assert abs(lorentz_ceilings[0.70][0] - 1.6917) < 0.002
     assert abs(lorentz_ceilings[0.90][0] - 2.8801) < 0.002
 
-    # 1E. REVIEWER POINT 3: All-T Entropy-Term Bounds & Energy-Dependent sigma_xy(E)
-    print("\n--- Reviewer Point 3A: All-T Variational Entropy Bound H_max(z1) & H_osc(z1) ---")
+    # 1E. All-T Entropy-Term Bounds & Energy-Dependent sigma_xy(E)
+    print("\n--- All-T Variational Entropy Bound H_max(z1) & H_osc(z1) ---")
     max_H_rf_err = 0.0
     for z1 in [0.2, 0.5, 1.0, 2.0, 3.0, 6.0 * math.log(2.0), 5.0, 6.0, 10.0]:
         u = 2.0 * (math.pi ** 2) / z1
@@ -308,7 +321,6 @@ def verify_theorem_1():
     assert max_H_rf_err < 1.0e-12
     print(f"[PASS] Entropy kernel Poisson identity H_u(0) real vs Fourier: max err = {max_H_rf_err:.2e}")
 
-    # Verify max(ln 2, z1/6) < H_max(z1) < ln 2 + z1/6 and H_osc(z1) < ln 2 for ALL z1 in [0.01, 100]
     for z1 in np.geomspace(0.01, 100.0, 500):
         u = 2.0 * (math.pi ** 2) / z1
         Hmax = H_entropy_folded(0.0, z1)
@@ -330,8 +342,7 @@ def verify_theorem_1():
         print(f"    z1={z1:6.3f}: H_max={Hmax:.4f} => S_ent_max={Hmax/F_over_B_tang:.4f} kB/e ({Hmax/F_over_B_tang*KB_OVER_E_UVK:5.2f} uV/K); "
               f"H_osc={Hosc:.4f} => dS_ent_osc={Hosc/F_over_B_tang:.4f} kB/e ({Hosc/F_over_B_tang*KB_OVER_E_UVK:5.2f} uV/K)")
 
-    print("\n--- Reviewer Point 3B: Arbitrary Hall Angle with Energy-Dependent sigma_xy(E) ---")
-    # Exact convex-combination & Pythagorean operator-norm identities
+    print("\n--- Arbitrary Hall Angle with Energy-Dependent sigma_xy(E) ---")
     max_pyth_err = 0.0
     for _ in range(100):
         sxx = float(rng.uniform(0.1, 10.0))
@@ -357,7 +368,6 @@ def verify_theorem_1():
     assert max_pyth_err < 1.0e-13
     print(f"[PASS] Exact Pythagorean norm ||S||_op = sqrt(cos^2(th) Sxx0^2 + sin^2(th) Sxy0^2) (100 trials): max err = {max_pyth_err:.2e}")
 
-    # Condition (b): 100 random pairs of non-negative hw-periodic (sigma_xx(E), sigma_xy(E))
     z1_test = 1.5
     M_test, _, u_test = M_univ(z1_test)
     xi_g = np.linspace(-0.5 * u_test, 0.5 * u_test, 600, endpoint=False)
@@ -385,13 +395,11 @@ def verify_theorem_1():
         assert op_v <= M_test + 1.0e-9
     print(f"[PASS] Condition (b): 100 random fixed-sign hw-periodic (sigma_xx(E), sigma_xy(E)) obey ||S||_op <= M_univ({z1_test}) = {M_test:.4f}")
 
-    # Condition (c) & (d): Smrcka-Streda + finite-x_tr SCBA check (with E/E_F factor)
     x_int = np.linspace(-30.0, 30.0, 4001)
     dx_int = x_int[1] - x_int[0]
     wx_int = fermi_weight(x_int) * dx_int
     hx_int = binary_entropy_kernel(x_int) * dx_int
     F_over_b = 10.0
-    # Verify Smrcka-Streda IBP identity: -int x w(x) sigma_xy^Streda(x) dx == (1/(F/b)) * int (nu(x)/u) h(f(x)) dx
     z1_ibp = 1.5
     u_ibp = 2.0 * (math.pi ** 2) / z1_ibp
     RD_ibp = 0.25
@@ -403,7 +411,6 @@ def verify_theorem_1():
     assert abs(lhs_ibp - rhs_ibp) < 1.0e-9, f"Smrcka-Streda IBP error: {abs(lhs_ibp - rhs_ibp)}"
     print(f"[PASS] Condition (c): Smrcka-Streda IBP identity int x w(x) sigma_xy^Streda = s_psi/(|e|n_psi): err = {abs(lhs_ibp - rhs_ibp):.2e}")
 
-    # Full SCBA sweep across (z1, r, x_q) checking Sondheimer cancellation and ceiling
     max_scba_ratio = 0.0
     for z1 in [0.5, 1.5, 3.0, 6.0]:
         u = 2.0 * (math.pi ** 2) / z1
@@ -430,21 +437,19 @@ def verify_theorem_1():
                     assert op_n <= ceil_val + 1.0e-6
     print(f"[PASS] Condition (d): Finite-x_tr SCBA (with E/E_F & Sondheimer cancellation) obeys ||S||_op <= max(M_univ, H_max/(F/b)); max ratio = {max_scba_ratio:.4f}")
 
-    # Necessity counterexample: sign-changing sigma_xy(E) = A * sgn(E - mu) with sigma_xx = 1
-    # Then <sigma_xy> = 0, |alpha_xy| = (kB/e) * A * int |x| w(x) dx = (kB/e) * A * (2 ln 2)
-    # => ||S||_op = |S_xy| = 2 ln(2) * A, which exceeds M_univ(z1) whenever A > M_univ(z1)/(2 ln 2)!
     A_cx = 10.0
-    sxy_cx_E = A_cx * np.sign(x_int)
-    sxx_cx = float(np.sum(wx_int * 1.0))
-    sxy_cx = float(np.sum(wx_int * sxy_cx_E))
-    axy_cx = -float(np.sum(wx_int * x_int * sxy_cx_E))
+    # Integrate via adaptive quadrature on [0, 120] (splitting at x=0 avoids the jump discontinuity of sgn(x))
+    i_w, _ = quad(lambda x: float(fermi_weight(x)), 0.0, 120.0, epsabs=1.0e-13, epsrel=1.0e-12)
+    i_xw, _ = quad(lambda x: x * float(fermi_weight(x)), 0.0, 120.0, epsabs=1.0e-13, epsrel=1.0e-12)
+    sxx_cx = 2.0 * i_w
+    axy_cx = -2.0 * A_cx * i_xw
     Sxy_cx = abs(axy_cx / sxx_cx)
     exact_cx = 2.0 * math.log(2.0) * A_cx
-    assert abs(Sxy_cx - exact_cx) < 1.0e-3 and Sxy_cx > M_univ(1.5)[0]
+    assert abs(Sxy_cx - exact_cx) < 1.0e-11 and Sxy_cx > M_univ(1.5)[0]
     print(f"[PASS] Necessity counterexample: sign-changing sigma_xy(E) = {A_cx:.0f} sgn(E-mu) gives |S_xy| = {Sxy_cx:.4f} kB/e = 2 ln(2) A > M_univ(1.5) = {M_univ(1.5)[0]:.4f}")
 
-    # 1F. Quantitative falsification of Ioffe-Larkin neutral FS thermopower for Tang et al. (2024)
-    print("\nTang et al. (2024) delta-comb inversion (B = 6 T, T = 2 K; F = 55.8 T):")
+    # 1F. Direct spinon-channel Ioffe-Larkin thermopower audit for Tang et al. (2024)
+    print("\nTang et al. (2024) direct spinon-channel delta-comb inversion (B = 6 T, T = 2 K; F = 55.8 T):")
     T_tang = 2.0
     B_tang = 6.0
     F_tang = 55.8
@@ -481,15 +486,18 @@ def verify_theorem_1():
     L12_D1_1mK = 4.0e-12 / 1.0e-3 * 1.0e9
     L12_D1_08mK = 4.0e-12 / 0.8e-3 * 1.0e9
     G_D1 = 1.0 / 700.0e3
-    L12_IL_lor50 = G_D1 * (lorentz_ceilings[0.50][0] * KB_OVER_E_UVK * 1.0e-6) * 1.0e9
+    G_D1_520 = 1.0 / 520.0e3
+    L12_IL_psi_lor50 = G_D1 * (lorentz_ceilings[0.50][0] * KB_OVER_E_UVK * 1.0e-6) * 1.0e9
+    L12_IL_psi_520 = G_D1_520 * (lorentz_ceilings[0.50][0] * KB_OVER_E_UVK * 1.0e-6) * 1.0e9
     print(f"\nShort-circuit L_12 = |I_S|/dT: quantum e*kB/h = {EK_OVER_H_NAK:.4f} nA/K")
     print(f"  Tang D1 obs (I_S=4 pA, dT=0.8-1.0 mK): {L12_D1_1mK:.2f}-{L12_D1_08mK:.2f} nA/K = "
           f"{L12_D1_1mK/EK_OVER_H_NAK:.2f}-{L12_D1_08mK/EK_OVER_H_NAK:.2f} e*kB/h (G_xx = {G_D1*R_K:.4f} e^2/h)")
-    print(f"  Ioffe-Larkin ceiling (R_D=0.5): {L12_IL_lor50:.4f} nA/K ({L12_D1_1mK/L12_IL_lor50:.1f}-{L12_D1_08mK/L12_IL_lor50:.1f}x below obs)")
+    print(f"  Direct spinon-channel ceiling L_12^(psi) = G_xx |S_psi,xx| (R_D=0.5): {L12_IL_psi_lor50:.4f} nA/K "
+          f"({L12_D1_1mK/L12_IL_psi_lor50:.1f}-{L12_D1_08mK/L12_IL_psi_lor50:.1f}x below obs; "
+          f"at 520 kOhm midpoint: {L12_IL_psi_520:.4f} nA/K, {L12_D1_1mK/L12_IL_psi_520:.1f}-{L12_D1_08mK/L12_IL_psi_520:.1f}x)")
 
-    # 1G. REVIEWER POINT 1: Revised finite-(omega*tau) resistivity ceiling, SCBA oscillation ceiling, & compensated B^2 MR
-    print("\n--- Reviewer Point 1: Exact Finite-(omega*tau) Resistivity Bounds & SCBA Ceiling ---")
-    # Verify exact Drude resistivity vs old AM-GM ceiling: exceeds for every omega*tau < 2 (20x at 0.1)
+    # 1G. Exact Finite-(omega*tau) Spinon Resistivity Bounds & SCBA Ceiling
+    print("\n--- Exact Finite-(omega*tau) Spinon Resistivity Bounds & SCBA Ceiling ---")
     for xtr_t in [0.1, 0.5, 1.0, 2.0, 5.0]:
         sxx_d = xtr_t / (1.0 + xtr_t ** 2)
         sxy_d = (xtr_t ** 2) / (1.0 + xtr_t ** 2)
@@ -500,7 +508,6 @@ def verify_theorem_1():
     assert abs((1.0 / 0.1) / 0.5 - 20.0) < 1.0e-12
     print("[PASS] Drude rho_psi,xx = h/(nu_eff e^2 omega*tau_tr) exceeds h/(2 nu_eff e^2) iff omega*tau_tr < 2 (20x at 0.1); obeys revised AM-GM (h/(2 nu_eff e^2))(1 + 1/(omega*tau_tr)^2)")
 
-    # Verify elastic scattering inequality tau_tr >= 0.5 * tau_q on 100 random kernels W(theta) >= 0
     theta_g = np.linspace(0.0, 2.0 * math.pi, 1000, endpoint=False)
     for _ in range(100):
         W_th = rng.exponential(scale=1.0, size=theta_g.shape)
@@ -509,7 +516,6 @@ def verify_theorem_1():
         assert inv_tau_tr <= 2.0 * inv_tau_q + 1.0e-14
     print("[PASS] Elastic scattering bound tau_tr >= (1/2) tau_q verified across 100 random kernels W(theta) >= 0")
 
-    # Verify exact linearized SCBA cancellation of x_tr in delta_rho / rho_0 = 2 <delta nu>
     max_lin_err = 0.0
     eps_d = 1.0e-6
     for xtr_t in [0.05, 0.2, 0.5, 1.0, 2.0, 10.0, 50.0]:
@@ -523,19 +529,16 @@ def verify_theorem_1():
         rho0_v = 1.0 / xtr_t
         max_lin_err = max(max_lin_err, abs(deriv / rho0_v - 2.0))
     assert max_lin_err < 1.0e-8
-    print(f"[PASS] SCBA exact x_tr-cancellation in (delta rho / rho_0) = 2 <delta nu> across x_tr in [0.05, 50]: max err = {max_lin_err:.2e}")
+    print(f"[PASS] SCBA exact x_tr-cancellation in (delta rho_psi / rho_psi,0) = 2 <delta nu> across x_tr in [0.05, 50]: max err = {max_lin_err:.2e}")
 
-    # Verify omega*tau-independent overlapping-LL SCBA oscillation bound 8 / (pi e r) * h/(nu_eff e^2)
-    # and check dirty limit x_tr = 0.1
     c_univ = 8.0 / (math.pi * math.e)
     assert abs(c_univ - 0.936797) < 1.0e-5
     dRho_dirty_r05 = 8.0 * math.exp(-math.pi / 0.2) / 0.1
     dRho_dirty_r10 = 8.0 * math.exp(-math.pi / 0.1) / 0.1
     assert dRho_dirty_r05 < 1.3e-5 and dRho_dirty_r10 < 2.0e-12
-    print(f"[PASS] Universal overlapping-LL SCBA ceiling dRho_pp <= (8/(pi*e*r)) h/(nu_eff e^2): {c_univ:.4f} (r=1), {2*c_univ:.4f} (r=1/2)")
-    print(f"       At x_tr = 0.1: background rho_0 = 10 h/(nu e^2), but dRho_pp <= {dRho_dirty_r05:.2e} (r=1/2) or {dRho_dirty_r10:.2e} (r=1) h/(nu e^2)")
+    print(f"[PASS] Universal overlapping-LL SCBA spinon ceiling dRho_psi,pp <= (8/(pi*e*r)) h/(nu_eff e^2): {c_univ:.4f} (r=1), {2*c_univ:.4f} (r=1/2)")
+    print(f"       At x_tr = 0.1: background rho_psi,0 = 10 h/(nu e^2), but dRho_psi,pp <= {dRho_dirty_r05:.2e} (r=1/2) or {dRho_dirty_r10:.2e} (r=1) h/(nu e^2)")
 
-    # Verify full nonlinear SCBA T=0 global maxima (overlapping Lorentzian + separated Ando semicircle)
     phi_sc = np.linspace(-math.pi, math.pi, 4001)
     scba_global_max = {}
     for r in [0.5, 1.0, 2.0]:
@@ -558,12 +561,10 @@ def verify_theorem_1():
             m_sep = max(m_sep, sx / (sx ** 2 + sy ** 2))
         scba_global_max[r] = (m_ov, m_sep, max(m_ov, m_sep))
         print(f"  Full nonlinear SCBA T=0 (r={r:.1f}): overlap max={m_ov:.4f}, separated-LL max={m_sep:.4f} [h/(nu_eff e^2)]")
-    assert abs(scba_global_max[1.0][2] - 0.8493) < 0.01
+    assert abs(scba_global_max[1.0][2] - 0.8513) < 0.01
     assert abs(scba_global_max[0.5][2] - 1.1848) < 0.01
 
-    # Recompute Tang D1 & Wang #1 uncompensated discrepancy factors
-    print("\nRevised uncompensated 2D spinon resistivity ceilings & Tang / Wang discrepancy factors:")
-    # Tang D1: F = 55.8 T, B_onset ~ 3 T => x_q = B/3 (2.00 at 6 T, 2.67 at 8 T), dR_obs = 100 kOhm
+    print("\nUncompensated 2D spinon-channel resistivity ceilings vs total observed Tang / Wang amplitudes:")
     for B_val in [6.0, 8.0]:
         xq_t = B_val / 3.0
         for g in [1, 2]:
@@ -581,7 +582,6 @@ def verify_theorem_1():
                       f"SdH_univ={sdh_u:.3f} kOhm ({100/sdh_u:5.1f}x), "
                       f"NL_SCBA={nl_u:.3f} kOhm ({100/nl_u:5.1f}x)")
 
-    # Wang #1: F = 48.6 T, B = 8 T, D = 29.5 T => x_q = pi*8/29.5 = 0.8520 < 2!
     xq_w = math.pi * 8.0 / 29.5
     RD_w = math.exp(-29.5 / 8.0)
     z1_w = BETA_LK * 0.22 * 1.8 / 8.0
@@ -602,31 +602,45 @@ def verify_theorem_1():
                   f"SdH_exact={sdh_ex:.3f} kOhm ({60e3/sdh_ex:7.0f}x), "
                   f"SdH_univ={sdh_u:.3f} kOhm ({60e3/sdh_u:7.0f}x)")
 
-    # Revised compensated two-band MR check (explicitly checking both dirty & clean branches!)
-    # Exact SCBA for two equal compensated pockets:
-    #   sigma_xx^comp = (2 nu_p e^2/h) * x_tr * nu^2 / (nu^2 + x_tr^2)
-    #   rho_xx^comp = (h/(2 nu_p e^2)) * (1/x_tr + x_tr / nu^2)
-    # Note: 1/x_tr is independent of nu => delta_rho_pp^comp = (4 h/(nu_p e^2)) * x_tr * R_T * R_D!
     for xtr_c in [0.1, 0.5, 2.0, 10.0]:
         def rho_comp(nu_v, xt):
             return 0.5 * (1.0 / xt + xt / (nu_v ** 2))
         d_rc = (rho_comp(1.0 + eps_d, xtr_c) - rho_comp(1.0 - eps_d, xtr_c)) / (2.0 * eps_d)
-        assert abs(d_rc - (-xtr_c)) < 1.0e-8  # exact: d/dnu (rho_comp / (h/(nu_p e^2))) = -x_tr!
-    print("[PASS] Compensated 2-band SCBA: dirty 1/x_tr branch has zero leading DOS oscillation; dRho_pp^comp = 4 (h/(nu_p e^2)) x_tr R_T R_D")
+        assert abs(d_rc - (-xtr_c)) < 1.0e-8
+    # Verify unequal-mobility clean-branch compensated convex bound: (|d_e rho|+|d_h rho|)/rho_0 <= 2
+    max_comp_uneq = 0.0
+    for xe_c in [2.0, 5.0, 20.0, 200.0, 5000.0]:
+        for xh_c in [2.0, 5.0, 20.0, 200.0, 5000.0]:
+            def rho_2b(ne, nh):
+                sx = xe_c * (ne ** 2) / (ne ** 2 + xe_c ** 2) + xh_c * (nh ** 2) / (nh ** 2 + xh_c ** 2)
+                sy = (1.0 - (ne ** 3) / (ne ** 2 + xe_c ** 2)) - (1.0 - (nh ** 3) / (nh ** 2 + xh_c ** 2))
+                return sx / (sx * sx + sy * sy)
+            r0_c = rho_2b(1.0, 1.0)
+            if r0_c > 2.0:
+                de_c = (rho_2b(1.0 + eps_d, 1.0) - rho_2b(1.0 - eps_d, 1.0)) / (2.0 * eps_d)
+                dh_c = (rho_2b(1.0, 1.0 + eps_d) - rho_2b(1.0, 1.0 - eps_d)) / (2.0 * eps_d)
+                max_comp_uneq = max(max_comp_uneq, (abs(de_c) + abs(dh_c)) / r0_c)
+    assert max_comp_uneq <= 2.0 + 1.0e-6
+    print(f"[PASS] Compensated 2-band SCBA: dirty 1/x_tr branch has zero leading DOS oscillation; "
+          f"unequal-(x_e,x_h) high-MR clean branch obeys (|d_e rho|+|d_h rho|)/rho_0 <= {max_comp_uneq:.6f} = 2")
 
-    # Wang #1 compensated requirements (g=1, nu_p = 48.6/8 = 6.075):
     nu_pw = 48.6 / 8.0
     xtr_w_comp = nu_pw * 60.0e6 / (4.0 * R_K * RT_w * RD_w)
     rho_bg_w_comp_MOhm = (R_K / (2.0 * nu_pw)) * (xtr_w_comp + 1.0 / xtr_w_comp) * 1.0e-6
-    rho_bg_w_id = (60.0 / (8.0 * RT_w * RD_w))  # exact g-independent clean-branch lower bound (MOhm)
+    rho_bg_w_id = 60.0 / (8.0 * RT_w * RD_w)
     assert abs(rho_bg_w_comp_MOhm - rho_bg_w_id) < 0.01
-    xtr_w_100pct = nu_pw * 60.0e6 / R_K  # rho_bg >= 30 MOhm (100% modulation)
-    assert rho_bg_w_comp_MOhm > 320.0  # > 120 MOhm measured total R => violates rho_phi >= 0!
-    print(f"  Wang #1 compensated (g=1; rho_bg = dR/(8 R_T R_D) is g-independent): SCBA requires x_tr >= {xtr_w_comp:.0f} (tau_tr/tau_q >= {xtr_w_comp/xq_w:.0f}), "
-          f"rho_bg^comp >= {rho_bg_w_comp_MOhm:.1f} MOhm > 120 MOhm total (violates rho_phi >= 0!); "
-          f"even 100% mod requires x_tr >= {xtr_w_100pct:.0f} and +30.0 MOhm B^2 rise")
+    xtr_w_100pct = nu_pw * 60.0e6 / R_K
+    f_psi_max_120 = 120.0 / rho_bg_w_comp_MOhm
+    # At the trough R_min, in-phase rho_psi^min = rho_psi^bg - 0.5 * f_psi * dR_obs >= (326.7 - 30.0) * f_psi
+    f_psi_max_trough_100 = 100.0 / (rho_bg_w_comp_MOhm - 30.0)
+    f_psi_max_trough_90 = 90.0 / (rho_bg_w_comp_MOhm - 30.0)
+    assert abs(f_psi_max_120 - 0.3673) < 0.001
+    assert abs(f_psi_max_trough_100 - 0.3370) < 0.001
+    print(f"  Wang #1 compensated spinon-only (f_psi=1, g=1): SCBA requires x_tr >= {xtr_w_comp:.0f} (tau_tr/tau_q >= {xtr_w_comp/xq_w:.0f}), "
+          f"g-independent rho_psi^comp,bg >= {rho_bg_w_comp_MOhm:.1f}*f_psi MOhm > 120 MOhm total (violates rho_phi >= 0 whenever f_psi > {100*f_psi_max_120:.1f}% vs 120 MOhm mean, "
+          f"or > {100*f_psi_max_trough_100:.1f}% vs 100 MOhm trough / > {100*f_psi_max_trough_90:.1f}% vs 90 MOhm trough after subtracting 0.5*f_psi*dR); "
+          f"even 100% spinon mod requires x_tr >= {xtr_w_100pct:.0f} and +30.0 MOhm B^2 rise")
 
-    # Tang D1 compensated requirements (6 T and 8 T, g=1 and g=2, R_T <= 1):
     nu_pt6 = 55.8 / 6.0
     RD_t6 = math.exp(-math.pi / 2.0)
     xtr_t6_comp = nu_pt6 * 100.0e3 / (4.0 * R_K * 1.0 * RD_t6)
@@ -637,10 +651,167 @@ def verify_theorem_1():
     xtr_t8_comp = nu_pt8 * 100.0e3 / (4.0 * R_K * 1.0 * RD_t8)
     rho_bg_t8_only_kOhm = (R_K / (2.0 * nu_pt8)) * (xtr_t8_comp + 1.0 / xtr_t8_comp) * 1.0e-3
     xtr_t6_100pct = nu_pt6 * 100.0e3 / R_K
-    print(f"  Tang D1 compensated (6 T, g=1/2, R_D={RD_t6:.4f}): SCBA requires x_tr >= {xtr_t6_comp:.1f}/{2*xtr_t6_comp:.1f} "
-          f"(tau_tr/tau_q >= {xtr_t6_comp/2.0:.1f}/{xtr_t6_comp:.1f}), rho_bg^comp >= {rho_bg_t6_kOhm:.1f} kOhm at 6 T -> {rho_bg_t8_from6_kOhm:.1f} kOhm at 8 T "
-          f"(chargon MR <= {-240.0 - rho_bg_t8_from6_kOhm:.1f} kOhm); at 8 T alone (R_D={RD_t8:.4f}): x_tr >= {xtr_t8_comp:.1f}/{2*xtr_t8_comp:.1f}, "
-          f"rho_bg^comp >= {rho_bg_t8_only_kOhm:.1f} kOhm (100% mod at 6 T: x_tr >= {xtr_t6_100pct:.1f})")
+    print(f"  Tang D1 compensated spinon-only (6 T, g=1/2, R_D={RD_t6:.4f}): SCBA requires x_tr >= {xtr_t6_comp:.1f}/{2*xtr_t6_comp:.1f} "
+          f"(tau_tr/tau_q >= {xtr_t6_comp/2.0:.1f}/{xtr_t6_comp:.1f}), rho_psi^comp,bg >= {rho_bg_t6_kOhm:.1f} kOhm at 6 T -> {rho_bg_t8_from6_kOhm:.1f} kOhm at 8 T; "
+          f"at 8 T alone (R_D={RD_t8:.4f}): x_tr >= {xtr_t8_comp:.1f}/{2*xtr_t8_comp:.1f}, "
+          f"rho_psi^comp,bg >= {rho_bg_t8_only_kOhm:.1f} kOhm (100% mod at 6 T: x_tr >= {xtr_t6_100pct:.1f})")
+
+    # 1H. REVIEWER POINT 1 (ROUND 2): Chargon-Channel Sensitivity, Gauge Feedback & Bipolar S_phi
+    print("\n--- Round-2 Point 1: Chargon-Channel (rho_phi, S_phi) Sensitivity & Bipolar Audit ---")
+    # 1H(i). Activated chargon gap modulation rho_phi(B) = rho_phi0 exp(Delta_phi(B) / (kB T))
+    kT_w_meV = (K_B * 1.8 / E_CHARGE) * 1.0e3
+    dD_w_amp = kT_w_meV * math.asinh(0.5 * 60.0 / 120.0)
+    dD_w_pv = 2.0 * dD_w_amp
+    dD_w_150_90 = kT_w_meV * math.log(150.0 / 90.0)
+    dD_w_160_100 = kT_w_meV * math.log(160.0 / 100.0)
+    assert abs(kT_w_meV - 0.15511) < 1.0e-4
+    assert abs(dD_w_amp - 0.03839) < 1.0e-4 and abs(dD_w_pv - 0.07677) < 1.0e-4
+    assert abs(dD_w_160_100 - 0.07290) < 1.0e-4 and abs(dD_w_150_90 - 0.07924) < 1.0e-4
+
+    # 0.10 meV benchmark at T = 1.8 K
+    r_01_pv = math.exp(0.10 / kT_w_meV)
+    sw_01_pv = 2.0 * math.sinh(0.05 / kT_w_meV)
+    r_01_amp = math.exp(0.20 / kT_w_meV)
+    sw_01_amp = 2.0 * math.sinh(0.10 / kT_w_meV)
+    assert abs(sw_01_pv * 120.0 - 78.71) < 0.1 and abs(sw_01_amp * 120.0 - 165.67) < 0.1
+
+    # Temperature-scaling check for non-increasing dD_phi(T) <= 0.03839 meV
+    sw_05K = 2.0 * math.sinh(dD_w_amp / ((K_B * 0.5 / E_CHARGE) * 1.0e3))
+    sw_5K = 2.0 * math.sinh(dD_w_amp / ((K_B * 5.0 / E_CHARGE) * 1.0e3))
+    sw_10K = 2.0 * math.sinh(dD_w_amp / ((K_B * 10.0 / E_CHARGE) * 1.0e3))
+    drop_5K = 0.50 / sw_5K
+    drop_10K = 0.50 / sw_10K
+    assert abs(drop_5K - 2.80) < 0.02 and abs(drop_10K - 5.61) < 0.02
+
+    # Tang D1 (T = 2.0 K, R_bg = 520 kOhm, dR = 100 kOhm)
+    kT_t_meV = (K_B * 2.0 / E_CHARGE) * 1.0e3
+    dD_t_amp = kT_t_meV * math.asinh(0.5 * 100.0 / 520.0)
+    dD_t_pv = 2.0 * dD_t_amp
+    assert abs(dD_t_amp - 0.01655) < 1.0e-4 and abs(dD_t_pv - 0.03309) < 1.0e-4
+
+    print(f"  Wang #1 activated chargon gap sensitivity (T=1.8 K, kBT={kT_w_meV:.5f} meV):")
+    print(f"    2*sinh(dD/kBT)=0.50 => amp dD_phi={dD_w_amp:.5f} meV, p-v={dD_w_pv:.5f} meV (Rmax/Rmin 160/100..150/90 => p-v={dD_w_160_100:.4f}..{dD_w_150_90:.4f} meV)")
+    print(f"    0.10 meV p-v benchmark: Rmax/Rmin={r_01_pv:.4f}, dR_pp/R0={sw_01_pv:.4f} ({sw_01_pv*120:.2f} MOhm); 0.10 meV amp => {sw_01_amp*120:.2f} MOhm")
+    print(f"    Thermal-scaling tension (fixed dD=0.03839 meV): dR/R0 = {sw_05K:.3f} (0.5 K), 0.500 (1.8 K), {sw_5K:.4f} (5 K, {drop_5K:.2f}x drop), {sw_10K:.4f} (10 K, {drop_10K:.2f}x drop)")
+    print(f"  Tang D1 activated chargon gap sensitivity (T=2.0 K, kBT={kT_t_meV:.5f} meV, R_bg=520 kOhm, dR=100 kOhm):")
+    print(f"    amp dD_phi={dD_t_amp:.5f} meV, p-v={dD_t_pv:.5f} meV")
+
+    # 1H(ii). Pure emergent gauge-field LL zero-point feedback onto chargon gap:
+    #   Delta_phi(B) = Delta_phi0 + (1/2) hbar * e * |B - b(B)| / m_phi  [He & Lee arXiv:2212.08767 Sec. III]
+    #   Evaluate the EXACT same p=5->6 transition near B ~ 8 T across all lambda (and cross-check p=6->7 near 7.3 T
+    #   plus T-monotonicity and forced smooth background MR R_bg(8 T)/R(0)).
+    F_w_g = 48.6
+    DoF_g = 29.5 / F_w_g
+    Tf_w_g = BETA_LK * 0.22 * 1.8 / F_w_g
+
+    def branch_min_T(p_b, uB_b, lam_b, Tf_b):
+        res = minimize_scalar(
+            lambda u: float(F_scs_2d(u, uB_b, lam_b, DoF_g, Tf_b, K=25)),
+            bounds=(1.0 / (p_b + 0.49), 1.0 / (p_b - 0.49)),
+            method="bounded",
+            options={"xatol": 1.0e-11},
+        )
+        return float(res.x), float(res.fun)
+
+    print("  Pure gauge-field LL feedback Delta_pv^(gauge) = (hbar e / 2 m_phi) * Delta b_osc (Wang #1, T=1.8 K, exact p=5->6 jump near 8 T):")
+    for lam_g in [0.1, 0.3, 0.5, 0.8]:
+        uB_j = float(brentq(
+            lambda uB: branch_min_T(5, uB, lam_g, Tf_w_g)[1] - branch_min_T(6, uB, lam_g, Tf_w_g)[1],
+            1.0 / 6.4, 1.0 / 5.2, xtol=1.0e-10,
+        ))
+        u5_j, _ = branch_min_T(5, uB_j, lam_g, Tf_w_g)
+        u6_j, _ = branch_min_T(6, uB_j, lam_g, Tf_w_g)
+        du_jump = u5_j - u6_j
+        B_j = F_w_g * uB_j
+        db_over_alpha = F_w_g * du_jump
+        m_over_alpha_crit = 0.5 * HBAR_E_OVER_ME_MEVT * db_over_alpha / dD_w_pv
+        alpha_par = 1.0 - lam_g
+        db_par = alpha_par * db_over_alpha
+        m_par_crit = alpha_par * m_over_alpha_crit
+        # Forced smooth background MR from (1-alpha)*B ramp in Delta_phi(B) = Delta_phi0 + hbar*e*|B-b|/(2 m_phi)
+        dD_bg_8T = 0.5 * HBAR_E_OVER_ME_MEVT * (1.0 - alpha_par) * 8.0 / m_par_crit
+        R_bg_8T_ratio = math.exp(dD_bg_8T / kT_w_meV)
+        # Adjacent p=6->7 jump near 7.1-7.5 T for reference
+        uB_j67 = float(brentq(
+            lambda uB: branch_min_T(6, uB, lam_g, Tf_w_g)[1] - branch_min_T(7, uB, lam_g, Tf_w_g)[1],
+            1.0 / 7.4, 1.0 / 6.2, xtol=1.0e-10,
+        ))
+        du_67 = branch_min_T(6, uB_j67, lam_g, Tf_w_g)[0] - branch_min_T(7, uB_j67, lam_g, Tf_w_g)[0]
+        m_par_67 = alpha_par * (0.5 * HBAR_E_OVER_ME_MEVT * F_w_g * du_67 / dD_w_pv)
+        # Verify strict T-decrease of du_jump from 0.5 K -> 1.8 K -> 5.0 K
+        du_T_check = []
+        for T_chk in [0.5, 5.0]:
+            Tf_chk = BETA_LK * 0.22 * T_chk / F_w_g
+            uB_c = float(brentq(
+                lambda uB: branch_min_T(5, uB, lam_g, Tf_chk)[1] - branch_min_T(6, uB, lam_g, Tf_chk)[1],
+                1.0 / 6.4, 1.0 / 5.2, xtol=1.0e-9,
+            ))
+            du_T_check.append(branch_min_T(5, uB_c, lam_g, Tf_chk)[0] - branch_min_T(6, uB_c, lam_g, Tf_chk)[0])
+        assert du_T_check[0] >= du_jump >= du_T_check[1] > 0.0
+        assert 1.05 < db_over_alpha < 1.60 and 0.80 < m_over_alpha_crit < 1.20
+        print(f"    lam={lam_g:.1f} (B_jump={B_j:.2f} T): du_jump={du_jump:.5f}, db_pp/alpha={db_over_alpha:.3f} T "
+              f"(crit m_phi/alpha={m_over_alpha_crit:.3f} m_e; par alpha={alpha_par:.1f} => db_pp={db_par:.3f} T, "
+              f"crit m_phi={m_par_crit:.3f} m_e, forced R_bg(8T)/R(0)={R_bg_8T_ratio:.2f}x; p=6->7 m_phi={m_par_67:.3f} m_e)")
+
+    # 1H(iii). Bipolar activated chargon thermopower S_phi(B) near holon-doublon compensation
+    #   [Slave-rotor / relativistic chargons: Delta_h = Delta_bar - h(B), Delta_d = Delta_bar + h(B), He & Lee SM Eq. (S11)]
+    theta_b = np.linspace(0.0, 2.0 * math.pi, 10001)
+    Delta_bar_b = 9.0  # meV
+    A_h_b, A_d_b = 1.0, 1.0
+    A_bar_b, dA_b = 0.5 * (A_h_b + A_d_b), 0.5 * (A_h_b - A_d_b)
+    h1_b = 0.25  # meV
+    print("  Bipolar activated chargon S_phi(B) near holon-doublon compensation (T=2.0 K):")
+    for label_b, D0_b, dD_cos, h0_b, h1_cur, phi_dh, sig_rat in [
+        ("exact comp (D=9, h0=0, h=0.25*sin, sig_h/d=1)", 9.0, 0.0, 0.0, 0.25, 0.5 * math.pi, 1.0),
+        ("detuned (D=9, h0=0.5 meV, h=h0+0.25*sin)", 9.0, 0.0, 0.5, 0.25, 0.5 * math.pi, 1.0),
+        ("detuned (D=9, h0=1.0 meV, h=h0+0.25*sin)", 9.0, 0.0, 1.0, 0.25, 0.5 * math.pi, 1.0),
+        ("single-phase lock (D=9+0.01655*cos, h=0.25*cos)", 9.0, 0.01655, 0.0, 0.25, 0.0, 1.0),
+        ("mobility asym sig_h/d=100 at h0=0 (unretuned)", 9.0, 0.0, 0.0, 0.25, 0.5 * math.pi, 100.0),
+        ("mobility asym sig_h/d=10 retuned to h0*=-0.5kT ln10", 9.0, 0.0, -0.5 * kT_t_meV * math.log(10.0), 0.25, 0.5 * math.pi, 10.0),
+        ("large-gap quad (D=21.5+0.01655*cos, h=0.07*sin)", 21.5, 0.01655, 0.0, 0.07, 0.5 * math.pi, 1.0),
+        ("large-gap detuned (D=21.5, h0=0.075, h1=0.07)", 21.5, 0.01655, 0.075, 0.07, 0.5 * math.pi, 1.0),
+    ]:
+        D_B = D0_b + dD_cos * np.cos(theta_b)
+        h_B = h0_b + h1_cur * np.cos(theta_b - phi_dh)
+        Delta_h = D_B - h_B
+        Delta_d = D_B + h_B
+        # Exact direct bipolar evaluation (shifted by D0_b/kT for overflow safety)
+        sh = sig_rat * np.exp(-(Delta_h - D0_b) / kT_t_meV)
+        sd = np.exp(-(Delta_d - D0_b) / kT_t_meV)
+        Sh_v = +(Delta_h / kT_t_meV + A_h_b)
+        Sd_v = -(Delta_d / kT_t_meV + A_d_b)
+        S_dir = (sh * Sh_v + sd * Sd_v) / (sh + sd)
+        eta_phi = 0.5 * math.log(sig_rat) + h_B / kT_t_meV
+        S_id = (D_B / kT_t_meV + A_bar_b) * np.tanh(eta_phi) - h_B / kT_t_meV + dA_b
+        err_bp = float(np.max(np.abs(S_dir - S_id)))
+        assert err_bp < 1.0e-11
+        rho_phi = np.exp((D_B - D0_b) / kT_t_meV) / (2.0 * math.sqrt(sig_rat) * np.cosh(eta_phi))
+        c_fft = np.abs(np.fft.rfft(rho_phi[:-1])) * 2.0 / (len(rho_phi) - 1)
+        A1_rel = float(c_fft[1] / np.mean(rho_phi))
+        A2_rel = float(c_fft[2] / np.mean(rho_phi))
+        S_uVK = S_dir * KB_OVER_E_UVK
+        drho_b = np.gradient(rho_phi, theta_b)
+        corr_q = float(np.corrcoef(S_dir - np.mean(S_dir), drho_b)[0, 1])
+        ratio_str = f", A2/A1={A2_rel / A1_rel:.3f}" if A1_rel > 1.0e-6 else ""
+        print(f"    {label_b:53s}: id_err={err_bp:.1e}, S_phi in [{np.min(S_uVK):+7.1f}, {np.max(S_uVK):+7.1f}] uV/K, "
+              f"A1/A0={A1_rel:.2e}, A2/A0={A2_rel:.3f}{ratio_str}, corr={corr_q:+.3f}")
+        if "exact comp" in label_b:
+            assert np.min(S_uVK) < -3900.0 and np.max(S_uVK) > +3900.0
+            assert A1_rel < 1.0e-14 and abs(A2_rel - 0.400) < 0.01
+        if "detuned (D=9" in label_b:
+            assert np.min(S_uVK) > 3900.0  # strictly single-signed once detuned by >= 0.5 meV
+        if "unretuned" in label_b:
+            assert np.min(S_uVK) > 3200.0  # mobility asymmetry alone destroys sign reversal at h0=0
+        if "retuned to" in label_b:
+            assert A1_rel < 1.0e-14 and abs(A2_rel - 0.400) < 0.01
+        if "single-phase" in label_b:
+            assert abs(corr_q) < 1.0e-12  # exact 0/180 deg phase lock
+        if "large-gap quad" in label_b:
+            assert abs((A2_rel / A1_rel) - 0.434) < 0.01 and abs(corr_q) > 0.70
+        if "large-gap detuned" in label_b:
+            assert np.min(S_uVK) > 300.0  # strictly positive once detuned by 0.075 meV
+    print("[PASS] Bipolar activated S_phi near compensation verified: sign reversal (+/-3983 uV/K at h0=0), "
+          "collapse at h0=0.5 meV (0.075 meV at D=21.5 meV), mobility-asymmetry shift, pure-2F rho_phi, and 0/180 deg lock")
 
 
 # =============================================================================
@@ -652,18 +823,6 @@ def phi_dingle(u, D0):
     x = math.exp(-D0 / u) if D0 > 0.0 else 1.0
     li2 = float(np.sum((((-1.0) ** k_arr) * (x ** k_arr)) / (k_arr ** 2)))
     return -(6.0 / (math.pi ** 2)) * (u ** 2) * li2
-
-
-def F_scs_2d(u, u_B, lam, D0, Tf=0.0, K=60):
-    """Exact 2D SCS free energy F(u; u_B, lam, D0, Tf) [SCS arXiv:1708.06354 Eqs. (22), (26)]."""
-    u = np.asarray(u, dtype=float)
-    ks = np.arange(1, K + 1, dtype=float)
-    fosc = np.zeros_like(u)
-    for k in ks:
-        RDk = np.exp(-k * D0 / u) if D0 > 0.0 else 1.0
-        RTk = R_T(k * Tf / u) if Tf > 0.0 else 1.0
-        fosc += (((-1.0) ** k) / (k * k)) * RTk * RDk * np.cos(2.0 * math.pi * k / u)
-    return 0.5 * ((u - u_B) ** 2) + (6.0 / (math.pi ** 2)) * lam * (u ** 2) * fosc
 
 
 def min_2d_scs(u_B, lam, D_over_F, T_factor, K=25, n_grid=25000):
@@ -711,7 +870,6 @@ def verify_theorem_2():
     print("THEOREM 2: 2D SCS Pinning (Exact T=0,D=0 & Finite-Dingle) & Wang (2021) Audit")
     print("=" * 78)
 
-    # 2A. Wang et al. (Nature 2021, Fig. 2d) m*(B)/B near-constancy audit
     B_w = np.array([5.22, 6.24, 7.13, 8.34])
     m_w = np.array([0.13, 0.16, 0.18, 0.22])
     ratios = m_w / B_w
@@ -734,7 +892,6 @@ def verify_theorem_2():
     print(f"  B-independent thermal decay scale T_0 = B/(beta_LK m*) = {T0_scale:.3f} K")
     print(f"  Linear fit: m*/m_e = {int_m:+.4f} + {slope_m:.5f} * B (R^2 = {r2_m:.5f})")
 
-    # 2B. Semiclassical 2D SCS pinning threshold lambda_min(B, T) + exact numerical d2F/du2 check
     F_w = 48.6
     D_w = 29.5
     DoF = D_w / F_w
@@ -753,12 +910,10 @@ def verify_theorem_2():
     assert abs(lam_10K[0] - 0.7254) < 0.002
     assert abs(lam_10K[-1] - 0.2619) < 0.002
 
-    # Cross-check semiclassical lambda_min vs exact numerical -d^2 F_osc / du^2 at nearest barrier
     for B, ms in [(5.22, 0.13), (8.34, 0.22)]:
         Tf = BETA_LK * ms * 10.0 / F_w
         u_bar = 1.0 / (round(F_w / B - 0.5) + 0.5)
         h_step = 1.0e-6
-        # F_osc/lam = (F_scs_2d(u, 0, 1, DoF, Tf) - 0.5*u^2)
         def fosc1(u):
             return float(F_scs_2d(u, 0.0, 1.0, DoF, Tf, K=30)) - 0.5 * (u ** 2)
         d2 = (fosc1(u_bar + h_step) - 2.0 * fosc1(u_bar) + fosc1(u_bar - h_step)) / (h_step ** 2)
@@ -771,7 +926,6 @@ def verify_theorem_2():
     RD_834 = math.exp(-D_w / 8.34)
     print(f"  Fig. S1b normalization check: true R_D(8.34 T) = {RD_834:.5f} vs plotted ~10 => ~{10.0/RD_834:.0f}x prefactor absorbed")
 
-    # 2C. T_pin(B) field scaling for fixed (m0, lambda)
     print("\n2D SCS pinning temperature T_pin(B) for fixed (m0, lambda) at D = 29.5 T:")
     for m0 in [0.15, 0.20]:
         for lam in [0.3, 0.5, 0.8]:
@@ -795,19 +949,16 @@ def verify_theorem_2():
             assert 2.20 < ratio_T < 2.85
             print(f"  m0={m0:.2f} me, lam={lam:.1f}: T_pin(B) = {[round(t, 2) for t in Tps]} K (ratio 8.34T/5.22T = {ratio_T:.2f}x)")
 
-    # 2D. REVIEWER POINT 2: Exact T=0, D=0 closed-form jump field, Finite-D0 validity, & Sign-Reversal Threshold
-    print("\n--- Reviewer Point 2: Exact T=0, D=0 Jump Field & Finite-Dingle Validity ---")
-    # Verify exact T=0, D=0 formula on reviewer's test case (lam=0.05, p=1) and across (lam, p)
+    print("\n--- Exact T=0, D=0 Jump Field & Finite-Dingle Strong-Pinning Validity ---")
     uB_rev_exact = exact_jump_uB_T0_D0(0.05, 1)
     uB_rev_approx = (1.0 - 0.05) * 0.5 * (1.0 + 0.5)
     uB_rev_num, _ = find_exact_jump_uB_num(1, 0.05, 0.0, K=250)
     assert abs(uB_rev_exact - 0.676235) < 1.0e-5
-    assert abs(uB_rev_exact - uB_rev_num) < 1.0e-4  # K=250 Fourier truncation ~1e-5
+    assert abs(uB_rev_exact - uB_rev_num) < 1.0e-4
     assert abs(uB_rev_approx - 0.712500) < 1.0e-6
-    print(f"[PASS] Reviewer test case (T=0, D=0, lam=0.05, p=1): exact formula = {uB_rev_exact:.6f}, "
+    print(f"[PASS] Benchmark (T=0, D=0, lam=0.05, p=1): exact formula = {uB_rev_exact:.6f}, "
           f"direct Fourier min = {uB_rev_num:.6f}, fixed-min approx = {uB_rev_approx:.6f} (err {100*abs(uB_rev_approx-uB_rev_exact)/uB_rev_exact:.2f}%)")
 
-    # Verify interior minima & global unimodality across all lam in [1e-4, 0.99], p in [1, 20]
     for lam_t in [1.0e-4, 0.01, 0.05, 0.2, 0.5, 0.9, 0.99]:
         for p_t in [1, 2, 5, 10, 20]:
             uB_e = exact_jump_uB_T0_D0(lam_t, p_t)
@@ -819,7 +970,6 @@ def verify_theorem_2():
             assert 1.0 / (p_t + 1) < up1_s < u_cusp < up_s < 1.0 / p_t
     print("[PASS] Exact T=0, D=0 interior-minimum property 1/(p+1) < u_{p+1}* < 1/(p+1/2) < u_p* < 1/p verified across all (lam, p)")
 
-    # Check strong-pinning asymptotic error -(1-lam)^2 / (96 lam) * (2p+1)/(p^3 (p+1)^3)
     for (lam_a, p_a) in [(0.05, 10), (0.30, 10), (0.50, 20)]:
         uB_ex_a = exact_jump_uB_T0_D0(lam_a, p_a)
         uB_ap_a = (1.0 - lam_a) * 0.5 * (1.0 / p_a + 1.0 / (p_a + 1))
@@ -851,7 +1001,6 @@ def verify_theorem_2():
             assert rel_err < 0.15
         print(f"  lam={lam_t:.2f}, p={p_t:2d}, D0={D0_t:.3f} (kappa_p={kappa_p:6.2f}): exact={uB_ex:.6f}, approx={uB_ap:.6f}, rel_err={rel_err:.3f}%")
 
-    # Sign-reversal threshold hierarchy: k=1 approx (sqrt(2)), all-k O(lam), finite-lam continuum, direct full minimization
     def g_ex(x):
         r = math.exp(-x)
         ka = np.arange(1, 250, dtype=float)
@@ -877,7 +1026,6 @@ def verify_theorem_2():
         xc_c = float(brentq(fr_cont, 0.5, 3.5))
         p1_c = 2.0 * g_ex(xc_c) - xc_c * gp_ex(xc_c)
         DB_cont = xc_c / (1.0 - lam_t * p1_c)
-        # Direct full minimization at p = 20
         def per_err(D0_v):
             uBp, _ = find_exact_jump_uB_num(20, lam_t, D0_v, K=45)
             uBpm1, _ = find_exact_jump_uB_num(19, lam_t, D0_v, K=45)
@@ -889,7 +1037,6 @@ def verify_theorem_2():
         assert abs(DB_num - DB_cont) / DB_cont < 0.015
         print(f"  lam={lam_t:.1f}: continuum exact-Phi (D/b)_c={xc_c:.4f}, (D/B)_c={DB_cont:.4f} | direct min (p=20): (D/B)_c={DB_num:.4f}")
 
-    # Direct minimization of Wang #1 (D/F = 0.607) across B = 5..10 T (1/u_B in [4.5, 9.5])
     print("\nDirect 2D SCS free-energy minimization (clean D=0 & Wang #1 D/F=0.607):")
     inv_uB_clean = np.linspace(5.0, 10.0, 120)
     for lam in [0.3, 0.5]:
@@ -922,15 +1069,14 @@ def verify_theorem_2():
         print(f"  Wang D/F=0.607, lam={lam:.1f}: strong-pin approx F_low/F_high = {F_ratio_approx:.4f}, numerical = {F_ratio_num:.4f} "
               f"(O(lam)={F_ratio_lin:.4f}), chirp={chirp_pct:+.1f}%, d(1/u_B)={np.round(d_inv_uB, 3)}")
 
-    # 2E. Pinned DOS_osc vs M_osc suppression check at B = 8.34 T, lam = 0.5
     uB0 = 8.34 / F_w
-    inv_scan = np.linspace(1.0 / uB0 - 0.5, 1.0 / uB0 + 0.5, 31)
+    inv_scan = np.linspace(1.0 / uB0 - 0.5, 1.0 / uB0 + 0.5, 101)
     for T in [1.8, 10.0]:
         Tf = BETA_LK * 0.22 * T / F_w
         du_list, dos_list = [], []
         for ix in inv_scan:
             uB = 1.0 / ix
-            us, _ = min_2d_scs(uB, 0.5, DoF, Tf, K=12, n_grid=8000)
+            us, _ = min_2d_scs(uB, 0.5, DoF, Tf, K=15, n_grid=12000)
             du_list.append(us - uB)
             dos_list.append(float(R_T(Tf / us)) * math.exp(-DoF / us) * math.cos(2.0 * math.pi / us))
         pure_lk = 2.0 * float(R_T(Tf / uB0)) * math.exp(-DoF / uB0)
@@ -1124,7 +1270,7 @@ def verify_theorem_4():
 
 def main():
     t0 = time.perf_counter()
-    print("Physics Commons PC-001106 Verification Suite (Revised)")
+    print("Physics Commons PC-001106 Verification Suite (Revision Round 2)")
     print(f"Constants: h/e^2 = {R_K:.5f} Ohm, kB/e = {KB_OVER_E_UVK:.5f} uV/K, "
           f"e*kB/h = {EK_OVER_H_NAK:.5f} nA/K, beta_LK = {BETA_LK:.5f} T/K")
     verify_theorem_1()

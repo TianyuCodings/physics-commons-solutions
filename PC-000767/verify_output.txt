@@ -1,4 +1,4 @@
-PC-000767 VERIFICATION SUITE (Revised — Origin of Repeating Wave Packets in Pc1 Pearls)
+PC-000767 VERIFICATION SUITE (Revision Round 2 — Origin of Repeating Wave Packets in Pc1 Pearls)
 
 ==============================================================================
 TEST 1: FULL-WAVE VERIFICATION OF ASYMMETRIC BUDDEN POLE-ZERO THEOREM
@@ -58,6 +58,11 @@ TEST 2: MULTI-ION DIPOLAR OPACITY INVARIANT, SCALING, BENCHMARKS, WARM & L->R
     Finnish L=5.1 He+ 0.54Hz (Feygin 2000)       | lam(cr,co,bi,inf)=(11.1,21.2,23.5,26.2)d | I= 16.26 (x1.16 Gug) T=7.6e-15 | th50=20.1d | tau*f(BWP,ICR,FLR)=( 77.8, 89.7,113.7)
     Guglielmi 2026b Fig3 Trough L=6 0.22Hz       | lam(cr,co,bi,inf)=( 0.0,13.0,15.9,18.9)d | I=  3.66 (x1.08 Gug) T=6.6e-04 | th50=  n/a | tau*f(BWP,ICR,FLR)=(  8.6, 12.2, 16.1)
     -> Range over 7 plasmapause benchmark cases (assumed 7-10% He+, 2-9.5% O+): I_tun = 13.17 to 112.73
+    -> Non-discrimination on empirical tau*f in [62, 157]: ALL THREE models (BWP, ICR, FLR) fall inside [62, 157]:
+       VAP             : BWP= 67.3, ICR= 83.0, FLR=102.2  (all in [62, 157])
+       CRRES           : BWP= 77.8, ICR= 84.5, FLR= 88.6  (all in [62, 157])
+       Finnish         : BWP= 77.8, ICR= 89.7, FLR=113.7  (all in [62, 157])
+       Athabasca 0.8Hz : BWP=103.7, ICR=120.1, FLR=144.7  (all in [62, 157])
 
   [2D] Sensitivity to Density Exponent alpha and Warm-Plasma Thermal Correction:
     alpha 0->2: Cluster I_tun 112.73 -> 123.07 (+9.2%); Athabasca I_tun 31.80 -> 36.30 (+14.2%)
@@ -75,7 +80,7 @@ TEST 2: MULTI-ION DIPOLAR OPACITY INVARIANT, SCALING, BENCHMARKS, WARM & L->R
       th=20.0d | (fL,fR,fp)=(0.989,0.011,6.0e-13) | Psi2(th)/Psi2(0)=+0.981 (Ep:4.1e-09) | below x_cr (no crossover)
       th=30.0d | (fL,fR,fp)=(0.951,0.049,8.6e-13) | Psi2(th)/Psi2(0)=+0.915 (Ep:6.2e-09) | below x_cr (no crossover)
       th=45.0d | (fL,fR,fp)=(0.852,0.148,6.5e-13) | Psi2(th)/Psi2(0)=+0.757 (Ep:5.4e-09) | below x_cr (no crossover)
-  [PASS] Universal invariant, eta_crit & composition scaling, benchmarks, warm/oblique robustness verified.
+  [PASS] Universal invariant, eta_crit & composition scaling, benchmarks, tau*f non-discrimination, warm/oblique verified.
 
 ==============================================================================
 TEST 3: LINEAR DISPERSIVE-AMPLIFIER BOUNDS (CHIRP vs OVERLAP) & f_ZD
@@ -169,15 +174,23 @@ TEST 5: 1D HYDRODYNAMIC PDE TEST OF GUGLIELMI (2026) PONDEROMOTIVE-ICR VALVE
   [PASS] 1D hydrodynamic valve bounds, standing-wave grating, mass conservation & T_i-invariant verified (spread 4.36e-03).
 
 ==============================================================================
-TEST 6: OMURA 3-BAND THRESHOLD, SINGLE-PASS BRIDGE, LOOP GAIN & L=3.6 AUDIT
+TEST 6: OMURA 3-BAND MULTI-ENERGY AUDIT, CONVECTIVE GAIN, BRIDGE & L=3.6 AUDIT
 ==============================================================================
 
-  [6A] Omura (2010) Cluster benchmark (f=1.5Hz, f_H=3.7Hz): B_th=0.525 nT (pub 0.48), V_R=-845 km/s, V_g=144 km/s
-    3-band min B_th (Cluster RC): H+=0.0026 nT, He+=0.106 nT, O+ min=16.1 nT (mid-band=9.34e+23 nT)
-    Warm kinetic check (Cluster 1.5Hz, beta_par_h=0.092): f_w=1.516 Hz, gam/WH=+0.0051, V_R=-839 (cold -845), V_g=135 (cold 144) km/s
-    Warm 3-band [Nominal RC (beta_h=0.092, T_O=1eV)]: H+(g>0)=0.004655, He+(g>0)=0.313, O+(g>0)=1.02e+03 nT (O+ damped-all=90.51 nT)
-    Warm 3-band [Warm O+ cloak (beta_h=0.092, T_O=10eV)]: H+(g>0)=0.004655, He+(g>0)=0.313, O+(g>0)=2.83e+29 nT (O+ damped-all=99.17 nT)
-    Warm 3-band [High-beta RC (beta_h=0.276, T_O=10eV)]: H+(g>0)=0.0004997, He+(g>0)=0.0552, O+(g>0)=2.69e+30 nT (O+ damped-all=5.66 nT)
+  [6A-i] Omura (2010) Cluster benchmark (f=1.5Hz, f_H=3.7Hz, T_par=1.88 keV, A_h=1.269):
+    Cold benchmark: B_th=0.525 nT (pub 0.48), V_R=-845 km/s, V_g=144 km/s
+    Cold 3-band min B_th (fixed T_par=1.88 keV): H+=0.0026, He+=0.106 nT (He+/H+=40.7x), O+ min=16.1 nT (mid=9.34e+23 nT)
+    Warm kinetic check (Cluster 1.5Hz, beta_h=0.092): f_w=1.516 Hz, gam/WH=+0.0051, V_R=-839 (cold -845), V_g=135 (cold 144) km/s
+    Warm 3-band [Nominal RC (beta_h=0.092, T_O=1eV)]: H+(g>0)=0.004655, He+(g>0)=0.313 (He+/H+=67.2x; at peak_g=9.5x), O+(g>0)=1.02e+03 nT (damped-all=90.51 nT)
+    Warm 3-band [Warm O+ cloak (beta_h=0.092, T_O=10eV)]: H+(g>0)=0.004655, He+(g>0)=0.313 (He+/H+=67.2x; at peak_g=9.5x), O+(g>0)=2.83e+29 nT (damped-all=99.17 nT)
+    Warm 3-band [High-beta RC (beta_h=0.276, T_O=10eV)]: H+(g>0)=0.0004997, He+(g>0)=0.0552 (He+/H+=110.4x; at peak_g=10.7x), O+(g>0)=2.69e+30 nT (damped-all=5.66 nT)
+
+  [6A-ii] Multi-Energy & Multi-L Warm-Kinetic 3-Band Audit (T_O=10 eV; min(g>0) and B_th@peak_gamma):
+    Cluster L=4.27 (nh=2.0, Tpar=10keV, A=1.269)   | min(g>0) H+/He+/O+ = 0.04472 / 0.1981 / 26.78 nT (He+/H+=4.43x) | @peak_g = 1.17 / 1.34 / 45.47 nT (1.15x)
+    Cluster L=4.27 (nh=2.0, Tpar=25keV, A=1.269)   | min(g>0) H+/He+/O+ = 0.05146 / 0.09852 / 2.687 nT (He+/H+=1.91x) | @peak_g = 0.268 / 0.915 / 4.841 nT (3.42x)
+    VAP pp  L=5.40 (nh=1.5, Tpar=15keV, A=1.000)   | min(g>0) H+/He+/O+ = 0.02981 / 0.08257 / 328 nT (He+/H+=2.77x) | @peak_g = 0.391 / 0.561 / 526.3 nT (1.43x)
+    VAP O+ torus L=3.50 (nh=2.0, Tpar=10keV)       | min(g>0) H+/He+/O+ = 0.3292 / 62.9 / 7610 nT (He+/H+=191.09x) | @peak_g = 4.96 / 140 / 1.25e+04 nT (28.24x)
+    VAP O+ torus L=3.50 (nh=2.0, Tpar=25keV)       | min(g>0) H+/He+/O+ = 0.2808 / 9.178 / 89.75 nT (He+/H+=32.68x) | @peak_g = 3.98 / 42.2 / 118.8 nT (10.61x)
 
   [6B] Single-Pass Dispersive Bridge (In-situ He+ 91-161 s/Hz -> Athabasca Ground 200-1000 s/Hz):
     f=0.75 Hz: d(tau_1pass)/df= +64.2 s/Hz -> ground dt/df = 155-225 s/Hz (df/dt=4.44-6.45 mHz/s)
@@ -185,7 +198,7 @@ TEST 6: OMURA 3-BAND THRESHOLD, SINGLE-PASS BRIDGE, LOOP GAIN & L=3.6 AUDIT
     f=0.95 Hz: d(tau_1pass)/df=+111.2 s/Hz -> ground dt/df = 202-272 s/Hz (df/dt=3.67-4.95 mHz/s)
     f=1.05 Hz: d(tau_1pass)/df=+274.3 s/Hz -> ground dt/df = 365-435 s/Hz (df/dt=2.30-2.74 mHz/s)
 
-  [6C] Bi-ion loop power factor (Horne & Thorne 1993 / Grison 2016) = 2.00e-02 -> G_loop=1.956 (0.978/pass), gamma_lin >= 0.0296 s^-1
+  [6C] Bi-ion loop power factor (Horne & Thorne 1993 / Grison 2016) = 2.00e-02 -> G_loop=1.956 (0.978 e-foldings/pass for 2-pass loop; 1.956/pass if 1-pass), gamma_lin >= 0.0296 s^-1
     BWP Reciprocity check (L=3.60, n_N=55 != n_S=95 cm^-3): tau_N->S = tau_S->N = 16.30s -> phi_BWP = 180.000 deg
     Sogra-Kerguelen station-shell audit (L=3.60, B_eq=668.7 nT, f_O+=0.637 Hz, f_co_O=0.915 Hz, f_cr_O=1.391 Hz, f_He+=2.549 Hz):
       -- Previous unverified (55 vs 95 cm^-3), fracs=88:8:4% --
@@ -210,8 +223,17 @@ TEST 6: OMURA 3-BAND THRESHOLD, SINGLE-PASS BRIDGE, LOOP GAIN & L=3.6 AUDIT
         f=1.80 Hz: t_1N=20.98s, t_1S=27.08s, dt= 6.10s, tau_4pass= 96.1s -> phi(tau=103s)=201.33 deg
         f=2.00 Hz: t_1N=25.41s, t_1S=32.80s, dt= 7.39s, tau_4pass=116.4s -> phi(tau=103s)=205.84 deg
       Sensitivity to L at f=0.60 Hz (55 vs 95 cm^-3): L=3.60 (f_O+=0.637 Hz) -> 225.72 deg vs L=3.70 (f_O+=0.587 Hz) -> 187.41 deg (crosses f_O+)
-  [PASS] Omura 3-band dichotomy, single-pass chirp bridge, loop gain, and L=3.60 conjugate audit verified.
+
+  [6D] Dipolar Path-Integrated Convective Gain G_pass = int_{-lam_co}^{+lam_co} (gamma/vg) ds vs 0.978 e-foldings:
+    Cluster H+ 1.50Hz (Omura10: 1.88keV, A=1.269)  | G_ki= 3.04 (g/vg= 3.10, diff=1.71%, grid=0.00%, a=2: 3.14) | nh_crit(0.978)=2.00 cm^-3 | weak(nh=0.5,A=0.7)=0.01
+    Cluster H+ 1.50Hz (mod RC: 10keV, A=1.0)       | G_ki= 1.21 (g/vg= 1.21, diff=0.00%, grid=0.00%, a=2: 1.21) | nh_crit(0.978)=0.81 cm^-3 | weak(nh=0.5,A=0.7)=0.04
+    Athabasca He+ 0.80Hz (15keV, A=1.0)            | G_ki= 1.11 (g/vg= 1.11, diff=0.21%, grid=0.00%, a=2: 1.14) | nh_crit(0.978)=0.87 cm^-3 | weak(nh=0.5,A=0.5)=0.23
+    CRRES He+ 0.48Hz (20keV, A=1.0)                | G_ki= 5.06 (g/vg= 5.06, diff=0.13%, grid=0.00%, a=2: 5.23) | nh_crit(0.978)=0.16 cm^-3 | weak(nh=0.5,A=0.5)=1.07
+    VAP He+ 0.35Hz (15keV, A=1.0)                  | G_ki= 1.24 (g/vg= 1.26, diff=2.08%, grid=0.00%, a=2: 1.31) | nh_crit(0.978)=0.69 cm^-3 | weak(nh=0.5,A=0.5)=0.37
+    Finnish He+ 0.54Hz (15keV, A=1.0)              | G_ki= 1.32 (g/vg= 1.34, diff=1.02%, grid=0.00%, a=2: 1.39) | nh_crit(0.978)=0.68 cm^-3 | weak(nh=0.5,A=0.5)=0.32
+    At nh=2.0 cm^-3 (A=1.0): Cluster(10keV)=2.44, Athabasca(15keV)=1.98, VAP(15keV, saturates)=1.68, Finnish(15keV)=2.05 e-foldings
+  [PASS] Multi-energy Omura audit, single-pass bridge, dipolar convective gain, and L=3.60 conjugate audit verified.
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 19.6 s.
+ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY in 22.3 s.
 ==============================================================================

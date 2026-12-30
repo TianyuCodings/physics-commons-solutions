@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000785 (Revision 1):
+Verification script for Physics Commons PC-000785 (Revision Round 2):
 "Prevalence of equilibrium versus metastable native protein states"
 
-Reproduces every analytical identity, numerical bound, constructive boundary-
-condition counterexample, chaperone-delivered persistent metastability (x_6b)
-realization and annealing discriminator, stability-coupled critical length
-horizon (including Group 1 / high-stability small domains > 4.75 kcal/mol),
-parameter sensitivity table, co-translational window, binomial confidence
-interval (Clopper-Pearson & Wilson), and tight 12-compartment partial-
-identification linear program (with explicit corner-feasibility verification
-and hypothetical parametric sensitivity scenarios) reported in SOLUTION.md
-and CHANGES.md.
+Reproduces every analytical identity, exact time-domain first-passage asymmetry
+(Theorem 1.2b for arbitrary n-state pure-unfoldase networks with k_{M_j N} >= 0),
+transient numerical checks across 3- to 6-state networks (including complex-eigenvalue
+regimes), LiP-MS refoldable-call vs. native-majority (C4) fold-change analysis,
+constructive C1/C2 boundary-condition counterexamples, chaperone-delivered persistent
+metastability (x_6b) realization and annealing discriminator, stability-coupled
+critical length horizons (including Group 1 / high-stability small domains > 4.75 kcal/mol),
+parameter sensitivity table, co-translational windows, binomial confidence intervals
+(Clopper-Pearson & Wilson), and tight 12-compartment partial-identification linear
+program (with explicit corner-feasibility verification and hypothetical sensitivity
+scenarios) reported in SOLUTION.md and CHANGES.md.
 
 Dependencies: Python 3 standard library, numpy, scipy (no network access).
 """
@@ -19,6 +21,7 @@ Dependencies: Python 3 standard library, numpy, scipy (no network access).
 import math
 import time
 import numpy as np
+from scipy.integrate import quad
 from scipy.linalg import expm
 from scipy.optimize import brentq, linprog, minimize_scalar
 from scipy.stats import beta as beta_dist, norm
@@ -100,6 +103,57 @@ def closed_form_3state_PN(t, kUN, kNU, kUM, kMU):
     return pi_N + c_slow * math.exp(-lam_slow * t) + c_fast * math.exp(-lam_fast * t)
 
 
+def max_3state_PN_exact(dN, dM, kUN, kUM, kMN, kchN, kchM):
+    """Exact analytic max_{t>=0} P_{U->N}(t) for general 3-state pure-unfoldase chain."""
+    kNU = kUN * math.exp(-dN)
+    kMU = kUM * math.exp(-dM)
+    kNM = kMN * math.exp(dM - dN)
+    kNU_t = kNU + kchN
+    kMU_t = kMU + kchM
+    S = kUN + kUM + kNU_t + kNM + kMU_t + kMN
+    wU = kNU_t * kMU_t + kNU_t * kMN + kNM * kMU_t
+    wN = kUN * (kMU_t + kMN) + kUM * kMN
+    wM = kUM * (kNU_t + kNM) + kUN * kNM
+    P = wU + wN + wM
+    pN_inf = wN / P
+    disc = S * S - 4.0 * P
+    pN_max = pN_inf
+    is_complex = disc < 0.0
+    if not is_complex:
+        sd = math.sqrt(disc)
+        l1 = 0.5 * (S + sd)
+        l2 = P / l1
+        if abs(l1 - l2) < 1e-12 * S:
+            lam = 0.5 * S
+            b = kUN - lam * pN_inf
+            if b > 0.0:
+                t_star = (b + lam * pN_inf) / (lam * b)
+                if t_star > 0.0:
+                    val = pN_inf + (-pN_inf + b * t_star) * math.exp(-lam * t_star)
+                    pN_max = max(pN_max, val)
+        else:
+            c2 = (kUN - l1 * pN_inf) / (l1 - l2)
+            c1 = -pN_inf - c2
+            if c2 != 0.0 and l2 != 0.0:
+                ratio = -(l1 * c1) / (l2 * c2)
+                if ratio > 1.0:
+                    t_star = math.log(ratio) / (l1 - l2)
+                    val = pN_inf + c1 * math.exp(-l1 * t_star) + c2 * math.exp(-l2 * t_star)
+                    pN_max = max(pN_max, val)
+    else:
+        a = 0.5 * S
+        w = 0.5 * math.sqrt(-disc)
+        A = -pN_inf
+        B = (kUN - a * pN_inf) / w
+        phi = math.atan2(kUN, a * B + w * A)
+        for k in range(-1, 6):
+            t_star = (phi + k * math.pi) / w
+            if t_star > 0.0:
+                val = pN_inf + math.exp(-a * t_star) * (A * math.cos(w * t_star) + B * math.sin(w * t_star))
+                pN_max = max(pN_max, val)
+    return pN_max, pN_inf, is_complex
+
+
 def psi_plane(x: float) -> float:
     """Cross-sectional area fraction 1 - z(x)^2 of a plane cutting a sphere at volume fraction x."""
     if x <= 0.0 or x >= 1.0:
@@ -127,7 +181,7 @@ def nucleation_barrier(B_mid: float, delta: float, psi_fn) -> float:
 # =============================================================================
 def verify_theorem_1():
     print("=" * 78)
-    print("THEOREM 1: IDENTIFIABILITY, MATRIX-TREE, COUNTEREXAMPLES & PERSISTENT x_6b")
+    print("THEOREM 1: IDENTIFIABILITY, MATRIX-TREE, TRANSIENT ASYMMETRY, C1-C4 & x_6b")
     print("=" * 78)
     rng = np.random.default_rng(20260785)
 
@@ -152,7 +206,7 @@ def verify_theorem_1():
     print(f"[1A] Closed-form P_N(t) vs expm max abs error (2,000 trials): {max_err_closed:.3e}")
     assert max_err_closed < 1e-12
 
-    # 1B. 3-state Matrix-Tree Unfoldase Identity & N-state Generalization + Transient Bound
+    # 1B-i. 3-state Matrix-Tree Unfoldase Identity & n-state NESS + passive / k_{M_j N}=0 transient
     max_id_err = 0.0
     max_rel_viol_3 = -np.inf
     n_inverted_NM = 0
@@ -213,8 +267,9 @@ def verify_theorem_1():
         rel_viol = (p[1] / p[0] - math.exp(dN)) / math.exp(dN)
         max_rel_viol_n = max(max_rel_viol_n, rel_viol)
 
-    # All-time transient passive n-state bound: P_{U->N}(t) <= exp(dN)/(1+exp(dN))
-    max_trans_viol = -np.inf
+    # All-time transient passive n=5 bound AND k_{M_j N}=0 pure-unfoldase n=5 bound
+    max_trans_pass = -np.inf
+    max_trans_noMN = -np.inf
     for _ in range(1000):
         n = 5
         G = np.zeros(n)
@@ -223,32 +278,164 @@ def verify_theorem_1():
         bound_t = math.exp(dN) / (1.0 + math.exp(dN))
         B = rng.uniform(0.0, 4.0, size=(n, n))
         B = 0.5 * (B + B.T)
+        W_p = np.zeros((n, n))
+        for i in range(n):
+            for j in range(n):
+                if i != j:
+                    W_p[j, i] = math.exp(-B[i, j] + G[i])
+        for i in range(n):
+            W_p[i, i] = -np.sum(W_p[:, i]) + W_p[i, i]
+        # Pure-unfoldase network with k_{M_j N} = 0 (and k_{N M_j} = 0 by detailed balance)
+        W_nm = W_p.copy()
+        W_nm[1, 2:] = 0.0
+        W_nm[2:, 1] = 0.0
+        for i in range(1, n):
+            W_nm[0, i] += math.exp(rng.uniform(-4.0, 4.0))
+        for i in range(n):
+            W_nm[i, i] = 0.0
+            W_nm[i, i] = -np.sum(W_nm[:, i])
+        eU = np.zeros(n); eU[0] = 1.0
+        rs_p = float(np.max(np.abs(np.diag(W_p))))
+        rs_nm = float(np.max(np.abs(np.diag(W_nm))))
+        for fac in (0.1, 1.0, 10.0):
+            max_trans_pass = max(max_trans_pass, float((expm(W_p * (fac / rs_p)) @ eU)[1]) - bound_t)
+            max_trans_noMN = max(max_trans_noMN, float((expm(W_nm * (fac / rs_nm)) @ eU)[1]) - bound_t)
+
+    print(f"[1B-i] 3-state Matrix-Tree identity max rel err (10,000 trials, kNM>0): {max_id_err:.3e}")
+    print(f"       3-state unfoldase bound max rel violation:                       {max_rel_viol_3:.3e}")
+    print(f"       n=6 general network unfoldase bound max rel viol (2,000 trials): {max_rel_viol_n:.3e}")
+    print(f"       n=5 passive transient bound max viol (1,000 trials):             {max_trans_pass:.3e}")
+    print(f"       n=5 pure-unfoldase k_{{M_j N}}=0 transient max viol (1,000):      {max_trans_noMN:.3e}")
+    print(f"       ATP unfoldase inverts P_N/P_M > 1 when G_M < G_N < G_U:          {n_inverted_NM} trials (max={max_ratio_NM:.2e})")
+    assert max_id_err < 1e-13
+    assert max_rel_viol_3 <= 1e-12
+    assert max_rel_viol_n <= 1e-11
+    assert max_trans_pass <= 1e-12
+    assert max_trans_noMN <= 1e-12
+    assert n_inverted_NM > 0
+
+    # 1B-ii. NEW Theorem 1.2(b): Exact All-Time First-Passage Asymmetry for Arbitrary n and k_{M_j N} >= 0
+    # P_{N->U}(t) - exp(-dN)*P_{U->N}(t) = int_0^t P_{U->U}(t-s) [exp(A*s) r]_N ds >= 0
+    # => P_{U->N}(t) <= exp(dN)*P_{N->U}(t) <= exp(dN) unconditionally for all t >= 0!
+    max_quad_err = 0.0
+    for _ in range(40):
+        n = int(rng.integers(3, 8))
+        G = np.zeros(n)
+        G[1:] = rng.uniform(-3.0, 3.0, size=n - 1)
+        dN = -G[1]
+        B = rng.uniform(0.0, 4.0, size=(n, n))
+        B = 0.5 * (B + B.T)
+        W_pass = np.zeros((n, n))
+        for i in range(n):
+            for j in range(n):
+                if i != j:
+                    W_pass[j, i] = math.exp(-B[i, j] + G[i])
+        for i in range(n):
+            W_pass[i, i] = -np.sum(W_pass[:, i]) + W_pass[i, i]
+        r_full = np.zeros(n)
+        r_full[1:] = np.exp(rng.uniform(-3.0, 3.0, size=n - 1))
+        W = W_pass.copy()
+        W[0, 1:] += r_full[1:]
+        for i in range(1, n):
+            W[i, i] -= r_full[i]
+        A = W.T[1:, 1:].copy()       # backward sub-generator on V \ {U}
+        b_vec = W_pass[0, 1:].copy() # passive i -> U rates
+        r_vec = r_full[1:].copy()    # unfoldase i -> U rates
+        t_eval = rng.uniform(0.1, 2.0) / float(np.max(np.abs(np.diag(W))))
+        M = expm(W * t_eval)
+        pUN, pNU = M[1, 0], M[0, 1]
+        v_qN, _ = quad(lambda s: float(expm(W * (t_eval - s))[0, 0]) * float((expm(A * s) @ b_vec)[0]),
+                       0.0, t_eval, epsabs=1e-13, epsrel=1e-12)
+        v_NU, _ = quad(lambda s: float(expm(W * (t_eval - s))[0, 0]) * float((expm(A * s) @ (b_vec + r_vec))[0]),
+                       0.0, t_eval, epsabs=1e-13, epsrel=1e-12)
+        v_diff, _ = quad(lambda s: float(expm(W * (t_eval - s))[0, 0]) * float((expm(A * s) @ r_vec)[0]),
+                         0.0, t_eval, epsabs=1e-13, epsrel=1e-12)
+        err1 = abs(math.exp(-dN) * pUN - v_qN) / max(1e-15, abs(v_qN))
+        err2 = abs(pNU - v_NU) / max(1e-15, abs(v_NU))
+        err3 = abs((pNU - math.exp(-dN) * pUN) - v_diff) / max(1e-15, abs(v_NU))
+        max_quad_err = max(max_quad_err, err1, err2, err3)
+        assert pNU >= math.exp(-dN) * pUN - 1e-13
+        assert pUN <= math.exp(dN) + 1e-13
+
+    # Numerical stress test of sharper bound P_{U->N}(t) <= exp(dN)/(1+exp(dN)) & P_{U->N}+P_{N->U} <= 1
+    # when k_{M_j N} > 0:
+    # (a) 50,000 exact 3-state pure-unfoldase networks (including complex-eigenvalue regimes)
+    n_3_complex = 0
+    max_ex_3_trans = -np.inf
+    max_ex_3_complex = -np.inf
+    for idx in range(50000):
+        dN = 0.0 if idx < 25000 else rng.uniform(-5.0, 5.0)
+        dM = rng.uniform(-12.0, 12.0)
+        kUN = math.exp(rng.uniform(-12.0, 6.0))
+        kUM = math.exp(rng.uniform(-12.0, 6.0))
+        kMN = math.exp(rng.uniform(-12.0, 6.0))
+        kchN = 0.0 if rng.random() < 0.8 else math.exp(rng.uniform(-10.0, 6.0))
+        kchM = math.exp(rng.uniform(-10.0, 10.0))
+        pN_max, _, is_c = max_3state_PN_exact(dN, dM, kUN, kUM, kMN, kchN, kchM)
+        ex = pN_max - math.exp(dN) / (1.0 + math.exp(dN))
+        max_ex_3_trans = max(max_ex_3_trans, ex)
+        if is_c:
+            n_3_complex += 1
+            max_ex_3_complex = max(max_ex_3_complex, ex)
+
+    # (b) 1,500 random n=4..6 pure-unfoldase networks with dense k_{M_j N} > 0 (expm-verified)
+    max_asym_viol_n = -np.inf      # P_{U->N}(t) - exp(dN)*P_{N->U}(t) (proved <= 0)
+    max_strip_viol_n = -np.inf     # P_{U->N}(t) - exp(dN)/(1+exp(dN)) (numerical check)
+    max_sum_viol_n = -np.inf       # P_{U->N}(t) + P_{N->U}(t) - 1 (numerical check)
+    max_iva_gt_ln2 = 0.0           # max P_{U->N}(t) for G_N > G_U + RT*ln(2) (proved < 0.5)
+    for idx in range(1500):
+        n = 4 + (idx % 3)  # n = 4, 5, 6
+        G = np.zeros(n)
+        if idx % 3 == 0:
+            G[1] = 0.0  # boundary strip dN = 0
+        elif idx % 3 == 1:
+            G[1] = rng.uniform(math.log(2.0) + 0.05, 5.0)  # G_N > G_U + RT*ln(2)
+        else:
+            G[1] = rng.uniform(-4.0, 4.0)
+        G[2:] = rng.uniform(-6.0, 6.0, size=n - 2)
+        dN = -G[1]
+        bnd_sharp = math.exp(dN) / (1.0 + math.exp(dN))
+        B = rng.uniform(0.0, 6.0, size=(n, n))
+        B = 0.5 * (B + B.T)
         W = np.zeros((n, n))
         for i in range(n):
             for j in range(n):
                 if i != j:
-                    W[j, i] = math.exp(-B[i, j] + G[i])
+                    b_eff = max(B[i, j], max(G[i], G[j]) - 5.0)
+                    W[j, i] = math.exp(-b_eff + G[i])
+        for i in range(1, n):
+            if i == 1 and rng.random() < 0.8:
+                continue
+            W[0, i] += math.exp(rng.uniform(-4.0, 6.0))
         for i in range(n):
             W[i, i] = -np.sum(W[:, i]) + W[i, i]
-        rate_scale = float(np.max(np.abs(np.diag(W))))
-        eU = np.zeros(n)
-        eU[0] = 1.0
-        for t_s in (0.1 / rate_scale, 1.0 / rate_scale, 10.0 / rate_scale):
-            pN = float((expm(W * t_s) @ eU)[1])
-            max_trans_viol = max(max_trans_viol, pN - bound_t)
+        rscale = float(np.max(np.abs(np.diag(W))))
+        for fac in (0.1, 0.5, 2.0, 10.0):
+            M = expm(W * (fac / rscale))
+            pUN, pNU = float(M[1, 0]), float(M[0, 1])
+            max_asym_viol_n = max(max_asym_viol_n, pUN - math.exp(dN) * pNU)
+            max_strip_viol_n = max(max_strip_viol_n, pUN - bnd_sharp)
+            max_sum_viol_n = max(max_sum_viol_n, pUN + pNU - 1.0)
+            if G[1] > math.log(2.0):
+                max_iva_gt_ln2 = max(max_iva_gt_ln2, pUN)
 
-    print(f"[1B] 3-state Matrix-Tree identity max rel err (10,000 trials, kNM>0): {max_id_err:.3e}")
-    print(f"     3-state unfoldase bound max rel violation:                       {max_rel_viol_3:.3e}")
-    print(f"     n=6 general network unfoldase bound max rel viol (2,000 trials): {max_rel_viol_n:.3e}")
-    print(f"     n=5 all-time passive transient bound max viol (1,000 trials):    {max_trans_viol:.3e}")
-    print(f"     ATP unfoldase inverts P_N/P_M > 1 when G_M < G_N < G_U:          {n_inverted_NM} trials (max={max_ratio_NM:.2e})")
-    assert max_id_err < 1e-13
-    assert max_rel_viol_3 <= 1e-12
-    assert max_rel_viol_n <= 1e-11
-    assert max_trans_viol <= 1e-12
-    assert n_inverted_NM > 0
+    rt_ln2_25 = RT_298 * math.log(2.0)
+    rt_ln2_37 = RT_310 * math.log(2.0)
+    print(f"[1B-ii] Theorem 1.2(b) Exact All-Time First-Passage Asymmetry (arbitrary n, k_{{M_j N}}>=0):")
+    print(f"        Exact integral identity max rel err (40 n=3..7 networks):        {max_quad_err:.3e}")
+    print(f"        Unconditional transient threshold RT*ln(2): {rt_ln2_25:.4f} kcal/mol (25 C), {rt_ln2_37:.4f} kcal/mol (37 C)")
+    print(f"        Proved all-time P_UN - e^dN P_NU max (1,500 n=4..6):             {max_asym_viol_n:+.3e}")
+    print(f"        Proved all-time max P_UN for G_N > G_U + RT*ln(2):               {max_iva_gt_ln2:.6f} (< 0.5)")
+    print(f"        Numerical check (50,000 3-state, {n_3_complex} complex): max(P_UN - bnd) = {max_ex_3_trans:+.3e} (complex: {max_ex_3_complex:+.3e})")
+    print(f"        Numerical check (1,500 n=4..6): max(P_UN - bnd)={max_strip_viol_n:+.3e}, max(P_UN+P_NU-1)={max_sum_viol_n:+.3e}")
+    assert max_quad_err < 1e-10
+    assert max_asym_viol_n <= 1e-12
+    assert max_iva_gt_ln2 < 0.5
+    assert max_ex_3_trans <= 1e-12
+    assert max_strip_viol_n <= 1e-12
+    assert max_sum_viol_n <= 1e-12
 
-    # 1C. Constructive Boundary-Condition Counterexamples (when C1 or C2 fails at G_N = +1 RT > G_U = 0)
+    # 1C-i. Constructive Boundary-Condition Counterexamples (C1 or C2 violated at G_N = +1 RT > G_U = 0)
     W_cage = np.array([
         [-(1e-3 + 0.1 + 1e-3), 1e-3 * math.exp(1.0), 1e-3 * math.exp(-2.0)],
         [1e-3 + 0.1,          -1e-3 * math.exp(1.0), 0.0],
@@ -265,12 +452,23 @@ def verify_theorem_1():
     for i in range(4):
         W_ratchet[i, i] = -np.sum(W_ratchet[:, i]) + W_ratchet[i, i]
     p_ratchet = solve_steady_state(W_ratchet)
-    print(f"[1C] Constructive Boundary Counterexamples at G_N = +1 RT > G_U = 0 (exp(dN)={math.exp(-1.0):.4f}):")
-    print(f"     (C1 violated) 3-state active foldase/cage (U->N):   P_N^NESS={p_cage[1]:.4f} (>0.5), P_N/P_U={p_cage[1]/p_cage[0]:.2f}")
-    print(f"     (C2 violated) 4-state partial-unfold ratchet M->I:  P_N^NESS={p_ratchet[1]:.4f} (>0.5), P_N/P_U={p_ratchet[1]/p_ratchet[0]:.1f}")
+    print(f"[1C-i] Constructive Boundary Counterexamples at G_N = +1 RT > G_U = 0 (exp(dN)={math.exp(-1.0):.4f}):")
+    print(f"       (C1 violated) 3-state active foldase/cage (U->N):   P_N^NESS={p_cage[1]:.4f} (>0.5), P_N/P_U={p_cage[1]/p_cage[0]:.2f}")
+    print(f"       (C2 violated) 4-state partial-unfold ratchet M->I:  P_N^NESS={p_ratchet[1]:.4f} (>0.5), P_N/P_U={p_ratchet[1]/p_ratchet[0]:.1f}")
     assert p_cage[1] > 0.80 and p_ratchet[1] > 0.70
 
-    # 1D. Biophysically anchored realizations (including NEW persistent chaperone-delivered x_6b!)
+    # 1C-ii. NEW Quantitative LiP-MS Native-Majority Non-Implication Check (Why Condition C4 Is Explicit)
+    # Tryptic peptide ratio R_p = P_N + gamma * (1 - P_N), where gamma = a_non / a_N in [0, 1].
+    # Remains within To et al. (2022) <= 2-fold cutoff (R_p >= 0.5) iff P_N >= (0.5 - gamma)/(1 - gamma).
+    print("[1C-ii] LiP-MS Refoldable Call (<2 peptides >2-fold) vs. Native Majority P_N > 0.5 (Condition C4):")
+    for gamma, pN_ex in [(0.00, 0.50), (0.30, 0.40), (0.50, 0.00)]:
+        Rp = pN_ex + gamma * (1.0 - pN_ex)
+        pN_min = max(0.0, (0.5 - gamma) / (1.0 - gamma)) if gamma < 1.0 else 0.0
+        assert Rp >= 0.5 - 1e-12
+        print(f"       gamma=a_non/a_N={gamma:.2f}: min P_N staying within 2-fold = {pN_min:.4f} | "
+              f"at P_N={pN_ex:.2f}, R_p={Rp:.2f} (fold-change={1.0/Rp:.2f}x <= 2.00x)")
+
+    # 1D. Biophysically anchored realizations (including persistent chaperone-delivered x_6b)
     t_5m = 300.0
     t_obs = 7200.0
     t_24h = 86400.0
@@ -298,7 +496,6 @@ def verify_theorem_1():
     p_II_spont_2h = expm(W_II * t_obs) @ eU
     p_II_chap_2h = expm(W_II_chap * t_obs) @ eU
     p_II_post24 = expm(W_II * t_24h) @ p_II_chap_2h
-    # Unbiased barrier lowering by 7 RT on BOTH N and M pathways
     W_II_ann = build_rate_matrix(kUN_II * math.exp(7.0), kNU_II * math.exp(7.0),
                                  kUM_II * math.exp(7.0), kMU_II * math.exp(7.0))
     p_II_ann_fromN = expm(W_II_ann * t_obs) @ p_II_chap_2h
@@ -359,14 +556,14 @@ def verify_theorem_1():
           f"post-ATP(24h)={p_6a_post24h[1]:.4f} (tau_decay={1.0/k_eq_6a:.0f} s)")
     assert piN_6a < 2e-3 and p_6a_spont_2h[1] < 0.15 and p_6a_chap_2h[1] > 0.90 and p_6a_post24h[1] < 0.01
 
-    # Regime IVb-persistent (x_6b: Reviewer Point 1 example: G_M = -15 RT, G_N = -10 RT, unfoldase on M only)
-    dN_6b, dM_6b = 10.0, 15.0  # exact RT units: G_N = -10 RT, G_M = -15 RT
-    BN_6b, BM_6b = 22.0, 19.0  # RT units (13.03 and 11.26 kcal/mol)
+    # Regime IVb-persistent (x_6b: G_M = -15 RT, G_N = -10 RT, pure unfoldase on M only)
+    dN_6b, dM_6b = 10.0, 15.0
+    BN_6b, BM_6b = 22.0, 19.0
     kUN_6b = (1.0 / TAU_0) * math.exp(-BN_6b)
     kNU_6b = kUN_6b * math.exp(-dN_6b)
     kUM_6b = (1.0 / TAU_0) * math.exp(-BM_6b)
     kMU_6b = kUM_6b * math.exp(-dM_6b)
-    kchM_6b = 1.0  # s^-1 pure unfoldase acting on M only (kchN = 0)
+    kchM_6b = 1.0
     piN_6b = math.exp(dN_6b) / (1.0 + math.exp(dN_6b) + math.exp(dM_6b))
     W_6b = build_rate_matrix(kUN_6b, kNU_6b, kUM_6b, kMU_6b)
     W_6b_chap = build_rate_matrix(kUN_6b, kNU_6b, kUM_6b, kMU_6b, kchN=0.0, kchM=kchM_6b)
@@ -380,11 +577,9 @@ def verify_theorem_1():
     phiN_6b = kUN_6b / (kUN_6b + kUM_6b)
     k_eq_6b = (1.0 - phiN_6b) * kNU_6b + phiN_6b * kMU_6b
     tau_decay_6b = 1.0 / k_eq_6b
-    # Unbiased -7 RT barrier-lowering annealing separates x_6b from x_2
     W_6b_ann = build_rate_matrix(kUN_6b * math.exp(7.0), kNU_6b * math.exp(7.0),
                                  kUM_6b * math.exp(7.0), kMU_6b * math.exp(7.0))
     p_6b_ann_fromN = expm(W_6b_ann * t_obs) @ p_6b_chap_5m
-    # Minimum stability window ln(t_dep / t_chap) for 5 min -> 24 h
     dN_window_RT = math.log(t_24h / t_5m)
     print(f"  Regime IVb-trap (Chaperone-delivered persistent x_6b; G_N=-10 RT, G_M=-15 RT):")
     print(f"             pi_N={piN_6b:.4e}, Y_spont(5m)={p_6b_spont_5m[1]:.4f}, Y_spont(2h)={p_6b_spont_2h[1]:.4f}")
@@ -398,7 +593,6 @@ def verify_theorem_1():
     assert p_6b_spont_5m[1] < 0.05 and p_6b_spont_2h[1] < 0.05
     assert p_6b_chap_5m[1] > 0.99
     assert abs(p_6b_ness[1] / p_6b_ness[0] - math.exp(10.0)) / math.exp(10.0) < 1e-9
-    # Exact Matrix-Tree ratio (wN/wU = kUN/kNU = exp(10) when kchN = kNM = 0)
     assert abs((kUN_6b / kNU_6b) - math.exp(10.0)) / math.exp(10.0) < 1e-14
     assert p_6b_post2h[1] > 0.98 and p_6b_post24h[1] > 0.89
     assert p_6b_ann_fromN[1] < 0.01 and p_6b_ann_fromN[2] > 0.99
@@ -455,7 +649,7 @@ def verify_theorem_2():
         assert log_tau_0 <= log_bound + 1e-12
     print(f"[2B] 3-state MFPT identity & upper bound verified (10,000 trials, max rel err={max_mfpt_err:.3e}).")
 
-    # 2C. Critical Minimum Lengths: Regime IVa (stability-independent) & Regime III (full stability range!)
+    # 2C. Critical Minimum Lengths: Regime IVa (stability-independent) & Regime III (full stability range)
     print("\n[2C] Minimum-Length Horizons for Single-Domain Kinetic Metastability (T=298.15 K, tau_0=10 ns):")
     print("  (i) Regime IVa (G_N >= G_U, alphaLP-type; parameter-free, c_max=1.5):")
     for label, t_life in [
@@ -468,7 +662,6 @@ def verify_theorem_2():
         L_crit_IVa = (B_trap / C_MAX) ** 1.5
         print(f"      {label:38s}: B_trap={B_trap:5.2f} RT ({B_trap*RT_298:5.2f} kcal/mol) -> L_crit^(IVa) = {L_crit_IVa:5.1f} aa")
 
-    # Convert exact Maxwell et al. (2005) kJ/mol values to kcal/mol
     dN_CI2 = 32.5 * KCAL_PER_KJ       # 7.7677 kcal/mol (L=64 aa, PDB 2CI2)
     dN_UBQ = 34.2 * KCAL_PER_KJ       # 8.1740 kcal/mol (L=76 aa, PDB 1UBQ)
     dN_GF_MAX = 20.0 * RT_298         # 11.8497 kcal/mol (20 RT, Garbuzynskiy 2013 Fig. 3A max)
@@ -508,22 +701,20 @@ def verify_theorem_2():
                 cols.append(f"{t_name}: ind={L_indep:5.1f}, sph={L_sph:5.1f}, drp={L_drp:5.1f}")
             print(f"        dN={dN_kcal:5.2f} kcal/mol ({dN_RT:5.2f} RT) [{note:43s}] -> " + " | ".join(cols))
 
-    # Barrierless unfolding stability threshold (where L_crit^(III) -> 0)
     print("\n      Barrierless-unfolding stability thresholds (L_crit^(III) -> 0):")
     for t_name, t_life in [("10^3 s", 1e3), ("2 h", 7200.0), ("24 h", 86400.0)]:
         dN_zero_RT = math.log((t_life / TAU_0 - 1.0) / 2.0)
         print(f"        {t_name:6s}: Delta_N >= {dN_zero_RT:5.2f} RT = {dN_zero_RT*RT_298:5.2f} kcal/mol")
 
-    # Concrete Class A (L <= 70 aa) demonstration: CI2 (L=64 aa, dN=7.77 kcal/mol)
     L_ci2 = 64.0
     dN_ci2_RT = dN_CI2 / RT_298
-    Bmid_ci2 = C_MAX * (L_ci2 ** (2.0 / 3.0))  # 24.0 RT
+    Bmid_ci2 = C_MAX * (L_ci2 ** (2.0 / 3.0))
     Bf_ci2_sph = nucleation_barrier(Bmid_ci2, dN_ci2_RT, psi_plane)
     Bf_ci2_drp = nucleation_barrier(Bmid_ci2, dN_ci2_RT, psi_drop)
     tau_ci2_indep = TAU_0 * math.exp(Bmid_ci2) * (1.0 + 2.0 * math.exp(dN_ci2_RT))
     tau_ci2_sph = TAU_0 * math.exp(Bf_ci2_sph) * (1.0 + 2.0 * math.exp(dN_ci2_RT))
     tau_ci2_drp = TAU_0 * math.exp(Bf_ci2_drp) * (1.0 + 2.0 * math.exp(dN_ci2_RT))
-    print(f"\n      Concrete Class A check — CI2 (L=64 aa <= 70 aa, Delta_N={dN_CI2:.2f} kcal/mol = {dN_ci2_RT:.2f} RT, c_max=1.5):")
+    print(f"\n      Concrete Class A check -- CI2 (L=64 aa <= 70 aa, Delta_N={dN_CI2:.2f} kcal/mol = {dN_ci2_RT:.2f} RT, c_max=1.5):")
     print(f"        B_mid={Bmid_ci2:.2f} RT, B_f(sph)={Bf_ci2_sph:.2f} RT, B_f(drop)={Bf_ci2_drp:.2f} RT")
     print(f"        tau_max(indep) = {tau_ci2_indep/86400:.1f} days ({tau_ci2_indep:.2e} s) >> 24 h")
     print(f"        tau_max(sph)   = {tau_ci2_sph/86400:.2f} days ({tau_ci2_sph/3600:.1f} h) > 24 h")
@@ -545,7 +736,6 @@ def verify_theorem_2():
         L_ci2_sph = brentq(lambda L: nucleation_barrier(C_MAX * (L ** (2.0 / 3.0)), dN_ci2, psi_plane) - tgt_ci2, 0.5, 500.0)
         print(f"  tau_0={tau0:7.1e} s (25 C) -> IVa(10^3 s)={L_iva_1e3:5.1f}, IVa(24 h)={L_iva_24h:5.1f} | "
               f"III(24h,4.75): {L_475_ind:4.1f}/{L_475_sph:4.1f} | III(24h,7.77): {L_ci2_ind:4.1f}/{L_ci2_sph:4.1f}")
-    # Temperature shift 25 C -> 37 C at Delta_N = 4.75 and 7.77 kcal/mol (tau_0 = 10 ns)
     for dN_k, lbl in [(4.75, "4.75 kcal/mol"), (dN_CI2, "7.77 kcal/mol (CI2)")]:
         dN_37 = dN_k / RT_310
         tgt_37 = math.log(86400.0 / (TAU_0 * (1.0 + 2.0 * math.exp(dN_37))))
@@ -553,7 +743,7 @@ def verify_theorem_2():
         L_37_sph = brentq(lambda L: nucleation_barrier(C_MAX * (L ** (2.0 / 3.0)), dN_37, psi_plane) - tgt_37, 0.5, 500.0)
         print(f"  T=37 C (310.15 K), tau_0=10 ns, Delta_N={lbl:19s} ({dN_37:5.2f} RT) -> III(24h): ind={L_37_ind:4.1f}, sph={L_37_sph:4.1f} aa")
 
-    # 2E. Canonical Experimental Benchmarks Validation (RfaH accurately classified per Zuber 2019!)
+    # 2E. Canonical Experimental Benchmarks Validation
     print("\n[2E] Canonical Experimental Benchmarks vs. Nucleation-Horizon Ceilings (T=298.15 K):")
     benchmarks = [
         ("Isolated RfaH CTD fragment (50 aa)", 50,  "Excised CTD -> beta; full-length RfaH is equilibrium alpha (Zuber 2019)"),
@@ -607,10 +797,10 @@ def verify_theorem_3():
 
     # Published paired GroEL vs DnaK 5-min cohort from To et al. (2022) PNAS 119(48):e2210536119 Fig. 5E
     n_ecoli = 786
-    k_both_yes = 584    # Refold with BOTH GroEL/ES and DnaK/J/E
-    k_gro_fast = 60     # GroEL-fastidious (GroEL+, DnaK-)
-    k_dnak_fast = 37    # DnaK-fastidious (GroEL-, DnaK+)
-    k_cnr = 105         # Chaperone-nonrefolders (GroEL-, DnaK-)
+    k_both_yes = 584
+    k_gro_fast = 60
+    k_dnak_fast = 37
+    k_cnr = 105
     assert k_both_yes + k_gro_fast + k_dnak_fast + k_cnr == n_ecoli
     assert k_both_yes + k_gro_fast + k_dnak_fast == 681
 
@@ -619,7 +809,6 @@ def verify_theorem_3():
     k_union_chap = n_ecoli - k_cnr            # 681 / 786 = 86.64%
     k_iva_max = k_cnr + k_gro_fast            # 165 / 786 = 20.99%
 
-    # To et al. (2021) JACS 2-h Tris spontaneous refolding cohort: 802 / 1,198 = 66.94% (396 non-refoldable)
     n_to21, k_to21_ref = 1198, 802
 
     print("[3A] To et al. (2022) PNAS Fig. 5E Paired 2x2 Truth Table (N = 786 E. coli proteins):")
@@ -629,9 +818,9 @@ def verify_theorem_3():
         ("DnaK-fastidious  (GroEL-, DnaK+)",      k_dnak_fast,  n_ecoli),
         ("Chaperone-nonrefolders (GroEL-,DnaK-)", k_cnr,        n_ecoli),
         ("GroEL total (paired N=786)",            k_gro_total,  n_ecoli),
-        ("DnaK total (Thm 1.2 G_N<G_U, C1-C3)",   k_dnak_total, n_ecoli),
+        ("DnaK total (Thm 1.2 G_N<G_U, C1-C4)",   k_dnak_total, n_ecoli),
         ("Union (GroEL U DnaK)",                  k_union_chap, n_ecoli),
-        ("Max f_IVa (G_N>=G_U under C1-C3)",      k_iva_max,    n_ecoli),
+        ("Max f_IVa (G_N>=G_U under C1-C4)",      k_iva_max,    n_ecoli),
         ("To 2021 2-h Tris refoldable (N=1198)",  k_to21_ref,   n_to21),
     ]
     for label, k, n in rows:
@@ -640,35 +829,18 @@ def verify_theorem_3():
         print(f"  {label:38s}: {k:4d}/{n:<4d} = {100*k/n:5.2f}%  "
               f"CP 95% CI [{100*cp[0]:5.2f}%, {100*cp[1]:5.2f}%] | Wilson [{100*wi[0]:5.2f}%, {100*wi[1]:5.2f}%]")
 
-    # 3B. REVISED 12-Compartment Partial-Identification Linear Program (E. coli cyto-serum)
-    # x = [0: x0  (Regime I, spontaneous refold, G_N=G_min),
-    #      1: x1  (Regime I, aggregates spontaneously, rescued by chaperones),
-    #      2: x2  (Regime II, soluble kinetic trap rescued by chaperones),
-    #      3: x3  (Regime II, obligate co-translational CNR),
-    #      4: x4  (Regime III, spontaneous refold into metastable N),
-    #      5: x5  (Regime III, aggregates spontaneously, rescued into metastable N),
-    #      6: x6a (Regime IVb-transient, ATP-maintained, decays upon apyrase),
-    #      7: x6b (Regime IVb-persistent, chaperone-delivered trapped, SURVIVES apyrase),
-    #      8: x7  (Regime IVb, chaperone-nonrefolder),
-    #      9: x8a (Regime IVa-transient, GroEL-fastidious ATP-maintained),
-    #     10: x8b (Regime IVa-persistent, GroEL-fastidious cage-trapped, survives apyrase),
-    #     11: x9  (Regime IVa, chaperone-nonrefolder)]
-    #
-    # Verified E. coli single-chain soluble thermodynamic metastability floor = 0.0
-    # (RfaH removed per Zuber et al. 2019; 0 serpins per Irving et al. 2002;
-    #  PGK misfolded state proven only kinetically more stable per Xia et al. 2026).
-    R_spont = 0.60                  # To et al. 2022 5-min cyto-serum (N=1,080)
-    f_cnr = k_cnr / n_ecoli         # 105 / 786 = 13.3588%
-    f_gro_fast = k_gro_fast / n_ecoli  # 60 / 786 = 7.6336%
-    f_ppt = 0.115                   # To et al. 2021 JACS lysate precipitation mass fraction
-    R_chap = 1.0 - R_spont - f_cnr  # 26.6412% chaperone-rescued fraction
+    R_spont = 0.60
+    f_cnr = k_cnr / n_ecoli
+    f_gro_fast = k_gro_fast / n_ecoli
+    f_ppt = 0.115
+    R_chap = 1.0 - R_spont - f_cnr
 
     def solve_lp12(r_spont=R_spont, cnr=f_cnr, gro_fast=f_gro_fast, ppt=f_ppt,
                    extra_eq=None, extra_ub=None):
         A_eq = [
-            [1] * 12,                             # sum(x) = 1
-            [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], # x0 + x4 = r_spont
-            [0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1], # x3 + x7 + x9 = cnr
+            [1] * 12,
+            [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1],
         ]
         b_eq = [1.0, r_spont, cnr]
         if extra_eq:
@@ -677,8 +849,8 @@ def verify_theorem_3():
                 b_eq.append(val)
 
         A_ub = [
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0], # x8a + x8b <= gro_fast (Thm 1.2 under C1-C3 for DnaK)
-            [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], # x1 + x5 <= ppt (To 2021 precipitation ceiling)
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],  # x8a + x8b <= gro_fast (Thm 1.2 under C1-C4 for DnaK)
+            [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],  # x1 + x5 <= ppt
         ]
         b_ub = [gro_fast, ppt]
         if extra_ub:
@@ -726,9 +898,9 @@ def verify_theorem_3():
     eq_x8a = ([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], 0.0)
     eq_x8b = ([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 0.0)
 
-    H_apyrase = [eq_x6a, eq_x8a]                     # Tier 1a: apyrase only (x6b, x8b unconstrained)
-    H_apy_noIVa = [eq_x6a, eq_x8a, eq_x8b]           # Tier 1b: apyrase + no GroEL IVa cage-trapping (x6b unconstrained)
-    H_cat_strong = [eq_x6a, eq_x6b, eq_x8a, eq_x8b]  # Tier 1c: strong exclusion (x6b = 0 as well)
+    H_apyrase = [eq_x6a, eq_x8a]
+    H_apy_noIVa = [eq_x6a, eq_x8a, eq_x8b]
+    H_cat_strong = [eq_x6a, eq_x6b, eq_x8a, eq_x8b]
 
     lp_t0, res0 = solve_lp12()
     lp_t1a, res1a = solve_lp12(extra_eq=H_apyrase)
@@ -737,7 +909,7 @@ def verify_theorem_3():
 
     print("\n[3B] Tight 12-Compartment LP Partial-Identification Intervals (E. coli 5-min Baseline, N=786, floor=0%):")
     for title, res, resid in [
-        ("Tier 0  (Minimal: To 2022 + Thm 1.2 C1-C3 for DnaK)",                      lp_t0,  res0),
+        ("Tier 0  (Minimal: To 2022 + Thm 1.2 C1-C4 for DnaK)",                      lp_t0,  res0),
         ("Tier 1a (Apyrase ONLY: x6a=x8a=0; x6b, x8b unconstrained)",              lp_t1a, res1a),
         ("Tier 1b (Apyrase + no GroEL IVa trap: x6a=x8a=x8b=0; x6b unconstrained)", lp_t1b, res1b),
         ("Tier 1c (Strong H_cat: x6a=x6b=x8a=x8b=0; requires excluding x6b)",      lp_t1c, res1c),
@@ -746,7 +918,6 @@ def verify_theorem_3():
         for k, (lo, hi, _, _) in res.items():
             print(f"    {k:25s}: [{100*lo:6.2f}%, {100*hi:6.2f}%]")
 
-    # Exact algebraic assertions for Tiers 0 - 1c
     assert abs(lp_t0["f_IVa (G_N>=G_U)"][1] - k_iva_max / n_ecoli) < 1e-9
     assert abs(lp_t0["f_IV  (NR-metastable)"][1] - (1.0 - R_spont)) < 1e-9
     assert abs(lp_t0["f_meta (total)"][0] - 0.0) < 1e-12
@@ -757,16 +928,14 @@ def verify_theorem_3():
     assert abs(lp_t1b["f_IV  (NR-metastable)"][1] - (1.0 - R_spont)) < 1e-9
     assert abs(lp_t1b["f_II_sol (soluble trap)"][0] - 0.0) < 1e-12
     assert abs(lp_t1b["f_eq   (global min)"][0] - 0.0) < 1e-12
-    expected_min_sol_trap = R_chap - f_ppt  # 0.266412 - 0.115 = 0.151412
+    expected_min_sol_trap = R_chap - f_ppt
     assert abs(lp_t1c["f_IV  (NR-metastable)"][1] - f_cnr) < 1e-9
     assert abs(lp_t1c["f_II_sol (soluble trap)"][0] - expected_min_sol_trap) < 1e-9
     assert abs(lp_t1c["f_eq   (global min)"][0] - expected_min_sol_trap) < 1e-9
 
-    # 3C. HYPOTHETICAL Parametric Sensitivity Scenarios (EXPLICITLY NOT empirical prevalence bounds!)
+    # 3C. HYPOTHETICAL Parametric Sensitivity Scenarios (NOT empirical prevalence bounds!)
     print("\n[3C] HYPOTHETICAL Sensitivity Scenarios under Tier 1b (NOT empirical prevalence bounds):")
-    # Scenario S1: Hypothetical f_III <= 4% ONLY (x6b unconstrained) -> min f_eq = 56.00%, max f_meta = 44.00%
     lp_s1, res_s1 = solve_lp12(extra_eq=H_apy_noIVa, extra_ub=[([0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], 0.04)])
-    # Scenario S2: Hypothetical JOINT f_III + x6b <= 4% -> min f_eq = 82.64%, max f_meta = 17.36%
     lp_s2, res_s2 = solve_lp12(extra_eq=H_apy_noIVa, extra_ub=[([0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0], 0.04)])
     assert abs(lp_s1["f_eq   (global min)"][0] - 0.56) < 1e-9
     assert abs(lp_s1["f_meta (total)"][1] - 0.44) < 1e-9
@@ -782,8 +951,6 @@ def verify_theorem_3():
           f"f_II_sol >= {100*lp_s2['f_II_sol (soluble trap)'][0]:5.2f}%")
 
     print("\n  Parametric 2D Grid under Tier 1b: caps f_III <= eps_III and x_6b <= alpha_trap:")
-    print("    (exact formulas for eps_III <= 60%: min f_II_sol = max(0, 15.14% - alpha_trap);")
-    print("     min f_eq = max(max(0, 15.14% - alpha_trap), 1 - f_CNR - eps_III - min(alpha_trap, R_chap)))")
     for eps_iii in (0.00, 0.04, 0.10, 0.25, 1.00):
         row_strs = []
         for alpha in (0.00, 0.05, expected_min_sol_trap, 1.00):
@@ -797,7 +964,6 @@ def verify_theorem_3():
             min_ii = lp_g["f_II_sol (soluble trap)"][0]
             min_eq = lp_g["f_eq   (global min)"][0]
             max_meta = lp_g["f_meta (total)"][1]
-            # Verify closed-form algebraic identities
             exp_min_ii = max(0.0, expected_min_sol_trap - alpha)
             assert abs(min_ii - exp_min_ii) < 1e-9
             if eps_iii <= R_spont + 1e-12:
@@ -810,7 +976,7 @@ def verify_theorem_3():
         print(f"    eps_III={e_lbl:6s} | " + " ; ".join(row_strs))
 
     # 3D. Cohort-harmonization & 95% Clopper-Pearson CI sensitivity checks
-    r_spont_to21 = k_to21_ref / n_to21  # 802/1198 = 66.9449%
+    r_spont_to21 = k_to21_ref / n_to21
     lp_t1c_2h, _ = solve_lp12(r_spont=r_spont_to21, extra_eq=H_cat_strong)
     lp_t1c_rib, _ = solve_lp12(ppt=0.025, extra_eq=H_cat_strong)
     _, cnr_hi = clopper_pearson_ci(k_cnr, n_ecoli)

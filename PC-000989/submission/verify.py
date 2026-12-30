@@ -4,7 +4,7 @@ Self-contained verification script for Physics Commons PC-989 (PC-000989):
   "Recovery of four-dimensional Einstein gravity from loop quantum gravity"
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY. No network access.
-Runtime: < 1 minute (exits 0 under `python3 -W error verify.py`).
+Runtime: ~1 minute (well under 5 minutes; exits 0 under `python3 -I -W error verify.py`).
 
 Verifies ALL analytical theorems and reproduces EVERY numerical table and
 quantity reported in SOLUTION.md and CHANGES.md:
@@ -43,7 +43,8 @@ quantity reported in SOLUTION.md and CHANGES.md:
              - Systematic Kuhn shape/time-step/shear/aspect-ratio/axis-permutation family.
              - Exact SO^+(1,3) boost covariance ||W(E Lam^T) - D(Lam)^T W(E) D(Lam)||/||W|| < 1e-9
                and exact representation-theory check: dim(SO^+(1,3)-inv Weyl forms) = 2 (both
-               signature (5,5)), dim(SO(3)-inv Weyl forms) = 3, plus Kuhn O(3) no-go check.
+               signature (5,5)), dim(SO(3)-inv Weyl forms) = 3, plus exact Kuhn O(3) symmetry
+               classification (max spatial point group C_2 in SO(3); no reflections or order>=3).
              - Topology 2: Dittrich-Kogios 48-simplex centrally subdivided hypercube (DK48 on E1;
                2 verts, 30 edges, 100 hinges, 120 tets, 1752 phys vars; 1-to-2 central refinement).
              - Topology 3: Exact S_3 (= C_3v)-symmetric 48-simplex D_4 starred 16-cell honeycomb
@@ -2070,8 +2071,14 @@ def run_module_4(E1, E2, lat1, loc1, lat2, loc2):
     W1_b, _, _, _ = compute_W_k0(lat1_b, loc1_b, g_ref)
     cov_err = float(np.linalg.norm(W1_b - D_lam.T @ W1_ref @ D_lam) / np.linalg.norm(W1_b))
     assert cov_err < 1e-9
-    # Verify Kuhn O(3) symmetry no-go: whenever two spatial components of e0=(tau,s1,s2,s3) coincide
-    # (e.g. s1=s2=s3=s for S_3 symmetry), the Kuhn tetrahedron {e0, e1+e2, e3} has n^2 = +2*tau^2 > 0 (timelike!).
+    # Verify Kuhn O(3) symmetry classification (Proposition 3):
+    # (i) c = (E^T)^{-1} t_hat must have pairwise distinct nonzero entries (equivalently c_tilde_0..4 distinct);
+    #     whenever two components coincide (e.g. S_3-symmetric e0=(tau,s,s,s)), tet {e0, e1+e2, e3} has n^2 = +2*tau^2 > 0.
+    t_hat = np.array([1.0, 0.0, 0.0, 0.0])
+    for E_chk in (E1, E2):
+        c_chk = np.linalg.solve(E_chk.T, t_hat)
+        assert np.all(np.abs(c_chk) > 1e-6)
+        assert min(abs(c_chk[i] - c_chk[j]) for i in range(4) for j in range(i + 1, 4)) > 1e-6
     for tau_ng, s_ng in [(0.3, 1.0), (0.5, 2.0)]:
         E_ng = np.array([[tau_ng, s_ng, s_ng, s_ng], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], float)
         M_tet = np.vstack([E_ng[0], E_ng[1] + E_ng[2], E_ng[3]])
@@ -2079,9 +2086,27 @@ def run_module_4(E1, E2, lat1, loc1, lat2, loc2):
                            np.linalg.det(M_tet[:, [0, 1, 3]]), -np.linalg.det(M_tet[:, [0, 1, 2]])])
         n_ng = np.array([-cov_ng[0], cov_ng[1], cov_ng[2], cov_ng[3]])
         assert abs(ldot(n_ng, n_ng) - 2.0 * tau_ng ** 2) < 1e-14 and ldot(n_ng, n_ng) > 0.0
+    # (ii) Sharpness: an order-2 hyperdiagonal-reversing C_2 in SO(3) (R = diag(1,-1,-1)) IS realized on Kuhn,
+    #      leaving W(gamma) C_2-invariant, yet cannot prevent GW birefringence along the C_2 axis!
+    E_c2 = np.array([[0.10, 1.8, 1.5, 0.1], [-0.10, -1.8, 1.5, 0.1],
+                     [0.25, 2.2, 0.9, -1.7], [-0.25, -2.2, 0.9, -1.7]], float)
+    lat_c2 = PeriodicLorentzianEPRL(E_c2)
+    loc_c2 = extract_local_maps(lat_c2)
+    W_c2, _, _, _ = compute_W_k0(lat_c2, loc_c2, g_ref)
+    D_c2 = build_weyl_rep(np.diag([1.0, 1.0, -1.0, -1.0]))
+    c2_inv_err = float(np.linalg.norm(D_c2.T @ W_c2 @ D_c2 - W_c2) / np.linalg.norm(W_c2))
+    p_x0 = np.array([1.0, 1.0, 0.0, 0.0])
+    hp_c2, hx_c2 = make_tt_modes(p_x0)
+    ebp_c2 = weyl_to_eb10(linearized_eh_and_curv(hp_c2, p_x0)[3])
+    ebx_c2 = weyl_to_eb10(linearized_eh_and_curv(hx_c2, p_x0)[3])
+    M2_c2 = np.array([[ebp_c2.conj() @ W_c2 @ ebp_c2, ebp_c2.conj() @ W_c2 @ ebx_c2],
+                      [ebx_c2.conj() @ W_c2 @ ebp_c2, ebx_c2.conj() @ W_c2 @ ebx_c2]])
+    c2_biref = float(2.0 * (np.linalg.eigvalsh(M2_c2.imag)[1] - np.linalg.eigvalsh(M2_c2.imag)[0]))
+    assert c2_inv_err < 1e-9 and c2_biref > 100.0
     print(f"  [4a] Rep-theory check: dim(SO^+(1,3)-inv Weyl forms)={dim_lor} (only I_C2, I_CP: signature (5,5)), dim(SO(3)-inv)={dim_so3}")
     print(f"       Exact active-boost covariance (eta=0.4): ||W(E1 Lam^T) - D(Lam)^T W(E1) D(Lam)||/||W|| = {cov_err:.3e}")
-    print(f"       Kuhn O(3) no-go check: S_3-symmetric Kuhn tet {{e0,e1+e2,e3}} has exact n^2 = +2*tau^2 > 0 (timelike)  [PASS]")
+    print(f"       Kuhn O(3) classification: S_3 tet {{e0,e1+e2,e3}} has n^2=+2*tau^2>0 (order>=3/reflections impossible); "
+          f"sharp C_2 Kuhn achieves W-inv={c2_inv_err:.2e} but x-axis biref={c2_biref:.1f} [PASS]")
 
     # 4b. Kuhn family: homogeneous scaling refinement, E1->E2 interpolation, and shape/shear/aspect variations
     def summarize_kuhn(label, E_mat, prebuilt=None):
@@ -2207,10 +2232,15 @@ def run_module_4(E1, E2, lat1, loc1, lat2, loc2):
             assert abs(e_re[1] - e_re[0]) < 1e-10 and abs(2 * (e_im[1] - e_im[0])) < 1e-10 and e_re[0] > 1.0
         print(f"       D4_S3 GW ({dnm:13s}): eig(Re w)=({e_re[0]:.4f},{e_re[1]:.4f}) [diff={e_re[1]-e_re[0]:.2e}] | "
               f"eig(-2 Im w)=({-2*e_im[1]:+.4f},{-2*e_im[0]:+.4f}) [biref={2*(e_im[1]-e_im[0]):.2e}]")
-    # Assert exact x=y=z equivalence!
+    # Assert exact x=y=z equivalence and exact proper C_3 invariance of full 10x10 complex W!
     for j in [1, 2]:
         assert np.max(np.abs(axis_eigs[j][0] - axis_eigs[0][0])) < 1e-10
         assert np.max(np.abs(axis_eigs[j][1] - axis_eigs[0][1])) < 1e-10
+    P_c3 = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [0, 1, 0, 0]], float)
+    D_c3 = build_weyl_rep(P_c3)
+    c3_err = float(np.linalg.norm(D_c3.T @ Wp_d4 @ D_c3 - Wp_d4) / np.linalg.norm(Wp_d4))
+    assert c3_err < 1e-11
+    print(f"       D4_S3 exact proper C_3 invariance of full 10x10 complex W(0.2375): rel_err={c3_err:.2e}")
 
     # Second D4_S3 shape parameter (tau=0.10, c=1.6)
     d4b = make_d4_s3_general(tau=0.10, c=1.6)

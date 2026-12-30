@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000997 (Revision 1):
+Verification script for PC-000997 (Revision 2):
 Explosion mechanisms behind the diversity of thermonuclear supernovae.
 
 Self-contained (Python 3 stdlib, numpy, scipy only; no network calls).
 Verifies:
   1. Official AME2020 nuclear energy releases (including 40Ca, 54Fe, 56Fe, 58Ni, 62Ni)
-     and Theorem 3 zero-EC charge-conservation 58Ni ceiling vs. SNR 3C 397 & SN 2021aefx.
+     and Theorem 3 zero-EC charge-conservation 58Ni bound M(58Ni)/M_NSE <= 29 * eta_0
+     for a uniformly mixed progenitor (crediting Timmes, Brown, & Truran 2003, Eqs. 1, 2,
+     4, 5), including both CNO-derived 22Ne and inherited 56Fe plus minor neutron-rich
+     isotopes across modern (Asplund et al. 2009, 2021) and pre-Asplund (Grevesse & Sauval
+     1998; Anders & Grevesse 1989) solar abundance scales, vs. SNR 3C 397 & SN 2021aefx.
   2. Cancellation-free TOV + Salpeter-Coulomb CO white dwarf structure & M_EC,crit / M_Ch,GR.
   3. Exact 3D potential-theoretic Riesz-2 variational theorems:
        - Theorem 1A (universal 3D lower bound I >= 1/(3 pi), closed-form Phi_*(u), 3D clumpy check)
        - Theorem 1B (exact sharp finite-f_Ni lower bound I_inner >= (9/(40 pi)) H(f_Ni^{1/3})
-         for f_Ni in (0, 1/4] proved analytically and numerically up to f_* = 0.3083, uniquely
-         minimized by the uniform sphere; also verifies that 2-sphere mixtures beat the uniform
-         sphere for large f_Ni >= 0.70, and reproduces the exact reviewer finite-f_Ni check)
+         for f_Ni in (0, 1/4] proved analytically and numerically up to f_* = 0.30836
+         (valid on [0, f) for all f_Ni <= 0.3083), uniquely minimized by the uniform sphere;
+         also verifies that 2-sphere mixtures beat the uniform sphere for large f_Ni >= 0.70,
+         and reproduces the exact reviewer finite-f_Ni check)
        - Theorem 1C (central electron-capture hole bound I_shell >= (1-f_EC)(4-f_EC)/(12 pi))
        - Explicit unboundedness above of I at fixed (M_ej, E_kin) (no upper bound on t_0 from Thm 1)
        - Theorem 2 full nucleosynthetic hierarchy of lower bounds (DDC25 E_kin=1.18, Si/S/Ca IME mix,
@@ -102,6 +107,84 @@ def q_values_CO(X_C=0.5):
         'Ni': q_Ni, 'Si': q_Si, 'S': q_S, 'Ca': q_Ca, 'IME': q_IME,
         '54Fe': q_54Fe, '56Fe': q_56Fe, '58Ni': q_58Ni, '62Ni': q_62Ni,
         'Cburn': q_Cburn, 'He_Ca': q_He_Ca, 'He_Ni': q_He_Ni,
+    }
+
+# =============================================================================
+# Block 1 Helper: Total Initial Neutron Excess eta_0 Across Solar Scales
+# (Timmes, Brown, & Truran 2003, Eqs. 1, 2, 3, 4, 5; Asplund+2009/2021;
+#  Grevesse & Sauval 1998; Anders & Grevesse 1989)
+# =============================================================================
+# Solar-system isotopic fractions (by number) from Asplund et al. (2009, Table 3)
+# entries: (Z, A, exact atomic mass in u, isotopic number fraction)
+SOLAR_ISOTOPES = {
+    'H':  [(1, 1, 1.007825, 0.99998), (1, 2, 2.014102, 0.00002)],
+    'He': [(2, 3, 3.016029, 0.000166), (2, 4, 4.002603, 0.999834)],
+    'C':  [(6, 12, 12.0000, 0.988938), (6, 13, 13.0034, 0.011062)],
+    'N':  [(7, 14, 14.0031, 0.99771), (7, 15, 15.0001, 0.00229)],
+    'O':  [(8, 16, 15.9949, 0.997621), (8, 17, 16.9991, 0.000379), (8, 18, 17.9992, 0.002000)],
+    'Ne': [(10, 20, 19.9924, 0.929431), (10, 21, 20.9938, 0.002228), (10, 22, 21.9914, 0.068341)],
+    'Na': [(11, 23, 22.9898, 1.0)],
+    'Mg': [(12, 24, 23.9850, 0.7899), (12, 25, 24.9858, 0.1000), (12, 26, 25.9826, 0.1101)],
+    'Al': [(13, 27, 26.9815, 1.0)],
+    'Si': [(14, 28, 27.9769, 0.922297), (14, 29, 28.9765, 0.046832), (14, 30, 29.9738, 0.030872)],
+    'P':  [(15, 31, 30.9738, 1.0)],
+    'S':  [(16, 32, 31.9721, 0.9493), (16, 33, 32.9715, 0.0076), (16, 34, 33.9679, 0.0429), (16, 36, 35.9671, 0.0002)],
+    'Cl': [(17, 35, 34.9689, 0.7578), (17, 37, 36.9659, 0.2422)],
+    'Ar': [(18, 36, 35.9675, 0.845946), (18, 38, 37.9627, 0.153808), (18, 40, 39.9624, 0.000246)],
+    'K':  [(19, 39, 38.9637, 0.93132), (19, 40, 39.9640, 0.00147), (19, 41, 40.9618, 0.06721)],
+    'Ca': [(20, 40, 39.9626, 0.96941), (20, 42, 41.9586, 0.00647), (20, 43, 42.9588, 0.00135),
+           (20, 44, 43.9555, 0.02086), (20, 48, 47.9525, 0.00187)],
+    'Ti': [(22, 46, 45.9526, 0.0825), (22, 47, 46.9518, 0.0744), (22, 48, 47.9479, 0.7372),
+           (22, 49, 48.9479, 0.0541), (22, 50, 49.9448, 0.0518)],
+    'Cr': [(24, 50, 49.9460, 0.04345), (24, 52, 51.9405, 0.83789), (24, 53, 52.9407, 0.09501), (24, 54, 53.9389, 0.02365)],
+    'Mn': [(25, 55, 54.9380, 1.0)],
+    'Fe': [(26, 54, 53.9396, 0.05845), (26, 56, 55.9349, 0.91754), (26, 57, 56.9354, 0.02119), (26, 58, 57.9333, 0.00282)],
+    'Co': [(27, 59, 58.9332, 1.0)],
+    'Ni': [(28, 58, 57.9353, 0.680769), (28, 60, 59.9308, 0.262231), (28, 61, 60.9311, 0.011399),
+           (28, 62, 61.9283, 0.036345), (28, 64, 63.9280, 0.009256)],
+}
+
+def compute_wd_eta0_from_solar(log_eps, dHe=0.0, dZ=0.0):
+    """
+    Compute exact CO WD initial neutron excess eta_0 = 1 - 2 Y_{e,0} = sum_i ((N_i - Z_i)/A_i) X_{i,0}
+    for a uniformly mixed progenitor whose CNO nuclei convert to 22Ne during core H/He burning
+    (Timmes, Brown, & Truran 2003, Eqs. 3-5), while inherited 56Fe and all minor metals retain
+    their initial isotopic abundances.
+    """
+    le = dict(log_eps)
+    le['He'] += dHe
+    for el in le:
+        if el not in ('H', 'He'):
+            le[el] += dZ
+    N_el = {el: 10.0**(val - 12.0) for el, val in le.items()}
+    M_solar = sum(sum(N_el[el] * frac * M_a for (_, _, M_a, frac) in SOLAR_ISOTOPES[el]) for el in N_el)
+    A_tot = sum(sum(N_el[el] * frac * A for (_, A, _, frac) in SOLAR_ISOTOPES[el]) for el in N_el)
+    X_H = sum(N_el['H'] * frac * M_a for (_, _, M_a, frac) in SOLAR_ISOTOPES['H']) / M_solar
+    Y_He = sum(N_el['He'] * frac * M_a for (_, _, M_a, frac) in SOLAR_ISOTOPES['He']) / M_solar
+    Z_sol = 1.0 - X_H - Y_He
+
+    # Baryon-conserving CO WD nucleon-mass fractions (X_i = A_i Y_i, sum X_i = 1)
+    X_22Ne_CNO = 22.0 * (N_el['C'] + N_el['N'] + N_el['O']) / A_tot
+    X_56Fe = 56.0 * (N_el['Fe'] * 0.91754) / A_tot
+    eta_22 = X_22Ne_CNO / 11.0
+    eta_56 = X_56Fe / 14.0
+    eta_other = 0.0
+    for el in SOLAR_ISOTOPES:
+        if el in ('H', 'He', 'C', 'N', 'O'):
+            continue
+        for (Z_i, A_i, _, frac) in SOLAR_ISOTOPES[el]:
+            if el == 'Fe' and A_i == 56:
+                continue
+            eta_other += (A_i - 2 * Z_i) * N_el[el] * frac / A_tot
+    eta_22_56 = eta_22 + eta_56
+    eta_tot = eta_22_56 + eta_other
+    return {
+        'Z_sol': Z_sol, 'X_22Ne': X_22Ne_CNO, 'X_56Fe': X_56Fe,
+        'eta_22': eta_22, 'eta_56': eta_56, 'eta_22_56': eta_22_56,
+        'eta_other': eta_other, 'eta_tot': eta_tot,
+        'b_22': 29.0 * eta_22, 'b_56': 29.0 * eta_56,
+        'b_22_56': 29.0 * eta_22_56, 'b_other': 29.0 * eta_other,
+        'b_tot': 29.0 * eta_tot,
     }
 
 # =============================================================================
@@ -642,7 +725,7 @@ def run_ddt_or_def(rho_c=2.5e9, rho_tr=2.0e7, alpha_def=0.045, N=180, t_end=35.0
 def main():
     t0_wall = time.time()
     print("=" * 84)
-    print("PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES")
+    print("PC-000997 VERIFICATION SUITE (REV 2): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES")
     print("=" * 84)
 
     # -------------------------------------------------------------------------
@@ -667,23 +750,104 @@ def main():
     assert abs(qv50['56Fe'] * M_sun / 1e51 - 1.7924) < 2e-4
     assert qv50['56Fe'] > qv50['62Ni'] > qv50['54Fe'] > qv50['58Ni'] > qv50['Ni'] > qv50['Ca'] > qv50['IME']
 
-    X22_solar = 0.015
-    ni58_ceil_solar = (29.0 / 11.0) * X22_solar
-    print(f"  Zero-EC ceiling (Theorem 3): M_58Ni/M_NSE <= (29/11)*X_22Ne = {ni58_ceil_solar:.4f} "
-          f"at X_22Ne={X22_solar:.3f} (Z=Z_sun)")
-    # SNR 3C 397 (Yamaguchi+2015, arXiv:1502.04255): Ni/Fe = 0.11-0.24 by mass
+    # Theorem 3 (crediting Timmes, Brown, & Truran 2003, ApJ 590, L83, Eqs. 1, 2, 4, 5):
+    # Exact algebraic check of Timmes+2003 Eqs. (1), (2), (4), (5) for uniformly mixed progenitor:
+    X22_fid = 0.015
+    X56_fid = 0.0013
+    Ye0_fid = (10.0 / 22.0) * X22_fid + (26.0 / 56.0) * X56_fid + 0.5 * (1.0 - X22_fid - X56_fid)  # TBT03 Eq. (4)
+    X56Ni_tbt2 = 58.0 * Ye0_fid - 28.0                                                             # TBT03 Eq. (2)
+    eta0_fid = 1.0 - 2.0 * Ye0_fid
+    eta0_fid_sum = X22_fid / 11.0 + X56_fid / 14.0
+    assert abs(eta0_fid - eta0_fid_sum) < 1e-15
+    ni58_ceil_fid = 29.0 * eta0_fid
+    assert abs((1.0 - X56Ni_tbt2) - ni58_ceil_fid) < 1e-14
+    assert abs(ni58_ceil_fid - ((29.0 / 11.0) * X22_fid + (29.0 / 14.0) * X56_fid)) < 1e-14
+    ni58_part_22 = (29.0 / 11.0) * X22_fid
+    ni58_part_56 = (29.0 / 14.0) * X56_fid
+    print("\n  Theorem 3 zero-EC charge-conservation bound (Timmes, Brown, & Truran 2003, Eqs. 1, 2, 4, 5):")
+    print("    Uniformly mixed progenitor: M(58Ni)/M_NSE <= 29*eta_0 = (29/11)*X(22Ne) + (29/14)*X(56Fe) + 29*eta_other")
+    print(f"    Fiducial solar (X(22Ne)={X22_fid:.3f}, X(56Fe)={X56_fid:.4f}): "
+          f"eta_0={eta0_fid:.6f} (Y_e,0={Ye0_fid:.6f})")
+    print(f"      -> 29*eta(22Ne+56Fe) = {ni58_ceil_fid:.5f} "
+          f"[partial 22Ne term={ni58_part_22:.5f} + inherited 56Fe term={ni58_part_56:.5f}]")
+
+    # Self-consistent solar abundance compilations (Asplund+2009, Asplund+2021, GS98, AG89)
+    a09_phot = {
+        'H': 12.00, 'He': 10.93, 'C': 8.43, 'N': 7.83, 'O': 8.69, 'Ne': 7.93,
+        'Na': 6.24, 'Mg': 7.60, 'Al': 6.45, 'Si': 7.51, 'P': 5.41, 'S': 7.12,
+        'Cl': 5.50, 'Ar': 6.40, 'K': 5.03, 'Ca': 6.34, 'Ti': 4.95, 'Cr': 5.64,
+        'Mn': 5.43, 'Fe': 7.50, 'Co': 4.99, 'Ni': 6.22,
+    }
+    a21_phot = {
+        'H': 12.00, 'He': 10.914, 'C': 8.46, 'N': 7.83, 'O': 8.69, 'Ne': 8.06,
+        'Na': 6.22, 'Mg': 7.55, 'Al': 6.43, 'Si': 7.51, 'P': 5.41, 'S': 7.12,
+        'Cl': 5.31, 'Ar': 6.38, 'K': 5.07, 'Ca': 6.30, 'Ti': 4.97, 'Cr': 5.62,
+        'Mn': 5.42, 'Fe': 7.46, 'Co': 4.94, 'Ni': 6.20,
+    }
+    gs98_phot = {
+        'H': 12.00, 'He': 10.93, 'C': 8.52, 'N': 7.92, 'O': 8.83, 'Ne': 8.08,
+        'Na': 6.33, 'Mg': 7.58, 'Al': 6.47, 'Si': 7.55, 'P': 5.45, 'S': 7.33,
+        'Cl': 5.50, 'Ar': 6.40, 'K': 5.12, 'Ca': 6.36, 'Ti': 5.02, 'Cr': 5.67,
+        'Mn': 5.39, 'Fe': 7.50, 'Co': 4.92, 'Ni': 6.25,
+    }
+    ag89_met = {
+        'H': 12.00, 'He': 10.99, 'C': 8.56, 'N': 8.05, 'O': 8.93, 'Ne': 8.09,
+        'Na': 6.33, 'Mg': 7.58, 'Al': 6.47, 'Si': 7.55, 'P': 5.45, 'S': 7.21,
+        'Cl': 5.50, 'Ar': 6.56, 'K': 5.12, 'Ca': 6.36, 'Ti': 4.99, 'Cr': 5.67,
+        'Mn': 5.39, 'Fe': 7.51, 'Co': 4.92, 'Ni': 6.25,
+    }
+    ag89_phot = dict(ag89_met, Fe=7.67)
+    solar_scales = [
+        ("Asplund+2009 photosphere",        compute_wd_eta0_from_solar(a09_phot)),
+        ("Asplund+2009 protosolar",         compute_wd_eta0_from_solar(a09_phot, dHe=0.05, dZ=0.04)),
+        ("Asplund+2021 photosphere",        compute_wd_eta0_from_solar(a21_phot)),
+        ("Asplund+2021 protosolar",         compute_wd_eta0_from_solar(a21_phot, dHe=0.070, dZ=0.064)),
+        ("Grevesse & Sauval 1998 phot",     compute_wd_eta0_from_solar(gs98_phot)),
+        ("Anders & Grevesse 1989 (met Fe)", compute_wd_eta0_from_solar(ag89_met)),
+        ("Anders & Grevesse 1989 (phot Fe)",compute_wd_eta0_from_solar(ag89_phot)),
+    ]
+    print(f"    {'Solar abundance compilation':33s} {'Z_sol':>6s} {'X_22Ne':>7s} {'X_56Fe':>7s} "
+          f"{'29e_22':>7s} {'29e_56':>7s} {'22+56':>7s} {'other':>7s} {'29*eta0':>8s}")
+    sc_map = {}
+    for sname, s in solar_scales:
+        sc_map[sname] = s
+        print(f"    {sname:33s} {s['Z_sol']:6.4f} {s['X_22Ne']:7.5f} {s['X_56Fe']:7.5f} "
+              f"{s['b_22']:7.5f} {s['b_56']:7.5f} {s['b_22_56']:7.5f} {s['b_other']:7.5f} {s['b_tot']:8.5f}")
+    # Verify exact reproduction of Timmes, Brown, & Truran (2003, Eq. 5) coefficient 0.057 on AG89
+    assert abs(sc_map["Anders & Grevesse 1989 (met Fe)"]['b_22_56'] - 0.0567) < 3e-4
+    assert abs(sc_map["Anders & Grevesse 1989 (phot Fe)"]['b_22_56'] - 0.0577) < 3e-4
+    assert abs(ni58_ceil_fid - 0.04224) < 5e-5
+    b_proto_lo = sc_map["Asplund+2009 protosolar"]['b_tot']
+    b_proto_hi = sc_map["Asplund+2021 protosolar"]['b_tot']
+    b_ag89_met = sc_map["Anders & Grevesse 1989 (met Fe)"]['b_tot']
+    b_ag89_phot = sc_map["Anders & Grevesse 1989 (phot Fe)"]['b_tot']
+    assert abs(b_proto_lo - 0.04130) < 5e-5 and abs(b_proto_hi - 0.04419) < 5e-5
+
+    # SNR 3C 397 (Yamaguchi+2015, arXiv:1502.04255): Ni/Fe = 0.11-0.24 by mass (Table 1 also Cr/Fe=0.027, Mn/Fe=0.025)
     r_3c397_lo = 0.11 / (1.0 + 0.11)
     r_3c397_hi = 0.24 / (1.0 + 0.24)
-    print(f"  SNR 3C 397 (Yamaguchi+2015, Ni/Fe in [0.11, 0.24]): M_58Ni/M_NSE in [{r_3c397_lo:.4f}, {r_3c397_hi:.4f}] "
-          f"-> {r_3c397_lo/ni58_ceil_solar:.2f}-{r_3c397_hi/ni58_ceil_solar:.2f}x solar-Z zero-EC ceiling")
+    r_3c397_ige_lo = 0.11 / (1.0 + 0.11 + 0.025 + 0.027)
+    r_3c397_ige_hi = 0.24 / (1.0 + 0.24 + 0.025 + 0.027)
+    print(f"  SNR 3C 397 (Yamaguchi+2015, Ni/Fe in [0.11, 0.24]): M(58Ni)/M_NSE in [{r_3c397_lo:.4f}, {r_3c397_hi:.4f}]")
+    print(f"    -> vs fiducial 22Ne+56Fe ({ni58_ceil_fid:.4f}): {r_3c397_lo/ni58_ceil_fid:.2f}-{r_3c397_hi/ni58_ceil_fid:.2f}x")
+    print(f"    -> vs modern protosolar total ({b_proto_lo:.4f}-{b_proto_hi:.4f}): "
+          f"{r_3c397_lo/b_proto_hi:.2f}-{r_3c397_hi/b_proto_lo:.2f}x "
+          f"(AG89 {b_ag89_met:.4f}-{b_ag89_phot:.4f}: {r_3c397_lo/b_ag89_phot:.2f}-{r_3c397_hi/b_ag89_met:.2f}x)")
+    print(f"    -> incl. Table 1 Cr/Fe=0.027, Mn/Fe=0.025: M(58Ni)/M_IGE in [{r_3c397_ige_lo:.4f}, {r_3c397_ige_hi:.4f}] "
+          f"({r_3c397_ige_lo/ni58_ceil_fid:.2f}-{r_3c397_ige_hi/ni58_ceil_fid:.2f}x fiducial; "
+          f"{r_3c397_ige_lo/b_proto_hi:.2f}-{r_3c397_ige_hi/b_proto_lo:.2f}x modern protosolar)")
     # SN 2021aefx (DerKacy+2023, arXiv:2301.03647): model-inferred ~0.06 Msun stable Ni, normal M_56Ni ~ 0.60-0.65 Msun
     r_21aefx_hi = 0.060 / 0.660
     r_21aefx_lo = 0.060 / 0.760
-    print(f"  SN 2021aefx (DerKacy+2023, M_58Ni~0.06, M_NSE in [0.66, 0.76] Msun): M_58Ni/M_NSE in [{r_21aefx_lo:.4f}, {r_21aefx_hi:.4f}] "
-          f"-> requires Z >= {r_21aefx_lo/ni58_ceil_solar:.2f}-{r_21aefx_hi/ni58_ceil_solar:.2f} Z_sun without EC")
-    assert ni58_ceil_solar < 0.040
-    assert r_3c397_lo > 2.5 * ni58_ceil_solar
-    assert r_21aefx_lo > 1.99 * ni58_ceil_solar
+    print(f"  SN 2021aefx (DerKacy+2023, M_58Ni~0.06, M_NSE in [0.66, 0.76] Msun): M(58Ni)/M_NSE in [{r_21aefx_lo:.4f}, {r_21aefx_hi:.4f}]")
+    print(f"    -> vs fiducial 22Ne+56Fe ({ni58_ceil_fid:.4f}): {r_21aefx_lo/ni58_ceil_fid:.2f}-{r_21aefx_hi/ni58_ceil_fid:.2f}x")
+    print(f"    -> vs modern protosolar total ({b_proto_lo:.4f}-{b_proto_hi:.4f}): "
+          f"{r_21aefx_lo/b_proto_hi:.2f}-{r_21aefx_hi/b_proto_lo:.2f}x "
+          f"(AG89 {b_ag89_met:.4f}-{b_ag89_phot:.4f}: {r_21aefx_lo/b_ag89_phot:.2f}-{r_21aefx_hi/b_ag89_met:.2f}x)")
+    assert 0.042 < ni58_ceil_fid < 0.0425
+    assert r_3c397_lo > 2.34 * ni58_ceil_fid and r_3c397_lo > 2.24 * b_proto_hi
+    assert r_3c397_ige_lo > 2.24 * ni58_ceil_fid and r_3c397_ige_lo > 2.14 * b_proto_hi
+    assert r_21aefx_lo > 1.86 * ni58_ceil_fid and r_21aefx_lo > 1.78 * b_proto_hi
 
     # -------------------------------------------------------------------------
     # BLOCK 2: Cancellation-Free TOV + Salpeter-Coulomb CO WD Structure
@@ -771,20 +935,28 @@ def main():
         dg0 = dH_da(y0) / (6.0 * y0**2 * g0)
         return np.sqrt(1.5) - (g0 + dg0 * (1.0 - t0))
     f_tang = brentq(gap_at_1, 0.25, 0.40, xtol=1e-12)
-    def dpsi_dwA_0(f):
-        y0 = f**(1.0/3.0)
-        return 1.5 / y0**2 - 2.0 * H_unif(y0) - (1.0 - f) * dH_da(y0) / (3.0 * y0**2)
-    f_star = brentq(dpsi_dwA_0, 0.20, 0.40, xtol=1e-12)
+    def dpsi_dwA_exact(wA, f):
+        ft = (f - wA) / (1.0 - wA)
+        a = ft**(1.0/3.0)
+        dH_dt = dH_da(a) / (3.0 * a**2)
+        return (ft**(-2.0/3.0) * (1.5 * (1.0 - 2.0 * wA) + (1.0 - f) * wA / (f - wA))
+                - (1.0 - f) * dH_dt - 2.0 * (1.0 - wA) * H_unif(a))
+    f_star = brentq(lambda f: dpsi_dwA_exact(0.0, f), 0.20, 0.40, xtol=1e-12)
+    # Verify dPsi/dwA > 0 on the ENTIRE interval w_A in [0, f) (not only at w_A=0) for all f <= 0.3083 < f_star
+    for f_mon in [0.01, 0.10, 0.25, 0.30, 0.3083]:
+        w_chk = np.linspace(0.0, f_mon * 0.9995, 500)
+        min_dp = min(dpsi_dwA_exact(float(w), f_mon) for w in w_chk)
+        assert min_dp > 0.0
     # Check analytic 1/4 bound directly
     rhs_quarter = 1.5 * 0.25**(-2.0/3.0) + (4.0/15.0) * 0.75 * 0.25**(-1.0/3.0) - 4.0
     print(f"  Thm 1B (exact finite-f_Ni): H(a) closed vs quad max err={max_H_err:.2e}; "
           f"analytic domain f<=1/4 (dPsi/dwA>={rhs_quarter:+.4f}, L_1/4(1) gap={gap_at_1(0.25):+.6f}); "
-          f"exact proof thresholds f_*={f_star:.4f}, f_tang={f_tang:.4f}")
+          f"exact proof thresholds f_*={f_star:.5f} (dPsi/dwA>0 on [0,f) for f<=0.3083), f_tang={f_tang:.4f}")
     assert max_H_err < 1e-13 and rhs_quarter > 0.09 and gap_at_1(0.25) > 0.005
 
     # Verify finite-f_Ni Theorem 1B over 250 random Choquet monotone radial profiles (including spikes & halos)
     R_ch_b = np.geomspace(0.05, 8.0, 16)
-    for f_chk in [0.01, 0.08 / M_Ch_3e9, 0.15, 0.25, 0.308]:
+    for f_chk in [0.01, 0.08 / M_Ch_3e9, 0.15, 0.25, 0.3083]:
         bnd_1b = I_unif_inner_exact(f_chk)
         min_1b = 1e9
         for _ in range(50):
@@ -793,12 +965,15 @@ def main():
             if v < min_1b:
                 min_1b = v
         assert min_1b >= bnd_1b - 1e-10
-    # Verify that for large f_Ni (e.g. f=0.80), a 2-sphere monotone profile beats the uniform sphere!
+    # Verify that for large f_Ni >= 0.70 (e.g. f=0.70 and f=0.80), 2-sphere monotone profiles beat the uniform sphere!
+    I_u_070 = I_unif_inner_exact(0.70)
+    I_2s_070 = eval_I_inner_choquet_exact([0.001, 0.999], [0.30, 1.0], 0.70)
     I_u_080 = I_unif_inner_exact(0.80)
     I_2s_080 = eval_I_inner_choquet_exact([0.01, 0.99], [0.50, 1.0], 0.80)
-    print(f"  Thm 1B verified across 250 random monotone profiles for f_Ni <= 0.308; "
-          f"at f_Ni=0.80, 2-sphere ({I_2s_080:.6f}) < uniform ({I_u_080:.6f}), showing uniform optimality ends at large f_Ni.")
-    assert I_2s_080 < I_u_080
+    print(f"  Thm 1B verified across 250 random monotone profiles for f_Ni <= 0.3083; "
+          f"at f_Ni=0.70, 2-sphere ({I_2s_070:.6f}) < uniform ({I_u_070:.6f}) and "
+          f"at f_Ni=0.80, 2-sphere ({I_2s_080:.6f}) < uniform ({I_u_080:.6f}).")
+    assert I_2s_070 < I_u_070 and I_2s_080 < I_u_080
 
     # 3c. Theorem 1C central-hole bound across 160 random Choquet monotone profiles
     R_ch = np.geomspace(0.05, 6.0, 20)
@@ -978,6 +1153,10 @@ def main():
         assert abs(res_t['t0_str'] - k1_t0) < 2.0  # within 2 d (conservative positive offset +0.8 to +1.6 d)
 
     # Published M_Ch benchmarks: W7 (Jeffery 1999) and Blondin/Dessart DDC (Blondin+2013/2017; Sharon+2025 Table 2)
+    # Note: In Sharon, Kushnir, & Wygoda (2025, arXiv:2407.06859, Table 2), the 8 DDC data rows are sorted by ascending
+    # L_p (0.28..1.81e43 erg/s, corresponding to DDC25, DDC22, DDC20, DDC17, DDC15, DDC10, DDC6, DDC0 of Blondin+2017
+    # Table 1), while the name column was printed in lexicographic order; matching by (L_p, M_56Ni) gives:
+    # DDC25 -> 54.60 d, DDC20 -> 44.33 d, DDC17 -> 41.64 d, DDC15 -> 40.12 d, DDC10 -> 39.04 d, DDC6 -> 38.22 d, DDC0 -> 36.87 d.
     E_W7 = 6.0 * 1.38 * M_sun * (2724e5)**2 / 1e51  # Jeffery 1999 equivalent-exponential v_e=2724 km/s
     I_W7 = I_from_t0_days(1.38, E_W7, 40.74)
     print(f"  M_Ch W7 benchmark (Nomoto+1984; Jeffery 1999): M=1.38, E={E_W7:.3f} foe, t0=40.74 d -> I_eff={I_W7:.4f} "
@@ -985,8 +1164,8 @@ def main():
     ddc_pub = [
         ('DDC25', 1.41, 1.18, 0.117, 54.60, 8.0e6),
         ('DDC20', 1.41, 1.38, 0.300, 44.33, 1.3e7),
-        ('DDC15', 1.41, 1.47, 0.510, 39.04, 2.0e7),
-        ('DDC10', 1.41, 1.48, 0.620, 38.22, 2.5e7),
+        ('DDC15', 1.41, 1.47, 0.510, 40.12, 2.0e7),
+        ('DDC10', 1.41, 1.48, 0.620, 39.04, 2.5e7),
         ('DDC0',  1.41, 1.56, 0.860, 36.87, 4.5e7),
     ]
     print("  M_Ch DDT vs. Blondin+2013/2017 & Sharon+2025 (DDC series, M_tot=1.41 Msun):")
@@ -1055,11 +1234,11 @@ def main():
     sl_k20_z0 = np.log(30.47 / 33.24) / np.log(0.825 / 0.138)
     sl_ours_85_110 = np.log(our_bench[1.10]['t0_str'] / our_bench[0.85]['t0_str']) / np.log(our_bench[1.10]['M_Ni'] / our_bench[0.85]['M_Ni'])
     I_ddc25 = I_from_t0_days(1.41, 1.18, 54.60)
-    I_ddc10 = I_from_t0_days(1.41, 1.48, 38.22)
+    I_ddc10 = I_from_t0_days(1.41, 1.48, 39.04)
     sl_ddc_pub = decompose("Published DDC25->DDC10 (Blondin/SK25)",
                            1.41, 0.117, 1.18, I_ddc25, 54.60,
-                           1.41, 0.620, 1.48, I_ddc10, 38.22)
-    sl_pub_cross = np.log(38.22 / 34.4) / np.log(0.620 / 0.121)
+                           1.41, 0.620, 1.48, I_ddc10, 39.04)
+    sl_pub_cross = np.log(39.04 / 34.4) / np.log(0.620 / 0.121)
     print(f"  Published Sub-Ch (0.85->1.10 Msun) slopes: K20(Z=Zsun)={sl_k20_z1:+.4f}, K20(Z=0)={sl_k20_z0:+.4f}, Ours={sl_ours_85_110:+.4f}")
     print(f"  Published cross-regime (K20 0.85 Msun -> DDC10): dln t0/dln M_Ni = {sl_pub_cross:+.4f}")
     assert sl_k20_z1 < 0.0 and sl_ddc_pub < -0.15 and sl_pub_cross > 0.05
@@ -1076,19 +1255,19 @@ def main():
     print(f"\n  03fg-like M_Ch,GR={M_Ch_GR:.4f} Msun benchmarks at M_Ni=1.00 Msun (f_Ni={f_03fg:.4f}, |E_bind|={Eb_2e10:.4f} foe):")
     print(f"    Thm 1A lower bound (only a lower bound, E_min={E_min_03fg_50:.3f} foe): t0 >= {t0_03fg_1a_floor:.2f} d")
     print(f"    Prompt 1D M_Ch DDT hydro (rho_tr=1e8): M_Ni={rd_prompt['M_Ni']:.3f}, E_kin={rd_prompt['E_kin']:.3f}, I={rd_prompt['I_str']:.4f}, t0={rd_prompt['t0_str']:.2f} d")
-    print(f"    Model/profile benchmarks (NOT theorem upper bounds; observed 03fg-like t0 = 48-58 d in Sharon+2024):")
+    print(f"    Model/profile benchmarks (NOT theorem upper bounds; observed 03fg-like t0 = 48-58 d in Sharon, Kushnir, & Schinasi-Lemberg 2024):")
     print(f"      Hydro (E=1.45, I=0.150): {t0_03fg_hydro_cap:.2f} d | Zero-IME hydro-I (E={E_min_03fg_50:.3f}, I=0.150): {t0_03fg_zeroIME_hydroI:.2f} d")
     print(f"      Zero-IME exponential (exact I_exp={I_exp_724:.6f}): {t0_03fg_exp_50:.2f} d (50/50 C/O), {t0_03fg_exp_30:.2f} d (30/70 C/O) -- BOTH INSIDE 45-60 d!")
     assert 49.5 < t0_03fg_exp_50 < 50.5 and 52.5 < t0_03fg_exp_30 < 53.5
 
     # Sharon & Kushnir (2020, 2025) transition-region gap around M_Ni ~ 0.40-0.55 Msun
     # Observed (Sharon+2025 Table 1): M_Ni in [0.41, 0.55] -> t0 = 33.13-37.07 d (median ~33.6 d)
-    # Converged sCh (K20 1.0 Msun): t0=31.3 d; 1D DDC15-17 (Sharon+2025): t0=39.04-41.64 d
-    gap_pub = 39.04 - 31.3
+    # Converged sCh (K20 1.0 Msun): t0=31.3 d; 1D DDC15-17 (matched to Blondin+2017): t0=40.12-41.64 d
+    gap_pub = 40.12 - 31.3
     gap_ours = ddt_seq[2.0e7]['t0_str'] - our_bench[1.00]['t0_str']
     print(f"\n  Sharon & Kushnir (2020, 2025) transition-region gap at M_Ni ~ 0.4-0.55 Msun:")
     print(f"    Observed normal cluster (Sharon+2025 Table 1): t0 = 33.1-37.1 d")
-    print(f"    Published models: K20 sCh (31.3 d) vs. DDC15-17 (39.0-41.6 d) -> gap = {gap_pub:.1f} d")
+    print(f"    Published models: K20 sCh (31.3 d) vs. DDC15-17 (40.1-41.6 d) -> gap = {gap_pub:.1f} d")
     print(f"    Our 1D models:    sCh 1.0 Msun ({our_bench[1.00]['t0_str']:.2f} d) vs. DDT rtr=2e7 ({ddt_seq[2.0e7]['t0_str']:.2f} d) -> gap = {gap_ours:.2f} d")
 
     # Hybrid tension ("forbidden") quadrant mass-excess estimate (Thm 3 + 1D sub-M_Ch hydro ceiling)

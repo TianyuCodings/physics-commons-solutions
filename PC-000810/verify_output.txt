@@ -7,7 +7,7 @@ Davies (2015) Table 3 Ek     = 542.23 MW/K  (published: 542 MW/K; k_cmb=98.88 W/
 Davies (2015) Table 3 |Qs~|  = 1.6229e27 J/K  (published: 1.62e27 J/K)
 Hydrostatic pressure shift   = P_now(0)=367.19 GPa vs P_liq(0)=363.24 GPa (dP = -3.95 GPa)
 Recalescence energy residual = 1.00e-14 (< 1e-10 verified)
-Non-adiabatic IC excess dT   = 1.37 K | Pressure-work sensitivity = +4.25 K
+Non-adiabatic IC excess dT   = 1.37 K | Hydrostatic P-work int(aT*Ta*dP*dV)/C_cen = +1.17 K (Davies 2015 Table 4: Q_P+Q_PL=1.06 TW -> +26 Myr)
 
 Table 1A — Step-by-step parameter reconciliation for drho=0.6 static no-recalescence ceiling:
   Step 0 (Davies 2015: 4th-ord Tm, P_now, D15 adiabat, G21 Si):   60.9 K  (dTmFe=303.2 K, Tcmb0=4349 K)
@@ -188,82 +188,102 @@ Critical Conductivity Theorem (Q_cmb_post = 9.2 TW, drho=0.8, pure secular, Ej=0
   dT_3.5^min/d(dT) check: at k_crit-10: -0.134, at k_crit: -0.0001, at k_crit+10: +0.139
 
 ================================================================================
-SECTION 5: PILLAR 4 — COUPLED DB14 EVOLUTION (RECONCILED LEEDS & DAVIES 2015)
+SECTION 5: PILLAR 4 — COUPLED DB14 EVOLUTION (UNIFIED GROWTH LAW & ISOLATION)
 ================================================================================
-Table 5A — Reconciled Leeds + DB14 sweep (k=70, L=750, P_liq, Trad=2.50 Gyr, Qr0_m=15 TW):
-  Reproducing Wilson et al. (2025a) 77 K ceiling (drho=0.6) AND '>40 K -> <300 Ma' at 50-60 K,
-  directly contrasted with conserving recalescence (eta=1) on the EXACT SAME baseline:
-  Comp / Mode                 | dT(K) | tau_IC window (Ma) | r_rec(km) |   Qcmb0(TW) | T3.5(K) | Tcmb0(K)
-  drho=0.6 no-rec             |     0 |     590 -   690 Ma |      87.8 | 8.19 - 9.59 |    5266 |     4383
-  drho=0.6 no-rec             |    40 |     365 -   405 Ma |     821.1 | 8.53 - 9.44 |    5387 |     4383
-  drho=0.6 no-rec             |    50 |     290 -   315 Ma |     928.7 | 8.63 - 9.37 |    5433 |     4383
-  drho=0.6 no-rec             |    60 |     200 -   210 Ma |    1038.4 | 8.73 - 9.28 |    5491 |     4383
-  drho=0.6 no-rec             |    77 |      25 -    25 Ma |    1204.6 | 8.92 - 9.08 |    5607 |     4383
-  drho=0.6 rec(e=1)           |     0 |     650 -   770 Ma |     114.4 | 8.04 - 9.58 |    5226 |     4371
-  drho=0.6 rec(e=1)           |    40 |     510 -   585 Ma |     645.8 | 8.35 - 9.58 |    5285 |     4371
-  drho=0.6 rec(e=1)           |    50 |     475 -   540 Ma |     710.2 | 8.42 - 9.59 |    5301 |     4371
-  drho=0.6 rec(e=1)           |    60 |     440 -   495 Ma |     768.3 | 8.50 - 9.59 |    5317 |     4371
-  drho=0.6 rec(e=1)           |    80 |     370 -   410 Ma |     865.6 | 8.66 - 9.60 |    5350 |     4371
-  drho=0.6 rec(e=1)           |   100 |     295 -   320 Ma |     956.6 | 8.82 - 9.61 |    5386 |     4371
-  drho=0.6 rec(e=1)           |   120 |     220 -   235 Ma |    1034.6 | 8.99 - 9.63 |    5422 |     4371
-  drho=0.8 no-rec             |     0 |     665 -   805 Ma |      87.9 | 7.86 - 9.49 |    4876 |     4106
-  drho=0.8 no-rec             |    40 |     395 -   450 Ma |     853.8 | 8.14 - 9.17 |    5025 |     4106
-  drho=0.8 no-rec             |    50 |     300 -   325 Ma |     975.1 | 8.21 - 9.04 |    5092 |     4106
-  drho=0.8 no-rec             |    60 |     170 -   185 Ma |    1091.4 | 8.29 - 8.84 |    5176 |     4106
-  drho=0.8 no-rec             |    70 |      25 -    30 Ma |    1204.1 | 8.36 - 8.62 |    5281 |     4106
-  drho=0.8 rec(e=1)           |     0 |     790 -   980 Ma |      98.1 | 7.58 - 9.43 |    4798 |     4081
-  drho=0.8 rec(e=1)           |    40 |     650 -   775 Ma |     615.5 | 7.87 - 9.44 |    4855 |     4081
-  drho=0.8 rec(e=1)           |    50 |     615 -   725 Ma |     675.3 | 7.95 - 9.44 |    4871 |     4081
-  drho=0.8 rec(e=1)           |    60 |     575 -   675 Ma |     728.7 | 8.03 - 9.44 |    4886 |     4081
-  drho=0.8 rec(e=1)           |    80 |     505 -   580 Ma |     818.9 | 8.18 - 9.45 |    4919 |     4081
-  drho=0.8 rec(e=1)           |   100 |     430 -   485 Ma |     898.6 | 8.34 - 9.46 |    4953 |     4081
-  drho=0.8 rec(e=1)           |   120 |     355 -   395 Ma |     966.9 | 8.51 - 9.47 |    4989 |     4081
-  drho=1.0 no-rec             |     0 |     735 -   870 Ma |     116.9 | 7.79 - 9.27 |    4601 |     3894
-  drho=1.0 no-rec             |    40 |     415 -   460 Ma |     887.0 | 7.94 - 8.79 |    4775 |     3894
-  drho=1.0 no-rec             |    50 |     285 -   310 Ma |    1014.2 | 7.95 - 8.55 |    4860 |     3894
-  drho=1.0 no-rec             |    60 |     125 -   130 Ma |    1142.6 | 7.95 - 8.25 |    4976 |     3894
-  drho=1.0 no-rec             |    70 | --- INFEASIBLE ---
-  drho=1.0 rec(e=1)           |     0 |     935 -  1120 Ma |       5.2 | 7.44 - 8.87 |    4498 |     3859
-  drho=1.0 rec(e=1)           |    40 |     785 -   900 Ma |     598.4 | 7.72 - 8.87 |    4554 |     3859
-  drho=1.0 rec(e=1)           |    50 |     745 -   850 Ma |     652.5 | 7.79 - 8.88 |    4568 |     3859
-  drho=1.0 rec(e=1)           |    60 |     705 -   795 Ma |     705.7 | 7.87 - 8.88 |    4584 |     3859
-  drho=1.0 rec(e=1)           |    80 |     625 -   695 Ma |     791.2 | 8.02 - 8.88 |    4616 |     3859
-  drho=1.0 rec(e=1)           |   100 |     545 -   595 Ma |     866.5 | 8.18 - 8.88 |    4651 |     3859
-  drho=1.0 rec(e=1)           |   120 |     465 -   495 Ma |     935.1 | 8.36 - 8.89 |    4688 |     3859
-  [1 Myr step check: drho=0.8 no-rec at dT=50 K -> tau_IC = 298 Ma, r_rec = 969.7 km]
+Table 5A — UNIFIED Equilibrium Growth Law A (Cr_tab & Tc_eq_rev, dTm/dc != 0) on Reconciled Leeds
+  (k=70, L=750, P_liq, Trad=2.50 Gyr, Qr0_m=15 TW): pure recalescence vs. no-recalescence comparison
+  Comp     |  dT |       rec(eta=1) |  no-rec(comp-eq) | no-rec(stall-cl) | no-rec(FateB e=0) |  r_rec/r_eq/r_sc (km)
+  drho=0.6 |   0 |    650 -  770 Ma |    650 -  770 Ma |    650 -  770 Ma |     650 -  770 Ma |   114/  117/  114
+  drho=0.6 |  40 |    510 -  585 Ma |    440 -  500 Ma |    425 -  475 Ma |     405 -  460 Ma |   646/  771/  820
+  drho=0.6 |  50 |    475 -  540 Ma |    375 -  415 Ma |    350 -  380 Ma |     320 -  355 Ma |   710/  870/  931
+  drho=0.6 |  60 |    440 -  495 Ma |    305 -  335 Ma |    265 -  280 Ma |     230 -  245 Ma |   768/  952/ 1033
+  drho=0.6 |  77 |    380 -  420 Ma |    175 -  180 Ma |     85 -   95 Ma |      25 -   25 Ma |   855/ 1089/ 1207
+    [rec(eta=1) high-dT] 80K: 370-410 Ma (r=866 km) | 100K: 295-320 Ma (r=957 km) | 120K: 220-235 Ma (r=1035 km)
+  drho=0.8 |   0 |    790 -  980 Ma |    790 -  980 Ma |    790 -  980 Ma |     790 -  980 Ma |    98/   96/  102
+  drho=0.8 |  40 |    650 -  775 Ma |    570 -  670 Ma |    530 -  605 Ma |     485 -  560 Ma |   616/  752/  855
+  drho=0.8 |  50 |    615 -  725 Ma |    500 -  575 Ma |    430 -  480 Ma |     365 -  410 Ma |   675/  842/  972
+  drho=0.8 |  60 |    575 -  675 Ma |    425 -  480 Ma |    310 -  340 Ma |     220 -  230 Ma |   729/  920/ 1092
+    [rec(eta=1) high-dT] 80K: 505-580 Ma (r=819 km) | 100K: 430-485 Ma (r=899 km) | 120K: 355-395 Ma (r=967 km)
+  drho=1.0 |   0 |    935 - 1120 Ma |    935 - 1115 Ma |    935 - 1115 Ma |     935 - 1115 Ma |     5/  122/  118
+  drho=1.0 |  40 |    785 -  900 Ma |    675 -  785 Ma |    605 -  690 Ma |     530 -  615 Ma |   598/  743/  880
+  drho=1.0 |  50 |    745 -  850 Ma |    600 -  690 Ma |    485 -  530 Ma |     375 -  405 Ma |   652/  824/ 1017
+  drho=1.0 |  60 |    705 -  795 Ma |    520 -  590 Ma |    330 -  335 Ma |     160 -  165 Ma |   706/  899/ 1148
+    [rec(eta=1) high-dT] 80K: 625-695 Ma (r=791 km) | 100K: 545-595 Ma (r=866 km) | 120K: 465-495 Ma (r=935 km)
+  [Reviewer direct-swap check, drho=0.8 (Cr_tab/Tc_eq + r_sc): 0K: 790-980 Ma | 40K: 570-670 Ma | 50K: 505-585 Ma | 60K: 435-490 Ma]
+  [1 Myr unity check at dT=0 K, drho=0.8 (fv=5.82): rec(e=1) = 980 Ma vs no-rec(comp-eq) = 980 Ma (diff = 0 Myr)]
 
-Table 5B — Coupled Reconciled Leeds (drho=0.8, k=70, L=750, P_liq) across redistribution eta (Fate A vs Fate B):
+Table 5A-GL — Growth-Law Effect Isolated: Non-Depressing Growth Law B (Cr_pre & Tc_pre_rev, dTm/dc = 0)
+  Comparing rec_pre(eta=1) vs. no-rec_pre on Growth Law B AND quantifying the 0 K shift vs. Growth Law A:
+  Comp     |  dT |   rec_pre(eta=1) |       no-rec_pre |   0K shift (B - A) | r_rec_pre/r_sc (km)
+  drho=0.6 |   0 |    590 -  690 Ma |    590 -  690 Ma |     -60 to -80 Myr |    95 /    92
+  drho=0.6 |  40 |    450 -  510 Ma |    365 -  405 Ma |         ---        |   659 /   820
+  drho=0.6 |  50 |    415 -  465 Ma |    285 -  310 Ma |         ---        |   728 /   934
+  drho=0.6 |  60 |    380 -  420 Ma |    200 -  210 Ma |         ---        |   791 /  1038
+  drho=0.6 |  77 |    315 -  345 Ma |     20 -   25 Ma |         ---        |   884 /  1205
+  drho=0.8 |   0 |    670 -  805 Ma |    670 -  805 Ma |   -120 to -175 Myr |    89 /    88
+  drho=0.8 |  40 |    525 -  610 Ma |    395 -  445 Ma |         ---        |   641 /   859
+  drho=0.8 |  50 |    485 -  560 Ma |    300 -  325 Ma |         ---        |   709 /   975
+  drho=0.8 |  60 |    450 -  510 Ma |    170 -  185 Ma |         ---        |   770 /  1091
+  drho=1.0 |   0 |    735 -  870 Ma |    735 -  870 Ma |   -200 to -250 Myr |   115 /   117
+  drho=1.0 |  40 |    580 -  665 Ma |    415 -  460 Ma |         ---        |   634 /   887
+  drho=1.0 |  50 |    540 -  610 Ma |    285 -  315 Ma |         ---        |   703 /  1010
+  drho=1.0 |  60 |    500 -  565 Ma |    125 -  125 Ma |         ---        |   754 /  1146
+  [1 Myr check, drho=0.8 no-rec_pre at dT=50 K: tau_IC = 297 Ma, r_sc = 970.7 km]
+
+  Factor decomposition at drho=0.8, dT=60 K (from rec(e=1) 575-675 Ma to no-rec_pre 170-185 Ma):
+    (1) Omit thermal recalescence only (fixed Growth Law A):  575-675 -> 425-480 Ma  (-150 to -195 Myr; stays >300 Ma)
+    (2) Also omit fast-phase solute export (Fate B, eta=0):   425-480 -> 220-230 Ma  (-205 to -250 Myr; crosses <300 Ma at 60 K)
+    (3) Also switch Growth Law A -> B (omit dTm/dc in Cr):    220-230 -> 170-185 Ma  (-45 to -50 Myr; or -125 to -165 Myr with rec)
+
+Table 5B — Coupled Reconciled Leeds (drho=0.8, k=70, L=750, P_liq, UNIFIED Growth Law A) across eta:
    eta | dT=50K FateA tau | dT=50K FateB tau | dT=60K FateA tau | dT=60K FateB tau | r_rapid(60K)
-  0.00 |      620- 735 Ma |      365- 410 Ma |      590- 695 Ma |      220- 230 Ma |    1085.8 km
-  0.25 |      620- 730 Ma |      500- 575 Ma |      580- 680 Ma |      425- 480 Ma |     918.6 km
-  0.50 |      615- 730 Ma |      555- 650 Ma |      580- 680 Ma |      500- 580 Ma |     829.3 km
-  0.75 |      615- 730 Ma |      590- 695 Ma |      580- 680 Ma |      545- 640 Ma |     768.7 km
-  1.00 |      615- 725 Ma |      615- 725 Ma |      575- 675 Ma |      575- 675 Ma |     728.7 km
-  [Ref. no-rec (omits outer-shell dTm/dc in Cr, Leeds use_new_Cr=False): dT=50K -> 300-325 Ma (1Myr: 298 Ma); dT=60K -> 170-185 Ma]
+  0.00 |    620 -  735 Ma |    365 -  410 Ma |    590 -  695 Ma |    220 -  230 Ma |    1085.8 km
+  0.25 |    620 -  730 Ma |    500 -  575 Ma |    580 -  680 Ma |    425 -  480 Ma |     918.6 km
+  0.50 |    615 -  730 Ma |    555 -  650 Ma |    580 -  680 Ma |    500 -  580 Ma |     829.3 km
+  0.75 |    615 -  730 Ma |    590 -  695 Ma |    580 -  680 Ma |    545 -  640 Ma |     768.7 km
+  1.00 |    615 -  725 Ma |    615 -  725 Ma |    575 -  675 Ma |    575 -  675 Ma |     728.7 km
 
 Table 5C — Davies (2015) coupled DB14 baseline (drho=0.8, k=70, L=Tm*dS, Trad=2.30 Gyr, Qr0_m=13 TW):
-  Model                  | dT(K) |    fv | T0(K) | T3.5(K) | r_rec(km) | tau(Ma) |  Qcmb |  dTjmp
-  D15 no-rec (statP)     |     0 |  5.08 |  5959 |    5071 |       7.7 |     775 |  8.92 |   +0.0
-  D15 no-rec (statP)     |    20 |  4.81 |  6202 |    5148 |     584.1 |     630 |  9.09 |   +0.0
-  D15 no-rec (statP)     |    40 |  4.55 |  6731 |    5305 |     905.5 |     395 |  9.27 |   +0.0
-  D15 no-rec (statP)     |    50 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
-  D15 no-rec (statP)     |    60 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
-  D15 rec e=1 (statP)    |     0 |  5.05 |  5720 |    4977 |      52.7 |     935 |  8.59 |   +0.0
-  D15 rec e=1 (statP)    |    20 |  4.78 |  5832 |    5012 |     432.4 |     845 |  8.75 |   +4.3
-  D15 rec e=1 (statP)    |    40 |  4.52 |  5958 |    5049 |     595.2 |     755 |  8.92 |  +11.1
-  D15 rec e=1 (statP)    |    60 |  4.29 |  6094 |    5087 |     705.7 |     670 |  9.08 |  +18.4
-  D15 rec e=1 (statP)    |    80 |  4.05 |  6252 |    5128 |     796.0 |     585 |  9.26 |  +26.3
-  D15 rec e=1 (statP)    |   100 |  3.83 |  6436 |    5173 |     874.2 |     500 |  9.44 |  +34.6
-  D15 rec e=1 (statP)    |   120 |  3.60 |  6654 |    5222 |     944.3 |     415 |  9.63 |  +43.4
-  D15 rec e=1 (statP)    |   140 |  3.41 |  6882 |    5269 |    1001.2 |     340 |  9.81 |  +51.5
-  D15 rec e=1 (dynP)     |     0 |  4.66 |  5885 |    5027 |      28.1 |     805 |  8.83 |   +0.0
-  D15 rec e=1 (dynP)     |    20 |  4.40 |  6021 |    5066 |     486.9 |     715 |  9.00 |   +6.1
-  D15 rec e=1 (dynP)     |    40 |  4.17 |  6166 |    5106 |     651.7 |     630 |  9.17 |  +14.5
-  D15 rec e=1 (dynP)     |    55 |  3.99 |  6293 |    5138 |     743.2 |     565 |  9.30 |  +21.4
-  D15 rec e=1 (dynP)     |    60 |  3.94 |  6334 |    5149 |     768.2 |     545 |  9.34 |  +23.6
-  D15 rec e=1 (dynP)     |    80 |  3.72 |  6534 |    5196 |     862.3 |     460 |  9.53 |  +33.2
-  D15 rec e=1 (dynP)     |   100 |  3.51 |  6755 |    5243 |     938.8 |     380 |  9.72 |  +42.6
-  D15 rec e=1 (dynP)     |   120 | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---
+  UNIFIED Growth Law A (Cr_tab & Tc_eq_rev) across statP and dynP (all modes agree at dT = 0 K):
+  Model (Growth Law A)      | dT(K) |    fv | T0(K) | T3.5(K) | r_rec(km) | tau(Ma) |  Qcmb |  dTjmp
+  D15 statP rec(e=1)        |     0 |  5.05 |  5720 |    4977 |      52.7 |     935 |  8.59 |   +0.0
+  D15 statP rec(e=1)        |    20 |  4.78 |  5832 |    5012 |     432.4 |     845 |  8.75 |   +4.3
+  D15 statP rec(e=1)        |    40 |  4.52 |  5958 |    5049 |     595.2 |     755 |  8.92 |  +11.1
+  D15 statP rec(e=1)        |    50 |  4.40 |  6028 |    5069 |     657.0 |     710 |  9.00 |  +14.9
+  D15 statP rec(e=1)        |    60 |  4.29 |  6094 |    5087 |     705.7 |     670 |  9.08 |  +18.4
+  D15 statP rec(e=1)        |    80 |  4.05 |  6252 |    5128 |     796.0 |     585 |  9.26 |  +26.3
+  D15 statP rec(e=1)        |   100 |  3.83 |  6436 |    5173 |     874.2 |     500 |  9.44 |  +34.6
+  D15 statP rec(e=1)        |   120 |  3.60 |  6654 |    5222 |     944.3 |     415 |  9.63 |  +43.4
+  D15 statP rec(e=1)        |   140 |  3.41 |  6882 |    5269 |    1001.2 |     340 |  9.81 |  +51.5
+  D15 statP no-rec(comp-eq) |     0 |  5.05 |  5720 |    4977 |      52.7 |     935 |  8.59 |   +0.0
+  D15 statP no-rec(comp-eq) |    20 |  4.79 |  5894 |    5036 |     528.5 |     805 |  8.75 |   +0.0
+  D15 statP no-rec(comp-eq) |    40 |  4.54 |  6187 |    5131 |     770.7 |     630 |  8.91 |   +0.0
+  D15 statP no-rec(comp-eq) |    50 |  4.42 |  6380 |    5189 |     864.4 |     535 |  8.99 |   +0.0
+  D15 statP no-rec(comp-eq) |    60 |  4.30 |  6615 |    5256 |     948.4 |     435 |  9.08 |   +0.0
+  D15 statP no-rec(FateB0)  |     0 |  5.05 |  5720 |    4977 |      53.7 |     935 |  8.59 |   +0.0
+  D15 statP no-rec(FateB0)  |    20 |  4.79 |  5944 |    5055 |     580.2 |     775 |  8.78 |   +0.0
+  D15 statP no-rec(FateB0)  |    40 |  4.55 |  6499 |    5234 |     907.1 |     485 |  9.05 |   +0.0
+  D15 statP no-rec(FateB0)  |    50 | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---
+  D15 statP no-rec(FateB0)  |    60 | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---
+  D15 dynP  rec(e=1)        |     0 |  4.66 |  5885 |    5027 |      28.1 |     805 |  8.83 |   +0.0
+  D15 dynP  rec(e=1)        |    20 |  4.40 |  6021 |    5066 |     486.9 |     715 |  9.00 |   +6.1
+  D15 dynP  rec(e=1)        |    40 |  4.17 |  6166 |    5106 |     651.7 |     630 |  9.17 |  +14.5
+  D15 dynP  rec(e=1)        |    55 |  3.99 |  6293 |    5138 |     743.2 |     565 |  9.30 |  +21.4
+  D15 dynP  rec(e=1)        |    60 |  3.94 |  6334 |    5149 |     768.2 |     545 |  9.34 |  +23.6
+  D15 dynP  rec(e=1)        |    80 |  3.72 |  6534 |    5196 |     862.3 |     460 |  9.53 |  +33.2
+  D15 dynP  rec(e=1)        |   100 |  3.51 |  6755 |    5243 |     938.8 |     380 |  9.72 |  +42.6
+  D15 dynP  rec(e=1)        |   120 | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---
+  D15 dynP  no-rec(comp-eq) |     0 |  4.66 |  5885 |    5027 |      28.1 |     805 |  8.83 |   +0.0
+  D15 dynP  no-rec(comp-eq) |    20 |  4.42 |  6162 |    5116 |     656.3 |     640 |  8.99 |   +0.0
+  D15 dynP  no-rec(comp-eq) |    40 |  4.19 |  6705 |    5275 |     941.5 |     400 |  9.16 |   +0.0
+  D15 dynP  no-rec(comp-eq) |    50 | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---
+  D15 dynP  no-rec(comp-eq) |    60 | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---
+  D15 dynP  no-rec(FateB0)  |     0 |  4.66 |  5885 |    5027 |      28.8 |     805 |  8.83 |   +0.0
+  D15 dynP  no-rec(FateB0)  |    20 |  4.42 |  6229 |    5139 |     710.2 |     605 |  9.02 |   +0.0
+  D15 dynP  no-rec(FateB0)  |    40 | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---
+  D15 dynP  no-rec(FateB0)  |    50 | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---
+  [Separate Growth Law B (Cr_pre/Tc_pre) shift on D15 at dT=0 K: statP 775 Ma (-160 Myr vs Law A); dynP 680 Ma (-125 Myr)]
+  [D15 statP no-rec_pre (Law B): 40 K -> 395 Ma (r=905.4 km); 50 K -> INFEASIBLE]
 
 Dual-Ceiling Summary (drho=0.8, k=70, T_CMB(4.5 Ga) <= 7000 K, eta=1 end-member):
   Reconciled Leeds (L=750, P_liq): core ceiling = 212.9 K | coupled dynamo cap = 211.4 K
@@ -272,19 +292,20 @@ Dual-Ceiling Summary (drho=0.8, k=70, T_CMB(4.5 Ga) <= 7000 K, eta=1 end-member)
 
 Table 5D — Exact supercooling intervals where BOTH seismic IMIC (300-750 km) AND age window hold (drho=0.8, k=70):
   Davies 2015 dynP (eta=1, L=Tm*dS):
-    IMIC 300-750 km exact interval:       dT in [ 8.3, 56.7] K  (at 60 K: r_rec = 767.3 km [1Myr coupled: 768.6 km] > 750 km!)
+    IMIC 300-750 km exact interval:       dT in [ 8.3, 56.7] K  (at 60 K: r_rec = 767.3 km [1Myr coupled: 768.6 km] > 750 km -> OUTSIDE IMIC)
     Coupled tau_IC (1 Myr step):          dT=54.3 K -> 565 Ma (r=737.9 km); dT=56.7 K -> 555 Ma (r=750.6 km); dT=60.0 K -> 541 Ma
-    Joint IMIC + Ediacaran (530-565 Ma):  dT in [54.3, 56.7] K (narrow ~2.3 K overlap; 60 K lies OUTSIDE IMIC!)
+    Joint IMIC + Ediacaran (530-565 Ma):  dT in [54.3, 56.7] K (narrow ~2.3 K overlap; 60 K lies OUTSIDE IMIC)
     Joint IMIC + broad (450-750 Ma):      dT in [12.2, 56.7] K (at dT=12.2 K: tau=750 Ma, r=372.9 km)
-  Reconciled Leeds P_liq (eta=0.00, L=750):
+  Reconciled Leeds P_liq (eta=0.00, L=750, Growth Law A):
     IMIC 300-750 km interval:             dT in [ 5.6, 32.1] K | FateA tau(300->750): 775-955 -> 680-820 Ma | FateB: 765-940 -> 570-665 Ma
-      [no-recalescence baseline (Leeds use_new_Cr=False): tau(300->750) = 640-770 -> 465-535 Ma]
-  Reconciled Leeds P_liq (eta=0.50, L=750):
+      [no-rec(comp-eq, Law A): tau(300->750) = 765-945 -> 620-740 Ma]
+      [no-rec_pre (Law B, dTm/dc=0): tau(300->750) = 640-770 -> 465-535 Ma]
+  Reconciled Leeds P_liq (eta=0.50, L=750, Growth Law A):
     IMIC 300-750 km interval:             dT in [ 6.7, 48.8] K | FateA tau(300->750): 765-950 -> 620-735 Ma | FateB: 765-940 -> 565-660 Ma
-  Reconciled Leeds P_liq (eta=1.00, L=750):
+  Reconciled Leeds P_liq (eta=1.00, L=750, Growth Law A):
     IMIC 300-750 km interval:             dT in [ 7.8, 65.3] K | coupled tau(300->750): 765-940 -> 560-650 Ma
 
-Table 5E — Coupled DB14+D15 power-source feasibility matrix (drho=0.8, dynP, L=Tm*dS, eta=1):
+Table 5E — Coupled DB14+D15 power-source feasibility matrix (drho=0.8, dynP, L=Tm*dS, eta=1, Growth Law A):
   Scenario                               | dT=0 (T0 / T3.5 / tau / fv)    | dT=55 K (T3.5 / tau / fv) 
   Pure secular, k=30,  Ej>=0             | 5552K / 4921K / 850Ma / 5.52   | 4922K / 625Ma / 5.47      
   Pure secular, k=50,  Ej>=0             | 5549K / 4920K / 850Ma / 5.52   | 4920K / 625Ma / 5.49      
@@ -310,5 +331,5 @@ Table 5F — Audit of Driscoll & Davies (2023) Fig. 10 low-Tm hot-core scenario 
   DD23 low-Tm (5545K), dT=55.0 K, Ej>=100.0 MW/K: INFEASIBLE (T0>7000K)
 
 ================================================================================
-ALL ASSERTIONS PASSED CLEANLY. Total runtime: 68.51 s
+ALL ASSERTIONS PASSED CLEANLY. Total runtime: 108.69 s
 ================================================================================

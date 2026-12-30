@@ -35,27 +35,43 @@ SUITE 2: EXACT THEOREM 2 — CAUSAL FINITE-BANDWIDTH 2-CHANNEL SHOT NOISE
   [PASS] SUITE 2 COMPLETE (max |a3 - Thm2| = 6.23e-05)
 
 ================================================================================
-SUITE 3: THEOREM 3 — SUSCEPTIBILITIES, c_B & STATIC-OBSERVABLE RANK OBSTRUCTION
+SUITE 3: THEOREM 3 — SUSCEPTIBILITIES, c_B, NON-UNIQUENESS & tau_x ANALYSIS
 ================================================================================
   [3A] 5-site chain (U=0.3, W_nn=0.15, phi_t=0.04748):
        d(chi_s,e) err=3.11e-12 | d(chi_s,o) err=1.10e-13
        d(chi_c,e) err=9.28e-13 | d(chi_c,o) err=1.63e-11
        Self-consistent HF c_B=+0.00465453 vs Theorem 3=+0.00465425 (diff=2.72e-07)
 
-  [3B] Exact rank/nullity obstruction (7 first-order FL parameters vs static observables):
-       4 uniform susceptibilities (M4)   : rank=4, nullity=3
-       + linear specific heat (M5)       : rank=5, nullity=2
-       + nonlocal staggered chi_P (M7)   : rank=6, nullity=1
-         alpha_{1-}  | M4: FIXED         | M5: FIXED         | M7_diag: FIXED        
-         alpha_{1+}  | M4: FREE(r=1.10)  | M5: FIXED         | M7_diag: FIXED        
-         Lambda_1    | M4: FIXED         | M5: FIXED         | M7_diag: FIXED        
-         Lambda_2,0  | M4: FREE(r=2.45)  | M5: FREE(r=2.45)  | M7_diag: FIXED        
-         Lambda_2+   | M4: FREE(r=3.16)  | M5: FREE(r=3.16)  | M7_diag: FREE(r=2.00) 
-         Lambda_2-   | M4: FREE(r=3.16)  | M5: FREE(r=3.16)  | M7_diag: FREE(r=2.00) 
-         phi_p       | M4: FREE(r=1.00)  | M5: FREE(r=1.00)  | M7_diag: FREE(r=1.00) 
-         phi_t       | M4: FREE(r=0.55)  | M5: FIXED         | M7_diag: FIXED        
+  [3B] Exact rank/nullity analysis (7 first-order FL parameters vs listed static responses):
+       4 uniform parity-diag susceptibilities (M4)   : rank=4, nullity=3
+       + linear specific heat gamma_imp (M5)         : rank=5, nullity=2
+       + nonlocal parity-staggered tau_z (M7_diag)   : rank=6, nullity=1
+       M5 + unrenorm tilde_tau_x*s0 (& *sz)          : rank=6 (both=6), nullity=1
+       M7_diag + unrenorm tilde_tau_x*s0 (or +tau_y) : rank=7 (M5+tx+ty=7), nullity=0
+         alpha_{1-}  | M4: FIXED         | M5: FIXED         | M7_diag: FIXED         | M5+tx(0,z): FIXED        
+         alpha_{1+}  | M4: FREE(r=1.10)  | M5: FIXED         | M7_diag: FIXED         | M5+tx(0,z): FIXED        
+         Lambda_1    | M4: FIXED         | M5: FIXED         | M7_diag: FIXED         | M5+tx(0,z): FIXED        
+         Lambda_2,0  | M4: FREE(r=2.45)  | M5: FREE(r=2.45)  | M7_diag: FIXED         | M5+tx(0,z): FREE(r=2.27) 
+         Lambda_2+   | M4: FREE(r=3.16)  | M5: FREE(r=3.16)  | M7_diag: FREE(r=2.00)  | M5+tx(0,z): FREE(r=3.02) 
+         Lambda_2-   | M4: FREE(r=3.16)  | M5: FREE(r=3.16)  | M7_diag: FREE(r=2.00)  | M5+tx(0,z): FREE(r=1.51) 
+         phi_p       | M4: FREE(r=1.00)  | M5: FREE(r=1.00)  | M7_diag: FREE(r=1.00)  | M5+tx(0,z): FREE(r=0.38) 
+         phi_t       | M4: FREE(r=0.55)  | M5: FIXED         | M7_diag: FIXED         | M5+tx(0,z): FIXED        
        Explicit M5 kernel shift (eta,zeta): max|M5*dp|=0.0e+00, d(L2+,L2-)=(6*eta+2*zeta, 6*eta-2*zeta) exact (det J = -24)
-  [3C] Standing-wave HF response: max|dh_diag/dphi_p|=0.0e+00; off-diagonal (taux,tauy)*(s0,sz) err=2.2e-16; bias-dipole basis err=0.0e+00
+       Explicit M5+tx(0,z) kernel shift: max|(M5+tx)*dp|=0.0e+00, d(phi_p,L2+,L2-)=(eta, 8*eta, 4*eta) exact
+  [3C] Standing-wave HF & Fock commutators: max|dh_diag/dphi_p|=0.0e+00; off-diag err=2.2e-16; dipole err=0.0e+00
+       ||[H_phi, Q_M]||_F (generic phi_p=0.5): t0*s0=0.0e+00, t0*sz=0.0e+00, tz*s0=2.828 (0 at phi_p=0), tz*sz=0.566, tx*s0=1.855, tx*sz=1.855, ty*s0=2.245, ty*sz=2.245
+
+  [3D] Static tau_x (left-right barrier tilt) source-vertex renormalization:
+       Causal H_FL 1-loop (D=1,2.5,5): d(gamma_P)/gamma_P = -D*(phi_p + phi_s/2 - 3*phi_t/2) [max err=1.6e-14]
+       Band-shape contrast (1D TB wire, D_TB=2*tau): prefactor = -3.141593 = -(pi/2)*D_TB (analytic -3.141593, err=1.4e-11)
+       5-site chain c_{tau_x,0}: onsite(W=0) = +0.02287, finite-range(W=0.15) = -0.03605
+       5-site linear tilt | orth_FS= 89.1% | dgP1/gP0(W=0)=-0.05562 (D_eff=2.43) | dgP1/gP0(W=0.15)=+0.01798 (D_eff=0.50)
+       5-site outer  tilt | orth_FS= 66.2% | dgP1/gP0(W=0)=-0.07573 (D_eff=3.31) | dgP1/gP0(W=0.15)=+0.03131 (D_eff=0.87)
+       5-site inner  tilt | orth_FS= 88.3% | dgP1/gP0(W=0)=-0.09515 (D_eff=4.16) | dgP1/gP0(W=0.15)=+0.04419 (D_eff=1.23)
+       5-site mixed (dgP/dB - 0.5*dgP/dmu)/gP across tilts (linear,outer,inner): (-0.2265, -0.1932, -0.1618) [profile-dependent]
+       sfRG2 N=11 QPC (T0=0.6726, c_tx0=+0.4090) linear: |gP_eff|=1.366959 (S-mat=1.366959), Z_P=0.9022, D_eff=0.265
+       sfRG2 N=11 QPC (T0=0.6726, c_tx0=+0.4090) tanh  : |gP_eff|=1.948504 (S-mat=1.948504), Z_P=0.8805, D_eff=0.332
+       sfRG2 N=11 QPC (T0=0.6726, c_tx0=+0.4090) dipole: |gP_eff|=1.802530 (S-mat=1.802529), Z_P=0.8339, D_eff=0.487
   [PASS] SUITE 3 COMPLETE
 
 ================================================================================
@@ -66,9 +82,10 @@ SUITE 4: CONTINUUM PARABOLIC-BARRIER (WEBER) — 1ST-ORDER SCREENED BENCHMARK
   eps=0 tail conv (T_max=400.0): ee=0.92601524, 3*oo=0.92600884, 3*p=0.92600616 (|ee-3oo|=6.40e-06)
   eps=0 tail conv (T_max=800.0): ee=0.92601905, 3*oo=0.92601677, 3*p=0.92601583 (|ee-3oo|=2.27e-06)
   eps=0 Richardson T_max^-3/2 extrap: ee=0.92602113, 3*oo=0.92602112, 3*p=0.92602112
-  Uniform contact symmetry eps=+-0.15: cT(+eps)=+0.0252010, cT(-eps)=+0.0252108 (diff=9.8e-06) | cV(+eps)=-0.0484283
-  Uniform contact symmetry eps=+-0.30: cT(+eps)=+0.0359854, cT(-eps)=+0.0359823 (diff=3.1e-06) | cV(+eps)=-0.0115838
-  Uniform contact symmetry eps=+-0.60: cT(+eps)=+0.0090153, cT(-eps)=+0.0090142 (diff=1.1e-06) | cV(+eps)=+0.0026832
+  Uniform contact symmetry eps=+-0.15: cT(+eps)=+0.0252010, cT(-eps)=+0.0252108 (diff=9.8e-06) | cV(+eps)=-0.0484283, cV(-eps)/cT(-eps)=+5.671
+  Uniform contact symmetry eps=+-0.30: cT(+eps)=+0.0359854, cT(-eps)=+0.0359823 (diff=3.1e-06) | cV(+eps)=-0.0115838, cV(-eps)/cT(-eps)=+4.072
+  Uniform contact symmetry eps=+-0.60: cT(+eps)=+0.0090153, cT(-eps)=+0.0090142 (diff=1.1e-06) | cV(+eps)=+0.0026832, cV(-eps)/cT(-eps)=+3.452
+  Uniform contact deep tunnel eps=-1.00: cV/cT=+3.295 (range eps in [-1.0,-0.15]: 3.30-5.67)
   Finite-range xi_max=14->18 convergence (eps=0.25, sig=0.7): max diff = 1.61e-07
 
   sig/lx   eps     T0 |     L1    L2+    L2- |    cT_2b    cV_2b   cV/cT    dS_2b   e*2/e
@@ -92,6 +109,7 @@ SUITE 4: CONTINUUM PARABOLIC-BARRIER (WEBER) — 1ST-ORDER SCREENED BENCHMARK
     1.50 +0.25 0.8279 | +0.337 +0.132 +0.004 |  +0.0239  +0.0157  +0.657  -0.0019  -0.354
     1.50 +0.70 0.9879 | +0.075 +0.014 +0.002 |  +0.0018  +0.0014  +0.751  +0.0004  +0.929
     1.50 +1.10 0.9990 | +0.019 +0.002 +0.000 |  +0.0001  +0.0001  +0.750  +0.0000  +0.994
+  Finite-env tunneling tail (L_env=6): sig=0 eps=-1.10 -> cV/cT=3.52, sig=0.3 eps=-0.30 -> 8.10; sig=1.5 eps=-0.30 -> cT_2b=-0.0098 (<0)
   [PASS] SUITE 4 COMPLETE
 
 ================================================================================
@@ -190,5 +208,5 @@ SUITE 7: SINGLE-CHANNEL BOUNDS & QUANTITATIVE EXPERIMENTAL AUDITS (DICARLO, MA)
   [PASS] SUITE 7 COMPLETE
 
 ================================================================================
-ALL 7 VERIFICATION SUITES PASSED! Total runtime: 88.41 s
+ALL 7 VERIFICATION SUITES PASSED! Total runtime: 69.97 s
 ================================================================================

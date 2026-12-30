@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification suite for Physics Commons PC-000483 (Revision of Issue #11569):
+Verification suite for Physics Commons PC-000483 (Round 2 Revision of Issue #11569):
   Two-Parity-Channel Local Fermi-Liquid Framework for Quantum Point Contacts
   with Two Scattering Eigenphases: Exact 2-Body Transport & Noise Theorems,
-  Parameter-Counting Obstruction to Static-Observable Closure, Perturbative
-  O(U^2) Three-Body Shifts, Model-Specific QPC vs. KQD Benchmarks, and
-  Quantitative Experimental Consistency Checks.
+  Parity-Diagonal Static-Response Non-Uniqueness and Static tau_x Source-Vertex
+  Renormalization, Perturbative O(U^2) Three-Body Shifts, Model-Specific QPC vs.
+  KQD Benchmarks, and Quantitative Experimental Consistency Checks.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network).
-Expected runtime: ~65-80 seconds.
-Exits with code 0 iff ALL 7 analytic, microscopic, causal, parameter-counting,
+Expected runtime: ~70-90 seconds.
+Exits with code 0 iff ALL 7 analytic, microscopic, causal, linear-algebra/tau_x,
 convergence, 3-body SOPT, static fRG2, and experimental benchmark checks pass.
 """
 
@@ -597,11 +597,11 @@ def run_suite2():
 
 
 # =============================================================================
-# SUITE 3: EXACT THEOREM 3 — SUSCEPTIBILITIES, c_B & PARAMETER-COUNTING PROOF
+# SUITE 3: THEOREM 3 — SUSCEPTIBILITIES, c_B, NON-UNIQUENESS & tau_x VERTEX
 # =============================================================================
 def run_suite3():
     print("=" * 80)
-    print("SUITE 3: THEOREM 3 — SUSCEPTIBILITIES, c_B & STATIC-OBSERVABLE RANK OBSTRUCTION")
+    print("SUITE 3: THEOREM 3 — SUSCEPTIBILITIES, c_B, NON-UNIQUENESS & tau_x ANALYSIS")
     print("=" * 80)
 
     # [3A] Microscopic 5-site chain susceptibility & nonlinear HF c_B verification
@@ -689,7 +689,7 @@ def run_suite3():
     assert abs(cB_num - cB_th3) < 1e-6
     print(f"       Self-consistent HF c_B={cB_num:+.8f} vs Theorem 3={cB_th3:+.8f} (diff={abs(cB_num-cB_th3):.2e})")
 
-    # [3B] Exact Linear-Algebra Rank & Nullity Proof for the 7 First-Order FL Parameters
+    # [3B] Exact Linear-Algebra Rank & Nullity Analysis for the 7 First-Order FL Parameters
     # Parameter ordering: [alpha_{1,e}, alpha_{1,o}, phi_ee, phi_oo, phi_p, phi_s, phi_t]
     M4 = np.array([
         [1, 0,  1,  0, 0,  0.5, -0.5],  # 2*pi*chi_{s,e}
@@ -703,10 +703,22 @@ def run_suite3():
         [1, 1,  1,  1, 0, -1.0,  1.0],  # nonlocal parity-staggered spin chi_{s,P} (m_e - m_o)
         [1, 1, -1, -1, 0,  1.0,  3.0],  # nonlocal parity-staggered charge chi_{c,P} (n_e - n_o)
     ])
+    row_tx0 = np.array([0.5, 0.5, 0.0, 0.0, -1.0, -0.5, 1.5])  # unrenormalized taux*s0
+    row_txz = np.array([0.5, 0.5, 0.0, 0.0, +1.0, +0.5, 0.5])  # unrenormalized taux*sz
+    row_ty0 = np.array([0.5, 0.5, 0.0, 0.0, +1.0, -0.5, 1.5])  # unrenormalized tauy*s0 (T-odd)
+    M5_tx0 = np.vstack([M5, row_tx0])
+    M5_tx0z = np.vstack([M5, row_tx0, row_txz])
+    M7_tx0 = np.vstack([M7_diag, row_tx0])
+    M5_txy = np.vstack([M5, row_tx0, row_ty0])
+
     r4 = int(np.linalg.matrix_rank(M4))
     r5 = int(np.linalg.matrix_rank(M5))
     r7 = int(np.linalg.matrix_rank(M7_diag))
-    assert (r4, r5, r7) == (4, 5, 6), f"Unexpected ranks {(r4, r5, r7)}"
+    r5_tx0 = int(np.linalg.matrix_rank(M5_tx0))
+    r5_tx0z = int(np.linalg.matrix_rank(M5_tx0z))
+    r7_tx0 = int(np.linalg.matrix_rank(M7_tx0))
+    r5_txy = int(np.linalg.matrix_rank(M5_txy))
+    assert (r4, r5, r7, r5_tx0, r5_tx0z, r7_tx0, r5_txy) == (4, 5, 6, 6, 6, 7, 7)
 
     targets = {
         "alpha_{1-}": np.array([1, -1, 0, 0, 0, 0, 0], float),
@@ -723,19 +735,23 @@ def run_suite3():
         x, _, _, _ = np.linalg.lstsq(M.T, vec, rcond=None)
         return float(np.linalg.norm(M.T @ x - vec))
 
-    print("\n  [3B] Exact rank/nullity obstruction (7 first-order FL parameters vs static observables):")
-    print(f"       4 uniform susceptibilities (M4)   : rank={r4}, nullity={7-r4}")
-    print(f"       + linear specific heat (M5)       : rank={r5}, nullity={7-r5}")
-    print(f"       + nonlocal staggered chi_P (M7)   : rank={r7}, nullity={7-r7}")
+    print("\n  [3B] Exact rank/nullity analysis (7 first-order FL parameters vs listed static responses):")
+    print(f"       4 uniform parity-diag susceptibilities (M4)   : rank={r4}, nullity={7-r4}")
+    print(f"       + linear specific heat gamma_imp (M5)         : rank={r5}, nullity={7-r5}")
+    print(f"       + nonlocal parity-staggered tau_z (M7_diag)   : rank={r7}, nullity={7-r7}")
+    print(f"       M5 + unrenorm tilde_tau_x*s0 (& *sz)          : rank={r5_tx0} (both={r5_tx0z}), nullity={7-r5_tx0z}")
+    print(f"       M7_diag + unrenorm tilde_tau_x*s0 (or +tau_y) : rank={r7_tx0} (M5+tx+ty={r5_txy}), nullity=0")
     for nm, vec in targets.items():
-        e4, e5, e7 = is_fixed(M4, vec), is_fixed(M5, vec), is_fixed(M7_diag, vec)
+        e4, e5, e7, etx = is_fixed(M4, vec), is_fixed(M5, vec), is_fixed(M7_diag, vec), is_fixed(M5_tx0z, vec)
         s4 = "FIXED" if e4 < 1e-12 else f"FREE(r={e4:.2f})"
         s5 = "FIXED" if e5 < 1e-12 else f"FREE(r={e5:.2f})"
         s7 = "FIXED" if e7 < 1e-12 else f"FREE(r={e7:.2f})"
-        print(f"         {nm:11s} | M4: {s4:13s} | M5: {s5:13s} | M7_diag: {s7:13s}")
+        stx = "FIXED" if etx < 1e-12 else f"FREE(r={etx:.2f})"
+        print(f"         {nm:11s} | M4: {s4:13s} | M5: {s5:13s} | M7_diag: {s7:13s} | M5+tx(0,z): {stx:13s}")
     assert is_fixed(M4, targets["alpha_{1-}"]) < 1e-14 and is_fixed(M4, targets["Lambda_1"]) < 1e-14
     assert is_fixed(M5, targets["Lambda_2+"]) > 1.0 and is_fixed(M5, targets["Lambda_2-"]) > 1.0
     assert is_fixed(M7_diag, targets["Lambda_2,0"]) < 1e-14 and is_fixed(M7_diag, targets["phi_p"]) > 0.99
+    assert is_fixed(M5_tx0z, targets["phi_p"]) > 0.35 and is_fixed(M5_tx0z, targets["Lambda_2+"]) > 2.5 and is_fixed(M5_tx0z, targets["Lambda_2-"]) > 1.2
 
     # Explicit 2-parameter kernel shift (eta, zeta) for M5 leaving all 4 susceptibilities & gamma_imp invariant:
     eta, zeta = 0.37, -0.53
@@ -746,7 +762,15 @@ def run_suite3():
     assert abs(dL2p - (6.0 * eta + 2.0 * zeta)) < 1e-14 and abs(dL2m - (6.0 * eta - 2.0 * zeta)) < 1e-14
     print(f"       Explicit M5 kernel shift (eta,zeta): max|M5*dp|={np.max(np.abs(M5@dp_null)):.1e}, d(L2+,L2-)=(6*eta+2*zeta, 6*eta-2*zeta) exact (det J = -24)")
 
-    # [3C] Exact Standing-Wave Hartree-Fock Response Matrix (showing where phi_p couples)
+    # Explicit 1-parameter kernel shift for M5 + unrenormalized (taux*s0, taux*sz):
+    dp_tx = np.array([0.0, 0.0, eta, eta, eta, -2.0 * eta, 0.0])
+    assert np.max(np.abs(M5_tx0z @ dp_tx)) < 1e-15
+    assert abs(float(targets["phi_p"] @ dp_tx) - eta) < 1e-15
+    assert abs(float(targets["Lambda_2+"] @ dp_tx) - 8.0 * eta) < 1e-14
+    assert abs(float(targets["Lambda_2-"] @ dp_tx) - 4.0 * eta) < 1e-14
+    print(f"       Explicit M5+tx(0,z) kernel shift: max|(M5+tx)*dp|={np.max(np.abs(M5_tx0z@dp_tx)):.1e}, d(phi_p,L2+,L2-)=(eta, 8*eta, 4*eta) exact")
+
+    # [3C] Standing-Wave HF Response Matrix & Exact 4-Mode Fock-Space Commutator Hierarchy
     pe_t, po_t, pp_t, ps_t, pt_t = 1.3, 0.7, 0.5, 1.1, 0.9
     V0 = build_V_b(pe_t, po_t, pp_t, ps_t, pt_t, 0.0)
     V0_dp = build_V_b(pe_t, po_t, pp_t + 1.0, ps_t, pt_t, 0.0) - V0
@@ -770,7 +794,183 @@ def run_suite3():
     U_st = np.diag([np.exp(1j * D_chk), np.exp(1j * D_chk), 1.0, 1.0])
     err_dip_basis = float(np.max(np.abs(U_st @ X4 @ U_st.conj().T - (np.cos(D_chk) * np.kron(tx, s0) - np.sin(D_chk) * np.kron(ty, s0)))))
     assert err_dip_basis < 1e-15
-    print(f"  [3C] Standing-wave HF response: max|dh_diag/dphi_p|={max_diag_dpp:.1e}; off-diagonal (taux,tauy)*(s0,sz) err={max_off_err:.1e}; bias-dipole basis err={err_dip_basis:.1e}")
+
+    # Exact 16-state 4-mode Fock-space commutators ||[H_phi, Q_M]||_F:
+    c_fock = []
+    for k_mode in range(4):
+        op = np.zeros((16, 16), dtype=np.complex128)
+        for st in range(16):
+            if (st >> k_mode) & 1:
+                par = bin(st & ((1 << k_mode) - 1)).count("1")
+                op[st ^ (1 << k_mode), st] = (-1.0)**par
+        c_fock.append(op)
+    cd_fock = [op.conj().T for op in c_fock]
+
+    def fock_Hphi(V_ten):
+        Hf = np.zeros((16, 16), dtype=np.complex128)
+        for a in range(4):
+            for b in range(4):
+                for cc in range(4):
+                    for d in range(4):
+                        if abs(V_ten[a, b, cc, d]) > 1e-15:
+                            Hf += 0.25 * V_ten[a, b, cc, d] * (cd_fock[a] @ cd_fock[b] @ c_fock[d] @ c_fock[cc])
+        return Hf
+
+    def fock_bil(M):
+        op = np.zeros((16, 16), dtype=np.complex128)
+        for a in range(4):
+            for b in range(4):
+                if abs(M[a, b]) > 1e-15:
+                    op += M[a, b] * (cd_fock[a] @ c_fock[b])
+        return op
+
+    Hf_gen = fock_Hphi(V0)
+    Hf_nop = fock_Hphi(build_V_b(pe_t, po_t, 0.0, ps_t, pt_t, 0.0))
+    comm_gen = {}
+    comm_nop = {}
+    for tnm, tm in (("t0", t0), ("tz", tz), ("tx", tx), ("ty", ty)):
+        for snm, sm in (("s0", s0), ("sz", sz)):
+            Qm = fock_bil(np.kron(tm, sm))
+            comm_gen[f"{tnm}*{snm}"] = float(np.linalg.norm(Hf_gen @ Qm - Qm @ Hf_gen))
+            comm_nop[f"{tnm}*{snm}"] = float(np.linalg.norm(Hf_nop @ Qm - Qm @ Hf_nop))
+    assert comm_gen["t0*s0"] < 1e-14 and comm_gen["t0*sz"] < 1e-14
+    assert comm_nop["tz*s0"] < 1e-14 and comm_gen["tz*s0"] > 2.0
+    assert comm_gen["tz*sz"] > 0.5 and comm_gen["tx*s0"] > 1.5 and comm_gen["tx*sz"] > 1.5
+    print(f"  [3C] Standing-wave HF & Fock commutators: max|dh_diag/dphi_p|={max_diag_dpp:.1e}; off-diag err={max_off_err:.1e}; dipole err={err_dip_basis:.1e}")
+    print(f"       ||[H_phi, Q_M]||_F (generic phi_p=0.5): t0*s0={comm_gen['t0*s0']:.1e}, t0*sz={comm_gen['t0*sz']:.1e}, "
+          f"tz*s0={comm_gen['tz*s0']:.3f} (0 at phi_p=0), tz*sz={comm_gen['tz*sz']:.3f}, "
+          f"tx*s0={comm_gen['tx*s0']:.3f}, tx*sz={comm_gen['tx*sz']:.3f}, ty*s0={comm_gen['ty*s0']:.3f}, ty*sz={comm_gen['ty*sz']:.3f}")
+
+    # [3D] Static tau_x (Left-Right Barrier Tilt) Response & Source-Vertex Renormalization
+    # (i) Causal 1-loop H_FL UV-cutoff & band-edge-shape dependence:
+    u_c, wt_c = leggauss(160)
+    th_c = 0.25 * np.pi * (u_c + 1.0)
+    max_causal_err = 0.0
+    for D_uv in (1.0, 2.5, 5.0):
+        w_n = -D_uv * np.tan(th_c)
+        dw_n = D_uv / (np.cos(th_c)**2) * 0.25 * np.pi * wt_c
+        gR_n = np.pi * D_uv / (w_n + 1j * D_uv)
+        rho_n = D_uv**2 / (w_n**2 + D_uv**2)
+        g_lt_n = 2j * np.pi * rho_n
+        d_occ = np.sum(dw_n / (2.0 * np.pi) * (-1j) * (gR_n * g_lt_n + g_lt_n * np.conj(gR_n)) / np.pi).real
+        max_causal_err = max(max_causal_err, abs(d_occ + D_uv))
+    # Exact 1D tight-binding band (half-bandwidth D_TB = 2*tau = 2) comparison:
+    Lam_tb = 2.0 * np.tan(th_c); dLam_tb = 2.0 / (np.cos(th_c)**2) * 0.25 * np.pi * wt_c
+    def n0_wire(V0_w):
+        return 0.5 + (1.0 / np.pi) * np.sum(dLam_tb * (1.0 / (1j * np.sqrt(Lam_tb**2 + 4.0) - V0_w)).real)
+    dn_tb = (n0_wire(1e-5) - n0_wire(-1e-5)) / 2e-5
+    tb_coeff = 4.0 * np.pi * dn_tb  # U*dn0/dV0 in units of phi (analytic: -pi = -(pi/2)*D_TB)
+    assert max_causal_err < 1e-13 and abs(dn_tb + 0.25) < 1e-11 and abs(tb_coeff + np.pi) < 1e-10
+
+    # (ii) Microscopic 5-site chain (1st-order HF + mixed O(lam*B), O(lam*mu)) across 3 physical local tilts:
+    tilts_5 = [
+        ("linear", np.diag([-2.0, -1.0, 0.0, 1.0, 2.0])),
+        ("outer",  np.diag([-1.0,  0.0, 0.0, 0.0, 1.0])),
+        ("inner",  np.diag([ 0.0, -1.0, 0.0, 1.0, 0.0])),
+    ]
+    M_fs5 = np.outer(pe, po) + np.outer(po, pe)
+    c_tx0_w0 = (np.pi * np.sum(U_val * pe**2 * po**2)) * 2.0  # onsite: +phi_p + 0.5*(2*phi_p) - 0 = 2*phi_p
+    c_tx0_w15 = (np.pi * ((pe * po) @ V_int @ (pe * po))) + 0.5 * phi_s - 1.5 * phi_t
+    print(f"\n  [3D] Static tau_x (left-right barrier tilt) source-vertex renormalization:")
+    print(f"       Causal H_FL 1-loop (D=1,2.5,5): d(gamma_P)/gamma_P = -D*(phi_p + phi_s/2 - 3*phi_t/2) [max err={max_causal_err:.1e}]")
+    print(f"       Band-shape contrast (1D TB wire, D_TB=2*tau): prefactor = {tb_coeff:+.6f} = -(pi/2)*D_TB (analytic {-np.pi:+.6f}, err={abs(tb_coeff+np.pi):.1e})")
+    print(f"       5-site chain c_{{tau_x,0}}: onsite(W=0) = {c_tx0_w0:+.5f}, finite-range(W=0.15) = {c_tx0_w15:+.5f}")
+
+    V_onsite = U_val * np.eye(N)
+    ratios_w0, ratios_w15, orth_fracs = [], [], []
+    for nm, OP in tilts_5:
+        lam = 1e-5
+        drho0 = (get_rho(H0 + lam * OP, 0.0) - get_rho(H0 - lam * OP, 0.0)) / (2.0 * lam)
+        proj_c = np.sum(drho0 * M_fs5) / np.sum(M_fs5 * M_fs5)
+        orth_f = float(np.linalg.norm(drho0 - proj_c * M_fs5) / np.linalg.norm(drho0))
+        orth_fracs.append(orth_f)
+        gP0 = float(np.pi * (pe @ OP @ po))
+        dSig_w0 = np.diag(V_onsite @ (2.0 * np.diag(drho0))) - V_onsite * drho0
+        dSig_w15 = np.diag(V_int @ (2.0 * np.diag(drho0))) - V_int * drho0
+        r_w0 = float(np.pi * (pe @ dSig_w0 @ po) / gP0)
+        r_w15 = float(np.pi * (pe @ dSig_w15 @ po) / gP0)
+        ratios_w0.append(r_w0); ratios_w15.append(r_w15)
+        print(f"       5-site {nm:6s} tilt | orth_FS={100*orth_f:5.1f}% | dgP1/gP0(W=0)={r_w0:+.5f} (D_eff={-r_w0/c_tx0_w0:.2f}) | dgP1/gP0(W=0.15)={r_w15:+.5f} (D_eff={-r_w15/c_tx0_w15:.2f})")
+    assert min(orth_fracs) > 0.65
+    assert max(ratios_w0) < 0.0 and min(ratios_w15) > 0.0
+    assert (max(ratios_w15) / min(ratios_w15)) > 2.0
+
+    # Mixed O(lam*B) and O(lam*mu) self-consistent HF check across the 3 tilts (U=0.3, W=0.15):
+    def S_eo_5(H_sp, w):
+        GR = np.linalg.inv(w * np.eye(N) - H_sp - Sig_wb)
+        SLR = np.eye(2, dtype=np.complex128) - 1j * Gamma * np.array([[GR[0, 0], GR[0, N - 1]], [GR[N - 1, 0], GR[N - 1, N - 1]]])
+        U_eo = np.array([[1, 1], [1, -1]], dtype=np.complex128) / np.sqrt(2.0)
+        return U_eo @ SLR @ U_eo.T
+
+    def solve_hf_tilt(OP, lam, Bv, muv):
+        Hu, Hd = H0 + lam * OP, H0 + lam * OP
+        for _ in range(50):
+            ru = get_rho(Hu, muv + 0.5 * Bv) - rho0; rd = get_rho(Hd, muv - 0.5 * Bv) - rho0
+            Hun = H0 + lam * OP + np.diag(V_int @ np.diag(ru + rd)) - V_int * ru
+            Hdn = H0 + lam * OP + np.diag(V_int @ np.diag(ru + rd)) - V_int * rd
+            if max(np.max(np.abs(Hun - Hu)), np.max(np.abs(Hdn - Hd))) < 1e-14:
+                Hu, Hd = Hun, Hdn; break
+            Hu, Hd = Hun, Hdn
+        return S_eo_5(Hu, muv + 0.5 * Bv)
+
+    mixed_vals = []
+    hL_m, hB_m = 1e-4, 1e-4
+    for nm, OP in tilts_5:
+        def get_gP_up(Bv, muv):
+            Sp = solve_hf_tilt(OP, +hL_m, Bv, muv)
+            Sm = solve_hf_tilt(OP, -hL_m, Bv, muv)
+            S0b = solve_hf_tilt(OP, 0.0, Bv, muv)
+            de_b, do_b = 0.5 * np.angle(S0b[0, 0]), 0.5 * np.angle(S0b[1, 1])
+            return float(np.real(1j * np.exp(-1j * (de_b + do_b)) * (Sp[0, 1] - Sm[0, 1]) / (4.0 * hL_m)))
+        g0_m = get_gP_up(0.0, 0.0)
+        dgB = (get_gP_up(+hB_m, 0.0) - get_gP_up(-hB_m, 0.0)) / (2.0 * hB_m)
+        dgmu = (get_gP_up(0.0, +hB_m) - get_gP_up(0.0, -hB_m)) / (2.0 * hB_m)
+        mixed_vals.append((dgB - 0.5 * dgmu) / g0_m)
+    assert abs(mixed_vals[0] - mixed_vals[2]) > 0.05
+    print(f"       5-site mixed (dgP/dB - 0.5*dgP/dmu)/gP across tilts (linear,outer,inner): ({mixed_vals[0]:+.4f}, {mixed_vals[1]:+.4f}, {mixed_vals[2]:+.4f}) [profile-dependent]")
+
+    # (iii) Coupled-ladder sfRG2 source-vertex renormalization Z_P on N=11 smooth QPC:
+    N11 = 11
+    j11 = np.arange(N11) - (N11 - 1) / 2.0
+    V11 = 1.9 * np.exp(-0.08 * j11**2)
+    U11 = 0.7 * np.exp(-(j11 / 4.0)**6)
+
+    def eval_sfrg11(V_pot):
+        Su, _, P_r, X_r, _, _ = solve_sfrg2(V_pot, U11, B=0.0, B_in_leads=True)
+        H11 = np.diag(V_pot.astype(float))
+        for i in range(N11 - 1): H11[i, i + 1] = -1.0; H11[i + 1, i] = -1.0
+        sl = lead_sig_mats(1e-12, mu=0.0, tau=1.0); gm = -2.0 * sl.imag
+        M = (-(H11 + Su)).astype(np.complex128); M[0, 0] -= sl; M[N11 - 1, N11 - 1] -= sl
+        GR = np.linalg.inv(M)
+        SLR = np.eye(2, dtype=np.complex128) - 1j * gm * np.array([[GR[0, 0], GR[0, N11 - 1]], [GR[N11 - 1, 0], GR[N11 - 1, N11 - 1]]])
+        U_eo = np.array([[1, 1], [1, -1]], dtype=np.complex128) / np.sqrt(2.0)
+        return U_eo @ SLR @ U_eo.T, Su, P_r, X_r, (-1.0 / np.pi) * GR.imag
+
+    S11_0, Su11_0, P11, X11, A11 = eval_sfrg11(V11)
+    de11, do11 = 0.5 * np.angle(S11_0[0, 0]), 0.5 * np.angle(S11_0[1, 1])
+    T11 = float(np.sin(de11 - do11)**2)
+    P11_op = np.eye(N11)[::-1]; Pe11 = 0.5 * (np.eye(N11) + P11_op); Po11 = 0.5 * (np.eye(N11) - P11_op)
+    ev_e, vc_e = np.linalg.eigh(Pe11 @ A11 @ Pe11); ev_o, vc_o = np.linalg.eigh(Po11 @ A11 @ Po11)
+    pe11 = np.sqrt(ev_e[-1]) * vc_e[:, -1]; po11 = np.sqrt(ev_o[-1]) * vc_o[:, -1]
+    pe2_11, po2_11, peo_11 = pe11**2, po11**2, pe11 * po11
+    p11 = float(np.pi * (np.sum(U11 * pe2_11 * po2_11) + pe2_11 @ P11 @ po2_11 + peo_11 @ X11 @ peo_11))
+    Vd11 = float(np.pi * (np.sum(U11 * pe2_11 * po2_11) + peo_11 @ P11 @ peo_11 + peo_11 @ X11 @ peo_11))
+    Vx11 = float(np.pi * (np.sum(U11 * pe2_11 * po2_11) + peo_11 @ P11 @ peo_11 + pe2_11 @ X11 @ po2_11))
+    c_tx0_11 = p11 + 0.5 * (Vd11 + Vx11) - 1.5 * (Vd11 - Vx11)
+    Z_sfrg_list, Deff_sfrg_list = [], []
+    for nm, f_arr in (("linear", j11 / 5.0), ("tanh", np.tanh(j11 / 2.0)), ("dipole", j11 * np.exp(-(j11 / 2.5)**2))):
+        Sp, Sup, _, _, _ = eval_sfrg11(V11 + 1e-4 * f_arr)
+        Sm, Sum, _, _, _ = eval_sfrg11(V11 - 1e-4 * f_arr)
+        dSu = (Sup - Sum) / 2e-4
+        gP_b = float(np.pi * np.sum(f_arr * pe11 * po11))
+        gP_e = float(np.pi * (pe11 @ (np.diag(f_arr) + dSu) @ po11))
+        gP_S = float(np.real(1j * np.exp(-1j * (de11 + do11)) * (Sp[0, 1] - Sm[0, 1]) / 4e-4))
+        assert abs(abs(gP_e) - abs(gP_S)) < 1e-5
+        Z_P = gP_e / gP_b
+        D_eff = (1.0 / Z_P - 1.0) / c_tx0_11
+        Z_sfrg_list.append(Z_P); Deff_sfrg_list.append(D_eff)
+        print(f"       sfRG2 N=11 QPC (T0={T11:.4f}, c_tx0={c_tx0_11:+.4f}) {nm:6s}: |gP_eff|={abs(gP_e):.6f} (S-mat={abs(gP_S):.6f}), Z_P={Z_P:.4f}, D_eff={D_eff:.3f}")
+    assert max(Deff_sfrg_list) / min(Deff_sfrg_list) > 1.7
     print("  [PASS] SUITE 3 COMPLETE\n")
 
 
@@ -856,7 +1056,9 @@ def run_suite4():
         cTp, cVp = eval_uniform_contact(+eps, 24.0)
         cTm, cVm = eval_uniform_contact(-eps, 24.0)
         assert abs(cTp - cTm) < 1e-5 and cTp > 0
-        print(f"  Uniform contact symmetry eps=+-{eps:.2f}: cT(+eps)={cTp:+.7f}, cT(-eps)={cTm:+.7f} (diff={abs(cTp-cTm):.1e}) | cV(+eps)={cVp:+.7f}")
+        print(f"  Uniform contact symmetry eps=+-{eps:.2f}: cT(+eps)={cTp:+.7f}, cT(-eps)={cTm:+.7f} (diff={abs(cTp-cTm):.1e}) | cV(+eps)={cVp:+.7f}, cV(-eps)/cT(-eps)={cVm/cTm:+.3f}")
+    _, cT_m1, cV_m1 = 0.0, *eval_uniform_contact(-1.00, 24.0)
+    print(f"  Uniform contact deep tunnel eps=-1.00: cV/cT={cV_m1/cT_m1:+.3f} (range eps in [-1.0,-0.15]: 3.30-5.67)")
 
     xs28, ws28 = leggauss(28)
 
@@ -911,6 +1113,12 @@ def run_suite4():
             if abs(eps) < 1e-6 and sig >= 1.5:
                 assert dS < 0.0
                 weber_dS_sig15_eps0 = float(dS)
+    # Tunneling-tail check for L_env=6*lx (short-range sig<=0.3 vs large-sig sign change of cT_2b):
+    r_tun_03 = eval_fr(-0.30, 0.3, L_env=6.0, xi_max=14.0)
+    r_tun_00 = eval_fr(-1.10, 0.0, L_env=6.0, xi_max=14.0)
+    r_tun_15 = eval_fr(-0.30, 1.5, L_env=6.0, xi_max=14.0)
+    assert r_tun_03[10] / r_tun_03[9] > 8.0 and r_tun_00[10] / r_tun_00[9] > 3.5 and r_tun_15[9] < 0.0
+    print(f"  Finite-env tunneling tail (L_env=6): sig=0 eps=-1.10 -> cV/cT={r_tun_00[10]/r_tun_00[9]:.2f}, sig=0.3 eps=-0.30 -> {r_tun_03[10]/r_tun_03[9]:.2f}; sig=1.5 eps=-0.30 -> cT_2b={r_tun_15[9]:+.4f} (<0)")
     print("  [PASS] SUITE 4 COMPLETE\n")
     return weber_dS_sig15_eps0
 
@@ -1375,7 +1583,6 @@ def run_suite6():
                     cV_no3=cV_no3, cV_3b=cV_3b, cV_all=cV_all,
                     dS_2b=dS_2b, dS_3b=dS_3b, dS_all=dS_all,
                     relT_pct=100.0 * cT_3b / cT_no3, relV_pct=100.0 * cV_3b / cV_no3,
-                    oldT_pct=100.0 * cT_3b / cT_all, oldV_pct=100.0 * cV_3b / cV_all,
                     rVT_no3=cV_no3 / cT_no3, rVT_all=cV_all / cT_all,
                     es_no3=dS_no3 / (cV_no3 / 3.0), es_all=dS_all / (cV_all / 3.0))
 
@@ -1390,9 +1597,9 @@ def run_suite6():
         if 0.60 <= r['T0'] <= 0.99:
             qpc_rVT_all_riser.append(r['rVT_all'])
             assert r['rVT_all'] < r['rVT_no3']
-    # Verify exact Point-2 corrected suppression values (and reconciliation with old c_3b/c_all):
-    assert abs(sopt_qpc_info[-0.05]['relV_pct'] - (-54.22)) < 0.1 and abs(sopt_qpc_info[-0.05]['oldV_pct'] - (-118.46)) < 0.1
-    assert abs(sopt_qpc_info[-0.10]['relV_pct'] - (-32.48)) < 0.1 and abs(sopt_qpc_info[-0.10]['oldV_pct'] - (-48.10)) < 0.1
+    # Verify exact corrected relative 3-body suppression values c_3b / c_no3:
+    assert abs(sopt_qpc_info[-0.05]['relV_pct'] - (-54.22)) < 0.1
+    assert abs(sopt_qpc_info[-0.10]['relV_pct'] - (-32.48)) < 0.1
     assert max(qpc_rVT_all_riser) < 0.70
 
     print("\n  [6C-2] Double-Barrier KQD (N=41, Vs=0.05, U0=0.35; dT/no3% = 100*cT_3b/cT_no3, dV/no3% = 100*cV_3b/cV_no3):")

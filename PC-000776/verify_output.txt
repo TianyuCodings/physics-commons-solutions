@@ -2,8 +2,8 @@
 MODULE 1: SPHERICAL-SHELL BOUNDS — YEATES & HORNIG (2026) vs. MACTAGGART (2025) vs. W_sym
 ==============================================================================
 Thermodynamic identity at r0/r1=0.4, a=0.5*lam1: d(8pi Ef)/dHR = 2.819487 vs alpha = 2.819487 (err=3.65e-08)
-Note: W_MT25 is MacTaggart (2025, doi:10.1007/s11038-025-09578-8, Eqs. 18-19) inverted for free energy
-      (denoted W_opt in issue #11599). W_sym is our reflection-symmetric dual sharpening beyond MacTaggart (2025).
+Note: W_MT25 is MacTaggart (2025, doi:10.1007/s11038-025-09578-8, Eqs. 18-19) inverted for free energy.
+      W_sym is our reflection-symmetric dual sharpening strictly beyond MacTaggart (2025).
 
 r0/r1  lam1   L_AR/r1  a/lam1  W3/Ef   W_MT25/Ef  W_sym/Ef  MT25/W3  Wsym/MT25  GapClosed  (pi*r1/2L)^2  dlnE/dlnH
  0.05   4.497  0.0494   0.20   0.100%    84.49%    97.24%    845.9x    1.151x     82.2%       1009.7x     1.9803
@@ -192,7 +192,7 @@ MODULE 4: PILLAR 2 — TOROIDAL DOMINANCE, FINITE-BOX MAXWELL STRESS & MULTI-HEI
 [PASS] Module 4: Pillar 2 toroidal dominance, finite-box Maxwell stress, DeRosa caveats & spectral stabilization verified.
 
 ==============================================================================
-MODULE 5: PILLAR 3 — EMSLIE (2012) 38 SEEs, TWO-CHANNEL CLOSURE & RECONCILIATION
+MODULE 5: PILLAR 3 — EMSLIE (2012) 38 SEEs, CLOSURE DISCREPANCY & DIAGNOSTICS
 ==============================================================================
 [5a] Verbatim Emslie+2012 Table 1 -> ALL 12 Table 3 Centroids Verification:
   1a T-rad vs SXR   : N=38 (pub 38) | X=  12.2, Y=  0.6 | R=0.048 (pub 0.05) | rho=0.96
@@ -212,16 +212,23 @@ MODULE 5: PILLAR 3 — EMSLIE (2012) 38 SEEs, TWO-CHANNEL CLOSURE & RECONCILIATI
 [5b] 23 Complete Emslie+2012 SEEs: (E_CME+E_bol)/E_free geom=0.286, med=0.378, max=0.750 < 1.0
      E_CME/E_free=0.197, E_bol/E_free=0.067, E_CME/E_bol=2.95 (E_CME/(E_CME+E_bol)=0.687)
 
-[5c] Two-Channel MHD Closure (N=64 L_H=0.6831, dE_rec/Ef=5.45% => zeta_rec=0.1720, chi_mech=0.75):
-     (Quadratic scaling dE_WT^quad = L_H*(2f-f^2) is the small-H_R approximation; exact N=48 Low & Lou WT curve also shown.)
-  f_H     dE_rec/Ef  dE_WT^q/Ef  dE_WT^LL/Ef  dE_tot^q/Ef  E_CME^q/Ef [chi 0.65-0.85]  E_CME^q/E_bol [sens]  Benchmark
-  0.000      5.45%       0.00%        0.00%        5.45%      0.00% [ 0.0- 0.0%]       0.00 [0.00-0.00]   Strictly confined (f_H=0)
-  0.014      5.45%       1.90%          ---        7.35%      1.42% [ 1.2- 1.6%]       0.26 [0.19-0.31]   Thalmann+25 confined mean (f_H=1.4%, obs dEf=5.2+-2.5%)
-  0.115      5.45%      14.81%       12.79%       20.26%     11.11% [ 9.6-12.6%]       2.04 [1.48-2.42]   Thalmann+25 eruptive mean (f_H=11.5%, obs dEf=13.3+-5.0%)
-  0.130      5.45%      16.61%       14.40%       22.06%     12.45% [10.8-14.1%]       2.29 [1.66-2.71]   Moraitis+25 eruptive mean (f_H=13.0%, obs dEf=12.2+-1.8%, med 13.7%)
-  0.200      5.45%      24.59%       21.71%       30.04%     18.44% [16.0-20.9%]       3.38 [2.46-4.02]   Emslie+12 major SEE (obs CME=19.7%, Bol=6.7%, R=2.95)
+[5c] Simplified Two-Channel Phenomenological Closure vs. Observed Averages (Side-by-Side Audit):
+     Model params: Low & Lou L_H=0.68310 (N=64; N=48 L_H=0.68431), CALIBRATED dE_rec/Ef=5.45% (zeta_rec=0.1720), chi_mech=0.75 [0.65-0.85].
+     Quadratic WT: dE_tot^q = 5.45% + L_H*(2f-f^2). Exact Low & Lou WT (N=48): dE_tot^LL = 5.45% + dE_WT^LL(f).
+  f_H    dE_WT^q  dE_tot^q   dE_WT^LL  dE_tot^LL   Obs dEf/Ef        Diff(Quad)          Diff(Exact LL)       E_CME^q [0.65-0.85]  E_CME^LL [0.65-0.85]  Benchmark
+  0.000    0.00%     5.45%     0.00%      5.45%   5.2-5.7% (cal)   calibrated (0.0 pp)  calibrated (0.0 pp)   0.00% [ 0.0- 0.0%]   0.00% [ 0.0- 0.0%]  Confined baseline (f_H=0, CALIBRATED to 5.2-5.7% midpoint)
+  0.014    1.90%     7.35%     1.60%      7.05%    5.2+-2.5%        +2.15 pp (+0.86s)    +1.85 pp (+0.74s)    1.42% [ 1.2- 1.6%]   1.20% [ 1.0- 1.4%]  Thalmann+25 confined mean (arXiv:2501.05116, f_H=1.4+-1.9%)
+  0.023    3.11%     8.56%     2.62%      8.07%    5.7+-2.1%        +2.86 pp (+1.36s)    +2.37 pp (+1.13s)    2.33% [ 2.0- 2.6%]   1.96% [ 1.7- 2.2%]  Moraitis+25 confined mean (arXiv:2509.19864, f_H=2.3+-1.3%, med 6.5%)
+  0.115   14.81%    20.26%    12.79%     18.24%   13.3+-5.0%        +6.96 pp (+1.39s)    +4.94 pp (+0.99s)   11.11% [ 9.6-12.6%]   9.59% [ 8.3-10.9%]  Thalmann+25 eruptive mean (arXiv:2501.05116, f_H=11.5+-5.0%)
+  0.130   16.61%    22.06%    14.40%     19.85%   12.2+-1.8%        +9.86 pp (+5.48s)    +7.65 pp (+4.25s)   12.45% [10.8-14.1%]  10.80% [ 9.4-12.2%]  Moraitis+25 eruptive mean (arXiv:2509.19864, f_H=13.0+-2.8%, med 13.7%)
+  0.200   24.59%    30.04%    21.71%     27.16%   28.6% (sum)       +1.43 pp (sum)       -1.45 pp (sum)      18.44% [16.0-20.9%]  16.28% [14.1-18.5%]  Emslie+12 23 SEEs (f_H unmeasured; obs CME=19.7%, Bol=6.7%, sum=28.6%, med=37.8%)
+  Discrepancy summary: At f_H=0.115 (Thalmann+25, obs 13.3+-5.0%), model overpredicts by +6.96 pp (quad) / +4.94 pp (exact LL).
+                       At f_H=0.130 (Moraitis+25, obs 12.2+-1.8%), model overpredicts by +9.86 pp (+5.48s, quad) / +7.65 pp (+4.25s, exact LL).
+                       At f_H=0.200 (assumed for Emslie+12), E_CME/E_bol = 3.38 (quad) / 2.99 (exact LL) vs obs 2.95, with total release 30.04% (quad) / 27.16% (exact LL).
+  Physical diagnostic: Matching observed M5+ means with fixed 5.45% rec would require effective L_H = 0.362 (Thalmann+25) / 0.278 (Moraitis+25) vs Low & Lou L_H = 0.683,
+                       or partial relaxation onto the post-CME WT floor (N=48->64 scaling shift on exact LL curve <= 0.039 pp).
 
-[5d] Quantitative Reconciliation (Emslie+12 <-> Aschwanden+16/17 <-> Warmuth & Mann 2020):
+[5d] Catalog-Normalization & Cutoff-Scaling Diagnostics (Emslie+12 <-> Aschwanden+16/17 <-> Warmuth & Mann 2020):
   1) Denominator: Emslie normalizes to total E_free; Aschwanden to Delta E_free (~0.286*E_free => 3.49x boost).
   2) Cutoff scaling: Aschwanden Paper III E_wt/E_co = 0.41/0.01 = 41 at e_co=21, e_wt=6.2 keV => delta=5.04 (gamma=4.04 vs Paper III gamma~4).
      Warm-target T_e scaling (e_wt ~ T_e): raising T_e from 8.6 MK to 15-25 MK scales E_nt by 0.184x-0.039x.
@@ -232,8 +239,8 @@ MODULE 5: PILLAR 3 — EMSLIE (2012) 38 SEEs, TWO-CHANNEL CLOSURE & RECONCILIATI
   B=300 G, v_in=100 km/s: S_in=7.16e+10 erg/cm^2/s | P_in(2*l_y*l_z=8e18 cm^2)=5.73e+29 erg/s | E(180s)=1.03e+32 erg
   B=400 G, v_in=100 km/s: S_in=1.27e+11 erg/cm^2/s | P_in(2*l_y*l_z=8e18 cm^2)=1.02e+30 erg/s | E(180s)=1.83e+32 erg
   B=500 G, v_in=100 km/s: S_in=1.99e+11 erg/cm^2/s | P_in(2*l_y*l_z=8e18 cm^2)=1.59e+30 erg/s | E(180s)=2.86e+32 erg
-[PASS] Module 5: All 38 Emslie events (12 Table 3 rows), closure sensitivity, matched reconciliation & EOVSA RCS verified.
+[PASS] Module 5: All 38 Emslie events (12 Table 3 rows), closure discrepancy audit, catalog diagnostics & EOVSA RCS verified.
 
 ==============================================================================
-ALL 5 VERIFICATION MODULES PASSED (exit 0) in 49.27 s!
+ALL 5 VERIFICATION MODULES PASSED (exit 0) in 38.17 s!
 ==============================================================================

@@ -1,15 +1,27 @@
 ==============================================================================
-THEOREM 1: IDENTIFIABILITY, MATRIX-TREE, COUNTEREXAMPLES & PERSISTENT x_6b
+THEOREM 1: IDENTIFIABILITY, MATRIX-TREE, TRANSIENT ASYMMETRY, C1-C4 & x_6b
 ==============================================================================
 [1A] Closed-form P_N(t) vs expm max abs error (2,000 trials): 1.021e-14
-[1B] 3-state Matrix-Tree identity max rel err (10,000 trials, kNM>0): 5.476e-16
-     3-state unfoldase bound max rel violation:                       7.962e-16
-     n=6 general network unfoldase bound max rel viol (2,000 trials): -1.883e-03
-     n=5 all-time passive transient bound max viol (1,000 trials):    -5.996e-03
-     ATP unfoldase inverts P_N/P_M > 1 when G_M < G_N < G_U:          700 trials (max=1.21e+07)
-[1C] Constructive Boundary Counterexamples at G_N = +1 RT > G_U = 0 (exp(dN)=0.3679):
-     (C1 violated) 3-state active foldase/cage (U->N):   P_N^NESS=0.8158 (>0.5), P_N/P_U=37.16
-     (C2 violated) 4-state partial-unfold ratchet M->I:  P_N^NESS=0.7306 (>0.5), P_N/P_U=2395.8
+[1B-i] 3-state Matrix-Tree identity max rel err (10,000 trials, kNM>0): 5.476e-16
+       3-state unfoldase bound max rel violation:                       7.962e-16
+       n=6 general network unfoldase bound max rel viol (2,000 trials): -1.883e-03
+       n=5 passive transient bound max viol (1,000 trials):             -5.360e-03
+       n=5 pure-unfoldase k_{M_j N}=0 transient max viol (1,000):      -1.181e-03
+       ATP unfoldase inverts P_N/P_M > 1 when G_M < G_N < G_U:          700 trials (max=1.21e+07)
+[1B-ii] Theorem 1.2(b) Exact All-Time First-Passage Asymmetry (arbitrary n, k_{M_j N}>=0):
+        Exact integral identity max rel err (40 n=3..7 networks):        1.020e-15
+        Unconditional transient threshold RT*ln(2): 0.4107 kcal/mol (25 C), 0.4272 kcal/mol (37 C)
+        Proved all-time P_UN - e^dN P_NU max (1,500 n=4..6):             -2.112e-09
+        Proved all-time max P_UN for G_N > G_U + RT*ln(2):               0.149789 (< 0.5)
+        Numerical check (50,000 3-state, 228 complex): max(P_UN - bnd) = -4.109e-11 (complex: -1.556e-03)
+        Numerical check (1,500 n=4..6): max(P_UN - bnd)=-9.190e-04, max(P_UN+P_NU-1)=-1.177e-03
+[1C-i] Constructive Boundary Counterexamples at G_N = +1 RT > G_U = 0 (exp(dN)=0.3679):
+       (C1 violated) 3-state active foldase/cage (U->N):   P_N^NESS=0.8158 (>0.5), P_N/P_U=37.16
+       (C2 violated) 4-state partial-unfold ratchet M->I:  P_N^NESS=0.7306 (>0.5), P_N/P_U=2395.8
+[1C-ii] LiP-MS Refoldable Call (<2 peptides >2-fold) vs. Native Majority P_N > 0.5 (Condition C4):
+       gamma=a_non/a_N=0.00: min P_N staying within 2-fold = 0.5000 | at P_N=0.50, R_p=0.50 (fold-change=2.00x <= 2.00x)
+       gamma=a_non/a_N=0.30: min P_N staying within 2-fold = 0.2857 | at P_N=0.40, R_p=0.58 (fold-change=1.72x <= 2.00x)
+       gamma=a_non/a_N=0.50: min P_N staying within 2-fold = 0.0000 | at P_N=0.00, R_p=0.50 (fold-change=2.00x <= 2.00x)
 
 [1D] Biophysically Anchored Regime Realizations (incl. Persistent Chaperone-Delivered x_6b):
   Regime I   (Equilibrium fast):         pi_N=0.998832, Y_spont(2h)=0.998832
@@ -67,7 +79,7 @@ THEOREM 2: STABILITY-COUPLED NUCLEATION HORIZONS, SENSITIVITY & CO-TRANS
         2 h   : Delta_N >= 26.61 RT = 15.77 kcal/mol
         24 h  : Delta_N >= 29.09 RT = 17.24 kcal/mol
 
-      Concrete Class A check — CI2 (L=64 aa <= 70 aa, Delta_N=7.77 kcal/mol = 13.11 RT, c_max=1.5):
+      Concrete Class A check -- CI2 (L=64 aa <= 70 aa, Delta_N=7.77 kcal/mol = 13.11 RT, c_max=1.5):
         B_mid=24.00 RT, B_f(sph)=18.43 RT, B_f(drop)=18.11 RT
         tau_max(indep) = 3029.3 days (2.62e+08 s) >> 24 h
         tau_max(sph)   = 11.49 days (275.8 h) > 24 h
@@ -108,14 +120,14 @@ THEOREM 3: N=786 TRUTH TABLE, 12-COMPARTMENT LP & SENSITIVITY SCENARIOS
   DnaK-fastidious  (GroEL-, DnaK+)      :   37/786  =  4.71%  CP 95% CI [ 3.34%,  6.43%] | Wilson [ 3.43%,  6.42%]
   Chaperone-nonrefolders (GroEL-,DnaK-) :  105/786  = 13.36%  CP 95% CI [11.06%, 15.94%] | Wilson [11.16%, 15.92%]
   GroEL total (paired N=786)            :  644/786  = 81.93%  CP 95% CI [79.06%, 84.56%] | Wilson [79.09%, 84.47%]
-  DnaK total (Thm 1.2 G_N<G_U, C1-C3)   :  621/786  = 79.01%  CP 95% CI [75.99%, 81.81%] | Wilson [76.02%, 81.71%]
+  DnaK total (Thm 1.2 G_N<G_U, C1-C4)   :  621/786  = 79.01%  CP 95% CI [75.99%, 81.81%] | Wilson [76.02%, 81.71%]
   Union (GroEL U DnaK)                  :  681/786  = 86.64%  CP 95% CI [84.06%, 88.94%] | Wilson [84.08%, 88.84%]
-  Max f_IVa (G_N>=G_U under C1-C3)      :  165/786  = 20.99%  CP 95% CI [18.19%, 24.01%] | Wilson [18.29%, 23.98%]
+  Max f_IVa (G_N>=G_U under C1-C4)      :  165/786  = 20.99%  CP 95% CI [18.19%, 24.01%] | Wilson [18.29%, 23.98%]
   To 2021 2-h Tris refoldable (N=1198)  :  802/1198 = 66.94%  CP 95% CI [64.20%, 69.61%] | Wilson [64.23%, 69.55%]
 
 [3B] Tight 12-Compartment LP Partial-Identification Intervals (E. coli 5-min Baseline, N=786, floor=0%):
 
-  Tier 0  (Minimal: To 2022 + Thm 1.2 C1-C3 for DnaK) [max corner-feasibility resid = 0.00e+00]:
+  Tier 0  (Minimal: To 2022 + Thm 1.2 C1-C4 for DnaK) [max corner-feasibility resid = 0.00e+00]:
     f_IVa (G_N>=G_U)         : [  0.00%,  20.99%]
     f_IV  (NR-metastable)    : [  0.00%,  40.00%]
     f_II_sol (soluble trap)  : [  0.00%,  26.64%]
@@ -158,8 +170,6 @@ THEOREM 3: N=786 TRUTH TABLE, 12-COMPARTMENT LP & SENSITIVITY SCENARIOS
       f_eq in [82.64%, 100.00%], f_meta in [ 0.00%, 17.36%], f_II_sol >= 11.14%
 
   Parametric 2D Grid under Tier 1b: caps f_III <= eps_III and x_6b <= alpha_trap:
-    (exact formulas for eps_III <= 60%: min f_II_sol = max(0, 15.14% - alpha_trap);
-     min f_eq = max(max(0, 15.14% - alpha_trap), 1 - f_CNR - eps_III - min(alpha_trap, R_chap)))
     eps_III= 0.00% | a= 0.00%: f_eq>=86.64% (II>=15.14%) ; a= 5.00%: f_eq>=81.64% (II>=10.14%) ; a=15.14%: f_eq>=71.50% (II>= 0.00%) ; a=unlim: f_eq>=60.00% (II>= 0.00%)
     eps_III= 4.00% | a= 0.00%: f_eq>=82.64% (II>=15.14%) ; a= 5.00%: f_eq>=77.64% (II>=10.14%) ; a=15.14%: f_eq>=67.50% (II>= 0.00%) ; a=unlim: f_eq>=56.00% (II>= 0.00%)
     eps_III=10.00% | a= 0.00%: f_eq>=76.64% (II>=15.14%) ; a= 5.00%: f_eq>=71.64% (II>=10.14%) ; a=15.14%: f_eq>=61.50% (II>= 0.00%) ; a=unlim: f_eq>=50.00% (II>= 0.00%)
@@ -181,4 +191,4 @@ THEOREM 3: N=786 TRUTH TABLE, 12-COMPARTMENT LP & SENSITIVITY SCENARIOS
   E. coli:    0 confirmed (0.000%; RfaH removed per Zuber 2019; 0 serpins; PGK kinetic-only per Xia 2026)
   H. sapiens: >= 27/20,000 = 0.135% inhibitory serpins (36/20,000 = 0.180% total serpins, Law 2006)
 
-ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 1.43 s.
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 1.81 s.

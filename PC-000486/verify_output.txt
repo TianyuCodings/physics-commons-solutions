@@ -54,24 +54,39 @@ SUITE 3: Z2 PARITY SATURATION, PSD vs TM SPLITTING, & s-LOCALIZATION BOUNDARY
   Slow decay  (s=200Hz,dt=10ms)  | Phi=177.23 Naive= 35.50 | PSD_an=0.1500 low=0.1481 wide=0.2260 | TM_an=0.4555 sim=0.4502 (fl/b=2.03)
   Saturated |0> (s=1kHz,dt=10ms) | Phi=  3.01 Naive=  0.65 | PSD_an=0.1498 low=0.1480 wide=0.1599 | TM_an=0.1711 sim=0.1686 (fl/b=0.61)
 
-  [Z2 Burst-Localization Threshold vs Trapping Rate s: lam*t_tail << 1 criterion]
-    Parity-active tail factor ln(2*gp1/r) = 6.816 (r=(20ns)^-1, gp1=2.28e10 s^-1)
-    lam_ion =  5.0 mHz -> overlap boundary s_ov = lam*ln(2*gp1/r) = 0.034 s^-1
-      s=   0.1 s^-1: t_tail= 68.162 s, lam*t_tail=0.3408, Phi1=3129.5 -> OVERLAPPING TAIL
-      s=   0.5 s^-1: t_tail= 13.632 s, lam*t_tail=0.0682, Phi1=2397.5 -> MARGINAL
-      s=   1.0 s^-1: t_tail=  6.816 s, lam*t_tail=0.0341, Phi1=2083.8 -> LOCALIZED Z2-SAT
-      s=   5.0 s^-1: t_tail=  1.363 s, lam*t_tail=0.0068, Phi1=1368.4 -> LOCALIZED Z2-SAT
-      s=  33.0 s^-1: t_tail=  0.207 s, lam*t_tail=0.0010, Phi1= 619.9 -> LOCALIZED Z2-SAT
-      s= 100.0 s^-1: t_tail=  0.068 s, lam*t_tail=0.0003, Phi1= 305.7 -> LOCALIZED Z2-SAT
-      s=1000.0 s^-1: t_tail=  0.007 s, lam*t_tail=0.0000, Phi1=  41.6 -> LOCALIZED Z2-SAT
-    lam_ion = 20.0 mHz -> overlap boundary s_ov = lam*ln(2*gp1/r) = 0.136 s^-1
-      s=   0.1 s^-1: t_tail= 68.162 s, lam*t_tail=1.3632, Phi1=3129.5 -> OVERLAPPING TAIL
-      s=   0.5 s^-1: t_tail= 13.632 s, lam*t_tail=0.2726, Phi1=2397.5 -> OVERLAPPING TAIL
-      s=   1.0 s^-1: t_tail=  6.816 s, lam*t_tail=0.1363, Phi1=2083.8 -> MARGINAL
-      s=   5.0 s^-1: t_tail=  1.363 s, lam*t_tail=0.0273, Phi1=1368.4 -> LOCALIZED Z2-SAT
-      s=  33.0 s^-1: t_tail=  0.207 s, lam*t_tail=0.0041, Phi1= 619.9 -> LOCALIZED Z2-SAT
-      s= 100.0 s^-1: t_tail=  0.068 s, lam*t_tail=0.0014, Phi1= 305.7 -> LOCALIZED Z2-SAT
-      s=1000.0 s^-1: t_tail=  0.007 s, lam*t_tail=0.0001, Phi1=  41.6 -> LOCALIZED Z2-SAT
+  [Z2 Burst-Localization Threshold vs Trapping Rate s across 1/r in [20, 170] ns]
+    1/r= 20.0 ns: ln(2*gp1/r)=6.816 | s_ov = lam*ln(2*gp1/r): 5mHz->0.0341, 10mHz->0.0682, 20mHz->0.1363 s^-1
+    1/r= 36.3 ns: ln(2*gp1/r)=7.412 | s_ov = lam*ln(2*gp1/r): 5mHz->0.0371, 10mHz->0.0741, 20mHz->0.1482 s^-1
+    1/r= 88.0 ns: ln(2*gp1/r)=8.297 | s_ov = lam*ln(2*gp1/r): 5mHz->0.0415, 10mHz->0.0830, 20mHz->0.1659 s^-1
+    1/r=170.0 ns: ln(2*gp1/r)=8.956 | s_ov = lam*ln(2*gp1/r): 5mHz->0.0448, 10mHz->0.0896, 20mHz->0.1791 s^-1
+    Duty cycle lam*t_tail = s_ov/s at representative s (for 1/r=20ns / 88ns / 170ns):
+      lam_ion =  5.0 mHz:
+        s=  0.1 s^-1: lam*t_tail = 0.3408 / 0.4149 / 0.4478 (Phi1@88ns=10804.1) -> OVERLAPPING
+        s=  0.3 s^-1: lam*t_tail = 0.1136 / 0.1383 / 0.1493 (Phi1@88ns=8618.1) -> MARGINAL
+        s=  0.5 s^-1: lam*t_tail = 0.0682 / 0.0830 / 0.0896 (Phi1@88ns=7611.4) -> MARGINAL
+        s=  1.0 s^-1: lam*t_tail = 0.0341 / 0.0415 / 0.0448 (Phi1@88ns=6265.3) -> LOCALIZED Z2-SAT
+        s=  1.8 s^-1: lam*t_tail = 0.0189 / 0.0230 / 0.0249 (Phi1@88ns=5155.4) -> LOCALIZED Z2-SAT
+        s=  5.0 s^-1: lam*t_tail = 0.0068 / 0.0083 / 0.0090 (Phi1@88ns=3361.7) -> LOCALIZED Z2-SAT
+        s= 33.0 s^-1: lam*t_tail = 0.0010 / 0.0013 / 0.0014 (Phi1@88ns=1014.2) -> LOCALIZED Z2-SAT
+        s=100.0 s^-1: lam*t_tail = 0.0003 / 0.0004 / 0.0004 (Phi1@88ns= 394.1) -> LOCALIZED Z2-SAT
+      lam_ion = 10.0 mHz:
+        s=  0.1 s^-1: lam*t_tail = 0.6816 / 0.8297 / 0.8956 (Phi1@88ns=10804.1) -> OVERLAPPING
+        s=  0.3 s^-1: lam*t_tail = 0.2272 / 0.2766 / 0.2985 (Phi1@88ns=8618.1) -> OVERLAPPING
+        s=  0.5 s^-1: lam*t_tail = 0.1363 / 0.1659 / 0.1791 (Phi1@88ns=7611.4) -> MARGINAL
+        s=  1.0 s^-1: lam*t_tail = 0.0682 / 0.0830 / 0.0896 (Phi1@88ns=6265.3) -> MARGINAL
+        s=  1.8 s^-1: lam*t_tail = 0.0379 / 0.0461 / 0.0498 (Phi1@88ns=5155.4) -> LOCALIZED Z2-SAT
+        s=  5.0 s^-1: lam*t_tail = 0.0136 / 0.0166 / 0.0179 (Phi1@88ns=3361.7) -> LOCALIZED Z2-SAT
+        s= 33.0 s^-1: lam*t_tail = 0.0021 / 0.0025 / 0.0027 (Phi1@88ns=1014.2) -> LOCALIZED Z2-SAT
+        s=100.0 s^-1: lam*t_tail = 0.0007 / 0.0008 / 0.0009 (Phi1@88ns= 394.1) -> LOCALIZED Z2-SAT
+      lam_ion = 20.0 mHz:
+        s=  0.1 s^-1: lam*t_tail = 1.3632 / 1.6595 / 1.7912 (Phi1@88ns=10804.1) -> OVERLAPPING
+        s=  0.3 s^-1: lam*t_tail = 0.4544 / 0.5532 / 0.5971 (Phi1@88ns=8618.1) -> OVERLAPPING
+        s=  0.5 s^-1: lam*t_tail = 0.2726 / 0.3319 / 0.3582 (Phi1@88ns=7611.4) -> OVERLAPPING
+        s=  1.0 s^-1: lam*t_tail = 0.1363 / 0.1659 / 0.1791 (Phi1@88ns=6265.3) -> MARGINAL
+        s=  1.8 s^-1: lam*t_tail = 0.0757 / 0.0922 / 0.0995 (Phi1@88ns=5155.4) -> MARGINAL
+        s=  5.0 s^-1: lam*t_tail = 0.0273 / 0.0332 / 0.0358 (Phi1@88ns=3361.7) -> LOCALIZED Z2-SAT
+        s= 33.0 s^-1: lam*t_tail = 0.0041 / 0.0050 / 0.0054 (Phi1@88ns=1014.2) -> LOCALIZED Z2-SAT
+        s=100.0 s^-1: lam*t_tail = 0.0014 / 0.0017 / 0.0018 (Phi1@88ns= 394.1) -> LOCALIZED Z2-SAT
 
   [4-Observable Separation Table: x_MF vs <x> vs x_med vs x_PSD = dGamma_p^(1)/gamma_p^(1)]
   Cosmic/gamma (100keV, 20mHz, s=0*)      | x_MF=2.76e-08 <x>=2.93e-09 med=5.77e-10 x_PSD=5.82e-10 | G1/G0=13.73 (Phi1=3.9e+03)
@@ -97,62 +112,93 @@ SUITE 4: CONSISTENT VEPSALAINEN AUDIT (POINT 2), s-RECONCILIATION & CHANG-LIN MA
     Measured Pb-shield shift (median): dG1 = 44.1 s^-1 (1/22.7 ms), 95% CI [13.2, 80.6] s^-1
 
     --- Consistent Parameter-Set Benchmark Table (s=0, lam_ext=5.01 mHz) ---
-    r=(20ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=7.97e-10 (T1=36.1ms) rev=9.11x (Al:9.11x, Th1C:9.75x) | mean_dG= 14.2+/-0.1(IN_CI) med450= 13.1+/-0.2(OUT_CI)
-    r=(20ns)^-1  fc=1.0 Pint=0.00 exp2 | <x>=7.40e-10 (T1=38.8ms) rev=9.80x (Al:9.80x, Th1C:9.75x) | mean_dG= 13.1+/-0.1(OUT_CI) med450= 13.1+/-0.2(OUT_CI)
-    r=(20ns)^-1  fc=1.0 Pint=0.81 det2 | <x>=7.97e-10 (T1=36.1ms) rev=9.11x (Al:9.11x, Th1C:9.75x) | mean_dG=  6.9+/-0.0(OUT_CI) med450=  5.4+/-0.1(OUT_CI)
-    r=(20ns)^-1  fc=1.6 Pint=0.00 det2 | <x>=8.91e-10 (T1=32.2ms) rev=13.03x (Al:8.14x, Th1C:13.86x) | mean_dG= 16.0+/-0.1(IN_CI) med450= 14.6+/-0.3(IN_CI)
-    r=(40ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=1.32e-09 (T1=21.8ms) rev=5.51x (Al:5.51x, Th1C:5.97x) | mean_dG= 22.9+/-0.1(IN_CI) med450= 21.8+/-0.4(IN_CI)
-    r=(88ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=2.21e-09 (T1=13.0ms) rev=3.28x (Al:3.28x, Th1C:3.61x) | mean_dG= 37.1+/-0.2(IN_CI) med450= 36.5+/-0.6(IN_CI)
-    r=(88ns)^-1  fc=1.0 Pint=0.00 exp2 | <x>=2.00e-09 (T1=14.4ms) rev=3.63x (Al:3.63x, Th1C:3.61x) | mean_dG= 33.0+/-0.2(IN_CI) med450= 34.5+/-0.9(IN_CI)
-    r=(88ns)^-1  fc=1.0 Pint=0.81 det2 | <x>=2.21e-09 (T1=13.0ms) rev=3.28x (Al:3.28x, Th1C:3.61x) | mean_dG= 18.0+/-0.1(IN_CI) med450= 14.4+/-0.5(IN_CI)
-    r=(88ns)^-1  fc=1.6 Pint=0.00 det2 | <x>=2.62e-09 (T1=11.0ms) rev=4.43x (Al:2.77x, Th1C:4.83x) | mean_dG= 45.0+/-0.3(IN_CI) med450= 43.3+/-0.8(IN_CI)
-    r=(88ns)^-1  fc=1.6 Pint=0.00 exp2 | <x>=2.39e-09 (T1=12.0ms) rev=4.87x (Al:3.04x, Th1C:4.83x) | mean_dG= 40.6+/-0.3(IN_CI) med450= 41.8+/-1.0(IN_CI)
-    r=(88ns)^-1  fc=1.6 Pint=0.81 det2 | <x>=2.62e-09 (T1=11.0ms) rev=4.43x (Al:2.77x, Th1C:4.83x) | mean_dG= 21.8+/-0.2(IN_CI) med450= 17.2+/-0.5(IN_CI)
-    r=(170ns)^-1 fc=1.0 Pint=0.00 det2 | <x>=3.22e-09 (T1= 8.9ms) rev=2.25x (Al:2.25x, Th1C:2.51x) | mean_dG= 51.2+/-0.3(IN_CI) med450= 52.0+/-0.9(IN_CI)
-    r=(170ns)^-1 fc=1.0 Pint=0.00 exp2 | <x>=2.86e-09 (T1=10.0ms) rev=2.53x (Al:2.53x, Th1C:2.51x) | mean_dG= 45.1+/-0.3(IN_CI) med450= 47.0+/-1.6(IN_CI)
-    r=(170ns)^-1 fc=1.0 Pint=0.81 det2 | <x>=3.22e-09 (T1= 8.9ms) rev=2.25x (Al:2.25x, Th1C:2.51x) | mean_dG= 25.1+/-0.2(IN_CI) med450= 20.8+/-0.8(IN_CI)
-    r=(170ns)^-1 fc=1.6 Pint=0.00 det2 | <x>=3.97e-09 (T1= 7.2ms) rev=2.93x (Al:1.83x, Th1C:3.23x) | mean_dG= 65.7+/-0.4(IN_CI) med450= 65.4+/-1.2(IN_CI)
+    r=(20ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=7.97e-10 (T1=36.1ms) rev=9.11x (Al:9.11x, med:50.4x) | mean_dG= 14.2+/-0.1(IN_CI) med450= 13.1+/-0.2(OUT_CI)
+    r=(20ns)^-1  fc=1.0 Pint=0.00 exp2 | <x>=7.40e-10 (T1=38.8ms) rev=9.80x (Al:9.80x, med:50.4x) | mean_dG= 13.1+/-0.1(OUT_CI) med450= 13.1+/-0.2(OUT_CI)
+    r=(20ns)^-1  fc=1.0 Pint=0.81 det2 | <x>=7.97e-10 (T1=36.1ms) rev=9.11x (Al:9.11x, med:50.4x) | mean_dG=  6.9+/-0.0(OUT_CI) med450=  5.4+/-0.1(OUT_CI)
+    r=(20ns)^-1  fc=1.6 Pint=0.00 det2 | <x>=8.91e-10 (T1=32.2ms) rev=13.03x (Al:8.14x, med:80.6x) | mean_dG= 16.0+/-0.1(IN_CI) med450= 14.6+/-0.3(IN_CI)
+    r=(40ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=1.32e-09 (T1=21.8ms) rev=5.51x (Al:5.51x, med:25.2x) | mean_dG= 22.9+/-0.1(IN_CI) med450= 21.8+/-0.4(IN_CI)
+    r=(88ns)^-1  fc=1.0 Pint=0.00 det2 | <x>=2.21e-09 (T1=13.0ms) rev=3.28x (Al:3.28x, med:11.5x) | mean_dG= 37.1+/-0.2(IN_CI) med450= 36.5+/-0.6(IN_CI)
+    r=(88ns)^-1  fc=1.0 Pint=0.00 exp2 | <x>=2.00e-09 (T1=14.4ms) rev=3.63x (Al:3.63x, med:11.7x) | mean_dG= 33.0+/-0.2(IN_CI) med450= 34.5+/-0.9(IN_CI)
+    r=(88ns)^-1  fc=1.0 Pint=0.81 det2 | <x>=2.21e-09 (T1=13.0ms) rev=3.28x (Al:3.28x, med:11.5x) | mean_dG= 18.0+/-0.1(IN_CI) med450= 14.4+/-0.5(IN_CI)
+    r=(88ns)^-1  fc=1.6 Pint=0.00 det2 | <x>=2.62e-09 (T1=11.0ms) rev=4.43x (Al:2.77x, med:18.3x) | mean_dG= 45.0+/-0.3(IN_CI) med450= 43.3+/-0.8(IN_CI)
+    r=(88ns)^-1  fc=1.6 Pint=0.00 exp2 | <x>=2.39e-09 (T1=12.0ms) rev=4.87x (Al:3.04x, med:18.5x) | mean_dG= 40.6+/-0.3(IN_CI) med450= 41.8+/-1.0(IN_CI)
+    r=(88ns)^-1  fc=1.6 Pint=0.81 det2 | <x>=2.62e-09 (T1=11.0ms) rev=4.43x (Al:2.77x, med:18.3x) | mean_dG= 21.8+/-0.2(IN_CI) med450= 17.2+/-0.5(IN_CI)
+    r=(170ns)^-1 fc=1.0 Pint=0.00 det2 | <x>=3.22e-09 (T1= 8.9ms) rev=2.25x (Al:2.25x, med: 6.0x) | mean_dG= 51.2+/-0.3(IN_CI) med450= 52.0+/-0.9(IN_CI)
+    r=(170ns)^-1 fc=1.0 Pint=0.00 exp2 | <x>=2.86e-09 (T1=10.0ms) rev=2.53x (Al:2.53x, med: 6.3x) | mean_dG= 45.1+/-0.3(IN_CI) med450= 47.0+/-1.6(IN_CI)
+    r=(170ns)^-1 fc=1.0 Pint=0.81 det2 | <x>=3.22e-09 (T1= 8.9ms) rev=2.25x (Al:2.25x, med: 6.0x) | mean_dG= 25.1+/-0.2(IN_CI) med450= 20.8+/-0.8(IN_CI)
+    r=(170ns)^-1 fc=1.6 Pint=0.00 det2 | <x>=3.97e-09 (T1= 7.2ms) rev=2.93x (Al:1.83x, med: 9.6x) | mean_dG= 65.7+/-0.4(IN_CI) med450= 65.4+/-1.2(IN_CI)
     Single-shot medians (s=0, fc=1.0, det2): x_med(r20)=1.44e-10, x_med(r88)=6.30e-10 (sparse an: 6.36e-10)
 
-    --- Revision-Factor Range Over CI-Consistent Domain (1/r in [20,170]ns, fc in [1,1.6], lam in [2.5,10]mHz, s=0, Pint=0) ---
-      1/r= 20ns lam= 2.50mHz fc=1.0 | rev_self=15.47x rev_Al=15.47x | mean_dG=  6.0 med450=  2.6 [OUT_CI ]
-      1/r= 20ns lam= 2.50mHz fc=1.6 | rev_self=22.50x rev_Al=14.06x | mean_dG=  6.6 med450=  2.6 [OUT_CI ]
-      1/r= 20ns lam= 5.01mHz fc=1.0 | rev_self= 9.11x rev_Al= 9.11x | mean_dG= 14.2 med450= 13.1 [IN_CI  ]
-      1/r= 20ns lam= 5.01mHz fc=1.6 | rev_self=13.03x rev_Al= 8.14x | mean_dG= 16.0 med450= 14.6 [IN_CI  ]
-      1/r= 20ns lam=10.00mHz fc=1.0 | rev_self= 5.63x rev_Al= 5.63x | mean_dG= 26.2 med450= 26.5 [IN_CI  ]
-      1/r= 20ns lam=10.00mHz fc=1.6 | rev_self= 7.87x rev_Al= 4.92x | mean_dG= 30.4 med450= 30.8 [CENTRAL]
-      1/r= 88ns lam= 2.50mHz fc=1.0 | rev_self= 5.14x rev_Al= 5.14x | mean_dG= 17.5 med450= 10.8 [IN_CI  ]
-      1/r= 88ns lam= 2.50mHz fc=1.6 | rev_self= 7.17x rev_Al= 4.48x | mean_dG= 20.3 med450= 11.2 [IN_CI  ]
-      1/r= 88ns lam= 5.01mHz fc=1.0 | rev_self= 3.28x rev_Al= 3.28x | mean_dG= 37.1 med450= 36.5 [CENTRAL]
-      1/r= 88ns lam= 5.01mHz fc=1.6 | rev_self= 4.43x rev_Al= 2.77x | mean_dG= 45.0 med450= 43.3 [CENTRAL]
-      1/r= 88ns lam=10.00mHz fc=1.0 | rev_self= 2.29x rev_Al= 2.29x | mean_dG= 58.9 med450= 60.1 [CENTRAL]
-      1/r= 88ns lam=10.00mHz fc=1.6 | rev_self= 2.95x rev_Al= 1.84x | mean_dG= 75.9 med450= 77.2 [IN_CI  ]
-      1/r=170ns lam= 2.50mHz fc=1.0 | rev_self= 3.33x rev_Al= 3.33x | mean_dG= 26.3 med450= 19.0 [IN_CI  ]
-      1/r=170ns lam= 2.50mHz fc=1.6 | rev_self= 4.52x rev_Al= 2.82x | mean_dG= 31.6 med450= 20.7 [CENTRAL]
-      1/r=170ns lam= 5.01mHz fc=1.0 | rev_self= 2.25x rev_Al= 2.25x | mean_dG= 51.2 med450= 52.0 [CENTRAL]
-      1/r=170ns lam= 5.01mHz fc=1.6 | rev_self= 2.93x rev_Al= 1.83x | mean_dG= 65.7 med450= 65.4 [IN_CI  ]
-      1/r=170ns lam=10.00mHz fc=1.0 | rev_self= 1.71x rev_Al= 1.71x | mean_dG= 73.1 med450= 74.6 [IN_CI  ]
-      1/r=170ns lam=10.00mHz fc=1.6 | rev_self= 2.09x rev_Al= 1.31x | mean_dG=101.4 med450=103.6 [OUT_CI ]
-    CI-consistent [13.2,80.6]s^-1 revision range (det2, mean_dG): self=[1.71x, 13.03x], vs Al-MF=[1.71x, 9.11x]
-    Central-match [30,60]s^-1 revision range (det2, mean_dG):     self=[2.25x, 7.87x], vs Al-MF=[2.25x, 4.92x]
+    --- Conditional Mean & Median Revision Ranges Over CI-Consistent Domain (s=0, Pint=0) ---
+      [det2] 1/r= 20ns lam= 2.50mHz fc=1.0 | mean_rev=15.47x (Al:15.47x) med_rev=100.9x | mean_dG=  6.0 [OUT_CI ]
+      [det2] 1/r= 20ns lam= 2.50mHz fc=1.6 | mean_rev=22.50x (Al:14.06x) med_rev=161.5x | mean_dG=  6.6 [OUT_CI ]
+      [det2] 1/r= 20ns lam= 5.01mHz fc=1.0 | mean_rev= 9.11x (Al:9.11x) med_rev= 50.4x | mean_dG= 14.2 [IN_CI  ]
+      [det2] 1/r= 20ns lam= 5.01mHz fc=1.6 | mean_rev=13.03x (Al:8.14x) med_rev= 80.6x | mean_dG= 16.0 [IN_CI  ]
+      [det2] 1/r= 20ns lam=10.00mHz fc=1.0 | mean_rev= 5.63x (Al:5.63x) med_rev= 25.3x | mean_dG= 26.2 [IN_CI  ]
+      [det2] 1/r= 20ns lam=10.00mHz fc=1.6 | mean_rev= 7.87x (Al:4.92x) med_rev= 40.4x | mean_dG= 30.4 [CENTRAL]
+      [det2] 1/r= 88ns lam= 2.50mHz fc=1.0 | mean_rev= 5.14x (Al:5.14x) med_rev= 23.0x | mean_dG= 17.5 [IN_CI  ]
+      [det2] 1/r= 88ns lam= 2.50mHz fc=1.6 | mean_rev= 7.17x (Al:4.48x) med_rev= 36.7x | mean_dG= 20.3 [IN_CI  ]
+      [det2] 1/r= 88ns lam= 5.01mHz fc=1.0 | mean_rev= 3.28x (Al:3.28x) med_rev= 11.5x | mean_dG= 37.1 [CENTRAL]
+      [det2] 1/r= 88ns lam= 5.01mHz fc=1.6 | mean_rev= 4.43x (Al:2.77x) med_rev= 18.3x | mean_dG= 45.0 [CENTRAL]
+      [det2] 1/r= 88ns lam=10.00mHz fc=1.0 | mean_rev= 2.29x (Al:2.29x) med_rev=  5.9x | mean_dG= 58.9 [CENTRAL]
+      [det2] 1/r= 88ns lam=10.00mHz fc=1.6 | mean_rev= 2.95x (Al:1.84x) med_rev=  9.3x | mean_dG= 75.9 [IN_CI  ]
+      [det2] 1/r=170ns lam= 2.50mHz fc=1.0 | mean_rev= 3.33x (Al:3.33x) med_rev= 11.9x | mean_dG= 26.3 [IN_CI  ]
+      [det2] 1/r=170ns lam= 2.50mHz fc=1.6 | mean_rev= 4.52x (Al:2.82x) med_rev= 19.0x | mean_dG= 31.6 [CENTRAL]
+      [det2] 1/r=170ns lam= 5.01mHz fc=1.0 | mean_rev= 2.25x (Al:2.25x) med_rev=  6.0x | mean_dG= 51.2 [CENTRAL]
+      [det2] 1/r=170ns lam= 5.01mHz fc=1.6 | mean_rev= 2.93x (Al:1.83x) med_rev=  9.6x | mean_dG= 65.7 [IN_CI  ]
+      [det2] 1/r=170ns lam=10.00mHz fc=1.0 | mean_rev= 1.71x (Al:1.71x) med_rev=  3.2x | mean_dG= 73.1 [IN_CI  ]
+      [det2] 1/r=170ns lam=10.00mHz fc=1.6 | mean_rev= 2.09x (Al:1.31x) med_rev=  4.9x | mean_dG=101.4 [OUT_CI ]
+    [det2] CI [13.2,80.6]s^-1: mean self=[1.71,13.03]x Al=[1.71,9.11]x | med self=[3.2,80.6]x Al=[3.2,50.4]x
+    [det2] Central [30,60]s^-1: mean self=[2.25,7.87]x Al=[2.25,4.92]x | med self=[5.9,40.4]x Al=[5.9,25.2]x
+    [exp2] CI [13.2,80.6]s^-1: mean self=[1.93,13.92]x Al=[1.93,8.70]x | med self=[3.6,80.6]x Al=[3.6,50.4]x
+    [exp2] Central [30,60]s^-1: mean self=[2.53,4.87]x Al=[2.04,3.63]x | med self=[6.2,18.5]x Al=[6.1,11.7]x
 
-    --- Trapping Rate s Constraint from Vepsalainen Pb-Shield Shift (Pint=0, fc=1.0, lam_ext=5.01 mHz) ---
-      r=(20ns)^-1 s=  0.0s^-1     | <x>_ext=7.97e-10 | mean_dG=14.19 s^-1 med450=13.09 s^-1 [IN_CI]
-      r=(20ns)^-1 s=  0.1s^-1     | <x>_ext=5.46e-10 | mean_dG=10.38 s^-1 med450= 8.30 s^-1 [BELOW_CI]
-      r=(20ns)^-1 s=  0.2s^-1     | <x>_ext=4.81e-10 | mean_dG= 9.12 s^-1 med450= 7.20 s^-1 [BELOW_CI]
-      r=(20ns)^-1 s=  0.5s^-1     | <x>_ext=3.93e-10 | mean_dG= 7.40 s^-1 med450= 5.80 s^-1 [BELOW_CI]
-      r=(20ns)^-1 s=  1.0s^-1     | <x>_ext=3.26e-10 | mean_dG= 6.09 s^-1 med450= 4.77 s^-1 [BELOW_CI]
-      r=(20ns)^-1 s= 10.0s^-1     | <x>_ext=1.26e-10 | mean_dG= 2.23 s^-1 med450= 1.74 s^-1 [BELOW_CI]
-      r=(20ns)^-1 s=100.0s^-1     | <x>_ext=2.31e-11 | mean_dG= 0.38 s^-1 med450= 0.29 s^-1 [BELOW_CI]
-      r=(20ns)^-1 s=100.0s^-1+cal | <x>_ext=3.24e-11 | mean_dG= 0.53 s^-1 med450= 0.41 s^-1 [BELOW_CI]
-      r=(88ns)^-1 s=  0.0s^-1     | <x>_ext=2.21e-09 | mean_dG=37.09 s^-1 med450=36.54 s^-1 [IN_CI]
-      r=(88ns)^-1 s=  0.1s^-1     | <x>_ext=1.14e-09 | mean_dG=20.83 s^-1 med450=16.88 s^-1 [IN_CI]
-      r=(88ns)^-1 s=  0.2s^-1     | <x>_ext=8.77e-10 | mean_dG=15.90 s^-1 med450=12.60 s^-1 [IN_CI]
-      r=(88ns)^-1 s=  0.5s^-1     | <x>_ext=5.63e-10 | mean_dG= 9.96 s^-1 med450= 7.80 s^-1 [BELOW_CI]
-      r=(88ns)^-1 s=  1.0s^-1     | <x>_ext=3.69e-10 | mean_dG= 6.36 s^-1 med450= 4.96 s^-1 [BELOW_CI]
-      r=(88ns)^-1 s= 10.0s^-1     | <x>_ext=5.58e-11 | mean_dG= 0.89 s^-1 med450= 0.69 s^-1 [BELOW_CI]
-      r=(88ns)^-1 s=100.0s^-1     | <x>_ext=5.95e-12 | mean_dG= 0.09 s^-1 med450= 0.07 s^-1 [BELOW_CI]
-      r=(88ns)^-1 s=100.0s^-1+cal | <x>_ext=1.81e-11 | mean_dG= 0.29 s^-1 med450= 0.22 s^-1 [BELOW_CI]
+    --- Full Parameter-Box Vepsalainen Trapping Bound on s (Exact Coupling Theorem + PDMP MC) ---
+    Universal interior-r optimum: u*=3.921554, h(u*)=ln(1+u*)/sqrt(u*)=0.804742, ln(1+u*)=1.593624
+    Pure-gamma vs gamma+mu peak (fc=1.6, 10 mHz): pure-gamma 1/r*=36.44 ns, s_max=1.7658 s^-1
+      Baseline (fc=1.0, lam=5.01mHz, det2, no-cal, dG>=13.2)       -> 1/r*= 83.6 ns, s_max=0.3055 s^-1
+      Baseline (fc=1.0, lam=5.01mHz, exp2, no-cal, dG>=13.2)       -> 1/r*=101.1 ns, s_max=0.2121 s^-1
+      Full box (fc=1.6, lam=10.0mHz, det2, no-cal, dG>=13.2)       -> 1/r*= 36.3 ns, s_max=1.7906 s^-1
+      Full box (fc=1.6, lam=10.0mHz, det2, +cal,   dG>=13.2)       -> 1/r*= 36.8 ns, s_max=1.8189 s^-1
+      Full box (fc=1.6, lam=10.0mHz, exp2, no-cal, dG>=13.2)       -> 1/r*= 44.0 ns, s_max=1.2434 s^-1
+      Full box (fc=1.6, lam=10.0mHz, exp2, +cal,   dG>=13.2)       -> 1/r*= 44.6 ns, s_max=1.2599 s^-1
+      Full box +20% P_ext=0.12 (fc=1.6, lam=10mHz, det2, no-cal)   -> 1/r*= 36.3 ns, s_max=2.1487 s^-1
+      Full box +20% P_ext=0.12 (fc=1.6, lam=10mHz, det2, +cal)     -> 1/r*= 36.9 ns, s_max=2.1897 s^-1
+      Central band dG>=30 (fc=1.0, lam=5.01mHz, det2, no-cal)      -> 1/r*=170.0 ns, s_max=0.0587 s^-1
+      Central band dG>=30 (fc=1.6, lam=10.0mHz, det2, no-cal)      -> 1/r*= 82.6 ns, s_max=0.3467 s^-1
+      Central band dG>=30 (fc=1.6, lam=10.0mHz, exp2, no-cal)      -> 1/r*= 99.9 ns, s_max=0.2407 s^-1
+
+    --- Coupling-Theorem s_max(1/r, fc, lam_ext) [s^-1] at Pint=0, det2 / exp2 ---
+      1/r= 20.0ns | fc=1.0/l= 2.5:0.00/0.00 | fc=1.0/l= 5.0:0.03/0.02 | fc=1.0/l=10.0:0.53/0.32 | fc=1.6/l= 2.5:0.00/0.00 | fc=1.6/l= 5.0:0.07/0.04 | fc=1.6/l=10.0:1.36/0.82
+      1/r= 36.3ns | fc=1.0/l= 2.5:0.00/0.00 | fc=1.0/l= 5.0:0.17/0.10 | fc=1.0/l=10.0:0.70/0.48 | fc=1.6/l= 2.5:0.00/0.00 | fc=1.6/l= 5.0:0.43/0.25 | fc=1.6/l=10.0:1.79/1.22
+      1/r= 88.0ns | fc=1.0/l= 2.5:0.04/0.02 | fc=1.0/l= 5.0:0.30/0.21 | fc=1.0/l=10.0:0.50/0.40 | fc=1.6/l= 2.5:0.10/0.06 | fc=1.6/l= 5.0:0.78/0.54 | fc=1.6/l=10.0:1.29/1.03
+      1/r=170.0ns | fc=1.0/l= 2.5:0.10/0.06 | fc=1.0/l= 5.0:0.24/0.19 | fc=1.0/l=10.0:0.31/0.27 | fc=1.6/l= 2.5:0.25/0.16 | fc=1.6/l= 5.0:0.62/0.49 | fc=1.6/l=10.0:0.79/0.69
+
+    --- High-Precision PDMP MC & 450-s Median Check of Reviewer Diagnostic & Global s-Bound ---
+      Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0    det2   | UB=15.80 | MC=15.65+/-0.08 | med450=15.99+/-0.23 [IN_CI]
+      Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0.81 det2   | UB=15.50 | MC=15.36+/-0.08 | med450=15.69+/-0.24 [IN_CI]
+      Reviewer diag: 88ns fc=1.6 l=10 s=1.00 Pint=0    exp2   | UB=13.49 | MC=13.40+/-0.07 | med450=12.84+/-0.36 [IN_CI]
+      Nominal edge:  88ns fc=1.0 l=5.01 s=0.20 Pint=0  det2   | UB=16.19 | MC=15.87+/-0.08 | med450=12.60+/-0.16 [IN_CI]
+      Nominal edge:  88ns fc=1.0 l=5.01 s=0.305 Pint=0 det2   | UB=13.20 | MC=13.01+/-0.07 | med450=10.27+/-0.05 [BELOW_CI]
+      Nominal edge:  88ns fc=1.0 l=5.01 s=0.21 Pint=0  exp2   | UB=13.20 | MC=13.00+/-0.07 | med450=12.11+/-0.25 [BELOW_CI]
+      Nominal s=1:   88ns fc=1.0 l=5.01 s=1.00 Pint=0  det2   | UB= 6.39 | MC= 6.35+/-0.04 | med450= 4.96+/-0.00 [BELOW_CI]
+      Nominal s=100: 88ns fc=1.0 l=5.01 s=100  Pint=0  det2   | UB= 0.09 | MC= 0.09+/-0.00 | med450= 0.07+/-0.00 [BELOW_CI]
+      Nominal s=100c:88ns fc=1.0 l=5.01 s=100  Pint=0  det2+c | UB= 0.29 | MC= 0.29+/-0.00 | med450= 0.22+/-0.00 [BELOW_CI]
+      Nominal s=100: 20ns fc=1.0 l=5.01 s=100  Pint=0  det2   | UB= 0.38 | MC= 0.38+/-0.00 | med450= 0.29+/-0.00 [BELOW_CI]
+      Nominal s=100c:20ns fc=1.0 l=5.01 s=100  Pint=0  det2+c | UB= 0.53 | MC= 0.53+/-0.00 | med450= 0.41+/-0.00 [BELOW_CI]
+      Global peak:   36.3ns fc=1.6 l=10 s=1.79 Pint=0  det2   | UB=13.20 | MC=13.11+/-0.06 | med450=13.39+/-0.15 [BELOW_CI]
+      Global peak m: 36.3ns fc=1.6 l=10 s=1.85 Pint=0  det2   | UB=12.99 | MC=12.90+/-0.06 | med450=13.17+/-0.15 [BELOW_CI]
+      Global peak+c: 36.8ns fc=1.6 l=10 s=1.82 Pint=0  det2+c | UB=13.20 | MC=13.11+/-0.06 | med450=13.38+/-0.15 [BELOW_CI]
+      Global exp2:   44.0ns fc=1.6 l=10 s=1.24 Pint=0  exp2   | UB=13.22 | MC=13.14+/-0.06 | med450=12.66+/-0.32 [BELOW_CI]
+      Global s=2:    36.3ns fc=1.6 l=10 s=2.00 Pint=0  det2   | UB=12.48 | MC=12.40+/-0.06 | med450=12.65+/-0.13 [BELOW_CI]
+      Global s=5:    36.3ns fc=1.6 l=10 s=5.00 Pint=0  det2   | UB= 7.27 | MC= 7.24+/-0.04 | med450= 7.36+/-0.08 [BELOW_CI]
+      Global s=33:   36.3ns fc=1.6 l=10 s=33.0 Pint=0  det2   | UB= 1.60 | MC= 1.60+/-0.01 | med450= 1.62+/-0.04 [BELOW_CI]
+      Global s=100c: 36.8ns fc=1.6 l=10 s=100  Pint=0  det2+c | UB= 1.02 | MC= 1.01+/-0.01 | med450= 1.02+/-0.03 [BELOW_CI]
+      Corner 20ns:   20.0ns fc=1.6 l=10 s=1.36 Pint=0  det2   | UB=13.19 | MC=13.10+/-0.05 | med450=13.39+/-0.21 [BELOW_CI]
+      Corner 170ns: 170.0ns fc=1.6 l=10 s=0.79 Pint=0  det2   | UB=13.23 | MC=13.11+/-0.08 | med450=13.35+/-0.27 [BELOW_CI]
+    --- Bursty Internal-Radiation Pathwise-Coupling Check (P_int/P_ext=0.81 as Poisson bursts) ---
+      Bursty P_int (10mHz):  88ns fc=1.6 l=10 s=1.00 det2     | UB(Pint=0)=15.80 | MC_bursty=15.48+/-0.15
+      Bursty P_int (100mHz): 36.3ns fc=1.6 l=10 s=1.79 det2   | UB(Pint=0)=13.20 | MC_bursty=13.02+/-0.25
 
   [4B. Anthony-Petersen et al. (Nature Comm 2024) — Mutual screening & factor-of-2 audit]
     AP Eq.(3) recomb (A=1.0 cm^2):   x_HE=7.841e-09, x_st=1.499e-08, x_both=1.963e-08, scr=0.591
@@ -260,4 +306,4 @@ SUITE 7: 1D/2D REACTION-DIFFUSION PDE, SPATIAL-JENSEN BOUND & JUNCTION FLUENCE
     Coupled stochastic 1D PDE (406 bursts, L=3mm): <x_bar>=2.4654e-06 < <x_0D>=4.3807e-06 (ratio=0.5628, <x(0)>=2.1327e-06, <x(L/2)>=2.5035e-06, max_viol=0.0e+00)
   SUITE 7 PASSED.
 
-ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 79.24 s.
+ALL 7 VERIFICATION SUITES PASSED SUCCESSFULLY in 92.47 s.

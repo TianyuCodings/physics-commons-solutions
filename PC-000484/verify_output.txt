@@ -1,28 +1,41 @@
 ==============================================================================
-PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)
+PC-000484 VERIFICATION SUITE (ROUND 2 REVISION FOR ISSUE #11570)
 ==============================================================================
 
-[1] THEOREM 1: Unconditional Monotonicity & Conditional Rate-Shift Ceilings
+[1] THEOREM 1: Quantitative Bounds for Monotone-Rate Non-Increasing-Variance Models
   Rower et al. (arXiv:2301.07804) Table S2 Lorentzian-fit quantities (readout floor C subtracted):
     B= 20 G: Gamma_R=0.438 s^-1, f_c=0.2190 Hz, S(0)= 97.1, S(0.1Hz)= 80.35, M= 33.403, P_[0.05,20]= 28.397 uPhi0^2
     B= 50 G: Gamma_R=0.890 s^-1, f_c=0.4450 Hz, S(0)=239.0, S(0.1Hz)=227.51, M=167.062, P_[0.05,20]=152.796 uPhi0^2
     B= 80 G: Gamma_R=1.301 s^-1, f_c=0.6505 Hz, S(0)=309.0, S(0.1Hz)=301.87, M=315.737, P_[0.05,20]=293.782 uPhi0^2
     B=100 G: Gamma_R=0.631 s^-1, f_c=0.3155 Hz, S(0)=219.5, S(0.1Hz)=199.46, M=108.781, P_[0.05,20]= 96.804 uPhi0^2
 
-  --- 1A. UNCONDITIONAL RESULTS (NO corner-rate identification Gamma_B/(2pi) = f_c) ---
+  --- 1A. MONOTONE-RATE & NON-INCREASING-VARIANCE BOUNDS (NO f_B = f_c identification) ---
   Cauchy-Poisson convolution identity (arbitrary measure): rel_err = 0.00e+00
   Exact Stieltjes difference identity (any fB2 > fB1 > 0): rel_err = 2.39e-15
-  Unconditional S(0) monotonicity (no Gamma_B assumption, arbitrary site-dep rates):
+  Zero-frequency monotonicity (under non-decreasing Gamma_j & non-increasing r_j):
     Requires S(0; B2) <= S(0; B1) | Table S2 fits RISE 3.18x (20->80G), 2.26x (20->100G)
-  Unconditional S(0)-based band ceiling 1 + f_min*S(0;B1)/P_[0.05,20](B1) (no Gamma_B=2pi*f_c needed):
+  S(0)-based band ceiling 1 + f_min*S(0;B1)/P_[0.05,20](B1) (monotone rates, no f_B=f_c):
     Matching 20G Table S2 (S(0), P_band): ceiling = 1.1710x for ANY B2>20G | Table S2 fits: 5.38x (50G), 10.35x (80G)
     Matching 50G Table S2 (S(0), P_band): ceiling = 1.0782x for ANY B2>50G | Table S2 fits: 1.92x (80G)
-  Arbitrary-dynamics band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)):
+  Single-field band-fraction ceiling (2/pi)*arcsin((f2-f1)/(f2+f1)) (any rates > 0):
     [0.05, 20] Hz: 0.9364 | [0.05, 50] Hz: 0.9598 | [0.2, 2.0] Hz: 0.6100
-  Reviewer counterexample check (unconstrained mu=delta_0, fB1=0.001 Hz, fB2=0.6505 Hz):
+
+  --- 1A-bis. EXPLICIT 2-RATE FALLING-RATE FIXED-VARIANCE COUNTEREXAMPLE (NECESSITY OF MONOTONICITY) ---
+  Construction (i) [minimal fixed V_tot = M(80G) = 315.737 uPhi0^2, y_fast = 1e+07 Hz]:
+    Pop 1 (33.403 uPhi0^2, 10.58%): rate RISES 0.2190 -> 0.6505 Hz
+    Pop 2 (282.334 uPhi0^2, 89.42%): rate FALLS 1e+07 -> 0.6505 Hz
+    Reproduces 80G Table S2 EXACTLY (max rel_err=4.3e-16) & 20G on [0,20] Hz to max abs_err=1.80e-05 uPhi0^2/Hz (max rel_err=1.54e-03; S(0) err=1.85e-07)
+    Yields S(0) ratio=3.1823x (S2: 3.1823x), S(0.1Hz) ratio=3.7570x, P_[0.05,20] ratio=10.3455x (S2: 10.3456x), P_[0,20] rises 9.32x
+    Simultaneously drops 10 MHz PSD from 8.99e-06 to 1.31e-12 uPhi0^2/Hz
+  Construction (ii) [2 distinct rates at BOTH 20G & 80G, fixed V_tot = M20+M80 = 349.140 uPhi0^2]:
+    20G: (M20 @ 0.2190 Hz, M80 @ 1e7 Hz) -> 80G: (M20 @ 1e7 Hz [rises], M80 @ 0.6505 Hz [falls])
+    Max rel_err on [0,20] Hz: 20G=1.73e-03, 80G=6.51e-06 | P_[0.05,20] ratio=10.3455x
+  Construction (iii) [thermally decreasing V(B)=577.5*sech^2(mu_B B/kT), 2 rates {f_c(B), 1e7 Hz}]:
+    Matches ALL FOUR Table S2 Lorentzians (20,50,80,100 G) on [0,20] Hz within rel_err < 3e-3.
+  Round 1 counterexample (monotone additive mu=delta_0, unconstrained fB1=0.001, fB2=0.6505 Hz):
     Band ratio [0.05,20] Hz = 73.27x (> Table S2 10.35x), obeying S(0)-ceiling 2507.6x
     Trade-off: 20G line shape S(0.05)/S(0.219) = 19.18x (steep 1/f^2 vs Table S2 1.90x) and S(0) DROPS 650.5x (vs Table S2 3.18x RISE)
-  Unconditional global [0.05,20] Hz band-ratio ceiling in Nava (2302.12316) log-uniform model (ALL 0<=fB1<=fB2):
+  Global [0.05,20] Hz band-ratio ceiling in Nava (2302.12316) log-uniform model (ALL 0<=fB1<=fB2):
     f_uv = 10 MHz (Rower Fig. 3b min):
       lam_max=20: SUP=1.1452x | lam_max=30: SUP=2.6553x (at fB1=0, fB2=0.870 Hz, x_ir=9.36e-07 Hz)
       To reach Table S2 10.35x even at fB1=0 requires lam_max >= 79.21 (x_ir <= 3.96e-28 Hz, 1/x_ir >= 7.99e+19 yr)
@@ -30,11 +43,11 @@ PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)
       lam_max=20: SUP=1.0000x | lam_max=30: SUP=1.9650x (at fB1=0, fB2=0.815 Hz, x_ir=7.80e-05 Hz)
       To reach Table S2 10.35x even at fB1=0 requires lam_max >= 83.64 (x_ir <= 3.96e-28 Hz, 1/x_ir >= 7.99e+19 yr)
 
-  --- 1B. CONDITIONAL RESULTS (Premise P1: 20G line shape; Premise P2: f_B = f_c) ---
-  Premise (P1) [20G Lorentzian line shape => rho_20 = delta(y - 0.2190 Hz), NO f_B=f_c needed]:
+  --- 1B. CONDITIONAL BOUNDS (Premise P1: 20G Lorentzian down to f=0; Premise P2: f_B = f_c) ---
+  Premise (P1) [20G Lorentzian down to f=0 => rho_20 = delta(y - 0.2190 Hz), NO f_B=f_c needed]:
     Global [0.05,20] Hz ceiling over ALL non-decreasing y_j(B2)>=0.2190 Hz: 1.1015x (at y2=1.000 Hz)
     At Table S2 corners: 20->50G=1.0758x (S2: 5.38x) | 20->80G=1.0945x (S2: 10.35x) | 50->80G=1.0173x (S2: 1.92x)
-  Premise (P2) [explicit identification f_B = f_c = Gamma_R/2]:
+  Premise (P2) [explicit assumption f_B = f_c = Gamma_R/2]:
     Pointwise monotonicity on [0, 0.2190 Hz]: S(0.1 Hz) in Table S2 rises 3.76x (required: strict decrease)
     Stieltjes bound (20G->80G, eta=1, alpha=0.987): 1.7738 uPhi0^2 (98.00% in [0.05,50] Hz) vs Table S2 dM=282.334 => 159.2x (alpha=1: 157.2x)
     Stieltjes sensitivity (fB1=0.001, fB2=0.6505 Hz, eta=1): LHS=315.585, RHS=10.1942 => ratio=30.96x
@@ -101,6 +114,7 @@ PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)
       S=1/2, g=2        (v_m=0.9723): N_eff(5e17)= 4.85 | (2.2e17)=11.02 | sigma_crit(f=1)=2.43e+18 m^-2 | f_spin_min(5e17)=0.206
       S=1, g=2, D=0     (v_m=2.5222): N_eff(5e17)= 1.87 | (2.2e17)= 4.25 | sigma_crit(f=1)=9.35e+17 m^-2 | f_spin_min(5e17)=0.535
       S=1, g=2, D=-0.43 (v_m=1.2478): N_eff(5e17)= 3.78 | (2.2e17)= 8.59 | sigma_crit(f=1)=1.89e+18 m^-2 | f_spin_min(5e17)=0.265
+  Consistency check (S=1, D=0, sigma=5e17 m^-2 at 80 G): independent variance = 1485.8 > 2*M(80G) = 631.5 uPhi0^2
   Reconciliation of Rower Table S2 (Fig. 3a) vs Fig. 2(b,c) & Ramsey-independent conditional estimates:
     B=0 G baseline scale offset: A_echo(Sec S1.A)/A0_S2 = 24.50/1.650 = 14.85x (Fig 2c: 26.41/1.650 = 16.01x; 2x larger if Table S2 is 1-sided)
     B=80 G ratio var_qs(Fig 2b) / M(80G) = 4976.0/315.74 = 15.76x (vs 2*M: 7.88x)
@@ -136,7 +150,7 @@ PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)
       T=100 mK: B= 30G:  2.50 ( 5.69) | B= 80G: 10.00 (22.73) | B=100G:  5.48 (12.46)
       T=  inf : B= 30G:  2.50 ( 5.69) | B= 80G:  9.97 (22.67) | B=100G:  5.46 (12.41)
   S=1 easy-plane D=+0.43 K at elevated T_spin (B=80 G): T=85 mK => Var_diag(m_||)=0.0168 mu_B^2; T=100 mK => 0.0354 mu_B^2
-  Reconciliation with Gunzler et al. (2501.03661, T_S=85 mK, N_eff=1):
+  Conditional freeze-out comparison with Gunzler et al. (2501.03661, T_S=85 mK, N_eff=1):
     Single spin (N=1, 85 mK): variance halved at B=111.5 mT, amplitude sqrt(A) halved at B=166.7 mT
     Cluster N=10 (40 mK): Ising B_(1/2)=52.5 G; at 80 G: Ising sech^2=0.239, Heisenberg Var/Var(0)=0.676
     Cluster N=15 (40 mK): Ising B_(1/2)=35.0 G; at 80 G: Ising sech^2=0.069, Heisenberg Var/Var(0)=0.480
@@ -182,5 +196,5 @@ PC-000484 VERIFICATION SUITE (REVISED FOR ISSUE #11570)
     D_s=1e-8  m^2/s (Faoro-Ioffe high) : xi_D(5GHz)=0.564 nm << b=200 nm; wing-dominance only below f* = 3.92e+03 Hz
 
 ==============================================================================
-ALL CHECKS PASSED SUCCESSFULLY in 34.85 s.
+ALL CHECKS PASSED SUCCESSFULLY in 13.90 s.
 ==============================================================================

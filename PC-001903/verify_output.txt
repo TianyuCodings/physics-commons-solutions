@@ -64,32 +64,42 @@
   Static isotropic test (mu=0.25, W/E_W=10): Schur mu* = 0.158665053346, exact MA = 0.158665053346 (err=0.00e+00)
   3-sheet chosen model matrix Schur mu*_s=[0.2656 0.2456 0.1598], <mu*>_mat=0.19386 vs scalar MA=0.19979 (G1/K=1.66x)
   Full nonlinear dynamical P+Q vs Schur P-only ([-50, +50] eV, T=0.5 K):
-    E_W=0.3 eV: Delta_s=[2.5274 2.8191 4.8293] meV | rel_err=5.90e-08 << (D_max/E_W)^2=2.59e-04 | eig_min(I+S_Q)=0.8560 >= 1-lam_Q^pl=0.3648
-    E_W=0.5 eV: Delta_s=[2.5176 2.8052 4.7636] meV | rel_err=5.35e-08 << (D_max/E_W)^2=9.08e-05 | eig_min(I+S_Q)=0.8770 >= 1-lam_Q^pl=0.4767
-    E_W=1.0 eV: Delta_s=[2.5018 2.7852 4.6952] meV | rel_err=3.79e-08 << (D_max/E_W)^2=2.20e-05 | eig_min(I+S_Q)=0.9039 >= 1-lam_Q^pl=0.6174
-    E_W=2.0 eV: Delta_s=[2.4902 2.7709 4.6533] meV | rel_err=2.19e-08 << (D_max/E_W)^2=5.41e-06 | eig_min(I+S_Q)=0.9288 >= 1-lam_Q^pl=0.7433
+    E_W=0.3 eV: Delta_s=[2.5274 2.8191 4.8293] meV | rel_err=5.87e-08 << (D_max/E_W)^2=2.59e-04 | eig_min(I+S_Q)=0.8560 >= 1-lam_Q^pl=0.3648
+    E_W=0.5 eV: Delta_s=[2.5176 2.8052 4.7636] meV | rel_err=5.28e-08 << (D_max/E_W)^2=9.08e-05 | eig_min(I+S_Q)=0.8770 >= 1-lam_Q^pl=0.4767
+    E_W=1.0 eV: Delta_s=[2.5018 2.7852 4.6952] meV | rel_err=3.80e-08 << (D_max/E_W)^2=2.20e-05 | eig_min(I+S_Q)=0.9039 >= 1-lam_Q^pl=0.6174
+    E_W=2.0 eV: Delta_s=[2.4902 2.7709 4.6533] meV | rel_err=2.16e-08 << (D_max/E_W)^2=5.41e-06 | eig_min(I+S_Q)=0.9288 >= 1-lam_Q^pl=0.7433
   Nonlinear Q-propagator defect (|phi_Q|=0.431 meV): ['7.44e-07', '1.86e-07', '4.65e-08', '1.16e-08'] => E_W^-2.000 (exact: E_W^-2.000)
-  Linearized eigenvalue (T=5.0 K, E_W=1.0 eV): Full(P+Q)=1.669230011226, Schur(P-only)=1.669230011226 (diff=8.44e-15)
-  Exponential coarse-grid convergence in Q (n_Q=[4,6,8,12,16,24]): ||M_eff-M_ref||/||M_ref|| = ['2.19e-02', '4.82e-03', '7.66e-04', '3.95e-05', '2.53e-06', '5.26e-09']
+  Linearized eigenvalue (T=5.0 K, E_W=1.0 eV): Full(P+Q)=1.669230054436, Schur(P-only)=1.669230054436 (diff=3.55e-15)
+  Exponential Gauss-Legendre energy-quadrature convergence in Q (n_Q=[4,6,8,12,16,24]): ||M_eff-M_ref||/||M_ref|| = ['2.25e-02', '4.96e-03', '7.86e-04', '4.06e-05', '2.60e-06', '5.24e-09']
   Phonon-leakage bound (K^ph extending into Q at E_W=1.0 eV): rel gap shift = 1.83e-02 (analytic scale lambda*w_ph/(pi*E_W) = 1.63e-02)
-  Inter-window W^C_{PQ} Bloch orthogonality |<u_0(k)|u_1(k+q)>|^2/q^2: ['0.002333', '0.002345', '0.002346', '0.002347'] (finite limit)
+  Band-isolated interband (0->1) |<u0|u1>|^2 W(q,iw1) at q=[1e-4,1e-5,1e-6]: x-hat=['2.422e-09', '2.304e-09', '2.303e-09'], z-hat=['6.304e-10', '5.996e-10', '5.993e-10'] (bounded O(q^0) directional limit, no 1/q^2 divergence)
+  Band-crossing edge (delta=[1e-2..1e-5] eV): |<u0|u0>|^2->1.000000, W(q,iw1)=['9.76e-01', '2.05e+00', '7.22e+01', '7.06e+03'] eV (diverges as delta^-1.99, exact 1/q^2)
+  Strict interior buffer P_in (E_in=0.5 < E_W=1.0 eV): min |q|=0.1580 >= (E_W-E_in)/v_max=0.0886 A^-1 > 0
+  2D BZ k-grid Schur checks (12x12): Woodbury vs dense 144x144 err=1.01e-15 | 2-band eig diff=4.54e-16 | smooth-PU exact eig diff=1.28e-15
+  BZ k-grid convergence Nk=[4, 6, 8, 12, 16, 24] [Band-isolated gapped Q (eps in [1.6,4.8] eV, T=0.5K)]: ['1.16e-04', '2.71e-06', '6.76e-08', '4.68e-11', '3.44e-14', '2.44e-17']
+  BZ k-grid convergence Nk=[4, 6, 8, 12, 16, 24] [Band-crossing SHARP cutoff |eps|>1.0 eV (T=0.5K)]: ['1.53e-02', '7.60e-03', '2.79e-02', '3.56e-03', '2.78e-03', '3.95e-03']
+  BZ k-grid convergence Nk=[4, 6, 8, 12, 16, 24] [Band-crossing SMOOTH partition e^4/(e^4+E_W^4) (T=0.5K)]: ['8.08e-04', '1.55e-03', '2.09e-03', '6.83e-05', '1.68e-05', '7.60e-06']
+  BZ k-grid convergence Nk=[4, 6, 8, 12, 16, 24] [Band-crossing SMOOTH partition at wn=1e-4 eV]: ['1.91e-02', '8.04e-03', '1.27e-03', '3.38e-04', '1.11e-05', '7.36e-07']
 
-=== [4] Theorem 3: Parity-Exact IR, Bandwidth Matching, Lehmann Tikhonov Filter, Causal DLR-QR & Direct Projection ===
-  Lambda=1.0e+03 (T=2320.904 K, 200 eV): r_e=26, r_o=26, r_b=26 | eq-cond=(1.6,4.9,4.2) |      6.2x compr
-  Lambda=1.0e+04 (T=232.090 K, 200 eV): r_e=37, r_o=37, r_b=37 | eq-cond=(1.7,4.7,4.6) |     43.0x compr
-  Lambda=1.0e+05 (T= 23.209 K, 200 eV): r_e=48, r_o=48, r_b=48 | eq-cond=(1.6,4.8,4.5) |    331.6x compr
-  Lambda=1.0e+06 (T=  2.321 K, 200 eV): r_e=58, r_o=59, r_b=59 | eq-cond=(1.8,4.2,4.4) |   2744.1x compr
-  Lambda=1.0e+07 (T=  0.232 K, 200 eV): r_e=69, r_o=70, r_b=70 | eq-cond=(6.9,4.3,4.3) |  23065.9x compr
-  Bandwidth-matching UNDER-MATCHED (22 eV < 35 eV) : r_e=60, max rel err = 1.59e-03
-  Bandwidth-matching MATCHED (45 eV >= 35 eV)      : r_e=63, max rel err = 5.39e-09
+=== [4] Theorem 3: Canonical Parity-IR, Bandwidth Matching, Lehmann Tikhonov Filter, Causal H1-NNLS & Direct Projection ===
+  Lambda=1.0e+03 (T=2320.904 K, 200 eV): r_e=26, r_o=26, r_b=26 | eq-cond=(1.03,1.64,2.06) |      6.2x compr
+  Lambda=1.0e+04 (T=232.090 K, 200 eV): r_e=37, r_o=37, r_b=37 | eq-cond=(1.04,1.80,2.00) |     43.0x compr
+  Lambda=1.0e+05 (T= 23.209 K, 200 eV): r_e=48, r_o=48, r_b=48 | eq-cond=(1.04,1.81,1.99) |    331.6x compr
+  Lambda=1.0e+06 (T=  2.321 K, 200 eV): r_e=58, r_o=59, r_b=59 | eq-cond=(1.04,1.65,1.98) |   2744.1x compr
+  Lambda=1.0e+07 (T=  0.232 K, 200 eV): r_e=69, r_o=70, r_b=70 | eq-cond=(1.04,1.66,1.97) |  23065.9x compr
+  Bandwidth-matching UNDER-MATCHED (22 eV < 35 eV) : r_e=60, max rel err = 2.15e-04
+  Bandwidth-matching MATCHED (45 eV >= 35 eV)      : r_e=63, max rel err = 5.99e-09
   Tikhonov filter reference physical eigenvalue (wmax=250, eps=1e-12): 0.3215969
-  Tikhonov filter (wmax=100.0, eps=1e-09): UNFILTERED eig=625.398 (BLAS-sensitive spurious) -> FILTERED=0.3215969 (err=1.86e-08), conv_acc=6.94e-08
-  Tikhonov filter (wmax=200.0, eps=1e-09): UNFILTERED eig= 20.282 (BLAS-sensitive spurious) -> FILTERED=0.3215969 (err=1.98e-08), conv_acc=6.91e-08
-  Tikhonov filter (wmax=200.0, eps=1e-10): UNFILTERED eig= 18.324 (BLAS-sensitive spurious) -> FILTERED=0.3215969 (err=1.45e-10), conv_acc=7.29e-09
-  Causal DLR-QR NNLS vs Padé [0, 0.70] eV (25 seeds, 1e-5 noise):
-    Clean: DLR-QR=8.07e-03 (8 active poles), Padé=2.25e-04
-    Noisy: DLR-QR med=7.74e-03, max=9.12e-03 (w=0 med=8.50e-06) | Padé med=8.09e-01 (105.2x median gain)
-  Direct Real-Axis IR-Spectral Projection [0, 0.90] eV: clean err=2.09e-09, 1e-5 noise err=4.11e-06
+  Tikhonov (wmax=100.0, eps=1e-09): pQR raw=625.398->flt=0.3215969 | Canon flt=0.3215969 (err=3.12e-08), conv_acc=6.99e-08, hi-l damp=2.4e+04x
+  Tikhonov (wmax=200.0, eps=1e-09): pQR raw= 20.282->flt=0.3215969 | Canon flt=0.3215969 (err=2.40e-08), conv_acc=7.13e-08, hi-l damp=7.4e+04x
+  Tikhonov (wmax=200.0, eps=1e-10): pQR raw= 18.324->flt=0.3215969 | Canon flt=0.3215969 (err=1.18e-10), conv_acc=6.81e-09, hi-l damp=5.5e+04x
+  Causal H1-NNLS vs Padé [5-pole [1.09..18] eV] on [0, 0.70] eV (25 seeds, 1e-5 noise):
+    Clean: H1-NNLS=9.06e-03 (40 active nodes), Padé=1.28e-04
+    Noisy: H1-NNLS med=8.13e-03, max=1.22e-02 (w=0 med=1.42e-05) | Padé med=8.06e-01 (96.2x median gain)
+  Causal H1-NNLS vs Padé [Broadened continuum [1.0..35] eV] on [0, 0.70] eV (25 seeds, 1e-5 noise):
+    Clean: H1-NNLS=1.64e-03 (70 active nodes), Padé=9.04e-05
+    Noisy: H1-NNLS med=3.05e-03, max=3.45e-02 (w=0 med=1.30e-05) | Padé med=2.36e-01 (65.4x median gain)
+  Direct Real-Axis IR-Spectral Projection [0, 0.90] eV: clean err=2.10e-09, 1e-5 noise err=3.40e-06
 
 === [5A] Parameterized Single-Band Model Benchmark (Al, Pb, Nb) ===
   Al: static= 1.12 K | s-GW(Z^c=0)= 7.41 K | s-GW= 2.57 K (Z0c=0.31) | s-qpGW= 0.93 K | static*1.394= 0.82 K (-26.2%)
@@ -121,4 +131,4 @@
     Freq: 443,260 -> 63 (7,036x) | 4-idx W: 1.05e+09 -> 2304 (455,625x)
     Coarse W RAM: 1,905,936,865.7 GB -> 0.5945 GB (3.21e+09x) | FLOPs/iter: 1.79e+17 -> 2.66e+10 (6.75e+06x)
 
-ALL W-DAME THEOREMS, INDEPENDENT RPA TESTS & BENCHMARKS VERIFIED SUCCESSFULLY (exit 0) in 31.35 s.
+ALL W-DAME THEOREMS, INDEPENDENT RPA TESTS & BENCHMARKS VERIFIED SUCCESSFULLY (exit 0) in 35.21 s.

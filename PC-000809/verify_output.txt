@@ -95,9 +95,9 @@ SECTION 2: THEOREM 2 — COX-PROCESS DIRICHLET BOUNDS, COUNTEREXAMPLE & CT-MMPP
   C-seq ONLY (0-83.65 Ma, NO CNS): K=1 logL=-36.565; K=2 logL=-2.185, lams=[1.154 4.309], tau_P=28.45 Myr | 95% LB=3.84, 99% LB=2.64 Myr | LRT(tau_d)=68.76 (p_asy=1.11e-16)
 
 ==============================================================================
-SECTION 3: THEOREM 3 — NBU/NWU SIGN-INVERSION & CARBONE H-TEST RESOLUTION
+SECTION 3: THEOREM 3 — RENEWAL SIGN LAW, HAWKES COUNTEREXAMPLE & NHPP AUDIT
 ==============================================================================
-3A. Theorem 3 Verification (Shifted-Exp Closed Form + NWU/NBU/Hawkes MC):
+3A. Theorem 3 Verification (Renewal Processes ONLY — i.i.d. Waiting Times):
   Shifted-Exp (NBU) a=0.05: exact E[H]=0.51862, MC=0.51962 (diff=0.00100)
   Shifted-Exp (NBU) a=0.10: exact E[H]=0.53166, MC=0.53097 (diff=0.00069)
   Shifted-Exp (NBU) a=0.20: exact E[H]=0.55032, MC=0.54928 (diff=0.00105)
@@ -109,19 +109,39 @@ SECTION 3: THEOREM 3 — NBU/NWU SIGN-INVERSION & CARBONE H-TEST RESOLUTION
   Gamma(k=1.5, NBU)     : MC E[H] = 0.53082 (expected > 0.500)
   Weibull(b=1.5, NBU)   : MC E[H] = 0.54523 (expected > 0.500)
   Max exact E[H] over 2-point scale mixtures of exponentials (NWU): 0.499135 (< 0.500)
-  Self-exciting Hawkes (branching ratio=0.60, CV=1.89): MC E[H]=0.48977 (< 0.500!)
 
-3B. Time-Rescaling & Refractory NHPP Carbone H-Test Audit:
-  [GPTS2020 C-seq (0-83.65 Ma)] deg=2: rescaled Gamma k=1.293 (LRT vs Exp p=7.81e-03), lag-1 Spearman r1=+0.0414 (p=0.576) | obs mean(H)=0.5234, D=0.1145
-    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5001, p(mean>=obs)=0.1133, p(D>=obs)=0.0160
-    MC NHPP (tau_ref=23.0 kyr): E[mean(H)]=0.5255, p(mean>=obs)=0.5673, p(D>=obs)=0.3507
-  [GPTS2020 M-seq (120.96-156.91 Ma)] deg=3: rescaled Gamma k=1.615 (LRT vs Exp p=3.05e-04), lag-1 Spearman r1=+0.1746 (p=0.072) | obs mean(H)=0.5613, D=0.1896
-    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5003, p(mean>=obs)=0.0060, p(D>=obs)=0.0007
-    MC NHPP (tau_ref=23.0 kyr): E[mean(H)]=0.5311, p(mean>=obs)=0.0947, p(D>=obs)=0.0433
-    MC NHPP (tau_ref=35.0 kyr): E[mean(H)]=0.5436, p(mean>=obs)=0.1927, p(D>=obs)=0.2153
-  [CK95 C-seq (0-83.00 Ma)] deg=2: rescaled Gamma k=1.371 (LRT vs Exp p=1.42e-03), lag-1 Spearman r1=+0.0986 (p=0.187) | obs mean(H)=0.5367, D=0.1377
-    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5007, p(mean>=obs)=0.0287, p(D>=obs)=0.0013
-    MC NHPP (tau_ref=25.0 kyr): E[mean(H)]=0.5273, p(mean>=obs)=0.2967, p(D>=obs)=0.1380
+3B. Boundary of Theorem 3 — Clustered Linear Hawkes Counterexample (Non-Renewal):
+    Theorem 3 requires independent intervals; serial dependence in Hawkes processes
+    breaks the factorization P(dt_min, tau) = P(dt_min)P(tau) and can lift E[H] > 1/2.
+  [Delayed-Gamma (reviewer CE: mu=1, a=0.3, Gamma(k=10, mean=0.3))]
+    N=571072, rate=1.4277 (exact 1.4286), CV=1.266, marginal Gamma k=0.808, lag-1 rank r1=+0.1760
+    Clustering: F(5)=1.942, F(20)=1.993 (exact F_inf=(1-a)^-2=2.041 > 1)
+    E[H]=0.51189 +/- 0.00038 | shuffled i.i.d. E[H_shuf]=0.49137 (< 0.500) | serial-dep shift=+0.02052
+  [Exp fast      (mu=1, a=0.6, Exp(mean=0.1))]
+    N=499240, rate=2.4962 (exact 2.5000), CV=1.871, marginal Gamma k=0.437, lag-1 rank r1=+0.2823
+    Clustering: F(5)=5.923, F(20)=6.191 (exact F_inf=(1-a)^-2=6.250 > 1)
+    E[H]=0.48736 +/- 0.00046 | shuffled i.i.d. E[H_shuf]=0.44951 (< 0.500) | serial-dep shift=+0.03786
+  [Exp matched   (mu=1, a=0.3, Exp(mean=0.3))]
+    N=286827, rate=1.4341 (exact 1.4286), CV=1.268, marginal Gamma k=0.722, lag-1 rank r1=+0.1263
+    Clustering: F(5)=1.945, F(20)=2.006 (exact F_inf=(1-a)^-2=2.041 > 1)
+    E[H]=0.49526 +/- 0.00057 | shuffled i.i.d. E[H_shuf]=0.47571 (< 0.500) | serial-dep shift=+0.01954
+  [Exp slower    (mu=1, a=0.6, Exp(mean=1.0))]
+    N=503414, rate=2.5171 (exact 2.5000), CV=1.365, marginal Gamma k=0.782, lag-1 rank r1=+0.1685
+    Clustering: F(5)=4.014, F(20)=5.632 (exact F_inf=(1-a)^-2=6.250 > 1)
+    E[H]=0.50063 +/- 0.00041 | shuffled i.i.d. E[H_shuf]=0.48630 (< 0.500) | serial-dep shift=+0.01433
+  [Ogata thinning cross-check for reviewer CE] N=21110, rate=1.4073, E[H]=0.51361 +/- 0.00196
+
+3C. Time-Rescaling & Refractory NHPP Carbone H-Test Audit (GPTS2020 & CK95):
+  [GPTS2020 C-seq (0-83.65 Ma)] deg=2: rescaled CV=0.981, Gamma k=1.293 (LRT vs Exp p=7.81e-03), lag-1 Spearman r1=+0.0414 (p=0.576) | obs mean(H)=0.5234, D=0.1145
+    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5000, p(mean>=obs)=0.1100, p(D>=obs)=0.0160
+    MC NHPP (tau_ref=23.0 kyr): E[mean(H)]=0.5258, p(mean>=obs)=0.5627, p(D>=obs)=0.3807
+  [GPTS2020 M-seq (120.96-156.91 Ma)] deg=3: rescaled CV=0.751, Gamma k=1.615 (LRT vs Exp p=3.05e-04), lag-1 Spearman r1=+0.1746 (p=0.072) | obs mean(H)=0.5613, D=0.1896
+    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.4991, p(mean>=obs)=0.0060, p(D>=obs)=0.0013
+    MC NHPP (tau_ref=23.0 kyr): E[mean(H)]=0.5313, p(mean>=obs)=0.0993, p(D>=obs)=0.0427
+    MC NHPP (tau_ref=35.0 kyr): E[mean(H)]=0.5436, p(mean>=obs)=0.1980, p(D>=obs)=0.2167
+  [CK95 C-seq (0-83.00 Ma)] deg=2: rescaled CV=0.934, Gamma k=1.371 (LRT vs Exp p=1.42e-03), lag-1 Spearman r1=+0.0986 (p=0.187) | obs mean(H)=0.5367, D=0.1377
+    MC NHPP (tau_ref= 0.0 kyr): E[mean(H)]=0.5008, p(mean>=obs)=0.0327, p(D>=obs)=0.0020
+    MC NHPP (tau_ref=25.0 kyr): E[mean(H)]=0.5273, p(mean>=obs)=0.2913, p(D>=obs)=0.1413
 
 ==============================================================================
 SECTION 4: CMB HEAT-FLUX SCALINGS & HEURISTIC PSV-ELASTICITY DIAGNOSTIC
@@ -156,5 +176,5 @@ SECTION 4: CMB HEAT-FLUX SCALINGS & HEURISTIC PSV-ELASTICITY DIAGNOSTIC
     Internal contrast ratio (Delta vs eps): 2.74x (harm), 3.43x (exact-well) [heuristic diagnostic only]
 
 ==============================================================================
-ALL ASSERTIONS PASSED CLEANLY! Total runtime: 38.90 s
+ALL ASSERTIONS PASSED CLEANLY! Total runtime: 43.65 s
 ==============================================================================

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification & Reproducibility Suite for PC-000767 (Revised):
+Verification & Reproducibility Suite for PC-000767 (Revision Round 2):
 Origin of Repeating Wave Packets in Pc1 Geomagnetic Pearls.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
@@ -322,6 +322,192 @@ def toroidal_FLR_period(L, n_eq, fracs, alpha=0.0, B_eq=None):
     raise RuntimeError("FLR fundamental eigenvalue not bracketed")
 
 
+def solve_kinetic_L(k_val, B_loc, ne_loc, fracs, nh_loc, Ah_loc,
+                    T_c_eV=1.0, T_O_eV=1.0, Vt_par_c=0.002, w_guess=None):
+    """
+    Solve the warm bi-Maxwellian kinetic parallel L-mode dispersion relation for
+    complex frequency omega(k_val) = omega_r + i*gamma using the Faddeeva wofz function,
+    in quasi-neutral-canceled form.
+    """
+    eH, eHe, eO = fracs
+    W_H = E_CHARGE * B_loc / M_P
+    W_e = E_CHARGE * B_loc / M_E
+    wpe2 = ne_loc * E_CHARGE ** 2 / (EPS0 * M_E)
+    vt_h = Vt_par_c * C_LIGHT
+    nc_H = max(ne_loc * eH - nh_loc, 0.0)
+    sp_list = [
+        (nc_H, M_P, W_H, np.sqrt(2.0 * T_c_eV * EV_TO_J / M_P), 0.0),
+        (nh_loc, M_P, W_H, vt_h, Ah_loc),
+        (ne_loc * eHe, 4.0 * M_P, W_H / 4.0, np.sqrt(2.0 * T_c_eV * EV_TO_J / (4.0 * M_P)), 0.0),
+        (ne_loc * eO, 16.0 * M_P, W_H / 16.0, np.sqrt(2.0 * T_O_eV * EV_TO_J / (16.0 * M_P)), 0.0),
+    ]
+
+    def D_norm(w_c):
+        n2 = (C_LIGHT * k_val / w_c) ** 2
+        val = n2 - 1.0 - wpe2 / (W_e * (W_e + w_c))
+        for ns, ms, Ws, vt, As in sp_list:
+            if ns <= 0.0:
+                continue
+            wps2 = ns * E_CHARGE ** 2 / (EPS0 * ms)
+            zeta = (w_c - Ws) / (k_val * vt)
+            if abs(zeta) > 30.0 and zeta.imag >= -0.3:
+                iz = 1.0 / zeta
+                dZ = -0.5 * iz ** 3 - 0.75 * iz ** 5 - 1.875 * iz ** 7
+            else:
+                dZ = 1j * np.sqrt(np.pi) * wofz(zeta) + 1.0 / zeta
+            val -= wps2 / (Ws * (Ws - w_c)) + (wps2 / (w_c ** 2)) * (As * (w_c - Ws) + w_c) * dZ / (k_val * vt)
+        return val / max(abs(n2), 1.0)
+
+    w0_s, w1_s = w_guess, w_guess * (1.0 + 1e-4 + 1e-4j)
+    f0_s = D_norm(w0_s)
+    if abs(f0_s) < 1e-11:
+        return w0_s
+    f1_s = D_norm(w1_s)
+    for _ in range(50):
+        if abs(f1_s) < 1e-11:
+            return w1_s
+        df_s = f1_s - f0_s
+        if abs(df_s) < 1e-30:
+            break
+        w2_s = w1_s - f1_s * (w1_s - w0_s) / df_s
+        if not np.isfinite(w2_s) or w2_s.real <= 0.0:
+            return None
+        f2_s = D_norm(w2_s)
+        w0_s, f0_s, w1_s, f1_s = w1_s, f1_s, w2_s, f2_s
+    return w1_s if abs(f1_s) < 1e-8 else None
+
+
+def convective_gain_dipole(f_Hz, L, B_eq, ne_eq, fracs, nh_eq, Tpar_keV, Ah_eq,
+                           alpha=0.0, T_c_eV=1.0, T_O_eV=1.0, n_lam=80, check_ki=True):
+    """
+    Compute full single-pass dipolar equatorial convective EMIC amplitude gain:
+      G_pass = 2 * int_0^{lam_co} [gamma_lin(omega, lam) / v_g(omega, lam)] (ds/dlam) dlam
+    and cross-check against exact spatial growth -2 * int_0^{lam_co} Im[k_par(omega, lam)] ds,
+    using exact Liouville-mapped collisionless bi-Maxwellian hot protons along the dipole:
+      R_B(lam) = B(lam) / B_eq,
+      A_loc(lam) = Ah_eq / (R_B + Ah_eq * (R_B - 1)),
+      n_h(lam)   = nh_eq * R_B / (R_B + Ah_eq * (R_B - 1)),
+      T_par      = const.
+    """
+    omega = 2.0 * np.pi * f_Hz
+    W_H_eq = E_CHARGE * B_eq / M_P
+    x_eq = omega / W_H_eq
+    cf = characteristic_freqs_norm(fracs)
+    if x_eq > 0.25 and 'w_co_He' in cf and x_eq > cf['w_co_He']:
+        lam_end = find_latitude_for_B_ratio(x_eq / cf['w_co_He']) * 0.995
+    elif 1.0 / 16.0 < x_eq < 0.25 and 'w_co_O' in cf and x_eq > cf['w_co_O']:
+        lam_end = find_latitude_for_B_ratio(x_eq / cf['w_co_O']) * 0.995
+    else:
+        lam_end = min(dipole_lam_ion(L), np.radians(35.0))
+
+    Vt_c = np.sqrt(2.0 * Tpar_keV * 1e3 * EV_TO_J / M_P) / C_LIGHT
+    lams = np.linspace(0.0, lam_end, n_lam)
+    ki_arr = np.zeros(n_lam)
+    gvg_arr = np.zeros(n_lam)
+    gam_arr = np.zeros(n_lam)
+    ds_arr = dipole_ds_dlam(lams, L)
+
+    wk_prev = None
+    for idx, lam in enumerate(lams):
+        B_loc = dipole_B(lam, L, B_eq)
+        ne_loc = density_profile(lam, ne_eq, alpha)
+        R_B = B_loc / B_eq
+        A_loc = Ah_eq / (R_B + Ah_eq * (R_B - 1.0))
+        nh_loc = nh_eq * R_B / (R_B + Ah_eq * (R_B - 1.0))
+        _, _, Lc, _, _, _ = stix_RLSD_and_derivs(omega, B_loc, ne_loc, fracs)
+        if Lc <= 1e-4:
+            break
+        k0 = (omega / C_LIGHT) * np.sqrt(Lc)
+        wk = solve_kinetic_L(k0, B_loc, ne_loc, fracs, nh_loc, A_loc, T_c_eV, T_O_eV, Vt_c,
+                             wk_prev if wk_prev is not None else omega * (1.0 + 1e-3j))
+        if wk is None:
+            continue
+        # Adjust real k so Re[omega(k)] == omega
+        k_r = k0
+        for _ in range(5):
+            if abs(wk.real - omega) / omega < 1e-6:
+                break
+            dk = 1e-3 * k_r
+            wp = solve_kinetic_L(k_r + dk, B_loc, ne_loc, fracs, nh_loc, A_loc, T_c_eV, T_O_eV, Vt_c, wk)
+            if wp is None:
+                break
+            dw_dk = (wp.real - wk.real) / dk
+            if dw_dk <= 1e2:
+                break
+            k_new = k_r + (omega - wk.real) / dw_dk
+            if k_new <= 0.0:
+                break
+            wk_new = solve_kinetic_L(k_new, B_loc, ne_loc, fracs, nh_loc, A_loc, T_c_eV, T_O_eV, Vt_c, wk)
+            if wk_new is None:
+                break
+            k_r, wk = k_new, wk_new
+        wk_prev = wk
+        dk = 1e-3 * k_r
+        wp = solve_kinetic_L(k_r + dk, B_loc, ne_loc, fracs, nh_loc, A_loc, T_c_eV, T_O_eV, Vt_c, wk)
+        wm = solve_kinetic_L(k_r - dk, B_loc, ne_loc, fracs, nh_loc, A_loc, T_c_eV, T_O_eV, Vt_c, wk)
+        if wp is None or wm is None:
+            continue
+        vg = (wp.real - wm.real) / (2.0 * dk)
+        if vg <= 1e2:
+            continue
+        gam_arr[idx] = wk.imag
+        gvg_arr[idx] = wk.imag / vg
+
+        if check_ki:
+            eH, eHe, eO = fracs
+            W_H = E_CHARGE * B_loc / M_P
+            W_e = E_CHARGE * B_loc / M_E
+            wpe2 = ne_loc * E_CHARGE ** 2 / (EPS0 * M_E)
+            vt_h = Vt_c * C_LIGHT
+            nc_H = max(ne_loc * eH - nh_loc, 0.0)
+            sp_loc = [
+                (nc_H, M_P, W_H, np.sqrt(2.0 * T_c_eV * EV_TO_J / M_P), 0.0),
+                (nh_loc, M_P, W_H, vt_h, A_loc),
+                (ne_loc * eHe, 4.0 * M_P, W_H / 4.0, np.sqrt(2.0 * T_c_eV * EV_TO_J / (4.0 * M_P)), 0.0),
+                (ne_loc * eO, 16.0 * M_P, W_H / 16.0, np.sqrt(2.0 * T_O_eV * EV_TO_J / (16.0 * M_P)), 0.0),
+            ]
+
+            def D_k(kc):
+                n2 = (C_LIGHT * kc / omega) ** 2
+                val = n2 - 1.0 - wpe2 / (W_e * (W_e + omega))
+                for ns, ms, Ws, vt, As in sp_loc:
+                    if ns <= 0.0:
+                        continue
+                    wps2 = ns * E_CHARGE ** 2 / (EPS0 * ms)
+                    zeta = (omega - Ws) / (kc * vt)
+                    if abs(zeta) > 30.0 and zeta.imag >= -0.3:
+                        iz = 1.0 / zeta
+                        dZ = -0.5 * iz ** 3 - 0.75 * iz ** 5 - 1.875 * iz ** 7
+                    else:
+                        dZ = 1j * np.sqrt(np.pi) * wofz(zeta) + 1.0 / zeta
+                    val -= wps2 / (Ws * (Ws - omega)) + (wps2 / (omega ** 2)) * (As * (omega - Ws) + omega) * dZ / (kc * vt)
+                return val / max(abs(n2), 1.0)
+
+            kc0 = k_r - 1j * (wk.imag / vg)
+            kc1 = kc0 * (1.0 + 1e-4)
+            f0k, f1k = D_k(kc0), D_k(kc1)
+            for _ in range(25):
+                if abs(f1k) < 1e-11 or abs(f1k - f0k) < 1e-30:
+                    break
+                kc2 = kc1 - f1k * (kc1 - kc0) / (f1k - f0k)
+                f2k = D_k(kc2)
+                kc0, f0k, kc1, f1k = kc1, f1k, kc2, f2k
+            if abs(f1k) < 1e-8:
+                ki_arr[idx] = -kc1.imag
+
+    G_gvg = float(2.0 * np.trapezoid(gvg_arr * ds_arr, lams))
+    G_ki = float(2.0 * np.trapezoid(ki_arr * ds_arr, lams)) if check_ki else np.nan
+    pos_idx = np.where(gam_arr > 0.0)[0]
+    lam_g_deg = float(np.degrees(lams[pos_idx[-1]])) if len(pos_idx) > 0 else 0.0
+    return {
+        'G_gvg': G_gvg,
+        'G_ki': G_ki,
+        'gam_eq': float(gam_arr[0]),
+        'lam_g_deg': lam_g_deg,
+        'lam_co_deg': float(np.degrees(lam_end)),
+    }
+
+
 # =============================================================================
 # TEST 1: Full-Wave Verification of the Asymmetric Budden Theorem
 # =============================================================================
@@ -454,7 +640,6 @@ def run_test2_multiion_propagation():
             print(f"      eta_{band}+={ep:6.4f}% | I_tun={bt5['I_tun']:6.3f} | T_B=e^(-2I)={T1:9.3e} | T_B^4=e^(-8I)={T4:9.3e}")
             if band == 'He':
                 he_sweep[ep] = bt5['I_tun']
-    # Verify threshold gives I_tun ~ 0.5, 0.15% He+ gives ~1.03, and 0.5% He+ gives ~3.43
     assert abs(he_sweep[0.07301] - 0.500) < 0.005
     assert abs(he_sweep[0.15] - 1.028) < 0.01
     assert abs(he_sweep[0.50] - 3.434) < 0.01
@@ -472,6 +657,7 @@ def run_test2_multiion_propagation():
         ("Guglielmi 2026b Fig3 Trough L=6 0.22Hz", 6.00, 144.4, 3.12, [0.96, 0.02, 0.02], 0.22, 'O', False),
     ]
     pp_Ituns = []
+    tf_map = {}
     for name, L, Beq_nT, ne_cm3, fr, f_Hz, band, is_pp in benchmarks:
         Beq = Beq_nT * 1e-9
         ne = ne_cm3 * 1e6
@@ -484,6 +670,7 @@ def run_test2_multiion_propagation():
         gd_b = group_delay_and_dispersion(f_Hz, L, ne, fr, 0.0, Beq, 'BWP_MC')
         gd_i = group_delay_and_dispersion(f_Hz, L, ne, fr, 0.0, Beq, 'ICR')
         T_flr, _, _ = toroidal_FLR_period(L, ne, fr, 0.0, Beq)
+        tf_map[name] = (gd_b['tau_full'] * f_Hz, gd_i['tau_full'] * f_Hz, T_flr * f_Hz)
         x_bi = cf['w_bi_He'] if band == 'He' else cf['w_bi_O']
         x_cr = cf['w_cr_He'] if band == 'He' else cf['w_cr_O']
         lam_bi = np.degrees(find_latitude_for_B_ratio(x_eq / x_bi)) if x_eq > x_bi else 0.0
@@ -508,6 +695,19 @@ def run_test2_multiion_propagation():
     print(f"    -> Range over 7 plasmapause benchmark cases (assumed 7-10% He+, 2-9.5% O+): "
           f"I_tun = {min(pp_Ituns):.2f} to {max(pp_Ituns):.2f}")
     assert len(pp_Ituns) == 7 and abs(min(pp_Ituns) - 13.17) < 0.05 and abs(max(pp_Ituns) - 112.73) < 0.05
+
+    # Explicit non-discrimination check on empirical tau*f in [62, 157]:
+    # BWP_MC values for VAP (67.3), CRRES (77.8), Finnish (77.8), and Athabasca 0.8Hz (103.7) ALL lie inside [62, 157]
+    bwp_in_range = [
+        ("VAP", tf_map["VAP plasmapause He+ 0.35Hz (Rodger 2015)"]),
+        ("CRRES", tf_map["CRRES 12 Aug 1991 He+ 0.48Hz (Loto'aniu 09)"]),
+        ("Finnish", tf_map["Finnish L=5.1 He+ 0.54Hz (Feygin 2000)"]),
+        ("Athabasca 0.8Hz", tf_map["Athabasca 12 Nov 2015 He+ 0.8Hz (Ozaki 16)"]),
+    ]
+    print("    -> Non-discrimination on empirical tau*f in [62, 157]: ALL THREE models (BWP, ICR, FLR) fall inside [62, 157]:")
+    for tag, (tf_b, tf_i, tf_f) in bwp_in_range:
+        print(f"       {tag:16s}: BWP={tf_b:5.1f}, ICR={tf_i:5.1f}, FLR={tf_f:5.1f}  (all in [62, 157])")
+        assert 62.0 < tf_b < 157.0 and 62.0 < tf_i < 157.0 and 62.0 < tf_f < 157.0
 
     # 2D. Sensitivity to density exponent alpha (0 -> 2) and warm-plasma kinetic Z-function (erfcx)
     print("\n  [2D] Sensitivity to Density Exponent alpha and Warm-Plasma Thermal Correction:")
@@ -639,7 +839,7 @@ def run_test2_multiion_propagation():
                 q_str = "below x_cr (no crossover)"
             print(f"      th={th:4.1f}d | (fL,fR,fp)=({ro['fL']:.3f},{ro['fR']:.3f},{ro['fp']:.1e}) | "
                   f"Psi2(th)/Psi2(0)={rat:+.3f} (Ep:{ro['ep_frac']:.1e}) | {q_str}")
-    print("  [PASS] Universal invariant, eta_crit & composition scaling, benchmarks, warm/oblique robustness verified.")
+    print("  [PASS] Universal invariant, eta_crit & composition scaling, benchmarks, tau*f non-discrimination, warm/oblique verified.")
 
 
 # =============================================================================
@@ -726,8 +926,7 @@ def run_test3_dispersion_nogo():
                 if N in (1, 20):
                     print(f"      {lbl:11s} N={N:2d}: FWHM={fwhm_ana:6.1f}s (FWHM/tau={fwhm_ana/tau_g:5.2f}), df/dt={dfdt_ana*1e3:7.3f} mHz/s")
             assert max_err < 1e-10, f"FFT discrepancy {max_err}"
-            assert dfdt_20 < 0.06 * dfdt_1  # >16x slope collapse by N=20 regardless of Gamma2
-    # Explicitly assert narrowed scope: optimal-gain overlap exceeds 60 bounces in He+ and H+ bands
+            assert dfdt_20 < 0.06 * dfdt_1
     assert merge_opt["Athabasca He+ 0.80Hz (BWP_MC)"] > 75.0
     assert merge_opt["Cluster H+ 2.20Hz (BWP_MC)"] > 330.0
     assert merge_opt["Finnish O+ 0.20Hz (pure BWP_O)"] < 20.0
@@ -1160,7 +1359,7 @@ def run_test5_hydro_valve():
 
 
 # =============================================================================
-# TEST 6: Omura 3-Band Threshold, Single-Pass Chirp Bridge, Loop Gain & L=3.6 Conjugate Audit
+# TEST 6: Omura 3-Band Multi-Energy Audit, Dipolar Convective Gain, Single-Pass Bridge & L=3.6 Audit
 # =============================================================================
 def omura_params(w_tilde, L, B_eq, n_eq, fracs, nh_nH=0.05, Vt_c=0.002, Vp0_c=0.00267, Q=0.5):
     W_H0 = E_CHARGE * B_eq / M_P
@@ -1193,132 +1392,130 @@ def omura_params(w_tilde, L, B_eq, n_eq, fracs, nh_nH=0.05, Vt_c=0.002, Vp0_c=0.
     return {'B_th': B_th, 'VR_kms': V_R / 1e3, 'Vg_kms': V_g / 1e3, 's0': s0, 's1': s1, 's2': s2}
 
 
+def scan_warm_3bands(L, B_eq, ne_eq, fracs, nh_eq, Tpar_keV, Ah, T_c_eV=1.0, T_O_eV=10.0, n_pts=60):
+    """Scan warm bi-Maxwellian dispersion & Omura B_th across H+, He+, and O+ bands."""
+    W_H = E_CHARGE * B_eq / M_P
+    Vt_c = np.sqrt(2.0 * Tpar_keV * 1e3 * EV_TO_J / M_P) / C_LIGHT
+    Vp0_c = Vt_c * np.sqrt((Ah + 1.0) * np.pi / 4.0)
+    cf = characteristic_freqs_norm(fracs)
+    out = {}
+    for bn, xl, xh, xc in [
+        ("H+", cf['w_co_He'] + 0.03, 0.85, 0.99),
+        ("He+", cf['w_co_O'] + 0.015, 0.242, 0.25),
+        ("O+", 0.015, 0.060, 0.0625),
+    ]:
+        b_all, b_gr, b_pk = np.inf, np.inf, np.inf
+        g_pk, x_pk, x_gr = -np.inf, np.nan, np.nan
+        wk_p = None
+        for x in np.linspace(xl, xh, n_pts):
+            w0 = x * W_H
+            _, _, Lc, _, _, _ = stix_RLSD_and_derivs(w0, B_eq, ne_eq, fracs)
+            if Lc <= 0.0:
+                continue
+            k0 = (w0 / C_LIGHT) * np.sqrt(Lc)
+            wk = solve_kinetic_L(k0, B_eq, ne_eq, fracs, nh_eq, Ah, T_c_eV, T_O_eV, Vt_c,
+                                 wk_p if wk_p is not None else w0 * (1.0 + 1e-3j))
+            if wk is None or wk.real <= 0.0 or (wk.real / W_H) >= xc or (wk.real / W_H) < 0.5 * xl:
+                continue
+            wk_p = wk
+            dk = 1e-3 * k0
+            wp = solve_kinetic_L(k0 + dk, B_eq, ne_eq, fracs, nh_eq, Ah, T_c_eV, T_O_eV, Vt_c, wk)
+            wm = solve_kinetic_L(k0 - dk, B_eq, ne_eq, fracs, nh_eq, Ah, T_c_eV, T_O_eV, Vt_c, wk)
+            if wp is None or wm is None:
+                continue
+            Vg_w = (wp.real - wm.real) / (2.0 * dk)
+            if Vg_w <= 1e3:
+                continue
+            wr, gam = wk.real, wk.imag
+            wt = wr / W_H
+            Vp_c, Vg_c, VR_c = (wr / k0) / C_LIGHT, Vg_w / C_LIGHT, ((wr - W_H) / k0) / C_LIGHT
+            s2 = ((Vp0_c ** 2) / (2.0 * Vp_c ** 2) + (VR_c ** 2) / (Vp_c * Vg_c) - (VR_c ** 2) / (2.0 * Vp_c ** 2)) * wt - VR_c / Vp_c
+            a_t = (4.5 / (L * R_E) ** 2) * (C_LIGHT ** 2) / (W_H ** 2)
+            wph_t = np.sqrt(nh_eq * E_CHARGE ** 2 / (EPS0 * M_P)) / W_H
+            earg = (VR_c / Vt_c) ** 2
+            Bth_w = np.inf if earg > 500.0 else (100.0 * np.pi ** 3 * Vp_c ** 3 / (wt * wph_t ** 4 * Vp0_c ** 5)) * ((a_t * s2 * Vt_c / 0.5) ** 2) * np.exp(earg) * B_eq * 1e9
+            b_all = min(b_all, Bth_w)
+            if gam > 0.0 and Bth_w < b_gr:
+                b_gr, x_gr = Bth_w, wt
+            if gam > g_pk:
+                g_pk, x_pk, b_pk = gam, wt, Bth_w
+        out[bn] = dict(b_all=b_all, b_gr=b_gr, b_pk=b_pk, g_pk_WH=g_pk / W_H, x_gr=x_gr, x_pk=x_pk)
+    return out
+
+
 def run_test6_synthesis():
     print("\n" + "=" * 78)
-    print("TEST 6: OMURA 3-BAND THRESHOLD, SINGLE-PASS BRIDGE, LOOP GAIN & L=3.6 AUDIT")
+    print("TEST 6: OMURA 3-BAND MULTI-ENERGY AUDIT, CONVECTIVE GAIN, BRIDGE & L=3.6 AUDIT")
     print("=" * 78)
 
-    # 6A. Omura et al. (2010) Cluster benchmark + 3-band Sigsbee (2023) dichotomy
+    # 6A-i. Omura et al. (2010) Cluster benchmark (fixed T_par=1.88 keV) & explicit 41-110x H+/He+ discrepancy audit
     B_cl = 2.0 * np.pi * 3.7 * M_P / E_CHARGE
-    p_cl = omura_params(1.5 / 3.7, 4.27, B_cl, 178e6, [0.81, 0.095, 0.095])
-    print(f"\n  [6A] Omura (2010) Cluster benchmark (f=1.5Hz, f_H=3.7Hz): B_th={p_cl['B_th']:.3f} nT (pub 0.48), V_R={p_cl['VR_kms']:.0f} km/s, V_g={p_cl['Vg_kms']:.0f} km/s")
-    assert 0.40 < p_cl['B_th'] < 0.65
-
-    cf_cl = characteristic_freqs_norm([0.81, 0.095, 0.095])
-    bth_H = min(omura_params(x, 4.27, B_cl, 178e6, [0.81, 0.095, 0.095])['B_th'] for x in np.linspace(cf_cl['w_co_He'] + 0.03, 0.85, 30))
-    bth_He = min(omura_params(x, 4.27, B_cl, 178e6, [0.81, 0.095, 0.095])['B_th'] for x in np.linspace(cf_cl['w_co_O'] + 0.015, 0.242, 30))
-    bth_O_min = min(omura_params(x, 4.27, B_cl, 178e6, [0.81, 0.095, 0.095])['B_th'] for x in np.linspace(0.015, 0.060, 30))
-    bth_O_mid = omura_params(0.038, 4.27, B_cl, 178e6, [0.81, 0.095, 0.095])['B_th']
-    print(f"    3-band min B_th (Cluster RC): H+={bth_H:.4f} nT, He+={bth_He:.3f} nT, O+ min={bth_O_min:.1f} nT (mid-band={bth_O_mid:.2e} nT)")
-    assert bth_H < 0.05 and bth_He < 0.5 and bth_O_min > 10.0 and bth_O_mid > 1e20
-
     W_H0 = E_CHARGE * B_cl / M_P
     fr_cl = [0.81, 0.095, 0.095]
     ne_cl = 178e6
+    Tpar_om = 0.5 * M_P * (0.002 * C_LIGHT) ** 2 / (1e3 * EV_TO_J)  # 1.877 keV
+    Ah_om = (4.0 / np.pi) * (0.00267 / 0.002) ** 2 - 1.0           # 1.264
 
-    def solve_kinetic_L(k_val, nh_nH=0.05, T_c_eV=1.0, T_O_eV=1.0, Vt_par_c=0.002, Vperp0_c=0.00267, w_guess=None):
-        eH, eHe, eO = fr_cl
-        W_e = E_CHARGE * B_cl / M_E
-        wpe2 = ne_cl * E_CHARGE ** 2 / (EPS0 * M_E)
-        vt_h = Vt_par_c * C_LIGHT
-        A_h = (4.0 / np.pi) * (Vperp0_c / Vt_par_c) ** 2 - 1.0
-        sp_list = [
-            (ne_cl * eH * (1.0 - nh_nH), M_P, W_H0, np.sqrt(2.0 * T_c_eV * EV_TO_J / M_P), 0.0),
-            (ne_cl * eH * nh_nH, M_P, W_H0, vt_h, A_h),
-            (ne_cl * eHe, 4.0 * M_P, W_H0 / 4.0, np.sqrt(2.0 * T_c_eV * EV_TO_J / (4.0 * M_P)), 0.0),
-            (ne_cl * eO, 16.0 * M_P, W_H0 / 16.0, np.sqrt(2.0 * T_O_eV * EV_TO_J / (16.0 * M_P)), 0.0),
-        ]
+    p_cl = omura_params(1.5 / 3.7, 4.27, B_cl, ne_cl, fr_cl)
+    print(f"\n  [6A-i] Omura (2010) Cluster benchmark (f=1.5Hz, f_H=3.7Hz, T_par={Tpar_om:.2f} keV, A_h={Ah_om:.3f}):")
+    print(f"    Cold benchmark: B_th={p_cl['B_th']:.3f} nT (pub 0.48), V_R={p_cl['VR_kms']:.0f} km/s, V_g={p_cl['Vg_kms']:.0f} km/s")
+    assert 0.40 < p_cl['B_th'] < 0.65
 
-        def D_norm(w_c):
-            n2 = (C_LIGHT * k_val / w_c) ** 2
-            val = n2 - 1.0 - wpe2 / (W_e * (W_e + w_c))
-            for ns, ms, Ws, vt, As in sp_list:
-                if ns <= 0:
-                    continue
-                wps2 = ns * E_CHARGE ** 2 / (EPS0 * ms)
-                zeta = (w_c - Ws) / (k_val * vt)
-                if abs(zeta) > 30.0 and zeta.imag >= -0.3:
-                    iz = 1.0 / zeta
-                    dZ = -0.5 * iz ** 3 - 0.75 * iz ** 5 - 1.875 * iz ** 7
-                else:
-                    dZ = 1j * np.sqrt(np.pi) * wofz(zeta) + 1.0 / zeta
-                val -= wps2 / (Ws * (Ws - w_c)) + (wps2 / (w_c ** 2)) * (As * (w_c - Ws) + w_c) * dZ / (k_val * vt)
-            return val / max(abs(n2), 1.0)
-
-        w0_s, w1_s = w_guess, w_guess * (1.0 + 1e-4 + 1e-4j)
-        f0_s = D_norm(w0_s)
-        if abs(f0_s) < 1e-11:
-            return w0_s
-        f1_s = D_norm(w1_s)
-        for _ in range(40):
-            if abs(f1_s) < 1e-11:
-                return w1_s
-            df_s = f1_s - f0_s
-            if abs(df_s) < 1e-30:
-                break
-            w2_s = w1_s - f1_s * (w1_s - w0_s) / df_s
-            if not np.isfinite(w2_s) or w2_s.real <= 0:
-                return None
-            f2_s = D_norm(w2_s)
-            w0_s, f0_s, w1_s, f1_s = w1_s, f1_s, w2_s, f2_s
-        return w1_s if abs(f1_s) < 1e-8 else None
+    cf_cl = characteristic_freqs_norm(fr_cl)
+    bth_H = min(omura_params(x, 4.27, B_cl, ne_cl, fr_cl)['B_th'] for x in np.linspace(cf_cl['w_co_He'] + 0.03, 0.85, 30))
+    bth_He = min(omura_params(x, 4.27, B_cl, ne_cl, fr_cl)['B_th'] for x in np.linspace(cf_cl['w_co_O'] + 0.015, 0.242, 30))
+    bth_O_min = min(omura_params(x, 4.27, B_cl, ne_cl, fr_cl)['B_th'] for x in np.linspace(0.015, 0.060, 30))
+    bth_O_mid = omura_params(0.038, 4.27, B_cl, ne_cl, fr_cl)['B_th']
+    rat_cold = bth_He / bth_H
+    print(f"    Cold 3-band min B_th (fixed T_par=1.88 keV): H+={bth_H:.4f}, He+={bth_He:.3f} nT (He+/H+={rat_cold:.1f}x), "
+          f"O+ min={bth_O_min:.1f} nT (mid={bth_O_mid:.2e} nT)")
+    assert 35.0 < rat_cold < 50.0 and bth_O_min > 10.0 and bth_O_mid > 1e20
 
     w15 = 2.0 * np.pi * 1.5
     _, _, L15, _, _, _ = stix_RLSD_and_derivs(w15, B_cl, ne_cl, fr_cl)
     k15 = (w15 / C_LIGHT) * np.sqrt(L15)
-    wk15 = solve_kinetic_L(k15, nh_nH=0.05, T_c_eV=1.0, T_O_eV=1.0, w_guess=w15 * (1.0 + 0.01j))
-    wp15 = solve_kinetic_L(k15 * 1.001, nh_nH=0.05, T_c_eV=1.0, T_O_eV=1.0, w_guess=wk15)
-    wm15 = solve_kinetic_L(k15 * 0.999, nh_nH=0.05, T_c_eV=1.0, T_O_eV=1.0, w_guess=wk15)
+    nh_om = 0.05 * 0.81 * ne_cl
+    wk15 = solve_kinetic_L(k15, B_cl, ne_cl, fr_cl, nh_om, Ah_om, 1.0, 1.0, 0.002, w15 * (1.0 + 0.01j))
+    wp15 = solve_kinetic_L(k15 * 1.001, B_cl, ne_cl, fr_cl, nh_om, Ah_om, 1.0, 1.0, 0.002, wk15)
+    wm15 = solve_kinetic_L(k15 * 0.999, B_cl, ne_cl, fr_cl, nh_om, Ah_om, 1.0, 1.0, 0.002, wk15)
     Vg15_w = (wp15.real - wm15.real) / (0.002 * k15)
     VR15_w = (wk15.real - W_H0) / k15
-    print(f"    Warm kinetic check (Cluster 1.5Hz, beta_par_h=0.092): f_w={wk15.real/(2*np.pi):.3f} Hz, "
+    print(f"    Warm kinetic check (Cluster 1.5Hz, beta_h=0.092): f_w={wk15.real/(2*np.pi):.3f} Hz, "
           f"gam/WH={wk15.imag/W_H0:+.4f}, V_R={VR15_w/1e3:.0f} (cold -845), V_g={Vg15_w/1e3:.0f} (cold 144) km/s")
 
-    for lbl_k, nh_k, To_k in [
+    for lbl_k, nh_frac, To_k in [
         ("Nominal RC (beta_h=0.092, T_O=1eV)", 0.05, 1.0),
         ("Warm O+ cloak (beta_h=0.092, T_O=10eV)", 0.05, 10.0),
         ("High-beta RC (beta_h=0.276, T_O=10eV)", 0.15, 10.0),
     ]:
-        out_k = {}
-        for bn, xl, xh, xc in [
-            ("H+", cf_cl['w_co_He'] + 0.03, 0.85, 0.99),
-            ("He+", cf_cl['w_co_O'] + 0.015, 0.242, 0.25),
-            ("O+", 0.015, 0.060, 0.0625),
-        ]:
-            b_all, b_gr, wk_p = np.inf, np.inf, None
-            for x in np.linspace(xl, xh, 60):
-                w0 = x * W_H0
-                _, _, Lc, _, _, _ = stix_RLSD_and_derivs(w0, B_cl, ne_cl, fr_cl)
-                k0 = (w0 / C_LIGHT) * np.sqrt(Lc)
-                wk = solve_kinetic_L(k0, nh_nH=nh_k, T_c_eV=1.0, T_O_eV=To_k, w_guess=wk_p if wk_p is not None else w0 * (1.0 + 1e-3j))
-                if wk is None or wk.real <= 0 or (wk.real / W_H0) >= xc or (wk.real / W_H0) < 0.5 * xl:
-                    continue
-                wk_p = wk
-                dk = 1e-3 * k0
-                wp = solve_kinetic_L(k0 + dk, nh_nH=nh_k, T_c_eV=1.0, T_O_eV=To_k, w_guess=wk)
-                wm = solve_kinetic_L(k0 - dk, nh_nH=nh_k, T_c_eV=1.0, T_O_eV=To_k, w_guess=wk)
-                if wp is None or wm is None:
-                    continue
-                Vg_w = (wp.real - wm.real) / (2.0 * dk)
-                if Vg_w <= 1e3:
-                    continue
-                wr, gam = wk.real, wk.imag
-                wt = wr / W_H0
-                Vp_c, Vg_c, VR_c = (wr / k0) / C_LIGHT, Vg_w / C_LIGHT, ((wr - W_H0) / k0) / C_LIGHT
-                Vt_c, Vp0_c, Q_h = 0.002, 0.00267, 0.5
-                s2 = ((Vp0_c ** 2) / (2.0 * Vp_c ** 2) + (VR_c ** 2) / (Vp_c * Vg_c) - (VR_c ** 2) / (2.0 * Vp_c ** 2)) * wt - VR_c / Vp_c
-                a_t = (4.5 / (4.27 * R_E) ** 2) * (C_LIGHT ** 2) / (W_H0 ** 2)
-                wph_t = np.sqrt(nh_k * (ne_cl * 0.81) * E_CHARGE ** 2 / (EPS0 * M_P)) / W_H0
-                earg = (VR_c / Vt_c) ** 2
-                Bth_w = np.inf if earg > 500.0 else (100.0 * np.pi ** 3 * Vp_c ** 3 / (wt * wph_t ** 4 * Vp0_c ** 5)) * ((a_t * s2 * Vt_c / Q_h) ** 2) * np.exp(earg) * B_cl * 1e9
-                b_all = min(b_all, Bth_w)
-                if gam > 0.0:
-                    b_gr = min(b_gr, Bth_w)
-            out_k[bn] = (b_all, b_gr)
-        print(f"    Warm 3-band [{lbl_k}]: H+(g>0)={out_k['H+'][1]:.4g}, He+(g>0)={out_k['He+'][1]:.3g}, "
-              f"O+(g>0)={out_k['O+'][1]:.3g} nT (O+ damped-all={out_k['O+'][0]:.2f} nT)")
-        assert out_k['H+'][1] < 0.05 and out_k['He+'][1] < 0.5 and out_k['O+'][1] > 1000.0
-        assert out_k['O+'][0] > 100.0 * out_k['He+'][1]
+        ok = scan_warm_3bands(4.27, B_cl, ne_cl, fr_cl, nh_frac * 0.81 * ne_cl, Tpar_om, Ah_om, 1.0, To_k, n_pts=60)
+        rat_min = ok['He+']['b_gr'] / ok['H+']['b_gr']
+        rat_pk = ok['He+']['b_pk'] / ok['H+']['b_pk']
+        print(f"    Warm 3-band [{lbl_k}]: H+(g>0)={ok['H+']['b_gr']:.4g}, He+(g>0)={ok['He+']['b_gr']:.3g} "
+              f"(He+/H+={rat_min:.1f}x; at peak_g={rat_pk:.1f}x), O+(g>0)={ok['O+']['b_gr']:.3g} nT (damped-all={ok['O+']['b_all']:.2f} nT)")
+        assert 40.0 < rat_min < 120.0 and ok['O+']['b_gr'] > 1000.0
+
+    # 6A-ii. Multi-energy, multi-L warm-kinetic 3-band audit (Shoji & Omura 2012 energy dependence; T_O=10 eV)
+    print("\n  [6A-ii] Multi-Energy & Multi-L Warm-Kinetic 3-Band Audit (T_O=10 eV; min(g>0) and B_th@peak_gamma):")
+    multi_cases = [
+        ("Cluster L=4.27 (nh=2.0, Tpar=10keV, A=1.269)", 4.27, B_cl, ne_cl, fr_cl, 2.0e6, 10.0, Ah_om),
+        ("Cluster L=4.27 (nh=2.0, Tpar=25keV, A=1.269)", 4.27, B_cl, ne_cl, fr_cl, 2.0e6, 25.0, Ah_om),
+        ("VAP pp  L=5.40 (nh=1.5, Tpar=15keV, A=1.000)", 5.40, 198e-9, 100e6, [0.88, 0.10, 0.02], 1.5e6, 15.0, 1.0),
+        ("VAP O+ torus L=3.50 (nh=2.0, Tpar=10keV)",     3.50, 728e-9, 400e6, [0.806, 0.034, 0.160], 2.0e6, 10.0, Ah_om),
+        ("VAP O+ torus L=3.50 (nh=2.0, Tpar=25keV)",     3.50, 728e-9, 400e6, [0.806, 0.034, 0.160], 2.0e6, 25.0, Ah_om),
+    ]
+    for lbl_m, L_m, B_m, ne_m, fr_m, nh_m, Tp_m, Ah_m in multi_cases:
+        om = scan_warm_3bands(L_m, B_m, ne_m, fr_m, nh_m, Tp_m, Ah_m, 1.0, 10.0, n_pts=60)
+        r_min = om['He+']['b_gr'] / om['H+']['b_gr']
+        r_pk = om['He+']['b_pk'] / om['H+']['b_pk']
+        print(f"    {lbl_m:46s} | min(g>0) H+/He+/O+ = {om['H+']['b_gr']:.4g} / {om['He+']['b_gr']:.4g} / {om['O+']['b_gr']:.4g} nT "
+              f"(He+/H+={r_min:.2f}x) | @peak_g = {om['H+']['b_pk']:.3g} / {om['He+']['b_pk']:.3g} / {om['O+']['b_pk']:.4g} nT ({r_pk:.2f}x)")
+        if L_m >= 4.2:
+            assert 0.5 < r_min < 6.0 and 0.5 < r_pk < 4.0
+        if L_m <= 3.6:
+            assert om['O+']['b_gr'] > 80.0
+        if Tp_m <= 15.0:
+            assert om['O+']['b_gr'] > 25.0
 
     # 6B. Single-pass equator-to-ground dispersive bridge (Sigsbee 2023 in-situ -> Ozaki 2016 ground)
     print("\n  [6B] Single-Pass Dispersive Bridge (In-situ He+ 91-161 s/Hz -> Athabasca Ground 200-1000 s/Hz):")
@@ -1329,20 +1526,20 @@ def run_test6_synthesis():
               f"(df/dt={1e3/g_hi:.2f}-{1e3/g_lo:.2f} mHz/s)")
         assert 150.0 < g_lo < 500.0
 
-    # 6C. Bi-ion cavity loop gain & Conjugate Reciprocity + Honest L=3.60 Sogra-Kerguelen Sensitivity Audit
+    # 6C. Bi-ion cavity loop threshold, BWP Reciprocity, & Honest L=3.60 Sogra-Kerguelen Sensitivity Audit
     R_loop = 2.0e-2
     G_loop = 0.5 * np.log(1.0 / R_loop)
-    gamma_req = (0.5 * G_loop) / 33.0
+    G_req_pass = 0.5 * G_loop  # 0.9780 e-foldings/pass (2 equatorial crossings per loop)
+    gamma_req = G_req_pass / 33.0
     print(f"\n  [6C] Bi-ion loop power factor (Horne & Thorne 1993 / Grison 2016) = {R_loop:.2e} -> "
-          f"G_loop={G_loop:.3f} ({0.5*G_loop:.3f}/pass), gamma_lin >= {gamma_req:.4f} s^-1")
-    assert 0.9 < 0.5 * G_loop < 1.05
+          f"G_loop={G_loop:.3f} ({G_req_pass:.3f} e-foldings/pass for 2-pass loop; {G_loop:.3f}/pass if 1-pass), gamma_lin >= {gamma_req:.4f} s^-1")
+    assert 0.97 < G_req_pass < 0.99
 
-    # Exact BWP time-reversal reciprocity check on an asymmetric N-S field line (L=3.60)
     L_sk = 3.60
     Beq_sk = B_EQ_SURFACE / (L_sk ** 3)
     fH_sk = (E_CHARGE * Beq_sk / M_P) / (2.0 * np.pi)
     fr_sk = [0.88, 0.08, 0.04]
-    tau_obs_sk = 46.0 + 57.0  # 103.0 s (Guglielmi et al. 2026a, p. 34, 5 Mar 1965)
+    tau_obs_sk = 46.0 + 57.0
     tN_rec = tau_g_one_way(2.0 * np.pi * 1.50, L_sk, 55e6, fr_sk, 0.0, Beq_sk, 'BWP_MC')
     tS_rec = tau_g_one_way(2.0 * np.pi * 1.50, L_sk, 95e6, fr_sk, 0.0, Beq_sk, 'BWP_MC')
     tau_N_to_S = tN_rec + tS_rec
@@ -1351,7 +1548,6 @@ def run_test6_synthesis():
     assert abs(phi_bwp_asym - 180.0) < 1e-12
     print(f"    BWP Reciprocity check (L=3.60, n_N=55 != n_S=95 cm^-3): tau_N->S = tau_S->N = {tau_N_to_S:.2f}s -> phi_BWP = {phi_bwp_asym:.3f} deg")
 
-    # Honest L=3.60 sensitivity audit (Sogra-Kerguelen match WITHDRAWN; no measured event density/composition)
     cf_sk = characteristic_freqs_norm(fr_sk)
     print(f"    Sogra-Kerguelen station-shell audit (L={L_sk:.2f}, B_eq={Beq_sk*1e9:.1f} nT, f_O+={fH_sk/16:.3f} Hz, "
           f"f_co_O={cf_sk['w_co_O']*fH_sk:.3f} Hz, f_cr_O={cf_sk['w_cr_O']*fH_sk:.3f} Hz, f_He+={fH_sk/4:.3f} Hz):")
@@ -1376,10 +1572,8 @@ def run_test6_synthesis():
                     phi_old_06 = phi_103
                 else:
                     phi_old_1to2.append(phi_103)
-    # Confirm exact reviewer diagnostic numbers at L=3.60: ~186-192 deg at 1-2 Hz, ~226 deg at 0.60 Hz
     assert 186.0 < min(phi_old_1to2) < 186.5 and 191.5 < max(phi_old_1to2) < 192.5
     assert 225.0 < phi_old_06 < 226.5
-    # Show discontinuous jump across f_O+ between L=3.60 and L=3.70 at f=0.60 Hz
     Beq_37 = B_EQ_SURFACE / (3.70 ** 3)
     fH_37 = (E_CHARGE * Beq_37 / M_P) / (2.0 * np.pi)
     dt_37 = (tau_g_one_way(2.0 * np.pi * 0.60, 3.70, 95e6, fr_sk, 0.0, Beq_37, 'BWP_MC')
@@ -1388,12 +1582,51 @@ def run_test6_synthesis():
     print(f"      Sensitivity to L at f=0.60 Hz (55 vs 95 cm^-3): L=3.60 (f_O+={fH_sk/16:.3f} Hz) -> {phi_old_06:.2f} deg vs "
           f"L=3.70 (f_O+={fH_37/16:.3f} Hz) -> {phi_37_06:.2f} deg (crosses f_O+)")
     assert abs(phi_old_06 - phi_37_06) > 35.0
-    print("  [PASS] Omura 3-band dichotomy, single-pass chirp bridge, loop gain, and L=3.60 conjugate audit verified.")
+
+    # 6D. Dipolar Path-Integrated Convective EMIC Gain G_pass vs Required 0.978 e-foldings/pass
+    # (1D parallel linear feasibility check only; does NOT model oblique ray refraction or repeated nonlinear emission)
+    print("\n  [6D] Dipolar Path-Integrated Convective Gain G_pass = int_{-lam_co}^{+lam_co} (gamma/vg) ds vs 0.978 e-foldings:")
+    gain_bench = [
+        ("Cluster H+ 1.50Hz (Omura10: 1.88keV, A=1.269)", 1.50, 4.27, 243e-9, 178e6, [0.81, 0.095, 0.095], 7.21e6, Tpar_om, Ah_om, 0.50e6, 0.7),
+        ("Cluster H+ 1.50Hz (mod RC: 10keV, A=1.0)",      1.50, 4.27, 243e-9, 178e6, [0.81, 0.095, 0.095], 1.00e6, 10.0, 1.000, 0.50e6, 0.7),
+        ("Athabasca He+ 0.80Hz (15keV, A=1.0)",           0.80, 4.60, 320e-9, 111e6, [0.85, 0.10, 0.05],   1.00e6, 15.0, 1.000, 0.50e6, 0.5),
+        ("CRRES He+ 0.48Hz (20keV, A=1.0)",               0.48, 5.70, 168e-9,  20e6, [0.85, 0.10, 0.05],   1.00e6, 20.0, 1.000, 0.50e6, 0.5),
+        ("VAP He+ 0.35Hz (15keV, A=1.0)",                 0.35, 5.40, 198e-9, 100e6, [0.88, 0.10, 0.02],   1.00e6, 15.0, 1.000, 0.50e6, 0.5),
+        ("Finnish He+ 0.54Hz (15keV, A=1.0)",             0.54, 5.10, 235e-9,  80e6, [0.90, 0.07, 0.03],   1.00e6, 15.0, 1.000, 0.50e6, 0.5),
+    ]
+    for lbl_g, f_g, L_g, B_g, ne_g, fr_g, nh_m, Tp_g, Ah_m, nh_w, Ah_w in gain_bench:
+        r_mod = convective_gain_dipole(f_g, L_g, B_g, ne_g, fr_g, nh_m, Tp_g, Ah_m, alpha=0.0, n_lam=80, check_ki=True)
+        r_160 = convective_gain_dipole(f_g, L_g, B_g, ne_g, fr_g, nh_m, Tp_g, Ah_m, alpha=0.0, n_lam=160, check_ki=False)
+        r_a2 = convective_gain_dipole(f_g, L_g, B_g, ne_g, fr_g, nh_m, Tp_g, Ah_m, alpha=2.0, n_lam=80, check_ki=False)
+        r_wk = convective_gain_dipole(f_g, L_g, B_g, ne_g, fr_g, nh_w, Tp_g, Ah_w, alpha=0.0, n_lam=60, check_ki=False)
+        hi_nh = 5.0 if Tp_g < 5.0 else 2.5
+        nh_crit = brentq(
+            lambda x: convective_gain_dipole(f_g, L_g, B_g, ne_g, fr_g, x * 1e6, Tp_g, Ah_m, n_lam=50, check_ki=False)['G_gvg'] - G_req_pass,
+            0.05, hi_nh, xtol=1e-3
+        )
+        ki_diff = abs(r_mod['G_ki'] - r_mod['G_gvg']) / r_mod['G_gvg'] * 100.0
+        grid_diff = abs(r_160['G_gvg'] - r_mod['G_gvg']) / r_160['G_gvg'] * 100.0
+        print(f"    {lbl_g:46s} | G_ki={r_mod['G_ki']:5.2f} (g/vg={r_mod['G_gvg']:5.2f}, diff={ki_diff:.2f}%, grid={grid_diff:.2f}%, a=2:{r_a2['G_gvg']:5.2f}) | "
+              f"nh_crit(0.978)={nh_crit:.2f} cm^-3 | weak(nh={nh_w/1e6:.1f},A={Ah_w:.1f})={r_wk['G_gvg']:.2f}")
+        assert r_mod['G_ki'] > G_req_pass
+        assert ki_diff < 2.5 and grid_diff < 0.5
+        if "CRRES" not in lbl_g and "Omura10" not in lbl_g:
+            assert r_wk['G_gvg'] < G_req_pass
+
+    # Check high-nh saturation at VAP 0.35 Hz & 2 cm^-3 gain for Athabasca/Finnish/Cluster
+    r_at2 = convective_gain_dipole(0.80, 4.60, 320e-9, 111e6, [0.85, 0.10, 0.05], 2.0e6, 15.0, 1.0, n_lam=80, check_ki=False)
+    r_vap2 = convective_gain_dipole(0.35, 5.40, 198e-9, 100e6, [0.88, 0.10, 0.02], 2.0e6, 15.0, 1.0, n_lam=80, check_ki=False)
+    r_fin2 = convective_gain_dipole(0.54, 5.10, 235e-9, 80e6, [0.90, 0.07, 0.03], 2.0e6, 15.0, 1.0, n_lam=80, check_ki=False)
+    r_cl2 = convective_gain_dipole(1.50, 4.27, 243e-9, 178e6, [0.81, 0.095, 0.095], 2.0e6, 10.0, 1.0, n_lam=80, check_ki=False)
+    print(f"    At nh=2.0 cm^-3 (A=1.0): Cluster(10keV)={r_cl2['G_gvg']:.2f}, Athabasca(15keV)={r_at2['G_gvg']:.2f}, "
+          f"VAP(15keV, saturates)={r_vap2['G_gvg']:.2f}, Finnish(15keV)={r_fin2['G_gvg']:.2f} e-foldings")
+    assert r_vap2['G_gvg'] < 1.956 and r_cl2['G_gvg'] > 1.956 and r_fin2['G_gvg'] > 1.956
+    print("  [PASS] Multi-energy Omura audit, single-pass bridge, dipolar convective gain, and L=3.60 conjugate audit verified.")
 
 
 if __name__ == "__main__":
     t0 = time.time()
-    print("PC-000767 VERIFICATION SUITE (Revised — Origin of Repeating Wave Packets in Pc1 Pearls)")
+    print("PC-000767 VERIFICATION SUITE (Revision Round 2 — Origin of Repeating Wave Packets in Pc1 Pearls)")
     run_test1_budden_fullwave()
     run_test2_multiion_propagation()
     run_test3_dispersion_nogo()

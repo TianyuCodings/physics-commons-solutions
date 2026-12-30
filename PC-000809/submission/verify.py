@@ -25,6 +25,7 @@ Embedded Observational Datasets (with exact provenance):
 
 import math
 import time
+from collections import deque
 import numpy as np
 from scipy import stats, optimize, linalg, special
 
@@ -746,10 +747,10 @@ assert 2.0 * (ll3 - ll3_td) > 220.0
 assert t2_95 > 4.5 and t3_95 > 10.0 and t3_99 > 7.5 and t2c_95 > 3.5
 
 # ==============================================================================
-# SECTION 3: THEOREM 3 — NBU/NWU SIGN-INVERSION & CARBONE (2006) H-TEST AUDIT
+# SECTION 3: THEOREM 3 — RENEWAL NBU/NWU SIGN LAW, HAWKES COUNTEREXAMPLE & NHPP AUDIT
 # ==============================================================================
 print("\n" + "=" * 78)
-print("SECTION 3: THEOREM 3 — NBU/NWU SIGN-INVERSION & CARBONE H-TEST RESOLUTION")
+print("SECTION 3: THEOREM 3 — RENEWAL SIGN LAW, HAWKES COUNTEREXAMPLE & NHPP AUDIT")
 print("=" * 78)
 
 def carbone_H(t_ev):
@@ -778,7 +779,7 @@ def E_H_shifted_exp(a):
     if a == 0.0: return 0.5
     return 0.5 + 0.5 * a * (1.0 - 3.0 * a * math.exp(3.0 * a) * float(special.exp1(3.0 * a)))
 
-print("3A. Theorem 3 Verification (Shifted-Exp Closed Form + NWU/NBU/Hawkes MC):")
+print("3A. Theorem 3 Verification (Renewal Processes ONLY — i.i.d. Waiting Times):")
 for a in [0.05, 0.10, 0.20, 0.50]:
     ex = E_H_shifted_exp(a)
     mc = carbone_H(np.cumsum(a + rng.exponential(1.0, size=120000))).mean()
@@ -813,20 +814,127 @@ max_eh_mix = max(
 print(f"  Max exact E[H] over 2-point scale mixtures of exponentials (NWU): {max_eh_mix:.6f} (< 0.500)")
 assert max_eh_mix < 0.5
 
-mu_h, alpha_h, beta_h = 1.0, 6.0, 10.0
-t_hk = []; t_cur = 0.0; lam_s = mu_h
-while len(t_hk) < 30000:
-    lam_bar_h = lam_s
-    u = rng.exponential(1.0 / lam_bar_h)
-    t_cur += u
-    lam_s = mu_h + (lam_s - mu_h) * math.exp(-beta_h * u)
-    if rng.random() < lam_s / lam_bar_h:
-        t_hk.append(t_cur); lam_s += alpha_h
-eh_hk = carbone_H(np.array(t_hk)).mean()
-print(f"  Self-exciting Hawkes (branching ratio=0.60, CV={np.diff(t_hk).std()/np.diff(t_hk).mean():.2f}): MC E[H]={eh_hk:.5f} (< 0.500!)")
-assert eh_hk < 0.502
+# 3B. Non-Renewal Counterexample: Clustered Linear Hawkes Processes Can Yield E[H] > 1/2!
+print("\n3B. Boundary of Theorem 3 — Clustered Linear Hawkes Counterexample (Non-Renewal):")
+print("    Theorem 3 requires independent intervals; serial dependence in Hawkes processes")
+print("    breaks the factorization P(dt_min, tau) = P(dt_min)P(tau) and can lift E[H] > 1/2.")
 
-print("\n3B. Time-Rescaling & Refractory NHPP Carbone H-Test Audit:")
+def sim_hawkes_cluster(rng_local, mu, alpha, delay_sampler, T=400000.0, burn=50.0):
+    """Exact Hawkes-Oakes branching-cluster simulation (zero time-discretization error)."""
+    n_imm = rng_local.poisson(mu * (T + burn))
+    gen = rng_local.uniform(-burn, T, size=n_imm)
+    all_pts = [gen]
+    while len(gen) > 0:
+        n_off = rng_local.poisson(alpha, size=len(gen))
+        tot_off = int(n_off.sum())
+        if tot_off == 0:
+            break
+        parents = np.repeat(gen, n_off)
+        delays = delay_sampler(rng_local, tot_off)
+        gen = parents + delays
+        gen = gen[gen < T]
+        all_pts.append(gen)
+    pts = np.sort(np.concatenate(all_pts))
+    return pts[(pts >= 0.0) & (pts < T)]
+
+def sim_hawkes_gamma_ogata(rng_local, mu, alpha, k_shape, theta, T=15000.0, burn=50.0):
+    """Independent exact Ogata modified-thinning cross-check for Gamma-delayed Hawkes."""
+    mode = (k_shape - 1.0) * theta
+    norm_c = 1.0 / (math.gamma(k_shape) * (theta ** k_shape))
+    inv_th = 1.0 / theta
+    km1 = k_shape - 1.0
+    g_max = norm_c * (mode ** km1) * math.exp(-mode * inv_th)
+    cutoff = 2.0  # Gamma(10, 0.03) survival past 2.0 is < 1e-18
+    recent = deque()
+    evs = []
+    t = 0.0
+    T_tot = T + burn
+    while t < T_tot:
+        while recent and (t - recent[0]) >= cutoff:
+            recent.popleft()
+        ub = mu
+        for tj in recent:
+            age = t - tj
+            if age < mode:
+                ub += alpha * g_max
+            else:
+                ub += alpha * norm_c * (age ** km1) * math.exp(-age * inv_th)
+        t += rng_local.exponential(1.0 / ub)
+        if t >= T_tot:
+            break
+        lam_t = mu
+        for tj in recent:
+            age = t - tj
+            if age < cutoff:
+                lam_t += alpha * norm_c * (age ** km1) * math.exp(-age * inv_th)
+        if rng_local.random() < lam_t / ub:
+            recent.append(t)
+            if t >= burn:
+                evs.append(t - burn)
+    return np.array(evs)
+
+rng_hk = np.random.default_rng(20260812)
+
+hawkes_cases = [
+    ("Delayed-Gamma (reviewer CE: mu=1, a=0.3, Gamma(k=10, mean=0.3))",
+     1.0, 0.3, lambda r, n: r.gamma(10.0, 0.03, size=n), 400000.0, 50.0),
+    ("Exp fast      (mu=1, a=0.6, Exp(mean=0.1))",
+     1.0, 0.6, lambda r, n: r.exponential(0.1, size=n), 200000.0, 50.0),
+    ("Exp matched   (mu=1, a=0.3, Exp(mean=0.3))",
+     1.0, 0.3, lambda r, n: r.exponential(0.3, size=n), 200000.0, 50.0),
+    ("Exp slower    (mu=1, a=0.6, Exp(mean=1.0))",
+     1.0, 0.6, lambda r, n: r.exponential(1.0, size=n), 200000.0, 100.0),
+]
+
+hk_summary = {}
+for lbl, mu_h, alpha_h, d_fn, T_h, burn_h in hawkes_cases:
+    pts_h = sim_hawkes_cluster(rng_hk, mu_h, alpha_h, d_fn, T=T_h, burn=burn_h)
+    dts_h = np.diff(pts_h)
+    H_h = carbone_H(pts_h)
+    eh_h = float(H_h.mean())
+    se_h = float(H_h.std(ddof=1) / math.sqrt(len(H_h)))
+    # Randomly permute intervals -> exact i.i.d. renewal process with same marginal law (Theorem 3 applies!)
+    dts_shuf = rng_hk.permutation(dts_h)
+    H_shuf = carbone_H(np.concatenate([[0.0], np.cumsum(dts_shuf)]))
+    eh_shuf = float(H_shuf.mean())
+    dep_shift = eh_h - eh_shuf
+    # Clustering diagnostics: Fano factors F(5), F(20) vs exact asymptotic (1-alpha)^(-2)
+    c5 = np.histogram(pts_h, bins=np.arange(0.0, T_h + 1e-9, 5.0))[0]
+    F5_h = float(c5.var(ddof=1) / c5.mean())
+    c20 = np.histogram(pts_h, bins=np.arange(0.0, T_h + 1e-9, 20.0))[0]
+    F20_h = float(c20.var(ddof=1) / c20.mean())
+    F_inf = 1.0 / ((1.0 - alpha_h) ** 2)
+    cv_h = float(dts_h.std(ddof=1) / dts_h.mean())
+    r1_rk_h = float(stats.spearmanr(dts_h[:-1], dts_h[1:]).statistic)
+    k_g_h, _, _ = stats.gamma.fit(dts_h[:40000], floc=0.0)
+    hk_summary[lbl] = (eh_h, se_h, eh_shuf, dep_shift, F5_h, F20_h, F_inf, cv_h, r1_rk_h, k_g_h)
+    print(f"  [{lbl}]")
+    print(f"    N={len(pts_h):6d}, rate={len(pts_h)/T_h:.4f} (exact {mu_h/(1-alpha_h):.4f}), CV={cv_h:.3f}, "
+          f"marginal Gamma k={k_g_h:.3f}, lag-1 rank r1={r1_rk_h:+.4f}")
+    print(f"    Clustering: F(5)={F5_h:.3f}, F(20)={F20_h:.3f} (exact F_inf=(1-a)^-2={F_inf:.3f} > 1)")
+    print(f"    E[H]={eh_h:.5f} +/- {se_h:.5f} | shuffled i.i.d. E[H_shuf]={eh_shuf:.5f} (< 0.500) | serial-dep shift={dep_shift:+.5f}")
+
+# Independent Ogata thinning cross-check for exact reviewer counterexample:
+pts_og = sim_hawkes_gamma_ogata(rng_hk, 1.0, 0.3, 10.0, 0.03, T=15000.0, burn=50.0)
+H_og = carbone_H(pts_og)
+eh_og = float(H_og.mean())
+se_og = float(H_og.std(ddof=1) / math.sqrt(len(H_og)))
+print(f"  [Ogata thinning cross-check for reviewer CE] N={len(pts_og)}, rate={len(pts_og)/15000.0:.4f}, "
+      f"E[H]={eh_og:.5f} +/- {se_og:.5f}")
+
+rev_key = "Delayed-Gamma (reviewer CE: mu=1, a=0.3, Gamma(k=10, mean=0.3))"
+exp_fast_key = "Exp fast      (mu=1, a=0.6, Exp(mean=0.1))"
+exp_slow_key = "Exp slower    (mu=1, a=0.6, Exp(mean=1.0))"
+eh_rev, se_rev, eh_rev_shuf, _, F5_rev, F20_rev, _, cv_rev, r1_rev, _ = hk_summary[rev_key]
+assert 0.509 < eh_rev < 0.515, f"Expected reviewer CE E[H] ~ 0.512, got {eh_rev}"
+assert eh_rev > 0.5 + 15.0 * se_rev
+assert eh_rev_shuf < 0.495, "Shuffled i.i.d. intervals must drop below 0.500"
+assert F5_rev > 1.8 and F20_rev > 1.8 and cv_rev > 1.2 and r1_rev > 0.15
+assert abs(eh_og - eh_rev) < 3.0 * math.hypot(se_og, se_rev) and eh_og > 0.505
+assert hk_summary[exp_fast_key][0] < 0.495, "Fast exponential Hawkes gives E[H] < 0.500"
+assert hk_summary[exp_slow_key][0] > hk_summary[exp_fast_key][0] + 0.010, "Longer decay timescale lifts E[H] toward/above 0.500"
+
+print("\n3C. Time-Rescaling & Refractory NHPP Carbone H-Test Audit (GPTS2020 & CK95):")
 
 def fit_poly_nhpp(t_ev, Ts, Te, deg):
     L = Te - Ts
@@ -861,9 +969,10 @@ for label, tev, Ts, Te, deg, tau_list in [
     r1_u, p1_u = stats.spearmanr(u_res[:-1], u_res[1:])
     H_obs = carbone_H(tev)
     D_obs = stats.kstest(H_obs, 'uniform').statistic
-    print(f"  [{label}] deg={deg}: rescaled Gamma k={ag:.3f} (LRT vs Exp p={stats.chi2.sf(lrt_g,1):.2e}), "
+    cv_u = float(u_res.std(ddof=1) / u_res.mean())
+    print(f"  [{label}] deg={deg}: rescaled CV={cv_u:.3f}, Gamma k={ag:.3f} (LRT vs Exp p={stats.chi2.sf(lrt_g,1):.2e}), "
           f"lag-1 Spearman r1={r1_u:+.4f} (p={p1_u:.3f}) | obs mean(H)={H_obs.mean():.4f}, D={D_obs:.4f}")
-    assert ag > 1.25
+    assert ag > 1.25 and cv_u < 1.05
     assert p1_u > 0.05
     for tau0 in tau_list:
         n_lut = 20000

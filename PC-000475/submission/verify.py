@@ -3,19 +3,26 @@
 Verification script for Physics Commons Problem PC-000475 (PC-475):
 Origin of quantum oscillations in insulating SmB6 and YbB12.
 
-Revision addressing all three reviewer requests on Issue #11567:
-  1. Fixes the Theorem 2 Landau-level sum lower limit (l_min -> l = 0), verifies
-     convergence in E_cut, l_max, and B-grid, and cross-checks against an exact
-     closed-form analytical gapped Lifshitz-Kosevich (LK) formula.
-  2. Maps the full gap dependence, critical gap thresholds, band-mass asymmetry
-     (r = m_c/m_f), Dingle broadening, pocket multiplicity, and quasi-2D
-     sensitivity in YbB12 across justified high-field gap benchmarks from Mizzi
-     et al. (2024) and Xiang et al. (2018-2022), plus explicit SmB6 heat-capacity
-     and torque calculations (LaBarre 2022, Tan 2015).
-  3. Performs a like-for-like comparison across all 9 temperatures of Chen et al.
-     (PRL 2025, arXiv:2501.07471, Fig. 3a) against both gapless 3D LK (including
-     its non-monotonic R_T''(z) sign change) and gapped two-band models (including
-     the rising gapped pi-phase-shift node T_pi(Delta_I)).
+Verifies all five theorems and published-literature audits:
+  1. Theorem 1: Mass- and Z-independent kinetic QO--kappa_0/T and QO--tan(theta_H)
+     bounds, generalized inhomogeneous Ziman operator inequality (L^+ >= 0.5 D^-1 on 1^perp),
+     cubic-ellipsoid AM-GM invariance, Hartstein Eq. (21) prefactor audit,
+     explicit SmB6 transfer-assumption sensitivity audit (field transfer
+     35-45 T -> 12-15 T and extremal-orbit -> FS-average lifetime transfer),
+     matched-field 8-16 T checks, and B_0-independent Ioffe-Regel ceiling.
+  2. Theorem 2: Exact analytical gapped Lifshitz-Kosevich (LK) Matsubara /
+     Bessel-Poisson / Fourier identities, converged l = 0 direct 3D two-band
+     Landau-level quadrature, justified YbB12 high-field gap benchmarks (Mizzi
+     2024, Xiang 2018-2022), critical gap thresholds, heavy-f mass asymmetry
+     (r = m_c/m_f), 9-temperature like-for-like comparison with Chen et al.
+     (PRL 2025 Fig. 3a), explicit SmB6 heat-capacity & torque calculations, and
+     Samanta-Randeria-Banerjee (Oct 2026) Appendix E Matsubara audit.
+  3. Theorem 3: Periodic Landau-comb thermal-shift bound and fixed-mu / fixed-n
+     ensemble peak tracking for Chen et al. (PRL 2025 Fig. 3b).
+  4. Theorem 4: Universal 3D ellipsoid ceiling, matched-(B,T) Maxwell propagation
+     (Xiang 2018 -> Chen 2025), 2D surface-state ceiling, puddle diameters 2*R_c,
+     LaBarre (2022) flux-SmB6 audit, and Kurihara (May 2026) ultrasound audit.
+  5. Theorem 5: Sodemann-Chowdhury-Senthil U(1) gauge-field pinning bounds.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
 Exits 0 if all mathematical assertions pass.
@@ -155,6 +162,40 @@ def section_1_theorem_1():
     print(f"                         = {C_K_mWcm:.6e} mW K^-2 cm^-1 T^(-1/2)")
     assert abs(C_K_SI - 1.739001e-5) / 1.739001e-5 < 1e-4
 
+    # 1a-ii. Generalized Ziman / Loewner operator inequality for inhomogeneous elastic scattering:
+    # For any symmetric W_ij >= 0 with d_i = sum_j W_ij > 0 and L = diag(d) - W,
+    # 2*diag(d) - L = diag(d) + W >= 0 => v_x^T L^+ v_x >= 0.5 * sum_i v_{x,i}^2 / d_i = 0.5 * <tau_q(k)>_{v^2}.
+    rng = np.random.default_rng(42)
+    min_op_ratio = float("inf")
+    n_k = 40
+    half_k = n_k // 2
+    for _ in range(200):
+        vx_h = rng.normal(size=half_k)
+        vx = np.concatenate([vx_h, -vx_h])
+        scale = 10.0 ** rng.uniform(-2.0, 2.0, size=n_k)
+        R = rng.exponential(size=(n_k, n_k))
+        W = 0.5 * (R + R.T) * np.outer(scale, scale)
+        np.fill_diagonal(W, 0.0)
+        d_vec = W.sum(axis=1)
+        L_op = np.diag(d_vec) - W
+        lhs = float(vx @ (np.linalg.pinv(L_op) @ vx))
+        rhs = 0.5 * float(np.sum((vx**2) / d_vec))
+        assert lhs >= rhs - 1e-12 * abs(lhs)
+        min_op_ratio = min(min_op_ratio, lhs / rhs)
+    # Pure inhomogeneous 180-degree backscattering achieves exact equality lhs/rhs = 1
+    vx_h = rng.normal(size=half_k)
+    vx = np.concatenate([vx_h, -vx_h])
+    gam = 10.0 ** rng.uniform(-2.0, 2.0, size=half_k)
+    W_b = np.zeros((n_k, n_k))
+    for i in range(half_k):
+        W_b[i, i + half_k] = gam[i]
+        W_b[i + half_k, i] = gam[i]
+    d_b = W_b.sum(axis=1)
+    eq_ratio = float(vx @ (np.linalg.pinv(np.diag(d_b) - W_b) @ vx)) / (0.5 * float(np.sum((vx**2) / d_b)))
+    assert abs(eq_ratio - 1.0) < 1e-11
+    print("Generalized Ziman operator bound tau_tr^FS >= 0.5 <tau_q(k)>_{v^2} (200 random 4-decade W):")
+    print(f"  min(lhs/rhs) = {min_op_ratio:.4f} >= 1.0; inhomogeneous 180-deg backscattering = {eq_ratio:.12f}")
+
     # 1b. Exact cubic-ellipsoid AM-GM invariants for N_p = 3 cubic X-point spheroids
     etas = np.logspace(-2, 2, 100001)
     g_eta = (2.0 * etas + 1.0 / etas) / 3.0
@@ -179,8 +220,9 @@ def section_1_theorem_1():
     print(f"  Exact 3D (g_s=2, N_p=3) / Hartstein Eq.(21) = (1/3)(kF a)^3 = {ratio_hartstein:.3f}x")
     assert 4.5 < ratio_hartstein < 4.7
 
-    # 1d. Evaluate (kappa_0/T)_min across all published SmB6 and YbB12 regimes (at alpha=1)
-    print("\nExact (kappa_0/T)_min [mW K^-2 cm^-1] at alpha = 1:")
+    # 1d. Evaluate conditional (kappa_0/T)_min across all published SmB6 and YbB12 regimes (at alpha=1,
+    # assuming Assumptions (i) field-transfer and (ii) orbit-to-FS lifetime transfer, plus T > T_dec)
+    print("\nConditional (kappa_0/T)_min [mW K^-2 cm^-1] at alpha = 1 (under Assumptions i & ii):")
     print(f"  {'System / Dataset':52s} | {'g=1/2,back':>10s} | {'g=2,back':>10s} | {'g=2,iso':>10s}")
     cases = [
         ("SmB6 FZ alpha (Hartstein 11kT, B0=200T, Np=3)", 11000.0, 200.0, 3),
@@ -202,36 +244,81 @@ def section_1_theorem_1():
         results_k[name] = (k_half_back, k_2_back, k_2_iso)
         print(f"  {name:52s} | {k_half_back:10.4f} | {k_2_back:10.4f} | {k_2_iso:10.4f}")
 
-    # Key ratios vs experiments
+    # 1e. Quantitative sensitivity audit for SmB6 Theorem 1 transfer assumptions:
+    #   Assumption (i): 35-45 T -> 12-15 T field-transfer ratio eta_B = <tau_q(B_k)>/<tau_q(B_QO)>
+    #   Assumption (ii): extremal-orbit -> FS-average transfer ratio eta_orb = <tau_q(B_QO)>/tau_q^ext(B_QO)
+    #   Combined evasion threshold: Lambda_eff = (eta_B * eta_orb)^(-1) = tau_q^ext(B_QO)/<tau_q(B_k)>_{v^2},
+    #   and transport-rate enhancement Lambda_tr = B0_tr^eff(B_k)/B0^ext(B_QO) = tau_q^ext(B_QO)/tau_tr^FS(B_k) <= 2*Lambda_eff.
+    #   Plus B_0- and Assumption-(ii)-independent Ioffe-Regel ceiling:
+    #     kF * l_tr^FS(B_k) = 2*pi*F / B0_tr^eff(B_k) = 9*hbar^(3/2)*sqrt(2)/(sqrt(e)*g_s*N_p*kB^2*sqrt(alpha*F)) * (kappa_0/T).
+    print("\nSmB6 Theorem 1 Transfer-Assumption Sensitivity Audit (evasion thresholds & B0-independent kF*l_tr^FS):")
+    print(f"  {'QO Orbit [B_QO] vs Thermal Bound [B_k]':52s} | {'g_s':>3s} | {'Lam_eff(back)':>13s} | {'Lam_tr(iso)':>11s} | {'B0_tr(kT)':>9s} | {'l_tr(nm)':>8s} | {'kF*l_tr':>7s}")
+    sens_specs = [
+        ("FZ alpha 11kT [35-45T] vs Boulanger Z2 (0.02, 15T)", 11000.0, 200.0, 3, 0.02),
+        ("FZ alpha 11kT [35-45T] vs Boulanger Z1 (0.04, 15T)", 11000.0, 200.0, 3, 0.04),
+        ("FZ alpha 11kT [35-45T] vs Hartstein (0.40, 12T)", 11000.0, 200.0, 3, 0.40),
+        ("FZ alpha 11kT [35-45T] vs Xu flux (0.005, 14.5T)", 11000.0, 200.0, 3, 0.005),
+        ("FZ rho 400T [8-15T,XD=10] vs Boulanger Z2 (0.02)", 400.0, 140.0, 12, 0.02),
+        ("FZ rho 400T [8-15T,XD=5]  vs Boulanger Z2 (0.02)", 400.0, 70.0, 12, 0.02),
+        ("Flux LaBarre 1399T [10-16T] vs Xu (0.005, 14.5T)", 1399.0, LAM * 1.0, 1, 0.005),
+    ]
+    for lbl, F_v, B0_v, Np_v, kexp_mWcm in sens_specs:
+        kexp_SI = kexp_mWcm * 0.1
+        kF_v = math.sqrt(2.0 * E_CHG * F_v / HBAR)
+        for gs_v in [0.5, 2.0]:
+            k_back = gs_v * Np_v * C_K_mWcm * F_v**1.5 / B0_v
+            k_iso = 2.0 * k_back
+            lam_eff_back = k_back / kexp_mWcm
+            lam_tr = k_iso / kexp_mWcm
+            B0_tr_eff = lam_tr * B0_v
+            l_tr_m = (9.0 * HBAR**2 / (gs_v * Np_v * E_CHG * KB**2 * F_v)) * kexp_SI
+            kFl_tr_1 = kF_v * l_tr_m
+            kFl_tr_2 = 2.0 * PI * F_v / B0_tr_eff
+            assert abs(kFl_tr_1 - kFl_tr_2) / kFl_tr_2 < 1e-12
+            print(
+                f"  {lbl:52s} | {gs_v:3.1f} | {lam_eff_back:12.1f}x | {lam_tr:10.1f}x | "
+                f"{B0_tr_eff*1e-3:9.2f} | {l_tr_m*1e9:8.2f} | {kFl_tr_1:7.2f}"
+            )
+            if "Boulanger Z2 (0.02, 15T)" in lbl and gs_v == 2.0:
+                assert 300.0 < lam_eff_back < 302.0 and 601.0 < lam_tr < 603.0 and kFl_tr_1 < 0.60
+            if "Boulanger Z2 (0.02, 15T)" in lbl and gs_v == 0.5:
+                assert 75.0 < lam_eff_back < 75.5 and 150.0 < lam_tr < 151.0 and 2.25 < kFl_tr_1 < 2.35
+            if "Hartstein (0.40, 12T)" in lbl and gs_v == 2.0:
+                assert 15.0 < lam_eff_back < 15.2 and 30.0 < lam_tr < 30.2 and 11.4 < kFl_tr_1 < 11.6
+            if "FZ rho 400T [8-15T,XD=10]" in lbl and gs_v == 2.0:
+                assert 11.8 < lam_eff_back < 12.1 and kFl_tr_1 < 0.80
+            if "Flux LaBarre 1399T" in lbl and gs_v == 2.0:
+                assert 247.0 < lam_eff_back < 248.5 and 495.0 < lam_tr < 496.0 and 1.15 < kFl_tr_1 < 1.25
+
+    # Contrast B_0-independent l_tr^FS and kF*l_tr^FS in YbB12 (Sato 2019, g_s=2, N_p=1, F=670 T)
+    print("\nContrast: B0-independent transport mean free path in YbB12 (Sato 2019, F=670 T, g_s=2, N_p=1):")
+    kF_yb_ref = math.sqrt(2.0 * E_CHG * 670.0 / HBAR)
+    for lbl_y, k_mWcm in [
+        ("Sato #1 (0 T: 0.14 mW K^-2 cm^-1)", 0.14),
+        ("Sato #1 (12 T: 0.32 mW K^-2 cm^-1)", 0.32),
+        ("Sato #3 (10 T: 0.08 mW K^-2 cm^-1)", 0.08),
+    ]:
+        l_tr_y = (9.0 * HBAR**2 / (2.0 * 1.0 * E_CHG * KB**2 * 670.0)) * (k_mWcm * 0.1)
+        print(f"  {lbl_y:38s}: l_tr^FS = {l_tr_y*1e9:5.1f} nm, kF*l_tr^FS = {kF_yb_ref*l_tr_y:5.1f} >> 1")
+        assert kF_yb_ref * l_tr_y > 25.0
+
+    # 1f. Small-alpha loophole closure (conditional on Assumptions i & ii)
     k_fz_half, k_fz_2b, k_fz_2i = results_k["SmB6 FZ alpha (Hartstein 11kT, B0=200T, Np=3)"]
-    print("\nSmB6 FZ alpha (Hartstein B0=200T, Np=3) excess ratios:")
-    print(f"  vs Boulanger Z2 (0.02 at 70mK,15T): {k_fz_half/0.02:.1f}x (g=1/2,back) to {k_fz_2i/0.02:.1f}x (g=2,iso)")
-    print(f"  vs Boulanger Z1 (0.04 at 70mK,15T): {k_fz_half/0.04:.1f}x (g=1/2,back) to {k_fz_2i/0.04:.1f}x (g=2,iso)")
-    print(f"  vs Hartstein 12T excess (0.40):     {k_fz_half/0.40:.2f}x (g=1/2,back) to {k_fz_2i/0.40:.2f}x (g=2,iso)")
-    print(f"  vs Xu 2016 flux bound (0.005):      {k_fz_half/0.005:.1f}x (g=1/2,back) to {k_fz_2i/0.005:.1f}x (g=2,iso)")
-    assert k_fz_half / 0.02 > 75.0
-    assert k_fz_half / 0.005 > 300.0
-
-    k_lb_half, k_lb_2b, k_lb_2i = results_k["SmB6 Flux LaBarre (1399T, TD*=1K=>B0=14.69T, Np=1)"]
-    print(f"SmB6 Flux LaBarre (1399T, TD*=1K, Np=1) vs Xu 2016 (0.005): {k_lb_half/0.005:.1f}x to {k_lb_2i/0.005:.1f}x")
-    assert k_lb_half / 0.005 > 60.0
-
-    # 1e. Close the small-alpha loophole in SmB6
     alpha_max_boul_half = (0.02 / k_fz_half) ** 2
     alpha_max_boul_2i = (0.02 / k_fz_2i) ** 2
     alpha_max_xu_half = (0.005 / k_fz_half) ** 2
     alpha_max_xu_2i = (0.005 / k_fz_2i) ** 2
-    print("\nSmall-alpha loophole closure (SmB6 FZ alpha, B0=200T, Np=3):")
+    print("\nSmall-alpha loophole closure (SmB6 FZ alpha, B0=200T, Np=3; under Assumptions i & ii):")
     print(f"  To evade Boulanger Z2 (0.02): alpha <= {alpha_max_boul_half:.2e} (g=1/2,back) or {alpha_max_boul_2i:.2e} (g=2,iso)")
     print(f"    => M_osc and gamma suppression alpha^(3/2) <= {alpha_max_boul_half**1.5:.2e} to {alpha_max_boul_2i**1.5:.2e}")
     print(f"  To evade Xu 2016 (0.005):     alpha <= {alpha_max_xu_half:.2e} (g=1/2,back) or {alpha_max_xu_2i:.2e} (g=2,iso)")
     print(f"    => M_osc and gamma suppression alpha^(3/2) <= {alpha_max_xu_half**1.5:.2e} to {alpha_max_xu_2i**1.5:.2e}")
     kFlq_smb6_alpha = 2.0 * PI * (11000.0 / 200.0)
     kFlq_ybb12 = 2.0 * PI * (670.0 / (LAM * 6.6 * 0.3))
-    print(f"  Ioffe-Regel parameter kF*l_q = 2*pi*F/B0: SmB6 alpha = {kFlq_smb6_alpha:.1f}, YbB12 (TD=0.3K) = {kFlq_ybb12:.1f} >> 1")
+    print(f"  High-field extremal Ioffe-Regel kF*l_q^ext = 2*pi*F/B0: SmB6 alpha(35-45T) = {kFlq_smb6_alpha:.1f}, YbB12(TD=0.3K) = {kFlq_ybb12:.1f} >> 1")
     assert kFlq_smb6_alpha > 300.0
 
-    # 1f. Theorem 1b: Mass-independent thermal Hall angle & (m*, alpha)-independent bound in YbB12
+    # 1g. Theorem 1b: Mass-independent thermal Hall angle & (m*, alpha)-independent bound in YbB12
     print("\nTheorem 1b: YbB12 Thermal Hall Angle (Sato 2019 Fig. 4: |tan theta_H| < 0.005 up to 12 T):")
     F_yb = 670.0
     kF_obs_yb = math.sqrt(2.0 * E_CHG * F_yb / HBAR)
@@ -286,7 +373,7 @@ def section_2_theorem_2():
     print(f"  Max rel err: Matsubara vs Bessel-Poisson = {max_pois_err:.2e}, -R_T^gap'' vs Fourier = {max_ft_err:.2e}")
     assert max_pois_err < 1e-9 and max_ft_err < 1e-9
 
-    # 2b. Fixed direct 3D 2-band hybridization-gap Landau-level sum starting at l = 0!
+    # 2b. Converged direct 3D 2-band hybridization-gap Landau-level sum starting at l = 0
     F_yb = 670.0
     ms_r = 6.6
     ms = ms_r * ME
@@ -294,7 +381,7 @@ def section_2_theorem_2():
 
     def c_over_t_2band_3d_direct(B_val, T_val, Delta_half_meV, E_cut_mult=40.0, l_pad=5):
         """Exact C/T [mJ mol^-1 K^-2] for spinful (g_s=2) 3D 2-band hybridization-gap insulator,
-        summing ALL Landau levels starting at l = 0 (fixing the previous l_min bug)."""
+        summing ALL Landau levels starting at l = 0."""
         hwc = HBAR * E_CHG * B_val / ms
         kT = KB * T_val
         dh = Delta_half_meV * 1e-3 * E_CHG
@@ -356,10 +443,10 @@ def section_2_theorem_2():
             print(f"  Delta_I={DI:.1f} meV, T={Tv:.1f} K: C_el/T = {v1:.6e} mJ/(mol K^2), rel_diff = {rd:.2e}")
             assert rd < 1e-12
 
-    # Direct l=0 quadrature vs exact analytical gapped LK on BOTH 26-pt (reviewer check) and 101-pt grids
+    # Direct l=0 quadrature vs exact analytical gapped LK on BOTH 26-pt and 101-pt grids
     B_26 = np.linspace(38.9, 41.4, 26)
     B_101 = np.linspace(38.9, 41.4, 101)
-    print("\n2c. Fixed l = 0 3D 2-band hybridization-gap results over B in [38.9, 41.4] T:")
+    print("\n2c. Converged l = 0 3D 2-band hybridization-gap results over B in [38.9, 41.4] T:")
     print("    (Comparing 26-pt grid, converged 101-pt grid, and exact analytical gapped LK)")
     for DI in [0.0, 0.4, 1.0, 2.0]:
         dh = 0.5 * DI
@@ -367,18 +454,15 @@ def section_2_theorem_2():
         p2p_26_map = {}
         p2p_101_map = {}
         for Tv in [0.8, 1.2, 1.5, 2.0, 3.0]:
-            # Direct l=0 on 26 pts
             v26 = np.array([c_over_t_2band_3d_direct(bv, Tv, dh) for bv in B_26])
             osc26 = v26 - np.polyval(np.polyfit(B_26, v26, 1), B_26)
             p2p26 = float(np.ptp(osc26))
             mean_c = float(np.mean(v26))
             p2p_26_map[Tv] = p2p26
-            # Analytical gapped LK on 26 pts (verify exact match with direct l=0!)
             a26 = np.array([c_osc_gapped_lk_3d(bv, Tv, DI) for bv in B_26])
             a26_osc = a26 - np.polyval(np.polyfit(B_26, a26, 1), B_26)
             ratio_dir_ana = p2p26 / float(np.ptp(a26_osc))
             assert abs(ratio_dir_ana - 1.0) < 1e-3, f"Direct vs gapped LK mismatch at DI={DI}, T={Tv}: {ratio_dir_ana}"
-            # Converged 101-pt grid (using exact gapped LK, also cross-checked directly at 0.8 & 1.5 K below)
             a101 = np.array([c_osc_gapped_lk_3d(bv, Tv, DI) for bv in B_101])
             a101_osc = a101 - np.polyval(np.polyfit(B_101, a101, 1), B_101)
             p2p101 = float(np.ptp(a101_osc))
@@ -413,7 +497,7 @@ def section_2_theorem_2():
     Ea_40_meV, Ea_445_meV = Ea_40_K * KB_MEV, Ea_445_K * KB_MEV
     D_tr_40, D_tr_445 = 2.0 * Ea_40_meV, 2.0 * Ea_445_meV  # Mizzi SI Eq. (198): 2 E_a = full charge gap
     D_rql_40 = 16.0 * (1.0 - 40.0 / H_IM_yb)  # Mizzi main text Delta_0 ~ 8 meV (half-gap) => 2 Delta_0 ~ 16 meV
-    D_opt_40 = 15.0 * (1.0 - 40.0 / H_IM_yb)  # Zero-field optical gap E_g ~ 15 meV (Okawa 2015 / Xiang 2021)
+    D_opt_40 = 15.0 * (1.0 - 40.0 / H_IM_yb)  # Zero-field optical gap E_g ~ 15 meV (Xiang 2021)
     print(f"  Mizzi Fig. 1c high-field transport E_a(40-44.5 T) = {Ea_40_K:.1f}-{Ea_445_K:.1f} K = {Ea_40_meV:.2f}-{Ea_445_meV:.2f} meV")
     print(f"    => Full transport gap 2*E_a (Mizzi SI Eq. 198)  = {D_tr_40:.2f}-{D_tr_445:.2f} meV")
     print(f"  Linear Zeeman closure (H_IM=46.5 T) of Mizzi main-text 2*Delta_0=16 meV: {D_rql_40:.2f} meV at 40 T")
@@ -436,7 +520,7 @@ def section_2_theorem_2():
         arr = np.array(arr)
         return float(np.ptp(arr - np.polyval(np.polyfit(B_101, arr, 1), B_101)))
 
-    # Critical gap thresholds (for Delta_I > 0.35 meV, where p2p(0.8 K) decreases monotonically with Delta_I)
+    # Critical gap thresholds (for Delta_I > 0.35 meV, where p2p(0.8 K) decreases with Delta_I)
     DI_50 = optimize.brentq(lambda d: p2p_3d_win(d, 0.8, 0.0, 1.0) - 0.25, 0.4, 2.0)
     DI_10 = optimize.brentq(lambda d: p2p_3d_win(d, 0.8, 0.0, 1.0) - 0.05, 0.4, 2.0)
     DI_10_td03 = optimize.brentq(lambda d: p2p_3d_win(d, 0.8, 0.3, 1.0) - 0.05, 0.4, 2.0)
@@ -523,13 +607,10 @@ def section_2_theorem_2():
             + " | ".join(f"DI={d:.1f}: p2p={p:.2e} (mean={m:.2e})" for d, m, p in res_r)
         )
         if r_mass == 0.2:
-            assert res_r[0][2] < 0.10  # Even DI=0.4 drops below 0.10 at r=0.2!
-            assert res_r[1][2] < 3e-4  # DI=1.0 drops >2500x below 0.5!
+            assert res_r[0][2] < 0.10
+            assert res_r[1][2] < 3e-4
 
     # 2f. Like-for-like temperature comparison with Chen et al. (PRL 2025, arXiv:2501.07471) Fig. 3(a)
-    # Experimental values extracted directly from the OriginLab vector curves in Figure3.eps
-    # (cross-checked at 0.8 K against Extended Data Fig. 2 SFigure2.eps to 0.001 mJ mol^-1 K^-2):
-    # Fundamental F = 670 T peak-to-peak 2*A_1(670 T) over B in [37.0, 41.4] T with linear 1/B background.
     chen_data = [
         # (T_K, 2*A1_670T, n17_p2v, n16_p2v)
         (0.80, 0.5504, 0.6510, 0.4868),
@@ -569,13 +650,12 @@ def section_2_theorem_2():
             f"{d10:.2e} ({d10/base_m[(1.0,0.0)]:4.2f}x) | "
             f"{d20:.2e} ({d20/base_m[(2.0,0.0)]:5.2f}x)"
         )
-    # Assert key like-for-like features:
-    assert model_2A1(1.30, 0.0, 0.0) > model_2A1(0.80, 0.0, 0.0)  # Gapless LK rises from 0.8 to 1.3 K!
-    assert model_2A1(3.00, 2.0, 0.0) / model_2A1(0.80, 2.0, 0.0) > 4.0  # DI=2.0 grows ~5x by 3.0 K vs Chen's 0.09x!
-    assert model_2A1(0.93, 0.4, 0.0) / model_2A1(0.80, 0.4, 0.0) < 0.55  # DI=0.4 plunges >45% by 0.93 K approaching T_pi=1.08 K!
+    assert model_2A1(1.30, 0.0, 0.0) > model_2A1(0.80, 0.0, 0.0)
+    assert model_2A1(3.00, 2.0, 0.0) / model_2A1(0.80, 2.0, 0.0) > 4.0
+    assert model_2A1(0.93, 0.4, 0.0) / model_2A1(0.80, 0.4, 0.0) < 0.55
 
     # 2g. Explicit SmB6 Theorem 2 calculations (LaBarre 2022 heat capacity + Tan 2015 torque < 1 K)
-    print("\n2g. Explicit SmB6 gapped two-band calculations (addressing LaBarre 2022 C_V and Tan 2015 torque):")
+    print("\n2g. Explicit SmB6 gapped two-band calculations (LaBarre 2022 C_V and Tan 2015 torque):")
     phi_sm = np.linspace(0, 2.0 * PI, 4000, endpoint=False)
     for lbl, Bv, Tv, msv, obs_C_semi in [
         ("LaBarre Fig. 5b (16 T, 0.58 K, m*=4.7 m_e)", 16.0, 0.58, 4.7, 0.20),

@@ -19,9 +19,9 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.416+-0.112, b=4.103+-0.467, eps=0.581+-0.074)
                       lnL=-94.36, dlnL(vs Pooled)=+17.83, BIC=218.37 (dBIC=-20.83)
-    sig= 50: M2 Het r=1.77+-0.58 (dlnL=+1.58, p=0.076) | M3 Shift db=-0.46+-1.90 (bE_lo=3.84, bS_lo=3.77, dlnL=+0.03) | Steep(b_lo=7): dlnL_M1=-1.69, vs_M3=-1.72 (1.9sig)
-    sig= 65: M2 Het r=1.65+-0.53 (dlnL=+1.21, p=0.119) | M3 Shift db=-1.04+-1.13 (bE_lo=3.38, bS_lo=3.48, dlnL=+0.41) | Steep(b_lo=7): dlnL_M1=-6.43, vs_M3=-6.84 (3.7sig)
-    sig=100: M2 Het r=1.86+-0.55 (dlnL=+2.32, p=0.031) | M3 Shift db=-1.31+-0.73 (bE_lo=3.38, bS_lo=3.62, dlnL=+1.54) | Steep(b_lo=7): dlnL_M1=-19.52, vs_M3=-21.05 (6.5sig)
+    sig= 50: M2 Het r=1.77+-0.58 (dlnL=+1.58, p=0.076) | M3 Shift db=-0.46+-1.90 (bE_lo=3.84, bS_lo=3.77, dlnL=+0.03, p=0.810) | Steep(b_lo=7): dlnL_M1=-1.69, vs_M3=-1.72 (1.9sig)
+    sig= 65: M2 Het r=1.65+-0.53 (dlnL=+1.21, p=0.119) | M3 Shift db=-1.04+-1.13 (bE_lo=3.38, bS_lo=3.48, dlnL=+0.41, p=0.366) | Steep(b_lo=7): dlnL_M1=-6.43, vs_M3=-6.84 (3.7sig)
+    sig=100: M2 Het r=1.86+-0.55 (dlnL=+2.32, p=0.031) | M3 Shift db=-1.31+-0.73 (bE_lo=3.38, bS_lo=3.62, dlnL=+1.54, p=0.080) | Steep(b_lo=7): dlnL_M1=-19.52, vs_M3=-21.05 (6.5sig)
 
   --- NWmax_zou25 ---
     Pooled M0 (k=3):  a=7.845+-0.051, b=4.669+-0.223, eps=0.525 | lnL=-116.77, BIC=248.37
@@ -31,9 +31,9 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.374+-0.106, b=3.461+-0.489, eps=0.547+-0.068)
                       lnL=-98.06, dlnL(vs Pooled)=+18.71, BIC=225.76 (dBIC=-22.60)
-    sig= 50: M2 Het r=1.43+-0.79 (dlnL=+0.12, p=0.631) | M3 Shift db=-2.28+-1.62 (bE_lo=2.15, bS_lo=1.78, dlnL=+0.84) | Steep(b_lo=7): dlnL_M1=-3.47, vs_M3=-4.30 (2.9sig)
-    sig= 65: M2 Het r=0.74+-0.86 (dlnL=+0.04, p=0.791) | M3 Shift db=-1.89+-1.08 (bE_lo=2.66, bS_lo=2.29, dlnL=+1.42) | Steep(b_lo=7): dlnL_M1=-8.47, vs_M3=-9.89 (4.4sig)
-    sig=100: M2 Het r=1.65+-0.61 (dlnL=+0.63, p=0.260) | M3 Shift db=-1.76+-0.72 (bE_lo=3.08, bS_lo=2.76, dlnL=+2.80) | Steep(b_lo=7): dlnL_M1=-21.75, vs_M3=-24.55 (7.0sig)
+    sig= 50: M2 Het r=1.43+-0.79 (dlnL=+0.12, p=0.631) | M3 Shift db=-2.28+-1.62 (bE_lo=2.15, bS_lo=1.78, dlnL=+0.84, p=0.195) | Steep(b_lo=7): dlnL_M1=-3.47, vs_M3=-4.30 (2.9sig)
+    sig= 65: M2 Het r=0.74+-0.86 (dlnL=+0.04, p=0.791) | M3 Shift db=-1.89+-1.08 (bE_lo=2.66, bS_lo=2.29, dlnL=+1.42, p=0.092) | Steep(b_lo=7): dlnL_M1=-8.47, vs_M3=-9.89 (4.4sig)
+    sig=100: M2 Het r=1.65+-0.61 (dlnL=+0.63, p=0.260) | M3 Shift db=-1.76+-0.72 (bE_lo=3.08, bS_lo=2.76, dlnL=+2.80, p=0.018) | Steep(b_lo=7): dlnL_M1=-21.75, vs_M3=-24.55 (7.0sig)
 
   --- NWbest_unity ---
     Pooled M0 (k=3):  a=7.814+-0.050, b=4.998+-0.190, eps=0.532 | lnL=-115.69, BIC=246.20
@@ -43,9 +43,9 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.467+-0.113, b=4.818+-0.390, eps=0.591+-0.079)
                       lnL=-97.64, dlnL(vs Pooled)=+18.05, BIC=224.93 (dBIC=-21.27)
-    sig= 50: M2 Het r=1.96+-0.61 (dlnL=+2.41, p=0.028) | M3 Shift db=+1.38+-1.64 (bE_lo=5.53, bS_lo=5.72, dlnL=+0.36) | Steep(b_lo=7): dlnL_M1=-0.05, vs_M3=-0.41 (0.9sig)
-    sig= 65: M2 Het r=1.84+-0.56 (dlnL=+1.98, p=0.047) | M3 Shift db=-0.10+-1.11 (bE_lo=4.17, bS_lo=4.76, dlnL=+0.00) | Steep(b_lo=7): dlnL_M1=-4.19, vs_M3=-4.19 (2.9sig)
-    sig=100: M2 Het r=2.08+-0.57 (dlnL=+3.68, p=0.007) | M3 Shift db=-0.90+-0.74 (bE_lo=3.65, bS_lo=4.55, dlnL=+0.72) | Steep(b_lo=7): dlnL_M1=-16.54, vs_M3=-17.26 (5.9sig)
+    sig= 50: M2 Het r=1.96+-0.61 (dlnL=+2.41, p=0.028) | M3 Shift db=+1.38+-1.64 (bE_lo=5.53, bS_lo=5.72, dlnL=+0.36, p=0.396) | Steep(b_lo=7): dlnL_M1=-0.05, vs_M3=-0.41 (0.9sig)
+    sig= 65: M2 Het r=1.84+-0.56 (dlnL=+1.98, p=0.047) | M3 Shift db=-0.10+-1.11 (bE_lo=4.17, bS_lo=4.76, dlnL=+0.00, p=0.926) | Steep(b_lo=7): dlnL_M1=-4.19, vs_M3=-4.19 (2.9sig)
+    sig=100: M2 Het r=2.08+-0.57 (dlnL=+3.68, p=0.007) | M3 Shift db=-0.90+-0.74 (bE_lo=3.65, bS_lo=4.55, dlnL=+0.72, p=0.229) | Steep(b_lo=7): dlnL_M1=-16.54, vs_M3=-17.26 (5.9sig)
 
   --- NWbest_zou25 ---
     Pooled M0 (k=3):  a=7.832+-0.051, b=4.806+-0.219, eps=0.526 | lnL=-119.31, BIC=253.45
@@ -55,15 +55,71 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Morph M1  (k=6):  Early(a=8.054+-0.053, b=4.257+-0.213, eps=0.396+-0.037)
                       Late (a=7.416+-0.112, b=4.129+-0.578, eps=0.563+-0.075)
                       lnL=-101.61, dlnL(vs Pooled)=+17.70, BIC=232.88 (dBIC=-20.58)
-    sig= 50: M2 Het r=1.86+-0.64 (dlnL=+1.47, p=0.086) | M3 Shift db=-1.44+-2.17 (bE_lo=2.93, bS_lo=2.91, dlnL=+0.17) | Steep(b_lo=7): dlnL_M1=-1.35, vs_M3=-1.52 (1.7sig)
-    sig= 65: M2 Het r=1.72+-0.59 (dlnL=+1.08, p=0.142) | M3 Shift db=-1.38+-1.19 (bE_lo=3.09, bS_lo=3.12, dlnL=+0.61) | Steep(b_lo=7): dlnL_M1=-5.77, vs_M3=-6.39 (3.6sig)
-    sig=100: M2 Het r=1.97+-0.58 (dlnL=+2.45, p=0.027) | M3 Shift db=-1.45+-0.74 (bE_lo=3.28, bS_lo=3.40, dlnL=+1.77) | Steep(b_lo=7): dlnL_M1=-18.42, vs_M3=-20.19 (6.4sig)
+    sig= 50: M2 Het r=1.86+-0.64 (dlnL=+1.47, p=0.086) | M3 Shift db=-1.44+-2.17 (bE_lo=2.93, bS_lo=2.91, dlnL=+0.17, p=0.559) | Steep(b_lo=7): dlnL_M1=-1.35, vs_M3=-1.52 (1.7sig)
+    sig= 65: M2 Het r=1.72+-0.59 (dlnL=+1.08, p=0.142) | M3 Shift db=-1.38+-1.19 (bE_lo=3.09, bS_lo=3.12, dlnL=+0.61, p=0.268) | Steep(b_lo=7): dlnL_M1=-5.77, vs_M3=-6.39 (3.6sig)
+    sig=100: M2 Het r=1.97+-0.58 (dlnL=+2.45, p=0.027) | M3 Shift db=-1.45+-0.74 (bE_lo=3.28, bS_lo=3.40, dlnL=+1.77, p=0.060) | Steep(b_lo=7): dlnL_M1=-18.42, vs_M3=-20.19 (6.4sig)
 
   Asymmetric split-normal vs symmetric log(M_BH) error propagation (NWmax, Morph M1 & Plume 1e5):
     unity SYMM: bE=4.257+-0.213, bS=4.103+-0.467 | dlnL(1e5 brd)=-4.76, (nrw)=-17.47
     unity ASYM: bE=4.307+-0.214, bS=4.100+-0.469 | dlnL(1e5 brd)=-4.83, (nrw)=-18.08
     zou25 SYMM: bE=4.257+-0.213, bS=3.461+-0.489 | dlnL(1e5 brd)=+0.60, (nrw)=+0.34
     zou25 ASYM: bE=4.307+-0.214, bS=3.459+-0.493 | dlnL(1e5 brd)=+0.51, (nrw)=-0.35
+
+[SECTION 2B] LOW-SIGMA LEVER-ARM, BREAK-SLOPE IDENTIFIABILITY & EARLY/LATE HETEROSCEDASTICITY AUDIT
+  sigma <  50.0 km/s: N=20 | det= 6 (E:4, S:2) | lim=14 (E:2, S:12)
+  sigma <  65.0 km/s: N=21 | det= 7 (E:5, S:2) | lim=14 (E:2, S:12)
+  sigma < 100.0 km/s: N=28 | det=14 (E:9, S:5) | lim=14 (E:2, S:12)
+  sigma < 50 km/s detection span: Early N=4 in [33.1, 42.3] km/s (dlog10 sig=0.107 dex); Late N=2 at [26.3, 33.0] km/s
+
+  Lever-arm check: Full-range vs sigma>=50, sigma>=100, and sigma<100 single-PL fits:
+    NWmax_zou25  Early Full     (N=88: 86d+ 2l): a=8.054+-0.053, b=4.257+-0.213, eps=0.396
+    NWmax_zou25  Early sig>=50  (N=82: 82d+ 0l): a=8.005+-0.064, b=4.530+-0.301, eps=0.388
+    NWmax_zou25  Early sig>=100 (N=77: 77d+ 0l): a=7.859+-0.082, b=5.264+-0.396, eps=0.371
+    NWmax_zou25  Early sig<100  (N=11:  9d+ 2l): a=8.534+-0.369, b=4.687+-0.769, eps=0.281
+    NWmax_zou25  Late  Full     (N=52: 40d+12l): a=7.374+-0.106, b=3.461+-0.489, eps=0.547
+    NWmax_zou25  Late  sig>=50  (N=38: 38d+ 0l): a=7.437+-0.113, b=4.495+-0.878, eps=0.525
+    NWmax_zou25  Late  sig>=100 (N=35: 35d+ 0l): a=7.463+-0.103, b=5.691+-0.920, eps=0.460
+    NWmax_zou25  Late  sig<100  (N=17:  5d+12l): a=7.800+-0.511, b=3.682+-0.972, eps=0.492
+    NWmax_unity  Late  Full     (N=52: 40d+12l): a=7.416+-0.112, b=4.103+-0.467, eps=0.581
+    NWmax_unity  Late  sig>=50  (N=38: 38d+ 0l): a=7.437+-0.113, b=4.495+-0.878, eps=0.525
+    NWmax_unity  Late  sig>=100 (N=35: 35d+ 0l): a=7.463+-0.103, b=5.691+-0.920, eps=0.460
+    NWmax_unity  Late  sig<100  (N=17:  5d+12l): a=8.400+-0.802, b=5.558+-1.430, eps=0.834
+    NWbest_zou25 Late  Full     (N=52: 40d+12l): a=7.416+-0.112, b=4.129+-0.578, eps=0.563
+    NWbest_zou25 Late  sig>=50  (N=38: 38d+ 0l): a=7.437+-0.113, b=4.495+-0.878, eps=0.525
+    NWbest_zou25 Late  sig>=100 (N=35: 35d+ 0l): a=7.463+-0.103, b=5.691+-0.920, eps=0.460
+    NWbest_zou25 Late  sig<100  (N=17:  5d+12l): a=8.640+-0.864, b=6.375+-1.597, eps=0.901
+    NWbest_unity Late  Full     (N=52: 40d+12l): a=7.467+-0.113, b=4.818+-0.390, eps=0.591
+    NWbest_unity Late  sig>=50  (N=38: 38d+ 0l): a=7.437+-0.113, b=4.495+-0.878, eps=0.525
+    NWbest_unity Late  sig>=100 (N=35: 35d+ 0l): a=7.463+-0.103, b=5.691+-0.920, eps=0.460
+    NWbest_unity Late  sig<100  (N=17:  5d+12l): a=8.875+-0.895, b=7.118+-1.560, eps=0.980
+
+  Morph M3 profile-likelihood 95% CIs on low-sigma slope shift db_low (all 4 treatments x 3 breaks):
+    NWmax_zou25  sig_b= 50: db=-2.28+-1.62 (dlnL=+0.84, p=0.195) | 95% prof CI [-5.37, +1.30] (w=6.67) | bE_lo[-0.69,5.46] bS_lo[-0.29,4.49]
+    NWmax_zou25  sig_b= 65: db=-1.89+-1.08 (dlnL=+1.42, p=0.092) | 95% prof CI [-3.93, +0.33] (w=4.26) | bE_lo[0.96,4.54] bS_lo[1.14,3.68]
+    NWmax_zou25  sig_b=100: db=-1.76+-0.72 (dlnL=+2.80, p=0.018) | 95% prof CI [-3.15, -0.31] (w=2.83) | bE_lo[2.16,4.05] bS_lo[2.25,3.33]
+    NWmax_unity  sig_b= 50: db=-0.46+-1.90 (dlnL=+0.03, p=0.810) | 95% prof CI [-3.52, +3.37] (w=6.89) | bE_lo[1.11,7.38] bS_lo[1.61,6.64]
+    NWmax_unity  sig_b= 65: db=-1.04+-1.13 (dlnL=+0.41, p=0.366) | 95% prof CI [-3.08, +1.26] (w=4.33) | bE_lo[1.72,5.32] bS_lo[2.32,4.87]
+    NWmax_unity  sig_b=100: db=-1.31+-0.73 (dlnL=+1.54, p=0.080) | 95% prof CI [-2.72, +0.16] (w=2.88) | bE_lo[2.46,4.37] bS_lo[3.13,4.16]
+    NWbest_zou25 sig_b= 50: db=-1.44+-2.17 (dlnL=+0.17, p=0.559) | 95% prof CI [-5.06, +3.51] (w=8.57) | bE_lo[-0.40,7.51] bS_lo[0.25,6.97]
+    NWbest_zou25 sig_b= 65: db=-1.38+-1.19 (dlnL=+0.61, p=0.268) | 95% prof CI [-3.59, +1.15] (w=4.74) | bE_lo[1.25,5.23] bS_lo[1.74,4.98]
+    NWbest_zou25 sig_b=100: db=-1.45+-0.74 (dlnL=+1.77, p=0.060) | 95% prof CI [-2.88, +0.06] (w=2.95) | bE_lo[2.33,4.30] bS_lo[2.80,4.16]
+    NWbest_unity sig_b= 50: db=+1.38+-1.64 (dlnL=+0.36, p=0.396) | 95% prof CI [-1.79, +4.78] (w=6.57) | bE_lo[2.61,8.69] bS_lo[3.69,8.13]
+    NWbest_unity sig_b= 65: db=-0.10+-1.11 (dlnL=+0.00, p=0.926) | 95% prof CI [-2.24, +2.12] (w=4.36) | bE_lo[2.38,6.06] bS_lo[3.70,5.96]
+    NWbest_unity sig_b=100: db=-0.90+-0.74 (dlnL=+0.72, p=0.229) | 95% prof CI [-2.33, +0.58] (w=2.91) | bE_lo[2.70,4.65] bS_lo[4.16,5.00]
+
+  Complete 4x3 Heteroscedasticity (M2) Audit: Joint vs Early-only vs Late-only:
+    NWmax_zou25  sig_s= 50: Joint r=1.43+-0.79 (dlnL=+0.12, p=0.631) [ns (p>=0.05)   ] | E-only rE=1.40 (p=0.578) | S-only rS=0.03 (p=0.417)
+    NWmax_zou25  sig_s= 65: Joint r=0.74+-0.86 (dlnL=+0.04, p=0.791) [ns (p>=0.05)   ] | E-only rE=1.08 (p=0.916) | S-only rS=0.03 (p=0.417)
+    NWmax_zou25  sig_s=100: Joint r=1.65+-0.61 (dlnL=+0.63, p=0.260) [ns (p>=0.05)   ] | E-only rE=1.33 (p=0.579) | S-only rS=2.17 (p=0.232)
+    NWmax_unity  sig_s= 50: Joint r=1.77+-0.58 (dlnL=+1.58, p=0.076) [ns (p>=0.05)   ] | E-only rE=1.40 (p=0.578) | S-only rS=2.04 (p=0.077)
+    NWmax_unity  sig_s= 65: Joint r=1.65+-0.53 (dlnL=+1.21, p=0.119) [ns (p>=0.05)   ] | E-only rE=1.08 (p=0.916) | S-only rS=2.04 (p=0.077)
+    NWmax_unity  sig_s=100: Joint r=1.86+-0.55 (dlnL=+2.32, p=0.031) [SIGNIF (p<0.05)] | E-only rE=1.33 (p=0.579) | S-only rS=2.39 (p=0.023)
+    NWbest_zou25 sig_s= 50: Joint r=1.86+-0.64 (dlnL=+1.47, p=0.086) [ns (p>=0.05)   ] | E-only rE=1.40 (p=0.578) | S-only rS=2.24 (p=0.080)
+    NWbest_zou25 sig_s= 65: Joint r=1.72+-0.59 (dlnL=+1.08, p=0.142) [ns (p>=0.05)   ] | E-only rE=1.08 (p=0.916) | S-only rS=2.24 (p=0.080)
+    NWbest_zou25 sig_s=100: Joint r=1.97+-0.58 (dlnL=+2.45, p=0.027) [SIGNIF (p<0.05)] | E-only rE=1.33 (p=0.579) | S-only rS=2.62 (p=0.016)
+    NWbest_unity sig_s= 50: Joint r=1.96+-0.61 (dlnL=+2.41, p=0.028) [SIGNIF (p<0.05)] | E-only rE=1.40 (p=0.578) | S-only rS=2.34 (p=0.024)
+    NWbest_unity sig_s= 65: Joint r=1.84+-0.56 (dlnL=+1.98, p=0.047) [SIGNIF (p<0.05)] | E-only rE=1.08 (p=0.916) | S-only rS=2.34 (p=0.024)
+    NWbest_unity sig_s=100: Joint r=2.08+-0.57 (dlnL=+3.68, p=0.007) [SIGNIF (p<0.05)] | E-only rE=1.33 (p=0.579) | S-only rS=2.73 (p=0.004)
 
 [SECTION 3] VOLONTERI (2010) HEAVY-SEED PLUME SENSITIVITY MATRIX (MORPH-STRATIFIED, MULTI-START)
   Scenario                                         Occ    dlnL(1e5) lnB_prof  95%UL(logMs)
@@ -240,4 +296,4 @@ PC-002281 VERIFICATION SUITE (self-contained, stdlib + numpy + scipy)
     Early-type PL      (b=4.26, e=0.40) -> MLE(w/dx): b=1.68+-0.21, e=0.09+-0.07 | OLS: b=1.85+-0.23, e=0.11+-0.07 (fb=0)
 
 [SECTION 9] AUTOMATED ASSERTIONS
-  ALL ASSERTIONS PASSED in 46.3 s.
+  ALL ASSERTIONS PASSED in 50.6 s.

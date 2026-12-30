@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000776 (Revised Submission):
+Verification script for PC-000776 (Issue #11599 Revision Round 2):
 Three-Dimensional Storage, Helicity-Constrained Release Bounds,
 Multi-Height Magnetometry Error Bounds, and Macroscopic Flare/CME
-Energy Partitioning in the Solar Corona.
+Energy Partitioning Diagnostics in the Solar Corona.
 
 Requirements: Python 3 + standard library + numpy + scipy only.
 Zero network calls, zero external files, deterministic, runtime < 90 s.
@@ -504,8 +504,8 @@ def run_module1_spherical_shell():
     dEdH = (E_p - E_m) / (H_p - H_m)
     assert abs(dEdH - a_test) / a_test < 1e-6
     print(f"Thermodynamic identity at r0/r1=0.4, a=0.5*lam1: d(8pi Ef)/dHR = {dEdH:.6f} vs alpha = {a_test:.6f} (err={abs(dEdH-a_test)/a_test:.2e})")
-    print("Note: W_MT25 is MacTaggart (2025, doi:10.1007/s11038-025-09578-8, Eqs. 18-19) inverted for free energy")
-    print("      (denoted W_opt in issue #11599). W_sym is our reflection-symmetric dual sharpening beyond MacTaggart (2025).")
+    print("Note: W_MT25 is MacTaggart (2025, doi:10.1007/s11038-025-09578-8, Eqs. 18-19) inverted for free energy.")
+    print("      W_sym is our reflection-symmetric dual sharpening strictly beyond MacTaggart (2025).")
 
     print("\nr0/r1  lam1   L_AR/r1  a/lam1  W3/Ef   W_MT25/Ef  W_sym/Ef  MT25/W3  Wsym/MT25  GapClosed  (pi*r1/2L)^2  dlnE/dlnH")
     for r0 in [0.05, 0.10, 0.20, 0.40, 0.60, 0.80]:
@@ -847,14 +847,15 @@ def run_module3_lowlou_and_ars(lam1_cube):
     print(f"\n  Release efficiency curve eta_rel^max(f_H) (N=48; Low & Lou satisfies H_R*kappa_p = {H_R*kappa_p:+.4f} > 0, so quad UB holds):")
     print("    f_H     E_WT(H_rem)/Ef  DeltaE_WT/Ef   Bounds [lin, quad*]      eta_rel^max(WT)")
     ll_wt_drops = {}
-    for f_H in [0.00, 0.02, 0.05, 0.10, 0.115, 0.130, 0.20, 0.30, 0.50]:
+    for f_H in [0.00, 0.014, 0.02, 0.023, 0.05, 0.10, 0.115, 0.130, 0.20, 0.30, 0.50]:
         E8_rem = float(sp_EWT((1.0 - f_H) * H_R))
         dE_wt = (E8_WT0 - E8_rem) / E8_free
         ll_wt_drops[f_H] = dE_wt
         lin_b = L_H0 * f_H
         quad_b = L_H0 * (2.0 * f_H - f_H**2)
         assert lin_b - 1e-6 <= dE_wt <= quad_b + 1e-6
-        print(f"    {f_H:5.3f}      {E8_rem/E8_free:7.5f}       {100*dE_wt:6.2f}%      [{100*lin_b:5.2f}%, {100*quad_b:5.2f}%]         {100*(1-E8_rem/E8_free):6.2f}%")
+        if f_H in (0.00, 0.02, 0.05, 0.10, 0.115, 0.130, 0.20, 0.30, 0.50):
+            print(f"    {f_H:5.3f}      {E8_rem/E8_free:7.5f}       {100*dE_wt:6.2f}%      [{100*lin_b:5.2f}%, {100*quad_b:5.2f}%]         {100*(1-E8_rem/E8_free):6.2f}%")
 
     # 3c. Half-space Aly-Sturrock Upper Bound & Molodenskii Force-Free Check (M=512 on [-6,6]^2)
     print("\n[3c] Half-Space Aly-Sturrock Upper Bound E_open & Molodenskii Force-Free Check (M=512):")
@@ -1076,7 +1077,7 @@ def run_module3_lowlou_and_ars(lam1_cube):
         assert 1.0 < dln_s < 2.0 and hr_s * hj_s > 0
     print(f"  Parity-symmetric check B_z=cos(pi*x)cos(pi*y) (N=16): |kappa_p|={abs(kp_s):.2e} (exact 0), dlnE/dln|H|={dln_s:.6f} < 2 for BOTH signs of H_R!")
     print("[PASS] Module 3: Low & Lou 3D floor, flux-rope family, Gupta+21 & Theorem 1.4 condition/counterexample verified.")
-    return saved_64, L_H64, ll_wt_drops, (a_val, sp_P, sp_dP)
+    return saved_64, L_H64, L_H0, ll_wt_drops, (a_val, sp_P, sp_dP)
 
 
 # =============================================================================
@@ -1255,11 +1256,12 @@ def run_module4_pillar2(saved_64, ll_params):
 
 # =============================================================================
 # MODULE 5: Pillar 3 — Verbatim Emslie+2012 (38 SEEs, All 12 Table 3 Rows),
-#           Two-Channel Closure & Sensitivity, Reconciliation, Chen+2020b EOVSA
+#           Phenomenological Two-Channel Closure Discrepancy Audit,
+#           Catalog Normalization Diagnostics, Chen+2020b EOVSA
 # =============================================================================
-def run_module5_pillar3(L_H_64, ll_wt_drops):
+def run_module5_pillar3(L_H_64, L_H_48, ll_wt_drops):
     print("\n" + "=" * 78)
-    print("MODULE 5: PILLAR 3 — EMSLIE (2012) 38 SEEs, TWO-CHANNEL CLOSURE & RECONCILIATION")
+    print("MODULE 5: PILLAR 3 — EMSLIE (2012) 38 SEEs, CLOSURE DISCREPANCY & DIAGNOSTICS")
     print("=" * 78)
 
     emslie = [
@@ -1348,34 +1350,84 @@ def run_module5_pillar3(L_H_64, ll_wt_drops):
     print(f"\n[5b] 23 Complete Emslie+2012 SEEs: (E_CME+E_bol)/E_free geom={gm_tot:.3f}, med={np.median(tot_f):.3f}, max={np.max(tot_f):.3f} < 1.0")
     print(f"     E_CME/E_free={gm_cme:.3f}, E_bol/E_free={gm_bol:.3f}, E_CME/E_bol={gm_ratio:.2f} (E_CME/(E_CME+E_bol)={10**np.mean(np.log10([c/(c+b) for c,b in zip(cme_f,bol_f)])):.3f})")
 
-    # 5c. Two-Channel Helicity-Ejection MHD Closure (leading-order quadratic scaling + exact Low & Lou 3D WT curve comparison)
+    # 5c. Simplified Two-Channel Phenomenological Closure vs. Observed Flare/CME Averages
+    # NOTE (Revision Round 2): Confined-flare agreement (5.45% at f_H=0) is BY CALIBRATION to the midpoint
+    # of Thalmann+25 (5.2+-2.5%) and Moraitis+25 (5.7+-2.1%). Against observed eruptive M5+ averages, the
+    # closure OVERPREDICTS total free-energy release by +5.0 to +9.9 pp (+1.0 to +5.5 sigma), so the prior
+    # claim that this closure reconciles these eruptive-flare datasets is WITHDRAWN.
     L_H = L_H_64
-    dE_rec_base = 0.0545
+    dE_rec_base = 0.0545  # calibrated midpoint of 5.2% (Thalmann+25) and 5.7% (Moraitis+25) confined means
     zeta_rec = dE_rec_base / (1.0 - L_H)
     chi_mech = 0.75
-    print(f"\n[5c] Two-Channel MHD Closure (N=64 L_H={L_H:.4f}, dE_rec/Ef=5.45% => zeta_rec={zeta_rec:.4f}, chi_mech={chi_mech:.2f}):")
-    print("     (Quadratic scaling dE_WT^quad = L_H*(2f-f^2) is the small-H_R approximation; exact N=48 Low & Lou WT curve also shown.)")
-    print("  f_H     dE_rec/Ef  dE_WT^q/Ef  dE_WT^LL/Ef  dE_tot^q/Ef  E_CME^q/Ef [chi 0.65-0.85]  E_CME^q/E_bol [sens]  Benchmark")
-    for f_H, desc in [
-        (0.000, "Strictly confined (f_H=0)"),
-        (0.014, "Thalmann+25 confined mean (f_H=1.4%, obs dEf=5.2+-2.5%)"),
-        (0.115, "Thalmann+25 eruptive mean (f_H=11.5%, obs dEf=13.3+-5.0%)"),
-        (0.130, "Moraitis+25 eruptive mean (f_H=13.0%, obs dEf=12.2+-1.8%, med 13.7%)"),
-        (0.200, "Emslie+12 major SEE (obs CME=19.7%, Bol=6.7%, R=2.95)"),
-    ]:
-        dE_WT = L_H * (2.0 * f_H - f_H**2)
-        dE_LL = ll_wt_drops.get(f_H, None)
-        dE_LL_s = f"{100*dE_LL:6.2f}%" if dE_LL is not None else "    ---"
-        E_cme = chi_mech * dE_WT
-        cme_lo, cme_hi = 0.65 * dE_WT, 0.85 * dE_WT
-        r_mid = E_cme / dE_rec_base
-        r_lo = cme_lo / 0.065
-        r_hi = cme_hi / 0.052
-        print(f"  {f_H:5.3f}     {100*dE_rec_base:5.2f}%     {100*dE_WT:6.2f}%      {dE_LL_s}       {100*(dE_rec_base+dE_WT):5.2f}%     "
-              f"{100*E_cme:5.2f}% [{100*cme_lo:4.1f}-{100*cme_hi:4.1f}%]      {r_mid:5.2f} [{r_lo:4.2f}-{r_hi:4.2f}]   {desc}")
+    print(f"\n[5c] Simplified Two-Channel Phenomenological Closure vs. Observed Averages (Side-by-Side Audit):")
+    print(f"     Model params: Low & Lou L_H={L_H:.5f} (N=64; N=48 L_H={L_H_48:.5f}), CALIBRATED dE_rec/Ef=5.45% (zeta_rec={zeta_rec:.4f}), chi_mech={chi_mech:.2f} [0.65-0.85].")
+    print("     Quadratic WT: dE_tot^q = 5.45% + L_H*(2f-f^2). Exact Low & Lou WT (N=48): dE_tot^LL = 5.45% + dE_WT^LL(f).")
+    print("  f_H    dE_WT^q  dE_tot^q   dE_WT^LL  dE_tot^LL   Obs dEf/Ef        Diff(Quad)          Diff(Exact LL)       E_CME^q [0.65-0.85]  E_CME^LL [0.65-0.85]  Benchmark")
+    closure_cases = [
+        (0.000, None,  None,  "Confined baseline (f_H=0, CALIBRATED to 5.2-5.7% midpoint)"),
+        (0.014, 0.052, 0.025, "Thalmann+25 confined mean (arXiv:2501.05116, f_H=1.4+-1.9%)"),
+        (0.023, 0.057, 0.021, "Moraitis+25 confined mean (arXiv:2509.19864, f_H=2.3+-1.3%, med 6.5%)"),
+        (0.115, 0.133, 0.050, "Thalmann+25 eruptive mean (arXiv:2501.05116, f_H=11.5+-5.0%)"),
+        (0.130, 0.122, 0.018, "Moraitis+25 eruptive mean (arXiv:2509.19864, f_H=13.0+-2.8%, med 13.7%)"),
+        (0.200, gm_tot, None, "Emslie+12 23 SEEs (f_H unmeasured; obs CME=19.7%, Bol=6.7%, sum=28.6%, med=37.8%)"),
+    ]
+    closure_out = {}
+    for f_H, obs_mean, obs_sig, desc in closure_cases:
+        dE_WT_q = L_H * (2.0 * f_H - f_H**2)
+        dE_WT_ll = ll_wt_drops[f_H]
+        dE_tot_q = dE_rec_base + dE_WT_q
+        dE_tot_ll = dE_rec_base + dE_WT_ll
+        E_cme_q = chi_mech * dE_WT_q
+        E_cme_ll = chi_mech * dE_WT_ll
+        cme_q_lo, cme_q_hi = 0.65 * dE_WT_q, 0.85 * dE_WT_q
+        cme_ll_lo, cme_ll_hi = 0.65 * dE_WT_ll, 0.85 * dE_WT_ll
+        closure_out[f_H] = (dE_WT_q, dE_tot_q, dE_WT_ll, dE_tot_ll, E_cme_q, E_cme_ll)
 
-    # 5d. Quantitative Reconciliation (matched 26-event E_bol/E_peak identity)
-    print("\n[5d] Quantitative Reconciliation (Emslie+12 <-> Aschwanden+16/17 <-> Warmuth & Mann 2020):")
+        if obs_mean is None:
+            obs_s = "5.2-5.7% (cal)"
+            dq_s = "calibrated (0.0 pp)"
+            dll_s = "calibrated (0.0 pp)"
+        elif obs_sig is not None:
+            obs_s = f"{100*obs_mean:4.1f}+-{100*obs_sig:3.1f}%"
+            dq_pp = 100.0 * (dE_tot_q - obs_mean)
+            dll_pp = 100.0 * (dE_tot_ll - obs_mean)
+            dq_sig = (dE_tot_q - obs_mean) / obs_sig
+            dll_sig = (dE_tot_ll - obs_mean) / obs_sig
+            dq_s = f"{dq_pp:+6.2f} pp ({dq_sig:+5.2f}s)"
+            dll_s = f"{dll_pp:+6.2f} pp ({dll_sig:+5.2f}s)"
+        else:
+            obs_s = f"{100*obs_mean:4.1f}% (sum)"
+            dq_s = f"{100*(dE_tot_q - obs_mean):+6.2f} pp (sum)"
+            dll_s = f"{100*(dE_tot_ll - obs_mean):+6.2f} pp (sum)"
+
+        print(f"  {f_H:5.3f}   {100*dE_WT_q:5.2f}%   {100*dE_tot_q:6.2f}%    {100*dE_WT_ll:5.2f}%    {100*dE_tot_ll:6.2f}%   "
+              f"{obs_s:14s}   {dq_s:19s}  {dll_s:19s}  "
+              f"{100*E_cme_q:5.2f}% [{100*cme_q_lo:4.1f}-{100*cme_q_hi:4.1f}%]  "
+              f"{100*E_cme_ll:5.2f}% [{100*cme_ll_lo:4.1f}-{100*cme_ll_hi:4.1f}%]  {desc}")
+
+    # Explicit assertions verifying the exact overprediction discrepancies & Emslie f_H~0.20 release
+    assert abs(closure_out[0.115][1] - 0.2026) < 5e-4 and abs(closure_out[0.115][3] - 0.1824) < 5e-4
+    assert abs(closure_out[0.130][1] - 0.2206) < 5e-4 and abs(closure_out[0.130][3] - 0.1985) < 5e-4
+    assert abs(closure_out[0.200][1] - 0.3004) < 5e-4 and abs(closure_out[0.200][3] - 0.2716) < 5e-4
+    assert (closure_out[0.115][1] - 0.133) > 0.069 and (closure_out[0.115][3] - 0.133) > 0.049
+    assert (closure_out[0.130][1] - 0.122) / 0.018 > 5.4 and (closure_out[0.130][3] - 0.122) / 0.018 > 4.2
+    # Check grid-scaling difference between N=48 L_H and N=64 L_H on exact LL curve (<0.04 pp)
+    max_n48_n64_shift = max(abs(ll_wt_drops[f] * (1.0 - L_H_64 / L_H_48)) for f in (0.115, 0.130, 0.200))
+    assert max_n48_n64_shift < 5e-4
+    # Diagnostic: effective L_H needed to match observed eruptive means at fixed 5.45% rec (for physical discussion)
+    LH_eff_th = (0.133 - dE_rec_base) / (2.0 * 0.115 - 0.115**2)
+    LH_eff_mo = (0.122 - dE_rec_base) / (2.0 * 0.130 - 0.130**2)
+    # Exact CME/E_bol ratios at f_H = 0.115, 0.130, 0.200
+    r_cme_bol_20_q = closure_out[0.200][4] / dE_rec_base
+    r_cme_bol_20_ll = closure_out[0.200][5] / dE_rec_base
+    print(f"  Discrepancy summary: At f_H=0.115 (Thalmann+25, obs 13.3+-5.0%), model overpredicts by +{100*(closure_out[0.115][1]-0.133):.2f} pp (quad) / +{100*(closure_out[0.115][3]-0.133):.2f} pp (exact LL).")
+    print(f"                       At f_H=0.130 (Moraitis+25, obs 12.2+-1.8%), model overpredicts by +{100*(closure_out[0.130][1]-0.122):.2f} pp (+{(closure_out[0.130][1]-0.122)/0.018:.2f}s, quad) / +{100*(closure_out[0.130][3]-0.122):.2f} pp (+{(closure_out[0.130][3]-0.122)/0.018:.2f}s, exact LL).")
+    print(f"                       At f_H=0.200 (assumed for Emslie+12), E_CME/E_bol = {r_cme_bol_20_q:.2f} (quad) / {r_cme_bol_20_ll:.2f} (exact LL) vs obs 2.95, with total release 30.04% (quad) / 27.16% (exact LL).")
+    print(f"  Physical diagnostic: Matching observed M5+ means with fixed 5.45% rec would require effective L_H = {LH_eff_th:.3f} (Thalmann+25) / {LH_eff_mo:.3f} (Moraitis+25) vs Low & Lou L_H = {L_H:.3f},")
+    print(f"                       or partial relaxation onto the post-CME WT floor (N=48->64 scaling shift on exact LL curve <= {100*max_n48_n64_shift:.3f} pp).")
+
+    # 5d. Catalog-Normalization & Cutoff-Scaling Diagnostics (Emslie+12 <-> Aschwanden+16/17 <-> Warmuth & Mann 2020)
+    print("\n[5d] Catalog-Normalization & Cutoff-Scaling Diagnostics (Emslie+12 <-> Aschwanden+16/17 <-> Warmuth & Mann 2020):")
     e_co, e_wt = 21.0, 6.2
     delta_eff = 2.0 + np.log(41.0) / np.log(e_co / e_wt)
     assert abs(delta_eff - 5.04) < 0.02
@@ -1400,15 +1452,15 @@ def run_module5_pillar3(L_H_64, ll_wt_drops):
         E_3m = P_in * 180.0
         assert 5e10 <= S_in <= 3e11 and 1e29 <= P_in <= 3e30
         print(f"  B={B_G:3.0f} G, v_in=100 km/s: S_in={S_in:.2e} erg/cm^2/s | P_in(2*l_y*l_z=8e18 cm^2)={P_in:.2e} erg/s | E(180s)={E_3m:.2e} erg")
-    print("[PASS] Module 5: All 38 Emslie events (12 Table 3 rows), closure sensitivity, matched reconciliation & EOVSA RCS verified.")
+    print("[PASS] Module 5: All 38 Emslie events (12 Table 3 rows), closure discrepancy audit, catalog diagnostics & EOVSA RCS verified.")
 
 
 def main():
     run_module1_spherical_shell()
     lam1_cube = run_module2_cartesian_box()
-    saved_64, L_H64, ll_wt_drops, ll_params = run_module3_lowlou_and_ars(lam1_cube)
+    saved_64, L_H64, L_H48, ll_wt_drops, ll_params = run_module3_lowlou_and_ars(lam1_cube)
     run_module4_pillar2(saved_64, ll_params)
-    run_module5_pillar3(L_H64, ll_wt_drops)
+    run_module5_pillar3(L_H64, L_H48, ll_wt_drops)
     elapsed = time.time() - T0_GLOBAL
     print("\n" + "=" * 78)
     print(f"ALL 5 VERIFICATION MODULES PASSED (exit 0) in {elapsed:.2f} s!")

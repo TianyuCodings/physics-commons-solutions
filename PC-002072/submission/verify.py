@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-002072 (PC-2072):
+Verification script for PC-002072 (PC-2072) — Revision Round 2:
 Origin of normal-state Fermi arcs in underdoped cuprates:
 true gap closure versus strong scattering.
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no network, no numba).
-Recomputes every theorem, counterexample, synthetic free-1L identifiability
-comparison, convergence/sensitivity check, and quantitative experimental
-dataset evaluation reported in SOLUTION.md and CHANGES.md.
+Recomputes every theorem, counterexample, Theorem 3 parity-preservation &
+off-k_F / energy-dependent background / momentum-resolution confounder check,
+synthetic free-1L identifiability comparison, convergence/sensitivity check,
+and quantitative experimental dataset evaluation reported in SOLUTION.md,
+README.md, and CHANGES.md.
 """
+
+import os
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import math
 import time
@@ -28,6 +34,15 @@ KB_MEV = 0.08617333262                                      # meV / K
 
 def A_1L(w, D, G):
     return (G / (2.0 * np.pi)) * (1.0 / ((w - D) ** 2 + G ** 2) + 1.0 / ((w + D) ** 2 + G ** 2))
+
+
+def A_1L_eps_vec(w, eps, D, G):
+    """Strictly particle-hole symmetric 1L BCS spectral function at arbitrary band energy eps."""
+    w = np.asarray(w, dtype=float)
+    E = math.sqrt(eps ** 2 + D ** 2)
+    u2 = 0.5 * (1.0 + eps / E)
+    v2 = 0.5 * (1.0 - eps / E)
+    return (G / np.pi) * (u2 / ((w - E) ** 2 + G ** 2) + v2 / ((w + E) ** 2 + G ** 2))
 
 
 def A_NF(w, D, G0, G1):
@@ -62,6 +77,22 @@ def A_MRDP_eps(w, eps, D, G, Gs):
     V2 = 0.5 * (z1 - Omega) / Omega
     G_val = U2 / (Omega + 1j * Gs - eps) + V2 / (Omega + 1j * Gs + eps)
     return -G_val.imag / math.pi
+
+
+def A_MRDP_eps_vec(w, eps, D, G, Gs):
+    """Vectorized full k-dependent MRDP spectral function at band energy eps."""
+    w = np.asarray(w, dtype=float)
+    ws2 = D ** 2 + G ** 2
+    z = w ** 2 - ws2
+    r = np.sqrt(z ** 2 + 4.0 * w ** 2 * G ** 2)
+    O1 = np.sign(w) * np.sqrt(np.maximum(0.5 * (r + z), 0.0))
+    O2 = np.sqrt(np.maximum(0.5 * (r - z), 0.0))
+    Omega = O1 + 1j * O2
+    z1 = w + 1j * G
+    U2 = 0.5 * (z1 + Omega) / Omega
+    V2 = 0.5 * (z1 - Omega) / Omega
+    G_val = U2 / (Omega + 1j * Gs - eps) + V2 / (Omega + 1j * Gs + eps)
+    return -np.imag(G_val) / np.pi
 
 
 def rho_Dynes(w, D, G):
@@ -270,6 +301,11 @@ def f_FD(u, T):
     return 1.0 / (1.0 + math.exp(x))
 
 
+def f_FD_vec(u, T):
+    x = np.clip(np.asarray(u, dtype=float) / (KB_MEV * T), -500.0, 500.0)
+    return 1.0 / (1.0 + np.exp(x))
+
+
 def conv_FD_A(w0, A_func, T, sig, pts=None, nsig=12.0):
     pts_loc = [p for p in (pts or (0.0,)) if abs(p - w0) < nsig * sig]
     inv_norm = 1.0 / (math.sqrt(2.0 * math.pi) * sig)
@@ -290,6 +326,68 @@ def conv_FD(w0, T, sig, nsig=12.0):
         points=pts_loc, epsabs=1e-12, epsrel=1e-10, limit=200
     )
     return val
+
+
+# Fast, high-precision vectorized Gauss-Hermite convolution for smooth spectral functions
+_GH_X, _GH_W = np.polynomial.hermite.hermgauss(100)
+_GH_U = math.sqrt(2.0) * _GH_X
+_GH_WT = _GH_W / math.sqrt(math.pi)
+
+
+def conv_FD_A_gh(w_arr, A_vec_func, T, sig):
+    """Evaluate [(f_T * A) * R_sig](w) and (f_T * R_sig)(w) via 100-pt Gauss-Hermite quadrature."""
+    w_arr = np.asarray(w_arr, dtype=float)
+    u = w_arr[:, None] - sig * _GH_U[None, :]
+    f_vals = f_FD_vec(u, T)
+    A_vals = A_vec_func(u)
+    num = (f_vals * A_vals) @ _GH_WT
+    den = f_vals @ _GH_WT
+    return num, den
+
+
+def g_conv_gh(w_arr, A_vec_func, T, sig):
+    num, den = conv_FD_A_gh(w_arr, A_vec_func, T, sig)
+    return num / den
+
+
+def analyze_gconv_fast(A_vec_func, T, sig, w_scan=(-60.0, 60.0)):
+    """Find occupied peak (w-, h-), unoccupied peak (w+, h+) if present, dip min, and ratio at +|w-|."""
+    w_grid = np.linspace(w_scan[0], w_scan[1], 601)
+    g_vals = g_conv_gh(w_grid, A_vec_func, T, sig)
+
+    neg_mask = w_grid < 0.0
+    w_neg, g_neg = w_grid[neg_mask], g_vals[neg_mask]
+    wm0 = float(w_neg[int(np.argmax(g_neg))])
+    res_m = minimize_scalar(
+        lambda w: -float(g_conv_gh(np.array([w]), A_vec_func, T, sig)[0]),
+        bounds=(max(w_scan[0], wm0 - 1.0), min(-0.05, wm0 + 1.0)),
+        method="bounded", options={"xatol": 1e-6}
+    )
+    wm, hm = float(res_m.x), float(-res_m.fun)
+
+    pos_mask = w_grid > 0.0
+    w_pos, g_pos = w_grid[pos_mask], g_vals[pos_mask]
+    loc_max = [i for i in range(1, len(g_pos) - 1) if g_pos[i] > g_pos[i - 1] and g_pos[i] > g_pos[i + 1]]
+    if loc_max:
+        wp0 = float(w_pos[max(loc_max, key=lambda idx: g_pos[idx])])
+        res_p = minimize_scalar(
+            lambda w: -float(g_conv_gh(np.array([w]), A_vec_func, T, sig)[0]),
+            bounds=(max(0.05, wp0 - 1.0), min(w_scan[1], wp0 + 1.0)),
+            method="bounded", options={"xatol": 1e-6}
+        )
+        wp, hp = float(res_p.x), float(-res_p.fun)
+        res_d = minimize_scalar(
+            lambda w: float(g_conv_gh(np.array([w]), A_vec_func, T, sig)[0]),
+            bounds=(wm, wp), method="bounded", options={"xatol": 1e-6}
+        )
+        wd, hd = float(res_d.x), float(res_d.fun)
+        has_unocc_peak = (hp > hd * (1.0 + 1e-7))
+    else:
+        wp, hp, wd, hd = None, None, None, None
+        has_unocc_peak = False
+
+    g_at_plus_wm = float(g_conv_gh(np.array([-wm]), A_vec_func, T, sig)[0])
+    return wm, hm, wp, hp, wd, hd, has_unocc_peak, g_at_plus_wm / hm
 
 
 def eta_1L_voigt(D, G, sig_fixed, free_sig=False, unit_area=False, N=20001):
@@ -333,7 +431,6 @@ def fit_free_1L_to_MRDP(D, G, Gs, sig, Wmax, allow_bg=True, n_half=100):
     """Fit 1L Voigt with free (D_1L, G_1L, A0, [B>=0]) to resolution-convolved MRDP on [-Wmax, Wmax]."""
     w_pos = np.linspace(0.0, Wmax, n_half + 1)
     y_pos = S_MRDP_vec(w_pos, D, G, Gs, sig, nsig=10.0)
-    # Even-function quadrature weights on [-Wmax, Wmax] mapped to [0, Wmax]
     wt = np.full(n_half + 1, 2.0)
     wt[0] = 1.0
     wt[-1] = 1.0
@@ -341,7 +438,6 @@ def fit_free_1L_to_MRDP(D, G, Gs, sig, Wmax, allow_bg=True, n_half=100):
 
     def solve_lin(s1):
         if allow_bg:
-            # Weighted least squares for A0 * s1 + B with A0 >= 0, B >= 0
             sw = np.sqrt(wt)
             M = np.column_stack([s1 * sw, sw])
             coef, _, _, _ = np.linalg.lstsq(M, y_pos * sw, rcond=None)
@@ -398,7 +494,7 @@ def invert_D_from_dD(dD_obs, G, sig):
 def main():
     t0 = time.time()
     print("=" * 88)
-    print("PC-002072 VERIFICATION SUITE (REVISED)")
+    print("PC-002072 VERIFICATION SUITE (REVISION ROUND 2)")
     print("=" * 88)
 
     # -------------------------------------------------------------------------
@@ -520,9 +616,9 @@ def main():
             print(f"      sig/G={sr:3.1f}, Gs/G={s:3.1f}: Dc={dc:5.3f}, D_vis(5%)={dv5:5.3f}, D_vis(10%)={dv10:5.3f}, D_vis(5%,b=0.3)={dv5b:5.3f}")
 
     # -------------------------------------------------------------------------
-    # SECTION 3: THEOREM 3 — Exact FD-Division Shift-Symmetry, Slope, & Corollary (ii)
+    # SECTION 3: THEOREM 3 — Exact FD-Division Shift-Symmetry, Slope, Cor.(ii) & Confounders
     # -------------------------------------------------------------------------
-    print("\n[SECTION 3] Theorem 3: Exact Non-Perturbative FD-Division Shift-Symmetry, Slope & Corollary (ii)")
+    print("\n[SECTION 3] Theorem 3: Exact Non-Perturbative FD-Division Shift-Symmetry, Slope, Cor.(ii) & Confounders")
     max_sym_err = 0.0
     for label, Afn, T, dE, pts in [
         ("Gapless G=10, T=80K, dE=20 (Kanigel07)", lambda u: A_1L(u, 0.0, 10.0), 80.0, 20.0, (0.0,)),
@@ -594,8 +690,7 @@ def main():
     assert dc_fd_k < dc_sym_k
     print(f"  3d. Kanigel07 (G=5, dE=20, 80K): sig_eff={seff_k:.3f} < sig_R={sig_k:.3f}, Dc_FD={dc_fd_k:.3f} < Dc_sym={dc_sym_k:.3f} meV")
 
-    # 3e. Explicit verification of reviewer counterexample to unrestricted Corollary (ii):
-    #     D = 5 meV, G = 5 meV, dE = 20 meV, T = 80 K -> bare A_1L is bimodal, yet g_conv is strictly unimodal!
+    # 3e. Explicit verification of reviewer counterexample to unrestricted Corollary (ii)
     D_ce, G_ce, T_ce = 5.0, 5.0, 80.0
     ws_ce = sig_k ** 2 / (2.0 * KB_MEV * T_ce)
     dc0_ce = G_ce / math.sqrt(3.0)
@@ -612,8 +707,7 @@ def main():
     print(f"  3e. Theorem 3 Cor.(ii) counterexample (D=5, G=5, dE=20, 80K): bare A_1L bimodal (Dc0={dc0_ce:.3f}, w_p=+-{wp_bare_ce:.3f} meV, L_bare={100*L_bare_ce:.2f}%),")
     print(f"      yet g_conv is STRICTLY UNIMODAL (D < Dc_FD={dc_fd_k:.3f}, g_conv''(w_s)={g_ce_curv:.3e} < 0, single max at w_s={ws_ce:.3f} meV): PASS")
 
-    # 3f. Restricted Corollary (ii) when g_conv IS two-peaked (D > Dc_FD = 9.105 meV):
-    #     Illustrates both Omega_p < w_s (both peaks > 0) and Omega_p > w_s (w_- < 0 < w_+).
+    # 3f. Restricted Corollary (ii) when g_conv IS two-peaked (D > Dc_FD = 9.105 meV)
     print("  3f. Restricted Corollary (ii) when g_conv is two-peaked (G=5, dE=20, 80K, w_s=5.232 meV):")
     for D_bi in (9.3, 10.0, 15.0):
         Abi = lambda u, _D=D_bi: A_1L(u, _D, G_ce)
@@ -628,15 +722,183 @@ def main():
             assert abs((wp - abs(wm)) - 2.0 * ws_ce) < 1e-12
         print(f"      D={D_bi:4.1f} meV: g''(w_s)={curv_bi:+.2e}>0, Omega_p={Op:6.3f}, w+={wp:6.3f}, w-={wm:7.3f}, h+==h-={hp:.6f}, (w++w-)/2={0.5*(wp+wm):.3f}, w+-|w-|={wp-abs(wm):6.3f}")
 
-    # 3g. Exact g_bare peak-height ratio for Ideta 2025 Bi-2223 at 200 K, phi=9.6 deg (w_gap = 24.7 meV, dE = 6.0 meV)
+    # 3g. Exact g_bare peak-height ratio for an EVEN k=k_F spectrum at Ideta 2025 Bi-2223 200 K, phi=9.6 deg
     sig_id = 6.0 * FWHM_TO_SIG
     ws_200 = sig_id ** 2 / (2.0 * KB_MEV * 200.0)
     wp_id, wm_id = ws_200 + 24.7, ws_200 - 24.7
     chi_p_200 = conv_FD(wp_id, 200.0, sig_id) / f_FD(wp_id, 200.0)
     chi_m_200 = conv_FD(wm_id, 200.0, sig_id) / f_FD(wm_id, 200.0)
     ratio_bare_200 = chi_p_200 / chi_m_200
-    assert ratio_bare_200 > 1.0  # Bare FD division amplifies (never suppresses) the unoccupied peak
-    print(f"  3g. Ideta25 Bi-2223 200K (dE=6.0, Omega_p=24.7 meV): g_bare h+/h- = {ratio_bare_200:.5f} ({100*(ratio_bare_200-1):+.2f}% unoccupied amplification, never suppression)")
+    assert ratio_bare_200 > 1.0
+    print(f"  3g. Even k=k_F spectrum at 200K (dE=6.0, Omega_p=24.7 meV): g_bare h+/h- = {ratio_bare_200:.5f} ({100*(ratio_bare_200-1):+.2f}% unoccupied amplification, never suppression)")
+
+    # 3h. NEW (Revision Round 2): Theorem 3 Parity-Preservation Lemma (Cor. v) & Non-Intrinsic Confounders
+    #     for Bi-2223 UD75 IP (phi=9.6 deg, Delta=24.7 meV, T=200 K, dE=6.0 meV)
+    print("  3h. Theorem 3 Cor.(v) Parity-Preservation & Non-Intrinsic Confounders (Bi-2223 UD75 IP 200K, D=24.7, dE=6.0 meV):")
+    T_id, D_id = 200.0, 24.7
+
+    # 3h-i: Verify exact odd-parity preservation R_T[A_o](w_s - d) == -R_T[A_o](w_s + d)
+    max_odd_err = 0.0
+    for A_odd_fn in [
+        lambda u: -u,  # linear slope odd part
+        lambda u: (15.0 / np.pi) * (1.0 / ((u - 25.2) ** 2 + 15.0 ** 2) - 1.0 / ((u + 25.2) ** 2 + 15.0 ** 2)),
+    ]:
+        deltas = np.array([2.0, 10.0, 20.0, 35.0])
+        rp = g_conv_gh(ws_200 + deltas, A_odd_fn, T_id, sig_id)
+        rm = g_conv_gh(ws_200 - deltas, A_odd_fn, T_id, sig_id)
+        max_odd_err = max(max_odd_err, float(np.max(np.abs(rp + rm) / np.maximum(np.abs(rp), 1e-15))))
+    assert max_odd_err < 1e-13
+    print(f"      3h-i. Exact parity preservation R_T[A_o](w_s - d) == -R_T[A_o](w_s + d): PASS (max rel err = {max_odd_err:.2e})")
+
+    # 3h-ii: Confounder (a) — Strictly particle-hole symmetric BCS / MRDP sampled slightly inside k_F (eps_k < 0)
+    print("      3h-ii. Confounder (a) — Off-k_F (eps_k < 0) in STRICTLY PH-symmetric BCS/MRDP (hbar*vF = 1.5--2.0 eV*A):")
+    for mlabel, G_m, Gs_m in [
+        ("1L BCS (G=15, Gs=0)", 15.0, 0.0),
+        ("1L BCS (G=25, Gs=0)", 25.0, 0.0),
+        ("1L BCS (G=30, Gs=0)", 30.0, 0.0),
+        ("MRDP (G=15, Gs=24.76, Gtot=39.76)", 15.0, 24.76),
+        ("MRDP (G=25, Gs=14.76, Gtot=39.76)", 25.0, 14.76),
+        ("MRDP (G=30, Gs=9.76, Gtot=39.76)", 30.0, 9.76),
+    ]:
+        print(f"        {mlabel}:")
+        for eps in (0.0, -2.0, -5.0, -10.0, -15.0):
+            E_k = math.sqrt(eps ** 2 + D_id ** 2)
+            u2v2 = (E_k + eps) / (E_k - eps)
+            dk_lo, dk_hi = abs(eps) / 2000.0, abs(eps) / 1500.0
+            A_fn = (lambda u, _e=eps, _G=G_m: A_1L_eps_vec(u, _e, D_id, _G)) if Gs_m == 0.0 else (lambda u, _e=eps, _G=G_m, _Gs=Gs_m: A_MRDP_eps_vec(u, _e, D_id, _G, _Gs))
+            wm, hm, wp, hp, wd, hd, has_pk, r_sym = analyze_gconv_fast(A_fn, T_id, sig_id)
+            if eps == 0.0:
+                assert has_pk and abs(hp / hm - 1.0) < 1e-11
+            if has_pk:
+                prom = (hp - hd) / hp
+                print(f"          eps={eps:5.1f} meV (dk={dk_lo:.4f}-{dk_hi:.4f} A^-1, u2/v2={u2v2:.3f}): w-={wm:6.2f}, w+={wp:6.2f}, h+/h-={hp/hm:.3f} ({100*(hp/hm-1):+5.1f}%), unocc_dip={100*prom:5.1f}%")
+            else:
+                print(f"          eps={eps:5.1f} meV (dk={dk_lo:.4f}-{dk_hi:.4f} A^-1, u2/v2={u2v2:.3f}): w-={wm:6.2f}, NO UNOCC PEAK, g(+|w-|)/g(w-)={r_sym:.3f} ({100*(r_sym-1):+5.1f}%)")
+
+    # Critical offset |eps_vanish| where unoccupied local peak disappears completely
+    def find_eps_vanish(G_m, Gs_m, hi_abs=25.0):
+        def has_peak_flag(abs_e):
+            A_fn = (lambda u: A_1L_eps_vec(u, -abs_e, D_id, G_m)) if Gs_m == 0.0 else (lambda u: A_MRDP_eps_vec(u, -abs_e, D_id, G_m, Gs_m))
+            return 1.0 if analyze_gconv_fast(A_fn, T_id, sig_id)[6] else -1.0
+        lo, hi = 0.0, hi_abs
+        assert has_peak_flag(lo) > 0 and has_peak_flag(hi) < 0
+        for _ in range(32):
+            mid = 0.5 * (lo + hi)
+            if has_peak_flag(mid) > 0:
+                lo = mid
+            else:
+                hi = mid
+        return 0.5 * (lo + hi)
+
+    ev_1L25 = find_eps_vanish(25.0, 0.0, 25.0)
+    ev_1L30 = find_eps_vanish(30.0, 0.0, 20.0)
+    ev_MR30 = find_eps_vanish(30.0, 9.76, 25.0)
+    assert ev_1L30 < 6.0 and ev_MR30 < 15.0 and ev_1L25 < 17.0
+    print(f"        Unoccupied-peak vanishing offset |eps_k^vanish|: 1L(G=25)={ev_1L25:.2f} meV (dk={ev_1L25/2000:.4f}-{ev_1L25/1500:.4f} A^-1), "
+          f"1L(G=30)={ev_1L30:.2f} meV ({ev_1L30/2000:.4f}-{ev_1L30/1500:.4f}), MRDP(G=30,Gs=9.76)={ev_MR30:.2f} meV ({ev_MR30/2000:.4f}-{ev_MR30/1500:.4f})")
+
+    # Verify g_bare at eps=-10 meV is also strongly suppressed (bare FD's +0.67% tail factor is swamped)
+    for mlabel, G_m, Gs_m in [("1L (G=15, Gs=0)", 15.0, 0.0), ("MRDP (G=25, Gs=14.76)", 25.0, 14.76)]:
+        A_fn = (lambda u: A_1L_eps_vec(u, -10.0, D_id, G_m)) if Gs_m == 0.0 else (lambda u: A_MRDP_eps_vec(u, -10.0, D_id, G_m, Gs_m))
+        num_pm, den_pm = conv_FD_A_gh(np.array([-25.0, 25.0]), A_fn, T_id, sig_id)
+        gc_rat = float((num_pm[1] / den_pm[1]) / (num_pm[0] / den_pm[0]))
+        gb_rat = float((num_pm[1] / f_FD(25.0, T_id)) / (num_pm[0] / f_FD(-25.0, T_id)))
+        assert gc_rat < 0.76 and gb_rat < 0.76
+        print(f"        Check g_bare vs g_conv at eps=-10 meV [{mlabel}]: g_conv(+25)/g_conv(-25)={gc_rat:.4f}, g_bare(+25)/g_bare(-25)={gb_rat:.4f}")
+
+    # 3h-iii: Confounder (b) — Energy-dependent backgrounds on STRICTLY EVEN k=k_F spectrum (eps_k = 0)
+    print("      3h-iii. Confounder (b) — Energy-dependent backgrounds on STRICTLY EVEN k=k_F spectrum (eps_k = 0):")
+    w_sh = np.linspace(-160.0, 120.0, 2801)
+    dw_sh = w_sh[1] - w_sh[0]
+    idx_m80 = int(np.argmin(np.abs(w_sh - (-80.0))))
+    for mlabel, G_m, Gs_m in [
+        ("1L (G=15, Gs=0)", 15.0, 0.0),
+        ("MRDP (G=15, Gs=24.76)", 15.0, 24.76),
+        ("MRDP (G=25, Gs=14.76)", 25.0, 14.76),
+    ]:
+        A_even = (lambda u, _G=G_m: A_1L_eps_vec(u, 0.0, D_id, _G)) if Gs_m == 0.0 else (lambda u, _G=G_m, _Gs=Gs_m: A_MRDP_eps_vec(u, 0.0, D_id, _G, _Gs))
+        wm0, hm0, wp0, hp0, _, _, _, _ = analyze_gconv_fast(A_even, T_id, sig_id)
+        # Constant background inside f_T preserves exact symmetry h+/h- == 1
+        A_const = lambda u, _A=A_even, _B=0.5 * hm0: _A(u) + _B
+        _, hm_c, _, hp_c, _, _, has_c, _ = analyze_gconv_fast(A_const, T_id, sig_id)
+        assert has_c and abs(hp_c / hm_c - 1.0) < 1e-11
+        print(f"        {mlabel} (const bg B0/h0=0.5: h+/h-={hp_c/hm_c:.6f}, exact symmetry PASS):")
+        for b_frac, alpha in [(0.3, 0.005), (0.3, 0.010), (0.5, 0.010), (0.5, 0.015)]:
+            B0 = b_frac * hm0
+            A_lin = lambda u, _A=A_even, _B0=B0, _a=alpha: _A(u) + _B0 * np.maximum(0.0, 1.0 - _a * u)
+            wm, hm, wp, hp, wd, hd, has_pk, r_sym = analyze_gconv_fast(A_lin, T_id, sig_id)
+            if has_pk:
+                print(f"          Linear bg (B0/h0={b_frac:.1f}, alpha={alpha:.3f}/meV): w-={wm:6.2f}, w+={wp:6.2f}, h+/h-={hp/hm:.3f} ({100*(hp/hm-1):+5.1f}%), unocc_dip={100*(hp-hd)/hp:5.1f}%")
+            else:
+                print(f"          Linear bg (B0/h0={b_frac:.1f}, alpha={alpha:.3f}/meV): w-={wm:6.2f}, NO UNOCC PEAK, g(+|w-|)/g(w-)={r_sym:.3f} ({100*(r_sym-1):+5.1f}%)")
+        # Shirley inelastic background added to I_raw before FD division
+        I_sig, FD_c = conv_FD_A_gh(w_sh, A_even, T_id, sig_id)
+        cum_int = np.cumsum(I_sig[::-1])[::-1] * dw_sh
+        idx_pk = int(np.argmin(np.abs(w_sh - wm0)))
+        for sh_lvl in (0.15, 0.30, 0.50):
+            c_sh = sh_lvl * I_sig[idx_pk] / cum_int[idx_m80]
+            g_tot = (I_sig + c_sh * cum_int) / FD_c
+            mask = (w_sh >= -60.0) & (w_sh <= 60.0)
+            wf, gf = w_sh[mask], g_tot[mask]
+            neg, pos = wf < 0.0, wf > 0.0
+            im = int(np.argmax(gf[neg]))
+            wm_s, hm_s = float(wf[neg][im]), float(gf[neg][im])
+            gp, wp_arr = gf[pos], wf[pos]
+            lmax = [i for i in range(1, len(gp) - 1) if gp[i] > gp[i - 1] and gp[i] > gp[i + 1]]
+            if lmax:
+                bi = max(lmax, key=lambda i: gp[i])
+                wp_s, hp_s = float(wp_arr[bi]), float(gp[bi])
+                hd_s = float(np.min(gf[(wf >= wm_s) & (wf <= wp_s)]))
+                assert hp_s < hm_s
+                print(f"          Shirley bg (B_Sh(-80)/I_pk={sh_lvl:.2f}): w-={wm_s:6.2f}, w+={wp_s:6.2f}, h+/h-={hp_s/hm_s:.3f} ({100*(hp_s/hm_s-1):+5.1f}%), unocc_dip={100*(hp_s-hd_s)/hp_s:5.1f}%")
+            else:
+                r_s = float(gf[int(np.argmin(np.abs(wf - (-wm_s))))]) / hm_s
+                print(f"          Shirley bg (B_Sh(-80)/I_pk={sh_lvl:.2f}): w-={wm_s:6.2f}, NO UNOCC PEAK, g(+|w-|)/g(w-)={r_s:.3f} ({100*(r_s-1):+5.1f}%)")
+
+    # 3h-iv: Confounder (c) — Finite momentum resolution sig_k + curvature / matrix-element slope, and combined confounder
+    print("      3h-iv. Confounder (c) — Momentum resolution sig_k=0.008 A^-1 at nominal k_F (1L G=15) & combined confounders:")
+    vF_mevA, sk_test, G_c = 1500.0, 0.008, 15.0
+    dk_arr = np.linspace(-5.0 * sk_test, 5.0 * sk_test, 121)
+    ddk = dk_arr[1] - dk_arr[0]
+    w_dk = np.exp(-0.5 * (dk_arr / sk_test) ** 2) / (math.sqrt(2.0 * math.pi) * sk_test)
+    for clabel, c2, gam_M in [
+        ("Linear disp, const M (exact symmetry check)", 0.0, 0.0),
+        ("Band curvature c2=-5000 meV*A^2", -5000.0, 0.0),
+        ("Band curvature c2=-10000 meV*A^2", -10000.0, 0.0),
+        ("Matrix-element slope gam_M=-10 A (10%/0.01 A^-1)", 0.0, -10.0),
+        ("Matrix-element slope gam_M=-25 A (25%/0.01 A^-1)", 0.0, -25.0),
+    ]:
+        M_dk = np.maximum(0.0, 1.0 + gam_M * dk_arr)
+        wt_k = w_dk * M_dk * ddk
+        wt_k /= np.sum(wt_k)
+        eps_k_arr = vF_mevA * dk_arr + 0.5 * c2 * dk_arr ** 2
+        E_k_arr = np.sqrt(eps_k_arr ** 2 + D_id ** 2)
+        u2_arr = 0.5 * (1.0 + eps_k_arr / E_k_arr)
+        v2_arr = 0.5 * (1.0 - eps_k_arr / E_k_arr)
+        eps_eff = float(np.sum(wt_k * eps_k_arr))
+        def A_kavg_vec(u, _E=E_k_arr, _u2=u2_arr, _v2=v2_arr, _wt=wt_k):
+            u_exp = u[..., None]
+            return np.sum(_wt * (G_c / np.pi) * (_u2 / ((u_exp - _E) ** 2 + G_c ** 2) + _v2 / ((u_exp + _E) ** 2 + G_c ** 2)), axis=-1)
+        wm, hm, wp, hp, wd, hd, has_pk, _ = analyze_gconv_fast(A_kavg_vec, T_id, sig_id)
+        if c2 == 0.0 and gam_M == 0.0:
+            assert has_pk and abs(hp / hm - 1.0) < 1e-11
+        print(f"        {clabel:48s}: <eps>={eps_eff:+5.2f} meV, h+/h-={hp/hm:.4f} ({100*(hp/hm-1):+5.1f}%)")
+
+    # Combined modest confounder: eps_k=-5 meV + linear bg (B0/h0=0.3, alpha=0.010/meV)
+    for mlabel, G_m, Gs_m in [
+        ("1L (G=15, Gs=0)", 15.0, 0.0),
+        ("MRDP (G=25, Gs=14.76)", 25.0, 14.76),
+        ("MRDP (G=30, Gs=9.76)", 30.0, 9.76),
+    ]:
+        A_e0 = (lambda u, _G=G_m: A_1L_eps_vec(u, 0.0, D_id, _G)) if Gs_m == 0.0 else (lambda u, _G=G_m, _Gs=Gs_m: A_MRDP_eps_vec(u, 0.0, D_id, _G, _Gs))
+        _, hm0, _, _, _, _, _, _ = analyze_gconv_fast(A_e0, T_id, sig_id)
+        B0 = 0.3 * hm0
+        A_cb = (lambda u, _G=G_m, _B0=B0: A_1L_eps_vec(u, -5.0, D_id, _G) + _B0 * np.maximum(0.0, 1.0 - 0.010 * u)) if Gs_m == 0.0 else (lambda u, _G=G_m, _Gs=Gs_m, _B0=B0: A_MRDP_eps_vec(u, -5.0, D_id, _G, _Gs) + _B0 * np.maximum(0.0, 1.0 - 0.010 * u))
+        wm, hm, wp, hp, wd, hd, has_pk, r_sym = analyze_gconv_fast(A_cb, T_id, sig_id)
+        if has_pk:
+            print(f"        Combined (eps=-5 + lin bg 0.3/0.01) [{mlabel:21s}]: w-={wm:6.2f}, w+={wp:6.2f}, h+/h-={hp/hm:.3f} ({100*(hp/hm-1):+5.1f}%), unocc_dip={100*(hp-hd)/hp:5.1f}%")
+        else:
+            print(f"        Combined (eps=-5 + lin bg 0.3/0.01) [{mlabel:21s}]: w-={wm:6.2f}, NO UNOCC PEAK, g(+|w-|)/g(w-)={r_sym:.3f} ({100*(r_sym-1):+5.1f}%)")
 
     # -------------------------------------------------------------------------
     # SECTION 4: THEOREM 4 — TDoS / D_MDC Thermal Invariance & Global Dip Immunity
@@ -738,9 +1000,7 @@ def main():
         if "4.4" in label:
             assert D < dc_1L_G and D > dc_mrdp and L_1L == 0.0 and L_mrdp > 0.03
 
-    # 6a-ii. Synthetic free-parameter 1L fit (free D_1L, G_1L, amplitude, and optional background B>=0 + resolution sig_R)
-    #        to resolution-convolved MRDP spectra — shows why inserting externally fixed Gamma/Gamma_tot into Delta_c^1L
-    #        is a model-dependent cross-consistency illustration rather than a raw-data refutation of 1L.
+    # 6a-ii. Synthetic free-parameter 1L fit to MRDP target curves
     print("  6a-ii. Synthetic free-parameter 1L fit (with resolution sig_R & optional background B>=0) to MRDP target curves:")
     for label, D, G, Gs, dE, Wmax in [
         ("Bi-2212 OP92 th=4.4d 92K (|w|<=35)", 1.6, 3.6, 8.0, 1.4, 35.0),
@@ -839,7 +1099,6 @@ def main():
         print("        " + " | ".join(row_parts[:2]))
         print("        " + " | ".join(row_parts[2:]))
 
-    # Explicit full-range summary across ALL 5 cases at each threshold (prevents cherry-picking!)
     print("      Full-range summary across ALL 5 Kondo (2013) cases:")
     for eps in (0.02, 0.03, 0.05, 0.08):
         pcts, grats, ratios = [], [], []
@@ -858,7 +1117,6 @@ def main():
         if eps == 0.05:
             assert abs(min(pcts) - 64.0) < 0.1 and abs(max(pcts) - 85.1) < 0.1
 
-    # Delta_0 scale-invariance check (Bi-2212 OP93 165K, D0 = 34, 38, 42 meV)
     sig_k13 = 10.0 * FWHM_TO_SIG
     pct_d0 = []
     for D0_chk in (34.0, 38.0, 42.0):
@@ -880,6 +1138,14 @@ def main():
     diff_23 = abs(etas_conv[1] - etas_conv[2])
     assert diff_23 < 1e-7 and diff_23 < diff_12 / 10.0
     print(f"  7b. Parseval grid (N=5001/20001/40001) for eta_fix: {etas_conv[0]:.10f}, {etas_conv[1]:.10f}, {etas_conv[2]:.10f} (diff 20k-40k = {diff_23:.2e})")
+    # Cross-check 100-pt Gauss-Hermite convolution vs scipy.integrate.quad on off-k_F MRDP and 1L
+    max_gh_err = 0.0
+    for w_chk in (-28.0, -10.0, 0.0, 10.0, 28.0):
+        g_gh_1 = float(g_conv_gh(np.array([w_chk]), lambda u: A_MRDP_eps_vec(u, -10.0, 24.7, 15.0, 24.76), 200.0, sig_id)[0])
+        g_q_1 = conv_FD_A(w_chk, lambda u: A_MRDP_eps(u, -10.0, 24.7, 15.0, 24.76), 200.0, sig_id, pts=(-24.7, 0.0, 24.7)) / conv_FD(w_chk, 200.0, sig_id)
+        max_gh_err = max(max_gh_err, abs(g_gh_1 - g_q_1) / abs(g_q_1))
+    assert max_gh_err < 1e-12
+    print(f"  7c. 100-pt Gauss-Hermite vs adaptive quad for off-k_F MRDP g_conv: PASS (max rel err = {max_gh_err:.2e})")
 
     elapsed = time.time() - t0
     print("\n" + "=" * 88)

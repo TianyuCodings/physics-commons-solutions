@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Verification suite for PC-000775 (Revised):
+Verification suite for PC-000775 (Revision Round 2):
 Electron-impact processes in pressure-ionized dense plasmas.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no network).
 Reproduces every analytical identity, corrected multichannel resonance-pole
-K-matrix / unitary S-matrix identity, DFT average-atom benchmark, crossover
-continuity check, unitarity breakdown test, total B III AA line width across
-the n = 6, 4, and 3 pressure-ionization thresholds, dynamic RPA screening
+K-matrix / unitary S-matrix and coherent Baranger interference identity,
+DFT average-atom benchmark, crossover continuity check, unitarity breakdown
+test, total B III AA line width across the n = 6, 4, and 3 pressure-ionization
+thresholds (comparing consistent O(V^2) Eq. (2) adaptive & fixed-grid baselines
+against unitary and full coherent Baranger AA widths), dynamic RPA screening
 comparison, degenerate three-body recombination calculation, and numerical
 convergence audit reported in SOLUTION.md and CHANGES.md.
 """
@@ -1746,6 +1748,36 @@ def check_0_core_identities():
         max_unit_err = max(max_unit_err, float(np.max(np.abs(S3u.conj().T @ S3u - np.eye(3)))))
     assert max_unit_err < 1e-13 and max_sm_err < 1e-13
 
+    # 5b. Coherent Baranger S_u S_l^* interference identity, unitarity bound, & integral pi*Gai*cos(2*dd)
+    max_coh_id_err = 0.0
+    max_coh_bound_viol = 0.0
+    coh_int_results = []
+    for dd_test in (0.55, 0.90):
+        c2d, s2d = np.cos(2.0 * dd_test), np.sin(2.0 * dd_test)
+        e2id = np.exp(2j * dd_test)
+        coh_res_kern = np.zeros_like(x_k)
+        incoh_max = 0.0
+        coh_max = 0.0
+        for i, xi in enumerate(x_k):
+            S = eval_S_pole_general(xi, 0.0, [g1, g2], np.zeros((2, 2)))
+            s11 = S[0, 0]
+            s21_sq = abs(S[1, 0]) ** 2
+            oms = 1.0 - s11
+            exact_bar = np.real(1.0 - e2id * np.conj(s11))
+            incoh_bar = 2.0 * (np.sin(dd_test) ** 2) + 0.5 * s21_sq + 0.5 * (abs(oms) ** 2)
+            delta_coh = (c2d - 1.0) * oms.real + s2d * oms.imag
+            max_coh_id_err = max(max_coh_id_err, abs(exact_bar - (incoh_bar + delta_coh)))
+            if exact_bar < -1e-14 or exact_bar > 2.0 + 1e-14:
+                max_coh_bound_viol = max(max_coh_bound_viol, max(-exact_bar, exact_bar - 2.0))
+            incoh_max = max(incoh_max, incoh_bar)
+            coh_max = max(coh_max, exact_bar)
+            coh_res_kern[i] = exact_bar - 2.0 * (np.sin(dd_test) ** 2)
+        I_coh = float(np.trapezoid(coh_res_kern * jac_k, th_k))
+        I_coh_ref = np.pi * Gai * c2d
+        assert abs(I_coh - I_coh_ref) / max(abs(I_coh_ref), 1e-12) < 1e-5
+        coh_int_results.append((dd_test, I_coh, I_coh_ref, incoh_max, coh_max))
+    assert max_coh_id_err < 1e-14 and max_coh_bound_viol == 0.0
+
     # 6. Exact J_L-resolved monopole+quadrupole sum rules for l = 0..7
     max_f2_err = 0.0
     for l in range(8):
@@ -1804,6 +1836,9 @@ def check_0_core_identities():
         print(f"    Integrals bg=({d1_b:+.2f},{d2_b:+.2f}): int|S21|^2={Iex:.6f}, int|S11-S11bg|^2={Irc1:.6f}, "
               f"ch1_sum={It1:.6f} (2pi*Gai={2*np.pi*Gai:.6f}), ch2_sum={It2:.6f} (2pi*Gt={2*np.pi*Gt:.6f})")
     print(f"    (Contrast: old broken K11=K22=0 integral sum was {old_int_sum:.6f}, dependent on Gt)")
+    print(f"  Coherent Baranger S_u S_l^* identity err  : {max_coh_id_err:.2e} (bound [0,2] viol={max_coh_bound_viol:.1e}) [PASS]")
+    for dd_t, Ic, Icr, imx, cmx in coh_int_results:
+        print(f"    dd={dd_t:.2f} rad: int_res={Ic:+.6f} vs pi*Gai*cos(2dd)={Icr:+.6f} | peak incoh={imx:.3f} vs coh={cmx:.3f} (<=2)")
     print(f"  Hybrid INFERNO Cauchy invariance (E_cut)  : {cauchy_err:.2e} (quad err={quad_err:.2e}) [PASS]")
 
 
@@ -2327,12 +2362,16 @@ def _compute_b3_coulomb_width(aa, coul_cache, lmax_p=11):
     return w_2s2p + w_2p2s + w_el0 + w_el2
 
 
-def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
+def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11, dc_grid_scale=1):
     """
     Total B III 2p-2s electron-impact HWHM (eV) summed over all partial waves l = 0..lmax_p:
-      - 'kinney_dw': perturbative 1st-DW (direct only, no exchange, no DC, adaptive resonance resolution)
+      - 'kinney_dw': consistent O(V^2) Kinney et al. Eq. (2) baseline (direct-only 1st-DW inelastic
+                     + 1st-DW elastic monopole/quadrupole & interference on extended bare-V grid,
+                     no exchange, no DC, adaptive phase-shift resonance resolution)
       - 'unitary_bare': exact unitary LS pole+bg K-matrix (with exchange) + energy-dependent Feshbach DC
                         + J_L-resolved unitary Baranger elastic (mono + diag quad) + unitary pole/bg off-diag quad
+                        + exact coherent Baranger interference between resonant lower-state S11 and
+                          J_L-resolved upper-state elastic amplitude exp(2i * delta^{(2p)}_{L, J_L})
     """
     V, grid, n_i, T_ha = aa["V"], aa["grid"], aa["n_i"], aa["T_ha"]
     n_e = 3.0 * n_i
@@ -2347,19 +2386,38 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
 
     Y1_2s2p_w = slater_potential(P2s, P2p, 1, r) * w
     Y2_2p2p_w = slater_potential(P2p, P2p, 2, r) * w
+    dV0_ext_w = (slater_potential(P2p, P2p, 0, r) - slater_potential(P2s, P2s, 0, r)) * w
 
     dV0 = Y0_potential(s2p["P"], grid) - Y0_potential(s2s["P"], grid)
     dV0 = dV0 - dV0[-1]
     Y2_2p = Y2_potential(s2p["P"], grid)
     Y2_2p = Y2_2p - Y2_2p[-1]
     V_2s = V - 0.5 * dV0
-    w_in = (grid["rp"] * grid["dx"]).copy()
-    w_in[0] *= 0.5; w_in[-1] *= 0.5
-    dV0_win = dV0 * w_in
-    Y2_win = Y2_2p * w_in
 
     pref_S = n_e * (lam_T ** 3) / (16.0 * np.pi)
     E_base = np.geomspace(0.005, 4.5, 22)
+
+    # Precompute J_L-resolved upper-state potentials V_{2p, l, J_L} for unitary elastic & coherent S_u S_l^* interference
+    V_2p_J_cache = {}
+    if mode_calc != "kinney_dw":
+        for L_c in range(lmax_p + 2):
+            J_c_list = list(range(abs(L_c - 1), L_c + 2))
+            V_2p_J_cache[L_c] = [(J, (2 * J + 1) / (3.0 * (2 * L_c + 1)), V + 0.5 * dV0 + f2_quad_coeff(L_c, J) * Y2_2p) for J in J_c_list]
+
+    def eval_elastic_phase_factors(E0_arr, L):
+        """J_L-averaged cos(2*Delta_delta) and sin(2*Delta_delta) where Delta_delta = delta^(2p)_{L,J_L} - delta^(2s)_L."""
+        E0_arr = np.atleast_1d(np.asarray(E0_arr, dtype=np.float64))
+        nE = len(E0_arr)
+        l_fill = np.full(nE, L, dtype=np.int64)
+        _, ds = continuum_states_batch(E0_arr, l_fill, V_2s, grid, 5.0)
+        c_avg = np.zeros(nE)
+        s_avg = np.zeros(nE)
+        for _, wt_j, V_2p_J in V_2p_J_cache[L]:
+            _, dp = continuum_states_batch(E0_arr, l_fill, V_2p_J, grid, 5.0)
+            dd = dp - ds
+            c_avg += wt_j * np.cos(2.0 * dd)
+            s_avg += wt_j * np.sin(2.0 * dd)
+        return c_avg, s_avg
 
     # Detect narrow/medium shape resonances in l = 1..6 on [1e-6, 0.35 Ha]
     res_by_l = {}
@@ -2379,12 +2437,17 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
     P0_b_in, ph0_b = continuum_states_batch(E0_rep, l_tile, V, grid, 5.0)
     P1_base = extend_continuum_wf_batch(P1_b_in, ph1_b, E1_rep, l_tile, ext).reshape(nEb, nLb, -1)
     P0_base = extend_continuum_wf_batch(P0_b_in, ph0_b, E0_rep, l_tile, ext).reshape(nEb, nLb, -1)
-    P1_b_in = P1_b_in.reshape(nEb, nLb, -1)
+
+    base_c, base_s = {}, {}
+    if mode_calc != "kinney_dw":
+        for L_c in range(nLb):
+            base_c[L_c], base_s[L_c] = eval_elastic_phase_factors(E_base + dE, L_c)
 
     inc_ex = (mode_calc != "kinney_dw")
     w_2s2p_ex = 0.0
     w_2s_recap = 0.0
     w_2p2s_ex = 0.0
+    w_coh = 0.0
 
     for l1 in range(lmax_p + 1):
         L_list = [L for L in [l1 - 1, l1 + 1] if 0 <= L <= lmax_p + 1]
@@ -2416,10 +2479,12 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
             V_arr = {(L, S): np.zeros(nEg) for L in L_list for S in [0, 1]}
             p1_g_in, ph1_g = continuum_states_batch(E1_g, np.full(nEg, l1, dtype=np.int64), V, grid, 5.0)
             P1_g_all = extend_continuum_wf_batch(p1_g_in, ph1_g, E1_g, l1, ext)
-            P0_g_map = {}
+            P0_g_map, c_map, s_map = {}, {}, {}
             for L in L_list:
                 p0_in, ph0 = continuum_states_batch(E1_g + dE, np.full(nEg, L, dtype=np.int64), V, grid, 5.0)
                 P0_g_map[L] = extend_continuum_wf_batch(p0_in, ph0, E1_g + dE, L, ext)
+                if mode_calc != "kinney_dw":
+                    c_map[L], s_map[L] = eval_elastic_phase_factors(E1_g + dE, L)
             for i in range(nEg):
                 P1 = P1_g_all[i]
                 Yex_w = slater_potential(P2s, P1, l1, r) * w if inc_ex else None
@@ -2441,39 +2506,55 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
                 mask_bg = np.abs(cos_d) > 0.5
                 ker_ex = np.zeros(nEg)
                 ker_rec_p = np.zeros(nEg)
+                ker_coh_p = np.zeros(nEg)
                 for (L, S) in V_arr:
                     wt_ls = (2 * L + 1) * (2 * S + 1)
                     vw = (V_arr[(L, S)][mask_bg] - sin_d[mask_bg] * Vr[(L, S)]) / cos_d[mask_bg]
                     vbg = np.interp(E1_g, E1_g[mask_bg], vw)
                     gt1_val = gt1[(L, S)]
+                    cL, sL = c_map[L], s_map[L]
                     for i, E1 in enumerate(E1_g):
                         Smat = eval_S_2x2_unified(E1, Er, gt1_val, gt2, -np.pi * vbg[i])
+                        oms = 1.0 - Smat[0, 0]
                         ker_ex[i] += wt_ls * abs(Smat[1, 0]) ** 2
-                        ker_rec_p[i] += wt_ls * abs(1.0 - Smat[0, 0]) ** 2
+                        ker_rec_p[i] += wt_ls * abs(oms) ** 2
+                        ker_coh_p[i] += wt_ls * 2.0 * ((cL[i] - 1.0) * oms.real + sL[i] * oms.imag)
                 w_ex_l = pref_S * float(np.trapezoid(np.exp(-(E1_g + dE) / T_ha) * ker_ex, E1_g)) * HA_TO_EV
                 w_rec_p_l = pref_S * float(np.trapezoid(np.exp(-(E1_g + dE) / T_ha) * ker_rec_p, E1_g)) * HA_TO_EV
+                w_coh_p_l = pref_S * float(np.trapezoid(np.exp(-(E1_g + dE) / T_ha) * ker_coh_p, E1_g)) * HA_TO_EV
                 Gmax = max(Gai.values())
                 E1_neg = np.unique(np.concatenate([
                     -np.geomspace(1e-6, dE, 80),
                     np.clip(Er + 0.5 * Gmax * np.tan(np.linspace(-1.5, 1.5, 51)), -dE, -1e-6)
                 ]))
+                E1_neg = E1_neg[E1_neg + dE > 1e-6]
                 ker_rec_n = np.zeros_like(E1_neg)
-                for (L, S), Gai_val in Gai.items():
-                    wt_ls = (2 * L + 1) * (2 * S + 1)
-                    ker_rec_n += wt_ls * (Gai_val ** 2) / ((E1_neg - Er) ** 2 + 0.25 * Gai_val ** 2)
+                ker_coh_n = np.zeros_like(E1_neg)
+                for L in L_list:
+                    cL, sL = eval_elastic_phase_factors(E1_neg + dE, L)
+                    for S in (0, 1):
+                        Gai_val = Gai[(L, S)]
+                        wt_ls = (2 * L + 1) * (2 * S + 1)
+                        oms_n = (1j * Gai_val) / ((E1_neg - Er) + 0.5j * Gai_val)
+                        ker_rec_n += wt_ls * (2.0 * oms_n.real)
+                        ker_coh_n += wt_ls * 2.0 * ((cL - 1.0) * oms_n.real + sL * oms_n.imag)
                 w_rec_n_l = pref_S * float(np.trapezoid(np.exp(-(E1_neg + dE) / T_ha) * ker_rec_n, E1_neg)) * HA_TO_EV
+                w_coh_n_l = pref_S * float(np.trapezoid(np.exp(-(E1_neg + dE) / T_ha) * ker_coh_n, E1_neg)) * HA_TO_EV
                 w_2s2p_ex += w_ex_l
                 w_2s_recap += (w_rec_p_l + w_rec_n_l)
                 w_2p2s_ex += (1.0 / 3.0) * np.exp(dE / T_ha) * w_ex_l
+                w_coh += (w_coh_p_l + w_coh_n_l)
         else:
             ker_ex = np.zeros(nEb)
             ker_rec = np.zeros(nEb)
+            ker_coh = np.zeros(nEb)
             for i in range(nEb):
                 P1 = P1_base[i, l1]
                 Yex_w = slater_potential(P2s, P1, l1, r) * w if inc_ex else None
                 for L in L_list:
                     P0 = P0_base[i, L]
                     v0, v1 = get_V21_b3_LS(P2s, P2p, P0, L, P1, l1, r, w, include_exchange=inc_ex, Y1_w=Y1_2s2p_w, Yex_w=Yex_w)
+                    cL = base_c[L][i] if inc_ex else 1.0
                     for S, val in ((0, v0), (1, v1)):
                         wt_ls = (2 * L + 1) * (2 * S + 1)
                         if mode_calc == "kinney_dw":
@@ -2482,16 +2563,18 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
                             b = -np.pi * val
                             inv_1pb2 = 1.0 / (1.0 + b * b)
                             s21_sq = (2.0 * b * inv_1pb2) ** 2
-                            s11_d_sq = (2.0 * b * b * inv_1pb2) ** 2
+                            s11_d = 2.0 * b * b * inv_1pb2  # real 1 - S11
                             ker_ex[i] += wt_ls * s21_sq
-                            ker_rec[i] += wt_ls * s11_d_sq
+                            ker_rec[i] += wt_ls * (s11_d * s11_d)
+                            ker_coh[i] += wt_ls * 2.0 * (cL - 1.0) * s11_d
             w_ex_l = pref_S * float(np.trapezoid(np.exp(-(E_base + dE) / T_ha) * ker_ex, E_base)) * HA_TO_EV
             w_2s2p_ex += w_ex_l
             w_2p2s_ex += (1.0 / 3.0) * np.exp(dE / T_ha) * w_ex_l
             if mode_calc != "kinney_dw":
                 w_2s_recap += pref_S * float(np.trapezoid(np.exp(-(E_base + dE) / T_ha) * ker_rec, E_base)) * HA_TO_EV
+                w_coh += pref_S * float(np.trapezoid(np.exp(-(E_base + dE) / T_ha) * ker_coh, E_base)) * HA_TO_EV
 
-    # Below-threshold Feshbach DC resonances for bound n>=3 orbitals (energy-dependent Gamma_AI(E0) where needed)
+    # Below-threshold Feshbach DC resonances for bound n>=3 orbitals (energy-dependent Gamma_AI(E0) + coherent S11-elastic interference)
     if mode_calc != "kinney_dw":
         for sb in bs_all:
             if sb["n"] < 3:
@@ -2515,32 +2598,50 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
                 continue
             if G_est > 0.005 or E0_dc < 0.15:
                 G_scale = min(G_est, 0.04)
-                pts_loc = E0_dc + 0.5 * G_scale * np.tan(np.linspace(-1.45, 1.45, 41))
-                E0_grid = np.unique(np.concatenate([
-                    np.geomspace(1e-4, dE + 0.35, 30),
-                    pts_loc[(pts_loc > 1e-4) & (pts_loc < dE + 0.35)]
-                ]))
+                n_bg = 30 * dc_grid_scale
+                n_loc = 40 * dc_grid_scale + 1
+                pts_loc = E0_dc + 0.5 * G_scale * np.tan(np.linspace(-1.45, 1.45, n_loc))
+                pts_all = [
+                    np.geomspace(1e-4, dE + 0.35, n_bg),
+                    pts_loc[(pts_loc > 1e-4) & (pts_loc < dE + 0.35)],
+                ]
+                # Include incoming shape-resonance grid points so ker_dc and ker_coh_dc share the same resolved grid
+                for L in L_list:
+                    if L in res_by_l:
+                        eg_r = res_by_l[L][0]
+                        pts_all.append(eg_r[(eg_r > 1e-4) & (eg_r < dE + 0.35)])
+                E0_grid = np.unique(np.concatenate(pts_all))
                 nE0 = len(E0_grid)
                 ker_dc = np.zeros(nE0)
+                ker_coh_dc = np.zeros(nE0)
                 for L in L_list:
                     p0_dc_b, ph0_dc_b = continuum_states_batch(E0_grid, np.full(nE0, L, dtype=np.int64), V, grid, 5.0)
                     P0_dc_all = extend_continuum_wf_batch(p0_dc_b, ph0_dc_b, E0_grid, L, ext)
+                    cL, sL = eval_elastic_phase_factors(E0_grid, L)
                     for i, E0 in enumerate(E0_grid):
                         v0, v1 = get_V21_b3_LS(P2s, P2p, P0_dc_all[i], L, Pb, lb, r, w, include_exchange=True, Y1_w=Y1_2s2p_w, Yex_w=Yex_b_w)
                         for S, val in ((0, v0), (1, v1)):
                             Gai_E = 2.0 * np.pi * val * val
                             wt_ls = (2 * L + 1) * (2 * S + 1)
-                            ker_dc[i] += wt_ls * (Gai_E ** 2) / ((E0 - E0_dc) ** 2 + 0.25 * Gai_E ** 2)
+                            oms = (1j * Gai_E) / ((E0 - E0_dc) + 0.5j * Gai_E)
+                            ker_dc[i] += wt_ls * (2.0 * oms.real)
+                            ker_coh_dc[i] += wt_ls * 2.0 * ((cL[i] - 1.0) * oms.real + sL[i] * oms.imag)
                 w_2s_recap += pref_S * float(np.trapezoid(np.exp(-E0_grid / T_ha) * ker_dc, E0_grid)) * HA_TO_EV
+                w_coh += pref_S * float(np.trapezoid(np.exp(-E0_grid / T_ha) * ker_coh_dc, E0_grid)) * HA_TO_EV
             else:
                 w_loc = 0.0
+                w_loc_c = 0.0
                 for L in L_list:
                     p0, ph0 = continuum_state_l(E0_dc, L, V, grid, 5.0)
                     P0 = extend_continuum_wf(p0, ph0, E0_dc, L, ext)
+                    cL, _ = eval_elastic_phase_factors([E0_dc], L)
                     v0, v1 = get_V21_b3_LS(P2s, P2p, P0, L, Pb, lb, r, w, include_exchange=True, Y1_w=Y1_2s2p_w, Yex_w=Yex_b_w)
                     for S, val in ((0, v0), (1, v1)):
-                        w_loc += (2 * L + 1) * (2 * S + 1) * (4.0 * np.pi ** 2 * val * val)
+                        t_dc = (2 * L + 1) * (2 * S + 1) * (4.0 * np.pi ** 2 * val * val)
+                        w_loc += t_dc
+                        w_loc_c += t_dc * (cL[0] - 1.0)
                 w_2s_recap += pref_S * np.exp(-E0_dc / T_ha) * w_loc * HA_TO_EV
+                w_coh += pref_S * np.exp(-E0_dc / T_ha) * w_loc_c * HA_TO_EV
 
     # J_L-resolved elastic (monopole + diagonal quadrupole) + off-diagonal quadrupole
     w_el_diag = 0.0
@@ -2553,8 +2654,6 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
         ker_d = np.zeros(nEl)
         ker_oq = np.zeros(nEl)
         J_list = list(range(abs(l - 1), l + 2))
-        if mode_calc != "kinney_dw":
-            V_2p_J = [V + 0.5 * dV0 + f2_quad_coeff(l, J) * Y2_2p for J in J_list]
         l1_oq_list = [l1 for l1 in [l - 2, l + 2] if 0 <= l1 <= lmax_p and red_C(l, 2, l1) != 0.0]
         V_oq_arr = {l1: np.zeros(nEl) for l1 in l1_oq_list}
         l_fill = np.full(nEl, l, dtype=np.int64)
@@ -2566,18 +2665,18 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
                 p_o, ph_o = continuum_states_batch(Eg_el, np.full(nEl, l1, dtype=np.int64), V, grid, 5.0)
                 P_oq_all[l1] = extend_continuum_wf_batch(p_o, ph_o, Eg_el, l1, ext)
         else:
-            p_aa_el = P1_b_in[:, l, :]
             P_l_all = P1_base[:, l, :]
             P_oq_all = {l1: P1_base[:, l1, :] for l1 in l1_oq_list}
 
         if mode_calc != "kinney_dw":
             _, ds_el = continuum_states_batch(Eg_el, l_fill, V_2s, grid, 5.0)
-            dpJ_el = [continuum_states_batch(Eg_el, l_fill, V_2p_J[idxJ], grid, 5.0)[1] for idxJ in range(len(J_list))]
+            dpJ_el = [continuum_states_batch(Eg_el, l_fill, V_2p_J, grid, 5.0)[1] for _, _, V_2p_J in V_2p_J_cache[l]]
             ker_d = sum(((2 * J + 1) / 3.0) * (np.sin(dpJ_el[idxJ] - ds_el) ** 2) for idxJ, J in enumerate(J_list))
         else:
-            p_sq = p_aa_el ** 2
-            dd0 = -np.pi * (p_sq @ dV0_win)
-            dd2 = -np.pi * (p_sq @ Y2_win)
+            # Consistent O(V^2) Kinney Eq. (2) + Eq. (4) bare interaction on full extended grid (matching w_Coul & off-diag quad)
+            p_sq_ext = P_l_all ** 2
+            dd0 = -np.pi * (p_sq_ext @ dV0_ext_w)
+            dd2 = -np.pi * (p_sq_ext @ Y2_2p2p_w)
             ker_d = sum(((2 * J + 1) / 3.0) * ((dd0 + f2_quad_coeff(l, J) * dd2) ** 2) for J in J_list)
 
         for l1 in l1_oq_list:
@@ -2619,12 +2718,79 @@ def _compute_b3_aa_total_width(aa, mode_calc="unitary_bare", lmax_p=11):
         w_el_offq += n_e * (lam_T ** 3) * np.pi * float(np.trapezoid(np.exp(-Eg_el / T_ha) * ker_oq, Eg_el)) * HA_TO_EV
 
     w_el = w_el_diag + w_el_offq
-    w_tot = w_2s2p_ex + w_2s_recap + w_2p2s_ex + w_el
+    w_incoh = w_2s2p_ex + w_2s_recap + w_2p2s_ex + w_el
+    w_tot = w_incoh + w_coh
     return {
-        "w_tot": w_tot, "w_inel": w_2s2p_ex + w_2p2s_ex, "w_2s2p": w_2s2p_ex,
+        "w_tot": w_tot, "w_incoh": w_incoh, "w_coh": w_coh,
+        "w_inel": w_2s2p_ex + w_2p2s_ex, "w_2s2p": w_2s2p_ex,
         "w_recap": w_2s_recap, "w_2p2s": w_2p2s_ex, "w_el": w_el,
         "w_el_diag": w_el_diag, "w_el_offq": w_el_offq,
     }
+
+
+def _compute_b3_kinney_dw_fixed_grid(aa, n_E=150, lmax_p=11):
+    """Consistent O(V^2) Kinney et al. Eq. (2) baseline on a fixed non-adaptive log energy grid (no resonance refinement)."""
+    V, grid, n_i, T_ha = aa["V"], aa["grid"], aa["n_i"], aa["T_ha"]
+    n_e = 3.0 * n_i
+    lam_T = np.sqrt(2.0 * np.pi / T_ha)
+    bmap = {f"{s['n']}{'spdfghi'[s['l']]}": s for s in aa["bound"]}
+    s2s, s2p = bmap["2s"], bmap["2p"]
+    dE = s2p["E"] - s2s["E"]
+    ext = build_extended_grid(grid, R_ext=max(4.0 * aa["R_WS"], 70.0), N_ext=200)
+    P2s, P2p = extend_bound_wf(s2s, ext), extend_bound_wf(s2p, ext)
+    r, w = ext["r"], ext["w"]
+
+    Y1_2s2p_w = slater_potential(P2s, P2p, 1, r) * w
+    Y2_2p2p_w = slater_potential(P2p, P2p, 2, r) * w
+    dV0_ext_w = (slater_potential(P2p, P2p, 0, r) - slater_potential(P2s, P2s, 0, r)) * w
+
+    E_grid = np.geomspace(1e-4, 4.5, n_E)
+    nL = lmax_p + 2
+    E1_rep = np.repeat(E_grid, nL)
+    E0_rep = np.repeat(E_grid + dE, nL)
+    l_tile = np.tile(np.arange(nL, dtype=np.int64), n_E)
+    P1_in, ph1 = continuum_states_batch(E1_rep, l_tile, V, grid, 5.0)
+    P0_in, ph0 = continuum_states_batch(E0_rep, l_tile, V, grid, 5.0)
+    P1 = extend_continuum_wf_batch(P1_in, ph1, E1_rep, l_tile, ext).reshape(n_E, nL, -1)
+    P0 = extend_continuum_wf_batch(P0_in, ph0, E0_rep, l_tile, ext).reshape(n_E, nL, -1)
+
+    c1_q = red_C(1, 2, 1)
+    q_diag_wt = [sum(((2 * J + 1) / 3.0) * (f2_quad_coeff(l, J) ** 2) for J in range(abs(l - 1), l + 2)) for l in range(lmax_p + 1)]
+    oq_pairs = []
+    for l0 in range(lmax_p + 1):
+        for l1 in (l0 - 2, l0 + 2):
+            if 0 <= l1 <= lmax_p:
+                c2 = red_C(l0, 2, l1)
+                if c2 != 0.0:
+                    oq_pairs.append((l0, l1, ((c1_q * c2) ** 2) / 15.0))
+
+    k_in = np.zeros(n_E)
+    k_eld = np.zeros(n_E)
+    k_elo = np.zeros(n_E)
+    for idx in range(n_E):
+        s_in = 0.0
+        for l in range(lmax_p + 1):
+            af = 4.0 * (l + 1) / 3.0
+            R1a = float(np.dot(Y1_2s2p_w, P0[idx, l] * P1[idx, l + 1]))
+            R1b = float(np.dot(Y1_2s2p_w, P0[idx, l + 1] * P1[idx, l]))
+            s_in += af * (R1a * R1a + R1b * R1b)
+        k_in[idx] = s_in
+
+        P_sq = P1[idx, : lmax_p + 1] ** 2
+        dd0 = -np.pi * (P_sq @ dV0_ext_w)
+        dd2 = -np.pi * (P_sq @ Y2_2p2p_w)
+        k_eld[idx] = float(np.sum((2 * np.arange(lmax_p + 1) + 1) * (dd0 ** 2) + np.array(q_diag_wt) * (dd2 ** 2)))
+        s_o = 0.0
+        for l0, l1, fac_q in oq_pairs:
+            R2 = float(np.dot(Y2_2p2p_w, P1[idx, l0] * P1[idx, l1]))
+            s_o += fac_q * (R2 * R2)
+        k_elo[idx] = s_o
+
+    w_2s2p = n_e * (lam_T ** 3) * (np.pi / 4.0) * float(np.trapezoid(np.exp(-(E_grid + dE) / T_ha) * k_in, E_grid)) * HA_TO_EV
+    w_2p2s = (1.0 / 3.0) * np.exp(dE / T_ha) * w_2s2p
+    w_eld = n_e * (lam_T ** 3) * (1.0 / np.pi) * float(np.trapezoid(np.exp(-E_grid / T_ha) * k_eld, E_grid)) * HA_TO_EV
+    w_elo = n_e * (lam_T ** 3) * np.pi * float(np.trapezoid(np.exp(-E_grid / T_ha) * k_elo, E_grid)) * HA_TO_EV
+    return w_2s2p + w_2p2s + w_eld + w_elo
 
 
 def _b3_scf_worker(args):
@@ -2871,8 +3037,9 @@ def _b3_2e_worker(rho):
     aa_sm = solve_aa_b3(rho, mode="smooth_n3", T_ev=10.0, N_r=260, lmax=14, tol=1e-5, lmax_bound=6)
     w_c = _compute_b3_coulomb_width(aa_fc, coul_cache, lmax_p=lmax_tot)
     rk = _compute_b3_aa_total_width(aa_fc, mode_calc="kinney_dw", lmax_p=lmax_tot)
+    w_kfg = _compute_b3_kinney_dw_fixed_grid(aa_fc, n_E=150, lmax_p=lmax_tot)
     ru = _compute_b3_aa_total_width(aa_sm, mode_calc="unitary_bare", lmax_p=lmax_tot)
-    return rho, w_c, rk, ru, (aa_sm if rho == 0.0520 else None)
+    return rho, w_c, rk, w_kfg, ru, (aa_sm if rho in (0.0100, 0.0520) else None)
 
 
 def check_2_b3_kinney_benchmark(pool=None):
@@ -2976,35 +3143,45 @@ def check_2_b3_kinney_benchmark(pool=None):
 
     # --- 2E: Total B III 2p-2s AA Line Width vs Density across n = 6, 4, and 3 Thresholds ---
     print("\n--- 2E: Total B III 2p-2s AA Line Width Across n = 6, 4, and 3 Thresholds (l_max=11) ---")
-    print(f"  {'rho':>6s} | {'w_Coul':>6s} | {'KinIn/C':>7s} | {'KinTot/C':>9s} | {'UniNoDC/C':>9s} | {'UniFull/C':>9s} | {'2s2p_U':>6s} | {'recap':>6s} | {'2p2s_U':>6s} | {'el_U':>6s}")
+    print(f"  {'rho':>6s} | {'w_Coul':>6s} | {'KinDW_ad/C':>10s} | {'KinDW_fg/C':>10s} | {'UniNoDC/C':>9s} | {'UniFull/C':>9s} | {'coh%':>6s} | {'2s2p_U':>6s} | {'recap':>6s} | {'2p2s_U':>6s} | {'el_U':>6s} | {'coh_U':>7s}")
     res_2e = {}
-    aa_sm_052 = None
-    for rho, w_c, rk, ru, aa_052_maybe in res_2e_all:
-        if aa_052_maybe is not None:
-            aa_sm_052 = aa_052_maybe
-        kin_in_c = (rk["w_inel"] + ru["w_el"]) / w_c
-        kin_tot_c = rk["w_tot"] / w_c
-        u_nodc_c = (ru["w_tot"] - ru["w_recap"]) / w_c
+    aa_sm_keep = {}
+    for rho, w_c, rk, w_kfg, ru, aa_maybe in res_2e_all:
+        if aa_maybe is not None:
+            aa_sm_keep[rho] = aa_maybe
+        kin_ad_c = rk["w_tot"] / w_c
+        kin_fg_c = w_kfg / w_c
+        u_nodc_c = (ru["w_incoh"] - ru["w_recap"]) / w_c
         u_full_c = ru["w_tot"] / w_c
-        res_2e[rho] = (w_c, kin_in_c, kin_tot_c, u_nodc_c, u_full_c, ru)
-        print(f"  {rho:6.4f} | {w_c:6.4f} | {kin_in_c:7.3f} | {kin_tot_c:9.3f} | {u_nodc_c:9.3f} | {u_full_c:9.3f} | "
-              f"{ru['w_2s2p']:6.4f} | {ru['w_recap']:6.4f} | {ru['w_2p2s']:6.4f} | {ru['w_el']:6.4f}")
+        coh_pct = 100.0 * ru["w_coh"] / ru["w_incoh"]
+        res_2e[rho] = (w_c, kin_ad_c, kin_fg_c, u_nodc_c, u_full_c, coh_pct, rk, ru)
+        print(f"  {rho:6.4f} | {w_c:6.4f} | {kin_ad_c:10.3f} | {kin_fg_c:10.3f} | {u_nodc_c:9.3f} | {u_full_c:9.3f} | "
+              f"{coh_pct:+5.2f}% | {ru['w_2s2p']:6.4f} | {ru['w_recap']:6.4f} | {ru['w_2p2s']:6.4f} | {ru['w_el']:6.4f} | {ru['w_coh']:+7.4f}")
 
-    # Quantitative assertions on sawtooth transformation across n=6, 4, 3:
-    jump_n3_kin = (res_2e[0.0520][1] - res_2e[0.0460][1]) / res_2e[0.0460][1]
-    jump_n3_ufull = (res_2e[0.0520][4] - res_2e[0.0445][4]) / res_2e[0.0445][4]
+    # Quantitative assertions on consistent Eq. (2) spikes, coherent interference, and n=3 smoothing:
+    jump_n3_kin_ad = res_2e[0.0520][1] / res_2e[0.0460][1]
+    jump_n3_ufull_052 = (res_2e[0.0520][4] - res_2e[0.0445][4]) / res_2e[0.0445][4]
+    jump_n3_ufull_pk = (max(res_2e[r][4] for r in (0.0460, 0.0520, 0.0640, 0.0800)) - res_2e[0.0445][4]) / res_2e[0.0445][4]
     jump_n3_unodc_thresh = abs(res_2e[0.0460][3] - res_2e[0.0445][3]) / res_2e[0.0445][3]
-    jump_n4_kin = (res_2e[0.0100][1] - res_2e[0.0080][1]) / res_2e[0.0080][1]
+    jump_n4_kin_ad = res_2e[0.0100][1] / res_2e[0.0080][1]
     jump_n4_unodc = (res_2e[0.0100][3] - res_2e[0.0080][3]) / res_2e[0.0080][3]
-    assert jump_n3_kin > 0.35 and abs(jump_n3_ufull) < 0.05 and jump_n3_unodc_thresh < 0.02
-    assert jump_n4_kin > 0.15 and jump_n4_unodc < 0.10
-    assert res_2e[0.0008][2] > 100.0 and res_2e[0.0100][2] > 2.0 and res_2e[0.0520][2] > 2.0  # 1st-DW elastic blowups
+    coh_010 = res_2e[0.0100][5]
+    coh_052 = res_2e[0.0520][5]
+    assert res_2e[0.0008][1] > 1000.0 and res_2e[0.0008][2] < 1.2  # 6g adaptive blowup missed by fixed grid
+    assert res_2e[0.0100][1] > 3.0 and res_2e[0.0100][2] < res_2e[0.0100][1]  # 4d spike attenuated on fixed grid
+    assert jump_n3_kin_ad > 3.0 and abs(jump_n3_ufull_052) < 0.04 and abs(jump_n3_ufull_pk) < 0.04
+    assert jump_n3_unodc_thresh < 0.02 and jump_n4_unodc < 0.10
+    assert -6.5 < coh_010 < -3.5 and -4.5 < coh_052 < -1.5
     assert res_2e[0.4000][4] < 0.55
-    print(f"  --> n=3 sawtooth cliff: Kinney inel +{100*jump_n3_kin:.1f}% (full DW {res_2e[0.0520][2]/res_2e[0.0460][2]:.2f}x) -> "
-          f"Unitary Full +{100*jump_n3_ufull:.1f}% (UniNoDC thresh diff {100*jump_n3_unodc_thresh:.2f}%)")
-    print(f"  --> n=4 sawtooth cliff: Kinney inel +{100*jump_n4_kin:.1f}% (full DW {res_2e[0.0100][2]/res_2e[0.0080][2]:.2f}x) -> "
-          f"UniNoDC +{100*jump_n4_unodc:.1f}% | n=6 elastic DW blowup {res_2e[0.0008][2]:.0f}x eliminated [PASS]")
-    return aa_hi, rpa_ratios[0.400][0], aa_sm_052, res_2e[0.0520][5]["w_tot"]
+    print(f"  --> Consistent O(V^2) Eq. (2) adaptive spikes: {res_2e[0.0008][1]:.0f}x (6g at 0.0008, fixed-grid={res_2e[0.0008][2]:.3f}), "
+          f"{res_2e[0.0100][1]:.2f}x (4d at 0.0100, fixed-grid={res_2e[0.0100][2]:.3f}), "
+          f"{res_2e[0.0520][1]:.2f}x (3d at 0.0520, fixed-grid={res_2e[0.0520][2]:.3f})")
+    print(f"  --> Coherent S11-elastic interference shift: {coh_010:+.2f}% at 0.0100 g/cc (4f/3d overlap), "
+          f"{coh_052:+.2f}% at 0.0520 g/cc (3d/3p overlap)")
+    print(f"  --> n=3 crossover: KinDW_ad {jump_n3_kin_ad:.2f}x ({res_2e[0.0460][1]:.3f}->{res_2e[0.0520][1]:.3f}) -> "
+          f"UniFull smooth ({res_2e[0.0445][4]:.3f}->{res_2e[0.0460][4]:.3f}->{res_2e[0.0520][4]:.3f}->{res_2e[0.0640][4]:.3f}, "
+          f"max rise {100*jump_n3_ufull_pk:+.1f}%; UniNoDC thresh diff {100*jump_n3_unodc_thresh:.2f}%) [PASS]")
+    return aa_hi, rpa_ratios[0.400][0], aa_sm_keep, {0.0100: res_2e[0.0100][7]["w_tot"], 0.0520: res_2e[0.0520][7]["w_tot"]}
 
 
 def run_al_3br_point(aa, T_ev, lmax_e=4, lmax_0=7, n_e1=5, n_e2=7):
@@ -3304,27 +3481,37 @@ def _conv_b3_pw_worker(aa_b3_052):
     return _compute_b3_aa_total_width(aa_b3_052, mode_calc="unitary_bare", lmax_p=14)["w_tot"]
 
 
+def _conv_b3_dcgrid_worker(aa_b3):
+    return _compute_b3_aa_total_width(aa_b3, mode_calc="unitary_bare", lmax_p=11, dc_grid_scale=2)["w_tot"]
+
+
 def _conv_al_worker(aa_al_5ev):
     return run_al_3br_point(aa_al_5ev, 5.0, lmax_e=5, lmax_0=8, n_e1=6, n_e2=8)
 
 
-def check_4_convergence_audit(aa_si_080, aa_b3_hi, rpa_ratio_ref, aa_b3_052, w_b3_052_ref, aa_al_5ev, res_al_5ev, pool=None):
+def check_4_convergence_audit(aa_si_080, aa_b3_hi, rpa_ratio_ref, aa_b3_keep, w_b3_refs, aa_al_5ev, res_al_5ev, pool=None):
     print("\n" + "=" * 78)
-    print("CHECK 4: Numerical Convergence Audit (Radial Grid, Partial Waves, RPA q/R)")
+    print("CHECK 4: Numerical Convergence Audit (Radial Grid, Partial Waves, DC Grid, RPA)")
     print("=" * 78)
     if pool is not None:
         f_si = pool.submit(_conv_si_worker)
         f_rpa = pool.submit(_conv_b3_rpa_worker, aa_b3_hi)
-        f_pw = pool.submit(_conv_b3_pw_worker, aa_b3_052)
+        f_pw = pool.submit(_conv_b3_pw_worker, aa_b3_keep[0.0520])
+        f_dc010 = pool.submit(_conv_b3_dcgrid_worker, aa_b3_keep[0.0100])
+        f_dc052 = pool.submit(_conv_b3_dcgrid_worker, aa_b3_keep[0.0520])
         f_al = pool.submit(_conv_al_worker, aa_al_5ev)
         e3d_420 = f_si.result()
         rpa_fine = f_rpa.result()
         w_fine = f_pw.result()
+        w_dc010_fine = f_dc010.result()
+        w_dc052_fine = f_dc052.result()
         res_fine = f_al.result()
     else:
         e3d_420 = _conv_si_worker()
         rpa_fine = _conv_b3_rpa_worker(aa_b3_hi)
-        w_fine = _conv_b3_pw_worker(aa_b3_052)
+        w_fine = _conv_b3_pw_worker(aa_b3_keep[0.0520])
+        w_dc010_fine = _conv_b3_dcgrid_worker(aa_b3_keep[0.0100])
+        w_dc052_fine = _conv_b3_dcgrid_worker(aa_b3_keep[0.0520])
         res_fine = _conv_al_worker(aa_al_5ev)
 
     e3d_280 = [s["E"] * HA_TO_EV for s in aa_si_080["bound"] if s["n"] == 3 and s["l"] == 2][0]
@@ -3336,9 +3523,15 @@ def check_4_convergence_audit(aa_si_080, aa_b3_hi, rpa_ratio_ref, aa_b3_052, w_b
     assert rpa_diff < 0.015
     print(f"  B III RPA (160/80 vs 220/110) at 0.4 g/cc: {rpa_ratio_ref:.4f} vs {rpa_fine:.4f} (rel diff={100*rpa_diff:.2f}%) [PASS]")
 
-    dw_pw = abs(w_fine - w_b3_052_ref) / w_fine
+    dw_pw = abs(w_fine - w_b3_refs[0.0520]) / w_fine
     assert dw_pw < 0.02
-    print(f"  B III total unitary width (l_max=11 vs 14): {w_b3_052_ref:.4f} vs {w_fine:.4f} eV (rel diff={100*dw_pw:.2f}%) [PASS]")
+    print(f"  B III coherent width (l_max=11 vs 14)    : {w_b3_refs[0.0520]:.4f} vs {w_fine:.4f} eV (rel diff={100*dw_pw:.2f}%) [PASS]")
+
+    d_dc010 = abs(w_dc010_fine - w_b3_refs[0.0100]) / w_dc010_fine
+    d_dc052 = abs(w_dc052_fine - w_b3_refs[0.0520]) / w_dc052_fine
+    assert d_dc010 < 0.005 and d_dc052 < 0.005
+    print(f"  B III coherent DC grid (1x vs 2x pts)    : 0.010={w_b3_refs[0.0100]:.4f}->{w_dc010_fine:.4f} ({100*d_dc010:.2f}%), "
+          f"0.052={w_b3_refs[0.0520]:.4f}->{w_dc052_fine:.4f} ({100*d_dc052:.2f}%) [PASS]")
 
     tau_aa_0, tau_aa_f = AU_TIME_FS / res_al_5ev["G_rpa"], AU_TIME_FS / res_fine["G_rpa"]
     tau_c4_0, tau_c4_f = AU_TIME_FS / res_al_5ev["G_c4"], AU_TIME_FS / res_fine["G_c4"]
@@ -3356,15 +3549,15 @@ if __name__ == "__main__":
         with ProcessPoolExecutor(max_workers=n_workers) as pool:
             check_0_core_identities()
             aa_si_080 = check_1_silicon_crossovers(pool=pool)
-            aa_b3_hi, rpa_ref, aa_b3_052, w_b3_052_ref = check_2_b3_kinney_benchmark(pool=pool)
+            aa_b3_hi, rpa_ref, aa_b3_keep, w_b3_refs = check_2_b3_kinney_benchmark(pool=pool)
             aa_al_5ev, res_al_5ev = check_3_aluminum_3br(pool=pool)
-            check_4_convergence_audit(aa_si_080, aa_b3_hi, rpa_ref, aa_b3_052, w_b3_052_ref, aa_al_5ev, res_al_5ev, pool=pool)
+            check_4_convergence_audit(aa_si_080, aa_b3_hi, rpa_ref, aa_b3_keep, w_b3_refs, aa_al_5ev, res_al_5ev, pool=pool)
     else:
         check_0_core_identities()
         aa_si_080 = check_1_silicon_crossovers(pool=None)
-        aa_b3_hi, rpa_ref, aa_b3_052, w_b3_052_ref = check_2_b3_kinney_benchmark(pool=None)
+        aa_b3_hi, rpa_ref, aa_b3_keep, w_b3_refs = check_2_b3_kinney_benchmark(pool=None)
         aa_al_5ev, res_al_5ev = check_3_aluminum_3br(pool=None)
-        check_4_convergence_audit(aa_si_080, aa_b3_hi, rpa_ref, aa_b3_052, w_b3_052_ref, aa_al_5ev, res_al_5ev, pool=None)
+        check_4_convergence_audit(aa_si_080, aa_b3_hi, rpa_ref, aa_b3_keep, w_b3_refs, aa_al_5ev, res_al_5ev, pool=None)
     print("\n" + "=" * 78)
     print(f"ALL VERIFICATION CHECKS AND ASSERTIONS PASSED in {time.time() - t0:.1f}s")
     print("=" * 78)

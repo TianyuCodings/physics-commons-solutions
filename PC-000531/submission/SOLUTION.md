@@ -2,56 +2,36 @@
 
 ## Result
 
-We establish four verified results—three mathematical results (with algebraic, quadrature, and linear-programming certificates) and one deterministic single-core multi-protocol 3D monodisperse frictionless hard-sphere numerical study ($N=128, 256$; 44/45 = 97.8% certified collectively jammed via harmonic dynamical-matrix spectra)—that constrain quantitative disorder criteria, geometric density bounds, and protocol-dependent jammed densities in three dimensions:
+We prove three mathematical results (algebraic, quadrature, stationary-phase, LP certificates) and run a 3D hard-sphere study ($N=128,256$; 45 packings) across 6 platforms (`P0`–`P5`: baseline, $10^{-14}\text{--}10^{-12}$ perturbations, `maxcor`/`gtol` shifts):
 
-1. **Theorem 1 (7-Orientation Algebraic Null-$Q_1\text{--}Q_6$ FCC Polycrystal and Its Non-Vanishing Global Invariants).**
-   Let $(t_1, t_2, t_3) \approx (0.75038355, 0.17852201, 0.07109444)$ be the three real positive roots of the cubic
-   $$t^3 - t^2 + \frac{1}{5}t - \frac{1}{105} = 0,$$
-   let $\hat{\mathbf{u}} = (\sqrt{t_1}, \sqrt{t_2}, \sqrt{t_3}) \approx (0.86624682, 0.42251865, 0.26663540) \in S^2$, and let $R_0 \in SO(3)$ satisfy $R_0\hat{\mathbf{u}} = \hat{\mathbf{e}}_z$. Then an equal-volume polycrystalline assembly of $M = 7$ macroscopic FCC grains of linear size $L_g \gg \sigma$ with orientations $R_k = R_z(2\pi k / 7) R_0$ ($k = 0,\dots,6$) satisfies in the bulk limit ($L_g/\sigma \to \infty$):
-   $$Q_1 = Q_2 = Q_3 = Q_4 = Q_5 = Q_6 = 0 \quad (\text{verified } < 10^{-14}),$$
-   while attaining volume fraction $\phi(L_g) = \phi_{\text{fcc}} - O(\sigma/L_g) \to \frac{\pi}{3\sqrt{2}} \approx 0.74048049$. However, higher-degree global Steinhardt invariants and global radial translational order remain strictly positive:
-   $$Q_8 = 0.23482691, \qquad Q_{10} = 0.00450044, \qquad Q_{12} = 0.19645177, \qquad T = 1 - O(\sigma/L_g) \to 1,$$
-   where $T$ is the radial translational order metric of Torquato, Truskett & Debenedetti (2000). Thus vanishing of global $Q_1, \dots, Q_6$ does **not** prove that local metrics are mathematically necessary (since global $Q_8, Q_{12}$ and global radial $T$ detect the 7-grain polycrystal); rather, it proves strictly that global Steinhardt invariants up to $\ell = 6$ alone cannot bound jammed density below $\phi_{\text{fcc}}$ and that global $Q_6$ is not equivalent to radial $T$ across all jammed configurations.
+1. **Thm 1 (Null-$Q_1\text{--}Q_6$ FCC Polycrystal).**
+   Let $(t_1,t_2,t_3)\approx(0.7504,0.1785,0.0711)$ solve $t^3-t^2+\frac{1}{5}t-\frac{1}{105}=0$, $\hat{\mathbf{u}}=(\sqrt{t_1},\sqrt{t_2},\sqrt{t_3})$, $R_0\hat{\mathbf{u}}=\hat{\mathbf{e}}_z$. A 7-grain FCC polycrystal ($L_g\gg\sigma$, $R_k=R_z(2\pi k/7)R_0$) gives $\phi\to\phi_{\mathrm{fcc}}=0.74048$ and $Q_1=\dots=Q_6=0$ ($<10^{-14}$), yet keeps global $Q_8=0.2348$, $Q_{10}=0.0045$, $Q_{12}=0.1965$, and radial $T\to 1$ (Torquato et al. 2000). Thus $Q_1\text{--}Q_6$ alone cannot bound $\phi<\phi_{\mathrm{fcc}}$ and $Q_6\not\equiv T$, without proving local metrics mandatory.
 
-2. **Theorem 2 (Corrected Contact-Singularity Asymptotics of Torquato–Zhang–Stillinger's $\tau$ Order Metric Including Nonzero Contact Part $b$).**
-   For any statistically stationary, isotropic 3D jammed monodisperse hard-sphere packing with mean contact number $z_{\text{eff}} = (1 - f_r) z_b > 0$ and non-contact total correlation function $h_{\text{nc}}(x) = g_{2,\text{nc}}(x\sigma) - 1$ ($x = r/\sigma > 1$) satisfying $x h_{\text{nc}} \in L^1(1,\infty) \cap L^2(1,\infty)$ and the near-contact decomposition
-   $$h_{\text{nc}}(x) = c_\alpha (x - 1)^{-\alpha} + r(x) \quad \text{on } (1, 1+\delta), \qquad 0 < \alpha < \frac{1}{2}, \qquad b := \lim_{x \to 1^+} r(x) \in \mathbb{R}:$$
-   - The unregularized order metric $\tau = \sigma^{-3}\int_{\mathbb{R}^3}[g_2(\mathbf{r}) - 1]^2 d\mathbf{r}$ diverges identically ($+\infty$) because of the contact Dirac delta $\frac{z_{\text{eff}}}{24\phi}\delta(x - 1)$, whereas the contact-subtracted metric $\tau_{\text{nc}} = \frac{4\pi}{3} + 4\pi\int_1^\infty x^2 h_{\text{nc}}(x)^2 dx$ is finite strictly because $\alpha < 1/2$ (in 3D jamming, $\alpha = 0.41269$; Charbonneau et al. 2014).
-   - Under a reciprocal-space cutoff $Q = K\sigma$ ($\tau_{\text{trunc}}(K) = \frac{1}{72\phi^2}\int_0^Q q^2 [S(q) - 1]^2 dq$), assuming the Dini condition $\int_1^{1+\delta} \frac{|r(x)-b|}{x-1} dx < \infty$, the contact–non-contact cross term leaves a finite constant $+\frac{\pi z_{\text{eff}} b}{6\phi}$ that combines with the hard-core constant $-\frac{\pi z_{\text{eff}}}{6\phi}$ into $+\frac{\pi z_{\text{eff}}(b - 1)}{6\phi}$. If additionally $r(x) - b = O((x-1)^\eta)$ near $1^+$ with $\eta > 1 - 2\alpha$ and $x h_{\text{nc}}$ has bounded variation on $[1+\delta, \infty)$, then as $Q \to \infty$:
-     $$\tau_{\text{trunc}}(K) = \frac{z_{\text{eff}}^2}{144\,\phi^2}\!\left(Q - \frac{\sin 2Q}{2}\right) + \frac{z_{\text{eff}}\,c_\alpha\,\Gamma(1-\alpha)\sin(\pi\alpha/2)}{3\,\phi\,\alpha}\,Q^\alpha + \tau_{\text{nc}} + \frac{\pi z_{\text{eff}}(b - 1)}{6\phi} - \frac{4c_\alpha^2\Gamma(1-\alpha)^2}{1-2\alpha}\,Q^{-(1-2\alpha)} + o\!\left(Q^{-(1-2\alpha)}\right).$$
-     Verified against numerical quadrature up to $K\sigma = 6400$ for $b = 0$, $b = +1$ (adding $\exp(-4(x-1))$ at $z=6, \phi=0.64$, where $+\frac{\pi z_{\text{eff}} b}{6\phi} = +4.90873852$, cutting the $K\sigma = 6400$ residual from $+4.8106$ to $-0.0981$ with $Q^{-(1-\alpha)}$ decay ratio $2.250$ vs asymptotic $4^{1-\alpha} = 2.257$), $b = -0.5$ ($-2.45436926$), and $b = +2.0$ ($+9.81747704$).
-   - Under real-space Gaussian smoothing of width $\epsilon\sigma$, the leading contact peak scales as $\frac{\sqrt{\pi}}{288\epsilon}\frac{z_{\text{eff}}^2}{\phi^2}$, followed by a singular cross term $\propto \epsilon^{-\alpha}$ and the same midpoint jump constant $+\frac{\pi z_{\text{eff}}(b - 1)}{6\phi}$ (verified numerically at $b = 0$ and $b = 1$).
-   - **Analytic J-line inversion:** At fixed $z_{\text{eff}} = 6$, both leading divergent terms strictly decrease with $\phi$ ($\propto \phi^{-2}$ and $\phi^{-1}$), giving $\tau_{\text{trunc}}(K; 0.64) > \tau_{\text{trunc}}(K; 0.66)$ for all $K\sigma \ge 10$ (verified for both $b=0$ and $b=1$). On real finite-$N$ packings ($N=256$), single-packing $\tau_{\text{Gauss}}(0.0005)$ tracks $\tau_{\text{asym}} = \frac{\sqrt{\pi}}{288\epsilon}(z_{\text{eff}}/\phi)^2$ tightly ($\tau_{\text{Gauss}}/\tau_{\text{asym}} = 1.0643 \pm 0.0044$, $\text{sd} = 0.0160$, Pearson $r = 0.7652$), while the $\sim 1.5\text{--}2\%$ protocol shift between `ohern` and `veto0` sits inside substantial finite-$N$ rattler/quasi-contact spread ($\text{sd} \approx 11\text{--}14$).
+2. **Thm 2 ($C^2$-Contact Asymptotics of $\tau$ & Counterexample).**
+   For isotropic 3D jammed packings ($z_e>0$, $F(x)=xh_{\mathrm{nc}}(x)$) with **(A1)** $F\in L^1\cap L^2(1,\infty)$, **(A2)** $h_{\mathrm{nc}}(x)=a(x)(x-1)^{-\alpha}+r(x)$ on $(1,1+\delta]$ ($\alpha\in(0,1/2)$, $a,r\in C^2([1,1+\delta])$, $c_\alpha=a(1)$, $b=r(1)$), **(A3)** $F\in W^{1,1}(1+\delta/2,\infty)$: $\tau=+\infty$, $\tau_{\mathrm{nc}}<\infty$ iff $\alpha<1/2$, and as $Q=K\sigma\to\infty$,
+   $$\tau_{\mathrm{trunc}}(K)=\frac{z_e^2}{144\phi^2}\!\left(Q-\frac{\sin 2Q}{2}\right)+\frac{z_e c_\alpha\Gamma(1-\alpha)\sin(\pi\alpha/2)}{3\phi\alpha}Q^\alpha+\tau_{\mathrm{nc}}+\frac{\pi z_e(b-1)}{6\phi}-\frac{4c_\alpha^2\Gamma(1-\alpha)^2}{1-2\alpha}Q^{-(1-2\alpha)}+O(Q^{-(1-\alpha)}).$$
+   Verified to $K\sigma=6400$ for $b\in\{0,1,-0.5,2\}$ (ratio $\approx 4^{1-\alpha}=2.257$) and $\tau_{\mathrm{Gauss}}(\epsilon)$. Smoothness is essential: $u^{1/2}\sin(u^{-12})\chi(u)$ meets Hölder ($\eta=0.5$) and Dini bounds yet has Parseval tail $\pi 12^{2/13}Q^{-2/13}\approx 4.604Q^{-2/13}$ ($2/13=0.15385<1-2\alpha=0.17462$, verified to $0.003\%$). At fixed $z_e$, $\tau_{\mathrm{trunc}}(K;\phi_1)>\tau_{\mathrm{trunc}}(K;\phi_2)$ ($\phi_1<\phi_2$) holds for large $K\sigma$, and for $K\sigma\ge 10$ only on tested models ($b\in\{0,1\}$, $A=0.35$, $\beta=\gamma=4$, $z_e=6$).
 
-3. **Theorem 3A (Bernoulli–Markov Voronoi Lune Packing Inequality and Conditional Uncorrelated-Bulk Threshold) & Section 3B (Supplementary Audit of Zaccone 2022 and Crystal Rigidity).**
-   - **Bernoulli Lune Lemma & unconditional packing inequality:** For any stationary $d$-dimensional ($d \ge 2$) hard-sphere packing of diameter $\sigma = 2R$, the open Voronoi-exclusion lune $\Omega_d(u) = B_d(uR\hat{\mathbf{s}}, uR) \setminus B_d(\mathbf{0}, 2R)$ has Euclidean diameter $2\sigma\sqrt{1 - u^{-2}} \le \sigma$ on $[1, 2/\sqrt{3}]$, forcing $N(\Omega_d(u)) \in \{0,1\}$ almost surely and $P_>(u) = 1 - \mathbb{E}[N(\Omega_d(u))]$ with equality on $[1, 2/\sqrt{3}]$. Combining this with Markov's inequality for $u > 2/\sqrt{3}$ gives the zero-free-parameter unconditional inequality
-     $$\frac{1}{\phi} \ge 1 + d\int_1^\infty u^{d-1}\max\!\left(0,\; 1 - z_{\text{eff}} f_{\text{cap},d}(u^{-1}) - d 2^d \phi\int_1^u x^{d-1} f_{\text{cap},d}(x/u)\,g_{2,\text{nc}}(x\sigma)\,dx\right) du.$$
-     For contacts-only packings ($g_{2,\text{nc}} = 0$ on $(1, u_*]$), this yields $\phi \le \frac{\pi}{z\tan(\pi/z)}$ in $d=2$ (recovering $\frac{\pi}{2\sqrt{3}} = 0.906900$ at $z=6$) and $\phi \le \frac{(z-2)^2}{z(z-1)}$ in $d=3$ ($\frac{25}{33} = 0.757576$ at $z=12$, within $2.31\%$ of $\phi_{\text{fcc}}$). On all 7 audited real $N=256$ jammed packings ($\phi_J \in [0.62710, 0.67349]$), the packing-specific bound $\Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}]$ holds with slack $+0.02365$ to $+0.03555$ (Bernoulli Lemma error $\le 0.0024$, ray-casting error $\le 0.0007$).
-   - **Conditional uncorrelated-bulk threshold $\Phi_{\text{BM}}(d)$ (NOT a bound on RCP):** Under the explicit **extra hypothesis** $g_{2,\text{nc}}(x\sigma) \le 1$ on $(1, u_*]$ at $z_{\text{eff}} = 2d$, the inequality reduces to $\phi \le \Phi_{\text{BM}}(d)$, with $\Phi_{\text{BM}}(2) = 0.84758064$, $\Phi_{\text{BM}}(3) = 0.63946286$ ($u_* = 1.296118$), $\Phi_{\text{BM}}(4) = 0.45295170$, $\Phi_{\text{BM}}(5) = 0.30853626$, $\Phi_{\text{BM}}(6) = 0.20507491$. Because real jammed packings exhibit the near-contact power-law divergence $g_{2,\text{nc}}(x\sigma) \sim c_\alpha(x-1)^{-\alpha} \to +\infty$ of Theorem 2, they **violate** $g_{2,\text{nc}} \le 1$ near contact; therefore **$0.63946286$ does not bound random close packing**. Its valid content is the contrapositive: any 3D isostatic ($z_{\text{eff}}=6$) packing with $\phi > 0.63946286$ must have $g_{2,\text{nc}}(r) > 1$ on a set of positive measure inside $(\sigma, 1.296118\sigma]$.
-   - **Supplementary quantitative checks on Zaccone (2022) and crystal subpackings (NOT a resolution of the Zaccone vs. Song–Wang–Makse dispute):** Extending the equation-of-state critique already established by Chen & Ni (`arXiv:2201.06129`) to 10-term virial Padé approximants of Clisby & McCoy (2006) shifts Zaccone's FCC-calibrated root upward from $0.658963$ (PY virial) to $0.675344$ (Padé $[4/4]$), $0.677377$ (Carnahan–Starling), $0.680860$ (PY compressibility), $0.687440$ (Padé $[5/3]$), and $0.693446$ (Padé $[3/5]$). Along strictly jammed isolated-vacancy FCC branches anchored at Zaccone's own $z=12$ FCC reference state, $d\phi/dz|_{12} = \phi_{\text{fcc}}/12 = 0.061707$ is $6.98\times$ steeper than Zaccone-PY ($0.008845$) and $8.97\times$ steeper than Zaccone-CS ($0.006878$). We emphasize that diluted crystals are **not** random packings (so they do not refute an amorphous-only theory), and that Song, Wang & Makse (2008; `arXiv:0808.2196` Sec. 4.1) explicitly restrict their geometrical coordination number to $z \le 6$ (so $z > 6$ crystals lie outside their domain).
+3. **Thm 3A (Voronoi Bound) & Sec 3B (EOS Audit).**
+   The Bernoulli Lune Lemma ($\mathrm{diam}(\Omega_d)\le\sigma$ on $[1,2/\sqrt{3}]$) proves $\phi\le\Phi_{\mathrm{BM}}[z_e,g_{2,\mathrm{nc}}]$ (Thue–Tóth in $d=2$; $\frac{(z-2)^2}{z(z-1)}$ in $d=3$). Conditional $\Phi_{\mathrm{BM}}(3)=0.63946$ needs $g_{2,\mathrm{nc}}\le 1$ (violated by Thm 2) and does **not** bound RCP. Sec 3B adds $B_2\text{--}B_{10}$ Padé roots ($0.6753\text{--}0.6934$) and LP crystal checks to Chen & Ni (`2201.06129`).
 
-4. **Deterministic Single-Core Multi-Protocol 3D Hard-Sphere Ensemble ($N = 128, 256$; 45 Packings, 44/45 Certified Collectively Jammed).**
-   Across four protocols—O'Hern rapid athermal quench (`ohern`), Biased Random Organization (`bro015`), crystallinity-vetoed thermal annealing (`veto0`), and seeded partial-crystal annealing (`pcryst`)—run deterministically in a single process with explicit reporting of sample standard deviation (`sd`) and standard error of the mean (`SEM`):
-   - **Intensive amorphous protocol separation ($f_{\text{cr7}} \le 0.01$ and certified collectively jammed):**
-     - $N = 128$: `ohern` $= 0.63108 \pm 0.00084$ ($\text{sd} = 0.00253$, $n=9$) vs `veto0` $= 0.63646 \pm 0.00069$ ($\text{sd} = 0.00207$, $n=9$), giving $\Delta\phi = +0.00538 \pm 0.00109$ ($4.9\sigma$). (`bro015_128` $= 0.62901 \pm 0.00134$, $\text{sd} = 0.00328$, $n=6$.)
-     - $N = 256$: `ohern` $= 0.63184 \pm 0.00150$ ($\text{sd} = 0.00397$, $n=7$) vs `veto0` $= 0.63921 \pm 0.00037$ ($\text{sd} = 0.00090$, $n=6$), giving $\Delta\phi = +0.00737 \pm 0.00154$ ($4.8\sigma$).
-     - Cross-platform $10^{-14}$ coordinate-perturbation stress testing confirms that individual chaotic L-BFGS-B trajectories switch inherent-structure basins (explaining why tiny $n=4$ ensembles fluctuate across CPUs/BLAS builds), while the positive `veto0 - ohern` separation remains stable ($+0.00573 \pm 0.00124$ at $N=128$, $+0.00527 \pm 0.00163$ at $N=256$) and total collective jamming remains $44/45$ ($97.8\%$).
-   - **Seeded defective partial crystals (`pcryst_256`):** Three certified collectively jammed packings at $f_{\text{cr7}} = 0.7383, 0.8750, 0.9453$ reach $\phi_J = 0.65789, 0.66442, 0.67349$, all obeying the ideal two-phase mixing upper bound $\phi_{\text{mix}}(f_{\text{cr7}})$ while remaining isostatic ($z_b = 6.008$).
+4. **Cross-Platform Ranges (`P0`–`P5`, 45 Packings).**
+   Jamming $95.6\text{--}100\%$ (`43–45/45`); for $f_{\mathrm{cr7}}\le 0.01$, `veto0-ohern` is $+0.0030\text{--}0.0066$ ($1.9\text{--}3.7\sigma$, $N=128$) and $+0.0043\text{--}0.0066$ ($2.5\text{--}4.2\sigma$, $N=256$; `veto0` $[0.6380,0.6383]$); rotated `pcryst_256` stay isostatic ($z_b\le 6.05$, 0 FCC) below $\phi_{\mathrm{mix}}$ ($f_{\mathrm{cr7}}\in[0.27,0.96]$, $\phi_J\in[0.6375,0.6751]$); $\tau_{\mathrm{Gauss}}/\tau_{\mathrm{asym}}\in[1.058,1.071]$; $\phi_J<\Phi_{\mathrm{BM}}$ (slack $+0.030\text{--}0.038$).
 
 ## Claim
 
 partial result
 
-Specifically, we establish: (i) an algebraic 7-orientation FCC polycrystal that annihilates global $Q_1\text{--}Q_6$ while leaving global $Q_8 \approx 0.235$, $Q_{12} \approx 0.196$, and radial $T \to 1$ positive; (ii) the corrected contact-singularity asymptotic expansion of regularized $\tau$ including the contact-limit constant $+\frac{\pi z_{\text{eff}}(b-1)}{6\phi}$ under explicit regularity assumptions on $h_{\text{nc}}$; (iii) a parameter-free $d$-dimensional Bernoulli–Markov Voronoi lune packing inequality $\phi \le \Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}]$ (together with its conditional uncorrelated-bulk threshold $\Phi_{\text{BM}}(3) = 0.63946286$ under $g_{2,\text{nc}} \le 1$, which real jammed packings violate near contact); and (iv) certified finite-size ($N=128, 256$) multi-protocol density statistics with explicit spread and cross-platform stability checks under an intensive local crystallinity threshold. A thermodynamic-limit ($N \to \infty$) derivation of the amorphous jammed density supremum and a complete basin classification across all preparation protocols remain open.
+Specifically, we prove: (i) an algebraic 7-orientation FCC polycrystal annihilating global $Q_1\text{--}Q_6$ while preserving global $Q_8\approx 0.235$, $Q_{12}\approx 0.196$, and radial $T\to 1$; (ii) the rigorous $C^2$-contact asymptotic expansion of $\tau_{\text{trunc}}(K)$ and $\tau_{\text{Gauss}}(\epsilon)$ with sharp $O(Q^{-(1-\alpha)})$ remainder, the explicit $u^{1/2}\sin(u^{-12})$ counterexample proving derivative regularity is needed, and model-specific $K\sigma\ge 10$ fixed-$z$ ordering; (iii) a parameter-free $d$-dimensional Bernoulli–Markov Voronoi lune inequality $\phi\le\Phi_{\text{BM}}[z_{\text{eff}},g_{2,\text{nc}}]$ (clarifying that its conditional $g_{2,\text{nc}}\le 1$ value $0.63946286$ does not bound RCP); and (iv) cross-platform-stable finite-$N$ ($N=128,256$) multi-protocol density ranges under an intensive local crystallinity criterion. A thermodynamic-limit ($N\to\infty$) derivation of the amorphous jammed density supremum remains open.
 
 ## Which open part
 
-Physics Commons problem PC-531 asks whether $\phi \approx 0.64$ for 3D frictionless hard spheres can be derived from a reproducible quantitative criterion for disorder and jamming, what partial crystalline order must be specified, and for which preparation protocols the same density emerges (connecting Torquato, Truskett & Debenedetti 2000; Jin & Yoshino 2021; Zaccone 2022; Song, Wang & Makse 2008; and Wilken et al. 2023). Our revised results address four narrower, concrete pieces of that problem:
+PC-531 asks whether $\phi\approx 0.64$ for 3D frictionless hard spheres follows from a quantitative disorder-and-jamming criterion, what partial crystallinity must be specified, and when protocols agree (Torquato et al. 2000; Jin & Yoshino 2021; Zaccone 2022). We address four pieces:
 
-1. **Precision on order-metric failure modes (Theorems 1 and 2):** Theorem 1 shows precisely what global Steinhardt invariants up to $\ell = 6$ miss (macroscopic 7-grain FCC polycrystals at $\phi \to \phi_{\text{fcc}}$) while distinguishing what higher-degree global invariants ($Q_8, Q_{12}$) and global radial order ($T$) still detect. Theorem 2 establishes the precise divergence and contact-jump asymptotics of Fourier-truncated and Gaussian-smoothed $\tau$ on jammed packings, showing why contact subtraction ($\tau_{\text{nc}}$) is needed for a finite pair-correlation metric and why fixed-$z$ regularized $\tau$ inverts density ordering along the isostatic J-line.
-2. **Rigorous Voronoi-lune inequality linking contacts, short-range $g_{2,\text{nc}}$, and $\phi$ (Theorem 3A):** Replaces uncontrolled mean-field factorization in Voronoi-volume approaches with a rigorous $d$-dimensional packing inequality $\phi \le \Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}]$ (exact on $[1, 2/\sqrt{3}]$ via the Bernoulli Lune Lemma), while clarifying that the uncorrelated-bulk reference value $0.63946286$ is conditional on $g_{2,\text{nc}} \le 1$ and does not bound real RCP packings because of the quasi-contact singularity.
-3. **Quantitative context for EOS dependence in Zaccone's FCC-anchored relation (Section 3B):** Supplements the published critiques of Chen & Ni (`arXiv:2201.06129`), Charbonneau & Morse (`arXiv:2201.07629`), Blumenfeld (`arXiv:2201.10550`), and Kranz (`arXiv:2204.13901`) with 10-term virial Padé evaluations and exact isolated-vacancy FCC slopes at $z = 12$, while explicitly respecting the $z \le 6$ domain restriction of Song, Wang & Makse (2008) and the distinction between diluted crystals and random packings.
-4. **Finite-size protocol separation and spread under intensive local disorder constraints (Part 4):** Shows that thermodynamic-limit amorphous criteria must be intensive ($f_{\text{cr7}} \le \delta$ rather than $N_{\text{cryst}} = 0$), quantifies finite-$N$ ensemble means and spreads across rapid-quench, BRO, crystallinity-vetoed annealing, and seeded partial-crystal protocols, and characterizes the cross-platform numerical sensitivity of chaotic soft-sphere minimization.
+1. **Order-metric scopes (Thms 1–2):** Thm 1 shows global $Q_1\text{--}Q_6$ miss 7-grain FCC polycrystals ($\phi\to\phi_{\mathrm{fcc}}$) while global $Q_8, Q_{12}$ and radial $T\to 1$ detect them ($Q_6\not\equiv T$, without proving local metrics mandatory). Thm 2 proves $C^2$-contact asymptotics of regularized $\tau$, shows via $u^{1/2}\sin(u^{-12})$ why Hölder/Dini regularity fails in Parseval tails, and isolates finite $\tau_{\mathrm{nc}}$.
+2. **Voronoi-lune bound (Thm 3A):** Proves $\phi\le\Phi_{\mathrm{BM}}[z_e,g_{2,\mathrm{nc}}]$ while clarifying $\Phi_{\mathrm{BM}}(3)=0.63946$ assumes $g_{2,\mathrm{nc}}\le 1$ and does not bound RCP.
+3. **EOS & crystal checks (Sec 3B):** Extends Chen & Ni (`2201.06129`) on Zaccone (2022) to $B_2\text{--}B_{10}$ Padé EOSs and LP crystal-rigidity checks, respecting Song–Wang–Makse's $z\le 6$ domain.
+4. **Cross-platform protocol ranges (Part 4):** Establishes 6-platform density ranges for O'Hern, BRO, crystal-vetoed annealing, and rotated-seed partial crystals under $f_{\mathrm{cr7}}\le 0.01$.
 
 ## Derivation
 
@@ -70,58 +50,98 @@ Writing $t_i = u_i^2$, $e_1 = \sum t_i = 1$, $e_2 = t_1 t_2 + t_2 t_3 + t_3 t_1$
 By Vieta's formulas, $t_1, t_2, t_3$ are the roots of $t^3 - t^2 + \frac{1}{5}t - \frac{1}{105} = 0$, whose discriminant $\Delta = \frac{32}{18375} > 0$ and alternating coefficients guarantee three real positive roots $(0.75038355, 0.17852201, 0.07109444)$. Hence $Q_1 = \dots = Q_6 = 0$ identically in the bulk limit $L_g/\sigma \to \infty$, while $\phi(L_g) = \phi_{\text{fcc}} - O(\sigma/L_g) \to \frac{\pi}{3\sqrt{2}} \approx 0.74048049$.
 
 **Non-vanishing global invariants ($Q_8, Q_{12}$, and $T$):**
-- For $\ell \ge 7$, both $m = 0$ and $m = \pm 7$ survive the 7-fold cyclic average, and $\hat{\mathbf{u}}$ does not annihilate the $\ell = 8, 10, 12$ cubic harmonics. Direct evaluation gives $Q_8 = 0.23482691$ (single FCC: $0.40391456$), $Q_{10} = 0.00450044$ (single FCC: $0.01285704$), and $Q_{12} = 0.19645177$ (single FCC: $0.60008302$), while odd $\ell = 7, 9, 11$ remain $0$ by inversion symmetry.
-- Torquato, Truskett & Debenedetti (2000, Eq. 2) also defined the global radial translational order parameter
+- For $\ell \ge 7$, both $m = 0$ and $m = \pm 7$ survive the 7-fold cyclic average, and $\hat{\mathbf{u}}$ does not annihilate the $\ell = 8, 10, 12$ cubic harmonics: $Q_8 = 0.23482691$ (single FCC: $0.40391456$), $Q_{10} = 0.00450044$ (single FCC: $0.01285704$), and $Q_{12} = 0.19645177$ (single FCC: $0.60008302$), while odd $\ell = 7, 9, 11$ remain $0$ by inversion symmetry.
+- Torquato, Truskett & Debenedetti (2000, Eq. 2) also used the global radial translational order parameter
   $$T = \left|\frac{\sum_{i=1}^{N_C} (n_i - n_i^{\text{ideal}})}{\sum_{i=1}^{N_C} (n_i^{\text{FCC}} - n_i^{\text{ideal}})}\right|,$$
-  with $N_C = 7$ spherical shells of width $\delta = 0.196\sigma$ around the first 7 FCC shell radii $r_i/\sigma \in \{1, \sqrt{2}, \sqrt{3}, 2, \sqrt{5}, \sqrt{6}, \sqrt{7}\}$ (denominator $\sum_{i=1}^7 (n_i^{\text{FCC}} - n_i^{\text{ideal}}) = 36.3918$ at $\phi = \phi_{\text{fcc}}$). Because radial pair distances are strictly rotation-invariant, every sphere in the interior of any rotated FCC grain at distance $> \sqrt{7}\sigma$ from a grain boundary has $n_i = n_i^{\text{FCC}}$ for all $i = 1,\dots,7$, whence $T = 1 - O(\sigma/L_g) \to 1$ for the 7-grain polycrystal (and indeed for any macroscopic FCC polycrystal, even an isotropic random-orientation polycrystal with $Q_\ell = 0$ for all $\ell \ge 1$). Therefore $Q_1=\dots=Q_6=0$ does not show that local metrics are necessary; it demonstrates that global $Q_1\text{--}Q_6$ alone are insufficient and are not equivalent to $T$. $\square$
+  with $N_C = 7$ spherical shells of width $\delta = 0.196\sigma$ around the first 7 FCC shell radii (denominator $36.3918$ at $\phi_{\text{fcc}}$). Because radial pair distances are strictly rotation-invariant, every sphere in the interior of any rotated FCC grain at distance $> \sqrt{7}\sigma$ from a grain boundary has $n_i = n_i^{\text{FCC}}$, giving $T = 1 - O(\sigma/L_g) \to 1$. Hence vanishing of global $Q_1\text{--}Q_6$ does **not** prove local metrics are required; it proves strictly that global $Q_1\text{--}Q_6$ alone cannot bound density below $\phi_{\text{fcc}}$ and that $Q_6$ and $T$ are not equivalent across all jammed states. $\square$
 
 ---
 
-### 2. Proof of Corrected Theorem 2 (Dirichlet-Kernel Derivation Including Finite Contact Limit $b$)
+### 2. Rigorous Proof of Corrected Theorem 2 ($C^2$ Contact Regularity, Explicit Boundary Terms, Counterexample, and Ordering Scope)
 
 In $d = 3$ dimensions, the pair-correlation order metric of Torquato, Zhang & Stillinger (2015, *Phys. Rev. X* **5**, 021020, Sec. VII.C, Eqs. 80–81) is
 $$\tau \equiv \frac{1}{\sigma^3}\int_{\mathbb{R}^3} [g_2(\mathbf{r}) - 1]^2\, d\mathbf{r} = \frac{1}{(2\pi)^3 \rho^2 \sigma^3}\int_{\mathbb{R}^3} [S(\mathbf{k}) - 1]^2\, d\mathbf{k}, \qquad \rho\sigma^3 = \frac{6\phi}{\pi}.$$
-For an isotropic jammed monodisperse hard-sphere packing, decompose $h(x) = g_2(x\sigma) - 1$ ($x = r/\sigma$) into hard core, contact shell, and non-contact pairs:
-$$h(x) = -\mathbf{1}_{[0,1)}(x) + \frac{z_{\text{eff}}}{24\phi}\delta(x - 1) + h_{\text{nc}}(x)\mathbf{1}_{(1,\infty)}(x).$$
-Correspondingly, $S(q) - 1 = \Delta S_{\text{core}}(q) + \Delta S_{\text{con}}(q) + \Delta S_{\text{nc}}(q)$ ($q = k\sigma$), with
-$$\Delta S_{\text{core}}(q) = -24\phi\frac{\sin q - q\cos q}{q^3}, \qquad \Delta S_{\text{con}}(q) = z_{\text{eff}}\frac{\sin q}{q}, \qquad \Delta S_{\text{nc}}(q) = \frac{24\phi}{q}\int_1^\infty x h_{\text{nc}}(x)\sin(qx)\,dx.$$
+For an isotropic jammed monodisperse hard-sphere packing, write $x = r/\sigma$, $q = k\sigma$, $F(x) := x h_{\text{nc}}(x)$, and decompose
+$$h(x) = -\mathbf{1}_{[0,1)}(x) + \frac{z_{\text{eff}}}{24\phi}\delta(x - 1) + h_{\text{nc}}(x)\mathbf{1}_{(1,\infty)}(x),$$
+giving $S(q) - 1 = \Delta S_{\text{core}}(q) + \Delta S_{\text{con}}(q) + \Delta S_{\text{nc}}(q)$ with
+$$\Delta S_{\text{core}}(q) = -24\phi\frac{\sin q - q\cos q}{q^3}, \qquad \Delta S_{\text{con}}(q) = z_{\text{eff}}\frac{\sin q}{q}, \qquad \Delta S_{\text{nc}}(q) = \frac{24\phi}{q}\int_1^\infty F(x)\sin(qx)\,dx.$$
 
-**Regularity assumptions on $h_{\text{nc}}$:**
-1. *(Global integrability)* $x h_{\text{nc}}(x) \in L^1(1,\infty) \cap L^2(1,\infty)$, ensuring $\Delta S_{\text{nc}}(q)$ exists as a classical integral and $\tau_{\text{nc}} = \frac{4\pi}{3} + 4\pi\int_1^\infty x^2 h_{\text{nc}}(x)^2 dx < \infty$.
-2. *(Near-contact singular + regular decomposition)* On $(1, 1+\delta)$ for some $\delta > 0$,
-   $$h_{\text{nc}}(x) = c_\alpha (x - 1)^{-\alpha} + r(x), \qquad 0 < \alpha < \frac{1}{2}, \qquad b := \lim_{x \to 1^+} r(x) \in \mathbb{R}.$$
-3. *(Contact regularity)*
-   - **(R1 — Dini condition for $O(1)$ convergence):** $\int_1^{1+\delta} \frac{|r(x) - b|}{x - 1}\,dx < \infty$.
-   - **(R2 — Hölder/BV regularity for resolving the $Q^{-(1-2\alpha)}$ tail):** $r(x) - b = O((x - 1)^\eta)$ as $x \to 1^+$ for some $\eta > 1 - 2\alpha$ (e.g., any $C^1$ regular term with $\eta = 1$, or a damped power-law factor $A(x-1)^{-\alpha}(e^{-\beta(x-1)} - 1)$ with $\eta = 1 - \alpha > 1 - 2\alpha$) and $x h_{\text{nc}}$ has bounded variation on $[1+\delta, \infty)$.
+#### 2.1 Regularity Hypotheses (A1)–(A3)
+We assume:
+- **(A1) Global integrability:** $F(x) = x h_{\text{nc}}(x) \in L^1(1,\infty) \cap L^2(1,\infty)$. (Since $x \ge 1$, $h_{\text{nc}} \in L^1 \cap L^2$ and $\tau_{\text{nc}} = \frac{4\pi}{3} + 4\pi\int_1^\infty F(x)^2\,dx < \infty$.)
+- **(A2) Near-contact $C^2$ decomposition:** There exist $\delta > 0$, $\alpha \in (0, 1/2)$, and functions $a, r \in C^2([1, 1+\delta])$ such that
+  $$h_{\text{nc}}(x) = a(x)(x - 1)^{-\alpha} + r(x) \qquad \text{for all } x \in (1, 1+\delta],$$
+  with $c_\alpha := a(1)$ and $b := r(1)$. *(Remark: setting $a(x)\equiv c_\alpha$ yields $h_{\text{nc}}(x)=c_\alpha(x-1)^{-\alpha}+r(x)$ with $r\in C^2([1,1+\delta])$, while allowing $a \in C^2([1, 1+\delta])$ simultaneously covers exponentially damped physical models $A(x-1)^{-\alpha}e^{-\beta(x-1)} + b e^{-\gamma(x-1)}$, whose naive remainder $A(x-1)^{-\alpha}(e^{-\beta(x-1)}-1) \sim -A\beta(x-1)^{1-\alpha}$ is not $C^1$ at $x=1$.)*
+- **(A3) Far-field Sobolev regularity:** $F \in W^{1,1}(1+\delta/2, \infty)$, i.e., $F$ is locally absolutely continuous on $[1+\delta/2, \infty)$ with $F, F' \in L^1(1+\delta/2, \infty)$ (which implies $\lim_{x\to\infty} F(x) = 0$).
 
-Now expand $\tau_{\text{trunc}}(K) = \frac{1}{72\phi^2}\int_0^Q q^2 [\Delta S_{\text{core}} + \Delta S_{\text{con}} + \Delta S_{\text{nc}}]^2 dq$ ($Q = K\sigma$) into four parts:
+Choose a smooth partition cutoff $\chi \in C^\infty([1, \infty))$ with $0 \le \chi \le 1$, $\chi \equiv 1$ on $[1, 1+\delta/2]$, and $\chi \equiv 0$ on $[1+\delta, \infty)$. Split $F = F_{\text{loc}} + F_{\text{far}}$ where $F_{\text{loc}} := \chi F$ and $F_{\text{far}} := (1-\chi) F$. Then:
+1. $F_{\text{far}} \in W^{1,1}(1+\delta/2, \infty)$ with $F_{\text{far}}(1+\delta/2) = 0$ and $\lim_{x\to\infty} F_{\text{far}}(x) = 0$.
+2. With $u = x - 1 \in (0, \delta]$, $F_{\text{loc}}(1+u) = \tilde{a}(u) u^{-\alpha} + \tilde{r}(u)$, where $\tilde{a}(u) := (1+u)\chi(1+u)a(1+u)$ and $\tilde{r}(u) := (1+u)\chi(1+u)r(1+u)$ both belong to $C^2([0, \delta])$, satisfy $\tilde{a}(0) = c_\alpha$ and $\tilde{r}(0) = b$, and vanish together with their first two derivatives at $u = \delta$ ($\tilde{a}(\delta)=\tilde{a}'(\delta)=\tilde{a}''(\delta)=\tilde{r}(\delta)=\tilde{r}'(\delta)=\tilde{r}''(\delta)=0$).
 
-1. **Contact–contact ($\tau_{cc}$):** Exact for all $Q > 0$,
+#### 2.2 Step-by-Step Proof of $\tau_{\text{trunc}}(K)$ ($Q = K\sigma$)
+Expand $\tau_{\text{trunc}}(K) = \frac{1}{72\phi^2}\int_0^Q q^2[\Delta S_{\text{core}} + \Delta S_{\text{con}} + \Delta S_{\text{nc}}]^2 dq = \tau_{cc} + \tau_{c,\text{core}} + \tau_{c,\text{nc}} + \tau_{\text{reg}}$:
+
+1. **Step 1 ($\tau_{cc}$):** Exact for all $Q > 0$:
    $$\tau_{cc}(Q) = \frac{z_{\text{eff}}^2}{72\phi^2}\int_0^Q \sin^2 q\,dq = \frac{z_{\text{eff}}^2}{144\phi^2}\!\left(Q - \frac{\sin 2Q}{2}\right).$$
 
-2. **Contact–core ($\tau_{c,\text{core}}$):** Using $\int_0^Q \sin q \sin(qx)\,dq = \frac{1}{2}\!\left[\frac{\sin(Q(1-x))}{1-x} - \frac{\sin(Q(1+x))}{1+x}\right]$,
+2. **Step 2 ($\tau_{c,\text{core}}$):** Using $\int_0^Q \sin q \sin(qx)\,dq = \frac{1}{2}\!\left[\frac{\sin(Q(1-x))}{1-x} - \frac{\sin(Q(1+x))}{1+x}\right]$,
    $$\tau_{c,\text{core}}(Q) = -\frac{z_{\text{eff}}}{3\phi}\int_0^1 x\left[\frac{\sin(Q(1-x))}{1-x} - \frac{\sin(Q(1+x))}{1+x}\right]dx = -\frac{\pi z_{\text{eff}}}{6\phi} + O(Q^{-1}),$$
-   since $\int_0^1 \frac{\sin(Qu)}{u}\,du = \operatorname{Si}(Q) = \frac{\pi}{2} + O(Q^{-1})$ while the remaining integrals are $O(Q^{-1})$.
+   since $\int_0^1 (1-u)\frac{\sin(Qu)}{u}\,du = \operatorname{Si}(Q) - \frac{1-\cos Q}{Q} = \frac{\pi}{2} + O(Q^{-1})$ and $\frac{x}{1+x}\in C^1([0,1])$ gives $O(Q^{-1})$ by one integration by parts (IBP).
 
-3. **Contact–non-contact ($\tau_{c,\text{nc}}$) — exact Dirichlet-kernel treatment of $b$:** Since $x h_{\text{nc}} \in L^1(1,\infty)$, Fubini's theorem holds for every finite $Q > 0$:
-   $$\tau_{c,\text{nc}}(Q) = \frac{2}{72\phi^2}\int_0^Q q^2\left(z_{\text{eff}}\frac{\sin q}{q}\right)\left(\frac{24\phi}{q}\int_1^\infty x h_{\text{nc}}(x)\sin(qx)\,dx\right)dq = \frac{z_{\text{eff}}}{3\phi}\int_1^\infty x h_{\text{nc}}(x)\left[\frac{\sin(Q(x-1))}{x-1} - \frac{\sin(Q(x+1))}{x+1}\right]dx.$$
-   The $(x+1)$ term satisfies $\frac{x|h_{\text{nc}}(x)|}{x+1} \le |h_{\text{nc}}(x)| \in L^1(1,\infty)$ and vanishes as $o(1)$ by the Riemann–Lebesgue lemma (and as $O(Q^{-(1-\alpha)})$ under R2). Splitting the $(x-1)$ integral at $1+\delta$:
-   - On $[1+\delta, \infty)$, $\frac{x h_{\text{nc}}(x)}{x-1} \in L^1(1+\delta,\infty)$, so $\int_{1+\delta}^\infty \frac{x h_{\text{nc}}(x)}{x-1}\sin(Q(x-1))\,dx = o(1)$ by Riemann–Lebesgue (and $O(Q^{-1})$ under R2).
-   - On $(1, 1+\delta)$, set $u = x - 1 \in (0,\delta)$ and decompose
-     $$x h_{\text{nc}}(x) = (1+u)\left[c_\alpha u^{-\alpha} + r(1+u)\right] = c_\alpha u^{-\alpha} + b + w(u), \qquad w(u) := c_\alpha u^{1-\alpha} + u r(1+u) + [r(1+u) - b].$$
-     Integrating each of the three pieces against $\frac{\sin(Qu)}{u}$ on $(0,\delta)$:
-     - *Singular part:* $\int_0^\delta c_\alpha u^{-1-\alpha}\sin(Qu)\,du = c_\alpha Q^\alpha \left[\int_0^\infty t^{-1-\alpha}\sin t\,dt - \int_{Q\delta}^\infty t^{-1-\alpha}\sin t\,dt\right] = c_\alpha\frac{\Gamma(1-\alpha)\sin(\pi\alpha/2)}{\alpha}\,Q^\alpha + O(Q^{-1})$ (integration by parts shows the tail is $O((Q\delta)^{-1-\alpha})$, so multiplying by $Q^\alpha$ leaves **no** $O(1)$ constant!).
-     - *Finite contact limit $b$:* $\int_0^\delta b\frac{\sin(Qu)}{u}\,du = b\,\operatorname{Si}(Q\delta) = \frac{\pi}{2}b + O(Q^{-1})$, which multiplied by $\frac{z_{\text{eff}}}{3\phi}$ gives the exact constant
-       $$+\frac{\pi z_{\text{eff}} b}{6\phi} + O(Q^{-1}).$$
-     - *Remainder $w(u)/u$:* Because $\alpha < 1$, $r$ is bounded near $1^+$, and R1 gives $\frac{r(1+u)-b}{u} \in L^1(0,\delta)$, we have $w(u)/u \in L^1(0,\delta)$, so $\int_0^\delta \frac{w(u)}{u}\sin(Qu)\,du = o(1)$ by Riemann–Lebesgue. Under R2, $w(u)/u = c_\alpha u^{-\alpha} + O(u^{\min(\eta-1, 0)})$, so the integral decays as $O(Q^{-\min(\eta, 1-\alpha)}) = o(Q^{-(1-2\alpha)})$.
+3. **Step 3 ($\tau_{c,\text{nc}}$):** By (A1), $F \in L^1(1,\infty)$, so Fubini's theorem holds for every finite $Q > 0$:
+   $$\tau_{c,\text{nc}}(Q) = \frac{z_{\text{eff}}}{3\phi}\int_1^\infty F(x)\left[\frac{\sin(Q(x-1))}{x-1} - \frac{\sin(Q(x+1))}{x+1}\right]dx.$$
+   - *Far-field $F_{\text{far}}$:* On $[1+\delta/2,\infty)$, $G_\pm(x) := \frac{F_{\text{far}}(x)}{x\pm 1} \in W^{1,1}(1+\delta/2,\infty)$ with $G_\pm(1+\delta/2) = \lim_{x\to\infty} G_\pm(x) = 0$. One IBP gives $\left|\int_{1+\delta/2}^\infty G_\pm(x)\sin(Q(x\pm 1))\,dx\right| \le Q^{-1}\|G_\pm'\|_{L^1} = O(Q^{-1})$.
+   - *Near-contact $(x+1)$ part:* On $[0,\delta]$, $\frac{\tilde{r}(u)}{2+u} \in C^1([0,\delta])$ vanishes at $\delta$, giving $O(Q^{-1})$ by one IBP. For $A_+(u) := \frac{\tilde{a}(u)}{2+u} \in C^1([0,\delta])$, split $A_+(u) = A_+(0) + [A_+(u) - A_+(0)]$. The constant part gives $A_+(0)Q^{-(1-\alpha)}\int_0^{Q\delta} t^{-\alpha}\sin(2Q+t)\,dt = O(Q^{-(1-\alpha)})$ (since $\int_0^M t^{-\alpha}\cos t\,dt$ and $\int_0^M t^{-\alpha}\sin t\,dt$ are uniformly bounded for $0<\alpha<1$). The remainder $g_+(u) := [A_+(u) - A_+(0)]u^{-\alpha}$ satisfies $g_+(0)=0$ and $|g_+'(u)| \le (1+\alpha)\|A_+'\|_\infty u^{-\alpha} \in L^1(0,\delta)$, so $g_+ \in W^{1,1}(0,\delta)$ and one IBP yields $O(Q^{-1})$.
+   - *Near-contact $(x-1)$ part:* Write $\tilde{a}(u) = c_\alpha + \psi_a(u)$ and $\tilde{r}(u) = b + \psi_r(u)$ with $\psi_a, \psi_r \in C^2([0,\delta])$ and $\psi_a(0) = \psi_r(0) = 0$. By Taylor's theorem with integral remainder, the difference quotients
+     $$q_a(u) := \frac{\psi_a(u)}{u} = \int_0^1 \psi_a'(su)\,ds, \qquad q_r(u) := \frac{\psi_r(u)}{u} = \int_0^1 \psi_r'(su)\,ds$$
+     belong to **$C^1([0,\delta])$** with continuous derivatives $q_{a,r}'(u) = \int_0^1 s\,\psi_{a,r}''(su)\,ds$. Integrating $\frac{F_{\text{loc}}(1+u)}{u}\sin(Qu)$ term-by-term on $(0,\delta)$:
+     - $c_\alpha\int_0^\delta u^{-1-\alpha}\sin(Qu)\,du = c_\alpha Q^\alpha\!\left[\int_0^\infty t^{-1-\alpha}\sin t\,dt - \int_{Q\delta}^\infty t^{-1-\alpha}\sin t\,dt\right] = c_\alpha\frac{\Gamma(1-\alpha)\sin(\pi\alpha/2)}{\alpha}Q^\alpha + O(Q^{-1})$ (one IBP bounds the tail by $O((Q\delta)^{-1-\alpha})$, so multiplying by $Q^\alpha$ leaves $O(Q^{-1})$ and zero $O(1)$ constant);
+     - $b\int_0^\delta \frac{\sin(Qu)}{u}\,du = b\,\operatorname{Si}(Q\delta) = \frac{\pi}{2}b + O(Q^{-1})$, which multiplied by $\frac{z_{\text{eff}}}{3\phi}$ gives $+\frac{\pi z_{\text{eff}} b}{6\phi} + O(Q^{-1})$;
+     - $\int_0^\delta q_a(u) u^{-\alpha}\sin(Qu)\,du = q_a(0)\int_0^\delta u^{-\alpha}\sin(Qu)\,du + \int_0^\delta [q_a(u)-q_a(0)]u^{-\alpha}\sin(Qu)\,du = O(Q^{-(1-\alpha)}) + O(Q^{-1})$ (same $W^{1,1}(0,\delta)$ IBP bound since $q_a \in C^1([0,\delta])$);
+     - $\int_0^\delta q_r(u)\sin(Qu)\,du = O(Q^{-1})$ by one IBP since $q_r \in C^1([0,\delta])$.
+   Combining Steps 2 and 3 gives
+   $$\tau_{c,\text{core}}(Q) + \tau_{c,\text{nc}}(Q) = \frac{z_{\text{eff}}c_\alpha\Gamma(1-\alpha)\sin(\pi\alpha/2)}{3\phi\alpha}Q^\alpha + \frac{\pi z_{\text{eff}}(b-1)}{6\phi} + O\!\left(Q^{-(1-\alpha)}\right).$$
 
-   Combining $\tau_{c,\text{core}}$ and $\tau_{c,\text{nc}}$ yields the unified contact-jump constant $+\frac{\pi z_{\text{eff}}(b - 1)}{6\phi}$ (proportional to the midpoint average $\frac{h_{\text{reg}}(1^-) + h_{\text{reg}}(1^+)}{2} = \frac{-1 + b}{2}$ across the jump at $x=1$).
+4. **Step 4 ($\tau_{\text{reg}}$ — rigorous Fourier decay and explicit contact boundary terms):**
+   By (A1), $h_{\text{core}} + h_{\text{nc}} \in L^2(\mathbb{R}^3)$, so Parseval's theorem gives
+   $$\tau_{\text{reg}}(Q) = \tau_{\text{nc}} - \frac{1}{72\phi^2}\int_Q^\infty \left\{q[\Delta S_{\text{core}}(q) + \Delta S_{\text{nc}}(q)]\right\}^2 dq.$$
+   For $q \ge 1$, evaluate $q\,\Delta S_{\text{core}}(q)$ and $q\,\Delta S_{\text{nc}}(q) = 24\phi[I_{\text{sing}}(q) + I_{\text{reg}}(q) + I_{\text{far}}(q)]$:
+   - *Hard core:* $q\,\Delta S_{\text{core}}(q) = 24\phi\frac{\cos q}{q} - 24\phi\frac{\sin q}{q^2} = \frac{24\phi\cos q}{q} + O(q^{-2})$.
+   - *Far-field $I_{\text{far}}(q) := \int_{1+\delta/2}^\infty F_{\text{far}}(x)\sin(qx)\,dx$:* Since $F_{\text{far}} \in W^{1,1}(1+\delta/2,\infty)$ vanishes at both endpoints, one IBP gives $|I_{\text{far}}(q)| \le q^{-1}\|F_{\text{far}}'\|_{L^1} = O(q^{-1})$.
+   - *Regular contact part $I_{\text{reg}}(q) := \int_0^\delta \tilde{r}(u)\sin(q(1+u))\,du$:* Since $\tilde{r} \in C^2([0,\delta])$ with $\tilde{r}(0) = b$ and $\tilde{r}(\delta) = \tilde{r}'(\delta) = 0$, integrating by parts **twice** yields the exact contact boundary expansion at $x = 1$:
+     $$I_{\text{reg}}(q) = \left[-\frac{\tilde{r}(u)\cos(q(1+u))}{q}\right]_0^\delta + \left[\frac{\tilde{r}'(u)\sin(q(1+u))}{q^2}\right]_0^\delta - \frac{1}{q^2}\int_0^\delta \tilde{r}''(u)\sin(q(1+u))\,du = \frac{b\cos q}{q} - \frac{\tilde{r}'(0)\sin q}{q^2} + O(q^{-2}) = O(q^{-1}).$$
+     *(Sign consistency check: in $q[\Delta S_{\text{core}} + \Delta S_{\text{reg}}] = \frac{24\phi(b+1)\cos q}{q} + O(q^{-2})$, the boundary term vanishes precisely when $b = -1 = h(1^-)$, i.e., when the jump $h(1^+) - h(1^-) = b + 1$ across $x = 1$ vanishes!)*
+   - *Singular contact part $I_{\text{sing}}(q) := \int_0^\delta [c_\alpha + \psi_a(u)]u^{-\alpha}\sin(q(1+u))\,du$:* Writing $\int_0^\delta u^{-\alpha}\sin(q(1+u))\,du = \int_0^\infty - \int_\delta^\infty$:
+     - The improper integral evaluates exactly to $c_\alpha\Gamma(1-\alpha)q^{-(1-\alpha)}\cos\!\left(q - \frac{\pi\alpha}{2}\right)$.
+     - One IBP on $-\,c_\alpha\int_\delta^\infty u^{-\alpha}\sin(q(1+u))\,du$ gives $-\frac{c_\alpha\delta^{-\alpha}\cos(q(1+\delta))}{q} + O(q^{-2})$.
+     - Since $g_a(u) := \psi_a(u)u^{-\alpha} \in W^{1,1}(0,\delta)$ with $g_a(0)=0$ and $g_a(\delta) = -c_\alpha\delta^{-\alpha}$, one IBP gives $+\frac{c_\alpha\delta^{-\alpha}\cos(q(1+\delta))}{q} + \frac{1}{q}\int_0^\delta g_a'(u)\cos(q(1+u))\,du = O(q^{-1})$ (the $\delta$-boundary terms cancel identically!).
 
-4. **Core + non-contact squared ($\tau_{\text{reg}}$):** Because $0 < \alpha < 1/2$, $h_{\text{core}} + h_{\text{nc}} \in L^2(\mathbb{R}^3)$, so by Parseval's theorem $\tau_{\text{reg}}(\infty) = \tau_{\text{nc}} < \infty$. Under R2, $\Delta S_{\text{core}}(q) + \Delta S_{\text{nc}}(q) = 24\phi c_\alpha \Gamma(1-\alpha) q^{-(2-\alpha)}\cos(q - \frac{\pi\alpha}{2}) + O(q^{-\min(2, 1+\eta)})$. Squaring and integrating $\frac{1}{72\phi^2}\int_Q^\infty q^2[\cdots]^2 dq$ gives the leading Parseval tail $-\frac{4 c_\alpha^2 \Gamma(1-\alpha)^2}{1-2\alpha} Q^{-(1-2\alpha)}$, while the singular–jump cross term is $O(Q^{-(1-\alpha)}) = o(Q^{-(1-2\alpha)})$ because $1 - \alpha > 1 - 2\alpha > 0$.
+   Therefore there exists a constant $C > 0$ such that for all $q \ge 1$,
+   $$q[\Delta S_{\text{core}}(q) + \Delta S_{\text{nc}}(q)] = 24\phi\,c_\alpha\Gamma(1-\alpha)\,q^{-(1-\alpha)}\cos\!\left(q - \frac{\pi\alpha}{2}\right) + R(q), \qquad |R(q)| \le \frac{C}{q}.$$
+   Squaring and integrating $\frac{1}{72\phi^2}\int_Q^\infty \{\cdots\}^2 dq$ (using $\frac{(24\phi)^2}{72\phi^2} = 8$ and $\cos^2\theta = \frac{1}{2} + \frac{1}{2}\cos 2\theta$):
+   - *Leading squared term:* $4c_\alpha^2\Gamma(1-\alpha)^2\int_Q^\infty q^{-(2-2\alpha)}[1 + \cos(2q-\pi\alpha)]\,dq = \frac{4c_\alpha^2\Gamma(1-\alpha)^2}{1-2\alpha}Q^{-(1-2\alpha)} + O(Q^{-(2-2\alpha)})$ (oscillatory part bounded by one IBP).
+   - *Cross term with $R(q)$:* bounded by $C_1\int_Q^\infty q^{-(2-\alpha)}\,dq = O(Q^{-(1-\alpha)})$.
+   - *$R(q)^2$ term:* bounded by $C_2\int_Q^\infty q^{-2}\,dq = O(Q^{-1})$.
 
-Adding terms (1)–(4) proves the corrected expansion of Theorem 2.
+   Because $0 < \alpha < 1/2$ implies $1 - 2\alpha < 1 - \alpha < \min(1, 2 - 2\alpha)$, combining Steps 1–4 establishes the corrected expansion of Theorem 2 with the **sharp rigorous remainder $O(Q^{-(1-\alpha)}) = o(Q^{-(1-2\alpha)})$** (explaining why our numerical quadrature residuals at $K\sigma = 1600 \to 6400$ shrink by $2.09\text{--}2.32\times \approx 4^{1-\alpha} = 2.257$). Under the weaker Dini condition alone ($\int_1^{1+\delta} \frac{|r(x)-b|}{x-1}\,dx < \infty$), Steps 1–3 still converge to $\tau_{\text{nc}} + \frac{\pi z_{\text{eff}}(b-1)}{6\phi} + o(1)$, without resolving the $Q^{-(1-2\alpha)}$ Parseval tail.
 
-**Real-space Gaussian broadening ($\tau_{\text{Gauss}}(\epsilon)$):** Convolving $x^2 g_2(x)$ with $G_\epsilon(x) = \frac{1}{\sqrt{2\pi}\epsilon} e^{-x^2/(2\epsilon^2)}$ gives the contact-peak term $\frac{\sqrt{\pi}}{288\epsilon}\frac{z_{\text{eff}}^2}{\phi^2}$, a singular contact–non-contact cross term $C_G \epsilon^{-\alpha}$ with $C_G = \frac{\pi z_{\text{eff}} c_\alpha}{3\phi}\frac{2^{-\alpha}}{2\sqrt{\pi}}\Gamma(\frac{1-\alpha}{2})$, and—because $\int_{-\infty}^\infty G_1(t)\frac{1}{2}\operatorname{erfc}(\mp t/\sqrt{2})\,dt = \frac{1}{2}$—the exact same midpoint jump constant $+\frac{\pi z_{\text{eff}}(b-1)}{6\phi}$! $\square$
+   **Real-space Gaussian broadening ($\tau_{\text{Gauss}}(\epsilon)$):** Convolving $x^2 g_2(x)$ with $G_\epsilon(x) = \frac{1}{\sqrt{2\pi}\epsilon}e^{-x^2/(2\epsilon^2)}$ yields leading peak $\frac{\sqrt{\pi}}{288\epsilon}\frac{z_{\text{eff}}^2}{\phi^2}$, singular cross term $C_G\epsilon^{-\alpha}$ ($C_G = \frac{\pi z_{\text{eff}}c_\alpha}{3\phi}\frac{2^{-\alpha}}{2\sqrt{\pi}}\Gamma(\frac{1-\alpha}{2})$), and—via $\int_{-\infty}^\infty G_1(t)\frac{1}{2}\operatorname{erfc}(\mp t/\sqrt{2})\,dt = \frac{1}{2}$—the same midpoint jump constant $+\frac{\pi z_{\text{eff}}(b-1)}{6\phi}$.
+
+#### 2.3 Counterexample Demonstrating Necessity of Contact Derivative Regularity
+To prove why pointwise Hölder/Dini regularity on $r(x)$ does **not** imply the $o(Q^{-(1-2\alpha)})$ remainder, consider the explicit counterexample (pointed out in review): with $u = x - 1$,
+$$h_{\text{nc}}^{\text{ce}}(1+u) = \left[c_\alpha u^{-\alpha} + b + u^{1/2}\sin(u^{-12})\right]\chi(u),$$
+where $\chi \in C_c^\infty([0,\infty))$ satisfies $\chi \equiv 1$ on $[0, 0.7]$ and $\chi \equiv 0$ on $[1.0, \infty)$. Then $h_{\text{nc}}^{\text{ce}}$ satisfies global $L^1\cap L^2$ integrability, the Dini condition, the pointwise Hölder bound $|r(1+u)-b| \le u^{1/2}$ with $\eta = 0.5 > 1 - 2\alpha = 0.17462$, and bounded variation on $[1+\delta, \infty)$ for every $\delta > 0$. However, in Step 4 the oscillatory term produces $q\,\Delta S_{\text{osc}}(q) = 24\phi\,I_{\text{osc}}(q)$ with
+$$I_{\text{osc}}(q) = \int_0^1 (1+u)u^{1/2}\chi(u)\sin(u^{-12})\sin(q(1+u))\,du = \frac{1}{2}\int_0^1 (1+u)u^{1/2}\chi(u)[\cos\Phi_-(u) - \cos\Phi_+(u)]\,du,$$
+where $\Phi_\pm(u) = q(1+u) \pm u^{-12}$. While $\Phi_-'(u) = q + 12 u^{-13} > 0$ has no stationary point, $\Phi_+(u)$ has a unique non-degenerate stationary point inside $(0, 0.7)$ for $q > 12(0.7)^{-13}$:
+$$u_0(q) = \left(\frac{12}{q}\right)^{1/13}, \qquad \Phi_+''(u_0) = 156\,u_0^{-14} = 156\cdot 12^{-14/13} q^{14/13} > 0.$$
+By stationary phase (and IBP away from $u_0$, where substitution $s = u^{-12}$ bounds $(0, u_0/2)$ by $O(q^{-27/26})$),
+$$I_{\text{osc}}(q) = -C_{\text{sp}}(1+u_0)\,q^{-15/26}\cos\!\left(q(1+u_0) + u_0^{-12} + \frac{\pi}{4}\right) + o\!\left(q^{-15/26}\right), \qquad C_{\text{sp}} = \sqrt{\frac{\pi}{312}}\,12^{15/26} \approx 0.42082565.$$
+Squaring and integrating into the Step-4 Parseval tail gives
+$$\frac{(24\phi)^2}{72\phi^2}\int_Q^\infty I_{\text{osc}}(q)^2\,dq = 4 C_{\text{sp}}^2 \int_Q^\infty q^{-15/13}\,dq\,(1 + o(1)) = \pi\cdot 12^{2/13}\,Q^{-2/13}\,(1 + o(1)) \approx 4.60445\,Q^{-2/13}.$$
+Since $\frac{2}{13} \approx 0.15385 < 1 - 2\alpha \approx 0.17462$, the oscillatory remainder's missing Parseval tail decays strictly **more slowly** than $Q^{-(1-2\alpha)}$ (more generally, $u^\eta\sin(u^{-p})$ gives tail $\Theta(Q^{-(2\eta+1)/(p+1)})$ for any $\eta > 0, p > 0$). Direct numerical integration in `verify.py` confirms both $I_{\text{osc}}(q)$ and the phase-averaged Parseval tail density $8\langle I_{\text{osc}}^2\rangle q^{15/13}$ to `< 0.003%` (`ratio = 0.99997–1.00002`) for $q \in [5\times 10^4, 10^6]$.
+
+#### 2.4 Scope of Fixed-$z$ Density Inversion
+For general isotropic packings satisfying (A1)–(A3) at fixed $z_{\text{eff}} > 0$ and $\phi_1 < \phi_2$, the leading $O(Q)$ term $\frac{z_{\text{eff}}^2}{144\phi^2}Q$ forces $\tau_{\text{trunc}}(K; \phi_1) > \tau_{\text{trunc}}(K; \phi_2)$ **asymptotically for sufficiently large $K\sigma$** (with limiting ratio $(\phi_2/\phi_1)^2$). The concrete finite cutoff threshold **$K\sigma \ge 10$** holds specifically for the two tested fixed-$h_{\text{nc}}$ analytic models ($A=0.35$, $\beta=\gamma=4$, $b\in\{0,1\}$, $z=6$, $\phi=0.64$ vs $0.66$) verified in `verify.py`, and is **not** claimed as a universal cutoff for arbitrary distributions. $\square$
 
 ---
 
@@ -131,36 +151,53 @@ For any stationary (or finite periodic) $d$-dimensional hard-sphere packing ($d 
 $$\frac{1}{\phi} = \mathbb{E}\!\left[\left(\frac{\ell(\hat{\mathbf{s}})}{R}\right)^d\right] = 1 + d\int_1^\infty u^{d-1} P_>(u)\,du, \qquad P_>(u) := \mathbb{P}(\ell(\hat{\mathbf{s}}) > uR) = \mathbb{P}(N(\Omega_d(u)) = 0),$$
 where $\Omega_d(u) := B_d(uR\hat{\mathbf{s}}, uR) \setminus B_d(\mathbf{0}, 2R)$ is the open Voronoi-exclusion lune.
 
-**Bernoulli Lune Lemma:** Writing $\hat{\mathbf{s}} = \hat{\mathbf{e}}_1$, the boundary spheres $|\mathbf{x}| = 2R$ and $|\mathbf{x} - uR\hat{\mathbf{e}}_1| = uR$ intersect on the $(d-2)$-sphere $\{x_1 = 2R/u,\; |\mathbf{y}| = 2R\sqrt{1 - u^{-2}}\}$ of diameter $2\sigma\sqrt{1 - u^{-2}}$. For $1 \le u \le \sqrt{2}$, $uR \le 2R/u$, so $\Omega_d(u)$ lies inside the cap $\{x_1 \ge 2R/u\}$ of $B_d(uR\hat{\mathbf{e}}_1, uR)$ and has Euclidean diameter $2\sigma\sqrt{1 - u^{-2}}$. On $u \in [1, 2/\sqrt{3}]$, $\operatorname{diam}(\Omega_d(u)) \le \sigma$, so non-overlap guarantees $N(\Omega_d(u)) \in \{0, 1\}$ almost surely, making $P_>(u) = 1 - \mathbb{E}[N(\Omega_d(u))]$ an exact identity on $[1, 2/\sqrt{3}]$. For all $u \ge 1$, Markov's inequality gives $P_>(u) \ge \max(0, 1 - \mathbb{E}[N(\Omega_d(u))])$, with Campbell–Slivnyak expectation
+**Bernoulli Lune Lemma:** Writing $\hat{\mathbf{s}} = \hat{\mathbf{e}}_1$, the boundary spheres $|\mathbf{x}| = 2R$ and $|\mathbf{x} - uR\hat{\mathbf{e}}_1| = uR$ intersect on the $(d-2)$-sphere $\{x_1 = 2R/u,\; |\mathbf{y}| = 2R\sqrt{1 - u^{-2}}\}$ of diameter $2\sigma\sqrt{1 - u^{-2}}$. For $1 \le u \le \sqrt{2}$, $uR \le 2R/u$, so $\Omega_d(u)$ lies inside the cap $\{x_1 \ge 2R/u\}$ of $B_d(uR\hat{\mathbf{e}}_1, uR)$ and has Euclidean diameter $2\sigma\sqrt{1 - u^{-2}}$. On $u \in [1, 2/\sqrt{3}]$, $\operatorname{diam}(\Omega_d(u)) \le \sigma$, forcing $N(\Omega_d(u)) \in \{0, 1\}$ almost surely and $P_>(u) = 1 - \mathbb{E}[N(\Omega_d(u))]$ with equality. For all $u \ge 1$, Markov's inequality gives $P_>(u) \ge \max(0, 1 - \mathbb{E}[N(\Omega_d(u))])$, with Campbell–Slivnyak expectation
 $$\mathbb{E}[N(\Omega_d(u))] = z_{\text{eff}} f_{\text{cap},d}(u^{-1}) + d 2^d \phi\int_1^u x^{d-1} f_{\text{cap},d}(x/u)\,g_{2,\text{nc}}(x\sigma)\,dx, \qquad f_{\text{cap},d}(c) = \frac{1}{2} I_{1-c^2}\!\left(\frac{d-1}{2}, \frac{1}{2}\right).$$
-Substituting into $\frac{1}{\phi} = 1 + d\int_1^\infty u^{d-1} P_>(u)\,du$ proves the unconditional inequality $\phi \le \Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}]$.
+Substituting into $\frac{1}{\phi} = 1 + d\int_1^\infty u^{d-1} P_>(u)\,du$ yields the unconditional packing inequality $\phi \le \Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}]$.
 
-- **Contacts-only closed forms ($g_{2,\text{nc}} = 0$ on $(1, u_*]$):** In $d=2$, $f_{\text{cap},2}(c) = \frac{\arccos c}{\pi}$ gives $\phi \le \frac{\pi}{z\tan(\pi/z)}$ (attaining $\frac{\pi}{2\sqrt{3}} = 0.906900$ at $z=6$ with zero slack, since $u_* = 2/\sqrt{3}$ hits the Lemma boundary). In $d=3$, $f_{\text{cap},3}(c) = \frac{1-c}{2}$ gives $u_* = \frac{z}{z-2}$ and $\phi \le \frac{(z-2)^2}{z(z-1)}$ ($\frac{25}{33} = 0.757576$ at $z=12$, within $2.31\%$ of $\phi_{\text{fcc}}$).
-- **Conditional uncorrelated-bulk threshold $\Phi_{\text{BM}}(d)$:** If—and only if—one additionally assumes $g_{2,\text{nc}}(x\sigma) \le 1$ on $(1, u_*]$, the bulk term is bounded above by $\phi v_{\text{lune},d}(u)$ (in $d=3$, $v_{\text{lune},3}(u) = u^3 - 4 + 3/u$), yielding the unique self-consistent root $\Phi_{\text{BM}}(3) = 0.63946286$ ($u_* = 1.296118$) at $z = 6$. Because Theorem 2's near-contact singularity gives $g_{2,\text{nc}}(x\sigma) \sim c_\alpha(x-1)^{-\alpha} \to +\infty$ as $x \to 1^+$, real jammed packings have $\mathbb{E}[N_{\text{nc}}(\Omega_3(u))] > \phi v_{\text{lune},3}(u)$ near contact, raising the true valid bound $\Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}]$ to $\approx 0.663\text{--}0.670$ on real amorphous $N=256$ packings. Thus $0.63946286$ is a **conditional reference threshold**, not a bound on random close packing.
-- **Comparison with Song, Wang & Makse (`arXiv:0808.2186`, Eqs. 38–41):** SWM factorize $P_>(c) = P_B(c) P_C(c)$ with phenomenological contact exclusion $P_C(c) = \exp(-\frac{\sqrt{3}}{2} z (1 - 1/c))$. At $c \to 1^+$, SWM's slope $-\frac{\sqrt{3}}{2} z$ ($-5.1962$ at $z=6$) is actually $\sqrt{3} \approx 1.7321\times$ **steeper** than the exact Bernoulli Lune Lemma slope $-\frac{1}{2} z$ ($-3.0000$ at $z=6$) because of SWM's approximate surface-density factor $\frac{\sqrt{3}}{2}$ in Eq. (38)–(39) of `arXiv:0808.2186`. Moreover, SWM (`arXiv:0808.2196` Sec. 4.1, Eqs. 12–13) explicitly restrict their geometrical coordination number to $Z(\mu) \le z \le 6$ (and themselves noted the $z=12$ FCC discrepancy in `arXiv:0808.2186`, p. 17).
+- **Contacts-only closed forms ($g_{2,\text{nc}} = 0$ on $(1, u_*]$):** In $d=2$, $f_{\text{cap},2}(c) = \frac{\arccos c}{\pi}$ gives $\phi \le \frac{\pi}{z\tan(\pi/z)}$ ($\frac{\pi}{2\sqrt{3}} = 0.906900$ at $z=6$, zero slack). In $d=3$, $f_{\text{cap},3}(c) = \frac{1-c}{2}$ gives $u_* = \frac{z}{z-2}$ and $\phi \le \frac{(z-2)^2}{z(z-1)}$ ($\frac{25}{33} = 0.757576$ at $z=12$, within $2.31\%$ of $\phi_{\text{fcc}}$).
+- **Conditional uncorrelated-bulk threshold $\Phi_{\text{BM}}(d)$:** Only under the extra hypothesis $g_{2,\text{nc}}(x\sigma) \le 1$ on $(1, u_*]$ does the bulk term reduce to $\phi v_{\text{lune},d}(u)$, giving $\Phi_{\text{BM}}(3) = 0.63946286$ ($u_* = 1.296118$) at $z = 6$. Because Theorem 2's near-contact divergence $g_{2,\text{nc}}(x\sigma) \sim c_\alpha(x-1)^{-\alpha} \to +\infty$ violates $g_{2,\text{nc}} \le 1$ near contact, real jammed packings have $\Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}] \approx 0.663\text{--}0.671 > 0.63946$; thus $0.63946286$ is **not** a bound on RCP (its valid content is the contrapositive: any $z_{\text{eff}}=6$ packing denser than $0.63946286$ must have $g_{2,\text{nc}} > 1$ on a set of positive measure inside $(\sigma, 1.296118\sigma]$).
+- **Song, Wang & Makse (`0808.2186`, Eqs. 38–41; `0808.2196` Sec. 4.1):** SWM's factorized contact term $P_C(c) = \exp(-\frac{\sqrt{3}}{2} z(1 - 1/c))$ has initial slope $-\frac{\sqrt{3}}{2} z$ ($-5.1962$ at $z=6$), which is $\sqrt{3} \approx 1.7321\times$ steeper than the exact Bernoulli Lune Lemma slope $-\frac{1}{2} z$ ($-3.0000$). SWM explicitly restrict geometrical coordination to $Z(\mu) \le z \le 6$, excluding $z > 6$ crystals.
 
-**Section 3B (Zaccone 2022 EOS sensitivity and crystal rigidity checks):**
-In Zaccone (2022), $\frac{\phi g(\phi)}{\phi_{\text{fcc}} g(\phi_{\text{fcc}})} = \frac{z}{12}$ gives slope $\frac{d\phi}{dz}\big|_{12} = \frac{1}{12[\phi_{\text{fcc}}^{-1} + (\ln g)'(\phi_{\text{fcc}})]}$, which equals $0.008845$ for PY-virial ($(1-\phi)^{-2}$) and $0.006878$ for Carnahan–Starling ($(1-\phi)^{-3}$). Using Clisby & McCoy's (2006) $B_2\dots B_{10}$ virial Padé approximants raises the predicted $z=6$ root monotonically ($0.675344\text{--}0.693446$). Along isolated-vacancy FCC crystals ($\phi(z) = \frac{12}{24-z}\phi_{\text{fcc}}$, certified strictly jammed in first-order LP rigidity for $k=1,3,5,7$ vacancies in FCC($32$)), $\frac{d\phi}{dz}\big|_{12} = \frac{\phi_{\text{fcc}}}{12} = 0.061707$ ($6.98\times$ PY, $8.97\times$ CS). Following Donev et al. (2004) and Torquato & Stillinger (2007), we also verify on crystal subpackings that: (i) unreinforced tunneled FCC ($6\times 6\times 3$, $N=72$, $z=7$, $\phi = \frac{2}{3}\phi_{\text{fcc}} = 0.493654$) fails first-order collective jamming (rank $211/213$), while reinforcing one honeycomb layer with a triangular layer (`3x3x6` $N=39$, `3x3x9` $N=57$) restores strict jamming (confirming Torquato & Stillinger 2007, Sec. III.D); and (ii) $L1_2$ (3/4-FCC, $N=24$, $z=8$, $\phi = \pi/2^{5/2} = 0.555360$) admits a strictly compressive isotropic self-stress while having first-order rank $63/69$, consistent with second-order / prestress-stable jamming (Torquato & Stillinger 2007, Sec. II).
+**Section 3B (Supplementary Audit of Zaccone 2022 and Crystal Rigidity):**
+Supplementing Chen & Ni (`2201.06129`), Charbonneau & Morse (`2201.07629`), Blumenfeld (`2201.10550`), and Kranz (`2204.13901`), evaluating Zaccone's FCC-calibrated relation $\frac{\phi g(\phi)}{\phi_{\text{fcc}} g(\phi_{\text{fcc}})} = \frac{6}{12}$ across Clisby & McCoy's (2006) $B_2\text{--}B_{10}$ Padé approximants raises the root from $0.658963$ (PY virial) to $0.675344$ (Padé $[4/4]$), $0.677377$ (Carnahan–Starling), $0.680860$ (PY compressibility), $0.687440$ (Padé $[5/3]$), and $0.693446$ (Padé $[3/5]$). Along strictly jammed isolated-vacancy FCC branches ($\phi(z) = \frac{12}{24-z}\phi_{\text{fcc}}$, certified via Farkas-Lemma LP + SVD for $k=1,3,5,7$ vacancies in FCC(32)), $d\phi/dz|_{12} = \phi_{\text{fcc}}/12 = 0.061707$ is $6.98\times$ steeper than Zaccone-PY ($0.008845$) and $8.97\times$ steeper than Zaccone-CS ($0.006878$). Diluted crystals are not random packings and do not refute amorphous-only theories. We also confirm via LP+SVD that unreinforced tunneled FCC ($6\times 6\times 3$, $N=72$) fails first-order collective jamming (rank $211/213$), reinforced tunneled FCC (`3x3x6`, `3x3x9`) is strictly first-order jammed, simple cubic ($N=8$, $z=6$) is not collectively jammed (rank $12/21$), and $L1_2$ (3/4-FCC, $N=24$, $z=8$) has a strict isotropic self-stress with first-order rank $63/69$ (second-order/prestress-stable per Torquato & Stillinger 2007).
 
 ---
 
-### 4. Real 3D Monodisperse Hard-Sphere Multi-Protocol Methodology
+### 4. Multi-Protocol 3D Hard-Sphere Methodology & Cross-Platform Stability Analysis
 
-All 45 configurations ($N = 128, 256$ in periodic unit cubes $L=1$) are generated sequentially in a single process with `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`, fixed per-seed `np.random.default_rng(seed)`, and lexicographically sorted neighbor pair lists (`np.lexsort`) to guarantee bit-for-bit same-machine reproducibility. Four protocols are run:
-1. **`ohern`:** O'Hern et al. (2003) $T=\infty \to T=0$ harmonic soft-sphere quench via FIRE + L-BFGS-B and secant bracketing with avalanche recovery to target energy $U/N \in [10^{-12}, 2\times 10^{-10}]$ and force balance $\|\nabla U\|_\infty < 10^{-9}$.
-2. **`bro015`:** Biased Random Organization (Wilken et al. 2023) with kick scale $\epsilon = 0.015$, bisecting to the absorbing threshold followed by secant quench to jamming.
-3. **`veto0`:** Overdamped Langevin thermal compression ($T_{\text{eff}} = 6\times 10^{-4}$, $6500$ steps from $\phi = 0.56 \to 0.69$) with a periodic local crystallinity veto rewinding whenever $f_{\text{cr7}} > 0$, followed by secant quench.
-4. **`pcryst`:** Seeded partial-crystal annealing embedding compact FCC seeds ($n_{\text{seed}} \in \{95, 110, 115\}$) in a disordered matrix at $\phi_0 = 0.54$, briefly annealing, and quenching to jamming.
+All 45 configurations ($N = 128$: 10 `ohern`, 10 `veto0`, 5 `bro015`; $N = 256$: 8 `ohern`, 8 `veto0`, 4 `pcryst`) are generated sequentially in one process (`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1`, canonical `np.lexsort` pair ordering) using four protocols: (1) `ohern` (O'Hern et al. 2003 rapid quench via FIRE + L-BFGS-B secant bracketing to $U/N \in [10^{-12}, 2\times 10^{-10}]$, $\|\nabla U\|_\infty < 10^{-9}$, with up to 3 avalanche recovery attempts); (2) `bro015` (Wilken et al. 2023 Biased Random Organization at $\epsilon = 0.015$); (3) `veto0` (5000-step Langevin compression at $T_{\text{eff}} = 6\times 10^{-4}$ with periodic $f_{\text{cr7}} = 0$ veto rewinds); and (4) `pcryst` (seeded partial-crystal annealing). Collective jamming is certified via iterative Farkas-Lemma LP rattler pruning and harmonic dynamical-matrix eigenvalues ($|\lambda_{1..3}| < 10^{-6}$, $\lambda_4 > 10^{-6}$). Local order uses global $Q_6$, Lechner–Dellago $\langle\bar{q}_6\rangle$, Voronoi-weighted $q_6^{\text{Vor}}$ (Mickel et al. 2013), and coherent crystalline fraction $f_{\text{cr7}}$ (enforcing the intensive amorphous threshold $f_{\text{cr7}} \le 0.01$).
 
-Each packing is certified for collective jamming by iteratively removing rattlers via Farkas-Lemma LP hemisphere tests and checking the lowest eigenvalues of the $3N_b \times 3N_b$ harmonic Hessian ($|\lambda_{1..3}| < 10^{-6}$ and $\lambda_4 > 10^{-6}$). Local order is measured by global $Q_6$, Lechner–Dellago (2008) $\langle\bar{q}_6\rangle$, Voronoi-area-weighted $q_6^{\text{Vor}}$ (Mickel et al. 2013; Kapfer et al. 2012), and the coherent crystalline fraction $f_{\text{cr7}}$ (fraction of spheres with $\ge 7$ of 12 nearest neighbors satisfying $\operatorname{Re}(\hat{\mathbf{q}}_6(i)\cdot\hat{\mathbf{q}}_6^*(j)) > 0.7$). Because any finite local fluctuation probability $p_0 > 0$ drives the extensive event $N_{\text{cryst}} = 0$ to probability $(1 - p_0)^N \to 0$ as $N \to \infty$, we enforce the intensive threshold $f_{\text{cr7}} \le 0.01$.
+**Diagnosis of cross-machine trajectory divergence and structural fixes:**
+1. *Chaotic inherent-structure basin switching:* Soft-sphere energy minimization from disordered states traverses saddle manifolds with positive Lyapunov exponent, so $O(10^{-15}\text{--}10^{-13})$ rounding differences across CPU SIMD/FMA instruction sets, BLAS libraries (OpenBLAS vs. MKL vs. Accelerate), or SciPy L-BFGS-B builds switch individual packings into neighboring jammed basins (shifting single-packing $\phi_J$ by $\pm 0.005$ and occasionally creating/eliminating a finite-size 2-sphere buckler zero mode with $N_c = 3N_b - 3$). Therefore single-trajectory numbers (such as exact `44/45` vs `45/45` or a single-machine `dphi`) are **not** cross-machine constants; only ensemble distributions and cross-platform ranges are stable scientific observables.
+2. *Elimination of periodic-box perfect-FCC runaway in `pcryst_256`:* In the previous submission, embedding an **axis-aligned** FCC seed in an $N = 256 = 4\times 4^3$ cubic periodic box created exact periodic commensurability, allowing $10^{-13}$ rounding drift during Langevin annealing to flip a seed into a defect-free periodic $4\times 4\times 4$ FCC crystal ($f_{\text{cr7}} = 1.00, \phi = 0.74048, z = 12$). Applying a fixed incommensurate rotation $R_{\text{rot}} = R_z(0.41)R_y(0.73)R_x(0.59) \in SO(3)$ to the FCC seed eliminates periodic registration topologically: across all 6 simulated platforms (21 jammed realizations), zero packings snap to $z=12$ FCC ($z_b \le 6.049$ everywhere), and all remain defective isostatic partial crystals strictly below the two-phase mixing bound $\phi_{\text{mix}}(f_{\text{cr7}})$.
 
 ## Verification
 
-The self-contained verification script `verify.py` uses **only** the Python 3 standard library, `numpy`, and `scipy` (no network access, deterministic single-process execution). Running it **twice** on a single CPU core via
-`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 taskset -c 0 python3 -W error /workspace/submission/PC-000531/verify.py`
-exited with **code 0**, zero warnings, in **192.4s** (Run 1) and **200.5s** (Run 2) — well under the 5-minute single-core limit — with **bit-for-bit identical output** (zero diff outside the two wall-clock timing lines). An auxiliary $10^{-14}$ coordinate-perturbation stress test simulating cross-platform BLAS/CPU floating-point drift also exited with code 0 (44/45 jammed, $N=128$ `veto0 - ohern` $= +0.00573 \pm 0.00124$ [$4.6\sigma$], $N=256$ `veto0 - ohern` $= +0.00527 \pm 0.00163$ [$3.2\sigma$], single-packing $\tau_{\text{Gauss}}/\tau_{\text{asym}} = 1.0669 \pm 0.0047$, $r = 0.8066$).
+`verify.py` uses **only** Python 3 stdlib, `numpy`, and `scipy` (no network). Running twice consecutively from `/workspace/submission/PC-000531/` via
+`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B -W error verify.py`
+exited with **code 0**, zero warnings, in **190.9s** (also verified under `OMP_NUM_THREADS=4`, with **bit-for-bit identical output** outside the two wall-clock timing lines).
 
-Complete verbatim output of `verify.py` (Run 1):
+**Cross-platform perturbation stability suite (`P0`–`P5`, 6 simulated platforms):** To characterize cross-machine stability directly, we ran the exact 45-packing ensemble across 6 distinct numerical environments: `P0` (baseline `verify.py`), `P1`/`P2`/`P3` (initial coordinate perturbations $10^{-14}, 10^{-13}, 10^{-12}$), `P4` (`maxcor=15` + $10^{-13}$ pert), and `P5` (`maxcor=25`, $5\times$ `gtol` + $10^{-13}$ pert). **All 6/6 platforms passed 100% of assertions in `verify.py`**, yielding the following stable cross-platform ranges:
+
+| Observable (45-packing ensemble) | Baseline `verify.py` (`P0`) | Cross-Platform Range (`P0`–`P5`, 6 platforms) | Median (`P0`–`P5`) |
+|---|---|---|---|
+| Runtime (1 CPU core) | `190.9s` | `185–261s` | `222s` |
+| Certified collectively jammed | `43/45` (`95.6%`) | `43–45/45` (`95.6–100%`) | `44/45` |
+| $N=128$ `ohern` ($f_{\text{cr7}}\le 0.01$) | `0.63159 ± 0.00086` (`sd=0.00272`) | `[0.62951, 0.63303]` | `0.63159` |
+| $N=128$ `veto0` ($f_{\text{cr7}}\le 0.01$) | `0.63628 ± 0.00098` (`sd=0.00311`) | `[0.63591, 0.63642]` | `0.63606` |
+| $N=128$ `veto0 - ohern` ($f_{\text{cr7}}\le 0.01$) | `+0.00469 ± 0.00131` (`3.6σ`) | `[+0.00303, +0.00657]` (`1.9–3.7σ`) | `+0.00463` |
+| $N=128$ `bro015` (5/5 jammed all 6) | `0.62865 ± 0.00158` (`sd=0.00353`) | `[0.62654, 0.62895]` | `0.62837` |
+| $N=256$ `ohern` ($f_{\text{cr7}}\le 0.01$) | `0.63195 ± 0.00179` (`sd=0.00439`) | `[0.63137, 0.63389]` | `0.63228` |
+| $N=256$ `veto0` ($f_{\text{cr7}}\le 0.01$) | `0.63800 ± 0.00091` (`sd=0.00256`) | `[0.63799, 0.63831]` | `0.63817` |
+| $N=256$ `veto0 - ohern` ($f_{\text{cr7}}\le 0.01$) | `+0.00606 ± 0.00201` (`3.0σ`) | `[+0.00428, +0.00662]` (`2.5–4.2σ`) | `+0.00594` |
+| Rotated `pcryst_256`: `f_cr7` span | `0.285–0.914` (`3/4` jammed) | min `[0.273, 0.297]`, max `[0.402, 0.961]` | `0.287–0.912` |
+| Rotated `pcryst_256`: $\phi_J$ & max $z_b$ | `0.6375–0.6706`, $z_b\le 6.008$ | $\phi_J$ `[0.6375, 0.6751]`, $z_b \le 6.049$ (0 FCC) | `0.6376–0.6710` |
+| Thm 2 single-packing $\tau_{\text{Gauss}}(0.0005)/\tau_{\text{asym}}$ | `1.0598 ± 0.0035` (`r=0.8688`) | `[1.0582, 1.0709]` (`r` in `[0.461, 0.869]`) | `1.0616` |
+| Thm 2 `oh - vt` $\tau_{\text{Gauss}}(0.05)$ / `(0.0005)` | `-0.53 ± 0.21` / `+20.1 ± 9.7` | `[-0.69, -0.41]` / `[+6.7, +20.1]` (large `sd`) | `-0.54` / `+7.9` |
+| Thm 3A Voronoi lune slack (`bernErr`/`rayErr`) | `[+0.0299, +0.0372]` (`<=0.0026`/`0.0011`) | `[+0.0299, +0.0384]` (`<=0.0035`/`0.0017`) | `+0.030–0.037` |
+
+Complete verbatim output of `verify.py` (baseline single-core realization `P0`):
 
 ```text
 ==============================================================================
@@ -190,7 +227,7 @@ Torquato et al. (2000) radial order T on 7-grain FCC (N_C=7, delta=0.196):
   Conclusion: Q_1..Q_6 vanish while global Q_8=0.2348, Q_12=0.1965, T -> 1 remain > 0.
 
 ==============================================================================
-PART 2: THEOREM 2 — CORRECTED ASYMPTOTICS OF TAU(K) WITH NONZERO CONTACT PART b
+PART 2: THEOREM 2 — C^2 CONTACT ASYMPTOTICS OF TAU(K) & COUNTEREXAMPLE
 ==============================================================================
 
 Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+0.00)*exp(-4.0*(x-1)) at z=6.0, phi=0.64:
@@ -199,7 +236,7 @@ Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+0.00)*exp(-4.0*(x-1)) 
   K= 400.0: total=  275.3334 vs corr=  275.6262 (err=-0.2928, uncorr_err=-0.2928) | cn_const_est=-0.1222 (exact +0.0000)
   K=1600.0: total= 1030.6296 vs corr= 1030.7614 (err=-0.1319, uncorr_err=-0.1319) | cn_const_est=-0.0560 (exact +0.0000)
   K=6400.0: total= 4000.2022 vs corr= 4000.2633 (err=-0.0611, uncorr_err=-0.0611) | cn_const_est=-0.0273 (exact +0.0000)
-  Decay ratio |err(1600)/err(6400)| = 2.159 (asymptotic 4^(1-alpha) = 2.257)
+  Decay ratio |err(1600)/err(6400)| = 2.159 (sharp O(Q^-(1-alpha)) ratio 4^(1-alpha) = 2.257)
 
 Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+1.00)*exp(-4.0*(x-1)) at z=6.0, phi=0.64:
   tau_nc = 16.71637153 | +pi*z*b/(6*phi) = +4.90873852 | combined pi*z*(b-1)/(6*phi) = +0.00000000
@@ -207,7 +244,7 @@ Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+1.00)*exp(-4.0*(x-1)) 
   K= 400.0: total=  286.6078 vs corr=  287.1233 (err=-0.5155, uncorr_err=+4.3932) | cn_const_est=+4.7648 (exact +4.9087)
   K=1600.0: total= 1042.0378 vs corr= 1042.2585 (err=-0.2208, uncorr_err=+4.6880) | cn_const_est=+4.8472 (exact +4.9087)
   K=6400.0: total= 4011.6623 vs corr= 4011.7604 (err=-0.0981, uncorr_err=+4.8106) | cn_const_est=+4.8798 (exact +4.9087)
-  Decay ratio |err(1600)/err(6400)| = 2.250 (asymptotic 4^(1-alpha) = 2.257)
+  Decay ratio |err(1600)/err(6400)| = 2.250 (sharp O(Q^-(1-alpha)) ratio 4^(1-alpha) = 2.257)
 
 Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (-0.50)*exp(-3.0*(x-1)) at z=6.0, phi=0.64:
   tau_nc = 8.32652107 | +pi*z*b/(6*phi) = -2.45436926 | combined pi*z*(b-1)/(6*phi) = -7.36310778
@@ -215,7 +252,7 @@ Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (-0.50)*exp(-3.0*(x-1)) 
   K= 400.0: total=  271.1775 vs corr=  271.3704 (err=-0.1929, uncorr_err=-2.6473) | cn_const_est=-2.5696 (exact -2.4544)
   K=1600.0: total= 1026.4153 vs corr= 1026.5056 (err=-0.0903, uncorr_err=-2.5447) | cn_const_est=-2.5086 (exact -2.4544)
   K=6400.0: total= 3995.9641 vs corr= 3996.0074 (err=-0.0433, uncorr_err=-2.4977) | cn_const_est=-2.4812 (exact -2.4544)
-  Decay ratio |err(1600)/err(6400)| = 2.086 (asymptotic 4^(1-alpha) = 2.257)
+  Decay ratio |err(1600)/err(6400)| = 2.086 (sharp O(Q^-(1-alpha)) ratio 4^(1-alpha) = 2.257)
 
 Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+2.00)*exp(-5.0*(x-1)) at z=6.0, phi=0.64:
   tau_nc = 24.65784418 | +pi*z*b/(6*phi) = +9.81747704 | combined pi*z*(b-1)/(6*phi) = +4.90873852
@@ -223,7 +260,17 @@ Model h_nc(x) = 0.35*(x-1)^(-0.41269)*exp(-4.0*(x-1)) + (+2.00)*exp(-5.0*(x-1)) 
   K= 400.0: total=  299.1994 vs corr=  299.9735 (err=-0.7741, uncorr_err=+9.0433) | cn_const_est=+9.6362 (exact +9.8175)
   K=1600.0: total= 1054.7902 vs corr= 1055.1087 (err=-0.3186, uncorr_err=+9.4989) | cn_const_est=+9.7464 (exact +9.8175)
   K=6400.0: total= 4024.4733 vs corr= 4024.6106 (err=-0.1373, uncorr_err=+9.6801) | cn_const_est=+9.7860 (exact +9.8175)
-  Decay ratio |err(1600)/err(6400)| = 2.319 (asymptotic 4^(1-alpha) = 2.257)
+  Decay ratio |err(1600)/err(6400)| = 2.319 (sharp O(Q^-(1-alpha)) ratio 4^(1-alpha) = 2.257)
+
+Counterexample verification: r_osc(1+u) = u^(1/2) * sin(u^(-12)) * chi(u) (Holder eta=0.5, not C^1):
+  Exponents: Parseval tail 2/13 = 0.15385 < 1 - 2*alpha = 0.17462 (violates o(Q^-(1-2*alpha)))
+  Analytical stationary-phase amplitude C_sp = 0.42082565; tail coeff pi*12^(2/13) = 4.60444995
+  Peak q=  50000.4 (u0=0.5267): I_osc_num=+1.2496784e-03 vs sp_pred=+1.2496763e-03 (ratio=1.00000)
+  Peak q= 200001.4 (u0=0.4734): I_osc_num=+5.4202923e-04 vs sp_pred=+5.4203041e-04 (ratio=1.00000)
+  Peak q=1000000.4 (u0=0.4183): I_osc_num=+2.0585815e-04 vs sp_pred=+2.0585616e-04 (ratio=1.00001)
+  Tail density q0=  50000: 8*<I_osc^2>*q^(15/13) = 1.651018 vs pred 1.651071 (ratio=0.99997)
+  Tail density q0= 200000: 8*<I_osc^2>*q^(15/13) = 1.537823 vs pred 1.537853 (ratio=0.99998)
+  Tail density q0=1000000: 8*<I_osc^2>*q^(15/13) = 1.424954 vs pred 1.424929 (ratio=1.00002)
 
 Gaussian real-space cross-term verification (singular coeff C_G = 2.227871):
   b=+0.0, eps=0.0100: num=  +9.7040, pred=  +9.9941 (err=-0.2901)
@@ -233,7 +280,7 @@ Gaussian real-space cross-term verification (singular coeff C_G = 2.227871):
   b=+1.0, eps=0.0020: num= +28.7788, pred= +28.9553 (err=-0.1765)
   b=+1.0, eps=0.0005: num= +51.2052, pred= +51.3088 (err=-0.1036)
 
-Analytic fixed-z isostatic J-line inversion check (z=6, phi=0.64 vs phi=0.66, both b=0 and b=1):
+Model-specific fixed-z inversion check (tested fixed-h_nc models ONLY: z=6, A=0.35, beta=gamma=4, b in {0,1}):
   [b=0] K= 10.0: tau(0.64)=  10.3708 > tau(0.66)=  10.0086 (ratio=1.0362, lim=1.0635)
   [b=0] K= 20.0: tau(0.64)=  20.1595 > tau(0.66)=  19.3534 (ratio=1.0417, lim=1.0635)
   [b=0] K= 50.0: tau(0.64)=  43.7885 > tau(0.66)=  41.7481 (ratio=1.0489, lim=1.0635)
@@ -309,95 +356,93 @@ Farkas-Lemma LP + SVD first-order rigidity checks on crystal subpackings (cf. To
 PART 4: DETERMINISTIC 3D HARD-SPHERE MULTI-PROTOCOL ENSEMBLE (SINGLE-CORE)
 ==============================================================================
 Generating & certifying 45 3D monodisperse hard-sphere packings (1 process, deterministic)...
-Finished 45 packings in 190.2s!
+Finished 45 packings in 188.9s!
 
 Tag            N   nJam    phi_J      sd     sem    z_b    f_r     Q6  q6_bar  q6_Vor   f_cr7  f<=1%
 ----------------------------------------------------------------------------------------------------
-ohern_128    128  9/10   0.63108 0.00253 0.00084  5.977 0.0200 0.0891  0.1750  0.4098  0.0000  9/9  
-bro015_128   128  6/6    0.62901 0.00328 0.00134  5.984 0.0104 0.0908  0.1730  0.4080  0.0000  6/6  
-veto0_128    128 10/10   0.63704 0.00267 0.00085  5.975 0.0172 0.1108  0.1857  0.4119  0.0063  9/10 
-ohern_256    256  8/8    0.63292 0.00477 0.00169  5.996 0.0166 0.0721  0.1799  0.4045  0.0083  7/8  
-veto0_256    256  8/8    0.63948 0.00094 0.00033  6.008 0.0142 0.0758  0.1890  0.4131  0.0044  6/8  
-pcryst_256   256  3/3    0.66527 0.00783 0.00452  6.008 0.0352 0.4422  0.4537  0.5024  0.8529  0/3  
+ohern_128    128 10/10   0.63159 0.00272 0.00086  5.976 0.0187 0.0882  0.1739  0.4101  0.0000 10/10 
+bro015_128   128  5/5    0.62865 0.00353 0.00158  5.987 0.0109 0.0963  0.1760  0.4095  0.0000  5/5  
+veto0_128    128 10/10   0.63628 0.00311 0.00098  5.973 0.0141 0.1055  0.1823  0.4114  0.0016 10/10 
+ohern_256    256  7/8    0.63269 0.00447 0.00169  6.005 0.0140 0.0720  0.1796  0.4041  0.0028  6/7  
+veto0_256    256  8/8    0.63800 0.00256 0.00091  6.007 0.0161 0.0746  0.1803  0.4120  0.0015  8/8  
+pcryst_256   256  3/4    0.64915 0.01858 0.01073  6.003 0.0195 0.3041  0.3451  0.4654  0.4974  0/3  
 
-Total certified collectively jammed: 44/45 (97.8%)
+Total certified collectively jammed: 43/45 (95.6%)
 
 Intensive amorphous criterion (jammed=True AND f_cryst_7 <= 0.01) protocol separation (mean +- SEM, [sd]):
-  N=128: ohern=0.63108+-0.00084 [sd=0.00253, n=9] vs veto0=0.63646+-0.00069 [sd=0.00207, n=9] | dphi=+0.00538+-0.00109 (4.9 sigma)
-  N=256: ohern=0.63184+-0.00150 [sd=0.00397, n=7] vs veto0=0.63921+-0.00037 [sd=0.00090, n=6] | dphi=+0.00737+-0.00154 (4.8 sigma)
+  N=128: ohern=0.63159+-0.00086 [sd=0.00272, n=10] vs veto0=0.63628+-0.00098 [sd=0.00311, n=10] | dphi=+0.00469+-0.00131 (3.6 sigma)
+  N=256: ohern=0.63195+-0.00179 [sd=0.00439, n=6] vs veto0=0.63800+-0.00091 [sd=0.00256, n=8] | dphi=+0.00606+-0.00201 (3.0 sigma)
 
-N=256 certified collectively jammed density envelope vs local crystallinity (n=19):
-  f_cr7 <= 0.00 (n=11): phi_J in [0.62926 (ohern_256), 0.64026 (veto0_256, f_cr7=0.0000, q6_bar=0.1848, q6_Vor=0.4158)]
-  f_cr7 <= 0.01 (n=13): phi_J in [0.62710 (ohern_256), 0.64026 (veto0_256, f_cr7=0.0000, q6_bar=0.1848, q6_Vor=0.4158)]
-  f_cr7 <= 0.05 (n=15): phi_J in [0.62710 (ohern_256), 0.64071 (veto0_256, f_cr7=0.0117, q6_bar=0.1923, q6_Vor=0.4122)]
-  f_cr7 <= 0.30 (n=16): phi_J in [0.62710 (ohern_256), 0.64071 (veto0_256, f_cr7=0.0117, q6_bar=0.1923, q6_Vor=0.4122)]
-  f_cr7 <= 0.95 (n=19): phi_J in [0.62710 (ohern_256), 0.67349 (pcryst_256, f_cr7=0.9453, q6_bar=0.4929, q6_Vor=0.5197)]
-  f_cr7 <= 1.00 (n=19): phi_J in [0.62710 (ohern_256), 0.67349 (pcryst_256, f_cr7=0.9453, q6_bar=0.4929, q6_Vor=0.5197)]
+N=256 certified collectively jammed density envelope vs local crystallinity (n=18):
+  f_cr7 <= 0.00 (n=10): phi_J in [0.62926 (ohern_256), 0.64058 (veto0_256, f_cr7=0.0000, q6_bar=0.1867, q6_Vor=0.4184)]
+  f_cr7 <= 0.01 (n=14): phi_J in [0.62710 (ohern_256), 0.64058 (veto0_256, f_cr7=0.0000, q6_bar=0.1867, q6_Vor=0.4184)]
+  f_cr7 <= 0.05 (n=15): phi_J in [0.62710 (ohern_256), 0.64058 (veto0_256, f_cr7=0.0000, q6_bar=0.1867, q6_Vor=0.4184)]
+  f_cr7 <= 0.50 (n=17): phi_J in [0.62710 (ohern_256), 0.64058 (veto0_256, f_cr7=0.0000, q6_bar=0.1867, q6_Vor=0.4184)]
+  f_cr7 <= 0.95 (n=18): phi_J in [0.62710 (ohern_256), 0.67058 (pcryst_256, f_cr7=0.9141, q6_bar=0.4740, q6_Vor=0.5178)]
+  f_cr7 <= 1.00 (n=18): phi_J in [0.62710 (ohern_256), 0.67058 (pcryst_256, f_cr7=0.9141, q6_bar=0.4740, q6_Vor=0.5178)]
 
-Seeded partially crystalline N=256 packings vs two-phase mixing bound (phi_am=0.63921, phi_fcc=0.74048):
-  seed=56003: phi_J=0.65789 <= phi_mix=0.71100 | z_b=6.008 f_r=0.0273 | Q6=0.4012 q6_bar=0.4167 q6_Vor=0.4884 f_cr7=0.7383
-  seed=56004: phi_J=0.66442 <= phi_mix=0.72610 | z_b=6.008 f_r=0.0469 | Q6=0.4389 q6_bar=0.4514 q6_Vor=0.4990 f_cr7=0.8750
-  seed=61003: phi_J=0.67349 <= phi_mix=0.73412 | z_b=6.008 f_r=0.0312 | Q6=0.4865 q6_bar=0.4929 q6_Vor=0.5197 f_cr7=0.9453
+Incommensurately rotated partially crystalline N=256 packings vs two-phase mixing bound (phi_am=0.63800, phi_fcc=0.74048):
+  seed=82011: phi_J=0.63939 <= phi_mix=0.66422 | z_b=5.992 f_r=0.0195 | Q6=0.2252 q6_bar=0.2812 q6_Vor=0.4400 f_cr7=0.2852
+  seed=83008: phi_J=0.63749 <= phi_mix=0.66496 | z_b=6.008 f_r=0.0234 | Q6=0.2254 q6_bar=0.2801 q6_Vor=0.4385 f_cr7=0.2930
+  seed=82003: phi_J=0.67058 <= phi_mix=0.73040 | z_b=6.008 f_r=0.0156 | Q6=0.4616 q6_bar=0.4740 q6_Vor=0.5178 f_cr7=0.9141
 
-Real-packing Theorem 2 check (N=256, amorphous f_cr7 <= 0.01: ohern n=7, veto0 n=6):
-  Single-packing contact-peak scaling at eps=0.0005 across all n=13 amorphous packings:
-    Pearson corr(tau_Gauss, sqrt(pi)/(288*eps)*(z_eff/phi)^2) = 0.7652
-    Mean ratio tau_Gauss / tau_asym = 1.0643 +- 0.0044 [sd=0.0160]
-    Mean subleading excess (tau_Gauss - tau_asym) = +68.20 +- 4.35 [sd=15.70]
+Real-packing Theorem 2 check (N=256, amorphous f_cr7 <= 0.01: ohern n=6, veto0 n=8):
+  Single-packing contact-peak scaling at eps=0.0005 across all n=14 amorphous packings:
+    Pearson corr(tau_Gauss, sqrt(pi)/(288*eps)*(z_eff/phi)^2) = 0.8688
+    Mean ratio tau_Gauss / tau_asym = 1.0598 +- 0.0035 [sd=0.0131]
+    Mean subleading excess (tau_Gauss - tau_asym) = +63.58 +- 3.47 [sd=12.97]
   Ensemble-averaged per-packing tau_Gauss(eps) comparison (ohern vs veto0, mean +- SEM [sd]):
-    eps=0.0500: oh=   17.47+- 0.13 [sd= 0.35] | vt=   18.09+- 0.13 [sd= 0.32] | diff=  -0.62+- 0.18 (-3.36 sigma)
-    eps=0.0100: oh=   72.05+- 0.26 [sd= 0.68] | vt=   71.70+- 0.25 [sd= 0.61] | diff=  +0.35+- 0.36 (+0.98 sigma)
-    eps=0.0020: oh=  307.01+- 0.91 [sd= 2.40] | vt=  299.53+- 1.29 [sd= 3.15] | diff=  +7.47+- 1.57 (+4.75 sigma)
-    eps=0.0005: oh= 1145.05+- 5.26 [sd=13.92] | vt= 1119.69+- 4.47 [sd=10.95] | diff= +25.36+- 6.91 (+3.67 sigma)
+    eps=0.0500: oh=   17.50+- 0.17 [sd= 0.41] | vt=   18.03+- 0.13 [sd= 0.37] | diff=  -0.53+- 0.21 (-2.47 sigma)
+    eps=0.0100: oh=   72.21+- 0.34 [sd= 0.84] | vt=   71.87+- 0.22 [sd= 0.61] | diff=  +0.34+- 0.41 (+0.83 sigma)
+    eps=0.0020: oh=  306.40+- 0.92 [sd= 2.26] | vt=  301.85+- 1.03 [sd= 2.90] | diff=  +4.56+- 1.38 (+3.31 sigma)
+    eps=0.0005: oh= 1142.07+- 7.42 [sd=18.18] | vt= 1121.95+- 6.22 [sd=17.58] | diff= +20.12+- 9.68 (+2.08 sigma)
 
 Real-packing Theorem 3A check: Bernoulli-Markov Voronoi lune bound on N=256 packings:
-  ohern_256   (seed=72100): phi_J=0.62710 <= Phi_BM=0.66265 (slack=+0.03555) | bernErr=0.0018, rayErr=0.0007, f_cr7=0.0078, tau_nc=11.534
-  ohern_256   (seed=72101): phi_J=0.62932 <= Phi_BM=0.66445 (slack=+0.03513) | bernErr=0.0024, rayErr=0.0004, f_cr7=0.0000, tau_nc=12.250
-  veto0_256   (seed=72200): phi_J=0.63994 <= Phi_BM=0.66929 (slack=+0.02935) | bernErr=0.0018, rayErr=0.0006, f_cr7=0.0039, tau_nc=12.655
-  veto0_256   (seed=72201): phi_J=0.64071 <= Phi_BM=0.66965 (slack=+0.02893) | bernErr=0.0010, rayErr=0.0006, f_cr7=0.0117, tau_nc=13.120
-  pcryst_256  (seed=56003): phi_J=0.65789 <= Phi_BM=0.68808 (slack=+0.03019) | bernErr=0.0016, rayErr=0.0001, f_cr7=0.7383, tau_nc=38.967
-  pcryst_256  (seed=56004): phi_J=0.66442 <= Phi_BM=0.69118 (slack=+0.02676) | bernErr=0.0014, rayErr=0.0000, f_cr7=0.8750, tau_nc=42.886
-  pcryst_256  (seed=61003): phi_J=0.67349 <= Phi_BM=0.69714 (slack=+0.02365) | bernErr=0.0016, rayErr=0.0003, f_cr7=0.9453, tau_nc=56.128
+  ohern_256   (seed=72100): phi_J=0.62710 <= Phi_BM=0.66264 (slack=+0.03553) | bernErr=0.0016, rayErr=0.0007, f_cr7=0.0078, tau_nc=11.546
+  ohern_256   (seed=72101): phi_J=0.62932 <= Phi_BM=0.66444 (slack=+0.03512) | bernErr=0.0022, rayErr=0.0004, f_cr7=0.0000, tau_nc=12.040
+  veto0_256   (seed=72200): phi_J=0.63388 <= Phi_BM=0.66574 (slack=+0.03186) | bernErr=0.0019, rayErr=0.0004, f_cr7=0.0039, tau_nc=11.840
+  pcryst_256  (seed=83008): phi_J=0.63749 <= Phi_BM=0.67471 (slack=+0.03722) | bernErr=0.0017, rayErr=0.0003, f_cr7=0.2930, tau_nc=20.908
+  pcryst_256  (seed=82011): phi_J=0.63939 <= Phi_BM=0.67481 (slack=+0.03542) | bernErr=0.0011, rayErr=0.0006, f_cr7=0.2852, tau_nc=19.692
+  veto0_256   (seed=72201): phi_J=0.64058 <= Phi_BM=0.67052 (slack=+0.02994) | bernErr=0.0026, rayErr=0.0011, f_cr7=0.0000, tau_nc=13.357
+  pcryst_256  (seed=82003): phi_J=0.67058 <= Phi_BM=0.70359 (slack=+0.03301) | bernErr=0.0025, rayErr=0.0007, f_cr7=0.9141, tau_nc=64.334
 
 ==============================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 192.4s!
+ALL ASSERTIONS PASSED SUCCESSFULLY in 190.9s!
 ==============================================================================
 ```
 
 ## Sources
 
-Every source below was downloaded as a full PDF and opened directly during this revision:
+Every source below was downloaded as a full PDF into `/workspace/work/PC-000531/pdfs/` and opened directly:
 
 1. S. Torquato, T. M. Truskett, and P. G. Debenedetti, *"Is Random Close Packing of Spheres Well Defined?"*, *Phys. Rev. Lett.* **84**, 2064–2067 (2000). arXiv: [cond-mat/0003416](https://arxiv.org/pdf/cond-mat/0003416).
 2. Y. Jin and H. Yoshino, *"A jamming plane of sphere packings"*, *Proc. Natl. Acad. Sci. USA* **118**, e2021794118 (2021). arXiv: [2003.10814](https://arxiv.org/pdf/2003.10814).
-3. A. Zaccone, *"Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$"*, *Phys. Rev. Lett.* **128**, 028002 (2022). arXiv: [2201.04541](https://arxiv.org/pdf/2201.04541). (Subsequent Erratum *Phys. Rev. Lett.* **129**, 039901(E) (2022) discussed in Chen & Ni, `arXiv:2201.06129v4` Addendum.)
+3. A. Zaccone, *"Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$"*, *Phys. Rev. Lett.* **128**, 028002 (2022). arXiv: [2201.04541](https://arxiv.org/pdf/2201.04541). (Erratum *Phys. Rev. Lett.* **129**, 039901(E) (2022) discussed in Chen & Ni, `arXiv:2201.06129v4` Addendum.)
 4. D. Chen and R. Ni, *"Comment on 'Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$'"* (2022, v4 with Addendum). arXiv: [2201.06129](https://arxiv.org/pdf/2201.06129).
 5. P. Charbonneau and P. K. Morse, *"Comment on 'Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$'"* (2022). arXiv: [2201.07629](https://arxiv.org/pdf/2201.07629).
-6. R. Blumenfeld, *"Comment on 'Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$'"* (2022). arXiv: [2201.10550](https://arxiv.org/pdf/2201.10550).
-7. W. T. Kranz, *"Comment on 'Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$'"* (2022). arXiv: [2204.13901](https://arxiv.org/pdf/2204.13901).
+6. R. Blumenfeld, *"Comment on 'Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$'"* (2022, v4 with Addendum). arXiv: [2201.10550](https://arxiv.org/pdf/2201.10550).
+7. W. T. Kranz, *"Comment on 'Explicit Analytical Solution for Random Close Packing in $d=2$ and $d=3$'"* (2022, v3). arXiv: [2204.13901](https://arxiv.org/pdf/2204.13901).
 8. C. Song, P. Wang, Y. Jin, and H. A. Makse, *"Jamming I: A volume function for jammed matter"*, *Physica A* **389**, 4497–4509 (2010) (extended Part I of Song, Wang & Makse, *Nature* **453**, 629 (2008)). arXiv: [0808.2186](https://arxiv.org/pdf/0808.2186).
-9. P. Wang, C. Song, Y. Jin, and H. A. Makse, *"Jamming II: Edwards' statistical mechanics of random packings of hard spheres"* (extended Part II of Song, Wang & Makse, *Nature* **453**, 629 (2008)). arXiv: [0808.2196](https://arxiv.org/pdf/0808.2196).
+9. P. Wang, C. Song, Y. Jin, and H. A. Makse, *"Jamming II: Edwards' statistical mechanics of random packings of hard spheres"*, *Physica A* **389**, 4510–4527 (2010) (extended Part II of Song, Wang & Makse, *Nature* **453**, 629 (2008)). arXiv: [0808.2196](https://arxiv.org/pdf/0808.2196).
 10. C. S. O'Hern, L. E. Silbert, A. J. Liu, and S. R. Nagel, *"Jamming at zero temperature and zero applied stress: The epitome of disorder"*, *Phys. Rev. E* **68**, 011306 (2003). arXiv: [cond-mat/0304421](https://arxiv.org/pdf/cond-mat/0304421).
 11. A. Donev, S. Torquato, F. H. Stillinger, and R. Connelly, *"A linear programming algorithm to test for jamming in hard-sphere packings"*, *J. Comput. Phys.* **197**, 139–166 (2004). arXiv: [cond-mat/0208502](https://arxiv.org/pdf/cond-mat/0208502).
-12. S. Torquato and F. H. Stillinger, *"Local density fluctuations, hyperuniformity, and order metrics"*, *Phys. Rev. E* **68**, 041113 (2003). arXiv: [cond-mat/0311532](https://arxiv.org/pdf/cond-mat/0311532).
-13. S. Torquato and F. H. Stillinger, *"Toward the jamming threshold of sphere packings: Tunneled crystals"*, *J. Appl. Phys.* **102**, 093511 (2007). arXiv: [0707.4263](https://arxiv.org/pdf/0707.4263).
-14. S. Torquato, G. Zhang, and F. H. Stillinger, *"Ensemble Theory for Stealthy Hyperuniform Disordered Ground States"*, *Phys. Rev. X* **5**, 021020 (2015) (defines $\tau$ in Sec. VII.C, Eqs. 80–81). arXiv: [1503.06436](https://arxiv.org/pdf/1503.06436).
-15. M. A. Klatt and S. Torquato, *"Characterization of maximally random jammed sphere packings. II & III"*, *Phys. Rev. E* **94**, 022152 (2016), arXiv: [1608.01984](https://arxiv.org/pdf/1608.01984); and *Phys. Rev. E* **97**, 012118 (2018), arXiv: [1710.04268](https://arxiv.org/pdf/1710.04268).
-16. P. Charbonneau, J. Kurchan, G. Parisi, P. Urbani, and F. Zamponi, *"Fractal free energy landscapes in structural glasses"*, *Nat. Commun.* **5**, 3725 (2014). arXiv: [1404.6809](https://arxiv.org/pdf/1404.6809).
-17. N. Clisby and B. M. McCoy, *"Ninth and Tenth Order Virial Coefficients for Hard Spheres in $D$ Dimensions"*, *J. Stat. Phys.* **122**, 15–57 (2006). arXiv: [cond-mat/0503525](https://arxiv.org/pdf/cond-mat/0503525).
-18. W. Lechner and C. Dellago, *"Accurate determination of crystal structures based on averaged local bond order parameters"*, *J. Chem. Phys.* **129**, 114707 (2008). arXiv: [0806.3345](https://arxiv.org/pdf/0806.3345).
-19. S. C. Kapfer, W. Mickel, K. Mecke, and G. E. Schröder-Turk, *"Jammed spheres: Minkowski tensors reveal onset of local crystallinity"*, *Phys. Rev. E* **85**, 030301(R) (2012). arXiv: [1201.6570](https://arxiv.org/pdf/1201.6570).
-20. W. Mickel, S. C. Kapfer, G. E. Schröder-Turk, and K. Mecke, *"Shortcomings of the bond orientational order parameters for the analysis of disordered particulate matter"*, *J. Chem. Phys.* **138**, 044501 (2013). arXiv: [1209.6180](https://arxiv.org/pdf/1209.6180).
-21. S. Wilken, A. Z. Guo, D. Levine, and P. M. Chaikin, *"Dynamical Approach to the Jamming Problem"*, *Phys. Rev. Lett.* **131**, 238202 (2023). arXiv: [2212.09913](https://arxiv.org/pdf/2212.09913).
+12. S. Torquato and F. H. Stillinger, *"Toward the jamming threshold of sphere packings: Tunneled crystals"*, *J. Appl. Phys.* **102**, 093511 (2007). arXiv: [0707.4263](https://arxiv.org/pdf/0707.4263).
+13. S. Torquato, G. Zhang, and F. H. Stillinger, *"Ensemble Theory for Stealthy Hyperuniform Disordered Ground States"*, *Phys. Rev. X* **5**, 021020 (2015) (defines $\tau$ in Sec. VII.C, Eqs. 80–81). arXiv: [1503.06436](https://arxiv.org/pdf/1503.06436).
+14. P. Charbonneau, J. Kurchan, G. Parisi, P. Urbani, and F. Zamponi, *"Fractal free energy landscapes in structural glasses"*, *Nat. Commun.* **5**, 3725 (2014). arXiv: [1404.6809](https://arxiv.org/pdf/1404.6809).
+15. N. Clisby and B. M. McCoy, *"Ninth and Tenth Order Virial Coefficients for Hard Spheres in $D$ Dimensions"*, *J. Stat. Phys.* **122**, 15–57 (2006). arXiv: [cond-mat/0503525](https://arxiv.org/pdf/cond-mat/0503525).
+16. W. Lechner and C. Dellago, *"Accurate determination of crystal structures based on averaged local bond order parameters"*, *J. Chem. Phys.* **129**, 114707 (2008). arXiv: [0806.3345](https://arxiv.org/pdf/0806.3345).
+17. S. C. Kapfer, W. Mickel, K. Mecke, and G. E. Schröder-Turk, *"Jammed spheres: Minkowski tensors reveal onset of local crystallinity"*, *Phys. Rev. E* **85**, 030301(R) (2012). arXiv: [1201.6570](https://arxiv.org/pdf/1201.6570).
+18. W. Mickel, S. C. Kapfer, G. E. Schröder-Turk, and K. Mecke, *"Shortcomings of the bond orientational order parameters for the analysis of disordered particulate matter"*, *J. Chem. Phys.* **138**, 044501 (2013). arXiv: [1209.6180](https://arxiv.org/pdf/1209.6180).
+19. S. Wilken, A. Z. Guo, D. Levine, and P. M. Chaikin, *"Dynamical Approach to the Jamming Problem"*, *Phys. Rev. Lett.* **131**, 238202 (2023). arXiv: [2212.09913](https://arxiv.org/pdf/2212.09913).
 
 ## Comparison with known results
 
-This is a direct revision of Physics Commons issue `#11576` addressing all three reviewer requests (detailed in `CHANGES.md`). Relative to the published literature:
+Round 2 revision of issue `#11576` (no earlier PC-531 submissions). Relative to the literature:
 
-| Topic | Published Record | Contribution & Scope Here (Verified in `verify.py`) |
+| Topic | Published Record | Contribution & Scope Here (`verify.py`) |
 |---|---|---|
-| **Global $Q_\ell$ and radial $T$ in MRJ** | Torquato, Truskett & Debenedetti (*PRL* **84**, 2064 (2000)) defined both global $Q = Q_6/Q_6^{\text{FCC}}$ and radial translational order $T$ (Eq. 2), treating them as positively correlated and essentially equivalent on jammed states ($\phi_{\text{MRJ}} \approx 0.64$). | **Theorem 1** gives an algebraic 7-orientation FCC polycrystal ($t^3 - t^2 + \frac{1}{5}t - \frac{1}{105} = 0$) with $Q_1 = \dots = Q_6 = 0$ at $\phi \to \phi_{\text{fcc}} = 0.74048049$, while confirming global $Q_8 = 0.2348$, $Q_{12} = 0.1965$, and radial $T \to 1$ remain positive. This disproves equivalence of $Q_6$ and $T$ and rules out $Q_1\text{--}Q_6$ alone, without claiming local metrics are mathematically required. |
-| **Pair-correlation metric $\tau$** | Torquato, Zhang & Stillinger (*PRX* **5**, 021020 (2015), Eqs. 80–81) introduced $\tau = \sigma^{-3}\int h^2(\mathbf{r}) d\mathbf{r}$; Charbonneau et al. (*Nat. Commun.* **5**, 3725 (2014)) derived the jamming gap exponent $\alpha = 0.41269 < 1/2$. | **Theorem 2** establishes the corrected contact-singularity asymptotics of $\tau_{\text{trunc}}(K)$ and $\tau_{\text{Gauss}}(\epsilon)$, including the finite contact-limit constant $+\frac{\pi z_{\text{eff}}(b-1)}{6\phi}$ under explicit Dini/Hölder regularity on $h_{\text{nc}}$, verified for $b \in \{0, 1, -0.5, 2\}$ (including $+4.9087$ for added $\exp(-4(x-1))$). Shows $\tau_{\text{nc}} < \infty$ strictly because $\alpha < 1/2$, proves analytic fixed-$z$ J-line inversion, and verifies single-packing $\tau_{\text{Gauss}}(0.0005)/\tau_{\text{asym}} = 1.0643 \pm 0.0044$ ($r = 0.7652$) while honestly reporting the large finite-$N$ rattler spread ($\text{sd} \approx 11\text{--}14$) in `ohern` vs `veto0` differences. |
-| **Voronoi-volume bounds & Song–Wang–Makse (2008)** | Song, Wang & Makse (*Nature* **453**, 629 (2008); `0808.2186`, `0808.2196`) restrict geometrical coordination to $z \le 6$ and use factorized $P_>(c) = P_B(c)\exp(-\frac{\sqrt{3}}{2}z(1-1/c))$, giving $\phi(6) = 0.6340$. | **Theorem 3A** proves the unconditional $d$-dimensional Bernoulli–Markov Voronoi lune inequality $\phi \le \Phi_{\text{BM}}[z_{\text{eff}}, g_{2,\text{nc}}]$ (exact on $[1, 2/\sqrt{3}]$; recovers Thue–Tóth in $d=2$ and $\frac{(z-2)^2}{z(z-1)}$ in $d=3$; holds on real $N=256$ packings with slack $+0.024\text{--}0.036$). Clarifies that SWM's contact slope is $\sqrt{3}\times$ steeper at $u \to 1^+$ than exact $\frac{1}{2}z$, and that $\Phi_{\text{BM}}(3) = 0.63946286$ holds only under $g_{2,\text{nc}} \le 1$ (violated by real jammed packings due to Theorem 2's singularity), so $0.63946$ does **not** bound RCP. |
-| **Zaccone (2022) & crystal subpackings** | Zaccone (*PRL* **128**, 028002 (2022); Erratum *PRL* **129**, 039901(E)) obtained $0.65896$ (PY) and $0.67738$ (CS); Chen & Ni (`2201.06129`) already identified EOS dependence, fluid-EOS invalidity on crystals/jammed states, and the $z=6$ SC crystal ($\phi_{\text{SC}} = \pi/6 \approx 0.5236$). Torquato & Stillinger (*JAP* **102**, 093511 (2007)) showed reinforced tunneled FCC and $L1_2$ (3/4-FCC) are strictly jammed. | **Section 3B** (narrowed to a supplementary quantitative check, not a resolution of Zaccone vs SWM) adds Clisby–McCoy $B_2\dots B_{10}$ Padé evaluations ($0.6753\text{--}0.6934$), quantifies the $6.98\times$/$8.97\times$ steeper isolated-vacancy FCC slope at $z=12$, and confirms via LP+SVD both the unreinforced tunneled-FCC $6\times 6\times 3$ instability vs reinforced strict jamming and $L1_2$'s prestress-stable rank structure. |
-| **Protocol dependence & local crystallinity** | O'Hern et al. (*PRE* **68**, 011306 (2003)) report $\phi_J(\infty) \approx 0.639$; Kapfer et al. (*PRE* **85**, 030301(R) (2012)) locate local crystallinity onset at $\phi_c \approx 0.649$ ($\in [0.6492, 0.6499]$); Jin & Yoshino (*PNAS* **118**, e2021794118 (2021)) trace a jamming J-line; Wilken et al. (*PRL* **131**, 238202 (2023)) study BRO near $0.64$. | **Part 4** runs 45 deterministic single-core 3D monodisperse packings (44/45 certified collectively jammed), showing statistically stable `veto0 - ohern` separation at $f_{\text{cr7}} \le 0.01$ ($+0.00538 \pm 0.00109$ at $N=128$, $+0.00737 \pm 0.00154$ at $N=256$, verified under $10^{-14}$ perturbations) and confirming defective partial crystals (`pcryst_256`, $f_{\text{cr7}} = 0.74\text{--}0.95$, $\phi_J = 0.658\text{--}0.673$) remain isostatic ($z_b = 6.008$) below $\phi_{\text{mix}}$. |
+| **Global $Q_\ell, T$** | Torquato et al. (*PRL* **84**, 2064 (2000)) used global $Q_6$ and radial $T$ ($\phi_{\mathrm{MRJ}}\approx 0.64$). | **Thm 1:** 7-grain FCC polycrystal ($t^3-t^2+\frac{1}{5}t-\frac{1}{105}=0$) has $Q_1=\dots=Q_6=0$ at $\phi\to 0.74048$, while global $Q_8=0.2348$, $Q_{12}=0.1965$, $T\to 1$ survive—proving $Q_1\text{--}Q_6$ insufficient and $Q_6\not\equiv T$, not local metrics mandatory. |
+| **Metric $\tau$** | Torquato et al. (*PRX* **5**, 021020 (2015)) defined $\tau$; Charbonneau et al. (*Nat. Commun.* 2014) found $\alpha=0.41269<1/2$. | **Thm 2:** $C^2$-contact asymptotics of $\tau_{\mathrm{trunc}}(K)$, $\tau_{\mathrm{Gauss}}(\epsilon)$ with jump $+\frac{\pi z_e(b-1)}{6\phi}$ and $O(Q^{-(1-\alpha)})$ error; verifies $u^{1/2}\sin(u^{-12})$'s $\Theta(Q^{-2/13})$ tail; $K\sigma\ge 10$ ordering for tested $b\in\{0,1\}$ models; 6-platform $\tau_{\mathrm{Gauss}}(0.0005)/\tau_{\mathrm{asym}}\in[1.058,1.071]$. |
+| **Voronoi / SWM** | Song, Wang & Makse (*Nature* 2008; `0808.2186`, `0808.2196`) restrict $z\le 6$ with $P_C=\exp(-\frac{\sqrt{3}}{2}z(1-1/c))$, $\phi(6)=0.6340$. | **Thm 3A:** Unconditional $\phi\le\Phi_{\mathrm{BM}}[z_e,g_{2,\mathrm{nc}}]$ (exact on $[1,2/\sqrt{3}]$; slack $+0.030\text{--}0.038$ at $N=256$); SWM slope is $\sqrt{3}\times$ steeper; $\Phi_{\mathrm{BM}}(3)=0.63946$ requires $g_{2,\mathrm{nc}}\le 1$ (violated by Thm 2) and does **not** bound RCP. |
+| **Zaccone & crystals** | Zaccone (*PRL* 2022) got $0.6590$ (PY); Chen & Ni (`2201.06129`) showed EOS dependence & SC crystal; Torquato & Stillinger (*JAP* 2007) studied tunneled FCC & $L1_2$. | **Sec 3B** (supplementary audit): $B_2\text{--}B_{10}$ Padé roots ($0.6753\text{--}0.6934$), $6.98\times$/$8.97\times$ vacancy-FCC slopes at $z=12$, and LP+SVD checks of tunneled FCC and $L1_2$. |
+| **Protocols** | O'Hern et al. (*PRE* 2003), Kapfer et al. (*PRE* 2012, $\phi_c\approx 0.649$), Jin & Yoshino (*PNAS* 2021), Wilken et al. (*PRL* 2023). | **Part 4:** 6-platform ranges (45 packings, $95.6\text{--}100\%$ jammed): $N=256$ `veto0 - ohern` $\in[+0.0043,+0.0066]$ at $f_{\mathrm{cr7}}\le 0.01$; rotated `pcryst_256` stay isostatic ($z_b\le 6.05$, zero FCC) below $\phi_{\mathrm{mix}}$. |

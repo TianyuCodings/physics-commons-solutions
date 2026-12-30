@@ -7,7 +7,12 @@ Dependencies: Python 3 standard library + numpy + scipy ONLY (no numba, no netwo
 
 Four independent verification suites:
   Suite 1: Exact Analytical Propositions:
-           - Proposition 1: Quartic-Fold 4-Regime Stability Window Theorem (<1e-14).
+           - Proposition 1: Directional Quartic-Fold 4-Regime Stability Window Theorem (<1e-14),
+             treating BOTH signs of tau*kappa and BOTH loading directions (gamma > 0 and gamma < 0),
+             explicitly verifying the reflection symmetry (q -> -q flips both tau and kappa, leaving
+             tau*kappa invariant), the reviewer's counterexample (tau=-1.5, omega=chi=kappa=1: zero
+             jump for gamma >= 0 with U''(q) = 1 + 1.5q + q^2/2 >= 1, vs. reversible hysteron jump at
+             gamma_1 = -5/12 and snap-back at -1/3 under gamma < 0), and all 4 regimes/sign combinations.
            - Proposition 2: Sign-Safe Cauchy-Interlacing Local-Instability Upper Bound
              (including explicit counterexample test H = -(I - J/4), sharp positive test
              H = +(I - J/4), and 2,550 random symmetric zero-translation matrices across
@@ -15,40 +20,62 @@ Four independent verification suites:
            - Proposition 3: Two-Population Intensive-Hazard Crossover Law exact identity
              N* = c1^(-q2/(q2-q1)) * c2^(q1/(q2-q1)) and asymptotic limits.
   Suite 2: From-Scratch Pure-NumPy/SciPy Atomistic Engine Verification (2D & 3D exact analytical
-           potential/force/stress/Hessian/Xi/G_Born/G vs central finite differences + live fresh
-           Swap MC -> inherent-structure quench -> AQS -> cyclic unloading end-to-end test).
-  Suite 3: Machine-Precision Live Certification of 4 Embedded N=128 Glass Equilibria
-           (T_p=1.00, T_p=0.08, T_p=0.06 ultra-localized cage, T_p=0.06 collective 29.6-particle QLM):
-           independent equilibrium, Hessian, AQS fold, pre-event unloading return, sign-safe
+           potential/force/stress/Hessian/Xi/G_Born/G vs central finite differences) + Fully Logged
+           Live Swap-MC Equilibration Diagnostic (exact sweep counts, acceptance rates, e_IS(t),
+           COM-subtracted MSD, F_s(k*, t), and hexatic C_psi6(t)) + Live Quench -> AQS -> Unloading
+           at both dynamically decorrelated T_bath=1.00 and partially relaxed deep-annealed T_bath=0.08.
+  Suite 3: Machine-Precision Live Certification of 4 Embedded N=128 Mechanical-Equilibrium Glass
+           Configurations (nominal T_p=1.00, 0.08, 0.06 ultra-localized cage, 0.06 collective QLM):
+           independent force/Hessian equilibrium, AQS fold, pre-event unloading return, sign-safe
            Cauchy interlacing, and post-event reversible-hysteron return verification.
   Suite 4: Complete, Unfiltered Statistical Reproduction of Every Table & Bound in SOLUTION.md
            directly from the embedded 10,710-sample raw measurement archive (9,630 2D + 1,080 3D
-           swap-equilibrated polydisperse soft-sphere AQS samples):
-           - Table 1: All 29 2D ensembles (means, beta_eff, unloading & hysteron fractions).
+           swap-MC-annealed polydisperse soft-sphere AQS samples indexed by nominal bath parameter T_p
+           and directly verified inherent-structure energy e_IS; note: original campaign generation
+           scripts and swap-MC equilibration logs are unarchived, so thermal equilibration at T_p is
+           NOT claimed for the archive):
+           - Table 1: All 29 2D ensembles (means, e_IS, beta_eff, unloading & hysteron fractions,
+             plus cross-N e_IS consistency spans).
            - Table 2: Complete 42-row (30 2D + 12 3D) N-homogeneity LRT audit (unilateral + and
              bilateral +-; 2D T_p=1.00 bilateral excludes N=4096 which has + shear only), plus
              explicit listing of all rows with p < 0.10 and sparse-count parametric bootstrap.
            - Table 3: Complete 2D & 3D censored Weibull MLEs (theta, beta, model-free g_min,
              profile-likelihood g0_95, 2dLL) across cutoffs and shear modes, plus per-N pooling
              diagnostic showing why theta is not uniquely determined by these finite-size data.
-           - Table 4: 2D Arrhenius defect-depletion fits (unilateral & bilateral) and QLM A_g(T_p).
+           - Table 4: Annealing-depth depletion of h(gamma_0) and QLM A_g ordered directly by
+             measured e_IS, plus the descriptive empirical nominal-T_p exponential parameterization
+             (explicitly NOT claimed as a certified equilibrium Boltzmann activation energy).
            - Table 5: Proposition 3 two-population MLEs with Fisher SEs, 2dLL tests against q1=5/4
-             and q1=5/3, exact N* scaling exponents, c2(T_p) variation, and fixed-(q1,q2) checks.
-           - Table 6: 3D ensemble summary and mean-decay slopes.
+             and q1=5/3, exact N* scaling exponents, c2 variation, and fixed-(q1,q2) checks.
+           - Table 6: 3D ensemble summary, cross-N e_IS consistency, and mean-decay slopes.
 """
 import io
+import os
 import lzma
 import math
 import time
 import base64
+
+# Prevent OpenBLAS/OMP thread-pool contention on small (N<=128) Hessian solves/eigensolves
+for _blas_var in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ.setdefault(_blas_var, "1")
+
 import numpy as np
 from scipy.stats import chi2
-from scipy.optimize import minimize
+from scipy.optimize import minimize, brentq
 from scipy.integrate import quad
 
 # ================================================================================================
 # Canonical Polydisperse Non-Additive r^-12 Glass Potential Constants
 # (Ninarello-Berthier-Coslovich PRX 7, 021039 (2017); Berthier et al. Nat. Comm. 10, 1508 (2019))
+# Note: 2D simulations here use rho = 1.00 (L = sqrt(N)), whereas Berthier et al. (2019) used
+# rho = 1.01; 3D simulations use rho = 1.00 (L = N^(1/3)), matching Ninarello et al. (2017).
 # ================================================================================================
 XC = 1.25
 C0 = -28.0 / (XC ** 12)
@@ -359,11 +386,31 @@ def unload_to_zero_2d(p_start, g_start, p_ref0, sig_mat, L, max_dg=2e-3):
     return disp_com_max_2d(p, p_ref0, L, 0.0)
 
 
-def smc_pure_numpy_2d(pos, sig, L, T, n_sweeps, dr, rng):
+def bond_orient_psi6_2d(pos, sig, L, r_factor=1.35):
+    """Per-particle hexatic bond-orientational order parameter psi_6,i for neighbors r_ij < r_factor * sigma_ij."""
+    N = len(sig)
+    smat = pair_sig_matrix(sig)
+    dx = pos[None, :, 0] - pos[:, None, 0]
+    dy = pos[None, :, 1] - pos[:, None, 1]
+    dx -= L * np.round(dx / L)
+    dy -= L * np.round(dy / L)
+    r2 = dx * dx + dy * dy
+    nb = (r2 > 0.0) & (r2 < (r_factor * smat) ** 2)
+    theta = np.arctan2(dy, dx)
+    exp6 = np.where(nb, np.exp(6j * theta), 0.0j)
+    cnt = np.sum(nb, axis=1)
+    psi6 = np.where(cnt > 0, np.sum(exp6, axis=1) / np.maximum(cnt, 1), 0.0j)
+    return psi6
+
+
+def smc_pure_numpy_2d_logged(pos, sig, L, T, n_sweeps, dr, rng, p_swap=0.20):
+    """Pure-NumPy 2D Swap MC returning updated (pos, sig), exact unwrapped displacements, and acceptance stats."""
     N = len(sig)
     beta = 1.0 / T
     p = pos.copy()
     s = sig.copy()
+    unw = np.zeros((N, 2), dtype=np.float64)
+    tr_att = tr_acc = sw_att = sw_acc = 0
 
     def e_single(i, xi, yi, si, skip_j=-1):
         dx = xi - p[:, 0]; dx -= L * np.round(dx / L)
@@ -381,7 +428,8 @@ def smc_pure_numpy_2d(pos, sig, L, T, n_sweeps, dr, rng):
         return float(np.sum(ix6 * ix6 + C0 + C2 * x2 + C4 * x2 * x2))
 
     for _ in range(n_sweeps * N):
-        if rng.random() < 0.2:
+        if rng.random() < p_swap:
+            sw_att += 1
             i = int(rng.integers(0, N))
             j = int(rng.integers(0, N - 1))
             if j >= i:
@@ -393,15 +441,28 @@ def smc_pure_numpy_2d(pos, sig, L, T, n_sweeps, dr, rng):
             dE = E_new - E_old
             if dE <= 0.0 or rng.random() < math.exp(-beta * dE):
                 s[i], s[j] = s[j], s[i]
+                sw_acc += 1
         else:
+            tr_att += 1
             i = int(rng.integers(0, N))
             ox, oy = p[i, 0], p[i, 1]
-            nx = (ox + (rng.random() - 0.5) * 2.0 * dr) % L
-            ny = (oy + (rng.random() - 0.5) * 2.0 * dr) % L
+            dx_m = (rng.random() - 0.5) * 2.0 * dr
+            dy_m = (rng.random() - 0.5) * 2.0 * dr
+            nx = (ox + dx_m) % L
+            ny = (oy + dy_m) % L
             dE = e_single(i, nx, ny, s[i]) - e_single(i, ox, oy, s[i])
             if dE <= 0.0 or rng.random() < math.exp(-beta * dE):
                 p[i, 0], p[i, 1] = nx, ny
-    return p, s
+                unw[i, 0] += dx_m
+                unw[i, 1] += dy_m
+                tr_acc += 1
+
+    stats = {
+        "n_sweeps": n_sweeps,
+        "acc_tr": tr_acc / max(1, tr_att),
+        "acc_sw": sw_acc / max(1, sw_att),
+    }
+    return p, s, unw, stats
 
 
 # ================================================================================================
@@ -478,20 +539,15 @@ def parametric_bootstrap_lrt(datasets_by_N, g, B=10000, seed=1864):
         ks_nz = ks_sim[nonzero]
         Ms_f = Ms[None, :].astype(np.float64)
         Ns_r = Ns[None, :]
-        # Vectorized Newton-Raphson on log(h) for binomial cloglog likelihood
         h = np.maximum(1e-12, np.sum(ks_nz, axis=1, keepdims=True) / np.sum(Ns_r * Ms_f, axis=1, keepdims=True))
         for _ in range(15):
             x = Ns_r * h
             ex = np.exp(-x)
             p = np.clip(-np.expm1(-x), 1e-300, 1.0 - 1e-16)
-            # d ll / dh = sum_j [ k_j N_j e^{-N_j h} / (1 - e^{-N_j h}) - (M_j - k_j) N_j ]
-            #           = sum_j N_j [ k_j / p_j - M_j ]
             grad = np.sum(Ns_r * (ks_nz / p - Ms_f), axis=1, keepdims=True)
-            # d^2 ll / dh^2 = -sum_j k_j N_j^2 e^{-N_j h} / p_j^2
             hess = -np.sum(ks_nz * (Ns_r ** 2) * ex / (p ** 2), axis=1, keepdims=True)
             step = grad / np.minimum(hess, -1e-30)
             h_new = np.maximum(1e-14, h - step)
-            # Backtrack if needed (simple damping)
             h = np.where(np.abs(step) > 0.5 * h, np.maximum(1e-14, h * np.exp(-np.clip(step / h, -1.0, 1.0))), h_new)
         p0 = np.clip(-np.expm1(-Ns_r * h), 1e-300, 1.0 - 1e-16)
         ll0 = np.sum(ks_nz * np.log(p0) + (Ms_f - ks_nz) * np.log(1.0 - p0), axis=1)
@@ -585,7 +641,16 @@ def run_suite_1():
     print("SUITE 1: EXACT ANALYTICAL PROPOSITIONS (PROPOSITIONS 1, 2, AND 3)")
     print("=" * 100)
 
-    # --- Proposition 1: Quartic-Fold 4-Regime Stability Window Theorem ---
+    # --- Proposition 1: Directional Quartic-Fold 4-Regime Stability Window Theorem ---
+    def U_raw(q, om, chi, tau, kap, gam):
+        return 0.5 * om * om * q * q - (tau / 6.0) * (q ** 3) + (chi / 24.0) * (q ** 4) - kap * gam * q
+
+    def dU_raw(q, om, chi, tau, kap, gam):
+        return om * om * q - 0.5 * tau * q * q + (chi / 6.0) * (q ** 3) - kap * gam
+
+    def d2U_raw(q, om, chi, tau):
+        return om * om - tau * q + 0.5 * chi * q * q
+
     def g_plus(a):
         uc = a - math.sqrt(a * a - 2.0)
         return (uc * uc / 6.0) * (3.0 * a - 2.0 * uc)
@@ -596,8 +661,92 @@ def run_suite_1():
 
     def dE_asym(a):
         umin = 0.5 * (3.0 * a + math.sqrt(9.0 * a * a - 24.0))
-        return -(umin * umin / 24.0) * (umin * umin - 4.0 * a * umin + 12.0)
+        val1 = -(umin * umin / 24.0) * (umin * umin - 4.0 * a * umin + 12.0)
+        val2 = (umin * umin / 24.0) * (a * umin - 6.0)
+        assert abs(val1 - val2) < 1e-12 * max(1.0, abs(val1))
+        return val2
 
+    # 1a. Verify gauge reflection symmetry q -> -q flips BOTH tau and kappa (leaving tau*kappa invariant)
+    #     and verify exact dimensionless reduction for all 4 sign combinations of (tau, kappa) and both gamma signs.
+    rng_p1 = np.random.default_rng(186401)
+    for _ in range(40):
+        om = float(rng_p1.uniform(0.5, 2.5))
+        chi = float(rng_p1.uniform(0.4, 3.0))
+        tau_abs = float(rng_p1.uniform(0.2, 4.0))
+        kap_abs = float(rng_p1.uniform(0.3, 2.0))
+        q_val = float(rng_p1.uniform(-3.0, 3.0))
+        for s_tau in (+1.0, -1.0):
+            for s_kap in (+1.0, -1.0):
+                tau, kap = s_tau * tau_abs, s_kap * kap_abs
+                for gam in (-0.8, 0.0, +0.8):
+                    # Reflection q -> -q maps (tau, kappa) -> (-tau, -kappa), preserving tau*kappa
+                    assert abs(U_raw(-q_val, om, chi, tau, kap, gam) - U_raw(q_val, om, chi, -tau, -kap, gam)) < 1e-13
+                    # Exact reduction with u = sgn(tau) * (sqrt(chi)/om) * q and g = sgn(tau) * (sqrt(chi)/om^3) * kap * gam
+                    u = s_tau * (math.sqrt(chi) / om) * q_val
+                    a = tau_abs / (math.sqrt(chi) * om)
+                    g = s_tau * (math.sqrt(chi) / (om ** 3)) * kap * gam
+                    assert abs(g - math.copysign(1.0, tau * kap) * (math.sqrt(chi) / (om ** 3)) * kap_abs * gam) < 1e-14
+                    U_tilde = 0.5 * u * u - (a / 6.0) * (u ** 3) + (1.0 / 24.0) * (u ** 4) - g * u
+                    assert abs(U_raw(q_val, om, chi, tau, kap, gam) - ((om ** 4) / chi) * U_tilde) < 1e-12
+
+    # 1b. Explicit verification of Reviewer Request 2 counterexample:
+    #     tau = -1.5, omega = chi = kappa = 1 (a = 1.5 in (sqrt(2), sqrt(8/3)), tau*kappa = -1.5 < 0)
+    om_ce, chi_ce, tau_ce, kap_ce = 1.0, 1.0, -1.5, 1.0
+    # Positive loading gamma >= 0 (anti-aligned: tau*kappa*gamma <= 0) -> strictly convex, NO jump
+    gam_pos_grid = np.linspace(0.0, 10.0, 201)
+    q_branch_pos = []
+    for gam in gam_pos_grid:
+        q_root = brentq(lambda q: dU_raw(q, om_ce, chi_ce, tau_ce, kap_ce, gam), -1e-9, 20.0)
+        curv = d2U_raw(q_root, om_ce, chi_ce, tau_ce)
+        assert q_root >= -1e-12 and curv >= 1.0 - 1e-12
+        # Verify uniqueness on q >= 0 (since d2U_raw(q) = 1 + 1.5q + 0.5q^2 >= 1 for all q >= 0)
+        assert abs(curv - (1.0 + 1.5 * q_root + 0.5 * q_root * q_root)) < 1e-14
+        q_branch_pos.append(q_root)
+    assert all(q_branch_pos[k + 1] > q_branch_pos[k] for k in range(len(q_branch_pos) - 1))
+
+    # Negative loading gamma <= 0 (aligned: tau*kappa*gamma >= 0) -> exact Regime-2 reversible hysteron!
+    gam_jump_exact = -g_plus(1.5)   # = -5/12
+    gam_back_exact = -g_minus(1.5)  # = -1/3
+    assert abs(gam_jump_exact - (-5.0 / 12.0)) < 1e-15
+    assert abs(gam_back_exact - (-1.0 / 3.0)) < 1e-15
+    assert abs(d2U_raw(-1.0, om_ce, chi_ce, tau_ce)) < 1e-15
+    assert abs(d2U_raw(-2.0, om_ce, chi_ce, tau_ce)) < 1e-15
+
+    # Track branch continuation numerically on gamma: 0 -> -0.50 -> 0 for tau=-1.5, omega=chi=kappa=1
+    def real_stable_roots(om, chi, tau, kap, gam):
+        # (chi/6) q^3 - (tau/2) q^2 + om^2 q - kap*gam = 0
+        rts = np.roots([chi / 6.0, -0.5 * tau, om * om, -kap * gam])
+        reals = sorted([float(r.real) for r in rts if abs(r.imag) < 1e-9])
+        return [q for q in reals if d2U_raw(q, om, chi, tau) > 1e-10]
+
+    # Just before and just after jump at gamma = -5/12
+    r_pre = real_stable_roots(om_ce, chi_ce, tau_ce, kap_ce, gam_jump_exact + 1e-4)
+    r_post = real_stable_roots(om_ce, chi_ce, tau_ce, kap_ce, gam_jump_exact - 1e-4)
+    assert len(r_pre) == 2 and len(r_post) == 1 and r_post[0] < -2.0  # jumped across unstable region (-2, -1)
+    # Unloading back across gamma = -1/3: just below -1/3 still has secondary branch, just above -1/3 snaps back to q ~ 0
+    r_unld_pre = real_stable_roots(om_ce, chi_ce, tau_ce, kap_ce, gam_back_exact - 1e-4)
+    r_unld_post = real_stable_roots(om_ce, chi_ce, tau_ce, kap_ce, gam_back_exact + 1e-4)
+    r_zero = real_stable_roots(om_ce, chi_ce, tau_ce, kap_ce, 0.0)
+    assert len(r_unld_pre) == 2 and len(r_unld_post) == 1 and r_unld_post[0] > -1.0
+    assert len(r_zero) == 1 and abs(r_zero[0]) < 1e-14
+
+    # 1c. Verify ALL 4 sign combinations (tau, kappa) in {(+/-1.5, +/-1.0)} under both loading directions
+    for s_tau in (+1.0, -1.0):
+        for s_kap in (+1.0, -1.0):
+            tau_t, kap_t = 1.5 * s_tau, 1.0 * s_kap
+            s_dir = math.copysign(1.0, tau_t * kap_t)
+            # Anti-aligned direction (-s_dir): strictly positive curvature and unique branch from q=0
+            for mag in (0.1, 0.42, 1.0, 5.0):
+                gam_anti = -s_dir * mag
+                # Branch connected to q=0 has sgn(q) = sgn(kap*gam) = -s_tau
+                q_anti = brentq(lambda q: dU_raw(q, 1.0, 1.0, tau_t, kap_t, gam_anti), -20.0, 20.0)
+                assert d2U_raw(q_anti, 1.0, 1.0, tau_t) >= 1.0 - 1e-12
+            # Aligned direction (+s_dir): 2 stable roots at |gam|=0.38, 1 jumped root at |gam|=0.42, unique root q=0 at gam=0
+            assert len(real_stable_roots(1.0, 1.0, tau_t, kap_t, s_dir * 0.38)) == 2
+            assert len(real_stable_roots(1.0, 1.0, tau_t, kap_t, s_dir * 0.42)) == 1
+            assert len(real_stable_roots(1.0, 1.0, tau_t, kap_t, s_dir * 0.30)) == 1
+
+    # 1d. Exact regime boundaries and large-a asymptotics along softening-aligned loading (tau*kappa*gamma > 0)
     a_cusp = math.sqrt(2.0)
     a_hyst = math.sqrt(8.0 / 3.0)
     a_deg = math.sqrt(3.0)
@@ -607,6 +756,10 @@ def run_suite_1():
     assert abs(g_minus(a_hyst) - 0.0) < 1e-14
     assert abs(g_plus(a_deg) - 1.0 / 3.0) < 1e-14
     assert abs(dE_asym(a_deg) - 0.0) < 1e-14
+    # Cusp a = sqrt(2): f(u) = sqrt(2)/3 + (u - sqrt(2))^3 / 6 is strictly monotonic (no jump)
+    for u_t in np.linspace(-3.0, 5.0, 41):
+        f_val = u_t - 0.5 * a_cusp * u_t * u_t + (u_t ** 3) / 6.0
+        assert abs(f_val - (a_cusp / 3.0 + ((u_t - a_cusp) ** 3) / 6.0)) < 1e-13
 
     for a, exp_hyst in [(1.50, True), (1.60, True), (1.68, False), (2.50, False)]:
         fp, fm = g_plus(a), g_minus(a)
@@ -620,14 +773,16 @@ def run_suite_1():
     assert abs(g_plus(a_big) / (1.0 / (2.0 * a_big)) - 1.0) < 2e-4
     assert abs(dE_asym(a_big) / (9.0 * (a_big ** 4) / 8.0) - 1.0) < 2e-4
 
-    print("  [PASS] Proposition 1 (Quartic-Fold 4-Regime Window Theorem, verified to <1e-14):")
-    print(f"         a_cusp = sqrt(2)   = {a_cusp:.6f} -> g_+ = g_- = sqrt(2)/3 = {g_plus(a_cusp):.6f}")
-    print(f"         a_hyst = sqrt(8/3) = {a_hyst:.6f} -> g_+ = 4*sqrt(6)/27    = {g_plus(a_hyst):.6f}, g_- = 0")
-    print(f"         a_deg  = sqrt(3)   = {a_deg:.6f} -> g_+ = 1/3             = {g_plus(a_deg):.6f}, dE_asym = 0")
-    print("         Large-a asymptotics: g_+(a) ~ 1/(2a), dE_asym(a) ~ (9/8) a^4 = (9/8) tau^4 / chi^3")
+    print("  [PASS] Proposition 1 (Directional Quartic-Fold 4-Regime Window Theorem, verified to <1e-14):")
+    print("         Symmetry check: q -> -q flips BOTH tau and kappa, leaving tau*kappa invariant (40 random sets x 4 sign combos).")
+    print("         Counterexample (tau=-1.5, omega=chi=kappa=1; a=1.5, tau*kappa=-1.5 < 0):")
+    print("           gamma >= 0 (anti-aligned, tau*kappa*gamma <= 0): U''(q)=1+1.5q+q^2/2 >= 1 for all q>=0 -> ZERO jump.")
+    print(f"           gamma <  0 (aligned,      tau*kappa*gamma >  0): Regime-2 hysteron jump at gamma_1={gam_jump_exact:.6f} (-5/12), snap-back at {gam_back_exact:.6f} (-1/3).")
+    print(f"         Aligned boundaries (tau*kappa*gamma > 0): a_cusp=sqrt(2)={a_cusp:.6f} (g+={g_plus(a_cusp):.6f}, continuous cusp),")
+    print(f"           a_hyst=sqrt(8/3)={a_hyst:.6f} (g+={g_plus(a_hyst):.6f}, g-=0), a_deg=sqrt(3)={a_deg:.6f} (g+=1/3, dE_asym=0).")
+    print("         Large-a asymptotics: g_+(a) ~ 1/(2a), dE_asym(a) ~ (9/8) a^4 = (9/8) tau^4 / chi^3.")
 
     # --- Proposition 2: Sign-Safe Cauchy-Interlacing Local-Instability Upper Bound ---
-    # 1. Explicit negative-eigenvalue counterexample H = -(I_4 - J_4/4), |S|=2, N=4
     N_ce = 4
     J4 = np.ones((N_ce, N_ce))
     t4 = np.ones(N_ce) / math.sqrt(N_ce)
@@ -641,7 +796,6 @@ def run_suite_1():
     assert abs(old_err_neg - (-2.0)) < 1e-14 and not (lam_perp_neg <= old_err_neg)
     assert abs(bnd_neg - (-1.0)) < 1e-14 and lam_perp_neg <= bnd_neg + 1e-14
 
-    # 2. Sharp positive-eigenvalue example H = +(I_4 - J_4/4), |S|=2, N=4
     H_pos = +(np.eye(N_ce) - J4 / N_ce)
     lam_perp_pos = float(np.linalg.eigvalsh(H_pos + 100.0 * np.outer(t4, t4))[0])
     lam_SS_pos = float(np.linalg.eigvalsh(H_pos[:2, :2])[0])
@@ -650,7 +804,6 @@ def run_suite_1():
     assert abs(lam_SS_pos - 0.5) < 1e-14
     assert abs(bnd_pos - 1.0) < 1e-14 and lam_perp_pos <= bnd_pos + 1e-14
 
-    # 3. Stress test across 2,550 random symmetric matrices with zero translation subspace
     rng_p2 = np.random.default_rng(186402)
     n_p2_checks = 0
     for d in (1, 2, 3):
@@ -663,9 +816,9 @@ def run_suite_1():
                 A = rng_p2.normal(size=(d * N_t, d * N_t))
                 H = P_perp @ (A + A.T) @ P_perp
                 if trial % 3 == 0:
-                    H += 5.0 * P_perp    # strictly positive on T^perp
+                    H += 5.0 * P_perp
                 elif trial % 3 == 1:
-                    H -= 5.0 * P_perp    # strongly negative on T^perp
+                    H -= 5.0 * P_perp
                 shift = float(np.linalg.norm(H, 2)) + 10.0
                 lam_p = float(np.linalg.eigvalsh(H + shift * (T_mat @ T_mat.T))[0])
                 for s_sz in range(1, N_t):
@@ -698,7 +851,6 @@ def run_suite_1():
         Nstar_def = 1.0 / (c1 * (gx ** q1))
         Nstar_pow = (c1 ** (-q2 / (q2 - q1))) * (c2 ** (q1 / (q2 - q1)))
         assert abs(Nstar_def - Nstar_pow) / Nstar_def < 1e-14
-        # Verify asymptotic limits N << N* (slope -> 1/q2) and N >> N* (slope -> 1/q1)
         def mean_g(N_val):
             gs = min((N_val * c1) ** (-1.0 / q1), (N_val * c2) ** (-1.0 / q2))
             val, _ = quad(lambda t: math.exp(-N_val * (c1 * ((gs * t) ** q1) + c2 * ((gs * t) ** q2))),
@@ -713,11 +865,11 @@ def run_suite_1():
 
 
 # ================================================================================================
-# SUITE 2: Pure-NumPy/SciPy Atomistic Engine FD Checks + Live Swap MC -> AQS -> Unload Demo
+# SUITE 2: Pure-NumPy/SciPy Atomistic Engine FD Checks + Fully Logged Live Swap-MC Diagnostics
 # ================================================================================================
 def run_suite_2():
     print("\n" + "=" * 100)
-    print("SUITE 2: FROM-SCRATCH PURE-NUMPY/SCIPY ATOMISTIC ENGINE VERIFICATION (2D & 3D)")
+    print("SUITE 2: FROM-SCRATCH PURE-NUMPY/SCIPY ATOMISTIC ENGINE & LOGGED LIVE SWAP-MC DIAGNOSTICS")
     print("=" * 100)
     rng = np.random.default_rng(20261864)
 
@@ -796,26 +948,89 @@ def run_suite_2():
     assert max_F3_err < 1e-6 and s3_err < 1e-6
     print(f"  [PASS] 3D Analytical vs Central-FD errors: F={max_F3_err:.2e}, s_xy={s3_err:.2e}")
 
+    # --- Fully Logged Live Swap-MC Equilibration Diagnostics + AQS -> Unloading (N=64, rho=1.0) ---
     N_live = 64
     L_live = math.sqrt(N_live)
-    g1_live = []
+    k_star = 2.0 * math.pi  # k* = 2*pi / <sigma>, <sigma> = 1.0
+
+    def eval_eIS(pos_in, sig_in):
+        sm = pair_sig_matrix(sig_in)
+        _, U_is, _, _ = minimize_2d(pos_in, sm, L_live, 0.0, f_tol=1e-9, maxiter=500)
+        return U_is / N_live
+
+    # Case A: High-temperature liquid (T_bath = 1.00, 200 warmup + 600 production sweeps, p_swap=0.20, dr=0.28)
+    # Demonstrates certified dynamical decorrelation live (MSD, F_s, C_psi6) + AQS + unloading.
+    print(f"  --- Live Logged Swap-MC Diagnostic (N={N_live}, rho=1.00, p_swap=0.20) ---")
     for seed_live in (186401, 186407):
         rng_r = np.random.default_rng(seed_live)
         s_l = draw_diameters_quantiles(N_live, rng_r)
         p_l = rng_r.random((N_live, 2)) * L_live
-        p_l, s_l = smc_pure_numpy_2d(p_l, s_l, L_live, 1.0, 25, 0.30, rng_r)
+        p_l, s_l, _, _ = smc_pure_numpy_2d_logged(p_l, s_l, L_live, 1.00, 200, 0.28, rng_r)
+        e_start = eval_eIS(p_l, s_l)
+        psi0 = bond_orient_psi6_2d(p_l, s_l, L_live)
+        p_l, s_l, unw1, st1 = smc_pure_numpy_2d_logged(p_l, s_l, L_live, 1.00, 300, 0.28, rng_r)
+        e_mid = eval_eIS(p_l, s_l)
+        p_l, s_l, unw2, st2 = smc_pure_numpy_2d_logged(p_l, s_l, L_live, 1.00, 300, 0.28, rng_r)
+        e_end = eval_eIS(p_l, s_l)
+        psi1 = bond_orient_psi6_2d(p_l, s_l, L_live)
+        unw_tot = unw1 + unw2
+        unw_tot -= np.mean(unw_tot, axis=0, keepdims=True)
+        msd = float(np.mean(np.sum(unw_tot ** 2, axis=1)))
+        fs = float(np.mean(0.5 * (np.cos(k_star * unw_tot[:, 0]) + np.cos(k_star * unw_tot[:, 1]))))
+        c_psi6 = float(np.real(np.sum(psi1 * np.conj(psi0))) / max(1e-12, float(np.sum(np.abs(psi0) ** 2))))
+        acc_tr = 0.5 * (st1["acc_tr"] + st2["acc_tr"])
+        acc_sw = 0.5 * (st1["acc_sw"] + st2["acc_sw"])
+        assert msd > 0.30 and fs < 0.35 and abs(c_psi6) < 0.35
         sm_l = pair_sig_matrix(s_l)
         p0_l, _, _, fm_l = minimize_2d(p_l, sm_l, L_live, 0.0, f_tol=1e-11)
         H0_l, _, _ = hessian_xi_gborn_2d(p0_l, sm_l, L_live, 0.0)
         lam0_l, _ = lowest_nontrivial_mode_2d(H0_l, N_live)
         assert fm_l < 1e-10 and lam0_l > 0.0
-        tr = track_first_plastic_2d(p0_l, sm_l, L_live, gamma_max=0.20, dg_init=4e-4, dg_max=3e-3, tol_gamma=5e-6)
+        tr = track_first_plastic_2d(p0_l, sm_l, L_live, gamma_max=0.20, dg_init=1e-3, dg_max=5e-3, tol_gamma=1e-5)
         assert tr["found"] and tr["U_drop"] > 1e-7
-        err_pre = unload_to_zero_2d(tr["p_lo"], tr["g_lo"], p0_l, sm_l, L_live, max_dg=4e-3)
+        err_pre = unload_to_zero_2d(tr["p_lo"], tr["g_lo"], p0_l, sm_l, L_live, max_dg=8e-3)
         assert err_pre < 1e-6
-        g1_live.append(tr["gamma_1"])
-    print(f"  [PASS] Live pure-NumPy Swap MC -> quench -> AQS -> unloading (N={N_live}, 2 fresh seeds): "
-          f"gamma_1 = {[round(x, 5) for x in g1_live]}, all pre-event unloading errors < 1e-6")
+        print(f"  [PASS] Live T_bath=1.00 (seed={seed_live}, 200+600 sw, dr=0.28): acc_tr={acc_tr:.2f}, acc_sw={acc_sw:.2f}, "
+              f"e_IS=[{e_start:.4f},{e_mid:.4f},{e_end:.4f}], MSD={msd:.3f}, Fs={fs:.3f}, C_psi6={c_psi6:.3f} "
+              f"-> gamma_1={tr['gamma_1']:.5f}, unld_pre={err_pre:.1e}")
+
+    # Case B: Deep-annealing equilibration-cost check at T_bath=0.08
+    # Schedule: T=1.00 (200 sw, dr=0.28) -> T=0.20 (400 sw, dr=0.16) -> T=0.12 (600 sw, dr=0.12)
+    #           -> T=0.08 (1000 warmup + 1000 logged sweeps, dr=0.09)
+    rng_d = np.random.default_rng(186408)
+    s_d = draw_diameters_quantiles(N_live, rng_d)
+    p_d = rng_d.random((N_live, 2)) * L_live
+    for T_st, sw_st, dr_st in ((1.00, 200, 0.28), (0.20, 400, 0.16), (0.12, 600, 0.12), (0.08, 1000, 0.09)):
+        p_d, s_d, _, _ = smc_pure_numpy_2d_logged(p_d, s_d, L_live, T_st, sw_st, dr_st, rng_d)
+    ed_start = eval_eIS(p_d, s_d)
+    psi0_d = bond_orient_psi6_2d(p_d, s_d, L_live)
+    p_d, s_d, unw_d1, sd1 = smc_pure_numpy_2d_logged(p_d, s_d, L_live, 0.08, 500, 0.09, rng_d)
+    ed_mid = eval_eIS(p_d, s_d)
+    p_d, s_d, unw_d2, sd2 = smc_pure_numpy_2d_logged(p_d, s_d, L_live, 0.08, 500, 0.09, rng_d)
+    ed_end = eval_eIS(p_d, s_d)
+    psi1_d = bond_orient_psi6_2d(p_d, s_d, L_live)
+    unw_dt = unw_d1 + unw_d2
+    unw_dt -= np.mean(unw_dt, axis=0, keepdims=True)
+    msd_d = float(np.mean(np.sum(unw_dt ** 2, axis=1)))
+    fs_d = float(np.mean(0.5 * (np.cos(k_star * unw_dt[:, 0]) + np.cos(k_star * unw_dt[:, 1]))))
+    c_psi6_d = float(np.real(np.sum(psi1_d * np.conj(psi0_d))) / max(1e-12, float(np.sum(np.abs(psi0_d) ** 2))))
+    acc_tr_d = 0.5 * (sd1["acc_tr"] + sd2["acc_tr"])
+    acc_sw_d = 0.5 * (sd1["acc_sw"] + sd2["acc_sw"])
+    # Assert e_IS drops deep (< 0.185) while 1000-sweep Fs remains > 0.45 (not yet dynamically decorrelated!)
+    assert ed_end < 0.185 and fs_d > 0.45
+    sm_d = pair_sig_matrix(s_d)
+    p0_d, _, _, fm_d = minimize_2d(p_d, sm_d, L_live, 0.0, f_tol=1e-11)
+    H0_d, _, _ = hessian_xi_gborn_2d(p0_d, sm_d, L_live, 0.0)
+    lam0_d, _ = lowest_nontrivial_mode_2d(H0_d, N_live)
+    assert fm_d < 1e-10 and lam0_d > 0.0
+    tr_d = track_first_plastic_2d(p0_d, sm_d, L_live, gamma_max=0.20, dg_init=1e-3, dg_max=5e-3, tol_gamma=1e-5)
+    assert tr_d["found"] and tr_d["U_drop"] > 1e-7
+    err_pre_d = unload_to_zero_2d(tr_d["p_lo"], tr_d["g_lo"], p0_d, sm_d, L_live, max_dg=8e-3)
+    assert err_pre_d < 1e-6
+    print(f"  [PASS] Live T_bath=0.08 staged cool (1200+1000+1000 sw, dr=0.09): acc_tr={acc_tr_d:.2f}, acc_sw={acc_sw_d:.2f},")
+    print(f"         e_IS=[{ed_start:.4f},{ed_mid:.4f},{ed_end:.4f}], 1000-sw MSD={msd_d:.3f}, Fs={fs_d:.3f}, C_psi6={c_psi6_d:.3f}")
+    print(f"         -> gamma_1={tr_d['gamma_1']:.5f}, unld_pre={err_pre_d:.1e} "
+          f"(confirms low e_IS alone does NOT certify dynamical equilibration without multi-1e5-sweep C_psi6/Fs logs)")
 
 
 # ================================================================================================
@@ -823,13 +1038,13 @@ def run_suite_2():
 # ================================================================================================
 def run_suite_3(arch):
     print("\n" + "=" * 100)
-    print("SUITE 3: LIVE MACHINE-PRECISION CERTIFICATION OF 4 N=128 GLASS CONFIGURATIONS & INTERLACING")
+    print("SUITE 3: LIVE MACHINE-PRECISION CERTIFICATION OF 4 N=128 MECHANICAL EQUILIBRIA & INTERLACING")
     print("=" * 100)
     tags = [
-        ("T100",     "Poorly annealed liquid quench (T_p=1.00)"),
-        ("T008",     "Well-annealed glass, reversible hysteron (T_p=0.08)"),
-        ("T006",     "Ultrastable glass, ultra-localized cage event (T_p=0.06)"),
-        ("T006_qlm", "Ultrastable glass, collective QLM reversible hysteron (T_p=0.06)"),
+        ("T100",     "Poorly annealed liquid quench (nominal T_p=1.00)"),
+        ("T008",     "Deeply annealed glass, reversible hysteron (nominal T_p=0.08)"),
+        ("T006",     "Deeply annealed glass, ultra-localized cage event (nominal T_p=0.06)"),
+        ("T006_qlm", "Deeply annealed glass, collective QLM reversible hysteron (nominal T_p=0.06)"),
     ]
     for tag, desc in tags:
         pos = arch[f"cert_{tag}_pos"]
@@ -951,16 +1166,24 @@ def run_suite_4(arch):
     n2_ens = sum(len(d2[T]) for T in d2)
     n3_ens = sum(len(d3[T]) for T in d3)
     assert n2_tot == 9630 and n3_tot == 1080 and n2_ens == 29 and n3_ens == 9
-    print(f"  Loaded verified archive: {n2_tot} 2D samples ({n2_ens} ensembles) + {n3_tot} 3D samples ({n3_ens} ensembles) = {n2_tot+n3_tot} total.")
-    print("  Archive audit note: 2D T_p=1.00 N=4096 has unilateral +xy shear only (fm=0) and is excluded from bilateral [+-] tests.\n")
+    print(f"  Loaded archive: {n2_tot} 2D samples ({n2_ens} ensembles) + {n3_tot} 3D samples ({n3_ens} ensembles) = {n2_tot+n3_tot} total.")
+    print("  Provenance note: T_p denotes the nominal swap-MC bath temperature parameter (campaign scripts and")
+    print("  equilibration sweep logs are unarchived, so thermal equilibrium at T_p is NOT claimed; annealing depth")
+    print("  is directly quantified by measured e_IS and G0). 2D T_p=1.00 N=4096 has +xy shear only (fm=0).\n")
 
     # --- 4A. Table 1: 2D Ensemble Summary, Effective Slopes, Unloading & Hysteron Fractions ---
-    print("  --- TABLE 1: 2D Ensemble Summary & Effective Mean-Decay Slopes beta_eff ---")
+    print("  --- TABLE 1: 2D Ensemble Summary, Cross-N e_IS Consistency & Effective Mean-Decay Slopes beta_eff ---")
     hyst_256 = {}
+    eIS_mean_2d = {}
     for T in sorted(d2.keys(), reverse=True):
         Ns = sorted(d2[T].keys())
+        Ns_ge128 = [N for N in Ns if N >= 128]
+        eis_ge128 = [float(np.mean(d2[T][N]["ei"])) for N in Ns_ge128]
+        e_pool = float(np.mean(np.concatenate([d2[T][N]["ei"] for N in Ns_ge128])))
+        e_span = max(eis_ge128) - min(eis_ge128)
+        eIS_mean_2d[T] = e_pool
         means, ses = [], []
-        print(f"  2D T_p = {T:.2f}:")
+        print(f"  2D nominal T_p = {T:.2f} (N>=128 pooled e_IS = {e_pool:.5f}, cross-N span = {e_span:.5f}):")
         for N in Ns:
             rec = d2[T][N]
             gp, fp = rec["gp"], rec["fp"]
@@ -991,9 +1214,14 @@ def run_suite_4(arch):
         print("    beta_eff: " + ", ".join(betas))
     assert hyst_256[1.00] < 55.0 and hyst_256[0.20] < 55.0
     assert hyst_256[0.12] > 75.0 and hyst_256[0.08] > 88.0 and hyst_256[0.06] > 85.0 and hyst_256[0.05] > 88.0
+    # Verify e_IS decreases monotonically with nominal T_p and is flat across N>=128 for nominal T_p <= 0.12
+    assert eIS_mean_2d[1.00] > eIS_mean_2d[0.20] > eIS_mean_2d[0.12] > eIS_mean_2d[0.08] > eIS_mean_2d[0.06] > eIS_mean_2d[0.05]
+    for T_chk in (0.12, 0.08, 0.06, 0.05):
+        eis_c = [float(np.mean(d2[T_chk][N]["ei"])) for N in d2[T_chk] if N >= 128]
+        assert (max(eis_c) - min(eis_c)) < 8e-4
 
     # --- 4B. Table 2: Complete 42-Row 2D & 3D N-Homogeneity LRT Audit (Zero Omitted Rows) ---
-    print("\n  --- TABLE 2: COMPLETE 2D & 3D Intensive Cumulative Hazard h_pool(gamma; T_p) [x1e-4 / particle] & N-Collapse LRT ---")
+    print("\n  --- TABLE 2: COMPLETE 2D & 3D Intensive Cumulative Hazard h_pool(gamma; nom T_p) [x1e-4 / particle] & N-Homogeneity LRT ---")
     h_table_2d = {}
     grid_2d = {
         1.00: [0.001, 0.002, 0.004, 0.008],
@@ -1024,7 +1252,7 @@ def run_suite_4(arch):
         Ns_pm = [N for N in Ns_p if np.sum(d2[T][N]["fm"]) > 0]
         ds_p = {N: d2[T][N]["gp"] for N in Ns_p}
         ds_pm = {N: np.minimum(d2[T][N]["gp"], d2[T][N]["gm"]) for N in Ns_pm}
-        print(f"  2D T_p = {T:.2f} (+: N in {Ns_p}; +-: N in {Ns_pm}):")
+        print(f"  2D nom T_p = {T:.2f} (e_IS={eIS_mean_2d[T]:.4f}; +: N in {Ns_p}; +-: N in {Ns_pm}):")
         for g in grid_2d[T]:
             hp, hlo, hhi, Gp, dfp, pv = test_N_homogeneity(ds_p, g)
             hpm, hpmlo, hpmhi, Gpm, dfpm, pvpm = test_N_homogeneity(ds_pm, g)
@@ -1044,7 +1272,8 @@ def run_suite_4(arch):
         Ns = sorted(d3[T].keys())
         ds_p = {N: d3[T][N]["gp"] for N in Ns}
         ds_pm = {N: np.minimum(d3[T][N]["gp"], d3[T][N]["gm"]) for N in Ns}
-        print(f"  3D T_p = {T:.2f} (N in {Ns}):")
+        e3_pool = float(np.mean(np.concatenate([d3[T][N]["ei"] for N in Ns])))
+        print(f"  3D nom T_p = {T:.2f} (e_IS={e3_pool:.4f}; N in {Ns}):")
         for g in grid_3d[T]:
             hp, hlo, hhi, Gp, dfp, pv = test_N_homogeneity(ds_p, g)
             hpm, hpmlo, hpmhi, Gpm, dfpm, pvpm = test_N_homogeneity(ds_pm, g)
@@ -1065,16 +1294,13 @@ def run_suite_4(arch):
         print(f"       [+]  {sp}")
         print(f"       [+-] {spm}")
 
-    # Parametric bootstrap check for sparse 2D T_p=0.05 g=0.040 (+)
     p_boot_05 = parametric_bootstrap_lrt({N: d2[0.05][N]["gp"] for N in [128, 256, 512]}, 0.040, B=10000, seed=1864)
-    print(f"  Sparse-count check (2D T_p=0.05, g=0.040, + shear, 4 total events): p_chi2={h_table_2d[(0.05, 0.040)][3]:.4f}, p_param_boot={p_boot_05:.4f}")
-    # Also verify 2D T_p=0.12 N>=256 vs N>=128 and (-) shear at g=0.030, 0.040, 0.055
+    print(f"  Sparse-count check (2D nom T_p=0.05, g=0.040, + shear, 4 total events): p_chi2={h_table_2d[(0.05, 0.040)][3]:.4f}, p_param_boot={p_boot_05:.4f}")
     for g_chk in (0.030, 0.040, 0.055):
         _, _, _, _, _, p_256 = test_N_homogeneity({N: d2[0.12][N]["gp"] for N in [256, 512, 1024]}, g_chk)
         _, _, _, _, _, p_neg = test_N_homogeneity({N: d2[0.12][N]["gm"] for N in [128, 256, 512, 1024]}, g_chk)
-        print(f"  2D T_p=0.12 g={g_chk:.3f} diagnostic: p+(N>=128)={h_table_2d[(0.12, g_chk)][3]:.3f}, p+(N>=256)={p_256:.3f}, p-(N>=128)={p_neg:.3f}")
+        print(f"  2D nom T_p=0.12 g={g_chk:.3f} diagnostic: p+(N>=128)={h_table_2d[(0.12, g_chk)][3]:.3f}, p+(N>=256)={p_256:.3f}, p-(N>=128)={p_neg:.3f}")
 
-    # Assert strictly verified claims (deeply annealed/ultrastable regimes where all LRTs pass + positive lower bounds)
     for g in (0.005, 0.010, 0.020, 0.030, 0.040, 0.055):
         hp, hlo, _, pv, _, _, _, pvpm = h_table_2d[(0.08, g)]
         assert hlo > 0.0 and pv > 0.25 and pvpm > 0.50
@@ -1082,7 +1308,6 @@ def run_suite_4(arch):
         hp, hlo, _, pv, _, _, _, pvpm = h_table_2d[(0.06, g)]
         assert hlo > 0.0 and pv > 0.12 and pvpm > 0.30
     assert h_table_2d[(0.05, 0.040)][1] > 1e-5 and h_table_2d[(0.05, 0.055)][1] > 8e-5
-    # Explicitly assert the documented low-p exceptions so verify.py confirms them transparently
     assert h_table_2d[(0.12, 0.030)][3] < 0.05 and h_table_2d[(0.12, 0.040)][3] < 0.03 and h_table_2d[(0.12, 0.055)][3] < 0.02
     assert 0.07 < h_table_2d[(0.05, 0.040)][3] < 0.09
     assert h_table_2d[(0.20, 0.004)][7] < 0.025
@@ -1104,7 +1329,7 @@ def run_suite_4(arch):
         Ns_pm = [N for N in Ns_p if np.sum(d2[T][N]["fm"]) > 0]
         fp = mle_weibull_censored([d2[T][N]["gp"] for N in Ns_p], Ns_p, gc)
         fpm = mle_weibull_censored([np.minimum(d2[T][N]["gp"], d2[T][N]["gm"]) for N in Ns_pm], Ns_pm, gc)
-        print(f"    2D T={T:.2f} g_cut={gc:.3f}: [+] K={fp['K']:4d} theta={fp['theta']:6.3f}+/-{fp['se_theta']:.3f} "
+        print(f"    2D nom T={T:.2f} g_cut={gc:.3f}: [+] K={fp['K']:4d} theta={fp['theta']:6.3f}+/-{fp['se_theta']:.3f} "
               f"gmin={fp['g_min']:.5f} g0_95<{fp['g0_95']:.5f} (2dLL={fp['two_dLL']:.2f}) | "
               f"[+-] K={fpm['K']:4d} theta={fpm['theta']:6.3f}+/-{fpm['se_theta']:.3f} "
               f"gmin={fpm['g_min']:.5f} g0_95<{fpm['g0_95']:.5f} (2dLL={fpm['two_dLL']:.2f})")
@@ -1124,7 +1349,7 @@ def run_suite_4(arch):
         Ns = sorted(d3[T].keys())
         fp = mle_weibull_censored([d3[T][N]["gp"] for N in Ns], Ns, gc)
         fpm = mle_weibull_censored([np.minimum(d3[T][N]["gp"], d3[T][N]["gm"]) for N in Ns], Ns, gc)
-        print(f"    3D T={T:.2f} g_cut={gc:.3f}: [+] K={fp['K']:4d} theta={fp['theta']:6.3f}+/-{fp['se_theta']:.3f} "
+        print(f"    3D nom T={T:.2f} g_cut={gc:.3f}: [+] K={fp['K']:4d} theta={fp['theta']:6.3f}+/-{fp['se_theta']:.3f} "
               f"gmin={fp['g_min']:.5f} g0_95<{fp['g0_95']:.5f} (2dLL={fp['two_dLL']:.2f}) | "
               f"[+-] K={fpm['K']:4d} theta={fpm['theta']:6.3f}+/-{fpm['se_theta']:.3f} "
               f"gmin={fpm['g_min']:.5f} g0_95<{fpm['g0_95']:.5f} (2dLL={fpm['two_dLL']:.2f})")
@@ -1133,33 +1358,17 @@ def run_suite_4(arch):
         if T == 0.08 and gc == 0.025:
             assert fp["g0_95"] < 0.00060 and abs(fpm["theta"] - 0.265) < 0.03
 
-    # Per-N pooling-bias diagnostic at 2D T_p=1.00 (g_cut=0.015)
     per_N_th = []
     for N in [128, 256, 512, 1024, 2048, 4096]:
         r_n = mle_weibull_censored([d2[1.0][N]["gp"]], [N], 0.015)
         per_N_th.append(f"N={N}:{r_n['theta']:.3f}+/-{r_n['se_theta']:.3f}")
-    print("    Per-N pooling-bias check (2D T_p=1.00, +, g_cut=0.015): " + ", ".join(per_N_th))
+    print("    Per-N pooling-bias check (2D nom T_p=1.00, +, g_cut=0.015): " + ", ".join(per_N_th))
 
-    # --- 4D. Table 4: 2D Arrhenius Boltzmann Depletion Law & Clean Nonphononic QLM Prefactor A_g(T_p) ---
-    print("\n  --- TABLE 4: 2D Arrhenius Defect Depletion Law h(g0; T_p) = h_0 exp(-E_def / T_p) & QLM A_g ---")
-    for mode, idx_h, idx_lo, idx_hi in [("+", 0, 1, 2), ("+-", 4, 5, 6)]:
-        for g0, Ts_fit in [(0.020, [0.12, 0.08, 0.06]), (0.030, [0.12, 0.08, 0.06]),
-                           (0.040, [0.12, 0.08, 0.06, 0.05]), (0.055, [0.12, 0.08, 0.06, 0.05])]:
-            invT = np.array([1.0 / T for T in Ts_fit])
-            lnh = np.array([math.log(h_table_2d[(T, g0)][idx_h]) for T in Ts_fit])
-            sig_ln = np.array([(math.log(h_table_2d[(T, g0)][idx_hi]) - math.log(h_table_2d[(T, g0)][idx_lo])) / (2.0 * 1.959964) for T in Ts_fit])
-            w = 1.0 / (sig_ln ** 2)
-            S, Sx, Sy, Sxx, Sxy = np.sum(w), np.sum(w * invT), np.sum(w * lnh), np.sum(w * invT * invT), np.sum(w * invT * lnh)
-            det = S * Sxx - Sx * Sx
-            E_def = -(S * Sxy - Sx * Sy) / det
-            se_E = math.sqrt(S / det)
-            a_int = (Sxx * Sy - Sx * Sxy) / det
-            chi2_val = float(np.sum(w * (lnh - (a_int - E_def * invT)) ** 2))
-            print(f"    [{mode:2s}] g0={g0:.3f} (Ts={Ts_fit}): E_def = {E_def:.4f} +/- {se_E:.4f}, h_0 = {math.exp(a_int):.4f}, "
-                  f"chi2 = {chi2_val:.2f} (df={len(Ts_fit)-2})")
-            if mode == "+" and g0 == 0.040:
-                assert 0.35 < E_def < 0.42 and chi2_val < 0.5
-
+    # --- 4D. Table 4: Direct Annealing-Depth (e_IS) Depletion + Descriptive Nominal-T_p Fit & QLM A_g ---
+    print("\n  --- TABLE 4: 2D Defect Depletion vs Directly Verified e_IS, QLM A_g, & Descriptive Nominal-T_p Fit ---")
+    print("  (Note: archive thermal equilibration at T_p is uncertified; nominal-T_p exponential fits below are")
+    print("   descriptive parameterizations only, NOT certified equilibrium Boltzmann activation energies.)")
+    print("  Direct annealing-depth ordering (e_IS -> h+ at g0=0.020, 0.040, 0.055 and QLM A_g at N=128):")
     for T in [1.00, 0.20, 0.12, 0.08, 0.06, 0.05]:
         rec = d2[T][128]
         lam0 = rec["l0"][rec["l0"] > 0]
@@ -1170,10 +1379,32 @@ def run_suite_4(arch):
         k = int(np.sum(om < om_c))
         Ag = (5.0 * k) / (128.0 * float(np.sum(np.minimum(om, om_c) ** 5)))
         se_Ag = Ag / math.sqrt(max(1, k))
-        print(f"    QLM A_g(T={T:.2f}, om_cut=0.55*om_ph={om_c:.3f}): K={k:3d}/{len(om)} -> A_g = {Ag:.4e} +/- {se_Ag:.2e}")
+        h04s = f"{h_table_2d[(T, 0.040)][0]*1e4:5.2f}e-4" if (T, 0.040) in h_table_2d else "   -   "
+        h055s = f"{h_table_2d[(T, 0.055)][0]*1e4:5.2f}e-4" if (T, 0.055) in h_table_2d else "   -   "
+        print(f"    nom T_p={T:.2f} | e_IS={eIS_mean_2d[T]:.5f}, G0(128)={G0:.2f} | h+(0.040)={h04s}, h+(0.055)={h055s} | "
+              f"QLM A_g(K={k:3d}/{len(om)}, om_c={om_c:.3f})={Ag:.4e}+/-{se_Ag:.2e}")
 
-    # --- 4E. Table 5: Proposition 3 Two-Population Fits, Exact N* Scaling & c2(T_p) Variation ---
-    print("\n  --- TABLE 5: Proposition 3 Two-Population Intensive-Hazard Crossover Fits (2D T_p=0.12, 0.08, 0.06) ---")
+    print("  Empirical nominal-T_p parameterization h(g0; T_p) ~ h_0 exp(-E_nom / T_p) [NOT certified equilibrium]:")
+    for mode, idx_h, idx_lo, idx_hi in [("+", 0, 1, 2), ("+-", 4, 5, 6)]:
+        for g0, Ts_fit in [(0.020, [0.12, 0.08, 0.06]), (0.030, [0.12, 0.08, 0.06]),
+                           (0.040, [0.12, 0.08, 0.06, 0.05]), (0.055, [0.12, 0.08, 0.06, 0.05])]:
+            invT = np.array([1.0 / T for T in Ts_fit])
+            lnh = np.array([math.log(h_table_2d[(T, g0)][idx_h]) for T in Ts_fit])
+            sig_ln = np.array([(math.log(h_table_2d[(T, g0)][idx_hi]) - math.log(h_table_2d[(T, g0)][idx_lo])) / (2.0 * 1.959964) for T in Ts_fit])
+            w = 1.0 / (sig_ln ** 2)
+            S, Sx, Sy, Sxx, Sxy = np.sum(w), np.sum(w * invT), np.sum(w * lnh), np.sum(w * invT * invT), np.sum(w * invT * lnh)
+            det = S * Sxx - Sx * Sx
+            E_nom = -(S * Sxy - Sx * Sy) / det
+            se_E = math.sqrt(S / det)
+            a_int = (Sxx * Sy - Sx * Sxy) / det
+            chi2_val = float(np.sum(w * (lnh - (a_int - E_nom * invT)) ** 2))
+            print(f"    [{mode:2s}] g0={g0:.3f} (nom Ts={Ts_fit}): E_nom = {E_nom:.4f} +/- {se_E:.4f}, h_0 = {math.exp(a_int):.4f}, "
+                  f"chi2 = {chi2_val:.2f} (df={len(Ts_fit)-2})")
+            if mode == "+" and g0 == 0.040:
+                assert 0.35 < E_nom < 0.42 and chi2_val < 0.5
+
+    # --- 4E. Table 5: Proposition 3 Two-Population Fits, Exact N* Scaling & c2 Variation ---
+    print("\n  --- TABLE 5: Proposition 3 Two-Population Intensive-Hazard Crossover Fits (2D nom T_p=0.12, 0.08, 0.06) ---")
     two_pop_store = {}
     for T in (0.12, 0.08, 0.06):
         Ns = sorted([N for N in d2[T] if N >= 128])
@@ -1199,7 +1430,6 @@ def run_suite_4(arch):
                           method="Nelder-Mead", options={"maxiter": 10000, "xatol": 1e-10, "fatol": 1e-10})
             rf = minimize(nll_2p, rf.x, method="BFGS")
             c1, q1, c2, q2 = math.exp(rf.x[0]), float(rf.x[1]), math.exp(rf.x[2]), float(rf.x[3])
-            # Fisher-information standard errors from numerical Hessian of NLL
             eps_h = 1e-4
             H_nll = np.zeros((4, 4))
             for i in range(4):
@@ -1226,10 +1456,10 @@ def run_suite_4(arch):
             dll_167 = max(0.0, 2.0 * (rx167.fun - rf.fun))
             two_pop_store[(T, mode)] = (c1, q1, c2, q2, gx, Nst, c1f, c2f, q2f, gxf, Nstf, dll_125, dll_167)
 
-            print(f"    2D T_p={T:.2f} [{mode:2s}] free  : c1={c1:.3e}, q1={q1:.3f}+/-{se_q1:.3f} (th={q1-1:+.3f}), "
+            print(f"    2D nom T_p={T:.2f} [{mode:2s}] free  : c1={c1:.3e}, q1={q1:.3f}+/-{se_q1:.3f} (th={q1-1:+.3f}), "
                   f"c2={c2:.3e}, q2={q2:.2f}+/-{se_q2:.2f} -> g_x={gx:.4f}, N*={Nst:.0f} "
                   f"[exp_c1={-q2/(q2-q1):.3f}, exp_c2={q1/(q2-q1):.3f}]")
-            print(f"               [{mode:2s}] q1=5/4: c1={c1f:.3e}, c2={c2f:.3e}, q2={q2f:.2f} -> "
+            print(f"                   [{mode:2s}] q1=5/4: c1={c1f:.3e}, c2={c2f:.3e}, q2={q2f:.2f} -> "
                   f"g_x={gxf:.4f}, N*={Nstf:.0f}, 2dLL(q1=5/4)={dll_125:.2f}, 2dLL(q1=5/3)={dll_167:.2f}")
             if mode == "+" and T in (0.08, 0.06):
                 for N_chk in Ns:
@@ -1237,20 +1467,18 @@ def run_suite_4(arch):
                     obs = float(np.mean(d2[T][N_chk]["gp"]))
                     assert abs(pred - obs) / obs < 0.04
 
-    # Assert key Proposition 3 & Request 1/3 findings explicitly
-    assert two_pop_store[(0.08, "+")][11] > 10.0   # 2dLL(q1=5/4) = 10.29 at T_p=0.08 (+)
-    assert two_pop_store[(0.08, "+-")][11] > 11.0  # 2dLL(q1=5/4) = 11.82 at T_p=0.08 (+-)
+    assert two_pop_store[(0.08, "+")][11] > 10.0
+    assert two_pop_store[(0.08, "+-")][11] > 11.0
     c2_ratio_free = two_pop_store[(0.06, "+")][2] / two_pop_store[(0.08, "+")][2]
     c2_ratio_fix = two_pop_store[(0.06, "+")][7] / two_pop_store[(0.08, "+")][7]
     Nst_ratio_free = two_pop_store[(0.06, "+")][5] / two_pop_store[(0.08, "+")][5]
     Nst_ratio_fix = two_pop_store[(0.06, "+")][10] / two_pop_store[(0.08, "+")][10]
     arr_factor = math.exp(0.3866 * (1.0 / 0.06 - 1.0 / 0.08))
     assert c2_ratio_free > 5.0 and c2_ratio_fix > 4.0 and Nst_ratio_free > 8.0
-    print(f"    Prop 3 T_p=0.08 -> 0.06 scaling check (+ shear):")
+    print(f"    Prop 3 nom T_p=0.08 -> 0.06 scaling check (+ shear):")
     print(f"      c2(0.06)/c2(0.08) = {c2_ratio_free:.2f}x (free), {c2_ratio_fix:.2f}x (q1=5/4)")
-    print(f"      N*(0.06)/N*(0.08) = {Nst_ratio_free:.2f}x (free), {Nst_ratio_fix:.2f}x (q1=5/4) vs naive exp(E_def*Delta(1/T)) = {arr_factor:.2f}x")
+    print(f"      N*(0.06)/N*(0.08) = {Nst_ratio_free:.2f}x (free), {Nst_ratio_fix:.2f}x (q1=5/4) vs naive exp(E_nom*Delta(1/T)) = {arr_factor:.2f}x")
 
-    # Fixed (q1, q2) check across T_p=0.08 and 0.06
     for fq1, fq2 in ((1.00, 4.5), (1.25, 4.5)):
         vals_f = {}
         for T in (0.08, 0.06):
@@ -1271,11 +1499,13 @@ def run_suite_4(arch):
               f"(N*: {vals_f[0.08][2]:.0f} -> {vals_f[0.06][2]:.0f})")
 
     # --- 4F. Table 6: 3D Ensemble Summary & Effective Slopes ---
-    print("\n  --- TABLE 6: 3D Ensemble Summary (Ninarello-Berthier-Coslovich 2017, rho=1.0, T_MCT=0.104) ---")
+    print("\n  --- TABLE 6: 3D Ensemble Summary (Ninarello-Berthier-Coslovich 2017 potential, rho=1.0) ---")
     for T in sorted(d3.keys(), reverse=True):
         Ns = sorted(d3[T].keys())
+        eis3 = [float(np.mean(d3[T][N]["ei"])) for N in Ns]
+        e3_pool = float(np.mean(np.concatenate([d3[T][N]["ei"] for N in Ns])))
         means, ses = [], []
-        print(f"  3D T_p = {T:.2f}:")
+        print(f"  3D nom T_p = {T:.2f} (pooled e_IS = {e3_pool:.5f}, cross-N span = {max(eis3)-min(eis3):.5f}):")
         for N in Ns:
             rec = d3[T][N]
             gv = rec["gp"][rec["fp"]]
@@ -1290,7 +1520,6 @@ def run_suite_4(arch):
             sb = math.sqrt((ses[i] / means[i]) ** 2 + (ses[i + 1] / means[i + 1]) ** 2) / math.log(Ns[i + 1] / Ns[i])
             betas.append(f"{Ns[i]}->{Ns[i+1]}:{b:.3f}+/-{sb:.3f}")
         print("    beta_eff: " + ", ".join(betas))
-    # Verify 3D T_p=0.08 homogeneity passes at all 4 tested strains
     for g in (0.005, 0.010, 0.020, 0.030):
         _, hlo, _, _, _, pvp = test_N_homogeneity({N: d3[0.08][N]["gp"] for N in [128, 256, 512]}, g)
         _, _, _, _, _, pvpm = test_N_homogeneity({N: np.minimum(d3[0.08][N]["gp"], d3[0.08][N]["gm"]) for N in [128, 256, 512]}, g)

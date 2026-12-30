@@ -2,7 +2,7 @@
 """
 Self-contained verification script for Physics Commons PC-000505 (PC-505):
 "Predicting crystalline work hardening from collective dislocation motion"
-(Revision addressing all reviewer points on issue #11575.)
+(Round 2 revision addressing all reviewer points on issue #11575.)
 
 Dependencies: Python 3 stdlib, numpy, scipy ONLY (no numba, no network calls).
 Bundled published data (loaded relative to this script, SHA-256 verified):
@@ -916,7 +916,9 @@ sig_ceil = np.zeros_like(SIGMA)
 for w in range(9):
     sig_ceil[:, w], _ = solve_flow_batch(RHO[:, w], S_MAT, SIGMA[:, w], FP_PUB)
 sm_c, sr_c, hm_c, hr_c, hp_c = metrics_stress_hr(sig_ceil)
-print(f"Baseline 0 (Eq. 6/17 flow-rule ceiling on true DDD rho_i): sig=({sm_c:.3f} MPa, R2={sr_c:.4f}) | HR=({hm_c:.2f} MPa, R2={hr_c:.4f})")
+hr_ddd_corners = (HRATE_STORED[117] / 1e6, HRATE_STORED[119] / 1e6, HRATE_STORED[118] / 1e6)
+print(f"DDD Ground Truth (HRate)                             : [001]={hr_ddd_corners[0]:.1f}, [111]={hr_ddd_corners[1]:.1f}, [011]={hr_ddd_corners[2]:.1f} MPa")
+print(f"Baseline 0 (Eq. 6/16 flow-rule ceiling on DDD rho_i) : sig=({sm_c:.3f} MPa, R2={sr_c:.4f}) | HR=({hm_c:.2f} MPa, R2={hr_c:.4f}) | [001]={hp_c[117]:.1f}, [111]={hp_c[119]:.1f}, [011]={hp_c[118]:.1f}")
 
 
 def terms_akh3(r, g, A_m=A_PUB):
@@ -989,13 +991,18 @@ def rollout_model(params, sim_idxs, fp, terms_fn, nsub=4):
     return r_out, s_out
 
 
-def fit_evol(trn_idxs, fp, terms_fn, scales, max_nfev=200):
+def fit_evol_ols(trn_idxs, fp, terms_fn):
     A_m = fp[0]
     dt_tr = np.diff(TIME[trn_idxs], axis=1)
     Phi = np.array([terms_fn(RHO[trn_idxs, w], GDOT[trn_idxs, w], A_m) for w in range(9)]).transpose(1, 0, 2, 3)
     Int = np.cumsum(0.5 * (Phi[:, :-1] + Phi[:, 1:]) * dt_tr[:, :, None, None], axis=1)
     Y = RHO[trn_idxs, 1:] - RHO[trn_idxs, 0:1]
-    p0, _, _, _ = np.linalg.lstsq(Int.reshape(-1, len(scales)), Y.reshape(-1), rcond=None)
+    p0, _, _, _ = np.linalg.lstsq(Int.reshape(-1, Phi.shape[-1]), Y.reshape(-1), rcond=None)
+    return p0
+
+
+def fit_evol(trn_idxs, fp, terms_fn, scales, max_nfev=200):
+    p0 = fit_evol_ols(trn_idxs, fp, terms_fn)
     opt = least_squares(
         lambda u: ((rollout_model(u * scales, trn_idxs, fp, terms_fn, nsub=3)[0][:, 1:] - RHO[trn_idxs, 1:]) / RHO0_REF).ravel(),
         p0 / scales, method="trf", max_nfev=max_nfev, xtol=1e-6, ftol=1e-6,
@@ -1053,24 +1060,165 @@ print(f"Baseline 1 (Constant 3p Akhondzadeh Eqs. 11-12, in-sample): Loss13={ea3:
 
 r_cv_pub = np.zeros_like(RHO)
 s_cv_pub = np.zeros_like(SIGMA)
-r_cv_zl = np.zeros_like(RHO)
-s_cv_zl = np.zeros_like(SIGMA)
+r_cv_ref = np.zeros_like(RHO)
+s_cv_ref = np.zeros_like(SIGMA)
+fp_folds = []
 for fold in range(5):
     val = perm[fold::5]
     trn = np.setdiff1d(all_idx, val)
     p_f = fit_evol(trn, FP_PUB, terms_10, SCALES10)
     r_cv_pub[val], s_cv_pub[val] = rollout_model(p_f, val, FP_PUB, terms_10)
     fp_f = fit_flow_pure_stress(trn)
-    p_zl = fit_evol(trn, fp_f, terms_10, SCALES10)
-    r_cv_zl[val], s_cv_zl[val] = rollout_model(p_zl, val, fp_f, terms_10)
+    fp_folds.append(fp_f)
+    p_ref = fit_evol(trn, fp_f, terms_10, SCALES10)
+    r_cv_ref[val], s_cv_ref[val] = rollout_model(p_ref, val, fp_f, terms_10)
 
 e_pub, sm_pub, sr_pub, hm_pub, hr_pub, hp_pub = eval_subset(r_cv_pub, s_cv_pub, all_idx)
-e_zl, sm_zl, sr_zl, hm_zl, hr_zl, hp_zl = eval_subset(r_cv_zl, s_cv_zl, all_idx)
-assert hm_pub < 34.0 and hr_pub > 0.925 and hp_pub[117] > hp_pub[119] > hp_pub[118]
-assert hm_zl < 34.0 and hr_zl > 0.925 and sm_zl < 0.85 and sr_zl > 0.975
-print(f"AA-JNM-10 (10p, 5-fold CV, pub flow)       : Loss13={e_pub:.4e} | sig=({sm_pub:.3f} MPa, R2={sr_pub:.4f}) | HR=({hm_pub:.2f} MPa, R2={hr_pub:.4f}) | [001]={hp_pub[117]:.1f}, [111]={hp_pub[119]:.1f}, [011]={hp_pub[118]:.1f}")
-print(f"AA-JNM-10 (10p, 5-fold CV, ZERO-LEAK flow) : Loss13={e_zl:.4e} | sig=({sm_zl:.3f} MPa, R2={sr_zl:.4f}) | HR=({hm_zl:.2f} MPa, R2={hr_zl:.4f}) | [001]={hp_zl[117]:.1f}, [111]={hp_zl[119]:.1f}, [011]={hp_zl[118]:.1f}")
-print(f"  HR MSE reduction vs constant Akh3p: {(1.0 - hm_zl**2 / hma3**2)*100:.1f}% | vs published 240p in-sample GP (36.39 MPa): {(1.0 - hm_zl**2 / 36.39**2)*100:.1f}%")
+e_ref, sm_ref, sr_ref, hm_ref, hr_ref, hp_ref = eval_subset(r_cv_ref, s_cv_ref, all_idx)
+# Verify coarse separation {[001],[111]} >> [011] AND explicitly verify near-equality of [001] vs [111] in AA-JNM-10
+assert hm_pub < 34.0 and hr_pub > 0.925 and min(hp_pub[117], hp_pub[119]) - hp_pub[118] > 300.0
+assert hm_ref < 34.0 and hr_ref > 0.925 and sm_ref < 0.85 and sr_ref > 0.975
+assert abs(hp_ref[117] - hp_ref[119]) < 20.0 and (hr_ddd_corners[0] - hr_ddd_corners[1]) > 190.0
+print(f"AA-JNM-10 (10p, fixed-form param 5-fold CV, pub flow)   : Loss13={e_pub:.4e} | sig=({sm_pub:.3f} MPa, R2={sr_pub:.4f}) | HR=({hm_pub:.2f} MPa, R2={hr_pub:.4f}) | [001]={hp_pub[117]:.1f}, [111]={hp_pub[119]:.1f}, [011]={hp_pub[118]:.1f}")
+print(f"AA-JNM-10 (10p, fixed-form param 5-fold CV, refit flow) : Loss13={e_ref:.4e} | sig=({sm_ref:.3f} MPa, R2={sr_ref:.4f}) | HR=({hm_ref:.2f} MPa, R2={hr_ref:.4f}) | [001]={hp_ref[117]:.1f}, [111]={hp_ref[119]:.1f}, [011]={hp_ref[118]:.1f}")
+print(f"  Note: Fixed-form 5-fold CV is out-of-sample ONLY for fitted coefficients (not model-form selection).")
+print(f"  Side-by-side [001]/[111]/[011] HR (MPa): DDD=({hr_ddd_corners[0]:.1f}, {hr_ddd_corners[1]:.1f}, {hr_ddd_corners[2]:.1f}) | FlowCeil=({hp_c[117]:.1f}, {hp_c[119]:.1f}, {hp_c[118]:.1f}) | AA-JNM-10 pub=({hp_pub[117]:.1f}, {hp_pub[119]:.1f}, {hp_pub[118]:.1f}) | AA-JNM-10 refit=({hp_ref[117]:.1f}, {hp_ref[119]:.1f}, {hp_ref[118]:.1f})")
+print(f"  [001]-[111] splitting: DDD={hr_ddd_corners[0]-hr_ddd_corners[1]:+.1f} MPa vs FlowCeil={hp_c[117]-hp_c[119]:+.1f} MPa vs AA-JNM-10(refit)={hp_ref[117]-hp_ref[119]:+.1f} MPa (active-partner topology does NOT split [001] from [111]!)")
+
+# Per-active-slip multiplication & network refinement diagnostic for [001] vs [111] vs [011]
+print("\nDDD [001] vs [111] vs [011] Microscopic Splitting Diagnostic:")
+for cname, cidx in [("[001]", 117), ("[111]", 119), ("[011]", 118)]:
+    Sd_c = S_MAT[cidx, DOM[cidx]]
+    act_c = np.where(np.isclose(S_MAT[cidx], Sd_c, atol=1e-4))[0]
+    dt_c = np.diff(TIME[cidx])
+    dgam_a = float(np.mean(0.5 * (GDOT[cidx, :-1][:, act_c] + GDOT[cidx, 1:][:, act_c]) * dt_c[:, None], axis=1).sum())
+    drho_a = float(RHO[cidx, -1, act_c].mean() - RHO[cidx, 0, act_c].mean())
+    phi_a0 = float(((N_LINKS[cidx, 0, act_c] ** 2) / (RHO[cidx, 0, act_c] ** 3)).mean())
+    phi_a1 = float(((N_LINKS[cidx, -1, act_c] ** 2) / (RHO[cidx, -1, act_c] ** 3)).mean())
+    print(f"  {cname}: M_act={len(act_c)}, S_d={Sd_c:.4f} | drho_act/dgam_act={drho_a/dgam_a:.3e} m^-2 | phi_act: {phi_a0:.2f} -> {phi_a1:.2f}")
+
+# MODULE 5B: Nested 5-Fold CV over a 10-Model O_h-Invariant Candidate Library
+# (Model-form selection strictly inside each outer training fold via 4-fold inner CV on microscopic Loss13)
+print("\nModule 5B — Nested 5-Fold CV over 10-Model O_h-Invariant Candidate Library (inner 4-fold CV by Loss13):")
+ALL_LIB_SCALES = np.array([1e-2, 1e2, 1e2, 1e-2, 1e-2, 1e2, 1e2, 1e2, 1e-2, 1e-2, 1e-2, 1e2, 1e-2, 1e2])
+
+
+def make_candidate_terms(cols, rate_mode="harm"):
+    cols = list(cols)
+    scales = ALL_LIB_SCALES[cols]
+
+    def fn(r, g, A_m=A_PUB):
+        r = np.maximum(r, 1e6)
+        g = np.maximum(g, 0.0)
+        sr = np.sqrt(r)
+        sq_ar = np.sqrt(r @ A_m.T)
+        gi, gj = g[:, :, None], g[:, None, :]
+        if rate_mode == "harm":
+            E = 2.0 * gi * gj / (gi + gj + 1e-12)
+            ep = lambda a, b: 2.0 * a * b / (a + b + 1e-12)
+        elif rate_mode == "geom":
+            E = np.sqrt(gi * gj)
+            ep = lambda a, b: np.sqrt(a * b)
+        else:
+            E = np.minimum(gi, gj)
+            ep = lambda a, b: np.minimum(a, b)
+        r_coll = r @ M_CLS[5].T
+        g_coll = g @ M_CLS[5].T
+        feats = [
+            (g / B_MAG) * sq_ar,
+            g * r,
+            g * r_coll,
+            np.einsum("ij,bij,bj->bi", M_CLS[4], E, sr) / B_MAG,
+            np.einsum("ij,bij,bj->bi", M_CLS[5], E, sr) / B_MAG,
+            np.einsum("ij,bij->bi", M_CLS[4], E) * r,
+            np.einsum("ij,bij->bi", M_CLS[5], E) * r,
+            g_coll * r,
+            ep(g[:, IP], g[:, IPP]) * sr / B_MAG,
+            (ep(g[:, JC0], g[:, JF0]) + ep(g[:, JC1], g[:, JF1])) * sr / B_MAG,
+            np.einsum("ij,bij,bj->bi", M_CLS[2], E, sr) / B_MAG,
+            np.einsum("ij,bij->bi", M_CLS[2], E) * r,
+            np.einsum("ij,bij,bj->bi", M_CLS[3], E, sr) / B_MAG,
+            np.einsum("ij,bij->bi", M_CLS[3], E) * r,
+        ]
+        return np.stack([feats[c] for c in cols], axis=-1)
+
+    return fn, scales
+
+
+CAND_LIBRARY = [
+    ("M0_Akh3p(3p)",        [0, 1, 2],                                     "harm"),
+    ("M1_CoreSF(5p)",       [0, 1, 2, 8, 9],                               "harm"),
+    ("M2_AAmul(6p)",        [0, 1, 2, 3, 4, 9],                            "harm"),
+    ("M3_AA8(8p)",          [0, 1, 2, 3, 4, 5, 6, 9],                      "harm"),
+    ("M4_AA9_nofc(9p)",     [0, 1, 2, 3, 4, 5, 6, 8, 9],                   "harm"),
+    ("M5_AA-JNM-10(10p)",   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],                "harm"),
+    ("M6_AA10_geom(10p)",   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],                "geom"),
+    ("M7_AA10_min(10p)",    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],                "min"),
+    ("M8_AA12_Hirth(12p)",  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],        "harm"),
+    ("M9_AA14_HiLo(14p)",   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "harm"),
+]
+CAND_TFNS = [make_candidate_terms(cols, rm) for _, cols, rm in CAND_LIBRARY]
+
+r_n10_pub, s_n10_pub = np.zeros_like(RHO), np.zeros_like(SIGMA)
+r_n10_ref, s_n10_ref = np.zeros_like(RHO), np.zeros_like(SIGMA)
+r_n8_pub, s_n8_pub = np.zeros_like(RHO), np.zeros_like(SIGMA)
+r_n8_ref, s_n8_ref = np.zeros_like(RHO), np.zeros_like(SIGMA)
+
+for fold in range(5):
+    val = perm[fold::5]
+    trn = np.setdiff1d(all_idx, val)
+    fp_f = fp_folds[fold]
+    inner_perm = np.random.default_rng(100 + fold).permutation(trn)
+    fp_in_list = [
+        fit_flow_pure_stress(np.setdiff1d(trn, inner_perm[infold::4]))
+        for infold in range(4)
+    ]
+    in_loss_pub = []
+    in_loss_ref = []
+    for tfn, _ in CAND_TFNS:
+        lp, lr = 0.0, 0.0
+        for infold in range(4):
+            ival = inner_perm[infold::4]
+            itrn = np.setdiff1d(trn, ival)
+            p_ip = fit_evol_ols(itrn, FP_PUB, tfn)
+            ro_p, _ = rollout_model(p_ip, ival, FP_PUB, tfn, nsub=3)
+            lp += float(np.sum((ro_p - RHO[ival]) ** 2) / (RHO0_REF**2))
+            fp_in = fp_in_list[infold]
+            p_ir = fit_evol_ols(itrn, fp_in, tfn)
+            ro_r, _ = rollout_model(p_ir, ival, fp_in, tfn, nsub=3)
+            lr += float(np.sum((ro_r - RHO[ival]) ** 2) / (RHO0_REF**2))
+        in_loss_pub.append(lp / len(trn))
+        in_loss_ref.append(lr / len(trn))
+    i10_p, i10_r = int(np.argmin(in_loss_pub)), int(np.argmin(in_loss_ref))
+    i8_p, i8_r = int(np.argmin(in_loss_pub[:8])), int(np.argmin(in_loss_ref[:8]))
+    print(f"  Outer fold {fold}: full-10(pub={CAND_LIBRARY[i10_p][0]}, ref={CAND_LIBRARY[i10_r][0]}) | <=10p(pub={CAND_LIBRARY[i8_p][0]}, ref={CAND_LIBRARY[i8_r][0]})")
+
+    cache_p = {5: (r_cv_pub[val], s_cv_pub[val])}
+    cache_r = {5: (r_cv_ref[val], s_cv_ref[val])}
+    for ci in {i10_p, i8_p}:
+        if ci not in cache_p:
+            tfn, sc = CAND_TFNS[ci]
+            pf = fit_evol(trn, FP_PUB, tfn, sc)
+            cache_p[ci] = rollout_model(pf, val, FP_PUB, tfn)
+    for ci in {i10_r, i8_r}:
+        if ci not in cache_r:
+            tfn, sc = CAND_TFNS[ci]
+            pf = fit_evol(trn, fp_f, tfn, sc)
+            cache_r[ci] = rollout_model(pf, val, fp_f, tfn)
+    r_n10_pub[val], s_n10_pub[val] = cache_p[i10_p]
+    r_n8_pub[val], s_n8_pub[val] = cache_p[i8_p]
+    r_n10_ref[val], s_n10_ref[val] = cache_r[i10_r]
+    r_n8_ref[val], s_n8_ref[val] = cache_r[i8_r]
+
+en10p, smn10p, srn10p, hmn10p, hrn10p, hpn10p = eval_subset(r_n10_pub, s_n10_pub, all_idx)
+en10r, smn10r, srn10r, hmn10r, hrn10r, hpn10r = eval_subset(r_n10_ref, s_n10_ref, all_idx)
+en8p, smn8p, srn8p, hmn8p, hrn8p, hpn8p = eval_subset(r_n8_pub, s_n8_pub, all_idx)
+en8r, smn8r, srn8r, hmn8r, hrn8r, hpn8r = eval_subset(r_n8_ref, s_n8_ref, all_idx)
+assert hmn10p < 35.0 and hmn10r < 35.0 and hmn8p < 34.0 and hmn8r < 38.5
+print(f"  Nested CV full-10 lib (3-14p, pub flow) : Loss13={en10p:.4e} | sig=({smn10p:.3f} MPa, R2={srn10p:.4f}) | HR=({hmn10p:.2f} MPa, R2={hrn10p:.4f}) | [001]={hpn10p[117]:.1f}, [111]={hpn10p[119]:.1f}, [011]={hpn10p[118]:.1f}")
+print(f"  Nested CV full-10 lib (3-14p, ref flow) : Loss13={en10r:.4e} | sig=({smn10r:.3f} MPa, R2={srn10r:.4f}) | HR=({hmn10r:.2f} MPa, R2={hrn10r:.4f}) | [001]={hpn10r[117]:.1f}, [111]={hpn10r[119]:.1f}, [011]={hpn10r[118]:.1f}")
+print(f"  Nested CV <=10p lib   (3-10p, pub flow) : Loss13={en8p:.4e} | sig=({smn8p:.3f} MPa, R2={srn8p:.4f}) | HR=({hmn8p:.2f} MPa, R2={hrn8p:.4f}) | [001]={hpn8p[117]:.1f}, [111]={hpn8p[119]:.1f}, [011]={hpn8p[118]:.1f}")
+print(f"  Nested CV <=10p lib   (3-10p, ref flow) : Loss13={en8r:.4e} | sig=({smn8r:.3f} MPa, R2={srn8r:.4f}) | HR=({hmn8r:.2f} MPa, R2={hrn8r:.4f}) | [001]={hpn8r[117]:.1f}, [111]={hpn8r[119]:.1f}, [011]={hpn8r[118]:.1f}")
 
 print("\nAA-JNM-10 Strict Stereographic-Triangle Region Holdouts:")
 for label, cvec, deg_cut in [
@@ -1100,7 +1248,7 @@ p_sp = fit_evol(sel, fp_sp, terms_10, SCALES10)
 ru, su = rollout_model(p_sp, unseen, fp_sp, terms_10)
 eu, smu, sru, hmu, hru, _ = eval_subset(ru, su, unseen)
 assert smu < 0.85 and hmu < 35.0 and hru > 0.915
-print("\nAA-JNM-10 Sparse 16-Orientation -> 104 Unseen Orientations (ZERO-LEAKAGE):")
+print("\nAA-JNM-10 Sparse 16-Orientation -> 104 Unseen Orientations (fixed-form param split; refitted flow + evol):")
 print(f"  Loss13={eu:.4e} | sig=({smu:.3f} MPa, R2={sru:.4f}) | HR=({hmu:.2f} MPa, R2={hru:.4f})")
 
 p10_full = fit_evol(all_idx, FP_PUB, terms_10, SCALES10)
@@ -1284,8 +1432,8 @@ fp_ex_zl = fit_flow_pure_stress(trn_no_corners)
 p_ex_zl = fit_evol(trn_no_corners, fp_ex_zl, terms_10, SCALES10)
 
 print(f"\nPart 6C (Strict [001]+[011] <15 deg corner-excluded holdout: {len(trn_no_corners)}/120 training orientations):")
-for lbl_ex, p_ex, fp_ex in [("Published Eq. 6/17 flow + corner-excluded AA-JNM-10", p_ex_pub, FP_PUB),
-                             ("Zero-leakage corner-excluded flow + AA-JNM-10", p_ex_zl, fp_ex_zl)]:
+for lbl_ex, p_ex, fp_ex in [("Published Eq. 6/16 flow + corner-excluded AA-JNM-10 (fixed form)", p_ex_pub, FP_PUB),
+                             ("Corner-excluded refitted flow + AA-JNM-10 (fixed form)", p_ex_zl, fp_ex_zl)]:
     r100_py = sim_postyield_c1_to_c2(RHO_100_C1, [1, 0, 0], 0.0015, terms_10, p_ex, fp_ex)
     r110_py = sim_postyield_c1_to_c2(RHO_110_C1, [1, 1, 0], 0.0015, terms_10, p_ex, fp_ex)
     r100_ep = sim_uniaxial_ep(RHO_C0, [1, 0, 0], [0.0022], terms_10, p_ex, fp_ex)[0.0022]

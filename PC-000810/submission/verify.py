@@ -3,18 +3,35 @@
 Verification script for Physics Commons problem PC-000810 (PC-810):
 "Age of Earth's inner core and power source of the early geodynamo"
 
-Revision 2 — Addressing all three Issue #11605 reviewer requests:
-  1. Reconciles the no-recalescence baseline with Wilson et al. (2025a) Review (Leeds
-     thermal_history parameterization: 3rd-order Alfe melting curve, universal cubic adiabat,
-     static P_liq, L=750 kJ/kg) alongside Davies (2015) th_drho=*.in, reproducing both the
-     ~77 K ceiling at drho=0.6 and the ">40 K -> <300 Ma" collapse at 50-60 K.
-  2. Treats rapid core-wide latent-heat redistribution as an explicit end-member assumption
-     (eta=1) and tests incomplete mushy-zone redistribution across eta in [0, 1] (from purely
-     local adiabatic freezing f_s = c_p*dT/L at eta=0 to full redistribution at eta=1),
-     tabulating frozen/mushy radius, solid fraction, ceilings, age fates, and IMIC mapping.
-  3. Expresses T_CMB(3.5 Ga) lower bounds explicitly as age-conditional functions of tau_IC
-     in [0.5, 1.5] Ga (with exact 4500 K crossover ages), and states exact supercooling
-     intervals where BOTH seismic IMIC (300-750 km) and paleomagnetic age windows hold.
+Revision Round 2 — Addressing all Issue #11605 reviewer requests:
+  1. Unified inner-core growth-law comparison (Round-2 Request #1):
+     - Refactors run_coupled() to decouple post-ICN growth law (growth_law='eq' using Cr_tab
+       & Tc_eq_rev with outer-core compositional liquidus depression dT_m/dc != 0, vs.
+       growth_law='pre' using Cr_pre & Tc_pre_rev with dT_m/dc = 0 as in Davies 2015 Eq. 3 /
+       Greenwood et al. 2021 Eq. 9 / Leeds default use_new_Cr=False) from recalescence physics.
+     - Table 5A compares rec(eta=1), no-rec(comp-eq), no-rec(stall-clean), and no-rec(Fate B,
+       eta=0) under ONE unified equilibrium growth law (Cr_tab & Tc_eq_rev), verifying exact
+       agreement at dT = 0 K (verified to <= 1 Myr at dt = 1 Myr) and demonstrating that
+       no-rec(comp-eq) stays strictly > 300 Ma at dT = 40-60 K for all three compositions
+       (drho=0.8 at 60 K: 425-480 Ma; direct swap check: 435-490 Ma).
+     - Table 5A-GL isolates the growth-law effect separately (Cr_tab/Tc_eq vs. Cr_pre/Tc_pre:
+       60-250 Myr shift at dT = 0 K, and fair rec_pre vs. no-rec_pre comparison under Growth
+       Law B), cleanly separating pure thermal recalescence, fast-phase solute export, and
+       growth-law dT_m/dc sensitivity.
+     - Table 5C likewise compares Davies (2015) statP and dynP rec(eta=1) vs. no-rec(comp-eq)
+       vs. no-rec(Fate B, eta=0) under ONE unified growth law (Cr_tab & Tc_eq_rev), reporting
+       the Growth Law B 0 K baseline shift separately.
+  2. Preserves and updates all Round-1 reconciliations:
+     - Parameter bridge between Davies (2015) and Wilson et al. (2025a) (Table 1A) & 5-term
+       additive ceiling decomposition (Table 1B); direct hydrostatic pressure-work integral.
+     - Incomplete mushy-zone latent-heat redistribution across eta in [0, 1] (Tables 2A, 2B, 5B).
+     - Exact 2D Fubini-CNT audit of Wilson et al. (2025b, Eqs. 7-16, Table 1) & Zhai et al. (2026)
+       (Table 3A).
+     - Age-conditional Gronwall/Bernoulli bounds across tau_IC in [0.5, 1.5] Ga & k_crit theorem
+       (Tables 4A, 4B).
+     - Exact joint IMIC (300-750 km) + paleomagnetic age intervals (Table 5D: 60 K on Davies
+       dynP gives 767.3 km [1 Myr coupled: 768.6 km], strictly OUTSIDE 300-750 km) & power-source
+       feasibility matrix (Tables 5E, 5F).
 
 Dependencies: Python 3 standard library, numpy, scipy only. Zero network or file I/O.
 """
@@ -45,6 +62,7 @@ R_CMB = 3480.0e3               # Core radius [m] (PREM / Davies 2015 / Wilson 20
 R_IC_NOW = 1221.0e3            # Present inner core radius [m]
 P_CMB_D15 = 139.0e9            # CMB pressure [Pa]
 CP_CORE = 715.0                # Core specific heat capacity [J kg^-1 K^-1]
+ALPHA_T_D15 = 1.35e-5          # Thermal expansivity [K^-1] (Davies 2015 PEPI Table 1)
 L_FIXED = 750.0e3              # Fixed latent heat [J kg^-1] (Davies 2015 / Wilson 2025a SI Note 6)
 
 # PREM density polynomials (r in km):
@@ -161,7 +179,8 @@ class CoreModel:
         (3rd-order Alfe Tm, universal cubic adiabat, static P_liq or dynamic P, DG21 or G21 Si).
       - family='d15': Davies (2015) OSF th_drho=*.in parameterization
         (4th-order Alfe Tm, comp-specific adiabats, dynamic P or static P_now, G21 Si).
-    Includes exact two-zone incomplete latent-heat redistribution for eta in [0, 1].
+    Includes exact two-zone incomplete latent-heat redistribution for eta in [0, 1] and supports
+    both equilibrium (Cr_tab/Tc_eq) and non-depressing (Cr_pre/Tc_pre) growth laws.
     """
 
     def __init__(self, comp_key, family='d15', k_cmb=70.0, L_mode='Tm_dS', P_mode='dyn',
@@ -240,7 +259,8 @@ class CoreModel:
         self.Ek_rad_per_k = np.trapezoid(4.0 * PI * self.r**2 * k_shape_rad * (self.df_ad_dr / self.f_ad)**2, self.r)
         self.Ek_d15_native = self.k_cmb_d15_native * self.Ek_rad_per_k
 
-        # Pre-nucleation static melting curve & Tc_pre_curve(r) = Tm(P_ref(r), c_pre) / f_ad(r)
+        # Growth Law B (pre-nucleation / fixed-composition liquidus, dT_m/dc = 0):
+        # Tc_pre_stat_r(r) = Tm(P_ref(r), c_pre) / f_ad(r)
         P_stat = self.P_liq if P_mode == 'P_liq' else (self.P_now if P_mode == 'P_now' else self.P_liq)
         self.Tm_pre_stat_r = self.Tm_at_P_arr(P_stat, self.cO_pre, self.cSi_pre)
         self.Tc_pre_stat_r = self.Tm_pre_stat_r / self.f_ad
@@ -248,7 +268,8 @@ class CoreModel:
         self.Cr_pre_stat = np.where(dTc_pre_dri < -1.0e-12, 1.0 / (dTc_pre_dri * self.f_cmb), 0.0)
         self.Cr_pre_stat[0] = self.Cr_pre_stat[1]
 
-        # Tabulate EL(ri), Eg(ri), Tc_eq(ri), Cr(ri) on ri in [0, 2200 km]
+        # Growth Law A (equilibrium liquidus WITH outer-core compositional depression dT_m/dc != 0):
+        # Tabulate EL(ri), Eg(ri), Tc_eq(ri), Cr_tab(ri) on ri in [0, 2200 km]
         self.ri_tab = np.linspace(0.0, 2200.0e3, 221)
         nt = len(self.ri_tab)
         self.Mic_tab = np.zeros(nt)
@@ -300,7 +321,7 @@ class CoreModel:
         dTcmb_dri = np.gradient(self.Tc_eq_tab * self.f_cmb, self.ri_tab)
         self.Cr_tab = np.where(dTcmb_dri < -1.0e-12, 1.0 / dTcmb_dri, 0.0)
         self.Cr_tab[0] = self.Cr_tab[1]
-        # Precomputed reversed arrays for O(1)/fast monotonic radius inversion
+        # Precomputed reversed arrays for fast monotonic radius inversion
         self._Tc_pre_rev = self.Tc_pre_stat_r[::-1].copy()
         self._r_rev = self.r[::-1].copy()
         self._Tc_eq_rev = self.Tc_eq_tab[::-1].copy()
@@ -390,7 +411,6 @@ class CoreModel:
         cSi_oc = (self.M_tot * self.cSi_pre - f_exp * Mic * self.cSi_s) / (self.M_tot - f_exp * Mic)
         EL_full = np.interp(r_rapid, self.ri_tab, self.EL_tab)
         Eg_full = np.interp(r_rapid, self.ri_tab, self.Eg_tab)
-        # Split radial grid cleanly at r_rapid so C_in_f + C_oc == C_cen with zero grid-gap discontinuity
         r_in = np.append(self.r[self.r < r_rapid], r_rapid)
         r_oc = np.insert(self.r[self.r > r_rapid], 0, r_rapid)
         rho_in = np.interp(r_in, self.r, self.rho_liq)
@@ -451,14 +471,42 @@ class CoreModel:
             self._tz_cache[key] = (r_grid, dT_arr, Tcp_arr)
         return self._tz_cache[key]
 
-    def solve_recalescence(self, T_c_pre, mode='recalescence', phi=0.0, eta=1.0):
-        if mode == 'no_recalescence':
+    def solve_recalescence(self, T_c_pre, mode='recalescence', growth_law='eq', phi=0.0, eta=1.0):
+        """Solve fast-phase solidification radius and post-ICN central temperature.
+        Decouples recalescence mode from post-ICN growth_law ('eq' vs 'pre'):
+          - mode='recalescence', growth_law='eq':  energy+solute balance on Tc_eq_tab (eta in [0, 1]).
+          - mode='recalescence', growth_law='pre': thermal recalescence balance on Tc_pre_stat_r (dTm/dc=0).
+          - mode='no_recalescence_eq':   no thermal jump (Tc_post = Tc_pre), equilibrium solute rejection
+                                         to Tc_eq_tab (r_init inverted on Tc_eq_rev, zero stall artifact).
+          - mode='no_recalescence_stall_clean' / 'no_recalescence_stall_swap' / 'no_recalescence_pre':
+                                         no thermal jump, r_init = r_sc inverted on Tc_pre_stat_r.
+        """
+        if mode == 'no_recalescence_eq':
+            if T_c_pre >= self.Tc_eq_tab[0]:
+                return 0.0, T_c_pre
+            if T_c_pre <= self.Tc_eq_tab[-1]:
+                return float(self.ri_tab[-1]), T_c_pre
+            r_eq = float(np.interp(T_c_pre, self._Tc_eq_rev, self._ri_rev))
+            return r_eq, T_c_pre
+        elif mode in ('no_recalescence_pre', 'no_recalescence_stall_clean', 'no_recalescence_stall_swap'):
             if T_c_pre >= self.Tc_pre_stat_r[0]:
                 return 0.0, T_c_pre
             if T_c_pre <= np.interp(2199.0e3, self.r, self.Tc_pre_stat_r):
                 return 2199.0e3, T_c_pre
             r_sc = brentq(lambda rv: T_c_pre - np.interp(rv, self.r, self.Tc_pre_stat_r), 0.0, 2199.0e3)
             return r_sc, T_c_pre
+        elif mode == 'recalescence' and growth_law == 'pre':
+            def res_pre(ri):
+                Tc_post = np.interp(ri, self.r, self.Tc_pre_stat_r)
+                EL = np.interp(ri, self.ri_tab, self.EL_tab)
+                Eg = np.interp(ri, self.ri_tab, self.Eg_tab)
+                return self.C_cen * (Tc_post - T_c_pre) - (1.0 - phi) * (EL + Eg)
+            if res_pre(0.0) <= 0.0:
+                return 0.0, T_c_pre
+            if res_pre(2199.0e3) > 0.0:
+                return 2199.0e3, float(np.interp(2199.0e3, self.r, self.Tc_pre_stat_r))
+            r_rec = brentq(res_pre, 0.0, 2199.0e3)
+            return r_rec, float(np.interp(r_rec, self.r, self.Tc_pre_stat_r))
         elif eta == 1.0:
             def res(ri):
                 Tc_post = np.interp(ri, self.ri_tab, self.Tc_eq_tab)
@@ -468,9 +516,9 @@ class CoreModel:
             if res(0.0) <= 0.0:
                 return 0.0, T_c_pre
             if res(2199.0e3) > 0.0:
-                return 2199.0e3, np.interp(2199.0e3, self.ri_tab, self.Tc_eq_tab)
+                return 2199.0e3, float(np.interp(2199.0e3, self.ri_tab, self.Tc_eq_tab))
             r_rec = brentq(res, 0.0, 2199.0e3)
-            return r_rec, np.interp(r_rec, self.ri_tab, self.Tc_eq_tab)
+            return r_rec, float(np.interp(r_rec, self.ri_tab, self.Tc_eq_tab))
         else:
             P0_pre = self.P_now[0] if self.P_mode == 'P_now' else self.P_liq[0]
             dT_pre = self.Tm_at_P(P0_pre, self.cO_pre, self.cSi_pre) - T_c_pre
@@ -478,7 +526,7 @@ class CoreModel:
                 return 0.0, T_c_pre
             r_grid, dT_arr, Tcp_arr = self._get_tz_table(eta, phi)
             if dT_pre >= dT_arr[-1]:
-                return r_grid[-1], Tcp_arr[-1]
+                return float(r_grid[-1]), float(Tcp_arr[-1])
             r_rec = float(np.interp(dT_pre, dT_arr, r_grid))
             Tc_post = float(np.interp(r_rec, r_grid, Tcp_arr))
             return r_rec, Tc_post
@@ -504,7 +552,10 @@ Tm_ic_prof = cm08_d15_dyn.Tm_at_P_arr(cm08_d15_dyn.P_now[mask_ic], cm08_d15_dyn.
 Ta_ic_prof = Tc_now_d15 * cm08_d15_dyn.f_ad[mask_ic]
 dU_ic_ex = np.trapezoid(4.0 * PI * cm08_d15_dyn.r[mask_ic]**2 * cm08_d15_dyn.rho_now[mask_ic] * CP_CORE * (Tm_ic_prof - Ta_ic_prof), cm08_d15_dyn.r[mask_ic])
 dT_ic_ex = dU_ic_ex / cm08_d15_dyn.C_cen
-dT_Pwork_est = 0.0497 * (np.interp(R_IC_NOW, cm08_d15_dyn.ri_tab, cm08_d15_dyn.EL_tab) / cm08_d15_dyn.C_cen)
+# Direct hydrostatic adiabatic-compression integral int alpha_T * Ta * (P_now - P_liq) dV / C_cen:
+Ta_full_d15 = Tc_now_d15 * cm08_d15_dyn.f_ad
+dE_Pwork = np.trapezoid(4.0 * PI * cm08_d15_dyn.r**2 * ALPHA_T_D15 * Ta_full_d15 * (cm08_d15_dyn.P_now - cm08_d15_dyn.P_liq), cm08_d15_dyn.r)
+dT_Pwork_est = dE_Pwork / cm08_d15_dyn.C_cen
 
 # Conservation check at dT = 60 K
 Tm0_pre_08 = cm08_d15_dyn.Tm_at_P(cm08_d15_dyn.P_liq[0], cm08_d15_dyn.cO_pre, cm08_d15_dyn.cSi_pre)
@@ -520,7 +571,7 @@ print(f"Davies (2015) Table 3 Ek     = {cm08_d15_dyn.Ek_d15_native/1e6:.2f} MW/K
 print(f"Davies (2015) Table 3 |Qs~|  = {cm08_d15_dyn.C_cmb/1e27:.4f}e27 J/K  (published: 1.62e27 J/K)")
 print(f"Hydrostatic pressure shift   = P_now(0)={cm08_d15_dyn.P_now[0]/1e9:.2f} GPa vs P_liq(0)={cm08_d15_dyn.P_liq[0]/1e9:.2f} GPa (dP = -{dP_center_GPa:.2f} GPa)")
 print(f"Recalescence energy residual = {rel_err_rec:.2e} (< 1e-10 verified)")
-print(f"Non-adiabatic IC excess dT   = {dT_ic_ex:.2f} K | Pressure-work sensitivity = +{dT_Pwork_est:.2f} K")
+print(f"Non-adiabatic IC excess dT   = {dT_ic_ex:.2f} K | Hydrostatic P-work int(aT*Ta*dP*dV)/C_cen = +{dT_Pwork_est:.2f} K (Davies 2015 Table 4: Q_P+Q_PL=1.06 TW -> +26 Myr)")
 
 # Table 1A: Exact step-by-step parameter bridge for drho=0.6 (Davies 2015 60.8 K -> Wilson 2025a 77-79 K)
 cm06_d15_stat = CoreModel('drho=0.6', family='d15', L_mode='Tm_dS', P_mode='P_now')
@@ -614,7 +665,6 @@ print("\n=======================================================================
 print("SECTION 2: INCOMPLETE LATENT-HEAT REDISTRIBUTION & MUSHY-ZONE SENSITIVITY")
 print("================================================================================")
 
-# Local adiabatic solid fraction & heat-export timescale checks (Reviewer Request #2)
 L_over_cp_750 = L_FIXED / CP_CORE
 L_Tm_dS_08 = (np.interp(R_IC_NOW, cm08_d15_dyn.ri_tab, cm08_d15_dyn.EL_tab) / cm08_d15_dyn.M_ic_now)
 L_over_cp_TdS = L_Tm_dS_08 / CP_CORE
@@ -637,7 +687,6 @@ print(f"Conductive timescale r^2/(pi^2*kappa) [k=70]: {tau_cond_300:.1f} Myr (30
 print(f"Conductive length sqrt(kappa*t) [k=70]: {l_diff_1e2:.2f} km (10^2 yr) to {l_diff_1e5:.2f} km (10^5 yr)")
 print(f"Lasbleis et al. (2020) viscous compaction scale R_ic/V_D = {tau_comp_lasbleis:.1f} Myr (requires dR_ic/dt < 0.03*V_D for phi < 10%)")
 
-# Table 2A: Exact two-zone incomplete redistribution sweep across eta in [0, 0.25, 0.50, 0.75, 1.00]
 cm06_lds_p = CoreModel('drho=0.6', family='leeds', L_mode='fixed', P_mode='P_liq')
 cm08_lds_p = CoreModel('drho=0.8', family='leeds', L_mode='fixed', P_mode='P_liq')
 cm10_lds_p = CoreModel('drho=1.0', family='leeds', L_mode='fixed', P_mode='P_liq')
@@ -679,16 +728,14 @@ for lbl, cm_u in [
                                        rm60=rm60/1e3 if np.isfinite(rm60) else np.nan)
         print(f"  {eta:4.2f} | {r1221['dT']:10.1f} K | {100*r1221['f_s_tot']:7.1f}% | {100*r1221['phi']:6.1f}% | {r1221['r_eq']/1e3:7.1f} km | {r300['dT']:6.1f} - {r750['dT']:6.1f} K | {s50:>11s} | {s60:>11s}")
 
-# Check exact endpoint consistency: eta=0 matches static no-recalescence on Leeds P_liq to < 0.2 K!
 assert abs(eta_summary[("Reconciled Leeds drho=0.6 (L=750, P_liq)", 0.00)]['dT_max'] - rec_results[('leeds', 'fixed', 'drho=0.6')]['norec']) < 0.2
 assert abs(eta_summary[("Reconciled Leeds drho=0.8 (L=750, P_liq)", 0.00)]['dT_max'] - rec_results[('leeds', 'fixed', 'drho=0.8')]['norec']) < 0.2
-assert eta_summary[("Reconciled Leeds drho=0.8 (L=750, P_liq)", 0.00)]['fs'] < 0.05  # < 5% sphere-averaged solid fraction at eta=0
+assert eta_summary[("Reconciled Leeds drho=0.8 (L=750, P_liq)", 0.00)]['fs'] < 0.05
 
 # Table 2B: Multi-alloy melting curves (comparing eta=1 upper ceiling vs eta=0 purely local mush ceiling)
 print("\nTable 2B — Self-consistent ceilings across published melting curves (dynP, eta=1 vs eta=0):")
 P_liq_0 = cm08_d15_dyn.P_liq[0] / 1.0e9
 P_now_1221 = np.interp(R_IC_NOW, cm08_d15_dyn.r, cm08_d15_dyn.P_now) / 1.0e9
-P_liq_1221 = np.interp(R_IC_NOW, cm08_d15_dyn.r, cm08_d15_dyn.P_liq) / 1.0e9
 f1221_08 = eval_poly(cm08_d15_dyn.t_poly, 1221.0)
 f610_08 = eval_poly(cm08_d15_dyn.t_poly, 610.5)
 
@@ -758,6 +805,7 @@ print("\n=======================================================================
 print("SECTION 3: PILLAR 2 — EXACT FUBINI-CNT AUDIT OF WILSON (2025b) & ZHAI (2026)")
 print("================================================================================")
 
+# Wilson et al. (2025b, Nat. Commun. 16, 7685; Author Correction Eqs. 7-16) Table 1:
 WILSON25_T1 = [
     ('Fe0.95C0.05', 6.48e-23, 1.35e10, 2.0e9, 1.0e-6, 5.0e-7, 1.005, 0.010, 5866.0, 580.0, 97.0, 71.0),
     ('Fe0.90C0.10', 1.51e-22, 1.55e10, 2.5e9, 1.0e-6, 5.0e-7, 1.005, 0.004, 5338.0, 481.0, 95.0, 67.0),
@@ -906,7 +954,6 @@ def bernoulli_wf_k(To_pre, To_ref, tau_ic_Gyr, t_pm_Gyr, k0_cmb, Ej_MWK=0.0, Qr0
         return sol.y[0, -1]
 
 
-# Analytical vs RK45 checks
 T_g_test = gronwall_const_k(To_nuc_08, 0.6, 3.5, 70.0, Ej_MWK=200.0, Qr0_TW=1.3, C_ppt=1.0e-5)
 Ek_t = 70.0 * cm08_d15_dyn.Ek_rad_per_k
 S_eff_t = S0 + ALPHA_C_SI * 1.0e-5 * I_rhopsi
@@ -954,7 +1001,6 @@ for lab, kv, ejv, qrv, cpv in gron_rows:
     t42_c = gronwall_const_k(To_nuc_08, 0.6, 4.2, kv, ejv, qrv, cpv, radial_k=True)
     print(f"  {lab:40s} | {t35_c:12.1f} K | {t35_w:11.1f} K | {t42_c:12.1f} K")
 
-# Table 4B: Explicit age-conditional dependence on tau_IC in [0.5, 1.5] Ga + exact 4500 K crossover (Reviewer Request #3A)
 print("\nTable 4B — Age-conditional T_CMB(3.5 Ga) lower bounds across tau_IC in [0.5, 1.5] Ga (const k, radial k):")
 tau_grid = [0.5, 0.6, 0.8, 1.0, 1.2, 1.5]
 hdr_t = " | ".join(f"{t:.1f} Ga" for t in tau_grid)
@@ -973,7 +1019,6 @@ age_scenarios = [
 ]
 for lab, kv, ejv, qrv, cpv in age_scenarios:
     vals = [gronwall_const_k(To_nuc_08, tv, 3.5, kv, ejv, qrv, cpv, radial_k=True) for tv in tau_grid]
-    # Find exact crossover age tau*(4500 K) in [0.0, 3.4] Ga
     f_c = lambda tv: gronwall_const_k(To_nuc_08, tv, 3.5, kv, ejv, qrv, cpv, radial_k=True) - 4500.0
     f_w = lambda tv: bernoulli_wf_k(To_nuc_08, To_now_08, tv, 3.5, kv, ejv, qrv, cpv, radial_k=True) - 4500.0
     tc_str = f"{brentq(f_c, 0.0, 3.4):.2f} Ga" if f_c(0.0) > 0 and f_c(3.4) < 0 else ("<0.0 Ga" if f_c(0.0) <= 0 else ">3.4 Ga")
@@ -981,13 +1026,11 @@ for lab, kv, ejv, qrv, cpv in age_scenarios:
     row_s = " | ".join(f"{v:6.1f}" for v in vals)
     print(f"  {lab:34s} | {row_s} | {tc_str:>11s} | {tw_str:>13s}")
 
-# Assert exact reproduction of reviewer's #3A check: k=70 + 1.3 TW 40K at 0.6, 1.0, 1.5 Ga!
 t_r3_06 = gronwall_const_k(To_nuc_08, 0.6, 3.5, 70.0, 0.0, 1.3, 0.0, radial_k=True)
 t_r3_10 = gronwall_const_k(To_nuc_08, 1.0, 3.5, 70.0, 0.0, 1.3, 0.0, radial_k=True)
 t_r3_15 = gronwall_const_k(To_nuc_08, 1.5, 3.5, 70.0, 0.0, 1.3, 0.0, radial_k=True)
 assert abs(t_r3_06 - 4580.3) < 0.5 and abs(t_r3_10 - 4499.4) < 0.5 and abs(t_r3_15 - 4406.6) < 0.5
 
-# Critical Conductivity Theorem (both Davies 2015 and Leeds structural constants)
 Q_bar_post = 9.2e12
 E_tot_crit = (S0 / C_cmb) * (Q_bar_post / To_nuc_08)
 k_crit_rad = E_tot_crit / cm08_d15_dyn.Ek_rad_per_k
@@ -1000,7 +1043,6 @@ slope_below = T35_of_dT(k_crit_rad - 10.0, 1.0) - T35_of_dT(k_crit_rad - 10.0, 0
 slope_at = T35_of_dT(k_crit_rad, 1.0) - T35_of_dT(k_crit_rad, 0.0)
 slope_above = T35_of_dT(k_crit_rad + 10.0, 1.0) - T35_of_dT(k_crit_rad + 10.0, 0.0)
 assert slope_below < 0.0 and abs(slope_at) < 0.05 and slope_above > 0.0
-# Leeds drho=0.8 structural k_crit (uniform k, Q_bar_post = 9.2 TW)
 To_nuc_lds08 = cm08_lds_p.Tm_at_P(cm08_lds_p.P_liq[0], cm08_lds_p.cO_pre, cm08_lds_p.cSi_pre) * cm08_lds_p.f_cmb
 E_crit_lds = (cm08_lds_p.S0 / cm08_lds_p.C_cmb) * (Q_bar_post / To_nuc_lds08)
 k_crit_lds = E_crit_lds / cm08_lds_p.Ek_unif_per_k
@@ -1010,10 +1052,10 @@ print(f"  Leeds  (2025): E_tot,crit = {E_crit_lds/1e6:.2f} MW/K -> k_crit = {k_c
 print(f"  dT_3.5^min/d(dT) check: at k_crit-10: {slope_below:+.3f}, at k_crit: {slope_at:+.4f}, at k_crit+10: {slope_above:+.3f}")
 
 # ==============================================================================
-# SECTION 5: PILLAR 4 — COUPLED DB14 EVOLUTION ON BOTH BASELINES + JOINT WINDOWS
+# SECTION 5: PILLAR 4 — COUPLED DB14 EVOLUTION (UNIFIED GROWTH-LAW COMPARISON)
 # ==============================================================================
 print("\n================================================================================")
-print("SECTION 5: PILLAR 4 — COUPLED DB14 EVOLUTION (RECONCILED LEEDS & DAVIES 2015)")
+print("SECTION 5: PILLAR 4 — COUPLED DB14 EVOLUTION (UNIFIED GROWTH LAW & ISOLATION)")
 print("================================================================================")
 
 
@@ -1034,15 +1076,27 @@ MAN_LDS = make_mantle_consts(10.0)
 
 
 def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
-                Qr0_m_TW=13.0, Trad_m_Gyr=2.30, Qr0_c_TW=0.0, C_ppt=0.0,
-                alpha_ppt=ALPHA_C_SI, dt_Myr=5.0, phi=0.0, eta=1.0,
+                growth_law='eq', Qr0_m_TW=13.0, Trad_m_Gyr=2.30, Qr0_c_TW=0.0,
+                C_ppt=0.0, alpha_ppt=ALPHA_C_SI, dt_Myr=5.0, phi=0.0, eta=1.0,
                 fate='A', k_cmb_override=None, man_consts=None):
-    """Coupled core-mantle forward integration over 4.5 Gyr.
-    - rec_mode='no_recalescence': omits rapid recalescence heating & solute jump (Wilson 2025a Fig. 6).
-    - rec_mode='recalescence' with eta in [0, 1]:
-        fate='A': eventual compaction/solidification of mush to phi_now=phi by t=0 (global energy conserved;
-                  rapid mush radius r_rec(eta) still caps feasible dT <= dT_max^rapid(eta)).
-        fate='B': frozen-in trapped melt (latent+grav of unsolidified (1-fs) fraction inside r_rec never released).
+    """Coupled core-mantle forward integration over 4.5 Gyr with explicit growth-law separation.
+
+    growth_law:
+      - 'eq':  Unified Equilibrium Growth Law A (Cr_tab & Tc_eq_rev, WITH outer-core
+               compositional liquidus depression dT_m/dc != 0).
+      - 'pre': Non-Depressing Growth Law B (Cr_pre & Tc_pre_rev, OMITTING dT_m/dc from Cr and
+               r_i(T_c), as in Davies 2015 Eq. 3 / Greenwood et al. 2021 Eq. 9 / Leeds default).
+
+    rec_mode:
+      - 'recalescence': Fast-phase thermal+solute recalescence (eta in [0, 1], fate='A' or 'B').
+                        Works identically under growth_law='eq' or growth_law='pre'.
+      - 'no_recalescence_eq':          Unified growth_law='eq', NO thermal recalescence jump
+                                       (Tc_post=Tc_pre), fast-phase solute rejected to Tc_eq.
+      - 'no_recalescence_stall_clean': Unified growth_law='eq', NO thermal jump, r_init=r_sc on
+                                       Tc_pre_stat_r, Cr=0 while Tc > Tc_eq(r_sc).
+      - 'no_recalescence_stall_swap':  Unified growth_law='eq', direct swap keeping r_init=r_sc
+                                       with active Cr_tab during stall (reproduces reviewer check).
+      - 'no_recalescence_pre':         Growth Law B (Cr_pre & Tc_pre_rev), NO thermal jump.
     """
     eta_u, eta_l, c_u, c_l, vref = (MAN_LDS if cm.family == 'leeds' else MAN_D15) if man_consts is None else man_consts
     Tm_man = cm.cfg['Tm_man_init']
@@ -1065,13 +1119,13 @@ def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
     inv_f_cmb = 1.0 / f_cmb
     min_Ej_35 = 1.0e99
     T_cmb_35 = np.nan
-    E_mush_rem = 0.0  # residual trapped mush latent+grav energy (Fate A)
-    fg_mush = 0.0     # gravitational energy fraction of mush freeze-out (Fate A)
-    dTc_offset_B = 0.0  # liquidus offset for Fate B (uncompacted mush solute never exported)
+    E_mush_rem = 0.0
+    fg_mush = 0.0
+    dTc_offset_B = 0.0
 
-    # Local array references for fast O(1) uniform-grid interpolation (ri_tab step = 10 km, r step = 2 km)
     Cr_tab = cm.Cr_tab
     Cr_pre = cm.Cr_pre_stat
+    Tc_eq_tab = cm.Tc_eq_tab
     dEL_tab = cm.dEL_dri_tab
     dEg_tab = cm.dEg_dri_tab
     f_icb_tab = cm.f_icb_tab
@@ -1084,7 +1138,8 @@ def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
     C_cmb = cm.C_cmb
     S0 = cm.S0
     R0 = cm.R0
-    is_norec = (rec_mode == 'no_recalescence')
+    use_pre_gl = (growth_law == 'pre') or (rec_mode == 'no_recalescence_pre')
+    is_stall_clean = (rec_mode == 'no_recalescence_stall_clean')
     exp_f = np.exp
     Qr0_m_W = Qr0_m_TW * 1.0e12
     Qr0_c_W = Qr0_c_TW * 1.0e12
@@ -1146,7 +1201,7 @@ def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
                 T_icb = T_c * f_icb
                 Ej = (Q_cmb - Qr_c) * ((1.0 - fg_mush) * (1.0 / T_cmb - 1.0 / T_icb) + fg_mush / T_cmb) + Er_c - Ek
             else:
-                if is_norec:
+                if use_pre_gl:
                     ur = ri * 5.0e-4  # ri / 2 km
                     ir = int(ur)
                     if ir >= n_r_m1:
@@ -1155,6 +1210,8 @@ def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
                     else:
                         fr = ur - ir
                     Cr = Cr_pre[ir] + fr * (Cr_pre[ir + 1] - Cr_pre[ir])
+                elif is_stall_clean and T_c > (Tc_eq_tab[iu] + fu * (Tc_eq_tab[iu + 1] - Tc_eq_tab[iu])):
+                    Cr = 0.0
                 else:
                     Cr = Cr_tab[iu] + fu * (Cr_tab[iu + 1] - Cr_tab[iu])
                 dEL = dEL_tab[iu] + fu * (dEL_tab[iu + 1] - dEL_tab[iu])
@@ -1178,21 +1235,23 @@ def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
         T_c += (dTcmb_dt * inv_f_cmb) * dt
         if nucleated:
             if E_mush_rem == 0.0:
-                if is_norec:
-                    ri = float(np.interp(T_c, Tc_pre_rev, r_rev))
+                if use_pre_gl:
+                    ri_new = float(np.interp(T_c, Tc_pre_rev, r_rev))
                 else:
                     ri_new = float(np.interp(T_c - dTc_offset_B, Tc_eq_rev, ri_rev))
-                    if ri_new > ri:
-                        ri = ri_new if ri_new < 2199.0e3 else 2199.0e3
+                if ri_new > ri:
+                    ri = ri_new if ri_new < 2199.0e3 else 2199.0e3
         elif T_c <= T_c_trigger:
             nucleated = True
             t_nuc = t
             T_cmb_before = T_c * f_cmb
-            r_rec_init, T_c_after = cm.solve_recalescence(T_c, mode=rec_mode, phi=phi, eta=eta)
+            r_rec_init, T_c_after = cm.solve_recalescence(
+                T_c, mode=rec_mode, growth_law=('pre' if use_pre_gl else 'eq'), phi=phi, eta=eta
+            )
             ri = r_rec_init
             T_c = T_c_after
             dT_cmb_jump = (T_c_after * f_cmb) - T_cmb_before
-            if (not is_norec) and eta < 1.0 and r_rec_init > 0.0:
+            if (rec_mode == 'recalescence') and (not use_pre_gl) and eta < 1.0 and r_rec_init > 0.0:
                 EL_r = float(np.interp(r_rec_init, cm.ri_tab, cm.EL_tab))
                 Eg_r = float(np.interp(r_rec_init, cm.ri_tab, cm.Eg_tab))
                 Tc_eq_r = float(np.interp(r_rec_init, cm.ri_tab, cm.Tc_eq_tab))
@@ -1202,7 +1261,6 @@ def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
                     fg_mush = Eg_r / (EL_r + Eg_r) if (EL_r + Eg_r) > 0.0 else 0.0
                     T_c = Tc_eq_r
                 else:
-                    # Fate B: uncompacted trapped mush inside r_rec never releases its residual solute/latent heat
                     dTc_offset_B = T_c_after - Tc_eq_r
 
     return dict(
@@ -1219,13 +1277,15 @@ def run_coupled(cm, T_cmb_init, f_visco, delta_T=0.0, rec_mode='recalescence',
     )
 
 
-def find_feasible_window(cm, delta_T, rec_mode, Ej_min=0.0, Qr0_c_TW=0.0, C_ppt=0.0,
+def find_feasible_window(cm, delta_T, rec_mode='recalescence', growth_law='eq',
+                         Ej_min=0.0, Qr0_c_TW=0.0, C_ppt=0.0,
                          Qr0_m_TW=13.0, Trad_m_Gyr=2.30, fv_lo=1.0, fv_hi=20.0,
                          T_init_cap=7000.0, phi=0.0, eta=1.0, fate='A',
                          k_cmb_override=None, dt_Myr=5.0, return_both=False):
     """Exact monotonicity-based root-finder along ri=1221 km manifold, rejecting discontinuous
-    last-step overshoots (r_rec_km > 1221.0 or |ri_km - 1221.0| > 5.0)."""
-    kw = dict(delta_T=delta_T, rec_mode=rec_mode, Qr0_m_TW=Qr0_m_TW, Trad_m_Gyr=Trad_m_Gyr,
+    last-step overshoots (r_rec_km > 1222.0 or |ri_km - 1221.0| > 6.0)."""
+    kw = dict(delta_T=delta_T, rec_mode=rec_mode, growth_law=growth_law,
+              Qr0_m_TW=Qr0_m_TW, Trad_m_Gyr=Trad_m_Gyr,
               Qr0_c_TW=Qr0_c_TW, C_ppt=C_ppt, phi=phi, eta=eta, fate=fate,
               k_cmb_override=k_cmb_override, dt_Myr=dt_Myr)
 
@@ -1283,7 +1343,6 @@ def find_feasible_window(cm, delta_T, rec_mode, Ej_min=0.0, Qr0_c_TW=0.0, C_ppt=
             else:
                 b_ej = m
 
-    # Enforce mantle constraints at upper (coldest) endpoint
     r_best_hi = None
     if mantle_ok(r_ej):
         r_best_hi = r_ej
@@ -1306,7 +1365,6 @@ def find_feasible_window(cm, delta_T, rec_mode, Ej_min=0.0, Qr0_c_TW=0.0, C_ppt=
         return r_best_hi
     if r_best_hi is None:
         return None, None
-    # Also find lower-fv (hottest / youngest tau_IC) mantle-ok endpoint
     r_best_lo = r_min if mantle_ok(r_min) else r_best_hi
     if not mantle_ok(r_min) and (r_min['Q_surf_TW'] > 40.0 or r_min['Tm_now'] > 2370.0):
         lo, hi = fv_min, r_best_hi['fv']
@@ -1323,86 +1381,188 @@ def find_feasible_window(cm, delta_T, rec_mode, Ej_min=0.0, Qr0_c_TW=0.0, C_ppt=
     return r_best_lo, r_best_hi
 
 
-# Table 5A: Reconciled Leeds + DB14 reproduction of Wilson et al. (2025a) Fig. 3 & Fig. 6!
-print("Table 5A — Reconciled Leeds + DB14 sweep (k=70, L=750, P_liq, Trad=2.50 Gyr, Qr0_m=15 TW):")
-print("  Reproducing Wilson et al. (2025a) 77 K ceiling (drho=0.6) AND '>40 K -> <300 Ma' at 50-60 K,")
-print("  directly contrasted with conserving recalescence (eta=1) on the EXACT SAME baseline:")
-print(f"  {'Comp / Mode':27s} | {'dT(K)':>5s} | {'tau_IC window (Ma)':>18s} | {'r_rec(km)':>9s} | {'Qcmb0(TW)':>11s} | {'T3.5(K)':>7s} | {'Tcmb0(K)':>8s}")
-lds_coupled = {}
-for ck, cm_l in [('drho=0.6', cm06_lds_p), ('drho=0.8', cm08_lds_p), ('drho=1.0', cm10_lds_p)]:
-    for mode, dTs in [('no_recalescence', [0, 40, 50, 60, 77]), ('recalescence', [0, 40, 50, 60, 80, 100, 120])]:
-        if mode == 'no_recalescence' and ck != 'drho=0.6':
-            dTs = [0, 40, 50, 60, 70]
-        for dT in dTs:
-            rlo, rhi = find_feasible_window(cm_l, float(dT), mode, Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
-            lds_coupled[(ck, mode, dT)] = (rlo, rhi)
-            tag = f"{ck} {'no-rec' if mode=='no_recalescence' else 'rec(e=1)'}"
-            if rlo is None:
-                print(f"  {tag:27s} | {dT:5d} | --- INFEASIBLE ---")
-            else:
-                print(f"  {tag:27s} | {dT:5d} | {rlo['tau_ic_Ma']:7.0f} - {rhi['tau_ic_Ma']:5.0f} Ma | {rhi['r_rec_km']:9.1f} | {rhi['Q_cmb_TW']:4.2f} - {rlo['Q_cmb_TW']:4.2f} | {rhi['T_cmb_35']:7.0f} | {rhi['T_cmb_now']:8.0f}")
+def fmt_rng(pair):
+    if pair is None or pair[0] is None:
+        return "   INFEASIBLE   "
+    t0, t1 = pair[0]['tau_ic_Ma'], pair[1]['tau_ic_Ma']
+    return f"{min(t0, t1):4.0f} - {max(t0, t1):4.0f} Ma"
 
-# Assert exact reconciliation with Wilson et al. (2025a) Review (Reviewer Request #1)!
-assert lds_coupled[('drho=0.6', 'no_recalescence', 77)][0] is not None, "Reconciled Leeds must succeed at 77 K for drho=0.6!"
-assert lds_coupled[('drho=0.6', 'no_recalescence', 50)][0]['tau_ic_Ma'] < 300.0
-assert lds_coupled[('drho=0.8', 'no_recalescence', 50)][0]['tau_ic_Ma'] <= 300.0
-assert lds_coupled[('drho=1.0', 'no_recalescence', 50)][0]['tau_ic_Ma'] < 300.0
-# 1 Myr convergence check at dT=50 K for drho=0.8 no-rec (removes 5 Myr step quantization):
-_s50 = lds_coupled[('drho=0.8', 'no_recalescence', 50)][0]
-_T0_50 = brentq(lambda T: run_coupled(cm08_lds_p, T, _s50['fv'], delta_T=50.0, rec_mode='no_recalescence',
+
+# ------------------------------------------------------------------------------
+# Table 5A: UNIFIED Equilibrium Growth Law A (Cr_tab & Tc_eq_rev) on Reconciled Leeds
+# ------------------------------------------------------------------------------
+print("Table 5A — UNIFIED Equilibrium Growth Law A (Cr_tab & Tc_eq_rev, dTm/dc != 0) on Reconciled Leeds")
+print("  (k=70, L=750, P_liq, Trad=2.50 Gyr, Qr0_m=15 TW): pure recalescence vs. no-recalescence comparison")
+print(f"  {'Comp':8s} | {'dT':>3s} | {'rec(eta=1)':>16s} | {'no-rec(comp-eq)':>16s} | {'no-rec(stall-cl)':>16s} | {'no-rec(FateB e=0)':>17s} | {'r_rec/r_eq/r_sc (km)':>21s}")
+
+lds_unified = {}
+for ck, cm_l in [('drho=0.6', cm06_lds_p), ('drho=0.8', cm08_lds_p), ('drho=1.0', cm10_lds_p)]:
+    dT_list = [0, 40, 50, 60, 77] if ck == 'drho=0.6' else [0, 40, 50, 60]
+    for dT in dT_list:
+        p_rec = find_feasible_window(cm_l, float(dT), 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=1.0, k_cmb_override=70.0, return_both=True)
+        p_neq = find_feasible_window(cm_l, float(dT), 'no_recalescence_eq', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+        p_nst = find_feasible_window(cm_l, float(dT), 'no_recalescence_stall_clean', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+        p_nf0 = find_feasible_window(cm_l, float(dT), 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=0.0, fate='B', k_cmb_override=70.0, return_both=True)
+        lds_unified[(ck, dT)] = dict(rec=p_rec, neq=p_neq, nst=p_nst, nf0=p_nf0)
+        r1 = f"{p_rec[1]['r_rec_km']:5.0f}" if p_rec[1] else "  INF"
+        r2 = f"{p_neq[1]['r_rec_km']:5.0f}" if p_neq[1] else "  INF"
+        r3 = f"{p_nf0[1]['r_rec_km']:5.0f}" if p_nf0[1] else "  INF"
+        print(f"  {ck:8s} | {dT:3d} | {fmt_rng(p_rec):>16s} | {fmt_rng(p_neq):>16s} | {fmt_rng(p_nst):>16s} | {fmt_rng(p_nf0):>17s} | {r1}/{r2}/{r3}")
+    # Also verify rec(eta=1) high-dT points (80, 100, 120 K)
+    hi_str = []
+    for dT in [80, 100, 120]:
+        p_hi = find_feasible_window(cm_l, float(dT), 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=1.0, k_cmb_override=70.0, return_both=True)
+        lds_unified[(ck, dT)] = dict(rec=p_hi)
+        hi_str.append(f"{dT}K: {p_hi[0]['tau_ic_Ma']:.0f}-{p_hi[1]['tau_ic_Ma']:.0f} Ma (r={p_hi[1]['r_rec_km']:.0f} km)" if p_hi[0] else f"{dT}K: INF")
+    print(f"    [rec(eta=1) high-dT] " + " | ".join(hi_str))
+
+# Reviewer's exact direct-swap check (Cr_tab & Tc_eq_rev with r_init = r_sc, active Cr_tab during stall):
+swap_strs = []
+for dT in [0, 40, 50, 60]:
+    p_sw = find_feasible_window(cm08_lds_p, float(dT), 'no_recalescence_stall_swap', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+    swap_strs.append(f"{dT}K: {p_sw[0]['tau_ic_Ma']:.0f}-{p_sw[1]['tau_ic_Ma']:.0f} Ma")
+    if dT == 60:
+        assert 425.0 <= p_sw[0]['tau_ic_Ma'] <= 445.0 and 480.0 <= p_sw[1]['tau_ic_Ma'] <= 500.0
+print("  [Reviewer direct-swap check, drho=0.8 (Cr_tab/Tc_eq + r_sc): " + " | ".join(swap_strs) + "]")
+
+# Strict 0 K unity assertions under Growth Law A (both 5 Myr and 1 Myr step!)
+for ck in ['drho=0.6', 'drho=0.8', 'drho=1.0']:
+    base_lo = lds_unified[(ck, 0)]['rec'][0]['tau_ic_Ma']
+    base_hi = lds_unified[(ck, 0)]['rec'][1]['tau_ic_Ma']
+    for kmode in ['neq', 'nst', 'nf0']:
+        assert abs(lds_unified[(ck, 0)][kmode][0]['tau_ic_Ma'] - base_lo) <= 5.0
+        assert abs(lds_unified[(ck, 0)][kmode][1]['tau_ic_Ma'] - base_hi) <= 5.0
+    # Under unified Growth Law A, no-rec(comp-eq) stays strictly > 300 Ma at 40, 50, 60 K for ALL 3 compositions!
+    for dT in [40, 50, 60]:
+        assert lds_unified[(ck, dT)]['neq'][0]['tau_ic_Ma'] > 300.0, f"{ck} dT={dT} neq unexpectedly <= 300 Ma"
+
+# Exact 1 Myr step unity check at dT = 0 K (drho=0.8) across rec(eta=1) vs no-rec(comp-eq):
+_s0 = lds_unified[('drho=0.8', 0)]['rec'][1]
+_t0_rec1 = brentq(lambda T: run_coupled(cm08_lds_p, T, _s0['fv'], delta_T=0.0, rec_mode='recalescence', growth_law='eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, dt_Myr=1.0)['ri_km'] - 1221.0, _s0['T_init']-50, _s0['T_init']+50, xtol=0.2)
+_t0_neq1 = brentq(lambda T: run_coupled(cm08_lds_p, T, _s0['fv'], delta_T=0.0, rec_mode='no_recalescence_eq', growth_law='eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, dt_Myr=1.0)['ri_km'] - 1221.0, _s0['T_init']-50, _s0['T_init']+50, xtol=0.2)
+_r0_rec1 = run_coupled(cm08_lds_p, _t0_rec1, _s0['fv'], delta_T=0.0, rec_mode='recalescence', growth_law='eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, dt_Myr=1.0)
+_r0_neq1 = run_coupled(cm08_lds_p, _t0_neq1, _s0['fv'], delta_T=0.0, rec_mode='no_recalescence_eq', growth_law='eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, dt_Myr=1.0)
+assert abs(_r0_rec1['tau_ic_Ma'] - _r0_neq1['tau_ic_Ma']) <= 1.0
+print(f"  [1 Myr unity check at dT=0 K, drho=0.8 (fv={_s0['fv']:.2f}): rec(e=1) = {_r0_rec1['tau_ic_Ma']:.0f} Ma vs no-rec(comp-eq) = {_r0_neq1['tau_ic_Ma']:.0f} Ma (diff = {abs(_r0_rec1['tau_ic_Ma']-_r0_neq1['tau_ic_Ma']):.0f} Myr)]")
+
+# ------------------------------------------------------------------------------
+# Table 5A-GL: ISOLATED GROWTH-LAW EFFECT (Growth Law B: Cr_pre & Tc_pre_rev, dTm/dc = 0)
+# ------------------------------------------------------------------------------
+print("\nTable 5A-GL — Growth-Law Effect Isolated: Non-Depressing Growth Law B (Cr_pre & Tc_pre_rev, dTm/dc = 0)")
+print("  Comparing rec_pre(eta=1) vs. no-rec_pre on Growth Law B AND quantifying the 0 K shift vs. Growth Law A:")
+print(f"  {'Comp':8s} | {'dT':>3s} | {'rec_pre(eta=1)':>16s} | {'no-rec_pre':>16s} | {'0K shift (B - A)':>18s} | {'r_rec_pre/r_sc (km)':>19s}")
+
+lds_pre = {}
+for ck, cm_l in [('drho=0.6', cm06_lds_p), ('drho=0.8', cm08_lds_p), ('drho=1.0', cm10_lds_p)]:
+    dT_list = [0, 40, 50, 60, 77] if ck == 'drho=0.6' else [0, 40, 50, 60]
+    for dT in dT_list:
+        p_rp = find_feasible_window(cm_l, float(dT), 'recalescence', 'pre', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=1.0, k_cmb_override=70.0, return_both=True)
+        p_np = find_feasible_window(cm_l, float(dT), 'no_recalescence_pre', 'pre', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+        lds_pre[(ck, dT)] = dict(rec=p_rp, norec=p_np)
+        if dT == 0:
+            dlo = p_np[0]['tau_ic_Ma'] - lds_unified[(ck, 0)]['rec'][0]['tau_ic_Ma']
+            dhi = p_np[1]['tau_ic_Ma'] - lds_unified[(ck, 0)]['rec'][1]['tau_ic_Ma']
+            sh_s = f"{dlo:+.0f} to {dhi:+.0f} Myr"
+            assert abs(p_rp[0]['tau_ic_Ma'] - p_np[0]['tau_ic_Ma']) <= 5.0
+            assert abs(p_rp[1]['tau_ic_Ma'] - p_np[1]['tau_ic_Ma']) <= 5.0
+        else:
+            sh_s = "        ---       "
+        r1 = f"{p_rp[1]['r_rec_km']:5.0f}" if p_rp[1] else "  INF"
+        r2 = f"{p_np[1]['r_rec_km']:5.0f}" if p_np[1] else "  INF"
+        print(f"  {ck:8s} | {dT:3d} | {fmt_rng(p_rp):>16s} | {fmt_rng(p_np):>16s} | {sh_s:>18s} | {r1} / {r2}")
+
+# 1 Myr convergence check at dT=50 K for drho=0.8 no-rec_pre
+_s50 = lds_pre[('drho=0.8', 50)]['norec'][0]
+_T0_50 = brentq(lambda T: run_coupled(cm08_lds_p, T, _s50['fv'], delta_T=50.0, rec_mode='no_recalescence_pre', growth_law='pre',
                                       Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, dt_Myr=1.0)['ri_km'] - 1221.0,
                 _s50['T_init'] - 100.0, _s50['T_init'] + 100.0, xtol=0.5)
-_r50_1m = run_coupled(cm08_lds_p, _T0_50, _s50['fv'], delta_T=50.0, rec_mode='no_recalescence',
+_r50_1m = run_coupled(cm08_lds_p, _T0_50, _s50['fv'], delta_T=50.0, rec_mode='no_recalescence_pre', growth_law='pre',
                       Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, dt_Myr=1.0)
-print(f"  [1 Myr step check: drho=0.8 no-rec at dT=50 K -> tau_IC = {_r50_1m['tau_ic_Ma']:.0f} Ma, r_rec = {_r50_1m['r_rec_km']:.1f} km]")
+print(f"  [1 Myr check, drho=0.8 no-rec_pre at dT=50 K: tau_IC = {_r50_1m['tau_ic_Ma']:.0f} Ma, r_sc = {_r50_1m['r_rec_km']:.1f} km]")
 assert _r50_1m['tau_ic_Ma'] < 300.0
-assert lds_coupled[('drho=0.8', 'no_recalescence', 70)][0] is not None
-assert lds_coupled[('drho=1.0', 'no_recalescence', 70)][0] is None  # exceeds 66.2 K static ceiling
-assert lds_coupled[('drho=0.6', 'recalescence', 0)][0] is not None
-assert lds_coupled[('drho=0.8', 'recalescence', 0)][0] is not None
-assert lds_coupled[('drho=1.0', 'recalescence', 0)][0] is not None
-# Assert that restoring recalescence (eta=1) on the EXACT SAME reconciled baseline raises tau(50-60 K) well above 300 Ma:
-assert lds_coupled[('drho=0.8', 'recalescence', 60)][0]['tau_ic_Ma'] > 550.0
-assert lds_coupled[('drho=0.8', 'recalescence', 120)][0]['tau_ic_Ma'] > 300.0
+assert lds_pre[('drho=0.6', 77)]['norec'][0] is not None
 
-# Table 5B: Effect of incomplete redistribution (eta in [0, 1], Fate A vs continuous Fate B) on coupled Reconciled Leeds (drho=0.8, k=70)
-print("\nTable 5B — Coupled Reconciled Leeds (drho=0.8, k=70, L=750, P_liq) across redistribution eta (Fate A vs Fate B):")
+# Clean three-component factor breakdown at drho=0.8, dT=60 K:
+_rec60 = lds_unified[('drho=0.8', 60)]['rec']
+_neq60 = lds_unified[('drho=0.8', 60)]['neq']
+_nf060 = lds_unified[('drho=0.8', 60)]['nf0']
+_rp60  = lds_pre[('drho=0.8', 60)]['rec']
+_np60  = lds_pre[('drho=0.8', 60)]['norec']
+print(f"\n  Factor decomposition at drho=0.8, dT=60 K (from rec(e=1) {_rec60[0]['tau_ic_Ma']:.0f}-{_rec60[1]['tau_ic_Ma']:.0f} Ma to no-rec_pre {_np60[0]['tau_ic_Ma']:.0f}-{_np60[1]['tau_ic_Ma']:.0f} Ma):")
+print(f"    (1) Omit thermal recalescence only (fixed Growth Law A):  {_rec60[0]['tau_ic_Ma']:.0f}-{_rec60[1]['tau_ic_Ma']:.0f} -> {_neq60[0]['tau_ic_Ma']:.0f}-{_neq60[1]['tau_ic_Ma']:.0f} Ma  ({_neq60[0]['tau_ic_Ma']-_rec60[0]['tau_ic_Ma']:+.0f} to {_neq60[1]['tau_ic_Ma']-_rec60[1]['tau_ic_Ma']:+.0f} Myr; stays >300 Ma)")
+print(f"    (2) Also omit fast-phase solute export (Fate B, eta=0):   {_neq60[0]['tau_ic_Ma']:.0f}-{_neq60[1]['tau_ic_Ma']:.0f} -> {_nf060[0]['tau_ic_Ma']:.0f}-{_nf060[1]['tau_ic_Ma']:.0f} Ma  ({_nf060[0]['tau_ic_Ma']-_neq60[0]['tau_ic_Ma']:+.0f} to {_nf060[1]['tau_ic_Ma']-_neq60[1]['tau_ic_Ma']:+.0f} Myr; crosses <300 Ma at 60 K)")
+_d3_a = _np60[0]['tau_ic_Ma'] - _nf060[0]['tau_ic_Ma']
+_d3_b = _np60[1]['tau_ic_Ma'] - _nf060[1]['tau_ic_Ma']
+_d3_lo, _d3_hi = (min(_d3_a, _d3_b), max(_d3_a, _d3_b)) if abs(_d3_a) <= abs(_d3_b) else (_d3_b, _d3_a)
+print(f"    (3) Also switch Growth Law A -> B (omit dTm/dc in Cr):    {_nf060[0]['tau_ic_Ma']:.0f}-{_nf060[1]['tau_ic_Ma']:.0f} -> {_np60[0]['tau_ic_Ma']:.0f}-{_np60[1]['tau_ic_Ma']:.0f} Ma  ({_d3_b:+.0f} to {_d3_a:+.0f} Myr; or {_rp60[0]['tau_ic_Ma']-_rec60[0]['tau_ic_Ma']:+.0f} to {_rp60[1]['tau_ic_Ma']-_rec60[1]['tau_ic_Ma']:+.0f} Myr with rec)")
+
+# ------------------------------------------------------------------------------
+# Table 5B: Incomplete Redistribution eta in [0, 1] (Fate A vs Fate B, ALL on Unified Growth Law A)
+# ------------------------------------------------------------------------------
+print("\nTable 5B — Coupled Reconciled Leeds (drho=0.8, k=70, L=750, P_liq, UNIFIED Growth Law A) across eta:")
 print(f"  {'eta':>4s} | {'dT=50K FateA tau':>16s} | {'dT=50K FateB tau':>16s} | {'dT=60K FateA tau':>16s} | {'dT=60K FateB tau':>16s} | {'r_rapid(60K)':>12s}")
 for eta in [0.00, 0.25, 0.50, 0.75, 1.00]:
-    r50A = find_feasible_window(cm08_lds_p, 50.0, 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
-    r50B = find_feasible_window(cm08_lds_p, 50.0, 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
-    r60A = find_feasible_window(cm08_lds_p, 60.0, 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
-    r60B = find_feasible_window(cm08_lds_p, 60.0, 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
-    f_rng = lambda pair: f"{pair[0]['tau_ic_Ma']:4.0f}-{pair[1]['tau_ic_Ma']:4.0f} Ma" if pair[0] else "INFEASIBLE"
+    if eta == 1.00:
+        r50A = r50B = lds_unified[('drho=0.8', 50)]['rec']
+        r60A = r60B = lds_unified[('drho=0.8', 60)]['rec']
+    elif eta == 0.00:
+        r50A = find_feasible_window(cm08_lds_p, 50.0, 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=0.0, fate='A', k_cmb_override=70.0, return_both=True)
+        r50B = lds_unified[('drho=0.8', 50)]['nf0']
+        r60A = find_feasible_window(cm08_lds_p, 60.0, 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=0.0, fate='A', k_cmb_override=70.0, return_both=True)
+        r60B = lds_unified[('drho=0.8', 60)]['nf0']
+    else:
+        r50A = find_feasible_window(cm08_lds_p, 50.0, 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
+        r50B = find_feasible_window(cm08_lds_p, 50.0, 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
+        r60A = find_feasible_window(cm08_lds_p, 60.0, 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
+        r60B = find_feasible_window(cm08_lds_p, 60.0, 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
     rr60 = f"{r60A[1]['r_rec_km']:8.1f} km" if r60A[1] else "  >1221 km"
-    print(f"  {eta:4.2f} | {f_rng(r50A):>16s} | {f_rng(r50B):>16s} | {f_rng(r60A):>16s} | {f_rng(r60B):>16s} | {rr60:>12s}")
-_nr50 = lds_coupled[('drho=0.8', 'no_recalescence', 50)]
-_nr60 = lds_coupled[('drho=0.8', 'no_recalescence', 60)]
-print(f"  [Ref. no-rec (omits outer-shell dTm/dc in Cr, Leeds use_new_Cr=False): dT=50K -> {_nr50[0]['tau_ic_Ma']:.0f}-{_nr50[1]['tau_ic_Ma']:.0f} Ma (1Myr: {_r50_1m['tau_ic_Ma']:.0f} Ma); dT=60K -> {_nr60[0]['tau_ic_Ma']:.0f}-{_nr60[1]['tau_ic_Ma']:.0f} Ma]")
+    print(f"  {eta:4.2f} | {fmt_rng(r50A):>16s} | {fmt_rng(r50B):>16s} | {fmt_rng(r60A):>16s} | {fmt_rng(r60B):>16s} | {rr60:>12s}")
 
-# Table 5C: Davies (2015) th_drho=0.8.in coupled DB14 baseline & Dual-Ceiling Comparison on BOTH baselines
+# ------------------------------------------------------------------------------
+# Table 5C: Davies (2015) coupled DB14 baseline (UNIFIED Growth Law A + separate Growth Law B shift)
+# ------------------------------------------------------------------------------
 print("\nTable 5C — Davies (2015) coupled DB14 baseline (drho=0.8, k=70, L=Tm*dS, Trad=2.30 Gyr, Qr0_m=13 TW):")
+print("  UNIFIED Growth Law A (Cr_tab & Tc_eq_rev) across statP and dynP (all modes agree at dT = 0 K):")
 cm08_d15_stat = CoreModel('drho=0.8', family='d15', k_cmb=70.0, L_mode='Tm_dS', P_mode='P_now')
-print(f"  {'Model':22s} | {'dT(K)':>5s} | {'fv':>5s} | {'T0(K)':>5s} | {'T3.5(K)':>7s} | {'r_rec(km)':>9s} | {'tau(Ma)':>7s} | {'Qcmb':>5s} | {'dTjmp':>6s}")
+print(f"  {'Model (Growth Law A)':25s} | {'dT(K)':>5s} | {'fv':>5s} | {'T0(K)':>5s} | {'T3.5(K)':>7s} | {'r_rec(km)':>9s} | {'tau(Ma)':>7s} | {'Qcmb':>5s} | {'dTjmp':>6s}")
 d15_coupled = {}
-for label, cm_u, mode, dTs in [
-    ("D15 no-rec (statP)",    cm08_d15_stat, 'no_recalescence', [0, 20, 40, 50, 60]),
-    ("D15 rec e=1 (statP)",   cm08_d15_stat, 'recalescence',    [0, 20, 40, 60, 80, 100, 120, 140]),
-    ("D15 rec e=1 (dynP)",    cm08_d15_dyn,  'recalescence',    [0, 20, 40, 55, 60, 80, 100, 120]),
+for label, cm_u, mode, eta_v, fate_v, dTs in [
+    ("D15 statP rec(e=1)",       cm08_d15_stat, 'recalescence',       1.0, 'A', [0, 20, 40, 50, 60, 80, 100, 120, 140]),
+    ("D15 statP no-rec(comp-eq)",cm08_d15_stat, 'no_recalescence_eq', 1.0, 'A', [0, 20, 40, 50, 60]),
+    ("D15 statP no-rec(FateB0)", cm08_d15_stat, 'recalescence',       0.0, 'B', [0, 20, 40, 50, 60]),
+    ("D15 dynP  rec(e=1)",       cm08_d15_dyn,  'recalescence',       1.0, 'A', [0, 20, 40, 55, 60, 80, 100, 120]),
+    ("D15 dynP  no-rec(comp-eq)",cm08_d15_dyn,  'no_recalescence_eq', 1.0, 'A', [0, 20, 40, 50, 60]),
+    ("D15 dynP  no-rec(FateB0)", cm08_d15_dyn,  'recalescence',       0.0, 'B', [0, 20, 40, 50]),
 ]:
     for dT in dTs:
-        s = find_feasible_window(cm_u, float(dT), mode, k_cmb_override=70.0)
+        s = find_feasible_window(cm_u, float(dT), mode, 'eq', eta=eta_v, fate=fate_v, k_cmb_override=70.0)
         d15_coupled[(label, dT)] = s
         if s is None:
-            print(f"  {label:22s} | {dT:5d} | --- INFEASIBLE (T_init > 7000 K cap or Ej < 0) ---")
+            print(f"  {label:25s} | {dT:5d} | --- INFEASIBLE (r_init > 1221 km, T_init > 7000 K, or Ej < 0) ---")
         else:
-            print(f"  {label:22s} | {dT:5d} | {s['fv']:5.2f} | {s['T_init']:5.0f} | {s['T_cmb_35']:7.0f} | "
+            print(f"  {label:25s} | {dT:5d} | {s['fv']:5.2f} | {s['T_init']:5.0f} | {s['T_cmb_35']:7.0f} | "
                   f"{s['r_rec_km']:9.1f} | {s['tau_ic_Ma']:7.0f} | {s['Q_cmb_TW']:5.2f} | {s['dT_cmb_jump']:+6.1f}")
+
+# Assert exact 0 K agreement on Davies 2015 statP and dynP under unified Growth Law A!
+assert abs(d15_coupled[("D15 statP rec(e=1)", 0)]['tau_ic_Ma'] - d15_coupled[("D15 statP no-rec(comp-eq)", 0)]['tau_ic_Ma']) <= 5.0
+assert abs(d15_coupled[("D15 statP rec(e=1)", 0)]['tau_ic_Ma'] - d15_coupled[("D15 statP no-rec(FateB0)", 0)]['tau_ic_Ma']) <= 5.0
+assert abs(d15_coupled[("D15 dynP  rec(e=1)", 0)]['tau_ic_Ma'] - d15_coupled[("D15 dynP  no-rec(comp-eq)", 0)]['tau_ic_Ma']) <= 5.0
+assert abs(d15_coupled[("D15 dynP  rec(e=1)", 0)]['tau_ic_Ma'] - d15_coupled[("D15 dynP  no-rec(FateB0)", 0)]['tau_ic_Ma']) <= 5.0
+
+# Report Growth Law B (Cr_pre/Tc_pre) baseline shift on Davies 2015 separately:
+s_d15_st_pre0 = find_feasible_window(cm08_d15_stat, 0.0, 'no_recalescence_pre', 'pre', k_cmb_override=70.0)
+s_d15_dy_pre0 = find_feasible_window(cm08_d15_dyn,  0.0, 'no_recalescence_pre', 'pre', k_cmb_override=70.0)
+s_d15_st_pre40 = find_feasible_window(cm08_d15_stat, 40.0, 'no_recalescence_pre', 'pre', k_cmb_override=70.0)
+s_d15_st_pre50 = find_feasible_window(cm08_d15_stat, 50.0, 'no_recalescence_pre', 'pre', k_cmb_override=70.0)
+print(f"  [Separate Growth Law B (Cr_pre/Tc_pre) shift on D15 at dT=0 K: statP {s_d15_st_pre0['tau_ic_Ma']:.0f} Ma ({s_d15_st_pre0['tau_ic_Ma']-d15_coupled[('D15 statP rec(e=1)',0)]['tau_ic_Ma']:+.0f} Myr vs Law A); dynP {s_d15_dy_pre0['tau_ic_Ma']:.0f} Ma ({s_d15_dy_pre0['tau_ic_Ma']-d15_coupled[('D15 dynP  rec(e=1)',0)]['tau_ic_Ma']:+.0f} Myr)]")
+_s40p = f"{s_d15_st_pre40['tau_ic_Ma']:.0f} Ma (r={s_d15_st_pre40['r_rec_km']:.1f} km)" if s_d15_st_pre40 else "INFEASIBLE"
+_s50p = f"{s_d15_st_pre50['tau_ic_Ma']:.0f} Ma (r={s_d15_st_pre50['r_rec_km']:.1f} km)" if s_d15_st_pre50 else "INFEASIBLE"
+print(f"  [D15 statP no-rec_pre (Law B): 40 K -> {_s40p}; 50 K -> {_s50p}]")
 
 def max_coupled_dT(cm_u, mode, lo, hi, Qr0_m=13.0, Trad_m=2.30):
     for _ in range(7):
         mid = 0.5 * (lo + hi)
-        if find_feasible_window(cm_u, mid, mode, Qr0_m_TW=Qr0_m, Trad_m_Gyr=Trad_m, k_cmb_override=70.0) is not None:
+        if find_feasible_window(cm_u, mid, mode, 'eq', Qr0_m_TW=Qr0_m, Trad_m_Gyr=Trad_m, k_cmb_override=70.0) is not None:
             lo = mid
         else:
             hi = mid
@@ -1416,19 +1576,19 @@ print(f"  Reconciled Leeds (L=750, P_liq): core ceiling = {rec_results[('leeds',
 print(f"  Davies 2015 (L=Tm*dS, statP):    core ceiling = {rec_results[('d15','Tm_dS','drho=0.8')]['statP']:.1f} K | coupled dynamo cap = {dT_cap_d15_stat:.1f} K")
 print(f"  Davies 2015 (L=Tm*dS, dynP):     core ceiling = {rec_results[('d15','Tm_dS','drho=0.8')]['dynP']:.1f} K | coupled dynamo cap = {dT_cap_d15_dyn:.1f} K")
 
-# Table 5D: Exact Joint IMIC (300-750 km) + Age Window Supercooling Intervals (Reviewer Request #3B)
+# ------------------------------------------------------------------------------
+# Table 5D: Exact Joint IMIC (300-750 km) + Age Window Supercooling Intervals
+# ------------------------------------------------------------------------------
 print("\nTable 5D — Exact supercooling intervals where BOTH seismic IMIC (300-750 km) AND age window hold (drho=0.8, k=70):")
-# 1) Davies 2015 dynP (eta=1, L=Tm*dS): exact IMIC range [dT300, dT750] vs coupled tau_IC(dT)
 dT300_d15, _, _, _ = cm08_d15_dyn.dT_for_r_rec(300.0e3)
 dT750_d15, _, _, _ = cm08_d15_dyn.dT_for_r_rec(750.0e3)
 r60_exact_d15, _ = cm08_d15_dyn.solve_recalescence(Tm0_pre_08 - 60.0, mode='recalescence')
-# Refine coupled tau_IC at dT = 54.0, 56.7, 60.0 K with dt = 1 Myr using pre-located fv from 5 Myr solve!
 def polish_1myr(cm_u, dT_v):
-    s5 = find_feasible_window(cm_u, dT_v, 'recalescence', k_cmb_override=70.0, dt_Myr=5.0)
-    T0_1 = brentq(lambda T: run_coupled(cm_u, T, s5['fv'], delta_T=dT_v, rec_mode='recalescence',
+    s5 = find_feasible_window(cm_u, dT_v, 'recalescence', 'eq', k_cmb_override=70.0, dt_Myr=5.0)
+    T0_1 = brentq(lambda T: run_coupled(cm_u, T, s5['fv'], delta_T=dT_v, rec_mode='recalescence', growth_law='eq',
                                         k_cmb_override=70.0, dt_Myr=1.0)['ri_km'] - 1221.0,
                   s5['T_init'] - 100.0, s5['T_init'] + 100.0, xtol=0.5)
-    return run_coupled(cm_u, T0_1, s5['fv'], delta_T=dT_v, rec_mode='recalescence', k_cmb_override=70.0, dt_Myr=1.0)
+    return run_coupled(cm_u, T0_1, s5['fv'], delta_T=dT_v, rec_mode='recalescence', growth_law='eq', k_cmb_override=70.0, dt_Myr=1.0)
 
 d15_300 = polish_1myr(cm08_d15_dyn, dT300_d15)
 d15_54 = polish_1myr(cm08_d15_dyn, 54.0)
@@ -1437,35 +1597,38 @@ d15_567 = polish_1myr(cm08_d15_dyn, dT750_d15)
 d15_60_1m = polish_1myr(cm08_d15_dyn, 60.0)
 d15_12 = polish_1myr(cm08_d15_dyn, 12.2)
 assert d15_567['r_rec_km'] <= 752.0 and d15_60_1m['r_rec_km'] > 750.0
-# Linear interpolation of exact lower dT edge where coupled 1 Myr tau_IC enters 565 Ma and 750 Ma windows:
 dT_ediac_lo = 54.0 + (54.5 - 54.0) * (d15_54['tau_ic_Ma'] - 565.0) / max(d15_54['tau_ic_Ma'] - d15_545['tau_ic_Ma'], 0.1)
 dT_broad_lo = dT300_d15 + (12.2 - dT300_d15) * (d15_300['tau_ic_Ma'] - 750.0) / max(d15_300['tau_ic_Ma'] - d15_12['tau_ic_Ma'], 1.0)
-# Direct 1 Myr check at dT_ediac_lo and dT_broad_lo:
 d15_edlo = polish_1myr(cm08_d15_dyn, dT_ediac_lo)
 d15_brlo = polish_1myr(cm08_d15_dyn, dT_broad_lo)
 print(f"  Davies 2015 dynP (eta=1, L=Tm*dS):")
-print(f"    IMIC 300-750 km exact interval:       dT in [{dT300_d15:4.1f}, {dT750_d15:4.1f}] K  (at 60 K: r_rec = {r60_exact_d15/1e3:.1f} km [1Myr coupled: {d15_60_1m['r_rec_km']:.1f} km] > 750 km!)")
+print(f"    IMIC 300-750 km exact interval:       dT in [{dT300_d15:4.1f}, {dT750_d15:4.1f}] K  (at 60 K: r_rec = {r60_exact_d15/1e3:.1f} km [1Myr coupled: {d15_60_1m['r_rec_km']:.1f} km] > 750 km -> OUTSIDE IMIC)")
 print(f"    Coupled tau_IC (1 Myr step):          dT={dT_ediac_lo:.1f} K -> {d15_edlo['tau_ic_Ma']:.0f} Ma (r={d15_edlo['r_rec_km']:.1f} km); dT={dT750_d15:.1f} K -> {d15_567['tau_ic_Ma']:.0f} Ma (r={d15_567['r_rec_km']:.1f} km); dT=60.0 K -> {d15_60_1m['tau_ic_Ma']:.0f} Ma")
-print(f"    Joint IMIC + Ediacaran (530-565 Ma):  dT in [{dT_ediac_lo:4.1f}, {dT750_d15:4.1f}] K (narrow ~{dT750_d15-dT_ediac_lo:.1f} K overlap; 60 K lies OUTSIDE IMIC!)")
+print(f"    Joint IMIC + Ediacaran (530-565 Ma):  dT in [{dT_ediac_lo:4.1f}, {dT750_d15:4.1f}] K (narrow ~{dT750_d15-dT_ediac_lo:.1f} K overlap; 60 K lies OUTSIDE IMIC)")
 print(f"    Joint IMIC + broad (450-750 Ma):      dT in [{dT_broad_lo:4.1f}, {dT750_d15:4.1f}] K (at dT={dT_broad_lo:.1f} K: tau={d15_brlo['tau_ic_Ma']:.0f} Ma, r={d15_brlo['r_rec_km']:.1f} km)")
 for eta in [0.00, 0.50, 1.00]:
     es = eta_summary[("Reconciled Leeds drho=0.8 (L=750, P_liq)", eta)]
-    rA_lo3, rA_hi3 = find_feasible_window(cm08_lds_p, es['dT300'], 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
-    rA_lo7, rA_hi7 = find_feasible_window(cm08_lds_p, es['dT750'], 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
-    print(f"  Reconciled Leeds P_liq (eta={eta:4.2f}, L=750):")
+    rA_lo3, rA_hi3 = find_feasible_window(cm08_lds_p, es['dT300'], 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
+    rA_lo7, rA_hi7 = find_feasible_window(cm08_lds_p, es['dT750'], 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='A', k_cmb_override=70.0, return_both=True)
+    print(f"  Reconciled Leeds P_liq (eta={eta:4.2f}, L=750, Growth Law A):")
     if eta < 1.00:
-        rB_lo3, rB_hi3 = find_feasible_window(cm08_lds_p, es['dT300'], 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
-        rB_lo7, rB_hi7 = find_feasible_window(cm08_lds_p, es['dT750'], 'recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
+        rB_lo3, rB_hi3 = find_feasible_window(cm08_lds_p, es['dT300'], 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
+        rB_lo7, rB_hi7 = find_feasible_window(cm08_lds_p, es['dT750'], 'recalescence', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, eta=eta, fate='B', k_cmb_override=70.0, return_both=True)
         print(f"    IMIC 300-750 km interval:             dT in [{es['dT300']:4.1f}, {es['dT750']:4.1f}] K | FateA tau(300->750): {rA_lo3['tau_ic_Ma']:.0f}-{rA_hi3['tau_ic_Ma']:.0f} -> {rA_lo7['tau_ic_Ma']:.0f}-{rA_hi7['tau_ic_Ma']:.0f} Ma | FateB: {rB_lo3['tau_ic_Ma']:.0f}-{rB_hi3['tau_ic_Ma']:.0f} -> {rB_lo7['tau_ic_Ma']:.0f}-{rB_hi7['tau_ic_Ma']:.0f} Ma")
         if eta == 0.00:
-            rn_lo3, rn_hi3 = find_feasible_window(cm08_lds_p, es['dT300'], 'no_recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
-            rn_lo7, rn_hi7 = find_feasible_window(cm08_lds_p, es['dT750'], 'no_recalescence', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
-            print(f"      [no-recalescence baseline (Leeds use_new_Cr=False): tau(300->750) = {rn_lo3['tau_ic_Ma']:.0f}-{rn_hi3['tau_ic_Ma']:.0f} -> {rn_lo7['tau_ic_Ma']:.0f}-{rn_hi7['tau_ic_Ma']:.0f} Ma]")
+            rn_lo3, rn_hi3 = find_feasible_window(cm08_lds_p, es['dT300'], 'no_recalescence_eq', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+            rn_lo7, rn_hi7 = find_feasible_window(cm08_lds_p, es['dT750'], 'no_recalescence_eq', 'eq', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+            rp_lo3, rp_hi3 = find_feasible_window(cm08_lds_p, es['dT300'], 'no_recalescence_pre', 'pre', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+            rp_lo7, rp_hi7 = find_feasible_window(cm08_lds_p, es['dT750'], 'no_recalescence_pre', 'pre', Qr0_m_TW=15.0, Trad_m_Gyr=2.50, k_cmb_override=70.0, return_both=True)
+            print(f"      [no-rec(comp-eq, Law A): tau(300->750) = {rn_lo3['tau_ic_Ma']:.0f}-{rn_hi3['tau_ic_Ma']:.0f} -> {rn_lo7['tau_ic_Ma']:.0f}-{rn_hi7['tau_ic_Ma']:.0f} Ma]")
+            print(f"      [no-rec_pre (Law B, dTm/dc=0): tau(300->750) = {rp_lo3['tau_ic_Ma']:.0f}-{rp_hi3['tau_ic_Ma']:.0f} -> {rp_lo7['tau_ic_Ma']:.0f}-{rp_hi7['tau_ic_Ma']:.0f} Ma]")
     else:
         print(f"    IMIC 300-750 km interval:             dT in [{es['dT300']:4.1f}, {es['dT750']:4.1f}] K | coupled tau(300->750): {rA_lo3['tau_ic_Ma']:.0f}-{rA_hi3['tau_ic_Ma']:.0f} -> {rA_lo7['tau_ic_Ma']:.0f}-{rA_hi7['tau_ic_Ma']:.0f} Ma")
 
-# Table 5E: Coupled DB14+D15 power-source feasibility matrix & DD23 Fig. 10 low-Tm audit
-print("\nTable 5E — Coupled DB14+D15 power-source feasibility matrix (drho=0.8, dynP, L=Tm*dS, eta=1):")
+# ------------------------------------------------------------------------------
+# Table 5E: Coupled DB14+D15 power-source feasibility matrix & Table 5F DD23 Fig. 10 audit
+# ------------------------------------------------------------------------------
+print("\nTable 5E — Coupled DB14+D15 power-source feasibility matrix (drho=0.8, dynP, L=Tm*dS, eta=1, Growth Law A):")
 print(f"  {'Scenario':38s} | {'dT=0 (T0 / T3.5 / tau / fv)':30s} | {'dT=55 K (T3.5 / tau / fv)':26s}")
 scen_list = [
     ("Pure secular, k=30,  Ej>=0",          30.0,   0.0, 0.0, 0.0),
@@ -1483,8 +1646,8 @@ scen_list = [
 ]
 scen_res = {}
 for lab, kv, ejm, qrc, cppt in scen_list:
-    s0 = find_feasible_window(cm08_d15_dyn, 0.0, 'recalescence', Ej_min=ejm, Qr0_c_TW=qrc, C_ppt=cppt, k_cmb_override=kv)
-    s55 = find_feasible_window(cm08_d15_dyn, 55.0, 'recalescence', Ej_min=ejm, Qr0_c_TW=qrc, C_ppt=cppt, k_cmb_override=kv)
+    s0 = find_feasible_window(cm08_d15_dyn, 0.0, 'recalescence', 'eq', Ej_min=ejm, Qr0_c_TW=qrc, C_ppt=cppt, k_cmb_override=kv)
+    s55 = find_feasible_window(cm08_d15_dyn, 55.0, 'recalescence', 'eq', Ej_min=ejm, Qr0_c_TW=qrc, C_ppt=cppt, k_cmb_override=kv)
     scen_res[lab] = (s0, s55)
     c0 = f"{s0['T_init']:.0f}K / {s0['T_cmb_35']:.0f}K / {s0['tau_ic_Ma']:.0f}Ma / {s0['fv']:.2f}" if s0 else "INFEASIBLE"
     c5 = f"{s55['T_cmb_35']:.0f}K / {s55['tau_ic_Ma']:.0f}Ma / {s55['fv']:.2f}" if s55 else "INFEASIBLE"
@@ -1502,7 +1665,7 @@ print("\nTable 5F — Audit of Driscoll & Davies (2023) Fig. 10 low-Tm hot-core 
 cm08_dd23 = CoreModel('drho=0.8', family='d15', k_cmb=70.0, L_mode='fixed', P_mode='dyn', Tm_shift=-228.0)
 for dT_val in [0.0, 20.0, 40.0, 55.0]:
     for ej_val in [0.0, 100.0]:
-        s = find_feasible_window(cm08_dd23, dT_val, 'recalescence', Ej_min=ej_val, k_cmb_override=70.0)
+        s = find_feasible_window(cm08_dd23, dT_val, 'recalescence', 'eq', Ej_min=ej_val, k_cmb_override=70.0)
         st = f"T0={s['T_init']:.0f}K, T3.5={s['T_cmb_35']:.0f}K, tau={s['tau_ic_Ma']:.0f}Ma, fv={s['fv']:.2f}, Tcmb0={s['T_cmb_now']:.0f}K" if s else "INFEASIBLE (T0>7000K)"
         print(f"  DD23 low-Tm (5545K), dT={dT_val:4.1f} K, Ej>={ej_val:5.1f} MW/K: {st}")
 

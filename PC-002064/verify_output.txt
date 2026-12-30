@@ -77,7 +77,7 @@ SUITE 2: STAGGERED SINGLET E2u — IDEALIZED t'=0 LIMIT & REALISTIC BREAKDOWN
     K-FS (strong SOC a=1.2)  | DOS(+/-)=(0.000,1.000) | corr(f,ss) = -0.7544
 
 ==============================================================================
-SUITE 3: SURVIVING K-VALLEY RASHBA-NULL + ISING PROTECTION FOR E2u
+SUITE 3A: ISOLATED K-VALLEY RASHBA-NULL + ISING PROTECTION FOR E2u
 ==============================================================================
   Exact K-point values: |gz(K)|=2.598076 (3sqrt(3)/2=2.598076), |gR(K)|=3.33e-16, |S(K)|=4.44e-16
   Symmorphic control (Bisset model): f0(lr=0) rho(0)=12.505 -> f0(lr=0.5) rho(0)=0.123 (DESTROYED); E1g(lr=0.5) rho(0)=13.322
@@ -123,11 +123,259 @@ SUITE 3: SURVIVING K-VALLEY RASHBA-NULL + ISING PROTECTION FOR E2u
     Phi=5.0 eV (dkap=0.211 A^-1) | T_K/T_G(z=4,5,6 A) = [0.185, 0.121, 0.079]
 
 ==============================================================================
+SUITE 3B: COMBINED (0001) GAMMA + A + K MULTI-SHEET SPECTRUM AUDIT
+==============================================================================
+  1) Per-sheet Fermi-surface geometry & physical bulk gap max at code D=0.06:
+    G_mod  | bulkDOS=0.06957 | <|k_par|a>=2.891 | <T_TH(k)>=0.3573 | Delta_max(f0)=0.0569 | Delta_max(e1g)=0.0950
+    G_pub  | bulkDOS=0.01248 | <|k_par|a>=1.172 | <T_TH(k)>=0.8193 | Delta_max(f0)=0.0160 | Delta_max(e1g)=0.0521
+    A_pub  | bulkDOS=0.02862 | <|k_par|a>=1.086 | <T_TH(k)>=0.8418 | Delta_max(f0)=0.0206 | Delta_max(e1g)=0.0644
+    K_02   | bulkDOS=0.05788 | <|k_par|a>=3.667 | <T_TH(k)>=0.1801 | Delta_max(f0)=0.0343 | Delta_max(e1g)=0.0190
+    K_12   | bulkDOS=0.08171 | <|k_par|a>=3.323 | <T_TH(k)>=0.2444 | Delta_max(f0)=0.0891 | Delta_max(e1g)=0.0598
+  2) Individual sheet spectra at D=0.06, Nk=24, eta=0.004 (f0 & e1g, lr=0.5, 1.0):
+    G_mod  f0  lr=0.5 | norm=0.02765 | rho(0)= 1.417 | rho(.0025)= 1.549 | max= 3.136 @ w=0.0150 | loc0=False
+    G_pub  f0  lr=0.5 | norm=0.00366 | rho(0)= 1.699 | rho(.0025)= 1.871 | max= 1.871 @ w=0.0025 | loc0=False
+    A_pub  f0  lr=0.5 | norm=0.01090 | rho(0)= 1.465 | rho(.0025)= 1.588 | max= 1.588 @ w=0.0025 | loc0=False
+    K_02   f0  lr=0.5 | norm=0.01126 | rho(0)= 2.330 | rho(.0025)= 2.072 | max= 2.330 @ w=0.0000 | loc0=True
+    K_12   f0  lr=0.5 | norm=0.08609 | rho(0)= 5.092 | rho(.0025)= 4.928 | max= 5.092 @ w=0.0000 | loc0=True
+    G_mod  e1g lr=0.5 | norm=0.02765 | rho(0)=16.113 | rho(.0025)=11.604 | max=16.113 @ w=0.0000 | loc0=True
+    G_pub  e1g lr=0.5 | norm=0.00366 | rho(0)= 9.892 | rho(.0025)= 7.130 | max= 9.892 @ w=0.0000 | loc0=True
+    A_pub  e1g lr=0.5 | norm=0.01090 | rho(0)= 6.158 | rho(.0025)= 4.470 | max= 6.158 @ w=0.0000 | loc0=True
+    K_02   e1g lr=0.5 | norm=0.01126 | rho(0)= 2.193 | rho(.0025)= 1.676 | max= 2.193 @ w=0.0000 | loc0=True
+    K_12   e1g lr=0.5 | norm=0.08609 | rho(0)= 7.650 | rho(.0025)= 5.527 | max= 7.650 @ w=0.0000 | loc0=True
+    G_mod  f0  lr=1.0 | norm=0.02890 | rho(0)= 0.682 | rho(.0025)= 0.741 | max= 2.357 @ w=0.0300 | loc0=False
+    G_pub  f0  lr=1.0 | norm=0.00402 | rho(0)= 1.020 | rho(.0025)= 1.242 | max= 1.636 @ w=0.0075 | loc0=False
+    A_pub  f0  lr=1.0 | norm=0.01276 | rho(0)= 1.062 | rho(.0025)= 1.285 | max= 1.494 @ w=0.0050 | loc0=False
+    K_02   f0  lr=1.0 | norm=0.01465 | rho(0)= 1.263 | rho(.0025)= 1.159 | max= 1.285 @ w=0.0600 | loc0=True
+    K_12   f0  lr=1.0 | norm=0.09561 | rho(0)= 2.825 | rho(.0025)= 2.812 | max= 2.825 @ w=0.0000 | loc0=True
+    G_mod  e1g lr=1.0 | norm=0.02890 | rho(0)=16.019 | rho(.0025)=11.536 | max=16.019 @ w=0.0000 | loc0=True
+    G_pub  e1g lr=1.0 | norm=0.00402 | rho(0)= 9.732 | rho(.0025)= 7.015 | max= 9.732 @ w=0.0000 | loc0=True
+    A_pub  e1g lr=1.0 | norm=0.01276 | rho(0)= 6.229 | rho(.0025)= 4.524 | max= 6.229 @ w=0.0000 | loc0=True
+    K_02   e1g lr=1.0 | norm=0.01465 | rho(0)= 2.201 | rho(.0025)= 1.688 | max= 2.201 @ w=0.0000 | loc0=True
+    K_12   e1g lr=1.0 | norm=0.09561 | rho(0)= 7.499 | rho(.0025)= 5.427 | max= 7.499 @ w=0.0000 | loc0=True
+  3) Combined (0001) Gamma + A + K spectra (D=0.06, T_K/T_G=0.110, Nk=24, dw=0.0025):
+    --- mode=f0, lambda_R=0.25 ---
+      [G_mod + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 2.4735 | max= 2.7681 @ w=0.0075 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 2.3752 | max= 2.4286 @ w=0.0050 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 2.5292 | max= 2.6422 @ w=0.0050 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.030)    | rho(0)= 2.6134 | max= 3.0606 @ w=0.0075 | loc0=False
+      [G_mod + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 2.5312 | max= 2.8084 @ w=0.0075 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 2.6243 | max= 2.6553 @ w=0.0050 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 3.0072 | max= 3.0772 @ w=0.0050 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.197)    | rho(0)= 3.6387 | max= 3.6623 @ w=0.0025 | loc0=False
+      [G_pub + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 2.0835 | max= 2.0835 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 2.0690 | max= 2.0690 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)= 2.1739 | max= 2.1739 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.077)    | rho(0)= 1.9763 | max= 1.9763 @ w=0.0000 | loc0=True
+      [G_pub + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 2.1412 | max= 2.1412 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 2.3182 | max= 2.3182 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)= 2.6519 | max= 2.6519 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.398)    | rho(0)= 4.2703 | max= 4.2703 @ w=0.0000 | loc0=True
+    --- mode=f0, lambda_R=0.50 ---
+      [G_mod + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 1.4464 | max= 2.2416 @ w=0.0150 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.4873 | max= 1.9420 @ w=0.0150 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.5251 | max= 2.1043 @ w=0.0150 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.031)    | rho(0)= 1.4586 | max= 2.4432 @ w=0.0150 | loc0=False
+      [G_mod + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 1.4797 | max= 2.2604 @ w=0.0150 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.6312 | max= 2.0233 @ w=0.0150 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.8012 | max= 2.2602 @ w=0.0150 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.197)    | rho(0)= 2.1525 | max= 2.4517 @ w=0.0150 | loc0=False
+      [G_pub + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 1.6167 | max= 1.7644 @ w=0.0025 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.6209 | max= 1.7470 @ w=0.0025 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.6802 | max= 1.7918 @ w=0.0025 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.078)    | rho(0)= 1.5868 | max= 1.6911 @ w=0.0025 | loc0=False
+      [G_pub + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 1.6500 | max= 1.7989 @ w=0.0025 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.7649 | max= 1.8960 @ w=0.0025 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.9563 | max= 2.0774 @ w=0.0025 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.394)    | rho(0)= 2.9294 | max= 2.9468 @ w=0.0025 | loc0=False
+    --- mode=hybrid_plus, lambda_R=0.50 ---
+      [G_mod + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 1.3926 | max= 2.4404 @ w=0.0200 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.4119 | max= 2.1097 @ w=0.0200 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.4297 | max= 2.3126 @ w=0.0200 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.031)    | rho(0)= 1.3983 | max= 2.6788 @ w=0.0200 | loc0=False
+      [G_mod + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 1.4172 | max= 2.4373 @ w=0.0200 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.5182 | max= 2.0961 @ w=0.0200 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.6336 | max= 2.2865 @ w=0.0200 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.197)    | rho(0)= 1.8709 | max= 2.3403 @ w=0.0200 | loc0=False
+      [G_pub + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 1.5861 | max= 1.7357 @ w=0.0025 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.5638 | max= 1.6910 @ w=0.0025 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.6060 | max= 1.7164 @ w=0.0025 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.078)    | rho(0)= 1.5024 | max= 1.6082 @ w=0.0025 | loc0=False
+      [G_pub + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 1.6107 | max= 1.7613 @ w=0.0025 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.6701 | max= 1.8017 @ w=0.0025 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.8099 | max= 1.9287 @ w=0.0025 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.394)    | rho(0)= 2.4109 | max= 2.4141 @ w=0.0025 | loc0=False
+    --- mode=e1g, lambda_R=0.50 ---
+      [G_mod + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)=12.1202 | max=12.1202 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)=10.6692 | max=10.6692 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)=11.2367 | max=11.2367 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.031)    | rho(0)=12.9522 | max=12.9522 @ w=0.0000 | loc0=True
+      [G_mod + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)=12.1861 | max=12.1861 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)=10.9537 | max=10.9537 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)=11.7824 | max=11.7824 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.197)    | rho(0)=12.1841 | max=12.1841 @ w=0.0000 | loc0=True
+      [G_pub + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 8.3647 | max= 8.3647 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 7.7212 | max= 7.7212 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)= 7.8155 | max= 7.8155 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.078)    | rho(0)= 6.7131 | max= 6.7131 @ w=0.0000 | loc0=True
+      [G_pub + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 8.4306 | max= 8.4306 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 8.0057 | max= 8.0057 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)= 8.3611 | max= 8.3611 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.394)    | rho(0)= 7.3150 | max= 7.3150 @ w=0.0000 | loc0=True
+    --- mode=f0, lambda_R=1.00 ---
+      [G_mod + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 0.8349 | max= 1.8109 @ w=0.0300 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 0.8923 | max= 1.6380 @ w=0.0300 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 0.8730 | max= 1.7513 @ w=0.0300 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.037)    | rho(0)= 0.8155 | max= 1.9040 @ w=0.0300 | loc0=False
+        Exact k-TH (fK=0.077)          | rho(0)= 0.8265 | max= 1.7158 @ w=0.0300 | loc0=False
+      [G_mod + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 0.8537 | max= 1.8128 @ w=0.0300 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 0.9737 | max= 1.6463 @ w=0.0300 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.0291 | max= 1.7672 @ w=0.0300 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.202)    | rho(0)= 1.2066 | max= 1.8084 @ w=0.0275 | loc0=False
+        Exact k-TH (fK=0.426)          | rho(0)= 1.4068 | max= 1.6634 @ w=0.0275 | loc0=False
+      [G_pub + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 1.0391 | max= 1.5718 @ w=0.0075 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.0527 | max= 1.5361 @ w=0.0075 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.0591 | max= 1.5281 @ w=0.0075 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.088)    | rho(0)= 1.0707 | max= 1.4835 @ w=0.0075 | loc0=False
+        Exact k-TH (fK=0.142)          | rho(0)= 1.0664 | max= 1.4310 @ w=0.0075 | loc0=False
+      [G_pub + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 1.0580 | max= 1.5901 @ w=0.0075 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.1341 | max= 1.6151 @ w=0.0075 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.2152 | max= 1.6796 @ w=0.0075 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.385)    | rho(0)= 1.7352 | max= 1.9703 @ w=0.0050 | loc0=False
+        Exact k-TH (fK=0.595)          | rho(0)= 1.7507 | max= 1.9601 @ w=0.0075 | loc0=False
+    --- mode=hybrid_plus, lambda_R=1.00 ---
+      [G_mod + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 0.8545 | max= 1.8657 @ w=0.0400 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 0.9174 | max= 1.6814 @ w=0.0400 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 0.8858 | max= 1.8101 @ w=0.0400 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.037)    | rho(0)= 0.8266 | max= 1.9699 @ w=0.0400 | loc0=False
+      [G_mod + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 0.8678 | max= 1.8588 @ w=0.0400 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 0.9750 | max= 1.6517 @ w=0.0400 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 0.9962 | max= 1.7532 @ w=0.0400 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.202)    | rho(0)= 1.1140 | max= 1.7309 @ w=0.0400 | loc0=False
+      [G_pub + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 1.0655 | max= 1.5885 @ w=0.0075 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.0831 | max= 1.5509 @ w=0.0075 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.0781 | max= 1.5293 @ w=0.0075 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.088)    | rho(0)= 1.1145 | max= 1.5033 @ w=0.0075 | loc0=False
+      [G_pub + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 1.0789 | max= 1.6017 @ w=0.0075 | loc0=False
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 1.1407 | max= 1.6079 @ w=0.0075 | loc0=False
+        Suite5-w (fK=0.100)            | rho(0)= 1.1885 | max= 1.6387 @ w=0.0075 | loc0=False
+        RawTB*(1,1,0.11) (fK=0.385)    | rho(0)= 1.5701 | max= 1.7355 @ w=0.0075 | loc0=False
+    --- mode=e1g, lambda_R=1.00 ---
+      [G_mod + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)=12.0909 | max=12.0909 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)=10.6589 | max=10.6589 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)=11.2108 | max=11.2108 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.037)    | rho(0)=12.6182 | max=12.6182 @ w=0.0000 | loc0=True
+        Exact k-TH (fK=0.077)          | rho(0)=12.1834 | max=12.1834 @ w=0.0000 | loc0=True
+      [G_mod + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)=12.1549 | max=12.1549 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)=10.9351 | max=10.9351 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)=11.7406 | max=11.7406 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.202)    | rho(0)=11.9082 | max=11.9082 @ w=0.0000 | loc0=True
+        Exact k-TH (fK=0.426)          | rho(0)=10.8209 | max=10.8209 @ w=0.0000 | loc0=True
+      [G_pub + A_pub + K_02]:
+        DOS*T (fK=0.012)               | rho(0)= 8.2955 | max= 8.2955 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 7.6794 | max= 7.6794 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)= 7.7531 | max= 7.7531 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.088)    | rho(0)= 6.6416 | max= 6.6416 @ w=0.0000 | loc0=True
+        Exact k-TH (fK=0.142)          | rho(0)= 6.3474 | max= 6.3474 @ w=0.0000 | loc0=True
+      [G_pub + A_pub + K_12]:
+        DOS*T (fK=0.012)               | rho(0)= 8.3594 | max= 8.3594 @ w=0.0000 | loc0=True
+        Norm*(1,1,0.11) (fK=0.052)     | rho(0)= 7.9556 | max= 7.9556 @ w=0.0000 | loc0=True
+        Suite5-w (fK=0.100)            | rho(0)= 8.2829 | max= 8.2829 @ w=0.0000 | loc0=True
+        RawTB*(1,1,0.11) (fK=0.385)    | rho(0)= 7.2344 | max= 7.2344 @ w=0.0000 | loc0=True
+        Exact k-TH (fK=0.595)          | rho(0)= 7.5261 | max= 7.5261 @ w=0.0000 | loc0=True
+  4) Critical K-tunneling fraction f_K (mixing heavy 55:35 G:A with f_K*K, pure triplet f0, D=0.06):
+    lr=0.25 | G_mod+A + K_02 | fK(locmax0)= 0.163 | fK(globmax0)= 0.163 | fK(rho0>rho_split)= 0.134
+    lr=0.25 | G_mod+A + K_12 | fK(locmax0)= 0.169 | fK(globmax0)= 0.169 | fK(rho0>rho_split)= 0.084
+    lr=0.25 | G_pub+A + K_02 | fK(locmax0)= 0.000 | fK(globmax0)= 0.000 | fK(rho0>rho_split)= 0.000
+    lr=0.25 | G_pub+A + K_12 | fK(locmax0)= 0.000 | fK(globmax0)= 0.000 | fK(rho0>rho_split)= 0.000
+    lr=0.50 | G_mod+A + K_02 | fK(locmax0)= 0.332 | fK(globmax0)= 0.336 | fK(rho0>rho_split)= 0.336
+    lr=0.50 | G_mod+A + K_12 | fK(locmax0)= 0.440 | fK(globmax0)= 0.440 | fK(rho0>rho_split)= 0.226
+    lr=0.50 | G_pub+A + K_02 | fK(locmax0)= 0.372 | fK(globmax0)= 0.372 | fK(rho0>rho_split)= 0.372
+    lr=0.50 | G_pub+A + K_12 | fK(locmax0)= 0.483 | fK(globmax0)= 0.483 | fK(rho0>rho_split)= 0.483
+    lr=1.00 | G_mod+A + K_02 | fK(locmax0)= 0.543 | fK(globmax0)=  NONE | fK(rho0>rho_split)= 0.891
+    lr=1.00 | G_mod+A + K_12 | fK(locmax0)= 0.909 | fK(globmax0)= 0.909 | fK(rho0>rho_split)= 0.394
+    lr=1.00 | G_pub+A + K_02 | fK(locmax0)= 0.682 | fK(globmax0)=  NONE | fK(rho0>rho_split)= 0.748
+    lr=1.00 | G_pub+A + K_12 | fK(locmax0)= 0.947 | fK(globmax0)= 0.947 | fK(rho0>rho_split)= 0.704
+  5) Gap-matched combined spectrum (Delta_max_bulk = 0.06 on every sheet, f0, lr=1.0, Nk=24):
+    Sheet G_mod  (D=0.0633) | rho(0)= 0.674 | max= 2.430 @ w=0.0300 | loc0=False
+    Sheet G_pub  (D=0.2253) | rho(0)= 0.712 | max= 3.003 @ w=0.0300 | loc0=False
+    Sheet A_pub  (D=0.1748) | rho(0)= 0.814 | max= 2.080 @ w=0.0200 | loc0=False
+    Sheet K_02   (D=0.1048) | rho(0)= 1.241 | max= 1.247 @ w=0.0100 | loc0=True
+    Sheet K_12   (D=0.0404) | rho(0)= 2.609 | max= 2.609 @ w=0.0000 | loc0=True
+    Gap-matched G_mod+A+K_02 DOS*T            | rho(0)=0.7346 | max=1.8661 @ w=0.0300 | loc0=False
+    Gap-matched G_mod+A+K_02 Norm*(1,1,0.11)  | rho(0)=0.7698 | max=1.7469 @ w=0.0200 | loc0=False
+    Gap-matched G_mod+A+K_02 RawTB*(1,1,0.11) | rho(0)=0.7363 | max=1.9539 @ w=0.0300 | loc0=False
+    Gap-matched G_mod+A+K_12 DOS*T            | rho(0)=0.7511 | max=1.8628 @ w=0.0300 | loc0=False
+    Gap-matched G_mod+A+K_12 Norm*(1,1,0.11)  | rho(0)=0.8412 | max=1.7785 @ w=0.0200 | loc0=False
+    Gap-matched G_mod+A+K_12 RawTB*(1,1,0.11) | rho(0)=1.0982 | max=1.7141 @ w=0.0300 | loc0=False
+    Gap-matched G_pub+A+K_02 DOS*T            | rho(0)=0.7574 | max=2.2118 @ w=0.0300 | loc0=False
+    Gap-matched G_pub+A+K_02 Norm*(1,1,0.11)  | rho(0)=0.7878 | max=1.9479 @ w=0.0300 | loc0=False
+    Gap-matched G_pub+A+K_02 RawTB*(1,1,0.11) | rho(0)=0.8291 | max=1.9304 @ w=0.0200 | loc0=False
+    Gap-matched G_pub+A+K_12 DOS*T            | rho(0)=0.7739 | max=2.2085 @ w=0.0300 | loc0=False
+    Gap-matched G_pub+A+K_12 Norm*(1,1,0.11)  | rho(0)=0.8591 | max=1.9760 @ w=0.0200 | loc0=False
+    Gap-matched G_pub+A+K_12 RawTB*(1,1,0.11) | rho(0)=1.4907 | max=1.8479 @ w=0.0125 | loc0=False
+  6) Experimental resolution Gaussian broadening (D=0.06, lr=1.0, f0, HWHM=0.006 and 0.010):
+    G_mod+K_02 DOS*T            | HWHM=0.006: 0.9998 (pk 1.6159@0.0275) | HWHM=0.010: 1.0575 (pk 1.4643@0.0275)
+    G_mod+K_02 Norm*(1,1,0.11)  | HWHM=0.006: 1.0594 (pk 1.4814@0.0275) | HWHM=0.010: 1.0959 (pk 1.3642@0.0275)
+    G_mod+K_02 RawTB*(1,1,0.11) | HWHM=0.006: 0.9627 (pk 1.6877@0.0275) | HWHM=0.010: 1.0290 (pk 1.5178@0.0275)
+    G_mod+K_12 DOS*T            | HWHM=0.006: 1.0191 (pk 1.6195@0.0275) | HWHM=0.010: 1.0762 (pk 1.4683@0.0275)
+    G_mod+K_12 Norm*(1,1,0.11)  | HWHM=0.006: 1.1426 (pk 1.4968@0.0275) | HWHM=0.010: 1.1767 (pk 1.3850@0.0250)
+    G_mod+K_12 RawTB*(1,1,0.11) | HWHM=0.006: 1.3146 (pk 1.6444@0.0275) | HWHM=0.010: 1.3479 (pk 1.5310@0.0225)
+    G_pub+K_02 DOS*T            | HWHM=0.006: 1.3145 (pk 1.3307@0.0050) | HWHM=0.010: 1.2962 (pk 1.2962@0.0000)
+    G_pub+K_02 Norm*(1,1,0.11)  | HWHM=0.006: 1.3065 (pk 1.3168@0.0050) | HWHM=0.010: 1.2833 (pk 1.2833@0.0000)
+    G_pub+K_02 RawTB*(1,1,0.11) | HWHM=0.006: 1.2980 (pk 1.3009@0.0025) | HWHM=0.010: 1.2669 (pk 1.2669@0.0000)
+    G_pub+K_12 DOS*T            | HWHM=0.006: 1.3338 (pk 1.3497@0.0050) | HWHM=0.010: 1.3149 (pk 1.3149@0.0000)
+    G_pub+K_12 Norm*(1,1,0.11)  | HWHM=0.006: 1.3896 (pk 1.3991@0.0050) | HWHM=0.010: 1.3640 (pk 1.3640@0.0000)
+    G_pub+K_12 RawTB*(1,1,0.11) | HWHM=0.006: 1.8615 (pk 1.8615@0.0000) | HWHM=0.010: 1.7989 (pk 1.7989@0.0000)
+  7) Combined spectrum convergence check (Nk=24 vs Nk=36, D=0.06, lr=1.0, f0):
+    Nk=24 G_mod+A+K_02 | DOS*T: 0.8349 (pk 1.8109@0.0300) | Norm: 0.8923 (pk 1.6380@0.0300)
+    Nk=36 G_mod+A+K_02 | DOS*T: 0.8582 (pk 1.7932@0.0300) | Norm: 0.9214 (pk 1.6185@0.0300)
+    Nk=24 G_mod+A+K_12 | DOS*T: 0.8537 (pk 1.8128@0.0300) | Norm: 0.9737 (pk 1.6463@0.0300)
+    Nk=36 G_mod+A+K_12 | DOS*T: 0.8778 (pk 1.7946@0.0300) | Norm: 1.0059 (pk 1.6288@0.0275)
+    Nk=24 G_pub+A+K_02 | DOS*T: 1.0391 (pk 1.5718@0.0075) | Norm: 1.0527 (pk 1.5361@0.0075)
+    Nk=36 G_pub+A+K_02 | DOS*T: 1.0567 (pk 1.5745@0.0075) | Norm: 1.0772 (pk 1.5328@0.0075)
+    Nk=24 G_pub+A+K_12 | DOS*T: 1.0580 (pk 1.5901@0.0075) | Norm: 1.1341 (pk 1.6151@0.0075)
+    Nk=36 G_pub+A+K_12 | DOS*T: 1.0763 (pk 1.5934@0.0075) | Norm: 1.1617 (pk 1.6142@0.0075)
+  8) Gap-scale invariance check (D=0.03, 0.06, 0.10 with eta/D=0.0667, lr=1.0, f0, Norm*(1,1,0.11)):
+    D=0.03 (eta=0.0020) G_mod+A+K_12 | rho(0)=0.9691 | max=1.6538 @ w=0.0150 (w/D=0.500)
+    D=0.03 (eta=0.0020) G_pub+A+K_12 | rho(0)=1.1302 | max=1.6297 @ w=0.0037 (w/D=0.125)
+    D=0.06 (eta=0.0040) G_mod+A+K_12 | rho(0)=0.9737 | max=1.6463 @ w=0.0300 (w/D=0.500)
+    D=0.06 (eta=0.0040) G_pub+A+K_12 | rho(0)=1.1341 | max=1.6151 @ w=0.0075 (w/D=0.125)
+    D=0.10 (eta=0.0067) G_mod+A+K_12 | rho(0)=0.9777 | max=1.6477 @ w=0.0458 (w/D=0.458)
+    D=0.10 (eta=0.0067) G_pub+A+K_12 | rho(0)=1.1370 | max=1.5962 @ w=0.0125 (w/D=0.125)
+
+==============================================================================
 SUITE 4: MICROSCOPIC GL C1, SELF-CONSISTENT CHIRAL WALL & TETRACRITICAL POINT
 ==============================================================================
   Band-projected C1 = (K2+K3)/(2K1) across UPt3 Fermi surfaces:
     Gamma-FS (mu=10,a=2) | E1g=+0.963 | E2u_f=-0.177 | E2u_ss=+0.836 | E2u_fd=-0.200 | E1u=+0.667
     Gamma-FS (mu=16,a=2) | E1g=+1.007 | E2u_f=-0.038 | E2u_ss=+0.997 | E2u_fd=-0.039 | E1u=+0.997
+    Gamma-FS (pub a=0)   | E1g=+1.008 | E2u_f=-0.031 | E2u_ss=  N/A  | E2u_fd=-0.031 | E1u=+0.983
     A-FS (Yanase pub)    | E1g=+0.992 | E2u_f=-0.058 | E2u_ss=+0.968 | E2u_fd=-0.116 | E1u=+0.950
     K-FS (Yanase a=0.2)  | E1g=+0.988 | E2u_f=+0.619 | E2u_ss=+0.989 | E2u_fd=+0.657 | E1u=+0.988
     K-FS (strong a=1.2)  | E1g=+0.761 | E2u_f=+0.751 | E2u_ss=+0.768 | E2u_fd=+0.738 | E1u=+0.708
@@ -161,15 +409,16 @@ SUITE 5: MULTI-SHEET PAULI-LIMITING FIELD-FITNESS AUDIT (NODE ANTI-CORRELATION)
 ==============================================================================
   Gamma-FS (mu=10, a=2)    | <sin^2 th>_FS = 0.4601 | <sin^2 th>_E1g = 0.8771 | E1g H_P^par/H_P^perp = 1.324
   Gamma-FS (mu=16, a=2)    | <sin^2 th>_FS = 0.9946 | <sin^2 th>_E1g = 0.9971 | E1g H_P^par/H_P^perp = 1.412
+  Gamma-FS (pub a=0)       | <sin^2 th>_FS = 1.0000 | <sin^2 th>_E1g = 1.0000 | E1g H_P^par/H_P^perp = 1.414
   A-FS (Yanase pub a=2)    | <sin^2 th>_FS = 0.8060 | <sin^2 th>_E1g = 0.9512 | E1g H_P^par/H_P^perp = 1.379
   K-FS (Yanase pub a=0.2)  | <sin^2 th>_FS = 0.5072 | <sin^2 th>_E1g = 0.5166 | E1g H_P^par/H_P^perp = 1.016
   K-FS (strong a=1.2)      | <sin^2 th>_FS = 0.1694 | <sin^2 th>_E1g = 0.1129 | E1g H_P^par/H_P^perp = 0.475
   Multi-sheet E1g [strong-SOC K (a=1.2), G(mu=10)] (w=0.55,0.35,0.10) -> H_P^par/H_P^perp = 1.286 (wrong sign vs 0.75)
   Multi-sheet E1g [strong-SOC K (a=1.2), G(mu=10)] (w=0.40,0.50,0.10) -> H_P^par/H_P^perp = 1.294 (wrong sign vs 0.75)
   Multi-sheet E1g [strong-SOC K (a=1.2), G(mu=10)] (w=0.00,1.00,0.00) -> H_P^par/H_P^perp = 1.379 (wrong sign vs 0.75)
-  Multi-sheet E1g [Yanase pub K (a=0.2), G(mu=16)] (w=0.55,0.35,0.10) -> H_P^par/H_P^perp = 1.366 (wrong sign vs 0.75)
-  Multi-sheet E1g [Yanase pub K (a=0.2), G(mu=16)] (w=0.40,0.50,0.10) -> H_P^par/H_P^perp = 1.361 (wrong sign vs 0.75)
-  Multi-sheet E1g [Yanase pub K (a=0.2), G(mu=16)] (w=0.00,1.00,0.00) -> H_P^par/H_P^perp = 1.379 (wrong sign vs 0.75)
+  Multi-sheet E1g [Yanase pub K (a=0.2), G(pub a=0)] (w=0.55,0.35,0.10) -> H_P^par/H_P^perp = 1.367 (wrong sign vs 0.75)
+  Multi-sheet E1g [Yanase pub K (a=0.2), G(pub a=0)] (w=0.40,0.50,0.10) -> H_P^par/H_P^perp = 1.362 (wrong sign vs 0.75)
+  Multi-sheet E1g [Yanase pub K (a=0.2), G(pub a=0)] (w=0.00,1.00,0.00) -> H_P^par/H_P^perp = 1.379 (wrong sign vs 0.75)
 
 ==============================================================================
 SUITE 6: APPLES-TO-APPLES SAME-SHEET (0001) STM ZEEMAN AUDIT
@@ -199,5 +448,5 @@ SUITE 6: APPLES-TO-APPLES SAME-SHEET (0001) STM ZEEMAN AUDIT
     e1g Nk=16 | B=0: rho(0)= 6.095 (pk= 6.095@0.000) | H||c: rho(0)=0.741 (pk=3.004@0.015) | H_perp: rho(0)= 1.479 (pk= 2.313@0.021)
 
 ==============================================================================
-ALL 6 VERIFICATION SUITES PASSED CLEANLY in 83.58 s!
+ALL VERIFICATION SUITES (1-6, INCLUDING 3B) PASSED CLEANLY in 70.23 s!
 ==============================================================================

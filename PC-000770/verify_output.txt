@@ -66,10 +66,40 @@ MODULE 4: Historical GFZ Kp(t) 1D Simulations & Kp > 6 ULF Saturation Sweep
     May 2024 (5d)   : maxKp=9.00, h(>=8/9)=24/ 6, Lpp_CA=1.46, S_BA=1.334e-05, S_Oz=2.526e-04
   May 2024 / Mar 2015 BA2000 diffusion action ratio = 6.56x
 
-  4b. Multi-Storm Memory-Reset Theorem (638-day VAP20, mu=2224 MeV/G):
-    Loss OFF (pure creep)       : OZEKE=1.67(5.6d/Re) | BA=1.96(6.2d/Re) | LIU=2.16(5.5d/Re)
-    High-freq hiss (tau~240d)   : OZEKE=1.79(3.4d/Re) | BA=2.07(4.0d/Re) | LIU=2.55(2.7d/Re)
-    Empirical VAP (tau~15-22d)  : OZEKE=2.40(3.4d/Re) | BA=2.52(4.4d/Re) | LIU=3.20(3.3d/Re)
+  4b. 20-Month VAP Epoch Boundary-Forcing & Loss-Rate Sensitivity Audit (638 d, mu=2224 MeV/G, L-stable BE):
+      (Diagnostic sensitivity test -- does NOT assimilate observed VAP L=6 flux as in Ozeke et al. 2018)
+    -- Constant outer BC f_out=1.0 (mean=1.000) --
+      OZEKE | Loss OFF (inf)  | fmax(1e-4)=1.66(st=5.9) | fmax(1e-3)=1.76 | 31d-med(1e-4/1e-3)=1.82/1.93
+      OZEKE | QL hiss (~240d) | fmax(1e-4)=1.77(st=3.7) | fmax(1e-3)=1.95 | 31d-med(1e-4/1e-3)=1.91/2.08
+      OZEKE | Emp tau x 4     | fmax(1e-4)=1.77(st=3.6) | fmax(1e-3)=1.96 | 31d-med(1e-4/1e-3)=1.91/2.08
+      OZEKE | Emp tau x 1     | fmax(1e-4)=2.34(st=3.5) | fmax(1e-3)=2.64 | 31d-med(1e-4/1e-3)=2.44/2.75
+      OZEKE | Emp tau / 4     | fmax(1e-4)=2.71(st=4.2) | fmax(1e-3)=2.90 | 31d-med(1e-4/1e-3)=3.37/3.69
+      BA    | Loss OFF (inf)  | fmax(1e-4)=1.95(st=6.6) | fmax(1e-3)=2.02 | 31d-med(1e-4/1e-3)=2.07/2.15
+      BA    | QL hiss (~240d) | fmax(1e-4)=2.04(st=4.3) | fmax(1e-3)=2.18 | 31d-med(1e-4/1e-3)=2.15/2.27
+      BA    | Emp tau x 4     | fmax(1e-4)=2.06(st=4.5) | fmax(1e-3)=2.21 | 31d-med(1e-4/1e-3)=2.15/2.28
+      BA    | Emp tau x 1     | fmax(1e-4)=2.47(st=4.7) | fmax(1e-3)=2.66 | 31d-med(1e-4/1e-3)=2.54/2.77
+      BA    | Emp tau / 4     | fmax(1e-4)=2.65(st=5.0) | fmax(1e-3)=2.80 | 31d-med(1e-4/1e-3)=3.29/3.56
+      LIU   | Loss OFF (inf)  | fmax(1e-4)=2.14(st=5.7) | fmax(1e-3)=2.25 | 31d-med(1e-4/1e-3)=2.35/2.47
+      LIU   | QL hiss (~240d) | fmax(1e-4)=2.51(st=2.9) | fmax(1e-3)=2.83 | 31d-med(1e-4/1e-3)=2.59/2.94
+      LIU   | Emp tau x 4     | fmax(1e-4)=2.47(st=3.3) | fmax(1e-3)=2.75 | 31d-med(1e-4/1e-3)=2.55/2.77
+      LIU   | Emp tau x 1     | fmax(1e-4)=3.17(st=3.4) | fmax(1e-3)=3.44 | 31d-med(1e-4/1e-3)=3.19/3.48
+      LIU   | Emp tau / 4     | fmax(1e-4)=3.73(st=3.8) | fmax(1e-3)=3.95 | 31d-med(1e-4/1e-3)=3.90/4.17
+    -- Stylized episodic storm/decay BC (mean=0.233) --
+      OZEKE | Loss OFF (inf)  | fmax(1e-4)=1.77(st=4.5) | fmax(1e-3)=1.91 | 31d-med(1e-4/1e-3)=2.03/2.36
+      OZEKE | QL hiss (~240d) | fmax(1e-4)=1.95(st=2.5) | fmax(1e-3)=2.30 | 31d-med(1e-4/1e-3)=2.18/2.65
+      OZEKE | Emp tau x 4     | fmax(1e-4)=1.95(st=2.6) | fmax(1e-3)=2.29 | 31d-med(1e-4/1e-3)=2.17/2.61
+      OZEKE | Emp tau x 1     | fmax(1e-4)=2.58(st=2.8) | fmax(1e-3)=2.90 | 31d-med(1e-4/1e-3)=2.85/3.31
+      OZEKE | Emp tau / 4     | fmax(1e-4)=3.02(st=2.9) | fmax(1e-3)=3.30 | 31d-med(1e-4/1e-3)=3.71/4.35
+      BA    | Loss OFF (inf)  | fmax(1e-4)=2.04(st=5.0) | fmax(1e-3)=2.15 | 31d-med(1e-4/1e-3)=2.24/2.50
+      BA    | QL hiss (~240d) | fmax(1e-4)=2.20(st=3.0) | fmax(1e-3)=2.46 | 31d-med(1e-4/1e-3)=2.36/2.72
+      BA    | Emp tau x 4     | fmax(1e-4)=2.22(st=3.4) | fmax(1e-3)=2.47 | 31d-med(1e-4/1e-3)=2.36/2.69
+      BA    | Emp tau x 1     | fmax(1e-4)=2.65(st=3.5) | fmax(1e-3)=2.89 | 31d-med(1e-4/1e-3)=2.88/3.26
+      BA    | Emp tau / 4     | fmax(1e-4)=2.95(st=3.2) | fmax(1e-3)=3.18 | 31d-med(1e-4/1e-3)=3.61/4.20
+      LIU   | Loss OFF (inf)  | fmax(1e-4)=2.22(st=4.7) | fmax(1e-3)=2.37 | 31d-med(1e-4/1e-3)=2.52/2.83
+      LIU   | QL hiss (~240d) | fmax(1e-4)=2.70(st=2.4) | fmax(1e-3)=3.11 | 31d-med(1e-4/1e-3)=2.84/3.35
+      LIU   | Emp tau x 4     | fmax(1e-4)=2.64(st=2.8) | fmax(1e-3)=2.96 | 31d-med(1e-4/1e-3)=2.76/3.12
+      LIU   | Emp tau x 1     | fmax(1e-4)=3.30(st=2.9) | fmax(1e-3)=3.62 | 31d-med(1e-4/1e-3)=3.39/3.79
+      LIU   | Emp tau / 4     | fmax(1e-4)=3.85(st=3.2) | fmax(1e-3)=4.15 | 31d-med(1e-4/1e-3)=4.10/4.59
 
   4c. Main-Phase Dropout Phase-Locking (8-day window, mu=2224 MeV/G -> 5.2 MeV @ 2.8):
     Mar 2015: drop= 0h: Oz=2.25/BA=2.33/Liu=3.34 | drop=24h: Oz=2.85/BA=2.84/Liu=3.61 | drop=36h: Oz=2.94/BA=2.92/Liu=3.68
@@ -236,42 +266,46 @@ MODULE 6: Native (L, ln mu) 2D Fokker-Planck, Two-Step Law & Mar 2015 Audit
 ==============================================================================
 MODULE 7: Uncoupled Single-Channel 3-Regime Phase Diagram & Coupled 2-Step Edge
 ==============================================================================
+  Operational barrier-breach threshold: L_BAR = 2.6 (explicitly matches SOLUTION.md 4-branch classifier)
 
   --- Phase Diagram (OZEKE UNCAPPED (Kp<=9)) ---
-  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path | C_ch | Regime
-  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  3.33  |  3.94  |   inf |  3.94 |   3.94 |    2.31 | 0.00 | II:Loss-Limited   
-  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.33  |  2.87  |   inf |  3.33 |   3.33 |    0.35 | 0.00 | I:Diff-Limited    
-  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.58  |  2.98  |   inf |  2.98 |   2.98 |    1.50 | 0.00 | II:Loss-Limited   
+  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path |  C_ch | Regime
+  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  3.33  |  3.94  |   inf |  3.94 |   3.94 |    2.31 |  0.00 | II:Loss-Limited   
+  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.33  |  2.87  |   inf |  3.33 |   3.33 |    0.35 |  0.00 | I:Diff-Limited    
+  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.58  |  2.98  |   inf |  2.98 |   2.98 |    1.50 |  0.00 | II:Loss-Limited   
   Mod storm (2d, 0.5 MeV)       | 0.5 | 5.5 |  2.0 |  2.69  |  3.08  |  3.07 |  3.07 |   2.49 |    1.44 | 40.06 | II:Loss-Limited   
-  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  2.69  |  2.30  |   inf |  2.69 |   2.69 |    0.31 | 0.07 | I:Diff-Limited    
-  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  2.67  |  2.08  |   inf |  2.67 |   2.67 |    0.25 | 0.04 | I:Diff-Limited    
-  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  1.53  |  1.05  |  2.42 |  1.53 |   1.42 |    0.40 | 3.00 | IIIa:ULF-Breach   
-  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  1.53  |  1.05  |  2.42 |  1.53 |   1.42 |    0.34 | 1.20 | IIIa:ULF-Breach   
+  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  2.69  |  2.30  |   inf |  2.69 |   2.69 |    0.31 |  0.07 | I:Diff-Limited    
+  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  2.67  |  2.08  |   inf |  2.67 |   2.67 |    0.25 |  0.04 | I:Diff-Limited    
+  Superstorm (2d, 5.2MeV,dep1x) | 5.2 | 8.5 |  2.0 |  1.53  |  1.05  |   inf |  1.53 |   1.53 |    0.34 |  0.23 | IIIa:ULF-Breach   
+  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  1.53  |  1.05  |  2.42 |  1.53 |   1.42 |    0.40 |  3.00 | IIIa:ULF-Breach   
+  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  1.53  |  1.05  |  2.42 |  1.53 |   1.42 |    0.34 |  1.20 | IIIa:ULF-Breach   
 
   --- Phase Diagram (OZEKE CAPPED (Kp_sat=6.0)) ---
-  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path | C_ch | Regime
-  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  3.33  |  3.94  |   inf |  3.94 |   3.94 |    2.31 | 0.00 | II:Loss-Limited   
-  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.33  |  2.87  |   inf |  3.33 |   3.33 |    0.35 | 0.00 | I:Diff-Limited    
-  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.58  |  2.98  |   inf |  2.98 |   2.98 |    1.50 | 0.00 | II:Loss-Limited   
+  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path |  C_ch | Regime
+  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  3.33  |  3.94  |   inf |  3.94 |   3.94 |    2.31 |  0.00 | II:Loss-Limited   
+  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.33  |  2.87  |   inf |  3.33 |   3.33 |    0.35 |  0.00 | I:Diff-Limited    
+  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.58  |  2.98  |   inf |  2.98 |   2.98 |    1.50 |  0.00 | II:Loss-Limited   
   Mod storm (2d, 0.5 MeV)       | 0.5 | 5.5 |  2.0 |  2.69  |  3.08  |  3.07 |  3.07 |   2.49 |    1.44 | 40.06 | II:Loss-Limited   
-  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  2.69  |  2.30  |   inf |  2.69 |   2.69 |    0.31 | 0.07 | I:Diff-Limited    
-  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  2.76  |  2.16  |   inf |  2.76 |   2.76 |    0.26 | 0.04 | I:Diff-Limited    
-  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  2.47  |  2.17  |  2.42 |  2.42 |   1.95 |    0.40 | 3.00 | IIIb:Chorus-Breach
-  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  2.47  |  2.14  |  2.42 |  2.42 |   1.96 |    0.41 | 1.20 | IIIb:Chorus-Breach
+  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  2.69  |  2.30  |   inf |  2.69 |   2.69 |    0.31 |  0.07 | I:Diff-Limited    
+  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  2.76  |  2.16  |   inf |  2.76 |   2.76 |    0.26 |  0.04 | I:Diff-Limited    
+  Superstorm (2d, 5.2MeV,dep1x) | 5.2 | 8.5 |  2.0 |  2.47  |  2.14  |   inf |  2.47 |   2.47 |    0.41 |  0.23 | IIIa:ULF-Breach   
+  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  2.47  |  2.17  |  2.42 |  2.42 |   1.95 |    0.40 |  3.00 | IIIb:Chorus-Breach
+  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  2.47  |  2.14  |  2.42 |  2.42 |   1.96 |    0.41 |  1.20 | IIIb:Chorus-Breach
 
   --- Phase Diagram (LIU 2016 (mu-dependent)) ---
-  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path | C_ch | Regime
-  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  2.58  |  3.49  |   inf |  3.49 |   3.49 |    3.19 | 0.00 | II:Loss-Limited   
-  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.87  |  3.22  |   inf |  3.87 |   3.87 |    0.35 | 0.00 | I:Diff-Limited    
-  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.74  |  3.26  |   inf |  3.26 |   3.26 |    1.44 | 0.00 | II:Loss-Limited   
+  Scenario                      |  E  | Kp  |  dt  | L_diff | L_loss | L_cho | L_unc | L_2stp | Da_path |  C_ch | Regime
+  Quiet (20d, 0.5 MeV)          | 0.5 | 2.0 | 20.0 |  2.58  |  3.49  |   inf |  3.49 |   3.49 |    3.19 |  0.00 | II:Loss-Limited   
+  Quiet (20d, 5.2 MeV)          | 5.2 | 2.0 | 20.0 |  3.87  |  3.22  |   inf |  3.87 |   3.87 |    0.35 |  0.00 | I:Diff-Limited    
+  Multi-mo quiet (180d, 5.2MeV) | 5.2 | 1.5 | 180.0 |  2.74  |  3.26  |   inf |  3.26 |   3.26 |    1.44 |  0.00 | II:Loss-Limited   
   Mod storm (2d, 0.5 MeV)       | 0.5 | 5.5 |  2.0 |  2.60  |  3.04  |  3.07 |  3.04 |   2.47 |    1.45 | 40.06 | II:Loss-Limited   
-  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  3.90  |  3.29  |   inf |  3.90 |   3.90 |    0.37 | 0.07 | I:Diff-Limited    
-  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  4.04  |  3.03  |   inf |  4.04 |   4.04 |    0.27 | 0.04 | I:Diff-Limited    
-  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  2.47  |  2.08  |  2.42 |  2.42 |   1.93 |    0.39 | 3.00 | IIIb:Chorus-Breach
-  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  2.73  |  2.31  |  2.42 |  2.42 |   2.02 |    0.41 | 1.20 | IIIb:Chorus-Breach
+  Mod storm (2d, 5.2 MeV)       | 5.2 | 5.5 |  2.0 |  3.90  |  3.29  |   inf |  3.90 |   3.90 |    0.37 |  0.07 | I:Diff-Limited    
+  VAP storm (1d, 5.2 MeV)       | 5.2 | 6.2 |  1.0 |  4.04  |  3.03  |   inf |  4.04 |   4.04 |    0.27 |  0.04 | I:Diff-Limited    
+  Superstorm (2d, 5.2MeV,dep1x) | 5.2 | 8.5 |  2.0 |  2.73  |  2.31  |   inf |  2.73 |   2.73 |    0.41 |  0.23 | I:Diff-Limited    
+  Superstorm (2d, 3.4MeV,dep3x) | 3.4 | 8.5 |  2.0 |  2.47  |  2.08  |  2.42 |  2.42 |   1.93 |    0.39 |  3.00 | IIIb:Chorus-Breach
+  Superstorm (2d, 5.2MeV,dep3x) | 5.2 | 8.5 |  2.0 |  2.73  |  2.31  |  2.42 |  2.42 |   2.02 |    0.41 |  1.20 | IIIb:Chorus-Breach
 
   Superstorm (2d, Kp=8.5, dep3x) Ozeke Uncoupled Regime IIIa <-> IIIb crossover: Kp_sat_crit = 6.11
-[PASS] Module 7 verified: uncoupled regime classifier & coupled two-step edges confirmed.
+[PASS] Module 7 verified: 4-branch uncoupled regime classifier (L_BAR=2.6) & coupled two-step edges confirmed.
 ==============================================================================
-ALL 7 VERIFICATION MODULES PASSED in 21.2 s.
+ALL 7 VERIFICATION MODULES PASSED in 38.9 s.
 ==============================================================================

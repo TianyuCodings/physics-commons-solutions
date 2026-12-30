@@ -91,7 +91,7 @@ MODULE 4: LATTICE SHAPES, BOOSTS, REFINEMENTS & 3 TRIANGULATION TOPOLOGIES
 ========================================================================
   [4a] Rep-theory check: dim(SO^+(1,3)-inv Weyl forms)=2 (only I_C2, I_CP: signature (5,5)), dim(SO(3)-inv)=3
        Exact active-boost covariance (eta=0.4): ||W(E1 Lam^T) - D(Lam)^T W(E1) D(Lam)||/||W|| = 1.274e-10
-       Kuhn O(3) no-go check: S_3-symmetric Kuhn tet {e0,e1+e2,e3} has exact n^2 = +2*tau^2 > 0 (timelike)  [PASS]
+       Kuhn O(3) classification: S_3 tet {e0,e1+e2,e3} has n^2=+2*tau^2>0 (order>=3/reflections impossible); sharp C_2 Kuhn achieves W-inv=6.47e-11 but x-axis biref=2075.5 [PASS]
   [4b] Homogeneous scale refinement E1 -> a*E1 (exact a^0 invariance of W/a_bar):
     E1 (a=1.00)          | a_bar= 2.270 | minReW/a= 0.0716 cBR/a= 59.17 anRe=0.750 | dvz=( +360.5, +222.1) | minWbar/a=0.3774
     E1 (a=0.50)          | a_bar= 0.567 | minReW/a= 0.0716 cBR/a= 59.17 anRe=0.750 | dvz=(  +90.1,  +55.5) | minWbar/a=0.3774
@@ -141,6 +141,7 @@ MODULE 4: LATTICE SHAPES, BOOSTS, REFINEMENTS & 3 TRIANGULATION TOPOLOGIES
        D4_S3 GW (z-axis       ): eig(Re w)=(1.0642,4.5182) [diff=3.45e+00] | eig(-2 Im w)=(+0.0408,+6.7951) [biref=6.75e+00]
        D4_S3 GW (diag(1,1,1)  ): eig(Re w)=(4.6110,4.6110) [diff=5.02e-13] | eig(-2 Im w)=(+9.2417,+9.2417) [biref=5.15e-12]
        D4_S3 GW (diag(1,-1,-1)): eig(Re w)=(2.3432,3.6506) [diff=1.31e+00] | eig(-2 Im w)=(-1.2633,+7.5047) [biref=8.77e+00]
+       D4_S3 exact proper C_3 invariance of full 10x10 complex W(0.2375): rel_err=9.08e-13
        D4_S3(tau=0.10,c=1.6): a_bar=2.1582, minReW/a=0.0195, cBR/a=0.404, minWbar/a=0.0874, diag(1,1,1) Re=(1.288,1.288), biref=-4.11e-11
 
 ========================================================================
@@ -157,4 +158,4 @@ MODULE 5: CANONICAL LQG COARSE-GRAINING AUDIT (arXiv:2608.31152)
     [B_{3,10}  ] m=5 (L=6, trees=1815): Psi(I)=8.0829>=4.1056, max||iota_hat||=0.044194<=1, min_ov=1.6631e-02>=3.7334e-04
     Menage recurrence verified m=3..50 (M_m/m! strictly increasing from 1/12); log10(lb ||I_{1,p}||) at m=500: +55.36, at m=1000: +263.46
 
-ALL PC-989 VERIFICATIONS PASSED CLEANLY IN 31.0s.
+ALL PC-989 VERIFICATIONS PASSED CLEANLY IN 31.9s.

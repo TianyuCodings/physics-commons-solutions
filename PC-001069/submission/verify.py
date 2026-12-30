@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Independent numerical verification for Physics Commons PC-001069 (PC-1069):
+Independent numerical verification for Physics Commons PC-001069 (PC-1069, Rev. 2):
 "Relational evolution beyond a single internal clock in canonical quantum gravity."
 
 Verifies every theorem, counterexample, analytical constant, asymptotic scaling
-law, spectral zero, reflection phase shift, algebraic/regulator/covariance check,
-and unitary overlap probability identity stated in SOLUTION.md and CHANGES.md.
+law, spectral zero, Berkimbayev (arXiv:2608.19261) parameter mapping, reflection
+phase shift vs. MBW (arXiv:2309.07825), free scalar Klein-Gordon 3+1D Bogoliubov
+asymptotics, algebraic/regulator/covariance checks, and unitary/algebraic overlap
+identities stated in SOLUTION.md, README.md, and CHANGES.md.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY. No network access.
 """
@@ -14,8 +16,8 @@ import math
 import time
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import brentq
-from scipy.special import digamma, eval_hermite, factorial, jv, loggamma, sici
+from scipy.optimize import brentq, minimize_scalar
+from scipy.special import digamma, eval_hermite, factorial, jv, k0, loggamma, sici
 
 
 def ho_psi(n: int, T: float) -> float:
@@ -47,10 +49,10 @@ def K_inu_series(nu_arr: np.ndarray, z: float, terms: int = 12) -> np.ndarray:
 
 def verify_theorem_1() -> None:
     print("=" * 78)
-    print("THEOREM 1: Spectral Turning-Point Obstruction & Exact Dirac Audit of 2309.07825")
+    print("THEOREM 1: Spectral Turning-Point Dichotomy & Dirac Audit (2608.19261 / 2309.07825)")
     print("=" * 78)
 
-    # 1a-rev. Sharp spectral dichotomy on H_phys vs H_kin & reviewer counterexample
+    # 1a-i. Case A finite-spectrum counterexample on H_phys
     print("\n[1a-i] Case A finite-spectrum counterexample (H_C = -d^2/dT^2 + T^2, H_S = diag(1, 3)):")
     for n in [0, 1, 2, 5]:
         norm2, _ = quad(lambda t: ho_psi(n, t) ** 2, -12.0, 12.0)
@@ -114,17 +116,18 @@ def verify_theorem_1() -> None:
         print(f"  z=1e-4, nu={nu:5.3f}: K_inu={val:.12e}, asymp={asymp:.12e}, rel_err={rel:.2e}")
         assert rel < 1e-8
 
-    # 1b. Exact nodal zeros of M_{alpha0}(E) = 2*pi*hbar*|psi_E(alpha0)|^2 in closed FLRW (gamma=4, hbar=1, alpha0=0)
+    # 1a-iv. Case B closed FLRW (gamma=4, hbar=1): nodal zeros, universal failure on [0,10], escape on [2,10]
     gamma = 4.0
     hbar = 1.0
     alpha0 = 0.0
     z0 = (2.0 / (gamma * hbar)) * math.exp(gamma * alpha0 / 2.0)  # z0 = 0.5
 
-    def M0_flrw(E: float) -> float:
+    def M_flrw(alpha_val: float, E: float) -> float:
+        z_a = (2.0 / (gamma * hbar)) * math.exp(gamma * alpha_val / 2.0)
         nu = 2.0 * math.sqrt(E) / (gamma * hbar)
-        return (4.0 * math.sinh(math.pi * nu) / (math.pi * gamma * hbar)) * (K_inu_integral(nu, z0) ** 2)
+        return (4.0 * math.sinh(math.pi * nu) / (math.pi * gamma * hbar)) * (K_inu_integral(nu, z_a) ** 2)
 
-    print(f"\n[1b] Case B closed FLRW (gamma=4, hbar=1, alpha0=0, z0={z0}): nodal zeros & bounded-band escape:")
+    print(f"\n[1a-iv] Case B closed FLRW (gamma=4, hbar=1): nodal zeros, bounded [0,10] universal failure & [2,10] escape:")
     nus = np.linspace(0.5, 11.0, 1000)
     vals = np.array([K_inu_integral(float(v), z0) for v in nus])
     zeros = []
@@ -139,30 +142,84 @@ def verify_theorem_1() -> None:
         S_val, _ = quad(lambda a: math.sqrt(max(0.0, E_z - math.exp(gamma * a))), alpha0, (2.0 / gamma) * math.log(p_z))
         resid = abs(K_inu_integral(zr, z0))
         print(
-            f"  Zero #{idx}: nu={zr:.10f}, p_phi={p_z:.10f}, E={E_z:.8f}, "
-            f"S(E,alpha0)/(pi*hbar)={S_val/math.pi:.6f} (WKB: {idx - 0.25:.2f}), |K|={resid:.2e}"
+            f"  Zero #{idx} (alpha0=0): nu={zr:.10f}, p_phi={p_z:.10f}, E={E_z:.8f}, "
+            f"S(E,0)/(pi*hbar)={S_val/math.pi:.6f} (WKB: {idx - 0.25:.2f}), |K|={resid:.2e}"
         )
         assert resid < 1e-12
         assert abs(S_val / math.pi - (idx - 0.25)) < 0.02
 
-    # Case B bounded-band counterexample: Sigma_phys = [2, 10] < E_1(0) = 17.66092418
-    E_band = np.linspace(2.0, 10.0, 201)
-    M_band = np.array([M0_flrw(float(E)) for E in E_band])
-    min_M_band = float(M_band.min())
-    max_M_band = float(M_band.max())
-    print(
-        f"  Case B bounded-band escape (Sigma_phys=[2,10] < E_1={zeros[0]**2*4:.6f}): "
-        f"min M_0={min_M_band:.10f}, max M_0={max_M_band:.10f}, ||Delta_C||={1.0/min_M_band:.6f} (BOUNDEDLY INVERTIBLE!)"
+    # Reviewer Point 1 explicit verification: bounded Sigma_phys = [0, 10] FAILS at EVERY alpha0 in R via condition (iii)
+    print("  Condition (iii) universal failure on BOUNDED Sigma_phys = [0, 10] (M_alpha0(E) ~ (8*K_0(z0)^2/(gamma^2 hbar^2))*sqrt(E) -> 0):")
+    for a_chk in [-1.0, 0.0, 0.5, 1.0]:
+        z_a = (2.0 / (gamma * hbar)) * math.exp(gamma * a_chk / 2.0)
+        coeff_0 = (8.0 / (gamma * gamma * hbar * hbar)) * (float(k0(z_a)) ** 2)
+        m_1e4 = M_flrw(a_chk, 1e-4)
+        m_1e8 = M_flrw(a_chk, 1e-8)
+        m_1e12 = M_flrw(a_chk, 1e-12)
+        ratio_1e8 = m_1e8 / (coeff_0 * 1e-4)
+        ratio_1e12 = m_1e12 / (coeff_0 * 1e-6)
+        print(
+            f"    alpha0={a_chk:+.1f} (z0={z_a:.6f}): coeff={coeff_0:.8e}, "
+            f"M(1e-4)={m_1e4:.6e}, M(1e-8)={m_1e8:.6e} (ratio={ratio_1e8:.8f}), "
+            f"M(1e-12)={m_1e12:.6e} (ratio={ratio_1e12:.8f}) -> 0"
+        )
+        assert abs(ratio_1e12 - 1.0) < 1e-6
+        assert m_1e12 < m_1e8 < m_1e4
+
+    # Compact band away from 0: Sigma_phys = [2, 10] subset (0, inf)
+    # Find exact critical reading alpha_crit where E_1(alpha_crit) = 10 (nu_10 = sqrt(10)/2)
+    nu_10 = 2.0 * math.sqrt(10.0) / (gamma * hbar)
+    # Search for largest alpha where K_{i*nu_10}(z(alpha)) = 0 (first zero from the right, i.e. largest z < nu_10)
+    a_scan = np.linspace(-1.0, 0.5, 500)
+    k_scan = np.array([K_inu_integral(nu_10, 0.5 * math.exp(2.0 * float(a))) for a in a_scan])
+    crossings = [i for i in range(len(a_scan) - 1) if k_scan[i] * k_scan[i + 1] < 0]
+    assert len(crossings) >= 1
+    i_last = crossings[-1]
+    alpha_crit = float(
+        brentq(lambda a: K_inu_integral(nu_10, 0.5 * math.exp(2.0 * a)), float(a_scan[i_last]), float(a_scan[i_last + 1]), xtol=1e-13)
     )
-    assert min_M_band > 0.4
+    assert abs(K_inu_integral(nu_10, 0.5 * math.exp(2.0 * alpha_crit))) < 1e-12
+
+    E_band = np.linspace(2.0, 10.0, 201)
+    M_band_0 = np.array([M_flrw(0.0, float(E)) for E in E_band])
+    M_band_05 = np.array([M_flrw(0.5, float(E)) for E in E_band])
+    res_max_0 = minimize_scalar(lambda E: -M_flrw(0.0, float(E)), bounds=(2.0, 10.0), method="bounded", options={"xatol": 1e-12})
+    res_min_0 = minimize_scalar(lambda E: M_flrw(0.0, float(E)), bounds=(2.0, 10.0), method="bounded", options={"xatol": 1e-12})
+    res_min_05 = minimize_scalar(lambda E: M_flrw(0.5, float(E)), bounds=(2.0, 10.0), method="bounded", options={"xatol": 1e-12})
+    min_M_band = min(float(M_band_0.min()), float(res_min_0.fun))
+    max_M_band = max(float(M_band_0.max()), float(-res_max_0.fun))
+    min_M_05 = min(float(M_band_05.min()), float(res_min_05.fun))
+    # Also find E_1(-1.0) to show [2, 10] hits a nodal zero for alpha0 = -1.0 < alpha_crit
+    z_m1 = 0.5 * math.exp(-2.0)
+    nu_m1_scan = np.linspace(0.5, 2.0, 400)
+    k_m1_scan = np.array([K_inu_integral(float(v), z_m1) for v in nu_m1_scan])
+    idx_m1 = [i for i in range(len(nu_m1_scan) - 1) if k_m1_scan[i] * k_m1_scan[i + 1] < 0][0]
+    nu1_m1 = float(brentq(lambda v: K_inu_integral(v, z_m1), float(nu_m1_scan[idx_m1]), float(nu_m1_scan[idx_m1 + 1]), xtol=1e-13))
+    E1_m1 = (0.5 * gamma * hbar * nu1_m1) ** 2
+    assert 2.0 < E1_m1 < 10.0
+    print(
+        f"  Compact band Sigma_phys=[2,10] subset (0,inf): E_1(alpha_crit)=10 at alpha_crit={alpha_crit:.8f};"
+    )
+    print(
+        f"    alpha0=0.0 > alpha_crit (allowed region): min M_0={min_M_band:.10f}, max M_0={max_M_band:.10f}, "
+        f"||Delta_C(0)||={1.0/min_M_band:.6f} (BOUNDEDLY INVERTIBLE!)"
+    )
+    print(
+        f"    alpha0=0.5 > alpha_crit: min M_0.5={min_M_05:.10f}, ||Delta_C(0.5)||={1.0/min_M_05:.6f} (BOUNDEDLY INVERTIBLE!)"
+    )
+    print(
+        f"    alpha0=-1.0 < alpha_crit: hits nodal zero E_1(-1.0)={E1_m1:.8f} in [2,10] (FAILS by condition (ii)!)"
+    )
+    assert min_M_band > 0.4 and min_M_05 > 1e-3
+
     # Prufer-Gronwall large-E decay envelope M_0(E) <= 2*sqrt(E)/(E - 1):
     for E_chk in [2.0, 10.0, 30.0, 100.0]:
-        m_val = M0_flrw(E_chk)
+        m_val = M_flrw(0.0, E_chk)
         m_bnd = 2.0 * math.sqrt(E_chk) / (E_chk - 1.0)
         assert m_val <= m_bnd + 1e-12
-    print(f"  Case B Prufer-Gronwall envelope verified: M_0(100)={M0_flrw(100.0):.8f} <= 2*sqrt(100)/99={20.0/99.0:.8f} -> 0")
+    print(f"  Case B Prufer-Gronwall envelope verified: M_0(100)={M_flrw(0.0, 100.0):.8f} <= 2*sqrt(100)/99={20.0/99.0:.8f} -> 0")
 
-    # Non-tautological Sturm-Liouville monotonicity dE_1/d(alpha0) > 0 & 1/eps blow-up of <Psi|Delta_C|Psi>:
+    # Sturm-Liouville monotonicity dE_1/d(alpha0) > 0 & 1/eps blow-up of <Psi|Delta_C|Psi>:
     z0_shift = (2.0 / (gamma * hbar)) * math.exp(gamma * 0.1 / 2.0)
     nu1_shift = float(brentq(lambda v: K_inu_integral(v, z0_shift), zeros[0], zeros[1], xtol=1e-12))
     assert nu1_shift > zeros[0]
@@ -175,12 +232,48 @@ def verify_theorem_1() -> None:
     r_blow = (blow[2][0] * blow[2][1]) / (blow[1][0] * blow[1][1])
     print(
         f"  Sturm-Liouville dE_1/dalpha_0 > 0 verified (nu1@0.1={nu1_shift:.6f} > {nu1:.6f}); "
-        f"Delta_C(alpha_0) 1/eps blow-up ratio eps*I(1e-4)/eps*I(1e-3) = {r_blow:.6f} (-> 1)"
+        f"Delta_C(0) 1/eps blow-up ratio eps*I(1e-4)/eps*I(1e-3) = {r_blow:.6f} (-> 1)"
     )
     assert abs(r_blow - 1.0) < 1e-2
 
-    # 1c. Exact integral representation & strict positivity of Re psi(1 + i*nu) - ln(nu)
-    print("\n[1c] Exact integral identity Re psi(1+i*nu) - ln(nu) = (1/nu) int_0^inf h(t) sin(nu*t) dt:")
+    # 1b-i. Exact mapping to D. Berkimbayev, arXiv:2608.19261 (Aug 2026), Eqs. (24)-(28)
+    print("\n[1b-i] Exact parameter mapping to D. Berkimbayev, arXiv:2608.19261 (Aug 2026), Eqs. (24), (26), (28):")
+    print("  Mapping at gamma=4, hbar=1: omega=|p_phi|, nu=omega/2, alpha_MBW = alpha_B + (1/2)*ln(6) (36*e^{4*alpha_B} = e^{4*alpha_MBW})")
+    shift_alpha = 0.5 * math.log(6.0)
+    for omega, alpha_B in [(1.25, -5.0), (5.0, -3.0), (24.0, -1.0), (50.0, -10.0)]:
+        nu = 0.5 * omega
+        alpha_MBW = alpha_B + shift_alpha
+        # Identity Re psi(i*nu) == Re psi(1 + i*nu)
+        psi_i = float(np.real(digamma(1j * nu)))
+        psi_1i = float(np.real(digamma(1.0 + 1j * nu)))
+        assert abs(psi_i - psi_1i) < 1e-14
+        # Berkimbayev Eq. (24): Q_0(omega; alpha_B) = Re psi(i*omega/2) - ln(3/2) - 2*alpha_B
+        Q0_berk = psi_i - math.log(1.5) - 2.0 * alpha_B
+        # Our branch separation at gamma=4, hbar=1: phi_out - phi_in = -2*alpha_MBW + ln(4) + Re psi(1 + i*omega/2)
+        dphi_sep = -2.0 * alpha_MBW + math.log(4.0) + psi_1i
+        err_eq24 = abs(Q0_berk - dphi_sep)
+        # Asymptotic MBW intercept from Berkimbayev Eq. (24): Q_0 + 2*alpha_B - 2*alpha_{t,B}
+        alpha_t_B = 0.5 * math.log(omega / 6.0)
+        dphi_from_berk = Q0_berk + 2.0 * alpha_B - 2.0 * alpha_t_B
+        dphi_ours = math.log(2.0) + psi_1i - math.log(nu)
+        err_intercept = abs(dphi_from_berk - dphi_ours)
+        # Berkimbayev Eq. (25) classical duration & Eq. (26)/(28) large-omega correction
+        d_cl_berk = math.acosh(omega / (6.0 * math.exp(2.0 * alpha_B)))
+        d_cl_ours = math.acosh(omega * math.exp(-2.0 * alpha_MBW))
+        assert abs(d_cl_berk - d_cl_ours) < 1e-14
+        eq26_approx = math.log(omega / (3.0 * math.exp(2.0 * alpha_B))) + 1.0 / (3.0 * omega * omega)
+        eq28_approx = (1.0 / 3.0 + 9.0 * math.exp(4.0 * alpha_B)) / (omega * omega)
+        print(
+            f"  omega={omega:5.2f}, alpha_B={alpha_B:+5.1f}: Q0(Eq.24)={Q0_berk:.10f}, "
+            f"|Eq.24 - (phi_out-phi_in)|={err_eq24:.2e}, |intercept diff|={err_intercept:.2e}, "
+            f"Q0-d_cl={Q0_berk-d_cl_berk:.8e} (Eq.28={eq28_approx:.8e})"
+        )
+        assert err_eq24 < 1e-14 and err_intercept < 1e-14
+        if omega >= 24.0:
+            assert abs(Q0_berk - eq26_approx) < 2e-6
+
+    # 1b-ii. All-nu strict positivity proof: integral representation Re psi(1 + i*nu) - ln(nu) > 0
+    print("\n[1b-ii] All-nu strict positivity identity Re psi(1+i*nu) - ln(nu) = (1/nu) int_0^inf h(t) sin(nu*t) dt > 0:")
     def h_func(t: float) -> float:
         if t < 1e-4:
             return 1.0 / 12.0 - t * t / 240.0 + (t ** 4) / 6048.0
@@ -191,7 +284,7 @@ def verify_theorem_1() -> None:
     assert float(hs.min()) > 0.0 and float(np.diff(hs).max()) < 0.0
     print(f"  Strict positivity & monotonicity on (0,20]: min h(t)={hs.min():.6e} > 0, max dh={np.diff(hs).max():.6e} < 0")
 
-    for nu in [0.625, 1.0, 2.5, 5.0]:
+    for nu in [0.1, 0.625, 1.0, 2.5, 5.0]:
         exact = float(np.real(digamma(1.0 + 1j * nu)) - math.log(nu))
         val_main, _ = quad(h_func, 0.0, 40.0, weight="sin", wvar=nu, limit=400)
         _, Ci = sici(40.0 * nu)
@@ -201,8 +294,8 @@ def verify_theorem_1() -> None:
         print(f"  nu={nu:5.3f}: exact={exact:.12f}, integral={reconstructed:.12f}, diff={diff:.2e}")
         assert exact > 0.0 and diff < 1e-13
 
-    # 1d. Exact Dirac reflection shift vs MBW (2309.07825) and direct Dirac wavepacket propagation
-    print("\n[1d] Closed-FLRW asymptotic shift (gamma=4, hbar=1): Classical vs Exact Dirac vs MBW (2309.07825):")
+    # 1b-iii. Exact Dirac reflection shift vs MBW (2309.07825) and direct Dirac wavepacket propagation
+    print("\n[1b-iii] Closed-FLRW asymptotic shift (gamma=4, hbar=1): Classical vs Exact Dirac (2608.19261) vs MBW (2309.07825):")
     dphi_cl = (4.0 / gamma) * math.log(2.0)
     dphi_mbw = dphi_cl - 4.0 / gamma
     for p in [1.25, 2.0, 5.0, 10.0, 50.0]:
@@ -221,7 +314,7 @@ def verify_theorem_1() -> None:
     a50 = gamma * hbar ** 2 / (12.0 * 50.0 ** 2) + (gamma ** 3) * (hbar ** 4) / (480.0 * 50.0 ** 4)
     assert abs(d50 - a50) < 1e-10
 
-    print("\n[1e] Direct exact Dirac wavepacket propagation at alpha = -40 (separated incoming/outgoing branches):")
+    print("\n[1b-iv] Direct exact Dirac wavepacket propagation at alpha = -40 (separated incoming/outgoing branches):")
     for p0, sig in [(1.25, 0.12), (2.5, 0.15), (5.0, 0.20)]:
         p_grid = np.linspace(max(0.05, p0 - 7.0 * sig), p0 + 7.0 * sig, 1201)
         dp = float(p_grid[1] - p_grid[0])
@@ -266,11 +359,11 @@ def I3_k_closed(v: float) -> float:
 
 def verify_theorem_2() -> None:
     print("\n" + "=" * 78)
-    print("THEOREM 2: Exact Universal 3+1D Inhomogeneous Clock-Switching Obstruction")
+    print("THEOREM 2: Universal 3+1D Scalar Klein-Gordon Inhomogeneous Clock-Switching Obstruction")
     print("=" * 78)
 
     # 2a. Exact Bessel Bogoliubov symplectic identity sum_k (|alpha_{kl}|^2 - |beta_{kl}|^2) = 1
-    print("\n[2a] Exact Bessel Bogoliubov identity sum_k (|alpha_{kl}|^2 - |beta_{kl}|^2) = 1:")
+    print("\n[2a] Exact scalar Bessel Bogoliubov identity sum_k (|alpha_{kl}|^2 - |beta_{kl}|^2) = 1:")
     for eps, l_vec, m in [
         (0.4, (3, 2, 1), 0.0),
         (0.7, (5, -2, 4), 0.0),
@@ -400,7 +493,7 @@ def verify_theorem_2() -> None:
     assert abs(vals_m[1] - ray_pred3) / ray_pred3 < 0.015
 
     # 2d. Full 3D lattice sums (both l-cutoff and k-cutoff)
-    print("\n[2d] Full 3D lattice sums (1/Lambda^3) Tr(P_Lambda beta^dag beta) and Tr(P_Lambda beta beta^dag):")
+    print("\n[2d] Full 3D scalar lattice sums (1/Lambda^3) Tr(P_Lambda beta^dag beta) and Tr(P_Lambda beta beta^dag):")
     for eps in [0.5, 0.8]:
         pred_l = (math.pi / 60.0) * (eps ** 4)
         pred_k, _ = quad(lambda x: I3_k_closed(abs(eps * math.sin(x))), 0.0, 2.0 * math.pi)
@@ -461,7 +554,7 @@ def verify_theorem_2() -> None:
                 assert el < 0.025 and ek < 0.025
 
     # 2e. Dimensional dichotomy: 1+1D finite Hilbert-Schmidt norm
-    print("\n[2e] Sharp dimensional dichotomy: 1+1D (n=1) finite Hilbert-Schmidt norm at eps=0.5:")
+    print("\n[2e] Sharp dimensional dichotomy: 1+1D (n=1) finite scalar Hilbert-Schmidt norm at eps=0.5:")
     def beta_sum_1d(eps: float, l: int, m: float) -> float:
         om_l = math.sqrt(l * l + m * m)
         rmax = int(eps * om_l + 60)
@@ -481,23 +574,23 @@ def verify_theorem_2() -> None:
     print(f"  m=1: HS_1D(|l|<=100)={hs_1d_m1:.10e} (l=100 term={s100_m1:.3e}, l^4*s={1e8*s100_m1:.4e})")
     assert s100_m0 < 1e-40 and hs_1d_m0 < 1e-2 and hs_1d_m1 < 2e-2
 
-    # 2f. Quantum-Fluctuation No-Go Corollary (both TT graviton polarizations +, x)
-    print("\n[2f] Quantum-Fluctuation No-Go Corollary: truncated Gaussian clock state with E[eps]=0:")
+    # 2f. Quantum-Fluctuation No-Go Corollary (single free scalar Klein-Gordon field)
+    print("\n[2f] Quantum-Fluctuation No-Go Corollary (free scalar Klein-Gordon field, truncated Gaussian E[eps]=0):")
     for sig in [0.1, 0.2, 0.3]:
         Z_norm, _ = quad(lambda e: math.exp(-0.5 * (e / sig) ** 2), -1.0, 1.0)
         E_eps4, _ = quad(lambda e: (e ** 4) * math.exp(-0.5 * (e / sig) ** 2), -1.0, 1.0)
         E_eps4 /= Z_norm
-        grav_l_coeff = (math.pi / 30.0) * E_eps4
+        scalar_l_coeff = (math.pi / 60.0) * E_eps4
         def C3k_1d(e: float) -> float:
             val, _ = quad(lambda x: I3_k_closed(abs(e * math.sin(x))), 0.0, 2.0 * math.pi)
             return val / (2.0 * math.pi)
         E_C3k, _ = quad(lambda e: C3k_1d(e) * math.exp(-0.5 * (e / sig) ** 2), -1.0, 1.0)
-        grav_k_coeff = 2.0 * (E_C3k / Z_norm)
+        scalar_k_coeff = E_C3k / Z_norm
         print(
             f"  sigma={sig:.1f}: E[eps]=0, E[eps^4]={E_eps4:.8e}, "
-            f"2*E[C3_l]={grav_l_coeff:.8e}, 2*E[C3_k]={grav_k_coeff:.8e} (> 0 => Lambda^3 divergence)"
+            f"E[C3_l]={scalar_l_coeff:.8e}, E[C3_k]={scalar_k_coeff:.8e} (> 0 => Lambda^3 divergence)"
         )
-        assert grav_l_coeff > 0.0 and grav_k_coeff >= grav_l_coeff
+        assert scalar_l_coeff > 0.0 and scalar_k_coeff >= scalar_l_coeff
 
 
 def verify_theorem_3() -> None:
@@ -511,10 +604,10 @@ def verify_theorem_3() -> None:
     x = np.linspace(0.0, 2.0 * math.pi, N, endpoint=False)
     ks = np.fft.fftfreq(N, d=1.0 / N)
     F_mat = np.exp(-1j * np.outer(ks, x)) / math.sqrt(N)
-    D_mat = F_mat.conj().T @ np.diag(ks) @ F_mat  # Exact Hermitian -i d/dx on |k| <= 7
+    D_mat = F_mat.conj().T @ np.diag(ks) @ F_mat
     f_mat = np.diag(2.0 + np.cos(x))
     h_mat = np.diag(0.5 * np.sin(2.0 * x))
-    g_mat = f_mat + 1j * h_mat  # Non-symmetric structure-function operator
+    g_mat = f_mat + 1j * h_mat
     psi0 = np.ones(N, dtype=complex) / math.sqrt(N)
 
     assert np.linalg.norm(D_mat - D_mat.conj().T) < 1e-14
@@ -531,7 +624,6 @@ def verify_theorem_3() -> None:
     spurious_norm = float(np.linalg.norm(R_sym @ psi0))
     exact_spurious = 1.0 / (2.0 * math.sqrt(2.0))
 
-    # Non-symmetric g: [D, g^dag]|psi0> = (i sin(x) - cos(2x))|psi0>, norm = 1.0
     sec_ns = (D_mat @ g_mat.conj().T - g_mat.conj().T @ D_mat) @ psi0
     expected_ns = (1j * np.sin(x) - np.cos(2.0 * x)) * psi0
     ns_err = float(np.linalg.norm(sec_ns - expected_ns))
@@ -564,20 +656,18 @@ def verify_theorem_3() -> None:
     weak_005, _ = quad(lambda r: 4.0 * math.pi * r * r * K2_rad(r, 0.05) * math.cos(r), 0.0, 1.0)
     print(f"  Gaussian G_eps (eps={eps}): int={int_G:.12f}, G_eps(0)={G0:.8f} != 0")
     print(
-        f"  Reviewer kernel K_eps^(2)=(|z|^2/3eps^2)G_eps (eps={eps}): int={int_K2:.12f}, "
+        f"  Even K_eps(0)=0 kernel K_eps^(2)=(|z|^2/3eps^2)G_eps (eps={eps}): int={int_K2:.12f}, "
         f"K2(0)={K2_0:.2e}, |int K2*cos|z| - 1|: {abs(weak_02-1.0):.6f} (eps=0.2) -> {abs(weak_005-1.0):.6f} (eps=0.05)"
     )
     assert abs(int_G - 1.0) < 1e-13 and abs(int_K2 - 1.0) < 1e-13 and K2_0 == 0.0
     assert abs(weak_005 - 1.0) < abs(weak_02 - 1.0) < 0.1
 
-    # Explicit curved non-diagonal 3-metric q_{ab}(y) and lapses N1, N2 on T^3 (32^3 spectral grid)
     Ng = 32
     g1 = np.linspace(0.0, 2.0 * math.pi, Ng, endpoint=False)
     Y1, Y2, Y3 = np.meshgrid(g1, g1, g1, indexing="ij")
     dy = 2.0 * math.pi / Ng
 
     def eval_q_and_dq(y1: np.ndarray, y2: np.ndarray, y3: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Exact analytical metric q_{ab}(y) and partial derivatives d_m q_{ab}(y) at any point(s)."""
         shp = np.broadcast_shapes(np.shape(y1), np.shape(y2), np.shape(y3))
         y1 = np.broadcast_to(np.asarray(y1, dtype=float), shp)
         y2 = np.broadcast_to(np.asarray(y2, dtype=float), shp)
@@ -590,18 +680,15 @@ def verify_theorem_3() -> None:
         q_m[..., 0, 2] = q_m[..., 2, 0] = 0.20 * np.cos(y1 + y3)
         q_m[..., 1, 2] = q_m[..., 2, 1] = 0.15 * np.sin(y2 + y3)
 
-        dq_m = np.zeros(shp + (3, 3, 3))  # (..., m, a, b)
-        # m = 0 (d/dy1)
+        dq_m = np.zeros(shp + (3, 3, 3))
         dq_m[..., 0, 0, 0] = -0.4 * np.sin(y1)
         dq_m[..., 0, 2, 2] = -0.35 * np.cos(y3 - y1)
         dq_m[..., 0, 0, 1] = dq_m[..., 0, 1, 0] = 0.25 * np.cos(y1 - y2)
         dq_m[..., 0, 0, 2] = dq_m[..., 0, 2, 0] = -0.20 * np.sin(y1 + y3)
-        # m = 1 (d/dy2)
         dq_m[..., 1, 0, 0] = 0.2 * np.cos(y2)
         dq_m[..., 1, 1, 1] = -0.3 * np.sin(y2 + y3)
         dq_m[..., 1, 0, 1] = dq_m[..., 1, 1, 0] = -0.25 * np.cos(y1 - y2)
         dq_m[..., 1, 1, 2] = dq_m[..., 1, 2, 1] = 0.15 * np.cos(y2 + y3)
-        # m = 2 (d/dy3)
         dq_m[..., 2, 1, 1] = -0.3 * np.sin(y2 + y3)
         dq_m[..., 2, 2, 2] = 0.35 * np.cos(y3 - y1)
         dq_m[..., 2, 0, 1] = dq_m[..., 2, 1, 0] = -0.1 * np.sin(y3)
@@ -643,8 +730,6 @@ def verify_theorem_3() -> None:
     max_nabla_y = float(np.max(np.abs(nabla_qac)))
     I_cov_y = float(np.sum(sqrt_q * np.einsum("...c,...c->...", v, nabla_qac)) * (dy ** 3))
 
-    # Global orientation-preserving diffeomorphism of T^3:
-    # yt^0 = y^0 + 0.25 sin(y^0 + y^1), yt^1 = y^1 + 0.20 sin(y^1 - y^2), yt^2 = y^2 + 0.15 sin(y^2 + y^0)
     J = np.zeros((Ng, Ng, Ng, 3, 3))
     J[..., 0, 0] = 1.0 + 0.25 * np.cos(Y1 + Y2)
     J[..., 0, 1] = 0.25 * np.cos(Y1 + Y2)
@@ -678,11 +763,9 @@ def verify_theorem_3() -> None:
     max_nabla_yt = float(np.max(np.abs(nabla_qac_t)))
     I_cov_yt = float(np.sum(detJ * np.sqrt(np.linalg.det(q_t)) * np.einsum("...c,...c->...", v_t, nabla_qac_t)) * (dy ** 3))
 
-    # Control: genuinely coordinate-invariant scalar integral int sqrt(q) q^{ac} v_a v_c d^3y
     inv_y = float(np.sum(sqrt_q * np.einsum("...ac,...a,...c->...", q_inv, v, v)) * (dy ** 3))
     inv_yt = float(np.sum(detJ * np.sqrt(np.linalg.det(q_t)) * np.einsum("...ac,...a,...c->...", q_inv_t, v_t, v_t)) * (dy ** 3))
 
-    # Direct numerical parallel-transport ODE verification of d_b^y g^r_s(y, x)|_{y=x} = -Gamma^r_{bs}(x)
     y_star = np.array([1.1, 2.3, 0.7])
     def gamma_at(pt: np.ndarray) -> np.ndarray:
         qp, dqp = eval_q_and_dq(pt[0], pt[1], pt[2])
@@ -693,14 +776,12 @@ def verify_theorem_3() -> None:
             - np.einsum("il,ljk->ijk", qinv_p, dqp)
         )
     Gamma_star = gamma_at(y_star)
-    # Compute g^r_s(y_star + delta*e_b, y_star) by RK4 parallel transport along the segment y(t) = y_star + t*e_b
     delta_pt = 1e-3
-    dg_num = np.zeros((3, 3, 3))  # (b, r, s) = d_b^y g^r_s(y, y_star)|_{y=y_star}
+    dg_num = np.zeros((3, 3, 3))
     for b in range(3):
         eb = np.zeros(3)
         eb[b] = 1.0
         def pt_step(h_step: float) -> np.ndarray:
-            # Solve dG/dt = -Gamma(y_star + t*eb)[:, b, :] @ G, G(0) = I, from t=0 to h_step (4 RK4 substeps)
             G_mat = np.eye(3)
             n_sub = 4
             dt = h_step / n_sub
@@ -715,17 +796,14 @@ def verify_theorem_3() -> None:
                 k4 = A4 @ (G_mat + dt * k3)
                 G_mat = G_mat + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
             return G_mat
-        # 4th-order central finite difference:
         dg_num[b] = (
             -pt_step(2.0 * delta_pt) + 8.0 * pt_step(delta_pt)
             - 8.0 * pt_step(-delta_pt) + pt_step(-2.0 * delta_pt)
         ) / (12.0 * delta_pt)
     pt_err = float(np.max(np.abs(dg_num + np.transpose(Gamma_star, (1, 0, 2)))))
-    # Check direct cancellation at y_star using numerical parallel propagator derivative dg_num:
     q_star, dq_star = eval_q_and_dq(y_star[0], y_star[1], y_star[2])
     qinv_star = np.linalg.inv(q_star)
     dqinv_star = -np.einsum("ai,mij,jc->mac", qinv_star, dq_star, qinv_star)
-    # {q^{ac}, H_a}_cov / (f_eps(0) sqrt(q)) = d_a q^{ac} - q^{bc} d_b g^a_a - q^{ab} d_b g^c_a
     cov_trace_pt = (
         np.einsum("aac->c", dqinv_star)
         - np.einsum("bc,baa->c", qinv_star, dg_num)
@@ -788,7 +866,7 @@ def verify_theorem_3() -> None:
 
 def verify_theorem_4() -> None:
     print("\n" + "=" * 78)
-    print("THEOREM 4: Constructive Boundary — Closed-S^3 Multi-Clock Model & T^3 Weyl Maps")
+    print("THEOREM 4: Constructive Boundary — Closed-S^3 Multi-Clock Model & T^3 Scalar Weyl Maps")
     print("=" * 78)
 
     # 4a. Closed-S^3 conformally coupled scalar + closed FLRW exact unitary multi-clock switching
@@ -1018,8 +1096,8 @@ def verify_theorem_4() -> None:
     )
     assert eig_k1 < 1e-30 and cond50 > cond10
 
-    # 4b. Covariant Weyl-algebra *-isomorphism on R x T^3 across inhomogeneous slice f(x) = 0.7 cos(x1)
-    print("\n[4b] Covariant Weyl-algebra *-isomorphism on R x T^3 (f(x) = 0.7*cos(x1)):")
+    # 4b. Covariant Weyl-algebra *-isomorphism for free massless scalar field on R x T^3 (f(x) = 0.7 cos(x1))
+    print("\n[4b] Covariant Weyl-algebra *-isomorphism for free scalar field on R x T^3 (f(x) = 0.7*cos(x1)):")
     eps = 0.7
     l2, l3 = 2, -1
     lperp2 = l2 * l2 + l3 * l3

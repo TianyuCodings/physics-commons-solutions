@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000774 (PC-774) — Revised Submission:
+Verification script for PC-000774 (PC-774) — Revision Round 2:
 Multiscale Regime-Dependent Onset Criteria for Fast Magnetic Reconnection.
 
 Independently verifies all four theorems and every numerical claim in SOLUTION.md
@@ -33,9 +33,18 @@ and CHANGES.md:
                  normal-field sheet w(t) = sqrt(A) xi V_A t (generalizing Kowal & Falceta-Goncalves 2026
                  to anisotropy A and viscosity Pr_m: >19x drop in gamma_max(w) by w/a=2,
                  N_max(2) ~ A^(-1/4) scaling to <0.2%, and viscous suppression of N_max);
-          (4B)   Collisionless magnetotail variational stability with ion temperature anisotropy
-                 Theta_i = T_iperp/T_ipar, exact bounce-averaged Lembege-Pellat cutoff mu_c(Theta_i),
-                 and exact FEM Sturm-Liouville vs. closed-form Rayleigh-Ritz B_z-hump threshold h_crit.
+          (4B-i) Exact isotropic (Theta_i = 1) collisionless magnetotail variational stability:
+                 curved-field bounce-averaged cutoff mu_c = 2.1979 vs WKB 1.8006 (+22.1%),
+                 and 1D Sturm-Liouville FEM vs closed-form Rayleigh-Ritz B_z-hump threshold h_crit;
+          (4B-ii) First-principles kinetic ion-anisotropy analysis (replacing withdrawn local Eq. 4.9):
+                 (a) exact unmagnetized straight-orbit static response (Theta_i - 1) kx^2/(kx^2 + Theta_i kz^2),
+                     small-kx linear vanishing G_sym(kx) ~ kx/sqrt(Theta_i), recomputed nonlocal nu_eff(kx),
+                     uniform-Bz mu_c(Bz0/B0), and B_z(x)-hump h_crit (spectral + quadratic RR bound) plus
+                     stretched-tail suppression as Bz0/B0 -> 0;
+                 (b) exact 1D (Bz = 0) bounded-orbit (meandering + magnetized) bi-Maxwellian Harris-sheet
+                     kinetic energy principle with exact quasineutrality phi_1 and n != 0 orbit harmonics,
+                     recomputed nu_eff^orb(Theta_i, Lz/di0, tau), and exact scale-free meandering-layer
+                     stabilization constant C_stab = sqrt(2)*Lambda_stab = 1.080 matching Quest+ (2010).
   Part 5: Quantitative regime classification of published benchmark plasma systems
           (MRX / Shi+ 2026, FLARE, Tokamak Sawtooth, Solar Corona, Earth Magnetotail).
 
@@ -51,7 +60,7 @@ import numpy as np
 from scipy.linalg import eig, eigh
 from scipy.integrate import solve_ivp, quad
 from scipy.optimize import brentq, minimize_scalar
-from scipy.special import gamma as gamma_fn, lambertw
+from scipy.special import gamma as gamma_fn, lambertw, wofz
 
 t_start = time.time()
 
@@ -295,24 +304,19 @@ print("\n[Check 1.4] Del Sarto et al. (2016, Eqs. 18-19) Identity with Eq. (1.12
 de_L_chk, rhot_L_chk = 1e-6, 1e-4
 eps_d_star = de_L_chk ** 2
 for p in [0.5, 1.0, 1.5, 2.0, 3.0]:
-    # Del Sarto+ (2016) Eq. (19): (eps_d*)^((2+p)/(6+12p)) * (rho_tau*)^(1/3)
     a_del_sarto = (eps_d_star ** ((2.0 + p) / (6.0 + 12.0 * p))) * (rhot_L_chk ** (1.0 / 3.0))
-    # Eq. (1.12): (rho_tau/L)^(1/3) * (d_e/L)^((p+2)/(3*(2p+1)))
     a_eq112 = (rhot_L_chk ** (1.0 / 3.0)) * (de_L_chk ** ((p + 2.0) / (3.0 * (2.0 * p + 1.0))))
     assert abs(a_del_sarto - a_eq112) / a_eq112 < 1e-15
-    # Verify exact p-invariance of RMHD <-> SC crossover S_L = (L/rho_tau)^2
     S_rmhd_sc = (1.0 / rhot_L_chk) ** 2
     a_rmhd_at_b = S_rmhd_sc ** (-(p + 1.0) / (2.0 * (2.0 * p + 1.0)))
     a_sc_at_b = (rhot_L_chk ** (1.0 / 3.0)) * (S_rmhd_sc ** (-(p + 2.0) / (6.0 * (2.0 * p + 1.0))))
     assert abs(a_rmhd_at_b - a_sc_at_b) / a_sc_at_b < 1e-14
-    # Verify exact p-invariance of SC <-> CL crossover S_L = (L/d_e)^2 (Del Sarto+ 2016 Sec. V.A)
     S_sc_cl = (1.0 / de_L_chk) ** 2
     a_sc_at_b2 = (rhot_L_chk ** (1.0 / 3.0)) * (S_sc_cl ** (-(p + 2.0) / (6.0 * (2.0 * p + 1.0))))
     assert abs(a_sc_at_b2 - a_del_sarto) / a_del_sarto < 1e-14
 print("  Verified algebraically to machine precision (<1e-14) for p in {0.5, 1, 1.5, 2, 3}:")
 print("    (eps_d*)^((2+p)/(6+12p))*(rho_tau*)^(1/3) === (rho_tau/L)^(1/3)*(d_e/L)^((p+2)/(3(2p+1))) [Del Sarto+ 2016 Eq. 19]")
 print("    RMHD <-> SC boundary S_L = (L/rho_tau)^2 and SC <-> CL boundary S_L = (L/d_e)^2 strictly p-independent.")
-# Numerical check of Del Sarto+ (2016) Eq. (19) prefactor for p=1 via Riccati ODE
 g_cl_p1 = []
 for de_L in [1e-7, 1e-8, 1e-9]:
     a_L = (rhot_L_chk ** (1.0 / 3.0)) * (de_L ** (1.0 / 3.0))
@@ -680,7 +684,7 @@ for lbl, bg, b0, db, gpar, gperp in oblique_cases:
 # ==============================================================================
 print("\n" + "=" * 78)
 print("PART 4: THEOREM 4 — NORMAL-FIELD MIDPLANE TERM-BALANCE (NON-ONSET PROOF),")
-print("        DYNAMICAL BROADENING SUPPRESSION, & MAGNETOTAIL B_z-HUMP STABILITY")
+print("        DYNAMICAL BROADENING SUPPRESSION, & MAGNETOTAIL KINETIC STABILITY")
 print("=" * 78)
 
 
@@ -693,7 +697,7 @@ def solve_bn_frozen(Sa, A_fac, Prm, xi, k, N=85, Lc=None, Ymax=None):
     y, Dy, Dyy = build_full_sinh_ops(N, Lc, Ymax, center=0.0)
     M = N - 1; I = np.eye(M); Lap = Dyy - (k ** 2) * I; Lap2 = Lap @ Lap
     F = np.tanh(y); Fpp = -2.0 * (1.0 - F ** 2) * F
-    Z = np.zeros((M, M), dtype=complex); mid = M // 2
+    mid = M // 2
     L_B = 1j * k * np.diag(F) + xi * Dy
     A00 = (Prm / Sa) * Lap2
     A01 = A_fac * (-(L_B @ Lap) + 1j * k * np.diag(Fpp))
@@ -861,7 +865,6 @@ def solve_broadened_bn(Sa, A_fac, Prm, xi, k, w, N=95):
     tp = np.tanh(y + w); tm = np.tanh(y - w)
     F = 0.5 * (tp + tm); Fpp = -((1.0 - tp ** 2) * tp + (1.0 - tm ** 2) * tm)
     G = 0.5 * np.sqrt(A_fac) * (tp - tm); Gpp = -np.sqrt(A_fac) * ((1.0 - tp ** 2) * tp - (1.0 - tm ** 2) * tm)
-    Z = np.zeros((M, M), dtype=complex)
     L_B = 1j * k * np.diag(F) + xi * Dy
     A00 = (Prm / Sa) * Lap2 - 1j * k * (np.diag(G) @ Lap - np.diag(Gpp))
     A01 = A_fac * (L_B @ Lap - 1j * k * np.diag(Fpp))
@@ -911,30 +914,20 @@ for A_fac, Prm in [(0.25, 0.0), (1.0, 0.0), (2.0, 0.0), (1.0, 2.0)]:
 assert np.std(N_inv_scaled) / np.mean(N_inv_scaled) < 0.005
 
 
-# 4.2 Collisionless Magnetotail Variational Stability (Bounce-averaged uniform B_z + B_z-hump FEM + Rayleigh-Ritz bound)
-def J_nu_int(mu, nu):
-    val, _ = quad(lambda u: np.cos(mu * np.log(np.cosh(u))) / (np.cosh(u) ** (2.0 + nu)), 0.0, 20.0, limit=200)
+# ==============================================================================
+# PART 4B: COLLISIONLESS MAGNETOTAIL VARIATIONAL STABILITY
+#   - 4B-i: Exact Isotropic (Theta_i = 1) Uniform-Bz Cutoff & Bz(x)-Hump Theory
+#   - 4B-ii(a): First-Principles Unmagnetized Straight-Orbit Nonlocal Correction
+#   - 4B-ii(b): Exact 1D (Bz=0) Bounded-Orbit Bi-Maxwellian Energy Principle
+# ==============================================================================
+def J1_int(mu):
+    val, _ = quad(lambda u: np.cos(mu * np.log(np.cosh(u))) / (np.cosh(u) ** 3), 0.0, 20.0, limit=200)
     return 2.0 * val
 
 
-def I_2nu(nu):
-    return np.sqrt(np.pi) * gamma_fn(nu) / gamma_fn(nu + 0.5)
-
-
-print("\n[Check 4.2] Collisionless Magnetotail Uniform-B_z Bounce-Averaged Lembege-Pellat Cutoff mu_c(Theta_i, L_z/d_i):")
-for Lz_di, Theta_i in [(1.0, 0.5), (1.0, 1.0), (1.0, 1.5), (1.0, 2.0), (2.0, 1.5), (2.0, 2.0)]:
-    U0 = 2.0 + (Lz_di ** 2) * (Theta_i - 1.0)
-    nu = 0.5 * (np.sqrt(1.0 + 4.0 * U0) - 1.0)
-    I2n = I_2nu(nu)
-    mu_wkb = 2.0 * nu * np.sqrt(I2n) / J_nu_int(0.0, nu)
-    mu_c = brentq(lambda m: (m ** 2) * (J_nu_int(m, nu) ** 2) / (4.0 * I2n) - nu ** 2, 0.5, 10.0)
-    assert mu_c > mu_wkb
-    print(f"  L_z/d_i={Lz_di:.1f}, Theta_i={Theta_i:.1f} (nu={nu:.4f}): exact mu_c={mu_c:.4f}, WKB={mu_wkb:.4f} (curvature relaxation +{(mu_c/mu_wkb - 1)*100:.1f}%)")
-
-
-def solve_hump_fem_eig(h, L_h, Bz0_B0, nu, Xmax=7.0, M=160):
-    J0 = J_nu_int(0.0, nu)
-    Gamma0 = (J0 ** 2 / (4.0 * I_2nu(nu))) / (Bz0_B0 ** 2)
+def solve_iso_hump_fem_eig(h, L_h, Bz0_B0, Xmax=7.0, M=160):
+    """Exact 1D self-adjoint Sturm-Liouville FEM for isotropic (Theta_i=1, nu=1) B_z(x)-hump."""
+    Gamma0 = ((np.pi ** 2) / 32.0) / (Bz0_B0 ** 2)
     Lc = 0.5 * L_h
     alpha = np.arcsinh(Xmax / Lc)
     s = np.linspace(-1.0, 1.0, M + 2)
@@ -954,7 +947,7 @@ def solve_hump_fem_eig(h, L_h, Bz0_B0, nu, Xmax=7.0, M=160):
             dNvals = np.array([-1.0 / h_e, 1.0 / h_e])
             Ap = fpg * Nvals + fg * dNvals
             A_v = fg * Nvals
-            Ke += w * (np.outer(Ap, Ap) - (nu ** 2) * np.outer(A_v, A_v) + Gamma0 * np.outer(dNvals, dNvals))
+            Ke += w * (np.outer(Ap, Ap) - np.outer(A_v, A_v) + Gamma0 * np.outer(dNvals, dNvals))
             Me += w * np.outer(A_v, A_v)
         nodes = [e - 1, e]
         for a in range(2):
@@ -967,21 +960,21 @@ def solve_hump_fem_eig(h, L_h, Bz0_B0, nu, Xmax=7.0, M=160):
     return float(eigh(K, MM, eigvals_only=True, subset_by_index=[0, 0])[0])
 
 
-def h_crit_rayleigh_ritz(L_h, Bz0_B0, nu, Xmax=7.0):
-    J0 = J_nu_int(0.0, nu)
-    Gamma0 = (J0 ** 2 / (4.0 * I_2nu(nu))) / (Bz0_B0 ** 2)
+def h_crit_iso_rr(L_h, Bz0_B0, Xmax=7.0):
+    """Closed-form quadratic Rayleigh-Ritz upper bound at Theta_i = 1 (nu = 1)."""
+    Gamma0 = ((np.pi ** 2) / 32.0) / (Bz0_B0 ** 2)
     k0 = np.pi / (2.0 * Xmax)
-    c0 = Xmax * ((1.0 + Gamma0) * (k0 ** 2) - nu ** 2)
+    c0 = Xmax * ((1.0 + Gamma0) * (k0 ** 2) - 1.0)
 
     def ic1(x):
         g = 1.0 / np.cosh(x / L_h) ** 2; gp = -2.0 * g * np.tanh(x / L_h) / L_h
         psi = np.cos(k0 * x); psip = -k0 * np.sin(k0 * x)
-        return 2.0 * (psip * (gp * psi + g * psip) - (nu ** 2) * g * psi ** 2)
+        return 2.0 * (psip * (gp * psi + g * psip) - g * psi ** 2)
 
     def ic2(x):
         g = 1.0 / np.cosh(x / L_h) ** 2; gp = -2.0 * g * np.tanh(x / L_h) / L_h
         psi = np.cos(k0 * x); psip = -k0 * np.sin(k0 * x)
-        return (gp * psi + g * psip) ** 2 - (nu ** 2) * (g ** 2) * psi ** 2
+        return (gp * psi + g * psip) ** 2 - (g ** 2) * psi ** 2
 
     c1 = 2.0 * quad(ic1, 0.0, Xmax, limit=200)[0]
     c2 = 2.0 * quad(ic2, 0.0, Xmax, limit=200)[0]
@@ -990,16 +983,408 @@ def h_crit_rayleigh_ritz(L_h, Bz0_B0, nu, Xmax=7.0):
     return float(min(roots))
 
 
-print("\n[Check 4.3] Exact Sturm-Liouville FEM vs. Closed-Form Rayleigh-Ritz B_z-Hump Threshold (Bz0/B0=0.1, Xmax=7 L_z):")
-for Theta_i in [0.8, 1.0, 1.3, 1.6]:
-    nu = 0.5 * (np.sqrt(1.0 + 4.0 * (2.0 + (Theta_i - 1.0))) - 1.0)
-    row = f"  Theta_i={Theta_i:.1f} (nu={nu:.3f}):"
+print("\n[Check 4.2a] Exact Isotropic (Theta_i = 1) Magnetotail Uniform-Bz Cutoff & Bz(x)-Hump Stability:")
+mu_wkb_iso = 4.0 * np.sqrt(2.0) / np.pi
+mu_c_iso = brentq(lambda m: (m ** 2) * (J1_int(m) ** 2) / 8.0 - 1.0, 0.5, 5.0, xtol=1e-10)
+assert abs(mu_wkb_iso - 1.8006326) < 1e-5 and abs(mu_c_iso - 2.19788) < 1e-4
+print(f"  Uniform B_z (Theta_i=1, nu=1): exact mu_c={mu_c_iso:.4f}, WKB={mu_wkb_iso:.4f} (curvature relaxation +{(mu_c_iso/mu_wkb_iso - 1)*100:.1f}%)")
+row_iso = "  B_z-hump (Theta_i=1, Bz0/B0=0.1, Xmax=7 L_z):"
+h_iso_fem = {}
+for L_h in [1.0, 2.0, 3.0]:
+    hf = brentq(lambda hh: solve_iso_hump_fem_eig(hh, L_h, 0.1, Xmax=7.0, M=160), 0.0, 10.0, xtol=1e-5)
+    hv = h_crit_iso_rr(L_h, 0.1, Xmax=7.0)
+    h_iso_fem[L_h] = hf
+    assert hv >= hf and (hv / hf) < 1.025
+    row_iso += f"  L_h={L_h:.0f}: FEM={hf:.3f}, RR={hv:.3f} ({hv/hf:.3f}x)"
+print(row_iso)
+
+
+# Check 4.2b: Exact Unmagnetized Straight-Orbit Bi-Maxwellian Anisotropy Correction
+print("\n[Check 4.2b] First-Principles Unmagnetized Straight-Orbit Nonlocal Anisotropy Correction:")
+# (1) Verify exact 2D static velocity-space integral I(kx, kz; Theta_i) = kx^2 / (kx^2 + Theta_i kz^2)
+max_I_err = 0.0
+for kx_t, kz_t, Th_t in [(0.2, 1.0, 1.5), (1.0, 1.0, 2.0), (5.0, 1.0, 1.3), (0.2, 1.0, 0.7)]:
+    I_ana = (kx_t ** 2) / (kx_t ** 2 + Th_t * kz_t ** 2)
+    az_ax = kz_t * np.sqrt(Th_t) / kx_t
+    # Integrate over u_z numerically using adaptive quad and exact Faddeeva Z(w) over u_x:
+    def iz_integrand(uz):
+        w = -az_ax * uz / np.sqrt(2.0)
+        Z = 1j * np.sqrt(np.pi) * wofz(w)
+        return (np.exp(-0.5 * uz ** 2) / np.sqrt(2.0 * np.pi)) * float((1.0 + w * Z).real)
+    I_num = 2.0 * quad(iz_integrand, 0.0, 12.0, epsabs=1e-13, epsrel=1e-13, limit=200)[0]
+    err_I = abs(I_num - I_ana)
+    max_I_err = max(max_I_err, err_I)
+    assert err_I < 1e-11, f"Straight-orbit integral mismatch: {I_num} vs {I_ana}"
+print(f"  (1) Verified exact static straight-orbit integral I(kx,kz;Th) = kx^2/(kx^2 + Th*kz^2) across 4 cases (max_err={max_I_err:.2e}).")
+
+
+def G_sym_exact(kx, Th):
+    """Exact 1D Fourier projection of sech(z) K(kx,kz;Th) sech(z) onto chi_0=sech(z), divided by I_2=2."""
+    if kx <= 0.0:
+        return 0.0
+    def integrand(kz):
+        ft = 2.0 if kz < 1e-7 else (np.pi * kz / np.sinh(0.5 * np.pi * kz))
+        return (ft ** 2) * (kx ** 2 / (kx ** 2 + Th * kz ** 2))
+    return float(quad(integrand, 0.0, 35.0, limit=200)[0] / (2.0 * np.pi))
+
+
+def straight_orbit_z_eig(kx, Lz_di, Th, Z=18.0, N=144):
+    """Exact nonlocal straight-orbit z-eigenproblem: (-d^2/dz^2 - 2 sech^2 - (Lz/di)^2(Th-1) sech K sech) chi = lam0 chi."""
+    dz = 2.0 * Z / N
+    z = -Z + dz * np.arange(N)
+    kz = 2.0 * np.pi * np.fft.fftfreq(N, d=dz)
+    K_kz = (kx ** 2) / (kx ** 2 + Th * kz ** 2) if kx > 0.0 else np.zeros_like(kz)
+    U = np.exp(-1j * np.outer(kz, z)) / np.sqrt(N)
+    Udag = U.conj().T
+    T_mat = ((Udag * (kz ** 2)) @ U).real
+    sech = 1.0 / np.cosh(z)
+    K_op = ((Udag * K_kz) @ U).real
+    H = T_mat - 2.0 * np.diag(sech ** 2) - (Lz_di ** 2) * (Th - 1.0) * (np.diag(sech) @ K_op @ np.diag(sech))
+    H = 0.5 * (H + H.T)
+    vals, vecs = eigh(H, subset_by_index=[0, 0])
+    lam0 = float(vals[0])
+    chi = vecs[:, 0]
+    i_mid = np.argmin(np.abs(z))
+    if chi[i_mid] < 0.0:
+        chi = -chi
+    chi = chi / chi[i_mid]
+    I_chi = float(np.sum(chi ** 2) * dz)
+    return lam0, I_chi, z, dz, chi
+
+
+def J_chi_grid(mu, z, dz, chi):
+    lnc = np.abs(z) + np.log(0.5 * (1.0 + np.exp(-2.0 * np.abs(z))))
+    s2 = 1.0 / np.cosh(np.clip(z, -300.0, 300.0)) ** 2
+    return float(np.sum(np.cos(mu * lnc) * s2 * chi) * dz)
+
+
+# (2) Small-kx linear vanishing of straight-orbit drive vs naive local Eq. (4.9)
+print("  (2) Nonlocal straight-orbit nu_eff(kx*Lz) at Lz/di0=1.0, Theta_i=1.5 (naive local: nu=1.1583, nu^2=1.3417; isotropic: 1.0000):")
+for kx_s in [0.05, 0.10, 0.20, 0.50, 1.00, 5.00]:
+    lam_s, _, _, _, _ = straight_orbit_z_eig(kx_s, 1.0, 1.5, Z=20.0, N=192)
+    gs_val = G_sym_exact(kx_s, 1.5)
+    print(f"      kx*Lz={kx_s:4.2f}: nu_eff={np.sqrt(-lam_s):.5f}, nu_eff^2={-lam_s:.5f} (shift={-lam_s-1.0:+.5f}), G_sym={gs_val:.5f} [small-kx asymp={kx_s/np.sqrt(1.5):.5f}]")
+assert abs(G_sym_exact(0.01, 1.5) / (0.01 / np.sqrt(1.5)) - 1.0) < 0.01
+
+# (3) Recomputed straight-orbit uniform-Bz cutoff mu_c(Bz0/B0, Lz/di0, Theta_i)
+print("  (3) Recomputed uniform-Bz straight-orbit mu_c (solving kx^2 + lam0(kx) + J^2*mu^2/(4*I) = 0, kx=mu*Bz0/B0):")
+for Bz0_B0 in [0.02, 0.05, 0.10]:
+    row_m = f"      Bz0/B0={Bz0_B0:.2f}:"
+    for Lz_di, Th in [(1.0, 1.0), (1.0, 1.3), (1.0, 1.6), (1.0, 2.0), (2.0, 2.0)]:
+        def W_mu_st(mu):
+            kx = mu * Bz0_B0
+            lam0, I_chi, z, dz, chi = straight_orbit_z_eig(kx, Lz_di, Th, Z=18.0, N=128)
+            Jv = J_chi_grid(mu, z, dz, chi)
+            return kx ** 2 + lam0 + (Jv ** 2 / (4.0 * I_chi)) * (mu ** 2)
+        mc = brentq(W_mu_st, 0.3, 10.0, xtol=1e-4)
+        row_m += f"  ({Lz_di:.0f},{Th:.1f})->{mc:.4f}"
+    print(row_m)
+
+# (4) Recomputed 1D-projected nonlocal straight-orbit Bz(x)-hump h_crit (spectral + 1-mode RR bound)
+def solve_straight_hump_spec_rr(L_h, Bz0_B0, Lz_di, Th, Xmax=7.0, Mx=64):
+    Gamma0 = ((np.pi ** 2) / 32.0) / (Bz0_B0 ** 2)
+    km = (np.arange(Mx) + 0.5) * np.pi / Xmax
+    Gvals = np.array([G_sym_exact(k, Th) for k in km])
+    nx_q = max(180, 4 * Mx)
+    xq, wx = np.polynomial.legendre.leggauss(nx_q)
+    xq = 0.5 * Xmax * (xq + 1.0); wx = 0.5 * Xmax * wx
+    Phix = np.cos(np.outer(xq, km)) / np.sqrt(Xmax)
+    dPhix = -np.sin(np.outer(xq, km)) * (km / np.sqrt(Xmax))
+    gx = 1.0 / np.cosh(xq / L_h) ** 2
+    gpx = -2.0 * (1.0 / L_h) * gx * np.tanh(xq / L_h)
+    pref = (Lz_di ** 2) * (Th - 1.0)
+
+    def eig_of_h(h):
+        fx = 1.0 + h * gx; fpx = h * gpx
+        Ax = fx[:, None] * Phix; dAx = fpx[:, None] * Phix + fx[:, None] * dPhix
+        M_f2 = 2.0 * (Ax.T * wx) @ Ax
+        K_f2 = 2.0 * (dAx.T * wx) @ dAx
+        P_f = 2.0 * (Phix.T * wx) @ Ax
+        H = K_f2 - M_f2 + Gamma0 * np.diag(km ** 2) - pref * ((P_f.T * Gvals) @ P_f)
+        H = 0.5 * (H + H.T); M_f2 = 0.5 * (M_f2 + M_f2.T)
+        return float(eigh(H, M_f2, eigvals_only=True, subset_by_index=[0, 0])[0])
+
+    h_spec = brentq(eig_of_h, 0.0, 10.0, xtol=1e-5)
+    phi0 = Phix[:, 0]; dphi0 = dPhix[:, 0]
+    b_m = 2.0 * (Phix.T @ (wx * gx * phi0))
+    c0 = (1.0 + Gamma0) * (km[0] ** 2) - 1.0 - pref * Gvals[0]
+    c1 = 2.0 * (2.0 * np.sum(wx * (dphi0 * (gpx * phi0 + gx * dphi0) - gx * phi0 ** 2))) - 2.0 * pref * Gvals[0] * b_m[0]
+    c2 = 2.0 * np.sum(wx * ((gpx * phi0 + gx * dphi0) ** 2 - (gx ** 2) * phi0 ** 2)) - pref * float(np.sum(Gvals * (b_m ** 2)))
+    disc = c1 ** 2 - 4.0 * c2 * c0
+    roots = [r for r in [(-c1 - np.sqrt(disc)) / (2.0 * c2), (-c1 + np.sqrt(disc)) / (2.0 * c2)] if r > 0.0]
+    return h_spec, float(min(roots))
+
+
+print("  (4) Recomputed 1D-projected straight-orbit Bz(x)-hump h_crit (Lz/di0=1.0, Bz0/B0=0.1, Xmax=7 L_z):")
+h_spec_iso = {L_h: solve_straight_hump_spec_rr(L_h, 0.1, 1.0, 1.0, Xmax=7.0, Mx=64)[0] for L_h in [1.0, 2.0, 3.0]}
+for Th in [0.8, 1.0, 1.3, 1.6, 2.0]:
+    row_h = f"      Theta_i={Th:.1f}:"
     for L_h in [1.0, 2.0, 3.0]:
-        hf = brentq(lambda hh: solve_hump_fem_eig(hh, L_h, 0.1, nu, Xmax=7.0, M=160), 0.0, 20.0, xtol=1e-4)
-        hv = h_crit_rayleigh_ritz(L_h, 0.1, nu, Xmax=7.0)
-        assert hv >= hf and (hv / hf) < 1.035
-        row += f"  L_h={L_h:.0f}: FEM={hf:.3f}, RR={hv:.3f} ({hv/hf:.3f}x)"
-    print(row)
+        hs, hrr = solve_straight_hump_spec_rr(L_h, 0.1, 1.0, Th, Xmax=7.0, Mx=64)
+        assert hrr >= hs and (hrr / hs) < 1.026
+        if Th == 1.0:
+            assert abs(hs - h_iso_fem[L_h]) < 1e-3
+        pct = (hs / h_spec_iso[L_h] - 1.0) * 100.0
+        row_h += f"  Lh={L_h:.0f}: {hs:.3f} ({pct:+5.1f}%, RR={hrr:.3f})"
+    print(row_h)
+
+print("  (5) Stretched-tail vanishing of straight-orbit shift (Xmax=0.7*B0/Bz0, Lh=0.2*B0/Bz0, Lz/di0=1.0):")
+for Bz0_B0 in [0.10, 0.05, 0.02]:
+    Xmax_s = 0.7 / Bz0_B0; Lh_s = 0.2 / Bz0_B0
+    h10, _ = solve_straight_hump_spec_rr(Lh_s, Bz0_B0, 1.0, 1.0, Xmax=Xmax_s, Mx=64)
+    h13, _ = solve_straight_hump_spec_rr(Lh_s, Bz0_B0, 1.0, 1.3, Xmax=Xmax_s, Mx=64)
+    h16, _ = solve_straight_hump_spec_rr(Lh_s, Bz0_B0, 1.0, 1.6, Xmax=Xmax_s, Mx=64)
+    print(f"      Bz0/B0={Bz0_B0:.2f} (Xmax={Xmax_s:4.1f}, Lh={Lh_s:4.1f}): h(1.0)={h10:.4f} | h(1.3)={h13:.4f} ({(h13/h10-1)*100:+.1f}%) | h(1.6)={h16:.4f} ({(h16/h10-1)*100:+.1f}%)")
+
+
+# Check 4.2c: Exact 1D (Bz = 0) Bounded-Orbit Bi-Maxwellian Harris-Sheet Kinetic Energy Principle
+def build_exact_bounded_orbit_fem(eps_i, Zmax=16.0, K=40, n_v=26, n_p=26, n_orb=24, neumann=False, n_harm=0, kx=0.0, Th_harm=1.5):
+    """
+    Exact 1D (B_z = 0) bi-Maxwellian Harris-sheet Vlasov-Maxwell bounded-orbit FEM on [0, Zmax].
+    Integrates over ALL exact crossing (meandering/Speiser) and non-crossing (magnetized) orbits
+    in B_x(z) = B_0 tanh(z/L_z), returning M_vv, M_v1, M_11 (n=0) and optional M_vv_harm (n!=0).
+    """
+    Lc = min(0.45, max(0.02, 0.65 * np.sqrt(eps_i)))
+    alpha = np.arcsinh(Zmax / Lc)
+    s_grid = np.linspace(0.0, 1.0, K + 1)
+    zg = Lc * np.sinh(alpha * s_grid)
+    M = (K + 1) if neumann else K
+
+    def eval_hats(z_arr):
+        out = np.zeros((len(z_arr), M))
+        idx = np.searchsorted(zg, z_arr, side="right") - 1
+        idx = np.clip(idx, 0, K - 1)
+        dz_e = zg[idx + 1] - zg[idx]
+        t = np.clip((z_arr - zg[idx]) / dz_e, 0.0, 1.0)
+        rows = np.arange(len(z_arr))
+        mask = z_arr <= Zmax if neumann else (z_arr < Zmax)
+        out[rows[mask], idx[mask]] = 1.0 - t[mask]
+        m2 = mask & (idx + 1 < M)
+        out[rows[m2], idx[m2] + 1] = t[m2]
+        if neumann:
+            out[rows[~mask], K] = 1.0
+        return out
+
+    K_grad = np.zeros((M, M)); M_mass = np.zeros((M, M)); M_sech2 = np.zeros((M, M))
+    gp, gw = np.polynomial.legendre.leggauss(4)
+    for e in range(K):
+        za, zb = zg[e], zg[e + 1]; h = zb - za
+        zq = 0.5 * (za + zb) + 0.5 * h * gp; wq = 0.5 * h * gw
+        Nv = [0.5 * (1.0 - gp), 0.5 * (1.0 + gp)]
+        dNv = [-1.0 / h, 1.0 / h]
+        s2 = 1.0 / np.cosh(zq) ** 2
+        for a in range(2):
+            ia = e + a
+            if ia >= M:
+                continue
+            for b in range(2):
+                ib = e + b
+                if ib >= M:
+                    continue
+                K_grad[ia, ib] += 2.0 * np.sum(wq * dNv[a] * dNv[b])
+                M_mass[ia, ib] += 2.0 * np.sum(wq * Nv[a] * Nv[b])
+                M_sech2[ia, ib] += 2.0 * np.sum(wq * s2 * Nv[a] * Nv[b])
+
+    M_vv = np.zeros((M, M)); M_v1 = np.zeros((M, M)); M_11 = np.zeros((M, M))
+    M_vv_harm = np.zeros((M, M))
+    phi_q, w_phi = np.polynomial.legendre.leggauss(n_orb)
+    phi_q = 0.25 * np.pi * (phi_q + 1.0); w_phi = 0.25 * np.pi * w_phi; s_phi = np.sin(phi_q)
+    th_q, w_th = np.polynomial.legendre.leggauss(n_orb)
+    th_q = 0.5 * np.pi * (th_q + 1.0); w_th = 0.5 * np.pi * w_th; c_th = np.cos(th_q)
+
+    v_max = 7.5 + 2.5 * eps_i
+    vs, wv = np.polynomial.legendre.leggauss(n_v)
+    vs = 0.5 * v_max * (vs + 1.0); wv = 0.5 * v_max * wv
+    us, wu = np.polynomial.legendre.leggauss(n_p)
+    xs, wx = np.polynomial.legendre.leggauss(n_p)
+    ts = 25.0 * (0.5 * (xs + 1.0)) ** 2; wt = 25.0 * 0.5 * (xs + 1.0) * wx
+
+    v_par = 1.0 / np.sqrt(Th_harm)
+
+    def Lambda_n_val(n_idx, Omega_b):
+        if kx <= 1e-12:
+            return 0.0
+        zeta = abs(n_idx) * Omega_b / (np.sqrt(2.0) * kx * v_par)
+        if zeta > 30.0:
+            return -0.5 / (zeta ** 2) - 0.75 / (zeta ** 4)
+        Zval = 1j * np.sqrt(np.pi) * wofz(zeta)
+        return float((1.0 + zeta * Zval).real)
+
+    norm_tot = 0.0
+    for iv, v in enumerate(vs):
+        for iu, u in enumerate(us):
+            p = v * u
+            Lmax = eps_i * (v - p); L = Lmax * (s_phi ** 2)
+            em1 = np.expm1(L); ch = 1.0 + em1; sh = np.sqrt(em1 * (2.0 + em1))
+            z = np.arcsinh(sh); thz = sh / ch
+            ratio = np.where(L > 1e-12, s_phi / thz, 1.0 / np.sqrt(2.0 * Lmax))
+            denom = np.sqrt((v - p) * ((v + p) + (v - p) * (s_phi ** 2)))
+            dt = w_phi * (2.0 * eps_i * (v - p) * ratio / denom)
+            Tq = np.sum(dt); vy = p + (v - p) * (s_phi ** 2)
+            H_vals = eval_hats(z)
+            avg_B = (dt @ H_vals) / Tq; avg_vyB = ((dt * vy) @ H_vals) / Tq
+            f0 = (1.0 / (2.0 * np.pi)) * np.exp(-0.5 * (v ** 2 - 4.0 * eps_i * p + 4.0 * eps_i ** 2))
+            wt_orb = wv[iv] * wu[iu] * (v * v) * (4.0 * Tq) * f0
+            norm_tot += wt_orb
+            M_vv += wt_orb * np.outer(avg_vyB, avg_vyB)
+            M_v1 += wt_orb * np.outer(avg_vyB, avg_B)
+            M_11 += wt_orb * np.outer(avg_B, avg_B)
+            if n_harm > 0 and kx > 0.0:
+                t_cum = np.cumsum(dt) - 0.5 * dt
+                Omega_eff = np.pi / Tq
+                for m in range(1, n_harm + 1):
+                    cm = ((dt * vy * np.cos(m * Omega_eff * t_cum)) @ H_vals) / Tq
+                    M_vv_harm += wt_orb * (2.0 * Lambda_n_val(m, Omega_eff)) * np.outer(cm, cm)
+        for it, t in enumerate(ts):
+            p = -v - t / (2.0 * eps_i); vy = v * c_th; L = eps_i * (vy - p)
+            em1 = np.expm1(L); ch = 1.0 + em1; sh = np.sqrt(em1 * (2.0 + em1))
+            z = np.arcsinh(sh); thz = sh / ch
+            dt = w_th * (eps_i / thz); Thalf = np.sum(dt)
+            H_vals = eval_hats(z)
+            avg_B = (dt @ H_vals) / Thalf; avg_vyB = ((dt * vy) @ H_vals) / Thalf
+            f0 = (1.0 / (2.0 * np.pi)) * np.exp(-0.5 * (v ** 2 - 4.0 * eps_i * p + 4.0 * eps_i ** 2))
+            wt_orb = wv[iv] * wt[it] * (v / (2.0 * eps_i)) * (4.0 * Thalf) * f0
+            norm_tot += wt_orb
+            M_vv += wt_orb * np.outer(avg_vyB, avg_vyB)
+            M_v1 += wt_orb * np.outer(avg_vyB, avg_B)
+            M_11 += wt_orb * np.outer(avg_B, avg_B)
+            if n_harm > 0 and kx > 0.0:
+                t_cum = np.cumsum(dt) - 0.5 * dt
+                Omega_eff = np.pi / Thalf
+                for m in range(1, n_harm + 1):
+                    cm = ((dt * vy * np.cos(m * Omega_eff * t_cum)) @ H_vals) / Thalf
+                    M_vv_harm += wt_orb * (2.0 * Lambda_n_val(m, Omega_eff)) * np.outer(cm, cm)
+    return zg, K_grad, M_mass, M_sech2, M_vv, M_v1, M_11, M_vv_harm, norm_tot
+
+
+def solve_scalefree_Cstab(Xi_max=20.0, K=56, n_v=30, n_p=30, n_orb=26):
+    """Exact scale-free meandering-layer stabilization eigenvalue Lambda_stab & C_stab = sqrt(2)*Lambda_stab."""
+    Lc = 1.5
+    alpha = np.arcsinh(Xi_max / Lc)
+    s_grid = np.linspace(0.0, 1.0, K + 1)
+    xg = Lc * np.sinh(alpha * s_grid)
+    M = K + 1
+
+    def eval_hats(x_arr):
+        out = np.zeros((len(x_arr), M))
+        idx = np.searchsorted(xg, x_arr, side="right") - 1
+        idx = np.clip(idx, 0, K - 1)
+        dx = xg[idx + 1] - xg[idx]
+        t = np.clip((x_arr - xg[idx]) / dx, 0.0, 1.0)
+        rows = np.arange(len(x_arr))
+        mask = x_arr <= Xi_max
+        out[rows[mask], idx[mask]] = 1.0 - t[mask]
+        out[rows[mask], idx[mask] + 1] = t[mask]
+        out[rows[~mask], K] = 1.0
+        return out
+
+    K_robin = np.zeros((M, M))
+    for e in range(K):
+        h = xg[e + 1] - xg[e]
+        dNv = [-1.0 / h, 1.0 / h]
+        for a in range(2):
+            for b in range(2):
+                K_robin[e + a, e + b] += 2.0 * h * dNv[a] * dNv[b]
+    K_robin[K, K] -= 2.0 / Xi_max
+
+    M_vv = np.zeros((M, M))
+    phi_q, w_phi = np.polynomial.legendre.leggauss(n_orb)
+    phi_q = 0.25 * np.pi * (phi_q + 1.0); w_phi = 0.25 * np.pi * w_phi; s_phi = np.sin(phi_q)
+    th_q, w_th = np.polynomial.legendre.leggauss(n_orb)
+    th_q = 0.5 * np.pi * (th_q + 1.0); w_th = 0.5 * np.pi * w_th; c_th = np.cos(th_q)
+
+    vs, wv = np.polynomial.legendre.leggauss(n_v)
+    vs = 0.5 * 7.5 * (vs + 1.0); wv = 0.5 * 7.5 * wv
+    us, wu = np.polynomial.legendre.leggauss(n_p)
+    ys, wy = np.polynomial.legendre.leggauss(n_p)
+    ys = 0.5 * Xi_max * (ys + 1.0); wy = 0.5 * Xi_max * wy
+
+    for iv, v in enumerate(vs):
+        f0 = (1.0 / (2.0 * np.pi)) * np.exp(-0.5 * v ** 2)
+        for iu, u in enumerate(us):
+            p = v * u
+            xi = np.sqrt(2.0 * (v - p)) * s_phi
+            dt = w_phi * np.sqrt(2.0) / np.sqrt((v + p) + (v - p) * (s_phi ** 2))
+            Tq = np.sum(dt); vy = p + (v - p) * (s_phi ** 2)
+            avg_vyB = ((dt * vy) @ eval_hats(xi)) / Tq
+            M_vv += (wv[iv] * wu[iu] * (v * v) * (4.0 * Tq) * f0) * np.outer(avg_vyB, avg_vyB)
+        for iy, y in enumerate(ys):
+            p = -v - 0.5 * (y ** 2); vy = v * c_th
+            xi = np.sqrt(2.0 * (vy - p)); dt = w_th / xi; Thalf = np.sum(dt)
+            avg_vyB = ((dt * vy) @ eval_hats(xi)) / Thalf
+            M_vv += (wv[iv] * wy[iy] * (v * y) * (4.0 * Thalf) * f0) * np.outer(avg_vyB, avg_vyB)
+
+    lam_stab = brentq(lambda L: float(eigh(K_robin + L * M_vv, eigvals_only=True, subset_by_index=[0, 0])[0]), 0.1, 5.0, xtol=1e-7)
+    return lam_stab, np.sqrt(2.0) * lam_stab
+
+
+print("\n[Check 4.2c] Exact 1D (Bz=0) Bounded-Orbit Bi-Maxwellian Harris-Sheet Kinetic Energy Principle:")
+# (1) Recomputed nu_eff^orb(Theta_i, Lz/di0, tau) with exact quasineutrality phi_1 vs naive Eq. (4.9)
+print("  (1) Exact n=0 bounded-orbit nu_eff^orb (with exact quasineutrality phi_1) vs. withdrawn naive Eq. (4.9):")
+for tau in [1.0, 5.0]:
+    beta_i = tau / (1.0 + tau)
+    for Lz_di in [1.0, 2.0, 5.0]:
+        eps_i = np.sqrt(beta_i / 2.0) / Lz_di
+        _, Kg, Mm, Ms2, Mvv, Mv1, M11, _, ntot = build_exact_bounded_orbit_fem(eps_i, Zmax=14.0, K=36, n_v=24, n_p=24, n_orb=22)
+        assert abs(ntot - 2.0) < 5e-4, f"Phase-space norm error: {ntot}"
+        row_b = f"      tau={tau:.0f}, Lz/di0={Lz_di:.0f} (eps_i={eps_i:.4f}, norm={ntot:.5f}):"
+        for Th in [0.8, 1.0, 1.3, 1.6, 2.0]:
+            dTh = Th - 1.0
+            Q_phi = (1.0 + tau) * Ms2 + dTh * M11 + 1e-12 * Mm
+            M_eff = dTh * Mvv - (dTh ** 2) * (Mv1 @ np.linalg.solve(Q_phi, Mv1.T))
+            H = Kg - 2.0 * Ms2 - (Lz_di ** 2) * M_eff
+            lam0 = float(eigh(0.5 * (H + H.T), Mm, eigvals_only=True, subset_by_index=[0, 0])[0])
+            nu_eff = np.sqrt(max(0.0, -lam0))
+            if Th == 1.0:
+                assert abs(nu_eff - 1.0) < 1e-3
+            row_b += f"  Th={Th:.1f}->{nu_eff:.4f}"
+        print(row_b)
+
+# (2) Verify n != 0 bounce/gyro harmonics are negligible at small kx*Lz
+print("  (2) Exact n != 0 bounce/gyro harmonic shift at Lz/di0=1.0, tau=5.0, Theta_i=1.5:")
+eps_h = np.sqrt((5.0 / 6.0) / 2.0) / 1.0
+for kx_h in [0.05, 0.20, 1.00, 2.00]:
+    _, Kg, Mm, Ms2, Mvv, Mv1, M11, Mvv_h, _ = build_exact_bounded_orbit_fem(
+        eps_h, Zmax=12.0, K=30, n_v=22, n_p=22, n_orb=22, n_harm=4, kx=kx_h, Th_harm=1.5
+    )
+    dTh = 0.5
+    Q_phi = 6.0 * Ms2 + dTh * M11 + 1e-12 * Mm
+    M_eff0 = dTh * Mvv - (dTh ** 2) * (Mv1 @ np.linalg.solve(Q_phi, Mv1.T))
+    H0 = Kg - 2.0 * Ms2 - M_eff0
+    Hf = H0 - dTh * Mvv_h
+    l0 = float(eigh(0.5 * (H0 + H0.T), Mm, eigvals_only=True, subset_by_index=[0, 0])[0])
+    lf = float(eigh(0.5 * (Hf + Hf.T), Mm, eigvals_only=True, subset_by_index=[0, 0])[0])
+    rel_h = abs((-lf) - (-l0)) / (-l0)
+    assert rel_h < 3e-3
+    print(f"      kx*Lz={kx_h:4.2f}: nu_eff^2(n=0)={-l0:.5f}, nu_eff^2(n<=4)={-lf:.5f} (shift {((-lf)-(-l0))/(-l0)*100:+.3f}%)")
+
+# (3) Exact thick-sheet stabilization threshold vs Quest, Karimabadi & Daughton (2010) (0.6*sqrt(pi) = 1.0635)
+print("  (3) Exact thick-sheet stabilization law 1 - Theta_i^crit = C_stab*(1 + T_e/T_iperp)*(rho_Li/L_z):")
+for tau in [1.0, 5.0]:
+    beta_i = tau / (1.0 + tau)
+    row_s = f"      tau={tau:.0f}:"
+    for Lz_di in [3.0, 6.0, 12.0, 20.0]:
+        eps_i = np.sqrt(beta_i / 2.0) / Lz_di
+        _, Kg, Mm, Ms2, Mvv, Mv1, M11, _, _ = build_exact_bounded_orbit_fem(eps_i, Zmax=16.0, K=44, n_v=26, n_p=26, n_orb=24, neumann=True)
+        def lam_Th(Th):
+            dTh = Th - 1.0
+            Q_phi = (1.0 + tau) * Ms2 + dTh * M11 + 1e-12 * Mm
+            M_eff = dTh * Mvv - (dTh ** 2) * (Mv1 @ np.linalg.solve(Q_phi, Mv1.T))
+            H = Kg - 2.0 * Ms2 - (Lz_di ** 2) * M_eff
+            return float(eigh(0.5 * (H + H.T), Mm, eigvals_only=True, subset_by_index=[0, 0])[0])
+        Th_c = brentq(lam_Th, 0.05, 0.99999, xtol=1e-6)
+        rhoLi_Lz = np.sqrt(2.0) * eps_i
+        c_val = (1.0 - Th_c) / (rhoLi_Lz * (1.0 + 1.0 / tau))
+        row_s += f"  Lz/di={Lz_di:2.0f}->C={c_val:.4f} (Th_c={Th_c:.4f})"
+    print(row_s)
+lam_sf, C_stab_sf = solve_scalefree_Cstab(Xi_max=20.0, K=56, n_v=30, n_p=30, n_orb=26)
+C_quest = 0.6 * np.sqrt(np.pi)
+assert abs(C_stab_sf - C_quest) / C_quest < 0.02
+print(f"      Exact scale-free limit (eps_i -> 0): Lambda_stab={lam_sf:.6f}, C_stab=sqrt(2)*Lambda_stab={C_stab_sf:.5f} [Quest+2010: 0.6*sqrt(pi)={C_quest:.5f}, diff={(C_stab_sf/C_quest-1)*100:+.2f}%]")
+# Check finite-Bz ion demagnetization parameter k_x * rho_{iz,par} = mu * sqrt(2) * eps_i / sqrt(Theta_i)
+kx_rho_iz_1 = 2.1979 * np.sqrt(2.0) * np.sqrt((5.0 / 6.0) / 2.0)
+kx_rho_iz_2 = 2.1979 * np.sqrt(2.0) * np.sqrt((5.0 / 6.0) / 2.0) / 2.0
+print(f"      Finite-Bz Speiser turning check (tau=5, Theta_i=1, mu=2.198): k_x*rho_iz = {kx_rho_iz_1:.2f} (Lz/di0=1), {kx_rho_iz_2:.2f} (Lz/di0=2) [O(1) => full 2D Speiser orbits needed at Bz != 0]")
 
 
 # ==============================================================================

@@ -1,5 +1,5 @@
 ====================================================================================
-PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
+PC-000997 VERIFICATION SUITE (REV 2): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
 ====================================================================================
 
 [BLOCK 1] AME2020 Nuclear Energetics & Zero-EC Charge-Conservation Bound (Theorem 3)
@@ -8,9 +8,26 @@ PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
   X_C=0.70: q_Ni56=1.6765, q_Si=1.3023, q_IME=1.3626, q_Ca40=1.5010, q_58Ni=1.8219, q_56Fe=1.9060 foe/Msun
   4He     : q(He->Ca40)=2.8345, q(He->Ni56)=3.0100 foe/Msun
   Stable IGE (X_C=0.50, zero nu-loss): q_54Fe=1.7147, q_58Ni=1.7083, q_56Fe=1.7924, q_62Ni=1.7814 foe/Msun
-  Zero-EC ceiling (Theorem 3): M_58Ni/M_NSE <= (29/11)*X_22Ne = 0.0395 at X_22Ne=0.015 (Z=Z_sun)
-  SNR 3C 397 (Yamaguchi+2015, Ni/Fe in [0.11, 0.24]): M_58Ni/M_NSE in [0.0991, 0.1935] -> 2.51-4.89x solar-Z zero-EC ceiling
-  SN 2021aefx (DerKacy+2023, M_58Ni~0.06, M_NSE in [0.66, 0.76] Msun): M_58Ni/M_NSE in [0.0789, 0.0909] -> requires Z >= 2.00-2.30 Z_sun without EC
+
+  Theorem 3 zero-EC charge-conservation bound (Timmes, Brown, & Truran 2003, Eqs. 1, 2, 4, 5):
+    Uniformly mixed progenitor: M(58Ni)/M_NSE <= 29*eta_0 = (29/11)*X(22Ne) + (29/14)*X(56Fe) + 29*eta_other
+    Fiducial solar (X(22Ne)=0.015, X(56Fe)=0.0013): eta_0=0.001456 (Y_e,0=0.499272)
+      -> 29*eta(22Ne+56Fe) = 0.04224 [partial 22Ne term=0.03955 + inherited 56Fe term=0.00269]
+    Solar abundance compilation        Z_sol  X_22Ne  X_56Fe  29e_22  29e_56   22+56   other  29*eta0
+    Asplund+2009 photosphere          0.0134 0.01338 0.00120 0.03528 0.00248 0.03776 0.00111  0.03887
+    Asplund+2009 protosolar           0.0142 0.01422 0.00127 0.03749 0.00263 0.04012 0.00118  0.04130
+    Asplund+2021 photosphere          0.0139 0.01381 0.00110 0.03642 0.00228 0.03870 0.00114  0.03984
+    Asplund+2021 protosolar           0.0154 0.01532 0.00122 0.04039 0.00253 0.04292 0.00127  0.04419
+    Grevesse & Sauval 1998 phot       0.0169 0.01759 0.00119 0.04638 0.00247 0.04884 0.00124  0.05008
+    Anders & Grevesse 1989 (met Fe)   0.0188 0.02058 0.00117 0.05427 0.00243 0.05669 0.00120  0.05789
+    Anders & Grevesse 1989 (phot Fe)  0.0194 0.02057 0.00169 0.05423 0.00351 0.05774 0.00127  0.05901
+  SNR 3C 397 (Yamaguchi+2015, Ni/Fe in [0.11, 0.24]): M(58Ni)/M_NSE in [0.0991, 0.1935]
+    -> vs fiducial 22Ne+56Fe (0.0422): 2.35-4.58x
+    -> vs modern protosolar total (0.0413-0.0442): 2.24-4.69x (AG89 0.0579-0.0590: 1.68-3.34x)
+    -> incl. Table 1 Cr/Fe=0.027, Mn/Fe=0.025: M(58Ni)/M_IGE in [0.0947, 0.1858] (2.24-4.40x fiducial; 2.14-4.50x modern protosolar)
+  SN 2021aefx (DerKacy+2023, M_58Ni~0.06, M_NSE in [0.66, 0.76] Msun): M(58Ni)/M_NSE in [0.0789, 0.0909]
+    -> vs fiducial 22Ne+56Fe (0.0422): 1.87-2.15x
+    -> vs modern protosolar total (0.0413-0.0442): 1.79-2.20x (AG89 0.0579-0.0590: 1.34-1.57x)
 
 [BLOCK 2] TOV + Salpeter-Coulomb CO White Dwarf Structure (X_C=0.50)
   rho_c (g/cm3) M_b (Msun) R (1e8 cm) E_bind (foe) E_F,c (MeV)
@@ -35,8 +52,8 @@ PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
   Exact benchmarks: I_min(Riesz*)=0.106103 (1/3pi), I_unif=0.107430 (27/80pi), I_Gauss=0.119366 (3/8pi), I_exp=0.159155 (1/2pi), Phi(0)_min=0.143239 (9/20pi)
   Discrete spherical-shell Riesz-2 kernel check (Riesz*, N=180): 0.105974 (rel err 1.22e-03)
   Thm 1A (500 random 3D asymmetric clumpy ejecta): min I_mix = 0.119140 >= 0.106103
-  Thm 1B (exact finite-f_Ni): H(a) closed vs quad max err=2.22e-15; analytic domain f<=1/4 (dPsi/dwA>=+0.0972, L_1/4(1) gap=+0.005811); exact proof thresholds f_*=0.3084, f_tang=0.3268
-  Thm 1B verified across 250 random monotone profiles for f_Ni <= 0.308; at f_Ni=0.80, 2-sphere (0.113863) < uniform (0.113934), showing uniform optimality ends at large f_Ni.
+  Thm 1B (exact finite-f_Ni): H(a) closed vs quad max err=2.22e-15; analytic domain f<=1/4 (dPsi/dwA>=+0.0972, L_1/4(1) gap=+0.005811); exact proof thresholds f_*=0.30836 (dPsi/dwA>0 on [0,f) for f<=0.3083), f_tang=0.3268
+  Thm 1B verified across 250 random monotone profiles for f_Ni <= 0.3083; at f_Ni=0.70, 2-sphere (0.116994) < uniform (0.116996) and at f_Ni=0.80, 2-sphere (0.113863) < uniform (0.113934).
   Thm 1C central-hole bound (1-f_ec)(4-f_ec)/(12 pi) verified across 160 random monotone profiles.
   No upper bound from Thm 1: monotone core+halo (w=[0.75,0.25], R_ratio=0.15) at M_Ch,GR, M_Ni=1.00: I_inner=0.9763, t0=110.23 d (diverges as R_ratio -> 0)
 
@@ -132,8 +149,8 @@ PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
   M_Ch DDT vs. Blondin+2013/2017 & Sharon+2025 (DDC series, M_tot=1.41 Msun):
     DDC25 (pub): M_Ni=0.117, E=1.18, t0=54.60 d, I_eff=0.2672 | Ours(rtr=8.0e+06): M_Ni=0.180, E=0.943, t0=54.29 d, I=0.2245
     DDC20 (pub): M_Ni=0.300, E=1.38, t0=44.33 d, I_eff=0.2060 | Ours(rtr=1.3e+07): M_Ni=0.383, E=1.152, t0=44.53 d, I=0.1845
-    DDC15 (pub): M_Ni=0.510, E=1.47, t0=39.04 d, I_eff=0.1702 | Ours(rtr=2.0e+07): M_Ni=0.530, E=1.249, t0=41.05 d, I=0.1700
-    DDC10 (pub): M_Ni=0.620, E=1.48, t0=38.22 d, I_eff=0.1642 | Ours(rtr=2.5e+07): M_Ni=0.655, E=1.324, t0=38.71 d, I=0.1603
+    DDC15 (pub): M_Ni=0.510, E=1.47, t0=40.12 d, I_eff=0.1798 | Ours(rtr=2.0e+07): M_Ni=0.530, E=1.249, t0=41.05 d, I=0.1700
+    DDC10 (pub): M_Ni=0.620, E=1.48, t0=39.04 d, I_eff=0.1714 | Ours(rtr=2.5e+07): M_Ni=0.655, E=1.324, t0=38.71 d, I=0.1603
     DDC0  (pub): M_Ni=0.860, E=1.56, t0=36.87 d, I_eff=0.1611 | Ours(rtr=4.5e+07): M_Ni=0.850, E=1.435, t0=35.69 d, I=0.1477
   3D Pure Deflagrations (Fink+2014, arXiv:1308.3257 Table 1) vs. 1D Complete Detonation Floor:
     N1def  : M_ej=0.084, M_rem=1.320, M_Ni=0.0345, E_kin=0.0149 foe, v_rms=4.22e8 cm/s
@@ -147,25 +164,25 @@ PC-000997 VERIFICATION SUITE (REV 1): THERMONUCLEAR SUPERNOVA EXPLOSION REGIMES
   1D Sub-Ch He=0.05 (0.86->1.12 Msun)   : +0.5dlnM=+0.0697, -0.5dlnq=-0.0955, +0.5dlnI=+0.0009 => slope=-0.0249
   1D M_Ch DDT (M_Ni 0.15->0.66 Msun)    : +0.5dlnM=+0.0000, -0.5dlnq=-0.1428, +0.5dlnI=-0.1308 => slope=-0.2736
   1D CROSS-REGIME (91bg Sub-Ch->DDT)    : +0.5dlnM=+0.1316, -0.5dlnq=-0.0414, +0.5dlnI=+0.0123 => slope=+0.1025
-  Published DDC25->DDC10 (Blondin/SK25) : +0.5dlnM=+0.0000, -0.5dlnq=-0.0679, +0.5dlnI=-0.1460 => slope=-0.2139
+  Published DDC25->DDC10 (Blondin/SK25) : +0.5dlnM=+0.0000, -0.5dlnq=-0.0679, +0.5dlnI=-0.1332 => slope=-0.2012
   Published Sub-Ch (0.85->1.10 Msun) slopes: K20(Z=Zsun)=-0.0640, K20(Z=0)=-0.0487, Ours=-0.0469
-  Published cross-regime (K20 0.85 Msun -> DDC10): dln t0/dln M_Ni = +0.0644
+  Published cross-regime (K20 0.85 Msun -> DDC10): dln t0/dln M_Ni = +0.0774
 
   03fg-like M_Ch,GR=1.3819 Msun benchmarks at M_Ni=1.00 Msun (f_Ni=0.7237, |E_bind|=0.5471 foe):
     Thm 1A lower bound (only a lower bound, E_min=1.016 foe): t0 >= 36.34 d
     Prompt 1D M_Ch DDT hydro (rho_tr=1e8): M_Ni=0.985, E_kin=1.507, I=0.1386, t0=33.74 d
-    Model/profile benchmarks (NOT theorem upper bounds; observed 03fg-like t0 = 48-58 d in Sharon+2024):
+    Model/profile benchmarks (NOT theorem upper bounds; observed 03fg-like t0 = 48-58 d in Sharon, Kushnir, & Schinasi-Lemberg 2024):
       Hydro (E=1.45, I=0.150): 36.16 d | Zero-IME hydro-I (E=1.016, I=0.150): 43.21 d
       Zero-IME exponential (exact I_exp=0.201836): 50.12 d (50/50 C/O), 53.18 d (30/70 C/O) -- BOTH INSIDE 45-60 d!
 
   Sharon & Kushnir (2020, 2025) transition-region gap at M_Ni ~ 0.4-0.55 Msun:
     Observed normal cluster (Sharon+2025 Table 1): t0 = 33.1-37.1 d
-    Published models: K20 sCh (31.3 d) vs. DDC15-17 (39.0-41.6 d) -> gap = 7.7 d
+    Published models: K20 sCh (31.3 d) vs. DDC15-17 (40.1-41.6 d) -> gap = 8.8 d
     Our 1D models:    sCh 1.0 Msun (32.85 d) vs. DDT rtr=2e7 (41.05 d) -> gap = 8.19 d
 
   Hybrid tension quadrant (Thm 3 + 1D sub-M_Ch hydro; M_Ni=0.607 Msun, low 58Ni + t0=40 d):
     Bare 50/50 sub-M_Ch gives M_WD=1.070 Msun, t0=32.28 d -> at fixed (E_kin, I) requires M_ej >= 1.326 Msun (Delta M_unburned >= 0.256 Msun)
 
 ====================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY in 35.7 s.
+ALL ASSERTIONS PASSED SUCCESSFULLY in 34.9 s.
 ====================================================================================
