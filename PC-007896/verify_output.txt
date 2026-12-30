@@ -1,0 +1,98 @@
+PC-007896 VERIFICATION SUITE
+==========================================================================
+Spitzer coeff = 6.935186e-21 SI (Russell+25: 6.935e-21)
+1 keV = 11.6045 MK | 1 MK = 0.08617 keV | (m_p/m_e)^(1/4) = 6.5460
+
+[1] Verifying Russell et al. (2025, arXiv:2509.01237) Table 1...
+  PASS: All 30 Table 1 rates reproduced within 3.38% (2-sig-fig rounding); exact energy-symmetry < 1e-14.
+  PASS: V_A=2000 km/s gives dTe=9.69 MK, dTp=63.00 MK (Russell+25 quotes 9.6, 62 MK).
+
+[2] Verifying exact thermodynamic accounting for f_i (correcting Russell+25 Sec. II.1)...
+  Pure e-p                : mu_m=1.000 | f_i(int/S)=19.5%-19.5% (tot 22.5%-22.5%) | R_Hi(5/2)=32.5%-32.5% (tot 37.5%-37.5%) | f_i(u_B)=39.0%-39.0% (tot 45.0%) | He->p=1.000x
+  Asplund09 (f_He=0.0851) : mu_m=1.340 | f_i(int/S)=15.8%-19.5% (tot 18.4%-22.1%) | R_Hi(5/2)=26.3%-32.5% (tot 30.7%-36.9%) | f_i(u_B)=31.6%-39.0% (tot 36.8%) | He->p=1.235x
+  Russell25 (f_He=0.1230) : mu_m=1.492 | f_i(int/S)=14.7%-19.5% (tot 17.2%-22.0%) | R_Hi(5/2)=24.5%-32.5% (tot 28.6%-36.7%) | f_i(u_B)=29.4%-39.0% (tot 34.4%) | He->p=1.329x
+  PASS: Pure e-p Eqs. (4)-(5) imply 22.5% internal energy (19.5% p + 3.0% e) & 37.5% isotropic enthalpy flux (32.5% p + 5.0% e), NOT 15%.
+
+[3] Verifying all 20 MMS magnetotail events (Oieroset et al. 2024, ApJ 971:144 Table 1)...
+  PASS: All 20 events pass dTi (<=1 eV) and beta (<5%, 2-sig-fig Nin rounding) arithmetic checks.
+  All 19 heating events: c_p median=0.1084, IQR=[0.0662, 0.1344], range=[0.0299, 0.1940]
+  Coronal-regime subset (n=9, beta_i<0.05, V_A=2128-3909 km/s):
+    c_p     : median=0.0850, IQR=[0.0604, 0.1106], range=[0.0299, 0.1448]
+    f_i(int): median=12.8%, IQR=[9.1%, 16.6%], range=[4.5%, 21.7%]
+    R_Hi(5/2):median=21.3%, IQR=[15.1%, 27.7%], range=[7.5%, 36.2%]
+  Oieroset+24 Eq.(4) analytic c_p (n_d/n_min=2): alpha_par=1 -> 0.1092, alpha_par=2 -> 0.0884, alpha_par=3 -> 0.0676 (Fig.3a fit: 0.073).
+
+[4] Verifying ZDS19 anisotropic MHD guide-field partition & exact Stage 1+2 MHD termination shock...
+  ZDS19 b_g=0.577: f_i(E_avail)= 25.0%, f_i(mV_Ar^2)= 16.7%, f_vx= 75.0%, f_vz= 0.0% (sum=1.000)
+  ZDS19 b_g=0.750: f_i(E_avail)= 16.0%, f_i(mV_Ar^2)= 10.0%, f_vx= 80.0%, f_vz= 4.0% (sum=1.000)
+  ZDS19 b_g=1.000: f_i(E_avail)=  8.6%, f_i(mV_Ar^2)=  5.0%, f_vx= 85.4%, f_vz= 6.1% (sum=1.000)
+  ZDS19 b_g=1.500: f_i(E_avail)=  2.8%, f_i(mV_Ar^2)=  1.5%, f_vx= 91.6%, f_vz= 5.6% (sum=1.000)
+  ZDS19 b_g=2.000: f_i(E_avail)=  1.1%, f_i(mV_Ar^2)=  0.6%, f_vx= 94.7%, f_vz= 4.2% (sum=1.000)
+  Yin+24 b_g=0.25: dEp=0.487 (th=0.147, nt=0.340), dEe=0.108 | dEp/(dEp+dEe)=81.8%, dEp_th/(dEp+dEe)=24.7%
+  Yin+24 b_g=0.50: dEp=0.201 (th=0.082, nt=0.119), dEe=0.064 | dEp/(dEp+dEe)=75.8%, dEp_th/(dEp+dEe)=31.0%
+  Yin+24 b_g=0.75: dEp=0.106 (th=0.061, nt=0.045), dEe=0.041 | dEp/(dEp+dEe)=72.0%, dEp_th/(dEp+dEe)=41.5%
+  Rowan+19 Eq.(32) low-beta (beta_i=0.01, sigma_w=0.1) irreversible heating shares:
+    b_g= 0.0: q_i,irr= 80.1%, q_e,irr= 19.9%
+    b_g= 0.5: q_i,irr= 67.8%, q_e,irr= 32.2%
+    b_g= 1.0: q_i,irr= 56.1%, q_e,irr= 43.9%
+    b_g= 1.3: q_i,irr= 49.7%, q_e,irr= 50.3%
+    b_g= 2.0: q_i,irr= 36.6%, q_e,irr= 63.4%
+    b_g= 6.0: q_i,irr=  7.7%, q_e,irr= 92.3%
+  Coupled Stage 1 + Stage 2 Termination Shock (Closure A, c_p1=0.085, alpha_out=0.95):
+    b_g=0.00: M_f1=2.24, r=2.50, q_i,sh=97.9% | Stage1 f_i=12.8% -> Stage1+2 f_i=34.6%, R_Hi=57.6%
+    b_g=0.25: M_f1=2.07, r=2.31, q_i,sh=94.6% | Stage1 f_i=12.8% -> Stage1+2 f_i=30.9%, R_Hi=51.4%
+    b_g=0.50: M_f1=1.72, r=1.92, q_i,sh=90.2% | Stage1 f_i=12.8% -> Stage1+2 f_i=24.1%, R_Hi=40.1%
+    b_g=0.75: M_f1=1.40, r=1.53, q_i,sh=86.0% | Stage1 f_i=10.0% -> Stage1+2 f_i=15.5%, R_Hi=19.2%
+    b_g=1.00: M_f1=1.19, r=1.26, q_i,sh=79.2% | Stage1 f_i= 5.0% -> Stage1+2 f_i= 6.7%, R_Hi= 7.9%
+    b_g=1.50: M_f1=0.86, r=1.00, q_i,sh=65.1% | Stage1 f_i= 1.5% -> Stage1+2 f_i= 1.5%, R_Hi= 1.5%
+  PASS: Exact fast-mode termination shock shutoff: Closure A b_g,crit = 1.342 (alpha=1.0) / 1.007 (alpha=0.8); Closure B (ZDS19 B1=Bu) b_g,crit = 0.830 (alpha=1.0).
+  PASS: Antiparallel upper ceiling (c_p1=0.13, alpha=1.0): Stage1+2 f_i,int = 42.9%, R_Hi = 71.4%.
+
+[5] Verifying Spectroscopic-to-Energy Amplification Theorem & real flare bounds...
+  Fe (A=55.44): Pre-eq invariance=1.000000 | Post-eq amplification = 44.88x (Asplund) / 41.73x (Russell25 He) / 55.44x (hot He2+)
+  Ca (A=39.79): Pre-eq invariance=1.000000 | Post-eq amplification = 32.21x (Asplund) / 29.95x (Russell25 He) / 39.79x (hot He2+)
+  S  (A=31.83): Pre-eq invariance=1.000000 | Post-eq amplification = 25.77x (Asplund) / 23.96x (Russell25 He) / 31.83x (hot He2+)
+  PASS Mariska (1994) 190-flare BCS: dTD(S,Ca,Fe)=(76.4, 81.6, 176.2) MK;
+       S XV / Ca XIX ratio dv2_Ca/dv2_S = 0.854 in [0.800, 1.000] -> dTp = 55.8 MK, xi = 103.4 km/s.
+  PASS SOL2013-05-15 X1.2 (Kontar+17, K/dEB=0.5-1.0%): hot-ion ceiling f_i(phi=1) = 11.6%-23.1% (1/e conv) or 23.1%-46.3% (1-sigma conv) of dEB.
+  SOL2017-09-10 b_g=0 (B=300G, n=1e10): V_A=6114 km/s -> dTe=90.6 MK, dTp=588.7 MK
+    b_g=1.0 (B=300G, n=1e10): dTe=45.3 MK, dTp(ZDS19)=129.5 MK, dTp(O24)=165.3 MK
+    b_g=2.0 (B=300G, n=1e10): dTe=18.1 MK, dTp(ZDS19)=16.8 MK, dTp(O24)=66.1 MK
+  SOL2017-09-10 b_g=0 (B=400G, n=1e10): V_A=8152 km/s -> dTe=161.0 MK, dTp=1046.6 MK
+  PASS SOL2017-09-10 (Warren+18 152 km/s, inflow n=1e10, B=300G): uB/np= 3035 MK -> f_i <=  5.1% of total E_B (<=  17.0% of 0.3 E_B).
+  PASS SOL2017-09-10 (Polito+18 T_kappa=205 MK, n=1e10, B=400G): uB/np= 5396 MK -> f_i <=  6.2% of total E_B (<=  20.6% of 0.3 E_B).
+  PASS SOL2017-09-10 (Polito+18 T_kappa=99 MK, n_sh=1e11, B=400G): uB/np=  540 MK -> f_i <= 29.9% of total E_B (<=  99.5% of 0.3 E_B).
+  PASS SOL2017-09-10 (Polito+18 T_kappa=205 MK, n_sh=1e11, B=400G): uB/np=  540 MK -> f_i <= 61.8% of total E_B (<= 206.1% of 0.3 E_B).
+  PASS SOL2022-03-30 (Ashfield+24): tau_pe = 3.65-17.48 s at n_e=(0.3-1.5)e11 cm^-3 << observed 100-169 s decay.
+
+[6] Integrating full nonlinear 6-species Spitzer ODEs (energy conservation < 1e-14)...
+  PASS He2+ thermal battery (n_e=1e10): t(Tp<2Te) extended from 37.8s (equal Ti) to 49.2s (+30.5%, Asplund) / 54.9s (+45.5%, Russell25; Tp peaks at 60.39 MK).
+  PASS Nonlinear relaxation (n_e=1e10): r_s<2 at t=(S:8.68s, Ca:6.93s, Fe:6.38s, He:23.25s); r_Fe<1.1 at t=34.6s.
+       Nonlinear relaxation (n_e=1e9) : r_s<2 at t=(Fe:60.2s, S:82.2s, He:221.5s); r_Fe<1.1 at t=329.8s.
+       Quasi-steady He2+ pinning at t=20s (n_e=1e10): Tp=58.0 MK, THe=126.6 MK, TS/TCa/TFe=(66.1/66.1/66.2) MK (1.14*Tp).
+       Z^2/A ratio: Ca XIX (8.14) / S XV (6.16) = 1.322 (Ca cools 32% faster).
+  PASS Ca XIX vs S XV test: v_nt(Ca) drops below v_nt(S) in t_cross = 0.0150s (1e10) / 0.141s (1e9); M/Q(Ca XIX)=2.210 < M/Q(S XV)=2.273.
+  PASS Selective M/Q pickup (n_e=3e9): He2+ heats protons from 22.0 to 27.65 MK (+25.7%) at t=61.7s (energy err=1.68e-16).
+
+[7] Verifying exact tens-of-keV ion energy fraction bounds (Maxwellian, kappa, He2+)...
+  PASS: Closed-form regularized incomplete Beta formulas match numerical quadrature to < 1e-10.
+  T_p(MK)      Dist |  FE>=10  FE>=20  FE>=30  FE>=50 FE[10,100]
+     15.0   Maxwell |   0.85%   0.00%   0.00%   0.00%      0.85%
+     40.0   Maxwell |  32.59%   4.06%   0.38%   0.00%     32.59%
+     40.0   kap=6.0 |  39.76%  12.87%   5.00%   1.15%     39.66%
+     40.0   kap=4.0 |  43.71%  18.84%   9.86%   3.81%     42.83%
+     40.0   kap=2.5 |  52.31%  32.80%  23.81%  15.35%     44.19%
+     60.0   Maxwell |  56.85%  17.14%   4.06%   0.17%     56.85%
+     60.0   kap=6.0 |  59.21%  26.80%  12.87%   3.78%     58.77%
+     60.0   kap=4.0 |  60.75%  32.18%  18.84%   8.20%     58.63%
+     60.0   kap=2.5 |  64.72%  43.72%  32.80%  21.81%     52.88%
+     80.0   Maxwell |  71.52%  32.59%  12.15%   1.27%     71.52%
+    100.0   Maxwell |  80.32%  46.11%  22.34%   4.06%     80.29%
+    100.0   kap=6.0 |  79.40%  50.56%  31.33%  12.87%     77.14%
+    100.0   kap=4.0 |  79.03%  53.15%  36.26%  18.84%     73.16%
+    100.0   kap=2.5 |  78.86%  59.17%  46.81%  32.80%     60.19%
+  PASS Suprathermal He2+ (Asplund09, Tp=60 MK, r_He=4): FE>=20keV jumps 17.1% -> 34.6%; FE>=30keV jumps 4.1% -> 21.2%.
+  PASS Suprathermal He2+ (Russell25, Tp=60 MK, r_He=4): FE>=20keV jumps 17.1% -> 39.8%; FE>=30keV jumps 4.1% -> 26.3%.
+
+==========================================================================
+ALL VERIFICATION CHECKS PASSED (runtime 7.96 s).

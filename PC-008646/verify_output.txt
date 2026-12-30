@@ -1,0 +1,147 @@
+==============================================================================
+SECTION 1: BPS VORTEX BVP, WEIGHT BIAS mu/mu_W, & BOOST INVARIANCE
+==============================================================================
+BPS shooting slope c0 = f'(0)   = 0.6032878538
+Unweighted tension mu / v^2     = 3.1415926344 (pi = 3.1415926536, |err| = 1.92e-08)
+Weighted tension   mu_W / v^2   = 1.4425543478 (2410.20996 Ch. 10 lattice: 1.4415)
+Ratio mu_W / mu                 = 0.4591793131
+Bias factor mu / mu_W           = 2.1777984581
+Max pointwise BPS stress |T'ij| = 2.78e-17
+Max Lorentz-boost ratio rel err = 2.04e-16 (v in [0, 0.95])
+
+==============================================================================
+SECTION 2: CALIBRATION & FINITE-VOLUME AUDIT OF 2408.02364 TABLES I & II
+==============================================================================
+Table II (N=69 network loops):
+  L0 / r_c range        = [284.7, 5860.9]
+  L_inv / r_c range     = [443.4, 8125.4]
+  L0 / L_B range        = [1.19, 9.61] (median 5.07)
+  L_inv / L_B range     = [1.78, 12.95] (median 6.66)
+  dt / T_NG range       = [0.254, 0.534] (median 0.366)
+  Linear L0 fit         : c1 = 0.24648 +- 0.00972, c2 = 3.38 +- 18.65
+  Linear E0 fit         : d1 = 0.12907 +- 0.00480, d2 = -1.81 +- 17.75
+  Raw P_part_tilde      = 7.7478 +- 0.2879 (2408.02364: 7.8 +- 0.3)
+  Phys P_part_tilde     = 16.8732 +- 0.6269
+  Phys -dL_inv/dt       = 5.3709 +- 0.1995
+  Phys t_life/L_inv     = 0.1862 +- 0.0069 (raw: 0.4055; vs 2103.16248 0.14+-0.04: 6.21s -> 1.14s)
+  Raw P_GW/P_part       = (6.970 +- 2.081) (v/m_p)^2 = (55.76 +- 16.65) G mu
+  Phys P_GW/P_part      = (3.200 +- 0.956) (v/m_p)^2 = (25.60 +- 7.65) G mu
+  Naive log-log         : alpha = 0.9532 +- 0.0307 (R2=0.9352), beta = 0.9877 +- 0.0323 (R2=0.9331)
+  Controlled L0         : alpha_fixed = 1.0754 +- 0.0370, c_box = -0.2950 +- 0.0619 (t=-4.77, p=1.07e-05, R2=0.9518)
+  Controlled E0         : beta_fixed  = 1.0876 +- 0.0393, c_box = -0.2619 +- 0.0683 (t=-3.83, p=2.83e-04, R2=0.9453)
+  Bootstrap 95% CI (L0) : alpha_fixed [1.0136, 1.1400], c_box [-0.4387, -0.1985]
+  Bootstrap 95% CI (E0) : beta_fixed  [1.0221, 1.1554], c_box [-0.4270, -0.1472]
+  Box-FE within-box     : slope(L0) = 0.7921 +- 0.0484 (R2=0.9600), slope(E0) = 0.8428 +- 0.0553 (R2=0.9550)
+  ln(L_inv/L0) vs fold  : slope = -0.0774 +- 0.0133 (t=-5.81, p=1.90e-07)
+  LOBO beta_fixed range : [1.0608, 1.1016], c_box t-stat range [-4.18, -2.82]
+  Stratum L0/L_B in [1.19, 3.50) (n=12): <dt/L0> = 0.2746 +- 0.0098
+  Stratum L0/L_B in [3.50, 6.50) (n=39): <dt/L0> = 0.2645 +- 0.0060
+  Stratum L0/L_B in [6.50, 9.61] (n=18): <dt/L0> = 0.2115 +- 0.0067
+  Oscillating bound 95% : f_NG < 0.0425 (0/69), < 0.0295 (0/100 combined with 2103.16248)
+
+Table I Type I (N=14 artificial loops; Type II verbatim duplicate verified):
+  L_av/r_c in [257.2, 639.1], L_inv/r_c in [400.4, 1009.1], <L_inv/L_av> = 1.5689
+  Nonlinear fit (Lav)   : A = (21.78 +- 3.23)e-3, alpha = 2.0271 +- 0.0250
+  Nonlinear fit (Eav)   : B = (5.38 +- 0.96)e-3, beta  = 1.9878 +- 0.0265
+  Physical quad law     : alpha_inv = 0.007264 +- 0.000049
+  Phys P_part (Type I)  = 68.83 mu/(L_inv/r_c) = 216.23 v^2/(L_inv/r_c)
+  Measured Gamma_GW     = 61.62 +- 3.57 (from P_GW_tilde = 24.2 +- 1.4)
+  Phys L_inv,crit / r_c = 8.94 (v/m_p)^(-2) = 1.1169 / (G mu)
+
+==============================================================================
+SECTION 3: MASSIVE KALB-RAMOND STRESS TENSOR & RYBAK (2305.08155v2) AUDIT
+==============================================================================
+Hilbert T^{03} check : trans=21.354157 (4wk=21.354157), vec=5.774164 (4M^2 R=5.774164), ratio=(M/w)^2=0.270400
+2D vs 1D J_n^{kl} max diff = 1.85e-17 (Rybak Eq. 45/48 normalized identically)
+Massless n0=0 Burden (1,1,pi/2): Gamma(0) = 49.81 (Vilenkin-Vachaspati benchmark ~50)
+Rybak Fig. 1 audit (GV, n0=4):     n=5: 0.6605 (x pi/2 = 1.0376); n=10: 0.4548 (x pi/2 = 0.7145); n=20: 0.1570 (x pi/2 = 0.2466)
+Rybak Fig. 2 audit (Burden, n0=4): n=5: 0.04285 (x 2 = 0.08569); n=10: 0.5365 (x 2 = 1.0730); n=100: 0.02976 (x 2 = 0.05953)
+Rybak Eqs. (50),(53) audit:        BPS mu = 2*pi*eta^2 => d(ell)/dtau = -Gamma/(2*pi) (missing 2*pi factor)
+
+==============================================================================
+SECTION 4: CLOSED-FORM ASYMPTOTIC GV KINK THEOREM & THIN-STRING BOUNDS
+==============================================================================
+Exact rational identity & Parseval proof verified to <1e-12 across all 6 angles!
+  alpha |   Gamma_GW | n0*Gamma_KR | P_KR/(mu/(L/rc)) | L_crit*Gmu/r_c
+    15d |  82.425008 |  100.357871 |         200.7157 |       2.435132
+    30d |  62.918494 |   56.548668 |         113.0973 |       1.797521
+    45d |  53.311428 |   44.428829 |          88.8577 |       1.666766
+    60d |  47.985932 |   39.903586 |          79.8072 |       1.663137
+    75d |  45.222566 |   38.157510 |          76.3150 |       1.687543
+    90d |  44.361420 |   37.699112 |          75.3982 |       1.699635
+Global minimum over all alpha in (0, pi): alpha_min = 52.51 deg, L_crit*Gmu/r_c = 1.657377
+Square GV (alpha=90d) closed form: L_crit*Gmu/r_c = 3*pi/(8*ln 2) = 1.699635 (= 13.5971 (v/m_p)^(-2))
+Riemann-Lebesgue mode check at x=n/n0=1.5 (alpha=90d):
+  n0= 4, n= 6: Gamma_osc=0.557063, Gamma_avg=0.654771, ratio=0.8508
+  n0= 8, n=12: Gamma_osc=0.166176, Gamma_avg=0.163693, ratio=1.0152
+  n0=16, n=24: Gamma_osc=0.041119, Gamma_avg=0.040923, ratio=1.0048
+Discrete sum convergence n0 * sum_{n>n0} bar_Gamma_n(n0; 90d) -> 12*pi = 37.6991:
+  n0= 4 (L/r_c= 50.3): Gamma = 9.24385, n0*Gamma = 36.9754 (rel diff vs 12*pi: -1.920%)
+  n0= 8 (L/r_c=100.5): Gamma = 4.67884, n0*Gamma = 37.4308 (rel diff vs 12*pi: -0.712%)
+  n0=16 (L/r_c=201.1): Gamma = 2.34981, n0*Gamma = 37.5970 (rel diff vs 12*pi: -0.271%)
+  n0=32 (L/r_c=402.1): Gamma = 1.17677, n0*Gamma = 37.6566 (rel diff vs 12*pi: -0.113%)
+
+==============================================================================
+SECTION 5: ASYMPTOTIC MASSIVE CUSP THEOREM, BURDEN GW, & OBP OVERLAP
+==============================================================================
+Direct Bessel vs asymptotic massive Damour-Vilenkin check (n0=30):
+  Burden(1,1,90d) n=350: exact=5.57790e-03, asym=5.50569e-03, ratio=1.0131 (T1:1.0110, T2:1.0167)
+  Burden(1,1,60d) n=350: exact=4.98777e-03, asym=4.89472e-03, ratio=1.0190 (T1:1.0188, T2:1.0195)
+  Burden(1,2,90d) n=360: exact=1.76574e-02, asym=1.74091e-02, ratio=1.0143 (T1:1.0121, T2:1.0187)
+
+Universal r=1 cusp integrals (J22/J20 = 4.00000000):
+  J_22=1.332051, J_BB=14.429533, J_2B=4.329165, J_20=0.333013, J_B0=1.442039, J_AB=1.420651
+  Per cusp (r=1): T1 = [16.5963 sin^2(psi) + 9.1169 cos^2(psi)]/|sin psi|
+                  T2 = [3.7381 -2.9918 cos(psi)]/|sin psi|
+  Burden(1,1,90d) T2/(T1+T2) = 0.1838 (T1=33.1927, T2=7.4762, total=40.6689)
+
+  Loop       | Gamma_GW |  C_cusp |    P_KR | P_ov(1.15) | L_KR*(Gmu)^2 | L_ov*(Gmu)^2
+  (1,1,90d)  |    55.51 |   40.67 |   22.94 |   (deg.)   |       0.1708 |    (deg.)   
+  (1,1,60d)  |    71.61 |   39.19 |   22.11 |   (deg.)   |       0.0953 |    (deg.)   
+  (1,1,30d)  |   114.50 |   48.54 |   27.38 |   (deg.)   |       0.0572 |    (deg.)   
+  (1,2,90d)  |    72.48 |   67.62 |   38.15 |      16.38 |       0.2770 |       0.0511
+  (1,2,60d)  |    89.34 |   65.33 |   36.86 |      16.63 |       0.1702 |       0.0347
+  (1,3,90d)  |    84.34 |   90.16 |   50.87 |      17.08 |       0.3637 |       0.0410
+  (1,3,60d)  |   101.78 |   87.43 |   49.33 |      17.52 |       0.2349 |       0.0296
+
+==============================================================================
+SECTION 6: DIRECT BPS BOUND-MODE BVP & UNIFORM SATURATION CEILING
+==============================================================================
+  M= 400: w_s^2=0.776847, w_z^2=0.777351, Gamma_s=0.002334 (ks=0.018880), Gamma_z=0.001195 (kz=0.009659)
+  M= 800: w_s^2=0.777300, w_z^2=0.777442, Gamma_s=0.002315 (ks=0.018711), Gamma_z=0.001194 (kz=0.009647)
+  M=1200: w_s^2=0.777392, w_z^2=0.777459, Gamma_s=0.002311 (ks=0.018678), Gamma_z=0.001193 (kz=0.009645)
+
+Converged M=1200 BPS bound-mode parameters:
+  omega_s^2 = 0.777392 (omega_s = 0.881698), omega_z^2 = 0.777459
+  Curvature coupling |kappa|/pi (2603.05243 norm) = 0.7646 (published Eq. 26: 0.7646)
+  Shape mode:  Gamma_11 = 0.002311 (67.6% scalar), kappa_rad^(s) = 0.018678, tau_dep(0.25) = 214.2 r_c
+  Vector mode: Gamma_z  = 0.001193 (51.3% scalar), kappa_rad^(z) = 0.009645, tau_dep(0.25) = 414.7 r_c
+  Cauchy-Schwarz optimal shape+vector mix: kappa_min = 0.006360
+  Uniform saturation ceiling L_sat / r_c at eps_b = 0.25:
+    P = 5.37 mu (2408.02364 corrected): shape = 4601, vector = 8910, optimal mix = 13511
+    P = 7.14 mu (2103.16248 1/0.14):       shape = 6119, optimal mix = 17968
+  Smooth curvature pumping at L/r_c = 10^4: eps_b^curv ~ 4.60e-14, P_curv/mu ~ 3.96e-25 (scales as (r_c/L)^7)
+
+==============================================================================
+SECTION 7: MULTI-REGIME ENVELOPE & BENCHMARK CROSSOVER TABLE (L/r_c >> 6000)
+==============================================================================
+Benchmark table across weak gravitational coupling G mu:
+     G mu | Net P_GW/P_part | L_crit GV(90d) | L_crit GV(min) | L_crit (1,1,90d) | L_crit (1,2,90d) | L_OBP (1,2,90d)
+    1e-07 |        2.56e-06 |       1.70e+07 |       1.66e+07 |         1.71e+13 |         2.77e+13 |        5.11e+12
+    1e-10 |        2.56e-09 |       1.70e+10 |       1.66e+10 |         1.71e+19 |         2.77e+19 |        5.11e+18
+    1e-12 |        2.56e-11 |       1.70e+12 |       1.66e+12 |         1.71e+23 |         2.77e+23 |        5.11e+22
+    1e-15 |        2.56e-14 |       1.70e+15 |       1.66e+15 |         1.71e+29 |         2.77e+29 |        5.11e+28
+
+Sensitivity of thin-string lower bounds to Gamma_GW in [44, 100]:
+  Gamma_GW= 44.0: GV(90d) L_crit*Gmu/rc >= 1.7136 | Cusp(1,1,90d) L_crit*(Gmu)^2/rc >= 0.2719 | Cusp(1,2,90d) KR >= 0.7517 (KR+OBP >= 1.5359)
+  Gamma_GW= 50.0: GV(90d) L_crit*Gmu/rc >= 1.5080 | Cusp(1,1,90d) L_crit*(Gmu)^2/rc >= 0.2106 | Cusp(1,2,90d) KR >= 0.5821 (KR+OBP >= 1.1894)
+  Gamma_GW= 75.0: GV(90d) L_crit*Gmu/rc >= 1.0053 | Cusp(1,1,90d) L_crit*(Gmu)^2/rc >= 0.0936 | Cusp(1,2,90d) KR >= 0.2587 (KR+OBP >= 0.5286)
+  Gamma_GW=100.0: GV(90d) L_crit*Gmu/rc >= 0.7540 | Cusp(1,1,90d) L_crit*(Gmu)^2/rc >= 0.0526 | Cusp(1,2,90d) KR >= 0.1455 (KR+OBP >= 0.2973)
+
+Two-population GW energy-budget threshold (G mu << 1):
+  F_GW = f_NG * F_GW^(NG)(L) + (1 - f_NG) * O(25.6 G mu)
+  Population GW dominance (F_GW > 1/2) requires BOTH L > L_crit^(NG)(G mu) AND f_NG > 1/2.
+
+==============================================================================
+ALL VERIFICATION CHECKS & ASSERTIONS PASSED IN 6.29 s
+==============================================================================

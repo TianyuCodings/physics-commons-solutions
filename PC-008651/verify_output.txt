@@ -1,0 +1,167 @@
+PC-008651 Verification Suite Starting...
+
+==============================================================================
+SECTION 1: Theorem 1 — O(2Np) Decomposition & Resolution of 2605.05157
+==============================================================================
+  [PASS] Complex-real isomorphism err=8.22e-16, max|Im(T)|=3.89e-16
+  [PASS] O(2Np) orthogonality err<1.33e-13; VM T^(0) spherical score < 3.32e-14
+  [PASS] Spherical Fisher check (Np=8): analytic=5.2489, MC Var=5.2810 (ratio=1.0061)
+
+  Single-bin rejection rate at alpha=0.05 (Np=67, signal-dominated, scale-normalized):
+  Scenario                   |  KS(PCA) |  KS(ZCA) |    S_sph | S_dip_ZCA | S_dip_rnk
+  ------------------------------------------------------------------------------
+  Discrete A^-4 (Ns=1)       |     6.4% |    99.6% |   100.0% |    100.0% |    100.0%
+  Discrete A^-4 (Ns=2)       |     5.3% |    70.8% |    99.2% |     97.5% |     95.4%
+  Discrete A^-4 (Ns=5)       |     4.6% |    35.9% |    90.4% |     83.7% |     77.7%
+  Discrete A^-4 (Ns=10)      |     5.1% |    20.6% |    75.9% |     69.4% |     60.7%
+  Discrete A^-4 (Ns=30)      |     4.5% |    10.9% |    52.7% |     48.2% |     37.8%
+  Discrete A^-4 (Ns=100)     |     4.7% |     6.9% |    26.4% |     25.4% |     21.5%
+  Diffuse 768pix (Laplace)   |     4.9% |     6.0% |     4.8% |      5.2% |      6.0%
+  Diffuse 768pix (A^-4)      |     4.5% |     5.2% |    11.1% |     11.1% |      8.0%
+  [PASS] 2605.05157 diagnosis & boundary verified!
+
+==============================================================================
+SECTION 2: Theorem 2 — eta_{abcd} Identity, 2603.12311 Audit, & Inclined Correlator
+==============================================================================
+  [PASS] All 15 set partitions of eta_{abcd} verified (max err=2.22e-16); eta_{aaab} = 3 (correcting 2603.12311 Eq. 15)
+  [PASS] Inclined 4-pulsar correlator Lambda^{incl}_{abcd} exact to 6.66e-16; max|Im|=5.51e-18 (proving 2603.12311 Eq. B3 == 0)
+  [PASS] Auto-kurtosis inclination ratio = 1.4285714286 (exact 10/7 = 1.4285714286)
+  [PASS] lam_aacc Legendre: l=0:0.111111(1/9), l=1:0.083333(1/12), l=2:0.005556(1/180)
+  [PASS] Re[lam_acac] spin-4 selection rule: max|c_{0..3}|=4.25e-04, c_4=0.05702
+  [PASS] Chiral parity check (Np=24, eta=0.0): I_T0 ratio=1.00240 (1.000), I_sph^{incl,flux}/I_sph^{face} = 0.6249 (SNR boost of parity-even template = +26.5%)
+  [PASS] Chiral parity check (Np=24, eta=0.5): I_T0 ratio=1.00230 (1.000), I_sph^{incl,flux}/I_sph^{face} = 0.5458 (SNR boost of parity-even template = +35.4%)
+  [PASS] Exact O(Np M_sky) inclined score matches explicit Np^4 tensor (max err=5.68e-14)
+
+==============================================================================
+SECTION 3: Theorem 3 — Continuum Np->infty Asymptotics & Unresolved Scaling Law
+==============================================================================
+  Earth-term CW trace Tr[(Gamma + eta I)^{-1} Gamma_E] vs continuum pi*sqrt(3 Np / (1+2eta)) / 2:
+    eta=0.0: Tr/pred at Np=[32,67,150,400] = [0.7395, 0.8354, 0.8997, 0.9435] (approaching 1.000)
+    eta=0.5: Tr/pred at Np=[32,67,150,400] = [0.7188, 0.8126, 0.8788, 0.9277] (approaching 1.000)
+
+  Exact finite-PTA vs asymptotic Fisher scaling (eta=0, flux units):
+    Np | I_T0/Np^2 | I_sph_f/Np^2 | I_sph_i/Np^2 | I_dip_ZCA/Np^2 | E0/Np^1.5 |  E2/Np^2
+  --------------------------------------------------------------------------------
+    16 |   0.52419 |      0.16505 |      0.09667 |        0.04625 |    0.2515 |  0.10245
+    32 |   0.51287 |      0.24134 |      0.15890 |        0.09592 |    0.4477 |  0.13809
+    67 |   0.50474 |      0.26089 |      0.17735 |        0.12638 |    0.6271 |  0.20570
+   100 |   0.50246 |      0.25319 |      0.18070 |        0.13326 |    0.7058 |  0.24836
+   150 |   0.50106 |      0.23945 |      0.16421 |        0.13525 |    0.7790 |  0.29197
+   inf |   0.50000 |      0.09400 |      0.09400 |        0.09375 |     const |  0.59400
+  [PASS] Exact closed-form truncated Ali-Haimoud integrals (mu_y, eps_unres, N_CW) match quadrature to <1e-8
+
+==============================================================================
+SECTION 4: Theorem 4 — Pulsar-Specific Non-Gaussian Noise Immunity (S_dip_rank)
+==============================================================================
+  -- Full HD GWB + Pulsar Noise (Np=67, eta=0.0) --
+    Gaussian        : FAR(param)=  5.0%, FAR(rank)=  4.9%
+    Student-t3      : FAR(param)=  5.5%, FAR(rank)=  5.1%
+    Cauchy          : FAR(param)=  4.4%, FAR(rank)=  4.2%
+    Glitch(5%,10x)  : FAR(param)=  5.5%, FAR(rank)=  5.0%
+    NonCirc(r=0.95) : FAR(param)= 13.8%, FAR(rank)=  4.3%
+  -- Full HD GWB + Pulsar Noise (Np=67, eta=0.5) --
+    Gaussian        : FAR(param)=  5.2%, FAR(rank)=  5.3%
+    Student-t3      : FAR(param)=  9.7%, FAR(rank)=  5.5%
+    Cauchy          : FAR(param)= 37.0%, FAR(rank)=  4.3%
+    Glitch(5%,10x)  : FAR(param)= 31.7%, FAR(rank)=  5.5%
+    NonCirc(r=0.95) : FAR(param)=  9.9%, FAR(rank)=  5.8%
+  -- Full HD GWB + Pulsar Noise (Np=67, eta=2.0) --
+    Gaussian        : FAR(param)=  5.5%, FAR(rank)=  5.5%
+    Student-t3      : FAR(param)= 16.9%, FAR(rank)=  5.2%
+    Cauchy          : FAR(param)= 37.6%, FAR(rank)=  5.0%
+    Glitch(5%,10x)  : FAR(param)= 36.8%, FAR(rank)=  5.4%
+    NonCirc(r=0.95) : FAR(param)=  6.1%, FAR(rank)=  5.6%
+  [PASS] Savage-score rank dipole maintains nominal ~5% FAR (all <=5.8%) under all pathologies!
+
+==============================================================================
+SECTION 5: Theorem 5 — Finite-Time Windowing & Spectral Leakage (2511.09659, 2604.08506 App. B)
+==============================================================================
+  [PASS] Raidal et al. (2604.08506) Eq. (B8) quadratic-subtraction window verified to <1e-13
+  Windowing dilution eps_k^{win} / eps_k^{top-hat} and spurious Gaussian kurtosis kappa_G (f_min=0.1/T):
+  Bin k |    Raw sinc (dil / kG) |   Quad sub B8 (dil / kG) |  Pre-white B11 (dil / kG)
+  ------------------------------------------------------------------------------------
+      2 |   0.00422 /  0.94058   |    0.21909 /  0.02240    |    0.80299 /   2.63e-08
+      5 |   0.00025 /  0.99088   |    0.01126 /  0.58907    |    0.68555 /   8.98e-08
+     10 |   0.00003 /  0.99782   |    0.00101 /  0.88415    |    0.67156 /   1.02e-07
+     20 |   0.00000 /  0.99947   |    0.00010 /  0.97192    |    0.66820 /   1.05e-07
+  [PASS] Pre-whitened dilution converges to exact irreducible sinc^4/(sinc^2)^2 = 2/3 (quad=0.6666667, k=20: 0.66820)
+
+==============================================================================
+SECTION 6: Multi-Model Astrophysical Calibration (2605.17983 & 2604.08506)
+==============================================================================
+  Hisamatsu & Kyutoku (2605.17983) Table 1 exact reproduction + derived h_c(f_yr) & N_k(2nHz):
+    Model 1: M53=4.84e+06(4.84e+06), M103=1.24e+07(1.24e+07), <(1+z)^-1/3>=0.702(0.702), E0/int=0.215(0.215) | h_c(yr)=2.88e-15, N_k(2nHz)=5.72e+10
+    Model 2: M53=1.47e+07(1.47e+07), M103=4.00e+07(4.00e+07), <(1+z)^-1/3>=0.741(0.741), E0/int=0.403(0.403) | h_c(yr)=2.79e-15, N_k(2nHz)=2.49e+08
+    Model 3: M53=6.76e+07(6.76e+07), M103=1.55e+08(1.55e+08), <(1+z)^-1/3>=0.787(0.787), E0/int=0.721(0.721) | h_c(yr)=2.82e-15, N_k(2nHz)=1.59e+06
+    Model 4: M53=3.23e+08(3.23e+08), M103=5.79e+08(5.79e+08), <(1+z)^-1/3>=0.846(0.846), E0/int=1.340(1.340) | h_c(yr)=2.87e-15, N_k(2nHz)=1.32e+04
+    Model 5: M53=1.28e+09(1.28e+09), M103=1.95e+09(1.95e+09), <(1+z)^-1/3>=0.908(0.908), E0/int=2.794(2.790) | h_c(yr)=2.83e-15, N_k(2nHz)=8.92e+01
+  [PASS] All 20 entries of Hisamatsu & Kyutoku (2605.17983) Table 1 reproduced to <0.5%!
+
+  Raidal et al. (2604.08506) Model II (fiducial & NANOGrav-normalized):
+    GW-driven (fiducial R0=4e-5): h_c(f_yr)=6.52e-15, N_k(2nHz)=1343.8, N_k(10nHz)=3.68
+    GW-driven (NG15 h_c(f_yr)):   R0 x 0.135 -> N_k(2nHz)=181.9, N_k(10nHz)=0.50
+    Env-turn  (fiducial R0=4e-5): h_c(2nHz)=2.97e-15, h_c(10nHz)=4.54e-15, N_k(2nHz)=49764.5, N_k(10nHz)=221.2
+    Env-turn  (NG15 h_c(10nHz)):  R0 x 1.30 -> h_c(2nHz)=3.38e-15, N_k(2nHz)=64588.8, N_k(10nHz)=287.1
+
+==============================================================================
+SECTION 7: Quantitative Unresolved Detectability Bounds & Sensitivity Sweeps
+==============================================================================
+  Main Unresolved Detectability Table (rho_th=5, 30 bins; SNR_sph^{incl} / SNR_dip^{ZCA} / sqrt(2 D_KL^{VM}) | N_CW):
+  Model        |   NG15-like (67,16yr) |  IPTA-20yr (100,20yr) |    SKA-200 (200,20yr) |    SKA-500 (500,25yr)
+  ----------------------------------------------------------------------------------------------------------
+  AH M*=0.3e9  |    0.2/ 0.2/ 0.4| 0.0 |    0.8/ 0.6/ 1.0| 0.1 |    3.8/ 2.8/ 3.8| 0.9 |    7.7/ 5.8/ 6.6| 2.1
+  AH M*=1.0e9  |    1.4/ 1.0/ 1.7| 0.2 |    4.0/ 3.0/ 3.9| 0.8 |   15.5/11.7/10.0| 3.7 |   29.8/23.2/15.4| 7.8
+  AH M*=2.5e9  |    4.3/ 3.2/ 3.7| 0.6 |   10.6/ 8.2/ 7.3| 1.8 |   36.5/28.4/16.1| 5.1 |   70.1/55.7/24.2| 9.7
+  HK Model 3   |    0.1/ 0.1/ 0.2| 0.0 |    0.4/ 0.3/ 0.6| 0.1 |    2.1/ 1.5/ 2.4| 0.5 |    4.3/ 3.3/ 4.4| 1.1
+  HK Model 4   |    1.1/ 0.8/ 1.4| 0.1 |    3.3/ 2.4/ 3.4| 0.6 |   13.2/ 9.9/ 9.2| 3.3 |   25.3/19.8/14.2| 6.9
+  HK Model 5   |    6.5/ 5.0/ 5.0| 0.8 |   15.7/12.3/ 9.2| 2.2 |   53.6/42.1/19.8| 5.1 |  103.3/82.7/29.6| 9.3
+  Raidal GW    |    4.6/ 3.4/ 3.9| 0.6 |   11.2/ 8.7/ 7.5| 1.8 |   38.6/30.1/16.5| 5.1 |   74.1/59.0/24.8| 9.6
+  Raidal Env   |    0.6/ 0.4/ 0.8| 0.1 |    2.6/ 1.6/ 2.8| 0.6 |   13.8/10.1/ 9.5| 3.3 |   23.7/18.6/13.7| 5.9
+
+  Exact Compound-Poisson FFT VM LLR (fixed vs profiled A_yr, gamma; AH M*=1e9, rho_th=5, 20 bins):
+    NG15-like : quad_bound= 1.67 | sqrt(2E[LLR_fix])= 1.46 | sqrt(2E[LLR_prof])= 0.00 | E[LLR_prof]= -0.68 | P(LLR_prof>3)=  7.2%
+    IPTA-20yr : quad_bound= 3.84 | sqrt(2E[LLR_fix])= 3.81 | sqrt(2E[LLR_prof])= 3.06 | E[LLR_prof]= +4.67 | P(LLR_prof>3)= 51.6%
+    SKA-200   : quad_bound= 9.53 | sqrt(2E[LLR_fix])= 9.54 | sqrt(2E[LLR_prof])= 8.89 | E[LLR_prof]=+39.47 | P(LLR_prof>3)= 98.0%
+
+  Sensitivity Sweeps (AH M*=1.0e9 Msun):
+    (a) CW threshold rho_th (IPTA-20yr | SKA-200): SNR_sph / SNR_vm | N_CW
+        rho_th= 3.0: IPTA= 2.06/ 2.31 (N_CW=3.04) | SKA200= 7.51/ 6.18 (N_CW=12.43)
+        rho_th= 5.0: IPTA= 4.04/ 3.86 (N_CW=0.77) | SKA200=15.51/10.00 (N_CW=3.71)
+        rho_th= 8.0: IPTA= 7.33/ 5.87 (N_CW=0.21) | SKA200=29.68/14.91 (N_CW=1.13)
+        rho_th=12.0: IPTA=12.01/ 8.12 (N_CW=0.07) | SKA200=51.08/20.44 (N_CW=0.39)
+    (b) Observing baseline T_obs (Np=100, sig=100ns, rho_th=5):
+        T_obs=16.03 yr: SNR_sph= 3.35, SNR_dip= 2.48, SNR_vm= 3.27, N_CW=0.58
+        T_obs=20.00 yr: SNR_sph= 4.04, SNR_dip= 3.00, SNR_vm= 3.86, N_CW=0.77
+        T_obs=25.00 yr: SNR_sph= 4.88, SNR_dip= 3.64, SNR_vm= 4.56, N_CW=1.01
+        T_obs=30.00 yr: SNR_sph= 5.68, SNR_dip= 4.26, SNR_vm= 5.20, N_CW=1.23
+    (c) Pulsar count Np crossover (T=20yr, sig=30ns, rho_th=5):
+        Np= 30: SNR_sph=  4.94, SNR_dip=  3.62, SNR_vm=  5.34, ratio(sph/vm)=0.924
+        Np= 67: SNR_sph=  8.31, SNR_dip=  6.25, SNR_vm=  6.94, ratio(sph/vm)=1.197
+        Np=100: SNR_sph= 10.34, SNR_dip=  7.93, SNR_vm=  7.93, ratio(sph/vm)=1.303
+        Np=200: SNR_sph= 15.51, SNR_dip= 11.73, SNR_vm= 10.00, ratio(sph/vm)=1.551
+        Np=500: SNR_sph= 25.38, SNR_dip= 19.45, SNR_vm= 13.52, ratio(sph/vm)=1.877
+    (d) Pulsar red noise (A_rn=1e-15, gamma=4) & pre-whitening windowing (2/3):
+        NG15-like : baseline= 1.43/ 1.67 | +RN= 1.27/ 1.50 | +PreWhite(2/3)= 0.95/ 1.20
+        IPTA-20yr : baseline= 4.04/ 3.86 | +RN= 3.52/ 3.43 | +PreWhite(2/3)= 2.70/ 2.85
+        SKA-200   : baseline=15.51/10.00 | +RN=12.39/ 8.50 | +PreWhite(2/3)=10.34/ 7.71
+
+==============================================================================
+SECTION 8: End-to-End Discrete Inclined-Binary Complex Residual Universe MC
+==============================================================================
+  [PASS] Small-eps inclined validation (Np=67, eta=0.5, N_bar=20): Fisher=0.783, MC E[Z]=0.785 (ratio=1.003)
+
+  Full Complex-Residual Universe MC (AH M*=1e9, rho_th=5, 15 bins, strictly unresolved s_j < s_max):
+  Configuration          | SNR_sph(F) |  S_sph E[Z] / P05 / P3s |  S_dip E[Z] / P05 / P3s |  Rank E[Z] / P05 / P3s
+  --------------------------------------------------------------------------------------------------------------
+  NG15-like (homog)      |       1.39 |  1.11 /  28.8% /   9.2% |  0.82 /  22.0% /   5.6% |  0.57 /  16.4% /   2.8%
+  NG15-like (+RN 1e-15)  |       1.29 |  0.81 /  20.4% /   6.8% |  0.60 /  17.6% /   6.4% |  0.57 /  16.0% /   5.2%
+  NG15-like (het 0.3dex) |       2.48 |  1.83 /  45.2% /  22.0% |  0.83 /  25.2% /   6.4% |  0.39 /  13.2% /   2.0%
+  IPTA-20yr (homog)      |       3.95 |  2.85 /  72.4% /  43.6% |  2.20 /  56.0% /  31.2% |  1.70 /  46.0% /  16.4%
+  IPTA-20yr (+RN 1e-15)  |       3.47 |  2.52 /  66.0% /  34.4% |  1.86 /  49.2% /  21.2% |  1.54 /  39.6% /  13.2%
+  IPTA-20yr (het 0.3dex) |       5.06 |  3.75 /  81.6% /  56.8% |  2.20 /  53.2% /  30.8% |  1.09 /  28.4% /  12.0%
+  SKA-200 (homog)        |      13.43 | 10.33 / 100.0% /  99.2% |  8.95 /  99.6% /  97.6% |  4.95 /  95.6% /  81.6%
+  SKA-200 (+RN 1e-15)    |      10.25 |  7.81 /  98.8% /  96.4% |  6.31 /  98.0% /  90.4% |  4.32 /  93.2% /  76.4%
+
+==============================================================================
+ALL ASSERTIONS PASSED! Total runtime: 65.29s
+==============================================================================

@@ -1,0 +1,80 @@
+====================================================================================
+PC-7873 VERIFICATION SUITE: NEUTRON-PROTON EFFECTIVE-MASS SPLITTING
+====================================================================================
+
+[SECTION 1] MDI2 Integral & Cozma (2018, 1706.01300) Table 1-2 Benchmark
+  I2_exact vs quadrature (beta=0.5): 4.165959581460e-03 vs 4.165959581460e-03 (rel diff=2.08e-16) [PASS]
+  Cozma 1706.01300 Table 1: Lam=708.001 (708.001), Cl=-13.183 (-13.183), Cu=-140.405 (-140.405), B=137.270 (137.305), sigma=1.2518 (1.2516) [PASS]
+  Convention proof (m_N=938.0 MeV): m*_rest(pF0)=0.700000 (0.7000), Delta m*_rest(pF0, beta=0.5)=0.165001 (0.1650) [PASS]
+
+[SECTION 2] Cozma (2024, 2407.16411) FOPI Inversion & PC-7873 Landau FS Conversion
+  2024 FOPI Full:      Lam=794.60 MeV/c, Cl=-53.15, Cu=-129.06, B=170.21, sig=1.2245, D=1.64, S0=34.10 MeV
+  2024 FOPI No-Thresh: Lam=807.27 MeV/c, Cl=-203.26, Cu=+7.88 (unphysical repulsive!), S0=38.22 MeV
+  Potentials at rho0, p=0.000 GeV/c: U_0=-67.09 MeV, U_Lane(Full)=+40.85 MeV, U_Lane(No-Th)=+28.27 MeV
+  Potentials at rho0, p=0.263 GeV/c: U_0=-52.18 MeV, U_Lane(Full)=+35.39 MeV, U_Lane(No-Th)=+43.17 MeV
+  Potentials at rho0, p=0.500 GeV/c: U_0=-22.75 MeV, U_Lane(Full)=+24.21 MeV, U_Lane(No-Th)=+73.79 MeV
+  Potentials at rho0, p=0.750 GeV/c: U_0= +8.91 MeV, U_Lane(Full)=+11.70 MeV, U_Lane(No-Th)=+108.35 MeV
+  Central rho0 SNM m*/m: Cozma_rest=0.6950, Landau_NR=0.7291, Landau_rel=0.7494
+  Central rho0 slope (delta->0): Cozma_rest(pF0)=+0.1670, NR_Landau(pF0)=+0.1466, NR_Landau(FS)=+0.1896, Rel_Landau(FS)=+0.2266
+  Exact T_FS verified: T_FS(NR)=+0.04303, T_FS(Rel)=+0.07175 [PASS]
+  MC inverted MDI2 params [68%]: Lam=795.6 [752.7,840.9] MeV/c, Cl=-53.3 [-73.8,-31.3], Cu=-130.6 [-153.2,-109.3] MeV
+  Propagated FOPI 2024 posterior vs density (median [68% CL] (95% CL)):
+    rho=0.0688 (0.430r0): Coz=+0.111 [+0.052,+0.173] | NR_FS=+0.121 [+0.067,+0.180] (+0.017,+0.232) | Rel_FS=+0.147 [+0.090,+0.207] (+0.038,+0.262)
+    rho=0.0800 (0.500r0): Coz=+0.121 [+0.057,+0.189] | NR_FS=+0.134 [+0.075,+0.197] (+0.021,+0.254) | Rel_FS=+0.161 [+0.099,+0.227] (+0.043,+0.285)
+    rho=0.1000 (0.625r0): Coz=+0.136 [+0.064,+0.213] | NR_FS=+0.152 [+0.086,+0.222] (+0.026,+0.285) | Rel_FS=+0.182 [+0.114,+0.255] (+0.051,+0.321)
+    rho=0.1600 (1.000r0): Coz=+0.169 [+0.080,+0.264] | NR_FS=+0.191 [+0.113,+0.275] (+0.041,+0.349) | Rel_FS=+0.228 [+0.146,+0.316] (+0.070,+0.393)
+    rho=0.2000 (1.250r0): Coz=+0.184 [+0.088,+0.289] | NR_FS=+0.208 [+0.126,+0.297] (+0.049,+0.375) | Rel_FS=+0.249 [+0.161,+0.343] (+0.080,+0.426)
+    rho=0.2400 (1.500r0): Coz=+0.196 [+0.093,+0.308] | NR_FS=+0.221 [+0.136,+0.314] (+0.057,+0.395) | Rel_FS=+0.264 [+0.173,+0.362] (+0.089,+0.449)
+    rho=0.3200 (2.000r0): Coz=+0.218 [+0.103,+0.342] | NR_FS=+0.240 [+0.151,+0.336] (+0.069,+0.420) | Rel_FS=+0.286 [+0.191,+0.389] (+0.102,+0.478)
+    rho=0.4000 (2.500r0): Coz=+0.238 [+0.113,+0.373] | NR_FS=+0.251 [+0.162,+0.349] (+0.079,+0.433) | Rel_FS=+0.301 [+0.203,+0.405] (+0.113,+0.496)
+
+[SECTION 3] Extended Skyrme N=4 Benchmark & Universal (rho, delta) Scaling
+  ExtSky N=4 (2311.04026 Table 2, L=46, fI=+0.3): alpha=-237.16 (-236.58), beta=164.27 (163.95), gamma=1.26 (1.26), Asym=83.95 (83.65), Bsym=-79.94 (-79.48) [PASS]
+  Density scaling across 4 EDF families vs Full-Dirac RBHF (2304.13333):
+    rho=0.08 (0.50r0): MDI2=+0.1325, ImMDI=+0.1377, ExtSky4=+0.1363, StdSky=+0.1269 (spread=±0.0054)
+    rho=0.10 (0.62r0): MDI2=+0.1508, ImMDI=+0.1546, ExtSky4=+0.1541, StdSky=+0.1468 (spread=±0.0039) | RBHF=+0.136
+    rho=0.16 (1.00r0): MDI2=+0.1896, ImMDI=+0.1896, ExtSky4=+0.1896, StdSky=+0.1896 (spread=±0.0000) | RBHF=+0.187
+    rho=0.24 (1.50r0): MDI2=+0.2203, ImMDI=+0.2165, ExtSky4=+0.2139, StdSky=+0.2206 (spread=±0.0034) | RBHF=+0.236
+    rho=0.32 (2.00r0): MDI2=+0.2386, ImMDI=+0.2325, ExtSky4=+0.2250, StdSky=+0.2348 (spread=±0.0068)
+    rho=0.40 (2.50r0): MDI2=+0.2502, ImMDI=+0.2429, ExtSky4=+0.2295, StdSky=+0.2397 (spread=±0.0103)
+  Asymmetry expansion at rho0 (dcQMD MDI2 NR FS): c1=+0.1896, c3=+0.0085, dev(delta=0.5)=+1.18%, dev(delta=0.8)=+3.43%
+
+[SECTION 4] Two-Fermi-Sphere Momentum-Averaging Projection (Finite-Range -> Quadratic Skyrme)
+  E_lab=  120 AMeV (2p_CM=474.5, p_lab=489.4): m*_s(2pCM)=[0.7706,0.7993] m*_s(p_lab)=[0.7728,0.8036] | A=[0.8445,0.9155] | Skyrme_dm=[+0.1238,+0.1342] (bias=[-0.0658,-0.0554])
+  E_lab=  250 AMeV (2p_CM=684.8, p_lab=729.0): m*_s(2pCM)=[0.8042,0.8587] m*_s(p_lab)=[0.8114,0.8702] | A=[0.6579,0.8277] | Skyrme_dm=[+0.0965,+0.1213] (bias=[-0.0932,-0.0683])
+  E_lab=  270 AMeV (2p_CM=711.7, p_lab=761.2): m*_s(2pCM)=[0.8086,0.8658] m*_s(p_lab)=[0.8166,0.8781] | A=[0.6324,0.8150] | Skyrme_dm=[+0.0927,+0.1195] (bias=[-0.0969,-0.0702])
+  E_lab=  400 AMeV (2p_CM=866.3, p_lab=954.1): m*_s(2pCM)=[0.8331,0.9017] m*_s(p_lab)=[0.8461,0.9184] | A=[0.4899,0.7387] | Skyrme_dm=[+0.0718,+0.1083] (bias=[-0.1178,-0.0813])
+  Subsaturation rho_s=0.43r0 Lane slope dU_Lane/dE_k: [45,60]MeV=-0.0625, [60,95]MeV=-0.0563 (softening=10.0%)
+  SπRIT de-biased (L->63, slope=-0.00120/MeV + A_mid=0.724 + T_FS, no eta shift): -0.021 ± 0.090 (gap to FOPI NR-FS = +0.212, Jacobian d(dm)/d(mv)=-1.822)
+
+[SECTION 5] In-Medium Elastic Cross-Section & Threshold-Shift Decomposition (rho0, delta=0.2)
+  T_lab=0.05 GeV: SNM np*/vac=0.253 (ds=+10.7 MeV) | ANM Full nn/pp=1.130 (mass=1.101, th=1.039, amp=0.988, ds_pp-ds_nn=+1.55 MeV) | No-Th nn/pp=0.558 (mass=0.771, amp=0.723)
+  T_lab=0.25 GeV: SNM np*/vac=0.334 (ds=+47.8 MeV) | ANM Full nn/pp=1.094 (mass=1.130, th=0.980, amp=0.988, ds_pp-ds_nn=+7.07 MeV) | No-Th nn/pp=0.518 (mass=0.716, amp=0.723)
+  T_lab=0.50 GeV: SNM np*/vac=0.338 (ds=+84.5 MeV) | ANM Full nn/pp=1.135 (mass=1.156, th=0.994, amp=0.988, ds_pp-ds_nn=+12.67 MeV) | No-Th nn/pp=0.484 (mass=0.669, amp=0.723)
+
+[SECTION 6] Exact 5-Term HVH Theorem Audit (Relativistic MDI2, ImMDI, ImQMD-Sky)
+  FOPI MDI2 (REL) 0.50r0: L1=+18.39, L2=-0.73, L3=+38.83, L4= -3.77, L5=-10.10 | dm_5=+0.1597, dm_3=+0.4460 (3-term bias=+0.2863) [PASS]
+  FOPI MDI2 (REL) 1.00r0: L1=+32.81, L2=-2.36, L3=+53.08, L4=-10.17, L5=-10.36 | dm_5=+0.2266, dm_3=+0.3486 (3-term bias=+0.1219) [PASS]
+  FOPI MDI2 (REL) 1.50r0: L1=+46.96, L2=-4.67, L3=+61.74, L4=-17.65, L5= +1.05 | dm_5=+0.2629, dm_3=+0.2072 (3-term bias=-0.0557) [PASS]
+  FOPI MDI2 (REL) 2.00r0: L1=+61.04, L2=-7.54, L3=+70.28, L4=-25.71, L5=+24.55 | dm_5=+0.2848, dm_3=+0.0607 (3-term bias=-0.2241) [PASS]
+  FOPI No-Thresh  1.00r0: L1=+33.26, L2=-2.39, L3=+64.76, L4=+27.77, L5= -5.40 | dm_5=-0.3406, dm_3=-0.2960 (3-term bias=+0.0446) [PASS]
+  ImMDI(y=-115)   1.00r0: L1=+35.09, L2=-2.35, L3=+44.87, L4=-31.88, L5=+13.44 | dm_5=+0.4865, dm_3=+0.2765 (3-term bias=-0.2100) [PASS]
+  ImMDI(y=  +0)   1.00r0: L1=+35.09, L2=-2.35, L3=+44.87, L4= -6.58, L5=+13.44 | dm_5=+0.1501, dm_3=-0.0599 (3-term bias=-0.2100) [PASS]
+  SπRIT ImQMD-Sky    0.155fm^-3: L1=+28.63, L2=+0.00, L3=+62.05, L4= +3.90, L5=-11.59 | dm_5=-0.0764, dm_3=+0.1503 (3-term bias=+0.2267) [PASS]
+  Morfouace ImQMD    0.160fm^-3: L1=+36.66, L2=-0.00, L3=+31.41, L4= +4.64, L5=-23.11 | dm_5=-0.0566, dm_3=+0.2250 (3-term bias=+0.2816) [PASS]
+  Empirical 5-term HVH (World EOS (Li-Han)): +0.315 [-0.009,+0.659] (68%), P(>0)=83.4%
+  Empirical 5-term HVH (FOPI EOS  (Cozma) ): +0.375 [+0.099,+0.650] (68%), P(>0)=91.2%
+
+[SECTION 7] Hierarchical Random-Effects Meta-Analysis at rho0 (NR Landau FS)
+  Raw unharmonized HIC (FOPI+SπRIT+NSCL):
+    RE = +0.006 ± 0.073 | 68% [-0.066,+0.079] | 95% [-0.136,+0.149] | Q=4.64, I^2=56.9%, tau=0.095
+  Conservative HIC-only (FOPI NR-FS + partially de-biased SπRIT + NSCL+T_FS):
+    RE = +0.059 ± 0.071 | 68% [-0.011,+0.130] | 95% [-0.079,+0.198] | Q=3.98, I^2=49.7%, tau=0.086
+  Independent non-HIC experimental (OMP + 208Pb BUU IVGDR):
+    RE = +0.274 ± 0.100 | 68% [+0.174,+0.375] | 95% [+0.077,+0.471] | Q=1.37, I^2=27.2%, tau=0.077
+  Joint multi-probe (Harmonized FOPI NR-FS + OMP + 208Pb BUU IVGDR):
+    RE = +0.226 ± 0.058 | 68% [+0.169,+0.284] | 95% [+0.114,+0.339] | Q=1.76, I^2=0.0%, tau=0.000
+  Joint sensitivity (Harmonized FOPI NR-FS + OMP + Xu 2020 PLB 2006.05217 IVGDR):
+    RE = +0.193 ± 0.078 | 68% [+0.116,+0.271] | 95% [+0.041,+0.346] | Q=3.54, I^2=43.6%, tau=0.089
+
+ALL ASSERTIONS AND VERIFICATIONS PASSED in 1.95 s.

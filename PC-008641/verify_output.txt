@@ -1,0 +1,213 @@
+========================================================================================
+SECTION 1: BENCHMARKS, 2312.10455 sqrt(xi_i/xi_r) DISCREPANCY & #12054 ABLATION LADDER
+========================================================================================
+Cosmology (Planck 2018 + SM C(z)): t0 = 4.3519e+17 s (13.790 Gyr), z_eq = 3441.6, t_eq = 1.5771e+12 s
+  C_dof(0) = 1.0000, C_dof(1e15) = 0.3880
+Gauge RD VOS: xi_r = 0.271108, v_r = 0.662062, gamma_r = 1.334314, alpha_L = 0.368856, C_BOS = 0.18111
+1012.5014 Table III / 2312.10455 Table 1 reproduction max abs diff: c_i=0.0086 (<0.01), d_ijk=0.0305 (<0.04)
+
+[1b] Marfatia & Zhou (2312.10455) Eq. (2.16) vs Eqs. (2.18)/(3.8)/(3.11) [Eq. 59] Discrepancy:
+  gs=0.04 w=1.0 | xi=(0.0282,0.4616,0.5959) | N^(0.1)=( 77.5,0.113,0.0520) | N^(aL)=( 25.0,0.148,0.0771) | boost(D/F,FD/F)=(4.04x,4.59x)
+  gs=0.10 w=1.0 | xi=(0.0421,0.4264,0.7534) | N^(0.1)=( 35.0,0.177,0.0312) | N^(aL)=( 13.8,0.222,0.0520) | boost(D/F,FD/F)=(3.18x,4.23x)
+  gs=0.20 w=1.0 | xi=(0.0693,0.3679,0.9250) | N^(0.1)=( 13.1,0.329,0.0196) | N^(aL)=(  6.6,0.383,0.0363) | boost(D/F,FD/F)=(2.30x,3.65x)
+  gs=0.50 w=1.0 | xi=(0.1334,0.2957,1.2764) | N^(0.1)=(  3.7,0.703,0.0078) | N^(aL)=(  2.6,0.734,0.0170) | boost(D/F,FD/F)=(1.49x,3.09x)
+  gs=0.04 w=0.1 | xi=(0.0141,0.4840,0.5756) | N^(0.1)=(309.3,0.098,0.0578) | N^(aL)=( 70.6,0.131,0.0843) | boost(D/F,FD/F)=(5.85x,6.38x)
+  gs=0.10 w=0.1 | xi=(0.0282,0.4477,0.7322) | N^(0.1)=( 78.2,0.153,0.0341) | N^(aL)=( 25.2,0.196,0.0560) | boost(D/F,FD/F)=(3.99x,5.10x)
+
+[1c] Exact Reproduction of Accepted Issue #12054 (Gmu1=1e-11, piecewise rad/mat, no 1/gamma_v):
+  #12054 p=0.001 F nu=1/3       | (1/p)/E=[15.154, 15.154] | shape=1.0000
+  #12054 p=0.007 F nu=1/3       | (1/p)/E=[ 7.503,  7.503] | shape=1.0000
+  #12054 p=0.001 Size nu=1/3    | (1/p)/E=[44.286, 44.291] | shape=1.0001
+  #12054 p=0.007 Multi nu=1/3   | (1/p)/E=[ 0.731,  4.837] | shape=2.5724
+  #12054 p=0.007 Cross nu=1/3   | (1/p)/E=[ 1.314,  6.801] | shape=2.2750
+  #12054 p=0.001 F nu=1/2       | (1/p)/E=[ 1.583,  1.583] | shape=1.0000
+  #12054 p=0.007 Multi nu=1/2   | (1/p)/E=[ 0.395,  1.307] | shape=1.8197
+
+[1d] Step-by-Step Ablation Ladder (#12054 Multi p=0.007, nu=1/3 -> Physical Type IIB):
+  Step 0: #12054 Multi (Gmu=1e-11, p=0.007)      | E(1,100)=(195.4, 29.5) | (1/p)/E=[ 0.73, 4.84] | shape=2.572 | sign-switch=YES
+  Step 1: + LambdaCDM+C(z) & J=100               | E(1,100)=(183.7, 31.3) | (1/p)/E=[ 0.78, 4.57] | shape=2.423 | sign-switch=YES
+  Step 2: + 1/gamma(v_i) Lorentz boost           | E(1,100)=(180.0, 30.3) | (1/p)/E=[ 0.79, 4.72] | shape=2.439 | sign-switch=YES
+  Step 3: + Phys Type IIB Y-junc (gs=.13,w=0.99) | E(1,100)=( 23.0, 17.1) | (1/p)/E=[ 6.24, 8.38] | shape=1.158 | sign-switch=NO
+  Step 4: + 2307.02399 tension Gmu1=1.48e-12     | E(1,100)=( 28.8, 17.7) | (1/p)/E=[ 4.99, 8.11] | shape=1.275 | sign-switch=NO
+  Step 5: + Phys alpha_i=0.369*xi_i (p=0.007)    | E(1,100)=( 23.6,  9.4) | (1/p)/E=[ 6.08,15.31] | shape=1.586 | sign-switch=NO
+  Step 6: Phys aL at best-fit p=0.00234 (gs=.08) | E(1,100)=( 44.1, 14.9) | (1/p)/E=[ 9.69,28.63] | shape=1.719 | sign-switch=NO
+
+========================================================================================
+SECTION 2: EXACT 5-FACTOR DECOMPOSITION, FOUR VOS PRESCRIPTIONS & SMALL-LOOP CUTOFF
+========================================================================================
+5-Factor Decomposition at Gmu1=1.48e-12, gs=0.08, w=0.8715, P11=0.00234 (alphaL=0.369*xi_i):
+  f=1 nHz : F_chop=0.0853 * F_junc=0.9193 * F_size=0.3996 (sqrt(xi1/xir)=0.3984) * F_cosmo=0.9947 * F_heavy=3.3122 = R=0.10318 (1/R=9.69)
+  f=30 nHz: F_chop=0.0853 * F_junc=0.9193 * F_size=0.3988 (sqrt(xi1/xir)=0.3984) * F_cosmo=0.9981 * F_heavy=1.2758 = R=0.03980 (1/R=25.13)
+
+[2b] Single-Species F-String Ratio (1/p)/E_F Across All 4 VOS/Chopping Prescriptions (Gmu1=1.48e-12, 10 nHz):
+  p=0.00100 (1/p=1000.0) | 1sc nu=1/3 (a=0.1,aL): (15.97,46.61) | 1sc nu=1/2 (a=0.1,aL): (1.68,8.63) | 2sc (bare,wig10): (1.00,9.96)
+  p=0.00234 (1/p= 426.6) | 1sc nu=1/3 (a=0.1,aL): (11.75,29.88) | 1sc nu=1/2 (a=0.1,aL): (1.66,6.91) | 2sc (bare,wig10): (1.00,9.90)
+  p=0.00700 (1/p= 142.9) | 1sc nu=1/3 (a=0.1,aL): ( 7.85,16.74) | 1sc nu=1/2 (a=0.1,aL): (1.62,5.14) | 2sc (bare,wig10): (1.00,9.69)
+
+[2c] Small-Loop Kinematic Cutoff Theorem (alpha_i = 2*Gamma*Gmu_i, f_min,i = 1/(Gamma*Gmu_i*t0)):
+  Gmu1=1.48e-12, gs=0.08: f_min,F=31.07 nHz, f_min,D=2.49 nHz | NG15 bins (1.98-27.7 nHz) where gauge==0: 14/14, heavy>0: 13/14
+  Gmu1=1.00e-11, gs=0.10: f_min,F=4.60 nHz, f_min,D=0.46 nHz | NG15 bins (1.98-27.7 nHz) where gauge==0: 2/14, heavy>0: 14/14
+
+========================================================================================
+SECTION 3: FULL PHYSICAL TYPE IIB (p,q) ISO-P11 MANIFOLD SURVEY (p in [0.001, 0.007])
+========================================================================================
+  Physical w<=1 boundary: P11 = 0.00100 => g_{s,min}(w=1) = 0.0487
+  Physical w<=1 boundary: P11 = 0.00234 => g_{s,min}(w=1) = 0.0747
+  Physical w<=1 boundary: P11 = 0.00700 => g_{s,min}(w=1) = 0.1293
+
+[3a] Physical Type IIB 3-species (nu=1/3) along Iso-P11 curves (1-100 nHz and 14-bin NG15):
+
+  --- Gmu1=1.48e-12 (2307.02399 best fit) ---
+  p=0.0010 gs=0.06 w=0.6602 fixed_0.1   | 5f:(1/p)/E=[10.68,16.76] sh5=1.253 hvy1=0.38 | NG15:sh14=1.175 dgam=+0.122
+  p=0.0010 gs=0.06 w=0.6602 alphaL_0.37 | 5f:(1/p)/E=[14.73,45.50] sh5=1.757 hvy1=0.70 | NG15:sh14=1.511 dgam=+0.313
+  p=0.0010 gs=0.12 w=0.1657 fixed_0.1   | 5f:(1/p)/E=[14.08,16.72] sh5=1.090 hvy1=0.18 | NG15:sh14=1.065 dgam=+0.048
+  p=0.0010 gs=0.12 w=0.1657 alphaL_0.37 | 5f:(1/p)/E=[27.20,45.96] sh5=1.300 hvy1=0.45 | NG15:sh14=1.211 dgam=+0.145
+  p=0.0010 gs=0.25 w=0.0387 fixed_0.1   | 5f:(1/p)/E=[15.29,16.26] sh5=1.031 hvy1=0.08 | NG15:sh14=1.022 dgam=+0.016
+  p=0.0010 gs=0.25 w=0.0387 alphaL_0.37 | 5f:(1/p)/E=[36.85,45.07] sh5=1.106 hvy1=0.23 | NG15:sh14=1.071 dgam=+0.052
+  p=0.0010 gs=0.50 w=0.0103 fixed_0.1   | 5f:(1/p)/E=[14.43,15.52] sh5=1.037 hvy1=0.14 | NG15:sh14=1.022 dgam=+0.016
+  p=0.0010 gs=0.50 w=0.0103 alphaL_0.37 | 5f:(1/p)/E=[35.65,41.24] sh5=1.076 hvy1=0.27 | NG15:sh14=1.043 dgam=+0.032
+  p=0.0010 gs=0.90 w=0.0040 fixed_0.1   | 5f:(1/p)/E=[12.99,13.30] sh5=1.012 hvy1=0.28 | NG15:sh14=1.006 dgam=+0.004
+  p=0.0010 gs=0.90 w=0.0040 alphaL_0.37 | 5f:(1/p)/E=[33.86,35.00] sh5=1.017 hvy1=0.34 | NG15:sh14=1.008 dgam=+0.006
+  p=0.0023 gs=0.08 w=0.8715 fixed_0.1   | 5f:(1/p)/E=[ 7.58,12.34] sh5=1.276 hvy1=0.41 | NG15:sh14=1.195 dgam=+0.135
+  p=0.0023 gs=0.08 w=0.8715 alphaL_0.37 | 5f:(1/p)/E=[ 9.69,28.63] sh5=1.719 hvy1=0.70 | NG15:sh14=1.486 dgam=+0.300
+  p=0.0023 gs=0.15 w=0.2492 fixed_0.1   | 5f:(1/p)/E=[ 9.90,12.30] sh5=1.115 hvy1=0.22 | NG15:sh14=1.082 dgam=+0.060
+  p=0.0023 gs=0.15 w=0.2492 alphaL_0.37 | 5f:(1/p)/E=[16.62,28.85] sh5=1.318 hvy1=0.48 | NG15:sh14=1.219 dgam=+0.150
+  p=0.0023 gs=0.25 w=0.0908 fixed_0.1   | 5f:(1/p)/E=[10.87,12.12] sh5=1.056 hvy1=0.14 | NG15:sh14=1.038 dgam=+0.029
+  p=0.0023 gs=0.25 w=0.0908 alphaL_0.37 | 5f:(1/p)/E=[21.43,28.61] sh5=1.155 hvy1=0.32 | NG15:sh14=1.103 dgam=+0.074
+  p=0.0023 gs=0.50 w=0.0241 fixed_0.1   | 5f:(1/p)/E=[10.55,11.40] sh5=1.039 hvy1=0.15 | NG15:sh14=1.023 dgam=+0.017
+  p=0.0023 gs=0.50 w=0.0241 alphaL_0.37 | 5f:(1/p)/E=[22.61,26.30] sh5=1.079 hvy1=0.28 | NG15:sh14=1.045 dgam=+0.033
+  p=0.0023 gs=0.90 w=0.0093 fixed_0.1   | 5f:(1/p)/E=[ 9.53, 9.76] sh5=1.012 hvy1=0.28 | NG15:sh14=1.006 dgam=+0.004
+  p=0.0023 gs=0.90 w=0.0093 alphaL_0.37 | 5f:(1/p)/E=[21.64,22.38] sh5=1.017 hvy1=0.34 | NG15:sh14=1.008 dgam=+0.006
+  p=0.0070 gs=0.13 w=0.9891 fixed_0.1   | 5f:(1/p)/E=[ 4.99, 8.11] sh5=1.275 hvy1=0.43 | NG15:sh14=1.193 dgam=+0.134
+  p=0.0070 gs=0.13 w=0.9891 alphaL_0.37 | 5f:(1/p)/E=[ 6.08,15.31] sh5=1.586 hvy1=0.67 | NG15:sh14=1.389 dgam=+0.249
+  p=0.0070 gs=0.25 w=0.2711 fixed_0.1   | 5f:(1/p)/E=[ 6.45, 8.03] sh5=1.116 hvy1=0.25 | NG15:sh14=1.078 dgam=+0.057
+  p=0.0070 gs=0.25 w=0.2711 alphaL_0.37 | 5f:(1/p)/E=[ 9.82,15.31] sh5=1.249 hvy1=0.46 | NG15:sh14=1.160 dgam=+0.113
+  p=0.0070 gs=0.50 w=0.0721 fixed_0.1   | 5f:(1/p)/E=[ 6.98, 7.59] sh5=1.043 hvy1=0.16 | NG15:sh14=1.025 dgam=+0.019
+  p=0.0070 gs=0.50 w=0.0721 alphaL_0.37 | 5f:(1/p)/E=[12.47,14.63] sh5=1.083 hvy1=0.29 | NG15:sh14=1.048 dgam=+0.035
+  p=0.0070 gs=0.90 w=0.0278 fixed_0.1   | 5f:(1/p)/E=[ 6.34, 6.50] sh5=1.012 hvy1=0.28 | NG15:sh14=1.006 dgam=+0.004
+  p=0.0070 gs=0.90 w=0.0278 alphaL_0.37 | 5f:(1/p)/E=[12.07,12.49] sh5=1.017 hvy1=0.35 | NG15:sh14=1.008 dgam=+0.006
+
+  --- Gmu1=1.00e-11 (2312.10455/#12054) ---
+  p=0.0010 gs=0.06 w=0.6602 fixed_0.1   | 5f:(1/p)/E=[14.28,16.97] sh5=1.090 hvy1=0.17 | NG15:sh14=1.045 dgam=+0.033
+  p=0.0010 gs=0.06 w=0.6602 alphaL_0.37 | 5f:(1/p)/E=[27.68,47.55] sh5=1.311 hvy1=0.44 | NG15:sh14=1.161 dgam=+0.113
+  p=0.0010 gs=0.12 w=0.1657 fixed_0.1   | 5f:(1/p)/E=[15.42,16.87] sh5=1.046 hvy1=0.10 | NG15:sh14=1.026 dgam=+0.020
+  p=0.0010 gs=0.12 w=0.1657 alphaL_0.37 | 5f:(1/p)/E=[34.88,47.46] sh5=1.166 hvy1=0.29 | NG15:sh14=1.095 dgam=+0.069
+  p=0.0010 gs=0.25 w=0.0387 fixed_0.1   | 5f:(1/p)/E=[15.65,16.38] sh5=1.023 hvy1=0.06 | NG15:sh14=1.015 dgam=+0.011
+  p=0.0010 gs=0.25 w=0.0387 alphaL_0.37 | 5f:(1/p)/E=[39.49,46.20] sh5=1.082 hvy1=0.18 | NG15:sh14=1.053 dgam=+0.039
+  p=0.0010 gs=0.50 w=0.0103 fixed_0.1   | 5f:(1/p)/E=[14.68,15.83] sh5=1.038 hvy1=0.13 | NG15:sh14=1.027 dgam=+0.020
+  p=0.0010 gs=0.50 w=0.0103 alphaL_0.37 | 5f:(1/p)/E=[36.81,42.87] sh5=1.079 hvy1=0.24 | NG15:sh14=1.055 dgam=+0.040
+  p=0.0010 gs=0.90 w=0.0040 fixed_0.1   | 5f:(1/p)/E=[13.05,13.47] sh5=1.016 hvy1=0.27 | NG15:sh14=1.011 dgam=+0.008
+  p=0.0010 gs=0.90 w=0.0040 alphaL_0.37 | 5f:(1/p)/E=[34.04,35.57] sh5=1.022 hvy1=0.34 | NG15:sh14=1.015 dgam=+0.011
+  p=0.0023 gs=0.08 w=0.8715 fixed_0.1   | 5f:(1/p)/E=[10.04,12.57] sh5=1.119 hvy1=0.22 | NG15:sh14=1.063 dgam=+0.046
+  p=0.0023 gs=0.08 w=0.8715 alphaL_0.37 | 5f:(1/p)/E=[16.66,30.32] sh5=1.349 hvy1=0.48 | NG15:sh14=1.190 dgam=+0.132
+  p=0.0023 gs=0.15 w=0.2492 fixed_0.1   | 5f:(1/p)/E=[10.95,12.49] sh5=1.068 hvy1=0.14 | NG15:sh14=1.040 dgam=+0.030
+  p=0.0023 gs=0.15 w=0.2492 alphaL_0.37 | 5f:(1/p)/E=[20.92,30.18] sh5=1.201 hvy1=0.34 | NG15:sh14=1.120 dgam=+0.086
+  p=0.0023 gs=0.25 w=0.0908 fixed_0.1   | 5f:(1/p)/E=[11.31,12.29] sh5=1.042 hvy1=0.10 | NG15:sh14=1.027 dgam=+0.020
+  p=0.0023 gs=0.25 w=0.0908 alphaL_0.37 | 5f:(1/p)/E=[23.59,29.69] sh5=1.122 hvy1=0.25 | NG15:sh14=1.079 dgam=+0.057
+  p=0.0023 gs=0.50 w=0.0241 fixed_0.1   | 5f:(1/p)/E=[10.75,11.63] sh5=1.041 hvy1=0.14 | NG15:sh14=1.028 dgam=+0.021
+  p=0.0023 gs=0.50 w=0.0241 alphaL_0.37 | 5f:(1/p)/E=[23.37,27.39] sh5=1.082 hvy1=0.25 | NG15:sh14=1.057 dgam=+0.042
+  p=0.0023 gs=0.90 w=0.0093 fixed_0.1   | 5f:(1/p)/E=[ 9.57, 9.89] sh5=1.016 hvy1=0.28 | NG15:sh14=1.011 dgam=+0.009
+  p=0.0023 gs=0.90 w=0.0093 alphaL_0.37 | 5f:(1/p)/E=[21.76,22.75] sh5=1.022 hvy1=0.34 | NG15:sh14=1.015 dgam=+0.012
+  p=0.0070 gs=0.13 w=0.9891 fixed_0.1   | 5f:(1/p)/E=[ 6.24, 8.38] sh5=1.158 hvy1=0.28 | NG15:sh14=1.092 dgam=+0.067
+  p=0.0070 gs=0.13 w=0.9891 alphaL_0.37 | 5f:(1/p)/E=[ 8.86,16.58] sh5=1.368 hvy1=0.51 | NG15:sh14=1.216 dgam=+0.148
+  p=0.0070 gs=0.25 w=0.2711 fixed_0.1   | 5f:(1/p)/E=[ 6.95, 8.25] sh5=1.089 hvy1=0.20 | NG15:sh14=1.058 dgam=+0.043
+  p=0.0070 gs=0.25 w=0.2711 alphaL_0.37 | 5f:(1/p)/E=[11.30,16.30] sh5=1.201 hvy1=0.38 | NG15:sh14=1.130 dgam=+0.092
+  p=0.0070 gs=0.50 w=0.0721 fixed_0.1   | 5f:(1/p)/E=[ 7.12, 7.76] sh5=1.044 hvy1=0.15 | NG15:sh14=1.031 dgam=+0.023
+  p=0.0070 gs=0.50 w=0.0721 alphaL_0.37 | 5f:(1/p)/E=[12.91,15.27] sh5=1.088 hvy1=0.27 | NG15:sh14=1.060 dgam=+0.044
+  p=0.0070 gs=0.90 w=0.0278 fixed_0.1   | 5f:(1/p)/E=[ 6.36, 6.58] sh5=1.017 hvy1=0.28 | NG15:sh14=1.012 dgam=+0.009
+  p=0.0070 gs=0.90 w=0.0278 alphaL_0.37 | 5f:(1/p)/E=[12.14,12.70] sh5=1.023 hvy1=0.34 | NG15:sh14=1.016 dgam=+0.012
+
+[3b] Tension 68% CL Bracket [1.05e-12, 2.75e-12] (nu=1/3, alphaL=0.369*xi_i, worst-case small gs):
+  p=0.0010 gs=0.06 | Gmu=1.05e-12:sh5=1.800/sh14=1.540/hvy1=0.72/dg=+0.327 ; Gmu=1.48e-12:sh5=1.757/sh14=1.511/hvy1=0.70/dg=+0.313 ; Gmu=2.75e-12:sh5=1.637/sh14=1.407/hvy1=0.65/dg=+0.259 ; Gmu=1.00e-11:sh5=1.311/sh14=1.161/hvy1=0.44/dg=+0.113
+  p=0.0023 gs=0.08 | Gmu=1.05e-12:sh5=1.742/sh14=1.493/hvy1=0.71/dg=+0.304 ; Gmu=1.48e-12:sh5=1.719/sh14=1.486/hvy1=0.70/dg=+0.300 ; Gmu=2.75e-12:sh5=1.634/sh14=1.417/hvy1=0.66/dg=+0.264 ; Gmu=1.00e-11:sh5=1.349/sh14=1.190/hvy1=0.48/dg=+0.132
+  p=0.0070 gs=0.13 | Gmu=1.05e-12:sh5=1.585/sh14=1.371/hvy1=0.68/dg=+0.239 ; Gmu=1.48e-12:sh5=1.586/sh14=1.389/hvy1=0.67/dg=+0.249 ; Gmu=2.75e-12:sh5=1.554/sh14=1.375/hvy1=0.64/dg=+0.242 ; Gmu=1.00e-11:sh5=1.368/sh14=1.216/hvy1=0.51/dg=+0.148
+
+[3c] Alternative Chopping (nu=1/2) & Extended 2-Scale VOS (Bare & Wiggly N=10) at Gmu1=1.48e-12:
+  nu=1/2 fixed_0.1   p=0.0010 gs=0.06 w=0.6602 | (1/p)/E=[ 1.58, 1.71] | sh5=1.039 | hvy1=0.08
+  nu=1/2 alphaL_0.37 p=0.0010 gs=0.06 w=0.6602 | (1/p)/E=[ 5.69, 8.61] | sh5=1.230 | hvy1=0.35
+  2sc-bare           p=0.0010 gs=0.06 w=0.6602 | (1/p)/E=[ 1.08, 1.14] | sh5=1.027 | hvy1=0.05
+  2sc-wig10          p=0.0010 gs=0.06 w=0.6602 | (1/p)/E=[11.32,12.99] | sh5=1.071 | hvy1=0.13
+  nu=1/2 fixed_0.1   p=0.0010 gs=0.50 w=0.0103 | (1/p)/E=[ 1.66, 1.68] | sh5=1.007 | hvy1=0.03
+  nu=1/2 alphaL_0.37 p=0.0010 gs=0.50 w=0.0103 | (1/p)/E=[ 7.88, 8.31] | sh5=1.027 | hvy1=0.10
+  2sc-bare           p=0.0010 gs=0.50 w=0.0103 | (1/p)/E=[ 1.03, 1.04] | sh5=1.006 | hvy1=0.02
+  2sc-wig10          p=0.0010 gs=0.50 w=0.0103 | (1/p)/E=[10.29,10.47] | sh5=1.009 | hvy1=0.03
+  nu=1/2 fixed_0.1   p=0.0024 gs=0.08 w=0.8715 | (1/p)/E=[ 1.53, 1.70] | sh5=1.054 | hvy1=0.11
+  nu=1/2 alphaL_0.37 p=0.0024 gs=0.08 w=0.8715 | (1/p)/E=[ 4.35, 6.85] | sh5=1.255 | hvy1=0.39
+  2sc-bare           p=0.0022 gs=0.08 w=0.8715 | (1/p)/E=[ 1.06, 1.14] | sh5=1.036 | hvy1=0.07
+  2sc-wig10          p=0.0022 gs=0.08 w=0.8715 | (1/p)/E=[10.78,13.35] | sh5=1.113 | hvy1=0.20
+  nu=1/2 fixed_0.1   p=0.0024 gs=0.50 w=0.0241 | (1/p)/E=[ 1.64, 1.66] | sh5=1.008 | hvy1=0.04
+  nu=1/2 alphaL_0.37 p=0.0024 gs=0.50 w=0.0241 | (1/p)/E=[ 6.27, 6.63] | sh5=1.028 | hvy1=0.11
+  2sc-bare           p=0.0022 gs=0.50 w=0.0241 | (1/p)/E=[ 1.03, 1.04] | sh5=1.006 | hvy1=0.02
+  2sc-wig10          p=0.0022 gs=0.50 w=0.0241 | (1/p)/E=[10.32,10.59] | sh5=1.013 | hvy1=0.05
+  nu=1/2 fixed_0.1   p=0.0070 gs=0.13 w=0.9891 | (1/p)/E=[ 1.45, 1.66] | sh5=1.071 | hvy1=0.15
+  nu=1/2 alphaL_0.37 p=0.0070 gs=0.13 w=0.9891 | (1/p)/E=[ 3.22, 5.02] | sh5=1.248 | hvy1=0.40
+  2sc-bare           p=0.0067 gs=0.13 w=0.9891 | (1/p)/E=[ 1.04, 1.13] | sh5=1.044 | hvy1=0.09
+  2sc-wig10          p=0.0067 gs=0.13 w=0.9891 | (1/p)/E=[ 9.66,13.67] | sh5=1.189 | hvy1=0.32
+  nu=1/2 fixed_0.1   p=0.0070 gs=0.50 w=0.0721 | (1/p)/E=[ 1.59, 1.62] | sh5=1.009 | hvy1=0.04
+  nu=1/2 alphaL_0.37 p=0.0070 gs=0.50 w=0.0721 | (1/p)/E=[ 4.62, 4.92] | sh5=1.031 | hvy1=0.12
+  2sc-bare           p=0.0067 gs=0.50 w=0.0721 | (1/p)/E=[ 1.03, 1.04] | sh5=1.006 | hvy1=0.02
+  2sc-wig10          p=0.0067 gs=0.50 w=0.0721 | (1/p)/E=[10.36,11.06] | sh5=1.033 | hvy1=0.13
+
+========================================================================================
+SECTION 4: SENSITIVITY SUITE (N=7, 2503.10361 BRACKET, B>0, KINKS, COSMO, TAIL BOUND)
+========================================================================================
+  Base 3-sp (gs=.08,w=0.87,B=0,q=4/3,C(z))   | (1/p)/E=[ 9.69,28.63] | sh5=1.719 | hvy1=0.70
+  7-sp exact 1012.5014 equations             | (1/p)/E=[ 9.73,29.17] | sh5=1.732 | hvy1=0.70
+  3-sp B = 0.5                               | (1/p)/E=[10.10,28.86] | sh5=1.691 | hvy1=0.69
+  3-sp B = 1.0                               | (1/p)/E=[10.52,29.07] | sh5=1.663 | hvy1=0.67
+  3-sp Kinks (q = 5/3 vs gauge kinks)        | (1/p)/E=[ 9.76,29.20] | sh5=1.730 | hvy1=0.70
+  3-sp LambdaCDM without SM C(z)             | (1/p)/E=[ 9.69,28.62] | sh5=1.718 | hvy1=0.70
+  gs=.04,w=1 3-sp (P11=6.7e-4)               | (1/p)/E=[12.81,55.71] | sh5=2.085 | hvy1=0.79
+  gs=.04,w=1 2503.10361 Fig.1 D/FD bracket   | (1/p)/E=[ 4.32,46.67] | sh5=3.287 | hvy1=0.93
+  Convergence: n_t (1200->2400) max rel diff = 3.92e-05; J_max (100->1000) max rel diff = 1.25e-03
+  Positive analytic tail bound (J=1000): max tail/sum = 4.79e-04; strict shape enclosure = [1.7175, 1.7180]
+
+========================================================================================
+SECTION 5: SPIN(4N) DELAYED-SCALING RICCATI THEOREM (2512.16821) VS TYPE IIB STABILITY
+========================================================================================
+Spin(4N) Extended VOS RD velocity (2512.16821 Eq. 3.3): v_s = 0.661287, 1-v_s^2 = 0.562699
+High-scale e-folds to equality (t_PT = 1e-35 s -> t_eq): Delta ln t_eq = 108.68
+  Ploop=0.00100 | r>=1 max tau (P3=1): lam3=0.02990, tau= 33.4 ef | r<<1 (P3=1e-7): lam3=0.01338, tau=  74.7 ef | Jump(P3=.5, P1=.05->.95): E3= 641.9->2.540e-04
+  Ploop=0.00234 | r>=1 max tau (P3=1): lam3=0.04574, tau= 21.9 ef | r<<1 (P3=1e-7): lam3=0.00874, tau= 114.4 ef | Jump(P3=.5, P1=.05->.95): E3= 275.7->5.937e-04
+  Ploop=0.00700 | r>=1 max tau (P3=1): lam3=0.07879, tau= 12.7 ef | r<<1 (P3=1e-7): lam3=0.00506, tau= 197.7 ef | Jump(P3=.5, P1=.05->.95): E3=  94.4->1.755e-03
+  Riccati eigenvalue ODE check: analytic = 0.00874052, ODE = 0.00873470, rel_err = 6.67e-04
+  Non-scaling Spin(4N) PTA (Ploop=0.00234, P3=1e-7, t_PT=1e-35 s):
+    Species-3 ns/sc ratio at [1,3,10,30,100] nHz: [6.245 6.373 6.516 6.646 6.79 ] (shape=1.043)
+    Total (mu1=mu2=mu3) ns/sc ratio: [1.00016 1.00016 1.00017 1.00017 1.00017] (sp1+2 dominates by ~33152x)
+  Type IIB 3-species RD Jacobian stability (20 (gs,w) points): min Re(-lambda) in [0.2347, 0.2888] => tau_relax in [3.46, 4.26] e-folds
+
+========================================================================================
+SECTION 6: 14-BIN NG15 2-PARAM TEMPLATE BIAS, INVERSE DICTIONARY & LVK O3 25 Hz CHECK
+========================================================================================
+LVK 25 Hz Gauge (Gmu=1.48e-12): Omega*h^2 = 3.040e-11
+  2307.02399 1/p template at 25 Hz: p=0.00234 => 1.297e-08 (1.66x LVK O3 7.8e-9); p=0.001 => 3.040e-08; p=0.007 => 4.344e-09
+
+[6a] Forward 14-Bin NG15 2-Parameter Template Fit (Gmu_inf, p_inf) & LVK 25 Hz:
+  Gmu1=1.48e-12 gs=0.08 fixed_0.1   | 14bin: Gmu_inf/Gmu1=1.82, p_inf=0.0668 ( 28.5x), maxerr=1.089 | 5bin: Gmu_inf/Gmu1=2.71 | Om25h2=1.02e-09
+  Gmu1=1.48e-12 gs=0.08 alphaL_0.37 | 14bin: Gmu_inf/Gmu1=3.38, p_inf=0.3032 (129.5x), maxerr=1.136 | 5bin: Gmu_inf/Gmu1=5.27 | Om25h2=4.37e-10
+  Gmu1=1.48e-12 gs=0.25 fixed_0.1   | 14bin: Gmu_inf/Gmu1=1.17, p_inf=0.0352 ( 15.0x), maxerr=1.009 | 5bin: Gmu_inf/Gmu1=1.25 | Om25h2=1.04e-09
+  Gmu1=1.48e-12 gs=0.25 alphaL_0.37 | 14bin: Gmu_inf/Gmu1=1.47, p_inf=0.1105 ( 47.2x), maxerr=1.021 | 5bin: Gmu_inf/Gmu1=1.67 | Om25h2=4.43e-10
+  Gmu1=1.48e-12 gs=0.50 fixed_0.1   | 14bin: Gmu_inf/Gmu1=1.11, p_inf=0.0302 ( 12.9x), maxerr=1.002 | 5bin: Gmu_inf/Gmu1=1.12 | Om25h2=1.10e-09
+  Gmu1=1.48e-12 gs=0.50 alphaL_0.37 | 14bin: Gmu_inf/Gmu1=1.21, p_inf=0.0772 ( 33.0x), maxerr=1.004 | 5bin: Gmu_inf/Gmu1=1.24 | Om25h2=4.78e-10
+  Gmu1=1.00e-11 gs=0.08 fixed_0.1   | 14bin: Gmu_inf/Gmu1=1.13, p_inf=0.0326 ( 13.9x), maxerr=1.030 | 5bin: Gmu_inf/Gmu1=1.21 | Om25h2=2.59e-09
+  Gmu1=1.00e-11 gs=0.08 alphaL_0.37 | 14bin: Gmu_inf/Gmu1=1.42, p_inf=0.0941 ( 40.2x), maxerr=1.075 | 5bin: Gmu_inf/Gmu1=1.70 | Om25h2=1.10e-09
+  Gmu1=1.00e-11 gs=0.25 fixed_0.1   | 14bin: Gmu_inf/Gmu1=1.06, p_inf=0.0301 ( 12.8x), maxerr=1.009 | 5bin: Gmu_inf/Gmu1=1.08 | Om25h2=2.65e-09
+  Gmu1=1.00e-11 gs=0.25 alphaL_0.37 | 14bin: Gmu_inf/Gmu1=1.17, p_inf=0.0787 ( 33.6x), maxerr=1.023 | 5bin: Gmu_inf/Gmu1=1.25 | Om25h2=1.12e-09
+  Gmu1=1.00e-11 gs=0.50 fixed_0.1   | 14bin: Gmu_inf/Gmu1=1.06, p_inf=0.0285 ( 12.1x), maxerr=1.004 | 5bin: Gmu_inf/Gmu1=1.08 | Om25h2=2.79e-09
+  Gmu1=1.00e-11 gs=0.50 alphaL_0.37 | 14bin: Gmu_inf/Gmu1=1.13, p_inf=0.0698 ( 29.8x), maxerr=1.008 | 5bin: Gmu_inf/Gmu1=1.16 | Om25h2=1.20e-09
+
+[6b] Inverse Physical Dictionary: Matching 2307.02399 NG15 Spectrum (Gmu=1.48e-12, p=0.00234):
+  (i) Fixed physical P11 = 0.00234, solving for required fundamental tension Gmu1:
+    nu=0.333 gs=0.08 fixed_0.1   => Gmu1_req = 8.03e-12 (log10=-11.10, +0.73 dex vs 2307.02399) | 14bin_maxerr=2.240 | Om25h2=2.33e-09 (PASS LVK)
+    nu=0.333 gs=0.08 alphaL_0.37 => Gmu1_req = 1.80e-11 (log10=-10.75, +1.08 dex vs 2307.02399) | 14bin_maxerr=3.830 | Om25h2=1.46e-09 (PASS LVK)
+    nu=0.333 gs=0.25 alphaL_0.37 => Gmu1_req = 1.80e-11 (log10=-10.75, +1.08 dex vs 2307.02399) | 14bin_maxerr=3.502 | Om25h2=1.48e-09 (PASS LVK)
+    nu=0.500 gs=0.08 alphaL_0.37 => Gmu1_req = 5.03e-12 (log10=-11.30, +0.53 dex vs 2307.02399) | 14bin_maxerr=1.814 | Om25h2=3.43e-09 (PASS LVK)
+  (ii) Fixed tension Gmu1 = 1.48e-12 (gs = 0.25), solving for required physical P11 (via w):
+    nu=0.333 fixed_0.1   => P11_req = 5.249e-05 (w = 2.033e-03, factor   44.7x smaller than p_eff) | Om25h2=1.26e-08 (FAIL LVK)
+    nu=0.333 alphaL_0.37 => P11_req = 2.548e-06 (w = 9.868e-05, factor  920.2x smaller than p_eff) | Om25h2=1.28e-08 (FAIL LVK)
+    nu=0.500 fixed_0.1   => P11_req = 1.386e-03 (w = 5.370e-02, factor    1.7x smaller than p_eff) | Om25h2=1.27e-08 (FAIL LVK)
+    nu=0.500 alphaL_0.37 => P11_req = 1.747e-04 (w = 6.766e-03, factor   13.4x smaller than p_eff) | Om25h2=1.34e-08 (FAIL LVK)
+
+========================================================================================
+ALL ASSERTIONS PASSED CLEANLY. Total runtime: 49.25 s
+========================================================================================

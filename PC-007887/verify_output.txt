@@ -1,0 +1,126 @@
+==============================================================================
+MODULE 1: POYNTING IDENTITY, LIU+ FORCE-BALANCE CEILING & RESERVOIR ODE
+==============================================================================
+  [PASS] Poynting guide-field cancellation & compression penalty verified to 1e-14
+  Exact stationary point: S_lope* = sqrt((sqrt(89)-9)/4) = 0.329386
+  Exact maximum reconnection rate: R_max = 0.201162
+  Strict isotropic ceiling (G=1): k_inst <= 2*R_max = 0.4023 (eta=1.00)
+  Physical ceiling (G=1, eta=0.85): k_inst <= 0.3420 (range [0.3219, 0.3621] for eta in [0.80,0.90])
+  Collisionless Hall (S=0.495, eta=0.85, G=1): R_Hall = 0.1582 => k_Hall = 0.2689
+  3D MHD plasmoid/turbulent (R=0.01..0.03, eta=0.85, G=1): k_MHD = [0.0170, 0.0510]
+  [PASS] Reservoir ODE verified: max rel err = 7.57e-14, Phi_dep err = 4.11e-15
+    f_r = 0.50 => Phi_dep = 0.6036 (depletion factor 1/Phi_dep = 1.66x)
+    f_r = 0.75 => Phi_dep = 0.3750 (depletion factor 1/Phi_dep = 2.67x)
+    f_r = 0.80 => Phi_dep = 0.3236 (depletion factor 1/Phi_dep = 3.09x)
+    f_r = 0.85 => Phi_dep = 0.2686 (depletion factor 1/Phi_dep = 3.72x)
+    f_r = 0.90 => Phi_dep = 0.2081 (depletion factor 1/Phi_dep = 4.81x)
+  [PASS] Exact four-factor observational mapping verified to 1e-14
+
+==============================================================================
+MODULE 2: DIRECT EOVSA CORONAL MAGNETOGRAPHY & RCS INFLOW (N_MC = 100,000)
+==============================================================================
+  Diagnostic                                   |    Median |              68% CI |              90% CI
+  ----------------------------------------------------------------------------------------------------
+  SOL2017-09-10 X8.2 Cusp ROI1 (init)          |    0.0050 | [  0.0034,   0.0074] | [  0.0027,   0.0095]
+  SOL2017-09-10 X8.2 Cusp ROI1 (inst/depl)     |    0.0158 | [  0.0104,   0.0242] | [  0.0080,   0.0321]
+  SOL2017-09-10 X8.2 Cusp Nom20 (init)         |    0.0085 | [  0.0057,   0.0125] | [  0.0044,   0.0162]
+  SOL2017-09-10 X8.2 Cusp Nom20 (inst/depl)    |    0.0265 | [  0.0173,   0.0409] | [  0.0132,   0.0545]
+  SOL2017-09-10 X8.2 Loc1 (inst/depl)          |    0.0566 | [  0.0403,   0.0770] | [  0.0317,   0.0938]
+  SOL2017-09-10 X8.2 Loc2 (inst/depl)          |    0.0332 | [  0.0245,   0.0446] | [  0.0200,   0.0541]
+  SOL2017-09-10 X8.2 RCS X-pt (Chen+20, G=1)   |    0.0267 | [  0.0192,   0.0363] | [  0.0154,   0.0441]
+  SOL2022-10-02 X1.1 ROI3 med (init)           |    0.0064 | [  0.0048,   0.0085] | [  0.0040,   0.0102]
+  SOL2022-10-02 X1.1 ROI3 med (inst/depl)      |    0.0371 | [  0.0232,   0.0579] | [  0.0176,   0.0740]
+  SOL2022-10-02 X1.1 ROI3 med (t=0 tangent)    |    0.0155 | [  0.0108,   0.0220] | [  0.0084,   0.0277]
+  SOL2022-10-02 X1.1 Pix [20,15] (inst/depl)   |    0.0357 | [  0.0255,   0.0504] | [  0.0205,   0.0629]
+  SOL2022-10-02 X1.1 ROI2 ALT (inst/depl)      |    0.0467 | [  0.0292,   0.0729] | [  0.0220,   0.0931]
+  SOL2021-05-07 M3.9 Pix 30s (n_loc, init)     |    0.0302 | [  0.0218,   0.0425] | [  0.0175,   0.0532]
+  SOL2021-05-07 M3.9 Pix 30s (n_up, init)      |    0.0135 | [  0.0094,   0.0196] | [  0.0074,   0.0251]
+  SOL2021-05-07 M3.9 Pix 30s (n_up, inst)      |    0.0301 | [  0.0179,   0.0558] | [  0.0129,   0.0942]
+  SOL2021-05-07 M3.9 Full SXR (B_tot, n_up)    |   0.00003 | [ 0.00002,  0.00005] | [ 0.00001,  0.00006]
+  SOL2021-05-07 M3.9 Full SXR (B_tot, n_loc)   |   0.00006 | [ 0.00004,  0.00010] | [ 0.00003,  0.00013]
+  SOL2017-09-07 C4.5 Confined (B_tot, 8-20s)   |   0.00018 | [ 0.00011,  0.00030] | [ 0.00008,  0.00041]
+  SOL2017-09-07 C4.5 Confined (B_tot, 60s)     |   0.00004 | [ 0.00003,  0.00006] | [ 0.00002,  0.00008]
+  SOL2017-09-07 C4.5 Confined (1s UL, 8s)      |    0.0021 | [  0.0015,   0.0029] | [  0.0012,   0.0036]
+  SOL2017-09-07 C4.5 Confined (1s UL, 60s)     |   0.00028 | [ 0.00020,  0.00039] | [ 0.00016,  0.00048]
+
+  POOLED X-class eruptive cusp (4 primary sites):  median = 0.0292, 68% CI = [0.0163, 0.0526], 90% CI = [0.0110, 0.0742]
+    P(k_inst >= 0.10) = 0.96%, P(0.01 <= k_inst <= 0.06) = 85.5%
+  POOLED X-class sensitivity (using t=0 tangent):  median = 0.0222, 68% CI = [0.0129, 0.0369], 90% CI = [0.0094, 0.0494]
+  POOLED 5 active impulsive sites (X8.2+X1.1+M3.9): median = 0.0294, 68% CI = [0.0166, 0.0531], 90% CI = [0.0113, 0.0768]
+  Hyperbolic ODE zero-parameter check on SOL2022-10-02 |dB/dt|(60s): 2.15 [1.87, 2.41] G/s (observed: ~2 G/s)
+  Chen+2020 RCS X-point: R_rec = 0.0157 [0.0114, 0.0213], P_in = 9.22e+29 erg/s, Q_box = 115.2 erg/cm^3/s
+
+  Complementary direct EUV/SXR inflow benchmarks (G=1, eta_conv=0.85):
+    Takasao+2012 (SOL2010-08-18 C4.5 eruptive)  : M_A = 0.055..0.200 => k_inst = 0.0935..0.3400
+    Tsuneta 1996 (Yohkoh/SXT candle-light)      : M_A = 0.070..0.070 => k_inst = 0.1190..0.1190
+    Yokoyama+2001 (SOHO/EIT inflow)             : M_A = 0.001..0.030 => k_inst = 0.0017..0.0510
+    Isobe+2002 (SOHO/EIT inflow)                : M_A = 0.001..0.010 => k_inst = 0.0017..0.0170
+
+==============================================================================
+MODULE 3: ASCHWANDEN MULTI-FLARE CATALOG (N=172, N=14 MATCHED, PAPER X)
+==============================================================================
+  Paper I Table 3 (N=172; 161 M-class, 11 X-class):
+    Medians: Ef=64.5e30, Ed=110.0e30, L=33.0 Mm, T=900 s
+    Self-consistent Bf(L^3) median = 174.2 G (IQR 124.8..253.9 G); Bp(L^3) median = 797.5 G
+    At n_up = 1e10 cm^-3 (mu=1.2):
+      k_peak (720s): median = 0.0069, IQR = [0.0036, 0.0142], 10-90% = [0.0016, 0.0289]
+      k_mean (T):    median = 0.0084, IQR = [0.0029, 0.0201], 10-90% = [0.0013, 0.0468]
+    Power-law scaling Q_peak ~ Q0^alpha: alpha = 0.389 +/- 0.021, r = 0.824 (p = 1.02e-43)
+    Power-law scaling Q_mean ~ Q0^alpha: alpha = 0.377 +/- 0.040, r = 0.584 (p = 3.93e-17)
+    CADENCE SATURATION TEST:
+      k_peak vs k_sat(720s)=L/(2 v_Ar 720s): slope = 1.310 +/- 0.056, r = 0.874 (p = 3.20e-55), rho_S = 0.823
+      Median ratio k_peak/k_sat(720s) = P_diss/E_free = 1.000 (IQR 0.593..1.533)
+      k_mean vs k_sat(T)=L/(2 v_Ar T):       slope = 1.238 +/- 0.042, r = 0.913 (p = 3.96e-68), rho_S = 0.896
+      Median ratio k_mean/k_sat(T) = E_diss/E_free    = 1.702 (IQR 1.000..2.836)
+    M-class (N=161): L_med=33.0 Mm, Bf_med=169.7 G, Q_peak_med=1.84 erg/cm3/s, k_peak_med=0.0069
+    X-class (N=11) : L_med=46.0 Mm, Bf_med=213.6 G, Q_peak_med=2.20 erg/cm3/s, k_peak_med=0.0092
+  14 density-matched flares (Paper I cap Paper II):
+    k_peak(n_DEM):  median = 0.0219 (IQR 0.0158..0.0366)
+    k_peak(n=1e10): median = 0.0092 (IQR 0.0055..0.0158)
+  Paper I Table 4 (PHOT-NLFFF / COR-NLFFF on 10 X-class flares):
+    k_PHOT / k_COR = (Ed_PHOT/Ed_COR)/(Ef_PHOT/Ef_COR)^(3/2): median = 0.0858 (range 0.0187..1.4037)
+
+  EXACT 5-STEP DECOMPOSITION OF ASCHWANDEN PAPER X (2020) M_A = 0.10:
+    Paper X MR2 at Table 1 medians: v_A(Bnp=240,n=9e10,mu=1)=1745 km/s, M_A = 0.1554
+    (1) v_A(B_np=240) -> v_Ar(B_f=70):   x 3.429  => k = 0.5328  [exceeds Liu+ bound 0.4023!]
+    (2) n_DEM=9e10 -> n_up=1e10:         x 0.333  => k = 0.1776
+    (3) mu_i = 1.0 -> 1.2:               x 1.095  => k = 0.1945
+    (4) Box B_f=70G -> L^3 B_f=202.3G (V_box/L^3=8.35): x 0.0414 => k_mean = 0.0081
+    (5) GOES tau_f=900s -> impulsive tau_imp=90..300s (x3..10): => k_inst = 0.0242..0.0806
+
+==============================================================================
+MODULE 4: NON-CIRCULAR SCALING TEST & QUANTITATIVE REGIME BOUNDARIES
+==============================================================================
+  5 independent non-circular active EOVSA/RCS sites:
+    SOL2017-09-10 X8.2 Cusp ROI1  : Q_inst=  618.0, Q0(Br)=  39860.5, k_inst=0.0155, b_g=0.36
+    SOL2017-09-10 X8.2 RCS X-pt   : Q_inst=  118.2, Q0(Br)=   4402.4, k_inst=0.0268, b_g=0.31
+    SOL2022-10-02 X1.1 ROI3 t=0   : Q_inst=  533.2, Q0(Br)=  33805.1, k_inst=0.0158, b_g=0.35
+    SOL2022-10-02 X1.1 Pix 20,15  : Q_inst= 3187.2, Q0(Br)=  90118.6, k_inst=0.0354, b_g=0.23
+    SOL2021-05-07 M3.9 Pix 30s    : Q_inst=  793.7, Q0(Br)=  25861.5, k_inst=0.0307, b_g=0.47
+    log10(k_inst) mean=-1.629 (geom mean k=0.0235), scatter=0.149 dex
+    OLS Q_inst ~ Q0(Br)^alpha (5 non-overlapping active sites): alpha = 0.998 +/- 0.199, r = 0.945 (p=0.0153)
+    OLS all 7 active sites (ROI3 t=0):  alpha = 1.055 +/- 0.277, r = 0.862 (p=0.0125), geom k = 0.0312, scatter = 0.236 dex
+    OLS all 7 active sites (ROI3 int):  alpha = 1.077 +/- 0.237, r = 0.898 (p=0.0061), geom k = 0.0352, scatter = 0.203 dex
+
+  Guide-field cubic dilution (1 + b_g^2)^(-3/2) = cos^3(theta_shear):
+    3x suppression:  b_g = 1.039 (theta_shear = 46.1 deg)
+    10x suppression: b_g = 1.908 (theta_shear = 62.3 deg)
+    Chen+2020 X8.2 RCS (b_g=0.31)               : cos^3=0.8714 (  1.1x drop), sech^2(2.4 b_g)=0.6011
+    Qiu+2023 peak HXR (theta=20 deg, b_g=0.36)  : cos^3=0.8298 (  1.2x drop), sech^2(2.4 b_g)=0.5056
+    Qiu+2023 onset    (theta=40 deg, b_g=0.84)  : cos^3=0.4495 (  2.2x drop), sech^2(2.4 b_g)=0.0688
+    Qiu+2023 early    (theta=70 deg, b_g=2.75)  : cos^3=0.0400 ( 25.0x drop), sech^2(2.4 b_g)=0.0000
+  Breakdown SOL2021-05-07 M3.9 Full SXR ROI (median)    : k_tot=2.88e-05 => pure b_g >= 9.5 OR pure f_V <= 3.92e-05
+  Breakdown SOL2017-09-07 C4.5 Confined 8-20s (median)  : k_tot=1.83e-04 => pure b_g >= 5.1 OR pure f_V <= 6.25e-04
+  Breakdown SOL2017-09-07 C4.5 Confined 60s (median)    : k_tot=4.17e-05 => pure b_g >= 8.4 OR pure f_V <= 6.81e-05
+  Breakdown SOL2017-09-07 C4.5 1s UL 8s (median)        : k_tot=2.07e-03 => pure b_g >= 2.1 OR pure f_V <= 2.39e-02
+
+  Upstream plasma beta_up = 8*pi*(2*n_up*k_B*T_up)/B_r^2 and depletion time tau_0 (k=0.025):
+    Active X-class cusp (SOL2017-09-10)   : beta_up = 0.0003, v_Ar =   13042 km/s, tau_0 =  36.5 s
+    Active X-class LT   (SOL2022-10-02)   : beta_up = 0.0005, v_Ar =   10291 km/s, tau_0 =  37.7 s
+    RCS X-point inflow  (Chen+2020)       : beta_up = 0.0010, v_Ar =    7606 km/s, tau_0 = 105.2 s
+    Post-flare loop edge (SOL2021-05-07)  : beta_up = 0.0593, v_Ar =    2725 km/s, tau_0 = 251.0 s
+    SOL2022-10-02 post-decay plateau      : beta_up = 0.0860, v_Ar =    2529 km/s, tau_0 = 153.4 s
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED SUCCESSFULLY in 0.23 s
+==============================================================================

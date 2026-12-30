@@ -1,0 +1,123 @@
+==============================================================================
+PC-008057 VERIFICATION SUITE: STATE-SPECIFIED, COMPLETENESS-CORRECTED
+INTRINSIC CHANGING-STATE AGN INCIDENCE BOUNDS
+==============================================================================
+
+[SECTION 1] HARD X-RAY BASS DR2: TORUS BIAS, BOLOMETRIC WARP, & 2D RATES
+  1A. Unobscured sightline fraction (logNH<22) & Gupta-Koss bolometric warp:
+    logEdd_Koss [-3.5,-2.5): N= 24, unobs=  3 ( 12.5%), med(Gupta-Koss)=-0.184 dex
+    logEdd_Koss [-2.5,-2.0): N= 73, unobs= 19 ( 26.0%), med(Gupta-Koss)=-0.123 dex
+    logEdd_Koss [-2.0,-1.5): N=204, unobs= 72 ( 35.3%), med(Gupta-Koss)=-0.080 dex
+    logEdd_Koss [-1.5,-1.0): N=220, unobs=130 ( 59.1%), med(Gupta-Koss)=+0.059 dex
+    logEdd_Koss [-1.0,-0.5): N=128, unobs=100 ( 78.1%), med(Gupta-Koss)=+0.171 dex
+    logEdd_Koss [-0.5,+0.5): N= 40, unobs= 28 ( 70.0%), med(Gupta-Koss)=+0.402 dex
+    -> Torus suppression factor [-1.0,-0.5)/[-3.5,-2.5) = 6.25x; differential k_bol warp = 0.586 dex
+
+  1B. Jana+2025 State-Specific Eddington Ratios (same Gupta+2024 scale):
+    Bright (Type 1 med, N=19): med=-1.475 | Peak (T1 max): med=-1.020 | Dim (Type 1.8-2, N=17): med=-2.430
+    Paired Bright-Dim swing (N=16): med=0.705 dex, mean=0.826 dex | Optical monitoring span med=38.8 yr
+    vs non-CL Sy1 z<0.06 (N=176, med=-1.014): diff=-0.461 dex, MW p=1.103e-03, KS p=2.235e-03 (Peak T1_max MW p=0.460)
+    vs 1:3 z-matched Sy1 (N=57, med=-0.926): diff=-0.549 dex, MW p=8.165e-04
+    vs 1:3 M_BH-matched z<0.06 Sy1 (N=57, med=-1.199): diff=-0.276 dex, MW p=3.473e-02
+    vs 1:3 (F_BAT,M_BH)-matched Sy1 (N=54, med=-0.817): diff=-0.713 dex, MW p=5.035e-04
+
+  1C. Collinearity-Free BASS DR2 Regressions (logMBH, logEdd, logF_BAT; NH < 22):
+    Spearman |r| with logF_BAT: r(F,Edd_K)=+0.020, r(F,Edd_G)=+0.050, r(F,MBH)=-0.061 (zero collinearity!)
+    [Gupta_2-10 | All_Unobs    N=349 k=19] b_M=-0.481±0.356 (p=0.181) | b_Edd=-1.202±0.293 (LRT=17.45, p=2.952e-05) | b_F=+2.36±0.73
+    [Gupta_2-10 | Shell_z<0.06 N=221 k=18] b_M=-0.106±0.430 (p=0.807) | b_Edd=-0.940±0.320 (LRT=8.57, p=3.412e-03) | b_F=+1.98±0.76
+    [Gupta_2-10 | Multi_Surv   N=136 k=10] b_M=+0.189±0.447 (p=0.668) | b_Edd=-1.324±0.479 (LRT=7.97, p=4.746e-03) | b_F=+3.23±1.34
+    [Koss_BAT   | All_Unobs    N=349 k=19] b_M=-0.352±0.344 (p=0.312) | b_Edd=-1.080±0.327 (LRT=9.81, p=1.736e-03) | b_F=+2.12±0.69
+    [Koss_BAT   | Shell_z<0.06 N=221 k=18] b_M=+0.082±0.436 (p=0.851) | b_Edd=-0.794±0.372 (LRT=4.16, p=4.129e-02) | b_F=+1.70±0.74
+    [Koss_BAT   | Multi_Surv   N=136 k=10] b_M=+0.214±0.428 (p=0.612) | b_Edd=-1.417±0.667 (LRT=4.44, p=3.512e-02) | b_F=+2.94±1.22
+
+  1D. BASS DR2 Unobscured (NH<22) 1D Rates by log(lambda_Edd):
+    -- Gupta_2-10 --
+      [-3.5,-2.0): All= 5/ 35 (14.3% [ 4.8,30.3]) | Multi(125.5yr) BAT8=2 R=15.9%/d [ 1.9,57.6] | CL25=2 R=15.9%/d [ 1.9,57.6]
+      [-2.0,-1.5): All=10/ 71 (14.1% [ 7.0,24.4]) | Multi(241.0yr) BAT8=1 R= 4.1%/d [ 0.1,23.1] | CL25=6 R=24.9%/d [ 9.1,54.2]
+      [-1.5,-1.0): All= 2/ 81 ( 2.5% [ 0.3, 8.6]) | Multi(240.6yr) BAT8=1 R= 4.2%/d [ 0.1,23.2] | CL25=1 R= 4.2%/d [ 0.1,23.2]
+      [-1.0,-0.5): All= 2/ 91 ( 2.2% [ 0.3, 7.7]) | Multi(356.0yr) BAT8=0 R= 0.0%/d [ 0.0,10.4] | CL25=1 R= 2.8%/d [ 0.1,15.6]
+      [-0.5,+0.5): All= 0/ 61 ( 0.0% [ 0.0, 5.9]) | Multi(258.1yr) BAT8=0 R= 0.0%/d [ 0.0,14.3] | CL25=0 R= 0.0%/d [ 0.0,14.3]
+    -- Koss_BAT --
+      [-3.5,-2.0): All= 3/ 22 (13.6% [ 2.9,34.9]) | Multi( 76.1yr) BAT8=1 R=13.1%/d [ 0.3,73.2] | CL25=1 R=13.1%/d [ 0.3,73.2]
+      [-2.0,-1.5): All= 9/ 70 (12.9% [ 6.1,23.0]) | Multi(239.7yr) BAT8=1 R= 4.2%/d [ 0.1,23.2] | CL25=5 R=20.9%/d [ 6.8,48.7]
+      [-1.5,-1.0): All= 7/128 ( 5.5% [ 2.2,10.9]) | Multi(468.7yr) BAT8=2 R= 4.3%/d [ 0.5,15.4] | CL25=4 R= 8.5%/d [ 2.3,21.8]
+      [-1.0,-0.5): All= 0/ 98 ( 0.0% [ 0.0, 3.7]) | Multi(346.7yr) BAT8=0 R= 0.0%/d [ 0.0,10.6] | CL25=0 R= 0.0%/d [ 0.0,10.6]
+      [-0.5,+0.5): All= 0/ 27 ( 0.0% [ 0.0,12.8]) | Multi( 97.9yr) BAT8=0 R= 0.0%/d [ 0.0,37.7] | CL25=0 R= 0.0%/d [ 0.0,37.7]
+    -> Strict high-Eddington 95% upper bounds: Koss logEdd>=-1.0: 0/126 (<2.89%); Gupta multi-epoch BAT8 logEdd>=-1.0: 0/67 (624.0 AGN-yr, <5.91%/dec)
+
+  1E. BASS DR2 Direct 2D (logM_BH x logEdd_Gupta) Unobscured Multi-Epoch & All-Unobs Grid:
+    logM[6.0,7.5): E[-3.5,-1.5): 6/19(31.6%), BAT8=0/117yr | E[-1.5,-1.0): 0/12( 0.0%), BAT8=0/10yr | E[-1.0,+0.5): 0/73( 0.0%), BAT8=0/271yr
+    logM[7.5,8.2): E[-3.5,-1.5): 7/41(17.1%), BAT8=3/90yr | E[-1.5,-1.0): 2/41( 4.9%), BAT8=1/111yr | E[-1.0,+0.5): 0/47( 0.0%), BAT8=0/181yr
+    logM[8.2,9.8): E[-3.5,-1.5): 2/44( 4.5%), BAT8=0/152yr | E[-1.5,-1.0): 0/28( 0.0%), BAT8=0/119yr | E[-1.0,+0.5): 2/30( 6.7%), BAT8=0/140yr
+
+[SECTION 2] SDSS-V YEAR 1 (ZELTYN+2024): STATE-MIXTURE & BASELINE DE-BIASING
+  2A. Direction separation (N=110/113 matched; 2 C IV-only z>2.3 + 1 MgII): off=75, on=35
+      Archival logfEdd: Turn-OFF (Bright) med=-1.450 vs Turn-ON (Dim) med=-1.720 (diff=+0.270 dex, MW p=3.030e-02)
+  2B. Rest-frame baseline: 0<z<=0.5 med=13.99 yr (mean=12.00 yr) vs 0.5<z<=1.0 med=5.90 yr (mean=6.11 yr) -> ratio 2.37x (med) / 1.97x (mean)
+  2C. Line completeness: Ha&Hb (N=46): |CHa|>2=80.4%, |CHb|>2=87.0% | Hb&MgII (N=51): |CHb|>2=78.4%, |CMgII|>2=70.6%
+  2D. Pure Bright-State Turn-OFF vs Mixed-State Rates per Rest-Frame Decade:
+    [0<z<=0.5] by log(f_Edd):
+      x=-2.45 | N=  44 k_tot= 7 (off/on in T2= 2/ 3, k_off= 3) dt= 9.50yr | R_off= 7.43%/d [95%: 1.48,20.97]
+      x=-1.95 | N= 167 k_tot= 8 (off/on in T2= 7/ 4, k_off= 5) dt=10.86yr | R_off= 2.80%/d [95%: 0.90, 6.43]
+      x=-1.45 | N= 397 k_tot=16 (off/on in T2=19/10, k_off=10) dt=12.30yr | R_off= 2.07%/d [95%: 0.98, 3.77]
+      x=-0.95 | N= 464 k_tot= 9 (off/on in T2=12/ 2, k_off= 8) dt=13.08yr | R_off= 1.33%/d [95%: 0.57, 2.60]
+      x=-0.45 | N= 236 k_tot= 3 (off/on in T2= 5/ 1, k_off= 2) dt=12.18yr | R_off= 0.70%/d [95%: 0.08, 2.51]
+      -> Mixed slope: gamma=-1.357±0.287 (p=2.87e-06) | BRIGHT Turn-OFF slope: gamma=-1.005±0.357 (LRT=7.70, p=5.531e-03), R(-1.5)=2.14%/d
+      -> Mass BRIGHT Turn-OFF slope: gamma_M=-0.203±0.322 (LRT=0.40, p=0.529)
+    [0.5<z<=1.0] by log(f_Edd):
+      x=-2.45 | N= 115 k_tot= 1 (off/on in T2= 0/ 0, k_off= 1) dt= 6.10yr | R_off= 1.43%/d [95%: 0.04, 7.94]
+      x=-1.95 | N= 831 k_tot=14 (off/on in T2= 5/11, k_off= 4) dt= 5.08yr | R_off= 0.95%/d [95%: 0.26, 2.43]
+      x=-1.45 | N=2072 k_tot=19 (off/on in T2=17/ 3, k_off=16) dt= 6.91yr | R_off= 1.12%/d [95%: 0.64, 1.82]
+      x=-0.95 | N=1648 k_tot= 4 (off/on in T2= 3/ 0, k_off= 4) dt= 6.92yr | R_off= 0.35%/d [95%: 0.10, 0.90]
+      -> Mixed slope: gamma=-1.516±0.374 (p=9.56e-05) | BRIGHT Turn-OFF slope: gamma=-0.860±0.485 (LRT=2.98, p=8.445e-02), R(-1.5)=0.87%/d
+      -> Mass BRIGHT Turn-OFF slope: gamma_M=+0.259±0.476 (LRT=0.30, p=0.585)
+  2E. SDSS-V Joint Bright-State Turn-OFF Slope: gamma_Edd=-0.954±0.287 (Q=0.06, p_het=0.809)
+
+[SECTION 3] DESI DR1 x SDSS DR16 (GUO+2025): STATE DISTORTION & IN-BAND RATES
+  3A. Out-of-band 2500A artifact: std(Edd25-Edd51)=0.462 dex (med=-0.306) at z<0.35 vs std=0.187 dex (med=+0.006) at 0.6<=z<=0.9
+  3B. DESI DR1 Turn-OFF Slopes & Per-Bin Rates (%/rest-frame decade):
+    Dim-State WRONG (5100A, ALL Turn-OFF)            | tot=232 | gamma=-3.888±0.168 | 76(13.93%) 104(1.83%) 44(0.27%)  8(0.05%)  0(0.00%)
+    Bright-State In-Band 5100A (z<=0.75, ALL OFF)    | tot=225 | gamma=-1.744±0.147 | 15(3.63%) 84(2.23%) 94(0.96%) 31(0.36%)  1(0.03%)
+    Bright-State In-Band 5100A (0.4<=z<=0.75, OFF)   | tot=131 | gamma=-1.300±0.183 |  2(0.58%) 43(1.66%) 63(0.93%) 22(0.36%)  1(0.04%)
+    Bright-State In-Band 5100A (z<=0.75, dL51>0.6)   | tot= 64 | gamma=-1.828±0.275 |  3(0.70%) 27(0.64%) 27(0.29%)  7(0.07%)  0(0.00%)
+    Bright-State In-Band 5100A (0.4-0.75, dL51>0.6)  | tot= 40 | gamma=-1.582±0.352 |  0(0.00%) 14(0.49%) 22(0.34%)  4(0.05%)  0(0.00%)
+    Bright-State In-Band 5100A (z<=0.75, MultiBEL)   | tot= 79 | gamma=-1.981±0.262 |  8(2.27%) 34(0.83%) 23(0.23%) 14(0.17%)  0(0.00%)
+    Bright-State In-Band 2500A (z>=0.52, ALL OFF)    | tot=109 | gamma=-1.502±0.216 |  3(1.07%) 29(0.99%) 57(0.57%) 20(0.22%)  0(0.00%)
+    Bright-State In-Band 2500A (z>=0.52, dL25>0.6)   | tot= 59 | gamma=-1.331±0.299 |  1(0.48%) 13(0.39%) 34(0.33%) 11(0.11%)  0(0.00%)
+  3C. DESI M_BH aliasing: marginalized gamma_M=+0.773±0.136; flux-limit d(logEdd)/d(logM)=-0.422 (r=-0.522, p=3.19e-17) -> predicts gamma_M=+0.63!
+
+[SECTION 4] STRICTLY DISJOINT CROSS-SURVEY META-ANALYSIS
+  Primary 3-Survey Eddington (BASS-mul + SDSS-V + DESI-unb) : gamma=-1.212±0.147 (alpha=-0.526±0.064, 8.2sig) | Q=1.09 (p_het=0.580)
+  Sensitivity 3-Survey Edd (BASS-all + SDSS-V + DESI-2500)  : gamma=-1.278±0.149 (alpha=-0.555±0.065, 8.6sig) | Q=2.41 (p_het=0.299)
+  Disjoint Extreme-Only Edd (BASS-mul + DESI dL51>0.6)      : gamma=-1.703±0.239 (alpha=-0.739±0.104, 7.1sig) | Q=0.83 (p_het=0.362)
+  Primary 3-Sample Mass (BASS-mul + SDSS-V lo/hi-z)         : gamma=+0.007±0.229 (alpha=+0.003±0.100, 0.0sig) | Q=0.87 (p_het=0.647)
+  Sensitivity 3-Sample Mass (BASS-all + SDSS-V lo/hi-z)     : gamma=-0.210±0.214 (alpha=-0.091±0.093, 1.0sig) | Q=1.55 (p_het=0.460)
+  -> Strict 95% bound on mass power-law index alpha_M at fixed lambda_Edd: [-0.273, +0.198]
+
+[SECTION 5] DRW FALSE-POSITIVE CONTAMINATION, EDDINGTON BIAS & MARKOV REVERSION
+  5A. Calibration check (MacLeod+2012 ~1% for |dm|>0.75 mag): sigma_logSF=0.00 -> 0.59%, sigma_logSF=0.10 -> 1.47%
+  5B. Shen & Burke (2021) flux-limit Eddington bias (logEdd=-2.0, dm>1.08): P_off/P_on = 6.46x
+  5C. Chen+2026 recurrence (12/30=40.0%, 95% [22.7,59.4]%): tau_dim=7.8-11.7 yr (95% [4.4,23.4] yr)
+      Two-epoch Markov reversion factor Phi_rev(dt=10yr): 1.47x (tau=12yr) to 1.75x (tau=8yr)
+  5D. Detailed-balance unobscured dim-state duty cycle (Gamma_off=4-6%/dec, tau_dim=7.8-15.5yr): f_dim=3.0%-8.5%
+
+[SECTION 6] FINAL UNIFIED INTRINSIC BRIGHT-STATE HAZARD BOUNDS (%/rest-frame decade)
+  6A. SDSS-V (0<z<=0.5, Turn-OFF BRIGHT, dm51>=0.95 mag, logM=8.2):
+    logEdd=-2.45: Obs= 7.43 [1.48,20.97] | DRW(dir/r2/r5)=2.06/7.31/11.24 | NonDRW_LB=0.00 | RevMid= 0.18 | RevUB=35.83
+    logEdd=-1.95: Obs= 2.80 [0.90, 6.43] | DRW(dir/r2/r5)=0.33/2.32/ 3.72 | NonDRW_LB=0.00 | RevMid= 0.73 | RevUB=11.76
+    logEdd=-1.45: Obs= 2.07 [0.98, 3.77] | DRW(dir/r2/r5)=0.02/0.45/ 0.68 | NonDRW_LB=0.53 | RevMid= 2.59 | RevUB= 7.38
+    logEdd=-0.95: Obs= 1.33 [0.57, 2.60] | DRW(dir/r2/r5)=0.00/0.05/ 0.06 | NonDRW_LB=0.52 | RevMid= 2.10 | RevUB= 5.27
+    logEdd=-0.45: Obs= 0.70 [0.08, 2.51] | DRW(dir/r2/r5)=0.00/0.00/ 0.00 | NonDRW_LB=0.08 | RevMid= 1.11 | RevUB= 4.89
+
+  6B. DESI DR1 In-Band 5100A (z<=0.75, ALL dm>=1.08 & Extreme dL51>0.6 <=> dm>=1.50 mag, logM=8.3):
+    logEdd=-2.25: ALL=3.63 (DRW r2/r5=2.41/4.29) | EXT=0.70 [0.14,2.04] (DRW r2/r5=0.51/1.21) | ExtLB=0.00, ExtRevMid=0.30, AllRevUB=11.29
+    logEdd=-1.75: ALL=2.23 (DRW r2/r5=0.65/1.18) | EXT=0.64 [0.42,0.94] (DRW r2/r5=0.07/0.15) | ExtLB=0.36, ExtRevMid=0.88, AllRevUB= 4.78
+    logEdd=-1.25: ALL=0.96 (DRW r2/r5=0.08/0.13) | EXT=0.29 [0.19,0.42] (DRW r2/r5=0.00/0.01) | ExtLB=0.19, ExtRevMid=0.40, AllRevUB= 1.97
+    logEdd=-0.75: ALL=0.36 (DRW r2/r5=0.00/0.00) | EXT=0.07 [0.03,0.14] (DRW r2/r5=0.00/0.00) | ExtLB=0.03, ExtRevMid=0.11, AllRevUB= 0.88
+    logEdd=-0.25: ALL=0.03 (DRW r2/r5=0.00/0.00) | EXT=0.00 [0.00,0.17] (DRW r2/r5=0.00/0.00) | ExtLB=0.00, ExtRevMid=0.00, AllRevUB= 0.33
+
+  6C. External Survey Cross-Checks:
+      6dFGS+ATLAS (Amrutha+2024, 15yr): Turn-OFF=6.73%/dec (RevCorr tau=12yr: 11.79%/dec); Turn-ON=1.14%/dec (diluted by obscured Sy2)
+      ZTF (Verrico+2026, 6yr): Sy1 photometric transitions=6.54%/dec (DRW null 81/4960 = 2.72%/dec)
+
+ALL VERIFICATION ASSERTIONS PASSED (EXIT 0).

@@ -1,0 +1,150 @@
+==============================================================================
+PC-008307 VERIFICATION: NET EROSION & SERVICE LIFE OF CVD DIAMOND COATINGS
+==============================================================================
+
+[MODULE 1] Thermophysical Properties (Diamond SCD/MCD & Solid W)
+  SCD k(T) = 3.3766e+06 * T^(-1.2852) W/(m K) | R_gb(MCD) = 9.566e-05 m K/W
+  Diamond effective Debye Theta_D = 1861.1 K (anchored to PRX Energy Table IV Cp(300K)=6.2 J/mol/K)
+  T= 300 K: k_SCD=2212.4, k_MCD=1826.0, Cp_dia= 6.20 J/mol/K, k_W=179.9 W/(m K)
+  T= 400 K: k_SCD=1528.6, k_MCD=1333.6, Cp_dia=10.30 J/mol/K, k_W=157.4 W/(m K)
+  T= 600 K: k_SCD= 907.8, k_MCD= 835.3, Cp_dia=16.21 J/mol/K, k_W=137.3 W/(m K)
+  T=1000 K: k_SCD= 470.8, k_MCD= 450.5, Cp_dia=21.40 J/mol/K, k_W=119.5 W/(m K)
+  T=1200 K: k_SCD= 372.5, k_MCD= 359.7, Cp_dia=22.57 J/mol/K, k_W=114.0 W/(m K)
+  T=1360 K: k_SCD= 317.1, k_MCD= 307.8, Cp_dia=23.22 J/mol/K, k_W=110.4 W/(m K)
+  T=1600 K: k_SCD= 257.4, k_MCD= 251.2, Cp_dia=23.91 J/mol/K, k_W=105.9 W/(m K)
+  T=1900 K: k_SCD= 206.4, k_MCD= 202.4, Cp_dia=24.50 J/mol/K, k_W=101.6 W/(m K)
+  T=3000 K: k_SCD= 114.7, k_MCD= 113.5, Cp_dia=25.66 J/mol/K, k_W= 92.1 W/(m K)
+  -> PASS: All thermal property anchors verified.
+
+[MODULE 2] Multi-Benchmark Erosion Yield Validation
+  He->C Bohdansky (Nygren 1989 Fig.3): ETF=1087.5 eV, Eth=33.64 eV, Q=0.308
+  Nygren (1989) He->C check: Y_phys(100eV)=0.0250, Y_phys(150eV)=0.0440, Y_tot(150eV,1750C)=0.337
+  Kogut (2018) Fig. 1 (Jacob & Roth 2007, 8 eV D+):
+    Phi=1e+16: T_max=  332 C (ref 335 C), Y_max=0.0427 (ref 0.0380)
+    Phi=1e+18: T_max=  428 C (ref 430 C), Y_max=0.0421 (ref 0.0370)
+    Phi=1e+20: T_max=  560 C (ref 565 C), Y_max=0.0375 (ref 0.0340)
+    Phi=1e+22: T_max=  755 C (ref 755 C), Y_max=0.0165 (ref 0.0160)
+    Phi=1e+23: T_max=  890 C (ref 890 C), Y_max=0.0066 (ref 0.0067)
+  Kogut et al. (2018) Pilot-PSI 8-sample benchmark (D+, 3.6-6.0e24 m^-2 s^-1):
+    SCD1 FIB-TEM anchor (800 C, 4e24, 7.3 eV): Y_sat=13.07e-3 (OES 11.2-12.7e-3), gross=298.0 nm/s, R_implied=25.8% (Kogut <=25%), net@R=25%=223.5 nm/s (meas 220+/-20 nm/s)
+      [Failure of naive models at SCD1]: RGR97=0.45e-3 (21.6x low), Unbounded Phi^-0.54=0.95e-3 (10.2x low)
+    8-sample summary: Saturated bias=-1.6%, RMS=27.1% (exp error ~30%); Unbounded bias=-93.7%
+  Bystrov (2012) Pilot-PSI H+ check (Fig. 3): graphite@1100C gross(8eV)=8.11e-3, gross(60eV)=12.38e-3 (net@R=45%: 4.46-6.81e-3 vs meas 3.8-8.4e-3); diamond@600C gross(70eV)=5.26e-3 (meas net 5.9e-3)
+  DIII-D DiMES attached H-mode benchmark (D+, 120 eV, 1e23 m^-2 s^-1, 400 K): Y_gross=19.28e-3 -> 7.7-11.0 nm/s (meas ~300 nm / 34 s = 8.8-10 nm/s)
+  Diamond/graphite geometric recession reduction factor: rho_dia/rho_graph = 1.60-1.95x
+    ITER-FEAT Table 19 semi-detached (graphite peak net 6.4 nm/s) -> diamond equivalent 3.28-4.01 nm/s (SAME atomic C loss & T codep!)
+  -> PASS: All 4 experimental/code erosion benchmarks verified.
+
+[MODULE 3] Nonlinear 1D Thermal-Shock & Graphitization Operating Window
+  PRX Energy Table IV reproduction (k=1540 W/mK, T_H=400 K, T_m=3950 K): d^SS = 273.35 mm (Table IV: 272.20 mm)
+  SCD diamond      | 1900 K thermal graphit.: d^SS=38.46 mm, d^ELM=35.06 mm (dT_ELM=296.1 K) ->  7.2x smaller than PRX 253.5 mm
+  SCD diamond      | 1360 K Lindemann onset : d^SS=31.58 mm, d^ELM=24.21 mm (dT_ELM=378.6 K) -> 10.5x smaller than PRX 253.5 mm
+  SCD diamond      | 1000 K ion-graphit.    : d^SS=24.65 mm, d^ELM=10.51 mm (dT_ELM=425.7 K) -> 24.1x smaller than PRX 253.5 mm
+  MCD CVD diamond  | 1900 K thermal graphit.: d^SS=36.07 mm, d^ELM=32.48 mm (dT_ELM=315.9 K) ->  7.8x smaller than PRX 253.5 mm
+  MCD CVD diamond  | 1360 K Lindemann onset : d^SS=29.35 mm, d^ELM=21.67 mm (dT_ELM=403.3 K) -> 11.7x smaller than PRX 253.5 mm
+  MCD CVD diamond  | 1000 K ion-graphit.    : d^SS=22.67 mm, d^ELM= 8.65 mm (dT_ELM=442.7 K) -> 29.3x smaller than PRX 253.5 mm
+  PDE grid+dt convergence check (500 um MCD on 6 mm W, 10 Hz ELM): coarse=1208.45 K vs fine=1208.85 K (rel diff = 0.033%)
+
+  Two-layer MCD CVD diamond on 6 mm W monoblock (T_pipe = 415 K, q_SS = 10 MW/m^2):
+  Scenario: Mitigated 30 Hz (nom)  | eps_perp=0.277 MJ/m^2 | q_peak=0.87 GW/m^2
+    d_MCD=     0 um: T_ss= 854.3 K, T_peak=1401.3 K (dT= 547.0 K) [SAFE]
+    d_MCD=   100 um: T_ss= 856.1 K, T_peak=1088.5 K (dT= 232.4 K) [ION-GRAPH>1000K]
+    d_MCD=   500 um: T_ss= 863.5 K, T_peak=1049.6 K (dT= 186.1 K) [ION-GRAPH>1000K]
+    d_MCD=  1000 um: T_ss= 872.8 K, T_peak=1059.6 K (dT= 186.8 K) [ION-GRAPH>1000K]
+  Scenario: Nominal 10 Hz          | eps_perp=0.490 MJ/m^2 | q_peak=1.55 GW/m^2
+    d_MCD=     0 um: T_ss= 854.3 K, T_peak=1836.3 K (dT= 982.0 K) [SAFE]
+    d_MCD=   100 um: T_ss= 856.1 K, T_peak=1274.0 K (dT= 417.9 K) [ION-GRAPH>1000K]
+    d_MCD=   500 um: T_ss= 863.5 K, T_peak=1208.4 K (dT= 345.0 K) [ION-GRAPH>1000K]
+    d_MCD=  1000 um: T_ss= 872.8 K, T_peak=1218.8 K (dT= 345.9 K) [ION-GRAPH>1000K]
+  Scenario: Unmitigated 1 Hz       | eps_perp=1.622 MJ/m^2 | q_peak=5.13 GW/m^2
+    d_MCD=     0 um: T_ss= 854.3 K, T_peak=4043.0 K (dT=3188.7 K) [MELT-W]
+    d_MCD=   100 um: T_ss= 856.1 K, T_peak=2470.5 K (dT=1614.4 K) [GRAPHIT>1900K]
+    d_MCD=   500 um: T_ss= 863.5 K, T_peak=2316.9 K (dT=1453.4 K) [GRAPHIT>1900K]
+    d_MCD=  1000 um: T_ss= 872.8 K, T_peak=2326.5 K (dT=1453.7 K) [GRAPHIT>1900K]
+  Scenario: Worst-case 10 Hz       | eps_perp=1.767 MJ/m^2 | q_peak=5.58 GW/m^2
+    d_MCD=     0 um: T_ss= 854.3 K, T_peak=4297.9 K (dT=3443.6 K) [MELT-W]
+    d_MCD=   100 um: T_ss= 856.1 K, T_peak=2657.7 K (dT=1801.6 K) [GRAPHIT>1900K]
+    d_MCD=   500 um: T_ss= 863.5 K, T_peak=2495.4 K (dT=1631.9 K) [GRAPHIT>1900K]
+    d_MCD=  1000 um: T_ss= 872.8 K, T_peak=2503.5 K (dT=1630.7 K) [GRAPHIT>1900K]
+
+  Critical ITER Eich-shape ELM fluence eps_perp,crit (6 mm W, T_pipe=415 K, q_SS=10 MW/m^2):
+    d_MCD=   100 um | T=1360K: eps_crit=0.586 MJ/m^2 (F_HF=26.2 MW s^1/2 m^-2) | T=1900K: eps_crit=1.133 MJ/m^2 (F_HF=50.6 MW s^1/2 m^-2)
+    d_MCD=   500 um | T=1360K: eps_crit=0.677 MJ/m^2 (F_HF=30.3 MW s^1/2 m^-2) | T=1900K: eps_crit=1.251 MJ/m^2 (F_HF=56.0 MW s^1/2 m^-2)
+    d_MCD=  1000 um | T=1360K: eps_crit=0.665 MJ/m^2 (F_HF=29.7 MW s^1/2 m^-2) | T=1900K: eps_crit=1.241 MJ/m^2 (F_HF=55.5 MW s^1/2 m^-2)
+  DEMO He-cooled W monoblock (T_pipe=875 K, 6 mm W + 500 um MCD, q_SS=10 MW/m^2): T_ss_surf = 1408.9 K (1136 C) -> ALREADY >= 1360 K Lindemann onset!
+  -> PASS: Nonlinear thermal-shock & graphitization bounds verified.
+
+[MODULE 4] Reactor-Relevant Divertor Operating Histories (500 um MCD on 6 mm W)
+  Reference coating: polycrystalline CVD diamond (rho = 3.51 g/cm^3, n_C = 1.760e29 m^-3)
+  Fuel mix: 50:50 D:T + 5% He ash (f_D = 0.475, f_T = 0.475, f_He = 0.050)
+  1-FPY survival criterion for 500 um MCD coating (dh/dt <= 0.0158 nm/s = 0.50 mm/FPY):
+    At Gamma=1e24, R=0.95 -> requires Y_gross <= 5.58e-05 C/ion
+    At Gamma=3e24, R=0.90 -> requires Y_gross <= 9.29e-06 C/ion
+    Thermal-H / sub-threshold floor (Y=1e-6..3e-5, Gamma=1e24, R=0.95): 0.00028-0.0085 nm/s (0.0090-0.269 mm/FPY)
+
+  H1a Deeply detached (MD upper bound)
+    Te=0.8 eV (E_DT=4 eV), Gamma=1.0e+24 m^-2 s^-1, T_surf=626 K (353 C)
+    Y_gross=1.90e-3 (phys=0.00, chem=1.90, RES=0.00) | gross=10.8 nm/s (1.90e+21 C m^-2 s^-1)
+      R=0.80: net=   2.16 nm/s (3.80e+20 C m^-2 s^-1,    68.1 mm/FPY) | life 100um=  12.86 h, 500um=    64.3 h
+      R=0.90: net=   1.08 nm/s (1.90e+20 C m^-2 s^-1,    34.1 mm/FPY) | life 100um=  25.73 h, 500um=   128.6 h
+      R=0.95: net=   0.54 nm/s (9.50e+19 C m^-2 s^-1,    17.0 mm/FPY) | life 100um=  51.46 h, 500um=   257.3 h
+      R=0.99: net=   0.11 nm/s (1.90e+19 C m^-2 s^-1,     3.4 mm/FPY) | life 100um= 257.29 h, 500um=  1286.4 h
+
+  H2  ITER semi-detached (Kogut-cal.)
+    Te=2.0 eV (E_DT=10 eV), Gamma=3.0e+24 m^-2 s^-1, T_surf=863 K (590 C)
+    Y_gross=5.42e-3 (phys=0.00, chem=5.42, RES=0.00) | gross=92.4 nm/s (1.63e+22 C m^-2 s^-1)
+      R=0.80: net=  18.49 nm/s (3.25e+21 C m^-2 s^-1,   583.5 mm/FPY) | life 100um=   1.50 h, 500um=     7.5 h
+      R=0.90: net=   9.24 nm/s (1.63e+21 C m^-2 s^-1,   291.7 mm/FPY) | life 100um=   3.00 h, 500um=    15.0 h
+      R=0.95: net=   4.62 nm/s (8.13e+20 C m^-2 s^-1,   145.9 mm/FPY) | life 100um=   6.01 h, 500um=    30.0 h
+      R=0.99: net=   0.92 nm/s (1.63e+20 C m^-2 s^-1,    29.2 mm/FPY) | life 100um=  30.05 h, 500um=   150.2 h
+
+  H2* ITER semi-detached (Phi^-0.54 LB)
+    Te=2.0 eV (E_DT=10 eV), Gamma=3.0e+24 m^-2 s^-1, T_surf=863 K (590 C)
+    Y_gross=0.47e-3 (phys=0.00, chem=0.47, RES=0.00) | gross=8.0 nm/s (1.41e+21 C m^-2 s^-1)
+      R=0.80: net=   1.61 nm/s (2.83e+20 C m^-2 s^-1,    50.7 mm/FPY) | life 100um=  17.30 h, 500um=    86.5 h
+      R=0.90: net=   0.80 nm/s (1.41e+20 C m^-2 s^-1,    25.3 mm/FPY) | life 100um=  34.60 h, 500um=   173.0 h
+      R=0.95: net=   0.40 nm/s (7.06e+19 C m^-2 s^-1,    12.7 mm/FPY) | life 100um=  69.20 h, 500um=   346.0 h
+      R=0.99: net=   0.08 nm/s (1.41e+19 C m^-2 s^-1,     2.5 mm/FPY) | life 100um= 345.98 h, 500um=  1729.9 h
+
+  H4  Attached high-recycling (Y_CC=0.3)
+    Te=20.0 eV (E_DT=100 eV), Gamma=5.0e+23 m^-2 s^-1, T_surf=1123 K (849 C)
+    Y_gross=43.44e-3 (phys=14.36, chem=28.24, RES=0.85) | gross=123.4 nm/s (2.17e+22 C m^-2 s^-1)
+      R=0.80: net=  32.48 nm/s (5.72e+21 C m^-2 s^-1,  1025.0 mm/FPY) | life 100um=   0.86 h, 500um=     4.3 h
+      R=0.90: net=  16.91 nm/s (2.98e+21 C m^-2 s^-1,   533.6 mm/FPY) | life 100um=   1.64 h, 500um=     8.2 h
+      R=0.95: net=   8.63 nm/s (1.52e+21 C m^-2 s^-1,   272.4 mm/FPY) | life 100um=   3.22 h, 500um=    16.1 h
+      R=0.99: net=   1.76 nm/s (3.09e+20 C m^-2 s^-1,    55.4 mm/FPY) | life 100um=  15.82 h, 500um=    79.1 h
+
+  H5a DEMO He-cooled semi-detached
+    Te=2.0 eV (E_DT=10 eV), Gamma=3.0e+24 m^-2 s^-1, T_surf=1409 K (1136 C)
+    Y_gross=9.00e-3 (phys=0.00, chem=9.00, RES=0.00) | gross=153.5 nm/s (2.70e+22 C m^-2 s^-1)
+      R=0.80: net=  30.70 nm/s (5.40e+21 C m^-2 s^-1,   968.7 mm/FPY) | life 100um=   0.90 h, 500um=     4.5 h
+      R=0.90: net=  15.35 nm/s (2.70e+21 C m^-2 s^-1,   484.4 mm/FPY) | life 100um=   1.81 h, 500um=     9.0 h
+      R=0.95: net=   7.67 nm/s (1.35e+21 C m^-2 s^-1,   242.2 mm/FPY) | life 100um=   3.62 h, 500um=    18.1 h
+      R=0.99: net=   1.53 nm/s (2.70e+20 C m^-2 s^-1,    48.4 mm/FPY) | life 100um=  18.10 h, 500um=    90.5 h
+
+  H5b DEMO He-cooled attached (Y_CC=0.3)
+    Te=15.0 eV (E_DT=75 eV), Gamma=5.0e+23 m^-2 s^-1, T_surf=1409 K (1136 C)
+    Y_gross=27.47e-3 (phys=9.18, chem=15.49, RES=2.80) | gross=78.0 nm/s (1.37e+22 C m^-2 s^-1)
+      R=0.80: net=  20.54 nm/s (3.61e+21 C m^-2 s^-1,   648.1 mm/FPY) | life 100um=   1.35 h, 500um=     6.8 h
+      R=0.90: net=  10.69 nm/s (1.88e+21 C m^-2 s^-1,   337.4 mm/FPY) | life 100um=   2.60 h, 500um=    13.0 h
+      R=0.95: net=   5.46 nm/s (9.60e+20 C m^-2 s^-1,   172.2 mm/FPY) | life 100um=   5.09 h, 500um=    25.4 h
+      R=0.99: net=   1.11 nm/s (1.95e+20 C m^-2 s^-1,    35.0 mm/FPY) | life 100um=  25.02 h, 500um=   125.1 h
+
+  Regime H3: Intra-ELM Erosion Contribution (500 um MCD on 6 mm W, R_ELM=0.90, Y_CC=0.40, E_ion=1 keV):
+    Mitigated 30 Hz (nom)  (T_pk=  1050 K): dh/ELM=0.039 nm (RES= 0.0%), avg ELM=1.17 nm/s -> total w/ H2(R=0.90)=10.41 nm/s (life 500um=13.3 h)
+    Nominal 10 Hz          (T_pk=  1208 K): dh/ELM=0.069 nm (RES= 1.0%), avg ELM=0.69 nm/s -> total w/ H2(R=0.90)=9.94 nm/s (life 500um=14.0 h)
+    Unmitigated 1 Hz       (T_pk=  2317 K): dh/ELM=0.433 nm (RES=47.4%), avg ELM=0.43 nm/s -> total w/ H2(R=0.90)=9.68 nm/s (life 500um=14.4 h)
+    Worst-case 10 Hz       (T_pk=  2495 K): dh/ELM=0.538 nm (RES=53.9%), avg ELM=5.38 nm/s -> total w/ H2(R=0.90)=14.63 nm/s (life 500um=9.5 h)
+
+[MODULE 5] ITER Tritium Co-Deposition Limit (700 g admin / 1000 g safety, 400 s pulses)
+  Calibration check vs Federici (2001) Table 19 (6.4 nm/s graphite, A_eff=3.46 m^2): T co-dep = 2.22-3.89 mg T/s (Table 19: 1-5 mg T/s!)
+  H1a Deeply detached (MD UB, R=0.95)   :   0.33-  0.58 mg T/s |  0.13- 0.23 g/400s | 700g in  3041- 5322 pulses (1000g:  4344- 7602)
+  H2  ITER semi-detached (sat, R=0.90)  :   5.63-  9.86 mg T/s |  2.25- 3.94 g/400s | 700g in   178-  311 pulses (1000g:   254-  444)
+  H2  ITER semi-detached (sat, R=0.95)  :   2.82-  4.93 mg T/s |  1.13- 1.97 g/400s | 700g in   355-  621 pulses (1000g:   507-  888)
+  H2  ITER semi-detached (sat, R=0.99)  :   0.56-  0.99 mg T/s |  0.23- 0.39 g/400s | 700g in  1776- 3107 pulses (1000g:  2537- 4439)
+  H2* ITER semi-detached (LB,  R=0.90)  :   0.49-  0.86 mg T/s |  0.20- 0.34 g/400s | 700g in  2045- 3578 pulses (1000g:  2921- 5112)
+  H4  Attached (Y_CC=0.30,     R=0.95)  :   5.26-  9.20 mg T/s |  2.10- 3.68 g/400s | 700g in   190-  333 pulses (1000g:   272-  475)
+
+==============================================================================
+ALL CHECKS PASSED cleanly in 1.60 s.
+==============================================================================

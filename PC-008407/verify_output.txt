@@ -1,0 +1,80 @@
+==============================================================================
+PC-008407 VERIFICATION SUITE: Hard 3-Loop Spin-Independent Set 6 (1L x 1L)
+==============================================================================
+
+[CHECK 1] QED Ward Identity k^mu C_{mu nu}(k) = 0 (Yennie gauge, xi=3)
+  K=  0.0001: T1=+1.3816232e-04, T2=-3.1694952e-04, |k^m C|/|k^m C_Sig|=4.39e-12
+  K=    0.01: T1=+1.3408401e-02, T2=-2.9746448e-02, |k^m C|/|k^m C_Sig|=4.48e-12
+  K=     0.3: T1=+1.9859226e-01, T2=-2.9802184e-01, |k^m C|/|k^m C_Sig|=6.94e-12
+  K=       1: T1=-1.2778167e-02, T2=+4.2639150e-01, |k^m C|/|k^m C_Sig|=1.33e-11
+  K=       5: T1=-5.8807758e-02, T2=+4.1170766e-01, |k^m C|/|k^m C_Sig|=5.95e-11
+  K=     100: T1=-9.4039169e-05, T2=+2.7992629e-03, |k^m C|/|k^m C_Sig|=3.53e-10
+  PASS: max relative Ward cancellation |k^m C|/|k^m C_Sig| = 3.53e-10 (< 1e-9)
+
+[CHECK 2] Exact Covariant Gauge Invariance: Feynman (xi=1) vs Yennie (xi=3)
+  (K=0.7, th=0.9):
+    Yennie C00 pieces: Sig=-0.6308, 2Lam=+1.4374, Xi=-0.7961
+    Feyn   C00 pieces: Sig=+16.2931, 2Lam=-32.4104, Xi=+16.1278
+    T1: Yennie=+7.6482025418e-02, Feyn(extrap)=+7.6482018097e-02 (rel diff=9.57e-08)
+    T2: Yennie=+1.5246999417e-01, Feyn(extrap)=+1.5246937359e-01 (rel diff=4.07e-06)
+  (K=2.3, th=1.2):
+    Yennie C00 pieces: Sig=-0.3089, 2Lam=+2.0239, Xi=-0.8736
+    Feyn   C00 pieces: Sig=+7.3266, 2Lam=-13.2472, Xi=+6.7619
+    T1: Yennie=+4.0911325905e-02, Feyn(extrap)=+4.0911326777e-02 (rel diff=2.13e-08)
+    T2: Yennie=+1.1619607990e+00, Feyn(extrap)=+1.1619607986e+00 (rel diff=3.27e-10)
+  PASS: Independent Feynman-gauge and Yennie-gauge form factors agree!
+
+[CHECK 3] Exact Small-K Pinch Formula & Low's Theorem (K = 1e-5)
+  u=0.0: C00= +63.624491 (th= +63.624491, rel=3.44e-11) | C11=-1.00000000 (th=-1.00000000, rel=3.01e-09)
+  u=0.5: C00= +50.167016 (th= +50.167016, rel=4.09e-11) | C11=-0.80000000 (th=-0.80000000, rel=3.36e-09)
+  u=1.0: C00= +30.302950 (th= +30.302950, rel=6.13e-11) | C11=-0.50000000 (th=-0.50000000, rel=4.43e-09)
+  u=2.0: C00= +11.114756 (th= +11.114756, rel=1.54e-10) | C11=-0.20000000 (th=-0.20000000, rel=9.01e-09)
+  u=5.0: C00=  +1.575706 (th=  +1.575706, rel=1.19e-09) | C11=-0.03846154 (th=-0.03846154, rel=4.73e-08)
+  PASS: Exact off-shell virtuality log & Low's theorem verified!
+
+[CHECK 4] Reproduction of Published QED Benchmarks
+  4a. Static Lamb shift A_50:         num=+9.291120517, exact=+9.291120908 (rel err=4.21e-08)
+  4b. EGS (2001) linear rad-recoil:   num=-13.0693385, exact=-13.0676322 (rel err=1.31e-04)
+  4c. Eides-Shelyuto (2022) 2203.07515: Js=-0.114395 (-0.114395), 2Jl=+0.977744 (+0.977677), Jx=-0.293176 (-0.293172), Tot=+0.570173 (+0.5701(2))
+  PASS: All three published QED benchmarks reproduced!
+
+[CHECK 5] NEW RESULT: Positronium (x = 1) Gauge-Invariant Set 6 (1L x 1L)
+  Grid (20,32,22): I_Set6(1)=38.682248465208, c_Ps(1S)=-4.835281058151, |sum(T)-C|=9.51e-12, |sum(D)-C|=2.77e-13
+  Grid (28,48,28): I_Set6(1)=38.682248464630, c_Ps(1S)=-4.835281058079, |sum(T)-C|=1.77e-12, |sum(D)-C|=2.70e-13
+  Grid (36,64,32): I_Set6(1)=38.682248464545, c_Ps(1S)=-4.835281058068, |sum(T)-C|=6.68e-13, |sum(D)-C|=2.44e-12
+
+  Gauge-invariant (T1, T2) decomposition of Delta E_avg^{Set6,Ps}(1S) [m alpha^7 / pi^3]:
+    3 T1^2            : -0.0871781288  (  1.80%)
+    -2 sin^2 T1 T2    : -0.5425010465  ( 11.22%)
+    +sin^4 T2^2       : -4.2056018828  ( 86.98%)
+    TOTAL             : -4.8352810581
+
+  IR-finiteness check (Kmin=1e-5 vs 1e-6):
+    Individual Yennie Sigma-Sigma shifts by 4.3737 (diverges as ln(1/Kmin))
+    Gauge-invariant sum & all (T1, T2) pieces shift by <= 4.64e-10 (IR-finite!)
+
+  CODATA 2022 unit: m_e c^2 alpha^7 / (pi^3 h) = 4.391188 kHz
+  Positronium Set 6 Delta E_avg(1S)          = -21.232630 kHz
+  Positronium Set 6 Delta E_avg(2S)          = -2.654079 kHz
+  Positronium Set 6 Delta E(2^3S_1 - 1^3S_1) = +18.578551 kHz
+  Previous subtotal (Sets 1-4b): 1S = -7.85588 m a^7/pi^3 (-34.497 kHz), 2S-1S = +30.185 kHz
+  Updated subtotal (Sets 1-4b+6):1S = -12.69116 m a^7/pi^3 (-55.729 kHz), 2S-1S = +48.763 kHz
+
+[CHECK 6] General Mass-Ratio Function I_Set6(x) & Exact Small-x Asymptotic
+  Analytic leading-log slope c_1 = (8/3) int_0^inf dK C_00(K,0) = 39.179694300
+  1/2000         (x=5.000000e-04): I_Set6=  0.18971342, I/x= 379.426840, I/x-c1*ln(1/x)= +81.62580, DeltaE(1S)=-0.000416 kHz
+  m_e/m_p (H)    (x=5.446170e-04): I_Set6=  0.20481040, I/x= 376.063166, I/x-c1*ln(1/x)= +81.61101, DeltaE(1S)=-0.000489 kHz
+  1/1000         (x=1.000000e-03): I_Set6=  0.35215395, I/x= 352.153951, I/x-c1*ln(1/x)= +81.51021, DeltaE(1S)=-0.001542 kHz
+  m_e/m_mu (Mu)  (x=4.836332e-03): I_Set6=  1.40113271, I/x= 289.709805, I/x-c1*ln(1/x)= +80.81940, DeltaE(1S)=-0.029329 kHz
+  1/100          (x=1.000000e-02): I_Set6=  2.60293514, I/x= 260.293514, I/x-c1*ln(1/x)= +79.86435, DeltaE(1S)=-0.110938 kHz
+  1/20           (x=5.000000e-02): I_Set6=  9.52872951, I/x= 190.574590, I/x-c1*ln(1/x)= +73.20272, DeltaE(1S)=-1.807254 kHz
+  1/10           (x=1.000000e-01): I_Set6= 15.67731216, I/x= 156.773122, I/x-c1*ln(1/x)= +66.55854, DeltaE(1S)=-5.172204 kHz
+  1/5            (x=2.000000e-01): I_Set6= 24.00340281, I/x= 120.017014, I/x-c1*ln(1/x)= +56.95973, DeltaE(1S)=-12.199475 kHz
+  1/2            (x=5.000000e-01): I_Set6= 35.16981401, I/x=  70.339628, I/x-c1*ln(1/x)= +43.18233, DeltaE(1S)=-22.879596 kHz
+  1 (Ps)         (x=1.000000e+00): I_Set6= 38.68224846, I/x=  38.682248, I/x-c1*ln(1/x)= +38.68225, DeltaE(1S)=-21.232630 kHz
+  Small-x slope check [1/2000..1/1000]: num=39.346462, c_1=39.179694 (rel diff=4.26e-03)
+  Muonium Set 6 Delta E_avg(1S) = -0.029329 kHz, 1S-2S = +0.025663 kHz
+
+==============================================================================
+ALL CHECKS PASSED! Total runtime: 22.45 s
+==============================================================================

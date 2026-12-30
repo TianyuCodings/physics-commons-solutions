@@ -1,0 +1,61 @@
+==============================================================================
+BLOCK 1: Exact 3D isotropic solenoidal k_z=0 projection & prefactor c_0
+==============================================================================
+  [PASS] 3D solenoidal k_z=0 quadrature matches exact closed forms to < 1e-12.
+  [PASS] B_T/B_L -> 3, B_zz/B_L -> 4 (kappa_zxzx/kappa_yxyx = 4/3), B_{alpha,z} = 0.
+  [PASS] Small-Fr prefactor: 24 * St_eff = 3*pi*int(k E(k) dk)/(2g) = 12*c_0*Fr.
+
+==============================================================================
+BLOCK 2: Exact S^2 spherical-harmonic spectral solver & universal constants
+==============================================================================
+  L=24: St_2D^dagger = 0.55579581824888, 2*St_2D^dagger = 1.11159163649776
+  L=36: St_2D^dagger = 0.55579526937932, 2*St_2D^dagger = 1.11159053875863
+  L=48: St_2D^dagger = 0.55579526850262, 2*St_2D^dagger = 1.11159053700524
+  L=56: St_2D^dagger = 0.55579526850720, 2*St_2D^dagger = 1.11159053701441
+  [PASS] Exact k=2 cubic, 4D fluctuation relation, Lambda(-4)=2, Lambda'(-2)=-1/2.
+  [PASS] St_2D^dagger = 0.555795268507, 2*St_2D^dagger = 1.111590537014, dD2/dSt = 0.827090362
+  [PASS] Global minimum: St_2D^min = 0.0605860147, D2_bar^min = 1.3048927508 (3D D2^min = 2.3048927508)
+  [PASS] Undamped limit: Lambda_0(-2) = -1.0415667246 < 0, large-St offset = 0.999891 -> +1
+
+==============================================================================
+BLOCK 3: Exact 4D-to-2D caustic projection & sharpness of <n_r^2>
+==============================================================================
+  [PASS] Caustic South-Pole density Phi_bar(-1) = 2*pi*Phi_S = 0.21204667 > 0.
+  [PASS] Fractal (St=0.30): power-law exp = 0.28132 vs exact 2-D2 = 0.27639.
+  [PASS] Critical (St=St_2D^dag): dg/d(ln(1/r)) = 0.21204667 (err=3.35e-10).
+  [PASS] Continuous (St=0.80): g(1e-30) = 1.665099 vs exact pole Phi_S/(D2-2) = 1.665112.
+
+==============================================================================
+BLOCK 4: Independent 4D Jacobian SDE (St_KY^2D, pairing, & I_{-2}(W))
+==============================================================================
+  [PASS] St=0.2000: SDE I_-2 Lambda(-2) = +0.1700 vs exact S^2 PDE = +0.1728
+  [PASS] St=0.5558: SDE I_-2 Lambda(-2) = +0.0137 vs exact S^2 PDE = -0.0000
+  [PASS] St=0.8000: SDE I_-2 Lambda(-2) = -0.0960 vs exact S^2 PDE = -0.0919
+  [PASS] St_KY^2D = 0.18028, ratio St_2D^dagger / St_KY^2D = 3.083 (strictly > 3).
+  [PASS] At St_2D^dagger: l1 = 0.40438 (exact 0.40324), l1+l2 = +0.2454 > 0.
+
+==============================================================================
+BLOCK 5: Full 6D nonlinear pair SDE (r_z-factorization) & 6D singular perturbation
+==============================================================================
+  [PASS] 6D nonlinear SDE r_z uniformity max dev: sub=0.0187, crit=0.0103, sup=0.0098 (<2.5%).
+  [PASS] Coarse-grained <n_r^2>(r=0.05): sub(0.20)=5.51 > crit(0.556)=2.42 > sup(1.50)=1.53.
+  [PASS] 6D singular perturbation (St_2D=0.417): l2 lifts from +0.0076 (eps_v=0) to +0.0814 (0.02) to +0.1237 (0.05); sum3 rises +0.1691 -> +0.2897.
+
+==============================================================================
+BLOCK 6: Re_lambda scaling of c_0(Re_lambda) & live 3D Navier-Stokes DNS
+==============================================================================
+  [PASS] Pope K41 asymptote: c_0(inf) = 1.39878, Fr_cr(inf, Re->inf) = 0.7947, (c0(inf)-c0)*sqrt(Re_lam) ~ 4.56.
+  [PASS] Ireland et al. (2016) Re_lam=398, Fr=0.052 reconciliation: linear=0.792 vs exact nonlinear 2-D2_bar=0.607 (DNS measured 0.618).
+  Live 48^3 3D NS DNS (130.2s): Re_lam=29.2, kmax*eta=1.57, eps=0.985, S3=-0.441, c0=0.8052 (Fr_cr_th(inf)=1.381)
+    St=1.0, Fr= inf: sum3*tau = -0.0666, Lambda(-3)*tau = +0.2205
+    St=4.0, Fr= inf: sum3*tau = +0.4536, Lambda(-3)*tau = -0.1896
+    St=4.0, Fr=0.22: sum3*tau = -0.0571, Lambda(-3)*tau = +0.2254
+    St=4.0, Fr=0.55: sum3*tau = +0.1031, Lambda(-3)*tau = +0.1149
+    St=4.0, Fr=2.50: sum3*tau = +0.4213, Lambda(-3)*tau = -0.1583
+    St=5.0, Fr=0.95: sum3*tau = +0.2810, Lambda(-3)*tau = -0.0068
+    St=10.0, Fr=0.95: sum3*tau = +0.1782, Lambda(-3)*tau = +0.0700
+  [PASS] Live 3D NS DNS confirms finite-Fr transition, Fr_cr > Fr_KY, St_cr(inf) bracket, and re-entrant Fr=0.95 transition.
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED IN 156.2s!
+==============================================================================

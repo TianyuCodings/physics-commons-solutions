@@ -1,0 +1,112 @@
+==============================================================================
+PILLAR 1: Electronic Structure & Symmetry-Constrained Orbital-to-Band Inversion
+==============================================================================
+
+Model jiang_16.1: mu=-0.00010 eV | DOS/spin=(a:0.2509, b:0.4344, g:0.8022; g=53.9%)
+  w_z^a(0)=0.3554, w_z^b(0)=0.4040, w_z^g=[0.9745, 1.0000], r_crit=0.2161
+  (a:AN,b:AN): Local Dg=[10.40,10.46] meV (r_g=0.0030) | t-J Dg=[21.23,21.83] meV (r_g=0.0140, err=0.67)
+  (a:AN,b:DG): Local Dg=[10.40,10.46] meV (r_g=0.0030) | t-J Dg=[15.85,16.16] meV (r_g=0.0099, err=0.16)
+  (a:DG,b:DG): Local Dg=[ 6.68, 6.74] meV (r_g=0.0046) | t-J Dg=[18.27,19.10] meV (r_g=0.0223, err=0.28)
+
+Model jiang_19.7: mu=-0.00048 eV | DOS/spin=(a:0.2464, b:0.4283, g:0.7848; g=53.8%)
+  w_z^a(0)=0.3562, w_z^b(0)=0.4055, w_z^g=[0.9743, 1.0000], r_crit=0.2167
+  (a:AN,b:AN): Local Dg=[10.40,10.46] meV (r_g=0.0030) | t-J Dg=[21.16,21.76] meV (r_g=0.0141, err=0.67)
+  (a:AN,b:DG): Local Dg=[10.40,10.46] meV (r_g=0.0030) | t-J Dg=[15.81,16.13] meV (r_g=0.0099, err=0.16)
+  (a:DG,b:DG): Local Dg=[ 6.68, 6.75] meV (r_g=0.0046) | t-J Dg=[18.22,19.06] meV (r_g=0.0225, err=0.28)
+  (a:DG,b:AN): Local Dg=[ 6.68, 6.75] meV (r_g=0.0046) | t-J Dg=[23.57,24.70] meV (r_g=0.0233, err=0.91)
+
+Model jiang_21.3: mu=+0.00027 eV | DOS/spin=(a:0.2450, b:0.4254, g:0.7707; g=53.5%)
+  w_z^a(0)=0.3560, w_z^b(0)=0.4056, w_z^g=[0.9737, 1.0000], r_crit=0.2165
+  (a:AN,b:AN): Local Dg=[10.40,10.46] meV (r_g=0.0030) | t-J Dg=[21.14,21.74] meV (r_g=0.0141, err=0.68)
+  (a:AN,b:DG): Local Dg=[10.40,10.46] meV (r_g=0.0030) | t-J Dg=[15.81,16.12] meV (r_g=0.0099, err=0.16)
+  (a:DG,b:DG): Local Dg=[ 6.68, 6.75] meV (r_g=0.0047) | t-J Dg=[18.22,19.06] meV (r_g=0.0226, err=0.28)
+
+Model luo       : mu=+0.00134 eV | DOS/spin=(a:0.2448, b:0.4549, g:0.8729; g=55.5%)
+  w_z^a(0)=0.3587, w_z^b(0)=0.4104, w_z^g=[0.9821, 1.0000], r_crit=0.2185
+  (a:AN,b:AN): Local Dg=[10.40,10.44] meV (r_g=0.0021) | t-J Dg=[21.17,21.68] meV (r_g=0.0118, err=0.64)
+  (a:AN,b:DG): Local Dg=[10.40,10.44] meV (r_g=0.0021) | t-J Dg=[15.63,15.89] meV (r_g=0.0080, err=0.16)
+  (a:DG,b:DG): Local Dg=[ 6.70, 6.75] meV (r_g=0.0032) | t-J Dg=[18.21,18.88] meV (r_g=0.0181, err=0.26)
+
+Model gu2d      : mu=+10.09746 eV | DOS/spin=(a:0.1981, b:0.3493, g:1.2410; g=69.4%)
+  w_z^a(0)=0.3958, w_z^b(0)=0.5309, w_z^g=[0.9941, 1.0000], r_crit=0.2467
+  (a:AN,b:AN): Local Dg=[10.21,10.22] meV (r_g=0.0006) | t-J Dg=[18.53,18.63] meV (r_g=0.0026, err=0.57)
+  (a:AN,b:DG): Local Dg=[10.21,10.22] meV (r_g=0.0006) | t-J Dg=[14.86,14.90] meV (r_g=0.0014, err=0.11)
+  (a:DG,b:DG): Local Dg=[ 6.92, 6.93] meV (r_g=0.0009) | t-J Dg=[17.64,17.74] meV (r_g=0.0029, err=0.28)
+
+Gu 3D kz-dispersive model (Gu et al. PRB 111, 174506 Sec. D):
+  mu_3D=10.13255 eV | gamma rF(pi/4): 1.009 (kz=0) -> 1.237 (kz=pi) (+22.6% warp), min w_z=0.9940
+  Gu3D (a:AN,b:AN): Local Dg=[9.87,9.88] (r_3D=0.0006) | t-J Dg=[18.56,20.86] (r_3D=0.0585)
+  Gu3D (a:AN,b:DG): Local Dg=[9.87,9.88] (r_3D=0.0006) | t-J Dg=[14.99,16.32] (r_3D=0.0423)
+  Gu3D (a:DG,b:DG): Local Dg=[7.51,7.53] (r_3D=0.0010) | t-J Dg=[15.93,18.24] (r_3D=0.0676)
+
+==============================================================================
+PILLAR 2: Self-Consistent Nonlinear 8x8 BdG on Jiang 19.7 GPa
+==============================================================================
+  Bare local + U=0.6 + J'       | Tc= 62.8K | a= 9.0(r=0.038) b=12.2(r=0.050) | GAMMA=[ 7.17, 7.21] (r4=+0.0031, r8=-0.0004)
+  Bare local + U=1.0 + J'       | Tc= 61.6K | a= 9.0(r=0.058) b=12.2(r=0.050) | GAMMA=[ 6.23, 6.30] (r4=+0.0055, r8=-0.0006)
+  Bare tJ+U (Js=0.06) + J'      | Tc= 62.1K | a= 9.0(r=0.074) b=12.2(r=0.050) | GAMMA=[ 6.96, 7.14] (r4=+0.0129, r8=-0.0013)
+  OS Z=(0.4,0.2) local+U+J'     | Tc= 56.6K | a= 9.0(r=0.105) b=12.2(r=0.049) | GAMMA=[ 5.74, 5.78] (r4=+0.0035, r8=-0.0004)
+  OS Z=(0.4,0.2) tJ+U+J'        | Tc= 58.5K | a= 9.1(r=0.163) b=12.3(r=0.051) | GAMMA=[ 6.63, 6.88] (r4=+0.0186, r8=-0.0017)
+  Unif Z=0.33 local+U+J'        | Tc= 61.6K | a= 9.0(r=0.043) b=12.2(r=0.049) | GAMMA=[ 6.95, 7.00] (r4=+0.0037, r8=-0.0004)
+  Unif Z=0.33 tJ+U+J'           | Tc= 62.7K | a= 9.0(r=0.068) b=12.2(r=0.050) | GAMMA=[ 7.58, 7.78] (r4=+0.0130, r8=-0.0012)
+  Contrast: No-J' (U=0.8)       | Tc= 60.7K | a= 9.0(r=0.019) b=12.2(r=0.356) | GAMMA=[ 8.08, 8.11] (r4=+0.0014, r8=-0.0002)
+  Contrast: No-U t-J-V (V=4.0)  | Tc= 91.2K | a= 9.2(r=0.009) b=11.9(r=0.051) | GAMMA=[15.16,15.61] (r4=+0.0144, r8=-0.0012)
+
+k-mesh convergence check (OS Z=(0.4, 0.2) local + U=0.3 + J'=0.200):
+  Nk=48: Da=9.236, Db=12.408, Dg=[5.953,5.993] meV, Dg/Da=0.6489, Tc=58.49K
+  Nk=64: Da=9.008, Db=12.185, Dg=[5.738,5.779] meV, Dg/Da=0.6416, Tc=56.60K
+  Nk=96: Da=8.813, Db=11.930, Dg=[5.631,5.672] meV, Dg/Da=0.6436, Tc=55.83K
+
+==============================================================================
+PILLAR 3: 4-Orbital Matrix-RPA, Hybrid RPA+J_perp & Exact Nodal Boundaries
+==============================================================================
+Jiang 19.7 GPa (Nk=40, T=0.02): mu=0.00018, U_c=1.4009 eV
+  U/Uc=0.90 Jp=(0.0,0.0) | s_pm    lam=0.28 | a=[+3.01,+3.81](r=0.12) | b=[-12.20,+1.67](r=1.04,nod=True) | GAMMA=[+1.17,+4.01](r=0.547,nod=False)
+  U/Uc=0.90 Jp=(0.6,0.6) | s_pm    lam=0.43 | a=[+4.28,+4.94](r=0.07) | b=[-12.20,-1.29](r=0.81,nod=False) | GAMMA=[+2.16,+4.10](r=0.310,nod=False)
+  U/Uc=0.90 Jp=(1.0,1.2) | s_pm    lam=0.57 | a=[+5.21,+6.08](r=0.08) | b=[-12.20,-3.34](r=0.57,nod=False) | GAMMA=[+2.68,+4.21](r=0.223,nod=False)
+  U/Uc=0.70 Jp=(1.4,1.8) | s_pm    lam=0.48 | a=[+9.06,+11.62](r=0.12) | b=[-12.20,-9.52](r=0.12,nod=False) | GAMMA=[+3.85,+4.26](r=0.051,nod=False)
+  U/Uc=0.70 Jp=(1.8,2.4) | s_pm    lam=0.63 | a=[+9.12,+11.44](r=0.11) | b=[-12.20,-9.99](r=0.10,nod=False) | GAMMA=[+4.42,+4.75](r=0.036,nod=False)
+  U/Uc=0.50 Jp=(1.4,1.8) | s_pm    lam=0.47 | a=[+9.37,+11.23](r=0.09) | b=[-12.20,-10.24](r=0.09,nod=False) | GAMMA=[+5.73,+5.91](r=0.015,nod=False)
+  U/Uc=0.50 Jp=(1.8,2.4) | s_pm    lam=0.63 | a=[+9.45,+10.88](r=0.07) | b=[-12.20,-10.35](r=0.08,nod=False) | GAMMA=[+6.62,+6.75](r=0.010,nod=False)
+  Sharp T=0.005 bare RPA (Jp=0): b_nod=True, g_nod=True g=[-0.57,+5.37]
+  Sharp T=0.005 + Jp=(0.6,0.6) : b_nod=False, g_nod=False g=[+0.87,+5.17]
+  Interlayer V_perp stability (U=0.85*Uc, T=0.02):
+    Vp_zz=0.35, Vp_xz=0.00 (pure)   : leading=d_xy    (lam1=0.125), b_nod=True, g_nod=True, |a|/|b|=0.41
+    Vp_zz=0.70, Vp_xz=0.525 (cRPA)  : leading=s_pm    (lam1=0.156), b_nod=False, g_nod=False, |a|/|b|=0.67
+  Hole doping n=2.80 (bare RPA): leading=d_xy (lam1=0.230), g_nod=True
+
+==============================================================================
+PILLAR 4: Exact 3-Band Screened + Leggett Vertex-Corrected Raman & BTK
+==============================================================================
+Single-band Nambu Ward identity residual: 4.12e-15 (exact zero!)
+3-band exact limits: |uncoupled - indep|=2.36e-16, |rigid - Coulomb|=3.18e-06, |const-vertex|=1.78e-15
+
+Cross-model A1g vertex means and MO screened/Leggett A1g/B1g peak ratios (Gamma=2.5 meV):
+  jiang_19.7 <gA1>_MO=(+0.255,+0.435,-0.098) | Dg= 0.0:scr=0.06,leg=0.06 | Dg= 6.0:scr=0.53,leg=0.46 | Dg=10.5:scr=0.86,leg=0.66 | Dg=18.0:scr=0.85,leg=0.44 | Dg=23.0:scr=0.77,leg=0.39
+  luo        <gA1>_MO=(+0.262,+0.446,-0.099) | Dg= 0.0:scr=0.05,leg=0.05 | Dg= 6.0:scr=0.55,leg=0.47 | Dg=10.5:scr=0.88,leg=0.68 | Dg=18.0:scr=0.87,leg=0.45 | Dg=23.0:scr=0.79,leg=0.39
+  gu2d       <gA1>_MO=(+0.070,+0.483,-0.106) | Dg= 0.0:scr=0.22,leg=0.22 | Dg= 6.0:scr=0.86,leg=0.75 | Dg=10.5:scr=1.10,leg=0.46 | Dg=18.0:scr=1.04,leg=0.48 | Dg=23.0:scr=0.97,leg=0.44
+
+Jiang 19.7 GPa MO A1g_Leggett / B1g vs (Zz/Zx, Gamma_g, Dg):
+  pure_interband Zz/Zx=1.0 Gg= 2.5: Dg= 6.0:0.46@16.7 | Dg=10.5:0.66@26.4 | Dg=16.0:0.49@32.6 | Dg=18.0:0.44@35.8 | Dg=23.0:0.39@42.8
+  pure_interband Zz/Zx=0.4 Gg= 2.5: Dg= 6.0:0.39@13.7 | Dg=10.5:0.51@25.9 | Dg=16.0:0.52@33.1 | Dg=18.0:0.48@36.3 | Dg=23.0:0.36@44.8
+  pure_interband Zz/Zx=0.4 Gg=10.0: Dg= 6.0:0.18@25.4 | Dg=10.5:0.33@27.1 | Dg=16.0:0.40@35.3 | Dg=18.0:0.42@38.6 | Dg=23.0:0.41@45.3
+  pure_interband Zz/Zx=0.4 Gg=20.0: Dg= 6.0:0.12@26.1 | Dg=10.5:0.23@27.9 | Dg=16.0:0.34@39.3 | Dg=18.0:0.38@44.3 | Dg=23.0:0.51@50.0
+  pure_interband Zz/Zx=0.1 Gg= 2.5: Dg= 6.0:0.16@24.9 | Dg=10.5:0.36@24.9 | Dg=16.0:0.44@33.3 | Dg=18.0:0.43@37.1 | Dg=23.0:0.39@46.3
+  interlayer     Zz/Zx=1.0 Gg= 2.5: Dg= 6.0:0.55@16.7 | Dg=10.5:0.93@23.9 | Dg=16.0:0.98@27.9 | Dg=18.0:0.93@28.9 | Dg=23.0:0.84@30.6
+  interlayer     Zz/Zx=0.4 Gg= 2.5: Dg= 6.0:0.43@15.2 | Dg=10.5:0.72@23.4 | Dg=16.0:0.80@29.4 | Dg=18.0:0.76@31.3 | Dg=23.0:0.67@35.1
+  interlayer     Zz/Zx=0.4 Gg=10.0: Dg= 6.0:0.25@22.1 | Dg=10.5:0.40@24.9 | Dg=16.0:0.48@28.9 | Dg=18.0:0.49@30.6 | Dg=23.0:0.50@34.1
+  interlayer     Zz/Zx=0.4 Gg=20.0: Dg= 6.0:0.17@23.4 | Dg=10.5:0.25@25.6 | Dg=16.0:0.32@29.4 | Dg=18.0:0.33@31.1 | Dg=23.0:0.37@34.3
+  interlayer     Zz/Zx=0.1 Gg= 2.5: Dg= 6.0:0.33@13.9 | Dg=10.5:0.55@22.9 | Dg=16.0:0.65@30.6 | Dg=18.0:0.63@33.6 | Dg=23.0:0.58@39.8
+  Direct gamma visibility at Dg=18 meV (MO, Zz/Zx=1): gB1/B1=0.0030, gB2/B2=0.1404
+  Direct gamma visibility at Dg=18 meV (BA, Zz/Zx=1): gB1/B1=0.0627, gB2/B2=0.0679
+  Jiang 19.7 GPa BA A1g/B1g (pure_interband): Dg= 0.0:scr=0.26,leg=0.26 | Dg= 6.0:scr=0.71,leg=0.71 | Dg=10.5:scr=0.82,leg=0.70 | Dg=18.0:scr=0.81,leg=0.55 | Dg=23.0:scr=0.72,leg=0.46
+  Nodal gamma (dxy  ) MO screened A1g/B1g: Dg= 6.0:0.42 | Dg=10.5:0.65 | Dg=18.0:0.63
+  Nodal gamma (dx2y2) MO screened A1g/B1g: Dg= 6.0:0.39 | Dg=10.5:0.59 | Dg=18.0:0.57
+
+3-band Dynes-BTK (Z=0.6, T=3 K) c-axis vs ab-plane peaks:
+  Kanamori-BdG (Dg=6.7)    | ab-plane peaks(meV)=['11.4'] | c-axis peaks(meV)=['7.3']
+  Local-AN (Dg=10.4)       | ab-plane peaks(meV)=['11.2'] | c-axis peaks(meV)=['10.2']
+  t-J best-fit (Dg=16.0)   | ab-plane peaks(meV)=['11.6'] | c-axis peaks(meV)=['15.0']
+  t-J AN (Dg=21.5)         | ab-plane peaks(meV)=['11.5'] | c-axis peaks(meV)=['12.2', '20.7']
+
+ALL ASSERTIONS PASSED SUCCESSFULLY in 26.7 s.

@@ -1,0 +1,72 @@
+============================================================================
+PART 1: Exact (1+1)D Tracy-Widom GOE & GUE Benchmark (Bornemann Nystrom)
+============================================================================
+  TW FLAT: mean=-0.76007, var=0.63823, R=-0.9514, S=0.2933, K=0.1652, C5=0.1024, C6=0.0426
+  TW CURV: mean=-1.77109, var=0.81364, R=-1.9635, S=0.2239, K=0.0933, C5=0.0386, C6=0.0040
+  1D ratios: Var_curv/Var_flat=1.2749, <chi_c>/<chi_f>=2.3302 > 2^(2/3)=1.5874
+  1D Left CGF  w= 0.5: 2Lam_f=  0.701 <= Lam_c=  0.984 <= 2Lam_c=  1.531 | R_CGF=1.4041
+  1D Left CGF  w= 1.0: 2Lam_f=  1.586 <= Lam_c=  2.153 <= 2Lam_c=  3.299 | R_CGF=1.3577
+  1D Left CGF  w= 2.0: 2Lam_f=  3.852 <= Lam_c=  4.986 <= 2Lam_c=  7.483 | R_CGF=1.2942
+  1D Left CGF  w= 4.0: 2Lam_f= 10.088 <= Lam_c= 12.332 <= 2Lam_c= 18.107 | R_CGF=1.2224
+  1D Left CGF  w= 8.0: 2Lam_f= 27.963 <= Lam_c= 32.314 <= 2Lam_c= 46.630 | R_CGF=1.1556
+  [PASS] Part 1 complete (1.0s)
+
+============================================================================
+PART 2: Analytical Convexity, Holder Bound & Anisotropic KK ODE (d in (1,2))
+============================================================================
+  Softplus convexity verified: max |g''_num - sigma(1-sigma)| = 4.17e-06 > 0
+  d=1 (beta=0.3333, eta_-=3.0000): tau*=0.500 => exact bound c_-^curv/c_-^flat <= 0.500000 = 2^(-1)
+  d=2 (beta=0.2405, eta_-=3.9500): tau*=0.500 => exact bound c_-^curv/c_-^flat <= 0.250000 = 2^(-2)
+  Isotropic KK09 Eq.(66b) K_d check: analytic rel_err=8.51e-15, DOP853 ODE rel_err=3.23e-12
+  Inviscid KK d=1.20: S_curv/S_flat = 0.435275, S_cyl/S_flat = 0.559047
+  Inviscid KK d=1.50: S_curv/S_flat = 0.353553, S_cyl/S_flat = 0.676733
+  Inviscid KK d=1.80: S_curv/S_flat = 0.287175, S_cyl/S_flat = 0.845438
+  Inviscid KK d=1.95: S_curv/S_flat = 0.258816, S_cyl/S_flat = 0.957402
+  Inviscid KK d=1.99: S_curv/S_flat = 0.251739, S_cyl/S_flat = 0.991246
+  [PASS] Part 2 complete: inviscid S_cyl/S_flat -> 1 as d -> 2^- (3.7s)
+
+============================================================================
+PART 3: Exact Theorem 1 Dominance (5 Models) & Bulk Variance/Cumulant Ratios
+============================================================================
+  softplus5 (T=0.00)      : min_gaps = (+0.00e+00, +0.00e+00, +0.00e+00, -3.55e-15) | site-mid-fac=0.0e+00 [PASS]
+  softplus5 SHE (T=0.25)  : min_gaps = (+1.49e-01, +1.21e-01, +4.48e-01, +4.33e-04) | site-mid-fac=0.0e+00 [PASS]
+  moore9 Gauss (T=0.00)   : min_gaps = (+0.00e+00, +0.00e+00, -3.55e-15, -3.55e-15) | site-mid-fac=0.0e+00 [PASS]
+  bcc_bond Gauss (T=0.00) : min_gaps = (+0.00e+00, +0.00e+00, -3.55e-15, -3.55e-15) | bond zero-shift [PASS]
+  bcc_bond SHE (T=0.30)   : min_gaps = (+1.24e-02, +4.89e-03, +1.93e-01, +1.48e-04) | bond zero-shift [PASS]
+  Bulk softplus5 L=24 M=28 (N=3000): vr_cyl=1.1166, vr_curv=1.3780
+    FLAT: m/L=1.74254, var=1.9373, S=0.4335, K=0.3461, C5=0.293
+    CYL : m/L=1.71021, var=2.1633, S=0.3961, K=0.3012, C5=0.350
+    CURV: m/L=1.65890, var=2.6696, S=0.3337, K=0.1495, C5=-0.116
+    Ref Gumbel G(6.0): S=0.4247, K=0.3597, C5=0.456
+  [PASS] Part 3 complete (3.9s)
+
+============================================================================
+PART 4: Self-Contained Pure-NumPy (2+1)D Far-Tail PT-pCN + BFGS-MBAR
+============================================================================
+  Self-estimated softplus5 v_inf=1.81738, sigma_flat(L=28)~1.4412 (1.8s)
+  PT-MBAR FLAT L=28 (34.1s): mean=48.995, std=1.468, S=0.474 | BFGS |g|=1.1e-08 | med_swap=0.480
+  PT-MBAR CYL  L=28 (34.1s): mean=48.151, std=1.553, S=0.411 | BFGS |g|=4.2e-09 | med_swap=0.495
+  PT-MBAR CURV L=28 (34.3s): mean=46.771, std=1.713, S=0.370 | BFGS |g|=7.8e-09 | med_swap=0.531
+  PT-MBAR FLAT L=14 (7.7s): exact zero-param Theorem 2 CGF test curv(L=28) vs 2*flat(L=14):
+    theta=-0.80: 2*Lam_flat(L=14)=  3.03 <= Lam_curv(L=28)=  4.10 | ratio=1.3526
+    theta=-2.22: 2*Lam_flat(L=14)= 11.52 <= Lam_curv(L=28)= 14.36 | ratio=1.2464
+    theta=-3.65: 2*Lam_flat(L=14)= 22.87 <= Lam_curv(L=28)= 27.16 | ratio=1.1875
+    theta=-5.07: 2*Lam_flat(L=14)= 36.30 <= Lam_curv(L=28)= 41.84 | ratio=1.1526
+    theta=-6.50: 2*Lam_flat(L=14)= 51.42 <= Lam_curv(L=28)= 58.09 | ratio=1.1298
+  Checking Theorem 2 CGF inequalities:
+    w= 1.5: 2Lam_f=  4.62 <= Lam_c=  5.48 <= 2Lam_c=  8.99 | R_CGF=1.1862
+    w= 3.2: 2Lam_f= 12.29 <= Lam_c= 13.99 <= 2Lam_c= 22.67 | R_CGF=1.1382
+    w= 5.0: 2Lam_f= 22.52 <= Lam_c= 24.83 <= 2Lam_c= 40.02 | R_CGF=1.1023
+    w= 6.8: 2Lam_f= 34.51 <= Lam_c= 37.11 <= 2Lam_c= 59.65 | R_CGF=1.0751
+    w= 8.6: 2Lam_f= 47.93 <= Lam_c= 50.60 <= 2Lam_c= 81.18 | R_CGF=1.0558
+  FLAT tails: eta_+=1.286 (c_+=1.204) | eta_-=3.749 (c_-=0.01707)
+  CYL  tails: eta_+=1.204 (c_+=1.210) | eta_-=3.496 (c_-=0.01037)
+  CURV tails: eta_+=1.247 (c_+=1.225) | eta_-=3.610 (c_-=0.00477)
+  LEFT  ratios: c_-^curv/c_-^flat=0.2793 (pred ~0.25), c_-^cyl/c_-^flat=0.6073 (pred ~0.55)
+  RIGHT ratios: c_+^curv/c_+^flat=1.0176 (pred ~1.00), c_+^cyl/c_+^flat=1.0046 (pred ~1.00)
+  3D Instanton check: curv half1/half2 action ratio=1.050 (~1.0), cyl early (t<4) rms_x=2.03 < rms_y=9.95
+  [PASS] Part 4 complete (112.0s)
+
+============================================================================
+ALL VERIFICATION CHECKS PASSED CLEANLY in 120.5s!
+============================================================================

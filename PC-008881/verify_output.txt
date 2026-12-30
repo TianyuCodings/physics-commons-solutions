@@ -1,0 +1,72 @@
+PC-008881 Verification Suite (workers=32)
+==============================================================================
+
+[1] Operator Identity, Energy-Momentum Bound & Exact 1st-Born Milton Kernel
+  Max |eig(M_cos)| = 0.967804 <= 1.0  (proves |Phi_F| <= (w/c)*Phi_P => |F_z| <= P/c)
+  1st-Born I_AB(0.01) / (-2pi/27 u^8) = 0.999953
+  1st-Born I_AB(15.0) / (-0.927 u^4)  = 0.983802
+
+[2] Non-Perturbative Maxwell Solver Validation
+  Homogeneous Au a=    5.0nm (a/delta=  0.2): err(T1^M)=1.42e-04, err(T1^N)=1.80e-06
+  Homogeneous Au a=   30.0nm (a/delta=  1.2): err(T1^M)=6.14e-04, err(T1^N)=2.84e-06
+  Homogeneous Au a= 1000.0nm (a/delta= 41.7): err(T1^M)=3.61e-05, err(T1^N)=2.51e-06
+  Homogeneous Au a=10000.0nm (a/delta=416.6): err(T1^M)=1.24e-05, err(T1^N)=4.83e-05
+  Lossless Janus (eps=4,9, x=1.2): Phi_F=8.64e-14, Phi_P=1.16e-13
+  Weak-chi Born ratio = 0.999950
+  Laplace vs Maxwell f_NN (a=10nm, w=8.50e+13): Laplace=+7.00353e-15, Maxwell=+7.00361e-15, ratio=1.000011
+  Laplace vs Maxwell f_NN (a=10nm, w=2.25e+14): Laplace=+1.58921e-10, Maxwell=+1.58922e-10, ratio=1.000007
+  3D Cartesian VIE vs Axi FEM (eps=1.5, 2.5+1.5i, x=0.8): N=6 -> -8.37024e-04 (0.910), N=8 -> -8.64797e-04 (0.940), Axi FEM = -9.19688e-04
+  Triple-junction conv (10nm, SPP): L_dtn 10 vs 16 = 1.61e-05; buf/mesh x1 vs x2 = 3.37e-04
+
+[3] Exact Kirchhoff-Fresnel Limit & Homogeneous Mie SiO2 Power (T'=300K, T=0K)
+  Kirchhoff-Fresnel (a=1 um): F_Kirch = -2.646525e-18 N, P_Kirch = 2.352365e-09 W, eta = 0.33728
+  Ideal blackbody hemisphere (a=1 um): F_BB-hem = -3.208741e-18 N (10 um: -3.2087e-16 N)
+  0.5 * P_Mie(SiO2): a=1 um -> 9.4549e-10 W (0.402x P_Kirch); a=10 um -> 2.7105e-07 W (1.152x P_Kirch)
+
+  Milton 2nd-order Born small-a (chi_A=2.633, Drude Au): C7 = -2.05578e+26 N/m^7 (F_Born(1um)=-2.0558e-16 N)
+
+  Dispatching 1535 (model, a, w) solves in single LPT batch across 32 workers...
+  Batch completed in 157.4s.
+
+[4] Model A: Realistic Drude Au + 3-Lorentz SiO2 (T'=300K, T=0K)
+  a=    2.0nm: Fz=+1.2516e-38 N (p=  nan), NN=+1.02e-38, MN=+2.33e-39, MM=+7.88e-46, P=7.154e-18 W, eta=-0.0000
+  a=   10.0nm: Fz=+9.7550e-34 N (p= 7.00), NN=+7.96e-34, MN=+1.80e-34, MM=+1.43e-39, P=9.008e-16 W, eta=-0.0000
+  a=   20.0nm: Fz=+1.2399e-31 N (p= 6.99), NN=+1.02e-31, MN=+2.21e-32, MM=+5.22e-37, P=7.359e-15 W, eta=-0.0000
+  a=   40.0nm: Fz=+1.5526e-29 N (p= 6.97), NN=+1.30e-29, MN=+2.48e-30, MM=-3.28e-34, P=6.259e-14 W, eta=-0.0000
+  a=   80.0nm: Fz=+1.9129e-27 N (p= 6.94), NN=+1.67e-27, MN=+2.40e-28, MM=-1.02e-30, P=5.487e-13 W, eta=-0.0000
+  a=  150.0nm: Fz=+1.5309e-25 N (p= 6.97), NN=+1.37e-25, MN=+1.64e-26, MM=-3.59e-28, P=3.691e-12 W, eta=-0.0000
+  a=  300.0nm: Fz=+1.9343e-23 N (p= 6.98), NN=+1.78e-23, MN=+1.61e-24, MM=-9.87e-26, P=2.858e-11 W, eta=-0.0002
+  a=  650.0nm: Fz=+3.7028e-21 N (p= 6.80), NN=+4.08e-21, MN=-3.19e-22, MM=-5.68e-23, P=2.960e-10 W, eta=-0.0037
+  a= 1000.0nm: Fz=+3.8987e-20 N (p= 5.46), NN=+7.18e-20, MN=-3.10e-20, MM=-1.88e-21, P=1.094e-09 W, eta=-0.0107
+  a= 1150.0nm: Fz=+4.8040e-20 N (p= 1.49), NN=+1.62e-19, MN=-1.09e-19, MM=-5.55e-21, P=1.640e-09 W, eta=-0.0088
+  a= 1300.0nm: Fz=+4.1459e-21 N (p=-19.98), NN=+3.05e-19, MN=-2.87e-19, MM=-1.37e-20, P=2.309e-09 W, eta=-0.0005
+  a= 1350.0nm: Fz=-2.8593e-20 N (p=  nan), NN=+3.64e-19, MN=-3.75e-19, MM=-1.79e-20, P=2.559e-09 W, eta=+0.0034
+  a= 2000.0nm: Fz=-1.2067e-18 N (p= 9.52), NN=+1.42e-18, MN=-2.42e-18, MM=-2.00e-19, P=7.170e-09 W, eta=+0.0505
+  a= 4000.0nm: Fz=-1.6930e-17 N (p= 3.81), NN=+6.39e-18, MN=-1.85e-17, MM=-4.77e-18, P=4.055e-08 W, eta=+0.1252
+  a= 6000.0nm: Fz=-4.9603e-17 N (p= 2.65), NN=+5.77e-18, MN=-3.66e-17, MM=-1.88e-17, P=9.914e-08 W, eta=+0.1500
+  a=10000.0nm: Fz=-1.6733e-16 N (p= 2.38), NN=-2.55e-17, MN=-6.17e-17, MM=-8.01e-17, P=2.861e-07 W, eta=+0.1753
+  Small-a a^7 prefactor: C7(2nm)=+9.7784e+22, C7(10nm)=+9.7550e+22 N/m^7
+  Sign-reversal radius a_c = 1306.3 nm (1.306 um)
+  Average exponent p(2..10 um) = 3.06; local p(6..10 um) = 2.38; Fz(10um)/F_Kirch = 0.632
+  Photon-momentum bound P_rad/c: 1 um -> 3.651e-18 N (< Reid Fig.1 3.9e-18 N!); 10 um -> 9.545e-16 N (< Reid Fig.1 ideal 1.27e-15 N!)
+
+[5] Model B: Dispersionless Dielectric (eps_A=3.633) + Drude Au (T'=300K, T=0K)
+  a=    1.0nm: Fz=-7.5700e-43 N (p=  nan, F/F_Born=3.68e-06), P=1.938e-21 W
+  a=    5.0nm: Fz=-6.3607e-38 N (p= 7.05, F/F_Born=3.96e-06), P=4.492e-19 W
+  a=   10.0nm: Fz=-9.8895e-36 N (p= 7.28, F/F_Born=4.81e-06), P=8.670e-18 W
+  a=   30.0nm: Fz=-5.6169e-32 N (p= 7.87, F/F_Born=1.25e-05), P=1.474e-15 W
+  a=   50.0nm: Fz=-3.6063e-30 N (p= 8.15, F/F_Born=2.25e-05), P=1.432e-14 W
+  a=  150.0nm: Fz=-1.2631e-26 N (p= 7.43, F/F_Born=3.60e-05), P=6.486e-13 W
+  a= 1000.0nm: Fz=-9.2936e-21 N (p= 7.12, F/F_Born=4.52e-05), P=7.248e-11 W
+  a= 2000.0nm: Fz=-2.0013e-19 N (p= 4.43, F/F_Born=7.61e-06), P=4.944e-10 W
+  a= 4000.0nm: Fz=-1.0216e-18 N (p= 2.35, F/F_Born=3.03e-07), P=2.418e-09 W
+
+[6] Model C_Au: Ideal Lossless Metal (wp=1.37e16, gam=0) + 3-Lorentz SiO2
+  a=   10.0nm: Fz(ideal)=+9.7965e-34 N vs Fz(Drude Au)=+9.7550e-34 N (diff=-0.42%)
+  a=   80.0nm: Fz(ideal)=+2.0375e-27 N vs Fz(Drude Au)=+1.9129e-27 N (diff=-6.11%)
+  a= 1000.0nm: Fz(ideal)=+4.1158e-20 N vs Fz(Drude Au)=+3.8987e-20 N (diff=-5.28%)
+  a= 2000.0nm: Fz(ideal)=-1.1675e-18 N vs Fz(Drude Au)=-1.2067e-18 N (diff=-3.36%)
+  a= 4000.0nm: Fz(ideal)=-1.6840e-17 N vs Fz(Drude Au)=-1.6930e-17 N (diff=-0.53%)
+
+==============================================================================
+ALL ASSERTIONS PASSED in 165.4s!

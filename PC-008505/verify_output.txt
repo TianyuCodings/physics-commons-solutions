@@ -1,0 +1,137 @@
+==============================================================================
+CHECK 1: EXACT THEOREM 1 vs FULL SAM-3.0, SAM-1.0, & BINOMIAL LIMIT
+==============================================================================
+  Max |Theorem 1 - full SAM-3.0| over 5 random 60-cell profiles: 4.385e-15
+  Exact SAM-1.0 limit residual:                                  2.220e-15
+  Exact uniform binomial cancellation residual:                  2.220e-16
+  Exact factorial-cumulant collapse residual:                    8.327e-17
+
+==============================================================================
+CHECK 2: EXACT FULL BARYON-ANTIBARYON MAXENT + SAM-3.0 vs THEOREM 1
+==============================================================================
+  s=4.9 GeV (Nbar/N=1.33e-04): Theorem1=0.500093 | MaxEnt(r=0)=0.500093 | MaxEnt(r)=0.500154 | shift=+0.000061
+  s=7.7 GeV (Nbar/N=4.61e-03): Theorem1=0.514403 | MaxEnt(r=0)=0.514403 | MaxEnt(r)=0.515939 | shift=+0.001536
+
+==============================================================================
+CHECK 3: EXACT FINITE-B0 CANONICAL FFT vs THEOREM 1 (s = 4.9 GeV)
+==============================================================================
+  STAR FXT (-0.5<y<0) | Theorem 1 (B0->inf): C4/C2 = 0.87181
+    Exact FFT B0= 100: C2/C1=0.98002, C3/C2=0.95587, C4/C2=0.85830 (shift=-0.01351)
+    Exact FFT B0= 350: C2/C1=0.98177, C3/C2=0.95935, C4/C2=0.86793 (shift=-0.00388)
+    Exact FFT B0=1400: C2/C1=0.98230, C3/C2=0.96040, C4/C2=0.87084 (shift=-0.00097)
+  STAR Collider (|y|<0.5) | Theorem 1 (B0->inf): C4/C2 = 0.50736
+    Exact FFT B0= 100: C2/C1=0.92344, C3/C2=0.83211, C4/C2=0.49940 (shift=-0.00796)
+    Exact FFT B0= 350: C2/C1=0.92539, C3/C2=0.83535, C4/C2=0.50510 (shift=-0.00225)
+    Exact FFT B0=1400: C2/C1=0.92598, C3/C2=0.83633, C4/C2=0.50680 (shift=-0.00056)
+
+==============================================================================
+CHECK 4: arXiv:2308.15508 SAM-1.0 CONSISTENCY & FIG. 11 INEQUALITY AUDIT
+==============================================================================
+  Set I Andronic s= 3.0 GeV (a=0.2468): GCE=  5.36 -> SAM-1.0= 0.45 vs PDF= 0.41
+  Set I Andronic s= 3.9 GeV (a=0.2218): GCE= 11.79 -> SAM-1.0= 2.30 vs PDF= 2.21
+  Set I Andronic s= 4.9 GeV (a=0.1941): GCE= 17.50 -> SAM-1.0= 4.81 vs PDF= 4.70
+  Set I Andronic s= 6.0 GeV (a=0.1636): GCE=  8.76 -> SAM-1.0= 2.75 vs PDF= 2.76
+  Set I Andronic s= 7.7 GeV (a=0.1165): GCE=  1.08 -> SAM-1.0= 0.23 vs PDF= 0.21
+  Set I Andronic s=11.5 GeV (a=0.0111): GCE=  0.26 -> SAM-1.0= 0.23 vs PDF= 0.22
+  SAM-1.0 upper-bound audit on arXiv:2308.15508 Fig. 4 (CE) vs Fig. 11 (GCE), Andronic:
+    Set I  (643 MeV): CE= 4.73, Fig11-GCE=17.61, ratio=0.269 vs 1-3ab=0.536 -> CONSISTENT
+    Set II (604 MeV): CE=26.19, Fig11-GCE=41.93, ratio=0.625 vs 1-3ab=0.526 -> EXCEEDS (1-3ab) UPPER BOUND!
+    Set III(704 MeV): CE= 2.58, Fig11-GCE= 4.51, ratio=0.572 vs 1-3ab=0.541 -> EXCEEDS (1-3ab) UPPER BOUND!
+
+==============================================================================
+CHECK 5: HRG + LIGHT-NUCLEI q_p(sqrt(s_NN)) & STAR 3 GeV (arXiv:2311.11020)
+==============================================================================
+  STAR 3.0 GeV (-0.5<y<0): bound protons in A<=4 = 21.11%, empirical q_p = 0.316, sigma_y = 0.770
+  s= 3.0 GeV (T= 72.9, muB=701.4): q_p(no-nuc)=0.442 | q_p(+nuc,exclW)=0.383 (+W:0.394) | bound_p=13.8% | Nbar/N=8.11e-09
+  s= 4.9 GeV (T=113.6, muB=542.3): q_p(no-nuc)=0.416 | q_p(+nuc,exclW)=0.387 (+W:0.444) | bound_p= 7.7% | Nbar/N=1.33e-04
+  s= 7.7 GeV (T=138.4, muB=406.4): q_p(no-nuc)=0.391 | q_p(+nuc,exclW)=0.378 (+W:0.469) | bound_p= 4.0% | Nbar/N=4.61e-03
+  s= 8.8 GeV (T=143.1, muB=369.9): q_p(no-nuc)=0.386 | q_p(+nuc,exclW)=0.375 (+W:0.475) | bound_p= 3.3% | Nbar/N=8.88e-03
+  s=17.3 GeV (T=154.7, muB=218.6): q_p(no-nuc)=0.366 | q_p(+nuc,exclW)=0.362 (+W:0.491) | bound_p= 1.4% | Nbar/N=7.65e-02
+
+==============================================================================
+CHECK 6: 7.7 GeV HYDRO BENCHMARK & SAM-2.0 vs EXACT SAM-3.0 BIAS
+==============================================================================
+  7.7 GeV HRG benchmark (q=0.50, boxcar  ): C4/C2=0.300 [cf. 2607.26912 3+1D hydro: 0.257]
+  7.7 GeV HRG benchmark (q=0.50, gaussian): C4/C2=0.164 [cf. 2607.26912 3+1D hydro: 0.257]
+  SAM-2.0 bias at 4.9 GeV FXT        : SAM-3.0=0.872, SAM-2.0=1.176, spurious bias=+0.304
+  SAM-2.0 bias at 4.9 GeV Col(q=0.5) : SAM-3.0=0.314, SAM-2.0=0.596, spurious bias=+0.282
+  SAM-2.0 bias at 7.7 GeV Col(q=0.5) : SAM-3.0=0.360, SAM-2.0=0.403, spurious bias=+0.043
+
+==============================================================================
+CHECK 7: STAGE-BY-STAGE WATERFALL AT 4.9 GeV & SMASH/DIFFUSION CALIBRATION
+==============================================================================
+  arXiv:2608.28299 SMASH at 4.9 GeV: GCE 8.832->6.259 (excess surv=0.671) | CE 3.176->2.449 (excess surv=0.666)
+  STAR FXT (-0.5<y<0): p_pT=0.767, aV=0.216, pbar=0.061, G2=0.280, G4=0.050, T4=0.0008
+    Stage 0(GCE)=17.50 -> St1b(SAM1_aV)=3.76 -> St2c(Sharp-y UB)=1.662 -> St3(CF+SAM3)=0.872 -> St4a(SMASH)=0.800 | St4b(diff 0.22)=0.797
+    Excess decomp: tot=+0.217 = 2b(+0.190) + 3b(+0.027) + 4b(+0.005) + brake(-0.005) | r_hat4_cross=428.7 vs actual 11.0
+  STAR Collider (|y|<0.5): p_pT=0.767, aV=0.432, pbar=0.123, G2=0.432, G4=0.256, T4=0.0016
+    Stage 0(GCE)=17.50 -> St1b(SAM1_aV)=-2.41 -> St2c(Sharp-y UB)=0.698 -> St3(CF+SAM3)=0.507 -> St4a(SMASH)=0.457 | St4b(diff 0.22)=0.468
+    Excess decomp: tot=+0.153 = 2b(+0.146) + 3b(+0.011) + 4b(+0.010) + brake(-0.014) | r_hat4_cross=154.6 vs actual 11.0
+
+==============================================================================
+CHECK 8: MULTI-EOS & MULTI-CEP PEAK HEIGHTS, PROMINENCE & INHOMOGENEOUS TEST
+==============================================================================
+  fRG SetI (643) Andronic [peak 5.2]   | FXT: FO=0.884 SM=0.812 (d=+0.148, UB=1.68) | COL: FO=0.536 SM=0.481 (d=+0.111, UB=0.74)
+  fRG SetI (643) Andronic [4.9 GeV]    | FXT: FO=0.872 SM=0.800 (d=+0.145, UB=1.66) | COL: FO=0.507 SM=0.457 (d=+0.102, UB=0.70)
+  fRG SetI (643) STAR Fit I [5.2]      | FXT: FO=0.907 SM=0.827 (d=+0.163, UB=1.79) | COL: FO=0.551 SM=0.491 (d=+0.121, UB=0.77)
+  fRG SetI (643) STAR Fit II [5.5]     | FXT: FO=0.801 SM=0.758 (d=+0.088, UB=1.23) | COL: FO=0.487 SM=0.453 (d=+0.071, UB=0.62)
+  fRG SetII (604) Andr [Fig11 41.9]    | FXT: FO=1.026 SM=0.903 (d=+0.249, UB=2.54) | COL: FO=0.602 SM=0.520 (d=+0.167, UB=0.88)
+  fRG SetII (604) Andr [SAM1inv 79.9]  | FXT: FO=1.150 SM=0.986 (d=+0.333, UB=3.53) | COL: FO=0.681 SM=0.572 (d=+0.220, UB=1.03)
+  fRG SetIII (704~nS0) [Fig11 4.5]     | FXT: FO=0.756 SM=0.723 (d=+0.068, UB=1.05) | COL: FO=0.430 SM=0.405 (d=+0.051, UB=0.53)
+  fRG SetIII (704~nS0) [SAM1inv 8.5]   | FXT: FO=0.789 SM=0.745 (d=+0.090, UB=1.22) | COL: FO=0.454 SM=0.421 (d=+0.066, UB=0.58)
+  DSE 2603 upperFO (120,506)           | FXT: FO=0.747 SM=0.716 (d=+0.063, UB=1.02) | COL: FO=0.423 SM=0.399 (d=+0.048, UB=0.52)
+  DSE 2603 lowerFO (125,432)           | FXT: FO=0.716 SM=0.702 (d=+0.030, UB=0.83) | COL: FO=0.422 SM=0.409 (d=+0.025, UB=0.47)
+  4D-EoS 2610 Andr [5.78, R21=1.35]    | FXT: FO=0.821 SM=0.773 (d=+0.098, UB=1.60) | COL: FO=0.499 SM=0.463 (d=+0.073, UB=0.67)
+  4D-EoS 2610 Andr [5.78, R21=1.85]    | FXT: FO=0.954 SM=0.862 (d=+0.186, UB=1.89) | COL: FO=0.628 SM=0.549 (d=+0.159, UB=0.93)
+  4D-EoS 2610 Vovch [near CEP]         | FXT: FO=1.231 SM=1.041 (d=+0.386, UB=3.11) | COL: FO=0.815 SM=0.663 (d=+0.309, UB=1.36)
+  Prominence (SMASH) fRG SetI Andronic    FXT: peak=(5.2 GeV, 0.812), v3.9=0.751, v7.7=0.754, P=+0.058
+  Prominence (SMASH) fRG SetI Andronic    COL: peak=(6.0 GeV, 0.498), v3.9=0.416, v7.7=0.495, P=+0.004
+  Prominence (SMASH) fRG SetI STAR Fit I  FXT: peak=(5.2 GeV, 0.827), v3.9=0.760, v7.7=0.725, P=+0.067
+  Prominence (SMASH) fRG SetI STAR Fit I  COL: peak=(5.5 GeV, 0.497), v3.9=0.421, v7.7=0.467, P=+0.030
+  Prominence (SMASH) fRG SetI STAR Fit II FXT: peak=(6.0 GeV, 0.765), v3.9=0.710, v7.7=0.763, P=+0.002
+  Prominence (SMASH) fRG SetI STAR Fit II COL: peak=(6.0 GeV, 0.472), v3.9=0.391, v7.7=0.504, P=-0.032
+  Inhomogeneous muB(eta) at 4.9 GeV (dmu=  +0 MeV): FXT=0.872, COL=0.507
+  Inhomogeneous muB(eta) at 4.9 GeV (dmu= +60 MeV): FXT=0.867, COL=0.504
+  Inhomogeneous muB(eta) at 4.9 GeV (dmu=+100 MeV): FXT=0.861, COL=0.500
+
+==============================================================================
+CHECK 9: 7-FACTOR SENSITIVITY BUDGET AT 4.9 GeV (TOTAL C4/C2 & EXCESS)
+==============================================================================
+  [FXT] Ref C4/C2=0.800, excess=+0.145:
+    CEP (604<->704 MeV, Fig11)          | C4/C2: [0.723, 0.912] (span 0.189) | excess: [+0.068, +0.257] (span 0.189)
+    CEP (604<->704 MeV, SAM1inv)        | C4/C2: [0.723, 0.999] (span 0.276) | excess: [+0.068, +0.344] (span 0.276)
+    QCD EoS (4D-EoS <-> DSE)            | C4/C2: [0.683, 0.824] (span 0.141) | excess: [+0.028, +0.170] (span 0.141)
+    Freeze-out (Fit I <-> Fit II)       | C4/C2: [0.735, 0.822] (span 0.086) | excess: [+0.081, +0.167] (span 0.086)
+    Proton frac q_p (0.350<->0.444)     | C4/C2: [0.758, 0.811] (span 0.053) | excess: [+0.139, +0.167] (span 0.028)
+    Rapidity width eta_max +/-15%       | C4/C2: [0.716, 0.875] (span 0.158) | excess: [+0.113, +0.177] (span 0.063)
+    Profile shape (2G <-> Gauss)        | C4/C2: [0.717, 0.866] (span 0.149) | excess: [+0.118, +0.173] (span 0.055)
+    Afterburner (FO D=1 <-> D=0.50)     | C4/C2: [0.763, 0.872] (span 0.109) | excess: [+0.109, +0.217] (span 0.109)
+    Thermal y-smear (Sharp UB <-> CF)   | C4/C2: [0.800, 1.329] (span 0.529) | excess: [+0.145, +0.675] (span 0.529)
+  [COL] Ref C4/C2=0.457, excess=+0.102:
+    CEP (604<->704 MeV, Fig11)          | C4/C2: [0.405, 0.531] (span 0.126) | excess: [+0.051, +0.176] (span 0.126)
+    CEP (604<->704 MeV, SAM1inv)        | C4/C2: [0.405, 0.587] (span 0.182) | excess: [+0.051, +0.233] (span 0.182)
+    QCD EoS (4D-EoS <-> DSE)            | C4/C2: [0.376, 0.482] (span 0.106) | excess: [+0.022, +0.128] (span 0.106)
+    Freeze-out (Fit I <-> Fit II)       | C4/C2: [0.413, 0.471] (span 0.057) | excess: [+0.059, +0.116] (span 0.057)
+    Proton frac q_p (0.350<->0.444)     | C4/C2: [0.348, 0.486] (span 0.138) | excess: [+0.101, +0.102] (span 0.000)
+    Rapidity width eta_max +/-15%       | C4/C2: [0.327, 0.581] (span 0.255) | excess: [+0.060, +0.151] (span 0.091)
+    Profile shape (2G <-> Gauss)        | C4/C2: [0.321, 0.563] (span 0.243) | excess: [+0.061, +0.142] (span 0.081)
+    Afterburner (FO D=1 <-> D=0.50)     | C4/C2: [0.431, 0.507] (span 0.076) | excess: [+0.076, +0.153] (span 0.076)
+    Thermal y-smear (Sharp UB <-> CF)   | C4/C2: [0.457, 0.585] (span 0.128) | excess: [+0.102, +0.230] (span 0.128)
+
+==============================================================================
+CHECK 10: ACCEPTANCE OPTIMIZATION & EXACT 2-BODY CANCELLATION ZERO p_*
+==============================================================================
+  Exact 2-body cancellation zero: p_* = (1 - 1/sqrt(5))/2 = 0.276393 (1 - 5 p_* q_* = 0.00e+00)
+  FXT -0.3<y<0, pT>0.4           | pbar=0.037 | base=+0.787 | FO=+0.951 | excess=+0.164 | SMASH=+0.897
+  FXT -0.5<y<0, pT>0.4 [STAR]    | pbar=0.061 | base=+0.655 | FO=+0.872 | excess=+0.217 | SMASH=+0.800
+  FXT -0.7<y<0, pT>0.4 [OPT]     | pbar=0.085 | base=+0.533 | FO=+0.755 | excess=+0.223 | SMASH=+0.682
+  FXT -0.5<y<0, pT>0.2           | pbar=0.074 | base=+0.588 | FO=+0.827 | excess=+0.239 | SMASH=+0.748
+  FXT -0.5<y<0, p+d+t+He         | pbar=0.067 | base=+0.624 | FO=+0.857 | excess=+0.233 | SMASH=+0.780
+  Col |y|<0.35, pT>0.4 [OPT]     | pbar=0.086 | base=+0.528 | FO=+0.744 | excess=+0.216 | SMASH=+0.673
+  Col |y|<0.5,  pT>0.4 [STAR]    | pbar=0.123 | base=+0.354 | FO=+0.507 | excess=+0.153 | SMASH=+0.457
+  Col |y|<0.7,  pT>0.4           | pbar=0.170 | base=+0.152 | FO=+0.207 | excess=+0.055 | SMASH=+0.189
+  Col |y|<0.9,  pT>0.4           | pbar=0.214 | base=-0.009 | FO=-0.001 | excess=+0.008 | SMASH=-0.003
+
+==============================================================================
+ALL 10 VERIFICATION CHECKS PASSED SUCCESSFULLY in 0.18 s.
+==============================================================================

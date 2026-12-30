@@ -1,0 +1,53 @@
+========================================================================
+  PC-008880 VERIFICATION SUITE (stdlib + numpy + scipy ONLY)
+========================================================================
+
+[Module 1] 1D Machida-Nakanishi benchmark & 3D soliton-lattice moduli
+  1D h=0.65: analytic L_eq=3.6797, sigma_1D=-0.042035, num(L=8)=-0.041537 (strictly repulsive OK)
+  3D T=0: h_c1(0)=0.66597 Delta_0 (Matsuo/Yoshida-Yip: 0.665), m_dw(0)=1.6810 N_0 v_F
+  3D T=0.05, h=0.675, L=4.0: rho_perp/rho_BCS=0.8265, rho_par_unif=0.9880, rho_par_cc=0.9899 (j_var=7.71e-03)
+  3D T=0.05 E_wall(L=3,4,6) = [-0.015794, -0.018084, -0.018415] (strictly repulsive OK)
+
+[Module 2] 3D Smectic Bend Modulus K(L) & Refutation of Radzihovsky Eq. Khc1 (T=0.10)
+  L= 6.0 (h=0.665): E0=+4.60e-05, K=0.013554, L*K=0.08132, rho_perp=0.7219, rho_par=0.8718
+  L= 8.0 (h=0.665): E0=+3.46e-05, K=0.010159, L*K=0.08128, rho_perp=0.7519, rho_par=0.8644
+  L=12.0 (h=0.665): E0=+2.54e-05, K=0.006773, L*K=0.08128, rho_perp=0.7819, rho_par=0.8569
+  Eq h=0.658, L_eq=8.95: B=0.000210, K=0.009253, K*q0^2/B=5.420, rho4e_p/(B/q0^2)=18.95, C_perp=-6.11e-06
+  Eq h=0.660, L_eq=4.05: B=0.005049, K=0.020140, K*q0^2/B=2.400, rho4e_p/(B/q0^2)=3.37, C_perp=-2.44e-04
+  Eq h=0.665, L_eq=3.30: B=0.019055, K=0.023401, K*q0^2/B=1.113, rho4e_p/(B/q0^2)=1.24, C_perp=-5.03e-04
+  Eq h=0.685, L_eq=2.50: B=0.073757, K=0.024078, K*q0^2/B=0.516, rho4e_p/(B/q0^2)=0.43, C_perp=-1.40e-03
+  Eq h=0.695, L_eq=2.30: B=0.101758, K=0.022874, K*q0^2/B=0.419, rho4e_p/(B/q0^2)=0.31, C_perp=-1.57e-03
+
+[Module 3] 3D Spherical pi-Wall Gaussian Saddle-Splay Modulus kappa_bar_dw (T=0.12)
+  T=0.12, h_c1=0.655445: kappa_dw=0.07752, 2*kap_rig=0.16130, 2*kap_rig+kbar=0.13422 (fit_res=3.63e-04)
+  => kappa_bar_dw = -0.02708 N_0 v_F^3/Delta_0,  gamma_G = -kappa_bar/kappa = 0.3493 in (0, 10/9 = 1.111)
+
+[Module 4] Cold-Atom 1/(k_F a) SF4-Nm Window, 3D Duality Check, and T=0 Quantum Bound
+  Yoshida-Yip benchmark (Delta_0/mu=0.20): 1/(k_F a) = -1.0578 (published: -1.0676), E_F/Delta_0 = 5.207
+  D0/mu=0.10 (1/kFa=-1.509): kap/T=13.41, xi_top/xi= 4.67e+07 << xi_K/xi= 2.49e+24, dh_melt/D0=9.49e-20, T4e/T=12.69
+  D0/mu=0.20 (1/kFa=-1.058): kap/T= 3.55, xi_top/xi= 1.07e+02 << xi_K/xi= 2.86e+06, dh_melt/D0=2.58e-07, T4e/T=3.36
+  D0/mu=0.29 (1/kFa=-0.815): kap/T= 1.81, xi_top/xi= 1.08e+01 << xi_K/xi= 1.96e+03, dh_melt/D0=9.67e-05, T4e/T=1.71
+  3D anisotropic Frank dual propagator Pi_T^-1 matches Radzihovsky Eq. (Hd) to < 1e-14.
+
+[Module 5] Nonperturbative 3D Monte Carlo (Model A Anisotropic Frank & Model B Full SO(3))
+  MC unit tests PASSED (Model A dE < 1e-12; Model B exact local Z_2 gauge invariance < 1e-11).
+  Model A Physical Frank (K1=0.8):
+    T=1.10 [LO    ]: Yth_z(L=8,12)=(+0.311,+0.310), L*Y4=(8.18,12.27), inv_K2=(0.37,0.24)
+    T=1.90 [SF4-Nm]: Yth_z(L=8,12)=(-0.003,+0.005), L*Y4=(4.45,6.83), inv_K2=(1.34,1.21)
+    T=2.80 [FL_N  ]: Yth_z(L=8,12)=(-0.001,-0.002), L*Y4=(-0.07,0.13), inv_K2=(0.92,1.51)
+  Model A Maxwell Control (K1=0.0):
+    T=1.10 [LO    ]: Yth_z(L=8,12)=(+0.281,+0.270), L*Y4=(8.17,12.24), inv_K2=(0.40,0.30)
+    T=1.90 [SF4-Nm]: Yth_z(L=8,12)=(+0.000,-0.002), L*Y4=(4.35,6.81), inv_K2=(1.19,0.82)
+    T=2.80 [FL_N  ]: Yth_z(L=8,12)=(+0.002,-0.001), L*Y4=(0.03,0.16), inv_K2=(1.03,1.38)
+  Model B Full SO(3) RP^2 Nematic (near h_c1^+: J=0.25, J4=1.0, K_LL=1.6):
+    T=0.60 [LO    ]: S_peak=(0.639,0.632), S_nem=(0.910,0.910), L*Y4=(7.94,11.92)
+    T=1.40 [SF4-Nm]: S_peak=(0.038,0.012), S_nem=(0.722,0.714), L*Y4=(5.72,8.60)
+    T=2.05 [SF4-I ]: S_peak=(0.027,0.010), S_nem=(0.127,0.062), L*Y4=(2.61,4.11)
+    T=2.70 [FL_I  ]: S_peak=(0.028,0.010), S_nem=(0.060,0.032), L*Y4=(0.08,-0.03)
+  Model B Negative Control (near h_c2^-: J=1.0, J4=0.0, K_LL=0.8, L=12):
+    T=1.35 [LO  ]: S_peak=0.505, S_nem=0.527, Y4=+0.253
+    T=1.75 [FL_I]: S_peak=0.018, S_nem=0.032, Y4=+0.008 (simultaneous collapse, NO SF4-Nm!)
+
+========================================================================
+  ALL ASSERTIONS PASSED! Total elapsed: 178.54 s
+========================================================================

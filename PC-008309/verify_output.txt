@@ -1,0 +1,136 @@
+====================================================================================
+PC-008309 SELF-CONTAINED VERIFICATION: IRRADIATED theta-TaN THERMAL CONDUCTIVITY
+====================================================================================
+
+[1] Harmonic Phonons & Symmetry (16^3 mesh, 270 irreps, 24 D_6h ops):
+    Acoustic max = 8.82 THz, Optical = [15.20, 19.82] THz, a-o gap = 6.38 THz
+    4-8 THz acoustic eigenvector weight: Ta median = 0.9888 (range [0.9442, 1.0000]), N median = 0.0112 (range [0.0000, 0.0558])
+
+[2] Exact 3-Phonon Iterative BTE Built from Embedded FC3 in 11.95s (939327 active triplets)
+    Live FC4 Monte Carlo spot-check (18 acoustic modes at 300 K): mean live=1.1157e-03 vs G4_B64=1.1284e-03 ps^-1 (diff=1.13%)
+
+[3] Unirradiated First-Principles BTE Benchmarks (3ph + 4ph + iso + ph-el):
+    300 K: k_ph = (1003.3, 800.8) W/mK [Kundu PRL 2024: (1010, 809) W/mK; 4ph red = 51.2% vs 48%]
+    300 K + k_el(27,15): k_tot = (1030.3, 815.8) W/mK [Kundu: (1037, 824); Science 2026 expt: (1105+/-134, 928+/-111)]
+    600 K: k_ph = (293.4, 252.3) W/mK [Science 2026 BTE ~(290, 240), expt ~(340, 270)]
+    800 K: k_ph = (178.7, 157.2) W/mK [Kundu PRL 2024 Fig. 2a ~180 W/mK]
+
+[4] Exact Non-Perturbative Green's-Function T-Matrix (24^3 G^0, r_cut=4.5 A, 14.9s):
+    Tamura Born-limit check (dM/M=1e-3): T/Born = 1.001002 (PASS)
+    V_N  cluster: 32 neighbors, Tr_cut=97.0%, med 3-7 THz rate(c=1e-4) = 4.689e-04 ps^-1
+    V_Ta cluster: 32 neighbors, Tr_cut=98.4%, med 3-7 THz rate(c=1e-4) = 1.888e-03 ps^-1
+    V_Ta decoupling invariance (M'=0 vs M0 vs inf): max rel diff = 0.75% (PASS)
+    Median V_Ta / V_N acoustic potency ratio = 4.03x
+    Naive Born RK(3M_k) failure: underpredicts V_N by 32.8x, overpredicts V_Ta (violating unitarity) by 42.7x!
+    Antisites (c=1e-4): Ta_N=8.084e-04, N_Ta=9.171e-04 ps^-1
+    Transmutants (c=1e-4): 182W_Ta=2.748e-07, 11B_N=7.003e-08 ps^-1
+
+[5] Out-of-Sample Benchmark vs Liu et al. (Natl. Sci. Rev. 13, nwag106, 2026; PMC13131223):
+    Single relaxation calibration at 300 K (L_B=7 um, c_VN=5e-5 -> k_c=494.2+7.8=502.0 W/mK): chi_rel(V_N) = 5.90x
+    (Equivalently 2.95x if 0.005% is per total atom = 1e-4 per N site)
+    T= 150 K: unrelaxed k_c=1283.5 W/mK | calibrated k_c= 754.4 W/mK
+    T= 200 K: unrelaxed k_c=1047.3 W/mK | calibrated k_c= 679.7 W/mK
+    T= 300 K: unrelaxed k_c= 658.7 W/mK | calibrated k_c= 502.0 W/mK
+    T= 415 K: unrelaxed k_c= 420.3 W/mK | calibrated k_c= 355.1 W/mK
+    T= 500 K: unrelaxed k_c= 320.3 W/mK | calibrated k_c= 282.7 W/mK
+    Out-of-sample 150 K peak = 754.4 W/mK (expt: 812 W/mK); 150-415 K slope = T^-0.745 (expt: T^-0.70)
+
+[6] Critical Vacancy Concentration c_crit^50%(T) [50% retention of unirradiated k_ph,a] & Anisotropy Inversion:
+     T(K) |    k0_ph(a,c) |   c50(VN)  c50(VTa) c50(pair) | VN/VTa |  k_a/k_c (0 -> c=1e-3 VTa)
+      300 | 1003.3, 800.8 |  5.65e-04  1.28e-04  1.02e-04 |  4.42x | 1.253 -> 0.926
+      415 |  559.7, 464.7 |  1.14e-03  2.50e-04  2.00e-04 |  4.58x | 1.205 -> 0.950
+      500 |  403.0, 341.0 |  1.69e-03  3.62e-04  2.89e-04 |  4.67x | 1.182 -> 0.964
+      600 |  293.4, 252.3 |  2.45e-03  5.15e-04  4.13e-04 |  4.75x | 1.163 -> 0.978
+      800 |  178.7, 157.2 |  4.36e-03  8.92e-04  7.18e-04 |  4.88x | 1.137 -> 0.999
+      875 |  153.5, 135.8 |  5.20e-03  1.06e-03  8.51e-04 |  4.92x | 1.131 -> 1.005
+     1000 |  122.0, 108.8 |  6.79e-03  1.36e-03  1.10e-03 |  4.98x | 1.121 -> 1.013
+     1200 |   89.4,  80.5 |  9.76e-03  1.93e-03  1.56e-03 |  5.07x | 1.110 -> 1.024
+     1500 |   61.1,  55.6 |  1.53e-02  2.95e-03  2.39e-03 |  5.17x | 1.098 -> 1.035
+     1800 |   44.7,  41.0 |  2.20e-02  4.18e-03  3.40e-03 |  5.27x | 1.090 -> 1.041
+
+    Sublattice partition check at 415 K (fixed c_VN + c_VTa = 2.0e-3, unrelaxed vs NSR-relaxed):
+      1:1 (stoich)   (c_N=1.00e-03, c_Ta=1.00e-03): unrel=(109.3,114.4), NSR-rel=( 54.5, 58.1) W/mK
+      2:1 (N-rich)   (c_N=1.33e-03, c_Ta=6.67e-04): unrel=(127.7,130.0), NSR-rel=( 58.4, 61.0) W/mK
+      3:1 (N-rich)   (c_N=1.50e-03, c_Ta=5.00e-04): unrel=(140.5,140.4), NSR-rel=( 61.0, 62.9) W/mK
+      pure V_N       (c_N=2.00e-03, c_Ta=2.00e-12): unrel=(214.4,196.1), NSR-rel=( 72.7, 72.0) W/mK
+
+[7] Extended-Defect Clustering Check at 415 K (pair inventory c_v = 1e-3, full iterative BTE):
+    Dispersed unrelaxed pairs: (109.3, 114.4) W/mK [19.5%]
+    100% dislocation loops R_L=2nm: ( 54.3,  60.2) [ 9.7%]; R_L=5nm: ( 93.2,  99.1) [16.7%]
+    100% spherical voids   R_V=2nm: (451.2, 385.1) [80.6%]; R_V=5nm: (510.0, 428.7) [91.1%]
+
+[8] Thermal Recovery Crossover Temperature T_rec(E_m^v) [recombination-dominated, independent of k_s^2 & E_m^i]:
+    E_m^v = 1.70 eV (bcc-W metal ref             ): T_rec(ITER) =    551 K, T_rec(DEMO) =    568 K  [T_rec/E_m^v = 324-334 K/eV]
+    E_m^v = 2.50 eV (soft TM nitride             ): T_rec(ITER) =    781 K, T_rec(DEMO) =    804 K  [T_rec/E_m^v = 312-322 K/eV]
+    E_m^v = 3.28 eV (P-6m2 WC basal [Kong 2010]  ): T_rec(ITER) =    999 K, T_rec(DEMO) =   1029 K  [T_rec/E_m^v = 305-314 K/eV]
+    E_m^v = 3.80 eV (B1-TiN V_N [Almyras 2019]   ): T_rec(ITER) =   1142 K, T_rec(DEMO) =   1176 K  [T_rec/E_m^v = 301-309 K/eV]
+    E_m^v = 4.26 eV (B1-TiN V_Ti [Almyras 2019]  ): T_rec(ITER) =   1267 K, T_rec(DEMO) =   1304 K  [T_rec/E_m^v = 298-306 K/eV]
+    E_m^v = 4.50 eV (B1-TiN expt [Kodambaka]     ): T_rec(ITER) =   1332 K, T_rec(DEMO) =   1371 K  [T_rec/E_m^v = 296-305 K/eV]
+
+[9] SPECIMEN A (Ideal Single Crystal, matched k_el0=(27,15) W/mK) — ITER 0.7 dpa:
+     T(K) |   Ref k0(a,c) | Lower [TiN-rel] |    Nom WC-rel |  Nom WC-unrel |   Upper [Opt] |   Ret_a% [Lo..Up]
+      415 |  586.7, 479.7 |   23.7,  26.1   |   67.0,  69.2 |  125.9, 129.0 |  433.1, 372.2 |   4.0% ..  73.8%
+      500 |  430.0, 356.0 |   23.0,  25.1   |   64.8,  65.9 |  117.5, 118.4 |  345.1, 296.0 |   5.3% ..  80.3%
+      600 |  320.4, 267.3 |   22.3,  24.1   |   62.4,  62.4 |  108.3, 107.3 |  273.2, 233.8 |   7.0% ..  85.3%
+      800 |  205.7, 172.2 |   21.3,  22.6   |   58.1,  56.3 |   92.7,  89.1 |  187.4, 159.1 |  10.3% ..  91.1%
+      875 |  180.5, 150.8 |   21.0,  22.2   |   56.7,  54.4 |   87.8,  83.5 |  169.1, 142.7 |  11.6% ..  93.7%
+     1000 |  149.0, 123.8 |   20.5,  21.5   |   59.3,  55.3 |   85.8,  79.5 |  147.8, 123.0 |  13.8% ..  99.2%
+     1200 |  116.4,  95.5 |   20.9,  21.5   |  108.2,  89.7 |  112.5,  93.1 |  116.3,  95.5 |  18.0% ..  99.9%
+     1500 |   88.1,  70.6 |   78.6,  64.7   |   88.0,  70.5 |   88.0,  70.6 |   88.0,  70.6 |  89.3% .. 100.0%
+     1800 |   71.7,  56.0 |   71.6,  56.0   |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0 |  99.8% .. 100.0%
+
+[10] SPECIMEN A (Ideal Single Crystal, matched k_el0=(27,15) W/mK) — DEMO 14 dpa:
+     T(K) |   Ref k0(a,c) | Lower [TiN-rel] |    Nom WC-rel |  Nom WC-unrel |   Upper [Opt] |   Ret_a% [Lo..Up]
+      415 |  586.7, 479.7 |    7.7,   8.8   |   22.3,  24.4 |   43.2,  47.5 |  244.9, 229.1 |   1.3% ..  41.7%
+      500 |  430.0, 356.0 |    7.6,   8.5   |   21.9,  23.7 |   41.6,  45.3 |  216.2, 198.9 |   1.8% ..  50.3%
+      600 |  320.4, 267.3 |    7.4,   8.3   |   21.5,  23.0 |   40.0,  43.1 |  187.8, 170.0 |   2.3% ..  58.6%
+      800 |  205.7, 172.2 |    7.1,   7.9   |   21.0,  22.0 |   37.3,  39.4 |  147.8, 130.1 |   3.5% ..  71.9%
+      875 |  180.5, 150.8 |    7.1,   7.8   |   20.9,  21.7 |   36.5,  38.3 |  156.3, 133.5 |   3.9% ..  86.6%
+     1000 |  149.0, 123.8 |    7.0,   7.6   |   33.8,  33.4 |   54.3,  53.8 |  146.7, 122.2 |   4.7% ..  98.5%
+     1200 |  116.4,  95.5 |    8.9,   9.5   |  102.3,  85.5 |  109.4,  91.1 |  116.2,  95.5 |   7.6% ..  99.9%
+     1500 |   88.1,  70.6 |   71.6,  60.1   |   87.8,  70.5 |   87.9,  70.5 |   88.0,  70.6 |  81.3% .. 100.0%
+     1800 |   71.7,  56.0 |   71.4,  55.9   |   71.7,  56.0 |   71.7,  56.0 |   71.7,  56.0 |  99.5% .. 100.0%
+
+[11] SPECIMEN B (As-Grown HPHT Crystal, L_B=7um, c_VN0=5e-5, k_el0=7.8 W/mK) — ITER 0.7 dpa:
+    300 K unexposed reference: k0_a=584.5, k0_c=502.0 W/mK (NSR 2026 expt: 502.0 W/mK)
+     T(K) |   Ref k0(a,c) | Lower [TiN-rel] |  Nom WC-unrel |   Upper [Opt] |   Ret_c% [Lo..Up]
+      415 |  410.5, 355.1 |   23.3,  25.4   |  115.5, 118.9 |  328.9, 295.3 |   7.1% ..  83.2%
+      600 |  253.6, 222.9 |   21.8,  23.5   |   98.4,  99.2 |  221.4, 199.1 |  10.5% ..  89.3%
+      800 |  168.4, 150.2 |   20.6,  22.0   |   82.9,  82.3 |  154.4, 139.8 |  14.6% ..  93.1%
+     1000 |  121.3, 109.5 |   19.7,  20.8   |   74.7,  72.8 |  120.3, 108.8 |  19.0% ..  99.3%
+     1200 |   92.6,  84.4 |   19.7,  20.7   |   90.0,  82.5 |   92.6,  84.4 |  24.5% .. 100.0%
+     1500 |   66.8,  61.6 |   60.6,  56.7   |   66.7,  61.6 |   66.7,  61.6 |  92.1% .. 100.0%
+     1800 |   51.4,  47.8 |   51.3,  47.8   |   51.4,  47.8 |   51.4,  47.8 |  99.9% .. 100.0%
+
+[12] PRX Energy 3, 043002 (2024) Divertor Armor Thickness (Q_SS=20 MW/m^2, Q_ELM=1 GW/m^2, 0.5 ms):
+    Table IV benchmark (const k=70, T_bott=415 K): d_SS=10.32 mm, d_ELMs=4.10 mm (exact match: 10.32, 4.10 mm)
+    --- ITER water-cooled (T_bott=415 K) [W min design = 6.0 mm, W d_ELMs = 10.53 mm] ---
+      Spec A: Unirradiated (k_el=27,15)    | d_SS=(16.65,13.37) mm | d_ELMs=(10.95, 8.20) mm | Ts_a=1427 K
+      Spec A-expt: Unirradiated (k_el=11)  | d_SS=(14.29,12.78) mm | d_ELMs=( 9.16, 7.75) mm | Ts_a=1209 K
+      Spec A ITER 0.7 dpa: Upper (Opt)     | d_SS=(15.39,12.47) mm | d_ELMs=( 9.68, 7.31) mm | Ts_a=1427 K
+      Spec A ITER 0.7 dpa: Nom WC-unrel    | d_SS=(10.83, 9.03) mm | d_ELMs=( 5.12, 3.86) mm | Ts_a=1427 K
+      Spec A ITER 0.7 dpa: Nom WC-rel      | d_SS=( 9.46, 7.71) mm | d_ELMs=( 3.75, 2.55) mm | Ts_a=1426 K
+      Spec A ITER 0.7 dpa: Lower (TiN)     | d_SS=( 6.89, 5.53) mm | d_ELMs=( 1.25, 0.75) mm | Ts_a=1403 K
+      Spec A DEMO 14 dpa:  Upper (Opt)     | d_SS=(13.40,10.99) mm | d_ELMs=( 7.70, 5.82) mm | Ts_a=1427 K
+      Spec A DEMO 14 dpa:  Nom WC-unrel    | d_SS=( 8.86, 7.23) mm | d_ELMs=( 3.15, 2.07) mm | Ts_a=1426 K
+      Spec A DEMO 14 dpa:  Lower (TiN)     | d_SS=( 6.14, 4.79) mm | d_ELMs=( 0.55, 0.22) mm | Ts_a=1385 K
+      Spec B (7um HPHT):   Unirradiated    | d_SS=(12.34,11.15) mm | d_ELMs=( 7.35, 6.27) mm | Ts_a=1145 K
+      Spec B ITER 0.7 dpa: Nom WC-unrel    | d_SS=( 8.20, 7.85) mm | d_ELMs=( 3.22, 2.99) mm | Ts_a=1139 K
+      [Dulong-Petit rho*Cp=3.85 MJ/m^3K: Spec A Unirr d_ELMs(a)=11.86 mm, ITER-WC=6.04 mm]
+    --- DEMO He-cooled (T_bott=875 K) [W min design = 6.0 mm, W d_ELMs = 10.53 mm] ---
+      Spec A: Unirradiated (k_el=27,15)    | d_SS=( 9.26, 7.23) mm | d_ELMs=( 3.55, 2.07) mm | Ts_a=1427 K
+      Spec A-expt: Unirradiated (k_el=11)  | d_SS=( 7.27, 6.74) mm | d_ELMs=( 2.14, 1.71) mm | Ts_a=1209 K
+      Spec A ITER 0.7 dpa: Upper (Opt)     | d_SS=( 9.21, 7.20) mm | d_ELMs=( 3.51, 2.03) mm | Ts_a=1427 K
+      Spec A ITER 0.7 dpa: Nom WC-unrel    | d_SS=( 8.41, 6.63) mm | d_ELMs=( 2.70, 1.47) mm | Ts_a=1426 K
+      Spec A ITER 0.7 dpa: Nom WC-rel      | d_SS=( 8.04, 6.30) mm | d_ELMs=( 2.33, 1.15) mm | Ts_a=1426 K
+      Spec A ITER 0.7 dpa: Lower (TiN)     | d_SS=( 6.38, 4.98) mm | d_ELMs=( 0.74, 0.20) mm | Ts_a=1403 K
+      Spec A DEMO 14 dpa:  Upper (Opt)     | d_SS=( 9.17, 7.17) mm | d_ELMs=( 3.46, 2.00) mm | Ts_a=1427 K
+      Spec A DEMO 14 dpa:  Nom WC-unrel    | d_SS=( 7.95, 6.26) mm | d_ELMs=( 2.24, 1.10) mm | Ts_a=1426 K
+      Spec A DEMO 14 dpa:  Lower (TiN)     | d_SS=( 5.97, 4.61) mm | d_ELMs=( 0.38, 0.03) mm | Ts_a=1385 K
+      Spec B (7um HPHT):   Unirradiated    | d_SS=( 6.63, 6.13) mm | d_ELMs=( 1.65, 1.25) mm | Ts_a=1146 K
+      Spec B ITER 0.7 dpa: Nom WC-unrel    | d_SS=( 6.00, 5.63) mm | d_ELMs=( 1.03, 0.78) mm | Ts_a=1139 K
+      [Dulong-Petit rho*Cp=3.85 MJ/m^3K: Spec A Unirr d_ELMs(a)=4.47 mm, ITER-WC=3.62 mm]
+
+====================================================================================
+ALL ASSERTIONS PASSED in 42.01s (exit code 0).
+====================================================================================

@@ -1,0 +1,106 @@
+================================================================================
+PC-008056 STANDALONE VERIFICATION SUITE
+================================================================================
+
+[1] Chen+26 Fig. 4 binned rest-frame means: dt1 = 9.789 yr, dt2 = 3.750 yr
+[2] Theorem 1 verification (10000 random heterogeneous mixtures + random baselines):
+    violations = 0, min(LHS/RHS) = 1.002546 >= 1.0
+
+[3] Chen+26 3-epoch blind reversion: 12/30 = 40.0% (68% CI [31.6%, 49.1%], 95% CI [24.0%, 57.8%])
+
+[3a] Model M1 (Homogeneous Symmetric Markov) Likelihood-Ratio Falsification:
+    Chen+26 (45/19704, 9.79 yr)           : 2*Delta_lnL = 125.67, p = 3.63e-29 (11.2 sigma)
+    Guo+25 (561/49633, 8.50 yr)           : 2*Delta_lnL =  86.62, p = 1.32e-20 (9.3 sigma)
+    Zeltyn+24 z<=0.5 (43/1225, 12.00 yr)  : 2*Delta_lnL =  64.72, p = 8.61e-16 (8.0 sigma)
+    Amrutha+24 Sy1 (24/251, 17.45 yr)     : 2*Delta_lnL =  46.51, p = 9.13e-12 (6.8 sigma)
+
+[3b] Relaxation rate Gamma, mean off-state dwell tau_off, and C_rt(dt1) across beta_DESI:
+    beta_DESI=1.0 (P_rev_true=0.400):
+      M2 (pi0->0 LB): Gamma = 0.148 (68% [0.108, 0.203], 95% [0.077, 0.269]) yr^-1 | tau_off = 6.74 (68% [4.93, 9.29], 95% [3.71, 12.99]) yr
+      C_rt(dt1=2.79, 6.11, 8.00, 9.79, 12.00, 17.45 yr) = 1.22, 1.52, 1.71, 1.90, 2.14, 2.80
+      M3 (sym active mixture, pi0_act=0.5): Gamma_act = 0.651 yr^-1 (tau_state=3.07 yr), C_rt(9.79 yr)=6.39, C_rt(17.45 yr)=11.37
+    beta_DESI=1.5 (P_rev_true=0.308):
+      M2 (pi0->0 LB): Gamma = 0.104 (68% [0.075, 0.144], 95% [0.053, 0.193]) yr^-1 | tau_off = 9.62 (68% [6.96, 13.40], 95% [5.19, 18.91]) yr
+      C_rt(dt1=2.79, 6.11, 8.00, 9.79, 12.00, 17.45 yr) = 1.15, 1.35, 1.47, 1.59, 1.75, 2.17
+      M3 (sym active mixture, pi0_act=0.5): Gamma_act = 0.307 yr^-1 (tau_state=6.51 yr), C_rt(9.79 yr)=3.17, C_rt(17.45 yr)=5.39
+    beta_DESI=2.0 (P_rev_true=0.250):
+      M2 (pi0->0 LB): Gamma = 0.080 (68% [0.057, 0.112], 95% [0.040, 0.151]) yr^-1 | tau_off = 12.46 (68% [8.96, 17.49], 95% [6.62, 24.81]) yr
+      C_rt(dt1=2.79, 6.11, 8.00, 9.79, 12.00, 17.45 yr) = 1.12, 1.27, 1.36, 1.44, 1.56, 1.86
+      M3 (sym active mixture, pi0_act=0.5): Gamma_act = 0.209 yr^-1 (tau_state=9.56 yr), C_rt(9.79 yr)=2.35, C_rt(17.45 yr)=3.75
+    Finite-pi0 sensitivity (beta=1): pi0=0.05 -> Gamma=0.160 (tau_off=6.25 yr); pi0=0.10 -> Gamma=0.173 (tau_off=5.77 yr)
+
+[4] Non-Markovian Sensitivity Checks:
+    (a) Erlang-k off-state dwell matched to P_rev(dt2=3.75 yr) = 0.40:
+      k= 1 (CV=1.00): tau_off=7.26 yr | C_rt(9.79yr)=1.86, C_rt(12.0yr)=2.09, C_rt(17.45yr)=2.72
+      k= 2 (CV=0.71): tau_off=7.95 yr | C_rt(9.79yr)=1.55, C_rt(12.0yr)=1.77, C_rt(17.45yr)=2.36
+      k= 3 (CV=0.58): tau_off=8.19 yr | C_rt(9.79yr)=1.45, C_rt(12.0yr)=1.65, C_rt(17.45yr)=2.25
+      k= 5 (CV=0.45): tau_off=8.39 yr | C_rt(9.79yr)=1.35, C_rt(12.0yr)=1.56, C_rt(17.45yr)=2.17
+      k=10 (CV=0.32): tau_off=8.60 yr | C_rt(9.79yr)=1.26, C_rt(12.0yr)=1.47, C_rt(17.45yr)=2.11
+    (b) Continuous OU/DRW threshold-crossing (c=-2.0, gap=0.3 dex, sigma=0.35 dex):
+      tau_DRW=1.0 yr: mu=-1.3 -> P10=0.76%, P_rev=93.4% | mu=-1.7 -> P10=9.93%, P_rev=65.1%
+      tau_DRW=2.0 yr: mu=-1.3 -> P10=0.76%, P_rev=87.7% | mu=-1.7 -> P10=9.86%, P_rev=56.4%
+      tau_DRW=5.0 yr: mu=-1.3 -> P10=0.71%, P_rev=61.9% | mu=-1.7 -> P10=8.53%, P_rev=33.1%
+
+[5] Detailed-Balance & Unobscured Type 2 Budget Check (Amrutha+24, z<0.1):
+    Predicted P_on^(Sy2) = (321/1988)*9.56% = 1.54% vs observed 1.36% raw / 1.68% completeness-corrected
+    Implied unobscured off-state duty cycle pi0 = 10.34% -> N_true_Sy2 = 37.0/1988 (1.86% of Type 2s) -> predicted turn-ons = 30.3 vs 27 raw / 33.3 corrected
+
+[6] Zeltyn+24 (2401.01933) Exact Binomial Rate Law Fits (9 bins across 0<z<=0.5 & 0.5<z<=1):
+    One-way R_off(L_bol) [Naive, Gamma=0]:         R_44.5 = 0.237%/yr (log10=-2.625+/-0.050), gamma = -0.635+/-0.086, dev = 4.18/7 (p=0.759), c_mid = 0.98
+    One-way R_off(L_bol) [M2, Gamma=0.148]:     R_44.5 = 0.441%/yr (log10=-2.356+/-0.050), gamma = -0.702+/-0.086, dev = 6.32/7 (p=0.503), c_mid = 0.69
+    One-way R_off(f_Edd) [Naive, Gamma=0]:         dev_shared = 21.69/7 (p=0.0029), with offset c_mid=0.42: dev = 6.03/6 (p=0.420)
+    One-way R_off(f_Edd) [M2, Gamma=0.148]:     dev_shared = 35.62/7 (p=8.54e-06), with offset c_mid=0.30: dev = 6.03/6 (p=0.420)
+
+[7] Window-Debiased Rest-Frame Transition Duration Inference (Verrico+26 + Duffy+25 + Zhu+26):
+    Raw medians: 5 confirmed CL-AGN = 400.0 d (mean 355.2 d); all 8 = 355.0 d
+    Duffy+25 J1011 rest-frame sigmoid durations: off = 423.8 d, on = 395.7 d, low-state dwell = 8.53 yr
+    5 CL-AGN, Log-Normal (window only)            : med=527.0d 68%=[295.7,1234.6] 95%=[187.4,2008.2] | f(>4yr) 95%UL<55.8% | w_vis=0.45
+    5 CL-AGN, Log-Normal + ov 4/52 (fiducial)     : med=426.0d 68%=[278.3,782.4] 95%=[181.8,1527.4] | f(>4yr) 95%UL<45.3% | w_vis=0.51
+    5 CL-AGN, Log-Normal + ov 5/52                : med=377.2d 68%=[254.0,632.4] 95%=[166.0,1197.6] | f(>4yr) 95%UL<38.0% | w_vis=0.54
+    5 CL-AGN, Weibull    + ov 4/52                : med=400.8d 68%=[295.7,632.4] 95%=[193.2,1312.0] | f(>4yr) 95%UL<37.7% | w_vis=0.58
+    5 CL-AGN, Weibull    + ov 5/52                : med=377.2d 68%=[278.3,543.2] 95%=[181.8,997.9] | f(>4yr) 95%UL<26.9% | w_vis=0.60
+    5 CL-AGN, Gamma      + ov 4/52                : med=400.8d 68%=[278.3,652.0] 95%=[187.4,1272.7] | f(>4yr) 95%UL<36.5% | w_vis=0.57
+    5 CL-AGN, Gamma      + ov 5/52                : med=365.9d 68%=[261.9,543.2] 95%=[176.4,997.9] | f(>4yr) 95%UL<26.3% | w_vis=0.59
+    5 CL-AGN, Log-Normal + ov 4/52 (d_plat=90d)   : med=439.1d 68%=[278.3,831.5] 95%=[181.8,1574.6] | f(>4yr) 95%UL<46.8% | w_vis=0.56
+    5 CL-AGN, Log-Normal + ov 4/52 (d_plat=250d)  : med=413.2d 68%=[270.0,714.2] 95%=[176.4,1394.3] | f(>4yr) 95%UL<42.8% | w_vis=0.42
+    5 CL-AGN + Duffy off, LN + ov 4/52            : med=452.7d 68%=[304.9,782.4] 95%=[211.7,1481.7] | f(>4yr) 95%UL<44.7% | w_vis=0.51
+    All 8 (5 CL + 3 Sy1), LN + ov 4/52            : med=400.8d 68%=[224.9,806.6] 95%=[134.1,1574.6] | f(>4yr) 95%UL<47.1% | w_vis=0.49
+    Self-consistent ZTF overlap prediction (w_vis=0.55): 52 * 0.15 * 0.88 * 0.55 = 3.78 events (vs 4 inside-bracket / 5 total observed)
+    Zhu+26 (2607.15564) 23 well-covered photometric upper-proxies dt1/(1+z): med=413.7 d, IQR=[216.0, 603.8] d, 90th=878.0 d (|dMag|>0.4, N=16: med=464.7 d)
+
+[8] Verrico+26 ZTF Seyfert 1 Photometric Rate (w_vis=0.55, eta=0.88, dt_rest=4.85 yr, C_rt=1.40):
+    Single-band |dg|>0.4 excess (10/260 vs 81/4960=1.633% DRW): Fisher exact p = 0.0144
+    Sy1 total (3/260), p_FP=0 (strict UL)         : R_int med=0.839%/yr 68%=[0.479,1.344] 95%UL<1.759%/yr
+    Sy1 total (3/260), p_FP=0.49% (0.3*DRW)       : R_int med=0.571%/yr 68%=[0.227,1.072] 95%UL<1.487%/yr
+    Sy1 turn-off (2/260), p_FP=0 (strict UL)      : R_int med=0.611%/yr 68%=[0.314,1.053] 95%UL<1.430%/yr
+    Sy1 turn-off (2/260), p_FP=0.25% (0.15*DRW)   : R_int med=0.478%/yr 68%=[0.189,0.918] 95%UL<1.295%/yr
+
+[9] Unified Multi-Survey Rates (One-Way R_off per Type 1 & Bidirectional R_bidir per Unobscured AGN):
+    Survey                                   | logL | dt    | f_raw  | R_off(0) | C_rt | R_off(M2) | 68% stat CI     | R_bidir  | ZeltynPred
+    --------------------------------------------------------------------------------------------------------------------------------------
+    Amrutha+24 (6dFGS-ATLAS Sy1 off)         | 44.4 | 17.45 |  9.56% |  0.5480% | 2.80 |   1.5340% | [ 1.263, 1.856]% |  2.7508% |    0.5179%
+    Amrutha+24 (6dFGS-ATLAS Sy2 on->Sy1eq)   | 44.4 | 16.50 |  1.36% |  0.6293% | 2.68 |   1.6866% | [ 1.395, 2.038]% |  2.9898% |    0.5179%
+    Runco+16 (Local SDSS Sy1 Hbeta loss)     | 44.0 |  6.00 |  2.94% |  0.4902% | 1.51 |   0.7404% | [ 0.428, 1.283]% |  1.4068% |    0.9886%
+    Temple+23 (BASS X-ray 13yr, f_obsc=0.65) | 44.2 | 12.70 |  1.94% |  0.2272% | 2.22 |   0.5047% | [ 0.358, 0.712]% |  0.9751% |    0.7155%
+    Zeltyn+24 (SDSS-V z<=0.5 WS22, dim 67%)  | 44.6 | 12.00 |  3.51% |  0.1967% | 2.14 |   0.4213% | [ 0.363, 0.489]% |  0.8187% |    0.3748%
+    Zeltyn+24 (SDSS-V 0.5<z<=1 WS22, dim)    | 45.2 |  6.11 |  0.83% |  0.0911% | 1.52 |   0.1386% | [ 0.118, 0.162]% |  0.2745% |    0.1421%
+    Guo+25 (DESI DR1-SDSS DR16Q turn-off)    | 44.8 |  8.50 |  0.62% |  0.0731% | 1.76 |   0.1287% | [ 0.121, 0.137]% |  0.2551% |    0.2713%
+    Dong+25 (SDSS-LAMOST z<0.8 turn-off)     | 44.5 | 11.10 |  0.28% |  0.0250% | 2.04 |   0.0511% | [ 0.044, 0.059]% |  0.1018% |    0.4406%
+    Chen+26 (SDSS-LAMOST turn-off)           | 44.5 |  9.79 |  0.22% |  0.0223% | 1.90 |   0.0423% | [ 0.036, 0.049]% |  0.0843% |    0.4406%
+    Wang+24 (MQC Sy2->ZTF on, N2/N1=5)       | 44.2 | 12.00 |  0.28% |  0.1178% | 2.14 |   0.2523% | [ 0.209, 0.304]% |  0.4960% |    0.7155%
+    Shen 2021 (Stripe 82-DES dg>2 QSO off)   | 45.8 |  8.00 |  0.32% |  0.0401% | 1.71 |   0.0685% | [ 0.056, 0.084]% |  0.1364% |    0.0539%
+    Chen+25 (DESI-SDSS z>0.9 UV turn-off)    | 46.0 |  2.79 |  0.02% |  0.0081% | 1.22 |   0.0099% | [ 0.009, 0.011]% |  0.0198% |    0.0390%
+    Chen+25 (z>0.9 UV off + cand est)        | 46.0 |  2.79 |  0.05% |  0.0194% | 1.22 |   0.0237% | [ 0.022, 0.026]% |  0.0472% |    0.0390%
+
+[10] Key Cross-Survey Consistency Benchmarks:
+     Shen (2021) revised episodic on-state lifetime: t_on = 1460 yr (vs naive 2500 yr); R_off(M2) = 0.0685%/yr vs Zeltyn+24 extrapolation 0.0539%/yr (ratio = 1.27)
+     Chen+25 (z>0.9, logL=46.0) R_off(M2) = 0.0099%/yr (confirmed) / 0.0237%/yr (incl. cand.) vs Zeltyn+24 extrapolation 0.0390%/yr (residual UV factor = 3.9x / 1.6x)
+     226x Raw Rate Spread Decomposition (Amrutha+24 9.56% vs Chen+25 0.0423%): total = 226.2x = 2.79x (baseline+round-trip) * 13.3x (L_bol^-0.70) * 6.1x (UV/completeness/directionality)
+     Temple+23 BASS sensitivity (f_obsc=0.55): R_bidir(M2) = 0.755%/yr (R_off ~ 0.393%/yr)
+     Temple+23 BASS sensitivity (f_obsc=0.65): R_bidir(M2) = 0.971%/yr (R_off ~ 0.505%/yr)
+     Temple+23 BASS sensitivity (f_obsc=0.70): R_bidir(M2) = 1.132%/yr (R_off ~ 0.589%/yr)
+     Exact Renewal-Reward Mid-Transition Fraction pi_tr = R_bidir * E[tau_tr] (E[tau_tr]=1.31 yr): 2.43% (local Seyferts) to 0.145% (luminous quasars)
+
+================================================================================
+ALL CHECKS PASSED CLEANLY in 22.57 s.
+================================================================================

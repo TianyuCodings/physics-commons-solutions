@@ -1,0 +1,85 @@
+==============================================================================
+PC-008691 VERIFICATION SUITE — 3D gamma-Band Lifshitz Topology & Pairing
+==============================================================================
+
+[Suite 1] Composite GL chi0(0,0) vs exact Lindhard max error: 4.229e-13
+
+[Suite 2] 2D Benchmark (Ryee et al. PRL 135, 236003, 2025 Table S1):
+  eps=-3.00% | Eg=-0.0819 eV | St=0.757 | A1g=1.4068 B1g=0.1475 [s_pm(A1g)]
+  eps=-2.50% | Eg=-0.0190 eV | St=0.765 | A1g=1.9595 B1g=0.1741 [s_pm(A1g)]
+  eps=-2.25% | Eg=+0.0075 eV | St=0.842 | A1g=2.4295 B1g=0.1904 [s_pm(A1g)]
+  eps=-2.00% | Eg=+0.0242 eV | St=0.821 | A1g=1.3905 B1g=0.2579 [s_pm(A1g)]
+  eps=-1.50% | Eg=+0.0371 eV | St=0.768 | A1g=0.8438 B1g=0.2150 [s_pm(A1g)]
+  eps=-1.00% | Eg=+0.0520 eV | St=0.746 | A1g=0.5896 B1g=0.3637 [s_pm(A1g)]
+  eps=+0.00% | Eg=+0.0855 eV | St=0.758 | A1g=0.4043 B1g=0.5043 [d_x2-y2(B1g)]
+  eps=+1.00% | Eg=+0.1318 eV | St=0.953 | A1g=0.2331 B1g=0.1756 [s_pm(A1g)]
+
+[Suite 3] 3D Wz-Scaling Across L1 (zeta=-1) and L2 (zeta=+1) at SLAO (-2.0%):
+  Wz=0.00 eV (2D) | PEAK: A1g=2.4859 at Eg=+0.0060 eV
+  Wz=0.06 eV | PEAK: A1g=2.0647 at zeta=-0.23, f_kz=0.42 (Eg=[-0.037,+0.023]) | L1(-0.55)=2.0080 | L2(+1.22)=0.9599 (L2/opt=0.465)
+  Wz=0.12 eV | PEAK: A1g=1.7433 at zeta=-0.41, f_kz=0.35 (Eg=[-0.085,+0.035]) | L1(-0.84)=1.6457 | L2(+1.10)=0.4745 (L2/opt=0.272)
+  Wz=0.16 eV | PEAK: A1g=1.6185 at zeta=-0.51, f_kz=0.31 (Eg=[-0.121,+0.039]) | L1(-0.92)=1.4909 | L2(+1.01)=0.3684 (L2/opt=0.228)
+  Wz=0.22 eV | PEAK: A1g=1.4827 at zeta=-0.60, f_kz=0.27 (Eg=[-0.176,+0.044]) | L1(-0.97)=1.3337 | L2(+1.01)=0.3010 (L2/opt=0.203)
+  Wz=0.30 eV | PEAK: A1g=1.3565 at zeta=-0.63, f_kz=0.25 (Eg=[-0.245,+0.055]) | L1(-0.96)=1.2327 | L2(+0.95)=0.2324 (L2/opt=0.171)
+
+  Detail at Wz = 0.16 eV (Microscopic 3D Janus Decomposition):
+    d=-0.26 | Eg=[-0.2114,-0.0514] z=-1.64 f=0.00 | A1g=1.1703 B1g=0.1216 BCS=1.1525 | Vpb=1.066 Vpf=3.496 cp+=0.572 | SUB 
+    d=-0.22 | Eg=[-0.1821,-0.0221] z=-1.28 f=0.00 | A1g=1.2928 B1g=0.1351 BCS=1.2594 | Vpb=1.063 Vpf=3.597 cp+=0.656 | SUB 
+    d=-0.18 | Eg=[-0.1534,+0.0066] z=-0.92 f=0.12 | A1g=1.4909 B1g=0.1491 BCS=1.4191 | Vpb=1.070 Vpf=3.717 cp+=0.813 | CLSD
+    d=-0.15 | Eg=[-0.1356,+0.0244] z=-0.70 f=0.24 | A1g=1.5955 B1g=0.1585 BCS=1.4897 | Vpb=1.094 Vpf=3.752 cp+=0.941 | CLSD
+    d=-0.12 | Eg=[-0.1209,+0.0391] z=-0.51 f=0.31 | A1g=1.6185 B1g=0.1722 BCS=1.4902 | Vpb=1.129 Vpf=3.732 cp+=1.048 | CLSD
+    d=-0.10 | Eg=[-0.1118,+0.0482] z=-0.40 f=0.35 | A1g=1.6058 B1g=0.1856 BCS=1.4670 | Vpb=1.157 Vpf=3.701 cp+=1.115 | CLSD
+    d=-0.08 | Eg=[-0.1030,+0.0570] z=-0.29 f=0.39 | A1g=1.5700 B1g=0.2012 BCS=1.4250 | Vpb=1.190 Vpf=3.659 cp+=1.178 | CLSD
+    d=-0.03 | Eg=[-0.0812,+0.0788] z=-0.01 f=0.47 | A1g=1.4088 B1g=0.2258 BCS=1.2667 | Vpb=1.283 Vpf=3.521 cp+=1.327 | CLSD
+    d=+0.00 | Eg=[-0.0697,+0.0903] z=+0.13 f=0.52 | A1g=1.2634 B1g=0.2133 BCS=1.1384 | Vpb=1.349 Vpf=3.421 cp+=1.414 | CLSD
+    d=+0.05 | Eg=[-0.0507,+0.1093] z=+0.37 f=0.60 | A1g=1.0137 B1g=0.1761 BCS=0.9251 | Vpb=1.475 Vpf=3.267 cp+=1.532 | CLSD
+    d=+0.10 | Eg=[-0.0329,+0.1271] z=+0.59 f=0.68 | A1g=0.7651 B1g=0.1365 BCS=0.7141 | Vpb=1.648 Vpf=3.122 cp+=1.678 | CLSD
+    d=+0.16 | Eg=[-0.0155,+0.1445] z=+0.81 f=0.79 | A1g=0.5495 B1g=0.1066 BCS=0.5184 | Vpb=1.847 Vpf=2.996 cp+=1.785 | CLSD
+    d=+0.22 | Eg=[+0.0010,+0.1610] z=+1.01 f=1.00 | A1g=0.3684 B1g=0.1143 BCS=0.3442 | Vpb=2.084 Vpf=2.892 cp+=1.886 | OPEN
+    d=+0.28 | Eg=[+0.0151,+0.1751] z=+1.19 f=1.00 | A1g=0.2805 B1g=0.1815 BCS=0.1715 | Vpb=2.317 Vpf=2.748 cp+=1.941 | OPEN
+    d=+0.36 | Eg=[+0.0315,+0.1915] z=+1.39 f=1.00 | A1g=0.2716 B1g=0.2593 BCS=0.0401 | Vpb=2.540 Vpf=2.643 cp+=1.982 | OPEN
+    d=+0.46 | Eg=[+0.0556,+0.2156] z=+1.70 f=1.00 | A1g=0.2422 B1g=0.2750 BCS=-0.1627 | Vpb=2.898 Vpf=2.464 cp+=2.005 | OPEN
+
+[Suite 4] Exact Full Dynamic Matsubara-Frequency 3D Eliashberg (Wz=0.16 eV, 16x16x8, Nwf=18):
+  d=-0.22 | z=-1.37 f=0.00 | St=0.727 | A1g_dyn=0.5217 B1g_dyn=0.0566 | kz_aniso=1.008 | SUB 
+  d=-0.16 | z=-0.93 f=0.11 | St=0.733 | A1g_dyn=0.5764 B1g_dyn=0.0538 | kz_aniso=1.003 | CLSD
+  d=-0.12 | z=-0.63 f=0.27 | St=0.732 | A1g_dyn=0.5982 B1g_dyn=0.0524 | kz_aniso=1.024 | CLSD
+  d=-0.04 | z=-0.02 f=0.47 | St=0.723 | A1g_dyn=0.5193 B1g_dyn=0.0463 | kz_aniso=1.033 | CLSD
+  d=+0.08 | z=+0.49 f=0.64 | St=0.696 | A1g_dyn=0.4017 B1g_dyn=0.0688 | kz_aniso=1.127 | CLSD
+  d=+0.28 | z=+1.05 f=1.00 | St=0.672 | A1g_dyn=0.2309 B1g_dyn=0.0784 | kz_aniso=3.924 | OPEN
+  d=+0.50 | z=+1.86 f=1.00 | St=0.760 | A1g_dyn=0.1331 B1g_dyn=0.1549 | kz_aniso=1.393 | OPEN
+
+[Suite 5] Physical Tuning Knobs (Strain & Carrier/Oxygen Doping):
+  Epitaxial strain (Wz=0.16 eV): -3.00%:1.451(z=-1.06), -2.75%:1.600(z=-0.71), -2.50%:1.615(z=-0.41), -2.25%:1.502(z=-0.13), -2.00%:1.263(z=+0.13), -1.50%:0.977(z=+0.38), -1.00%:0.827(z=+0.60), +0.00%:0.540(z=+1.09)
+  DOP20_W16 | PEAK: A1g=1.4525 at x_h=+0.10, z=+0.52, f=0.66 | OPEN(x_h=+0.40, z=+1.50): A1g=0.3864
+  DOP20_W24 | PEAK: A1g=1.2075 at x_h=-0.15, z=-0.72, f=0.22 | OPEN(x_h=+0.40, z=+1.03): A1g=0.5211
+  DOP25_W16 | PEAK: A1g=2.0737 at x_h=+0.15, z=+0.20, f=0.54 | OPEN(x_h=+0.40, z=+1.19): A1g=0.7635
+
+[Suite 6] Cross-Hamiltonian, Interaction & DMFT/ARPES Renormalization Robustness:
+  diag_Wz16  | Wz=160.0 meV | PEAK: A1g=1.6863 at zeta=-0.51, f=0.33, Eg=[-120.5,+39.5] meV | L2/opt=0.192
+  Wang2604   | Wz=160.0 meV | PEAK: A1g=2.2605 at zeta=-0.58, f=0.29, Eg=[-126.7,+33.3] meV | L2/opt=0.167
+  Gu_BCT_0.5 | Wz=172.0 meV | PEAK: A1g=1.6947 at zeta=-0.43, f=0.35, Eg=[-122.8,+49.2] meV | L2/opt=0.170
+  U0.85      | Wz=160.0 meV | PEAK: A1g=0.9487 at zeta=-0.51, f=0.31, Eg=[-120.9,+39.1] meV | L2/opt=0.198
+  V0.10U     | Wz=160.0 meV | PEAK: A1g=1.1600 at zeta=-0.51, f=0.31, Eg=[-120.9,+39.1] meV | L2/opt=0.249
+  T40K       | Wz=160.0 meV | PEAK: A1g=1.2217 at zeta=-0.51, f=0.31, Eg=[-120.9,+39.1] meV | L2/opt=0.214
+  DMFT_2608  | Wz= 76.0 meV | PEAK: A1g=2.1271 at zeta=-0.58, f=0.28, Eg=[ -59.9,+16.1] meV | L2/opt=0.170
+  ARPES_ren  | Wz= 70.0 meV | PEAK: A1g=2.3069 at zeta=-0.65, f=0.24, Eg=[ -57.7,+12.3] meV | L2/opt=0.238
+
+[Suite 7] 3D Momentum-Mesh Convergence (24x24x12 vs 32x32x16 at Wz=0.16 eV):
+  SUB  (d=-0.22): [24x12] A1g=1.2928 | [32x16] A1g=1.2953 (St=0.733)
+  OPT  (d=-0.12): [24x12] A1g=1.6185 | [32x16] A1g=1.6606 (St=0.745)
+  MID  (d=+0.00): [24x12] A1g=1.2634 | [32x16] A1g=1.5300 (St=0.779)
+  L2   (d=+0.24): [24x12] A1g=0.3684 | [32x16] A1g=0.3122 (St=0.700)
+
+[Suite 8] Dense-Grid (192x192x16, T=20 meV) 3D DOS & Boltzmann Hall R_H:
+  d=-0.24 | z=-1.64 | DOSg/D0=0.015 (arccos/pi=0.000) | sxy_g=+0.0000 sxy_ab=-0.0073 | RH=-0.0712
+  d=-0.12 | z=-0.69 | DOSg/D0=0.246 (arccos/pi=0.256) | sxy_g=+0.0002 sxy_ab=-0.0068 | RH=-0.0624
+  d=-0.06 | z=-0.32 | DOSg/D0=0.397 (arccos/pi=0.395) | sxy_g=+0.0003 sxy_ab=-0.0052 | RH=-0.0439
+  d=+0.00 | z=+0.00 | DOSg/D0=0.523 (arccos/pi=0.500) | sxy_g=+0.0006 sxy_ab=-0.0030 | RH=-0.0211
+  d=+0.08 | z=+0.38 | DOSg/D0=0.672 (arccos/pi=0.625) | sxy_g=+0.0010 sxy_ab=+0.0007 | RH=+0.0133
+  d=+0.24 | z=+1.03 | DOSg/D0=0.926 (arccos/pi=1.000) | sxy_g=+0.0019 sxy_ab=+0.0095 | RH=+0.0835
+  d=+0.36 | z=+1.45 | DOSg/D0=1.000 (arccos/pi=1.000) | sxy_g=+0.0027 sxy_ab=+0.0167 | RH=+0.1321
+
+==============================================================================
+ALL 8 VERIFICATION SUITES PASSED IN 110.6s (exit 0)
+==============================================================================

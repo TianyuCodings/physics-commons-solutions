@@ -1,0 +1,154 @@
+PC-008293 SELF-CONTAINED VERIFICATION SUITE (stdlib + numpy + scipy only)
+
+======================================================================================
+SECTION 1: Exact Diagram Combinatorics, Nambu-Gor'kov Pauli Theorem & Hedin Radius 4/27
+======================================================================================
+  n=1: 1PI skeletons= 1, Hedin-BS= 1 (Fuss-Catalan C^(3)_0= 1, max mult=1) [PASS]
+  n=2: 1PI skeletons= 1, Hedin-BS= 1 (Fuss-Catalan C^(3)_1= 1, max mult=1) [PASS]
+  n=3: 1PI skeletons= 4, Hedin-BS= 3 (Fuss-Catalan C^(3)_2= 3, max mult=1) [PASS]
+       n=3 Hedin-BS generates D3a, D3c, D3d; unique omitted 2-loop irreducible = D3b ((1, 4), (2, 5), (3, 6))
+  n=4: 1PI skeletons=27, Hedin-BS=12 (Fuss-Catalan C^(3)_3=12, max mult=1) [PASS]
+  All-order Pauli isomorphism theorem n=1 (1 propagators): max err = 0.00e+00 [PASS]
+  All-order Pauli isomorphism theorem n=2 (3 propagators): max err = 8.89e-16 [PASS]
+  All-order Pauli isomorphism theorem n=3 (5 propagators): max err = 1.78e-15 [PASS]
+  All-order Pauli isomorphism theorem n=4 (7 propagators): max err = 3.22e-14 [PASS]
+  Hedin branch point |x|_c = 4/27 = 0.14814815; global bracket 1-|x| < G(-|x|) < 1-|x|+3|x|^2 verified [PASS]
+
+======================================================================================
+SECTION 2: 48^3 Im-3m H3S Phase-Space Audit, Supercell Folding Proof & 3D Nonlocal FFT
+======================================================================================
+  sigma(meV)  NF(1/eV/sp)   F_PS^(2)   F_PS^(3)  max(J)/NF^2
+          15     0.270423   1.213886   4.063097      62.5490
+          20     0.279886   1.152103   2.632665      48.2738
+          30     0.275353   1.103851   1.806268      34.9619
+          50     0.264576   1.061391   1.340818      21.9594
+          75     0.263612   1.038905   1.178882      14.3514
+         100     0.265392   1.028934   1.121454      10.6039
+
+  Supercell Folding Theorem on real 48^3 Im-3m H3S (sigma = 50 meV and 20 meV):
+  [sigma=50 meV, F_PS^prim=1.061391]
+       Cell    M   F_PS^sc  (NF*lamV)_sc/prim  (P*lamV)_sc/prim
+      1x1x1    1  1.061391           1.000000    1.000000000000
+      2x1x1    2  1.031197           1.029281    1.000000000000
+      2x2x1    4  1.016100           1.044574    1.000000000000
+      2x2x2    8  1.012159           1.048641    1.000000000000
+      4x4x4   64  1.000723           1.060625    1.000000000000
+  [sigma=20 meV, F_PS^prim=1.152103]
+       Cell    M   F_PS^sc  (NF*lamV)_sc/prim  (P*lamV)_sc/prim
+      1x1x1    1  1.152103           1.000000    1.000000000000
+      2x1x1    2  1.073120           1.073601    1.000000000000
+      2x2x1    4  1.033628           1.114620    1.000000000000
+      2x2x2    8  1.024112           1.124977    1.000000000000
+      4x4x4   64  1.002947           1.148718    1.000000000000
+
+  Exact 3D cyclic-loop FFT check (all 16 DFT bands): rel err = 5.00e-16 [PASS]
+    w(meV) | Z_3D/Z_loc  P1_3D/loc  P2_3D/loc |  P2_3D/FSR
+      30.0 |     0.9811     1.0289     1.0761 |     1.0919
+      50.0 |     0.9871     1.0198     1.0524 |     1.0115
+     100.0 |     0.9944     1.0120     1.0293 |     0.9089
+     150.0 |     0.9976     1.0095     1.0205 |     0.8536
+     250.0 |     0.9999     1.0070     1.0129 |     0.7662
+     400.0 |     1.0003     1.0051     1.0084 |     0.6732
+
+======================================================================================
+SECTION 3: FermiWind = +/-1.0 eV Truncation Audit (FBW & FBW+mu) on H3S-200GPa (anh)
+======================================================================================
+  EPW +/-1 eV benchmark vs 2507.01897 Table 1 (189 / 178 K): FBW=188.55 K, ver-FBW=177.89 K (dTc=-10.67 K) [PASS]
+  Window(eV) |     FBW  ver-FBW  dTc_FBW       % |  FBW+mu  vFBW+mu   dTc_mu       %
+        +/-1 |  194.17   183.02   -11.15  -5.74% |  186.16   175.65   -10.51  -5.65%
+        +/-2 |  193.69   180.37   -13.32  -6.88% |  185.43   172.73   -12.69  -6.84%
+        +/-5 |  195.20   179.70   -15.50  -7.94% |  185.69   171.15   -14.54  -7.83%
+       +/-10 |  192.80   175.44   -17.35  -9.00% |  183.60   167.05   -16.54  -9.01%
+       +/-25 |  182.64   163.88   -18.76 -10.27% |  173.12   154.68   -18.44 -10.65%
+  Confirmed: +/-1.0 eV truncation underestimates |dTc_ver| by 35.7% vs +/-10 eV [PASS]
+
+======================================================================================
+SECTION 4: Exact n=1, n=1+2, n=1+2+3 (All 4 Diagrams) & Non-Perturbative Hedin-BS
+======================================================================================
+  Hedin-BS vs explicit n=2,3 cross-check: err_Z=(8.9e-09,1.9e-09), err_phi=(5.9e-09,1.5e-09) [PASS]
+  Confirmed: ALL 4 n=3 diagrams (D3a, D3b, D3c, D3d) are POSITIVE in FSR (opposite to negative n=2) [PASS]
+
+  --- FSR (mu*=0.16, F_PS=1.0 EPW baseline; exact gamma_3 envelope: H=gam_g^2, G=gam_g^1.5) ---
+  Dataset      |     n=1(pub) |   n=1+2(pub) | n=1+2+3(H) n=1+2+3(G) | Hedin-BS  Hed+D3b Pade[1/1] |   Hed(G)
+  H3S-200-anh  | 191.74(192) | 156.65(157) |     162.51     168.45 |   160.81   161.85    161.67 |   164.28
+  D3S-200-anh  | 151.85(152) | 132.76(132) |     135.22     137.78 |   134.39   134.91    134.94 |   136.06
+  H3S-200-har  | 245.09(246) | 197.27(198) |     213.67     224.46 |   206.87   210.23    209.48 |   212.47
+  D3S-200-har  | 179.76(180) | 156.07(157) |     161.94     165.93 |   159.71   160.93    160.77 |   161.96
+  H3S-160-anh  | 204.56(205) | 190.23(191) |     191.25     193.19 |   190.98   191.18    191.18 |   192.28
+  D3S-160-anh  | 158.01(159) | 150.58(151) |     151.00     151.64 |   150.89   150.97    150.98 |   151.38
+
+  --- FBW (mu*=0.16, F_PS=1.0 EPW baseline; exact gamma_3 envelope: H=gam_g^2, G=gam_g^1.5) ---
+  Dataset      |     n=1(pub) |   n=1+2(pub) | n=1+2+3(H) n=1+2+3(G) | Hedin-BS  Hed+D3b Pade[1/1] |   Hed(G)
+  H3S-200-anh  | 188.57(189) | 177.89(178) |     178.43     178.99 |   178.22   178.41    178.40 |   178.54
+  D3S-200-anh  | 149.58(150) | 142.58(143) |     142.88     143.18 |   142.77   142.87    142.87 |   142.93
+  H3S-200-har  | 234.01(235) | 221.88(222) |     223.14     224.05 |   222.48   223.06    223.02 |   222.87
+  D3S-200-har  | 173.47(174) | 165.82(166) |     166.45     166.90 |   166.15   166.42    166.40 |   166.36
+  H3S-160-anh  | 218.24(219) | 212.68(213) |     212.84     213.14 |   212.77   212.83    212.83 |   212.94
+  D3S-160-anh  | 167.83(168) | 164.24(165) |     164.33     164.45 |   164.29   164.33    164.33 |   164.37
+
+  Isotope coefficients alpha = -ln(Tc(D3S)/Tc(H3S)) / ln(M_D/M_H) (Expt: 200 GPa 0.23-0.38, 160 GPa 0.22-0.34):
+    200 GPa Anh  [FSR]: n=1=0.337 | n=1+2=0.239 | n=1+2+3(H)=0.266 | Hedin=0.259 | Hed+D3b=0.263 | Hed(G)=0.272
+    200 GPa Anh  [FBW]: n=1=0.335 | n=1+2=0.320 | n=1+2+3(H)=0.321 | Hedin=0.320 | Hed+D3b=0.321 | Hed(G)=0.321
+    200 GPa Har  [FSR]: n=1=0.448 | n=1+2=0.338 | n=1+2+3(H)=0.400 | Hedin=0.374 | Hed+D3b=0.386 | Hed(G)=0.392
+    200 GPa Har  [FBW]: n=1=0.432 | n=1+2=0.421 | n=1+2+3(H)=0.423 | Hedin=0.422 | Hed+D3b=0.423 | Hed(G)=0.422
+    160 GPa Anh  [FSR]: n=1=0.373 | n=1+2=0.338 | n=1+2+3(H)=0.341 | Hedin=0.340 | Hed+D3b=0.341 | Hed(G)=0.345
+    160 GPa Anh  [FBW]: n=1=0.379 | n=1+2=0.373 | n=1+2+3(H)=0.374 | Hedin=0.373 | Hed+D3b=0.374 | Hed(G)=0.374
+
+  Combined Audit on H3S-200-anh (Phase-Space F_PS + +/-10 eV Full Bandwidth + Hedin-BS):
+    FSR (F_PS=1.000, EPW)        : n=1=191.74 | n=1+2=156.65(-35.08) | n=1+2+3=162.51 | Hedin=160.81 | Hed+D3b=161.85(-29.89)
+    FSR (F_PS=1.061, sig=50meV)  : n=1=191.74 | n=1+2=154.45(-37.29) | n=1+2+3=161.14 | Hedin=158.95 | Hed+D3b=160.12(-31.61)
+    FSR (F_PS=1.152, sig=20meV)  : n=1=191.74 | n=1+2=151.07(-40.67) | n=1+2+3=158.95 | Hedin=156.40 | Hed+D3b=157.62(-34.12)
+    FBW (+/-1 eV, F_PS=1.000)    : n=1=188.56 | n=1+2=177.89(-10.68) | n=1+2+3=178.43 | Hedin=178.22 | Hed+D3b=178.41(-10.15)
+    FBW (+/-10 eV, F_PS=1.000)   : n=1=192.79 | n=1+2=175.44(-17.35) | n=1+2+3=176.78 | Hedin=176.38 | Hed+D3b=176.69(-16.10)
+    FBW (+/-10 eV, F_PS=1.061)   : n=1=192.79 | n=1+2=174.30(-18.49) | n=1+2+3=175.81 | Hedin=175.36 | Hed+D3b=175.71(-17.08)
+
+======================================================================================
+SECTION 5: Exact T->0 Vertex Ratio (3*pi/4)*w_V_tilde & Quantitative LaBeH8 Negative Theorem
+======================================================================================
+  Exact T->0 theorem: 3*pi/4 = 2.356194, discrete Matsubara (u_max=201) = 2.346312 (finite-cutoff analytic = 2.346251) [PASS]
+  Exact Hedin convergence threshold: w_V_tilde^crit = 16/(81*pi) = 0.062876  (x_eff^crit = 4/27 = 0.148148)
+
+  LaBeH8 (81 GPa, arXiv:2608.14949): lam=1.62, lamV=0.17, wlog=85 meV, NF=0.455, wV=0.01275, x_eff=0.03004 << 4/27
+   F_PS |     n=1 |   n=1+2  dTc(2) | n=1+2+3(H) n=1+2+3(G) | Hedin-BS  Hed+D3b  Hed-n12
+   1.00 |  134.81 |  130.11   -4.70 |     130.31     130.87 |   130.26   130.30    +0.19
+   1.50 |  134.81 |  127.72   -7.09 |     128.16     129.45 |   128.05   128.14    +0.41
+   2.00 |  134.81 |  125.23   -9.58 |     125.99     128.34 |   125.76   125.93    +0.70
+  Verified LaBeH8 Negative Theorem: all higher-order e-ph vertex corrections shift Tc UPWARD (< +1 K) [PASS]
+
+======================================================================================
+SECTION 6: Unified Domain-of-Validity Criterion Across 11 Published Compounds (22 Records)
+======================================================================================
+  Published ver-FSR validation (N=9): Pearson r(R_V)=0.6164 < r(w_V)=0.8078 < r(S_lam*w_V)=0.9103 [PASS]
+  Zero-intercept slope c_FSR = 1.296 (analytic Einstein range 0.96-1.31), MAE = 2.13 pct pts
+
+  Material      P  Ph Z |  lam    RV   wV_t  x_eff S_lam |  dTc/Tc |  lam0  lam_p | Regime
+  Pb            0 Har 1 | 1.29  0.16 0.0007 0.0017  2.49 |   +0.0% | 0.360 0.0278 | ADIABATIC (ME valid <2%)
+  PdH           0 Anh 1 | 0.48  0.08 0.0028 0.0065  5.41 |   +0.0% | 0.245 0.0213 | ADIABATIC (ME valid <2%)
+  PdD           0 Anh 1 | 0.57  0.08 0.0019 0.0045  4.50 |   +0.0% | 0.266 0.0231 | ADIABATIC (ME valid <2%)
+  PdT           0 Anh 1 | 0.62  0.08 0.0017 0.0040  4.14 |   +0.0% | 0.277 0.0240 | ADIABATIC (ME valid <2%)
+  NbReSi        0 Anh 3 | 0.80  0.06 0.0112 0.0264  6.34 |   -9.6% | 0.308 0.0028 | BORDERLINE-NA (|dTc|>=5%)
+  NbReSi        0 Har 3 | 1.01  0.12 0.0189 0.0446  4.72 |   -6.6% | 0.334 0.0030 | BORDERLINE-NA (|dTc|>=5%)
+  LaBeH8       81 Anh 1 | 1.62  0.10 0.0128 0.0300  2.39 |   -2.5% | 0.382 0.0117 | MOD-NA (2-5%, 1st-ord OK)
+  YH6         166 Anh 1 | 1.74  0.14 0.0181 0.0426  2.30 |   -3.0% | 0.388 0.0141 | MOD-NA (2-5%, 1st-ord OK)
+  YH9         231 Anh 2 | 1.83  0.14 0.0280 0.0660  2.23 |   -5.3% | 0.393 0.0088 | BORDERLINE-NA (|dTc|>=5%)
+  YH9         231 Har 2 | 3.09  0.49 0.0615 0.1449  1.79 |   -3.8% | 0.430 0.0096 | BORDERLINE-NA (|dTc|>=5%)
+  D3S         160 Anh 1 | 1.94  0.24 0.0155 0.0366  2.35 |   -1.8% | 0.398 0.0157 | MOD-NA (2-5%, 1st-ord OK)
+  H3S         160 Anh 1 | 1.88  0.22 0.0191 0.0449  2.39 |   -2.7% | 0.395 0.0155 | MOD-NA (2-5%, 1st-ord OK)
+  D3S         200 Anh 1 | 1.78  0.44 0.0372 0.0877  2.47 |   -4.7% | 0.390 0.0133 | BORDERLINE-NA (|dTc|>=5%)
+  H3S(SSCHA)  200 Anh 1 | 1.49  0.32 0.0375 0.0884  2.51 |   -6.1% | 0.374 0.0136 | BORDERLINE-NA (|dTc|>=5%)
+  H3S(ZG)     200 Anh 1 | 1.72  0.41 0.0445 0.1049  2.52 |   -5.8% | 0.387 0.0132 | BORDERLINE-NA (|dTc|>=5%)
+  D3S         200 Har 1 | 2.29  0.78 0.0606 0.1427  2.16 |   -4.6% | 0.410 0.0140 | BORDERLINE-NA (|dTc|>=5%)
+  H3S         200 Har 1 | 2.29  0.78 0.0815 0.1921  2.16 |   -5.5% | 0.410 0.0140 | NON-PERT (x>=4/27: Hedin)
+  CaH6        200 Har 1 | 2.00    --     --     --  2.32 |      -- | 0.400 0.0323 | STRONG-ANH (lam_p<<0.5)
+  CaH6(soft)  150 Har 1 | 5.80    --     --     --  1.52 |      -- | 0.460 0.0371 | SOFT-MODE CDW (lam0->0.5)
+  LaH10       129 Anh 1 | 3.62    --     --     --  1.60 |      -- | 0.439 0.0122 | STRONG-ANH (lam_p<<0.5)
+  LaH10       214 Anh 1 | 2.06    --     --     --  1.95 |      -- | 0.402 0.0112 | STRONG-ANH (lam_p<<0.5)
+  YH10        250 Anh 1 | 2.66    --     --     --  1.77 |      -- | 0.421 0.0117 | STRONG-ANH (lam_p<<0.5)
+
+  Published ver-FBW correlation (N=17 all):     r(R_V)=0.2967 < r(w_V_t)=0.4880 < r(S*w_V_t)=0.7036 [PASS]
+  Published ver-FBW correlation (N=15 hyd+Pb):  r(R_V)=0.6564 < r(w_V_t)=0.8031 < r(S*w_V_t)=0.8491 [PASS]
+  YH9 (Z=2) / YH6 (Z=1) anomaly resolved: R_V ratio = 0.99 vs w_V ratio = 1.55 (obs |dTc/Tc| ratio = 1.77) [PASS]
+
+======================================================================================
+ALL VERIFICATION CHECKS PASSED SUCCESSFULLY in 101.8s (exit 0).
+======================================================================================

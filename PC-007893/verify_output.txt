@@ -1,0 +1,61 @@
+==============================================================================
+PC-7893 VERIFICATION SUITE: NONTHERMAL ION POWER-LAW ENERGY LIMITS IN FLARES
+==============================================================================
+
+[CHECK 1] Collisionless Low-Energy Emergence & Yin+2024 (2407.10933) Tables 2-3
+  Species   b_g   d'   T_kM  x_bp  Wbp_th Wbp_obs     rel |   fN_th/obs   fE_th/obs E_clos
+  Electron 0.25  3.3  0.071  3.78   0.268    0.28   -4.2% | 0.269/0.270 0.660/0.664   0.32
+  Electron 0.50  5.4  0.082  4.34   0.356    0.35   +1.8% | 0.163/0.162 0.419/0.421   0.36
+  Electron 0.75  8.8  0.086  5.07   0.436    0.50  -12.8% | 0.100/0.095 0.262/0.273   0.40
+  Proton   0.25  3.4  0.356  3.81   1.355    1.34   +1.1% | 0.261/0.259 0.643/0.640   1.59
+  Proton   0.50  4.9  0.201  4.22   0.849    0.72  +17.9% | 0.180/0.179 0.459/0.458   0.87
+  Proton   0.75  7.7  0.172  4.85   0.834    0.86   -3.0% | 0.114/0.114 0.299/0.302   0.74
+  PASS: max |df_N|=0.0048, max |df_E|=0.0103, max |dW_bp/W_bp|=17.9%;
+        analytic proton W_bp(b_g) interior minimum at b_g=1.37 (electrons strictly monotonic).
+  First-Fermi-reflection shoulders: 2105.04521 H=0.481 m_p v_Ar^2 (sim: ~0.5);
+  2210.04113 (beta_H=0.18, b_g=0.2): H=1.58, Fe56=0.79 m_p v_Ar^2/nuc (ratio Fe/H=0.50).
+
+[CHECK 2] Proton Bragg-Plateau Collisionality & Maxwell-Juttner Equilibrium
+  PASS: d/dx[x^2 G(x)] identity err=2.36e-08; Bragg plateau match@100keV err=0.050;
+        Chang-Cooper Maxwell-Juttner equilibrium flux residual = 1.66e-08.
+  Regime                     C_p_mac C_p_cas  d_eff(th/PDE)  surv@30MeV
+  SOL2017-09-10 (300G,2.5keV)   0.057   0.000   3.33 /  3.31    7.71e-01
+  Moderate X (100G,1.2keV)     0.436   0.002   5.44 /  5.27    5.41e-04
+  Warm X/M (80G,1.0keV)        0.717   0.004   9.84 /  8.39    6.80e-10
+  Borderline (80G,1.5e10)      1.317   0.013    inf / 52.28    1.18e-72
+  Dense M (50G,3e10,1keV)      4.770   0.418    inf / 172.69    0.00e+00
+  Pre-heated (50G,3e10,0.3keV)  29.027   0.465    inf / 211.74    0.00e+00
+
+[CHECK 3] Global Magnetic Energy-Closure Test on All 15 RHESSI Gamma-Ray Flares (1209.2654 Table 1)
+  At delta_p=4.0, eta_max=0.30: E_low_min range = 49.4-541.0 keV, median = 245.8 keV (14/15 > 50 keV).
+  At delta_p=4.0, eta_max=1.00 (absolute AR free energy): range = 27.0-296.3 keV, median = 134.6 keV.
+  At delta_p=3.2, eta_max=0.30 (impulsive peak Fermi-LAT): range = 0.7-37.2 keV, median = 10.0 keV.
+  At delta_p=3.0, eta_max=0.30: range = 0.1-9.8 keV, median = 2.0 keV.
+
+[CHECK 4] Generalized 3D Relativistic Guide-Field Merger Law vs ae3ca1, 3D PIC/Hybrid & PSP HCS
+  PASS: Closed-box flux-conserving telescoping identity max rel err = 4.24e-16 (saturates at 1 + b_g^-2).
+  2512.13394 electrons (m_e c^2=36, Wi=0.30, b_g=0): W_e/(m_i C_A^2 2^N) = [0.184 0.175 0.133 0.126] (monotonic drop matches Fig. 3).
+  3D exponent at b_g=0.2: eta_p=0.9456 => gamma(chi=1/3)=0.630, gamma(chi=0.40)=0.756, gamma(chi=0.42)=0.794
+  (matches Zhang+2021 3D PIC gamma=0.80 & Zhang+2024a 3D hybrid gamma=0.75).
+  PSP HCS benchmark (m_p C_A^2=0.5 keV, w_f/w_0=10^4, b_g=0.25): 2D ae3ca1=1.1e+07 keV vs 3D(iso/0.40)=140/432 keV (obs: ~400-500 keV).
+
+[CHECK 5] Relativistic Steepening Break & Closed-Form Transport Solutions vs Steady & Time-Dep PDE
+  Relativistic slope delta_p(W) for delta_NR=3.2: 1MeV=3.20, 300MeV=3.40, m_pc^2=3.77, 3GeV=4.41, UR=5.39
+  PASS Kolmogorov q=5/3      : analytic integral err=4.45e-16 | steady PDE max rel err (1MeV..Phi=15)=4.085e-03
+  PASS Bohm q=1 (EXACT EXP)  : analytic integral err=4.16e-14 | steady PDE max rel err (1MeV..Phi=15)=1.423e-03
+  PASS Time-dep PDE t= 30.0s: exact cutoff front E_front=    4.30 MeV | behind-front err=2.51e-07
+  PASS Time-dep PDE t= 59.9s: exact cutoff front E_front=   60.52 MeV | behind-front err=1.84e-06
+  PASS Time-dep PDE t=100.0s: exact cutoff front E_front= 1311.28 MeV | behind-front err=4.28e-06
+
+[CHECK 6] Unified Impulsive Solar Flare Predictions (Low & High Energy Limits)
+  Flare Regime        mpvA2   Einj  Cp_m  Cp_c | t_mrg  Emrg3D  Ediff_K     E2stg     EBohm     EHil
+                      (keV)  (keV)             |   (s)   (MeV)    (MeV)     (MeV)     (MeV)    (MeV)
+  Dense compact M       4.1    2.7  4.77  0.42 |  57.5    10.4      1.1      10.4      2465     3148
+  Standard M/X         12.4    8.4  0.76  0.02 |  33.2    28.5      3.3      56.7      5059     5453
+  Moderate X           49.7   33.7  0.31  0.00 |  24.9   144.9     16.4    1277.0     30352    32718
+  SOL2017-09-10 Xpt   447.0  295.3  0.06  0.00 |  11.1   858.4    210.4   80067.9    419220   392617
+  SOL2017-09-10 HiB  1005.8  664.4  0.04  0.00 |   7.4  1544.4   1471.8  1.13e+06   1886489   883387
+  High-bg M-flare      49.7   26.3  0.33  0.03 |  16.6     9.3      7.1      37.7     14308    21812
+  Coronal loss sanity check (1 GeV, B=450G, n=1e10): nu_pp_inel=8.99e-06 s^-1, nu_syn=1.94e-13 s^-1 (both << alpha_p).
+
+ALL CHECKS PASSED in 0.05 s.

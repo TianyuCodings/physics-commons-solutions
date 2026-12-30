@@ -1,0 +1,122 @@
+==============================================================================
+SECTION 1: Exact Static Single-Gate Electrostatics & Goldstone Cancellation
+==============================================================================
+  [PASS] I(q) = 2[ln(|q|d) + gamma_E + K_0(2|q|d)] max error = 2.66e-15
+  [PASS] Small-q I(q) expansion relative error at qd=1e-4: 1.75e-08
+  [PASS] u=W_0/(2d)=0.5: sigma_0/sigma_dip= 0.6255, q^4 ln(1/q) coeff err=4.23e-04, K_a(0)=3.2189, K_s,K_a>0
+  [PASS] u=W_0/(2d)=1.5: sigma_0/sigma_dip= 2.0060, q^4 ln(1/q) coeff err=4.81e-04, K_a(0)=0.7354, K_s,K_a>0
+  [PASS] u=W_0/(2d)=4.0: sigma_0/sigma_dip= 3.8032, q^4 ln(1/q) coeff err=3.61e-04, K_a(0)=0.1212, K_s,K_a>0
+
+==============================================================================
+SECTION 2: Exact Half-Space 2D Fermi Liquid Dynamic Kernel
+==============================================================================
+  [PASS] 2D Stern-Lindhard Matsubara bubble matches direct Fermi-disk quadrature (< 1e-9)
+  [PASS] IR Landau-damping elliptic identity verified (independent of m* and F_0^s, err < 2e-5)
+  [PASS] Frequency crossover at q_x=0.0001, v_F*q_x=4.50e-06, c_0*q_x=4.94e-05, c_0/d=8.23e-03:
+         w=1e-8 (Landau):  K_exact=3.6413e-18 vs K_LD=3.6394e-18 (ratio=1.00051)
+         w=3e-5 (AP+tail): K_exact=3.0862e-14 vs K_AP+K_tail=3.1333e-14 (ratio=0.98497)
+         w=5e-4 (acoust.): K_exact=8.0839e-13 vs K_AP+K_tail=8.2453e-13 (ratio=0.98043)
+
+==============================================================================
+SECTION 3: Single-Step Non-Caldeira-Leggett Action & Localization Threshold R_c
+==============================================================================
+  [PASS] Tanh-step overlap Phi(dx) = w_s[(dx/w_s)coth(dx/w_s) - 1] max err = 2.22e-16
+  [PASS] Exact Anderson-Friedel identity int_0^1 K(sqrt(1-s^2)) ds = pi^2/4 (err = 7.90e-13)
+  [PASS] Paramagnetic FL (g_s=2): k_F a=2.6935, alpha_hop^LD/delta^2=0.315323, R_c(delta=0)=0.624669
+  [PASS] Ferromagnetic FL (g_s=1): k_F a=3.8093, alpha_hop^LD/delta^2=0.497372, R_c(delta=0)=0.538957
+
+==============================================================================
+SECTION 4: Reproduction of Published 2DEG Benchmarks
+==============================================================================
+  [PASS] Bonsall-Maradudin WC: C_0=-1.106103 (-1.106103), c_(3/2)=0.8137 (0.814), mu_sh/n^1.5=0.245064 (0.245065)
+  [PASS] Valenti et al. (2025) Lindemann single-gate d_c = 27.42 a_B at r_s = 48.10, d/a = 0.2993 (published: 27.4 a_B, gamma_c = 0.302)
+  [PASS] Gori-Giorgi g(r) sum rules (norm=-1.0038, v_err=5.4e-08); variational HV d_c=27.60 a_B (r_s,var*=28.68 at 25.9 a_B)
+  [PASS] Unscreened QMC: DN09 AF r_s*=31.61, JS=9.17e-04 (8.45e-4); DN09 FM r_s*=32.98, JS=1.29e-03 (1.16e-3); ADV24 r_s*=36.59 (35(1))
+
+==============================================================================
+SECTION 5: Single-Gate WC-FL Interfacial Phase Diagram & Pinning Crossover
+==============================================================================
+    d/a   r_s*  d/a_B |    dmu(Ha)     dn/n_c | mu/n^1.5 c_T/v_F | L_diss(0)/a L_diss(.5)/a
+   0.08  382.2   58.2 | -6.300e-06 -1.416e-02 |  0.02326   1.584 |    5.67e+03       0.5774
+   0.10  251.7   47.9 | -1.256e-05 -1.222e-02 |  0.03520   1.581 |    7.59e+03       0.5787
+   0.15  123.2   35.2 | -3.421e-05 -7.835e-03 |  0.07124   1.573 |    1.83e+04       0.5807
+   0.20   78.5   29.9 | -4.928e-05 -4.434e-03 |  0.11030   1.563 |    5.63e+04       0.5808
+   0.28   51.1   27.3 | -3.244e-05 -1.132e-03 |  0.16539   1.544 |    8.44e+05       0.5773
+   0.30   47.6   27.2 | -2.198e-05 -6.464e-04 |  0.17656   1.539 |    2.57e+06       0.5760
+   0.35   41.4   27.6 | +7.086e-06 +1.466e-04 |  0.19946   1.527 |    4.92e+07       0.5722
+   0.50   33.8   32.2 | +6.326e-05 +6.775e-04 |  0.23400   1.494 |    2.21e+06       0.5607
+   1.00   30.5   58.1 | +6.793e-05 +2.970e-04 |  0.24503   1.452 |    1.08e+07       0.5445
+   2.00   30.0  114.4 | +6.219e-05 +1.279e-04 |  0.24506   1.441 |    5.75e+07       0.5400
+   5.00   29.9  284.6 | +5.766e-05 +4.600e-05 |  0.24506   1.437 |    4.43e+08       0.5386
+  10.00   29.9  568.7 | +5.583e-05 +2.207e-05 |  0.24506   1.437 |    1.92e+09       0.5384
+  [PASS] Sign reversal of Delta_n across dome tip verified; Lindemann universality c_T/v_F in [1.437, 1.584]
+
+  Full-kernel SCHA pinning crossover (sigma_0/(mu_sh a_perp)=0.5, u/sigma_0=0.1):
+    d/a     R | <h^2>_0/ap^2      L_pin/a   E_step/E_0 alpha_hop
+   0.10  0.00 |   7.6426e+00    2.499e+32    1.744e-33    0.0001
+   0.10  0.20 |   3.8494e-01    1.608e+01    2.710e-02    0.1560
+   0.10  0.50 |   1.6890e-01    1.413e+00    3.084e-01    0.6098
+   0.10  0.80 |   6.7025e-02    6.556e-01    6.649e-01    2.3834
+   0.50  0.00 |   1.5107e+02 10^  647.2   10^ -647.5      0.0000
+   0.50  0.20 |   4.0030e-01    1.921e+01    2.269e-02    0.1552
+   0.50  0.50 |   1.7516e-01    1.535e+00    2.839e-01    0.6065
+   0.50  0.80 |   6.9350e-02    6.689e-01    6.516e-01    2.3696
+   2.00  0.00 |   6.1856e+02 10^ 2651.0   10^-2651.3      0.0000
+   2.00  0.20 |   4.0630e-01    2.061e+01    2.114e-02    0.1552
+   2.00  0.50 |   1.7735e-01    1.590e+00    2.741e-01    0.6067
+   2.00  0.80 |   7.0009e-02    6.742e-01    6.465e-01    2.3702
+
+  Sensitivity to sigma_0/(mu_sh a_perp) at d/a=0.50, R=0.50 (u = 0.1 sigma_0):
+    sigma_0/(mu_sh a_perp)=0.05: <h^2>_0/ap^2=0.3447, L_pin/a=12.244, E_step/E_0=0.0356
+    sigma_0/(mu_sh a_perp)=0.20: <h^2>_0/ap^2=0.2377, L_pin/a= 3.665, E_step/E_0=0.1189
+    sigma_0/(mu_sh a_perp)=0.50: <h^2>_0/ap^2=0.1752, L_pin/a= 1.535, E_step/E_0=0.2839
+    sigma_0/(mu_sh a_perp)=1.00: <h^2>_0/ap^2=0.1348, L_pin/a= 0.803, E_step/E_0=0.5430
+  [PASS] Full-kernel SCHA pinning crossover & parameter sensitivity verified
+
+==============================================================================
+SECTION 6: Exact Momentum-Shell RG Flow Turnaround (UV BKT Rough -> IR Smooth)
+==============================================================================
+  [PASS] eta=0.000 (BKT rough): l_turn=None, L_pin=inf (irrelevant forever)
+  [PASS] eta=0.001: l_turn=8.750, l_pin=15.630, L_pin= 1.954e+06
+  [PASS] eta=0.050: l_turn=4.835, l_pin= 9.435, L_pin= 3.985e+03
+  [PASS] eta=0.500: l_turn=2.535, l_pin= 5.755, L_pin= 1.005e+02
+
+==============================================================================
+SECTION 7: Non-Perturbative Monte Carlo Confirmation (FA-HMC + Discrete QSOS)
+==============================================================================
+  7a. FA-HMC on (1+1)D dissipative sine-Gordon (Kx=Kt=1.0 < K_c=1.571, u=0.25):
+    -- Dissipationless (alpha=0, BKT rough) --
+       L= 8, Lt= 8: W^2=0.3832+/-0.0042 (free 0.3793) | m_eff^2=+0.0306+/-0.0278 (SCHA 0.0057) | acc=0.96
+       L=16, Lt=16: W^2=0.4969+/-0.0061 (free 0.4899) | m_eff^2=+0.0085+/-0.0124 (SCHA 0.0006) | acc=0.95
+       L=32, Lt=32: W^2=0.6214+/-0.0244 (free 0.6003) | m_eff^2=-0.0052+/-0.0060 (SCHA 0.0001) | acc=0.95
+       L=48, Lt=48: W^2=0.6695+/-0.0144 (free 0.6649) | m_eff^2=+0.0093+/-0.0087 (SCHA 0.0000) | acc=0.94
+    -- Sub-threshold pure Ohmic (alpha=0.45 < 1) --
+       L= 8, Lt=64: W^2=0.1897+/-0.0020 (free 0.2010) | m_eff^2=+0.1524+/-0.0389 (SCHA 0.3242) | acc=0.97
+       L=16, Lt=64: W^2=0.1835+/-0.0015 (free 0.2106) | m_eff^2=+0.1904+/-0.0192 (SCHA 0.2962) | acc=0.96
+       L=32, Lt=64: W^2=0.1868+/-0.0011 (free 0.2315) | m_eff^2=+0.2263+/-0.0164 (SCHA 0.2794) | acc=0.96
+       L=48, Lt=64: W^2=0.1923+/-0.0019 (free 0.2523) | m_eff^2=+0.1531+/-0.0321 (SCHA 0.2735) | acc=0.97
+    -- Sub-threshold Ohmic+Landau (alpha=0.25,c=1) --
+       L= 8, Lt=64: W^2=0.1951+/-0.0019 (free 0.2076) | m_eff^2=+0.1347+/-0.0667 (SCHA 0.2653) | acc=0.96
+       L=16, Lt=64: W^2=0.1838+/-0.0010 (free 0.2078) | m_eff^2=+0.2013+/-0.0167 (SCHA 0.2938) | acc=0.97
+       L=32, Lt=64: W^2=0.1812+/-0.0015 (free 0.2243) | m_eff^2=+0.2645+/-0.0301 (SCHA 0.3054) | acc=0.96
+       L=48, Lt=64: W^2=0.1837+/-0.0018 (free 0.2439) | m_eff^2=+0.2010+/-0.0393 (SCHA 0.3081) | acc=0.96
+  [PASS] FA-HMC confirms BKT rough at alpha=0 vs smooth pinned facet at sub-threshold alpha < 1
+
+  7b. Discrete integer-height (1+1)D QSOS Monte Carlo (E_s=0.45, K_tau=0.45):
+    -- Dissipationless (alpha=0, rough) --
+       L= 8, Lt= 8: W^2=0.9979+/-0.0353 | <|dh/dx|>=0.8237
+       L=16, Lt=16: W^2=1.2868+/-0.0336 | <|dh/dx|>=0.8331
+       L=24, Lt=24: W^2=1.4238+/-0.0450 | <|dh/dx|>=0.8397
+    -- Sub-threshold Ohmic (alpha=0.35 < 1) --
+       L= 8, Lt=24: W^2=0.3021+/-0.0146 | <|dh/dx|>=0.4074
+       L=16, Lt=24: W^2=0.3510+/-0.0235 | <|dh/dx|>=0.4148
+       L=24, Lt=24: W^2=0.3520+/-0.0310 | <|dh/dx|>=0.4044
+    -- Super-threshold Ohmic (alpha=1.20 > 1) --
+       L= 8, Lt=24: W^2=0.0116+/-0.0004 | <|dh/dx|>=0.0231
+       L=16, Lt=24: W^2=0.0123+/-0.0004 | <|dh/dx|>=0.0244
+       L=24, Lt=24: W^2=0.0123+/-0.0002 | <|dh/dx|>=0.0243
+  [PASS] Discrete integer-height QSOS confirms rough (alpha=0) vs smooth (alpha=0.35 < 1 and 1.20)
+
+==============================================================================
+ALL VERIFICATION ASSERTIONS PASSED in 47.2s
+==============================================================================

@@ -1,0 +1,95 @@
+========================================================================
+TEST 1: On-shell counterterm vanishing & Lawson-Woodward theorem
+========================================================================
+  Max |(k^eps)_(mu nu) (k^eps*)^(mu nu)| over 50 random on-shell modes = 4.441e-15
+  Lawson-Woodward classical work integral int dphi pi_perp . a'_perp = 1.082e-12 (rel to a0^2: 4.327e-16)
+  Finite-pulse LL (CP, a0=50): N_A(E)=7.846984e-01, N_A(Pz)=7.846984e-01, W_work=7.846984e-01, N_A/((1/3)alpha I4)=1.001758 (expected 1.000)
+  Finite-pulse LL (LP, a0=50): N_A(E)=9.854243e-02, N_A(Pz)=9.854243e-02, W_work=9.854243e-02, N_A/((1/3)alpha I4)=0.125801 (expected 0.125)
+  [PASS] Test 1 passed.
+
+========================================================================
+TEST 2: High-chi NLC & NBW rates and absorbed-photon moments
+========================================================================
+  int_0^inf z^(-1/2) (-Ai'(z)) dz = 0.577350269190  (exact 1/sqrt(3) = 0.577350269190)
+  C_NLC = 1.4605001290, C_u = sqrt(3)/2 = 0.8660254038, <N_A^net>_e/(a0^3/chi^(2/3)) = 0.2964824811 (mono <s_e> = 0.5929649622)
+    NLC chi=  1e+03: rate/chi^(2/3)=1.45229087 (rel err=-5.62e-03), u_mom/chi=0.78144653 (rel err=-9.77e-02)
+    NLC chi=  1e+04: rate/chi^(2/3)=1.45870947 (rel err=-1.23e-03), u_mom/chi=0.82710126 (rel err=-4.49e-02)
+    NLC chi=  1e+05: rate/chi^(2/3)=1.46011208 (rel err=-2.66e-04), u_mom/chi=0.84801880 (rel err=-2.08e-02)
+    NLC chi=  1e+06: rate/chi^(2/3)=1.46041526 (rel err=-5.81e-05), u_mom/chi=0.85767629 (rel err=-9.64e-03)
+  Seipt CP Eq.(133) at a0=1e5, chi=1e5: Z*b/chi^(2/3)=2.913922 (2*C_NLC=2.921000), S1/(a0^4/chi)=1.696197 (sqrt(3)=1.732051), <s_mono>/(a0^3/chi^(2/3))=0.582101 (asymp=0.592965)
+  C_NBW (from Pi_avg) = 0.3796123085, (from Beta) = 0.3796123085, <N_A^net>_g/(a0^3/chi^(2/3)) = 2.2813417381 (mono <s_g> = 4.5626834762)
+  Optical theorem check W_i(chi_l) == -Im pi_i(chi_l) for polarized NBW:
+    chi_l=   0.5: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
+    chi_l=   2.0: W1/(-Im pi1)=1.000000003, W2/(-Im pi2)=1.000000002
+    chi_l=  10.0: W1/(-Im pi1)=0.999999993, W2/(-Im pi2)=0.999999996
+    chi_l= 100.0: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
+    chi_l=1000.0: W1/(-Im pi1)=1.000000000, W2/(-Im pi2)=1.000000000
+  NBW at chi=1e6: W_unp/chi^(2/3)=0.37954563 (C_NBW=0.37961231), S_unp_mono=1.71080098 (sqrt(3)=1.73205081), <s_mono>_g/(a0^3/chi^(2/3))=4.507497 (asymp=4.562683)
+  [PASS] Test 2 passed.
+
+========================================================================
+TEST 3: Mironov-Meuren-Fedotov bubble resummation & trident depletion
+========================================================================
+  HE limit chi_l=0.005: Re(pi1)/chi^2=-0.02829445 (exact -0.02829421), Re(pi2)/chi^2=-0.04951531 (exact -0.04951487)
+  MMF M^(0) coeff  = +0.843220 -1.460500i (published: +0.843 - 1.461i)
+  MMF dM^(II) coeff= -0.995012 +1.723412i (published: -0.995 + 1.72i)
+  dM^(II) NLC rate modification at g >> 1: -10.08% (reduces depletion)
+  MMF Eq.(680) C1^(III) = -0.039998 -0.472161i  (published: -0.0395 - 0.472i)
+  MMF Eq.(680) C2^(III) = -0.063968 -0.702810i  (published: -0.0634 - 0.703i)
+  MMF Eq.(688) Sum      = -0.103965 -1.174971i  (published: -0.103  - 1.18i)
+  Pair-cut trident rate coeff R_pair = 1.072358 (91.27% of -Im C_III)
+  K_trid^net = 0.386461 (mono: K1=0.316668, K2=0.456254, K_mono=0.772921)
+  Effective <N_A^net>_trid/a0^3 = 0.360384 (mono <s_trid>/a0^3 = 0.720768)
+  C_trid^net = 4*sqrt(2)*K_trid^net = 2.186152 (mono C_trid = 4.372304)
+  Trident/NLC depletion enhancement ratio = (K_trid^mono/sqrt(alpha)) g^(3/2) = 9.0480 * g^(3/2)
+  At eps_E=1, kappa_perp=1: delta_depl^net(trid,resum) = 8.495253e-07 << 1 (in-pulse mono: 1.699051e-06)
+  [PASS] Test 3 passed.
+
+========================================================================
+TEST 4: 3D Gaussian pulse integrals, intensive vs extensive scaling, LP/CP
+========================================================================
+  CP Gaussian pulse net NLC depletion prefactor: num=2.8284271247, exact 2*sqrt(2)=2.8284271247
+  LP/CP net ratio (high-chi NLC/NBW) = 0.4244131816 (exact 4/(3pi) = 0.4244131816)
+  LP/CP net ratio (trident & cl.NLC) = 0.2500000000 (exact 1/4     = 0.2500000000)
+  Intensive g vs extensive delta_depl as transverse waist kappa_perp -> inf:
+    kappa_perp=   1.0: g=2.000000, delta_trid=8.495e-09, g_bar/g=0.999999994336
+    kappa_perp=  10.0: g=2.000000, delta_trid=8.495e-11, g_bar/g=0.999999999943
+    kappa_perp= 100.0: g=2.000000, delta_trid=8.495e-13, g_bar/g=0.999999999999
+    kappa_perp=1000.0: g=2.000000, delta_trid=8.495e-15, g_bar/g=1.000000000000
+  [PASS] Test 4 passed.
+
+========================================================================
+TEST 5: Coherent-state orthogonality vs field-depletion dichotomy
+========================================================================
+  N_L=   400, s=20 (s/N_L=0.0500, D_orth=0.25): P(z->z)=0.778567 [e^-D=0.778801], P(z->z_f)=0.999670, P(k=1)=0.189795 [Poiss=0.194700], sum_k P_k=1.0000000000
+  N_L=  1600, s=40 (s/N_L=0.0250, D_orth=0.25): P(z->z)=0.778742 [e^-D=0.778801], P(z->z_f)=0.999920, P(k=1)=0.192258 [Poiss=0.194700], sum_k P_k=1.0000000000
+  N_L=  3600, s=60 (s/N_L=0.0167, D_orth=0.25): P(z->z)=0.778775 [e^-D=0.778801], P(z->z_f)=0.999965, P(k=1)=0.193074 [Poiss=0.194700], sum_k P_k=1.0000000000
+  Orthogonality regime N_L=2500, s=300 (D_orth=9.0, s/N_L=0.12): P(z->z)=1.235e-04 [e^-D=1.234e-04], P(z->z_f)=0.997960
+  [PASS] Test 5 passed.
+
+========================================================================
+TEST 6: Complete 7-benchmark phase diagram, RR & shower cascade bounds
+========================================================================
+Benchmark               | a0       | chi     | g     | a0/chi^1/3 | P_NLC   | d_NLC    | d_trid   | D_orth(e) | D_orth(t) | Regime
+----------------------------------------------------------------------------------------------------------------------------------
+B1 (Fedotov Tab.1a)     | 3.30e+02 |  3131.1 |  1.56 |       22.5 | 4.63e+01 | 1.22e-15 | 2.15e-14 |  3.30e-10 |  1.03e-07 | IIIa
+B2 (Fedotov Tab.1b)     | 3.30e+03 |  3131.1 |  1.56 |      225.3 | 4.63e+02 | 1.22e-13 | 2.15e-12 |  3.30e-04 |  1.03e-01 | IIIa
+B3 (Fedotov Tab.1c)     | 3.30e+04 |  3131.1 |  1.56 |     2253.5 | 4.63e+03 | 1.22e-11 | 2.15e-10 |  3.30e+02 |  1.03e+05 | IIIb
+B4 (Fedotov Tab.1d)     | 3.30e+05 |  3131.1 |  1.56 |    22534.9 | 4.63e+04 | 1.22e-09 | 2.15e-08 |  3.30e+08 |  1.03e+11 | IIIb/Schwinger
+B5 (XUV no-cascade RN)  | 1.65e+02 | 12837.6 |  4.00 |        7.0 | 9.21e-01 | 7.43e-13 | 5.38e-11 |  1.95e-10 |  1.02e-06 | IIIa (no RR)
+    -> B5 no-cascade check: P_NLC=0.921 < 1, P_trid=0.103 < 1, dphi/dphi_f^(III)=4.81
+B6 (High-E non-LCFA)    | 3.30e+00 |  3131.1 |  1.56 |        0.2 | 4.63e-01 | 1.22e-19 | 2.15e-18 |  3.30e-22 |  1.03e-19 | II
+B7 (10 nC dense bunch)  | 3.30e+04 |  3131.1 |  1.56 |     2253.5 | 4.63e+03 | 7.60e-01 | 1.34e+01 |  1.29e+24 |  4.01e+26 | IV
+
+  Uniform LCFA net absorption bound: sup_(chi>0) h_e^net(chi) = h_e^net(0+) = 1/3 = 0.333333 (h(1e-3)=0.332027, h(1)=0.108493)
+  Single-electron arbitrary-RR bound (M=1, eps_E<=1): delta_1e <= (4*sqrt(2)/3)*alpha^2/kp^2 = 1.004e-04 (kp=1), 2.543e-06 (kp=2pi)
+  Traveling-wave shower bound (M<=chi_0): delta_shower <= 0.1611 * g_0^(3/2) * eps_E^2 / kp^2 -> B3: 7.96e-05, B4: 7.96e-03 (both << 1, and -> 0 as kp -> inf)
+  Critical bunch multiplicity (kp=2pi, eps_E=1e-03): N_b^crit(trid,resum)=4.647e+13, N_b^crit(1-loop NLC, g=1)=4.205e+14
+  Critical bunch multiplicity (kp=2pi, eps_E=1e-02): N_b^crit(trid,resum)=4.647e+11, N_b^crit(1-loop NLC, g=1)=4.205e+12
+  Critical bunch multiplicity (kp=2pi, eps_E=1e-01): N_b^crit(trid,resum)=4.647e+09, N_b^crit(1-loop NLC, g=1)=4.205e+10
+  Critical bunch multiplicity (kp=2pi, eps_E=1e+00): N_b^crit(trid,resum)=4.647e+07, N_b^crit(1-loop NLC, g=1)=4.205e+08
+  [PASS] Test 6 passed.
+
+========================================================================
+ALL 6 VERIFICATION SUITES PASSED in 2.36 s.
+========================================================================

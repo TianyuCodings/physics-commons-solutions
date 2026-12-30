@@ -1,0 +1,150 @@
+====================================================================================
+SECTION 1: LAPLACE-JT GROOVE DISPERSION VALIDATION (SELLWOOD & CARLBERG 2022)
+====================================================================================
+  Lorentzian contour integral check: rel_err = 5.18e-08 (PASS)
+  m=2 Q=1.5 wL=0.20: beta_JT=0.0475 vs SC22=0.0460 (+3.2%) | a2_obs=0.219 -> C_SC=1.029
+  m=2 Q=1.8 wL=0.20: beta_JT=0.0343 vs SC22=0.0330 (+3.9%) | a2_obs=0.119 -> C_SC=1.094
+  m=2 Q=1.2 wL=0.20: beta_JT=0.0671 vs SC22=0.0640 (+4.8%) | a2_obs=0.454 -> C_SC=1.102
+  m=2 Q=1.5 wL=0.30: beta_JT=0.0521 vs SC22=0.0490 (+6.4%) | a2_obs=0.248 -> C_SC=1.034
+  m=2 Q=1.5 wL=0.10: beta_JT=0.0386 vs SC22=0.0390 (-1.0%) | a2_obs=0.156 -> C_SC=1.027
+  m=2 Q=1.5 wL=0.05: beta_JT=0.0300 vs SC22=0.0290 (+3.3%) | a2_obs=0.101 -> C_SC=1.219
+  m=3 Q=1.5 wL=0.20: beta_JT=0.0435 vs SC22=0.0470 (-7.5%)
+  SC22 m=2 mean |rel_err| = 3.8% (max 6.4%, zero free parameters)
+  Hamilton (2024) calibrated coeff: C_SC = 1.084 +/- 0.068 (factor 5.47x below full-mixing WKB at alpha=35 deg)
+
+====================================================================================
+SECTION 2: DIFFUSIVE & STAR-FORMATION GROOVE-QUENCHING THEOREMS
+====================================================================================
+  Diffusive quenching check (Q=1.5, X2=2.0, D0=0.35, w0/R=0.03, d_LL=1e-4):
+    w_max(K0)/R = 0.1806, Closed-form G_diff = 18.20, Full JT integral = 19.79 (ratio = 1.087)
+  SF refilling check (gamma_SF/Om_* = 0.01):
+    D_crit(K0) = 0.0097, Closed-form G_SF = 6.35, Full JT integral = 6.92 (ratio = 1.090)
+
+  Bare DM & GMC angular-momentum diffusion rates at R=6 kpc:
+    TNG50-1           : DM bare d(sig_phi^2)/dt=12.85, star bare= 2.58 (km/s)^2/Gyr
+    Auriga L4         : DM bare d(sig_phi^2)/dt= 8.97, star bare= 6.77 (km/s)^2/Gyr
+    Auriga Superstars : DM bare d(sig_phi^2)/dt= 1.82, star bare= 0.52 (km/s)^2/Gyr
+    FIRE-2 Latte      : DM bare d(sig_phi^2)/dt= 1.65, star bare= 7.48 (km/s)^2/Gyr
+    FIRE-2 ELVIS      : DM bare d(sig_phi^2)/dt= 0.94, star bare= 3.74 (km/s)^2/Gyr
+    GMCs (1e6 Msun)   : d(sig_phi^2)/dt= 65.2 (km/s)^2/Gyr
+    FIRE-2 Late-Disk  : empirical d(sig_phi^2)/dt=540.0 (km/s)^2/Gyr
+
+  Diffusive groove survival (N_e = 4 required) across disc regimes:
+    Cool inner (Q=1.5,X2=2.0,D=0.35)   : b/Om=0.301, d(sig_phi^2)/dt_max=2424.1, G_diff(FIRE-2 emp)=17.96
+    FIRE-2 mid (Q=2.2,X2=3.5,D=0.25)   : b/Om=0.122, d(sig_phi^2)/dt_max= 250.5, G_diff(FIRE-2 emp)= 1.86
+    Warm disc  (Q=2.5,X2=4.0,D=0.20)   : b/Om=0.082, d(sig_phi^2)/dt_max=  98.6, G_diff(FIRE-2 emp)= 0.73
+    Au-6 R=8   (Q=2.93,X2=4.58,D=0.35) : b/Om=0.099, d(sig_phi^2)/dt_max= 151.1, G_diff(FIRE-2 emp)= 1.12
+
+  Cold SF refilling survival (Q=1.5, X2=2.0, D0=0.35, w0/R=0.03, f_cold=0.25):
+    Steady late-time (sSFR=0.035 Gyr^-1)  : gamma_SF=0.14 Gyr^-1, t_q=2.43 Gyr, G_SF= 19.3
+    Moderate SF (sSFR=0.10 Gyr^-1)        : gamma_SF=0.40 Gyr^-1, t_q=0.85 Gyr, G_SF=  6.8
+    Bursty era (sSFR=0.50 Gyr^-1)         : gamma_SF=2.00 Gyr^-1, t_q=0.17 Gyr, G_SF=  1.4
+    Starburst (sSFR=1.00 Gyr^-1)          : gamma_SF=4.00 Gyr^-1, t_q=0.09 Gyr, G_SF=  0.7
+
+====================================================================================
+SECTION 3: COSMOLOGICAL (Q, X_2) WINDOW: FIRE-2, AURIGA SUPERSTARS, TNG50
+====================================================================================
+  FIRE-2   X2*(4) Q*(4)  b/Om4   a2s4 | X2*(8) Q*(8)  b/Om8   a2s8 | obs_med
+  m12m       2.01  1.40  0.341  0.250 |   3.69  1.90  0.168  0.111 |   0.071
+  Romulus    2.31  1.50  0.296  0.239 |   4.12  2.10  0.151  0.112 |   0.068
+  m12b       2.41  1.60  0.263  0.205 |   5.55  2.40  0.110  0.083 |   0.091
+  m12f       2.49  1.60  0.265  0.205 |   4.31  2.30  0.134  0.091 |   0.070
+  Romeo      2.60  1.60  0.261  0.201 |   4.92  2.30  0.118  0.078 |   0.052
+  Remus      2.87  1.70  0.230  0.167 |   4.97  2.40  0.112  0.069 |   0.043
+  Thelma     2.59  1.70  0.237  0.157 |   5.23  2.70  0.097  0.053 |   0.041
+  m12i       2.76  1.80  0.217  0.157 |   5.30  2.90  0.097  0.060 |   0.050
+  m12c       2.73  1.80  0.217  0.146 |   5.44  3.00  0.090  0.050 |   0.067
+  Juliet     3.81  2.10  0.159  0.113 |   9.38  4.60  0.043  0.021 |   0.028
+  Rank correlation (predicted a2_sat(8 kpc) vs observed Table 2 median a2_max, N=10): rho = +0.758, p = 0.0111
+
+  Auriga Superstars (Halos 6, 18, 25):
+    Au-6  R=  4 kpc: X2*=4.31, Q*=4.02, T*Q*=5.45 | b/Om(Q*)=0.057 (Kw=0.49), b/Om(T*Q*)=0.031 (Kw=0.16)
+    Au-6  R=  8 kpc: X2*=4.58, Q*=2.93, T*Q*=3.97 | b/Om(Q*)=0.092 (Kw=1.27), b/Om(T*Q*)=0.063 (Kw=0.63)
+    Au-18 R=  4 kpc: X2*=2.50, Q*=2.17, T*Q*=2.75 | b/Om(Q*)=0.140 (Kw=1.50), b/Om(T*Q*)=0.092 (Kw=0.63)
+    Au-18 R=  8 kpc: X2*=3.66, Q*=1.86, T*Q*=2.35 | b/Om(Q*)=0.159 (Kw=2.95), b/Om(T*Q*)=0.128 (Kw=1.90)
+    Au-25 R=  4 kpc: X2*=7.65, Q*=6.14, T*Q*=7.77 | b/Om(Q*)=0.028 (Kw=0.34), b/Om(T*Q*)=0.016 (Kw=0.18)
+    Au-25 R=  8 kpc: X2*=6.94, Q*=4.13, T*Q*=5.24 | b/Om(Q*)=0.053 (Kw=0.74), b/Om(T*Q*)=0.041 (Kw=0.49)
+
+  TNG50 empirical threshold mapping (<v_c/sig_R> >= 3 OR log10(M_gas/Msun) >= 9.9):
+    At f_d=0.45 (X2=2.22): dry (Vc/sigR=3.0) -> Q*=1.96; hot (Vc/sigR=2.2)+gas -> Q_eff=1.98 (~2.0!)
+
+====================================================================================
+SECTION 4: TIDAL SATELLITE BROADENING & CENTRAL BAR RESONANCE AUDIT
+====================================================================================
+  TIDAL DISRUPT: m12b    t=10.44 logMsat=10.79 DH=12.0 Gam=-2.30 -> dL/L=0.370 ( 12.3 w_L)
+  TIDAL DISRUPT: m12f    t=10.80 logMsat=10.97 DH=15.0 Gam=-1.50 -> dL/L=0.264 (  8.8 w_L)
+  TIDAL DISRUPT: m12f    t=12.38 logMsat=10.97 DH= 4.4 Gam=-0.53 -> dL/L=1.071 ( 35.7 w_L)
+  TIDAL DISRUPT: Thelma  t= 8.01 logMsat=10.53 DH= 7.3 Gam= 0.79 -> dL/L=0.570 ( 19.0 w_L)
+  TIDAL DISRUPT: m12c    t=12.89 logMsat=11.02 DH=18.1 Gam=-1.87 -> dL/L=0.061 (  2.0 w_L)
+  Satellite audit (22 total in Ansar+2025 Table 4): 5 disruptive (dL/w_L >= 2.0), 2 moderate (0.52-0.98), 15 clean (<= 0.09)
+
+  Barred galaxies OLR & trapping zone:
+    m12m   : A2=0.112, a_s=1.53, Om_b= 49.5 -> R_CR,b=5.82, R_OLR,b=10.01 kpc, Om_OLR=28.9, Lh/L=0.47
+    m12b   : A2=0.182, a_s=1.79, Om_b= 85.4 -> R_CR,b=3.21, R_OLR,b=5.05 kpc, Om_OLR=51.3, Lh/L=0.60
+    m12f   : A2=0.203, a_s=1.86, Om_b= 70.5 -> R_CR,b=3.63, R_OLR,b=5.88 kpc, Om_OLR=42.0, Lh/L=0.64
+    Romeo  : A2=0.144, a_s=1.32, Om_b= 69.4 -> R_CR,b=3.56, R_OLR,b=5.91 kpc, Om_OLR=41.0, Lh/L=0.54
+    Remus  : A2=0.113, a_s=1.58, Om_b= 93.8 -> R_CR,b=2.37, R_OLR,b=3.98 kpc, Om_OLR=55.2, Lh/L=0.48
+    m12c   : A2=0.123, a_s=1.27, Om_b= 67.0 -> R_CR,b=3.51, R_OLR,b=5.81 kpc, Om_OLR=39.6, Lh/L=0.50
+    Au-18  : A2=0.500, R_b=5.33, Om_b= 55.0 -> R_CR,b=4.27-5.33, R_OLR,b=7.3-9.1 kpc, Lh/L=1.00 (global manifold lock)
+
+====================================================================================
+SECTION 5: FIRE-2 CATALOG AUDIT (68 TABLE 2 + 70 TABLE 4 EPISODES)
+====================================================================================
+  Methodological catch on Quinn+ (2026) Table 2 resonance radii:
+    Table 2 Om_p*R_CR / Ansar+ Vc_tot(8) = 0.715 +/- 0.064 (25-35% below true Vc_tot!)
+    Table 2 R_ILR/R_CR = 0.579 +/- 0.022 (flat-curve true = 0.293)
+    Table 2 R_OLR/R_CR = 1.361 +/- 0.030 (flat-curve true = 1.707)
+    Implied Table 2 kappa/Omega_c = 1.033 (ILR), 1.012 (OLR) vs true flat = 1.414
+
+  [Table 2 unweighted (true potential), tol=+/-10%, causal pairs=161]
+    ILR->CR       : obs= 5, null= 7.17+/-2.15, p=0.8950
+    OLR->CR       : obs=14, null=15.21+/-2.99, p=0.7060
+    TOTAL groove  : obs=19, null=22.38+/-3.55, p=0.8652
+    Cool discs    : obs= 9, null=12.04+/-2.67, p=0.9134
+    Quiescent only: obs=14, null=15.46+/-2.90, p=0.7518
+    Same-freq CR  : obs=10, null=11.07+/-1.60, p=0.8378
+    Cavity 1.1-1.3: obs=14, null=11.47+/-2.63, p=0.2190
+
+  [Table 2 unweighted (true potential), tol=+/-15%, causal pairs=161]
+    ILR->CR       : obs= 8, null=12.12+/-2.92, p=0.9504
+    OLR->CR       : obs=22, null=22.39+/-3.70, p=0.5996
+    TOTAL groove  : obs=30, null=34.51+/-4.30, p=0.8812
+    Cool discs    : obs=17, null=20.35+/-3.25, p=0.8836
+    Quiescent only: obs=22, null=23.61+/-3.48, p=0.7262
+    Same-freq CR  : obs=16, null=14.44+/-1.83, p=0.2938
+    Cavity 1.1-1.3: obs=14, null=11.47+/-2.63, p=0.2190
+
+  [Table 4 mass-weighted (true potential), tol=+/-10%, causal pairs=175]
+    ILR->CR       : obs= 2, null= 4.24+/-1.66, p=0.9544
+    OLR->CR       : obs=15, null=17.44+/-3.28, p=0.8118
+    TOTAL groove  : obs=17, null=21.68+/-3.40, p=0.9392
+    Cool discs    : obs=15, null=17.66+/-3.07, p=0.8478
+    Quiescent only: obs= 7, null=12.48+/-2.63, p=0.9910
+    Same-freq CR  : obs=14, null=14.13+/-1.82, p=0.6504
+    Cavity 1.1-1.3: obs=17, null=15.67+/-3.06, p=0.3898
+
+  [Table 4 mass-weighted (true potential), tol=+/-15%, causal pairs=175]
+    ILR->CR       : obs= 4, null= 5.95+/-2.06, p=0.8866
+    OLR->CR       : obs=24, null=28.51+/-4.25, p=0.8850
+    TOTAL groove  : obs=28, null=34.46+/-4.29, p=0.9484
+    Cool discs    : obs=22, null=26.11+/-3.70, p=0.8976
+    Quiescent only: obs=15, null=19.18+/-3.27, p=0.9244
+    Same-freq CR  : obs=25, null=24.49+/-2.51, p=0.5172
+    Cavity 1.1-1.3: obs=17, null=15.67+/-3.06, p=0.3898
+
+  [Table 2 using Quinn+ reported (R_ILR, R_CR, R_OLR), tol=10%]
+    TOTAL matches : obs=31, time-shuf null=32.97+/-3.99, p=0.7297
+    Episodes w/parent: obs=21/38 (55.3%), time-shuf null=24.72 (60.7% false-positive rate!)
+
+====================================================================================
+SECTION 6: ANALYTICAL SPECTRAL-CROWDING FALSE-POSITIVE IDENTIFIABILITY BOUND
+====================================================================================
+  FIRE-2 log-frequency bandwidth B = ln(41.9/7.1) = 1.775
+  True potential (Gamma=1.06): p_pair(10%)=0.119, p_pair(15%)=0.178 -> p_FP(K=3.5) = 49.7%
+  Quinn+ curves  (R_ILR=0.58): p_pair(15%)=0.230 -> p_FP(K=3.5) = 60.0%
+  WDFT fractional resolution floor: FIRE-2 Delta_Om/Om_med = 10.7%, Auriga = 16.0%
+  Requirement for spectrogram-only p_FP < 5% at K=3: d_eff < 0.015 (1.5%), ~7-10x finer than WDFT limit!
+
+====================================================================================
+ALL VERIFICATION CHECKS PASSED (elapsed: 5.06 s)
+====================================================================================
