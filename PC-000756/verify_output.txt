@@ -1,64 +1,83 @@
-==============================================================================
-VERIFICATION SUITE FOR PC-000756 (SUB-ELECTRON SOLAR-WIND TURBULENCE)
-==============================================================================
+================================================================================
+VERIFICATION SUITE FOR PC-000756 (REVISION ROUND 2)
+================================================================================
 
-[1] Algebraic Gyrokinetic Field-Inversion, Gibbs, & Cross-Coherence Identities
+[1] Algebraic Gyrokinetic Field-Inversion, Gibbs, Cross-Coherence, & 2-Species Matrix Identities
+  Howes (2006) Eq.(28) == A*tau*xi_e^2*det(M_2sp) rel err: 1.88e-16  [PASS]
   Closed-form Gibbs W_eff^-1 matrix error: 1.11e-16; dn-dB_par coherence error: 3.33e-16  [PASS]
   Asymptotic k=50: Gibbs k^2*R=0.63645, g-wn k^2*R=0.63286 (limit=0.64000); C_par=1.00020 (limit=1.0)  [PASS]
   Hankel identity error: 1.14e-11; canonical g_e field-eq residual: 1.55e-14; W identity err: 9.10e-15  [PASS]
   Sub-ion KAW (beta_e=0.4, tau=1): R_Bn=0.7200 (1/R=1.3889), C_par=0.2857  [PASS]
 
-[2] Linear Collisionless Gyrokinetic Dispersion & Free-Mode Overdamping
-  PSP (beta_e=0.4, tau=1) KAW root (max |det|=2.3e-13):
-    k_de=1 (k_re=0.63)  : xi=0.6677-0.3222i | -g/w=0.4825 | (dn/dB)^2_n=1.348 | C_par=0.2311
-    k_re=1.0            : xi=0.8373-0.5555i | -g/w=0.6635 | (dn/dB)^2_n=1.747 | C_par=0.1744
-    k_re=2.0            : xi=0.9362-0.9585i | -g/w=1.0239 | (dn/dB)^2_n=3.294 | C_par=0.0520
-    k_re=3.0            : xi=0.9277-1.1543i | -g/w=1.2442 | (dn/dB)^2_n=5.571 | C_par=0.0155
-    k_re=5.0            : xi=0.8970-1.3435i | -g/w=1.4978 | (dn/dB)^2_n=12.068 | C_par=0.0042
-    k_re=10.0           : xi=0.8413-1.5460i | -g/w=1.8375 | (dn/dB)^2_n=38.426 | C_par=0.0009
-    k_re=100            : xi=0.6817-2.0706i | -g/w=3.0375 | (dn/dB)^2_n=2380.813 | C_par=0.0000
-    Overdamping crossing (-gamma/omega_r = 1) at k_perp*rho_e = 1.918
-    Asymptotic A(xi_e)=0 formula at k_re=100: 0.6744-2.0886i (rel err=8.92e-03)  [PASS]
-  Argument-principle zero count: N(-g/w<0.3, k=0.3)=1.00; N(-g/w<0.3, k_de=1)=0.00; N(-g/w<0.5, k=1,3,10)=(0.00,-0.00,-0.00); N(-g/w<0.7, k=1.5,5)=(0.00,-0.00)  [PASS]
-  Adiabatic-ion vs 2-species GK max rel diff (k_re in [0.6, 1.75]): 3.32e-03  [PASS]
+[2] Linear Collisionless Gyrokinetic Dispersion: Exact 2-Species Kinetic Ions vs. Unmagnetized Adiabatic Ions
+  Omitted magnetized-ion factor at adiabatic k_re=3 root: xi_i=39.7520-49.4606i, Re(-xi_i^2)=866.13, |exp(-xi_i^2)|=10^376.15  [PASS]
+  PSP (beta_e=0.4, tau=1) KAW branch comparison (max |det|: ad=1.4e-14, 2sp=1.2e-11):
+        k_re |  2sp -g/w  2sp R_Bn 2sp C_par |  ad -g/w   ad R_Bn  ad C_par
+        de=1 |  0.480402   0.54228   0.23213 |  0.48250   0.53394   0.23114
+         1.0 |  0.661448   0.41639   0.17484 |  0.66345   0.41204   0.17442
+        1.75 |  0.946444   0.25566   0.07443 |  0.94794   0.25401   0.07432
+        1.90 |  0.993267   0.23334   0.06015 |  0.99468   0.23194   0.06007
+         2.0 |  0.999243   0.27525   0.04803 |  1.02388   0.21861   0.05201
+         2.5 |  0.999842   0.79174   0.01540 |  1.14813   0.16563   0.02643
+         3.0 |  1.000021   1.27231   0.00621 |  1.24423   0.12925   0.01550
+         5.0 |  1.000311   0.16509   0.00063 |  1.49778   0.05966   0.00424
+        10.0 |  1.000585   0.01929   0.00004 |  1.83755   0.01874   0.00085
+       100.0 |  1.001343   0.00012   0.00000 |  3.03745   0.00030   0.00001
+      1000.0 |  1.002065   0.00000   0.00000 |  4.32249   0.00000   0.00000
+    Crossing -g/w = 1.000: unmagnetized adiabatic-ion at k_re = 1.918; exact 2-species magnetized GK at k_re = 2.922 (pinned near 1.000 for k_re >= 1.92)
+    Below Stokes bend: max rel diff in [0.6, 1.75] = 3.59e-03; at k_re=1.90 = 7.30e-04  [PASS]
+    Large-k asymptotics: adiabatic A(xi_e)=0 @k=100 err=8.92e-03; 2sp Stokes-line @k=100,1000 err=(5.1e-06,2.6e-06); 2sp k^2*R(1000)=1.1253 (pred 1.1199)  [PASS]
+  Argument-Principle (2-species kinetic ions): N(<0.3; k=0.3,de=1)=(1.00,-0.00), N(<0.5; k=1,3,10)=(0.00,-0.00,0.00), N(<0.7; k=1.5,5)=(-0.00,-0.00)  [PASS]
+  Argument-Principle (unmag adiabatic ions): N(<0.3; k=0.3,de=1)=(1.00,-0.00), N(<0.5; k=1,3,10)=(0.00,0.00,-0.00), N(<0.7; k=1.5,5)=(0.00,0.00)  [PASS]
 
-  (beta_e, tau) Phase Diagram & Howes (2008) Free-KAW Flux Survival (C_1^(3/2)*C_2 = 2 & 6):
-    PSP mean (Mondal+25)   (b_e=0.40, tau= 1.0): xi_AMGM=0.458, -g/w(de=1,re=1,re=3)=(0.482,0.663,1.244), surv[C=2](re=1,3)=(4.43e-02,6.93e-04)
-    PSP Fig 4c mean        (b_e=0.33, tau= 1.0): xi_AMGM=0.476, -g/w(de=1,re=1,re=3)=(0.462,0.674,1.245), surv[C=2](re=1,3)=(3.98e-02,6.05e-04)
-    PSP low-beta_e         (b_e=0.20, tau= 1.0): xi_AMGM=0.518, -g/w(de=1,re=1,re=3)=(0.419,0.694,1.245), surv[C=2](re=1,3)=(2.85e-02,4.20e-04)
-    PSP high-beta_e        (b_e=0.60, tau= 1.0): xi_AMGM=0.419, -g/w(de=1,re=1,re=3)=(0.533,0.636,1.237), surv[C=2](re=1,3)=(5.32e-02,9.08e-04)
-    1 AU solar wind        (b_e=1.00, tau= 1.0): xi_AMGM=0.366, -g/w(de=1,re=1,re=3)=(0.602,0.602,1.215), surv[C=2](re=1,3)=(5.99e-02,1.21e-03)
-    Low-b, tau=1           (b_e=0.05, tau= 1.0): xi_AMGM=0.604, -g/w(de=1,re=1,re=3)=(0.363,0.686,1.237), surv[C=2](re=1,3)=(9.90e-03,1.54e-04)
-    Very low-b, tau=1      (b_e=0.01, tau= 1.0): xi_AMGM=0.659, -g/w(de=1,re=1,re=3)=(0.347,0.660,1.234), surv[C=2](re=1,3)=(3.19e-03,5.31e-05)
-    Corona (low-b,hi-tau)  (b_e=0.02, tau= 5.0): xi_AMGM=1.267, -g/w(de=1,re=1,re=3)=(0.158,0.374,0.988), surv[C=2](re=1,3)=(9.92e-02,5.05e-03)
-    Magnetosheath (CB17)   (b_e=0.04, tau=10.0): xi_AMGM=1.449, -g/w(de=1,re=1,re=3)=(0.107,0.340,0.947), surv[C=2](re=1,3)=(1.96e-01,1.20e-02)
-  PSP fiducial C=6 survival: re=1 -> 8.72e-05, re=3 -> 3.33e-10  [PASS]
+  (beta_e, tau) Phase Diagram & Howes (2008) Free-KAW Flux Survival [2-species kinetic vs. adiabatic]:
+    PSP mean (Mondal+25)  (b=0.40,t= 1.0) xi_AMGM=0.458 | 2sp: -g/w=(0.480,0.661,1.000) S[C=2]=(4.57e-02,8.98e-04) | ad: -g/w(3)=1.244 S[C=2](3)=6.93e-04
+    PSP Fig 4c mean       (b=0.33,t= 1.0) xi_AMGM=0.476 | 2sp: -g/w=(0.459,0.672,1.000) S[C=2]=(4.13e-02,7.94e-04) | ad: -g/w(3)=1.245 S[C=2](3)=6.05e-04
+    PSP low-beta_e        (b=0.20,t= 1.0) xi_AMGM=0.518 | 2sp: -g/w=(0.416,0.691,1.000) S[C=2]=(3.02e-02,5.63e-04) | ad: -g/w(3)=1.245 S[C=2](3)=4.20e-04
+    PSP high-beta_e       (b=0.60,t= 1.0) xi_AMGM=0.419 | 2sp: -g/w=(0.531,0.635,1.000) S[C=2]=(5.37e-02,1.13e-03) | ad: -g/w(3)=1.237 S[C=2](3)=9.07e-04
+    1 AU solar wind       (b=1.00,t= 1.0) xi_AMGM=0.366 | 2sp: -g/w=(0.601,0.601,1.000) S[C=2]=(5.79e-02,1.37e-03) | ad: -g/w(3)=1.215 S[C=2](3)=1.21e-03
+    Low-b, tau=1          (b=0.05,t= 1.0) xi_AMGM=0.604 | 2sp: -g/w=(0.356,0.682,1.000) S[C=2]=(1.11e-02,2.16e-04) | ad: -g/w(3)=1.237 S[C=2](3)=1.54e-04
+    Very low-b, tau=1     (b=0.01,t= 1.0) xi_AMGM=0.659 | 2sp: -g/w=(0.329,0.657,1.000) S[C=2]=(4.07e-03,8.24e-05) | ad: -g/w(3)=1.234 S[C=2](3)=5.23e-05
+    Corona (low-b,hi-tau) (b=0.02,t= 5.0) xi_AMGM=1.267 | 2sp: -g/w=(0.153,0.384,0.989) S[C=2]=(1.05e-01,5.23e-03) | ad: -g/w(3)=0.990 S[C=2](3)=4.94e-03
+    Magnetosheath (CB17)  (b=0.04,t=10.0) xi_AMGM=1.449 | 2sp: -g/w=(0.105,0.340,0.949) S[C=2]=(2.00e-01,1.20e-02) | ad: -g/w(3)=0.949 S[C=2](3)=1.17e-02
+  PSP fiducial C=6 survival: 2sp=(9.57e-05, 7.23e-10); ad=(8.70e-05, 3.32e-10)  [PASS]
 
-[3] Full Hot-Plasma Vlasov-Maxwell Benchmark, Whistler & Bernstein Audit
-  VM vs GK convergence at k_re=1 (theta=89.9, 89.99, 89.999 deg): rel_diff = (1.96e-02, 1.95e-03, 2.05e-04)  [PASS]
-  Whistler min(-g/w) at k*rho_e=1.0: 0.301 (theta=87 deg), (dn/dB)^2_n=0.0590
-  Whistler min(-g/w) at k*rho_e=1.5: 0.505 (theta=87 deg), (dn/dB)^2_n=0.0547
-  Whistler min(-g/w) at k*rho_e=2.0: 0.658 (theta=80 deg), (dn/dB)^2_n=0.0004
-  Whistler min(-g/w) at k*rho_e=2.5: 0.800 (theta=83 deg), (dn/dB)^2_n=0.0021
-  Electron Bernstein (n=1, k_re=1.0): w/Omega_e=1.7093, (dn/dB)^2_n=2.93e-07, w/(k_perp V_rl)~17.1
-  Electron Bernstein (n=1, k_re=2.0): w/Omega_e=1.3900, (dn/dB)^2_n=1.83e-06, w/(k_perp V_rl)~6.9
-  Electron Bernstein (n=1, k_re=3.0): w/Omega_e=1.2362, (dn/dB)^2_n=3.50e-04, w/(k_perp V_rl)~4.1
+[3] Full Stix Vlasov-Maxwell Benchmarks (Magnetized vs. Unmagnetized Ions) & Mode Audit
+  [3A] Full MAGNETIZED Stix VM (all ion harmonics) vs 2-species GK at theta=89.999 deg (w<<Omi): k_re=(1,2,3) rel_diff=(2.19e-05, 5.15e-07, 1.75e-07)  [PASS]
+  [3B] Unmagnetized Adiabatic-Ion Validity Window vs Unmagnetized Kinetic-Ion Stix VM:
+    k_re=1.0 (|xi_ad|=1.005): 5.42e-04 << k_par/k_perp << 2.32e-02
+    k_re=2.0 (|xi_ad|=1.340): 2.03e-04 << k_par/k_perp << 1.74e-02
+    k_re=3.0 (|xi_ad|=1.481): 1.23e-04 << k_par/k_perp << 1.58e-02
+    k_par/k_perp=3.0e-04: max rel_err(xi vs ad, k in [0.63,10])=0.35%; at k_re=3: |w|/Omi= 2.45, |zeta_i|=0.019, -g/w=1.2499, C_par=0.0153
+    k_par/k_perp=1.0e-03: max rel_err(xi vs ad, k in [0.63,10])=1.12%; at k_re=3: |w|/Omi= 8.22, |zeta_i|=0.064, -g/w=1.2627, C_par=0.0150
+    k_par/k_perp=3.0e-03: max rel_err(xi vs ad, k in [0.63,10])=3.46%; at k_re=3: |w|/Omi=25.09, |zeta_i|=0.195, -g/w=1.3025, C_par=0.0140
+    k_par/k_perp=5.0e-03: max rel_err(xi vs ad, k in [0.63,10])=6.37%; at k_re=3: |w|/Omi=42.65, |zeta_i|=0.332, -g/w=1.3490, C_par=0.0129
+    Formal unmag-ion VM -> ad-GK at k_re=1 (89.9,89.99,89.999 deg): (1.96e-02, 1.95e-03, 2.05e-04); uniform-B0 gyro-echo threshold k_par/k_perp=0.245  [PASS]
+  [3C] Whistler min(-g/w) at k*rho_e=1.0: 0.301 (theta=87 deg), (dn/dB)^2_n=0.0590
+  [3C] Whistler min(-g/w) at k*rho_e=1.5: 0.505 (theta=87 deg), (dn/dB)^2_n=0.0547
+  [3C] Whistler min(-g/w) at k*rho_e=2.0: 0.658 (theta=80 deg), (dn/dB)^2_n=0.0004
+  [3C] Whistler min(-g/w) at k*rho_e=2.5: 0.800 (theta=85 deg), (dn/dB)^2_n=0.0417
+  [3C] Electron Bernstein (n=1, k_re=1.0): w/Omega_e=1.7093, (dn/dB)^2_n=2.93e-07, w/(k_perp V_rl)~17.1
+  [3C] Electron Bernstein (n=1, k_re=2.0): w/Omega_e=1.3900, (dn/dB)^2_n=1.83e-06, w/(k_perp V_rl)~6.9
+  [3C] Electron Bernstein (n=1, k_re=3.0): w/Omega_e=1.2362, (dn/dB)^2_n=3.50e-04, w/(k_perp V_rl)~4.1
+  [3C] Oblique lower-hybrid/IA (k_re=2.0, k_par/k_perp=0.02): w/Omega_e=0.0745-0.0198i, -g/w=0.266, (dn/dB)^2_n=102.8 (electrostatic)  [PASS]
+  [3C] Oblique lower-hybrid/IA (k_re=3.0, k_par/k_perp=0.02): w/Omega_e=0.1071-0.0342i, -g/w=0.320, (dn/dB)^2_n=607.6 (electrostatic)  [PASS]
 
 [4] Conditional Finite-(k_perp rho_e) EEC Closures & Closure-Spread Audit
-  k_rhoe  k_de |  da(G)  C(G) | da(gw) C(gw) | da(gp) C(gp) | da(KAW) C(KAW) | max/min R
-   0.632  1.00 | -0.560  0.62 |  0.134  1.15 |  0.033  2.24 |  -0.455 0.2311 |    1.994x
-   1.000  1.58 | -0.853  0.91 | -0.373  1.14 | -0.287  2.54 |  -0.680 0.1744 |    1.906x
-   1.500  2.37 | -1.354  1.21 | -1.030  1.29 | -1.006  3.35 |  -0.953 0.1035 |    1.994x
-   2.000  3.16 | -1.851  1.23 | -1.617  1.26 | -2.045  3.21 |  -1.172 0.0520 |    1.879x
-   3.000  4.74 | -1.980  1.08 | -1.852  1.09 | -1.991  2.38 |  -1.408 0.0155 |    1.618x
-   5.000  7.91 | -1.959  1.02 | -1.893  1.02 | -1.951  2.14 |  -1.600 0.0042 |    1.552x
-  10.000 15.81 | -1.975  1.01 | -1.946  1.01 | -1.964  2.04 |  -1.724 0.0009 |    1.515x
-  25.000 39.53 | -1.989  1.00 | -1.978  1.00 | -1.982  2.01 |  -1.789 0.0001 |    1.503x
+  k_rhoe  k_de |  da(G)  C(G) | da(gw) C(gw) | da(gp) C(gp) |  da(ad)  C(ad) |  C(2sp) | max/min R
+   0.632  1.00 | -0.560  0.62 |  0.134  1.15 |  0.033  2.24 |  -0.450 0.2311 | 0.23211 |    1.994x
+   1.000  1.58 | -0.853  0.91 | -0.373  1.14 | -0.287  2.54 |  -0.675 0.1744 | 0.17482 |    1.906x
+   1.500  2.37 | -1.354  1.21 | -1.030  1.29 | -1.006  3.35 |  -0.940 0.1035 | 0.10367 |    1.994x
+   2.000  3.16 | -1.851  1.23 | -1.617  1.26 | -2.045  3.21 |  -1.172 0.0520 | 0.04804 |    1.879x
+   3.000  4.74 | -1.980  1.08 | -1.852  1.09 | -1.991  2.38 |  -1.407 0.0155 | 0.00621 |    1.618x
+   5.000  7.91 | -1.959  1.02 | -1.893  1.02 | -1.951  2.14 |  -1.600 0.0042 | 0.00063 |    1.552x
+  10.000 15.81 | -1.975  1.01 | -1.946  1.01 | -1.964  2.04 |  -1.724 0.0009 | 0.00004 |    1.515x
+  25.000 39.53 | -1.989  1.00 | -1.978  1.00 | -1.982  2.01 |  -1.789 0.0001 | 0.00000 |    1.503x
   Closure spread over SNR=50 window k_re in [0.63, 2.00]: abs R_B/n max/min = 1.994x (3 closures, peak at k=1.50), 2.277x (7 variants); normalized R/R(k_de) max/min = 1.661x  [PASS]
-  Noise-free C_par separation at k_re=3.0 (EEC / linear KAW): Gibbs=69.9x, phase-mixed=153.6x  [PASS]
-  Canonical-g_e r_par sensitivity (non-Maxwellian v_par spread): r_par=0.25->C_par(3)=2.180, r_par=0.50->C_par(3)=1.090, r_par=1.00->C_par(3)=0.545
+  Noise-free C_par separation at k_re=3.0 (EEC / linear KAW): vs ad-ion (Gibbs=69.9x, pm=153.6x); vs 2sp-GK (Gibbs=174.4x, pm=383.1x)  [PASS]
+  Canonical-g_e r_par sensitivity: r_par=0.25->C_par(3)=2.180, r_par=0.50->C_par(3)=1.090, r_par=1.00->C_par(3)=0.545
   Noise-free chord Delta_alpha over k_de in [1, 4] (k_re in [0.63, 2.53]):
-    Linear GK KAW=-0.856 | Gibbs=-1.210, g-wn=-0.807, g-pm(5 variants)=[-0.889, -0.898, -0.874, -0.925, -0.905]  [PASS]
+    Linear KAW (unmag ad-ion)=-0.856 | Gibbs=-1.210, g-wn=-0.807, g-pm(5 variants)=[-0.889, -0.898, -0.874, -0.925, -0.905]  [PASS]
   Squared cross-coherence gamma^2(dn_e, dB_par) (coherent linear KAW = 1.000):
     k_re= 0.63: Gibbs=0.501, g-wn=0.583, g-pm=0.809
     k_re= 1.00: Gibbs=0.422, g-wn=0.486, g-pm=0.689
@@ -68,16 +87,24 @@ VERIFICATION SUITE FOR PC-000756 (SUB-ELECTRON SOLAR-WIND TURBULENCE)
 
 [5] PSP SNR=50 Observational Degeneracy Test & Degeneracy-Breaking Predictions
   Mondal Fig. 5 benchmark: n(SNR=500,s=0.2)=-3.11 (pub: -3.09), B(SNR=50,s=0.2)=-4.67 (pub: -4.72)  [PASS]
+  Unmag kinetic-ion VM (k_par/k_perp=1e-3): k_cross(-g/w=1)=1.859, surv[C=2](re=1,3)=(4.12e-02,5.95e-04)
+  Unmag kinetic-ion VM (k_par/k_perp=3e-3): k_cross(-g/w=1)=1.737, surv[C=2](re=1,3)=(3.54e-02,4.34e-04)
   Fitted alpha_2,B at beta_e=0.40 (f_rhoe/f_de=1.58), PSP noise (observed: -3.78 +- 0.04):
-    Linear GK KAW (total B)  : SNR=10->-3.45, SNR=50->-3.81 (k_re in [0.63,1.97]), SNR=500->-4.16 (k_re<3.48)
-    Linear GK KAW (2c th=90) : SNR=10->-3.51, SNR=50->-3.90 (k_re in [0.63,1.91]), SNR=500->-4.25 (k_re<3.36)
+    Lin KAW (unmag ad-ion)   : SNR=10->-3.45, SNR=50->-3.81 (k_re in [0.63,1.97]), SNR=500->-4.16 (k_re<3.48)
+    Lin KAW (ad-ion, 2c 90d) : SNR=10->-3.51, SNR=50->-3.90 (k_re in [0.63,1.91]), SNR=500->-4.25 (k_re<3.36)
+    Lin KAW (unmag VM 1e-3)  : SNR=10->-3.47, SNR=50->-3.84 (k_re in [0.63,1.95]), SNR=500->-4.19 (k_re<3.44)
+    Lin KAW (unmag VM 3e-3)  : SNR=10->-3.51, SNR=50->-3.89 (k_re in [0.63,1.91]), SNR=500->-4.25 (k_re<3.36)
+    Lin KAW (2sp mag GK)     : SNR=10->-3.45, SNR=50->-2.40 (k_re in [0.63,3.36]), SNR=500->-2.95 (k_re<4.55)
     Gibbs W_eff^-1 [cond.]   : SNR=10->-3.56, SNR=50->-4.01 (k_re in [0.63,1.83]), SNR=500->-4.52 (k_re<3.03)
     g_e white-noise [cond.]  : SNR=10->-3.19, SNR=50->-3.73 (k_re in [0.63,2.07]), SNR=500->-4.31 (k_re<3.43)
     g_e phase-mixed [cond.]  : SNR=10->-3.15, SNR=50->-3.70 (k_re in [0.63,2.05]), SNR=500->-4.41 (k_re<3.30)
     Fluid iKAW (-11/3)       : SNR=10->-3.18, SNR=50->-3.38 (k_re in [0.63,2.39]), SNR=500->-3.49 (k_re<4.82)
   Fitted alpha_2,B at beta_e=0.33 (f_rhoe/f_de=1.74), PSP noise (observed: -3.78 +- 0.04):
-    Linear GK KAW (total B)  : SNR=10->-3.43, SNR=50->-3.79 (k_re in [0.57,1.81]), SNR=500->-4.14 (k_re<3.19)
-    Linear GK KAW (2c th=90) : SNR=10->-3.47, SNR=50->-3.86 (k_re in [0.57,1.76]), SNR=500->-4.23 (k_re<3.08)
+    Lin KAW (unmag ad-ion)   : SNR=10->-3.43, SNR=50->-3.79 (k_re in [0.57,1.81]), SNR=500->-4.14 (k_re<3.19)
+    Lin KAW (ad-ion, 2c 90d) : SNR=10->-3.47, SNR=50->-3.86 (k_re in [0.57,1.76]), SNR=500->-4.23 (k_re<3.08)
+    Lin KAW (unmag VM 1e-3)  : SNR=10->-3.45, SNR=50->-3.81 (k_re in [0.57,1.79]), SNR=500->-4.17 (k_re<3.15)
+    Lin KAW (unmag VM 3e-3)  : SNR=10->-3.49, SNR=50->-3.86 (k_re in [0.57,1.76]), SNR=500->-4.23 (k_re<3.08)
+    Lin KAW (2sp mag GK)     : SNR=10->-3.44, SNR=50->-3.79 (k_re in [0.57,1.80]), SNR=500->-2.81 (k_re<4.40)
     Gibbs W_eff^-1 [cond.]   : SNR=10->-3.55, SNR=50->-3.96 (k_re in [0.57,1.69]), SNR=500->-4.46 (k_re<2.81)
     g_e white-noise [cond.]  : SNR=10->-3.17, SNR=50->-3.67 (k_re in [0.57,1.92]), SNR=500->-4.24 (k_re<3.18)
     g_e phase-mixed [cond.]  : SNR=10->-3.12, SNR=50->-3.61 (k_re in [0.57,1.94]), SNR=500->-4.31 (k_re<3.10)
@@ -85,59 +112,63 @@ VERIFICATION SUITE FOR PC-000756 (SUB-ELECTRON SOLAR-WIND TURBULENCE)
   Mondal Fig. 4(c) normalized |dn^2/dB^2| at f/f_de = [1.0, 1.74, 2.0, 3.0, 4.0] (beta_e=0.33):
     Observed mean (Fig. 4c):        [1.00, ~1.18, ~1.28, ~1.75, ~2.25]  (+-1sig at 4.0: [1.8, 3.0])
     Premature -16/3 (clean)         : [1.0, 2.35, 3.07, 6.87, 12.13]
-    Linear GK KAW (noisy SNR=50)    : [1.0, 1.33, 1.44, 1.82, 1.91]
-    Linear GK KAW (2c th=90, noisy) : [1.0, 1.37, 1.5, 1.96, 2.04]
-    Fluid iKAW -11/3 (noisy SNR=50) : [1.0, 1.13, 1.16, 1.24, 1.24]
-    Gibbs W_eff^-1 (noisy SNR=50)   : [1.0, 1.44, 1.6, 2.19, 2.32]
-    g_e white-noise (noisy SNR=50)  : [1.0, 1.06, 1.13, 1.5, 1.78]
-    g_e phase-mixed (noisy SNR=50)  : [1.0, 1.05, 1.09, 1.42, 1.82]
+    Lin KAW (unmag ad-ion, SNR50)   : [1.0, 1.33, 1.44, 1.82, 1.91]
+    Lin KAW (ad-ion 2c 90d, SNR50)  : [1.0, 1.36, 1.5, 1.96, 2.04]
+    Lin KAW (unmag VM 1e-3, SNR50)  : [1.0, 1.34, 1.47, 1.87, 1.95]
+    Lin KAW (unmag VM 3e-3, SNR50)  : [1.0, 1.38, 1.52, 1.97, 2.04]
+    Lin KAW (2sp mag GK, SNR50)     : [1.0, 1.33, 1.45, 1.84, 0.99]
+    Fluid iKAW -11/3 (noisy SNR50)  : [1.0, 1.13, 1.16, 1.24, 1.24]
+    Gibbs W_eff^-1 (noisy SNR50)    : [1.0, 1.44, 1.6, 2.19, 2.32]
+    g_e white-noise (noisy SNR50)   : [1.0, 1.06, 1.13, 1.5, 1.78]
+    g_e phase-mixed (noisy SNR50)   : [1.0, 1.05, 1.09, 1.42, 1.82]
     g_e phase-mixed (2c th=90)      : [1.0, 1.03, 1.06, 1.35, 1.79]
-  [DEGENERACY CONFIRMED]: Linear GK KAW (-3.79/-3.81, Fig. 4c=1.91) and conditional EEC closures
-    (-3.61..-4.01, Fig. 4c=1.78..2.32) are indistinguishable at SNR=50.  [PASS]
 
   Degeneracy-Breaking Prediction 1: High-SNR fit over k_perp*rho_e >= 3.0 (beta_e=0.4, flat high-f floor):
-    Linear GK KAW (log-corr.): 1e3->-4.05, 1e4->-4.54, 1e5->-4.77(k<10.6), 3e5->-4.83(k<13.2), 1e6->-4.88(k<16.7)
+    Lin KAW (unmag ad-ion)   : 1e3->-4.05, 1e4->-4.54, 1e5->-4.77(k<10.6), 3e5->-4.83(k<13.2), 1e6->-4.88(k<16.7)
+    Lin KAW (unmag VM 1e-3)  : 1e3->-4.06, 1e4->-4.56, 1e5->-4.78(k<10.4), 3e5->-4.85(k<12.9), 1e6->-4.91(k<16.3)
+    Lin KAW (unmag VM 3e-3)  : 1e3->-4.07, 1e4->-4.59, 1e5->-4.82(k<10.1), 3e5->-4.88(k<12.5), 1e6->-4.95(k<15.7)
+    Lin KAW (2sp mag GK)     : 1e3->-7.11, 1e4->-7.04, 1e5->-6.75(k<10.5), 3e5->-6.62(k<12.7), 1e6->-6.49(k<15.7)
     Gibbs W_eff^-1           : 1e3->-4.25, 1e4->-4.83, 1e5->-5.06(k<8.7), 3e5->-5.12(k<10.7), 1e6->-5.16(k<13.4)
     g_e white-noise          : 1e3->-4.36, 1e4->-4.83, 1e5->-5.03(k<9.8), 3e5->-5.09(k<12.1), 1e6->-5.13(k<15.3)
     g_e phase-mixed          : 1e3->-4.39, 1e4->-4.88, 1e5->-5.07(k<9.4), 3e5->-5.13(k<11.6), 1e6->-5.16(k<14.6)
-    Fluid iKAW (-11/3)       : 3e5->-3.58 | EEC closure spread at 3e5 shrinks to 0.04  [PASS]
+    2sp GK (k_re>=5)         : 3e5->-5.98, 1e6->-5.94 | Fluid iKAW 3e5->-3.58 | EEC spread at 3e5 = 0.04  [PASS]
 
   Degeneracy-Breaking Prediction 2: 3-axis Noisy C_par (isotropic noise limit = 0.500, beta_e=0.40):
     At k_perp*rho_e = 2.0 (f/f_de = 3.16):
-      Linear GK KAW   : clean=0.052, SNR50=0.153, SNR200=0.083, SNR500=0.065, SNR1000=0.058, SNR3000=0.054
-      Gibbs W_eff^-1  : clean=1.233, SNR50=0.894, SNR200=1.104, SNR500=1.175, SNR1000=1.203, SNR3000=1.223
-      g_e white-noise : clean=1.263, SNR50=1.001, SNR200=1.175, SNR500=1.225, SNR1000=1.244, SNR3000=1.257
-      g_e phase-mixed : clean=3.210, SNR50=1.863, SNR200=2.673, SNR500=2.967, SNR1000=3.083, SNR3000=3.167
+      Lin KAW (ad-ion) : clean=0.0520, SNR50=0.153, SNR200=0.083, SNR500=0.065, SNR1000=0.058, SNR3000=0.054
+      Lin KAW (2sp GK) : clean=0.0480, SNR50=0.134, SNR200=0.073, SNR500=0.058, SNR1000=0.053, SNR3000=0.050
+      Gibbs W_eff^-1   : clean=1.2333, SNR50=0.894, SNR200=1.104, SNR500=1.175, SNR1000=1.203, SNR3000=1.223
+      g_e white-noise  : clean=1.2633, SNR50=1.001, SNR200=1.175, SNR500=1.225, SNR1000=1.244, SNR3000=1.257
+      g_e phase-mixed  : clean=3.2105, SNR50=1.863, SNR200=2.673, SNR500=2.967, SNR1000=3.083, SNR3000=3.167
     At k_perp*rho_e = 3.0 (f/f_de = 4.74):
-      Linear GK KAW   : clean=0.016, SNR50=0.298, SNR200=0.141, SNR500=0.075, SNR1000=0.047, SNR3000=0.027
-      Gibbs W_eff^-1  : clean=1.083, SNR50=0.594, SNR200=0.753, SNR500=0.884, SNR1000=0.963, SNR3000=1.037
-      g_e white-noise : clean=1.090, SNR50=0.651, SNR200=0.841, SNR500=0.957, SNR1000=1.015, SNR3000=1.063
-      g_e phase-mixed : clean=2.383, SNR50=0.787, SNR200=1.287, SNR500=1.710, SNR1000=1.973, SNR3000=2.223
-    3-axis C_par cleanly separates opposite sides of 0.500 noise baseline by SNR>=200 (k=2) / SNR>=500 (k=3)  [PASS]
-
+      Lin KAW (ad-ion) : clean=0.0155, SNR50=0.298, SNR200=0.141, SNR500=0.075, SNR1000=0.047, SNR3000=0.027
+      Lin KAW (2sp GK) : clean=0.0062, SNR50=0.068, SNR200=0.023, SNR500=0.013, SNR1000=0.010, SNR3000=0.007
+      Gibbs W_eff^-1   : clean=1.0832, SNR50=0.594, SNR200=0.753, SNR500=0.884, SNR1000=0.963, SNR3000=1.037
+      g_e white-noise  : clean=1.0901, SNR50=0.651, SNR200=0.841, SNR500=0.957, SNR1000=1.015, SNR3000=1.063
+      g_e phase-mixed  : clean=2.3830, SNR50=0.787, SNR200=1.287, SNR500=1.710, SNR1000=1.973, SNR3000=2.223
+    3-axis C_par cleanly separates opposite sides of 0.500 in BOTH ion regimes by SNR>=200 (k=2) / SNR>=500 (k=3)  [PASS]
   Physical quasineutrality cutoff (k_perp lambda_De = 1, T_e~25 eV, b_e=0.4): k_perp*rho_e = 89.4  [PASS]
 
-[6] Non-Maxwellian Electron VDF Audit (Bi-Maxwellian, Core-Halo & Strahl, Halekas+21)
-  Stix bi-Maxwellian checks: firehose err=1.92e-04, electrostatic err=6.50e-11, GK-vs-VM max rel diff (12 pts)=2.46e-04  [PASS]
-  Linear free-mode overdamping & Argument-Principle count (fixed beta_e=0.4, tau=1):
-    Isotropic Maxwellian           : -g/w(de=1,re=1,2,3)=(0.4825,0.6635,1.0239,1.2442) | N(-g/w<0.5; k=1,3)=(0.00,-0.00)
-    Bi-Max A_e=0.70 (T_perp<T_par) : -g/w(de=1,re=1,2,3)=(0.4722,0.6749,1.0797,1.3259) | N(-g/w<0.5; k=1,3)=(0.00,0.00)
-    Bi-Max A_e=1.40 (T_perp>T_par) : -g/w(de=1,re=1,2,3)=(0.4877,0.6362,0.9526,1.1528) | N(-g/w<0.5; k=1,3)=(-0.00,0.00)
-    Core+Halo (95/5, Th/Tc=6)      : -g/w(de=1,re=1,2,3)=(0.4451,0.6060,0.9341,1.1521) | N(-g/w<0.5; k=1,3)=(-0.00,-0.00)
-    Core+Halo (90/10, Th/Tc=6)     : -g/w(de=1,re=1,2,3)=(0.4182,0.5625,0.8633,1.0805) | N(-g/w<0.5; k=1,3)=(-0.00,-0.00)
-    Core(A=.85)+Halo(A=1.15) 95/5  : -g/w(de=1,re=1,2,3)=(0.4375,0.6023,0.9393,1.1670) | N(-g/w<0.5; k=1,3)=(-0.00,0.00)
-  Core+Halo 95/5 linear KAW SNR=50 degeneracy check: alpha_2,B=-3.78 (k_re<2.00)  [PASS]
+[6] Non-Maxwellian Electron VDF Audit (Bi-Maxwellian, Core-Halo & Strahl; BOTH Ion Regimes)
+  Stix bi-Maxwellian/drifting checks: firehose err=1.92e-04, electrostatic err=6.50e-11, Full MAGNETIZED VM vs 2sp-GK (15 pts, k=1,2,3)=6.23e-05  [PASS]
+  All 10 near-Sun electron VDFs (fixed beta_e=0.4, tau=1) [2-species kinetic ions | unmag adiabatic ions]:
+    Isotropic Maxwellian           : 2sp=(0.4804,0.6614,0.9992,1.0000) ad=(0.4825,0.6635,1.0239,1.2442) | N_2sp(<0.5;1,3)=(0.00,-0.00)
+    Bi-Max A_e=0.70 (T_perp<T_par) : 2sp=(0.4706,0.6732,0.9996,1.0001) ad=(0.4722,0.6749,1.0797,1.3259) | N_2sp(<0.5;1,3)=(0.00,-0.00)
+    Bi-Max A_e=1.40 (T_perp>T_par) : 2sp=(0.4850,0.6339,0.9512,0.9999) ad=(0.4877,0.6362,0.9526,1.1528) | N_2sp(<0.5;1,3)=(0.00,0.00)
+    Core+Halo (95/5, Th/Tc=6)      : 2sp=(0.4429,0.6040,0.9327,0.9999) ad=(0.4451,0.6060,0.9341,1.1521) | N_2sp(<0.5;1,3)=(0.00,0.00)
+    Core+Halo (90/10, Th/Tc=6)     : 2sp=(0.4159,0.5604,0.8620,0.9997) ad=(0.4182,0.5625,0.8633,1.0805) | N_2sp(<0.5;1,3)=(-0.00,-0.00)
+    Core(A=.85)+Halo(A=1.15) 95/5  : 2sp=(0.4354,0.6004,0.9380,1.0000) ad=(0.4375,0.6023,0.9393,1.1670) | N_2sp(<0.5;1,3)=(-0.00,-0.00)
+    Nominal 3% @ +2.5vtc (+k_par)  : 2sp=(0.4710,0.6338,0.9803,1.0001) ad=(0.4737,0.6361,0.9817,1.2244) | N_2sp(<0.5;1,3)=(-0.00,0.00)
+    Nominal 3% @ +2.5vtc (-k_par)  : 2sp=(0.3908,0.5470,0.8475,0.9996) ad=(0.3926,0.5488,0.8487,1.0463) | N_2sp(<0.5;1,3)=(0.00,0.00)
+    Strong  4% @ +3.5vtc (+k_par)  : 2sp=(0.5002,0.6691,0.9992,1.0002) ad=(0.5032,0.6717,1.0447,1.3147) | N_2sp(<0.5;1,3)=(1.00,-0.00)
+    Strong  4% @ +3.5vtc (-k_par)  : 2sp=(0.3473,0.5065,0.7934,0.9763) ad=(0.3486,0.5081,0.7945,0.9771) | N_2sp(<0.5;1,3)=(-0.00,-0.00)
+    Strong-strahl k=1 beam root (2sp kinetic ions): xi=6.1266-2.9708i (-g/w=0.4849), (dn/dB)^2_n=0.0221, C_par=0.0133  [PASS]
+  Core+Halo 95/5 linear KAW (unmag ad-ion) SNR=50 check: alpha_2,B=-3.78 (k_re<2.00)  [PASS]
   Core+Halo GK field-eq residual: 1.52e-14; W_h-W_g err: 3.77e-15  [PASS]
   Conditional Core+Halo EEC susceptibility & Mondal SNR=50 slope (beta_e=0.40, tau=1):
     Single Maxwellian         : Gibbs(da=-1.210, a2B=-4.01, Cpar3=1.083, k2R50=0.6365 [asy=0.6400]) | g-wn(da=-0.807, a2B=-3.73, Cpar3=1.090)
     Core+Halo 95/5 (Th/Tc=6)  : Gibbs(da=-1.127, a2B=-3.95, Cpar3=1.116, k2R50=0.6251 [asy=0.6294]) | g-wn(da=-0.697, a2B=-3.65, Cpar3=1.127)
     Core+Halo 90/10 (Th/Tc=6) : Gibbs(da=-1.073, a2B=-3.92, Cpar3=1.150, k2R50=0.6194 [asy=0.6242]) | g-wn(da=-0.618, a2B=-3.59, Cpar3=1.168)
-  Drifting Core+Halo+Strahl (J_par=0, beta_e=0.40, tau=1, both +-k_par):
-    Nominal 3% @ +2.5vtc (+k_par)  : -g/w(de=1,re=1,2,3)=(0.4737,0.6361,0.9817,1.2244) | N(-g/w<0.5; k=1,3)=(-0.00,0.00)
-    Nominal 3% @ +2.5vtc (-k_par)  : -g/w(de=1,re=1,2,3)=(0.3926,0.5488,0.8487,1.0463) | N(-g/w<0.5; k=1,3)=(0.00,-0.00)
-    Strong  4% @ +3.5vtc (+k_par)  : -g/w(de=1,re=1,2,3)=(0.5032,0.6717,1.0447,1.3147) | N(-g/w<0.5; k=1,3)=(1.00,-0.00)
-    Strong  4% @ +3.5vtc (-k_par)  : -g/w(de=1,re=1,2,3)=(0.3486,0.5081,0.7945,0.9771) | N(-g/w<0.5; k=1,3)=(-0.00,0.00)
-    Drifting GK-vs-VM max rel diff (8 pts)=2.15e-04; strong-strahl k=1 beam root: xi=6.1265-2.9708i (-g/w=0.4849), (dn/dB)^2_n=0.0223, C_par=0.0132  [PASS]
 
 [7] Quantitative Taylor's Hypothesis Scaling Audit (EEC vs Whistler/Bernstein)
   EEC at k_perp*rho_e= 1.0: (dn/n)_k=6.55e-03, omega_nl/(k_perp V_rl)=0.0655 (scales as k^(-2/3))
@@ -146,6 +177,6 @@ VERIFICATION SUITE FOR PC-000756 (SUB-ELECTRON SOLAR-WIND TURBULENCE)
   EEC at k_perp*rho_e=30.0: (dn/n)_k=1.24e-04, omega_nl/(k_perp V_rl)=0.0068 (scales as k^(-2/3))
   Taylor's hypothesis improves monotonically deeper into EEC (vs Bernstein w/(kV)~4-17)  [PASS]
 
-==============================================================================
-ALL ASSERTIONS PASSED in 6.69 s.
-==============================================================================
+================================================================================
+ALL ASSERTIONS PASSED in 37.22 s.
+================================================================================

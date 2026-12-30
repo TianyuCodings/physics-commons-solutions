@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000744 (Revised Submission):
+Verification script for Physics Commons PC-000744 (Revision Round 2, Issue #11582):
 "Coexisting energy and enstrophy cascades in two-dimensional quantum turbulence"
 
 Self-contained, offline, deterministic, single-core serial execution (workers=1).
@@ -8,8 +8,8 @@ Uses Python 3 stdlib + numpy + scipy ONLY. Runs in under 5 minutes on 1 CPU core
 
 Reproduces every analytical identity, numerical simulation, budget audit,
 forcing-localization audit, Challenge #4548 check, convergence test, breakdown test,
-core-baroclinic stability bifurcation, and literature scaling bound in SOLUTION.md
-and CHANGES.md.
+core-baroclinic stability bifurcation, and transparent literature scaling consistency
+audit in SOLUTION.md, README.md, and CHANGES.md.
 """
 import os
 for _env in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -1284,12 +1284,52 @@ def verify_module_4():
         L_over_xi = n_ell * ell_over_xi
         return L_over_xi, ell_over_xi, N_v
 
-    # 1. Zero-free-parameter audit on Muller & Krstulovic (PRL 2024) GP-dir-M03:
-    ell_mk_ba = (0.036 * 2731.0) / np.sqrt(2.0)
-    M_mk_pred = pred_M(ell_mk_ba, S_iec=1.0, S_dec=12.0)
-    print(f"  [Lit-1] Muller & Krstulovic (2024) GP-dir-M03: ell/xi={ell_mk_ba:.1f}, S_DEC=12, S_IEC=1 "
-          f"=> predicted M={M_mk_pred:.3f} vs published M=0.290 (rel diff {abs(M_mk_pred-0.29)/0.29:.1%})")
-    assert abs(M_mk_pred - 0.29) / 0.29 < 0.08
+    # 1. Order-of-magnitude scaling consistency & sensitivity audit on Muller & Krstulovic (PRL 2024) GP-dir-M03
+    #    (Explicitly withdraws the prior hardcoded S_DEC=12 "zero-free-parameter 5.1%" prediction):
+    N_mk = 8192.0
+    xi_mk_over_dx = 1.5                            # SM Section II: xi_MK = 1.5 * dx, L = 2*pi
+    L_over_xi_mk = N_mk / xi_mk_over_dx            # 5461.33 (L/xi_BA = 3861.75)
+    L0_over_xi_mk = 2731.0                         # Table 1 => L0 = L/2 => k0 = 2 (box units dk = 2*pi/L = 1)
+    ell_over_L0 = 0.036                            # Table 1
+    LI_over_L0 = 1.7                               # Table 1 => k_I = k0 / 1.7 = 1.18
+    M_mk_pub = 0.290                               # SM Section II: initial Mach number M = 0.29
+    ell_over_xi_mk = ell_over_L0 * L0_over_xi_mk   # 98.32
+    ell_mk_ba = ell_over_xi_mk / np.sqrt(2.0)      # 69.52 (Bradley-Anderson units xi_BA = sqrt(2) * xi_MK)
+    L_over_ell_mk = L_over_xi_mk / ell_over_xi_mk  # 55.55 intervortex spacings per box side (2 / 0.036 = 55.56)
+    Nv_mk_est = L_over_ell_mk ** 2                 # ~3086 vortices
+    chi_nom = 0.5
+    k_star_mk_nom = chi_nom * L_over_ell_mk        # 27.77 in box units
+
+    S_dec_kf2 = k_star_mk_nom / 2.0                # 13.89 (upper edge k_f = k_0 = 2)
+    S_dec_kf15 = k_star_mk_nom / 1.5               # 18.52 (initial-band midpoint k_f = 1.5)
+    S_dec_kI = k_star_mk_nom / (2.0 / LI_over_L0)  # 23.61 (integral wavenumber k_I = k_0 / 1.7 = 1.18)
+    S_dec_kf1 = k_star_mk_nom / 1.0                # 27.77 (lower edge k_f = 1)
+    M_mk_kf2 = float(pred_M(ell_mk_ba, S_iec=1.0, S_dec=S_dec_kf2))
+    M_mk_kf15 = float(pred_M(ell_mk_ba, S_iec=1.0, S_dec=S_dec_kf15))
+    M_mk_kI = float(pred_M(ell_mk_ba, S_iec=1.0, S_dec=S_dec_kI))
+    M_mk_kf1 = float(pred_M(ell_mk_ba, S_iec=1.0, S_dec=S_dec_kf1))
+
+    # Inverting Eq. (23) at published M = 0.290 shows sensitivity to (k_f, chi_*):
+    S_dec_match = float(np.sqrt(1.0 + (M_mk_pub * ell_mk_ba / np.sqrt(np.pi)) ** 2))
+    chi_match_kf2 = S_dec_match * 2.0 / L_over_ell_mk
+    chi_match_kf1 = S_dec_match * 1.0 / L_over_ell_mk
+
+    print(f"  [Lit-1] Muller & Krstulovic (2024) GP-dir-M03 order-of-magnitude check (published M={M_mk_pub:.3f}):")
+    print(f"          Published scales: L/xi_MK={L_over_xi_mk:.2f} (L/xi_BA={L_over_xi_mk/np.sqrt(2.0):.2f}), "
+          f"ell/xi_BA={ell_mk_ba:.2f}, L/ell={L_over_ell_mk:.2f} (Nv~{Nv_mk_est:.0f})")
+    print(f"          With chi_*={chi_nom:.2f} (k_*={k_star_mk_nom:.2f} box units) across initial band k_f in [1, 2]:")
+    print(f"            k_f=2.0 (k_0):   S_DEC={S_dec_kf2:5.2f} => M_eq23={M_mk_kf2:.3f} ({M_mk_kf2/M_mk_pub:.2f}x pub)")
+    print(f"            k_f=1.5 (mid):   S_DEC={S_dec_kf15:5.2f} => M_eq23={M_mk_kf15:.3f} ({M_mk_kf15/M_mk_pub:.2f}x pub)")
+    print(f"            k_f=1.18 (k_I):  S_DEC={S_dec_kI:5.2f} => M_eq23={M_mk_kI:.3f} ({M_mk_kI/M_mk_pub:.2f}x pub)")
+    print(f"            k_f=1.0 (lower): S_DEC={S_dec_kf1:5.2f} => M_eq23={M_mk_kf1:.3f} ({M_mk_kf1/M_mk_pub:.2f}x pub)")
+    print(f"          Inverting Eq. (23) at M={M_mk_pub:.3f} gives S_DEC={S_dec_match:.2f}, "
+          f"i.e. chi_*={chi_match_kf2:.3f} (at k_f=2) or {chi_match_kf1:.3f} (at k_f=1).")
+    print(f"          => O(1) consistency (M=0.35-0.71 vs 0.29 across k_f in [1,2]); prior hardcoded S_DEC=12 5.1% claim withdrawn.")
+    assert 55.0 < L_over_ell_mk < 56.0
+    assert 13.5 < S_dec_kf2 < 14.5 and 27.0 < S_dec_kf1 < 28.5
+    assert 0.34 < M_mk_kf2 < 0.37 and 0.69 < M_mk_kf1 < 0.73
+    assert 1.0 < (M_mk_kf2 / M_mk_pub) < 3.0 and 1.0 < (M_mk_kf1 / M_mk_pub) < 3.0
+    assert 11.0 < S_dec_match < 12.0 and 0.38 < chi_match_kf2 < 0.45
 
     # 2. Hall-Vinen vs sound damping Goldilocks window check:
     C_Om = 1.6
@@ -1329,6 +1369,11 @@ def verify_module_4():
     assert req_table["Clean -2.7 slope (S_I=3, S_D=6.19)"][0] > 5.5e3
     assert req_table["Full decade crossover (S=10)"][0] > 8.0e4
     assert req_table["Full decade crossover (S=10)"][2] > 1.5e5
+    L_clean_c41, ell_clean_c41, N_clean_c41 = req_L_N(3.0, S_dec_clean, chi_star=chi_match_kf2)
+    print(f"    Sensitivity (chi_*={chi_match_kf2:.3f}, GP-dir-M03 k_f=2 match): "
+          f"Clean -2.7 slope => L/xi >= {L_clean_c41:7.1f}, ell/xi >= {ell_clean_c41:5.1f}, N_v >= {N_clean_c41:7.0f} "
+          f"(chi_*=0.5 is conservative)")
+    assert L_clean_c41 > req_table["Clean -2.7 slope (S_I=3, S_D=6.19)"][0]
     print("  Module 4 PASSED.\n")
 
 

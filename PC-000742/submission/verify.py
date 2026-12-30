@@ -10,7 +10,7 @@ Suites:
   1. Theorem 1 (Fixed-z 3D Horizontal KHM Identity for KE & APE, corrected T_div
      forms, exact Augier-Lindborg 2013 Eq. 23/35 equivalence, exact vertical-
      homogeneity equivalence to Deusebio, Augier & Lindborg 2014 Eqs. 1.7-1.8,
-     and Hankel flux <-> S_3 inversion) and Proposition 1 (Catalytic Doppler S_3).
+     and Hankel flux <-> S_3 inversion) and Proposition 1 (Mixed Catalytic Doppler S_3).
   2. Theorem 2 (Non-Hydrostatic Wave-Vortex Polarization Identity, corrected
      modal energy partitions & thermal-wind relation, normal-mode orthonormality,
      inviscid 3D Boussinesq conservation, 4-way triad conservation, IFRK4 convergence).
@@ -21,12 +21,20 @@ Suites:
   4. Direct 3D Pseudospectral Rotating Stratified Boussinesq PDE Simulations
      (48x48x32, N/f=32, strict cubic dealiasing) across Regimes A, B, C with both
      KE and APE Theorem 1 budgets, 4-way triad fluxes, and structure-function budgets.
-  5. Direct 3D Variable-N(z) Tropopause Boussinesq PDE Simulation (48x48x36,
-     N_UT=16 f0 -> N_LS=32 f0, zero free interior drag) verifying UT-to-LS flips.
-  6. Independent Audit of Archived Production Spectra (exp1_* at 48x48x32, 64x64x48,
-     96x96x48, 96x96x64 and exp2b_64x64x48): verifies strict dealiasing, conservation
-     residuals, live-vs-archived 48x48x32 match, and resolution dependence of slopes
-     on ONE common wavenumber window k in [5, 10] plus extended windows.
+  5. Live Long-Time 3D Variable-N(z) Tropopause Boussinesq PDE Simulation (48x48x36,
+     N_UT=16 f0 -> N_LS=32 f0, T_end=60.0 = 9.5 inertial periods, zero interior drag):
+     reproduces the round-1 start-up transient t in (7.2, 9.9], the reviewer's t=25.2
+     spin-up check t in (25.2, 27.9], and consecutive late-time windows (36.0, 48.0]
+     and (48.0, 60.0] demonstrating levelling off and reporting all k=5-10 slopes.
+  6. Independent Audit of Archived Production Runs:
+     - 10 homogeneous exp1_* runs (48x48x32, 64x64x48, 96x96x48, 96x96x64): strict
+       dealiasing, conservation, live Suite 4 match, common-window [5,10] + lattice-
+       normalized + extended slopes, triad shares, KE/APE Theorem 1 & S_3 budgets.
+     - 3 long-time tropopause runs: exp2b_48x48x36.json (T_end=120, 19.1 inertial
+       periods, live Suite 5 bit-for-bit match up to t=60 and stationarity across
+       (60,90] vs (90,120]), exp2b_48x48x36_seed177.json (independent seed check),
+       and exp2b_64x64x48.json (T_end=72, 11.5 inertial periods, stationarity across
+       (40,56] vs (56,72] with [5,10] and [6,14] slopes).
 """
 import json
 import os
@@ -87,6 +95,9 @@ class Boussinesq3D:
         self.kz = np.fft.rfftfreq(self.Nz, d=self.Lz/(2*np.pi*self.Nz))
         KX, KY, KZ = np.meshgrid(self.kx, self.ky, self.kz, indexing='ij')
         self.KX, self.KY, self.KZ = KX, KY, KZ
+        self.iKX = (-1j * KX).astype(np.complex128)
+        self.iKY = (-1j * KY).astype(np.complex128)
+        self.iKZ = (-1j * KZ).astype(np.complex128)
         self.KH2 = KX**2 + KY**2
         self.KH = np.sqrt(self.KH2)
         self.K2 = self.KH2 + KZ**2
@@ -117,6 +128,13 @@ class Boussinesq3D:
         if alpha_hypo > 0.0:
             low_mask = (self.K_qg > 0) & (self.K_qg <= k_hypo)
             self.D_rate = self.D_rate + alpha_hypo * low_mask
+
+        # Preallocated FFT work buffers and integrating-factor caches (algebraically identical)
+        self._buf_k4 = np.empty((4,) + KX.shape, dtype=np.complex128)
+        self._buf_p9 = np.empty((9, self.Nx, self.Ny, self.Nz), dtype=np.float64)
+        self._buf_p13 = np.empty((13, self.Nx, self.Ny, self.Nz), dtype=np.float64)
+        self._exp_cache_rk2 = None
+        self._exp_cache_rk4 = None
 
     def _build_basis(self):
         KX, KY, KZ = self.KX, self.KY, self.KZ
@@ -182,33 +200,66 @@ class Boussinesq3D:
         return self.ifft(uk), self.ifft(vk), self.ifft(wk), self.ifft(bk)
 
     def nonlinear_ch(self, phi1, phi2, phi3, extra_N2_phys=None, extra_force_phys=None):
-        uk, vk, wk, bk = self.ch_to_uvwb_k(phi1, phi2, phi3)
-        u = self.ifft(uk); v = self.ifft(vk); w = self.ifft(wk); b = self.ifft(bk)
-        uu_k = self.fft(u*u); uv_k = self.fft(u*v); uw_k = self.fft(u*w)
-        vv_k = self.fft(v*v); vw_k = self.fft(v*w); ww_k = self.fft(w*w)
-        ub_k = self.fft(u*b); vb_k = self.fft(v*b); wb_k = self.fft(w*b)
+        self._buf_k4[0] = phi1 * self.e1x + phi2 * self.e2x
+        self._buf_k4[1] = phi1 * self.e1y + phi2 * self.e2y
+        self._buf_k4[2] = phi2 * self.e2z
+        self._buf_k4[3] = self.N0 * phi3
+        uvwb = irfftn(self._buf_k4, s=(self.Nx, self.Ny, self.Nz), axes=(1, 2, 3), workers=self.workers)
+        u, v, w, b = uvwb[0], uvwb[1], uvwb[2], uvwb[3]
 
-        nu_x = -1j * (self.KX * uu_k + self.KY * uv_k + self.KZ * uw_k)
-        nu_y = -1j * (self.KX * uv_k + self.KY * vv_k + self.KZ * vw_k)
-        nu_z = -1j * (self.KX * uw_k + self.KY * vw_k + self.KZ * ww_k)
-        nb   = -1j * (self.KX * ub_k + self.KY * vb_k + self.KZ * wb_k)
-
-        if extra_N2_phys is not None:
-            nb = nb - self.fft(extra_N2_phys * w)
-        if extra_force_phys is not None:
-            fx, fy, fz, fb = extra_force_phys(u, v, w, b)
-            if fx is not None: nu_x = nu_x + self.fft(fx)
-            if fy is not None: nu_y = nu_y + self.fft(fy)
-            if fz is not None: nu_z = nu_z + self.fft(fz)
-            if fb is not None: nb   = nb   + self.fft(fb)
+        if extra_N2_phys is None and extra_force_phys is None:
+            bp = self._buf_p9
+            np.multiply(u, u, out=bp[0]); np.multiply(u, v, out=bp[1]); np.multiply(u, w, out=bp[2])
+            np.multiply(v, v, out=bp[3]); np.multiply(v, w, out=bp[4]); np.multiply(w, w, out=bp[5])
+            np.multiply(u, b, out=bp[6]); np.multiply(v, b, out=bp[7]); np.multiply(w, b, out=bp[8])
+            pk = rfftn(bp, axes=(1, 2, 3), workers=self.workers)
+            nu_x = self.iKX * pk[0] + self.iKY * pk[1] + self.iKZ * pk[2]
+            nu_y = self.iKX * pk[1] + self.iKY * pk[3] + self.iKZ * pk[4]
+            nu_z = self.iKX * pk[2] + self.iKY * pk[4] + self.iKZ * pk[5]
+            nb   = self.iKX * pk[6] + self.iKY * pk[7] + self.iKZ * pk[8]
+        else:
+            fx = fy = fz = fb = None
+            if extra_force_phys is not None:
+                fx, fy, fz, fb = extra_force_phys(u, v, w, b)
+            bp = self._buf_p13
+            np.multiply(u, u, out=bp[0]); np.multiply(u, v, out=bp[1]); np.multiply(u, w, out=bp[2])
+            np.multiply(v, v, out=bp[3]); np.multiply(v, w, out=bp[4]); np.multiply(w, w, out=bp[5])
+            np.multiply(u, b, out=bp[6]); np.multiply(v, b, out=bp[7]); np.multiply(w, b, out=bp[8])
+            idx = 9
+            ix_fx = ix_fy = ix_fz = ix_fb = -1
+            if fx is not None:
+                bp[idx] = fx; ix_fx = idx; idx += 1
+            if fy is not None:
+                bp[idx] = fy; ix_fy = idx; idx += 1
+            if fz is not None:
+                bp[idx] = fz; ix_fz = idx; idx += 1
+            if extra_N2_phys is not None and fb is not None:
+                bp[idx] = fb - extra_N2_phys * w; ix_fb = idx; idx += 1
+            elif extra_N2_phys is not None:
+                bp[idx] = -extra_N2_phys * w; ix_fb = idx; idx += 1
+            elif fb is not None:
+                bp[idx] = fb; ix_fb = idx; idx += 1
+            pk = rfftn(bp[:idx], axes=(1, 2, 3), workers=self.workers)
+            nu_x = self.iKX * pk[0] + self.iKY * pk[1] + self.iKZ * pk[2]
+            nu_y = self.iKX * pk[1] + self.iKY * pk[3] + self.iKZ * pk[4]
+            nu_z = self.iKX * pk[2] + self.iKY * pk[4] + self.iKZ * pk[5]
+            nb   = self.iKX * pk[6] + self.iKY * pk[7] + self.iKZ * pk[8]
+            if ix_fx >= 0: nu_x = nu_x + pk[ix_fx]
+            if ix_fy >= 0: nu_y = nu_y + pk[ix_fy]
+            if ix_fz >= 0: nu_z = nu_z + pk[ix_fz]
+            if ix_fb >= 0: nb   = nb   + pk[ix_fb]
 
         n1, n2, n3 = self.uvwb_k_to_ch(nu_x, nu_y, nu_z, nb)
         return n1 * self.dealias, n2 * self.dealias, n3 * self.dealias
 
     def step_ifrk2(self, G, Wp, Wm, dt, force_modes=None, extra_N2_phys=None, extra_force_phys=None):
-        ef_G = np.exp(-dt * self.D_rate)
-        ef_p = ef_G * np.exp(-1j * dt * self.omega)
-        ef_m = ef_G * np.exp(+1j * dt * self.omega)
+        if self._exp_cache_rk2 is None or self._exp_cache_rk2[0] != dt:
+            ef_G = np.exp(-dt * self.D_rate)
+            ef_p = ef_G * np.exp(-1j * dt * self.omega)
+            ef_m = ef_G * np.exp(+1j * dt * self.omega)
+            self._exp_cache_rk2 = (dt, ef_G, ef_p, ef_m)
+        else:
+            _, ef_G, ef_p, ef_m = self._exp_cache_rk2
 
         def nl_modes(g, wp, wm):
             p1, p2, p3 = self.modes_to_ch(g, wp, wm)
@@ -227,10 +278,14 @@ class Boussinesq3D:
                 (ef_m * Wm + 0.5*dt*(ef_m*k1m + k2m)) * self.dealias)
 
     def step_ifrk4(self, G, Wp, Wm, dt, force_modes=None, extra_N2_phys=None, extra_force_phys=None):
-        eh_G = np.exp(-0.5 * dt * self.D_rate)
-        eh_p = eh_G * np.exp(-0.5j * dt * self.omega)
-        eh_m = eh_G * np.exp(+0.5j * dt * self.omega)
-        ef_G = eh_G * eh_G; ef_p = eh_p * eh_p; ef_m = eh_m * eh_m
+        if self._exp_cache_rk4 is None or self._exp_cache_rk4[0] != dt:
+            eh_G = np.exp(-0.5 * dt * self.D_rate)
+            eh_p = eh_G * np.exp(-0.5j * dt * self.omega)
+            eh_m = eh_G * np.exp(+0.5j * dt * self.omega)
+            ef_G = eh_G * eh_G; ef_p = eh_p * eh_p; ef_m = eh_m * eh_m
+            self._exp_cache_rk4 = (dt, eh_G, eh_p, eh_m, ef_G, ef_p, ef_m)
+        else:
+            _, eh_G, eh_p, eh_m, ef_G, ef_p, ef_m = self._exp_cache_rk4
 
         def nl_modes(g, wp, wm):
             p1, p2, p3 = self.modes_to_ch(g, wp, wm)
@@ -565,8 +620,6 @@ def run_suite_1():
     TK_k = TK_hor_k + TK_vert_k
 
     # Verify exact equivalence with Augier-Lindborg (2013) Eq. (23)/(35)
-    # Note: kz <= 5 => 2*5 = 10 < Nz/2 = 12, so w*u and conj(u)*w*u have kz <= 10 (exact z-derivative)
-    # Wait: conj(u)*w*u is cubic in z: 3*5 = 15 > 12! Use kz_c=3 for exact z-derivative of Fz_k:
     Ax3, Ay3, Az3 = rand_band(5, 3), rand_band(5, 3), rand_band(5, 3)
     Axk3, Ayk3, Azk3 = np.fft.fftn(Ax3), np.fft.fftn(Ay3), np.fft.fftn(Az3)
     uk3 = 1j*(KY*Azk3 - KZ*Ayk3); vk3 = 1j*(KZ*Axk3 - KX*Azk3); wk3 = 1j*(KX*Ayk3 - KY*Axk3)
@@ -596,14 +649,11 @@ def run_suite_1():
     KX2, KY2 = np.meshgrid(kx, ky, indexing='ij')
     divV_q = 0.25 * np.fft.ifft2(1j*KX2*np.fft.fft2(Vx) + 1j*KY2*np.fft.fft2(Vy)).real
 
-    # Three algebraically identical forms of T_div (with corrected sign in Form 1!):
-    # Form 0 (expanded): (1/4)<d |u_h'|^2 + d' |u_h|^2 - (d+d')(u_h . u_h')>
+    # Three algebraically identical forms of T_div
     T_div_r = 0.25 * (corr(u2_sq, d2) + corr(d2, u2_sq) - corr(d2*u2, u2) - corr(d2*v2, v2)
                       - corr(u2, d2*u2) - corr(v2, d2*v2))
-    # Form 1 (corrected!): (1/4)<d u_h' . delta u_h - d' u_h . delta u_h>
     T_div_form1 = 0.25 * ((corr(d2, u2_sq) - corr(d2*u2, u2) - corr(d2*v2, v2))
                           - (corr(u2, d2*u2) + corr(v2, d2*v2) - corr(u2_sq, d2)))
-    # Form 2: (1/8)<(d+d')|delta u_h|^2 - delta d * delta(|u_h|^2)>
     term1 = (corr(d2*u2_sq, ones) + corr(d2, u2_sq) - 2*corr(d2*u2, u2) - 2*corr(d2*v2, v2)
              + corr(u2_sq, d2) + corr(ones, d2*u2_sq) - 2*corr(u2, d2*u2) - 2*corr(v2, d2*v2))
     term2 = corr(ones, d2*u2_sq) - corr(u2_sq, d2) - corr(d2, u2_sq) + corr(d2*u2_sq, ones)
@@ -633,8 +683,7 @@ def run_suite_1():
     TA_vert_r = (0.25/N_buoy**2)*(corr(b2, w2*bz2) - corr(bz2, w2*b2) - corr(w2*b2, bz2) + corr(w2*bz2, b2))
     err_A = np.max(np.abs(if2(TA_k) - (divVA_q - TA_div_r - TA_vert_r)))
 
-    # NEW (Reviewer Point 1): Exact vertical-homogeneity equivalence to Deusebio, Augier & Lindborg (2014) Eq. (1.7)-(1.8):
-    # Vertically averaged T_div + T_vert == -(1/4) d/dr_z <dw |du_h|^2>|_{rz=0} (and APE analog)!
+    # Exact vertical-homogeneity equivalence to Deusebio, Augier & Lindborg (2014) Eq. (1.7)-(1.8)
     u_sq = u**2 + v**2; ones3 = np.ones_like(u)
     T_div_3d = 0.25 * (corr3(u_sq, d) + corr3(d, u_sq) - corr3(d*u, u) - corr3(d*v, v)
                        - corr3(u, d*u) - corr3(v, d*v))
@@ -653,7 +702,7 @@ def run_suite_1():
     dVAz_drz = np.fft.ifftn(1j * KZ * np.fft.fftn(VAz_3d)).real
     err_DAL14_A = float(np.max(np.abs((TA_div_3d[:,:,0] + TA_vert_3d[:,:,0]) - (-0.25 * dVAz_drz[:,:,0]))))
 
-    # Proposition 1: Exact Catalytic Doppler S_3 identity (horizontally non-divergent u_R advecting divergent u_W, b_W)
+    # Proposition 1: Exact Mixed Catalytic Doppler S_3 identity (horizontally non-divergent u_R advecting divergent u_W, b_W)
     psi_k = np.fft.fft2(rng.standard_normal((Nx, Ny))) * (np.abs(KX2) <= 5) * (np.abs(KY2) <= 5)
     uR = np.fft.ifft2(-1j*KY2*psi_k).real; vR = np.fft.ifft2(1j*KX2*psi_k).real
     TK_dop_k = -np.real(np.conj(u2k)*f2(uR*ux2 + vR*uy2) + np.conj(v2k)*f2(uR*vx2 + vR*vy2))
@@ -688,7 +737,7 @@ def run_suite_1():
     print(f"  T_div three-form consistency (corrected Form 1 & Form 2): err_f1={err_div_f1:.2e}, err_f2={err_div_f2:.2e}")
     print(f"  Theorem 1 APE: err_A={err_A:.2e}")
     print(f"  Deusebio-Augier-Lindborg (2014) Eq. (1.7)-(1.8) vertical-homogeneity identity: err_KE={err_DAL14_K:.2e}, err_APE={err_DAL14_A:.2e}")
-    print(f"  Proposition 1 (Catalytic Doppler S_3): err_K={err_dop_K:.2e}, err_P={err_dop_P:.2e}")
+    print(f"  Proposition 1 (Mixed Catalytic Doppler S_3): err_K={err_dop_K:.2e}, err_P={err_dop_P:.2e}")
     print(f"  Continuous Hankel Inversion: err_S3={err_hankel_S3:.2e}, err_div={err_hankel_div:.2e}")
 
     assert abs(np.sum(TK_hor_k)) < 1e-16 and abs(np.sum(TK_vert_k)) < 1e-16
@@ -718,7 +767,6 @@ def run_suite_2():
     G0 *= sc; Wp0 *= sc; Wm0 *= sc
     _, _, E0 = sim.total_energies(G0, Wp0, Wm0)
 
-    # 1. Exact normal-mode orthonormality (round-trip & Parseval)
     q1, q2, q3 = sim.modes_to_ch(G0, Wp0, Wm0)
     G_rt, Wp_rt, Wm_rt = sim.ch_to_modes(q1, q2, q3)
     norm_modes = max(np.max(np.abs(G0)), np.max(np.abs(Wp0)), np.max(np.abs(Wm0)))
@@ -726,7 +774,6 @@ def run_suite_2():
     E_ch = float(0.5 * np.sum(sim.w_rfft * (np.abs(q1)**2 + np.abs(q2)**2 + np.abs(q3)**2)))
     parseval_err = abs(E_ch - E0)
 
-    # 2. Verify corrected geostrophic thermal wind b_G = +(f0*kz/kh)*phi1_G
     zero = np.zeros_like(G0)
     p1G, _, p3G = sim.modes_to_ch(G0, zero, zero)
     _, _, _, bGk = sim.ch_to_uvwb_k(p1G, zero, p3G)
@@ -734,7 +781,6 @@ def run_suite_2():
     bG_tw = np.where(mask_kh, (sim.f0 * sim.KZ / np.where(mask_kh, sim.KH, 1.0)) * p1G, 0.0)
     tw_err = float(np.max(np.abs((bGk - bG_tw) * mask_kh))) / float(np.max(np.abs(bGk * mask_kh)))
 
-    # 3. Exact non-hydrostatic BCF14 identity & corrected 1/4 modal energy formulas on pure W+ branch
     uWk, vWk, wWk, bWk = sim.modes_to_uvwb_k(zero, Wp0, zero)
     zeta_W = 1j * (sim.KX * vWk - sim.KY * uWk)
     q_W = 1j * sim.KZ * sim.f0 * bWk + (sim.N0**2) * zeta_W
@@ -744,7 +790,6 @@ def run_suite_2():
     eDW = 0.5 * (np.abs(p2W*sim.e2x)**2 + np.abs(p2W*sim.e2y)**2) * mask_kh
     ewW = 0.5 * np.abs(wWk)**2 * mask_kh
     ePW = 0.5 * np.abs(p3W)**2 * mask_kh
-    # Exact formulas with 1/4 factor:
     Wsq = np.abs(Wp0)**2
     K2_s = np.where(mask_kh, sim.K2, 1.0)
     w2_s = np.where(mask_kh, sim.omega**2, 1.0)
@@ -757,12 +802,10 @@ def run_suite_2():
     sum_err = float(np.max(np.abs((eRW + eDW + ewW + ePW) - 0.5*Wsq*mask_kh))) / float(np.max(0.5*Wsq))
     bcf_err = float(np.max(np.abs((eDW - eRW) - (ePW - ewW)))) / float(np.max(ePW))
 
-    # 4. Instantaneous nonlinear dE/dt == 0 and 4-way triad conservation
     n1, n2, n3 = sim.nonlinear_ch(q1, q2, q3)
     dEdt_nl = float(np.sum(sim.w_rfft * np.real(np.conj(q1)*n1 + np.conj(q2)*n2 + np.conj(q3)*n3)))
     _, _, triad_sums = sim.triad_fluxes(G0, Wp0, Wm0)
 
-    # 5. IFRK4 inviscid energy convergence at N/f = 100
     dEs = []
     for dt in (0.008, 0.004, 0.002, 0.001):
         G, Wp, Wm = G0.copy(), Wp0.copy(), Wm0.copy()
@@ -841,7 +884,6 @@ def exact_ksv_diffusivity(omega_over_f, U_rms, f=1e-4, N=2e-2, L_syn=3000e3):
 
 def run_suite_3():
     print("=== SUITE 3: Theorem 3 (Weak-Doppler Vertical Diffusion PDE) & Earth UTLS Breakdown Audit ===")
-    # 1. Exact analytical PDE residual via Bessel recurrence
     k0, tau0 = 2.0, 0.08
     k_arr = np.linspace(0.5, 10.0, 50)
     s = 1.0/k_arr; s0 = 1.0/k0
@@ -853,7 +895,6 @@ def run_suite_3():
     d2l_ds2 = -1.0/(2.0*tau0) + ((s0/(2.0*tau0))**2)*dR_dx
     pde_err = float(np.max(np.abs(dl_dtau - (d2l_ds2 + dl_ds**2 - (3.0/s)*dl_ds)) / np.abs(dl_dtau)))
 
-    # 2. Exact flux-deposition law vs quadrature
     max_dep_err = 0.0
     for tau in (0.01, 0.05, 0.2, 1.0, 5.0):
         val, _ = quad(lambda ss: G_bessel_exact(1.0/ss, k0, tau)/(ss**2), 0.0, np.inf, limit=200)
@@ -861,7 +902,6 @@ def run_suite_3():
         exact_surv = 1.0 - (1.0 + xx)*np.exp(-xx)
         max_dep_err = max(max_dep_err, abs(val - exact_surv))
 
-    # 3. Exact Kummer 1F1 broadband convolution vs quadrature
     max_kum_err = 0.0
     for p in (1.0, 5.0/3.0, 2.0, 3.0):
         for xi in (0.2, 0.5, 1.0, 2.0, 5.0):
@@ -870,7 +910,6 @@ def run_suite_3():
             max_kum_err = max(max_kum_err, abs(val / (k**(-(p+1))) - R_powerlaw_exact(xi, p)))
     err_p2_eigen = float(np.max(np.abs(R_powerlaw_exact(np.linspace(0.1, 10.0, 40), p=2.0) - 1.0)))
 
-    # 4. Direct Crank-Nicolson PDE O(ds^2) convergence + Green packet match
     p = 5.0 / 3.0; tau_t = 0.25
     cn_errs = []
     for Ns in (601, 1201, 2401):
@@ -889,7 +928,6 @@ def run_suite_3():
     u_fin_ana = np.where(sg > 0, sg * G_bessel_exact(1.0/s_safe, 0.5, 0.21), 0.0)
     err_green_cn = float(np.max(np.abs(u_fin_num - u_fin_ana)) / np.max(np.abs(u_fin_ana)))
 
-    # 5. Valid weak-Doppler benchmark (deep weak-eddy oceanic-like layer: Ro = 0.016, omega = 1.2f)
     f_oc, N_oc, L_oc, U_oc, H_oc = 1e-4, 3e-3, 200e3, 0.05, 2000.0
     _, Qh_oc, Cgh_oc = exact_ksv_diffusivity(1.2, U_oc, f=f_oc, N=N_oc, L_syn=L_oc)
     tau_oc = (Qh_oc / Cgh_oc) * H_oc
@@ -898,8 +936,6 @@ def run_suite_3():
     k_over_K_oc = k_sc_oc / (2*np.pi / L_oc)
     Qk_oc = Qh_oc * k_sc_oc / (1.2 * f_oc)
 
-    # 6. Quantitative breakdown audit for Earth midlatitude UTLS (Reviewer Point 2):
-    # U_rms = 10-15 m/s, f = 1e-4 s^-1, N_LS = 0.02 s^-1, L_syn = 3000 km, H_eff = 2.0 km (U ~ exp(-z/4km))
     f = 1e-4; N_LS = 0.02; L_syn = 3000e3; H_eff = 2000.0; H_rho = 7000.0
     _, Qh2_10, Cgh2_10 = exact_ksv_diffusivity(2.0, 10.0, f=f, N=N_LS, L_syn=L_syn)
     _, Qh2_15, Cgh2_15 = exact_ksv_diffusivity(2.0, 15.0, f=f, N=N_LS, L_syn=L_syn)
@@ -913,7 +949,6 @@ def run_suite_3():
     Uk_500_15 = 15.0 * (2*np.pi / 500e3) / (2.0 * f)
     Uk_sc_2_10 = 10.0 * (2*np.pi / (lam_sc_2_10 * 1e3)) / (2.0 * f)
     Uk_sc_2_15 = 15.0 * (2*np.pi / (lam_sc_2_15 * 1e3)) / (2.0 * f)
-    # Elementary linear tropopause scales (independent of KSV diffusion):
     H_G_300 = (f / (N_LS * (2*np.pi / 300e3))) / 1e3
     T_trop = 4.0 * 2.0 / (1.0 + 2.0)**2
     amp_LS_3km = (T_trop * 2.0) * np.exp(3000.0 / H_rho)
@@ -929,9 +964,7 @@ def run_suite_3():
 
     assert pde_err < 1e-13 and max_dep_err < 1e-11 and max_kum_err < 1e-10 and err_p2_eigen < 1e-14
     assert all(3.8 < r < 4.2 for r in cn_ratios) and err_green_cn < 1e-4
-    # Assert valid benchmark satisfies all three KSV asymptotic criteria simultaneously:
     assert Uk_sc_oc < 0.25 and k_over_K_oc > 10.0 and Qk_oc < 0.01
-    # Assert Earth UTLS breakdown audit:
     assert Uk_200_10 > 1.5 and Uk_200_15 > 2.3 and Uk_500_10 > 0.6 and Uk_500_15 > 0.9
     assert abs(Uk_sc_2_10 - Uk_sc_2_15) < 1e-12 and Uk_sc_2_10 > 1.1
     print("  [PASS] Suite 3 passed!\n", flush=True)
@@ -954,7 +987,8 @@ def _rand_forcing(sim, rng, mask, target_power, dt, mode='G'):
         return z, z, z
     u = rng.standard_normal((sim.Nx, sim.Ny, sim.Nz)); v = rng.standard_normal((sim.Nx, sim.Ny, sim.Nz))
     w = rng.standard_normal((sim.Nx, sim.Ny, sim.Nz)); b = rng.standard_normal((sim.Nx, sim.Ny, sim.Nz))
-    p1, p2, p3 = sim.uvwb_k_to_ch(sim.fft(u), sim.fft(v), sim.fft(w), sim.fft(b))
+    fk = rfftn(np.stack((u, v, w, b), axis=0), axes=(1, 2, 3), workers=sim.workers)
+    p1, p2, p3 = sim.uvwb_k_to_ch(fk[0], fk[1], fk[2], fk[3])
     fG, fWp, fWm = sim.ch_to_modes(p1, p2, p3)
     zero = np.zeros_like(fG)
     if mode == 'G':
@@ -974,12 +1008,17 @@ def fit_slope(ks, E, k1, k2):
     m = (ks >= k1) & (ks <= k2) & (E > 0)
     return float(np.polyfit(np.log(ks[m]), np.log(E[m]), 1)[0])
 
+def lattice_shell_counts(Nx, ks):
+    kx = np.fft.fftfreq(Nx, d=1.0/Nx)
+    KX, KY = np.meshgrid(kx, kx, indexing='ij')
+    bins = np.rint(np.sqrt(KX**2 + KY**2)).astype(int)
+    return np.array([np.sum(bins == int(k)) for k in ks], dtype=float)
+
 def run_homogeneous_simulation(regime_key, Nx=48, Nz=32, dt=None, n_samples=10, workers=1):
     base = REGIME_BASE_CFGS[regime_key]
     f0, N0 = 1.0, 32.0
     kmax = (Nx - 1) // 3
     kzmax = (Nz - 1) // 3
-    # Hyperviscosity scales so dissipation stays pinned to grid cutoff (kmax, kzmax)
     nu0_h = base['nu0'] * (kmax / 15.0)**(2.0 / 3.0)
     nu0_z = base['nu0'] * (kzmax / 10.0)**(2.0 / 3.0)
     nu_h = nu0_h / (kmax**8)
@@ -1055,7 +1094,6 @@ def run_homogeneous_simulation(regime_key, Nx=48, Nz=32, dt=None, n_samples=10, 
         if isinstance(khm_acc[k], np.ndarray) and k not in ('rs', 'ks'):
             khm_acc[k] /= n_samp
 
-    # Compute standard summary metrics on the COMMON window k in [5, 10] (fluxes on [5, 9])
     im = (ks >= 5) & (ks <= 9)
     slopes_5_10 = {name: fit_slope(ks, spec_acc[name], 5, 10) for name in ('EG', 'EW', 'ER', 'ED', 'EP', 'EK')}
     slopes_ext = {}
@@ -1080,7 +1118,6 @@ def run_homogeneous_simulation(regime_key, Nx=48, Nz=32, dt=None, n_samples=10, 
     dPi_A_div_m = float(np.mean(khm_acc['dPi_A_div'][im]))
     dPi_A_vert_m = float(np.mean(khm_acc['dPi_A_vert'][im]))
 
-    # Evaluate S3/r at lag index corresponding to physical separation r ~ 0.26 (2*dx on 48, 3*dx on 64, 4*dx on 96)
     r_target = 2.0 * (2*np.pi / 48.0)
     ir = int(np.argmin(np.abs(khm_acc['rs'] - r_target)))
     r_eval = float(khm_acc['rs'][ir])
@@ -1136,7 +1173,19 @@ def run_homogeneous_simulation(regime_key, Nx=48, Nz=32, dt=None, n_samples=10, 
     }
 
 
-def run_tropopause_simulation(Nx=48, Nz=36, dt=0.018, n_spin=400, n_avg=150, sample_every=25, workers=1, seed=77):
+# =============================================================================
+# Variable-N(z) Tropopause 3D Simulation Runner (Windowed Stationarity Diagnostics)
+# =============================================================================
+def run_tropopause_simulation(Nx=48, Nz=36, dt=0.018, T_end=60.0, sample_dt=0.45,
+                              windows=None, workers=1, seed=77, ts_stride_steps=50):
+    """
+    Direct 3D non-hydrostatic rotating stratified Boussinesq tropopause simulation
+    with smooth N_UT=16 f0 -> N_LS=32 f0 stratification jump at z/L_z = 0.50,
+    tropospheric-only forcing in z/L_z in [0.18, 0.42], sponges only near boundaries,
+    and zero free interior drag. Evaluates full slab spectra, vertical pressure-flux
+    convergence, rotational/total fluxes, and fixed-z Theorem 1 KHM budgets across
+    multiple time windows to verify equilibration vs. start-up transient behavior.
+    """
     t0 = time.time()
     f0 = 1.0; N_UT = 16.0; N_LS = 32.0
     N0 = float(np.sqrt(0.5 * (N_UT**2 + N_LS**2)))
@@ -1168,6 +1217,7 @@ def run_tropopause_simulation(Nx=48, Nz=36, dt=0.018, n_spin=400, n_avg=150, sam
     inv_kh2_sq = inv_kh2**2
     mask_syn = (KH2 >= 1.8) & (KH2 <= 3.3); mask_wav = (KH2 >= 2.8) & (KH2 <= 5.5)
     amp_rot = 0.22; amp_div = 0.055
+    k_f_UT = 0.5 * (1.8 + 3.3)
 
     def make_forcing():
         z_r = W_trop * (0.75 + 0.25*np.sin(2*np.pi*(z_frac - 0.16)/0.28))
@@ -1193,44 +1243,98 @@ def run_tropopause_simulation(Nx=48, Nz=36, dt=0.018, n_spin=400, n_avg=150, sam
         K2_s = np.where(sim.K2 > 0, sim.K2, 1.0)
         return np.where(sim.K2 > 0, -div_r / K2_s, 0.0) * sim.dealias
 
+    if windows is None:
+        windows = [(7.2, 9.9), (25.2, 27.9), (36.0, 48.0), (48.0, 60.0), (36.0, 60.0)]
+
     G = np.zeros(sim.KX.shape, dtype=complex); Wp = np.zeros_like(G); Wm = np.zeros_like(G)
     kmax_h = sim.kmax_int; ks = np.arange(1, kmax_h + 1)
     kbins = np.rint(KH2 * (Lx / (2*np.pi))).astype(int)
-    ER_kz = np.zeros((kmax_h, Nz)); ED_kz = np.zeros((kmax_h, Nz)); EP_kz = np.zeros((kmax_h, Nz))
-    PiK_kz = np.zeros((kmax_h, Nz)); PiR_kz = np.zeros((kmax_h, Nz))
-    Fp_kz = np.zeros((kmax_h, Nz)); dFp_conv_kz = np.zeros((kmax_h, Nz))
+    slabs_idx = {
+        'UT': np.where((z_frac >= 0.24) & (z_frac <= 0.40))[0],
+        'TP': np.where((z_frac >= 0.47) & (z_frac <= 0.56))[0],
+        'LS': np.where((z_frac >= 0.60) & (z_frac <= 0.78))[0],
+    }
     iz_UT = [int(0.25*Nz), int(0.30*Nz), int(0.36*Nz)]
     iz_LS = [int(0.61*Nz), int(0.69*Nz), int(0.75*Nz)]
-    thm1_err_UT = 0.0; thm1_err_LS = 0.0
-    PiK_UT_khm = 0.0; PiS3_UT_khm = 0.0; n_samp = 0
+    im = (ks >= 5) & (ks <= 10)
+    dx = Lx / Nx
 
-    for step in range(1, n_spin + n_avg + 1):
+    n_total = int(round(T_end / dt))
+    sample_every = int(round(sample_dt / dt))
+
+    # Per-window accumulators
+    win_acc = []
+    for (t1, t2) in windows:
+        win_acc.append({
+            't1': float(t1), 't2': float(t2), 'label': f"{t1:.1f}_{t2:.1f}",
+            'n_samp': 0,
+            'ER_kz': np.zeros((kmax_h, Nz)), 'ED_kz': np.zeros((kmax_h, Nz)), 'EP_kz': np.zeros((kmax_h, Nz)),
+            'PiK_kz': np.zeros((kmax_h, Nz)), 'PiR_kz': np.zeros((kmax_h, Nz)),
+            'Fp_kz': np.zeros((kmax_h, Nz)), 'dFp_conv_kz': np.zeros((kmax_h, Nz)),
+            'PiK_UT_khm': 0.0, 'PiS3_UT_khm': 0.0, 'dPi_div_UT_khm': 0.0, 'dPi_vert_UT_khm': 0.0,
+            'thm1_err_UT': 0.0, 'thm1_err_LS': 0.0,
+        })
+
+    ts = {'t': [], 'cfl': [], 'UT_KE_tot': [], 'UT_KE_5_10': [], 'TP_KE_tot': [], 'LS_KE_tot': [], 'LS_KE_5_10': []}
+    max_cfl = 0.0
+    global_thm1_UT = 0.0
+    global_thm1_LS = 0.0
+
+    for step in range(1, n_total + 1):
         fx_s, fy_s = make_forcing()
         def extra_f(u, v, w, b):
             return (fx_s - gamma_z*u, fy_s - gamma_z*v, -gamma_z*w, -gamma_z*b)
         G, Wp, Wm = sim.step_ifrk4(G, Wp, Wm, dt, extra_N2_phys=extra_N2, extra_force_phys=extra_f)
 
-        if step > n_spin and (step - n_spin) % sample_every == 0:
-            uk3, vk3, wk3, bk3 = sim.modes_to_uvwb_k(G, Wp, Wm)
-            u = sim.ifft(uk3); v = sim.ifft(vk3); w = sim.ifft(wk3); b = sim.ifft(bk3)
+        t_now = step * dt
+        active_wins = []
+        if step % sample_every == 0:
+            for wa in win_acc:
+                if (t_now > wa['t1'] + 1e-9) and (t_now <= wa['t2'] + 1e-9):
+                    active_wins.append(wa)
+        record_ts = (step % ts_stride_steps == 0)
+
+        if not active_wins and not record_ts:
+            continue
+
+        uk3, vk3, wk3, bk3 = sim.modes_to_uvwb_k(G, Wp, Wm)
+        u = sim.ifft(uk3); v = sim.ifft(vk3); w = sim.ifft(wk3); b = sim.ifft(bk3)
+        cfl = float(np.max(np.abs(u) + np.abs(v)) * dt / dx)
+        max_cfl = max(max_cfl, cfl)
+
+        def f2_all(arr): return fft2(arr, axes=(0, 1)) / (Nx * Nx)
+        uk_z = f2_all(u); vk_z = f2_all(v)
+        zeta_k = 1j*(KX2[:,:,None]*vk_z - KY2[:,:,None]*uk_z)
+        div_k  = 1j*(KX2[:,:,None]*uk_z + KY2[:,:,None]*vk_z)
+        inv2 = inv_kh2_sq[:,:,None]
+        eR_all = 0.5 * (np.abs(zeta_k)**2) * inv2
+        eD_all = 0.5 * (np.abs(div_k)**2) * inv2
+
+        ER_sh = np.zeros((kmax_h, Nz)); ED_sh = np.zeros((kmax_h, Nz))
+        for k in range(1, kmax_h + 1):
+            m = (kbins == k)
+            ER_sh[k - 1] = np.sum(eR_all[m], axis=0)
+            ED_sh[k - 1] = np.sum(eD_all[m], axis=0)
+
+        if record_ts:
+            ek_ut = np.mean(ER_sh[:, slabs_idx['UT']] + ED_sh[:, slabs_idx['UT']], axis=1)
+            ek_tp = np.mean(ER_sh[:, slabs_idx['TP']] + ED_sh[:, slabs_idx['TP']], axis=1)
+            ek_ls = np.mean(ER_sh[:, slabs_idx['LS']] + ED_sh[:, slabs_idx['LS']], axis=1)
+            ts['t'].append(float(t_now)); ts['cfl'].append(cfl)
+            ts['UT_KE_tot'].append(float(np.sum(ek_ut))); ts['UT_KE_5_10'].append(float(np.sum(ek_ut[im])))
+            ts['TP_KE_tot'].append(float(np.sum(ek_tp)))
+            ts['LS_KE_tot'].append(float(np.sum(ek_ls))); ts['LS_KE_5_10'].append(float(np.sum(ek_ls[im])))
+
+        if active_wins:
             p = sim.ifft(diagnose_pressure_k(u, v, w, b))
             uz = sim.ifft(1j*sim.KZ*uk3); vz = sim.ifft(1j*sim.KZ*vk3)
             ux = sim.ifft(1j*sim.KX*uk3); uy = sim.ifft(1j*sim.KY*uk3)
             vx = sim.ifft(1j*sim.KX*vk3); vy = sim.ifft(1j*sim.KY*vk3)
             d3 = ux + vy
-
-            def f2_all(arr): return fft2(arr, axes=(0,1)) / (Nx * Nx)
-            uk_z = f2_all(u); vk_z = f2_all(v); wk_z = f2_all(w); bk_z = f2_all(b); pk_z = f2_all(p)
+            wk_z = f2_all(w); bk_z = f2_all(b); pk_z = f2_all(p)
             uzk_z = f2_all(uz); vzk_z = f2_all(vz)
-
-            zeta_k = 1j*(KX2[:,:,None]*vk_z - KY2[:,:,None]*uk_z)
-            div_k  = 1j*(KX2[:,:,None]*uk_z + KY2[:,:,None]*vk_z)
-            inv2 = inv_kh2_sq[:,:,None]
-            eR_all = 0.5 * (np.abs(zeta_k)**2) * inv2
-            eD_all = 0.5 * (np.abs(div_k)**2) * inv2
             eP_all = 0.5 * (np.abs(bk_z)**2) / N2_z[None, None, :]
 
-            # Pure rotational velocity u_R and its transfer T_R
             psi_k = -zeta_k * inv2
             uRk_z = -1j * KY2[:,:,None] * psi_k
             vRk_z =  1j * KX2[:,:,None] * psi_k
@@ -1248,76 +1352,120 @@ def run_tropopause_simulation(Nx=48, Nz=36, dt=0.018, n_spin=400, n_avg=150, sam
                                     - np.conj(uk_z)*f2_all(w*uz) - np.conj(vk_z)*f2_all(w*vz)))
             Fp_all = np.real(np.conj(wk_z) * pk_z)
 
-            TK_sh = np.zeros((kmax_h + 2, Nz)); TR_sh = np.zeros((kmax_h + 2, Nz)); Fp_sh = np.zeros((kmax_h, Nz))
+            TK_sh = np.zeros((kmax_h + 2, Nz)); TR_sh = np.zeros((kmax_h + 2, Nz))
+            EP_sh = np.zeros((kmax_h, Nz)); Fp_sh = np.zeros((kmax_h, Nz))
             for k in range(0, kmax_h + 2):
                 m = (kbins == k)
                 TK_sh[k] = np.sum(TK_all[m], axis=0)
                 TR_sh[k] = np.sum(TR_all[m], axis=0)
                 if 1 <= k <= kmax_h:
                     idx = k - 1
-                    ER_kz[idx] += np.sum(eR_all[m], axis=0)
-                    ED_kz[idx] += np.sum(eD_all[m], axis=0)
-                    EP_kz[idx] += np.sum(eP_all[m], axis=0)
-                    Fp_sh[idx]  = np.sum(Fp_all[m], axis=0)
-                    Fp_kz[idx] += Fp_sh[idx]
-            for idx in range(kmax_h):
-                PiK_kz[idx] += np.sum(TK_sh[idx+1:], axis=0)
-                PiR_kz[idx] += np.sum(TR_sh[idx+1:], axis=0)
-            dFp_conv_kz += -(np.roll(Fp_sh, -1, axis=1) - np.roll(Fp_sh, 1, axis=1)) / (2.0 * dz)
+                    EP_sh[idx] = np.sum(eP_all[m], axis=0)
+                    Fp_sh[idx] = np.sum(Fp_all[m], axis=0)
+            PiK_step = np.array([np.sum(TK_sh[idx+1:], axis=0) for idx in range(kmax_h)])
+            PiR_step = np.array([np.sum(TR_sh[idx+1:], axis=0) for idx in range(kmax_h)])
+            dFp_step = -(np.roll(Fp_sh, -1, axis=1) - np.roll(Fp_sh, 1, axis=1)) / (2.0 * dz)
 
             khm_U = sim.fixed_z_khm_and_s3(G, Wp, Wm, iz_list=iz_UT)
             khm_L = sim.fixed_z_khm_and_s3(G, Wp, Wm, iz_list=iz_LS)
-            thm1_err_UT = max(thm1_err_UT, khm_U['max_thm1_err'])
-            thm1_err_LS = max(thm1_err_LS, khm_L['max_thm1_err'])
             im_k = (khm_U['ks'] >= 5) & (khm_U['ks'] <= 10)
-            PiK_UT_khm += float(np.mean(khm_U['Pi_K'][im_k]))
-            PiS3_UT_khm += float(np.mean(khm_U['Pi_S3'][im_k]))
-            n_samp += 1
+            pk_u = float(np.mean(khm_U['Pi_K'][im_k]))
+            ps3_u = float(np.mean(khm_U['Pi_S3'][im_k]))
+            pdiv_u = float(np.mean(khm_U['dPi_div'][im_k]))
+            pvert_u = float(np.mean(khm_U['dPi_vert'][im_k]))
+            err_u = khm_U['max_thm1_err']
+            err_l = khm_L['max_thm1_err']
+            global_thm1_UT = max(global_thm1_UT, err_u)
+            global_thm1_LS = max(global_thm1_LS, err_l)
 
-    for arr in (ER_kz, ED_kz, EP_kz, PiK_kz, PiR_kz, Fp_kz, dFp_conv_kz):
-        arr /= n_samp
-    PiK_UT_khm /= n_samp; PiS3_UT_khm /= n_samp
+            for wa in active_wins:
+                wa['ER_kz'] += ER_sh; wa['ED_kz'] += ED_sh; wa['EP_kz'] += EP_sh
+                wa['PiK_kz'] += PiK_step; wa['PiR_kz'] += PiR_step
+                wa['Fp_kz'] += Fp_sh; wa['dFp_conv_kz'] += dFp_step
+                wa['PiK_UT_khm'] += pk_u; wa['PiS3_UT_khm'] += ps3_u
+                wa['dPi_div_UT_khm'] += pdiv_u; wa['dPi_vert_UT_khm'] += pvert_u
+                wa['thm1_err_UT'] = max(wa['thm1_err_UT'], err_u)
+                wa['thm1_err_LS'] = max(wa['thm1_err_LS'], err_l)
+                wa['n_samp'] += 1
 
-    slabs_idx = {
-        'UT': np.where((z_frac >= 0.24) & (z_frac <= 0.40))[0],
-        'TP': np.where((z_frac >= 0.47) & (z_frac <= 0.56))[0],
-        'LS': np.where((z_frac >= 0.60) & (z_frac <= 0.78))[0],
-    }
-    im = (ks >= 5) & (ks <= 10)
-    slabs_out = {}
-    for name, idx_z in slabs_idx.items():
-        ER_s = np.mean(ER_kz[:, idx_z], axis=1)
-        ED_s = np.mean(ED_kz[:, idx_z], axis=1)
-        EP_s = np.mean(EP_kz[:, idx_z], axis=1)
-        PiK_s = np.mean(PiK_kz[:, idx_z], axis=1)
-        PiR_s = np.mean(PiR_kz[:, idx_z], axis=1)
-        Fp_s  = np.mean(Fp_kz[:, idx_z], axis=1)
-        dFp_s = np.mean(dFp_conv_kz[:, idx_z], axis=1)
-        R_m = float(np.mean(ED_s[im] / np.maximum(ER_s[im], 1e-30)))
-        G_m = float(np.mean(EP_s[im] / np.maximum(ER_s[im] + ED_s[im], 1e-30)))
-        slabs_out[name] = {
-            'R_meso': R_m, 'EP_over_EK': G_m, 'lin_IGW_EP_EK': (R_m - 1.0) / (R_m + 1.0),
-            'Pi_K_k5': float(PiK_s[4]), 'Pi_R_k5': float(PiR_s[4]),
-            'F_p_up_meso': float(np.sum(Fp_s[ks >= 5])),
-            'VFC_meso': float(np.sum(dFp_s[ks >= 5])),
-            'slopes_5_10': {'ER': fit_slope(ks, ER_s, 5, 10), 'ED': fit_slope(ks, ED_s, 5, 10), 'EP': fit_slope(ks, EP_s, 5, 10)},
-            'ER': ER_s.tolist(), 'ED': ED_s.tolist(), 'EP': EP_s.tolist(),
-            'Pi_K': PiK_s.tolist(), 'Pi_R': PiR_s.tolist(), 'Fp': Fp_s.tolist(), 'dFp_conv': dFp_s.tolist(),
+    # Finalize per-window summaries
+    windows_out = {}
+    for wa in win_acc:
+        ns = wa['n_samp']
+        assert ns > 0, f"Zero samples in tropopause window {wa['label']}"
+        ER_kz = wa['ER_kz'] / ns; ED_kz = wa['ED_kz'] / ns; EP_kz = wa['EP_kz'] / ns
+        PiK_kz = wa['PiK_kz'] / ns; PiR_kz = wa['PiR_kz'] / ns
+        Fp_kz = wa['Fp_kz'] / ns; dFp_conv_kz = wa['dFp_conv_kz'] / ns
+        pk_u = wa['PiK_UT_khm'] / ns; ps3_u = wa['PiS3_UT_khm'] / ns
+        pdiv_u = wa['dPi_div_UT_khm'] / ns; pvert_u = wa['dPi_vert_UT_khm'] / ns
+
+        slabs_out = {}
+        for name, idx_z in slabs_idx.items():
+            ER_s = np.mean(ER_kz[:, idx_z], axis=1)
+            ED_s = np.mean(ED_kz[:, idx_z], axis=1)
+            EP_s = np.mean(EP_kz[:, idx_z], axis=1)
+            EK_s = ER_s + ED_s
+            PiK_s = np.mean(PiK_kz[:, idx_z], axis=1)
+            PiR_s = np.mean(PiR_kz[:, idx_z], axis=1)
+            Fp_s  = np.mean(Fp_kz[:, idx_z], axis=1)
+            dFp_s = np.mean(dFp_conv_kz[:, idx_z], axis=1)
+            R_m = float(np.mean(ED_s[im] / np.maximum(ER_s[im], 1e-30)))
+            G_m = float(np.mean(EP_s[im] / np.maximum(EK_s[im], 1e-30)))
+            vfc_m = float(np.sum(dFp_s[ks >= 5]))
+            slab_dict = {
+                'KE_tot': float(np.sum(EK_s)), 'ER_tot': float(np.sum(ER_s)), 'ED_tot': float(np.sum(ED_s)),
+                'ER_k1': float(ER_s[0]), 'ER_1_4': float(np.sum(ER_s[:4])),
+                'KE_5_10': float(np.sum(EK_s[im])), 'ER_5_10': float(np.sum(ER_s[im])), 'ED_5_10': float(np.sum(ED_s[im])),
+                'R_meso': R_m, 'EP_over_EK': G_m, 'lin_IGW_EP_EK': (R_m - 1.0) / (R_m + 1.0),
+                'Pi_K_k5': float(PiK_s[4]), 'Pi_R_k5': float(PiR_s[4]),
+                'Pi_R_k2': float(PiR_s[1]), 'Pi_R_k3': float(PiR_s[2]),
+                'F_p_up_meso': float(np.sum(Fp_s[ks >= 5])),
+                'VFC_meso': vfc_m,
+                'VFC_over_abs_PiK5': float(abs(vfc_m) / max(abs(float(PiK_s[4])), 1e-30)),
+                'slopes_5_10': {
+                    'ER': fit_slope(ks, ER_s, 5, 10),
+                    'ED': fit_slope(ks, ED_s, 5, 10),
+                    'EP': fit_slope(ks, EP_s, 5, 10),
+                    'EK': fit_slope(ks, EK_s, 5, 10),
+                },
+                'ER': ER_s.tolist(), 'ED': ED_s.tolist(), 'EP': EP_s.tolist(), 'EK': EK_s.tolist(),
+                'Pi_K': PiK_s.tolist(), 'Pi_R': PiR_s.tolist(), 'Fp': Fp_s.tolist(), 'dFp_conv': dFp_s.tolist(),
+            }
+            if kmax_h >= 21:
+                slab_dict['slopes_6_14'] = {
+                    'ER': fit_slope(ks, ER_s, 6, 14),
+                    'ED': fit_slope(ks, ED_s, 6, 14),
+                    'EP': fit_slope(ks, EP_s, 6, 14),
+                    'EK': fit_slope(ks, EK_s, 6, 14),
+                }
+            slabs_out[name] = slab_dict
+
+        ut_ro = float(k_f_UT * np.sqrt(2.0 * slabs_out['UT']['KE_tot']) / f0)
+        windows_out[wa['label']] = {
+            't1': wa['t1'], 't2': wa['t2'], 'n_samp': ns,
+            'UT_Ro': ut_ro,
+            'UT_Pi_S3_over_Pi_K': float(ps3_u / pk_u),
+            'UT_dPi_div_over_Pi_K': float(pdiv_u / pk_u),
+            'UT_dPi_vert_over_Pi_K': float(pvert_u / pk_u),
+            'thm1_err_UT': wa['thm1_err_UT'], 'thm1_err_LS': wa['thm1_err_LS'],
+            'slabs': slabs_out,
         }
 
     return {
         'params': {
             'Nx': Nx, 'Ny': Nx, 'Nz': Nz, 'kmax': kmax, 'kzmax': kzmax,
             'f0': f0, 'N_UT': N_UT, 'N_LS': N_LS, 'N0': N0, 'Lx': Lx, 'Lz': Lz,
-            'dt': dt, 'n_spin': n_spin, 'n_avg': n_avg, 'sample_every': sample_every,
-            'T_spin': n_spin * dt, 'T_avg': n_avg * dt, 'n_samp': n_samp,
+            'dt': dt, 'T_end': T_end, 'n_total': n_total,
+            'sample_dt': sample_dt, 'sample_every': sample_every,
+            'windows': [[float(a), float(b)] for a, b in windows],
             'amp_rot': amp_rot, 'amp_div': amp_div, 'seed': seed,
         },
         'runtime_s': time.time() - t0,
+        'max_cfl': max_cfl,
         'ks': ks.tolist(),
-        'thm1_err_UT': thm1_err_UT, 'thm1_err_LS': thm1_err_LS,
-        'UT_Pi_S3_over_Pi_K': PiS3_UT_khm / PiK_UT_khm,
-        'slabs': slabs_out,
+        'thm1_err_UT': global_thm1_UT, 'thm1_err_LS': global_thm1_LS,
+        'time_series': ts,
+        'windows': windows_out,
     }
 
 
@@ -1344,18 +1492,15 @@ def run_suite_4():
     sA, sB, sC = rA['summary'], rB['summary'], rC['summary']
     for r in (rA, rB, rC):
         assert r['max_thm1_err'] < 1e-15 and r['max_thm1_A_err'] < 1e-15 and r['max_triad_sum'] < 1e-14
-    # Regime A: low-Ro catalytic dominance
     assert sA['Pi_triad_5_9']['GWW'] > 0 and sA['Pi_triad_5_9']['GWW'] > 3.0 * abs(sA['Pi_triad_5_9']['WWW'])
     assert sA['Pi_triad_5_9']['GWW_adv'] / sA['Pi_triad_5_9']['GWW'] > 0.70
     assert sA['S3_over_r']['S3_tot'] < 0 and sA['S3_over_r']['S3_GWW'] < 0 and sA['S3_over_r']['S3_GWW_dop'] < 0 and sA['S3_over_r']['S3_GGG'] > 0
     assert sA['dPi_div_5_9'] < 0 and sA['dPi_vert_5_9'] < 0 and sA['Pi_S3_over_Pi_K'] > 2.0
     assert 0.90 < sA['BCF_EG_5_9'] < 1.10
-    # Regime B: moderate-Ro transition
     Pi_tot_B = sum(sB['Pi_triad_5_9'][k] for k in ('GGG', 'GGW', 'GWW', 'WWW'))
     assert sB['Pi_triad_5_9']['GWW'] / Pi_tot_B > 0.50 and sB['Pi_triad_5_9']['GWW'] > 1.5 * sB['Pi_triad_5_9']['WWW']
     assert sB['dPi_div_5_9'] < 0 and 1.3 < sB['Pi_S3_over_Pi_K'] < 2.8
     assert sB['S3_over_r']['S3_tot'] < 0 and sB['S3_over_r']['S3_GWW'] < 0 and sB['S3_over_r']['S3_GWW_dop'] < 0 and sB['S3_over_r']['S3_GGG'] > 0
-    # Regime C: pure G-only forcing, spontaneous waves, dPi_vert sign flip
     assert sC['EW_EG'] > 0.20
     Pi_tot_C = sum(sC['Pi_triad_5_9'][k] for k in ('GGG', 'GGW', 'GWW', 'WWW'))
     assert sC['Pi_triad_5_9']['GGG'] < 0 and sC['Pi_triad_5_9']['GWW'] / Pi_tot_C > 0.45
@@ -1367,33 +1512,60 @@ def run_suite_4():
 
 
 # =============================================================================
-# SUITE 5: Live Direct 3D Variable-N(z) Tropopause PDE (48x48x36)
+# SUITE 5: Live Long-Time Variable-N(z) Tropopause PDE (48x48x36, T_end=60.0)
 # =============================================================================
-def run_suite_5():
-    print("=== SUITE 5: Live Direct 3D Variable-N(z) Tropopause Boussinesq PDE (48x48x36, N_LS/N_UT=2) ===", flush=True)
-    res = run_tropopause_simulation(Nx=48, Nz=36, dt=0.018, n_spin=400, n_avg=150, sample_every=25, workers=1, seed=77)
+def _print_trop_window(tag, w):
+    print(f"  [{tag}] t=({w['t1']:.1f},{w['t2']:.1f}] (n={w['n_samp']}, UT Ro={w['UT_Ro']:.2f}, UT PiS3/PiK={w['UT_Pi_S3_over_Pi_K']:.2f}, dPdiv/K={w['UT_dPi_div_over_Pi_K']:+.2f}, dPv/K={w['UT_dPi_vert_over_Pi_K']:+.2f}):")
     for name in ('UT', 'TP', 'LS'):
-        sl = res['slabs'][name]
-        print(f"  [{name}] R_meso={sl['R_meso']:.3f}, EP/EK={sl['EP_over_EK']:.3f} (lin={sl['lin_IGW_EP_EK']:.3f}) | Pi_K(k=5)={sl['Pi_K_k5']:+.2e}, Pi_R(k=5)={sl['Pi_R_k5']:+.2e}, F_p_up={sl['F_p_up_meso']:+.2e}, VFC={sl['VFC_meso']:+.2e}")
-    print(f"  Runtime={res['runtime_s']:.1f}s | Thm1 err: UT={res['thm1_err_UT']:.2e}, LS={res['thm1_err_LS']:.2e} | UT Pi_S3/Pi_K={res['UT_Pi_S3_over_Pi_K']:.2f}", flush=True)
+        sl = w['slabs'][name]
+        s5 = sl['slopes_5_10']
+        ext = ""
+        if 'slopes_6_14' in sl:
+            s6 = sl['slopes_6_14']
+            ext = f" s[6-14]=(R:{s6['ER']:.2f},D:{s6['ED']:.2f},P:{s6['EP']:.2f},K:{s6['EK']:.2f})"
+        print(f"    [{name}] KE_tot={sl['KE_tot']:.5f} KE[5-10]={sl['KE_5_10']:.5f} | R={sl['R_meso']:6.3f} EP/EK={sl['EP_over_EK']:.3f} (lin={sl['lin_IGW_EP_EK']:+.3f}) | "
+              f"s[5-10]=(R:{s5['ER']:.2f},D:{s5['ED']:.2f},P:{s5['EP']:.2f},K:{s5['EK']:.2f}){ext} | "
+              f"PiK(5)={sl['Pi_K_k5']:+.2e} PiR(5)={sl['Pi_R_k5']:+.2e} Fp={sl['F_p_up_meso']:+.2e} VFC={sl['VFC_meso']:+.2e}")
+
+def run_suite_5():
+    print("=== SUITE 5: Live Long-Time Variable-N(z) Tropopause PDE (48x48x36, T_end=60.0 = 9.5 inertial periods) ===", flush=True)
+    wins = [(7.2, 9.9), (25.2, 27.9), (36.0, 48.0), (48.0, 60.0), (36.0, 60.0)]
+    res = run_tropopause_simulation(Nx=48, Nz=36, dt=0.018, T_end=60.0, sample_dt=0.45, windows=wins, workers=1, seed=77)
+    for lbl in ('7.2_9.9', '25.2_27.9', '36.0_48.0', '48.0_60.0', '36.0_60.0'):
+        _print_trop_window(f"48-live {lbl}", res['windows'][lbl])
+    print(f"  Runtime={res['runtime_s']:.1f}s, max_CFL={res['max_cfl']:.3f} | Thm1 err: UT={res['thm1_err_UT']:.2e}, LS={res['thm1_err_LS']:.2e}", flush=True)
 
     assert res['thm1_err_UT'] < 1e-15 and res['thm1_err_LS'] < 1e-15
-    UT, TP, LS = res['slabs']['UT'], res['slabs']['TP'], res['slabs']['LS']
-    assert UT['R_meso'] < 1.0 and LS['R_meso'] > 3.0 and (LS['R_meso'] / UT['R_meso']) > 5.0
-    assert abs(LS['EP_over_EK'] - LS['lin_IGW_EP_EK']) < 0.12
-    assert UT['Pi_K_k5'] > 0 and UT['VFC_meso'] < 0
+    # Verify exact reproduction of reviewer's t=25.2 spin-up check vs round-1 transient (7.2, 9.9]:
+    w0 = res['windows']['7.2_9.9']
+    w25 = res['windows']['25.2_27.9']
+    w36_48 = res['windows']['36.0_48.0']
+    w48_60 = res['windows']['48.0_60.0']
+    w_eq = res['windows']['36.0_60.0']
+    ut_ke_ratio = w25['slabs']['UT']['KE_5_10'] / w0['slabs']['UT']['KE_5_10']
+    assert 2.2 < ut_ke_ratio < 2.7, f"Unexpected UT KE[5-10] jump at t=25.2: {ut_ke_ratio}"
+    assert w0['slabs']['TP']['R_meso'] > 7.5 and 2.5 < w25['slabs']['TP']['R_meso'] < 3.5
+    # Verify levelling off between consecutive late-time windows (36, 48] and (48, 60]:
+    assert abs(w48_60['slabs']['UT']['KE_tot'] - w36_48['slabs']['UT']['KE_tot']) / w36_48['slabs']['UT']['KE_tot'] < 0.15
+    assert abs(w48_60['slabs']['TP']['KE_tot'] - w36_48['slabs']['TP']['KE_tot']) / w36_48['slabs']['TP']['KE_tot'] < 0.15
+    assert abs(w48_60['slabs']['LS']['KE_5_10'] - w36_48['slabs']['LS']['KE_5_10']) / w36_48['slabs']['LS']['KE_5_10'] < 0.15
+    # Verify persistent UT-to-LS dynamical regime transition in equilibrated window (36, 60]:
+    UT, TP, LS = w_eq['slabs']['UT'], w_eq['slabs']['TP'], w_eq['slabs']['LS']
+    assert UT['R_meso'] < 0.6 and 1.5 < TP['R_meso'] < 3.0 and LS['R_meso'] > 6.0 and (LS['R_meso'] / UT['R_meso']) > 12.0
+    assert abs(LS['EP_over_EK'] - LS['lin_IGW_EP_EK']) < 0.10
+    assert UT['Pi_K_k5'] > 0 and UT['Pi_R_k5'] < 0 and UT['VFC_meso'] < 0
     assert TP['F_p_up_meso'] > 0 and LS['F_p_up_meso'] > 0 and LS['VFC_meso'] > 0
-    assert LS['VFC_meso'] > 10.0 * abs(LS['Pi_K_k5'])
-    assert res['UT_Pi_S3_over_Pi_K'] > 1.2
+    assert LS['VFC_meso'] > 50.0 * abs(LS['Pi_K_k5'])
+    assert w_eq['UT_Pi_S3_over_Pi_K'] > 1.1
     print("  [PASS] Suite 5 passed!\n", flush=True)
     return res
 
 
 # =============================================================================
-# SUITE 6: Audit Archived High-Resolution Production Runs & Common-Window Slopes
+# SUITE 6: Audit Archived High-Resolution Homogeneous & Long-Time Tropopause Runs
 # =============================================================================
-def run_suite_6(live_suite4=None):
-    print("=== SUITE 6: Audit of Archived exp1_* & exp2b Production Spectra (Common Window k in [5,10]) ===")
+def run_suite_6(live_suite4=None, live_suite5=None):
+    print("=== SUITE 6: Independent Audit of Archived exp1_* & Long-Time exp2b_* Production Runs ===")
     here = os.path.dirname(os.path.abspath(__file__))
     expected_exp1 = [
         ('A', 'exp1_A_48x48x32.json', 48, 32),
@@ -1407,7 +1579,7 @@ def run_suite_6(live_suite4=None):
         ('C', 'exp1_C_96x96x48.json', 96, 48),
         ('C', 'exp1_C_96x96x64.json', 96, 64),
     ]
-    print(f"  {'Run':<16} {'Grid':<10} {'Ro':>5} {'EW/EG':>6} | {'[5,10] sG':>9} {'sW':>6} {'sD':>6} {'sP':>6} {'sK':>6} | {'Ext window slopes (sW,sD,sP,sK)':<46} | {'GWW%':>6} {'PiS3/K':>6} {'dPv/K':>6} {'Thm1Err':>8}")
+    print("  -- Part 6A: Matched-Resolution Homogeneous Suite (exp1_*, common window k in [5,10] + lattice-norm + extended) --")
     for reg, fname, Nx, Nz in expected_exp1:
         fpath = os.path.join(here, fname)
         assert os.path.exists(fpath), f"Missing archived spectrum file: {fpath}"
@@ -1421,7 +1593,6 @@ def run_suite_6(live_suite4=None):
             assert abs(p[k_chk] - base[k_chk]) < 1e-15, f"Parameter mismatch for {fname}: {k_chk}"
         assert d['max_thm1_err'] < 1e-15 and d['max_thm1_A_err'] < 1e-15 and d['max_triad_sum'] < 1e-14
 
-        # Independently recompute slopes on common window [5, 10] from saved raw spectra arrays
         ks = np.array(d['ks']); sp = d['spectra']
         sG = fit_slope(ks, sp['EG'], 5, 10)
         sW = fit_slope(ks, sp['EW'], 5, 10)
@@ -1433,43 +1604,111 @@ def run_suite_6(live_suite4=None):
         assert abs(sP - d['summary']['slopes_5_10']['EP']) < 1e-12
         assert abs(sK - d['summary']['slopes_5_10']['EK']) < 1e-12
 
-        # Verify exact match between live Suite 4 (48x48x32) and archived exp1_*_48x48x32.json
+        # Lattice-normalized slopes on [5, 10]
+        cnts = lattice_shell_counts(Nx, ks)
+        lat_fac = 2.0 * np.pi * ks / cnts
+        sW_l = fit_slope(ks, np.array(sp['EW']) * lat_fac, 5, 10)
+        sD_l = fit_slope(ks, np.array(sp['ED']) * lat_fac, 5, 10)
+        sP_l = fit_slope(ks, np.array(sp['EP']) * lat_fac, 5, 10)
+        sK_l = fit_slope(ks, np.array(sp['EK']) * lat_fac, 5, 10)
+
         if live_suite4 is not None and Nx == 48 and Nz == 32:
             live_sp = np.array(live_suite4[reg]['spectra']['EW'])
             arch_sp = np.array(sp['EW'])
             rel_diff = float(np.max(np.abs(live_sp - arch_sp)) / np.max(arch_sp))
             assert rel_diff < 1e-12, f"Live vs archived 48x48x32 mismatch: {rel_diff}"
 
-        ext_str = "-"
+        ext_str = ""
+        if p['kmax'] >= 21:
+            s6 = tuple(fit_slope(ks, sp[k], 6, 14) for k in ('EW', 'ED', 'EP', 'EK'))
+            ext_str += f" [6,14]({s6[0]:.2f},{s6[1]:.2f},{s6[2]:.2f},{s6[3]:.2f})"
         if p['kmax'] >= 31:
-            sW10 = fit_slope(ks, sp['EW'], 10, 22); sD10 = fit_slope(ks, sp['ED'], 10, 22)
-            sP10 = fit_slope(ks, sp['EP'], 10, 22); sK10 = fit_slope(ks, sp['EK'], 10, 22)
-            sW8  = fit_slope(ks, sp['EW'], 8, 18);  sD8  = fit_slope(ks, sp['ED'], 8, 18)
-            sP8  = fit_slope(ks, sp['EP'], 8, 18);  sK8  = fit_slope(ks, sp['EK'], 8, 18)
-            ext_str = f"[8,18]({sW8:.2f},{sD8:.2f},{sP8:.2f},{sK8:.2f}) [10,22]({sW10:.2f},{sD10:.2f},{sP10:.2f},{sK10:.2f})"
-        elif p['kmax'] >= 21:
-            sW6 = fit_slope(ks, sp['EW'], 6, 14); sD6 = fit_slope(ks, sp['ED'], 6, 14)
-            sP6 = fit_slope(ks, sp['EP'], 6, 14); sK6 = fit_slope(ks, sp['EK'], 6, 14)
-            ext_str = f"[6,14]({sW6:.2f},{sD6:.2f},{sP6:.2f},{sK6:.2f})"
+            s8 = tuple(fit_slope(ks, sp[k], 8, 18) for k in ('EW', 'ED', 'EP', 'EK'))
+            s10 = tuple(fit_slope(ks, sp[k], 10, 22) for k in ('EW', 'ED', 'EP', 'EK'))
+            ext_str += f" [8,18]({s8[0]:.2f},{s8[1]:.2f},{s8[2]:.2f},{s8[3]:.2f}) [10,22]({s10[0]:.2f},{s10[1]:.2f},{s10[2]:.2f},{s10[3]:.2f})"
 
         s = d['summary']
         Pm = s['Pi_triad_5_9']
         Pi_tot = sum(Pm[k] for k in ('GGG', 'GGW', 'GWW', 'WWW'))
-        gww_pct = 100.0 * Pm['GWW'] / Pi_tot
-        print(f"  {fname[:-5]:<16} {Nx}x{Nx}x{Nz:<3} {s['Ro']:5.3f} {s['EW_EG']:6.3f} | {sG:9.2f} {sW:6.2f} {sD:6.2f} {sP:6.2f} {sK:6.2f} | {ext_str:<46} | {gww_pct:5.1f}% {s['Pi_S3_over_Pi_K']:6.2f} {s['dPi_vert_5_9']/s['Pi_K_5_9']:+6.2f} {d['max_thm1_err']:8.1e}")
+        tri_pct = {k: 100.0 * Pm[k] / Pi_tot for k in ('GGG', 'GGW', 'GWW', 'WWW')}
+        adv_pct = 100.0 * Pm['GWW_adv'] / Pm['GWW']
+        s3 = s['S3_over_r']
+        s3_gww_pct = 100.0 * s3['S3_GWW'] / s3['S3_tot']
+        print(f"  {fname[:-5]:<15} Ro={s['Ro']:.3f} EW/EG={s['EW_EG']:.3f} R={s['R_meso_5_9']:.3f} BCF/EG={s['BCF_EG_5_9']:.3f} | "
+              f"[5,10]({sG:.2f},{sW:.2f},{sD:.2f},{sP:.2f},{sK:.2f}) lat({sW_l:.2f},{sD_l:.2f},{sP_l:.2f},{sK_l:.2f}){ext_str}")
+        print(f"       [5,9] Triads=({tri_pct['GGG']:+.1f}%,{tri_pct['GGW']:+.1f}%,{tri_pct['GWW']:+.1f}%[adv {adv_pct:.0f}%],{tri_pct['WWW']:+.1f}%) | "
+              f"KE PiS3/K={s['Pi_S3_over_Pi_K']:.2f}({s['dPi_div_5_9']/s['Pi_K_5_9']:+.2f},{s['dPi_vert_5_9']/s['Pi_K_5_9']:+.2f}) | "
+              f"APE PiS3A/A={s['Pi_S3_A_over_Pi_A']:.2f}({s['dPi_A_div_5_9']/s['Pi_A_5_9']:+.2f},{s['dPi_A_vert_5_9']/s['Pi_A_5_9']:+.2f}) | "
+              f"S3GWW/tot={s3_gww_pct:.1f}% (GGG>0:{s3['S3_GGG']>0}, dop<0:{s3['S3_GWW_dop']<0}) | err=({d['max_thm1_err']:.1e},{d['max_thm1_A_err']:.1e})")
+        if p['kmax'] >= 31:
+            im8 = (ks >= 8) & (ks <= 16)
+            Pt = d['Pi_triad']; Kf = d['khm_fluxes']
+            Pm8 = {k: float(np.mean(np.array(Pt[k])[im8])) for k in ('GGG', 'GGW', 'GWW', 'WWW', 'GWW_adv')}
+            Ptot8 = sum(Pm8[k] for k in ('GGG', 'GGW', 'GWW', 'WWW'))
+            pK8 = float(np.mean(np.array(Kf['Pi_K'])[im8])); pS8 = float(np.mean(np.array(Kf['Pi_S3'])[im8]))
+            pd8 = float(np.mean(np.array(Kf['dPi_div'])[im8])); pv8 = float(np.mean(np.array(Kf['dPi_vert'])[im8]))
+            pA8 = float(np.mean(np.array(Kf['Pi_A'])[im8])); pSA8 = float(np.mean(np.array(Kf['Pi_S3_A'])[im8]))
+            print(f"       [8,16] Triads=({100*Pm8['GGG']/Ptot8:+.1f}%,{100*Pm8['GGW']/Ptot8:+.1f}%,{100*Pm8['GWW']/Ptot8:+.1f}%[adv {100*Pm8['GWW_adv']/Pm8['GWW']:.0f}%],{100*Pm8['WWW']/Ptot8:+.1f}%) | "
+                  f"KE PiS3/K={pS8/pK8:.2f}({pd8/pK8:+.2f},{pv8/pK8:+.2f}) | APE PiS3A/A={pSA8/pA8:.2f}")
 
-    # Audit archived 64x64x48 tropopause run (exp2b_64x64x48.json)
-    f_tp = os.path.join(here, 'exp2b_64x64x48.json')
-    assert os.path.exists(f_tp), f"Missing archived tropopause file: {f_tp}"
-    with open(f_tp, 'r') as fp:
-        tp = json.load(fp)
-    assert tp['params']['Nx'] == 64 and tp['params']['Nz'] == 48
-    assert 3 * tp['params']['kmax'] < 64 and 3 * tp['params']['kzmax'] < 48
-    assert tp['thm1_err_UT'] < 1e-15 and tp['thm1_err_LS'] < 1e-15
-    UT, LS = tp['slabs']['UT'], tp['slabs']['LS']
-    assert UT['R_meso'] < 1.0 and LS['R_meso'] > 3.0 and UT['Pi_K_k5'] > 0 and UT['VFC_meso'] < 0
-    assert LS['VFC_meso'] > 10.0 * abs(LS['Pi_K_k5'])
-    print(f"  [exp2b_64x64x48] UT: R={UT['R_meso']:.3f}, Pi_K(5)={UT['Pi_K_k5']:+.2e}, Pi_R(5)={UT['Pi_R_k5']:+.2e}, VFC={UT['VFC_meso']:+.2e}, PiS3/PiK={tp['UT_Pi_S3_over_Pi_K']:.2f} | LS: R={LS['R_meso']:.3f}, EP/EK={LS['EP_over_EK']:.3f}, Pi_K(5)={LS['Pi_K_k5']:+.2e}, VFC={LS['VFC_meso']:+.2e} (Thm1 UT={tp['thm1_err_UT']:.1e}, LS={tp['thm1_err_LS']:.1e})")
+    print("\n  -- Part 6B: Long-Time Variable-N(z) Tropopause Equilibration Runs (exp2b_*) --")
+    trop_files = [
+        ('exp2b_48x48x36.json', 48, 36, 120.0, ('7.2_9.9', '25.2_27.9', '36.0_48.0', '48.0_60.0', '60.0_90.0', '90.0_120.0', '60.0_120.0')),
+        ('exp2b_48x48x36_seed177.json', 48, 36, 120.0, ('7.2_9.9', '25.2_27.9', '60.0_90.0', '90.0_120.0', '60.0_120.0')),
+        ('exp2b_64x64x48.json', 64, 48, 72.0, ('7.2_9.9', '25.2_27.9', '25.0_40.0', '40.0_56.0', '56.0_72.0', '40.0_72.0')),
+    ]
+    for fname, Nx, Nz, T_end_exp, win_keys in trop_files:
+        fpath = os.path.join(here, fname)
+        assert os.path.exists(fpath), f"Missing archived tropopause file: {fpath}"
+        with open(fpath, 'r') as fp:
+            tp = json.load(fp)
+        p = tp['params']
+        assert p['Nx'] == Nx and p['Nz'] == Nz and abs(p['T_end'] - T_end_exp) < 1e-9
+        assert 3 * p['kmax'] < Nx and 3 * p['kzmax'] < Nz, "Strict cubic dealiasing violated!"
+        assert tp['thm1_err_UT'] < 1e-15 and tp['thm1_err_LS'] < 1e-15
+        ks = np.array(tp['ks']); im = (ks >= 5) & (ks <= 10)
+
+        print(f"  * {fname} ({Nx}x{Nx}x{Nz}, seed={p['seed']}, T_end={p['T_end']:.1f} [{p['T_end']/(2*np.pi):.1f} inertial periods], max_CFL={tp['max_cfl']:.3f}, Thm1 UT={tp['thm1_err_UT']:.1e}, LS={tp['thm1_err_LS']:.1e}):")
+        for wk in win_keys:
+            w = tp['windows'][wk]
+            # Independently recompute slopes & R_meso from raw saved spectra arrays
+            for sl_name in ('UT', 'TP', 'LS'):
+                sl = w['slabs'][sl_name]
+                er = np.array(sl['ER']); ed = np.array(sl['ED']); ep = np.array(sl['EP']); ek = er + ed
+                assert abs(fit_slope(ks, er, 5, 10) - sl['slopes_5_10']['ER']) < 1e-12
+                assert abs(fit_slope(ks, ed, 5, 10) - sl['slopes_5_10']['ED']) < 1e-12
+                assert abs(fit_slope(ks, ep, 5, 10) - sl['slopes_5_10']['EP']) < 1e-12
+                assert abs(fit_slope(ks, ek, 5, 10) - sl['slopes_5_10']['EK']) < 1e-12
+                assert abs(float(np.mean(ed[im] / np.maximum(er[im], 1e-30))) - sl['R_meso']) < 1e-12
+            _print_trop_window(f"{fname[:-5]} {wk}", w)
+
+        # Bit-for-bit match of live Suite 5 (t <= 60) vs archived exp2b_48x48x36.json (t <= 120)
+        if live_suite5 is not None and fname == 'exp2b_48x48x36.json':
+            for wk in ('7.2_9.9', '25.2_27.9', '36.0_48.0', '48.0_60.0'):
+                for sl_name in ('UT', 'TP', 'LS'):
+                    a_live = np.array(live_suite5['windows'][wk]['slabs'][sl_name]['ED'])
+                    a_arch = np.array(tp['windows'][wk]['slabs'][sl_name]['ED'])
+                    rel = float(np.max(np.abs(a_live - a_arch)) / np.max(a_arch))
+                    assert rel < 1e-12, f"Live Suite 5 vs archived {fname} mismatch in {wk}/{sl_name}: {rel}"
+            print("    -> Bit-for-bit match confirmed between live Suite 5 (t <= 60) and archived exp2b_48x48x36.json (rel_diff < 1e-12)!")
+
+        # Check consecutive late-time window stationarity and UT-to-LS transition
+        if T_end_exp >= 120.0:
+            wA, wB, wEq = tp['windows']['60.0_90.0'], tp['windows']['90.0_120.0'], tp['windows']['60.0_120.0']
+        else:
+            wA, wB, wEq = tp['windows']['40.0_56.0'], tp['windows']['56.0_72.0'], tp['windows']['40.0_72.0']
+        assert abs(wB['slabs']['UT']['KE_tot'] - wA['slabs']['UT']['KE_tot']) / wA['slabs']['UT']['KE_tot'] < 0.15
+        assert abs(wB['slabs']['UT']['KE_5_10'] - wA['slabs']['UT']['KE_5_10']) / wA['slabs']['UT']['KE_5_10'] < 0.20
+        assert abs(wB['slabs']['TP']['KE_tot'] - wA['slabs']['TP']['KE_tot']) / wA['slabs']['TP']['KE_tot'] < 0.25
+        assert abs(wB['slabs']['TP']['KE_5_10'] - wA['slabs']['TP']['KE_5_10']) / wA['slabs']['TP']['KE_5_10'] < 0.15
+        assert abs(wB['slabs']['LS']['KE_5_10'] - wA['slabs']['LS']['KE_5_10']) / wA['slabs']['LS']['KE_5_10'] < 0.15
+        assert abs(wB['slabs']['LS']['R_meso'] - wA['slabs']['LS']['R_meso']) / wA['slabs']['LS']['R_meso'] < 0.15
+        UT, TP, LS = wEq['slabs']['UT'], wEq['slabs']['TP'], wEq['slabs']['LS']
+        assert UT['R_meso'] < 0.6 and 1.5 < TP['R_meso'] < 3.0 and LS['R_meso'] > 6.0 and (LS['R_meso'] / UT['R_meso']) > 12.0
+        assert UT['Pi_K_k5'] > 0 and UT['Pi_R_k5'] < 0 and UT['VFC_meso'] < 0
+        assert LS['VFC_meso'] > 50.0 * abs(LS['Pi_K_k5']) and LS['F_p_up_meso'] > 0
+        assert abs(LS['EP_over_EK'] - LS['lin_IGW_EP_EK']) < 0.10
+
     print("  [PASS] Suite 6 passed!\n", flush=True)
 
 
@@ -1479,8 +1718,8 @@ if __name__ == '__main__':
     run_suite_2()
     run_suite_3()
     live_s4 = run_suite_4()
-    run_suite_5()
-    run_suite_6(live_suite4=live_s4)
+    live_s5 = run_suite_5()
+    run_suite_6(live_suite4=live_s4, live_suite5=live_s5)
     total_s = time.time() - t_start
     print(f"ALL 6 VERIFICATION SUITES PASSED SUCCESSFULLY IN {total_s:.2f} s (< 300 s limit)!")
     assert total_s < 300.0

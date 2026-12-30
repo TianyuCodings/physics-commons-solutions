@@ -3,9 +3,9 @@ Initialized 14-orbital M_J>=0 multiplet blocks (5f^4, 5f^5, 5f^6) in 0.36s
 SECTION 0: MACHINE-PRECISION BENCHMARKS (f^2, 3d->5f DIPOLE, LS/jj LIMITS)
 ========================================================================================
   [PASS] Condon-Shortley f^2 all 7 LS terms (21 coefficients): max err = 2.73e-12
-  [PASS] 5f^1 Carra-Thole Baker Eqs.(2)-(3) direct 3d->5f dipole check: err_L=0.00e+00, err_S=0.00e+00, Tz/Sz=1.600000
-  [PASS] Exact LS-coupling limits (5f^4, 5f^5, 5f^6): J, B, g_J, E1/zeta, |<M>|^2, muL/muS_VV=-1/2, 5f^6 Tz/Sz_VV=-1/6
-  [PASS] Exact jj-coupling limits (5f^4, 5f^5, 5f^6): B=(0.8133, 0.8963, 1.0000), |<M>|^2=(20/21, 8/7), Tz/Sz_VV=-1/2
+  [PASS] 5f^1 Carra-Thole Baker Eqs.(2)-(3) direct 3d->5f dipole check: err_L=0.00e+00, err_S=0.00e+00, 3Tz/Sz=4.8000
+  [PASS] Exact LS-coupling limits (5f^4, 5f^5, 5f^6): J, B, g_J, E1/zeta, |<M>|^2, muL/muS_VV=-1/2, 5f^6 3Tz/Sz_VV=-0.5
+  [PASS] Exact jj-coupling limits (5f^4, 5f^5, 5f^6): B=(0.8133, 0.8963, 1.0000), |<M>|^2=(20/21, 8/7), 3Tz/Sz_VV=-1.5
   [PASS] Full-M_J vs restricted-M_J fast-scan equivalence (<1e-13) verified for 5f^4, 5f^5, 5f^6
 
 ========================================================================================
@@ -73,9 +73,9 @@ SECTION 1 (THEOREM 1): ATOMIC MULTIPLET SUSCEPTIBILITY & CONDITIONAL chi_bg BUDG
   [PASS] Exact anti-correlation across all 48 (kappa, zeta) points: dB/dkappa < 0, d(chi_VV)/dkappa > 0, dg_J(5f5)/dkappa < 0
 
   Global atomic bounds across Pu rectangle (kappa in [0.65, 1.00], zeta in [0.270, 0.325] eV):
-    5f^4: B in [0.7531, 0.7823], g_J in [0.6298, 0.6801], E1 in [0.480, 0.708] eV, chi_VV in [0.74, 1.17] x10^-4, Tz/Sz_VV in [-0.227, -0.076]
-    5f^5: B in [0.7883, 0.8516], g_J in [0.3593, 0.5310], E1 in [0.333, 0.596] eV, chi_VV in [1.29, 2.51] x10^-4, Tz/Sz_VV in [-0.300, -0.093]
-    5f^6: B in [0.8419, 0.9537], g_J in [0.0000, 0.0000], E1 in [0.183, 0.527] eV, chi_VV in [2.63, 11.45] x10^-4, Tz/Sz_VV in [-0.442, -0.330]
+    5f^4: B in [0.7531, 0.7823], g_J in [0.6298, 0.6801], E1 in [0.480, 0.708] eV, chi_VV in [0.74, 1.17] x10^-4, 3Tz/Sz_VV in [-0.680, -0.229], 1+3Tz/Sz_VV in [+0.320, +0.771]
+    5f^5: B in [0.7883, 0.8516], g_J in [0.3593, 0.5310], E1 in [0.333, 0.596] eV, chi_VV in [1.29, 2.51] x10^-4, 3Tz/Sz_VV in [-0.900, -0.280], 1+3Tz/Sz_VV in [+0.100, +0.720]
+    5f^6: B in [0.8419, 0.9537], g_J in [0.0000, 0.0000], E1 in [0.183, 0.527] eV, chi_VV in [2.63, 11.45] x10^-4, 3Tz/Sz_VV in [-1.325, -0.989], 1+3Tz/Sz_VV in [-0.325, +0.011]
   [PASS] Pure 5f^5 atomic ceiling: chi_VV^atom(5f^5) <= 2.51 x10^-4 -> chi_bg(pure 5f^5) >= 1.99 (central) or >= 1.39 (extreme band)
 
   Conditional w6_min(chi_bg_max) curve [error-band: chi_Bulk in [5.0,5.5], chi_INS=0.8+/-0.3 -> chi_VV >= 3.9 - chi_bg_max]:
@@ -120,29 +120,65 @@ SECTION 1 (THEOREM 1): ATOMIC MULTIPLET SUSCEPTIBILITY & CONDITIONAL chi_bg BUDG
     Electronic entropy scale at 600 K: T*R*ln(4) = 71.7 meV/Pu
 
 ========================================================================================
-SECTION 2 (THEOREM 2): UNIVERSAL VAN VLECK SIGN-REVERSAL & jj-LIMIT M4 SELECTION RULE
+SECTION 2 (THEOREM 2): VAN VLECK SIGN REVERSAL, MAGNANI (2015) BENCHMARK & 5f INTERBAND DEGENERACY
 ========================================================================================
-  [PASS] Field-perturbed 5f^6 (B=55 T) direct 1-RDM 3d->5f dipole check:
+  [PASS] Field-perturbed Pu 5f^6 (B=55 T) direct 1-RDM 3d->5f dipole check:
          B_direct=0.91088372 (err=2.2e-16), mu_L=-0.049416, mu_S=+0.098832 (ratio=-0.50000000)
-         Tz/Sz=-0.394572, 1+3(Tz/Sz)=-0.183717, Baker Eq.(2) err=6.9e-17, Eq.(3) err=1.0e-16
+         3Tz/Sz=-1.183717, 1+3(Tz/Sz)=-0.183717 (reverses sign & leaves 18.4% of |Sz|)
+         Baker Eq.(2) err=6.9e-17, Eq.(3) err=1.0e-16
          dI_M4/Itot=+0.1563%, dI_M5/Itot=+0.4614%, |M5/M4|=2.952
+
+  Magnani et al., PRL 114, 097203 (2015) benchmark (Am3+ 5f^6 J=0 under exchange field H_ex = -2 mu_B H_int S_z):
+    Am3+ Carnall Fk, Magnani z=0.285 eV, H_int=180 T    : <Lz>=-0.4164, <Sz>=+0.4164, 3Tz/Sz=-1.1105, 1+3Tz/Sz=-0.1105
+    Am3+ Carnall Fk, Magnani z=0.285 eV, linear 1 T     : <Lz>=-0.0024, <Sz>=+0.0024, 3Tz/Sz=-1.1151, 1+3Tz/Sz=-0.1151
+    Am3+ Carnall Fk, Carnall z=0.3205 eV, H_int=180 T   : <Lz>=-0.2878, <Sz>=+0.2878, 3Tz/Sz=-1.1820, 1+3Tz/Sz=-0.1820
+  [PASS] Reproduces Magnani et al. (2015) AmFe2: exact <Lz>=-<Sz>, 3Tz/Sz=-1.11 (Magnani calc. -1.1, exp. -1.3(2))
+
+  Single-particle 5f interband Van Vleck (j=5/2 <-> j=7/2 vs intra-5/2 Kontani-Yamada type):
+  [PASS] All 6 |5f_5/2, m_j> <-> |5f_7/2, m_j> transitions: max|<Jz>|=1.2e-16, muL/muS=-0.5, C2=-1.0, 3Tz/Sz=-1.5, max|dM4|=6.5e-19
+    Single-particle 5f band (W_cf=0.0 eV, 5/2<->7/2): chi_VV_bare= 0.70e-4, muL/muS=-0.5000, C2=-1.0000, 3Tz/Sz=-1.5000
+    Single-particle 5f band (W_cf=0.1 eV, 5/2<->7/2): chi_VV_bare= 0.71e-4, muL/muS=-0.4971, C2=-0.9885, 3Tz/Sz=-1.4984
+    Single-particle 5f band (W_cf=0.1 eV, intra-5/2): chi_VV_bare=73.87e-4, muL/muS=-4.0628, C2=+1.3265, 3Tz/Sz=+4.9109
+    Single-particle 5f band (W_cf=0.3 eV, 5/2<->7/2): chi_VV_bare= 0.74e-4, muL/muS=-0.4736, C2=-0.8998, 3Tz/Sz=-1.4852
+    Single-particle 5f band (W_cf=0.3 eV, intra-5/2): chi_VV_bare=24.69e-4, muL/muS=-4.2222, C2=+1.3103, 3Tz/Sz=+5.1772
+    Single-particle 5f band (W_cf=0.5 eV, 5/2<->7/2): chi_VV_bare= 0.82e-4, muL/muS=-0.4267, C2=-0.7443, 3Tz/Sz=-1.4593
+    Single-particle 5f band (W_cf=0.5 eV, intra-5/2): chi_VV_bare=14.92e-4, muL/muS=-4.4400, C2=+1.2907, 3Tz/Sz=+5.5151
+
   [PASS] 5f^5 O_h cubic CEF (15 (A4,A6) combos): muL/muS_VV in [-0.5088, -0.4562] (A6=0: [-0.5085, -0.5031]), |g_G7| in [0.4935, 1.1534]
 
-  Atomic-5f XMCD & C2_eff Predictions at B = 6 T (Cowan 80% Pu, z=0.30):
+  Atomic-5f Baseline XMCD & C2_eff at B = 6 T (Cowan 80% Pu, z=0.30; chi_VV^{5f,band}=0):
     Scenario                                       mu_5f     mu_L     mu_S  mu_Seff    dM4%    dM5%  C2_eff
     S1: All 5f^5 intramultiplet (chi=4.5e-4)      0.0048  +0.0174  -0.0125  -0.0093  -0.120  -0.075   +3.59
-    S2: Pure 5f^5 (INS 0.8 + VV5 1.75)            0.0027  +0.0012  +0.0015  -0.0000  -0.005  -0.008   +0.44
-    S3: DMFT (INS 0.8 + 0.121/0.667/0.212)        0.0034  +0.0006  +0.0028  -0.0009  -0.006  -0.000   +0.17
-    S4: RXES (INS 0.8 + 0.08/0.46/0.46)           0.0043  -0.0003  +0.0046  -0.0017  -0.006  +0.010   -0.08
+    S2: Pure 5f^5 (no 5f band VV)                 0.0027  +0.0012  +0.0015  -0.0000  -0.005  -0.008   +0.44
+    S3: DMFT (no 5f band VV)                      0.0034  +0.0006  +0.0028  -0.0009  -0.006  -0.000   +0.17
+    S4: RXES (no 5f band VV)                      0.0043  -0.0003  +0.0046  -0.0017  -0.006  +0.010   -0.08
     S5: Pure 5f^6 Van Vleck (chi=5.02e-4)         0.0054  -0.0054  +0.0108  -0.0020  +0.017  +0.050   -1.00
 
-  Atomic-5f XMCD & C2_eff Predictions at B = 55 T (Cowan 80% Pu, z=0.30):
+  Atomic-5f Baseline XMCD & C2_eff at B = 55 T (Cowan 80% Pu, z=0.30; chi_VV^{5f,band}=0):
     Scenario                                       mu_5f     mu_L     mu_S  mu_Seff    dM4%    dM5%  C2_eff
     S1: All 5f^5 intramultiplet (chi=4.5e-4)      0.0443  +0.1592  -0.1149  -0.0854  -1.099  -0.689   +3.59
-    S2: Pure 5f^5 (INS 0.8 + VV5 1.75)            0.0251  +0.0111  +0.0140  -0.0002  -0.050  -0.073   +0.44
-    S3: DMFT (INS 0.8 + 0.121/0.667/0.212)        0.0309  +0.0052  +0.0257  -0.0078  -0.059  -0.000   +0.17
-    S4: RXES (INS 0.8 + 0.08/0.46/0.46)           0.0393  -0.0031  +0.0423  -0.0158  -0.059  +0.095   -0.08
+    S2: Pure 5f^5 (no 5f band VV)                 0.0251  +0.0111  +0.0140  -0.0002  -0.050  -0.073   +0.44
+    S3: DMFT (no 5f band VV)                      0.0309  +0.0052  +0.0257  -0.0078  -0.059  -0.000   +0.17
+    S4: RXES (no 5f band VV)                      0.0393  -0.0031  +0.0423  -0.0158  -0.059  +0.095   -0.08
     S5: Pure 5f^6 Van Vleck (chi=5.02e-4)         0.0494  -0.0494  +0.0989  -0.0182  +0.156  +0.462   -1.00
+
+  Itinerant-5f Interband chi_bg Degeneracy Audit at B = 55 T (Addresses Reviewer Request 1):
+    Model + Itinerant 5f Interband Channel                  mu_5f    dM4%    dM5%  C2_eff
+    S2 (pure 5f5) + 1.50e-4 5f-VV (5f6-like r=-1.184)      0.0399  -0.009  +0.050   -0.09
+    S2 (pure 5f5) + 1.50e-4 5f-VV (jj 5/2<->7/2 r=-1.500)  0.0399  -0.050  +0.091   -0.09
+    S4 (RXES 5f6-rich, zero band VV) [for comparison]      0.0393  -0.059  +0.095   -0.08
+    S2 + 0.59e-4 5f-VV (jj r=-1.500) [matches S3]          0.0309  -0.050  -0.008   +0.17
+    S3 (DMFT, zero band VV) [for comparison]               0.0309  -0.059  -0.000   +0.17
+    Iso-chi5f=4.3 (chi_spd=1.0): S2 + 1.75e-4 (jj)         0.0423  -0.050  +0.119   -0.15
+    Iso-chi5f=4.3 (chi_spd=1.0): S3 + 1.16e-4 (jj)         0.0423  -0.059  +0.128   -0.15
+    Iso-chi5f=4.3 (chi_spd=1.0): S4 + 0.31e-4 (jj)         0.0423  -0.059  +0.131   -0.15
+    Iso-chi5f=5.3 (chi_spd=0.0): S2 + 2.75e-4 (jj)         0.0522  -0.050  +0.228   -0.31
+    Iso-chi5f=5.3 (chi_spd=0.0): S3 + 2.16e-4 (jj)         0.0522  -0.059  +0.238   -0.31
+    Iso-chi5f=5.3 (chi_spd=0.0): S4 + 1.31e-4 (jj)         0.0522  -0.059  +0.245   -0.31
+    Contrast: S2 + 1.50e-4 Kontani intra-5/2 (jj C2=+4/3)  0.0399  -0.265  -0.077   +0.77
+    Contrast: S2 + 1.50e-4 Kontani intra-5/2 (IC C2=+3.59) 0.0399  -0.413  -0.300   +1.61
+  [PASS] Pure-5f^5 sign-reversal thresholds: M5 flips positive at chi_VV^{5f,band} = 0.67 (r=-1.50) / 0.89 (r=-1.184) x10^-4; C2_eff=0 at 1.12 x10^-4
+  [PASS] Confirmed: 55 T XMCD & C2_eff are degenerate between atomic 5f^6 and itinerant 5f_5/2<->5f_7/2 chi_bg!
 
 ========================================================================================
 SECTION 3 (PROPOSITION 3): SU(N) IMPURITY BENCHMARK, LATTICE BREAKDOWN & DMFT RECONCILIATION
@@ -158,7 +194,7 @@ SECTION 3 (PROPOSITION 3): SU(N) IMPURITY BENCHMARK, LATTICE BREAKDOWN & DMFT RE
     5f^5 Gamma_8 quartet    4  1.014     0.403    0.266       17.0       23.4         12.8
     5f^5 Gamma_7 doublet    2  0.629     1.047    0.692       44.3       60.9         22.1
 
-  Lattice & Finite-T Breakdown of the Idealized Impurity Bound (Addresses Reviewer Point 1):
+  Lattice & Finite-T Breakdown of the Idealized Impurity Bound:
     (a) Kontani-Yamada (1996/97) J=5/2 PAM: chi_P^0/chi_V^0 = 1.19 -> chi_P/chi_tot = 0.5440
         Omitting 1/z-enhanced interband chi_V lowers apparent gamma scale by 1.84x:
         Intraband chi_P=0.8e-4 -> gamma_Kondo_PAM = 16.2, gamma(R_W=1) = 19.4 mJ/(mol K^2)
@@ -211,5 +247,5 @@ SECTION 4 (THEOREM 3): AUDIT OF WARTENBE (2022) PSEUDOGAP & HARRISON (2019) MODE
     mu1*=1.7 uB, g1=4: bare peak= 971.9 at 155 K (54x exp); with T*=50 K:  971.9 (54x exp) x10^-6 emu/mol
 
 ========================================================================================
-ALL PC-000561 VERIFICATION CHECKS PASSED (elapsed: 27.07s)
+ALL PC-000561 VERIFICATION CHECKS PASSED (elapsed: 37.27s)
 ========================================================================================

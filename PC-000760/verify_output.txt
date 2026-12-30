@@ -1,6 +1,6 @@
-==========================================================================================================
-PC-000760 (REVISED) COMPLETE QUANTITATIVE VERIFICATION SUITE
-==========================================================================================================
+==================================================================================================================
+PC-000760 (REVISION ROUND 2) COMPLETE QUANTITATIVE & CONTINUOUS-DOMAIN VERIFICATION SUITE
+==================================================================================================================
 
 [1/7] Exact LCFA Gaunt Moments, 1D Factorization & Boltzmann vs Carrier-Resolved MC
   chi=0.05: g(chi)=0.783835 (quad 0.783811, fit 0.792562) | g2(chi)=0.577610 (quad 0.577610)
@@ -17,14 +17,14 @@ PC-000760 (REVISED) COMPLETE QUANTITATIVE VERIFICATION SUITE
 [2/7] Theorem 1: Exact Electron Mimic p_QC*(a), Bulk Photon Match & Bin-Refinement Invariance
   Exact pushforward p_QC*(a) (a<=80): median a=14.43, 95th pct a=26.86 (true a0=15.0)
   Electron match: QS=(757.28 +/- 129.41 MeV) vs QC[p*]=(757.10 +/- 129.31 MeV), L1=7.13e-04
-  Photon ratios QS / QC[p*]: bulk(>10MeV)=0.9905x | >300MeV=1.13x | >400MeV=1.34x | >500MeV=1.90x | >600MeV=5.25x
-  Continuum bin-refinement check (LWFA 1 GeV, a0=15, s0=2%, R/w0=0.3, cap a_max=60):
-    (n_e=15, n_g=12): T1(e-)=0.0000 | leg_T3(e+g)=1.8986 | hetero_Z*(1)=0.5830 | PDg=7.5e-07
-    (n_e=25, n_g=16): T1(e-)=0.0001 | leg_T3(e+g)=2.5866 | hetero_Z*(1)=0.8484 | PDg=7.5e-07
-    (n_e=30, n_g=20): T1(e-)=0.0000 | leg_T3(e+g)=2.6961 | hetero_Z*(1)=0.9126 | PDg=7.9e-07
-    (n_e=50, n_g=30): T1(e-)=0.0002 | leg_T3(e+g)=2.7651 | hetero_Z*(1)=0.9745 | PDg=7.5e-07
-  Monotonic DPI refinement: hetero Z*(1) (30,20)=0.9126 -> (50,30)=0.9745 (diff 6.35%, max T1(e-)=2.0e-04)
-  Calibrated straggling DPI bound (a_max=16.5, s0=2%, E_c=691.4 MeV): W_strag=0.3003 vs q_max=0.00135 -> d_KL >= 1.3739 nats/e-
+  Photon ratios QS / QC[p*]: bulk(>10MeV)=0.9905x | >300MeV=1.13x | >400MeV=1.34x | >500MeV=1.90x | >600MeV=5.31x
+  Continuum bin-refinement check (LWFA 1 GeV, a0=15, s0=2%, R/w0=0.3, cap a_max=60, RK4+SIP):
+    (n_e=15, n_g=12): T1(e-)=0.0000 | leg_T3(e+g)=1.9182 | hetero_Z*(1)=0.5906 | PDg=6.5e-07
+    (n_e=25, n_g=16): T1(e-)=0.0001 | leg_T3(e+g)=2.6097 | hetero_Z*(1)=0.8546 | PDg=5.2e-07
+    (n_e=30, n_g=20): T1(e-)=0.0000 | leg_T3(e+g)=2.7212 | hetero_Z*(1)=0.9175 | PDg=5.5e-07
+    (n_e=50, n_g=30): T1(e-)=0.0002 | leg_T3(e+g)=2.7846 | hetero_Z*(1)=0.9813 | PDg=7.2e-07
+  Monotonic DPI refinement: hetero Z*(1) (30,20)=0.9175 -> (50,30)=0.9813 (diff 6.50%, max T1(e-)=2.0e-04)
+  Calibrated straggling DPI bound (a_max=16.5, s0=2%, E_c=691.4 MeV): W_strag=0.3002 vs q_max=0.00135 -> d_KL >= 1.3738 nats/e-
 
 [3/7] Theorem 2: Leading-Edge Radiative Cap chi_max(a) & Cap-Dependent 2D Envelope Y_QS / U_QC(a_max)
   a=  10.0 | chi0= 0.12 | CL: ODE=0.1077 vs Exact=0.1077 | QC: ODE=0.1105 vs SC=0.1110 | boost= 1.07x
@@ -33,107 +33,110 @@ PC-000760 (REVISED) COMPLETE QUANTITATIVE VERIFICATION SUITE
   a= 100.0 | chi0= 1.19 | CL: ODE=0.2971 vs Exact=0.2971 | QC: ODE=0.4200 vs SC=0.4426 | boost= 2.83x
   a= 300.0 | chi0= 3.56 | CL: ODE=0.3445 vs Exact=0.3445 | QC: ODE=0.5351 vs SC=0.5742 | boost= 6.65x
   a=1000.0 | chi0=11.87 | CL: ODE=0.3823 vs Exact=0.3824 | QC: ODE=0.6332 vs SC=0.6887 | boost=18.75x
-  Cap-Dependent 2D Concave Envelope Ratio Y_QS / U_QC(Delta E; a_max) [converged n_phi=240, extended chi_g<=1000]:
+  Cap-Dependent 2D Concave Envelope Ratio Y_QS / U_QC(Delta E; a_max) [converged RK4 n_phi=240, chi_g<=1000]:
   Benchmark                       | chi0 |  1.1a0 |  1.5a0 |  2.0a0 |  3.0a0 | a<=100 | a<=300 | a<=1000 |  a_crit
   ------------------------------------------------------------------------------------------------------
   LWFA 1 GeV (a0=15, s_c=0.45)    | 0.18 |  1.92x |  1.19x |  0.93x |  0.75x |  0.56x |  0.39x |   0.29x |      27
-  LWFA 1 GeV (a0=25, s_c=0.50)    | 0.30 |  4.39x |  3.41x |  2.87x |  2.33x |  2.02x |  1.27x |   0.90x |     652
-  LWFA 2 GeV (a0=15, s_c=0.55)    | 0.36 |  3.45x |  2.69x |  2.34x |  2.01x |  1.51x |  1.06x |   0.81x |     379
-  E-320 10 GeV (a0=6, s_c=0.60)   | 0.71 |  2.40x |  2.18x |  2.14x |  2.12x |  1.66x |  1.38x |   1.20x |   >1000
+  LWFA 1 GeV (a0=25, s_c=0.50)    | 0.30 |  4.39x |  3.41x |  2.87x |  2.33x |  2.03x |  1.28x |   0.90x |     660
+  LWFA 2 GeV (a0=15, s_c=0.55)    | 0.36 |  3.45x |  2.69x |  2.34x |  2.01x |  1.52x |  1.07x |   0.81x |     383
+  E-320 10 GeV (a0=6, s_c=0.60)   | 0.71 |  2.40x |  2.19x |  2.14x |  2.13x |  1.66x |  1.39x |   1.20x |   >1000
   LUXE 16.5 GeV (a0=6, s_c=0.60)  | 1.18 |  1.67x |  1.61x |  1.61x |  1.61x |  1.61x |  1.61x |   1.51x |   >1000
 
-[4/7] Theorem 3 (Revised): Exact Heteroscedastic & Common-Systematic Minimax Witness
-  4A. Explicit Audit of Previous QS-Covariance Witness Defects (Reviewer Points 1 & 2):
-      Cap sensitivity (legacy QS-cov): LWFA 1 GeV a<=60->300: 2.70 -> 1.73 sigma | LWFA 2 GeV a<=60->300: 7.39 -> 5.59 sigma
-      QC null variance blowup (1 GeV a<=60 old witness): Var_stat(QS)=0.94 vs QC vertex a=60.0 (E[T]=-1.7e-08): Var_stat=7.87, Var_com=416.4
-      Los CsI old witness (Delta1=1.949): v_shot=0.598, v_com=0.402 -> common-sys Z(N=7)=2.79 sigma (old i.i.d. 5.16), Z(inf)=3.07 sigma
+[4/7] Theorem 3 (Revised): Continuous-Domain Certified Heteroscedastic & Common-Systematic Minimax Witness
+  4A. Audit of Legacy Defects & Round-2 Off-Grid Bin-Edge Counterexample:
+      Legacy QS-cov cap drop (1 GeV a<=60->300): 2.70 -> 1.73 sigma | QC vtx a=60.0 Var_stat=7.87 (QS=0.94), Var_com=416.4
+      Legacy Los CsI common-sys saturation (Delta1=1.949): Z(N=7)=2.79 sigma (old i.i.d. 5.16), Z(inf)=3.07 sigma
+      Round-2 off-grid counterexample (E-320 a<=30 N=3, Round-1 3-T grid witness, Z_grid=5.312, tau5=4.2663):
+        0.89*(a=0) + 0.11*(a=23.94) at T=47.25 fs: z=3.848 sigma (RK2 n_phi=80), z=3.929 sigma (RK2 n_phi=320) [BELOW 5.0!]
 
-  4B. Universal Facility & Cap-Sensitivity Table (Exact Heteroscedastic + Common-Systematic IPM):
-  Facility & Physically Justified / Sensitivity Cap |  legQS | T1(e-) |  Z*(1) | Z*(10) |  Z2k(I) | N5(I) | N90(I) | Z2k(II) | N5(II) |   PDgap
-  -----------------------------------------------------------------------------------------------------------------------
-  Los2026 Gemini CsI (a<=35)            |  1.949 |  0.000 |  0.524 |  0.822 |   0.934 |   inf |    inf |   0.574 |    inf | 6.7e-07
-  Los2026 Gemini + hard-g (a<=35)       |  3.839 |  0.000 |  0.629 |  1.221 |   1.569 |   inf |    inf |   0.719 |    inf | 9.5e-07
-  Los2026 Gemini + cal10% (a<=11)       | 10.563 |  2.670 |  8.667 | 26.085 | 304.874 |     1 |      2 | 176.822 |      1 | 9.2e-07
-  LWFA 1 GeV (a0=15, cal10% a<=16.5)    | 26.477 | 16.168 | 40.713 | 126.687 | 1583.995 |     1 |      1 | 1531.896 |      1 | 8.1e-07
-  LWFA 1 GeV (a0=15, a<=30 [2a0])       |  7.710 |  6.734 |  5.483 | 16.842 | 235.149 |     1 |      2 | 235.021 |      1 | 6.6e-07
-  LWFA 1 GeV (a0=15, a<=60 [4a0])       |  2.695 |  0.000 |  0.913 |  1.775 |   6.482 |   373 |    inf |   2.178 |    inf | 8.4e-07
-  LWFA 1 GeV (a0=15, a<=100)            |  2.123 |  0.000 |  0.852 |  1.734 |   3.786 |   inf |    inf |   1.939 |    inf | 7.6e-07
-  LWFA 1 GeV (a0=15, a<=300)            |  1.732 |  0.000 |  0.791 |  1.597 |   2.705 |   inf |    inf |   1.759 |    inf | 3.4e-07
-  LWFA 2 GeV (a0=15, a<=30 [2a0])       | 11.000 |  7.728 |  8.680 | 25.979 | 254.341 |     1 |      1 | 245.624 |      1 | 7.9e-07
-  LWFA 2 GeV (a0=15, a<=60 [4a0])       |  7.387 |  0.000 |  3.119 |  5.232 |  18.171 |     9 |     94 |   6.801 |     57 | 6.9e-07
-  LWFA 2 GeV (a0=15, a<=100)            |  5.990 |  0.000 |  2.881 |  4.996 |  11.989 |    11 |    120 |   5.056 |   1257 | 7.8e-07
-  LWFA 2 GeV (a0=15, a<=300)            |  5.594 |  0.000 |  2.587 |  4.682 |   9.488 |    15 |    165 |   4.300 |    inf | 8.3e-07
-  SLAC E-320 10 GeV (a0=6, a<=15)       | 15.995 | 12.317 | 10.737 | 31.438 | 435.481 |     1 |      1 | 434.565 |      1 | 3.8e-07
-  SLAC E-320 10 GeV (a0=6, a<=30)       |  9.588 |  0.000 |  4.417 |  6.537 |  27.442 |     3 |      5 |   8.530 |      4 | 8.9e-07
-  SLAC E-320 10 GeV (a0=6, a<=100)      |  8.001 |  0.000 |  4.265 |  6.363 |  18.784 |     3 |      6 |   7.575 |      4 | 6.9e-07
-  DESY LUXE 16.5 GeV (a0=6, a<=25)      | 13.718 |  6.020 |  8.511 | 20.521 | 269.095 |     1 |      1 | 269.015 |      1 | 5.3e-07
-  DESY LUXE 16.5 GeV (a0=6, a<=100)     | 11.256 |  0.000 |  5.121 |  6.681 |  11.311 |     1 |      6 |   9.741 |      1 | 6.6e-07
+  4B. Universal Facility & Cap-Sensitivity Table (RK4 + Continuous-Domain SIP + Exact 2D Interval B&B):
+  Facility & Physically Justified / Sensitivity Cap |  legQS | T1(e-) |     Z1 |    Z10 |  Z2k(I) |  N5I | N90I | N5II | Ncrt | Z_CERT |  tau5_c |  z320
+  ----------------------------------------------------------------------------------------------------------------------------------------
+  Los2026 Gemini CsI (a<=35)            |  1.948 |  0.000 |  0.524 |  0.822 |   0.934 |  inf |  inf |  inf |   -- |    --- |     --- |    --
+  Los2026 Gemini + hard-g (a<=35)       |  3.838 |  0.000 |  0.629 |  1.222 |   1.570 |  inf |  inf |  inf |   -- |    --- |     --- |    --
+  Los2026 Gemini + cal10% (a<=11)       | 10.563 |  2.670 |  8.667 | 26.081 | 304.519 |    1 |    2 |    1 |    1 |  5.198 |  6.5912 |  8.57
+  LWFA 1 GeV (a0=15, cal10% a<=16.5)    | 26.474 | 16.165 | 40.713 | 126.675 | 1581.781 |    1 |    1 |    1 |    1 | 38.864 | 17.3694 | 22.38
+  LWFA 1 GeV (a0=15, a<=30 [2a0])       |  7.711 |  6.731 |  5.460 | 16.820 | 235.149 |    1 |    2 |    1 |    1 |  5.079 |  4.6463 |  5.39
+  LWFA 1 GeV (a0=15, a<=60 [4a0])       |  2.721 |  0.000 |  0.918 |  1.784 |   5.979 |  458 |  inf |  inf | SIP* |   SIP* |  8.5751 |  5.04
+  LWFA 1 GeV (a0=15, a<=100)            |  2.154 |  0.000 |  0.860 |  1.749 |   3.855 |  inf |  inf |  inf |   -- |    --- |     --- |    --
+  LWFA 1 GeV (a0=15, a<=300)            |  1.775 |  0.000 |  0.800 |  1.617 |   2.760 |  inf |  inf |  inf |   -- |    --- |     --- |    --
+  LWFA 2 GeV (a0=15, a<=30 [2a0])       | 11.017 |  7.728 |  8.682 | 25.973 | 252.060 |    1 |    1 |    1 |    1 |  8.026 |  5.3551 |  6.32
+  LWFA 2 GeV (a0=15, a<=60 [4a0])       |  7.417 |  0.000 |  3.121 |  5.241 |  17.619 |    9 |   91 |   66 |    9 |  5.020 |  4.6265 |  5.08
+  LWFA 2 GeV (a0=15, a<=100)            |  6.043 |  0.000 |  2.900 |  5.022 |  12.207 |   10 |  115 |  846 |   13 |  5.020 | 10.2507 |  5.30
+  LWFA 2 GeV (a0=15, a<=300)            |  5.673 |  0.000 |  2.608 |  4.720 |   9.628 |   14 |  158 |  inf |   17 |  5.025 | 11.7842 |  5.15
+  SLAC E-320 10 GeV (a0=6, a<=15)       | 15.986 | 12.287 | 10.734 | 31.437 | 435.480 |    1 |    1 |    1 |    1 |  8.278 |  7.8134 |  8.60
+  SLAC E-320 10 GeV (a0=6, a<=30)       |  9.618 |  0.000 |  4.398 |  6.531 |  26.860 |    3 |    5 |    4 |    3 |  5.009 |  4.8452 |  5.29
+  SLAC E-320 10 GeV (a0=6, a<=100)      |  8.077 |  0.000 |  4.278 |  6.374 |  18.886 |    3 |    6 |    4 |    3 |  5.039 |  6.3322 |  5.13
+  DESY LUXE 16.5 GeV (a0=6, a<=25)      | 13.750 |  6.020 |  8.479 | 20.521 | 269.099 |    1 |    1 |    1 |    1 |  7.601 |  4.9030 |  6.27
+  DESY LUXE 16.5 GeV (a0=6, a<=100)     | 11.321 |  0.000 |  5.133 |  6.676 |  11.273 |    1 |    6 |    1 |    1 |  5.032 |  5.8510 |  5.10
+  Continuous-domain B&B certification summary: 12/13 positive rows rigorously certified Z_CERT >= 5.00 sigma (all z_320 >= 5.00)!
+  (*SIP*: LWFA 1 GeV a<=60 > 2*a_crit relies on 140x multi-bin cancellation; SIP witness at N=458 audited off-grid at n_phi=320, not 1st-order B&B-certified.)
 
-  4C. Calibration / Common-Systematic Floor Scan (Model I, common_sys scaled by s_com):
+  4C. Calibration / Common-Systematic Floor Scan (Model I, RK4 + Continuous-Domain SIP):
     Los2026 Gemini CsI (a<=35):
-      s_com=1.00: Z*(1)= 0.524 | Z*(2000)= 0.934 | N5(I)= inf | PDgap=1.8e-07
-      s_com=0.50: Z*(1)= 0.623 | Z*(2000)= 1.859 | N5(I)= inf | PDgap=6.2e-07
-      s_com=0.25: Z*(1)= 0.667 | Z*(2000)= 3.666 | N5(I)= inf | PDgap=1.4e-07
-      s_com=0.15: Z*(1)= 0.684 | Z*(2000)= 5.962 | N5(I)= 207 | PDgap=3.4e-07
-      s_com=0.10: Z*(1)= 0.691 | Z*(2000)= 8.636 | N5(I)=  87 | PDgap=2.9e-07
-      s_com=0.05: Z*(1)= 0.698 | Z*(2000)=15.162 | N5(I)=  61 | PDgap=1.4e-07
+      s_com=1.00: Z*(1)= 0.524 | Z*(2000)= 0.934 | N5(I)= inf | PDgap=9.5e-07
+      s_com=0.50: Z*(1)= 0.623 | Z*(2000)= 1.859 | N5(I)= inf | PDgap=4.6e-07
+      s_com=0.25: Z*(1)= 0.667 | Z*(2000)= 3.666 | N5(I)= inf | PDgap=7.6e-07
+      s_com=0.15: Z*(1)= 0.684 | Z*(2000)= 5.961 | N5(I)= 207 | PDgap=2.1e-07
+      s_com=0.10: Z*(1)= 0.691 | Z*(2000)= 8.634 | N5(I)=  87 | PDgap=1.9e-07
+      s_com=0.05: Z*(1)= 0.698 | Z*(2000)=15.161 | N5(I)=  61 | PDgap=7.3e-07
     Los2026 Gemini + hard-g (a<=35):
-      s_com=1.00: Z*(1)= 0.629 | Z*(2000)= 1.569 | N5(I)= inf | PDgap=9.5e-07
-      s_com=0.50: Z*(1)= 0.694 | Z*(2000)= 3.111 | N5(I)= inf | PDgap=3.4e-07
-      s_com=0.25: Z*(1)= 0.717 | Z*(2000)= 6.070 | N5(I)= 184 | PDgap=1.6e-07
-      s_com=0.15: Z*(1)= 0.723 | Z*(2000)= 9.652 | N5(I)=  72 | PDgap=6.7e-07
-      s_com=0.10: Z*(1)= 0.726 | Z*(2000)=13.477 | N5(I)=  58 | PDgap=3.6e-07
-      s_com=0.05: Z*(1)= 0.729 | Z*(2000)=21.146 | N5(I)=  50 | PDgap=1.3e-07
+      s_com=1.00: Z*(1)= 0.629 | Z*(2000)= 1.570 | N5(I)= inf | PDgap=1.2e-07
+      s_com=0.50: Z*(1)= 0.694 | Z*(2000)= 3.113 | N5(I)= inf | PDgap=3.5e-07
+      s_com=0.25: Z*(1)= 0.717 | Z*(2000)= 6.073 | N5(I)= 184 | PDgap=1.5e-07
+      s_com=0.15: Z*(1)= 0.724 | Z*(2000)= 9.656 | N5(I)=  72 | PDgap=6.5e-07
+      s_com=0.10: Z*(1)= 0.726 | Z*(2000)=13.482 | N5(I)=  57 | PDgap=1.6e-07
+      s_com=0.05: Z*(1)= 0.729 | Z*(2000)=21.151 | N5(I)=  50 | PDgap=6.8e-07
     LWFA 1 GeV (a0=15, a<=60):
-      s_com=1.00: Z*(1)= 0.913 | Z*(2000)= 6.482 | N5(I)= 373 | PDgap=8.4e-07
-      s_com=0.50: Z*(1)= 1.217 | Z*(2000)=10.609 | N5(I)= 119 | PDgap=1.5e-07
-      s_com=0.25: Z*(1)= 1.425 | Z*(2000)=15.298 | N5(I)=  51 | PDgap=8.0e-07
-      s_com=0.15: Z*(1)= 1.496 | Z*(2000)=18.915 | N5(I)=  22 | PDgap=8.0e-07
-      s_com=0.10: Z*(1)= 1.524 | Z*(2000)=22.112 | N5(I)=  15 | PDgap=8.7e-07
-      s_com=0.05: Z*(1)= 1.548 | Z*(2000)=28.612 | N5(I)=  12 | PDgap=2.2e-07
+      s_com=1.00: Z*(1)= 0.918 | Z*(2000)= 5.979 | N5(I)= 458 | PDgap=6.3e-07
+      s_com=0.50: Z*(1)= 1.220 | Z*(2000)=10.140 | N5(I)= 117 | PDgap=2.4e-07
+      s_com=0.25: Z*(1)= 1.425 | Z*(2000)=15.309 | N5(I)=  50 | PDgap=1.6e-07
+      s_com=0.15: Z*(1)= 1.493 | Z*(2000)=19.017 | N5(I)=  22 | PDgap=2.2e-07
+      s_com=0.10: Z*(1)= 1.520 | Z*(2000)=22.227 | N5(I)=  15 | PDgap=2.4e-07
+      s_com=0.05: Z*(1)= 1.544 | Z*(2000)=28.755 | N5(I)=  12 | PDgap=2.0e-07
 
-[5/7] Experimental Design Phase Diagrams (Sweeps A-D) & Arbitrary-Chirp Multi-Slice IPM
+[5/7] Experimental Design Phase Diagrams (Sweeps A-D, RK4+SIP) & Arbitrary-Chirp Multi-Slice IPM
   Sweep A — Intensity Cap Ratio rho_a = a_max/a_0 (LWFA 1 GeV, a0=15, s0=2%, R/w0=0.3):
-    rho= 1.05 (a<= 15.8)  : T1(e-)=16.562 | legQS=27.412 | Z*(1)=41.161 | Z*(2000)=1790.557 | N5(I)=   1
-    rho= 1.10 (a<= 16.5)  : T1(e-)=16.168 | legQS=26.477 | Z*(1)=40.713 | Z*(2000)=1583.995 | N5(I)=   1
-    rho= 1.25 (a<= 18.8)  : T1(e-)=15.197 | legQS=23.629 | Z*(1)=29.532 | Z*(2000)=1265.103 | N5(I)=   1
-    rho= 1.50 (a<= 22.5)  : T1(e-)=13.231 | legQS=18.244 | Z*(1)=18.508 | Z*(2000)=821.322 | N5(I)=   1
-    rho= 2.00 (a<= 30.0)  : T1(e-)= 6.734 | legQS= 7.710 | Z*(1)= 5.483 | Z*(2000)=235.149 | N5(I)=   1
-    rho= 3.00 (a<= 45.0)  : T1(e-)= 0.209 | legQS= 2.704 | Z*(1)= 0.937 | Z*(2000)= 11.452 | N5(I)= 173
-    rho= 4.00 (a<= 60.0)  : T1(e-)= 0.000 | legQS= 2.695 | Z*(1)= 0.913 | Z*(2000)=  6.482 | N5(I)= 373
-    rho= 6.67 (a<=100.0)  : T1(e-)= 0.000 | legQS= 2.123 | Z*(1)= 0.852 | Z*(2000)=  3.786 | N5(I)= inf
-    rho=20.00 (a<=300.0)  : T1(e-)= 0.000 | legQS= 1.732 | Z*(1)= 0.791 | Z*(2000)=  2.705 | N5(I)= inf
+    rho= 1.05 (a<= 15.8)  : T1(e-)=16.559 | legQS=27.414 | Z*(1)=41.153 | Z*(2000)=1790.557 | N5(I)=   1
+    rho= 1.10 (a<= 16.5)  : T1(e-)=16.165 | legQS=26.474 | Z*(1)=40.713 | Z*(2000)=1581.781 | N5(I)=   1
+    rho= 1.25 (a<= 18.8)  : T1(e-)=15.196 | legQS=23.627 | Z*(1)=29.520 | Z*(2000)=1265.104 | N5(I)=   1
+    rho= 1.50 (a<= 22.5)  : T1(e-)=13.230 | legQS=18.237 | Z*(1)=18.509 | Z*(2000)=821.323 | N5(I)=   1
+    rho= 2.00 (a<= 30.0)  : T1(e-)= 6.731 | legQS= 7.711 | Z*(1)= 5.460 | Z*(2000)=235.149 | N5(I)=   1
+    rho= 3.00 (a<= 45.0)  : T1(e-)= 0.209 | legQS= 2.725 | Z*(1)= 0.942 | Z*(2000)= 11.370 | N5(I)= 173
+    rho= 4.00 (a<= 60.0)  : T1(e-)= 0.000 | legQS= 2.721 | Z*(1)= 0.918 | Z*(2000)=  5.979 | N5(I)= 458
+    rho= 6.67 (a<=100.0)  : T1(e-)= 0.000 | legQS= 2.154 | Z*(1)= 0.860 | Z*(2000)=  3.854 | N5(I)= inf
+    rho=20.00 (a<=300.0)  : T1(e-)= 0.000 | legQS= 1.775 | Z*(1)= 0.800 | Z*(2000)=  2.760 | N5(I)= inf
   Sweep B — 3D Transverse Size R/w0 & Misalignment rd/w0 (LWFA 2 GeV, a0=15, explicit cap a_max=60):
-    R/w0=0.0, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 6.296 | Z*(10)=10.284 | Z*(2000)=32.950 | N5(I)=   1
-    R/w0=0.3, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 3.956 | Z*(10)= 6.536 | Z*(2000)=22.553 | N5(I)=   3
-    R/w0=0.6, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 2.163 | Z*(10)= 3.683 | Z*(2000)=11.903 | N5(I)=  30
-    R/w0=1.0, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 1.265 | Z*(10)= 1.589 | Z*(2000)= 5.235 | N5(I)=1738
-    R/w0=1.5, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 1.187 | Z*(10)= 1.663 | Z*(2000)= 4.111 | N5(I)= inf
-    R/w0=0.4, rd/w0=0.5 : T1(e-)=0.000 | Z*(1)= 2.283 | Z*(10)= 3.937 | Z*(2000)=12.933 | N5(I)=  23
-    R/w0=0.4, rd/w0=1.0 : T1(e-)=0.000 | Z*(1)= 1.244 | Z*(10)= 1.703 | Z*(2000)= 4.024 | N5(I)= inf
-  Sweep C — Gamma-Spectrometer Upper Reach omega_max/E0 (nested truncation of fixed LWFA 2 GeV spec, a_max=60):
-    omega_max/E0=0.15 : legQS= 0.484 | Z*(1)= 0.334 | Z*(10)= 0.702 | Z*(2000)= 1.603 | N5(I)= inf
-    omega_max/E0=0.25 : legQS= 1.354 | Z*(1)= 0.879 | Z*(10)= 1.720 | Z*(2000)= 3.017 | N5(I)= inf
-    omega_max/E0=0.35 : legQS= 3.054 | Z*(1)= 1.644 | Z*(10)= 2.789 | Z*(2000)= 4.036 | N5(I)= inf
-    omega_max/E0=0.45 : legQS= 4.409 | Z*(1)= 2.114 | Z*(10)= 3.381 | Z*(2000)= 4.433 | N5(I)= inf
-    omega_max/E0=0.55 : legQS= 5.936 | Z*(1)= 2.588 | Z*(10)= 3.890 | Z*(2000)= 4.645 | N5(I)= inf
-    omega_max/E0=0.65 : legQS= 7.092 | Z*(1)= 2.976 | Z*(10)= 4.139 | Z*(2000)= 4.784 | N5(I)= inf
-    omega_max/E0=0.85 : legQS= 7.387 | Z*(1)= 3.119 | Z*(10)= 5.232 | Z*(2000)=18.171 | N5(I)=   9
+    R/w0=0.0, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 6.256 | Z*(10)=10.279 | Z*(2000)=32.320 | N5(I)=   1
+    R/w0=0.3, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 3.953 | Z*(10)= 6.542 | Z*(2000)=21.918 | N5(I)=   3
+    R/w0=0.6, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 2.169 | Z*(10)= 3.691 | Z*(2000)=11.545 | N5(I)=  30
+    R/w0=1.0, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 1.270 | Z*(10)= 1.596 | Z*(2000)= 5.246 | N5(I)=1723
+    R/w0=1.5, rd/w0=0.0 : T1(e-)=0.000 | Z*(1)= 1.190 | Z*(10)= 1.666 | Z*(2000)= 4.056 | N5(I)= inf
+    R/w0=0.4, rd/w0=0.5 : T1(e-)=0.000 | Z*(1)= 2.289 | Z*(10)= 3.945 | Z*(2000)=12.554 | N5(I)=  23
+    R/w0=0.4, rd/w0=1.0 : T1(e-)=0.000 | Z*(1)= 1.248 | Z*(10)= 1.708 | Z*(2000)= 3.997 | N5(I)= inf
+  Sweep C — Gamma-Spectrometer Upper Reach omega_max/E0 (nested truncation of LWFA 2 GeV spec, a_max=60):
+    omega_max/E0=0.15 : legQS= 0.485 | Z*(1)= 0.334 | Z*(10)= 0.704 | Z*(2000)= 1.611 | N5(I)= inf
+    omega_max/E0=0.25 : legQS= 1.357 | Z*(1)= 0.881 | Z*(10)= 1.721 | Z*(2000)= 3.020 | N5(I)= inf
+    omega_max/E0=0.35 : legQS= 3.063 | Z*(1)= 1.644 | Z*(10)= 2.793 | Z*(2000)= 4.045 | N5(I)= inf
+    omega_max/E0=0.45 : legQS= 4.425 | Z*(1)= 2.112 | Z*(10)= 3.387 | Z*(2000)= 4.448 | N5(I)= inf
+    omega_max/E0=0.55 : legQS= 5.959 | Z*(1)= 2.585 | Z*(10)= 3.901 | Z*(2000)= 4.669 | N5(I)= inf
+    omega_max/E0=0.65 : legQS= 7.122 | Z*(1)= 2.976 | Z*(10)= 4.154 | Z*(2000)= 4.804 | N5(I)= inf
+    omega_max/E0=0.85 : legQS= 7.417 | Z*(1)= 3.121 | Z*(10)= 5.241 | Z*(2000)=17.619 | N5(I)=   9
   Sweep D — Beam Spread sigma0/E0 (LWFA 1 GeV, a0=15, R/w0=0.3, full systematics, cal10% vs a<=60):
-    s0= 2.0%  | cal10%: Z1= 40.71, Z2k=1593.70, N5=   1 | a<=60: Z1= 0.91, Z2k= 6.37, N5= 380
-    s0= 5.0%  | cal10%: Z1= 33.00, Z2k=1364.07, N5=   1 | a<=60: Z1= 0.98, Z2k= 6.94, N5= 445
-    s0=10.0%  | cal10%: Z1= 19.84, Z2k= 804.62, N5=   1 | a<=60: Z1= 1.11, Z2k= 6.01, N5=1066
-    s0=15.0%  | cal10%: Z1=  8.22, Z2k= 299.97, N5=   1 | a<=60: Z1= 1.18, Z2k= 7.20, N5= 614
-    s0=25.0%  | cal10%: Z1=  4.71, Z2k= 152.17, N5=   2 | a<=60: Z1= 1.91, Z2k= 7.36, N5= 106
-  Arbitrary Energy-Position Chirp pi(gamma0, a) via Exact Heteroscedastic Multi-Slice IPM:
-    Los2026 (609MeV, s0=7%, a<=35)     | leg_chirp= 0.000 | Z1= 0.000 | Z10= 0.000 | Z500=  0.000 | gap=0.0e+00
-    LWFA 1GeV (s0=5%, a<=60)           | leg_chirp= 0.003 | Z1= 0.001 | Z10= 0.002 | Z500=  0.004 | gap=9.4e-07
-    LWFA 1GeV (s0=2%, a<=60)           | leg_chirp= 0.783 | Z1= 0.275 | Z10= 0.524 | Z500=  1.064 | gap=2.9e-07
-    LWFA 1GeV (s0=5%, cal10% a<=16.5)  | leg_chirp=36.573 | Z1=35.058 | Z10=110.551 | Z500=781.427 | gap=4.1e-06
-    LWFA 2GeV (s0=5%, a<=60)           | leg_chirp= 5.397 | Z1= 1.621 | Z10= 2.044 | Z500=  2.239 | gap=5.2e-06
-    LWFA 2GeV (s0=5%, a<=300)          | leg_chirp= 3.323 | Z1= 1.431 | Z10= 1.851 | Z500=  2.189 | gap=2.5e-06
-    E-320 10GeV (s0=1%, a<=30)         | leg_chirp=13.079 | Z1= 6.125 | Z10= 8.430 | Z500= 21.303 | gap=2.1e-06
-    LUXE 16.5GeV (s0=1%, a<=100)       | leg_chirp=10.634 | Z1= 4.537 | Z10= 6.056 | Z500=  9.257 | gap=9.2e-06
+    s0= 2.0%  | cal10%: Z1= 40.71, Z2k=1581.78, N5=   1 | a<=60: Z1= 0.92, Z2k= 5.98, N5= 458
+    s0= 5.0%  | cal10%: Z1= 33.00, Z2k=1359.93, N5=   1 | a<=60: Z1= 0.99, Z2k= 6.98, N5= 432
+    s0=10.0%  | cal10%: Z1= 19.84, Z2k= 804.05, N5=   1 | a<=60: Z1= 1.11, Z2k= 6.04, N5=1053
+    s0=15.0%  | cal10%: Z1=  8.22, Z2k= 298.99, N5=   1 | a<=60: Z1= 1.19, Z2k= 7.22, N5= 611
+    s0=25.0%  | cal10%: Z1=  4.71, Z2k= 151.46, N5=   2 | a<=60: Z1= 1.92, Z2k= 7.57, N5=  98
+  Arbitrary Energy-Position Chirp pi(gamma0, a) via Multi-Slice IPM [RK4, bin-edge-enriched a-grid, fixed T, J=11]:
+    Los2026 (609MeV, s0=7%, a<=35)     (Ka=198) | leg_chirp= 0.000 | Z1= 0.000 | Z10= 0.000 | Z500=  0.000 | gap=0.0e+00
+    LWFA 1GeV (s0=5%, a<=60)           (Ka=203) | leg_chirp= 0.003 | Z1= 0.002 | Z10= 0.003 | Z500=  0.005 | gap=1.9e-08
+    LWFA 1GeV (s0=2%, a<=60)           (Ka=205) | leg_chirp= 0.800 | Z1= 0.281 | Z10= 0.551 | Z500=  1.121 | gap=3.0e-07
+    LWFA 1GeV (s0=5%, cal10% a<=16.5)  (Ka=191) | leg_chirp=36.569 | Z1=35.049 | Z10=110.541 | Z500=781.378 | gap=2.7e-06
+    LWFA 2GeV (s0=5%, a<=60)           (Ka=205) | leg_chirp= 5.547 | Z1= 1.654 | Z10= 2.078 | Z500=  2.292 | gap=3.5e-06
+    LWFA 2GeV (s0=5%, a<=300)          (Ka=206) | leg_chirp= 3.526 | Z1= 1.483 | Z10= 1.907 | Z500=  2.238 | gap=1.8e-06
+    E-320 10GeV (s0=1%, a<=30)         (Ka=208) | leg_chirp=13.166 | Z1= 6.148 | Z10= 8.483 | Z500= 21.718 | gap=2.2e-06
+    LUXE 16.5GeV (s0=1%, a<=100)       (Ka=209) | leg_chirp=10.785 | Z1= 4.556 | Z10= 6.066 | Z500=  9.411 | gap=2.6e-06
 
 [6/7] Quantitative Audit of Los et al. (2026): Published Evidences & Parametric Defect Sensitivity
   Published 10-shot Bayes factors (Model_evidences.csv): B(QS/CL)=17.613, B(QC/CL)=17.122, B(QS/QC)=1.029
@@ -146,21 +149,21 @@ PC-000760 (REVISED) COMPLETE QUANTITATIVE VERIFICATION SUITE
       20% |       25.7x |       24.5x |       20.8x
       30% |       12.1x |       11.8x |       10.9x
 
-[7/7] End-to-End Validation: True Poisson/Multinomial + Common-Sys MC & Carrier-MC Transfer
+[7/7] End-to-End Validation: Continuous-Domain Adversarial Tests, True Campaign MC & Carrier Transfer
   7A-1. OLD QS-cov witness failure (LWFA 1 GeV a<=60, N=4, QC vertex a=60.0):
         mean Z=-0.002, std Z=41.83, empirical FPR(Z>=5)=44.96% (nominal 2.87e-5%!)
-  7A-2. NEW Minimax Witness (SLAC E-320 a<=30, N=5, exact 5-sigma tau5=0.8103, theory power=93.13%, 20k trials):
-        Adversarial mixture p*        : mean(T-tau5)=-0.8768, std=0.1557 (z=-5.63), P(T>=tau5)=0.00000
-        Worst pure vertex a=15.0      : mean(T-tau5)=-0.8248, std=0.1640 (z=-5.03), P(T>=tau5)=0.00000
-        Extreme high-a vertex a=30.0  : mean(T-tau5)=-6.7652, std=0.6419 (z=-10.54), P(T>=tau5)=0.00000
-        Random shot-varying QC        : mean(T-tau5)=-1.1006, max=-0.3748, P(T>=tau5)=0.00000
-        True 3D QS                    : mean(T-tau5)=+0.1284, std=0.0860 (z=+1.49), P(T>=tau5)=0.93150
-  7A-3. NEW Minimax Witness (LWFA 2 GeV a<=60, N=9, Z*(9)=5.093, worst vtx a=18.3):
-        Worst pure QC vertex: z=-5.57, P(T>=tau5)=0.00000 | True QS: P(T>=tau5)=51.98% (theory 51.92%)
-  7B. Carrier-Resolved sin(phi) Transfer Test on NEW Heteroscedastic Witness (Z*_design = +1.9314 sigma):
-      Exact-Poisson Carrier-MC 3D QS (300k e-): E[T] = +2.3418 +/- 0.3105 sigma
-      Carrier-Resolved RK2 Worst-Case QC:       E[T] = +0.00295 sigma (|bias| <= 0.05)
+  7A-2. NEW B&B-Certified Continuous Witness (SLAC E-320 a<=30, N=3, Z_CERT=5.0090, tau5_cert=4.8452):
+        Reviewer mix 0.89*(a=0)+0.11*(a=23.94) T=47.25 fs: z=5.339 (RK4-80), 5.343 (RK4-320), 5.338 (RK2-320) [ALL >= 5.0!]
+        5,000 random off-grid continuous 2/3/5-pt mixtures (RK4 n_phi=320): worst-case z=5.341 sigma [>= 5.0!]
+        20k-trial true MC on reviewer mix (n_phi=320): z=-13.41, P(T>=tau5_c)=0.00000
+        20k-trial true MC on random off-grid QC seqs : max=-2.8146, P(T>=tau5_c)=0.00000
+        20k-trial true MC on True 3D QS              : P(T>=tau5_c)=49.90% (theory 50.62%)
+  7A-3. NEW B&B-Certified Continuous Witness (LWFA 2 GeV a<=60, N=9, Z_CERT=5.0196, tau5_cert=4.6265):
+        Worst off-grid point (n_phi=320, a=10.04, T=31.48): z=5.094 | 20k MC P(T>=tau5_c)=0.00000 | True QS=49.93% (theory 50.40%)
+  7B. Carrier-Resolved sin(phi) Transfer Test on Heteroscedastic Witness (Z*_design = +1.9420 sigma):
+      Exact-Poisson Carrier-MC 3D QS (300k e-): E[T] = +2.3533 +/- 0.3106 sigma
+      Carrier-Resolved RK2 Worst-Case QC:       E[T] = +0.01219 sigma (|bias| <= 0.05)
 
-==========================================================================================================
-ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 114.81s
-==========================================================================================================
+==================================================================================================================
+ALL ASSERTIONS PASSED SUCCESSFULLY. Total runtime: 226.56s
+==================================================================================================================

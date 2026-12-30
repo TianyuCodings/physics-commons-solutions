@@ -11,21 +11,27 @@ Reproduces every analytical identity and numerical result reported in SOLUTION.m
             eps_touch/eps_w, and escaping Maxwellian flux fractions inside the dead cone.
   [Check 2A] Verification of Baalrud, Callen & Hegna (2010, Sec. I & Sec. II after Eq. 38)
             total-operator drag cancellation (D_drag^{e,i}/D_drag^{e,e} = -1 to <1e-11),
-            new proof of non-negligibility of C_IE(f_e, f_i) via O(0.02-0.10) e-i/e-e
+            proof of non-negligibility of C_IE(f_e, f_i) via O(0.01-0.10) e-i/e-e
             diffusion source ratio and 1:1 drag timescale, and total energy conservation
             (Baalrud et al. 2010 Eq. 52 to <1e-11).
   [Check 2B] Direct quantitative test of Baalrud, Callen & Hegna (2010) Sec. IV(f) (Eqs. 55-60):
             (i) direct-quadrature cross-check of closed-form Z(w), Z'(w) moments J_{0,s}, J_{1,s}, J_{2,s}
-                to <1e-11;
-            (ii) peak-growth decomposition showing the dropped O(gamma) bulk-ion fluid wing supplies
-                84.4-100.0% of J_{1,i} in Hg (99.95-100.0% in Ar, 81.4-95.8% in He) and the O(gamma)
-                electron wing yields J_{2,e}^{wing}/J_{2,e}^{(0)} = 0.32-8.32 (Hg) vs (gamma/omega_R)^2 ~ 1e-7;
+                to <1e-11 and exact algebraic separation of the reversible non-resonant test-electron
+                quiver term J_{2,e}^{quiv} = n_e gamma / T_e^2 (to <1e-14), confirming its exact
+                identity with the adiabatic shielding energy 1/kappa^2 in Eq. (52);
+            (ii) electron-electron Sec. IV(f) audit showing that once J_{2,e}^{quiv} is excluded,
+                the isolated e-e residual is strictly O((gamma/omega_R)^2) ~ 1e-8 to 1e-5
+                (confirming Baalrud et al. Sec. IV(f) for isolated C_IE(f_e, f_e)), while the dropped
+                O(gamma) bulk-ion dielectric response supplies 84.4-100.0% of J_{1,i} in Hg
+                (99.95-100.0% in Ar, 81.4-95.8% in He) and yields an irreversible resonant e-i
+                and total electron entropy rate dH_{e,i}^{res}/ref ~ dH_e^{res}/ref = 1 + J_{0,i}/J_{0,e}
+                = 1.021-1.086 (Hg), 1.025-1.102 (Ar), 1.010-1.039 (He);
             (iii) marginal-stability trace kappa -> kappa_max^- (gamma -> 0+) showing that even when
-                Eq. (60) becomes exact for both species, resonant ion Landau damping gives
+                Eq. (60) becomes accurate for both species, resonant ion Landau damping gives
                 J_{1,i}^{(0)} = -J_{1,e}^{(0)} and dH_{e,i}^{(0)}/(-J_{2,e}^{(0)} J_{0,e}^{(0)}) -> 1.0088 > 1;
             (iv) radial energy-flux comparison across tail slopes sigma = -d ln f/du in {0.5, 1.0, 3.5}
-                and conservative 1D energy-space PDE evolution contrasting C_IE^{(0)}(f_e, f_e) alone
-                against the true total operator C_IE(f_e) = C_IE(f_e, f_e) + C_IE(f_e, f_i).
+                and conservative 1D resonant energy-space PDE evolution contrasting C_IE^{(0)}(f_e, f_e)
+                alone against the total resonant operator C_IE(f_e) = C_IE(f_e, f_e) + C_IE(f_e, f_i).
   [Check 3] Analytical azimuthal Lorentzian residue integrals (<1e-12 vs 32k-pt quadrature)
             and 3D spherical velocity-moment normalization identity (<1e-9 vs analytical Z'(w_e)).
   [Check 4] 3D k-space diffusion tensor D_vv^IE(v_c, theta_v) and D_thth^IE(v_c, theta_v)
@@ -34,11 +40,11 @@ Reproduces every analytical identity and numerical result reported in SOLUTION.m
             Chandrasekhar/Lenard-Balescu e-e diffusion, and nonlinear ion-trapping
             saturation ceiling (W_E = n_e T_e / 36).
   [Check 5] Amplitude-independent self-quenching transit ceilings N_{eps,transit} and
-            N_{theta,transit} from the Beving et al. (2022) ion-heating energy balance.
+            N_{theta,transit} from the Beving et al. (2021) ion-heating energy balance.
   [Check 6] Kinetic dispersion (Z' + particle-conserving BGK) and constant-omega WKB
             convective gain audit across Riemann presheaths for Langmuir (1925),
             Godyak & Alexandrovich (2015) (all 6 Fig. 1 operating points), Lim & Ghim (2024),
-            and Beving et al. (2022), plus parallel optimality and required l/lamDe thresholds
+            and Beving et al. (2021), plus parallel optimality and required l/lamDe thresholds
             for G = 1 and G = 9.
   [Check 7] Steady-state e-e Fokker-Planck loss-cone tail-depletion BVP vs closed-form
             Airy solution (max diff <6e-3), bulk vs tail Maxwellianization thresholds,
@@ -221,7 +227,7 @@ dead_cone_cases = [
     ("Godyak 2015 Ar 1mT (Te=6.2, Ti=0.03)",    'Ar', 6.2 / 0.03, 4.4),
     ("Lim & Ghim 2024 Ar 7A (Te=2.8, Ti=0.03)", 'Ar', 2.8 / 0.03, 4.4),
     ("Lim & Ghim 2024 Ar lo (Te=1.0, Ti=0.03)", 'Ar', 1.0 / 0.03, 4.4),
-    ("Beving 2022 He locked (Te/Ti=35.0)",      'He', 35.0,       3.2),
+    ("Beving 2021 He locked (Te/Ti=35.0)",      'He', 35.0,       3.2),
 ]
 print("\n  Resonant dead cone at sheath edge (M = 1.0):")
 M_mins = {}
@@ -283,12 +289,15 @@ for label, sp, Tr in [("Langmuir Hg (Te/Ti=66.7)", 'Hg', 66.7),
 
 # =============================================================================
 # CHECK 2B: DIRECT TEST OF BAALRUD ET AL. (2010) SEC. IV(f) EQS. (55)-(60)
+#           (REVERSIBLE QUIVER SEPARATION, ISOLATED e-e O((g/w_R)^2) AUDIT,
+#            IRREVERSIBLE RESONANT e-i & TOTAL RATES, MARGINAL TRACE, 1D PDE)
 # =============================================================================
 print("\n" + "=" * 88)
-print("CHECK 2B: TEST OF BAALRUD ET AL. (2010) SEC. IV(f) LEADING DELTA-FUNCTION ARGUMENT")
+print("CHECK 2B: TEST OF BAALRUD ET AL. (2010) SEC. IV(f) [RESONANT vs REVERSIBLE QUIVER]")
 print("=" * 88)
 
 # (i) Direct quadrature cross-check of closed-form Z(w), Z'(w) moments J_{0,s}, J_{1,s}, J_{2,s}
+#     and exact algebraic quiver identity J_{2,e} = n_e*gamma/T_e^2 + 2*w_R*J_{1,e}/T_e - (w_R^2+g^2)*J_{0,e}/T_e^2
 mr_hg, Tr_hg = MASS_RATIOS['Hg'], 66.7
 vTe_hg, vTi_hg = np.sqrt(2.0 * mr_hg), np.sqrt(2.0 / Tr_hg)
 Om_q, _, ok_q = solve_kinetic_dispersion(1.0, 1.0, mr_hg, Tr_hg)
@@ -314,8 +323,38 @@ for sp_lbl, T_norm, u0_norm, vT_norm in [('e', 1.0, 0.0, vTe_hg), ('i', 1.0 / Tr
 assert max_J_err < 1e-11, f"J_n moment quadrature mismatch: {max_J_err}"
 print(f"  [PASS] Closed-form Z(w), Z'(w) moments J_{{0,1,2}} vs direct quadrature (Hg, k=1.0): max rel err = {max_J_err:.2e}")
 
-# (ii) Peak-growth breakdown: delta-peak vs dropped O(gamma) non-resonant wings across Hg, Ar, He
-print("\n  Peak-growth decomposition of J_{1,i} (e-i drag), J_{0,i} (e-i diff), J_{2,e} (e H-moment), and dH_e/dt:")
+# Verify exact algebraic quiver identity and Eq. (52) adiabatic shielding equivalence B_{e,quiv} = 1/kappa^2:
+max_quiv_id_err = 0.0
+max_Be_split_err = 0.0
+for kappa in [0.4, 0.7, 1.0, 1.2]:
+    Om_i, _, ok_i = solve_kinetic_dispersion(kappa, 1.0, mr_hg, Tr_hg)
+    assert ok_i
+    ur, g = Om_i.real, Om_i.imag
+    we = (ur + 1j * g) / vTe_hg
+    J0_e = Z(we).imag / vTe_hg
+    J1_e = -0.5 * Zp(we).imag
+    J2_e = -0.5 * vTe_hg * (we * Zp(we)).imag
+    J2_e_id = g + 2.0 * ur * J1_e - (ur**2 + g**2) * J0_e
+    max_quiv_id_err = max(max_quiv_id_err, abs(J2_e - J2_e_id) / abs(J2_e))
+    # Eq. (52) check: B_{e,lab} = (1/(kappa^2 * g)) * J_{2,e} = 1/kappa^2 (reversible shielding) + (1/(kappa^2 * g)) * J_{2,e}^{non-quiv}
+    Be_lab = -(1.0 / (2.0 * kappa**2)) * ((ur / g) * Zp(we).imag + Zp(we).real)
+    Be_from_J2 = J2_e / (kappa**2 * g)
+    max_Be_split_err = max(max_Be_split_err, abs(Be_lab - Be_from_J2) / abs(Be_lab))
+assert max_quiv_id_err < 1e-14 and max_Be_split_err < 1e-14
+print(f"  [PASS] Exact J_{{2,e}} quiver identity & Eq. (52) shielding split (B_{{e,quiv}}=1/k^2): max rel err = {max(max_quiv_id_err, max_Be_split_err):.2e}")
+
+# (ii) Peak-growth decomposition (EXCLUDING reversible test-electron quiver term J_{2,e}^{quiv} = n_e*gamma/T_e^2):
+#      - Isolated e-e residual without quiver:
+#          (a) Global subtraction: ((J2_e - g)*J0_e - J1_e^2)/(J2_e0*J0_e0) = -(g/ur)^2 * [1 + O(1e-7)]
+#          (b) Positive resonant strip |k.v - w_R| <= n*g (n=5): (J2_s*J0_s - J1_s^2)/(J2_e0*J0_e0) = 2.019*(g/ur)^2
+#          (c) Resonant test electron (pi*delta) vs full field-electron Lorentzian: dH_{e,e}^{res}/ref = J0_e/J0_e0 - J1_e/J1_e0 ~ 2*g/(sqrt(pi)*vTe)
+#      - Irreversible resonant e-i and total electron rates (strictly on test-electron resonance J2_e^{(0)}, J1_e^{(0)}):
+#          dH_{e,i}^{res}/ref = -(J2_e0*J0_i - J1_e0*J1_i)/(-J2_e0*J0_e0) = J0_i/J0_e0 + J1_e/J1_e0 = 1 + J0_i/J0_e + O(1e-7)
+#          dH_e^{res}/ref     = -(J2_e0*(J0_e + J0_i))/(-J2_e0*J0_e0)      = (J0_e + J0_i)/J0_e0     = 1 + J0_i/J0_e + O(1e-7)
+n_strip = 5.0
+strip_coeff_analytic = (4.0 * np.arctan(n_strip) * (n_strip - np.arctan(n_strip))) / (np.pi**2)
+
+print("\n  Peak-growth audit (reversible test-electron quiver J_{2,e}^{quiv} = n_e*g/T_e^2 EXCLUDED):")
 for label, sp, Tr, k_list in [
     ("Langmuir Hg (Te/Ti=66.7)", 'Hg', 66.7, [0.4, 0.7, 1.0, 1.2]),
     ("Lim & Ghim Ar (Te/Ti=93.3)", 'Ar', 93.3, [0.4, 0.7, 1.0, 1.2]),
@@ -325,7 +364,7 @@ for label, sp, Tr, k_list in [
     vTe = np.sqrt(2.0 * mr)
     vTi = np.sqrt(2.0 / Tr)
     print(f"  {label}, M_eff = 1.0:")
-    print(f"    {'k':>4s} | {'(g/ur)^2':>9s} | {'J1i_w/J1i':>9s} | {'J0i_w/J0i':>9s} | {'J2e_w/J2e0':>10s} | {'dHee/ref':>8s} | {'dHei/ref':>8s} | {'dHe/ref':>8s} | {'dHei0/ref':>9s}")
+    print(f"    {'k':>4s} | {'(g/ur)^2':>9s} | {'ee_noq':>10s} | {'ee_s5':>9s} | {'dHee_res':>9s} | {'J1i_w/J1i':>9s} | {'J0i_w/J0i':>9s} | {'dHei_res':>8s} | {'dHe_res':>8s} | {'dHei0/ref':>9s}")
     for kappa in k_list:
         Om, _, ok = solve_kinetic_dispersion(kappa, 1.0, mr, Tr)
         assert ok and Om.imag > 0.0
@@ -349,21 +388,41 @@ for label, sp, Tr, k_list in [
 
         J1_iw_frac = (J1_i - J1_i0) / J1_i
         J0_iw_frac = (J0_i - J0_i0) / J0_i
-        J2_ew_rat = (J2_e - J2_e0) / J2_e0
 
-        # H-functional integrands normalized to ref = -J2_e0 * J0_e0 (resonant e-e diffusion benchmark):
+        # Resonant-strip integral |k.v - w_R| <= n_strip * g (positive-definite e-e variance):
+        xr_e, yg_e = ur / vTe, g / vTe
+        strip_vals = []
+        for n_ord in range(3):
+            val_s, _ = integrate.quad(
+                lambda t, n=n_ord: (1.0 / (t * t + 1.0)) * ((ur + g * t)**n) * (np.exp(-(xr_e + yg_e * t)**2) / (np.sqrt(np.pi) * vTe)),
+                -n_strip, n_strip, epsrel=1e-12, epsabs=0.0
+            )
+            strip_vals.append(val_s)
+        J0_s5, J1_s5, J2_s5 = strip_vals
+
         ref = -J2_e0 * J0_e0
-        dHee_n = -(J2_e * J0_e - J1_e**2) / ref
-        dHei_n = -(J2_e * J0_i - J1_e * J1_i) / ref
-        dHe_n = dHee_n + dHei_n
+        # Isolated e-e checks (all O((g/ur)^2) ~ 1e-8 to 1e-5, confirming Sec. IV(f) for isolated e-e):
+        ee_noq = -((J2_e - g) * J0_e - J1_e**2) / ref
+        ee_s5 = -(J2_s5 * J0_s5 - J1_s5**2) / ref
+        dHee_res = -(J2_e0 * J0_e - J1_e0 * J1_e) / ref
+
+        # Irreversible resonant e-i and total electron rates (strictly on resonant test electrons, NO quiver term):
+        dHei_res = -(J2_e0 * J0_i - J1_e0 * J1_i) / ref
+        dHe_res = -(J2_e0 * (J0_e + J0_i)) / ref
         dHei0_n = -(J2_e0 * J0_i0 - J1_e0 * J1_i0) / ref
 
-        print(f"    {kappa:4.1f} | {(g/ur)**2:9.2e} | {100*J1_iw_frac:8.2f}% | {100*J0_iw_frac:8.2f}% | {J2_ew_rat:10.4f} | "
-              f"{dHee_n:8.4f} | {dHei_n:8.4f} | {dHe_n:8.4f} | {dHei0_n:9.3e}")
-        # Assertions on key claims:
-        assert J1_iw_frac > 0.80  # >80% of e-i drag comes from dropped O(gamma) bulk-ion wing
-        assert J2_ew_rat > 0.30   # O(1), NOT O((g/ur)^2) ~ 1e-7!
-        assert dHei_n > 1.0       # e-i entropy rate exceeds resonant e-e benchmark
+        print(f"    {kappa:4.1f} | {(g/ur)**2:9.2e} | {ee_noq:+10.3e} | {ee_s5:9.2e} | {dHee_res:9.2e} | "
+              f"{100*J1_iw_frac:8.2f}% | {100*J0_iw_frac:8.2f}% | {dHei_res:8.4f} | {dHe_res:8.4f} | {dHei0_n:9.3e}")
+
+        # Assertions verifying BOTH parts of our revised argument:
+        # 1) Without reversible quiver J_{2,e}^{quiv}, isolated e-e is strictly O((g/ur)^2):
+        assert abs(ee_noq + (g / ur)**2) / (g / ur)**2 < 1e-4
+        assert abs(ee_s5 / (g / ur)**2 - strip_coeff_analytic) / strip_coeff_analytic < 1e-3
+        assert 0.0 < dHee_res < 5e-6
+        # 2) Dropped field-ion dielectric wing supplies >80% of e-i drag and drives O(1) irreversible resonant entropy rate:
+        assert J1_iw_frac > 0.80
+        assert dHei_res > 1.0 and abs(dHe_res - (1.0 + J0_i / J0_e)) < 1e-5
+        assert abs((dHee_res + dHei_res) - dHe_res) < 1e-12
 
 # (iii) Marginal-stability limit kappa -> kappa_max^- (gamma -> 0+) for Langmuir Hg (M_eff = 1.0)
 k_max_hg = optimize.brentq(lambda k: solve_kinetic_dispersion(k, 1.0, mr_hg, Tr_hg)[0].imag, 1.2, 1.8, xtol=1e-12)
@@ -373,7 +432,7 @@ ur_marg = Om_marg.real
 dHei0_marg_pred = 1.0 + (1.0 / Tr_hg) * ur_marg / abs(ur_marg - 1.0)
 
 print(f"\n  Marginal-stability trace (Langmuir Hg, Te/Ti=66.7, M_eff=1.0, k_max = {k_max_hg:.6f}):")
-print(f"    {'kappa':>8s} | {'g':>9s} | {'J1i_d/J1i':>9s} | {'J1i_d/(-J1e_d)':>14s} | {'J2e_w/J2e0':>10s} | {'dHei/ref':>8s} | {'dHei0/ref':>9s}")
+print(f"    {'kappa':>8s} | {'g':>9s} | {'J1i_d/J1i':>9s} | {'J1i_d/(-J1e_d)':>14s} | {'dHee_res':>9s} | {'dHei_res':>8s} | {'dHe_res':>8s} | {'dHei0/ref':>9s}")
 for frac in [0.95, 0.99, 0.999, 0.99999]:
     kappa = frac * k_max_hg
     Om, _, ok = solve_kinetic_dispersion(kappa, 1.0, mr_hg, Tr_hg)
@@ -381,24 +440,26 @@ for frac in [0.95, 0.99, 0.999, 0.99999]:
     ur, g = Om.real, Om.imag
     we = (ur + 1j * g) / vTe_hg
     wi = (ur - 1.0 + 1j * g) / vTi_hg
-    J0_e, J1_e, J2_e = Z(we).imag / vTe_hg, -0.5 * Zp(we).imag, -0.5 * vTe_hg * (we * Zp(we)).imag
+    J0_e, J1_e = Z(we).imag / vTe_hg, -0.5 * Zp(we).imag
     J0_i, J1_i = Z(wi).imag / vTi_hg, -0.5 * Tr_hg * Zp(wi).imag
     J0_e0 = (np.sqrt(np.pi) / vTe_hg) * np.exp(-(ur / vTe_hg)**2)
     J1_e0, J2_e0 = ur * J0_e0, (ur**2) * J0_e0
     J0_i0 = (np.sqrt(np.pi) / vTi_hg) * np.exp(-((ur - 1.0) / vTi_hg)**2)
     J1_i0 = Tr_hg * (ur - 1.0) * J0_i0
     ref = -J2_e0 * J0_e0
-    dHei_n = -(J2_e * J0_i - J1_e * J1_i) / ref
+    dHee_res = -(J2_e0 * J0_e - J1_e0 * J1_e) / ref
+    dHei_res = -(J2_e0 * J0_i - J1_e0 * J1_i) / ref
+    dHe_res = -(J2_e0 * (J0_e + J0_i)) / ref
     dHei0_n = -(J2_e0 * J0_i0 - J1_e0 * J1_i0) / ref
-    print(f"    {kappa:8.5f} | {g:9.2e} | {J1_i0/J1_i:9.5f} | {J1_i0/(-J1_e0):14.6f} | {(J2_e-J2_e0)/J2_e0:10.5f} | {dHei_n:8.5f} | {dHei0_n:9.5f}")
+    print(f"    {kappa:8.5f} | {g:9.2e} | {J1_i0/J1_i:9.5f} | {J1_i0/(-J1_e0):14.6f} | {dHee_res:9.2e} | {dHei_res:8.5f} | {dHe_res:8.5f} | {dHei0_n:9.5f}")
     if frac == 0.99999:
         assert J1_i0 / J1_i > 0.999
         assert abs(J1_i0 / (-J1_e0) - 1.0) < 5e-4
-        assert (J2_e - J2_e0) / J2_e0 < 1e-3
+        assert abs(dHei_res - dHei0_marg_pred) < 5e-4
         assert abs(dHei0_n - dHei0_marg_pred) < 5e-4
 print(f"  [PASS] Marginal-stability asymptote: 1 + (Ti/Te)*ur/|ur-1| = {dHei0_marg_pred:.5f} (> 1 even in strict Eq. 60 limit)")
 
-# (iv) Radial energy-flux comparison & conservative 1D energy-space PDE evolution
+# (iv) Radial energy-flux comparison & conservative 1D resonant energy-space PDE evolution
 r_diff_hg = 0.0861  # J0_i / J0_e at k = 1.0, Langmuir Hg
 print(f"\n  Isotropic radial energy-flux comparison (r_diff = J0_i/J0_e = {r_diff_hg:.4f}, Hg k=1.0):")
 for desc, sigma in [("Flat/hot tail  (sigma=0.5)", 0.5), ("Maxwellian     (sigma=1.0)", 1.0), ("Depleted tail  (sigma=3.5)", 3.5)]:
@@ -412,7 +473,7 @@ assert (0.5 - 1.0) < 0.0 and (0.5 + 1.0 + r_diff_hg * 0.5) > 0.0  # e-i reverses
 # Conservative finite-volume 1D PDE test on u in [0.2, 12.0] with zero-flux BCs:
 #   d f / d tau = (1/sqrt(u)) d/du [ (d f / du + drag_flag * f) * diff_scale ]
 # where drag_flag=1, diff_scale=1 is C_IE^{(0)}(f_e, f_e) alone (stationary state e^{-u})
-# and drag_flag=0, diff_scale=1+r_diff is total C_IE(f_e) = C_IE(f_e, f_e) + C_IE(f_e, f_i).
+# and drag_flag=0, diff_scale=1+r_diff is total resonant C_IE(f_e) = C_IE(f_e, f_e) + C_IE(f_e, f_i).
 Nu_pde = 160
 u_edges = np.linspace(0.2, 12.0, Nu_pde + 1)
 u_c = 0.5 * (u_edges[:-1] + u_edges[1:])
@@ -420,15 +481,9 @@ du_p = u_edges[1] - u_edges[0]
 w_vol = np.sqrt(u_c) * du_p
 
 def build_rhs_matrix(drag_flag, diff_scale):
-    # Cell-centered flux J_{i+1/2} = -diff_scale * [ (f_{i+1}-f_i)/du + drag_flag * 0.5*(f_{i+1}+f_i) ]
-    # Scharfetter-Gummel / centered discrete equilibrium: use exponential weighting for exact discrete f_M equilibrium!
-    # With factor exp(-u_c), f_M(u_c) = exp(-u_c) satisfies:
-    #   (f_{i+1} - f_i)/du + c_sg * 0.5*(f_{i+1} + f_i) = 0  if  c_sg = (2/du) * tanh(du/2) (= 1 + O(du^2)).
     c_sg = (2.0 / du_p) * np.tanh(0.5 * du_p) if drag_flag else 0.0
     M_mat = np.zeros((Nu_pde, Nu_pde))
     for i in range(Nu_pde - 1):
-        # Flux from cell i to cell i+1: F_{i+1/2} = diff_scale * [ (f_{i+1}-f_i)/du + c_sg * 0.5*(f_{i+1}+f_i) ]
-        # df_i/dt += F_{i+1/2} / w_vol[i],  df_{i+1}/dt -= F_{i+1/2} / w_vol[i+1]
         a_l = diff_scale * (-1.0 / du_p + 0.5 * c_sg)
         a_r = diff_scale * (+1.0 / du_p + 0.5 * c_sg)
         M_mat[i, i] += a_l / w_vol[i]
@@ -440,7 +495,6 @@ def build_rhs_matrix(drag_flag, diff_scale):
 def evolve_energy_pde(f_init, drag_flag, diff_scale, tau_end=0.50, n_steps=50):
     M_mat = build_rhs_matrix(drag_flag, diff_scale)
     dt = tau_end / n_steps
-    # Implicit backward Euler (unconditionally stable & positivity-preserving)
     A_imp = np.eye(Nu_pde) - dt * M_mat
     lu, piv = linalg.lu_factor(A_imp)
     f = f_init.copy()
@@ -450,7 +504,6 @@ def evolve_energy_pde(f_init, drag_flag, diff_scale, tau_end=0.50, n_steps=50):
 
 fM_grid = np.exp(-u_c)
 fM_grid /= np.sum(w_vol * fM_grid)
-# Mildly non-Maxwellian initial distribution (hot-tail / flat-slope mixture: 0.7 e^{-u} + 0.3 e^{-u/2.5})
 fNM_grid = 0.7 * np.exp(-u_c) + 0.3 * np.exp(-u_c / 2.5)
 fNM_grid /= np.sum(w_vol * fNM_grid)
 
@@ -669,7 +722,7 @@ spec_cases = [
     ("Langmuir Hg (Te/Ti=66.7, G=0.04)",   'Hg', 66.7, 5.2, 11.84, 0.040, M_mins["Langmuir 1925 Hg (Te=2.0, Ti=0.03)"],      1.60),
     ("Langmuir Hg (hypothetical G=9.0)",   'Hg', 66.7, 5.2, 11.84, 9.000, M_mins["Langmuir 1925 Hg (Te=2.0, Ti=0.03)"],      1.60),
     ("Lim & Ghim Ar (Te/Ti=93.3, G=0.02)", 'Ar', 93.3, 4.4, 13.04, 0.016, M_mins["Lim & Ghim 2024 Ar 7A (Te=2.8, Ti=0.03)"], 2.20),
-    ("Beving He (Te/Ti=35.0, G->0+)",      'He', 35.0, 3.2, 12.00, 0.000, M_mins["Beving 2022 He locked (Te/Ti=35.0)"],      1.15),
+    ("Beving He (Te/Ti=35.0, G->0+)",      'He', 35.0, 3.2, 12.00, 0.000, M_mins["Beving 2021 He locked (Te/Ti=35.0)"],      1.15),
 ]
 sat_lam_store = {}
 for label, sp, Tr, u_w, lnL, Gp, mmin, kmg in spec_cases:
@@ -795,7 +848,7 @@ bench_wkb = [
     ("Godyak 2015 Ar 3mT 3.0A",      'Ar', 4.1e10, 5.1, 0.03,  3.0,  None, 1e-14),
     ("Lim & Ghim 2024 Ar 0.1mT lo",  'Ar', 1.0e9,  1.0, 0.03,  0.1,  None, 1e-14),
     ("Lim & Ghim 2024 Ar 0.1mT 7A",  'Ar', 2.5e10, 2.8, 0.03,  0.1,  None, 1e-14),
-    ("Beving 2022 He 0.01mT 6eV",    'He', 6.0e8,  5.4, 0.026, 0.01, 25.0, None),
+    ("Beving 2021 He 0.01mT 6eV",    'He', 6.0e8,  5.4, 0.026, 0.01, 25.0, None),
 ]
 print(f"\n  {'Case':30s} | {'l/lamDe':>7s} | {'eta09':>6s} | {'g_0/wpi':>9s} | {'g_cBGK':>9s} | {'G_collis':>8s} | {'G_cBGK':>8s} | {'2*eta09':>7s}")
 for name, sp, ne_cm3, Te, Ti, p, l_ovr, sig in bench_wkb:

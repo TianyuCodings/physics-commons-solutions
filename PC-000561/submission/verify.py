@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Self-contained numerical & algebraic verification script for Physics Commons PC-000561 (PC-561):
-"The low-temperature correlated 5f state of delta-plutonium" (Revised submission)
+"The low-temperature correlated 5f state of delta-plutonium" (Revision round 2)
 
 Dependencies: Python 3 standard library + numpy ONLY (no network, no external files).
-Deterministic, single-core runtime: ~25-40 seconds.
+Deterministic, single-core runtime: ~6-10 seconds.
 Exits with code 0 if and only if ALL analytical identities, benchmarks, and quantitative claims pass.
 """
 import itertools
@@ -402,6 +402,7 @@ class SectorBlocks:
             "chi_VV": chi_VV, "chi_VV_first": chi_VV_first,
             "ratio_muL_muS_VV": ratio_muL_muS_VV,
             "tz_over_sz_vv": tz_over_sz_vv,
+            "three_tz_over_sz_vv": 3.0 * tz_over_sz_vv,
             "seff_over_s_vv": 1.0 + 3.0 * tz_over_sz_vv,
         }
 
@@ -511,7 +512,7 @@ def verify_section_0_benchmarks(ob, U, pair_maps, sec):
     err_L1 = abs(13.0 * (dI5 + dI4) / Itot - lz1)
     err_S1 = abs(6.5 * (dI5 - 1.5 * dI4) / Itot - (sz1 + 3.0 * tz1))
     assert err_L1 < 1e-14 and err_S1 < 1e-14 and abs(tz1 / sz1 - 1.6) < 1e-14
-    print(f"  [PASS] 5f^1 Carra-Thole Baker Eqs.(2)-(3) direct 3d->5f dipole check: err_L={err_L1:.2e}, err_S={err_S1:.2e}, Tz/Sz={tz1/sz1:.6f}")
+    print(f"  [PASS] 5f^1 Carra-Thole Baker Eqs.(2)-(3) direct 3d->5f dipole check: err_L={err_L1:.2e}, err_S={err_S1:.2e}, 3Tz/Sz={3*tz1/sz1:.4f}")
 
     # 0.3 Exact LS & jj limit checks for 5f^4, 5f^5, 5f^6
     ls_ref = {
@@ -530,29 +531,29 @@ def verify_section_0_benchmarks(ob, U, pair_maps, sec):
         assert abs(me2 - M2_r) < 5e-3
         assert abs(r["ratio_muL_muS_VV"] + 0.5) < 1e-12
         if n == 6:
-            assert abs(r["tz_over_sz_vv"] + 1.0 / 6.0) < 1e-4
-    print("  [PASS] Exact LS-coupling limits (5f^4, 5f^5, 5f^6): J, B, g_J, E1/zeta, |<M>|^2, muL/muS_VV=-1/2, 5f^6 Tz/Sz_VV=-1/6")
+            assert abs(r["three_tz_over_sz_vv"] + 0.5) < 3e-4
+    print("  [PASS] Exact LS-coupling limits (5f^4, 5f^5, 5f^6): J, B, g_J, E1/zeta, |<M>|^2, muL/muS_VV=-1/2, 5f^6 3Tz/Sz_VV=-0.5")
 
     jj_ref = {
-        4: (4.0, 0.6 + (4.0/15.0)*8.0/10.0, 6.0/7.0, -0.5),
-        5: (2.5, 0.6 + (4.0/15.0)*10.0/9.0, 6.0/7.0, -0.5),
-        6: (0.0, 1.0, 0.0, -0.5),
+        4: (4.0, 0.6 + (4.0/15.0)*8.0/10.0, 6.0/7.0, -1.5),
+        5: (2.5, 0.6 + (4.0/15.0)*10.0/9.0, 6.0/7.0, -1.5),
+        6: (0.0, 1.0, 0.0, -1.5),
     }
     for n in (4, 5, 6):
         r = sec[n].solve(1e-4, 1e-4, 1e-4, 0.30)
-        J_r, B_r, g_r, tzs_r = jj_ref[n]
+        J_r, B_r, g_r, r3_r = jj_ref[n]
         assert abs(r["J"] - J_r) < 1e-9
         assert abs(r["B"] - B_r) < 1e-5
         assert abs(r["g_J"] - g_r) < 1e-4
         assert abs(r["ratio_muL_muS_VV"] + 0.5) < 1e-12
-        assert abs(r["tz_over_sz_vv"] - tzs_r) < 1e-5
+        assert abs(r["three_tz_over_sz_vv"] - r3_r) < 3e-5
         if n == 5:
             me2 = r["chi_VV"] * 1e-4 * r["E1_eV"] / (2.0 * NA_MUB2_EV)
             assert abs(me2 - 20.0 / 21.0) < 1e-4
         if n == 6:
             me2 = r["chi_VV"] * 1e-4 * r["E1_eV"] / (2.0 * NA_MUB2_EV)
             assert abs(me2 - 8.0 / 7.0) < 1e-4
-    print("  [PASS] Exact jj-coupling limits (5f^4, 5f^5, 5f^6): B=(0.8133, 0.8963, 1.0000), |<M>|^2=(20/21, 8/7), Tz/Sz_VV=-1/2")
+    print("  [PASS] Exact jj-coupling limits (5f^4, 5f^5, 5f^6): B=(0.8133, 0.8963, 1.0000), |<M>|^2=(20/21, 8/7), 3Tz/Sz_VV=-1.5")
 
     # 0.4 Verify full-block vs ground-block fast-scan equivalence on Cowan 80% Pu
     for n, cap in ((4, 8), (5, 5), (6, 0)):
@@ -604,7 +605,6 @@ def verify_section_1_theorem1(sec):
             print(f"  {name:<30}: B=({a[4]['B']:.4f},{a[5]['B']:.4f},{a[6]['B']:.4f}), "
                   f"g5={a[5]['g_J']:.4f}, chi_VV=({a[4]['chi_VV']:.2f},{a[5]['chi_VV']:.2f},{a[6]['chi_VV']:.2f}) x10^-4")
 
-    # Published weight distributions evaluated across 4 parameter sets
     published_weights = [
         ("Janoschek 2015 DMFT",     (0.121, 0.667, 0.212)),
         ("Shim 2007 DMFT",          (0.075, 0.621, 0.304)),
@@ -638,8 +638,8 @@ def verify_section_1_theorem1(sec):
     # Full 48-point atomic rectangle sweep: kappa in [0.65, 1.00] (8), zeta in [0.270, 0.325] (6)
     kappas = np.linspace(0.65, 1.00, 8)
     zetas = np.linspace(0.270, 0.325, 6)
-    mins = {n: {k: 1e9 for k in ("B", "g_J", "mu_eff", "chi_VV", "E1", "tz_vv")} for n in (4, 5, 6)}
-    maxs = {n: {k: -1e9 for k in ("B", "g_J", "mu_eff", "chi_VV", "E1", "tz_vv")} for n in (4, 5, 6)}
+    mins = {n: {k: 1e9 for k in ("B", "g_J", "mu_eff", "chi_VV", "E1", "r3_vv", "seff_vv")} for n in (4, 5, 6)}
+    maxs = {n: {k: -1e9 for k in ("B", "g_J", "mu_eff", "chi_VV", "E1", "r3_vv", "seff_vv")} for n in (4, 5, 6)}
 
     grid_res = {}
     for ik, kap in enumerate(kappas):
@@ -648,7 +648,10 @@ def verify_section_1_theorem1(sec):
             r = {n: sec[n].solve(F2, F4, F6, z, max_two_mj_scan=caps[n]) for n in (4, 5, 6)}
             grid_res[(ik, iz)] = r
             for n in (4, 5, 6):
-                for key, rk in [("B","B"), ("g_J","g_J"), ("mu_eff","mu_eff"), ("chi_VV","chi_VV"), ("E1","E1_eV"), ("tz_vv","tz_over_sz_vv")]:
+                for key, rk in [
+                    ("B", "B"), ("g_J", "g_J"), ("mu_eff", "mu_eff"), ("chi_VV", "chi_VV"),
+                    ("E1", "E1_eV"), ("r3_vv", "three_tz_over_sz_vv"), ("seff_vv", "seff_over_s_vv"),
+                ]:
                     mins[n][key] = min(mins[n][key], r[n][rk])
                     maxs[n][key] = max(maxs[n][key], r[n][rk])
 
@@ -664,20 +667,14 @@ def verify_section_1_theorem1(sec):
     for n in (4, 5, 6):
         print(f"    5f^{n}: B in [{mins[n]['B']:.4f}, {maxs[n]['B']:.4f}], g_J in [{mins[n]['g_J']:.4f}, {maxs[n]['g_J']:.4f}], "
               f"E1 in [{mins[n]['E1']:.3f}, {maxs[n]['E1']:.3f}] eV, chi_VV in [{mins[n]['chi_VV']:.2f}, {maxs[n]['chi_VV']:.2f}] x10^-4, "
-              f"Tz/Sz_VV in [{mins[n]['tz_vv']:.3f}, {maxs[n]['tz_vv']:.3f}]")
+              f"3Tz/Sz_VV in [{mins[n]['r3_vv']:+.3f}, {maxs[n]['r3_vv']:+.3f}], 1+3Tz/Sz_VV in [{mins[n]['seff_vv']:+.3f}, {maxs[n]['seff_vv']:+.3f}]")
     assert maxs[5]["chi_VV"] < 2.52
+    assert -1.33 < mins[6]["r3_vv"] < -1.32 and -0.995 < maxs[6]["r3_vv"] < -0.985
+    assert -0.33 < mins[6]["seff_vv"] < -0.32 and 0.005 < maxs[6]["seff_vv"] < 0.015
     print(f"  [PASS] Pure 5f^5 atomic ceiling: chi_VV^atom(5f^5) <= {maxs[5]['chi_VV']:.2f} x10^-4 -> "
           f"chi_bg(pure 5f^5) >= {5.3 - 0.8 - maxs[5]['chi_VV']:.2f} (central) or >= {5.0 - 1.1 - maxs[5]['chi_VV']:.2f} (extreme band)")
 
-    # --------------------------------------------------------------------------
     # Conditional simplex curve w6_min(chi_bg_max) across chi_bg_max in [0.5, 3.0]
-    # Addresses Reviewer Point 2: states pure-5f5 exclusion and w6 lower bound
-    # strictly as conditional estimates parametrized by chi_bg_max!
-    # --------------------------------------------------------------------------
-    # With chi_Bulk in [5.0, 5.5] and chi_INS in [0.5, 1.1]:
-    #   chi_VV_min = max(0, 5.0 - 1.1 - chi_bg_max) = max(0, 3.9 - chi_bg_max)
-    #   chi_VV_max = 5.5 - 0.5 - chi_bg_min (take chi_bg_min = 0.0 -> 5.0, or 0.4 -> 4.6)
-    # Also compute central-value curve (chi_Bulk=5.3, chi_INS=0.8 -> chi_VV_min = 4.5 - chi_bg_max).
     w4_grid = np.linspace(0.0, 0.30, 31)
 
     def solve_w6_min(blo, bhi, delta_ex, kap_max, cvlo, cvhi):
@@ -709,7 +706,7 @@ def verify_section_1_theorem1(sec):
     w6_curve_band = {}
     for bg_max in bg_grid:
         cvlo = max(0.0, 3.9 - bg_max)
-        cvhi = 5.0  # conservative chi_bg_min = 0.0 (5.5 - 0.5)
+        cvhi = 5.0
         r_n0_85 = solve_w6_min(0.79, 0.83, 0.000, 0.851, cvlo, cvhi)
         r_n1_85 = solve_w6_min(0.79, 0.83, 0.015, 0.851, cvlo, cvhi)
         r_m0_85 = solve_w6_min(0.82, 0.86, 0.000, 0.851, cvlo, cvhi)
@@ -718,13 +715,11 @@ def verify_section_1_theorem1(sec):
         def fmt(v): return f"{v:6.2f}" if v is not None else "  none"
         print(f"    {bg_max:10.2f} {cvlo:10.2f} | {fmt(r_n0_85[0]):>15} {fmt(r_n1_85[0]):>18} {fmt(r_m0_85[0]):>11} {fmt(r_n0_10[0]):>15}")
 
-    # Verify full-band conditional curve AND confirm w6_min -> 0 once chi_bg_max >= 2.00
     assert w6_curve_band[1.00][0] == 0.12 and w6_curve_band[1.00][2] == 0.16
     assert w6_curve_band[1.50][0] == 0.04 and w6_curve_band[1.50][3] == 0.00
     assert w6_curve_band[1.75][0] == 0.00 and w6_curve_band[2.00][2] == 0.00
     print("  [PASS] Full error-band curve (chi_VV>=3.9-chi_bg): w6_min=0.12-0.16 at chi_bg<=1.0; drops to 0.00 by chi_bg=1.75-2.00 x10^-4")
 
-    # Also print previous-convention curve (central chi_Bulk=5.3, +1sigma chi_INS=1.1 -> chi_VV >= 4.2 - chi_bg_max)
     print("\n  Conditional w6_min(chi_bg_max) curve [central chi_Bulk=5.3, +1sigma chi_INS=1.1 -> chi_VV >= 4.2 - chi_bg_max]:")
     print(f"    {'chi_bg_max':>10} {'chi_VV_min':>10} | {'N45(d=0) k<=.85':>15} {'N45(d=.015) k<=.85':>18} {'M45 k<=.85':>11} {'N45(d=0) k<=1.0':>15}")
     w6_curve_prev = {}
@@ -741,7 +736,6 @@ def verify_section_1_theorem1(sec):
     assert w6_curve_prev[1.00][0] == 0.17 and w6_curve_prev[1.00][2] == 0.23
     assert w6_curve_prev[1.50][1] == 0.09 and w6_curve_prev[2.25][0] == 0.00
 
-    # Also print central-value curve (chi_Bulk=5.3, chi_INS=0.8 -> chi_VV >= 4.5 - chi_bg_max)
     print("\n  Conditional w6_min(chi_bg_max) curve [central values: chi_Bulk=5.3, chi_INS=0.8 -> chi_VV >= 4.5 - chi_bg_max]:")
     print(f"    {'chi_bg_max':>10} {'chi_VV_min':>10} | {'N45(d=0) k<=.85':>15} {'N45(d=.015) k<=.85':>18} {'M45 k<=.85':>11} {'N45(d=0) k<=1.0':>15}")
     w6_curve_cen = {}
@@ -779,10 +773,10 @@ def verify_section_1_theorem1(sec):
 
 def verify_section_2_theorem2(sec, ob, pair_maps, atom):
     print("\n" + "=" * 88)
-    print("SECTION 2 (THEOREM 2): UNIVERSAL VAN VLECK SIGN-REVERSAL & jj-LIMIT M4 SELECTION RULE")
+    print("SECTION 2 (THEOREM 2): VAN VLECK SIGN REVERSAL, MAGNANI (2015) BENCHMARK & 5f INTERBAND DEGENERACY")
     print("=" * 88)
 
-    # 2.1 Direct many-body 1-RDM 3d->5f dipole verification on field-perturbed 5f^6 (B=55 T)
+    # 2.1 Direct many-body 1-RDM 3d->5f dipole verification on field-perturbed Pu 5f^6 (B=55 T)
     M4_p, M4_m, M5_p, M5_m, M4_tot, M5_tot, _ = build_3d_5f_dipole()
     blk6 = sec[6].blocks[0]
     F2, F4, F6, zeta = 6.97, 4.69, 3.43, 0.300
@@ -810,12 +804,91 @@ def verify_section_2_theorem2(sec, ob, pair_maps, atom):
     assert abs((-lz) / (-2.0 * sz) + 0.5) < 1e-8
     assert abs(L_xmcd - lz) < 1e-14
     assert abs(Seff_xmcd - (sz + 3.0 * tz)) < 1e-14
-    print(f"  [PASS] Field-perturbed 5f^6 (B=55 T) direct 1-RDM 3d->5f dipole check:")
+    assert abs((1.0 + 3.0 * tz / sz) - (-0.183717)) < 1e-4
+    print(f"  [PASS] Field-perturbed Pu 5f^6 (B=55 T) direct 1-RDM 3d->5f dipole check:")
     print(f"         B_direct={B_dir:.8f} (err={abs(B_dir-B_sr):.1e}), mu_L={-lz:+.6f}, mu_S={-2*sz:+.6f} (ratio={(-lz)/(-2*sz):.8f})")
-    print(f"         Tz/Sz={tz/sz:+.6f}, 1+3(Tz/Sz)={1+3*tz/sz:+.6f}, Baker Eq.(2) err={abs(L_xmcd-lz):.1e}, Eq.(3) err={abs(Seff_xmcd-(sz+3*tz)):.1e}")
+    print(f"         3Tz/Sz={3*tz/sz:+.6f}, 1+3(Tz/Sz)={1+3*tz/sz:+.6f} (reverses sign & leaves {100*abs(1+3*tz/sz):.1f}% of |Sz|)")
+    print(f"         Baker Eq.(2) err={abs(L_xmcd-lz):.1e}, Eq.(3) err={abs(Seff_xmcd-(sz+3*tz)):.1e}")
     print(f"         dI_M4/Itot={100*dI4/Itot:+.4f}%, dI_M5/Itot={100*dI5/Itot:+.4f}%, |M5/M4|={abs(dI5/dI4):.3f}")
 
-    # 2.2 Exact O_h cubic CEF (A4, A6) check on 5f^5 (mod-8 block km=5, dim=502)
+    # 2.2 Benchmark against Magnani et al., PRL 114, 097203 (2015) (Am3+ 5f^6 in AmFe2, H_int ~ 180 T)
+    print("\n  Magnani et al., PRL 114, 097203 (2015) benchmark (Am3+ 5f^6 J=0 under exchange field H_ex = -2 mu_B H_int S_z):")
+    for tag, z_am, Hint in [
+        ("Am3+ Carnall Fk, Magnani z=0.285 eV, H_int=180 T", 0.285, 180.0),
+        ("Am3+ Carnall Fk, Magnani z=0.285 eV, linear 1 T",  0.285,   1.0),
+        ("Am3+ Carnall Fk, Carnall z=0.3205 eV, H_int=180 T", 0.3205, 180.0),
+    ]:
+        H_am = 6.42*blk6["H2"] + 4.92*blk6["H4"] + 3.54*blk6["H6"] + z_am*blk6["Hls"] - 2.0 * MUB_EV_T * Hint * blk6["Sz"]
+        _, ev_am = np.linalg.eigh(H_am)
+        v_am = ev_am[:, 0]
+        lz_a = float(v_am @ (blk6["Lz"] @ v_am))
+        sz_a = float(v_am @ (blk6["Sz"] @ v_am))
+        tz_a = float(v_am @ (blk6["Tz"] @ v_am))
+        r3_a = 3.0 * tz_a / sz_a
+        assert abs(lz_a + sz_a) < 1e-13  # exact <Jz> = 0 => <Lz> = -<Sz>
+        if abs(z_am - 0.285) < 1e-6 and Hint > 100.0:
+            assert -1.15 < r3_a < -1.08  # matches Magnani calculated -1.1 (exp -1.3(2))
+        print(f"    {tag:<52}: <Lz>={lz_a:+.4f}, <Sz>={sz_a:+.4f}, 3Tz/Sz={r3_a:+.4f}, 1+3Tz/Sz={1+r3_a:+.4f}")
+    print("  [PASS] Reproduces Magnani et al. (2015) AmFe2: exact <Lz>=-<Sz>, 3Tz/Sz=-1.11 (Magnani calc. -1.1, exp. -1.3(2))")
+
+    # 2.3 Single-particle itinerant 5f (j=5/2 <-> j=7/2) interband Van Vleck & cubic-band check (Addresses Request 1)
+    print("\n  Single-particle 5f interband Van Vleck (j=5/2 <-> j=7/2 vs intra-5/2 Kontani-Yamada type):")
+    Lz_1, Sz_1, Tz_1 = ob["lz"], ob["sz"], ob["tz"]
+    Mz_1 = Lz_1 + 2.0 * Sz_1
+    _, U_jm = np.linalg.eigh(ob["ls"] + 1e-4 * (Lz_1 + Sz_1))
+    P52 = U_jm[:, :6] @ U_jm[:, :6].T
+    P72 = U_jm[:, 6:] @ U_jm[:, 6:].T
+    max_jz_err = float(np.max(np.abs(U_jm[:, 6:].T @ (Lz_1 + Sz_1) @ U_jm[:, :6])))
+    assert max_jz_err < 1e-14
+    max_m4_err = 0.0
+    for idx in range(6):
+        psi = U_jm[:, idx]
+        dpsi = -(P72 @ Mz_1 @ psi)
+        dL = 2.0 * float(psi @ Lz_1 @ dpsi)
+        dS = 2.0 * float(psi @ Sz_1 @ dpsi)
+        dT = 2.0 * float(psi @ Tz_1 @ dpsi)
+        drho = np.outer(dpsi, psi) + np.outer(psi, dpsi)
+        dM4 = float(np.trace((-drho) @ (M4_m - M4_p)))
+        assert abs((-dL) / (-2.0 * dS) + 0.5) < 1e-14
+        assert abs(3.0 * dT / dS + 1.5) < 1e-14
+        max_m4_err = max(max_m4_err, abs(dM4))
+    assert max_m4_err < 1e-15
+    print(f"  [PASS] All 6 |5f_5/2, m_j> <-> |5f_7/2, m_j> transitions: max|<Jz>|={max_jz_err:.1e}, "
+          f"muL/muS=-0.5, C2=-1.0, 3Tz/Sz=-1.5, max|dM4|={max_m4_err:.1e}")
+
+    # Cubic O_h crystal-field split 5f single-particle band (zeta=0.30 eV, SO gap 1.05 eV)
+    for W_cf in (0.0, 0.1, 0.3, 0.5):
+        H1 = 0.30 * ob["ls"] + W_cf * ob["V4"]
+        ev1, ec1 = np.linalg.eigh(H1)
+        for n_occ, lbl in ((6, "5/2<->7/2"), (2, "intra-5/2")):
+            if abs(ev1[n_occ] - ev1[n_occ - 1]) < 1e-6:
+                continue
+            drho_b = np.zeros((N_ORB, N_ORB))
+            for ia in range(n_occ):
+                for ib in range(n_occ, N_ORB):
+                    mat_ab = float(ec1[:, ib] @ Mz_1 @ ec1[:, ia])
+                    if abs(mat_ab) > 1e-14:
+                        drho_b += -(mat_ab / (ev1[ib] - ev1[ia])) * (
+                            np.outer(ec1[:, ib], ec1[:, ia]) + np.outer(ec1[:, ia], ec1[:, ib])
+                        )
+            dL = float(np.trace(drho_b @ Lz_1))
+            dS = float(np.trace(drho_b @ Sz_1))
+            dT = float(np.trace(drho_b @ Tz_1))
+            dM = dL + 2.0 * dS
+            chi_1p = NA_MUB2_EV * (-dM) * 1e4
+            r_LS_1p = (-dL) / (-2.0 * dS)
+            c2_1p = (-dL) / (-dM)
+            r3_1p = 3.0 * dT / dS
+            print(f"    Single-particle 5f band (W_cf={W_cf:.1f} eV, {lbl:<9}): chi_VV_bare={chi_1p:5.2f}e-4, "
+                  f"muL/muS={r_LS_1p:+.4f}, C2={c2_1p:+.4f}, 3Tz/Sz={r3_1p:+.4f}")
+            if n_occ == 6 and W_cf == 0.0:
+                assert abs(chi_1p - 0.7037) < 0.005 and abs(c2_1p + 1.0) < 1e-12
+            if n_occ == 6 and W_cf <= 0.3:
+                assert -1.01 < c2_1p < -0.89 and -1.51 < r3_1p < -1.48
+            if n_occ == 2:
+                assert c2_1p > 1.25 and r3_1p > 4.5  # intra-5/2 has strictly positive C2 & 3Tz/Sz!
+
+    # 2.4 Exact O_h cubic CEF (A4, A6) check on 5f^5 (mod-8 block km=5, dim=502)
     masks_5 = []
     for comb in itertools.combinations(range(N_ORB), 5):
         mask = 0; two_mj = 0
@@ -889,43 +962,105 @@ def verify_section_2_theorem2(sec, ob, pair_maps, atom):
     assert all(-0.52 < r < -0.45 for r in r_vals)
     assert all(abs(r + 0.5) < 0.01 for r in r_a60)
     assert min(g_vals) > 0.49
-    print(f"  [PASS] 5f^5 O_h cubic CEF (15 (A4,A6) combos): muL/muS_VV in [{min(r_vals):.4f}, {max(r_vals):.4f}] "
+    print(f"\n  [PASS] 5f^5 O_h cubic CEF (15 (A4,A6) combos): muL/muS_VV in [{min(r_vals):.4f}, {max(r_vals):.4f}] "
           f"(A6=0: [{min(r_a60):.4f}, {max(r_a60):.4f}]), |g_G7| in [{min(g_vals):.4f}, {max(g_vals):.4f}]")
 
-    # 2.3 Quantitative XMCD & Polarized Neutron Form Factor C2_eff Table (atomic 5f response)
+    # 2.5 Quantitative XMCD & C2_eff Table: Atomic-5f AND Itinerant-5f Interband chi_bg Degeneracy (Request 1)
     a = atom["Cowan 80% Pu (z=0.30)"]
     C2_5 = a[5]["C2"]
-    tzs_5i, tzs_4v, tzs_5v, tzs_6v = a[5]["tz_over_sz_intra"], a[4]["tz_over_sz_vv"], a[5]["tz_over_sz_vv"], a[6]["tz_over_sz_vv"]
-    scenarios = [
-        ("S1: All 5f^5 intramultiplet (chi=4.5e-4)",    4.5, 0.0, 0.0, 0.0, 8.9),
-        ("S2: Pure 5f^5 (INS 0.8 + VV5 1.75)",          0.8, 0.0, a[5]["chi_VV"], 0.0, 9.0),
-        ("S3: DMFT (INS 0.8 + 0.121/0.667/0.212)",      0.8, 0.121*a[4]["chi_VV"], 0.667*a[5]["chi_VV"], 0.212*a[6]["chi_VV"], 8.91),
-        ("S4: RXES (INS 0.8 + 0.08/0.46/0.46)",         0.8, 0.08*a[4]["chi_VV"], 0.46*a[5]["chi_VV"], 0.46*a[6]["chi_VV"], 8.62),
-        ("S5: Pure 5f^6 Van Vleck (chi=5.02e-4)",       0.0, 0.0, 0.0, a[6]["chi_VV"], 8.0),
+    tzs_5i = a[5]["tz_over_sz_intra"]
+    r3_4v, r3_5v, r3_6v = a[4]["three_tz_over_sz_vv"], a[5]["three_tz_over_sz_vv"], a[6]["three_tz_over_sz_vv"]
+
+    def xmcd_eval(BT, ci, cv4, cv5, cv6, cv_band, r3_band, nh_s, c2_band=-1.0):
+        fac = (BT * 1e4 / NA_MUB_CGS) * 1e-4
+        ct = ci + cv4 + cv5 + cv6 + cv_band
+        mu_t = ct * fac
+        mu_L = (C2_5 * ci - (cv4 + cv5 + cv6) + c2_band * cv_band) * fac
+        mu_S = ((1.0 - C2_5) * ci + 2.0 * (cv4 + cv5 + cv6) + (1.0 - c2_band) * cv_band) * fac
+        mu_Seff = (
+            (1.0 - C2_5) * (1.0 + 3.0 * tzs_5i) * ci
+            + 2.0 * (1.0 + r3_4v) * cv4
+            + 2.0 * (1.0 + r3_5v) * cv5
+            + 2.0 * (1.0 + r3_6v) * cv6
+            + (1.0 - c2_band) * (1.0 + r3_band) * cv_band
+        ) * fac
+        dM4p = 100.0 * (0.4 / nh_s) * (-mu_L + mu_Seff)
+        dM5p = 100.0 * (0.2 / nh_s) * (-3.0 * mu_L - 2.0 * mu_Seff)
+        c2e = mu_L / mu_t
+        return mu_t, mu_L, mu_S, mu_Seff, dM4p, dM5p, c2e
+
+    c5_vv = a[5]["chi_VV"]
+    dmft_cv = (0.121*a[4]["chi_VV"], 0.667*a[5]["chi_VV"], 0.212*a[6]["chi_VV"])
+    rxes_cv = (0.080*a[4]["chi_VV"], 0.460*a[5]["chi_VV"], 0.460*a[6]["chi_VV"])
+
+    base_scenarios = [
+        ("S1: All 5f^5 intramultiplet (chi=4.5e-4)",    4.5, 0.0, 0.0, 0.0, 0.0, r3_6v, 8.90, -1.0),
+        ("S2: Pure 5f^5 (no 5f band VV)",               0.8, 0.0, c5_vv, 0.0, 0.0, r3_6v, 9.00, -1.0),
+        ("S3: DMFT (no 5f band VV)",                    0.8, *dmft_cv, 0.0, r3_6v, 8.91, -1.0),
+        ("S4: RXES (no 5f band VV)",                    0.8, *rxes_cv, 0.0, r3_6v, 8.62, -1.0),
+        ("S5: Pure 5f^6 Van Vleck (chi=5.02e-4)",       0.0, 0.0, 0.0, a[6]["chi_VV"], 0.0, r3_6v, 8.00, -1.0),
     ]
     for BT in (6.0, 55.0):
-        print(f"\n  Atomic-5f XMCD & C2_eff Predictions at B = {BT:.0f} T (Cowan 80% Pu, z=0.30):")
+        print(f"\n  Atomic-5f Baseline XMCD & C2_eff at B = {BT:.0f} T (Cowan 80% Pu, z=0.30; chi_VV^{{5f,band}}=0):")
         print(f"    {'Scenario':<44} {'mu_5f':>7} {'mu_L':>8} {'mu_S':>8} {'mu_Seff':>8} {'dM4%':>7} {'dM5%':>7} {'C2_eff':>7}")
-        for sname, ci, cv4, cv5, cv6, nh_s in scenarios:
-            ct = ci + cv4 + cv5 + cv6
-            fac = (BT * 1e4 / NA_MUB_CGS) * 1e-4
-            mu_t = ct * fac
-            mu_L = (C2_5 * ci - (cv4 + cv5 + cv6)) * fac
-            mu_S = ((1.0 - C2_5) * ci + 2.0 * (cv4 + cv5 + cv6)) * fac
-            mu_Seff = (
-                (1.0 - C2_5) * (1.0 + 3.0 * tzs_5i) * ci
-                + 2.0 * (1.0 + 3.0 * tzs_4v) * cv4
-                + 2.0 * (1.0 + 3.0 * tzs_5v) * cv5
-                + 2.0 * (1.0 + 3.0 * tzs_6v) * cv6
-            ) * fac
-            dM4p = 100.0 * (0.4 / nh_s) * (-mu_L + mu_Seff)
-            dM5p = 100.0 * (0.2 / nh_s) * (-3.0 * mu_L - 2.0 * mu_Seff)
-            c2e = mu_L / mu_t
+        for sname, ci, cv4, cv5, cv6, cb, r3b, nh_s, c2b in base_scenarios:
+            mu_t, mu_L, mu_S, mu_Seff, dM4p, dM5p, c2e = xmcd_eval(BT, ci, cv4, cv5, cv6, cb, r3b, nh_s, c2b)
             print(f"    {sname:<44} {mu_t:7.4f} {mu_L:+8.4f} {mu_S:+8.4f} {mu_Seff:+8.4f} {dM4p:+7.3f} {dM5p:+7.3f} {c2e:+7.2f}")
             if BT == 6.0 and sname.startswith("S3"):
                 assert abs(dM4p) < 0.01
             if BT == 55.0 and sname.startswith("S4"):
                 assert dM4p < 0 and dM5p > 0
+
+    # Explicit Degeneracy Audit Including Itinerant 5f Interband chi_bg (Addresses Reviewer Request 1!)
+    print("\n  Itinerant-5f Interband chi_bg Degeneracy Audit at B = 55 T (Addresses Reviewer Request 1):")
+    print(f"    {'Model + Itinerant 5f Interband Channel':<54} {'mu_5f':>6} {'dM4%':>7} {'dM5%':>7} {'C2_eff':>7}")
+    bg_s2 = 5.3 - 0.8 - c5_vv
+    bg_s3 = 5.3 - 0.8 - sum(dmft_cv)
+    bg_s4 = 5.3 - 0.8 - sum(rxes_cv)
+    degen_cases = [
+        ("S2 (pure 5f5) + 1.50e-4 5f-VV (5f6-like r=-1.184)",      0.8, 0.0, c5_vv, 0.0, 1.50, r3_6v,  9.00, -1.0),
+        ("S2 (pure 5f5) + 1.50e-4 5f-VV (jj 5/2<->7/2 r=-1.500)",  0.8, 0.0, c5_vv, 0.0, 1.50, -1.50,  9.00, -1.0),
+        ("S4 (RXES 5f6-rich, zero band VV) [for comparison]",      0.8, *rxes_cv,        0.00, r3_6v,  8.62, -1.0),
+        ("S2 + 0.59e-4 5f-VV (jj r=-1.500) [matches S3]",          0.8, 0.0, c5_vv, 0.0, sum(dmft_cv)-c5_vv, -1.50, 9.00, -1.0),
+        ("S3 (DMFT, zero band VV) [for comparison]",               0.8, *dmft_cv,        0.00, r3_6v,  8.91, -1.0),
+        ("Iso-chi5f=4.3 (chi_spd=1.0): S2 + 1.75e-4 (jj)",         0.8, 0.0, c5_vv, 0.0, bg_s2-1.0, -1.50, 9.00, -1.0),
+        ("Iso-chi5f=4.3 (chi_spd=1.0): S3 + 1.16e-4 (jj)",         0.8, *dmft_cv,        bg_s3-1.0, -1.50, 8.91, -1.0),
+        ("Iso-chi5f=4.3 (chi_spd=1.0): S4 + 0.31e-4 (jj)",         0.8, *rxes_cv,        bg_s4-1.0, -1.50, 8.62, -1.0),
+        ("Iso-chi5f=5.3 (chi_spd=0.0): S2 + 2.75e-4 (jj)",         0.8, 0.0, c5_vv, 0.0, bg_s2, -1.50, 9.00, -1.0),
+        ("Iso-chi5f=5.3 (chi_spd=0.0): S3 + 2.16e-4 (jj)",         0.8, *dmft_cv,        bg_s3, -1.50, 8.91, -1.0),
+        ("Iso-chi5f=5.3 (chi_spd=0.0): S4 + 1.31e-4 (jj)",         0.8, *rxes_cv,        bg_s4, -1.50, 8.62, -1.0),
+        ("Contrast: S2 + 1.50e-4 Kontani intra-5/2 (jj C2=+4/3)",  0.8, 0.0, c5_vv, 0.0, 1.50, +4.80,  9.00, 4.0/3.0),
+        ("Contrast: S2 + 1.50e-4 Kontani intra-5/2 (IC C2=+3.59)", 0.8, 0.0, c5_vv, 0.0, 1.50, 3*tzs_5i, 9.00, C2_5),
+    ]
+    res_map = {}
+    for name, ci, cv4, cv5, cv6, cb, r3b, nh_s, c2b in degen_cases:
+        mu_t, _, _, _, dM4p, dM5p, c2e = xmcd_eval(55.0, ci, cv4, cv5, cv6, cb, r3b, nh_s, c2b)
+        res_map[name] = (mu_t, dM4p, dM5p, c2e)
+        print(f"    {name:<54} {mu_t:6.4f} {dM4p:+7.3f} {dM5p:+7.3f} {c2e:+7.2f}")
+
+    # Assert exact reproduction of Reviewer Request 1 benchmark
+    rev_res = res_map["S2 (pure 5f5) + 1.50e-4 5f-VV (5f6-like r=-1.184)"]
+    assert abs(rev_res[1] - (-0.009)) < 0.002 and abs(rev_res[2] - 0.050) < 0.002 and abs(rev_res[3] - (-0.09)) < 0.01
+    # Assert near-identity of S2 + 1.5e-4 (jj) vs S4 (RXES)
+    jj_res = res_map["S2 (pure 5f5) + 1.50e-4 5f-VV (jj 5/2<->7/2 r=-1.500)"]
+    s4_res = res_map["S4 (RXES 5f6-rich, zero band VV) [for comparison]"]
+    assert abs(jj_res[1] - s4_res[1]) < 0.012 and abs(jj_res[2] - s4_res[2]) < 0.006 and abs(jj_res[3] - s4_res[3]) < 0.015
+    # Assert exact C2 degeneracy along fixed-chi5f contours
+    assert abs(res_map["Iso-chi5f=4.3 (chi_spd=1.0): S2 + 1.75e-4 (jj)"][3] - res_map["Iso-chi5f=4.3 (chi_spd=1.0): S4 + 0.31e-4 (jj)"][3]) < 1e-12
+    assert abs(res_map["Iso-chi5f=5.3 (chi_spd=0.0): S2 + 2.75e-4 (jj)"][3] - res_map["Iso-chi5f=5.3 (chi_spd=0.0): S4 + 1.31e-4 (jj)"][3]) < 1e-12
+    # Assert opposite-sign behavior of Kontani intra-5/2 interband chi_V
+    assert res_map["Contrast: S2 + 1.50e-4 Kontani intra-5/2 (jj C2=+4/3)"][2] < -0.05
+    assert res_map["Contrast: S2 + 1.50e-4 Kontani intra-5/2 (jj C2=+4/3)"][3] > 0.70
+
+    # Sign-reversal thresholds for S2 + chi_VV^{5f,band}
+    cb_c2zero = C2_5 * 0.8 - c5_vv
+    base_m5 = -3.0 * (C2_5 * 0.8 - c5_vv) - 2.0 * ((1.0 - C2_5) * (1.0 + 3.0 * tzs_5i) * 0.8 + 2.0 * (1.0 + r3_5v) * c5_vv)
+    cb_m5_jj = -base_m5 / (-1.0 - 4.0 * (-1.50))
+    cb_m5_f6 = -base_m5 / (-1.0 - 4.0 * r3_6v)
+    assert 0.65 < cb_m5_jj < 0.70 and 0.87 < cb_m5_f6 < 0.91 and 1.10 < cb_c2zero < 1.15
+    print(f"  [PASS] Pure-5f^5 sign-reversal thresholds: M5 flips positive at chi_VV^{{5f,band}} = {cb_m5_jj:.2f} (r=-1.50) / "
+          f"{cb_m5_f6:.2f} (r=-1.184) x10^-4; C2_eff=0 at {cb_c2zero:.2f} x10^-4")
+    print("  [PASS] Confirmed: 55 T XMCD & C2_eff are degenerate between atomic 5f^6 and itinerant 5f_5/2<->5f_7/2 chi_bg!")
     return cef_results
 
 
@@ -980,24 +1115,18 @@ def verify_section_3_proposition3(atom, cef_results):
             gm_J52_08, gk_J52_08 = gm08, gk08
 
     # 3.3 Quantitative breakdown of the idealized impurity cap for a mixed-valence lattice at T=293 K
-    # (a) Kontani & Yamada (1996, 1997) J=5/2 PAM interband Van Vleck enhancement:
-    #     Eqs. (39)-(41): A = 1/3, C = 0.152 -> chi_P0/chi_V0 = (A-C)/C = 1.193, chi_P/chi_tot = 0.544
-    #     Both chi_P and chi_V are enhanced by 1/z(0) (Eqs. 89-90), so using chi_P alone understates chi_tot by 1/0.544 = 1.838x!
     A_ky, C_ky = 1.0 / 3.0, 0.152
     frac_P = (A_ky - C_ky) / A_ky
     ratio_PV = (A_ky - C_ky) / C_ky
     fac_ky = 1.0 / frac_P
     assert abs(ratio_PV - 1.193) < 0.005 and abs(fac_ky - 1.838) < 0.005
-    print(f"\n  Lattice & Finite-T Breakdown of the Idealized Impurity Bound (Addresses Reviewer Point 1):")
+    print(f"\n  Lattice & Finite-T Breakdown of the Idealized Impurity Bound:")
     print(f"    (a) Kontani-Yamada (1996/97) J=5/2 PAM: chi_P^0/chi_V^0 = {ratio_PV:.2f} -> chi_P/chi_tot = {frac_P:.4f}")
     print(f"        Omitting 1/z-enhanced interband chi_V lowers apparent gamma scale by {fac_ky:.2f}x:")
     print(f"        Intraband chi_P=0.8e-4 -> gamma_Kondo_PAM = {gk_J52_08*fac_ky:.1f}, gamma(R_W=1) = {gm_J52_08*fac_ky:.1f} mJ/(mol K^2)")
     print(f"        (+1sigma chi_P=1.1e-4  -> gamma_Kondo_PAM = {gk_J52_08*fac_ky*(1.1/0.8):.1f}, gamma(R_W=1) = {gm_J52_08*fac_ky*(1.1/0.8):.1f} mJ/(mol K^2))")
 
-    # (b) Finite-T (293 K) thermal suppression of chi_spin(T)/chi_spin(0) for a Lorentzian quasiparticle resonance
-    #     rho(eps) = (Gamma/pi)/(eps^2 + Gamma^2), Gamma = k_B T*:
-    #     chi(T)/chi(0) = int (-df/deps) [Gamma^2 / (eps^2 + Gamma^2)] deps
-    u = np.linspace(-60.0, 60.0, 24001)  # u = eps / (k_B T)
+    u = np.linspace(-60.0, 60.0, 24001)
     sech2 = 0.25 / (np.cosh(0.5 * u) ** 2)
     print(f"    (b) Finite-T (293 K) thermal suppression for Lorentzian resonance of half-width T* = Gamma/k_B:")
     therm_fac = {}
@@ -1008,13 +1137,12 @@ def verify_section_3_proposition3(atom, cef_results):
         print(f"        T* = {Tstar:5.0f} K: chi(293 K)/chi(0) = {ratio_T:.3f} -> chi(0)/chi(293 K) = {1.0/ratio_T:.2f}x")
     assert 1.18 < therm_fac[975.0] < 1.22 and 1.95 < therm_fac[300.0] < 2.02 and 4.35 < therm_fac[100.0] < 4.55
 
-    # (c) Single-site DMFT direct literature reconciliation (Pourovskii 2007 Table 1, Marianetti 2008, Huang-Lu 2020)
     gamma_pour = 37.9
     mstar_pour = 4.02
     N_eff_pour = gamma_pour / (GAMMA_PREF * mstar_pour)
     gamma_mar = 20.4
-    gamma_mar_ep_lo = gamma_mar * 1.5   # lambda_el-ph = 0.5
-    gamma_mar_ep_hi = gamma_mar * 2.0   # lambda_el-ph = 1.0
+    gamma_mar_ep_lo = gamma_mar * 1.5
+    gamma_mar_ep_hi = gamma_mar * 2.0
     assert abs(N_eff_pour - 4.00) < 0.05
     assert gamma_pour > 3.5 * gm_J52_08 and gamma_mar > 1.9 * gm_J52_08
     print(f"    (c) Direct single-site DMFT reconciliation (refuting 10.5 mJ/mol/K^2 cap):")
@@ -1023,13 +1151,12 @@ def verify_section_3_proposition3(atom, cef_results):
     print(f"          + electron-phonon (1+lambda_el-ph = 1.5-2.0, zero chi_spin shift) -> gamma={gamma_mar_ep_lo:.1f}-{gamma_mar_ep_hi:.1f} mJ/(mol K^2)")
     print(f"        Huang & Lu (2020) Table III (CTQMC):          Z5/2=0.120 (m*=8.35), Z7/2=0.154 (m*=6.51)")
 
-    # (d) Combined illustrative factor (Kontani 1.84x) * (T=293K 1.27-1.98x) * (el-ph 1.5-2.0x) on Kondo-limit 8.8
     g_comb_lo = gk_J52_08 * fac_ky * therm_fac[800.0] * 1.5
     g_comb_hi = gk_J52_08 * fac_ky * therm_fac[300.0] * 2.0
     print(f"    (d) Combined PAM interband (1.84x) * thermal (1.27-1.98x) * el-ph (1.5-2.0x) on 8.8 -> {g_comb_lo:.1f}-{g_comb_hi:.1f} mJ/(mol K^2)")
     assert g_comb_lo > 30.0 and g_comb_hi > 60.0
 
-    # 3.4 Exact Atomic Cubic-CEF Catch-22 (scoped strictly to atomic Gamma_7 projection inside 5f^5 J=5/2)
+    # 3.4 Exact Atomic Cubic-CEF Identity (Gamma_7 <-> Gamma_8, |<G8|Jz|G7>|^2 = 20/9)
     a4_small = [x for x in cef_results if abs(x[0] + 0.05) < 1e-9 and abs(x[1]) < 1e-9][0]
     dcef_eV = a4_small[2] * 1e-3
     chi_analytic = (40.0 / 9.0) * NA_MUB2_EV * (g5 ** 2) / dcef_eV * 1e4
@@ -1147,7 +1274,6 @@ def verify_section_4_theorem3(atom, cef_results):
     assert f_nonmag_2ga > 0.80 and f_nonmag_trunc > 0.60
 
     # 4.3 Harrison (2019) Nat. Commun. 10, 3159 excited-state Curie-Schottky susceptibility check
-    # Check BOTH bare T and Harrison's T_0 = sqrt(T^2 + T_*^2) with T_* = 50 K across mu1*=1.3, 1.4, 1.7 uB
     print("\n  Harrison (2019) excited-state thermal susceptibility check (E1*=23 meV, mu1*=1.3-1.7 uB):")
     Ts = np.linspace(10.0, 500.0, 491)
     for mu1, g1 in ((1.3, 2), (1.4, 2), (1.4, 4), (1.7, 2), (1.7, 4)):

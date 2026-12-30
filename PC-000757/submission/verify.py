@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Verification Suite for PC-000757 (Revised):
+Verification Suite for PC-000757 (Revision Round 2):
 Parabolic Magnetic-Bottle Escape Time (4-Term Asymptotic + 2D PDE Validation),
-Exact Perpendicular Rankine-Hugoniot Termination-Shock Closure (Corrected b_g,crit),
+Exact Perpendicular Rankine-Hugoniot Termination-Shock Closure (Corrected b_g,crit
+and Consistent Upstream Transverse-Field beta_TS in solve_m3z_fp),
 and Coupled Three-Zone Relativistic Fokker-Planck (M3Z-FP) Calibrated Consistency Checks.
 
 Dependencies: Python 3 standard library, numpy, scipy ONLY (no numba, no network).
@@ -438,7 +439,7 @@ def solve_m3z_fp(flare, consts=None):
 
     hist = {
         't': [], 'n_nth_frac': [], 'n_gt50_frac': [], 'u_nth_frac': [],
-        'u_nth_over_uB': [], 'beta_eff': [], 'beta_nth': [],
+        'u_nth_over_uB': [], 'beta_eff': [], 'beta_nth': [], 'beta_ts': [],
         'delta_1': [], 'delta_2': [], 'u_turb_frac': [], 'Phi_rc_keV': [],
         'r_TS': [], 'M_f': [], 'F_comp': [], 'tau_casc': [], 'Xi_run': [],
         'energy_rel_err': [], 'n_rel_err': [], 'min_N': []
@@ -476,13 +477,18 @@ def solve_m3z_fp(flare, consts=None):
         alpha_fh = z1['alpha_fh']
         g_bg = z1['g_bg']
 
+        # Upstream transverse magnetic pressure B_perp,1^2/(8*pi) = (b_rec^2 + b_g^2)*B0^2/(8*pi),
+        # consistent with M_A_eff = sqrt(alpha_fh) / sqrt(b_rec^2 + b_g^2):
+        u_B_ts = (C['b_rec_out']**2 + b_g**2) * u_B0
+        beta_th_ts = (P_th + P_ion) / u_B_ts
+        beta_nt_ts = P_nth / u_B_ts
         M_A_eff = np.sqrt(alpha_fh) / np.sqrt(C['b_rec_out']**2 + b_g**2)
         gamma_nt = (1.0 + P_nth / max(u_nth, 1e-30)) if u_nth > 1e-20 else 5.0 / 3.0
         if disrupt_TS or disable_TS or zero_acc:
             z2 = {'r': 1.0, 'M_f': 0.9}
         else:
-            z2 = solve_zone2_rh_shock(M_A_eff, beta_th=min(beta_th_tot, 2.0),
-                                      beta_nt=min(beta_nth, 2.0), gamma_nt=gamma_nt)
+            z2 = solve_zone2_rh_shock(M_A_eff, beta_th=beta_th_ts,
+                                      beta_nt=beta_nt_ts, gamma_nt=gamma_nt)
         r_TS = z2['r']
         M_f = z2['M_f']
 
@@ -663,6 +669,7 @@ def solve_m3z_fp(flare, consts=None):
             hist['u_nth_over_uB'].append(u_nth_now / u_Bb)
             hist['beta_eff'].append((P_e + P_ion) / u_Bb)
             hist['beta_nth'].append(beta_nth)
+            hist['beta_ts'].append(beta_th_ts + beta_nt_ts)
             hist['delta_1'].append(fit_slope(idx_25_100))
             hist['delta_2'].append(fit_slope(idx_200_600))
             hist['u_turb_frac'].append(u_turb / u_Bb)
@@ -1006,16 +1013,33 @@ def main():
         print(f"    d1(25-100)={h['delta_1'][ip]:5.2f}, d2(200-600)={h['delta_2'][ip]:5.2f} | r_TS={h['r_TS'][ip]:.2f} | "
               f"tau_casc={h['tau_casc'][ip]:4.1f}s | |dU/U|={b['max_energy_err']:.1e}")
 
+    # Verify consistent upstream transverse-field beta_TS = P / [(b_rec^2 + b_g^2) * B0^2 / (8 pi)]
+    b1_cfg = benchmarks['B1_SOL2017_Early (Chen+2021)']
+    r_b1_step0 = solve_m3z_fp(dict(b1_cfg, t_end=0.1, dt=0.1))
+    u_B_ts_b1 = (UNIVERSAL_CONSTANTS['b_rec_out']**2 + b1_cfg['b_g']**2) * (b1_cfg['B0']**2 / (8.0 * np.pi))
+    z1_b1_0 = solve_zone1_cs(b1_cfg['b_g'], beta_cs=min((2.0 * b1_cfg['n0'] * K_B * b1_cfg['T0_K']) / (b1_cfg['B_b']**2 / (8.0 * np.pi)), 1.5),
+                             nu_iso_tau_out=b1_cfg['L_b'] / max(b1_cfg['lam0'] / 0.5, 1e6))
+    M_A_b1_0 = np.sqrt(z1_b1_0['alpha_fh']) / np.sqrt(UNIVERSAL_CONSTANTS['b_rec_out']**2 + b1_cfg['b_g']**2)
+    z2_b1_direct = solve_zone2_rh_shock(M_A_b1_0, beta_th=(2.0 * b1_cfg['n0'] * K_B * b1_cfg['T0_K']) / u_B_ts_b1, beta_nt=0.0)
+    assert abs(r_b1_step0['hist']['r_TS'][0] - z2_b1_direct['r']) < 1e-3, (
+        f"Upstream transverse-field beta_TS consistency check failed: {r_b1_step0['hist']['r_TS'][0]} vs {z2_b1_direct['r']}"
+    )
+    h_b1 = b_res['B1_SOL2017_Early (Chen+2021)']['hist']
+    ip_b1 = int(np.argmax(h_b1['n_nth_frac']))
+    assert 1.60 < h_b1['r_TS'][ip_b1] < 1.64, f"Unexpected B1 peak r_TS: {h_b1['r_TS'][ip_b1]}"
+
     h_lowbg = b_res['B2a_SOL2017_Main_DenseEnv (Kontar+23)']['hist']
     h_hibg = b_res['B6_High_Guide_Field (b_g=0.75)']['hist']
     quench_ratio = np.max(h_lowbg['n_nth_frac']) / np.max(h_hibg['n_nth_frac'])
     assert quench_ratio > 8.0
+    print(f"  -> Upstream TS field-consistency check passed (B1 beta_TS/beta_b = {(b1_cfg['B_b']**2)/((UNIVERSAL_CONSTANTS['b_rec_out']**2 + b1_cfg['b_g']**2)*b1_cfg['B0']**2):.2f}x, B1 peak r_TS = {h_b1['r_TS'][ip_b1]:.2f})")
     print(f"  -> Guide-field quenching (b_g: 0.30 -> 0.75): {quench_ratio:.1f}x reduction (Yin+2024: 12.8x over 0.25->0.75)")
 
     h_c15_on = b_res['B7a_Chen2015_TS_Active']['hist']
     h_c15_off = b_res['B7b_Chen2015_TS_Disrupted']['hist']
     ip_on, ip_off = int(np.argmax(h_c15_on['n_nth_frac'])), int(np.argmax(h_c15_off['n_nth_frac']))
     ts_drop_pct = 100.0 * (1.0 - h_c15_off['n_nth_frac'][ip_off] / h_c15_on['n_nth_frac'][ip_on])
+    assert 1.41 < h_c15_on['r_TS'][ip_on] < 1.45, f"Unexpected B7a peak r_TS: {h_c15_on['r_TS'][ip_on]}"
     assert ts_drop_pct > 30.0 and h_c15_off['delta_1'][ip_off] > h_c15_on['delta_1'][ip_on] + 1.5
     print(f"  -> Chen+2015 TS disruption: >18keV drops {ts_drop_pct:.1f}% (obs 62%), d1: {h_c15_on['delta_1'][ip_on]:.2f} -> {h_c15_off['delta_1'][ip_off]:.2f} "
           f"(d_flux={h_c15_on['delta_1'][ip_on]-0.5:.2f}->{h_c15_off['delta_1'][ip_off]-0.5:.2f}, obs d_thin=5.1->6.7 / d'=5.6->7.2)")

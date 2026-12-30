@@ -1,24 +1,28 @@
 #!/usr/bin/env python3
 """
-Verification script for PC-000752 (Revised):
-Quantitative Physical Bounds on Mechanisms Sustaining Natural Ball Lightning.
+Verification script for PC-000752 (Revision Round 2):
+Quantitative Physical Bounds and Modelled Constraints on Mechanisms Sustaining
+Natural Ball Lightning.
 
 Self-contained Python 3 script (stdlib + numpy + scipy only; zero network calls,
-zero external file reads, deterministic). Reproduces and asserts every theorem,
-bound, sensitivity table, and numerical value in SOLUTION.md and CHANGES.md:
-  - Theorem 1: Complex Drude Ohmic ceiling & thermonuclear temperature floor
-    (zero heat-flux closure), collisional Kirchhoff-Spitzer diffusive lower bound
-    (verified by 1D nonlinear spherical PDE), model-dependent kinetic confinement
-    estimates (flux-limited Spitzer/FS and ion-acoustic ambipolar closures),
-    relativistic Bethe-Bloch MIP loss, free-molecular neutral effusion estimate,
-    and exact spherical Poisson space-charge identity for microwave cavities
-    (Wu 2016; Stephan 2016).
-  - Theorem 2: Photometric-radiative effective-area inversion, exact NIST-JANAF
+zero external file reads, deterministic). Reproduces and asserts every identity,
+bound, sensitivity table, and numerical value in SOLUTION.md, README.md, and
+CHANGES.md:
+  - Result 1: Complex Drude Ohmic ceiling & thermonuclear temperature floor
+    (zero heat-flux closure) for pressure-balanced quasi-neutral shells,
+    omitted e-i Coulomb dissipation at Stephan (2016)'s neutral-free density,
+    collisional Kirchhoff-Spitzer diffusive lower bound (verified by 1D
+    nonlinear spherical PDE), explicitly labelled model-dependent kinetic
+    confinement estimates (flux-limited Spitzer/FS and ion-acoustic ambipolar
+    closures), relativistic Bethe-Bloch MIP loss in air, modelled evacuated-
+    shell free-molecular neutral-effusion ionization power, and exact spherical
+    Poisson space-charge identity for microwave cavities (Wu 2016; Stephan 2016).
+  - Result 2: Photometric-radiative effective-area inversion, exact NIST-JANAF
     silicon adiabatic flame ceiling, chemical O I 777.4 nm deficit, and
     baseline-aware, uncertainty-propagated conditional single-zone LTE exclusion
     plus two-zone baseline-sensitivity audit on Qinghai 2012 (Cen et al. 2014;
     Wang et al. 2018; An et al. 2022; Yuan et al. 2025; Zenodo 10.5281/zenodo.14829623).
-  - Theorem 3: Exact Maxwell quasistatic capacitive and Landau-Lifshitz (§59)
+  - Result 3: Exact Maxwell quasistatic capacitive and Landau-Lifshitz (§59)
     inductive power-coupling upper bounds, O2-attachment / dielectric-shielding
     refutation of Wu (2016) surface electron drift, general vector 1f/2f alignment
     analysis (including strictly orthogonal zero-1f limit), and N=9 O I centroid
@@ -167,12 +171,12 @@ ZENODO_FIG1A = [[304.158, 0.0], [305.736, 0.0], [307.315, 0.0], [308.893, 0.0], 
 
 
 # =============================================================================
-# THEOREM 1: OHMIC CEILINGS, KIRCHHOFF DIFFUSIVE BOUND, MODEL-DEPENDENT
-#            KINETIC ESTIMATES, AND SPACE-CHARGE IDENTITY FOR MICROWAVE CAVITIES
+# RESULT 1: OHMIC CEILINGS, KIRCHHOFF DIFFUSIVE BOUND, MODEL-DEPENDENT
+#           KINETIC ESTIMATES, EFFUSION IONIZATION POWER & SPACE-CHARGE IDENTITY
 # =============================================================================
-def verify_theorem1():
+def verify_result1():
     print("=" * 78)
-    print("THEOREM 1: MICROWAVE-CAVITY OHMIC, DIFFUSIVE, KINETIC & ELECTROSTATIC BOUNDS")
+    print("RESULT 1: MICROWAVE-CAVITY OHMIC, DIFFUSIVE, KINETIC & ELECTROSTATIC BOUNDS")
     print("=" * 78)
 
     # 1.1 Exact spherical TM101 and TE101 eigenvalues & geometric Q-factors
@@ -213,12 +217,12 @@ def verify_theorem1():
         Zp = Z2 * (1.0 + Gamma23 * E2) / (1.0 - Gamma23 * E2)
         return float(np.real(Zp)), float(np.real(Z2))
 
-    # Reproduce Stephan (2016) collisionless Fig. 3 (nu = 0)
+    # Reproduce Stephan (2016) collisionless-shell benchmark (nu = 0; pp. 10-11)
     Rs_s1, _ = Rs_slab(3.5e17, 0.10, 0.0)
     Rs_s2, _ = Rs_slab(2.0e19, 0.01, 0.0)
     Q_s1 = 1.31 * ETA0 / Rs_s1
     Q_s2 = 1.31 * ETA0 / Rs_s2
-    print(f"  Stephan (nu=0) reproduction: (d=10cm, 3.5e11 cm^-3) Q={Q_s1:.2e}; (d=1cm, 2e13 cm^-3) Q={Q_s2:.2e}")
+    print(f"  Stephan (2016) collisionless-shell (nu=0) benchmark: (d=10cm, 3.5e11 cm^-3) Q={Q_s1:.2e}; (d=1cm, 2e13 cm^-3) Q={Q_s2:.2e}")
     assert Q_s1 > 1e10 and Q_s2 > 1e10
 
     # Verify analytical asymptotic Rs(d->inf) formula
@@ -229,14 +233,16 @@ def verify_theorem1():
         Rs_asymp = (ETA0 / wp_test) * math.sqrt(0.5 * w0 * (math.sqrt(w0**2 + nu_test**2) - w0))
         assert abs(Rs_exact - Rs_asymp) / Rs_exact < 5e-4
 
-    # Collisional collapse at Stephan's operating point
+    # Neutral-air benchmark (which Stephan p. 12 explicitly notes invalidates nu=0)
+    # AND omitted e-i Coulomb test at Stephan's neutral-free density (nu_en = 0)
     Rs_air_10, _ = Rs_slab(3.5e17, 0.10, 1e12)
     Rs_sp1_10, _ = Rs_slab(3.5e17, 0.10, 2.91e-6 * 3.5e11 * 10.0)
     Q_air_10 = G_tm_ana * ETA0 / Rs_air_10
     Q_sp1_10 = G_tm_ana * ETA0 / Rs_sp1_10
     tau_air_10 = Q_air_10 * math.log(3.0) / (np.pi * f0)
     tau_sp1_10 = Q_sp1_10 * math.log(3.0) / (np.pi * f0)
-    print(f"  With collisions at Stephan (d=10cm, 3.5e11 cm^-3): 1 atm air Rs={Rs_air_10:.1f} ohm, Q={Q_air_10:.2f}, tau={tau_air_10:.2e} s; Spitzer 1 eV Rs={Rs_sp1_10*1e3:.1f} mohm, Q={Q_sp1_10:.2e}, tau={tau_sp1_10:.2e} s")
+    print(f"  Unshielded neutral-air check (Stephan p. 12 acknowledges invalidates nu=0): Rs={Rs_air_10:.1f} ohm, Q={Q_air_10:.2f}, tau={tau_air_10:.2e} s")
+    print(f"  Neutral-free (nu_en=0) e-i Coulomb check at Stephan's density (1 eV, lnL=10): Rs={Rs_sp1_10*1e3:.1f} mohm, Q={Q_sp1_10:.2e}, tau={tau_sp1_10:.2e} s")
     assert abs(Rs_air_10 - 390.5) < 1.0 and abs(Rs_sp1_10 - 0.0607) < 1e-3
     assert tau_air_10 < 1e-9 and tau_sp1_10 < 1e-5
 
@@ -250,6 +256,17 @@ def verify_theorem1():
         ve = np.sqrt(8.0 * Te_eV * E_Q / (np.pi * M_E))
         sigma_m = np.where(Te_eV < 10.0, 5e-20, 5e-20 * (10.0 / Te_eV)**0.8)
         return nn_m3 * sigma_m * ve
+
+    # Check evacuated quasi-neutral (n_i = n_e, nu_en = 0) Spitzer lifetime at Stephan's low density
+    print("  Evacuated quasi-neutral (n_i=n_e, nu_en=0) e-i Coulomb check at Stephan (d=10cm, n_e=3.5e11 cm^-3):")
+    for Te_ev in [1.0, 10.0, 100.0, 1000.0, 10000.0]:
+        nu_ev = float(nu_ei_sp(3.5e17, Te_ev, 1.0))
+        Rs_ev, _ = Rs_slab(3.5e17, 0.10, nu_ev, w0)
+        tau_ev = (G_tm_ana * ETA0 / Rs_ev) * math.log(3.0) / (np.pi * f0)
+        p_ev_atm = 2.0 * 3.5e17 * Te_ev * E_Q / p_amb
+        print(f"    Te={Te_ev:7.1f} eV: nu_ei={nu_ev:.2e} s^-1, tau_EM={tau_ev:.2e} s, p_pl={p_ev_atm:.2e} atm")
+        if Te_ev == 10000.0:
+            assert tau_ev < 1.0
 
     # Check finite-d thin-film minimum vs semi-infinite Rs(inf) (at >=90 dB, Rs(d)=Rs(inf) to <1e-9)
     for Te_chk, min_rat_lo in [(1.0, 0.91), (20.0, 0.999), (100.0, 0.9999)]:
@@ -275,10 +292,8 @@ def verify_theorem1():
             Q_a = G_tm_ana * ETA0 / np.real(ETA0 / n_a)
             assert np.argmax(Q_a) == len(alphas) - 1
 
-    print("\n  [A] Pure Drude Ohmic ceiling & temperature floor (ZERO thermal-loss closure):")
+    print("\n  [A] Pure Drude Ohmic ceiling & temperature floor for 1 atm quasi-neutral shell (ZERO heat-flux closure):")
     radii_list = [0.05, a_tm, 0.25, 0.50, 1.00]
-    T_floor_1G_Z1 = None
-    T_floor_1G_Z7 = None
     for a_m in radii_list:
         f_a = x_tm101 * C_LIGHT / (2.0 * np.pi * a_m)
         w_a = 2.0 * np.pi * f_a
@@ -292,7 +307,6 @@ def verify_theorem1():
         T500_Z1 = brentq(lambda T: math.log10(tau_em_fn(T, 1.0)) - math.log10(5.00), 10.0, 5e5)
         T164_Z7 = brentq(lambda T: math.log10(tau_em_fn(T, 7.2)) - math.log10(1.64), 10.0, 5e5)
         if abs(a_m - a_tm) < 1e-6:
-            T_floor_1G_Z1, T_floor_1G_Z7 = T164_Z1, T164_Z7
             assert t1 < 1.3e-7 and t3 < 2.2e-7 and t10 < 5.0e-7 and t100 < 2.1e-5
             assert 39e3 < T164_Z1 < 42e3 and 70e3 < T500_Z1 < 75e3 and 120e3 < T164_Z7 < 130e3
         print(f"    a={a_m:6.4f}m ({f_a/1e9:4.2f}GHz): tau_EM(1eV)={t1:.2e}s, (3eV)={t3:.2e}s, (10eV)={t10:.2e}s, (100eV)={t100:.2e}s | T_min(1.64s,Z=1)={T164_Z1/1e3:4.1f}keV, (5s)={T500_Z1/1e3:5.1f}keV, (1.64s,Z=7.2)={T164_Z7/1e3:5.1f}keV")
@@ -304,11 +318,10 @@ def verify_theorem1():
     dmin_30k = brentq(lambda d: Rs_slab(ne_30k, d, nu_30k, w0)[0] - 2.0 * rinf_30k, 1e-5, 1.0)
     Vsh_30k = (4.0 / 3.0) * np.pi * ((a_tm + dmin_30k)**3 - a_tm**3)
     P_brem_30k = 1.69e-38 * (ne_30k**2) * math.sqrt(30e3) * Vsh_30k
-    print(f"    Bremsstrahlung check at 30 keV (1 GHz, d_min={dmin_30k*100:.2f} cm): P_brem={P_brem_30k:.2f} W (radiation alone does NOT give ms bound!)")
+    print(f"    Bremsstrahlung check at 30 keV (1 GHz, d_min={dmin_30k*100:.2f} cm): P_brem={P_brem_30k:.2f} W (radiation alone does NOT give ms bound)")
     assert 0.5 < P_brem_30k < 2.0
 
     # 1.4 Collisional Kirchhoff-Spitzer diffusive lower bound (lam_ei <= a, NO assumed L_T)
-    # First verify the parabolic comparison principle numerically via 1D spherical finite-volume PDE
     def kappa_toy(T):
         return 1e-4 if T < 0.1 else 1e-4 + (T - 0.1)**2.5
     Psi_s_toy, _ = quad(kappa_toy, 0.01, 1.0)
@@ -350,7 +363,7 @@ def verify_theorem1():
         Psi_fv = solve_banded((1, 1), ab, rhs)
         P_out = 4.0 * np.pi * r_fv[0]**2 * (Psi_s_toy - Psi_fv[0]) / (rc_fv[0] - r_fv[0])
         min_ratio_pde = min(min_ratio_pde, P_out / P_steady_toy)
-    assert min_ratio_pde > 1.0  # transient flux strictly exceeds steady Kirchhoff limit!
+    assert min_ratio_pde > 1.0
     print(f"\n  [B] Collisional Kirchhoff-Spitzer diffusive bound (lam_ei <= a; 1D spherical PDE min P(t)/P_steady={min_ratio_pde:.2f} > 1):")
     for a_m in radii_list:
         f_a = x_tm101 * C_LIGHT / (2.0 * np.pi * a_m)
@@ -376,7 +389,7 @@ def verify_theorem1():
         assert t_k_min[ik] < 7.0e-5
 
     # 1.5 Model-dependent kinetic energy-confinement estimates across all Te (EXPLICITLY labelled as model closures!)
-    print("\n  [C] Model-dependent kinetic energy-confinement estimates (all Te; stated transport closures):")
+    print("\n  [C] Model-dependent kinetic energy-confinement estimates (all Te; stated transport closures, NOT proven loss lower bounds):")
     Te_grid = np.logspace(-0.5, 5.0, 2000)
     max_tau_fs_all = 0.0
     max_tau_amb_all = 0.0
@@ -416,10 +429,10 @@ def verify_theorem1():
     N_e_wu = 4.0 * nc_1G * (4.0 * np.pi * 0.12**2 * 0.01)
     P_mip_wu = N_e_wu * P_mip_1e
     tau_mip_wu = 800.0 / P_mip_wu
-    print(f"\n  [D] Relativistic MIP loss (Wu 4nc, 1cm shell): P_MIP={P_mip_wu:.2e} W -> tau(800 J)={tau_mip_wu:.2e} s")
+    print(f"\n  [D] Relativistic MIP loss in 1 atm air (Wu 4nc, 1cm shell): P_MIP={P_mip_wu:.2e} W -> tau(800 J)={tau_mip_wu:.2e} s")
     assert tau_mip_wu < 1e-6
 
-    # 1.7 Regime III: Free-molecular neutral-air effusion estimate + exact spherical Poisson space-charge identity
+    # 1.7 Regime III: Modelled evacuated-shell neutral-air effusion power + exact spherical Poisson space-charge identity
     A_o = 4.0 * np.pi * 0.15**2
     I_air = 14.9 * E_Q
     P_ion_cold = A_o * 0.25 * (101325.0 / (KB * 288.0)) * math.sqrt(8.0 * KB * 288.0 / (np.pi * M_AIR_MOL)) * I_air
@@ -427,7 +440,7 @@ def verify_theorem1():
     P_ion_hot_q = A_o * 0.25 * (73470.0 / (KB * 10000.0)) * math.sqrt(8.0 * KB * 10000.0 / (np.pi * M_AIR_MOL)) * I_air
     alpha_N2 = 1.74e-30 * 4.0 * np.pi * EPS0
     U_pol_eV = 0.5 * alpha_N2 * (1e8)**2 / E_Q
-    print(f"  [E] Regime III neutral effusion estimate (r_o=15cm): {P_ion_cold/1e9:.2f} GW (1 atm, 288K), {P_ion_cold_q/1e9:.2f} GW (Qinghai, 288K), {P_ion_hot_q/1e6:.1f} MW (Qinghai, 10000K)")
+    print(f"  [E] Modelled evacuated-shell free-molecular ionization power (r_o=15cm): {P_ion_cold/1e9:.2f} GW (1 atm, 288K), {P_ion_cold_q/1e9:.2f} GW (Qinghai, 288K), {P_ion_hot_q/1e6:.1f} MW (Qinghai, 10000K)")
     print(f"      N2 induced-dipole energy at E=1e8 V/m: {U_pol_eV:.2e} eV (attractive) vs kB T_amb={KB_EV*288:.4f} eV")
     assert P_ion_cold > 1.9e9 and P_ion_cold_q > 1.4e9 and P_ion_hot_q > 2.4e8 and U_pol_eV < 1e-5
 
@@ -447,12 +460,25 @@ def verify_theorem1():
             assert abs(dPhi_num - dPhi_exact) / dPhi_exact < 1e-7
             E_max_sph = float(E_r[0])
             p_es_atm = 0.5 * EPS0 * E_max_sph**2 / 101325.0
-            print(f"    tau={tau_t:4.2f}s, d={d_cm:4.1f}cm: ne={ne_v:.2e} m^-3, dPhi_sph={dPhi_exact/1e6:5.2f} MV, E_max={E_max_sph/1e9:.2f} GV/m ({p_es_atm:.0f} atm)")
+            print(f"    1 GHz tau={tau_t:4.2f}s, d={d_cm:4.1f}cm: ne={ne_v:.2e} m^-3, dPhi_sph={dPhi_exact/1e6:5.2f} MV, E_max={E_max_sph/1e9:.2f} GV/m ({p_es_atm:.0f} atm)")
             assert dPhi_exact > 17.5e6
+
+    # Check space-charge identity across full radius span a = 0.05-1.0 m (tau = 1.64 s, d = 1-10 cm)
+    for a_m in [0.05, 1.00]:
+        f_a = x_tm101 * C_LIGHT / (2.0 * np.pi * a_m)
+        w_a = 2.0 * np.pi * f_a
+        Q_a = w_a * 1.64 / (2.0 * math.log(3.0))
+        dPhis = []
+        for d in [0.01, 0.10]:
+            lne = brentq(lambda x: math.log10(G_tm_ana * ETA0 / max(Rs_slab(10**x, d, 0.0, w_a)[0], 1e-300)) - math.log10(Q_a), 14.0, 22.0)
+            wp_v = math.sqrt((10.0**lne) * E_Q**2 / (EPS0 * M_E))
+            dPhis.append(mc2_2e * (wp_v * d / C_LIGHT)**2 * (1.0 + 2.0 * d / (3.0 * a_m)))
+        print(f"    a={a_m:4.2f}m ({f_a/1e9:4.2f}GHz, tau=1.64s, d=1-10cm): dPhi_sph(f=1) = {dPhis[0]/1e6:.2f}-{dPhis[1]/1e6:.2f} MV (f < {0.511e6/dPhis[0]:.3f} for < 0.511 MV)")
+        assert dPhis[0] > 7.5e6
 
 
 # =============================================================================
-# THEOREM 2: QINGHAI 2012 PHOTOMETRY, THERMOCHEMISTRY & BASELINE-AWARE LTE AUDIT
+# RESULT 2: QINGHAI 2012 PHOTOMETRY, THERMOCHEMISTRY & BASELINE-AWARE LTE AUDIT
 # =============================================================================
 def interp_janaf(species, col_idx, T):
     rows = JANAF_TABLES[species]
@@ -575,9 +601,9 @@ def solve_lte(T, p_Pa=73470.0, x_soil=0.02):
     return dict(ne=ne, n0=n0, np=np_, eps=eps)
 
 
-def verify_theorem2():
+def verify_result2():
     print("\n" + "=" * 78)
-    print("THEOREM 2: QINGHAI 2012 PHOTOMETRY, THERMOCHEMISTRY & BASELINE-AWARE LTE AUDIT")
+    print("RESULT 2: QINGHAI 2012 PHOTOMETRY, THERMOCHEMISTRY & BASELINE-AWARE LTE AUDIT")
     print("=" * 78)
 
     # 2.1 Ambient Qinghai state & Figure 2.opj blackbody exitance verification
@@ -626,7 +652,7 @@ def verify_theorem2():
     assert abs(eff_results["Cont"][2] * 100 - 4.89) < 0.05
     assert abs(eff_results["O_I"][2] * 100 - 0.17) < 0.02
 
-    # Fig 1(a) O I 777.4 nm band power fraction (total visible band includes continuum, matching Wang 2018!)
+    # Fig 1(a) O I 777.4 nm band power fraction (total visible band includes continuum, matching Wang 2018)
     wl1a = np.array([p[0] for p in ZENODO_FIG1A])
     y1a = np.array([p[1] for p in ZENODO_FIG1A])
     I_vis_1a = float(np.trapezoid(y1a[(wl1a >= 400) & (wl1a <= 690)], wl1a[(wl1a >= 400) & (wl1a <= 690)]))
@@ -674,7 +700,7 @@ def verify_theorem2():
     assert abs(flames["Si(s)+O2_1atm"] - 3139.9) < 2.0
     assert max(flames.values()) < 3150.0
 
-    # 2.4 Chemical excitation impossibility & optically thin O I core radius
+    # 2.4 Chemical excitation deficit & optically thin O I core radius
     r_3150 = solve_lte(3150.0, p_q, 0.02)
     P_oi_5m_max = (4.0 * np.pi * r_3150["eps"]["OI_777"]) * ((4.0 / 3.0) * np.pi * 2.5**3)
     rel_oi_fe = r_3150["eps"]["OI_777"] / r_3150["eps"]["FeI_545"]
@@ -730,7 +756,6 @@ def verify_theorem2():
         e_fe_3f = r_fe_3f * math.hypot(se_Fe_pk / m_fp, se_Fe_tr / m_ft)
         lr_mm = math.log(r_si_mm) / math.log(r_fe_mm)
         lr_3f = math.log(r_si_3f) / math.log(r_fe_3f)
-        # Delta_T at 4450 K needed to match r_si_mm & predicted r_fe
         dT_si = brentq(
             lambda dT: solve_lte(4450.0 + 0.5 * dT, p_q, 0.02)["eps"]["SiI_568"] / solve_lte(4450.0 - 0.5 * dT, p_q, 0.02)["eps"]["SiI_568"] - r_si_mm,
             1.0,
@@ -738,24 +763,23 @@ def verify_theorem2():
         )
         r_fe_pred = solve_lte(4450.0 + 0.5 * dT_si, p_q, 0.02)["eps"]["FeI_545"] / solve_lte(4450.0 - 0.5 * dT_si, p_q, 0.02)["eps"]["FeI_545"]
         print(f"    B={B:3d}: Si={r_si_mm:.3f} (3f: {r_si_3f:.3f}+/-{e_si_3f:.3f}), Fe={r_fe_mm:.3f} (3f: {r_fe_3f:.3f}+/-{e_fe_3f:.3f}), lnR_Si/lnR_Fe={lr_mm:.2f} (3f: {lr_3f:.2f}) | @4450K dT={dT_si:5.1f}K -> Fe_pred={r_fe_pred:.3f}")
-        assert lr_mm < min_lte_slope and lr_3f < min_lte_slope  # no exact isothermal static-B match!
+        assert lr_mm < min_lte_slope and lr_3f < min_lte_slope
 
-    # Pulsing-continuum two-zone check (B_min=50 -> B_max=50+dB): show dB~18-20 reconciles lnR_Si/lnR_Fe
+    # Pulsing-continuum two-zone check (B_min=50 -> B_max=70): shows mantle dT is underdetermined
     r_si_db20 = (Si_pk - 70.0) / (Si_tr - 50.0)
     r_fe_db20 = (Fe_pk - 70.0) / (Fe_tr - 50.0)
     lr_db20 = math.log(r_si_db20) / math.log(r_fe_db20)
-    print(f"  Pulsing-continuum check (B=50->70, dB=+20): R_Si(3f)={r_si_db20:.3f}, R_Fe(3f)={r_fe_db20:.3f}, lnR_Si/lnR_Fe={lr_db20:.3f} (vs LTE 2.532 -> mantle dT underdetermined!)")
+    print(f"  Pulsing-continuum check (B=50->70, dB=+20): R_Si(3f)={r_si_db20:.3f}, R_Fe(3f)={r_fe_db20:.3f}, lnR_Si/lnR_Fe={lr_db20:.3f} (vs LTE 2.532 -> mantle dT underdetermined)")
     assert 2.3 < lr_db20 < 2.6
 
-    # 2.6 Conditional single-zone LTE feasibility bound (arbitrary independent non-decreasing baselines 0 <= B_min <= B_max!)
+    # 2.6 Conditional single-zone LTE feasibility bound (arbitrary independent non-decreasing baselines 0 <= B_min <= B_max)
     T_scan_fe = np.linspace(4500.0, 8000.0, 141)
     T_norm_fe = float(T_scan_fe[int(np.argmax([solve_lte(T, p_q, 0.02)["eps"]["FeI_545"] for T in T_scan_fe]))])
     print(f"  Fe I 544.6 nm Saha Normtemperatur at 73.5 kPa: T_norm = {T_norm_fe:.0f} K")
     assert 6100.0 <= T_norm_fe <= 6350.0
 
-    # Precompute LTE grid once for fast exact global feasibility scan (< 1 s)
     xs_list = [1e-5, 1e-4, 1e-3, 1e-2, 0.02, 0.05, 0.20]
-    T_dense = np.linspace(2600.0, 11500.0, 357)  # 25 K steps
+    T_dense = np.linspace(2600.0, 11500.0, 357)
     lte_cache = {}
     for xs in xs_list:
         oi_a, si_a, fe_a, si2_a = [], [], [], []
@@ -789,7 +813,6 @@ def verify_theorem2():
                 targ_log = log_oi[idx_max] - math.log(R_OI)
                 if log_oi[0] >= targ_log:
                     continue
-                # Find T_min via monotone interpolation on log_oi[:idx_max+1]
                 T_min = float(np.interp(targ_log, log_oi[: idx_max + 1], T_dense[: idx_max + 1]))
                 r_si = math.exp(log_si[idx_max] - float(np.interp(T_min, T_dense, log_si)))
                 r_fe = math.exp(log_fe[idx_max] - float(np.interp(T_min, T_dense, log_fe)))
@@ -823,11 +846,11 @@ def verify_theorem2():
 
 
 # =============================================================================
-# THEOREM 3: MAXWELL QUASISTATIC COUPLING BOUND, VECTOR 1f/2f & PHASE COHERENCE
+# RESULT 3: MAXWELL QUASISTATIC COUPLING BOUND, VECTOR 1f/2f & PHASE COHERENCE
 # =============================================================================
-def verify_theorem3():
+def verify_result3():
     print("\n" + "=" * 78)
-    print("THEOREM 3: MAXWELL QUASISTATIC 50 Hz COUPLING, VECTOR 1f/2f & PHASE COHERENCE")
+    print("RESULT 3: MAXWELL QUASISTATIC 50 Hz COUPLING, VECTOR 1f/2f & PHASE COHERENCE")
     print("=" * 78)
 
     omega50 = 2.0 * np.pi * 50.0
@@ -879,10 +902,10 @@ def verify_theorem3():
     E2_vert10 = ex10_t**2 + (E_DC + ez10_t)**2
     A1_v10 = 2.0 * float(abs(np.mean(E2_vert10 * np.exp(-1j * ts))))
     A2_v10 = 2.0 * float(abs(np.mean(E2_vert10 * np.exp(-2j * ts))))
-    E2_orth = E_DC**2 + ex2_t**2 + ez2_t**2  # E_DC strictly orthogonal to (Ex, Ez), e.g., parallel to line!
+    E2_orth = E_DC**2 + ex2_t**2 + ez2_t**2
     A1_o = 2.0 * float(abs(np.mean(E2_orth * np.exp(-1j * ts))))
     A2_o = 2.0 * float(abs(np.mean(E2_orth * np.exp(-2j * ts))))
-    print(f"  Vector 1f/2f gating (E_DC=10 kV/m): vertical E_DC -> A1f/A2f={A1_v/A2_v:.1f} (z=2m), {A1_v10/A2_v10:.1f} (z=10m); strictly orthogonal E_DC -> A1f={A1_o:.2e} (ZERO 50 Hz!), A2f/E_DC^2={A2_o/E_DC**2:.2e}")
+    print(f"  Vector 1f/2f gating (E_DC=10 kV/m): vertical E_DC -> A1f/A2f={A1_v/A2_v:.1f} (z=2m), {A1_v10/A2_v10:.1f} (z=10m); strictly orthogonal E_DC -> A1f={A1_o:.2e} (ZERO 50 Hz), A2f/E_DC^2={A2_o/E_DC**2:.2e}")
     assert 480.0 < A1_v / A2_v < 510.0 and A1_o < 1e-6 and 2.5e-5 < A2_o / E_DC**2 < 3.5e-5
 
     # Exact 3-phase balanced B-field (200 A rms) vs extreme single-wire 1000 A rms
@@ -1010,11 +1033,11 @@ def verify_synthesis():
 
 
 def main():
-    verify_theorem1()
-    verify_theorem2()
-    verify_theorem3()
+    verify_result1()
+    verify_result2()
+    verify_result3()
     verify_synthesis()
-    print("\nALL PC-000752 REVISED THEOREMS AND QUANTITATIVE CHECKS PASSED.")
+    print("\nALL PC-000752 REVISION ROUND 2 RESULTS AND QUANTITATIVE CHECKS PASSED.")
 
 
 if __name__ == "__main__":

@@ -1,37 +1,49 @@
 #!/usr/bin/env python3
 """
-Self-contained verification script for Physics Commons PC-000570 (PC-570, Revision 1):
+Self-contained verification script for Physics Commons PC-000570 (PC-570, Revision 2):
 Microscopic mechanism of Rh-induced charge transfer and doping in Sr2IrO4.
 
 Uses ONLY Python 3 standard library, numpy, and scipy (no network, no external files).
-Single-core deterministic execution (< 5 min).
+Single-core deterministic execution (< 3 min).
 
-Structure:
-  - Parts 1-4 (zero fitted parameters, published ab-initio inputs only):
-      * 2x2 O 2p-t2g level inversion from Brouet et al., PRB 104, L121104 (2021) Fig. S2b
+Structure and Scope Qualifications:
+  - Parts 1-4 (correlated charge-partitioning stage; published cRPA/DFT/Wannier inputs
+    without fitting to nu_Rh(x), CONDITIONAL on the bare Rh-Ir on-site offset Delta_Rh^bare):
+      * 2x2 O 2p-t2g level inversion from Brouet et al., PRB 104, L121104 (2021) Fig. S2b,
+        which Brouet et al. explicitly qualify as "only a trend" with structural changes,
+        SOC, and correlations neglected (yielding the model-dependent estimate
+        Delta_Rh^bare = -0.7018 eV, NOT an independent supercell Wannier parameter).
       * 6-spin-orbital Kanamori + SOC + CF atomic multiplet diagonalization using consistent
-        t2g-t2g cRPA parameters: Martins et al., PRL 107, 266404 (2011) & JPCM 29, 263001 (2017)
-        for Ir and Rh; Vaugier, Jiang & Biermann, PRB 86, 165105 (2012) Table VII for Ru
-        (plus explicit diagnostic comparison against Mravlje et al., PRL 106, 096401 (2011)
-        cRPA J=0.25 eV and empirically boosted DMFT J=0.40 eV)
-      * 12-spin-orbital (6 impurity + 6 bath) ED-DMFT benchmarks on Sr2IrO4, Sr2RhO4, Sr2RuO4
+        t2g-t2g cRPA parameters (Martins et al. 2011, 2017 for Ir/Rh; Vaugier et al. 2012
+        Table VII for Ru) and fixed trace-averaged Kanamori FLL double counting, deriving
+        the exact atomic midgap-crossing threshold Delta_Rh,midgap^bare = -0.5313 eV.
+      * 12-spin-orbital (6 impurity + 6 bath) ED-DMFT engine using exact Z2 Kramers-parity
+        block diagonalization (verified < 1e-12 against full-sector ED), benchmarked on
+        stoichiometric Sr2IrO4, Sr2RhO4, and undistorted I4/mmm Sr2RuO4.
       * Periodic 2D Ewald electrostatics stability proof (V_nn = 0.71 eV, Gaspard & Martins,
         arXiv:2601.04832) and reference classical 2D square-lattice site-percolation check
-        (Feng, Deng & Blote, PRE 78, 031136 (2008), arXiv:0901.1370)
+        (Feng, Deng & Blote, PRE 78, 031136 (2008), arXiv:0901.1370; NOT a DMFT output).
       * Coupled 12-mode ED-DMFT + CPA + 2D Ewald alloy calculations for Sr2Ir_{1-x}Rh_xO4
-        and Sr2Ir_{1-x}Ru_xO4, including V_nn=0 ablation, Delta_Rh / lambda_Rh sensitivity,
-        2D lattice-CPA elastic disorder broadening Gamma_dis(x), and finite-size scaling
-        (L=12, 16, 24) of the consistent omega=0 real-space participation ratio PR_cons
-  - Part 5 (semi-empirical / mechanism-level Slater-AFM Moyal-Kubo transport):
+        and Sr2Ir_{1-x}Ru_xO4, including:
+          - Full Delta_Rh^bare sensitivity sweep across [0.00, -0.20, -0.40, -0.50, -0.60,
+            -0.7018, -0.80] eV (reproducing Zwartsenberg et al.'s Delta_Rh = 0.0 eV collapse
+            to nu_Rh ~ 3.97-3.99 and >5x hole-doping drop at -0.20 eV, and determining the
+            exact half-transfer threshold Delta_Rh,1/2^bare and Chikara-matching window).
+          - V_nn = 0 ablation, Martins 2017 Table 1 lambda_Rh = 0.191 eV check, 2D lattice-CPA
+            elastic disorder Gamma_dis(x), and finite-size scaling (L = 12, 16, 24) of the
+            consistent omega = 0 real-space participation ratio PR_cons.
+          - Ru consistency check across Zwartsenberg et al.'s independent supercell Wannier/TB
+            range Delta_Ru^bare = +0.20, +0.25 eV vs +0.287 eV, Mravlje cRPA (U=2.30, J=0.25),
+            and diagnostic reproduction of spurious Ru4.4+ under empirically boosted J=0.40 eV.
+  - Part 5 (semi-empirical / mechanism-level Slater-AFM Moyal-Kubo transport; NOT zero-parameter):
       * Watanabe, Shirakawa & Yunoki, PRL 105, 216410 (2010) 6-band t2g + SOC + staggered
         Slater-AFM Hamiltonian with gauge-invariant Moyal-Kubo Hall (sigma_xy^I + UHP-contour
-        sigma_xy^II) and finite-T Seebeck S(T)
-      * Explicitly tests (i) direct raw paramagnetic CPA Gamma_12(x) coupling (showing it
-        fails to produce R_H > 0 at low x), (ii) alloy-derived elastic disorder Gamma_dis(x)
-        and quasiparticle Gamma_QP(x) with phenomenological Slater gaps Delta_AF(x),
-        (iii) the (Delta_AF, Gamma) phase map including Xu et al.'s (PRL 124, 027402, 2020)
-        optical Slater-gap scale 2*Delta = 0.16 eV, and (iv) phenomenological temperature
-        trajectories across T_N(x)
+        sigma_xy^II) and finite-T Seebeck S(T).
+      * Explicitly tests (i) raw paramagnetic CPA Gamma_12(x) coupling (showing it fails to
+        produce R_H > 0 at low x), (ii) alloy-derived Gamma_dis(x) + Gamma_QP(x) with chosen
+        phenomenological Slater gaps Delta_AF(x), (iii) the (Delta_AF, Gamma) phase map
+        including Xu et al.'s (PRL 124, 027402, 2020) optical gap scale 2*Delta = 0.16 eV,
+        and (iv) phenomenological temperature trajectories across T_N(x).
 """
 import os
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -48,7 +60,7 @@ from scipy.special import erfc
 T_START = time.time()
 
 # =============================================================================
-# PUBLISHED AB-INITIO PARAMETERS (PARTS 1-4: ZERO FITTED PARAMETERS)
+# PUBLISHED MODEL INPUTS (PARTS 1-4: NO FITTING TO nu_Rh(x); CONDITIONAL ON Delta_Rh^bare)
 # =============================================================================
 # Watanabe, Shirakawa & Yunoki, PRL 105, 216410 (2010): 3-orbital t2g tight-binding (eV)
 T1, T2, T3, T4, T5 = 0.36, 0.18, 0.09, 0.37, 0.06
@@ -60,7 +72,10 @@ R0_HALL = 1.0 / (ALPHA_TM * E_CHARGE) * 1e9  # 0.6369 in 10^-9 m^3/C
 KB_EV = 8.617333262e-5
 V_NN_CRPA = 0.71      # cRPA in-plane nn Coulomb repulsion (eV), Gaspard & Martins (2026)
 
-# Brouet et al., PRB 104, L121104 (2021) Supplemental Fig. S2b: (2R = E_ab - E_b [eV], r = W_B/W_AB)
+# Brouet et al., PRB 104, L121104 (2021) Supplemental Fig. S2b: (2R = edge sep [eV], r = W_B/W_AB)
+# NOTE: Brouet et al. explicitly describe these uncorrelated end-member DFT numbers as "only a trend"
+# with structural relaxation, SOC, and correlations neglected; inverting them yields a model-dependent
+# estimate Delta_Rh^bare = -0.7018 eV rather than an independent supercell Wannier parameter.
 BROUET_DP = {
     'Ir': (5.40, 0.63),
     'Rh': (4.70, 0.80),
@@ -79,10 +94,10 @@ def invert_dp_2x2(splitting, ratio_r):
     return Delta_dp, t_pd, E_ab, W_d_ab
 
 # =============================================================================
-# PART 1: O-2p/t2g INVERSION & 6-SPIN-ORBITAL KANAMORI + SOC ATOMIC ED
+# PART 1: O-2p/t2g TREND INVERSION & 6-SPIN-ORBITAL KANAMORI + SOC ATOMIC ED
 # =============================================================================
 print("=" * 78)
-print("PART 1: O-2p/t2g LEVEL INVERSION & 6-SPIN-ORBITAL KANAMORI+SOC MULTIPLET ED")
+print("PART 1: O-2p/t2g TREND INVERSION & 6-SPIN-ORBITAL KANAMORI+SOC MULTIPLET ED")
 print("=" * 78)
 
 E_AB = {}
@@ -94,8 +109,10 @@ for sp, (spl, r) in BROUET_DP.items():
 
 DELTA_RH_BARE = E_AB['Rh'] - E_AB['Ir']
 DELTA_RU_BARE = E_AB['Ru'] - E_AB['Ir']
-print(f"  Bare O-2p-aligned offsets: Delta_Rh^bare = {DELTA_RH_BARE:+.4f} eV, "
-      f"Delta_Ru^bare = {DELTA_RU_BARE:+.4f} eV")
+print(f"  Brouet-trend-inverted bare offsets: Delta_Rh^bare = {DELTA_RH_BARE:+.4f} eV "
+      f"(unverified estimate; cf. Zwartsenberg 2020 TB: 0.0 eV),")
+print(f"                                      Delta_Ru^bare = {DELTA_RU_BARE:+.4f} eV "
+      f"(cf. Zwartsenberg 2020 supercell Wannier/DOS: +0.20..+0.30 eV)")
 assert abs(DELTA_RH_BARE - (-0.7018)) < 1e-3
 assert abs(DELTA_RU_BARE - (+0.2871)) < 1e-3
 
@@ -198,13 +215,21 @@ mIr_m, mIr_p, UIr_at = atomic_levels(2.54, 0.23, 0.400, MU3, 5, 0.0)
 _,     m1_p,  _      = atomic_levels(2.54, 0.23, 0.161, MU3, 5, 0.0)
 _,     m2_p,  _      = atomic_levels(1.94, 0.23, 0.161, MU3, 5, 0.0)
 mRh_m, mRh_p, URh_at = atomic_levels(1.94, 0.23, 0.161, MU3, 5, DELTA_RH_BARE)
+mRh0_m, mRh0_p, _    = atomic_levels(1.94, 0.23, 0.161, MU3, 5, 0.0)
 mRh19_m, mRh19_p, URh19_at = atomic_levels(1.94, 0.23, 0.191, MU3, 5, DELTA_RH_BARE)
+_, mRh19_0_p, _      = atomic_levels(1.94, 0.23, 0.191, MU3, 5, 0.0)
 
-# Ru consistent t2g-t2g cRPA (Vaugier 2012 Table VII) vs Mravlje cRPA vs previous Mravlje DMFT J=0.40
-mRu_m,  mRu_p,  URu_at  = atomic_levels(2.56, 0.26, 0.161, MU3, 4, DELTA_RU_BARE)
-mRu0_m, mRu0_p, URu0_at = atomic_levels(2.56, 0.26, 0.161, 0.0, 4, DELTA_RU_BARE)
-mRuM_m, mRuM_p, URuM_at = atomic_levels(2.30, 0.25, 0.161, MU3, 4, DELTA_RU_BARE)
-mRuO_m, mRuO_p, URuO_at = atomic_levels(2.30, 0.40, 0.161, MU3, 4, DELTA_RU_BARE)
+# Ru consistent t2g-t2g cRPA (Vaugier 2012 Table VII) vs Zwartsenberg Wannier Delta_Ru=+0.20/+0.25 vs Mravlje
+mRu_m,   mRu_p,   URu_at   = atomic_levels(2.56, 0.26, 0.161, MU3, 4, DELTA_RU_BARE)
+mRu20_m, mRu20_p, _        = atomic_levels(2.56, 0.26, 0.161, MU3, 4, 0.20)
+mRu25_m, mRu25_p, _        = atomic_levels(2.56, 0.26, 0.161, MU3, 4, 0.25)
+mRu0_m,  mRu0_p,  URu0_at  = atomic_levels(2.56, 0.26, 0.161, 0.0, 4, DELTA_RU_BARE)
+mRuM_m,  mRuM_p,  URuM_at  = atomic_levels(2.30, 0.25, 0.161, MU3, 4, DELTA_RU_BARE)
+mRuO_m,  mRuO_p,  URuO_at  = atomic_levels(2.30, 0.40, 0.161, MU3, 4, DELTA_RU_BARE)
+
+E_mid_Ir = 0.5 * (mIr_m + mIr_p)
+Delta_Rh_midgap   = E_mid_Ir - mRh0_p      # exact threshold for mu+_Rh to cross Ir atomic midgap
+Delta_Rh_midgap19 = E_mid_Ir - mRh19_0_p   # same for Martins 2017 Table 1 lam_Rh = 0.191 eV
 
 d_tot = mRh_p - mIr_p
 d_O2p = DELTA_RH_BARE
@@ -212,26 +237,33 @@ d_U   = m2_p - m1_p
 d_SOC = m1_p - mIr_p
 assert abs((d_O2p + d_U + d_SOC) - d_tot) < 1e-14
 
-print(f"  Ir (5d5, Martins cRPA):   mu- = {mIr_m:+.4f}, mu+ = {mIr_p:+.4f}, U_eff = {UIr_at:.4f} eV, midgap = {0.5*(mIr_m+mIr_p):+.4f} eV")
-print(f"  Rh (4d5, lam=0.161):      mu- = {mRh_m:+.4f}, mu+ = {mRh_p:+.4f}, U_eff = {URh_at:.4f} eV, midgap = {0.5*(mRh_m+mRh_p):+.4f} eV")
+print(f"  Ir (5d5, Martins cRPA):   mu- = {mIr_m:+.4f}, mu+ = {mIr_p:+.4f}, U_eff = {UIr_at:.4f} eV, midgap = {E_mid_Ir:+.4f} eV")
+print(f"  Rh (4d5, Delta_Rh= 0.00): mu- = {mRh0_m:+.4f}, mu+ = {mRh0_p:+.4f} eV ({mRh0_p - E_mid_Ir:+.4f} eV ABOVE Ir midgap!)")
+print(f"  Rh (4d5, Delta_Rh=-0.70): mu- = {mRh_m:+.4f}, mu+ = {mRh_p:+.4f}, U_eff = {URh_at:.4f} eV, midgap = {0.5*(mRh_m+mRh_p):+.4f} eV")
 print(f"  Rh (4d5, lam=0.191 T1):   mu- = {mRh19_m:+.4f}, mu+ = {mRh19_p:+.4f}, U_eff = {URh19_at:.4f} eV")
-print(f"  Additive decomposition of mu+_Rh - mu+_Ir = {d_tot:+.4f} eV:")
-print(f"    (1) O-2p antibonding alignment: {d_O2p:+.4f} eV ({100*d_O2p/d_tot:.1f}%)")
-print(f"    (2) cRPA screening (Delta U):   {d_U:+.4f} eV ({100*d_U/d_tot:.1f}%)")
+print(f"  Exact atomic Ir-midgap crossing threshold: Delta_Rh,midgap^bare = {Delta_Rh_midgap:+.4f} eV "
+      f"(lam=0.191: {Delta_Rh_midgap19:+.4f} eV)")
+print(f"  Conditional additive budget of mu+_Rh - mu+_Ir = {d_tot:+.4f} eV (at Delta_Rh^bare = {DELTA_RH_BARE:+.4f} eV):")
+print(f"    (1) Assumed O-2p trend offset:  {d_O2p:+.4f} eV ({100*d_O2p/d_tot:.1f}%) [unverified bare input]")
+print(f"    (2) cRPA screening (Delta U):   {d_U:+.4f} eV ({100*d_U/d_tot:.1f}%) [cRPA alone + SOC = {d_U+d_SOC:+.4f} eV]")
 print(f"    (3) SOC multiplet reduction:    {d_SOC:+.4f} eV ({100*d_SOC/d_tot:.1f}%)")
-print(f"  Ru (4d4, Vaugier cRPA U=2.56,J=0.26, exy=-0.36): mu- = {mRu_m:+.4f}, mu+ = {mRu_p:+.4f}, U_eff = {URu_at:.4f} eV, mid = {0.5*(mRu_m+mRu_p):+.4f} eV")
-print(f"  Ru (4d4, Vaugier cRPA U=2.56,J=0.26, exy= 0.00): mu- = {mRu0_m:+.4f}, mu+ = {mRu0_p:+.4f}, U_eff = {URu0_at:.4f} eV")
-print(f"  Ru (4d4, Mravlje cRPA U=2.30,J=0.25, exy=-0.36): mu- = {mRuM_m:+.4f}, mu+ = {mRuM_p:+.4f}, U_eff = {URuM_at:.4f} eV")
-print(f"  Ru (4d4, prev Mravlje DMFT J=0.40,   exy=-0.36): mu- = {mRuO_m:+.4f}, mu+ = {mRuO_p:+.4f}, U_eff = {URuO_at:.4f} eV "
+print(f"  Ru (4d4, Vaugier cRPA, Delta_Ru=+0.287, exy=-0.36): mu- = {mRu_m:+.4f}, mu+ = {mRu_p:+.4f}, U_eff = {URu_at:.4f} eV")
+print(f"  Ru (4d4, Vaugier cRPA, Delta_Ru=+0.200, exy=-0.36): mu- = {mRu20_m:+.4f}, mu+ = {mRu20_p:+.4f} eV (Zwartsenberg Wannier)")
+print(f"  Ru (4d4, Vaugier cRPA, Delta_Ru=+0.250, exy=-0.36): mu- = {mRu25_m:+.4f}, mu+ = {mRu25_p:+.4f} eV (Zwartsenberg TB mid)")
+print(f"  Ru (4d4, Vaugier cRPA, Delta_Ru=+0.287, exy= 0.00): mu- = {mRu0_m:+.4f}, mu+ = {mRu0_p:+.4f}, U_eff = {URu0_at:.4f} eV")
+print(f"  Ru (4d4, Mravlje cRPA U=2.30,J=0.25,    exy=-0.36): mu- = {mRuM_m:+.4f}, mu+ = {mRuM_p:+.4f}, U_eff = {URuM_at:.4f} eV")
+print(f"  Ru (4d4, prev Mravlje DMFT J=0.40,      exy=-0.36): mu- = {mRuO_m:+.4f}, mu+ = {mRuO_p:+.4f}, U_eff = {URuO_at:.4f} eV "
       f"[+3J shift: {mRuO_m - mRu_m:+.4f} eV!]")
-assert mRh_p < 0.5 * (mIr_m + mIr_p)
-assert mRu_p > mIr_p
-assert mRu_m < 0.5 * (mIr_m + mIr_p) - 0.8  # Deep below Ir midgap under consistent cRPA!
-print(f"  Consistent-cRPA Ru Coulomb-locking: mu+_Ru - mu+_Rh = {mRu_p - mRh_p:+.4f} eV, "
-      f"mu+_Ru > mu+_Ir, mu-_Ru = {mRu_m:+.4f} eV (0.94 eV below Ir midgap).")
+assert mRh0_p > E_mid_Ir + 0.50       # At Delta_Rh = 0, cRPA + SOC alone leaves mu+_Rh > 0.5 eV ABOVE Ir midgap!
+assert abs(Delta_Rh_midgap - (-0.5313)) < 1e-3
+assert mRh_p < E_mid_Ir
+assert mRu_p > mIr_p and mRu20_p > mIr_p and mRu25_p > mIr_p
+assert mRu_m < E_mid_Ir - 0.8 and mRu20_m < E_mid_Ir - 0.9
+print(f"  Consistent-cRPA Ru Coulomb-locking holds across Delta_Ru = +0.20..+0.29 eV: "
+      f"mu+_Ru > mu+_Ir and mu-_Ru < E_mid_Ir - 0.93 eV.")
 
 # =============================================================================
-# PART 2: 12-MODE (6 IMP + 6 BATH) ED-DMFT ENGINE & STOICHIOMETRIC ENDPOINTS
+# PART 2: 12-MODE (6 IMP + 6 BATH) ED-DMFT ENGINE (EXACT Z2 BLOCK) & ENDPOINTS
 # =============================================================================
 print("\n" + "=" * 78)
 print("PART 2: 12-SPIN-ORBITAL ED-DMFT BENCHMARKS ON Sr2IrO4, Sr2RhO4, Sr2RuO4")
@@ -245,6 +277,27 @@ STATE_TO_IDX = np.full(4096, -1, dtype=np.int32)
 for _N, _arr in enumerate(SECTORS):
     STATE_TO_IDX[_arr] = np.arange(len(_arr), dtype=np.int32)
 POPCOUNT = np.array([i.bit_count() for i in range(4096)], dtype=np.int8)
+
+# Exact Z2 Kramers-parity symmetry of Kanamori + SOC + CF + Kramers-aligned bath:
+# Subspace A = {yz up (0), xz up (2), xy dn (5), bath A modes (6, 8, 10)}; P_A = N_A mod 2 is conserved exactly!
+MASK_A = (1 << 0) | (1 << 2) | (1 << 5) | (1 << 6) | (1 << 8) | (1 << 10)
+SECTOR_PARITY = {}
+for _N in range(5, 13):
+    _pA = np.array([int(s & MASK_A).bit_count() & 1 for s in SECTORS[_N]], dtype=np.int8)
+    SECTOR_PARITY[_N] = (np.nonzero(_pA == 0)[0], np.nonzero(_pA == 1)[0])
+
+def eigh_kramers_block(H_loc):
+    """Exact diagonalization of 6x6 H_loc respecting Set A=[0,2,5] / Set B=[1,3,4] Kramers blocks,
+    returning Kramers pairs (A0, B0, A1, B1, A2, B2) sorted by ascending eigenvalue."""
+    idxA = [0, 2, 5]; idxB = [1, 3, 4]
+    evA, Ua = eigh(H_loc[np.ix_(idxA, idxA)])
+    evB, Ub = eigh(H_loc[np.ix_(idxB, idxB)])
+    assert np.allclose(evA, evB, atol=1e-13)
+    U_J = np.zeros((6, 6), dtype=complex)
+    for d in range(3):
+        U_J[idxA, 2*d]   = Ua[:, d]
+        U_J[idxB, 2*d+1] = Ub[:, d]
+    return np.repeat(evA, 2), U_J
 
 def _sign_vec(states, mode):
     mask = (1 << mode) - 1
@@ -332,6 +385,44 @@ def build_sector_H(N, U, J, h12):
                 H[dst, src] += h12[p, q] * sg
     return H
 
+def diag_sector_z2(N, U, J, h12):
+    """Exact Z2 Kramers-parity block diagonalization of sector N (zero approximation, ~5-7x faster)."""
+    H = build_sector_H(N, U, J, h12)
+    i0, i1 = SECTOR_PARITY[N]
+    dim = len(SECTORS[N])
+    ev = np.empty(dim, dtype=np.float64)
+    ec = np.zeros((dim, dim), dtype=np.complex128)
+    n0 = len(i0)
+    if n0 > 0:
+        e0, u0 = eigh(H[np.ix_(i0, i0)], driver='evd', check_finite=False)
+        ev[:n0] = e0; ec[i0, :n0] = u0
+    if dim - n0 > 0:
+        e1, u1 = eigh(H[np.ix_(i1, i1)], driver='evd', check_finite=False)
+        ev[n0:] = e1; ec[i1, n0:] = u1
+    order = np.argsort(ev)
+    return ev[order], ec[:, order]
+
+# Explicit self-test of exact Z2 block-diagonalization against full-sector eigh on N=8 (dim=495)
+def _verify_z2_exactness():
+    H_loc_t = build_soc_6x6(0.40) + np.diag([0, 0, 0, 0, MU3, MU3])
+    _, U_t = eigh_kramers_block(H_loc_t)
+    h12_t = np.zeros((12, 12), dtype=complex)
+    h12_t[:6, :6] = H_loc_t - 0.25 * np.eye(6)
+    h12_t[6:, 6:] = np.diag([-0.6, -0.6, -0.3, -0.3, 0.0, 0.0])
+    Vm_t = U_t @ np.diag([0.45, 0.45, 0.25, 0.25, 0.20, 0.20])
+    h12_t[:6, 6:] = Vm_t; h12_t[6:, :6] = Vm_t.conj().T
+    H8 = build_sector_H(8, 2.54, 0.23, h12_t)
+    i0, i1 = SECTOR_PARITY[8]
+    off_blk = float(np.max(np.abs(H8[np.ix_(i0, i1)])))
+    ev_full = np.linalg.eigvalsh(H8)
+    ev_z2, _ = diag_sector_z2(8, 2.54, 0.23, h12_t)
+    eig_err = float(np.max(np.abs(ev_full - ev_z2)))
+    assert off_blk < 1e-14 and eig_err < 1e-12
+    print(f"  Exact Z2 Kramers-parity ED block verification (N=8, dim=495=255+240): "
+          f"off-block={off_blk:.1e}, eig_err={eig_err:.1e} [PASS]")
+
+_verify_z2_exactness()
+
 def solve_aim_ed(h_imp, U, J, eps_b, V_b, U_rot, freqs_z, N_list, beta=40.0, return_lehmann=False):
     h12 = np.zeros((12, 12), dtype=complex)
     h12[:6, :6] = h_imp
@@ -343,7 +434,7 @@ def solve_aim_ed(h_imp, U, J, eps_b, V_b, U_rot, freqs_z, N_list, beta=40.0, ret
     evals_sec = {}; evecs_sec = {}
     E_min = 1e99
     for N in N_list:
-        ev, ec = eigh(build_sector_H(N, U, J, h12), overwrite_a=True, check_finite=False)
+        ev, ec = diag_sector_z2(N, U, J, h12)
         evals_sec[N] = ev; evecs_sec[N] = ec
         if ev[0] < E_min:
             E_min = ev[0]
@@ -365,7 +456,7 @@ def solve_aim_ed(h_imp, U, J, eps_b, V_b, U_rot, freqs_z, N_list, beta=40.0, ret
             continue
         for N2 in (N - 1, N + 1):
             if 5 <= N2 <= 12 and N2 not in evals_sec:
-                evals_sec[N2], evecs_sec[N2] = eigh(build_sector_H(N2, U, J, h12), overwrite_a=True, check_finite=False)
+                evals_sec[N2], evecs_sec[N2] = diag_sector_z2(N2, U, J, h12)
 
     G_z = np.zeros((len(freqs_z), 6, 6), dtype=complex)
     rho_imp = np.zeros((6, 6), dtype=complex)
@@ -442,7 +533,7 @@ def run_stoich_endpoint(sp, n_iter=14, beta=40.0, eps_xy=None):
     H_hop = build_ibz_hopping(s_hop=p['s_hop'], Nk=12)
     H_loc = build_soc_6x6(p['lam']) + np.diag([0, 0, 0, 0, eps_xy, eps_xy])
     H_k = H_hop + H_loc[None, :, :]
-    _, U_J = eigh(H_loc)
+    _, U_J = eigh_kramers_block(H_loc)
     n_mats = 20
     wn = (2*np.arange(n_mats) + 1) * np.pi / beta
     freqs = 1j * wn
@@ -497,7 +588,6 @@ def run_stoich_endpoint(sp, n_iter=14, beta=40.0, eps_xy=None):
     Z_d = [float(1.0 / (1.0 - np.imag(Sig_J[0, 2*d, 2*d]) / wn[0])) for d in range(3)]
     rho_J = U_J.conj().T @ rho_imp @ U_J
     n_J = [float(np.real(rho_J[2*d, 2*d] + rho_J[2*d+1, 2*d+1])) for d in range(3)]
-    # Static high-frequency correlation-enhanced SOC (pole-free)
     H_stat_J = U_J.conj().T @ (H_loc + np.real(Sigma[-1])) @ U_J
     de_s = np.diag(H_stat_J).real
     lam_stat = float((2.0/3.0) * (0.5*(de_s[4]+de_s[5]) - 0.25*np.sum(de_s[:4])))
@@ -565,7 +655,7 @@ assert URh_at + V_pipi_ew > 0.0 and UIr_at + V_pipi_ew > 0.0 and URu_at + V_pipi
 
 # Classical 2D square-lattice site percolation reference (Feng, Deng & Blote, PRE 78, 031136 (2008)):
 # Known thresholds: p_c(nn) = 0.59274605(3), p_c(nn+nnn) = 1 - p_c(nn) = 0.40725395(3).
-# NOTE: This is a purely classical geometric percolation threshold, NOT derived from DMFT/alloy ED.
+# NOTE: Purely classical geometric percolation reference, NOT derived from DMFT/alloy ED.
 rng_perc = np.random.default_rng(7)
 def spanning_prob(p, nnn=False, L=80, n_trials=60):
     span = 0
@@ -691,7 +781,7 @@ def solve_2d_disorder_cpa(eps_samples, s_avg):
 
 def realspace_pr_consistent(g, eps_eff, s_Ir, s_M):
     """Mathematically consistent omega=0 real-space participation ratio of
-    H_rs = diag(eps_eff) + H_kin (NO artificial 1/Z inflation!) evaluated at the
+    H_rs = diag(eps_eff) + H_kin (NO artificial 1/Z inflation) evaluated at the
     actual band-center Fermi level (20 eigenstates around N^2//2)."""
     L = g.shape[0]
     N2 = L * L
@@ -709,14 +799,14 @@ def realspace_pr_consistent(g, eps_eff, s_Ir, s_M):
                 r1, c1 = (r0 + dr) % L, (c0 + dc) % L
                 H_kin[i0, r1*L + c1] -= t_nnn * np.sqrt(s_map[r0, c0] * s_map[r1, c1])
     H_rs = np.diag(eps_eff.ravel()) + H_kin
-    _, ec_rs = eigh(H_rs)
+    _, ec_rs = eigh(H_rs, driver='evd', check_finite=False)
     mid = N2 // 2
     idx_ef = np.arange(max(0, mid - 10), min(N2, mid + 10))
     psi2 = np.abs(ec_rs[:, idx_ef])**2
     return float(np.mean(1.0 / (N2 * np.sum(psi2**2, axis=0))))
 
 def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species_override=None,
-                        L=16, n_real=8, do_pr_scaling_xs=None, beta=30.0):
+                        L=16, n_real=8, do_pr_scaling_xs=None, beta=30.0, verbose=True):
     pIr = dict(SPECIES['Ir']); pM = dict(SPECIES[dopant])
     if Delta_override is not None:
         pM['Delta'] = Delta_override
@@ -743,7 +833,7 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
         s_avg = (1.0 - x) * pIr['s_hop'] + x * pM['s_hop']
         H_hop = build_ibz_hopping(s_hop=s_avg, Nk=Nk)
         lam_avg = (1.0 - x) * pIr['lam'] + x * pM['lam']
-        _, U_J = eigh(build_soc_6x6(lam_avg) + H_cf)
+        _, U_J = eigh_kramers_block(build_soc_6x6(lam_avg) + H_cf)
         n_target = (1.0 - x) * pIr['n0'] + x * pM['n0']
         Sigma_coh = np.tile((build_soc_6x6(lam_avg) + H_cf)[None, :, :], (n_mats, 1, 1))
 
@@ -789,7 +879,6 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
                 eps_dbl[d] = 0.5*eps_dbl[d] + 0.5*res.x[0]
                 V_dbl[d]   = 0.5*V_dbl[d]   + 0.5*abs(res.x[1])
 
-        # Grid-converged response tabulation with monotonicity-preserving PCHIP interpolation
         arg_grid = np.linspace(-1.25, 0.75, 11) if dopant == 'Rh' else np.linspace(-mu - 0.85, -mu + 0.85, 9)
         eps_b = np.repeat(eps_dbl, 2); V_b = np.repeat(V_dbl, 2)
         eta = 0.04; z0 = np.array([0.0 + 1j * eta])
@@ -834,7 +923,6 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
             else:
                 n_M_tab[ia] = pM['n0']; G_M_0_tab[ia] = np.eye(6, dtype=complex)
 
-        # Monotonicity-preserving PCHIP interpolation for n(v) (fast Horner evaluator)
         n_Ir_mon = np.minimum.accumulate(n_Ir_tab)
         n_M_mon  = np.minimum.accumulate(n_M_tab)
         n_Ir_fn = make_fast_pchip(arg_grid, n_Ir_mon, 0.0, 6.0)
@@ -845,7 +933,6 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
         pc_sM = make_fast_pchip(arg_grid, Vstat_M_tab)
         chi_est = max(0.3, float(np.mean(-(np.diff(n_Ir_mon)*(1-x) + np.diff(n_M_mon)*x) / np.diff(arg_grid))))
 
-        # Quasiparticle weight Z_1/2 and pole-free static SOC lambda_stat from Matsubara Sigma_coh
         Sig_J0 = U_J.conj().T @ Sigma_coh[0] @ U_J
         Z_12 = float(1.0 / (1.0 - np.imag(Sig_J0[4, 4]) / wn[0]))
         de_inf = np.real(np.diag(U_J.conj().T @ Sigma_coh[-1] @ U_J))
@@ -887,7 +974,6 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
             if dopant == 'Rh' and 0.0 < x < 1.0 and ir_real < 4 and V_nn > 0 and Delta_override is None and species_override is None:
                 pr_cons_16.append(realspace_pr_consistent(g, eps_eff, pIr['s_hop'], pM['s_hop']))
 
-        # Finite-size scaling of consistent omega=0 PR (L=12, 16, 24) at selected Rh compositions
         pr_scaling = {}
         if round(x, 2) in pr_scale_set and dopant == 'Rh':
             pr_scaling[16] = float(np.mean(pr_cons_16)) if pr_cons_16 else np.nan
@@ -908,7 +994,6 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
                     vals.append(realspace_pr_consistent(g_sc, ee_sc, pIr['s_hop'], pM['s_hop']))
                 pr_scaling[L_sc] = float(np.mean(vals))
 
-        # Elastic disorder scattering rate Gamma_dis from 2D lattice CPA on {eps_eff}
         Gamma_dis = solve_2d_disorder_cpa(np.concatenate(v_eff_all), s_avg) if dopant == 'Rh' else np.nan
 
         def avg_tab(args, tab):
@@ -939,7 +1024,6 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
         p_fu = x * (4.0 - nu_M) if dopant == 'Rh' else (1.0 - x) * (nu_Ir - 4.0)
         dIr  = p_fu / (1.0 - x) if x < 0.99 else 0.0
         l_mfp = (2.914 * s_avg) / max(2.0 * Gamma_12, 1e-4)
-        # Only define doped-Ir-LHB carrier spacing d when 0 < x < 1 and p_fu > 0.005 (NO dummy 99.9 placeholder!)
         if 0.0 < x < 0.99 and p_fu > 0.005:
             d_hole = A_LAT / np.sqrt(np.pi * p_fu)
             ld_ratio = l_mfp / d_hole
@@ -954,12 +1038,13 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
         shI_s = "[" + ",".join(f"{v:.2f}" if not np.isnan(v) else " -- " for v in shI) + "]"
         pr16 = float(np.mean(pr_cons_16)) if pr_cons_16 else np.nan
         sc_str = f" PR(12/16/24)={pr_scaling[12]:.3f}/{pr_scaling[16]:.3f}/{pr_scaling[24]:.3f}" if pr_scaling else ""
-        print(f"  {dopant} x={x:.2f} (Vnn={V_nn:.2f}, {time.time()-ts:4.1f}s, err={max_err:.1e}): "
-              f"nu_M={nu_M:.3f}, nu_Ir={nu_Ir:.3f}, p_fu={p_fu:+.3f}, dIr={dIr:+.3f} | "
-              f"G12={Gamma_12:.3f}, Z12={Z_12:.3f}, G_QP={Gamma_QP:.3f}, G_dis={Gamma_dis:.3f} | "
-              f"l={l_mfp:4.1f}A, d={d_str}, l/d={ld_str} | "
-              f"lstat={lam_stat:.3f}, fM={f_M_EF:.2f}, stdV(0/inf)={np.mean(v_eff_stds):.3f}/{np.mean(v_stat_stds):.3f}, "
-              f"PR16={pr16:.3f}{sc_str} | zM={shM_s} zIr={shI_s}")
+        if verbose:
+            print(f"  {dopant} x={x:.2f} (Vnn={V_nn:.2f}, {time.time()-ts:4.1f}s, err={max_err:.1e}): "
+                  f"nu_M={nu_M:.3f}, nu_Ir={nu_Ir:.3f}, p_fu={p_fu:+.3f}, dIr={dIr:+.3f} | "
+                  f"G12={Gamma_12:.3f}, Z12={Z_12:.3f}, G_QP={Gamma_QP:.3f}, G_dis={Gamma_dis:.3f} | "
+                  f"l={l_mfp:4.1f}A, d={d_str}, l/d={ld_str} | "
+                  f"lstat={lam_stat:.3f}, fM={f_M_EF:.2f}, stdV(0/inf)={np.mean(v_eff_stds):.3f}/{np.mean(v_stat_stds):.3f}, "
+                  f"PR16={pr16:.3f}{sc_str} | zM={shM_s} zIr={shI_s}")
         out.append(dict(x=x, nu_M=nu_M, nu_Ir=nu_Ir, p_fu=p_fu, dIr=dIr, G12=Gamma_12, Z12=Z_12,
                         G_QP=Gamma_QP, G_dis=Gamma_dis, l_mfp=l_mfp, d_hole=d_hole, ld_ratio=ld_ratio,
                         lam_stat=lam_stat, lam_0=lam_0, fM=f_M_EF, stdV=float(np.mean(v_eff_stds)),
@@ -967,51 +1052,102 @@ def unified_alloy_sweep(dopant, xs, V_nn=V_NN_CRPA, Delta_override=None, species
                         shM=shM, shI=shI, max_err=max_err))
     return out
 
-print("--- 4A. Sr2Ir_{1-x}Rh_xO4 (2D Ewald V_nn=0.71 eV, Delta_Rh=-0.702 eV, ZERO FIT) ---")
+print("--- 4A. Sr2Ir_{1-x}Rh_xO4 (2D Ewald V_nn=0.71 eV; CONDITIONAL on Delta_Rh^bare = -0.702 eV) ---")
 rh_ew = unified_alloy_sweep(
     'Rh', [0.00, 0.05, 0.11, 0.15, 0.25, 0.35, 0.45, 0.70, 0.90, 1.00],
     V_nn=V_NN_CRPA, n_real=8, do_pr_scaling_xs=[0.05, 0.15, 0.45, 0.70, 0.90], beta=30.0)
 
-# Quantitative assertions (honestly acknowledging known disagreements such as x=0.11!)
+# Quantitative assertions (explicitly flagging known disagreements and negative results)
 assert 3.12 <= rh_ew[1]['nu_M'] <= 3.28       # x=0.05 vs Chikara K 3.18 +- 0.07
-assert rh_ew[2]['nu_M'] > 3.25                # x=0.11 explicitly overshoots Chikara L3 3.17 +- 0.03!
+assert rh_ew[2]['nu_M'] > 3.25                # x=0.11 explicitly overshoots Chikara L3 3.17 +- 0.03
 assert 3.30 <= rh_ew[3]['nu_M'] <= 3.45       # x=0.15 vs Chikara L3(0.16) 3.38 (overshoots K 3.23)
 assert 3.42 <= rh_ew[4]['nu_M'] <= 3.58       # x=0.25 vs Chikara K 3.44 +- 0.03
 assert 3.53 <= rh_ew[5]['nu_M'] <= 3.68       # x=0.35 vs Chikara K 3.66 / L3 3.53
 assert 3.78 <= rh_ew[7]['nu_M'] <= 3.90       # x=0.70 vs Chikara L3 3.83 +- 0.03 (below K 3.93)
 assert rh_ew[6]['p_fu'] > rh_ew[7]['p_fu']    # High-x turnover of p_fu
 assert rh_ew[1]['ld_ratio'] < 1.0 < rh_ew[2]['ld_ratio']  # Low-x MIR crossing between 0.05 and 0.11
-assert rh_ew[6]['ld_ratio'] > rh_ew[3]['ld_ratio']        # Explicitly verify l_CPA/d rises at high x (no MIR re-entrant insulator!)
-assert np.isnan(rh_ew[0]['ld_ratio']) and np.isnan(rh_ew[-1]['ld_ratio'])  # No placeholder d at x=0 or metallic Sr2RhO4 x=1!
-assert rh_ew[6]['stdV'] > rh_ew[1]['stdV'] and rh_ew[6]['G_dis'] > rh_ew[1]['G_dis']  # Disorder & Gamma_dis peak near x=0.45
-assert rh_ew[6]['pr_scaling'][24] < rh_ew[1]['pr_scaling'][24] and rh_ew[6]['pr_scaling'][24] > 0.20  # Modest PR dip, NOT strong localization
+assert rh_ew[6]['ld_ratio'] > rh_ew[3]['ld_ratio']        # l_CPA/d rises monotonically at high x (no MIR re-entrant insulator)
+assert np.isnan(rh_ew[0]['ld_ratio']) and np.isnan(rh_ew[-1]['ld_ratio'])  # No placeholder d at x=0 or x=1
+assert rh_ew[6]['stdV'] > rh_ew[1]['stdV'] and rh_ew[6]['G_dis'] > rh_ew[1]['G_dis']
+assert rh_ew[6]['pr_scaling'][24] < rh_ew[1]['pr_scaling'][24] and rh_ew[6]['pr_scaling'][24] > 0.20  # Modest PR dip, NOT Anderson localized
 z25 = rh_ew[4]['shM']
-assert z25[0] < z25[1] < z25[2] < z25[3] < z25[4]         # Universal local coordination monotonicity
+assert z25[0] < z25[1] < z25[2] < z25[3] < z25[4]         # Local coordination monotonicity
 
-print("\n--- 4B. Ablation: Pure Local V_nn = 0.00 eV ---")
+print("\n--- 4B. Ablation: Pure Local V_nn = 0.00 eV (at Delta_Rh^bare = -0.702 eV) ---")
 rh_v0 = unified_alloy_sweep('Rh', [0.05, 0.25, 0.45, 0.70], V_nn=0.0, n_real=2, beta=30.0)
 assert rh_v0[0]['nu_M'] > 3.55 and rh_v0[0]['p_fu'] < 0.55 * rh_ew[1]['p_fu']
 assert rh_v0[2]['p_fu'] < 0.55 * rh_ew[6]['p_fu']
 assert abs(rh_v0[2]['shM'][0] - rh_v0[2]['shM'][4]) < 1e-6
 
-print("\n--- 4C. Sensitivity: Delta_Rh^bare = -0.60, -0.80 eV and lambda_Rh = 0.191 eV (Martins 2017 T1) ---")
-rh_m60 = unified_alloy_sweep('Rh', [0.05, 0.25, 0.45], V_nn=V_NN_CRPA, Delta_override=-0.60, n_real=4, beta=30.0)
-rh_m80 = unified_alloy_sweep('Rh', [0.05, 0.25, 0.45], V_nn=V_NN_CRPA, Delta_override=-0.80, n_real=4, beta=30.0)
+print("\n--- 4C. Full Delta_Rh^bare Sensitivity Sweep (0.00 to -0.80 eV) & Critical Threshold ---")
+xs_sens = [0.05, 0.15, 0.25, 0.45]
+delta_grid = [0.00, -0.20, -0.40, -0.50, -0.58, -0.60, DELTA_RH_BARE, -0.80]
+delta_results = {}
+for dRh in delta_grid:
+    delta_results[dRh] = unified_alloy_sweep('Rh', xs_sens, V_nn=V_NN_CRPA, Delta_override=dRh,
+                                             n_real=8, beta=30.0, verbose=False)
+
+print(f"  {'Delta_Rh':>8} | {'mu+_Rh':>7} | {'nu(0.05)':>8} {'p(0.05)':>7} | "
+      f"{'nu(0.15)':>8} {'p(0.15)':>7} | {'nu(0.25)':>8} {'p(0.25)':>7} | "
+      f"{'nu(0.45)':>8} {'p(0.45)':>7} | {'l/d(0.45)':>9} | {'z_Rh(0.25) [4,3,2,1]':>22}")
+for dRh in delta_grid:
+    rr = delta_results[dRh]
+    mu_p_d = mRh0_p + dRh
+    ld45 = f"{rr[3]['ld_ratio']:9.2f}" if not np.isnan(rr[3]['ld_ratio']) else "      N/A"
+    zstr = "[" + ",".join(f"{v:.2f}" if not np.isnan(v) else "--" for v in rr[2]['shM'][:4]) + "]"
+    print(f"  {dRh:+8.4f} | {mu_p_d:+7.4f} | "
+          f"{rr[0]['nu_M']:8.3f} {rr[0]['p_fu']:7.3f} | "
+          f"{rr[1]['nu_M']:8.3f} {rr[1]['p_fu']:7.3f} | "
+          f"{rr[2]['nu_M']:8.3f} {rr[2]['p_fu']:7.3f} | "
+          f"{rr[3]['nu_M']:8.3f} {rr[3]['p_fu']:7.3f} | {ld45} | {zstr:>22}")
+
+# Interpolate exact dilute half-transfer threshold (nu_Rh(0.05) = 3.50) and Chikara 1-sigma window [3.11, 3.25]
+d_asc = np.array(sorted(delta_grid))
+nu05_asc = np.array([delta_results[d][0]['nu_M'] for d in d_asc])
+pc_nu05 = PchipInterpolator(d_asc, nu05_asc)
+d_half   = float(brentq(lambda d: float(pc_nu05(d)) - 3.50, -0.80, 0.00))
+d_chk_hi = float(brentq(lambda d: float(pc_nu05(d)) - 3.25, -0.80, 0.00))
+d_chk_lo = float(brentq(lambda d: float(pc_nu05(d)) - 3.11, -0.80, 0.00))
+p00_max = max(r['p_fu'] for r in delta_results[0.00])
+p20_max = max(r['p_fu'] for r in delta_results[-0.20])
+p70_max = max(r['p_fu'] for r in delta_results[DELTA_RH_BARE])
+print(f"  Dilute (x=0.05) charge-transfer thresholds in full ED-DMFT+CPA+Ewald:")
+print(f"    Atomic Ir-midgap crossing:                  Delta_Rh,midgap^bare = {Delta_Rh_midgap:+.3f} eV")
+print(f"    Half-transfer (nu_Rh(0.05) = 3.50):         Delta_Rh,1/2^bare    = {d_half:+.3f} eV")
+print(f"    Chikara 1-sigma window (3.18 +- 0.07):      Delta_Rh^bare in [{d_chk_lo:+.3f}, {d_chk_hi:+.3f}] eV")
+print(f"  Hole-doping suppression relative to -0.702 eV baseline (peak p_fu = {p70_max:.3f}):")
+print(f"    At Delta_Rh =  0.00 eV (Zwartsenberg TB):   nu_Rh = {delta_results[0.00][0]['nu_M']:.3f}..{delta_results[0.00][3]['nu_M']:.3f}, "
+      f"peak p_fu = {p00_max:.3f} (factor {p70_max/p00_max:.1f}x collapse)")
+print(f"    At Delta_Rh = -0.20 eV:                     nu_Rh = {delta_results[-0.20][0]['nu_M']:.3f}..{delta_results[-0.20][3]['nu_M']:.3f}, "
+      f"peak p_fu = {p20_max:.3f} (factor {p70_max/p20_max:.1f}x collapse)")
+
+# Explicit assertions verifying reviewer's conditionality checks!
+assert all(3.95 <= r['nu_M'] <= 4.00 for r in delta_results[0.00])     # Zwartsenberg 0.0 eV -> Rh4+ (~3.97-3.99)
+assert all(3.87 <= r['nu_M'] <= 3.96 for r in delta_results[-0.20])    # -0.20 eV -> ~3.89-3.95
+assert p70_max / p00_max > 15.0 and p70_max / p20_max > 5.0            # >5x hole-doping drop at -0.2 eV, >15x at 0.0 eV
+assert -0.60 < d_half < -0.54                                          # Sharp turn-on just below atomic midgap (-0.531 eV)
+assert delta_results[0.00][3]['ld_ratio'] < 1.0 and delta_results[-0.20][3]['ld_ratio'] < 1.0  # No MIR metal even at x=0.45
+
+print("\n--- 4C-bis. SOC Parameter Check: lambda_Rh = 0.191 eV (Martins 2017 Table 1) at Delta_Rh = -0.702 eV ---")
 rh_l19 = unified_alloy_sweep('Rh', [0.05, 0.15, 0.45], V_nn=V_NN_CRPA, species_override=dict(lam=0.191), n_real=4, beta=30.0)
 
 print("\n--- 4D. Sr2Ir_{1-x}Ru_xO4 (Consistent t2g-t2g cRPA: Vaugier 2012 U=2.56, J=0.26, lam=0.161) ---")
 ru_ew = unified_alloy_sweep('Ru', [0.05, 0.15, 0.30, 0.45], V_nn=V_NN_CRPA, n_real=8, beta=40.0)
-assert all(abs(r['nu_M'] - 4.0) < 0.05 for r in ru_ew)      # Ru genuinely Coulomb-locked near 4+!
-assert all(abs(r['p_fu']) < 0.015 for r in ru_ew)           # Negligible Ir LHB charge transfer!
-assert ru_ew[3]['fM'] > 0.70                                # Ru-dominated 4d states at E_F at x=0.45!
-assert ru_ew[1]['G12'] > 2.0 * rh_ew[3]['G12']              # Much stronger J_1/2 scattering than Rh at x=0.15!
-assert (ep_Ir['lam_stat'] - ru_ew[1]['lam_stat']) < 0.5 * (ep_Ir['lam_stat'] - rh_ew[3]['lam_stat'])  # Weaker average SOC dilution!
+assert all(abs(r['nu_M'] - 4.0) < 0.05 for r in ru_ew)      # Ru genuinely Coulomb-locked near 4+
+assert all(abs(r['p_fu']) < 0.015 for r in ru_ew)           # Negligible Ir LHB charge transfer
+assert ru_ew[3]['fM'] > 0.70                                # Ru-dominated 4d states at E_F at x=0.45
+assert ru_ew[1]['G12'] > 2.0 * rh_ew[3]['G12']              # Much stronger J_1/2 scattering than Rh at x=0.15
+assert (ep_Ir['lam_stat'] - ru_ew[1]['lam_stat']) < 0.5 * (ep_Ir['lam_stat'] - rh_ew[3]['lam_stat'])
 
-print("\n--- 4E. Ru Parameter Sensitivity: Mravlje cRPA (U=2.30, J=0.25) vs Previous Mixed DMFT (U=2.30, J=0.40) ---")
+print("\n--- 4E. Ru Robustness: Zwartsenberg Wannier Delta_Ru (+0.20/+0.25), Mravlje cRPA, vs Mixed DMFT J=0.40 ---")
+ru_zw20  = unified_alloy_sweep('Ru', [0.05, 0.15, 0.30, 0.45], V_nn=V_NN_CRPA, Delta_override=0.20, n_real=4, beta=40.0)
+ru_zw25  = unified_alloy_sweep('Ru', [0.05, 0.15, 0.30, 0.45], V_nn=V_NN_CRPA, Delta_override=0.25, n_real=4, beta=40.0)
 ru_mcrpa = unified_alloy_sweep('Ru', [0.05, 0.15], V_nn=V_NN_CRPA, species_override=dict(U=2.30, J=0.25), n_real=4, beta=40.0)
 ru_old   = unified_alloy_sweep('Ru', [0.05, 0.15], V_nn=V_NN_CRPA, species_override=dict(U=2.30, J=0.40), n_real=4, beta=65.0)
-assert all(abs(r['nu_M'] - 4.0) < 0.05 for r in ru_mcrpa)   # Mravlje cRPA also locks Ru near 4+!
-assert ru_old[0]['nu_M'] > 4.25                             # Reproduces previous spurious Ru->Ir electron transfer!
+assert all(abs(r['nu_M'] - 4.0) < 0.05 for r in ru_zw20)    # Robust at Zwartsenberg Wannier +0.20 eV
+assert all(abs(r['nu_M'] - 4.0) < 0.05 for r in ru_zw25)    # Robust at Zwartsenberg TB +0.25 eV
+assert all(abs(r['nu_M'] - 4.0) < 0.05 for r in ru_mcrpa)   # Robust under Mravlje cRPA
+assert ru_old[0]['nu_M'] > 4.25                             # Reproduces spurious Ru->Ir electron transfer for J=0.40
 
 # =============================================================================
 # PART 5: SEMI-EMPIRICAL MULTI-BAND MOYAL-KUBO HALL (I + II) & SEEBECK
@@ -1021,18 +1157,21 @@ print("PART 5: SEMI-EMPIRICAL MULTI-BAND MOYAL-KUBO HALL (I + II) & SEEBECK")
 print("        (Phenomenological Slater gap Delta_AF(x,T), T_N(x) — NOT zero-parameter)")
 print("=" * 78)
 
-def K_xy_gen(G1, G2, vx, vy, wxx, wyy, wxy):
-    def X_op(G):
+def K_xy_trio(GR, GA, vx, vy, wxx, wyy, wxy):
+    """Computes (K_RR, K_AA, K_RA) by factoring X(G), Y(G) once per G (exact bit-for-bit identity)."""
+    def XY_op(G):
         Gx = G @ vx @ G; Gy = G @ vy @ G
         GB = Gx @ vy @ G - Gy @ vx @ G
-        return (-0.5j) * (vx @ GB + wxx @ Gy - wxy @ Gx)
-    def Y_op(G):
-        Gx = G @ vx @ G; Gy = G @ vy @ G
-        GB = Gx @ vy @ G - Gy @ vx @ G
-        return (-0.5j) * (vy @ GB + wxy @ Gy - wyy @ Gx)
-    t1 = np.einsum('qij,qjk,qki->', X_op(G1), vy, G2)
-    t2 = np.einsum('qij,qjk,qki->', vx, G1, Y_op(G2))
-    return (t1 + t2) / G1.shape[0]
+        X = (-0.5j) * (vx @ GB + wxx @ Gy - wxy @ Gx)
+        Y = (-0.5j) * (vy @ GB + wxy @ Gy - wyy @ Gx)
+        return X, Y
+    XR, YR = XY_op(GR)
+    XA, YA = XY_op(GA)
+    n = GR.shape[0]
+    K_RR = (np.einsum('qij,qjk,qki->', XR, vy, GR) + np.einsum('qij,qjk,qki->', vx, GR, YR)) / n
+    K_AA = (np.einsum('qij,qjk,qki->', XA, vy, GA) + np.einsum('qij,qjk,qki->', vx, GA, YA)) / n
+    K_RA = (np.einsum('qij,qjk,qki->', XR, vy, GA) + np.einsum('qij,qjk,qki->', vx, GR, YA)) / n
+    return K_RR, K_AA, K_RA
 
 def F_II_gen(G, vx, vy, wxx, wyy, wxy):
     G2 = G @ G
@@ -1089,9 +1228,7 @@ def benchmark_2band_boltzmann():
     GR = np.linalg.inv((mu + 1j*g)*I2 - H); GA = GR.conj().swapaxes(-1,-2)
     A = (GR - GA)/(-2j*np.pi)
     k_xx = float(np.pi * np.real(np.einsum('qij,qjk,qkl,qli->', vx, A, vx, A)) / (Nk*Nk))
-    K_RA = K_xy_gen(GR, GA, vx, vy, wxx, wyy, wxy)
-    K_RR = K_xy_gen(GR, GR, vx, vy, wxx, wyy, wxy)
-    K_AA = K_xy_gen(GA, GA, vx, vy, wxx, wyy, wxy)
+    K_RR, K_AA, K_RA = K_xy_trio(GR, GA, vx, vy, wxx, wyy, wxy)
     k_xy_I = float(np.real(-(0.5*(K_RR + K_AA) - K_RA) / (2*np.pi)))
     up, uw = np.polynomial.legendre.leggauss(18)
     ang = 0.25*np.pi*(up+1); dang = 0.25*np.pi*uw
@@ -1171,9 +1308,7 @@ def kubo_6band(p, Delta_AF, Gamma, T_K, lam=0.60, Nk=32):
         GA = GR.conj().swapaxes(-1, -2)
         A = (GR - GA) / (-2j * np.pi)
         pxx = float(np.pi * np.real(np.einsum('qij,qjk,qkl,qli->', vx, A, vx, A)) / Nk2)
-        K_RA = K_xy_gen(GR, GA, vx, vy, wxx, wyy, wxy)
-        K_RR = K_xy_gen(GR, GR, vx, vy, wxx, wyy, wxy)
-        K_AA = K_xy_gen(GA, GA, vx, vy, wxx, wyy, wxy)
+        K_RR, K_AA, K_RA = K_xy_trio(GR, GA, vx, vy, wxx, wyy, wxy)
         pxy = float(np.real(-(0.5*(K_RR + K_AA) - K_RA) / (2.0 * np.pi)))
         L0 += wt * pxx; L1 += wt * (wv - mu) * pxx; sxy_I += wt * pxy
     up, uw = np.polynomial.legendre.leggauss(14)
@@ -1192,7 +1327,7 @@ def kubo_6band(p, Delta_AF, Gamma, T_K, lam=0.60, Nk=32):
     S_uV = -(L1 / (L0 * T_K)) * 1e6
     return dict(RH_I=RH_I, RH_tot=RH_tot, S_uV=S_uV, im_err=im_err)
 
-# Interpolate alloy-stage outputs from Part 4A for direct model coupling
+# Interpolate alloy-stage outputs from Part 4A (conditional on Delta_Rh^bare = -0.702 eV)
 x_al    = np.array([r['x']     for r in rh_ew])
 p_al    = np.array([r['p_fu']  for r in rh_ew])
 G12_al  = np.array([r['G12']   for r in rh_ew])
@@ -1218,10 +1353,9 @@ for x, dAF in dAF_phenom:
           f"G_dis={Gds:.3f} -> RH={r_dis['RH_tot']:+5.2f}, S={r_dis['S_uV']:+5.1f} | "
           f"G_dis+QP={Gds+Gqp:.3f} -> RH={r_dq['RH_tot']:+5.2f} [I:{r_dq['RH_I']:+5.2f}], S={r_dq['S_uV']:+5.1f}")
 
-# Explicitly assert BOTH the raw-G12 failure AND the G_dis+QP sign-conflict trajectory!
 assert raw_results[0.07]['RH_tot'] < -0.30 and raw_results[0.09]['RH_tot'] < -0.45
 assert dq_results[0.07]['RH_tot'] > +2.0 and dq_results[0.07]['S_uV'] > +25.0
-assert dq_results[0.12]['RH_tot'] < 0.0 and dq_results[0.12]['S_uV'] > +5.0     # Opposite-sign regime RH<0, S>0!
+assert dq_results[0.12]['RH_tot'] < 0.0 and dq_results[0.12]['S_uV'] > +5.0
 assert -0.75 < dq_results[0.18]['RH_tot'] < -0.50 and dq_results[0.18]['S_uV'] > 0.0
 
 print("\n  --- 5C. (Delta_AF, Gamma) Phase-Space Map at x=0.07 Alloy p_fu (100 K, Including Xu 2020 Scale dAF=0.08) ---")
@@ -1258,7 +1392,6 @@ for x, d0, TN in [
     if x == 0.18:
         assert all(-0.75 < v < -0.50 for v in rhs) and all(v > 0.0 for v in ss)
 
-# Mechanism check: residual Slater-gap negative-S window vs re-entrant positive PM Seebeck at 100 K
 p16 = float(np.interp(0.16, x_al, p_al)); l16 = float(np.interp(0.16, x_al, lam0_al))
 Gdis16 = float(np.interp(0.16, x_al, Gdis_al))
 p18 = float(np.interp(0.18, x_al, p_al)); l18 = float(np.interp(0.18, x_al, lam0_al))

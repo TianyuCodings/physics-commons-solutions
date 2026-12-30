@@ -1,36 +1,44 @@
 #!/usr/bin/env python3
 """
-Verification script for Physics Commons PC-000746 (PC-746):
+Verification script for Physics Commons PC-000746 (PC-746), Revision Round 2:
 "When active turbulence shares the scaling of inertial turbulence"
 
 Uses Python 3 standard library, numpy, and scipy ONLY (zero network access).
-Runs deterministically on a single CPU core in well under 5 minutes.
-Reproduces and asserts every analytical bound, exact identity, and numerical
-result reported in SOLUTION.md and CHANGES.md across five self-contained modules:
-  Module 1: Analytical flux-constancy bounds (Theorem 1: C1 viscous & hyperviscous,
-            C2 linear/hypofriction & cubic damping, C3 finite-R & asymptotic kernel
-            decay for p>1, p=1, p<1), Fourier-space Gaussian cubic-damping Wick
-            identity in 2D and 3D, exact Gouiller (2021) single-swimmer pitchfork
-            threshold M_c(alpha_bar), and Bourgoin et al. (PRX 2020) Fig. 4(d)
-            exact vector-extracted p-KHM cumulative-flux audit.
-  Module 2: 2D Continuum Active Fluid PDE suite (N=128^2) with smooth OU forcing
-            and simultaneous Lagrangian tracking (St=0 fluid tracers + St>0 inertial
-            particles): hypofriction 2D-K41 (leakage <= 0.20, clean KHM <Sav>),
-            all-scale linear friction 2D-LinearAlpha (testing C2 linear-drag bound),
-            2D-CubicBeta and 2D-TTSH (with corrected 8*beta*E_tot*E(k) Gaussian
-            denominator), 2D-BroadKernel, 2D-Stokes, and 2D-Galilean2 (lam=2).
-  Module 3: 3D Active Navier-Stokes Direct Cascade suite with simultaneous 3D
-            Lagrangian tracking (St=0, 0.3, 1.0): hyperviscous 3D-K41 (N=64^3,
-            m=3, leakage <= 0.20, dPi <= 0.20, 3D KHM & 3D particle tracking),
-            Newtonian finite-Re illustration 3D-Newt-FinRe (N=48^3),
-            3D-BroadKernel, 3D-CubicBeta (with 3D Gaussian denominator (20/3)*beta*E_tot),
-            and 3D-LowRe.
-  Module 4: Discrete 2D Marangoni camphor-surfer simulations (Gouiller 2021 model
-            + inertia, steric repulsion, Langmuir saturation, and coupled 2D
-            rotational NS subphase + fluid tracers), verifying exact pair-space KHM.
-  Module 5: Active 2D hard-disk simulations (elastic e=1.0 vs inelastic e=0.5)
-            verifying the exact collisional boundary-flux theorem F(d0^+), the
-            exact 2/N vs (N-2)/N 2-body/3-body sink partition, and S_av^(coll,3)(r).
+Runs deterministically on a single CPU core in under 5 minutes with -W error.
+Reproduces and asserts every analytical bound, exact identity, cancellation
+counterexample, and numerical illustration reported in SOLUTION.md, README.md,
+and CHANGES.md across five self-contained modules:
+  Module 1: Exact net source-minus-sink flux-constancy characterization
+            (Theorem 1A), cancellation counterexamples (negative viscosity and
+            alpha-beta mean-field cancellation), distinct-power Vandermonde
+            bounds c*(R), individual leakage integrals under no-cancellation
+            (Theorem 1B: C1 viscous/hyperviscous, C2 linear/hypofriction &
+            cubic damping, C3 finite-R & asymptotic kernel decay), Fourier-space
+            Gaussian cubic-damping Wick identity in 2D and 3D, closed-form
+            Gouiller (2021) pitchfork threshold M_c(alpha_bar), and Bourgoin
+            et al. (PRX 2020) Fig. 4(d) vector-extracted p-KHM audit.
+  Module 2: Low-resolution 2D Continuum Active Fluid PDE flux-budget and
+            Eulerian-Lagrangian illustrations (N=128^2; NOT an asymptotic K41
+            scaling verification, since Eulerian zeta_2 ~ 0.83 vs K41 2/3):
+            2D-ConstFlux (formerly 2D-K41), 2D-NegViscCancel and
+            2D-AlphaBetaCancel (direct PDE verifications of both cancellation
+            counterexamples), 2D-LinearAlpha, 2D-CubicBeta, 2D-TTSH (showing
+            both partial alpha-beta cancellation and persistent net imbalance),
+            2D-BroadKernel, 2D-Stokes, and 2D-Galilean2 (lam=2).
+  Module 3: Low-resolution 3D Active Navier-Stokes flux-budget and 3D
+            Lagrangian illustrations (N=64^3, 48^3; NOT an asymptotic K41
+            scaling verification, since Eulerian zeta_2 ~ 0.95 vs K41 2/3):
+            3D-ConstFlux (formerly 3D-K41), 3D-Newt-FinRe, 3D-BroadKernel,
+            3D-CubicBeta, and 3D-LowRe, with exact net-budget diagnostics.
+  Module 4: Discrete 2D Marangoni camphor-surfer simulations (Gouiller 2021
+            model + inertia, steric repulsion, Langmuir saturation, and coupled
+            2D rotational NS subphase + fluid tracers), verifying pair-space KHM.
+  Module 5: Multi-seed (8-seed ensemble) active 2D hard-disk simulations
+            (elastic e=1.0 and inelastic e=0.5) using midpoint velocity sampling
+            to eliminate O(dt) forward-Euler energy-injection bias, reporting
+            both ensemble-converged stationary and finite-time exact p-KHM L2
+            errors (plus per-seed mean +/- std and ranges), F(d0^+), exact 2/N
+            vs (N-2)/N sink partition, and far-field S_av^(coll,3)(r) balance.
 """
 import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -58,15 +66,15 @@ def _if_ab3_coeffs(L_lin, dt, dealias):
 
 
 # =============================================================================
-# MODULE 1: ANALYTICAL THEOREMS, FOURIER WICK CHECK, EXACT M_c, & BOURGOIN AUDIT
+# MODULE 1: ANALYTICAL THEOREMS, CANCELLATION ANALYSIS, WICK CHECK, & AUDIT
 # =============================================================================
 def verify_module1():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 1: Analytical Bounds, Fourier Wick Identity, Exact M_c, & Fig. 4(d) Audit")
+    print("MODULE 1: Analytical Net-Flux Bounds, Cancellation, Wick Identity, M_c & Audit")
     print("=" * 78)
 
-    # 1A. Exact closed-form pitchfork swimming threshold of Gouiller et al. (PRE 2021, Eq. 19):
+    # 1A. Closed-form pitchfork swimming threshold of Gouiller et al. (PRE 2021, Eq. 19)
     Mc_vals = {}
     for abar in [0.05, 0.13, 0.30, 0.60]:
         I_quad, _ = quad(lambda u: u * np.exp(-u) / (u + abar)**2, 0.0, np.inf, epsabs=1e-12, epsrel=1e-12)
@@ -82,7 +90,7 @@ def verify_module1():
     print(f"  Comparison with Gouiller et al. (PRE 2021) Fig. 1(a) M_c=23.9: exact={Mc_013:.4f} (rel diff={100*rel_diff_gouiller:.2f}%)")
     assert rel_diff_gouiller < 0.01
 
-    # 1B. Theorem 1 exact spectral flux-leakage integrals on K41 E(k) = C_K * (|Pi_0|/lam)^(2/3) * k^(-5/3)
+    # 1B. Theorem 1B (under No-Cancellation) spectral leakage integrals on K41 E(k) = C_K * (|Pi_0|/lam)^(2/3) * k^(-5/3)
     C_K_3d, C_K_2d = 1.5, 6.0
     eps_flux = 0.20
     lam, Pi0 = 1.0, 0.5
@@ -90,7 +98,6 @@ def verify_module1():
     R_test = k2 / k1
     E_k_3d = lambda k: C_K_3d * (Pi0 / lam)**(2.0 / 3.0) * k**(-5.0 / 3.0)
 
-    # C1: viscous (m=1) and hyperviscous (m=3) leakage
     for m, nu_m in [(1, 1e-3), (3, 1e-9)]:
         k_eta_m = (lam**2 * Pi0 / (nu_m**3))**(1.0 / (6.0 * m - 2.0))
         D_quad, _ = quad(lambda k: 2.0 * nu_m * (k**(2 * m)) * E_k_3d(k) / Pi0, k1, k2, epsrel=1e-12)
@@ -99,7 +106,6 @@ def verify_module1():
         assert abs(D_quad - D_exact) < 1e-12
         print(f"  C1 leakage integral (m={m}): exact={D_exact:.6e}, quad_err={abs(D_quad-D_exact):.2e}")
 
-    # C2: linear friction (p=0) and biharmonic hypofriction (p=2) leakage
     for p, ap in [(0, 0.05), (2, 1.5)]:
         k_al_p = (ap**3 / (lam**2 * Pi0))**(1.0 / (6.0 * p + 2.0))
         D_quad, _ = quad(lambda k: 2.0 * ap * (k**(-2 * p)) * E_k_3d(k) / Pi0, k1, k2, epsrel=1e-12)
@@ -113,15 +119,15 @@ def verify_module1():
     k_eta_over_k2_3d_R3 = ((1.5 * C_K_3d / eps_flux) * (1.0 - 3.0**(-4.0 / 3.0)))**0.75
     k1_over_ka_2d_p0 = ((3.0 * C_K_2d / eps_flux) * (1.0 - 5.0**(-2.0 / 3.0)))**1.5
     k1_over_ka_2d_p2 = ((3.0 * C_K_2d / (7.0 * eps_flux)) * (1.0 - 5.0**(-14.0 / 3.0)))**(3.0 / 14.0)
-    print(f"  3D Newtonian min Re_a (eps=0.20, C_K=1.5): R=10 -> {Re_a_min_1dec:.1f}; R=3.5 -> {Re_a_min_half:.1f}; k_eta/k2 (R=3) -> {k_eta_over_k2_3d_R3:.2f}")
-    print(f"  2D friction sep k1/k_alpha (eps=0.20, C_K=6.0, R=5): linear (p=0) -> {k1_over_ka_2d_p0:.1f}; hypo (p=2) -> {k1_over_ka_2d_p2:.2f}")
+    print(f"  3D Newtonian min Re_a (NC, eps=0.20, C_K=1.5): R=10 -> {Re_a_min_1dec:.1f}; R=3.5 -> {Re_a_min_half:.1f}; k_eta/k2 (R=3) -> {k_eta_over_k2_3d_R3:.2f}")
+    print(f"  2D friction sep k1/k_alpha (NC, eps=0.20, C_K=6.0, R=5): linear (p=0) -> {k1_over_ka_2d_p0:.1f}; hypo (p=2) -> {k1_over_ka_2d_p2:.2f}")
     assert abs(Re_a_min_1dec - 231.1) < 0.5
     assert abs(Re_a_min_half - 48.5) < 0.5
     assert abs(k_eta_over_k2_3d_R3 - 5.04) < 0.05
     assert abs(k1_over_ka_2d_p0 - 455.7) < 0.5
     assert abs(k1_over_ka_2d_p2 - 1.73) < 0.02
 
-    # 1C. Theorem 1 Criterion C3: exact finite-R leakage for p > 1, p = 1, and p < 1 (Pi_0 = Pi(k1))
+    # 1C. Theorem 1B Criterion C3 (under No-Cancellation): exact finite-R leakage for p > 1, p = 1, p < 1
     k_a_c3 = 1.0
     for p_val, k1_c3, R_c3 in [(2.0, 10.0, 10.0), (1.0, 1e5, 10.0), (0.5, 100.0, 10.0)]:
         Pi_k1_q, _ = quad(lambda k: (k / k_a_c3)**(-p_val), k_a_c3, k1_c3, epsrel=1e-12)
@@ -138,11 +144,64 @@ def verify_module1():
 
     k1_ka_p1_R10 = 10.0**(1.0 / eps_flux)
     p_min_R10 = 1.0 - np.log(1.0 + eps_flux) / np.log(10.0)
-    print(f"  C3 thresholds (R=10, eps=0.20): p=1 needs k1/k_a >= {k1_ka_p1_R10:.1e}; p <= {p_min_R10:.4f} is impossible at any k1/k_a")
+    print(f"  C3 thresholds (NC, R=10, eps=0.20): p=1 needs k1/k_a >= {k1_ka_p1_R10:.1e}; p <= {p_min_R10:.4f} impossible under NC")
     assert abs(k1_ka_p1_R10 - 1e5) < 1e-6
     assert abs(p_min_R10 - 0.9208) < 0.001
 
-    # 1D. Direct Fourier-space verification of Gaussian cubic-damping identity in 2D and 3D:
+    # 1D. Theorem 1A: Exact same-power cancellation counterexamples & distinct-power Vandermonde bounds c*(R)
+    k1_c, k2_c = 4.0, 18.0
+    Pi_c = 0.37
+    E_k_2d = lambda k: C_K_2d * (Pi_c / 1.0)**(2.0 / 3.0) * k**(-5.0 / 3.0)
+    # Counterexample 1: nu = nu_act = 0.015 on K41 window [4, 18]
+    nu_ce = 0.015
+    D_nu_ce, _ = quad(lambda k: 2.0 * nu_ce * (k**2) * E_k_2d(k) / Pi_c, k1_c, k2_c, epsrel=1e-12)
+    I_act_ce, _ = quad(lambda k: 2.0 * nu_ce * (k**2) * E_k_2d(k) / Pi_c, k1_c, k2_c, epsrel=1e-12)
+    S_net_ce1, _ = quad(lambda k: abs(2.0 * (nu_ce - nu_ce) * (k**2) * E_k_2d(k)) / Pi_c, k1_c, k2_c, epsrel=1e-12)
+    # Counterexample 2: alpha = -alpha_{beta,eff} = -0.70 (Gaussian mean-field balance)
+    al_ce = 0.70
+    D_a_ce, _ = quad(lambda k: 2.0 * al_ce * E_k_2d(k) / Pi_c, k1_c, k2_c, epsrel=1e-12)
+    S_net_ce2, _ = quad(lambda k: abs(2.0 * (al_ce - al_ce) * E_k_2d(k)) / Pi_c, k1_c, k2_c, epsrel=1e-12)
+    print(f"  Theorem 1A analytic counterexamples on 2D K41 [4,18]:")
+    print(f"    (1) Neg-visc cancel (nu=nu_act=0.015): indiv I_L=D_nu={D_nu_ce:.2f} >> 0.20, net S_net_1={S_net_ce1:.6f}")
+    print(f"    (2) Alpha-beta Gauss cancel (|alpha|=alpha_b=0.70): indiv |D_a|=D_b^G={D_a_ce:.2f} >> 0.20, net S_net_1={S_net_ce2:.6f}")
+    assert D_nu_ce > 5.0 and S_net_ce1 == 0.0 and D_a_ce > 4.0 and S_net_ce2 == 0.0
+
+    # Distinct-power Vandermonde conditioning factors c_j*(R) for S_net^poly(k) = 2*(-alpha_eff - nu_eff*k^2 - nu4_eff*k^4)*E(k)
+    def _phi_basis(x, R):
+        return np.array([
+            (1.0 - x**(-2.0 / 3.0)) / (1.0 - R**(-2.0 / 3.0)),
+            (x**(4.0 / 3.0) - 1.0) / (R**(4.0 / 3.0) - 1.0),
+            (x**(10.0 / 3.0) - 1.0) / (R**(10.0 / 3.0) - 1.0),
+        ])
+
+    c_bounds = {}
+    for R_v in [3.0, 10.0]:
+        xs2 = np.geomspace(1.01, R_v * 0.99, 300)
+        b2 = [np.inf, np.inf]
+        for x1 in xs2:
+            M2 = np.array([_phi_basis(x1, R_v)[:2], _phi_basis(R_v, R_v)[:2]])
+            n2 = np.sum(np.abs(np.linalg.inv(M2)), axis=1)
+            for j in range(2):
+                if n2[j] < b2[j]:
+                    b2[j] = float(n2[j])
+        xs3 = np.geomspace(1.02, R_v * 0.98, 50)
+        b3 = [np.inf, np.inf, np.inf]
+        for i, x1 in enumerate(xs3):
+            for x2 in xs3[i + 1:]:
+                M3 = np.array([_phi_basis(x1, R_v), _phi_basis(x2, R_v), _phi_basis(R_v, R_v)])
+                if abs(np.linalg.det(M3)) < 1e-12:
+                    continue
+                n3 = np.sum(np.abs(np.linalg.inv(M3)), axis=1)
+                for j in range(3):
+                    if n3[j] < b3[j]:
+                        b3[j] = float(n3[j])
+        c_bounds[R_v] = (b2, b3)
+        print(f"  Distinct-power cross-cancellation factor c*(R={R_v:g}): 2-term(k^0,k^2)=[{b2[0]:.2f}, {b2[1]:.2f}], "
+              f"3-term(k^0,k^2,k^4)=[{b3[0]:.2f}, {b3[1]:.2f}, {b3[2]:.2f}]")
+    assert abs(c_bounds[10.0][0][0] - 2.32) < 0.05 and abs(c_bounds[10.0][0][1] - 3.32) < 0.05
+    assert abs(c_bounds[10.0][1][0] - 4.01) < 0.10 and abs(c_bounds[10.0][1][1] - 12.72) < 0.25
+
+    # 1E. Direct Fourier-space verification of Gaussian cubic-damping identity in 2D and 3D:
     #     D_beta^Gauss(k) = 2 * alpha_{beta,eff} * E(k) = (4*(d+2)/d) * beta * E_tot * E(k)
     rng = np.random.default_rng(2026)
     N2 = 64; L = 2.0 * np.pi; dx2 = L / N2
@@ -199,7 +258,7 @@ def verify_module1():
     print(f"  Fourier-space Gaussian cubic dissipation ratio: 2D Db/(8*beta*E_tot*E) = {wick_2d_spec:.4f}, 3D Db/((20/3)*beta*E_tot*E) = {wick_3d_spec:.4f} (exact 1.0000)")
     assert abs(wick_2d_spec - 1.0) < 0.02 and abs(wick_3d_spec - 1.0) < 0.02
 
-    # 1E. Bourgoin et al. (PRX 2020, arXiv:1911.05780) scale ratio & exact vector-extracted Fig. 4(d) audit
+    # 1F. Bourgoin et al. (PRX 2020, arXiv:1911.05780) scale ratio & exact vector-extracted Fig. 4(d) audit
     bourgoin_scale_ratio = (25.0 / 5.0)**(4.0 / 3.0)
     bourgoin_Re_L = (0.6 / 0.2)**2
     print(f"  Bourgoin (PRX 2020) non-intermittent check: (L_E/2a)^(4/3)={bourgoin_scale_ratio:.2f} vs Re^L={bourgoin_Re_L:.2f}")
@@ -225,7 +284,7 @@ def verify_module1():
 
 
 # =============================================================================
-# MODULE 2: 2D CONTINUUM ACTIVE FLUID PDE SUITE + LAGRANGIAN TRACKING (N=128^2)
+# MODULE 2: 2D CONTINUUM ACTIVE FLUID FLUX-BUDGET & LAGRANGIAN ILLUSTRATIONS
 # =============================================================================
 def _bilinear_vec2(fx_field, fy_field, pos, L):
     Ny, Nx = fx_field.shape
@@ -258,6 +317,7 @@ def _run_2d_pde_case(label, kw):
     k_a = kw.get("k_a", 28.0)
     dk_a = kw.get("dk_a", 2.0)
     nu_lin = kw.get("nu_lin", 0.0)
+    nu_act = kw.get("nu_act", 0.0)
     nu8_rate = kw.get("nu8_rate", 10.0)
     eps0 = kw.get("eps0", 1.2)
     tau_f = kw.get("tau_f", 0.015)
@@ -296,15 +356,15 @@ def _run_2d_pde_case(label, kw):
     if mode == "ttsh":
         G0 = 0.02
         G2 = G0 / (2.0 * 18.0**2)
-        sig_sh = np.where(dealias, G0 * K2 - G2 * (K2**2), 0.0)
-        sig_sh[0, 0] = 0.0
-        L_lin = np.where(dealias, sig_sh - alpha, 0.0)
+        L_act_rate = np.where(dealias, G0 * K2, 0.0)
         L_diss = np.where(dealias, -G2 * (K2**2), 0.0)
         L_hypo = np.zeros_like(K)
+        L_lin = np.where(dealias, L_act_rate + L_diss - alpha, 0.0)
     else:
-        sig_sh = np.zeros_like(K)
-        L_lin = np.where(dealias, -alpha + L_hypo + L_diss, 0.0)
+        L_act_rate = np.where(dealias, nu_act * K2, 0.0)
+        L_lin = np.where(dealias, L_act_rate - alpha + L_hypo + L_diss, 0.0)
     L_lin[0, 0] = 0.0
+    L_act_rate[0, 0] = 0.0
     e1, e2, e3, phi1 = _if_ab3_coeffs(L_lin, dt, dealias)
 
     if mode == "ou_narrow":
@@ -354,7 +414,8 @@ def _run_2d_pde_case(label, kw):
         return r, ux, uy
 
     Ek_a = np.zeros(ns); Ik_a = np.zeros(ns); Dak_a = np.zeros(ns)
-    Dhk_a = np.zeros(ns); Dbk_a = np.zeros(ns); Dnk_a = np.zeros(ns); Pik_a = np.zeros(ns)
+    Dhk_a = np.zeros(ns); Dbk_a = np.zeros(ns); Dnk_a = np.zeros(ns)
+    Snet_a = np.zeros(ns); Pik_a = np.zeros(ns)
     k1, k2 = k_fit
     r_lo, r_hi = np.pi / k2, np.pi / k1
     ri_lo = max(1, int(np.floor(r_lo / dx)))
@@ -368,7 +429,7 @@ def _run_2d_pde_case(label, kw):
     cnt = 0
 
     rec_every = 4
-    n_rec = (n_steps - transient) // rec_every
+    n_rec = (n_steps - transient) // rec_every if n_st > 0 else 0
     tr_pos = [np.zeros((n_rec, n_tracers, 2)) for _ in range(n_st)]
     tr_vel = [np.zeros((n_rec, n_tracers, 2)) for _ in range(n_st)]
     rec_i = 0
@@ -385,16 +446,14 @@ def _run_2d_pde_case(label, kw):
             fw_next = fw_h
 
         if step < 2:
-            # Integrating-factor Heun startup (2 steps)
             w_p = e1 * w_h + phi1 * r_curr
             r_p, _, _ = rhs_and_u(w_p, fw_next)
             w_new = e1 * (w_h + 0.5 * dt * r_curr) + 0.5 * dt * r_p
         else:
-            # Integrating-factor 3rd-order Adams-Bashforth (IF-AB3; 1 eval/step, stable on imag axis)
             w_new = e1 * w_h + (dt / 12.0) * (23.0 * e1 * r_curr - 16.0 * e2 * r_prev1 + 5.0 * e3 * r_prev2)
         r_next, ux_next, uy_next = rhs_and_u(w_new, fw_next)
 
-        if step >= transient - 500:
+        if n_st > 0 and step >= transient - 500:
             for si, St in enumerate(st_list):
                 u1 = _bilinear_vec2(ux_curr, uy_curr, p_pos[si], L)
                 if St <= 0.0:
@@ -425,7 +484,9 @@ def _run_2d_pde_case(label, kw):
             Da_m = alpha * u2h
             Dh_m = (-L_hypo) * u2h
             Dn_m = (-L_diss) * u2h
-            I_m = (np.real(np.conj(psi) * fw_h) * rw) if sigma_f is not None else (sig_sh * u2h)
+            If_m = (np.real(np.conj(psi) * fw_h) * rw) if sigma_f is not None else np.zeros_like(E_m)
+            IL_m = L_act_rate * u2h
+            I_m = If_m + IL_m
 
             if beta != 0.0:
                 u2 = ux_curr * ux_curr + uy_curr * uy_curr
@@ -434,6 +495,8 @@ def _run_2d_pde_case(label, kw):
                 Db_m = np.real(np.conj(uxh) * bx + np.conj(uyh) * by) * rw
             else:
                 Db_m = np.zeros_like(E_m)
+
+            Snet_m = I_m - Da_m - Dh_m - Db_m - Dn_m
 
             if lam != 0.0:
                 if beta == 0.0:
@@ -451,6 +514,7 @@ def _run_2d_pde_case(label, kw):
             Dhk_a += np.bincount(shv, weights=Dh_m[val_sh], minlength=ns)
             Dbk_a += np.bincount(shv, weights=Db_m[val_sh], minlength=ns)
             Dnk_a += np.bincount(shv, weights=Dn_m[val_sh], minlength=ns)
+            Snet_a += np.bincount(shv, weights=Snet_m[val_sh], minlength=ns)
             Pik_a += -np.cumsum(np.bincount(shv, weights=T_m[val_sh], minlength=ns))
 
             dt_w = L_lin * w_h + r_curr
@@ -485,7 +549,8 @@ def _run_2d_pde_case(label, kw):
         r_curr, ux_curr, uy_curr = r_next, ux_next, uy_next
 
     Ek = Ek_a / cnt; Ik = Ik_a / cnt; Dak = Dak_a / cnt
-    Dhk = Dhk_a / cnt; Dbk = Dbk_a / cnt; Dnk = Dnk_a / cnt; Pik = Pik_a / cnt
+    Dhk = Dhk_a / cnt; Dbk = Dbk_a / cnt; Dnk = Dnk_a / cnt
+    Snet = Snet_a / cnt; Pik = Pik_a / cnt
     s2p, s3p, s4p, s5p, s3t, sav = s2p_a/cnt, s3p_a/cnt, s4p_a/cnt, s5p_a/cnt, s3t_a/cnt, sav_a/cnt
 
     kk = np.arange(ns)
@@ -494,13 +559,22 @@ def _run_2d_pde_case(label, kw):
     sl_E = float(np.polyfit(np.log(kk[k1:k2+1]), np.log(Ek[k1:k2+1] + 1e-30), 1)[0])
     Pi_m = float(np.mean(Pik[k1:k2+1]))
     d_Pi = float(np.max(np.abs(Pik[k1:k2+1] - Pi_m)) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
-    I_leak = float(np.sum(np.abs(Ik[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
-    Da_leak = float(np.sum(np.abs(Dak[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else np.inf
-    Dh_leak = float(np.sum(np.abs(Dhk[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
-    Db_leak = float(np.sum(np.abs(Dbk[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
-    Dn_leak = float(np.sum(np.abs(Dnk[k1:k2+1])) / (abs(Pi_m) + 1e-30)) if abs(Pi_m) > 1e-12 else 0.0
+    if abs(Pi_m) > 1e-12:
+        cs = np.concatenate([[0.0], np.cumsum(Snet[k1:k2+1])])
+        Delta_net = float((np.max(cs) - np.min(cs)) / abs(Pi_m))
+        Snet_L1 = float(np.sum(np.abs(Snet[k1:k2+1])) / abs(Pi_m))
+        I_leak = float(np.sum(np.abs(Ik[k1:k2+1])) / abs(Pi_m))
+        Da_leak = float(np.sum(np.abs(Dak[k1:k2+1])) / abs(Pi_m))
+        Dh_leak = float(np.sum(np.abs(Dhk[k1:k2+1])) / abs(Pi_m))
+        Db_leak = float(np.sum(np.abs(Dbk[k1:k2+1])) / abs(Pi_m))
+        Dn_leak = float(np.sum(np.abs(Dnk[k1:k2+1])) / abs(Pi_m))
+        D_ab_net = float(np.sum(np.abs(Dak[k1:k2+1] + Dbk[k1:k2+1])) / abs(Pi_m))
+    else:
+        Delta_net = Snet_L1 = I_leak = Dh_leak = Db_leak = Dn_leak = D_ab_net = 0.0
+        Da_leak = np.inf
+    alpha_eff = float(alpha + 4.0 * beta * E_tot)
     Fr_b = float((2.0 * beta * u_rms**2) / (max(lam, 1e-9)**(2.0/3.0) * max(abs(Pi_m), 1e-12)**(1.0/3.0) * k1**(2.0/3.0))) if beta > 0 else 0.0
-    # CORRECTED 2D Gaussian denominator: 2 * alpha_{beta,eff} * E(k) = 8 * beta * E_tot * E(k)
+    Fr_net = float(abs(alpha_eff) / (max(lam, 1e-9)**(2.0/3.0) * max(abs(Pi_m), 1e-12)**(1.0/3.0) * k1**(2.0/3.0))) if (beta > 0 or alpha != 0) else 0.0
     Db_ratio = float(np.sum(Dbk[k1:k2+1]) / (8.0 * beta * E_tot * np.sum(Ek[k1:k2+1]) + 1e-30)) if beta > 0 else 0.0
 
     mr = (r_lags >= r_lo) & (r_lags <= r_hi) & (s2p > 0)
@@ -564,20 +638,29 @@ def _run_2d_pde_case(label, kw):
 
     return dict(label=label, elapsed=time.time()-t0, u_rms=u_rms, L_E=L_E,
                 I_tot=float(np.sum(Ik)), Da_tot=float(np.sum(Dak)), Db_tot=float(np.sum(Dbk)), Dn_tot=float(np.sum(Dnk)),
-                sl_E=sl_E, Pi_m=Pi_m, d_Pi=d_Pi, I_leak=I_leak, Da_leak=Da_leak, Dh_leak=Dh_leak,
-                Db_leak=Db_leak, Dn_leak=Dn_leak, Fr_b=Fr_b, Db_ratio=Db_ratio,
+                sl_E=sl_E, Pi_m=Pi_m, d_Pi=d_Pi, Delta_net=Delta_net, Snet_L1=Snet_L1,
+                I_leak=I_leak, Da_leak=Da_leak, Dh_leak=Dh_leak, Db_leak=Db_leak, Dn_leak=Dn_leak,
+                D_ab_net=D_ab_net, alpha_eff=alpha_eff, Fr_b=Fr_b, Fr_net=Fr_net, Db_ratio=Db_ratio,
                 z=z, s3r=s3r, sav_m=sav_m, pred_khm=pred_khm, lagr=lagr_out)
 
 
 def verify_module2():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 2: 2D Continuum Active Fluid PDE Suite + Lagrangian Tracking (N=128^2)")
+    print("MODULE 2: 2D Continuum Flux-Budget & Lagrangian Illustrations (N=128^2)")
+    print("  NOTE: Low-resolution flux-budget illustrations (NOT asymptotic K41 scaling;")
+    print("        Eulerian zeta_2 ~ 0.83 vs K41 2/3 = 0.667).")
     print("=" * 78)
     jobs = [
-        ("2D-K41", dict(mode="ou_narrow", lam=1.0, alpha=0.0, alpha_hypo=1.2, p_hypo=2, beta=0.0,
-                        k_a=28.0, dk_a=2.0, nu_lin=0.0, nu8_rate=10.0, eps0=1.2,
-                        dt=0.0025, n_steps=8000, transient=3500, k_fit=(4, 18), st_list=(0.0, 0.15, 0.8))),
+        ("2D-ConstFlux", dict(mode="ou_narrow", lam=1.0, alpha=0.0, alpha_hypo=1.2, p_hypo=2, beta=0.0,
+                              k_a=28.0, dk_a=2.0, nu_lin=0.0, nu8_rate=10.0, eps0=1.2,
+                              dt=0.0025, n_steps=8000, transient=3500, k_fit=(4, 18), st_list=(0.0, 0.15, 0.8))),
+        ("2D-NegViscCancel", dict(mode="ou_narrow", lam=1.0, alpha=0.0, alpha_hypo=1.2, p_hypo=2, beta=0.0,
+                                  k_a=28.0, dk_a=2.0, nu_lin=0.015, nu_act=0.015, nu8_rate=10.0, eps0=1.2,
+                                  dt=0.0025, n_steps=8000, transient=3500, k_fit=(4, 18), st_list=())),
+        ("2D-AlphaBetaCancel", dict(mode="ou_narrow", lam=1.0, alpha=-0.70, alpha_hypo=1.2, p_hypo=2, beta=0.05,
+                                    k_a=28.0, dk_a=2.0, nu_lin=0.0, nu8_rate=10.0, eps0=1.2,
+                                    dt=0.0025, n_steps=8000, transient=3500, k_fit=(4, 18), st_list=())),
         ("2D-LinearAlpha", dict(mode="ou_narrow", lam=1.0, alpha=0.06, alpha_hypo=0.0, beta=0.0,
                                 k_a=24.0, dk_a=1.5, nu_lin=1e-4, nu8_rate=25.0, eps0=1.2,
                                 dt=0.0025, n_steps=7500, transient=3500, k_fit=(4, 18), st_list=(0.0,))),
@@ -602,56 +685,67 @@ def verify_module2():
         results[name] = r
         zr = [round(x / r["z"][0], 3) for x in r["z"]] if abs(r["z"][0]) > 0.05 else [np.nan]*4
         da_str = f"{r['Da_leak']:.2f}" if np.isfinite(r["Da_leak"]) else "inf"
-        dbr_s = f", Db_ratio={r['Db_ratio']:.3f}" if r["Db_ratio"] > 0 else ""
-        print(f"  {name:14s} ({r['elapsed']:.1f}s): u={r['u_rms']:.3f}, E_sl={r['sl_E']:+.3f}, Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}, "
-              f"leaks(I/Da/Dh/Db/Dn)={r['I_leak']:.2f}/{da_str}/{r['Dh_leak']:.3f}/{r['Db_leak']:.2f}/{r['Dn_leak']:.3f}, Fr_b={r['Fr_b']:.2f}{dbr_s}")
+        dbr_s = f", alpha_eff={r['alpha_eff']:+.3f}, |Da+Db|_L1={r['D_ab_net']:.3f}, Db_rat={r['Db_ratio']:.3f}" if r["Db_ratio"] > 0 else ""
+        print(f"  {name:18s} ({r['elapsed']:.1f}s): u={r['u_rms']:.3f}, E_sl={r['sl_E']:+.3f}, Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}, "
+              f"net(Delta/L1)={r['Delta_net']:.3f}/{r['Snet_L1']:.3f}")
+        print(f"    indiv leaks(I/Da/Dh/Db/Dn)={r['I_leak']:.2f}/{da_str}/{r['Dh_leak']:.3f}/{r['Db_leak']:.2f}/{r['Dn_leak']:.3f}, Fr_b={r['Fr_b']:.2f}{dbr_s}")
         print(f"    Eul zeta_2..5={[round(x,3) for x in r['z']]} (ratios={zr}), <S3/r>={r['s3r']:+.3f}, <Sav>={r['sav_m']:+.3f} (pred={r['pred_khm']:+.3f})")
         for lg in r["lagr"]:
             ex = f", p_zeta2={lg['pz2']:.3f}" if lg["St"] > 0 else f", ReE_inv={lg['Re_E_inv']:.1f}"
             print(f"    Lagr(St={lg['St']:.2f}): kv={lg['kv']:.2f}, ka={lg['ka']:.2f}, MSD_sl={lg['msd_sl']:.2f}, T_L={lg['T_L']:.3f}, tau_eta={lg['tau_eta']:.3f}, Re_L={lg['Re_L']:.1f}{ex}")
 
-    r_k41 = results["2D-K41"]
-    assert -1.95 <= r_k41["sl_E"] <= -1.50
-    assert r_k41["Pi_m"] < -0.25 and r_k41["d_Pi"] <= 0.20
-    assert r_k41["I_leak"] <= 0.01 and r_k41["Da_leak"] <= 0.01 and r_k41["Dh_leak"] <= 0.20 and r_k41["Dn_leak"] <= 0.20
-    assert abs(r_k41["z"][1] / r_k41["z"][0] - 1.5) < 0.05
-    assert abs(r_k41["z"][2] / r_k41["z"][0] - 2.0) < 0.05
-    assert abs(r_k41["z"][3] / r_k41["z"][0] - 2.5) < 0.06
-    assert abs(r_k41["s3r"] - r_k41["pred_khm"]) / abs(r_k41["pred_khm"]) < 0.25
-    assert abs(r_k41["sav_m"] - r_k41["pred_khm"]) / abs(r_k41["pred_khm"]) < 0.25
-    assert r_k41["lagr"][2]["pz2"] < 0.45 * r_k41["z"][0]
+    r_cf = results["2D-ConstFlux"]
+    assert -1.95 <= r_cf["sl_E"] <= -1.50
+    assert r_cf["Pi_m"] < -0.25 and r_cf["d_Pi"] <= 0.20 and r_cf["Delta_net"] <= 0.20 and r_cf["Snet_L1"] <= 0.20
+    assert r_cf["I_leak"] <= 0.01 and r_cf["Da_leak"] <= 0.01 and r_cf["Dh_leak"] <= 0.20 and r_cf["Dn_leak"] <= 0.20
+    assert abs(r_cf["z"][1] / r_cf["z"][0] - 1.5) < 0.05
+    assert abs(r_cf["z"][2] / r_cf["z"][0] - 2.0) < 0.05
+    assert abs(r_cf["z"][3] / r_cf["z"][0] - 2.5) < 0.06
+    assert abs(r_cf["s3r"] - r_cf["pred_khm"]) / abs(r_cf["pred_khm"]) < 0.25
+    assert abs(r_cf["sav_m"] - r_cf["pred_khm"]) / abs(r_cf["pred_khm"]) < 0.25
+    assert r_cf["lagr"][2]["pz2"] < 0.45 * r_cf["z"][0]
+
+    # Direct PDE verifications of both cancellation counterexamples (Theorem 1A)
+    r_nv = results["2D-NegViscCancel"]
+    assert r_nv["I_leak"] > 5.0 and r_nv["Dn_leak"] > 5.0
+    assert r_nv["Delta_net"] <= 0.10 and r_nv["Snet_L1"] <= 0.10 and r_nv["d_Pi"] <= 0.10
+
+    r_ab = results["2D-AlphaBetaCancel"]
+    assert r_ab["Da_leak"] > 3.0 and r_ab["Db_leak"] > 3.0
+    assert r_ab["D_ab_net"] < 0.25 and r_ab["Delta_net"] <= 0.20 and r_ab["Snet_L1"] <= 0.20 and r_ab["d_Pi"] <= 0.10
 
     r_la = results["2D-LinearAlpha"]
-    assert r_la["Da_leak"] > 0.25
+    assert r_la["Da_leak"] > 0.25 and r_la["Delta_net"] > 0.25
 
     r_cb = results["2D-CubicBeta"]
-    assert r_cb["d_Pi"] > 0.65 and r_cb["sl_E"] > -0.5 and r_cb["Db_leak"] > 1.0
+    assert r_cb["d_Pi"] > 0.65 and r_cb["sl_E"] > -0.5 and r_cb["Db_leak"] > 1.0 and r_cb["Delta_net"] > 1.0
     assert 0.75 < r_cb["Db_ratio"] < 1.15
 
     r_ttsh = results["2D-TTSH"]
     assert r_ttsh["d_Pi"] > 0.50 and r_ttsh["Db_tot"] > 2.0
+    assert r_ttsh["Delta_net"] > 0.50 and r_ttsh["Snet_L1"] > 1.0
     assert 0.85 < r_ttsh["Db_ratio"] < 1.15
     assert r_ttsh["lagr"][0]["Re_L"] > 3.0 * r_ttsh["lagr"][0]["Re_E_inv"]
 
     r_br = results["2D-BroadKernel"]
-    assert r_br["I_leak"] > 1.5 and r_br["d_Pi"] > 0.7 and r_br["sl_E"] < -2.0
+    assert r_br["I_leak"] > 1.5 and r_br["Delta_net"] > 1.0 and r_br["d_Pi"] > 0.7 and r_br["sl_E"] < -2.0
 
     r_st = results["2D-Stokes"]
     assert abs(r_st["Pi_m"]) < 1e-12 and abs(r_st["z"][0]) < 0.1
 
     r_g2 = results["2D-Galilean2"]
-    assert r_g2["d_Pi"] <= 0.20 and r_g2["Dh_leak"] <= 0.20 and r_g2["Dn_leak"] <= 0.20
+    assert r_g2["d_Pi"] <= 0.20 and r_g2["Delta_net"] <= 0.20 and r_g2["Dh_leak"] <= 0.20 and r_g2["Dn_leak"] <= 0.20
     assert -1.90 < r_g2["sl_E"] < -1.45
     assert abs(r_g2["s3r"] - r_g2["pred_khm"]) / abs(r_g2["pred_khm"]) < 0.25
     assert abs(r_g2["sav_m"] - r_g2["pred_khm"]) / abs(r_g2["pred_khm"]) < 0.25
-    assert r_g2["lagr"][0]["tau_eta"] < 0.70 * r_k41["lagr"][0]["tau_eta"]
-    assert r_g2["lagr"][0]["Re_L"] > 1.8 * r_k41["lagr"][0]["Re_L"]
+    assert r_g2["lagr"][0]["tau_eta"] < 0.70 * r_cf["lagr"][0]["tau_eta"]
+    assert r_g2["lagr"][0]["Re_L"] > 1.8 * r_cf["lagr"][0]["Re_L"]
 
     print(f"  [Module 2 PASSED in {time.time()-t0:.2f}s]\n")
 
 
 # =============================================================================
-# MODULE 3: 3D ACTIVE NAVIER-STOKES DIRECT CASCADE + 3D LAGRANGIAN TRACKING
+# MODULE 3: 3D ACTIVE NAVIER-STOKES FLUX-BUDGET & 3D LAGRANGIAN ILLUSTRATIONS
 # =============================================================================
 def _trilinear_vec3(ux, uy, uz, pos, L):
     N = ux.shape[0]
@@ -720,7 +814,6 @@ def _run_3d_case(label, kw):
     L_diss[0, 0, 0] = 0.0
     e1, e2, e3, phi1 = _if_ab3_coeffs(L_diss, dt, dealias)
 
-    # Isotropic upper-half-space forcing including KZ==0 with exact Hermitian conjugate pairs
     upper = (KZ > 0) | ((KZ == 0) & ((KY > 0) | ((KY == 0) & (KX > 0))))
     if mode == "narrow":
         w_spec = np.where(dealias & (K >= 0.8) & (K <= 2.05) & upper & (KZ < np.max(kr)), 1.0, 0.0)
@@ -783,7 +876,7 @@ def _run_3d_case(label, kw):
         return proj(nx, ny, nz), (ux, uy, uz, wx, wy, wz)
 
     acc_E = np.zeros(ns); acc_I = np.zeros(ns); acc_Db = np.zeros(ns)
-    acc_Dn = np.zeros(ns); acc_Pi = np.zeros(ns)
+    acc_Dn = np.zeros(ns); acc_Snet = np.zeros(ns); acc_Pi = np.zeros(ns)
     k1, k2 = k_fit
     r_lo, r_hi = np.pi / k2, np.pi / k1
     ri_lo = max(1, int(np.floor(r_lo / dx)))
@@ -859,12 +952,14 @@ def _run_3d_case(label, kw):
             else:
                 Db_m = np.zeros_like(E_m)
                 ax_h, ay_h, az_h = r1x - fxh, r1y - fyh, r1z - fzh
+            Snet_m = I_m - Db_m - Dn_m
             T_m = np.real(np.conj(uxh) * ax_h + np.conj(uyh) * ay_h + np.conj(uzh) * az_h) * rw
 
             acc_E += np.bincount(shv, weights=E_m[val_sh], minlength=ns)
             acc_I += np.bincount(shv, weights=I_m[val_sh], minlength=ns)
             acc_Db += np.bincount(shv, weights=Db_m[val_sh], minlength=ns)
             acc_Dn += np.bincount(shv, weights=Dn_m[val_sh], minlength=ns)
+            acc_Snet += np.bincount(shv, weights=Snet_m[val_sh], minlength=ns)
             acc_Pi += -np.cumsum(np.bincount(shv, weights=T_m[val_sh], minlength=ns))
 
             dt_ux = sfft.irfftn(L_diss * uxh + r1x, s=s3, axes=ax3, workers=1)
@@ -875,7 +970,6 @@ def _run_3d_case(label, kw):
             ayL = dt_uy - (uz_c * wx_c - ux_c * wz_c) + sfft.irfftn(1j * KY * uhalf, s=s3, axes=ax3, workers=1)
             azL = dt_uz - (ux_c * wy_c - uy_c * wx_c) + sfft.irfftn(1j * KZ * uhalf, s=s3, axes=ax3, workers=1)
             for idx, ri in enumerate(ri_list):
-                # Average over all 3 orthogonal axes (x, y, z) for lower statistical variance
                 s2_loc = 0.0; s3_loc = 0.0; sav_loc = 0.0
                 for axis, long_idx in ((0, 0), (1, 1), (2, 2)):
                     dux = np.roll(ux_c, -ri, axis=axis) - ux_c
@@ -900,7 +994,8 @@ def _run_3d_case(label, kw):
         r1x, r1y, r1z = rn_x, rn_y, rn_z
         ux_c, uy_c, uz_c, wx_c, wy_c, wz_c = ux_n, uy_n, uz_n, wx_n, wy_n, wz_n
 
-    Ek = acc_E / cnt; Ik = acc_I / cnt; Dbk = acc_Db / cnt; Dnk = acc_Dn / cnt; Pik = acc_Pi / cnt
+    Ek = acc_E / cnt; Ik = acc_I / cnt; Dbk = acc_Db / cnt
+    Dnk = acc_Dn / cnt; Snet = acc_Snet / cnt; Pik = acc_Pi / cnt
     kk = np.arange(ns)
     E_tot = float(np.sum(Ek)); u_rms = float(np.sqrt(2.0 * E_tot))
     cont_modes = 4.0 * np.pi * (kk**2 + 1.0 / 12.0)
@@ -910,6 +1005,9 @@ def _run_3d_case(label, kw):
     sl_E_iso49 = float(np.polyfit(np.log(kk[4:k2+1]), np.log(Ek_iso[4:k2+1] + 1e-30), 1)[0]) if k2 >= 6 else sl_E_iso
     Pi_m = float(np.mean(Pik[k1:k2+1]))
     d_Pi = float(np.max(np.abs(Pik[k1:k2+1] - Pi_m)) / (abs(Pi_m) + 1e-30))
+    cs = np.concatenate([[0.0], np.cumsum(Snet[k1:k2+1])])
+    Delta_net = float((np.max(cs) - np.min(cs)) / (abs(Pi_m) + 1e-30))
+    Snet_L1 = float(np.sum(np.abs(Snet[k1:k2+1])) / (abs(Pi_m) + 1e-30))
     I_leak = float(np.sum(np.abs(Ik[k1:k2+1])) / (abs(Pi_m) + 1e-30))
     Db_leak = float(np.sum(np.abs(Dbk[k1:k2+1])) / (abs(Pi_m) + 1e-30))
     Dn_leak = float(np.sum(np.abs(Dnk[k1:k2+1])) / (abs(Pi_m) + 1e-30))
@@ -971,18 +1069,20 @@ def _run_3d_case(label, kw):
     return dict(label=label, elapsed=time.time()-t0, u_rms=u_rms, I_tot=float(np.sum(Ik)),
                 Db_tot=float(np.sum(Dbk)), Dn_tot=float(np.sum(Dnk)),
                 sl_E=sl_E, sl_E_iso=sl_E_iso, sl_E_iso49=sl_E_iso49, z2_eul=z2_eul, Pi_m=Pi_m, d_Pi=d_Pi,
-                I_leak=I_leak, Db_leak=Db_leak, Dn_leak=Dn_leak, Db_ratio_3d=Db_ratio_3d,
-                s3r=s3r, sav_m=sav_m, lagr=lagr_out)
+                Delta_net=Delta_net, Snet_L1=Snet_L1, I_leak=I_leak, Db_leak=Db_leak, Dn_leak=Dn_leak,
+                Db_ratio_3d=Db_ratio_3d, s3r=s3r, sav_m=sav_m, lagr=lagr_out)
 
 
 def verify_module3():
     t0 = time.time()
     print("=" * 78)
-    print("MODULE 3: 3D Active Navier-Stokes Direct Cascade + 3D Lagrangian Tracking")
+    print("MODULE 3: 3D Active NS Flux-Budget & 3D Lagrangian Illustrations (64^3, 48^3)")
+    print("  NOTE: Low-resolution flux-budget illustrations (NOT asymptotic K41 scaling;")
+    print("        Eulerian zeta_2 ~ 0.95 vs K41 2/3 = 0.667).")
     print("=" * 78)
     jobs = [
-        ("3D-K41", dict(N=64, mode="narrow", m_hyp=3, nu_rate=55.0, beta=0.0, eps0=0.55,
-                        dt=0.006, n_steps=1300, transient=480, k_fit=(3, 9), st_list=(0.0, 0.30, 1.00), n_tracers=160)),
+        ("3D-ConstFlux", dict(N=64, mode="narrow", m_hyp=3, nu_rate=55.0, beta=0.0, eps0=0.55,
+                              dt=0.006, n_steps=1300, transient=480, k_fit=(3, 9), st_list=(0.0, 0.30, 1.00), n_tracers=160)),
         ("3D-Newt-FinRe", dict(N=48, mode="narrow", m_hyp=1, nu=0.007, nu_rate=0.0, beta=0.0, eps0=0.55,
                                dt=0.007, n_steps=950, transient=400, k_fit=(3, 9), st_list=(0.0,), n_tracers=120)),
         ("3D-BroadKernel", dict(N=48, mode="broad", m_hyp=3, nu_rate=25.0, beta=0.0, eps0=0.55,
@@ -998,16 +1098,16 @@ def verify_module3():
         res[name] = r
         dbr_s = f", Db_ratio3d={r['Db_ratio_3d']:.3f}" if r["Db_ratio_3d"] > 0 else ""
         print(f"  {name:14s} ({r['elapsed']:.1f}s): u={r['u_rms']:.3f}, I={r['I_tot']:.3f}, Db={r['Db_tot']:.3f}, Dn={r['Dn_tot']:.3f} | "
-              f"E_sl={r['sl_E']:+.3f} (iso={r['sl_E_iso']:+.3f}, [4..9]={r['sl_E_iso49']:+.3f}), Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}, "
-              f"leaks(I/Db/Dn)={r['I_leak']:.2f}/{r['Db_leak']:.2f}/{r['Dn_leak']:.2f}{dbr_s}")
+              f"E_sl={r['sl_E']:+.3f} (iso={r['sl_E_iso']:+.3f}, [4..9]={r['sl_E_iso49']:+.3f}), Pi={r['Pi_m']:+.3f}, dPi={r['d_Pi']:.3f}")
+        print(f"    net(Delta/L1)={r['Delta_net']:.3f}/{r['Snet_L1']:.3f} | indiv(I/Db/Dn)={r['I_leak']:.2f}/{r['Db_leak']:.2f}/{r['Dn_leak']:.2f}{dbr_s}")
         print(f"    3D KHM: z2={r['z2_eul']:.3f}, <S3/r>={r['s3r']:+.3f} (pred -4/3*Pi={-4/3*r['Pi_m']:+.3f}), "
               f"<Sav>={r['sav_m']:+.3f} (pred -2*Pi={-2*r['Pi_m']:+.3f})")
         for lg in r["lagr"]:
             print(f"    3D Lagr(St={lg['St']:.2f}): kv={lg['kv']:.2f}, ka={lg['ka']:.2f}, MSD_sl={lg['msd_sl']:.2f}, "
                   f"T_L={lg['T_L']:.3f}, tau_eta={lg['tau_eta']:.3f}, Re_L={lg['Re_L']:.1f}, p_zeta2={lg['pz2']:.3f}")
 
-    r1 = res["3D-K41"]
-    assert r1["Pi_m"] > 0.40 and r1["d_Pi"] <= 0.20 and r1["I_leak"] <= 0.01 and r1["Dn_leak"] <= 0.20
+    r1 = res["3D-ConstFlux"]
+    assert r1["Pi_m"] > 0.40 and r1["d_Pi"] <= 0.20 and r1["Delta_net"] <= 0.20 and r1["I_leak"] <= 0.01 and r1["Dn_leak"] <= 0.20
     assert -1.85 <= r1["sl_E_iso49"] <= -1.35
     assert abs(r1["s3r"] - (-4.0 / 3.0) * r1["Pi_m"]) / abs((-4.0 / 3.0) * r1["Pi_m"]) < 0.20
     assert abs(r1["sav_m"] - (-2.0) * r1["Pi_m"]) / abs((-2.0) * r1["Pi_m"]) < 0.20
@@ -1015,7 +1115,7 @@ def verify_module3():
     assert r1["lagr"][2]["pz2"] < 0.75 * r1["lagr"][0]["pz2"]
 
     r_nf = res["3D-Newt-FinRe"]
-    assert r_nf["Dn_leak"] > 0.30 and r_nf["Pi_m"] > 0.25
+    assert r_nf["Dn_leak"] > 0.30 and r_nf["Delta_net"] > 0.30 and r_nf["Pi_m"] > 0.25
 
     r2, r3, r4 = res["3D-BroadKernel"], res["3D-CubicBeta"], res["3D-LowRe"]
     assert r2["I_leak"] > 0.70 and r2["d_Pi"] > 0.25 and r2["sl_E_iso"] > r1["sl_E_iso"] + 0.20
@@ -1346,78 +1446,115 @@ def verify_module4():
 
 
 # =============================================================================
-# MODULE 5: EXACT 2-BODY + 3-BODY COLLISIONAL PAIR-SPACE KHM (2D HARD DISKS)
+# MODULE 5: MULTI-SEED CONVERGED 2-BODY + 3-BODY COLLISIONAL PAIR-SPACE KHM
 # =============================================================================
-def _run_harddisk_case(e_rest):
-    t0 = time.time()
-    N = 50; L = 12.0; d0 = 1.0; gamma = 0.25; sigma_ou = 1.2; tau_ou = 0.4
-    dt = 0.002; n_steps = 45000; transient = 9000
+def _run_harddisk_single(e_rest, seed, N=50, L=12.0, n_steps=42000, transient=6000, dt=0.002, sample_every=4):
+    d0 = 1.0; gamma = 0.25; sigma_ou = 1.2; tau_ou = 0.4
     nb = 50; r_max = L / 2.0
-    r_edges = np.linspace(d0, r_max, nb + 1); r_c = 0.5*(r_edges[:-1] + r_edges[1:]); dr_b = r_edges[1] - r_edges[0]
+    r_edges = np.linspace(d0, r_max, nb + 1); r_c = 0.5 * (r_edges[:-1] + r_edges[1:]); dr_b = r_edges[1] - r_edges[0]
+    inv_dr = 1.0 / dr_b; inv_L = 1.0 / L; d0_sq = d0 * d0; rmax_sq = r_max * r_max
     idx_i, idx_j = np.triu_indices(N, k=1)
 
-    rng = np.random.default_rng(123)
+    rng = np.random.default_rng(seed)
     pts = []
     while len(pts) < N:
         c = rng.uniform(0, L, 2)
-        if all(np.hypot(*((c - p) - L*np.round((c - p)/L))) > 1.1*d0 for p in pts):
+        if all(np.hypot(*((c - p) - L * np.round((c - p) * inv_L))) > 1.1 * d0 for p in pts):
             pts.append(c)
     pos = np.array(pts); vel = rng.normal(0, 1.0, (N, 2)); f_act = rng.normal(0, sigma_ou, (N, 2))
+    px = pos[:, 0].copy(); py = pos[:, 1].copy()
+    vx = vel[:, 0].copy(); vy = vel[:, 1].copy()
+    fx = f_act[:, 0].copy(); fy = f_act[:, 1].copy()
 
     counts = np.zeros(nb); s3tot = np.zeros(nb); sav_cont = np.zeros(nb); jump3_sum = np.zeros(nb)
-    jump3_all = 0.0
-    coll_vn2_sum = 0.0; n_coll = 0; n_frames = 0
+    jump3_all = 0.0; coll_vn2_sum = 0.0; n_coll = 0; n_frames = 0
     T_obs = (n_steps - transient) * dt
     dec = np.exp(-dt / tau_ou); noi = sigma_ou * np.sqrt(1.0 - dec**2)
+    half_dt = 0.5 * dt
 
+    def pair_ke_cum_mid(px_a, py_a, vx_a, vy_a):
+        dx = px_a[idx_i] - px_a[idx_j]; dx -= L * np.round(dx * inv_L)
+        dy = py_a[idx_i] - py_a[idx_j]; dy -= L * np.round(dy * inv_L)
+        r2 = dx * dx + dy * dy
+        val = (r2 > d0_sq) & (r2 < rmax_sq)
+        r = np.sqrt(r2[val])
+        dvx = vx_a[idx_i[val]] - vx_a[idx_j[val]]
+        dvy = vy_a[idx_i[val]] - vy_a[idx_j[val]]
+        b = np.clip(((r - d0) * inv_dr).astype(np.int64), 0, nb - 1)
+        h = np.bincount(b, weights=dvx * dvx + dvy * dvy, minlength=nb)
+        return (np.cumsum(h) - 0.5 * h) / (N * (N - 1))
+
+    K_start = None
     for step in range(n_steps):
-        acc = -gamma * vel + f_act
-        if step >= transient and step % 2 == 0:
-            dr = pos[idx_i] - pos[idx_j]; dr -= L * np.round(dr / L)
-            r = np.sqrt(dr[:, 0]**2 + dr[:, 1]**2)
-            val = (r > d0) & (r < r_max)
-            ii, jj = idx_i[val], idx_j[val]; r = r[val]; rh = dr[val] / r[:, None]
-            dv = vel[ii] - vel[jj]; da = acc[ii] - acc[jj]
-            b = np.clip(np.floor((r - d0) / dr_b).astype(int), 0, nb - 1)
-            np.add.at(counts, b, 1)
-            np.add.at(s3tot, b, (dv[:, 0]*rh[:, 0] + dv[:, 1]*rh[:, 1]) * (dv[:, 0]**2 + dv[:, 1]**2))
-            np.add.at(sav_cont, b, da[:, 0]*dv[:, 0] + da[:, 1]*dv[:, 1])
+        if step == transient:
+            K_start = pair_ke_cum_mid(px, py, vx, vy)
+        ax = -gamma * vx + fx
+        ay = -gamma * vy + fy
+        # Midpoint velocity v_mid ensures exact discrete pair-KE increment:
+        # (|dv_new|^2 - |dv_old|^2) / (2*dt) == da . dv_mid (zero O(dt) Euler bias).
+        vmx = vx + half_dt * ax
+        vmy = vy + half_dt * ay
+        if step >= transient and (step - transient) % sample_every == 0:
+            pmx = (px + half_dt * vmx) % L
+            pmy = (py + half_dt * vmy) % L
+            dx = pmx[idx_i] - pmx[idx_j]; dx -= L * np.round(dx * inv_L)
+            dy = pmy[idx_i] - pmy[idx_j]; dy -= L * np.round(dy * inv_L)
+            r2 = dx * dx + dy * dy
+            val = (r2 > d0_sq) & (r2 < rmax_sq)
+            ii = idx_i[val]; jj = idx_j[val]
+            r = np.sqrt(r2[val]); inv_r = 1.0 / r
+            dvx = vmx[ii] - vmx[jj]; dvy = vmy[ii] - vmy[jj]
+            dax = ax[ii] - ax[jj]; day = ay[ii] - ay[jj]
+            b = np.clip(((r - d0) * inv_dr).astype(np.int64), 0, nb - 1)
+            counts += np.bincount(b, minlength=nb)
+            s3tot += np.bincount(b, weights=((dvx * dx[val] + dvy * dy[val]) * inv_r) * (dvx * dvx + dvy * dvy), minlength=nb)
+            sav_cont += np.bincount(b, weights=dax * dvx + day * dvy, minlength=nb)
             n_frames += 1
 
-        v_mid = vel + 0.5 * dt * acc
-        vel += dt * acc
-        pos = (pos + dt * v_mid) % L
-        f_act = dec * f_act + noi * rng.normal(size=(N, 2))
+        vx += dt * ax; vy += dt * ay
+        px = (px + dt * vmx) % L; py = (py + dt * vmy) % L
+        z = rng.normal(size=(2, N))
+        fx = dec * fx + noi * z[0]; fy = dec * fy + noi * z[1]
 
-        dr = pos[idx_i] - pos[idx_j]; dr -= L * np.round(dr / L)
-        hits = np.where(dr[:, 0]**2 + dr[:, 1]**2 < d0 * d0)[0]
+        dx = px[idx_i] - px[idx_j]; dx -= L * np.round(dx * inv_L)
+        dy = py[idx_i] - py[idx_j]; dy -= L * np.round(dy * inv_L)
+        hits = np.flatnonzero(dx * dx + dy * dy < d0_sq)
         for h in hits:
-            i, j = idx_i[h], idx_j[h]
-            dvec = pos[i] - pos[j]; dvec -= L * np.round(dvec / L)
-            dist = np.hypot(dvec[0], dvec[1])
+            i = idx_i[h]; j = idx_j[h]
+            dvx_p = px[i] - px[j]; dvx_p -= L * round(dvx_p * inv_L)
+            dvy_p = py[i] - py[j]; dvy_p -= L * round(dvy_p * inv_L)
+            dist = (dvx_p * dvx_p + dvy_p * dvy_p) ** 0.5
             if 1e-12 < dist < d0:
-                nhat = dvec / dist
-                corr = 0.5 * (d0 - dist + 1e-9) * nhat
-                pos[i] = (pos[i] + corr) % L; pos[j] = (pos[j] - corr) % L
-                vn = np.dot(vel[i] - vel[j], nhat)
+                nx = dvx_p / dist; ny = dvy_p / dist
+                corr = 0.5 * (d0 - dist + 1e-9)
+                px[i] = (px[i] + corr * nx) % L; py[i] = (py[i] + corr * ny) % L
+                px[j] = (px[j] - corr * nx) % L; py[j] = (py[j] - corr * ny) % L
+                vn = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * ny
                 if vn < 0.0:
-                    imp = 0.5 * (1.0 + e_rest) * vn * nhat
-                    vi_old = vel[i].copy(); vj_old = vel[j].copy()
-                    vel[i] -= imp; vel[j] += imp
+                    imp = 0.5 * (1.0 + e_rest) * vn
+                    vix_old, viy_old = vx[i], vy[i]
+                    vjx_old, vjy_old = vx[j], vy[j]
+                    vx[i] -= imp * nx; vy[i] -= imp * ny
+                    vx[j] += imp * nx; vy[j] += imp * ny
                     if step >= transient:
                         coll_vn2_sum += vn * vn
                         n_coll += 1
-                        for p_hit, v_old, v_new in ((i, vi_old, vel[i]), (j, vj_old, vel[j])):
-                            dpk = pos[p_hit] - pos; dpk -= L * np.round(dpk / L)
-                            rk = np.sqrt(dpk[:, 0]**2 + dpk[:, 1]**2)
-                            mk_all = np.ones(N, dtype=bool); mk_all[i] = False; mk_all[j] = False
-                            dKE_all = np.sum((v_new - vel[mk_all])**2 - (v_old - vel[mk_all])**2, axis=1)
-                            jump3_all += float(np.sum(dKE_all))
-                            mk = (rk > d0) & (rk < r_max); mk[i] = False; mk[j] = False
+                        for p_hit, vox, voy, vnx, vny in ((i, vix_old, viy_old, vx[i], vy[i]),
+                                                          (j, vjx_old, vjy_old, vx[j], vy[j])):
+                            dpkx = px[p_hit] - px; dpkx -= L * np.round(dpkx * inv_L)
+                            dpky = py[p_hit] - py; dpky -= L * np.round(dpky * inv_L)
+                            rk2 = dpkx * dpkx + dpky * dpky
+                            dvx_n = vnx - vx; dvy_n = vny - vy
+                            dvx_o = vox - vx; dvy_o = voy - vy
+                            dKE_vec = (dvx_n * dvx_n + dvy_n * dvy_n) - (dvx_o * dvx_o + dvy_o * dvy_o)
+                            dKE_vec[i] = 0.0; dKE_vec[j] = 0.0
+                            jump3_all += float(np.sum(dKE_vec))
+                            mk = (rk2 > d0_sq) & (rk2 < rmax_sq)
+                            mk[i] = False; mk[j] = False
                             if np.any(mk):
-                                dKE = np.sum((v_new - vel[mk])**2 - (v_old - vel[mk])**2, axis=1)
-                                bk = np.clip(np.floor((rk[mk] - d0) / dr_b).astype(int), 0, nb - 1)
-                                np.add.at(jump3_sum, bk, dKE)
+                                bk = np.clip(((np.sqrt(rk2[mk]) - d0) * inv_dr).astype(np.int64), 0, nb - 1)
+                                jump3_sum += np.bincount(bk, weights=dKE_vec[mk], minlength=nb)
+    K_end = pair_ke_cum_mid(px, py, vx, vy)
 
     n_pairs = N * (N - 1) / 2.0
     p_r = counts / (n_frames * n_pairs * 2.0 * np.pi * r_c * dr_b + 1e-30)
@@ -1426,46 +1563,109 @@ def _run_harddisk_case(e_rest):
     dF_cont = 2.0 * np.pi * r_c * p_r * Sav_c * dr_b
     dF_coll3 = jump3_sum / (N * (N - 1) * T_obs)
     F_coll3_tot = jump3_all / (N * (N - 1) * T_obs)
-    Sav_coll3 = dF_coll3 / (2.0 * np.pi * r_c * p_r * dr_b + 1e-30)
     F_r = np.pi * r_c * p_r * S3
     F_d0_th = -(1.0 - e_rest**2) * (coll_vn2_sum / T_obs) / (N * (N - 1))
-    F_pred = F_d0_th + np.cumsum(dF_cont + dF_coll3)
-    rel_err = float(np.linalg.norm(F_r - F_pred) / (np.linalg.norm(F_r) + 1e-12))
+    dF_tot = dF_cont + dF_coll3
+    F_pred = F_d0_th + np.cumsum(dF_tot) - 0.5 * dF_tot
+    dK_dt = (K_end - K_start) / T_obs
+    F_pred_ft = F_pred - dK_dt
+    return dict(
+        counts=counts, s3tot=s3tot, sav_cont=sav_cont, jump3_sum=jump3_sum,
+        jump3_all=jump3_all, coll_vn2_sum=coll_vn2_sum, n_coll=n_coll,
+        n_frames=n_frames, T_obs=T_obs, r_c=r_c, dr_b=dr_b, N=N,
+        F_r=F_r, F_pred=F_pred, F_pred_ft=F_pred_ft, dK_dt=dK_dt,
+        F_d0_th=F_d0_th, F_coll3_tot=F_coll3_tot,
+        err_stat=float(np.linalg.norm(F_r - F_pred) / (np.linalg.norm(F_r) + 1e-12)),
+        err_ft=float(np.linalg.norm(F_r - F_pred_ft) / (np.linalg.norm(F_r) + 1e-12)),
+    )
+
+
+def _run_harddisk_ensemble(e_rest, seeds):
+    t0 = time.time()
+    runs = [_run_harddisk_single(e_rest, s) for s in seeds]
+    M = len(runs)
+    N = runs[0]["N"]; r_c = runs[0]["r_c"]; dr_b = runs[0]["dr_b"]
+    counts = np.sum([r["counts"] for r in runs], axis=0)
+    s3tot = np.sum([r["s3tot"] for r in runs], axis=0)
+    sav_cont = np.sum([r["sav_cont"] for r in runs], axis=0)
+    jump3_sum = np.sum([r["jump3_sum"] for r in runs], axis=0)
+    jump3_all = sum(r["jump3_all"] for r in runs)
+    coll_vn2_sum = sum(r["coll_vn2_sum"] for r in runs)
+    n_coll = sum(r["n_coll"] for r in runs)
+    n_frames = sum(r["n_frames"] for r in runs)
+    T_obs_tot = sum(r["T_obs"] for r in runs)
+    dK_dt_ens = np.mean([r["dK_dt"] for r in runs], axis=0)
+
+    n_pairs = N * (N - 1) / 2.0
+    p_r = counts / (n_frames * n_pairs * 2.0 * np.pi * r_c * dr_b + 1e-30)
+    S3 = np.where(counts > 20, s3tot / np.maximum(counts, 1), 0.0)
+    Sav_c = np.where(counts > 20, sav_cont / np.maximum(counts, 1), 0.0)
+    dF_cont = 2.0 * np.pi * r_c * p_r * Sav_c * dr_b
+    dF_coll3 = jump3_sum / (N * (N - 1) * T_obs_tot)
+    F_coll3_tot = jump3_all / (N * (N - 1) * T_obs_tot)
+    Sav_coll3 = dF_coll3 / (2.0 * np.pi * r_c * p_r * dr_b + 1e-30)
+    F_r = np.pi * r_c * p_r * S3
+    F_d0_th = -(1.0 - e_rest**2) * (coll_vn2_sum / T_obs_tot) / (N * (N - 1))
+    dF_tot = dF_cont + dF_coll3
+    F_pred = F_d0_th + np.cumsum(dF_tot) - 0.5 * dF_tot
+    F_pred_ft = F_pred - dK_dt_ens
+    ens_err_stat = float(np.linalg.norm(F_r - F_pred) / (np.linalg.norm(F_r) + 1e-12))
+    ens_err_ft = float(np.linalg.norm(F_r - F_pred_ft) / (np.linalg.norm(F_r) + 1e-12))
+    seed_errs_stat = [r["err_stat"] for r in runs]
+    seed_errs_ft = [r["err_ft"] for r in runs]
     eps_coll_2 = 0.5 * (N - 1) * abs(F_d0_th)
     sum3_ratio = float(abs(np.sum(dF_coll3)) / (np.sum(np.abs(dF_coll3)) + 1e-30))
     frac_2body = float(F_d0_th / (F_d0_th + F_coll3_tot)) if abs(F_d0_th + F_coll3_tot) > 1e-12 else 0.0
-    return dict(e=e_rest, N=N, n_coll=n_coll, F0_meas=float(F_r[0]), F0_th=float(F_d0_th),
-                rel_err=rel_err, sav_c_far=float(np.mean(Sav_c[25:40])),
-                sav_3_far=float(np.mean(Sav_coll3[25:40])),
-                sav_3_mid=float(np.mean(Sav_coll3[2:12])),
-                sum3_ratio=sum3_ratio, frac_2body=frac_2body,
-                two_eps_coll=float(eps_coll_2), elapsed=time.time()-t0)
+    return dict(
+        e=e_rest, N=N, n_seeds=M, n_coll=n_coll, T_obs_tot=T_obs_tot,
+        F0_meas=float(F_r[0]), F0_th=float(F_d0_th),
+        ens_err_stat=ens_err_stat, ens_err_ft=ens_err_ft,
+        seed_stat_mean=float(np.mean(seed_errs_stat)), seed_stat_std=float(np.std(seed_errs_stat)),
+        seed_stat_min=float(min(seed_errs_stat)), seed_stat_max=float(max(seed_errs_stat)),
+        seed_ft_mean=float(np.mean(seed_errs_ft)), seed_ft_std=float(np.std(seed_errs_ft)),
+        seed_ft_min=float(min(seed_errs_ft)), seed_ft_max=float(max(seed_errs_ft)),
+        sav_c_far=float(np.mean(Sav_c[25:40])), sav_3_far=float(np.mean(Sav_coll3[25:40])),
+        sav_3_mid=float(np.mean(Sav_coll3[2:12])),
+        sum3_ratio=sum3_ratio, frac_2body=frac_2body,
+        two_eps_coll=float(eps_coll_2), elapsed=time.time() - t0,
+    )
 
 
-def verify_module5():
+def verify_module5(seeds=None):
     t0 = time.time()
+    if seeds is None:
+        seeds = list(range(100, 108))
     print("=" * 78)
-    print("MODULE 5: Exact 2-Body + 3-Body Hard-Core Collisional Pair-Space KHM Theorem")
+    print(f"MODULE 5: Multi-Seed ({len(seeds)}-seed) Hard-Core Collisional Pair-Space KHM Theorem")
     print("=" * 78)
-    res = {e_val: _run_harddisk_case(e_val) for e_val in [1.0, 0.5]}
+    res = {e_val: _run_harddisk_ensemble(e_val, seeds) for e_val in [1.0, 0.5]}
     for e_val in [1.0, 0.5]:
         r = res[e_val]
         f2_s = f", 2-body frac={r['frac_2body']:.6f} (exact 2/N={2.0/r['N']:.6f})" if e_val < 1.0 else ""
-        print(f"  Hard-Disk e={e_val:.1f} ({r['elapsed']:.1f}s, n_coll={r['n_coll']}): F(d0^+) meas={r['F0_meas']:+.6f} vs th={r['F0_th']:+.6f} | "
-              f"L2 err={r['rel_err']:.4f}, |sum dF_3|/sum|dF_3|={r['sum3_ratio']:.3f}{f2_s}")
+        print(f"  Hard-Disk e={e_val:.1f} ({r['elapsed']:.1f}s, {r['n_seeds']} seeds, T_tot={r['T_obs_tot']:.0f}, n_coll={r['n_coll']}):")
+        print(f"    F(d0^+) meas={r['F0_meas']:+.6f} vs th={r['F0_th']:+.6f} | |sum dF_3|/sum|dF_3|={r['sum3_ratio']:.3f}{f2_s}")
+        print(f"    Ensemble L2 err: stationary={r['ens_err_stat']:.4f}, finite-time exact={r['ens_err_ft']:.4f}")
+        print(f"    Per-seed L2 err: stationary={r['seed_stat_mean']:.4f}+/-{r['seed_stat_std']:.4f} [{r['seed_stat_min']:.4f}, {r['seed_stat_max']:.4f}] | "
+              f"finite-time={r['seed_ft_mean']:.4f}+/-{r['seed_ft_std']:.4f} [{r['seed_ft_min']:.4f}, {r['seed_ft_max']:.4f}]")
         print(f"    Far-field (r in [3.5,5.0]): Sav_cont={r['sav_c_far']:+.4f}, Sav_coll3={r['sav_3_far']:+.4f} "
               f"(sum={r['sav_c_far']+r['sav_3_far']:+.4f}, expect 0; 2*eps_coll={r['two_eps_coll']:.4f}) | near-mid Sav_coll3={r['sav_3_mid']:+.4f}")
 
     re1, re05 = res[1.0], res[0.5]
+    # Elastic (e=1.0) assertions: zero boundary sink, conservative 3-body transfer, converged p-KHM
     assert abs(re1["F0_meas"]) < 0.003 and abs(re1["F0_th"]) < 1e-12
-    assert re1["sav_3_mid"] > 0.03 and re1["sum3_ratio"] < 0.20
-    assert abs(re05["F0_meas"] - re05["F0_th"]) / abs(re05["F0_th"]) < 0.18
-    assert re05["rel_err"] < 0.15
+    assert re1["sav_3_mid"] > 0.03 and re1["sum3_ratio"] < 0.15
+    assert re1["ens_err_stat"] < 0.35 and re1["ens_err_ft"] < 0.12
+
+    # Inelastic (e=0.5) assertions: negative boundary sink, exact 2/N split, converged p-KHM
+    assert abs(re05["F0_meas"] - re05["F0_th"]) / abs(re05["F0_th"]) < 0.16
+    assert re05["ens_err_stat"] < 0.15 and re05["ens_err_ft"] < 0.08
+    assert re05["seed_ft_max"] < 0.12
     assert re05["sum3_ratio"] > 0.90
     assert abs(re05["frac_2body"] - 2.0 / re05["N"]) < 1e-12
-    assert abs(re05["sav_c_far"] + re05["sav_3_far"]) / re05["two_eps_coll"] < 0.15
-    assert abs(abs(re05["sav_3_far"]) - re05["two_eps_coll"]) / re05["two_eps_coll"] < 0.15
+    assert abs(re05["sav_c_far"] + re05["sav_3_far"]) / re05["two_eps_coll"] < 0.10
+    assert abs(abs(re05["sav_3_far"]) - re05["two_eps_coll"]) / re05["two_eps_coll"] < 0.10
     print(f"  [Module 5 PASSED in {time.time()-t0:.2f}s]\n")
+    return res
 
 
 def main():

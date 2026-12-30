@@ -1,5 +1,5 @@
 ==============================================================================
-MODULE 1: Analytical Bounds, Fourier Wick Identity, Exact M_c, & Fig. 4(d) Audit
+MODULE 1: Analytical Net-Flux Bounds, Cancellation, Wick Identity, M_c & Audit
 ==============================================================================
   Gouiller exact M_c(alpha_bar=0.05) = 14.5769  (quad err=2.22e-16)
   Gouiller exact M_c(alpha_bar=0.13) = 24.0570  (quad err=0.00e+00)
@@ -10,83 +10,116 @@ MODULE 1: Analytical Bounds, Fourier Wick Identity, Exact M_c, & Fig. 4(d) Audit
   C1 leakage integral (m=3): exact=6.155885e-03, quad_err=8.67e-19
   C2 leakage integral (p=0): exact=1.401082e-01, quad_err=5.55e-17
   C2 leakage integral (p=2): exact=4.783360e-02, quad_err=2.50e-16
-  3D Newtonian min Re_a (eps=0.20, C_K=1.5): R=10 -> 231.1; R=3.5 -> 48.5; k_eta/k2 (R=3) -> 5.04
-  2D friction sep k1/k_alpha (eps=0.20, C_K=6.0, R=5): linear (p=0) -> 455.7; hypo (p=2) -> 1.73
+  3D Newtonian min Re_a (NC, eps=0.20, C_K=1.5): R=10 -> 231.1; R=3.5 -> 48.5; k_eta/k2 (R=3) -> 5.04
+  2D friction sep k1/k_alpha (NC, eps=0.20, C_K=6.0, R=5): linear (p=0) -> 455.7; hypo (p=2) -> 1.73
   C3 finite-R check (p=2.0, k1/k_a=10, R=10): I_leak=0.100000 (quad err=2.78e-17)
   C3 finite-R check (p=1.0, k1/k_a=100000, R=10): I_leak=0.200000 (quad err=0.00e+00)
   C3 finite-R check (p=0.5, k1/k_a=100, R=10): I_leak=2.402531 (quad err=4.44e-16)
-  C3 thresholds (R=10, eps=0.20): p=1 needs k1/k_a >= 1.0e+05; p <= 0.9208 is impossible at any k1/k_a
+  C3 thresholds (NC, R=10, eps=0.20): p=1 needs k1/k_a >= 1.0e+05; p <= 0.9208 impossible under NC
+  Theorem 1A analytic counterexamples on 2D K41 [4,18]:
+    (1) Neg-visc cancel (nu=nu_act=0.015): indiv I_L=D_nu=7.68 >> 0.20, net S_net_1=0.000000
+    (2) Alpha-beta Gauss cancel (|alpha|=alpha_b=0.70): indiv |D_a|=D_b^G=4.41 >> 0.20, net S_net_1=0.000000
+  Distinct-power cross-cancellation factor c*(R=3): 2-term(k^0,k^2)=[4.92, 5.92], 3-term(k^0,k^2,k^4)=[15.69, 37.20, 22.51]
+  Distinct-power cross-cancellation factor c*(R=10): 2-term(k^0,k^2)=[2.32, 3.32], 3-term(k^0,k^2,k^4)=[4.01, 12.71, 9.70]
   Fourier-space Gaussian cubic dissipation ratio: 2D Db/(8*beta*E_tot*E) = 1.0009, 3D Db/((20/3)*beta*E_tot*E) = 1.0032 (exact 1.0000)
   Bourgoin (PRX 2020) non-intermittent check: (L_E/2a)^(4/3)=8.55 vs Re^L=9.00
   Bourgoin Fig. 4(d) exact-vector p-KHM integral F(r)/(2*pi*p0): 6.22mm=+0.394, 8.40mm=+0.154, 9.29mm=+0.040, 10.27mm=-0.076, 16.95mm=-0.312
-  [Module 1 PASSED in 0.33s]
+  [Module 1 PASSED in 0.37s]
 
 ==============================================================================
-MODULE 2: 2D Continuum Active Fluid PDE Suite + Lagrangian Tracking (N=128^2)
+MODULE 2: 2D Continuum Flux-Budget & Lagrangian Illustrations (N=128^2)
+  NOTE: Low-resolution flux-budget illustrations (NOT asymptotic K41 scaling;
+        Eulerian zeta_2 ~ 0.83 vs K41 2/3 = 0.667).
 ==============================================================================
-  2D-K41         (8.4s): u=2.640, E_sl=-1.855, Pi=-0.370, dPi=0.027, leaks(I/Da/Dh/Db/Dn)=0.00/0.00/0.019/0.00/0.004, Fr_b=0.00
+  2D-ConstFlux       (7.8s): u=2.640, E_sl=-1.855, Pi=-0.370, dPi=0.027, net(Delta/L1)=0.023/0.023
+    indiv leaks(I/Da/Dh/Db/Dn)=0.00/0.00/0.019/0.00/0.004, Fr_b=0.00
     Eul zeta_2..5=[0.834, 1.246, 1.653, 2.058] (ratios=[1.0, 1.493, 1.981, 2.466]), <S3/r>=+0.696, <Sav>=+0.677 (pred=+0.741)
     Lagr(St=0.00): kv=2.78, ka=5.57, MSD_sl=1.09, T_L=0.254, tau_eta=0.041, Re_L=37.5, ReE_inv=18.4
     Lagr(St=0.15): kv=2.83, ka=3.33, MSD_sl=1.21, T_L=0.592, tau_eta=0.099, Re_L=35.6, p_zeta2=0.718
     Lagr(St=0.80): kv=2.71, ka=3.05, MSD_sl=1.44, T_L=1.199, tau_eta=0.200, Re_L=35.8, p_zeta2=0.293
-  2D-LinearAlpha (5.1s): u=2.599, E_sl=-1.704, Pi=-0.431, dPi=0.178, leaks(I/Da/Dh/Db/Dn)=0.00/0.36/0.000/0.00/0.054, Fr_b=0.00
+  2D-NegViscCancel   (4.8s): u=2.680, E_sl=-1.778, Pi=-0.371, dPi=0.017, net(Delta/L1)=0.022/0.022
+    indiv leaks(I/Da/Dh/Db/Dn)=8.96/0.00/0.018/0.00/8.963, Fr_b=0.00
+    Eul zeta_2..5=[0.828, 1.24, 1.649, 2.055] (ratios=[1.0, 1.497, 1.991, 2.48]), <S3/r>=+0.910, <Sav>=+0.673 (pred=+0.741)
+  2D-AlphaBetaCancel (6.3s): u=2.863, E_sl=-1.807, Pi=-0.353, dPi=0.037, net(Delta/L1)=0.063/0.080
+    indiv leaks(I/Da/Dh/Db/Dn)=0.00/5.70/0.016/5.62/0.004, Fr_b=0.46, alpha_eff=+0.120, |Da+Db|_L1=0.094, Db_rat=0.842
+    Eul zeta_2..5=[0.883, 1.305, 1.716, 2.117] (ratios=[1.0, 1.477, 1.942, 2.396]), <S3/r>=+0.685, <Sav>=+0.789 (pred=+0.707)
+  2D-LinearAlpha     (5.0s): u=2.599, E_sl=-1.704, Pi=-0.431, dPi=0.178, net(Delta/L1)=0.418/0.418
+    indiv leaks(I/Da/Dh/Db/Dn)=0.00/0.36/0.000/0.00/0.054, Fr_b=0.00
     Eul zeta_2..5=[0.816, 1.224, 1.631, 2.035] (ratios=[1.0, 1.5, 1.999, 2.494]), <S3/r>=+0.725, <Sav>=+0.546 (pred=+0.861)
     Lagr(St=0.00): kv=2.82, ka=6.35, MSD_sl=1.26, T_L=0.347, tau_eta=0.045, Re_L=60.4, ReE_inv=24.7
-  2D-CubicBeta   (5.7s): u=1.254, E_sl=-0.011, Pi=-0.274, dPi=0.860, leaks(I/Da/Dh/Db/Dn)=0.00/0.04/0.000/1.66/0.065, Fr_b=0.29, Db_ratio=0.895
+  2D-CubicBeta       (5.7s): u=1.254, E_sl=-0.011, Pi=-0.274, dPi=0.860, net(Delta/L1)=1.764/1.764
+    indiv leaks(I/Da/Dh/Db/Dn)=0.00/0.04/0.000/1.66/0.065, Fr_b=0.29, alpha_eff=+0.482, |Da+Db|_L1=1.699, Db_rat=0.895
     Eul zeta_2..5=[0.28, 0.42, 0.558, 0.694] (ratios=[1.0, 1.498, 1.99, 2.476]), <S3/r>=+0.159, <Sav>=+0.014 (pred=+0.547)
     Lagr(St=0.00): kv=2.76, ka=4.46, MSD_sl=1.16, T_L=0.194, tau_eta=0.038, Re_L=26.7, ReE_inv=3.0
-  2D-TTSH        (5.9s): u=1.382, E_sl=-1.344, Pi=-0.167, dPi=0.611, leaks(I/Da/Dh/Db/Dn)=8.50/9.55/0.000/18.03/1.401, Fr_b=0.72, Db_ratio=0.988
+  2D-TTSH            (6.0s): u=1.382, E_sl=-1.344, Pi=-0.167, dPi=0.611, net(Delta/L1)=1.159/2.298
+    indiv leaks(I/Da/Dh/Db/Dn)=9.90/9.55/0.000/18.03/1.401, Fr_b=0.72, alpha_eff=+0.910, |Da+Db|_L1=8.474, Db_rat=0.988
     Eul zeta_2..5=[0.691, 1.016, 1.336, 1.654] (ratios=[1.0, 1.47, 1.934, 2.393]), <S3/r>=+0.089, <Sav>=+0.053 (pred=+0.095)
     Lagr(St=0.00): kv=3.04, ka=9.79, MSD_sl=1.42, T_L=0.188, tau_eta=0.032, Re_L=35.0, ReE_inv=6.3
-  2D-BroadKernel (4.6s): u=2.974, E_sl=-2.405, Pi=-0.318, dPi=0.907, leaks(I/Da/Dh/Db/Dn)=2.77/0.61/0.000/0.00/0.063, Fr_b=0.00
+  2D-BroadKernel     (4.5s): u=2.974, E_sl=-2.405, Pi=-0.318, dPi=0.907, net(Delta/L1)=2.089/2.089
+    indiv leaks(I/Da/Dh/Db/Dn)=2.77/0.61/0.000/0.00/0.063, Fr_b=0.00
     Eul zeta_2..5=[1.15, 1.725, 2.295, 2.856] (ratios=[1.0, 1.5, 1.995, 2.483]), <S3/r>=+1.279, <Sav>=+1.312 (pred=+0.635)
     Lagr(St=0.00): kv=2.94, ka=9.66, MSD_sl=1.38, T_L=0.332, tau_eta=0.049, Re_L=45.2, ReE_inv=26.7
-  2D-Stokes      (1.7s): u=1.814, E_sl=-1.826, Pi=+0.000, dPi=0.000, leaks(I/Da/Dh/Db/Dn)=0.00/inf/0.000/0.00/0.000, Fr_b=0.00
+  2D-Stokes          (1.7s): u=1.814, E_sl=-1.826, Pi=+0.000, dPi=0.000, net(Delta/L1)=0.000/0.000
+    indiv leaks(I/Da/Dh/Db/Dn)=0.00/inf/0.000/0.00/0.000, Fr_b=0.00
     Eul zeta_2..5=[-0.038, -0.061, -0.085, -0.109] (ratios=[nan, nan, nan, nan]), <S3/r>=-0.001, <Sav>=+0.093 (pred=+0.000)
     Lagr(St=0.00): kv=3.05, ka=5.60, MSD_sl=0.90, T_L=0.042, tau_eta=0.024, Re_L=2.9, ReE_inv=1.0
-  2D-Galilean2   (5.6s): u=2.063, E_sl=-1.738, Pi=-0.326, dPi=0.038, leaks(I/Da/Dh/Db/Dn)=0.00/0.00/0.011/0.00/0.003, Fr_b=0.00
+  2D-Galilean2       (5.5s): u=2.063, E_sl=-1.738, Pi=-0.326, dPi=0.038, net(Delta/L1)=0.015/0.015
+    indiv leaks(I/Da/Dh/Db/Dn)=0.00/0.00/0.011/0.00/0.003, Fr_b=0.00
     Eul zeta_2..5=[0.776, 1.155, 1.53, 1.899] (ratios=[1.0, 1.489, 1.971, 2.447]), <S3/r>=+0.306, <Sav>=+0.285 (pred=+0.326)
     Lagr(St=0.00): kv=2.78, ka=4.20, MSD_sl=1.32, T_L=0.304, tau_eta=0.021, Re_L=210.6, ReE_inv=17.8
-  [Module 2 PASSED in 37.10s]
+  [Module 2 PASSED in 47.36s]
 
 ==============================================================================
-MODULE 3: 3D Active Navier-Stokes Direct Cascade + 3D Lagrangian Tracking
+MODULE 3: 3D Active NS Flux-Budget & 3D Lagrangian Illustrations (64^3, 48^3)
+  NOTE: Low-resolution flux-budget illustrations (NOT asymptotic K41 scaling;
+        Eulerian zeta_2 ~ 0.95 vs K41 2/3 = 0.667).
 ==============================================================================
-  3D-K41         (32.4s): u=1.991, I=0.715, Db=0.000, Dn=0.627 | E_sl=-1.180 (iso=-1.287, [4..9]=-1.566), Pi=+0.593, dPi=0.085, leaks(I/Db/Dn)=0.00/0.00/0.14
+  3D-ConstFlux   (33.7s): u=1.991, I=0.715, Db=0.000, Dn=0.627 | E_sl=-1.180 (iso=-1.287, [4..9]=-1.566), Pi=+0.593, dPi=0.085
+    net(Delta/L1)=0.138/0.138 | indiv(I/Db/Dn)=0.00/0.00/0.14
     3D KHM: z2=0.949, <S3/r>=-0.693 (pred -4/3*Pi=-0.791), <Sav>=-0.999 (pred -2*Pi=-1.186)
     3D Lagr(St=0.00): kv=3.08, ka=4.91, MSD_sl=1.42, T_L=0.676, tau_eta=0.094, Re_L=51.8, p_zeta2=0.946
     3D Lagr(St=0.30): kv=2.88, ka=3.89, MSD_sl=1.58, T_L=1.008, tau_eta=0.209, Re_L=23.3, p_zeta2=0.683
     3D Lagr(St=1.00): kv=3.06, ka=3.26, MSD_sl=1.75, T_L=1.406, tau_eta=0.327, Re_L=18.5, p_zeta2=0.484
-  3D-Newt-FinRe  (9.2s): u=1.875, I=0.444, Db=0.000, Dn=0.599 | E_sl=-1.564 (iso=-1.671, [4..9]=-1.704), Pi=+0.426, dPi=0.207, leaks(I/Db/Dn)=0.00/0.00/0.49
+  3D-Newt-FinRe  (9.3s): u=1.875, I=0.444, Db=0.000, Dn=0.599 | E_sl=-1.564 (iso=-1.671, [4..9]=-1.704), Pi=+0.426, dPi=0.207
+    net(Delta/L1)=0.492/0.492 | indiv(I/Db/Dn)=0.00/0.00/0.49
     3D KHM: z2=0.909, <S3/r>=-0.551 (pred -4/3*Pi=-0.569), <Sav>=-0.940 (pred -2*Pi=-0.853)
     3D Lagr(St=0.00): kv=2.76, ka=3.98, MSD_sl=1.80, T_L=0.787, tau_eta=0.082, Re_L=92.2, p_zeta2=1.236
-  3D-BroadKernel (7.2s): u=1.547, I=0.530, Db=0.000, Dn=0.695 | E_sl=-0.972 (iso=-1.079, [4..9]=-1.421), Pi=+0.388, dPi=0.295, leaks(I/Db/Dn)=0.79/0.00/0.48
+  3D-BroadKernel (7.3s): u=1.547, I=0.530, Db=0.000, Dn=0.695 | E_sl=-0.972 (iso=-1.079, [4..9]=-1.421), Pi=+0.388, dPi=0.295
+    net(Delta/L1)=0.450/0.583 | indiv(I/Db/Dn)=0.79/0.00/0.48
     3D KHM: z2=0.876, <S3/r>=-0.349 (pred -4/3*Pi=-0.518), <Sav>=-0.555 (pred -2*Pi=-0.776)
-  3D-CubicBeta   (9.7s): u=1.009, I=0.523, Db=0.514, Dn=0.006 | E_sl=-3.052 (iso=-3.159, [4..9]=-3.362), Pi=+0.009, dPi=1.359, leaks(I/Db/Dn)=0.00/4.04/0.40, Db_ratio3d=0.710
+  3D-CubicBeta   (9.8s): u=1.009, I=0.523, Db=0.514, Dn=0.006 | E_sl=-3.052 (iso=-3.159, [4..9]=-3.362), Pi=+0.009, dPi=1.359
+    net(Delta/L1)=4.440/4.440 | indiv(I/Db/Dn)=0.00/4.04/0.40, Db_ratio3d=0.710
     3D KHM: z2=1.673, <S3/r>=-0.027 (pred -4/3*Pi=-0.012), <Sav>=-0.077 (pred -2*Pi=-0.018)
-  3D-LowRe       (5.6s): u=1.405, I=0.287, Db=0.000, Dn=0.481 | E_sl=-6.688 (iso=-6.795, [4..9]=-7.704), Pi=+0.014, dPi=3.292, leaks(I/Db/Dn)=0.00/0.00/8.19
+  3D-LowRe       (5.7s): u=1.405, I=0.287, Db=0.000, Dn=0.481 | E_sl=-6.688 (iso=-6.795, [4..9]=-7.704), Pi=+0.014, dPi=3.292
+    net(Delta/L1)=8.188/8.188 | indiv(I/Db/Dn)=0.00/0.00/8.19
     3D KHM: z2=1.800, <S3/r>=-0.056 (pred -4/3*Pi=-0.019), <Sav>=-0.230 (pred -2*Pi=-0.028)
-  [Module 3 PASSED in 64.08s]
+  [Module 3 PASSED in 65.85s]
 
 ==============================================================================
 MODULE 4: Discrete 2D Camphor Surfers (Gouiller 2021 + Extensions + Exact p-KHM)
 ==============================================================================
   Single-swimmer benchmark (alpha_bar=0.13): M=23.1 -> V_s=0.00000 (no swim); M=44.4 -> V_s=0.9998 (Gouiller Fig. 4b ~1.00)
-  Gouiller-St0   (4.4s): v=0.976, kv=1.63, ka=6.78, Re_L=12.8, zeta2[4..18]=+0.358, Sav(sm/md)=-0.113/+0.025, p-KHM_err=0.171, max|S1|/v=0.0056
+  Gouiller-St0   (4.3s): v=0.976, kv=1.63, ka=6.78, Re_L=12.8, zeta2[4..18]=+0.358, Sav(sm/md)=-0.113/+0.025, p-KHM_err=0.171, max|S1|/v=0.0056
   Inertial-St3   (5.6s): v=1.522, kv=1.86, ka=59.16, Re_L=205.2, zeta2[4..18]=+0.087, Sav(sm/md)=-0.196/+0.019, p-KHM_err=0.135, max|S1|/v=0.0082, max|Sav_hc2|=0.0265
-  Langmuir-Sat   (7.1s): v=0.857, kv=2.11, ka=5.97, Re_L=6.3, zeta2[4..18]=+0.226, Sav(sm/md)=-0.122/+0.009, p-KHM_err=0.070, max|S1|/v=0.0054
-  Camphor+2DNS   (13.1s): v=1.495, kv=1.79, ka=4.60, Re_L=27.5, zeta2[4..18]=+0.500, Sav(sm/md)=-0.137/+0.031, p-KHM_err=0.095, max|S1|/v=0.0047, fl_v=0.930, fl_zeta2=+0.016
-  [Module 4 PASSED in 31.07s]
+  Langmuir-Sat   (7.3s): v=0.857, kv=2.11, ka=5.97, Re_L=6.3, zeta2[4..18]=+0.226, Sav(sm/md)=-0.122/+0.009, p-KHM_err=0.070, max|S1|/v=0.0054
+  Camphor+2DNS   (13.3s): v=1.495, kv=1.79, ka=4.60, Re_L=27.5, zeta2[4..18]=+0.500, Sav(sm/md)=-0.137/+0.031, p-KHM_err=0.095, max|S1|/v=0.0047, fl_v=0.930, fl_zeta2=+0.016
+  [Module 4 PASSED in 31.19s]
 
 ==============================================================================
-MODULE 5: Exact 2-Body + 3-Body Hard-Core Collisional Pair-Space KHM Theorem
+MODULE 5: Multi-Seed (8-seed) Hard-Core Collisional Pair-Space KHM Theorem
 ==============================================================================
-  Hard-Disk e=1.0 (6.2s, n_coll=3826): F(d0^+) meas=+0.000710 vs th=-0.000000 | L2 err=1.0020, |sum dF_3|/sum|dF_3|=0.015
-    Far-field (r in [3.5,5.0]): Sav_cont=-0.0010, Sav_coll3=-0.0030 (sum=-0.0040, expect 0; 2*eps_coll=0.0000) | near-mid Sav_coll3=+0.0607
-  Hard-Disk e=0.5 (7.8s, n_coll=15806): F(d0^+) meas=-0.026758 vs th=-0.030516 | L2 err=0.1209, |sum dF_3|/sum|dF_3|=1.000, 2-body frac=0.040000 (exact 2/N=0.040000)
-    Far-field (r in [3.5,5.0]): Sav_cont=+0.7781, Sav_coll3=-0.7617 (sum=+0.0164, expect 0; 2*eps_coll=0.7477) | near-mid Sav_coll3=-0.6678
-  [Module 5 PASSED in 14.01s]
+  Hard-Disk e=1.0 (19.7s, 8 seeds, T_tot=576, n_coll=31328):
+    F(d0^+) meas=-0.001421 vs th=-0.000000 | |sum dF_3|/sum|dF_3|=0.020
+    Ensemble L2 err: stationary=0.0933, finite-time exact=0.0631
+    Per-seed L2 err: stationary=0.2769+/-0.1448 [0.1264, 0.6189] | finite-time=0.1485+/-0.0341 [0.0994, 0.2146]
+    Far-field (r in [3.5,5.0]): Sav_cont=+0.0198, Sav_coll3=-0.0148 (sum=+0.0050, expect 0; 2*eps_coll=0.0000) | near-mid Sav_coll3=+0.0568
+  Hard-Disk e=0.5 (23.8s, 8 seeds, T_tot=576, n_coll=93979):
+    F(d0^+) meas=-0.026332 vs th=-0.029912 | |sum dF_3|/sum|dF_3|=1.000, 2-body frac=0.040000 (exact 2/N=0.040000)
+    Ensemble L2 err: stationary=0.0440, finite-time exact=0.0408
+    Per-seed L2 err: stationary=0.1848+/-0.1314 [0.0427, 0.3778] | finite-time=0.0525+/-0.0087 [0.0429, 0.0719]
+    Far-field (r in [3.5,5.0]): Sav_cont=+0.7559, Sav_coll3=-0.7399 (sum=+0.0160, expect 0; 2*eps_coll=0.7328) | near-mid Sav_coll3=-0.6479
+  [Module 5 PASSED in 43.53s]
 
 ==============================================================================
-ALL 5 VERIFICATION MODULES PASSED! Total runtime: 146.60s
+ALL 5 VERIFICATION MODULES PASSED! Total runtime: 188.29s
 ==============================================================================
